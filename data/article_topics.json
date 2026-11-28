@@ -49,8 +49,9 @@
  },
  {
   "q": "해외직구 처음 하는 법 (알리 주문부터 통관까지)",
-  "done": false,
-  "format": "정보"
+  "done": true,
+  "format": "정보",
+  "slug": "ali-first-order-step-by-step"
  },
  {
   "q": "보일러 난방비 아끼는 법 (외출 모드 vs 끄기)",
