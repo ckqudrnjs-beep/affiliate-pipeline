@@ -466,3 +466,23 @@ class AliCodeTest(unittest.TestCase):
             info = None
             curate.record_prices(C(), dt.date(2026, 11, 29), root)
             self.assertNotIn("aliCode", json.loads(f.read_text()))
+
+
+class PriceBatchRetryTest(unittest.TestCase):
+    def test_empty_batch_retries_one_by_one(self):
+        """묶음에 문제 상품이 하나 있어 통째로 비어도 나머지 가격은 기록한다 (2026-11-29)."""
+        import tempfile, json, datetime as dt
+        from pipeline import curate
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d); (root / "products").mkdir()
+            for i in range(3):
+                (root / "products" / f"s{i}.json").write_text(json.dumps({"slug": f"s{i}", "name": "x", "aliProductId": str(i), "aliPrice": 10000}), encoding="utf-8")
+            class C:
+                tracking_id = "t"
+                def _call(self, m, product_ids, **k):
+                    ids = product_ids.split(",")
+                    if "1" in ids and len(ids) > 1:
+                        return {"r": {"resp_result": {"resp_code": 405, "resp_msg": "bad id"}}}
+                    return {"r": {"resp_result": {"result": {"products": {"product": [{"product_id": int(i), "target_sale_price": "10000"} for i in ids if i != "1"]}}}}}
+            self.assertEqual(curate.record_prices(C(), dt.date(2026, 11, 29), root), 2)
+            self.assertEqual(json.loads((root / "products" / "s1.json").read_text())["missingDays"], 1)
