@@ -19,5 +19,10 @@
   "silicone-draft-stopper"
  ],
  "status": "published",
- "updated": "2026-11-29"
+ "updated": "2026-11-29",
+ "photo": {
+  "src": "photos/pexels-4819052.jpg",
+  "alt": "창가 아래 오래된 라디에이터",
+  "caption": "사진: Erik Mclean / Pexels"
+ }
 }

@@ -10,6 +10,7 @@ import html
 import json
 import pathlib
 import re
+from . import blog as BL
 
 MIN_BODY = 600  # 얇은 글(thin content) 방지: 본문이 이보다 짧으면 싣지 않는다
 
@@ -26,11 +27,17 @@ CSS = """
 """
 
 
+def today_kst() -> str:
+    return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date().isoformat()
+
+
 def load(data_dir: str = "data") -> list[dict]:
     out = []
     for f in sorted(pathlib.Path(data_dir, "articles").glob("*.json")):
         a = json.loads(f.read_text(encoding="utf-8"))
         if a.get("status", "published") != "published" or len(a.get("body", "")) < MIN_BODY:
+            continue
+        if a.get("scheduled") and a["date"] > today_kst():  # 예약 글: 그날 첫 빌드(매일 05:50 시세 커밋)부터 보인다
             continue
         out.append(a)
     return sorted(out, key=lambda a: a["date"], reverse=True)
@@ -114,7 +121,7 @@ def page_body(a: dict, cards: str, naver: str = "") -> str:
           f'<div class="grid">{cards}</div>') if cards else ""
     return (f'<article class="article"><p class="small"><a href="../guide.html">삼촌의 글</a></p><h1>{e(a["title"])}</h1>'
             f'<p class="meta">{d.year}년 {d.month}월 {d.day}일 · <a href="../about.html">돈 줍는 삼촌</a></p><p class="lede">{e(a["desc"])}</p>'
-            f'{render(a["body"])}{ad}{naver}</article>')
+            f'{BL.photo_block(a)}{render(a["body"])}{ad}{naver}{BL.author_box()}</article>')
 
 
 def list_body(arts: list[dict]) -> str:
@@ -172,6 +179,17 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
     if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")) and not ASSUME_MARK.search(a.get("title", "")):
         err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'처럼 조건을 적거나 제목에서 숫자를 빼기")
     return err
+
+
+# 이틀에 1편 (2026-11-29 BK '자동 글은 2일에 1편으로 퀄리티 높고 사람이 쓴 것처럼 정성 들여서')
+CADENCE_FROM = "2026-12-01"
+
+
+def cadence_problems(arts: list[dict]) -> list[str]:
+    """CADENCE_FROM 이후 글은 바로 앞 글과 2일 이상 떨어져야 한다. 빈 목록이면 통과."""
+    ds = sorted(dt.date.fromisoformat(a["date"]) for a in arts if a.get("date"))
+    return [f"{b} 글이 {a} 글과 {(b - a).days}일 차이 (이틀에 1편)" for a, b in zip(ds, ds[1:])
+            if b.isoformat() >= CADENCE_FROM and (b - a).days < 2]
 
 
 # 가정 계산 숫자를 제목에 실제 결과처럼 쓰지 않기 (정책 검사 2026-11-27 공기청정기, 11/28 장거리 운전 글)

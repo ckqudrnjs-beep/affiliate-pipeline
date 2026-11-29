@@ -178,7 +178,11 @@ class SiteTest(unittest.TestCase):
             html = (pathlib.Path(d) / "index.html").read_text(encoding="utf-8")
             body = html.split("<body>", 1)[1]
             self.assertNotIn('class="adbar"', body)  # 홈 맨 위 띠는 없음 (2026-11-16)
-            self.assertIn("수수료를 받습니다", body.split('id="picks"', 1)[1][:600])  # 상품 칸 바로 위 한 줄
+            # 2026-11-29 블로그형 홈: 상품 칸·제휴 문구 없음, 새 글·분류·#calcs(계산기 앵커)·무료 자료 길은 남김
+            self.assertNotIn('id="picks"', body)
+            self.assertNotIn("sponsored", body)
+            for k in ('id="guide"', 'id="calcs"', 'href="free"', 'class="bloghead"'):
+                self.assertIn(k, body)
             # 상품 카드·상품 링크가 있는 글은 맨 위 [광고] 띠가 본문보다 먼저 (2026-11-21)
             from pipeline import articles as A
             for a in A.load():
@@ -291,6 +295,31 @@ class ArticleDataTest(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent / "data"
         arts = [json.loads(f.read_text(encoding="utf-8")) for f in (root / "articles").glob("*.json")]
         self.assertEqual(articles.similarity_problems(arts), [])
+        self.assertEqual(articles.cadence_problems(arts), [])  # 이틀에 1편 (2026-11-29 BK)
+
+    def test_scheduled_article_hidden_until_date(self):  # 예약 글은 그날부터 보인다 (2026-11-29 생활 서식 짝 글)
+        import json, tempfile
+        from pipeline import articles
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "articles").mkdir()
+            body = "## a\n## b\n" + "가" * 700
+            for slug, date, sch in (("old", "2026-11-30", False), ("later", "2026-12-06", True)):
+                pathlib.Path(d, "articles", f"{slug}.json").write_text(json.dumps({"slug": slug, "date": date, "title": slug, "desc": "d", "body": body, "scheduled": sch}), encoding="utf-8")
+            orig = articles.today_kst
+            try:
+                articles.today_kst = lambda: "2026-12-05"
+                self.assertEqual([a["slug"] for a in articles.load(d)], ["old"])
+                articles.today_kst = lambda: "2026-12-06"
+                self.assertEqual([a["slug"] for a in articles.load(d)], ["later", "old"])
+            finally:
+                articles.today_kst = orig
+
+    def test_cadence_rule(self):
+        from pipeline import articles
+        a = lambda d: {"date": d}
+        self.assertEqual(articles.cadence_problems([a("2026-11-29"), a("2026-11-30")]), [])  # 12/1 전은 검사 안 함
+        self.assertTrue(articles.cadence_problems([a("2026-11-30"), a("2026-12-01")]))
+        self.assertEqual(articles.cadence_problems([a("2026-11-30"), a("2026-12-02"), a("2026-12-04")]), [])
 
     def test_similarity_rules_catch_copies(self):
         from pipeline import articles
@@ -499,3 +528,33 @@ class AliCodeTextValueTest(unittest.TestCase):
         self.assertIn("할인액은 알리 결제 화면에서 확인", b)
         self.assertNotIn("124", b)
         self.assertNotIn("1,106", b)
+
+
+class BlogHomeTest(unittest.TestCase):
+    def test_cat_of(self):
+        from pipeline.blog import cat_of
+        self.assertEqual(cat_of({"title": "연말정산 카드 공제 25% 문턱", "slug": "year-end-tax"}), "money")
+        self.assertEqual(cat_of({"title": "알리 직구 관세 150달러", "slug": "ali-customs"}), "direct")
+        self.assertEqual(cat_of({"title": "보일러 외출 모드 vs 끄기", "slug": "boiler"}), "heat")
+        self.assertEqual(cat_of({"title": "겨울 차박 준비 메모", "slug": "car-camping"}), "life")
+        self.assertEqual(cat_of({"title": "보일러", "slug": "x", "cat": "life"}), "life")  # 글 파일 cat 이 우선
+
+    def test_photo_only_when_given(self):
+        from pipeline.blog import photo_block
+        self.assertEqual(photo_block({"title": "t"}), "")  # 사진 없으면 빈 자리도 안 그림
+        self.assertEqual(photo_block({"photo": {"src": "photos/없는파일.jpg", "alt": "고지서"}}), "")  # 파일이 아직 없으면 안 그림
+        self.assertIn('<figure class="photo">', photo_block({"photo": {"src": "free/dongjeoni.png", "alt": "동전이"}}))
+
+    def test_photo_sources_credited(self):  # 글 사진은 출처 목록에 있는 것만 (2026-11-29)
+        import json
+        from pipeline import articles
+        root = pathlib.Path(__file__).resolve().parent.parent
+        srcs = json.loads((root / "data/photo_sources.json").read_text(encoding="utf-8"))
+        credits = (root / "static/photos/CREDITS.md").read_text(encoding="utf-8")
+        files = {f"photos/{s['file']}" for s in srcs}
+        for s in srcs:
+            self.assertIn(s["file"], credits)
+        for a in articles.load(str(root / "data")):
+            if a.get("photo"):
+                self.assertIn(a["photo"]["src"], files | {"photos/author.jpg"}, a["slug"])
+                self.assertIn("/ Pexels", a["photo"].get("caption", ""), a["slug"])
