@@ -1051,7 +1051,7 @@ $('alog').onclick=async()=>{const j=await api({a:'log'});if(j)$('alist').innerHT
 stats()})();"""
 
 # 게시판(/board) + 이용 지침(/board-rules). 서버 functions/api/board.js, 관리 /admin
-BOARD_RULES = """<h1>📜 게시판 이용 지침</h1><p class="lead">5락실 게시판은 게임 이야기, 건의, 오류 제보, 프로필 문의를 위한 곳이에요. 모두가 편하게 쓰도록 아래 지침을 꼭 지켜 주세요.</p>
+BOARD_RULES = """<h1>📜 게시판 이용 지침</h1><p class="lead">5락실 게시판은 게임 공략, 기록 뽐내기, 게임 만들기 팁, 건의·오류 제보·프로필 문의를 위한 곳이에요. 모두가 편하게 쓰도록 아래 지침을 꼭 지켜 주세요.</p>
 <div class="card"><h2>금지 행위</h2><ul class="list">
 <li>욕설·비하·혐오·성적인 표현, 특정인을 괴롭히거나 저격하는 글</li>
 <li>운영자·다른 이용자 사칭</li>
@@ -1059,7 +1059,12 @@ BOARD_RULES = """<h1>📜 게시판 이용 지침</h1><p class="lead">5락실 �
 <li>광고·홍보·외부 링크·오픈채팅 주소, 같은 글 반복(도배)</li>
 <li>복구 코드를 공개 글에 쓰는 것(다른 사람이 내 프로필을 가져갈 수 있어요)</li>
 <li>코인·스킨 거래, 현금·물건과 바꾸자는 글(코인은 사고팔 수 없어요)</li>
-<li>불법·위험한 행동을 권하거나 저작권을 침해하는 글</li></ul></div>
+<li>불법·위험한 행동을 권하거나 저작권을 침해하는 글(다른 사이트 글·영상을 통째로 옮겨 오기 포함)</li>
+<li>핵·매크로·버그 악용 방법, 계정·아이템 거래(다른 게임 포함)</li></ul></div>
+<div class="card"><h2>어린이 이용자를 위한 약속</h2><ul class="list">
+<li>5락실은 이메일·전화번호·이름을 받지 않아요. 별명과 복구 코드만으로 글을 써요.</li>
+<li>내 얼굴, 학교, 사는 곳, 다른 게임 아이디처럼 나를 알아볼 수 있는 정보는 쓰지 마세요.</li>
+<li>게시판에서 만난 사람이 다른 곳(메신저·게임)으로 오라고 하면 따라가지 말고 [신고]를 눌러 주세요.</li></ul></div>
 <div class="card"><h2>제재</h2><ul class="list">
 <li>욕설·링크·개인정보는 글을 올릴 때 자동으로 막혀요.</li>
 <li>서로 다른 3명이 신고하면 글이 <b>자동으로 숨겨지고</b> 관리자가 확인해요.</li>
@@ -1070,19 +1075,21 @@ BOARD_RULES = """<h1>📜 게시판 이용 지침</h1><p class="lead">5락실 �
 <li>예전 별명, 대략의 코인·스킨, 처음 만든 날을 적어 주시면 관리자가 확인하고 <b>새 복구 코드</b>를 비밀글 답변으로 드려요. 예전 코드는 그때부터 쓸 수 없어요.</li>
 <li>비밀글은 쓴 사람(그 프로필)과 관리자만 볼 수 있어요.</li></ul></div>
 <div class="card"><h2>권리 침해 신고·삭제 요청</h2><p>내 권리를 침해하는 글은 글의 [신고] 버튼이나 <a href="/contact">문의</a> 메일로 알려 주세요. 확인 후 바로 숨기고 처리해요(정보통신망법상 임시조치).</p></div>"""
-BOARD_BODY = """<h1>💬 게시판</h1><p class="lead">게임 이야기·건의·오류 제보·프로필 문의. 글을 쓰기 전에 <a href="/board-rules"><b>이용 지침</b></a>을 꼭 읽어 주세요. 지침을 어기면 글이 숨겨지고 글쓰기가 제한돼요.</p>
+BOARD_BODY = """<h1>💬 게시판</h1><p class="lead">공략 나누기·기록 뽐내기·게임 만들기 팁·건의와 문의. 글을 쓰기 전에 <a href="/board-rules"><b>이용 지침</b></a>을 꼭 읽어 주세요. 지침을 어기면 글이 숨겨지고 글쓰기가 제한돼요.</p>
 <div class="card"><h2>📌 공지</h2><ul class="list"><li><b>순위 기록 보관:</b> 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>되고, <a href="/rank">순위</a>의 '최근 7일' 탭과 <a href="/profile">내 프로필</a>에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</li><li>프로필을 만들기 전의 기록은 보관되지 않아요. 기록을 남기고 싶다면 먼저 프로필을 만들어 주세요.</li></ul></div>
 <div class="card" id="bv" hidden></div>
 <div class="card" id="bw"><h2>✏️ 글쓰기</h2><div id="bwf"></div></div>
-<div class="card"><h2>글 목록</h2><ol id="bl" class="list blist"></ol><button class="share" type="button" id="bmore" hidden>더 보기</button></div>"""
+<div class="btabs" id="btabs"></div><div class="card"><h2>글 목록</h2><ol id="bl" class="list blist"></ol><button class="share" type="button" id="bmore" hidden>더 보기</button></div>"""
 BOARD_CSS = """.blist li{display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}.blist a{font-weight:700}.blist small{color:var(--muted)}
 #bwf input[type=text],#bwf textarea{width:100%;box-sizing:border-box;font:inherit;padding:9px 11px;border-radius:10px;border:2px solid #ffffff33;background:#0b0620;color:#fff;margin:4px 0}
 #bwf textarea{min-height:120px}#bwf label{display:block;margin:6px 0;font-size:14px}.bbody{white-space:pre-wrap;word-break:break-word;line-height:1.7}.brep{margin-top:12px;padding:10px 12px;border-left:4px solid var(--y);background:#ffd23f12;border-radius:8px;white-space:pre-wrap}
-.bmsg{color:#ff8fb1;font-size:14px}"""
+.bmsg{color:#ff8fb1;font-size:14px}.btabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 -4px}.btabs button{font:inherit;font-size:14px;padding:6px 11px;border-radius:999px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}.btabs button.on{border-color:var(--y);color:var(--y)}.bcat{font-size:12px;color:var(--y)}#bwf select{font:inherit;padding:7px 9px;border-radius:10px;background:#0b0620;color:#fff;border:2px solid #ffffff33;margin:4px 0}"""
 BOARD_JS = r"""(function(){const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const code=()=>window.Profile&&Profile.code(),post=async b=>{const r=await fetch('/api/board',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
-let pg=0;async function list(more){if(!more){pg=0;$('bl').innerHTML=''}try{const j=await (await fetch('/api/board?page='+pg)).json();
- $('bl').insertAdjacentHTML('beforeend',j.list.map(p=>`<li><a href="?p=${p.id}" data-p="${p.id}">${esc(p.title)}</a>${p.replied?' <span class="tag">답변</span>':''} <small>${esc(p.nick)} · ${esc(p.created)}</small></li>`).join('')||(more?'':'<li class="muted">아직 글이 없어요. 첫 글을 남겨 보세요!</li>'));$('bmore').hidden=!j.more;pg++}catch(e){$('bl').innerHTML='<li class="muted">목록을 불러오지 못했어요.</li>'}}
+const CAT={'':'전체',guide:'📖 공략',brag:'🏆 뽐내기',make:'🛠️ 게임 만들기 팁',free:'💬 자유·문의'};let cat=(new URLSearchParams(location.search).get('c')||'');if(!(cat in CAT))cat='';
+function tabs(){$('btabs').innerHTML=Object.keys(CAT).map(k=>`<button type="button" data-t="${k}" class="${k===cat?'on':''}">${CAT[k]}</button>`).join('');$('btabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cat=b.dataset.t;history.replaceState(null,'',cat?'?c='+cat:'/board');tabs();list();const s=$('bc');if(s&&cat)s.value=cat})}
+let pg=0;async function list(more){if(!more){pg=0;$('bl').innerHTML=''}try{const j=await (await fetch('/api/board?page='+pg+(cat?'&cat='+cat:''))).json();
+ $('bl').insertAdjacentHTML('beforeend',j.list.map(p=>`<li>${cat?'':`<span class="bcat">${CAT[p.cat]||''}</span>`}<a href="?p=${p.id}" data-p="${p.id}">${esc(p.title)}</a>${p.replied?' <span class="tag">답변</span>':''} <small>${esc(p.nick)} · ${esc(p.created)}</small></li>`).join('')||(more?'':'<li class="muted">아직 글이 없어요. 첫 글을 남겨 보세요!</li>'));$('bmore').hidden=!j.more;pg++}catch(e){$('bl').innerHTML='<li class="muted">목록을 불러오지 못했어요.</li>'}}
 async function view(id){const v=$('bv');const j=await post({a:'read',id,code:code()});v.hidden=false;
  if(!j.id){v.innerHTML='<p class="muted">'+esc(j.msg||'글을 볼 수 없어요.')+'</p>';return}
  v.innerHTML=`<h2>${j.secret?'🔒 ':''}${esc(j.title)}</h2><small class="muted">${esc(j.nick)} · ${esc(j.created)}</small><p class="bbody">${esc(j.body)}</p>${j.reply?`<div class="brep"><b>🔧 관리자 답변</b> <small class="muted">${esc(j.replied_at||'')}</small>\n${esc(j.reply)}</div>`:''}
@@ -1092,13 +1099,13 @@ async function view(id){const v=$('bv');const j=await post({a:'read',id,code:cod
  v.querySelector('[data-c]').onclick=()=>{v.hidden=true;history.replaceState(null,'','/board')};scrollTo(0,0)}
 function form(){const f=$('bwf'),c=code(),n=window.Profile&&Profile.nick();
  if(!c||!n){f.innerHTML='<p>글을 쓰려면 <b>프로필(별명 + 복구 코드)</b>이 있어야 해요.</p><p><a class="btn" href="/profile">👤 프로필 만들기</a></p><p class="muted">복구 코드를 잃어버렸다면 새 프로필을 만든 뒤 🔒 비밀글로 문의해 주세요.</p>';return}
- f.innerHTML=`<p class="muted">작성자: <b>${esc(n)}</b></p><input type="text" id="bt" maxlength="40" placeholder="제목 (2~40자)"><textarea id="bb" maxlength="1000" placeholder="내용 (2~1000자). 개인정보·링크·욕설은 올라가지 않아요."></textarea>
+ f.innerHTML=`<p class="muted">작성자: <b>${esc(n)}</b></p><select id="bc" aria-label="게시판 칸"><option value="guide">📖 공략</option><option value="brag">🏆 뽐내기 (점수·기록 자랑)</option><option value="make">🛠️ 게임 만들기 팁</option><option value="free">💬 자유·문의</option></select><input type="text" id="bt" maxlength="40" placeholder="제목 (2~40자)"><textarea id="bb" maxlength="1000" placeholder="내용 (2~1000자). 개인정보·링크·욕설은 올라가지 않아요."></textarea>
  <label><input type="checkbox" id="bs"> 🔒 비밀글 (나와 관리자만 보기 · 복구 코드 문의는 꼭 비밀글로)</label><label><input type="checkbox" id="ba"> <a href="/board-rules" target="_blank">이용 지침</a>을 읽었고 지킬게요</label><button class="btn" type="button" id="bgo">올리기</button> <span class="bmsg" id="bm"></span>`;
  $('bgo').onclick=async()=>{if(!$('ba').checked){$('bm').textContent='이용 지침 동의에 체크해 주세요.';return}$('bgo').disabled=true;
-  const j=await post({a:'write',code:c,title:$('bt').value,body:$('bb').value,secret:$('bs').checked});$('bgo').disabled=false;
+  const j=await post({a:'write',code:c,title:$('bt').value,body:$('bb').value,secret:$('bs').checked,cat:$('bc').value});$('bgo').disabled=false;
   if(j.ok){$('bt').value='';$('bb').value='';$('bm').textContent='올렸어요!';list();if(j.id)view(j.id)}else $('bm').textContent=j.msg||'올리지 못했어요.'}}
 $('bl').onclick=e=>{const a=e.target.closest('[data-p]');if(!a)return;e.preventDefault();history.replaceState(null,'','?p='+a.dataset.p);view(+a.dataset.p)};$('bmore').onclick=()=>list(true);
-form();list();const q=+new URLSearchParams(location.search).get('p');if(q)view(q)})();"""
+form();tabs();{const s=$('bc');if(s&&cat)s.value=cat}list();const q=+new URLSearchParams(location.search).get('p');if(q)view(q)})();"""
 ADMIN_SKYFB = """<div class="card"><h2>🪁 끊어진 하늘 베타 의견</h2><p class="muted">게임 안 「의견 보내기」로 온 의견이에요. 장·섬·레벨·직업·기기가 같이 와요. 차단하면 그 사람(프로필, 익명이면 그 기기)은 의견·게시판·순위·서버 저장이 모두 막혀요.</p><div class="row"><select id="fch" style="background:#0b0620;color:#fff;border:2px solid #ffffff33;border-radius:9px;padding:6px"><option value="0">모든 장</option><option value="1">1장</option><option value="2">2장</option><option value="3">3장</option><option value="4">4장</option><option value="5">5장</option><option value="6">6장</option><option value="7">7장</option><option value="8">떠도는 섬</option></select><select id="ftg" style="background:#0b0620;color:#fff;border:2px solid #ffffff33;border-radius:9px;padding:6px"><option value="">모든 태그</option><option value="bug">버그</option><option value="hard">너무 어려움</option><option value="easy">너무 쉬움</option><option value="dull">지루함</option><option value="good">좋아요</option><option value="idea">제안</option></select><button class="share" type="button" id="fbl">불러오기</button></div><div id="fbs"></div><div id="fba"></div><button class="share" type="button" id="fbm" hidden>더 보기</button></div>"""
 ADMIN_SKYFB_JS = r"""(function(){const $=i=>document.getElementById(i),ak=$('ak'),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-key':ak.value},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)alert(j.msg||('오류 '+r.status));return r.ok?j:null};
