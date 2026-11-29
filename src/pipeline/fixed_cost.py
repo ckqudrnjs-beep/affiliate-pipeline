@@ -23,6 +23,11 @@ TOOL = (_A / "fixed_cost.html").read_text(encoding="utf-8")
 JS = (_A / "fixed_cost.js").read_text(encoding="utf-8")
 
 
+def _sheet() -> str:
+    from .free_sheets import sheet_box  # 진단 뒤 매달 기록은 동전이 가계부로 (2026-11-29)
+    return sheet_box("gagyebu")
+
+
 def body(calcs: list[dict]) -> str:
     """페이지 본문. calcs: 사이트 계산기 목록(끝에 다른 계산기 링크)."""
     import html as _h
@@ -32,5 +37,6 @@ def body(calcs: list[dict]) -> str:
 <h1>{_h.escape(H1)}</h1><p class="lede">{_h.escape(LEDE)}</p>
 {TOOL}
 {JS and f"<script>{JS}</script>"}
+{_sheet()}
 <!--ADFIT-->
 <section class="related"><h2>다른 살림 계산기</h2><ul>{more}</ul></section>"""
