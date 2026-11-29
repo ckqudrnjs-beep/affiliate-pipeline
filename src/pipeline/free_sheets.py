@@ -1,0 +1,111 @@
+"""무료 자료(동전이 시트) 페이지 (/free.html, /free/<slug>.html, 2026-11-29 BK '기브앤테이크').
+
+삼촌 채널 구독자 유입용으로 먼저 주는 자료. 조건 없이 누구나 내려받고, 끝에 '도움이 됐다면 구독'만 부탁한다
+(구독·좋아요를 조건으로 주는 보상은 유튜브 가짜 참여 정책 위반이라 쓰지 않는다). 제휴 링크·상품 카드 없음.
+파일: static/free/*.xlsx (원본 생성 스크립트는 project-files/free-sheets/src). 시트는 내 컴퓨터·드라이브에만 저장되고 서버로 아무것도 보내지 않는다.
+"""
+from __future__ import annotations
+
+import html
+
+HUB_TITLE = "동전이 무료 생활 시트"
+HUB_DESC = "1년 동안 쌓아 가며 쓰는 동전이 가계부, 공과금·난방비 기록장을 무료로 드려요. 엑셀·구글 시트 모두 되고 회원가입이 없어요."
+
+SHEETS = [
+    {
+        "slug": "gagyebu",
+        "file": "dongjeoni-gagyebu.xlsx",
+        "name": "동전이 가계부",
+        "title": "동전이 가계부 무료 양식 (엑셀·구글 시트, 1년 누적)",
+        "h1": "1년이 한 파일에 쌓이는 동전이 가계부",
+        "card": "고정비는 한 번, 지출은 한 줄씩",
+        "desc": "고정비는 한 번만 적으면 매달 자동으로 들어가고, 지출을 한 줄씩 적으면 분류별 예산 막대와 월별 요약·연간 그래프가 저절로 채워지는 무료 가계부 양식. 엑셀·구글 시트용.",
+        "lede": "통신비·보험·구독료처럼 매달 같은 돈은 한 번만 적어 두세요. 나머지는 쓸 때마다 한 줄씩 적으면, 이번 달 분류별로 예산을 얼마나 썼는지와 1년 흐름이 저절로 정리돼요.",
+        "points": [
+            "고정비 탭에 한 번 적으면 1월부터 12월까지 월별 요약에 자동으로 들어가요.",
+            "이번 달 탭에서 월을 고르면 분류별로 쓴 돈·예산·남은 돈이 막대로 보여요.",
+            "월별 요약에 수입·지출·남은 돈·저축률이 12달 나란히 쌓여요.",
+            "예산의 90% 아래면 동전이가 꼬리를 흔들고, 넘으면 귀가 축 처져요.",
+            "분류 14개와 예산은 설정 탭에서 우리 집에 맞게 바꿀 수 있어요.",
+        ],
+        "tabs": "시작하기 · 이번 달 · 설정 · 고정비 · 기록 · 월별 요약 · 연간 그래프",
+        "imgs": [("gagyebu-month.jpg", "이번 달 탭: 분류별 예산 사용 막대 (예시 숫자)"),
+                 ("gagyebu-year.jpg", "월별 요약: 12달 동전이 표정 (예시 숫자)")],
+    },
+    {
+        "slug": "bills",
+        "file": "dongjeoni-bills.xlsx",
+        "name": "동전이 공과금 기록장",
+        "title": "공과금·난방비 기록장 무료 양식 (작년 같은 달 비교, 엑셀·구글 시트)",
+        "h1": "작년 이맘때와 비교되는 동전이 공과금 기록장",
+        "card": "고지서 숫자만 적으면 작년과 비교",
+        "desc": "전기·가스·수도·관리비 고지서 숫자만 매달 적으면 작년 같은 달보다 몇 % 늘었는지, 가스 1㎥당 요금, 겨울별 난방비 비교와 그래프가 저절로 나오는 무료 기록장. 엑셀·구글 시트용.",
+        "lede": "고지서가 오면 사용량과 요금만 한 줄에 적어 두세요. 해가 바뀌면 작년 같은 달과 저절로 비교돼서, 올겨울 난방비가 정말 많이 나온 건지 숫자로 보여요.",
+        "points": [
+            "2025년부터 2030년까지 달마다 한 줄이 미리 만들어져 있어요.",
+            "작년 같은 달 합계와 몇 % 늘었는지, 가스 1㎥·전기 1kWh당 요금이 계산돼요.",
+            "겨울 비교 탭에서 11월~3월 가스요금을 작년 같은 달끼리 비교해요.",
+            "그래프 탭에서 연도를 고르면 그해와 전년 가스요금이 겹쳐 보여요.",
+            "겨울 들어가기 전에 볼 난방 점검표 8가지가 들어 있어요.",
+        ],
+        "tabs": "시작하기 · 기록 · 겨울 비교 · 연도별 · 그래프 · 난방 점검표",
+        "imgs": [("bills-record.jpg", "기록 탭: 고지서 숫자를 적으면 회색 칸이 계산돼요 (예시 숫자)"),
+                 ("bills-chart.jpg", "그래프 탭: 올해와 작년 가스요금 (예시 숫자)")],
+    },
+]
+
+CSS = """.freehead{display:flex;gap:18px;align-items:center}.freehead img{width:80px;height:80px;flex:none}
+.freegrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}
+@media (max-width:720px){.freegrid{grid-template-columns:minmax(0,1fr)}}
+.freecard{display:block;border:1px solid var(--line);background:var(--card);padding:20px 22px;text-decoration:none;color:var(--ink)}
+.freecard b{display:block;font-size:1.1rem;margin-bottom:4px}.freecard span{color:var(--muted,#666);font-size:.95rem}
+.freeshots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.freeshots figure{margin:0}.freeshots img{width:100%;height:auto;border:1px solid var(--line);display:block}
+.freeshots figcaption{font-size:.85rem;color:var(--muted,#666);margin-top:6px}
+.dlrow{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}.dlrow .btn{font-size:1.05rem}
+.freesteps li{margin:6px 0}"""
+
+GSHEET_HOWTO = ("휴대폰·구글 시트로 쓰려면: 파일을 구글 드라이브에 올린 뒤 열고 "
+                "[파일 → Google 스프레드시트로 저장]을 누르면 내 드라이브에 구글 시트로 저장돼요.")
+
+
+def sub_ask(youtube_url: str) -> str:
+    """구독 부탁 한 줄. 조건 없는 요청만 (보상과 묶지 않는다)."""
+    return (f'<aside class="ytbox"><p><b>도움이 됐다면 구독으로 응원해 주세요</b> · 다음 무료 시트도 유튜브 '
+            f'"돈 줍는 삼촌"에서 먼저 알려 드려요. 구독하지 않아도 모든 자료는 그대로 무료예요.</p>'
+            f'<a class="btn" href="{youtube_url}" target="_blank" rel="noopener">유튜브 보러 가기</a></aside>')
+
+
+def hub_body(youtube_url: str) -> str:
+    e = html.escape
+    cards = "".join(f'<a class="freecard" href="free/{s["slug"]}.html"><b>{e(s["name"])}</b><span>{e(s["card"])}</span></a>' for s in SHEETS)
+    return f"""<style>{CSS}</style>
+<div class="freehead"><img src="free/dongjeoni.png" alt="동전이" width="80" height="80"><div><h1>{e(HUB_TITLE)}</h1>
+<p class="lede">한 번 받아 두면 1년 내내 쌓아 가며 쓰는 살림 시트예요. 엑셀과 구글 시트 모두 되고, 회원가입도 조건도 없어요.</p></div></div>
+<div class="freegrid">{cards}</div>
+<p class="small">시트는 내 컴퓨터나 내 드라이브에만 저장돼요. 적은 내용은 돈 줍는 삼촌 서버로 보내지 않아요.</p>
+<!--ADFIT-->
+{sub_ask(youtube_url)}"""
+
+
+def sheet_body(s: dict, youtube_url: str) -> str:
+    e = html.escape
+    shots = "".join(f'<figure><img src="{f}" alt="{e(c)}" width="720" height="880" loading="lazy"><figcaption>{e(c)}</figcaption></figure>'
+                    for f, c in s["imgs"])
+    pts = "".join(f"<li>{e(p)}</li>" for p in s["points"])
+    other = "".join(f'<li><a href="{x["slug"]}.html">{e(x["name"])}</a> · {e(x["card"])}</li>' for x in SHEETS if x is not s)
+    return f"""<style>{CSS}</style>
+<p class="small"><a href="../free.html">무료 생활 시트</a></p>
+<div class="freehead"><img src="dongjeoni.png" alt="동전이" width="80" height="80"><div><h1>{e(s["h1"])}</h1>
+<p class="lede">{e(s["lede"])}</p></div></div>
+<div class="dlrow"><a class="btn" href="{s["file"]}" download="{e(s["name"])}.xlsx">엑셀 파일 받기 (무료)</a></div>
+<p class="small">{e(GSHEET_HOWTO)}</p>
+<div class="freeshots">{shots}</div>
+<h2>이런 걸 해 줘요</h2><ul>{pts}</ul>
+<h2>들어 있는 탭</h2><p>{e(s["tabs"])}</p>
+<h2>이렇게 써요</h2><ol class="freesteps"><li>파일을 받아 시작하기 탭을 먼저 읽어요.</li>
+<li>노란 칸에만 적어요. 회색 칸은 수식이라 저절로 채워져요.</li><li>한 달에 한 번, 또는 쓸 때마다 한 줄씩 적어 두면 1년치가 쌓여요.</li></ol>
+<p class="small">시트는 내 컴퓨터나 내 드라이브에만 저장돼요. 적은 내용은 돈 줍는 삼촌 서버로 보내지 않아요. 개인이 쓰는 건 자유이고, 다시 팔거나 출처를 지우고 배포하지는 말아 주세요.</p>
+<!--ADFIT-->
+{sub_ask(youtube_url)}
+<section class="related"><h2>다른 무료 시트</h2><ul>{other}</ul></section>"""
