@@ -486,3 +486,16 @@ class PriceBatchRetryTest(unittest.TestCase):
                     return {"r": {"resp_result": {"result": {"products": {"product": [{"product_id": int(i), "target_sale_price": "10000"} for i in ids if i != "1"]}}}}}
             self.assertEqual(curate.record_prices(C(), dt.date(2026, 11, 29), root), 2)
             self.assertEqual(json.loads((root / "products" / "s1.json").read_text())["missingDays"], 1)
+
+
+class AliCodeTextValueTest(unittest.TestCase):
+    def test_untrusted_value_shows_code_without_amount(self):
+        from pipeline import ali_codes as AC
+        c = AC.parse({"promo_code_info": {"promo_code": "WD8008", "code_campaigntype": "1",
+                                          "code_value": "On order over KRW 1106.0 , get KRW 124.43 off",
+                                          "code_availabletime_end": "2099-12-26 23:59:59", "code_mini_spend": "1106.0", "code_quantity": "19931"}})
+        b = AC.box(c)
+        self.assertIn("WD8008", b)
+        self.assertIn("할인액은 알리 결제 화면에서 확인", b)
+        self.assertNotIn("124", b)
+        self.assertNotIn("1,106", b)

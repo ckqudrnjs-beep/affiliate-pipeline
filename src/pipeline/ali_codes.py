@@ -103,9 +103,9 @@ def box(c: dict | None, today: dt.date | None = None) -> str:
     """상품 페이지 구매 버튼 위 한 줄. 쓸 수 없는 코드면 빈 문자열."""
     if not active(c):
         return ""
-    what = describe(c)
-    if not what:
-        return ""
+    # 2026-11-29: 실제 응답의 code_value 가 "On order over KRW 1106.0 , get KRW 124.43 off" 처럼 원 단위로 말이 안 되는
+    # 숫자로 와서, 금액은 믿을 수 없을 때 싣지 않는다. 코드·기간만 보여 주고 할인액은 결제 화면에서 확인하게 한다.
+    what = describe(c) or "할인액은 알리 결제 화면에서 확인"
     e = html.escape
     end = dt.datetime.fromisoformat(c["end"])
     today = today or dt.datetime.now(KST).date()
