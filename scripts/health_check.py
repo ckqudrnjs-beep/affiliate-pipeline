@@ -5,7 +5,7 @@
 
 점검 항목
 1. 예약 작업(GitHub Actions): 켜져 있는 작업 중 최근 3일 안에 돈 마지막 실행이 실패했는지
-2. 자동 글: don3chon 글(data/articles)이 30시간 넘게 안 올라왔는지 (05:13·17:13 자동 글은 GitHub 작업이 아니라서 따로 본다)
+2. 자동 글: don3chon 글(data/articles)이 54시간(이틀에 1편, 11/29) 넘게 안 올라왔는지 (05:13·17:13 자동 글은 GitHub 작업이 아니라서 따로 본다)
 3. 생활 시세: data/daily 가 30시간 넘게 안 올라왔는지
 4. 사이트: don3chon.com, 5raksil.com 첫 화면과 5락실 서버 기능(API)이 응답하는지
 
@@ -22,7 +22,7 @@ import sys
 from cf_usage_alert import health as raksil_api, http, telegram
 
 FRESH = [  # (저장소 경로, 최대 몇 시간, 이름)
-    ("data/articles", 30, "don3chon 자동 글"),
+    ("data/articles", 54, "don3chon 자동 글"),  # 2026-11-29 이틀에 1편 → 48시간 + 여유
     ("data/daily", 30, "오늘의 생활 시세"),
 ]
 SITES = ["https://don3chon.com/", "https://5raksil.com/"]

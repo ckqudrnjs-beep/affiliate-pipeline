@@ -15,5 +15,10 @@
  ],
  "naver": [],
  "status": "published",
- "updated": "2026-11-29"
+ "updated": "2026-11-29",
+ "photo": {
+  "src": "photos/pexels-7616651.jpg",
+  "alt": "벽에 붙은 흰색 온도 조절기",
+  "caption": "사진: Erik Mclean / Pexels"
+ }
 }

@@ -295,6 +295,14 @@ class ArticleDataTest(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent / "data"
         arts = [json.loads(f.read_text(encoding="utf-8")) for f in (root / "articles").glob("*.json")]
         self.assertEqual(articles.similarity_problems(arts), [])
+        self.assertEqual(articles.cadence_problems(arts), [])  # 이틀에 1편 (2026-11-29 BK)
+
+    def test_cadence_rule(self):
+        from pipeline import articles
+        a = lambda d: {"date": d}
+        self.assertEqual(articles.cadence_problems([a("2026-11-29"), a("2026-11-30")]), [])  # 12/1 전은 검사 안 함
+        self.assertTrue(articles.cadence_problems([a("2026-11-30"), a("2026-12-01")]))
+        self.assertEqual(articles.cadence_problems([a("2026-11-30"), a("2026-12-02"), a("2026-12-04")]), [])
 
     def test_similarity_rules_catch_copies(self):
         from pipeline import articles
@@ -517,4 +525,19 @@ class BlogHomeTest(unittest.TestCase):
     def test_photo_only_when_given(self):
         from pipeline.blog import photo_block
         self.assertEqual(photo_block({"title": "t"}), "")  # 사진 없으면 빈 자리도 안 그림
-        self.assertIn('<figure class="photo">', photo_block({"photo": {"src": "photos/a.jpg", "alt": "고지서"}}))
+        self.assertEqual(photo_block({"photo": {"src": "photos/없는파일.jpg", "alt": "고지서"}}), "")  # 파일이 아직 없으면 안 그림
+        self.assertIn('<figure class="photo">', photo_block({"photo": {"src": "free/dongjeoni.png", "alt": "동전이"}}))
+
+    def test_photo_sources_credited(self):  # 글 사진은 출처 목록에 있는 것만 (2026-11-29)
+        import json
+        from pipeline import articles
+        root = pathlib.Path(__file__).resolve().parent.parent
+        srcs = json.loads((root / "data/photo_sources.json").read_text(encoding="utf-8"))
+        credits = (root / "static/photos/CREDITS.md").read_text(encoding="utf-8")
+        files = {f"photos/{s['file']}" for s in srcs}
+        for s in srcs:
+            self.assertIn(s["file"], credits)
+        for a in articles.load(str(root / "data")):
+            if a.get("photo"):
+                self.assertIn(a["photo"]["src"], files | {"photos/author.jpg"}, a["slug"])
+                self.assertIn("/ Pexels", a["photo"].get("caption", ""), a["slug"])

@@ -1,0 +1,34 @@
+name: fetch-photos
+# 글 사진(data/photo_sources.json)을 Pexels에서 받아 static/photos 에 커밋 (2026-11-29 BK 승인). 손으로 실행 + main 의 목록이 바뀌면 실행.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["data/photo_sources.json"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: main-writer
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 사진 받기
+        run: python scripts/fetch_photos.py
+      - name: 커밋
+        run: |
+          git config user.name "photo-bot"
+          git config user.email "photo-bot@users.noreply.github.com"
+          git add static/photos
+          git diff --cached --quiet && { echo "새 사진 없음"; exit 0; }
+          git commit -m "글 사진 받기 (Pexels)"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && break; sleep $((i*4)); done

@@ -15,5 +15,10 @@
   "inkbird-humidity-controller"
  ],
  "status": "published",
- "updated": "2026-11-29"
+ "updated": "2026-11-29",
+ "photo": {
+  "src": "photos/pexels-7417506.jpg",
+  "alt": "나무 의자 위 가습기",
+  "caption": "사진: cottonbro studio / Pexels"
+ }
 }
