@@ -23,9 +23,9 @@ function bindShare(ids){$('#share').addEventListener('click',async()=>{const u=s
 CALCS = [
     {
         "slug": "electric",
-        "title": "가전 전기요금 계산기 (누진제 반영)",
+        "title": "전기요금 계산기 (1kWh 가격·누진제 반영)",
         "h1": "이 가전, 한 달 전기요금 얼마 늘까?",
-        "lede": "소비전력과 사용 시간만 넣으면 됩니다. 누진제 때문에 같은 가전이라도 집마다 늘어나는 요금이 다릅니다.",
+        "lede": "1kWh 가격은 우리 집 사용량에 따라 약 150원에서 360원까지 달라요. 소비전력과 사용 시간만 넣으면 누진제를 반영해 한 달에 늘어나는 요금을 계산합니다.",
         "form": """
 <label>소비전력 (W)<input id="w" type="number" inputmode="numeric" value="300" min="0"></label>
 <label>하루 사용 시간<input id="h" type="number" inputmode="decimal" value="8" min="0" max="24" step="0.5"></label>
@@ -42,16 +42,23 @@ function run(){const add=$('#w').value*$('#h').value*$('#d').value/1000, base=+$
  const avg=300, pct=Math.round((base-avg)/avg*100);
  $('#cmp').textContent= Math.abs(pct)<5?`우리 집 사용량은 가구 평균(약 ${avg}kWh)과 비슷해요. 이미 200kWh를 넘어서 이 가전 전기는 1kWh에 214.6원 이상 구간에서 계산됩니다.`: pct>=0?`우리 집 사용량은 가구 평균(약 ${avg}kWh)보다 ${pct}% 많아요. 200·400kWh를 넘는 순간 단가가 뛰어서, 같은 가전도 더 비싸게 듭니다.`
   :`우리 집 사용량은 가구 평균(약 ${avg}kWh)보다 ${-pct}% 적어요. 200kWh 안쪽이면 가장 싼 단가 구간이에요.`;}""",
-        "body": """<h2>삼촌의 설명</h2>
+        "body": """<h2>1kWh 가격은 얼마예요?</h2>
+<p>한 가지 값이 아니라 <b>우리 집이 한 달에 몇 kWh를 쓰느냐</b>에 따라 달라요. 전력량요금에 기후환경요금·연료비조정(합쳐서 1kWh에 14원)을 더하고, 부가세 10%와 전력기금 2.7%까지 붙이면 실제로 내는 1kWh 가격은 이 정도예요.</p>
+<table class="ctable"><tr><th>한 달 사용량 구간</th><th>전력량요금</th><th>세금까지 붙인 1kWh 가격</th></tr>
+<tr><td>200kWh까지</td><td>120원</td><td>약 151원</td></tr>
+<tr><td>201~400kWh</td><td>214.6원</td><td>약 258원</td></tr>
+<tr><td>400kWh 초과</td><td>307.3원</td><td>약 362원</td></tr></table>
+<p>기본요금은 따로예요. 200kWh 이하 910원, 400kWh 이하 1,600원, 400kWh를 넘으면 7,300원이라 400kWh 경계를 넘는 달은 기본요금만 5,700원이 더 붙어요. 위 계산기의 '1kWh당 실제 단가' 줄은 기본요금 변화까지 넣어서, 이 가전 때문에 늘어난 요금을 늘어난 kWh로 나눈 값이에요.</p>
+<h2>삼촌의 설명</h2>
 <p>전기요금은 쓴 만큼 똑같이 오르지 않습니다. 한 달 200kWh까지는 1kWh에 120원이지만, 200kWh를 넘는 부분은 214.6원, 400kWh를 넘는 부분은 307.3원입니다. 그래서 평소 350kWh를 쓰는 집에 가습기를 들이면, 가습기가 쓰는 전기는 214.6원 구간에서 계산되고 450kWh를 넘기면 307.3원 구간으로 넘어갑니다.</p>
 <p>소비전력은 제품 뒷면 스티커나 상세페이지의 "정격 소비전력"을 보세요. 최대값이 적혀 있으니 실제 요금은 보통 계산보다 조금 적게 나옵니다.</p>""",
         "category": "humidify",
     },
     {
         "slug": "aliexpress",
-        "title": "알리 직구 관세 계산기 (부가세·면세 한도 150달러)",
+        "title": "알리익스프레스 관세 계산기 (직구 면세 한도 150달러·부가세)",
         "h1": "알리에서 사면 진짜 얼마일까?",
-        "lede": "상품가와 배송비를 넣으면 면세 한도를 넘는지, 넘으면 세금이 얼마인지 계산해서 국내가와 비교합니다.",
+        "lede": "알리 직구 관세는 물품가가 150달러(미국 발송은 200달러)를 넘을 때만 붙어요. 원화 가격과 환율을 넣으면 달러로 한도를 넘는지, 넘으면 관세·부가세가 얼마인지 계산해서 국내가와 비교합니다.",
         "form": """
 <label>알리 상품가 (원, 수량 포함)<input id="p" type="number" inputmode="numeric" value="180000" min="0"></label>
 <label>배송비 (원)<input id="s" type="number" inputmode="numeric" value="0" min="0"></label>
@@ -72,16 +79,23 @@ function run(){const p=+$('#p').value,s=+$('#s').value,fx=+$('#fx').value,r=$('#
  $('#cmp').textContent= over?`면세 한도를 $${(usd-150).toFixed(0)} 넘었어요. 세금 ${fmt(tax)}이 붙어서 차액이 줄었습니다.`
   : usd>130?`면세 한도까지 $${(150-usd).toFixed(0)} 남았어요. 같은 날 도착하는 다른 주문과 합쳐지면 세금이 붙을 수 있어요.`
   :'면세 한도 안이에요. 세금 없이 상품가와 배송비만 내면 됩니다.';}""",
-        "body": """<h2>삼촌의 설명</h2>
+        "body": """<h2>원화 가격과 달러 가격, 왜 따로 봐야 하나요?</h2>
+<p>알리 화면에는 원화로 보여도 <b>면세 한도는 달러로 따져요.</b> 그래서 같은 원화 가격이라도 환율에 따라 한도를 넘기도 하고 안 넘기도 해요.</p>
+<table class="ctable"><tr><th>환율 (1달러)</th><th>150달러를 원화로</th></tr>
+<tr><td>1,350원</td><td>약 202,500원</td></tr>
+<tr><td>1,400원</td><td>약 210,000원</td></tr>
+<tr><td>1,450원</td><td>약 217,500원</td></tr></table>
+<p>장바구니 합계가 20만 원 언저리라면 그날 환율로 위 계산기에 넣어 보세요. 환율 칸만 바꿔도 결과가 '안 넘음'에서 '넘음'으로 바뀌는 걸 볼 수 있어요.</p>
+<h2>삼촌의 설명</h2>
 <p>해외에서 개인이 쓸 물건을 살 때는 물품가격이 미화 150달러(미국 발송은 200달러) 이하면 관세와 부가세가 면제됩니다. 넘으면 상품가와 배송비를 더한 금액에 관세(품목마다 다르고 보통 8% 안팎)가 붙고, 거기에 다시 부가세 10%가 붙습니다.</p>
 <p>주의할 점은 합산과세입니다. 같은 날 한국에 도착한 물건은 따로 주문했어도 합쳐서 한도를 따질 수 있습니다. 환율이 오르면 같은 원화 가격도 달러로는 한도에 더 가까워집니다. 정확한 관세율은 관세청 "관세율 조회"에서 품목별로 확인하세요.</p>""",
         "category": "",
     },
     {
         "slug": "heater",
-        "title": "겨울 난방기기 전기요금 비교 계산기",
+        "title": "라디에이터·온풍기·전기요 전기세 비교 계산기",
         "h1": "전기요 vs 온풍기 vs 라디에이터, 한 달에 얼마?",
-        "lede": "자주 쓰는 전기 난방기기 세 가지를 같은 조건으로 놓고, 우리 집 누진 구간에서 한 달 요금을 비교합니다.",
+        "lede": "라디에이터 전기세는 평균 1,000W를 하루 4시간 쓰면 평소 250kWh 집에서 한 달 약 3만 원이에요. 전기요·온풍기·라디에이터를 같은 조건으로 놓고 우리 집 누진 구간에서 한 달 요금을 비교합니다.",
         "form": """
 <label>하루 사용 시간<input id="h" type="number" inputmode="decimal" value="8" min="0" max="24" step="0.5"></label>
 <label>한 달 사용 일수<input id="d" type="number" inputmode="numeric" value="30" min="0" max="31"></label>
@@ -311,6 +325,7 @@ function run(){const s=new Date($('#s').value), e=new Date($('#e').value), m=+$(
 ]
 
 CALC_CSS = """
+.ctable{border-collapse:collapse;width:100%;margin:12px 0;font-size:15px;font-variant-numeric:tabular-nums}.ctable th,.ctable td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}.ctable th{font-size:13px;color:var(--muted);font-weight:500}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start;margin-top:16px}
 @media (max-width:680px){.calc{grid-template-columns:minmax(0,1fr)}}
 .calc form{display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:var(--shadow)}
