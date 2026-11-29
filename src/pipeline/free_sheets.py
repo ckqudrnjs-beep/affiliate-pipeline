@@ -9,7 +9,7 @@ from __future__ import annotations
 import html
 
 HUB_TITLE = "동전이 무료 생활 시트"
-HUB_DESC = "1년 동안 쌓아 가며 쓰는 동전이 가계부, 공과금·난방비 기록장, 연말정산 카드 미리보기를 무료로 드려요. 엑셀·구글 시트 모두 되고 회원가입이 없어요."
+HUB_DESC = "1년 동안 쌓아 가며 쓰는 동전이 가계부, 공과금·난방비 기록장, 연말정산 카드 미리보기, 태블릿용 동전이 캘린더를 무료로 드려요. 회원가입이 없어요."
 
 SHEETS = [
     {
@@ -73,6 +73,29 @@ SHEETS = [
                  ("yearend-month.jpg", "월별 사용액 탭: 결제 수단별로 한 달에 한 줄 (예시 숫자)", 960, 551)],
         "note": "2026년 귀속 기준 단순 계산이에요. 추가 한도는 계산하지 않고, 최종 금액은 국세청 홈택스 안내가 우선이에요.",
     },
+    {
+        "slug": "calendar",
+        "kind": "pdf",
+        "file": "dongjeoni-calendar.pdf",
+        "zip": "dongjeoni-calendar-monthly.zip",
+        "name": "동전이 캘린더",
+        "title": "동전이 태블릿 캘린더 무료 PDF (2026년 12월~2027년 12월, 굿노트·삼성 노트)",
+        "h1": "태블릿에 넣어 쓰는 동전이 캘린더 2026.12~2027.12",
+        "card": "태블릿 필기 앱용 달력, 달마다 동전이",
+        "desc": "굿노트·노타빌리티·삼성 노트에서 손글씨로 쓰는 2026년 12월~2027년 12월 무료 PDF 달력. 연간·월간·주간 페이지, 탭과 날짜를 누르면 이동하고, 달마다 동전이 만화 장면이 들어 있어요.",
+        "lede": "필기 앱에 넣고 펜으로 바로 쓰는 13달 달력이에요. 굿노트 같은 앱에서는 오른쪽 탭으로 달을 넘기고, 날짜를 누르면 그 주 페이지로 가요. 공휴일과 대체휴일도 미리 적혀 있어요.",
+        "points": [
+            "표지, 2027 연간, 13달 월간, 57주 주간 페이지, 스티커 2쪽이 한 파일에 들어 있어요(74쪽).",
+            "달마다 계절 색(겨울 하늘, 봄 분홍, 여름 민트, 가을 주황)과 동전이 만화 장면, 계절 그림이 들어가요.", "맨 뒤에 오려 붙여 꾸미는 동전이 스티커 15개가 있어요.",
+            "주간 페이지는 요일마다 줄 칸, 이번 주 메모 칸이 있어요.",
+            "공휴일·대체휴일이 빨간 글씨로 표시돼요(2026년 11월 기준).",
+            "삼성 노트처럼 링크가 안 되는 앱용으로, 넘겨 가며 쓰는 달별 파일(5~6쪽씩)도 따로 받을 수 있어요.",
+        ],
+        "tabs": "표지 · 연간 · 월간 13쪽 · 주간 57쪽 · 스티커 2쪽",
+        "imgs": [("calendar-month.jpg", "월간 페이지: 오른쪽 탭으로 달 이동 (2027년 1월)", 717, 956),
+                 ("calendar-week.jpg", "주간 페이지: 요일마다 쓰는 칸", 717, 956)],
+        "note": "공휴일은 2026년 11월 기준이에요. 바뀌면 직접 적어 주세요.",
+    },
 ]
 
 CSS = """.freehead{display:flex;gap:18px;align-items:center}.freehead img{width:80px;height:80px;flex:none}
@@ -102,14 +125,46 @@ def hub_body(youtube_url: str) -> str:
     cards = "".join(f'<a class="freecard" href="free/{s["slug"]}.html"><b>{e(s["name"])}</b><span>{e(s["card"])}</span></a>' for s in SHEETS)
     return f"""<style>{CSS}</style>
 <div class="freehead"><img src="free/dongjeoni.png" alt="동전이" width="80" height="80"><div><h1>{e(HUB_TITLE)}</h1>
-<p class="lede">한 번 받아 두면 1년 내내 쌓아 가며 쓰는 살림 시트예요. 엑셀과 구글 시트 모두 되고, 회원가입도 조건도 없어요.</p></div></div>
+<p class="lede">한 번 받아 두면 1년 내내 쌓아 가며 쓰는 살림 자료예요. 엑셀·구글 시트 양식과 태블릿용 PDF 달력이 있고, 회원가입도 조건도 없어요.</p></div></div>
 <div class="freegrid">{cards}</div>
 <p class="small">시트는 내 컴퓨터나 내 드라이브에만 저장돼요. 적은 내용은 돈 줍는 삼촌 서버로 보내지 않아요.</p>
 <!--ADFIT-->
 {sub_ask(youtube_url)}"""
 
 
+PDF_HOWTO = [
+    ("아이패드 (굿노트·노타빌리티)", "전체 파일(74쪽)을 받아 앱에서 열거나 [공유 → 앱으로 열기]로 가져와요. 오른쪽 탭과 날짜를 누르면 이동해요."),
+    ("갤럭시 탭에서 탭 이동까지 쓰려면", "삼성 노트는 PDF 안 링크가 눌리지 않아요. 탭·날짜로 이동하며 쓰고 싶다면 무료로 쓸 수 있는 Xodo나 Flexcil 같은 PDF 필기 앱에 전체 파일을 넣어 쓰세요."),
+    ("삼성 노트에서 쓰려면", "달별 파일 묶음을 받아 그달 파일만 가져와요. 한 파일이 월간 1쪽 다음에 1주, 2주 순서로 이어져서 넘기기만 하면 돼요."),
+    ("다른 PDF 앱", "PDF 목차(책갈피)에 달과 주가 들어 있어서, 링크가 안 되는 앱에서도 목차로 이동할 수 있어요."),
+]
+
+
+def pdf_body(s: dict, youtube_url: str) -> str:
+    e = html.escape
+    shots = "".join(f'<figure><img src="{im[0]}" alt="{e(im[1])}" width="{im[2]}" height="{im[3]}" loading="lazy"><figcaption>{e(im[1])}</figcaption></figure>'
+                    for im in s["imgs"])
+    pts = "".join(f"<li>{e(p)}</li>" for p in s["points"])
+    how = "".join(f"<li><b>{e(a)}</b>: {e(b)}</li>" for a, b in PDF_HOWTO)
+    other = "".join(f'<li><a href="{x["slug"]}.html">{e(x["name"])}</a> · {e(x["card"])}</li>' for x in SHEETS if x is not s)
+    return f"""<style>{CSS}</style>
+<p class="small"><a href="../free.html">무료 생활 시트</a></p>
+<div class="freehead"><img src="dongjeoni.png" alt="동전이" width="80" height="80"><div><h1>{e(s["h1"])}</h1>
+<p class="lede">{e(s["lede"])}</p></div></div>
+<div class="dlrow"><a class="btn" href="{s["file"]}" download="{e(s["name"])}_2026-12_2027-12.pdf">전체 PDF 받기 (굿노트용, 74쪽)</a>
+<a class="btn" href="{s["zip"]}" download="{e(s["name"])}_삼성노트_달별.zip">삼성 노트용 달별 파일 받기 (13개 묶음)</a></div>
+<div class="freeshots">{shots}</div>
+<h2>앱마다 이렇게 써요</h2><ul class="freesteps">{how}</ul>
+<h2>이런 게 들어 있어요</h2><ul>{pts}</ul>
+<p class="small">{e(s["note"])} 개인이 쓰는 건 자유이고, 다시 팔거나 출처를 지우고 배포하지는 말아 주세요.</p>
+<!--ADFIT-->
+{sub_ask(youtube_url)}
+<section class="related"><h2>다른 무료 시트</h2><ul>{other}</ul></section>"""
+
+
 def sheet_body(s: dict, youtube_url: str) -> str:
+    if s.get("kind") == "pdf":
+        return pdf_body(s, youtube_url)
     e = html.escape
     shots = "".join(f'<figure><img src="{im[0]}" alt="{e(im[1])}" width="{im[2] if len(im) > 2 else 720}" height="{im[3] if len(im) > 2 else 880}" loading="lazy"><figcaption>{e(im[1])}</figcaption></figure>'
                     for im in s["imgs"])

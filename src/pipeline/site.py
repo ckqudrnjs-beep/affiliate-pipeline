@@ -832,7 +832,7 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
         (o / "free" / f"{fs['slug']}.html").write_text(page(f"{fs['title']} | {BRAND}", fs["desc"], FS.sheet_body(fs, YOUTUBE_URL), root="../",
             path=f"free/{fs['slug']}.html", crumbs=[(FS.HUB_TITLE, "free.html"), (fs["name"], f"free/{fs['slug']}.html")],
             ld={"@context": "https://schema.org", "@type": "DigitalDocument", "name": fs["name"], "description": fs["desc"],
-                "url": f"{BASE}/free/{fs['slug']}.html", "inLanguage": "ko", "encodingFormat": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "url": f"{BASE}/free/{fs['slug']}.html", "inLanguage": "ko", "encodingFormat": "application/pdf" if fs.get("kind") == "pdf" else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 "isAccessibleForFree": True}), encoding="utf-8")
     (o / "q").mkdir(exist_ok=True)
     for q in qs:
