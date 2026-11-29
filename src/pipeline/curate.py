@@ -149,13 +149,29 @@ def record_prices(client: AliExpressClient, today: dt.date, root: pathlib.Path =
             files[d["slug"]] = (f, d)
     if not ids:
         return 0
-    prods, all_ids = [], list(ids)
-    for i in range(0, len(all_ids), 20):  # API 한 번에 조회 가능한 수가 제한돼 있어 나눠서 조회한다
-        r = client._call("aliexpress.affiliate.productdetail.get", product_ids=",".join(all_ids[i:i + 20]),
+    def detail(batch: list[str]) -> tuple[list[dict], str]:
+        r = client._call("aliexpress.affiliate.productdetail.get", product_ids=",".join(batch),
                          target_currency="KRW", target_language="KO", country="KR", tracking_id=client.tracking_id)
         body = next(iter(r.values())) if r else {}
         got = (body.get("resp_result", {}).get("result", {}).get("products", {}) or {}).get("product", [])
-        if not got:  # 한 묶음이라도 응답이 통째로 비면 API 문제일 수 있으니 오늘은 아무것도 바꾸지 않는다
+        # 키·서명은 찍지 않고 오류 코드·메시지만 (2026-11-29: 11/26부터 '가격 기록 0개'인데 이유가 안 남았음)
+        err = r.get("error_response") or body.get("resp_result", {}) or {}
+        why = f"code={err.get('code') or err.get('resp_code')} msg={err.get('msg') or err.get('resp_msg')}"
+        return got, why
+
+    prods, all_ids = [], list(ids)
+    for i in range(0, len(all_ids), 20):  # API 한 번에 조회 가능한 수가 제한돼 있어 나눠서 조회한다
+        batch = all_ids[i:i + 20]
+        got, why = detail(batch)
+        if not got:  # 묶음이 통째로 비면: 상품 하나 때문일 수 있어 하나씩 다시 조회한다
+            print(f"가격 묶음 {i // 20 + 1} 빈 응답 ({why}) → 하나씩 다시 조회")
+            for pid in batch:
+                one, why1 = detail([pid])
+                if one:
+                    got += one
+                else:
+                    print(f"  {pid} 빈 응답 ({why1})")
+        if not got:  # 하나씩 해도 다 비면 API 문제일 수 있으니 오늘은 아무것도 바꾸지 않는다
             return 0
         prods += got
     if not prods:  # 응답 자체가 비면 API 문제일 수 있으니 아무것도 바꾸지 않는다
