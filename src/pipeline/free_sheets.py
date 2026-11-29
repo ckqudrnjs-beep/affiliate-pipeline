@@ -9,7 +9,7 @@ from __future__ import annotations
 import html
 
 HUB_TITLE = "동전이 무료 생활 시트"
-HUB_DESC = "1년 동안 쌓아 가며 쓰는 동전이 가계부, 공과금·난방비 기록장을 무료로 드려요. 엑셀·구글 시트 모두 되고 회원가입이 없어요."
+HUB_DESC = "1년 동안 쌓아 가며 쓰는 동전이 가계부, 공과금·난방비 기록장, 연말정산 카드 미리보기를 무료로 드려요. 엑셀·구글 시트 모두 되고 회원가입이 없어요."
 
 SHEETS = [
     {
@@ -52,6 +52,27 @@ SHEETS = [
         "imgs": [("bills-record.jpg", "기록 탭: 고지서 숫자를 적으면 회색 칸이 계산돼요 (예시 숫자)"),
                  ("bills-chart.jpg", "그래프 탭: 올해와 작년 가스요금 (예시 숫자)")],
     },
+    {
+        "slug": "yearend",
+        "file": "dongjeoni-yearend.xlsx",
+        "name": "동전이 연말정산 카드 미리보기",
+        "title": "연말정산 카드 공제 미리보기 무료 양식 (총급여 25% 문턱 계산, 엑셀·구글 시트)",
+        "h1": "25% 문턱까지 얼마 남았는지 보는 연말정산 카드 미리보기",
+        "card": "카드 사용액만 적으면 문턱과 예상 공제",
+        "desc": "총급여와 달마다 결제 수단별 사용액을 적으면 총급여 25% 문턱까지 남은 금액, 연말 예상 합계, 기본 한도 안의 예상 소득공제가 계산되는 무료 양식. 2026년 귀속 기준, 엑셀·구글 시트용.",
+        "lede": "카드 명세서의 공제 대상 금액을 신용카드·체크카드·전통시장·대중교통으로 나눠 한 달에 한 줄씩 적어 두세요. 문턱을 넘었는지, 남은 달엔 어느 쪽으로 결제하는 게 나은지 숫자로 보여요.",
+        "points": [
+            "총급여만 적으면 25% 문턱이 계산되고, 지금까지 쓴 돈과 문턱까지 남은 금액이 나와요.",
+            "적은 달의 평균으로 남은 달을 채운 \"연말 예상\" 칸이 있어 12월 결제 방법을 정하기 쉬워요.",
+            "문턱은 신용카드 사용액부터 채우는 순서대로, 15%·30%·40% 공제율을 나눠 계산해요.",
+            "자녀 수를 고르면 2026년 귀속 기본 한도(자녀 가산 포함) 안의 예상 공제를 보여 줘요.",
+            "1월 연말정산 전에 챙길 것 8가지를 담은 12월 체크 탭이 들어 있어요.",
+        ],
+        "tabs": "시작하기 · 미리보기 · 월별 사용액 · 12월 체크",
+        "imgs": [("yearend-preview.jpg", "미리보기 탭: 문턱과 예상 공제 (예시 숫자)", 960, 616),
+                 ("yearend-month.jpg", "월별 사용액 탭: 결제 수단별로 한 달에 한 줄 (예시 숫자)", 960, 551)],
+        "note": "2026년 귀속 기준 단순 계산이에요. 추가 한도는 계산하지 않고, 최종 금액은 국세청 홈택스 안내가 우선이에요.",
+    },
 ]
 
 CSS = """.freehead{display:flex;gap:18px;align-items:center}.freehead img{width:80px;height:80px;flex:none}
@@ -90,8 +111,8 @@ def hub_body(youtube_url: str) -> str:
 
 def sheet_body(s: dict, youtube_url: str) -> str:
     e = html.escape
-    shots = "".join(f'<figure><img src="{f}" alt="{e(c)}" width="720" height="880" loading="lazy"><figcaption>{e(c)}</figcaption></figure>'
-                    for f, c in s["imgs"])
+    shots = "".join(f'<figure><img src="{im[0]}" alt="{e(im[1])}" width="{im[2] if len(im) > 2 else 720}" height="{im[3] if len(im) > 2 else 880}" loading="lazy"><figcaption>{e(im[1])}</figcaption></figure>'
+                    for im in s["imgs"])
     pts = "".join(f"<li>{e(p)}</li>" for p in s["points"])
     other = "".join(f'<li><a href="{x["slug"]}.html">{e(x["name"])}</a> · {e(x["card"])}</li>' for x in SHEETS if x is not s)
     return f"""<style>{CSS}</style>
@@ -102,6 +123,7 @@ def sheet_body(s: dict, youtube_url: str) -> str:
 <p class="small">{e(GSHEET_HOWTO)}</p>
 <div class="freeshots">{shots}</div>
 <h2>이런 걸 해 줘요</h2><ul>{pts}</ul>
+{f'<p class="small">{e(s["note"])}</p>' if s.get("note") else ""}
 <h2>들어 있는 탭</h2><p>{e(s["tabs"])}</p>
 <h2>이렇게 써요</h2><ol class="freesteps"><li>파일을 받아 시작하기 탭을 먼저 읽어요.</li>
 <li>노란 칸에만 적어요. 회색 칸은 수식이라 저절로 채워져요.</li><li>한 달에 한 번, 또는 쓸 때마다 한 줄씩 적어 두면 1년치가 쌓여요.</li></ol>
@@ -116,8 +138,10 @@ ARTICLE_SHEETS = {
     "boiler-away-mode-vs-off": "bills",
     "winter-heating-bill-saving-habits": "bills",
     "december-winter-home-checklist": "bills",
+    "year-end-tax-card-25-percent-december": "yearend",
 }
 LEAD = {"bills": "올겨울 가스요금이 작년보다 정말 많이 나왔는지, 고지서 숫자만 적으면 같은 달끼리 비교돼요.",
+        "yearend": "우리 집 카드 사용액을 적으면 25% 문턱까지 얼마 남았는지와 예상 공제가 바로 나와요.",
         "gagyebu": "고정비를 줄였다면 매달 얼마가 남는지, 1년 동안 쌓아 가며 확인해 보세요."}
 
 
