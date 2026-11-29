@@ -24,6 +24,7 @@ from . import news as N
 from . import report as R
 from . import daily as DY
 from . import articles as A
+from . import blog as BL
 from . import prices as PR
 from . import questions as Q
 from . import recipes as RC
@@ -387,12 +388,12 @@ def page(title: str, desc: str, body: str, root: str = "", path: str = "", ld: d
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">{head}<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1f4d3a">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="{BRAND}" href="/feed.xml">{FONTS}<style>{CSS}{CALC_CSS}{SEO_CSS}{N.NEWS_CSS}{N.ARCHIVE_CSS}{A.CSS}{PR.CSS}{R.CSS}{RC.CSS}{DY.CSS}{SH.CSS}</style></head><body>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="{BRAND}" href="/feed.xml">{FONTS}<style>{CSS}{CALC_CSS}{SEO_CSS}{N.NEWS_CSS}{N.ARCHIVE_CSS}{A.CSS}{PR.CSS}{R.CSS}{RC.CSS}{DY.CSS}{SH.CSS}{BL.CSS}</style></head><body>
 {adbar}
 <header class="top"><div class="wrap"><a class="logo" href="{root}index.html">돈 줍는 삼촌<small>DON3CHON</small></a>
-<nav class="menu"><a href="{root}index.html#calcs">계산기</a><a href="{root}free.html">무료 자료</a><a href="{root}guide.html">글</a><a href="{root}quiz.html">오늘의 얼마게</a><a href="{root}report.html">물가 리포트</a><a href="{root}shopping.html">장보기 리스트</a><a href="{root}recipe.html">레시피</a><a href="{root}news.html">소식</a><a href="{root}faq.html">질문</a><a href="{root}prices.html">가격 기록</a><a href="{root}items.html">삼촌의 선택</a></nav></div></header>
+<nav class="menu"><a href="{root}guide.html">글</a><a href="{root}index.html#calcs">계산기</a><a href="{root}free.html">무료 자료</a><a href="{root}recipe.html">레시피</a><a href="{root}about.html">소개</a></nav></div></header>
 {hero}<main class="wrap">{body.replace('<!--ADFIT-->', adfit_slot(ads)) if '<!--ADFIT-->' in body else body + adfit_slot(ads)}</main>
-<footer><div class="wrap"><nav class="foot"><a href="{root}about.html">소개</a> · <a href="{root}contact.html">문의</a> · <a href="{root}terms.html">이용약관</a> · <a href="{root}privacy.html">개인정보처리방침</a> · <a href="{YOUTUBE_URL}" target="_blank" rel="noopener">유튜브</a> · <a href="https://5raksil.com/">5락실 (무료 미니게임·공략)</a></nav>{foot_note}</div></footer>
+<footer><div class="wrap"><nav class="foot more2" aria-label="더 보기">더 보기 · <a href="{root}quiz.html">오늘의 얼마게</a> · <a href="{root}report.html">물가 리포트</a> · <a href="{root}shopping.html">장보기 리스트</a> · <a href="{root}news.html">소식</a> · <a href="{root}faq.html">질문</a> · <a href="{root}prices.html">가격 기록</a> · <a href="{root}items.html">삼촌의 선택</a></nav><nav class="foot"><a href="{root}about.html">소개</a> · <a href="{root}contact.html">문의</a> · <a href="{root}terms.html">이용약관</a> · <a href="{root}privacy.html">개인정보처리방침</a> · <a href="{YOUTUBE_URL}" target="_blank" rel="noopener">유튜브</a> · <a href="https://5raksil.com/">5락실 (무료 미니게임·공략)</a></nav>{foot_note}</div></footer>
 <script>{VIDEO_JS};{VISIT_JS}</script>
 </body></html>"""
 
@@ -586,41 +587,13 @@ def items_page(products: list[dict]) -> str:
 
 
 def index_page(products: list[dict], days: list[dict] | None = None) -> str:
-    e = html.escape
-    qrow = "".join(f'<li><a href="q/{q["slug"]}.html">{e(q["h1"])}</a></li>' for q in Q.load())
-    qrow = f'<h3 class="qhead">많이 묻는 계산</h3><ul class="qlist">{qrow}</ul>' if qrow else ""
-    tools = "".join(f'<a href="calc/{c["slug"]}.html"><b>{e(c["h1"])}</b><span>{e(c["title"])}</span></a>' for c in CALCS)
-    tools += f'<a href="calc/{PS.SLUG}.html"><b>{e(PS.CARD[0])}</b><span>{e(PS.CARD[1])}</span></a>'
-    tools += f'<a href="calc/{FC.SLUG}.html"><b>{e(FC.CARD[0])}</b><span>{e(FC.CARD[1])}</span></a>'
-    tools += '<a href="free.html"><b>1년 쌓아 쓰는 무료 시트</b><span>동전이 가계부 · 공과금 기록장 (엑셀·구글 시트)</span></a>'
-    hero = """<section class="hero slim"><div class="wrap"><p class="eyebrow">매일 아침 새 숫자로</p>
-<h1>오늘 아낄 돈,<br>삼촌이 먼저 계산해 뒀어요.</h1>
-<p>기름값·환율·장바구니 시세를 매일 아침 정리하고, 하루 한 문제로 생활 물가 감각을 키워요. 물건은 직접 계산해 보고 정말 괜찮을 때만 소개해요.</p></div></section>"""
-    # 2026-11-24 애드센스 거절('가치가 별로 없는 콘텐츠') 후: 홈에서 상품 카드(제휴 링크 최대 16개)를 빼고 물건 모음 링크 한 줄만.
-    # 홈은 계산기·글·레시피 같은 정보가 중심이 되게 한다. 상품 카드는 items.html(색인 제외)에 그대로 있다.
-    picks_sec = f"""<section id="picks"><div class="sechead"><h2>삼촌의 선택</h2><span>{len(products)}개 · 분야별</span></div>
-<p class="small">[광고] 알리와 쿠팡 가격을 나란히 계산해 본 물건을 분야별로 모아 두었어요. 상품 페이지에는 쿠팡 파트너스·알리익스프레스 제휴 링크가 있으며, 구매 시 돈 줍는 삼촌이 일정액의 수수료를 받습니다. <a href="items.html">물건 모아 보기 →</a></p></section>""" if products else ""
-    news, sales = visible_news(N.load_json("data/news.json")), N.load_json("data/sales.json")
-    prices = json.dumps({p["slug"]: int(p["aliPrice"]) for p in products})
-    days = days if days is not None else DY.load_all()
-    latest = days[0] if days else None
-    body = f"""{DY.today_block(latest)}
-<section id="calcs"><div class="sechead"><h2>사기 전에 계산해 보세요</h2><span>무료 · 회원가입 없음</span></div>
-<div class="toolrow">{tools}</div>{qrow}</section>
-{A.home_block(A.load(), 6)}
-{RC.home_block(RC.load())}
-{N.home_block(news, sales)}
-<section id="how"><div class="sechead"><h2>삼촌이 고르는 기준</h2></div>
-<div class="principles"><div><b>차액을 계산합니다</b><p>알리와 쿠팡에서 기능이 비슷한 제품의 가격을 나란히 놓고, 가격을 확인한 날짜를 함께 적어 차액과 비율을 계산합니다.</p></div>
-<div><b>기다림에도 값을 매깁니다</b><p>해외 배송을 하루 더 기다릴 때마다 얼마를 아끼는지 보여 드립니다. 몇천 원 차이면 빠른 배송을 권합니다.</p></div>
-<div><b>쓰는 비용까지 봅니다</b><p>전기요금과 소모품처럼 사고 나서 드는 돈을 함께 계산해 1년 기준으로 판단합니다.</p></div></div></section>
-<!--ADFIT-->
-{picks_sec}
-<script>window.PRICES={prices};{N.HOME_JS}</script>
-{DY.data_script(latest, days, BASE)}
-<script>{FOLD_JS}</script>"""
-    return page(f"{BRAND} | 오늘의 생활 시세와 살림 계산", "기름값·환율·장바구니 시세를 매일 아침 정리하고, 하루 한 문제 얼마게 퀴즈와 전기요금·직구 세금·레시피 원가 계산을 무료로 제공해요.", body,
-                ld={"@context": "https://schema.org", "@type": "WebSite", "name": BRAND, "url": BASE + "/", "inLanguage": "ko"}, hero=hero)
+    """홈 = 블로그형 (2026-11-29 BK '사이트가 정보가 너무 과한가?? … 카테고리 별로 글만'). 자세한 규칙은 blog.py.
+    시세·퀴즈·소식·상품 모음은 홈에서 빼고 바닥글 '더 보기'로 옮김(주소 그대로). 계산기·무료 자료는 맨 아래 #calcs 에 이름만."""
+    tools = [(f"calc/{c['slug']}.html", c["title"]) for c in CALCS]
+    tools += [(f"calc/{PS.SLUG}.html", PS.TITLE), (f"calc/{FC.SLUG}.html", FC.TITLE), ("free.html", "무료 시트: 동전이 가계부 · 공과금 기록장 · 연말정산 준비표")]
+    body = BL.home_body(A.load(), tools, RC.load()) + "<!--ADFIT-->"
+    return page(f"{BRAND} | 살림 돈 계산 노트", "전기요금·난방비·해외 직구 세금·연말정산처럼 살림하며 궁금한 돈 문제를 한 사람이 직접 계산해 정리하는 블로그예요.", body,
+                ld={"@context": "https://schema.org", "@type": "WebSite", "name": BRAND, "url": BASE + "/", "inLanguage": "ko"})
 
 
 def link_list(title: str, items: list[tuple[str, str, str]]) -> str:
@@ -881,7 +854,7 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
     by_slug = {p["slug"]: p for p in products}
     (o / "guide").mkdir(exist_ok=True)
     (o / "guide.html").write_text(page(f"삼촌의 글 | {BRAND}", "가전 전기요금, 알리 직구 관세, 난방비처럼 사기 전·쓰기 전에 궁금한 것을 실제 숫자 계산으로 답하는 생활 글 모음입니다.",
-        A.list_body(arts), path="guide.html"), encoding="utf-8")
+        BL.guide_list(arts), path="guide.html"), encoding="utf-8")
     naver = A.load_naver()
     for a in arts:
         cards = "".join(card(by_slug[s], "../") for s in a.get("products", [])[:2] if s in by_slug)
