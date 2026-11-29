@@ -10,6 +10,7 @@ import html
 import json
 import pathlib
 import re
+from . import blog as BL
 
 MIN_BODY = 600  # 얇은 글(thin content) 방지: 본문이 이보다 짧으면 싣지 않는다
 
@@ -114,7 +115,7 @@ def page_body(a: dict, cards: str, naver: str = "") -> str:
           f'<div class="grid">{cards}</div>') if cards else ""
     return (f'<article class="article"><p class="small"><a href="../guide.html">삼촌의 글</a></p><h1>{e(a["title"])}</h1>'
             f'<p class="meta">{d.year}년 {d.month}월 {d.day}일 · <a href="../about.html">돈 줍는 삼촌</a></p><p class="lede">{e(a["desc"])}</p>'
-            f'{render(a["body"])}{ad}{naver}</article>')
+            f'{BL.photo_block(a)}{render(a["body"])}{ad}{naver}{BL.author_box()}</article>')
 
 
 def list_body(arts: list[dict]) -> str:
