@@ -828,6 +828,9 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
     (o / "free").mkdir(exist_ok=True)
     (o / "free.html").write_text(page(f"{FS.HUB_TITLE} | {BRAND}", FS.HUB_DESC, FS.hub_body(YOUTUBE_URL), path="free.html",
         crumbs=[(FS.HUB_TITLE, "free.html")]), encoding="utf-8")
+    # /free/ (끝 빗금) 로 들어와도 목록이 보이게 (11/29 BK '무료자료 페이지가 안보여': /free/ 가 홈으로 떨어졌음). 대표 주소는 /free
+    (o / "free" / "index.html").write_text(page(f"{FS.HUB_TITLE} | {BRAND}", FS.HUB_DESC, FS.hub_body(YOUTUBE_URL, here=""), root="../",
+        path="free.html", crumbs=[(FS.HUB_TITLE, "free.html")]), encoding="utf-8")
     for fs in FS.SHEETS:
         (o / "free" / f"{fs['slug']}.html").write_text(page(f"{fs['title']} | {BRAND}", fs["desc"], FS.sheet_body(fs, YOUTUBE_URL), root="../",
             path=f"free/{fs['slug']}.html", crumbs=[(FS.HUB_TITLE, "free.html"), (fs["name"], f"free/{fs['slug']}.html")],
