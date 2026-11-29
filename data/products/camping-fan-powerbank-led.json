@@ -16,5 +16,6 @@
  "check": "배터리 용량 옵션(4000/10000mAh), 걸이 고리 포함, 소음",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "missingDays": 1
 }

@@ -26,5 +26,14 @@
  ],
  "coupangName": "테팔 에어포스 라이트 스틱 무선 청소기",
  "coupangPriceDate": "2026-11-11",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "aliCode": {
+  "code": "BRG808",
+  "type": "amount",
+  "value": "On order over KRW 1106.0 , get KRW 110.60 off",
+  "minSpend": "1106.0",
+  "start": "2026-11-18T00:00:00+09:00",
+  "end": "2026-11-30T23:59:59+09:00",
+  "qty": "20"
+ }
 }

@@ -16,5 +16,6 @@
  "check": "내 노트북 충전 전력(W)이 65W 이하인지, 무게, 기내 반입 용량(20000mAh는 대부분 허용)",
  "commission": 9.0,
  "status": "active",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "missingDays": 1
 }

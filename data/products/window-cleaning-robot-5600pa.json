@@ -26,5 +26,14 @@
  ],
  "coupangName": "에브리봇 엣지윈도우2 창문 로봇청소기",
  "coupangPriceDate": "2026-11-11",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "aliCode": {
+  "code": "SPARKCLEAR18",
+  "type": "amount",
+  "value": "On order over KRW 307.9 , get KRW 36.96 off",
+  "minSpend": "307.9",
+  "start": "2026-10-26T23:55:40+09:00",
+  "end": "2027-04-04T23:59:59+09:00",
+  "qty": "19975"
+ }
 }

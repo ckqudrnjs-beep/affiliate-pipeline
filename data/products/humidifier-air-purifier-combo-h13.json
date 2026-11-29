@@ -16,5 +16,14 @@
  "check": "220V·한국 콘센트 플러그 여부와 KC 인증 표시, 교체 필터 가격과 구할 수 있는지, 물통 용량과 권장 면적",
  "commission": 11.0,
  "status": "active",
- "addedDate": "2026-11-27"
+ "addedDate": "2026-11-27",
+ "aliCode": {
+  "code": "3HEHP30PPVM2",
+  "type": "amount",
+  "value": "On order over KRW 138.2 , get KRW 13.83 off",
+  "minSpend": "138.2",
+  "start": "2025-10-14T21:03:36+09:00",
+  "end": "2026-12-25T22:59:59+09:00",
+  "qty": "17827"
+ }
 }
