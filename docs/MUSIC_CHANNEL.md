@@ -67,3 +67,7 @@
 ## 드라이브 백업 (BK 2026-11-25 '뮤비도 백업')
 - 매 실행 끝에 만든 mp4(원곡·쇼츠·추가 쇼츠 → `비케이송`, 뮤비 → `비케이송-뮤비`)를 드라이브 "자동 백업 (돈삼촌·5락실)" 폴더에 올린다. `pipeline.drive_backup --only-extra`, 토큰 DRIVE_REFRESH_TOKEN. 실패해도 업로드에는 영향 없음.
 - 이미 올린 뮤비 다시 만들어 백업만: Run workflow → `mv_backup_fids` 에 드라이브 id 를 쉼표로. 유튜브 업로드·기록 없음.
+
+## 영어 제목·설명 (2026-11-29, BK '네')
+- 전곡·쇼츠·추가 쇼츠·뮤비를 올린 직후 영어 제목·설명(videos.localizations en)을 붙인다. 곡 제목은 뜻을 살린 영어 제목, 가사는 번역하지 않고 '🎤 Lyrics (Korean)' 아래 그대로.
+- 기존 영상은 Actions `yt-english`(매일 13:20 KST). 끄기: 저장소 변수 `YT_ENGLISH=0`.

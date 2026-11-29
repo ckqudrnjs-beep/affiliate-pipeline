@@ -448,7 +448,10 @@ def upload_meta(meta: dict, cfg: dict) -> int:
     at = publish_at(dt.date.fromisoformat(meta["date"]))
     if at <= dt.datetime.now(KST) + dt.timedelta(minutes=5):
         at = None
-    r = upload(tok, video_body(meta, vis, at), pathlib.Path(meta["file"]))
+    body = video_body(meta, vis, at)
+    r = upload(tok, body, pathlib.Path(meta["file"]))
+    from .yt_english import after_upload  # 영어 제목·설명 (BK 11/29)
+    after_upload(tok, r["id"], body["snippet"], "raksil")
     thumb_ok = set_thumbnail(tok, r["id"], pathlib.Path(meta["thumb"]))
     log[meta["date"]] = {"id": r["id"], "no": meta["no"], "title": meta["title"], "games": meta["games"],
                          "results": meta["results"], "situ": meta["situ"], "react": meta["react"], "hook": meta.get("hook", ""), "visibility": vis}

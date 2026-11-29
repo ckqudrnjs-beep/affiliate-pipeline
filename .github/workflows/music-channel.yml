@@ -43,7 +43,7 @@ jobs:
       - name: 준비
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg fonts-inter
-          pip install -q pillow numpy faster-whisper
+          pip install -q pillow numpy faster-whisper "anthropic>=2.11,<3"
       - name: 검사
         run: PYTHONPATH=src python -m unittest tests.test_music_channel
       - name: 뮤비용 가사 시간 (업로드 없음)
@@ -61,6 +61,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           MUSIC_YT_REFRESH_TOKEN: ${{ secrets.MUSIC_YT_REFRESH_TOKEN }}
           MUSIC_DRIVE_REFRESH_TOKEN: ${{ secrets.MUSIC_DRIVE_REFRESH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # 영어 제목·설명 (pipeline.yt_english, BK 11/29)
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ADMIN_CHAT_ID: ${{ vars.TELEGRAM_ADMIN_CHAT_ID }}
         run: PYTHONPATH=src python -m pipeline.music_channel mv --fid "${{ inputs.mv_fid }}"
@@ -79,6 +80,7 @@ jobs:
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           MUSIC_YT_REFRESH_TOKEN: ${{ secrets.MUSIC_YT_REFRESH_TOKEN }}
           MUSIC_DRIVE_REFRESH_TOKEN: ${{ secrets.MUSIC_DRIVE_REFRESH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # 영어 제목·설명 (pipeline.yt_english, BK 11/29)
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}  # 업로드 알림 (밤 23~07시는 무음)
           TELEGRAM_ADMIN_CHAT_ID: ${{ vars.TELEGRAM_ADMIN_CHAT_ID }}
         run: PYTHONPATH=src python -m pipeline.music_channel run
@@ -101,6 +103,18 @@ jobs:
             media/music/last.json
           retention-days: 14
           if-no-files-found: ignore
+      - name: API 사용 장부 저장 (영어 제목 번역)
+        if: always() && !inputs.lyrics_fid && !inputs.mv_backup_fids
+        # ledger_push 가 최신 main 으로 checkout -f 하므로 업로드 기록은 잠깐 빼 두었다가 되돌린다
+        env:
+          PYTHONPATH: src
+        run: |
+          F=data/music/uploaded.json
+          [ -f "$F" ] && cp "$F" /tmp/rec-keep.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -m pipeline.ledger_push "API 사용 장부 (music-channel 영어 제목)" || true
+          if [ -f /tmp/rec-keep.json ]; then mkdir -p "$(dirname "$F")"; cp /tmp/rec-keep.json "$F"; fi
       - name: 업로드 기록 저장
         if: always() && !inputs.lyrics_fid && !inputs.mv_backup_fids
         run: |

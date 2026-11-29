@@ -1,0 +1,67 @@
+name: yt-english
+
+# 5락실·BEEKAY SONGS 기존 영상에 영어 제목·설명 붙이기 (BK 11/29 '네', 해외 검색 노출).
+# 새 업로드는 각 업로드 코드가 올린 직후 붙인다. 여기는 아직 'en' 이 없는 영상만 하루 채널당 최대 20개.
+# 한 편 = videos.update 50 유닛 + 번역 약 0.005달러(작업 'english', 회차 상한 2달러).
+# 할당량 하루 10,000 은 업로드(1건 1,600, 하루 3~4건)와 같이 쓴다. 20개×2채널 ≈ 2,000 유닛이라 업로드 몫은 남는다.
+# 16:23 5락실·웹소설 업로드와 같은 main-writer 줄에 서므로 그 전에 끝나게 13:20 KST.
+# 다 붙이고 나면 목록만 읽고 끝남(몇 유닛). 끄기: 저장소 변수 YT_ENGLISH=0. 코드 pipeline.yt_english
+on:
+  schedule:
+    - cron: "20 4 * * *"   # 13:20 KST
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "채널당 최대 몇 개"
+        required: false
+        default: "20"
+      dry:
+        description: "true 면 붙일 목록만 보기"
+        required: false
+        default: "false"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: main-writer
+  cancel-in-progress: false
+
+jobs:
+  english:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: 최신 main 받기
+        if: github.ref == 'refs/heads/main'
+        run: git fetch -q origin main && git reset -q --hard FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q "anthropic>=2.11,<3"
+      - name: 검사
+        run: PYTHONPATH=src python -m unittest tests.test_yt_english
+      - name: 붙이기
+        env:
+          YT_ENGLISH: ${{ vars.YT_ENGLISH }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          RAKSIL_YT_REFRESH_TOKEN: ${{ secrets.RAKSIL_YT_REFRESH_TOKEN }}
+          MUSIC_YT_REFRESH_TOKEN: ${{ secrets.MUSIC_YT_REFRESH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          [ "$YT_ENGLISH" = "0" ] && { echo "꺼짐 (YT_ENGLISH=0)"; exit 0; }
+          N="${{ inputs.limit }}"; N="${N:-20}"
+          DRY=""; [ "${{ inputs.dry }}" = "true" ] && DRY="--dry"
+          # 채널마다 따로: 한쪽 토큰이 틀려도(채널 확인 멈춤) 다른 쪽은 돈다
+          PYTHONPATH=src python -m pipeline.yt_english backfill raksil --limit "$N" $DRY || echo "5락실 실패"
+          PYTHONPATH=src python -m pipeline.yt_english backfill music --limit "$N" $DRY || echo "BEEKAY SONGS 실패"
+      - name: API 사용 장부 저장
+        if: always()
+        env:
+          PYTHONPATH: src
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python -m pipeline.ledger_push "API 사용 장부 (yt-english)"
