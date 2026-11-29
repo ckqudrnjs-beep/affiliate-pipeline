@@ -1,0 +1,63 @@
+name: raksil-retitle
+
+# 이미 올린 쇼츠의 제목만 바꾼다 (BK 11/26 '수정해' — 영상은 지우지 않음). 손으로만 실행.
+# 5락실(기본) 또는 삼촌 채널 (11/26 삼촌 기름 편 제목 '~느냐' 고침 때 추가).
+# 11/27 설명란 첫 줄만 바꾸기도 (desc_first, 삼촌 기름 편 설명란 '~느냐가 더 크다' 고침).
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: "영상 id (예 JlfFgHekvBs)"
+        required: true
+      title:
+        description: "새 제목 (100자 이하, 비우면 제목은 그대로)"
+        required: false
+        default: ""
+      desc_first:
+        description: "설명란 첫 줄 새 문장 (비우면 설명은 그대로)"
+        required: false
+        default: ""
+      channel:
+        description: "채널"
+        type: choice
+        options: ["5락실", "삼촌"]
+        default: "5락실"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: main-writer
+  cancel-in-progress: false
+
+jobs:
+  retitle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 최신 main 받기
+        if: github.ref == 'refs/heads/main'
+        run: git fetch -q origin main && git reset -q --hard FETCH_HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 제목 바꾸기
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          RAKSIL_YT_REFRESH_TOKEN: ${{ secrets.RAKSIL_YT_REFRESH_TOKEN }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          CHANNEL: ${{ inputs.channel }}
+          VIDEO: ${{ inputs.video }}
+          TITLE: ${{ inputs.title }}
+          DESC_FIRST: ${{ inputs.desc_first }}
+        run: PYTHONPATH=src python -m pipeline.raksil_shorts retitle "$VIDEO" "$TITLE"
+      - name: 기록 저장
+        run: |
+          F=data/youtube/raksil_uploaded.json
+          [ "${{ inputs.channel }}" = "삼촌" ] && F=data/youtube/uploaded.json
+          git diff --quiet -- "$F" && exit 0
+          git config user.name "raksil-bot"
+          git config user.email "raksil-bot@users.noreply.github.com"
+          git add "$F" && git commit -qm "${{ inputs.channel }} 쇼츠 제목 바꿈 기록" && git push -q origin HEAD:main

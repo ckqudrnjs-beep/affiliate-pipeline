@@ -1,3 +1,4 @@
+import datetime as dt
 import importlib.util
 import shutil
 import unittest
@@ -198,6 +199,31 @@ class WebnovelSoundCueTest(unittest.TestCase):
                 self.assertGreater(wv.getnframes(), 44100 * 8)
 
 
+class WebnovelBandTest(unittest.TestCase):
+    def test_band_is_hook_not_twist(self):
+        ep = {"title": "위조가 아니었다", "hook": "새벽 2시. 살인범 집 초인종을 눌렀다", "cards": []}
+        self.assertEqual(w.band_lines(ep), ["새벽 2시", "살인범 집 초인종을 눌렀다"])
+        self.assertEqual(w.band_lines({"band": ["가", "나"], "cards": []}), ["가", "나"])
+        self.assertEqual(w.band_lines({"hook": "짧은 훅", "cards": []}), ["짧은 훅"])
+
+
+class WebnovelRecapTest(unittest.TestCase):
+    def test_recap_prev_episode(self):
+        se = {"logline": "줄거리"}
+        self.assertEqual(w.recap_of(se, {"no": 1}), "")
+        self.assertEqual(w.recap_of(se, {"no": 3}), "지난 이야기: 줄거리")
+        self.assertEqual(w.recap_of(se, {"no": 6, "recap": "앞 화 끝"}), "지난 이야기: 앞 화 끝")
+
+
+class WebnovelSameDayTest(unittest.TestCase):
+    def test_posted_on(self):
+        cfg = {"work": "w"}
+        log = {"w/03": {"date": "2026-11-23"}, "w/trailer-01": {"date": "2026-11-24"}}
+        self.assertTrue(w.posted_on(cfg, log, dt.date(2026, 11, 23)))
+        self.assertFalse(w.posted_on(cfg, log, dt.date(2026, 11, 24)))
+        self.assertFalse(w.posted_on({"work": "x"}, log, dt.date(2026, 11, 23)))
+
+
 class WebnovelTrailerTest(unittest.TestCase):
     def test_trailers_have_art_and_hooks(self):
         tr = w.trailers(WORK)
@@ -230,3 +256,13 @@ class WebnovelTrailerTest(unittest.TestCase):
         for n in (9, 10, 14):
             ep = json.loads((w.WORKS / WORK / "ep" / f"{n:02d}.json").read_text())
             self.assertEqual(w.policy_problems(ep), [])
+
+
+class WebnovelRelatedTest(unittest.TestCase):
+    def test_related_points_to_first_episode(self):
+        log = {w.key(WORK, 1): {"id": "zCRdhLwxGVA"}}
+        t = w.related(WORK, log, "NEWVID")
+        self.assertIn("https://studio.youtube.com/video/NEWVID/edit", t)
+        self.assertIn("https://youtu.be/zCRdhLwxGVA", t)
+        self.assertEqual(w.related(WORK, log, "zCRdhLwxGVA"), "")
+        self.assertEqual(w.related(WORK, {}, "NEWVID"), "")

@@ -207,6 +207,11 @@ def description(title: str, lyrics: str, channel: str, short: bool = False, extr
     return "\n".join(parts)[:4900]
 
 
+def full_link(video_id: str) -> str:
+    """쇼츠 설명 첫 줄: 원곡 링크 (BK 11/25 '관련 동영상 연결 자동으로 안되나?' — 그 칸은 API 에 없어 대신 설명 첫 줄)."""
+    return f"🎧 전체 노래 듣기 👉 https://youtu.be/{video_id}"
+
+
 def video_body(title: str, desc: str, publish_at: dt.datetime | None, short: bool = False) -> dict:
     status = {"privacyStatus": "private", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
     if publish_at:
@@ -291,6 +296,18 @@ def download(token: str, fid: str, dest: pathlib.Path) -> pathlib.Path:
 
 
 # ---------- 만들기 ----------
+def window_subs(hand: list, start: float, length: float) -> list:
+    """곡 기준 [[시작, 끝, 줄]] → 클립(start~start+length) 기준 [(시작, 끝, 줄)]. 반 이상 잘리는 줄은 뺌."""
+    out = []
+    for a, b, t in hand:
+        a, b = float(a) - start, float(b) - start
+        ca, cb = max(a, 0.0), min(b, length)
+        if cb - ca >= max(0.6, (b - a) / 2):
+            out.append((ca, cb, str(t)))
+    return out
+
+
+
 def make(audio: pathlib.Path, cover: pathlib.Path | None, cfg: dict, name: str = "", ov: dict | None = None) -> dict:
     """ov = config releases[드라이브 id]: title / cover(저장소 경로) / publish_at / short_publish_at / extra."""
     from .music_cover import extract_cover, video
@@ -317,8 +334,12 @@ def make(audio: pathlib.Path, cover: pathlib.Path | None, cfg: dict, name: str =
     lyr = lyrics_of(tags)
     from .music_lyrics import subtitles
     subs = subtitles(audio, lyr, start, length) if cfg.get("short_lyrics", True) else []
+    hand = (ov.get("mv") or {}).get("subs")
+    if hand and cfg.get("short_lyrics", True):  # 뮤비용으로 손본 타이밍이 있으면 쇼츠도 그걸로 (받아쓰기보다 정확)
+        subs = window_subs(hand, start, length)
     sh = video(audio, cov, title, channel, tag, WORK / f"{stem}-short.mp4", vertical=True, start=start,
-               length=length, cta="전체 듣기는 채널에서 ▶", subs=subs)
+               length=length, cta="전체 듣기는 채널에서 ▶", subs=subs,
+               bg_video=ROOT / ov["short_bg_video"] if ov.get("short_bg_video") else None)
     return {"title": title, "tag": tag, "bpm": an["bpm"], "short_start": start, "video": full["video"],
             "short": sh["video"], "cover": str(cov), "lyrics": bool(lyr), "subs": len(subs),
             "desc": description(title, lyr, channel, extra=ov.get("_extra", "")),
@@ -379,7 +400,8 @@ def upload_pair(meta: dict, cfg: dict, now: dt.datetime, ov: dict | None = None)
     at_main, at_short = fixed_slots(ov or {}, now) or slots(now, cfg)
     channel = cfg.get("channel", "BEEKAY SONGS")
     r1 = upload(token, video_body(f"{meta['title']} | {channel}", meta["desc"], at_main), pathlib.Path(meta["video"]))
-    r2 = upload(token, video_body(f"{meta['title']} 🎧 #shorts", meta["short_desc"], at_short, short=True),
+    short_desc = f"{full_link(r1['id'])}\n\n{meta['short_desc']}"  # 쇼츠 → 원곡 연결 (관련 동영상은 API 불가, BK 11/25)
+    r2 = upload(token, video_body(f"{meta['title']} 🎧 #shorts", short_desc, at_short, short=True),
                 pathlib.Path(meta["short"]))
     from .yt_extras import set_thumbnail, wide_from_square  # 전곡 영상 맞춤 썸네일 (BK 11/23 고급 기능)
     cov = meta.get("cover")
@@ -529,7 +551,7 @@ def run_extras(dtoken: str, cfg: dict, log: dict, now: dt.datetime, enabled: boo
                 continue
             from .youtube import upload
             token = music_token(cfg)
-            desc = (f"{title} — {channel}\n\n🎧 전체 듣기: https://youtu.be/{ent['video_id']}\n\n{AI_NOTE}\n\n"
+            desc = (f"{full_link(ent['video_id'])}\n\n{title} — {channel}\n\n{AI_NOTE}\n\n"
                     "#KPOP #AImusic #Suno #신곡 #shorts")
             at = dt.datetime.fromisoformat(p["publish_at"])
             r = upload(token, video_body(yt_title, desc, at, short=True), pathlib.Path(out["video"]))
@@ -541,6 +563,22 @@ def run_extras(dtoken: str, cfg: dict, log: dict, now: dt.datetime, enabled: boo
                    + related(log, fid, title, ent.get("video_id")))
             done += 1
     return done
+
+
+def raw_words(audio: pathlib.Path, model: str = "medium") -> list:
+    """받아쓰기 원본: [[구간 시작, 끝, 글, [[단어 시작, 끝, 단어], ...]], ...] (medium 모델, 단어 시간 포함)."""
+    try:
+        import numpy as np
+        from faster_whisper import WhisperModel
+        pcm = np.frombuffer(subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(audio), "-f", "f32le", "-ac", "1",
+                                            "-ar", "16000", "-"], check=True, capture_output=True).stdout, dtype=np.float32)
+        segs, _ = WhisperModel(model, device="cpu", compute_type="int8").transcribe(
+            pcm, language="ko", vad_filter=False, beam_size=5, condition_on_previous_text=False, word_timestamps=True)
+        return [[round(g.start, 2), round(g.end, 2), g.text.strip(),
+                 [[round(w.start, 2), round(w.end, 2), w.word.strip()] for w in (g.words or [])]] for g in segs]
+    except Exception as e:  # noqa: BLE001
+        print("단어 시간 받아쓰기 실패:", e)
+        return []
 
 
 def lyrics_dump(fid: str) -> int:
@@ -557,11 +595,21 @@ def lyrics_dump(fid: str) -> int:
     print(json.dumps({"duration": dur, "lines": lyric_lines(lyr),
                       "subs": [(round(a, 2), round(b, 2), t) for a, b, t in subs]}, ensure_ascii=False))
     print("LYRICS_JSON_END")
+    words = raw_words(audio)  # 손으로 맞출 때 쓰는 단어별 시간 (BK 11/25 '랩 부분 가사가 없어')
+    print("WORDS_JSON_BEGIN")
+    print(json.dumps(words, ensure_ascii=False))
+    print("WORDS_JSON_END")
     return 0
 
 
-def mv_run(fid: str, now: dt.datetime | None = None) -> int:
-    """뮤직비디오 1편 (BK 11/23 '1번': 기존 풀 버전은 두고 'Official MV' 로 따로). config releases[fid].mv"""
+def safe_name(title: str) -> str:
+    """드라이브 백업에서 알아보기 쉬운 파일 이름 (예: '다른 차원 끝 (Male ver. Official MV)')."""
+    return re.sub(r'[\\/:*?"<>|]+', "", title).strip()[:90] or "mv"
+
+
+def mv_run(fid: str, now: dt.datetime | None = None, render_only: bool = False) -> int:
+    """뮤직비디오 1편 (BK 11/23 '1번': 기존 풀 버전은 두고 'Official MV' 로 따로). config releases[fid].mv
+    render_only: 올리지 않고 만들기만 (BK 11/25 '뮤비도 백업' → 이미 올린 뮤비를 다시 만들어 드라이브 백업)."""
     from .youtube import access_token, upload
     from .music_lyrics import align, fill_gaps, lyric_lines, transcribe
     from .music_mv import render
@@ -574,19 +622,22 @@ def mv_run(fid: str, now: dt.datetime | None = None) -> int:
     if not mv:
         summary(f"뮤비 설정 없음: releases[{fid}].mv")
         return 1
-    if log.get(key):
+    if log.get(key) and not render_only:
         summary(f"뮤비 이미 올림: https://youtu.be/{log[key]['video_id']}")
         return 0
     dtoken = access_token(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["MUSIC_DRIVE_REFRESH_TOKEN"])
     audio = download(dtoken, fid, WORK / "in" / f"{fid}.mp3")
     lyr = lyrics_of(tags_of(audio))
     dur = analyse(audio)["duration"]
-    subs = fill_gaps(align(transcribe(audio, 0, dur), lyric_lines(lyr)), lyric_lines(lyr)) if lyr else []
+    if mv.get("subs"):  # 손으로 다듬은 가사 타이밍 [[시작, 끝, 줄], ...] (받아쓰기가 첫 소절·빠른 구간을 놓칠 때)
+        subs = [(float(a), float(b), str(t)) for a, b, t in mv["subs"]]
+    else:
+        subs = fill_gaps(align(transcribe(audio, 0, dur), lyric_lines(lyr)), lyric_lines(lyr)) if lyr else []
     title = mv.get("title") or f"{rel.get('title', 'BEEKAY SONGS')} (Official MV)"
     song = mv.get("song", title.split(" (")[0])
     channel = cfg.get("channel", "BEEKAY SONGS")
     out = render(audio, [pathlib.Path(p) for p in mv["images"]], subs, song, channel,
-                 WORK / "mv" / f"{fid}.mp4", dur,
+                 WORK / "mv" / f"{safe_name(title)}.mp4", dur,
                  shots=[(k, tuple(a), tuple(b)) for k, a, b in mv["shots"]] if mv.get("shots") else None)
     full = log.get(fid, {}).get("video_id")
     extra = f"🎧 가사 영상(풀 버전): https://youtu.be/{full}" if full else ""
@@ -595,6 +646,8 @@ def mv_run(fid: str, now: dt.datetime | None = None) -> int:
     if at and at <= now + dt.timedelta(minutes=30):
         at = None  # 지난 시각이면 비공개로 올려 두고 BK 가 공개
     summary(f"뮤비 완성: {out} ({dur:.0f}초, 가사 {len(subs)}줄)")
+    if render_only:
+        return 0
     if os.environ.get("MUSIC_YT_ENABLED", "").lower() != "true":
         summary("MUSIC_YT_ENABLED 아님 → 업로드 안 함")
         return 0
@@ -617,12 +670,14 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["run", "lyrics", "mv"])
     ap.add_argument("--local")
-    ap.add_argument("--fid", default="")
+    ap.add_argument("--fid", default="", help="mv 는 쉼표로 여러 개")
+    ap.add_argument("--render-only", action="store_true", help="mv: 올리지 않고 만들기만 (백업용)")
     a = ap.parse_args(argv)
     if a.cmd == "lyrics":
         return lyrics_dump(a.fid)
     if a.cmd == "mv":
-        return mv_run(a.fid)
+        fids = [f.strip() for f in a.fid.split(",") if f.strip()]
+        return max([mv_run(f, render_only=a.render_only) for f in fids] or [1])
     return run(a.local)
 
 

@@ -16,5 +16,14 @@
  "check": "1·2·4개 묶음 옵션 가격, 메모리카드 저장 가능 여부, 앱 한국어 지원",
  "commission": 9.5,
  "status": "active",
- "addedDate": "2026-11-11"
+ "addedDate": "2026-11-11",
+ "aliCode": {
+  "code": "NOV1111DEAL2",
+  "type": "amount",
+  "value": "On order over KRW 110.6 , get KRW 27.65 off",
+  "minSpend": "110.6",
+  "start": "2026-10-28T00:00:00+09:00",
+  "end": "2026-12-18T23:59:59+09:00",
+  "qty": "119"
+ }
 }

@@ -26,12 +26,17 @@ import random
 import subprocess
 import sys
 import urllib.request
+from . import ko_check
+from .copy_rules import SPOKEN_RULE, plan_issues
 
 KST = dt.timezone(dt.timedelta(hours=9))
 W, H, FPS, SR = 1080, 1920, 30, 44100
 QUESTIONS = pathlib.Path("playground/data/questions.json")
 OUT = pathlib.Path("media/raksil")
 LOG = pathlib.Path("data/youtube/raksil_uploaded.json")
+# 그날 편을 BK 가 정한 문구로 고쳐 다시 만들 때 (11/25 BK '쇼츠를 바꿔야되자나'): 날짜별 질문·상황·띠·몽글이 선택·형식 고정, 채점 없이.
+# replace 에 예약돼 있던 옛 편 id 가 있으면 새 편을 올린 뒤 옛 편을 비공개로 돌린다(예약 취소, 지우지는 않음).
+FIX = pathlib.Path("config/raksil_fix.json")
 SITE = "https://5raksil.com"
 MIN_VOTES = 20
 VOICE = os.environ.get("RAKSIL_VOICE", "F1")
@@ -151,7 +156,22 @@ top(흰 줄) = 보는 사람에게 거는 도전·궁금증, accent(노란 줄) 
 통계·%·순위·남의 조회수·돈 금액은 금지. ③ "~하지 마세요" "몰랐으면 손해" 같은 손실 회피·금기 경고는 쓰지 않는다.
 ④ (11/21·11/22 편집장이 두 번 다 '막연함'으로 문구 3점 → 그날 쉼) "성격 나옴" "성격 드러남" "어느 쪽 인간" "너의 유형" 같은
 성격 판정 말은 쓰지 않는다. 노란 줄에는 오늘 질문의 구체적인 낱말·장면(우산, 알람, 라면 국물 처럼)이 꼭 하나 들어간다.
+⑤ (11/25 BK '미용실 거울 앞에서 괜찮아요 vs 다시요 — 문장이 명확하지 않아') 선택지만 봐서는 무슨 상황인지 모른다.
+선택지에 상황이 다 들어 있지 않으면 흰 줄(top, 14자 이하)이 '무슨 일이 생겼는지'를 한 번에 알 수 있는 한 문장으로 말한다.
+장소·순간만 말하면 안 된다(✗ '미용실 거울 앞에서' → ○ '미용실 머리가 망했을 때', ✗ '단톡방에서' → ○ '단톡에 내 눈 감은 사진').
+노란 줄을 선택지 줄임말로 채울 때(예 '괜찮아요 vs 다시요')는 더더욱 흰 줄이 상황을 말해야 한다.
+(11/26 BK '이게 무슨 말이야?' — ✗ top '3초 안에 고르면' + accent '잠옷 외출 vs 서운함': 도전 말 + 줄임말은 아무 상황도 안 알려 준다.
+줄임말 노란 줄이면 흰 줄은 도전 말 대신 상황 한 문장, 예 ○ '친구가 밤에 지금 나오래' + '잠옷 외출 vs 거절'.)
+⑥ (11/28) 노란 줄이 'A vs B' 꼴이면 20자까지 써도 된다 — 글자 수를 맞추려고 뜻이 흐린 줄임말을 만들지 말고 무엇을 하는지 풀어 쓴다
+(✗ '몰래 vs 나눠 먹기' → ○ '혼자 끓이기 vs 깨워서 반 나누기').
 각 후보에 click(0~10, 스크롤을 멈추고 누를 확률을 깐깐하게) 점수를 매긴다."""
+
+
+# BK 11/27 '전체적으로 쇼츠의 자막이 문장이 자연스럽지 않아' (docs/SHORTS_BANK.md 0장 9~12). 5락실 선택지·상황·띠·이유·꼬리 한 줄 전부.
+COPY_SYS = ("\n\n[문장 — 화면 글자 전부: 선택지·상황·제목 띠·몽글이 이유·꼬리 한 줄]\n"
+            "처음 보는 사람이 한 줄만 읽어도 뜻이 통하는 평범한 요즘 말. 몽글이 말은 친구한테 하는 반말 그대로(소설 내레이션 '~다' 금지). "
+            "선택지 A·B 는 같은 꼴('~하기 vs ~하기')로, 줄이다 조사·어미가 빠지지 않게('그 자리서 다시 해 달라기' ✗ → '다시 해 달라고 하기').\n"
+            + SPOKEN_RULE.replace("'~요'·'~네'·'~지' 처럼 말로 끝낸다", "말로 끝낸다(몽글이는 반말)"))
 
 
 def mongle_memory(n: int = 5, log: pathlib.Path | None = None) -> str:
@@ -189,7 +209,7 @@ def mongle_plan(q: dict, feedback: str = "") -> tuple[dict | None, dict | None]:
         bands = cj.arr(cj.obj({"top": cj.S, "accent": cj.S, "click": {"type": "integer"}}))
         if feedback:  # 품질 게이트에서 떨어진 이유 → 다시 짜기 (BK 11/20 '안 하느니 못해')
             rules += "[편집장 지적 — 이번엔 이것을 고쳐서]\n" + feedback + "\n\n"
-        r = cj.ask("raksil", MONGLE_SYS + TAIL_SYS + BAND_SYS, (rules + f"A: {q['a']}\nB: {q['b']}").strip(), model=cj.SONNET,
+        r = cj.ask("raksil", MONGLE_SYS + TAIL_SYS + BAND_SYS + COPY_SYS, (rules + f"A: {q['a']}\nB: {q['b']}").strip(), model=cj.SONNET,
                    effort="low", max_tokens=3000, need=0.03,
                    schema=cj.obj({"pick": {"type": "string", "enum": ["a", "b"]}, "why": cj.S, "tail": cj.S, "bands": bands}))
     except Exception as e:  # 예산·네트워크·거절 → 반전 없이 '정답은 없다'
@@ -206,7 +226,7 @@ def mongle_pick(q: dict) -> dict | None:
 def clean_pick(r) -> dict | None:
     if not isinstance(r, dict) or r.get("pick") not in ("a", "b"):
         return None
-    why = " ".join(str(r.get("why", "")).split()).strip(" .!")
+    why = ko_check.fix(" ".join(str(r.get("why", "")).split()).strip(" .!"))
     if not why or len(why) > WHY_MAX or any(w in why for w in BANNED_WHY):
         return None
     out = {"pick": r["pick"], "why": why}
@@ -218,7 +238,7 @@ def clean_pick(r) -> dict | None:
 
 def clean_tail(t) -> str:
     """꼬리 한 줄 검사 (TAIL_SYS). 규칙에 안 맞으면 빈 문자열 → 마지막 컷은 원래대로 '댓글로 A? B?'."""
-    t = " ".join(str(t or "").split()).strip(" .")
+    t = ko_check.fix(" ".join(str(t or "").split()).strip(" ."))
     if not t or len(t) > TAIL_MAX or any(w in t for w in BANNED_WHY + ("2탄", "다음 편", "내일은", "안 쓰면", "안 달면")):
         return ""
     return t
@@ -244,20 +264,49 @@ def script(q: dict, res: dict | None, pick: dict | None = None) -> list[str]:
     return [first, "", mid]
 
 
+def _fit(parts: list[str], tags: list[str], limit: int = 100) -> str:
+    """앞 조각은 그대로 두고, 100자를 넘으면 해시태그부터 뺀다. 글자 중간에서 자르지 않는다."""
+    body = " ".join(p for p in parts if p)
+    for k in range(len(tags), -1, -1):
+        t = " ".join([body] + tags[:k])
+        if len(t) <= limit:
+            return t
+    cut = body[:limit - 1]
+    return (cut[:cut.rfind(" ")] if " " in cut else cut).rstrip(" ,|") + "…"
+
+
 def title_of(q: dict, band: dict | None = None, fmt: str = "classic") -> str:
-    """2026-11-20: 제목도 띠처럼 보는 사람에게 도전 ("고민 없이 고르면 찐 어른 인정 | A vs B").
-    스피드 3연속 편은 '밸런스게임 3연속:' 을 붙인다 (형식 돌리기)."""
-    hook = f"{band['top']} {band['accent']} | " if band else ""
-    if fmt == "quick":
-        hook += "3연속: "
-    t = f"{hook}{q['a']} vs {q['b']} #밸런스게임 #shorts" if hook else f"{q['a']} vs {q['b']} 너라면? #밸런스게임 #shorts"
-    if len(t) > 100:
-        t = f"{hook}{q['a'][:28]} vs {q['b'][:28]} #밸런스게임"
-    return t[:100]
+    """처음 보는 사람이 제목만 읽어도 무슨 상황의 무슨 선택인지 바로 알게 (BK 11/26 '이게 무슨 말이야?' — '3초 안에 고르면 잠옷 외출 vs 서운함').
+    - 상황(situation)이 있으면 '상황 | A vs B' (11/25 결정: 질문엔 상황이 드러나야 함).
+    - 띠 문구는 화면용이라 노란 줄이 선택지 줄임말('잠옷 외출 vs 서운함')이면 제목에 안 쓴다. 도전형 띠('고민 없이 고르면 찐 어른 인정')는 11/20 결정대로 앞에 둔다.
+    - 선택지 A·B 는 줄이지 않고 그대로 쓴다. 100자를 넘으면 해시태그 → 띠 순서로 빼고, 그래도 넘을 때만 낱말 단위로 자른다.
+    - 스피드 3연속 편은 '밸런스게임 3연속' 을 앞에."""
+    ab = f"{q['a']} vs {q['b']}"
+    sit = (q.get("situation") or "").strip().rstrip(".!? ")
+    hook = ""
+    if sit:
+        hook = sit + " |"
+    elif band and band.get("top") and " vs " not in band.get("accent", "") and "vs" not in band.get("top", ""):
+        hook = f"{band['top']} {band.get('accent', '')}".strip() + " |"
+    lead = "밸런스게임 3연속 |" if fmt == "quick" else ""
+    tail = "" if hook else "너라면?"
+    tags = ["#밸런스게임", "#shorts"]
+    t = _fit([lead, hook, ab, tail], tags)
+    if len(" ".join(x for x in [lead, hook, ab, tail] if x)) > 100 and hook and not sit:  # 띠 도전 문구 때문에 선택지가 잘리면 띠를 뺀다
+        t = _fit([lead, ab, "너라면?"], tags)
+    return t
+
+
+def ask_line(situation: str) -> str:
+    """상황 한 문장 + '너라면?' (11/25). '~때' 로 끝나면 쉼표, 아니면 마침표."""
+    s = situation.strip().rstrip(".!?")
+    return f"{s}, 너라면?" if s.endswith("때") else f"{s}. 너라면?"
 
 
 def description_of(q: dict, res: dict | None, ai_voice: bool, pick: dict | None = None, more: list | None = None) -> str:
     head = [f"{i + 1}. {x['a']} vs {x['b']}" for i, x in enumerate(more)] if more else [f"오늘의 밸런스게임: {q['a']} vs {q['b']}"]
+    if q.get("situation") and not more:  # 11/25: 무슨 상황인지 먼저
+        head = [f"{ask_line(q['situation'])}"] + head
     lines = head + ["",
              (f"▶ 매일 새 밸런스게임 투표: {SITE}" if q.get("rewritten") else f"▶ 투표하고 실제 결과 보기: {SITE}/q/{q['id']}"),
              f"▶ 매일 새 질문·틀린그림찾기·초성퀴즈: {SITE}",
@@ -351,6 +400,10 @@ def glow_text(img, xy_center, lines: list[str], f, size: int, color, glow: int =
 # 위쪽 검은 띠 + 두 줄 제목(흰 줄 = 보는 사람에게 거는 도전, 노란 줄 = 무엇인지). 처음부터 반응 컷까지 깔고 엔딩엔 없다.
 # 가짜 통계 금지: "한국인 99%는" 같은 숫자는 실제 투표(20표 이상)가 없으면 쓰지 않는다 → 숫자·% 없는 도전형만.
 BAND_H, BAND_SIZE, BAND_MAX = 330, 100, 12
+BAND_TOP_MAX = 14  # 11/25: 흰 줄이 상황 한 문장을 맡는다 → 2자 여유 (draw_band 가 폭에 맞춰 글자를 줄임)
+# 11/28: 노란 줄 'A vs B' 를 12자에 맞추려다 '몰래 vs 나눠 먹기' 같은 줄임말이 돼 편집장이 문구 감점(11/28 27점).
+# 'vs' 꼴 노란 줄은 풀어 쓸 수 있게 20자까지 (draw_band 가 두 줄을 같은 크기로 줄여 화면 폭에 맞춘다, 20자 ≈ 76px)
+BAND_VS_MAX = 20
 JUA = pathlib.Path(__file__).resolve().parents[2] / "config/fonts/Jua-Regular.ttf"  # 삼촌 띠와 같은 주아체
 BAND_BANK = [("3초 안에 고르면", "결단력 인정"), ("친구랑 꼭 갈리는", "밸런스게임"), ("의외로 정답이", "둘로 나뉜다"),
              ("고민 없이 고르면", "찐 어른 인정"), ("댓글 싸움 나는", "밸런스게임"),
@@ -377,9 +430,9 @@ def clean_band(b) -> dict | None:
     """Claude 가 낸 띠 문구 검사: 두 줄 다 있고, 12자 이하, 숫자·통계·광고·지능 비하 없이."""
     if not isinstance(b, dict):
         return None
-    top, acc = (" ".join(str(b.get(k, "")).split()).strip(" .") for k in ("top", "accent"))
-    for t in (top, acc):
-        if not t or len(t) > BAND_MAX or any(w in t for w in BANNED_BAND) or not real_numbers_only(t):
+    top, acc = (ko_check.fix(" ".join(str(b.get(k, "")).split()).strip(" .")) for k in ("top", "accent"))
+    for t, mx in ((top, BAND_TOP_MAX), (acc, BAND_VS_MAX if " vs " in acc else BAND_MAX)):
+        if not t or len(t) > mx or any(w in t for w in BANNED_BAND) or not real_numbers_only(t):
             return None
     return {"top": top, "accent": acc}
 
@@ -400,10 +453,16 @@ def recent_bands(n: int = 3, log: pathlib.Path | None = None) -> list[str]:
         return []
     out = []
     for k in sorted(up, reverse=True):
-        t = up[k].get("title", "") if isinstance(up[k], dict) else ""
-        if "-game-" in k or "meme" in k or " | " not in t:
+        v = up[k] if isinstance(up[k], dict) else {}
+        t = v.get("title", "")
+        if "-game-" in k or "meme" in k:
             continue
-        out.append(t.split(" | ")[0].strip())
+        if isinstance(v.get("band"), dict):
+            out.append(f"{v['band'].get('top', '')} {v['band'].get('accent', '')}".strip())
+        elif " | " in t:  # 11/26 전 기록: 제목 앞 띠 ('밸런스게임 3연속 |' 머리는 건너뜀)
+            out.append(t.replace("밸런스게임 3연속 | ", "", 1).split(" | ")[0].strip())
+        else:
+            continue
         if len(out) >= n:
             break
     return out
@@ -861,7 +920,8 @@ def fmt_script(fmt: str, q: dict, res: dict | None, pick: dict | None, prev: dic
             win, pct = winner(res)
             first = f"어제 결과! {pct}퍼센트가 {say['a' if win == res['a'] else 'b']}!"
         else:
-            first = f"어제 몽글이는 {say[prev['pick']['pick']]}! 너희는?"
+            why = str(prev["pick"].get("why") or "").strip(" .!")  # 11/28: 이유 없이 'A!'만 → 편집장 '웃음 비었다'
+            first = f"어제 몽글이는 {say[prev['pick']['pick']]}! {why}!" if why else f"어제 몽글이는 {say[prev['pick']['pick']]}! 너희는?"
         n = len(q["a"]) + len(q["b"])
         third = "그럼 오늘은? 댓글로 골라 줘!" if n > LONG_Q else f"오늘은? {q['a']}? 아니면 {q['b']}?"
         return [first, "", third, ""]
@@ -1079,15 +1139,22 @@ def board_card(yq: dict, res: dict | None, prev_pick: dict | None, band: dict | 
     glow_text(img, (W / 2, y0 + 62), [f"어제 실제 투표 {res['n']}표" if res else "어제의 밸런스게임"], font(64), 64, YEL, glow=10)
     if not res:  # 몽글이 선택만 (통계 아님)
         side = prev_pick["pick"]
+        why = str(prev_pick.get("why") or "").strip(" .!")
+        top, hgt, gap = (120, 165, 185) if why else (130, 190, 215)  # 이유 줄 자리만큼 칸을 조금 줄인다
         for i, s in enumerate(("a", "b")):
             col = PINK if s == "a" else CYAN
-            box = (x0 + 30, y0 + 130 + i * 215, x1 - 30, y0 + 320 + i * 215)
+            box = (x0 + 30, y0 + top + i * gap, x1 - 30, y0 + top + hgt + i * gap)
             _box(img, box, col, 0.22 if s == side else 0.08, 6 if s == side else 3, 30)
             _label(img, box[0] + 70, (box[1] + box[3]) / 2, col, s.upper(), 46)
             _text_in(img, (box[0] + 140, box[1] + 20, box[2] - 30, box[3] - 20), yq[s], col if s == side else MUTED, 76, 8)
             if s != side:
                 _dim(img, box, 120)
-        glow_text(img, (W / 2, y0 + 575), [f"몽글이는 {side.upper()}! 너희는?"], font(68), 68, WHITE, glow=8)
+        if why:  # 11/28: 어제 고른 이유 한 줄 (기록에 남은 실제 이유)
+            glow_text(img, (W / 2, y0 + 510), [f"몽글이는 {side.upper()}!"], font(62), 62, WHITE, glow=8)
+            _, ls, size = fit(ImageDraw.Draw(img), f"“{why}”", x1 - x0 - 80, 76, 62)
+            glow_text(img, (W / 2, y0 + 578), ls[:1], font(size), size, YEL, glow=8)
+        else:
+            glow_text(img, (W / 2, y0 + 575), [f"몽글이는 {side.upper()}! 너희는?"], font(68), 68, WHITE, glow=8)
     return img
 
 
@@ -1270,7 +1337,9 @@ GATE_SYS = """너는 한국 유튜브 쇼츠 편집장이다. 5락실 채널의 
 - joy(한없이 즐거움): 몽글이 반응·이유가 피식이 아니라 진짜 웃기다.
 - addictive(중독성): 댓글을 달고 싶고, 다음 편·다시 보기를 부르는 장치(시리즈·반복 개그·내일 발표·루프)가 산다.
 - copy(문구): 제목 띠 두 줄·몽글이 대사가 가볍지 않고 자연스러운 한국어. 낚시·가짜 통계·말장난 남발·막연한 말이면 3점 이하.
+  모든 화면 글자를 소리 내어 읽듯 확인한다: 친구한테 실제로 입으로 할 말이 아니면(소설 내레이션 '~다', 비유, 조사·어미 빠짐, 줄여 쓴 말) copy 5점 이하, brief 에 '[코드 문장 점검에 걸림]' 줄이 있으면 copy 3점 이하(BK 11/27 '자막이 문장이 자연스럽지 않아').
   선택지 A·B 는 처음 보는 사람이 설명 없이 한 번에 뜻을 알아야 한다. 줄여 쓰다 뜻이 흐려진 말·어색한 조합(예: '흩어진 다들 다시 부르기', 11/24 BK '뭔 말이야?')이 하나라도 있으면 copy 3점 이하.
+  제목 띠 흰 줄과 선택지만 보고 '무슨 일이 생긴 상황인지'를 한 번에 알 수 없으면(장소만 있고 사건이 없음, 예: 11/25 '미용실 거울 앞에서 / 괜찮아요 vs 다시요' — 머리가 망했다는 말이 없음, BK '문장이 명확하지 않아') copy 3점 이하.
 - layout(구도): 이 형식의 화면에 질문 길이·내용이 어울리고 첫 1초에 다 읽힌다.
 점수 눈금(모든 칸 같은 기준, 11/21 — 눈금이 없어 매번 16~23점에 몰리고 지적이 회차마다 뒤집혔다):
 3 이하 = 올리면 채널에 손해(어색·낚시·틀린 말), 5 = 흠은 없지만 밋밋, 7 = 이 채널 평균보다 볼 만함,
@@ -1313,6 +1382,10 @@ REPLAN_SYS = """너는 5락실 유튜브 쇼츠 '밸런스게임'의 기획자�
 좋은 밸런스 질문: 둘 다 끌리거나 둘 다 괴로워서 진짜 고민된다, 구체적인 장면이 떠오른다(조건·상황을 붙인다), 고르는 순간 '나 이런 사람이네'가 보인다,
 친구·가족에게 물어보고 싶어진다.
 모든 안에 반드시 (BK 11/22 '넣어'): ① 상황 조건 하나(예: 출근길, 회의 중, 첫 데이트, 단체사진 찍을 때)를 질문 안에 넣고,
+   그 상황을 situation 에 '무슨 일이 생겼는지' 처음 보는 사람이 한 번에 아는 평범한 한 문장(8~30자)으로 쓴다
+   (11/25 BK: '미용실 거울 앞에서 괜찮아요 vs 다시요'는 머리가 망했다는 말이 없어 무슨 질문인지 모름 →
+   ○ '미용실에서 머리를 잘랐는데 마음에 안 들어요'). 선택지 A·B 는 situation 과 같이 읽어 자연스러워야 하고,
+   제목 띠 흰 줄은 이 상황을 14자 이하로 줄인 말이어야 한다(장소만 ✗),
 ② 고르는 기준이 사람마다 갈리게 한다 — A와 B가 잃는 것이 서로 달라야 한다(예: 시간 vs 체면, 편함 vs 남 눈치, 지금 vs 나중). 둘 다 그냥 불편한 비교는 안 된다. 흔한 질문(부먹찍먹·민초·짜장짬뽕·물복딱복·깻잎 논쟁·피자 끝 빵 류) 금지.
 규칙: 선택지 A·B 는 처음 보는 사람이 한 번에 뜻을 아는 평범한 말로(짧게 줄이려다 뜻이 흐려지면 안 됨, 예: '흩어진 다들 다시 부르기' ✗ → '다 같이 다시 찍자고 부르기'). 각각 공백 포함 4~16자 한국어, 길이감 비슷하게, 'A'·'B'·물음표 없이 명사구나 짧은 동사구. 숫자는 일상 단위(5분·3층)만, 통계·퍼센트 금지.
 특정 사람·브랜드·게임 이름, 비하·혐오·선정·위험한 행동, 돈 자랑 금지. 초등학생부터 어른까지 볼 수 있게.
@@ -1321,7 +1394,7 @@ REPLAN_SYS = """너는 5락실 유튜브 쇼츠 '밸런스게임'의 기획자�
 
 
 def clean_q(a, b) -> tuple[str, str] | None:
-    a, b = (" ".join(str(x or "").split()).strip(" .?!") for x in (a, b))
+    a, b = (ko_check.fix(" ".join(str(x or "").split()).strip(" .?!")) for x in (a, b))
     if not a or not b or a == b or max(len(a), len(b)) > Q_MAX or min(len(a), len(b)) < 2:
         return None
     if any(w in a + b for w in BANNED_WHY + ("vs", "VS")):
@@ -1330,6 +1403,25 @@ def clean_q(a, b) -> tuple[str, str] | None:
 
 
 REPLAN_N = 3
+# 11/27: 다시 짜기(Opus)가 회차·하루 예산을 다 써 채점(Sonnet, 1번 ≈ 1센트)할 돈이 없어 쉬는 일이 없게.
+# 다시 짜기는 이 호출 뒤에도 묶음 채점 몫(REPLAN_RESERVE)이 남을 때만, 회차에 JUDGE_RESERVE 가 남을 때만 한다.
+REPLAN_NEED, REPLAN_RESERVE, JUDGE_RESERVE = 0.12, 0.05, 1.0
+
+
+def replan_budget_ok() -> bool:
+    """회차 끝까지 매일 채점할 돈(JUDGE_RESERVE)을 남기고도 다시 짜기를 할 수 있나."""
+    from . import claude_jobs as cj
+    d = cj.today_kst()
+    return cj.JOB_CAP["raksil"] - cj.spent(d, "raksil") - REPLAN_NEED >= JUDGE_RESERVE
+SITUATION_MAX = 30
+
+
+def clean_situation(t) -> str:
+    """상황 한 문장 (11/25): 비었거나 너무 길거나 금지어면 빈 문자열."""
+    t = ko_check.fix(" ".join(str(t or "").split()).strip(" "))
+    if len(t) < 4 or len(t) > SITUATION_MAX or any(w in t for w in BANNED_WHY):
+        return ""
+    return t
 
 
 def replan(q: dict, sc: dict, history: list[dict], fresh: bool) -> list[tuple[dict, dict | None, dict | None]] | None:
@@ -1355,10 +1447,12 @@ def replan(q: dict, sc: dict, history: list[dict], fresh: bool) -> list[tuple[di
         # 11/22 (BK '짜는 방식 바꾸기'): 하나씩 고치면 편집장이 매번 다른 데를 지적해 25~26점에서 맴돈다
         # → 한 번에 서로 다른 안 REPLAN_N 개를 내고 모두 채점해 가장 나은 안을 다음 바탕으로
         user += f"\n\n서로 확실히 다른 안 {REPLAN_N}개를 plans 에 낸다(질문 소재·각도가 서로 달라야 한다)."
-        plan_schema = cj.obj({"a": cj.S, "b": cj.S, "pick": {"type": "string", "enum": ["a", "b"]}, "why": cj.S,
+        plan_schema = cj.obj({"a": cj.S, "b": cj.S, "situation": cj.S, "pick": {"type": "string", "enum": ["a", "b"]}, "why": cj.S,
                               "tail": cj.S, "bands": bands})
-        r = cj.ask("raksil", REPLAN_SYS + TAIL_SYS + BAND_SYS, user.strip(), model=cj.OPUS, effort="medium", max_tokens=16000,
-                   need=0.2, schema=cj.obj({"plans": cj.arr(plan_schema)}))
+        if not replan_budget_ok():
+            raise cj.BudgetError(f"회차 남은 돈이 채점 몫 {JUDGE_RESERVE}달러뿐이라 다시 짜기 안 함")
+        r = cj.ask("raksil", REPLAN_SYS + TAIL_SYS + BAND_SYS + COPY_SYS, user.strip(), model=cj.OPUS, effort="medium", max_tokens=16000,
+                   need=REPLAN_NEED, reserve=REPLAN_RESERVE, schema=cj.obj({"plans": cj.arr(plan_schema)}))
     except Exception as e:
         print(f"기획안 다시 짜기 실패: {e}", file=sys.stderr)
         return None
@@ -1368,7 +1462,9 @@ def replan(q: dict, sc: dict, history: list[dict], fresh: bool) -> list[tuple[di
         if not ab or ab in seen or (fresh and any(w in ab[0] + ab[1] for w in COMMON_Q)):
             continue
         seen.add(ab)
-        out.append(({**q, "a": ab[0], "b": ab[1], "rewritten": True}, clean_pick(p), best_band(p.get("bands"), recent_bands())))
+        sit = clean_situation(p.get("situation"))
+        out.append(({**q, "a": ab[0], "b": ab[1], "rewritten": True, **({"situation": sit} if sit else {})}, clean_pick(p),
+                    best_band(p.get("bands"), recent_bands())))
     return out or None
 
 
@@ -1410,7 +1506,8 @@ def layout_ok(fmt: str, qs3: list[dict]) -> bool:
     return True
 
 
-def brief_of(fmt: str, q: dict, band: dict | None, pick: dict | None, lines: list[str], qs3: list[dict] | None = None) -> str:
+def brief_of(fmt: str, q: dict, band: dict | None, pick: dict | None, lines: list[str], qs3: list[dict] | None = None,
+             yq: dict | None = None, prev: dict | None = None) -> str:
     desc = {"split": "화면 좌우 분할, 몽글이가 양쪽 기웃 → 한쪽으로 뛰어가 이유 한 줄 → '너는 어느 쪽?'",
             "quick": "그날 질문 3개를 2초씩 + 줄어드는 시간 막대 → '몇 개 A야? 댓글로 AAB 처럼'",
             "versus": "몽글이가 먼저 골라 뒤집어 둔 카드 → 3·2·1 → 카드 뒤집기(이유 한 줄) → '같으면 댓글에 찌찌뽕'",
@@ -1418,21 +1515,44 @@ def brief_of(fmt: str, q: dict, band: dict | None, pick: dict | None, lines: lis
             "classic": "위아래 A/B 칸 + 몽글이 고민 → 3·2·1 → 반전(몽글이 선택·이유) → 'B를 고른 나:' 반응 컷"}[fmt]
     out = [f"형식: {FORMAT_NAMES[fmt]} — {desc}",
            f"제목 띠: 흰 줄 '{(band or {}).get('top', '')}' / 노란 줄 '{(band or {}).get('accent', '')}'"]
+    if q.get("situation"):
+        out.append(f"상황(게시물 글·설명란에 쓰임): '{q['situation']}'")
     for i, x in enumerate(qs3 if fmt == "quick" and qs3 else [q]):
         out.append(f"질문{i + 1 if fmt == 'quick' else ''}: A '{x['a']}' vs B '{x['b']}'")
     if pick:
         out.append(f"몽글이의 선택: {pick['pick'].upper()} — 이유 '{pick['why']}'")
+    if fmt == "result" and yq:  # 11/28: 편집장이 어제 질문을 몰라 '어제 A' 이유를 오늘 라면 질문으로 지어냄
+        out.append(f"전광판 어제 질문: A '{yq['a']}' vs B '{yq['b']}'")
+        pp = (prev or {}).get("pick") or {}
+        if pp.get("pick") in ("a", "b"):
+            out.append(f"전광판 어제 몽글이 선택(기록 그대로, 못 바꿈): {pp['pick'].upper()} — 이유 '{pp.get('why', '')}'")
+        out.append("오늘 질문은 '결과는 내일 발표' 형식이라 몽글이 선택·이유를 일부러 안 보여 준다(형식 고정, 감점·지적 대상 아님)")
     if fmt == "split":
         out.append(f"꼬리 한 줄(마지막 컷 글자+음성): '{(pick or {}).get('tail', '')}'" if (pick or {}).get("tail")
                    else "꼬리 한 줄: 없음(마지막 컷은 '댓글로 A? B?')")
     # 음성용 '에이'·'비' 는 화면 글자로는 A·B (11/21 채점에서 '비!'를 오타로 감점)
     shown = [x.replace("는 에이!", "는 A!").replace("는 비!", "는 B!").replace("가 에이!", "가 A!").replace("가 비!", "가 B!") for x in lines]
     out.append("대사(화면 자막 기준): " + " / ".join(x for x in shown if x))
+    texts = [(band or {}).get("top", ""), (band or {}).get("accent", ""), q.get("situation", ""), q.get("a", ""), q.get("b", ""),
+             (pick or {}).get("why", ""), (pick or {}).get("tail", "")]
+    bad = plan_issues(texts)
+    if bad:  # BK 11/27 문장 점검: 코드가 확실히 잡은 어색한 줄 → 편집장 copy 3점 이하
+        out.append("[코드 문장 점검에 걸림] " + " / ".join(bad))
     if fmt == "quick" and qs3 and len(qs3) > 1:
         out.append("질문2·3: 그날 사이트 질문으로 고정(이번 기획에서 못 바꿈) — 감점·지적하지 말 것")
     out.append("고정 장치(채점·지적 대상 아님): 형식 틀 대사('바로 골라!', '너라면?', '너는 어느 쪽?' 등), "
                "공통 엔딩(몽글이 손 흔들기, '매일 새 게임과 새 질문'), 설명란 '댓글로 A / B 남기면 다음 결과편에 같이 센다'(실제로 셈)")
     return "\n".join(out)
+
+
+def day_fix(day: dt.date, path: pathlib.Path | None = None) -> dict | None:
+    try:
+        f = json.loads((path or FIX).read_text(encoding="utf-8")).get(day.isoformat())
+    except (OSError, ValueError):
+        return None
+    if not isinstance(f, dict) or not clean_q(f.get("a"), f.get("b")) or f.get("format") not in FORMAT_NAMES:
+        return None
+    return f
 
 
 # ---------- 만들기 ----------
@@ -1465,11 +1585,20 @@ def render(day: dt.date, out_dir: pathlib.Path = OUT) -> dict | None:
     pool = [] if extra else [x for x in day_qs if x["id"] != q["id"] and not any(w in x["a"] + x["b"] for w in COMMON_Q)]
     qq = q
     no_quick = False  # 3연속은 다시 짜기가 질문1만 바꿀 수 있어(질문2·3·틀 대사는 그날 고정) 한 번 미달이면 다른 형식으로 (11/22 8번 21점)
-    pick, band = mongle_plan(qq)
+    fix = None if extra else day_fix(day)
+    if fix:  # BK 가 정한 문구로 고친 편: 질문·상황·띠·선택·형식 그대로, 채점·다시 짜기 없이
+        a, b = clean_q(fix["a"], fix["b"])
+        qq = {**q, "a": a, "b": b, "rewritten": True, **({"situation": clean_situation(fix.get("situation"))} if fix.get("situation") else {})}
+        pick, band, fmt = (None if res else clean_pick(fix.get("pick"))), clean_band(fix.get("band")), fix["format"]
+        today3 = [qq] + [x for x in day_qs if x["id"] != q["id"]][:2]
+        plan = (qq, today3, pick, band, fmt, fmt_script(fmt, qq, res, pick, prev), {"fixed": fix.get("why", "BK 문구 고침")})
+        print(f"BK 고친 편: {qq.get('situation', '')} / {a} vs {b} ({fmt})")
+    else:
+        pick, band = mongle_plan(qq)
     blocked = ""
     queue, batch = [], []  # 다시 짜기가 한 번에 낸 안들(채점 대기), 이번 묶음 채점 결과
     for _ in range(GATE_TRIES * 2):  # 구도 탈락(채점 없이 다시 짜기)까지 포함한 안전 상한
-        if tries >= GATE_TRIES:
+        if tries >= GATE_TRIES or plan:
             break
         today3 = [qq] + [x for x in day_qs if x["id"] != qq["id"]][:2]
         pick = None if res else pick
@@ -1485,7 +1614,7 @@ def render(day: dt.date, out_dir: pathlib.Path = OUT) -> dict | None:
                 pick = None  # 화면에 몽글이 선택이 안 나오는 형식 → 기억에도 안 남김
             lines = fmt_script(fmt, qq, res, pick, prev)
             cand = (qq, today3, pick, band, fmt, lines)
-            sc = judge("5락실 밸런스 쇼츠", brief_of(fmt, qq, band, pick, lines, today3))
+            sc = judge("5락실 밸런스 쇼츠", brief_of(fmt, qq, band, pick, lines, today3, yq, prev))
             if sc and sc.get("blocked"):
                 blocked = sc["blocked"]
                 break
@@ -1535,14 +1664,14 @@ def render(day: dt.date, out_dir: pathlib.Path = OUT) -> dict | None:
         why = why if blocked else (f"{tries}번 다시 짜도 최고 {best[0]}/40점 < 최후 기준 {GATE_SOFT} — {best[1].get('note', '')}" if best
                else "어느 기획안도 형식 칸에 글자가 들어가지 않음(구도)")
         stem_key = q["id"] if extra else day.isoformat()
-        meta = {"date": day.isoformat(), "qid": q["id"], "key": stem_key, "skip": why,
+        meta = {"date": day.isoformat(), "qid": q["id"], "key": stem_key, "skip": why, **({"budget": True} if blocked else {}),
                 "scores": best[1] if best else None, "title": "", "file": ""}
         print(f"품질 게이트 미통과 → 오늘 밸런스 쇼츠 쉼: {why}")
         return meta
     q, today3, pick, band, fmt, lines = plan[:6]
     gate = plan[6] if len(plan) > 6 else None
     caps = {"classic": [VOICE_CAP[0], 0, VOICE_CAP[1]], "split": [VOICE_CAP[0], 0, VOICE_CAP[1], TAIL_CAP],
-            "versus": [2.4, 0, VOICE_CAP[1], 0], "result": [2.6, 0, VOICE_CAP[0], 0], "quick": [1.6, 0, 0, 0, 0]}[fmt]
+            "versus": [2.4, 0, VOICE_CAP[1], 0], "result": [3.4, 0, VOICE_CAP[0], 0], "quick": [1.6, 0, 0, 0, 0]}[fmt]  # 11/28 result 첫 줄에 어제 이유
     clips, voiced = tts(lines, caps=caps, speed=1.15)
 
     # 2026-11-20 1안: 엔딩 빼고 약 10초. BGM 이 있으면 장면 전환·3,2,1 을 박자에 맞춘다 (docs/BGM.md)
@@ -1616,7 +1745,8 @@ def render(day: dt.date, out_dir: pathlib.Path = OUT) -> dict | None:
     total += add_ending(mp4, day, REASON_BALANCE)  # 11/22: 이유 = 올라오는 시각
     bgm.mix(mp4, tr)
     meta = {"date": day.isoformat(), "qid": q["id"], "a": q["a"], "b": q["b"], "bgm": tr["slug"] if tr else None, "file": str(mp4), "title": title_of(q, band, fmt), "band": band,
-            "description": description_of(q, res, voiced, pick, today3 if fmt == "quick" else None), "pick": pick, "format": fmt, "gate": gate, "rewritten": bool(q.get("rewritten")), "voiced": voiced, "result": res, "key": q["id"] if extra else day.isoformat(), "seconds": round(total, 1)}
+            "description": description_of(q, res, voiced, pick, today3 if fmt == "quick" else None), "pick": pick, "format": fmt, "gate": gate, "rewritten": bool(q.get("rewritten")), "situation": q.get("situation", ""), "voiced": voiced, "result": res, "key": q["id"] if extra else day.isoformat(), "seconds": round(total, 1),
+            **({"replace": fix["replace"]} if fix and fix.get("replace") else {})}
     (out_dir / f"{stem}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(meta, ensure_ascii=False, indent=1))
     return meta
@@ -1652,14 +1782,17 @@ def upload_meta(meta: dict) -> int:
         summary(f"{key} 이미 올림")
         return 0
     if meta.get("skip"):  # 품질 게이트 미통과 → 그날은 쉬고 BK 에게 알림, 예비 실행이 또 만들지 않게 기록
-        msg = f"⏸ 5락실 {meta.get('kind', '밸런스')} 쇼츠 {key} 는 기획안을 여러 번 다시 짜도 최후 기준 아래라 쉬었어요.\n{meta['skip']}"
+        msg = (f"⏸ 5락실 {meta.get('kind', '밸런스')} 쇼츠 {key} 는 채점할 예산이 없어 쉬었어요(점수 때문이 아님). 예비 실행·다음 실행이 다시 시도해요.\n{meta['skip']}"
+               if meta.get("budget") else
+               f"⏸ 5락실 {meta.get('kind', '밸런스')} 쇼츠 {key} 는 기획안을 여러 번 다시 짜도 최후 기준 아래라 쉬었어요.\n{meta['skip']}")
         summary(msg)
         try:
             from .claude_jobs import notify
             notify(msg)
         except Exception as e:
             print(f"텔레그램 알림 실패: {e}", file=sys.stderr)
-        if meta.get("kind") != "게임":  # 게임은 기록하지 않음 → 다음 차례에 새 문구로 다시 시도
+        # 게임·예산으로 쉰 날은 기록하지 않음 → 예비 실행·다음 차례가 다시 시도 (11/27: 예산 쉼이 기록돼 그날 다시 못 만듦)
+        if meta.get("kind") != "게임" and not meta.get("budget"):
             log[key] = {"skipped": True, "qid": meta["qid"], "format": "skip", "reason": meta["skip"][:300]}
             LOG.parent.mkdir(parents=True, exist_ok=True)
             LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -1678,11 +1811,15 @@ def upload_meta(meta: dict) -> int:
     log[key] = {"id": r["id"], "qid": meta["qid"], "title": meta["title"],
                 "a": meta.get("a", ""), "b": meta.get("b", ""), "pick": meta.get("pick"),
                 "format": meta.get("format", "classic")}  # 몽글이 기억 (mongle_memory)
+    if isinstance(meta.get("band"), dict):  # 11/26: 제목에 띠가 안 들어가는 편도 있어 띠 겹침 검사는 이 칸을 읽음 (recent_bands)
+        log[key]["band"] = {k: meta["band"].get(k, "") for k in ("top", "accent")}
     if meta.get("kling"):  # Kling 게임 쇼츠: 직전 3편 클립 겹침 금지 (raksil_kling.recent_ids)
         log[key]["kling"] = meta["kling"]
     LOG.parent.mkdir(parents=True, exist_ok=True)
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     when = f"{at:%H:%M} 공개 예약" if at else "바로 공개"
+    if meta.get("replace"):  # 11/25 BK 고친 편: 예약돼 있던 옛 편은 비공개로(예약 취소)
+        hide_old(tok, meta["replace"], log, key)
     summary(f"5락실 쇼츠 업로드 ({when}): https://youtu.be/{r['id']} ({meta['title']})")
     try:  # 쇼츠 '관련 동영상' = 최근 토요일 주간 롱폼 (API 로 못 정함 → BK 가 스튜디오에서, BK 11/23)
         from .yt_extras import latest, related_line
@@ -1694,7 +1831,7 @@ def upload_meta(meta: dict) -> int:
         notify(f"🎮 5락실 쇼츠 {key} 업로드: https://youtu.be/{r['id']}{rel}{pin_line(pin)}")
     except Exception as e:  # noqa: BLE001
         print(f"관련 동영상 알림 실패: {e}", file=sys.stderr)
-    if at:  # 게시물 '먼저 보기' 글 + 투표 보기 (BK 11/23 '구독할 이유'): 텔레그램으로 → BK 붙여넣기
+    if at:  # 게시물 '먼저 보기' 글, 댓글로 A/B (BK 11/23 '구독할 이유'): 텔레그램으로 → BK 붙여넣기
         from . import community_posts
         sent = community_posts.raksil(meta, at)
         if sent is not None:
@@ -1709,8 +1846,83 @@ def upload_meta(meta: dict) -> int:
     return 0
 
 
+def hide_old(tok: str, vid: str, log: dict, key: str) -> bool:
+    """옛 편을 비공개로 돌린다(예약 공개 취소). 지우지 않는다 — 되돌리려면 스튜디오에서 공개로."""
+    from .youtube import VIDEOS_URL, api, get_video, summary
+    try:
+        st = get_video(tok, vid)["status"]
+        keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+                                   "containsSyntheticMedia") if k in st}
+        api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private"}})
+        ok = get_video(tok, vid)["status"].get("privacyStatus") == "private" and not get_video(tok, vid)["status"].get("publishAt")
+    except Exception as e:  # noqa: BLE001
+        detail = e.read().decode("utf-8", "replace")[:300] if hasattr(e, "read") else str(e)
+        print(f"옛 편 비공개 실패: {detail}", file=sys.stderr)
+        ok = False
+    msg = (f"옛 편 https://youtu.be/{vid} 비공개로 돌림(예약 취소)" if ok
+           else f"⚠️ 옛 편 https://youtu.be/{vid} 비공개 실패 → 스튜디오에서 삭제/비공개 필요: https://studio.youtube.com/video/{vid}/edit")
+    summary(msg)
+    for v in log.values():
+        if isinstance(v, dict) and v.get("id") == vid:
+            v["hidden"] = (v.get("hidden", "") + " / " if v.get("hidden") else "") + ("API 로 비공개" if ok else "비공개 실패")
+    if not ok:
+        try:
+            from .claude_jobs import notify
+            notify(msg)
+        except Exception as e:  # noqa: BLE001
+            print(f"텔레그램 알림 실패: {e}", file=sys.stderr)
+    return ok
+
+
+def retitle(vid: str, title: str, log_path: pathlib.Path | None = None) -> int:
+    """올린 영상의 제목만 바꾼다 (BK 11/26 '수정해' — 지우지 않고 제목만). 설명·태그·카테고리는 그대로 두고 기록의 제목도 고친다.
+    11/27 (BK '네' — 삼촌 기름 편 설명란 첫 줄 '~느냐'): 환경변수 DESC_FIRST 가 있으면 설명란 첫 줄만 그 문장으로 바꾼다.
+    제목을 비우면 제목은 그대로 둔다."""
+    from .youtube import VIDEOS_URL, access_token, api, summary
+    title = " ".join(title.split())
+    first = " ".join(os.environ.get("DESC_FIRST", "").split())
+    if not vid or not (title or first) or len(title) > 100 or any(c in title + first for c in "<>"):
+        print(f"영상 id 없음, 제목·설명 첫 줄 둘 다 비었음, 100자 넘음 또는 꺾쇠 포함: {title!r} {first!r}", file=sys.stderr)
+        return 1
+    # 11/26 삼촌 기름 편도 같은 길로 (BK '제목이 이상하지 않나?'): CHANNEL=삼촌 이면 삼촌 토큰·기록(uploaded.json, video_id 칸)
+    uncle = os.environ.get("CHANNEL", "5락실") == "삼촌"
+    tok = access_token(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"],
+                       os.environ["YT_REFRESH_TOKEN" if uncle else "RAKSIL_YT_REFRESH_TOKEN"])
+    if uncle and log_path is None:
+        from .youtube import LOG as UNCLE_LOG
+        log_path = UNCLE_LOG
+    sn = ((api(tok, "GET", f"{VIDEOS_URL}?part=snippet&id={vid}").get("items") or [{}])[0]).get("snippet")
+    if not sn:
+        print(f"영상 {vid} 를 이 채널에서 못 찾음", file=sys.stderr)
+        return 1
+    old = sn.get("title", "")
+    title = title or old
+    keep = {k: sn[k] for k in ("description", "tags", "categoryId", "defaultLanguage", "defaultAudioLanguage") if k in sn}
+    old_first = (keep.get("description") or "").split("\n", 1)[0]
+    if first:
+        keep["description"] = first + ("\n" + keep["description"].split("\n", 1)[1] if "\n" in keep.get("description", "") else "")
+    api(tok, "PUT", f"{VIDEOS_URL}?part=snippet", {"id": vid, "snippet": {**keep, "title": title}})
+    p = log_path or LOG
+    try:
+        log = json.loads(p.read_text(encoding="utf-8"))
+        for v in log.values():
+            if isinstance(v, dict) and vid in (v.get("id"), v.get("video_id")):
+                if title != old:
+                    v["title"], v["title_old"] = title, old
+                if first:
+                    v["desc_first"], v["desc_first_old"] = first, old_first
+        p.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    except (OSError, ValueError):
+        pass
+    summary(f"제목 바꿈 https://youtu.be/{vid}\n전: {old}\n후: {title}"
+            + (f"\n설명란 첫 줄 전: {old_first}\n후: {first}" if first else ""))
+    return 0
+
+
 def main(argv: list[str]) -> int:
     cmd = argv[1] if len(argv) > 1 else "render"
+    if cmd == "retitle":
+        return retitle(argv[2], argv[3] if len(argv) > 3 else "")
     day = dt.date.fromisoformat(argv[2]) if len(argv) > 2 else dt.datetime.now(KST).date()
     if cmd == "upload" and not os.environ.get("RAKSIL_QID", "").strip():
         try:  # 16:47 예비 실행: 이미 올렸거나 품질 게이트로 쉰 날이면 다시 기획·채점하지 않는다

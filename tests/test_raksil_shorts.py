@@ -1,4 +1,6 @@
 import datetime as dt
+import json
+import pathlib
 import importlib.util
 import shutil
 import unittest
@@ -60,7 +62,8 @@ class RaksilShortsTest(unittest.TestCase):
         self.assertIsNone(r.clean_band({"top": "한국인 99%는", "accent": "B를 고름"}))
         self.assertIsNone(r.clean_band({"top": "고지능자만", "accent": "고를 수 있다"}))
         self.assertIsNone(r.clean_band({"top": "눈썰미 상위", "accent": "인정"}))
-        self.assertIsNone(r.clean_band({"top": "가" * 13, "accent": "나"}))
+        self.assertIsNone(r.clean_band({"top": "가" * 15, "accent": "나"}))  # 흰 줄 = 상황 한 문장, 14자까지 (11/25)
+        self.assertIsNone(r.clean_band({"top": "가", "accent": "나" * 13}))
         self.assertIsNone(r.clean_band({"top": "좋아요 누르면", "accent": "알려줌"}))
         self.assertIsNone(r.clean_band({"top": "둘 중 하나", "accent": ""}))
         best = r.best_band([{"top": "한국인 99%는", "accent": "B", "click": 10},
@@ -125,6 +128,37 @@ class RaksilShortsTest(unittest.TestCase):
             self.assertEqual(r.upload_meta({"date": "2026-11-13", "key": "20261113-1", "qid": "20261113-1", "title": "t"}), 0)
         finally:
             r.LOG = old
+
+    def test_budget_skip_not_recorded(self):
+        """11/27: 예산이 막혀 쉰 날은 기록하지 않고(예비·다음 실행이 다시 시도), 알림은 '점수 때문이 아님'."""
+        import json, os, pathlib, tempfile
+        from unittest import mock
+        from pipeline import claude_jobs as cj
+        d = pathlib.Path(tempfile.mkdtemp())
+        old = r.LOG
+        r.LOG = d / "log.json"
+        sent = []
+        try:
+            os.environ.pop("RAKSIL_YT_ENABLED", None)
+            with mock.patch.object(cj, "notify", side_effect=sent.append):
+                r.upload_meta({"date": "2026-11-27", "qid": "20261127-1", "key": "2026-11-27", "skip": "채점 예산이 막혀", "budget": True})
+                self.assertFalse(r.LOG.exists())
+                r.upload_meta({"date": "2026-11-28", "qid": "20261128-1", "key": "2026-11-28", "skip": "최고 20/40"})
+            self.assertIn("점수 때문이 아님", sent[0])
+            self.assertIn("최후 기준", sent[1])
+            self.assertEqual(list(json.loads(r.LOG.read_text())), ["2026-11-28"])
+        finally:
+            r.LOG = old
+
+    def test_replan_keeps_judge_reserve(self):
+        """회차에 채점 몫(JUDGE_RESERVE)만 남으면 다시 짜기(Opus)는 안 하고 채점만."""
+        from unittest import mock
+        from pipeline import claude_jobs as cj
+        cap = cj.JOB_CAP["raksil"]
+        with mock.patch.object(cj, "spent", return_value=cap - r.JUDGE_RESERVE - r.REPLAN_NEED + 0.01):
+            self.assertFalse(r.replan_budget_ok())
+        with mock.patch.object(cj, "spent", return_value=cap / 2):
+            self.assertTrue(r.replan_budget_ok())
 
     def test_skipped_record_does_not_block_same_qid(self):
         """쉰 기록(skipped)은 같은 질문으로 다시 만든 편을 막지 않고, 올린 기록만 막는다."""
@@ -218,10 +252,36 @@ class RaksilShortsTest(unittest.TestCase):
         for line in sum((r.fmt_script(f, q, None, pick, prev) for f in ("split", "versus", "result", "quick")), []):
             self.assertNotIn("%", line)
         t = r.title_of(q, {"top": "친구랑 꼭 갈리는", "accent": "밸런스게임"}, "quick")
-        self.assertIn("| 3연속: 평생 라면만", t)
+        self.assertTrue(t.startswith("밸런스게임 3연속 | "), t)
+        self.assertIn("평생 라면만 vs 평생 치킨만", t)
         d = r.description_of(q, None, False, None, [q, QS[0], QS[2]])
         self.assertIn("3. 여름 vs 겨울", d)
         self.assertIn("AAB", d)
+
+    def test_title_readable_1126(self):
+        # BK 11/26 '이게 무슨 말이야?': 띠 노란 줄이 선택지 줄임말이면 제목에 안 쓰고, 선택지는 줄이지 않는다
+        q = {"a": "금요일 밤 '지금 나와!', 잠옷에 패딩만 걸치고", "b": "다음 주로 미루고 서운하게 하기"}
+        t = r.title_of(q, {"top": "3초 안에 고르면", "accent": "잠옷 외출 vs 서운함"}, "quick")
+        self.assertNotIn("잠옷 외출 vs 서운함", t)
+        self.assertIn(f"{q['a']} vs {q['b']}", t)
+        self.assertLessEqual(len(t), 100)
+        # 상황이 있으면 상황이 먼저
+        q2 = {"a": "괜찮다고 웃고 나오기", "b": "다시 해 달라고 하기", "situation": "미용실에서 자른 머리가 마음에 안 들어요"}
+        t2 = r.title_of(q2, {"top": "미용실 거울 앞에서", "accent": "괜찮아요 vs 다시요"})
+        self.assertTrue(t2.startswith("미용실에서 자른 머리가 마음에 안 들어요 | 괜찮다고 웃고 나오기 vs 다시 해 달라고 하기"), t2)
+        # 너무 길면 해시태그부터 빼고, 선택지 글자 중간에서 자르지 않는다
+        q3 = {"a": "가나다 " * 9, "b": "라마바 " * 9}
+        t3 = r.title_of(q3, {"top": "고민 없이 고르면", "accent": "찐 어른 인정"})
+        self.assertLessEqual(len(t3), 100)
+        self.assertNotIn("#shorts", t3)
+
+    def test_recent_bands_reads_band_field(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            log = pathlib.Path(d) / "l.json"
+            log.write_text(json.dumps({"2026-11-26": {"title": "밸런스게임 3연속 | A vs B", "band": {"top": "3초 안에 고르면", "accent": "잠옷 외출"}},
+                                       "2026-11-25": {"title": "친구랑 꼭 갈리는 밸런스게임 | A vs B"}}, ensure_ascii=False))
+            self.assertEqual(r.recent_bands(3, log), ["3초 안에 고르면 잠옷 외출", "친구랑 꼭 갈리는 밸런스게임"])
 
     @NEED_RENDER
     def test_format_frames_keep_shorts_ui_free(self):
@@ -455,6 +515,52 @@ class RaksilShortsTest(unittest.TestCase):
         q = {"id": "20261121-1", "a": "식은 첫 조각", "b": "치즈 없는 끝 빵", "rewritten": True}
         self.assertNotIn("/q/20261121-1", r.description_of(q, None, False))
         self.assertIn("/q/20261121-1", r.description_of({**q, "rewritten": False}, None, False))
+
+    def test_situation_and_day_fix(self):
+        """11/25 BK '미용실 거울 앞에서 괜찮아요 vs 다시요 — 문장이 명확하지 않아': 상황 한 문장 + 그날 편 고치기."""
+        self.assertEqual(r.clean_situation(" 미용실에서 머리를 잘랐는데  마음에 안 들어요 "), "미용실에서 머리를 잘랐는데 마음에 안 들어요")
+        self.assertEqual(r.clean_situation("가" * 31), "")
+        self.assertEqual(r.clean_situation("구독하면 알려줄게"), "")
+        self.assertEqual(r.ask_line("미용실 머리가 망했을 때"), "미용실 머리가 망했을 때, 너라면?")
+        self.assertEqual(r.ask_line("머리가 마음에 안 들어요."), "머리가 마음에 안 들어요. 너라면?")
+        q = {"id": "20261125-1", "a": "괜찮다고 웃고 나오기", "b": "다시 해 달라고 하기", "rewritten": True,
+             "situation": "미용실에서 머리를 잘랐는데 마음에 안 들어요"}
+        self.assertTrue(r.description_of(q, None, False).startswith("미용실에서 머리를 잘랐는데 마음에 안 들어요. 너라면?"))
+        self.assertIn("상황", r.brief_of("split", q, None, None, ["x"]))
+        import json
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "fix.json"
+            f.write_text(json.dumps({"2026-11-25": {**{k: q[k] for k in ("a", "b", "situation")}, "format": "split"},
+                                     "2026-11-26": {"a": "x", "b": "y", "format": "nope"}}), encoding="utf-8")
+            self.assertEqual(r.day_fix(dt.date(2026, 11, 25), f)["b"], "다시 해 달라고 하기")
+            self.assertIsNone(r.day_fix(dt.date(2026, 11, 26), f))  # 형식이 틀리면 무시
+            self.assertIsNone(r.day_fix(dt.date(2026, 11, 27), f))
+        self.assertIn("situation", r.REPLAN_SYS)
+        self.assertIn("미용실 거울 앞에서", r.GATE_SYS)  # 장소만 있는 띠는 문구 3점 이하
+
+    def test_result_yesterday_reason_and_vs_band(self):
+        """11/28 라면 편 27/40: 노란 줄 'A vs B' 를 12자에 맞추다 줄임말, 결과편 전광판에 어제 몽글이 이유가 없음."""
+        self.assertIsNone(r.clean_band({"top": "동생 자는데 라면 하나", "accent": "몰래 끓이기 말고 나눠 먹기 해"}))  # vs 아니면 12자
+        b = r.clean_band({"top": "동생 자는데 라면 하나", "accent": "혼자 끓이기 vs 깨워서 반 나누기"})
+        self.assertEqual(b["accent"], "혼자 끓이기 vs 깨워서 반 나누기")
+        q = {"id": "20261128-1", "a": "마지막 라면 몰래 끓이기", "b": "동생 깨워서 나눠 먹기"}
+        yq = {"a": "열림 버튼 눌러 주기", "b": "못 본 척 문 닫히게 두기"}
+        prev = {"pick": {"pick": "a", "why": "나도 매일 뛰어오는 쪽이야"}}
+        lines = r.fmt_script("result", q, None, None, prev)
+        self.assertEqual(lines[0], "어제 몽글이는 에이! 나도 매일 뛰어오는 쪽이야!")
+        brief = r.brief_of("result", q, b, None, lines, [q], yq, prev)
+        self.assertIn("열림 버튼 눌러 주기", brief)
+        self.assertIn("나도 매일 뛰어오는 쪽이야", brief)
+        self.assertEqual(r.fmt_script("result", q, None, None, {"pick": {"pick": "b"}})[0], "어제 몽글이는 비! 너희는?")
+
+    @NEED_RENDER
+    def test_result_board_card_with_reason(self):
+        """이유 줄이 들어간 전광판도 그려진다 (PIL 필요 → CI Test 단계에선 건너뜀)."""
+        b = r.clean_band({"top": "동생 자는데 라면 하나", "accent": "혼자 끓이기 vs 깨워서 반 나누기"})
+        yq = {"a": "열림 버튼 눌러 주기", "b": "못 본 척 문 닫히게 두기"}
+        r.board_card(yq, None, {"pick": "a", "why": "나도 매일 뛰어오는 쪽이야"}, b)
+
 
 if __name__ == "__main__":
     unittest.main()

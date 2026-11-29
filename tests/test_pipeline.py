@@ -277,6 +277,14 @@ class ArticleDataTest(unittest.TestCase):
         for a in arts:
             self.assertEqual(articles.validate(a, prods, {c["slug"] for c in calcs.CALCS}, set(slugs)), [], a["slug"])
 
+    def test_title_money_needs_assumption(self):  # 정책 검사 2026-11-28: 가정 계산 금액을 제목에 실제 결과처럼
+        from pipeline import articles
+        base = {"slug": "x", "date": "2026-11-28", "desc": "d", "body": "## a\n## b\n" + "가" * 700}
+        bad = articles.validate({**base, "title": "운전 전날 점검 (점프스타터 완충 전기값 약 22원)"}, set(), set(), set())
+        self.assertTrue(any("가정 조건" in e for e in bad))
+        for t in ("운전 전날 점검", "강풍 4시간·수면 20시간이면 약 2,160원", "효율 85% 가정 시 약 22원"):
+            self.assertEqual(articles.validate({**base, "title": t}, set(), set(), set()), [], t)
+
     def test_articles_not_too_similar(self):  # 자동 글끼리 비슷해 보이면 올리지 않는다 (2026-11-20)
         import json
         from pipeline import articles
@@ -294,6 +302,22 @@ class ArticleDataTest(unittest.TestCase):
         self.assertTrue(any("같은 문장" in e for e in errs))
         self.assertTrue(any("첫 소제목" in e for e in errs))
         self.assertTrue(any("말버릇" in e for e in errs))
+
+
+    def test_shape_rotation_rules(self):  # 글 모양 돌려 쓰기 (2026-11-28 BK)
+        from pipeline import articles
+        essay = "## 겨울 저녁에 든 생각\n" + "창문 틈으로 들어오는 바람을 막는 데는 돈이 많이 들지 않아요. " * 30
+        self.assertEqual(articles.shape_problems({"shape": "에세이", "body": essay}), [])
+        self.assertTrue(articles.shape_problems({"shape": "에세이", "body": essay + "\n- 목록\n"}))
+        self.assertTrue(articles.shape_problems({"shape": "짧은답", "body": essay * 3}))
+        self.assertTrue(articles.shape_problems({"shape": "없는모양", "body": essay}))
+        a = {"slug": "a", "date": "2026-11-29", "shape": "에세이", "body": essay + "\n## 오늘 할 일 하나\n끝.", "products": ["x"]}
+        b = {"slug": "b", "date": "2026-11-30", "shape": "에세이", "products": ["y"],
+             "body": "## 다른 시작\n" + "보일러 배관 보온재는 겨울 전에 살펴보면 좋아요. " * 30 + "\n## 오늘 해 볼 한 가지\n끝."}
+        errs = articles.similarity_problems([a, b])
+        self.assertTrue(any("글 모양" in e for e in errs))
+        self.assertTrue(any("끝맺음" in e for e in errs))
+        self.assertTrue(any("상품 카드" in e for e in errs))
 
 
 class ImitationFilterTest(unittest.TestCase):
@@ -394,3 +418,84 @@ class NewArrivalsTest(unittest.TestCase):
         self.assertTrue(site.is_new({"addedDate": "2026-11-10"}, t))
         self.assertFalse(site.is_new({"addedDate": "2026-11-06"}, t))
         self.assertFalse(site.is_new({}, t))
+
+
+class AliCodeTest(unittest.TestCase):
+    """알리 제휴 할인코드: API 응답에서 받고, 끝나면 지우고, 끝난 코드는 페이지에 안 나온다 (2026-11-28)."""
+
+    def info(self, end="2099-12-31 23:59:59", qty="100", code="KRABC123"):
+        return {"promo_code": code, "code_campaigntype": "1", "code_value": "3000", "code_availabletime_start": "2026-11-01 00:00:00",
+                "code_availabletime_end": end, "code_mini_spend": "30000", "code_quantity": qty, "code_promotionurl": "https://s.click.aliexpress.com/x"}
+
+    def test_parse_and_box(self):
+        from pipeline import ali_codes as AC
+        c = AC.parse({"promo_code_info": self.info()})
+        self.assertEqual(c["code"], "KRABC123")
+        self.assertEqual(AC.describe(c), "30,000원 이상 3,000원 할인")
+        b = AC.box(c)
+        self.assertIn("KRABC123", b)
+        self.assertIn("12월 31일까지", b)
+        self.assertIn("기준", b)
+        self.assertNotRegex(b, r"받을\s*수\s*(있|도)")
+
+    def test_expired_or_empty_hidden(self):
+        from pipeline import ali_codes as AC
+        self.assertIsNone(AC.parse({}))
+        self.assertIsNone(AC.parse({"promo_code_info": self.info(code="<script>")}))
+        self.assertEqual(AC.box(AC.parse({"promo_code_info": self.info(end="2020-01-01 00:00:00")})), "")
+        self.assertEqual(AC.box(AC.parse({"promo_code_info": self.info(qty="0")})), "")
+        self.assertEqual(AC.box(None), "")
+
+    def test_record_prices_saves_and_clears(self):
+        import tempfile, json, datetime as dt
+        from pipeline import curate
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d); (root / "products").mkdir()
+            f = root / "products" / "a.json"
+            f.write_text(json.dumps({"slug": "a", "name": "x", "aliProductId": "1", "aliPrice": 10000}), encoding="utf-8")
+            info = self.info()
+            class C:
+                tracking_id = "t"
+                def _call(self, m, product_ids, **k):
+                    p = {"product_id": 1, "target_sale_price": "10000"}
+                    if info:
+                        p["promo_code_info"] = info
+                    return {"r": {"resp_result": {"result": {"products": {"product": [p]}}}}}
+            curate.record_prices(C(), dt.date(2026, 11, 28), root)
+            self.assertEqual(json.loads(f.read_text())["aliCode"]["code"], "KRABC123")
+            info = None
+            curate.record_prices(C(), dt.date(2026, 11, 29), root)
+            self.assertNotIn("aliCode", json.loads(f.read_text()))
+
+
+class PriceBatchRetryTest(unittest.TestCase):
+    def test_empty_batch_retries_one_by_one(self):
+        """묶음에 문제 상품이 하나 있어 통째로 비어도 나머지 가격은 기록한다 (2026-11-29)."""
+        import tempfile, json, datetime as dt
+        from pipeline import curate
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d); (root / "products").mkdir()
+            for i in range(3):
+                (root / "products" / f"s{i}.json").write_text(json.dumps({"slug": f"s{i}", "name": "x", "aliProductId": str(i), "aliPrice": 10000}), encoding="utf-8")
+            class C:
+                tracking_id = "t"
+                def _call(self, m, product_ids, **k):
+                    ids = product_ids.split(",")
+                    if "1" in ids and len(ids) > 1:
+                        return {"r": {"resp_result": {"resp_code": 405, "resp_msg": "bad id"}}}
+                    return {"r": {"resp_result": {"result": {"products": {"product": [{"product_id": int(i), "target_sale_price": "10000"} for i in ids if i != "1"]}}}}}
+            self.assertEqual(curate.record_prices(C(), dt.date(2026, 11, 29), root), 2)
+            self.assertEqual(json.loads((root / "products" / "s1.json").read_text())["missingDays"], 1)
+
+
+class AliCodeTextValueTest(unittest.TestCase):
+    def test_untrusted_value_shows_code_without_amount(self):
+        from pipeline import ali_codes as AC
+        c = AC.parse({"promo_code_info": {"promo_code": "WD8008", "code_campaigntype": "1",
+                                          "code_value": "On order over KRW 1106.0 , get KRW 124.43 off",
+                                          "code_availabletime_end": "2099-12-26 23:59:59", "code_mini_spend": "1106.0", "code_quantity": "19931"}})
+        b = AC.box(c)
+        self.assertIn("WD8008", b)
+        self.assertIn("할인액은 알리 결제 화면에서 확인", b)
+        self.assertNotIn("124", b)
+        self.assertNotIn("1,106", b)

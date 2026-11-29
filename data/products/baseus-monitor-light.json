@@ -16,5 +16,6 @@
  "check": "곡면 모니터 호환, 무선 리모컨 포함 옵션",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-11"
+ "addedDate": "2026-11-11",
+ "missingDays": 2
 }

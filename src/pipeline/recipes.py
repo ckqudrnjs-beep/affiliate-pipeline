@@ -125,7 +125,8 @@ def desc(r: dict) -> str:
 
 def shop_box(rows: list[dict]) -> str:
     """쿠팡 재료 링크 칸. BK님이 만든 링크가 있는 재료만, 하나도 없으면 칸 자체를 숨긴다. 가격은 판매처에서 확인."""
-    linked = [x for x in rows if x["pantry"]["coupangUrl"]]
+    # 2026-11-24 애드센스 거절 후: 페이지당 링크 5~8개가 제휴 페이지처럼 보여 재료비가 가장 큰 재료 1개만 남긴다.
+    linked = sorted((x for x in rows if x["pantry"]["coupangUrl"]), key=lambda x: -x.get("won", 0))[:1]
     if not linked:
         return ""
     e = html.escape
@@ -133,7 +134,7 @@ def shop_box(rows: list[dict]) -> str:
     # 2026-11-16 BK: 본문 중간이 아니라 페이지 맨 아래, 접힌 버튼 하나로. 대가성 문구는 접힌 칸 밖(버튼 바로 위)에 항상 보이게.
     # 링크는 HTML 에 그대로 있고 펼치기만 하는 것(사람·검색엔진에 같은 내용).
     return (f'<section class="shopbox"><p class="ad">[광고] {COUPANG_DISCLOSURE}</p>'
-            f'<details><summary>🛒 재료 한눈에 보기 (쿠팡 {len(linked)}개)</summary>'
+            f'<details><summary>🛒 주재료 쿠팡에서 보기</summary>'
             f'<p class="small">큰 봉지로 사 두면 여러 레시피에 나눠 써서 1인분 원가가 내려가요. 실제 가격과 배송일은 판매 페이지에서 확인하세요.</p>'
             f'<ul>{li}</ul></details></section>')
 
@@ -179,8 +180,22 @@ def page_body(r: dict, others: list[dict]) -> str:
 <p class="small">삼촌 장보기 기준가({pd.year}년 {pd.month}월 {pd.day}일, 대형마트·온라인 장보기 흔한 가격대)로 큰 봉지 한 개 값을 쓴 양만큼 나눠 계산했어요. 실제 가격은 사는 곳과 시기에 따라 달라요. <a href="../recipe.html#pantry">기준가 전체 보기</a></p>
 <h2>만드는 법</h2><ol>{steps}</ol>
 <h2>삼촌의 아끼는 팁</h2><ul>{tips}</ul>
+{extra_sections(r)}
 <section class="related"><h2>{'다른 홈파티 레시피' if party else '다른 1인분 레시피'}</h2><ul class="rlist">{more}</ul></section>
 {shop_box(r["rows"])}</article>"""
+
+
+def extra_sections(r: dict) -> str:
+    """보강 칸 (2026-11-28 애드센스 재신청 준비): 자주 하는 실수·남은 재료 보관·자주 묻는 질문. 없으면 빈 문자열."""
+    e = html.escape
+    out = ""
+    if r.get("mistakes"):
+        out += "<h2>자주 하는 실수</h2><ul>" + "".join(f"<li>{e(s)}</li>" for s in r["mistakes"]) + "</ul>"
+    if r.get("storage"):
+        out += "<h2>남은 재료·남은 음식은 이렇게</h2><ul>" + "".join(f"<li>{e(s)}</li>" for s in r["storage"]) + "</ul>"
+    if r.get("faq"):
+        out += "<h2>자주 묻는 질문</h2>" + "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in r["faq"])
+    return out
 
 
 def list_body(recs: list[dict], pantry: dict[str, dict]) -> str:
@@ -251,7 +266,8 @@ def validate(r: dict, pantry: dict[str, dict]) -> list[str]:
         err.append(f"만드는 법 {MIN_STEPS}단계 이상 필요")
     if len(r.get("tips", [])) < MIN_TIPS:
         err.append(f"팁 {MIN_TIPS}개 이상 필요")
-    text = r.get("intro", "") + " ".join(r.get("steps", []) + r.get("tips", []))
+    text = r.get("intro", "") + " ".join(r.get("steps", []) + r.get("tips", []) + r.get("mistakes", []) + r.get("storage", [])
+                                          + [x for qa in r.get("faq", []) for x in qa])
     if "http" in text:
         err.append("본문에 링크 금지")
     return err

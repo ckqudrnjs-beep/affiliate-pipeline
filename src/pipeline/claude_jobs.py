@@ -9,7 +9,7 @@ main 에 바로 반영하는 것은 사용 금액 장부(data/api_usage/)뿐이�
   titles   서치콘솔 노출 대비 클릭이 적은 글의 제목·설명 개선 PR
   adsense  애드센스 심사관 눈으로 사이트 점검 보고서 PR
   shorts   쇼츠 조회·시청 지속 분석 → 대본 규칙 제안 PR
-  naver    주말 네이버 블로그 초안 PR (자동 게시 안 함)
+  naver    수·토 네이버 블로그 초안 PR (자동 게시 안 함, BK 11/29 주 2편)
   check    최근 자동 글·대본 정책 검사 (문제 있을 때만 텔레그램)
   polish   남은 크레딧으로 기존 글 손질 PR (회차 끝 1주 동안, 상한까지)
   usage    이번 회차 사용 금액 출력
@@ -44,7 +44,12 @@ OPUS, SONNET, HAIKU = "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"
 CYCLE_DAY = 15          # 크레딧 회차 시작일(이번 회차 12/14 만료 → 15일 시작으로 본다)
 CAP_USD = 95.0          # 회차 전체 상한 (100달러 중 5달러 여유)
 # 작업별 회차 상한. 합계가 CAP 보다 작고, 남는 돈은 polish 가 회차 끝에 쓴다.
-JOB_CAP = {"toon": 15.0, "titles": 8.0, "adsense": 12.0, "shorts": 6.0, "naver": 8.0, "check": 3.0, "raksil": 5.0, "early": 1.0, "polish": 95.0}
+# 11/28 BK '남은 크레딧 최대한, 12/1 전에': toon 15→25(12월 빈 편 후보 미리), 묶음 작업(credit_burn) 상한 추가
+JOB_CAP = {"toon": 25.0, "boost": 15.0, "drafts": 10.0, "review": 6.0, "thin": 6.0, "raksilq": 5.0,
+           "titles": 8.0, "adsense": 12.0, "shorts": 6.0, "naver": 8.0, "check": 3.0, "raksil": 12.0, "early": 1.0, "polish": 95.0}
+# 작업별 하루 상한 (11/27: raksil 회차 5달러가 11/22·11/24 다시 만들기 몇 번에 거의 다 써져 12일 만에 바닥 → 그날 편이 채점 못 해 쉼).
+# 하루에 쓰는 돈을 막아 회차 끝까지 매일 채점할 돈이 남게 한다. 다시 만들기 등 특별한 날만 CLAUDE_DAY_CAP_<JOB> 로 올린다.
+DAY_CAP = {"raksil": 0.5}
 POLISH_DAYS = 7         # 회차 끝 며칠 전부터 polish 가 남은 돈을 쓴다
 # 배치(Message Batches, 입·출력 50% 할인, 대부분 1시간 안) — 급하지 않은 작업만 (BK 11/20 "배치도 진행")
 # raksil·early(공개 시각에 맞춰야 함)·check(하루 몇 센트)·naver(직접 돌림)는 일반 호출.
@@ -113,11 +118,28 @@ def record(d: dt.date, job: str, model: str, usage: dict, batch: bool = False) -
     return usd
 
 
-def check_budget(d: dt.date, job: str, need: float) -> None:
+def spent_on(d: dt.date, job: str) -> float:
+    return round(sum(r["usd"] for r in load_ledger(d) if r["job"] == job and r.get("date") == d.isoformat()), 4)
+
+
+def day_cap(job: str) -> float | None:
+    env = os.environ.get(f"CLAUDE_DAY_CAP_{job.upper()}", "").strip()
+    try:
+        return float(env) if env else DAY_CAP.get(job)
+    except ValueError:
+        return DAY_CAP.get(job)
+
+
+def check_budget(d: dt.date, job: str, need: float, reserve: float = 0.0) -> None:
+    """need 를 쓰고도 각 상한 안이어야 한다. reserve: 이 호출 뒤에도 남겨 둘 돈(다시 짜기가 채점 몫까지 써 버리지 않게)."""
+    need = need + reserve
     if spent(d) + need > CAP_USD:
         raise BudgetError(f"회차 상한 {CAP_USD}달러에 닿아 {job} 건너뜀 (사용 {spent(d)}달러)")
     if spent(d, job) + need > JOB_CAP[job]:
         raise BudgetError(f"{job} 회차 상한 {JOB_CAP[job]}달러에 닿아 건너뜀 (사용 {spent(d, job)}달러)")
+    cap = day_cap(job)
+    if cap is not None and spent_on(d, job) + need > cap:
+        raise BudgetError(f"{job} 하루 상한 {cap}달러에 닿아 건너뜀 (오늘 {spent_on(d, job)}달러)")
 
 
 # ---------- Claude 호출 ----------
@@ -154,7 +176,8 @@ def run_batch(client, kw: dict, job: str):
 
 
 def ask(job: str, system: str, user: str, *, model: str = OPUS, effort: str = "medium",
-        schema: dict | None = None, max_tokens: int = 16000, need: float = 0.5, cache: str | None = None):
+        schema: dict | None = None, max_tokens: int = 16000, need: float = 0.5, cache: str | None = None,
+        reserve: float = 0.0):
     """한 번 호출하고 사용 금액을 장부에 적는다. schema 가 있으면 JSON(dict)을, 없으면 글을 돌려준다.
 
     cache="5m"/"1h": 같은 system 을 몇 분 안에 다시 쓰는 호출만 켠다(쓰기 1.25배/2배, 읽기 0.05배).
@@ -162,7 +185,7 @@ def ask(job: str, system: str, user: str, *, model: str = OPUS, effort: str = "m
     import anthropic
 
     d = today_kst()
-    check_budget(d, job, need)
+    check_budget(d, job, need, reserve)
     client = anthropic.Anthropic()
     batch = use_batch(job)
     if cache and batch:
@@ -242,6 +265,9 @@ def open_pr(branch: str, title: str, body: str, paths: list[str]) -> str | None:
     url = sh("gh", "pr", "create", "--base", "main", "--head", branch, "--title", title, "--body", body)
     print(url)
     return url
+
+
+TOON_TEXT_KEYS = ("title", "band_top", "band_accent", "yt_title", "heart", "vote_a", "vote_b", "summary", "tip", "cuts.caption")
 
 
 def notify(text: str) -> bool:
@@ -378,6 +404,8 @@ def recent_episode_titles(n: int = 14) -> list[str]:
     return out
 
 
+from .copy_rules import INFO_RULE, SENTENCE_RULE, variant_issues  # BK 11/26 문장 다듬기 규칙 (docs/SHORTS_BANK.md 0장)
+
 # ---------- 1. 동전이 만화 대본 후보 ----------
 CUT = obj({"screen": S, "caption": S, "camera": S, "reuse": S})  # reuse = config/toon_reuse.json id (없으면 "")
 # 반복 양산 막기 (BK 11/20 "비슷한 틀로 찍어낸 영상이 걸러지는 거라면 같은 기획으로 계속 만들면 안 되잖아 → 반영").
@@ -385,6 +413,7 @@ CUT = obj({"screen": S, "caption": S, "camera": S, "reuse": S})  # reuse = confi
 HOOK_TYPES = ["결과 먼저(끝 장면을 첫 컷에)", "엉뚱한 질문", "상식 뒤집기", "동전이 사고 현장", "대결 선언", "시간 점프", "공감 한숨"]
 TITLE_PATTERNS = ["목록", "지시", "질문", "상식 뒤집기", "순위"]
 VARIETY_PENALTY = 5   # 직전 3편과 겹치는 칸 하나당 채점 합계에서 뺀다
+COPY_PENALTY = 4      # 문장 다듬기 규칙(copy_rules.copy_issues)에 걸린 줄 하나당 뺀다 (BK 11/26), 지적은 다듬기 메모로
 VARIANT = obj({"title": S, "motif": S, "frame": S, "place": S, "hook": S,
                "hook_type": {"type": "string", "enum": HOOK_TYPES}, "title_pattern": {"type": "string", "enum": TITLE_PATTERNS}, "cuts": arr(CUT), "number_box": S, "number_source": S,
                "gag": S, "tip": S, "why_fun": S, "band_top": S, "band_accent": S, "yt_title": S, "heart": S,
@@ -401,12 +430,16 @@ BAND_RULE = ("[제목 띠·유튜브 제목 — 누르게 만드는 문구가 �
              "- band_accent(노란 줄, 12자 이하): 궁금증 한 줄(BK 11/20 B안 질문형). 공식 중 하나 — 목록('의외로 모르는 3가지'), "
              "지시('이것만 보세요'), 질문('동전이는 왜 저기 앉았을까?'), 상식 뒤집기('끄면 더 춥다고?'), 순위('겨울 집 TOP1'), "
              "지시어로 숨기기(BK 11/21 채택: 대상을 '이거·이걸'로 숨겨 화면에서 답을 보게 — '동전이가 이걸 물고 왔다', '이거 그냥 담요가 아니다'). "
-             "돈·금액·'얼마 차이'로 끄는 훅 금지(BK 11/20 밤 돈 강조 금지), 동전이의 상황·마음이 궁금하게.\n"
-             "- 금액(원)은 띠·제목에 넣지 않는다(숫자 상자는 인사이트 결 편에서만, 담담하게 한 번). 내용과 다른 낚시·과장(무조건·100%·충격) 금지.\n"
+             "동전이의 상황·마음이 궁금하게.\n"
+             "- [맞히기 질문 — 필수, BK 11/24 '동전이 유지 + 맞히기 질문'(삼촌 채널 마지막 테스트)] 노란 줄·유튜브 제목은 보는 사람이 답을 "
+             "속으로 찍어 보게 하는 질문: 'A vs B, [기준]은 어느 쪽이 더 ~?' — 기준(전기요금·기름값·시간)을 꼭 넣는다(BK 11/26, 아래 문장 다듬기 3). 예) '가열식 vs 초음파, 한 달 전기요금 몇 배?', '기름값, 넣는 날이 클까 주유소가 클까?'. 잘 된 편(난로 vs 담요 1,221회, "
+             "커피 한 잔 1년 뒤 통장 1,150회)이 전부 이 꼴이었다. 답은 띠·제목에 쓰지 않고 4번 컷(마지막 컷) 자막에서 '정답:'으로 한 번 보여 준다.\n"
+             "- 금액(원)은 띠·제목에 넣지 않는다(답의 숫자는 마지막 컷 한 번만, 사이트 근거에서). 금화·저금통·'돈이 샌다' 연출 금지는 그대로. 내용과 다른 낚시·과장(무조건·100%·충격) 금지.\n"
              "- 띠·제목의 숫자는 시간·개수만(BK 11/21): '3초', '첫 1분', '세 번째' 처럼. 돈 액수·배수·퍼센트는 금지.\n"
              "- 손실 회피·금기 경고 금지(BK 11/21 불채택): '~하지 마세요', '날릴 뻔', '모르면 손해', '절대 ~ 금지' 같은 겁주기 말은 정보형·과장이라 쓰지 않는다.\n"
              "- 두 줄을 읽으면 '내 얘기네 + 답이 궁금하다'가 동시에 생겨야 한다. 막연한 말('알뜰 꿀팁', '절약 방법') 금지.\n"
-             "- yt_title(유튜브 제목, 40자 이하): 띠와 같은 궁금증을 다른 말로, 답 없이 '?'로 끝. 돈·금액 말 금지. 쇼핑몰·브랜드 이름 금지.\n")
+             "- yt_title(유튜브 제목, 40자 이하): 띠와 같은 질문을 처음 보는 사람도 알게 풀어서, 답 없이 '?'로 끝. 비교 기준 말(전기요금·기름값)은 쓰되 금액 숫자·'돈이 …' 말 금지. 쇼핑몰·브랜드 이름 금지.\n"
+             + SENTENCE_RULE + INFO_RULE)
 HEART_RULE = ("[이번 편은 공감 한 줄 편] heart 에 살림하는 사람 마음을 건드리는 한 줄(20자 이하)을 쓴다. 이 줄이 4번 컷 자막이 된다. "
               "훈계·명언 인용 금지, 이 편 장면에서 나온 말. 예) '동전이가 먼저 알아챈 겨울', "
               "'아무도 모르는 살림, 동전이는 알아요'.\n")
@@ -429,10 +462,12 @@ MOOD_RULE = ("[이 편의 결 — 편마다 하나, 공개일로 돌아가며 �
              "- 뻔하지 않은 것: 처음 보는 상황·구도, 예상과 다르게 끝남.\n"
              "- 인사이트: 다들 알던 것과 다른 사실 하나를 조용히 보여 줌(숫자는 꼭 필요할 때 한 번, 크게 외치지 않음).\n"
              "- 여운: 큰 사건 없이 한 장면, 마지막 한 줄이 마음에 남음.\n"
-             "- 한없이 즐거운 것: 동전이의 귀여움·소동으로 끝까지 웃게 함, 정보는 한 줄.\n"
-             "[문구 기준] 자막은 짧고 담담한 한 문장(지켜보는 목소리). 말장난·느낌표 남발·'충격'·'꿀팁' 같은 가벼운 말 금지. "
+             "- 한없이 즐거운 것: 동전이 소동이 웃기지만 자막은 끝까지 이 편 질문의 정보(13번).\n"
+             "[문구 기준] 자막은 짧고 담담한 한 문장 — 옆에서 조용히 말해 주는 입말('~요'). 담담함은 말투가 아니라 내용의 절제다: "
+             "소설·수필 내레이션('~했다', '~설렌다', '~기억에 남는다')으로 쓰지 않는다(BK 11/27 '자막이 문장이 자연스럽지 않아', 아래 문장 다듬기 9~12). "
+             "말장난·느낌표 남발·'충격'·'꿀팁' 같은 가벼운 말 금지. "
              "흥미를 끄는 줄과 절제하는 줄을 오간다. 금화·저금통·'돈이 샌다'·'새는 돈' 연출과 말 금지, 돈을 강조하지 않는다. "
-             "'문제 → 이렇게 바꾸면 아낀다' 같은 뻔한 정보형 구성 금지 — 살림 팁은 마지막 컷 한 줄로만 곁들인다.\n"
+             "자막은 처음부터 끝까지 제목 질문의 이야기다(13번, BK 11/28 '정보가 있어야 되는데 동전이 귀여움에만 집중' — 11/20 '팁은 마지막 한 줄만'을 대체). 동전이는 그 정보를 몸으로 보여 준다. 다만 '돈이 샌다 → 아껴라' 겁주기·돈 외치기는 여전히 금지.\n"
              "[중독성 — 결과 상관없이 매 편 (BK 11/20 '그리고 중독성')] 다시 보고 싶게 만드는 장치 하나 이상: 시즌 반복 개그, "
              "다시 돌려 보게 되는 마지막 컷(작은 반전·표정), 끝 장면이 첫 장면으로 자연스럽게 이어지는 루프, 귀에 남는 소리·동작 하나.\n"
              + OPEN_LOOP_RULE)
@@ -461,10 +496,11 @@ QUALITY_FLOOR = 48
 REPLAN_ROUNDS, REPLAN_N, QUALITY_SOFT = 2, 4, 44
 
 
-def toon(today: dt.date | None = None, n: int = 8) -> int:
+def toon(today: dt.date | None = None, n: int = 8, target: dt.date | None = None) -> int:
+    """target: 이 공개일 후보를 만든다(11/28 남은 크레딧으로 12월 빈 편 미리, credit_burn toon). 없으면 다음에 필요한 편."""
     from . import episodes
     today = today or today_kst()
-    info = episodes.info_short(today)
+    info = episodes.info_short(today, target)
     date = info["date"]
     out = ROOT / "data/toon/lab" / f"{date}.md"
     if out.exists() or sh("git", "ls-remote", "--heads", "origin", f"auto/toon-{date}", check=False):
@@ -512,8 +548,9 @@ def toon(today: dt.date | None = None, n: int = 8) -> int:
                    "- 첫 컷 구도·카메라도 직전 편과 다르게. 겹치면 채점에서 칸마다 감점된다.")
     user = (f"{date} 공개 편 대본 후보를 서로 확실히 다른 {n}개 써 줘. 주제 후보(참고, 더 재미있으면 바꿔도 됨):\n"
             f"{json.dumps(info.get('concept'), ensure_ascii=False)}\n\n"
-            "보는 사람: 살림 맡은 30~50대(주부). 동전이 상황극·이야기가 먼저, 살림 팁은 4번 컷 한 줄로 곁들임. "
-            "number_box 는 이 편의 결이 '인사이트'이고 꼭 필요할 때만 한 번(아니면 빈 문자열), 돈을 강조하지 않는다.\n"
+            "보는 사람: 살림 맡은 30~50대(주부). 동전이 상황극으로 보여 주되 자막은 컷마다 제목 질문의 정보(13번: 상황 → 이유 → 정답 → 할 일). "
+            "맞히기 질문(BK 11/24): 제목 띠 노란 줄이 낸 질문의 답을 4번 컷 자막 첫 줄 '정답: …'으로 보여 준다. 답의 숫자는 사이트 근거에서 한 번만, "
+            "number_box 는 그 답 숫자(근거가 없으면 빈 문자열, 그때 답은 말로). 돈을 외치거나 강조하지 않는다.\n"
             "cuts 는 정확히 4개, 각 caption 은 화면 자막(한 줄 14자 이하, 최대 2줄, '/'로 줄 나눔), camera 는 구도 메뉴의 영어 문구 하나.\n"
             "number_source 에는 아래 사이트 근거 경로와 계산을 적어라. 근거에 없는 숫자는 쓰지 마라.\n"
             f"최근 편(겹치지 않게):\n" + "\n".join(recent_episode_titles()) + "\n\n" + motif_rule + "\n\n" + reuse_rule(toon_reuse()) + "\n" + series_text + early_rules
@@ -532,9 +569,11 @@ def toon(today: dt.date | None = None, n: int = 8) -> int:
                 raise
             print(f"작가 호출 잘림 ({k}개) → 후보 수 줄여 다시")
     judge_sys = ("너는 한국 쇼츠 편집장이다. 아래 바이블과 기준으로 대본 후보를 냉정하게 1~10점 채점한다.\n"
-                 "hook=첫 1초 멈춤 힘, fun=이 편의 결(뻔하지 않음·인사이트·여운·한없이 즐거움)을 제대로 살렸는지 + 중독성(반복 개그·다시 보게 되는 마지막 컷·끝-처음 루프·귀에 남는 소리), aha=뻔하지 않은 관점·여운이 있고 숫자를 쓴다면 사이트 근거가 맞는지(근거 틀리면 1점), "
+                 "hook=첫 1초 멈춤 힘, fun=이 편의 결(뻔하지 않음·인사이트·여운·한없이 즐거움)을 제대로 살렸는지 + 중독성(반복 개그·다시 보게 되는 마지막 컷·끝-처음 루프·귀에 남는 소리), aha=자막만 읽어도 제목 질문의 답과 이유를 알게 되는지(13번 — 동전이 귀여움·감정만 말하는 자막이 하나라도 있으면 5점 이하, 둘 이상이면 3점 이하) + 숫자를 쓴다면 사이트 근거가 맞는지(근거 틀리면 1점), "
                  "bible=세계관·캐릭터·구도 규칙 + 소동 모양·틀·장소·훅 유형·제목 틀의 신선함(직전 3편과 겹치면 1점, 금화·저금통·돈 강조·뻔한 문제→절약 구성이면 1점), "
-                 "clarity=자막만 보고 이해되고 문구가 가볍지 않은지(말장난·느낌표 남발이면 감점), "
+                 "clarity=자막만 보고 이해되고 문구가 가볍지 않은지(말장난·느낌표 남발이면 감점, 문장 다듬기 규칙 1~12 중 하나라도 어기면 5점 이하). "
+                 "채점 전에 자막·띠·제목을 줄마다 소리 내어 읽듯 확인해, 사람이 실제로 입으로 하지 않을 말(소설 내레이션 '~다', 비유, 조사 빠짐, 앞 줄에 기댄 줄)이 "
+                 "있으면 note 에 그 줄과 고친 문장을 적는다, "
                  "click=제목 띠 두 줄(band_top·band_accent)과 yt_title 이 피드에서 손가락을 멈추게 하는지 — 내 얘기 같은 장면 + 답이 궁금한 훅, "
                  "12자 이하, 답 금액 없음(숫자는 시간·개수만), 막연하거나 낚시면 3점 이하, '~하지 마세요·날릴 뻔' 같은 손실 회피·금기 경고면 2점 이하, 지시어로 숨기기(이거·이걸)가 화면 장면과 맞으면 가점" + (", heart 한 줄이 억지 명언이면 감점" if heart else "")
                  + ". total=6항목 합계(60점 만점). best=상위 2개 idx(0부터).\n\n" + copy_rule + "\n" + bible
@@ -545,11 +584,20 @@ def toon(today: dt.date | None = None, n: int = 8) -> int:
     judged = ask("toon", judge_sys, json.dumps(vs, ensure_ascii=False),
                  schema=JUDGE, effort="medium", need=0.6, cache="5m")
     scores = {s["idx"]: s for s in judged["scores"]}
-    for i, v in enumerate(vs):  # 직전 3편과 겹치는 칸마다 감점 (모델 채점과 별개로 코드가 확실히)
-        hit = overlaps(v, rv, skip)
-        if hit and i in scores:
-            scores[i]["total"] = scores[i].get("total", 0) - VARIETY_PENALTY * len(hit)
-            scores[i]["note"] = f"[겹침 -{VARIETY_PENALTY * len(hit)}: {','.join(hit)}] " + scores[i].get("note", "")
+    def penalize(v: dict, s: dict) -> dict:
+        """모델 채점과 별개로 코드가 확실히: 직전 3편과 겹치는 칸, 문장 다듬기 규칙에 걸린 줄마다 감점하고 메모에 적는다."""
+        s = dict(s)
+        hit, bad = overlaps(v, rv, skip), variant_issues(v)
+        s["total"] = s.get("total", 0) - VARIETY_PENALTY * len(hit) - COPY_PENALTY * len(bad)
+        if bad:
+            s["note"] = f"[문장 -{COPY_PENALTY * len(bad)}: {' / '.join(bad)}] " + s.get("note", "")
+        if hit:
+            s["note"] = f"[겹침 -{VARIETY_PENALTY * len(hit)}: {','.join(hit)}] " + s.get("note", "")
+        return s
+
+    for i, v in enumerate(vs):
+        if i in scores:
+            scores[i] = penalize(v, scores[i])
     best = sorted(scores, key=lambda i: -scores[i]["total"])[:2] or [i for i in judged["best"] if 0 <= i < len(vs)][:2]
     first = {i: scores.get(i, {}).get("total", 0) for i in best}
 
@@ -561,7 +609,8 @@ def toon(today: dt.date | None = None, n: int = 8) -> int:
             if not weak:
                 break
             fixed = ask("toon", system, "아래 대본 후보들을 채점 메모의 약점을 모두 고쳐 다시 써 줘. 같은 주제·숫자·근거는 유지하고 "
-                        "훅(첫 1초 움직임)·개그(잡으려다 실패)·자막 명확성·제목 띠 문구를 끌어올려라. 순서 그대로 돌려줘.\n\n"
+                        "훅(첫 1초 움직임)·개그(잡으려다 실패)·자막 명확성·제목 띠 문구를 끌어올려라. 자막은 줄마다 소리 내어 읽어 보고 "
+                        "말로 하지 않을 문장이면 다시 쓴다(문장 다듬기 9~12). 순서 그대로 돌려줘.\n\n"
                         + json.dumps([{"대본": vs[i], "채점": scores.get(i, {})} for i in weak], ensure_ascii=False),
                         schema=obj({"variants": arr(VARIANT)}), effort="high", max_tokens=32000,
                         need=0.6, cache="1h")["variants"][:len(weak)]
@@ -570,9 +619,8 @@ def toon(today: dt.date | None = None, n: int = 8) -> int:
             rejudged = ask("toon", judge_sys, json.dumps(fixed, ensure_ascii=False),
                            schema=JUDGE, effort="medium", need=0.3, cache="5m")
             for s in rejudged["scores"]:
-                if 0 <= s["idx"] < len(fixed):  # 다듬은 안도 겹침 감점을 똑같이
-                    hit = overlaps(fixed[s["idx"]], rv, skip)
-                    s = dict(s, total=s.get("total", 0) - VARIETY_PENALTY * len(hit))
+                if 0 <= s["idx"] < len(fixed):  # 다듬은 안도 겹침·문장 감점을 똑같이
+                    s = penalize(fixed[s["idx"]], s)
                 if 0 <= s["idx"] < len(fixed) and s.get("total", 0) > scores.get(weak[s["idx"]], {}).get("total", 0):
                     i = weak[s["idx"]]
                     vs[i], scores[i] = fixed[s["idx"]], dict(s, idx=i)
@@ -612,11 +660,8 @@ def toon(today: dt.date | None = None, n: int = 8) -> int:
         vs.extend(more)
         for s in judged2["scores"]:
             if 0 <= s["idx"] < len(more):
-                hit = overlaps(more[s["idx"]], rv, skip)
                 i = base + s["idx"]
-                scores[i] = dict(s, idx=i, total=s.get("total", 0) - VARIETY_PENALTY * len(hit))
-                if hit:
-                    scores[i]["note"] = f"[겹침 -{VARIETY_PENALTY * len(hit)}: {','.join(hit)}] " + scores[i].get("note", "")
+                scores[i] = dict(penalize(more[s["idx"]], s), idx=i)
         best = sorted(scores, key=lambda i: -scores[i].get("total", 0))[:2]
         first.update({i: scores[i].get("total", 0) for i in best if i >= base})
         refine(best)
@@ -635,6 +680,10 @@ def toon(today: dt.date | None = None, n: int = 8) -> int:
           
           f"점수는 {MAX_SCORE}점 만점의 깐깐한 편집장 채점이에요({MAX_SCORE * 8 // 10}점 = 대부분 항목 8점, 제목 띠 문구 포함). "
           "마음에 드는 안을 골라 이 PR에 댓글로 번호만 남기거나, 그냥 병합하면 1안으로 진행해요. 숫자는 근거를 다시 확인한 뒤 자막에 넣어요.", ""]
+    from . import ko_check  # BK 11/25 '문장을 완벽하게': 틀린 게 확실한 맞춤법·띄어쓰기만 화면에 오르기 전에 고친다
+    for v in vs:
+        for ch in ko_check.fix_fields(v, TOON_TEXT_KEYS):
+            print("맞춤법 고침:", ch)
     for rank, i in enumerate(best, 1):
         v, s = vs[i], scores.get(i, {})
         prompts = ask("toon", "너는 Veo 영상 프롬프트 작가다. 바이블의 '프롬프트 조립' 순서와 고정 문장을 글자 그대로 쓴다. "
@@ -825,17 +874,30 @@ def shorts(today: dt.date | None = None) -> int:
 
 
 # ---------- 5. 네이버 블로그 초안 ----------
+def _gsc_hits(art: dict) -> int:
+    """서치콘솔 최근 기록에서 이 글 주소가 노출된 횟수 (BK 11/29: 검색에 걸린 주제 먼저)."""
+    try:
+        gsc = json.loads((ROOT / "data/seo/gsc.json").read_text(encoding="utf-8"))
+        day = gsc[max(gsc)].get("sc-domain:don3chon.com", {})
+    except (OSError, ValueError, KeyError):
+        return 0
+    return sum(p.get("impressions", 0) for p in day.get("top_page", []) if p.get("key", "").rstrip("/").endswith("/" + art["slug"]))
+
+
 def naver(today: dt.date | None = None) -> int:
     today = today or today_kst()
     arts = sorted((json.loads(f.read_text(encoding="utf-8")) for f in (ROOT / "data/articles").glob("*.json")),
                   key=lambda a: a["date"], reverse=True)
     done = {p.stem.split("_", 1)[-1] for p in (ROOT / "drafts/naver").glob("*.md")} if (ROOT / "drafts/naver").exists() else set()
-    pick = next((a for a in arts if a["slug"] not in done), None)
+    pick = next((a for a in sorted(arts, key=lambda a: -_gsc_hits(a)) if a["slug"] not in done and _gsc_hits(a)), None) \
+        or next((a for a in arts if a["slug"] not in done), None)
     if not pick:
         return 0
     system = ("너는 '돈 줍는 삼촌' 네이버 블로그 글쓴이다. 사이트 글을 그대로 옮기지 말고(중복 문서 방지) 블로그용으로 새로 쓴다: "
-              "제목 1개, 본문 1,000~1,500자, 이웃에게 말하듯 ~해요체, 사진 넣을 자리 [사진: 설명] 2~3곳, 마지막에 "
-              "'자세한 계산은 돈삼촌(don3chon.com)에서' 한 줄만. 제휴 링크·상품 추천·광고 문구 금지. " + POLICY)
+              "이 순서로만 쓴다: '## 제목 (복사)' 아래 제목 1개 → '## 본문 (위에서부터 차례로 복사)' 아래 본문 1,000~1,500자 "
+              "(이웃에게 말하듯 ~해요체, 사진 넣을 자리 [사진 N: 설명] 2~3곳, 마지막에 '자세한 계산은 돈삼촌(don3chon.com)에서' 한 줄만) → "
+              "'## 태그 (네이버 태그 칸에 하나씩)' 아래 태그 5~10개를 쉼표로. 본문에는 해시태그(#) 줄을 넣지 않는다. "
+              "제휴 링크·상품 추천·광고 문구 금지. " + POLICY)
     body = ask("naver", system, json.dumps({k: pick[k] for k in ("title", "desc", "body")}, ensure_ascii=False),
                model=SONNET, effort="medium", need=0.3)
     out = ROOT / "drafts/naver" / f"{today.isoformat()}_{pick['slug']}.md"
@@ -844,7 +906,7 @@ def naver(today: dt.date | None = None) -> int:
     url = open_pr(f"auto/naver-{today.isoformat()}", f"네이버 블로그 초안 {today.isoformat()}",
                   "휴대폰에서 파일을 열어 복사 → 네이버 블로그 앱에 붙여 넣으면 돼요. 병합은 기록용이에요.", [str(out.relative_to(ROOT))])
     if url:
-        notify(f"✍️ 주말 네이버 블로그 초안이 준비됐어요.\n{url}")
+        notify(f"✍️ 네이버 블로그 초안(수·토)이 준비됐어요. 제목·본문 붙여 넣고 태그 칸에 태그만 넣으면 돼요.\n{url}")
     return 0
 
 
@@ -870,7 +932,7 @@ def check(today: dt.date | None = None) -> int:
     system = ("너는 한국 광고·플랫폼 정책 검사관이다. 다음을 찾는다: 공정위 대가성 표기 누락(상품 카드·제휴가 있는데 [광고] 없음. "
               "'(사이트에 자동으로 붙는 표기)' 항목이 있으면 그 문구가 실제 페이지에 붙으므로 누락이 아니다), "
               "쇼츠·인스타·스레드용 글에 제휴 링크나 판매·특가 문구, 개인·사업자 정보 노출, 건강 효능 주장, 가짜 체험담, "
-              "근거 없는 과장. 문제 없으면 ok=true. 문제는 '파일: 무엇' 한 줄씩.")
+              "근거 없는 과장(가정한 계산을 특정 모드·제품의 실제 결과처럼 쓴 제목, 효율·단가 같은 가정을 밝히지 않은 제목 숫자, 출처 없이 단정한 기기 동작·거리 주장 포함). 문제 없으면 ok=true. 문제는 '파일: 무엇' 한 줄씩.")
     res = ask("check", system, json.dumps(texts, ensure_ascii=False), model=HAIKU, effort="low", schema=CHECK, max_tokens=2000, need=0.05)
     if not res["ok"] and res["problems"]:
         notify("⚠️ 자동 정책 검사에서 확인할 것이 있어요:\n- " + "\n- ".join(res["problems"][:6]))
@@ -905,7 +967,7 @@ def polish(today: dt.date | None = None, max_articles: int = 6) -> int:
         others = [json.loads(g.read_text(encoding="utf-8")) for g in (ROOT / "data/articles").glob("*.json") if g != f]
         system = ("너는 '돈 줍는 삼촌' 사이트 편집자다. 아래 글 규칙을 지키며 기존 글을 더 낫게 손질한다: 첫 문단에 바로 답, "
                   "기계적 표현 빼기, 다른 글과 겹치는 표·문장은 링크로 대체, 숫자는 본문·계산 기준 안에서만, 주소(slug)·내부 링크 형식 유지, "
-                  "본문 1,200~2,400자. summary 는 무엇을 고쳤는지 한 줄.\n\n" + rules + "\n\n" + ELECTRIC_RULE)
+                  "분량은 줄이지 않는다(본문 목표 2,500~3,500자, 11/24 애드센스 재신청 기준). summary 는 무엇을 고쳤는지 한 줄.\n\n" + rules + "\n\n" + ELECTRIC_RULE)
         user = json.dumps({"article": {k: a[k] for k in ("slug", "title", "desc", "body")},
                            "other_titles": [o["title"] for o in others]}, ensure_ascii=False)
         try:

@@ -11,6 +11,7 @@ on:
     - cron: "10 0 * * 0"     # adsense 일 09:10 KST
     - cron: "30 22 * * 0"    # shorts  월 07:30 KST
     - cron: "10 23 * * 0"    # titles  월 08:10 KST
+    - cron: "20 22 * * 2,5"  # naver   수·토 07:20 KST (BK 11/29 네이버 블로그 주 2편)
   workflow_dispatch:
     inputs:
       job:
@@ -39,7 +40,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: 준비
-        run: pip install -q "anthropic>=2.11,<3" pillow
+        run: pip install -q "anthropic>=2.11,<3" pillow kiwipiepy==0.25.1
       - name: 어떤 작업인지
         id: pick
         run: |
@@ -50,6 +51,7 @@ jobs:
             "10 0 * * 0") j=adsense ;;
             "30 22 * * 0") j=shorts ;;
             "10 23 * * 0") j=titles ;;
+            "20 22 * * 2,5") j=naver ;;
             *) j="${{ github.event.inputs.job }}" ;;
           esac
           echo "job=$j" >> "$GITHUB_OUTPUT"

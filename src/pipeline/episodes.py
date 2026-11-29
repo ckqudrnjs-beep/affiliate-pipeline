@@ -52,7 +52,7 @@ SHORT_EVERY_DAYS = 2
 QUIZ_DAYS: set[int] = set()  # 2026-11-17 얼마게 쇼츠 쉼 (사이트 퀴즈는 그대로). 되살리면 {1, 4}
 # 2026-11-14 밤 BK: "돈 줍는 삼촌을 완벽하게 정보의 장으로". 모든 쇼츠 공통 규칙 (구매 유도 없음).
 INFO_RULE = ("[정보의 장 규칙] 시청자가 이 영상에서 얻는 것(얼마 아끼는지·왜 중요한지)을 먼저 세운다: "
-             "takeaway = 한 줄 정보 가치(40자 이하, 예: \"멀티탭 스위치 하나로 1년 1만 7천 원\") → 설명란 첫 줄. "
+             "takeaway = 한 줄 정보 가치(40자 이하, 예: \"멀티탭 스위치 하나로 1년 1만 7천 원\"), 요즘 말로('~느냐' 금지). 설명란 첫 줄은 제목 질문(11/26 규칙 8)이고 takeaway 는 질문이 아닌 제목일 때만 첫 줄. "
              "영상 안에 오늘 바로 할 수 있는 행동 1개와 숫자의 가정(근거)을 넣는다. "
              "site_path = 더 자세한 계산·표가 있는 사이트 페이지 하나(next 의 site_pages 중, 형식별 종류 고정) → 설명란 링크, "
              "end text 는 사이트에 가면 무엇을 더 얻는지. 상품·구매·할인·링크 유도 금지. "
@@ -76,7 +76,7 @@ HOME_RULE = ("[주부 타깃·아하 규칙 2026-11-17] 보는 사람 = 장보�
 # "가볍지 않은 문구, 흥미 유발과 절제를 오가는 퀄리티", 네 가지 결 + 중독성, "품질이 떨어지는 문구·영상·구도는 안 하느니 못해".
 # 아래 규칙이 위 HOME_RULE 의 '반전 숫자' 중심 설명보다 우선한다.
 TONE_RULE = ("[최우선 2026-11-20 BK] 돈을 강조하지 않는다: 금화·저금통·'새는 돈'·'돈이 샌다' 말과 그림 금지, 큰 숫자 반전으로 끌고 가지 않는다. "
-             "'문제 → 이렇게 바꾸면 아낀다' 같은 뻔한 정보형 구성 금지. 동전이(강아지)가 겪는 상황·이야기가 중심, 살림 팁은 끝 한 줄로 곁들인다. "
+             "[BK 11/28 바뀜] 자막·대사는 처음부터 끝까지 제목 질문의 정보(상황 → 이유 → 정답 → 할 일), 동전이(강아지)는 그 정보를 몸으로 보여 준다. 귀여움·감정만 말하는 줄 금지(docs/SHORTS_BANK.md 0장 13번). "
              "편마다 결 하나(뻔하지 않은 것 / 인사이트 / 여운 / 한없이 즐거운 것) + 중독성(반복 개그, 다시 보게 되는 끝 장면). "
              "자막·대사는 짧고 담담하게, 말장난·느낌표 남발·'충격'·'꿀팁' 금지. 숫자는 인사이트에 꼭 필요할 때만 한 번(사이트 데이터만). ")
 BASKET_RULE = ("상품 없음. data/daily/ 최신 파일 grocery 의 m(한 달 변화 %)·price 만 쓴다. 가장 많이 내린 것 1~2개와 오른 것 1개를 고른다(±20% 이상 우선). "
@@ -189,7 +189,7 @@ def pick_concept(d: dt.date, used: list[str]) -> dict | None:
 
 # 2026-11-20 BK "삼촌 쇼츠는 캐릭터 영상으로 하기로 했잖아": 이 날짜부터 요일 형식 대신 전부 동전이 만화.
 TOON_FROM = dt.date(2026, 12, 2)
-TOON_RULE = ("[동전이 만화 2026-11-20 BK] 재미·상황극 먼저, 정보는 곁들이기(숫자는 반전에 한 번). 예전 정보형(1년이면 얼마? 카드·시세 카드·실사 배경) 금지. "
+TOON_RULE = ("[동전이 만화 2026-11-20 BK, 11/28 바뀜] 동전이 상황극으로 보여 주되 자막은 컷마다 제목 질문의 정보(숫자는 정답에 한 번). 예전 정보형(1년이면 얼마? 카드·시세 카드·실사 배경) 금지. "
              "먼저 data/toon/lab/<날짜>.md 를 찾는다(main 에 없으면 git fetch origin auto/toon-<날짜> 후 그 브랜치에서). "
              "PR 댓글에 BK 번호가 있으면 그 안, 없으면 1안. 후보가 없으면 아무것도 쓰지 말고 끝낸다(07:10 자동 작업이 먼저 만든다). "
              "title = 그 안의 '유튜브 제목'(답 숫자 없이 '?'로 끝). \"band\": {\"top\": 그 안의 제목 띠 흰 줄, \"accent\": 노란 줄} 을 그대로(띠 문구 규칙 docs/SHORTS_BANK.md 1-1, 각 14자 이하). description = 숫자 가정·근거 + 해시태그 3개. takeaway·site_path(숫자 근거 페이지) 필수, "
@@ -198,8 +198,8 @@ TOON_RULE = ("[동전이 만화 2026-11-20 BK] 재미·상황극 먼저, 정보�
              "숫자는 그 안의 숫자 상자·근거만. 쇼핑몰·브랜드 이름(알리·쿠팡·테무 등) 금지, '해외직구'처럼 일반 말로. 주말 공개 편은 실사 삼촌 특별편(주 1회, 단 config/shorts_lock.json 고정 기간 2026-11-23~12-13 엔 없음 — 그 안의 실사 편만): 실사 편이면 description 에 '실사 삼촌은 AI로 만든 가상 인물이에요' 표시. 바이블 config/toon_bible.md. ")
 
 
-def info_short(today: dt.date) -> dict:
-    d = next_short_date(today)
+def info_short(today: dt.date, target: dt.date | None = None) -> dict:
+    d = target or next_short_date(today)
     key, name, product, rules = SHORT_FORMATS[d.weekday()]
     if d >= TOON_FROM:
         key, name, product, rules = "toon", "동전이 만화", False, SKIT_RULE + TOON_RULE
@@ -431,7 +431,18 @@ def title_errors(spec: dict) -> list[str]:
         if w in title and not title.endswith("?"):
             e.append(f"제목에 답('{w}') 금지")
     e += band_errors(spec.get("band"), answers - setup)
+    if (spec.get("date") or "") >= COPY_FROM:  # BK 11/26 문장 다듬기 (docs/SHORTS_BANK.md 0장)
+        from .copy_rules import lines_issues
+        band = spec.get("band") if isinstance(spec.get("band"), dict) else {}
+        import re
+        # 11/27 설명란도 (규칙 8 — 11/26 기름 편 설명란 첫 줄 '어디서 넣느냐가 더 크다'가 검사 밖이었음): takeaway·설명 문장마다
+        desc = [x for x in re.split(r"(?<=[.?!])\s+", str(spec.get("description", ""))) if x and not x.startswith("#")]
+        e += [f"문장: {x}" for x in lines_issues([title, " ".join(x for x in (band.get("top", ""), band.get("accent", "")) if x),
+                                                  str(spec.get("takeaway", ""))] + desc)]
     return e
+
+
+COPY_FROM = "2026-11-28"  # 문장 다듬기 자동 점검 시작 편 (11/26 기름 편 제목 일 뒤, 이미 만든 11/30 편 띠 '1년 뭐가 더 들까?'는 화면에 박혀 있어 제외)
 
 
 BAND_FROM = "2026-12-04"  # 제목 띠가 들어간 첫 대본 후보(11/22 07:10 생성) 편
