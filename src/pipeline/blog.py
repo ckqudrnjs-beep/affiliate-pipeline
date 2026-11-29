@@ -3,7 +3,7 @@
 - 홈 = 글쓴이 소개 + 분류 칩 + 새 글 + 분류별 최신 글 + 맨 아래 작은 '살림 도구'(계산기·무료 자료, #calcs 앵커 유지).
 - 시세·퀴즈·소식·가격 기록·삼촌의 선택은 홈에서 빼고 바닥글 '더 보기'로 (주소는 그대로).
 - 글 분류는 글 파일의 cat 값이 우선, 없으면 제목·주소 낱말로 정한다. 새 분류를 만드는 게 아니라 기존 글을 묶어 보여 주는 것.
-- 사진: 글 파일에 photo {src, alt, caption} (src 는 static/photos/ 아래, BK가 직접 찍은 사진만) 이 있으면 글 맨 위와 홈 목록에 보인다.
+- 사진: 글 파일에 photo {src, alt, caption} (src 는 static/photos/ 아래) 가 있고 그 파일이 실제로 있으면 글 맨 위와 홈 목록에 보인다. BK 사진 또는 출처가 기록된 무료 사진(data/photo_sources.json, static/photos/CREDITS.md)만, 캡션에 출처.
   없으면 아무것도 안 그린다(빈 자리 표시를 공개 사이트에 띄우지 않음).
 """
 from __future__ import annotations
@@ -83,6 +83,12 @@ def avatar(root: str = "", static_dir: str = "static") -> str:
     return f"{root}photos/author.jpg" if pathlib.Path(static_dir, "photos", "author.jpg").exists() else f"{root}free/dongjeoni.png"
 
 
+def has_photo(a: dict, static_dir: str = "static") -> bool:
+    """photo.src 파일이 static/ 에 실제로 있을 때만 사진을 그린다 (사진은 Actions fetch-photos 가 나중에 받아 올 수 있음)."""
+    src = (a.get("photo") or {}).get("src", "")
+    return bool(src) and pathlib.Path(static_dir, src).is_file()
+
+
 def _date(a: dict) -> str:
     d = dt.date.fromisoformat(a["date"])
     return f"{d.year}.{d.month:02d}.{d.day:02d}"
@@ -91,7 +97,7 @@ def _date(a: dict) -> str:
 def _item(a: dict, root: str = "", lead: bool = False, desc: bool = True) -> str:
     e = html.escape
     ph = a.get("photo") or {}
-    img = f'<img src="{root}{e(ph["src"])}" alt="{e(ph.get("alt", ""))}" loading="lazy">' if ph.get("src") else ""
+    img = f'<img src="{root}{e(ph["src"])}" alt="{e(ph.get("alt", ""))}" loading="lazy">' if has_photo(a) else ""
     x = f'<span class="x">{e(a["desc"])}</span>' if desc else ""
     text = f'<div><b>{e(a["title"])}</b>{x}<span class="d">{CAT_NAME[cat_of(a)]} · {_date(a)}</span></div>'
     inner = (img + text) if lead else (text + img)
@@ -144,7 +150,7 @@ def guide_list(arts: list[dict]) -> str:
 
 def photo_block(a: dict, root: str = "../") -> str:
     ph = a.get("photo") or {}
-    if not ph.get("src"):
+    if not has_photo(a):
         return ""
     e = html.escape
     cap = f'<figcaption>{e(ph["caption"])}</figcaption>' if ph.get("caption") else ""

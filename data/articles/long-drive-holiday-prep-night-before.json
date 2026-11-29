@@ -16,5 +16,10 @@
   "baseus-jump-starter-20000"
  ],
  "status": "published",
- "updated": "2026-11-29"
+ "updated": "2026-11-29",
+ "photo": {
+  "src": "photos/pexels-3807695.jpg",
+  "alt": "타이어에 공기를 넣는 정비사",
+  "caption": "사진: Andrea Piacquadio / Pexels"
+ }
 }
