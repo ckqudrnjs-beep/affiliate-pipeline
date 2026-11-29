@@ -516,6 +516,24 @@ class RaksilShortsTest(unittest.TestCase):
         self.assertNotIn("/q/20261121-1", r.description_of(q, None, False))
         self.assertIn("/q/20261121-1", r.description_of({**q, "rewritten": False}, None, False))
 
+    def test_rewritten_question_gets_site_page(self):
+        """11/29 BK '밸런스 투표를 사이트로': 다시 짠 쇼츠 질문 → /q/<날짜>-9 페이지, 설명란·기록이 그 id 를 씀."""
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "sq.json"
+            day = dt.date(2026, 11, 29)
+            self.assertEqual(r.site_id_for(day, f), "20261129-9")
+            q = {"id": "20261129-1", "a": "돌려 달라고 먼저 말하기", "b": "말 안 하고 그냥 잊기", "rewritten": True,
+                 "situation": "친구가 빌려 간 책을 안 돌려줘요", "site_id": "20261129-9"}
+            self.assertIn("https://5raksil.com/q/20261129-9", r.description_of(q, None, False))
+            meta = {"date": "2026-11-29", "a": q["a"], "b": q["b"], "situation": q["situation"], "site_id": "20261129-9"}
+            self.assertTrue(r.add_site_question(meta, f))
+            self.assertFalse(r.add_site_question(meta, f))  # 같은 id 두 번 안 넣음
+            self.assertEqual(r.site_id_for(day, f), "20261129-8")
+            row = json.loads(f.read_text(encoding="utf-8"))[0]
+            self.assertEqual((row["id"], row["date"], row["situation"]), ("20261129-9", "2026-11-29", q["situation"]))
+            self.assertTrue(row["note"].startswith("친구가 빌려 간 책을 안 돌려줘요. "))
+
     def test_situation_and_day_fix(self):
         """11/25 BK '미용실 거울 앞에서 괜찮아요 vs 다시요 — 문장이 명확하지 않아': 상황 한 문장 + 그날 편 고치기."""
         self.assertEqual(r.clean_situation(" 미용실에서 머리를 잘랐는데  마음에 안 들어요 "), "미용실에서 머리를 잘랐는데 마음에 안 들어요")

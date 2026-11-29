@@ -92,7 +92,10 @@ def targets(now: dt.datetime, root: pathlib.Path = pathlib.Path(".")) -> list[tu
     for k, row in _load(root / "data/youtube/raksil_uploaded.json").items():
         if isinstance(row, dict) and len(k) == 10 and k[:4].isdigit():  # 날짜 키 = 17:00 밸런스 쇼츠
             at = dt.datetime.combine(dt.date.fromisoformat(k), dt.time(17), KST)
-            add("5raksil", row.get("id"), at, TEXT["5raksil-quick" if row.get("format") == "quick" else "5raksil"])
+            text = TEXT["5raksil-quick" if row.get("format") == "quick" else "5raksil"]
+            if row.get("site_qid"):  # 11/29 BK '밸런스 투표를 사이트로': 댓글 링크는 눌린다 → 같은 질문 실시간 투표
+                text += f"\n실시간 투표 결과 보기 👉 https://5raksil.com/q/{row['site_qid']}"
+            add("5raksil", row.get("id"), at, text)
     for row in _load(root / "data/music/uploaded.json").values():
         if isinstance(row, dict):
             add("music", row.get("video_id"), _when(row.get("publish_at")), TEXT["music"])

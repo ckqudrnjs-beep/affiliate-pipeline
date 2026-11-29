@@ -71,6 +71,17 @@ def load_questions(cfg: dict, upto: date | None = None) -> list[dict]:
         if per_day[q["date"]] > cfg["questionsPerDay"]:
             raise ValueError(f"{q['date']}: 하루 질문 상한 초과")
     upto = upto or today()
+    # 쇼츠에 나온 질문(BK 11/29 '밸런스 투표를 사이트로'): 품질 게이트가 다시 짠 쇼츠 질문은 사이트 질문과 달라
+    # 쇼츠를 보고 온 사람이 같은 질문에 투표할 곳이 없었다 → 쇼츠 업로드가 data/shorts_questions.json 에 남기면 /q/<날짜>-9 페이지가 생긴다.
+    # 하루 상한에서 빼고, 틀린 줄·중복은 사이트 빌드를 깨지 않게 건너뛴다.
+    sp = HERE / "data" / "shorts_questions.json"
+    for q in (json.loads(sp.read_text(encoding="utf-8")) if sp.exists() else []):
+        pair = frozenset((re.sub(r"\s", "", q.get("a", "")), re.sub(r"\s", "", q.get("b", ""))))
+        if validate_question(q) or q["id"] in seen_ids or pair in seen_pairs:
+            print(f"쇼츠 질문 건너뜀: {q.get('id')}", file=sys.stderr)
+            continue
+        seen_ids.add(q["id"]); seen_pairs.add(pair)
+        qs.append({**q, "short": True})
     return sorted([q for q in qs if date.fromisoformat(q["date"]) <= upto], key=lambda q: q["id"], reverse=True)
 
 
@@ -1344,8 +1355,9 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     out.mkdir(parents=True, exist_ok=True)
     (out / "q").mkdir(exist_ok=True)
     (out / "games").mkdir(exist_ok=True)
-    latest = qs[0]["date"]
-    todays = sorted([q for q in qs if q["date"] == latest], key=lambda q: q["id"])
+    latest = max(q["date"] for q in qs if not q.get("short")) if any(not q.get("short") for q in qs) else qs[0]["date"]
+    todays = sorted([q for q in qs if q["date"] == latest and not q.get("short")], key=lambda q: q["id"])
+    short_q = next((q for q in qs if q.get("short") and q["date"] >= (date.fromisoformat(latest) - timedelta(days=1)).isoformat()), None)
     d = date.fromisoformat(latest)
     pages = []
     stats = stats or {}
@@ -1360,6 +1372,8 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
             pages.append(path)
 
     cards = "".join(qcard(q, f"오늘의 질문 {i + 1}") for i, q in enumerate(todays))
+    if short_q:  # 쇼츠 보고 주소 치고 들어온 사람이 바로 찾게 맨 위에
+        cards = qcard(short_q, "📺 쇼츠에 나온 질문") + cards
     allgames = load_games()
     # meta.json "hidden": true = 테스터 전용 체험판(BK 11/14 네온 레이드). 목록·순위 탭·사이트맵에서 빼고 페이지만 noindex로 만든다.
     games = [g for g in allgames if not g.get("hidden")]
@@ -1393,8 +1407,12 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
         desc = f"밸런스게임: {q['a']} vs {q['b']}. 투표하고 사람들의 선택 비율을 확인하세요. {q['note']}"[:150]
         others = "".join(f'<li><a href="/q/{x["id"]}">{esc(x["a"])} vs {esc(x["b"])}</a></li>' for x in qs if x["id"] != q["id"])
         others = "<ul class=\"list\">" + "".join(others.split("</li>")[:6]) + "</ul>" if others else ""
+        lead = f"{q['date']} 5락실 유튜브 쇼츠에 나온 밸런스게임" if q.get("short") else f"{q['date']} 밸런스게임"
+        h1 = (f"{esc(q['situation'])}{',' if q['situation'].endswith('때') else '.'} 너라면?") if q.get("situation") else f"{esc(q['a'])} vs {esc(q['b'])}"
+        if q.get("situation"):
+            title = f"{q['situation']} | {q['a']} vs {q['b']}"
         write(f"q/{q['id']}", title, desc,
-              f"<h1>{esc(q['a'])} vs {esc(q['b'])}</h1><p class=\"lead\">{q['date']} 밸런스게임</p>{qcard(q, link=False)}{st}{yt_box(cfg)}"
+              f"<h1>{h1}</h1><p class=\"lead\">{lead}</p>{qcard(q, link=False)}{st}{yt_box(cfg)}"
               f"<p class=\"next\"><a class=\"btn\" href=\"/q/{nxt['id']}\">다음 밸런스게임 ▶</a></p><!--AD--><h2>다른 질문</h2>{others}<h2>오락실 게임</h2>{grid}", VOTE_JS,
               jsonld=[crumbs(cfg, [("밸런스게임", "archive"), (f"{q['a']} vs {q['b']}", f"q/{q['id']}")])],
               og=f"og/q/{q['id']}.png" if (HERE / "static" / "og" / "q" / f"{q['id']}.png").exists() else None,
