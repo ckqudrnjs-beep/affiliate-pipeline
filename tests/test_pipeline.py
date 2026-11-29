@@ -295,6 +295,14 @@ class ArticleDataTest(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent / "data"
         arts = [json.loads(f.read_text(encoding="utf-8")) for f in (root / "articles").glob("*.json")]
         self.assertEqual(articles.similarity_problems(arts), [])
+        self.assertEqual(articles.cadence_problems(arts), [])  # 이틀에 1편 (2026-11-29 BK)
+
+    def test_cadence_rule(self):
+        from pipeline import articles
+        a = lambda d: {"date": d}
+        self.assertEqual(articles.cadence_problems([a("2026-11-29"), a("2026-11-30")]), [])  # 12/1 전은 검사 안 함
+        self.assertTrue(articles.cadence_problems([a("2026-11-30"), a("2026-12-01")]))
+        self.assertEqual(articles.cadence_problems([a("2026-11-30"), a("2026-12-02"), a("2026-12-04")]), [])
 
     def test_similarity_rules_catch_copies(self):
         from pipeline import articles
