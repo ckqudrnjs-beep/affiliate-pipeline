@@ -297,6 +297,23 @@ class ArticleDataTest(unittest.TestCase):
         self.assertEqual(articles.similarity_problems(arts), [])
         self.assertEqual(articles.cadence_problems(arts), [])  # 이틀에 1편 (2026-11-29 BK)
 
+    def test_scheduled_article_hidden_until_date(self):  # 예약 글은 그날부터 보인다 (2026-11-29 생활 서식 짝 글)
+        import json, tempfile
+        from pipeline import articles
+        with tempfile.TemporaryDirectory() as d:
+            pathlib.Path(d, "articles").mkdir()
+            body = "## a\n## b\n" + "가" * 700
+            for slug, date, sch in (("old", "2026-11-30", False), ("later", "2026-12-06", True)):
+                pathlib.Path(d, "articles", f"{slug}.json").write_text(json.dumps({"slug": slug, "date": date, "title": slug, "desc": "d", "body": body, "scheduled": sch}), encoding="utf-8")
+            orig = articles.today_kst
+            try:
+                articles.today_kst = lambda: "2026-12-05"
+                self.assertEqual([a["slug"] for a in articles.load(d)], ["old"])
+                articles.today_kst = lambda: "2026-12-06"
+                self.assertEqual([a["slug"] for a in articles.load(d)], ["later", "old"])
+            finally:
+                articles.today_kst = orig
+
     def test_cadence_rule(self):
         from pipeline import articles
         a = lambda d: {"date": d}

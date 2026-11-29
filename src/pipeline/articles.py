@@ -27,11 +27,17 @@ CSS = """
 """
 
 
+def today_kst() -> str:
+    return (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date().isoformat()
+
+
 def load(data_dir: str = "data") -> list[dict]:
     out = []
     for f in sorted(pathlib.Path(data_dir, "articles").glob("*.json")):
         a = json.loads(f.read_text(encoding="utf-8"))
         if a.get("status", "published") != "published" or len(a.get("body", "")) < MIN_BODY:
+            continue
+        if a.get("scheduled") and a["date"] > today_kst():  # 예약 글: 그날 첫 빌드(매일 05:50 시세 커밋)부터 보인다
             continue
         out.append(a)
     return sorted(out, key=lambda a: a["date"], reverse=True)
