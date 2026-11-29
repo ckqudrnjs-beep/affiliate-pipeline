@@ -9,7 +9,7 @@ from __future__ import annotations
 import html
 
 HUB_TITLE = "동전이 무료 생활 시트"
-HUB_DESC = "1년 동안 쌓아 가며 쓰는 동전이 가계부, 공과금·난방비 기록장, 연말정산 카드 미리보기, 태블릿용 동전이 캘린더를 무료로 드려요. 회원가입이 없어요."
+HUB_DESC = "동전이 가계부, 공과금·난방비 기록장, 연말정산 카드 미리보기, 52주 저금표, 구독 정리표, 아이 용돈기입장, 태블릿용 동전이 캘린더를 무료로 드려요. 회원가입이 없어요."
 
 SHEETS = [
     {
@@ -96,6 +96,76 @@ SHEETS = [
                  ("calendar-week.jpg", "주간 페이지: 요일마다 쓰는 칸", 717, 956)],
         "note": "공휴일은 2026년 11월 기준이에요. 바뀌면 직접 적어 주세요.",
     },
+    {
+        "slug": "52weeks",
+        "file": "dongjeoni-52weeks.xlsx",
+        "name": "동전이 52주 저금 챌린지",
+        "title": "52주 저금 챌린지 무료 양식 (늘리기·줄이기·같은 금액, 엑셀·구글 시트)",
+        "h1": "1년에 138만 원, 동전이 52주 저금 챌린지 표",
+        "card": "시작일·방식만 고르면 52주 표 완성",
+        "desc": "시작일과 방식(늘리기·줄이기·같은 금액), 단위 금액만 고르면 52주 동안 넣을 돈이 채워지고, 넣은 돈을 적으면 모은 돈·목표까지 남은 돈·진행 막대가 나오는 무료 양식. 엑셀·구글 시트용.",
+        "lede": "1주차 1,000원, 2주차 2,000원 … 52주차 52,000원. 이렇게 늘려 가면 1년에 1,378,000원이 모여요. 방식과 단위만 고르면 표가 채워지고, 넣은 돈만 적으면 얼마나 왔는지 보여요.",
+        "points": [
+            "늘리기·줄이기·같은 금액 세 방식 중 고르면 52주치 넣을 돈이 바로 바뀌어요.",
+            "단위 금액은 500원부터 1만 원까지 골라요. 1,000원이면 1년 1,378,000원이에요.",
+            "넣은 돈을 적으면 모은 돈, 목표까지 남은 돈, 20칸 진행 막대가 채워져요.",
+            "못 넣은 주는 비워 두고 다음 주에 이어 가면 돼요. 동전이가 한마디 해 줘요.",
+            "월별 보기 탭에서 달마다 넣을 돈과 실제로 넣은 돈을 비교해요.",
+        ],
+        "tabs": "시작하기 · 저금표 · 월별 보기",
+        "imgs": [("w52-table.jpg", "저금표 탭: 넣은 돈을 적으면 위쪽 요약이 채워져요 (예시 숫자)", 960, 828)],
+        "note": "적금·파킹통장 같은 상품은 이 시트와 상관없어요. 상품을 고를 땐 금리와 조건을 꼭 비교해 보세요.",
+    },
+    {
+        "slug": "subscriptions",
+        "file": "dongjeoni-subscriptions.xlsx",
+        "name": "동전이 구독 정리표",
+        "title": "구독 정리표 무료 양식 (정기결제 한눈에, 해지 후보 1년 절약액, 엑셀·구글 시트)",
+        "h1": "매달 빠져나가는 돈을 한눈에, 동전이 구독 정리표",
+        "card": "안 쓰는 구독 정리하면 1년에 얼마?",
+        "desc": "영상·음악·쇼핑 멤버십·앱 구독과 정기결제를 한 줄씩 적으면 한 달·1년 합계, 분류별 합계, 거의 안 쓰는 구독을 정리했을 때 1년에 아끼는 돈이 나오는 무료 양식. 정기결제 찾는 곳 체크리스트 포함.",
+        "lede": "카드 명세서, 앱 마켓, 간편결제, 휴대폰 요금에 흩어진 정기결제를 한 장에 모아요. 얼마나 쓰는지만 솔직하게 고르면 정리할 구독과 1년에 아낄 돈이 보여요.",
+        "points": [
+            "연 결제 구독은 12로 나눠 한 달 몫으로 바꿔 더해요. 잊기 쉬운 1년 결제도 같이 보여요.",
+            "\"거의 안 써요\"를 고르면 해지 후보로 빨갛게 표시되고, 정리하면 1년에 아끼는 돈이 나와요.",
+            "해지한 날짜를 적으면 합계에서 빠지고 \"이미 아끼는 돈\"으로 옮겨 가요.",
+            "영상·음악·쇼핑 멤버십·클라우드 등 분류 10개별로 한 달·1년 합계를 보여 줘요.",
+            "카드 앱, 앱 마켓, 간편결제, 휴대폰 요금, 자동이체 등 정기결제 찾는 곳 7가지가 들어 있어요.",
+        ],
+        "tabs": "시작하기 · 요약 · 구독 목록 · 찾는 곳",
+        "imgs": [("subs-summary.jpg", "요약 탭: 한 달·1년 합계와 정리하면 아끼는 돈 (예시 숫자)", 960, 867),
+                 ("subs-list.jpg", "구독 목록 탭: 한 줄에 구독 하나 (예시 숫자)", 960, 433)],
+    },
+    {
+        "slug": "allowance",
+        "kind": "pdf",
+        "file": "dongjeoni-allowance.pdf",
+        "dl": "용돈기입장 PDF 받기 (A4, 15쪽)",
+        "dlname": "동전이_용돈기입장.pdf",
+        "name": "동전이 용돈기입장",
+        "title": "아이 용돈기입장 무료 PDF 양식 (A4 인쇄·태블릿, 12달 + 저금 목표)",
+        "h1": "아이가 직접 적는 동전이 용돈기입장",
+        "card": "인쇄해서 쓰는 12달 용돈기입장",
+        "desc": "초등학생이 직접 적는 A4 용돈기입장 무료 PDF. 쓰는 법과 사기 전 3초 질문, 색칠하는 저금 목표 저금통, 연도 없는 12달 페이지(들어온 돈·나간 돈·남은 돈, 이달 정리, 칭찬 도장)가 들어 있어요.",
+        "lede": "받은 돈, 쓴 돈, 남은 돈을 아이가 자기 손으로 적는 기입장이에요. 연도가 없어서 언제 시작해도 되고, 달마다 다른 동전이가 기다리고 있어요.",
+        "points": [
+            "표지, 쓰는 법, 저금 목표, 12달 페이지까지 A4 15쪽이에요.",
+            "달 페이지마다 지난달 남은 돈, 18줄 기록 칸, 이달 정리, 칭찬 도장 5칸이 있어요.",
+            "\"사기 전에 3초만 생각해요\" 질문 4개로 필요한 것과 갖고 싶은 것을 나눠 봐요.",
+            "저금 목표 페이지는 한 칸 금액을 정하고 49칸을 색칠하며 모아요.",
+            "연도가 없어서 몇 월에 시작해도 되고, 필요한 달만 골라 인쇄해도 돼요.",
+        ],
+        "tabs": "표지 · 쓰는 법 · 저금 목표 · 1월~12월",
+        "imgs": [("allowance-month.jpg", "달 페이지: 들어온 돈·나간 돈·남은 돈과 이달 정리", 717, 1014),
+                 ("allowance-goal.jpg", "저금 목표: 모을 때마다 한 칸씩 색칠해요", 717, 1014)],
+        "howto": [
+            ("인쇄해서 쓰려면", "A4 용지에 \"실제 크기\"로 인쇄해요. 필요한 달만 골라 인쇄해도 돼요."),
+            ("태블릿으로 쓰려면", "굿노트, 노타빌리티, 삼성 노트 같은 필기 앱에 PDF를 가져와 펜으로 써요."),
+            ("처음 시작할 때", "아이와 같이 쓰는 법 쪽을 읽고, 이번 달 용돈을 받은 날을 첫 줄에 적어요."),
+        ],
+        "howto_h2": "이렇게 써요",
+        "note": "남은 돈 계산은 아이가 직접 해 보도록 칸만 비워 뒀어요.",
+    },
 ]
 
 CSS = """.freehead{display:flex;gap:18px;align-items:center}.freehead img{width:80px;height:80px;flex:none}
@@ -126,7 +196,7 @@ def hub_body(youtube_url: str, here: str = "free/") -> str:
     cards = "".join(f'<a class="freecard" href="{here}{s["slug"]}.html"><b>{e(s["name"])}</b><span>{e(s["card"])}</span></a>' for s in SHEETS)
     return f"""<style>{CSS}</style>
 <div class="freehead"><img src="{here}dongjeoni.png" alt="동전이" width="80" height="80"><div><h1>{e(HUB_TITLE)}</h1>
-<p class="lede">한 번 받아 두면 1년 내내 쌓아 가며 쓰는 살림 자료예요. 엑셀·구글 시트 양식과 태블릿용 PDF 달력이 있고, 회원가입도 조건도 없어요.</p></div></div>
+<p class="lede">한 번 받아 두면 1년 내내 쌓아 가며 쓰는 살림 자료예요. 엑셀·구글 시트 양식과 인쇄·태블릿용 PDF가 있고, 회원가입도 조건도 없어요.</p></div></div>
 <div class="freegrid">{cards}</div>
 <p class="small">시트는 내 컴퓨터나 내 드라이브에만 저장돼요. 적은 내용은 돈 줍는 삼촌 서버로 보내지 않아요.</p>
 <!--ADFIT-->
@@ -146,16 +216,21 @@ def pdf_body(s: dict, youtube_url: str) -> str:
     shots = "".join(f'<figure><img src="{im[0]}" alt="{e(im[1])}" width="{im[2]}" height="{im[3]}" loading="lazy"><figcaption>{e(im[1])}</figcaption></figure>'
                     for im in s["imgs"])
     pts = "".join(f"<li>{e(p)}</li>" for p in s["points"])
-    how = "".join(f"<li><b>{e(a)}</b>: {e(b)}</li>" for a, b in PDF_HOWTO)
+    how = "".join(f"<li><b>{e(a)}</b>: {e(b)}</li>" for a, b in s.get("howto", PDF_HOWTO))
+    if s.get("zip"):
+        dl = (f'<div class="dlrow"><a class="btn" href="{s["file"]}" download="{e(s["name"])}_2026-12_2027-12.pdf">전체 PDF 받기 (굿노트용, 74쪽)</a>\n'
+              f'<a class="btn" href="{s["zip"]}" download="{e(s["name"])}_삼성노트_달별.zip">삼성 노트용 달별 파일 받기 (13개 묶음)</a></div>')
+    else:
+        dl = f'<div class="dlrow"><a class="btn" href="{s["file"]}" download="{e(s["dlname"])}">{e(s["dl"])}</a></div>'
+
     other = "".join(f'<li><a href="{x["slug"]}.html">{e(x["name"])}</a> · {e(x["card"])}</li>' for x in SHEETS if x is not s)
     return f"""<style>{CSS}</style>
 <p class="small"><a href="../free.html">무료 생활 시트</a></p>
 <div class="freehead"><img src="dongjeoni.png" alt="동전이" width="80" height="80"><div><h1>{e(s["h1"])}</h1>
 <p class="lede">{e(s["lede"])}</p></div></div>
-<div class="dlrow"><a class="btn" href="{s["file"]}" download="{e(s["name"])}_2026-12_2027-12.pdf">전체 PDF 받기 (굿노트용, 74쪽)</a>
-<a class="btn" href="{s["zip"]}" download="{e(s["name"])}_삼성노트_달별.zip">삼성 노트용 달별 파일 받기 (13개 묶음)</a></div>
+{dl}
 <div class="freeshots">{shots}</div>
-<h2>앱마다 이렇게 써요</h2><ul class="freesteps">{how}</ul>
+<h2>{e(s.get("howto_h2", "앱마다 이렇게 써요"))}</h2><ul class="freesteps">{how}</ul>
 <h2>이런 게 들어 있어요</h2><ul>{pts}</ul>
 <p class="small">{e(s["note"])} 개인이 쓰는 건 자유이고, 다시 팔거나 출처를 지우고 배포하지는 말아 주세요.</p>
 <!--ADFIT-->
@@ -195,9 +270,15 @@ ARTICLE_SHEETS = {
     "winter-heating-bill-saving-habits": "bills",
     "december-winter-home-checklist": "bills",
     "year-end-tax-card-25-percent-december": "yearend",
+    "52-week-savings-challenge-how-much": "52weeks",
+    "find-monthly-subscriptions-card-app": "subscriptions",
+    "kids-allowance-book-how-to-start": "allowance",
 }
 LEAD = {"bills": "올겨울 가스요금이 작년보다 정말 많이 나왔는지, 고지서 숫자만 적으면 같은 달끼리 비교돼요.",
         "yearend": "우리 집 카드 사용액을 적으면 25% 문턱까지 얼마 남았는지와 예상 공제가 바로 나와요.",
+        "52weeks": "방식과 단위만 고르면 52주 표가 채워지고, 넣은 돈을 적으면 모은 돈이 바로 보여요.",
+        "subscriptions": "찾은 구독을 한 줄씩 적으면 1년 합계와 정리했을 때 아끼는 돈이 나와요.",
+        "allowance": "아이가 직접 적는 12달 용돈기입장이에요. 인쇄하거나 태블릿에 넣어 써요.",
         "gagyebu": "고정비를 줄였다면 매달 얼마가 남는지, 1년 동안 쌓아 가며 확인해 보세요."}
 
 
@@ -207,5 +288,8 @@ def sheet_box(slug: str, root: str = "../") -> str:
     if not s:
         return ""
     e = html.escape
-    return (f'<section class="related freebox"><h2>우리 집 숫자로 1년 쌓아 보기</h2><p>{e(LEAD.get(slug, s["card"]))}</p>'
-            f'<p><a href="{root}free/{s["slug"]}.html"><b>{e(s["name"])} 무료로 받기</b></a> · 엑셀·구글 시트, 가입 없음</p></section>')
+    pdf = s.get("kind") == "pdf"
+    h2 = "인쇄해서 바로 쓰기" if pdf else "우리 집 숫자로 1년 쌓아 보기"
+    fmt = "PDF, 가입 없음" if pdf else "엑셀·구글 시트, 가입 없음"
+    return (f'<section class="related freebox"><h2>{h2}</h2><p>{e(LEAD.get(slug, s["card"]))}</p>'
+            f'<p><a href="{root}free/{s["slug"]}.html"><b>{e(s["name"])} 무료로 받기</b></a> · {fmt}</p></section>')
