@@ -1,7 +1,8 @@
 // 5락실 게시판 (2026-11-14 BK). 글쓰기는 프로필(복구 코드)이 있어야 가능. 이용 지침: /board-rules
-// GET  /api/board?page=0                       → 공개 목록(숨김 제외, 비밀글은 제목 가림)
+// GET  /api/board?page=0&cat=brag              → 공개 목록(숨김 제외, 비밀글은 제목 가림). cat 없으면 전체
+// 칸(cat, 2026-11-29 BK '게시판 3개로 작게 시작'): free 자유·문의(예전 글 전부) · guide 공략 · brag 뽐내기 · make 게임 만들기 팁
 // POST /api/board {a:"read", id, code?}         → 글 보기(비밀글은 작성자 코드 또는 관리자만)
-// POST /api/board {a:"write", code, title, body, secret} → 글쓰기
+// POST /api/board {a:"write", code, title, body, secret, cat} → 글쓰기
 // POST /api/board {a:"report", id}              → 신고(같은 사람 하루 1번, 서로 다른 3명이면 자동 숨김)
 // POST /api/board {a:"del", id, code}           → 내 글 삭제
 // 자동 차단: 욕설·사칭, 링크, 전화·이메일·계좌 같은 개인정보, 도배(프로필 하루 5개·IP 하루 10개). 관리자 조치는 admin.js
@@ -25,8 +26,11 @@ export async function ensureBoard(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS preports (id INTEGER NOT NULL, rh TEXT NOT NULL, PRIMARY KEY (id, rh))"),
     db.prepare("CREATE TABLE IF NOT EXISTS bans (h TEXT PRIMARY KEY, nick TEXT, until TEXT NOT NULL, reason TEXT)"),
   ]);
+  try { await db.prepare("ALTER TABLE posts ADD COLUMN cat TEXT NOT NULL DEFAULT 'free'").run(); } catch { /* 이미 있음 */ }
   ready = true;
 }
+export const CATS = ["free", "guide", "brag", "make"];
+const catOf = (c) => (CATS.includes(c) ? c : "free");
 // 금지 내용 검사. 문제가 있으면 이유 문구, 없으면 null
 export function badText(s) {
   const t = String(s || "");
@@ -58,13 +62,15 @@ async function banOf(env, h) {
   const b = await env.DB.prepare("SELECT until FROM bans WHERE h = ?").bind(h).first();
   return b && b.until >= kst() ? b.until : null;
 }
-const pub = (p) => ({ id: p.id, nick: p.nick, title: p.secret ? "🔒 비밀글입니다" : p.title, secret: !!p.secret, created: p.created, replied: !!p.reply });
+const pub = (p) => ({ id: p.id, cat: p.cat || "free", nick: p.nick, title: p.secret ? "🔒 비밀글입니다" : p.title, secret: !!p.secret, created: p.created, replied: !!p.reply });
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ list: [] });
   await ensureBoard(env.DB);
-  const pg = Math.max(0, Math.min(500, Math.floor(+new URL(request.url).searchParams.get("page") || 0)));
-  const { results } = await env.DB.prepare("SELECT id, nick, title, secret, created, reply FROM posts WHERE hidden = 0 ORDER BY id DESC LIMIT 21 OFFSET ?").bind(pg * 20).all();
+  const q = new URL(request.url).searchParams, pg = Math.max(0, Math.min(500, Math.floor(+q.get("page") || 0))), c = q.get("cat");
+  const { results } = CATS.includes(c)
+    ? await env.DB.prepare("SELECT id, cat, nick, title, secret, created, reply FROM posts WHERE hidden = 0 AND cat = ? ORDER BY id DESC LIMIT 21 OFFSET ?").bind(c, pg * 20).all()
+    : await env.DB.prepare("SELECT id, cat, nick, title, secret, created, reply FROM posts WHERE hidden = 0 ORDER BY id DESC LIMIT 21 OFFSET ?").bind(pg * 20).all();
   return json({ list: (results || []).slice(0, 20).map(pub), more: (results || []).length > 20 });
 }
 
@@ -106,7 +112,7 @@ export async function onRequestPost({ request, env }) {
     const why = badText(title + "\n" + body);
     if (why) return json({ error: "rule", msg: why + " 이용 지침을 확인해 주세요." }, 400);
     if (!(await hit(env, `${me.h}|bw`, 5)) || !(await hit(env, `${ip}|bw`, 10))) return json({ error: "limit", msg: "오늘은 글을 더 쓸 수 없어요. 내일 다시 써 주세요." }, 429);
-    const r = await env.DB.prepare("INSERT INTO posts (h, nick, title, body, secret, created) VALUES (?, ?, ?, ?, ?, ?) RETURNING id").bind(me.h, me.nick, title, body, b.secret ? 1 : 0, now()).first();
+    const r = await env.DB.prepare("INSERT INTO posts (h, nick, title, body, secret, created, cat) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id").bind(me.h, me.nick, title, body, b.secret ? 1 : 0, now(), catOf(b.cat)).first();
     return json({ ok: true, id: r && r.id });
   }
   return json({ error: "bad" }, 400);

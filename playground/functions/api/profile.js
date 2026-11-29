@@ -4,12 +4,13 @@
 // POST /api/profile {a:"put", code, nick, data, rev} → {rev}     저장(코드 아는 사람만)
 // POST /api/profile {a:"del", code}              → {ok}       프로필 삭제
 // POST /api/profile {a:"tester", code}           → {tester}   테스터 전용 체험판(네온 레이드·몽글숲) 입장 확인
+// POST /api/profile {a:"nick", nick, code?}      → {ok, taken}  별명 미리 확인(이미 다른 프로필이 쓰는 이름이면 taken)
 // POST /api/profile {a:"dev", t}                 → {dev}      개발자(관리자) 확인. t = 관리자 페이지 로그인 때 받은 토큰(/api/admin a=devtoken)
 // 개인정보(이메일·전화·이름) 없음. 원본 IP 저장 안 함: (IP+날짜+비밀값) 해시로 하루 시도 횟수만 센다.
 import { profileNickOk } from "../../lib/nick.js";
 
 const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 헷갈리는 0·O·1·I 제외, 32자 → 12자리 = 60비트
-const LIMIT = { tester: 300, get: 300, new: 5, put: 300, del: 10, bad: 10 }; // IP당 하루 횟수. bad = 틀린 코드 입력. get 은 페이지 열 때마다 동기화로 불려 20 이면 한 집에서 금방 막혀 300(11/14), tester 는 따로 셈
+const LIMIT = { nick: 300, tester: 300, get: 300, new: 5, put: 300, del: 10, bad: 10 }; // IP당 하루 횟수. bad = 틀린 코드 입력. get 은 페이지 열 때마다 동기화로 불려 20 이면 한 집에서 금방 막혀 300(11/14), tester 는 따로 셈
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 async function sha(s) {
@@ -56,6 +57,14 @@ export function clean(d) {
   if (out.nc && !out.own["n:" + out.nc]) out.nc = undefined; // 별명 색은 산 것만(순위에 보이니까)
   return JSON.stringify(out).length <= 16000 ? out : null;
 }
+// 별명 중복 막기(2026-11-29 BK '닉네임 중복 관리'): 아바타는 빼고 이름만, 영문 대소문자 구분 없이 비교.
+// 서버에 저장된(복구 코드가 있는) 프로필끼리만 겹침을 본다. 이미 겹쳐 있던 옛 별명은 그대로 두고, 새로 만들거나 이름을 바꿀 때만 검사.
+export const nameKey = (n) => { const s = String(n || ""); return s.slice(s.indexOf(" ") + 1).toLowerCase(); };
+async function taken(db, nick, h) {
+  const r = await db.prepare("SELECT 1 AS t FROM profiles WHERE lower(substr(nick, instr(nick, ' ') + 1)) = ? AND h != ? LIMIT 1").bind(nameKey(nick), h || "").first();
+  return !!r;
+}
+const TAKEN = { error: "nick", taken: true, msg: "이미 누가 쓰는 이름이에요. 다른 이름을 골라 주세요." };
 let ready = false;
 async function ensure(db) {
   if (ready) return;
@@ -84,12 +93,19 @@ export async function onRequestPost({ request, env }) {
     const k = String(env.ADMIN_KEY || ""), t = String(b.t || "");
     return json({ dev: k.length >= 10 && t.length === 64 && t === (await devToken(k)) });
   }
-  if (!["new", "get", "put", "del", "tester"].includes(a)) return json({ error: "bad" }, 400);
+  if (!["new", "get", "put", "del", "tester", "nick"].includes(a)) return json({ error: "bad" }, 400);
   if (!(await hit(env, ip, "bad", 0))) return json({ error: "limit", msg: "틀린 코드를 너무 많이 넣었어요. 내일 다시 해 주세요." }, 429);
   if (!(await hit(env, ip, a))) return json({ error: "limit", msg: "오늘 요청이 너무 많아요. 내일 다시 해 주세요." }, 429);
   const today = kst();
+  if (a === "nick") {
+    if (!profileNickOk(b.nick)) return json({ ok: false, taken: false });
+    const c = normCode(b.code), me = c ? await sha(`${c}|${salt}`) : "";
+    const t = await taken(env.DB, b.nick, me);
+    return json({ ok: !t, taken: t });
+  }
   if (a === "new") {
     if (!profileNickOk(b.nick)) return json({ error: "nick" }, 400);
+    if (await taken(env.DB, b.nick, "")) return json(TAKEN, 409);
     const data = clean(b.data); if (!data) return json({ error: "bad" }, 400);
     for (let i = 0; i < 3; i++) {
       const code = newCode(), h = await sha(`${code}|${salt}`);
@@ -119,6 +135,11 @@ export async function onRequestPost({ request, env }) {
   // 바뀐 게 없으면 쓰지 않는다(D1 쓰기 절약, 2026-11-14)
   if (b.nick === row.nick && JSON.stringify(data) === row.data && row.updated === today) return json({ rev: row.rev });
   const rev = row.rev + 1;
+  if (nameKey(b.nick) !== nameKey(row.nick) && (await taken(env.DB, b.nick, h))) {
+    // 다른 사람이 쓰는 이름으로 바꾸려 함 → 기록(data)은 저장하고 별명은 옛 것 그대로, 기기가 옛 별명으로 돌아가게 409
+    await env.DB.prepare("UPDATE profiles SET data = ?, rev = ?, updated = ? WHERE h = ?").bind(JSON.stringify(data), rev, today, h).run();
+    return json({ error: "old", taken: true, msg: TAKEN.msg, nick: row.nick, data, rev }, 409);
+  }
   if (Math.random() < 0.01) await env.DB.prepare("DELETE FROM ptries WHERE day < ?").bind(today).run();
   await env.DB.prepare("UPDATE profiles SET nick = ?, data = ?, rev = ?, updated = ? WHERE h = ?").bind(b.nick, JSON.stringify(data), rev, today, h).run();
   if (b.nick !== row.nick) { try { await env.DB.prepare("UPDATE testers SET nick = ? WHERE h = ?").bind(b.nick, h).run(); } catch { /* testers 표 없음 = 테스터 없음 */ } }
