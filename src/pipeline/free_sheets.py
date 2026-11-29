@@ -109,3 +109,23 @@ def sheet_body(s: dict, youtube_url: str) -> str:
 <!--ADFIT-->
 {sub_ask(youtube_url)}
 <section class="related"><h2>다른 무료 시트</h2><ul>{other}</ul></section>"""
+
+
+# 정보 글 + 자료 한 쌍 (2026-11-29 BK '인사이트를 줄 수 있는 정보와 관련된 자료를 사이트에'): 글 끝에 그 주제의 무료 시트
+ARTICLE_SHEETS = {
+    "boiler-away-mode-vs-off": "bills",
+    "winter-heating-bill-saving-habits": "bills",
+    "december-winter-home-checklist": "bills",
+}
+LEAD = {"bills": "올겨울 가스요금이 작년보다 정말 많이 나왔는지, 고지서 숫자만 적으면 같은 달끼리 비교돼요.",
+        "gagyebu": "고정비를 줄였다면 매달 얼마가 남는지, 1년 동안 쌓아 가며 확인해 보세요."}
+
+
+def sheet_box(slug: str, root: str = "../") -> str:
+    """정보 글·계산기 끝의 무료 시트 안내 상자. slug 가 없으면 빈 문자열."""
+    s = next((x for x in SHEETS if x["slug"] == slug), None)
+    if not s:
+        return ""
+    e = html.escape
+    return (f'<section class="related freebox"><h2>우리 집 숫자로 1년 쌓아 보기</h2><p>{e(LEAD.get(slug, s["card"]))}</p>'
+            f'<p><a href="{root}free/{s["slug"]}.html"><b>{e(s["name"])} 무료로 받기</b></a> · 엑셀·구글 시트, 가입 없음</p></section>')

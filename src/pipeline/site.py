@@ -889,6 +889,7 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
             c = calc_by[cl]
             more += (f'<section class="related trycalc"><h2>우리 집 숫자로 계산해 보기</h2><p><a href="../calc/{cl}.html"><b>{html.escape(c["title"])}</b></a>'
                      f' · 고지서 사용량만 넣으면 바로 나와요.</p></section>')
+        more += FS.sheet_box(FS.ARTICLE_SHEETS.get(a["slug"], ""))
         same = [x for x in arts if x is not a and S.article_cluster(x) == cl] if cl else []
         others = same + [x for x in arts if x is not a and x not in same]
         more += link_list("같이 보면 좋은 글", [(f"{x['slug']}.html", x["title"], x["desc"]) for x in others[:3]]
