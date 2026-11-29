@@ -32,6 +32,8 @@ from .copy_rules import SPOKEN_RULE, plan_issues
 KST = dt.timezone(dt.timedelta(hours=9))
 W, H, FPS, SR = 1080, 1920, 30, 44100
 QUESTIONS = pathlib.Path("playground/data/questions.json")
+# 쇼츠에 나온(다시 짠) 질문 → 사이트 /q/<날짜>-9 투표 페이지 (BK 11/29 '밸런스 투표를 사이트로'). playground/build.py 가 읽는다.
+SHORTS_QUESTIONS = pathlib.Path("playground/data/shorts_questions.json")
 OUT = pathlib.Path("media/raksil")
 LOG = pathlib.Path("data/youtube/raksil_uploaded.json")
 # 그날 편을 BK 가 정한 문구로 고쳐 다시 만들 때 (11/25 BK '쇼츠를 바꿔야되자나'): 날짜별 질문·상황·띠·몽글이 선택·형식 고정, 채점 없이.
@@ -303,12 +305,55 @@ def ask_line(situation: str) -> str:
     return f"{s}, 너라면?" if s.endswith("때") else f"{s}. 너라면?"
 
 
+def site_id_for(day: dt.date, path: pathlib.Path | None = None) -> str:
+    """쇼츠 질문 사이트 id: <날짜>-9 (사이트 질문은 -1~-3). 이미 있으면 -8, -7 …"""
+    try:
+        have = {x.get("id") for x in json.loads((path or SHORTS_QUESTIONS).read_text(encoding="utf-8"))}
+    except (OSError, ValueError):
+        have = set()
+    for n in range(9, 3, -1):
+        if (i := f"{day:%Y%m%d}-{n}") not in have:
+            return i
+    return f"{day:%Y%m%d}-4"
+
+
+def site_entry(meta: dict) -> dict:
+    """playground/data/shorts_questions.json 한 줄 (build.py validate_question 형식)."""
+    sit = (meta.get("situation") or "").strip().rstrip(".!? ")
+    note = (f"{sit}. " if sit else "") + "5락실 쇼츠에 나온 질문이에요. 고르면 사람들의 선택 비율이 바로 보여요."
+    return {"id": meta["site_id"], "date": meta["date"], "a": meta["a"], "b": meta["b"], "note": note, **({"situation": sit} if sit else {})}
+
+
+def add_site_question(meta: dict, path: pathlib.Path | None = None) -> bool:
+    """올린 뒤 쇼츠 질문을 사이트 질문 파일에 덧붙인다. 같은 id 가 있으면 그대로."""
+    path = path or SHORTS_QUESTIONS
+    if not meta.get("site_id"):
+        return False
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        rows = []
+    if any(r.get("id") == meta["site_id"] for r in rows):
+        return False
+    rows.append(site_entry(meta))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return True
+
+
+def vote_url(q: dict) -> str | None:
+    """쇼츠 질문과 같은 질문의 사이트 투표 주소. 다시 짠 질문인데 사이트 페이지가 없으면 None."""
+    if q.get("site_id"):
+        return f"{SITE}/q/{q['site_id']}"
+    return None if q.get("rewritten") else f"{SITE}/q/{q['id']}"
+
+
 def description_of(q: dict, res: dict | None, ai_voice: bool, pick: dict | None = None, more: list | None = None) -> str:
     head = [f"{i + 1}. {x['a']} vs {x['b']}" for i, x in enumerate(more)] if more else [f"오늘의 밸런스게임: {q['a']} vs {q['b']}"]
     if q.get("situation") and not more:  # 11/25: 무슨 상황인지 먼저
         head = [f"{ask_line(q['situation'])}"] + head
     lines = head + ["",
-             (f"▶ 매일 새 밸런스게임 투표: {SITE}" if q.get("rewritten") else f"▶ 투표하고 실제 결과 보기: {SITE}/q/{q['id']}"),
+             (f"▶ 투표하고 실시간 결과 보기: {vote_url(q)}" if vote_url(q) else f"▶ 매일 새 밸런스게임 투표: {SITE}"),
              f"▶ 매일 새 질문·틀린그림찾기·초성퀴즈: {SITE}",
              "▶ 매일 17시 새 밸런스게임은 구독으로",
              "▶ 댓글로 AAB 처럼 세 개 다 골라 주세요" if more else "▶ 댓글로 A / B 남기면 내일 쇼츠 결과에 같이 세요", ""]
@@ -1571,7 +1616,8 @@ def render(day: dt.date, out_dir: pathlib.Path = OUT) -> dict | None:
     prev = yesterday_entry(yday)
     site_votes = fetch_votes(yq["id"]) if yq else None
     if yq and prev and prev.get("a") and (prev.get("a"), prev.get("b")) != (yq["a"], yq["b"]):
-        yq, site_votes = {**yq, "a": prev["a"], "b": prev["b"]}, None  # 어제 쇼츠는 다시 짠 질문 → 사이트 표는 다른 질문이라 빼고 댓글 표만
+        # 어제 쇼츠는 다시 짠 질문 → 사이트 질문 표는 다른 질문이라 빼고, 쇼츠 질문 페이지(site_qid, 11/29~) 표 + 댓글 표
+        yq, site_votes = {**yq, "a": prev["a"], "b": prev["b"]}, (fetch_votes(prev["site_qid"]) if prev.get("site_qid") else None)
     res = result_of(yq, merge_votes(site_votes, comment_votes(yday, yq)))
     global _THEME, _LAYER
     _THEME = theme_for(day)
@@ -1744,8 +1790,11 @@ def render(day: dt.date, out_dir: pathlib.Path = OUT) -> dict | None:
     from .raksil_ending import REASON_BALANCE, append as add_ending  # 2026-11-20 BK: 몽글이 구독·좋아요 엔딩
     total += add_ending(mp4, day, REASON_BALANCE)  # 11/22: 이유 = 올라오는 시각
     bgm.mix(mp4, tr)
+    if q.get("rewritten") and fmt != "quick":  # 11/29: 다시 짠 질문도 사이트에 같은 질문 투표 페이지 (3연속은 질문 3개라 첫 화면)
+        q = {**q, "site_id": site_id_for(day)}
     meta = {"date": day.isoformat(), "qid": q["id"], "a": q["a"], "b": q["b"], "bgm": tr["slug"] if tr else None, "file": str(mp4), "title": title_of(q, band, fmt), "band": band,
             "description": description_of(q, res, voiced, pick, today3 if fmt == "quick" else None), "pick": pick, "format": fmt, "gate": gate, "rewritten": bool(q.get("rewritten")), "situation": q.get("situation", ""), "voiced": voiced, "result": res, "key": q["id"] if extra else day.isoformat(), "seconds": round(total, 1),
+            **({"site_id": q["site_id"]} if q.get("site_id") else {}),
             **({"replace": fix["replace"]} if fix and fix.get("replace") else {})}
     (out_dir / f"{stem}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     print(json.dumps(meta, ensure_ascii=False, indent=1))
@@ -1815,6 +1864,9 @@ def upload_meta(meta: dict) -> int:
         log[key]["band"] = {k: meta["band"].get(k, "") for k in ("top", "accent")}
     if meta.get("kling"):  # Kling 게임 쇼츠: 직전 3편 클립 겹침 금지 (raksil_kling.recent_ids)
         log[key]["kling"] = meta["kling"]
+    if meta.get("site_id"):  # 11/29: 쇼츠 질문 사이트 투표 페이지 (다음 날 결과·첫 댓글 링크가 이 id 를 씀)
+        log[key]["site_qid"] = meta["site_id"]
+        add_site_question(meta)
     LOG.parent.mkdir(parents=True, exist_ok=True)
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     when = f"{at:%H:%M} 공개 예약" if at else "바로 공개"
@@ -1826,8 +1878,9 @@ def upload_meta(meta: dict) -> int:
         from .yt_extras import pin_line
         from .claude_jobs import notify
         rel = related_line(*latest(pathlib.Path("data/youtube/raksil_longform.json")))
+        vu = vote_url({**meta, "id": meta.get("qid", "")}) if meta.get("a") and meta.get("format") != "quick" else None
         pin = ("A / B 중 너는? 댓글로 남기면 내일 쇼츠 결과에 같이 세요 🙌" if meta.get("a") else "직접 해 보면 더 재밌어요 🎮") \
-            + f"\n설치 없이 바로: {SITE}"
+            + (f"\n실시간 투표 결과: {vu}" if vu else f"\n설치 없이 바로: {SITE}")
         notify(f"🎮 5락실 쇼츠 {key} 업로드: https://youtu.be/{r['id']}{rel}{pin_line(pin)}")
     except Exception as e:  # noqa: BLE001
         print(f"관련 동영상 알림 실패: {e}", file=sys.stderr)
