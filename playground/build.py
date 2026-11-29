@@ -297,6 +297,9 @@ def load_guides(games: list[dict]) -> list[dict]:
                 raise ValueError(f"guides/{f.name}: {k} 없음")
         if meta.get("game") and meta["game"] not in slugs:
             raise ValueError(f"guides/{f.name}: 없는 게임 {meta['game']}")
+        # 다른 회사 게임 공략(2026-11-29 BK '로블록스 마인크래프트 등 메이저 게임'): ext = 플랫폼 이름(로블록스·마인크래프트 …). game 과 같이 쓰지 않는다.
+        if meta.get("ext") and meta.get("game"):
+            raise ValueError(f"guides/{f.name}: ext 와 game 은 같이 쓸 수 없음")
         body, toc = md_html(m.group(2))
         text = re.sub(r"<[^>]+>", "", body)
         if len(text) < GUIDE_MIN_CHARS:
@@ -943,7 +946,7 @@ const P={code:()=>LS('nr_pcode'),nick:()=>{const n=LS('nr_nick');return profileN
  async del(){const c=P.code();if(!c)return {};const j=await api({a:'del',code:c});if(j.ok||j.error==='nocode'){LS('nr_pcode',null);LS('nr_prev',null);LS('nr_psent',null)}P.render();return j},
  forget(){LS('nr_pcode',null);LS('nr_prev',null);LS('nr_psent',null);P.render()},
  sync(ms){const c=P.code(),n=P.nick();if(!c||!n)return;clearTimeout(t);t=setTimeout(async()=>{if(busy)return;const sig=n+'|'+(LS('nr_bonus')||'');if(sig===LS('nr_psent'))return;busy=true;try{const j=await api({a:'put',code:c,nick:n,data:data(),rev:+LS('nr_prev')||0});
-  if(j.rev&&!j.data){LS('nr_prev',String(j.rev));LS('nr_psent',sig)}else if(j._s===409)P.adopt(j);else if(j.error==='nocode')P.forget()}catch(e){}busy=false},ms===undefined?1500:ms)},
+  if(j.rev&&!j.data){LS('nr_prev',String(j.rev));LS('nr_psent',sig)}else if(j._s===409){P.adopt(j);if(j.taken&&window.Bonus)Bonus.toast('이미 누가 쓰는 별명이라 예전 별명으로 돌아갔어요')}else if(j.error==='nocode')P.forget()}catch(e){}busy=false},ms===undefined?1500:ms)},
  async pull(){const c=P.code();if(!c)return;let last=0;try{last=+sessionStorage.getItem('nr_pget')||0}catch(e){}if(Date.now()-last<6e5)return;try{sessionStorage.setItem('nr_pget',String(Date.now()))}catch(e){}
   try{const j=await api({a:'get',code:c});if(j.rev&&j.rev>(+LS('nr_prev')||0))P.adopt(j);else if(j.error==='nocode')P.forget();else if(j.rev)P.sync(3000)}catch(e){}},
  render(){const n=P.nick();document.querySelectorAll('a.me').forEach(a=>{a.classList.toggle('new',!n);a.querySelector('i').textContent=n?n.split(' ')[0]:'👤';a.querySelector('b').textContent=n?n.slice(n.indexOf(' ')+1):'프로필 만들기'});
@@ -1148,7 +1151,9 @@ Profile.page=function(pg){if(pg._busy)return;const own=(window.Bonus&&Bonus.stat
  pg.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{pg.dataset.av=b.dataset.a;Profile.page(pg)});
  const inp=pg.querySelector('.nm');if(!inp.dataset.init){inp.value=name;inp.dataset.init=1}
  const msg=pg.querySelector('.nmsg'),chk=()=>{const v=inp.value.trim();msg.textContent=!v?'한글·영문·숫자 2~10자':nameOk(v)?'✅ 쓸 수 있어요':'❌ 2~10자 한글·영문·숫자만, 욕설·운영자 사칭 금지';return nameOk(v)};inp.oninput=chk;chk();
- pg.querySelector('.save').onclick=()=>{if(!chk())return;Profile.setNick(pg.dataset.av,inp.value.trim());Bonus.toast('✅ 저장했어요! 순위에 새 별명으로 올라가요');Profile.page(pg)};
+ pg.querySelector('.save').onclick=async()=>{if(!chk())return;const v=inp.value.trim();
+  try{const r=await fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'nick',nick:pg.dataset.av+' '+v,code:Profile.code()||''})});const j=await r.json();if(j.taken){msg.textContent='❌ 이미 누가 쓰는 이름이에요. 다른 이름을 골라 주세요';return}}catch(e){}
+  Profile.setNick(pg.dataset.av,v);Bonus.toast('✅ 저장했어요! 순위에 새 별명으로 올라가요');Profile.page(pg)};
  const cb=pg.querySelector('.codebox');
  cb.innerHTML=code?`<p>내 복구 코드</p><div class="code">${pg.dataset.show?code:code.slice(0,4)+'-••••-••••'}</div><div class="row"><button type="button" class="share" data-c="show">${pg.dataset.show?'가리기':'보기'}</button><button type="button" class="share" data-c="copy">복사</button></div><p class="muted">이 코드만 있으면 다른 폰·PC에서 코인·스킨·출석·별명을 그대로 이어 써요. <b>잃어버리면 찾아 드릴 수 없으니</b> 메모장이나 사진으로 저장해 두세요. 남에게 알려 주지 마세요.</p>`
   :`<p class="muted">복구 코드를 만들면 기록이 서버에도 저장돼서 폰을 바꾸거나 다른 기기에서도 이어 할 수 있어요. 이메일·전화번호는 받지 않아요.</p><button type="button" class="btn" data-c="new">🔑 복구 코드 만들기</button>`;
@@ -1441,7 +1446,11 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
             part = [x for x in guides if x.get("game") in games_by and (games_by[x["game"]].get("genre") if games_by[x["game"]].get("genre") in known else "etc") == k]
             if part:
                 hub += f'<h2>{label}</h2>' + guide_cards(part, games_by)
-        rest = [x for x in guides if x.get("game") not in games_by]
+        ext = [x for x in guides if x.get("ext")]
+        if ext:
+            hub += ('<h2>🌍 다른 게임 공략 (로블록스·마인크래프트 등)</h2><p class="muted">요즘 많이 하는 게임을 처음 하는 분 눈높이로 정리한 비공식 공략이에요. '
+                    '각 게임 회사와는 관계없고, 업데이트로 내용이 바뀌면 글도 고쳐요.</p>' + guide_cards(ext, games_by))
+        rest = [x for x in guides if x.get("game") not in games_by and not x.get("ext")]
         if rest:
             hub += "<!--AD--><h2>📚 5락실 이야기·기초 안내</h2>" + guide_cards(rest, games_by)
         else:
@@ -1456,7 +1465,12 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
             if len(h2s) >= 3:  # 광고는 글 중간(세 번째 소제목 앞) 한 곳 + 끝
                 body = body[:h2s[2]] + "<!--AD-->" + body[h2s[2]:]
             play = (f'<p class="gplay"><a class="btn" href="/games/{g["slug"]}">▶ {esc(g["name"])} 하러 가기</a><small class="muted">가입 없이 무료 · 매일 0시 새 판</small></p>' if g else "")
-            rel = [y for y in guides if y["slug"] != x["slug"] and (not g or games_by.get(y.get("game"), {}).get("genre") == g.get("genre"))][:4] or [y for y in guides if y["slug"] != x["slug"]][:4]
+            if x.get("ext"):  # 다른 게임 공략: 같은 종류 공략 먼저, 그다음 5락실 공략
+                rel = ([y for y in guides if y["slug"] != x["slug"] and y.get("ext")] + [y for y in guides if y.get("game") in games_by])[:4]
+                play = ('<p class="gcard">ℹ️ 이 글은 5락실이 공개된 정보를 서로 맞춰 보고 정리한 <b>비공식 공략</b>이에요. '
+                        f'{esc(x["ext"])}와 게임 개발사와는 관계가 없고, 게임 이름은 어떤 게임인지 알려 드리려고만 썼어요. 로고·공식 그림은 쓰지 않아요.</p>')
+            else:
+                rel = [y for y in guides if y["slug"] != x["slug"] and (not g or games_by.get(y.get("game"), {}).get("genre") == g.get("genre"))][:4] or [y for y in guides if y["slug"] != x["slug"]][:4]
             u = x["updated"]
             page_body = (f'<h1>{esc(x["title"])}</h1><p class="gmeta">5락실 운영자 · {u[:4]}년 {int(u[5:7])}월 {int(u[8:10])}일 업데이트</p>'
                          f'<p class="lead">{esc(x["description"])}</p>{play}{toc}<div class="gbody">{body}</div>{play}'
