@@ -120,11 +120,12 @@ def sub_ask(youtube_url: str) -> str:
             f'<a class="btn" href="{youtube_url}" target="_blank" rel="noopener">유튜브 보러 가기</a></aside>')
 
 
-def hub_body(youtube_url: str) -> str:
+def hub_body(youtube_url: str, here: str = "free/") -> str:
+    """here: free.html 에서는 "free/", free/index.html(주소 /free/) 에서는 ""."""
     e = html.escape
-    cards = "".join(f'<a class="freecard" href="free/{s["slug"]}.html"><b>{e(s["name"])}</b><span>{e(s["card"])}</span></a>' for s in SHEETS)
+    cards = "".join(f'<a class="freecard" href="{here}{s["slug"]}.html"><b>{e(s["name"])}</b><span>{e(s["card"])}</span></a>' for s in SHEETS)
     return f"""<style>{CSS}</style>
-<div class="freehead"><img src="free/dongjeoni.png" alt="동전이" width="80" height="80"><div><h1>{e(HUB_TITLE)}</h1>
+<div class="freehead"><img src="{here}dongjeoni.png" alt="동전이" width="80" height="80"><div><h1>{e(HUB_TITLE)}</h1>
 <p class="lede">한 번 받아 두면 1년 내내 쌓아 가며 쓰는 살림 자료예요. 엑셀·구글 시트 양식과 태블릿용 PDF 달력이 있고, 회원가입도 조건도 없어요.</p></div></div>
 <div class="freegrid">{cards}</div>
 <p class="small">시트는 내 컴퓨터나 내 드라이브에만 저장돼요. 적은 내용은 돈 줍는 삼촌 서버로 보내지 않아요.</p>
