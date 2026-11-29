@@ -9,7 +9,7 @@ main 에 바로 반영하는 것은 사용 금액 장부(data/api_usage/)뿐이�
   titles   서치콘솔 노출 대비 클릭이 적은 글의 제목·설명 개선 PR
   adsense  애드센스 심사관 눈으로 사이트 점검 보고서 PR
   shorts   쇼츠 조회·시청 지속 분석 → 대본 규칙 제안 PR
-  naver    주말 네이버 블로그 초안 PR (자동 게시 안 함)
+  naver    수·토 네이버 블로그 초안 PR (자동 게시 안 함, BK 11/29 주 2편)
   check    최근 자동 글·대본 정책 검사 (문제 있을 때만 텔레그램)
   polish   남은 크레딧으로 기존 글 손질 PR (회차 끝 1주 동안, 상한까지)
   usage    이번 회차 사용 금액 출력
@@ -874,17 +874,30 @@ def shorts(today: dt.date | None = None) -> int:
 
 
 # ---------- 5. 네이버 블로그 초안 ----------
+def _gsc_hits(art: dict) -> int:
+    """서치콘솔 최근 기록에서 이 글 주소가 노출된 횟수 (BK 11/29: 검색에 걸린 주제 먼저)."""
+    try:
+        gsc = json.loads((ROOT / "data/seo/gsc.json").read_text(encoding="utf-8"))
+        day = gsc[max(gsc)].get("sc-domain:don3chon.com", {})
+    except (OSError, ValueError, KeyError):
+        return 0
+    return sum(p.get("impressions", 0) for p in day.get("top_page", []) if p.get("key", "").rstrip("/").endswith("/" + art["slug"]))
+
+
 def naver(today: dt.date | None = None) -> int:
     today = today or today_kst()
     arts = sorted((json.loads(f.read_text(encoding="utf-8")) for f in (ROOT / "data/articles").glob("*.json")),
                   key=lambda a: a["date"], reverse=True)
     done = {p.stem.split("_", 1)[-1] for p in (ROOT / "drafts/naver").glob("*.md")} if (ROOT / "drafts/naver").exists() else set()
-    pick = next((a for a in arts if a["slug"] not in done), None)
+    pick = next((a for a in sorted(arts, key=lambda a: -_gsc_hits(a)) if a["slug"] not in done and _gsc_hits(a)), None) \
+        or next((a for a in arts if a["slug"] not in done), None)
     if not pick:
         return 0
     system = ("너는 '돈 줍는 삼촌' 네이버 블로그 글쓴이다. 사이트 글을 그대로 옮기지 말고(중복 문서 방지) 블로그용으로 새로 쓴다: "
-              "제목 1개, 본문 1,000~1,500자, 이웃에게 말하듯 ~해요체, 사진 넣을 자리 [사진: 설명] 2~3곳, 마지막에 "
-              "'자세한 계산은 돈삼촌(don3chon.com)에서' 한 줄만. 제휴 링크·상품 추천·광고 문구 금지. " + POLICY)
+              "이 순서로만 쓴다: '## 제목 (복사)' 아래 제목 1개 → '## 본문 (위에서부터 차례로 복사)' 아래 본문 1,000~1,500자 "
+              "(이웃에게 말하듯 ~해요체, 사진 넣을 자리 [사진 N: 설명] 2~3곳, 마지막에 '자세한 계산은 돈삼촌(don3chon.com)에서' 한 줄만) → "
+              "'## 태그 (네이버 태그 칸에 하나씩)' 아래 태그 5~10개를 쉼표로. 본문에는 해시태그(#) 줄을 넣지 않는다. "
+              "제휴 링크·상품 추천·광고 문구 금지. " + POLICY)
     body = ask("naver", system, json.dumps({k: pick[k] for k in ("title", "desc", "body")}, ensure_ascii=False),
                model=SONNET, effort="medium", need=0.3)
     out = ROOT / "drafts/naver" / f"{today.isoformat()}_{pick['slug']}.md"
@@ -893,7 +906,7 @@ def naver(today: dt.date | None = None) -> int:
     url = open_pr(f"auto/naver-{today.isoformat()}", f"네이버 블로그 초안 {today.isoformat()}",
                   "휴대폰에서 파일을 열어 복사 → 네이버 블로그 앱에 붙여 넣으면 돼요. 병합은 기록용이에요.", [str(out.relative_to(ROOT))])
     if url:
-        notify(f"✍️ 주말 네이버 블로그 초안이 준비됐어요.\n{url}")
+        notify(f"✍️ 네이버 블로그 초안(수·토)이 준비됐어요. 제목·본문 붙여 넣고 태그 칸에 태그만 넣으면 돼요.\n{url}")
     return 0
 
 
