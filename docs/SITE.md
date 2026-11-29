@@ -110,3 +110,8 @@ BK: "영상은 손이 많이 가고 비효율적, 문제없다면 알리·쿠팡
 - 개인정보처리방침 5항 텔레그램 가격 알림(공개 채널, 구독자 정보 저장 안 함) 추가.
 - 계산기 5개(대기전력·가습기·할부·월급·퇴직금)에 예시 계산·팁 문단 추가. 5락실 게임 6개 games/<slug>/about.html 소개 글(build.py 가 있으면 붙임).
 - 심사 중이라 URL 변경·삭제·noindex 변경은 하지 않음. 점수표: project-files plan/adsense/승인가능성-점수표-1122.md
+
+## 무료 생활 시트 (2026-11-29, BK '기브앤테이크')
+- 페이지: `free.html`(허브), `free/<slug>.html`. 코드 `src/pipeline/free_sheets.py`, 파일 `static/free/*.xlsx`·미리보기 jpg. 홈 계산기 줄에 카드 1개.
+- 조건 없는 내려받기, 제휴 링크·상품 카드 없음, 끝에 '도움이 됐다면 구독'만(보상과 묶지 않음). 시트 원본 생성 스크립트: project-files/free-sheets/src.
+- 시트를 고치면 스크립트로 다시 만들어 static/free 에 덮어쓰고 사이트맵 날짜(site.py)도 바꾼다.
