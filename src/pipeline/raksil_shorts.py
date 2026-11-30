@@ -1856,7 +1856,10 @@ def upload_meta(meta: dict) -> int:
     tok = access_token(os.environ["YT_CLIENT_ID"], os.environ["YT_CLIENT_SECRET"], os.environ["RAKSIL_YT_REFRESH_TOKEN"])
     sched = meta.get("schedule", meta.get("key", meta["date"]) == meta["date"])
     at = publish_time(meta, dt.datetime.now(KST)) if sched else None
-    r = upload(tok, video_body(meta, at), pathlib.Path(meta["file"]))
+    body = video_body(meta, at)
+    r = upload(tok, body, pathlib.Path(meta["file"]))
+    from .yt_english import after_upload  # 영어 제목·설명 (BK 11/29, 실패해도 업로드는 그대로)
+    after_upload(tok, r["id"], body["snippet"], "raksil")
     log[key] = {"id": r["id"], "qid": meta["qid"], "title": meta["title"],
                 "a": meta.get("a", ""), "b": meta.get("b", ""), "pick": meta.get("pick"),
                 "format": meta.get("format", "classic")}  # 몽글이 기억 (mongle_memory)

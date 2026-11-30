@@ -119,6 +119,7 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           RAKSIL_YT_REFRESH_TOKEN: ${{ secrets.RAKSIL_YT_REFRESH_TOKEN }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # 영어 제목·설명 (pipeline.yt_english, BK 11/29)
         run: |
           [ "$RAKSIL_MEME" = off ] && { echo "밈 쇼츠 꺼짐 (RAKSIL_MEME=off)"; exit 0; }
           D="${{ inputs.date }}"; D="${D:-$(TZ=Asia/Seoul date +%F)}"
