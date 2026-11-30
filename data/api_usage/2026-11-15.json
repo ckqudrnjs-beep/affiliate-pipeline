@@ -8878,5 +8878,365 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0148
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 1012,
+  "out": 316,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0052
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 996,
+  "out": 312,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0051
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 946,
+  "out": 288,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0048
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 1002,
+  "out": 333,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0053
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 997,
+  "out": 324,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0052
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 989,
+  "out": 305,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.005
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 993,
+  "out": 310,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0051
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 959,
+  "out": 291,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0048
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 927,
+  "out": 274,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0046
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 896,
+  "out": 241,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0042
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 941,
+  "out": 263,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0045
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 894,
+  "out": 236,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0041
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 901,
+  "out": 221,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.004
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 909,
+  "out": 235,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0042
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 833,
+  "out": 198,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0036
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 893,
+  "out": 246,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0042
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 841,
+  "out": 202,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0037
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 898,
+  "out": 233,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0041
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 859,
+  "out": 203,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0037
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 896,
+  "out": 239,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0042
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 862,
+  "out": 248,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0042
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 771,
+  "out": 154,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0031
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 854,
+  "out": 244,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0041
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 843,
+  "out": 235,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.004
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 905,
+  "out": 278,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0046
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 845,
+  "out": 218,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0039
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 815,
+  "out": 200,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0036
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 870,
+  "out": 242,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0042
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 807,
+  "out": 207,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0037
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 857,
+  "out": 225,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.004
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 876,
+  "out": 249,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0042
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 849,
+  "out": 242,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0041
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 855,
+  "out": 232,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.004
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 807,
+  "out": 190,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0035
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 773,
+  "out": 152,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0031
+ },
+ {
+  "date": "2026-12-01",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 795,
+  "out": 192,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0035
  }
 ]
