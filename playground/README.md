@@ -7,6 +7,7 @@
 - 게임 순서(BK 11/14): meta.json `"added": "YYYY-MM-DDTHH:MM"`(KST, 공개 시각) 최신순으로 새 게임이 맨 위. 새 게임엔 `added`와 `"genre"`(action·brain·timing) 를 꼭 넣는다. 그리고 **게임 전용 스킨**(DESIGNS·THEMES·GAME_ITEMS 또는 items.json)을 같은 PR 에 넣는다 — 개수·가격은 docs/GAME_QUALITY.md 5장, `tests/test_raksil_skins.py` 가 검사(BK 11/16). 보이는 게임이 15개(`GENRE_MIN`) 이상이면 홈·게임 목록이 장르별 칸으로 나뉜다.
 - 가로 화면(휴대폰): 게임 페이지는 가로로 돌리면 머리글·설명·규칙을 숨기고 게임만 꽉 채움(build.py `LAND_JS`), 가로 상태 첫 터치에 전체 화면 요청(안드로이드). 아이폰은 화면 채우기만. 자체 전체 화면이 있는 게임은 meta.json `"ownfs": true` 로 제외(range·starlight·survivor·tongtong·tower).
 - `build.py` 질문은 `data/questions.json`(date가 오늘(KST) 이하인 것만 공개).
+- 쇼츠에 나온 질문: `data/shorts_questions.json` (5락실 쇼츠 업로드가 자동으로 덧붙임, id `YYYYMMDD-9`(-8…), 하루 3개 상한과 따로, 틀리거나 중복이면 빌드는 건너뜀). 질문 예약 작업은 이 파일을 건드리지 않는다. 홈 맨 위 "📺 쇼츠에 나온 질문"(오늘·어제 것), 페이지 제목은 상황 문장.
 - `functions/api/vote.js` 투표·이모지 반응 집계, `functions/api/score.js` 오늘의 도전 순위(자동 별명만)(D1 바인딩 `DB`, 비밀값 `VOTE_SALT`).
 - `schema.sql` D1 테이블. 원본 IP 저장 안 함(해시 2일 보관).
 

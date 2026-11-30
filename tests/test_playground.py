@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import tempfile
 import unittest
 from datetime import date
@@ -20,6 +21,17 @@ class PlaygroundTest(unittest.TestCase):
             self.assertNotIn(".html", (Path(d) / "sitemap.xml").read_text(encoding="utf-8"))
             self.assertTrue((Path(d) / "og.png").exists())
             self.assertIn('"VideoGame"', (Path(d) / "games" / "spot.html").read_text(encoding="utf-8"))
+
+    def test_shorts_questions_pages(self):
+        """11/29: 쇼츠에 나온 질문은 하루 상한과 따로 /q/<날짜>-9 페이지가 생기고 홈 맨 위에 보인다."""
+        qs = pg.load_questions(json.loads((ROOT / "playground" / "config.json").read_text(encoding="utf-8")), date(2030, 1, 1))
+        sq = [q for q in qs if q.get("short")]
+        self.assertTrue(sq)
+        with tempfile.TemporaryDirectory() as d:
+            pg.build(Path(d), upto=date(2026, 11, 29))
+            html = (Path(d) / "q" / "20261129-9.html").read_text(encoding="utf-8")
+            self.assertIn("친구가 빌려 간 책을 안 돌려줘요. 너라면?", html)
+            self.assertIn("쇼츠에 나온 질문", (Path(d) / "index.html").read_text(encoding="utf-8"))
 
     def test_nick_lists_match_score_function(self):
         js = (ROOT / "playground" / "functions" / "api" / "score.js").read_text(encoding="utf-8")

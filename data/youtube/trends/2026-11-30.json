@@ -1,0 +1,1288 @@
+{
+ "groups": {
+  "돈 줍는 삼촌 (주부·살림)": {
+   "장보기 물가": [
+    {
+     "id": "FTHXBrAqLEk",
+     "title": "대학 기념품샵도 예외 없는 미국 물가🤑",
+     "channel": "하링링 Haringring",
+     "views": 6755,
+     "per_day": 8319,
+     "sec": 40,
+     "published": "2026-11-29",
+     "hook": "기타"
+    },
+    {
+     "id": "wENciB5MJwM",
+     "title": "유럽 고향 장보기 물가에 기겁한 이유",
+     "channel": "결제서류",
+     "views": 24205,
+     "per_day": 6052,
+     "sec": 51,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "qc48YgGvuOo",
+     "title": "이마트 장보기 이거 놓치면 이번준 후회해요! 추천템 가격 공개!(~12월 2일)",
+     "channel": "따라잡아경제",
+     "views": 13887,
+     "per_day": 4854,
+     "sec": 76,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "F5pAoHPrG8E",
+     "title": "아니 요즘 물가에 이 가격이 맞음..?ㅋㅋ",
+     "channel": "맛또리",
+     "views": 8002,
+     "per_day": 2935,
+     "sec": 21,
+     "published": "2026-11-27",
+     "hook": "질문"
+    },
+    {
+     "id": "WpnYEp7wznI",
+     "title": "후쿠오카 로피아 하카타 요도바시 장보기, 참치덮밥, 스테이크 가격",
+     "channel": "oimay 오이메이",
+     "views": 1192,
+     "per_day": 2010,
+     "sec": 19,
+     "published": "2026-11-29",
+     "hook": "기타"
+    },
+    {
+     "id": "wWa0t5To-Ns",
+     "title": "닭값 28% 내렸는데 치킨값은 그대로 #물가 #장보기꿀팁",
+     "channel": "장봐주는 이모",
+     "views": 1218,
+     "per_day": 311,
+     "sec": 13,
+     "published": "2026-11-26",
+     "hook": "숫자"
+    },
+    {
+     "id": "-yRKihJLFKc",
+     "title": "올해 김장재료 가격 성적표, 새우젓 42% 올랐다 #김장 #장보기꿀팁",
+     "channel": "장봐주는 이모",
+     "views": 1298,
+     "per_day": 260,
+     "sec": 13,
+     "published": "2026-11-25",
+     "hook": "기타"
+    },
+    {
+     "id": "fR7Ch9792Ps",
+     "title": "요즘 물가에 이 가격 가능?!😳 #릴리팩토리 #ootd #데일리템 #여성의류 #패션 #데일리룩코디 #가성비룩 #fashion",
+     "channel": "릴리팩토리",
+     "views": 1135,
+     "per_day": 231,
+     "sec": 52,
+     "published": "2026-11-25",
+     "hook": "질문"
+    },
+    {
+     "id": "xh0XyvwnOxk",
+     "title": "미국 물가 실화?! 100불로 일주일 식단 장보기 🛒 (영수증 공개) [미국 생활 필수 정보 TOP 3] #shorts",
+     "channel": "HarryYoungTV(좌충우돌 미국아빠)",
+     "views": 779,
+     "per_day": 155,
+     "sec": 29,
+     "published": "2026-11-25",
+     "hook": "질문"
+    },
+    {
+     "id": "p2Gvf2TMoo8",
+     "title": "묶음 상품이 더 비싸다? 단위가격으로 알뜰 장보기 7가지 #5060 #장보기 #단위가격 #쇼츠 #shorts",
+     "channel": "보람찬인생",
+     "views": 583,
+     "per_day": 86,
+     "sec": 21,
+     "published": "2026-11-23",
+     "hook": "질문"
+    }
+   ],
+   "김장 비용": [
+    {
+     "id": "lSmLFvlNnyM",
+     "title": "엄마가 올해 김장은 열 포기만 한댔다",
+     "channel": "juunbuilds",
+     "views": 215049,
+     "per_day": 83408,
+     "sec": 22,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "ckVP5d1SFlo",
+     "title": "1인 가구 시대..김장도 '간편하게'",
+     "channel": "JCN울산중앙방송 공식채널",
+     "views": 42770,
+     "per_day": 7507,
+     "sec": 149,
+     "published": "2026-11-24",
+     "hook": "기타"
+    },
+    {
+     "id": "7xh1bUqD_y4",
+     "title": "김장 28만원 드시죠? — 김장 요령 11가지",
+     "channel": "경제톡",
+     "views": 20045,
+     "per_day": 3341,
+     "sec": 6,
+     "published": "2026-11-24",
+     "hook": "숫자"
+    },
+    {
+     "id": "o1-T-D0ZHas",
+     "title": "배추는 남아도는데 새우젓만 금값 된 이유",
+     "channel": "잘먹는상어",
+     "views": 5067,
+     "per_day": 2829,
+     "sec": 42,
+     "published": "2026-11-28",
+     "hook": "기타"
+    },
+    {
+     "id": "XNGGI8zvdQ0",
+     "title": "배추가 싸도 김장 안 하는 진짜 이유 #김장 #shorts",
+     "channel": "속사정리포트",
+     "views": 5051,
+     "per_day": 757,
+     "sec": 31,
+     "published": "2026-11-23",
+     "hook": "반전·금지"
+    },
+    {
+     "id": "qfkmG6c67GM",
+     "title": "🥬 김혜경 여사님 김장 비법 공개! 🤫 \"이거 기밀인데 사실은...\" 🌶️ 김치의 날 #김혜경 #Shorts #김장 #김치의날 #영부인 #이재명 #대통령 #쇼츠",
+     "channel": "민생제대로",
+     "views": 4150,
+     "per_day": 624,
+     "sec": 56,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "IpE9LGQcIxI",
+     "title": "배춧값 33% 빠졌는데 김장은 안 한다…'김포족' 시대 #shorts",
+     "channel": "요즘한국 1분",
+     "views": 1564,
+     "per_day": 371,
+     "sec": 35,
+     "published": "2026-11-25",
+     "hook": "숫자"
+    },
+    {
+     "id": "qKgEGF16Bu0",
+     "title": "작년 이맘때보다 싼 올해 김장 비용, 진짜 얼마? #Shorts",
+     "channel": "모닝씨의 살림수첩",
+     "views": 1478,
+     "per_day": 310,
+     "sec": 68,
+     "published": "2026-11-25",
+     "hook": "질문"
+    },
+    {
+     "id": "AauakK6I4to",
+     "title": "전 국민이 같은 날 김장하면 생기는 일 🥬",
+     "channel": "혹시 모를 세계",
+     "views": 1411,
+     "per_day": 210,
+     "sec": 34,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "IPt9Uc86m4E",
+     "title": "김장값 5만 원 내렸는데 사 먹는 집은 늘었다? 사 먹으면 '이만큼' 더 드는데 왜 #shorts",
+     "channel": "왜빠짐 왜오름",
+     "views": 1203,
+     "per_day": 178,
+     "sec": 72,
+     "published": "2026-11-23",
+     "hook": "질문"
+    }
+   ],
+   "전기요금 절약": [
+    {
+     "id": "NZokdWPYwiI",
+     "title": "전기요금 폭탄의 주범은? 전기를 가장 많이 사용하는 생활가전 순위",
+     "channel": "하루세번지식쌓기",
+     "views": 21837,
+     "per_day": 13355,
+     "sec": 6,
+     "published": "2026-11-28",
+     "hook": "질문"
+    },
+    {
+     "id": "E1CXqMcuf2s",
+     "title": "모르면 매달 손해 보는 전기요금 새는 곳 10가지 #광고",
+     "channel": "삶의 단편극장",
+     "views": 4751,
+     "per_day": 2376,
+     "sec": 7,
+     "published": "2026-11-28",
+     "hook": "기타"
+    },
+    {
+     "id": "SHGrjulhln4",
+     "title": "2주간 빈집이었는데 전기요금 25만 원 나온 이유",
+     "channel": "이상하게 현실적",
+     "views": 6336,
+     "per_day": 1982,
+     "sec": 64,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "ZZ-yiGVqY8Y",
+     "title": "한겨울 방한 필수템! 겨울 난방은 이걸로 해결해요 (ft.전기요금 절약)",
+     "channel": "라쥬 Lajuu 단정한 살림",
+     "views": 9010,
+     "per_day": 1949,
+     "sec": 45,
+     "published": "2026-11-25",
+     "hook": "기타"
+    },
+    {
+     "id": "Sz6VDs7ptFw",
+     "title": "코드 당장 뽑으세요! 전기요금 폭탄 맞는 주범 10가지",
+     "channel": "하루의 안목",
+     "views": 10786,
+     "per_day": 1628,
+     "sec": 13,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "LfpbaZJQcxo",
+     "title": "전기요금 새는 겨울 집 안 구멍 4곳 #shorts",
+     "channel": "늘봄쉼터",
+     "views": 4396,
+     "per_day": 1134,
+     "sec": 9,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "bGPHkiCvrIs",
+     "title": "일주일 집 비웠는데 전기요금이 15만 원 나왔다 | 2화",
+     "channel": "하루한툰",
+     "views": 5465,
+     "per_day": 809,
+     "sec": 106,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "fwhKmcYcQo4",
+     "title": "겨울 난방비 절약 방법 3가지! 보일러 외출모드 아직도 쓰시나요? #난방비절약 #보일러",
+     "channel": "세상읽기 60초",
+     "views": 1414,
+     "per_day": 246,
+     "sec": 35,
+     "published": "2026-11-24",
+     "hook": "질문"
+    },
+    {
+     "id": "GbhOKfdiGDQ",
+     "title": "[생활 반전 #2] 충전기 뽑지 마세요? 전기요금 진짜 범인은 에어컨 11배 먹는 '이것'!",
+     "channel": "오늘의 40초",
+     "views": 1229,
+     "per_day": 213,
+     "sec": 44,
+     "published": "2026-11-24",
+     "hook": "질문"
+    },
+    {
+     "id": "Yx112QZQLMQ",
+     "title": "전기세 많이 나온다면 가전제품 버튼부터 확인하세요",
+     "channel": "아는쇼퍼",
+     "views": 1334,
+     "per_day": 203,
+     "sec": 42,
+     "published": "2026-11-23",
+     "hook": "기타"
+    }
+   ],
+   "난방비 절약": [
+    {
+     "id": "sY-cxbHyYZA",
+     "title": "난방비 아끼려다 오히려 더 나옵니다! 겨울철 보일러 실수 7가지 🔥",
+     "channel": "지혜人TV",
+     "views": 157183,
+     "per_day": 84341,
+     "sec": 6,
+     "published": "2026-11-28",
+     "hook": "기타"
+    },
+    {
+     "id": "EfW5SqVUP8c",
+     "title": "흔한 집사의 난방비 절약 방법",
+     "channel": "대박묘생 DaeBak",
+     "views": 85719,
+     "per_day": 22865,
+     "sec": 28,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "GFDSEM90p8A",
+     "title": "보일러 끄고 나가시죠? — 난방비 아끼기 12가지",
+     "channel": "경제톡",
+     "views": 42280,
+     "per_day": 10572,
+     "sec": 6,
+     "published": "2026-11-26",
+     "hook": "질문"
+    },
+    {
+     "id": "TB-J6B3zbIE",
+     "title": "보일러 고수들은 이렇게 씁니다 ㄷㄷ",
+     "channel": "일단체크",
+     "views": 64854,
+     "per_day": 9609,
+     "sec": 37,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "rzVX67lnQGM",
+     "title": "난방비 폭탄 피하려면 보일러 절대 끄지 마세요 #난방비절약 #생활꿀팁",
+     "channel": "1분지혜",
+     "views": 46168,
+     "per_day": 8789,
+     "sec": 10,
+     "published": "2026-11-24",
+     "hook": "반전·금지"
+    },
+    {
+     "id": "KBfORtlSOJw",
+     "title": "겨울 난방비 아끼는 보일러 사용법 7가지｜이렇게 하면 가스비 줄어듭니다",
+     "channel": "땡큐손머치 스튜디오",
+     "views": 28080,
+     "per_day": 7177,
+     "sec": 6,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "OcZ7oWbyD0o",
+     "title": "모르면 올겨울 난방비 폭탄 맞습니다! 평생 까먹으면 안될 난방 실수 12가지",
+     "channel": "살림왕 석서방",
+     "views": 49676,
+     "per_day": 7142,
+     "sec": 87,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "bSR2EIskVD0",
+     "title": "난방비 아끼려면 창문에 이거 붙이세요!",
+     "channel": "살림남노트",
+     "views": 24411,
+     "per_day": 3945,
+     "sec": 23,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "SjX5Z2s4SRI",
+     "title": "#보일러가스비#난방비절약#보일러사용법#겨울생활꿀팁#시니어생활정보#건강#명언#지혜#습관#노후#노년#중년#행복#힐링#마음#생활#장수#몸#방법#인생#삶#50대#60대#70대#보약#",
+     "channel": "오늘의 건강명언",
+     "views": 20520,
+     "per_day": 3000,
+     "sec": 6,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "zYnT41N_vj0",
+     "title": "🥶 창문 틈새 바람, 이거 끼우면 끝!#외풍차단 #난방비절약 #끼우는문풍지 #창문틈새막이 #겨울필수템 #우풍차단 #겨울방한 #셀프단열 #살림꿀팁 #가성비템 #겨울살림 #집꾸미기",
+     "channel": "yeji_home",
+     "views": 13162,
+     "per_day": 2569,
+     "sec": 20,
+     "published": "2026-11-25",
+     "hook": "기타"
+    }
+   ],
+   "관리비 줄이기": [
+    {
+     "id": "MTSzv4Wvf_U",
+     "title": "아파트 관리비 줄이는 방법 5가지! 매달 꼭 확인하세요 #Shorts",
+     "channel": "돈되는 해답노트",
+     "views": 20,
+     "per_day": 2,
+     "sec": 63,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "QuXch4ukxyQ",
+     "title": "관리비 실비 정산으로 고정비 줄이는 강남 신축 51평 사무실",
+     "channel": "OFFICE.OrangeRealty",
+     "views": 1,
+     "per_day": 0,
+     "sec": 53,
+     "published": "2026-11-28",
+     "hook": "기타"
+    },
+    {
+     "id": "bGhFCaH-RPI",
+     "title": "아파트 관리비 5만원 줄이는 법",
+     "channel": "구매가이드",
+     "views": 1,
+     "per_day": 0,
+     "sec": 31,
+     "published": "2026-11-27",
+     "hook": "숫자"
+    }
+   ],
+   "집밥 가격": [
+    {
+     "id": "-Z7Pob8uxdE",
+     "title": "가격인상전 마지막🤫 집밥 치트키",
+     "channel": "친정엄마의 레시피 My mom's recipe",
+     "views": 1097,
+     "per_day": 2194,
+     "sec": 16,
+     "published": "2026-11-29",
+     "hook": "기타"
+    },
+    {
+     "id": "R1B8bfpwaMQ",
+     "title": "공깃밥 2천 원에 분노한 아빠, 집밥은 한 공기 284원?!",
+     "channel": "우리집 속보",
+     "views": 1207,
+     "per_day": 333,
+     "sec": 35,
+     "published": "2026-11-26",
+     "hook": "질문"
+    }
+   ],
+   "살림 꿀팁": [
+    {
+     "id": "WfXJur8aqlg",
+     "title": "알아두면 평생 써먹는 생활 꿀팁 10가지 #살림팁 #생활꿀팁 #꿀팁모음",
+     "channel": "진짜꿀팁 Realtips",
+     "views": 77914,
+     "per_day": 146133,
+     "sec": 120,
+     "published": "2026-11-29",
+     "hook": "기타"
+    },
+    {
+     "id": "XHdFzgJ38mE",
+     "title": "평생 써먹는 1년 내내 아삭한 김장 김치 보관 꿀팁 9가지",
+     "channel": "살림왕 석서방",
+     "views": 377117,
+     "per_day": 143467,
+     "sec": 88,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "Ts6hbDbvM-k",
+     "title": "알아두면 평생 써먹는 생활 꿀팁 10가지 #재활용 #살림팁 #생활꿀팁",
+     "channel": "진짜꿀팁 Realtips",
+     "views": 139833,
+     "per_day": 91018,
+     "sec": 114,
+     "published": "2026-11-28",
+     "hook": "기타"
+    },
+    {
+     "id": "vjNQ-Tn1tqM",
+     "title": "알아두면 평생 써먹는 생활 꿀팁 10가지 #재활용 #살림팁 #생활꿀팁",
+     "channel": "진짜꿀팁 Realtips",
+     "views": 296564,
+     "per_day": 82681,
+     "sec": 107,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "avct8mxb1nY",
+     "title": "평생 써먹는 살림 꿀팁 9가지 총정리 2탄",
+     "channel": "살림왕 석서방",
+     "views": 436388,
+     "per_day": 74012,
+     "sec": 85,
+     "published": "2026-11-24",
+     "hook": "기타"
+    },
+    {
+     "id": "8BExabTKiLI",
+     "title": "다이소 품절대란 수납템 DIY #살림꿀팁 #다이소",
+     "channel": "살림하는아빠_아빠림",
+     "views": 169424,
+     "per_day": 62264,
+     "sec": 14,
+     "published": "2026-11-27",
+     "hook": "반전·금지"
+    },
+    {
+     "id": "aPZFhwJrVxc",
+     "title": "평생 써먹는 살림 꿀팁 9가지 총정리 3탄",
+     "channel": "살림왕 석서방",
+     "views": 233635,
+     "per_day": 58844,
+     "sec": 75,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "Q4v2WGy8pWw",
+     "title": "무심코 하는 이 습관, 집을 망치고 있습니다#살림꿀팁 #생활습관 #shorts",
+     "channel": "1분영감",
+     "views": 173002,
+     "per_day": 42593,
+     "sec": 6,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "Xc7CQhrWR4k",
+     "title": "평생 써먹는 가족 살리는 한국형 '생존가방 챙기기' 꿀팁 10가지 2탄",
+     "channel": "살림왕 석서방",
+     "views": 119701,
+     "per_day": 39540,
+     "sec": 80,
+     "published": "2026-11-27",
+     "hook": "기타"
+    }
+   ],
+   "마트 장보기 꿀팁": [
+    {
+     "id": "S16IG9-2ucw",
+     "title": "마트 사골곰탕에 감쪽같이 속았네요. 진하게 우린 사골국이 맞는지 단박에 알 수 있는 마트장보기 꿀팁!",
+     "channel": "살림남매",
+     "views": 367559,
+     "per_day": 78079,
+     "sec": 59,
+     "published": "2026-11-25",
+     "hook": "기타"
+    },
+    {
+     "id": "IpQvWD7EpQM",
+     "title": "트레이더스 가서 돈 아끼는 꿀팁 #창고형마트 #쇼핑꿀팁 #알뜰쇼핑",
+     "channel": "ANDREW JUNG",
+     "views": 1180,
+     "per_day": 1107,
+     "sec": 28,
+     "published": "2026-11-29",
+     "hook": "기타"
+    },
+    {
+     "id": "xXmxIpsRlaw",
+     "title": "코스트코 주말먹기#코스트코#먹방#mukbang#푸드코트#food#브런치#주말#마트#장보기#코스트코꿀팁#코스트코장보기#코스트코추천#핫도그#치즈피자#코스트코쇼핑#먹방브이로그#주말브런치",
+     "channel": "마시츄mashichoo",
+     "views": 1352,
+     "per_day": 630,
+     "sec": 11,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "e-JjeNj1_sQ",
+     "title": "마트에서 무심코 집는 이것들, 그램당 가격으로 보면 순서가 달라집니다 | 마트 TOP 5 #shorts",
+     "channel": "D.checker",
+     "views": 1180,
+     "per_day": 614,
+     "sec": 46,
+     "published": "2026-11-28",
+     "hook": "기타"
+    },
+    {
+     "id": "UnrYT61poyY",
+     "title": "비싼 음식 살 필요 없습니다! 마트 가면 꼭 사야 할 가성비 음식 7가지#가성비음식 #가성비식재료 #건강식단 #마트장보기 #식비절약 #장보기꿀팁 #건강음식 #단백질음식 #고단백식품",
+     "channel": "꿀담한입",
+     "views": 1605,
+     "per_day": 533,
+     "sec": 11,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "-XsbhUvvp1k",
+     "title": "친구랑 코스트코 정산하는 법 #창고형마트 #쇼핑꿀팁 #장보기꿀팁",
+     "channel": "오늘의 득템",
+     "views": 1195,
+     "per_day": 326,
+     "sec": 24,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "xK0-fX-RBq4",
+     "title": "의외로 모르는 대형마트 마감 할인 골든타임 #타임킬러K #의외로꿀팁",
+     "channel": "Time Killer K",
+     "views": 1221,
+     "per_day": 262,
+     "sec": 59,
+     "published": "2026-11-25",
+     "hook": "기타"
+    },
+    {
+     "id": "QiVl9f7WCgY",
+     "title": "마트에서 '이 문구' 보고 사면 손해입니다! 꼭 알아둘 장보기 함정 3가지",
+     "channel": "오늘의수첩",
+     "views": 766,
+     "per_day": 192,
+     "sec": 23,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "jmEq-rbOWmM",
+     "title": "정육점 사장님이 몰래 알려준 마트 삼겹살·목살 3초 감별법",
+     "channel": "장바구니 감별사",
+     "views": 1119,
+     "per_day": 169,
+     "sec": 40,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "qGnhuPExsGI",
+     "title": "마트 \"1+1\"이 오히려 비쌀 수 있습니다 #shorts",
+     "channel": "호야네집",
+     "views": 521,
+     "per_day": 100,
+     "sec": 11,
+     "published": "2026-11-24",
+     "hook": "기타"
+    }
+   ],
+   "가스요금": [
+    {
+     "id": "Rh3DCQoHpwQ",
+     "title": "[시사팩트 플러스] 택시·수도·가스까지 요금 줄줄이 인상···커지는 서민 부담",
+     "channel": "뉴스TVCHOSUN",
+     "views": 94729,
+     "per_day": 121075,
+     "sec": 138,
+     "published": "2026-11-29",
+     "hook": "기타"
+    },
+    {
+     "id": "7bLGgHxPkpI",
+     "title": "만약 푸틴이 가스와 원전 우라늄을 끊으면 한국은? #shorts",
+     "channel": "만약만상",
+     "views": 5992,
+     "per_day": 1471,
+     "sec": 60,
+     "published": "2026-11-26",
+     "hook": "질문"
+    },
+    {
+     "id": "amsC-pIUk0o",
+     "title": "\"더 지금 걱정되는 게 뭔지 아세요?\" 전기·가스요금 전망",
+     "channel": "정면돌파 저격 채널",
+     "views": 1493,
+     "per_day": 1366,
+     "sec": 37,
+     "published": "2026-11-29",
+     "hook": "질문"
+    },
+    {
+     "id": "qW3iPzJU31s",
+     "title": "지방 공공요금 인상 우리 지역은 언제?",
+     "channel": "모던 공감",
+     "views": 1128,
+     "per_day": 1126,
+     "sec": 35,
+     "published": "2026-11-29",
+     "hook": "질문"
+    },
+    {
+     "id": "5bLhLknk0Po",
+     "title": "가스 요금을 묻자 장남이 \"몰라도 돼\" [사읽남] #사주 #재혼 #장남",
+     "channel": "사읽남_사주읽어주는남자",
+     "views": 1157,
+     "per_day": 712,
+     "sec": 20,
+     "published": "2026-11-28",
+     "hook": "기타"
+    },
+    {
+     "id": "Qwm9lOC-rLI",
+     "title": "유럽 가스가 끊겼는데 왜 우리 난방비가 올랐을까?",
+     "channel": "째깍상식",
+     "views": 972,
+     "per_day": 594,
+     "sec": 56,
+     "published": "2026-11-28",
+     "hook": "질문"
+    },
+    {
+     "id": "I_rclGNUcTw",
+     "title": "전기요금 고지서, 신청 안 하면 평생 0원인 돈 3가지 #Shorts",
+     "channel": "자취생 머니노트",
+     "views": 1006,
+     "per_day": 383,
+     "sec": 44,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "eUzitZTSBzk",
+     "title": "65세 이상 난방비 그냥 내지 마세요! 도시가스 요금 감면 대상 꼭 확인하세요 #shorts",
+     "channel": "실버로그(Siverlog)",
+     "views": 1041,
+     "per_day": 251,
+     "sec": 40,
+     "published": "2026-11-25",
+     "hook": "기타"
+    },
+    {
+     "id": "VzWdpvgoiro",
+     "title": "이재명 정부도 전기·가스요금 '폭탄 돌리기' 논란… 한전·가스공사 빚 약 250조 원",
+     "channel": "더퍼블릭 THE PUBLIC",
+     "views": 1361,
+     "per_day": 199,
+     "sec": 59,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "BtEOMKviar4",
+     "title": "비어 있다던 일층 가스 요금이 나왔다 [사읽남] #사주 #재혼 #장남",
+     "channel": "사읽남_사주읽어주는남자",
+     "views": 1167,
+     "per_day": 194,
+     "sec": 36,
+     "published": "2026-11-24",
+     "hook": "기타"
+    }
+   ]
+  },
+  "5락실 (게임)": {
+   "웹게임 추천": [
+    {
+     "id": "f7fYE6ao1Ak",
+     "title": "클로드로 만드는 횡스크롤 RPG 웹게임 개발과정 #클로드 #게임 #온라인게임 #ai #모바일게임 #games #게임개발 #gaming #게임추천",
+     "channel": "Pixelia_korea",
+     "views": 1322,
+     "per_day": 2105,
+     "sec": 33,
+     "published": "2026-11-29",
+     "hook": "기타"
+    },
+    {
+     "id": "aiDI29GgnXs",
+     "title": "클로드로 만드는 횡스크롤 RPG 웹게임 개발과정 [대규모 던전 업데이트] #클로드 #게임 #온라인게임 #ai #모바일게임 #games #게임개발 #gaming #게임추천 #인디게임",
+     "channel": "Pixelia_korea",
+     "views": 1237,
+     "per_day": 1971,
+     "sec": 61,
+     "published": "2026-11-29",
+     "hook": "기타"
+    },
+    {
+     "id": "tExKp63fO5Y",
+     "title": "광고에서 보던 그 게임, 진짜로 해 봤다 📺",
+     "channel": "playnapp",
+     "views": 1172,
+     "per_day": 1683,
+     "sec": 20,
+     "published": "2026-11-29",
+     "hook": "기타"
+    },
+    {
+     "id": "2mv4DQelPZI",
+     "title": "개노잼 발꼬락 매니큐어 게임ㅋㅋ #발가락 #게임 #네일아트추천",
+     "channel": "멸치뱃살",
+     "views": 1176,
+     "per_day": 433,
+     "sec": 15,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "I3ayMMSlDKI",
+     "title": "아이 재우고 퇴근 후 몰래 하는 웹게임 🌙 #shorts",
+     "channel": "잿불의 순례자",
+     "views": 542,
+     "per_day": 271,
+     "sec": 15,
+     "published": "2026-11-28",
+     "hook": "기타"
+    },
+    {
+     "id": "aDKa5IMhbmY",
+     "title": "무설치 웹 게임 추천 | 행운의 신",
+     "channel": "겜치볶음밥",
+     "views": 1549,
+     "per_day": 257,
+     "sec": 43,
+     "published": "2026-11-24",
+     "hook": "기타"
+    },
+    {
+     "id": "sGgtudzxe0U",
+     "title": "친구들과 하기 좋은 웹게임 추천",
+     "channel": "파란거북",
+     "views": 834,
+     "per_day": 127,
+     "sec": 79,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "1fC6SAlakac",
+     "title": "❄️온라인마을 TheTown Online❄️ #힐링게임 #게임추천 #webgame #cosygames #freegame",
+     "channel": "온라인마을 TheTown",
+     "views": 311,
+     "per_day": 119,
+     "sec": 40,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "U8A-31R0il8",
+     "title": "회사에서 몰래 하기 딱 좋은 5분 삼국지 웹게임 찾음 ㅋㅋㅋ #shorts #삼국지 #게임추천 #몰컴",
+     "channel": "TomsLabs Studio",
+     "views": 228,
+     "per_day": 92,
+     "sec": 15,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "icPXcZ_Vs5g",
+     "title": "결혼식 하객석에서 몰래 하는 웹게임 💐 #shorts",
+     "channel": "잿불의 순례자",
+     "views": 141,
+     "per_day": 47,
+     "sec": 16,
+     "published": "2026-11-27",
+     "hook": "기타"
+    }
+   ],
+   "밸런스 게임": [
+    {
+     "id": "yIV7W-W1EBk",
+     "title": "[숨고 SKT관] 누구든 100% 고민한다는 밸런스 게임! 그 답은?",
+     "channel": "SK telecom",
+     "views": 2803254,
+     "per_day": 980068,
+     "sec": 50,
+     "published": "2026-11-27",
+     "hook": "질문"
+    },
+    {
+     "id": "tTH313FRr_E",
+     "title": "[숨고 SKT관] 누구든 100% 고민한다는 밸런스 게임! 그 답은?",
+     "channel": "SK telecom",
+     "views": 1614582,
+     "per_day": 564695,
+     "sec": 50,
+     "published": "2026-11-27",
+     "hook": "질문"
+    },
+    {
+     "id": "rgoS03XacSo",
+     "title": "거짓말 못 하기vs비밀 못 지키기",
+     "channel": "민쩌미",
+     "views": 413704,
+     "per_day": 150480,
+     "sec": 82,
+     "published": "2026-11-27",
+     "hook": "비교"
+    },
+    {
+     "id": "IITw4dvLw_g",
+     "title": "골키퍼가 해보는 밸런스 게임",
+     "channel": "끝내기 한방",
+     "views": 53243,
+     "per_day": 42631,
+     "sec": 53,
+     "published": "2026-11-28",
+     "hook": "기타"
+    },
+    {
+     "id": "SR7Ze421GZY",
+     "title": "마크 밸런스 게임",
+     "channel": "백유",
+     "views": 133062,
+     "per_day": 28020,
+     "sec": 38,
+     "published": "2026-11-25",
+     "hook": "기타"
+    },
+    {
+     "id": "MaNm5jfgAos",
+     "title": "[밸런스 게임] 먹으면 초능력이 생기는 모찌! 딱 2개만 먹을 수 있다면? 🍓✨",
+     "channel": "노른자 퀴즈",
+     "views": 44499,
+     "per_day": 25663,
+     "sec": 16,
+     "published": "2026-11-28",
+     "hook": "질문"
+    },
+    {
+     "id": "WwMky4gVyV8",
+     "title": "공유도 기빨린 유인나의 밸런스게임ㅋㅋ",
+     "channel": "눈눈이이",
+     "views": 143581,
+     "per_day": 21286,
+     "sec": 53,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "0WqU6jKg7O0",
+     "title": "마크 치이카와 vs 마크몹 밸런스 게임! 😆",
+     "channel": "하루키",
+     "views": 30013,
+     "per_day": 7746,
+     "sec": 43,
+     "published": "2026-11-26",
+     "hook": "비교"
+    },
+    {
+     "id": "43q8eNvpuiM",
+     "title": "밸런스 게임 레전드 아이돌 TOP3 # #아이돌 # #kpop",
+     "channel": "김로카",
+     "views": 17899,
+     "per_day": 4883,
+     "sec": 34,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "b0UkQneumX0",
+     "title": "자기 별명 중 하나만 고르라는 질문에 페이커의 대답",
+     "channel": "신의 한 수 ",
+     "views": 18074,
+     "per_day": 2661,
+     "sec": 21,
+     "published": "2026-11-23",
+     "hook": "기타"
+    }
+   ],
+   "반응속도 테스트": [
+    {
+     "id": "oPD9MJ88L84",
+     "title": "페이즈 케틀 반응속도",
+     "channel": "롤드비",
+     "views": 1330729,
+     "per_day": 314695,
+     "sec": 11,
+     "published": "2026-11-25",
+     "hook": "기타"
+    },
+    {
+     "id": "fkjJXjrTmNs",
+     "title": "심심해서 반응속도 테스트 하는 텐즈ㅋㅋ (그런데..ㄷㄷ)",
+     "channel": "한설",
+     "views": 428280,
+     "per_day": 101791,
+     "sec": 30,
+     "published": "2026-11-25",
+     "hook": "기타"
+    },
+    {
+     "id": "mgxp94goG7Q",
+     "title": "운동 종목별 반응속도 테스트",
+     "channel": "요약하는남자",
+     "views": 207530,
+     "per_day": 54346,
+     "sec": 11,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "kO3zBJfHdPw",
+     "title": "고양이 반응속도 테스트, 마지막 냥이는 뭔가 다른데?ㅋㅋ",
+     "channel": "한끗발견",
+     "views": 87845,
+     "per_day": 12975,
+     "sec": 18,
+     "published": "2026-11-23",
+     "hook": "질문"
+    },
+    {
+     "id": "zR5s6AYDxWo",
+     "title": "[1분 테스트] 반응속도 테스트! 0.25초 안에 잡을 수 있을까? #쇼츠 #반응속도 #순발력 #건강테스트",
+     "channel": "1분브리핑",
+     "views": 1098,
+     "per_day": 1153,
+     "sec": 47,
+     "published": "2026-11-29",
+     "hook": "질문"
+    },
+    {
+     "id": "Gc59fiW1ohI",
+     "title": "F1 스타트 반응 속도 테스트 #shorts #f1",
+     "channel": "픽핏",
+     "views": 1306,
+     "per_day": 855,
+     "sec": 20,
+     "published": "2026-11-28",
+     "hook": "기타"
+    },
+    {
+     "id": "CdNBY-EwCGg",
+     "title": "고양이 반응 속도 테스트 결과가 ㅋㅋ",
+     "channel": "웃는 카피바라",
+     "views": 4499,
+     "per_day": 788,
+     "sec": 10,
+     "published": "2026-11-24",
+     "hook": "기타"
+    },
+    {
+     "id": "me05d4DJ0vA",
+     "title": "초록 되면 탭! 내 피지컬 나이는? #shorts",
+     "channel": "2WR Labs",
+     "views": 914,
+     "per_day": 522,
+     "sec": 21,
+     "published": "2026-11-28",
+     "hook": "질문"
+    },
+    {
+     "id": "e91T3S0xbgI",
+     "title": "당신의 반응속도는? 📦 연말 택배 알림 반응 속도 테스트 #shorts",
+     "channel": "Quiz Orchard",
+     "views": 143,
+     "per_day": 71,
+     "sec": 17,
+     "published": "2026-11-28",
+     "hook": "질문"
+    },
+    {
+     "id": "Tc3jx7KenTg",
+     "title": "당신의 반응속도는? 📦 연말 택배 알림 반응 속도 테스트 #shorts",
+     "channel": "Quiz Orchard",
+     "views": 96,
+     "per_day": 56,
+     "sec": 17,
+     "published": "2026-11-28",
+     "hook": "질문"
+    }
+   ],
+   "캐주얼 게임": [
+    {
+     "id": "u_jDmED52ww",
+     "title": "😵‍💫 렉 때문에 미쳐버리는 갤럭시2 12스테이지 #roblox #shorts #speedkeyboardescape",
+     "channel": "79포나 이야기",
+     "views": 147080,
+     "per_day": 130824,
+     "sec": 43,
+     "published": "2026-11-29",
+     "hook": "기타"
+    },
+    {
+     "id": "OWcSFqjUNO4",
+     "title": "그냥 치코 나뭇가지 강화하는 영상   #스텔라이브 #유즈하리코  #클리셰 #리코 키리누키  #vtuber #FORGE TAX  #shorts",
+     "channel": "욘사기록실",
+     "views": 491970,
+     "per_day": 125645,
+     "sec": 42,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "f0HyAvBvPLE",
+     "title": "누가 먼저 죽을까요? (2편) #shorts",
+     "channel": "뱁새랑",
+     "views": 58713,
+     "per_day": 38105,
+     "sec": 34,
+     "published": "2026-11-28",
+     "hook": "질문"
+    },
+    {
+     "id": "JrJWKRb51tk",
+     "title": "그는 슬라이딩의 신이야",
+     "channel": "피그캣",
+     "views": 69459,
+     "per_day": 24620,
+     "sec": 11,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "8HZqDidRGfI",
+     "title": "Must Play Mobile Game-Whiteout Survival!🤩 #shorts #gamereviews",
+     "channel": "MohanadPC",
+     "views": 124705,
+     "per_day": 22010,
+     "sec": 60,
+     "published": "2026-11-24",
+     "hook": "기타"
+    },
+    {
+     "id": "C02aaJJRfEQ",
+     "title": "🚀 POTATO MISSING LEVEL 82 — NEXT LEVEL MADNESS! 🥔🔥 #shorts #gaming #potato #minigames",
+     "channel": "Crazy Casual Games",
+     "views": 76868,
+     "per_day": 15930,
+     "sec": 27,
+     "published": "2026-11-25",
+     "hook": "기타"
+    },
+    {
+     "id": "wx83OfEZP5A",
+     "title": "게임에서 1조 벌자마자 날아온 부탁 ㅋㅋ",
+     "channel": "추억여행",
+     "views": 50446,
+     "per_day": 13606,
+     "sec": 49,
+     "published": "2026-11-26",
+     "hook": "기타"
+    },
+    {
+     "id": "-f6T-hP1qj0",
+     "title": "🤯 POTATO MISSING LEVEL 80 IS INSANE! 🥔🔥 #shorts #gaming #minigames #potato",
+     "channel": "Crazy Casual Games",
+     "views": 47072,
+     "per_day": 8064,
+     "sec": 20,
+     "published": "2026-11-24",
+     "hook": "기타"
+    },
+    {
+     "id": "g90Tu0DwpyI",
+     "title": "한때 잘나갔던 모바일 게임 근황은?",
+     "channel": "너굴몬",
+     "views": 53949,
+     "per_day": 7994,
+     "sec": 27,
+     "published": "2026-11-23",
+     "hook": "질문"
+    },
+    {
+     "id": "UC6EQNwDn0w",
+     "title": "계훔 접어서 삭제 공약 #roblox # #게임 #쇼츠 #shorts #로블록스",
+     "channel": "로블일기-Youtuber",
+     "views": 47114,
+     "per_day": 6931,
+     "sec": 32,
+     "published": "2026-11-23",
+     "hook": "기타"
+    }
+   ],
+   "브라우저 게임": [
+    {
+     "id": "NV6JS3vRUlg",
+     "title": "This South Park Flash Game Gets Boring FAST",
+     "channel": "Some Big Kid",
+     "views": 43318,
+     "per_day": 16660,
+     "sec": 15,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "pH0n94956w0",
+     "title": "Brand New Pokemon Browser Game",
+     "channel": "Moopsten",
+     "views": 40846,
+     "per_day": 16622,
+     "sec": 47,
+     "published": "2026-11-27",
+     "hook": "기타"
+    },
+    {
+     "id": "DcWrqe7E0uE",
+     "title": "출시 하루 만에 섭종 선언한 전설의 게임",
+     "channel": "겜덕수",
+     "views": 58046,
+     "per_day": 10295,
+     "sec": 34,
+     "published": "2026-11-24",
+     "hook": "기타"
+    },
+    {
+     "id": "myjfHu2PHhw",
+     "title": "Google Chrome पर GTA 6 कैसे खेलें? बिना Download किए! 🔥",
+     "channel": "GamerSmart",
+     "views": 39080,
+     "per_day": 8425,
+     "sec": 45,
+     "published": "2026-11-25",
+     "hook": "질문"
+    },
+    {
+     "id": "60rw6bEGFaQ",
+     "title": "Moment Before Final Boss 😱 Stick War Legacy",
+     "channel": "CRAZY GAMER FOR YOU",
+     "views": 42611,
+     "per_day": 7443,
+     "sec": 22,
+     "published": "2026-11-24",
+     "hook": "기타"
+    },
+    {
+     "id": "mfKq-D3BAWc",
+     "title": "3 PC Games You Can Play on Mobile Browser! 🤯",
+     "channel": "GAMEBAZZ",
+     "views": 35519,
+     "per_day": 6387,
+     "sec": 24,
+     "published": "2026-11-24",
+     "hook": "기타"
+    },
+    {
+     "id": "O3N94i2aX8c",
+     "title": "sub for more daily games #babushka #dailygame #indiegame #webgame #cozygamer",
+     "channel": "harryponderslive",
+     "views": 33814,
+     "per_day": 5447,
+     "sec": 83,
+     "published": "2026-11-23",
+     "hook": "기타"
+    },
+    {
+     "id": "OkJesKk5GyY",
+     "title": "This Is Insane 💀😭 #shorts #roblox #robloxdev",
+     "channel": "RuleRanked",
+     "views": 21638,
+     "per_day": 4766,
+     "sec": 21,
+     "published": "2026-11-25",
+     "hook": "기타"
+    },
+    {
+     "id": "Hbv2fdjgh0k",
+     "title": "THIS ENDING WAS INSANE 😂💀 #indiegame #indiegames",
+     "channel": "jokergoingwild",
+     "views": 28179,
+     "per_day": 4663,
+     "sec": 62,
+     "published": "2026-11-24",
+     "hook": "기타"
+    },
+    {
+     "id": "YwBRHBMfdVY",
+     "title": "Thats Just Insane 😭💀 #shorts #roblox #robloxdev",
+     "channel": "RuleRanked",
+     "views": 26704,
+     "per_day": 3962,
+     "sec": 20,
+     "published": "2026-11-23",
+     "hook": "기타"
+    }
+   ]
+  }
+ },
+ "google_trends": [
+  "안드레아 바바소리",
+  "혼인",
+  "노시환",
+  "고려아연",
+  "박진만",
+  "골든 스테이트 대 la 클리퍼스",
+  "연합인포맥스",
+  "위장 결혼",
+  "인천광역시의회",
+  "김세진"
+ ]
+}
