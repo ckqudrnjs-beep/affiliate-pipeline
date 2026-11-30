@@ -8836,5 +8836,16 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0146
+ },
+ {
+  "date": "2026-11-30",
+  "job": "shorts",
+  "model": "claude-opus-5-5",
+  "in": 12800,
+  "out": 7171,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0973
  }
 ]
