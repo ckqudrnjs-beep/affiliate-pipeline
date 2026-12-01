@@ -892,8 +892,9 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
         if err := RC.validate(r, pantry):
             raise ValueError(f"레시피 {r['slug']}: {err}")
     (o / "recipe").mkdir(exist_ok=True)
+    haru = RC.load_haru()  # 인스타 하루 릴스 편 ↔ 레시피 (2026-12-01)
     (o / "recipe.html").write_text(page(f"1인분 원가 레시피 | {BRAND}", "김치찌개·제육볶음 같은 한 그릇과 연말 홈파티 메뉴를 재료비로 계산하고 배달보다 얼마나 아끼는지 정리했어요.",
-        RC.list_body(recs, pantry), path="recipe.html"), encoding="utf-8")
+        RC.list_body(recs, pantry, haru), path="recipe.html"), encoding="utf-8")
     # 이번 주 장보기 리스트: 최신 리포트 시세 + 레시피. 리포트가 커밋되면 자동으로 바뀐다. 제휴 링크 없음 (2026-11-17)
     shop_r = SH.latest(reps)
     shop_t = f"이번 주 장보기 리스트 ({SH.week_label(shop_r['date'])})" if shop_r else "이번 주 장보기 리스트"
@@ -902,7 +903,7 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
     for r in recs:
         og = S.og_path("recipe", r["slug"])
         others = [x for x in recs if x is not r]
-        (o / "recipe" / f"{r['slug']}.html").write_text(page(f"{RC.title(r)} | {BRAND}", RC.desc(r), RC.page_body(r, others), root="../",
+        (o / "recipe" / f"{r['slug']}.html").write_text(page(f"{RC.title(r)} | {BRAND}", RC.desc(r), RC.page_body(r, others, haru), root="../",
             path=f"recipe/{r['slug']}.html", ld=RC.ld(r, BASE, og), og=og,
             crumbs=[("1인분 원가 레시피", "recipe.html"), (f"{r['name']} {RC.yield_label(r)}", f"recipe/{r['slug']}.html")]), encoding="utf-8")
     (o / "feed.xml").write_text(S.feed(BASE, BRAND, [n for n in news if not thin_news(n)], arts, recs), encoding="utf-8")  # 색인 제외(얇은) 소식은 RSS에도 안 넣는다(2026-11-17)

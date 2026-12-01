@@ -40,8 +40,55 @@ CSS = """
 .shopbox li:last-child{border-bottom:0}.shopbox a{font-weight:600}.shopbox li span{color:var(--muted);font-size:14px;white-space:nowrap}
 .rlist{list-style:none;padding:0;margin:0}.rlist li{border-bottom:1px solid var(--line);padding:18px 0}
 .rlist a{color:inherit;text-decoration:none;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.harubox{border:1px solid #f0d9c4;background:#fdf6ef;border-radius:14px;padding:4px 18px 10px;margin:22px 0}.harubox h2{margin:12px 0 8px;font-size:20px}
+.harubox p.small{margin:12px 0 0}.harubox ul{margin:6px 0 0;padding-left:20px}.harubox ul.rlist{padding-left:0}
 .rlist b{font:500 20px/1.45 var(--display)}.rlist span{color:var(--muted);font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
 """
+
+
+HARU_FILE = "data/haru_reels.json"
+HARU_NAME = "하루 · 4천 원 저녁"  # 인스타 릴스 계정 이름 (2026-12-01)
+
+
+def load_haru(path: str = HARU_FILE) -> list[dict]:
+    """인스타 릴스 편 ↔ 레시피 짝 (2026-12-01). slug 나 href 가 있는 편만, 최신 편이 위."""
+    f = pathlib.Path(path)
+    if not f.exists():
+        return []
+    eps = json.loads(f.read_text(encoding="utf-8")).get("episodes", [])
+    return sorted((x for x in eps if x.get("slug") or x.get("href")), key=lambda x: -x["ep"])
+
+
+def haru_for(slug: str, eps: list[dict]) -> dict | None:
+    return next((x for x in eps if x.get("slug") == slug and x.get("lines")), None)
+
+
+def haru_box(ep: dict | None) -> str:
+    """레시피 페이지 맨 위: 릴스에서 본 그 방법(넉넉히 끓이기·반 봉씩 등). 가격·링크 없이 생활 요령만."""
+    if not ep:
+        return ""
+    e = html.escape
+    li = "".join(f"<li>{e(s)}</li>" for s in ep["lines"])
+    return (f'<section class="harubox" id="haru"><p class="small">인스타 릴스 \'{e(HARU_NAME)}\'에서 보고 오셨나요?</p>'
+            f'<h2>{e(ep["title"])}</h2><ul>{li}</ul><p class="small">아래 재료·원가·만드는 법은 1인분 기준이에요.</p></section>')
+
+
+def haru_block(recs: list[dict], eps: list[dict]) -> str:
+    """레시피 목록 맨 위: 릴스에 나온 메뉴를 최신 편부터. 프로필 링크로 온 사람이 바로 찾게."""
+    by = {r["slug"]: r for r in recs}
+    e = html.escape
+    items = ""
+    for x in eps:
+        if x.get("slug") in by:
+            r = by[x["slug"]]
+            items += f'<li><a href="recipe/{r["slug"]}.html#haru"><b>{e(x["title"])}</b><span>1인분 {won(r["total"])}</span></a></li>'
+        elif x.get("href", "").startswith("#"):
+            items += f'<li><a href="{e(x["href"])}"><b>{e(x["title"])}</b><span>표로 보기</span></a></li>'
+    if not items:
+        return ""
+    return (f'<section class="harubox" id="reels"><h2>릴스에서 보고 오셨나요?</h2>'
+            f'<p class="small">인스타 \'{e(HARU_NAME)}\' 릴스에 나온 메뉴예요. 최신 편이 위에 있어요.</p>'
+            f'<ul class="rlist">{items}</ul></section>')
 
 
 def won(n: int) -> str:
@@ -139,7 +186,7 @@ def shop_box(rows: list[dict]) -> str:
             f'<ul>{li}</ul></details></section>')
 
 
-def page_body(r: dict, others: list[dict]) -> str:
+def page_body(r: dict, others: list[dict], haru: list[dict] | None = None) -> str:
     e = html.escape
     d = dt.date.fromisoformat(r["date"])
     pd = dt.date.fromisoformat(r["priceDate"])
@@ -172,6 +219,7 @@ def page_body(r: dict, others: list[dict]) -> str:
     return f"""<article class="recipe"><p class="small"><a href="../recipe.html{'#party' if party else ''}">{'연말 홈파티 레시피' if party else '1인분 원가 레시피'}</a></p>
 <h1>{e(title(r))}</h1><p class="meta">{d.year}년 {d.month}월 {d.day}일 · <a href="../about.html">돈 줍는 삼촌</a></p>
 <p class="lede">{e(r["intro"])}</p>
+{haru_box(haru_for(r["slug"], haru or []))}
 {hero}
 <h2>재료와 {yl} 원가</h2>
 <table class="ingtable"><thead><tr><th>재료 ({yl})</th><th class="n">원가</th></tr></thead><tbody>{trs}</tbody>
@@ -198,7 +246,7 @@ def extra_sections(r: dict) -> str:
     return out
 
 
-def list_body(recs: list[dict], pantry: dict[str, dict]) -> str:
+def list_body(recs: list[dict], pantry: dict[str, dict], haru: list[dict] | None = None) -> str:
     e = html.escape
     items = "".join(f'<li><a href="recipe/{r["slug"]}.html"><b>{e(r["name"])}</b><span>1인분 {won(r["total"])} · 배달보다 {won(r["save"])} ↓</span></a></li>'
                     for r in sorted((r for r in recs if not is_party(r)), key=lambda r: -r["save"]))
@@ -208,7 +256,7 @@ def list_body(recs: list[dict], pantry: dict[str, dict]) -> str:
                   for k, p in pantry.items() if k in used)
     pd = max((p["priceDate"] for k, p in pantry.items() if k in used), default="")
     return (f'<article class="recipe"><h1>1인분 원가 레시피</h1><p class="lede">배달 한 번 값이면 며칠을 해 먹습니다. 자주 먹는 한 그릇 메뉴를 '
-            f'1인분 재료비로 계산하고, 배달보다 얼마나 아끼는지 적었어요.</p>{party}<h2>한 그릇 1인분 레시피</h2><ul class="rlist" style="margin-top:20px">{items}</ul>'
+            f'1인분 재료비로 계산하고, 배달보다 얼마나 아끼는지 적었어요.</p>{haru_block(recs, haru or [])}{party}<h2>한 그릇 1인분 레시피</h2><ul class="rlist" style="margin-top:20px">{items}</ul>'
             f'<h2 id="pantry">삼촌 장보기 기준가</h2><p class="small">{pd} 기준 대형마트·온라인 장보기 흔한 가격대예요. 레시피 원가는 이 값으로 계산합니다. 실제 가격은 사는 곳과 시기에 따라 달라요.</p>'
             f'<table class="ingtable"><thead><tr><th>재료</th><th>단위</th><th class="n">가격</th></tr></thead><tbody>{ptr}</tbody></table></article>')
 
