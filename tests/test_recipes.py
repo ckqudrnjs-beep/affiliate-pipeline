@@ -66,3 +66,34 @@ class RecipeTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HaruReelsTest(unittest.TestCase):
+    """인스타 하루 릴스 편 ↔ 레시피 짝 (2026-12-01)."""
+
+    def test_episodes_point_to_real_recipes_without_prices_or_links(self):
+        recs = {r["slug"] for r in RC.load()}
+        eps = RC.load_haru()
+        self.assertGreaterEqual(len(eps), 5)
+        for x in eps:
+            if x.get("slug"):
+                self.assertIn(x["slug"], recs, x["ep"])
+                text = " ".join(x.get("lines", [])) + x["title"]
+                self.assertNotIn("http", text)
+                self.assertNotRegex(text, r"\d+원")  # 가격은 인스타 본문·레시피 표에만
+                for bad in ("노화", "다이어트", "살 빠", "효과"):
+                    self.assertNotIn(bad, text)
+
+    def test_box_and_block_render(self):
+        pantry = RC.load_pantry()
+        recs = RC.load(pantry=pantry)
+        eps = RC.load_haru()
+        by = {r["slug"]: r for r in recs}
+        body = RC.page_body(by["sundubu-jjigae"], [r for r in recs if r["slug"] != "sundubu-jjigae"], eps)
+        self.assertIn('id="haru"', body)
+        self.assertIn("반 봉", body)
+        self.assertNotIn('id="haru"', RC.page_body(by["kimchi-jjigae"], recs, eps))
+        lst = RC.list_body(recs, pantry, eps)
+        self.assertIn('id="reels"', lst)
+        self.assertIn("recipe/tomato-egg-rice.html#haru", lst)
+        self.assertLess(lst.index("recipe/curry-rice.html#haru"), lst.index("recipe/tomato-egg-rice.html#haru"))  # 최신 편이 위
