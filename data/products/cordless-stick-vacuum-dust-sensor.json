@@ -28,12 +28,12 @@
  "coupangPriceDate": "2026-11-11",
  "addedDate": "2026-11-10",
  "aliCode": {
-  "code": "SAS150",
+  "code": "BRG808",
   "type": "amount",
-  "value": "On order over KRW 1095.4 , get KRW 205.40 off",
+  "value": "On order over KRW 1095.4 , get KRW 109.54 off",
   "minSpend": "1095.4",
-  "start": "2026-02-27T19:47:00+09:00",
-  "end": "2026-12-26T22:59:59+09:00",
-  "qty": "116"
+  "start": "2026-11-18T00:00:00+09:00",
+  "end": "2026-12-30T23:59:59+09:00",
+  "qty": "20"
  }
 }
