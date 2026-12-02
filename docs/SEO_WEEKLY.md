@@ -1,4 +1,4 @@
-# 서치콘솔 현황 (2026-12-01 수집, 2026-11-01~2026-11-28)
+# 서치콘솔 현황 (2026-12-03 수집, 2026-11-03~2026-11-30)
 
 자동 생성: python -m pipeline.gsc_stats (읽기 전용). 데이터는 2~3일 늦게 확정된다.
 
@@ -6,8 +6,31 @@
 
 | 사이트 | 클릭 | 노출 | 평균 순위 | 사이트맵 제출 URL |
 |---|---|---|---|---|
+| sc-domain:5raksil.com | 4 | 78 | 11.0 | 79 |
 | sc-domain:don3chon.com | 1 | 38 | 18.2 | 132 |
-| sc-domain:5raksil.com | 4 | 76 | 11.1 | 76 |
+
+## sc-domain:5raksil.com 상위 검색어
+| 검색어 | 클릭 | 노출 | 순위 |
+|---|---|---|---|
+| 락실 | 0 | 8 | 8.6 |
+| 어려운 초성퀴즈 | 0 | 2 | 54.5 |
+| 어려운 초성퀴즈 답 | 0 | 1 | 44.0 |
+| 초성체 | 0 | 1 | 67.0 |
+| 초성퀴즈 어려운거 | 0 | 1 | 46.0 |
+
+## sc-domain:5raksil.com 상위 페이지
+| 페이지 | 클릭 | 노출 | 순위 |
+|---|---|---|---|
+| https://5raksil.com/ | 2 | 6 | 5.5 |
+| https://5raksil.com/en/guide/sky | 1 | 11 | 5.3 |
+| https://5raksil.com/games/pusher | 1 | 1 | 8.0 |
+| http://5raksil.com/ | 0 | 2 | 6.0 |
+| https://5raksil.com/about | 0 | 10 | 11.7 |
+| https://5raksil.com/en/sky | 0 | 12 | 6.1 |
+| https://5raksil.com/games/chosung | 0 | 7 | 26.4 |
+| https://5raksil.com/games/dodge | 0 | 6 | 8.8 |
+| https://5raksil.com/games/hansang | 0 | 5 | 4.6 |
+| https://5raksil.com/games/lasso | 0 | 2 | 6.5 |
 
 ## sc-domain:don3chon.com 상위 검색어
 | 검색어 | 클릭 | 노출 | 순위 |
@@ -36,26 +59,3 @@
 | https://don3chon.com/guide/electric-blanket-vs-mat-bill | 0 | 2 | 36.5 |
 | https://don3chon.com/news | 0 | 2 | 3.0 |
 | https://don3chon.com/news/drop-baseus-ep10-nc-earbuds-2026-11-11 | 0 | 1 | 21.0 |
-
-## sc-domain:5raksil.com 상위 검색어
-| 검색어 | 클릭 | 노출 | 순위 |
-|---|---|---|---|
-| 락실 | 0 | 8 | 8.6 |
-| 어려운 초성퀴즈 | 0 | 2 | 54.5 |
-| 어려운 초성퀴즈 답 | 0 | 1 | 44.0 |
-| 초성체 | 0 | 1 | 67.0 |
-| 초성퀴즈 어려운거 | 0 | 1 | 46.0 |
-
-## sc-domain:5raksil.com 상위 페이지
-| 페이지 | 클릭 | 노출 | 순위 |
-|---|---|---|---|
-| https://5raksil.com/ | 2 | 4 | 5.5 |
-| https://5raksil.com/en/guide/sky | 1 | 11 | 5.3 |
-| https://5raksil.com/games/pusher | 1 | 1 | 8.0 |
-| http://5raksil.com/ | 0 | 2 | 6.0 |
-| https://5raksil.com/about | 0 | 10 | 11.7 |
-| https://5raksil.com/en/sky | 0 | 12 | 6.1 |
-| https://5raksil.com/games/chosung | 0 | 7 | 26.4 |
-| https://5raksil.com/games/dodge | 0 | 6 | 8.8 |
-| https://5raksil.com/games/hansang | 0 | 5 | 4.6 |
-| https://5raksil.com/games/lasso | 0 | 2 | 6.5 |
