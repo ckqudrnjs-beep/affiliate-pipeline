@@ -104,6 +104,8 @@ class QualityGateTest(unittest.TestCase):  # BK 2026-11-20 "품질이 떨어지�
         self.assertTrue(yt.quality_ok(s, {"style": "toon"}))
         self.assertTrue(yt.quality_ok(s, {"engine": "hyperframes"}))
         self.assertTrue(yt.quality_ok(s, {"quality_ok": True}))
+        self.assertTrue(yt.quality_ok({**s, "format": "toon"}, {}))  # 새 동전이 만화 (meta 에 style 없음, 12/2 누락)
+        self.assertFalse(yt.quality_ok({**s, "format": "toon"}, {"quality_ok": False}))
         self.assertFalse(yt.quality_ok(s, {"style": "toon", "quality_ok": False}))
         self.assertTrue(yt.quality_ok({"date": "2026-11-22", "kind": "short"}, {}))  # 게이트 전 편
         self.assertFalse(yt.quality_ok({"date": "2026-11-22", "kind": "short"}, {"style": "toon", "quality_ok": False}))  # 사람이 막은 편은 게이트 전에도

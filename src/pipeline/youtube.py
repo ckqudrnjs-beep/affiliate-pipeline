@@ -414,7 +414,8 @@ def quality_ok(spec: dict, meta: dict) -> bool:
         return True
     if "quality_ok" in meta:
         return bool(meta["quality_ok"])
-    return meta.get("style") == "toon" or meta.get("engine") == "hyperframes"
+    # 12/2부터 새 동전이 만화(spec format toon)는 meta 에 style 이 안 적혀 게이트에 막혔다 (12/2 19:00 편 누락) → spec 으로도 인정
+    return meta.get("style") == "toon" or spec.get("format") == "toon" or meta.get("engine") == "hyperframes"
 
 
 def due_rows(queue: list[dict], log: dict, now: dt.datetime, interval: int, lead: int) -> list[tuple[dict, dt.datetime]]:
