@@ -6,6 +6,8 @@
 점검 항목
 1. 예약 작업(GitHub Actions): 켜져 있는 작업 중 최근 3일 안에 돈 마지막 실행이 실패했는지
 2. 자동 글: don3chon 글(data/articles)이 54시간(이틀에 1편, 11/29) 넘게 안 올라왔는지 (05:13·17:13 자동 글은 GitHub 작업이 아니라서 따로 본다)
+   커밋 시각이 아니라 글의 date(KST, 오늘까지 보이는 글) 기준이다. 미리 넣어 둔 예약 글("scheduled": true)은
+   커밋 없이 그날 빌드부터 보이므로, 커밋 시각으로 보면 거짓 경보가 난다 (12/03 67시간 오경보).
 3. 생활 시세: data/daily 가 30시간 넘게 안 올라왔는지
 4. 사이트: don3chon.com, 5raksil.com 첫 화면과 5락실 서버 기능(API)이 응답하는지
 
@@ -17,14 +19,16 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import pathlib
 import sys
 
 from cf_usage_alert import health as raksil_api, http, telegram
 
-FRESH = [  # (저장소 경로, 최대 몇 시간, 이름)
-    ("data/articles", 54, "don3chon 자동 글"),  # 2026-11-29 이틀에 1편 → 48시간 + 여유
+ARTICLES = ("data/articles", 54, "don3chon 자동 글")  # 2026-11-29 이틀에 1편 → 48시간 + 여유. 글 date 기준
+FRESH = [  # (저장소 경로, 최대 몇 시간, 이름) — 커밋 시각 기준
     ("data/daily", 30, "오늘의 생활 시세"),
 ]
+KST = dt.timezone(dt.timedelta(hours=9))
 SITES = ["https://don3chon.com/", "https://5raksil.com/"]
 BAD = {"failure", "timed_out", "startup_failure"}
 
@@ -64,8 +68,39 @@ def check_workflows(now: dt.datetime) -> list[str]:
     return out
 
 
+def latest_live_article(now: dt.datetime, folder: str = ARTICLES[0]) -> dt.datetime | None:
+    """사이트에 지금 보이는 가장 최근 글의 date(KST 0시). 예약 글은 date 가 오늘 이하일 때만 보인다(articles.load 와 같은 규칙)."""
+    today = now.astimezone(KST).date().isoformat()
+    best = ""
+    root = pathlib.Path(__file__).resolve().parent.parent / folder
+    for f in root.glob("*.json"):
+        try:
+            a = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        d = str(a.get("date", ""))[:10]
+        if a.get("status", "published") != "published" or not d or d > today:
+            continue
+        best = max(best, d)
+    if not best:
+        return None
+    return dt.datetime.fromisoformat(best).replace(tzinfo=KST)
+
+
+def check_articles(now: dt.datetime) -> list[str]:
+    folder, hours, name = ARTICLES
+    t = latest_live_article(now, folder)
+    if t is None:
+        return [f"• {name}: 글 목록을 못 읽었어요."]
+    age = (now - t).total_seconds() / 3600
+    print(f"{name}: 마지막 글 날짜 {t.date()} ({age:.1f}시간 전)")
+    if age > hours:
+        return [f"• {name}이(가) {age:.0f}시간째 안 올라왔어요(기준 {hours}시간, 마지막 글 {t:%m/%d})."]
+    return []
+
+
 def check_fresh(now: dt.datetime) -> list[str]:
-    out = []
+    out = check_articles(now)
     for path, hours, name in FRESH:
         c = gh(f"commits?path={path}&per_page=1")
         if not c:

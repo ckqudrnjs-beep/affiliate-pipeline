@@ -18,7 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: scripts
+          sparse-checkout: |
+            scripts
+            data/articles
       - name: 점검
         env:
           GITHUB_TOKEN: ${{ github.token }}
