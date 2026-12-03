@@ -65,6 +65,12 @@ class CycleBudgetTest(unittest.TestCase):
 
 
 class ToonJobTest(unittest.TestCase):
+    def setUp(self):  # 12/3 BK 삼촌 쇼츠 중단(config) 과 별개로 대본 작업 자체를 검사
+        from unittest import mock
+        p = mock.patch("pipeline.shorts_lock.stopped", return_value=False)
+        p.start()
+        self.addCleanup(p.stop)
+
     def test_toon_writes_top2_with_prompts(self):
         cut = {"screen": "밥솥에서 금화", "caption": "보온 켜 뒀더니", "camera": "fixed camera"}
         v = {"title": "t", "motif": "drip", "frame": "versus", "place": "부엌", "hook": "h", "cuts": [cut] * 4, "number_box": "1년 약 8만 9천 원",

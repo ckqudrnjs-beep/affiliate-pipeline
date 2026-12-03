@@ -503,6 +503,10 @@ def toon(today: dt.date | None = None, n: int = 8, target: dt.date | None = None
     today = today or today_kst()
     info = episodes.info_short(today, target)
     date = info["date"]
+    from .shorts_lock import stopped
+    if stopped("uncle", date):  # BK 12/3 '업로드 중단, 채널 유지' → 다음 편 대본 후보를 만들지 않음
+        print(f"{date} 삼촌 쇼츠 중단 중 (config/shorts_lock.json) → 대본 안 씀")
+        return 0
     out = ROOT / "data/toon/lab" / f"{date}.md"
     if out.exists() or sh("git", "ls-remote", "--heads", "origin", f"auto/toon-{date}", check=False):
         print(f"{date} 후보 이미 있음 (파일 또는 PR)")
