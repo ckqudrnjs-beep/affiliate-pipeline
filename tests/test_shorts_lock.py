@@ -48,8 +48,14 @@ class SokAfterLockTest(unittest.TestCase):
         from pipeline import youtube
         meta = {"style": "toon"}
         self.assertFalse(youtube.quality_ok({"date": "2026-12-13", "format": "toon-sok"}, meta))
-        self.assertTrue(youtube.quality_ok({"date": "2026-12-19", "format": "toon-sok"}, meta))
-        self.assertTrue(youtube.quality_ok({"date": "2026-12-12", "format": "toon"}, meta))
+        from unittest import mock
+        with mock.patch("pipeline.shorts_lock.stopped", return_value=False):  # 중단 전 규칙
+            self.assertTrue(youtube.quality_ok({"date": "2026-12-19", "format": "toon-sok"}, meta))
+            self.assertTrue(youtube.quality_ok({"date": "2026-12-12", "format": "toon"}, meta))
+        # 12/3 BK '업로드 중단, 채널 유지' → 12/3 이후 삼촌 쇼츠는 형식과 상관없이 안 올림
+        self.assertFalse(youtube.quality_ok({"date": "2026-12-04", "format": "toon"}, meta))
+        self.assertFalse(youtube.quality_ok({"date": "2026-12-19", "format": "toon-sok"}, meta))
+        self.assertTrue(youtube.quality_ok({"date": "2026-12-04", "kind": "long"}, meta))
 
     def test_sok_rescheduled_after_lock(self):
         spec = json.loads(pathlib.Path("data/episodes/2026-12-19-sok.json").read_text(encoding="utf-8"))
@@ -59,3 +65,15 @@ class SokAfterLockTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StoppedTest(unittest.TestCase):
+    def test_stopped_from(self):
+        import json, tempfile, pathlib
+        from pipeline.shorts_lock import stopped
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / "lock.json"
+            p.write_text(json.dumps({"uncle": {"stopped_from": "2026-12-03"}}), encoding="utf-8")
+            self.assertFalse(stopped("uncle", "2026-12-02", p))
+            self.assertTrue(stopped("uncle", "2026-12-04", p))
+            self.assertFalse(stopped("5raksil", "2026-12-04", p))

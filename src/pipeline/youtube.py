@@ -408,6 +408,10 @@ def quality_ok(spec: dict, meta: dict) -> bool:
         from .shorts_lock import locked
         if locked("uncle", spec["date"]):
             return False
+    if spec.get("kind", "short") == "short" and spec.get("date"):  # 삼촌 정기 쇼츠 중단 (BK 12/3, config/shorts_lock.json stopped_from)
+        from .shorts_lock import stopped
+        if stopped("uncle", spec["date"]):
+            return False
     if tone_issues(spec, meta):  # 돈 강조 말이 제목·자막에 있으면 안 올림 (11/23)
         return False
     if (spec.get("date") or "") < QUALITY_GATE_FROM or spec.get("kind", "short") != "short":
