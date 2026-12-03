@@ -15,15 +15,16 @@
  "note": "반려동물이나 아이를 휴대폰으로 지켜보는 실내 카메라예요. 2K 화질에 야간 촬영을 지원하고 묶음 옵션이 있어 여러 방에 둘 때 싸요. 판매 1천 5백 개, 긍정 평가 96%예요. 클라우드 저장은 유료일 수 있어요.",
  "check": "1·2·4개 묶음 옵션 가격, 메모리카드 저장 가능 여부, 앱 한국어 지원",
  "commission": 9.5,
- "status": "active",
+ "status": "paused",
  "addedDate": "2026-11-11",
  "aliCode": {
   "code": "NOV1111DEAL2",
   "type": "amount",
-  "value": "On order over KRW 109.5 , get KRW 27.39 off",
-  "minSpend": "109.5",
+  "value": "On order over KRW 108.7 , get KRW 27.20 off",
+  "minSpend": "108.7",
   "start": "2026-10-28T00:00:00+09:00",
   "end": "2026-12-18T23:59:59+09:00",
   "qty": "118"
- }
+ },
+ "pausedDate": "2026-12-04"
 }
