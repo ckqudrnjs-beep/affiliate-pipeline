@@ -1,4 +1,4 @@
-order,slug,title,intro,price_date,synthetic,ad,site,format,ai_note
+order,slug,title,intro,price_date,synthetic,ad,site,format,ai_note,date,comment
 1,baseus-led-desk-lamp,"[광고] 딸깍, 책상 끝까지 밝아지는 2만원대 스탠드","밝기 5~100%, 주변 밝기에 맞춰 자동 조절되는 알루미늄 LED 스탠드 (25,850원)",11/9,
 2,usb-heated-lap-blanket,"[광고] 사무실 무릎 담요, USB로 따뜻하게","보조배터리로도 쓰는 1인용 USB 온열 담요 (21,450원)",11/9,
 3,skit-heater-vs-blanket,"[광고] 온풍기 하루 8시간, 한 달 전기요금 얼마게? (삼촌 vs 조카)","1kW 온풍기 하루 8시간이면 한 달 약 48,000원, 최대 10W USB 담요는 약 480원 (1kWh 약 200원 기준). 영상 속 USB 온열 담요 21,450원",11/9,
@@ -7,3 +7,5 @@ order,slug,title,intro,price_date,synthetic,ad,site,format,ai_note
 20,free-gagyebu,"이번 달 외식비, 예산의 몇 %를 썼을까요?","이번 달 외식비, 예산의 몇 %를 썼을까요?
 동전이 가계부를 무료로 드려요. 고정비는 한 번만 적고 지출은 한 줄씩 적으면, 분류별로 예산을 얼마나 썼는지와 1년 요약이 저절로 정리돼요. 엑셀·구글 시트 모두 되고 회원가입이 없어요. 영상 속 숫자는 예시예요.",,,0,free/gagyebu,guide,동전이 그림은 AI로 만든 동전이 만화 장면에서 오려 왔어요.
 21,free-calendar,"내년 달력, 태블릿에 무료로 넣어 볼까요?","동전이 캘린더(2026년 12월~2027년 12월)를 무료로 드려요. 굿노트 같은 필기 앱에 넣으면 오른쪽 탭으로 달을 넘기고, 날짜를 누르면 그 주 페이지로 가요. 달마다 계절 색과 동전이 장면, 오려 붙이는 스티커가 들어 있어요. 삼성 노트용 달별 파일도 있고 회원가입이 없어요.",,,0,free/calendar,guide,동전이 그림은 AI로 만든 동전이 만화 장면에서 오려 왔어요.
+22,uncle-flow-01-elevator,엘리베이터에 없는 버튼을 누르면 어디로 갈까?,아파트 엘리베이터에 처음 보는 버튼이 생겼어요. 눌렀더니 문이 열릴 때마다 다른 세상이 나와요.,,1,0,,flow,"이 영상은 AI(Google Flow)로 만들었고, 삼촌은 AI 가상 인물이에요.",2026-12-04,"문이 열렸을 때 제일 나가 보고 싶은 곳은 어디였어요? 🛗
+삼촌의 생활 정보는 don3chon.com 에 있어요."

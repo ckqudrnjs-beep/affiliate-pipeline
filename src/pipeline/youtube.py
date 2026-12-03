@@ -101,7 +101,8 @@ def is_ad(row: dict) -> bool:
 # 쇼츠 해시태그: 주제 2개 + #Shorts (3개 넘기지 않음, 2026-11-15 조회수 규칙). 형식은 대본 format.
 HASHTAGS = {"prices": "#장보기 #물가", "basket": "#장보기 #제철", "quiz": "#생활비퀴즈 #물가", "skit-calc": "#전기요금 #생활비", "skit-q": "#살림 #전기요금",
         "skit-recipe": "#집밥 #배달비", "guide": "#살림 #절약", "ox": "#생활비 #절약",
-        "toon": "#동전이 #살림", "toon-sok": "#동전이 #살림"}
+        "toon": "#동전이 #살림", "toon-sok": "#동전이 #살림",
+        "flow": "#엘리베이터 #미스터리"}
 
 
 def tags(row: dict) -> str:
@@ -161,7 +162,14 @@ def first_line(row: dict) -> list[str]:
     return [row["takeaway"].strip()] if row.get("takeaway", "").strip() else []
 
 
+# 2026-12-03 BK '하나를 제대로 만들면…' → 삼촌 1분 Flow 실사 편(format flow): 살림 주제가 아니라 '자세한 계산·정리'·동전이 구독 줄 대신 사이트 한 줄.
+FLOW_SITE_LINE = "삼촌의 생활 정보: https://don3chon.com"
+FLOW_SUB_LINE = "🔔 이상한 엘리베이터 이야기는 계속돼요. 구독해 두면 다음 편 알림이 가요."
+
+
 def build_description(row: dict) -> str:
+    if row.get("format") == "flow" and not is_ad(row):
+        return "\n".join(first_line(row) + [FLOW_SITE_LINE, row["intro"].strip(), FLOW_SUB_LINE, "", ai_line(row), tags(row)])
     if not is_ad(row):
         return "\n".join(first_line(row) + [
             row["intro"].strip(),
@@ -478,6 +486,8 @@ def upload_one(row: dict, slot: dt.datetime, now: dt.datetime, publish_now: bool
     vid = res["id"]
     log[row["slug"]] = {"video_id": vid, "publish_at": slot.isoformat(), "uploaded_at": now.isoformat(timespec="seconds"),
                         "paid_promotion": ok if is_ad(row) else None}
+    if (row.get("comment") or "").strip():  # 편마다 다른 첫 댓글 (first_comment 가 기본 문구 대신 씀)
+        log[row["slug"]]["comment"] = row["comment"].strip()
     LOG.parent.mkdir(parents=True, exist_ok=True)
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if ok:
