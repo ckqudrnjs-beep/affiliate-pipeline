@@ -1,4 +1,4 @@
-# 서치콘솔 현황 (2026-12-03 수집, 2026-11-03~2026-11-30)
+# 서치콘솔 현황 (2026-12-04 수집, 2026-11-04~2026-12-01)
 
 자동 생성: python -m pipeline.gsc_stats (읽기 전용). 데이터는 2~3일 늦게 확정된다.
 
@@ -6,7 +6,7 @@
 
 | 사이트 | 클릭 | 노출 | 평균 순위 | 사이트맵 제출 URL |
 |---|---|---|---|---|
-| sc-domain:5raksil.com | 4 | 78 | 11.0 | 79 |
+| sc-domain:5raksil.com | 4 | 79 | 10.9 | 79 |
 | sc-domain:don3chon.com | 1 | 38 | 18.2 | 132 |
 
 ## sc-domain:5raksil.com 상위 검색어
@@ -21,7 +21,7 @@
 ## sc-domain:5raksil.com 상위 페이지
 | 페이지 | 클릭 | 노출 | 순위 |
 |---|---|---|---|
-| https://5raksil.com/ | 2 | 6 | 5.5 |
+| https://5raksil.com/ | 2 | 7 | 5.0 |
 | https://5raksil.com/en/guide/sky | 1 | 11 | 5.3 |
 | https://5raksil.com/games/pusher | 1 | 1 | 8.0 |
 | http://5raksil.com/ | 0 | 2 | 6.0 |
