@@ -88,7 +88,7 @@ def targets(now: dt.datetime, root: pathlib.Path = pathlib.Path(".")) -> list[tu
 
     for row in _load(root / "data/youtube/uploaded.json").values():
         if isinstance(row, dict):
-            add("uncle", row.get("video_id"), _when(row.get("publish_at")), TEXT["uncle"])
+            add("uncle", row.get("video_id"), _when(row.get("publish_at")), row.get("comment") or TEXT["uncle"])
     for k, row in _load(root / "data/youtube/raksil_uploaded.json").items():
         if isinstance(row, dict) and len(k) == 10 and k[:4].isdigit():  # 날짜 키 = 17:00 밸런스 쇼츠
             at = dt.datetime.combine(dt.date.fromisoformat(k), dt.time(17), KST)
