@@ -1282,7 +1282,11 @@ def load_en_guides() -> list[dict]:
 
 
 # 내용 없는 화면(관리자·로그인 성격)과 사용자 글 화면에는 애드센스 코드를 넣지 않는다(애드센스 정책: 게시자 콘텐츠 없는 화면 광고 금지, 2026-11-20).
-NO_ADS_PATHS = {"admin", "board", "profile"}
+NO_ADS_PATHS = {"admin", "board", "profile", "rank", "archive", "bonus"}
+# 2026-12-04 애드센스 거절 후: 하루 한 문제씩 자동으로 생기는 밸런스 질문 페이지(q/*, 78개·본문 거의 같은 틀)와
+# 순위·목록·출석 화면은 게시자 글이 적어 광고 코드를 뺀다. 페이지·주소는 그대로(이미 noindex).
+def no_ads(path: str) -> bool:
+    return path in NO_ADS_PATHS or path.startswith("q/")
 
 
 def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None, og=None):
@@ -1293,7 +1297,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
     if re.fullmatch(r"[0-9a-f]{32}", kkey):
         kakao = ('<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.2/kakao.min.js" crossorigin="anonymous"></script>'
                  f'<script>try{{Kakao.init("{kkey}")}}catch(e){{}}</script>')
-    pub = pub_id(cfg) if path not in NO_ADS_PATHS else ""
+    pub = pub_id(cfg) if not no_ads(path) else ""
     if pub:
         head += (f'<meta name="google-adsense-account" content="ca-{pub}"><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-{pub}" crossorigin="anonymous"></script>')
     verify = ""  # 검색엔진 확인 태그는 <head> 맨 앞에 둔다(긴 CSS 뒤에 있으면 일부 봇이 못 읽음).
@@ -1308,7 +1312,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
         head += f'<link rel="alternate" hreflang="ko" href="{esc(url)}"><link rel="alternate" hreflang="en" href="{esc(b0 + "/" + EN_ALT[path])}">'
     for x in jsonld or []:
         head += '<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>"
-    ad = ad_slot(cfg) if path not in NO_ADS_PATHS else ""
+    ad = ad_slot(cfg) if not no_ads(path) else ""
     body = body.replace("<!--AD-->", ad)
     yt_foot = f'<a href="{esc(yt_url(cfg))}" target="_blank" rel="noopener">유튜브</a>' if yt_url(cfg) else ""
     if 'class="ad" data-m=' in body:

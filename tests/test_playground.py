@@ -77,14 +77,15 @@ class PlaygroundTest(unittest.TestCase):
 
     def test_adfit_then_adsense(self):
         d = self._build({"adfitUnit": "DAN-test1", "adfitUnitPc": "DAN-test2"})
-        t = (d / "q" / "20261112-1.html").read_text(encoding="utf-8")
+        t = (d / "games" / "spot.html").read_text(encoding="utf-8")
         self.assertIn('data-m="DAN-test1"', t); self.assertIn("daumcdn.net/kas/static/ba.min.js", t); self.assertIn("<small>광고</small>", t)
         d = self._build({"adsensePublisherId": "ca-pub-123", "adsenseSlot": "999", "adfitUnit": "DAN-test1"})
         t = (d / "games" / "spot.html").read_text(encoding="utf-8")
         self.assertIn('data-ad-client="ca-pub-123"', t); self.assertIn('data-ad-slot="999"', t); self.assertNotIn("ca-ca-", t)
         self.assertIn("pub-123, DIRECT", (d / "ads.txt").read_text(encoding="utf-8"))
         # 관리자·게시판·프로필(내용 없는 화면·사용자 글)엔 광고 코드 없음 (2026-11-20)
-        for f in ("admin.html", "board.html", "profile.html"):
+        # 2026-12-04 애드센스 거절 후: 같은 틀의 질문 페이지·얇은 화면(rank·archive·bonus)도 광고 코드 없음
+        for f in ("admin.html", "board.html", "profile.html", "q/20261112-1.html", "rank.html", "archive.html", "bonus.html"):
             t = (d / f).read_text(encoding="utf-8")
             self.assertNotIn("adsbygoogle", t, f); self.assertNotIn('class="ad"', t, f)
 
