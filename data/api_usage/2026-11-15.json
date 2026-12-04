@@ -10508,5 +10508,15 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0014
+ },
+ {
+  "date": "2026-12-04",
+  "job": "early",
+  "model": "claude-sonnet-5-5",
+  "in": 7395,
+  "out": 166,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0164
  }
 ]
