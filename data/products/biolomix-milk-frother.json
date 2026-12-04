@@ -16,5 +16,6 @@
  "check": "전원 220V·플러그 호환, 용량, 세척 방법(분리 가능 여부)",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-11"
+ "addedDate": "2026-11-11",
+ "missingDays": 1
 }

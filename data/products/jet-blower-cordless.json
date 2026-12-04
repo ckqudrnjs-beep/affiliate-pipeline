@@ -16,5 +16,6 @@
  "check": "옵션별 구성(흡입 노즐 포함 여부), 배터리 용량, 비상 전원 기능 실제 지원 여부",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "missingDays": 1
 }

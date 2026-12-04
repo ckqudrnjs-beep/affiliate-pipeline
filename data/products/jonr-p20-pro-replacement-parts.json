@@ -16,5 +16,6 @@
  "check": "내 청소기가 P20 Pro인지(다른 기종 호환 여부), 옵션별 구성품과 개수",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-24"
+ "addedDate": "2026-11-24",
+ "missingDays": 1
 }

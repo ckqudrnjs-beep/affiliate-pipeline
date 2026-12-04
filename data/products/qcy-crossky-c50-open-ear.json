@@ -16,5 +16,6 @@
  "check": "착용감(귀 크기), 통화 마이크 품질 후기, 방수 등급",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "missingDays": 1
 }

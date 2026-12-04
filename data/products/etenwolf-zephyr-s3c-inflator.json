@@ -16,5 +16,6 @@
  "check": "자전거 프레스타 밸브 어댑터 포함 여부, 차량 타이어 기준 충전 시간, 충전 단자",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "missingDays": 1
 }

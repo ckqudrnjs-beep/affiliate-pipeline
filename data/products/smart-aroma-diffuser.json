@@ -16,5 +16,6 @@
  "check": "전용 오일 규격, 전원(220V 어댑터), 소음",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-11"
+ "addedDate": "2026-11-11",
+ "missingDays": 1
 }

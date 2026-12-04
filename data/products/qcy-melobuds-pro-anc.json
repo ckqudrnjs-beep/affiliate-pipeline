@@ -16,5 +16,6 @@
  "check": "LDAC 지원 기종인지, 블루투스 버전, 앱 지원",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "missingDays": 1
 }
