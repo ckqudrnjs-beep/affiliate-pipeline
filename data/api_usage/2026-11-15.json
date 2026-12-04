@@ -10298,5 +10298,205 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.004
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 4972,
+  "out": 215,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0121
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2883,
+  "out": 247,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0082
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-opus-5-5",
+  "in": 5816,
+  "out": 3887,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.101
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2918,
+  "out": 218,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.008
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2912,
+  "out": 339,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0092
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2889,
+  "out": 254,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0083
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-opus-5-5",
+  "in": 6771,
+  "out": 3589,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0989
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2910,
+  "out": 259,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0084
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2905,
+  "out": 266,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0085
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2888,
+  "out": 289,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0087
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-opus-5-5",
+  "in": 7169,
+  "out": 3301,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0947
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2912,
+  "out": 310,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0089
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2899,
+  "out": 339,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0092
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2913,
+  "out": 226,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0081
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 4961,
+  "out": 200,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0119
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2857,
+  "out": 321,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0089
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 4970,
+  "out": 208,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.012
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2873,
+  "out": 279,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0085
+ },
+ {
+  "date": "2026-12-04",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 5222,
+  "out": 197,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0124
+ },
+ {
+  "date": "2026-12-04",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 956,
+  "out": 307,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.005
  }
 ]
