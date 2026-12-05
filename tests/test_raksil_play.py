@@ -115,7 +115,7 @@ class PlayWiring(unittest.TestCase):
 
     def test_build_wires_beacon_and_admin(self):
         b = (PG / "build.py").read_text(encoding="utf-8")
-        self.assertIn("{VISIT_JS}{GAMEPLAY_JS}</script>", b)
+        self.assertIn("{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>", b)  # 들어온 경로(src.js)도 같은 곳에
         self.assertEqual(b.count("{VISIT_JS}</script>"), 0)  # 방문자 신호가 있는 곳엔 게임 신호도
         self.assertGreaterEqual(b.count("window.nrPlay&&nrPlay(g)"), 2)  # 한국어·영어 Bonus.played
         a = (PG / "functions/api/admin.js").read_text(encoding="utf-8")
