@@ -101,6 +101,18 @@ class PlayWiring(unittest.TestCase):
             if (d / "meta.json").exists():
                 self.assertRegex(d.name, pat, f"{d.name}: 게임별 이용자 수(play.js SLUG)에 안 맞는 이름")
 
+    def test_every_game_reports_round_end(self):
+        # 판 수·아이디별 기록은 게임이 판 끝을 알려야 잡힌다(Bonus.played / submitScore / nrPlay). 본체가 다른 파일이면 여기에 적는다.
+        extra = {"duel": PG / "static/duel-app/game.js"}
+        pat = re.compile(r"played\(|submitScore\(|nrPlay\(")
+        for d in (PG / "games").iterdir():
+            if not (d / "meta.json").exists():
+                continue
+            src = (d / "game.js").read_text(encoding="utf-8") if (d / "game.js").exists() else ""
+            if d.name in extra:
+                src += extra[d.name].read_text(encoding="utf-8")
+            self.assertRegex(src, pat, f"{d.name}: 판이 끝날 때 Bonus.played·submitScore·nrPlay 중 하나를 불러야 판 수가 잡혀요")
+
     def test_build_wires_beacon_and_admin(self):
         b = (PG / "build.py").read_text(encoding="utf-8")
         self.assertIn("{VISIT_JS}{GAMEPLAY_JS}</script>", b)

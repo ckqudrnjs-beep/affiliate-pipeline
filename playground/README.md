@@ -196,7 +196,7 @@
 ## 게임별 이용자 수 누적 (관리자 전용, 2026-12-05)
 - 공통 스크립트(build.py `GAMEPLAY_JS`, `VISIT_JS` 바로 뒤): `/games/<slug>`(영어판 `/en/<slug>`)를 1.5초 이상 연 브라우저가 게임마다 하루 1번 `POST /api/play?k=o&g=<slug>`, 한 판이 끝나면(Bonus.played → `nrPlay`) `k=p`(같은 게임 3초 안 중복은 안 보냄). 5raksil.com 에서만, 관리자 기기(localStorage `nr_dev`)·자동화 브라우저 제외.
 - 서버 `functions/api/play.js`: (IP+게임+날짜+VOTE_SALT) 해시 16자리와 그 사람 오늘 판 수(최대 300)만 `gplay` 에 그날 하루, 지난날은 `game_daily(day, game, users, players, plays)` 로 접고 해시 삭제. 이 표가 계속 쌓이는 기록(지우지 않음).
-- **새 게임은 할 일 없음**: 게임 목록을 서버에 적지 않고 slug(영문 소문자·숫자 2~11자, tests/test_raksil_play.py 가 검사)를 그대로 센다. 이상한 이름은 하루 60개 게임까지만 받음. 판 수는 게임이 판 끝에 `Bonus.played` 또는 `submitScore` 를 불러야 잡힌다(이용자 수는 부르지 않아도 잡힘).
+- **새 게임은 할 일 없음**: 게임 목록을 서버에 적지 않고 slug(영문 소문자·숫자 2~11자, tests/test_raksil_play.py 가 검사)를 그대로 센다. 이상한 이름은 하루 60개 게임까지만 받음. 판 수는 게임이 판 끝에 `Bonus.played`·`submitScore`·`nrPlay(slug, 점수)` 중 하나를 불러야 잡힌다(이용자 수는 부르지 않아도 잡힘, tests/test_raksil_play.py 가 모든 게임을 검사). 끝이 없는 키우기·RPG(몽글숲 `mongle`, 끊어진 하늘 `sky`)는 게임을 연 번 = 1판, 네온 듀얼은 iframe 본체(static/duel-app/game.js endMatch)가 부모 `nrPlay('duel', 이긴 라운드)` 를 부른다.
 - 보기: /admin '🎮 게임별 이용자' — 오늘·어제·최근 7일·30일·전체, 게임 이름을 누르면 날짜별. 7일 이상은 날마다 센 숫자의 합. 숫자는 배포한 날부터(그 전 기록 없음).
 - 아이디별 기록(BK 12/5 '아이디 날짜 등' → '프로필 별명별로 남기기'): 프로필이 있는 사람이 판을 끝내면 `k=p` 본문에 `{c: 복구 코드, s: 점수}`(submitScore 가 부르면 점수, Bonus.played 만이면 0; 같은 판 두 호출은 0.5초 안에 묶음). 서버는 코드를 프로필 해시로 바꿔 프로필이 있을 때만 `pgame(h, game, day, nick, n, best)` 에 쌓음(지우지 않음). 프로필 삭제 때 같이 삭제, 복구 코드 재발급 때 h 이동. /admin '🪪 아이디별 게임 기록'(게임·기간 고르기, 별명 누르면 날짜별). 개인정보처리방침 3장에 안내.
 
