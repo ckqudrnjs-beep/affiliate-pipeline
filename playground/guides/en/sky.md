@@ -3,12 +3,20 @@ title: Broken Sky Guide: Stat Builds, Enchant Odds and All 6 Difficulty Tiers
 description: What the four stats in Broken Sky (open beta) actually do, safe enchanting to weapon +6 and armor +4 with the success odds above that, the multipliers for all six difficulty tiers from Normal to Great Wind, the chapter route and the daily routine.
 game: sky
 ko: sky
-updated: 2026-11-16
+updated: 2026-12-05
 ---
 ## If you're just starting
 Broken Sky is an isometric action RPG that runs in your browser. You mend the broken bridges between sinking sky islands, travel through seven chapters to the ending, and after that you farm gear on harder difficulty tiers and on Drifting Isles. The game is in open beta, so rules and numbers can still change. When they do, this guide gets updated with them. Every number below is read straight from the game's code, not guessed from play.
 
 There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering Blade** cuts fast and parries, the **Windcaller** throws wind and lightning, the **Trapper** keeps distance with a crossbow and traps, and the **Bellringer** rings a bell for shockwaves and echo clones. If this is your first run, the Shieldkeeper is the most forgiving. If you'd rather fight from range, try the Trapper or the Windcaller.
+
+### Help that keeps you on track
+- A new character gets a short guide in the middle of the screen (1/4 to 4/4) for the first minute: move, attack, use a skill, then go to the elder.
+- When your current goal is off screen, a red arrow at the edge of the screen points to it and shows how many tiles away it is.
+- If you have no quest yet, open the quest window (J, or "Quests" in the menu) and tap "🧭 Take me to" to walk straight to the person who has one.
+- Gold and items that drop close to you are pulled in on their own. This stops when your bag is full.
+- When your life drops below 30%, the edges of the screen pulse red. That's your cue to drink a tea.
+- If your progress can't be saved (for example when browser storage is full), a warning appears. On the title screen, "New game (erases save)" has to be tapped twice before it erases an existing save.
 
 ## The four stats and where to put points
 Each level gives you 5 points to spend however you like. This is what one point in each stat does:
