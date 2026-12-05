@@ -1,6 +1,7 @@
 """5락실 주간 롱폼 '주간 챌린지' (시험, BK 2026-11-21 17:55).
 
-주 1편 3분 남짓. 나레이션 없음(BGM만). 가상 인물(회색 후드 애니풍, Kling)이 앞·중간·뒤에 나오고,
+주 1편 3분 남짓. 12/5 BK '진행에 대해 생생하게 음성' → config voice=true 면 AI 해설 음성(pipeline.raksil_voice, Supertonic)을
+라운드마다 진행 기록에 맞춰 입히고 자막을 띄운다(11/21 '나레이션 없음'을 대체). 음성을 못 만들면 예전처럼 BGM만. 가상 인물(회색 후드 애니풍, Kling)이 앞·중간·뒤에 나오고,
 가운데는 **실제 게임 녹화**(scripts/game_rec.js 봇 플레이)만 쓴다. Kling 으로 게임 화면을 만들지 않는다.
 
 - 인물 클립은 게임 쇼츠와 같은 풀(config/raksil_kling.json, media/kling/*.mp4)을 돌려 쓴다 → 크레딧 0.
@@ -173,12 +174,12 @@ def mmss(t: float) -> str:
     return f"{int(t) // 60}:{int(t) % 60:02d}"
 
 
-def description_of(p: dict, chapters: list[tuple[float, str]]) -> str:
+def description_of(p: dict, chapters: list[tuple[float, str]], voice: bool = False) -> str:
     lines = [f"5락실 주간 챌린지 #{p['no']} — {p['theme']}, 무료 웹게임 4개를 연속으로 도전합니다.",
              "게임 화면은 모두 5락실 실제 플레이 녹화예요(자동 플레이). 기록 숫자도 그 판의 실제 기록입니다.",
              "", "▶ 설치 없이 바로 플레이: https://5raksil.com/?ref=yt-long", ""]
     lines += [f"{mmss(t)} {name}" for t, name in chapters]
-    lines += ["", "캐릭터 장면은 AI(Kling)로 만든 애니메이션이에요.", "매주 다른 게임 4종으로 돌아와요.",
+    lines += ["", "캐릭터 장면은 AI(Kling)로 만든 애니메이션이에요."] + (["해설은 AI 음성이에요(진행 기록 숫자는 실제 값)."] if voice else []) + ["매주 다른 게임 4종으로 돌아와요.",
               "", "#5락실 #웹게임 #무료게임 #게임챌린지"]
     return "\n".join(lines)
 
@@ -288,14 +289,39 @@ def seg_still(out: pathlib.Path, im, t: float) -> None:
     _ff("-loop", "1", "-i", p, "-t", t, "-vf", f"fps=30,fade=in:0:8,fade=out:st={t - 0.25}:d=0.25", *ENC, out)
 
 
-def seg_round(out: pathlib.Path, rec: pathlib.Path, start: int, secs: float, bg, st) -> None:
+def seg_round(out: pathlib.Path, rec: pathlib.Path, start: int, secs: float, bg, st, cues: list[dict] | None = None) -> None:
+    """cues = 해설 자막 [{t, end, text}] (오른쪽 패널 아래, 기록 도장이 뜨는 마지막 2.5초 전까지)."""
     bp, sp = out.with_suffix(".bg.png"), out.with_suffix(".st.png"); bg.save(bp); st.save(sp)
+    caps = []
+    for k, c in enumerate(cues or []):
+        if c["t"] >= secs - 2.5:
+            continue
+        cp = out.with_suffix(f".cap{k:02d}.png"); _caption(c["text"]).save(cp)
+        caps.append((cp, {**c, "end": min(c["end"], secs - 2.6)}))
+    flt = ("[1:v]scale=608:1010:force_original_aspect_ratio=decrease,setsar=1[g];"
+           "[0:v][g]overlay=x=180+(608-w)/2:y=35+(1010-h)/2:shortest=1[v];"
+           f"[v][2:v]overlay=0:0:enable='gte(t,{secs - 2.5})'[o0]")
+    cur = "o0"
+    for k, (_, c) in enumerate(caps):
+        flt += f";[{cur}][{3 + k}:v]overlay=0:0:enable='between(t,{c['t']:.2f},{c['end'] + 0.2:.2f})'[o{k + 1}]"
+        cur = f"o{k + 1}"
     _ff("-loop", "1", "-i", bp, "-framerate", "30", "-start_number", start, "-i", rec / "f%05d.jpg", "-loop", "1", "-i", sp,
-        "-filter_complex",
-        "[1:v]scale=608:1010:force_original_aspect_ratio=decrease,setsar=1[g];"
-        "[0:v][g]overlay=x=180+(608-w)/2:y=35+(1010-h)/2:shortest=1[v];"
-        f"[v][2:v]overlay=0:0:enable='gte(t,{secs - 2.5})'[o]",
-        "-map", "[o]", "-t", secs, *ENC, out)
+        *sum((["-loop", "1", "-i", cp] for cp, _ in caps), []),
+        "-filter_complex", flt, "-map", f"[{cur}]", "-t", secs, *ENC, out)
+
+
+def _caption(text: str):
+    """오른쪽 패널 아래 해설 자막 (투명 1920x1080)."""
+    from PIL import Image, ImageDraw
+    from .raksil_voice import wrap
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
+    f = _font(48, True)
+    rows = wrap(text, f, 900)[:2]
+    y0 = 1050 - 30 - 62 * len(rows)
+    dr.rounded_rectangle([880, y0, 1860, 1050], 24, fill=(14, 8, 40, 225), outline=CYAN + (255,), width=4)
+    for k, r in enumerate(rows):
+        _t(dr, (1370, y0 + 15 + 62 * k + 31), r, f, WHITE, "mm", 2)
+    return im
 
 
 def dur(p: pathlib.Path) -> float:
@@ -342,34 +368,64 @@ def render(p: dict, rec_root: pathlib.Path, out_dir: pathlib.Path = OUT) -> dict
     pay = s["pay"]
     results = [x["result"] for x in rounds]
     parts: list[tuple[pathlib.Path, str | None]] = []
+    voice_on = bool(load(CFG, {}).get("voice")) and _voice_ready()
+    narr: dict[int, object] = {}   # 부분 번호 → 해설 음성(float32, 그 부분 시작 기준)
+    said: list[str] = []
 
     def add(name, label=None):
         parts.append((tmp / f"{len(parts):02d}-{name}.mp4", label))
         return parts[-1][0]
 
-    seg_clip(add("intro", "인트로"), pathlib.Path(s["file"]), s.get("ss", 0.3), max(3.0, s.get("t", 2.2) + 0.8),
+    def speak(lines: list[str] | list[dict], secs: float) -> list[dict]:
+        """방금 add 한 부분에 해설을 붙인다. 문자열 목록이면 0초부터 차례로."""
+        if not voice_on:
+            return []
+        from .raksil_voice import voice_track
+        if lines and isinstance(lines[0], str):
+            lines = [{"t": 0.1 + i * 0.1, "text": s} for i, s in enumerate(lines)]
+        try:
+            buf, placed = voice_track(lines, secs)
+        except Exception as e:  # noqa: BLE001
+            print(f"해설 음성 실패(이 부분은 BGM만): {e}", file=sys.stderr)
+            return []
+        narr[len(parts) - 1] = buf
+        said.extend(c["text"] for c in placed)
+        return placed
+
+    t_intro = max(3.0, s.get("t", 2.2) + 0.8)
+    seg_clip(add("intro", "인트로"), pathlib.Path(s["file"]), s.get("ss", 0.3), t_intro,
              side([(p["theme"], YEL), ("4게임 연속?", WHITE)], [("5락실", 58, True, WHITE), (f"주간 챌린지 #{p['no']}", 58, True, CYAN)]))
+    speak([f"{p['theme']} 딱 한 판씩, 4게임 갑니다!"], t_intro)
     seg_still(add("title"), card([(f"5락실 주간 챌린지 #{p['no']}", 110, False, YEL),
                                   ("4게임 연속 도전, 끝까지 가 볼까?", 64, True, WHITE)], 0), 3.0)
+    speak([f"5락실 주간 챌린지 {p['no']}편이에요."], 3.0)
     for i, g in enumerate(rounds):
         h = p.get("hook")
         if h and i == len(rounds) - 1:  # 마지막 라운드 앞: 리액션 훅 ('헉' 컷)
             seg_clip(add("hook"), pathlib.Path(h["file"]), h.get("ss", 1.0), max(2.0, h.get("t", 2.0)),
                      side([("마지막 라운드!", YEL)], [("여기서 기록 깨면", 54, True, WHITE), ("이번 주 최고", 54, True, CYAN)]))
+            speak(["벌써 마지막 라운드!"], max(2.0, h.get("t", 2.0)))
         seg_still(add(f"c{i}", f"ROUND {i + 1} {g['name']}"),
                   card([(f"ROUND {i + 1}", 140, False, WHITE), (g["name"], 96, False, YEL),
                         ("미션  " + g["mission_text"], 56, True, CYAN)], i), 2.5)
-        seg_round(add(f"r{i}"), rec_root / g["slug"], g["start"], g["secs"], panel(p, i, results), stamp(i, g["result"]))
+        speak([f"라운드 {i + 1}, {g['name']}!"], 2.5)
+        rp = add(f"r{i}")
+        cues = speak(_round_script(g, rec_root / g["slug"]), g["secs"]) if voice_on else []
+        seg_round(rp, rec_root / g["slug"], g["start"], g["secs"], panel(p, i, results), stamp(i, g["result"]), cues)
         if i == 1:
             seg_clip(add("mid"), pathlib.Path(pay["file"]), pay.get("ss", 3.0), max(2.0, pay.get("t", 1.8)),
                      side([("절반 왔다!", YEL)], [("집중하다 보니...", 54, True, WHITE), ("벌써 이렇게 됐다", 54, True, CYAN)]))
+            speak(["벌써 절반 왔어요!"], max(2.0, pay.get("t", 1.8)))
     seg_clip(add("outro", "이번 주 기록"), pathlib.Path(r["file"]), max(0.0, r.get("ss", 0.8) - 1.0), 4.5, _ending_overlay(rounds))
+    speak(["이번 주 기록이에요. 이 기록, 넘을 수 있어요?"], 4.5)
     seg_still(add("end"), card([("다음 주엔 다른 게임 4종", 96, False, WHITE), ("5raksil.com", 130, False, YEL),
                                 ("너의 기록을 남겨 줘", 60, True, CYAN)]), 5.0)
-    chapters, t = [], 0.0
+    speak(["4게임 모두 5락실에서 무료로 해 볼 수 있어요. 다음 주에 또 만나요!"], 5.0)
+    chapters, t, starts = [], 0.0, []
     for f, label in parts:
         if label:
             chapters.append((t, label))
+        starts.append(t)
         t += dur(f)
     lst = tmp / "list.txt"; lst.write_text("".join(f"file '{f.resolve()}'\n" for f, _ in parts), encoding="utf-8")
     video = tmp / "video.mp4"
@@ -378,9 +434,22 @@ def render(p: dict, rec_root: pathlib.Path, out_dir: pathlib.Path = OUT) -> dict
     tracks = sorted(BGM.glob("*.mp3"))
     a, b = tracks[_seed(dt.date.fromisoformat(p["date"]), "a") % len(tracks)], tracks[(_seed(dt.date.fromisoformat(p["date"]), "a") + 1) % len(tracks)]
     final = out_dir / f"{p['date']}-long.mp4"
-    _ff("-i", video, "-i", a, "-i", b, "-i", a, "-filter_complex",
-        f"[1:a][2:a]acrossfade=d=3[m];[m][3:a]acrossfade=d=3[n];[n]volume=0.8,atrim=0:{total},afade=t=out:st={total - 3}:d=3[x]",
-        "-map", "0:v", "-map", "[x]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", final)
+    if narr:  # 해설 음성 + BGM(작게, 말할 때 더 줄임)
+        import numpy as np
+        from .raksil_voice import SR, write_wav
+        vb = np.zeros(int(total * SR) + SR, dtype=np.float32)
+        for k, buf in narr.items():
+            i0 = int(starts[k] * SR); j = min(len(vb), i0 + len(buf)); vb[i0:j] += buf[: j - i0]
+        vw = tmp / "voice.wav"; write_wav(vb[: int(total * SR)], vw)
+        _ff("-i", video, "-i", vw, "-i", a, "-i", b, "-i", a, "-filter_complex",
+            f"[2:a][3:a]acrossfade=d=3[m];[m][4:a]acrossfade=d=3[n];[n]volume=0.22,atrim=0:{total},afade=t=out:st={total - 3}:d=3,aformat=channel_layouts=stereo[bg];"
+            "[1:a]aformat=channel_layouts=stereo,asplit[v][sc];[bg][sc]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[bd];"
+            "[v][bd]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[x]",
+            "-map", "0:v", "-map", "[x]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-shortest", final)
+    else:
+        _ff("-i", video, "-i", a, "-i", b, "-i", a, "-filter_complex",
+            f"[1:a][2:a]acrossfade=d=3[m];[m][3:a]acrossfade=d=3[n];[n]volume=0.8,atrim=0:{total},afade=t=out:st={total - 3}:d=3[x]",
+            "-map", "0:v", "-map", "[x]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", final)
     face = tmp / "face.jpg"
     try:
         _ff("-ss", r.get("ss", 0.8) + 1.0, "-i", r["file"], "-frames:v", "1", face)
@@ -389,12 +458,31 @@ def render(p: dict, rec_root: pathlib.Path, out_dir: pathlib.Path = OUT) -> dict
     thumb = out_dir / f"{p['date']}-long.jpg"
     thumbnail(p, rec_root, thumb, face)
     meta = {"date": p["date"], "no": p["no"], "file": str(final), "thumb": str(thumb), "title": title_of(p),
-            "description": description_of(p, chapters), "games": [g["slug"] for g in rounds], "results": results,
+            "description": description_of(p, chapters, bool(narr)), "voice": bool(narr), "said": said, "games": [g["slug"] for g in rounds], "results": results,
             "situ": s["id"], "react": r["id"], "hook": (p.get("hook") or {}).get("id", ""), "secs": round(total, 1),
-            "realistic": bool(s.get("realistic") or r.get("realistic"))}
+            "realistic": bool(s.get("realistic") or r.get("realistic") or narr)}
     (out_dir / f"{p['date']}-long.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"만듦 {final} ({mmss(total)})")
     return meta
+
+
+def _voice_ready() -> bool:
+    try:
+        import supertonic  # noqa: F401
+        return True
+    except Exception:  # noqa: BLE001
+        print("supertonic 없음 → 해설 없이 BGM만", file=sys.stderr)
+        return False
+
+
+def _round_script(g: dict, rec: pathlib.Path) -> list[dict]:
+    from .raksil_voice import game_info, script_for
+    try:
+        info = {**game_info(g["slug"]), **{k: g[k] for k in ("name",) if k in g}}
+        return script_for(info, rec, g["start"], g["secs"], "long")
+    except Exception as e:  # noqa: BLE001
+        print(f"라운드 대본 실패 {g['slug']}: {e}", file=sys.stderr)
+        return []
 
 
 def _ending_overlay(rounds: list[dict]):

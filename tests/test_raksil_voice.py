@@ -1,0 +1,60 @@
+"""5락실 해설 음성 (pipeline.raksil_voice): 사건 뽑기·대본 검사·규칙 대본. 음성·영상 만들기는 검사하지 않는다."""
+import unittest
+
+from pipeline import raksil_voice as v
+
+TL = [{"f": i * 15, "floors": i, "score": i * 20, "combo": i if i < 6 else 0, "mode": "play"} for i in range(60)]
+TL += [{"f": 900 + i * 15, "floors": 60, "score": 1200, "combo": 0, "mode": "over"} for i in range(10)]
+
+
+class Moments(unittest.TestCase):
+    def test_start_end_last(self):
+        ev = v.moments(TL)
+        kinds = [e["kind"] for e in ev]
+        self.assertEqual(kinds[0], "start")
+        self.assertEqual(kinds[-1], "last")
+        self.assertEqual(kinds.count("end"), 1)
+        self.assertTrue(all(ev[i]["t"] <= ev[i + 1]["t"] for i in range(len(ev) - 1)))
+
+    def test_window_is_relative(self):
+        ev = v.moments(TL, start=300, end=600)
+        self.assertEqual(ev[0]["t"], 0.0)
+        self.assertLessEqual(ev[-1]["t"], 10.0)
+
+    def test_thinned(self):
+        ev = v.moments(TL)
+        mids = [e for e in ev if e["kind"] not in ("start", "end", "last")]
+        self.assertTrue(all(b["t"] - a["t"] >= 1.2 for a, b in zip(mids, mids[1:])))
+
+
+class Check(unittest.TestCase):
+    def test_drops_made_up_numbers_and_banned(self):
+        allowed = v.numbers_in(TL)
+        lines = [{"t": 0, "text": "시작해요!"}, {"t": 3, "text": "벌써 12층이에요!"}, {"t": 6, "text": "999층 신기록!"},
+                 {"t": 9, "text": "지금 할인 중이에요"}, {"t": 12, "text": "5락실에서 무료로 해 봐요."}]
+        out = [x["text"] for x in v.check_script(lines, 20, allowed)]
+        self.assertIn("벌써 12층이에요!", out)
+        self.assertNotIn("999층 신기록!", out)
+        self.assertNotIn("지금 할인 중이에요", out)
+        self.assertIn("5락실에서 무료로 해 봐요.", out)
+
+    def test_marks_allowed(self):
+        ev = [{"t": 1, "kind": "score", "mark": 3800, "state": {}}]
+        self.assertIn(3800, v.numbers_in([], ev))
+
+    def test_too_close_lines_dropped(self):
+        out = v.check_script([{"t": 0, "text": "가요"}, {"t": 0.3, "text": "와"}, {"t": 2, "text": "좋아요"}], 10, set())
+        self.assertEqual([x["text"] for x in out], ["가요", "좋아요"])
+
+
+class Speakable(unittest.TestCase):
+    def test_numbers_read_in_korean(self):
+        self.assertEqual(v.speakable("41층에서 끝!"), "사십일 층에서 끝!")
+        self.assertEqual(v.speakable("3,871점"), "삼천팔백칠십일 점")
+        self.assertEqual(v.speakable("별 3개, 4번째 봉투"), "별 세 개, 네 번째 봉투")
+        self.assertEqual(v.speakable("5락실에서 무료"), "오락실에서 무료")
+        self.assertNotRegex(v.speakable("1,200원과 20번째와 675점"), r"\d")
+
+
+if __name__ == "__main__":
+    unittest.main()
