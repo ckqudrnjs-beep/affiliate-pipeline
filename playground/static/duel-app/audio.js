@@ -91,6 +91,103 @@ window.FPS_AUDIO = (() => {
     src.stop(t + safeDur + 0.005);
   }
 
+  // 5락실 총소리(BK 12/5 '총 발사 사운드가 다 다르게 사실감있게'): 총마다 한 번만 소리 파형을 직접 만들어 두고(녹음 파일 없음),
+  // 쏠 때는 그 파형을 살짝 다른 높이로 재생 + 공간 울림(잔향)을 더한다.
+  // 층: ① 초음속 탄의 '딱' 충격파(소총·레일건) ② 화약 폭발 '쾅'(총마다 길이·밝기 다름) ③ 가슴을 치는 저음 ④ 총몸 금속 울림
+  //     ⑤ 노리쇠·슬라이드·펌프 같은 기계음(총마다 시점 다름) ⑥ 가스·메아리 꼬리
+  const GUN = {
+    pulse:    { crack: 0.7, crackMs: 0.5, blast: 0.9,  bTau: 0.018, bFc: 2600, thump: 0.55, f0: 170, f1: 55, tTau: 0.030, ring: [[1850, 0.05, 0.035]], mech: [[0.045, 2800, 0.16, 0.006]], tail: 0.22, tlTau: 0.12, tlFc: 900, len: 0.55 },
+    ak47:     { crack: 0.85, crackMs: 0.7, blast: 1.05, bTau: 0.028, bFc: 1650, thump: 0.8, f0: 125, f1: 40, tTau: 0.045, ring: [[1250, 0.06, 0.05]], mech: [[0.052, 1600, 0.22, 0.008], [0.075, 2300, 0.10, 0.005]], tail: 0.34, tlTau: 0.18, tlFc: 700, len: 0.7 },
+    m4:       { crack: 0.95, crackMs: 0.45, blast: 0.85, bTau: 0.015, bFc: 3300, thump: 0.5, f0: 190, f1: 62, tTau: 0.024, ring: [[920, 0.09, 0.05], [2600, 0.04, 0.02]], mech: [[0.038, 3400, 0.12, 0.005]], tail: 0.2, tlTau: 0.11, tlFc: 1000, len: 0.5 },
+    uzi:      { crack: 0,    crackMs: 0,   blast: 0.75, bTau: 0.009, bFc: 3600, thump: 0.38, f0: 260, f1: 110, tTau: 0.015, ring: [[3100, 0.03, 0.025]], mech: [[0.024, 3800, 0.14, 0.004]], tail: 0.15, tlTau: 0.07, tlFc: 1300, len: 0.32 },
+    sniper:   { crack: 1.0,  crackMs: 0.95, blast: 1.15, bTau: 0.045, bFc: 1300, thump: 1.0, f0: 95, f1: 27, tTau: 0.09, ring: [[640, 0.12, 0.06]], mech: [[0.58, 1500, 0.22, 0.012], [0.72, 2200, 0.2, 0.01]], tail: 0.48, tlTau: 0.6, tlFc: 480, len: 1.4 },
+    shotgun:  { crack: 0,    crackMs: 0,   blast: 1.2,  bTau: 0.04, bFc: 1150, thump: 1.0, f0: 82, f1: 30, tTau: 0.07, ring: [[420, 0.1, 0.05]], mech: [[0.34, 1500, 0.24, 0.02], [0.45, 2300, 0.22, 0.014]], tail: 0.42, tlTau: 0.3, tlFc: 620, len: 0.75 },
+    pistol:   { crack: 0,    crackMs: 0,   blast: 0.8,  bTau: 0.012, bFc: 3000, thump: 0.45, f0: 225, f1: 80, tTau: 0.018, ring: [[2700, 0.04, 0.03]], mech: [[0.03, 3200, 0.16, 0.004]], tail: 0.17, tlTau: 0.09, tlFc: 1100, len: 0.35 },
+    revolver: { crack: 0.35, crackMs: 0.6, blast: 1.1,  bTau: 0.03, bFc: 2000, thump: 0.8, f0: 140, f1: 40, tTau: 0.05, ring: [[2400, 0.08, 0.08], [3700, 0.04, 0.05]], mech: [[0.2, 2600, 0.06, 0.004]], tail: 0.36, tlTau: 0.26, tlFc: 760, len: 0.75 },
+  };
+  const gunBufs = {};
+  let reverb = null, reverbIn = null;
+  function makeGunBuffer(c, P) {
+    const sr = c.sampleRate, n = Math.floor(sr * P.len), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    // ② 화약 폭발: 1ms 안에 솟고 지수로 줄어드는 소음, 한 번 걸러서 밝기 조절(낮은 Fc = 묵직)
+    const a = Math.exp(-2 * Math.PI * P.bFc / sr), aT = Math.exp(-2 * Math.PI * P.tlFc / sr);
+    let lp = 0, lp2 = 0, lt = 0, ph = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / sr, w = Math.random() * 2 - 1;
+      const atk = Math.min(1, t / 0.0006);
+      lp = a * lp + (1 - a) * w; lp2 = a * lp2 + (1 - a) * lp;
+      let v = P.blast * atk * Math.exp(-t / P.bTau) * (lp * 2.2 + (w - lp) * 0.35);
+      // ③ 저음 '쿵': 주파수가 내려가는 사인
+      const f = P.f1 + (P.f0 - P.f1) * Math.exp(-t / (P.tTau * 0.7));
+      ph += 2 * Math.PI * f / sr;
+      v += P.thump * atk * Math.exp(-t / P.tTau) * Math.sin(ph);
+      // ⑥ 가스·메아리 꼬리
+      lt = aT * lt + (1 - aT) * w;
+      v += P.tail * Math.min(1, t / 0.01) * Math.exp(-t / P.tlTau) * lt * 2.5;
+      // ④ 총몸 금속 울림
+      for (const [rf, rTau, rA] of P.ring) v += rA * Math.exp(-t / rTau) * Math.sin(2 * Math.PI * rf * t) * atk;
+      d[i] = v;
+    }
+    // ① 초음속 충격파: 짧은 N자 파형(+ → −)
+    if (P.crack > 0) {
+      const cn = Math.max(4, Math.floor(sr * P.crackMs / 1000));
+      for (let i = 0; i < cn; i++) d[i] += P.crack * 1.4 * (1 - 2 * i / cn);
+    }
+    // ⑤ 기계음: 짧게 울리는 금속 딸깍(공진 사인 + 소음)
+    for (const [at, mf, mA, mTau] of P.mech) {
+      const s0 = Math.floor(at * sr), ml = Math.floor(sr * mTau * 6);
+      for (let i = 0; i < ml && s0 + i < n; i++) {
+        const t = i / sr, e = Math.exp(-t / mTau);
+        d[s0 + i] += mA * e * (Math.sin(2 * Math.PI * mf * t) * 0.7 + (Math.random() * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * mf * 1.53 * t) * 0.3);
+      }
+    }
+    // 끝 20ms 부드럽게, 최대값 맞추기
+    let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i]));
+    const norm = 0.95 / (pk || 1), fade = Math.floor(sr * 0.02);
+    for (let i = 0; i < n; i++) d[i] *= norm * (i > n - fade ? (n - i) / fade : 1);
+    return buf;
+  }
+  function ensureReverb(c) {
+    if (reverb) return reverbIn;
+    // 야외 경기장 잔향: 1.3초 동안 줄어드는 양쪽(스테레오) 소음, 높은 소리는 빨리 사라짐
+    const sr = c.sampleRate, n = Math.floor(sr * 1.3), ir = c.createBuffer(2, n, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch); let l = 0;
+      for (let i = 0; i < n; i++) {
+        const t = i / sr, k = Math.exp(-2 * Math.PI * (5000 * Math.exp(-t * 3) + 400) / sr);
+        l = k * l + (1 - k) * (Math.random() * 2 - 1);
+        d[i] = (t < 0.012 ? 0 : 1) * l * Math.exp(-t / 0.32) * 1.6;
+      }
+    }
+    reverb = c.createConvolver(); reverb.buffer = ir;
+    reverbIn = c.createGain(); reverbIn.gain.value = 0.26;
+    reverbIn.connect(reverb); reverb.connect(masterGain);
+    return reverbIn;
+  }
+  // dist: 0 = 내 총, >0 = 다른 사람 총(멀수록 작고 먹먹하게, 잔향 비율은 커짐)
+  function playGun(id, dist = 0) {
+    const c = ensure(); const P = GUN[id];
+    if (!c || !masterGain || !P) return false;
+    if (!gunBufs[id]) gunBufs[id] = makeGunBuffer(c, P);
+    const t = c.currentTime;
+    const src = c.createBufferSource(); src.buffer = gunBufs[id];
+    src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    const g = c.createGain();
+    const far = Math.max(0, dist);
+    g.gain.value = (far ? 0.85 / (1 + far / 9) : 0.62);
+    let out = src;
+    if (far > 0) {
+      const lp = c.createBiquadFilter(); lp.type = "lowpass";
+      lp.frequency.value = Math.max(900, 16000 / (1 + far / 10));
+      src.connect(lp); out = lp;
+    }
+    out.connect(g); g.connect(masterGain);
+    const rs = c.createGain(); rs.gain.value = far ? Math.min(1.6, 0.8 + far / 40) * g.gain.value : 0.75;
+    out.connect(rs); rs.connect(ensureReverb(c));
+    src.start(t); src.stop(t + gunBufs[id].duration + 0.01);
+    return true;
+  }
+
   function punch(startFreq, endFreq, dur, type = "triangle", vol = 0.16, delay = 0) {
     const c = ensure();
     if (!c || !masterGain) return;
@@ -146,8 +243,10 @@ window.FPS_AUDIO = (() => {
     stopBgm() {
       if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
     },
+    shootAt(weaponId, dist) { playGun(weaponId, Math.max(1, dist || 1)); },
     shoot(weaponId) {
       const jitter = 0.96 + Math.random() * 0.08;
+      if (playGun(weaponId)) return;   // 총은 새 소리(GUN 표). 활·얼음총·칼·주먹·수류탄은 아래 소리 그대로
       if (weaponId === "pulse") {
         // Punchy Tactical Rifle Crack + Chamber Thump + Mechanical Bolt
         noiseBurst(0.018, 4600 * jitter, "highpass", 0.9, 0.32);
