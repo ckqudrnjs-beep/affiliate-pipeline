@@ -2579,6 +2579,7 @@
   function updateMobileUI() {
     const mc = document.getElementById("mobile-controls");
     if (mc) mc.classList.toggle("hidden", !isMobileActive());
+    document.body.classList.toggle("nd-mobile", isMobileActive());
   }
 
   function requestLock() {
