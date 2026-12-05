@@ -1802,6 +1802,8 @@
     lastMatchXp = won ? 140 : 60;
     rewardClaimed = false;
     addXp(lastMatchXp);
+    // 5락실 게임별 판 수·아이디별 기록(2026-12-05 BK): 사이트 안(iframe)에서 돌 때만 부모 페이지에 한 판 끝을 알림. 점수 = 이긴 라운드 수
+    try { const P = window.parent; if (P !== window && typeof P.nrPlay === "function") P.nrPlay("duel", allyWins); } catch (e) {}
     if (won) {
       career.wins++;
       recordMissionProgress("win");
