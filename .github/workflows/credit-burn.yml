@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "all 또는 하나만: boost / drafts / review / thin / raksilq / toon-2026-12-08 …"
+        description: "all 또는 하나만: fix / raksilrev / drafts / raksilq / faq"
         required: true
         default: all
       reuse:
@@ -31,8 +31,8 @@ jobs:
       fail-fast: false
       max-parallel: 5
       matrix:
-        task: [boost, drafts, review, thin, raksilq,
-               toon-2026-12-08, toon-2026-12-10, toon-2026-12-12, toon-2026-12-14, toon-2026-12-16, toon-2026-12-18]
+        # 12/5 두 번째 묶음(BK '12월 14일 이전에 활용'): 11/28 작업(boost·review·thin·toon)은 끝나서 목록에서 뺌(코드는 남김, only 로는 안 돎)
+        task: [fix, raksilrev, drafts, raksilq, faq]
     concurrency:
       group: credit-burn-${{ matrix.task }}
       cancel-in-progress: false
@@ -59,6 +59,11 @@ jobs:
           TASK: ${{ matrix.task }}
           REUSE_DRAFTS: ${{ inputs.reuse_drafts }}
           REUSE: ${{ inputs.reuse }}
+          DRAFT_N: "15"
+          DRAFT_LABEL: "1월"
+          RAKSIL_FROM: "2027-01-01"
+          RAKSIL_TO: "2027-01-31"
+          RAKSIL_SEASON: "1월 새해·새해 다짐·설 연휴 준비·겨울방학·한파·눈"
         run: |
           if [ "${{ inputs.only }}" != "all" ] && [ "${{ inputs.only }}" != "$TASK" ]; then echo "건너뜀"; exit 0; fi
           case "$TASK" in toon-*) ;; *) if [ -n "$REUSE" ]; then export "REUSE_${TASK^^}=$REUSE"; fi ;; esac
