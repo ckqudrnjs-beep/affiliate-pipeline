@@ -47,7 +47,8 @@ CAP_USD = 95.0          # 회차 전체 상한 (100달러 중 5달러 여유)
 # 11/28 BK '남은 크레딧 최대한, 12/1 전에': toon 15→25(12월 빈 편 후보 미리), 묶음 작업(credit_burn) 상한 추가
 # 12/5 BK 두 번째 묶음(남은 45달러): fix·raksilrev·faq 추가, drafts 10→16(1월분)
 JOB_CAP = {"fix": 14.0, "raksilrev": 9.0, "faq": 2.0, "toon": 25.0, "boost": 15.0, "drafts": 16.0, "review": 6.0, "thin": 6.0, "raksilq": 5.0,
-           "titles": 8.0, "adsense": 12.0, "shorts": 6.0, "naver": 8.0, "check": 3.0, "raksil": 12.0, "early": 1.0, "english": 2.0, "polish": 95.0}
+           "titles": 8.0, "adsense": 12.0, "shorts": 6.0, "naver": 8.0, "check": 3.0, "raksil": 12.0, "early": 1.0, "english": 2.0, "raksilvoice": 3.0, "polish": 95.0}
+# 12/5 raksilvoice: 5락실 해설 음성 대본 (pipeline.raksil_voice, Sonnet + 장면 사진, 한 편 약 2~3센트)
 # 11/29 english: 5락실·BEEKAY SONGS 영어 제목·설명 (pipeline.yt_english, Sonnet 한 편 약 0.005달러)
 # 작업별 하루 상한 (11/27: raksil 회차 5달러가 11/22·11/24 다시 만들기 몇 번에 거의 다 써져 12일 만에 바닥 → 그날 편이 채점 못 해 쉼).
 # 하루에 쓰는 돈을 막아 회차 끝까지 매일 채점할 돈이 남게 한다. 다시 만들기 등 특별한 날만 CLAUDE_DAY_CAP_<JOB> 로 올린다.
