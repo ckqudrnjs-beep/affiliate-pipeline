@@ -932,3 +932,14 @@ body.nd-mobile #m-btn-ads { position: fixed; left: 120px; bottom: 26px; width: 5
 #nd-boom-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 55%, rgba(255, 236, 190, 0.95), rgba(255, 150, 60, 0.55) 45%, rgba(120, 40, 10, 0) 80%); mix-blend-mode: screen; }
 #nd-boom-flash.go { animation: ndBoomFlash 0.38s ease-out forwards; }
 @keyframes ndBoomFlash { from { opacity: var(--o, 0.4); } to { opacity: 0; } }
+
+/* 5락실 공개방 목록 (12/5) */
+.room-pub-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; flex-wrap: wrap; }
+.room-pub-toggle { display: flex; gap: 6px; align-items: center; font-size: 0.8rem; color: #e2e8f0; cursor: pointer; }
+.room-pub-toggle input { width: 18px; height: 18px; accent-color: #38bdf8; }
+.room-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.room-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); }
+.room-row-name { font-weight: 700; color: #f8fafc; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-row-meta { font-size: 0.74rem; color: #94a3b8; white-space: nowrap; }
+.room-row-join { padding: 5px 12px; }
+.room-pub-head .opt-btn, .room-row .room-row-join { flex: 0 0 auto; width: auto; min-width: 0; }

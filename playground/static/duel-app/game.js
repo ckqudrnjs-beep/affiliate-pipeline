@@ -17,8 +17,8 @@
   const WEAPONS = {
     pulse: { id: "pulse", name: "PULSE AR", slot: 1, dmg: 24, headMult: 1.0, rpm: 560, mag: 28, reload: 1.3, spread: 0.015, pellets: 1, range: 120, color: 0x38bdf8, auto: true, recZ: 0.14, recRot: 0.16, recPitch: 0.026, recYaw: 0.012 },
     ak47: { id: "ak47", name: "VOLT RIFLE", slot: 1, dmg: 33, headMult: 1.0, rpm: 460, mag: 30, reload: 1.45, spread: 0.020, pellets: 1, range: 130, color: 0xf59e0b, auto: true, recZ: 0.22, recRot: 0.26, recPitch: 0.044, recYaw: 0.022 },
-    m4: { id: "m4", name: "ARC CARBINE", slot: 1, dmg: 25, headMult: 1.0, rpm: 620, mag: 30, reload: 1.25, spread: 0.011, pellets: 1, range: 125, color: 0x60a5fa, auto: true, recZ: 0.12, recRot: 0.14, recPitch: 0.022, recYaw: 0.009 },
-    uzi: { id: "uzi", name: "STORM SMG", slot: 1, dmg: 11, headMult: 1.0, rpm: 640, mag: 32, reload: 1.2, spread: 0.036, pellets: 1, range: 60, color: 0x34d399, auto: true, recZ: 0.14, recRot: 0.18, recPitch: 0.032, recYaw: 0.028 },
+    m4: { id: "m4", name: "ARC CARBINE", slot: 1, dmg: 24, headMult: 1.0, rpm: 620, mag: 30, reload: 1.25, spread: 0.011, pellets: 1, range: 125, color: 0x60a5fa, auto: true, recZ: 0.12, recRot: 0.14, recPitch: 0.022, recYaw: 0.009 },
+    uzi: { id: "uzi", name: "STORM SMG", slot: 1, dmg: 15, headMult: 1.0, rpm: 640, mag: 32, reload: 1.2, spread: 0.036, pellets: 1, range: 60, color: 0x34d399, auto: true, recZ: 0.14, recRot: 0.18, recPitch: 0.032, recYaw: 0.028 },
     sniper: { id: "sniper", name: "VOLT RAILGUN", slot: 1, dmg: 78, headMult: 2.0, rpm: 58, mag: 5, reload: 1.8, spread: 0.001, pellets: 1, range: 180, color: 0xa855f7, auto: false, recZ: 0.36, recRot: 0.48, recPitch: 0.095, recYaw: 0.012 },
     bow: { id: "bow", name: "ENERGY BOW", slot: 1, dmg: 68, headMult: 1.0, rpm: 85, mag: 1, reload: 0.72, spread: 0.002, pellets: 1, range: 140, color: 0x22c55e, auto: false, recZ: 0.08, recRot: 0.09, recPitch: 0.01, recYaw: 0.002 },
     icegun: { id: "icegun", name: "CRYO FROST", slot: 1, dmg: 20, headMult: 1.0, rpm: 240, mag: 16, reload: 1.35, spread: 0.014, pellets: 1, range: 95, color: 0x7dd3fc, auto: true, freeze: 2.5, recZ: 0.09, recRot: 0.07, recPitch: 0.008, recYaw: 0.003 },
@@ -27,7 +27,7 @@
     revolver: { id: "revolver", name: "HEAVY REVOLVER", slot: 2, dmg: 34, headMult: 1.0, rpm: 140, mag: 6, reload: 1.35, spread: 0.007, pellets: 1, range: 95, color: 0xfbbf24, auto: false, recZ: 0.22, recRot: 0.28, recPitch: 0.045, recYaw: 0.008 },
     katana: { id: "katana", name: "NEON KATANA", slot: 3, dmg: 60, headMult: 1.0, rpm: 140, mag: 1, reload: 0, spread: 0, pellets: 1, range: 4.8, color: 0xfacc15, auto: false, melee: true, recZ: 0.05, recRot: 0.05, recPitch: 0, recYaw: 0 },
     fist: { id: "fist", name: "POWER FIST", slot: 3, dmg: 45, headMult: 1.0, rpm: 220, mag: 1, reload: 0, spread: 0, pellets: 1, range: 3.6, color: 0xf97316, auto: true, melee: true, recZ: 0.08, recRot: 0.06, recPitch: 0.01, recYaw: 0 },
-    frag: { id: "frag", name: "FRAG CORE", slot: 4, dmg: 80, headMult: 1.0, rpm: 60, mag: 1, reload: 0, spread: 0, pellets: 1, range: 40, color: 0xfb4966, auto: false, grenade: true, recZ: 0.05, recRot: 0.05, recPitch: 0, recYaw: 0 }
+    frag: { id: "frag", name: "FRAG CORE", slot: 4, dmg: 80, headMult: 1.0, rpm: 60, mag: 3, reload: 0, spread: 0, pellets: 1, range: 40, color: 0xfb4966, auto: false, grenade: true, recZ: 0.05, recRot: 0.05, recPitch: 0, recYaw: 0 }
   };
 
   const DIFF_CFG = {
@@ -98,6 +98,14 @@
   const INSPECT_DURATION = 2.4;
   let reloadProgress = 0;
   let grenadeWindup = 0;
+  const FRAG_MAX = 3, FRAG_RECHARGE = 8;   // 수류탄 최대 3개, 8초마다 1개 충전
+  let fragCharge = 0;
+  function updateFragCharge(dt) {
+    if (!player.ammo || player.ammo.frag == null) return;
+    if (player.ammo.frag >= FRAG_MAX) { fragCharge = 0; return; }
+    fragCharge += dt;
+    if (fragCharge >= FRAG_RECHARGE) { fragCharge = 0; player.ammo.frag += 1; updateHUD(); }
+  }
   let grenadeFollow = 0;
   let landDip = 0;
   let strafeTilt = 0;
@@ -878,6 +886,7 @@
 
     buildArena(cfg.map);
     startRound();
+    if (publicRoom && net.isHost) pubClose();   // 경기 중에는 공개방 목록에서 뺌(끝나고 로비로 오면 다시 올라감)
     // 5락실: 방장 신호로 시작하는 참가자도 휴대폰 버튼이 뜨게(전에는 시작 버튼을 직접 누른 사람만)
     updateMobileUI();
     requestLock();
@@ -903,6 +912,7 @@
     player.slotIdx = 0;
     player.ammo = {};
     player.slots.forEach(w => { player.ammo[w.id] = w.mag; });
+    player.ammo.frag = 1; fragCharge = 0;   // 수류탄: 라운드마다 1개로 시작, 8초마다 1개씩 최대 3개(BK 12/5)
     buildWeaponViewModel(player.slots[0].id, player.slots[0].color);
 
     // Clear old bots & remote meshes
@@ -1161,11 +1171,6 @@
     buildWeaponViewModel(w.id, w.color);
     updateHUD();
     if (w.id === "bow" && player.ammo.bow === 0) setTimeout(reloadWeapon, 90);
-    if (w.grenade) {
-      setTimeout(() => {
-        if (inMatch && roundActive) { player.ammo.frag = 1; updateHUD(); }
-      }, 8000);
-    }
   }
 
   function triggerInspect() {
@@ -1211,9 +1216,6 @@
         if (!inMatch || !player.alive) return;
         throwGrenade();
         grenadeFollow = 1.0; // Follow-through snap
-        setTimeout(() => {
-          if (inMatch && roundActive) { player.ammo.frag = 1; updateHUD(); }
-        }, 8000);
       }, 150);
       updateHUD();
       return;
@@ -1289,7 +1291,7 @@
         let dmg = Math.round(w.dmg * (isHead ? w.headMult : 1));
         if (w.id === "shotgun") {
           const dist = hit.distance;
-          const distMult = dist <= 8 ? 1.6 : (dist <= 18 ? 1.1 : 0.55);
+          const distMult = dist <= 8 ? 1.6 : (dist <= 18 ? 0.85 : 0.55);   // 8~18m: 8알 다 맞아도 96 → 한 방 안 됨
           dmg = Math.round(dmg * distMult);
         }
         if (hitBot && hitBot.alive) {
@@ -1325,7 +1327,7 @@
 
       if (!w.melee) {
         spawnTracer(muzzleWorld, endPoint, myTracerColor(w.color));
-        if (p < 3) sendNetMessage({ type: "tracer", s: muzzleWorld.toArray(), e: endPoint.toArray(), color: myTracerColor(w.color) });
+        if (p < 3) sendNetMessage({ type: "tracer", s: muzzleWorld.toArray(), e: endPoint.toArray(), color: myTracerColor(w.color), ...(p === 0 ? { w: w.id } : {}) });
       }
     }
 
@@ -1336,11 +1338,6 @@
 
     updateHUD();
     if (w.id === "bow" && player.ammo.bow === 0) setTimeout(reloadWeapon, 90);
-    if (w.grenade) {
-      setTimeout(() => {
-        if (inMatch && roundActive) { player.ammo.frag = 1; updateHUD(); }
-      }, 8000);
-    }
   }
 
   // Fixed-Size Ring-Buffer VFX Object Pools (Zero GC spikes & zero material leaks at 60FPS)
@@ -2272,6 +2269,7 @@
           const spreadAim = aim.clone().add(new THREE.Vector3((Math.random() - 0.5) * dCfg.acc, (Math.random() - 0.5) * dCfg.acc, 0)).normalize();
           const endP = eye.clone().addScaledVector(spreadAim, dist3D);
           spawnTracer(eye, endP, bot.team === "enemy" ? 0xfb4966 : 0x38bdf8);
+          window.FPS_AUDIO.shootAt?.(bot.team === "enemy" ? "ak47" : "m4", camera.position.distanceTo(eye));   // AI 총소리도 거리감 있게
 
           if (Math.random() < (cfg.diff === "ace" ? 0.58 : cfg.diff === "veteran" ? 0.42 : 0.25)) {
             if (target.isPlayer) damagePlayer(12, bot.name, null, false, bot.pos);
@@ -2339,12 +2337,15 @@
       bestPitch = Math.asin(Math.max(-1, Math.min(1, _aaTo.y)));
     }
     if (!best) return;
-    assistSlow = 0.55;
-    const active = mouseDown || performance.now() - touchLookAt < 180;
+    assistSlow = 0.7;
+    // BK 12/5 '자동 에임이라 데미지가 너무 많다': 발사 버튼만 누르고 있으면 끌지 않음(스스로 시점을 돌릴 때만),
+    // 끌림 최대 초당 약 17도(전엔 38도) → 옆으로 뛰는 상대를 혼자 따라가지 못함. 레일건 정밀 조준 중엔 끌림 없음.
+    const active = performance.now() - touchLookAt < 180;
     if (!active) return;
     // 가까울수록(조준점이 몸통에 가까울수록) 약하게 → 마지막 정밀 조준은 사람 몫
-    const pull = (w.melee ? 1.6 : 1.1) * (player.ads && w.id === "sniper" ? 0.5 : 1) * Math.min(1, bestAng / (bestCone * 0.5));
-    const maxStep = pull * dt;   // 초당 최대 약 63도(근접 92도)
+    if (player.ads && w.id === "sniper") return;
+    const pull = (w.melee ? 1.2 : 0.5) * Math.min(1, bestAng / (bestCone * 0.5));
+    const maxStep = pull * dt;   // ×0.6 → 초당 최대 약 17도(근접 41도)
     let dy = bestYaw - player.yaw;
     while (dy > Math.PI) dy -= Math.PI * 2;
     while (dy < -Math.PI) dy += Math.PI * 2;
@@ -2379,6 +2380,7 @@
       }
 
       updateAimAssist(dt);
+      updateFragCharge(dt);
       if (player.fireCd > 0) player.fireCd -= dt;
       if (player.dashCd > 0) {
         player.dashCd = Math.max(0, player.dashCd - dt);
@@ -2921,6 +2923,8 @@
       const okv = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 500);
       if (!okv(msg.s) || !okv(msg.e)) return;
       spawnTracer(new THREE.Vector3(...msg.s), new THREE.Vector3(...msg.e), (Number(msg.color) >>> 0) & 0xffffff);
+      // 다른 사람 총소리: 멀수록 작고 먹먹하게(총 종류는 쏜 사람 것)
+      if (typeof msg.w === "string" && WEAPONS[msg.w] && !WEAPONS[msg.w].melee) window.FPS_AUDIO.shootAt?.(msg.w, camera.position.distanceTo(new THREE.Vector3(...msg.s)));
     } else if (msg.type === "hit" && msg.targetId === net.myId) {
       // Anti-cheat sanity bounds & hit rate-limiting
       const now = performance.now();
@@ -2956,7 +2960,7 @@
   function createRoom(customCode = null, retryCount = 0) {
     if (!window.Peer) return alert("멀티플레이 모듈을 불러오는 중입니다.");
     const code = customCode || ("ND" + Math.floor(100000 + Math.random() * 900000));
-    if (net.peer) net.peer.destroy();
+    if (net.peer) { pubClose(); net.peer.destroy(); }
     document.getElementById("room-status").textContent = "방 생성 중... (시그널링 서버 연결 중)";
     net.peer = new Peer(code, { config: ICE_CONFIG });
     net.isHost = true;
@@ -2968,6 +2972,7 @@
     net.peer.on("open", () => {
       document.getElementById("room-code-input").value = code;
       renderRoster();
+      pubAnnounce();
     });
 
     net.peer.on("error", err => {
@@ -2989,6 +2994,7 @@
         cfg.mode = net.roster.length > 2 ? "2v2" : "1v1";
         sendNetMessage({ type: "roster", roster: net.roster });
         renderRoster();
+        pubAnnounce();
       };
       conn.on("open", () => registerGuest(null));
       conn.on("data", data => {
@@ -3010,6 +3016,7 @@
         net.roster = net.roster.filter(r => r.id !== conn.peer);
         sendNetMessage({ type: "roster", roster: net.roster });
         renderRoster();
+        pubAnnounce();
       });
     });
   }
@@ -3017,7 +3024,7 @@
   function joinRoom(customCode = null, onFail = null) {
     const code = (customCode || document.getElementById("room-code-input").value).trim().toUpperCase();
     if (!code || !window.Peer) return alert("방 코드를 입력하세요.");
-    if (net.peer) net.peer.destroy();
+    if (net.peer) { pubClose(); net.peer.destroy(); }
     net.peer = new Peer(undefined, { config: ICE_CONFIG });
     net.isHost = false;
     net.roomCode = code;
@@ -3052,14 +3059,68 @@
     });
   }
 
-  function quickMatch() {
-    switchLobbyTab("party");
-    const pubCode = "ND-PUB-1";
-    document.getElementById("room-status").textContent = "⚡ 공개 매칭 서버 탐색 중...";
-    joinRoom(pubCode, () => {
-      document.getElementById("room-status").textContent = "⚡ 공개방 호스트 생성 완료! (대기 중 · 바로 시작 가능)";
-      createRoom(pubCode);
+  // 5락실 공개방 목록(BK 12/5): 방장이 '공개방'을 켜면 15초마다 /api/duelrooms 에 이름표를 올리고, 다른 사람은 목록에서 바로 참가.
+  // 연결은 그대로 기기끼리(PeerJS). 경기 중·방이 가득 차면 목록에서 빠짐.
+  const PUB_API = "/api/duelrooms";
+  let publicRoom = false;
+  const MAP_KO = { dock: "네온 컨테이너", court: "사이버 코트", sky: "스카이 아레나", forest: "에메랄드 숲", desert: "선셋 유적" };
+  function pubPost(k, body) {
+    try {
+      return fetch(`${PUB_API}?k=${k}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true }).then(r => r.json()).catch(() => null);
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function pubAnnounce() {
+    if (!publicRoom || !net.isHost || !net.roomCode || !net.peer || net.peer.destroyed || inMatch) return;
+    pubPost("open", { c: net.roomCode, n: career.nick || "HOST", m: net.roster.length > 2 ? "2v2" : "1v1", map: cfg.map, p: net.roster.length }).then(r => {
+      if (r && r.ok === false && r.error === "limit") setRoomNote("공개방은 한 사람이 2개까지만 열 수 있어요.");
     });
+  }
+  function pubClose() {
+    if (!net.isHost || !net.roomCode) return;
+    pubPost("close", { c: net.roomCode });
+  }
+  function setRoomNote(t) { const el = document.getElementById("room-list-note"); if (el) el.textContent = t; }
+  async function refreshRoomList() {
+    const el = document.getElementById("room-list");
+    if (!el) return;
+    let rooms = null;
+    try { const r = await fetch(PUB_API, { cache: "no-store" }); if (r.ok) rooms = (await r.json()).rooms; } catch (e) {}
+    if (!Array.isArray(rooms)) { el.innerHTML = ""; setRoomNote("방 목록을 불러오지 못했어요. 방 코드로 참가할 수는 있어요."); return []; }
+    const mine = net.isHost ? net.roomCode : "";
+    rooms = rooms.filter(r => r.c !== mine);
+    setRoomNote(rooms.length ? `열린 공개방 ${rooms.length}개` : "지금 열린 공개방이 없어요. '공개방으로 열기'를 켜고 방을 만들어 보세요.");
+    el.innerHTML = rooms.map(r => `
+      <div class="room-row">
+        <span class="room-row-name">${escHtml(r.n)}</span>
+        <span class="room-row-meta">${escHtml(MAP_KO[r.map] || r.map)} · ${Number(r.p) || 1}/4명</span>
+        <button class="opt-btn room-row-join" data-code="${escHtml(r.c)}">들어가기</button>
+      </div>`).join("");
+    el.querySelectorAll(".room-row-join").forEach(b => b.addEventListener("click", () => {
+      document.getElementById("room-code-input").value = b.dataset.code;
+      joinRoom(b.dataset.code);
+    }));
+    return rooms;
+  }
+  setInterval(() => {
+    if (publicRoom && net.isHost) pubAnnounce();
+    const panel = document.querySelector('[data-tab-panel="party"]');
+    if (!inMatch && panel && panel.classList.contains("active") && !document.hidden && !(net.roster.length > 1)) refreshRoomList();
+  }, 15000);
+  window.addEventListener("pagehide", () => { if (publicRoom) pubClose(); });
+
+  // 빠른 매칭: 공개방 목록에서 자리가 있는 방에 들어가고, 없으면 공개방을 새로 연다.
+  async function quickMatch() {
+    switchLobbyTab("party");
+    document.getElementById("room-status").textContent = "⚡ 열린 공개방을 찾는 중...";
+    const rooms = await refreshRoomList();
+    const pick = (rooms || []).find(r => (Number(r.p) || 1) < 4);
+    const openOwn = () => {
+      publicRoom = true;
+      const cb = document.getElementById("room-public"); if (cb) cb.checked = true;
+      createRoom();
+      document.getElementById("room-status").textContent = "⚡ 공개방을 열었어요. 누가 들어오면 시작할 수 있어요.";
+    };
+    if (pick) joinRoom(pick.c, openOwn); else openOwn();
   }
 
   setInterval(() => {
@@ -3194,6 +3255,12 @@
       startMatch();
     });
     document.getElementById("btn-quick-match")?.addEventListener("click", quickMatch);
+    document.getElementById("room-public")?.addEventListener("change", e => {
+      publicRoom = !!e.target.checked;
+      if (publicRoom) pubAnnounce(); else pubClose();
+    });
+    document.getElementById("btn-room-refresh")?.addEventListener("click", () => refreshRoomList());
+    document.querySelector('[data-lobby-tab="party"]')?.addEventListener("click", () => refreshRoomList());
     document.getElementById("btn-quick-match-home")?.addEventListener("click", quickMatch);
     document.getElementById("btn-create-room").addEventListener("click", () => createRoom());
     document.getElementById("btn-join-room").addEventListener("click", () => joinRoom());
