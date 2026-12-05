@@ -780,10 +780,10 @@ body {
 }
 .joystick-zone {
   position: absolute;
-  bottom: 135px;
-  left: 24px;
-  width: 126px;
-  height: 126px;
+  bottom: 20px;
+  left: 14px;
+  width: 92px;
+  height: 92px;
   pointer-events: auto;
   touch-action: none;
 }
@@ -791,28 +791,28 @@ body {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(15, 23, 42, 0.52);
   border: 2px solid rgba(56, 189, 248, 0.45);
   position: relative;
 }
 .joystick-stick {
-  width: 52px;
-  height: 52px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: radial-gradient(circle, #38bdf8, #0284c7);
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
 }
 .mobile-action-cluster {
   position: absolute;
-  bottom: 135px;
-  right: 22px;
+  bottom: 16px;
+  right: 12px;
   display: grid;
-  grid-template-columns: repeat(2, 68px);
-  gap: 10px;
+  grid-template-columns: repeat(2, 48px);
+  gap: 6px;
   pointer-events: auto;
   touch-action: none;
 }
@@ -822,22 +822,27 @@ body {
   color: #fff;
   border-radius: 50%;
   font-weight: 800;
-  font-size: 0.72rem;
+  font-size: 0.62rem;
   display: grid;
   place-items: center;
   touch-action: none;
 }
-.m-sm { width: 54px; height: 54px; justify-self: center; }
-.m-md { width: 64px; height: 64px; }
+.m-sm { width: 42px; height: 42px; justify-self: center; }
+.m-md { width: 46px; height: 46px; justify-self: center; }
 .m-fire {
-  grid-column: span 2;
-  width: 96px;
-  height: 96px;
+  width: 62px;
+  height: 62px;
   justify-self: center;
   background: radial-gradient(circle, rgba(251, 73, 102, 0.85), rgba(190, 18, 60, 0.85));
   border-color: #fda4af;
-  font-size: 0.95rem;
+  font-size: 0.72rem;
 }
-.weapon-slots { pointer-events: auto; }
+.weapon-slots { pointer-events: auto; position: relative; z-index: 26; }
 .w-slot { cursor: pointer; }
+@media (max-width: 900px) {
+  .hud-bottom-left { top: 68px; bottom: auto; left: 10px; width: 155px; }
+  .hud-bottom-right { top: 68px; bottom: auto; right: 10px; z-index: 25; }
+  .ammo-card { min-width: 150px; padding: 8px 10px; }
+  .vitals-card { padding: 8px 10px; }
+}
 
