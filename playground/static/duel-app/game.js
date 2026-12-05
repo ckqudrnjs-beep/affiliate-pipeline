@@ -1115,6 +1115,17 @@
     }
   }
 
+  function updateRemotes(dt) {
+    const k = 1 - Math.exp(-dt * 14);
+    for (const rp of Object.values(remotePlayers)) {
+      if (!rp.tgt) continue;
+      rp.pos.lerp(rp.tgt, k);
+      let d = (rp.tgtYaw || 0) - rp.mesh.group.rotation.y;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      rp.mesh.group.rotation.y += d * k;
+    }
+  }
+
   function showBanner(sub, title) {
     const b = document.getElementById("round-banner");
     document.getElementById("banner-sub").textContent = sub;
@@ -1311,7 +1322,7 @@
 
       if (!w.melee) {
         spawnTracer(muzzleWorld, endPoint, myTracerColor(w.color));
-        sendNetMessage({ type: "tracer", s: muzzleWorld.toArray(), e: endPoint.toArray(), color: myTracerColor(w.color) });
+        if (p < 3) sendNetMessage({ type: "tracer", s: muzzleWorld.toArray(), e: endPoint.toArray(), color: myTracerColor(w.color) });
       }
     }
 
@@ -2375,6 +2386,7 @@
       }
 
       updateBots(dt);
+      updateRemotes(dt);
       broadcastMyState();
     } else if (!inMatch && camera) {
       // Live 3D Lobby Camera Orbit over the selected arena
@@ -2567,6 +2579,7 @@
   function updateMobileUI() {
     const mc = document.getElementById("mobile-controls");
     if (mc) mc.classList.toggle("hidden", !isMobileActive());
+    document.body.classList.toggle("nd-mobile", isMobileActive());
   }
 
   function requestLock() {
@@ -2631,8 +2644,12 @@
         const cx = Math.max(-47, Math.min(47, Number(msg.x) || 0));
         const cy = Math.max(-2, Math.min(35, Number(msg.y) || 0));
         const cz = Math.max(-47, Math.min(47, Number(msg.z) || 0));
-        rp.pos.set(cx, cy, cz);
-        rp.mesh.group.rotation.y = (Number(msg.yaw) || 0) + Math.PI;
+        // 5락실: 받은 위치로 바로 순간이동하지 않고 매 프레임 부드럽게 따라감(끊겨 보이던 문제)
+        const far = !rp.tgt || rp.pos.distanceToSquared(new THREE.Vector3(cx, cy, cz)) > 64;
+        rp.tgt = rp.tgt || new THREE.Vector3();
+        rp.tgt.set(cx, cy, cz);
+        rp.tgtYaw = (Number(msg.yaw) || 0) + Math.PI;
+        if (far) { rp.pos.copy(rp.tgt); rp.mesh.group.rotation.y = rp.tgtYaw; }
         rp.hp = Math.max(0, Math.min(100, Number(msg.hp) || 0));
         const wasAlive = rp.alive;
         rp.alive = !!msg.alive;

@@ -849,3 +849,32 @@ body {
   .vitals-card { padding: 8px 10px; }
 }
 
+
+/* 5락실 12/5 BK: 휴대폰은 점수·체력·총알을 맨 위 한 줄로 작게, 무기 바꾸기는 오른쪽 버튼, 조준은 왼쪽 */
+body.nd-mobile .hud-top { top: 0; transform: translateX(-50%); padding: 2px 12px; gap: 10px; border-radius: 0 0 10px 10px; border-top: 0; }
+body.nd-mobile .hud-top .team-name,
+body.nd-mobile .hud-top .round-pips,
+body.nd-mobile .hud-top .mode-tag { display: none; }
+body.nd-mobile .hud-top .team-box { gap: 0; }
+body.nd-mobile .hud-top .score-num { font-size: 1.05rem; line-height: 1.2; }
+body.nd-mobile .hud-top .round-center { display: flex; align-items: baseline; gap: 6px; padding: 0 8px; }
+body.nd-mobile .hud-top .round-timer { font-size: 0.95rem; line-height: 1.2; }
+body.nd-mobile .hud-top .round-label { font-size: 0.6rem; }
+body.nd-mobile .hud-bottom-left { top: 0; bottom: auto; left: 8px; width: auto; }
+body.nd-mobile .squad-status { display: none; }
+body.nd-mobile .vitals-card { display: flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 0 0 10px 10px; border-top: 0; }
+body.nd-mobile .vitals-card .hp-row { display: flex; align-items: baseline; gap: 4px; margin: 0; }
+body.nd-mobile .vitals-card .vital-label { font-size: 0.6rem; }
+body.nd-mobile .vitals-card .vital-num { font-size: 1rem; line-height: 1.1; }
+body.nd-mobile .vitals-card .bar-track { width: 64px; height: 5px; margin: 0; }
+body.nd-mobile .vitals-card .dash-row,
+body.nd-mobile .vitals-card .bar-track.thin { display: none; }
+body.nd-mobile .hud-bottom-right { top: 0; bottom: auto; right: 8px; display: block; }
+body.nd-mobile .weapon-slots,
+body.nd-mobile .reload-hint { display: none; }
+body.nd-mobile .ammo-card { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 3px 8px; border-radius: 0 0 10px 10px; border-top: 0; }
+body.nd-mobile .ammo-card .weapon-name { font-size: 0.6rem; margin: 0; }
+body.nd-mobile .ammo-card .ammo-count { font-size: 1rem; line-height: 1.1; gap: 2px; }
+body.nd-mobile .ammo-card .ammo-count span { font-size: inherit; }
+body.nd-mobile .killfeed { top: 30px; right: 8px; transform: scale(0.8); transform-origin: top right; }
+body.nd-mobile #m-btn-ads { position: fixed; left: 120px; bottom: 26px; width: 50px; height: 50px; }
