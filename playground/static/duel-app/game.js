@@ -2600,10 +2600,11 @@
     `).join("");
   }
 
-  function createRoom(customCode = null) {
+  function createRoom(customCode = null, retryCount = 0) {
     if (!window.Peer) return alert("멀티플레이 모듈을 불러오는 중입니다.");
-    const code = customCode || ("ND" + Math.floor(1000 + Math.random() * 9000));
+    const code = customCode || ("ND" + Math.floor(100000 + Math.random() * 900000));
     if (net.peer) net.peer.destroy();
+    document.getElementById("room-status").textContent = "방 생성 중... (시그널링 서버 연결 중)";
     net.peer = new Peer(code, { config: ICE_CONFIG });
     net.isHost = true;
     net.roomCode = code;
@@ -2616,18 +2617,41 @@
       renderRoster();
     });
 
+    net.peer.on("error", err => {
+      if (err?.type === "unavailable-id" && !customCode && retryCount < 3) {
+        createRoom(null, retryCount + 1);
+        return;
+      }
+      document.getElementById("room-status").textContent = `방 생성 오류 (${err?.type || "네트워크 확인"}): HTTPS 환경 및 방화벽을 확인하세요.`;
+    });
+
     net.peer.on("connection", conn => {
       if (net.roster.length >= 4) { conn.close(); return; }
       net.conns[conn.peer] = conn;
-      conn.on("open", () => {
+      const registerGuest = (guestName) => {
+        if (net.roster.some(r => r.id === conn.peer)) return;
         const slot = net.roster.length;
         const team = slot % 2 === 1 ? "enemy" : "ally";
-        net.roster.push({ id: conn.peer, name: `PLAYER ${slot + 1}`, team, slot });
+        net.roster.push({ id: conn.peer, name: guestName || `PLAYER ${slot + 1}`, team, slot });
         if (net.roster.length > 2) cfg.mode = "2v2";
         sendNetMessage({ type: "roster", roster: net.roster });
         renderRoster();
+      };
+      conn.on("open", () => registerGuest(null));
+      conn.on("data", data => {
+        if (data?.type === "hello") {
+          const existing = net.roster.find(r => r.id === conn.peer);
+          if (existing && data.name) {
+            existing.name = String(data.name).slice(0, 12);
+            sendNetMessage({ type: "roster", roster: net.roster });
+            renderRoster();
+          } else {
+            registerGuest(data.name);
+          }
+          return;
+        }
+        handleNetMessage(data, conn.peer);
       });
-      conn.on("data", data => handleNetMessage(data, conn.peer));
       conn.on("close", () => {
         delete net.conns[conn.peer];
         net.roster = net.roster.filter(r => r.id !== conn.peer);
@@ -2649,20 +2673,30 @@
     let connected = false;
     net.peer.on("open", myId => {
       net.myId = myId;
-      const conn = net.peer.connect(code);
+      const conn = net.peer.connect(code, { reliable: true });
       net.hostConn = conn;
       conn.on("open", () => {
         connected = true;
+        conn.send({ type: "hello", name: career.nick || "GUEST" });
         document.getElementById("room-status").textContent = `${code} 방 접속 완료! 방장이 시작하길 기다리는 중...`;
       });
       conn.on("data", data => handleNetMessage(data, code));
-      if (onFail) {
-        setTimeout(() => { if (!connected) onFail(); }, 2200);
+      conn.on("close", () => {
+        document.getElementById("room-status").textContent = "방장과의 연결이 종료되었습니다.";
+      });
+      setTimeout(() => {
+        if (!connected) {
+          if (onFail) onFail();
+          else document.getElementById("room-status").textContent = `${code} 방에 응답이 없습니다. 방 코드와 네트워크(HTTPS)를 확인하세요.`;
+        }
+      }, 3500);
+    });
+    net.peer.on("error", err => {
+      if (!connected) {
+        if (onFail) onFail();
+        else document.getElementById("room-status").textContent = `접속 실패 (${err?.type || "연결 오류"}): 방 코드를 다시 확인하세요.`;
       }
     });
-    if (onFail) {
-      net.peer.on("error", () => { if (!connected) onFail(); });
-    }
   }
 
   function quickMatch() {
@@ -2900,13 +2934,22 @@
       switchSlot(next);
     });
 
-    // Clickable Weapon Slots (Mobile & PC)
-    document.getElementById("weapon-slots").addEventListener("click", e => {
+    // Clickable & Tappable Weapon Slots (Mobile & PC)
+    const wsEl = document.getElementById("weapon-slots");
+    const onSlotTap = e => {
       const slotEl = e.target.closest(".w-slot");
       if (!slotEl) return;
+      e.preventDefault();
       const idx = Array.from(document.querySelectorAll(".w-slot")).indexOf(slotEl);
       if (idx >= 0) switchSlot(idx);
-    });
+    };
+    wsEl.addEventListener("click", onSlotTap);
+    wsEl.addEventListener("touchstart", onSlotTap, { passive: false });
+
+    document.getElementById("m-btn-swap")?.addEventListener("touchstart", e => {
+      e.preventDefault();
+      switchSlot((player.slotIdx + 1) % player.slots.length);
+    }, { passive: false });
 
     // Mobile Touch Controls (Arena FPS Mobile Standard)
     const joyZone = document.getElementById("joystick-zone");
