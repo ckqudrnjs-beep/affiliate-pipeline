@@ -193,6 +193,12 @@
 - 돈삼촌(don3chon.com)도 같은 /api/visit 로 보낸다(2026-11-15, src/pipeline/site.py `VISIT_JS`). Origin 이 don3chon.com 이면 `d3_visits`/`d3_visit_daily` 에 따로 세고, /admin 에 두 사이트가 나란히 보인다. Origin 이 두 사이트가 아니면 세지 않는다.
 - 돈삼촌 관리자(don3chon.com/admin)는 /api/vstats 로 d3 숫자만 읽음(admin.js gate 공유, CORS don3chon.com 만).
 
+## 게임별 이용자 수 누적 (관리자 전용, 2026-12-05)
+- 공통 스크립트(build.py `GAMEPLAY_JS`, `VISIT_JS` 바로 뒤): `/games/<slug>`(영어판 `/en/<slug>`)를 1.5초 이상 연 브라우저가 게임마다 하루 1번 `POST /api/play?k=o&g=<slug>`, 한 판이 끝나면(Bonus.played → `nrPlay`) `k=p`(같은 게임 3초 안 중복은 안 보냄). 5raksil.com 에서만, 관리자 기기(localStorage `nr_dev`)·자동화 브라우저 제외.
+- 서버 `functions/api/play.js`: (IP+게임+날짜+VOTE_SALT) 해시 16자리와 그 사람 오늘 판 수(최대 300)만 `gplay` 에 그날 하루, 지난날은 `game_daily(day, game, users, players, plays)` 로 접고 해시 삭제. 이 표가 계속 쌓이는 기록(지우지 않음).
+- **새 게임은 할 일 없음**: 게임 목록을 서버에 적지 않고 slug(영문 소문자·숫자 2~11자, tests/test_raksil_play.py 가 검사)를 그대로 센다. 이상한 이름은 하루 60개 게임까지만 받음. 판 수는 게임이 판 끝에 `Bonus.played` 또는 `submitScore` 를 불러야 잡힌다(이용자 수는 부르지 않아도 잡힘).
+- 보기: /admin '🎮 게임별 이용자' — 오늘·어제·최근 7일·30일·전체, 게임 이름을 누르면 날짜별. 7일 이상은 날마다 센 숫자의 합. 숫자는 배포한 날부터(그 전 기록 없음).
+
 ### 11/15 보스전 무대·음악·등장 컷 (BK, 정면 대치형 대신 횡스크롤 유지)
 - 보스 등장 2.4초 클로즈업(raid.js bossCut): 대화가 끝난 뒤 재생, 보스 이름·설명.
 - 보스방 배경(bossArena): 마그나 레일=터널 입구·경고등, 간판 거미=폭풍 옥상·쓰러진 간판·거미줄 케이블, 서버 히드라=서버 코어·케이블, 에코=하늘의 큰 균열·떠 있는 섬. 움직이는 분위기(bossAmb): 불씨, 회전 경고등, 번개, 데이터 비, 떠다니는 파편.

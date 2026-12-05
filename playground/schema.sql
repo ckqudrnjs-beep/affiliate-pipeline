@@ -17,3 +17,6 @@ CREATE TABLE IF NOT EXISTS sky_saves (h TEXT NOT NULL, cls TEXT NOT NULL, data T
 -- 순 방문자 수(2026-11-15, visit.js 가 처음 호출될 때 자동으로 만든다): 오늘 방문자 해시(IP+날짜+비밀값, 앞 16자리)만 하루 두고, 지난날은 날짜별 숫자로 접은 뒤 해시 삭제
 CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, h TEXT NOT NULL, PRIMARY KEY (day, h)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS visit_daily (day TEXT PRIMARY KEY, n INTEGER NOT NULL);
+-- 게임별 이용자 수 누적(2026-12-05, play.js 가 처음 호출될 때 자동으로 만든다): 오늘 (게임별 해시, 판 수)만 하루 두고, 지난날은 날짜·게임별 숫자로 접은 뒤 해시 삭제
+CREATE TABLE IF NOT EXISTS gplay (day TEXT NOT NULL, game TEXT NOT NULL, h TEXT NOT NULL, p INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, game, h)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS game_daily (day TEXT NOT NULL, game TEXT NOT NULL, users INTEGER NOT NULL, players INTEGER NOT NULL, plays INTEGER NOT NULL, PRIMARY KEY (day, game)) WITHOUT ROWID;
