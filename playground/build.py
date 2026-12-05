@@ -677,6 +677,13 @@ GAME_ITEMS = [
     {"g": "range", "k": "fx", "kn": "총알·총구 불꽃", "id": "plasma", "name": "플라즈마 탄", "icon": "🔵", "p": 8},
     {"g": "range", "k": "fx", "kn": "총알·총구 불꽃", "id": "laser", "name": "핑크 레이저", "icon": "🩷", "p": 10},
     {"g": "range", "k": "fx", "kn": "총알·총구 불꽃", "id": "gold", "name": "황금 탄환", "icon": "✨", "p": 14},
+    # 네온 듀얼(BK 12/5): 겉모습만. duel-app/game.js 가 부모 페이지 Bonus.gitem('duel', k) 로 읽음
+    {"g": "duel", "k": "xh", "kn": "조준점 색", "id": "gold", "name": "황금 조준점", "icon": "🟡", "p": 5},
+    {"g": "duel", "k": "xh", "kn": "조준점 색", "id": "pink", "name": "네온 핑크 조준점", "icon": "🩷", "p": 7},
+    {"g": "duel", "k": "xh", "kn": "조준점 색", "id": "lime", "name": "라임 조준점", "icon": "🟢", "p": 9},
+    {"g": "duel", "k": "tr", "kn": "총알 궤적", "id": "gold", "name": "황금 궤적", "icon": "✨", "p": 8},
+    {"g": "duel", "k": "tr", "kn": "총알 궤적", "id": "pink", "name": "핑크 레이저 궤적", "icon": "💗", "p": 10},
+    {"g": "duel", "k": "tr", "kn": "총알 궤적", "id": "lime", "name": "라임 플라즈마 궤적", "icon": "💚", "p": 12},
     {"g": "dodge", "k": "ch", "kn": "내 캐릭터", "id": "ufo", "name": "미니 UFO", "icon": "🛸", "p": 5},
     {"g": "dodge", "k": "ch", "kn": "내 캐릭터", "id": "cat", "name": "우주 고양이", "icon": "🐱", "p": 8},
     {"g": "dodge", "k": "ch", "kn": "내 캐릭터", "id": "astro", "name": "꼬마 우주인", "icon": "🧑‍🚀", "p": 12},
