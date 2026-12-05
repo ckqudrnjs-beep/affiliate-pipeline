@@ -154,3 +154,24 @@ G 필요)	G needed)
 첫 이음꾼이 섬과 섬을 처음 이을 때 들고 있던 무기라고 전해진다. 바람이 먼저 길을 알려 준다.	Said to be the weapon the First Mender held when first joining island to island. The wind shows the way.
 하늘 실 옷	Skysilk Robe
 하늘 실로 한 올 한 올 짠 옷. 입으면 몸이 바람만큼 가볍다.	A robe woven strand by strand from sky thread. Wearing it, you feel as light as the wind.
+
+<div class="sk-bx" style="max-width:420px;text-align:center">⟨0⟩<h3>잠깐 쉬기</h3><button class="sk-b p" data-a="x" style="width:100%">계속하기</button><div class="sk-mg"><button class="sk-b" data-a="quest">할 일 보기</button><button class="sk-b" data-a="rank">🏆 순위</button><button class="sk-b" data-a="mute">⟨1⟩</button><button class="sk-b" data-a="lang">🌐 ⟨2⟩</button><button class="sk-b" data-a="fb" data-w="menu">💬 베타 의견 보내기</button><button class="sk-b" data-a="help">조작법</button><button class="sk-b" data-a="title">저장하고 처음 화면으로</button><button class="sk-b" data-a="quit">저장하고 나가기</button></div><p class="m" style="font-size:11.5px;color:#8a7458;margin-top:8px">기록은 10초마다, 그리고 창을 닫을 때 이 기기에 저장돼요.</p></div>	<div class="sk-bx" style="max-width:420px;text-align:center">⟨0⟩<h3>Paused</h3><button class="sk-b p" data-a="x" style="width:100%">Resume</button><div class="sk-mg"><button class="sk-b" data-a="quest">Quests</button><button class="sk-b" data-a="rank">🏆 Ranking</button><button class="sk-b" data-a="mute">⟨1⟩</button><button class="sk-b" data-a="lang">🌐 ⟨2⟩</button><button class="sk-b" data-a="fb" data-w="menu">💬 Send beta feedback</button><button class="sk-b" data-a="help">Controls</button><button class="sk-b" data-a="title">Save & back to title</button><button class="sk-b" data-a="quit">Save & quit</button></div><p class="m" style="font-size:11.5px;color:#8a7458;margin-top:8px">Progress is saved on this device every 10 seconds and when you close the window.</p></div>
+<div class="sk-bx sk-title"><button class="sk-x" data-a="quit" aria-label="나가기">✕</button><div class="t">끊어진 하늘</div><div class="s">7장 · 직업 5개 · 설치 없이 무료</div><p style="font-size:13px;line-height:1.7;color:#5a4a36;margin:4px 0">⟨0⟩</p><div class="sk-cls">⟨1⟩</div><div class="sk-cdesc"><b>⟨2⟩</b> · ⟨3⟩</div>\n    ⟨4⟩\n    <p style="font-size:11px;color:#8a7458;margin:8px 0 0">⟨5⟩⟨6⟩</p></div>	<div class="sk-bx sk-title"><button class="sk-x" data-a="quit" aria-label="Quit">✕</button><div class="t">Broken Sky</div><div class="s">7 chapters · 5 classes · free, no install</div><p style="font-size:13px;line-height:1.7;color:#5a4a36;margin:4px 0">⟨0⟩</p><div class="sk-cls">⟨1⟩</div><div class="sk-cdesc"><b>⟨2⟩</b> · ⟨3⟩</div>\n    ⟨4⟩\n    <p style="font-size:11px;color:#8a7458;margin:8px 0 0">⟨5⟩⟨6⟩</p></div>
+왼쪽 원을 끌어서 움직여 보세요	Drag the left circle to move
+방향키나 땅을 눌러 움직여 보세요	Use the arrow keys or click the ground to move
+공격 버튼으로 밑것을 잡아 보세요	Tap the attack button to defeat a creature
+밑것을 눌러 공격해 보세요	Click a creature to attack it
+기술 버튼도 한 번 눌러 보세요	Now try a skill button
+숫자 1을 눌러 기술을 써 보세요	Press 1 to use a skill
+머리 위에 ! 가 뜬 촌장에게 가 보세요	Go to the elder with the ! above their head
+준비 끝! 이제 끊어진 섬을 이어 볼까요	All set! Let's reconnect the broken islands
+처음이라면 추천	Recommended for first play
+⚠ 기록이 저장되지 않았어요. 브라우저 저장 공간을 확인해 주세요	⚠ Progress was not saved. Please check your browser storage.
+
+🏆 순위에 이름 올리고 기록 지키기	🏆 Join the ranking and keep your progress safe
+정말 지울까요? 한 번 더 누르면 지워져요	Really erase? Tap again to erase
+▼ 아래에 더 있어요	▼ More below
+할 일 	Goal 
+칸	 tiles
+<p class="m" style="font-size:13px;line-height:1.6;padding:8px 10px;background:#fff6dc;border-radius:8px">지금 받은 일이 없어요. 마을의 <b>⟨0⟩</b>에게 가까이 가서 말을 걸어 보세요 (머리 위 <b>!</b> 표시).</p>⟨1⟩	<p class="m" style="font-size:13px;line-height:1.6;padding:8px 10px;background:#fff6dc;border-radius:8px">No quests yet. Walk up to <b>⟨0⟩</b> in the village and talk to them (look for the <b>!</b> above their head).</p>⟨1⟩
+<button class="sk-b p" data-a="gonpc" data-id="⟨0⟩">🧭 ⟨1⟩에게 데려다 주기</button>	<button class="sk-b p" data-a="gonpc" data-id="⟨0⟩">🧭 Take me to ⟨1⟩</button>
