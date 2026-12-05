@@ -56,5 +56,31 @@ class Speakable(unittest.TestCase):
         self.assertNotRegex(v.speakable("1,200원과 20번째와 675점"), r"\d")
 
 
+class Schedule(unittest.TestCase):
+    def test_pick_skips_wrong_day_done_day_and_game_team_game(self):
+        import datetime as dt
+        mon, tue = dt.date(2026, 12, 7), dt.date(2026, 12, 8)
+        cfg = {"days": [0, 2, 4]}
+        self.assertIsNone(v.pick_game(tue, cfg, {}, {}))
+        self.assertIsNone(v.pick_game(mon, cfg, {"2026-12-07": {"slug": "tower"}}, {}))
+        first = v.pick_game(mon, cfg, {}, {})
+        self.assertIn(first, v.candidates())
+        self.assertNotEqual(v.pick_game(mon, cfg, {}, {f"2026-12-07-special-{first}": {}}), first)
+
+    def test_least_recent_first(self):
+        import datetime as dt
+        games = v.candidates()
+        log = {f"2026-11-{10 + i:02d}": {"slug": g} for i, g in enumerate(games[:-1])}
+        self.assertEqual(v.pick_game(dt.date(2026, 12, 7), {"days": [0]}, log, {}), games[-1])
+
+    def test_meta(self):
+        import datetime as dt
+        m = v.short_meta({"slug": "tower", "name": "하늘 탑 쌓기"}, dt.date(2026, 12, 7), "", 36)
+        self.assertLessEqual(len(m["title"]), 100)
+        self.assertIn("#shorts", m["title"])
+        self.assertIn("?s=yt-voice-tower", m["description"])
+        self.assertIn("AI 음성", m["description"])
+
+
 if __name__ == "__main__":
     unittest.main()

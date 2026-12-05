@@ -131,9 +131,12 @@ SYSTEM = """너는 한국 유튜브 게임 채널 '5락실'의 해설자야. 무
 - 첫 줄(t=0)은 3초 안에 끝나는 질문형 훅(이 게임의 재미 비밀을 궁금하게), 마지막 줄은 한 줄 정리 + '5락실에서 무료로 해 볼 수 있어요' 같은 짧은 권유.
 - 같은 표현을 되풀이하지 않는다."""
 
-SCHEMA = {"type": "object", "properties": {"lines": {"type": "array", "items": {
-    "type": "object", "properties": {"t": {"type": "number"}, "text": {"type": "string"}},
-    "required": ["t", "text"], "additionalProperties": False}}}, "required": ["lines"], "additionalProperties": False}
+SCHEMA = {"type": "object", "properties": {
+    "title": {"type": "string"},
+    "lines": {"type": "array", "items": {
+        "type": "object", "properties": {"t": {"type": "number"}, "text": {"type": "string"}},
+        "required": ["t", "text"], "additionalProperties": False}}}, "required": ["title", "lines"], "additionalProperties": False}
+LAST: dict = {}   # 마지막 AI 대본의 제목 (쇼츠 제목에 씀)
 
 
 def _jpeg_b64(path: pathlib.Path, w: int = 360) -> str:
@@ -169,9 +172,11 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
         f"게임: {game['name']}\n설명: {game.get('about', '')}\n영상 종류: {'쇼츠(세로, 짧게)' if kind == 'short' else '롱폼 한 라운드'}\n"
         f"구간 길이: {secs:.1f}초 (마지막 줄은 {max(0.0, secs - 4.0):.1f}초 전에 시작, 모든 줄 글자 수 합계 {int(secs * 4.3)}자 이하)\n"
         f"사건 목록(실제 진행 기록, t=초): {json.dumps(ev, ensure_ascii=False)}\n"
-        f"해설 {n_lines - 2}~{n_lines}줄. t 오름차순.")})
+        f"해설 {n_lines - 2}~{n_lines}줄. t 오름차순.\n"
+        "title: 쇼츠 제목용 한 줄(25자 이내, 이 게임 재미의 비밀을 궁금하게 하는 질문형, 낚시·과장·숫자 지어내기 금지).")})
     try:
         out = cj.ask("raksilvoice", SYSTEM, content, model=cj.SONNET, effort="low", schema=SCHEMA, max_tokens=3000, need=0.05)
+        LAST.clear(); LAST["title"] = str(out.get("title", "")).strip()
         return out.get("lines") or None
     except Exception as e:  # noqa: BLE001
         print(f"AI 대본 실패 → 규칙 대본: {e}", file=sys.stderr)
@@ -516,7 +521,141 @@ def game_info(slug: str) -> dict:
             "unit": rec.get("final_unit", "점"), "score_unit": rec.get("score_unit", "점")}
 
 
+# ---------- 정기 해설 쇼츠 ----------
+CFG = pathlib.Path("config/raksil_voice.json")
+LOG = pathlib.Path("data/youtube/raksil_voice.json")
+UPLOADED = pathlib.Path("data/youtube/raksil_uploaded.json")   # 매일 밸런스·특별편(게임 팀) 기록
+KST_H = 9
+
+
+def _load(p: pathlib.Path, d):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return d
+
+
+def candidates() -> list[str]:
+    """해설 녹화가 되는 게임 (probe 가 있고 숨김 아님)."""
+    rec = _load(REC_CFG, {})
+    out = []
+    for slug, r in sorted(rec.items()):
+        if slug.startswith("_") or not isinstance(r, dict) or not r.get("probe"):
+            continue
+        meta = _load(GAMES / slug / "meta.json", {})
+        if meta.get("name") and not meta.get("hidden"):
+            out.append(slug)
+    return out
+
+
+def pick_game(day, cfg: dict, log: dict, uploaded: dict) -> str | None:
+    """요일이 맞으면 가장 오래 안 나온 게임. 그날 게임 팀 특별편이 올린 게임은 건너뛴다(같은 날 같은 게임 두 번 X)."""
+    if day.weekday() not in cfg.get("days", [0, 2, 4]) or day.isoformat() in log:
+        return None
+    today_special = {k.split("-special-", 1)[1] for k in uploaded if k.startswith(day.isoformat() + "-special-")}
+    used = [v.get("slug") for k, v in sorted(log.items())]
+    games = [g for g in candidates() if g not in today_special]
+    if not games:
+        return None
+    return sorted(games, key=lambda g: (max((i for i, u in enumerate(used) if u == g), default=-1), g))[0]
+
+
+def window(rec: pathlib.Path, longest: float = 42.0) -> tuple[int, float]:
+    """움직임이 끝난 뒤 1.5초까지, 최대 longest 초. 판이 끝나는 장면(무너짐·충돌)이 들어가게 끝에서부터 자른다."""
+    from .raksil_longform import motion_end
+    frames = sorted(rec.glob("f*.jpg"))
+    end = min(len(frames), motion_end(frames) + 45)
+    secs = min(longest, end / FPS)
+    return max(0, end - int(secs * FPS)), round(secs, 2)
+
+
+def short_meta(game: dict, day, title: str, secs: float) -> dict:
+    hook = title or f"{game['name']}, 왜 자꾸 한 판 더 하게 될까?"
+    tag = f"yt-voice-{game['slug']}"[:24]
+    url = f"https://5raksil.com/games/{game['slug']}?s={tag}"
+    return {
+        "title": f"{hook} | {game['name']} #shorts"[:100],
+        "description": "\n".join([
+            f"5락실 '{game['name']}'의 재미 비밀을 실제 플레이 화면으로 풀어 봤어요.",
+            "설치·가입 없이 PC와 휴대폰에서 바로 할 수 있어요.", "", f"▶ 바로 하기: {url}", "",
+            "게임 화면은 자동 플레이(봇) 실제 녹화이고, 해설은 AI 음성이에요. 말하는 숫자는 그 판의 실제 기록이에요.", "",
+            f"#5락실 #웹게임 #무료게임 #{game['name'].replace(' ', '')}"]),
+        "tags": ["5락실", game["name"], "웹게임", "무료게임", "게임해설", "브라우저게임", "shorts"],
+    }
+
+
+def publish_at(day, cfg: dict):
+    import datetime as dt
+    h, m = cfg.get("time", [12, 30])
+    return dt.datetime.combine(day, dt.time(h, m), dt.timezone(dt.timedelta(hours=KST_H)))
+
+
+def upload_short(day, slug: str, video: pathlib.Path, meta: dict, lines: list, cfg: dict) -> int:
+    """visibility: private = 비공개(BK 확인용, 처음 2편) / schedule = 그날 12:30 공개 예약."""
+    import datetime as dt
+    from .youtube import access_token, summary, upload
+    log = _load(LOG, {})
+    if day.isoformat() in log:
+        summary(f"해설 쇼츠 {day} 이미 올림"); return 0
+    if os.environ.get("RAKSIL_YT_ENABLED", "").lower() != "true" or not cfg.get("on"):
+        summary(f"해설 쇼츠 dry-run: {meta['title']}"); return 0
+    need = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "RAKSIL_YT_REFRESH_TOKEN")
+    if not all(os.environ.get(k) for k in need):
+        summary("5락실 유튜브 비밀값 없음 → 해설 쇼츠 업로드 안 함"); return 1
+    tok = access_token(*(os.environ[k] for k in need))
+    vis = cfg.get("visibility", "private")
+    at = publish_at(day, cfg)
+    status = {"privacyStatus": "private"}
+    if vis == "schedule" and at > dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=10):
+        status["publishAt"] = at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    elif vis == "schedule":
+        status = {"privacyStatus": "public"}
+    body = {"snippet": {"title": meta["title"], "description": meta["description"], "tags": meta["tags"],
+                        "categoryId": "20", "defaultLanguage": "ko", "defaultAudioLanguage": "ko"},
+            "status": {**status, "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True, "embeddable": True}}
+    r = upload(tok, body, video)
+    try:
+        from .yt_english import after_upload
+        after_upload(tok, r["id"], body["snippet"], "raksil")
+    except Exception as e:  # noqa: BLE001
+        print(f"영어 제목 실패: {e}", file=sys.stderr)
+    log[day.isoformat()] = {"id": r["id"], "slug": slug, "title": meta["title"], "visibility": vis, "lines": [c["text"] for c in lines]}
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    when = f"{at:%m/%d %H:%M} 공개 예약" if "publishAt" in status else ("바로 공개" if status["privacyStatus"] == "public" else "비공개(BK 확인용)")
+    msg = f"🎙 5락실 해설 쇼츠 업로드 ({when}): https://youtu.be/{r['id']} ({meta['title']})"
+    summary(msg)
+    try:
+        from .claude_jobs import notify
+        notify(msg)
+    except Exception as e:  # noqa: BLE001
+        print(f"텔레그램 알림 실패: {e}", file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    import datetime as dt
+    today = dt.datetime.now(dt.timezone(dt.timedelta(hours=KST_H))).date()
+    if len(argv) >= 2 and argv[1] == "plan":   # → 'game: <slug>' 또는 'none'
+        day = dt.date.fromisoformat(argv[2]) if len(argv) > 2 and argv[2] else today
+        cfg = _load(CFG, {})
+        g = pick_game(day, cfg, _load(LOG, {}), _load(UPLOADED, {})) if cfg.get("on") else None
+        print(f"game: {g}" if g else "none")
+        return 0
+    if len(argv) >= 4 and argv[1] == "daily":  # daily <녹화폴더> <slug> [날짜]
+        rec, slug = pathlib.Path(argv[2]), argv[3]
+        day = dt.date.fromisoformat(argv[4]) if len(argv) > 4 and argv[4] else today
+        game = game_info(slug)
+        start, secs = window(rec)
+        out = pathlib.Path(f"media/raksil_voice/{day}-{slug}.mp4"); out.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            m = render_short(rec, game, out, None, start, secs)
+        except RuntimeError as e:
+            print(f"해설 쇼츠 쉼: {e}")
+            return 0
+        meta = short_meta(game, day, LAST.get("title", ""), secs)
+        (out.with_suffix(".json")).write_text(json.dumps({**meta, **m}, ensure_ascii=False, indent=1), encoding="utf-8")
+        return upload_short(day, slug, out, meta, m["lines"], _load(CFG, {}))
     if len(argv) >= 4 and argv[1] == "short":
         rec, slug = pathlib.Path(argv[2]), argv[3]
         out = pathlib.Path(argv[4]) if len(argv) > 4 else pathlib.Path(f"media/raksil_voice/{slug}-short.mp4")
