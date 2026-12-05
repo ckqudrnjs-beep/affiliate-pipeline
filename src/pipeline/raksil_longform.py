@@ -395,7 +395,7 @@ def render(p: dict, rec_root: pathlib.Path, out_dir: pathlib.Path = OUT) -> dict
     t_intro = max(3.0, s.get("t", 2.2) + 0.8)
     seg_clip(add("intro", "인트로"), pathlib.Path(s["file"]), s.get("ss", 0.3), t_intro,
              side([(p["theme"], YEL), ("4게임 연속?", WHITE)], [("5락실", 58, True, WHITE), (f"주간 챌린지 #{p['no']}", 58, True, CYAN)]))
-    speak([f"{p['theme']} 딱 한 판씩, 4게임 갑니다!"], t_intro)
+    speak(["딱 한 판씩, 4게임 갑니다!"], t_intro)
     seg_still(add("title"), card([(f"5락실 주간 챌린지 #{p['no']}", 110, False, YEL),
                                   ("4게임 연속 도전, 끝까지 가 볼까?", 64, True, WHITE)], 0), 3.0)
     speak([f"5락실 주간 챌린지 {p['no']}편이에요."], 3.0)
@@ -420,7 +420,7 @@ def render(p: dict, rec_root: pathlib.Path, out_dir: pathlib.Path = OUT) -> dict
     speak(["이번 주 기록이에요. 이 기록, 넘을 수 있어요?"], 4.5)
     seg_still(add("end"), card([("다음 주엔 다른 게임 4종", 96, False, WHITE), ("5raksil.com", 130, False, YEL),
                                 ("너의 기록을 남겨 줘", 60, True, CYAN)]), 5.0)
-    speak(["4게임 모두 5락실에서 무료로 해 볼 수 있어요. 다음 주에 또 만나요!"], 5.0)
+    speak(["모두 5락실에서 무료예요. 다음 주에 만나요!"], 5.0)
     chapters, t, starts = [], 0.0, []
     for f, label in parts:
         if label:

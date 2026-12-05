@@ -167,7 +167,7 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
     n_lines = max(4, min(10, int(secs / 4.5)))
     content.append({"type": "text", "text": (
         f"게임: {game['name']}\n설명: {game.get('about', '')}\n영상 종류: {'쇼츠(세로, 짧게)' if kind == 'short' else '롱폼 한 라운드'}\n"
-        f"구간 길이: {secs:.1f}초 (마지막 줄은 {max(0.0, secs - 3.5):.1f}초 전에 시작)\n"
+        f"구간 길이: {secs:.1f}초 (마지막 줄은 {max(0.0, secs - 4.0):.1f}초 전에 시작, 모든 줄 글자 수 합계 {int(secs * 4.3)}자 이하)\n"
         f"사건 목록(실제 진행 기록, t=초): {json.dumps(ev, ensure_ascii=False)}\n"
         f"해설 {n_lines - 2}~{n_lines}줄. t 오름차순.")})
     try:
