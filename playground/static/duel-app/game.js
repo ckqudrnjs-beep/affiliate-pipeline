@@ -1299,7 +1299,9 @@
             if (hitBot.mesh.iceCage) hitBot.mesh.iceCage.visible = true;
             window.FPS_AUDIO.freeze();
             spawnImpactSparks(hit.point, 0x7dd3fc, 12);
+            spawnHitFlash(hit.point, 0x7dd3fc, 1.6, 0.16);
           } else {
+            spawnBodyHit(hit.point, dir.clone().negate(), isHead && w.headMult > 1, w.freeze ? 0x7dd3fc : 0xff4d6d);
             if (w.id === "fist") {
               window.FPS_AUDIO.fistHit();
               const push = new THREE.Vector3().subVectors(hitBot.pos, player.pos).setY(0).normalize();
@@ -1308,11 +1310,10 @@
               if (!collides(px, hitBot.pos.z, 0.5, hitBot.pos.y)) hitBot.pos.x = px;
               if (!collides(hitBot.pos.x, pz, 0.5, hitBot.pos.y)) hitBot.pos.z = pz;
             }
-            spawnImpactSparks(hit.point, w.freeze ? 0x7dd3fc : 0xfb4966, 7);
           }
         } else if (hitRemote && hitRemote.alive) {
           if (w.id === "fist") window.FPS_AUDIO.fistHit();
-          spawnImpactSparks(hit.point, 0xfb4966, 7);
+          spawnBodyHit(hit.point, dir.clone().negate(), isHead && w.headMult > 1, w.freeze ? 0x7dd3fc : 0xff4d6d);
           const agg = remoteHits[hitRemote.id] || (remoteHits[hitRemote.id] = { dmg: 0, isHead: false });
           agg.dmg += dmg;
           agg.isHead = agg.isHead || isHead;
@@ -1353,14 +1354,19 @@
     grenade: new THREE.SphereGeometry(0.18, 10, 10),
     slashArc: new THREE.RingGeometry(0.95, 1.58, 22, 1, -Math.PI * 0.55, Math.PI * 1.1),
     debris: new THREE.TetrahedronGeometry(0.055, 0),
-    decal: new THREE.CircleGeometry(0.065, 10)
+    decal: new THREE.CircleGeometry(0.065, 10),
+    // 5락실 12/5: 타격·폭발 효과 강화용
+    fireball: new THREE.SphereGeometry(0.6, 14, 10),
+    flash: new THREE.SphereGeometry(0.16, 10, 8),
+    shock: new THREE.RingGeometry(0.86, 1.0, 48),
+    scorch: new THREE.CircleGeometry(1, 28)
   };
   const VFX_MAT = {
     bolt: new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 }),
     grenade: new THREE.MeshBasicMaterial({ color: 0xfb4966 })
   };
 
-  const POOL_SIZES = { bolts: 48, tracers: 48, sparks: 96, smokes: 48, explosions: 8, grenades: 8, slashArcs: 12, debris: 64, decals: 40 };
+  const POOL_SIZES = { bolts: 48, tracers: 48, sparks: 192, smokes: 110, explosions: 8, grenades: 8, slashArcs: 12, debris: 110, decals: 40, fireballs: 36, flashes: 24, shocks: 6, scorches: 6 };
   const VFX_POOL = {
     bolts: [], boltCursor: 0,
     tracers: [], tracerCursor: 0,
@@ -1370,8 +1376,21 @@
     grenades: [], grenadeCursor: 0,
     slashArcs: [], slashCursor: 0,
     debris: [], debrisCursor: 0,
-    decals: [], decalCursor: 0
+    decals: [], decalCursor: 0,
+    fireballs: [], fireCursor: 0,
+    flashes: [], flashCursor: 0,
+    shocks: [], shockCursor: 0,
+    scorches: [], scorchCursor: 0
   };
+  const activeFx = [];   // 불덩이·타격 섬광·충격파·그을음 (공통 업데이트)
+  let expLight = null, expLightLife = 0;
+  // 정해진 색 단계로 불꽃 색을 바꿈: 흰빛 → 노랑 → 주황 → 검붉은 연기
+  const FIRE_STOPS = [new THREE.Color(0xfff6c8), new THREE.Color(0xffd65e), new THREE.Color(0xff9a2e), new THREE.Color(0x9a4416), new THREE.Color(0x2a1a12)];
+  function fireColor(t, out) {
+    const x = Math.max(0, Math.min(0.999, t)) * (FIRE_STOPS.length - 1);
+    const i = Math.floor(x);
+    return out.copy(FIRE_STOPS[i]).lerp(FIRE_STOPS[i + 1], x - i);
+  }
 
   function initVfxPools() {
     if (VFX_POOL.bolts.length > 0) return;
@@ -1400,7 +1419,7 @@
     }
 
     for (let i = 0; i < POOL_SIZES.smokes; i++) {
-      const mat = new THREE.MeshStandardMaterial({ color: 0x64748b, transparent: true, opacity: 0.6, roughness: 1 });
+      const mat = new THREE.MeshStandardMaterial({ color: 0x64748b, transparent: true, opacity: 0.6, roughness: 1, depthWrite: false });
       const mesh = new THREE.Mesh(VFX_GEO.smoke, mat);
       mesh.visible = false;
       vfxGroup.add(mesh);
@@ -1449,6 +1468,14 @@
       vfxGroup.add(mesh);
       VFX_POOL.decals.push({ mesh, life: 0, active: false });
     }
+
+    const addFx = (key, n, make) => { for (let i = 0; i < n; i++) { const mesh = make(); mesh.visible = false; vfxGroup.add(mesh); VFX_POOL[key].push({ mesh, kind: key, vel: new THREE.Vector3(), life: 0, maxLife: 1, s0: 1, s1: 1, op: 1, active: false }); } };
+    addFx("fireballs", POOL_SIZES.fireballs, () => new THREE.Mesh(VFX_GEO.fireball, new THREE.MeshBasicMaterial({ color: 0xffc23a, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false })));
+    addFx("flashes", POOL_SIZES.flashes, () => new THREE.Mesh(VFX_GEO.flash, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false })));
+    addFx("shocks", POOL_SIZES.shocks, () => { const m = new THREE.Mesh(VFX_GEO.shock, new THREE.MeshBasicMaterial({ color: 0xfff1d0, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; return m; });
+    addFx("scorches", POOL_SIZES.scorches, () => { const m = new THREE.Mesh(VFX_GEO.scorch, new THREE.MeshBasicMaterial({ color: 0x0b0b0d, transparent: true, opacity: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); m.rotation.x = -Math.PI / 2; return m; });
+    expLight = new THREE.PointLight(0xffa24a, 0, 24, 2);
+    vfxGroup.add(expLight);
   }
 
   function resetVfxPools() {
@@ -1476,6 +1503,44 @@
     VFX_POOL.slashArcs.forEach(item => { item.active = false; item.mesh.visible = false; });
     VFX_POOL.debris.forEach(item => { item.active = false; item.mesh.visible = false; });
     VFX_POOL.decals.forEach(item => { item.active = false; item.mesh.visible = false; });
+    activeFx.length = 0;
+    ["fireballs", "flashes", "shocks", "scorches"].forEach(k => VFX_POOL[k].forEach(item => { item.active = false; item.mesh.visible = false; }));
+    if (expLight) expLight.intensity = 0;
+    expLightLife = 0;
+  }
+
+  function takeFx(key, cursorKey) {
+    const it = VFX_POOL[key][VFX_POOL[cursorKey]];
+    VFX_POOL[cursorKey] = (VFX_POOL[cursorKey] + 1) % POOL_SIZES[key];
+    if (!it.active) { it.active = true; activeFx.push(it); }
+    it.mesh.visible = true;
+    return it;
+  }
+
+  // 맞은 자리에 잠깐 번쩍이는 빛 (사람: 팀 색 에너지, 벽: 흰 불꽃)
+  function spawnHitFlash(pos, color, size = 1, life = 0.09) {
+    const f = takeFx("flashes", "flashCursor");
+    f.mesh.position.copy(pos);
+    f.mesh.material.color.setHex(color);
+    f.s0 = 0.6 * size; f.s1 = 2.2 * size; f.op = 1;
+    f.life = life; f.maxLife = life;
+    f.mesh.scale.setScalar(f.s0);
+  }
+
+  // 사람·봇이 총알에 맞았을 때: 에너지 섬광 + 불꽃 튐 + 옅은 빛 안개 (피 표현 없음)
+  function spawnBodyHit(pos, dirFrom, isHead, color = 0xff4d6d) {
+    spawnHitFlash(pos, isHead ? 0xfff1a8 : color, isHead ? 1.7 : 1.1, isHead ? 0.14 : 0.1);
+    spawnImpactSparks(pos, isHead ? 0xfde047 : color, isHead ? 16 : 10, dirFrom, 1.25);
+    spawnImpactSparks(pos, 0xffffff, isHead ? 6 : 3, dirFrom, 1.6);
+    spawnSmokeEx(pos, 2, { color, scale: 0.22, life: 0.35, rise: 0.6, spread: 0.9, grow: 1.6, op: 0.45 });
+    if (isHead) {
+      const r = takeFx("shocks", "shockCursor");
+      r.mesh.position.copy(pos);
+      r.mesh.quaternion.copy(camera.quaternion);
+      r.mesh.material.color.setHex(0xfde047);
+      r.s0 = 0.12; r.s1 = 0.75; r.op = 0.9; r.life = r.maxLife = 0.18;
+      r.mesh.scale.setScalar(r.s0);
+    }
   }
 
   let fragArcLine = null;
@@ -1614,10 +1679,35 @@
       sm.vel.set((Math.random() - 0.5) * 1.6, 1.4 + Math.random() * 1.4, (Math.random() - 0.5) * 1.6);
       sm.life = 0.85 + Math.random() * 0.4;
       sm.maxLife = 1.25;
+      sm.grow = 1.4; sm.op = 0.55; sm.drag = 0;
       if (!sm.active) {
         sm.active = true;
         activeSmokes.push(sm);
       }
+    }
+  }
+
+  // 크기·수명·색을 정할 수 있는 연기 (폭발 연기, 흙먼지, 타격 안개)
+  function spawnSmokeEx(pos, count, o = {}) {
+    for (let i = 0; i < count; i++) {
+      const sm = VFX_POOL.smokes[VFX_POOL.smokeCursor];
+      VFX_POOL.smokeCursor = (VFX_POOL.smokeCursor + 1) % POOL_SIZES.smokes;
+      const sc = (o.scale || 1) * (0.75 + Math.random() * 0.5);
+      sm.mesh.material.color.setHex(o.color != null ? o.color : 0x3f4650);
+      sm.mesh.scale.setScalar(sc);
+      const sp = o.spread != null ? o.spread : 1;
+      const a = Math.random() * Math.PI * 2, r = Math.random() * (o.radius || 0.3);
+      sm.mesh.position.set(pos.x + Math.cos(a) * r, pos.y + (o.yoff || 0) + Math.random() * (o.yJit || 0.2), pos.z + Math.sin(a) * r);
+      if (o.ring) sm.vel.set(Math.cos(a) * o.ring * (0.7 + Math.random() * 0.6), 0.2 + Math.random() * 0.4, Math.sin(a) * o.ring * (0.7 + Math.random() * 0.6));
+      else sm.vel.set((Math.random() - 0.5) * 2 * sp, (o.rise != null ? o.rise : 1.6) * (0.6 + Math.random() * 0.8), (Math.random() - 0.5) * 2 * sp);
+      sm.maxLife = (o.life || 1.25) * (0.8 + Math.random() * 0.4);
+      sm.life = sm.maxLife;
+      sm.grow = o.grow != null ? o.grow : 1.4;
+      sm.op = o.op != null ? o.op : 0.55;
+      sm.drag = o.drag || 0;
+      sm.mesh.material.opacity = sm.op;
+      sm.mesh.visible = true;
+      if (!sm.active) { sm.active = true; activeSmokes.push(sm); }
     }
   }
 
@@ -1659,19 +1749,31 @@
       activeDecals.push(dc);
     }
 
-    spawnImpactSparks(pos, 0xfef08a, 4);
+    spawnImpactSparks(pos, 0xfef08a, 7, n, 1.0);
+    spawnHitFlash(pos.clone().addScaledVector(n, 0.05), 0xfff3c4, 0.7, 0.06);
+    // 맞은 면의 색을 띤 흙먼지가 면 바깥으로 퍼짐
+    const dust = new THREE.Color(colHex).lerp(new THREE.Color(0xd6d3d1), 0.45).getHex();
+    const dp = pos.clone().addScaledVector(n, 0.12);
+    for (let i = 0; i < 2; i++) {
+      spawnSmokeEx(dp, 1, { color: dust, scale: 0.2, life: 0.7, rise: 0.4, spread: 0.5, grow: 1.1, op: 0.5, drag: 2.5 });
+      const sm = VFX_POOL.smokes[(VFX_POOL.smokeCursor + POOL_SIZES.smokes - 1) % POOL_SIZES.smokes];
+      sm.vel.addScaledVector(n, 1.6 + Math.random());
+    }
   }
 
-  function spawnImpactSparks(pos, color, count = 6) {
+  function spawnImpactSparks(pos, color, count = 6, bias = null, speed = 1, lifeMul = 1, grav = 18) {
     for (let i = 0; i < count; i++) {
       const sp = VFX_POOL.sparks[VFX_POOL.sparkCursor];
       VFX_POOL.sparkCursor = (VFX_POOL.sparkCursor + 1) % POOL_SIZES.sparks;
       sp.mesh.material.color.setHex(color);
       sp.mesh.position.copy(pos);
       sp.vel.set((Math.random() - 0.5) * 11, Math.random() * 5 + 1.5, (Math.random() - 0.5) * 11);
+      if (bias) sp.vel.addScaledVector(bias, 6);
+      sp.vel.multiplyScalar(speed);
+      sp.g = grav;
       sp.mesh.lookAt(pos.x + sp.vel.x, pos.y + sp.vel.y, pos.z + sp.vel.z);
       sp.mesh.visible = true;
-      sp.life = 0.12 + Math.random() * 0.08;
+      sp.life = (0.12 + Math.random() * 0.08) * lifeMul;
       if (!sp.active) {
         sp.active = true;
         activeSparks.push(sp);
@@ -1679,33 +1781,120 @@
     }
   }
 
+  // 5락실 12/5 BK: 수류탄 폭발을 더 사실적으로 — 섬광(빛) → 불덩이가 부풀며 식음 → 검은 연기 기둥 + 바닥 먼지 고리
+  // → 충격파 고리 → 파편·불티 → 바닥 그을음. 가까울수록 화면이 더 흔들리고 번쩍임.
   function spawnExplosion(pos) {
     const ex = VFX_POOL.explosions[VFX_POOL.expCursor];
     VFX_POOL.expCursor = (VFX_POOL.expCursor + 1) % POOL_SIZES.explosions;
     ex.core.position.copy(pos);
-    ex.core.scale.setScalar(1);
-    ex.core.material.opacity = 0.95;
+    ex.core.scale.setScalar(1.4);
+    ex.core.material.opacity = 1;
     ex.core.visible = true;
-    ex.sphere.position.copy(pos);
-    ex.sphere.scale.setScalar(1);
-    ex.sphere.material.opacity = 0.82;
-    ex.sphere.visible = true;
-    ex.ring.position.copy(pos);
-    ex.ring.scale.setScalar(1);
-    ex.ring.material.opacity = 0.9;
-    ex.ring.visible = true;
-    ex.life = 0.5;
-    ex.maxLife = 0.5;
-    if (!ex.active) {
-      ex.active = true;
-      activeExplosions.push(ex);
+    ex.sphere.visible = false;
+    ex.ring.visible = false;
+    ex.life = 0.16;
+    ex.maxLife = 0.16;
+    if (!ex.active) { ex.active = true; activeExplosions.push(ex); }
+
+    if (expLight) { expLight.position.set(pos.x, pos.y + 1.2, pos.z); expLight.intensity = 14; expLightLife = 0.42; }
+
+    const c = new THREE.Color();
+    for (let i = 0; i < 11; i++) {
+      const f = takeFx("fireballs", "fireCursor");
+      const a = Math.random() * Math.PI * 2, r = Math.random() * 0.9;
+      f.mesh.position.set(pos.x + Math.cos(a) * r, pos.y + 0.2 + Math.random() * 0.7, pos.z + Math.sin(a) * r);
+      f.vel.set(Math.cos(a) * (1 + Math.random() * 2.2), 1.6 + Math.random() * 2.6, Math.sin(a) * (1 + Math.random() * 2.2));
+      f.s0 = 0.6 + Math.random() * 0.4; f.s1 = 2.6 + Math.random() * 1.6;
+      f.life = f.maxLife = 0.5 + Math.random() * 0.4;
+      f.op = 1;
+      f.mesh.scale.setScalar(f.s0);
+      f.mesh.material.color.copy(fireColor(0, c));
     }
-    spawnImpactSparks(pos, 0xfbbf24, 14);
-    spawnSmoke(pos, 6, 1.4, 0x475569);
-    camShake = 0.28;
+    const sw = takeFx("shocks", "shockCursor");
+    sw.mesh.position.set(pos.x, Math.max(0.06, pos.y - 0.12), pos.z);
+    sw.mesh.rotation.set(-Math.PI / 2, 0, 0);
+    sw.mesh.material.color.setHex(0xfff1d0);
+    sw.s0 = 0.4; sw.s1 = 9.5; sw.op = 0.75; sw.life = sw.maxLife = 0.38;
+    sw.mesh.scale.setScalar(sw.s0);
+    if (pos.y < 1.2) {
+      const sc = takeFx("scorches", "scorchCursor");
+      sc.mesh.position.set(pos.x, 0.025, pos.z);
+      sc.mesh.rotation.set(-Math.PI / 2, 0, Math.random() * 6);
+      sc.s0 = sc.s1 = 1.9 + Math.random() * 0.5; sc.op = 0.72; sc.life = sc.maxLife = 9;
+      sc.mesh.scale.setScalar(sc.s0);
+    }
+    // 검은 연기 기둥(오래 남음) + 바닥을 따라 퍼지는 먼지 고리
+    spawnSmokeEx(pos, 14, { color: 0x2b2f36, scale: 1.0, life: 2.6, rise: 2.4, spread: 1.4, grow: 1.5, op: 0.62, radius: 0.8, yoff: 0.4, drag: 0.7 });
+    spawnSmokeEx(new THREE.Vector3(pos.x, 0.25, pos.z), 10, { color: 0x8a8178, scale: 0.55, life: 1.4, ring: 7, grow: 1.6, op: 0.5, drag: 2.2 });
+    // 파편(검게 탄 조각) + 오래 나는 불티
+    for (let i = 0; i < 16; i++) {
+      const db = VFX_POOL.debris[VFX_POOL.debrisCursor];
+      VFX_POOL.debrisCursor = (VFX_POOL.debrisCursor + 1) % POOL_SIZES.debris;
+      db.mesh.material.color.setHex(Math.random() < 0.5 ? 0x1f2328 : 0x4b4f55);
+      db.mesh.position.copy(pos);
+      db.mesh.scale.setScalar(1 + Math.random() * 1.6);
+      const a = Math.random() * Math.PI * 2;
+      db.vel.set(Math.cos(a) * (5 + Math.random() * 7), 5 + Math.random() * 8, Math.sin(a) * (5 + Math.random() * 7));
+      db.rotVel.set((Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24);
+      db.life = 0.9 + Math.random() * 0.7;
+      db.mesh.visible = true;
+      if (!db.active) { db.active = true; activeDebris.push(db); }
+    }
+    spawnImpactSparks(pos, 0xffb347, 26, null, 1.7, 3.2, 9);
+    spawnImpactSparks(pos, 0xfff1c1, 10, null, 2.2, 1.4, 12);
+
+    const d = camera ? camera.position.distanceTo(pos) : 99;
+    camShake = Math.max(camShake, 0.5 * Math.max(0.15, 1 - d / 26));
+    if (d < 14) {
+      let fl = document.getElementById("nd-boom-flash");
+      if (!fl) { fl = document.createElement("div"); fl.id = "nd-boom-flash"; document.getElementById("hud")?.appendChild(fl); }
+      fl.style.setProperty("--o", String(Math.min(0.55, 0.65 * (1 - d / 14)).toFixed(2)));
+      fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
+    }
+  }
+
+  // 5락실 12/5 BK: 총마다 다른 조준점 + 지금 탄 퍼짐만큼 벌어짐(정밀조준·연사 반동 반영)
+  const XH_TYPE = { pulse: "rifle", ak47: "rifle", m4: "rifle", uzi: "smg", shotgun: "shotgun", sniper: "sniper", pistol: "pistol", revolver: "revolver", bow: "bow", icegun: "ice", katana: "melee", fist: "melee", frag: "frag" };
+  let xhLastType = "", xhLastGap = -1, xhHitUntil = 0;
+  function updateCrosshair() {
+    const el = document.getElementById("crosshair");
+    const w = currentWeapon();
+    if (!el || !w) return;
+    const type = XH_TYPE[w.id] || "rifle";
+    if (type !== xhLastType) {
+      el.classList.remove("xh-" + xhLastType);
+      el.classList.add("xh-" + type);
+      xhLastType = type;
+    }
+    let gap;
+    if (w.melee) {
+      gap = 6;
+      // 근접: 닿는 거리 안에 상대가 있으면 괄호가 진해짐
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      const myTeam = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
+      const tgts = bots.filter(b => b.alive && b.team !== myTeam).concat(Object.values(remotePlayers).filter(rp => rp.alive && rp.team !== myTeam));
+      let inRange = false;
+      for (const t of tgts) {
+        const to = new THREE.Vector3(t.pos.x, t.pos.y + 1.1, t.pos.z).sub(camera.position);
+        const d = to.length();
+        if (d < w.range + 0.4 && to.normalize().dot(fwd) > 0.86) { inRange = true; break; }
+      }
+      el.classList.toggle("xh-inrange", inRange);
+    } else {
+      const spread = (player.ads ? w.spread * 0.4 : w.spread) + recoilBloom;
+      const px = (spread / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * (window.innerHeight / 2);
+      const base = { rifle: 4, smg: 6, shotgun: 6, sniper: 3, pistol: 4, revolver: 5, bow: 2, ice: 4, frag: 6 }[type] || 4;
+      gap = Math.min(70, base + px);
+    }
+    if (Math.abs(gap - xhLastGap) > 0.4) {
+      el.style.setProperty("--g", gap.toFixed(1) + "px");
+      xhLastGap = gap;
+    }
+    el.classList.toggle("xh-hit", performance.now() < xhHitUntil);
   }
 
   function showPlayerHitFeedback(dmg, isHead) {
+    xhHitUntil = performance.now() + 140;
     window.FPS_AUDIO.hit(isHead);
     const hm = document.getElementById("hitmarker");
     hm.classList.toggle("crit", isHead);
@@ -2287,6 +2476,7 @@
         const isSniperScoped = player.ads && currentWeapon()?.id === "sniper" && !player.reloading;
         document.getElementById("sniper-scope").classList.toggle("hidden", !isSniperScoped);
         document.getElementById("crosshair").classList.toggle("hidden", isSniperScoped);
+        updateCrosshair();
         weaponMesh.visible = !isSniperScoped;
 
         const targetFov = isSniperScoped ? 24 : (player.ads ? 58 : (player.dashTimer > 0 ? 88 : 78));
@@ -2466,6 +2656,7 @@
       if (g.timer <= 0) {
         window.FPS_AUDIO.explode();
         spawnExplosion(g.mesh.position);
+        sendNetMessage({ type: "boom", p: g.mesh.position.toArray() });  // 5락실: 상대 화면에도 폭발이 보이게
         const myTeam = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
         bots.filter(b => b.team !== myTeam && b.alive).forEach(b => {
           const d = b.pos.distanceTo(g.mesh.position);
@@ -2502,8 +2693,9 @@
     // Update Pooled Impact Sparks
     for (let i = activeSparks.length - 1; i >= 0; i--) {
       const sp = activeSparks[i];
-      sp.vel.y -= 18 * dt;
+      sp.vel.y -= (sp.g || 18) * dt;
       sp.mesh.position.addScaledVector(sp.vel, dt);
+      sp.mesh.lookAt(sp.mesh.position.x + sp.vel.x, sp.mesh.position.y + sp.vel.y, sp.mesh.position.z + sp.vel.z);
       sp.life -= dt;
       if (sp.life <= 0) {
         sp.mesh.visible = false;
@@ -2549,10 +2741,12 @@
     // Update Pooled Smoke Puffs
     for (let i = activeSmokes.length - 1; i >= 0; i--) {
       const sm = activeSmokes[i];
+      if (sm.drag) sm.vel.multiplyScalar(Math.max(0, 1 - sm.drag * dt));
       sm.mesh.position.addScaledVector(sm.vel, dt);
-      sm.mesh.scale.addScalar(dt * 1.4);
+      sm.mesh.scale.addScalar(dt * (sm.grow != null ? sm.grow : 1.4));
       sm.life -= dt;
-      sm.mesh.material.opacity = Math.max(0, (sm.life / sm.maxLife) * 0.55);
+      const smk = sm.life / sm.maxLife;
+      sm.mesh.material.opacity = Math.max(0, Math.min(1, (1 - smk) * 6) * smk * (sm.op != null ? sm.op : 0.55));
       if (sm.life <= 0) {
         sm.mesh.visible = false;
         sm.active = false;
@@ -2565,12 +2759,8 @@
       const ex = activeExplosions[i];
       ex.life -= dt;
       const p = 1 - ex.life / ex.maxLife;
-      ex.core.scale.setScalar(1 + p * 4.5);
-      ex.core.material.opacity = Math.max(0, (1 - p * 1.4) * 0.95);
-      ex.sphere.scale.setScalar(1 + p * 6.5);
-      ex.sphere.material.opacity = (1 - p) * 0.82;
-      ex.ring.scale.setScalar(1 + p * 8.0);
-      ex.ring.material.opacity = (1 - p) * 0.9;
+      ex.core.scale.setScalar(1.4 + p * 3.2);
+      ex.core.material.opacity = Math.max(0, 1 - p);
       if (ex.life <= 0) {
         ex.core.visible = false;
         ex.sphere.visible = false;
@@ -2580,7 +2770,44 @@
       }
     }
 
+    // 5락실: 불덩이·섬광·충격파·그을음 + 폭발 빛
+    const _fc = updateFx._c || (updateFx._c = new THREE.Color());
+    updateFx(dt, _fc);
+    if (expLight && expLightLife > 0) {
+      expLightLife -= dt;
+      expLight.intensity = Math.max(0, expLightLife / 0.42) ** 1.6 * 14;
+    }
+
     renderer.render(scene, camera);
+  }
+
+  function updateFx(dt, c) {
+    for (let i = activeFx.length - 1; i >= 0; i--) {
+      const f = activeFx[i];
+      f.life -= dt;
+      const p = 1 - Math.max(0, f.life) / f.maxLife;
+      if (f.kind === "fireballs") {
+        f.vel.multiplyScalar(Math.max(0, 1 - 2.2 * dt));
+        f.vel.y += 1.2 * dt;
+        f.mesh.position.addScaledVector(f.vel, dt);
+        f.mesh.scale.setScalar(f.s0 + (f.s1 - f.s0) * (1 - (1 - p) * (1 - p)));
+        f.mesh.material.color.copy(fireColor(p * 1.05, c));
+        f.mesh.material.opacity = Math.max(0, 1 - p * p);
+      } else if (f.kind === "flashes") {
+        f.mesh.scale.setScalar(f.s0 + (f.s1 - f.s0) * p);
+        f.mesh.material.opacity = Math.max(0, 1 - p);
+      } else if (f.kind === "shocks") {
+        f.mesh.scale.setScalar(f.s0 + (f.s1 - f.s0) * (1 - (1 - p) * (1 - p)));
+        f.mesh.material.opacity = Math.max(0, f.op * (1 - p));
+      } else if (f.kind === "scorches") {
+        f.mesh.material.opacity = f.life < 2 ? Math.max(0, f.op * f.life / 2) : f.op;
+      }
+      if (f.life <= 0) {
+        f.mesh.visible = false;
+        f.active = false;
+        activeFx.splice(i, 1);
+      }
+    }
   }
 
   function isMobileActive() {
@@ -2682,6 +2909,14 @@
       if (net.isHost) return;
       const n = Math.max(1, Math.min(99, Number(msg.n) || roundNum + 1));
       applyRoundResult(!!msg.blueWon, Math.max(0, Math.min(5, Number(msg.a) || 0)), Math.max(0, Math.min(5, Number(msg.e) || 0)), n);
+    } else if (msg.type === "boom") {
+      const v = msg.p;
+      if (!(Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 500))) return;
+      const now = performance.now();
+      if (now - (handleNetMessage._boom || 0) < 300) return;
+      handleNetMessage._boom = now;
+      window.FPS_AUDIO.explode();
+      spawnExplosion(new THREE.Vector3(v[0], v[1], v[2]));
     } else if (msg.type === "tracer") {
       const okv = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 500);
       if (!okv(msg.s) || !okv(msg.e)) return;
