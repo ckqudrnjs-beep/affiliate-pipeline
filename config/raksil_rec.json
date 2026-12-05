@@ -1,5 +1,5 @@
 {
- "_": "5락실 쇼츠 녹화 방법 (게임별, 없으면 시작 버튼만 누름). hash=게임 테스트 모드(순위 미반영), once=시작 뒤 한 번, tick=매 프레임(i=프레임 번호). 녹화 중 /api 쓰기 요청은 모두 막음. view=[가로,세로] 화면 크기, square=true 면 가운데 정사각형만. final=녹화 끝 화면의 실제 기록을 읽는 JS 식(주간 롱폼 기록 도장), final_unit=단위.",
+ "_": "5락실 쇼츠 녹화 방법 (게임별, 없으면 시작 버튼만 누름). hash=게임 테스트 모드(순위 미반영), once=시작 뒤 한 번, tick=매 프레임(i=프레임 번호). 녹화 중 /api 쓰기 요청은 모두 막음. view=[가로,세로] 화면 크기, square=true 면 가운데 정사각형만. final=녹화 끝 화면의 실제 기록을 읽는 JS 식(주간 롱폼 기록 도장), final_unit=단위. probe=0.5초마다 읽는 진행 상태 JS 식(해설 영상), about=해설 대본에 주는 게임 설명, score_unit=probe score 단위(없으면 점). voice_once=해설 영상 녹화(REC_MODE=voice)때 once 대신(긴 판은 앞부분 빨리 돌리기). voice_tick=해설 녹화때 tick 대신(봇이 점점 덜 정확해져 판이 끝나게).",
  "raid": {
   "hash": "nrdebug",
   "once": "__nr.ch(1,'knight');__nr.bot(true)",
@@ -17,42 +17,60 @@
   "hash": "dgdebug",
   "once": "__dg.bot(true)",
   "final": "Math.floor(__dg.G().score)",
-  "final_unit": "점"
+  "final_unit": "점",
+  "probe": "(g => ({score: Math.floor(g.score), sec: Math.floor(g.t), level: g.lv, near: g.near, stars: g.stars, mode: g.mode}))(__dg.G())",
+  "about": "떨어지는 별똥별을 좌우로 피하며 오래 버티는 게임. 시간이 지나면 점수가 오르고, 노란 별을 먹으면 +50점. 10초마다 레벨(속도)이 오른다. near=별똥별을 아슬아슬하게 스친 횟수, mode=play/dying/over.",
+  "voice_once": "__dg.bot(true);__dg.step(60*220)"
  },
  "tongtong": {
   "hash": "ttdebug",
   "once": "__tt.bot=true",
   "final": "Math.floor(Math.max(0,__tt.x))",
-  "final_unit": "m"
+  "final_unit": "m",
+   "probe": "({score: Math.floor(Math.max(0, __tt.x)), mode: __tt.state})",
+  "score_unit": "m",
+  "about": "박자에 맞춰 뛰어 장애물을 넘으며 멀리 달리는 게임. score=달린 거리(m)."
  },
  "tower": {
   "hash": "twdebug",
   "tick": "if(i%20==10)__tw.build(1,6)",
   "final": "__tw.state().floors",
-  "final_unit": "층"
+  "final_unit": "층",
+  "probe": "(s => ({floors: s.floors, score: s.score, combo: s.combo, width: Math.round(s.w || 0), mode: s.phase}))(__tw.state())",
+  "voice_tick": "if(i%24==12)__tw.build(1,2+i/45)",
+  "about": "좌우로 움직이는 블록을 딱 맞는 순간에 떨어뜨려 탑을 쌓는 원터치 게임. 삐져나온 부분은 잘려서 블록이 점점 좁아지고, 딱 맞추면 PERFECT(콤보). floors=층수, combo=연속 퍼펙트, width=지금 블록 너비(좁을수록 위험), mode=over면 탑이 끝남."
  },
  "starcandy": {
   "hash": "scdebug",
   "tick": "if(i%26==0)__sc.aim(12+Math.random()*76);if(i%26==8)__sc.drop()",
   "final": "__sc.state().score",
-  "final_unit": "점"
+  "final_unit": "점",
+   "probe": "(s => ({score: s.score, merges: s.merges, mode: s.over ? 'over' : 'play'}))(__sc.state())",
+  "about": "같은 별사탕끼리 떨어뜨려 합치면 더 큰 별사탕이 되는 합치기 게임. 통이 넘치면 끝. merges=합친 횟수."
  },
  "bag": {
   "hash": "bgdebug",
   "once": "__bg.bot(true)",
   "final": "__bg.state().total",
-  "final_unit": "점"
+  "final_unit": "점",
+   "probe": "(s => ({score: s.total, bag: s.bag, mode: s.phase}))(__bg.state())",
+  "about": "계산대 물건을 봉투에 빈틈없이 담아 점수를 내는 게임. 봉투마다 목표 점수가 있다. bag=몇 번째 봉투."
  },
  "pusher": {
   "hash": "cpdebug",
   "once": "__cp.bot(true)",
   "final": "__cp.state().score",
-  "final_unit": "점"
+  "final_unit": "점",
+   "probe": "(s => ({score: s.score, floor: s.floor, coins: s.coins, mode: s.phase}))(__cp.state())",
+  "about": "코인을 떨어뜨려 밀어내 점수를 쌓는 코인 푸셔 게임. floor=몇 번째 층(스테이지), coins=남은 코인."
  },
  "hansang": {
   "hash": "hsdebug",
   "once": "__hs.bot(true)",
   "final": "__hs.state().cash",
-  "final_unit": "원"
+  "final_unit": "원",
+   "probe": "(s => ({score: s.cash, day: s.day, hearts: s.hearts, mode: s.phase}))(__hs.state())",
+  "score_unit": "원",
+  "about": "손님 주문에 맞춰 한 상을 차려 돈을 버는 게임. score=번 돈(원), day=며칠째, hearts=손님 만족 하트."
  }
 }

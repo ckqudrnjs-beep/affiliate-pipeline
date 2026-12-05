@@ -42,7 +42,9 @@ const VIRTUAL_TIME = `(() => {
     const c = await page.$('main canvas, canvas');
     if (c) await c.click().catch(() => {});
   }
-  if (R.once) await page.evaluate(R.once).catch((e) => console.error('once', e.message));
+  // REC_MODE=voice (해설 영상): voice_once 가 있으면 그걸 씀 — 예) 별똥별은 봇이 4분 넘게 버텨서 같은 판을 앞부분만 빨리 돌리고 막판 위기부터 녹화.
+  const ONCE = (process.env.REC_MODE === 'voice' && R.voice_once) || R.once;
+  if (ONCE) await page.evaluate(ONCE).catch((e) => console.error('once', e.message));
   await step(15);
   // 게임 화면 영역 = 가장 큰 canvas (없으면 main 첫 화면).
   // 2026-11-16 별사탕 합치기: 세로로 긴 canvas 아랫부분이 화면 밖이라 잘려 녹화됨 → 캔버스 전체가 보이도록
@@ -81,9 +83,16 @@ const VIRTUAL_TIME = `(() => {
   if (cut > 0.005) console.error(`경고: 게임 화면 ${(cut * 100).toFixed(1)}% 가 녹화 영역 밖`);
   if (R.square) { const s = Math.min(box.width, box.height); box = { x: box.x + (box.width - s) / 2, y: box.y + (box.height - s) / 2, width: s, height: s }; }
   const n = Math.round(Number(SECS) * FPS);
-  const tick = R.tick ? new Function('i', R.tick) : null;
+  const TICK = (process.env.REC_MODE === 'voice' && R.voice_tick) || R.tick;
+  const tick = TICK ? new Function('i', TICK) : null;
+  // 해설 영상용 진행 기록 (2026-12-05 BK '진행에 대해 생생하게 음성'): 0.5초마다 probe(JS 식 → 숫자·글자 객체)를 읽어 timeline 에 남긴다.
+  // probe 가 없으면 __demo.score 와 final 식으로 대신한다. 값은 그 판의 실제 상태라 해설 숫자도 실제 기록만 쓴다.
+  const probeSrc = R.probe || (R.final ? `({score: (${R.final})})` : '(window.__demo && typeof __demo.score === "number") ? {score: __demo.score} : null');
+  const timeline = [];
+  const probe = (i) => page.evaluate(([src, k]) => { try { const v = new Function('return (' + src + ')')(); return v && typeof v === 'object' ? { f: k, ...v } : null; } catch (e) { return null; } }, [probeSrc, i]);
   for (let i = 0; i < n; i++) {
-    if (tick) await page.evaluate(([src, k]) => { try { new Function('i', src)(k); } catch (e) { /* 무시 */ } }, [R.tick, i]);
+    if (i % 15 === 0) { const v = await probe(i); if (v) timeline.push(v); }
+    if (tick) await page.evaluate(([src, k]) => { try { new Function('i', src)(k); } catch (e) { /* 무시 */ } }, [TICK, i]);
     await step(1);
     await page.screenshot({ path: path.join(OUT, `f${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 88, clip: box });
     if (i % 90 === 0) console.log('frame', i);
@@ -93,7 +102,7 @@ const VIRTUAL_TIME = `(() => {
   const score = await page.evaluate(() => (window.__demo && typeof window.__demo.score === 'number') ? window.__demo.score : null);
   // 마지막 화면에 찍힌 실제 기록 (config 의 final = JS 식). 주간 롱폼의 라운드 기록 도장에만 씀 (2026-11-21).
   const final = R.final ? await page.evaluate((src) => { try { const v = new Function('return (' + src + ')')(); return typeof v === 'number' && isFinite(v) ? v : null; } catch (e) { return null; } }, R.final) : null;
-  fs.writeFileSync(path.join(OUT, 'info.json'), JSON.stringify({ slug: SLUG, demo, started: !!go, frames: n, fps: FPS, score, final, box, view: [VW, vh], canvas: cv, cut, canvas_end: cvEnd, cut_end: boxCut(cvEnd, box) }));
+  fs.writeFileSync(path.join(OUT, 'info.json'), JSON.stringify({ slug: SLUG, demo, started: !!go, frames: n, fps: FPS, score, final, box, view: [VW, vh], canvas: cv, cut, canvas_end: cvEnd, cut_end: boxCut(cvEnd, box), timeline }));
   console.log('done', SLUG, 'demo', demo, 'frames', n);
   await browser.close();
 })().catch((e) => { console.error(e); process.exit(1); });

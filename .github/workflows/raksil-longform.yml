@@ -1,6 +1,7 @@
 name: raksil-longform
 
-# 5락실 주간 롱폼 '주간 챌린지' (BK 2026-11-21 시험): 주 1편 3분 남짓, 나레이션 없음.
+# 5락실 주간 롱폼 '주간 챌린지' (BK 2026-11-21 시험): 주 1편 3분 남짓.
+# 12/5 BK: config voice=true 면 '이 게임이 왜 재밌는지' AI 해설 음성(Supertonic, 무료)과 자막을 입힌다(나레이션 없음 규칙 대체).
 # 앞·중간·뒤 = 회색 후드 애니풍 인물(Kling, 쇼츠와 같은 클립 풀), 가운데 = 실제 게임 봇 녹화 4종.
 # config/raksil_longform.json: on, visibility(private=비공개 업로드해 BK 확인 / schedule=토 20:00 KST 공개 예약).
 # 코드 pipeline.raksil_longform. 저장소 변수 RAKSIL_YT_ENABLED=true 가 아니면 만들기만 하고 아티팩트로 남긴다.
@@ -36,11 +37,17 @@ jobs:
       - name: 준비
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q fonts-nanum ffmpeg
-          pip install -q pillow numpy "anthropic>=2.11,<3"
+          pip install -q pillow numpy "anthropic>=2.11,<3" supertonic==1.3.1 faster-whisper==1.2.1
           mkdir -p "$HOME/fonts"
           curl -sfL -o "$HOME/fonts/BlackHanSans-Regular.ttf" https://fonts.gstatic.com/s/blackhansans/v24/ea8Aad44WunzF9a-dL6toA8r8nqV.ttf || true
+      - uses: actions/cache@v4
+        with:  # 해설 음성(Supertonic)·발음 받아쓰기 검사(faster-whisper small) 모델
+          path: |
+            ~/.cache/supertonic3
+            ~/.cache/huggingface
+          key: raksil-voice-models-v1
       - name: 검사
-        run: PYTHONPATH=src python -m unittest tests.test_raksil_longform
+        run: PYTHONPATH=src python -m unittest tests.test_raksil_longform tests.test_raksil_voice
       - name: 녹화 + 만들기 + 올리기
         env:
           RAKSIL_YT_ENABLED: ${{ vars.RAKSIL_YT_ENABLED }}
@@ -60,7 +67,7 @@ jobs:
           (cd /tmp/site && python -m http.server 8765 >/dev/null 2>&1 &)
           npm i --no-save --silent playwright@1.63.0 && npx playwright install --with-deps chromium >/dev/null
           for g in ${PLAN#games: }; do
-            node scripts/game_rec.js http://localhost:8765 "$g" "/tmp/lrec/$g" 40 || echo "녹화 실패: $g"
+            REC_MODE=voice node scripts/game_rec.js http://localhost:8765 "$g" "/tmp/lrec/$g" 40 || echo "녹화 실패: $g"
           done
           PYTHONPATH=src python -m pipeline.raksil_longform /tmp/lrec upload "$D"
       - uses: actions/upload-artifact@v4
