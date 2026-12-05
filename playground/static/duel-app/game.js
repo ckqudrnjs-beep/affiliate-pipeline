@@ -1209,6 +1209,8 @@
     if (!w.melee) player.ammo[w.id] -= 1;
     weaponRecoil = w.recZ || 0.12;
     weaponRecoilRot = w.recRot || 0.12;
+    // 5락실: 조준점은 반동 적용 전 위치 기준(첫 발이 크로스헤어보다 위로 가던 문제 수정)
+    const aimPitch = Math.min(1.48, player.pitch + pitchKick), aimYaw = player.yaw;
     pitchKick = Math.min(0.42, pitchKick + (w.recPitch || 0.012));
     if (w.recYaw) player.yaw += (Math.random() - 0.5) * w.recYaw;
     if (!w.melee && !w.grenade) {
@@ -1228,7 +1230,7 @@
     }
     window.FPS_AUDIO.shoot(w.id);
 
-    camera.rotation.set(Math.min(1.48, player.pitch + pitchKick), player.yaw, camRoll, "YXZ");
+    camera.rotation.set(aimPitch, aimYaw, camRoll, "YXZ");
     camera.updateMatrixWorld(true);
     const myTeam = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
     const targetMeshes = [];
@@ -1250,6 +1252,8 @@
     const camUp = new THREE.Vector3().crossVectors(camRight, camForward).normalize();
 
     const muzzleWorld = weaponMuzzleLocal.clone().applyMatrix4(weaponMesh.matrixWorld);
+    // 5락실: 산탄 여러 발이 같은 상대에 맞으면 한 메시지로 합쳐 보냄(받는 쪽 55ms 연사 제한에 1발만 들어가던 문제)
+    const remoteHits = {};
 
     for (let p = 0; p < w.pellets; p++) {
       const spread = (player.ads ? w.spread * 0.40 : w.spread) + recoilBloom;
@@ -1294,9 +1298,10 @@
           }
         } else if (hitRemote && hitRemote.alive) {
           if (w.id === "fist") window.FPS_AUDIO.fistHit();
-          showPlayerHitFeedback(dmg, isHead);
           spawnImpactSparks(hit.point, 0xfb4966, 7);
-          sendNetMessage({ type: "hit", targetId: hitRemote.id, dmg, attacker: "PLAYER", killerId: net.myId, isHead });
+          const agg = remoteHits[hitRemote.id] || (remoteHits[hitRemote.id] = { dmg: 0, isHead: false });
+          agg.dmg += dmg;
+          agg.isHead = agg.isHead || isHead;
         } else {
           if (w.id === "fist") window.FPS_AUDIO.fistHit();
           spawnTerrainImpact(hit.point, hit.face?.normal, hit.object.material?.color);
@@ -1307,6 +1312,11 @@
         spawnTracer(muzzleWorld, endPoint, myTracerColor(w.color));
         sendNetMessage({ type: "tracer", s: muzzleWorld.toArray(), e: endPoint.toArray(), color: myTracerColor(w.color) });
       }
+    }
+
+    for (const [targetId, agg] of Object.entries(remoteHits)) {
+      showPlayerHitFeedback(agg.dmg, agg.isHead);
+      sendNetMessage({ type: "hit", targetId, dmg: agg.dmg, attacker: "PLAYER", killerId: net.myId, isHead: agg.isHead });
     }
 
     updateHUD();
@@ -2124,7 +2134,7 @@
   }
 
   // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
-  if (location.hash.includes("nddebug")) window.__nd = { player, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; } };
+  if (location.hash.includes("nddebug")) window.__nd = { player, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; } };
 
   function animate() {
     requestAnimationFrame(animate);
@@ -2627,7 +2637,7 @@
       const now = performance.now();
       if (now - (lastHitBySender[fromId] || 0) < 55) return;
       lastHitBySender[fromId] = now;
-      const safeDmg = Math.max(1, Math.min(160, Math.round(Number(msg.dmg) || 0)));
+      const safeDmg = Math.max(1, Math.min(180, Math.round(Number(msg.dmg) || 0)));
       const fromPos = remotePlayers[fromId]?.pos || null;
       damagePlayer(safeDmg, msg.attacker || "ENEMY", msg.killerId, !!msg.isHead, fromPos);
     } else if (msg.type === "kill" && msg.killerId === net.myId) {
