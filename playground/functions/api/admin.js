@@ -26,6 +26,7 @@ import { visitStats } from "./visit.js";
 import { srcStats } from "./src.js";
 import { gameStats, profileGames, ensurePlays } from "./play.js";
 import { ensureFb } from "./skyfb.js";
+import { ensureFunnel } from "./skyfunnel.js";
 import { accessOn, accessOk } from "../../lib/access.js";
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -124,6 +125,12 @@ export async function onRequestPost({ request, env }) {
     }
     await log(env, a, p.nick, { id, on: b.on, days: b.days });
     return json({ ok: true });
+  }
+  // 끊어진 하늘 첫 길 지표: {a:"skyfunnel"} → 최근 60일 날짜·단계별 숫자
+  if (a === "skyfunnel") {
+    await ensureFunnel(env.DB);
+    const { results } = await env.DB.prepare("SELECT day, step, n FROM sky_funnel ORDER BY day DESC LIMIT 600").all();
+    return json({ rows: results || [] });
   }
   if (["skyfb", "fbhide", "fbban"].includes(a)) {
     await ensureFb(env.DB);
