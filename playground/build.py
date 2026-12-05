@@ -136,6 +136,7 @@ h2 small{font-family:-apple-system,"Noto Sans KR",sans-serif;font-size:14px;font
 .genre{font-family:var(--hd);font-weight:400;font-size:20px;margin:22px 0 10px;color:var(--y)}
 .grid a .rk{position:absolute;top:14px;right:14px;font-family:var(--px);font-size:8px;background:var(--y);color:#1a0f00;padding:4px 5px 3px;border-radius:3px;box-shadow:0 0 8px #ffd23f99}
 /* balance cards */
+.codebox form{display:flex;gap:8px;margin-top:6px}.codebox input{flex:1;min-width:0;font:inherit;font-size:18px;letter-spacing:2px;text-transform:uppercase;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}.codebox h2{margin:0 0 4px}
 .q,.card{background:linear-gradient(180deg,var(--card2),var(--card));border:2px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 6px 0 #00000066}
 .q .no{font-family:var(--hd);font-size:15px;color:var(--y);text-shadow:0 0 6px #ffd23f66}
 .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin:12px 0}
@@ -203,6 +204,33 @@ def bust_imgs(html: str) -> str:
         v = static_ver(m.group(1))
         return m.group(1) + (f"?v={v}" if v else "")
     return re.sub(r"(/(?:img|og)/[\w./-]+\.(?:jpg|jpeg|png|webp))(?:\?v=\w+)?(?=['\"])", rep, html)
+
+
+def load_codes():
+    """쇼츠 도전 코드(data/codes.json): {코드: 갈 주소}. 코드는 대문자·숫자 3~10자, 주소는 이 사이트 안(/로 시작)."""
+    f = HERE / "data/codes.json"
+    if not f.exists():
+        return {}
+    raw = json.loads(f.read_text(encoding="utf-8")).get("codes", {})
+    out = {}
+    for k, v in raw.items():
+        if not re.fullmatch(r"[A-Z0-9]{3,10}", k) or not str(v.get("go", "")).startswith("/") or str(v.get("go", "")).startswith("//"):
+            raise ValueError(f"도전 코드 형식 오류: {k}")
+        out[k] = v["go"]
+    return out
+
+
+def code_box():
+    """홈 '쇼츠 도전 코드' 칸(2026-12-05 BK 유입 시험): 영상에 나온 코드를 넣으면 그 게임으로 가고, 몇 명이 넣었는지 센다."""
+    codes = load_codes()
+    if not codes:
+        return ""
+    return ("<div class=\"card codebox\" id=\"code\"><h2>🎯 쇼츠 도전 코드</h2><p class=\"muted\">유튜브 쇼츠 끝에 나온 코드를 넣으면 그 게임으로 바로 가요.</p>"
+            "<form id=\"ccf\"><input id=\"cci\" maxlength=\"10\" placeholder=\"예: DUEL\" autocomplete=\"off\" autocapitalize=\"characters\" aria-label=\"도전 코드\">"
+            "<button class=\"btn\" type=\"submit\">도전!</button></form><p id=\"ccm\" class=\"muted\"></p></div>"
+            "<script>(function(){const C=" + json.dumps(codes) + ",i=document.getElementById('cci'),m=document.getElementById('ccm');"
+            "document.getElementById('ccf').onsubmit=function(e){e.preventDefault();const v=(i.value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');"
+            "if(!C[v]){m.textContent='코드를 다시 확인해 주세요. 쇼츠 마지막 화면에 나와요.';return}if(window.nrSrc)nrSrc('c:'+v);m.textContent='출발!';setTimeout(function(){location.href=C[v]},250)}})()</script>")
 
 
 def load_games() -> list[dict]:
@@ -982,6 +1010,7 @@ ADMIN_BODY = """<h1>🔧 관리자</h1><p class="lead">프로필을 찾아 코�
 <div id="ast" class="ast"></div>
 <form id="af"><input id="aq" placeholder="별명 일부 또는 복구 코드" maxlength="20"> <button class="share" type="submit">찾기</button> <button class="share" type="button" id="atst">🧪 테스터 모두 보기</button></form><p id="am" class="muted"></p><div id="al"></div></div>
 <div class="card"><h2>📈 순 방문자 수</h2><p class="muted">같은 IP는 하루 1명으로 세요(봇 제외, 원본 IP 저장 안 함). 7일·30일은 날마다 센 순 방문자를 더한 값이에요(이틀 온 사람은 2명).</p><div id="avs" class="ast"></div><div id="avd" class="avd"></div></div>
+<div class="card"><h2>🧭 들어온 경로 (유입 시험)</h2><p class="muted">같은 사람·같은 항목은 하루 1번. <b>r:</b> 어디서 왔나(yt 유튜브·search 검색·sns·direct 주소 직접·other), <b>s:</b> 링크 꼬리표(?s=), <b>c:</b> 홈에 넣은 쇼츠 도전 코드. 최근 21일.</p><button class="share" type="button" id="asrc">불러오기</button><div id="asrs" class="ast"></div><div id="asrt" class="agt"></div></div>
 <div class="card"><h2>🎮 게임별 이용자</h2><p class="muted">게임마다 따로 세요. <b>이용자</b> = 그 게임을 연 사람(같은 IP 하루 1명), <b>플레이</b> = 한 판 이상 끝낸 사람, <b>판 수</b> = 끝낸 판 합계(한 사람 하루 300판까지). 7일·30일·전체는 날마다 센 숫자를 더한 값이고, 관리자 기기와 봇은 빼요. 게임 이름을 누르면 날짜별 기록이 나와요.</p><p class="re" id="agp"><button class="share" type="button" data-p="0" style="font-weight:800">오늘</button> <button class="share" type="button" data-p="1">어제</button> <button class="share" type="button" data-p="7">최근 7일</button> <button class="share" type="button" data-p="30">최근 30일</button> <button class="share" type="button" data-p="-1">전체</button> <span id="agsince" class="muted"></span></p><div class="agt"><table id="agtab"></table></div><div id="agday"></div></div>
 <div class="card"><h2>🪪 아이디별 게임 기록</h2><p class="muted">프로필(별명)을 만든 사람만 남아요. 날마다 게임별 판 수·최고 점수를 지우지 않고 쌓아요(프로필 없는 사람은 위 숫자로만). 별명을 누르면 그 사람의 날짜별 기록이 나와요.</p><p class="re"><select id="apg"><option value="">전체 게임</option></select> <select id="apd"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="0">전체</option></select> <button class="share" type="button" id="apgo">불러오기</button></p><div class="agt"><table id="aptab"></table></div><div id="apday"></div></div>
 <div class="card"><h2>👥 별명 목록</h2><p class="muted">최근 사용 순. 별명을 누르면 위에서 바로 관리할 수 있어요. 복구 코드 원본은 보안상 저장하지 않아요. 잃어버린 사람에게는 '새 복구 코드 발급'을 눌러 새 코드를 주세요.</p><button class="share" type="button" id="alst">불러오기</button> <span id="atot" class="muted"></span><ol id="aplist" class="list"></ol><button class="share" type="button" id="amore" hidden>더 보기</button></div>
@@ -1002,6 +1031,10 @@ const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 async function stats(){if(!ak.value)return;const j=await api({a:'stats'});if(!j)return;visits();api({a:'devtoken'}).then(d=>{if(d&&d.t)try{localStorage.setItem('nr_dev',d.t);localStorage.removeItem('nr_tester')}catch(e){}});const w=(n,t)=>`<span${n?' class="warn"':''}>${t} <b>${n}</b></span>`;
  $('ast').innerHTML=`<span>프로필 <b>${j.profiles}</b>명</span><span>오늘 저장 <b>${j.today}</b>명</span><span>테스터 <b>${j.testers}</b></span>`+w(j.autohid,'🚨 신고로 숨겨진 글')+w(j.secret,'🔒 답변 안 한 비밀글')+w(j.qprops,'💡 대기 중 질문 제안')+`<span>글쓰기 제한 <b>${j.bans}</b>명</span>`}
 ak.onchange=()=>{try{sessionStorage.setItem('nr_admk',ak.value)}catch(e){}stats()};
+async function srcs(){const j=await api({a:'src'});if(!j)return;const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+$('asrs').innerHTML=Object.entries(j.tot).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<span>'+e(k)+' <b>'+n+'</b></span>').join('')||'<span>아직 없음</span>';
+const ks=Object.keys(j.tot).sort(),days=[...new Set(j.rows.map(r=>r.day))];$('asrt').innerHTML=ks.length?'<table><tr><th>날짜</th>'+ks.map(k=>'<th>'+e(k)+'</th>').join('')+'</tr>'+days.map(d=>'<tr><td>'+d+'</td>'+ks.map(k=>{const r=j.rows.find(x=>x.day===d&&x.k===k);return'<td>'+(r?r.n:'')+'</td>'}).join('')+'</tr>').join('')+'</table>':''}
+$('asrc').onclick=srcs;
 async function visits(){if(!ak.value)return;visit1('','');games();pgames()}
 // 게임별 이용자(2026-12-05 BK): play.js gameStats 의 날짜·게임별 숫자를 기간별로 더해 표로. 게임 이름은 window.AGN(빌드 때 게임 목록)
 let GS=null,GP=0;async function games(){const j=await api({a:'games'});if(!j)return;GS=j;$('agsince').textContent='집계 시작 '+j.since;gshow()}
@@ -1247,6 +1280,14 @@ nav a.me{display:flex;align-items:center;gap:4px;max-width:150px;border-color:#f
 VISIT_JS = r"""(function(){try{if(location.hostname!==VH||location.pathname.indexOf('/admin')===0||navigator.webdriver)return;
 const d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);if(localStorage.getItem('nr_vday')===d)return;
 setTimeout(function(){try{if(document.visibilityState==='hidden')return;localStorage.setItem('nr_vday',d);fetch('/api/visit',{method:'POST',keepalive:true}).catch(function(){})}catch(e){}},1500)}catch(e){}})();"""
+# 들어온 경로(2026-12-05 BK '유입 먼저 시험 2주', functions/api/src.js, /admin 에서만 봄): 탭마다 첫 페이지에서 어디서 왔는지(유튜브·검색·SNS·직접·기타)만 보낸다(주소는 안 보냄).
+# 주소에 ?s=꼬리표 가 있으면 s:꼬리표, 홈 도전 코드 입력은 c:코드. 서버가 같은 사람·같은 키를 하루 1번만 센다.
+SRC_JS = r"""(function(){try{if(location.hostname!==VH||location.pathname.indexOf('/admin')===0||navigator.webdriver)return;
+const send=function(k){fetch('/api/src?k='+encodeURIComponent(k),{method:'POST',keepalive:true}).catch(function(){})};window.nrSrc=send;
+const q=new URLSearchParams(location.search).get('s');if(q&&/^[a-z0-9-]{1,24}$/.test(q))send('s:'+q);
+if(!sessionStorage.getItem('nr_ref')){sessionStorage.setItem('nr_ref','1');let r='direct';const h=document.referrer?new URL(document.referrer).hostname:'';
+if(h===location.hostname)r='';else if(h)r=/(^|\.)(youtube\.com|youtu\.be)$/.test(h)?'yt':/google\.|naver\.|daum\.|bing\.|search|yahoo|duckduckgo/.test(h)?'search':/instagram|facebook|threads|tiktok|(^|\.)t\.co$|twitter|(^|\.)x\.com$|kakao|pinterest|reddit|telegram/.test(h)?'sns':'other';
+if(r)send('r:'+r)}}catch(e){}})();"""
 # 게임별 이용자 수 누적(2026-12-05 BK, /admin 에서만 봄, functions/api/play.js): /games/<slug>(영어판 /en/<slug>) 를 1.5초 이상 연 사람 = 게임마다 하루 1번 k=o,
 # 한 판 끝(Bonus.played, submitScore 는 점수도) = k=p. 같은 판에 둘 다 부르면 0.5초 안에 묶어 1판으로, 프로필이 있으면 본문에 복구 코드·점수(아이디별 기록, play.js pgame). 게임 목록을 따로 적지 않아서 새 게임도 자동으로 센다. 관리자 기기(nr_dev)·자동화 브라우저는 안 센다.
 GAMEPLAY_JS = r"""(function(){const ok=function(){try{return location.hostname===VH&&!navigator.webdriver&&!localStorage.getItem('nr_dev')}catch(e){return false}},L={};
@@ -1364,7 +1405,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
 <header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략</a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">⚖️</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">🏆</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>👤</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>🪙<b>0</b></a></nav></div></header>
 <main class="wrap">{body}</main>
 <footer><div class="wrap"><p class="gameover">GAME OVER? CONTINUE ▶</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
-<script>{SHARE_JS}{BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
+<script>{SHARE_JS}{BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
 
 
 def yt_url(cfg: dict) -> str:
@@ -1436,6 +1477,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
           f"<div class=\"hero\"><p class=\"coin\">INSERT COIN ▶ PRESS START</p><h1><b>5</b>락실</h1><p>{esc(cfg['tagline'])}</p>"
           f"<div class=\"cta\"><a class=\"btn\" href=\"#games\">▶ 게임 고르기</a><a class=\"btn ghost\" href=\"#vs\">⚖️ 밸런스게임 투표</a><a class=\"btn ghost\" href=\"#\" data-pre=\"1\" data-u=\"/\" data-t=\"5락실 - 가입 없는 무료 오락실\" data-d=\"매일 새 판 미니게임·밸런스게임, 같이 해 볼래?\">📤 친구에게 공유</a></div>"
           f"<div class=\"ticker\" aria-hidden=\"true\"><div>" + "".join(f"{g.get('icon', '🎮')} {esc(g['name'])}<i>★</i>" for g in games) + "매일 0시 새 판<i>★</i>가입 없이 바로 플레이</div></div></div>"
+          + code_box() +
           f"<div class=\"sec\" id=\"games\"><h2>🕹️ 오늘의 기계</h2><span class=\"tag\">SELECT GAME</span></div>{trial}{grid}"
           "<!--AD-->"
           + (f"<div class=\"sec\" id=\"guides\"><h2>📖 공략·가이드</h2><span class=\"tag\">GUIDE</span></div>{guide_cards(guides[:4], games_by)}<p><a href=\"/guide\">공략 전체 보기 →</a></p>" if guides else "") +
@@ -1626,7 +1668,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     write("privacy", f"개인정보처리방침 | {cfg['siteName']}", f"{cfg['siteName']} 개인정보처리방침",
           f"<h1>개인정보처리방침</h1><p>시행일: {cfg['privacyDate']}</p><h2>1. 수집하는 정보</h2><p>회원 가입이 없고 이름·연락처를 받지 않습니다. 투표와 반응 버튼을 누르면 '어떤 질문에 어느 쪽을 골랐는지'만 숫자로 집계합니다.</p>"
           "<h2>2. 중복 투표 방지</h2><p>같은 사람의 중복 투표를 막기 위해 접속 IP 주소를 비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 최대 2일 동안 보관한 뒤 자동 삭제합니다. 원래 IP 주소는 저장하지 않습니다. 이용자의 브라우저에는 이미 투표한 질문 목록이 저장됩니다(브라우저에서 언제든 삭제 가능).</p>"
-          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 함께 삭제됩니다(복구 코드 원문은 저장하지 않습니다). 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p>"
+          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 어디에서 들어왔는지(유튜브·검색·SNS·직접 입력 같은 갈래, 링크 꼬리표, 홈에 입력한 도전 코드)도 같은 방식으로 하루 한 번만 세고 날짜별 숫자만 남깁니다. 들어온 페이지 주소 자체는 보내지 않습니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 함께 삭제됩니다(복구 코드 원문은 저장하지 않습니다). 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p>"
           "<h2>4. 광고와 쿠키</h2><p>이 사이트는 Google 애드센스, 카카오 애드핏 등 제3자 광고를 게재할 수 있으며, 광고 영역에는 ‘광고’라고 표시합니다. Google을 포함한 제3자 공급업체는 쿠키를 사용하여 이용자의 이 사이트 및 다른 사이트 방문 기록을 바탕으로 광고를 게재합니다. "
           "맞춤 광고는 <a href=\"https://adssettings.google.com\" rel=\"nofollow\">Google 광고 설정</a>에서 끌 수 있고, <a href=\"https://www.aboutads.info\" rel=\"nofollow\">aboutads.info</a>에서 제3자 쿠키 사용을 거부할 수 있습니다.</p>"
           f"<h2>5. 문의</h2><p><a href=\"mailto:{esc(email)}\">{esc(email)}</a></p>")
@@ -1675,7 +1717,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
                 f'<header><a href="/en/sky">← Broken Sky</a><a href="/guide/{eg["ko"]}" hreflang="ko">한국어</a></header>'
                 f'<h1>{esc(eg["title"])}</h1><p class="muted">By the 5raksil developer · updated {ud:%B} {ud.day}, {ud.year}</p>'
                 f'<p class="lead">{esc(eg["description"])}</p>{play}{toc}<div class="gbody">{eg["body"]}</div>{play}</main>'
-                f'<script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{GAMEPLAY_JS}</script></body></html>', encoding="utf-8")
+                f'<script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script></body></html>', encoding="utf-8")
             sm += f"<url><loc>{u_en}</loc><lastmod>{lm}</lastmod></url>"
         gcard = (f'<a class="gcard" href="/en/guide/{sky_eg["slug"]}">📖 <b>{esc(sky_eg["title"])}</b><br><small class="muted">{esc(sky_eg["description"])}</small></a>' if sky_eg else "")
         sky_items = [{**d, "en": SKY_ITEM_EN.get(d["id"], d["name"]), "kn": SKY_ITEM_EN.get(d["k"], d["kn"])} for d in GAME_ITEMS if d["g"] == "sky"]
@@ -1685,7 +1727,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
         (out / "en" / "sky.html").write_text((HERE / "games/sky/en.html").read_text(encoding="utf-8").replace("</style>", SKY_EN_SHOP_CSS + "</style>", 1)
                                          .replace("<!--SHOP-->", shop).replace("<!--GUIDE-->", gcard).replace("<!--BONUSJS-->", shop_js).replace("{{SKYV}}", v("js/sky-en.js")).replace("/img/sky-poster.jpg{{POSTERV}}", f"/{sky_poster}{v(sky_poster)}").replace("/og/sky.jpg{{OGV}}", f"/{sky_og}{v(sky_og)}")
                                          # 순 방문자 신호(11/16): 이 페이지는 page()를 안 거쳐서 빠져 있었다 → 레딧 유입이 관리자 방문자 수에 안 잡혔음
-                                         .replace("</body>", f'<script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{GAMEPLAY_JS}</script></body>', 1), encoding="utf-8")
+                                         .replace("</body>", f'<script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script></body>', 1), encoding="utf-8")
         sm += f"<url><loc>{base}/en/sky</loc><lastmod>{lm}</lastmod></url>"
     (out / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{sm}</urlset>', encoding="utf-8")
     (out / "robots.txt").write_text(f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {base}/sitemap.xml\n", encoding="utf-8")
