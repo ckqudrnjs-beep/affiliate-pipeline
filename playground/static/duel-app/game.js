@@ -2357,6 +2357,9 @@
     player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch + dp * k));
   }
 
+  // 5락실 게임 페이지가 "✕ 5락실로 돌아가기"를 누를 때 경기 중인지 묻는 용도(같은 사이트 안에서만 읽힘)
+  window.__ndInMatch = () => inMatch;
+
   // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
   if (location.hash.includes("nddebug")) window.__nd = { player, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; } };
 

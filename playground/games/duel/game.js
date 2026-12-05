@@ -5,7 +5,10 @@ const $=id=>document.getElementById(id);const SRC='/duel-app/index.html';
 const COARSE=matchMedia('(pointer: coarse)').matches;
 function webgl(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
 function full(el){if(!COARSE)return;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
-function close(){const ov=$('dl-ov');if(!ov)return;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.remove();document.documentElement.style.overflow='';$('dl-go').textContent='▶ 다시 듀얼';if(window.Bonus)Bonus.render()}
+function close(){const ov=$('dl-ov');if(!ov)return;
+ // 경기 중에는 바로 닫지 않음(BK 12/5 'PC만 게임 초기 화면으로 튕겨': PC에서 마우스가 풀린 채 쏘다가 이 버튼이 눌려 나가지던 문제)
+ try{const fw=$('dl-frame').contentWindow;if(fw.__ndInMatch&&fw.__ndInMatch()&&!confirm('경기 중이에요. 나가면 이 판은 끝나요. 5락실로 돌아갈까요?'))return}catch(e){}
+try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.remove();document.documentElement.style.overflow='';$('dl-go').textContent='▶ 다시 듀얼';if(window.Bonus)Bonus.render()}
 function go(){
  if($('dl-ov'))return;
  if(!webgl()){$('dl-msg').textContent='이 브라우저는 3D 그래픽(WebGL)을 지원하지 않아요. 크롬·사파리 최신 버전에서 열어 주세요.';return}
