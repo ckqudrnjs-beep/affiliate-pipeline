@@ -23,6 +23,7 @@ import { clean, normCode, devToken } from "./profile.js";
 import { ensureBoard } from "./board.js";
 import { ensureQ } from "./qprop.js";
 import { visitStats } from "./visit.js";
+import { srcStats } from "./src.js";
 import { gameStats, profileGames, ensurePlays } from "./play.js";
 import { ensureFb } from "./skyfb.js";
 import { accessOn, accessOk } from "../../lib/access.js";
@@ -167,6 +168,7 @@ export async function onRequestPost({ request, env }) {
   }
   if (a === "visits") return json(await visitStats(env.DB, "raksil"));
   if (a === "games") return json(await gameStats(env.DB));
+  if (a === "src") return json(await srcStats(env.DB));
   if (a === "pgames") return json(await profileGames(env.DB, { game: String(b.game || ""), days: Math.max(0, Math.min(3650, Math.floor(+b.days || 0))), h: /^[0-9a-f]{64}$/.test(String(b.ph || "")) ? String(b.ph) : "" }));
   if (a === "devtoken") return json({ t: await devToken(String(env.ADMIN_KEY)) });
   if (a === "stats") {
