@@ -142,6 +142,14 @@
   let remotePlayers = {}; // peerId -> { id, name, team, hp, alive, pos, yaw, mesh }
   const keys = {};
   let mouseDown = false;
+  // 5락실 휴대폰 조준 보정(BK 12/5: PC와 대결하면 터치가 불리): 터치 조작일 때만.
+  // ① 감속: 조준점이 적 몸통 근처면 시점 감도를 낮춤 ② 끌림: 쏘거나 시점을 돌리는 동안 몸통 쪽으로 천천히 따라감(머리는 안 노림, 순간 고정 없음).
+  const ASSIST_KEY = "neon_duel_assist_v1";
+  let aimAssistOn = (() => { try { return localStorage.getItem(ASSIST_KEY) !== "off"; } catch (e) { return true; } })();
+  let assistSlow = 1;          // 터치 시점 감도 배수(감속)
+  let touchLookAt = 0;         // 마지막으로 손가락으로 시점을 돌린 시각(ms)
+  let usedTouch = false;       // 실제로 손가락 조작 중인지(PC에서 모바일 UI를 강제로 켜고 마우스로 쓰면 보정 없음)
+  const _aaTo = new THREE.Vector3(), _aaFwd = new THREE.Vector3(), _aaRay = new THREE.Raycaster();
 
   // Mobile Touch State
   let mobileMode = "auto"; // auto | on | off
@@ -1201,6 +1209,8 @@
     if (!w.melee) player.ammo[w.id] -= 1;
     weaponRecoil = w.recZ || 0.12;
     weaponRecoilRot = w.recRot || 0.12;
+    // 5락실: 조준점은 반동 적용 전 위치 기준(첫 발이 크로스헤어보다 위로 가던 문제 수정)
+    const aimPitch = Math.min(1.48, player.pitch + pitchKick), aimYaw = player.yaw;
     pitchKick = Math.min(0.42, pitchKick + (w.recPitch || 0.012));
     if (w.recYaw) player.yaw += (Math.random() - 0.5) * w.recYaw;
     if (!w.melee && !w.grenade) {
@@ -1220,7 +1230,7 @@
     }
     window.FPS_AUDIO.shoot(w.id);
 
-    camera.rotation.set(Math.min(1.48, player.pitch + pitchKick), player.yaw, camRoll, "YXZ");
+    camera.rotation.set(aimPitch, aimYaw, camRoll, "YXZ");
     camera.updateMatrixWorld(true);
     const myTeam = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
     const targetMeshes = [];
@@ -1242,6 +1252,8 @@
     const camUp = new THREE.Vector3().crossVectors(camRight, camForward).normalize();
 
     const muzzleWorld = weaponMuzzleLocal.clone().applyMatrix4(weaponMesh.matrixWorld);
+    // 5락실: 산탄 여러 발이 같은 상대에 맞으면 한 메시지로 합쳐 보냄(받는 쪽 55ms 연사 제한에 1발만 들어가던 문제)
+    const remoteHits = {};
 
     for (let p = 0; p < w.pellets; p++) {
       const spread = (player.ads ? w.spread * 0.40 : w.spread) + recoilBloom;
@@ -1286,9 +1298,10 @@
           }
         } else if (hitRemote && hitRemote.alive) {
           if (w.id === "fist") window.FPS_AUDIO.fistHit();
-          showPlayerHitFeedback(dmg, isHead);
           spawnImpactSparks(hit.point, 0xfb4966, 7);
-          sendNetMessage({ type: "hit", targetId: hitRemote.id, dmg, attacker: "PLAYER", killerId: net.myId, isHead });
+          const agg = remoteHits[hitRemote.id] || (remoteHits[hitRemote.id] = { dmg: 0, isHead: false });
+          agg.dmg += dmg;
+          agg.isHead = agg.isHead || isHead;
         } else {
           if (w.id === "fist") window.FPS_AUDIO.fistHit();
           spawnTerrainImpact(hit.point, hit.face?.normal, hit.object.material?.color);
@@ -1299,6 +1312,11 @@
         spawnTracer(muzzleWorld, endPoint, myTracerColor(w.color));
         sendNetMessage({ type: "tracer", s: muzzleWorld.toArray(), e: endPoint.toArray(), color: myTracerColor(w.color) });
       }
+    }
+
+    for (const [targetId, agg] of Object.entries(remoteHits)) {
+      showPlayerHitFeedback(agg.dmg, agg.isHead);
+      sendNetMessage({ type: "hit", targetId, dmg: agg.dmg, attacker: "PLAYER", killerId: net.myId, isHead: agg.isHead });
     }
 
     updateHUD();
@@ -2073,6 +2091,51 @@
     squadEl.innerHTML = allyBots.map(b => `<div class="squad-chip"><span>${b.name} (아군 AI)</span><span>${b.alive ? `HP ${b.hp}` : "전사"}</span></div>`).join("");
   }
 
+  function updateAimAssist(dt) {
+    assistSlow = 1;
+    if (!aimAssistOn || !isMobileActive() || !usedTouch || !player.alive) return;
+    const w = currentWeapon();
+    if (!w || w.grenade) return;
+    const myTeam = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
+    const targets = bots.filter(b => b.alive && b.team !== myTeam).concat(Object.values(remotePlayers).filter(rp => rp.alive && rp.team !== myTeam));
+    camera.getWorldDirection(_aaFwd);
+    let best = null, bestAng = Infinity, bestCone = 0, bestYaw = 0, bestPitch = 0;
+    for (const t of targets) {
+      _aaTo.set(t.pos.x, t.pos.y + 1.2, t.pos.z).sub(camera.position);   // 몸통 가운데
+      const dist = _aaTo.length();
+      if (dist < 0.6 || dist > Math.min(w.range, 70)) continue;
+      _aaTo.divideScalar(dist);
+      const ang = Math.acos(Math.max(-1, Math.min(1, _aaTo.dot(_aaFwd))));
+      // 몸 폭(약 0.9m)의 2.5배 각도 안, 최소 3도·최대 9도
+      const cone = Math.max(0.052, Math.min(0.157, Math.atan(0.9 / dist) * 2.5));
+      if (ang > cone || ang >= bestAng) continue;
+      _aaRay.set(camera.position, _aaTo); _aaRay.far = Math.max(0.1, dist - 0.4);
+      if (_aaRay.intersectObjects(wallMeshesCache, false).length > 0) continue;   // 벽 너머는 보정 없음
+      best = t; bestAng = ang; bestCone = cone;
+      bestYaw = Math.atan2(-_aaTo.x, -_aaTo.z);
+      bestPitch = Math.asin(Math.max(-1, Math.min(1, _aaTo.y)));
+    }
+    if (!best) return;
+    assistSlow = 0.55;
+    const active = mouseDown || performance.now() - touchLookAt < 180;
+    if (!active) return;
+    // 가까울수록(조준점이 몸통에 가까울수록) 약하게 → 마지막 정밀 조준은 사람 몫
+    const pull = (w.melee ? 1.6 : 1.1) * (player.ads && w.id === "sniper" ? 0.5 : 1) * Math.min(1, bestAng / (bestCone * 0.5));
+    const maxStep = pull * dt;   // 초당 최대 약 63도(근접 92도)
+    let dy = bestYaw - player.yaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    const dp = bestPitch - player.pitch;
+    const len = Math.hypot(dy, dp);
+    if (len < 1e-4) return;
+    const k = Math.min(1, maxStep / len) * 0.6;
+    player.yaw += dy * k;
+    player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch + dp * k));
+  }
+
+  // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
+  if (location.hash.includes("nddebug")) window.__nd = { player, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; } };
+
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(0.05, clock.getDelta());
@@ -2091,6 +2154,7 @@
         document.getElementById("round-timer").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
       }
 
+      updateAimAssist(dt);
       if (player.fireCd > 0) player.fireCd -= dt;
       if (player.dashCd > 0) {
         player.dashCd = Math.max(0, player.dashCd - dt);
@@ -2573,7 +2637,7 @@
       const now = performance.now();
       if (now - (lastHitBySender[fromId] || 0) < 55) return;
       lastHitBySender[fromId] = now;
-      const safeDmg = Math.max(1, Math.min(160, Math.round(Number(msg.dmg) || 0)));
+      const safeDmg = Math.max(1, Math.min(180, Math.round(Number(msg.dmg) || 0)));
       const fromPos = remotePlayers[fromId]?.pos || null;
       damagePlayer(safeDmg, msg.attacker || "ENEMY", msg.killerId, !!msg.isHead, fromPos);
     } else if (msg.type === "kill" && msg.killerId === net.myId) {
@@ -2781,6 +2845,10 @@
     }));
 
     document.getElementById("sens-slider").addEventListener("input", e => { cfg.sens = Number(e.target.value); });
+    const aaBtn = document.getElementById("btn-aim-assist");
+    const aaLabel = () => { if (aaBtn) aaBtn.textContent = `🎯 휴대폰 조준 보정: ${aimAssistOn ? "켜짐" : "꺼짐"}`; };
+    aaLabel();
+    aaBtn?.addEventListener("click", () => { aimAssistOn = !aimAssistOn; try { localStorage.setItem(ASSIST_KEY, aimAssistOn ? "on" : "off"); } catch (e) {} aaLabel(); });
     document.getElementById("player-nick-input")?.addEventListener("change", e => {
       career.nick = (e.target.value.trim().toUpperCase() || "ACE").slice(0, 12);
       saveCareer();
@@ -2869,6 +2937,7 @@
       if (!locked && !mouseDown) return;
       const zoomScale = (player.ads && currentWeapon()?.id === "sniper") ? 0.38 : 1.0;
       const sens = 0.0024 * cfg.sens * zoomScale;
+      if (e.movementX || e.movementY) usedTouch = false;
       player.yaw -= e.movementX * sens;
       player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - e.movementY * sens));
       camera.rotation.set(Math.min(1.48, player.pitch + pitchKick), player.yaw, camRoll, "YXZ");
@@ -3001,7 +3070,8 @@
         const dy = t.clientY - lastLook.y;
         lastLook = { x: t.clientX, y: t.clientY };
         const zoomScale = (player.ads && currentWeapon()?.id === "sniper") ? 0.38 : 1.0;
-        const sens = 0.005 * cfg.sens * zoomScale;
+        const sens = 0.005 * cfg.sens * zoomScale * assistSlow;
+        touchLookAt = performance.now(); usedTouch = true;
         player.yaw -= dx * sens;
         player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * sens));
       }
@@ -3014,7 +3084,7 @@
     mFireBtn.addEventListener("touchstart", e => {
       e.preventDefault();
       const t = e.changedTouches[0];
-      fireTouchId = t.identifier;
+      fireTouchId = t.identifier; usedTouch = true;
       lastFireLook = { x: t.clientX, y: t.clientY };
       mouseDown = true;
       firePlayerWeapon();
@@ -3027,7 +3097,8 @@
         const dy = t.clientY - lastFireLook.y;
         lastFireLook = { x: t.clientX, y: t.clientY };
         const zoomScale = (player.ads && currentWeapon()?.id === "sniper") ? 0.38 : 1.0;
-        const sens = 0.005 * cfg.sens * zoomScale;
+        const sens = 0.005 * cfg.sens * zoomScale * assistSlow;
+        touchLookAt = performance.now(); usedTouch = true;
         player.yaw -= dx * sens;
         player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * sens));
       }
