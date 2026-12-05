@@ -16,6 +16,5 @@
  "check": "옵션별 개수(1개·2개)와 가격, 충전 단자(USB-C 여부)와 충전기 포함 여부, 비행기 탑승 시 배터리 반입 기준",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-12-01",
- "missingDays": 1
+ "addedDate": "2026-12-01"
 }

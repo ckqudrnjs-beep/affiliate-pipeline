@@ -16,5 +16,6 @@
  "check": "구성 케이블(100W 이상 지원 여부), 무게, 기내 반입 용량",
  "commission": 9.0,
  "status": "active",
- "addedDate": "2026-11-11"
+ "addedDate": "2026-11-11",
+ "missingDays": 1
 }

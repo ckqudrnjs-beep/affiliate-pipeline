@@ -16,5 +16,6 @@
  "check": "용량(Wh)과 항공 반입 기준(100Wh 초과 시 제한), 무게, 구성 케이블",
  "commission": 9.0,
  "status": "active",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "missingDays": 1
 }

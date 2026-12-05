@@ -30,10 +30,10 @@
  "aliCode": {
   "code": "SPARKCLEAR18",
   "type": "amount",
-  "value": "On order over KRW 307.9 , get KRW 36.96 off",
-  "minSpend": "307.9",
+  "value": "On order over KRW 305.1 , get KRW 36.62 off",
+  "minSpend": "305.1",
   "start": "2026-10-26T23:55:40+09:00",
   "end": "2027-04-04T23:59:59+09:00",
-  "qty": "19975"
+  "qty": "19974"
  }
 }

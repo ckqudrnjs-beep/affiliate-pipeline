@@ -16,5 +16,6 @@
  "check": "내 차가 유선 안드로이드 오토를 지원하는지(필수), 지원 휴대폰 OS 버전",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "missingDays": 1
 }
