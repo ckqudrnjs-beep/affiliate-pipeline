@@ -142,6 +142,14 @@
   let remotePlayers = {}; // peerId -> { id, name, team, hp, alive, pos, yaw, mesh }
   const keys = {};
   let mouseDown = false;
+  // 5락실 휴대폰 조준 보정(BK 12/5: PC와 대결하면 터치가 불리): 터치 조작일 때만.
+  // ① 감속: 조준점이 적 몸통 근처면 시점 감도를 낮춤 ② 끌림: 쏘거나 시점을 돌리는 동안 몸통 쪽으로 천천히 따라감(머리는 안 노림, 순간 고정 없음).
+  const ASSIST_KEY = "neon_duel_assist_v1";
+  let aimAssistOn = (() => { try { return localStorage.getItem(ASSIST_KEY) !== "off"; } catch (e) { return true; } })();
+  let assistSlow = 1;          // 터치 시점 감도 배수(감속)
+  let touchLookAt = 0;         // 마지막으로 손가락으로 시점을 돌린 시각(ms)
+  let usedTouch = false;       // 실제로 손가락 조작 중인지(PC에서 모바일 UI를 강제로 켜고 마우스로 쓰면 보정 없음)
+  const _aaTo = new THREE.Vector3(), _aaFwd = new THREE.Vector3(), _aaRay = new THREE.Raycaster();
 
   // Mobile Touch State
   let mobileMode = "auto"; // auto | on | off
@@ -2073,6 +2081,51 @@
     squadEl.innerHTML = allyBots.map(b => `<div class="squad-chip"><span>${b.name} (아군 AI)</span><span>${b.alive ? `HP ${b.hp}` : "전사"}</span></div>`).join("");
   }
 
+  function updateAimAssist(dt) {
+    assistSlow = 1;
+    if (!aimAssistOn || !isMobileActive() || !usedTouch || !player.alive) return;
+    const w = currentWeapon();
+    if (!w || w.grenade) return;
+    const myTeam = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
+    const targets = bots.filter(b => b.alive && b.team !== myTeam).concat(Object.values(remotePlayers).filter(rp => rp.alive && rp.team !== myTeam));
+    camera.getWorldDirection(_aaFwd);
+    let best = null, bestAng = Infinity, bestCone = 0, bestYaw = 0, bestPitch = 0;
+    for (const t of targets) {
+      _aaTo.set(t.pos.x, t.pos.y + 1.2, t.pos.z).sub(camera.position);   // 몸통 가운데
+      const dist = _aaTo.length();
+      if (dist < 0.6 || dist > Math.min(w.range, 70)) continue;
+      _aaTo.divideScalar(dist);
+      const ang = Math.acos(Math.max(-1, Math.min(1, _aaTo.dot(_aaFwd))));
+      // 몸 폭(약 0.9m)의 2.5배 각도 안, 최소 3도·최대 9도
+      const cone = Math.max(0.052, Math.min(0.157, Math.atan(0.9 / dist) * 2.5));
+      if (ang > cone || ang >= bestAng) continue;
+      _aaRay.set(camera.position, _aaTo); _aaRay.far = Math.max(0.1, dist - 0.4);
+      if (_aaRay.intersectObjects(wallMeshesCache, false).length > 0) continue;   // 벽 너머는 보정 없음
+      best = t; bestAng = ang; bestCone = cone;
+      bestYaw = Math.atan2(-_aaTo.x, -_aaTo.z);
+      bestPitch = Math.asin(Math.max(-1, Math.min(1, _aaTo.y)));
+    }
+    if (!best) return;
+    assistSlow = 0.55;
+    const active = mouseDown || performance.now() - touchLookAt < 180;
+    if (!active) return;
+    // 가까울수록(조준점이 몸통에 가까울수록) 약하게 → 마지막 정밀 조준은 사람 몫
+    const pull = (w.melee ? 1.6 : 1.1) * (player.ads && w.id === "sniper" ? 0.5 : 1) * Math.min(1, bestAng / (bestCone * 0.5));
+    const maxStep = pull * dt;   // 초당 최대 약 63도(근접 92도)
+    let dy = bestYaw - player.yaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    const dp = bestPitch - player.pitch;
+    const len = Math.hypot(dy, dp);
+    if (len < 1e-4) return;
+    const k = Math.min(1, maxStep / len) * 0.6;
+    player.yaw += dy * k;
+    player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch + dp * k));
+  }
+
+  // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
+  if (location.hash.includes("nddebug")) window.__nd = { player, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; } };
+
   function animate() {
     requestAnimationFrame(animate);
     const dt = Math.min(0.05, clock.getDelta());
@@ -2091,6 +2144,7 @@
         document.getElementById("round-timer").textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
       }
 
+      updateAimAssist(dt);
       if (player.fireCd > 0) player.fireCd -= dt;
       if (player.dashCd > 0) {
         player.dashCd = Math.max(0, player.dashCd - dt);
@@ -2781,6 +2835,10 @@
     }));
 
     document.getElementById("sens-slider").addEventListener("input", e => { cfg.sens = Number(e.target.value); });
+    const aaBtn = document.getElementById("btn-aim-assist");
+    const aaLabel = () => { if (aaBtn) aaBtn.textContent = `🎯 휴대폰 조준 보정: ${aimAssistOn ? "켜짐" : "꺼짐"}`; };
+    aaLabel();
+    aaBtn?.addEventListener("click", () => { aimAssistOn = !aimAssistOn; try { localStorage.setItem(ASSIST_KEY, aimAssistOn ? "on" : "off"); } catch (e) {} aaLabel(); });
     document.getElementById("player-nick-input")?.addEventListener("change", e => {
       career.nick = (e.target.value.trim().toUpperCase() || "ACE").slice(0, 12);
       saveCareer();
@@ -2869,6 +2927,7 @@
       if (!locked && !mouseDown) return;
       const zoomScale = (player.ads && currentWeapon()?.id === "sniper") ? 0.38 : 1.0;
       const sens = 0.0024 * cfg.sens * zoomScale;
+      if (e.movementX || e.movementY) usedTouch = false;
       player.yaw -= e.movementX * sens;
       player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - e.movementY * sens));
       camera.rotation.set(Math.min(1.48, player.pitch + pitchKick), player.yaw, camRoll, "YXZ");
@@ -3001,7 +3060,8 @@
         const dy = t.clientY - lastLook.y;
         lastLook = { x: t.clientX, y: t.clientY };
         const zoomScale = (player.ads && currentWeapon()?.id === "sniper") ? 0.38 : 1.0;
-        const sens = 0.005 * cfg.sens * zoomScale;
+        const sens = 0.005 * cfg.sens * zoomScale * assistSlow;
+        touchLookAt = performance.now(); usedTouch = true;
         player.yaw -= dx * sens;
         player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * sens));
       }
@@ -3014,7 +3074,7 @@
     mFireBtn.addEventListener("touchstart", e => {
       e.preventDefault();
       const t = e.changedTouches[0];
-      fireTouchId = t.identifier;
+      fireTouchId = t.identifier; usedTouch = true;
       lastFireLook = { x: t.clientX, y: t.clientY };
       mouseDown = true;
       firePlayerWeapon();
@@ -3027,7 +3087,8 @@
         const dy = t.clientY - lastFireLook.y;
         lastFireLook = { x: t.clientX, y: t.clientY };
         const zoomScale = (player.ads && currentWeapon()?.id === "sniper") ? 0.38 : 1.0;
-        const sens = 0.005 * cfg.sens * zoomScale;
+        const sens = 0.005 * cfg.sens * zoomScale * assistSlow;
+        touchLookAt = performance.now(); usedTouch = true;
         player.yaw -= dx * sens;
         player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * sens));
       }
