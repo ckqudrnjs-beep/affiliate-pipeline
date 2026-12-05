@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>네온 듀얼 플레이 | 5락실</title>
+  <meta name="robots" content="noindex" />
+  <link rel="canonical" href="https://5raksil.com/games/duel" />
+  <link rel="stylesheet" href="styles.css?v=20261205_9" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Hit & Damage Overlay -->
+  <div id="damage-vignette" class="damage-vignette"></div>
+  <div id="hit-dir-left" class="hit-dir hit-dir-left"></div>
+  <div id="hit-dir-right" class="hit-dir hit-dir-right"></div>
+  <div id="hit-dir-back" class="hit-dir hit-dir-back"></div>
+  <div id="flash-overlay" class="flash-overlay"></div>
+
+  <!-- Sniper Precision Scope Overlay -->
+  <div id="sniper-scope" class="sniper-scope hidden">
+    <div class="scope-ring">
+      <div class="scope-line-h"></div>
+      <div class="scope-line-v"></div>
+      <div class="scope-center-dot"></div>
+    </div>
+  </div>
+
+  <!-- Modern Competitive HUD (Visible during match) -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Scoreboard -->
+    <div class="hud-top">
+      <div class="team-box team-ally">
+        <span class="team-name">BLUE SQUAD</span>
+        <div class="round-pips" id="ally-pips"></div>
+        <span class="score-num" id="ally-score">0</span>
+      </div>
+
+      <div class="round-center">
+        <div class="mode-tag" id="hud-mode-tag">1 VS 1 DUEL</div>
+        <div class="round-timer" id="round-timer">01:30</div>
+        <div class="round-label" id="round-label">ROUND 1 · <span id="hud-ping">OFFLINE</span></div>
+      </div>
+
+      <div class="team-box team-enemy">
+        <span class="score-num" id="enemy-score">0</span>
+        <div class="round-pips" id="enemy-pips"></div>
+        <span class="team-name">RED SQUAD</span>
+      </div>
+    </div>
+
+    <!-- Top Right Kill Feed -->
+    <div class="killfeed" id="killfeed"></div>
+
+    <!-- Center Crosshair & Hitmarker -->
+    <div class="crosshair-wrap" id="crosshair">
+      <div class="ch-dot"></div>
+      <div class="ch-line ch-top"></div>
+      <div class="ch-line ch-bottom"></div>
+      <div class="ch-line ch-left"></div>
+      <div class="ch-line ch-right"></div>
+      <div class="hitmarker" id="hitmarker">✕</div>
+    </div>
+    <div class="floating-dmg-layer" id="floating-dmg-layer"></div>
+    <div class="enemy-hp-layer" id="enemy-hp-layer"></div>
+
+    <!-- Bottom Left: Status & Squad -->
+    <div class="hud-bottom-left">
+      <div class="squad-status" id="squad-status"></div>
+      <div class="vitals-card glass-card">
+        <div class="hp-row">
+          <span class="vital-label">HP</span>
+          <span class="vital-num" id="hp-val">100</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill hp-fill" id="hp-bar" style="width:100%"></div></div>
+        <div class="dash-row">
+          <span>SHIFT 대시/슬라이드</span>
+          <span id="dash-ready-text" class="ready-txt">READY</span>
+        </div>
+        <div class="bar-track thin"><div class="bar-fill dash-fill" id="dash-bar" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Weapon & Ammo -->
+    <div class="hud-bottom-right">
+      <div class="weapon-slots" id="weapon-slots"></div>
+      <div class="ammo-card glass-card">
+        <div class="weapon-name" id="hud-weapon-name">PULSE AR</div>
+        <div class="ammo-count">
+          <span id="ammo-cur">28</span>
+          <span class="ammo-sep">/</span>
+          <span id="ammo-max">28</span>
+        </div>
+        <div class="reload-hint" id="reload-hint">R 재장전 · F 살펴보기 · 우클릭 정밀조준</div>
+      </div>
+    </div>
+
+    <!-- Elimination Toast Banner -->
+    <div class="elim-banner hidden" id="elim-banner">
+      <div class="elim-headshot hidden" id="elim-headshot">HEADSHOT!</div>
+      <div class="elim-main">
+        <span class="elim-tag">ELIMINATED</span>
+        <span class="elim-name" id="elim-name">ENEMY</span>
+      </div>
+    </div>
+
+    <!-- Round Banner -->
+    <div class="round-banner hidden" id="round-banner">
+      <div class="banner-sub" id="banner-sub">ROUND 1</div>
+      <div class="banner-title" id="banner-title">FIGHT!</div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div id="mobile-controls" class="mobile-controls hidden">
+      <div id="touch-look-zone" class="touch-look-zone"></div>
+      <div id="joystick-zone" class="joystick-zone">
+        <div class="joystick-base">
+          <div id="joystick-stick" class="joystick-stick"></div>
+        </div>
+      </div>
+      <div class="mobile-action-cluster">
+        <button id="m-btn-ads" class="m-btn m-sm">🎯 조준</button>
+        <button id="m-btn-reload" class="m-btn m-sm">🔄 R</button>
+        <button id="m-btn-dash" class="m-btn m-md">⚡ 슬라이드</button>
+        <button id="m-btn-jump" class="m-btn m-md">⬆️ 점프</button>
+        <button id="m-btn-fire" class="m-btn m-fire">🔥 FIRE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Commercial FPS Lobby / Main Menu Overlay -->
+  <div id="lobby-screen" class="lobby-screen">
+    <div class="lobby-shell">
+      <!-- Top Commercial Navigation Bar -->
+      <header class="lobby-topbar glass-card">
+        <div class="lobby-brand">
+          <span class="badge-new">SEASON 01 · ORIGINAL FPS</span>
+          <h1>NEON DUEL <span class="ver">v2.0</span></h1>
+        </div>
+        <nav class="lobby-nav" aria-label="메인 메뉴">
+          <button class="nav-tab active" data-lobby-tab="home">🏠 홈 · 플레이</button>
+          <button class="nav-tab" data-lobby-tab="armory">🔫 무기고</button>
+          <button class="nav-tab" data-lobby-tab="arena">🗺️ 아레나</button>
+          <button class="nav-tab" data-lobby-tab="party">👥 파티 · 멀티</button>
+          <button class="nav-tab" data-lobby-tab="settings">⚙️ 설정</button>
+        </nav>
+        <div class="profile-bar">
+          <input type="text" id="player-nick-input" class="nick-input" maxlength="12" placeholder="PLAYER" value="ACE" title="플레이어 닉네임" />
+          <div class="record-pill" id="player-rank-pill">Lv.1 ROOKIE · 0 XP</div>
+          <div class="record-pill" id="career-stats">전적: 0승 0패</div>
+        </div>
+      </header>
+
+      <!-- Tab 1: HOME / PLAY (Clean Commercial Landing) -->
+      <main class="lobby-tab-panel active" data-tab-panel="home">
+        <div class="home-hero-grid">
+          <section class="home-hero-left glass-card">
+            <div class="hero-eyebrow">1v1 &amp; 2v2 TACTICAL ARENA SHOOTER</div>
+            <h2 class="hero-title">ENTER THE<br/><span>NEON ARENA</span></h2>
+            <p class="hero-desc">슬라이딩 점프와 정밀 헤드샷, 12종 무기와 5개 전장이 어우러진 하이퍼 택티컬 슈터.</p>
+
+            <div class="home-summary-row">
+              <button class="summary-chip" data-jump-tab="arena">
+                <small>선택된 아레나</small>
+                <strong id="home-map-val">📦 네온 컨테이너</strong>
+              </button>
+              <button class="summary-chip" data-jump-tab="armory">
+                <small>장착 로드아웃</small>
+                <strong id="home-loadout-val">PULSE AR · PISTOL · KATANA</strong>
+              </button>
+            </div>
+
+            <div class="option-group">
+              <label>빠른 전투 모드 선택</label>
+              <div class="pill-row">
+                <button class="opt-btn active" data-mode="1v1">⚔️ 1 VS 1 듀얼</button>
+                <button class="opt-btn" data-mode="2v2">👥 2 VS 2 팀 듀얼</button>
+              </div>
+            </div>
+
+            <div class="home-cta-row">
+              <button class="btn-play btn-play-xl" id="btn-start-match">▶ PLAY NOW · 매치 시작</button>
+              <button class="btn-ghost" id="btn-quick-match-home">⚡ 빠른 공개 매칭</button>
+              <button class="btn-ghost" data-jump-tab="armory">🔫 무기 변경</button>
+            </div>
+          </section>
+
+          <aside class="home-hero-right glass-card">
+            <div class="panel-tag">DAILY MISSIONS &amp; PROGRESSION</div>
+            <h3>일일 전술 미션 (보너스 XP)</h3>
+            <div id="daily-missions-list" class="missions-list"></div>
+            <div class="controls-box">
+              <strong>기본 조작 (PC &amp; 모바일 지원)</strong>
+              <ul>
+                <li><code>PC</code>: WASD · Space 점프 · Shift/C 슬라이드 · R 재장전 · 1~4 무기</li>
+                <li><code>모바일</code>: 좌측 가상 스틱 · 우측/FIRE 드래그 시점 · 점프/슬라이드 버튼</li>
+              </ul>
+            </div>
+          </aside>
+        </div>
+      </main>
+
+      <!-- Tab 2: ARMORY (Weapons & Skin) -->
+      <main class="lobby-tab-panel" data-tab-panel="armory">
+        <div class="lobby-grid">
+          <section class="lobby-section glass-card">
+            <h3>주무기 (1번 슬롯 · 고화력)</h3>
+            <div class="loadout-cards">
+              <button class="load-card active" data-primary="pulse">
+                <strong>펄스 라이플</strong>
+                <span>연사형 밸런스 돌격소총</span>
+              </button>
+              <button class="load-card" data-primary="ak47">
+                <strong>볼트 라이플</strong>
+                <span>고화력 7.62mm 돌격소총</span>
+              </button>
+              <button class="load-card" data-primary="m4">
+                <strong>아크 카빈</strong>
+                <span>고정밀 전술 카빈 소총</span>
+              </button>
+              <button class="load-card" data-primary="uzi">
+                <strong>스톰 SMG</strong>
+                <span>근접 연사 · 강한 반동</span>
+              </button>
+              <button class="load-card" data-primary="sniper">
+                <strong>저격총 (레일건)</strong>
+                <span>초고화력 스코프 저격</span>
+              </button>
+              <button class="load-card" data-primary="bow">
+                <strong>에너지 활</strong>
+                <span>고화력 정밀 화살</span>
+              </button>
+              <button class="load-card" data-primary="icegun">
+                <strong>얼음 총 (크라이오)</strong>
+                <span>헤드 명중 시 적 빙결</span>
+              </button>
+              <button class="load-card" data-primary="shotgun">
+                <strong>노바 샷건</strong>
+                <span>근접 8산탄 폭발 화력</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="lobby-section glass-card">
+            <h3>보조 · 근접 · 오퍼레이터 외형</h3>
+            <div class="option-group">
+              <label>보조 &amp; 근접 무기 (2·3번 슬롯)</label>
+              <div class="loadout-cards two-col">
+                <button class="load-card active" data-secondary="pistol">
+                  <strong>타키온 피스톨</strong>
+                  <span>정확한 보조 반자동 권총</span>
+                </button>
+                <button class="load-card" data-secondary="revolver">
+                  <strong>헤비 리볼버</strong>
+                  <span>묵직한 6연발 보조 리볼버</span>
+                </button>
+                <button class="load-card active" data-melee="katana">
+                  <strong>카타나 (3번)</strong>
+                  <span>대형 검기 · 이속 +25%</span>
+                </button>
+                <button class="load-card" data-melee="fist">
+                  <strong>파워 주먹 (3번)</strong>
+                  <span>횡훅 연타 · 넉백</span>
+                </button>
+              </div>
+            </div>
+            <div class="option-group">
+              <label>캐릭터 외형 (스킨)</label>
+              <div class="pill-row">
+                <button class="opt-btn active" data-skin="ninja">🥷 사이버 닌자</button>
+                <button class="opt-btn" data-skin="vanguard">🛡️ 뱅가드</button>
+                <button class="opt-btn" data-skin="phantom">👻 팬텀</button>
+              </div>
+            </div>
+            <div class="fixed-gear">
+              <span>4번 슬롯: <strong>충격 수류탄</strong> (포물선 궤적 · 화염 광역 폭발)</span>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- Tab 3: ARENA & DIFFICULTY -->
+      <main class="lobby-tab-panel" data-tab-panel="arena">
+        <div class="lobby-grid">
+          <section class="lobby-section glass-card">
+            <h3>아레나 전장 선택 (5종)</h3>
+            <div class="loadout-cards two-col">
+              <button class="opt-btn active" data-map="dock">📦 네온 컨테이너</button>
+              <button class="opt-btn" data-map="court">🏛️ 사이버 코트</button>
+              <button class="opt-btn" data-map="sky">☁️ 스카이 아레나</button>
+              <button class="opt-btn" data-map="forest">🌲 에메랄드 숲</button>
+              <button class="opt-btn" data-map="desert">🏜️ 선셋 유적</button>
+            </div>
+          </section>
+          <section class="lobby-section glass-card">
+            <h3>AI 난이도 &amp; 전장 규칙</h3>
+            <div class="option-group">
+              <label>AI 봇 실력</label>
+              <div class="pill-row">
+                <button class="opt-btn" data-diff="rookie">루키</button>
+                <button class="opt-btn active" data-diff="veteran">베테랑</button>
+                <button class="opt-btn" data-diff="ace">에이스</button>
+              </div>
+            </div>
+            <div class="fixed-gear">
+              <span>• 5선승제 라운드 매치 · 라운드당 제한시간 90초</span>
+              <span>• 아레나 변경 시 배경 3D 전장이 즉시 미리보기로 전환됩니다.</span>
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <!-- Tab 4: PARTY / 4-PLAYER MULTIPLAYER -->
+      <main class="lobby-tab-panel" data-tab-panel="party">
+        <section class="lobby-section glass-card">
+          <h3>🌐 4인 멀티플레이 (방 코드 초대)</h3>
+          <p class="lobby-sub">방을 만들면 6자리 초대 코드가 생성됩니다. 친구가 참가하지 않은 빈 슬롯은 AI 봇이 자동으로 채워집니다.</p>
+          <div class="room-box">
+            <div class="room-controls">
+              <button class="opt-btn" id="btn-quick-match">⚡ 빠른 공개 매칭</button>
+              <button class="opt-btn" id="btn-create-room">방 만들기</button>
+              <input type="text" id="room-code-input" class="room-input" placeholder="방 코드 입력" maxlength="12" />
+              <button class="opt-btn" id="btn-join-room">참가</button>
+            </div>
+            <div id="room-status" class="room-status">솔로 / AI 대전 모드 (방 생성 시 최대 4명 초대 가능)</div>
+            <div id="room-roster" class="room-roster hidden"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Tab 5: SETTINGS -->
+      <main class="lobby-tab-panel" data-tab-panel="settings">
+        <section class="lobby-section glass-card">
+          <h3>⚙️ 그래픽 · 사운드 · 조작 설정</h3>
+          <div class="audio-toggle-wrap">
+            <button class="btn-ghost" id="btn-sfx">🔊 효과음 ON</button>
+            <button class="btn-ghost" id="btn-bgm">🎵 배경음 ON</button>
+            <button class="btn-ghost" id="btn-quality">⚡ 화질: 60FPS 쾌적</button>
+            <button class="btn-ghost" id="btn-mobile-toggle">📱 모바일 UI: 자동</button>
+            <button class="btn-ghost" id="btn-legal">📜 이용약관 · 개인정보</button>
+            <span class="sens-wrap">마우스 감도 <input type="range" id="sens-slider" min="0.4" max="2.5" step="0.1" value="1.0" /></span>
+          </div>
+          <div class="controls-box">
+            <strong>전체 조작법 (PC &amp; 모바일 아레나 FPS 표준)</strong>
+            <ul>
+              <li><code>PC</code>: WASD 이동 · Space 점프 · Shift/C 슬라이드 · F 살펴보기 · 휠/1~4 무기 · 좌/우클릭 사격·조준</li>
+              <li><code>모바일</code>: 좌측 가상 스틱 이동 · 우측 화면/FIRE 드래그 시점 · 점프/슬라이드/조준 버튼</li>
+            </ul>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Pointer Lock Pause Menu -->
+  <div id="pause-overlay" class="pause-overlay hidden">
+    <div class="pause-card glass-card">
+      <h2>일시정지</h2>
+      <p>화면을 클릭하거나 아래 버튼을 눌러 전투에 복귀하세요.</p>
+      <div class="pause-actions">
+        <button class="btn-play" id="btn-resume">전투 복귀</button>
+        <button class="btn-ghost" id="btn-quit-lobby">로비로 나가기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Match End Summary -->
+  <div id="end-overlay" class="pause-overlay hidden">
+    <div class="pause-card glass-card">
+      <div class="badge-new" id="end-badge">MATCH COMPLETE</div>
+      <h2 id="end-title">VICTORY!</h2>
+      <p id="end-stats-text">스코어 5 : 2</p>
+      <p id="end-xp-text" class="end-xp-text">+120 XP 획득!</p>
+      <div class="pause-actions">
+        <button class="btn-play" id="btn-rematch">다시 하기</button>
+        <button class="btn-ghost" id="btn-reward-xp">🎁 보너스 XP 2배</button>
+        <button class="btn-ghost" id="btn-back-lobby">로드아웃 변경</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Commercial Legal / Privacy Notice Modal -->
+  <div id="legal-overlay" class="pause-overlay hidden">
+    <div class="pause-card glass-card legal-card">
+      <h2>이용약관 · 개인정보 · 라이선스 안내</h2>
+      <p>NEON DUEL은 브라우저 로컬 저장소(localStorage)에만 닉네임, 전적, XP, 일일 미션 진행도를 저장하며 개인정보를 따로 모으지 않습니다. 멀티플레이는 WebRTC(PeerJS) P2P 방식이며, 방 연결에만 PeerJS 공개 중계 서버를 씁니다. 3D 엔진은 Three.js(MIT), 캐릭터 모델은 Three.js 예제의 Soldier.glb(원본 Mixamo)를 씁니다.</p>
+      <div class="pause-actions">
+        <button class="btn-play" id="btn-close-legal">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "./vendor/three.module.js";
+    import { GLTFLoader } from "./vendor/jsm/loaders/GLTFLoader.js";
+    import { DRACOLoader } from "./vendor/jsm/loaders/DRACOLoader.js";
+    import * as SkeletonUtils from "./vendor/jsm/utils/SkeletonUtils.js";
+    window.THREE = THREE;
+    window.THREE_EXT = { GLTFLoader, DRACOLoader, SkeletonUtils };
+    window.dispatchEvent(new Event("three-ready"));
+  </script>
+  <script src="./vendor/peerjs.min.js"></script>
+  <script defer src="assets.js?v=20261205_9"></script>
+  <script defer src="audio.js?v=20261205_9"></script>
+  <script defer src="game.js?v=20261205_9"></script>
+</body>
+</html>

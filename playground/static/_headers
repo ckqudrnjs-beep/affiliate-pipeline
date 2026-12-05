@@ -21,3 +21,13 @@ https://:project.pages.dev/*
 
 https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
+
+# 네온 듀얼 본체(게임 페이지 /games/duel 안 창으로 열림): 검색에는 게임 페이지만 잡히게
+/duel-app/*
+  X-Robots-Tag: noindex
+
+/duel-app/vendor/*
+  Cache-Control: public, max-age=604800
+
+/duel-app/models/*
+  Cache-Control: public, max-age=604800
