@@ -194,7 +194,8 @@ def boost(today: dt.date | None = None) -> int:
 
 
 # ---------- 2. 12월 새 글 초안 ----------
-DRAFT_N = 14
+DRAFT_N = int(os.environ.get("DRAFT_N", "14"))  # 12/5 두 번째 묶음: 1월분 15편
+DRAFT_LABEL = os.environ.get("DRAFT_LABEL", "12월")
 DRAFT_TASK = ("[이번 일] 아래 질문으로 새 글 초안을 쓴다. 형식(format)과 각도(angle)를 따른다. 분량·표·소제목 수는 주어진 shape 의 글 규칙 표를 그대로 따르고(긴가이드면 3,000자 이상), 직접 계산한 표나 단계별 "
               "예시 1개 이상. 제목·desc 는 검색하는 사람이 쓰는 말로. 이미 있는 글과 같은 질문·같은 표를 쓰지 않고, 비슷하면 guide 링크 + 다른 "
               "각도. 날짜에 묶이는 말(오늘, 이번 주)은 쓰지 않는다(발행일이 아직 안 정해짐). summary 에 slug 로 쓸 영문 소문자-하이픈 주소 하나만.")
@@ -257,10 +258,10 @@ def drafts(today: dt.date | None = None) -> int:
         return 0
     jdump("data/article_topics.json", topics)
     changed.append("data/article_topics.json")
-    body = (f"12월 새 글 초안 {len(changed) - 1}편이에요 (BK 11/28). **발행은 지금처럼 하루 1편**: 매일 05:00 글 작업이 그날 질문에 초안이 있으면 "
+    body = (f"{DRAFT_LABEL} 새 글 초안 {len(changed) - 1}편이에요 (BK 11/28·12/5). **발행은 지금처럼 하루 1편**: 매일 05:00 글 작업이 그날 질문에 초안이 있으면 "
             "그걸로 시작해 숫자·최근 글과 겹침을 다시 보고 올려요(docs/ARTICLES_AUTO.md). 사이트에는 병합해도 아무것도 안 보여요.\n\n"
             + "\n".join(notes) + ("\n\n건너뜀:\n" + "\n".join(skipped) if skipped else "") + f"\n\n비용 ${cj.spent(today, 'drafts')}")
-    cj.open_pr(f"auto/drafts-{today.isoformat()}", f"12월 새 글 초안 {len(changed) - 1}편", body, changed)
+    cj.open_pr(f"auto/drafts-{today.isoformat()}", f"{DRAFT_LABEL} 새 글 초안 {len(changed) - 1}편", body, changed)
     return 0
 
 
@@ -378,7 +379,10 @@ def thin(today: dt.date | None = None) -> int:
 # ---------- 5. 5락실 밸런스 질문 ----------
 RQ = obj({"days": arr(obj({"date": S, "items": arr(obj({"a": S, "b": S, "note": S}))}))})
 RQ_PICK = obj({"days": arr(obj({"date": S, "picks": arr(obj({"i": I, "score": I, "why": S}))}))})
-RAKSIL_FROM, RAKSIL_TO, PER_DAY, CANDS = dt.date(2026, 12, 12), dt.date(2026, 12, 31), 3, 5
+RAKSIL_FROM = dt.date.fromisoformat(os.environ.get("RAKSIL_FROM", "2026-12-12"))  # 12/5: 1월분은 2027-01-01~01-31
+RAKSIL_TO = dt.date.fromisoformat(os.environ.get("RAKSIL_TO", "2026-12-31"))
+PER_DAY, CANDS = 3, 5
+RAKSIL_SEASON = os.environ.get("RAKSIL_SEASON", "12월 말 연말·크리스마스·송년회·방학·추위")
 
 
 def raksilq(today: dt.date | None = None) -> int:
@@ -397,7 +401,7 @@ def raksilq(today: dt.date | None = None) -> int:
     used = [f"{q['a']} / {q['b']}" for q in qs]
     sys_w = (RS.REPLAN_SYS.split("몽글이(")[0] + "\n" + SENTENCE_RULE + "\n이번 일: 5락실 사이트·쇼츠의 '오늘의 밸런스게임' 질문을 날짜마다 "
              f"{CANDS}개씩 낸다. 형식은 아래 예시처럼 a·b 에 상황이 들어간 선택지(각 공백 포함 8~22자, a+b 합 44자 이하), note 는 무엇으로 갈리는지 한 "
-             "문장(~요). 12월 말 연말·크리스마스·송년회·방학·추위 같은 그 시기 장면을 섞되 같은 소재를 이틀 연속 쓰지 않는다. 게임 이름·흔한 음식 논쟁 금지.\n"
+             "문장(~요). " + RAKSIL_SEASON + " 같은 그 시기 장면을 섞되 같은 소재를 이틀 연속 쓰지 않는다. 게임 이름·흔한 음식 논쟁 금지.\n"
              "예시: " + json.dumps(sample, ensure_ascii=False))
     blocks = [days[i:i + 5] for i in range(0, len(days), 5)]
     first = ask_many("raksilq", [Req(f"b{n}", sys_w, json.dumps({"dates": [d.isoformat() for d in b], "이미 쓴 질문(겹치지 않게)": used},
@@ -438,6 +442,265 @@ def raksilq(today: dt.date | None = None) -> int:
                + "\n".join(notes) + f"\n\n비용 ${cj.spent(today, 'raksilq')}", [path])
     return 0
 
+# ======================================================================
+# 12/5 두 번째 묶음 (BK 12/5 '이거 12월 14일 이전에 활용합시다' → 5가지 전부 진행)
+# fix(돈삼촌 점검 보고서 고치기) · raksilrev(5락실 점검+공략 고치기) · drafts(1월 초안, DRAFT_N=15)
+# raksilq(1월 질문, RAKSIL_FROM/TO) · faq(자주 묻는 질문 보강). 결과는 모두 PR(병합 = 승인), 주소 변경·삭제 없음.
+# ======================================================================
+REPORT = "docs/reviews/site-quality-2026-11-29.md"
+_ROW = re.compile(r"^\| (높음|중간|낮음) \| ([^|]+?) \| (.*) \| (.*) \|$")
+
+
+def report_issues(path: str = REPORT) -> dict[str, list[str]]:
+    """점검 보고서 표 → {페이지: ['[정도] 문제 → 고칠 점', ...]} (높음·중간이 하나라도 있는 페이지만)"""
+    out: dict[str, list[str]] = {}
+    for line in (ROOT / path).read_text(encoding="utf-8").splitlines():
+        m = _ROW.match(line.strip())
+        if m:
+            out.setdefault(m[2].strip(), []).append(f"[{m[1]}] {m[3]} → 고칠 점: {m[4]}")
+    return {k: v for k, v in out.items() if any(x.startswith(("[높음]", "[중간]")) for x in v)}
+
+
+FIX_ROLE = ("너는 '돈 줍는 삼촌'(don3chon.com) 편집장이다. 11/29 품질 점검 보고서에서 이 페이지에 나온 문제를 모두 고친다. 애드센스가 "
+            "'가치가 별로 없는 콘텐츠'로 거절했고 12/15 재신청이라 정확성과 독창성이 가장 중요하다.\n"
+            "- 보고서 숫자도 틀릴 수 있다: 숫자 지적은 주어진 기준으로 직접 다시 계산해 맞는 값으로 고친다. 가정 숫자는 가정이라고 쓴다.\n"
+            "- 지어낸 체험(삼촌·조카가 실제로 한 일, '저도 처음엔', 반응 묘사)은 '예를 들어 ~라면' 같은 가정형·일반 설명으로 바꾼다.\n"
+            "- 다른 글과 겹친다는 지적: 겹치는 표·문단은 줄이고 guide 링크 한 줄로, 줄어든 만큼 이 페이지만의 각도로 채운다.\n"
+            "- 건강 효능·기기 동작 단정·브랜드 이름·외부 링크 금지. 주소(slug)·내부 링크 형식은 그대로. 분량은 줄이지 않는다.\n"
+            "- changes(또는 problems)에 무엇을 고쳤는지 한 줄씩.\n")
+RECIPE_FIX = obj({"changes": arr(S), "intro": S, "steps": arr(S), "tips": arr(S), "mistakes": arr(S), "storage": arr(S),
+                  "faq": arr(obj({"q": S, "a": S}))})
+QFIX = obj({"changes": arr(S), "h1": S, "title": S, "note": S, "tips": arr(S), "faq": arr(obj({"q": S, "a": S}))})
+
+
+def _tlen(x) -> int:
+    return len(json.dumps(x, ensure_ascii=False))
+
+
+def fix(today: dt.date | None = None) -> int:
+    from . import articles
+    today = today or cj.today_kst()
+    c = ctx()
+    issues = report_issues()
+    rules = (ROOT / EDITOR_RULES).read_text(encoding="utf-8")
+    base = FIX_ROLE + rules + "\n\n" + cj.ELECTRIC_RULE + "\n\n" + links_text(c)
+    recs = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted((ROOT / "data/recipes").glob("*.json"))}
+    qs = cj.jload("data/calc_questions.json")
+    qby = {q["slug"]: q for q in qs}
+    reqs, skipped = [], []
+    for page, iss in issues.items():
+        kind, _, slug = page.partition("/")
+        if kind == "guide" and slug in c["arts"]:
+            a = c["arts"][slug]
+            reqs.append(Req(f"g-{slug}", base, json.dumps({"보고서 문제(모두 고칠 것)": iss, "글": {k: a.get(k) for k in ("slug", "title", "desc", "body")},
+                                                          "다른 글 제목": [o["title"] for k, o in c["arts"].items() if k != slug]},
+                                                         ensure_ascii=False), FIX, max_tokens=24000))
+        elif kind == "recipe" and slug in recs:
+            r = recs[slug]
+            reqs.append(Req(f"r-{slug}", base + "\n[레시피] 재료 양·원가(ingredients)는 바꿀 수 없다(참고만). 글은 그 원가에 맞춘다.",
+                            json.dumps({"보고서 문제(모두 고칠 것)": iss, "레시피": {k: r.get(k) for k in ("name", "ingredients", "intro", "steps", "tips", "mistakes", "storage", "faq")}},
+                                       ensure_ascii=False), RECIPE_FIX, max_tokens=16000))
+        elif kind == "q" and slug in qby:
+            q = qby[slug]
+            reqs.append(Req(f"q-{slug}", base + "\n[계산기 질문 페이지] params(계산 가정)는 바꿀 수 없다. 숫자는 params 로 위 기준에 따라 계산한 것만.",
+                            json.dumps({"보고서 문제(모두 고칠 것)": iss, "페이지": {k: q.get(k) for k in ("h1", "title", "name", "kind", "params", "note", "tips", "faq")}},
+                                       ensure_ascii=False), QFIX, max_tokens=16000))
+        else:
+            skipped.append(page)
+    print(f"[fix] 고칠 페이지 {len(reqs)}개 (데이터 파일 밖: {skipped})")
+    res = ask_many("fix", reqs, need_each=0.25)
+    changed, notes, failed = [], [], []
+    prods, calc_slugs, art_slugs = set(c["prods"]), set(c["calc"]), set(c["arts"])
+    accepted = dict(c["arts"])
+    for slug, a in c["arts"].items():
+        r = res.get(f"g-{slug}")
+        if not r:
+            continue
+        cand = {**a, "title": r["title"], "desc": r["desc"], "body": r["body"], "updated": today.isoformat()}
+        errs = [] if len(cand["body"]) >= len(a["body"]) * 0.9 else [f"본문이 줄어듦 {len(a['body'])}→{len(cand['body'])}"]
+        errs += articles.validate(cand, prods, calc_slugs, art_slugs)
+        errs += articles.similarity_problems(list({**accepted, slug: cand}.values()))
+        if errs:
+            failed.append(f"- `guide/{slug}`: {errs[:2]}")
+            continue
+        accepted[slug] = cand
+        jdump(f"data/articles/{slug}.json", cand)
+        changed.append(f"data/articles/{slug}.json")
+        notes.append(f"- `guide/{slug}`: " + "; ".join(r["problems"][:4]))
+    for slug, rec in recs.items():
+        r = res.get(f"r-{slug}")
+        if not r:
+            continue
+        new = {"intro": r["intro"], "steps": r["steps"], "tips": r["tips"], "mistakes": r["mistakes"], "storage": r["storage"],
+               "faq": [[f["q"], f["a"]] for f in r["faq"]]}
+        old = {k: rec.get(k) for k in new}
+        if "http" in json.dumps(new, ensure_ascii=False) or _tlen(new) < _tlen(old) * 0.9 or not new["steps"] or not new["intro"]:
+            failed.append(f"- `recipe/{slug}`: 링크가 생겼거나 내용이 줄어듦")
+            continue
+        jdump(f"data/recipes/{slug}.json", {**rec, **new, "updated": today.isoformat()})
+        changed.append(f"data/recipes/{slug}.json")
+        notes.append(f"- `recipe/{slug}`: " + "; ".join(r["changes"][:4]))
+    qn = 0
+    for q in qs:
+        r = res.get(f"q-{q['slug']}")
+        if not r:
+            continue
+        new = {"h1": r["h1"] or q["h1"], "title": r["title"] or q["title"], "note": r["note"], "tips": r["tips"],
+               "faq": [[f["q"], f["a"]] for f in r["faq"]]}
+        old = {k: q.get(k) for k in new}
+        if "http" in json.dumps(new, ensure_ascii=False) or _tlen(new) < _tlen(old) * 0.9 or not new["note"]:
+            failed.append(f"- `q/{q['slug']}`: 링크가 생겼거나 내용이 줄어듦")
+            continue
+        q.update(new)
+        qn += 1
+        notes.append(f"- `q/{q['slug']}`: " + "; ".join(r["changes"][:4]))
+    if qn:
+        jdump("data/calc_questions.json", qs)
+        changed.append("data/calc_questions.json")
+    if not changed:
+        print("고친 페이지 0개")
+        return 0
+    body = (f"11/29 품질 점검 보고서(`{REPORT}`)에서 높음·중간 문제가 나온 페이지 {len(notes)}쪽을 고쳤어요 (BK 12/5 남은 크레딧). "
+            "틀린 숫자 다시 계산, 지어낸 경험담 → 가정형, 겹치는 내용 정리. 주소 그대로, 자동 검사 통과분만.\n\n" + "\n".join(notes)
+            + ("\n\n못 고침(검사 실패):\n" + "\n".join(failed) if failed else "")
+            + ("\n\n데이터 파일 밖이라 손으로 고칠 곳: " + ", ".join(f"`{p}`" for p in skipped) if skipped else "")
+            + f"\n\n비용 ${cj.spent(today, 'fix')}")
+    cj.open_pr(f"auto/fix-{today.isoformat()}", f"돈삼촌 점검 보고서 문제 {len(notes)}쪽 고치기 (애드센스 재신청 준비)", body, changed)
+    return 0
+
+
+# ---------- 5락실 점검 + 공략 고치기 ----------
+RAKSIL_REVIEW_SYS = ("너는 구글 애드센스 심사관이자 깐깐한 편집장이다. 5raksil.com(무료 웹게임·밸런스게임 사이트, 캐릭터 몽글이)은 12/4 애드센스에서 "
+                     "'가치가 별로 없는 콘텐츠'로 거절됐다. 페이지 본문을 읽고 페이지마다 score(1~10, 처음 온 사람에게 쓸모·재미가 있는 정도)와 "
+                     "문제를 찾는다. level 은 '높음'(정책 위험·틀린 정보·지어낸 후기·내용이 거의 없음·다른 페이지와 사실상 같음), '중간'(얇은 설명, "
+                     "같은 말 반복, 다른 페이지와 많이 겹침, 처음 온 사람이 무엇을 하는 곳인지 모름), '낮음'(문장·구성). fix 는 무엇을 어떻게 "
+                     "고칠지 한 줄. 문제가 없으면 issues 를 빈 목록으로.\n")
+RGUIDE = obj({"problems": arr(S), "title": S, "description": S, "body": S})
+RGUIDE_SYS = ("너는 5락실(5raksil.com) 공략 편집장이다. 점검에서 이 공략 글에 나온 문제를 모두 고친다. 게임 안 숫자는 지금 글에 있는 것만 쓰고 "
+              "새 숫자를 지어내지 않는다. 지어낸 후기·순위·사람 이야기 금지. 링크는 지금 글에 있는 주소만. 마크다운 형식(## 소제목, 표, > 인용) 유지. "
+              "분량은 줄이지 않는다. 친근한 ~요체. problems 에 무엇을 고쳤는지 한 줄씩.\n")
+
+
+def _front(md: str) -> tuple[dict, str]:
+    m = re.match(r"(?s)^---\n(.*?)\n---\n(.*)$", md)
+    if not m:
+        return {}, md
+    meta = {}
+    for line in m[1].splitlines():
+        k, _, v = line.partition(":")
+        meta[k.strip()] = v.strip()
+    return meta, m[2]
+
+
+def raksil_pages(out: str = "/tmp/pgdist") -> list[tuple[str, str]]:
+    subprocess.run([sys.executable, "build.py", out], cwd=ROOT / "playground", check=True, capture_output=True,
+                   env={**os.environ, "PG_NO_STATS": "1"})
+    root = __import__("pathlib").Path(out)
+    pages = []
+    for u in re.findall(r"<loc>([^<]+)</loc>", (root / "sitemap.xml").read_text(encoding="utf-8")):
+        path = re.sub(r"^https?://[^/]+/?", "", u).rstrip("/")
+        for f in (root / path / "index.html", root / f"{path}.html", root / "index.html" if not path else root / "_"):
+            if f.is_file():
+                h = f.read_text(encoding="utf-8")
+                m = re.search(r"(?is)<main.*?</main>", h)
+                pages.append((path or "/", cj.page_text(m.group(0) if m else h, limit=7000)))
+                break
+    return pages
+
+
+def raksilrev(today: dt.date | None = None) -> int:
+    today = today or cj.today_kst()
+    pages = raksil_pages()
+    chunks = [pages[i:i + 4] for i in range(0, len(pages), 4)]
+    res = ask_many("raksilrev", [Req(f"c{n}", RAKSIL_REVIEW_SYS, json.dumps([{"path": p, "text": t} for p, t in ch], ensure_ascii=False), REVIEW)
+                                 for n, ch in enumerate(chunks)], need_each=0.15)
+    rows = [p for r in res.values() for p in r["pages"]]
+    order = {"높음": 0, "중간": 1, "낮음": 2}
+    issues = sorted(((order.get(i["level"], 3), p["path"], i) for p in rows for i in p["issues"]), key=lambda x: (x[0], x[1]))
+    cell = lambda s: str(s).replace("|", "/").replace("\n", " ")
+    lines = [f"# 5락실 품질 점검 {today.isoformat()}", "",
+             f"색인 페이지 {len(pages)}쪽 중 {len(rows)}쪽 점검 (Opus 5.5, 남은 크레딧 묶음 작업 BK 12/5). 공략 글(guide/)은 같은 PR 에서 고쳤고, 나머지는 목록만.", "",
+             f"- 문제: 높음 {sum(1 for x in issues if x[0] == 0)} · 중간 {sum(1 for x in issues if x[0] == 1)} · 낮음 {sum(1 for x in issues if x[0] == 2)}",
+             f"- 평균 점수 {sum(p['score'] for p in rows) / max(1, len(rows)):.1f}/10", "",
+             "## 문제 목록", "", "| 정도 | 페이지 | 문제 | 고칠 점 |", "|---|---|---|---|"]
+    lines += [f"| {i['level']} | {p} | {cell(i['issue'])} | {cell(i['fix'])} |" for _, p, i in issues]
+    lines += ["", "## 페이지 점수 (낮은 순)", "", "| 점수 | 페이지 |", "|---|---|"]
+    lines += [f"| {p['score']} | {p['path']} |" for p in sorted(rows, key=lambda p: p["score"])]
+    rpath = f"docs/reviews/5raksil-quality-{today.isoformat()}.md"
+    (ROOT / rpath).parent.mkdir(parents=True, exist_ok=True)
+    (ROOT / rpath).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    # 공략 글 중 높음·중간 문제가 있는 것만 고친다
+    bypage: dict[str, list[str]] = {}
+    for o, p, i in issues:
+        bypage.setdefault(p.strip("/"), []).append(f"[{i['level']}] {i['issue']} → 고칠 점: {i['fix']}")
+    targets = {}
+    for p, iss in bypage.items():
+        if p.startswith("guide/") and any(x.startswith(("[높음]", "[중간]")) for x in iss):
+            f = ROOT / "playground/guides" / (p.split("/", 1)[1] + ".md")
+            if f.exists():
+                targets[f] = iss
+    fixed = ask_many("raksilrev", [Req(f"g-{f.stem}", RGUIDE_SYS, json.dumps({"점검 문제(모두 고칠 것)": iss, "글": {
+        "title": _front(f.read_text(encoding="utf-8"))[0].get("title", ""), "description": _front(f.read_text(encoding="utf-8"))[0].get("description", ""),
+        "body": _front(f.read_text(encoding="utf-8"))[1]}}, ensure_ascii=False), RGUIDE, max_tokens=24000) for f, iss in targets.items()], need_each=0.25)
+    changed, notes, failed = [rpath], [], []
+    for f in targets:
+        r = fixed.get(f"g-{f.stem}")
+        if not r:
+            continue
+        meta, body = _front(f.read_text(encoding="utf-8"))
+        old_links = set(re.findall(r"\]\(([^)]+)\)", body))
+        new_links = set(re.findall(r"\]\(([^)]+)\)", r["body"]))
+        if len(r["body"]) < len(body) * 0.9 or not new_links <= old_links or "---" in r["body"].split("\n", 1)[0]:
+            failed.append(f"- `{f.stem}`: 분량이 줄었거나 새 링크가 생김")
+            continue
+        meta.update(title=" ".join(r["title"].split()) or meta.get("title", ""), description=" ".join(r["description"].split()) or meta.get("description", ""),
+                    updated=today.isoformat())
+        f.write_text("---\n" + "\n".join(f"{k}: {v}" for k, v in meta.items()) + "\n---\n" + r["body"].rstrip() + "\n", encoding="utf-8")
+        changed.append(str(f.relative_to(ROOT)))
+        notes.append(f"- `guide/{f.stem}` {len(body):,} → {len(r['body']):,}자: " + "; ".join(r["problems"][:3]))
+    top = [f"- [{i['level']}] {p}: {i['issue']}" for o, p, i in issues if o == 0][:15]
+    cj.open_pr(f"auto/raksilrev-{today.isoformat()}", f"5락실 품질 점검 보고서 + 공략 {len(notes)}편 고치기",
+               "12/18 애드센스 재신청 준비 (BK 12/5 남은 크레딧). 보고서 전체는 `" + rpath + "`.\n\n높음 문제:\n" + ("\n".join(top) or "- 없음")
+               + "\n\n고친 공략 글:\n" + ("\n".join(notes) or "- 없음") + ("\n\n못 고침:\n" + "\n".join(failed) if failed else "")
+               + f"\n\n비용 ${cj.spent(today, 'raksilrev')}", changed)
+    return 0
+
+
+# ---------- 자주 묻는 질문 보강 ----------
+FAQ_OUT = obj({"changes": arr(S), "items": arr(obj({"q": S, "a": S, "link": S}))})
+
+
+def faq(today: dt.date | None = None) -> int:
+    today = today or cj.today_kst()
+    c = ctx()
+    items = cj.jload("data/faq.json")
+    iss = report_issues().get("faq", [])
+    ok_links = {f"calc/{k}.html" for k in c["calc"]} | {f"guide/{k}.html" for k in c["arts"]}
+    sys_p = (FIX_ROLE + cj.ELECTRIC_RULE + "\n\n" + links_text(c) + "\n[자주 묻는 질문 페이지] 지금 질문은 모두 살리고(문장은 다듬어도 됨) 새 질문을 6~8개 "
+             "더해 12~14개로 만든다. 사이트 독자가 실제로 묻는 것(직구 합배송·환율 기준일·누진 구간 확인법·가격 판정 기준·계산기 사용법 등)을 "
+             "숫자 예시와 함께, 답은 2~4문장 ~요체. link 는 위 목록의 calc/… 또는 guide/… 주소 하나나 빈 문자열.")
+    r = ask_many("faq", [Req("faq", sys_p, json.dumps({"보고서 문제": iss, "지금 질문": items}, ensure_ascii=False), FAQ_OUT)], need_each=0.4).get("faq")
+    if not r:
+        return 0
+    new = []
+    for it in r["items"]:
+        if not it["q"].strip() or not it["a"].strip() or "http" in it["a"]:
+            continue
+        d = {"q": it["q"].strip(), "a": it["a"].strip()}
+        if it.get("link", "").strip() in ok_links:
+            d["link"] = it["link"].strip()
+        new.append(d)
+    if len(new) < len(items) + 3:
+        print(f"질문이 충분히 늘지 않음 {len(items)}→{len(new)}")
+        return 0
+    jdump("data/faq.json", new)
+    cj.open_pr(f"auto/faq-{today.isoformat()}", f"자주 묻는 질문 {len(items)}→{len(new)}개",
+               "점검 보고서에서 '질문이 6개뿐이라 얇다'고 나온 /faq 를 보강했어요 (BK 12/5 남은 크레딧).\n\n"
+               + "\n".join(f"- {x['q']}" for x in new) + "\n\n" + "\n".join(f"- {x}" for x in r["changes"][:6]) + f"\n\n비용 ${cj.spent(today, 'faq')}",
+               ["data/faq.json"])
+    return 0
+
+
 
 def toon(arg: str | None = None) -> int:
     if not arg:
@@ -446,7 +709,8 @@ def toon(arg: str | None = None) -> int:
     return cj.toon(target=dt.date.fromisoformat(arg))
 
 
-JOBS = {"boost": boost, "drafts": drafts, "review": review, "thin": thin, "raksilq": raksilq}
+JOBS = {"boost": boost, "drafts": drafts, "review": review, "thin": thin, "raksilq": raksilq,
+        "fix": fix, "raksilrev": raksilrev, "faq": faq}
 
 
 def main(argv: list[str]) -> int:
