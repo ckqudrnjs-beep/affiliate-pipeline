@@ -195,22 +195,71 @@ body {
   height: 28px;
 }
 
+/* 5락실 12/5 BK: 총마다 다른 조준점. --g(벌어짐)는 지금 탄 퍼짐에 맞춰 매 프레임 바뀜 */
+.crosshair-wrap { width: 0; height: 0; --g: 6px; --l: 7px; --t: 2px; --xc: var(--nd-xh, rgba(255, 255, 255, 0.92)); }
 .ch-dot {
-  position: absolute;
-  top: 50%; left: 50%;
+  position: absolute; left: 0; top: 0;
   width: 3px; height: 3px;
-  background: var(--nd-xh, #fff);
+  background: var(--xc);
   border-radius: 50%;
   transform: translate(-50%, -50%);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.8);
 }
-.ch-line {
-  position: absolute;
-  background: var(--nd-xh, rgba(255, 255, 255, 0.85));
+.ch-line { position: absolute; background: var(--xc); box-shadow: 0 0 2px rgba(0, 0, 0, 0.75); transition: opacity 0.1s; }
+.ch-top { width: var(--t); height: var(--l); left: calc(var(--t) / -2); top: calc(-1 * (var(--g) + var(--l))); }
+.ch-bottom { width: var(--t); height: var(--l); left: calc(var(--t) / -2); top: var(--g); }
+.ch-left { height: var(--t); width: var(--l); top: calc(var(--t) / -2); left: calc(-1 * (var(--g) + var(--l))); }
+.ch-right { height: var(--t); width: var(--l); top: calc(var(--t) / -2); left: var(--g); }
+.ch-ring, .ch-diamond, .ch-chev { position: absolute; display: none; pointer-events: none; }
+.ch-ring {
+  left: 0; top: 0; width: calc(var(--g) * 2); height: calc(var(--g) * 2);
+  border: 1.5px solid var(--xc); border-radius: 50%; transform: translate(-50%, -50%);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.7), inset 0 0 2px rgba(0, 0, 0, 0.5);
 }
-.ch-top { width: 2px; height: 6px; left: 50%; top: 2px; transform: translateX(-50%); }
-.ch-bottom { width: 2px; height: 6px; left: 50%; bottom: 2px; transform: translateX(-50%); }
-.ch-left { height: 2px; width: 6px; top: 50%; left: 2px; transform: translateY(-50%); }
-.ch-right { height: 2px; width: 6px; top: 50%; right: 2px; transform: translateY(-50%); }
+.ch-diamond {
+  left: 0; top: 0; width: calc(var(--g) * 1.5 + 6px); height: calc(var(--g) * 1.5 + 6px);
+  border: 1.5px solid var(--xc); transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 3px rgba(125, 211, 252, 0.8);
+}
+.ch-chev {
+  left: 0; top: calc(var(--g) + 3px); width: 8px; height: 8px;
+  border-right: 2px solid var(--xc); border-bottom: 2px solid var(--xc);
+  transform: translate(-50%, 0) rotate(45deg);
+}
+/* 소총: 기본 십자 */
+.xh-rifle { --l: 7px; }
+/* SMG: 짧고 넓게 */
+.xh-smg { --l: 5px; }
+/* 샷건: 퍼지는 원 + 원 위 짧은 눈금 */
+.xh-shotgun { --l: 4px; }
+.xh-shotgun .ch-ring { display: block; }
+.xh-shotgun .ch-top { top: calc(-1 * var(--g) - 2px); }
+.xh-shotgun .ch-bottom { top: calc(var(--g) - 2px); }
+.xh-shotgun .ch-left { left: calc(-1 * var(--g) - 2px); }
+.xh-shotgun .ch-right { left: calc(var(--g) - 2px); }
+/* 저격: 가늘고 긴 선 + 점 (정밀) */
+.xh-sniper { --l: 12px; --t: 1px; }
+/* 권총: 작게, 위쪽 선 없이 */
+.xh-pistol { --l: 5px; }
+.xh-pistol .ch-top { opacity: 0; }
+/* 리볼버: 작은 원 + 점 */
+.xh-revolver { --l: 4px; }
+.xh-revolver .ch-ring { display: block; }
+.xh-revolver .ch-top, .xh-revolver .ch-bottom, .xh-revolver .ch-left, .xh-revolver .ch-right { opacity: 0; }
+/* 활: 점 + 아래 화살촉(멀리 쏠수록 살짝 위를 겨눔) */
+.xh-bow .ch-line { opacity: 0; }
+.xh-bow .ch-chev { display: block; }
+/* 얼음 총: 마름모 */
+.xh-ice .ch-line { opacity: 0; }
+.xh-ice .ch-diamond { display: block; }
+/* 근접: 양옆 괄호 (닿는 거리 안에서만 진하게) */
+.xh-melee .ch-line { opacity: 0; }
+.xh-melee .ch-ring { display: block; border-top-color: transparent; border-bottom-color: transparent; width: 30px; height: 30px; box-shadow: none; filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.8)); }
+.xh-melee.xh-inrange .ch-ring { border-width: 2.5px; filter: drop-shadow(0 0 4px var(--xc)); }
+/* 수류탄: 점선 원 (포물선은 화면에 따로 그려짐) */
+.xh-frag .ch-line { opacity: 0; }
+.xh-frag .ch-ring { display: block; border-style: dashed; width: 22px; height: 22px; }
+.crosshair-wrap.xh-hit .ch-line, .crosshair-wrap.xh-hit .ch-ring, .crosshair-wrap.xh-hit .ch-diamond { --xc: #ff5a7a; }
 
 .hitmarker {
   position: absolute;
@@ -878,3 +927,19 @@ body.nd-mobile .ammo-card .ammo-count { font-size: 1rem; line-height: 1.1; gap: 
 body.nd-mobile .ammo-card .ammo-count span { font-size: inherit; }
 body.nd-mobile .killfeed { top: 30px; right: 8px; transform: scale(0.8); transform-origin: top right; }
 body.nd-mobile #m-btn-ads { position: fixed; left: 120px; bottom: 26px; width: 50px; height: 50px; }
+
+/* 5락실 12/5: 가까운 수류탄 폭발 섬광 */
+#nd-boom-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 55%, rgba(255, 236, 190, 0.95), rgba(255, 150, 60, 0.55) 45%, rgba(120, 40, 10, 0) 80%); mix-blend-mode: screen; }
+#nd-boom-flash.go { animation: ndBoomFlash 0.38s ease-out forwards; }
+@keyframes ndBoomFlash { from { opacity: var(--o, 0.4); } to { opacity: 0; } }
+
+/* 5락실 공개방 목록 (12/5) */
+.room-pub-head { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; flex-wrap: wrap; }
+.room-pub-toggle { display: flex; gap: 6px; align-items: center; font-size: 0.8rem; color: #e2e8f0; cursor: pointer; }
+.room-pub-toggle input { width: 18px; height: 18px; accent-color: #38bdf8; }
+.room-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.room-row { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); }
+.room-row-name { font-weight: 700; color: #f8fafc; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room-row-meta { font-size: 0.74rem; color: #94a3b8; white-space: nowrap; }
+.room-row-join { padding: 5px 12px; }
+.room-pub-head .opt-btn, .room-row .room-row-join { flex: 0 0 auto; width: auto; min-width: 0; }
