@@ -10748,5 +10748,15 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0013
+ },
+ {
+  "date": "2026-12-05",
+  "job": "naver",
+  "model": "claude-sonnet-5-5",
+  "in": 4901,
+  "out": 1312,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0229
  }
 ]
