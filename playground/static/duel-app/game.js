@@ -1767,6 +1767,9 @@
         const myName = net.roster.find(r => r.id === net.myId)?.name || "OPPONENT";
         sendNetMessage({ type: "kill", killerId, victimName: myName, isHead });
       }
+      // 5락실: 라운드가 끝나면 상태 전송이 멈추므로, 쓰러졌다는 상태를 먼저 바로 보냄
+      lastNetSent = 0;
+      broadcastMyState();
       checkRoundEnd();
     }
   }
@@ -1797,14 +1800,17 @@
         }
       }
 
-      if (blueWon) { allyWins++; window.FPS_AUDIO.roundWin(); }
+      // 5락실: 점수는 BLUE/RED 기준, 승패 표시는 내 팀 기준(RED 팀 참가자에게 거꾸로 보이던 문제)
+      const iWon = myTeam === "enemy" ? !blueWon : blueWon;
+      if (blueWon) allyWins++;
       else enemyWins++;
+      if (iWon) window.FPS_AUDIO.roundWin();
 
       updateHUD();
-      showBanner(blueWon ? "BLUE SQUAD" : "RED SQUAD", blueWon ? "ROUND WIN!" : "ROUND LOST");
+      showBanner(blueWon ? "BLUE SQUAD" : "RED SQUAD", iWon ? "ROUND WIN!" : "ROUND LOST");
 
       setTimeout(() => {
-        if (allyWins >= 5 || enemyWins >= 5) endMatch(allyWins >= 5);
+        if (allyWins >= 5 || enemyWins >= 5) endMatch(myTeam === "enemy" ? enemyWins >= 5 : allyWins >= 5);
         else { roundNum++; startRound(); }
       }, 2200);
     }
@@ -2584,7 +2590,7 @@
       type: "state",
       id: net.myId,
       x: player.pos.x, y: player.pos.y - 1.7, z: player.pos.z,
-      yaw: player.yaw, hp: player.hp, alive: player.alive
+      yaw: player.yaw, hp: player.hp, alive: player.alive, r: roundNum
     });
   }
 
@@ -2625,8 +2631,11 @@
         rp.pos.set(cx, cy, cz);
         rp.mesh.group.rotation.y = (Number(msg.yaw) || 0) + Math.PI;
         rp.hp = Math.max(0, Math.min(100, Number(msg.hp) || 0));
+        const wasAlive = rp.alive;
         rp.alive = !!msg.alive;
         rp.mesh.group.visible = rp.alive;
+        // 5락실: 상대 사람이 쓰러지면 내 화면에서도 라운드 종료 판정(전에는 쓰러진 쪽만 다음 라운드로 넘어감)
+        if (wasAlive && !rp.alive && roundActive && Number(msg.r) === roundNum) checkRoundEnd();
       }
     } else if (msg.type === "tracer") {
       const okv = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 500);
