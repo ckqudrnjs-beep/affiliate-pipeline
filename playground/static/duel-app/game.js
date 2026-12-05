@@ -934,7 +934,8 @@
     const enemyHumans = isOnline ? net.roster.filter(r => r.team === "enemy").length : 0;
     const targetPerTeam = cfg.mode === "2v2" ? 2 : 1;
 
-    const neededEnemies = Math.max(0, targetPerTeam - enemyHumans);
+    // 5락실: 친구 방(사람 2명 이상)에서는 AI를 넣지 않음
+    const neededEnemies = isOnline ? 0 : Math.max(0, targetPerTeam - enemyHumans);
     for (let i = 0; i < neededEnemies; i++) {
       const m = createBotMesh("enemy");
       const x = targetPerTeam === 2 ? (i === 0 ? -7 : 7) : 0;
@@ -954,7 +955,7 @@
       });
     }
 
-    const neededAllies = Math.max(0, targetPerTeam - allyHumans);
+    const neededAllies = isOnline ? 0 : Math.max(0, targetPerTeam - allyHumans);
     for (let i = 0; i < neededAllies; i++) {
       const m = createBotMesh("ally");
       m.group.position.set(5, 0, 23);
@@ -2665,7 +2666,7 @@
       return;
     }
     el.classList.remove("hidden");
-    st.textContent = `방 코드: ${net.roomCode} (${net.roster.length}/4명 접속 중 · 빈자리는 AI 자동 채움)`;
+    st.textContent = `방 코드: ${net.roomCode} (${net.roster.length}/4명 접속 중 · 1대1은 2명, 2대2는 4명이 모이면 시작)`;
     el.innerHTML = net.roster.map(r => `
       <div class="roster-slot ${r.team === "enemy" ? "red" : ""}">
         <strong>${escHtml(r.name)}</strong> (${r.team === "ally" ? "BLUE" : "RED"})
@@ -2706,7 +2707,7 @@
         const slot = net.roster.length;
         const team = slot % 2 === 1 ? "enemy" : "ally";
         net.roster.push({ id: conn.peer, name: guestName || `PLAYER ${slot + 1}`, team, slot });
-        if (net.roster.length > 2) cfg.mode = "2v2";
+        cfg.mode = net.roster.length > 2 ? "2v2" : "1v1";
         sendNetMessage({ type: "roster", roster: net.roster });
         renderRoster();
       };
@@ -2893,7 +2894,20 @@
       applyQualitySettings(inMatch);
     });
     document.getElementById("btn-start-match").addEventListener("click", () => {
-      if (net.isHost && net.roster.length > 1) {
+      // 5락실: 친구 방은 양 팀 사람 수가 같을 때(2명=1대1, 4명=2대2)만 시작, AI로 채우지 않음
+      if (net.roster.length > 1) {
+        const st = document.getElementById("room-status");
+        if (!net.isHost) {
+          switchLobbyTab("party");
+          if (st) st.textContent = "방장이 시작하면 같이 시작돼요. 잠시 기다려 주세요.";
+          return;
+        }
+        if (net.roster.length !== 2 && net.roster.length !== 4) {
+          switchLobbyTab("party");
+          if (st) st.textContent = `지금 ${net.roster.length}명이에요. 양 팀 인원이 같아야 해서 2명(1대1)이나 4명(2대2)일 때 시작할 수 있어요.`;
+          return;
+        }
+        cfg.mode = net.roster.length === 4 ? "2v2" : "1v1";
         sendNetMessage({ type: "start", mode: cfg.mode, map: cfg.map });
       }
       window.FPS_AUDIO.startBgm?.();
@@ -2910,7 +2924,16 @@
       e.target.textContent = labels[mobileMode];
       updateMobileUI();
     });
-    document.getElementById("btn-rematch").addEventListener("click", startMatch);
+    document.getElementById("btn-rematch").addEventListener("click", () => {
+      // 5락실: 친구 방은 방장이 다시 시작해야 모두 같이 시작됨
+      if (net.roster.length > 1) {
+        document.getElementById("end-overlay").classList.add("hidden");
+        document.getElementById("lobby-screen").classList.remove("hidden");
+        document.getElementById("btn-start-match").click();
+        return;
+      }
+      startMatch();
+    });
     document.getElementById("btn-back-lobby").addEventListener("click", () => {
       document.getElementById("end-overlay").classList.add("hidden");
       document.getElementById("lobby-screen").classList.remove("hidden");
