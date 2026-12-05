@@ -14,6 +14,7 @@
 // POST /api/admin {a:"devtoken"}                   → {t} 개발자 토큰(이 기기에서 테스터 전용 체험판을 열 수 있게)
 // POST /api/admin {a:"visits"}                    → 5락실 순 방문자 수(오늘·어제·7일·30일 + 날짜별, visit.js 2026-11-15). 돈삼촌 통계는 /api/vstats(돈삼촌 관리자)에서만
 // POST /api/admin {a:"games"}                     → 게임별 이용자·플레이한 사람·판 수(오늘 실시간 + 날짜별 누적 전부, play.js 2026-12-05)
+// POST /api/admin {a:"pgames", game?, days?, ph?}   → 아이디(프로필 별명)별 판 수·최고 점수·처음/마지막 날, ph 를 주면 그 사람 날짜별(play.js pgame)
 // 끊어진 하늘 베타 의견: {a:"skyfb", page, ch?, tag?} 목록 + 장별 요약 / {a:"fbhide", id, on} / {a:"fbban", id, days(0=해제, 7, 9999=영구)} (게시판과 같은 bans 표)
 // POST /api/admin {a:"log"}                          → 최근 관리자 작업 30개
 // 틀린 키는 IP당 하루 5번까지만. 모든 변경은 admin_log 에 남긴다.
@@ -22,7 +23,7 @@ import { clean, normCode, devToken } from "./profile.js";
 import { ensureBoard } from "./board.js";
 import { ensureQ } from "./qprop.js";
 import { visitStats } from "./visit.js";
-import { gameStats } from "./play.js";
+import { gameStats, profileGames, ensurePlays } from "./play.js";
 import { ensureFb } from "./skyfb.js";
 import { accessOn, accessOk } from "../../lib/access.js";
 
@@ -166,6 +167,7 @@ export async function onRequestPost({ request, env }) {
   }
   if (a === "visits") return json(await visitStats(env.DB, "raksil"));
   if (a === "games") return json(await gameStats(env.DB));
+  if (a === "pgames") return json(await profileGames(env.DB, { game: String(b.game || ""), days: Math.max(0, Math.min(3650, Math.floor(+b.days || 0))), h: /^[0-9a-f]{64}$/.test(String(b.ph || "")) ? String(b.ph) : "" }));
   if (a === "devtoken") return json({ t: await devToken(String(env.ADMIN_KEY)) });
   if (a === "stats") {
     await ensureBoard(env.DB); await ensureQ(env.DB);
@@ -211,6 +213,7 @@ export async function onRequestPost({ request, env }) {
         env.DB.prepare("CREATE TABLE IF NOT EXISTS pscores (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT NOT NULL, nick TEXT NOT NULL, score INTEGER NOT NULL, PRIMARY KEY (h, game, day))"),
         env.DB.prepare("UPDATE pscores SET h = ? WHERE h = ?").bind(nh, h),
       ]);
+      try { await ensurePlays(env.DB); await env.DB.prepare("UPDATE pgame SET h = ? WHERE h = ?").bind(nh, h).run(); } catch { /* 게임 기록 표 문제는 재발급을 막지 않음 */ }
       await log(env, "reissue", row.nick);
       const row2 = await env.DB.prepare("SELECT * FROM profiles WHERE h = ?").bind(nh).first();
       return json({ ok: true, code: code.slice(0, 4) + "-" + code.slice(4, 8) + "-" + code.slice(8), item: await view(row2) });

@@ -21,8 +21,12 @@ const db = { prepare(q){ let a=[]; const o={ bind(...v){a=v;return o;},
   async batch(L){ for (const s of L) await s.run(); } };
 const env = { DB: db, VOTE_SALT: "s" };
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari";
-const mk = (g, k, ip, o) => new Request(`https://5raksil.com/api/play?g=${g}&k=${k}`, {method:"POST",
-  headers: {"user-agent": UA, "cf-connecting-ip": ip, "origin": o || "https://5raksil.com"}});
+const mk = (g, k, ip, o, body) => new Request(`https://5raksil.com/api/play?g=${g}&k=${k}`, {method:"POST",
+  headers: {"user-agent": UA, "cf-connecting-ip": ip, "origin": o || "https://5raksil.com"}, body});
+const CODE = "ABCDEFGHJKLM";
+const PH = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(CODE + "|s")))].map((x) => x.toString(16).padStart(2, "0")).join("");
+sq.exec("CREATE TABLE profiles (h TEXT PRIMARY KEY, nick TEXT NOT NULL, data TEXT NOT NULL, rev INTEGER NOT NULL DEFAULT 1, updated TEXT NOT NULL)");
+sq.prepare("INSERT INTO profiles VALUES (?, '🐱 몽글팬', '{}', 1, '2026-12-05')").run(PH);
 const hit = async (...x) => (await play.onRequestPost({request: mk(...x), env})).status;
 const out = {};
 out.st = await hit("dodge", "o", "1.1.1.1");
@@ -32,6 +36,13 @@ await hit("dodge", "o", "2.2.2.2");           // 열기만
 await hit("neonduel", "p", "3.3.3.3");        // 목록에 없는 새 게임도 센다
 await hit("Bad-Name", "p", "3.3.3.3");        // 이상한 이름은 버림
 await hit("dodge", "p", "4.4.4.4", "https://evil.example"); // 다른 사이트
+// 프로필 있는 사람: 판 2번(점수 120, 300) → 아이디별 기록. 없는 코드·이상한 본문은 숫자로만
+await hit("dodge", "p", "6.6.6.6", null, JSON.stringify({c: CODE, s: 120}));
+await hit("dodge", "p", "6.6.6.6", null, JSON.stringify({c: CODE, s: 300}));
+await hit("tower", "p", "6.6.6.6", null, JSON.stringify({c: "ZZZZZZZZZZZZ", s: 5}));
+await hit("tower", "p", "7.7.7.7", null, "not json");
+out.pg = await play.profileGames(db, {days: 0});
+out.pday = await play.profileGames(db, {h: PH});
 await play.onRequestPost({request: new Request("https://5raksil.com/api/play?g=dodge&k=p", {method:"POST", headers:{"user-agent":"Googlebot/2.1 (+http://www.google.com/bot.html)","cf-connecting-ip":"5.5.5.5","origin":"https://5raksil.com"}}), env});
 out.today = (await play.gameStats(db)).rows;
 // 어제 기록인 척 날짜를 옮기고 접기 → 숫자만 남고 해시는 지워짐
@@ -63,16 +74,24 @@ class PlayCounter(unittest.TestCase):
     def test_today_counts(self):
         t = {r["game"]: r for r in self.o["today"]}
         self.assertEqual(self.o["st"], 204)
-        self.assertEqual((t["dodge"]["users"], t["dodge"]["players"], t["dodge"]["plays"]), (2, 1, 2))
+        self.assertEqual((t["dodge"]["users"], t["dodge"]["players"], t["dodge"]["plays"]), (3, 2, 4))
+        self.assertEqual((t["tower"]["users"], t["tower"]["plays"]), (2, 2))
         self.assertEqual((t["neonduel"]["users"], t["neonduel"]["plays"]), (1, 1))
-        self.assertEqual(set(t), {"dodge", "neonduel"})  # 이상한 이름·다른 사이트·봇은 안 셈
+        self.assertEqual(set(t), {"dodge", "neonduel", "tower"})  # 이상한 이름·다른 사이트·봇은 안 셈
 
     def test_rollup_keeps_numbers_drops_hashes(self):
         d = {r["game"]: r for r in self.o["daily"]}
-        self.assertEqual((d["dodge"]["day"], d["dodge"]["users"], d["dodge"]["players"], d["dodge"]["plays"]), ("2026-01-01", 2, 1, 2))
+        self.assertEqual((d["dodge"]["day"], d["dodge"]["users"], d["dodge"]["players"], d["dodge"]["plays"]), ("2026-01-01", 3, 2, 4))
         self.assertEqual(self.o["left"], 0)
         self.assertEqual(self.o["stats"]["since"], "2026-01-01")
-        self.assertEqual(len(self.o["stats"]["rows"]), 2)
+        self.assertEqual(len(self.o["stats"]["rows"]), 3)
+
+    def test_profile_records_by_nick(self):
+        pg = self.o["pg"]["list"]
+        self.assertEqual(len(pg), 1)  # 없는 코드·본문 없는 사람은 아이디 기록 없음
+        self.assertEqual((pg[0]["nick"], pg[0]["n"], pg[0]["best"], pg[0]["games"]), ("🐱 몽글팬", 2, 300, 1))
+        self.assertEqual([(r["game"], r["n"], r["best"]) for r in self.o["pday"]["list"]], [("dodge", 2, 300)])
+        self.assertNotIn("ABCDEFGHJKLM", json.dumps(self.o["pday"]))  # 코드 원문은 저장·노출 안 함
 
 
 class PlayWiring(unittest.TestCase):
@@ -89,6 +108,9 @@ class PlayWiring(unittest.TestCase):
         self.assertGreaterEqual(b.count("window.nrPlay&&nrPlay(g)"), 2)  # 한국어·영어 Bonus.played
         a = (PG / "functions/api/admin.js").read_text(encoding="utf-8")
         self.assertIn('a === "games"', a)
+        self.assertIn('a === "pgames"', a)
+        self.assertIn("UPDATE pgame SET h", a)  # 복구 코드 재발급 때 기록 옮김
+        self.assertIn("DELETE FROM pgame", (PG / "functions/api/profile.js").read_text(encoding="utf-8"))  # 프로필 삭제 때 같이 삭제
 
 
 if __name__ == "__main__":

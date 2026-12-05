@@ -5,10 +5,15 @@
 //   지난날은 날짜·게임별 숫자 3개(연 사람·플레이한 사람·판 수, game_daily)로 접은 뒤 해시를 지운다 → 이 숫자가 계속 쌓이는 기록이다.
 // - 게임 목록을 따로 적지 않는다: /games/<slug> 주소에서 slug 를 그대로 받으므로 새 게임도 올리는 날부터 자동으로 센다.
 //   대신 이상한 이름이 끝없이 쌓이지 않게 slug 모양(영문 소문자·숫자 2~11자)과 하루 게임 수 상한(MAXG)을 둔다.
+// - 아이디(프로필 별명)별 기록(2026-12-05 BK '아이디 날짜 등' → 카드 '프로필 별명별로 남기기'): 프로필(복구 코드)이 있는 사람이 판을 끝내면
+//   본문 {c: 복구 코드, s: 점수} 를 함께 보낸다. 코드는 저장하지 않고 프로필 표와 같은 해시(h)로 바꿔, 그 프로필이 진짜 있을 때만
+//   pgame(h, game, day, nick, n 판 수, best 최고 점수)에 쌓는다. 지우지 않는 기록이다. 프로필 삭제(profile.js del) 때 같이 지우고, 복구 코드 재발급(admin reissue) 때 h 를 옮긴다.
+//   프로필 없는 사람은 위 숫자로만 센다(이름·연락처 없음).
 // - 같은 사람 하루 판 수는 PCAP 까지만(새로 고침 장난으로 부풀리지 못하게). 봇·자동화 브라우저는 세지 않는다.
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|phantom|selenium|puppeteer|playwright|python|curl|wget|go-http|okhttp|axios|node-fetch|yeti|gtmetrix|pingdom|uptime/i;
 export const SLUG = /^[a-z0-9]{2,11}$/;
-export const MAXG = 60, PCAP = 300;
+export const MAXG = 60, PCAP = 300, SMAX = 1e9;
+import { normCode } from "./profile.js";
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 const none = () => new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 async function sha(s) {
@@ -21,6 +26,7 @@ export async function ensurePlays(db) {
   if (ready) return;
   await db.batch([
     db.prepare("CREATE TABLE IF NOT EXISTS gplay (day TEXT NOT NULL, game TEXT NOT NULL, h TEXT NOT NULL, p INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, game, h)) WITHOUT ROWID"),
+    db.prepare("CREATE TABLE IF NOT EXISTS pgame (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT NOT NULL, nick TEXT NOT NULL, n INTEGER NOT NULL, best INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (h, game, day)) WITHOUT ROWID"),
     db.prepare("CREATE TABLE IF NOT EXISTS game_daily (day TEXT NOT NULL, game TEXT NOT NULL, users INTEGER NOT NULL, players INTEGER NOT NULL, plays INTEGER NOT NULL, PRIMARY KEY (day, game)) WITHOUT ROWID"),
   ]);
   ready = true;
@@ -47,6 +53,35 @@ export async function gameStats(db) {
   return { today, since, rows };
 }
 
+// 관리자용 아이디별 기록: 게임(선택)·최근 days 일(0 = 전체), 사람마다 판 수·최고 점수·처음/마지막 날, 그리고 한 사람의 날짜별 기록
+export async function profileGames(db, { game = "", days = 30, h = "" } = {}) {
+  await ensurePlays(db);
+  const today = kst(), from = days > 0 ? kst(Date.now() - (days - 1) * 864e5) : "0000-00-00";
+  if (h) {
+    const { results } = await db.prepare("SELECT g.day, g.game, g.n, g.best, COALESCE(p.nick, g.nick) AS nick FROM pgame g LEFT JOIN profiles p ON p.h = g.h WHERE g.h = ? ORDER BY g.day DESC, g.game LIMIT 500").bind(h).all();
+    return { today, list: results || [] };
+  }
+  const g = SLUG.test(game) ? game : "";
+  const { results } = await db.prepare("SELECT g.h, COALESCE(p.nick, g.nick) AS nick, SUM(g.n) AS n, MAX(g.best) AS best, COUNT(DISTINCT g.day) AS days, COUNT(DISTINCT g.game) AS games, MIN(g.day) AS first, MAX(g.day) AS last "
+    + "FROM pgame g LEFT JOIN profiles p ON p.h = g.h WHERE g.day >= ? AND (? = '' OR g.game = ?) GROUP BY g.h ORDER BY n DESC, last DESC LIMIT 200").bind(from, g, g).all();
+  return { today, list: results || [] };
+}
+
+// 프로필 있는 사람의 한 판: 코드 → 해시, 프로필이 있을 때만 기록(별명은 그때의 프로필 별명)
+async function profilePlay(db, env, request, game, day) {
+  const t = await request.text();
+  if (!t || t.length > 300) return;
+  let b; try { b = JSON.parse(t); } catch { return; }
+  const c = normCode(b && b.c);
+  if (!c) return;
+  const ph = await sha(`${c}|${env.VOTE_SALT || ""}`);
+  const pr = await db.prepare("SELECT nick FROM profiles WHERE h = ?").bind(ph).first();
+  if (!pr) return;
+  const s = Math.max(0, Math.min(SMAX, Math.floor(Number(b.s) || 0)));
+  await db.prepare(`INSERT INTO pgame (h, game, day, nick, n, best) VALUES (?, ?, ?, ?, 1, ?) ON CONFLICT(h, game, day) DO UPDATE SET n = MIN(n + 1, ${PCAP}), best = MAX(best, excluded.best), nick = excluded.nick`)
+    .bind(ph, game, day, pr.nick, s).run();
+}
+
 export async function onRequestPost({ request, env }) {
   if (!env.DB) return none();
   const ua = request.headers.get("user-agent") || "";
@@ -64,6 +99,7 @@ export async function onRequestPost({ request, env }) {
     const c = await db.prepare("SELECT COUNT(DISTINCT game) AS n FROM gplay WHERE day = ?").bind(day).first();
     if (c && c.n >= MAXG) return none();
   }
+  if (k === "p") { try { await profilePlay(db, env, request, game, day); } catch { /* 숫자 기록은 그대로 */ } }
   const h = (await sha(`${ip}|play|${game}|${day}|${env.VOTE_SALT || ""}`)).slice(0, 16);
   const r = k === "o"
     ? await db.prepare("INSERT OR IGNORE INTO gplay (day, game, h, p) VALUES (?, ?, ?, 0)").bind(day, game, h).run()

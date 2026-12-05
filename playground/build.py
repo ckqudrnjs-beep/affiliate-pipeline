@@ -456,7 +456,7 @@ let W=0;document.querySelectorAll('#rankbox [data-w]').forEach(b=>b.onclick=()=>
 async function load(f){try{const r=await (await fetch('/api/score?game='+G+'&day='+KST+(W?'&week=1':'')+(f?'&f='+Date.now():''))).json();const me=myNick();
 if(!Array.isArray(r)){$r('rk').innerHTML='<li class="muted">'+(r&&r.msg||'순위를 잠시 불러올 수 없어요.')+' 게임은 그대로 할 수 있어요.</li>';return}
 $r('rk').innerHTML=r.length?r.map(x=>'<li'+(x.nick===me?' style="font-weight:800"':'')+'>'+nck(x)+ttl(x.ti)+(x.t?' <small class="tag">테스터</small>':'')+' · '+x.score.toLocaleString()+'점</li>').join(''):(W?'<li class="muted">최근 7일 프로필 기록이 아직 없어요. 프로필을 만들고 도전해 보세요!</li>':'<li class="muted">아직 기록이 없어요. 첫 기록의 주인공이 되어 보세요!</li>')}catch(e){$r('rk').innerHTML='<li class="muted">순위를 불러오지 못했어요.</li>'}}
-window.submitScore=async function(score){score=Math.floor(score);if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
+window.submitScore=async function(score){score=Math.floor(score);try{window.nrPlay&&nrPlay(G,score)}catch(e){}if(window.Bonus)Bonus.played(G);let best=0;try{best=+localStorage.getItem('nr_best_'+G+'_'+KST)||0}catch(e){}
 if(score<=best){load();return}try{localStorage.setItem('nr_best_'+G+'_'+KST,score)}catch(e){}
 const k=await post(score);if(k===1){if(window.Bonus&&score>0)Bonus.mission('r');load(1)}else if(k===2)load();else{pend(score);$r('rk').innerHTML='<li class="muted">지금은 순위 서버가 바빠요. 기록 '+score.toLocaleString()+'점은 이 기기에 저장해 두고 다음에 다시 올릴게요.</li>'}};
 // 트래픽 폭주 대비(2026-11-14): 서버가 바쁘면(503·429·연결 실패) 기록을 이 기기에 두었다가, 같은 날 다음에 이 게임을 열면 한 번 더 올린다.
@@ -976,6 +976,7 @@ ADMIN_BODY = """<h1>🔧 관리자</h1><p class="lead">프로필을 찾아 코�
 <form id="af"><input id="aq" placeholder="별명 일부 또는 복구 코드" maxlength="20"> <button class="share" type="submit">찾기</button> <button class="share" type="button" id="atst">🧪 테스터 모두 보기</button></form><p id="am" class="muted"></p><div id="al"></div></div>
 <div class="card"><h2>📈 순 방문자 수</h2><p class="muted">같은 IP는 하루 1명으로 세요(봇 제외, 원본 IP 저장 안 함). 7일·30일은 날마다 센 순 방문자를 더한 값이에요(이틀 온 사람은 2명).</p><div id="avs" class="ast"></div><div id="avd" class="avd"></div></div>
 <div class="card"><h2>🎮 게임별 이용자</h2><p class="muted">게임마다 따로 세요. <b>이용자</b> = 그 게임을 연 사람(같은 IP 하루 1명), <b>플레이</b> = 한 판 이상 끝낸 사람, <b>판 수</b> = 끝낸 판 합계(한 사람 하루 300판까지). 7일·30일·전체는 날마다 센 숫자를 더한 값이고, 관리자 기기와 봇은 빼요. 게임 이름을 누르면 날짜별 기록이 나와요.</p><p class="re" id="agp"><button class="share" type="button" data-p="0" style="font-weight:800">오늘</button> <button class="share" type="button" data-p="1">어제</button> <button class="share" type="button" data-p="7">최근 7일</button> <button class="share" type="button" data-p="30">최근 30일</button> <button class="share" type="button" data-p="-1">전체</button> <span id="agsince" class="muted"></span></p><div class="agt"><table id="agtab"></table></div><div id="agday"></div></div>
+<div class="card"><h2>🪪 아이디별 게임 기록</h2><p class="muted">프로필(별명)을 만든 사람만 남아요. 날마다 게임별 판 수·최고 점수를 지우지 않고 쌓아요(프로필 없는 사람은 위 숫자로만). 별명을 누르면 그 사람의 날짜별 기록이 나와요.</p><p class="re"><select id="apg"><option value="">전체 게임</option></select> <select id="apd"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="0">전체</option></select> <button class="share" type="button" id="apgo">불러오기</button></p><div class="agt"><table id="aptab"></table></div><div id="apday"></div></div>
 <div class="card"><h2>👥 별명 목록</h2><p class="muted">최근 사용 순. 별명을 누르면 위에서 바로 관리할 수 있어요. 복구 코드 원본은 보안상 저장하지 않아요. 잃어버린 사람에게는 '새 복구 코드 발급'을 눌러 새 코드를 주세요.</p><button class="share" type="button" id="alst">불러오기</button> <span id="atot" class="muted"></span><ol id="aplist" class="list"></ol><button class="share" type="button" id="amore" hidden>더 보기</button></div>
 <div class="card"><h2>최근 관리자 작업</h2><button class="share" type="button" id="alog">불러오기</button><ol id="alist" class="list"></ol></div>"""
 ADMIN_CSS = """#alist small{word-break:break-all}.adm label{display:inline-block;margin-bottom:10px}.adm input{font:inherit;padding:8px 10px;border-radius:9px;border:2px solid #ffffff33;background:#0b0620;color:#fff;max-width:100%}
@@ -994,7 +995,7 @@ const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 async function stats(){if(!ak.value)return;const j=await api({a:'stats'});if(!j)return;visits();api({a:'devtoken'}).then(d=>{if(d&&d.t)try{localStorage.setItem('nr_dev',d.t);localStorage.removeItem('nr_tester')}catch(e){}});const w=(n,t)=>`<span${n?' class="warn"':''}>${t} <b>${n}</b></span>`;
  $('ast').innerHTML=`<span>프로필 <b>${j.profiles}</b>명</span><span>오늘 저장 <b>${j.today}</b>명</span><span>테스터 <b>${j.testers}</b></span>`+w(j.autohid,'🚨 신고로 숨겨진 글')+w(j.secret,'🔒 답변 안 한 비밀글')+w(j.qprops,'💡 대기 중 질문 제안')+`<span>글쓰기 제한 <b>${j.bans}</b>명</span>`}
 ak.onchange=()=>{try{sessionStorage.setItem('nr_admk',ak.value)}catch(e){}stats()};
-async function visits(){if(!ak.value)return;visit1('','');games()}
+async function visits(){if(!ak.value)return;visit1('','');games();pgames()}
 // 게임별 이용자(2026-12-05 BK): play.js gameStats 의 날짜·게임별 숫자를 기간별로 더해 표로. 게임 이름은 window.AGN(빌드 때 게임 목록)
 let GS=null,GP=0;async function games(){const j=await api({a:'games'});if(!j)return;GS=j;$('agsince').textContent='집계 시작 '+j.since;gshow()}
 function gshow(){if(!GS)return;const f=n=>Number(n||0).toLocaleString('ko-KR'),T=GS.today,ago=n=>new Date(Date.parse(T+'T00:00:00Z')-n*864e5).toISOString().slice(0,10);
@@ -1006,6 +1007,15 @@ function gshow(){if(!GS)return;const f=n=>Number(n||0).toLocaleString('ko-KR'),T
  $('agtab').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>gday(b.dataset.g))}
 function gday(g){const f=n=>Number(n||0).toLocaleString('ko-KR'),R=GS.rows.filter(r=>r.game===g).sort((a,b)=>a.day<b.day?1:-1),a=(window.AGN||{})[g];
  $('agday').innerHTML='<h3>'+(a?a[1]+' '+esc(a[0]):esc(g))+' 날짜별</h3>'+(R.length?'<div class="agt"><table><tr><th>날짜</th><th>이용자</th><th>플레이</th><th>판 수</th></tr>'+R.slice(0,90).map(r=>`<tr><td>${esc(r.day)}${r.day===GS.today?' (오늘)':''}</td><td>${f(r.users)}</td><td>${f(r.players)}</td><td>${f(r.plays)}</td></tr>`).join('')+'</table></div>':'<p class="muted">아직 기록이 없어요.</p>')}
+// 아이디(프로필 별명)별 게임 기록(2026-12-05 BK): play.js pgame
+{const sel=$('apg'),A=window.AGN||{};Object.keys(A).sort((a,b)=>A[a][2]-A[b][2]).forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=A[g][1]+' '+A[g][0];sel.append(o)})}
+const pgname=g=>{const a=(window.AGN||{})[g];return a?a[1]+' '+esc(a[0]):'❔ '+esc(g)};
+async function pgames(){const g=$('apg').value,j=await api({a:'pgames',game:g,days:+$('apd').value});if(!j)return;const f=n=>Number(n||0).toLocaleString('ko-KR');$('apday').innerHTML='';
+ $('aptab').innerHTML=j.list.length?'<tr><th>별명</th><th>판 수</th>'+(g?'<th>최고 점수</th>':'<th>게임 수</th>')+'<th>한 날</th><th>처음</th><th>마지막</th></tr>'+j.list.map(r=>`<tr><td><button type="button" data-h="${esc(r.h)}">${esc(r.nick)}</button></td><td>${f(r.n)}</td><td>${g?f(r.best):f(r.games)}</td><td>${f(r.days)}</td><td>${esc(r.first)}</td><td>${esc(r.last)}</td></tr>`).join(''):'<tr><td class="muted">이 기간 기록이 없어요.</td></tr>';
+ $('aptab').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>pday(b.dataset.h))}
+async function pday(h){const j=await api({a:'pgames',ph:h});if(!j)return;const f=n=>Number(n||0).toLocaleString('ko-KR');
+ $('apday').innerHTML='<h3>'+esc((j.list[0]||{}).nick||'')+' 날짜별</h3><div class="agt"><table><tr><th>날짜</th><th>게임</th><th>판 수</th><th>최고 점수</th></tr>'+j.list.map(r=>`<tr><td>${esc(r.day)}</td><td>${pgname(r.game)}</td><td>${f(r.n)}</td><td>${f(r.best)}</td></tr>`).join('')+'</table></div>'}
+$('apgo').onclick=pgames;
 document.querySelectorAll('#agp [data-p]').forEach(b=>b.onclick=()=>{GP=+b.dataset.p;document.querySelectorAll('#agp [data-p]').forEach(x=>x.style.fontWeight=x===b?'800':'400');gshow()});
 async function visit1(site,sf){const j=await api(site?{a:'visits',site}:{a:'visits'});if(!j)return;const f=n=>Number(n).toLocaleString('ko-KR');
  $('avs'+sf).innerHTML=`<span>오늘 <b>${f(j.today)}</b>명</span><span>어제 <b>${f(j.yday)}</b>명</span><span>최근 7일 <b>${f(j.d7)}</b>명 <small class="muted">(하루 평균 ${f(Math.round(j.d7/7))})</small></span><span>최근 30일 <b>${f(j.d30)}</b>명</span><span class="muted">집계 시작 ${esc(j.since)}</span>`;
@@ -1231,10 +1241,11 @@ VISIT_JS = r"""(function(){try{if(location.hostname!==VH||location.pathname.inde
 const d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);if(localStorage.getItem('nr_vday')===d)return;
 setTimeout(function(){try{if(document.visibilityState==='hidden')return;localStorage.setItem('nr_vday',d);fetch('/api/visit',{method:'POST',keepalive:true}).catch(function(){})}catch(e){}},1500)}catch(e){}})();"""
 # 게임별 이용자 수 누적(2026-12-05 BK, /admin 에서만 봄, functions/api/play.js): /games/<slug>(영어판 /en/<slug>) 를 1.5초 이상 연 사람 = 게임마다 하루 1번 k=o,
-# 한 판 끝(Bonus.played) = k=p. 게임 목록을 따로 적지 않아서 새 게임도 자동으로 센다. 관리자 기기(nr_dev)·자동화 브라우저는 안 센다.
+# 한 판 끝(Bonus.played, submitScore 는 점수도) = k=p. 같은 판에 둘 다 부르면 0.5초 안에 묶어 1판으로, 프로필이 있으면 본문에 복구 코드·점수(아이디별 기록, play.js pgame). 게임 목록을 따로 적지 않아서 새 게임도 자동으로 센다. 관리자 기기(nr_dev)·자동화 브라우저는 안 센다.
 GAMEPLAY_JS = r"""(function(){const ok=function(){try{return location.hostname===VH&&!navigator.webdriver&&!localStorage.getItem('nr_dev')}catch(e){return false}},L={};
-const send=function(g,k){fetch('/api/play?k='+k+'&g='+g,{method:'POST',keepalive:true}).catch(function(){})};
-window.nrPlay=function(g){try{g=String(g||'');if(!/^[a-z0-9]{2,11}$/.test(g)||!ok())return;const t=Date.now();if(L[g]&&t-L[g]<3000)return;L[g]=t;send(g,'p')}catch(e){}};
+const send=function(g,k,b){fetch('/api/play?k='+k+'&g='+g,b?{method:'POST',keepalive:true,headers:{'content-type':'text/plain'},body:b}:{method:'POST',keepalive:true}).catch(function(){})},Q={};
+window.nrPlay=function(g,sc){try{g=String(g||'');if(!/^[a-z0-9]{2,11}$/.test(g)||!ok())return;sc=Math.max(0,Math.floor(+sc||0));if(Q[g]){if(sc>Q[g].s)Q[g].s=sc;return}
+const t=Date.now();if(L[g]&&t-L[g]<3000)return;Q[g]={s:sc};setTimeout(function(){try{L[g]=Date.now();const s=Q[g].s;delete Q[g];const c=window.Profile&&Profile.code&&Profile.code();send(g,'p',c?JSON.stringify({c:c,s:s}):null)}catch(e){}},500)}catch(e){}};
 try{const m=location.pathname.match(/^\/(?:games|en)\/([a-z0-9]{2,11})\/?$/);if(!m||!ok())return;const g=m[1],d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 if(localStorage.getItem('nr_gday_'+g)===d)return;setTimeout(function(){try{if(document.visibilityState==='hidden')return;localStorage.setItem('nr_gday_'+g,d);send(g,'o')}catch(e){}},1500)}catch(e){}})();"""
 
@@ -1608,7 +1619,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     write("privacy", f"개인정보처리방침 | {cfg['siteName']}", f"{cfg['siteName']} 개인정보처리방침",
           f"<h1>개인정보처리방침</h1><p>시행일: {cfg['privacyDate']}</p><h2>1. 수집하는 정보</h2><p>회원 가입이 없고 이름·연락처를 받지 않습니다. 투표와 반응 버튼을 누르면 '어떤 질문에 어느 쪽을 골랐는지'만 숫자로 집계합니다.</p>"
           "<h2>2. 중복 투표 방지</h2><p>같은 사람의 중복 투표를 막기 위해 접속 IP 주소를 비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 최대 2일 동안 보관한 뒤 자동 삭제합니다. 원래 IP 주소는 저장하지 않습니다. 이용자의 브라우저에는 이미 투표한 질문 목록이 저장됩니다(브라우저에서 언제든 삭제 가능).</p>"
-          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p>"
+          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 함께 삭제됩니다(복구 코드 원문은 저장하지 않습니다). 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p>"
           "<h2>4. 광고와 쿠키</h2><p>이 사이트는 Google 애드센스, 카카오 애드핏 등 제3자 광고를 게재할 수 있으며, 광고 영역에는 ‘광고’라고 표시합니다. Google을 포함한 제3자 공급업체는 쿠키를 사용하여 이용자의 이 사이트 및 다른 사이트 방문 기록을 바탕으로 광고를 게재합니다. "
           "맞춤 광고는 <a href=\"https://adssettings.google.com\" rel=\"nofollow\">Google 광고 설정</a>에서 끌 수 있고, <a href=\"https://www.aboutads.info\" rel=\"nofollow\">aboutads.info</a>에서 제3자 쿠키 사용을 거부할 수 있습니다.</p>"
           f"<h2>5. 문의</h2><p><a href=\"mailto:{esc(email)}\">{esc(email)}</a></p>")

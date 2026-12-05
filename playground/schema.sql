@@ -20,3 +20,5 @@ CREATE TABLE IF NOT EXISTS visit_daily (day TEXT PRIMARY KEY, n INTEGER NOT NULL
 -- 게임별 이용자 수 누적(2026-12-05, play.js 가 처음 호출될 때 자동으로 만든다): 오늘 (게임별 해시, 판 수)만 하루 두고, 지난날은 날짜·게임별 숫자로 접은 뒤 해시 삭제
 CREATE TABLE IF NOT EXISTS gplay (day TEXT NOT NULL, game TEXT NOT NULL, h TEXT NOT NULL, p INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, game, h)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS game_daily (day TEXT NOT NULL, game TEXT NOT NULL, users INTEGER NOT NULL, players INTEGER NOT NULL, plays INTEGER NOT NULL, PRIMARY KEY (day, game)) WITHOUT ROWID;
+-- 아이디(프로필 별명)별 게임 기록(2026-12-05): 프로필 해시·게임·날짜별 판 수·최고 점수. 지우지 않음(프로필 삭제 때만 같이 삭제)
+CREATE TABLE IF NOT EXISTS pgame (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT NOT NULL, nick TEXT NOT NULL, n INTEGER NOT NULL, best INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (h, game, day)) WITHOUT ROWID;
