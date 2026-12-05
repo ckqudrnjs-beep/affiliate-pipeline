@@ -1788,8 +1788,29 @@
     }
   }
 
+  function isOnlineMatch() { return net.roster.length > 1; }
+
+  // 5락실: 친구 방은 방장이 라운드 끝·점수를 정하고 모두에게 알림(각자 판정하다 어긋나 멈추던 문제)
+  function applyRoundResult(blueWon, aw, ew, nextRound) {
+    const myTeam = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
+    roundEnding = true;
+    roundActive = false;
+    allyWins = aw;
+    enemyWins = ew;
+    const iWon = myTeam === "enemy" ? !blueWon : blueWon;
+    if (iWon) window.FPS_AUDIO.roundWin();
+    updateHUD();
+    showBanner(blueWon ? "BLUE SQUAD" : "RED SQUAD", iWon ? "ROUND WIN!" : "ROUND LOST");
+    setTimeout(() => {
+      if (!inMatch) return;
+      if (allyWins >= 5 || enemyWins >= 5) endMatch(myTeam === "enemy" ? enemyWins >= 5 : allyWins >= 5);
+      else { roundNum = nextRound; startRound(); }
+    }, 2200);
+  }
+
   function checkRoundEnd(timeExpired = false) {
     if (roundEnding) return;
+    if (isOnlineMatch() && !net.isHost) return;
     const myTeam = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
     const remoteAllies = Object.values(remotePlayers).filter(rp => rp.team === "ally" && rp.alive).length;
     const remoteEnemies = Object.values(remotePlayers).filter(rp => rp.team === "enemy" && rp.alive).length;
@@ -1814,19 +1835,10 @@
         }
       }
 
-      // 5락실: 점수는 BLUE/RED 기준, 승패 표시는 내 팀 기준(RED 팀 참가자에게 거꾸로 보이던 문제)
-      const iWon = myTeam === "enemy" ? !blueWon : blueWon;
-      if (blueWon) allyWins++;
-      else enemyWins++;
-      if (iWon) window.FPS_AUDIO.roundWin();
-
-      updateHUD();
-      showBanner(blueWon ? "BLUE SQUAD" : "RED SQUAD", iWon ? "ROUND WIN!" : "ROUND LOST");
-
-      setTimeout(() => {
-        if (allyWins >= 5 || enemyWins >= 5) endMatch(myTeam === "enemy" ? enemyWins >= 5 : allyWins >= 5);
-        else { roundNum++; startRound(); }
-      }, 2200);
+      // 5락실: 점수는 BLUE/RED 기준, 승패 표시는 내 팀 기준. 친구 방이면 방장이 결과를 모두에게 보냄
+      const aw = allyWins + (blueWon ? 1 : 0), ew = enemyWins + (blueWon ? 0 : 1);
+      if (isOnlineMatch()) sendNetMessage({ type: "round", blueWon, a: aw, e: ew, n: roundNum + 1 });
+      applyRoundResult(blueWon, aw, ew, roundNum + 1);
     }
   }
 
@@ -2162,7 +2174,8 @@
     requestAnimationFrame(animate);
     const dt = Math.min(0.05, clock.getDelta());
 
-    if (inMatch && !matchPaused && roundActive) {
+    // 5락실: 친구 방에서는 일시정지 화면이 떠도 게임은 계속 진행(한 명만 멈춰 서로 어긋나던 문제)
+    if (inMatch && (!matchPaused || isOnlineMatch()) && roundActive) {
       roundTimer -= dt;
       if (roundTimer <= 0) {
         roundTimer = 0;
@@ -2609,7 +2622,7 @@
       type: "state",
       id: net.myId,
       x: player.pos.x, y: player.pos.y - 1.7, z: player.pos.z,
-      yaw: player.yaw, hp: player.hp, alive: player.alive, r: roundNum
+      yaw: player.yaw, hp: player.hp, alive: player.alive, r: roundNum, t: net.isHost ? Math.round(roundTimer * 10) / 10 : undefined
     });
   }
 
@@ -2659,7 +2672,16 @@
         rp.mesh.group.visible = rp.alive;
         // 5락실: 상대 사람이 쓰러지면 내 화면에서도 라운드 종료 판정(전에는 쓰러진 쪽만 다음 라운드로 넘어감)
         if (wasAlive && !rp.alive && roundActive && Number(msg.r) === roundNum) checkRoundEnd();
+        // 방장 시계에 맞춤(한쪽이 잠깐 멈췄다 와도 시간이 어긋나지 않게)
+        if (!net.isHost && fromId === net.roomCode && Number.isFinite(Number(msg.t)) && msg.t !== null && Number(msg.r) === roundNum && roundActive) {
+          const ht = Number(msg.t);
+          if (Math.abs(ht - roundTimer) > 1) roundTimer = Math.max(0, Math.min(90, ht));
+        }
       }
+    } else if (msg.type === "round") {
+      if (net.isHost) return;
+      const n = Math.max(1, Math.min(99, Number(msg.n) || roundNum + 1));
+      applyRoundResult(!!msg.blueWon, Math.max(0, Math.min(5, Number(msg.a) || 0)), Math.max(0, Math.min(5, Number(msg.e) || 0)), n);
     } else if (msg.type === "tracer") {
       const okv = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 500);
       if (!okv(msg.s) || !okv(msg.e)) return;
