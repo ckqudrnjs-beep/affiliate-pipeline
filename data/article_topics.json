@@ -245,7 +245,8 @@
  {
   "q": "무선 이어폰 노이즈캔슬링 필요할까",
   "done": false,
-  "format": "정보"
+  "format": "정보",
+  "draft": "wireless-earbuds-noise-cancelling-need"
  },
  {
   "q": "USB 담요 전기요금",
@@ -255,7 +256,8 @@
  {
   "q": "독자 질문: 가습기 대신 빨래 널면 습도 얼마나 오를까요?",
   "done": false,
-  "format": "질문 답장"
+  "format": "질문 답장",
+  "draft": "laundry-indoor-humidity-instead-of-humidifier"
  },
  {
   "q": "외풍 막는 법과 난방비",
@@ -265,7 +267,8 @@
  {
   "q": "창문 단열 뽁뽁이 효과",
   "done": false,
-  "format": "정보"
+  "format": "정보",
+  "draft": "window-bubble-wrap-insulation-how-to"
  },
  {
   "q": "12월에 미리 할 겨울 살림 점검 체크리스트",
@@ -288,7 +291,8 @@
  {
   "q": "연말 정리: 올해 우리 집 전기요금 돌아보는 법",
   "done": false,
-  "format": "일기"
+  "format": "일기",
+  "draft": "year-end-electric-bill-review-diary"
  },
  {
   "q": "자취 첫 살림 필수템 체크리스트",
@@ -298,7 +302,8 @@
  {
   "q": "캠핑 초보 겨울 캠핑 준비물",
   "done": false,
-  "format": "체크리스트"
+  "format": "체크리스트",
+  "draft": "winter-camping-beginner-checklist"
  },
  {
   "q": "차박 겨울 난방 안전하게 하는 법",
