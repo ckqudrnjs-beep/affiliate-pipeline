@@ -878,6 +878,8 @@
 
     buildArena(cfg.map);
     startRound();
+    // 5락실: 방장 신호로 시작하는 참가자도 휴대폰 버튼이 뜨게(전에는 시작 버튼을 직접 누른 사람만)
+    updateMobileUI();
     requestLock();
   }
 
@@ -2576,6 +2578,7 @@
     return isNarrow && (("ontouchstart" in window) || navigator.maxTouchPoints > 0);
   }
 
+  window.addEventListener("resize", () => { if (inMatch) updateMobileUI(); });
   function updateMobileUI() {
     const mc = document.getElementById("mobile-controls");
     if (mc) mc.classList.toggle("hidden", !isMobileActive());
