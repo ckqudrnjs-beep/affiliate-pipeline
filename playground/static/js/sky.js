@@ -964,7 +964,7 @@ function update(dt) {
   P.at += dt;
   // 몹
   for (const m of G.mobs) mobUpdate(m, dt);
-  G.mobs = G.mobs.filter(m => !(m.dead && m.at > (m.toss ? 1.7 : 1.2)));
+  G.mobs = G.mobs.filter(m => !(m.dead && m.at > (m.toss ? 2.2 : 1.2)));
   // 다시 생기기: 정리된 무리는 2분 뒤, 플레이어가 멀리 있을 때
   for (const pk of G.packs) if (pk.clear && !pk.boss && G.t - pk.clear > (pk.nest ? 300 : 120) && hyp(P.x - pk.x, P.y - pk.y) > 14) spawnPack(pk);
   // 밑것이 모인 곳: 땅이 시들고 어두워짐. 무리가 다 쓰러지면 천천히 걷힘. 플레이어가 들어서면 화면도 어두워짐.
@@ -3046,16 +3046,16 @@ const BSIG = {
 function hzAdd(x2, y2, r, life, c, d, delay) { G.areas.push({ k: 'warn', x: x2, y: y2, r, t: 0, life: delay || .9 }); G.areas.push({ k: 'delay', t: -(delay || .9), fn: () => { HZ.push({ x: x2, y: y2, r, t: 0, life, c, d, tk: 0 }); const P = G.P; if (hyp(P.x - x2, P.y - y2) < r + (P.r || .3)) hurtPlayer(d * 2, null); G.fx.push({ k: 'ring', x: x2, y: y2, r, t: 0, life: .35, c }); } }); }
 function hzTick(dt) { if (!HZ.length) return; if (HZ.wd !== G.Wd) { HZ = []; HZ.wd = G.Wd; return; } const P = G.P;
   for (const h of HZ) { h.t += dt; h.tk -= dt; if (h.tk <= 0 && !P.dead && hyp(P.x - h.x, P.y - h.y) < h.r + (P.r || .3)) { h.tk = .5; hurtPlayer(h.d, null); } } HZ = HZ.filter(h => h.t < h.life); HZ.wd = G.Wd; }
-function hzGround() { for (const h of HZ) { const [sx, sy] = iso(h.x, h.y), a = Math.min(1, (h.life - h.t) * 1.5, h.t * 4); x.save(); x.globalAlpha = .16 * a; x.fillStyle = h.c; x.beginPath(); x.ellipse(sx, sy, h.r * 32, h.r * 16, 0, 0, TAU); x.fill();
+function hzGround() { for (const h of HZ) { const [sx, sy] = iso(h.x, h.y), a = Math.min(1, (h.life - h.t) * 1.5, h.t * 4); x.save(); x.globalAlpha = .1 * a; x.fillStyle = h.c; x.beginPath(); x.ellipse(sx, sy, h.r * 32, h.r * 16, 0, 0, TAU); x.fill();
   x.globalAlpha = .7 * a; x.strokeStyle = h.c; x.lineWidth = 2; x.stroke(); x.restore(); } }
 function bossSig(m, dt) { if (!m.D.boss || m.dead || m.st === 'idle' || m.rod) return; const ch = elCh(), S = BSIG[ch]; if (!S) return; const P = G.P, d = hyp(P.x - m.x, P.y - m.y), k = m.hp / m.mhp, p3 = k < .25, dm = funAvg(m) * .45;
   if (p3 && !m.sig3) { m.sig3 = 1; G.cut = { s: S.p3, boss: 1, t: 0, c: S.c }; G.shake = Math.max(G.shake, 10); sfx('slam'); m.sigT = .5; if (ch === 5) bossRods(m, S); if (ch === 6) for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; hzAdd(m.hx + Math.cos(a) * 6.2, m.hy + Math.sin(a) * 6.2, 2, 999, S.c, dm * .8, 1.6); } }
   if (m.hx == null) { m.hx = m.x; m.hy = m.y; }
   m.sigT = (m.sigT ?? S.cd * .6) - dt * (p3 ? 1.8 : 1); if (m.sigT > 0 || d > 12) return; m.sigT = S.cd * rnd(.85, 1.15); say(`${MOBDEF[m.t].n}: ${S.n}!`, S.c, 1);
-  if (ch === 1) { for (let i = 0; i < 7; i++) { const a = Math.random() * TAU, r = i < 2 ? 0 : rnd(.8, 3.2); G.areas.push({ k: 'delay', t: -i * .18, fn: () => hzAdd(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, .9, 2.5, S.c, dm * .6, .8) }); } }
+  if (ch === 1) { for (let i = 0; i < 5; i++) { const a = Math.random() * TAU, r = i < 1 ? 0 : rnd(1, 3.4); G.areas.push({ k: 'delay', t: -i * .18, fn: () => hzAdd(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, .9, 2.5, S.c, dm * .6, .8) }); } }
   else if (ch === 2) { const n = p3 ? 2 : 1, a0 = Math.atan2(P.y - m.y, P.x - m.x); for (let j = 0; j < n; j++) for (let i = 1; i <= 6; i++) { const a = a0 + j * Math.PI + .5; G.areas.push({ k: 'delay', t: -i * .08, fn: () => hzAdd(m.x + Math.cos(a) * i * 1.1, m.y + Math.sin(a) * i * 1.1, .8, 1.5, S.c, dm, .9) }); } }
   else if (ch === 3) { hzAdd(P.x, P.y, 2.2, p3 ? 6 : 3.5, S.c, dm * 1.2, 1.3); }
-  else if (ch === 4) { const ux = (P.x - m.x) / (d || 1), uy = (P.y - m.y) / (d || 1); for (let i = 1; i <= 9; i++) G.areas.push({ k: 'delay', t: -i * .06, fn: () => hzAdd(m.x + ux * i * 1.1, m.y + uy * i * 1.1, .75, 4, S.c, dm * .7, .9) }); }
+  else if (ch === 4) { const ux = (P.x - m.x) / (d || 1), uy = (P.y - m.y) / (d || 1); for (let i = 1; i <= 6; i++) G.areas.push({ k: 'delay', t: -i * .06, fn: () => hzAdd(m.x + ux * i * 1.5, m.y + uy * i * 1.5, .8, 4, S.c, dm * .7, .9) }); }
   else if (ch === 5) bossRods(m, S);
   else if (ch === 6) { for (let j = 0; j < 3; j++) { const a = Math.random() * TAU, r = j ? rnd(1.5, 3) : 0; hzAdd(P.x + Math.cos(a) * r, P.y + Math.sin(a) * r, 1.3, 2.5, S.c, dm, 1 + j * .2); } }
   else if (ch === 7) { G.areas.push({ k: 'warn', x: m.x, y: m.y, r: 5, t: 0, life: 1 }); G.areas.push({ k: 'delay', t: -1, fn: () => { const dx = P.x - m.x, dy = P.y - m.y, dd = hyp(dx, dy) || 1; if (dd > 5.2 || P.dead) return; for (let i = 0; i < 12; i++) { const nx = P.x + dx / dd * .35, ny = P.y + dy / dd * .35; if (!canAt(P, nx, ny)) break; P.x = nx; P.y = ny; } hurtPlayer(dm * .8, m); G.shake = Math.max(G.shake, 6); sfx('cone'); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 5, t: 0, life: .4, c: S.c }); } }); } }
@@ -3079,7 +3079,7 @@ function twPrize(f, lv, put) { const P = G.P; if (f % 5 === 0) put(goods('rn_spi
 
 // 설정 창(12/6 스팀 기준 평가 '설정 메뉴·조작·화면 미통과'): 음량 셋(전체·음악·효과음), 화면 크기(UI), 그래픽 품질, 전체 화면, WASD 이동, 키 바꾸기.
 // 설정은 이 기기에만 저장(localStorage 'sky_opt'). 휴대폰·PC 같은 창, 한국어·영어 같은 내용.
-const OPT_DEF = { vol: 80, mus: 70, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {}, mt: 'rec' };
+const OPT_DEF = { vol: 80, mus: 70, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {}, mt: 'rec', fps: 0 };
 const OPT = Object.assign({}, OPT_DEF);
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('sky_opt') || '{}')); } catch (e) {}
 // 바꿀 수 있는 창 열기 키(기본값). WASD 이동을 켜면 기술 창 기본 키는 S 대신 T.
@@ -3099,13 +3099,14 @@ function optRow(lab, inner) { return `<div style="display:flex;align-items:cente
 function optSlider(k, lo, hi) { return `<input type="range" min="${lo}" max="${hi}" step="5" value="${OPT[k]}" data-o="${k}" style="flex:1;min-width:50px;accent-color:#d9a441"><b style="width:34px;text-align:right;font-size:12px">${OPT[k]}%</b>`; }
 function optHtml(X) {
   const fs = !!document.fullscreenElement, B = (a, t, on) => `<button class="sk-b${on ? ' p' : ''}" data-a="o:${a}" style="padding:3px 8px;font-size:12px">${t}</button>`;
-  return `<div class="sk-bx" style="max-width:560px">${X}<h3>⚙️ 설정</h3><div class="sk-fit" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px"><div class="sk-card"><b>소리</b>${optRow('전체 음량', optSlider('vol', 0, 100))}${optRow('음악·바람', optSlider('mus', 0, 100))}${optRow('효과음', optSlider('sfx', 0, 100))}${optRow('음악', B('mt:rec', '녹음 곡', OPT.mt !== 'syn') + B('mt:syn', '만든 곡', OPT.mt === 'syn'))}${optRow('소리', B('mute', A.muted ? '꺼짐 → 켜기' : '켜짐 → 끄기', !A.muted))}</div><div class="sk-card"><b>화면</b>${optRow('글자·버튼 크기', optSlider('ui', 70, 140))}${optRow('그래픽', B('q:hi', '높음', OPT.q === 'hi') + B('q:lo', '낮음(빠름)', OPT.q === 'lo'))}${optRow('전체 화면', B('fs', fs ? '창으로' : '전체 화면', fs))}</div><div class="sk-card" style="grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>기록</b>${B('exp', '파일로 내보내기', 0)}${B('imp', '파일에서 가져오기', 0)}<span style="font-size:11.5px;color:#8a7458">${OPT_MSG || '5분마다 뒤 칸 둘에 자동으로 담아 둬요'}</span></div>${TOUCH.on ? '' : `<div class="sk-card" style="grid-column:1/-1"><b>조작</b>${optRow('키보드 이동', B('wasd', OPT.wasd ? 'WASD 켜짐' : 'WASD 꺼짐(화살표만)', OPT.wasd))}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px">${OPT_ACT.map(([a, n]) => `<button class="sk-b${OPT_WAIT === a ? ' p' : ''}" data-a="o:key:${a}" style="padding:4px 6px;font-size:12px">${n} <b>${OPT_WAIT === a ? '…' : keyName(optKeyOf(a))}</b></button>`).join('')}${B('keyreset', '키 처음대로', 0)}</div><p class="m" style="font-size:11.5px;color:#8a7458;margin:4px 0 0">${OPT_WAIT ? '바꿀 키를 누르세요 (Esc 취소)' : '버튼을 누르고 원하는 키를 누르면 바뀌어요. 1~4 기술, Q·R 물약, Space 구르기, F 말 걸기는 그대로예요.'}</p></div>`}</div></div>`; }
+  return `<div class="sk-bx" style="max-width:560px">${X}<h3>⚙️ 설정</h3><div class="sk-fit" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px"><div class="sk-card"><b>소리</b>${optRow('전체 음량', optSlider('vol', 0, 100))}${optRow('음악·바람', optSlider('mus', 0, 100))}${optRow('효과음', optSlider('sfx', 0, 100))}${optRow('음악', B('mt:rec', '녹음 곡', OPT.mt !== 'syn') + B('mt:syn', '만든 곡', OPT.mt === 'syn'))}${optRow('소리', B('mute', A.muted ? '꺼짐 → 켜기' : '켜짐 → 끄기', !A.muted))}</div><div class="sk-card"><b>화면</b>${optRow('글자·버튼 크기', optSlider('ui', 70, 140))}${optRow('그래픽', B('q:hi', '높음', OPT.q === 'hi') + B('q:lo', '낮음(빠름)', OPT.q === 'lo'))}${optRow('전체 화면', B('fs', fs ? '창으로' : '전체 화면', fs))}${optRow('프레임 보기', B('fps', OPT.fps ? '켜짐' : '꺼짐', OPT.fps))}</div><div class="sk-card" style="grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>기록</b>${B('exp', '파일로 내보내기', 0)}${B('imp', '파일에서 가져오기', 0)}<span style="font-size:11.5px;color:#8a7458">${OPT_MSG || '5분마다 뒤 칸 둘에 자동으로 담아 둬요'}</span></div>${TOUCH.on ? '' : `<div class="sk-card" style="grid-column:1/-1"><b>조작</b>${optRow('키보드 이동', B('wasd', OPT.wasd ? 'WASD 켜짐' : 'WASD 꺼짐(화살표만)', OPT.wasd))}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px">${OPT_ACT.map(([a, n]) => `<button class="sk-b${OPT_WAIT === a ? ' p' : ''}" data-a="o:key:${a}" style="padding:4px 6px;font-size:12px">${n} <b>${OPT_WAIT === a ? '…' : keyName(optKeyOf(a))}</b></button>`).join('')}${B('keyreset', '키 처음대로', 0)}</div><p class="m" style="font-size:11.5px;color:#8a7458;margin:4px 0 0">${OPT_WAIT ? '바꿀 키를 누르세요 (Esc 취소)' : '버튼을 누르고 원하는 키를 누르면 바뀌어요. 1~4 기술, Q·R 물약, Space 구르기, F 말 걸기는 그대로예요.'}</p></div>`}</div></div>`; }
 function optAct(a) {
   if (a === 'mute') { A.muted = !A.muted; try { localStorage.setItem('sky_mute', A.muted ? '1' : '0'); } catch (er) {} }
   else if (a.startsWith('q:')) OPT.q = a.slice(2);
   else if (a.startsWith('mt:')) OPT.mt = a.slice(3);
   else if (a === 'fs') { try { if (document.fullscreenElement) document.exitFullscreen(); else (ov.requestFullscreen || ov.webkitRequestFullscreen).call(ov); } catch (e) {} setTimeout(() => render(), 300); }
   else if (a === 'wasd') { OPT.wasd = OPT.wasd ? 0 : 1; }
+  else if (a === 'fps') { OPT.fps = OPT.fps ? 0 : 1; }
   else if (a.startsWith('key:')) OPT_WAIT = OPT_WAIT === a.slice(4) ? null : a.slice(4);
   else if (a === 'keyreset') { OPT.keys = {}; OPT_WAIT = null; }
   else if (a === 'exp') saveExport();
@@ -3154,7 +3155,7 @@ function tossEdge(m, ux, uy) { const W = G.Wd;
 function tossKb(m, dx, dy, f) { if (m.D.fly) return [dx, dy, f]; const fin = TOSS_FIN, strong = f >= 3.5; if (!fin && !strong) return [dx, dy, f];
   if (hyp(dx, dy) < .1) { dx = m.x - G.P.x; dy = m.y - G.P.y; } // 망치 땅울림처럼 적 자리에서 터지면 플레이어 반대쪽으로
   const l = hyp(dx, dy) || 1, ux = dx / l, uy = dy / l, s = tossEdge(m, ux, uy); if (!s || s > (fin ? 3.4 : 2.2)) return [dx, dy, f]; // 12/7: 섬 끝에서 조금 더 멀어도 날아가게(더 자주)
-  m.tossT = G.t + 1.5; m.tossU = [ux, uy]; m.kx = 0; m.ky = 0; return [ux, uy, Math.max(f, (s + 1) * 8)]; } // 여러 발(세 갈래 화살)이 겹쳐도 한 번만큼
+  m.tossT = G.t + 1.5; m.tossS = s; m.tossU = [ux, uy]; m.kx = 0; m.ky = 0; return [ux, uy, Math.max(f, (s + 1) * 8)]; } // 여러 발(세 갈래 화살)이 겹쳐도 한 번만큼
 // physKnock()에서 부름: 날려 보내는 중이면 몸 반쪽 앞이 허공일 때 바로 떨어짐(가장자리에 걸려 멈추지 않게)
 function tossVoid(x, y) { const W = G.Wd, X = Math.floor(x), Y = Math.floor(y); if (!W.inb(X, Y)) return 1; return !W.block[W.id(X, Y)] && ground(W, x, y) === 0; }
 function tossFall(m, dt) { if (!(m.tossT > G.t) || m.D.fly) return 0; const [ux, uy] = m.tossU, r = m.r, st = Math.max(.15, hyp(m.kx, m.ky) * (dt || .016));
@@ -3171,7 +3172,7 @@ function tossKill(m) { const P = G.P, v = hyp(m.kx || 0, m.ky || 0), l = v || 1;
   m.an = 'hurt'; // 쓰러지는 그림 대신 맞은 그림으로 빙글빙글
   m.toss = { vx: ux * (1.5 + sp * .12), vy: uy * (1.5 + sp * .12), spin: (Math.random() < .5 ? -1 : 1) * (6 + sp * .35), puff: 0 };
   if (G.t - TOSS.t < 4) TOSS.n++; else TOSS.n = 1; TOSS.t = G.t;
-  const d = Math.round((12 + sp * 6.2 + rnd(0, 30)) * (m.elite ? 1.3 : 1) * (1 + Math.min(TOSS.n - 1, 5) * .08)); m.tossD = d;
+  const d = Math.round((18 + sp * 6.2 + (m.tossS || 0) * 16) * (m.elite ? 1.3 : 1) * (1 + Math.min(TOSS.n - 1, 5) * .08)); m.tossD = d;
   const c = d >= 200 ? '#ff8ad8' : d >= 140 ? '#ffd166' : d >= 80 ? '#7fd1ff' : '#e8f4ff';
   TOSS.hud = { s: `☁ ${d}m!`, c, t: 0, sub: d >= 200 ? '하늘 끝까지!' : '' }; TOSS.cam = m; // 거리 글씨는 화면 가운데 큰 글씨(피해 숫자와 안 겹치게), 카메라는 잠깐 날아가는 적 쪽으로
   P.flags.tossN = (P.flags.tossN || 0) + 1; if (TOSS.n > (P.flags.tossStk || 0)) P.flags.tossStk = TOSS.n;
@@ -3195,9 +3196,9 @@ function tossMove(m, dt) { const T = m.toss; m.x += T.vx * dt; m.y += T.vy * dt;
   if (m.at < TOSS_LIFE - .2 && T.tr > .03) { T.tr = 0; G.parts.push({ k: 'spark', x: m.x + rnd(-.1, .1), y: m.y + rnd(-.1, .1), z, vx: -T.vx * .15, vy: -T.vy * .15, vz: rnd(-20, 20), t: 0, life: rnd(.3, .45), c: Math.random() < .5 ? '#ffffff' : '#bfe8ff', s: 3 }); }
   if (!T.puff && m.at > TOSS_LIFE - .25) { T.puff = 1; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, s = rnd(1.2, 2.4); G.parts.push({ k: 'spark', x: m.x, y: m.y, z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnd(-40, 80), t: 0, life: rnd(.4, .7), c: i % 2 ? '#ffffff' : '#ffe9a8', s: 4 }); } } }
 // 그리기: 위로 솟았다가 아래로(픽셀), 점점 작아짐
-const TOSS_LIFE = 1.4;
-function tossY(m) { const p = Math.min(1, m.at / TOSS_LIFE); return -340 * p + 460 * p * p; /* 살짝 솟았다가(약 60px) 구름 아래로 떨어짐: 휴대폰 가로 화면에서도 위로 벗어나지 않게 */ }
-function tossSc(m) { return 2 - Math.min(1, m.at / TOSS_LIFE) * 1.3; /* 처음엔 크게, 멀어지며 작아짐 */ }
+const TOSS_LIFE = 1.9; // 12/7 r4 '금방 사라져 거리감이 없다': 1.4→1.9초, 더 높이 솟음
+function tossY(m) { const p = Math.min(1, m.at / TOSS_LIFE); return -560 * p + 700 * p * p; /* 솟았다가(약 110px) 구름 아래로 떨어짐: 휴대폰 가로 화면에서도 위로 벗어나지 않게 */ }
+function tossSc(m) { return 2.6 - Math.min(1, m.at / TOSS_LIFE) * 1.9; /* 처음엔 크게, 멀어지며 작아짐 */ }
 function tossA(m) { return Math.max(0, 1 - Math.max(0, m.at - (TOSS_LIFE - .25)) * 4); }
 // 그리기 덧붙임(drawMob에서, 몸 그림보다 먼저): 화면에 남는 흰 바람 꼬리 + 사라질 때 반짝 별
 function tossFx(m, sx, sy) { const T = m.toss, h = T.h || (T.h = []); if (m.at < TOSS_LIFE) { h.push([sx, sy - 18 * tossSc(m)]); if (h.length > 12) h.shift(); }
@@ -3209,10 +3210,10 @@ function tossFx(m, sx, sy) { const T = m.toss, h = T.h || (T.h = []); if (m.at <
     x.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * .22 : r; x.lineTo(Math.cos(i / 8 * TAU) * rr, Math.sin(i / 8 * TAU) * rr); } x.closePath(); x.fill();
     const g = x.createRadialGradient(0, 0, 0, 0, 0, r * .9); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,240,180,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r * .9, 0, TAU); x.fill(); x.restore(); } }
 // 카메라: 날려 보낸 뒤 0.7초 동안 플레이어와 날아가는 적 사이쯤을 비춤(4-play 카메라에서 부름)
-function tossCamT(P) { const m = TOSS.cam, k = m && !m.toss ? 0 : m ? Math.max(0, 1 - m.at / .9) : 0; if (!k) { TOSS.cam = null; return [P.x, P.y]; } const w = .45 * Math.min(1, k * 2); return [P.x + (m.x - P.x) * w, P.y + (m.y - P.y) * w]; }
+function tossCamT(P) { const m = TOSS.cam, k = m && !m.toss ? 0 : m ? Math.max(0, 1 - m.at / 1.3) : 0; if (!k) { TOSS.cam = null; return [P.x, P.y]; } const w = .5 * Math.min(1, k * 2); return [P.x + (m.x - P.x) * w, P.y + (m.y - P.y) * w]; }
 // 화면 가운데 큰 글씨: 거리 + 연속 + 기록/선물 한 줄
 function tossHud(cw, ch) { const H = TOSS.hud; if (!H) return; H.t += 1 / 60; const k = H.t; if (k > 1.6) { TOSS.hud = null; return; }
-  const pop = k < .12 ? .6 + k / .12 * .55 : 1.15 - Math.min(.15, (k - .12) * 1.2), a = Math.min(1, (1.6 - k) * 3), S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.3), y0 = Math.max(ch * .2, 64 * S) + 20 * S; // 주인공 머리 위를 가리지 않게 위쪽에
+  const pop = k < .12 ? .6 + k / .12 * .55 : 1.15 - Math.min(.15, (k - .12) * 1.2), a = Math.min(1, (1.6 - k) * 3), S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.3), y0 = ch * .66; // 12/7 r4: 날아가는 적(위쪽)과 보스 체력바를 가리지 않게 주인공 아래 빈 땅 쪽에 // 주인공 머리 위를 가리지 않게 위쪽에
   x.save(); x.globalAlpha = a; x.textAlign = 'center'; x.lineJoin = 'round';
   const big = (s, y, sz, c) => { x.font = `900 ${Math.round(sz * S)}px system-ui`; x.lineWidth = 7 * S; x.strokeStyle = 'rgba(25,18,40,.85)'; x.strokeText(s, 0, y); x.fillStyle = c; x.fillText(s, 0, y); };
   x.translate(cw / 2, y0); x.scale(pop, pop); big(H.s, 0, 54, H.c);
@@ -3261,6 +3262,18 @@ function bossCam(P, cx, cy) { if (!G || P.dead) return [cx, cy]; let b = null, b
   const k = b ? Math.min(.38, .1 + bd * .035) : 0; G.bossCamK = (G.bossCamK || 0) + (k - (G.bossCamK || 0)) * .08;
   if (!b && G.bossCamK < .01) return [cx, cy]; const t = b || G.bossCamLast || P; if (b) G.bossCamLast = { x: b.x, y: b.y };
   const K = G.bossCamK; return [cx + (t.x - P.x) * K - 1.1 * K, cy + (t.y - P.y) * K - 1.1 * K]; }
+
+// 프레임 측정(12/7 r4 스팀 체크 '성능 측정 안 됨'): 설정 '프레임 보기'를 켜면 왼쪽 아래에 지금 FPS·평균·1% 최저를 보여 준다.
+// 보스전 프레임은 따로 모아 둔다(__sky.perf()로도 읽음). 휴대폰·PC 같음.
+const PERF = { all: [], boss: [], el: null, t: 0 };
+function perfPush(a, ms) { a.push(ms); if (a.length > 1800) a.shift(); }
+function perfStat(a) { if (a.length < 30) return null; const s = a.slice().sort((p, q) => q - p), avg = a.reduce((p, q) => p + q, 0) / a.length, n1 = Math.max(1, Math.floor(a.length / 100)), low = s.slice(0, n1).reduce((p, q) => p + q, 0) / n1;
+  return { fps: Math.round(1000 / avg), low1: Math.round(1000 / low), n: a.length }; }
+function perfTick(ms) { if (!G || PANEL || ms > 250) return; perfPush(PERF.all, ms); if (G.mobs && G.mobs.some(m => m.D.boss && !m.dead && m.st !== 'idle')) perfPush(PERF.boss, ms);
+  PERF.t += ms; if (!OPT.fps) { if (PERF.el) PERF.el.hidden = true; return; } if (PERF.t < 500) return; PERF.t = 0;
+  if (!PERF.el) { PERF.el = document.createElement('div'); PERF.el.style.cssText = 'position:absolute;left:8px;bottom:6px;z-index:5;font:700 11px system-ui;color:#fff;background:rgba(20,16,10,.6);padding:2px 6px;border-radius:6px;pointer-events:none'; ov.appendChild(PERF.el); }
+  const A = perfStat(PERF.all.slice(-120)), L = perfStat(PERF.all), B = perfStat(PERF.boss); PERF.el.hidden = false;
+  PERF.el.textContent = A ? `FPS ${A.fps} · 평균 ${L.fps} · 1% ${L.low1}${B ? ` · 보스 ${B.fps}/${B.low1}` : ''}` : 'FPS …'; }
 
 
 /* =================== 그리기 =================== */
@@ -3390,10 +3403,13 @@ function draw() {
     x.drawImage((Wd.g[i] === 4 ? T.broken : T.bridge)[vert ? 1 : 0], sx - TW / 2, sy, TW, TH + 12); }
   drawBlight(Wd);
   // 바닥 효과(안개·깃발 범위·경고)
+  // 위험 원은 곧 터질 4개만 진하게, 나머지는 얇은 테두리만(12/7 r4 평가 '빨간 원이 바닥을 덮는다')
+  const WN = G.areas.filter(a => a.k === 'warn').sort((p, q) => q.t / q.life - p.t / p.life), WTOP = new Set(WN.slice(0, 4));
   for (const a of G.areas) {
+    if (a.k === 'warn' && !WTOP.has(a)) { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(255,120,90,.35)'; x.lineWidth = 1.2; x.setLineDash([5, 5]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); continue; }
     if (a.k === 'mist') { const [ax, ay] = iso(a.x, a.y), al = Math.min(1, a.t * 3, (a.life - a.t) * 2); x.fillStyle = `rgba(235,242,250,${.45 * al})`; for (let k = 0; k < 5; k++) { x.beginPath(); x.ellipse(ax + Math.sin(G.t + k) * 10, ay + Math.cos(G.t * .7 + k) * 5, a.r * TW / 2 * (.7 + k * .08), a.r * TH / 2 * (.7 + k * .08), 0, 0, TAU); x.fill(); } }
     if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(160,220,255,.6)'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
-    if (a.k === 'warn') { const [ax, ay] = iso(a.x, a.y), k = a.t / a.life; x.fillStyle = `rgba(255,${k > .7 && Math.sin(G.t * 40) > 0 ? 200 : 60},50,${.2 + k * .35})`; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41 * k, a.r * TH / 2 * 1.41 * k, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,120,90,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); }
+    if (a.k === 'warn') { const [ax, ay] = iso(a.x, a.y), k = a.t / a.life; if (k > .4) { x.fillStyle = `rgba(255,${k > .7 && Math.sin(G.t * 40) > 0 ? 200 : 60},50,${(k - .4) * .8})`; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41 * k, a.r * TH / 2 * 1.41 * k, 0, 0, TAU); x.fill(); } x.strokeStyle = 'rgba(255,120,90,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); }
   }
   drawClsGround(); funGround(); auraGround(); dgGround(); roleGround(); hzGround(); rodGround();
   for (const f of G.fx) if (f.k === 'crack') { const [ax, ay] = iso(f.x, f.y), al = Math.min(1, (f.life - f.t) * 1.5); x.strokeStyle = `rgba(70,46,24,${.7 * al})`; x.lineWidth = 2.2; x.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3, l = 30 + hsh(i, 4) * 40; x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * l * .5, ay + Math.sin(a) * l * .25 + 3); x.lineTo(ax + Math.cos(a + .2) * l, ay + Math.sin(a + .2) * l * .5); } x.stroke(); x.fillStyle = `rgba(60,40,20,${.35 * al})`; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); }
@@ -3441,9 +3457,10 @@ function draw() {
   { const LB = []; // 이름표: 겹치면 위로 비켜 쌓기
     // 가까운 것부터 LB_MAX 개만(겹침 비키기가 개수²이라 많으면 느려짐). 글자·폭은 물건마다 한 번만 잼.
     const DV = []; for (const d of G.drops) if (!d.gold && vis(d.x, d.y)) DV.push([hyp(d.x - P.x, d.y - P.y), d]); if (DV.length > LB_MAX) { DV.sort((a, b) => a[0] - b[0]); DV.length = LB_MAX; }
-    for (const [, d] of DV) { const [sx, sy] = iso(d.x, d.y), it = d.it, eq = !it.g, hi = eq && it.r >= 2; if (!d.lb) { x.font = (hi ? '800 11px' : '600 10px') + ' system-ui'; const tag = eq && it.r >= 1 ? '[' + RAR[it.r].n + '] ' : '', up = eq && it.r >= 1 && gearUp(P, it) === 1, s = tag + itemName(it) + (up ? ' ▲' : ''); /* 12/7: 지금 낀 것보다 좋으면 ▲ */ d.lb = [s, x.measureText(s).width + 10]; } LB.push({ sx, ty: sy - 24 - (hi ? 2 : 0), w: d.lb[1], hh: hi ? 16 : 14, s: d.lb[0], it, eq, hi }); }
+    for (const [, d] of DV) { const [sx, sy] = iso(d.x, d.y), it = d.it, eq = !it.g, hi = eq && it.r >= 2; if (!d.lb) { if (hi && !it.id) it.id = true; /* 12/7 r4 '줍는 순간 설레지 않는다': 이름난 이상은 떨어질 때 바로 감정 */ x.font = (hi ? '800 11px' : '600 10px') + ' system-ui'; const tag = eq && it.r >= 1 ? '[' + RAR[it.r].n + '] ' : '', up = eq && it.r >= 1 && gearUp(P, it) === 1, af = hi && it.af && it.af[0] ? afxText(it.af[0][0], it.af[0][1], P.cls) : '', s = tag + itemName(it) + (af ? ' · ' + (af.length > 16 ? af.slice(0, 15) + '…' : af) : '') + (up ? ' ▲' : ''); /* 12/7: 지금 낀 것보다 좋으면 ▲ */ d.lb = [s, x.measureText(s).width + 10]; } LB.push({ sx, ty: sy - 24 - (hi ? 2 : 0), w: d.lb[1], hh: hi ? 16 : 14, s: d.lb[0], it, eq, hi }); }
     LB.sort((a, b) => b.ty - a.ty); for (let i = 0; i < LB.length; i++) { const a = LB[i]; for (let k = 0; k < 8; k++) { let hit = 0; for (let j = 0; j < i; j++) { const o = LB[j]; if (Math.abs(o.sx - a.sx) < (o.w + a.w) / 2 + 2 && a.ty < o.ty + o.hh + 1 && a.ty + a.hh > o.ty - 1) { a.ty = o.ty - a.hh - 2; hit = 1; } } if (!hit) break; } }
-    for (const a of LB) { x.font = (a.hi ? '800 11px' : '600 10px') + ' system-ui'; x.fillStyle = 'rgba(20,16,10,.8)'; rr(a.sx - a.w / 2, a.ty, a.w, a.hh, 4); x.fill(); if (a.eq && a.it.r >= 1) { x.strokeStyle = itemColor(a.it); x.lineWidth = a.hi ? 1.6 : 1; x.stroke(); } x.fillStyle = itemColor(a.it); x.fillText(a.s, a.sx, a.ty + a.hh - 3.5); } }
+    if (TOSS.hud) x.globalAlpha = .25; // 날리기 큰 글씨 동안 바닥 이름표는 옅게
+    for (const a of LB) { x.font = (a.hi ? '800 11px' : '600 10px') + ' system-ui'; x.fillStyle = 'rgba(20,16,10,.8)'; rr(a.sx - a.w / 2, a.ty, a.w, a.hh, 4); x.fill(); if (a.eq && a.it.r >= 1) { x.strokeStyle = itemColor(a.it); x.lineWidth = a.hi ? 1.6 : 1; x.stroke(); } x.fillStyle = itemColor(a.it); x.fillText(a.s, a.sx, a.ty + a.hh - 3.5); } x.globalAlpha = 1; }
   // 글씨 정리(12/6 평가 '화면 글씨가 5~6줄 겹침'): 피해 숫자 말고 떠오르는 글씨는 가장 새 것 2개만
   const TW2 = new Set(G.txt.filter(t => !/^[\d,]+!?$/.test(t.s)).slice(-1)); // 12/7: 글씨는 가장 새 것 1개, 숫자보다 위에
   for (const t of G.txt) { if (!/^[\d,]+!?$/.test(t.s) && !TW2.has(t)) continue; const [sx, sy] = iso(t.x, t.y), a = Math.min(1, (1 - t.t) * 2.2) * (TOSS.hud ? .3 : 1), sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (t.big ? 6 : 3.5) : 1; x.globalAlpha = a; x.font = (t.big ? '900 30px ' : t.small ? '700 12px ' : '900 21px ') + 'system-ui'; x.lineWidth = t.big ? 5.5 : 4; x.strokeStyle = t.big ? 'rgba(90,30,0,.9)' : 'rgba(30,20,10,.8)';
@@ -3629,6 +3646,8 @@ function drawHero(P) {
   x.shadowBlur = 0; x.restore();
   drawClsHero(P, sx, sy - jz, 1);
 }
+// 보스 크기(12/7 r4 '돌 문지기가 주인공과 크기가 비슷'): 그림 칸 대비 모델이 작아 1.3배
+const BSC = { whale: 1.1, rustship: 1.1, windlord: 1.1 }; // 모델이 칸 안에서 작게 맞춰져 있어 보스는 1.3배(큰 고래·녹슨 배는 1.1배)
 function drawMob(m) {
   if (m.D.boss) ciImg(m.D.spr); // 보스가 보이면 컷인 그림을 미리 받아 둠
   if (!IM[m.D.spr]) { lazyImg(m.D.spr); const [sx, sy] = iso(m.x, m.y); shadow(sx, sy, m.D.boss ? 36 : 24); return; } // 큰 그림 받는 중
@@ -3641,7 +3660,7 @@ function drawMob(m) {
     const pu = .5 + Math.sin(G.t * 5 + m.id * 9) * .5, ag = x.createRadialGradient(sx, sy0, 2, sx, sy0, 26); ag.addColorStop(0, m.E[1] + 'aa'); ag.addColorStop(1, m.E[1] + '00'); x.fillStyle = ag; x.beginPath(); x.ellipse(sx, sy0, 26, 13, 0, 0, TAU); x.fill();
     x.strokeStyle = m.E[1]; x.globalAlpha = .55 + pu * .4; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy0, 18 + pu * 3, 9 + pu * 1.5, 0, 0, TAU); x.stroke();
     for (let i = 0; i < 4; i++) { const k = (G.t * .8 + i / 4 + m.id) % 1, a = i * 1.7 + m.id * 5; x.globalAlpha = (1 - k) * .9; x.fillStyle = m.E[1]; x.beginPath(); x.arc(sx + Math.cos(a) * 12, sy0 - k * 44, 1.8, 0, TAU); x.fill(); } x.globalAlpha = 1; }
-  const sc0 = .5 * (m.toss ? tossSc(m) : m.fl ? Math.max(.2, 1 - m.fy * .25) : 1) * (m.elite ? 1.22 : 1) * (D.boss || D.mini ? 1 : .92 + ((m.id * .618) % 1) * .16), q = m.sq > 0 ? m.sq / .2 : 0;
+  const sc0 = .5 * (m.toss ? tossSc(m) : m.fl ? Math.max(.2, 1 - m.fy * .25) : 1) * (m.elite ? 1.22 : 1) * (D.boss ? (BSC[D.spr] || 1.3) : D.mini ? 1 : .92 + ((m.id * .618) % 1) * .16), q = m.sq > 0 ? m.sq / .2 : 0;
   const [mox, moy, msx, msy, mrot] = mobMotion(m); x.save(); x.translate(sx + mox, sy + moy); x.rotate(mrot); if (m.toss) { x.translate(0, -18); x.rotate(m.at * m.toss.spin); x.translate(0, 18); } x.scale(msx, msy); x.translate(-sx, -sy);
   if (q) { x.save(); x.translate(sx, sy); x.scale(1 + q * .16, 1 - q * .14); x.translate(-sx, -sy); }
   if (m.elite && !m.dead) { x.shadowColor = m.E[1]; x.shadowBlur = 10; }
@@ -3810,7 +3829,7 @@ function hud() {
     { const fi = ciImg(boss.D.spr); if (fi) { const r = 21, fx = bandC - w / 2 - 6 - r - 4, fy = bandY + 15; x.save(); x.beginPath(); x.arc(fx, fy, r, 0, TAU); x.fillStyle = 'rgba(30,24,18,.75)'; x.fill(); x.clip(); const fb = ciFace(fi, boss.D.spr); x.drawImage(fi, fb[0], fb[1], fb[2], fb[2], fx - r, fy - r, r * 2, r * 2); x.restore(); x.strokeStyle = boss.D.mini ? '#b06ae8' : '#e8604e'; x.lineWidth = 2.5; x.beginPath(); x.arc(fx, fy, r, 0, TAU); x.stroke(); } } // 보스 얼굴(컷인 일러스트) (2026-12-06)
     bandY += 36; }
   // 메시지
-  x.textAlign = 'center'; for (const m of G.msg) { const a = Math.min(1, 4.5 - m.t, m.t * 6 + .2); x.globalAlpha = a; x.font = `700 ${12.5 * s}px system-ui`;
+  x.textAlign = 'center'; for (const m of G.msg) { const a = Math.min(1, 4.5 - m.t, m.t * 6 + .2) * (TOSS.hud ? .15 : 1); x.globalAlpha = a; /* 날리기 큰 글씨 동안 다른 알림은 숨김 */ x.font = `700 ${12.5 * s}px system-ui`;
     const L = msgLines(m.s, bandW - 20), lh = 16 * s, w = Math.max(...L.map(l => x.measureText(l).width)) + 20, h = L.length * lh + 6 * s, dy = (1 - Math.min(1, m.t * 6)) * -6;
     x.fillStyle = 'rgba(30,24,18,.7)'; rr(bandC - w / 2, bandY + dy, w, h, 8); x.fill(); x.fillStyle = m.c; L.forEach((l, j) => x.fillText(l, bandC, bandY + dy + 3 * s + lh * j + 12 * s)); bandY += h + 4; x.globalAlpha = 1; }
   goalArrow(cw, ch, s); lootArrow(cw, ch, s);
@@ -4921,7 +4940,7 @@ function startFrom(fresh) {
 
 /* ---------- 반복 ---------- */
 function loop(t) {
-  raf = requestAnimationFrame(loop); const dt = Math.min(.1, (t - last) / 1000); last = t;
+  raf = requestAnimationFrame(loop); perfTick(t - last); const dt = Math.min(.1, (t - last) / 1000); last = t;
   if (G && !PANEL) { acc += dt; let n = 0; while (acc >= STEP && n < 6) { update(STEP); acc -= STEP; n++; } if (n === 6) acc = 0; }
   draw();
 }
@@ -4930,7 +4949,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, skLv, itemCard: (it) => itemCard(it, G.P) };
+    if (DEBUG) window.__sky = { open, G: () => G, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, skLv, itemCard: (it) => itemCard(it, G.P) };
     return { open }; },
 };
 })();

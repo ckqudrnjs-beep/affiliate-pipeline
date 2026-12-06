@@ -322,7 +322,7 @@ function update(dt) {
   P.at += dt;
   // 몹
   for (const m of G.mobs) mobUpdate(m, dt);
-  G.mobs = G.mobs.filter(m => !(m.dead && m.at > (m.toss ? 1.7 : 1.2)));
+  G.mobs = G.mobs.filter(m => !(m.dead && m.at > (m.toss ? 2.2 : 1.2)));
   // 다시 생기기: 정리된 무리는 2분 뒤, 플레이어가 멀리 있을 때
   for (const pk of G.packs) if (pk.clear && !pk.boss && G.t - pk.clear > (pk.nest ? 300 : 120) && hyp(P.x - pk.x, P.y - pk.y) > 14) spawnPack(pk);
   // 밑것이 모인 곳: 땅이 시들고 어두워짐. 무리가 다 쓰러지면 천천히 걷힘. 플레이어가 들어서면 화면도 어두워짐.

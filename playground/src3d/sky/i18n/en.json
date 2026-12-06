@@ -1979,7 +1979,7 @@
 "끊어진 하늘 기록 파일이 아니에요": "This is not a Broken Sky save file",
 "기록 ⟨0⟩개를 가져왔어요. 처음 화면에서 직업을 고르면 이어져요": "Imported ⟨0⟩ save(s). Pick the class on the title screen to continue",
 "가져올 기록이 없어요": "No saves to import",
-"<div class=\"sk-bx\" style=\"max-width:560px\">⟨0⟩<h3>⚙️ 설정</h3><div class=\"sk-fit\" style=\"display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px\"><div class=\"sk-card\"><b>소리</b>⟨1⟩⟨2⟩⟨3⟩⟨4⟩⟨5⟩</div><div class=\"sk-card\"><b>화면</b>⟨6⟩⟨7⟩⟨8⟩</div><div class=\"sk-card\" style=\"grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap\"><b>기록</b>⟨9⟩⟨10⟩<span style=\"font-size:11.5px;color:#8a7458\">⟨11⟩</span></div>⟨12⟩</div></div>": "<div class=\"sk-bx\" style=\"max-width:560px\">⟨0⟩<h3>⚙️ Settings</h3><div class=\"sk-fit\" style=\"display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px\"><div class=\"sk-card\"><b>Sound</b>⟨1⟩⟨2⟩⟨3⟩⟨4⟩⟨5⟩</div><div class=\"sk-card\"><b>Display</b>⟨6⟩⟨7⟩⟨8⟩</div><div class=\"sk-card\" style=\"grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap\"><b>Saves</b>⟨9⟩⟨10⟩<span style=\"font-size:11.5px;color:#8a7458\">⟨11⟩</span></div>⟨12⟩</div></div>",
+"<div class=\"sk-bx\" style=\"max-width:560px\">⟨0⟩<h3>⚙️ 설정</h3><div class=\"sk-fit\" style=\"display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px\"><div class=\"sk-card\"><b>소리</b>⟨1⟩⟨2⟩⟨3⟩⟨4⟩⟨5⟩</div><div class=\"sk-card\"><b>화면</b>⟨6⟩⟨7⟩⟨8⟩⟨9⟩</div><div class=\"sk-card\" style=\"grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap\"><b>기록</b>⟨10⟩⟨11⟩<span style=\"font-size:11.5px;color:#8a7458\">⟨12⟩</span></div>⟨13⟩</div></div>": "<div class=\"sk-bx\" style=\"max-width:560px\">⟨0⟩<h3>⚙️ Settings</h3><div class=\"sk-fit\" style=\"display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px\"><div class=\"sk-card\"><b>Sound</b>⟨1⟩⟨2⟩⟨3⟩⟨4⟩⟨5⟩</div><div class=\"sk-card\"><b>Display</b>⟨6⟩⟨7⟩⟨8⟩⟨9⟩</div><div class=\"sk-card\" style=\"grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap\"><b>Saves</b>⟨10⟩⟨11⟩<span style=\"font-size:11.5px;color:#8a7458\">⟨12⟩</span></div>⟨13⟩</div></div>",
 "음악": "Music",
 "녹음 곡": "Recorded",
 "만든 곡": "Synth",
@@ -1989,5 +1989,10 @@
 "게임패드가 연결됐어요": "Gamepad connected",
 "정예를 날려 보냈어요!": "Elite tossed!",
 "5연속! 선물 상자": "5 in a row! Gift box",
-"줄줄이 ×⟨0⟩": "Chain toss ×⟨0⟩"
+"줄줄이 ×⟨0⟩": "Chain toss ×⟨0⟩",
+"프레임 보기": "Show FPS",
+"켜짐": "On",
+"꺼짐": "Off",
+"FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩": "FPS ⟨0⟩ · avg ⟨1⟩ · 1% ⟨2⟩⟨3⟩",
+" · 보스 ⟨0⟩/⟨1⟩": " · boss ⟨0⟩/⟨1⟩"
 }
