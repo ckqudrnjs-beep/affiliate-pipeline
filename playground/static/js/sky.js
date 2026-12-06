@@ -725,7 +725,7 @@ function hitMob(m, dmg, crit, o) { G.fightT = G.t;
     for (let i = 0; i < n; i++) { const a = Math.atan2(dy, dx) + rnd(-1.2, 1.2), sp = rnd(2.5, crit ? 8 : 5.5); G.parts.push({ k: 'spark', x: hx, y: hy, z: hz + rnd(-6, 6), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: rnd(40, 220), t: 0, life: rnd(.18, .38), c: i % 3 ? col : '#ffffff', s: crit ? 3.2 : 2.4 }); }
     G.fx.push({ k: 'hit', x: hx, y: hy, z: hz, t: 0, life: crit ? .32 : .2, c: crit ? '#ffd166' : col, big: crit });
     G.hitstop = Math.max(G.hitstop, crit ? .085 : .045); G.shake = Math.max(G.shake, crit ? 5.5 : 2.4); }
-  hitSfx(crit);
+  hitSfx(crit, m);
   if (m.hp <= 0) killMob(m);
 }
 function killMob(m, fell) {
@@ -2941,7 +2941,7 @@ function basicFx(P, ax, ay, m) {
 // 원거리 기본 공격: 쏘는 자리 번쩍
 function muzzleFx(P, ax, ay) { G.fx.push({ k: 'muzzle', x: P.x + ax * .5, y: P.y + ay * .5, dx: ax, dy: ay, t: 0, life: .14, c: P.cls === 'trapper' ? '#fff0c0' : '#dff4ff' }); }
 // 기술 쓸 때 발밑 문양
-function castGlyph(P, s) { const c = CLSC[P.cls] || '#fff'; G.fx.push({ k: 'glyph', x: P.x, y: P.y, t: 0, life: .55, c, big: !!s.cd && s.cd >= 8 });
+function castGlyph(P, s) { const fk = typeof forkOf === 'function' ? forkOf(s.id)[0] : null, c = fk === 0 || fk === 1 ? FKC[fk][Math.random() < .5 ? 0 : 1] : CLSC[P.cls] || '#fff'; G.fx.push({ k: 'glyph', x: P.x, y: P.y, t: 0, life: .55, c, big: !!s.cd && s.cd >= 8 });
   for (let i = 0; i < 10; i++) { const a = Math.random() * TAU, r = rnd(.3, .9); G.parts.push({ k: 'puff', x: P.x + Math.cos(a) * r, y: P.y + Math.sin(a) * r, z: 2, vx: 0, vy: 0, vz: rnd(80, 170), t: 0, life: rnd(.4, .7), c, s: rnd(1.4, 2.4) }); } }
 // 처치 임팩트: 하얗게 번쩍 → 별 모양 터짐 + 땅 충격파 + 위로 튀는 조각
 function killFx(m) { const D = m.D, big = D.boss ? 2.4 : D.mini ? 1.6 : m.elite ? 1.3 : 1, hz = D.boss ? 60 : D.mini ? 44 : 22;
@@ -3189,13 +3189,15 @@ function abus() { const c = A.ctx; if (!c) return null; if (A.rev) return A.rev;
   const inp = c.createGain(), dl = c.createDelay(.5), fb = c.createGain(), lp = c.createBiquadFilter(), out = c.createGain();
   dl.delayTime.value = .13; fb.gain.value = .38; lp.type = 'lowpass'; lp.frequency.value = 2400; out.gain.value = .55;
   inp.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(out); out.connect(A.master); return A.rev = inp; }
+// SPM: 지금 내는 소리 전체 높낮이 배수(같은 기술도 매번 조금씩 다르게, 갈래마다 다르게, 연타하면 올라가게)
+let SPM = 1;
 // t2: 소리 하나(울림 보내기·좌우 위치)
-function t2(f, d, type, v, f2, delay, rv) { const c = A.ctx; if (!c || A.muted) return; const t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+function t2(f, d, type, v, f2, delay, rv) { const c = A.ctx; if (!c || A.muted) return; f *= SPM; if (f2) f2 *= SPM; const t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
   o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v || .2, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + d);
   o.connect(g); g.connect(A.master); if (rv) { const s = c.createGain(); s.gain.value = rv; g.connect(s); s.connect(abus()); } o.start(t); o.stop(t + d + .03); }
 // n2: 잡음(필터가 움직이는 쉭 소리)
-function n2(d, v, f0, f1, q, delay, rv, type) { const c = A.ctx; if (!c || A.muted) return; const t = c.currentTime + (delay || 0), n = Math.ceil(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), ch = b.getChannelData(0);
+function n2(d, v, f0, f1, q, delay, rv, type) { const c = A.ctx; if (!c || A.muted) return; f0 *= SPM; if (f1) f1 *= SPM; const t = c.currentTime + (delay || 0), n = Math.ceil(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), ch = b.getChannelData(0);
   for (let i = 0; i < n; i++) ch[i] = Math.random() * 2 - 1; const s = c.createBufferSource(); s.buffer = b; const f = c.createBiquadFilter(); f.type = type || 'bandpass'; f.Q.value = q || 1;
   f.frequency.setValueAtTime(f0, t); if (f1) f.frequency.exponentialRampToValueAtTime(f1, t + d); const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v || .2, t + Math.min(.03, d * .2)); g.gain.exponentialRampToValueAtTime(.001, t + d);
   s.connect(f); f.connect(g); g.connect(A.master); if (rv) { const r = c.createGain(); r.gain.value = rv; g.connect(r); r.connect(abus()); } s.start(t); }
@@ -3240,18 +3242,43 @@ const SKSFX = {
   clang: () => { t2(1500, .5, 'square', .06, 1400, 0, .5); t2(2250, .4, 'triangle', .07, null, 0, .5); n2(.1, .25, 3000, 2000, 3); },
   dome: () => { t2(262, 1.2, 'sine', .12, 264, 0, .6); t2(392, 1.2, 'sine', .08, null, .05, .6); t2(523, 1.2, 'sine', .06, null, .1, .6); }
 };
-function skSfx(id) { const f = SKSFX[id]; if (!f || !A.ctx || A.muted) return !!f; try { abus(); f(); } catch (e) {} return true; }
+// 갈래 소리: 첫째 갈래는 낮고 묵직하게(+쿵), 둘째 갈래는 높고 맑게(+반짝), 둘째 줄 갈래는 바람 꼬리
+const FKC = [['#ffb070', '#ff8a4a'], ['#8ff0ff', '#c8a0ff']];
+function forkOf(id) { const P = G && G.P; if (!P) return [null, null]; const s = SKILLS[P.cls].find(x => x.id === id), lv = s ? skLv(P, s) : 0; return [lv >= 5 && P.fork ? P.fork[id] : null, typeof f2Of === 'function' ? f2Of(P, id) : null]; }
+let SKV = {};
+function skSfx(id) { const f = SKSFX[id]; if (!f || !A.ctx || A.muted) return !!f;
+  const [fk, f2] = forkOf(id), n = SKV[id] = ((SKV[id] || 0) + 1) % 3; // 세 번 번갈아: 조금 낮게 · 그대로 · 조금 높게
+  try { abus(); SPM = [.94, 1, 1.06][n] * (fk === 0 ? .86 : fk === 1 ? 1.14 : 1); f();
+    SPM = 1; if (fk === 0) { t2(95, .3, 'sine', .16, 45, .04, .3); n2(.2, .12, 500, 120, .7, .04, .2, 'lowpass'); } else if (fk === 1) chime([1318, 1760, 2349], .035, .05, .04);
+    if (f2 != null) n2(.3, .1, f2 ? 2400 : 700, f2 ? 5200 : 1600, 1.5, .08, .4); } catch (e) {} SPM = 1; return true; }
 // 궁극기: 올라가는 소리(0.4초) → 직업 소리
 function ultSfx(cls) { if (!A.ctx || A.muted) return; abus(); n2(.45, .25, 300, 4000, 1.2, 0, .3); t2(220, .45, 'sawtooth', .07, 880, 0, .3);
   const d = .42; if (cls === 'warden') boom(.6, d); else if (cls === 'windcaller') { n2(1.4, .35, 200, 1800, .6, d, .5); boom(.3, d); } else if (cls === 'ringer') { chime([262, 392, 523, 784, 1046], .12, d, .05); boom(.3, d); }
   else if (cls === 'trapper') { for (let i = 0; i < 6; i++) n2(.12, .18, 3000, 1200, 2, d + i * .05); boom(.3, d + .1); } else { for (let i = 0; i < 4; i++) swish(.3, 800, 4200, d + i * .06); boom(.3, d + .2); } }
 // 맞는 소리: 같은 소리가 겹쳐 시끄럽지 않게 50ms에 3번까지, 높낮이 조금씩
-let HITQ = [];
-function hitSfx(crit) { const c = A.ctx; if (!c || A.muted) return; const now = c.currentTime; HITQ = HITQ.filter(t => now - t < .05); if (HITQ.length >= 3) return; HITQ.push(now);
-  const p = .88 + Math.random() * .24; n2(.07, .28, 900 * p, 400 * p, 1.4); t2(170 * p, .09, 'triangle', .14, 80 * p);
-  if (crit) { t2(1600 * p, .25, 'triangle', .06, 1200 * p, .01, .4); n2(.12, .3, 2400, 900, 1.5); } }
+let HITQ = [], CMB = { n: 0, t: -9 };
+// 적 재질: 털 뭉치는 퍽, 꼬투리·씨앗은 아삭, 새는 깃털 퍼덕, 쇠·나무 몸은 땡/텅
+const MAT = { fluff: 'soft', mudfluff: 'soft', rustfluff: 'soft', saltfluff: 'soft', fluffking: 'soft', seed: 'plant', bogpod: 'plant', boltpod: 'plant', barnpod: 'plant', keeper: 'plant', barnkeeper: 'plant',
+  bird: 'bird', gull: 'bird', heron: 'bird', heronling: 'bird', rustcrow: 'bird', cogkeeper: 'metal', rustship: 'metal', crab: 'metal', creaker: 'wood', scarecrow: 'wood' };
+const HITS = {
+  soft: [p => { n2(.09, .3, 500 * p, 160 * p, .9, 0, 0, 'lowpass'); t2(130 * p, .1, 'sine', .16, 70 * p); }, p => { n2(.11, .26, 700 * p, 220 * p, .8, 0, 0, 'lowpass'); t2(110 * p, .12, 'sine', .14, 60 * p); }, p => { n2(.08, .3, 420 * p, 140 * p, 1, 0, 0, 'lowpass'); t2(150 * p, .08, 'triangle', .1, 80 * p); }],
+  plant: [p => { n2(.06, .3, 2600 * p, 900 * p, 2.2); t2(240 * p, .07, 'square', .05, 120 * p); }, p => { n2(.05, .28, 3200 * p, 1400 * p, 2.6); n2(.08, .16, 800 * p, 300 * p, 1, .02); }, p => { n2(.07, .3, 2200 * p, 700 * p, 2); t2(200 * p, .06, 'triangle', .1, 100 * p); }],
+  bird: [p => { n2(.12, .22, 1400 * p, 3800 * p, 1.2); t2(160 * p, .07, 'triangle', .12, 90 * p); }, p => { n2(.1, .2, 1800 * p, 4200 * p, 1.4); n2(.06, .18, 600 * p, 300 * p, 1, .03); }, p => { n2(.14, .2, 1200 * p, 3400 * p, 1); t2(180 * p, .06, 'sine', .12, 100 * p); }],
+  metal: [p => { t2(1250 * p, .28, 'square', .045, 1190 * p, 0, .3); t2(1870 * p, .22, 'triangle', .06, null, 0, .3); n2(.05, .25, 3500 * p, 2000 * p, 3); }, p => { t2(980 * p, .3, 'square', .04, 940 * p, 0, .3); t2(2450 * p, .18, 'sine', .05, null, 0, .3); n2(.05, .22, 3000 * p, 1800 * p, 3); }, p => { t2(1500 * p, .24, 'triangle', .07, 1420 * p, 0, .3); n2(.06, .24, 4000 * p, 2200 * p, 2.5); }],
+  wood: [p => { t2(320 * p, .12, 'triangle', .16, 220 * p); n2(.06, .2, 1300 * p, 700 * p, 2); }, p => { t2(260 * p, .14, 'triangle', .15, 180 * p); n2(.07, .18, 1100 * p, 600 * p, 2); }, p => { t2(380 * p, .1, 'square', .05, 260 * p); t2(190 * p, .12, 'triangle', .13, 140 * p); }],
+  flesh: [p => { n2(.07, .28, 900 * p, 400 * p, 1.4); t2(170 * p, .09, 'triangle', .14, 80 * p); }, p => { n2(.08, .26, 1100 * p, 450 * p, 1.2); t2(150 * p, .1, 'sine', .15, 75 * p); }, p => { n2(.06, .3, 800 * p, 350 * p, 1.6); t2(190 * p, .08, 'triangle', .12, 90 * p); }] };
+let HITV = 0;
+function hitSfx(crit, m) { const c = A.ctx; if (!c || A.muted) return; const now = c.currentTime;
+  if (G && G.t - CMB.t < 1.4) CMB.n++; else CMB.n = 1; if (G) CMB.t = G.t;
+  if (G && CMB.n % 10 === 0) comboPop(CMB.n);
+  HITQ = HITQ.filter(t => now - t < .05); if (HITQ.length >= 3) return; HITQ.push(now);
+  const L = HITS[MAT[m && m.D && m.D.spr] || 'flesh'], p = (.9 + Math.random() * .2) * (1 + Math.min(CMB.n, 30) * .012); HITV = (HITV + 1 + (Math.random() < .5 ? 1 : 0)) % 3; L[HITV](p);
+  if (crit) { t2(2400, .3, 'triangle', .07, 1700, .01, .45); t2(3600, .2, 'sine', .04, null, .02, .45); n2(.14, .32, 4200, 1200, 1.8); t2(80, .18, 'sine', .2, 40, 0, .2); } }
+// 10연타마다: 맑은 소리 + 글씨
+function comboPop(n) { const P = G.P, k = Math.min(4, n / 10 | 0); chime([784, 988, 1175, 1568].slice(0, 1 + k).map(f => f * (1 + k * .05)), .06, 0, .05);
+  G.txt.push({ x: P.x, y: P.y, z: 2.4, t: 0, s: n + '연타!', pop: 1, c: ['#ffe08a', '#ffc04a', '#ff9a4a', '#ff6a8a', '#d08aff'][k], big: 1 }); }
 let KILLT = 0;
-function killSfx(big) { const c = A.ctx; if (!c || A.muted || c.currentTime - KILLT < .06) return; KILLT = c.currentTime; abus(); t2(600 + Math.random() * 120, .14, 'triangle', .08, 1200, 0, .2); n2(.18, .14 * big, 1400, 500, 1); if (big >= 1.6) boom(.25 * big / 2); }
+function killSfx(big) { const c = A.ctx; if (!c || A.muted || c.currentTime - KILLT < .06) return; KILLT = c.currentTime; abus(); const kv = Math.random() * 3 | 0; if (kv === 0) t2(600 + Math.random() * 120, .14, 'triangle', .08, 1200, 0, .2); else if (kv === 1) { t2(520, .1, 'sine', .08, 1040, 0, .2); t2(780, .12, 'sine', .05, 1560, .04, .2); } else n2(.16, .12, 1800, 5000, 2, 0, .2); n2(.18, .14 * big, 1400, 500, 1); if (big >= 1.6) boom(.25 * big / 2); }
 // 궁극기 화면 효과: 가장자리 집중선 + 직업 색 테두리 (1.2초)
 function ultScreen(cls) { G.ultS = { t: 0, c: CLASSES[cls] && /^#[0-9a-f]{6}$/i.test(CLASSES[cls].col) ? CLASSES[cls].col : '#ffd166' }; }
 function drawUltScreen(cw, ch) { const U = G.ultS; if (!U) return; U.t += 1 / 60; if (U.t > 1.2) { G.ultS = null; return; } const k = U.t / 1.2, a = (1 - k) * Math.min(1, U.t * 8);
