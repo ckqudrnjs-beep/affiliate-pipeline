@@ -66,6 +66,19 @@ These change looks only, not stats. From level 20 light motes rise from your her
 | Windstream Wings | Defeat the Chapter 7 final boss |
 | Prism Crystal Wings | Defeat the Chapter 7 final boss on Hard or above |
 
+## Sky Codex and account-wide bonuses
+
+Open it with K (or 📖 Sky Codex in the menu). It merges every class save on this device, and what you collect gives a small bonus to **every character**. Finishing one class gives you a reason to raise another.
+
+| Collected | Bonus for every character |
+|---|---|
+| Every 8 foe kinds defeated | Damage +1% |
+| 100 kills of one kind = mastered ★, every 5 mastered | Life +10 |
+| Each named item found once | Item find +2% |
+| Each class at level 20 / 40 / 60 | XP +3% / Damage +2% / Life +20 |
+
+A new foe kind shows '📖 Codex +1' above the hero. Records count per device (move a character with its recovery code and it joins the total there).
+
 ## Enchanting odds at the forge
 At the forge you enchant gear up to +10, using Whetstones for weapons and Glue for armor. **Weapons always succeed up to +6 and armor up to +4.** Above that, a failed attempt drops the item one step.
 
