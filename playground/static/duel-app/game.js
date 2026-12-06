@@ -990,9 +990,8 @@
   }
 
   function createBotMesh(team) {
-    // 3 genuinely distinct 3D character models by selection:
-    // "vanguard" -> Tactical 3D Soldier.glb rig; "ninja" & "phantom" -> distinct sculpted Cyber-Ninja / Specter models
-    const rigged = window.GAME_ASSETS.createRiggedSoldierMesh(team, cfg.skin);   // 12/6: 모든 옷이 사람 병사 모델(못 받았을 때만 예전 모델)
+    // 12/6: 모든 스킨이 같은 기본 마네킹(Mannequin.glb)에 색만 다르게. 못 받았을 때만 예전 모델
+    const rigged = window.GAME_ASSETS.createRiggedSoldierMesh(team, cfg.skin);
     const built = rigged || window.GAME_ASSETS.createOperatorMesh(team, cfg.skin);
     scene.add(built.group);
     return built;
@@ -1277,7 +1276,25 @@
       d = Math.atan2(Math.sin(d), Math.cos(d));
       rp.mesh.group.rotation.y += d * k;
       rp.crouchAmt = (rp.crouchAmt || 0) + ((rp.crouch ? 1 : 0) - (rp.crouchAmt || 0)) * k;
-      applyCrouchPose(rp.mesh, rp.crouchAmt);
+      applyCrouchPose(rp.mesh, rp.crouchAmt, !rp.mesh.hasCrouchAnim);
+      // 12/6: 상대 사람도 봇과 같은 동작(서기·걷기·뛰기·앉기) — 예전엔 동작이 안 돌아 굳은 자세였음
+      const m = rp.mesh;
+      if (m.mixer && m.actions && dt > 0) {
+        if (!rp._lastPos) rp._lastPos = rp.pos.clone();
+        const spd = Math.hypot(rp.pos.x - rp._lastPos.x, rp.pos.z - rp._lastPos.z) / dt;
+        rp._lastPos.copy(rp.pos);
+        rp._spd = (rp._spd || 0) + (spd - (rp._spd || 0)) * Math.min(1, dt * 8);
+        const moving = rp._spd > 0.6;
+        const low = m.hasCrouchAnim && rp.crouchAmt > 0.5;
+        const next = low ? (moving ? "crouchWalk" : "crouch") : (!moving ? "idle" : (rp._spd > 6 ? "run" : "walk"));
+        if (m.actions[next] && m.actions.current !== next) {
+          m.actions[m.actions.current]?.fadeOut(0.22);
+          m.actions[next].reset().fadeIn(0.22).play();
+          m.actions.current = next;
+        }
+        m.mixer.update(dt);
+        if (m.postAnimate) m.postAnimate(dt, true, 0);
+      }
     }
   }
 
@@ -2509,7 +2526,8 @@
 
       // Smooth Slide Scale & Natural Upper-Body Recoil
       if (bot.mesh.bodyPivot) {
-        const targetScaleY = bot.slideTimer > 0 ? 0.68 : 1.0 - 0.32 * (bot.crouchAmt || 0);
+        // 앉기 동작이 있는 캐릭터는 몸을 눌러 줄이지 않고 동작으로 앉음
+        const targetScaleY = bot.mesh.hasCrouchAnim ? 1.0 : (bot.slideTimer > 0 ? 0.68 : 1.0 - 0.32 * (bot.crouchAmt || 0));
         bot.mesh.bodyPivot.scale.y += (targetScaleY - bot.mesh.bodyPivot.scale.y) * Math.min(1, dt * 14);
         const runLean = spd > 0.3 ? fwdC * Math.min(1, spd / 9) * 0.12 : 0;
         const targetRotX = bot.slideTimer > 0 ? 0.35 : (bot.hitFlinch > 0 ? -bot.hitFlinch * 0.22 : -kick * 0.06 + runLean);
@@ -2521,7 +2539,7 @@
       if (bot.mesh.weaponAnchor) {
         // Show weapon when shooting/aiming, holster/hide when sprinting/repositioning
         bot.mesh.weaponAnchor.visible = gunVisible;
-        if (bot.mesh.mixer) {
+        if (bot.mesh.mixer && !bot.mesh.postAnimate) {
           bot.mesh.weaponAnchor.position.y = bot.slideTimer > 0 ? 0.92 : 1.30;
           bot.mesh.weaponAnchor.position.z = 0.34 - kick * 0.14;
           bot.mesh.weaponAnchor.rotation.x = -kick * 0.32;
@@ -2536,9 +2554,12 @@
       if (bot.mesh.mixer && bot.mesh.actions) {
         const isActuallyMoving = !isFrozen && movedDist > 0.004;
         // 12/6: 앞으로 빨리 갈 때는 뛰기, 옆·뒤로는 걷기(뒤로는 거꾸로 재생), 옆걸음은 하체를 움직이는 쪽으로 돌림
-        const nextAnim = !isActuallyMoving ? "idle" : ((bot.slideTimer > 0 || (fwdC > 0.6 && spd > 6)) ? "run" : "walk");
+        const low = bot.mesh.hasCrouchAnim && ((bot.crouchAmt || 0) > 0.5 || bot.slideTimer > 0);
+        const nextAnim = low ? (isActuallyMoving ? "crouchWalk" : "crouch")
+          : (!isActuallyMoving ? "idle" : ((bot.slideTimer > 0 || (fwdC > 0.6 && spd > 6)) ? "run" : "walk"));
         const walkAct = bot.mesh.actions.walk;
         if (walkAct) walkAct.timeScale = fwdC < -0.4 ? -1 : 1;
+        if (bot.mesh.actions.crouchWalk) bot.mesh.actions.crouchWalk.timeScale = fwdC < -0.4 ? -1 : 1;
         const twist = isActuallyMoving && Math.abs(sideC) > 0.5 ? Math.sign(sideC) * Math.min(0.9, Math.abs(sideC)) * (fwdC < -0.4 ? -1 : 1) : 0;
         if (bot.mesh._baseRotY == null) bot.mesh._baseRotY = bot.mesh.bodyPivot.rotation.y;
         bot.mesh.bodyPivot.rotation.y += (bot.mesh._baseRotY - twist * 0.9 - bot.mesh.bodyPivot.rotation.y) * Math.min(1, dt * 8);
@@ -2548,6 +2569,7 @@
           bot.mesh.actions.current = nextAnim;
         }
         bot.mesh.mixer.update(isFrozen ? 0 : dt);
+        if (bot.mesh.postAnimate) bot.mesh.postAnimate(isFrozen ? 0 : dt, gunVisible, kick);
 
         // Subtle additive spine recoil on top of natural Mixamo locomotion (no stiff arm twisting)
         if (!isFrozen && bot.mesh.spineBone && kick > 0.01) {
