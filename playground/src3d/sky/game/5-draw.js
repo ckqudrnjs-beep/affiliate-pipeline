@@ -514,7 +514,7 @@ let BTN = [];
 function hud() {
   if (G.noHud) return;
   const { cw, ch } = lay, P = G.P, touch = TOUCH.on; BTN = [];
-  const s = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25);
+  const s = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) * optUi();
   // 생명이 30% 밑이면 화면 가장자리가 붉게 뛴다 (2026-12-05)
   if (P.hp > 0 && P.hp / P.mhp < .3) { const k = (.3 - P.hp / P.mhp) / .3, pu = .35 + .25 * Math.sin(G.t * 7), g = x.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * .35, cw / 2, ch / 2, Math.max(cw, ch) * .7); g.addColorStop(0, 'rgba(200,30,20,0)'); g.addColorStop(1, `rgba(200,30,20,${(.25 + .35 * k) * pu * 1.6})`); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
   // 왼쪽 위: 이름·레벨·생명·바람

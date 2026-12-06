@@ -1,0 +1,40 @@
+// 설정 창(12/6 스팀 기준 평가 '설정 메뉴·조작·화면 미통과'): 음량 셋(전체·음악·효과음), 화면 크기(UI), 그래픽 품질, 전체 화면, WASD 이동, 키 바꾸기.
+// 설정은 이 기기에만 저장(localStorage 'sky_opt'). 휴대폰·PC 같은 창, 한국어·영어 같은 내용.
+const OPT_DEF = { vol: 80, mus: 70, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {} };
+const OPT = Object.assign({}, OPT_DEF);
+try { Object.assign(OPT, JSON.parse(localStorage.getItem('sky_opt') || '{}')); } catch (e) {}
+// 바꿀 수 있는 창 열기 키(기본값). WASD 이동을 켜면 기술 창 기본 키는 S 대신 T.
+const OPT_ACT = [['inv', '가방', 'KeyI'], ['char', '캐릭터', 'KeyC'], ['skill', '기술', 'KeyS'], ['map', '지도', 'KeyM'], ['quest', '할 일', 'KeyJ'], ['board', '게시판', 'KeyB'], ['codex', '도감', 'KeyK']];
+let OPT_WAIT = null; // 키 바꾸기: 누를 키를 기다리는 동작
+function optSave() { try { localStorage.setItem('sky_opt', JSON.stringify(OPT)); } catch (e) {} }
+function optKeyOf(act) { const d = OPT_ACT.find(q => q[0] === act); return OPT.keys[act] || (act === 'skill' && OPT.wasd ? 'KeyT' : d[2]); }
+const keyName = c => !c ? '-' : c.replace(/^Key/, '').replace(/^Digit/, '').replace('Arrow', '↑').replace('Tab', 'Tab');
+// PKEY·KM(6-ui)을 설정대로 다시 채운다. 지도는 Tab 도 그대로.
+function optKeys() { if (typeof PKEY === 'undefined') return; for (const k of Object.keys(PKEY)) delete PKEY[k]; for (const [a] of OPT_ACT) PKEY[optKeyOf(a)] = a; PKEY.Tab = 'map';
+  for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) delete KM[k]; if (OPT.wasd) Object.assign(KM, { KeyW: 'u', KeyA: 'l', KeyS: 'd', KeyD: 'r' }); }
+// 소리: A.root(전체) ← A.mus(음악·바람 소리) + A.master(효과음)
+function optAudio() { if (!A.ctx || !A.root) return; A.root.gain.value = A.muted ? 0 : .56 * OPT.vol / 100; A.mus.gain.value = OPT.mus / 100; A.master.gain.value = OPT.sfx / 100; }
+const optUi = () => clamp(OPT.ui / 100, .7, 1.4);
+function optApply() { optKeys(); optAudio(); if (typeof panel !== 'undefined' && panel) panel.style.zoom = optUi() === 1 ? '' : String(optUi()); if (typeof layout === 'function' && typeof ov !== 'undefined' && ov && !ov.hidden) layout(); }
+function optRow(lab, inner) { return `<div style="display:flex;align-items:center;gap:6px;padding:2px 0;min-width:0"><div style="flex:0 0 74px;font-size:12px;line-height:1.15">${lab}</div><div style="flex:1;display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap">${inner}</div></div>`; }
+function optSlider(k, lo, hi) { return `<input type="range" min="${lo}" max="${hi}" step="5" value="${OPT[k]}" data-o="${k}" style="flex:1;min-width:50px;accent-color:#d9a441"><b style="width:34px;text-align:right;font-size:12px">${OPT[k]}%</b>`; }
+function optHtml(X) {
+  const fs = !!document.fullscreenElement, B = (a, t, on) => `<button class="sk-b${on ? ' p' : ''}" data-a="o:${a}" style="padding:3px 8px;font-size:12px">${t}</button>`;
+  return `<div class="sk-bx" style="max-width:560px">${X}<h3>⚙️ 설정</h3><div class="sk-fit" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px"><div class="sk-card"><b>소리</b>${optRow('전체 음량', optSlider('vol', 0, 100))}${optRow('음악·바람', optSlider('mus', 0, 100))}${optRow('효과음', optSlider('sfx', 0, 100))}${optRow('소리', B('mute', A.muted ? '꺼짐 → 켜기' : '켜짐 → 끄기', !A.muted))}</div><div class="sk-card"><b>화면</b>${optRow('글자·버튼 크기', optSlider('ui', 70, 140))}${optRow('그래픽', B('q:hi', '높음', OPT.q === 'hi') + B('q:lo', '낮음(빠름)', OPT.q === 'lo'))}${optRow('전체 화면', B('fs', fs ? '창으로' : '전체 화면', fs))}</div>${TOUCH.on ? '' : `<div class="sk-card" style="grid-column:1/-1"><b>조작</b>${optRow('키보드 이동', B('wasd', OPT.wasd ? 'WASD 켜짐' : 'WASD 꺼짐(화살표만)', OPT.wasd))}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px">${OPT_ACT.map(([a, n]) => `<button class="sk-b${OPT_WAIT === a ? ' p' : ''}" data-a="o:key:${a}" style="padding:4px 6px;font-size:12px">${n} <b>${OPT_WAIT === a ? '…' : keyName(optKeyOf(a))}</b></button>`).join('')}${B('keyreset', '키 처음대로', 0)}</div><p class="m" style="font-size:11.5px;color:#8a7458;margin:4px 0 0">${OPT_WAIT ? '바꿀 키를 누르세요 (Esc 취소)' : '버튼을 누르고 원하는 키를 누르면 바뀌어요. 1~4 기술, Q·R 물약, Space 구르기, F 말 걸기는 그대로예요.'}</p></div>`}</div></div>`; }
+function optAct(a) {
+  if (a === 'mute') { A.muted = !A.muted; try { localStorage.setItem('sky_mute', A.muted ? '1' : '0'); } catch (er) {} }
+  else if (a.startsWith('q:')) OPT.q = a.slice(2);
+  else if (a === 'fs') { try { if (document.fullscreenElement) document.exitFullscreen(); else (ov.requestFullscreen || ov.webkitRequestFullscreen).call(ov); } catch (e) {} setTimeout(() => render(), 300); }
+  else if (a === 'wasd') { OPT.wasd = OPT.wasd ? 0 : 1; }
+  else if (a.startsWith('key:')) OPT_WAIT = OPT_WAIT === a.slice(4) ? null : a.slice(4);
+  else if (a === 'keyreset') { OPT.keys = {}; OPT_WAIT = null; }
+  optSave(); optApply(); render(); }
+// 키 바꾸기: 다른 키보다 먼저 받는다(capture). 이미 쓰는 키는 서로 바꿔요.
+const OPT_NO = /^(Escape|Space|Digit[1-4]|KeyQ|KeyR|KeyF|KeyE|Tab|Arrow)/;
+function optInit() {
+  addEventListener('keydown', e => { if (!OPT_WAIT || PANEL !== 'opt') return; e.preventDefault(); e.stopImmediatePropagation(); const c = e.code;
+    if (c !== 'Escape' && !OPT_NO.test(c) && !(OPT.wasd && /^Key[WASD]$/.test(c))) { const old = optKeyOf(OPT_WAIT), other = OPT_ACT.find(q => q[0] !== OPT_WAIT && optKeyOf(q[0]) === c); if (other) OPT.keys[other[0]] = old; OPT.keys[OPT_WAIT] = c; }
+    OPT_WAIT = null; optSave(); optApply(); render(); }, true);
+  document.addEventListener('input', e => { const t = e.target; if (!t || !t.dataset || !t.dataset.o) return; OPT[t.dataset.o] = +t.value; const b = t.nextElementSibling; if (b) b.textContent = t.value + '%'; optSave(); optAudio(); if (t.dataset.o === 'ui') optApply(); });
+  document.addEventListener('fullscreenchange', () => { if (PANEL === 'opt') render(); });
+  optApply(); }

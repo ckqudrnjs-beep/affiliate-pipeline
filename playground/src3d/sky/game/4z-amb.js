@@ -20,7 +20,7 @@ function ambKick(t, v) { const c = A.ctx, o = c.createOscillator(), g = c.create
 let AMBN = null;
 function ambHat(t, v) { const c = A.ctx; if (!AMBN) { AMBN = c.createBuffer(1, c.sampleRate * .08, c.sampleRate); const d = AMBN.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); }
   const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = AMBN; f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = v; s.connect(f); f.connect(g); g.connect(AMBS.g); s.start(t); }
-function ambStart(ch) { const c = A.ctx, M = AMB[ch], g = c.createGain(), lp = c.createBiquadFilter(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 1400; g.connect(lp); lp.connect(A.master);
+function ambStart(ch) { const c = A.ctx, M = AMB[ch], g = c.createGain(), lp = c.createBiquadFilter(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 1400; g.connect(lp); lp.connect(A.mus || A.master);
   g.gain.setTargetAtTime(.55, c.currentTime, 2); AMBS = { ch, g, lp, M, beat: 60 / M.bpm, nx: c.currentTime + .3, step: 0, bar: 0 }; }
 function ambStop() { const c = A.ctx, S = AMBS; AMBS = null; if (!S || !c) return; S.g.gain.setTargetAtTime(0, c.currentTime, .6); setTimeout(() => { try { S.lp.disconnect(); } catch (e) {} }, 3000); }
 // 음계 안 i번째 음(넘치면 한 옥타브 위)
@@ -39,7 +39,7 @@ function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 :
     S.nx += S.beat; S.step++; if (S.step % 8 === 0) S.bar++; } }
 // 색감(12/6): 화면을 덮어 바래게 하지 않고, 낮 햇살 줄기 + 장마다 떠다니는 것(꽃가루·풍차 잎·물안개·거꾸로 잎·불티·모래먼지·바람 줄)만 더해요.
 const AMB_P = { 1: ['#fff3b0', 'dot', 1], 2: ['#e8b060', 'leaf', 1], 3: ['#e6fbff', 'mist', 0], 4: ['#a8e070', 'leaf', -1], 5: ['#cfe0ff', 'spark', 1], 6: ['#f0dcb0', 'dot', .5], 7: ['#ffffff', 'streak', 1] };
-function ambGrade(cw, ch) { const k = ambCh(); if (!k || G.ambOff) return; const M = AMB[k], t = G.t, P = AMB_P[k];
+function ambGrade(cw, ch) { const k = ambCh(); if (!k || G.ambOff || OPT.q === 'lo') return; const M = AMB[k], t = G.t, P = AMB_P[k];
   x.save(); x.globalCompositeOperation = 'lighter'; // 햇살 줄기: 왼쪽 위에서 비스듬히, 천천히 숨 쉬듯
   for (let i = 0; i < 3; i++) { const a = M.ta * (.9 + .35 * Math.sin(t * .23 + i * 2.1)), x0 = cw * (.12 + i * .22) + Math.sin(t * .05 + i) * 30, w = cw * (.07 + i * .025);
     const g = x.createLinearGradient(x0, 0, x0 + ch * .5, ch); g.addColorStop(0, M.tint); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = a; x.fillStyle = g;
