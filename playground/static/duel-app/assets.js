@@ -2032,27 +2032,34 @@ window.GAME_ASSETS = (() => {
   const TEAM_JOINT = { ally: 0x2f7fc0, enemy: 0xc23a4c };
   const ARM_TRACK = /^DEF-(shoulder|upper_arm|forearm|hand|f_|thumb)/;
 
-  // 12/6 BK '로블록스 프로필 꾸미기처럼 상대에게도 보이게': 같은 마네킹 몸 + 몸 색 + 소품(모자·얼굴·등) + 소품 색.
-  // 관절은 늘 팀색(적·아군 구분). 아바타는 "몸.모자.얼굴.등.소품색" 숫자 문자열로 저장·전송.
+  // 12/6 BK '로블록스 프로필 꾸미기처럼 상대에게도 보이게' + '코인 상점을 다양하게': 같은 마네킹 몸 + 몸 색 + 소품(모자·얼굴·등) + 소품 색.
+  // 목록·가격은 avatar.json 한 곳(5락실 코인 상점 GAME_ITEMS 도 이 파일에서 만듦). 관절은 늘 팀색(적·아군 구분).
+  // 아바타는 "몸.모자.얼굴.등.소품색" 번호 문자열로 저장·전송(새 항목은 목록 맨 뒤에만 더함).
   const AVATAR = {
-    colors: [0x3b4048, 0xb5a684, 0xdde1e6, 0x6b7353, 0x6f7b88, 0x6d5847, 0x3f6f6c, 0xb38f3a],
-    colorNames: ["차콜", "샌드", "화이트", "올리브", "슬레이트", "모카", "틸", "머스타드"],
-    hats: ["none", "cap", "helmet", "beanie", "headset"],
-    hatNames: ["없음", "캡", "헬멧", "비니", "헤드셋"],
-    faces: ["none", "goggles", "visor", "mask"],
-    faceNames: ["없음", "고글", "바이저", "마스크"],
-    backs: ["none", "pack"],
-    backNames: ["없음", "배낭"],
-    accents: [0x2c3038, 0x58613f, 0xa58c63, 0xe6e8eb, 0xd9792b, 0xd8b53a],
-    accentNames: ["검정", "카키", "탄", "흰색", "주황", "노랑"]
+    slots: [
+      { k: "av_c", kn: "몸 색", items: [{ id: "charcoal", n: "차콜", v: "#3b4048", p: 0 }] },
+      { k: "av_h", kn: "모자", items: [{ id: "none", n: "없음", p: 0 }] },
+      { k: "av_f", kn: "얼굴", items: [{ id: "none", n: "없음", p: 0 }] },
+      { k: "av_b", kn: "등", items: [{ id: "none", n: "없음", p: 0 }] },
+      { k: "av_a", kn: "소품 색", items: [{ id: "black", n: "검정", v: "#2c3038", p: 0 }] }
+    ]
   };
+  let AVATAR_LOADING = null;
+  function loadAvatarList() {
+    if (AVATAR_LOADING) return AVATAR_LOADING;
+    AVATAR_LOADING = fetch("avatar.json", { cache: "no-cache" }).then(r => r.json()).then(d => {
+      if (d && Array.isArray(d.slots) && d.slots.length === 5) AVATAR.slots = d.slots;
+      return AVATAR;
+    }).catch(() => AVATAR);
+    return AVATAR_LOADING;
+  }
   const LEGACY_SKIN = { ninja: "0.0.0.0.0", vanguard: "1.0.0.0.0", phantom: "2.0.0.0.0" };
   function parseAvatar(v) {
     if (LEGACY_SKIN[v]) v = LEGACY_SKIN[v];
     const p = String(v || "").split(".").map(n => parseInt(n, 10));
-    const lim = [AVATAR.colors, AVATAR.hats, AVATAR.faces, AVATAR.backs, AVATAR.accents];
-    const o = lim.map((arr, i) => (Number.isInteger(p[i]) && p[i] >= 0 && p[i] < arr.length ? p[i] : 0));
-    return { c: o[0], h: o[1], f: o[2], b: o[3], a: o[4], str: o.join(".") };
+    const idx = AVATAR.slots.map((sl, i) => (Number.isInteger(p[i]) && p[i] >= 0 && p[i] < sl.items.length ? p[i] : 0));
+    const it = idx.map((n, i) => AVATAR.slots[i].items[n]);
+    return { idx, items: it, c: it[0], h: it[1], f: it[2], b: it[3], a: it[4], str: idx.join(".") };
   }
 
   // 소품: 쉬어 있는 자세(기본 자세)의 세계 좌표로 만든 뒤 뼈에 붙임(뼈를 따라 움직임)
@@ -2061,9 +2068,12 @@ window.GAME_ASSETS = (() => {
     const chest = model.getObjectByName("DEF-spine003");
     if (!head) return;
     model.updateMatrixWorld(true);
-    const acc = getMat(`av_acc_${av.a}`, () => new THREE.MeshStandardMaterial({ color: AVATAR.accents[av.a], roughness: 0.6, metalness: 0.08 }));
+    const accIt = av.a;
+    const acc = getMat(`av_acc_${accIt.id}`, () => new THREE.MeshStandardMaterial({ color: new THREE.Color(accIt.v || "#2c3038"), roughness: accIt.metal ? 0.3 : 0.6, metalness: accIt.metal ? 0.75 : 0.08 }));
     const dark = getMat("av_dark", () => new THREE.MeshStandardMaterial({ color: 0x1d2128, roughness: 0.55, metalness: 0.1 }));
     const glass = getMat("av_glass", () => new THREE.MeshStandardMaterial({ color: 0x1a2a3a, roughness: 0.12, metalness: 0.6 }));
+    const gold = getMat("av_gold", () => new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.28, metalness: 0.85 }));
+    const capeMat = getMat(`av_cape_${accIt.id}`, () => new THREE.MeshStandardMaterial({ color: new THREE.Color(accIt.v || "#2c3038"), roughness: 0.8, metalness: 0, side: THREE.DoubleSide }));
     const parts = [];
     const put = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, bone = head) => {
       const m = new THREE.Mesh(geo, mat);
@@ -2074,9 +2084,11 @@ window.GAME_ASSETS = (() => {
     };
     const dome = getGeo("av_dome", () => new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2));
     const cyl = getGeo("av_cyl", () => new THREE.CylinderGeometry(1, 1, 1, 20));
+    const box = getGeo("av_box", () => new THREE.BoxGeometry(1, 1, 1));
+    const cone = getGeo("av_cone", () => new THREE.ConeGeometry(1, 1, 10));
     const ring = (key, t0, len) => getGeo(key, () => new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, t0, len));
     // 머리: 가운데 (0, 1.69, -0.005), 반폭 x .087, 앞 z .118, 뒤 z -.128, 정수리 y 1.829
-    const hat = AVATAR.hats[av.h];
+    const hat = av.h.id;
     if (hat === "cap") {
       put(dome, acc, 0, 1.735, -0.008, 0.098, 0.1, 0.13);
       put(cyl, acc, 0, 1.738, 0.11, 0.085, 0.012, 0.075);
@@ -2087,11 +2099,25 @@ window.GAME_ASSETS = (() => {
       put(dome, acc, 0, 1.725, -0.01, 0.1, 0.13, 0.135);
       put(ring("av_rim", 0, Math.PI * 2), acc, 0, 1.735, -0.01, 0.103, 0.04, 0.138);
     } else if (hat === "headset") {
-      put(getGeo("av_band", () => new THREE.TorusGeometry(1, 0.08, 8, 24, Math.PI)), dark, 0, 1.70, -0.005, 0.1, 0.135, 0.1, 0, 0, 0);
+      put(getGeo("av_band", () => new THREE.TorusGeometry(1, 0.08, 8, 24, Math.PI)), dark, 0, 1.70, -0.005, 0.1, 0.135, 0.1);
       put(cyl, acc, 0.093, 1.68, -0.005, 0.042, 0.03, 0.05, 0, 0, Math.PI / 2);
       put(cyl, acc, -0.093, 1.68, -0.005, 0.042, 0.03, 0.05, 0, 0, Math.PI / 2);
+    } else if (hat === "beret") {
+      put(dome, acc, 0.012, 1.765, -0.012, 0.118, 0.055, 0.14, 0, 0, -0.22);
+    } else if (hat === "cowboy") {
+      put(cyl, acc, 0, 1.765, -0.008, 0.125, 0.012, 0.2);                 // 챙(가운데)
+      put(box, acc, 0.135, 1.778, -0.008, 0.06, 0.012, 0.28, 0, 0, 0.5);   // 양옆 말려 올라간 챙
+      put(box, acc, -0.135, 1.778, -0.008, 0.06, 0.012, 0.28, 0, 0, -0.5);
+      put(dome, acc, 0, 1.765, -0.008, 0.092, 0.105, 0.112);               // 둥근 머리 부분
+      put(ring("av_rim", 0, Math.PI * 2), dark, 0, 1.785, -0.008, 0.094, 0.022, 0.114);
+    } else if (hat === "crown") {
+      put(ring("av_rim", 0, Math.PI * 2), gold, 0, 1.815, -0.008, 0.075, 0.055, 0.09);
+      for (let i = 0; i < 6; i++) {
+        const t = (i / 6) * Math.PI * 2;
+        put(cone, gold, Math.sin(t) * 0.073, 1.857, -0.008 + Math.cos(t) * 0.088, 0.016, 0.035, 0.016);
+      }
     }
-    const face = AVATAR.faces[av.f];
+    const face = av.f.id;
     if (face === "goggles") {
       put(ring("av_band_r", 0, Math.PI * 2), dark, 0, 1.705, -0.006, 0.094, 0.025, 0.128);
       put(cyl, glass, 0.038, 1.708, 0.113, 0.032, 0.03, 0.032, Math.PI / 2, 0, 0);
@@ -2100,10 +2126,29 @@ window.GAME_ASSETS = (() => {
       put(ring("av_visor", -Math.PI * 0.42, Math.PI * 0.84), glass, 0, 1.70, -0.006, 0.1, 0.06, 0.134);
     } else if (face === "mask") {
       put(ring("av_mask", -Math.PI * 0.4, Math.PI * 0.8), acc, 0, 1.625, -0.006, 0.096, 0.07, 0.128);
+    } else if (face === "shades") {
+      put(box, glass, 0.036, 1.703, 0.112, 0.05, 0.026, 0.012, 0, 0.18, 0);
+      put(box, glass, -0.036, 1.703, 0.112, 0.05, 0.026, 0.012, 0, -0.18, 0);
+      put(box, dark, 0, 1.709, 0.118, 0.025, 0.006, 0.006);
     }
-    if (AVATAR.backs[av.b] === "pack" && chest) {
-      put(getGeo("av_box", () => new THREE.BoxGeometry(1, 1, 1)), acc, 0, 1.25, -0.215, 0.25, 0.3, 0.11, 0, 0, 0, chest);
-      put(getGeo("av_box", () => new THREE.BoxGeometry(1, 1, 1)), dark, 0, 1.11, -0.215, 0.23, 0.05, 0.1, 0, 0, 0, chest);
+    const back = av.b.id;
+    if (chest && back === "pack") {
+      put(box, acc, 0, 1.25, -0.215, 0.25, 0.3, 0.11, 0, 0, 0, chest);
+      put(box, dark, 0, 1.11, -0.215, 0.23, 0.05, 0.1, 0, 0, 0, chest);
+    } else if (chest && back === "radio") {
+      put(box, acc, 0, 1.25, -0.215, 0.24, 0.3, 0.11, 0, 0, 0, chest);
+      put(box, dark, 0.0, 1.27, -0.272, 0.15, 0.12, 0.012, 0, 0, 0, chest);
+      put(cyl, dark, 0.085, 1.56, -0.235, 0.006, 0.34, 0.006, 0, 0, 0, chest);
+    } else if (chest && back === "jetpack") {
+      put(cyl, acc, 0.075, 1.25, -0.225, 0.058, 0.3, 0.058, 0, 0, 0, chest);
+      put(cyl, acc, -0.075, 1.25, -0.225, 0.058, 0.3, 0.058, 0, 0, 0, chest);
+      put(cone, dark, 0.075, 1.075, -0.225, 0.045, 0.06, 0.045, Math.PI, 0, 0, chest);
+      put(cone, dark, -0.075, 1.075, -0.225, 0.045, 0.06, 0.045, Math.PI, 0, 0, chest);
+      put(box, dark, 0, 1.28, -0.19, 0.1, 0.2, 0.04, 0, 0, 0, chest);
+    } else if (chest && back === "cape") {
+      // 등을 감싸며 아래로 퍼지는 반원통(판자처럼 보이지 않게)
+      put(getGeo("av_cape", () => new THREE.CylinderGeometry(0.15, 0.21, 0.66, 18, 1, true, Math.PI - 0.95, 1.9)), capeMat, 0, 1.11, -0.035, 1, 1, 1, 0, 0, 0, chest);
+      put(box, capeMat, 0, 1.43, -0.16, 0.3, 0.03, 0.06, 0, 0, 0, chest);
     }
     for (const [m, bone] of parts) { model.add(m); m.updateMatrixWorld(true); bone.attach(m); }
   }
@@ -2117,8 +2162,9 @@ window.GAME_ASSETS = (() => {
     if (CHAR_LOADING) return CHAR_LOADING;
     if (!window.THREE_EXT?.GLTFLoader) return Promise.resolve(null);
     const loader = new window.THREE_EXT.GLTFLoader();
+    const listP = loadAvatarList();
     CHAR_LOADING = new Promise(resolve => {
-      loader.load("models/Mannequin.glb", gltf => {
+      loader.load("models/Mannequin.glb", gltf => listP.then(() => {
         CHAR_GLTF = gltf;
         const aim = gltf.animations.find(a => a.name === "Pistol_Idle_Loop");
         if (aim) {
@@ -2131,7 +2177,7 @@ window.GAME_ASSETS = (() => {
           }
         }
         resolve(gltf);
-      }, undefined, () => resolve(null));
+      }), undefined, () => resolve(null));
     });
     return CHAR_LOADING;
   }
@@ -2145,8 +2191,9 @@ window.GAME_ASSETS = (() => {
     const glowCol = team === "ally" ? 0x38bdf8 : 0xfb4966;
     // skin: "bot" = AI 회색 마네킹, 그 밖엔 아바타 문자열(예전 ninja/vanguard/phantom 도 받음)
     const av = skin === "bot" ? null : parseAvatar(skin);
-    const bodyCol = av ? AVATAR.colors[av.c] : CHAR_SKINS.bot.main;
-    const mainMat = getMat(`char_main_${bodyCol}`, () => new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.62, metalness: 0.05 }));
+    const bodyCol = av ? new THREE.Color(av.c.v || "#3b4048").getHex() : CHAR_SKINS.bot.main;
+    const metal = !!(av && av.c.metal);
+    const mainMat = getMat(`char_main_${bodyCol}_${metal ? 1 : 0}`, () => new THREE.MeshStandardMaterial({ color: bodyCol, roughness: metal ? 0.3 : 0.62, metalness: metal ? 0.75 : 0.05 }));
     const jointMat = getMat(`char_joint_${team}`, () => new THREE.MeshStandardMaterial({ color: TEAM_JOINT[team] || TEAM_JOINT.enemy, roughness: 0.5, metalness: 0.05 }));
     model.traverse(obj => {
       if (!obj.isMesh) return;
@@ -2385,6 +2432,7 @@ window.GAME_ASSETS = (() => {
     createRiggedSoldierMesh,
     AVATAR,
     parseAvatar,
+    loadAvatarList,
     loadCompressedGLB,
     createSkyDome,
     createArenaSkyline,

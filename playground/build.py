@@ -770,6 +770,19 @@ GAME_ITEMS = [
     {"g": "sky", "k": "tr", "kn": "걸음 흔적", "id": "feather", "name": "깃털 흔적", "icon": "🪶", "p": 6},
     {"g": "sky", "k": "tr", "kn": "걸음 흔적", "id": "star", "name": "별가루 흔적", "icon": "⭐", "p": 10},
 ]
+
+# 네온 듀얼 내 캐릭터 꾸미기(BK 12/6 '코인 상점을 다양하게'): static/duel-app/avatar.json 의 유료 항목(p>0)을 그대로 게임 아이템으로.
+# 게임 안 '내 캐릭터' 탭과 게임 페이지 미니 상점이 같은 열쇠(g:duel:av_*:<id>)·같은 장착 값(gi duel:av_*)을 쓴다.
+def _duel_avatar_items() -> list[dict]:
+    try:
+        data = json.loads((HERE / "static" / "duel-app" / "avatar.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    return [{"g": "duel", "k": s["k"], "kn": "캐릭터 " + s["kn"], "id": it["id"], "name": it["n"], "icon": it.get("icon", "✨"), "p": it["p"]}
+            for s in data.get("slots", []) for it in s.get("items", []) if it.get("p", 0) > 0]
+
+
+GAME_ITEMS += _duel_avatar_items()
 # 관리자 지급용 '게임 안 아이템'(BK 11/14): 게임 안 화폐(골드·도토리)로 사는 꾸미기. 미니 상점(코인)에는 안 나오고 /admin 에만.
 # 새 게임은 games/<slug>/items.json {"items":[{k,kn,id,name,icon}]} 만 두면 관리자 페이지에 자동으로 생긴다.
 # own 키 g:<slug>:<k>:<id> (id 는 영문 소문자·숫자만). 게임은 Bonus.state().own 에 이 키가 있으면 가진 것으로 친다.

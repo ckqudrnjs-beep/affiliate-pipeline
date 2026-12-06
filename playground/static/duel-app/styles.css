@@ -992,3 +992,26 @@ body.nd-mobile #m-btn-fire2 { display: grid; place-items: center; left: 30px; bo
   .av-row > b { flex-basis: 44px; }
 }
 .av-card { grid-column: 1 / -1; }
+/* 12/6 코인 상점: 안 가진 것은 값 표시, 한 번 더 누르면 삼 */
+.av-shopbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 0 8px; }
+.av-shopbar b { background: rgba(255, 200, 60, 0.16); color: #ffd34d; border-radius: 999px; padding: 3px 10px; font-size: 0.8rem; white-space: nowrap; }
+.av-shopbar small { color: var(--muted); font-size: 0.72rem; }
+.av-row { row-gap: 14px; }
+.av-sw { position: relative; }
+.av-sw.metal { background-image: linear-gradient(135deg, rgba(255,255,255,0.75), rgba(255,255,255,0) 45%, rgba(0,0,0,0.25)); }
+.av-sw.locked, .av-row .opt-btn.locked { opacity: 0.8; }
+.av-row .opt-btn.locked { border-style: dashed; }
+.av-pr { display: block; font-size: 0.62rem; color: #ffd34d; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.av-sw .av-pr { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1px; }
+.av-sw.ask, .av-row .opt-btn.ask { box-shadow: 0 0 0 2px #ffd34d; opacity: 1; }
+.av-sw.ask .av-pr { background: #ffd34d; color: #222; border-radius: 4px; padding: 0 3px; z-index: 2; }
+/* 12/6 코인 상점: 이름 옆에 값(한 줄), 휴대폰은 더 작게. 맨 아래 줄이 5락실 '돌아가기' 버튼에 가리지 않게 아래 여백 */
+.av-row .opt-btn .av-pr { display: inline; margin-left: 4px; }
+.lobby-shell::after { content: ""; display: block; flex: 0 0 48px; height: 48px; }
+@media (max-width: 720px), (max-height: 520px) {
+  .av-row { gap: 4px; row-gap: 12px; }
+  .av-row .opt-btn { padding: 3px 6px; font-size: 0.64rem; }
+  .av-sw { width: 19px; height: 19px; }
+  .av-pr { font-size: 0.56rem; }
+  .av-shopbar small { font-size: 0.62rem; }
+}
