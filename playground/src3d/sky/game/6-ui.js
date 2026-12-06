@@ -48,7 +48,7 @@ function layout() {
   const cw = ov.clientWidth || innerWidth, ch = ov.clientHeight || innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 3.2e6) dpr = Math.sqrt(3.2e6 / (cw * ch));
   const Z = clamp(Math.min(ch / 350, cw / 740), .88, 1.5); // 폰 가로(412px)에서 약 1.18배 — 캐릭터가 무리에 묻히지 않게
-  lay = { cw, ch, dpr, Z }; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  lay = { cw, ch, dpr, Z }; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr); x.imageSmoothingQuality = 'high';
   TOUCH.on = matchMedia('(pointer:coarse)').matches || DEBUG && /touch/.test(location.hash);
   if (!TILES || TILES.S !== Z * dpr) TILES = bakeTiles(Z * dpr);
 }
