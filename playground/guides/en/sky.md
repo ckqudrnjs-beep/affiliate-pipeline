@@ -167,18 +167,20 @@ Common and Refined gear has an 18% chance to drop with **sockets** (weapon, off-
 | Leaf | Life +15 |
 | Iron | Defense +5 |
 | Star (rare) | Crit +3% |
+| Tempest (very rare, about 1 in 250 runes) | Damage +8%, Attack speed +6%, Crit +2% |
 
-Runes drop from normal foes 3%, elites 15%, nest keepers 40%, and bosses drop 1-2. Fill every socket in the right order to awaken a **rune word**.
+Runes drop from normal foes 1.2%, elites 8%, nest keepers 30%, and bosses drop 1-2. Fill every socket in the right order to awaken a **rune word**. Each rune word needs a minimum item level; on lower gear it stays asleep even in the right order.
 
-| Rune word | Slot | Order | Power |
-|---|---|---|---|
-| Blaze | Weapon/off-hand | Fire·Fire·Star | Damage +28%, Crit +6%, Attack speed +10% |
-| Stargale | Weapon/off-hand | Star·Sky·Fire | Attack speed +20%, Crit +8%, Wind +15 |
-| Forgefire | Weapon/off-hand | Fire·Iron | Damage +15%, Thorns +10, Knockback +30% |
-| Bedrock | Armor | Iron·Leaf·Iron | Defense +20, Life +60, Block +6% |
-| Cloudstep | Armor | Sky·Star | Move speed +15%, Wind regen +30% |
-| Sprout | Jewelry | Leaf·Sky | Life +40, Life +3 per kill |
-| Fortune | Jewelry | Star·Leaf·Star | Item find +40%, Crit +4% |
+| Rune word | Slot | Order | Item level | Power |
+|---|---|---|---|---|
+| Maelstrom | Weapon/off-hand | Tempest·Fire·Star | 30 | Damage +45%, Attack speed +25%, Crit +10%, Wind +20 |
+| Blaze | Weapon/off-hand | Fire·Fire·Star | 15 | Damage +28%, Crit +6%, Attack speed +10% |
+| Stargale | Weapon/off-hand | Star·Sky·Fire | 25 | Attack speed +20%, Crit +8%, Wind +15 |
+| Forgefire | Weapon/off-hand | Fire·Iron | 6 | Damage +15%, Thorns +10, Knockback +30% |
+| Bedrock | Armor | Iron·Leaf·Iron | 15 | Defense +20, Life +60, Block +6% |
+| Cloudstep | Armor | Sky·Star | 6 | Move speed +15%, Wind regen +30% |
+| Sprout | Jewelry | Leaf·Sky | 6 | Life +40, Life +3 per kill |
+| Fortune | Jewelry | Star·Leaf·Star | 15 | Item find +40%, Crit +4% |
 
 The item card lists "Possible rune words" for the runes already inserted.
 
