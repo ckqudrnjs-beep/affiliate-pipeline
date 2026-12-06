@@ -4,7 +4,7 @@
 const CX_CLS = ['warden', 'windcaller', 'drifter', 'trapper', 'ringer'];
 let CXC = null, CXT = -99;
 function cxKinds() { return Object.keys(MOBDEF).filter(k => !MOBDEF[k].summon && !MOBDEF[k].hide); }
-function cxUniqs() { return UNIQ.map(u => u.id); }
+function cxUniqs() { return UNIQ.filter(u => !u.gr).map(u => u.id); }
 function cxSeeUniq(P, it) { if (it && it.u) { const f = P.flags.uq || (P.flags.uq = {}); if (!f[it.u]) { f[it.u] = 1; CXT = -99; return 1; } } return 0; }
 function cxScan(P) { for (const it of [...P.inv, ...Object.values(P.eq), ...(P.stash || [])]) cxSeeUniq(P, it); }
 // 모든 직업 기록 합치기(5초마다 한 번만)
@@ -28,7 +28,8 @@ function codexHtml(X) { const C = cxSum(true), b = cxBonus(C), P = G.P, ks = cxK
     + `<div class="sk-card"><b>모든 캐릭터에 붙는 힘</b><br>${bt}<br><small style="color:#8a7458">적 8종마다 피해 +1% · 100마리 숙련 5종마다 생명력 +10 · 이름난 장비 하나마다 좋은 물건 찾기 +2% · 직업마다 20레벨 경험치 +3%, 40레벨 피해 +2%, 60레벨 생명력 +20</small></div>`;
   h += `<h4>직업 <small style="color:#8a7458">다른 직업을 키우면 지금 캐릭터도 세져요</small></h4><div class="sk-cxg">` + CX_CLS.map(c => { const L = C.lv[c] || 0; return `<div class="sk-cx${L ? '' : ' no'}${c === P.cls ? ' me' : ''}"><b>${CLASSES[c].name}</b><i>${L ? L + '레벨' : '아직 안 키움'}</i><s>${L >= 60 ? '★★★' : L >= 40 ? '★★' : L >= 20 ? '★' : ''}</s></div>`; }).join('') + '</div>';
   h += `<h4>적 <small style="color:#8a7458">${C.seen}/${C.kinds}종 · 숙련 ★ ${C.mast}종</small></h4><div class="sk-cxg">` + ks.map(k => { const n = C.kills[k] || 0; return `<div class="sk-cx${n ? '' : ' no'}"><b>${n ? esc(MOBDEF[k].n) : '???'}</b><i>${n ? n + '마리' : ''}</i><s>${n >= 100 ? '★' : ''}</s></div>`; }).join('') + '</div>';
-  h += `<h4>이름난 장비 <small style="color:#8a7458">${C.nu}/${C.uqn}</small></h4><div class="sk-cxg">` + UNIQ.map(u => `<div class="sk-cx${C.uq[u.id] ? '' : ' no'}"><b>${C.uq[u.id] ? esc(u.n) : '???'}</b></div>`).join('') + '</div>';
+  h += `<h4>이름난 장비 <small style="color:#8a7458">${C.nu}/${C.uqn}</small></h4><div class="sk-cxg">` + UNIQ.filter(u => !u.gr).map(u => `<div class="sk-cx${C.uq[u.id] ? '' : ' no'}"><b>${C.uq[u.id] ? esc(u.n) : '???'}</b></div>`).join('') + '</div>';
+  h += `<h4 style="color:#d0502a">꿈의 장비 <small style="color:#8a7458">${GRAIL.filter(R => C.uq[R.id]).length}/${GRAIL.length} · 어둠 굴 깊이 8 이상 마지막 층에서만</small></h4><div class="sk-cxg">` + GRAIL.map(R => `<div class="sk-cx${C.uq[R.id] ? '' : ' no'}"><b>${C.uq[R.id] ? esc(R.n) : '???'}</b><i>${esc(R.d)}</i></div>`).join('') + '</div>';
   h += dropHtml(P);
   return h + TOAST + '</div>'; }
 // 드롭 확률표: 지금 내 좋은 물건 찾기로 계산(12/6)

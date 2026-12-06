@@ -1,7 +1,7 @@
 // 3단계(12/6 '8점까지'): 새김돌과 새김 말씀 + 자동 팔기.
 // 보통·손본 장비에 가끔 홈(1~3개)이 나 있어요. 새김돌을 차례로 넣으면 돌마다 작은 힘이 붙고,
 // 정해진 순서로 홈을 다 채우면 「새김 말씀」이 되어 큰 힘이 붙어요. 넣은 돌은 뺄 수 없어요(장비를 분해하면 사라져요).
-const RUNE = { sky: ['하늘', '#7fd1ff', '~', { wreg: 10, wind: 4 }], fire: ['불', '#ff8a4a', '▲', { dmgp: 6 }], leaf: ['잎', '#8ad86a', '♣', { hp: 15 }], iron: ['쇠', '#c8c0b0', '■', { ac: 5 }], star: ['별', '#ffe27a', '★', { crit: 3 }], storm: ['폭풍', '#c9a8ff', '✦', { dmgp: 8, aspd: 6, crit: 2 }], deep: ['깊은 굴', '#a05ad8', '◆', { dmgp: 4, res: 4, lifek: 2 }] }; // 깊은 굴: 어둠 굴 깊이 3부터만(RUNE_W에 없어요)
+const RUNE = { sky: ['하늘', '#7fd1ff', '~', { wreg: 10, wind: 4 }], fire: ['불', '#ff8a4a', '▲', { dmgp: 6 }], leaf: ['잎', '#8ad86a', '♣', { hp: 15 }], iron: ['쇠', '#c8c0b0', '■', { ac: 5 }], star: ['별', '#ffe27a', '★', { crit: 3 }], storm: ['폭풍', '#c9a8ff', '✦', { dmgp: 8, aspd: 6, crit: 2 }], deep: ['깊은 굴', '#a05ad8', '◆', { dmgp: 4, res: 4, lifek: 2 }], spire: ['탑', '#7fd1ff', '▲', { aspd: 5, move: 4, windk: 2 }] }; // 탑: 바람탑 5층마다만 // 깊은 굴: 어둠 굴 깊이 3부터만(RUNE_W에 없어요)
 const RUNE_W = { fire: 25, sky: 25, leaf: 25, iron: 18, star: 6.6, storm: .4 }; // 폭풍은 아주 드물어요(새김돌 250개에 1개꼴)
 for (const k in RUNE) GOODS['rn_' + k] = { n: `${RUNE[k][0]} 새김돌`, ic: 'look', d: `홈이 있는 장비에 넣어요 · ${Object.entries(RUNE[k][3]).map(([a, v]) => afxText(a, v, 'warden')).join(', ')}`, price: 40, rune: k };
 // 새김 말씀: 순서대로 홈을 다 채우면(홈 수 = 돌 수). w: 붙는 부위(W 무기·보조, A 방어구, J 장신구)
@@ -16,7 +16,9 @@ const RWORD = [
   { id: 'luck', n: '행운 말씀', seq: ['star', 'leaf', 'star'], w: 'J', lv: 15, fx: { find: 40, crit: 4 } },
   { id: 'abyss', n: '굴 말씀', seq: ['deep', 'fire', 'deep'], w: 'W', lv: 20, fx: { dmgp: 35, lifek: 4, crit: 6, res: 10 } },
   { id: 'shade', n: '그림자 말씀', seq: ['deep', 'iron'], w: 'A', lv: 10, fx: { ac: 25, res: 20, thorn: 15 } },
-  { id: 'whisper', n: '속삭임 말씀', seq: ['deep', 'star'], w: 'J', lv: 10, fx: { find: 30, crit: 5, lifek: 2 } }];
+  { id: 'whisper', n: '속삭임 말씀', seq: ['deep', 'star'], w: 'J', lv: 10, fx: { find: 30, crit: 5, lifek: 2 } },
+  { id: 'zenith', n: '꼭대기 말씀', seq: ['spire', 'sky', 'spire'], w: 'W', lv: 25, fx: { aspd: 20, dmgp: 25, windk: 4 } },
+  { id: 'updraft', n: '오름바람 말씀', seq: ['spire', 'leaf'], w: 'A', lv: 12, fx: { move: 15, hp: 50, res: 10 } }];
 const RW_SLOT = s => s === 'weapon' || s === 'off' ? 'W' : s === 'ring' || s === 'amulet' || s === 'ear' ? 'J' : 'A';
 // 드롭 때 홈 내기(보통·손본, 18%)
 function runeHoles(it) { if (!it || it.g || it.u || it.set || it.r > 1 || Math.random() > .18) return it; const s = BASE[it.b].s, mx = s === 'weapon' || s === 'armor' || s === 'off' ? 3 : s === 'sail' ? 1 : 2; it.so = Array(ri(1, mx)).fill(null); return it; }

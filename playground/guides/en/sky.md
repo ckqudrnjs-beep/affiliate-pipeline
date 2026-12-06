@@ -62,6 +62,18 @@ Whatever class you pick, don't starve Vitality on the way through the first seve
 - **Howl**: a foe that screams when hit makes nearby foes faster for 4 seconds.
 - **New elites**: Splitting (light green) splits into two small foes when it falls. Ember-clad (orange) leaves fire on the ground for 3.5 seconds.
 - **Boss phases**: below half life a boss calls adds and speeds up. Below a quarter it fires a ring of wind shots every 5 seconds.
+- **Chapter boss signatures**: every chapter boss has a move only it uses; below a quarter life (phase 3) it uses it more often and the arena changes. A warning circle shows first, and standing in the colored puddles it leaves hurts. Ch1 Seed Storm (seeds land around you one by one) · Ch2 Spinning Sails (a line of blades, two in phase 3) · Ch3 Anchor Drop (big circle, water lingers) · Ch4 Root Line (a line of roots toward you) · Ch5 Lightning Rods (while three rods stand the boss takes 75% less damage, so break them first) · Ch6 Water Spouts (in phase 3 the arena edge crumbles, so get to the middle) · Ch7 First Wind Shove (shoves you far away if you are close).
+
+## Linked synergies
+Besides +3.5% damage per point in other skills of the same branch, every class has **3 links that cross branches**: points you put into the first skill grow one property of the second (gear bonuses don't count). The skill window shows them as ⇠ (receives) and ⇢ (gives).
+
+| Class | Links |
+|---|---|
+| Shieldkeeper | War Cry → Shield Bash damage +5%/pt · Stand Firm → Sweep area +3%/pt · Pierce → Wind Banner damage +6%/pt |
+| Windcaller | Gust → Whirlwind duration +4%/pt · Lightning Bolt → Chain Lightning +1 bounce per 4 pts · Fog Veil → Gust area +3%/pt |
+| Wandering Blade | Wind Cutter → Blade Wind Spin area +3%/pt · Expose Weakness → Shadow Slash +1 target per 4 pts · Parry → Wind Cutter length +4%/pt |
+| Trapper | Throw Net → Set Trap damage +6%/pt · Piercing Arrow → Arrow Rain area +3%/pt · Retreat Shot → Call Hawk duration +5%/pt |
+| Bellringer | Clang → Toll Wave area +3%/pt · Great Bell Strike → Resound damage +5%/pt · Echo Clone → Bell Shroud duration +4%/pt |
 
 ## Skill tree and capstones
 
@@ -103,6 +115,11 @@ After the ending (the Chapter 7 boss), climb it from 「Endless Wind Tower」 at
 - The 「Wind Tower (week)」 ranking restarts every Monday (KST).
 - Floor 10 gives **Towerkeeper Gold Wings**, floor 25 **Storm Tower Violet Wings**.
 
+
+**This week's winds**: every Monday (KST) two winds are picked, and everyone climbs the same tower that week. They come from Volatile foes, Elite gale, Raging gale, Swift foes, Horde, Thick hides (foe life +40%), Winded foes (life -20%, 2 more foes) and Shard wind (double shards). They're shown in the Endless Wind Tower part of the Pinwheel Beacon window.
+
+**Tower-only rewards**: a **Spire Rune** every 5 floors (attack speed +5%, move +4%, Wind on kill +2) and a Famed item with a guaranteed power affix (✦) every 10 floors. Spire rune words: Zenith (weapon, Spire·Sky·Spire, Lv 25: attack speed +20%, damage +25%, Wind on kill +4) and Updraft (armor, Spire·Leaf, Lv 12: move +15%, life +50, resist +10%).
+
 ## Sky Codex and account-wide bonuses
 
 Open it with K (or 📖 Sky Codex in the menu). It merges every class save on this device, and what you collect gives a small bonus to **every character**. Finishing one class gives you a reason to raise another.
@@ -141,6 +158,31 @@ Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls
 
 Gear you keep wearing unlocks a hidden option after you defeat enough enemies in it, and the forge can reroll one random option for gold. In the long run, picking one weapon you like and growing it is the surest way to get strong. When your bag fills up with junk, the forge's bulk salvage and the 🔒 lock let you clear it out without losing the pieces you want to keep.
 
+### Damage types and resistances
+Damage comes in four types: **Physical, Fire, Lightning and Wind**. Basic attacks are Physical; each skill branch has a fixed type (shown as "Element" in the skill window). Arc lightning is Lightning and Wind burst is Wind.
+
+| Class | Branch 1 | Branch 2 | Branch 3 |
+|---|---|---|---|
+| Shieldkeeper | Physical | Physical | Wind |
+| Wandering Blade | Physical | Wind | Physical |
+| Windcaller | Wind | Lightning | Wind |
+| Trapper | Physical | Fire | Physical |
+| Bellringer | Wind | Lightning | Fire |
+
+Foes in each chapter resist some types and are weak to others (you're told once when you arrive). Hitting a weakness pops an orange "weakness!"; a resisted hit shows a grey "Resists".
+
+| Chapter | Resists | Weak to |
+|---|---|---|
+| 1 | none | none |
+| 2 | Wind 25% | Fire 20% |
+| 3 | Fire 25% | Lightning 25% |
+| 4 | Physical 20% | Fire 30% |
+| 5 | Lightning 45%, Wind 15% | Physical 15% |
+| 6 | Physical 25% | Wind 20% |
+| 7 | Wind 40% | Lightning 25% |
+
+30% of elites resist one type by an extra 40%. Weapons and jewelry can roll **"○ damage +8-20%"** to boost skills and basic attacks of that type, so each chapter asks which branch to grow and which affixes to collect.
+
 ### Power affixes (✦)
 Every Legendary item, and 5% of Famed items, carries one **power affix that changes how skills behave** (orange ✦ line).
 - Arc: skill crits have a 20-30% chance to arc lightning to 2 nearby foes (50% damage).
@@ -150,6 +192,20 @@ Every Legendary item, and 5% of Famed items, carries one **power affix that chan
 - Double finisher: your 3-hit finisher strikes twice.
 
 **Focus (✦ “Skill” +N)**: every Legendary item picks one of your class skills, gives it +2 (+3 if it requires level 20+) and changes that skill: Cooldown -40% / always casts once more (45% power) / costs no Wind / crits always arc lightning / Damage +40%. The same item picks a different skill for each class. You need at least 1 point in that skill for it to apply.
+
+### Dream items (✸)
+Eight hand-made Legendaries that change how you play rather than your numbers. They drop **only from the last floor of Dark Hollow Depth 8+** (Depth 8 10%, 9 15%, 10 25%). The Sky Codex lists which ones you've found. Requires level 40.
+
+| Name | Slot | What it changes |
+|---|---|---|
+| Undying Ember | Ring | All damage becomes Fire |
+| Thunderheart Pendant | Amulet | All damage becomes Lightning; crits always arc |
+| Whirlwind Boots | Boots | Every kill sets off a wind burst |
+| Twice-Ringing Earring | Earring | Every skill casts once more (45%); cooldowns +30% |
+| Glass Sky Helm | Helm | Damage +80%; max life halved |
+| Ebb Tide Belt | Belt | Almost no cooldowns; 2.5× Wind cost |
+| Red Moon Gloves | Gloves | Heal for 4% of damage dealt |
+| Ring of Two Skies | Ring | All skills +2; no crits |
 
 ### Drop odds
 Each piece of gear that drops rolls its rarity once. Item find raises every non-Common tier, up to a cap per tier. The bottom of the Sky Codex (K) shows your current odds.
@@ -209,6 +265,8 @@ With no item selected, the bag shows "Auto-sell". It cycles Off → Common → C
 ## The seven chapters and the difficulty tiers
 The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. Village buildings differ in every chapter.
 
+Each chapter has its own **background music** (a warm pentatonic tune on Dandelion Isle, a bright major key in the Rusty Windmill Isles, a tense scale in the Thunder Nest, and so on). Skies always stay daytime; each chapter adds its own sunbeams and drifting bits (pollen, windmill leaves, sea mist, upside-down leaves, sparks, sand dust, wind streaks). When foes chase you or you're fighting, drums come in and the tempo rises; in front of a chapter boss it gets faster and deeper. Every village has one landmark of its own (a giant dandelion, a windmill tower, a lighthouse, an upside-down tree, a lightning-rod tower, an old bell tower, a ribboned wind pillar). Villages and islands also carry props found only in that chapter (a dandelion cart, grain sacks, harbor anchors, giant upside-down-forest mushrooms, storm lightning rods, sand-ruin bells, ribboned summit pillars and more). Skill hits burst with a different effect per damage type (physical, fire, lightning, wind).
+
 Seeing the ending unlocks the next difficulty tier, and beating the Chapter 7 boss on a tier unlocks the one after it. Enemies get much tougher, and in exchange experience, gold and the chance of good gear all go up.
 
 | Difficulty | Enemy life | Enemy damage | XP | Gold |
@@ -225,6 +283,13 @@ Enemy damage climbs far more slowly than enemy life. So when a new tier feels li
 Even on Normal, enemies get stronger chapter by chapter. Chapter 2 starts at enemy life ×1.15 and damage ×1.12, and Chapter 7 reaches life ×1.9 and damage ×1.62, with shorter attack gaps, bigger packs and more elites. When an enemy spots you, a red "!" pops over its head for a moment. Wearing Renowned (yellow) or better gear makes your character glow in that rarity's color. Each chapter also mixes in new foes modeled on its own creatures: Shooters that keep their distance and fire shots (three-way from Chapter 3), Tossers that throw rocks and leave marks on the ground, and Swollen creatures that rush you, flash red and burst. Kill a Swollen one while it flashes and it won't explode.
 
 Chapter bosses drop one Legendary at a time, favoring the ones you don't have yet: an amulet, a weapon for your class, or a piece of armor. Regular enemies and elites can very rarely drop Legendaries too.
+
+## Settings (≡ menu → ⚙️ Settings)
+- **Sound**: separate sliders for master volume, music & wind, and effects. Sound on/off is here too.
+- **Display**: text & button size (70–140%), graphics High/Low (Low renders at lower sharpness and skips sunbeams and drifting bits, so it runs faster), fullscreen ↔ windowed.
+- **Controls (PC)**: turn on WASD movement to walk with W, A, S, D (arrow keys always work). The skill window then moves from S to T. Click a key button for Bag, Character, Skills, Map, Quests, Board or Codex and press the new key; if the key is already used, the two swap. 1–4 skills, Q/R potions, Space roll and F talk stay the same.
+- **Saves**: 'Export to file' downloads every class's save as one file, and 'Import from file' loads that file on another device or browser. The game also copies your last save into two backup slots every 5 minutes and restores from them automatically if the main save gets damaged.
+- Settings are saved on this device. On phones the controls section is hidden.
 
 ## Daily routine and the tailwind
 - **Village Board**: three requests a day (finish all three for a Blessed Whetstone)
