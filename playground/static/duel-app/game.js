@@ -63,6 +63,15 @@
   let scene, camera, renderer, clock;
   let sunLight = null;
   let envMapCache = null;
+  let hemiLight = null, rimLights = [], composer = null, bloomPass = null;
+  // 맵별 밤 색: 하늘 지평선 빛·안개·바닥·조명
+  const NIGHT = {
+    dock:   { fog: 0x1b2340, floor: 0x5b6680, hemi: 0xb4c6ff, rimA: 0x38bdf8, rimB: 0xf472b6 },
+    court:  { fog: 0x2a1838, floor: 0x5f5870, hemi: 0xe0c3ff, rimA: 0xa78bfa, rimB: 0xfb4966 },
+    sky:    { fog: 0x14203f, floor: 0x58698c, hemi: 0xbfdbfe, rimA: 0x22d3ee, rimB: 0x818cf8 },
+    forest: { fog: 0x10261f, floor: 0x4c6658, hemi: 0xbbf7d0, rimA: 0x34d399, rimB: 0x22d3ee },
+    desert: { fog: 0x2e1a24, floor: 0x7a6152, hemi: 0xfed7aa, rimA: 0xfb923c, rimB: 0xc084fc }
+  };
   let viewW = window.innerWidth;
   let viewH = window.innerHeight;
   let texSet = null;
@@ -270,16 +279,18 @@
     renderer.shadowMap.type = THREE.BasicShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.0;
 
     clock = new THREE.Clock();
     texSet = window.GAME_ASSETS.createTextures();
 
     // Clean Three-Point Tactical Daylight + Rim Lighting (Baked Static Shadows = 60FPS!)
-    const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 1.15);
+    // 5락실 12/6 화면 퀄리티(BK '에셋 퀄리티 올릴 수 있나'): 하얗게 뜨던 낮 조명 → 밤 네온 조명(맵마다 색은 buildArena에서)
+    const hemi = new THREE.HemisphereLight(0xb4c6ff, 0x0b1020, 0.85);
+    hemiLight = hemi;
     scene.add(hemi);
 
-    const sun = new THREE.DirectionalLight(0xfffbeb, 1.4);
+    const sun = new THREE.DirectionalLight(0xc7d2fe, 1.05);
     sun.position.set(28, 48, 22);
     sun.castShadow = true;
     sun.shadow.mapSize.set(512, 512);
@@ -295,9 +306,13 @@
     sunLight = sun;
     scene.add(sun);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.38);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
     rimLight.position.set(-26, 20, -24);
     scene.add(rimLight);
+    const rimLight2 = new THREE.DirectionalLight(0xf472b6, 0.55);   // 반대쪽 분홍 테두리 빛
+    rimLight2.position.set(26, 14, 30);
+    scene.add(rimLight2);
+    rimLights = [rimLight, rimLight2];
 
     vfxGroup = new THREE.Group();
     vfxGroup.name = "VfxPoolRoot";
@@ -323,6 +338,7 @@
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(cfg.quality === "high" ? Math.min(window.devicePixelRatio || 1, 2) : 1);
       renderer.setSize(viewW, viewH);
+      if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(viewW, viewH); }
     });
   }
 
@@ -333,14 +349,23 @@
     renderer.setSize(viewW, viewH);
     renderer.shadowMap.enabled = isHigh;
     renderer.shadowMap.type = isHigh ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
-    renderer.toneMappingExposure = isHigh ? 1.15 : 1.1;
+    renderer.toneMappingExposure = isHigh ? 1.05 : 1.0;
 
-    if (isHigh) {
-      if (!envMapCache) envMapCache = window.GAME_ASSETS.createEnvironmentMap(renderer);
-      scene.environment = envMapCache;
-    } else {
-      scene.environment = null;
+    // 손에 든 총은 화질과 상관없이 금속 반사(반사가 없으면 금속이 새까맣게 보였음).
+    if (!envMapCache) envMapCache = window.GAME_ASSETS.createEnvironmentMap(renderer);
+    scene.environment = null;   // 반사 지도는 낮 하늘이라 장면 전체에 쓰면 밤 화면이 하얗게 뜸 → 총에만
+    if (weaponMesh) applyViewModelEnv(weaponMesh);
+
+    // 빛 번짐(네온이 번져 보이게): 고화질에서만(휴대폰·PC 같음). 60FPS 쾌적 모드는 그대로 가볍게.
+    const X = window.THREE_EXT || {};
+    if (isHigh && X.EffectComposer && !composer) {
+      composer = new X.EffectComposer(renderer);
+      composer.addPass(new X.RenderPass(scene, camera));
+      bloomPass = new X.UnrealBloomPass(new THREE.Vector2(Math.floor(viewW / 2), Math.floor(viewH / 2)), 0.75, 0.55, 0.82);
+      composer.addPass(bloomPass);
+      composer.addPass(new X.OutputPass());
     }
+    if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(viewW, viewH); }
 
     if (sunLight) {
       const targetSize = isHigh ? 1024 : 512;
@@ -363,12 +388,21 @@
     }
   }
 
+  function applyViewModelEnv(root) {
+    if (!envMapCache) return;
+    root.traverse(o => {
+      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of ms) if (m && m.isMeshStandardMaterial && !m.envMap) { m.envMap = envMapCache; m.envMapIntensity = 1.35; m.needsUpdate = true; }
+    });
+  }
+
   function buildWeaponViewModel(weaponId, accentHex) {
     if (weaponMesh) camera.remove(weaponMesh);
     const built = window.GAME_ASSETS.createWeaponModel(weaponId, accentHex);
     weaponMesh = built.group;
     weaponMuzzleLocal = built.muzzlePos;
     weaponMesh.position.set(0.24, -0.34, -0.44);
+    applyViewModelEnv(weaponMesh);
     equipAnim = 1.0;
     camera.add(weaponMesh);
   }
@@ -443,12 +477,16 @@
     resetVfxPools();
 
     // Procedural Gradient Sky Dome + Distant Stadium Skyline Silhouettes
-    scene.add(window.GAME_ASSETS.createSkyDome());
+    scene.add(window.GAME_ASSETS.createSkyDome(mapId));
+    const NC = NIGHT[mapId] || NIGHT.dock;
+    if (hemiLight) hemiLight.color.setHex(NC.hemi);
+    if (rimLights[0]) rimLights[0].color.setHex(NC.rimA);
+    if (rimLights[1]) rimLights[1].color.setHex(NC.rimB);
     scene.add(window.GAME_ASSETS.createArenaSkyline());
 
     // Fast Lambert Floor in 60FPS mode, PBR in High mode (Expanded 110x110 Arena!)
     const isHigh = cfg.quality === "high";
-    const floorTint = mapId === "forest" ? 0xdcfce7 : (mapId === "desert" ? 0xfef3c7 : 0xffffff);
+    const floorTint = NC.floor;
     const floorMat = isHigh
       ? new THREE.MeshStandardMaterial({ color: floorTint, map: texSet.floor, bumpMap: texSet.floorBump, bumpScale: 0.018, roughness: 0.65, metalness: 0.12 })
       : new THREE.MeshLambertMaterial({ color: floorTint, map: texSet.floor });
@@ -457,8 +495,7 @@
     floor.receiveShadow = isHigh;
     scene.add(floor);
 
-    const fogHex = mapId === "sky" ? 0xbae6fd : (mapId === "forest" ? 0xbbf7d0 : (mapId === "desert" ? 0xfde68a : 0x93c5fd));
-    scene.fog = new THREE.FogExp2(fogHex, mapId === "sky" ? 0.0026 : 0.0030);
+    scene.fog = new THREE.FogExp2(NC.fog, mapId === "sky" ? 0.0075 : 0.0085);
 
     // Tactical Court Markings, Spawn Pads & Center Duel Ring
     scene.add(window.GAME_ASSETS.createArenaFloorDetails(mapId));
@@ -746,7 +783,7 @@
     const col = new THREE.Color(color);
     const hsl = {};
     col.getHSL(hsl);
-    col.setHSL(hsl.h, Math.min(hsl.s, 0.24), Math.min(Math.max(hsl.l, 0.24), 0.58));
+    col.setHSL(hsl.h, Math.min(hsl.s, 0.24), Math.min(Math.max(hsl.l * 0.55, 0.13), 0.3));   // 밤 네온: 벽·엄폐물은 어둡게, 테두리 빛이 살아나게
 
     const isPillar = h <= 7.0 && Math.abs(w - d) < 0.85 && w <= 3.8 && h >= 2.8;
     const isCover = h <= 7.0;
@@ -757,11 +794,11 @@
           : new THREE.BoxGeometry(w, h, d));
     const mat = isHigh
       ? new THREE.MeshStandardMaterial({
-          color: col, map: isCover ? null : (tex || null),
+          color: col, map: isCover ? texSet.metal : (tex || null),
           bumpMap: isCover ? null : (isMetal ? texSet.metalBump : texSet.concreteBump), bumpScale: 0.015,
           roughness: isMetal ? 0.48 : 0.72, metalness: isMetal ? 0.35 : 0.1
         })
-      : new THREE.MeshLambertMaterial({ color: col, map: isCover ? null : (tex || null) });
+      : new THREE.MeshLambertMaterial({ color: col, map: isCover ? texSet.metal : (tex || null) });   // 엄폐물에도 패널 무늬
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
@@ -2783,7 +2820,7 @@
       expLight.intensity = Math.max(0, expLightLife / 0.42) ** 1.6 * 14;
     }
 
-    renderer.render(scene, camera);
+    if (composer && cfg.quality === "high") composer.render(); else renderer.render(scene, camera);
   }
 
   function updateFx(dt, c) {

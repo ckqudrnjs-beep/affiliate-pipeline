@@ -6,7 +6,7 @@
   <title>네온 듀얼 플레이 | 5락실</title>
   <meta name="robots" content="noindex" />
   <link rel="canonical" href="https://5raksil.com/games/duel" />
-  <link rel="stylesheet" href="styles.css?v=20261205_16" />
+  <link rel="stylesheet" href="styles.css?v=20261206_01" />
   <script type="importmap">
     {
       "imports": {
@@ -415,13 +415,17 @@
     import { GLTFLoader } from "./vendor/jsm/loaders/GLTFLoader.js";
     import { DRACOLoader } from "./vendor/jsm/loaders/DRACOLoader.js";
     import * as SkeletonUtils from "./vendor/jsm/utils/SkeletonUtils.js";
+    import { EffectComposer } from "./vendor/jsm/postprocessing/EffectComposer.js";
+    import { RenderPass } from "./vendor/jsm/postprocessing/RenderPass.js";
+    import { UnrealBloomPass } from "./vendor/jsm/postprocessing/UnrealBloomPass.js";
+    import { OutputPass } from "./vendor/jsm/postprocessing/OutputPass.js";
     window.THREE = THREE;
-    window.THREE_EXT = { GLTFLoader, DRACOLoader, SkeletonUtils };
+    window.THREE_EXT = { GLTFLoader, DRACOLoader, SkeletonUtils, EffectComposer, RenderPass, UnrealBloomPass, OutputPass };
     window.dispatchEvent(new Event("three-ready"));
   </script>
   <script src="./vendor/peerjs.min.js"></script>
-  <script defer src="assets.js?v=20261205_16"></script>
-  <script defer src="audio.js?v=20261205_16"></script>
-  <script defer src="game.js?v=20261205_16"></script>
+  <script defer src="assets.js?v=20261206_01"></script>
+  <script defer src="audio.js?v=20261206_01"></script>
+  <script defer src="game.js?v=20261206_01"></script>
 </body>
 </html>
