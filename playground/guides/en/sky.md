@@ -153,7 +153,7 @@ Press M or TAB to open the whole chapter map. It shows you, quest goals, foe pac
 
 ### Dark Hollow (dungeon)
 Each chapter has one **Dark Hollow** on the island farthest from town. The sign above it shows the recommended level (1 above that island's foes: about 7 in ch1, 20 in ch2, 30 in ch3, 39 in ch4, 48 in ch5, 56 in ch6, 63 in ch7). Stand at the mouth for 1.2 seconds to enter.
-- Inside it is dark and only the area around you is lit. There are 3 floors; survive 3 waves on each and a violet pillar appears. Deeper floors are tougher with more elites, and a nest keeper waits at the end of floor 3.
+- Inside, colors turn to cold faded stone and the screen edges darken. There are 3 floors; survive 3 waves on each and a violet pillar appears. Deeper floors are tougher with more elites, and a nest keeper waits at the end of floor 3.
 - Each floor gives gold and gear; clearing it gives **2 Famed-or-better items** and 2 runes. Loot left on the floor is collected when you step into the pillar.
 - A cleared hollow reopens after 8 minutes. If you fall, you return to the chapter and lose nothing.
 
