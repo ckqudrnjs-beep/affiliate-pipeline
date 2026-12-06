@@ -296,7 +296,12 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 - **Today's Island chest**, the **peddler** whose stock changes every day, and **Airship Errands**
 - When you come back after a break, a **tailwind** has built up. While it lasts you earn double XP, and it stores up to half of what you need for the next level. Missing days never costs you anything.
 
-Near the edge of an island you can shove enemies off into the clouds. The Shieldkeeper's Shield Bash and Sweeping Shove and the Windcaller's Gust are especially good at it. Enemies that fall leave almost nothing behind, though, so save it for emergencies.
+### Sky Toss
+Hit an enemy within 2.5 tiles of an island edge with your **three-hit finisher** and, whatever your class, it gets launched all the way off: it soars into the sky and spins down below the clouds. Hard shoves like the Shieldkeeper's Shield Bash and Sweeping Shove or the Windcaller's Gust do the same within 1.5 tiles of the edge. Big foes such as bosses and nest keepers, and flying enemies, can't be tossed.
+- **Distance**: shown like '☁ 120m!'. Over 80m it turns sky blue, over 140m gold, and over 200m pink with 'To the sky's edge!'. Elites fly farther.
+- **Streak**: toss another within 4 seconds for 'Off the island ×2, ×3…', and each one in a streak flies a little farther.
+- **Best**: each character keeps its longest toss; beat it and you'll see 'New record!'.
+- **Rewards**: tossed enemies give the same XP and loot as a normal kill (it lands at your feet), plus bonus gold for the distance.
 
 ## FAQ
 ### How do I send feedback?

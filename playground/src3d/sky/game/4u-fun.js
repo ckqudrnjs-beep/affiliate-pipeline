@@ -59,9 +59,9 @@ function funFinish(P, ax, ay, m, mult) { const C = CLASSES[P.cls], c = CLSC[P.cl
     const cx = m && !m.dead ? m.x : P.x + ax * 1.2, cy = m && !m.dead ? m.y : P.y + ay * 1.2; G.fx.push({ k: 'bellw', x: cx, y: cy, r: 2.1, t: 0, life: .4, c: '#e8d0ff' }, { k: 'dustring', x: cx, y: cy, r: 2, t: 0, life: .45 }); G.shake = Math.max(G.shake, 6.5); sfx('slam');
     for (const o of mobsIn(o => hyp(o.x - cx, o.y - cy) < 2.1 + o.r)) { const [d, cr] = rollDmg(P, o, (o === m ? 1.5 : .85) * mult); hitMob(o, d, cr, { kb: 3, stun: .55, fx: cx, fy: cy }); funExec(o); } funObjHit(cx, cy, 2); }
   else if (P.cls === 'trapper') { // 활: 세 갈래 화살
-    muzzleFx(P, ax, ay); sfx('shoot'); for (const a of [-.24, 0, .24]) { const ca = Math.cos(a), sa = Math.sin(a), vx = ax * ca - ay * sa, vy = ax * sa + ay * ca; G.proj.push({ k: 'arrow', x: P.x + vx * .4, y: P.y + vy * .4, vx: vx * 16, vy: vy * 16, life: .6, mult: .9 * mult, hit: new Set(), basic: 1, kb: 1.5 }); } }
+    muzzleFx(P, ax, ay); sfx('shoot'); for (const a of [-.24, 0, .24]) { const ca = Math.cos(a), sa = Math.sin(a), vx = ax * ca - ay * sa, vy = ax * sa + ay * ca; G.proj.push({ k: 'arrow', x: P.x + vx * .4, y: P.y + vy * .4, vx: vx * 16, vy: vy * 16, life: .6, mult: .9 * mult, hit: new Set(), basic: 1, kb: 1.5, fin: 1 }); } }
   else { // 바람술사: 꿰뚫는 큰 돌풍
-    muzzleFx(P, ax, ay); sfx('shoot'); G.proj.push({ k: 'wind', x: P.x + ax * .4, y: P.y + ay * .4, vx: ax * 11, vy: ay * 11, life: 1, mult: 1.45 * mult, hit: new Set(), basic: 1, pierce: 1, kb: 4, big: 1 }); }
+    muzzleFx(P, ax, ay); sfx('shoot'); G.proj.push({ k: 'wind', x: P.x + ax * .4, y: P.y + ay * .4, vx: ax * 11, vy: ay * 11, life: 1, mult: 1.45 * mult, hit: new Set(), basic: 1, pierce: 1, kb: 4, big: 1, fin: 1 }); }
   return !!C; }
 // ② 마무리 일격: 기본 공격에 맞은 적의 생명력이 12% 아래면 바로 쓰러뜨림(보스·둥지지기 빼고)
 function funExec(m) { if (!m || m.dead || m.hp <= 0 || m.D.big || m.D.mini || m.runner || m.hp > m.mhp * .12) return; const P = G.P;
