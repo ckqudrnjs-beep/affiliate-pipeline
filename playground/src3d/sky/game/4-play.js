@@ -27,7 +27,7 @@ function startGame(S) {
   const away = Math.max(0, Date.now() - (S.t || Date.now())) / 36e5; P.rested = Math.min(xpNeed(P.lv) * .5, (S.rested || 0) + away * xpNeed(P.lv) * .06);
   G = { Wd, P, mobs: [], proj: [], fx: [], txt: [], drops: [], areas: [], parts: [], t: 0, cam: [P.x, P.y], shake: 0, packs: [], msg: [], hitstop: 0, flash: 0, cut: null };
   calc(P); P.hp = P.mhp; P.wind = P.mwind; autoSlots(P);
-  dailyStart(); spawnAll(); restNote(S); if (Wd.ch === 1 && !S.q.q1 || Wd.ch === 2 && !S.q.q8 || Wd.ch === 3 && !S.q.q13 || CHX[Wd.ch] && Wd.ch < 8 && !S.q[CHX[Wd.ch].qid[0]]) setTimeout(() => talk('chief', true), 1500); boardCheck();
+  dailyStart(); spawnAll(); restNote(S); if (Wd.ch === 1 && !S.q.q1 || Wd.ch === 2 && !S.q.q8 || Wd.ch === 3 && !S.q.q13 || CHX[Wd.ch] && Wd.ch < 8 && !S.q[CHX[Wd.ch].qid[0]]) setTimeout(() => talk('chief', true), 2100); boardCheck();
   return G;
 }
 function snap() { const P = G.P, S = {}; for (const k of ['v', 'ch', 'cls', 'seed', 'lv', 'xp', 'sp', 'pts', 'skp', 'sk', 'fork', 'fork2', 'slots', 'eq', 'inv', 'gold', 'q', 'flags', 'board', 'shd', 'kills', 'rested', 'play', 'codex', 'daily', 'errand', 'shopD', 'stash', 'diff', 'roam', 'lost', 'lostX']) S[k] = P[k]; S.t = Date.now(); S.uid = UID; S.lang = LANG; return S; }
@@ -248,7 +248,7 @@ function castSkill(i) {
 function castUlt() {
   const P = G.P, U = ULT[P.cls]; if (P.lv < U.req || (P.cds.ult || 0) > 0 || P.dead) return; P.cds.ult = U.cd;
   const t = nearestMob(P.x, P.y, 8); if (t && !P.aimLock) aimAt(P, t); const [fx, fy] = facingW(P), mult = 3.2 * (1 + P.lv * .04);
-  G.cut = { s: U.name, boss: 1, t: 0, c: P.cls === 'warden' ? '#ffcf7a' : CLASSES[P.cls].col }; G.flash = .18; sfx('lvl'); castGlyph(P, { cd: 99 }); castGlyph(P, { cd: 99 });
+  cutIn({ who: 'hero', title: U.name, sub: CLASSES[P.cls].name + ' 궁극기', c0: 1, col: P.cls === 'warden' ? '#ffcf7a' : CLASSES[P.cls].col, dur: 1.05, freeze: .4 }); G.flash = .18; sfx('lvl'); castGlyph(P, { cd: 99 }); castGlyph(P, { cd: 99 });
   if (ULTF[P.cls]) return ULTF[P.cls](P, t, fx, fy, mult);
   if (P.cls === 'warden') { P.an = 'cast'; P.at = 0; P.atkDur = .5; P.jump = .48; P.inv0 = .7;
     G.areas.push({ k: 'delay', t: -.46, fn: () => { G.shake = 14; G.hitstop = .12; G.flash = .3; sfx('slam');
@@ -282,7 +282,7 @@ function resolveBasic(m) {
 function update(dt) {
   const P = G.P; G.t += dt; P.play += dt; tutTick(); fnTick();
   if ((G.dck = (G.dck || 0) - dt) <= 0) { G.dck = 5; dailyCheck(); }
-  G.flash = Math.max(0, G.flash - dt); if (G.cut) { const fight = G.t - (G.fightT || -9) < 1.2; if (fight && G.cut.t < .05 && !G.cut.boss) { G.cut.wait = (G.cut.wait || 0) + dt; if (G.cut.wait > 6) G.cut.t += dt; } else G.cut.t += dt; if (G.cut.t > 1.3) G.cut = null; } // 싸우는 중엔 큰 알림 띠를 싸움이 끝날 때까지 미룬다(최대 6초, 2026-12-06)
+  G.flash = Math.max(0, G.flash - dt); if (G.trans && (G.trans.t += dt) > 1.2) G.trans = null; cutInTick(dt); if (G.cut) { const fight = G.t - (G.fightT || -9) < 1.2; if (fight && G.cut.t < .05 && !G.cut.boss) { G.cut.wait = (G.cut.wait || 0) + dt; if (G.cut.wait > 6) G.cut.t += dt; } else G.cut.t += dt; if (G.cut.t > 1.3) G.cut = null; } // 싸우는 중엔 큰 알림 띠를 싸움이 끝날 때까지 미룬다(최대 6초, 2026-12-06)
   for (const p of G.parts) { p.t += dt * (G.hitstop > 0 ? .25 : 1); }
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
   for (const p of G.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= (p.k === 'puff' || p.k === 'leaf' ? 260 : 700) * dt; if (p.z < 0) { p.z = 0; p.vz *= -.3; p.vx *= .6; p.vy *= .6; } const f = p.k === 'puff' || p.k === 'leaf' ? Math.exp(-dt * 3) : Math.exp(-dt * 1.5); p.vx *= f; p.vy *= f; }
