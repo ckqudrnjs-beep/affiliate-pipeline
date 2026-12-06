@@ -976,3 +976,19 @@ body.nd-mobile .w-slot .ws-name { font-size: 0.46rem; }
 /* 12/6 BK '오른손으로 시점+발사 같이 하기 어렵다': 스틱 위 왼손 발사(누른 채 끌면 이동). 오른쪽 발사는 그대로 */
 #m-btn-fire2 { display: none; }
 body.nd-mobile #m-btn-fire2 { display: grid; place-items: center; left: 30px; bottom: 150px; width: 72px; height: 72px; background: rgba(251, 73, 102, 0.45); border-color: rgba(253, 164, 175, 0.9); }
+
+/* 12/6 내 캐릭터 꾸미기 */
+.av-note { font-weight: 500; color: var(--muted); opacity: 0.85; margin-left: 4px; }
+.av-wrap { display: flex; gap: 10px; align-items: flex-start; }
+#av-preview { flex: 0 0 auto; width: 200px; height: 260px; border-radius: 10px; background: linear-gradient(180deg, #d7dee7, #b9c3cf); }
+.av-rows { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.av-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.av-row > b { flex: 0 0 52px; font-size: 0.74rem; color: var(--muted); font-weight: 700; }
+.av-row .opt-btn { flex: 0 0 auto; padding: 5px 8px; font-size: 0.74rem; }
+.av-sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); cursor: pointer; padding: 0; }
+.av-sw.active { border-color: #fff; box-shadow: 0 0 0 2px var(--ally); }
+@media (max-width: 720px), (max-height: 520px) {
+  #av-preview { width: 120px; height: 156px; }
+  .av-row > b { flex-basis: 44px; }
+}
+.av-card { grid-column: 1 / -1; }

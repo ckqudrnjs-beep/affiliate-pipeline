@@ -2028,14 +2028,85 @@ window.GAME_ASSETS = (() => {
   }
 
   // 12/6 BK '단순하지만 깔끔한 캐릭터, 앞으로 스킨을 일관되게': 기본 마네킹 한 벌(Quaternius Universal Animation Library, CC0)
-  // 스킨 = 몸 색(main) + 관절 색(joints, 기본은 팀색). 새 스킨은 CHAR_SKINS에 한 줄만 더하면 됨.
-  const CHAR_SKINS = {
-    ninja:   { main: 0x3b4048 },   // 차콜
-    vanguard:{ main: 0xb5a684 },   // 샌드
-    phantom: { main: 0xdde1e6 }    // 화이트
-  };
+  const CHAR_SKINS = { bot: { main: 0x8d949c } };   // AI 봇 = 기본 회색 마네킹
   const TEAM_JOINT = { ally: 0x2f7fc0, enemy: 0xc23a4c };
   const ARM_TRACK = /^DEF-(shoulder|upper_arm|forearm|hand|f_|thumb)/;
+
+  // 12/6 BK '로블록스 프로필 꾸미기처럼 상대에게도 보이게': 같은 마네킹 몸 + 몸 색 + 소품(모자·얼굴·등) + 소품 색.
+  // 관절은 늘 팀색(적·아군 구분). 아바타는 "몸.모자.얼굴.등.소품색" 숫자 문자열로 저장·전송.
+  const AVATAR = {
+    colors: [0x3b4048, 0xb5a684, 0xdde1e6, 0x6b7353, 0x6f7b88, 0x6d5847, 0x3f6f6c, 0xb38f3a],
+    colorNames: ["차콜", "샌드", "화이트", "올리브", "슬레이트", "모카", "틸", "머스타드"],
+    hats: ["none", "cap", "helmet", "beanie", "headset"],
+    hatNames: ["없음", "캡", "헬멧", "비니", "헤드셋"],
+    faces: ["none", "goggles", "visor", "mask"],
+    faceNames: ["없음", "고글", "바이저", "마스크"],
+    backs: ["none", "pack"],
+    backNames: ["없음", "배낭"],
+    accents: [0x2c3038, 0x58613f, 0xa58c63, 0xe6e8eb, 0xd9792b, 0xd8b53a],
+    accentNames: ["검정", "카키", "탄", "흰색", "주황", "노랑"]
+  };
+  const LEGACY_SKIN = { ninja: "0.0.0.0.0", vanguard: "1.0.0.0.0", phantom: "2.0.0.0.0" };
+  function parseAvatar(v) {
+    if (LEGACY_SKIN[v]) v = LEGACY_SKIN[v];
+    const p = String(v || "").split(".").map(n => parseInt(n, 10));
+    const lim = [AVATAR.colors, AVATAR.hats, AVATAR.faces, AVATAR.backs, AVATAR.accents];
+    const o = lim.map((arr, i) => (Number.isInteger(p[i]) && p[i] >= 0 && p[i] < arr.length ? p[i] : 0));
+    return { c: o[0], h: o[1], f: o[2], b: o[3], a: o[4], str: o.join(".") };
+  }
+
+  // 소품: 쉬어 있는 자세(기본 자세)의 세계 좌표로 만든 뒤 뼈에 붙임(뼈를 따라 움직임)
+  function addAvatarParts(model, av) {
+    const head = model.getObjectByName("DEF-head");
+    const chest = model.getObjectByName("DEF-spine003");
+    if (!head) return;
+    model.updateMatrixWorld(true);
+    const acc = getMat(`av_acc_${av.a}`, () => new THREE.MeshStandardMaterial({ color: AVATAR.accents[av.a], roughness: 0.6, metalness: 0.08 }));
+    const dark = getMat("av_dark", () => new THREE.MeshStandardMaterial({ color: 0x1d2128, roughness: 0.55, metalness: 0.1 }));
+    const glass = getMat("av_glass", () => new THREE.MeshStandardMaterial({ color: 0x1a2a3a, roughness: 0.12, metalness: 0.6 }));
+    const parts = [];
+    const put = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, bone = head) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz);
+      m.castShadow = true;
+      parts.push([m, bone]);
+      return m;
+    };
+    const dome = getGeo("av_dome", () => new THREE.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2));
+    const cyl = getGeo("av_cyl", () => new THREE.CylinderGeometry(1, 1, 1, 20));
+    const ring = (key, t0, len) => getGeo(key, () => new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, t0, len));
+    // 머리: 가운데 (0, 1.69, -0.005), 반폭 x .087, 앞 z .118, 뒤 z -.128, 정수리 y 1.829
+    const hat = AVATAR.hats[av.h];
+    if (hat === "cap") {
+      put(dome, acc, 0, 1.735, -0.008, 0.098, 0.1, 0.13);
+      put(cyl, acc, 0, 1.738, 0.11, 0.085, 0.012, 0.075);
+    } else if (hat === "helmet") {
+      put(dome, acc, 0, 1.70, -0.008, 0.112, 0.145, 0.148);
+      put(ring("av_rim", 0, Math.PI * 2), dark, 0, 1.705, -0.008, 0.114, 0.022, 0.15);
+    } else if (hat === "beanie") {
+      put(dome, acc, 0, 1.725, -0.01, 0.1, 0.13, 0.135);
+      put(ring("av_rim", 0, Math.PI * 2), acc, 0, 1.735, -0.01, 0.103, 0.04, 0.138);
+    } else if (hat === "headset") {
+      put(getGeo("av_band", () => new THREE.TorusGeometry(1, 0.08, 8, 24, Math.PI)), dark, 0, 1.70, -0.005, 0.1, 0.135, 0.1, 0, 0, 0);
+      put(cyl, acc, 0.093, 1.68, -0.005, 0.042, 0.03, 0.05, 0, 0, Math.PI / 2);
+      put(cyl, acc, -0.093, 1.68, -0.005, 0.042, 0.03, 0.05, 0, 0, Math.PI / 2);
+    }
+    const face = AVATAR.faces[av.f];
+    if (face === "goggles") {
+      put(ring("av_band_r", 0, Math.PI * 2), dark, 0, 1.705, -0.006, 0.094, 0.025, 0.128);
+      put(cyl, glass, 0.038, 1.708, 0.113, 0.032, 0.03, 0.032, Math.PI / 2, 0, 0);
+      put(cyl, glass, -0.038, 1.708, 0.113, 0.032, 0.03, 0.032, Math.PI / 2, 0, 0);
+    } else if (face === "visor") {
+      put(ring("av_visor", -Math.PI * 0.42, Math.PI * 0.84), glass, 0, 1.70, -0.006, 0.1, 0.06, 0.134);
+    } else if (face === "mask") {
+      put(ring("av_mask", -Math.PI * 0.4, Math.PI * 0.8), acc, 0, 1.625, -0.006, 0.096, 0.07, 0.128);
+    }
+    if (AVATAR.backs[av.b] === "pack" && chest) {
+      put(getGeo("av_box", () => new THREE.BoxGeometry(1, 1, 1)), acc, 0, 1.25, -0.215, 0.25, 0.3, 0.11, 0, 0, 0, chest);
+      put(getGeo("av_box", () => new THREE.BoxGeometry(1, 1, 1)), dark, 0, 1.11, -0.215, 0.23, 0.05, 0.1, 0, 0, 0, chest);
+    }
+    for (const [m, bone] of parts) { model.add(m); m.updateMatrixWorld(true); bone.attach(m); }
+  }
 
   let CHAR_GLTF = null;
   let CHAR_LOADING = null;
@@ -2072,14 +2143,17 @@ window.GAME_ASSETS = (() => {
     group.add(model);   // 모델이 +Z를 봄 = 그룹 앞쪽
 
     const glowCol = team === "ally" ? 0x38bdf8 : 0xfb4966;
-    const sk = CHAR_SKINS[skin] || CHAR_SKINS.ninja;
-    const mainMat = getMat(`char_main_${skin}`, () => new THREE.MeshStandardMaterial({ color: sk.main, roughness: 0.62, metalness: 0.05 }));
-    const jointMat = getMat(`char_joint_${skin}_${team}`, () => new THREE.MeshStandardMaterial({ color: sk.joints || TEAM_JOINT[team] || TEAM_JOINT.enemy, roughness: 0.5, metalness: 0.05 }));
+    // skin: "bot" = AI 회색 마네킹, 그 밖엔 아바타 문자열(예전 ninja/vanguard/phantom 도 받음)
+    const av = skin === "bot" ? null : parseAvatar(skin);
+    const bodyCol = av ? AVATAR.colors[av.c] : CHAR_SKINS.bot.main;
+    const mainMat = getMat(`char_main_${bodyCol}`, () => new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.62, metalness: 0.05 }));
+    const jointMat = getMat(`char_joint_${team}`, () => new THREE.MeshStandardMaterial({ color: TEAM_JOINT[team] || TEAM_JOINT.enemy, roughness: 0.5, metalness: 0.05 }));
     model.traverse(obj => {
       if (!obj.isMesh) return;
       obj.castShadow = true;
       obj.material = /joint/i.test(obj.material?.name || "") ? jointMat : mainMat;
     });
+    if (av) addAvatarParts(model, av);
 
     const ring = new THREE.Mesh(
       getGeo("rig_ring", () => new THREE.RingGeometry(0.42, 0.56, 20)),
@@ -2113,7 +2187,7 @@ window.GAME_ASSETS = (() => {
     const clip = n => CHAR_GLTF.animations.find(a => a.name === n);
     const mixer = new THREE.AnimationMixer(model);
     const actions = { current: "idle" };
-    const map = { idle: "Idle_Loop", walk: "Walk_Loop", run: "Jog_Fwd_Loop", crouch: "Crouch_Idle_Loop", crouchWalk: "Crouch_Fwd_Loop" };
+    const map = { idle: "Idle_Loop", walk: "Walk_Loop", run: "Jog_Fwd_Loop", crouch: "Crouch_Idle_Loop", crouchWalk: "Crouch_Fwd_Loop", jump: "Jump_Loop" };
     for (const k in map) {
       const c = clip(map[k]);
       if (c) actions[k] = mixer.clipAction(c);
@@ -2123,6 +2197,26 @@ window.GAME_ASSETS = (() => {
     if (!actions.crouch) actions.crouch = actions.idle;
     if (!actions.crouchWalk) actions.crouchWalk = actions.walk;
     actions.idle.play();
+    // 한 번만 도는 동작: 맞았을 때 움찔(다른 동작과 섞임), 쓰러질 때
+    const hitClip = clip("Hit_Chest"), deathClip = clip("Death01");
+    const hitAct = hitClip ? mixer.clipAction(hitClip) : null;
+    const deathAct = deathClip ? mixer.clipAction(deathClip) : null;
+    if (hitAct) { hitAct.setLoop(THREE.LoopOnce, 1); hitAct.clampWhenFinished = false; }
+    if (deathAct) { deathAct.setLoop(THREE.LoopOnce, 1); deathAct.clampWhenFinished = true; }
+    let dead = false;
+    function playHit() {
+      if (!hitAct || dead) return;
+      hitAct.reset(); hitAct.setEffectiveWeight(0.7); hitAct.fadeIn(0.04).play();
+      hitAct.fadeOut(0.3);
+    }
+    function playDeath() {
+      if (!deathAct || dead) return false;
+      dead = true;
+      for (const k of ["idle", "walk", "run", "crouch", "crouchWalk", "jump"]) actions[k]?.fadeOut(0.15);
+      deathAct.reset().fadeIn(0.12).play();
+      weaponAnchor.visible = false;
+      return true;
+    }
 
     const byName = n => model.getObjectByName(n);
     const rightArmBone = byName("DEF-upper_armR");
@@ -2161,6 +2255,7 @@ window.GAME_ASSETS = (() => {
     const _v = new THREE.Vector3();
     let holdW = 1;
     function postAnimate(dt, gunVisible, kick) {
+      if (dead) { weaponAnchor.visible = false; return; }
       holdW += ((gunVisible ? 1 : 0) - holdW) * Math.min(1, dt * 10);
       if (holdW > 0.01) for (const [b, q] of armPose) b.quaternion.slerp(q, holdW);
       if (handR) {
@@ -2186,6 +2281,9 @@ window.GAME_ASSETS = (() => {
       actions,
       hasCrouchAnim: true,
       postAnimate,
+      playHit,
+      playDeath,
+      isDead: () => dead,
       head: headHit,
       torso: bodyHit,
       legs: bodyHit
@@ -2285,6 +2383,8 @@ window.GAME_ASSETS = (() => {
     preloadGunModels,
     cloneGunModel,
     createRiggedSoldierMesh,
+    AVATAR,
+    parseAvatar,
     loadCompressedGLB,
     createSkyDome,
     createArenaSkyline,

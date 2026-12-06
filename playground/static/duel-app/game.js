@@ -41,7 +41,7 @@
     mode: "1v1",
     map: "dock",
     diff: "veteran",
-    skin: "ninja",
+    skin: (() => { try { return localStorage.getItem("neon_duel_avatar_v1") || "0.0.0.0.0"; } catch (e) { return "0.0.0.0.0"; } })(),
     primary: "pulse",
     secondary: "pistol",
     melee: "katana",
@@ -989,10 +989,11 @@
     jumpPads.push({ x, z, ring });
   }
 
-  function createBotMesh(team) {
-    // 12/6: 모든 스킨이 같은 기본 마네킹(Mannequin.glb)에 색만 다르게. 못 받았을 때만 예전 모델
-    const rigged = window.GAME_ASSETS.createRiggedSoldierMesh(team, cfg.skin);
-    const built = rigged || window.GAME_ASSETS.createOperatorMesh(team, cfg.skin);
+  // 12/6 BK: AI는 기본 마네킹(회색), 사람은 각자 고른 프로필 캐릭터로 보임
+  const safeSkin = v => window.GAME_ASSETS.parseAvatar(v).str;
+  function createBotMesh(team, skin = "bot") {
+    const rigged = window.GAME_ASSETS.createRiggedSoldierMesh(team, skin);
+    const built = rigged || window.GAME_ASSETS.createOperatorMesh(team, skin === "bot" ? "vanguard" : skin);
     scene.add(built.group);
     return built;
   }
@@ -1059,7 +1060,7 @@
 
       net.roster.forEach(r => {
         if (r.id === net.myId) return;
-        const m = createBotMesh(r.team);
+        const m = createBotMesh(r.team, safeSkin(r.skin));
         const rz = r.team === "ally" ? 38 : -38;
         const rx = r.slot >= 2 ? 6 : -6;
         m.group.position.set(rx, 0, rz);
@@ -1279,6 +1280,12 @@
       applyCrouchPose(rp.mesh, rp.crouchAmt, !rp.mesh.hasCrouchAnim);
       // 12/6: 상대 사람도 봇과 같은 동작(서기·걷기·뛰기·앉기) — 예전엔 동작이 안 돌아 굳은 자세였음
       const m = rp.mesh;
+      if (rp.dyingT > 0) {
+        rp.dyingT -= dt;
+        m.mixer?.update(dt);
+        if (rp.dyingT <= 0 && !rp.alive) m.group.visible = false;
+        continue;
+      }
       if (m.mixer && m.actions && dt > 0) {
         if (!rp._lastPos) rp._lastPos = rp.pos.clone();
         const spd = Math.hypot(rp.pos.x - rp._lastPos.x, rp.pos.z - rp._lastPos.z) / dt;
@@ -2084,6 +2091,7 @@
     }
     bot.hp -= dmg;
     bot.hitFlinch = 1.0;
+    bot.mesh.playHit?.();
 
     if (attackerName === "YOU") {
       showPlayerHitFeedback(dmg, isHead);
@@ -2092,7 +2100,9 @@
     if (bot.hp <= 0) {
       bot.hp = 0;
       bot.alive = false;
-      bot.mesh.group.visible = false;
+      // 12/6: 쓰러지는 동작을 1.6초 보여 준 뒤 사라짐(동작 없는 모델은 바로 사라짐)
+      if (bot.mesh.playDeath?.()) bot.dyingT = 1.6;
+      else bot.mesh.group.visible = false;
       addKillFeed(attackerName, bot.name, bot.team === "enemy");
       if (attackerName === "YOU") {
         showElimBanner(bot.name, isHead);
@@ -2338,7 +2348,14 @@
     const dCfg = DIFF_CFG[cfg.diff];
 
     bots.forEach(bot => {
-      if (!bot.alive) return;
+      if (!bot.alive) {
+        if (bot.dyingT > 0) {
+          bot.dyingT -= dt;
+          bot.mesh.mixer?.update(dt);
+          if (bot.dyingT <= 0) bot.mesh.group.visible = false;
+        }
+        return;
+      }
 
       // Pick nearest opposing target
       const targets = bot.team === "enemy"
@@ -2555,7 +2572,7 @@
         const isActuallyMoving = !isFrozen && movedDist > 0.004;
         // 12/6: 앞으로 빨리 갈 때는 뛰기, 옆·뒤로는 걷기(뒤로는 거꾸로 재생), 옆걸음은 하체를 움직이는 쪽으로 돌림
         const low = bot.mesh.hasCrouchAnim && ((bot.crouchAmt || 0) > 0.5 || bot.slideTimer > 0);
-        const nextAnim = low ? (isActuallyMoving ? "crouchWalk" : "crouch")
+        const nextAnim = (bot.mesh.actions.jump && airborne && !isFrozen) ? "jump" : low ? (isActuallyMoving ? "crouchWalk" : "crouch")
           : (!isActuallyMoving ? "idle" : ((bot.slideTimer > 0 || (fwdC > 0.6 && spd > 6)) ? "run" : "walk"));
         const walkAct = bot.mesh.actions.walk;
         if (walkAct) walkAct.timeScale = fwdC < -0.4 ? -1 : 1;
@@ -2717,7 +2734,7 @@
   window.__ndInMatch = () => inMatch;
 
   // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
-  if (location.hash.includes("nddebug")) window.__nd = { player, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; } };
+  if (location.hash.includes("nddebug")) window.__nd = { player, netState: net, rp: () => remotePlayers, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; } };
 
   function animate() {
     requestAnimationFrame(animate);
@@ -3248,7 +3265,7 @@
     } else if (msg.type === "roster") {
       // 5락실: 다른 사람이 보낸 명단은 모양을 확인하고 이름을 자른다(사이트와 같은 주소라 글자 주입 차단)
       if (!Array.isArray(msg.roster)) return;
-      net.roster = msg.roster.slice(0, 4).map(r => ({ id: String(r && r.id || "").slice(0, 64), name: String(r && r.name || "PLAYER").slice(0, 16), team: r && r.team === "enemy" ? "enemy" : "ally", slot: Number(r && r.slot) || 0 }));
+      net.roster = msg.roster.slice(0, 4).map(r => ({ id: String(r && r.id || "").slice(0, 64), name: String(r && r.name || "PLAYER").slice(0, 16), team: r && r.team === "enemy" ? "enemy" : "ally", slot: Number(r && r.slot) || 0, skin: safeSkin(r && r.skin) }));
       renderRoster();
     } else if (msg.type === "start") {
       cfg.mode = msg.mode;
@@ -3267,10 +3284,13 @@
         rp.tgtYaw = (Number(msg.yaw) || 0) + Math.PI;
         rp.crouch = msg.c === 1;
         if (far) { rp.pos.copy(rp.tgt); rp.mesh.group.rotation.y = rp.tgtYaw; }
+        const prevHp = rp.hp;
         rp.hp = Math.max(0, Math.min(100, Number(msg.hp) || 0));
         const wasAlive = rp.alive;
         rp.alive = !!msg.alive;
-        rp.mesh.group.visible = rp.alive;
+        if (rp.alive && rp.hp < prevHp) rp.mesh.playHit?.();
+        if (wasAlive && !rp.alive && rp.mesh.playDeath?.()) rp.dyingT = 1.6;
+        rp.mesh.group.visible = rp.alive || rp.dyingT > 0;
         // 5락실: 상대 사람이 쓰러지면 내 화면에서도 라운드 종료 판정(전에는 쓰러진 쪽만 다음 라운드로 넘어감)
         if (wasAlive && !rp.alive && roundActive && Number(msg.r) === roundNum) checkRoundEnd();
         // 방장 시계에 맞춤(한쪽이 잠깐 멈췄다 와도 시간이 어긋나지 않게)
@@ -3339,7 +3359,7 @@
     net.roomCode = code;
     net.myId = code;
     net.conns = {};
-    net.roster = [{ id: code, name: career.nick || "HOST (나)", team: "ally", slot: 0 }];
+    net.roster = [{ id: code, name: career.nick || "HOST (나)", team: "ally", slot: 0, skin: safeSkin(cfg.skin) }];
 
     net.peer.on("open", () => {
       document.getElementById("room-code-input").value = code;
@@ -3358,11 +3378,11 @@
     net.peer.on("connection", conn => {
       if (net.roster.length >= 4) { conn.close(); return; }
       net.conns[conn.peer] = conn;
-      const registerGuest = (guestName) => {
+      const registerGuest = (guestName, guestSkin) => {
         if (net.roster.some(r => r.id === conn.peer)) return;
         const slot = net.roster.length;
         const team = slot % 2 === 1 ? "enemy" : "ally";
-        net.roster.push({ id: conn.peer, name: guestName || `PLAYER ${slot + 1}`, team, slot });
+        net.roster.push({ id: conn.peer, name: guestName || `PLAYER ${slot + 1}`, team, slot, skin: safeSkin(guestSkin) });
         cfg.mode = net.roster.length > 2 ? "2v2" : "1v1";
         sendNetMessage({ type: "roster", roster: net.roster });
         renderRoster();
@@ -3372,12 +3392,13 @@
       conn.on("data", data => {
         if (data?.type === "hello") {
           const existing = net.roster.find(r => r.id === conn.peer);
-          if (existing && data.name) {
-            existing.name = String(data.name).slice(0, 12);
+          if (existing) {
+            if (data.name) existing.name = String(data.name).slice(0, 12);
+            existing.skin = safeSkin(data.skin);
             sendNetMessage({ type: "roster", roster: net.roster });
             renderRoster();
           } else {
-            registerGuest(data.name);
+            registerGuest(data.name, data.skin);
           }
           return;
         }
@@ -3409,7 +3430,7 @@
       net.hostConn = conn;
       conn.on("open", () => {
         connected = true;
-        conn.send({ type: "hello", name: career.nick || "GUEST" });
+        conn.send({ type: "hello", name: career.nick || "GUEST", skin: safeSkin(cfg.skin) });
         document.getElementById("room-status").textContent = `${code} 방 접속 완료! 방장이 시작하길 기다리는 중...`;
       });
       conn.on("data", data => handleNetMessage(data, code));
@@ -3509,6 +3530,83 @@
     document.querySelectorAll("[data-tab-panel]").forEach(p => p.classList.toggle("active", p.dataset.tabPanel === tabId));
   }
 
+  // 12/6 내 캐릭터 꾸미기: 같은 마네킹 몸 + 색·소품, 저장하고 방에 있으면 상대에게 알림
+  function initAvatarEditor() {
+    const A = window.GAME_ASSETS;
+    const rows = document.getElementById("av-rows");
+    const cv = document.getElementById("av-preview");
+    if (!rows || !cv || !A.AVATAR) return;
+    cfg.skin = safeSkin(cfg.skin);
+    const AV = A.AVATAR;
+    const groups = [
+      ["몸 색", "c", AV.colors, null],
+      ["모자", "h", AV.hats, AV.hatNames],
+      ["얼굴", "f", AV.faces, AV.faceNames],
+      ["등", "b", AV.backs, AV.backNames],
+      ["소품 색", "a", AV.accents, null]
+    ];
+    const keys = ["c", "h", "f", "b", "a"];
+    const cur = () => A.parseAvatar(cfg.skin);
+    rows.innerHTML = groups.map(([label, k, list, names]) => `<div class="av-row"><b>${label}</b>${list.map((v, i) => names
+      ? `<button type="button" class="opt-btn" data-av="${k}" data-i="${i}">${names[i]}</button>`
+      : `<button type="button" class="av-sw" data-av="${k}" data-i="${i}" title="${(k === "c" ? AV.colorNames : AV.accentNames)[i]}" style="background:#${v.toString(16).padStart(6, "0")}"></button>`).join("")}</div>`).join("");
+    const mark = () => {
+      const a = cur();
+      rows.querySelectorAll("[data-av]").forEach(b => b.classList.toggle("active", a[b.dataset.av] === Number(b.dataset.i)));
+    };
+    let renderer = null, scene = null, cam = null, shown = null, mixer = null, last = 0;
+    const rebuild = () => {
+      if (!scene) return;
+      if (shown) scene.remove(shown.group);
+      shown = A.createRiggedSoldierMesh("ally", cfg.skin);
+      if (!shown) return;
+      shown.group.children.forEach(c => { if (c.geometry && c.geometry.type === "RingGeometry") c.visible = false; });
+      shown.group.rotation.y = 0.5;
+      scene.add(shown.group);
+      mixer = shown.mixer;
+    };
+    rows.addEventListener("click", e => {
+      const b = e.target.closest("[data-av]");
+      if (!b) return;
+      const a = cur();
+      a[b.dataset.av] = Number(b.dataset.i);
+      cfg.skin = safeSkin(keys.map(k => a[k]).join("."));
+      try { localStorage.setItem("neon_duel_avatar_v1", cfg.skin); } catch (err) {}
+      mark();
+      rebuild();
+      if (net.isHost && net.roster[0]) { net.roster[0].skin = cfg.skin; sendNetMessage({ type: "roster", roster: net.roster }); }
+      else if (net.hostConn && net.hostConn.open) net.hostConn.send({ type: "hello", name: career.nick || "GUEST", skin: cfg.skin });
+    });
+    mark();
+    A.preloadSoldierModel().then(ok => {
+      if (!ok) return;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+        renderer.setSize(cv.clientWidth || 150, cv.clientHeight || 195, false);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+      } catch (err) { return; }
+      scene = new THREE.Scene();
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.5));
+      const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(2, 4, 4); scene.add(d);
+      cam = new THREE.PerspectiveCamera(30, (cv.clientWidth || 150) / (cv.clientHeight || 195), 0.1, 20);
+      cam.position.set(0, 1.25, 4.1); cam.lookAt(0, 0.98, 0);
+      rebuild();
+      const loop = t => {
+        requestAnimationFrame(loop);
+        if (!cv.offsetParent || inMatch) { last = t; return; }   // 로비에서 보일 때만 그림
+        const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+        if (shown) {
+          shown.group.rotation.y += dt * 0.5;
+          if (mixer) mixer.update(dt);
+          if (shown.postAnimate) shown.postAnimate(dt, true, 0);
+        }
+        renderer.render(scene, cam);
+      };
+      requestAnimationFrame(loop);
+    });
+  }
+
   function syncHomeSummary() {
     const mapNames = {
       dock: "📦 네온 컨테이너",
@@ -3561,10 +3659,7 @@
       b.classList.add("active"); cfg.melee = b.dataset.melee;
       syncHomeSummary();
     }));
-    document.querySelectorAll("[data-skin]").forEach(b => b.addEventListener("click", () => {
-      document.querySelectorAll("[data-skin]").forEach(x => x.classList.remove("active"));
-      b.classList.add("active"); cfg.skin = b.dataset.skin;
-    }));
+    initAvatarEditor();
 
     document.getElementById("sens-slider").addEventListener("input", e => { cfg.sens = Number(e.target.value); });
     const aaBtn = document.getElementById("btn-aim-assist");

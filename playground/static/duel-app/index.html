@@ -6,7 +6,7 @@
   <title>네온 듀얼 플레이 | 5락실</title>
   <meta name="robots" content="noindex" />
   <link rel="canonical" href="https://5raksil.com/games/duel" />
-  <link rel="stylesheet" href="styles.css?v=20261206_09" />
+  <link rel="stylesheet" href="styles.css?v=20261206_10" />
   <script type="importmap">
     {
       "imports": {
@@ -155,6 +155,7 @@
         </div>
         <nav class="lobby-nav" aria-label="메인 메뉴">
           <button class="nav-tab active" data-lobby-tab="home">🏠 홈 · 플레이</button>
+          <button class="nav-tab" data-lobby-tab="avatar">👤 내 캐릭터</button>
           <button class="nav-tab" data-lobby-tab="armory">🔫 무기고</button>
           <button class="nav-tab" data-lobby-tab="arena">🗺️ 아레나</button>
           <button class="nav-tab" data-lobby-tab="party">👥 파티 · 멀티</button>
@@ -217,6 +218,22 @@
       </main>
 
       <!-- Tab 2: ARMORY (Weapons & Skin) -->
+      <!-- 12/6: 내 캐릭터 꾸미기 -->
+      <main class="lobby-tab-panel" data-tab-panel="avatar">
+        <div class="lobby-grid">
+          <section class="lobby-section glass-card av-card">
+            <h3>내 캐릭터 꾸미기</h3>
+            <div class="option-group" id="avatar-editor">
+              <label><small class="av-note">친구 대전에서 상대에게도 이 모습으로 보여요 · 관절 색은 팀색</small></label>
+              <div class="av-wrap">
+                <canvas id="av-preview" width="200" height="260" aria-label="내 캐릭터 미리보기"></canvas>
+                <div class="av-rows" id="av-rows"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
       <main class="lobby-tab-panel" data-tab-panel="armory">
         <div class="lobby-grid">
           <section class="lobby-section glass-card">
@@ -258,7 +275,7 @@
           </section>
 
           <section class="lobby-section glass-card">
-            <h3>보조 · 근접 · 오퍼레이터 외형</h3>
+            <h3>보조 · 근접 무기</h3>
             <div class="option-group">
               <label>보조 &amp; 근접 무기 (2·3번 슬롯)</label>
               <div class="loadout-cards two-col">
@@ -278,14 +295,6 @@
                   <strong>파워 주먹 (3번)</strong>
                   <span>횡훅 연타 · 넉백</span>
                 </button>
-              </div>
-            </div>
-            <div class="option-group">
-              <label>캐릭터 외형 (스킨)</label>
-              <div class="pill-row">
-                <button class="opt-btn active" data-skin="ninja">⚫ 차콜</button>
-                <button class="opt-btn" data-skin="vanguard">🟤 샌드</button>
-                <button class="opt-btn" data-skin="phantom">⚪ 화이트</button>
               </div>
             </div>
             <div class="fixed-gear">
@@ -423,8 +432,8 @@
     window.dispatchEvent(new Event("three-ready"));
   </script>
   <script src="./vendor/peerjs.min.js"></script>
-  <script defer src="assets.js?v=20261206_09"></script>
-  <script defer src="audio.js?v=20261206_09"></script>
-  <script defer src="game.js?v=20261206_09"></script>
+  <script defer src="assets.js?v=20261206_10"></script>
+  <script defer src="audio.js?v=20261206_10"></script>
+  <script defer src="game.js?v=20261206_10"></script>
 </body>
 </html>
