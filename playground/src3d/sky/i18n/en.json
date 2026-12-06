@@ -1933,5 +1933,18 @@
 "싸움터 가장자리가 무너져요! 가운데로!": "The arena's edge is crumbling! Get to the middle!",
 "첫바람 밀기": "First Wind Shove",
 "바람이 더 자주 밀어요!": "The wind shoves more often!",
-"피뢰 기둥을 부숴야 보스가 맞아요!": "Break the lightning rods to hurt the boss!"
+"피뢰 기둥을 부숴야 보스가 맞아요!": "Break the lightning rods to hurt the boss!",
+"탑": "Spire",
+"꼭대기 말씀": "Zenith",
+"오름바람 말씀": "Updraft",
+"정예 바람": "Elite gale",
+"성난 바람": "Raging gale",
+"두꺼운 껍질": "Thick hides",
+"적 생명력 +40%": "Foe life +40%",
+"바람 빠진 적": "Winded foes",
+"적 생명력 -20%, 대신 물결마다 적 +2": "Foe life -20%, but 2 more foes per wave",
+"조각 바람": "Shard wind",
+"5층마다 주는 조각이 두 배": "Double shards every 5 floors",
+"<div class=\"sk-card\" style=\"font-size:12px;margin:2px 0 6px\"><b style=\"color:#7fd1ff\">이번 주 바람</b> ⟨0⟩<br><small style=\"color:#8a7458\">탑에서만: 5층마다 탑 새김돌, 10층마다 힘 옵션(✦)이 꼭 붙은 이름난 장비</small></div>": "<div class=\"sk-card\" style=\"font-size:12px;margin:2px 0 6px\"><b style=\"color:#7fd1ff\">This week's winds</b> ⟨0⟩<br><small style=\"color:#8a7458\">Tower only: a Spire Rune every 5 floors, a Famed item with a guaranteed power affix (✦) every 10 floors</small></div>",
+"탑의 선물: 힘 옵션이 붙은 장비!": "Tower gift: gear with a power affix!"
 }

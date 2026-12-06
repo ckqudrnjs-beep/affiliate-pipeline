@@ -2383,8 +2383,8 @@ function twWave() { const P = G.P, R = P.roam, f = R.tw, M = CHX[R.src].m, A = G
   else if (last && f % 10 === 0) pk = { isl: A.k, x: px, y: py, lv: [L + 2, L + 2], kinds: [M.boss], n: 1, boss: 1, nest: 1 };
   else { const n = Math.min(9, 4 + Math.floor(f / 4) + (w - 1)), kinds = pick([[M.a, M.b], [M.c, M.a], [M.d, M.b], [M.a, M.d]]);
     pk = { isl: A.k, x: px, y: py, lv: [L, L + 1], kinds, n, elite: last || Math.random() < .2 + f * .02 ? ri(1, ELITE.length) : 0 }; if (last && f % 5 === 0) pk.lead = M.k; }
-  pk.tw = 1; pk.chd = 1; G.packs.push(pk); spawnPack(pk); G.tw.pk = pk;
-  const k = 1 + f * .045, kd = 1 + f * .028; for (const m of pk.mobs) { if (R.dg) dgScale(m, f); else { m.hp = m.mhp = Math.round(m.mhp * k * (m.D.chboss ? 1.4 : 1)); m.dmg = m.dmg.map(v => v * kd); } m.st = 'chase'; m.tw = 1; m.hx = A.x; m.hy = A.y; }
+  if (!R.dg) twModPack(pk, last); pk.tw = 1; pk.chd = 1; G.packs.push(pk); spawnPack(pk); G.tw.pk = pk;
+  const k = 1 + f * .045, kd = 1 + f * .028; for (const m of pk.mobs) { if (R.dg) dgScale(m, f); else { m.hp = m.mhp = Math.round(m.mhp * k * (m.D.chboss ? 1.4 : 1)); m.dmg = m.dmg.map(v => v * kd); twModMob(m); } m.st = 'chase'; m.tw = 1; m.hx = A.x; m.hy = A.y; }
   if (R.dg) { const L2 = last && f === DG_FL && pk.mobs.find(m => m.t === M.k); if (L2) { L2.hp = L2.mhp = Math.round(L2.mhp * 2.5); L2.gk = 1.35; L2.dgBoss = 1; } G.cut = L2 ? { s: `굴지기 ${L2.D.n}`, c: '#c9a8ff', t: 0, boss: 1 } : { s: `어둠 굴 ${f}층 · 물결 ${w}/${TW_WAVES}`, c: '#c9a8ff', t: 0, boss: 0 }; return; }
   G.cut = { s: last && f % 10 === 0 ? `${f}층 · 탑지기 ${M.boss && MOBDEF[M.boss] ? MOBDEF[M.boss].n : ''}` : `${f}층 · 물결 ${w}/${TW_WAVES}`, c: '#9fe4ff', t: 0, boss: last && f % 10 === 0 ? 1 : 0 }; }
 function twTick(dt) { if (!twOn() || !G.tw) { if (twOn() && !G.tw) twSpawn(); return; } const T = G.tw, P = G.P;
@@ -2397,7 +2397,7 @@ function twClear() { const P = G.P, R = P.roam, f = R.tw, Tm = dT(), A = G.tw.A,
   const put = it => { const q = { x: A.x + rnd(-1, 1), y: A.y + rnd(-1, 1), t: 0 }; if (it.gold) q.gold = it.gold; else q.it = it; G.drops.push(q); };
   if (R.dg) { dgClear(f, put); G.tw.gate = { x: A.x, y: A.y }; G.shake = Math.max(G.shake || 0, 6); G.flash = .2; sfx('lvl'); save(); return; }
   put({ gold: Math.round((60 + f * 25) * Tm.gold) }); const n = 1 + (f % 5 === 0 ? 2 : 0) + (f % 10 === 0 ? 1 : 0); for (let i = 0; i < n; i++) put(rollDrop(Math.min(99, lv), P.find + 100 + f * 4 + Tm.find, P.cls));
-  if (f % 5 === 0) { put(goods('bhone')); put(goods('bglue')); giveShard({ c: pick(Object.keys(SHARD)), q: Math.min(5, 2 + Math.floor(f / 10)) }); }
+  if (f % 5 === 0) { put(goods('bhone')); put(goods('bglue')); for (let i = 0; i < (twHas('shard') ? 2 : 1); i++) giveShard({ c: pick(Object.keys(SHARD)), q: Math.min(5, 2 + Math.floor(f / 10)) }); } twPrize(f, Math.min(99, lv), put);
   const W = twWeek(P); if (f > W.best) { W.best = f; W.at = Date.now(); } P.flags.tw = W; const was = P.flags.twMax || 0; P.flags.twMax = Math.max(was, f); wingCheck(P);
   G.tw.gate = { x: A.x, y: A.y }; G.shake = Math.max(G.shake || 0, 6); G.flash = .25; sfx('lvl');
   say(`${f}층을 깼어요!${f > was ? ' 새 최고 기록' : ''} 빛 기둥에 들어가면 ${f + 1}층 · 그만두려면 바람개비 표지에서 돌아가요`, '#ffd166'); save(); }
@@ -2413,7 +2413,7 @@ function twTrack() { if (!twOn() || !G.tw) return null; const T = G.tw, n = T.pk
 function twKill(m) { if (m.D.chboss) { G.shake = 12; G.flash = .3; } }
 // 바람개비 표지 창: 탑 들어가기
 function twHtml() { const P = G.P; if (!endDone(P)) return ''; const W = twWeek(P), st = twStarts(P);
-  let h = `<h4 style="margin:10px 0 4px">끝없는 바람탑</h4><p class="m" style="font-size:11.5px;margin:0 0 4px">층마다 적이 세져요. 물결 3번을 버티면 다음 층, 5층마다 둥지지기, 10층마다 탑지기 보스. 쓰러지면 그 판은 끝(골드는 안 잃어요).<br>이번 주 최고 <b style="color:#ffd166">${W.best}층</b> · 지금까지 최고 ${P.flags.twMax || 0}층 · 순위는 매주 월요일에 새로 시작해요</p>`;
+  let h = `<h4 style="margin:10px 0 4px">끝없는 바람탑</h4><p class="m" style="font-size:11.5px;margin:0 0 4px">층마다 적이 세져요. 물결 3번을 버티면 다음 층, 5층마다 둥지지기, 10층마다 탑지기 보스. 쓰러지면 그 판은 끝(골드는 안 잃어요).<br>이번 주 최고 <b style="color:#ffd166">${W.best}층</b> · 지금까지 최고 ${P.flags.twMax || 0}층 · 순위는 매주 월요일에 새로 시작해요</p>` + twModHtml();
   h += st.map(f => `<div class="sk-row"><div class="f"><b>${f}층부터 오르기</b>${f > 1 ? '<br><small>최고 기록의 절반에서 시작</small>' : ''}</div><button class="sk-b g" data-a="twgo" data-i="${f}">오르기</button></div>`).join('');
   return h; }
 
@@ -2669,7 +2669,7 @@ function funFireTick(dt) { const P = G.P; for (const f of FUN.fire) { f.t += dt;
 // 3단계(12/6 '8점까지'): 새김돌과 새김 말씀 + 자동 팔기.
 // 보통·손본 장비에 가끔 홈(1~3개)이 나 있어요. 새김돌을 차례로 넣으면 돌마다 작은 힘이 붙고,
 // 정해진 순서로 홈을 다 채우면 「새김 말씀」이 되어 큰 힘이 붙어요. 넣은 돌은 뺄 수 없어요(장비를 분해하면 사라져요).
-const RUNE = { sky: ['하늘', '#7fd1ff', '~', { wreg: 10, wind: 4 }], fire: ['불', '#ff8a4a', '▲', { dmgp: 6 }], leaf: ['잎', '#8ad86a', '♣', { hp: 15 }], iron: ['쇠', '#c8c0b0', '■', { ac: 5 }], star: ['별', '#ffe27a', '★', { crit: 3 }], storm: ['폭풍', '#c9a8ff', '✦', { dmgp: 8, aspd: 6, crit: 2 }], deep: ['깊은 굴', '#a05ad8', '◆', { dmgp: 4, res: 4, lifek: 2 }] }; // 깊은 굴: 어둠 굴 깊이 3부터만(RUNE_W에 없어요)
+const RUNE = { sky: ['하늘', '#7fd1ff', '~', { wreg: 10, wind: 4 }], fire: ['불', '#ff8a4a', '▲', { dmgp: 6 }], leaf: ['잎', '#8ad86a', '♣', { hp: 15 }], iron: ['쇠', '#c8c0b0', '■', { ac: 5 }], star: ['별', '#ffe27a', '★', { crit: 3 }], storm: ['폭풍', '#c9a8ff', '✦', { dmgp: 8, aspd: 6, crit: 2 }], deep: ['깊은 굴', '#a05ad8', '◆', { dmgp: 4, res: 4, lifek: 2 }], spire: ['탑', '#7fd1ff', '▲', { aspd: 5, move: 4, windk: 2 }] }; // 탑: 바람탑 5층마다만 // 깊은 굴: 어둠 굴 깊이 3부터만(RUNE_W에 없어요)
 const RUNE_W = { fire: 25, sky: 25, leaf: 25, iron: 18, star: 6.6, storm: .4 }; // 폭풍은 아주 드물어요(새김돌 250개에 1개꼴)
 for (const k in RUNE) GOODS['rn_' + k] = { n: `${RUNE[k][0]} 새김돌`, ic: 'look', d: `홈이 있는 장비에 넣어요 · ${Object.entries(RUNE[k][3]).map(([a, v]) => afxText(a, v, 'warden')).join(', ')}`, price: 40, rune: k };
 // 새김 말씀: 순서대로 홈을 다 채우면(홈 수 = 돌 수). w: 붙는 부위(W 무기·보조, A 방어구, J 장신구)
@@ -2684,7 +2684,9 @@ const RWORD = [
   { id: 'luck', n: '행운 말씀', seq: ['star', 'leaf', 'star'], w: 'J', lv: 15, fx: { find: 40, crit: 4 } },
   { id: 'abyss', n: '굴 말씀', seq: ['deep', 'fire', 'deep'], w: 'W', lv: 20, fx: { dmgp: 35, lifek: 4, crit: 6, res: 10 } },
   { id: 'shade', n: '그림자 말씀', seq: ['deep', 'iron'], w: 'A', lv: 10, fx: { ac: 25, res: 20, thorn: 15 } },
-  { id: 'whisper', n: '속삭임 말씀', seq: ['deep', 'star'], w: 'J', lv: 10, fx: { find: 30, crit: 5, lifek: 2 } }];
+  { id: 'whisper', n: '속삭임 말씀', seq: ['deep', 'star'], w: 'J', lv: 10, fx: { find: 30, crit: 5, lifek: 2 } },
+  { id: 'zenith', n: '꼭대기 말씀', seq: ['spire', 'sky', 'spire'], w: 'W', lv: 25, fx: { aspd: 20, dmgp: 25, windk: 4 } },
+  { id: 'updraft', n: '오름바람 말씀', seq: ['spire', 'leaf'], w: 'A', lv: 12, fx: { move: 15, hp: 50, res: 10 } }];
 const RW_SLOT = s => s === 'weapon' || s === 'off' ? 'W' : s === 'ring' || s === 'amulet' || s === 'ear' ? 'J' : 'A';
 // 드롭 때 홈 내기(보통·손본, 18%)
 function runeHoles(it) { if (!it || it.g || it.u || it.set || it.r > 1 || Math.random() > .18) return it; const s = BASE[it.b].s, mx = s === 'weapon' || s === 'armor' || s === 'off' ? 3 : s === 'sail' ? 1 : 2; it.so = Array(ri(1, mx)).fill(null); return it; }
@@ -3039,6 +3041,16 @@ function bossRods(m, S) { if (G.mobs.some(o => o.rod && !o.dead && o.rodOf === m
 const bossShield = m => m.D.boss && G.mobs.some(o => o.rod && !o.dead && o.rodOf === m) ? .25 : 1;
 function rodGround() { for (const o of G.mobs) { if (!o.rod || o.dead) continue; const [sx, sy] = iso(o.x, o.y), B = o.rodOf; x.save(); x.strokeStyle = '#9fe4ff'; x.lineWidth = 3; x.globalAlpha = .6 + .3 * Math.sin(G.t * 12); x.beginPath(); x.moveTo(sx, sy - 40); x.lineTo(sx, sy - 90);
   if (B && !B.dead) { const [bx, by] = iso(B.x, B.y); x.lineTo(bx, by - 60); } x.stroke(); x.restore(); } }
+
+// 바람탑 이번 주 바람(12/6 4차 평가 '탑이 매주 같고 탑 보상이 없다'): 주마다(KST 월요일) 바람 두 가지가 정해져서 모두 같은 탑을 올라요.
+// 탑 전용 보상: 5층마다 「탑 새김돌」(탑에서만), 10층마다 힘 옵션(✦)이 꼭 붙은 이름난 장비.
+const TW_MOD = { boom: ['터지는 적', '쓰러진 적이 0.7초 뒤 터져요'], elite: ['정예 바람', '무리마다 정예가 거의 꼭 나와요'], fury: ['성난 바람', '적 피해 +25%, 빠르기 +20%'], swift: ['날랜 적', '적이 35% 더 빨리 움직여요'], many: ['떼거리', '물결마다 적이 3마리 더 나와요'], thick: ['두꺼운 껍질', '적 생명력 +40%'], weak: ['바람 빠진 적', '적 생명력 -20%, 대신 물결마다 적 +2'], shard: ['조각 바람', '5층마다 주는 조각이 두 배'] };
+function twMods(wk) { const s = wk || twWk(); let h = 0; for (const c of s) h = (h * 33 + c.charCodeAt(0)) >>> 0; const K = Object.keys(TW_MOD), a = h % K.length, b = (a + 1 + (h >>> 7) % (K.length - 1)) % K.length; return [K[a], K[b]]; }
+const twHas = k => twMods().includes(k);
+function twModPack(pk, last) { if (twHas('elite') && !pk.boss && Math.random() < .9) pk.elite = ri(1, ELITE.length); if (!pk.boss) pk.n = Math.min(14, (pk.n || 1) + (twHas('many') ? 3 : 0) + (twHas('weak') ? 2 : 0)); }
+function twModMob(m) { if (twHas('thick')) m.hp = m.mhp = Math.round(m.mhp * 1.4); if (twHas('weak')) m.hp = m.mhp = Math.max(1, Math.round(m.mhp * .8)); if (twHas('fury')) { m.dmg = m.dmg.map(v => v * 1.25); m.spd *= 1.2; } if (twHas('swift')) m.spd *= 1.35; if (twHas('boom')) m.tr = 'boom'; }
+function twModHtml() { return `<div class="sk-card" style="font-size:12px;margin:2px 0 6px"><b style="color:#7fd1ff">이번 주 바람</b> ${twMods().map(k => `<b>${TW_MOD[k][0]}</b> <small style="color:#8a7458">${TW_MOD[k][1]}</small>`).join(' · ')}<br><small style="color:#8a7458">탑에서만: 5층마다 탑 새김돌, 10층마다 힘 옵션(✦)이 꼭 붙은 이름난 장비</small></div>`; }
+function twPrize(f, lv, put) { const P = G.P; if (f % 5 === 0) put(goods('rn_spire')); if (f % 10 === 0) { let it = null; for (let i = 0; i < 20; i++) { it = dgPrize(lv, P, 0); if (it && !it.u && !it.set && it.af) break; } if (!it || it.u || it.set || !it.af) return; if (!it.af.some(a => AFXK[a[0]] && AFXK[a[0]].pw)) it.af.push(pwRoll()); put(it); say('탑의 선물: 힘 옵션이 붙은 장비!', '#7fd1ff'); } }
 
 
 /* =================== 그리기 =================== */
@@ -4663,7 +4675,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, skLv, itemCard: (it) => itemCard(it, G.P) };
+    if (DEBUG) window.__sky = { open, G: () => G, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, skLv, itemCard: (it) => itemCard(it, G.P) };
     return { open }; },
 };
 })();

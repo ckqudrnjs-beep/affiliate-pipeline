@@ -115,6 +115,11 @@ After the ending (the Chapter 7 boss), climb it from 「Endless Wind Tower」 at
 - The 「Wind Tower (week)」 ranking restarts every Monday (KST).
 - Floor 10 gives **Towerkeeper Gold Wings**, floor 25 **Storm Tower Violet Wings**.
 
+
+**This week's winds**: every Monday (KST) two winds are picked, and everyone climbs the same tower that week. They come from Volatile foes, Elite gale, Raging gale, Swift foes, Horde, Thick hides (foe life +40%), Winded foes (life -20%, 2 more foes) and Shard wind (double shards). They're shown in the Endless Wind Tower part of the Pinwheel Beacon window.
+
+**Tower-only rewards**: a **Spire Rune** every 5 floors (attack speed +5%, move +4%, Wind on kill +2) and a Famed item with a guaranteed power affix (✦) every 10 floors. Spire rune words: Zenith (weapon, Spire·Sky·Spire, Lv 25: attack speed +20%, damage +25%, Wind on kill +4) and Updraft (armor, Spire·Leaf, Lv 12: move +15%, life +50, resist +10%).
+
 ## Sky Codex and account-wide bonuses
 
 Open it with K (or 📖 Sky Codex in the menu). It merges every class save on this device, and what you collect gives a small bonus to **every character**. Finishing one class gives you a reason to raise another.
