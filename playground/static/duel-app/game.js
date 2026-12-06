@@ -114,6 +114,27 @@
   let idleBreath = 0;
   let pitchKick = 0;
   let recoilBloom = 0;
+  // 5락실 12/6 BK '에임이 움직일 때 넓어져서 적중하기 어렵게' + '앉는 키': 이동·공중 탄퍼짐(총마다 다름), 앉기(C 누르고 있기 / 휴대폰 버튼)
+  const MOVE_SPREAD = { pulse: 0.030, ak47: 0.040, m4: 0.028, uzi: 0.016, sniper: 0.090, bow: 0.040, icegun: 0.024, shotgun: 0.020, pistol: 0.018, revolver: 0.034 };
+  let moveAmt = 0;     // 0 = 멈춤, 1 = 보통 달리기 속도(부드럽게 따라감)
+  let crouchAmt = 0;   // 0 = 서 있음, 1 = 다 앉음
+  let mobileCrouch = false;
+  function shotSpread(w) {
+    const base = player.ads ? w.spread * 0.40 : w.spread;
+    let extra = (MOVE_SPREAD[w.id] || 0) * (moveAmt + (player.onGround ? 0 : 0.8));
+    if (player.ads) extra *= 0.7;
+    return (base + extra) * (1 - 0.3 * crouchAmt) + recoilBloom;
+  }
+  function isCrouchHeld() { return !!(keys.KeyC || mobileCrouch); }
+  // 앉은 자세: 몸을 낮추고(맞는 부위도 같이 낮아짐) — AI, 친구 화면의 나 모두 같은 함수
+  function applyCrouchPose(mesh, amt, bodyToo = true) {
+    if (bodyToo && mesh.bodyPivot) mesh.bodyPivot.scale.y = 1 - 0.32 * amt;
+    if (!mesh._hitParts) mesh._hitParts = mesh.group.children.filter(c => c.userData && c.userData.part);
+    for (const h of mesh._hitParts) {
+      if (h.userData.baseY == null) h.userData.baseY = h.position.y;
+      h.position.y = h.userData.baseY * (1 - 0.34 * amt);
+    }
+  }
   let camRoll = 0;
   let camShake = 0;
   let walkBobTime = 0;
@@ -1052,6 +1073,9 @@
       });
     }
 
+    // 12/6: 라운드마다 서서 시작(휴대폰 앉기 버튼도 풀림)
+    crouchAmt = 0; moveAmt = 0; mobileCrouch = false;
+    document.getElementById("m-btn-crouch")?.classList.remove("on");
     // 5락실 12/6: 팀마다 AI 1명은 확률로 자기 팀 높은 발판에 올라가 싸움
     for (const team of ["ally", "enemy"]) {
       const hg = highGrounds.find(h => h.team === team);
@@ -1212,6 +1236,8 @@
       let d = (rp.tgtYaw || 0) - rp.mesh.group.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       rp.mesh.group.rotation.y += d * k;
+      rp.crouchAmt = (rp.crouchAmt || 0) + ((rp.crouch ? 1 : 0) - (rp.crouchAmt || 0)) * k;
+      applyCrouchPose(rp.mesh, rp.crouchAmt);
     }
   }
 
@@ -1349,7 +1375,7 @@
     const remoteHits = {};
 
     for (let p = 0; p < w.pellets; p++) {
-      const spread = (player.ads ? w.spread * 0.40 : w.spread) + recoilBloom;
+      const spread = shotSpread(w);
       const sx = (Math.random() - 0.5) * spread;
       const sy = (Math.random() - 0.5) * spread;
       const dir = camForward.clone().addScaledVector(camRight, sx).addScaledVector(camUp, sy).normalize();
@@ -1955,7 +1981,7 @@
       }
       el.classList.toggle("xh-inrange", inRange);
     } else {
-      const spread = (player.ads ? w.spread * 0.4 : w.spread) + recoilBloom;
+      const spread = shotSpread(w);
       const px = (spread / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * (window.innerHeight / 2);
       const base = { rifle: 4, smg: 6, shotgun: 6, sniper: 3, pistol: 4, revolver: 5, bow: 2, ice: 4, frag: 6 }[type] || 4;
       gap = Math.min(70, base + px);
@@ -2137,10 +2163,38 @@
     if (x < -46.2 || x > 46.2 || z < -46.2 || z > 46.2) return true;
     for (const b of coverBoxes) {
       // Strict step-up tolerance (0.22m) so jumping players/bots never clip into walls!
-      if (footY >= b.maxY - 0.22) continue;
+      // 12/6: 경사로 끝에서 상자 윗면으로 넘어갈 때 걸리던 문제 → 0.6m까지는 걸어서 올라섬(허리 벽 1.1m는 그대로 막힘)
+      if (footY >= b.maxY - STEP_UP) continue;
       if (x + r > b.minX && x - r < b.maxX && z + r > b.minZ && z - r < b.maxZ) return true;
     }
     return false;
+  }
+
+  // 5락실 12/6 BK '지형물에 끼는 경우': 점프로 모서리에 걸쳐 내려오면(발 받침 판정 0.35m < 부딪힘 판정 0.48m)
+  // 몸이 상자에 살짝 박힌 채 떨어져서 어느 쪽으로도 못 움직이던 문제 → 박혀 있으면 가장 얕은 쪽으로 밀어냄
+  const STEP_UP = 0.6;
+  function pushOutOfBoxes(p, r, footY) {
+    for (let it = 0; it < 3; it++) {
+      let moved = false;
+      for (const b of coverBoxes) {
+        if (footY >= b.maxY - STEP_UP) continue;
+        if (!(p.x + r > b.minX && p.x - r < b.maxX && p.z + r > b.minZ && p.z - r < b.maxZ)) continue;
+        const l = p.x + r - b.minX, rr = b.maxX - (p.x - r), f = p.z + r - b.minZ, k = b.maxZ - (p.z - r);
+        const m = Math.min(l, rr, f, k) + 0.01;
+        if (m === l + 0.01) p.x -= m; else if (m === rr + 0.01) p.x += m; else if (m === f + 0.01) p.z -= m; else p.z += m;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    p.x = Math.max(-46.2 + r, Math.min(46.2 - r, p.x));
+    p.z = Math.max(-46.2 + r, Math.min(46.2 - r, p.z));
+    // 사람 폭보다 좁은 틈(예: 드럼통과 상자 사이)에 빠지면 밀어내도 다시 박힘 → 낮은 쪽 윗면으로 올려 줌
+    let lift = null;
+    for (const b of coverBoxes) {
+      if (footY >= b.maxY - STEP_UP) continue;
+      if (p.x + r > b.minX && p.x - r < b.maxX && p.z + r > b.minZ && p.z - r < b.maxZ) lift = lift == null ? b.maxY : Math.min(lift, b.maxY);
+    }
+    return lift;
   }
 
   function getFloorHeightAt(x, z, curFootY) {
@@ -2195,8 +2249,12 @@
       bot.stateTimer = (bot.stateTimer || 1.0) - dt;
       if (bot.stateTimer <= 0) {
         const r = Math.random();
-        bot.aiState = r < 0.18 ? "hold_aim" : (r < 0.65 ? "strafe" : "push");
+        // 12/6 BK '너무 걸어서 와 모양이 단조롭다': 뒤로 빠지며 쏘기·엄폐물 쪽으로 붙기·짧게 끊어 옆걸음 추가
+        const lowHp = bot.hp < 50;
+        bot.aiState = r < 0.16 ? "hold_aim" : (r < 0.40 ? "strafe" : (r < 0.52 ? "jink" : (r < (lowHp ? 0.80 : 0.64) ? "backpedal" : (r < 0.80 ? "cover" : "push"))));
+        bot.speedVar = 0.75 + Math.random() * 0.4;
         bot.stateTimer = bot.aiState === "hold_aim" ? (0.25 + Math.random() * 0.25) : (1.0 + Math.random() * 1.1);
+        bot.holdCrouch = bot.aiState === "hold_aim" && Math.random() < 0.5;   // 12/6: 멈춰서 쏠 때 절반은 앉아서
         if (Math.random() < 0.5) bot.strafeDir *= -1;
       }
       const right = new THREE.Vector3(-toTarget.z, 0, toTarget.x);
@@ -2224,6 +2282,40 @@
       } else if (bot.aiState === "push") {
         if (dist > 7) move.add(toTarget);
         move.addScaledVector(right, bot.strafeDir * 0.55).normalize();
+      } else if (bot.aiState === "backpedal") {
+        // 쏘면서 뒤로 빠지기(멀면 옆으로만)
+        if (dist < 22) move.sub(toTarget);
+        move.addScaledVector(right, bot.strafeDir * 0.35);
+        if (move.lengthSq() > 0) move.normalize();
+      } else if (bot.aiState === "jink") {
+        // 짧게 끊어서 좌우로 방향 바꾸기
+        bot.jinkT = (bot.jinkT || 0) - dt;
+        if (bot.jinkT <= 0) { bot.strafeDir *= -1; bot.jinkT = 0.28 + Math.random() * 0.3; }
+        move.addScaledVector(right, bot.strafeDir);
+      } else if (bot.aiState === "cover") {
+        // 가장 가까운 엄폐물 옆(상대 반대쪽)으로 붙기
+        if (!bot.coverPt || bot.coverFor !== target) {
+          let best = null, bd = 1e9;
+          for (const c of coverBoxes) {
+            if (c.maxY - c.minY < 1.0 || c.maxY > 7.5 || (c.maxX - c.minX) > 14 || (c.maxZ - c.minZ) > 14) continue;
+            const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2;
+            const d = Math.hypot(cx - bot.pos.x, cz - bot.pos.z);
+            if (d < bd && d < 14) { bd = d; best = c; }
+          }
+          if (best) {
+            const cx = (best.minX + best.maxX) / 2, cz = (best.minZ + best.maxZ) / 2;
+            const ax = cx - target.pos.x, az = cz - target.pos.z, al = Math.hypot(ax, az) || 1;
+            const half = Math.max(best.maxX - best.minX, best.maxZ - best.minZ) / 2 + 0.9;
+            bot.coverPt = [cx + ax / al * half, cz + az / al * half];
+            bot.coverFor = target;
+          } else bot.coverPt = null;
+        }
+        if (bot.coverPt) {
+          const hx = bot.coverPt[0] - bot.pos.x, hz = bot.coverPt[1] - bot.pos.z, hd = Math.hypot(hx, hz);
+          if (hd > 0.8) move.set(hx / hd, 0, hz / hd);
+          else { bot.holdCrouch = true; bot.aiState = "hold_aim"; bot.stateTimer = 0.6 + Math.random() * 0.6; bot.coverPt = null; }
+        } else move.addScaledVector(right, bot.strafeDir * 0.88);
+        if (move.lengthSq() > 1) move.normalize();
       } else {
         if (dist > 14) move.add(toTarget);
         else if (dist < 6) move.sub(toTarget);
@@ -2262,10 +2354,16 @@
         bot.jumpTimer = 2.0 + Math.random() * 2.4;
       }
 
+      // 12/6 앉기: 발판 위 AI는 숨었다(앉음) 쏠 때 일어남, 멈춰 쏘는 AI는 절반쯤 앉아서 쏨
+      const onPerchTop = bot.perch && bot.perch.i >= bot.perch.path.length - 1;
+      bot.crouch = !isFrozen && bot.slideTimer <= 0 && (onPerchTop ? bot.fireTimer > 0.35 : (bot.aiState === "hold_aim" && !!bot.holdCrouch));
+      bot.crouchAmt = (bot.crouchAmt || 0) + ((bot.crouch ? 1 : 0) - (bot.crouchAmt || 0)) * Math.min(1, dt * 12);
       const slideMult = bot.slideTimer > 0 ? 1.9 : 1.0;
-      const moveSpeed = dCfg.speed * slideMult * freezeMult;
+      const moveSpeed = dCfg.speed * slideMult * freezeMult * (1 - 0.5 * bot.crouchAmt) * (bot.speedVar || 1) * (bot.aiState === "backpedal" ? 0.8 : 1);
       const prevX = bot.pos.x;
       const prevZ = bot.pos.z;
+      const botLift = pushOutOfBoxes(bot.pos, 0.46, bot.pos.y);
+      if (botLift != null) { bot.pos.y = botLift; bot.velY = Math.max(0, bot.velY || 0); }
       const nx = bot.pos.x + move.x * moveSpeed * dt;
       const nz = bot.pos.z + move.z * moveSpeed * dt;
       if (!collides(nx, bot.pos.z, 0.46, bot.pos.y)) bot.pos.x = nx;
@@ -2294,7 +2392,16 @@
       if (bot.shootAnim > 0) bot.shootAnim = Math.max(0, bot.shootAnim - dt * 3.8);
       if (bot.shootHoldTimer > 0) bot.shootHoldTimer = Math.max(0, bot.shootHoldTimer - dt);
       if (bot.muzzleTimer > 0) bot.muzzleTimer = Math.max(0, bot.muzzleTimer - dt);
-      const gunVisible = (bot.shootHoldTimer > 0) && !isFrozen;
+      // 12/6 BK '상대방 총을 들고 있으면': 총은 늘 들고 있음(슬라이드 중에만 내림)
+      const gunVisible = bot.slideTimer <= 0;
+      // 움직임을 몸 기준(앞뒤·옆)으로 나눠 다리·몸 기울기에 씀
+      const mvx = (bot.pos.x - (bot._px ?? bot.pos.x)) / Math.max(dt, 1e-4), mvz = (bot.pos.z - (bot._pz ?? bot.pos.z)) / Math.max(dt, 1e-4);
+      bot._px = bot.pos.x; bot._pz = bot.pos.z;
+      const spd = Math.hypot(mvx, mvz);
+      const fwdC = spd > 0.3 ? (mvx * toTarget.x + mvz * toTarget.z) / spd : 0;
+      const sideC = spd > 0.3 ? (mvx * -toTarget.z + mvz * toTarget.x) / spd : 0;
+      bot.gait = (bot.gait || 0) + dt * Math.min(16, 4 + spd * 1.3);
+      const airborne = bot.pos.y > getFloorHeightAt(bot.pos.x, bot.pos.z, bot.pos.y) + 0.15;
       if (bot.mesh.muzzleFlash) {
         bot.mesh.muzzleFlash.visible = bot.muzzleTimer > 0 && !isFrozen;
         if (bot.mesh.muzzleFlash.visible) bot.mesh.muzzleFlash.rotation.z += dt * 45;
@@ -2304,10 +2411,14 @@
 
       // Smooth Slide Scale & Natural Upper-Body Recoil
       if (bot.mesh.bodyPivot) {
-        const targetScaleY = bot.slideTimer > 0 ? 0.68 : 1.0;
+        const targetScaleY = bot.slideTimer > 0 ? 0.68 : 1.0 - 0.32 * (bot.crouchAmt || 0);
         bot.mesh.bodyPivot.scale.y += (targetScaleY - bot.mesh.bodyPivot.scale.y) * Math.min(1, dt * 14);
-        const targetRotX = bot.slideTimer > 0 ? 0.35 : (bot.hitFlinch > 0 ? -bot.hitFlinch * 0.22 : -kick * 0.06);
+        const runLean = spd > 0.3 ? fwdC * Math.min(1, spd / 9) * 0.12 : 0;
+        const targetRotX = bot.slideTimer > 0 ? 0.35 : (bot.hitFlinch > 0 ? -bot.hitFlinch * 0.22 : -kick * 0.06 + runLean);
         bot.mesh.bodyPivot.rotation.x += (targetRotX - bot.mesh.bodyPivot.rotation.x) * Math.min(1, dt * 16);
+        // 옆으로 움직일 때 몸을 그쪽으로 살짝 기울임
+        const targetRotZ = bot.mesh.mixer ? 0 : -sideC * Math.min(1, spd / 9) * 0.14;
+        bot.mesh.bodyPivot.rotation.z += (targetRotZ - bot.mesh.bodyPivot.rotation.z) * Math.min(1, dt * 10);
       }
       if (bot.mesh.weaponAnchor) {
         // Show weapon when shooting/aiming, holster/hide when sprinting/repositioning
@@ -2319,11 +2430,20 @@
         }
       }
       if (bot.mesh.armR) {
-        bot.mesh.armR.rotation.x = gunVisible ? (-1.05 - kick * 0.42) : (Math.sin(performance.now() * 0.012) * 0.35);
+        // 조준 자세(멈춤·쏘는 중) ↔ 달릴 때는 총구를 조금 내린 자세
+        const ready = bot.shootHoldTimer > 0 || spd < 2.5 || bot.crouch;
+        const tgt = gunVisible ? ((ready ? -1.05 : -0.72) - kick * 0.42) : (Math.sin(bot.gait) * 0.35);
+        bot.mesh.armR.rotation.x += (tgt - bot.mesh.armR.rotation.x) * Math.min(1, dt * 14);
       }
       if (bot.mesh.mixer && bot.mesh.actions) {
         const isActuallyMoving = !isFrozen && movedDist > 0.004;
-        const nextAnim = !isActuallyMoving ? "idle" : (bot.slideTimer > 0 ? "run" : "walk");
+        // 12/6: 앞으로 빨리 갈 때는 뛰기, 옆·뒤로는 걷기(뒤로는 거꾸로 재생), 옆걸음은 하체를 움직이는 쪽으로 돌림
+        const nextAnim = !isActuallyMoving ? "idle" : ((bot.slideTimer > 0 || (fwdC > 0.6 && spd > 6)) ? "run" : "walk");
+        const walkAct = bot.mesh.actions.walk;
+        if (walkAct) walkAct.timeScale = fwdC < -0.4 ? -1 : 1;
+        const twist = isActuallyMoving && Math.abs(sideC) > 0.5 ? Math.sign(sideC) * Math.min(0.9, Math.abs(sideC)) * (fwdC < -0.4 ? -1 : 1) : 0;
+        if (bot.mesh._baseRotY == null) bot.mesh._baseRotY = bot.mesh.bodyPivot.rotation.y;
+        bot.mesh.bodyPivot.rotation.y += (bot.mesh._baseRotY - twist * 0.9 - bot.mesh.bodyPivot.rotation.y) * Math.min(1, dt * 8);
         if (bot.mesh.actions.current !== nextAnim) {
           bot.mesh.actions[bot.mesh.actions.current].fadeOut(0.22);
           bot.mesh.actions[nextAnim].reset().fadeIn(0.22).play();
@@ -2336,21 +2456,35 @@
           bot.mesh.spineBone.rotation.x -= kick * 0.14;
         }
       } else if (bot.mesh.legL && bot.mesh.legR) {
-        const swing = (isFrozen || movedDist < 0.004) ? 0 : Math.sin(performance.now() * 0.014) * 0.52;
-        bot.mesh.legL.rotation.x = swing;
-        bot.mesh.legR.rotation.x = -swing;
+        // 12/6: 속도에 맞춘 걸음, 옆걸음은 다리를 옆으로, 뒷걸음은 반대로, 공중에선 다리 접기
+        const amp = (isFrozen || movedDist < 0.004) ? 0 : Math.min(0.75, 0.3 + spd * 0.05);
+        const swing = Math.sin(bot.gait) * amp;
+        if (airborne && !isFrozen) {
+          bot.mesh.legL.rotation.x += (-0.7 - bot.mesh.legL.rotation.x) * Math.min(1, dt * 12);
+          bot.mesh.legR.rotation.x += (-0.35 - bot.mesh.legR.rotation.x) * Math.min(1, dt * 12);
+          bot.mesh.legL.rotation.z = bot.mesh.legR.rotation.z = 0;
+        } else {
+          const crouchBend = -0.55 * (bot.crouchAmt || 0);
+          bot.mesh.legL.rotation.x = swing * (Math.abs(fwdC) + 0.2) * Math.sign(fwdC || 1) + crouchBend;
+          bot.mesh.legR.rotation.x = -swing * (Math.abs(fwdC) + 0.2) * Math.sign(fwdC || 1) + crouchBend;
+          bot.mesh.legL.rotation.z = Math.max(0, swing) * sideC * 0.7;
+          bot.mesh.legR.rotation.z = Math.min(0, swing) * sideC * 0.7;
+        }
         if (bot.mesh.armL) bot.mesh.armL.rotation.x = gunVisible ? (-0.75 - kick * 0.25) : (-swing * 0.45);
       }
       if (bot.hitFlinch > 0) {
         bot.hitFlinch = Math.max(0, bot.hitFlinch - dt * 5);
       }
+      applyCrouchPose(bot.mesh, bot.crouchAmt || 0, false);
 
       // Line of sight & shooting (disabled while frozen! Uses true 3D distance so bots never shoot through walls/ramps!)
       bot.fireTimer -= dt;
       if (bot.fireTimer <= 0 && !isFrozen) {
         bot.fireTimer = dCfg.fireInterval + Math.random() * 0.25;
-        const eye = new THREE.Vector3(bot.pos.x, bot.pos.y + 1.6, bot.pos.z);
-        const aimY = target.isPlayer ? target.pos.y - 0.1 : target.pos.y + 1.4;
+        const eye = new THREE.Vector3(bot.pos.x, bot.pos.y + 1.6 - 0.55 * (bot.crouchAmt || 0), bot.pos.z);
+        // 12/6: 앉은 상대는 낮은 곳을 노려야 함 → 허리 높이 벽 뒤에 앉으면 안 보임
+        const tgtCrouch = target.isPlayer ? crouchAmt : (target.crouchAmt || 0);
+        const aimY = (target.isPlayer ? target.pos.y - 0.1 : target.pos.y + 1.4) - 0.55 * tgtCrouch;
         const aimVec = new THREE.Vector3(target.pos.x, aimY, target.pos.z).sub(eye);
         const dist3D = aimVec.length() || 1;
         const aim = aimVec.divideScalar(dist3D);
@@ -2366,7 +2500,12 @@
           spawnTracer(eye, endP, bot.team === "enemy" ? 0xfb4966 : 0x38bdf8);
           window.FPS_AUDIO.shootAt?.(bot.team === "enemy" ? "ak47" : "m4", camera.position.distanceTo(eye));   // AI 총소리도 거리감 있게
 
-          if (Math.random() < (cfg.diff === "ace" ? 0.58 : cfg.diff === "veteran" ? 0.42 : 0.25)) {
+          // 12/6: 사람과 같은 규칙 — 움직이며 쏘면 덜 맞고, 앉아서 멈춰 쏘면 조금 더 맞음, 앉은 상대는 덜 맞음
+          let hitP = cfg.diff === "ace" ? 0.58 : cfg.diff === "veteran" ? 0.42 : 0.25;
+          if (movedDist > moveSpeed * dt * 0.3 && movedDist > 0.004) hitP *= 0.8;
+          else if (bot.crouchAmt > 0.5) hitP *= 1.08;
+          if (tgtCrouch > 0.5) hitP *= 0.85;
+          if (Math.random() < hitP) {
             if (target.isPlayer) damagePlayer(12, bot.name, null, false, bot.pos);
             else damageBot(target, 14, bot.name, false);
           }
@@ -2458,7 +2597,7 @@
   window.__ndInMatch = () => inMatch;
 
   // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
-  if (location.hash.includes("nddebug")) window.__nd = { player, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds };
+  if (location.hash.includes("nddebug")) window.__nd = { player, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; } };
 
   function animate() {
     requestAnimationFrame(animate);
@@ -2509,8 +2648,14 @@
         if (player.slideJumpBoost) speed = 17.5;
         else if (player.dashTimer > 0) speed = 19.5;
         if (player.ads) speed *= 0.65;
+        const wantCrouch = isCrouchHeld() && player.dashTimer <= 0 && !player.slideJumpBoost;
+        crouchAmt += ((wantCrouch ? 1 : 0) - crouchAmt) * Math.min(1, dt * 12);
+        speed *= 1 - 0.5 * crouchAmt;   // 앉아서 걷기는 절반 속도
+        const prevX = player.pos.x, prevZ = player.pos.z;
 
         const footY = player.pos.y - 1.7;
+        const liftTo = pushOutOfBoxes(player.pos, 0.48, footY);
+        if (liftTo != null) { player.pos.y = liftTo + 1.7; player.vel.y = Math.max(0, player.vel.y); }
         // 2-step sub-stepping so fast Slide-Jump never tunnels through walls
         for (let s = 0; s < 2; s++) {
           const stepDt = dt * 0.5;
@@ -2519,6 +2664,9 @@
           if (!collides(nx, player.pos.z, 0.48, footY)) player.pos.x = nx;
           if (!collides(player.pos.x, nz, 0.48, footY)) player.pos.z = nz;
         }
+
+        const movedSpd = Math.hypot(player.pos.x - prevX, player.pos.z - prevZ) / Math.max(dt, 1e-4);
+        moveAmt += (Math.min(1.3, movedSpd / 8.6) - moveAmt) * Math.min(1, dt * 10);
 
         // Check Ladders
         let onLadder = false;
@@ -2568,6 +2716,7 @@
         camRoll += (targetRoll - camRoll) * 0.2;
 
         camera.position.copy(player.pos);
+        camera.position.y -= 0.6 * crouchAmt;
         if (player.dashTimer > 0) camera.position.y -= 0.35;
         if (camShake > 0) {
           camera.position.x += (Math.random() - 0.5) * camShake;
@@ -2951,7 +3100,7 @@
       type: "state",
       id: net.myId,
       x: player.pos.x, y: player.pos.y - 1.7, z: player.pos.z,
-      yaw: player.yaw, hp: player.hp, alive: player.alive, r: roundNum, t: net.isHost ? Math.round(roundTimer * 10) / 10 : undefined
+      yaw: player.yaw, hp: player.hp, alive: player.alive, r: roundNum, c: crouchAmt > 0.5 ? 1 : 0, t: net.isHost ? Math.round(roundTimer * 10) / 10 : undefined
     });
   }
 
@@ -2994,6 +3143,7 @@
         rp.tgt = rp.tgt || new THREE.Vector3();
         rp.tgt.set(cx, cy, cz);
         rp.tgtYaw = (Number(msg.yaw) || 0) + Math.PI;
+        rp.crouch = msg.c === 1;
         if (far) { rp.pos.copy(rp.tgt); rp.mesh.group.rotation.y = rp.tgtYaw; }
         rp.hp = Math.max(0, Math.min(100, Number(msg.hp) || 0));
         const wasAlive = rp.alive;
@@ -3464,7 +3614,8 @@
       keys[e.code] = true;
       if (!inMatch || matchPaused) return;
       if (e.code === "Space") triggerJump();
-      if (e.code === "ShiftLeft" || e.code === "KeyC" || e.code === "ControlLeft") triggerSlide();
+      // 12/6: C 는 앉기(누르고 있는 동안). Ctrl 슬라이드는 뺌 — Ctrl 누른 채 W(앞으로)를 누르면 브라우저 탭이 닫힘
+      if (e.code === "ShiftLeft") triggerSlide();
       if (e.code === "Digit1") switchSlot(0);
       if (e.code === "Digit2") switchSlot(1);
       if (e.code === "Digit3") switchSlot(2);
@@ -3590,6 +3741,12 @@
 
     document.getElementById("m-btn-jump").addEventListener("touchstart", e => { e.preventDefault(); triggerJump(); }, { passive: false });
     document.getElementById("m-btn-dash").addEventListener("touchstart", e => { e.preventDefault(); triggerSlide(); }, { passive: false });
+    // 휴대폰 앉기: 한 번 누르면 앉고, 다시 누르면 일어섬(PC는 C 누르고 있기)
+    document.getElementById("m-btn-crouch")?.addEventListener("touchstart", e => {
+      e.preventDefault();
+      mobileCrouch = !mobileCrouch;
+      e.currentTarget.classList.toggle("on", mobileCrouch);
+    }, { passive: false });
     document.getElementById("m-btn-ads").addEventListener("touchstart", e => {
       e.preventDefault();
       player.ads = !player.ads;
