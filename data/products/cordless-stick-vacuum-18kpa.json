@@ -16,6 +16,5 @@
  "check": "충전기 플러그 모양(국내 콘센트 호환), 강모드 실제 사용 시간, 교체 필터·배터리 따로 구할 수 있는지",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-12-04",
- "missingDays": 1
+ "addedDate": "2026-12-04"
 }
