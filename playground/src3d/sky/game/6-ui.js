@@ -57,6 +57,7 @@ const KM = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' };
 function inputVec() {
   let sx = 0, sy = 0; if (KEYS.l) sx--; if (KEYS.r) sx++; if (KEYS.u) sy--; if (KEYS.d) sy++;
   if (TOUCH.pad && (TOUCH.pad.dx || TOUCH.pad.dy)) { sx = TOUCH.pad.dx; sy = TOUCH.pad.dy; if (hyp(sx, sy) < .25) return [0, 0]; }
+  if (PAD.dx || PAD.dy) { sx = PAD.dx; sy = PAD.dy; } // 게임패드 왼쪽 스틱
   if (!sx && !sy) return [0, 0]; // 마우스 이동은 P.path 로(누르고 있으면 계속 갱신)
   return scr2w(sx, sy);
 }
@@ -86,7 +87,7 @@ function clickWorld(px, py) {
   P.path = [wx, wy];
 }
 function input() {
-  optInit();
+  optInit(); padInit();
   addEventListener('keydown', e => {
     if (ov.hidden) return; if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) { if (e.code === 'Escape') closePanel(); return; } if (KM[e.code]) { KEYS[KM[e.code]] = 1; e.preventDefault(); }
     if (e.code === 'Tab') e.preventDefault(); if (e.repeat) return; const c = e.code;

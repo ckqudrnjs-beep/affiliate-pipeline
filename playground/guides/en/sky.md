@@ -291,6 +291,14 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 - **Saves**: 'Export to file' downloads every class's save as one file, and 'Import from file' loads that file on another device or browser. The game also copies your last save into two backup slots every 5 minutes and restores from them automatically if the main save gets damaged.
 - Settings are saved on this device. On phones the controls section is hidden.
 
+### Gamepad
+Plug in a standard-layout gamepad (Xbox or PlayStation style) and press any button; you'll see 'Gamepad connected'.
+- Left stick: move · Right stick: aim (hold it while using a skill to fire that way)
+- A (×): attack (hold to keep attacking) · B (○): dodge roll, or close an open window
+- X (□), Y (△), RB (R1), LB (L1): skills 1, 2, 3, 4 · LT (L2): health potion · RT (R2): wind potion
+- D-pad up: talk / use · down: Bag · left: Character · right: Skills · View (Back): Map · Menu (Start): open or close the menu
+- Picking items inside windows still uses the mouse or touch for now.
+
 ## Daily routine and the tailwind
 - **Village Board**: three requests a day (finish all three for a Blessed Whetstone)
 - **Today's Island chest**, the **peddler** whose stock changes every day, and **Airship Errands**
