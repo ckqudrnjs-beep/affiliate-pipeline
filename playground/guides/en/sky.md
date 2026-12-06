@@ -66,6 +66,17 @@ These change looks only, not stats. From level 20 light motes rise from your her
 | Windstream Wings | Defeat the Chapter 7 final boss |
 | Prism Crystal Wings | Defeat the Chapter 7 final boss on Hard or above |
 
+## Endless Wind Tower and the weekly ranking
+
+After the ending (the Chapter 7 boss), climb it from 「Endless Wind Tower」 at the bottom of the Pinwheel Beacon window.
+
+- Each floor is 3 waves. Clear them and a pillar of light appears; step in for the next floor.
+- A Nestkeeper leads every 5th floor and a Towerkeeper boss guards every 10th. Foes and rewards (gold, gear, blessed hones and shards every 5 floors) grow each floor.
+- Fall and the run ends. You keep your gold. To stop, return at a Pinwheel Beacon.
+- Once your all-time best passes floor 10, you can start from half of it.
+- The 「Wind Tower (week)」 ranking restarts every Monday (KST).
+- Floor 10 gives **Towerkeeper Gold Wings**, floor 25 **Storm Tower Violet Wings**.
+
 ## Sky Codex and account-wide bonuses
 
 Open it with K (or 📖 Sky Codex in the menu). It merges every class save on this device, and what you collect gives a small bonus to **every character**. Finishing one class gives you a reason to raise another.

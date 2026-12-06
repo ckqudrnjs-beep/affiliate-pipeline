@@ -37,3 +37,15 @@ const RPGCSS = ''
   + '.sk-pn [style*="color:#5a3e22"],.sk-pn [style*="color:#3a2e22"]{color:#efe2c4!important}.sk-pn [style*="color:#7a5a32"]{color:#e0bb72!important}.sk-pn [style*="color:#3a7fa8"],.sk-pn [style*="color:#3a5a7a"]{color:#8fd0ff!important}'
   + '.sk-pn [style*="color:#c84a3a"],.sk-pn [style*="color:#d0402a"]{color:#ff8f7f!important}.sk-pn [style*="color:#2e8a3e"],.sk-pn [style*="color:#1f9a36"]{color:#9fe8a0!important}.sk-pn [style*="color:#b0702a"],.sk-pn [style*="color:#b0802a"],.sk-pn [style*="color:#a8803a"]{color:#f0b85a!important}'
   + '.sk-pn [style*="background:#fff6e4"],.sk-pn [style*="background:#fff6dc"],.sk-pn [style*="background:#fff3da"],.sk-pn [style*="background:#fffaf0"],.sk-pn [style*="background:#efe4cc"],.sk-pn [style*="background:#f6eedc"]{background:rgba(232,176,90,.13)!important}';
+
+// 힉스필드 UI 그림 1장(12/6 BK '크레딧 사용해요', 3크레딧): 창 테두리·나무 단추·가방 칸·붉은 보석. 테두리는 border-image(9칸 늘이기), 바깥으로 살짝 내밀어 안쪽 자리를 덜 먹게.
+const UIU = n => `url(${IMG}ui_${n}.webp?v=__ASSETV__)`;
+const RPGART = ''
+  + `.sk-pn{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left))}`
+  + `.sk-bx{border:36px solid transparent;border-image:${UIU('panel')} 200 / 36px / 12px stretch;background:${UIU('leather')} center/150px repeat,#2a1a14;background-clip:border-box;box-shadow:none;padding:2px 6px;border-radius:0;filter:drop-shadow(0 10px 24px rgba(0,0,0,.55))}`
+  + '@media (max-height:560px){.sk-bx{border-width:26px;border-image-width:26px;border-image-outset:12px;padding:0 4px}}'
+  + `.sk-x{background:${UIU('gem')} center/contain no-repeat;border:0;box-shadow:none;width:34px;height:34px;color:#fff;font-weight:900;text-shadow:0 1px 2px #000}`
+  + `.sk-b:not(.p):not(.g){border:7px solid transparent;border-image:${UIU('btn')} 40 fill / 7px stretch;background:none;box-shadow:none;border-radius:0;padding:2px 8px}`
+  + '@media (max-height:560px){.sk-b:not(.p):not(.g){padding:0 6px}}'
+  + `.sk-c:not(.r1):not(.r2):not(.r3):not(.r4){background:${UIU('slot')} center/100% 100%;border-color:transparent;box-shadow:none}`
+  + '.sk-bx.sk-more::after{background:linear-gradient(rgba(42,26,20,0),#2a1a14 70%);margin:0 -6px -2px}.sk-fit>.sk-toast{left:6px;right:6px;bottom:4px}';
