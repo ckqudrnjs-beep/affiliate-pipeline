@@ -288,6 +288,7 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 - **Sound**: separate sliders for master volume, music & wind, and effects. Sound on/off is here too.
 - **Display**: text & button size (70–140%), graphics High/Low (Low renders at lower sharpness and skips sunbeams and drifting bits, so it runs faster), fullscreen ↔ windowed.
 - **Controls (PC)**: turn on WASD movement to walk with W, A, S, D (arrow keys always work). The skill window then moves from S to T. Click a key button for Bag, Character, Skills, Map, Quests, Board or Codex and press the new key; if the key is already used, the two swap. 1–4 skills, Q/R potions, Space roll and F talk stay the same.
+- **Saves**: 'Export to file' downloads every class's save as one file, and 'Import from file' loads that file on another device or browser. The game also copies your last save into two backup slots every 5 minutes and restores from them automatically if the main save gets damaged.
 - Settings are saved on this device. On phones the controls section is hidden.
 
 ## Daily routine and the tailwind
