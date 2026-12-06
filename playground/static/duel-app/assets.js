@@ -2060,67 +2060,15 @@ window.GAME_ASSETS = (() => {
 
     const glowCol = team === "ally" ? 0x38bdf8 : 0xfb4966;
 
-    // Apply Selected Operator Skin (Material tint + distinct 3D silhouette gear)
+    // 12/6 BK '로봇 같은 캐릭터를 자연스럽게': 세 옷 모두 사람 병사 모델. 빛나는 장식 없이 전투복 색만 다르게
+    const SKIN_TINT = { ninja: 0x4a4e55, vanguard: 0xa9ad80, phantom: 0x8f99a6 };
+    const tint = SKIN_TINT[skin] || SKIN_TINT.vanguard;
     model.traverse(obj => {
       if (!obj.isMesh || !obj.material) return;
       obj.material = obj.material.clone();
-      if (skin === "ninja") {
-        if (obj.material.color) obj.material.color.multiplyScalar(0.48);
-      } else if (skin === "vanguard") {
-        if (obj.material.color) obj.material.color.lerp(new THREE.Color(0x4d7c0f), 0.38);
-      } else if (skin === "phantom") {
-        if (obj.material.color) obj.material.color.lerp(new THREE.Color(0x7c3aed), 0.55);
-        obj.material.emissive = new THREE.Color(0x4c1d95);
-        obj.material.emissiveIntensity = 0.45;
-        obj.material.transparent = true;
-        obj.material.opacity = 0.84;
-      }
+      if (obj.material.color) obj.material.color.setHex(tint);
     });
 
-    if (skin === "ninja") {
-      // Cyber Visor + Back Katana Scabbard
-      const visor = new THREE.Mesh(
-        createSmoothBox(0.24, 0.06, 0.14, 0.015, 2),
-        new THREE.MeshBasicMaterial({ color: glowCol })
-      );
-      visor.position.set(0, 1.66, -0.11);
-      const scabbard = new THREE.Mesh(
-        createSmoothBox(0.05, 0.88, 0.05, 0.01, 2),
-        getMat("ninja_scab", () => new THREE.MeshLambertMaterial({ color: 0x0f172a }))
-      );
-      scabbard.position.set(-0.06, 1.25, 0.19);
-      scabbard.rotation.z = -0.52;
-      group.add(visor, scabbard);
-    } else if (skin === "vanguard") {
-      // Armored Shoulder Pauldrons + Glowing Chest Core
-      const armorMat = getMat("van_armor", () => new THREE.MeshLambertMaterial({ color: 0x334155 }));
-      for (const sx of [-0.28, 0.28]) {
-        const pauldron = new THREE.Mesh(createSmoothBox(0.18, 0.14, 0.22, 0.03, 2), armorMat);
-        pauldron.position.set(sx, 1.44, 0);
-        group.add(pauldron);
-      }
-      const core = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.075, 0.075, 0.04, 14),
-        new THREE.MeshBasicMaterial({ color: glowCol })
-      );
-      core.rotation.x = Math.PI / 2;
-      core.position.set(0, 1.28, -0.16);
-      group.add(core);
-    } else if (skin === "phantom") {
-      // Spectral Ghost Halo & Neon Visor
-      const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(0.22, 0.02, 10, 24),
-        new THREE.MeshBasicMaterial({ color: 0xa855f7 })
-      );
-      halo.rotation.x = Math.PI / 2;
-      halo.position.set(0, 1.92, 0);
-      const visor = new THREE.Mesh(
-        createSmoothBox(0.22, 0.05, 0.14, 0.015, 2),
-        new THREE.MeshBasicMaterial({ color: 0x22d3ee })
-      );
-      visor.position.set(0, 1.66, -0.11);
-      group.add(halo, visor);
-    }
     const ring = new THREE.Mesh(
       getGeo("rig_ring", () => new THREE.RingGeometry(0.42, 0.56, 20)),
       new THREE.MeshBasicMaterial({ color: glowCol, side: THREE.DoubleSide })
@@ -2179,9 +2127,28 @@ window.GAME_ASSETS = (() => {
       else if (/spine2$/i.test(obj.name) || (!spineBone && /spine1$/i.test(obj.name))) spineBone = obj;
     });
 
+    // 팀 구분: 양쪽 위팔에 팀색 완장(형광 X, 무광 천)
+    {
+      model.updateMatrixWorld(true);
+      const bandMat = getMat(`rig_band_${team}`, () => new THREE.MeshLambertMaterial({ color: team === "ally" ? 0x2f7fc0 : 0xc23a4c }));
+      const ws = new THREE.Vector3();
+      for (const bone of [rightArmBone, leftArmBone]) {
+        if (!bone) continue;
+        bone.getWorldScale(ws);
+        const k = 1 / Math.max(1e-6, ws.y);
+        const band = new THREE.Mesh(getGeo("rig_band", () => new THREE.CylinderGeometry(0.088, 0.088, 0.1, 12, 1, true)), bandMat);
+        band.material.side = THREE.DoubleSide;
+        band.scale.setScalar(k);
+        band.position.set(0, 0.11 * k, 0);
+        bone.add(band);
+      }
+    }
+
     // Visible 3D Tactical Rifle + Muzzle Flash attached to soldier
+    // 12/6: 이 모델은 +Z를 봄 → 총을 앞(+Z)·오른손 쪽(-X)으로, 총구도 앞으로 (예전엔 등 뒤로 향해 있었음)
     const weaponAnchor = new THREE.Group();
-    weaponAnchor.position.set(0.22, 1.32, -0.34);
+    weaponAnchor.position.set(-0.2, 1.32, 0.34);
+    weaponAnchor.rotation.y = Math.PI;
 
     const gunMat = getMat("bot_gun_mat", () => new THREE.MeshLambertMaterial({ color: 0x1e293b }));
     const metalMat = getMat("bot_metal_mat", () => new THREE.MeshLambertMaterial({ color: 0x64748b }));

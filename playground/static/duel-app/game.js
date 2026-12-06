@@ -992,7 +992,7 @@
   function createBotMesh(team) {
     // 3 genuinely distinct 3D character models by selection:
     // "vanguard" -> Tactical 3D Soldier.glb rig; "ninja" & "phantom" -> distinct sculpted Cyber-Ninja / Specter models
-    const rigged = (cfg.skin === "vanguard") ? window.GAME_ASSETS.createRiggedSoldierMesh(team, cfg.skin) : null;
+    const rigged = window.GAME_ASSETS.createRiggedSoldierMesh(team, cfg.skin);   // 12/6: 모든 옷이 사람 병사 모델(못 받았을 때만 예전 모델)
     const built = rigged || window.GAME_ASSETS.createOperatorMesh(team, cfg.skin);
     scene.add(built.group);
     return built;
@@ -2523,8 +2523,8 @@
         bot.mesh.weaponAnchor.visible = gunVisible;
         if (bot.mesh.mixer) {
           bot.mesh.weaponAnchor.position.y = bot.slideTimer > 0 ? 0.92 : 1.30;
-          bot.mesh.weaponAnchor.position.z = -0.34 + kick * 0.14;
-          bot.mesh.weaponAnchor.rotation.x = kick * 0.32;
+          bot.mesh.weaponAnchor.position.z = 0.34 - kick * 0.14;
+          bot.mesh.weaponAnchor.rotation.x = -kick * 0.32;
         }
       }
       if (bot.mesh.armR) {
