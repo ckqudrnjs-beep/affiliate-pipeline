@@ -7,7 +7,7 @@ const EL_RES = { 1: {}, 2: { wind: 25, fire: -20 }, 3: { fire: 25, bolt: -25 }, 
 AFX.push({ k: 'ephys', d: '물리 피해 +{}%', w: 'WJ', v: [8, 20] }, { k: 'efire', d: '불 피해 +{}%', w: 'WJ', v: [8, 20] }, { k: 'ebolt', d: '번개 피해 +{}%', w: 'WJ', v: [8, 20] }, { k: 'ewind', d: '바람 피해 +{}%', w: 'WJ', v: [8, 20] });
 for (const a of AFX.slice(-4)) AFXK[a.k] = a;
 Object.assign(ADJ, { ephys: '묵직한', efire: '불붙은', ebolt: '번쩍이는', ewind: '바람결' });
-const elOf = (P, sk, o) => o && o.zap ? 'bolt' : o && o.nova ? 'wind' : sk && EL_BR[P.cls] ? EL_BR[P.cls][sk.br] : 'phys';
+const elOf = (P, sk, o) => grailEl(P) || (o && o.zap ? 'bolt' : o && o.nova ? 'wind' : sk && EL_BR[P.cls] ? EL_BR[P.cls][sk.br] : 'phys');
 const elCh = () => { const ch = G.Wd ? G.Wd.ch : 1; return ch === 8 ? (G.P.roam && G.P.roam.src) || 7 : ch; };
 function elRes(m, e) { let r = (EL_RES[elCh()] || {})[e] || 0; if (m.er === e) r += 40; return Math.max(-50, Math.min(75, r)); }
 function elDmg(m, sk, dmg, o) { const P = G.P, e = elOf(P, sk, o), r = elRes(m, e), k = (1 + ((P.ed && P.ed[e]) || 0) / 100) * (1 - r / 100);

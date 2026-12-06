@@ -46,7 +46,7 @@ function dgClear(f, put) { const P = G.P, R = P.roam, nc = (R.cu || []).length, 
   if (f < DG_FL) { say(`어둠 굴 ${f}층을 지났어요. 보랏빛 기둥에 들어가면 ${f + 1}층`, '#c9a8ff'); return; }
   put(dgPrize(lv + 1, P, fb)); put(dgPrize(lv + 1, P, fb)); if (nc >= 3 || dd >= DG_DMAX || dd >= 5 && Math.random() < .3) { let u = null; for (let i = 0; i < 400 && !u; i++) { const d = rollDrop(lv + 1, P.find + 2000, P.cls); if (d && d.u) u = d; } if (u) put(u); } for (let i = 0; i < 2; i++) { let r = Math.random() * 100, k = 'fire'; for (const q in RUNE_W) { r -= RUNE_W[q]; if (r < 0) { k = q; break; } } put(goods('rn_' + k)); }
   if (Math.random() < .15) put(goods('rn_storm')); // 굴지기만 주는 기회: 폭풍 새김돌 15%
-  if (dd >= 3) for (let i = 0; i < (dd >= 6 ? 2 : 1); i++) put(goods('rn_deep'));
+  grailDrop(dd, lv + 1, put); if (dd >= 3) for (let i = 0; i < (dd >= 6 ? 2 : 1); i++) put(goods('rn_deep'));
   if (Math.random() < .5) put(goods('bhone')); if (dd >= ((P.flags.dgD || 0) + 1)) { P.flags.dgD = Math.min(DG_DMAX, dd); if (dd < DG_DMAX) say(`어둠 굴 깊이 ${dd + 1}이 열렸어요`, '#c9a8ff'); } DGDEP = 0; const D = P.flags.dg = Object.assign({}, P.flags.dg); D[R.from] = Date.now(); P.flags.dgN = (P.flags.dgN || 0) + 1;
   say('어둠 굴을 다 깼어요! 이름난 장비 이상 2개와 새김돌이 떨어졌어요. 보랏빛 기둥으로 나가요', '#ffd166'); }
 // 기둥에 들어갈 때 바닥에 남은 보상을 챙겨 준다(놓치고 나가지 않게)

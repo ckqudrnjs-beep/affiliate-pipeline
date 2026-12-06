@@ -176,6 +176,20 @@ Every Legendary item, and 5% of Famed items, carries one **power affix that chan
 
 **Focus (✦ “Skill” +N)**: every Legendary item picks one of your class skills, gives it +2 (+3 if it requires level 20+) and changes that skill: Cooldown -40% / always casts once more (45% power) / costs no Wind / crits always arc lightning / Damage +40%. The same item picks a different skill for each class. You need at least 1 point in that skill for it to apply.
 
+### Dream items (✸)
+Eight hand-made Legendaries that change how you play rather than your numbers. They drop **only from the last floor of Dark Hollow Depth 8+** (Depth 8 10%, 9 15%, 10 25%). The Sky Codex lists which ones you've found. Requires level 40.
+
+| Name | Slot | What it changes |
+|---|---|---|
+| Undying Ember | Ring | All damage becomes Fire |
+| Thunderheart Pendant | Amulet | All damage becomes Lightning; crits always arc |
+| Whirlwind Boots | Boots | Every kill sets off a wind burst |
+| Twice-Ringing Earring | Earring | Every skill casts once more (45%); cooldowns +30% |
+| Glass Sky Helm | Helm | Damage +80%; max life halved |
+| Ebb Tide Belt | Belt | Almost no cooldowns; 2.5× Wind cost |
+| Red Moon Gloves | Gloves | Heal for 4% of damage dealt |
+| Ring of Two Skies | Ring | All skills +2; no crits |
+
 ### Drop odds
 Each piece of gear that drops rolls its rarity once. Item find raises every non-Common tier, up to a cap per tier. The bottom of the Sky Codex (K) shows your current odds.
 

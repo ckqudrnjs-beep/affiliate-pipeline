@@ -117,4 +117,4 @@ function mkUniq(id, ilv) { const U = UNIQ.find(u => u.id === id); return U ? mak
 function chUniq(ch, ilv) { const P = G.P, Q = UQ_POOL[ch]; if (!Q) return null; const L = [Q.amu, Q.w[P.cls], Q.a].filter(id => id && UNIQ.some(u => u.id === id));
   const fresh = L.filter(id => !hasUniq(P, id)); return mkUniq(pick(fresh.length ? fresh : L), ilv); }
 // 일반 드롭에서 아주 드물게 전해진 장비(레벨 맞는 것 · 다른 직업 무기는 덜 나옴)
-function rollUniq(ilv, cls) { const L = UNIQ.filter(u => u.lv <= ilv + 2 && u.lv >= ilv - 16 && (!BASE[u.base].cls || BASE[u.base].cls === cls || Math.random() < .25) && (BASE[u.base].s !== 'amulet' || Math.random() < .4)); if (!L.length) return null; const U = pick(L); return makeItem(U.base, 3, Math.max(ilv, U.lv), { u: U.id }); }
+function rollUniq(ilv, cls) { const L = UNIQ.filter(u => !u.gr && u.lv <= ilv + 2 && u.lv >= ilv - 16 && (!BASE[u.base].cls || BASE[u.base].cls === cls || Math.random() < .25) && (BASE[u.base].s !== 'amulet' || Math.random() < .4)); if (!L.length) return null; const U = pick(L); return makeItem(U.base, 3, Math.max(ilv, U.lv), { u: U.id }); }

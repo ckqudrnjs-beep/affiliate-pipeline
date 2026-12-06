@@ -460,3 +460,29 @@ G 필요)	G needed)
 이 장 적은 ⟨0⟩에 강하고 ⟨1⟩에 약해요	Foes in this chapter resist ⟨0⟩ and are weak to ⟨1⟩
 없음	nothing
 <div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩ · <small style="color:#8a7458">바람 ⟨6⟩ · 다시 쓰기 ⟨7⟩초</small></div><div style="margin:4px -3px 0">	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Element ⟨5⟩ · <small style="color:#8a7458">Wind ⟨6⟩ · Cooldown ⟨7⟩s</small></div><div style="margin:4px -3px 0">
+<h4 style="color:#d0502a">꿈의 장비 <small style="color:#8a7458">⟨0⟩/⟨1⟩ · 어둠 굴 깊이 8 이상 마지막 층에서만</small></h4><div class="sk-cxg">	<h4 style="color:#d0502a">Dream items <small style="color:#8a7458">⟨0⟩/⟨1⟩ · only from the last floor of Dark Hollow Depth 8+</small></h4><div class="sk-cxg">
+꺼지지 않는 잿불	Undying Ember
+첫 이음꾼의 화덕에서 나온 마지막 불씨. 끼고 있으면 손끝에서 늘 불이 인다.	The last spark from the First Joiner's hearth. Wear it and your fingertips always smolder.
+모든 피해가 불이 돼요	All your damage becomes Fire
+우레 품은 목걸이	Thunderheart Pendant
+번개 둥지 가장 높은 곳에서 벼락을 백 번 맞은 조약돌.	A pebble struck a hundred times atop the Thunder Nest.
+모든 피해가 번개가 되고, 치명타면 늘 번개가 튀어요	All your damage becomes Lightning, and crits always arc lightning
+회오리 장화	Whirlwind Boots
+발을 디딜 때마다 작은 회오리가 남는 장화. 첫바람 언덕의 목동이 잃어버렸다.	Every step leaves a small whirlwind. A shepherd lost them on First Wind Hill.
+적을 쓰러뜨리면 늘 바람이 터져요	Every kill sets off a wind burst
+두 번 우는 귀걸이	Twice-Ringing Earring
+종탑 마을의 마지막 종지기가 남긴 귀걸이. 한 번 울리면 꼭 한 번 더 운다.	Left by the last bellringer of Belltower Village. Ring it once and it always rings again.
+모든 스킬이 늘 한 번 더 나가요(45% 힘) · 다시 쓰기 +30%	Every skill always casts once more (45% power) · Cooldowns +30%
+유리 하늘 투구	Glass Sky Helm
+하늘을 얇게 떠서 만든 투구. 세상이 아주 맑게 보이지만, 아주 잘 깨진다.	A helm shaved thin from the sky. Everything looks crystal clear, and it shatters just as easily.
+최대 생명력이 절반이 돼요	Your max life is halved
+썰물 허리띠	Ebb Tide Belt
+가라앉는 옛 도읍의 물시계 줄로 꼰 허리띠. 시간이 빠져나가는 소리가 난다.	Braided from the cord of a water clock in the Sinking Capital. You can hear time draining out.
+스킬 다시 쓰기가 거의 없어요 · 바람이 2.5배 들어요	Skills have almost no cooldown · they cost 2.5× Wind
+붉은 달 장갑	Red Moon Gloves
+어둠 굴 가장 깊은 곳 굴지기의 손에 끼워져 있던 장갑.	Taken from the hands of the Hollow Warden at the very bottom of the Dark Hollow.
+준 피해의 4%만큼 생명력이 차요	Heal for 4% of the damage you deal
+두 하늘 반지	Ring of Two Skies
+갈라진 하늘 양쪽을 한 번에 본 사람이 만들었다는 반지.	Made, they say, by someone who saw both halves of the broken sky at once.
+모든 스킬 +2 · 치명타가 사라져요	All skills +2 · you can no longer crit
+꿈의 장비 「⟨0⟩」이(가) 떨어졌어요!	Dream item “⟨0⟩” dropped!
