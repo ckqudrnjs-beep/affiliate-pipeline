@@ -2745,8 +2745,11 @@ function dgGrab() { for (const d of G.drops.slice()) if (!d.got) pickUp(d); G.dr
 function dgOut() { const P = G.P, from = P.roam.from || 1; P.roam.tw = 0; P.roam.dg = 0; goChapter(from); }
 // 어둠: 화면 전체를 어둡게, 주인공 둘레만 등불처럼 밝게(살짝 깜박임)
 function dgDark(cw, ch, V) { if (!dgOn()) return; const P = G.P, [hx, hy] = iso(P.x, P.y), sx = V.ox + hx * V.Z, sy = V.oy + (hy - 20) * V.Z, fl = 1 + Math.sin(G.t * 9) * .02 + Math.sin(G.t * 23) * .015, r = Math.max(150, Math.min(cw, ch) * .5) * fl;
-  x.fillStyle = 'rgba(14,4,22,.28)'; x.fillRect(0, 0, cw, ch);
-  const g = x.createRadialGradient(sx, sy, r * .22, sx, sy, r); g.addColorStop(0, 'rgba(8,2,14,0)'); g.addColorStop(.55, 'rgba(8,2,14,.5)'); g.addColorStop(1, 'rgba(4,1,8,.93)'); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
+  x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = .5; x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 1; x.fillStyle = '#b4a6cc'; x.fillRect(0, 0, cw, ch); x.restore();
+  x.fillStyle = 'rgba(14,4,22,.1)'; x.fillRect(0, 0, cw, ch);
+  // 떠도는 먼지와 바닥 안개
+  x.save(); for (let i = 0; i < 26; i++) { const s = (i * 97.3) % 1, ux = ((s * cw + G.t * (8 + i % 5 * 3)) % (cw + 40)) - 20, uy = ((i * 53.7 % 1) * ch + Math.sin(G.t * .7 + i) * 14 + G.t * 6 * (i % 3)) % ch; x.globalAlpha = .18 + .14 * Math.sin(G.t * 2 + i); x.fillStyle = i % 4 ? '#c9b8e0' : '#ff8a8a'; x.beginPath(); x.arc(ux, uy, i % 4 ? 1.4 : 1.1, 0, TAU); x.fill(); } x.restore();
+  const g = x.createRadialGradient(sx, sy, r * .3, sx, sy, r); g.addColorStop(0, 'rgba(8,2,14,0)'); g.addColorStop(.55, 'rgba(8,2,14,.42)'); g.addColorStop(1, 'rgba(4,1,8,.93)'); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
 
 
 /* =================== 그리기 =================== */
