@@ -295,7 +295,7 @@ function makeWorld(seed, ch) {
   const id = (x, y) => y * W + x, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const islands = [];
   // 섬 모양 = 각도마다 반지름이 다른 둥근 땅(잡음). 칸은 가운데 점이 땅 안이면 땅.
-  const shape = (s, x, y) => { const dx = x - s.cx, dy = y - s.cy, a = Math.atan2(dy, dx); return s.r * (1 + .18 * Math.sin(a * 3 + s.ph) + .12 * Math.sin(a * 5 + s.ph * 2) + .07 * Math.sin(a * 11 + s.ph * 3) + .22 * (nz(x * .15, y * .15) - .5)); };
+  const shape = (s, x, y) => { const dx = x - s.cx, dy = y - s.cy, a = Math.atan2(dy, dx); if (s.capes) for (const [px, py, cr, cj] of s.capes) if (Math.hypot(x - px, y - py) < cr * (1 + .15 * nz(x * .3 + cj, y * .3))) return Math.hypot(dx, dy) + .01; return s.r * (1 + .18 * Math.sin(a * 3 + s.ph) + .12 * Math.sin(a * 5 + s.ph * 2) + .07 * Math.sin(a * 11 + s.ph * 3) + .22 * (nz(x * .15, y * .15) - .5)); };
   function blob(cx, cy, r, kind) {
     const k = islands.length, s = { cx, cy, r, kind, k, ph: R() * 10 }; islands.push(s);
     for (let y = Math.floor(cy - r * 1.6); y <= cy + r * 1.6; y++) for (let x = Math.floor(cx - r * 1.6); x <= cx + r * 1.6; x++) {
@@ -335,6 +335,15 @@ function makeWorld(seed, ch) {
   }
   // 작은 떠돌이 바위섬(장식)
   for (let i = 0; i < 11; i++) { const x = 10 + R() * 135, y = 6 + R() * 74; let ok = true; for (const s of islands) if (Math.hypot(s.cx - x, s.cy - y) < s.r + 5) ok = false; if (ok) blob(x, y, 1.6 + R() * 1.4, 'rock'); }
+  // 곶(12/6 BK '맵 모양이 단순하지 않게'): 큰 섬마다 바깥 바다 쪽으로 1~3개 튀어나온 땅. 이웃 섬 쪽은 피하고, 다른 땅과 3칸 안에 닿으면 그 곶은 버린다.
+  for (const s of islands.slice()) { if (s.kind === 'rock' || s.r < 6) continue; const nb = islands.filter(o => o !== s && o.kind !== 'rock' && Math.hypot(o.cx - s.cx, o.cy - s.cy) < s.r + o.r + 16).map(o => Math.atan2(o.cy - s.cy, o.cx - s.cx));
+    const n = 1 + Math.floor(R() * 3); for (let j = 0, t = 0; j < n && t < 16; t++) { const a = R() * TAU; if (nb.some(b => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 1.0)) continue;
+      const cr = s.r * (.38 + R() * .2), d0 = s.r * (.68 + R() * .15), px = s.cx + Math.cos(a) * d0, py = s.cy + Math.sin(a) * d0, cp = [px, py, cr, s.capes ? s.capes.length + 1 : 1], cells = [];
+      const inCape = (x, y) => Math.hypot(x - px, y - py) < cr * (1 + .15 * nz(x * .3 + cp[3], y * .3)); let bad = false;
+      for (let y = Math.floor(py - cr - 4); y <= py + cr + 4 && !bad; y++) for (let x = Math.floor(px - cr - 4); x <= px + cr + 4; x++) { if (!inb(x, y)) { if (Math.hypot(x + .5 - px, y + .5 - py) < cr + 1) { bad = true; break; } continue; } const k2 = isl[id(x, y)];
+        if (k2 >= 0 && k2 !== s.k && Math.hypot(x + .5 - px, y + .5 - py) < cr * 1.15 + 3) { bad = true; break; } if (!g[id(x, y)] && inCape(x + .5, y + .5)) cells.push([x, y]); }
+      if (bad || px - cr < 3 || py - cr < 3 || px + cr > W - 3 || py + cr > H - 3) continue; j++; (s.capes = s.capes || []).push(cp);
+      for (const [x, y] of cells) { const i2 = id(x, y); g[i2] = 1; isl[i2] = s.k; depth[i2] = Math.max(.05, (1 - Math.hypot(x + .5 - px, y + .5 - py) / cr) * .6); } } }
   // 다리: 두 섬 사이를 x축 → y축 순서로 잇는 2칸 너비 길. 빈칸만 다리로 바꾼다.
   const bridges = [];
   function bridge(a, b, broken) {
@@ -3921,7 +3930,7 @@ const inputHeld = k => !!TOUCH.held[k] || (k === 'atk' && MOUSE.atk);
 const MOUSE = { x: 0, y: 0, down: 0, atk: 0 };
 function mouseWorld() { const V = view(); return unIso((MOUSE.x - V.ox) / V.Z, (MOUSE.y - V.oy) / V.Z); }
 function hitBtn(px, py) { for (const b of BTN) if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return b; return null; }
-const PKEY = { KeyI: 'inv', KeyC: 'char', KeyS: 'skill', KeyM: 'map', KeyJ: 'quest', KeyB: 'board', KeyK: 'codex' };
+const PKEY = { KeyI: 'inv', KeyC: 'char', KeyS: 'skill', KeyM: 'map', Tab: 'map', KeyJ: 'quest', KeyB: 'board', KeyK: 'codex' };
 function press(k, down) {
   if (!G) return; const P = G.P;
   if (k === 'atk') { TOUCH.held.atk = down; if (down) { P.tgt = null; basicAttack(); } return; }
@@ -3945,7 +3954,7 @@ function clickWorld(px, py) {
 function input() {
   addEventListener('keydown', e => {
     if (ov.hidden) return; if (e.target && /^(TEXTAREA|INPUT)$/.test(e.target.tagName)) { if (e.code === 'Escape') closePanel(); return; } if (KM[e.code]) { KEYS[KM[e.code]] = 1; e.preventDefault(); }
-    if (e.repeat) return; const c = e.code;
+    if (e.code === 'Tab') e.preventDefault(); if (e.repeat) return; const c = e.code;
     if (c === 'Escape') { if (PANEL) { if (PANEL !== 'title') closePanel(); } else openPanel('menu'); return; }
     if (PANEL) { if (PANEL === 'title') return; if (PKEY[c]) { if (PANEL === PKEY[c]) closePanel(); else { SEL = null; SHOP = null; openPanel(PKEY[c]); } } return; }
     if (!G) return;
@@ -4072,7 +4081,7 @@ function render(arg) {
     if (!it) h += wingHtml(P);
     h += '</div></div>' + TOAST + '</div>';
   } else if (k === 'map') {
-    h = `<div class="sk-bx sk-map" style="max-width:900px">${X}<h3>Map <small style="font-size:12px;color:#8a7458">${CHAPS[G.Wd.ch][0].replace(' · ', ' ')}</small></h3><canvas data-map></canvas><div class="sk-lg"><span><i style="background:#fff;border:2px solid #3a5a7a"></i>Me</span><span><i style="background:#ffd166"></i>Villagers</span><span><i style="background:#9fe4ff"></i>Pinwheel Beacon</span><span><i style="background:#ff6a4a"></i>Quest goal</span><span><i style="background:#c8a070"></i>Bridge</span></div></div>`;
+    h = `<div class="sk-bx sk-map" style="max-width:900px">${X}<h3>Map <small style="font-size:12px;color:#8a7458">${CHAPS[G.Wd.ch][0].replace(' · ', ' ')}</small></h3><canvas data-map></canvas><div class="sk-lg"><span><i style="background:#fff;border:2px solid #3a5a7a"></i>Me</span><span><i style="background:#ffd166"></i>Villagers</span><span><i style="background:#9fe4ff"></i>Pinwheel Beacon</span><span><i style="background:#ff6a4a"></i>Quest goal</span><span><i style="background:#c8a070"></i>Bridge</span><span><i style="background:#e8604a"></i>Foe packs</span><span><i style="background:#5a2a8a"></i>Dark Hollow</span><span><i style="background:#e0a010"></i>Play spot ★</span><span><i style="background:#7fd1ff"></i>Wind shrine</span><span style="color:#8a7458">M or TAB opens and closes</span></div></div>`;
   } else if (k === 'skill') {
     const sel = SEL; h = `<div class="sk-bx sk-fit">${X}<h3>Skills <small style="font-size:12px;color:#8a7458">Points left <b style="color:#3a7fa8">${P.skp}</b> · +6% damage per point in the same branch</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ${P.lv >= BOARD_LV ? '' : 'disabled'}>◆ Compass Board (B)${P.lv >= BOARD_LV ? '' : ' · ' + lvT(BOARD_LV)}</button>${respecBtn('rk')}</div><div class="sk-sk">`;
     BRANCH[P.cls].forEach((bn, bi) => { h += `<div class="sk-br"><h4>${bn}</h4>`; let sj = 0; for (const s of SKILLS[P.cls].filter(q => q.br === bi)) { const lv = P.sk[s.id] || 0, lk = P.lv < s.req; h += `<div class="sk-s${sel === s.id ? ' on' : ''}" data-sk="${s.id}"><span data-si="${s.id}"></span><div class="f ${lk ? 'lk' : ''}"><b>${s.name}</b><br>${lv}/10${P.skb[bi] && lv ? ' (+' + P.skb[bi] + ')' : ''}${lk ? ' · ' + lvT(s.req) : ''}${P.slots.includes(s.id) ? ' · <b style="color:#3a7fa8">' + (P.slots.indexOf(s.id) + 1) + ' key</b>' : ''}</div></div>`; h += '<div class="sk-tr">' + tChip(P, 'b' + bi + 'n' + sj * 2, sel) + tChip(P, 'b' + bi + 'n' + (sj * 2 + 1), sel) + '</div>'; sj++; } h += tCapChip(P, bi, sel) + '</div>'; });
@@ -4251,7 +4260,7 @@ function bindPanel(arg) {
 function drawMap(c) {
   if (!c) return; const Wd = G.Wd, P = G.P, w = Math.min(860, (panel.clientWidth || innerWidth) - 60), d = Math.min(2, window.devicePixelRatio || 1);
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const s2 of Wd.islands) for (const [a, b] of s2.poly) { const [sx, sy] = iso(a, b); x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
-  const pad = 30, sc = Math.min((w - pad * 2) / (x1 - x0), ((innerHeight * .62) - pad * 2) / (y1 - y0 + 30)), h = (y1 - y0 + 30) * sc + pad * 2;
+  const pad = 30, sc = Math.min((w - pad * 2) / (x1 - x0), (Math.max(innerHeight * .62, innerHeight - 125) - pad * 2) / (y1 - y0 + 30)), h = (y1 - y0 + 30) * sc + pad * 2;
   c.width = w * d; c.height = h * d; c.style.height = h + 'px'; const g = c.getContext('2d'); g.scale(d, d);
   const M = (a, b) => { const [sx, sy] = iso(a, b); return [pad + (sx - x0) * sc, pad + (sy - y0) * sc]; };
   const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#9ccbea'); bg.addColorStop(1, '#e4f0f6'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
@@ -4267,6 +4276,12 @@ function drawMap(c) {
   if (Wd.signAt && P.daily) { const [a, b] = M(...Wd.signAt); g.fillStyle = '#e8b05a'; g.strokeStyle = '#7a5a20'; g.lineWidth = 1.2; g.fillRect(a - 4, b - 4, 8, 8); g.strokeRect(a - 4, b - 4, 8, 8); }
   for (const k2 in Wd.npcAt) { const [a, b] = M(...Wd.npcAt[k2]); g.fillStyle = '#ffd166'; g.strokeStyle = '#7a5a20'; g.lineWidth = 1.2; g.beginPath(); g.arc(a, b, 4, 0, TAU); g.fill(); g.stroke(); }
   for (const wp of Wd.wps) { const [a, b] = M(wp.x, wp.y); g.fillStyle = wp.on ? '#9fe4ff' : '#c8c0b0'; g.strokeStyle = '#3a5a7a'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(a, b - 7); g.lineTo(a + 5, b); g.lineTo(a, b + 7); g.lineTo(a - 5, b); g.closePath(); g.fill(); g.stroke(); }
+  // 적 무리(빨간 점) · 어둠 굴 · 바람 사당 · 놀이판 (12/6 TAB 큰 지도)
+  for (const pk of G.packs) if (pk.mobs && pk.mobs.some(m => !m.dead)) { const [a, b] = M(pk.x, pk.y); g.fillStyle = pk.boss ? '#c02a2a' : '#e8604a'; g.globalAlpha = .75; g.beginPath(); g.arc(a, b, pk.boss ? 5 : 3, 0, TAU); g.fill(); g.globalAlpha = 1; }
+  if (FUN && FUN.wd === Wd) for (const o of FUN.o) { const [a, b] = M(o.x, o.y);
+    if (o.k === 'dg') { g.fillStyle = '#3a1a5a'; g.strokeStyle = '#c9a8ff'; g.lineWidth = 2; g.beginPath(); g.moveTo(a - 8, b + 5); g.quadraticCurveTo(a, b - 14, a + 8, b + 5); g.closePath(); g.fill(); g.stroke(); g.font = '800 11px system-ui'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.9)'; const t = `Dark Hollow Lv ${o.lv || dgLv(o)}`; g.strokeText(t, a, b + 18); g.fillStyle = '#5a2a8a'; g.fillText(t, a, b + 18); }
+    else if (o.k === 'shrine') { g.fillStyle = FUN_SHR[o.b][2]; g.strokeStyle = '#2a3a4a'; g.lineWidth = 1.5; g.fillRect(a - 3, b - 7, 6, 10); g.strokeRect(a - 3, b - 7, 6, 10); }
+    else if (o.k === 'ev') { g.font = '900 15px system-ui'; g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeText('★', a, b + 5); g.fillStyle = o.cd > 0 ? '#b0a080' : '#e0a010'; g.fillText('★', a, b + 5); } }
   // 할 일 목표
   const goals = questGoals();
   for (const [gx, gy] of goals) { const [a, b] = M(gx, gy); g.strokeStyle = '#ff6a4a'; g.lineWidth = 2.5; g.beginPath(); g.arc(a, b, 9, 0, TAU); g.stroke(); g.fillStyle = '#ff6a4a'; g.font = '900 13px system-ui'; g.fillText('!', a, b - 12); }
@@ -4349,7 +4364,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn };
+    if (DEBUG) window.__sky = { open, G: () => G, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn };
     return { open }; },
 };
 })();
