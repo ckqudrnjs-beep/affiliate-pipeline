@@ -719,6 +719,27 @@ window.GAME_ASSETS = (() => {
 
     const recLen = isSniper ? 0.56 : (isHandgun || isUzi) ? 0.24 : (isAk ? 0.44 : 0.42);
 
+    // 실사풍 총 모델이 있으면 그걸 쓰고 손·팔만 코드로 붙임 (냉동총은 코드 모델 유지)
+    const GUN_LEN = { pulse: 0.78, ak47: 0.86, m4: 0.72, uzi: 0.46, sniper: 1.12, shotgun: 0.80, pistol: 0.25, revolver: 0.30 };
+    // 손잡이 위치: 개머리 끝에서 총 길이의 몇 % 앞인지(모델마다 다름)
+    const GUN_GRIP = { pulse: 0.50, ak47: 0.36, m4: 0.40, uzi: 0.48, sniper: 0.34, shotgun: 0.12, pistol: 0.18, revolver: 0.20 };
+    if (GUN_LEN[weaponId] && GUN_MODELS && GUN_MODELS[weaponId]) {
+      const L = GUN_LEN[weaponId], frac = GUN_GRIP[weaponId];
+      const gm = cloneGunModel(weaponId, L);
+      const top = 0.07, h = gm.box.max.y - gm.box.min.y;
+      const hand = weaponId === "pistol" || weaponId === "revolver" || weaponId === "uzi";
+      const handZ = hand ? 0.06 : 0.08;
+      const rear = Math.min(hand ? 0.16 : 0.30, handZ + frac * L);
+      gm.obj.position.set(0, top - gm.box.max.y, rear - L / 2);
+      g.add(gm.obj);
+      const muzzleZ = rear - L;
+      const gripZ = rear - frac * L, gripY = top - Math.min(0.12, h * 0.55);
+      addTacticalArm(g, new THREE.Vector3(0.006, gripY, gripZ), new THREE.Vector3(0.155, -0.245, gripZ + 0.40), armMats, { isLeft: false, scale: 0.96 });
+      if (hand) addTacticalArm(g, new THREE.Vector3(-0.014, gripY - 0.025, gripZ - 0.008), new THREE.Vector3(-0.225, -0.265, gripZ + 0.34), armMats, { isLeft: true, scale: 0.94 });
+      else addTacticalArm(g, new THREE.Vector3(-0.008, top - Math.min(0.09, h * 0.45), muzzleZ + L * 0.30), new THREE.Vector3(-0.245, -0.255, 0.30), armMats, { isLeft: true, scale: 0.96 });
+      return { group: g, muzzlePos: new THREE.Vector3(0, top - 0.035, muzzleZ - 0.02) };
+    }
+
     // Sculpted Beveled Receiver + Curved Ergonomic Grip
     const recShape = new THREE.Shape();
     recShape.moveTo(-recLen * 0.5, -0.04);
@@ -1139,6 +1160,16 @@ window.GAME_ASSETS = (() => {
       getMat("op_rifle_tint_" + glowCol, () => new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2b3038).lerp(new THREE.Color(glowCol), 0.22) })));
     rifleGlow.position.set(-0.14, -0.20, 0.38);
     weaponAnchor.add(rifle, rifleGlow);
+    // 실사풍 총 모델이 있으면 상자 총 대신 (아군 카빈, 적군 소총)
+    {
+      const bm = cloneGunModel(team === "ally" ? "m4" : "ak47", 0.82);
+      if (bm) {
+        bm.obj.rotation.y = Math.PI;   // 이 캐릭터는 +Z를 봄
+        bm.obj.position.set(-0.14, -0.17 - (bm.box.max.y + bm.box.min.y) / 2, 0.40);
+        rifle.visible = false; rifleGlow.visible = false;
+        weaponAnchor.add(bm.obj);
+      }
+    }
     armRPivot.add(shR, armR, bracerR, weaponAnchor);
 
     const legLPivot = new THREE.Group();
@@ -1943,6 +1974,59 @@ window.GAME_ASSETS = (() => {
     return group;
   }
 
+  // 12/6 BK '유치한 느낌': 실사풍 총 모델(Quaternius Ultimate Gun Pack, CC0). 길이 1로 정규화, 총구 -Z
+  let GUN_MODELS = null, GUN_LOADING = null;
+  function preloadGunModels() {
+    if (GUN_MODELS) return Promise.resolve(GUN_MODELS);
+    if (GUN_LOADING) return GUN_LOADING;
+    if (!window.THREE_EXT?.GLTFLoader) return Promise.resolve(null);
+    GUN_LOADING = new Promise(resolve => {
+      new window.THREE_EXT.GLTFLoader().load("models/guns.glb?v=1", gltf => {
+        const map = {};
+        gltf.scene.traverse(o => { if (o.parent && o.parent.name === "guns") map[o.name] = o; });
+        if (!Object.keys(map).length) gltf.scene.children.forEach(o => { map[o.name] = o; });
+        GUN_MODELS = map;
+        resolve(map);
+      }, undefined, () => resolve(null));
+    });
+    return GUN_LOADING;
+  }
+  const GUN_MAT_CACHE = {};
+  function gunPartMat(name) {
+    const n = (name || "").toLowerCase();
+    const key = n.includes("wood") ? (n.includes("dark") ? "dwood" : "wood")
+      : n.includes("glass") ? "glass"
+      : (n === "black" || n.includes("dark")) ? "dark"
+      : (n.includes("light") || n === "grey") ? "light" : "metal";
+    if (!GUN_MAT_CACHE[key]) {
+      const P = {
+        dark: { color: 0x1d2127, metalness: 0.55, roughness: 0.5 },
+        metal: { color: 0x343a43, metalness: 0.75, roughness: 0.38 },
+        light: { color: 0x5b626c, metalness: 0.8, roughness: 0.32 },
+        wood: { color: 0x5a3720, metalness: 0.05, roughness: 0.7 },
+        dwood: { color: 0x3c2416, metalness: 0.05, roughness: 0.72 },
+        glass: { color: 0x14202c, metalness: 0.9, roughness: 0.06, emissive: 0x0a1622, emissiveIntensity: 0.3 }
+      }[key];
+      GUN_MAT_CACHE[key] = new THREE.MeshStandardMaterial(P);
+    }
+    return GUN_MAT_CACHE[key];
+  }
+  // 총 모델 복제: 길이 len(m), 총구가 -Z. 반환 그룹은 중심이 원점
+  function cloneGunModel(id, len) {
+    const src = GUN_MODELS && GUN_MODELS[id];
+    if (!src) return null;
+    const m = src.clone(true);
+    m.position.set(0, 0, 0); m.rotation.set(0, 0, 0);
+    m.scale.setScalar(len);
+    m.traverse(o => {
+      if (!o.isMesh) return;
+      o.material = Array.isArray(o.material) ? o.material.map(x => gunPartMat(x.name)) : gunPartMat(o.material.name);
+      o.castShadow = false;
+    });
+    const bb = new THREE.Box3().setFromObject(m);
+    return { obj: m, box: bb };
+  }
+
   let SOLDIER_GLTF = null;
   let SOLDIER_LOADING = null;
 
@@ -2123,6 +2207,14 @@ window.GAME_ASSETS = (() => {
     muzzleFlash.visible = false;
 
     weaponAnchor.add(gunBody, gunBarrel, gunStrip, muzzleFlash);
+    {
+      const bm = cloneGunModel(team === "ally" ? "m4" : "ak47", 0.86);
+      if (bm) {
+        bm.obj.position.set(0, 0.06 - bm.box.max.y, 0.25 - 0.43);
+        gunBody.visible = false; gunBarrel.visible = false; gunStrip.visible = false;
+        weaponAnchor.add(bm.obj);
+      }
+    }
     group.add(weaponAnchor);
 
     return {
@@ -2233,6 +2325,8 @@ window.GAME_ASSETS = (() => {
     createWeaponModel,
     createOperatorMesh,
     preloadSoldierModel,
+    preloadGunModels,
+    cloneGunModel,
     createRiggedSoldierMesh,
     loadCompressedGLB,
     createSkyDome,
