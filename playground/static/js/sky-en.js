@@ -406,11 +406,16 @@ function placeProps(Wd, PM) {
   const TC = Wd.ch >= 4 ? (CHX[Wd.ch] && CHX[Wd.ch].src || Wd.ch) : Wd.ch;
   const RB = { 1: ['windmill', 'home1', 'home2', 'tavern'], 2: ['windmill', 'lumbermill', 'scaff', 'home2'], 3: ['watermill', 'tent', 'home1', 'tower'], 4: ['lumbermill', 'tent', 'home2', 'grain'],
     5: ['tower', 'home2', 'scaff', 'church'], 6: ['church', 'ruin', 'tower', 'home1'], 7: ['windmill', 'stage', 'home1', 'church'] }[TC] || ['windmill', 'home1', 'home2', 'tavern'];
+  // 장마다 마을 배치가 달라 보이게(12/6 스팀 기준 평가 '마을이 장마다 같은 배치'): 광장 둘레를 장마다 돌리거나 뒤집는다. NPC·우물·창고도 같이 옮겨요.
+  const TF = [(x, y) => [x, y], (x, y) => [x, y], (x, y) => [-y, x], (x, y) => [-x, y], (x, y) => [y, -x], (x, y) => [x, -y], (x, y) => [-x, -y], (x, y) => [y, x]][Wd.ch === 8 ? 0 : Wd.ch] || ((x, y) => [x, y]);
+  const at = (dx, dy) => { const [a, b] = TF(dx, dy); return [T.cx + a, T.cy + b]; };
   const ring = [[RB[0], -6, -5], [RB[1], -6.5, 2.5], [RB[2], -2.5, 6.5], ['smithy', 5.5, -5.5], ['market', 6.2, 3], [RB[3], -1, -7.5]];
-  for (const [k, dx, dy] of ring) add(k, T.cx + dx, T.cy + dy);
-  add('well', T.cx + 0.2, T.cy - 0.2); Wd.wellAt = [T.cx + 1.5, T.cy - 1.5]; Wd.stashAt = [T.cx - 4.6, T.cy + 3.6];
-  for (const [k, dx, dy] of [['barrel', 4, -3], ['crateB', 4.6, -2.2], ['sack', 3.6, 4.6], ['barrow', -4, 4.4], ['lumber', -4.4, -2.6], ['flag', 2.6, 2.4], ['crateS', 5.4, 1.3], ['bucket', 1.6, -1.6]]) add(k, T.cx + dx, T.cy + dy);
-  Wd.npcAt = { chief: [T.cx - 1.6, T.cy + 1.8], smith: [T.cx + 3.6, T.cy - 3.6], merchant: [T.cx + 3.8, T.cy + 2.2], sage: [T.cx - 3.4, T.cy - 1.2] };
+  for (const [k, dx, dy] of ring) add(k, ...at(dx, dy));
+  add('well', ...at(0.2, -0.2)); Wd.wellAt = at(1.5, -1.5); Wd.stashAt = at(-4.6, 3.6);
+  // 광장 잔짐: 그 장 소품(작은 것) 가운데서 골라 놓고, 없으면 예전 통·상자
+  { const CC = Wd.ch === 8 ? 0 : (Wd.ch >= 4 ? TC : Wd.ch), SM = Object.keys(CPM).filter(k => k.startsWith('c' + CC + '_') && CPM[k][6] <= .5), D0 = ['barrel', 'crateB', 'sack', 'barrow', 'lumber', 'flag', 'crateS', 'bucket'];
+    [[4, -3], [4.6, -2.2], [3.6, 4.6], [-4, 4.4], [-4.4, -2.6], [2.6, 2.4], [5.4, 1.3], [1.6, -1.6]].forEach(([dx, dy], i) => { const k = SM.length && i % 2 === 0 && i !== 6 ? SM[(i / 2 + Wd.ch) % SM.length] : D0[i]; add(k, ...at(dx, dy), k === D0[i] ? undefined : false); }); }
+  Wd.npcAt = { chief: at(-1.6, 1.8), smith: at(3.6, -3.6), merchant: at(3.8, 2.2), sage: at(-3.4, -1.2) };
   Wd.wps = [{ n: 'Dandelion Village', x: T.cx + 1.6, y: T.cy + .2, on: 1 }];
   const Hh = Wd.islands[Wd.hill];
   if (Wd.ch === 3) { Wd.wps[0].n = 'Anchorstone Harbor'; const C0 = Wd.islands[Wd.ci[0]]; Wd.wps.push({ n: 'Rope Ferry', x: C0.cx - 1.5, y: C0.cy + 2, on: 0 }, { n: 'Rusty Dock', x: Hh.cx - 3, y: Hh.cy + 3.5, on: 0 });
