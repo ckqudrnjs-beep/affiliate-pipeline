@@ -16,5 +16,6 @@
  "check": "내 휴대폰이 맥세이프·Qi2 자석을 지원하는지(갤럭시는 케이스 필요), 무게",
  "commission": 9.0,
  "status": "active",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "missingDays": 1
 }
