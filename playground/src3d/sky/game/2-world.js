@@ -112,7 +112,7 @@ const walk = (Wd, x, y) => { const X = Math.floor(x), Y = Math.floor(y); if (!Wd
 function placeProps(Wd, PM) {
   const R = srand(Wd.seed + 99), props = [], block = Wd.block = new Uint8Array(Wd.W * Wd.H);
   const free = (x, y, r) => { for (let yy = Math.floor(y - r); yy <= y + r; yy++) for (let xx = Math.floor(x - r); xx <= x + r; xx++) { if (!Wd.inb(xx, yy)) return false; const t = Wd.g[Wd.id(xx, yy)]; if (t !== 1 && t !== 2 || block[Wd.id(xx, yy)] === 2) return false; } return true; };
-  const add = (k, x, y, solid) => { const m = PM[k]; if (!m) return; const foot = m[6] * (/^(home|tavern|market|smithy|windmill|ruin|grain|watermill|tower|church|lumbermill|tent|scaff|stage)/.test(k) ? .62 : 1);
+  const add = (k, x, y, solid) => { const m = PM[k] || CPM[k]; if (!m) return; const foot = m[6] * (/^(home|tavern|market|smithy|windmill|ruin|grain|watermill|tower|church|lumbermill|tent|scaff|stage)/.test(k) ? .62 : 1);
     // 섬 가장자리에 걸치지 않게 안쪽으로 당김
     { const X0 = Math.floor(x), Y0 = Math.floor(y), kk = Wd.isl[Wd.id(X0, Y0)], S = Wd.islands[kk >= 0 ? kk : 0], rr = foot + .9; for (let n = 0; n < 16; n++) { let ok = true; for (let j = 0; j < 8; j++) { const a = j / 8 * TAU; if (!onLand(Wd, x + Math.cos(a) * rr, y + Math.sin(a) * rr)) { ok = false; break; } } if (ok) break; const dx = S.cx - x, dy = S.cy - y, d = Math.hypot(dx, dy) || 1; x += dx / d * .3; y += dy / d * .3; } }
     props.push({ k, x, y, foot });
@@ -164,6 +164,11 @@ function placeProps(Wd, PM) {
   for (const s of Wd.islands) { if (s.kind === 'rock') continue; const n = s.kind === 'town' ? 6 : s.kind === 'hill' ? 8 : s.kind === 'marsh' ? 18 : 12;
     for (let i = 0; i < n * 3 && n; i++) { const a = R() * TAU, d = s.r * (.25 + R() * .68), x = s.cx + Math.cos(a) * d, y = s.cy + Math.sin(a) * d, [k, sol] = s.kind === 'marsh' || s.kind === 'heron' ? (R() < .6 ? ['reeds', 0] : DECO[Math.floor(R() * DECO.length)]) : DECO[Math.floor(R() * DECO.length)];
       if (s.kind === 'town' && k === 'log') continue; const f = PM[k] ? PM[k][6] : .3; if (free(x, y, f + .2) && onLand(Wd, x, y)) add(k, x, y, !!sol); } }
+  // 장마다 고유 소품(12/6 힉스필드 chprops.webp): 섬마다 1~3개, 큰 것은 막힘
+  { const cc = Wd.ch === 8 ? (G && G.P && G.P.roam && G.P.roam.src) || 7 : Wd.ch, CK = Object.keys(CPM).filter(k => k.startsWith('c' + cc + '_'));
+    if (CK.length) for (const s of Wd.islands) { if (s.kind === 'rock') continue; const n = s.kind === 'town' ? 5 : s.r > 6 ? 5 : s.r > 3.5 ? 3 : 2; let left = n; const o0 = Math.floor(R() * CK.length);
+      for (let i = 0; i < n * 8 && n; i++) { const a = R() * TAU, d = s.r * (.25 + R() * .62), x = s.cx + Math.cos(a) * d, y = s.cy + Math.sin(a) * d, k = CK[(o0 + i) % CK.length], f = CPM[k][6];
+        if (free(x, y, f) && onLand(Wd, x, y)) { add(k, x, y, f > .35); if (--left <= 0) break; } } } }
   { const T2 = Wd.islands[Wd.town]; Wd.signAt = [T2.cx + 5.5, T2.cy + 5.2]; if (PM.sign) add('sign', T2.cx + 5.5, T2.cy + 5.2); }
   for (let i = 0; i < block.length; i++) if (block[i] === 2) block[i] = 0;
   return props;

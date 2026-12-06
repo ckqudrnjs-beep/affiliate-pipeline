@@ -1,6 +1,6 @@
 
 /* =================== 게임 진행 =================== */
-let G = null, opts = {}, PM = {}; // PM: 소품 아틀라스 자리
+let G = null, opts = {}, PM = {}, CPM = {}; // PM: 소품 아틀라스 자리
 const DIRV = [...Array(8)].map((_, d) => { const a = d * Math.PI / 4; return [Math.cos(a), Math.sin(a)]; }); // 화면 방향
 // 화면 방향 벡터 ↔ 월드 방향 벡터 (쿼터뷰)
 const scr2w = (sx, sy) => { const wx = sx / TW * 2 / 2 + sy / TH * 2 / 2, wy = sy / TH - sx / TW; const l = hyp(wx, wy) || 1; return [wx / l, wy / l]; };
