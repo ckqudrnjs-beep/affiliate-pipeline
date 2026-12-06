@@ -31,10 +31,34 @@
   };
 
   const DIFF_CFG = {
-    rookie: { acc: 0.14, fireInterval: 0.72, speed: 5.5, reaction: 0.9 },
-    veteran: { acc: 0.075, fireInterval: 0.45, speed: 7.2, reaction: 0.55 },
-    ace: { acc: 0.038, fireInterval: 0.30, speed: 8.8, reaction: 0.3 }
+    rookie: { acc: 0.14, fireInterval: 0.72, speed: 5.5, reaction: 0.9, hitP: 0.25 },
+    veteran: { acc: 0.075, fireInterval: 0.45, speed: 7.2, reaction: 0.55, hitP: 0.42 },
+    ace: { acc: 0.038, fireInterval: 0.30, speed: 8.8, reaction: 0.3, hitP: 0.58 },
+    ladder: { acc: 0.14, fireInterval: 0.72, speed: 5.5, reaction: 0.9, hitP: 0.25 }   // 연승 도전: 단계마다 아래 LADDER 값으로 바뀜
   };
+
+  // 5락실 12/6 BK '혼자 할 때 도전 목표' → AI 연승 사다리(카드: 연승 사다리 + 주간 순위).
+  // 1대1, 한 단계 = 한 라운드, 한 번 지면 끝. 단계마다 체력 100으로 다시 시작. 5·10단계는 보스(체력↑, 꾸민 모습).
+  // t: 0(루키) ~ 1.12(에이스보다 조금 셈). 맵은 단계마다 바뀜.
+  const LADDER = [
+    { n: "훈련 마네킹", t: 0.00, map: "dock" },
+    { n: "순찰병", t: 0.15, map: "court" },
+    { n: "저격 견습생", t: 0.30, map: "sky" },
+    { n: "숲 사냥꾼", t: 0.42, map: "forest" },
+    { n: "강철 문지기", t: 0.55, map: "desert", boss: 1, hp: 160, skin: "10.2.4.0.0.5" },
+    { n: "그림자 요원", t: 0.66, map: "dock" },
+    { n: "사막 매", t: 0.77, map: "desert" },
+    { n: "하늘 사수", t: 0.88, map: "sky" },
+    { n: "에메랄드 유령", t: 1.00, map: "forest" },
+    { n: "네온 챔피언", t: 1.12, map: "court", boss: 1, hp: 220, skin: "11.7.4.3.7.6" }
+  ];
+  const LADDER_KEY = "neon_duel_ladder_v1";
+  let ladder = null;   // { s: 단계(0부터), score, prev: {mode,map,diff} }
+  function ladderBest() { try { return JSON.parse(localStorage.getItem(LADDER_KEY) || "null") || { stage: 0, score: 0 }; } catch (e) { return { stage: 0, score: 0 }; } }
+  function ladderCfg(t) {
+    const L = (a, b) => a + (b - a) * t;
+    return { acc: L(0.14, 0.038), fireInterval: L(0.72, 0.30), speed: L(5.5, 8.8), reaction: L(0.9, 0.3), hitP: L(0.25, 0.58) };
+  }
 
   // Lobby Config
   const cfg = {
@@ -268,7 +292,9 @@
       window.neonDesktop.steam.cloud.write("career.json", JSON.stringify(career)).catch(() => {});
     }
     const cs = document.getElementById("career-stats");
-    if (cs) cs.textContent = `전적: ${career.wins}승 ${career.losses}패`;
+    if (cs) cs.textContent = `AI 전적: ${career.wins}승 ${career.losses}패`;
+    const pv = career.pvp, ps = document.getElementById("pvp-stats");
+    if (ps) ps.textContent = pv && (pv.w + pv.l) > 0 ? `사람 1대1: ${pv.w}승 ${pv.l}패 · 라운드 ${pv.rw}:${pv.rl}` : "사람 1대1: 아직 없음";
     const rp = document.getElementById("player-rank-pill");
     if (rp) rp.textContent = `Lv.${career.level} ${getRankTitle(career.level)} · ${career.xp}/${career.level * 200} XP`;
     const ni = document.getElementById("player-nick-input");
@@ -1025,7 +1051,7 @@
     document.getElementById("lobby-screen").classList.add("hidden");
     document.getElementById("end-overlay").classList.add("hidden");
     document.getElementById("hud").classList.remove("hidden");
-    document.getElementById("hud-mode-tag").textContent = cfg.mode === "1v1" ? "1 VS 1 DUEL" : "2 VS 2 SQUAD";
+    document.getElementById("hud-mode-tag").textContent = ladder ? "연승 도전" : (cfg.mode === "1v1" ? "1 VS 1 DUEL" : "2 VS 2 SQUAD");
 
     buildArena(cfg.map);
     startRound();
@@ -1091,16 +1117,17 @@
 
     // 5락실: 친구 방(사람 2명 이상)에서는 AI를 넣지 않음
     const neededEnemies = isOnline ? 0 : Math.max(0, targetPerTeam - enemyHumans);
+    const LS = ladder ? LADDER[ladder.s] : null;
     for (let i = 0; i < neededEnemies; i++) {
-      const m = createBotMesh("enemy");
+      const m = createBotMesh("enemy", LS && LS.skin ? LS.skin : "bot");
       const x = targetPerTeam === 2 ? (i === 0 ? -7 : 7) : 0;
       m.group.position.set(x, 0, -38);
       bots.push({
         id: `enemy_${i}`,
-        name: targetPerTeam === 2 ? `STRIKER-${i + 1}` : "SHADOW ACE",
+        name: LS ? LS.n : (targetPerTeam === 2 ? `STRIKER-${i + 1}` : "SHADOW ACE"),
         team: "enemy",
-        hp: 100,
-        maxHp: 100,
+        hp: LS && LS.hp ? LS.hp : 100,
+        maxHp: LS && LS.hp ? LS.hp : 100,
         alive: true,
         mesh: m,
         pos: m.group.position,
@@ -1143,7 +1170,8 @@
       }
     }
 
-    showBanner(`ROUND ${roundNum}`, "FIGHT!");
+    if (LS) showBanner(`STAGE ${ladder.s + 1} / ${LADDER.length}${LS.boss ? " · BOSS" : ""}`, LS.n);
+    else showBanner(`ROUND ${roundNum}`, "FIGHT!");
     updateHUD();
   }
 
@@ -2217,6 +2245,7 @@
     const iWon = myTeam === "enemy" ? !blueWon : blueWon;
     if (iWon) window.FPS_AUDIO.roundWin();
     updateHUD();
+    if (ladder) { ladderRoundEnd(iWon); return; }
     showBanner(blueWon ? "BLUE SQUAD" : "RED SQUAD", iWon ? "ROUND WIN!" : "ROUND LOST");
     setTimeout(() => {
       if (!inMatch) return;
@@ -2259,6 +2288,89 @@
     }
   }
 
+  function startLadder() {
+    if (net.roster.length > 1) return;   // 친구 방에서는 안 씀
+    ladder = { s: 0, score: 0, prev: { mode: cfg.mode, map: cfg.map, diff: cfg.diff } };
+    cfg.mode = "1v1";
+    ladderApplyStage();
+    window.FPS_AUDIO.startBgm?.();
+    updateMobileUI();
+    startMatch();
+  }
+  function ladderApplyStage() {
+    const st = LADDER[ladder.s];
+    DIFF_CFG.ladder = ladderCfg(st.t);
+    cfg.diff = "ladder";
+    cfg.map = st.map;
+  }
+  // 점수: 깬 단계마다 400 + 단계×100 + 남은 시간×5 + 남은 체력×3, 10단계를 다 깨면 +3000
+  function ladderRoundEnd(won) {
+    const st = LADDER[ladder.s];
+    if (won) {
+      const gain = 400 + (ladder.s + 1) * 100 + Math.round(roundTimer) * 5 + Math.max(0, player.hp) * 3;
+      ladder.score += gain;
+      ladder.s++;
+      if (ladder.s >= LADDER.length) {
+        ladder.score += 3000;
+        showBanner("ALL CLEAR!", `+${gain} · 10단계 모두 돌파!`);
+        setTimeout(() => { if (inMatch) endLadder(true); }, 2200);
+        return;
+      }
+      window.FPS_AUDIO.roundWin();
+      showBanner(`STAGE ${ladder.s} 돌파 · +${gain}`, `다음: ${LADDER[ladder.s].n}`);
+      setTimeout(() => {
+        if (!inMatch || !ladder) return;
+        const prevMap = cfg.map;
+        ladderApplyStage();
+        if (cfg.map !== prevMap) buildArena(cfg.map);
+        roundNum = ladder.s + 1;
+        startRound();
+      }, 2200);
+    } else {
+      showBanner(`STAGE ${ladder.s + 1}`, `${st.n}에게 졌어요`);
+      setTimeout(() => { if (inMatch) endLadder(false); }, 2200);
+    }
+  }
+  function ladderRestore() {
+    if (!ladder) return;
+    Object.assign(cfg, ladder.prev);
+    ladder = null;
+  }
+  function endLadder(allClear) {
+    const reached = ladder.s, score = ladder.score;   // reached = 깬 단계 수
+    ladderRestore();
+    inMatch = false;
+    window.FPS_AUDIO.stopBgm?.();
+    hideAllEnemyHpBars();
+    document.exitPointerLock?.();
+    const best = ladderBest(), newBest = score > best.score;
+    if (newBest || reached > best.stage) { try { localStorage.setItem(LADDER_KEY, JSON.stringify({ stage: Math.max(reached, best.stage), score: Math.max(score, best.score) })); } catch (e) {} }
+    lastMatchXp = 40 + reached * 30;
+    rewardClaimed = false;
+    addXp(lastMatchXp);
+    if (reached >= 1) recordMissionProgress("win");
+    saveCareer();
+    // 5락실 순위(오늘·최근 7일): 부모 페이지 submitScore(판 수 기록 nrPlay 도 그 안에서)
+    try { const P = window.parent; if (P !== window && score > 0 && typeof P.submitScore === "function") P.submitScore(score); else if (P !== window && typeof P.nrPlay === "function") P.nrPlay("duel", 0); } catch (e) {}
+    renderLadderBest();
+    document.getElementById("hud").classList.add("hidden");
+    document.getElementById("end-badge").textContent = "연승 도전";
+    document.getElementById("end-title").textContent = allClear ? "👑 10단계 모두 돌파!" : `🪜 ${reached}단계 돌파`;
+    document.getElementById("end-stats-text").textContent = `점수 ${score.toLocaleString()}점${newBest ? " · 내 최고 기록!" : ` · 내 최고 ${Math.max(best.score, score).toLocaleString()}점`}`;
+    const xpEl = document.getElementById("end-xp-text");
+    if (xpEl) xpEl.textContent = `+${lastMatchXp} XP 획득!`;
+    const rwBtn = document.getElementById("btn-reward-xp");
+    if (rwBtn) { rwBtn.disabled = false; rwBtn.textContent = "🎁 보너스 XP 2배"; }
+    document.getElementById("btn-rematch").dataset.ladder = "1";
+    document.getElementById("end-overlay").classList.remove("hidden");
+  }
+  function renderLadderBest() {
+    const el = document.getElementById("ladder-best");
+    if (!el) return;
+    const b = ladderBest();
+    el.textContent = b.stage > 0 ? `내 최고: ${b.stage}단계 · ${b.score.toLocaleString()}점` : "AI 10단계를 한 판도 지지 않고 올라가요";
+  }
+
   let lastMatchXp = 0;
   let rewardClaimed = false;
   function endMatch(won) {
@@ -2271,15 +2383,28 @@
     addXp(lastMatchXp);
     // 5락실 게임별 판 수·아이디별 기록(2026-12-05 BK): 사이트 안(iframe)에서 돌 때만 부모 페이지에 한 판 끝을 알림. 점수 = 이긴 라운드 수
     try { const P = window.parent; if (P !== window && typeof P.nrPlay === "function") P.nrPlay("duel", allyWins); } catch (e) {}
-    if (won) {
+    // 5락실 12/6 BK '사람과 대결할 때 개인전 기록은 따로': 친구 방 1대1은 AI 전적에 섞지 않고 career.pvp 에 따로 쌓음
+    const pvp = isOnlineMatch() && cfg.mode === "1v1";
+    const myTeamE = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
+    const myR = myTeamE === "enemy" ? enemyWins : allyWins, opR = myTeamE === "enemy" ? allyWins : enemyWins;
+    if (pvp) {
+      const pv = career.pvp || (career.pvp = { w: 0, l: 0, rw: 0, rl: 0 });
+      if (won) pv.w++; else pv.l++;
+      pv.rw += myR; pv.rl += opR;
+      if (won) recordMissionProgress("win");
+    } else if (won) {
       career.wins++;
       recordMissionProgress("win");
       if (window.neonDesktop?.steam) window.neonDesktop.steam.unlockAchievement("FIRST_VICTORY").catch(() => {});
     } else career.losses++;
     saveCareer();
     document.getElementById("hud").classList.add("hidden");
+    document.getElementById("end-badge").textContent = "MATCH COMPLETE";
+    document.getElementById("btn-rematch").dataset.ladder = "";
     document.getElementById("end-title").textContent = won ? "🏆 VICTORY!" : "💀 DEFEAT";
-    document.getElementById("end-stats-text").textContent = `최종 스코어 ${allyWins} : ${enemyWins}`;
+    document.getElementById("end-stats-text").textContent = pvp
+      ? `최종 스코어 ${myR} : ${opR} · 사람 1대1 전적 ${career.pvp.w}승 ${career.pvp.l}패`
+      : `최종 스코어 ${allyWins} : ${enemyWins}`;
     const xpEl = document.getElementById("end-xp-text");
     if (xpEl) xpEl.textContent = `+${lastMatchXp} XP 획득!`;
     const rwBtn = document.getElementById("btn-reward-xp");
@@ -2688,7 +2813,7 @@
           window.FPS_AUDIO.shootAt?.(bot.team === "enemy" ? "ak47" : "m4", camera.position.distanceTo(eye));   // AI 총소리도 거리감 있게
 
           // 12/6: 사람과 같은 규칙 — 움직이며 쏘면 덜 맞고, 앉아서 멈춰 쏘면 조금 더 맞음, 앉은 상대는 덜 맞음
-          let hitP = cfg.diff === "ace" ? 0.58 : cfg.diff === "veteran" ? 0.42 : 0.25;
+          let hitP = dCfg.hitP;
           if (movedDist > moveSpeed * dt * 0.3 && movedDist > 0.004) hitP *= 0.8;
           else if (bot.crouchAmt > 0.5) hitP *= 1.08;
           if (tgtCrouch > 0.5) hitP *= 0.85;
@@ -2704,9 +2829,9 @@
   function updateHUD() {
     document.getElementById("ally-score").textContent = allyWins;
     document.getElementById("enemy-score").textContent = enemyWins;
-    document.getElementById("round-label").textContent = `ROUND ${roundNum}`;
+    document.getElementById("round-label").textContent = ladder ? `STAGE ${ladder.s + 1}/${LADDER.length}` : `ROUND ${roundNum}`;
 
-    const mkPips = count => Array.from({ length: 5 }, (_, i) => `<span class="pip ${i < count ? "won" : ""}"></span>`).join("");
+    const mkPips = count => Array.from({ length: ladder ? LADDER.length : 5 }, (_, i) => `<span class="pip ${i < count ? "won" : ""}"></span>`).join("");
     document.getElementById("ally-pips").innerHTML = mkPips(allyWins);
     document.getElementById("enemy-pips").innerHTML = mkPips(enemyWins);
 
@@ -2784,7 +2909,7 @@
   window.__ndInMatch = () => inMatch;
 
   // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
-  if (location.hash.includes("nddebug")) window.__nd = { player, netState: net, rp: () => remotePlayers, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; } };
+  if (location.hash.includes("nddebug")) window.__nd = { player, netState: net, rp: () => remotePlayers, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; }, ladder: () => ladder };
 
   function animate() {
     requestAnimationFrame(animate);
@@ -3045,7 +3170,7 @@
     animate.fpsTimer = (animate.fpsTimer || 0) + dt;
     if (animate.fpsTimer >= 0.5) {
       const fps = Math.round(animate.fpsFrames / animate.fpsTimer);
-      const modePrefix = cfg.mode === "1v1" ? "1 VS 1 DUEL" : "2 VS 2 SQUAD";
+      const modePrefix = ladder ? `연승 도전 · ${ladder.score.toLocaleString()}점` : (cfg.mode === "1v1" ? "1 VS 1 DUEL" : "2 VS 2 SQUAD");
       document.getElementById("hud-mode-tag").textContent = `${modePrefix} · ${fps} FPS`;
       animate.fpsFrames = 0;
       animate.fpsTimer = 0;
@@ -3853,6 +3978,11 @@
       startMatch();
     });
     document.getElementById("btn-quick-match")?.addEventListener("click", quickMatch);
+    document.getElementById("btn-ladder")?.addEventListener("click", () => {
+      if (net.roster.length > 1) { const st = document.getElementById("room-status"); switchLobbyTab("party"); if (st) st.textContent = "연승 도전은 혼자 할 때만 돼요. 방에서 나간 뒤 해 주세요."; return; }
+      startLadder();
+    });
+    renderLadderBest();
     document.getElementById("room-public")?.addEventListener("change", e => {
       publicRoom = !!e.target.checked;
       if (publicRoom) pubAnnounce(); else pubClose();
@@ -3868,7 +3998,8 @@
       e.target.textContent = labels[mobileMode];
       updateMobileUI();
     });
-    document.getElementById("btn-rematch").addEventListener("click", () => {
+    document.getElementById("btn-rematch").addEventListener("click", e => {
+      if (e.currentTarget.dataset.ladder) { startLadder(); return; }
       // 5락실: 친구 방은 방장이 다시 시작해야 모두 같이 시작됨
       if (net.roster.length > 1) {
         document.getElementById("end-overlay").classList.add("hidden");
@@ -3888,6 +4019,7 @@
       requestLock();
     });
     document.getElementById("btn-quit-lobby").addEventListener("click", () => {
+      if (ladder && inMatch) { endLadder(false); document.getElementById("pause-overlay").classList.add("hidden"); return; }   // 연승 도전은 그만두면 거기까지 기록
       inMatch = false;
       hideAllEnemyHpBars();
       document.getElementById("pause-overlay").classList.add("hidden");

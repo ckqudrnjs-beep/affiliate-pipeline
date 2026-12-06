@@ -6,7 +6,7 @@
   <title>네온 듀얼 플레이 | 5락실</title>
   <meta name="robots" content="noindex" />
   <link rel="canonical" href="https://5raksil.com/games/duel" />
-  <link rel="stylesheet" href="styles.css?v=20261206_14" />
+  <link rel="stylesheet" href="styles.css?v=20261206_15" />
   <script type="importmap">
     {
       "imports": {
@@ -164,7 +164,8 @@
         <div class="profile-bar">
           <input type="text" id="player-nick-input" class="nick-input" maxlength="12" placeholder="PLAYER" value="ACE" title="플레이어 닉네임" />
           <div class="record-pill" id="player-rank-pill">Lv.1 ROOKIE · 0 XP</div>
-          <div class="record-pill" id="career-stats">전적: 0승 0패</div>
+          <div class="record-pill" id="career-stats">AI 전적: 0승 0패</div>
+          <div class="record-pill" id="pvp-stats">사람 1대1: 아직 없음</div>
         </div>
       </header>
 
@@ -197,6 +198,7 @@
 
             <div class="home-cta-row">
               <button class="btn-play btn-play-xl" id="btn-start-match">▶ PLAY NOW · 매치 시작</button>
+              <button class="btn-ladder" id="btn-ladder">🪜 연승 도전 · AI 10단계<small id="ladder-best">AI 10단계를 한 판도 지지 않고 올라가요</small></button>
               <button class="btn-ghost" id="btn-quick-match-home">⚡ 빠른 공개 매칭</button>
               <button class="btn-ghost" data-jump-tab="armory">🔫 무기 변경</button>
             </div>
@@ -433,8 +435,8 @@
     window.dispatchEvent(new Event("three-ready"));
   </script>
   <script src="./vendor/peerjs.min.js"></script>
-  <script defer src="assets.js?v=20261206_14"></script>
-  <script defer src="audio.js?v=20261206_14"></script>
-  <script defer src="game.js?v=20261206_14"></script>
+  <script defer src="assets.js?v=20261206_15"></script>
+  <script defer src="audio.js?v=20261206_15"></script>
+  <script defer src="game.js?v=20261206_15"></script>
 </body>
 </html>
