@@ -38,4 +38,4 @@ function dropHtml(P) { const fd = Math.round(P.find + dT().find), O = dropOdds(f
   return `<h4>드롭 확률 <small style="color:#8a7458">장비가 떨어졌을 때 · 지금 좋은 물건 찾기 +${fd}%</small></h4><div class="sk-card" style="font-size:12px">`
     + rows.map(([r, n, v, v0]) => `<b style="color:${RAR[r].c}">${n}</b> ${pc(v)} <small style="color:#8a7458">(기본 ${pc(v0)})</small>`).join(' · ')
     + `<br><small style="color:#8a7458">종류: ${Object.keys(DROP_SLOT).map(k => (SLOTN[k] || SLOTN[k + '1']) + ' ' + DROP_SLOT[k] + '%').join(' · ')} · 무기·보조는 내 직업 것이 75%</small>`
-    + `<br><small style="color:#8a7458">장비가 떨어질 확률: 보통 적 10%(좋은 물건 찾기만큼 늘어요) · 정예 1~2개 · 둥지지기 2개 · 보스 3개</small></div>`; }
+    + `<br><small style="color:#8a7458">장비가 떨어질 확률: 보통 적 14%(좋은 물건 찾기만큼 늘어요) · 정예 1~2개 · 둥지지기 2개 · 보스 3개</small></div>`; }

@@ -265,7 +265,7 @@ With no item selected, the bag shows "Auto-sell". It cycles Off → Common → C
 ## The seven chapters and the difficulty tiers
 The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. Village buildings differ in every chapter.
 
-Each chapter has its own **background music** (a warm pentatonic tune on Dandelion Isle, a bright major key in the Rusty Windmill Isles, a tense scale in the Thunder Nest, and so on). Skies always stay daytime; each chapter adds its own sunbeams and drifting bits (pollen, windmill leaves, sea mist, upside-down leaves, sparks, sand dust, wind streaks). When foes chase you or you're fighting, drums come in and the tempo rises; in front of a chapter boss it gets faster and deeper. Every village has one landmark of its own (a giant dandelion, a windmill tower, a lighthouse, an upside-down tree, a lightning-rod tower, an old bell tower, a ribboned wind pillar). Villages and islands also carry props found only in that chapter (a dandelion cart, grain sacks, harbor anchors, giant upside-down-forest mushrooms, storm lightning rods, sand-ruin bells, ribboned summit pillars and more). Skill hits burst with a different effect per damage type (physical, fire, lightning, wind).
+Each chapter has its own **background music**. By default it plays a recorded track picked for that chapter (all CC0 public-domain music); switch to 'Synth' in Settings to hear the tune the game composes itself (a warm pentatonic tune on Dandelion Isle, a bright major key in the Rusty Windmill Isles, a tense scale in the Thunder Nest, and so on). Skies always stay daytime; each chapter adds its own sunbeams and drifting bits (pollen, windmill leaves, sea mist, upside-down leaves, sparks, sand dust, wind streaks). When foes chase you or you're fighting, drums come in and the tempo rises; in front of a chapter boss it gets faster and deeper. Every village has one landmark of its own (a giant dandelion, a windmill tower, a lighthouse, an upside-down tree, a lightning-rod tower, an old bell tower, a ribboned wind pillar). Villages and islands also carry props found only in that chapter (a dandelion cart, grain sacks, harbor anchors, giant upside-down-forest mushrooms, storm lightning rods, sand-ruin bells, ribboned summit pillars and more). Skill hits burst with a different effect per damage type (physical, fire, lightning, wind).
 
 Seeing the ending unlocks the next difficulty tier, and beating the Chapter 7 boss on a tier unlocks the one after it. Enemies get much tougher, and in exchange experience, gold and the chance of good gear all go up.
 
@@ -285,18 +285,31 @@ Even on Normal, enemies get stronger chapter by chapter. Chapter 2 starts at ene
 Chapter bosses drop one Legendary at a time, favoring the ones you don't have yet: an amulet, a weapon for your class, or a piece of armor. Regular enemies and elites can very rarely drop Legendaries too.
 
 ## Settings (≡ menu → ⚙️ Settings)
-- **Sound**: separate sliders for master volume, music & wind, and effects. Sound on/off is here too.
+- **Sound**: separate sliders for master volume, music & wind, and effects. Choose 'Recorded' or 'Synth' music. Sound on/off is here too.
 - **Display**: text & button size (70–140%), graphics High/Low (Low renders at lower sharpness and skips sunbeams and drifting bits, so it runs faster), fullscreen ↔ windowed.
 - **Controls (PC)**: turn on WASD movement to walk with W, A, S, D (arrow keys always work). The skill window then moves from S to T. Click a key button for Bag, Character, Skills, Map, Quests, Board or Codex and press the new key; if the key is already used, the two swap. 1–4 skills, Q/R potions, Space roll and F talk stay the same.
 - **Saves**: 'Export to file' downloads every class's save as one file, and 'Import from file' loads that file on another device or browser. The game also copies your last save into two backup slots every 5 minutes and restores from them automatically if the main save gets damaged.
 - Settings are saved on this device. On phones the controls section is hidden.
+
+### Gamepad
+Plug in a standard-layout gamepad (Xbox or PlayStation style) and press any button; you'll see 'Gamepad connected'.
+- Left stick: move · Right stick: aim (hold it while using a skill to fire that way)
+- A (×): attack (hold to keep attacking) · B (○): dodge roll, or close an open window
+- X (□), Y (△), RB (R1), LB (L1): skills 1, 2, 3, 4 · LT (L2): health potion · RT (R2): wind potion
+- D-pad up: talk / use · down: Bag · left: Character · right: Skills · View (Back): Map · Menu (Start): open or close the menu
+- Picking items inside windows still uses the mouse or touch for now.
 
 ## Daily routine and the tailwind
 - **Village Board**: three requests a day (finish all three for a Blessed Whetstone)
 - **Today's Island chest**, the **peddler** whose stock changes every day, and **Airship Errands**
 - When you come back after a break, a **tailwind** has built up. While it lasts you earn double XP, and it stores up to half of what you need for the next level. Missing days never costs you anything.
 
-Near the edge of an island you can shove enemies off into the clouds. The Shieldkeeper's Shield Bash and Sweeping Shove and the Windcaller's Gust are especially good at it. Enemies that fall leave almost nothing behind, though, so save it for emergencies.
+### Sky Toss
+Hit an enemy within 2.5 tiles of an island edge with your **three-hit finisher** and, whatever your class, it gets launched all the way off: it soars into the sky and spins down below the clouds. Hard shoves like the Shieldkeeper's Shield Bash and Sweeping Shove or the Windcaller's Gust do the same within 1.5 tiles of the edge. Big foes such as bosses and nest keepers, and flying enemies, can't be tossed.
+- **Distance**: shown like '☁ 120m!'. Over 80m it turns sky blue, over 140m gold, and over 200m pink with 'To the sky's edge!'. Elites fly farther.
+- **Streak**: toss another within 4 seconds for 'Off the island ×2, ×3…', and each one in a streak flies a little farther.
+- **Best**: each character keeps its longest toss; beat it and you'll see 'New record!'.
+- **Rewards**: tossed enemies give the same XP and loot as a normal kill (it lands at your feet), plus bonus gold for the distance. Tossing an elite gives extra gold, and 5 tosses in a row (each within 4 seconds) drop a good item at your feet. The distance pops up big in the middle of the screen and the camera briefly follows the enemy.
 
 ## FAQ
 ### How do I send feedback?
