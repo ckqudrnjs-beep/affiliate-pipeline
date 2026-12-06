@@ -309,7 +309,7 @@ Hit an enemy within 2.5 tiles of an island edge with your **three-hit finisher**
 - **Distance**: shown like '☁ 120m!'. Over 80m it turns sky blue, over 140m gold, and over 200m pink with 'To the sky's edge!'. Elites fly farther.
 - **Streak**: toss another within 4 seconds for 'Off the island ×2, ×3…', and each one in a streak flies a little farther.
 - **Best**: each character keeps its longest toss; beat it and you'll see 'New record!'.
-- **Rewards**: tossed enemies give the same XP and loot as a normal kill (it lands at your feet), plus bonus gold for the distance.
+- **Rewards**: tossed enemies give the same XP and loot as a normal kill (it lands at your feet), plus bonus gold for the distance. Tossing an elite gives extra gold, and 5 tosses in a row (each within 4 seconds) drop a good item at your feet. The distance pops up big in the middle of the screen and the camera briefly follows the enemy.
 
 ## FAQ
 ### How do I send feedback?
