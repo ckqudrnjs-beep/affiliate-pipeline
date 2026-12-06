@@ -43,7 +43,7 @@ function mobFrame(m) {
 // 바닥 칸 해시(장식 위치 고정)
 const hsh = (a, b) => { let h = a * 374761393 + b * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // 장마다 하늘 그림(있는 장만, 없으면 그라데이션). 2026-12-06
-const SKY_HAS = new Set([1]), SKY_IM = {};
+const SKY_HAS = new Set([1, 2, 3, 4, 5, 6, 7]), SKY_IM = {};
 function skyImg(n) { if (!SKY_HAS.has(n)) return null; let im = SKY_IM[n]; if (!im) { im = SKY_IM[n] = new Image(); im.src = IMG + 'sky' + n + '.webp'; } return im.complete && im.naturalWidth ? im : null; }
 function drawSky(cw, ch) {
   const [cx, cy] = G ? iso(G.cam[0], G.cam[1]) : [0, 0], im = G && G.P ? skyImg(G.P.ch || 1) : null;
