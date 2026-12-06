@@ -50,3 +50,15 @@ function dgDark(cw, ch, V) { if (!dgOn()) return; const P = G.P, [hx, hy] = iso(
   x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = .35; x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 1; x.fillStyle = '#c4b6da'; x.fillRect(0, 0, cw, ch); x.restore();
   x.save(); for (let i = 0; i < 26; i++) { const s = (i * 97.3) % 1, ux = ((s * cw + G.t * (8 + i % 5 * 3)) % (cw + 40)) - 20, uy = ((i * 53.7 % 1) * ch + Math.sin(G.t * .7 + i) * 14 + G.t * 6 * (i % 3)) % ch; x.globalAlpha = .18 + .14 * Math.sin(G.t * 2 + i); x.fillStyle = i % 4 ? '#c9b8e0' : '#ff8a8a'; x.beginPath(); x.arc(ux, uy, i % 4 ? 1.4 : 1.1, 0, TAU); x.fill(); } x.restore();
   const g = x.createRadialGradient(sx, sy, r * .38, sx, sy, r); g.addColorStop(0, 'rgba(20,8,30,0)'); g.addColorStop(.6, 'rgba(20,8,30,.32)'); g.addColorStop(1, 'rgba(12,4,20,.72)'); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
+// 굴 소리(12/6 2차 평가 '분위기'): 낮게 웅웅거리는 소리 + 가끔 멀리서 울리는 소리. 굴을 나가면 꺼져요.
+let DGA = null;
+function dgAudio(dt) { const on = dgOn() && A.ctx && !A.muted;
+  if (on && !DGA) { const c = A.ctx, g = c.createGain(), lp = c.createBiquadFilter(), lfo = c.createOscillator(), lg = c.createGain(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 320;
+    const os = [55, 82.4, 110.6].map((f, i) => { const o = c.createOscillator(); o.type = i === 1 ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = i * 7 - 7; const og = c.createGain(); og.gain.value = i === 2 ? .12 : .3; o.connect(og); og.connect(lp); o.start(); return o; });
+    lfo.frequency.value = .13; lg.gain.value = 120; lfo.connect(lg); lg.connect(lp.frequency); lfo.start(); lp.connect(g); g.connect(A.master); g.gain.setTargetAtTime(.05, c.currentTime, 1.2); DGA = { g, os, lfo, t: 4 }; }
+  else if (!on && DGA) { const c = A.ctx, D = DGA; DGA = null; if (c) { D.g.gain.setTargetAtTime(0, c.currentTime, .4); setTimeout(() => { for (const o of D.os) o.stop(); D.lfo.stop(); D.g.disconnect(); }, 2000); } }
+  if (DGA && (DGA.t -= dt) <= 0) { DGA.t = rnd(6, 13); const f = pick([92, 110, 123, 146]); t2(f, 2.2, 'sine', .05, f * .94, 0, .7); if (Math.random() < .5) n2(.9, .03, 200, 80, 1, .3, .6); } }
+// 굴 바닥: 쓰러진 적 자리에 검붉은 자국이 20초 남아요
+function dgStain(m) { if (!dgOn()) return; (G.dgSt || (G.dgSt = [])).push({ x: m.x, y: m.y, t: G.t, r: rnd(.5, .8), a: Math.random() * TAU }); if (G.dgSt.length > 40) G.dgSt.shift(); }
+function dgGround() { if (!dgOn() || !G.dgSt) return; x.save(); for (const s of G.dgSt) { const age = G.t - s.t; if (age > 20) continue; const [sx, sy] = iso(s.x, s.y); x.globalAlpha = .4 * Math.min(1, (20 - age) / 4); x.fillStyle = '#3a1020';
+  x.beginPath(); x.ellipse(sx, sy, s.r * 40, s.r * 18, 0, 0, TAU); x.fill(); x.fillStyle = '#5a1a2a'; x.beginPath(); x.ellipse(sx + Math.cos(s.a) * 10, sy + Math.sin(s.a) * 4, s.r * 14, s.r * 6, 0, 0, TAU); x.fill(); } x.restore(); }

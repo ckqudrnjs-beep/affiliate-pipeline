@@ -167,7 +167,7 @@ Press M or TAB to open the whole chapter map. It shows you, quest goals, foe pac
 ### Dark Hollow (dungeon)
 Each chapter has one **Dark Hollow** on the island farthest from town. The sign above it shows the recommended level (1 above that island's foes: about 7 in ch1, 20 in ch2, 30 in ch3, 39 in ch4, 48 in ch5, 56 in ch6, 63 in ch7). Stand at the mouth for 1.2 seconds to open the curse picker.
 - **Curses**: pick 0-3 of Volatile foes (fallen foes explode after 0.7s), Elite swarm (an elite in almost every pack) and Raging hollow (foe damage +25%, speed +20%). Each adds +40% item find and +1 item level; all three add an extra Legendary.
-- Inside, colors turn to cold faded stone and the screen edges darken. There are 3 floors; survive 3 waves on each and a violet pillar appears. Deeper floors are tougher with more elites, and a big, tough **Hollow Warden** (2.5× life) waits at the end of floor 3.
+- Inside, colors turn to cold faded stone and the screen edges darken. A low drone hums, and fallen foes leave dark stains. There are 3 floors; survive 3 waves on each and a violet pillar appears. Deeper floors are tougher with more elites, and a big, tough **Hollow Warden** (2.5× life) waits at the end of floor 3.
 - Each floor gives gold and gear; clearing it gives **2 Famed-or-better items**, 2 runes and a 15% chance of a very rare Tempest Rune. Loot left on the floor is collected when you step into the pillar.
 - A cleared hollow reopens after 8 minutes. If you fall, you return to the chapter and lose nothing.
 

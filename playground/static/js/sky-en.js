@@ -780,7 +780,7 @@ function killMob(m, fell) {
   if (D.boss && !fell) setTimeout(() => fbNudge('boss', m.t + (P.diff || 0)), 2500); if (D.boss && !D.chboss) setTimeout(rkNudge, 4000);
   drops(m, fell);
   if (m.pk) { m.pk.dead++; if (m.pk.dead >= m.pk.mobs.length) { m.pk.clear = G.t; } }
-  funKill(m, fell); pwKill(m);
+  funKill(m, fell); pwKill(m); dgStain(m);
 }
 function drops(m, fell) {
   const P = G.P, D = m.D, put = it => { const a = Math.random() * TAU, d = .3 + Math.random() * .6; let x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d; if (!walk(G.Wd, x, y)) { x = P.x; y = P.y; } if (it.gold) G.drops.push({ x, y, gold: it.gold, t: 0 }); else G.drops.push({ x, y, it, t: 0 }); };
@@ -2590,7 +2590,7 @@ function funRunner() { const P = G.P, Wd = G.Wd, T = Wd.islands[Wd.town]; if (T 
   m.hp = m.mhp = Math.round(m.mhp * 2.2); m.runner = 1; m.fear = 99; m.st = 'chase'; m.spd *= 1.2; m.dmg = [0, 0]; m.xpm = 2; m.rt = G.t + 12; G.mobs.push(m);
   G.cut = { s: 'A Golden Pouch appeared!', c: '#ffd166', t: 0 }; say('The Golden Pouch is running! Catch it within 12 seconds for a shower of gold', '#ffd166'); sfx('coin'); return true; }
 // 매 프레임
-function funTick(dt) { if (!G || !G.Wd) return; if (!G.P.flags.sk20) skMigrate(G.P); auraTick(dt); if (!FUN || FUN.wd !== G.Wd) funSetup(); funFireTick(dt); for (const m of G.mobs) if (m.D.big) funBoss(m, dt); if (!funOn()) return; const P = G.P;
+function funTick(dt) { if (!G || !G.Wd) return; if (!G.P.flags.sk20) skMigrate(G.P); auraTick(dt); dgAudio(dt); if (!FUN || FUN.wd !== G.Wd) funSetup(); funFireTick(dt); for (const m of G.mobs) if (m.D.big) funBoss(m, dt); if (!funOn()) return; const P = G.P;
   if (P.fever && P.fever <= G.t) { P.fever = 0; calc(P); } if (P.fb && P.fb.t <= G.t) { P.fb = null; calc(P); }
   if (P.fever > G.t && Math.random() < .5) { const a = Math.random() * TAU; G.parts.push({ k: 'spark', x: P.x + Math.cos(a) * .4, y: P.y + Math.sin(a) * .4, z: rnd(5, 40), vx: 0, vy: 0, vz: rnd(60, 140), t: 0, life: .5, c: pick(['#ffd166', '#fff1c8']), s: 2.4 }); }
   for (const o of FUN.o) { if (o.cd > 0) { o.cd -= dt; continue; } if (P.dead) continue; const d = hyp(o.x - P.x, o.y - P.y);
@@ -2764,6 +2764,18 @@ function dgDark(cw, ch, V) { if (!dgOn()) return; const P = G.P, [hx, hy] = iso(
   x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = .35; x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 1; x.fillStyle = '#c4b6da'; x.fillRect(0, 0, cw, ch); x.restore();
   x.save(); for (let i = 0; i < 26; i++) { const s = (i * 97.3) % 1, ux = ((s * cw + G.t * (8 + i % 5 * 3)) % (cw + 40)) - 20, uy = ((i * 53.7 % 1) * ch + Math.sin(G.t * .7 + i) * 14 + G.t * 6 * (i % 3)) % ch; x.globalAlpha = .18 + .14 * Math.sin(G.t * 2 + i); x.fillStyle = i % 4 ? '#c9b8e0' : '#ff8a8a'; x.beginPath(); x.arc(ux, uy, i % 4 ? 1.4 : 1.1, 0, TAU); x.fill(); } x.restore();
   const g = x.createRadialGradient(sx, sy, r * .38, sx, sy, r); g.addColorStop(0, 'rgba(20,8,30,0)'); g.addColorStop(.6, 'rgba(20,8,30,.32)'); g.addColorStop(1, 'rgba(12,4,20,.72)'); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
+// 굴 소리(12/6 2차 평가 '분위기'): 낮게 웅웅거리는 소리 + 가끔 멀리서 울리는 소리. 굴을 나가면 꺼져요.
+let DGA = null;
+function dgAudio(dt) { const on = dgOn() && A.ctx && !A.muted;
+  if (on && !DGA) { const c = A.ctx, g = c.createGain(), lp = c.createBiquadFilter(), lfo = c.createOscillator(), lg = c.createGain(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 320;
+    const os = [55, 82.4, 110.6].map((f, i) => { const o = c.createOscillator(); o.type = i === 1 ? 'triangle' : 'sawtooth'; o.frequency.value = f; o.detune.value = i * 7 - 7; const og = c.createGain(); og.gain.value = i === 2 ? .12 : .3; o.connect(og); og.connect(lp); o.start(); return o; });
+    lfo.frequency.value = .13; lg.gain.value = 120; lfo.connect(lg); lg.connect(lp.frequency); lfo.start(); lp.connect(g); g.connect(A.master); g.gain.setTargetAtTime(.05, c.currentTime, 1.2); DGA = { g, os, lfo, t: 4 }; }
+  else if (!on && DGA) { const c = A.ctx, D = DGA; DGA = null; if (c) { D.g.gain.setTargetAtTime(0, c.currentTime, .4); setTimeout(() => { for (const o of D.os) o.stop(); D.lfo.stop(); D.g.disconnect(); }, 2000); } }
+  if (DGA && (DGA.t -= dt) <= 0) { DGA.t = rnd(6, 13); const f = pick([92, 110, 123, 146]); t2(f, 2.2, 'sine', .05, f * .94, 0, .7); if (Math.random() < .5) n2(.9, .03, 200, 80, 1, .3, .6); } }
+// 굴 바닥: 쓰러진 적 자리에 검붉은 자국이 20초 남아요
+function dgStain(m) { if (!dgOn()) return; (G.dgSt || (G.dgSt = [])).push({ x: m.x, y: m.y, t: G.t, r: rnd(.5, .8), a: Math.random() * TAU }); if (G.dgSt.length > 40) G.dgSt.shift(); }
+function dgGround() { if (!dgOn() || !G.dgSt) return; x.save(); for (const s of G.dgSt) { const age = G.t - s.t; if (age > 20) continue; const [sx, sy] = iso(s.x, s.y); x.globalAlpha = .4 * Math.min(1, (20 - age) / 4); x.fillStyle = '#3a1020';
+  x.beginPath(); x.ellipse(sx, sy, s.r * 40, s.r * 18, 0, 0, TAU); x.fill(); x.fillStyle = '#5a1a2a'; x.beginPath(); x.ellipse(sx + Math.cos(s.a) * 10, sy + Math.sin(s.a) * 4, s.r * 14, s.r * 6, 0, 0, TAU); x.fill(); } x.restore(); }
 
 // 정예 기운과 갈래 버팀(12/6 2차 평가 '전투에서 전술을 바꿀 이유가 없다').
 // 기운: 무리 우두머리가 두르면 무리 전체가 세져요(우두머리를 먼저 잡으면 풀려요). 버팀: 정예 일부는 한 갈래 스킬 피해를 60% 덜 받아요.
@@ -2946,7 +2958,7 @@ function draw() {
     if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(160,220,255,.6)'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
     if (a.k === 'warn') { const [ax, ay] = iso(a.x, a.y), k = a.t / a.life; x.fillStyle = `rgba(255,90,70,${.15 + k * .25})`; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41 * k, a.r * TH / 2 * 1.41 * k, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,120,90,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); }
   }
-  drawClsGround(); funGround(); auraGround();
+  drawClsGround(); funGround(); auraGround(); dgGround();
   for (const f of G.fx) if (f.k === 'crack') { const [ax, ay] = iso(f.x, f.y), al = Math.min(1, (f.life - f.t) * 1.5); x.strokeStyle = `rgba(70,46,24,${.7 * al})`; x.lineWidth = 2.2; x.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3, l = 30 + hsh(i, 4) * 40; x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * l * .5, ay + Math.sin(a) * l * .25 + 3); x.lineTo(ax + Math.cos(a + .2) * l, ay + Math.sin(a + .2) * l * .5); } x.stroke(); x.fillStyle = `rgba(60,40,20,${.35 * al})`; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); }
   for (const w of Wd.wps) { const [ax, ay] = iso(w.x, w.y); x.fillStyle = w.on ? 'rgba(160,230,255,.35)' : 'rgba(255,255,255,.12)'; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); x.strokeStyle = w.on ? '#9fe4ff' : '#d8d2c4'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, 26 + (w.on ? Math.sin(G.t * 3) * 2 : 0), 13, 0, 0, TAU); x.stroke(); }
   // 정렬해서 그리기
