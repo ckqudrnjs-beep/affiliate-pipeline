@@ -764,6 +764,15 @@
     }
 
     addHighGround(mapId);
+    // 12/6 BK '지형물 모두 체크': 네온 아치 기둥은 그림만 있고 부딪힘이 없어 몸이 통과했음 → 기둥마다 부딪힘 상자 추가
+    scene.updateMatrixWorld(true);
+    const _wp = new THREE.Vector3();
+    scene.traverse(o => {
+      const ap = o.userData && o.userData.archPillar;
+      if (!ap) return;
+      o.getWorldPosition(_wp);
+      coverBoxes.push({ minX: _wp.x - ap.w / 2 - 0.05, maxX: _wp.x + ap.w / 2 + 0.05, minY: 0, maxY: ap.h, minZ: _wp.z - ap.d / 2 - 0.05, maxZ: _wp.z + ap.d / 2 + 0.05, mesh: o });
+    });
     wallMeshesCache = coverBoxes.map(c => c.mesh).concat(ramps.map(r => r.mesh), [floor]);
     // Bake static arena shadows once per map build (massive FPS boost!)
     renderer.shadowMap.needsUpdate = true;
@@ -885,6 +894,7 @@
   }
 
   // Smooth Inclined Ramp (No staircase jitter!)
+  let rampSideMat = null;
   function addRamp(cx, baseY, cz, spanX, height, spanZ, dir) {
     const isX = dir === "x+" || dir === "x-";
     const run = isX ? spanX : spanZ;
@@ -905,6 +915,30 @@
     mesh.receiveShadow = true;
     mesh.castShadow = true;
     mesh.position.set(cx, baseY + height / 2 - 0.14, cz);
+    // 12/6 BK '오르막 판을 그대로 통과': 떠 있는 판 밑을 옆·뒤 벽으로 막아 꽉 찬 쐐기로 보이게(충돌도 쐐기)
+    {
+      const h = Math.max(0.05, height - 0.06), w2 = width / 2;
+      const v = new Float32Array([
+        0, 0, -w2, run, 0, -w2, run, h, -w2,
+        0, 0, w2, run, h, w2, run, 0, w2,
+        run, 0, -w2, run, 0, w2, run, h, w2,
+        run, 0, -w2, run, h, w2, run, h, -w2
+      ]);
+      const wg = new THREE.BufferGeometry();
+      wg.setAttribute("position", new THREE.BufferAttribute(v, 3));
+      const uv = new Float32Array(v.length / 3 * 2);
+      for (let i = 0; i < v.length / 3; i++) { uv[i * 2] = (v[i * 3] + v[i * 3 + 2]) / 2; uv[i * 2 + 1] = v[i * 3 + 1] / 2; }
+      wg.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      wg.computeVertexNormals();
+      if (!rampSideMat) rampSideMat = new THREE.MeshLambertMaterial({ color: 0xb8c0ca, map: texSet.concrete || null, side: THREE.DoubleSide });
+      const wedge = new THREE.Mesh(wg, rampSideMat);
+      wedge.receiveShadow = true;
+      if (dir === "x+") { wedge.position.set(cx - spanX / 2, baseY, cz); }
+      else if (dir === "x-") { wedge.position.set(cx + spanX / 2, baseY, cz); wedge.rotation.y = Math.PI; }
+      else if (dir === "z+") { wedge.position.set(cx, baseY, cz - spanZ / 2); wedge.rotation.y = -Math.PI / 2; }
+      else { wedge.position.set(cx, baseY, cz + spanZ / 2); wedge.rotation.y = Math.PI / 2; }
+      scene.add(wedge);
+    }
     if (dir === "x+") mesh.rotation.z = angle;
     else if (dir === "x-") mesh.rotation.z = -angle;
     else if (dir === "z+") mesh.rotation.x = -angle;
@@ -1412,8 +1446,8 @@
               const push = new THREE.Vector3().subVectors(hitBot.pos, player.pos).setY(0).normalize();
               const px = hitBot.pos.x + push.x * 2.2;
               const pz = hitBot.pos.z + push.z * 2.2;
-              if (!collides(px, hitBot.pos.z, 0.5, hitBot.pos.y)) hitBot.pos.x = px;
-              if (!collides(hitBot.pos.x, pz, 0.5, hitBot.pos.y)) hitBot.pos.z = pz;
+              if (canMoveTo(hitBot.pos.x, hitBot.pos.z, px, hitBot.pos.z, 0.5, hitBot.pos.y)) hitBot.pos.x = px;
+              if (canMoveTo(hitBot.pos.x, hitBot.pos.z, hitBot.pos.x, pz, 0.5, hitBot.pos.y)) hitBot.pos.z = pz;
             }
           }
         } else if (hitRemote && hitRemote.alive) {
@@ -1451,7 +1485,9 @@
     expCore: new THREE.SphereGeometry(0.55, 10, 8),
     expSphere: new THREE.SphereGeometry(0.75, 10, 8),
     expRing: new THREE.TorusGeometry(0.95, 0.12, 6, 16),
-    grenade: new THREE.SphereGeometry(0.18, 10, 10),
+    grenade: new THREE.SphereGeometry(0.12, 14, 12),
+    grenadeFuse: new THREE.CylinderGeometry(0.045, 0.05, 0.07, 10),
+    grenadeSpoon: new THREE.BoxGeometry(0.025, 0.15, 0.04),
     slashArc: new THREE.RingGeometry(0.95, 1.58, 22, 1, -Math.PI * 0.55, Math.PI * 1.1),
     debris: new THREE.TetrahedronGeometry(0.055, 0),
     decal: new THREE.CircleGeometry(0.065, 10),
@@ -1463,7 +1499,8 @@
   };
   const VFX_MAT = {
     bolt: new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.95 }),
-    grenade: new THREE.MeshBasicMaterial({ color: 0xfb4966 })
+    grenade: new THREE.MeshLambertMaterial({ color: 0x4a5338 }),
+    grenadeFuse: new THREE.MeshLambertMaterial({ color: 0x3a3f45 })
   };
 
   const POOL_SIZES = { bolts: 48, tracers: 48, sparks: 192, smokes: 110, explosions: 8, grenades: 8, slashArcs: 12, debris: 110, decals: 40, fireballs: 36, flashes: 24, shocks: 6, scorches: 6 };
@@ -1539,7 +1576,15 @@
     }
 
     for (let i = 0; i < POOL_SIZES.grenades; i++) {
-      const mesh = new THREE.Mesh(VFX_GEO.grenade, VFX_MAT.grenade);
+      // 12/6 BK '유치한 느낌': 분홍 공 → 무광 올리브 세열 수류탄(몸통 + 신관 + 안전손잡이)
+      const mesh = new THREE.Group();
+      const body = new THREE.Mesh(VFX_GEO.grenade, VFX_MAT.grenade);
+      body.scale.set(1, 1.18, 1);
+      const fuse = new THREE.Mesh(VFX_GEO.grenadeFuse, VFX_MAT.grenadeFuse);
+      fuse.position.y = 0.15;
+      const spoon = new THREE.Mesh(VFX_GEO.grenadeSpoon, VFX_MAT.grenadeFuse);
+      spoon.position.set(0.075, 0.08, 0); spoon.rotation.z = -0.3;
+      mesh.add(body, fuse, spoon);
       mesh.visible = false;
       vfxGroup.add(mesh);
       VFX_POOL.grenades.push({ mesh, vel: new THREE.Vector3(), timer: 0, active: false });
@@ -2159,6 +2204,52 @@
     document.getElementById("end-overlay").classList.remove("hidden");
   }
 
+  // 5락실 12/6 BK '오르막 판을 캐릭터가 그대로 통과': 경사로는 발 높이만 정하고 옆·아래로는 막지 않았음.
+  // 몸에 닿는 경사로 면이 발보다 0.6m 넘게 높고 머리(1.9m)보다 낮으면 벽처럼 막음. 머리 위로 지나가는 높은 부분 아래는 지나갈 수 있음.
+  // 경사로 옆면 파고듦 깊이: 몸 원이 경사로 바닥면(위에서 본 사각형)에 겹친 깊이. 그 자리 경사로 높이가 발보다 0.6~1.9m 위일 때만 셈
+  function rampPen(x, z, r, footY) {
+    let worst = 0;
+    for (const rp of ramps) {
+      const cx = Math.max(rp.minX, Math.min(rp.maxX, x)), cz = Math.max(rp.minZ, Math.min(rp.maxZ, z));
+      const d2 = (cx - x) * (cx - x) + (cz - z) * (cz - z);
+      if (d2 > r * r) continue;
+      let t = 0;
+      if (rp.dir === "x+") t = (cx - rp.minX) / (rp.maxX - rp.minX);
+      else if (rp.dir === "x-") t = (rp.maxX - cx) / (rp.maxX - rp.minX);
+      else if (rp.dir === "z+") t = (cz - rp.minZ) / (rp.maxZ - rp.minZ);
+      else if (rp.dir === "z-") t = (rp.maxZ - cz) / (rp.maxZ - rp.minZ);
+      const ry = rp.baseY + Math.max(0, Math.min(1, t)) * rp.height;
+      const above = ry - footY;
+      if (!(above > STEP_UP && footY > rp.baseY - 1.9)) continue;   // 밑이 막힌 쐐기 경사로: 높은 쪽 밑으로도 못 지나감
+      const inside = Math.min(x - rp.minX, rp.maxX - x, z - rp.minZ, rp.maxZ - z);
+      const pen = d2 > 0 ? r - Math.sqrt(d2) : r + Math.max(0, inside);
+      if (pen > worst) worst = pen;
+    }
+    return worst;
+  }
+  // 경사로 아래(높은 쪽 밑)에서 점프하면 머리가 판을 뚫지 않게: 머리 위 판 아랫면 높이(없으면 Infinity)
+  function rampCeiling(x, z, footY) {
+    let c = Infinity;
+    for (const rp of ramps) {
+      if (x < rp.minX || x > rp.maxX || z < rp.minZ || z > rp.maxZ) continue;
+      let t = 0;
+      if (rp.dir === "x+") t = (x - rp.minX) / (rp.maxX - rp.minX);
+      else if (rp.dir === "x-") t = (rp.maxX - x) / (rp.maxX - rp.minX);
+      else if (rp.dir === "z+") t = (z - rp.minZ) / (rp.maxZ - rp.minZ);
+      else if (rp.dir === "z-") t = (rp.maxZ - z) / (rp.maxZ - rp.minZ);
+      const ry = rp.baseY + Math.max(0, Math.min(1, t)) * rp.height;
+      if (ry - footY > STEP_UP + 0.25) c = Math.min(c, ry - 0.3);
+    }
+    return c;
+  }
+  // 움직여도 되는지: 상자 + 경사로 옆면. 이미 걸쳐 있으면(점프로 들어온 경우 등) 더 깊이 들어가지만 않으면 허용
+  function canMoveTo(fromX, fromZ, x, z, r, footY) {
+    if (collides(x, z, r, footY)) return false;
+    const pn = rampPen(x, z, r, footY);
+    if (pn > 0 && pn > rampPen(fromX, fromZ, r, footY) + 1e-4) return false;
+    return true;
+  }
+
   function collides(x, z, r = 0.48, footY = 0) {
     if (x < -46.2 || x > 46.2 || z < -46.2 || z > 46.2) return true;
     for (const b of coverBoxes) {
@@ -2297,7 +2388,7 @@
         if (!bot.coverPt || bot.coverFor !== target) {
           let best = null, bd = 1e9;
           for (const c of coverBoxes) {
-            if (c.maxY - c.minY < 1.0 || c.maxY > 7.5 || (c.maxX - c.minX) > 14 || (c.maxZ - c.minZ) > 14) continue;
+            if (c.maxY - c.minY < 1.0 || c.maxY > 7.5 || (c.maxX - c.minX) > 14 || (c.maxZ - c.minZ) > 14 || Math.max(c.maxX - c.minX, c.maxZ - c.minZ) < 1.0) continue;
             const cx = (c.minX + c.maxX) / 2, cz = (c.minZ + c.maxZ) / 2;
             const d = Math.hypot(cx - bot.pos.x, cz - bot.pos.z);
             if (d < bd && d < 14) { bd = d; best = c; }
@@ -2366,8 +2457,8 @@
       if (botLift != null) { bot.pos.y = botLift; bot.velY = Math.max(0, bot.velY || 0); }
       const nx = bot.pos.x + move.x * moveSpeed * dt;
       const nz = bot.pos.z + move.z * moveSpeed * dt;
-      if (!collides(nx, bot.pos.z, 0.46, bot.pos.y)) bot.pos.x = nx;
-      if (!collides(bot.pos.x, nz, 0.46, bot.pos.y)) bot.pos.z = nz;
+      if (canMoveTo(bot.pos.x, bot.pos.z, nx, bot.pos.z, 0.46, bot.pos.y)) bot.pos.x = nx;
+      if (canMoveTo(bot.pos.x, bot.pos.z, bot.pos.x, nz, 0.46, bot.pos.y)) bot.pos.z = nz;
 
       const movedDist = Math.hypot(bot.pos.x - prevX, bot.pos.z - prevZ);
       if (!isFrozen && move.lengthSq() > 0.04 && movedDist < moveSpeed * dt * 0.25) {
@@ -2386,6 +2477,7 @@
       // Bot Vertical Gravity & Floor
       bot.velY = (bot.velY || 0) - 24 * dt;
       bot.pos.y += bot.velY * dt;
+      if (bot.velY > 0) { const cl = rampCeiling(bot.pos.x, bot.pos.z, bot.pos.y - bot.velY * dt); if (bot.pos.y + 1.8 > cl) { bot.pos.y = cl - 1.8; bot.velY = 0; } }
       const bFloor = getFloorHeightAt(bot.pos.x, bot.pos.z, bot.pos.y);
       if (bot.pos.y <= bFloor) { bot.pos.y = bFloor; bot.velY = 0; }
 
@@ -2661,8 +2753,8 @@
           const stepDt = dt * 0.5;
           const nx = player.pos.x + wish.x * speed * stepDt;
           const nz = player.pos.z + wish.z * speed * stepDt;
-          if (!collides(nx, player.pos.z, 0.48, footY)) player.pos.x = nx;
-          if (!collides(player.pos.x, nz, 0.48, footY)) player.pos.z = nz;
+          if (canMoveTo(player.pos.x, player.pos.z, nx, player.pos.z, 0.48, footY)) player.pos.x = nx;
+          if (canMoveTo(player.pos.x, player.pos.z, player.pos.x, nz, 0.48, footY)) player.pos.z = nz;
         }
 
         const movedSpd = Math.hypot(player.pos.x - prevX, player.pos.z - prevZ) / Math.max(dt, 1e-4);
@@ -2695,6 +2787,7 @@
         const wasOnGround = player.onGround;
         if (!onLadder) player.vel.y -= 24 * dt;
         player.pos.y += player.vel.y * dt;
+        if (player.vel.y > 0) { const cl = rampCeiling(player.pos.x, player.pos.z, player.pos.y - 1.7 - player.vel.y * dt); if (player.pos.y + 0.1 > cl) { player.pos.y = cl - 0.1; player.vel.y = 0; } }
         const floorY = getFloorHeightAt(player.pos.x, player.pos.z, player.pos.y - 1.7);
         if (player.pos.y <= floorY + 1.7) {
           if (!wasOnGround && player.vel.y < -6) {
@@ -2902,7 +2995,8 @@
       g.mesh.position.y += g.vel.y * dt;
       g.mesh.rotation.x += dt * 10;
       g.mesh.rotation.z += dt * 8;
-      if (g.mesh.position.y < 0.2) { g.mesh.position.y = 0.2; g.vel.y *= -0.45; g.vel.x *= 0.65; g.vel.z *= 0.65; }
+      const gFloor = getFloorHeightAt(g.mesh.position.x, g.mesh.position.z, g.mesh.position.y - 0.2) + 0.2;   // 경사로·상자 위에서도 튐
+      if (g.mesh.position.y < gFloor) { g.mesh.position.y = gFloor; g.vel.y *= -0.45; g.vel.x *= 0.65; g.vel.z *= 0.65; }
       g.timer -= dt;
       if (g.timer <= 0) {
         window.FPS_AUDIO.explode();

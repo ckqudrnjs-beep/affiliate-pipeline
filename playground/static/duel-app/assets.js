@@ -400,13 +400,20 @@ window.GAME_ASSETS = (() => {
       bumpMap: micro.carbonWeave,
       bumpScale: 0.006
     });
+    // 12/6 BK '유치한 느낌이 들지 않게': 형광 줄무늬 → 무기 색을 짙은 회색에 섞은 도장(빛 거의 없음)
+    const mutedAccent = new THREE.Color(0x2b3038).lerp(new THREE.Color(accentHex), 0.16);
     const glowMat = new THREE.MeshStandardMaterial({
-      color: accentHex,
-      emissive: accentHex,
-      emissiveIntensity: 1.65,
-      roughness: 0.18,
-      metalness: 0.15
+      color: mutedAccent,
+      roughness: 0.55,
+      metalness: 0.35
     });
+    // 조준기 점·가늠쇠: 실제처럼 작은 붉은 점만 은은히
+    const sightMat = new THREE.MeshStandardMaterial({ color: 0xb8342a, emissive: 0xb8342a, emissiveIntensity: 0.55, roughness: 0.3, metalness: 0.1 });
+    // 조준경 렌즈: 짙은 코팅 유리
+    const lensMat = new THREE.MeshStandardMaterial({ color: 0x14202c, emissive: 0x0a1622, emissiveIntensity: 0.3, roughness: 0.06, metalness: 0.9 });
+    // 놋쇠·강철 마감
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0x6e5c3e, metalness: 0.8, roughness: 0.38 });
+    const steelEdgeMat = new THREE.MeshStandardMaterial({ color: 0xaab2bb, metalness: 0.95, roughness: 0.14 });
 
     // Shared 1st-Person Operator Arm & Glove Materials
     const armMats = {
@@ -425,7 +432,7 @@ window.GAME_ASSETS = (() => {
         bumpScale: 0.004
       }),
       gloveMat: gripMat,
-      glowMat
+      glowMat: gripMat   // 손목 LED 없앰(장갑과 같은 천)
     };
 
     if (weaponId === "katana" || weaponId === "blade") {
@@ -442,7 +449,7 @@ window.GAME_ASSETS = (() => {
       const tsuba = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.012, 16), gunMetal);
       tsuba.position.set(0, 0.006, 0);
 
-      const tsubaRim = new THREE.Mesh(new THREE.TorusGeometry(0.051, 0.004, 6, 16), glowMat);
+      const tsubaRim = new THREE.Mesh(new THREE.TorusGeometry(0.051, 0.004, 6, 16), brassMat);
       tsubaRim.rotation.x = Math.PI / 2;
       tsubaRim.position.set(0, 0.006, 0);
 
@@ -461,7 +468,7 @@ window.GAME_ASSETS = (() => {
       bGeo.translate(-0.004, 0, 0.016);
       const blade = new THREE.Mesh(bGeo, chromeMetal);
 
-      const edgeStrip = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.64, 0.006), glowMat);
+      const edgeStrip = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.64, 0.006), steelEdgeMat);
       edgeStrip.position.set(0, 0.36, -0.014);
       edgeStrip.rotation.x = 0.025;
 
@@ -498,7 +505,7 @@ window.GAME_ASSETS = (() => {
       coreRing.rotation.x = Math.PI / 2;
       coreRing.position.set(0, 0.068, -0.045);
 
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), glowMat);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 12), lensMat);
       core.position.set(0, 0.042, -0.045);
 
       // Piston struts along the side of the gauntlet
@@ -524,8 +531,8 @@ window.GAME_ASSETS = (() => {
     }
 
     if (weaponId === "bow") {
-      // Stylized Curved Matte Orange-Wood Recurve Bow + Glowing Energy String
-      const bowWood = new THREE.MeshLambertMaterial({ color: 0xd97706 });
+      // Recurve bow: 짙은 호두나무 + 실제 활시위 색 (12/6 주황·형광 → 차분하게)
+      const bowWood = new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.62, metalness: 0.05 });
       const bowCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0, -0.38, 0.14),
         new THREE.Vector3(0, -0.26, 0.045),
@@ -548,7 +555,7 @@ window.GAME_ASSETS = (() => {
       tipBot.position.set(0, -0.395, 0.155);
       tipBot.rotation.x = Math.PI - 0.72;
 
-      const stringMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+      const stringMat = new THREE.MeshStandardMaterial({ color: 0x8a857a, roughness: 0.8, metalness: 0 });
       const string = new THREE.Mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 0.76, 6), stringMat);
       string.position.set(0, 0, 0.14);
 
@@ -588,16 +595,16 @@ window.GAME_ASSETS = (() => {
     if (weaponId === "icegun") {
       // Sculpted Cryo-Crystal Ice Gun (jagged translucent ice shards + frost core)
       const iceCrystalMat = new THREE.MeshStandardMaterial({
-        color: 0x7dd3fc,
-        emissive: 0x0284c7,
-        emissiveIntensity: 0.52,
+        color: 0x9db8c6,
+        emissive: 0x0e2f40,
+        emissiveIntensity: 0.14,
         transparent: true,
-        opacity: 0.84,
+        opacity: 0.66,
         roughness: 0.08,
         metalness: 0.18,
         flatShading: false
       });
-      const frostBodyMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.35, metalness: 0.1 });
+      const frostBodyMat = new THREE.MeshStandardMaterial({ color: 0x353d48, roughness: 0.5, metalness: 0.35 });
 
       // Sleek frost-white cryo chassis & grip
       const chassis = new THREE.Mesh(createSmoothBox(0.074, 0.078, 0.38, 0.014, 3), frostBodyMat);
@@ -670,16 +677,18 @@ window.GAME_ASSETS = (() => {
         new THREE.Vector2(0.024, 0.112),
         new THREE.Vector2(0.0, 0.112)
       ];
-      const oliveMat = new THREE.MeshStandardMaterial({ color: 0x3f4e3c, metalness: 0.35, roughness: 0.55 });
+      // 12/6 BK '수류탄 중앙부 색상이 너무 비비드': 실제 세열 수류탄처럼 무광 올리브 도장 + 이음매는 어두운 금속
+      const oliveMat = new THREE.MeshStandardMaterial({ color: 0x48503a, metalness: 0.12, roughness: 0.78, bumpMap: micro.brushedMetal, bumpScale: 0.003 });
       const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), oliveMat);
       const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.025, 22), gunMetal);
       collar.position.set(0, 0.095, 0);
-      const spoon = new THREE.Mesh(createSmoothBox(0.015, 0.105, 0.024, 0.004, 2), chromeMetal);
+      const spoonMat = new THREE.MeshStandardMaterial({ color: 0x5d636b, metalness: 0.6, roughness: 0.5 });
+      const spoon = new THREE.Mesh(createSmoothBox(0.015, 0.105, 0.024, 0.004, 2), spoonMat);
       spoon.position.set(0.044, 0.048, 0);
       spoon.rotation.z = -0.28;
-      const pinRing = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0032, 12, 24), chromeMetal);
+      const pinRing = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0032, 12, 24), spoonMat);
       pinRing.position.set(-0.036, 0.102, 0.014);
-      const band = new THREE.Mesh(new THREE.TorusGeometry(0.076, 0.005, 10, 28), glowMat);
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.0765, 0.0022, 8, 28), new THREE.MeshStandardMaterial({ color: 0x2a2e26, metalness: 0.4, roughness: 0.6 }));
       band.rotation.x = Math.PI / 2;
       band.position.y = 0.01;
 
@@ -776,7 +785,7 @@ window.GAME_ASSETS = (() => {
     muzzle.rotation.x = Math.PI / 2;
     muzzle.position.set(0, 0.02, -(recLen / 2 + barrelLen - 0.02));
 
-    const muzzleBand = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 22), glowMat);
+    const muzzleBand = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.012, 22), gunMetal);
     muzzleBand.rotation.x = Math.PI / 2;
     muzzleBand.position.set(0, 0.02, -(recLen / 2 + barrelLen - 0.035));
 
@@ -847,7 +856,7 @@ window.GAME_ASSETS = (() => {
       laser.position.set(0, -0.022, -0.11);
       const rearSight = new THREE.Mesh(createSmoothBox(0.038, 0.016, 0.016, 0.004, 2), darkMetal);
       rearSight.position.set(0, 0.072, 0.085);
-      const frontDot = new THREE.Mesh(createSmoothBox(0.008, 0.016, 0.012, 0.002, 2), glowMat);
+      const frontDot = new THREE.Mesh(createSmoothBox(0.008, 0.016, 0.012, 0.002, 2), sightMat);
       frontDot.position.set(0, 0.072, -0.105);
       g.add(laser, rearSight, frontDot);
     }
@@ -857,11 +866,11 @@ window.GAME_ASSETS = (() => {
       const tank = new THREE.Mesh(
         new THREE.CylinderGeometry(0.042, 0.042, 0.22, 16),
         new THREE.MeshStandardMaterial({
-          color: 0x38bdf8,
-          emissive: 0x0284c7,
-          emissiveIntensity: 0.45,
+          color: 0x7f9fb0,
+          emissive: 0x0b2635,
+          emissiveIntensity: 0.12,
           transparent: true,
-          opacity: 0.72,
+          opacity: 0.58,
           roughness: 0.08,
           metalness: 0.15
         })
@@ -892,7 +901,7 @@ window.GAME_ASSETS = (() => {
       const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.024, 12), gunMetal);
       turret.position.set(0, 0.132, -0.02);
 
-      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.021, 14), glowMat);
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.021, 14), lensMat);
       lens.position.set(0, 0.106, 0.106);
 
       // Cheek rest
@@ -909,9 +918,10 @@ window.GAME_ASSETS = (() => {
       pump.rotation.x = Math.PI / 2;
       pump.position.set(0, -0.022, -0.26);
 
-      // Side shell saddle
+      // Side shell saddle (짙은 붉은 탄피 — 형광 대신)
+      const shellMat = new THREE.MeshStandardMaterial({ color: 0x6a2520, roughness: 0.55, metalness: 0.1 });
       for (let i = 0; i < 4; i++) {
-        const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.048, 8), glowMat);
+        const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.048, 8), shellMat);
         shell.position.set(-0.042, 0.005, -0.05 + i * 0.026);
         g.add(shell);
       }
@@ -921,10 +931,10 @@ window.GAME_ASSETS = (() => {
       holo.position.set(0, 0.090, -0.02);
       const holoWindow = new THREE.Mesh(
         new THREE.PlaneGeometry(0.034, 0.026),
-        new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: 0x9fb3bf, transparent: true, opacity: 0.12, side: THREE.DoubleSide })
       );
       holoWindow.position.set(0, 0.094, -0.02);
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.005, 8, 8), glowMat);
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0035, 8, 8), sightMat);
       dot.position.set(0, 0.094, -0.02);
       g.add(holo, holoWindow, dot);
     }
@@ -1125,7 +1135,8 @@ window.GAME_ASSETS = (() => {
     const weaponAnchor = new THREE.Group();
     const rifle = new THREE.Mesh(getGeo("op_rifle", () => createSmoothBox(0.06, 0.085, 0.62, 0.012, 2)), darkMat);
     rifle.position.set(-0.14, -0.22, 0.36);
-    const rifleGlow = new THREE.Mesh(getGeo("op_rifle_glow", () => createSmoothBox(0.066, 0.016, 0.36, 0.004, 2)), glowMat);
+    const rifleGlow = new THREE.Mesh(getGeo("op_rifle_glow", () => createSmoothBox(0.066, 0.016, 0.36, 0.004, 2)),
+      getMat("op_rifle_tint_" + glowCol, () => new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2b3038).lerp(new THREE.Color(glowCol), 0.22) })));
     rifleGlow.position.set(-0.14, -0.20, 0.38);
     weaponAnchor.add(rifle, rifleGlow);
     armRPivot.add(shR, armR, bracerR, weaponAnchor);
@@ -1782,6 +1793,7 @@ window.GAME_ASSETS = (() => {
 
       const pillar = new THREE.Mesh(pillarGeo, frameMat);
       pillar.position.set(px, height * 0.5, 0);
+      pillar.userData.archPillar = { w: 0.42, d: 0.56, h: height };   // 12/6: 게임에서 부딪힘 판정 붙임
       group.add(pillar);
 
       // Inner pillar glowing neon strip
@@ -2089,7 +2101,8 @@ window.GAME_ASSETS = (() => {
 
     const gunMat = getMat("bot_gun_mat", () => new THREE.MeshLambertMaterial({ color: 0x1e293b }));
     const metalMat = getMat("bot_metal_mat", () => new THREE.MeshLambertMaterial({ color: 0x64748b }));
-    const teamGlowMat = getMat(`bot_glow_${team}`, () => new THREE.MeshBasicMaterial({ color: glowCol }));
+    // 12/6: 총 줄무늬는 팀색을 짙게 섞은 도장(형광 X)
+    const teamGlowMat = getMat(`bot_gun_tint_${team}`, () => new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2b3038).lerp(new THREE.Color(glowCol), 0.22) }));
 
     const gunBody = new THREE.Mesh(getGeo("bot_gun_body", () => new THREE.BoxGeometry(0.08, 0.11, 0.48)), gunMat);
     const gunBarrel = new THREE.Mesh(getGeo("bot_gun_brl", () => {
