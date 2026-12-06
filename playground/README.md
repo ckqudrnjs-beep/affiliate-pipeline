@@ -240,6 +240,7 @@
 
 ## 네온 듀얼 (BK 제작 3D 대전, 2026-12-05)
 - 본체는 BK 원본 그대로 `static/duel-app/`(index.html·game.js·assets.js·audio.js·three.js·PeerJS·Soldier.glb). 게임 페이지 `games/duel/` 이 시작 버튼을 누르면 `/duel-app/index.html` 을 전체 화면 안 창(iframe)으로 연다. `/duel-app/*` 은 noindex(_headers), 방문 신호는 바깥 페이지가 보냄.
+- 총 모델 `static/duel-app/models/guns.glb`: Quaternius Ultimate Gun Pack(CC0, opengameart.org/content/low-poly-guns-pack)에서 8종(Bullpup_1·AssaultRifle_2·AssaultRifle2_4·SubmachineGun_2·SniperRifle_4·Shotgun_ShortStock·Pistol_5·Revolver_2)을 골라 길이 1·총구 -Z로 맞춰 묶고 weld·quantize(KHR_mesh_quantization)로 줄임. 냉동총·활·칼·주먹·수류탄은 코드 모델.
 - 사이트 상점 아이템: GAME_ITEMS `duel` 조준점 색(xh)·총알 궤적(tr). 게임 안에서 `window.parent.Bonus.gitem('duel', k)` 로 읽음(duel-app/game.js `SITE_SKIN`).
 - 멀티플레이는 PeerJS 공개 중계 서버(방 연결만) + 기기끼리 직접 연결. 다른 사람이 보낸 명단·궤적 값은 모양 확인 후 사용(글자 주입 막기).
 - **12/5 부터 이 저장소 사본이 원본(마스터)**(BK: '안티그래비티에서 했던 건데 이리로 가져와서 이 파일 기준으로 수정'). 이후 수정은 `static/duel-app/` 에 바로 한다. 그래도 BK 가 바깥에서 고친 압축 파일을 주면: 직전 BK 판과의 차이만 patch 로 얹고 위 고친 점(가상 무기 이름·escHtml·roster/tracer 검사·SITE_SKIN·--nd-xh·제목/noindex/canonical·라이선스 문구)을 다시 넣는다.

@@ -338,6 +338,12 @@
     camera.add(muzzleFlashMesh);
 
     buildWeaponViewModel("pulse", 0x38bdf8);
+    // 실사풍 총 모델을 받으면 지금 든 총을 다시 만듦
+    window.GAME_ASSETS.preloadGunModels && window.GAME_ASSETS.preloadGunModels().then(map => {
+      if (!map) return;
+      const w = player.slots && player.slots[player.slotIdx];
+      if (w && weaponMesh) buildWeaponViewModel(w.id, w.color);
+    });
 
     window.addEventListener("resize", () => {
       viewW = window.innerWidth;
