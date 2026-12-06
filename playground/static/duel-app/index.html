@@ -6,7 +6,7 @@
   <title>네온 듀얼 플레이 | 5락실</title>
   <meta name="robots" content="noindex" />
   <link rel="canonical" href="https://5raksil.com/games/duel" />
-  <link rel="stylesheet" href="styles.css?v=20261206_06" />
+  <link rel="stylesheet" href="styles.css?v=20261206_12" />
   <script type="importmap">
     {
       "imports": {
@@ -155,6 +155,7 @@
         </div>
         <nav class="lobby-nav" aria-label="메인 메뉴">
           <button class="nav-tab active" data-lobby-tab="home">🏠 홈 · 플레이</button>
+          <button class="nav-tab" data-lobby-tab="avatar">👤 내 캐릭터</button>
           <button class="nav-tab" data-lobby-tab="armory">🔫 무기고</button>
           <button class="nav-tab" data-lobby-tab="arena">🗺️ 아레나</button>
           <button class="nav-tab" data-lobby-tab="party">👥 파티 · 멀티</button>
@@ -217,6 +218,23 @@
       </main>
 
       <!-- Tab 2: ARMORY (Weapons & Skin) -->
+      <!-- 12/6: 내 캐릭터 꾸미기 -->
+      <main class="lobby-tab-panel" data-tab-panel="avatar">
+        <div class="lobby-grid">
+          <section class="lobby-section glass-card av-card">
+            <h3>내 캐릭터 꾸미기 · 코인 상점</h3>
+            <div class="option-group" id="avatar-editor">
+              <label><small class="av-note">친구 대전에서 상대에게도 이 모습으로 보여요 · 관절 색은 팀색 · 캐릭터를 끌어서 돌려 보세요</small></label>
+              <div class="av-shopbar"><b id="av-coins">🪙</b><small id="av-msg">🪙 붙은 것은 5락실 코인 아이템(겉모습만, 실력 차이 없음) · 한 번 누르면 입어 보고, 한 번 더 누르면 사요</small></div>
+              <div class="av-wrap">
+                <canvas id="av-preview" width="200" height="260" aria-label="내 캐릭터 미리보기 (끌어서 돌려 보기)" title="끌어서 돌려 보기"></canvas>
+                <div class="av-rows" id="av-rows"></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+
       <main class="lobby-tab-panel" data-tab-panel="armory">
         <div class="lobby-grid">
           <section class="lobby-section glass-card">
@@ -258,7 +276,7 @@
           </section>
 
           <section class="lobby-section glass-card">
-            <h3>보조 · 근접 · 오퍼레이터 외형</h3>
+            <h3>보조 · 근접 무기</h3>
             <div class="option-group">
               <label>보조 &amp; 근접 무기 (2·3번 슬롯)</label>
               <div class="loadout-cards two-col">
@@ -278,14 +296,6 @@
                   <strong>파워 주먹 (3번)</strong>
                   <span>횡훅 연타 · 넉백</span>
                 </button>
-              </div>
-            </div>
-            <div class="option-group">
-              <label>캐릭터 외형 (스킨)</label>
-              <div class="pill-row">
-                <button class="opt-btn active" data-skin="ninja">🥷 사이버 닌자</button>
-                <button class="opt-btn" data-skin="vanguard">🛡️ 뱅가드</button>
-                <button class="opt-btn" data-skin="phantom">👻 팬텀</button>
               </div>
             </div>
             <div class="fixed-gear">
@@ -406,7 +416,7 @@
   <div id="legal-overlay" class="pause-overlay hidden">
     <div class="pause-card glass-card legal-card">
       <h2>이용약관 · 개인정보 · 라이선스 안내</h2>
-      <p>NEON DUEL은 브라우저 로컬 저장소(localStorage)에만 닉네임, 전적, XP, 일일 미션 진행도를 저장하며 개인정보를 따로 모으지 않습니다. 멀티플레이는 WebRTC(PeerJS) P2P 방식이며, 방 연결에만 PeerJS 공개 중계 서버를 씁니다. 3D 엔진은 Three.js(MIT), 캐릭터 모델은 Three.js 예제의 Soldier.glb(원본 Mixamo)를 씁니다.</p>
+      <p>NEON DUEL은 브라우저 로컬 저장소(localStorage)에만 닉네임, 전적, XP, 일일 미션 진행도를 저장하며 개인정보를 따로 모으지 않습니다. 멀티플레이는 WebRTC(PeerJS) P2P 방식이며, 방 연결에만 PeerJS 공개 중계 서버를 씁니다. 3D 엔진은 Three.js(MIT), 캐릭터 모델은 Quaternius의 Universal Animation Library 마네킹(CC0), 총 모델은 Quaternius의 Ultimate Gun Pack(CC0, OpenGameArt)을 씁니다. 꾸미기 소품 일부(카우보이 모자·왕관·헬멧·헤드셋·무전기 배낭)는 Higgsfield(Tripo)로 만든 3D 모델입니다.</p>
       <div class="pause-actions">
         <button class="btn-play" id="btn-close-legal">확인</button>
       </div>
@@ -423,8 +433,8 @@
     window.dispatchEvent(new Event("three-ready"));
   </script>
   <script src="./vendor/peerjs.min.js"></script>
-  <script defer src="assets.js?v=20261206_06"></script>
-  <script defer src="audio.js?v=20261206_06"></script>
-  <script defer src="game.js?v=20261206_06"></script>
+  <script defer src="assets.js?v=20261206_12"></script>
+  <script defer src="audio.js?v=20261206_12"></script>
+  <script defer src="game.js?v=20261206_12"></script>
 </body>
 </html>

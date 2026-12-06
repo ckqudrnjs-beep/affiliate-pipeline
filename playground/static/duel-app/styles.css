@@ -976,3 +976,46 @@ body.nd-mobile .w-slot .ws-name { font-size: 0.46rem; }
 /* 12/6 BK '오른손으로 시점+발사 같이 하기 어렵다': 스틱 위 왼손 발사(누른 채 끌면 이동). 오른쪽 발사는 그대로 */
 #m-btn-fire2 { display: none; }
 body.nd-mobile #m-btn-fire2 { display: grid; place-items: center; left: 30px; bottom: 150px; width: 72px; height: 72px; background: rgba(251, 73, 102, 0.45); border-color: rgba(253, 164, 175, 0.9); }
+
+/* 12/6 내 캐릭터 꾸미기 */
+.av-note { font-weight: 500; color: var(--muted); opacity: 0.85; margin-left: 4px; }
+.av-wrap { display: flex; gap: 10px; align-items: flex-start; }
+#av-preview { flex: 0 0 auto; width: 200px; height: 260px; border-radius: 10px; background: linear-gradient(180deg, #d7dee7, #b9c3cf); }
+.av-rows { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.av-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.av-row > b { flex: 0 0 52px; font-size: 0.74rem; color: var(--muted); font-weight: 700; }
+.av-row .opt-btn { flex: 0 0 auto; padding: 5px 8px; font-size: 0.74rem; }
+.av-sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); cursor: pointer; padding: 0; }
+.av-sw.active { border-color: #fff; box-shadow: 0 0 0 2px var(--ally); }
+@media (max-width: 720px), (max-height: 520px) {
+  #av-preview { width: 120px; height: 156px; }
+  .av-row > b { flex-basis: 44px; }
+}
+.av-card { grid-column: 1 / -1; }
+/* 12/6 코인 상점: 안 가진 것은 값 표시, 한 번 더 누르면 삼 */
+.av-shopbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 0 8px; }
+.av-shopbar b { background: rgba(255, 200, 60, 0.16); color: #ffd34d; border-radius: 999px; padding: 3px 10px; font-size: 0.8rem; white-space: nowrap; }
+.av-shopbar small { color: var(--muted); font-size: 0.72rem; }
+.av-row { row-gap: 14px; }
+.av-sw { position: relative; }
+.av-sw.metal { background-image: linear-gradient(135deg, rgba(255,255,255,0.75), rgba(255,255,255,0) 45%, rgba(0,0,0,0.25)); }
+.av-sw.locked, .av-row .opt-btn.locked { opacity: 0.8; }
+.av-row .opt-btn.locked { border-style: dashed; }
+.av-pr { display: block; font-size: 0.62rem; color: #ffd34d; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.av-sw .av-pr { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1px; }
+.av-sw.ask, .av-row .opt-btn.ask { box-shadow: 0 0 0 2px #ffd34d; opacity: 1; }
+.av-sw.ask .av-pr { background: #ffd34d; color: #222; border-radius: 4px; padding: 0 3px; z-index: 2; }
+/* 12/6 코인 상점: 이름 옆에 값(한 줄), 휴대폰은 더 작게. 맨 아래 줄이 5락실 '돌아가기' 버튼에 가리지 않게 아래 여백 */
+.av-row .opt-btn .av-pr { display: inline; margin-left: 4px; }
+.lobby-shell::after { content: ""; display: block; flex: 0 0 48px; height: 48px; }
+@media (max-width: 720px), (max-height: 520px) {
+  .av-row { gap: 4px; row-gap: 12px; }
+  .av-row .opt-btn { padding: 3px 6px; font-size: 0.64rem; }
+  .av-sw { width: 19px; height: 19px; }
+  .av-pr { font-size: 0.56rem; }
+  .av-shopbar small { font-size: 0.62rem; }
+}
+/* 12/6 입어 보기·끌어서 돌리기 */
+#av-preview { cursor: grab; touch-action: none; }
+#av-preview:active { cursor: grabbing; }
+.av-reset { margin-left: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.08); color: #fff; font-size: 0.7rem; cursor: pointer; }
