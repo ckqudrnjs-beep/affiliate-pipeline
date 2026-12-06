@@ -11,7 +11,8 @@ Broken Sky is an isometric action RPG that runs in your browser. You mend the br
 There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering Blade** cuts fast and parries, the **Windcaller** throws wind and lightning, the **Trapper** keeps distance with a crossbow and traps, and the **Bellringer** rings a bell for shockwaves and echo clones. If this is your first run, the Shieldkeeper is the most forgiving. If you'd rather fight from range, try the Trapper or the Windcaller.
 
 ### Help that keeps you on track
-- A new character gets a short guide in the middle of the screen (1/4 to 4/4) for the first minute: move, attack, use a skill, then go to the elder.
+- A new character gets a short guide near the bottom of the screen (1/4 to 4/4) for the first minute: move, take the elder's request, follow the arrow and defeat a creature, then use a skill. The guide hides while you fight.
+- At level 5 the game asks once whether you want to put your name on the ranking and protect your progress. With a name you can continue on another device with your recovery code.
 - When your current goal is off screen, a red arrow at the edge of the screen points to it and shows how many tiles away it is.
 - If you have no quest yet, open the quest window (J, or "Quests" in the menu) and tap "🧭 Take me to" to walk straight to the person who has one.
 - Gold and items that drop close to you are pulled in on their own. This stops when your bag is full.
