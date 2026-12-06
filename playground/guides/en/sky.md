@@ -1,12 +1,12 @@
 ---
 title: Broken Sky Guide: Stat Builds, Enchant Odds and All 6 Difficulty Tiers
-description: What the four stats in Broken Sky (open beta) actually do, safe enchanting to weapon +6 and armor +4 with the success odds above that, the multipliers for all six difficulty tiers from Normal to Great Wind, the chapter route and the daily routine.
+description: What the four stats in Broken Sky actually do, safe enchanting to weapon +6 and armor +4 with the success odds above that, the multipliers for all six difficulty tiers from Normal to Great Wind, the chapter route and the daily routine.
 game: sky
 ko: sky
 updated: 2026-12-06
 ---
 ## If you're just starting
-Broken Sky is an isometric action RPG that runs in your browser. You mend the broken bridges between sinking sky islands, travel through seven chapters to the ending, and after that you farm gear on harder difficulty tiers and on Drifting Isles. The game is in open beta, so rules and numbers can still change. When they do, this guide gets updated with them. Every number below is read straight from the game's code, not guessed from play.
+Broken Sky is an isometric action RPG that runs in your browser. You mend the broken bridges between sinking sky islands, travel through seven chapters to the ending, and after that you farm gear on harder difficulty tiers and on Drifting Isles. Rules and numbers can still change with updates. When they do, this guide gets updated with them. Every number below is read straight from the game's code, not guessed from play.
 
 There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering Blade** cuts fast and parries, the **Windcaller** throws wind and lightning, the **Trapper** keeps distance with a crossbow and traps, and the **Bellringer** rings a bell for shockwaves and echo clones. If this is your first run, the Shieldkeeper is the most forgiving. If you'd rather fight from range, try the Trapper or the Windcaller.
 
@@ -16,6 +16,9 @@ There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering 
 - When your current goal is off screen, a red arrow at the edge of the screen points to it and shows how many tiles away it is.
 - If you have no quest yet, open the quest window (J, or "Quests" in the menu) and tap "🧭 Take me to" to walk straight to the person who has one.
 - Gold and items that drop close to you are pulled in on their own. This stops when your bag is full.
+- A green ▲ on a bag slot means that gear is better than what you wear. Faded slots are gear your class or level can't equip, and a red dot marks something newly picked up. Tap a piece to see what changes, like "If swapped: Attack +12%".
+- When you pick up better gear, a "▲ Better: … · Equip now" button pops up. During a fight it waits until the fight ends. Your old piece goes into the bag.
+- "Sort" in the bag lines items up by slot and rarity. Select a piece and tap "Salvage" twice to salvage it on the spot, without going to the forge. 🔒 Locked gear is never salvaged.
 - When your life drops below 30%, the edges of the screen pulse red. That's your cue to drink a tea.
 - If your progress can't be saved (for example when browser storage is full), a warning appears. On the title screen, "New game (erases save)" has to be tapped twice before it erases an existing save.
 
@@ -89,8 +92,8 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 Near the edge of an island you can shove enemies off into the clouds. The Shieldkeeper's Shield Bash and Sweeping Shove and the Windcaller's Gust are especially good at it. Enemies that fall leave almost nothing behind, though, so save it for emergencies.
 
 ## FAQ
-### How do I send beta feedback?
-Open the menu (≡) and pick "💬 Send beta feedback", or use the button that appears when you finish a chapter. Your chapter and level are sent along with it, which makes problems much easier to fix.
+### How do I send feedback?
+Open the menu (≡) and pick "💬 Send feedback", or use the button that appears when you finish a chapter. Your chapter and level are sent along with it, which makes problems much easier to fix.
 
 ### Can I buy anything with real money?
 No. There are no real-money purchases, no gacha and no trading. Your save lives in this browser on this device. 5raksil coins, which you earn for free by playing and checking in, only buy cosmetic auras and footstep trails that don't change your power.
