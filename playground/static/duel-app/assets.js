@@ -1202,86 +1202,58 @@ window.GAME_ASSETS = (() => {
   }
 
   // 1. Procedural Sky Dome (512x256 Equirectangular Gradient + Sun Halo + City Horizon Haze)
-  // 5락실 12/6: 밤 네온 하늘(맵마다 색). 별·지평선 빛·먼 도시 불빛을 캔버스로 그림(그림 파일 없음).
-  const SKY_NIGHT = {
-    dock:   { top: "#050816", mid: "#13173a", glow: "#3b2a7a", band: "#ff4fa3", city: "#38bdf8" },
-    court:  { top: "#08040f", mid: "#1c0f2e", glow: "#5b1d5e", band: "#fb4966", city: "#c084fc" },
-    sky:    { top: "#030a1c", mid: "#0c1d44", glow: "#1d4f8a", band: "#22d3ee", city: "#93c5fd", aurora: true },
-    forest: { top: "#020b08", mid: "#08221a", glow: "#0f4a3a", band: "#34d399", city: "#5eead4" },
-    desert: { top: "#0b0614", mid: "#2a1236", glow: "#7a2d3e", band: "#fb923c", city: "#fde68a" }
-  };
-  function createSkyDome(mapId = "dock") {
-    const P = SKY_NIGHT[mapId] || SKY_NIGHT.dock;
-    const tex = getTex("skyNight_" + mapId, () => {
-      const w = 2048, h = 512;
+  function createSkyDome() {
+    const tex = getTex("skyDomeTex", () => {
+      const w = 512;
+      const h = 256;
       const c = document.createElement("canvas");
-      c.width = w; c.height = h;
+      c.width = w;
+      c.height = h;
       const ctx = c.getContext("2d");
-      const H = h * 0.5;   // 지평선(구의 적도)
+
+      // Bright Stylized Blue Sky + Crisp Horizon
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0.0, P.top);
-      grad.addColorStop(0.30, P.mid);
-      grad.addColorStop(0.46, P.glow);
-      grad.addColorStop(0.50, P.band);
-      grad.addColorStop(0.53, "#0a0a14");
-      grad.addColorStop(1.0, "#05050a");
+      grad.addColorStop(0.0, "#1d6fb8");   // Rich sky zenith
+      grad.addColorStop(0.26, "#4da6e8");  // Bright daylight blue
+      grad.addColorStop(0.47, "#bae6fd");  // Light sky horizon
+      grad.addColorStop(0.50, "#e0f2fe");  // Horizon band
+      grad.addColorStop(0.55, "#94a3b8");  // Soft slate lower hemisphere
+      grad.addColorStop(1.0, "#64748b");   // Nadir
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
-      // 별
-      let seed = 7;
-      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 900; i++) {
-        const x = rnd() * w, y = rnd() * H * 0.82, r = rnd() < 0.08 ? 1.6 : 0.8;
-        ctx.globalAlpha = 0.35 + rnd() * 0.65 * (1 - y / H);
-        ctx.fillStyle = rnd() < 0.15 ? "#c7d2fe" : "#ffffff";
-        ctx.fillRect(x, y, r, r);
+
+      // Painted Stylized White Cumulus Clouds (matching clean arena reference)
+      const cloudDefs = [
+        [68, 86, 48, 16], [110, 82, 34, 14], [90, 74, 30, 14],
+        [215, 76, 56, 18], [260, 80, 36, 15], [238, 66, 32, 16],
+        [365, 92, 52, 16], [405, 88, 34, 13], [385, 78, 28, 14],
+        [478, 80, 44, 15], [16, 80, 36, 14]
+      ];
+      for (const [cx, cy, rx, ry] of cloudDefs) {
+        ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 4, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx * 0.94, ry * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.globalAlpha = 1;
-      if (P.aurora) {   // 스카이 아레나: 오로라 띠
-        for (let k = 0; k < 3; k++) {
-          ctx.beginPath();
-          for (let x = 0; x <= w; x += 16) {
-            const y = H * (0.42 + k * 0.08) + Math.sin(x / 140 + k * 1.7) * 26 + Math.sin(x / 47 + k) * 8;
-            x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-          }
-          ctx.strokeStyle = k % 2 ? "rgba(129,140,248,0.22)" : "rgba(34,211,238,0.26)";
-          ctx.lineWidth = 34 - k * 8;
-          ctx.filter = "blur(10px)";
-          ctx.stroke();
-          ctx.filter = "none";
-        }
-      }
-      // 지평선 빛 번짐
-      const glow = ctx.createLinearGradient(0, H - 70, 0, H + 6);
-      glow.addColorStop(0, "rgba(0,0,0,0)");
-      glow.addColorStop(1, P.band + "66");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, H - 70, w, 76);
-      // 먼 도시 실루엣 + 창문 불빛 (두 겹)
-      for (const [layer, maxH, col, win] of [[0, 62, "#0d0f1f", 0.25], [1, 40, "#07070f", 0.55]]) {
-        let x = 0;
-        while (x < w) {
-          const bw = 18 + rnd() * 46, bh = 10 + rnd() * maxH * (0.4 + rnd() * 0.6);
-          ctx.fillStyle = col;
-          ctx.fillRect(x, H - bh, bw, bh + 4);
-          if (rnd() < 0.3) { ctx.fillRect(x + bw * 0.45, H - bh - 14, 2, 14); ctx.fillStyle = P.band; ctx.fillRect(x + bw * 0.45 - 1, H - bh - 16, 4, 3); }
-          ctx.fillStyle = P.city;
-          for (let wy = H - bh + 4; wy < H - 3; wy += 5) for (let wx = x + 3; wx < x + bw - 3; wx += 5) {
-            if (rnd() < win * 0.5) { ctx.globalAlpha = 0.35 + rnd() * 0.6; ctx.fillRect(wx, wy, 2, 2); }
-          }
-          ctx.globalAlpha = 1;
-          if (rnd() < 0.12) { ctx.fillStyle = rnd() < 0.5 ? P.band : P.city; ctx.fillRect(x + 2, H - bh + 6, bw - 4, 3); }
-          x += bw + (layer ? 2 : 8) + rnd() * 10;
-        }
-      }
+
       const canvasTex = new THREE.CanvasTexture(c);
       canvasTex.colorSpace = THREE.SRGBColorSpace;
-      canvasTex.anisotropy = 4;
       canvasTex.needsUpdate = true;
       return canvasTex;
     });
-    const geo = getGeo("skyDomeSphere2", () => new THREE.SphereGeometry(200, 48, 24));
-    const mat = getMat("skyDomeMat_" + mapId, () => new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false }));
+
+    const geo = getGeo("skyDomeSphere", () => new THREE.SphereGeometry(200, 20, 14));
+    const mat = getMat("skyDomeMat", () => new THREE.MeshBasicMaterial({
+      map: tex,
+      side: THREE.BackSide,
+      fog: false,
+      depthWrite: false
+    }));
     const mesh = new THREE.Mesh(geo, mat);
     mesh.name = "SkyDome";
     mesh.frustumCulled = false;
@@ -1297,7 +1269,7 @@ window.GAME_ASSETS = (() => {
     const dummy = new THREE.Object3D();
 
     // Ultra-lightweight Stylized Coliseum Rim outside ±48m perimeter walls (at ±50.5m)
-    const parapetMat = getMat("skylineParapetMat", () => new THREE.MeshLambertMaterial({ color: 0x1e2433 }));
+    const parapetMat = getMat("skylineParapetMat", () => new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
     const parapet = new THREE.InstancedMesh(unitBox, parapetMat, 4);
     const parapetConfigs = [
       { pos: [0, 1.5, 50.5], scale: [103.0, 3.0, 2.0] },
@@ -1316,7 +1288,7 @@ window.GAME_ASSETS = (() => {
     group.add(parapet);
 
     // 4 Clean Corner Stadium Floodlight Pylons at (±52, 0, ±52)
-    const pylonBodyMat = getMat("pylonBodyMat", () => new THREE.MeshLambertMaterial({ color: 0x1f2937 }));
+    const pylonBodyMat = getMat("pylonBodyMat", () => new THREE.MeshLambertMaterial({ color: 0x64748b }));
     const floodPanelMat = getMat("floodPanelMat", () => new THREE.MeshBasicMaterial({ color: 0xf8fafc }));
     const cyanBasicMat = getMat("basic_0x38bdf8", () => new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
     const coralBasicMat = getMat("basic_0xfb4966", () => new THREE.MeshBasicMaterial({ color: 0xfb4966 }));

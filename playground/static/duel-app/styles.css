@@ -919,7 +919,6 @@ body.nd-mobile .vitals-card .bar-track { width: 64px; height: 5px; margin: 0; }
 body.nd-mobile .vitals-card .dash-row,
 body.nd-mobile .vitals-card .bar-track.thin { display: none; }
 body.nd-mobile .hud-bottom-right { top: 0; bottom: auto; right: 8px; display: block; }
-body.nd-mobile .weapon-slots,
 body.nd-mobile .reload-hint { display: none; }
 body.nd-mobile .ammo-card { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 3px 8px; border-radius: 0 0 10px 10px; border-top: 0; }
 body.nd-mobile .ammo-card .weapon-name { font-size: 0.6rem; margin: 0; }
@@ -943,3 +942,31 @@ body.nd-mobile #m-btn-ads { position: fixed; left: 120px; bottom: 26px; width: 5
 .room-row-meta { font-size: 0.74rem; color: #94a3b8; white-space: nowrap; }
 .room-row-join { padding: 5px 12px; }
 .room-pub-head .opt-btn, .room-row .room-row-join { flex: 0 0 auto; width: auto; min-width: 0; }
+
+/* 5락실 12/6 휴대폰 버튼 배치(BK 참고 화면): 오른쪽 위 무기 동그라미 4개(누르면 바로 바꿈, 남은 탄 표시),
+   오른쪽 아래 큰 점프, 그 위 발사, 왼쪽에 슬라이드·재장전, 발사 위 수류탄. 조준은 왼쪽(12/5 BK). 버튼은 반투명 아이콘. */
+.ws-ammo { display: none; }
+#m-btn-frag { display: none; }
+body.nd-mobile .weapon-slots { display: flex; position: fixed; top: 6px; right: 8px; gap: 6px; z-index: 26; }
+body.nd-mobile .w-slot { width: 52px; height: 52px; border-radius: 50%; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.45); border: 2px solid rgba(255, 255, 255, 0.22); font-size: 0.5rem; line-height: 1.1; text-align: center; overflow: hidden; }
+body.nd-mobile .w-slot .ws-name { font-weight: 800; letter-spacing: 0.2px; max-width: 48px; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+body.nd-mobile .w-slot .ws-ammo { display: block; font-size: 0.78rem; font-weight: 900; color: #fff; }
+body.nd-mobile .w-slot.active { background: rgba(14, 165, 233, 0.85); border-color: #fff; color: #fff; }
+body.nd-mobile .w-slot[data-kind="frag"] { display: none; }
+body.nd-mobile .ammo-card { display: none; }
+body.nd-mobile #m-btn-swap { display: none; }
+body.nd-mobile .mobile-action-cluster { display: contents; }
+body.nd-mobile .m-btn { position: fixed; pointer-events: auto; background: rgba(30, 41, 59, 0.42); border: 2px solid rgba(255, 255, 255, 0.35); color: rgba(255, 255, 255, 0.92); backdrop-filter: blur(2px); padding: 0; }
+body.nd-mobile .m-btn svg { width: 46%; height: 46%; display: block; }
+body.nd-mobile .m-btn .m-lbl { position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%); font-size: 0.55rem; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+body.nd-mobile .m-btn:active { background: rgba(56, 189, 248, 0.55); }
+body.nd-mobile #m-btn-jump { right: 18px; bottom: 16px; width: 80px; height: 80px; }
+body.nd-mobile #m-btn-fire { right: 22px; bottom: 116px; width: 88px; height: 88px; background: rgba(251, 73, 102, 0.5); border-color: rgba(253, 164, 175, 0.9); }
+body.nd-mobile #m-btn-dash { right: 114px; bottom: 14px; width: 64px; height: 64px; }
+body.nd-mobile #m-btn-reload { right: 124px; bottom: 120px; width: 58px; height: 58px; }
+body.nd-mobile #m-btn-frag { display: grid; place-items: center; right: 40px; bottom: 216px; width: 52px; height: 52px; }
+body.nd-mobile #m-btn-frag.empty { opacity: 0.45; }
+body.nd-mobile .m-frag-n { position: absolute; right: -2px; top: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #fb4966; color: #fff; font-size: 0.65rem; font-weight: 900; display: grid; place-items: center; }
+body.nd-mobile #m-btn-ads { left: 124px; bottom: 26px; width: 58px; height: 58px; }
+body.nd-mobile .w-slot .ws-k { display: none; }
+body.nd-mobile .w-slot .ws-name { font-size: 0.46rem; }
