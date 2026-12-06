@@ -3530,30 +3530,56 @@
     document.querySelectorAll("[data-tab-panel]").forEach(p => p.classList.toggle("active", p.dataset.tabPanel === tabId));
   }
 
-  // 12/6 내 캐릭터 꾸미기: 같은 마네킹 몸 + 색·소품, 저장하고 방에 있으면 상대에게 알림
+  // 12/6 내 캐릭터 꾸미기: 같은 마네킹 몸 + 색·소품, 저장하고 방에 있으면 상대에게 알림.
+  // 12/6 BK '코인 상점을 만들자 다양하게': 값 있는 항목은 5락실 코인(무료로 모으는 것, 팔지 않음)으로 삼.
+  // 가진 것·고른 것은 부모 페이지 Bonus(g:duel:<k>:<id>, gi duel:<k>)가 기준 → 5락실 게임 상점에서 바꿔도 같게 보임.
   function initAvatarEditor() {
     const A = window.GAME_ASSETS;
     const rows = document.getElementById("av-rows");
     const cv = document.getElementById("av-preview");
+    const coinEl = document.getElementById("av-coins");
     if (!rows || !cv || !A.AVATAR) return;
-    cfg.skin = safeSkin(cfg.skin);
-    const AV = A.AVATAR;
-    const groups = [
-      ["몸 색", "c", AV.colors, null],
-      ["모자", "h", AV.hats, AV.hatNames],
-      ["얼굴", "f", AV.faces, AV.faceNames],
-      ["등", "b", AV.backs, AV.backNames],
-      ["소품 색", "a", AV.accents, null]
-    ];
-    const keys = ["c", "h", "f", "b", "a"];
-    const cur = () => A.parseAvatar(cfg.skin);
-    rows.innerHTML = groups.map(([label, k, list, names]) => `<div class="av-row"><b>${label}</b>${list.map((v, i) => names
-      ? `<button type="button" class="opt-btn" data-av="${k}" data-i="${i}">${names[i]}</button>`
-      : `<button type="button" class="av-sw" data-av="${k}" data-i="${i}" title="${(k === "c" ? AV.colorNames : AV.accentNames)[i]}" style="background:#${v.toString(16).padStart(6, "0")}"></button>`).join("")}</div>`).join("");
-    const mark = () => {
-      const a = cur();
-      rows.querySelectorAll("[data-av]").forEach(b => b.classList.toggle("active", a[b.dataset.av] === Number(b.dataset.i)));
+    const bonus = () => { try { const B = window.parent !== window && window.parent.Bonus; return B && B.setGitem ? B : null; } catch (e) { return null; } };
+    const owns = (k, it) => {
+      if (!it.p) return true;
+      const B = bonus();
+      try { return !!(B && B.state().own["g:duel:" + k + ":" + it.id]); } catch (e) { return false; }
     };
+    const save = () => { try { localStorage.setItem("neon_duel_avatar_v1", cfg.skin); } catch (err) {} };
+    const announce = () => {
+      if (net.isHost && net.roster[0]) { net.roster[0].skin = cfg.skin; sendNetMessage({ type: "roster", roster: net.roster }); }
+      else if (net.hostConn && net.hostConn.open) net.hostConn.send({ type: "hello", name: career.nick || "GUEST", skin: cfg.skin });
+    };
+    // 5락실 쪽에서 고른 것(gitem)을 따르고, 안 가진 유료 항목은 무료 기본으로 되돌림
+    const syncOwned = () => {
+      const AV = A.AVATAR, a = A.parseAvatar(cfg.skin), B = bonus();
+      const idx = a.idx.slice();
+      AV.slots.forEach((sl, i) => {
+        let eq = "";
+        try { eq = B ? B.gitem("duel", sl.k) || "" : ""; } catch (e) {}
+        const j = eq ? sl.items.findIndex(it => it.id === eq) : -1;
+        if (j >= 0) idx[i] = j;
+        else if (sl.items[idx[i]].p > 0) idx[i] = 0;   // 5락실에서 '기본'으로 바꿨거나 안 가진 것
+      });
+      const str = safeSkin(idx.join("."));
+      if (str !== cfg.skin) { cfg.skin = str; save(); return true; }
+      return false;
+    };
+    let pending = null;   // 사기 전 한 번 더 누르게(실수 방지)
+    const coinsNow = () => { try { const B = bonus(); return B ? B.state().coins : null; } catch (e) { return null; } };
+    const draw = () => {
+      const AV = A.AVATAR, a = A.parseAvatar(cfg.skin), c = coinsNow();
+      if (coinEl) coinEl.textContent = c == null ? "5락실에서 열면 코인으로 살 수 있어요" : `🪙 ${c}개`;
+      rows.innerHTML = AV.slots.map((sl, i) => `<div class="av-row"><b>${sl.kn}</b>${sl.items.map((it, j) => {
+        const have = owns(sl.k, it), on = a.idx[i] === j, ask = pending && pending.i === i && pending.j === j;
+        const price = have || !it.p ? "" : `<small class="av-pr">${ask ? "한 번 더 = 사기" : "🪙" + it.p}</small>`;
+        const cls = `${it.v ? "av-sw" : "opt-btn"}${on ? " active" : ""}${have ? "" : " locked"}${ask ? " ask" : ""}${it.metal ? " metal" : ""}`;
+        const label = it.v ? "" : `${it.icon ? it.icon + " " : ""}${it.n}`;
+        const style = it.v ? ` style="background:${it.v}"` : "";
+        return `<button type="button" class="${cls}" data-i="${i}" data-j="${j}" title="${it.n}${it.p ? " · 🪙" + it.p : " · 무료"}"${style}>${label}${price}</button>`;
+      }).join("")}</div>`).join("");
+    };
+    syncOwned();
     let renderer = null, scene = null, cam = null, shown = null, mixer = null, last = 0;
     const rebuild = () => {
       if (!scene) return;
@@ -3566,18 +3592,32 @@
       mixer = shown.mixer;
     };
     rows.addEventListener("click", e => {
-      const b = e.target.closest("[data-av]");
+      const b = e.target.closest("[data-j]");
       if (!b) return;
-      const a = cur();
-      a[b.dataset.av] = Number(b.dataset.i);
-      cfg.skin = safeSkin(keys.map(k => a[k]).join("."));
-      try { localStorage.setItem("neon_duel_avatar_v1", cfg.skin); } catch (err) {}
-      mark();
-      rebuild();
-      if (net.isHost && net.roster[0]) { net.roster[0].skin = cfg.skin; sendNetMessage({ type: "roster", roster: net.roster }); }
-      else if (net.hostConn && net.hostConn.open) net.hostConn.send({ type: "hello", name: career.nick || "GUEST", skin: cfg.skin });
+      const AV = A.AVATAR, i = Number(b.dataset.i), j = Number(b.dataset.j), sl = AV.slots[i], it = sl.items[j];
+      if (!sl || !it) return;
+      const B = bonus();
+      if (!owns(sl.k, it)) {
+        if (!B) { const m = document.getElementById("av-msg"); if (m) m.textContent = "5락실(5raksil.com/games/duel)에서 열면 코인으로 살 수 있어요"; return; }
+        if (!pending || pending.i !== i || pending.j !== j) { pending = { i, j }; draw(); return; }
+        pending = null;
+        if (!B.setGitem("duel", sl.k, it.id)) { draw(); return; }   // 코인 모자람 → 5락실 알림이 뜸
+      } else if (B) {
+        try { B.setGitem("duel", sl.k, it.p ? it.id : ""); } catch (err) {}
+      }
+      pending = null;
+      const a = A.parseAvatar(cfg.skin), idx = a.idx.slice();
+      idx[i] = j;
+      cfg.skin = safeSkin(idx.join("."));
+      save(); draw(); rebuild(); announce();
     });
-    mark();
+    // 5락실 게임 상점(게임 아래)에서 사거나 바꾸면 로비 탭을 다시 열 때 맞춤
+    document.querySelectorAll('[data-lobby-tab="avatar"]').forEach(t => t.addEventListener("click", () => {
+      pending = null;
+      if (syncOwned()) { rebuild(); announce(); }
+      draw();
+    }));
+    A.loadAvatarList().then(() => { syncOwned(); draw(); });
     A.preloadSoldierModel().then(ok => {
       if (!ok) return;
       try {
@@ -3591,6 +3631,7 @@
       const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(2, 4, 4); scene.add(d);
       cam = new THREE.PerspectiveCamera(30, (cv.clientWidth || 150) / (cv.clientHeight || 195), 0.1, 20);
       cam.position.set(0, 1.25, 4.1); cam.lookAt(0, 0.98, 0);
+      syncOwned(); draw();
       rebuild();
       const loop = t => {
         requestAnimationFrame(loop);
