@@ -1015,3 +1015,7 @@ body.nd-mobile #m-btn-fire2 { display: grid; place-items: center; left: 30px; bo
   .av-pr { font-size: 0.56rem; }
   .av-shopbar small { font-size: 0.62rem; }
 }
+/* 12/6 입어 보기·끌어서 돌리기 */
+#av-preview { cursor: grab; touch-action: none; }
+#av-preview:active { cursor: grabbing; }
+.av-reset { margin-left: 6px; padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.08); color: #fff; font-size: 0.7rem; cursor: pointer; }

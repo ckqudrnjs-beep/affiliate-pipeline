@@ -990,7 +990,12 @@
   }
 
   // 12/6 BK: AI는 기본 마네킹(회색), 사람은 각자 고른 프로필 캐릭터로 보임
-  const safeSkin = v => window.GAME_ASSETS.parseAvatar(v).str;
+  // 꾸미기 목록(avatar.json)을 받기 전에는 모양만 검사(받기 전에 고치면 산 것·고른 것이 0번으로 깎임)
+  const safeSkin = v => {
+    const A = window.GAME_ASSETS;
+    if (A.avatarReady && !A.avatarReady()) { const t = String(v || ""); return /^\d{1,3}(\.\d{1,3}){4,9}$/.test(t) ? t : A.parseAvatar(t).str; }
+    return A.parseAvatar(v).str;
+  };
   function createBotMesh(team, skin = "bot") {
     const rigged = window.GAME_ASSETS.createRiggedSoldierMesh(team, skin);
     const built = rigged || window.GAME_ASSETS.createOperatorMesh(team, skin === "bot" ? "vanguard" : skin);
@@ -3552,6 +3557,7 @@
     };
     // 5락실 쪽에서 고른 것(gitem)을 따르고, 안 가진 유료 항목은 무료 기본으로 되돌림
     const syncOwned = () => {
+      if (A.avatarReady && !A.avatarReady()) return false;
       const AV = A.AVATAR, a = A.parseAvatar(cfg.skin), B = bonus();
       const idx = a.idx.slice();
       AV.slots.forEach((sl, i) => {
@@ -3566,28 +3572,49 @@
       return false;
     };
     let pending = null;   // 사기 전 한 번 더 누르게(실수 방지)
+    // 12/6 BK '코인이 없어도 설정된 상태는 볼 수 있게': 안 가진 것도 눌러서 입어 보기(미리보기만, 저장·상대 전송 안 함)
+    let tryIdx = null;
+    const viewIdx = () => tryIdx || A.parseAvatar(cfg.skin).idx;
+    const msgEl = document.getElementById("av-msg");
+    const MSG0 = msgEl ? msgEl.textContent : "";
     const coinsNow = () => { try { const B = bonus(); return B ? B.state().coins : null; } catch (e) { return null; } };
     const draw = () => {
-      const AV = A.AVATAR, a = A.parseAvatar(cfg.skin), c = coinsNow();
+      const AV = A.AVATAR, a = { idx: viewIdx() }, c = coinsNow();
       if (coinEl) coinEl.textContent = c == null ? "5락실에서 열면 코인으로 살 수 있어요" : `🪙 ${c}개`;
+      if (msgEl) {
+        if (tryIdx) {
+          const names = AV.slots.map((sl, i) => sl.items[tryIdx[i]]).filter((it, i) => !owns(AV.slots[i].k, it));
+          const sum = names.reduce((n, it) => n + it.p, 0);
+          msgEl.innerHTML = `👀 입어 보는 중: ${names.map(it => it.n).join(", ")} (🪙${sum}) · ${c == null ? "5락실에서 열면 살 수 있어요" : "한 번 더 누르면 사요"} <button type="button" id="av-reset" class="av-reset">되돌리기</button>`;
+        } else msgEl.textContent = MSG0;
+      }
       rows.innerHTML = AV.slots.map((sl, i) => `<div class="av-row"><b>${sl.kn}</b>${sl.items.map((it, j) => {
         const have = owns(sl.k, it), on = a.idx[i] === j, ask = pending && pending.i === i && pending.j === j;
-        const price = have || !it.p ? "" : `<small class="av-pr">${ask ? "한 번 더 = 사기" : "🪙" + it.p}</small>`;
+        const price = have || !it.p ? "" : `<small class="av-pr">${ask && bonus() ? "한 번 더 = 사기" : "🪙" + it.p}</small>`;
         const cls = `${it.v ? "av-sw" : "opt-btn"}${on ? " active" : ""}${have ? "" : " locked"}${ask ? " ask" : ""}${it.metal ? " metal" : ""}`;
         const label = it.v ? "" : `${it.icon ? it.icon + " " : ""}${it.n}`;
         const style = it.v ? ` style="background:${it.v}"` : "";
         return `<button type="button" class="${cls}" data-i="${i}" data-j="${j}" title="${it.n}${it.p ? " · 🪙" + it.p : " · 무료"}"${style}>${label}${price}</button>`;
       }).join("")}</div>`).join("");
     };
-    syncOwned();
     let renderer = null, scene = null, cam = null, shown = null, mixer = null, last = 0;
+    // 12/6 BK '캐릭터는 돌지 않고 유저가 움직일 수 있게': 저절로 돌지 않음, 끌어서 돌림(마우스·손가락)
+    let rotY = 0.5, dragX = null;
+    cv.addEventListener("pointerdown", e => { dragX = e.clientX; try { cv.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); });
+    cv.addEventListener("pointermove", e => {
+      if (dragX == null) return;
+      rotY += (e.clientX - dragX) * 0.012; dragX = e.clientX;
+      if (shown) shown.group.rotation.y = rotY;
+    });
+    const endDrag = () => { dragX = null; };
+    cv.addEventListener("pointerup", endDrag); cv.addEventListener("pointercancel", endDrag);
     const rebuild = () => {
       if (!scene) return;
       if (shown) scene.remove(shown.group);
-      shown = A.createRiggedSoldierMesh("ally", cfg.skin);
+      shown = A.createRiggedSoldierMesh("ally", tryIdx ? tryIdx.join(".") : cfg.skin);
       if (!shown) return;
       shown.group.children.forEach(c => { if (c.geometry && c.geometry.type === "RingGeometry") c.visible = false; });
-      shown.group.rotation.y = 0.5;
+      shown.group.rotation.y = rotY;
       scene.add(shown.group);
       mixer = shown.mixer;
     };
@@ -3598,8 +3625,11 @@
       if (!sl || !it) return;
       const B = bonus();
       if (!owns(sl.k, it)) {
-        if (!B) { const m = document.getElementById("av-msg"); if (m) m.textContent = "5락실(5raksil.com/games/duel)에서 열면 코인으로 살 수 있어요"; return; }
-        if (!pending || pending.i !== i || pending.j !== j) { pending = { i, j }; draw(); return; }
+        // 처음 누르면 입어 보기, 같은 것을 한 번 더 누르면 사기
+        if (!B || !pending || pending.i !== i || pending.j !== j) {
+          tryIdx = viewIdx().slice(); tryIdx[i] = j;
+          pending = { i, j }; draw(); rebuild(); return;
+        }
         pending = null;
         if (!B.setGitem("duel", sl.k, it.id)) { draw(); return; }   // 코인 모자람 → 5락실 알림이 뜸
       } else if (B) {
@@ -3609,11 +3639,23 @@
       const a = A.parseAvatar(cfg.skin), idx = a.idx.slice();
       idx[i] = j;
       cfg.skin = safeSkin(idx.join("."));
+      if (tryIdx) {
+        tryIdx[i] = j;
+        // 입어 보던 것 중 아직 안 산 것이 없으면 미리보기 끝
+        if (A.AVATAR.slots.every((sl2, k) => owns(sl2.k, sl2.items[tryIdx[k]]))) {
+          const own = tryIdx.map((n, k) => n);
+          cfg.skin = safeSkin(own.join(".")); tryIdx = null;
+        }
+      }
       save(); draw(); rebuild(); announce();
     });
     // 5락실 게임 상점(게임 아래)에서 사거나 바꾸면 로비 탭을 다시 열 때 맞춤
+    msgEl?.addEventListener("click", e => {
+      if (!e.target.closest("#av-reset")) return;
+      tryIdx = null; pending = null; draw(); rebuild();
+    });
     document.querySelectorAll('[data-lobby-tab="avatar"]').forEach(t => t.addEventListener("click", () => {
-      pending = null;
+      pending = null; tryIdx = null; rebuild();
       if (syncOwned()) { rebuild(); announce(); }
       draw();
     }));
@@ -3638,7 +3680,6 @@
         if (!cv.offsetParent || inMatch) { last = t; return; }   // 로비에서 보일 때만 그림
         const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
         if (shown) {
-          shown.group.rotation.y += dt * 0.5;
           if (mixer) mixer.update(dt);
           if (shown.postAnimate) shown.postAnimate(dt, true, 0);
         }

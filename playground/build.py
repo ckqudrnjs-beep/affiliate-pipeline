@@ -1099,7 +1099,7 @@ gs.forEach(g=>{const groups=[],ds=DESIGNS.filter(d=>d.g===g),ts=THEMES.filter(d=
 const ALLK=SHOPS.flatMap(s=>s.groups.flatMap(gr=>gr.items.map(i=>i[0])));
 const OPEN=new Set(['site']);// 저장 뒤에도 펼쳐 둔 상점 유지
 const cur=(d,eq)=>{const v=eq[1]?(d[eq[0]]||{})[eq[1]]:d[eq[0]];return v==null||v===''?(eq[4]==null?'':eq[4]):v};
-function card(it){const d=it.data||{},own=d.own||{};const el=document.createElement('div');el.className='ap';
+function card(it){const d=it.data||{},own=d.own||{};const el=document.createElement('div');el.className='ap';el.dataset.h=it.h;
  const have=ks=>ks.filter(k=>own[k]).length;
  const grpHtml=(s,gi,gr)=>{const ks=gr.items.map(i=>i[0]),sel=gr.eq?`<div class="eq">장착 중: <select data-eq="${gr.eq[0]}" data-k="${gr.eq[1]}"><option value="${gr.eq[4]==null?'':gr.eq[4]}">${esc(gr.eq[2])}</option>${gr.eq[3].filter(o=>!(gr.eq[0]==='skin'&&o[0]==='cy')).map(o=>`<option value="${o[0]}"${cur(d,gr.eq)===o[0]?' selected':''}>${esc(o[1])}</option>`).join('')}</select></div>`:'';
   return `<div class="grp"><label><input type="checkbox" class="ga" data-s="${s.id}-${gi}"> <b>${esc(gr.name)}</b> 전부</label> <span class="cnt">${have(ks)}/${ks.length} 보유</span></div><div class="own" data-s="${s.id}-${gi}">${gr.items.map(([k,n])=>`<label${own[k]?' class="on"':''}><input type="checkbox" value="${k}"${own[k]?' checked':''}>${esc(n)}</label>`).join('')}</div>${sel}`};
@@ -1135,8 +1135,23 @@ function card(it){const d=it.data||{},own=d.own||{};const el=document.createElem
   if(x==='tester')return done(await api({a:'tester',h:it.h,on:!it.tester}));
   if(x==='hide')return done(await api({a:'hide',h:it.h,on:!it.hide}))});
  return el}
-$('af').onsubmit=async e=>{e.preventDefault();$('am').textContent='찾는 중…';$('al').innerHTML='';const j=await api({a:'find',q:$('aq').value});if(!j)return;$('am').textContent=j.list.length?j.list.length+'개 찾았어요':'찾은 프로필이 없어요';j.list.forEach(it=>$('al').appendChild(card(it)))};
-$('atst').onclick=async()=>{$('am').textContent='찾는 중…';$('al').innerHTML='';const j=await api({a:'testers'});if(!j)return;$('am').textContent=j.list.length?'테스터 '+j.list.length+'명':'테스터가 없어요';j.list.forEach(it=>$('al').appendChild(card(it)))};
+$('af').onsubmit=async e=>{e.preventDefault();$('am').textContent='찾는 중…';$('al').innerHTML='';const j=await api({a:'find',q:$('aq').value});if(!j)return;$('am').textContent=j.list.length?j.list.length+'개 찾았어요':'찾은 프로필이 없어요';if(j.list.length>1)bulk(j.list,'찾은 사람');j.list.forEach(it=>$('al').appendChild(card(it)))};
+// 12/6 BK '테스터에게 코인·스킨 일괄 적용': 보이는 사람 전원에게 한 번에(코인 / 모든 아이템 지급·회수)
+function bulk(list,label){if(!list.length)return;const el=document.createElement('div');el.className='ap';el.style.borderColor='#ffd23f';
+ el.innerHTML=`<h3>👥 ${esc(label)} ${list.length}명 한 번에</h3><p class="muted" style="margin:4px 0">${list.map(it=>esc(it.nick)).join(', ')}</p>
+ <div class="row">코인 <input type="number" class="co" min="0" max="${BONUS_MAX}" value="${BONUS_MAX}" style="width:80px"> <button class="share" data-b="coins">🪙 모두 이 코인으로</button></div>
+ <div class="row"><button class="share" data-b="all" style="font-weight:800">✅ 모든 상점 아이템 전부 지급 (${ALLK.length}개)</button> <button class="share" data-b="none">⬜ 모든 아이템 회수</button></div><p class="bm muted"></p>`;
+ el.querySelectorAll('[data-b]').forEach(b=>b.onclick=async()=>{const x=b.dataset.b,co=+el.querySelector('.co').value||0;
+  const what=x==='coins'?'코인을 '+co+'개로':x==='all'?'모든 아이템('+ALLK.length+'개)을 지급':'모든 아이템을 회수';
+  if(!confirm(list.length+'명 모두 '+what+' 할까요?'))return;
+  el.querySelectorAll('button').forEach(z=>z.disabled=true);let ok=0;
+  for(const it of list){const body=x==='coins'?{a:'set',h:it.h,coins:co}:x==='all'?{a:'set',h:it.h,own:ALLK}:{a:'set',h:it.h,unown:ALLK,des:{},th:{},gi:{}};
+   if(x==='none'){const d=it.data||{};Object.keys(d.des||{}).forEach(k=>body.des[k]='base');Object.keys(d.th||{}).forEach(k=>body.th[k]='base');Object.keys(d.gi||{}).forEach(k=>body.gi[k]='');['skin','trail','snd','nc','title'].forEach(f=>body[f]='')}
+   const j=await api(body);if(j&&j.item){ok++;const c=$('al').querySelector('[data-h="'+it.h+'"]');if(c)c.replaceWith(card(j.item));Object.assign(it,j.item)}
+   el.querySelector('.bm').textContent=ok+'/'+list.length+'명 저장…'}
+  el.querySelector('.bm').textContent=ok+'/'+list.length+'명 저장했어요. 그 기기에서 사이트를 새 탭으로 열면(또는 10분 뒤) 적용돼요.';el.querySelectorAll('button').forEach(z=>z.disabled=false);stats()});
+ $('al').appendChild(el)}
+$('atst').onclick=async()=>{$('am').textContent='찾는 중…';$('al').innerHTML='';const j=await api({a:'testers'});if(!j)return;$('am').textContent=j.list.length?'테스터 '+j.list.length+'명':'테스터가 없어요';bulk(j.list,'테스터');j.list.forEach(it=>$('al').appendChild(card(it)))};
 let pg=0;const lst=async more=>{if(!more){pg=0;$('aplist').innerHTML=''}const j=await api({a:'list',page:pg});if(!j)return;$('atot').textContent='전체 '+j.total+'명';j.list.forEach(r=>{const li=document.createElement('li');li.innerHTML='<a href="#">'+esc(r.nick)+'</a> <small class="muted">🪙'+r.coins+' · 출석 '+r.days+'일 · 마지막 '+esc(r.updated)+(r.tester?' · 테스터':'')+(r.hide?' · 순위 제외':'')+'</small>';li.querySelector('a').onclick=e=>{e.preventDefault();findOne(r.h)};$('aplist').appendChild(li)});$('amore').hidden=!j.more;pg++};
 const findOne=async h=>{const j=await api({a:'get',h});if(j&&j.item){$('al').innerHTML='';$('al').appendChild(card(j.item));scrollTo(0,0)}};
 $('alst').onclick=()=>lst(false);$('amore').onclick=()=>lst(true);

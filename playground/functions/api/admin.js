@@ -231,14 +231,14 @@ export async function onRequestPost({ request, env }) {
     return json({ error: "retry" }, 500);
   }
   if (a === "set") {
-    const d = JSON.parse(row.data), ch = {}, KEY = /^[cdathrsng]:[a-z0-9:]{1,30}$/, ID = /^[a-z0-9]{1,12}$/;
+    const d = JSON.parse(row.data), ch = {}, KEY = /^[cdathrsng]:[a-z0-9:_]{1,30}$/, ID = /^[a-z0-9]{1,12}$/;
     const keys = (v) => (Array.isArray(v) ? v.slice(0, 500).map(String).filter((k) => KEY.test(k)) : []);
     if (b.coins !== undefined) { d.coins = Math.floor(+b.coins || 0); ch.coins = b.coins; }
     if (Array.isArray(b.own)) { d.own = d.own || {}; const k = keys(b.own); for (const x of k) d.own[x] = 1; ch.own = k.length; }
     if (Array.isArray(b.unown)) { d.own = d.own || {}; const k = keys(b.unown); for (const x of k) delete d.own[x]; ch.unown = k.length; }
     // 게임별 장착: des/th = {게임: id|"base"}, gi = {"게임:종류": id|""}
     const put = (name, o, re) => { if (!o || typeof o !== "object") return; d[name] = Object.assign({}, d[name]); for (const [k, v] of Object.entries(o).slice(0, 60)) { if (!re.test(k)) continue; if (v === "" || v == null) delete d[name][k]; else if (ID.test(String(v))) d[name][k] = String(v); } ch[name] = o; };
-    put("des", b.des, /^[a-z]{1,12}$/); put("th", b.th, /^[a-z]{1,12}$/); put("gi", b.gi, /^[a-z0-9]{1,12}:[a-z]{1,6}$/);
+    put("des", b.des, /^[a-z]{1,12}$/); put("th", b.th, /^[a-z]{1,12}$/); put("gi", b.gi, /^[a-z0-9]{1,12}:[a-z_]{1,6}$/);
     for (const f of ["skin", "trail", "snd", "nc", "title"]) if (b[f] !== undefined) { d[f] = b[f] && ID.test(String(b[f])) ? String(b[f]) : undefined; ch[f] = b[f]; }
     const data = clean(d); if (!data) return json({ error: "bad" }, 400);
     const rev = row.rev + 1;

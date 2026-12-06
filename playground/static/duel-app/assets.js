@@ -2045,11 +2045,11 @@ window.GAME_ASSETS = (() => {
       { k: "av_e", kn: "표정", items: [{ id: "none", n: "없음", p: 0 }] }
     ]
   };
-  let AVATAR_LOADING = null;
+  let AVATAR_LOADING = null, AVATAR_READY = false;   // 목록을 받기 전엔 번호를 0으로 깎지 않게(12/6 버그)
   function loadAvatarList() {
     if (AVATAR_LOADING) return AVATAR_LOADING;
     AVATAR_LOADING = fetch("avatar.json", { cache: "no-cache" }).then(r => r.json()).then(d => {
-      if (d && Array.isArray(d.slots) && d.slots.length >= 5) AVATAR.slots = d.slots;
+      if (d && Array.isArray(d.slots) && d.slots.length >= 5) { AVATAR.slots = d.slots; AVATAR_READY = true; }
       return AVATAR;
     }).catch(() => AVATAR);
     return AVATAR_LOADING;
@@ -2534,6 +2534,7 @@ window.GAME_ASSETS = (() => {
     AVATAR,
     parseAvatar,
     loadAvatarList,
+    avatarReady: () => AVATAR_READY,
     loadAccModels,
     loadCompressedGLB,
     createSkyDome,
