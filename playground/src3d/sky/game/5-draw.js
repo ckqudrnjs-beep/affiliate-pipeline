@@ -42,11 +42,16 @@ function mobFrame(m) {
 }
 // 바닥 칸 해시(장식 위치 고정)
 const hsh = (a, b) => { let h = a * 374761393 + b * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// 장마다 하늘 그림(있는 장만, 없으면 그라데이션). 2026-12-06
+const SKY_HAS = new Set([1, 2, 3, 4, 5, 6, 7]), SKY_IM = {};
+function skyImg(n) { if (!SKY_HAS.has(n)) return null; let im = SKY_IM[n]; if (!im) { im = SKY_IM[n] = new Image(); im.src = IMG + 'sky' + n + '.webp'; } return im.complete && im.naturalWidth ? im : null; }
 function drawSky(cw, ch) {
-  const g = x.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, '#7fb8e8'); g.addColorStop(.55, '#b9dcf2'); g.addColorStop(1, '#e8f2f6'); x.fillStyle = g; x.fillRect(0, 0, cw, ch);
+  const [cx, cy] = G ? iso(G.cam[0], G.cam[1]) : [0, 0], im = G && G.P ? skyImg(G.P.ch || 1) : null;
+  if (im) { const sc = Math.max(cw / im.naturalWidth, ch / im.naturalHeight) * 1.12, w = im.naturalWidth * sc, h = im.naturalHeight * sc, ox = (cw - w) / 2 + clamp(-cx * .03, -(w - cw) / 2, (w - cw) / 2), oy = (ch - h) / 2 + clamp(-cy * .03, -(h - ch) / 2, (h - ch) / 2); x.drawImage(im, ox, oy, w, h); }
+  else { const g = x.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, '#7fb8e8'); g.addColorStop(.55, '#b9dcf2'); g.addColorStop(1, '#e8f2f6'); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
   // 구름바다: 화면 기준 느린 시차
-  const [cx, cy] = G ? iso(G.cam[0], G.cam[1]) : [0, 0], px = -cx * .25 + (G ? G.t : performance.now() / 1000) * 6, py = -cy * .25;
-  x.fillStyle = 'rgba(255,255,255,.55)';
+  const px = -cx * .25 + (G ? G.t : performance.now() / 1000) * 6, py = -cy * .25;
+  x.fillStyle = 'rgba(255,255,255,.55)'; if (!im)
   for (let i = 0; i < 14; i++) { const bx = ((hsh(i, 1) * 2400 + px) % 2400 + 2400) % 2400 - 400, by = ((hsh(i, 2) * 1400 + py) % 1400 + 1400) % 1400 - 200, r = 60 + hsh(i, 3) * 120;
     x.beginPath(); x.ellipse(bx * cw / 1600, by * ch / 900, r * 1.8, r * .55, 0, 0, TAU); x.fill(); }
 }
@@ -126,8 +131,8 @@ function draw() {
     vg.addColorStop(0, `rgba(30,12,40,${.2 * g})`); vg.addColorStop(.55, `rgba(24,8,34,${.45 * g})`); vg.addColorStop(1, `rgba(10,3,18,${.85 * g})`); x.fillStyle = `rgba(28,10,40,${.22 * g})`; x.fillRect(0, 0, cw, ch); x.fillStyle = vg; x.fillRect(0, 0, cw, ch); }
   drawHurtVignette(cw, ch);
   if (G.flash > 0) { x.fillStyle = `rgba(255,252,240,${Math.min(.55, G.flash * 2)})`; x.fillRect(0, 0, cw, ch); }
-  if (G.cut) { const k = G.cut.t, inn = Math.min(1, k * 6), out = Math.max(0, (k - 1) * 4), a = inn * (1 - out), yy = Math.max(ch * .19, 8 + (TOUCH.on ? 40 : 32) * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) + 6 + 84); x.globalAlpha = a; const gr = x.createLinearGradient(0, 0, cw, 0); gr.addColorStop(0, 'rgba(30,24,18,0)'); gr.addColorStop(.25, 'rgba(30,24,18,.75)'); gr.addColorStop(.75, 'rgba(30,24,18,.75)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); x.fillStyle = gr; x.fillRect(0, yy - 30, cw, 60);
-    x.fillStyle = G.cut.c; x.fillRect(0, yy - 30, cw, 2); x.fillRect(0, yy + 28, cw, 2); x.font = '900 30px system-ui'; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(20,14,8,.9)'; const sx = cw / 2 + (1 - inn) * 120 - out * 60; x.strokeText(G.cut.s, sx, yy + 11); x.fillStyle = G.cut.c; x.fillText(G.cut.s, sx, yy + 11); x.globalAlpha = 1; }
+  if (G.cut) { const k = G.cut.t, inn = Math.min(1, k * 6), out = Math.max(0, (k - 1) * 4), a = inn * (1 - out), yy = Math.max(ch * .19, 8 + (TOUCH.on ? 40 : 32) * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) + 6 + 84); x.globalAlpha = a; const BW = cw - SAFE_R() - 112 * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) - 24; /* 오른쪽 작은 지도·할 일 글씨를 덮지 않게 */ const gr = x.createLinearGradient(0, 0, BW, 0); gr.addColorStop(0, 'rgba(30,24,18,0)'); gr.addColorStop(.25, 'rgba(30,24,18,.75)'); gr.addColorStop(.75, 'rgba(30,24,18,.75)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); x.fillStyle = gr; x.fillRect(0, yy - 30, BW, 60);
+    if (/^#[0-9a-f]{6}$/i.test(G.cut.c)) { const g2 = x.createLinearGradient(0, 0, BW, 0); g2.addColorStop(0, G.cut.c + '00'); g2.addColorStop(.2, G.cut.c); g2.addColorStop(.8, G.cut.c); g2.addColorStop(1, G.cut.c + '00'); x.fillStyle = g2; } else x.fillStyle = G.cut.c; x.fillRect(0, yy - 30, BW, 2); x.fillRect(0, yy + 28, BW, 2); x.font = `900 ${Math.min(30, BW / Math.max(8, G.cut.s.length) * 1.1)}px system-ui`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(20,14,8,.9)'; const sx = BW / 2 + (1 - inn) * 120 - out * 60; x.strokeText(G.cut.s, sx, yy + 11); x.fillStyle = G.cut.c; x.fillText(G.cut.s, sx, yy + 11); x.globalAlpha = 1; }
   hud(); tutDraw(cw, ch);
 }
 /* ---------- 둥근 섬(낭떠러지는 아래로 좁아지는 바위) ---------- */
@@ -504,7 +509,10 @@ function questTracker(R, T, s) {
   const P = G.P, L = []; for (const id in QUESTS) { const q = P.q[id]; if (!q || q.s === 3) continue; const Q = QUESTS[id]; let t = Q.goal; if (q.s === 2) t = NPCDEF[Q.from].n + '에게 돌아가기'; else if (id === 'q1') t = '다리 널빤지 ' + Math.min(6, count('plank')) + '/6 → 동쪽 끊긴 다리'; else if (id === 'q2') t = '보풀이 ' + q.n + '/15'; else if (id === 'q4') t = '바람 숫돌 ' + Math.min(3, count('hone')) + '/3'; else if (id === 'q5') t = '둥지 껍질 ' + Math.min(3, count('shell')) + '/3 → 언덕 동쪽 끊긴 다리'; else if (id === 'q6') t = '늪 밑것 ' + q.n + '/20'; else if (id === 'q7') t = '둥지섬의 큰 왜가리'; else t = track2(id, q) || track3(id, q) || trackX(id, q) || t; L.push([Q.n, t]); }
   const dt2 = dailyTrack(); if (dt2) L.push(dt2); const et = errandTrack(); if (et) L.push(et);
   if (!L.length) return; x.textAlign = 'right'; let y = T;
-  for (const [n, t] of L) { x.font = `800 ${10.5 * s}px system-ui`; x.fillStyle = '#ffd166'; x.strokeStyle = 'rgba(30,24,18,.8)'; x.lineWidth = 3; x.strokeText(n, R, y + 10 * s); x.fillText(n, R, y + 10 * s); x.font = `600 ${9.5 * s}px system-ui`; x.fillStyle = '#fff'; x.strokeText(t, R, y + 23 * s); x.fillText(t, R, y + 23 * s); y += 30 * s; }
+  // 글씨 뒤에 바탕을 깔아 밝은 땅 위에서도 읽히게 (2026-12-06)
+  { let mw = 0; for (const [n, t] of L) { x.font = `800 ${11.5 * s}px system-ui`; mw = Math.max(mw, x.measureText(n).width); x.font = `600 ${10.5 * s}px system-ui`; mw = Math.max(mw, x.measureText(t).width); }
+    x.fillStyle = 'rgba(30,24,18,.5)'; rr(R - mw - 10, y - 2, mw + 14, L.length * 32 * s + 2, 8); x.fill(); }
+  for (const [n, t] of L) { x.font = `800 ${11.5 * s}px system-ui`; x.fillStyle = '#ffd166'; x.strokeStyle = 'rgba(30,24,18,.8)'; x.lineWidth = 3; x.strokeText(n, R, y + 10 * s); x.fillText(n, R, y + 11 * s); x.font = `600 ${10.5 * s}px system-ui`; x.fillStyle = '#fff'; x.strokeText(t, R, y + 25 * s); x.fillText(t, R, y + 25 * s); y += 32 * s; }
 }
 
 // 알림 글을 띠 너비에 맞게 줄바꿈(빈칸 기준, 긴 낱말은 글자 단위). 최대 2줄, 넘치면 … (2026-12-05)
