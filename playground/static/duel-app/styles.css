@@ -967,6 +967,8 @@ body.nd-mobile #m-btn-reload { right: 124px; bottom: 120px; width: 58px; height:
 body.nd-mobile #m-btn-frag { display: grid; place-items: center; right: 40px; bottom: 216px; width: 52px; height: 52px; }
 body.nd-mobile #m-btn-frag.empty { opacity: 0.45; }
 body.nd-mobile .m-frag-n { position: absolute; right: -2px; top: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #fb4966; color: #fff; font-size: 0.65rem; font-weight: 900; display: grid; place-items: center; }
+body.nd-mobile #m-btn-crouch { right: 196px; bottom: 18px; width: 56px; height: 56px; }
+body.nd-mobile #m-btn-crouch.on { background: rgba(56,189,248,0.55); border-color: #38bdf8; }
 body.nd-mobile #m-btn-ads { left: 124px; bottom: 26px; width: 58px; height: 58px; }
 body.nd-mobile .w-slot .ws-k { display: none; }
 body.nd-mobile .w-slot .ws-name { font-size: 0.46rem; }
