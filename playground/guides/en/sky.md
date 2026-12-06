@@ -141,6 +141,31 @@ Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls
 
 Gear you keep wearing unlocks a hidden option after you defeat enough enemies in it, and the forge can reroll one random option for gold. In the long run, picking one weapon you like and growing it is the surest way to get strong. When your bag fills up with junk, the forge's bulk salvage and the 🔒 lock let you clear it out without losing the pieces you want to keep.
 
+### Damage types and resistances
+Damage comes in four types: **Physical, Fire, Lightning and Wind**. Basic attacks are Physical; each skill branch has a fixed type (shown as "Element" in the skill window). Arc lightning is Lightning and Wind burst is Wind.
+
+| Class | Branch 1 | Branch 2 | Branch 3 |
+|---|---|---|---|
+| Shieldkeeper | Physical | Physical | Wind |
+| Wandering Blade | Physical | Wind | Physical |
+| Windcaller | Wind | Lightning | Wind |
+| Trapper | Physical | Fire | Physical |
+| Bellringer | Wind | Lightning | Fire |
+
+Foes in each chapter resist some types and are weak to others (you're told once when you arrive). Hitting a weakness pops an orange "weakness!"; a resisted hit shows a grey "Resists".
+
+| Chapter | Resists | Weak to |
+|---|---|---|
+| 1 | none | none |
+| 2 | Wind 25% | Fire 20% |
+| 3 | Fire 25% | Lightning 25% |
+| 4 | Physical 20% | Fire 30% |
+| 5 | Lightning 45%, Wind 15% | Physical 15% |
+| 6 | Physical 25% | Wind 20% |
+| 7 | Wind 40% | Lightning 25% |
+
+30% of elites resist one type by an extra 40%. Weapons and jewelry can roll **"○ damage +8-20%"** to boost skills and basic attacks of that type, so each chapter asks which branch to grow and which affixes to collect.
+
 ### Power affixes (✦)
 Every Legendary item, and 5% of Famed items, carries one **power affix that changes how skills behave** (orange ✦ line).
 - Arc: skill crits have a 20-30% chance to arc lightning to 2 nearby foes (50% damage).

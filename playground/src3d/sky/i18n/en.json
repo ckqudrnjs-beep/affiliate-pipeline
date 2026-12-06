@@ -1871,5 +1871,17 @@
 " · 전해진 장비 ": " · Legendary ",
 "꼭 하나": "guaranteed",
 "어둠 굴 깊이 ⟨0⟩이 열렸어요": "Dark Hollow Depth ⟨0⟩ unlocked",
-"<p class=\"m\" style=\"font-size:12px;margin:2px 0\">저주 하나마다 좋은 물건 찾기 +40%, 아이템 레벨 +1. 셋 이상이면 전해진 장비 하나 더.</p>": "<p class=\"m\" style=\"font-size:12px;margin:2px 0\">Each curse: +40% item find, +1 item level. Three or more: one extra Legendary.</p>"
+"<p class=\"m\" style=\"font-size:12px;margin:2px 0\">저주 하나마다 좋은 물건 찾기 +40%, 아이템 레벨 +1. 셋 이상이면 전해진 장비 하나 더.</p>": "<p class=\"m\" style=\"font-size:12px;margin:2px 0\">Each curse: +40% item find, +1 item level. Three or more: one extra Legendary.</p>",
+"물리": "Physical",
+"물리 피해 +{}%": "Physical damage +{}%",
+"불 피해 +{}%": "Fire damage +{}%",
+"번개 피해 +{}%": "Lightning damage +{}%",
+"바람 피해 +{}%": "Wind damage +{}%",
+"불붙은": "Blazing",
+"번쩍이는": "Flashing",
+"⟨0⟩ 약점!": "⟨0⟩ weakness!",
+"⟨0⟩에 강해요": "Resists ⟨0⟩",
+"이 장 적은 ⟨0⟩에 강하고 ⟨1⟩에 약해요": "Foes in this chapter resist ⟨0⟩ and are weak to ⟨1⟩",
+"없음": "nothing",
+"<div class=\"sk-card\"><b style=\"font-size:14px\">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩ · <small style=\"color:#8a7458\">바람 ⟨6⟩ · 다시 쓰기 ⟨7⟩초</small></div><div style=\"margin:4px -3px 0\">": "<div class=\"sk-card\"><b style=\"font-size:14px\">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Element ⟨5⟩ · <small style=\"color:#8a7458\">Wind ⟨6⟩ · Cooldown ⟨7⟩s</small></div><div style=\"margin:4px -3px 0\">"
 }
