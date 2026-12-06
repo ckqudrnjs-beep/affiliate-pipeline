@@ -1508,7 +1508,7 @@
         let dmg = Math.round(w.dmg * (isHead ? w.headMult : 1));
         if (w.id === "shotgun") {
           const dist = hit.distance;
-          const distMult = dist <= 8 ? 1.6 : (dist <= 18 ? 0.85 : 0.55);   // 8~18m: 8알 다 맞아도 96 → 한 방 안 됨
+          const distMult = dist <= 6 ? 1.1 : (dist <= 18 ? 0.85 : 0.55);   // 6m 안 15×7=105 한 방(6알 90은 안 됨), 6~18m 8알 다 맞아도 96
           dmg = Math.round(dmg * distMult);
         }
         if (hitBot && hitBot.alive) {
