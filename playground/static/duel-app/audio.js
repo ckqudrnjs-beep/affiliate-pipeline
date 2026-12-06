@@ -100,10 +100,10 @@ window.FPS_AUDIO = (() => {
     ak47:     { crack: 0.85, crackMs: 0.7, blast: 1.05, bTau: 0.028, bFc: 1650, thump: 0.8, f0: 125, f1: 40, tTau: 0.045, ring: [[1250, 0.06, 0.05]], mech: [[0.052, 1600, 0.22, 0.008], [0.075, 2300, 0.10, 0.005]], tail: 0.34, tlTau: 0.18, tlFc: 700, len: 0.7 },
     m4:       { crack: 0.95, crackMs: 0.45, blast: 0.85, bTau: 0.015, bFc: 3300, thump: 0.5, f0: 190, f1: 62, tTau: 0.024, ring: [[920, 0.09, 0.05], [2600, 0.04, 0.02]], mech: [[0.038, 3400, 0.12, 0.005]], tail: 0.2, tlTau: 0.11, tlFc: 1000, len: 0.5 },
     uzi:      { crack: 0,    crackMs: 0,   blast: 0.75, bTau: 0.009, bFc: 3600, thump: 0.38, f0: 260, f1: 110, tTau: 0.015, ring: [[3100, 0.03, 0.025]], mech: [[0.024, 3800, 0.14, 0.004]], tail: 0.15, tlTau: 0.07, tlFc: 1300, len: 0.32 },
-    sniper:   { crack: 1.0,  crackMs: 0.95, blast: 1.15, bTau: 0.045, bFc: 1300, thump: 1.0, f0: 95, f1: 27, tTau: 0.09, ring: [[640, 0.12, 0.06]], mech: [[0.58, 1500, 0.22, 0.012], [0.72, 2200, 0.2, 0.01]], tail: 0.48, tlTau: 0.6, tlFc: 480, len: 1.4 },
-    shotgun:  { crack: 0,    crackMs: 0,   blast: 1.2,  bTau: 0.04, bFc: 1150, thump: 1.0, f0: 82, f1: 30, tTau: 0.07, ring: [[420, 0.1, 0.05]], mech: [[0.34, 1500, 0.24, 0.02], [0.45, 2300, 0.22, 0.014]], tail: 0.42, tlTau: 0.3, tlFc: 620, len: 0.75 },
+    sniper:   { crack: 1.0,  crackMs: 0.95, blast: 1.15, bTau: 0.045, bFc: 1300, thump: 1.0, f0: 95, f1: 27, tTau: 0.09, ring: [[640, 0.12, 0.06]], mech: [], cyc: [[0.30, "clunk", 0.9], [0.36, "slide", 0.8], [0.80, "slide", 0.8], [0.98, "clunk", 1.0]], tail: 0.55, tlTau: 0.7, tlFc: 420, len: 1.45, vol: 0.95 },
+    shotgun:  { crack: 0,    crackMs: 0,   blast: 1.2,  bTau: 0.04, bFc: 1150, thump: 1.0, f0: 82, f1: 30, tTau: 0.07, ring: [[420, 0.1, 0.05]], mech: [], cyc: [[0.24, "slide", 1.0], [0.36, "clunk", 0.8], [0.48, "slide", 0.9], [0.58, "clunk", 1.0]], tail: 0.42, tlTau: 0.3, tlFc: 620, len: 0.8, vol: 0.85 },
     pistol:   { crack: 0,    crackMs: 0,   blast: 0.8,  bTau: 0.012, bFc: 3000, thump: 0.45, f0: 225, f1: 80, tTau: 0.018, ring: [[2700, 0.04, 0.03]], mech: [[0.03, 3200, 0.16, 0.004]], tail: 0.17, tlTau: 0.09, tlFc: 1100, len: 0.35 },
-    revolver: { crack: 0.35, crackMs: 0.6, blast: 1.1,  bTau: 0.03, bFc: 2000, thump: 0.8, f0: 140, f1: 40, tTau: 0.05, ring: [[2400, 0.08, 0.08], [3700, 0.04, 0.05]], mech: [[0.2, 2600, 0.06, 0.004]], tail: 0.36, tlTau: 0.26, tlFc: 760, len: 0.75 },
+    revolver: { crack: 0.35, crackMs: 0.6, blast: 1.1,  bTau: 0.03, bFc: 2000, thump: 0.8, f0: 140, f1: 40, tTau: 0.05, ring: [[2400, 0.08, 0.08], [3700, 0.04, 0.05]], mech: [], cyc: [[0.26, "cock", 0.8]], tail: 0.36, tlTau: 0.26, tlFc: 760, len: 0.75, vol: 0.8 },
   };
   const gunBufs = {};
   let reverb = null, reverbIn = null;
@@ -141,6 +141,30 @@ window.FPS_AUDIO = (() => {
         d[s0 + i] += mA * e * (Math.sin(2 * Math.PI * mf * t) * 0.7 + (Math.random() * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * mf * 1.53 * t) * 0.3);
       }
     }
+    // ⑥ 장전 동작 소리(레일건 노리쇠·샷건 펌프·리볼버 공이): 사인 딸깍 대신 거른 소음으로 "스르륵 철컥"
+    if (P.cyc) {
+      const bp = (x, fc, q) => {   // 2차 대역통과(소음을 금속 마찰음으로)
+        const w = 2 * Math.PI * fc / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al;
+        const b0 = al / a0, b2 = -al / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - al) / a0;
+        let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+        return x.map(v => { const y = b0 * v + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = y; return y; });
+      };
+      for (const [at, kind, amp] of P.cyc) {
+        const s0 = Math.floor(at * sr);
+        const dur = kind === "slide" ? 0.09 : (kind === "cock" ? 0.035 : 0.06), m = Math.floor(sr * dur);
+        const raw = Array.from({ length: m }, () => Math.random() * 2 - 1);
+        const fc = kind === "slide" ? 1250 : (kind === "cock" ? 1700 : 520);
+        const f = bp(raw, fc * (0.95 + Math.random() * 0.1), kind === "slide" ? 0.9 : 1.6);
+        for (let i = 0; i < m && s0 + i < n; i++) {
+          const t = i / sr;
+          const env = kind === "slide" ? Math.sin(Math.PI * Math.min(1, t / dur)) ** 1.5   // 스르륵: 부드럽게 올라갔다 내려감
+            : Math.exp(-t / (kind === "cock" ? 0.006 : 0.012));                              // 철컥: 바로 터지고 빨리 사라짐
+          let v = f[i] * env * (kind === "slide" ? 0.8 : 1.1);
+          if (kind === "clunk") v += Math.sin(2 * Math.PI * 165 * t) * Math.exp(-t / 0.018) * 0.35;   // 무게감 있는 둔탁한 바닥
+          d[s0 + i] += v * amp * 0.32;
+        }
+      }
+    }
     // 끝 20ms 부드럽게, 최대값 맞추기
     let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i]));
     const norm = 0.95 / (pk || 1), fade = Math.floor(sr * 0.02);
@@ -174,7 +198,9 @@ window.FPS_AUDIO = (() => {
     src.playbackRate.value = 0.96 + Math.random() * 0.08;
     const g = c.createGain();
     const far = Math.max(0, dist);
-    g.gain.value = (far ? 0.85 / (1 + far / 9) : 0.62);
+    // 피해가 큰 총(레일건·샷건·리볼버)은 더 크게(BK 12/6). 다른 총은 0.62
+    const vol = P.vol || 0.62;
+    g.gain.value = (far ? 0.85 * (vol / 0.62) / (1 + far / 9) : vol);
     let out = src;
     if (far > 0) {
       const lp = c.createBiquadFilter(); lp.type = "lowpass";
@@ -244,6 +270,19 @@ window.FPS_AUDIO = (() => {
       if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
     },
     shootAt(weaponId, dist) { playGun(weaponId, Math.max(1, dist || 1)); },
+    // 탄피가 바닥에 떨어지는 '팅'(황동) / '툭'(샷건 껍데기)
+    casing(kind, delay = 0.5) {
+      const c = ensure(); if (!c || !masterGain) return;
+      const t0 = c.currentTime + delay;
+      for (let i = 0; i < (kind === "shell" ? 1 : 2); i++) {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = "sine"; o.frequency.value = kind === "shell" ? 520 + Math.random() * 60 : 3100 + Math.random() * 500 - i * 700;
+        const t = t0 + i * 0.11;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(kind === "shell" ? 0.06 : 0.05 / (i + 1), t + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === "shell" ? 0.06 : 0.16));
+        o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.2);
+      }
+    },
     shoot(weaponId) {
       const jitter = 0.96 + Math.random() * 0.08;
       if (playGun(weaponId)) return;   // 총은 새 소리(GUN 표). 활·얼음총·칼·주먹·수류탄은 아래 소리 그대로

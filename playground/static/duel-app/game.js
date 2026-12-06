@@ -19,12 +19,12 @@
     ak47: { id: "ak47", name: "VOLT RIFLE", slot: 1, dmg: 33, headMult: 1.0, rpm: 460, mag: 30, reload: 1.45, spread: 0.020, pellets: 1, range: 130, color: 0xf59e0b, auto: true, recZ: 0.22, recRot: 0.26, recPitch: 0.044, recYaw: 0.022 },
     m4: { id: "m4", name: "ARC CARBINE", slot: 1, dmg: 24, headMult: 1.0, rpm: 620, mag: 30, reload: 1.25, spread: 0.011, pellets: 1, range: 125, color: 0x60a5fa, auto: true, recZ: 0.12, recRot: 0.14, recPitch: 0.022, recYaw: 0.009 },
     uzi: { id: "uzi", name: "STORM SMG", slot: 1, dmg: 15, headMult: 1.0, rpm: 640, mag: 32, reload: 1.2, spread: 0.036, pellets: 1, range: 60, color: 0x34d399, auto: true, recZ: 0.14, recRot: 0.18, recPitch: 0.032, recYaw: 0.028 },
-    sniper: { id: "sniper", name: "VOLT RAILGUN", slot: 1, dmg: 78, headMult: 2.0, rpm: 58, mag: 5, reload: 1.8, spread: 0.001, pellets: 1, range: 180, color: 0xa855f7, auto: false, recZ: 0.36, recRot: 0.48, recPitch: 0.095, recYaw: 0.012 },
+    sniper: { id: "sniper", name: "VOLT RAILGUN", slot: 1, dmg: 78, headMult: 2.0, rpm: 42, mag: 5, reload: 1.8, cycle: "bolt", spread: 0.001, pellets: 1, range: 180, color: 0xa855f7, auto: false, recZ: 0.36, recRot: 0.48, recPitch: 0.095, recYaw: 0.012 },
     bow: { id: "bow", name: "ENERGY BOW", slot: 1, dmg: 68, headMult: 1.0, rpm: 85, mag: 1, reload: 0.72, spread: 0.002, pellets: 1, range: 140, color: 0x22c55e, auto: false, recZ: 0.08, recRot: 0.09, recPitch: 0.01, recYaw: 0.002 },
     icegun: { id: "icegun", name: "CRYO FROST", slot: 1, dmg: 20, headMult: 1.0, rpm: 240, mag: 16, reload: 1.35, spread: 0.014, pellets: 1, range: 95, color: 0x7dd3fc, auto: true, freeze: 2.5, recZ: 0.09, recRot: 0.07, recPitch: 0.008, recYaw: 0.003 },
-    shotgun: { id: "shotgun", name: "NOVA SHOTGUN", slot: 1, dmg: 14, headMult: 1.0, rpm: 95, mag: 6, reload: 1.6, spread: 0.075, pellets: 8, range: 45, color: 0xf97316, auto: false, recZ: 0.28, recRot: 0.34, recPitch: 0.055, recYaw: 0.01 },
+    shotgun: { id: "shotgun", name: "NOVA SHOTGUN", slot: 1, dmg: 14, headMult: 1.0, rpm: 72, mag: 6, reload: 1.6, cycle: "pump", spread: 0.075, pellets: 8, range: 45, color: 0xf97316, auto: false, recZ: 0.28, recRot: 0.34, recPitch: 0.055, recYaw: 0.01 },
     pistol: { id: "pistol", name: "TACHYON PISTOL", slot: 2, dmg: 19, headMult: 1.0, rpm: 300, mag: 12, reload: 1.0, spread: 0.010, pellets: 1, range: 85, color: 0x22d3ee, auto: false, recZ: 0.12, recRot: 0.15, recPitch: 0.018, recYaw: 0.004 },
-    revolver: { id: "revolver", name: "HEAVY REVOLVER", slot: 2, dmg: 34, headMult: 1.0, rpm: 140, mag: 6, reload: 1.35, spread: 0.007, pellets: 1, range: 95, color: 0xfbbf24, auto: false, recZ: 0.22, recRot: 0.28, recPitch: 0.045, recYaw: 0.008 },
+    revolver: { id: "revolver", name: "HEAVY REVOLVER", slot: 2, dmg: 34, headMult: 1.0, rpm: 110, mag: 6, reload: 1.35, cycle: "hammer", spread: 0.007, pellets: 1, range: 95, color: 0xfbbf24, auto: false, recZ: 0.22, recRot: 0.28, recPitch: 0.045, recYaw: 0.008 },
     katana: { id: "katana", name: "NEON KATANA", slot: 3, dmg: 60, headMult: 1.0, rpm: 140, mag: 1, reload: 0, spread: 0, pellets: 1, range: 4.8, color: 0xfacc15, auto: false, melee: true, recZ: 0.05, recRot: 0.05, recPitch: 0, recYaw: 0 },
     fist: { id: "fist", name: "POWER FIST", slot: 3, dmg: 45, headMult: 1.0, rpm: 220, mag: 1, reload: 0, spread: 0, pellets: 1, range: 3.6, color: 0xf97316, auto: true, melee: true, recZ: 0.08, recRot: 0.06, recPitch: 0.01, recYaw: 0 },
     frag: { id: "frag", name: "FRAG CORE", slot: 4, dmg: 80, headMult: 1.0, rpm: 60, mag: 3, reload: 0, spread: 0, pellets: 1, range: 40, color: 0xfb4966, auto: false, grenade: true, recZ: 0.05, recRot: 0.05, recPitch: 0, recYaw: 0 }
@@ -120,6 +120,9 @@
   let weaponRecoilRot = 0;
   let equipAnim = 0;
   let slashAnim = 0;
+  // 5락실 12/6 BK '피해가 큰 총은 한 발마다 장전 시간 + 탄피·딜레이 장면 + 소리 크고 다르게':
+  // 레일건 = 노리쇠(1.43초, 그동안 조준경이 풀림), 샷건 = 펌프(0.83초), 리볼버 = 공이치기(0.55초). 그동안 총을 움직이고 탄피가 튐.
+  let cycleT = -1, cycleDur = 1, cycleKind = "", cycleEjected = true;
   let inspectTimer = 0;
   const INSPECT_DURATION = 2.4;
   let reloadProgress = 0;
@@ -1436,6 +1439,7 @@
 
     player.fireCd = 60 / w.rpm;
     if (!w.melee) player.ammo[w.id] -= 1;
+    if (w.cycle) { cycleT = 0; cycleDur = player.fireCd; cycleKind = w.cycle; cycleEjected = w.cycle === "hammer"; }
     weaponRecoil = w.recZ || 0.12;
     weaponRecoilRot = w.recRot || 0.12;
     // 5락실: 조준점은 반동 적용 전 위치 기준(첫 발이 크로스헤어보다 위로 가던 문제 수정)
@@ -1504,7 +1508,7 @@
         let dmg = Math.round(w.dmg * (isHead ? w.headMult : 1));
         if (w.id === "shotgun") {
           const dist = hit.distance;
-          const distMult = dist <= 8 ? 1.6 : (dist <= 18 ? 0.85 : 0.55);   // 8~18m: 8알 다 맞아도 96 → 한 방 안 됨
+          const distMult = dist <= 6 ? 1.1 : (dist <= 18 ? 0.85 : 0.55);   // 6m 안 15×7=105 한 방(6알 90은 안 됨), 6~18m 8알 다 맞아도 96
           dmg = Math.round(dmg * distMult);
         }
         if (hitBot && hitBot.alive) {
@@ -1683,6 +1687,14 @@
       VFX_POOL.debris.push({ mesh, vel: new THREE.Vector3(), rotVel: new THREE.Vector3(), life: 0, active: false });
     }
 
+    // 탄피 전용(원통): 레일건 = 가는 황동, 샷건 = 굵은 빨간 껍데기
+    for (let i = 0; i < 8; i++) {
+      const mesh = new THREE.Mesh(CASING_GEO, new THREE.MeshLambertMaterial({ color: 0xd4a537 }));
+      mesh.visible = false;
+      vfxGroup.add(mesh);
+      CASINGS.push({ mesh, vel: new THREE.Vector3(), rotVel: new THREE.Vector3(), life: 0, active: false, grav: 9 });
+    }
+
     for (let i = 0; i < POOL_SIZES.decals; i++) {
       const mat = new THREE.MeshBasicMaterial({ color: 0x0f172a, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
       const mesh = new THREE.Mesh(VFX_GEO.decal, mat);
@@ -1710,6 +1722,7 @@
     activeSlashArcs.length = 0;
     activeDebris.length = 0;
     activeDecals.length = 0;
+    CASINGS.forEach(c => { c.active = false; c.mesh.visible = false; });
 
     VFX_POOL.bolts.forEach(item => { item.active = false; item.mesh.visible = false; });
     VFX_POOL.tracers.forEach(item => { item.active = false; item.line.visible = false; });
@@ -1773,6 +1786,33 @@
       if (!db.active) { db.active = true; activeDebris.push(db); }
     }
   }
+  // 탄피: 총 오른쪽 위에서 오른쪽·위로 튀어 바닥에 튕김(레일건 = 긴 황동, 샷건 = 빨간 껍데기)
+  const CASINGS = [], CASING_GEO = new THREE.CylinderGeometry(1, 1, 1, 10);
+  let casingCursor = 0;
+  const _csP = new THREE.Vector3(), _csR = new THREE.Vector3(), _csU = new THREE.Vector3();
+  function spawnCasing(kind) {
+    if (!weaponMesh || !camera) return;
+    // 화면 기준 자리(오른쪽 아래, 0.45m 앞): 총 반동으로 총이 카메라 가까이 밀려 있어도 탄피는 늘 화면 안에서 나옴
+    camera.updateMatrixWorld(true);
+    _csP.set(0.12, -0.07, -0.45).applyMatrix4(camera.matrixWorld);
+    _csR.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    _csU.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    const db = CASINGS[casingCursor];
+    if (!db) return;
+    casingCursor = (casingCursor + 1) % CASINGS.length;
+    db.mesh.material.color.setHex(kind === "shell" ? 0xb91c1c : 0xd4a537);
+    db.mesh.position.copy(_csP);
+    if (kind === "shell") db.mesh.scale.set(0.011, 0.066, 0.011); else db.mesh.scale.set(0.0065, 0.075, 0.0065);
+    db.mesh.quaternion.copy(camera.quaternion); db.mesh.rotateZ(Math.PI / 2);   // 옆으로 누운 채 튀어나옴
+    db.vel.copy(_csR).multiplyScalar(0.9 + Math.random() * 0.4).addScaledVector(_csU, 2.3 + Math.random() * 0.4);   // 화면 안에서 위로 솟았다 오른쪽으로 떨어짐
+    db.vel.x += player.vel.x; db.vel.z += player.vel.z;
+    db.rotVel.set(8 + Math.random() * 10, (Math.random() - 0.5) * 6, 14 + Math.random() * 10);
+    db.life = 1.3;
+    db.mesh.visible = true;
+    if (!db.active) { db.active = true; activeDebris.push(db); }
+    window.FPS_AUDIO.casing?.(kind, 0.5);
+  }
+
   // 총알이 아닌 피해(AI끼리, 다른 사람이 맞힌 상대, 수류탄): 가슴 높이에서 조각만
   const _chipP = new THREE.Vector3(), _chipD = new THREE.Vector3();
   function chipsAtChest(who, fromPos, n = 4) {
@@ -2913,7 +2953,7 @@
   window.__ndInMatch = () => inMatch;
 
   // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
-  if (location.hash.includes("nddebug")) window.__nd = { player, netState: net, rp: () => remotePlayers, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; }, ladder: () => ladder };
+  if (location.hash.includes("nddebug")) window.__nd = { player, netState: net, rp: () => remotePlayers, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; }, ladder: () => ladder, cyc: v => { cycleT = v; } };
 
   function animate() {
     requestAnimationFrame(animate);
@@ -3041,7 +3081,8 @@
         }
         camera.rotation.set(Math.min(1.48, player.pitch + pitchKick), player.yaw, camRoll, "YXZ");
 
-        const isSniperScoped = player.ads && currentWeapon()?.id === "sniper" && !player.reloading;
+        const boltOpen = cycleKind === "bolt" && cycleT > 0.12 && cycleT < cycleDur * 0.92;   // 노리쇠를 당기는 동안은 조준경에서 눈을 뗌
+        const isSniperScoped = player.ads && currentWeapon()?.id === "sniper" && !player.reloading && !boltOpen;
         document.getElementById("sniper-scope").classList.toggle("hidden", !isSniperScoped);
         document.getElementById("crosshair").classList.toggle("hidden", isSniperScoped);
         updateCrosshair();
@@ -3142,13 +3183,35 @@
           ? swingCurve * 0.85
           : (isKatana ? (-0.32 + katanaEase * 0.85) * katanaFade : 0);
 
-        weaponMesh.position.x = adsX + bobX + inspectX + meleeX;
-        weaponMesh.position.y = adsY + bobY + reloadY + inspectY - landDip * 1.3 - equipAnim * 0.18 + grenadeWindup * 0.11 - grenadeFollow * 0.22 + meleeY;
-        weaponMesh.position.z = -0.44 + inspectZ + weaponRecoil * 1.2 + grenadeWindup * 0.18 - grenadeFollow * 0.28 + meleeZ;
+        // 한 발마다 장전 동작: 진행도 p(0~1) 안에서 종 모양으로 움직였다 돌아옴
+        let cyX = 0, cyY = 0, cyZ = 0, cyRX = 0, cyRZ = 0;
+        if (cycleT >= 0) {
+          cycleT += dt;
+          const p = cycleT / cycleDur;
+          if (p >= 1 || cycleKind !== currentWeapon()?.cycle) cycleT = -1;
+          else {
+            const bell = (a, b) => (p <= a || p >= b) ? 0 : Math.sin(Math.PI * (p - a) / (b - a));
+            if (cycleKind === "bolt") {
+              const k = bell(0.16, 0.9);
+              cyRZ = k * 0.55; cyRX = -k * 0.1; cyY = -k * 0.06; cyX = -k * 0.04; cyZ = bell(0.35, 0.7) * 0.05;   // 총을 옆으로 기울이고 노리쇠를 뒤로
+              if (!cycleEjected && p > 0.45) { cycleEjected = true; spawnCasing("rifle"); }
+            } else if (cycleKind === "pump") {
+              const k = bell(0.22, 0.82);
+              cyZ = k * 0.1; cyRX = k * 0.07; cyRZ = k * 0.08;   // 펌프를 당겼다 밀기
+              if (!cycleEjected && p > 0.48) { cycleEjected = true; spawnCasing("shell"); }
+            } else if (cycleKind === "hammer") {
+              const k = bell(0.3, 0.85);
+              cyRX = k * 0.12; cyY = k * 0.015;   // 엄지로 공이치기를 젖히는 작은 들림
+            }
+          }
+        }
+        weaponMesh.position.x = adsX + bobX + inspectX + meleeX + cyX;
+        weaponMesh.position.y = adsY + bobY + reloadY + inspectY - landDip * 1.3 - equipAnim * 0.18 + grenadeWindup * 0.11 - grenadeFollow * 0.22 + meleeY + cyY;
+        weaponMesh.position.z = -0.44 + inspectZ + weaponRecoil * 1.2 + grenadeWindup * 0.18 - grenadeFollow * 0.28 + meleeZ + cyZ;
         weaponMesh.rotation.set(
-          reloadRotX + inspectRotX + weaponRecoilRot * 1.25 - grenadeWindup * 0.55 + grenadeFollow * 0.95 + meleeRotX,
+          reloadRotX + inspectRotX + weaponRecoilRot * 1.25 - grenadeWindup * 0.55 + grenadeFollow * 0.95 + meleeRotX + cyRX,
           (player.ads ? 0 : 0.035) + inspectRotY + meleeRotY,
-          reloadRotZ + inspectRotZ + strafeTilt * 1.35 + meleeRotZ
+          reloadRotZ + inspectRotZ + strafeTilt * 1.35 + meleeRotZ + cyRZ
         );
 
         if (muzzleFlashTimer > 0) {
@@ -3277,7 +3340,7 @@
     // Update Pooled Physical 3D Terrain Debris Chunks (Gravity + Floor Bounce)
     for (let i = activeDebris.length - 1; i >= 0; i--) {
       const db = activeDebris[i];
-      db.vel.y -= 22 * dt;
+      db.vel.y -= (db.grav || 22) * dt;   // 탄피(grav 9)는 가볍게 떠서 화면에 잠깐 머묾
       db.mesh.position.addScaledVector(db.vel, dt);
       db.mesh.rotation.x += db.rotVel.x * dt;
       db.mesh.rotation.y += db.rotVel.y * dt;

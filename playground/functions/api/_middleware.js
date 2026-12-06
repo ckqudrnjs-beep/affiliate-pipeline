@@ -26,11 +26,19 @@ export async function onRequest({ request, env, next, waitUntil }) {
       try { const hit = await cache.match(key); if (hit) return hit; } catch { /* 캐시 실패 = 그냥 D1 */ }
     }
   }
+  // 기록을 올리면 그 게임의 순위 캐시(오늘·최근 7일)를 바로 지운다(2026-12-06 BK '순위 반영이 안 된다'):
+  // 예전엔 '최근 7일'이 2분, 순위 모음 페이지가 15초 동안 옛 목록을 보여 줘서 방금 낸 기록이 안 보였다.
+  let sg = null;
+  if (!get && u.pathname === "/api/score" && typeof caches !== "undefined") { try { const b = await request.clone().json(); if (b && typeof b.game === "string" && /^[a-z0-9]{2,11}$/.test(b.game) && /^\d{4}-\d{2}-\d{2}$/.test(b.day || "")) sg = b; } catch { /* 무시 */ } }
   let res;
   try { res = await next(); }
   catch (e) {
     console.error("api error", u.pathname, String(e && e.message || e).slice(0, 300));
     return busy();
+  }
+  if (sg && res.status === 200) {
+    const base = u.origin + "/api/score?day=" + sg.day + "&game=" + sg.game;
+    try { waitUntil(Promise.all([base, base + "&week=1"].map((k) => caches.default.delete(new Request(k, { method: "GET" })).catch(() => false)))); } catch { /* 무시 */ }
   }
   if (key && res.status === 200) {
     const out = new Response(res.body, res);
