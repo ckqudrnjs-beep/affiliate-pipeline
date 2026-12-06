@@ -2053,6 +2053,23 @@ window.GAME_ASSETS = (() => {
     }).catch(() => AVATAR);
     return AVATAR_LOADING;
   }
+  // 12/6 BK '몇개 뽑아줘': Higgsfield(Tripo) 3D 소품 5개(제트팩은 모양이 엉켜 빼고 코드 모양 유지)(models/acc.glb, 색 없는 모양만 → 소품 색으로 칠함).
+  // 못 불러오면 아래 코드 모양으로 그림. 노드 이름 = ACC_FIT 의 n.
+  let ACC_GLTF = null, ACC_LOADING = null;
+  function loadAccModels() {
+    if (ACC_LOADING) return ACC_LOADING;
+    if (!window.THREE_EXT?.GLTFLoader) return Promise.resolve(null);
+    ACC_LOADING = new Promise(res => new window.THREE_EXT.GLTFLoader().load("models/acc.glb", g => { ACC_GLTF = g; res(g); }, undefined, () => res(null)));
+    return ACC_LOADING;
+  }
+  // w = 가로 폭(x), y0 = 아래 끝 / y1 = 위 끝, z = 가운데 z; 등 소품은 h = 높이, yc = 가운데 y, zf = 몸쪽 앞면 z
+  const ACC_FIT = {
+    cowboy: { n: "hat_cowboy", w: 0.30, y0: 1.728, z: -0.008 },
+    crown: { n: "hat_crown", w: 0.2, y0: 1.775, z: -0.008, gold: true },
+    helmet: { n: "hat_helmet", w: 0.235, y1: 1.875, z: -0.01 },
+    headset: { n: "hat_headset", w: 0.215, y1: 1.858, z: -0.005 },
+    radio: { n: "back_radio", h: 0.38, yc: 1.24, zf: -0.06, back: true }
+  };
   const LEGACY_SKIN = { ninja: "0.0.0.0.0", vanguard: "1.0.0.0.0", phantom: "2.0.0.0.0" };
   function parseAvatar(v) {
     if (LEGACY_SKIN[v]) v = LEGACY_SKIN[v];
@@ -2088,7 +2105,24 @@ window.GAME_ASSETS = (() => {
     const cone = getGeo("av_cone", () => new THREE.ConeGeometry(1, 1, 10));
     const ring = (key, t0, len) => getGeo(key, () => new THREE.CylinderGeometry(1, 1, 1, 24, 1, true, t0, len));
     // 머리: 가운데 (0, 1.69, -0.005), 반폭 x .087, 앞 z .118, 뒤 z -.128, 정수리 y 1.829
-    const hat = av.h.id;
+    // Higgsfield 3D 소품이 있으면 그것을 크기·자리에 맞춰 붙이고, 없으면 코드 모양
+    const glbPart = (id, mat, bone) => {
+      const f = ACC_FIT[id], src = f && ACC_GLTF && ACC_GLTF.scene.getObjectByName(f.n);
+      if (!src || !bone) return false;
+      const o = src.clone(true);
+      o.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = true; } });
+      o.position.set(0, 0, 0); o.scale.set(1, 1, 1); o.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3());
+      const k = f.back ? f.h / sz.y : f.w / sz.x;
+      const wrap = new THREE.Group();
+      o.position.set(-c.x, -c.y, -c.z); wrap.add(o); wrap.scale.setScalar(k);
+      const hy = sz.y * k / 2, hz = sz.z * k / 2;
+      if (f.back) wrap.position.set(0, f.yc, f.zf - hz);
+      else wrap.position.set(0, f.y0 != null ? f.y0 + hy : f.y1 - hy, f.z);
+      parts.push([wrap, bone]);
+      return true;
+    };
+    const hat = glbPart(av.h.id, ACC_FIT[av.h.id]?.gold ? gold : acc, head) ? "" : av.h.id;
     if (hat === "cap") {
       put(dome, acc, 0, 1.735, -0.008, 0.098, 0.1, 0.13);
       put(cyl, acc, 0, 1.738, 0.11, 0.085, 0.012, 0.075);
@@ -2131,7 +2165,7 @@ window.GAME_ASSETS = (() => {
       put(box, glass, -0.036, 1.703, 0.112, 0.05, 0.026, 0.012, 0, -0.18, 0);
       put(box, dark, 0, 1.709, 0.118, 0.025, 0.006, 0.006);
     }
-    const back = av.b.id;
+    const back = glbPart(av.b.id, acc, chest) ? "" : av.b.id;
     if (chest && back === "pack") {
       put(box, acc, 0, 1.25, -0.215, 0.25, 0.3, 0.11, 0, 0, 0, chest);
       put(box, dark, 0, 1.11, -0.215, 0.23, 0.05, 0.1, 0, 0, 0, chest);
@@ -2162,7 +2196,7 @@ window.GAME_ASSETS = (() => {
     if (CHAR_LOADING) return CHAR_LOADING;
     if (!window.THREE_EXT?.GLTFLoader) return Promise.resolve(null);
     const loader = new window.THREE_EXT.GLTFLoader();
-    const listP = loadAvatarList();
+    const listP = Promise.all([loadAvatarList(), loadAccModels()]);
     CHAR_LOADING = new Promise(resolve => {
       loader.load("models/Mannequin.glb", gltf => listP.then(() => {
         CHAR_GLTF = gltf;
@@ -2433,6 +2467,7 @@ window.GAME_ASSETS = (() => {
     AVATAR,
     parseAvatar,
     loadAvatarList,
+    loadAccModels,
     loadCompressedGLB,
     createSkyDome,
     createArenaSkyline,
