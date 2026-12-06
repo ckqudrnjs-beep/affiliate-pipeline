@@ -1714,7 +1714,7 @@ const CHX = {
     mn: { a: 'Stormcloud Fluffling', b: 'Spark Pod', c: 'Lightning Bird', d: 'Lightning Clod', k: 'Lightning Nestkeeper', boss: 'Cloud Whale' },
     md: { a: 'A fluffling formed from storm clouds. It crackles.', b: 'A pod charged with lightning. Charges from afar.', c: 'A bird that dives, slicing between storm clouds.', d: 'A lightning-struck rock that walks. Swings its arms when you get close.', k: 'A nestkeeper nesting in lightning rocks. Holds boltstones.', boss: 'A cloud whale that once swam between the islands. When the wind stopped, it began swallowing lightning and guarding its nest.' },
     bg: ['boltstone', 'Boltstone', 'Lightning Rock Bridge'], sg: ['ozone', 'Lightning Dust'], gm: 2.6, tier: ['Stormcloud', 'Lightning'], set: ['storm', 'Lighthouse Keeper'], uq: ['u_whalebell', 'The Whale\'s Song', 'A small bell holding the cloud whale\'s last cry. Shake it and thunder answers from afar.'],
-    tint: ['rgba(40,40,90,.55)', 'rgba(255,240,120,.6)'], boss: { hp: 13000, dmg: [44, 64], spd: .85, fly: 1, pat: { volley: 4.5, line: 7, summon: 15 }, rage: { cage: 8 }, col: '#fff27a', sum: 'stormbird' },
+    tint: ['rgba(120,130,200,.3)', 'rgba(255,240,120,.6)'], boss: { hp: 13000, dmg: [44, 64], spd: .85, fly: 1, pat: { volley: 4.5, line: 7, summon: 15 }, rage: { cage: 8 }, col: '#fff27a', sum: 'stormbird' },
     q: ['Defeat 20 murklings in the Thunder Nest', 'Reconnect the rock bridge east of Flashing Field with 4 Boltstones from Lightning Nestkeepers', 'Defeat 12 Lightning Clods', 'Bring 5 Lightning Dust', 'Defeat the Cloud Whale at Whale\'s Nest and touch the Pinwheel Beacon'],
     qn: ['Lightning Rod Village\'s Request', 'Lightning Rock Bridge', 'Crackling Clods', 'Lightning Quenching', 'The Cloud Whale of Whale\'s Nest'],
     talk: [['Came through the forest? This is the Thunder Nest, where the storm clouds never lift.', 'Lightning-struck murklings everywhere. Twenty, please.'],
@@ -2161,7 +2161,7 @@ function mobFrame(m) {
 const hsh = (a, b) => { let h = a * 374761393 + b * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // 장마다 지붕·나뭇잎 빛깔: 소품 그림(props.webp)에서 파란 지붕과 초록 잎만 골라 색을 바꾼 사본을 장마다 한 번 만든다 (2026-12-06)
 // [지붕 색상, 지붕 채도 배율, 잎 색상(-1=그대로), 잎 채도 배율, 잎 밝기 배율]
-const CH_LOOK = { 2: [14, 1.1, 38, 1.05, 1], 3: [4, 1.05, 82, .95, 1.04], 4: [282, .8, 152, .9, .92], 5: [238, .55, 168, .7, .82], 6: [346, .75, 328, .5, 1.08], 7: [44, 1.05, 92, .75, 1.12] }, PROPS_CH = {};
+const CH_LOOK = { 2: [14, 1.1, 38, 1.05, 1], 3: [4, 1.05, 82, .95, 1.04], 4: [282, .8, 152, .9, .92], 5: [238, .6, 168, .75, 1], 6: [346, .75, 328, .5, 1.08], 7: [44, 1.05, 92, .75, 1.12] }, PROPS_CH = {};
 function propsIm() { const ch = G && G.Wd ? G.Wd.ch : 1, L = CH_LOOK[ch]; if (!L || !IM.props) return IM.props; if (PROPS_CH[ch]) return PROPS_CH[ch];
   const im = IM.props, c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
   try { const D = g.getImageData(0, 0, c.width, c.height), d = D.data;
