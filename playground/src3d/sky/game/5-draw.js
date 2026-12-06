@@ -598,7 +598,7 @@ function btn(k, X, Y, sz, key, label) { rpgRing(X + sz / 2, Y + sz / 2, sz / 2);
 const SKC = { ult: '#fff3c0',  pierce: '#ffe9c0', sweep: '#ffd59a', bash: '#ffd27a', hold: '#f2c26a', shout: '#ffb48a', flag: '#b6f0a0', gust: '#dff4ff', twister: '#c8ecff', bolt: '#fff3a0', chain: '#ffe066', cloud: '#f4f8ff', mist: '#d8e6f0', slash3: '#ffe0d6', whirl: '#ffd0c0', dashcut: '#fff0e8', parry: '#ffe8c0', mark: '#ff9a8a', shadow: '#e0c8ff', pshot: '#f4e8c8', rain: '#e8d8b0', trap: '#e8e0d0', net: '#f0e4c0', roll: '#d8f0b0', hawk: '#f0d0a0', toll: '#ffe0a0', wave: '#ffe8b8', echo: '#e0d0ff', resound: '#e8d8ff', clang: '#ffffff', dome: '#ffd890' };
 function skillBtn(i, id, X, Y, sz, key) {
   const P = G.P, ult = id === 'ult'; if (!id && !(i === 3 && P.lv < ULT[P.cls].req)) return; rpgPlate(X - 2, Y - 2, sz + 4, sz + 4, sz * .24, ult); // 빈 칸은 숨김(예전: x.fillStyle = 'rgba(30,24,18,.6)'; rr(X, Y, sz, sz, sz * .22); x.fill(); x.strokeStyle = ult ? '#ffcf7a' : 'rgba(255,240,210,.45)'; x.lineWidth = ult ? 2.5 : 1.5; x.stroke())
-  if (id) { const s = skillOf(P.cls, id); drawSkillIcon(x, s, X, Y, sz, P.cls); const cd = P.cds[id] || 0;
+  if (id) { const s = id === 'ult' ? ULT[P.cls] : skFind(P, id); if (!s) return; drawSkillIcon(x, s, X, Y, sz, P.cls); const cd = P.cds[id] || 0;
     const CDF = (G.P.cdx && G.P.cdx[s.id]) || s.cd; if (cd > 0) { x.fillStyle = 'rgba(0,0,0,.55)'; rr(X, Y + sz * (1 - cd / CDF), sz, sz * cd / CDF, sz * .2); x.fill(); if (cd > .9) { x.font = `800 ${sz * .32}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeStyle = 'rgba(0,0,0,.7)'; x.lineWidth = 3; x.strokeText(Math.ceil(cd), X + sz / 2, Y + sz * .62); x.fillText(Math.ceil(cd), X + sz / 2, Y + sz * .62); } }
     else if (ult) { x.globalAlpha = .4 + Math.sin(G.t * 5) * .3; x.strokeStyle = '#fff3c0'; x.lineWidth = 2; rr(X - 2, Y - 2, sz + 4, sz + 4, sz * .24); x.stroke(); x.globalAlpha = 1; }
     if (P.wind < s.cost) { x.fillStyle = 'rgba(20,60,120,.4)'; rr(X, Y, sz, sz, sz * .22); x.fill(); } }
@@ -609,7 +609,7 @@ function skillBtn(i, id, X, Y, sz, key) {
 // 스킬 그림: 갈래 색 바탕 + 동작 그림(코드)
 const SKI_ROW = ['warden', 'windcaller', 'drifter', 'trapper', 'ringer'];
 function drawSkillIcon(g, s, X, Y, sz, cls) {
-  { const r0 = SKI_ROW.indexOf(cls), c0 = s.id === 'ult' ? 6 : SKILLS[cls] ? SKILLS[cls].findIndex(q => q.id === s.id) : -1; // 그림 아이콘(힉스필드, 2026-12-06): 받기 전엔 아래 선 그림
+  { if (s.dual) cls = s.dual; const r0 = SKI_ROW.indexOf(cls), c0 = s.id === 'ult' ? 6 : SKILLS[cls] ? SKILLS[cls].findIndex(q => q.id === s.id) : -1; // 그림 아이콘(힉스필드, 2026-12-06): 받기 전엔 아래 선 그림
     if (IM.skicons && r0 >= 0 && c0 >= 0) { g.save(); g.beginPath(); rrp(g, X + 2, Y + 2, sz - 4, sz - 4, sz * .18); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(IM.skicons, c0 * 128, r0 * 128, 128, 128, X + 2, Y + 2, sz - 4, sz - 4); g.restore(); return; } }
   const col = [['#3a6a8a', '#7aa0b8'], ['#8a6a3a', '#c8a26a'], ['#6a4a7a', '#a88ac0'], ['#8a4a1a', '#f0b04a']][s.br], gr = g.createLinearGradient(X, Y, X + sz, Y + sz); gr.addColorStop(0, col[1]); gr.addColorStop(1, col[0]);
   g.save(); g.beginPath(); rrp(g, X + 3, Y + 3, sz - 6, sz - 6, sz * .18); g.fillStyle = gr; g.fill(); g.clip(); const c = SKC[s.id] || '#fff', cx = X + sz / 2, cy = Y + sz / 2, r = sz * .3;

@@ -615,8 +615,8 @@ function calc(P) {
 const xpNeed = L => Math.round(40 * Math.pow(L, 1.45));
 // 12/6 BK 카드: 스킬 최고 20레벨. 점수당 힘은 0.6배라 20레벨 ≈ 예전 12레벨. 점수가 모자라 6개 중 3개쯤만 끝까지 키울 수 있어요.
 const SK_MAX = 20;
-function skLv(P, s) { const base = P.sk[s.id] || 0, raw = base ? base + P.skb[s.br] + ((P.skf && P.skf[s.id]) || 0) : 0; return raw ? 1 + (raw - 1) * .6 : 0; }
-function synergy(P, s) { let n = 0; for (const o of SKILLS[P.cls]) if (o.br === s.br && o.id !== s.id) n += P.sk[o.id] || 0; return 1 + n * .035; }
+function skLv(P, s) { const base = P.sk[s.id] || 0, raw = base ? base + (P.skb[s.br] || 0) + ((P.skf && P.skf[s.id]) || 0) : 0; return raw ? 1 + (raw - 1) * .6 : 0; }
+function synergy(P, s) { let n = 0; for (const o of skList(P)) if (o.br === s.br && o.id !== s.id) n += P.sk[o.id] || 0; return (1 + n * .035) * dualSyn(P, s); }
 
 /* ---------- 나침반판 계산 ---------- */
 function boardGroups(B) { // 같은 색으로 이어진 묶음들 [{c, cells}]
@@ -672,7 +672,7 @@ function startGame(S) {
   dailyStart(); spawnAll(); restNote(S); if (Wd.ch === 1 && !S.q.q1 || Wd.ch === 2 && !S.q.q8 || Wd.ch === 3 && !S.q.q13 || CHX[Wd.ch] && Wd.ch < 8 && !S.q[CHX[Wd.ch].qid[0]]) setTimeout(() => talk('chief', true), 2100); boardCheck();
   return G;
 }
-function snap() { const P = G.P, S = {}; for (const k of ['v', 'ch', 'cls', 'seed', 'lv', 'xp', 'sp', 'pts', 'skp', 'sk', 'tree', 'fork', 'fork2', 'slots', 'eq', 'inv', 'gold', 'q', 'flags', 'board', 'shd', 'kills', 'rested', 'play', 'codex', 'daily', 'errand', 'shopD', 'stash', 'diff', 'roam', 'lost', 'lostX']) S[k] = P[k]; S.t = Date.now(); S.uid = UID; S.lang = LANG; return S; }
+function snap() { const P = G.P, S = {}; for (const k of ['v', 'ch', 'cls', 'seed', 'lv', 'xp', 'sp', 'pts', 'skp', 'sk', 'tree', 'dual', 'fork', 'fork2', 'slots', 'eq', 'inv', 'gold', 'q', 'flags', 'board', 'shd', 'kills', 'rested', 'play', 'codex', 'daily', 'errand', 'shopD', 'stash', 'diff', 'roam', 'lost', 'lostX']) S[k] = P[k]; S.t = Date.now(); S.uid = UID; S.lang = LANG; return S; }
 function save() { if (!G) return; const P = G.P, S = snap();
   try { const js = JSON.stringify(S); localStorage.setItem('sky_' + P.cls, js); G.saveBad = 0; bkTick(P.cls, js); } catch (e) { if (!G.saveBad) { G.saveBad = 1; say('⚠ 기록이 저장되지 않았어요. 브라우저 저장 공간을 확인해 주세요'); } } cloudQueue(S); }
 /* ---------- 서버에도 저장(5락실 프로필 복구 코드가 있을 때만) ---------- */
@@ -850,7 +850,7 @@ function hurtPlayer(d, src) { G.fightT = G.t;
   if (src && src.t === 'bird') P.wind = Math.max(0, P.wind - 3);
   if (P.hp <= 0) { fbNudge('die'); P.hp = 0; P.dead = 2.6; P.an = 'die'; P.at = 0; sfx('die'); say('쓰러졌어요… 마을에서 다시 일어나요(골드 10% 잃음).', '#ff9a8a'); }
 }
-const skLvId = id => { const s = SKILLS[G.P.cls].find(x => x.id === id); return s ? skLv(G.P, s) : 0; };
+const skLvId = id => { const s = skFind(G.P, id); return s ? skLv(G.P, s) : 0; };
 
 /* ---------- 스킬 ---------- */
 function weapAvg(P, big) { return big ? (P.dmg[2] + P.dmg[3]) / 2 : (P.dmg[0] + P.dmg[1]) / 2; }
@@ -859,13 +859,13 @@ function mobsIn(fn) { return G.mobs.filter(m => !m.dead && fn(m)); }
 function nearestMob(x, y, r, not) { let b = null, bd = r; for (const m of G.mobs) { if (m.dead || not && not.has(m)) continue; const d = hyp(m.x - x, m.y - y); if (d < bd) { bd = d; b = m; } } return b; }
 function aimAt(P, m) { if (!m) return; const dx = m.x - P.x, dy = m.y - P.y, l = hyp(dx, dy) || 1; P.aim = [dx / l, dy / l]; P.dir = w2dir(dx, dy); }
 // 스킬로 생긴 화살·장판에 스킬을 적어 둠 → 끝판 칸(터짐·되감기)이 화살·장판 피해에도 걸리게
-function castSkill(i, echo) { const P = G.P, id = P.slots[i], s = id && id !== 'ult' && SKILLS[P.cls].find(x => x.id === id), a0 = G.areas.length, p0 = G.proj.length; const o = SKNOW; SKNOW = s || null; let r; try { r = castSkill0(i, echo); } finally { SKNOW = o; }
+function castSkill(i, echo) { const P = G.P, id = P.slots[i], s = id && id !== 'ult' && skFind(P, id), a0 = G.areas.length, p0 = G.proj.length; const o = SKNOW; SKNOW = s || null; let r; try { r = castSkill0(i, echo); } finally { SKNOW = o; }
   if (s) { for (let k = a0; k < G.areas.length; k++) G.areas[k].sk = G.areas[k].sk || s; for (let k = p0; k < G.proj.length; k++) G.proj[k].sk = G.proj[k].sk || s; } return r; }
 let SKNOW = null; // 지금 피해를 내는 스킬(끝판 칸용)
 const pHit = (o, m, r) => o && o.sk && o.k !== 'delay' ? capHit(G.P, o.sk, m, r) : r;
 function castSkill0(i, echo) { // echo: 끝판 칸 「메아리」로 한 번 더(바람·다시 쓰기 없이)
   const P = G.P, id = P.slots[i]; if (!id || P.dead) return; if (id === 'ult') return castUlt();
-  const s0 = SKILLS[P.cls].find(x => x.id === id); if (!s0) return; const s = synS(P, s0), lv = skLv(P, s); if (!lv) return;
+  const s0 = skFind(P, id); if (!s0) return; const s = synS(P, s0), lv = skLv(P, s); if (!lv) return;
   const f2 = f2Of(P, id), cost = skMod(P, id, 'free') ? 0 : s.cost * (f2 === 1 ? .75 : 1) * (gfx(P, 'tide') ? 2.5 : 1);
   if (!echo) { if ((P.cds[id] || 0) > 0) return; if (P.wind < cost) { say('바람이 모자라요', '#9fe4ff', 1); sfx('no'); return; } }
   if (!echo) { P.wind -= cost; P.cds[id] = s.cd * (f2 === 0 ? 1.15 : f2 === 1 ? .65 : 1) * (1 - ((P.bcd && P.bcd[s.br]) || 0) / 100) * (skMod(P, id, 'cd') ? .6 : 1) * (gfx(P, 'tide') ? .08 : gfx(P, 'echo') ? 1.3 : 1); (P.cdx || (P.cdx = {}))[id] = P.cds[id]; } const fk = (P.sk[id] || 0) >= 5 ? P.fork[id] : null;
@@ -1145,7 +1145,7 @@ function count(g) { const h = G.P.inv.find(x => x.g === g); return h ? h.n : 0; 
 function useGood(g, n) { const P = G.P, h = P.inv.find(x => x.g === g); if (!h || h.n < (n || 1)) return false; h.n -= n || 1; if (h.n <= 0) P.inv.splice(P.inv.indexOf(h), 1); return true; }
 function drink(g) { const P = G.P; if (P.dead) return; if (!useGood(g)) { say(g === 'pot' ? '민들레 차가 없어요' : '바람 사탕이 없어요', '#ccc', 1); return; } if (g === 'pot') P.hp = Math.min(P.mhp, P.hp + P.mhp * .4); else P.wind = Math.min(P.mwind, P.wind + P.mwind * .5); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .5, c: g === 'pot' ? '#b6f0a0' : '#9fe4ff' }); sfx('drink'); }
 function say(s, c, quick) { if (G.msg.length && G.msg[G.msg.length - 1].s === s) { G.msg[G.msg.length - 1].t = 0; return; } G.msg = [{ s, c: c || '#fff', t: quick ? 2 : 0 }]; } // 알림은 한 번에 한 줄(12/7 평가 '알림 글 겹침')
-function autoSlots(P) { if (P.lv >= ULT[P.cls].req && !P.slots.includes('ult')) { const old = P.slots[3]; P.slots[3] = 'ult'; if (old) { const i = P.slots.indexOf(null); if (i >= 0) P.slots[i] = old; } } for (const s of SKILLS[P.cls]) if (P.sk[s.id] && !P.slots.includes(s.id) && s.t !== 'passive') { const i = P.slots.indexOf(null); if (i >= 0) P.slots[i] = s.id; } }
+function autoSlots(P) { if (P.lv >= ULT[P.cls].req && !P.slots.includes('ult')) { const old = P.slots[3]; P.slots[3] = 'ult'; if (old) { const i = P.slots.indexOf(null); if (i >= 0) P.slots[i] = old; } } for (const s of skList(P)) if (P.sk[s.id] && !P.slots.includes(s.id) && s.t !== 'passive') { const i = P.slots.indexOf(null); if (i >= 0) P.slots[i] = s.id; } }
 
 /* ---------- 퀘스트 ---------- */
 function qSet(id, s) { const q = G.P.q[id] || (G.P.q[id] = { s: 0, n: 0 }); if (q.s < s) q.s = s; }
@@ -2974,7 +2974,7 @@ const EL_RES = { 1: {}, 2: { wind: 25, fire: -20 }, 3: { fire: 25, bolt: -25 }, 
 AFX.push({ k: 'ephys', d: '물리 피해 +{}%', w: 'WJ', v: [8, 20] }, { k: 'efire', d: '불 피해 +{}%', w: 'WJ', v: [8, 20] }, { k: 'ebolt', d: '번개 피해 +{}%', w: 'WJ', v: [8, 20] }, { k: 'ewind', d: '바람 피해 +{}%', w: 'WJ', v: [8, 20] });
 for (const a of AFX.slice(-4)) AFXK[a.k] = a;
 Object.assign(ADJ, { ephys: '묵직한', efire: '불붙은', ebolt: '번쩍이는', ewind: '바람결' });
-const elOf = (P, sk, o) => grailEl(P) || (o && o.zap ? 'bolt' : o && o.nova ? 'wind' : sk && EL_BR[P.cls] ? EL_BR[P.cls][sk.br] : 'phys');
+const elOf = (P, sk, o) => grailEl(P) || (o && o.zap ? 'bolt' : o && o.nova ? 'wind' : sk && sk.dual && EL_BR[sk.dual] ? EL_BR[sk.dual][sk.obr] : sk && EL_BR[P.cls] ? EL_BR[P.cls][sk.br] : 'phys');
 const elCh = () => { const ch = G.Wd ? G.Wd.ch : 1; return ch === 8 ? (G.P.roam && G.P.roam.src) || 7 : ch; };
 function elRes(m, e) { let r = (EL_RES[elCh()] || {})[e] || 0; if (m.er === e) r += 40; return Math.max(-50, Math.min(75, r)); }
 function elDmg(m, sk, dmg, o) { const P = G.P, e = elOf(P, sk, o), r = elRes(m, e), k = (1 + ((P.ed && P.ed[e]) || 0) / 100) * (1 - r / 100);
@@ -2988,7 +2988,7 @@ let EL_TOLD = 0;
 function elTell() { const ch = elCh(); if (EL_TOLD === ch || !G.P.flags.tut) return; EL_TOLD = ch; const R = EL_RES[ch] || {}, S = Object.keys(R).filter(e => R[e] > 0), W = Object.keys(R).filter(e => R[e] < 0); if (!S.length && !W.length) return;
   say(`이 장 적은 ${S.map(e => ELEM[e][0]).join('·') || '없음'}에 강하고 ${W.map(e => ELEM[e][0]).join('·') || '없음'}에 약해요`, '#ffd9a0', 1); }
 function elCalc(P, m) { P.ed = { phys: m.ephys || 0, fire: m.efire || 0, bolt: m.ebolt || 0, wind: m.ewind || 0 }; }
-function elTag(P, s) { const e = EL_BR[P.cls] ? EL_BR[P.cls][s.br] : 'phys'; return `<b style="color:${ELEM[e][1]};text-shadow:0 0 2px #000">${ELEM[e][0]}</b>`; }
+function elTag(P, s) { const e = s.dual && EL_BR[s.dual] ? EL_BR[s.dual][s.obr] : EL_BR[P.cls] ? EL_BR[P.cls][s.br] : 'phys'; return `<b style="color:${ELEM[e][1]};text-shadow:0 0 2px #000">${ELEM[e][0]}</b>`; }
 
 // 꿈의 장비(12/6 4차 평가 '쫓을 장비가 없다'): 손으로 만든 전해진 장비 8개. 수치보다 '노는 방식'을 바꿔요.
 // 어둠 굴 깊이 8 이상 마지막 층에서만 나와요(깊이 8 10%, 9 15%, 10 25%). 하늘 도감에 찾은 것/못 찾은 것이 따로 보여요.
@@ -3326,6 +3326,37 @@ function tbGround() { if (TB.wd !== G.Wd) return; const t = G.t;
     for (let j = 0; j < 2; j++) { const o = ((t * 1.2 + j * .5) % 1) * .6, px = sx + dx * o, py = sy + dy * o, ax = px + dx / l * 16, ay = py + dy / l * 16; x.beginPath(); x.moveTo(px, py); x.lineTo(ax, ay); x.moveTo(ax, ay); x.lineTo(ax - dx / l * 8 - dy / l * 6, ay - dy / l * 8 + dx / l * 6); x.moveTo(ax, ay); x.lineTo(ax - dx / l * 8 + dy / l * 6, ay - dy / l * 8 - dx / l * 6); x.stroke(); }
     x.restore(); }
   for (const e of TB.emb) { const [sx, sy] = iso(e.x, e.y), a = Math.min(1, (e.life - e.t) * 2); x.save(); x.globalAlpha = .35 * a; x.fillStyle = '#ff7a3a'; x.beginPath(); x.ellipse(sx, sy, 1.4 * 32, 1.4 * 16, 0, 0, TAU); x.fill(); x.restore(); } }
+
+// 두 번째 직업 갈래(12/7 r4 A·B '빌드 조합 수가 적다' → 비교작의 두 직업 섞기에 해당):
+// 20레벨부터 다른 직업의 갈래 하나(스킬 2개)를 빌려 와 같은 스킬 점수로 배운다. 빌린 스킬은 br 3(넷째 갈래), 속성·아이콘은 원래 직업 것.
+// 섞기 시너지: 직업 쌍마다 내 스킬 하나가 정해져 있고, 그 스킬 점수 1점마다 빌린 스킬 피해 +3%, 빌린 스킬 점수 1점마다 그 스킬 피해 +3%.
+// 스킬 다시 나누기를 하면 두 번째 갈래도 다시 고를 수 있다.
+const DUAL_LV = 20, DUAL_K = 3, CLS_K = ['warden', 'drifter', 'windcaller', 'trapper', 'ringer'];
+let DUALC = { key: '', L: [] };
+function dualSk(P) { const D = P.dual; if (!D || !SKILLS[D.c]) return []; const key = D.c + D.b; if (DUALC.key !== key) DUALC = { key, L: SKILLS[D.c].filter(s => s.br === D.b).map(s => Object.assign({}, s, { br: 3, obr: D.b, dual: D.c })) }; return DUALC.L; }
+function skList(P) { return P.dual ? SKILLS[P.cls].concat(dualSk(P)) : SKILLS[P.cls]; }
+const skFind = (P, id) => skList(P).find(x => x.id === id);
+// 이 직업 쌍의 짝 스킬(내 스킬 가운데 하나, 쌍마다 다름)
+function dualMate(P) { const D = P.dual; if (!D) return null; const L = SKILLS[P.cls]; return L[(CLS_K.indexOf(D.c) * 2 + D.b * 3 + CLS_K.indexOf(P.cls)) % L.length]; }
+function dualSyn(P, s) { const D = P.dual, mt = dualMate(P); if (!D || !mt) return 1;
+  if (s.dual) return 1 + (P.sk[mt.id] || 0) * DUAL_K / 100;
+  if (s.id === mt.id) { let n = 0; for (const o of dualSk(P)) n += P.sk[o.id] || 0; return 1 + n * DUAL_K / 100; } return 1; }
+function dualPick(P, c, b) { if (P.lv < DUAL_LV || P.dual || c === P.cls || !SKILLS[c] || !(b >= 0 && b < 3)) return; P.dual = { c, b }; sfx('lvl'); calc(P); save(); }
+// 스킬 창: 궁극 줄 아래 한 줄(고르기 전엔 고르기 단추, 고른 뒤엔 빌린 스킬 둘)
+function dualRow(P, sel) { const lk = P.lv < DUAL_LV;
+  if (!P.dual) return `<div class="sk-ult${sel === 'DUAL' ? ' on' : ''}" data-sk="DUAL" style="cursor:pointer"><b style="color:#6a4ab0">★ 두 번째 갈래</b> <small style="color:${lk ? '#a88a5a' : '#3a7fa8'}">${lk ? lvT(DUAL_LV) + '부터' : '골라 보세요 · 다른 직업 갈래 하나'}</small></div>`;
+  const D = P.dual, mt = dualMate(P); let h = `<div class="sk-ult"><b style="color:#6a4ab0">★ ${CLASSES[D.c].name} · ${BRANCH[D.c][D.b]}</b> <small style="color:#8a7458">섞기: ${mt ? mt.name : ''}</small><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:3px">`;
+  for (const s of dualSk(P)) { const lv = P.sk[s.id] || 0, lk2 = P.lv < s.req; h += `<div class="sk-s${sel === s.id ? ' on' : ''}" data-sk="${s.id}"><span data-si="${s.id}"></span><div class="f ${lk2 ? 'lk' : ''}"><b>${s.name}</b><br>${lv}/${SK_MAX}${lk2 ? ' · ' + lvT(s.req) : ''}${P.slots.includes(s.id) ? ' · <b style="color:#3a7fa8">' + (P.slots.indexOf(s.id) + 1) + '번</b>' : ''}</div></div>`; }
+  return h + '</div></div>'; }
+// 스킬 창 오른쪽: 고르기 판(직업 4 × 갈래 3)
+function dualCard(P) { if (P.lv < DUAL_LV) return `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래</b><br>${lvT(DUAL_LV)}이 되면 다른 직업의 갈래 하나(스킬 2개)를 빌려 와 같은 스킬 점수로 배울 수 있어요. 직업 쌍마다 섞기 시너지가 하나씩 있어요.</div>`;
+  if (P.dual) { const D = P.dual, mt = dualMate(P); return `<div class="sk-card"><b style="font-size:14px">★ ${CLASSES[D.c].name} · ${BRANCH[D.c][D.b]}</b><br>빌린 스킬: ${dualSk(P).map(s => s.name).join(', ')} (왼쪽 아래 궁극 줄 밑에 있어요)<br>섞기 시너지: ${mt ? mt.name : ''} ⇄ 빌린 스킬, 서로 1점마다 피해 +${DUAL_K}%<br><small style="color:#8a7458">바꾸려면 스킬 다시 나누기를 하세요</small></div>`; }
+  let h = `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 스킬도 같은 스킬 점수로 배워요 · 스킬 다시 나누기로만 바꿀 수 있어요</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:2px 3px;align-items:center;font-size:12px;margin-top:3px">`;
+  for (const c of CLS_K) { if (c === P.cls) continue; h += `<b style="font-size:11.5px">${CLASSES[c].name}</b>`; for (let b = 0; b < 3; b++) { const L = SKILLS[c].filter(s => s.br === b).map(s => s.name).join('·'); h += `<button class="sk-b" data-a="dual" data-c2="${c}" data-b="${b}" style="padding:2px 4px;font-size:11.5px;line-height:1.25" title="${esc(L)}"><b>${BRANCH[c][b]}</b> <small style="color:#8a7458;font-size:10px">${esc(L)}</small></button>`; } }
+  return h + '</div>'; }
+function dualSynText(P, s) { const mt = dualMate(P); if (!P.dual || !mt) return '';
+  if (s.dual) return `<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: ${mt.name} 1점마다 피해 +${DUAL_K}% <b>(지금 +${(P.sk[mt.id] || 0) * DUAL_K}%)</b> · ${CLASSES[s.dual].name}의 스킬</div>`;
+  if (s.id === mt.id) { let n = 0; for (const o of dualSk(P)) n += P.sk[o.id] || 0; return `<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: 빌린 ${BRANCH[P.dual.c][P.dual.b]} 스킬 1점마다 피해 +${DUAL_K}% <b>(지금 +${n * DUAL_K}%)</b></div>`; } return ''; }
 
 
 /* =================== 그리기 =================== */
@@ -3927,7 +3958,7 @@ function btn(k, X, Y, sz, key, label) { rpgRing(X + sz / 2, Y + sz / 2, sz / 2);
 const SKC = { ult: '#fff3c0',  pierce: '#ffe9c0', sweep: '#ffd59a', bash: '#ffd27a', hold: '#f2c26a', shout: '#ffb48a', flag: '#b6f0a0', gust: '#dff4ff', twister: '#c8ecff', bolt: '#fff3a0', chain: '#ffe066', cloud: '#f4f8ff', mist: '#d8e6f0', slash3: '#ffe0d6', whirl: '#ffd0c0', dashcut: '#fff0e8', parry: '#ffe8c0', mark: '#ff9a8a', shadow: '#e0c8ff', pshot: '#f4e8c8', rain: '#e8d8b0', trap: '#e8e0d0', net: '#f0e4c0', roll: '#d8f0b0', hawk: '#f0d0a0', toll: '#ffe0a0', wave: '#ffe8b8', echo: '#e0d0ff', resound: '#e8d8ff', clang: '#ffffff', dome: '#ffd890' };
 function skillBtn(i, id, X, Y, sz, key) {
   const P = G.P, ult = id === 'ult'; if (!id && !(i === 3 && P.lv < ULT[P.cls].req)) return; rpgPlate(X - 2, Y - 2, sz + 4, sz + 4, sz * .24, ult); // 빈 칸은 숨김(예전: x.fillStyle = 'rgba(30,24,18,.6)'; rr(X, Y, sz, sz, sz * .22); x.fill(); x.strokeStyle = ult ? '#ffcf7a' : 'rgba(255,240,210,.45)'; x.lineWidth = ult ? 2.5 : 1.5; x.stroke())
-  if (id) { const s = skillOf(P.cls, id); drawSkillIcon(x, s, X, Y, sz, P.cls); const cd = P.cds[id] || 0;
+  if (id) { const s = id === 'ult' ? ULT[P.cls] : skFind(P, id); if (!s) return; drawSkillIcon(x, s, X, Y, sz, P.cls); const cd = P.cds[id] || 0;
     const CDF = (G.P.cdx && G.P.cdx[s.id]) || s.cd; if (cd > 0) { x.fillStyle = 'rgba(0,0,0,.55)'; rr(X, Y + sz * (1 - cd / CDF), sz, sz * cd / CDF, sz * .2); x.fill(); if (cd > .9) { x.font = `800 ${sz * .32}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeStyle = 'rgba(0,0,0,.7)'; x.lineWidth = 3; x.strokeText(Math.ceil(cd), X + sz / 2, Y + sz * .62); x.fillText(Math.ceil(cd), X + sz / 2, Y + sz * .62); } }
     else if (ult) { x.globalAlpha = .4 + Math.sin(G.t * 5) * .3; x.strokeStyle = '#fff3c0'; x.lineWidth = 2; rr(X - 2, Y - 2, sz + 4, sz + 4, sz * .24); x.stroke(); x.globalAlpha = 1; }
     if (P.wind < s.cost) { x.fillStyle = 'rgba(20,60,120,.4)'; rr(X, Y, sz, sz, sz * .22); x.fill(); } }
@@ -3938,7 +3969,7 @@ function skillBtn(i, id, X, Y, sz, key) {
 // 스킬 그림: 갈래 색 바탕 + 동작 그림(코드)
 const SKI_ROW = ['warden', 'windcaller', 'drifter', 'trapper', 'ringer'];
 function drawSkillIcon(g, s, X, Y, sz, cls) {
-  { const r0 = SKI_ROW.indexOf(cls), c0 = s.id === 'ult' ? 6 : SKILLS[cls] ? SKILLS[cls].findIndex(q => q.id === s.id) : -1; // 그림 아이콘(힉스필드, 2026-12-06): 받기 전엔 아래 선 그림
+  { if (s.dual) cls = s.dual; const r0 = SKI_ROW.indexOf(cls), c0 = s.id === 'ult' ? 6 : SKILLS[cls] ? SKILLS[cls].findIndex(q => q.id === s.id) : -1; // 그림 아이콘(힉스필드, 2026-12-06): 받기 전엔 아래 선 그림
     if (IM.skicons && r0 >= 0 && c0 >= 0) { g.save(); g.beginPath(); rrp(g, X + 2, Y + 2, sz - 4, sz - 4, sz * .18); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(IM.skicons, c0 * 128, r0 * 128, 128, 128, X + 2, Y + 2, sz - 4, sz - 4); g.restore(); return; } }
   const col = [['#3a6a8a', '#7aa0b8'], ['#8a6a3a', '#c8a26a'], ['#6a4a7a', '#a88ac0'], ['#8a4a1a', '#f0b04a']][s.br], gr = g.createLinearGradient(X, Y, X + sz, Y + sz); gr.addColorStop(0, col[1]); gr.addColorStop(1, col[0]);
   g.save(); g.beginPath(); rrp(g, X + 3, Y + 3, sz - 6, sz - 6, sz * .18); g.fillStyle = gr; g.fill(); g.clip(); const c = SKC[s.id] || '#fff', cx = X + sz / 2, cy = Y + sz / 2, r = sz * .3;
@@ -4452,7 +4483,7 @@ const SKSFX = {
 };
 // 갈래 소리: 첫째 갈래는 낮고 묵직하게(+쿵), 둘째 갈래는 높고 맑게(+반짝), 둘째 줄 갈래는 바람 꼬리
 const FKC = [['#ffb070', '#ff8a4a'], ['#8ff0ff', '#c8a0ff']];
-function forkOf(id) { const P = G && G.P; if (!P) return [null, null]; const s = SKILLS[P.cls].find(x => x.id === id), lv = s ? skLv(P, s) : 0; return [(P.sk[id] || 0) >= 5 && P.fork ? P.fork[id] : null, typeof f2Of === 'function' ? f2Of(P, id) : null]; }
+function forkOf(id) { const P = G && G.P; if (!P) return [null, null]; const s = skFind(P, id), lv = s ? skLv(P, s) : 0; return [(P.sk[id] || 0) >= 5 && P.fork ? P.fork[id] : null, typeof f2Of === 'function' ? f2Of(P, id) : null]; }
 let SKV = {};
 function skSfx(id) { const f = SKSFX[id]; if (!f || !A.ctx || A.muted) return !!f;
   const [fk, f2] = forkOf(id), n = SKV[id] = ((SKV[id] || 0) + 1) % 3; // 세 번 번갈아: 조금 낮게 · 그대로 · 조금 높게
@@ -4716,13 +4747,15 @@ function render(arg) {
   } else if (k === 'map') {
     h = `<div class="sk-bx sk-map" style="max-width:900px">${X}<h3>지도 <small style="font-size:12px;color:#8a7458">${CHAPS[G.Wd.ch][0].replace(' · ', ' ')}</small></h3><canvas data-map></canvas><div class="sk-lg"><span><i style="background:#fff;border:2px solid #3a5a7a"></i>나</span><span><i style="background:#ffd166"></i>마을 사람</span><span><i style="background:#9fe4ff"></i>바람개비 표지</span><span><i style="background:#ff6a4a"></i>할 일 목표</span><span><i style="background:#c8a070"></i>다리</span><span><i style="background:#e8604a"></i>적 무리</span><span><i style="background:#5a2a8a"></i>어둠 굴</span><span><i style="background:#e0a010"></i>놀이판 ★</span><span><i style="background:#7fd1ff"></i>바람 사당</span><span style="color:#8a7458">M · TAB으로 열고 닫아요</span></div></div>`;
   } else if (k === 'skill') {
-    const sel = SEL; h = `<div class="sk-bx sk-fit">${X}<h3>스킬 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">${P.skp}</b> · 같은 갈래끼리 점수당 피해 +3.5%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ${P.lv >= BOARD_LV ? '' : 'disabled'}>◆ 나침반판 (B)${P.lv >= BOARD_LV ? '' : ' · ' + lvT(BOARD_LV)}</button>${respecBtn('rk')}</div><div class="sk-sk">`;
+    const sel = SEL; h = `<div class="sk-bx sk-fit">${X}<h3>스킬 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">${P.skp}</b> · 같은 갈래끼리 점수당 피해 +3.5%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ${P.lv >= BOARD_LV ? '' : 'disabled'}>◆ 나침반판 (B)${P.lv >= BOARD_LV ? '' : ' · ' + lvT(BOARD_LV)}</button>${respecBtn('rk')}${P.lv >= DUAL_LV ? `<button class="sk-b${P.dual ? '' : ' p'}" data-sk="DUAL">★ 두 번째 갈래</button>` : ''}</div><div class="sk-sk">`;
     BRANCH[P.cls].forEach((bn, bi) => { h += `<div class="sk-br"><h4>${bn}</h4>`; let sj = 0; for (const s of SKILLS[P.cls].filter(q => q.br === bi)) { const lv = P.sk[s.id] || 0, lk = P.lv < s.req; h += `<div class="sk-s${sel === s.id ? ' on' : ''}" data-sk="${s.id}"><span data-si="${s.id}"></span><div class="f ${lk ? 'lk' : ''}"><b>${s.name}</b><br>${lv}/${SK_MAX}${P.skb[bi] && lv ? ' (+' + P.skb[bi] + ')' : ''}${lk ? ' · ' + lvT(s.req) : ''}${P.slots.includes(s.id) ? ' · <b style="color:#3a7fa8">' + (P.slots.indexOf(s.id) + 1) + '번</b>' : ''}</div></div>`; h += '<div class="sk-tr">' + tChip(P, 'b' + bi + 'n' + sj * 2, sel) + tChip(P, 'b' + bi + 'n' + (sj * 2 + 1), sel) + '</div>'; sj++; } h += tCapChip(P, bi, sel) + '</div>'; });
     h += '</div>'; { const U = ULT[P.cls], on = P.lv >= U.req; h += `<div class="sk-ult"><b style="color:#b0702a">궁극 · ${U.name}</b> ${on ? '<small style="color:#3a7fa8">익힘 · 4번 칸</small>' : '<small style="color:#a88a5a">' + lvT(U.req) + '에 저절로</small>'} <small>· ${U.cd}초</small><span class="sk-hd"><br>${esc(U.desc)}</span></div>`; }
+    h += dualRow(P, sel);
     h += '</div><div class="sk-skd">';
-    const s = sel && SKILLS[P.cls].find(q => q.id === sel);
-    if (sel && sel[0] === 'T') h += tCard(P, sel.slice(1));
-    else if (s) { const lv = P.sk[s.id] || 0; h += `<div class="sk-card"><b style="font-size:14px">${s.name}</b> ${lv}/${SK_MAX}${P.lv < s.req ? ' · ' + lvT(s.req) + '부터' : ''}<br>${esc(s.desc)}<br>속성 ${elTag(P, s)} · <small style="color:#8a7458">바람 ${s.cost} · 다시 쓰기 ${s.cd}초</small>${synText(P, s)}</div><div style="margin:4px -3px 0">`;
+    const s = sel && sel !== 'DUAL' && skFind(P, sel);
+    if (sel === 'DUAL') h += dualCard(P);
+    else if (sel && sel[0] === 'T') h += tCard(P, sel.slice(1));
+    else if (s) { const lv = P.sk[s.id] || 0; h += `<div class="sk-card"><b style="font-size:14px">${s.name}</b> ${lv}/${SK_MAX}${P.lv < s.req ? ' · ' + lvT(s.req) + '부터' : ''}<br>${esc(s.desc)}<br>속성 ${elTag(P, s)} · <small style="color:#8a7458">바람 ${s.cost} · 다시 쓰기 ${s.cd}초</small>${synText(P, s)}${dualSynText(P, s)}</div><div style="margin:4px -3px 0">`;
       h += `<button class="sk-b g" data-a="learn" ${P.skp && lv < SK_MAX && P.lv >= s.req ? '' : 'disabled'}>배우기 +1</button> `; if (lv) h += [0, 1, 2, 3].filter(i => P.slots[i] !== 'ult').map(i => `<button class="sk-b${P.slots[i] === s.id ? ' p' : ''}" data-a="slot" data-i="${i}">${i + 1}번 칸</button>`).join('');
       h += `</div><h4>갈래 고르기 (스킬 5레벨)</h4>` + s.fork.map((f, i) => `<button class="sk-b fk${P.fork[s.id] === i ? ' p' : ''}" data-a="fork" data-i="${i}" ${lv >= 5 && P.fork[s.id] == null ? '' : 'disabled'}><b>${f[0]}</b> — ${esc(f[1])}</button>`).join('') + (P.fork[s.id] != null ? '<p class="m" style="font-size:11px">갈래는 다시 나누기로만 바꿀 수 있어요.</p>' : '');
       h += `<h4>두 번째 갈래 (스킬 10레벨)</h4>` + fork2Of(s).map((f, i) => `<button class="sk-b fk${P.fork2[s.id] === i ? ' p' : ''}" data-a="fork2" data-i="${i}" ${lv >= 10 && P.fork2[s.id] == null ? '' : 'disabled'}><b>${f[0]}</b> — ${esc(f[1])}</button>`).join(''); }
@@ -4749,7 +4782,7 @@ function render(arg) {
   if (k === 'map') drawMap(panel.querySelector('[data-map]'));
   if (k === 'board') CONF = null;
   if (k === 'smith') fillIcons(c => c[0] === 'e' ? P.eq[c.slice(1)] : P.inv[+c.slice(1)]);
-  if (k === 'skill') panel.querySelectorAll('[data-si]').forEach(el => { const s = SKILLS[P.cls].find(q => q.id === el.dataset.si), c = document.createElement('canvas'), d = 2; c.width = c.height = 42 * d; const g = c.getContext('2d'); g.scale(d, d); drawSkillIcon(g, s, 0, 0, 42, P.cls); el.replaceWith(c); });
+  if (k === 'skill') panel.querySelectorAll('[data-si]').forEach(el => { const s = skFind(P, el.dataset.si), c = document.createElement('canvas'), d = 2; c.width = c.height = 42 * d; const g = c.getContext('2d'); g.scale(d, d); drawSkillIcon(g, s, 0, 0, 42, P.cls); el.replaceWith(c); });
 }
 let CONF = null; // 한 번 더 눌러 확인
 const respecCost = P => 30 * P.lv;
@@ -4757,7 +4790,7 @@ function respecBtn(kind) { const P = G.P, free = !P.flags[kind], cost = respecCo
   return `<button class="sk-b${CONF === kind ? ' p' : ''}" data-a="respec" data-k="${kind}" ${free || P.gold >= cost ? '' : 'disabled'}>${CONF === kind ? '정말 다시 나눌까요? 한 번 더 누르세요' : '<span class="sk-hd">' + what + ' </span>다시 나누기 (' + (free ? '무료 1번' : cost + 'G') + ')'}</button>`; }
 function doRespec(kind) { const P = G.P, free = !P.flags[kind], cost = respecCost(P); if (!free && P.gold < cost) { toast('골드가 모자라요'); return; } if (free) P.flags[kind] = 1; else P.gold -= cost;
   if (kind === 'rs') { let n = 0; for (const k in P.sp) n += P.sp[k]; P.sp = {}; P.pts += n; toast('능력 점수 ' + n + '점을 돌려받았어요'); }
-  else { const st = CLS_START[P.cls][2]; let n = treeSpent(P); P.tree = {}; for (const k in P.sk) n += P.sk[k]; n -= 1; P.sk = { [st]: 1 }; P.fork = {}; P.fork2 = {}; P.cdx = {}; P.skp += Math.max(0, n); P.slots = P.slots.map(x2 => x2 === 'ult' ? 'ult' : null); autoSlots(P); toast('스킬 점수 ' + Math.max(0, n) + '점을 돌려받았어요. 갈래도 다시 고를 수 있어요'); }
+  else { const st = CLS_START[P.cls][2]; let n = treeSpent(P); P.tree = {}; for (const k in P.sk) n += P.sk[k]; n -= 1; P.sk = { [st]: 1 }; P.dual = null; P.fork = {}; P.fork2 = {}; P.cdx = {}; P.skp += Math.max(0, n); P.slots = P.slots.map(x2 => x2 === 'ult' ? 'ult' : null); autoSlots(P); toast('스킬 점수 ' + Math.max(0, n) + '점을 돌려받았어요. 갈래도 다시 고를 수 있어요'); }
   calc(P); sfx('ench'); }
 function boardHtml() {
   const P = G.P, B = P.board, I = boardInfo(P), sum = boardSum(P), sel = SEL, w = 62, hh = 54;
@@ -4852,8 +4885,9 @@ function bindPanel(arg) {
     else if (a === 'lookit') { const it = P.inv[+SEL.slice(1)]; if (useGood('look')) { it.id = true; sfx('ench'); SEL = 'i' + P.inv.indexOf(it); } render(); }
     else if (a === 'purify') { const it = P.eq[SEL.slice(1)]; if (useGood('pure')) { it.st = 0; calc(P); sfx('ench'); toast('정화했어요'); } render(); }
     else if (a === 'st') { if (P.pts > 0) { P.pts--; P.sp[t.dataset.s] = (P.sp[t.dataset.s] || 0) + 1; calc(P); } render(); }
-    else if (a === 'learn') { const s = SKILLS[P.cls].find(q => q.id === SEL); if (P.skp > 0 && P.lv >= s.req && (P.sk[s.id] || 0) < SK_MAX) { P.skp--; P.sk[s.id] = (P.sk[s.id] || 0) + 1; autoSlots(P); if (P.sk[s.id] === 5) toast('5레벨! 갈래를 고를 수 있어요'); if (P.sk[s.id] === 10) toast('10레벨! 두 번째 갈래를 고를 수 있어요'); } render(); }
-    else if (a === 'fork2') { const s = SKILLS[P.cls].find(q => q.id === SEL); if ((P.sk[s.id] || 0) >= 10 && P.fork2[s.id] == null) { P.fork2[s.id] = +t.dataset.i; toast('「' + fork2Of(s)[+t.dataset.i][0] + '」 갈래를 골랐어요'); } render(); }
+    else if (a === 'dual') { dualPick(P, t.dataset.c2, +t.dataset.b); if (P.dual) { SEL = dualSk(P)[0].id; toast('두 번째 갈래: ' + CLASSES[P.dual.c].name + ' · ' + BRANCH[P.dual.c][P.dual.b]); } render(); }
+    else if (a === 'learn') { const s = skFind(P, SEL); if (P.skp > 0 && P.lv >= s.req && (P.sk[s.id] || 0) < SK_MAX) { P.skp--; P.sk[s.id] = (P.sk[s.id] || 0) + 1; autoSlots(P); if (P.sk[s.id] === 5) toast('5레벨! 갈래를 고를 수 있어요'); if (P.sk[s.id] === 10) toast('10레벨! 두 번째 갈래를 고를 수 있어요'); } render(); }
+    else if (a === 'fork2') { const s = skFind(P, SEL); if ((P.sk[s.id] || 0) >= 10 && P.fork2[s.id] == null) { P.fork2[s.id] = +t.dataset.i; toast('「' + fork2Of(s)[+t.dataset.i][0] + '」 갈래를 골랐어요'); } render(); }
     else if (a === 'dclaim') { claimTask(+t.dataset.i); render(); }
     else if (a === 'errs') { errandSend(+t.dataset.i); render(); }
     else if (a === 'errc') { errandClaim(); render(); }
@@ -4861,7 +4895,7 @@ function bindPanel(arg) {
     else if (a === 'svon') { const it = SEL && SEL[0] === 'i' ? P.inv[+SEL.slice(1)] : null; PANEL = 'inv'; SALV = new Set(); SALVC = 0; if (salvOk(it)) SALV.add(it.uid); SEL = null; render(); }
     else if (a === 'lock') { const it = SEL && SEL[0] === 'i' ? P.inv[+SEL.slice(1)] : null; if (it && !it.g) { if (it.lk) delete it.lk; else it.lk = 1; toast(it.lk ? '잠갔어요 · 팔기·분해·내려놓기에서 빠져요' : '잠금을 풀었어요'); } render(); }
     else if (a === 'slot') { const i = +t.dataset.i, o = P.slots.indexOf(SEL); if (o >= 0) P.slots[o] = P.slots[i]; P.slots[i] = SEL; render(); }
-    else if (a === 'fork') { const s = SKILLS[P.cls].find(q => q.id === SEL); if ((P.sk[s.id] || 0) >= 5 && P.fork[s.id] == null) { P.fork[s.id] = +t.dataset.i; toast('「' + s.fork[+t.dataset.i][0] + '」 갈래를 골랐어요'); } render(); }
+    else if (a === 'fork') { const s = skFind(P, SEL); if ((P.sk[s.id] || 0) >= 5 && P.fork[s.id] == null) { P.fork[s.id] = +t.dataset.i; toast('「' + s.fork[+t.dataset.i][0] + '」 갈래를 골랐어요'); } render(); }
     else if (a === 'chap') { goChapter(+t.dataset.i); return; }
     else if (a === 'diff') { setDiff(+t.dataset.i); return; }
     else if (a === 'roam') { roamOpen(); return; }
@@ -5001,7 +5035,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, skLv, itemCard: (it) => itemCard(it, G.P) };
+    if (DEBUG) window.__sky = { open, G: () => G, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, skLv, itemCard: (it) => itemCard(it, G.P) };
     return { open }; },
 };
 })();

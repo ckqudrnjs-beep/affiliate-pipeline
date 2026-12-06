@@ -121,8 +121,8 @@ function calc(P) {
 const xpNeed = L => Math.round(40 * Math.pow(L, 1.45));
 // 12/6 BK 카드: 스킬 최고 20레벨. 점수당 힘은 0.6배라 20레벨 ≈ 예전 12레벨. 점수가 모자라 6개 중 3개쯤만 끝까지 키울 수 있어요.
 const SK_MAX = 20;
-function skLv(P, s) { const base = P.sk[s.id] || 0, raw = base ? base + P.skb[s.br] + ((P.skf && P.skf[s.id]) || 0) : 0; return raw ? 1 + (raw - 1) * .6 : 0; }
-function synergy(P, s) { let n = 0; for (const o of SKILLS[P.cls]) if (o.br === s.br && o.id !== s.id) n += P.sk[o.id] || 0; return 1 + n * .035; }
+function skLv(P, s) { const base = P.sk[s.id] || 0, raw = base ? base + (P.skb[s.br] || 0) + ((P.skf && P.skf[s.id]) || 0) : 0; return raw ? 1 + (raw - 1) * .6 : 0; }
+function synergy(P, s) { let n = 0; for (const o of skList(P)) if (o.br === s.br && o.id !== s.id) n += P.sk[o.id] || 0; return (1 + n * .035) * dualSyn(P, s); }
 
 /* ---------- 나침반판 계산 ---------- */
 function boardGroups(B) { // 같은 색으로 이어진 묶음들 [{c, cells}]

@@ -91,6 +91,13 @@ Each class has three branches. In every branch, four small nodes sit between the
 
 Five classes × three capstones means the same class plays differently when you grow another branch. Saves from before the skill tree get one more free skill reset.
 
+
+### ★ Second branch (from level 20)
+At level 20, the "★ Second branch" button at the top of the Skills window lets you borrow **one branch from another class** (2 skills). For example, a Shieldkeeper who borrows the Windcaller's Lightning branch can learn Lightning Bolt and Chain Lightning with the same skill points and put them on the bar.
+- Borrowed skills show under the ultimate row and keep their own class's element and icon.
+- **Blend synergy**: every class pair has one of your own skills as its partner. Each point in that skill gives borrowed skills +3% damage, and each point in borrowed skills gives that skill +3% damage. The partner shows in purple in the skill details.
+- To change it, respec your skills; that frees the second branch along with your points.
+
 ## Wings and level looks
 
 These change looks only, not stats. From level 20 light motes rise from your hero, and from level 30 a soft glow surrounds them. Pick or fold wings in the Character window (C).
