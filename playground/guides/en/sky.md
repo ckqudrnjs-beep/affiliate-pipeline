@@ -1,12 +1,12 @@
 ---
 title: Broken Sky Guide: Stat Builds, Enchant Odds and All 6 Difficulty Tiers
-description: What the four stats in Broken Sky (open beta) actually do, safe enchanting to weapon +6 and armor +4 with the success odds above that, the multipliers for all six difficulty tiers from Normal to Great Wind, the chapter route and the daily routine.
+description: What the four stats in Broken Sky actually do, safe enchanting to weapon +6 and armor +4 with the success odds above that, the multipliers for all six difficulty tiers from Normal to Great Wind, the chapter route and the daily routine.
 game: sky
 ko: sky
 updated: 2026-12-06
 ---
 ## If you're just starting
-Broken Sky is an isometric action RPG that runs in your browser. You mend the broken bridges between sinking sky islands, travel through seven chapters to the ending, and after that you farm gear on harder difficulty tiers and on Drifting Isles. The game is in open beta, so rules and numbers can still change. When they do, this guide gets updated with them. Every number below is read straight from the game's code, not guessed from play.
+Broken Sky is an isometric action RPG that runs in your browser. You mend the broken bridges between sinking sky islands, travel through seven chapters to the ending, and after that you farm gear on harder difficulty tiers and on Drifting Isles. Rules and numbers can still change with updates. When they do, this guide gets updated with them. Every number below is read straight from the game's code, not guessed from play.
 
 There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering Blade** cuts fast and parries, the **Windcaller** throws wind and lightning, the **Trapper** keeps distance with a crossbow and traps, and the **Bellringer** rings a bell for shockwaves and echo clones. If this is your first run, the Shieldkeeper is the most forgiving. If you'd rather fight from range, try the Trapper or the Windcaller.
 
@@ -16,6 +16,9 @@ There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering 
 - When your current goal is off screen, a red arrow at the edge of the screen points to it and shows how many tiles away it is.
 - If you have no quest yet, open the quest window (J, or "Quests" in the menu) and tap "🧭 Take me to" to walk straight to the person who has one.
 - Gold and items that drop close to you are pulled in on their own. This stops when your bag is full.
+- A green ▲ on a bag slot means that gear is better than what you wear. Faded slots are gear your class or level can't equip, and a red dot marks something newly picked up. Tap a piece to see what changes, like "If swapped: Attack +12%".
+- When you pick up better gear, a "▲ Better: … · Equip now" button pops up. During a fight it waits until the fight ends. Your old piece goes into the bag.
+- "Sort" in the bag lines items up by slot and rarity. Select a piece and tap "Salvage" twice to salvage it on the spot, without going to the forge. 🔒 Locked gear is never salvaged.
 - When your life drops below 30%, the edges of the screen pulse red. That's your cue to drink a tea.
 - If your progress can't be saved (for example when browser storage is full), a warning appears. On the title screen, "New game (erases save)" has to be tapped twice before it erases an existing save.
 
@@ -35,6 +38,57 @@ Each level gives you 5 points to spend however you like. This is what one point 
 - **Trapper**: AGI 3 · VIT 2. The Trapper is the only class whose damage scales with Agility.
 
 Whatever class you pick, don't starve Vitality on the way through the first seven chapters. When a chapter boss keeps flattening you, a few points of Vitality usually help more than a gear upgrade does.
+
+## Skill tree and capstones
+
+Each class has three branches. In every branch, four small nodes sit between the two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
+
+- **Power**: that branch's skill damage +5% (up to 3 points)
+- **Haste**: that branch's skill cooldown -5% (up to 3 points)
+- **Two class nodes**: a different stat per branch (crit, attack speed, armor, life, wind regen and more), up to 3 points each
+- **★ Capstone**: from level 30, once the branch has 24+ points. **Only one of the three branches** can take it. It adds +15% branch skill damage and one of these:
+  - Echo: branch skills fire again 0.35s later at 45% power
+  - Burst: branch skill crits explode around the target (50% damage)
+  - Rewind: each enemy hit gives +1 wind and cuts the other branch skills' cooldowns by 0.12s
+
+Five classes × three capstones means the same class plays differently when you grow another branch. Saves from before the skill tree get one more free skill reset.
+
+## Wings and level looks
+
+These change looks only, not stats. From level 20 light motes rise from your hero, and from level 30 a soft glow surrounds them. Pick or fold wings in the Character window (C).
+
+| Wings | How to get |
+|---|---|
+| Cloudfeather Wings | Level 40 |
+| Dawn Wings | Level 50 |
+| Starlight Wings | Level 60 |
+| Vinewood Wings | Defeat the Chapter 4 boss |
+| Windstream Wings | Defeat the Chapter 7 final boss |
+| Prism Crystal Wings | Defeat the Chapter 7 final boss on Hard or above |
+
+## Endless Wind Tower and the weekly ranking
+
+After the ending (the Chapter 7 boss), climb it from 「Endless Wind Tower」 at the bottom of the Pinwheel Beacon window.
+
+- Each floor is 3 waves. Clear them and a pillar of light appears; step in for the next floor.
+- A Nestkeeper leads every 5th floor and a Towerkeeper boss guards every 10th. Foes and rewards (gold, gear, blessed hones and shards every 5 floors) grow each floor.
+- Fall and the run ends. You keep your gold. To stop, return at a Pinwheel Beacon.
+- Once your all-time best reaches floor 10, you can also start about halfway up (best 10 → floor 6, best 24 → floor 11).
+- The 「Wind Tower (week)」 ranking restarts every Monday (KST).
+- Floor 10 gives **Towerkeeper Gold Wings**, floor 25 **Storm Tower Violet Wings**.
+
+## Sky Codex and account-wide bonuses
+
+Open it with K (or 📖 Sky Codex in the menu). It merges every class save on this device, and what you collect gives a small bonus to **every character**. Finishing one class gives you a reason to raise another.
+
+| Collected | Bonus for every character |
+|---|---|
+| Every 8 foe kinds defeated | Damage +1% |
+| 100 kills of one kind = mastered ★, every 5 mastered | Life +10 |
+| Each named item found once | Item find +2% |
+| Each class at level 20 / 40 / 60 | XP +3% / Damage +2% / Life +20 |
+
+A new foe kind shows '📖 Codex +1' above the hero. Records count per device (move a character with its recovery code and it joins the total there).
 
 ## Enchanting odds at the forge
 At the forge you enchant gear up to +10, using Whetstones for weapons and Glue for armor. **Weapons always succeed up to +6 and armor up to +4.** Above that, a failed attempt drops the item one step.
@@ -89,8 +143,8 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 Near the edge of an island you can shove enemies off into the clouds. The Shieldkeeper's Shield Bash and Sweeping Shove and the Windcaller's Gust are especially good at it. Enemies that fall leave almost nothing behind, though, so save it for emergencies.
 
 ## FAQ
-### How do I send beta feedback?
-Open the menu (≡) and pick "💬 Send beta feedback", or use the button that appears when you finish a chapter. Your chapter and level are sent along with it, which makes problems much easier to fix.
+### How do I send feedback?
+Open the menu (≡) and pick "💬 Send feedback", or use the button that appears when you finish a chapter. Your chapter and level are sent along with it, which makes problems much easier to fix.
 
 ### Can I buy anything with real money?
 No. There are no real-money purchases, no gacha and no trading. Your save lives in this browser on this device. 5raksil coins, which you earn for free by playing and checking in, only buy cosmetic auras and footstep trails that don't change your power.
