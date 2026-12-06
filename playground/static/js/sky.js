@@ -561,7 +561,7 @@ function calc(P) {
   const C = CLASSES[P.cls], m = { ac: 0 };
   for (const s in P.eq) if (P.eq[s]) itemMods(P.eq[s], m);
   const sc = setCount(P); for (const k in sc) for (const [n, fx] of SETS[k].bonus) if (sc[k] >= n) for (const [a, v] of fx) m[a] = (m[a] || 0) + v;
-  boardMods(P, m); treeMods(P, m); treeIntro(P);
+  boardMods(P, m); treeMods(P, m); treeIntro(P); codexMods(P, m);
   const st = {}; for (const [k] of STATS) st[k] = C.stat[k] + (P.sp[k] || 0) + (m[k] || 0);
   const S = P.st = st;
   P.mhp = Math.round(30 + S.vit * 4 + P.lv * 6 + (m.hp || 0));
@@ -736,7 +736,7 @@ function killMob(m, fell) {
   const bonus = Math.min(P.rested, xp); P.rested -= bonus; gainXp(Math.round(xp + bonus));
   if (P.lifek) P.hp = Math.min(P.mhp, P.hp + P.lifek); if (P.windk) P.wind = Math.min(P.mwind, P.wind + P.windk);
   for (const s in P.eq) if (P.eq[s] && P.eq[s].hid) { const it = P.eq[s]; it.tame = (it.tame || 0) + 1; if (it.tame === TAME_N) { say('길들이기 완료! ' + itemName(it) + ' 숨은 옵션: ' + afxText(it.hid[0], it.hid[1], P.cls), '#c9a8ff'); calc(P); } }
-  P.kills++; P.codex[m.t] = (P.codex[m.t] || 0) + 1;
+  P.kills++; P.codex[m.t] = (P.codex[m.t] || 0) + 1; cxKill(P, m.t);
   if (m.t === 'fluff') qAdd('q2', 1);
   if (D.chboss) {}
   else if (D.rustship) { P.flags.rustship = 1; if (P.q.q17 && P.q.q17.s === 1) qSet('q17', 2); G.shake = 14; G.flash = .4; say('녹슨 비행선이 내려앉았어요! 녹슨 정박장 바람개비 표지에 손을 얹어 보세요.', '#ffd166'); }
@@ -900,7 +900,7 @@ function resolveBasic(m) {
 function update(dt) {
   const P = G.P; G.t += dt; P.play += dt; tutTick(); fnTick();
   if ((G.dck = (G.dck || 0) - dt) <= 0) { G.dck = 5; dailyCheck(); }
-  G.flash = Math.max(0, G.flash - dt); if (G.trans && (G.trans.t += dt) > 1.2) G.trans = null; cutInTick(dt); upChipTick(); if (G.cut) { const fight = G.t - (G.fightT || -9) < 1.2; if (fight && G.cut.t < .05 && !G.cut.boss) { G.cut.wait = (G.cut.wait || 0) + dt; if (G.cut.wait > 6) G.cut.t += dt; } else G.cut.t += dt; if (G.cut.t > 1.3) G.cut = null; } // 싸우는 중엔 큰 알림 띠를 싸움이 끝날 때까지 미룬다(최대 6초, 2026-12-06)
+  G.flash = Math.max(0, G.flash - dt); if (G.trans && (G.trans.t += dt) > 1.2) G.trans = null; cutInTick(dt); upChipTick(); codexTick(); if (G.cut) { const fight = G.t - (G.fightT || -9) < 1.2; if (fight && G.cut.t < .05 && !G.cut.boss) { G.cut.wait = (G.cut.wait || 0) + dt; if (G.cut.wait > 6) G.cut.t += dt; } else G.cut.t += dt; if (G.cut.t > 1.3) G.cut = null; } // 싸우는 중엔 큰 알림 띠를 싸움이 끝날 때까지 미룬다(최대 6초, 2026-12-06)
   for (const p of G.parts) { p.t += dt * (G.hitstop > 0 ? .25 : 1); }
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
   for (const p of G.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= (p.k === 'puff' || p.k === 'leaf' ? 260 : 700) * dt; if (p.z < 0) { p.z = 0; p.vz *= -.3; p.vx *= .6; p.vy *= .6; } const f = p.k === 'puff' || p.k === 'leaf' ? Math.exp(-dt * 3) : Math.exp(-dt * 1.5); p.vx *= f; p.vy *= f; }
@@ -1075,7 +1075,7 @@ function pickUp(d) {
   const P = G.P;
   if (d.gold) { P.gold += d.gold; d.got = 1; G.txt.push({ x: d.x, y: d.y, z: 1, t: 0, s: '+' + d.gold + 'G', c: '#ffd166', small: 1 }); sfx('coin'); return; }
   if (!addInv(d.it)) { d.nomag = 1; if (!d.warn) { d.warn = 1; say(P.inv.length >= INV_MAX ? '가방 칸이 다 찼어요(60칸). 팔거나 분해하거나 창고에 넣어 주세요' : '너무 무거워서 더 못 들어요. 팔거나 분해하거나 창고에 넣어 주세요', '#ff9a8a', 1); } return; }
-  d.got = 1; sfx('pick'); if (!d.it.g) { d.it.nw = 1; upNote(d.it); } if (d.it.g === 'plank') say('다리 널빤지 ' + count('plank') + '/6', '#ffe08a', 1);
+  d.got = 1; sfx('pick'); if (!d.it.g) { d.it.nw = 1; upNote(d.it); if (cxSeeUniq(P, d.it)) { G.txt.push({ x: P.x, y: P.y, z: 2.2, t: 0, s: '📖 이름난 장비 +1', c: '#ffe08a', small: 1 }); calc(P); } } if (d.it.g === 'plank') say('다리 널빤지 ' + count('plank') + '/6', '#ffe08a', 1);
   else if (!d.it.g && d.it.r >= 2) say(RAR[d.it.r].n + ' 장비! ' + itemName(d.it), RAR[d.it.r].c);
 }
 // 가방: 같은 물건은 한 칸에 묶고(개수 표시), 무게는 개수만큼 더해짐. 무게가 들 수 있는 양을 넘으면 걸음이 느려지고, 1.5배를 넘으면 더 못 주움.
@@ -2271,6 +2271,39 @@ function tCard(P, id) { if (id.startsWith('cap')) { const b = +id[3], c = CAPS[P
   const nd = tNode(P, id), r = tree(P)[id] || 0, why = tWhy(P, id);
   return `<div class="sk-card"><b style="font-size:14px">${nd.name}</b> ${r}/${nd.max}<br>한 점마다: ${esc(nd.desc)}<br><small style="color:#8a7458">지금: ${r ? esc(nd.k ? afxText(nd.k, TV[nd.k] * r, P.cls) : nd.n === 0 ? '피해 +' + TBRD * r + '%' : '다시 쓰기 -' + TBCD * r + '%') : '안 찍음'}</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ${why ? 'disabled' : ''}>찍기 +1</button></div>${why && why !== '다 찍었어요' ? '<p class="m" style="font-size:12px;color:#c84a3a">' + esc(why) + '</p>' : ''}`; }
 
+// 하늘 도감 + 계정 공통 성장(BK 12/6 '영구적으로 반영되는 것들로 … 유저 총 게임시간을 늘려줘').
+// 이 기기에 있는 모든 직업 기록(sky_<직업>)을 합쳐서 본다: 잡은 적 종류(P.codex), 찾은 이름난 장비(P.flags.uq), 직업별 최고 레벨.
+// 모은 만큼 모든 캐릭터에 작은 힘이 붙는다 → 한 직업을 끝내면 다른 직업을 키울 이유가 생김.
+const CX_CLS = ['warden', 'windcaller', 'drifter', 'trapper', 'ringer'];
+let CXC = null, CXT = -99;
+function cxKinds() { return Object.keys(MOBDEF).filter(k => !MOBDEF[k].summon && !MOBDEF[k].hide); }
+function cxUniqs() { return UNIQ.map(u => u.id); }
+function cxSeeUniq(P, it) { if (it && it.u) { const f = P.flags.uq || (P.flags.uq = {}); if (!f[it.u]) { f[it.u] = 1; CXT = -99; return 1; } } return 0; }
+function cxScan(P) { for (const it of [...P.inv, ...Object.values(P.eq), ...(P.stash || [])]) cxSeeUniq(P, it); }
+// 모든 직업 기록 합치기(5초마다 한 번만)
+function cxSum(force) { if (!force && CXC && G && G.t - CXT < 5) return CXC; const cur = G && G.P, kills = {}, uq = {}, lv = {};
+  for (const c of CX_CLS) { let S = null; if (cur && cur.cls === c) S = cur; else try { S = JSON.parse(localStorage.getItem('sky_' + c) || 'null'); } catch (e) {}
+    if (!S || S.v !== 1 && S !== cur) continue; lv[c] = S.lv || 0; for (const k in S.codex || {}) kills[k] = (kills[k] || 0) + S.codex[k]; for (const k in (S.flags && S.flags.uq) || {}) uq[k] = 1; }
+  const kinds = cxKinds(), seen = kinds.filter(k => kills[k] > 0).length, mast = kinds.filter(k => kills[k] >= 100).length, nu = cxUniqs().filter(k => uq[k]).length;
+  CXC = { kills, uq, lv, seen, mast, nu, kinds: kinds.length, uqn: cxUniqs().length }; CXT = G ? G.t : 0; return CXC; }
+// 모든 캐릭터에 붙는 힘
+function cxBonus(C) { const b = { dmgp: Math.floor(C.seen / 8), hp: Math.floor(C.mast / 5) * 10, find: C.nu * 2, xp: 0 };
+  for (const c of CX_CLS) { const L = C.lv[c] || 0; if (L >= 20) b.xp += 3; if (L >= 40) b.dmgp += 2; if (L >= 60) b.hp += 20; } return b; }
+function codexMods(P, m) { if (!G || !G.P || P.cls !== G.P.cls) return; const b = cxBonus(cxSum()); for (const k in b) if (b[k]) m[k] = (m[k] || 0) + b[k]; }
+// 새 적 종류를 처음 잡으면 알림(도감 칸이 열림)
+function cxKill(P, t) { if (P.codex[t] === 1 && MOBDEF[t] && !MOBDEF[t].summon) { const C = cxSum(true); if (!C.kills[t] || C.kills[t] === 1) { G.txt.push({ x: P.x, y: P.y, z: 2.2, t: 0, s: '📖 도감 +1', c: '#bfe8ff', small: 1 }); if (C.seen % 8 === 0) { say('도감 ' + C.seen + '종! 모든 캐릭터 피해 +1%', '#ffe08a'); calc(P); } } }
+  if (P.codex[t] === 100) { const C = cxSum(true); if (C.kills[t] === 100) say('📖 ' + MOBDEF[t].n + ' 100마리 · 숙련 ★', '#ffe08a'); if (C.mast % 5 === 0) calc(P); } }
+// 시작할 때 한 번: 가진 장비 훑고 힘 다시 계산
+function codexTick() { if (G && !G._cxc && G.P) { G._cxc = 1; cxScan(G.P); CXT = -99; calc(G.P); } }
+function codexHtml(X) { const C = cxSum(true), b = cxBonus(C), P = G.P, ks = cxKinds();
+  const bt = [b.dmgp && '피해 +' + b.dmgp + '%', b.hp && '생명력 +' + b.hp, b.find && '좋은 물건 찾기 +' + b.find + '%', b.xp && '경험치 +' + b.xp + '%'].filter(Boolean).join(' · ') || '아직 없어요';
+  let h = `<div class="sk-bx sk-fit" style="max-width:860px">${X}<h3>📖 하늘 도감 <small style="font-size:12px;color:#8a7458">이 기기의 모든 직업 기록을 합쳐요</small></h3>`
+    + `<div class="sk-card"><b>모든 캐릭터에 붙는 힘</b><br>${bt}<br><small style="color:#8a7458">적 8종마다 피해 +1% · 100마리 숙련 5종마다 생명력 +10 · 이름난 장비 하나마다 좋은 물건 찾기 +2% · 직업마다 20레벨 경험치 +3%, 40레벨 피해 +2%, 60레벨 생명력 +20</small></div>`;
+  h += `<h4>직업 <small style="color:#8a7458">다른 직업을 키우면 지금 캐릭터도 세져요</small></h4><div class="sk-cxg">` + CX_CLS.map(c => { const L = C.lv[c] || 0; return `<div class="sk-cx${L ? '' : ' no'}${c === P.cls ? ' me' : ''}"><b>${CLASSES[c].name}</b><i>${L ? L + '레벨' : '아직 안 키움'}</i><s>${L >= 60 ? '★★★' : L >= 40 ? '★★' : L >= 20 ? '★' : ''}</s></div>`; }).join('') + '</div>';
+  h += `<h4>적 <small style="color:#8a7458">${C.seen}/${C.kinds}종 · 숙련 ★ ${C.mast}종</small></h4><div class="sk-cxg">` + ks.map(k => { const n = C.kills[k] || 0; return `<div class="sk-cx${n ? '' : ' no'}"><b>${n ? esc(MOBDEF[k].n) : '???'}</b><i>${n ? n + '마리' : ''}</i><s>${n >= 100 ? '★' : ''}</s></div>`; }).join('') + '</div>';
+  h += `<h4>이름난 장비 <small style="color:#8a7458">${C.nu}/${C.uqn}</small></h4><div class="sk-cxg">` + UNIQ.map(u => `<div class="sk-cx${C.uq[u.id] ? '' : ' no'}"><b>${C.uq[u.id] ? esc(u.n) : '???'}</b></div>`).join('') + '</div>';
+  return h + TOAST + '</div>'; }
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];
@@ -3420,7 +3453,7 @@ function css() {
     + '.sk-gem{position:relative;width:30px;height:30px;transform:rotate(45deg);border-radius:6px;box-shadow:inset -4px -4px 0 rgba(0,0,0,.18),inset 3px 3px 0 rgba(255,255,255,.45),0 0 10px var(--g)}.sk-gem i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-45deg);font-style:normal;font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 2px #0008}'
     + '.sk-tray{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;padding:6px;border:1.5px dashed #c8b088;border-radius:12px;background:#f6eedc}.sk-tr{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1.5px solid transparent}.sk-tr.on{border-color:#3a7fa8;background:#dff0fb}'
     + '.sk-c u{position:absolute;left:4px;right:4px;bottom:3px;height:3px;border-radius:2px;background:#d8c8e8;overflow:hidden;text-decoration:none}.sk-c u b{display:block;height:100%;background:#9a6ae8}.sk-c em{position:absolute;right:2px;top:0;font-style:normal;font-size:11px;color:#9a6ae8;text-shadow:0 0 3px #fff}'
-    + '.sk-tr{align-self:stretch;width:100%;box-sizing:border-box;padding:0 2px;display:flex;gap:4px;justify-content:center;margin:3px 0}.sk-tn{position:relative;flex:1;min-width:0;background:#fffaf0;border:2px solid #d8c8a8;border-radius:10px;padding:3px 4px;font-size:11px;line-height:1.2;text-align:center;cursor:pointer}.sk-tn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}.sk-tn i{font-style:normal;color:#8a7458;font-size:10.5px}.sk-tn.on{border-color:#3a7fa8;box-shadow:0 0 0 2px #7fd1ff}.sk-tn.lk{opacity:.5}.sk-tn.mx{background:#fff1c4;border-color:#d8a83a}.sk-tn.cap b{white-space:normal}.sk-tn.cap{margin:5px 2px 2px;background:#fff3da;border-color:#e0b060}.sk-tn.cap.mx{background:linear-gradient(#ffe9a8,#ffd166);border-color:#b0802a}.sk-c .lk{position:absolute;left:1px;top:-1px;font-size:10px;text-decoration:none;z-index:1}.sk-c .ua{position:absolute;right:1px;bottom:0;font-size:12px;font-weight:900;color:#1f9a36;text-decoration:none;z-index:1;text-shadow:0 0 3px #fff,0 0 3px #fff}.sk-c.nw>canvas{opacity:.38;filter:grayscale(.7)}.sk-c .nd{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#ff5a4a;box-shadow:0 0 0 1.5px #fff;z-index:1}.sk-c.sv{border-color:#d0402a;box-shadow:0 0 0 2px #d0402a}.sk-c.sv::after{content:"✓";position:absolute;right:2px;top:-1px;font-size:13px;font-weight:900;color:#fff;background:#d0402a;border-radius:0 7px 0 7px;padding:0 3px;z-index:1}.sk-c.no{opacity:.35}'
+    + '.sk-cxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:5px}.sk-cx{position:relative;background:#fffaf0;border:2px solid #d8c8a8;border-radius:10px;padding:4px 6px;font-size:11.5px;line-height:1.25}.sk-cx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sk-cx i{font-style:normal;color:#8a7458;font-size:10.5px}.sk-cx s{position:absolute;right:4px;top:2px;text-decoration:none;color:#d8a020;font-size:11px}.sk-cx.no{opacity:.45}.sk-cx.me{border-color:#3a7fa8}.sk-tr{align-self:stretch;width:100%;box-sizing:border-box;padding:0 2px;display:flex;gap:4px;justify-content:center;margin:3px 0}.sk-tn{position:relative;flex:1;min-width:0;background:#fffaf0;border:2px solid #d8c8a8;border-radius:10px;padding:3px 4px;font-size:11px;line-height:1.2;text-align:center;cursor:pointer}.sk-tn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}.sk-tn i{font-style:normal;color:#8a7458;font-size:10.5px}.sk-tn.on{border-color:#3a7fa8;box-shadow:0 0 0 2px #7fd1ff}.sk-tn.lk{opacity:.5}.sk-tn.mx{background:#fff1c4;border-color:#d8a83a}.sk-tn.cap b{white-space:normal}.sk-tn.cap{margin:5px 2px 2px;background:#fff3da;border-color:#e0b060}.sk-tn.cap.mx{background:linear-gradient(#ffe9a8,#ffd166);border-color:#b0802a}.sk-c .lk{position:absolute;left:1px;top:-1px;font-size:10px;text-decoration:none;z-index:1}.sk-c .ua{position:absolute;right:1px;bottom:0;font-size:12px;font-weight:900;color:#1f9a36;text-decoration:none;z-index:1;text-shadow:0 0 3px #fff,0 0 3px #fff}.sk-c.nw>canvas{opacity:.38;filter:grayscale(.7)}.sk-c .nd{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#ff5a4a;box-shadow:0 0 0 1.5px #fff;z-index:1}.sk-c.sv{border-color:#d0402a;box-shadow:0 0 0 2px #d0402a}.sk-c.sv::after{content:"✓";position:absolute;right:2px;top:-1px;font-size:13px;font-weight:900;color:#fff;background:#d0402a;border-radius:0 7px 0 7px;padding:0 3px;z-index:1}.sk-c.no{opacity:.35}'
     + '.sk-tame{height:7px;border-radius:4px;background:#e6dcf4;overflow:hidden;margin:3px 0}.sk-tame b{display:block;height:100%;background:linear-gradient(90deg,#b49aff,#7a4ae8)}';
   document.head.appendChild(st);
 }
@@ -3453,7 +3486,7 @@ const inputHeld = k => !!TOUCH.held[k] || (k === 'atk' && MOUSE.atk);
 const MOUSE = { x: 0, y: 0, down: 0, atk: 0 };
 function mouseWorld() { const V = view(); return unIso((MOUSE.x - V.ox) / V.Z, (MOUSE.y - V.oy) / V.Z); }
 function hitBtn(px, py) { for (const b of BTN) if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return b; return null; }
-const PKEY = { KeyI: 'inv', KeyC: 'char', KeyS: 'skill', KeyM: 'map', KeyJ: 'quest', KeyB: 'board' };
+const PKEY = { KeyI: 'inv', KeyC: 'char', KeyS: 'skill', KeyM: 'map', KeyJ: 'quest', KeyB: 'board', KeyK: 'codex' };
 function press(k, down) {
   if (!G) return; const P = G.P;
   if (k === 'atk') { TOUCH.held.atk = down; if (down) { P.tgt = null; basicAttack(); } return; }
@@ -3619,14 +3652,15 @@ function render(arg) {
     else h += '<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 스킬을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">스킬 사이의 작은 칸은 스킬트리예요. 같은 스킬 점수로 찍고, 다 찍을 수는 없어요. ★ 끝판 칸은 세 갈래 중 하나만 고를 수 있어요.</p>';
     h += '</div></div>' + TOAST + '</div>';
   } else if (k === 'board') h = boardHtml();
+  else if (k === 'codex') h = codexHtml(X);
   else if (k === 'daily') h = dailyHtml(X);
   else if (k === 'stash') h = stashHtml(X);
   else if (k === 'talk') h = talkHtml(arg);
   else if (k === 'smith') h = smithHtml();
   else if (k === 'travel') { h = `<div class="sk-bx" style="max-width:420px">${X}<h3>바람개비 표지</h3>${G.Wd.wps.map((w, i) => `<div class="sk-row"><div class="f"><b>${w.n}</b></div><button class="sk-b p" data-a="go" data-i="${i}" ${w.on ? '' : 'disabled'}>${w.on ? '날아가기' : '아직 잠김'}</button></div>`).join('')}${chapHtml()}${roamHtml()}</div>`; }
   else if (k === 'quest') { h = `<div class="sk-bx" style="max-width:560px">${X}<h3>할 일</h3>`; const nx = Object.keys(QUESTS).find(id => !P.q[id] && qCh(id) === G.Wd.ch && qAvail(id)); if (nx && !Object.keys(QUESTS).some(id => P.q[id] && P.q[id].s < 3)) h += `<p class="m" style="font-size:13px;line-height:1.6;padding:8px 10px;background:#fff6dc;border-radius:8px">지금 받은 일이 없어요. 마을의 <b>${NPCDEF[QUESTS[nx].from].n}</b>에게 가까이 가서 말을 걸어 보세요 (머리 위 <b>!</b> 표시).</p>${G.Wd.npcAt[QUESTS[nx].from] ? `<button class="sk-b p" data-a="gonpc" data-id="${QUESTS[nx].from}">🧭 ${NPCDEF[QUESTS[nx].from].n}에게 데려다 주기</button>` : ''}`; for (const id in QUESTS) { const q = P.q[id], Q = QUESTS[id]; if (!q) continue; h += `<div class="sk-row"><div class="f"><b>${Q.n}</b> ${q.s === 3 ? '✔' : q.s === 2 ? '(보고하기)' : ''}<br><small>${esc(Q.goal)} — ${NPCDEF[Q.from].n}</small></div></div>`; } h += '</div>'; }
-  else if (k === 'menu') { h = `<div class="sk-bx" style="max-width:420px;text-align:center">${X}<h3>잠깐 쉬기</h3><button class="sk-b p" data-a="x" style="width:100%">계속하기</button><div class="sk-mg"><button class="sk-b" data-a="quest">할 일 보기</button><button class="sk-b" data-a="rank">🏆 순위</button><button class="sk-b" data-a="mute">${A.muted ? '소리 켜기' : '소리 끄기'}</button><button class="sk-b" data-a="lang">🌐 ${LANG === 'en' ? '한국어' : 'English'}</button><button class="sk-b" data-a="fb" data-w="menu">💬 의견 보내기</button><button class="sk-b" data-a="help">조작법</button><button class="sk-b" data-a="title">저장하고 처음 화면으로</button><button class="sk-b" data-a="quit">저장하고 나가기</button></div><p class="m" style="font-size:11.5px;color:#8a7458;margin-top:8px">기록은 10초마다, 그리고 창을 닫을 때 이 기기에 저장돼요.</p></div>`; }
-  else if (k === 'help') { h = `<div class="sk-bx" style="max-width:600px">${X}<h3>조작법</h3><div class="sk-card"><b>PC</b><br>마우스 왼쪽: 이동 (누르고 있으면 따라가요 · 사람·표지·다리를 누르면 가서 말 걸기)<br>마우스 오른쪽: 공격 (누르고 있으면 계속 · 적을 누르면 다가가서 공격)<br>1~4: 기술 (마우스 쪽으로 · 4번은 궁극 기술) · Q 민들레 차 · R 바람 사탕 · 스페이스 돛 활공(피하기)<br>I 가방 · C 캐릭터 · S 기술 · M 지도 · B 나침반판 · J 할 일 · F 말 걸기 · Esc 쉬기<br><br><b>휴대폰</b> (가로 화면)<br>왼쪽 아무 곳이나 끌어서 이동 · 오른쪽 큰 버튼 공격(누르고 있으면 계속, 가까운 적을 알아서 노려요) · 둘레 버튼 기술 4개(금색 테두리가 궁극 기술) · 돛·차·사탕 버튼 · 사람이나 물건을 톡 누르면 그쪽으로 가요.<br><br><b>요령</b>: 방패지기는 적을 섬 끝으로 밀어 떨어뜨릴 수 있어요(보상은 조금 줄어요). 쉬고 돌아오면 순풍(경험치 2배)이 쌓여 있어요.</div></div>`; }
+  else if (k === 'menu') { h = `<div class="sk-bx" style="max-width:420px;text-align:center">${X}<h3>잠깐 쉬기</h3><button class="sk-b p" data-a="x" style="width:100%">계속하기</button><div class="sk-mg"><button class="sk-b" data-a="quest">할 일 보기</button><button class="sk-b" data-a="rank">🏆 순위</button><button class="sk-b" data-a="codex">📖 하늘 도감</button><button class="sk-b" data-a="mute">${A.muted ? '소리 켜기' : '소리 끄기'}</button><button class="sk-b" data-a="lang">🌐 ${LANG === 'en' ? '한국어' : 'English'}</button><button class="sk-b" data-a="fb" data-w="menu">💬 의견 보내기</button><button class="sk-b" data-a="help">조작법</button><button class="sk-b" data-a="title">저장하고 처음 화면으로</button><button class="sk-b" data-a="quit">저장하고 나가기</button></div><p class="m" style="font-size:11.5px;color:#8a7458;margin-top:8px">기록은 10초마다, 그리고 창을 닫을 때 이 기기에 저장돼요.</p></div>`; }
+  else if (k === 'help') { h = `<div class="sk-bx" style="max-width:600px">${X}<h3>조작법</h3><div class="sk-card"><b>PC</b><br>마우스 왼쪽: 이동 (누르고 있으면 따라가요 · 사람·표지·다리를 누르면 가서 말 걸기)<br>마우스 오른쪽: 공격 (누르고 있으면 계속 · 적을 누르면 다가가서 공격)<br>1~4: 기술 (마우스 쪽으로 · 4번은 궁극 기술) · Q 민들레 차 · R 바람 사탕 · 스페이스 돛 활공(피하기)<br>I 가방 · C 캐릭터 · S 기술 · M 지도 · B 나침반판 · J 할 일 · K 도감 · F 말 걸기 · Esc 쉬기<br><br><b>휴대폰</b> (가로 화면)<br>왼쪽 아무 곳이나 끌어서 이동 · 오른쪽 큰 버튼 공격(누르고 있으면 계속, 가까운 적을 알아서 노려요) · 둘레 버튼 기술 4개(금색 테두리가 궁극 기술) · 돛·차·사탕 버튼 · 사람이나 물건을 톡 누르면 그쪽으로 가요.<br><br><b>요령</b>: 방패지기는 적을 섬 끝으로 밀어 떨어뜨릴 수 있어요(보상은 조금 줄어요). 쉬고 돌아오면 순풍(경험치 2배)이 쌓여 있어요.</div></div>`; }
   else if (k === 'end') h = endHtml().replace('<button class="sk-b p" data-a="x">', '<button class="sk-b g" data-a="fb" data-w="end">💬 이 장 어땠어요?</button> <button class="sk-b p" data-a="x">');
   else if (k === 'fb') h = fbHtml(X);
   else if (k === 'rank') h = rankHtml(X);
@@ -3714,6 +3748,7 @@ function bindPanel(arg) {
     if (t.dataset.tn) { SEL = 'T' + t.dataset.tn; render(); return; }
     // 내려놓기는 한 번 더 눌러야 실행(2026-11-17 레딧 피드백: 폰에서 「마시기」 옆이라 잘못 눌러 물약 묶음이 통째로 버려짐)
     if (a !== 'bsalv') SVSURE = null; else if (SEL && SEL[0] === 'i' && SVSURE !== P.inv[+SEL.slice(1)]) { SVSURE = P.inv[+SEL.slice(1)]; render(arg); return; } else { SVSURE = null; if (SEL && SEL[0] === 'i') { const i = single(+SEL.slice(1)); if (P.inv[i] && !P.inv[i].lk) salvage(i); SEL = null; } render(); return; }
+    if (a === 'codex') { openPanel('codex'); return; }
     if (a === 'tlearn') { if (SEL && SEL[0] === 'T') tLearn(P, SEL.slice(1)); render(); return; }
     if (a === 'wing') { const i = +t.dataset.i; P.flags.wing = i; if (i >= 0) sfx('pick'); render(); return; }
     if (a === 'bsort') { bagSort(P); SEL = null; toast('부위·등급 순서로 정리했어요'); render(); return; }
