@@ -11,7 +11,10 @@ export const HEROES = {
   warden: { // 방패지기: 창 + 둥근 방패, 쇠빛 갑옷에 하늘색 천
     model: 'Knight', show: ['Round_Shield', 'Knight_Helmet', 'Knight_Cape'], spear: 1, height: 1.0,
     tint: { Knight_Cape: '#2a7a96', Knight_Body: '#c9ccd2', Knight_ArmLeft: '#c9ccd2', Knight_ArmRight: '#c9ccd2', Knight_LegLeft: '#7a6a58', Knight_LegRight: '#7a6a58', Round_Shield: '#d9b26a' },
-    frames: base('Idle', ['1H_Melee_Attack_Stab', .12, .32, .48, .7], ['Block_Attack', .2, .45, .7]),
+    frames: base('Idle', ['Thrust', .36, .5, .6, .68], ['Block', .2, .45, .7]),
+    // 2026-12-06 Meshy 3D 모델(사진→3D, 뼈대·동작 Meshy). 예전 KayKit 기사 설정은 model/show/tint 그대로 남김(되돌리기용: mclips 지우면 됨)
+    mclips: { Idle: 'idle', Running_A: 'run', Thrust: 'atk', Block: 'cast', Hit_A: 'hurt', Dodge_Forward: 'dodge', Death_A: 'die' }, shield: 'Round_Shield',
+    mount: { r: { p: [0, 0, 0], r: [0, 0, 0], s: 60 }, l: { b: 'LeftForeArm', p: [0, 18, 0], r: [0, 0, 0], s: 60 } },
   },
   drifter: { // 떠돌이 검객: 쌍검, 짙은 청록 겉옷 + 붉은 망토
     model: 'Rogue', show: ['Rogue_Cape'], extra: [['Knight', '1H_Sword', 'handslotr'], ['Knight', '1H_Sword_Offhand', 'handslotl']], height: .98,

@@ -85,7 +85,21 @@ function handBell() { // 종지기 손종: 청동 종 + 손잡이 + 보랏빛 �
   const rb = new THREE.Mesh(new THREE.PlaneGeometry(.08, .5), new THREE.MeshStandardMaterial({ color: 0xb08ae0, side: THREE.DoubleSide })); rb.position.set(.08, .1, 0); rb.rotation.z = .3; g.add(rb);
   return g;
 }
+// Meshy 3D 주인공(2026-12-06): 뼈대 넣은 모델 + 동작 파일마다 한 동작. 파일은 models/meshy/<key>/ (저장소 밖, project-files/5raksil-sky/meshy-원본 에 원본)
+async function buildMeshy(key) {
+  const H = HEROES[key], dir = 'models/meshy/' + key + '/', gl = await load(dir + 'rig.glb'), root = skClone(gl.scene), clips = [];
+  const hip = root.getObjectByName('Hips'), h0 = hip ? hip.position.clone() : null;
+  for (const [nm, f] of Object.entries(H.mclips)) { const a = await load(dir + f + '.glb'); const c = a.animations[0].clone(); c.name = nm; clips.push(c);
+    for (const t of c.tracks) if (h0 && t.name === 'Hips.position') { const v = t.values = t.values.slice(); for (let i = 0; i < v.length; i += 3) { v[i] = h0.x; v[i + 2] = h0.z; } } } // 제자리 동작: 엉덩이 앞뒤·옆 이동은 지우고(칸 밖으로 안 나가게) 높이만 남김
+  const meshes = []; root.traverse(m => { if (m.isMesh && !m.userData.ol) meshes.push(m); });
+  for (const m of meshes) { m.material = softRim(m.material, { rough: .5, metal: .2, color: H.mcol || 0xc4c8d0 }); outline(m, 1.03); m.userData.body = 1; }
+  const bone = nm => root.getObjectByName(nm), M = H.mount || {};
+  if (H.spear) { const s = spear(); outlineAll(s, 1.06); const w = new THREE.Group(); w.add(s); s.rotation.x = Math.PI; s.position.y = .35; const R = M.r || {}; w.position.fromArray(R.p || [0, 0, 0]); w.rotation.fromArray(R.r || [0, 0, 0]); w.scale.setScalar(R.s || 1); bone('RightHand').add(w); }
+  if (H.shield) { const src = (await load('Knight')).scene.getObjectByName(H.shield).clone(); src.visible = true; const sm = []; src.traverse(m => { if (m.isMesh && !m.userData.ol) sm.push(m); }); for (const m of sm) { m.material = softRim(m.material, { tint: '#d9b26a' }); outline(m, 1.035); } const w = new THREE.Group(); w.add(src); const Lm = M.l || {}; w.position.fromArray(Lm.p || [0, 0, 0]); w.rotation.fromArray(Lm.r || [0, 0, 0]); w.scale.setScalar(Lm.s || 1); bone(Lm.b || 'LeftHand').add(w); }
+  return { root, clips, H };
+}
 async function buildHero(key) {
+  if (HEROES[key] && HEROES[key].mclips) return buildMeshy(key);
   const H = HEROES[key] || NPCS[key], gl = await load(H.model), root = skClone(gl.scene);
   root.traverse(n => { if (WEAP.includes(n.name)) n.visible = (H.show || []).includes(n.name); });
   const slot = nm => { let s; root.traverse(n => { if (n.name === nm) s = n; }); return s; };
@@ -107,7 +121,7 @@ async function renderAnimated(build, frames, FR, cell, dirs) {
   const holder = new THREE.Group(); holder.add(root); scene.add(holder);
   const mixer = new THREE.AnimationMixer(root);
   const idle = clips.find(a => a.name === 'Idle'); mixer.clipAction(idle).play(); mixer.setTime(0); root.updateMatrixWorld(true);
-  const bb = new THREE.Box3(); root.traverse(n => { if (n.isSkinnedMesh && /_(Head|Body|Leg)/.test(n.name)) bb.expandByObject(n, true); });
+  const bb = new THREE.Box3(); root.traverse(n => { if (n.isSkinnedMesh && (n.userData.body || /_(Head|Body|Leg)/.test(n.name))) bb.expandByObject(n, true); });
   root.scale.setScalar((H.height || 1) / (bb.max.y - bb.min.y));
   const [CWp, CHp, AX, AY] = cell, cam = camFor(CWp, CHp, AX, AY), D = dirs || 8;
   const out = document.createElement('canvas'); out.width = FR.length * CWp; out.height = D * CHp; const o = out.getContext('2d'); o.imageSmoothingQuality = 'high';
@@ -124,6 +138,9 @@ async function renderAnimated(build, frames, FR, cell, dirs) {
 }
 const HCELL = [112, 120, 56, 100]; // 칸 w,h, 발 x,y (2배 px)
 window.renderHero = async k => (await renderAnimated(buildHero(k), HEROES[k].frames, HFRAMES, HCELL)).toDataURL('image/png');
+window.buildHeroDbg = buildHero; window.THREE = THREE; window.previewClips = async (k, names, n, dir) => { // 동작 고르기용: 동작마다 n장 한 줄
+  const b = await buildHero(k), fr = {}, FR = []; for (const nm of names) for (let i = 0; i < n; i++) { const id = nm + i; fr[id] = [nm, i / (n - 1) * .999]; FR.push(id); }
+  const out = document.createElement('canvas'), c = await renderAnimated(Promise.resolve(b), fr, FR, HCELL, 1); return c.toDataURL('image/png'); };
 window.renderHeads = async keys => { // 처음 화면용 정면 한 장씩(가벼움)
   const o = document.createElement('canvas'); o.width = keys.length * HCELL[0]; o.height = HCELL[1]; const g = o.getContext('2d');
   for (let i = 0; i < keys.length; i++) { const c = await renderAnimated(buildHero(keys[i]), HEROES[keys[i]].frames, ['idle0'], HCELL, 1); g.drawImage(c, i * HCELL[0], 0); }
