@@ -444,7 +444,11 @@ function talk(id, auto) { if (!G) return; if (auto && PANEL) return; openPanel('
 /* ---------- 처음 화면 ---------- */
 let TSEL = 'warden', STARTING = 0, TPICK = 0, DSURE = null;
 const HEADK = ['warden', 'drifter', 'windcaller', 'trapper', 'ringer'];
-function portrait(cls, w) { const c = document.createElement('canvas'), d = 2; c.width = w * d; c.height = w * 1.07 * d; const g = c.getContext('2d'); if (IM[cls]) g.drawImage(IM[cls], 0, 2 * HC[1], HC[0], HC[1], 0, 0, c.width, c.height); else if (IM.heads) g.drawImage(IM.heads, HEADK.indexOf(cls) * HC[0], 0, HC[0], HC[1], 0, 0, c.width, c.height); return c; }
+// 직업 초상: 컷인 일러스트(힉스필드)가 있으면 윗몸을 잘라 쓰고, 아직 안 받았으면 3D 그림 → 받으면 바꿈 (2026-12-06)
+function ciCrop(g, im, W, H, top) { const sw = im.naturalWidth * .82, sh = sw * H / W, sx = (im.naturalWidth - sw) / 2, sy = im.naturalHeight * (top || 0); g.clearRect(0, 0, W, H); g.drawImage(im, sx, sy, sw, Math.min(sh, im.naturalHeight - sy), 0, 0, W, Math.min(H, (im.naturalHeight - sy) * W / sw)); }
+function portrait(cls, w) { const c = document.createElement('canvas'), d = 2; c.width = w * d; c.height = w * 1.07 * d; const g = c.getContext('2d');
+  const ci = ciImg(cls); if (ci) { ciCrop(g, ci, c.width, c.height, .02); return c; } if (CI_HAS.has(cls)) CI_IM[cls].addEventListener('load', () => ciCrop(g, CI_IM[cls], c.width, c.height, .02), { once: true });
+  if (IM[cls]) g.drawImage(IM[cls], 0, 2 * HC[1], HC[0], HC[1], 0, 0, c.width, c.height); else if (IM.heads) g.drawImage(IM.heads, HEADK.indexOf(cls) * HC[0], 0, HC[0], HC[1], 0, 0, c.width, c.height); return c; }
 let PULLED = 0;
 function title() {
   PANEL = 'title'; panel.hidden = false; ov.classList.remove('play');
