@@ -169,7 +169,9 @@ Press M or TAB to open the whole chapter map. It shows you, quest goals, foe pac
 
 ### Dark Hollow (dungeon)
 Each chapter has one **Dark Hollow** on the island farthest from town. The sign above it shows the recommended level (1 above that island's foes: about 7 in ch1, 20 in ch2, 30 in ch3, 39 in ch4, 48 in ch5, 56 in ch6, 63 in ch7). Stand at the mouth for 1.2 seconds to open the curse picker.
-- **Curses**: pick 0-3 of Volatile foes (fallen foes explode after 0.7s), Elite swarm (an elite in almost every pack) and Raging hollow (foe damage +25%, speed +20%). Each adds +40% item find and +1 item level; all three add an extra Legendary.
+- **Curses**: pick 0-5 of Volatile foes (fallen foes explode after 0.7s), Elite swarm (an elite in almost every pack), Raging hollow (foe damage +25%, speed +20%), Swift foes (speed +35%) and Horde (3 more foes per wave). Each adds +40% item find and +1 item level; three or more add an extra Legendary.
+- **Depth**: clearing all 3 floors opens the next depth (up to 10). Pick it with Shallower/Deeper in the window. Each depth adds foe level +2, life +15% and item find +30%. From Depth 3 you get **Abyss Runes**, which drop only here (2 from Depth 6); from Depth 5 a 30% Legendary; Depth 10 always gives one.
+- **Abyss rune words**: Hollowheart (weapon, Abyss·Fire·Abyss, Lv 20), Shade (armor, Abyss·Iron, Lv 10), Whisper (jewelry, Abyss·Star, Lv 10).
 - Inside, colors turn to cold faded stone and the screen edges darken. A low drone hums, and fallen foes leave dark stains. There are 3 floors; survive 3 waves on each and a violet pillar appears. Deeper floors are tougher with more elites, and a big, tough **Hollow Warden** (2.5× life) waits at the end of floor 3.
 - Each floor gives gold and gear; clearing it gives **2 Famed-or-better items**, 2 runes and a 15% chance of a very rare Tempest Rune. Loot left on the floor is collected when you step into the pillar.
 - A cleared hollow reopens after 8 minutes. If you fall, you return to the chapter and lose nothing.
