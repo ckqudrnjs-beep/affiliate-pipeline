@@ -209,6 +209,8 @@ With no item selected, the bag shows "Auto-sell". It cycles Off → Common → C
 ## The seven chapters and the difficulty tiers
 The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. Village buildings differ in every chapter.
 
+Each chapter has its own **background music** (a warm pentatonic tune on Dandelion Isle, a bright major key in the Rusty Windmill Isles, a tense scale in the Thunder Nest, and so on). Skies always stay daytime; each chapter adds its own sunbeams and drifting bits (pollen, windmill leaves, sea mist, upside-down leaves, sparks, sand dust, wind streaks). Muting sound (≡ menu) also mutes the music.
+
 Seeing the ending unlocks the next difficulty tier, and beating the Chapter 7 boss on a tier unlocks the one after it. Enemies get much tougher, and in exchange experience, gold and the chance of good gear all go up.
 
 | Difficulty | Enemy life | Enemy damage | XP | Gold |
