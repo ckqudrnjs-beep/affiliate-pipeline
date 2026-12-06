@@ -3734,10 +3734,47 @@
     }, { passive: false });
     mFireBtn.addEventListener("touchend", e => {
       for (const t of e.changedTouches) {
-        if (t.identifier === fireTouchId) { fireTouchId = null; mouseDown = false; }
+        if (t.identifier === fireTouchId) { fireTouchId = null; mouseDown = fire2TouchId != null; }
       }
     });
-    mFireBtn.addEventListener("touchcancel", () => { fireTouchId = null; mouseDown = false; });
+    mFireBtn.addEventListener("touchcancel", () => { fireTouchId = null; mouseDown = fire2TouchId != null; });
+
+    // 12/6 왼손 발사: 누르면 쏘고, 누른 채 끌면 스틱처럼 그쪽으로 이동(왼손이 스틱을 떠나도 움직일 수 있게)
+    let fire2TouchId = null, fire2Start = { x: 0, y: 0 };
+    const mFire2 = document.getElementById("m-btn-fire2");
+    if (mFire2) {
+      mFire2.addEventListener("touchstart", e => {
+        e.preventDefault();
+        const t = e.changedTouches[0];
+        fire2TouchId = t.identifier; usedTouch = true;
+        fire2Start = { x: t.clientX, y: t.clientY };
+        mouseDown = true;
+        firePlayerWeapon();
+      }, { passive: false });
+      mFire2.addEventListener("touchmove", e => {
+        e.preventDefault();
+        if (joyTouchId != null) return;   // 스틱을 따로 쓰고 있으면 스틱이 우선
+        for (const t of e.changedTouches) {
+          if (t.identifier !== fire2TouchId) continue;
+          const maxR = 46;
+          let dx = t.clientX - fire2Start.x, dy = t.clientY - fire2Start.y;
+          const d = Math.hypot(dx, dy);
+          if (d < 10) { joyVec.x = 0; joyVec.y = 0; continue; }
+          if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
+          joyVec.x = dx / maxR; joyVec.y = dy / maxR;
+        }
+      }, { passive: false });
+      const endFire2 = e => {
+        for (const t of (e.changedTouches || [])) {
+          if (t.identifier !== fire2TouchId) continue;
+          fire2TouchId = null;
+          mouseDown = fireTouchId != null;
+          if (joyTouchId == null) { joyVec.x = 0; joyVec.y = 0; }
+        }
+      };
+      mFire2.addEventListener("touchend", endFire2);
+      mFire2.addEventListener("touchcancel", endFire2);
+    }
 
     document.getElementById("m-btn-jump").addEventListener("touchstart", e => { e.preventDefault(); triggerJump(); }, { passive: false });
     document.getElementById("m-btn-dash").addEventListener("touchstart", e => { e.preventDefault(); triggerSlide(); }, { passive: false });

@@ -972,3 +972,7 @@ body.nd-mobile #m-btn-crouch.on { background: rgba(56,189,248,0.55); border-colo
 body.nd-mobile #m-btn-ads { left: 124px; bottom: 26px; width: 58px; height: 58px; }
 body.nd-mobile .w-slot .ws-k { display: none; }
 body.nd-mobile .w-slot .ws-name { font-size: 0.46rem; }
+
+/* 12/6 BK '오른손으로 시점+발사 같이 하기 어렵다': 스틱 위 왼손 발사(누른 채 끌면 이동). 오른쪽 발사는 그대로 */
+#m-btn-fire2 { display: none; }
+body.nd-mobile #m-btn-fire2 { display: grid; place-items: center; left: 30px; bottom: 150px; width: 72px; height: 72px; background: rgba(251, 73, 102, 0.45); border-color: rgba(253, 164, 175, 0.9); }
