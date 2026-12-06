@@ -1,8 +1,8 @@
 // 끊어진 하늘 스프라이트 정의. 프레임 순서는 static/js/sky.js 의 SPR 과 같아야 한다.
-export const HFRAMES = ['idle0', 'idle1', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'atk0', 'atk1', 'atk2', 'atk3', 'cast0', 'cast1', 'cast2', 'hurt', 'dodge', 'die0', 'die1'];
+export const HFRAMES = ['idle0', 'idle1', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'atk0', 'atk1', 'atk2', 'atk3', 'cast0', 'cast1', 'cast2', 'hurt', 'dodge', 'die0', 'die1', 'idle2', 'idle3', 'run6', 'run7']; // 뒤 4칸은 2026-12-06 추가(앞 번호 유지)
 const base = (idle, atk, cast) => ({
-  idle0: [idle, .2], idle1: [idle, .7],
-  run0: ['Running_A', 0], run1: ['Running_A', 1 / 6], run2: ['Running_A', 2 / 6], run3: ['Running_A', 3 / 6], run4: ['Running_A', 4 / 6], run5: ['Running_A', 5 / 6],
+  idle0: [idle, .2], idle1: [idle, .7], idle2: [idle, .45], idle3: [idle, .95],
+  run0: ['Running_A', 0], run1: ['Running_A', 1 / 8], run2: ['Running_A', 2 / 8], run3: ['Running_A', 3 / 8], run4: ['Running_A', 4 / 8], run5: ['Running_A', 5 / 8], run6: ['Running_A', 6 / 8], run7: ['Running_A', 7 / 8],
   atk0: [atk[0], atk[1]], atk1: [atk[0], atk[2]], atk2: [atk[0], atk[3]], atk3: [atk[0], atk[4]],
   cast0: [cast[0], cast[1]], cast1: [cast[0], cast[2]], cast2: [cast[0], cast[3]],
   hurt: ['Hit_A', .35], dodge: ['Dodge_Forward', .35], die0: ['Death_A', .4], die1: ['Death_A', .98],
@@ -35,7 +35,7 @@ export const HEROES = {
     frames: base('Idle', ['Spellcast_Shoot', .1, .3, .48, .7], ['Spellcast_Raise', .25, .55, .85]),
   },
 };
-const npcF = a => ({ idle0: [a, .2], idle1: [a, .7] });
+const npcF = a => ({ idle0: [a, .2], idle1: [a, .45], idle2: [a, .7], idle3: [a, .95] });
 export const NPCS = { // 마을 사람: 정면(아래쪽) 1방향, 대기 2장
   chief: { model: 'Barbarian', show: ['Barbarian_Cape'], height: 1.0, tint: { Barbarian_Body: '#b8a27a', Barbarian_Cape: '#6a8a4a', Barbarian_LegLeft: '#6a5a48', Barbarian_LegRight: '#6a5a48', Barbarian_ArmLeft: '#c8b090', Barbarian_ArmRight: '#c8b090' }, frames: npcF('Idle') },
   smith: { model: 'Barbarian', show: ['1H_Axe'], height: 1.02, tint: { Barbarian_Body: '#8a5a3a', Barbarian_LegLeft: '#4a3a2a', Barbarian_LegRight: '#4a3a2a' }, frames: npcF('Idle') },
