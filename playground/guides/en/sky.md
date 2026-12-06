@@ -39,6 +39,22 @@ Each level gives you 5 points to spend however you like. This is what one point 
 
 Whatever class you pick, don't starve Vitality on the way through the first seven chapters. When a chapter boss keeps flattening you, a few points of Vitality usually help more than a gear upgrade does.
 
+## What makes fights fun
+- **Three-hit finisher**: every third basic attack is a big class move. Warden: a long piercing thrust. Drifter: a spinning slash all around. Windcaller: a big piercing gust. Trapper: a three-way arrow spread. Ringer: a ground quake that briefly stuns. Pause for more than 1.2 seconds and the count restarts.
+- **Execute**: a foe hit by a basic attack below 12% life falls at once (not bosses or Nestkeepers).
+- **Roll and counter**: your first attack within 0.8 seconds of a roll deals 1.8× damage.
+- **Kill streak**: kills within 2.5 seconds of each other chain up. At 5, 10, 20, 30, 50 and 100 gold drops, and a 10-streak triggers **Wind Frenzy** for 8 seconds (attack speed +30%, damage +15%).
+- **Clean sweep**: wipe out a pack of 3+ within 10 seconds of the first kill and a gold pouch drops.
+- **Pack traits**: each new pack has a 60% chance of a trait, shown by the ring color under its feet.
+  - Exploding pack (orange): each one bursts 0.7 seconds after it falls. Step away, or lure other foes into the blast.
+  - Treasure carriers (yellow): one of them carries gold and gear.
+  - Giant leader pack (pink): one big, tough foe that gives 3× XP and always drops gear.
+  - Swift pack (sky blue): faster and a little weaker, with extra gold.
+- **Wind shrines**: touch a stone pillar in the fields for a 40-second boost (Gale: attack speed +40%, Fury: damage +30%, Windpath: move speed +30%, Lifespring: full life plus healing on every kill). Shrines relight after 3 minutes.
+- **Wind barrels**: hit a star-marked barrel and it explodes, dealing heavy damage around it. It comes back after 90 seconds.
+- **Challenge spots (★)**: step on a star in the fields to start a short challenge: Target Smash (7 targets in 14 seconds), Wind Orb Dash (10 orbs in 15 seconds) or Hold the Circle (20 seconds inside the ring). Clear it for gold, gear and XP; the spot is ready again after 2 minutes.
+- **Golden Pouch**: now and then a golden foe appears and runs away. Catch it within 12 seconds for a shower of gold and a guaranteed piece of gear.
+
 ## Skill tree and capstones
 
 Each class has three branches. In every branch, four small nodes sit between the two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
@@ -114,6 +130,19 @@ The table points to a simple routine:
 Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls 3 to 4 random options, and Legendary items are unique pieces with their own story. Every class is guaranteed its first Famed piece: the ring from the storyteller's Fluffling Trouble quest (defeat 15 Flufflings). Good drops are unidentified until you identify them, either with an Appraisal Note or by paying 15G per item to the storyteller in town. Sometimes an item comes out Blessed (base stats +1) or Cursed (base stats −1, and you can't take it off until you purify it with Clear Spring Water). If you suspect a curse, identify first and equip second.
 
 Gear you keep wearing unlocks a hidden option after you defeat enough enemies in it, and the forge can reroll one random option for gold. In the long run, picking one weapon you like and growing it is the surest way to get strong. When your bag fills up with junk, the forge's bulk salvage and the 🔒 lock let you clear it out without losing the pieces you want to keep.
+
+### Drop odds
+Each piece of gear that drops rolls its rarity once. Item find raises every non-Common tier, up to a cap per tier. The bottom of the Sky Codex (K) shows your current odds.
+
+| Rarity | Base | Item find +150% | Cap |
+|---|---|---|---|
+| Legendary (orange) | 0.5% | 1.25% | 2.5% |
+| Set (green) | 1.5% | 3.75% | 6% |
+| Famed (yellow) | 6% | 15% | 20% |
+| Refined (blue) | 27% | 36% | 45% |
+| Common (white) | the rest (65%) | the rest (44%) | - |
+
+Legendary items start at item level 8 and Set items at 3; below that the roll becomes Famed. Item types use fixed shares at every level: weapon 20%, off-hand 10%, helm 8%, top 8%, bottoms 7%, gloves 6%, boots 6%, ring 6%, sail 6%, lining 5%, cloak 5%, belt 5%, amulet 4%, earring 4%. Weapons and off-hands are for your own class 75% of the time. Gear drop chance: normal foe 10% (raised by item find), elite 1–2 pieces, Nestkeeper 2, boss 3.
 
 ## The seven chapters and the difficulty tiers
 The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. Village buildings differ in every chapter.
