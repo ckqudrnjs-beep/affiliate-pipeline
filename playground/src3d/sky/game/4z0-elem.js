@@ -12,7 +12,7 @@ const elCh = () => { const ch = G.Wd ? G.Wd.ch : 1; return ch === 8 ? (G.P.roam 
 function elRes(m, e) { let r = (EL_RES[elCh()] || {})[e] || 0; if (m.er === e) r += 40; return Math.max(-50, Math.min(75, r)); }
 function elDmg(m, sk, dmg, o) { const P = G.P, e = elOf(P, sk, o), r = elRes(m, e), k = (1 + ((P.ed && P.ed[e]) || 0) / 100) * (1 - r / 100);
   if ((r <= -15 || r >= 30) && (!m.elT || G.t - m.elT > 1.6)) { m.elT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.5, t: 0, s: r < 0 ? `${ELEM[e][0]} 약점!` : `${ELEM[e][0]}에 강해요`, c: r < 0 ? '#ffb347' : '#a8a8b8', pop: 1 }); }
-  return Math.max(1, Math.round(dmg * k)); }
+  return Math.max(1, Math.round(dmg * k * bossShield(m))); }
 // 정예 가운데 30%는 한 속성에 더 강해요(+40%). 발밑에 그 속성 빛 점.
 function elPack(pk) { for (const m of pk.mobs) if (m.elite && Math.random() < .3) m.er = pick(Object.keys(ELEM)); }
 // 장에 들어서면 한 번 알려 줘요

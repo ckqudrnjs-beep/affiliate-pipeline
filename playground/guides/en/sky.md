@@ -62,6 +62,7 @@ Whatever class you pick, don't starve Vitality on the way through the first seve
 - **Howl**: a foe that screams when hit makes nearby foes faster for 4 seconds.
 - **New elites**: Splitting (light green) splits into two small foes when it falls. Ember-clad (orange) leaves fire on the ground for 3.5 seconds.
 - **Boss phases**: below half life a boss calls adds and speeds up. Below a quarter it fires a ring of wind shots every 5 seconds.
+- **Chapter boss signatures**: every chapter boss has a move only it uses; below a quarter life (phase 3) it uses it more often and the arena changes. A warning circle shows first, and standing in the colored puddles it leaves hurts. Ch1 Seed Storm (seeds land around you one by one) · Ch2 Spinning Sails (a line of blades, two in phase 3) · Ch3 Anchor Drop (big circle, water lingers) · Ch4 Root Line (a line of roots toward you) · Ch5 Lightning Rods (while three rods stand the boss takes 75% less damage, so break them first) · Ch6 Water Spouts (in phase 3 the arena edge crumbles, so get to the middle) · Ch7 First Wind Shove (shoves you far away if you are close).
 
 ## Linked synergies
 Besides +3.5% damage per point in other skills of the same branch, every class has **3 links that cross branches**: points you put into the first skill grow one property of the second (gear bonuses don't count). The skill window shows them as ⇠ (receives) and ⇢ (gives).
