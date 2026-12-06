@@ -2041,14 +2041,15 @@ window.GAME_ASSETS = (() => {
       { k: "av_h", kn: "모자", items: [{ id: "none", n: "없음", p: 0 }] },
       { k: "av_f", kn: "얼굴", items: [{ id: "none", n: "없음", p: 0 }] },
       { k: "av_b", kn: "등", items: [{ id: "none", n: "없음", p: 0 }] },
-      { k: "av_a", kn: "소품 색", items: [{ id: "black", n: "검정", v: "#2c3038", p: 0 }] }
+      { k: "av_a", kn: "소품 색", items: [{ id: "black", n: "검정", v: "#2c3038", p: 0 }] },
+      { k: "av_e", kn: "표정", items: [{ id: "none", n: "없음", p: 0 }] }
     ]
   };
   let AVATAR_LOADING = null;
   function loadAvatarList() {
     if (AVATAR_LOADING) return AVATAR_LOADING;
     AVATAR_LOADING = fetch("avatar.json", { cache: "no-cache" }).then(r => r.json()).then(d => {
-      if (d && Array.isArray(d.slots) && d.slots.length === 5) AVATAR.slots = d.slots;
+      if (d && Array.isArray(d.slots) && d.slots.length >= 5) AVATAR.slots = d.slots;
       return AVATAR;
     }).catch(() => AVATAR);
     return AVATAR_LOADING;
@@ -2070,13 +2071,59 @@ window.GAME_ASSETS = (() => {
     headset: { n: "hat_headset", w: 0.215, y1: 1.858, z: -0.005 },
     radio: { n: "back_radio", h: 0.38, yc: 1.24, zf: -0.06, back: true }
   };
+  // 12/6 BK '얼굴 표정': 민얼굴 머리 앞에 2D 얼굴 그림(로블록스식). state: normal / hurt(맞음) / dead(쓰러짐)
+  const FACE_TEX = {};
+  function faceTexture(id, state, ink) {
+    const key = `${id}_${state}_${ink}`;
+    if (FACE_TEX[key]) return FACE_TEX[key];
+    const c = document.createElement("canvas"); c.width = c.height = 256;
+    const g = c.getContext("2d");
+    g.strokeStyle = g.fillStyle = ink; g.lineCap = g.lineJoin = "round"; g.lineWidth = 17;
+    const EY = 106, EX = 58, MY = 174;   // 눈 높이, 눈 사이 반, 입 높이(그림 가운데 128)
+    const dot = (x, y, r = 19) => { g.beginPath(); g.ellipse(x, y, r * 0.8, r, 0, 0, Math.PI * 2); g.fill(); };
+    const line = (pts) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.stroke(); };
+    const arc = (x, y, r, a0, a1) => { g.beginPath(); g.arc(x, y, r, a0, a1); g.stroke(); };
+    const L = 128 - EX, R = 128 + EX;
+    if (state === "dead") {
+      for (const x of [L, R]) { line([x - 13, EY - 13, x + 13, EY + 13]); line([x + 13, EY - 13, x - 13, EY + 13]); }
+      line([108, MY + 4, 128, MY - 4, 148, MY + 4]);
+    } else if (state === "hurt") {
+      line([L - 14, EY - 10, L + 12, EY, L - 14, EY + 10]); line([R + 14, EY - 10, R - 12, EY, R + 14, EY + 10]);
+      g.beginPath(); g.ellipse(128, MY + 2, 16, 12, 0, 0, Math.PI * 2); g.fill();
+    } else {
+      const eyes = {
+        smile: () => { dot(L, EY); dot(R, EY); }, calm: () => { dot(L, EY); dot(R, EY); }, grin: () => { dot(L, EY); dot(R, EY); },
+        happy: () => { arc(L, EY + 8, 16, Math.PI * 1.1, Math.PI * 1.9); arc(R, EY + 8, 16, Math.PI * 1.1, Math.PI * 1.9); },
+        angry: () => { dot(L, EY + 4, 11); dot(R, EY + 4, 11); line([L - 20, EY - 24, L + 16, EY - 10]); line([R + 20, EY - 24, R - 16, EY - 10]); },
+        cool: () => { line([L - 18, EY, L + 16, EY]); line([R - 16, EY, R + 18, EY]); line([L - 16, EY - 20, L + 14, EY - 18]); },
+        wink: () => { dot(L, EY); arc(R, EY + 8, 16, Math.PI * 1.1, Math.PI * 1.9); },
+        cat: () => { dot(L, EY); dot(R, EY); },
+        star: () => { for (const x of [L, R]) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 9 : 22; g.lineTo(x + Math.cos(a) * r, EY + Math.sin(a) * r); } g.closePath(); g.fill(); } }
+      };
+      const mouth = {
+        smile: () => arc(128, MY - 22, 26, Math.PI * 0.2, Math.PI * 0.8),
+        calm: () => line([110, MY, 146, MY]),
+        grin: () => { g.beginPath(); g.moveTo(100, MY - 8); g.quadraticCurveTo(128, MY + 30, 156, MY - 8); g.closePath(); g.fill(); },
+        happy: () => arc(128, MY - 22, 26, Math.PI * 0.2, Math.PI * 0.8),
+        angry: () => arc(128, MY + 20, 22, Math.PI * 1.25, Math.PI * 1.75),
+        cool: () => line([108, MY + 2, 130, MY + 2, 150, MY - 8]),
+        wink: () => arc(128, MY - 22, 26, Math.PI * 0.2, Math.PI * 0.8),
+        cat: () => { arc(116, MY - 4, 12, Math.PI * 0.05, Math.PI * 0.95); arc(140, MY - 4, 12, Math.PI * 0.05, Math.PI * 0.95); },
+        star: () => { g.beginPath(); g.moveTo(104, MY - 10); g.quadraticCurveTo(128, MY + 28, 152, MY - 10); g.closePath(); g.fill(); }
+      };
+      (eyes[id] || eyes.smile)(); (mouth[id] || mouth.smile)();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return (FACE_TEX[key] = t);
+  }
   const LEGACY_SKIN = { ninja: "0.0.0.0.0", vanguard: "1.0.0.0.0", phantom: "2.0.0.0.0" };
   function parseAvatar(v) {
     if (LEGACY_SKIN[v]) v = LEGACY_SKIN[v];
     const p = String(v || "").split(".").map(n => parseInt(n, 10));
     const idx = AVATAR.slots.map((sl, i) => (Number.isInteger(p[i]) && p[i] >= 0 && p[i] < sl.items.length ? p[i] : 0));
     const it = idx.map((n, i) => AVATAR.slots[i].items[n]);
-    return { idx, items: it, c: it[0], h: it[1], f: it[2], b: it[3], a: it[4], str: idx.join(".") };
+    return { idx, items: it, c: it[0], h: it[1], f: it[2], b: it[3], a: it[4], e: it[5], str: idx.join(".") };
   }
 
   // 소품: 쉬어 있는 자세(기본 자세)의 세계 좌표로 만든 뒤 뼈에 붙임(뼈를 따라 움직임)
@@ -2184,7 +2231,23 @@ window.GAME_ASSETS = (() => {
       put(getGeo("av_cape", () => new THREE.CylinderGeometry(0.15, 0.21, 0.66, 18, 1, true, Math.PI - 0.95, 1.9)), capeMat, 0, 1.11, -0.035, 1, 1, 1, 0, 0, 0, chest);
       put(box, capeMat, 0, 1.43, -0.16, 0.3, 0.03, 0.06, 0, 0, 0, chest);
     }
+    // 표정: 머리 앞쪽을 감싸는 얇은 곡면에 얼굴 그림(투명 바탕). 밝은 몸엔 검은 선, 어두운 몸엔 흰 선
+    let faceCtl = null;
+    if (av.e && av.e.id !== "none") {
+      const hx = parseInt(String(av.c.v || "#3b4048").slice(1), 16);
+      const lum = (((hx >> 16) & 255) * 0.3 + ((hx >> 8) & 255) * 0.59 + (hx & 255) * 0.11) / 255;
+      const ink = lum > 0.5 ? "#15181f" : "#f4f6f8";
+      const fm = new THREE.MeshBasicMaterial({ map: faceTexture(av.e.id, "normal", ink), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+      const geo = getGeo("av_face", () => new THREE.SphereGeometry(1, 20, 14, Math.PI / 2 - 0.95, 1.9, 0.95, 1.3));
+      const m = new THREE.Mesh(geo, fm);
+      m.position.set(0, 1.682, -0.012); m.scale.set(0.092, 0.135, 0.134);
+      m.renderOrder = 2;
+      parts.push([m, head]);
+      let cur = "normal";
+      faceCtl = { set(st) { if (st === cur) return; cur = st; fm.map = faceTexture(av.e.id, st, ink); fm.needsUpdate = true; } };
+    }
     for (const [m, bone] of parts) { model.add(m); m.updateMatrixWorld(true); bone.attach(m); }
+    return faceCtl;
   }
 
   let CHAR_GLTF = null;
@@ -2234,7 +2297,8 @@ window.GAME_ASSETS = (() => {
       obj.castShadow = true;
       obj.material = /joint/i.test(obj.material?.name || "") ? jointMat : mainMat;
     });
-    if (av) addAvatarParts(model, av);
+    const face = av ? addAvatarParts(model, av) : null;
+    let faceT = 0;
 
     const ring = new THREE.Mesh(
       getGeo("rig_ring", () => new THREE.RingGeometry(0.42, 0.56, 20)),
@@ -2288,6 +2352,7 @@ window.GAME_ASSETS = (() => {
     function playHit() {
       if (!hitAct || dead) return;
       hitAct.reset(); hitAct.setEffectiveWeight(0.7); hitAct.fadeIn(0.04).play();
+      if (face) { face.set("hurt"); faceT = 0.6; }
       hitAct.fadeOut(0.3);
     }
     function playDeath() {
@@ -2295,6 +2360,7 @@ window.GAME_ASSETS = (() => {
       dead = true;
       for (const k of ["idle", "walk", "run", "crouch", "crouchWalk", "jump"]) actions[k]?.fadeOut(0.15);
       deathAct.reset().fadeIn(0.12).play();
+      if (face) face.set("dead");
       weaponAnchor.visible = false;
       return true;
     }
@@ -2337,6 +2403,7 @@ window.GAME_ASSETS = (() => {
     let holdW = 1;
     function postAnimate(dt, gunVisible, kick) {
       if (dead) { weaponAnchor.visible = false; return; }
+      if (faceT > 0 && (faceT -= dt) <= 0 && face) face.set("normal");
       holdW += ((gunVisible ? 1 : 0) - holdW) * Math.min(1, dt * 10);
       if (holdW > 0.01) for (const [b, q] of armPose) b.quaternion.slerp(q, holdW);
       if (handR) {
