@@ -41,6 +41,16 @@ class PlaygroundTest(unittest.TestCase):
             if g.get("ranked"):
                 self.assertIn(f"{g['slug']}:", js)
 
+    def test_score_rows_per_person_and_cache_purge(self):
+        # 2026-12-06 BK '기록 저장·순위 반영이 안 된다': 같은 IP 여러 사람이 한 줄을 같이 쓰던 문제, 최근 7일 순위 2분 캐시 문제
+        js = (ROOT / "playground" / "functions" / "api" / "score.js").read_text(encoding="utf-8")
+        self.assertIn('${ip}|${game}|${day}|${nick}|', js)  # 익명 = IP+별명
+        self.assertIn('"p" + ph.slice(0, 31)', js)  # 프로필 = 프로필 열쇠
+        mw = (ROOT / "playground" / "functions" / "api" / "_middleware.js").read_text(encoding="utf-8")
+        self.assertIn('caches.default.delete', mw)
+        self.assertIn('"&week=1"', mw)
+        self.assertIn("const k=await post(score);if(k)try{localStorage.setItem('nr_best_'", pg.RANK_JS)
+
     def test_future_questions_hidden(self):
         with tempfile.TemporaryDirectory() as d:
             r = pg.build(Path(d), upto=date(2026, 11, 12))
