@@ -561,7 +561,7 @@ function calc(P) {
   const C = CLASSES[P.cls], m = { ac: 0 };
   for (const s in P.eq) if (P.eq[s]) itemMods(P.eq[s], m);
   const sc = setCount(P); for (const k in sc) for (const [n, fx] of SETS[k].bonus) if (sc[k] >= n) for (const [a, v] of fx) m[a] = (m[a] || 0) + v;
-  boardMods(P, m);
+  boardMods(P, m); treeMods(P, m); treeIntro(P);
   const st = {}; for (const [k] of STATS) st[k] = C.stat[k] + (P.sp[k] || 0) + (m[k] || 0);
   const S = P.st = st;
   P.mhp = Math.round(30 + S.vit * 4 + P.lv * 6 + (m.hp || 0));
@@ -576,6 +576,7 @@ function calc(P) {
   P.blk = P.cls === 'warden' ? (m.blk || 0) + S.agi * .1 : (m.blk || 0);
   P.res = m.res || 0; P.thorn = m.thorn || 0; P.kbm = 1 + (m.kb || 0) / 100; P.lifek = m.lifek || 0; P.windk = m.windk || 0; P.xpm = 1 + (m.xp || 0) / 100; P.find = m.find || 0;
   P.skb = [m.sk0 || 0, m.sk1 || 0, m.sk2 || 0];
+  P.brd = [m.brd0 || 0, m.brd1 || 0, m.brd2 || 0]; P.bcd = [m.bcd0 || 0, m.bcd1 || 0, m.bcd2 || 0]; // 스킬트리(4q-tree.js)
   P.sail = m.sail || [2.4, 1.6];
   P.hp = Math.min(P.hp == null ? P.mhp : P.hp, P.mhp); P.wind = Math.min(P.wind == null ? P.mwind : P.wind, P.mwind);
 }
@@ -637,7 +638,7 @@ function startGame(S) {
   dailyStart(); spawnAll(); restNote(S); if (Wd.ch === 1 && !S.q.q1 || Wd.ch === 2 && !S.q.q8 || Wd.ch === 3 && !S.q.q13 || CHX[Wd.ch] && Wd.ch < 8 && !S.q[CHX[Wd.ch].qid[0]]) setTimeout(() => talk('chief', true), 2100); boardCheck();
   return G;
 }
-function snap() { const P = G.P, S = {}; for (const k of ['v', 'ch', 'cls', 'seed', 'lv', 'xp', 'sp', 'pts', 'skp', 'sk', 'fork', 'fork2', 'slots', 'eq', 'inv', 'gold', 'q', 'flags', 'board', 'shd', 'kills', 'rested', 'play', 'codex', 'daily', 'errand', 'shopD', 'stash', 'diff', 'roam', 'lost', 'lostX']) S[k] = P[k]; S.t = Date.now(); S.uid = UID; S.lang = LANG; return S; }
+function snap() { const P = G.P, S = {}; for (const k of ['v', 'ch', 'cls', 'seed', 'lv', 'xp', 'sp', 'pts', 'skp', 'sk', 'tree', 'fork', 'fork2', 'slots', 'eq', 'inv', 'gold', 'q', 'flags', 'board', 'shd', 'kills', 'rested', 'play', 'codex', 'daily', 'errand', 'shopD', 'stash', 'diff', 'roam', 'lost', 'lostX']) S[k] = P[k]; S.t = Date.now(); S.uid = UID; S.lang = LANG; return S; }
 function save() { if (!G) return; const P = G.P, S = snap();
   try { localStorage.setItem('sky_' + P.cls, JSON.stringify(S)); G.saveBad = 0; } catch (e) { if (!G.saveBad) { G.saveBad = 1; say('⚠ 기록이 저장되지 않았어요. 브라우저 저장 공간을 확인해 주세요'); } } cloudQueue(S); }
 /* ---------- 서버에도 저장(5락실 프로필 복구 코드가 있을 때만) ---------- */
@@ -709,7 +710,7 @@ function physKnock(m, dt) {
 function rollDmg(P, m, mult) {
   const c = m.D.sz ? [P.dmg[2], P.dmg[3]] : [P.dmg[0], P.dmg[1]];
   let d = rnd(c[0], c[1] + .99) * (mult || 1) * (1 + P.dmgp / 100);
-  const crit = Math.random() * 100 < P.crit; if (crit) d *= 1.8; return [Math.max(1, Math.round(d)), crit];
+  const crit = Math.random() * 100 < P.crit; if (crit) d *= 1.8; const r = [Math.max(1, Math.round(d)), crit]; return SKNOW ? capHit(P, SKNOW, m, r) : r; // 스킬 피해면 끝판 칸 효과
 }
 function hitMob(m, dmg, crit, o) { G.fightT = G.t;
   if (m.hp <= 0 || m.fl) return; o = o || {};
@@ -818,16 +819,22 @@ function facingW(P) { if (P.aim) return P.aim; return dirW(P.dir); }
 function mobsIn(fn) { return G.mobs.filter(m => !m.dead && fn(m)); }
 function nearestMob(x, y, r, not) { let b = null, bd = r; for (const m of G.mobs) { if (m.dead || not && not.has(m)) continue; const d = hyp(m.x - x, m.y - y); if (d < bd) { bd = d; b = m; } } return b; }
 function aimAt(P, m) { if (!m) return; const dx = m.x - P.x, dy = m.y - P.y, l = hyp(dx, dy) || 1; P.aim = [dx / l, dy / l]; P.dir = w2dir(dx, dy); }
-function castSkill(i) {
+// 스킬로 생긴 화살·장판에 스킬을 적어 둠 → 끝판 칸(터짐·되감기)이 화살·장판 피해에도 걸리게
+function castSkill(i, echo) { const P = G.P, id = P.slots[i], s = id && id !== 'ult' && SKILLS[P.cls].find(x => x.id === id), a0 = G.areas.length, p0 = G.proj.length; const o = SKNOW; SKNOW = s || null; let r; try { r = castSkill0(i, echo); } finally { SKNOW = o; }
+  if (s) { for (let k = a0; k < G.areas.length; k++) G.areas[k].sk = G.areas[k].sk || s; for (let k = p0; k < G.proj.length; k++) G.proj[k].sk = G.proj[k].sk || s; } return r; }
+let SKNOW = null; // 지금 피해를 내는 스킬(끝판 칸용)
+const pHit = (o, m, r) => o && o.sk && o.k !== 'delay' ? capHit(G.P, o.sk, m, r) : r;
+function castSkill0(i, echo) { // echo: 끝판 칸 「메아리」로 한 번 더(바람·다시 쓰기 없이)
   const P = G.P, id = P.slots[i]; if (!id || P.dead) return; if (id === 'ult') return castUlt();
   const s = SKILLS[P.cls].find(x => x.id === id), lv = skLv(P, s); if (!lv) return;
   const f2 = f2Of(P, id), cost = s.cost * (f2 === 1 ? .75 : 1);
-  if ((P.cds[id] || 0) > 0) return; if (P.wind < cost) { say('바람이 모자라요', '#9fe4ff', 1); sfx('no'); return; }
-  P.wind -= cost; P.cds[id] = s.cd * (f2 === 0 ? 1.15 : f2 === 1 ? .65 : 1); (P.cdx || (P.cdx = {}))[id] = P.cds[id]; const fk = lv >= 5 ? P.fork[id] : null;
-  if (f2 === 0 && !s.m) { P.hp = Math.min(P.mhp, P.hp + P.mhp * .15); P.wind = Math.min(P.mwind, P.wind + 10); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .5, c: '#b6f0a0' }); }
+  if (!echo) { if ((P.cds[id] || 0) > 0) return; if (P.wind < cost) { say('바람이 모자라요', '#9fe4ff', 1); sfx('no'); return; } }
+  if (!echo) { P.wind -= cost; P.cds[id] = s.cd * (f2 === 0 ? 1.15 : f2 === 1 ? .65 : 1) * (1 - ((P.bcd && P.bcd[s.br]) || 0) / 100); (P.cdx || (P.cdx = {}))[id] = P.cds[id]; } const fk = lv >= 5 ? P.fork[id] : null;
+  if (!echo && f2 === 0 && !s.m) { P.hp = Math.min(P.mhp, P.hp + P.mhp * .15); P.wind = Math.min(P.mwind, P.wind + 10); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .5, c: '#b6f0a0' }); }
   const t = nearestMob(P.x, P.y, s.t === 'bolt' || s.t === 'twister' || s.t === 'chain' || s.t === 'mist' ? 8 : 3); if (t && !P.aimLock) aimAt(P, t);
-  const [fx, fy] = facingW(P), mult = s.m * (1 + s.ml * (lv - 1)) * synergy(P, s) * (f2 === 0 ? 1.4 : 1), D = (m, k) => rollDmg(P, m, mult * (k || 1));
+  const [fx, fy] = facingW(P), mult = s.m * (1 + s.ml * (lv - 1)) * synergy(P, s) * (f2 === 0 ? 1.4 : 1) * (1 + ((P.brd && P.brd[s.br]) || 0) / 100) * (echo ? .45 : 1), D = (m, k) => rollDmg(P, m, mult * (k || 1));
   P.an = ['buff', 'shout', 'flag', 'shield', 'mist', 'chain', 'twister'].includes(s.t) ? 'cast' : 'atk'; P.at = 0; P.atkDur = .38;
+  if (!echo && capOf(P, s.br) === 'echo') G.areas.push({ k: 'delay', t: -.35, fn: () => { if (!P.dead && P.slots[i] === id) castSkill(i, 1); } });
   if (!skSfx(s.id)) sfx(CSK[s.t] ? CSKS[s.t] || 'nova' : s.t); castGlyph(P, s); // 기술마다 따로 만든 소리(6b-sfx.js)
   if (CSK[s.t]) return CSK[s.t]({ P, s, id, lv, fk, t, fx, fy, mult, D });
   if (s.t === 'line') {
@@ -1032,20 +1039,20 @@ function projUpdate(p, dt) {
   p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
   if (p.k !== 'twister' && !ground(G.Wd, p.x, p.y) && !G.Wd.inb(Math.floor(p.x), Math.floor(p.y))) p.life = 0;
   const P = G.P;
-  if (p.k === 'twister') { p.tick -= dt; for (const m of mobsIn(m => hyp(m.x - p.x, m.y - p.y) < p.r + m.r)) { if (!m.D.big) move(m, (p.x - m.x) * dt * 2.5, (p.y - m.y) * dt * 2.5); } if (p.tick <= 0) { p.tick = .3; for (const m of mobsIn(m => hyp(m.x - p.x, m.y - p.y) < p.r * .8 + m.r)) { const [d, c] = rollDmg(P, m, p.mult); hitMob(m, d, c); } } return; }
-  for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (hyp(m.x - p.x, m.y - p.y) < m.r + .25) { p.hit.add(m); const [d, c] = rollDmg(P, m, p.mult); hitMob(m, d, c, { kb: p.k === 'wind' ? 1.5 : p.kb || 0, fx: p.x - p.vx, fy: p.y - p.vy, col: p.k === 'arrow' ? '#f0e0b0' : undefined }); G.fx.push({ k: 'pop', x: p.x, y: p.y, t: 0, life: .25, c: p.k === 'bolt' ? '#fff3a0' : p.k === 'arrow' ? '#f0e0b0' : '#dff4ff' }); if (!p.pierce) { p.life = 0; break; } } }
+  if (p.k === 'twister') { p.tick -= dt; for (const m of mobsIn(m => hyp(m.x - p.x, m.y - p.y) < p.r + m.r)) { if (!m.D.big) move(m, (p.x - m.x) * dt * 2.5, (p.y - m.y) * dt * 2.5); } if (p.tick <= 0) { p.tick = .3; for (const m of mobsIn(m => hyp(m.x - p.x, m.y - p.y) < p.r * .8 + m.r)) { const [d, c] = pHit(p, m, rollDmg(P, m, p.mult)); hitMob(m, d, c); } } return; }
+  for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (hyp(m.x - p.x, m.y - p.y) < m.r + .25) { p.hit.add(m); const [d, c] = pHit(p, m, rollDmg(P, m, p.mult)); hitMob(m, d, c, { kb: p.k === 'wind' ? 1.5 : p.kb || 0, fx: p.x - p.vx, fy: p.y - p.vy, col: p.k === 'arrow' ? '#f0e0b0' : undefined }); G.fx.push({ k: 'pop', x: p.x, y: p.y, t: 0, life: .25, c: p.k === 'bolt' ? '#fff3a0' : p.k === 'arrow' ? '#f0e0b0' : '#dff4ff' }); if (!p.pierce) { p.life = 0; break; } } }
 }
 function areaUpdate(a, dt) {
-  if (a.k === 'delay') { a.t += dt; if (a.t >= 0 && !a.done) { a.done = 1; a.fn(); } return; }
+  if (a.k === 'delay') { a.t += dt; if (a.t >= 0 && !a.done) { a.done = 1; const o = SKNOW; SKNOW = a.sk || null; try { a.fn(); } finally { SKNOW = o; } } return; }
   a.t += dt; const P = G.P;
   if (clsArea(a, dt)) return;
   if (a.k === 'flag') { a.tick -= dt; if (hyp(P.x - a.x, P.y - a.y) < a.r) { const k = a.fk === 1 ? 2 : 1; P.hp = Math.min(P.mhp, P.hp + P.mhp * .025 * k * dt); P.wind = Math.min(P.mwind, P.wind + 3 * k * dt); }
-    if (a.fk === 0 && a.tick <= 0) { a.tick = 2; G.fx.push({ k: 'ring', x: a.x, y: a.y, r: a.r, t: 0, life: .4, c: '#bfe8ff' }); for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r)) { const [d, c] = rollDmg(P, m, a.mult); hitMob(m, d, c, { kb: 5, fx: a.x, fy: a.y }); } } }
+    if (a.fk === 0 && a.tick <= 0) { a.tick = 2; G.fx.push({ k: 'ring', x: a.x, y: a.y, r: a.r, t: 0, life: .4, c: '#bfe8ff' }); for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r)) { const [d, c] = pHit(a, m, rollDmg(P, m, a.mult)); hitMob(m, d, c, { kb: 5, fx: a.x, fy: a.y }); } } }
   if (a.k === 'vortex') { a.tick -= dt; for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r + 1)) { if (m.D.big) continue; const dx = a.x - m.x, dy = a.y - m.y, d = hyp(dx, dy) || 1; move(m, dx / d * Math.min(d, 3.2 * dt), dy / d * Math.min(d, 3.2 * dt)); }
     if (Math.random() < .7) { const an = Math.random() * TAU, rr2 = a.r * rnd(.4, 1); G.parts.push({ k: 'leaf', x: a.x + Math.cos(an) * rr2, y: a.y + Math.sin(an) * rr2, z: rnd(5, 50), vx: -Math.sin(an) * 5, vy: Math.cos(an) * 5, vz: 80, t: 0, life: .6, c: pick(['#9ad86a', '#dff4ff', '#ffffff']), s: 3, rot: an }); }
-    if (a.tick <= 0) { a.tick = .3; for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r)) { const [d, c] = rollDmg(P, m, a.mult * .14); hitMob(m, d, c, { tick: 1 }); } }
+    if (a.tick <= 0) { a.tick = .3; for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r)) { const [d, c] = pHit(a, m, rollDmg(P, m, a.mult * .14)); hitMob(m, d, c, { tick: 1 }); } }
     if (a.t + dt >= a.life && !a.boom) { a.boom = 1; G.shake = 12; G.hitstop = .1; G.flash = .25; sfx('twister'); G.fx.push({ k: 'ring', x: a.x, y: a.y, r: a.r + 1, t: 0, life: .5, c: '#e8f6ff' }, { k: 'ring', x: a.x, y: a.y, r: a.r * .6, t: 0, life: .35, c: '#9fe4ff' });
-      for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r + .6)) { const [d, c] = rollDmg(P, m, a.mult); hitMob(m, d, c, { kb: 10, fx: a.x, fy: a.y, col: '#9fe4ff' }); } } }
+      for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r + .6)) { const [d, c] = pHit(a, m, rollDmg(P, m, a.mult)); hitMob(m, d, c, { kb: 10, fx: a.x, fy: a.y, col: '#9fe4ff' }); } } }
   if (a.k === 'mist' && a.fk === 1) { a.tick -= dt; if (a.tick <= 0) { a.tick = 1; for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r)) { const [d, c] = rollDmg(P, m, a.mult); hitMob(m, d, c); G.fx.push({ k: 'zap', x: a.x, y: a.y, x2: m.x, y2: m.y, t: 0, life: .2 }); } } }
 }
 // 땅에 떨어진 물건: 오래 두면 마을 창고의 「분실물」 칸으로 옮겨짐(가방이 차서 못 주운 게 땅에 쌓이면 화면이 느려짐 — 30레벨 이후 렉 원인, 11/16).
@@ -2211,6 +2218,59 @@ function wingHtml(P) { const own = wingsOwned(P), cur = wingNow(P);
   return `<h4>날개 <small style="color:#8a7458">겉모습만 바뀌어요</small></h4><div class="sk-acts" style="flex-wrap:wrap">` + WINGS.map((w, i) => own.includes(i) ? `<button class="sk-b${cur === i ? ' p' : ''}" data-a="wing" data-i="${i}">${w.n}</button>` : `<button class="sk-b" disabled title="${w.how}">🔒 ${w.how}</button>`).join('')
     + (cur >= 0 ? '<button class="sk-b" data-a="wing" data-i="-1">날개 접기</button>' : '') + '</div>'; }
 
+// 스킬트리(BK 12/6 '스킬트리 포함 영구적으로 반영되는 것들로 다양한 조합으로 게임 시간을 늘려줘').
+// 갈래마다: 스킬A → 칸 2개(갈래 단련·손놀림) → 스킬B → 칸 2개(직업 맛 능력) → 끝판 칸 1개.
+// 스킬 점수(P.skp) 하나를 같이 써서, 65레벨이 돼도 다 못 찍는다(스킬 60 + 칸 36 + 끝판 1). 끝판 칸은 세 갈래 중 하나만.
+const TFL = { warden: [['crit', 'aspd'], ['ac', 'blk'], ['hp', 'lifek']], drifter: [['crit', 'aspd'], ['move', 'wreg'], ['lifek', 'find']], windcaller: [['wreg', 'windk'], ['crit', 'aspd'], ['res', 'hp']],
+  trapper: [['aspd', 'crit'], ['windk', 'res'], ['find', 'move']], ringer: [['hp', 'ac'], ['wreg', 'windk'], ['crit', 'lifek']] };
+const TV = { crit: 2, aspd: 4, ac: 4, blk: 3, hp: 12, lifek: 1, move: 3, wreg: 8, windk: 1, res: 4, find: 10 };
+const TFN = { crit: '급소', aspd: '속공', ac: '단단함', blk: '막기', hp: '튼튼함', lifek: '흡수', move: '가벼움', wreg: '바람 숨', windk: '바람걷이', res: '버팀', find: '보물눈' };
+const TRANK = 3, TCAP_PTS = 24, TCAP_LV = 30, TBRD = 5, TBCD = 5;
+const CAPS = { warden: [['burst', '창끝 폭발'], ['surge', '되받아치는 방패'], ['echo', '메아리 함성']], drifter: [['echo', '잔상 베기'], ['surge', '바람걸음 되감기'], ['burst', '그림자 터짐']],
+  windcaller: [['echo', '겹바람'], ['burst', '번개 터짐'], ['surge', '구름 숨결']], trapper: [['burst', '폭발 화살'], ['echo', '겹덫'], ['surge', '사냥꾼의 박자']], ringer: [['echo', '두 번 울림'], ['surge', '메아리 되감기'], ['burst', '쇳소리 터짐']] };
+const CAPD = { echo: '이 갈래 스킬이 0.35초 뒤 한 번 더 나가요(45% 힘, 바람·다시 쓰기 없음).', burst: '이 갈래 스킬이 치명타를 내면 맞은 적 둘레가 터져요(50% 피해).', surge: '이 갈래 스킬이 적을 맞힐 때마다 바람 +1, 같은 갈래 다른 스킬 다시 쓰기 0.12초 줄어요.' };
+function tree(P) { return P.tree || (P.tree = {}); }
+function brSkills(P, b) { return SKILLS[P.cls].filter(q => q.br === b); }
+// 칸 정보: id 'b1n2' → {b, n, name, desc, max}
+function tNode(P, id) { const b = +id[1], n = +id[3], bn = BRANCH[P.cls][b];
+  if (n === 0) return { b, n, name: '단련', desc: bn + ' 갈래 스킬 피해 +' + TBRD + '%', max: TRANK };
+  if (n === 1) return { b, n, name: '손놀림', desc: bn + ' 갈래 스킬 다시 쓰기 -' + TBCD + '%', max: TRANK };
+  const k = TFL[P.cls][b][n - 2]; return { b, n, k, name: TFN[k], desc: afxText(k, TV[k], P.cls), max: TRANK }; }
+function capOf(P, b) { const T = P.tree; return T && T.cap === b ? CAPS[P.cls][b][0] : null; }
+function brPts(P, b) { let n = 0; for (const s of brSkills(P, b)) n += P.sk[s.id] || 0; const T = tree(P); for (let i = 0; i < 4; i++) n += T['b' + b + 'n' + i] || 0; return n; }
+function treeSpent(P) { const T = tree(P); let n = 0; for (const k in T) if (k !== 'cap') n += T[k]; return n + (T.cap != null ? 1 : 0); }
+// 찍을 수 있는지: '' 이면 됨, 아니면 까닭
+function tWhy(P, id) { const T = tree(P); if (id === 'cap') return '';
+  const nd = tNode(P, id), sk = brSkills(P, nd.b)[nd.n < 2 ? 0 : 1], r = T[id] || 0;
+  if (r >= nd.max) return '다 찍었어요'; if (!(P.sk[sk.id] > 0)) return '먼저 「' + sk.name + '」을 1점 배우세요'; if (!P.skp) return '스킬 점수가 없어요'; return ''; }
+function capWhy(P, b) { const T = tree(P); if (T.cap === b) return '골랐어요'; if (T.cap != null) return '끝판 칸은 한 갈래만 고를 수 있어요 (다시 나누기로 바꿔요)';
+  if (P.lv < TCAP_LV) return lvT(TCAP_LV) + '부터'; if (brPts(P, b) < TCAP_PTS) return '이 갈래에 ' + TCAP_PTS + '점 이상 (지금 ' + brPts(P, b) + '점)'; if (!P.skp) return '스킬 점수가 없어요'; return ''; }
+function tLearn(P, id) { const T = tree(P);
+  if (id.startsWith('cap')) { const b = +id[3]; if (capWhy(P, b)) return; T.cap = b; P.skp--; }
+  else { if (tWhy(P, id)) return; T[id] = (T[id] || 0) + 1; P.skp--; }
+  calc(P); sfx('lvl'); save(); }
+// calc 안에서: 칸이 주는 수치
+function treeMods(P, m) { const T = P.tree; if (!T) return; const add = (k, v) => { m[k] = (m[k] || 0) + v; };
+  for (let b = 0; b < 3; b++) { add('brd' + b, (T['b' + b + 'n0'] || 0) * TBRD); add('bcd' + b, (T['b' + b + 'n1'] || 0) * TBCD); for (let n = 2; n < 4; n++) { const r = T['b' + b + 'n' + n]; if (r) { const k = TFL[P.cls][b][n - 2]; add(k, TV[k] * r); } } }
+  if (T.cap != null) add('brd' + T.cap, 15); }
+// 기존 기록: 스킬트리가 생겼으니 「다시 나누기」를 한 번 더 무료로
+function treeIntro(P) { if (P.flags.tree1) return; P.flags.tree1 = 1; if (P.lv > 1) { delete P.flags.rk; setTimeout(() => { if (G) say('스킬트리가 생겼어요! 스킬 창(S)에서 갈래마다 칸을 찍어 보세요 · 다시 나누기 1번 무료', '#ffe08a'); }, 4000); } }
+// 끝판 칸 효과: 스킬 피해 굴림 바로 뒤에 끼어든다(castSkill의 D)
+function capHit(P, s, m, r) { const cap = capOf(P, s.br); if (!cap) return r;
+  if (cap === 'burst' && r[1] && G.t - (m._bt || -9) > .25) { m._bt = G.t; const d = Math.max(1, Math.round(r[0] * .5));
+    G.areas.push({ k: 'delay', t: -.05, fn: () => { G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 1.3, t: 0, life: .3, c: '#ffc04a' }); G.shake = Math.max(G.shake || 0, 3); for (const o of mobsIn(o => o !== m && hyp(o.x - m.x, o.y - m.y) < 1.3 + o.r)) hitMob(o, d, false, { kb: 2 }); } }); }
+  if (cap === 'surge') { P.wind = Math.min(P.mwind, P.wind + 1); for (const o of brSkills(P, s.br)) if (o.id !== s.id && P.cds[o.id] > 0) P.cds[o.id] = Math.max(0, P.cds[o.id] - .12); }
+  return r; }
+// 스킬 창: 갈래 기둥에 끼울 칸
+function tChip(P, id, sel) { const nd = tNode(P, id), r = tree(P)[id] || 0, why = tWhy(P, id), lk = why && !r && why !== '스킬 점수가 없어요';
+  return `<div class="sk-tn${sel === 'T' + id ? ' on' : ''}${lk ? ' lk' : ''}${r >= nd.max ? ' mx' : ''}" data-tn="${id}"><b>${nd.name}</b><i>${r}/${nd.max}</i></div>`; }
+function tCapChip(P, b, sel) { const c = CAPS[P.cls][b], T = tree(P), on = T.cap === b, why = capWhy(P, b);
+  return `<div class="sk-tn cap${sel === 'Tcap' + b ? ' on' : ''}${on ? ' mx' : why && why !== '스킬 점수가 없어요' ? ' lk' : ''}" data-tn="cap${b}"><b>★ ${c[1]}</b><i>${on ? '골랐음' : '끝판'}</i></div>`; }
+function tCard(P, id) { if (id.startsWith('cap')) { const b = +id[3], c = CAPS[P.cls][b], why = capWhy(P, b);
+    return `<div class="sk-card"><b style="font-size:14px">★ ${c[1]}</b> <small style="color:#8a7458">${BRANCH[P.cls][b]} 갈래 끝판 칸</small><br>${CAPD[c[0]]}<br>${BRANCH[P.cls][b]} 갈래 스킬 피해 +15%<br><small style="color:#8a7458">세 갈래 중 하나만 고를 수 있어요 · ${lvT(TCAP_LV)}, 이 갈래 ${TCAP_PTS}점 이상</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ${why ? 'disabled' : ''}>고르기</button></div>${why && why !== '골랐어요' ? '<p class="m" style="font-size:12px;color:#c84a3a">' + esc(why) + '</p>' : ''}`; }
+  const nd = tNode(P, id), r = tree(P)[id] || 0, why = tWhy(P, id);
+  return `<div class="sk-card"><b style="font-size:14px">${nd.name}</b> ${r}/${nd.max}<br>한 점마다: ${esc(nd.desc)}<br><small style="color:#8a7458">지금: ${r ? esc(nd.k ? afxText(nd.k, TV[nd.k] * r, P.cls) : nd.n === 0 ? '피해 +' + TBRD * r + '%' : '다시 쓰기 -' + TBCD * r + '%') : '안 찍음'}</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ${why ? 'disabled' : ''}>찍기 +1</button></div>${why && why !== '다 찍었어요' ? '<p class="m" style="font-size:12px;color:#c84a3a">' + esc(why) + '</p>' : ''}`; }
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];
@@ -3360,7 +3420,7 @@ function css() {
     + '.sk-gem{position:relative;width:30px;height:30px;transform:rotate(45deg);border-radius:6px;box-shadow:inset -4px -4px 0 rgba(0,0,0,.18),inset 3px 3px 0 rgba(255,255,255,.45),0 0 10px var(--g)}.sk-gem i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-45deg);font-style:normal;font-size:11px;font-weight:900;color:#fff;text-shadow:0 1px 2px #0008}'
     + '.sk-tray{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;padding:6px;border:1.5px dashed #c8b088;border-radius:12px;background:#f6eedc}.sk-tr{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:1.5px solid transparent}.sk-tr.on{border-color:#3a7fa8;background:#dff0fb}'
     + '.sk-c u{position:absolute;left:4px;right:4px;bottom:3px;height:3px;border-radius:2px;background:#d8c8e8;overflow:hidden;text-decoration:none}.sk-c u b{display:block;height:100%;background:#9a6ae8}.sk-c em{position:absolute;right:2px;top:0;font-style:normal;font-size:11px;color:#9a6ae8;text-shadow:0 0 3px #fff}'
-    + '.sk-c .lk{position:absolute;left:1px;top:-1px;font-size:10px;text-decoration:none;z-index:1}.sk-c .ua{position:absolute;right:1px;bottom:0;font-size:12px;font-weight:900;color:#1f9a36;text-decoration:none;z-index:1;text-shadow:0 0 3px #fff,0 0 3px #fff}.sk-c.nw>canvas{opacity:.38;filter:grayscale(.7)}.sk-c .nd{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#ff5a4a;box-shadow:0 0 0 1.5px #fff;z-index:1}.sk-c.sv{border-color:#d0402a;box-shadow:0 0 0 2px #d0402a}.sk-c.sv::after{content:"✓";position:absolute;right:2px;top:-1px;font-size:13px;font-weight:900;color:#fff;background:#d0402a;border-radius:0 7px 0 7px;padding:0 3px;z-index:1}.sk-c.no{opacity:.35}'
+    + '.sk-tr{align-self:stretch;width:100%;box-sizing:border-box;padding:0 2px;display:flex;gap:4px;justify-content:center;margin:3px 0}.sk-tn{position:relative;flex:1;min-width:0;background:#fffaf0;border:2px solid #d8c8a8;border-radius:10px;padding:3px 4px;font-size:11px;line-height:1.2;text-align:center;cursor:pointer}.sk-tn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}.sk-tn i{font-style:normal;color:#8a7458;font-size:10.5px}.sk-tn.on{border-color:#3a7fa8;box-shadow:0 0 0 2px #7fd1ff}.sk-tn.lk{opacity:.5}.sk-tn.mx{background:#fff1c4;border-color:#d8a83a}.sk-tn.cap b{white-space:normal}.sk-tn.cap{margin:5px 2px 2px;background:#fff3da;border-color:#e0b060}.sk-tn.cap.mx{background:linear-gradient(#ffe9a8,#ffd166);border-color:#b0802a}.sk-c .lk{position:absolute;left:1px;top:-1px;font-size:10px;text-decoration:none;z-index:1}.sk-c .ua{position:absolute;right:1px;bottom:0;font-size:12px;font-weight:900;color:#1f9a36;text-decoration:none;z-index:1;text-shadow:0 0 3px #fff,0 0 3px #fff}.sk-c.nw>canvas{opacity:.38;filter:grayscale(.7)}.sk-c .nd{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#ff5a4a;box-shadow:0 0 0 1.5px #fff;z-index:1}.sk-c.sv{border-color:#d0402a;box-shadow:0 0 0 2px #d0402a}.sk-c.sv::after{content:"✓";position:absolute;right:2px;top:-1px;font-size:13px;font-weight:900;color:#fff;background:#d0402a;border-radius:0 7px 0 7px;padding:0 3px;z-index:1}.sk-c.no{opacity:.35}'
     + '.sk-tame{height:7px;border-radius:4px;background:#e6dcf4;overflow:hidden;margin:3px 0}.sk-tame b{display:block;height:100%;background:linear-gradient(90deg,#b49aff,#7a4ae8)}';
   document.head.appendChild(st);
 }
@@ -3547,15 +3607,16 @@ function render(arg) {
     h = `<div class="sk-bx sk-map" style="max-width:900px">${X}<h3>지도 <small style="font-size:12px;color:#8a7458">${CHAPS[G.Wd.ch][0].replace(' · ', ' ')}</small></h3><canvas data-map></canvas><div class="sk-lg"><span><i style="background:#fff;border:2px solid #3a5a7a"></i>나</span><span><i style="background:#ffd166"></i>마을 사람</span><span><i style="background:#9fe4ff"></i>바람개비 표지</span><span><i style="background:#ff6a4a"></i>할 일 목표</span><span><i style="background:#c8a070"></i>다리</span></div></div>`;
   } else if (k === 'skill') {
     const sel = SEL; h = `<div class="sk-bx sk-fit">${X}<h3>스킬 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">${P.skp}</b> · 같은 갈래끼리 점수당 피해 +6%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ${P.lv >= BOARD_LV ? '' : 'disabled'}>◆ 나침반판 (B)${P.lv >= BOARD_LV ? '' : ' · ' + lvT(BOARD_LV)}</button>${respecBtn('rk')}</div><div class="sk-sk">`;
-    BRANCH[P.cls].forEach((bn, bi) => { h += `<div class="sk-br"><h4>${bn}</h4>`; for (const s of SKILLS[P.cls].filter(q => q.br === bi)) { const lv = P.sk[s.id] || 0, lk = P.lv < s.req; h += `<div class="sk-s${sel === s.id ? ' on' : ''}" data-sk="${s.id}"><span data-si="${s.id}"></span><div class="f ${lk ? 'lk' : ''}"><b>${s.name}</b><br>${lv}/10${P.skb[bi] && lv ? ' (+' + P.skb[bi] + ')' : ''}${lk ? ' · ' + lvT(s.req) : ''}${P.slots.includes(s.id) ? ' · <b style="color:#3a7fa8">' + (P.slots.indexOf(s.id) + 1) + '번</b>' : ''}</div></div>`; } h += '</div>'; });
+    BRANCH[P.cls].forEach((bn, bi) => { h += `<div class="sk-br"><h4>${bn}</h4>`; let sj = 0; for (const s of SKILLS[P.cls].filter(q => q.br === bi)) { const lv = P.sk[s.id] || 0, lk = P.lv < s.req; h += `<div class="sk-s${sel === s.id ? ' on' : ''}" data-sk="${s.id}"><span data-si="${s.id}"></span><div class="f ${lk ? 'lk' : ''}"><b>${s.name}</b><br>${lv}/10${P.skb[bi] && lv ? ' (+' + P.skb[bi] + ')' : ''}${lk ? ' · ' + lvT(s.req) : ''}${P.slots.includes(s.id) ? ' · <b style="color:#3a7fa8">' + (P.slots.indexOf(s.id) + 1) + '번</b>' : ''}</div></div>`; h += '<div class="sk-tr">' + tChip(P, 'b' + bi + 'n' + sj * 2, sel) + tChip(P, 'b' + bi + 'n' + (sj * 2 + 1), sel) + '</div>'; sj++; } h += tCapChip(P, bi, sel) + '</div>'; });
     h += '</div>'; { const U = ULT[P.cls], on = P.lv >= U.req; h += `<div class="sk-ult"><b style="color:#b0702a">궁극 · ${U.name}</b> ${on ? '<small style="color:#3a7fa8">익힘 · 4번 칸</small>' : '<small style="color:#a88a5a">' + lvT(U.req) + '에 저절로</small>'} <small>· ${U.cd}초</small><span class="sk-hd"><br>${esc(U.desc)}</span></div>`; }
     h += '</div><div class="sk-skd">';
     const s = sel && SKILLS[P.cls].find(q => q.id === sel);
-    if (s) { const lv = P.sk[s.id] || 0; h += `<div class="sk-card"><b style="font-size:14px">${s.name}</b> ${lv}/10${P.lv < s.req ? ' · ' + lvT(s.req) + '부터' : ''}<br>${esc(s.desc)}<br><small style="color:#8a7458">바람 ${s.cost} · 다시 쓰기 ${s.cd}초</small></div><div style="margin:4px -3px 0">`;
+    if (sel && sel[0] === 'T') h += tCard(P, sel.slice(1));
+    else if (s) { const lv = P.sk[s.id] || 0; h += `<div class="sk-card"><b style="font-size:14px">${s.name}</b> ${lv}/10${P.lv < s.req ? ' · ' + lvT(s.req) + '부터' : ''}<br>${esc(s.desc)}<br><small style="color:#8a7458">바람 ${s.cost} · 다시 쓰기 ${s.cd}초</small></div><div style="margin:4px -3px 0">`;
       h += `<button class="sk-b g" data-a="learn" ${P.skp && lv < 10 && P.lv >= s.req ? '' : 'disabled'}>배우기 +1</button> `; if (lv) h += [0, 1, 2, 3].filter(i => P.slots[i] !== 'ult').map(i => `<button class="sk-b${P.slots[i] === s.id ? ' p' : ''}" data-a="slot" data-i="${i}">${i + 1}번 칸</button>`).join('');
       h += `</div><h4>갈래 고르기 (스킬 5레벨)</h4>` + s.fork.map((f, i) => `<button class="sk-b fk${P.fork[s.id] === i ? ' p' : ''}" data-a="fork" data-i="${i}" ${lv >= 5 && P.fork[s.id] == null ? '' : 'disabled'}><b>${f[0]}</b> — ${esc(f[1])}</button>`).join('') + (P.fork[s.id] != null ? '<p class="m" style="font-size:11px">갈래는 다시 나누기로만 바꿀 수 있어요.</p>' : '');
       h += `<h4>두 번째 갈래 (스킬 10레벨)</h4>` + fork2Of(s).map((f, i) => `<button class="sk-b fk${P.fork2[s.id] === i ? ' p' : ''}" data-a="fork2" data-i="${i}" ${lv >= 10 && P.fork2[s.id] == null ? '' : 'disabled'}><b>${f[0]}</b> — ${esc(f[1])}</button>`).join(''); }
-    else h += '<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 스킬을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p>';
+    else h += '<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 스킬을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">스킬 사이의 작은 칸은 스킬트리예요. 같은 스킬 점수로 찍고, 다 찍을 수는 없어요. ★ 끝판 칸은 세 갈래 중 하나만 고를 수 있어요.</p>';
     h += '</div></div>' + TOAST + '</div>';
   } else if (k === 'board') h = boardHtml();
   else if (k === 'daily') h = dailyHtml(X);
@@ -3584,7 +3645,7 @@ function respecBtn(kind) { const P = G.P, free = !P.flags[kind], cost = respecCo
   return `<button class="sk-b${CONF === kind ? ' p' : ''}" data-a="respec" data-k="${kind}" ${free || P.gold >= cost ? '' : 'disabled'}>${CONF === kind ? '정말 다시 나눌까요? 한 번 더 누르세요' : '<span class="sk-hd">' + what + ' </span>다시 나누기 (' + (free ? '무료 1번' : cost + 'G') + ')'}</button>`; }
 function doRespec(kind) { const P = G.P, free = !P.flags[kind], cost = respecCost(P); if (!free && P.gold < cost) { toast('골드가 모자라요'); return; } if (free) P.flags[kind] = 1; else P.gold -= cost;
   if (kind === 'rs') { let n = 0; for (const k in P.sp) n += P.sp[k]; P.sp = {}; P.pts += n; toast('능력 점수 ' + n + '점을 돌려받았어요'); }
-  else { const st = CLS_START[P.cls][2]; let n = 0; for (const k in P.sk) n += P.sk[k]; n -= 1; P.sk = { [st]: 1 }; P.fork = {}; P.fork2 = {}; P.cdx = {}; P.skp += Math.max(0, n); P.slots = P.slots.map(x2 => x2 === 'ult' ? 'ult' : null); autoSlots(P); toast('스킬 점수 ' + Math.max(0, n) + '점을 돌려받았어요. 갈래도 다시 고를 수 있어요'); }
+  else { const st = CLS_START[P.cls][2]; let n = treeSpent(P); P.tree = {}; for (const k in P.sk) n += P.sk[k]; n -= 1; P.sk = { [st]: 1 }; P.fork = {}; P.fork2 = {}; P.cdx = {}; P.skp += Math.max(0, n); P.slots = P.slots.map(x2 => x2 === 'ult' ? 'ult' : null); autoSlots(P); toast('스킬 점수 ' + Math.max(0, n) + '점을 돌려받았어요. 갈래도 다시 고를 수 있어요'); }
   calc(P); sfx('ench'); }
 function boardHtml() {
   const P = G.P, B = P.board, I = boardInfo(P), sum = boardSum(P), sel = SEL, w = 62, hh = 54;
@@ -3639,7 +3700,7 @@ function bindPanel(arg) {
   // 창이 화면보다 길면 아래에 '더 있어요' 표시(끝까지 내리면 사라짐) (2026-12-05)
   { const bx = panel.querySelector('.sk-bx'); if (bx && !bx.classList.contains('sk-fit')) { bx.dataset.more = '▼ 아래에 더 있어요'; const f = () => bx.classList.toggle('sk-more', bx.scrollHeight - bx.scrollTop - bx.clientHeight > 8); requestAnimationFrame(f); bx.addEventListener('scroll', f, { passive: true }); } }
   panel.onclick = e => {
-    const t = e.target.closest('[data-a],[data-c],[data-sk]'); if (!t) { if (e.target === panel && PANEL !== 'title') closePanel(); return; }
+    const t = e.target.closest('[data-a],[data-c],[data-sk],[data-tn]'); if (!t) { if (e.target === panel && PANEL !== 'title') closePanel(); return; }
     const P = G && G.P, a = t.dataset.a;
     if (a && a.startsWith('fb') && fbAct(a, t)) return;
     if (a && a.startsWith('rk') && rkAct(a, t)) return;
@@ -3650,8 +3711,10 @@ function bindPanel(arg) {
     if (t.dataset.c && PANEL === 'inv' && t.dataset.c[0] === 'i') { const now = performance.now(), k = t.dataset.c, d = DBL.k === k && now - DBL.t < 400; DBL = { k: d ? null : k, t: now }; const m = d ? dblEquip(k) : null; if (m != null) { if (m) SEL = k; render(arg); if (m) toast(m); return; } }
     if (t.dataset.c) { SEL = t.dataset.c; if (SEL[0] === 'i' && PANEL === 'inv' && P.inv[+SEL.slice(1)]) delete P.inv[+SEL.slice(1)].nw; render(arg); return; }
     if (t.dataset.sk) { SEL = t.dataset.sk; render(); return; }
+    if (t.dataset.tn) { SEL = 'T' + t.dataset.tn; render(); return; }
     // 내려놓기는 한 번 더 눌러야 실행(2026-11-17 레딧 피드백: 폰에서 「마시기」 옆이라 잘못 눌러 물약 묶음이 통째로 버려짐)
     if (a !== 'bsalv') SVSURE = null; else if (SEL && SEL[0] === 'i' && SVSURE !== P.inv[+SEL.slice(1)]) { SVSURE = P.inv[+SEL.slice(1)]; render(arg); return; } else { SVSURE = null; if (SEL && SEL[0] === 'i') { const i = single(+SEL.slice(1)); if (P.inv[i] && !P.inv[i].lk) salvage(i); SEL = null; } render(); return; }
+    if (a === 'tlearn') { if (SEL && SEL[0] === 'T') tLearn(P, SEL.slice(1)); render(); return; }
     if (a === 'wing') { const i = +t.dataset.i; P.flags.wing = i; if (i >= 0) sfx('pick'); render(); return; }
     if (a === 'bsort') { bagSort(P); SEL = null; toast('부위·등급 순서로 정리했어요'); render(); return; }
     if (a !== 'drop') DSURE = null; else if (SEL && SEL[0] === 'i' && DSURE !== P.inv[+SEL.slice(1)]) { DSURE = P.inv[+SEL.slice(1)]; render(arg); return; } else DSURE = null;

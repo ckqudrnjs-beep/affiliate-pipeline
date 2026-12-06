@@ -39,6 +39,33 @@ Each level gives you 5 points to spend however you like. This is what one point 
 
 Whatever class you pick, don't starve Vitality on the way through the first seven chapters. When a chapter boss keeps flattening you, a few points of Vitality usually help more than a gear upgrade does.
 
+## Skill tree and capstones
+
+Each class has three branches. In every branch, four small nodes sit between the two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
+
+- **Power**: that branch's skill damage +5% (up to 3 points)
+- **Haste**: that branch's skill cooldown -5% (up to 3 points)
+- **Two class nodes**: a different stat per branch (crit, attack speed, armor, life, wind regen and more), up to 3 points each
+- **★ Capstone**: from level 30, once the branch has 24+ points. **Only one of the three branches** can take it. It adds +15% branch skill damage and one of these:
+  - Echo: branch skills fire again 0.35s later at 45% power
+  - Burst: branch skill crits explode around the target (50% damage)
+  - Rewind: each enemy hit gives +1 wind and cuts the other branch skills' cooldowns by 0.12s
+
+Five classes × three capstones means the same class plays differently when you grow another branch. Saves from before the skill tree get one more free skill reset.
+
+## Wings and level looks
+
+These change looks only, not stats. From level 20 light motes rise from your hero, and from level 30 a soft glow surrounds them. Pick or fold wings in the Character window (C).
+
+| Wings | How to get |
+|---|---|
+| Cloudfeather Wings | Level 40 |
+| Dawn Wings | Level 50 |
+| Starlight Wings | Level 60 |
+| Vinewood Wings | Defeat the Chapter 4 boss |
+| Windstream Wings | Defeat the Chapter 7 final boss |
+| Prism Crystal Wings | Defeat the Chapter 7 final boss on Hard or above |
+
 ## Enchanting odds at the forge
 At the forge you enchant gear up to +10, using Whetstones for weapons and Glue for armor. **Weapons always succeed up to +6 and armor up to +4.** Above that, a failed attempt drops the item one step.
 
