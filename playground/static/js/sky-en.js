@@ -2373,7 +2373,16 @@ function drawHero(P) {
   if (P.buf.hold) { x.strokeStyle = 'rgba(255,210,120,.7)'; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy, 18, 9, 0, 0, TAU); x.stroke(); }
   const a = P.dodge > 0 ? .75 : P.inv0 > 0 ? .6 + Math.sin(G.t * 30) * .3 : 1;
   const jz = P.jump > 0 ? Math.sin((1 - P.jump / .48) * Math.PI) * 46 : 0;
-  sprite(IM[P.cls], HC[0], HC[1], HC[2], HC[3], heroFrame(P), P.dir, sx, sy - jz, HERO_SC, P.hurt > .15 ? .1 : 0, a);
+  // 모션 (2026-12-06): 서 있을 때 숨쉬기, 달릴 때 걸음마다 살짝 튀기, 멈추거나 출발할 때 한 번 눌림
+  if (P.an !== P._an0) { if ((P.an === 'idle' && P._an0 === 'run') || (P.an === 'run' && P._an0 === 'idle')) P._sq = .14; P._an0 = P.an; }
+  P._sq = Math.max(0, (P._sq || 0) - 1 / 60);
+  let ky = 1, kx = 1, by = 0; const sq = P._sq / .14;
+  if (P.an === 'idle') { const b = Math.sin(G.t * 2.4); ky = 1 + b * .022; kx = 1 - b * .012; }
+  else if (P.an === 'run') { by = -Math.abs(Math.sin((P.runT || 0) * 10 / 6 * TAU)) * 2.2; }
+  if (sq > 0) { const e = Math.sin(sq * Math.PI); ky *= 1 - e * .07; kx *= 1 + e * .05; }
+  x.save(); x.translate(sx, sy - jz); x.scale(kx, ky); x.translate(-sx, -(sy - jz));
+  sprite(IM[P.cls], HC[0], HC[1], HC[2], HC[3], heroFrame(P), P.dir, sx, sy - jz + by, HERO_SC, P.hurt > .15 ? .1 : 0, a);
+  x.restore();
   drawClsHero(P, sx, sy - jz, 1);
 }
 function drawMob(m) {
@@ -2389,7 +2398,10 @@ function drawMob(m) {
   const [mox, moy, msx, msy, mrot] = mobMotion(m); x.save(); x.translate(sx + mox, sy + moy); x.rotate(mrot); x.scale(msx, msy); x.translate(-sx, -sy);
   if (q) { x.save(); x.translate(sx, sy); x.scale(1 + q * .16, 1 - q * .14); x.translate(-sx, -sy); }
   if (m.elite && !m.dead) { x.shadowColor = m.E[1]; x.shadowBlur = 10; }
-  sprite(D.tint ? tintedIm(D.spr, D.tint) : IM[D.spr], c[0], c[1], c[2], c[3], mobFrame(m), m.dir, sx + (q ? rnd(-1.5, 1.5) : 0), sy, sc0, m.flash, a);
+  // 몹 숨쉬기·걸음 튀기 (2026-12-06): 저마다 박자가 달라 무리가 한꺼번에 움직이지 않게
+  { if (m._ph == null) m._ph = Math.random() * 10; let ky = 1, kx = 1, by = 0; if (m.an === 'idle') { const b = Math.sin(G.t * (2 + (m._ph % 1) * .7) + m._ph); ky = 1 + b * .03; kx = 1 - b * .015; } else if (m.an === 'move' && !m.D.fly) by = -Math.abs(Math.sin(m.at * 6 / 4 * TAU)) * 1.6;
+    x.save(); x.translate(sx, sy); x.scale(kx, ky); x.translate(-sx, -sy);
+    sprite(D.tint ? tintedIm(D.spr, D.tint) : IM[D.spr], c[0], c[1], c[2], c[3], mobFrame(m), m.dir, sx + (q ? rnd(-1.5, 1.5) : 0), sy + by, sc0, m.flash, a); x.restore(); }
   x.shadowBlur = 0;
   if (q) x.restore();
   x.restore();
