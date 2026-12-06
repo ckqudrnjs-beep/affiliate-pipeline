@@ -2292,11 +2292,15 @@ window.GAME_ASSETS = (() => {
     const metal = !!(av && av.c.metal);
     const mainMat = getMat(`char_main_${bodyCol}_${metal ? 1 : 0}`, () => new THREE.MeshStandardMaterial({ color: bodyCol, roughness: metal ? 0.3 : 0.62, metalness: metal ? 0.75 : 0.05 }));
     const jointMat = getMat(`char_joint_${team}`, () => new THREE.MeshStandardMaterial({ color: TEAM_JOINT[team] || TEAM_JOINT.enemy, roughness: 0.5, metalness: 0.05 }));
+    // 맞을 때 몸 전체가 팀색으로 잠깐 빛나도록 캐릭터마다 재질을 따로 둠(공용 재질이면 같은 색 모두가 빛남)
+    const myMain = mainMat.clone(), myJoint = jointMat.clone();
     model.traverse(obj => {
       if (!obj.isMesh) return;
       obj.castShadow = true;
-      obj.material = /joint/i.test(obj.material?.name || "") ? jointMat : mainMat;
+      obj.material = /joint/i.test(obj.material?.name || "") ? myJoint : myMain;
     });
+    let glowAt = -1;   // 실제 시간 기준(얼어서 동작이 멈춰도 빛은 꺼지게)
+    const glowHex = team === "ally" ? 0x38bdf8 : 0xff4466;
     const face = av ? addAvatarParts(model, av) : null;
     let faceT = 0;
 
@@ -2350,7 +2354,9 @@ window.GAME_ASSETS = (() => {
     if (deathAct) { deathAct.setLoop(THREE.LoopOnce, 1); deathAct.clampWhenFinished = true; }
     let dead = false;
     function playHit() {
-      if (!hitAct || dead) return;
+      if (dead) return;
+      glowAt = performance.now();
+      if (!hitAct) return;
       hitAct.reset(); hitAct.setEffectiveWeight(0.7); hitAct.fadeIn(0.04).play();
       if (face) { face.set("hurt"); faceT = 0.6; }
       hitAct.fadeOut(0.3);
@@ -2404,6 +2410,12 @@ window.GAME_ASSETS = (() => {
     function postAnimate(dt, gunVisible, kick) {
       if (dead) { weaponAnchor.visible = false; return; }
       if (faceT > 0 && (faceT -= dt) <= 0 && face) face.set("normal");
+      if (glowAt >= 0) {
+        const t = Math.max(0, 1 - (performance.now() - glowAt) / 200);
+        const k = t * t;
+        for (const m of [myMain, myJoint]) { m.emissive.setHex(glowHex); m.emissiveIntensity = 0.6 * k; }
+        if (t <= 0) glowAt = -1;
+      }
       holdW += ((gunVisible ? 1 : 0) - holdW) * Math.min(1, dt * 10);
       if (holdW > 0.01) for (const [b, q] of armPose) b.quaternion.slerp(q, holdW);
       if (handR) {
@@ -2430,6 +2442,7 @@ window.GAME_ASSETS = (() => {
       hasCrouchAnim: true,
       postAnimate,
       playHit,
+      bodyColor: bodyCol,
       playDeath,
       isDead: () => dead,
       head: headHit,
