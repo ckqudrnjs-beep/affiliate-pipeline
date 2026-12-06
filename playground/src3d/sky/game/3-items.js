@@ -113,7 +113,7 @@ function calc(P) {
   P.wreg = (.9 + S.spi * .06) * (1 + (m.wreg || 0) / 100);
   P.blk = P.cls === 'warden' ? (m.blk || 0) + S.agi * .1 : (m.blk || 0);
   P.res = m.res || 0; P.thorn = m.thorn || 0; P.kbm = 1 + (m.kb || 0) / 100; P.lifek = m.lifek || 0; P.windk = m.windk || 0; P.xpm = 1 + (m.xp || 0) / 100; P.find = m.find || 0;
-  ufocCalc(P); elCalc(P, m); P.skb = [m.sk0 || 0, m.sk1 || 0, m.sk2 || 0]; P.pw = { zap: m.pzap || 0, echo: m.pecho || 0, nova: m.pnova || 0, cdk: m.pcdk || 0, twin: m.ptwin || 0 };
+  ufocCalc(P); elCalc(P, m); tbCalc(P, m); P.skb = [m.sk0 || 0, m.sk1 || 0, m.sk2 || 0]; P.pw = { zap: m.pzap || 0, echo: m.pecho || 0, nova: m.pnova || 0, cdk: m.pcdk || 0, twin: m.ptwin || 0 };
   P.brd = [m.brd0 || 0, m.brd1 || 0, m.brd2 || 0]; P.bcd = [m.bcd0 || 0, m.bcd1 || 0, m.bcd2 || 0]; // 스킬트리(4q-tree.js)
   grailCalc(P); P.sail = m.sail || [2.4, 1.6];
   P.hp = Math.min(P.hp == null ? P.mhp : P.hp, P.mhp); P.wind = Math.min(P.wind == null ? P.mwind : P.wind, P.mwind);
@@ -121,8 +121,8 @@ function calc(P) {
 const xpNeed = L => Math.round(40 * Math.pow(L, 1.45));
 // 12/6 BK 카드: 스킬 최고 20레벨. 점수당 힘은 0.6배라 20레벨 ≈ 예전 12레벨. 점수가 모자라 6개 중 3개쯤만 끝까지 키울 수 있어요.
 const SK_MAX = 20;
-function skLv(P, s) { const base = P.sk[s.id] || 0, raw = base ? base + P.skb[s.br] + ((P.skf && P.skf[s.id]) || 0) : 0; return raw ? 1 + (raw - 1) * .6 : 0; }
-function synergy(P, s) { let n = 0; for (const o of SKILLS[P.cls]) if (o.br === s.br && o.id !== s.id) n += P.sk[o.id] || 0; return 1 + n * .035; }
+function skLv(P, s) { const base = P.sk[s.id] || 0, raw = base ? base + (P.skb[s.br] || 0) + ((P.skf && P.skf[s.id]) || 0) : 0; return raw ? 1 + (raw - 1) * .6 : 0; }
+function synergy(P, s) { let n = 0; for (const o of skList(P)) if (o.br === s.br && o.id !== s.id) n += P.sk[o.id] || 0; return (1 + n * .035) * dualSyn(P, s); }
 
 /* ---------- 나침반판 계산 ---------- */
 function boardGroups(B) { // 같은 색으로 이어진 묶음들 [{c, cells}]

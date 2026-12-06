@@ -91,6 +91,13 @@ Each class has three branches. In every branch, four small nodes sit between the
 
 Five classes × three capstones means the same class plays differently when you grow another branch. Saves from before the skill tree get one more free skill reset.
 
+
+### ★ Second branch (from level 20)
+At level 20, the "★ Second branch" button at the top of the Skills window lets you borrow **one branch from another class** (2 skills). For example, a Shieldkeeper who borrows the Windcaller's Lightning branch can learn Lightning Bolt and Chain Lightning with the same skill points and put them on the bar.
+- Borrowed skills show under the ultimate row and keep their own class's element and icon.
+- **Blend synergy**: every class pair has one of your own skills as its partner. Each point in that skill gives borrowed skills +3% damage, and each point in borrowed skills gives that skill +3% damage. The partner shows in purple in the skill details.
+- To change it, respec your skills; that frees the second branch along with your points.
+
 ## Wings and level looks
 
 These change looks only, not stats. From level 20 light motes rise from your hero, and from level 30 a soft glow surrounds them. Pick or fold wings in the Character window (C).
@@ -305,11 +312,15 @@ Plug in a standard-layout gamepad (Xbox or PlayStation style) and press any butt
 - When you come back after a break, a **tailwind** has built up. While it lasts you earn double XP, and it stores up to half of what you need for the next level. Missing days never costs you anything.
 
 ### Sky Toss
-Hit an enemy within 2.5 tiles of an island edge with your **three-hit finisher** and, whatever your class, it gets launched all the way off: it soars into the sky and spins down below the clouds. Hard shoves like the Shieldkeeper's Shield Bash and Sweeping Shove or the Windcaller's Gust do the same within 1.5 tiles of the edge. Big foes such as bosses and nest keepers, and flying enemies, can't be tossed.
-- **Distance**: shown like '☁ 120m!'. Over 80m it turns sky blue, over 140m gold, and over 200m pink with 'To the sky's edge!'. Elites fly farther.
+Hit an enemy within 3.4 tiles of an island edge with your **three-hit finisher** and, whatever your class, it gets launched all the way off: it soars into the sky and spins down below the clouds. Hard shoves like the Shieldkeeper's Shield Bash and Sweeping Shove or the Windcaller's Gust do the same within 2.2 tiles of the edge. Big foes such as bosses and nest keepers, and flying enemies, can't be tossed.
+- **Distance**: shown like '☁ 120m!'. Over 80m it turns sky blue, over 140m gold, and over 200m pink with 'To the sky's edge!'. Distance isn't luck: it depends on how hard you hit and how far from the edge you shoved. Elites fly farther.
 - **Streak**: toss another within 4 seconds for 'Off the island ×2, ×3…', and each one in a streak flies a little farther.
 - **Best**: each character keeps its longest toss; beat it and you'll see 'New record!'.
 - **Rewards**: tossed enemies give the same XP and loot as a normal kill (it lands at your feet), plus bonus gold for the distance. Tossing an elite gives extra gold, and 5 tosses in a row (each within 4 seconds) drop a good item at your feet. The distance pops up big in the middle of the screen and the camera briefly follows the enemy.
+- **Wind lanes**: every island except the village has one spot on its rim where green wind rings spin, pointing outward. Toss near it and enemies fly off from farther in, and 1.6× as far.
+- **Strike**: toss every enemy of a pack of 3 or more off the island and you'll see 'Strike!', with gold and a good item.
+- **Toss gear**: affixes "Toss range +%" (tosses from farther from the edge), "Tossed foes burst for % damage" and "Toss distance +%". Rune words: Squall (Sky·Iron·Sky, weapon), Whirl (Sky·Fire, jewelry) and Ember (Fire·Sky·Fire, weapon: leaves embers that burn enemies for 4 seconds).
+- **Today's toss ranking**: the "Toss today" tab in Rankings shows the longest toss of the day (Korea time). It resets each day.
 
 ## FAQ
 ### How do I send feedback?
