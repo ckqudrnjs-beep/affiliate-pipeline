@@ -6,7 +6,7 @@
   <title>네온 듀얼 플레이 | 5락실</title>
   <meta name="robots" content="noindex" />
   <link rel="canonical" href="https://5raksil.com/games/duel" />
-  <link rel="stylesheet" href="styles.css?v=20261205_16" />
+  <link rel="stylesheet" href="styles.css?v=20261206_02" />
   <script type="importmap">
     {
       "imports": {
@@ -132,11 +132,12 @@
       </div>
       <div class="mobile-action-cluster">
         <button id="m-btn-swap" class="m-btn m-sm">🔫 교체</button>
-        <button id="m-btn-reload" class="m-btn m-sm">🔄 R</button>
-        <button id="m-btn-ads" class="m-btn m-sm">🎯 조준</button>
-        <button id="m-btn-dash" class="m-btn m-sm">⚡ 슬라</button>
-        <button id="m-btn-jump" class="m-btn m-md">⬆️ 점프</button>
-        <button id="m-btn-fire" class="m-btn m-fire">🔥 FIRE</button>
+        <button id="m-btn-reload" class="m-btn m-sm" aria-label="재장전"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 24a14 14 0 1 1-4.1-9.9" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/><path d="M36 6v10H26" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="m-lbl">재장전</span></button>
+        <button id="m-btn-ads" class="m-btn m-sm" aria-label="조준"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="none" stroke="currentColor" stroke-width="3.5"/><circle cx="24" cy="24" r="6" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M24 2v8M24 38v8M2 24h8M38 24h8" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg><span class="m-lbl">조준</span></button>
+        <button id="m-btn-dash" class="m-btn m-sm" aria-label="슬라이드"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="30" cy="10" r="5" fill="currentColor"/><path d="M26 17l-9 9 7 5-4 11M17 26l-8-4M36 22l6 14M14 42h28" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span class="m-lbl">슬라이드</span></button>
+        <button id="m-btn-jump" class="m-btn m-md" aria-label="점프"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6 8 24h10v18h12V24h10z" fill="currentColor"/></svg></button>
+        <button id="m-btn-frag" class="m-btn m-sm" aria-label="수류탄"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="28" r="13" fill="currentColor"/><rect x="19" y="8" width="12" height="7" rx="2" fill="currentColor"/><path d="M31 11h8" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span class="m-frag-n" id="m-frag-n">1</span></button>
+        <button id="m-btn-fire" class="m-btn m-fire" aria-label="발사"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 3v12M24 33v12M3 24h12M33 24h12" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="24" r="4" fill="currentColor"/></svg></button>
       </div>
     </div>
   </div>
@@ -206,7 +207,7 @@
               <strong>기본 조작 (PC &amp; 모바일 지원)</strong>
               <ul>
                 <li><code>PC</code>: WASD · Space 점프 · Shift/C 슬라이드 · R 재장전 · 1~4 무기</li>
-                <li><code>모바일</code>: 좌측 가상 스틱 · 우측/FIRE 드래그 시점 · 점프/슬라이드 버튼</li>
+                <li><code>모바일</code>: 좌측 가상 스틱 · 우측/사격 버튼 드래그 시점 · 오른쪽 아래 큰 점프, 재장전·슬라이드·수류탄 버튼 · 오른쪽 위 동그라미로 무기 교체</li>
               </ul>
             </div>
           </aside>
@@ -364,7 +365,7 @@
             <strong>전체 조작법 (PC &amp; 모바일 아레나 FPS 표준)</strong>
             <ul>
               <li><code>PC</code>: WASD 이동 · Space 점프 · Shift/C 슬라이드 · F 살펴보기 · 휠/1~4 무기 · 좌/우클릭 사격·조준</li>
-              <li><code>모바일</code>: 좌측 가상 스틱 이동 · 우측 화면/FIRE 드래그 시점 · 점프/슬라이드/조준 버튼</li>
+              <li><code>모바일</code>: 좌측 가상 스틱 이동 · 우측 화면/사격 버튼 드래그 시점 · 큰 점프 · 재장전 · 슬라이드 · 수류탄(빨간 숫자 = 남은 개수) · 조준 버튼 · 오른쪽 위 동그라미 = 무기(숫자 = 남은 탄)</li>
             </ul>
           </div>
         </section>
@@ -420,8 +421,8 @@
     window.dispatchEvent(new Event("three-ready"));
   </script>
   <script src="./vendor/peerjs.min.js"></script>
-  <script defer src="assets.js?v=20261205_16"></script>
-  <script defer src="audio.js?v=20261205_16"></script>
-  <script defer src="game.js?v=20261205_16"></script>
+  <script defer src="assets.js?v=20261206_02"></script>
+  <script defer src="audio.js?v=20261206_02"></script>
+  <script defer src="game.js?v=20261206_02"></script>
 </body>
 </html>

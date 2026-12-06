@@ -72,6 +72,7 @@
   let jumpPads = [];
   let ladders = [];
   let ramps = [];
+  let highGrounds = [];   // 5락실 12/6 팀 쪽 높은 발판(AI가 올라갈 때 씀)
   let activeBolts = [];
   let activeTracers = [];
   let activeSparks = [];
@@ -83,6 +84,7 @@
   let activeDecals = [];
   const trimMatCache = new Map();
   let darkCapMat = null;
+  let walkCapMat = null;
   const playerRaycaster = new THREE.Raycaster();
   const botRaycaster = new THREE.Raycaster();
   let weaponMesh = null;
@@ -341,6 +343,9 @@
     } else {
       scene.environment = null;
     }
+    // 12/6: 손에 든 총은 화질과 상관없이 금속 반사(반사가 없으면 60FPS 모드에서 총이 새까맣게 보였음)
+    if (!envMapCache) envMapCache = window.GAME_ASSETS.createEnvironmentMap(renderer);
+    if (weaponMesh) applyViewModelEnv(weaponMesh);
 
     if (sunLight) {
       const targetSize = isHigh ? 1024 : 512;
@@ -363,12 +368,21 @@
     }
   }
 
+  function applyViewModelEnv(root) {
+    if (!envMapCache) return;
+    root.traverse(o => {
+      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of ms) if (m && m.isMeshStandardMaterial && !m.envMap) { m.envMap = envMapCache; m.envMapIntensity = 1.35; m.needsUpdate = true; }
+    });
+  }
+
   function buildWeaponViewModel(weaponId, accentHex) {
     if (weaponMesh) camera.remove(weaponMesh);
     const built = window.GAME_ASSETS.createWeaponModel(weaponId, accentHex);
     weaponMesh = built.group;
     weaponMuzzleLocal = built.muzzlePos;
     weaponMesh.position.set(0.24, -0.34, -0.44);
+    applyViewModelEnv(weaponMesh);
     equipAnim = 1.0;
     camera.add(weaponMesh);
   }
@@ -440,6 +454,7 @@
     jumpPads = [];
     ladders = [];
     ramps = [];
+    highGrounds = [];
     resetVfxPools();
 
     // Procedural Gradient Sky Dome + Distant Stadium Skyline Silhouettes
@@ -727,6 +742,7 @@
       addJumpPad(36, -32);
     }
 
+    addHighGround(mapId);
     wallMeshesCache = coverBoxes.map(c => c.mesh).concat(ramps.map(r => r.mesh), [floor]);
     // Bake static arena shadows once per map build (massive FPS boost!)
     renderer.shadowMap.needsUpdate = true;
@@ -757,11 +773,11 @@
           : new THREE.BoxGeometry(w, h, d));
     const mat = isHigh
       ? new THREE.MeshStandardMaterial({
-          color: col, map: isCover ? null : (tex || null),
+          color: col, map: isCover ? texSet.metal : (tex || null),
           bumpMap: isCover ? null : (isMetal ? texSet.metalBump : texSet.concreteBump), bumpScale: 0.015,
           roughness: isMetal ? 0.48 : 0.72, metalness: isMetal ? 0.35 : 0.1
         })
-      : new THREE.MeshLambertMaterial({ color: col, map: isCover ? null : (tex || null) });
+      : new THREE.MeshLambertMaterial({ color: col, map: isCover ? texSet.metal : (tex || null) });   // 엄폐물에도 패널 무늬
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, y, z);
     mesh.castShadow = true;
@@ -775,7 +791,9 @@
       const capGeo = isPillar
         ? new THREE.CylinderGeometry(w * 0.52, w * 0.52, 0.14, 18)
         : window.GAME_ASSETS.createSmoothBox(w + 0.12, 0.14, d + 0.12, 0.03, 2);
-      const cap = new THREE.Mesh(capGeo, darkCapMat);
+      // 5락실 12/6: 사람이 올라서는 넓은 윗면은 검정 대신 밝은 회색(위에 서면 발밑이 시커멓게 보이던 문제)
+      if (!walkCapMat) walkCapMat = new THREE.MeshLambertMaterial({ color: 0x8a96a8 });
+      const cap = new THREE.Mesh(capGeo, (!isPillar && w >= 4 && d >= 4) ? walkCapMat : darkCapMat);
       cap.position.y = h * 0.5 - 0.04;
       mesh.add(cap);
     }
@@ -795,6 +813,54 @@
       minZ: z - d / 2, maxZ: z + d / 2,
       mesh
     });
+  }
+
+  // 5락실 12/6 지형 높이(BK '지형물 높이가 있어야 긴장감'): 모든 맵에 팀마다 3m 발판 + 양쪽 경사로 + 허리 높이 벽,
+  // 이미 있는 다리·탑 위에도 허리 높이 벽. 두 팀이 똑같이 갖도록 정확히 마주 보게(x,z 반전) 놓는다.
+  function addHighGround(mapId) {
+    const H = 3.0, PW = 9, PD = 6, RUN = 6;
+    const fits = (cx, cz) => {
+      const minX = cx - PW / 2 - RUN - 1, maxX = cx + PW / 2 + RUN + 1, minZ = cz - PD / 2 - 1, maxZ = cz + PD / 2 + 1;
+      if (minX < -45 || maxX > 45 || minZ < -45 || maxZ > 45) return false;
+      if (Math.abs(cx) < 3 + PW / 2 + RUN && Math.abs(Math.abs(cz) - 38) < 6) return false;   // 출발 자리 앞은 비움
+      const hit = (a, b, c, d) => a < maxX && b > minX && c < maxZ && d > minZ;
+      if (coverBoxes.some(o => hit(o.minX, o.maxX, o.minZ, o.maxZ))) return false;
+      if (ramps.some(o => hit(o.minX, o.maxX, o.minZ, o.maxZ))) return false;
+      if (jumpPads.some(p => hit(p.x - 1.6, p.x + 1.6, p.z - 1.6, p.z + 1.6))) return false;
+      if (ladders.some(p => hit(p.x - 1, p.x + 1, p.z - 1, p.z + 1))) return false;
+      return true;
+    };
+    const cands = [[-16, 28], [-24, 28], [-14, 31], [-22, 31], [-28, 24], [-16, 24], [-30, 30], [-20, 34], [-26, 34], [-18, 24], [-34, 22]];
+    const spot = cands.find(([x, z]) => fits(x, z) && fits(-x, -z));
+    if (spot) {
+      for (const [cx, cz, team, trim] of [[spot[0], spot[1], "ally", 0x38bdf8], [-spot[0], -spot[1], "enemy", 0xfb4966]]) {
+        addBox(cx, H / 2, cz, PW, H, PD, 0x94a3b8, trim, texSet.concrete);
+        addRamp(cx - PW / 2 - RUN / 2, 0, cz, RUN, H, 3.4, "x+");
+        addRamp(cx + PW / 2 + RUN / 2, 0, cz, RUN, H, 3.4, "x-");
+        // 허리 높이 벽: 가운데(적 쪽)를 보는 앞 가장자리, 가운데는 1.4m 틈
+        const fz = cz - Math.sign(cz) * (PD / 2 - 0.25);
+        addBox(cx - 2.6, H + 0.55, fz, 3.4, 1.1, 0.4, 0x334155, trim, texSet.metal);
+        addBox(cx + 2.6, H + 0.55, fz, 3.4, 1.1, 0.4, 0x334155, trim, texSet.metal);
+        highGrounds.push({ team, cx, cz, top: H, ramps: [[cx - PW / 2 - RUN - 0.8, cz], [cx + PW / 2 + RUN + 0.8, cz]], hw: PW / 2 - 0.8 });
+      }
+    }
+    // 이미 있는 높은 곳 위 허리 높이 벽(올라가면 바로 노출되던 문제)
+    const top = (x, z, y, w, d) => addBox(x, y + 0.55, z, w, 1.1, d, 0x334155, 0xfacc15, texSet.metal);
+    if (mapId === "dock") {
+      // 탑(6.2m): 가운데 보는 쪽 가장자리(사다리 자리는 비움) + 경사로 반대쪽 가장자리
+      for (const sx of [-1, 1]) {
+        top(sx * 17.8, 2.5, 6.2, 0.4, 2.6); top(sx * 17.8, -2.5, 6.2, 0.4, 2.6);
+        top(sx * 20, sx * 3.8, 6.2, 3.4, 0.4);
+      }
+      top(-2.4, -2.7, 4.4, 2.6, 0.4); top(2.4, 2.7, 4.4, 2.6, 0.4);   // 가운데 다리
+    } else if (mapId === "sky") {
+      for (const sx of [-1, 1]) { top(sx * 15.2, 2.8, 4.8, 0.4, 2.6); top(sx * 15.2, -2.8, 4.8, 0.4, 2.6); }
+    } else if (mapId === "forest") {
+      top(-19.4, 8, 4.2, 0.4, 3.2); top(-19.4, -8, 4.2, 0.4, 3.2); top(-19.4, 13.5, 4.2, 0.4, 3.0); top(-19.4, -13.5, 4.2, 0.4, 3.0);
+      top(-2.4, -2.7, 3.0, 2.6, 0.4); top(2.4, 2.7, 3.0, 2.6, 0.4);
+    } else if (mapId === "desert") {
+      top(-28.8, -2.2, 3.2, 0.4, 3.2); top(28.8, 2.2, 3.2, 0.4, 3.2);
+    }
   }
 
   // Smooth Inclined Ramp (No staircase jitter!)
@@ -984,6 +1050,17 @@
         strafeTimer: 1.4,
         fireTimer: 0.7
       });
+    }
+
+    // 5락실 12/6: 팀마다 AI 1명은 확률로 자기 팀 높은 발판에 올라가 싸움
+    for (const team of ["ally", "enemy"]) {
+      const hg = highGrounds.find(h => h.team === team);
+      const b = bots.find(x => x.team === team);
+      if (hg && b && Math.random() < 0.5) {
+        const side = Math.abs(b.pos.x - hg.ramps[0][0]) < Math.abs(b.pos.x - hg.ramps[1][0]) ? 0 : 1;
+        const r = hg.ramps[side], topX = hg.cx + (side === 0 ? -1 : 1) * (hg.hw);
+        b.perch = { path: [r, [topX, hg.cz], [hg.cx, hg.cz + Math.sign(hg.cz) * 0.6]], i: 0, hw: hg.hw };
+      }
     }
 
     showBanner(`ROUND ${roundNum}`, "FIGHT!");
@@ -2124,7 +2201,24 @@
       }
       const right = new THREE.Vector3(-toTarget.z, 0, toTarget.x);
       const move = new THREE.Vector3();
-      if (bot.aiState === "hold_aim") {
+      // 5락실 12/6: 일부 AI는 자기 팀 높은 발판으로 올라가 위에서 싸움(가까이 붙으면 내려와 맞섬)
+      if (bot.perch && dist < 9) bot.perch = null;
+      if (bot.perch) {
+        const wp = bot.perch.path[bot.perch.i];
+        const hx = wp[0] - bot.pos.x, hz = wp[1] - bot.pos.z, hd = Math.hypot(hx, hz);
+        if (bot.perch.i < bot.perch.path.length - 1) {
+          if (hd < 1.3) bot.perch.i++;
+          move.set(hx / (hd || 1), 0, hz / (hd || 1));
+          bot.aiState = "push"; bot.stateTimer = 0.5;
+        } else {
+          // 발판 위: 벽 뒤에서 좌우로 조금씩만 움직임
+          const off = bot.pos.x - wp[0];
+          if (Math.abs(off) > bot.perch.hw || hd > 3) move.set(-Math.sign(off) * 0.8, 0, (wp[1] - bot.pos.z) * 0.5);
+          else move.addScaledVector(right, bot.strafeDir * 0.4);
+          if (move.lengthSq() > 1) move.normalize();
+          bot.aiState = "hold_aim";
+        }
+      } else if (bot.aiState === "hold_aim") {
         // Subtle micro-strafe while aiming so bots never look frozen
         move.addScaledVector(right, bot.strafeDir * 0.28);
       } else if (bot.aiState === "push") {
@@ -2161,6 +2255,7 @@
         bot.slideCd = 2.6 + Math.random() * 2.0;
       }
       bot.jumpTimer = (bot.jumpTimer || 1.5) - dt;
+      if (bot.perch) bot.jumpTimer = Math.max(bot.jumpTimer, 0.5);   // 올라가는 중·발판 위에선 점프 안 함
       const onFloor = bot.pos.y <= getFloorHeightAt(bot.pos.x, bot.pos.z, bot.pos.y) + 0.1;
       if (bot.jumpTimer <= 0 && onFloor && !isFrozen && bot.aiState !== "hold_aim") {
         bot.velY = 9.0;
@@ -2302,8 +2397,10 @@
       document.getElementById("ammo-cur").textContent = w.melee ? "∞" : player.ammo[w.id];
       document.getElementById("ammo-max").textContent = w.melee ? "∞" : w.mag;
       if (!player.reloading) document.getElementById("reload-hint").textContent = "R 재장전 · F 살펴보기 · 우클릭 정밀조준";
+      const fragN = document.getElementById("m-frag-n");
+      if (fragN) { fragN.textContent = player.ammo?.frag ?? 0; fragN.parentElement.classList.toggle("empty", !(player.ammo?.frag > 0)); }
       document.getElementById("weapon-slots").innerHTML = player.slots
-        .map((sw, i) => `<div class="w-slot ${i === player.slotIdx ? "active" : ""}">[${i + 1}] ${sw.name.split(" ")[0]}</div>`)
+        .map((sw, i) => `<div class="w-slot ${i === player.slotIdx ? "active" : ""}" data-kind="${sw.melee ? "melee" : (sw.grenade ? "frag" : (i === 1 ? "side" : "main"))}"><span class="ws-name"><span class="ws-k">[${i + 1}] </span>${sw.name.split(" ")[0]}</span><span class="ws-ammo">${sw.melee ? "∞" : (player.ammo?.[sw.id] ?? sw.mag)}</span></div>`)
         .join("");
     }
 
@@ -2361,7 +2458,7 @@
   window.__ndInMatch = () => inMatch;
 
   // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
-  if (location.hash.includes("nddebug")) window.__nd = { player, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; } };
+  if (location.hash.includes("nddebug")) window.__nd = { player, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds };
 
   function animate() {
     requestAnimationFrame(animate);
@@ -3499,6 +3596,18 @@
       if (player.ads && currentWeapon()?.id === "bow") window.FPS_AUDIO.bowDraw();
     }, { passive: false });
     document.getElementById("m-btn-reload").addEventListener("touchstart", e => { e.preventDefault(); reloadWeapon(); }, { passive: false });
+    // 수류탄 바로 던지기(BK 12/6 휴대폰 버튼 배치 참고): 4번 칸으로 바꿔 던지고 원래 총으로 돌아옴
+    document.getElementById("m-btn-frag")?.addEventListener("touchstart", e => {
+      e.preventDefault();
+      if (!inMatch || !player.alive || !(player.ammo?.frag > 0)) return;
+      const fragIdx = player.slots.findIndex(s => s.grenade);
+      if (fragIdx < 0) return;
+      const prev = player.slotIdx === fragIdx ? 0 : player.slotIdx;
+      if (player.slotIdx !== fragIdx) switchSlot(fragIdx);
+      player.fireCd = 0;
+      firePlayerWeapon();
+      setTimeout(() => { if (inMatch && player.slotIdx === fragIdx) switchSlot(prev); }, 650);
+    }, { passive: false });
   }
 
   window.addEventListener("DOMContentLoaded", async () => {

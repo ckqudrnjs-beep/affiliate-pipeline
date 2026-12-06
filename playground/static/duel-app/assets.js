@@ -176,60 +176,66 @@ window.GAME_ASSETS = (() => {
   }
 
   function createTextures() {
-    // 1. Clean Stylized Matte Stud-Grid Floor (Light off-white/warm grey, 60FPS lightweight)
-    const floor = makeCanvasTex(256, (ctx, s) => {
-      ctx.fillStyle = "#edf0f4";
-      ctx.fillRect(0, 0, s, s);
-
-      // Subtle tile grid
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(1, 1, s - 2, s - 2);
-      ctx.beginPath();
-      ctx.moveTo(s / 2, 0); ctx.lineTo(s / 2, s);
-      ctx.moveTo(0, s / 2); ctx.lineTo(s, s / 2);
-      ctx.stroke();
-
-      // Iconic stylized '+' stud-grid markers at each sub-tile center
-      ctx.fillStyle = "rgba(100, 116, 139, 0.28)";
-      for (const cx of [s * 0.25, s * 0.75]) {
-        for (const cy of [s * 0.25, s * 0.75]) {
-          ctx.fillRect(cx - 8, cy - 1.5, 16, 3);
-          ctx.fillRect(cx - 1.5, cy - 8, 3, 16);
-        }
+    // 5락실 12/6 화면 퀄리티: 무늬 없는 흰 판 → 공상과학 패널(이음새·볼트·때·얼룩). 밝은 색 바탕이라 맵 색이 곱해짐.
+    let sd = 11;
+    const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    function grime(ctx, s, n, a) {
+      for (let k = 0; k < n; k++) {
+        const x = rnd() * s, y = rnd() * s, r = 6 + rnd() * 40;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(30,34,48,${a * rnd()})`); g.addColorStop(1, "rgba(30,34,48,0)");
+        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
       }
-    }, 26, false);
-
-    // 2. Clean Matte Slate-Grey Architectural Metal Stud-Grid
-    const metal = makeCanvasTex(256, (ctx, s) => {
-      ctx.fillStyle = "#cbd5e1";
-      ctx.fillRect(0, 0, s, s);
-      ctx.strokeStyle = "rgba(100, 116, 139, 0.30)";
-      ctx.lineWidth = 4;
+      const img = ctx.getImageData(0, 0, s, s), d = img.data;
+      for (let q = 0; q < d.length; q += 4) { const v = (rnd() - 0.5) * 14; d[q] += v; d[q + 1] += v; d[q + 2] += v; }
+      ctx.putImageData(img, 0, 0);
+    }
+    function bolt(ctx, x, y) { ctx.fillStyle = "rgba(60,66,84,0.55)"; ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(x - 1.5, y - 2, 2, 1); }
+    const floor = makeCanvasTex(512, (ctx, s) => {
+      ctx.fillStyle = "#e9edf3"; ctx.fillRect(0, 0, s, s);
+      // 큰 판 2x2, 가운데 판은 살짝 다른 톤
+      for (const [x, y, t] of [[0, 0, "#e3e8ef"], [s / 2, 0, "#eef1f6"], [0, s / 2, "#edf0f5"], [s / 2, s / 2, "#e1e6ee"]]) { ctx.fillStyle = t; ctx.fillRect(x + 3, y + 3, s / 2 - 6, s / 2 - 6); }
+      ctx.strokeStyle = "rgba(40,48,66,0.55)"; ctx.lineWidth = 4;
       ctx.strokeRect(2, 2, s - 4, s - 4);
-      ctx.fillStyle = "rgba(71, 85, 105, 0.26)";
-      for (const cx of [s * 0.25, s * 0.75]) {
-        for (const cy of [s * 0.25, s * 0.75]) {
-          ctx.fillRect(cx - 7, cy - 1.5, 14, 3);
-          ctx.fillRect(cx - 1.5, cy - 7, 3, 14);
-        }
-      }
-    }, 4, false);
+      ctx.beginPath(); ctx.moveTo(s / 2, 0); ctx.lineTo(s / 2, s); ctx.moveTo(0, s / 2); ctx.lineTo(s, s / 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(s / 2 + 4, 4); ctx.lineTo(s / 2 + 4, s / 2 - 4); ctx.moveTo(4, s / 2 + 4); ctx.lineTo(s / 2 - 4, s / 2 + 4); ctx.stroke();
+      // 미끄럼 방지 홈(한 판)
+      ctx.fillStyle = "rgba(60,70,92,0.16)";
+      for (let y = s / 2 + 24; y < s - 20; y += 14) ctx.fillRect(s / 2 + 20, y, s / 2 - 40, 4);
+      for (const [x, y] of [[14, 14], [s / 2 - 14, 14], [14, s / 2 - 14], [s / 2 - 14, s / 2 - 14], [s / 2 + 14, 14], [s - 14, 14], [s / 2 + 14, s / 2 - 14], [s - 14, s / 2 - 14], [14, s / 2 + 14], [s / 2 - 14, s - 14], [s - 14, s - 14]]) bolt(ctx, x, y);
+      grime(ctx, s, 60, 0.18);
+    }, 13, false);
 
-    // 3. Clean Warm-Grey Matte Block Wall Stud-Grid
-    const concrete = makeCanvasTex(256, (ctx, s) => {
-      ctx.fillStyle = "#e2e6ec";
-      ctx.fillRect(0, 0, s, s);
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
-      ctx.lineWidth = 3;
-      ctx.strokeRect(1.5, 1.5, s - 3, s - 3);
-      ctx.fillStyle = "rgba(100, 116, 139, 0.24)";
-      for (const cx of [s * 0.25, s * 0.75]) {
-        for (const cy of [s * 0.25, s * 0.75]) {
-          ctx.fillRect(cx - 7, cy - 1.5, 14, 3);
-          ctx.fillRect(cx - 1.5, cy - 7, 3, 14);
-        }
-      }
+    const metal = makeCanvasTex(256, (ctx, s) => {
+      ctx.fillStyle = "#d3d9e2"; ctx.fillRect(0, 0, s, s);
+      ctx.strokeStyle = "rgba(40,48,66,0.5)"; ctx.lineWidth = 3; ctx.strokeRect(2, 2, s - 4, s - 4);
+      ctx.strokeRect(18, 18, s - 36, s - 36);
+      ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.fillRect(20, 20, s - 40, 3);
+      // 통풍구
+      ctx.fillStyle = "rgba(30,36,52,0.45)";
+      for (let y = s * 0.62; y < s * 0.82; y += 9) ctx.fillRect(s * 0.3, y, s * 0.4, 4);
+      for (const [x, y] of [[10, 10], [s - 10, 10], [10, s - 10], [s - 10, s - 10]]) bolt(ctx, x, y);
+      grime(ctx, s, 26, 0.2);
+    }, 1, false);
+
+    const concrete = makeCanvasTex(512, (ctx, s) => {
+      ctx.fillStyle = "#dfe4ec"; ctx.fillRect(0, 0, s, s);
+      // 세로 판 4장 + 아래쪽 때
+      for (let k = 0; k < 4; k++) { ctx.fillStyle = k % 2 ? "#e6eaf1" : "#d9dfe8"; ctx.fillRect(k * s / 4 + 3, 0, s / 4 - 6, s); }
+      ctx.fillStyle = "rgba(40,48,66,0.55)";
+      for (let k = 0; k <= 4; k++) ctx.fillRect(k * s / 4 - 2, 0, 4, s);
+      ctx.fillRect(0, s * 0.32, s, 4); ctx.fillRect(0, s * 0.78, s, 3);
+      // 경고 줄무늬 띠
+      ctx.save(); ctx.beginPath(); ctx.rect(0, s * 0.86, s, s * 0.07); ctx.clip();
+      ctx.fillStyle = "#2a2f3c"; ctx.fillRect(0, s * 0.86, s, s * 0.07);
+      ctx.fillStyle = "#f5c542";
+      for (let x = -s; x < s * 2; x += 36) { ctx.beginPath(); ctx.moveTo(x, s * 0.93); ctx.lineTo(x + 18, s * 0.93); ctx.lineTo(x + 18 + 36, s * 0.86); ctx.lineTo(x + 36, s * 0.86); ctx.fill(); }
+      ctx.restore();
+      const g = ctx.createLinearGradient(0, s * 0.6, 0, s); g.addColorStop(0, "rgba(30,34,48,0)"); g.addColorStop(1, "rgba(30,34,48,0.35)");
+      ctx.fillStyle = g; ctx.fillRect(0, s * 0.6, s, s * 0.4);
+      for (let k = 0; k < 4; k++) for (const y of [s * 0.05, s * 0.29, s * 0.36, s * 0.74]) { bolt(ctx, k * s / 4 + 14, y); bolt(ctx, (k + 1) * s / 4 - 14, y); }
+      grime(ctx, s, 70, 0.22);
     }, 4, false);
 
     // 4. Clean Tactical Ramp Surface
@@ -375,17 +381,17 @@ window.GAME_ASSETS = (() => {
       bumpMap: micro.brushedMetal,
       bumpScale: 0.004
     });
-    const gunMetal = new THREE.MeshStandardMaterial({
-      color: 0x64748b,
-      metalness: 0.86,
-      roughness: 0.20,
+    const gunMetal = new THREE.MeshStandardMaterial({   // 12/6: 밝은 은색이 하얗게 떠서 짙은 총기 금속으로
+      color: 0x2f3747,
+      metalness: 0.78,
+      roughness: 0.34,
       bumpMap: micro.brushedMetal,
       bumpScale: 0.005
     });
     const chromeMetal = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      metalness: 0.94,
-      roughness: 0.10
+      color: 0x7c879a,
+      metalness: 0.9,
+      roughness: 0.18
     });
     const gripMat = new THREE.MeshStandardMaterial({
       color: 0x0f172a,
