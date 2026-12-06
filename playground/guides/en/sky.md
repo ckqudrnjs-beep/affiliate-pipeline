@@ -63,6 +63,17 @@ Whatever class you pick, don't starve Vitality on the way through the first seve
 - **New elites**: Splitting (light green) splits into two small foes when it falls. Ember-clad (orange) leaves fire on the ground for 3.5 seconds.
 - **Boss phases**: below half life a boss calls adds and speeds up. Below a quarter it fires a ring of wind shots every 5 seconds.
 
+## Linked synergies
+Besides +3.5% damage per point in other skills of the same branch, every class has **3 links that cross branches**: points you put into the first skill grow one property of the second (gear bonuses don't count). The skill window shows them as ⇠ (receives) and ⇢ (gives).
+
+| Class | Links |
+|---|---|
+| Shieldkeeper | War Cry → Shield Bash damage +5%/pt · Stand Firm → Sweep area +3%/pt · Pierce → Wind Banner damage +6%/pt |
+| Windcaller | Gust → Whirlwind duration +4%/pt · Lightning Bolt → Chain Lightning +1 bounce per 4 pts · Fog Veil → Gust area +3%/pt |
+| Wandering Blade | Wind Cutter → Blade Wind Spin area +3%/pt · Expose Weakness → Shadow Slash +1 target per 4 pts · Parry → Wind Cutter length +4%/pt |
+| Trapper | Throw Net → Set Trap damage +6%/pt · Piercing Arrow → Arrow Rain area +3%/pt · Retreat Shot → Call Hawk duration +5%/pt |
+| Bellringer | Clang → Toll Wave area +3%/pt · Great Bell Strike → Resound damage +5%/pt · Echo Clone → Bell Shroud duration +4%/pt |
+
 ## Skill tree and capstones
 
 Skills now go up to **level 20** (each point is 0.6× as strong as before, so level 20 ≈ old level 12). You get 1 skill point per level, so only about 3 of your 6 skills can be maxed. Each point in another skill of the same branch adds +3.5% damage. Saves from before 12/6 get all skill points refunded once on first load.

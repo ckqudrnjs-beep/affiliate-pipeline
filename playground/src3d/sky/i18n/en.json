@@ -1909,5 +1909,14 @@
 "두 하늘 반지": "Ring of Two Skies",
 "갈라진 하늘 양쪽을 한 번에 본 사람이 만들었다는 반지.": "Made, they say, by someone who saw both halves of the broken sky at once.",
 "모든 스킬 +2 · 치명타가 사라져요": "All skills +2 · you can no longer crit",
-"꿈의 장비 「⟨0⟩」이(가) 떨어졌어요!": "Dream item “⟨0⟩” dropped!"
+"꿈의 장비 「⟨0⟩」이(가) 떨어졌어요!": "Dream item “⟨0⟩” dropped!",
+"범위": "area",
+"길이": "length",
+"지속": "duration",
+"튀는 수": "bounces",
+"⇠ ⟨0⟩ ⟨1⟩ <b>(지금 +⟨2⟩⟨3⟩)</b>": "⇠ ⟨0⟩: ⟨1⟩ <b>(now +⟨2⟩⟨3⟩)</b>",
+"4점마다 튀는 수 +1": "+1 bounce per 4 points",
+"1점마다 ⟨0⟩ +⟨1⟩%": "⟨0⟩ +⟨1⟩% per point",
+"⇢ ⟨0⟩의 ⟨1⟩을(를) 키워요": "⇢ boosts ⟨0⟩'s ⟨1⟩",
+"<div class=\"sk-card\"><b style=\"font-size:14px\">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩ · <small style=\"color:#8a7458\">바람 ⟨6⟩ · 다시 쓰기 ⟨7⟩초</small>⟨8⟩</div><div style=\"margin:4px -3px 0\">": "<div class=\"sk-card\"><b style=\"font-size:14px\">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Element ⟨5⟩ · <small style=\"color:#8a7458\">Wind ⟨6⟩ · Cooldown ⟨7⟩s</small>⟨8⟩</div><div style=\"margin:4px -3px 0\">"
 }
