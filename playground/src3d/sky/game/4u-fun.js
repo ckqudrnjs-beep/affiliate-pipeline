@@ -32,7 +32,8 @@ function funSetup() { const Wd = G.Wd, O = []; FUN = { wd: Wd, o: O, st: { n: 0,
     for (let j = 0; j < 2 && O.filter(o => o.k === 'barrel').length < 10; j++) { const p = funSpot(s.cx, s.cy, s.r * .25, s.r * .7, O); if (p) O.push({ k: 'barrel', ...p, cd: 0 }); }
     if (i % 2 === 1 || fi.length === 1) { const p = funSpot(s.cx, s.cy, s.r * .2, s.r * .55, O); if (p) O.push({ k: 'shrine', ...p, b: sk[(i + Wd.ch) % sk.length], cd: 0 }); }
     if (i % 2 === 0 && O.filter(o => o.k === 'ev').length < 3) { const p = funSpot(s.cx, s.cy, 0, s.r * .35, O); if (p) O.push({ k: 'ev', ...p, ty: ek[(O.filter(o => o.k === 'ev').length + Wd.ch) % ek.length], cd: 0 }); } });
-  { const T = Wd.islands[Wd.town]; let bk = fi[0], bd = -1; for (const k of fi) { const s = Wd.islands[k], d = hyp(s.cx - T.cx, s.cy - T.cy); if (d > bd) { bd = d; bk = k; } } const s = Wd.islands[bk]; let p = null; for (let i = 0; i < 12; i++) { p = funSpot(s.cx, s.cy, s.r * .3, s.r * .7, O); if (p && !(G.packs || []).some(pk => hyp(pk.x - p.x, pk.y - p.y) < 3.2)) break; } if (p) O.push({ k: 'dg', ...p, isl: bk, lv: 0, cd: 0 }); } }
+  { const T = Wd.islands[Wd.town]; let bk = fi[0], bd = -1; for (const k of fi) { const s = Wd.islands[k], d = hyp(s.cx - T.cx, s.cy - T.cy); if (d > bd) { bd = d; bk = k; } } const s = Wd.islands[bk]; let p = null; for (let i = 0; i < 12; i++) { p = funSpot(s.cx, s.cy, s.r * .3, s.r * .7, O); if (p && !(G.packs || []).some(pk => hyp(pk.x - p.x, pk.y - p.y) < 3.2)) break; } if (p) O.push({ k: 'dg', ...p, isl: bk, lv: 0, cd: 0 }); }
+  if (Wd.ch >= 1 && Wd.ch <= 7) { const p = lmSpot(Wd, O); if (p) O.push({ k: 'lm', ...p, cd: 0 }); } }
 // 칼질·화살이 바람통·과녁에 닿았는지
 function funObjHit(x2, y2, r) { if (!FUN || FUN.wd !== G.Wd) return false; let hit = false;
   for (const o of FUN.o) { if (o.cd > 0 || o.k !== 'barrel' && o.k !== 'tgt' || o.gone) continue; if (hyp(o.x - x2, o.y - y2) > r + .45) continue; hit = true; if (o.k === 'barrel') funBoom(o); else funTgt(o); } return hit; }
@@ -123,7 +124,7 @@ function funTick(dt) { if (!G || !G.Wd) return; if (!G.P.flags.sk20) skMigrate(G
   if (P.fever && P.fever <= G.t) { P.fever = 0; calc(P); } if (P.fb && P.fb.t <= G.t) { P.fb = null; calc(P); }
   if (P.fever > G.t && Math.random() < .5) { const a = Math.random() * TAU; G.parts.push({ k: 'spark', x: P.x + Math.cos(a) * .4, y: P.y + Math.sin(a) * .4, z: rnd(5, 40), vx: 0, vy: 0, vz: rnd(60, 140), t: 0, life: .5, c: pick(['#ffd166', '#fff1c8']), s: 2.4 }); }
   for (const o of FUN.o) { if (o.cd > 0) { o.cd -= dt; continue; } if (P.dead) continue; const d = hyp(o.x - P.x, o.y - P.y);
-    if (o.k === 'dg') { if (!o.lv) o.lv = dgLv(o); dgTick(o, d, dt); continue; }
+    if (o.k === 'dg') { if (!o.lv) o.lv = dgLv(o); dgTick(o, d, dt); continue; } if (o.k === 'lm') continue;
     if (o.k === 'shrine' && d < .9) funShrine(o); else if (o.k === 'ev' && !FUN.ev && d < .9) funEvStart(o); else if (o.k === 'ev' && !FUN.ev && d < 6 && !o.told) { o.told = 1; say(`근처에 놀이판(★)이 있어요. 올라서면 「${FUN_EV[o.ty][0]}」 시작`, '#ffd166', 1); } }
   if (FUN.ev) funEvTick(dt);
   for (const pk of G.packs) if (pk.tr && !pk.told && pk.mobs && pk.mobs.some(m => !m.dead && m.st !== 'idle')) { pk.told = 1; const m = pk.mobs.find(o => !o.dead) || pk.mobs[0], T = FUN_PK[pk.tr]; G.txt.push({ x: m.x, y: m.y, z: 2.8, t: 0, s: T[0] + '!', c: T[1], pop: 1 }); }
@@ -138,8 +139,8 @@ function funGround() { if (!FUN || FUN.wd !== G.Wd) return; for (const f of FUN.
     else if (o.k === 'shrine' && o.cd <= 0) { const c = FUN_SHR[o.b][2]; x.save(); x.globalAlpha = .5 + Math.sin(G.t * 3) * .15; x.fillStyle = c; x.beginPath(); x.ellipse(sx, sy, 22, 11, 0, 0, TAU); x.fill(); x.restore(); } }
   for (const m of G.mobs) if (m.tr && !m.dead && !m.runner) { const [sx, sy] = iso(m.x, m.y), c = FUN_PK[m.tr][1], r = m.carry ? 26 : 16; x.save(); x.globalAlpha = m.carry ? .6 : .35; x.strokeStyle = c; x.lineWidth = m.carry ? 3 : 2; x.beginPath(); x.ellipse(sx, sy, r * (m.gk || 1), r * .5 * (m.gk || 1), 0, 0, TAU); x.stroke(); x.restore(); }
   for (const m of G.mobs) if (m.runner && !m.dead) { const [sx, sy] = iso(m.x, m.y); x.save(); x.globalAlpha = .55; x.fillStyle = '#ffd166'; x.beginPath(); x.ellipse(sx, sy, 22, 11, 0, 0, TAU); x.fill(); x.restore(); } }
-function funSort(L, vis) { if (!FUN || FUN.wd !== G.Wd || !funOn()) return; for (const o of FUN.o) if (vis(o.x, o.y) && !o.gone && (o.cd <= 0 || o.k === 'ev' || o.k === 'shrine' || o.k === 'dg')) L.push([o.x + o.y, 8, o]); }
-function funDraw(o) { const [sx, sy] = iso(o.x, o.y), t = G.t; if (o.k === 'dg') return dgDraw(o, sx, sy, t);
+function funSort(L, vis) { if (!FUN || FUN.wd !== G.Wd || !funOn()) return; for (const o of FUN.o) if (vis(o.x, o.y) && !o.gone && (o.cd <= 0 || o.k === 'ev' || o.k === 'shrine' || o.k === 'dg' || o.k === 'lm')) L.push([o.x + o.y, 8, o]); }
+function funDraw(o) { const [sx, sy] = iso(o.x, o.y), t = G.t; if (o.k === 'dg') return dgDraw(o, sx, sy, t); if (o.k === 'lm') return lmDraw(o, sx, sy, t);
   if (o.k === 'barrel') { shadow(sx, sy, 12); x.fillStyle = '#8a5a30'; x.strokeStyle = '#3a2410'; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy - 4, 11, 5, 0, 0, Math.PI); x.lineTo(sx - 11, sy - 24); x.ellipse(sx, sy - 24, 11, 5, 0, Math.PI, 0, true); x.closePath(); x.fill(); x.stroke();
     x.fillStyle = '#a8743c'; x.beginPath(); x.ellipse(sx, sy - 24, 11, 5, 0, 0, TAU); x.fill(); x.stroke(); x.strokeStyle = '#ffc04a'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(sx - 11, sy - 14); x.quadraticCurveTo(sx, sy - 9, sx + 11, sy - 14); x.stroke();
     x.fillStyle = '#ffc04a'; x.font = '900 12px system-ui'; x.textAlign = 'center'; x.fillText('✦', sx, sy - 13 + Math.sin(t * 4) * 1); }

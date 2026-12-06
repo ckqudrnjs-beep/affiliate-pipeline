@@ -16,6 +16,10 @@ let AMBS = null; // { ch, g, lp, pads, beat, step, bar }
 const ambOn = () => !!AMBS;
 function ambNote(f, d, type, v, t, rv) { const c = A.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + Math.min(.08, d * .2)); g.gain.exponentialRampToValueAtTime(.0005, t + d);
   o.connect(g); g.connect(AMBS.g); if (rv) { const s = c.createGain(); s.gain.value = rv; g.connect(s); const b = abus(); if (b) s.connect(b); } o.start(t); o.stop(t + d + .05); }
+function ambKick(t, v) { const c = A.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + .16); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0005, t + .28); o.connect(g); g.connect(AMBS.g); o.start(t); o.stop(t + .3); }
+let AMBN = null;
+function ambHat(t, v) { const c = A.ctx; if (!AMBN) { AMBN = c.createBuffer(1, c.sampleRate * .08, c.sampleRate); const d = AMBN.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); }
+  const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = AMBN; f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = v; s.connect(f); f.connect(g); g.connect(AMBS.g); s.start(t); }
 function ambStart(ch) { const c = A.ctx, M = AMB[ch], g = c.createGain(), lp = c.createBiquadFilter(); g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 1400; g.connect(lp); lp.connect(A.master);
   g.gain.setTargetAtTime(.55, c.currentTime, 2); AMBS = { ch, g, lp, M, beat: 60 / M.bpm, nx: c.currentTime + .3, step: 0, bar: 0 }; }
 function ambStop() { const c = A.ctx, S = AMBS; AMBS = null; if (!S || !c) return; S.g.gain.setTargetAtTime(0, c.currentTime, .6); setTimeout(() => { try { S.lp.disconnect(); } catch (e) {} }, 3000); }
@@ -23,8 +27,11 @@ function ambStop() { const c = A.ctx, S = AMBS; AMBS = null; if (!S || !c) retur
 const ambDeg = (M, i) => M.r + M.sc[((i % M.sc.length) + M.sc.length) % M.sc.length] + 12 * Math.floor(i / M.sc.length);
 function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 : ambCh();
   if (AMBS && AMBS.ch !== want) ambStop(); if (!AMBS && want) ambStart(want); if (!AMBS) return;
-  const S = AMBS, M = S.M; // 조금 앞서 다음 박자들을 미리 잡아 둔다(끊기지 않게)
+  const S = AMBS, M = S.M, P = G.P; // 싸움 층(12/6 4차 평가 '싸워도 음악이 그대로'): 쫓기면 북·빠르기, 보스면 더 빠르고 낮은 울림
+  if (!S.ck || G.t - S.ck > .5) { S.ck = G.t; S.boss = G.mobs.some(m => m.D.boss && !m.dead && m.st !== 'idle' && hyp(m.x - P.x, m.y - P.y) < 14); S.fight = S.boss || G.t - (G.fightT || -99) < 5 || G.mobs.some(m => !m.dead && m.st === 'chase' && hyp(m.x - P.x, m.y - P.y) < 8);
+    S.beat = 60 / (M.bpm * (S.boss ? 1.3 : S.fight ? 1.18 : 1)); S.lp.frequency.setTargetAtTime(S.boss ? 2600 : S.fight ? 2000 : 1400, c.currentTime, .8); }
   while (S.nx < c.currentTime + .25) { const t = S.nx, b = S.step % 8, root = M.pr[S.bar % M.pr.length];
+    if (S.fight) { if (b % 2 === 0) ambKick(t, S.boss ? .16 : .11); else ambHat(t, S.boss ? .05 : .035); if (S.boss) ambNote(MIDI(ambDeg(M, root) - 24), S.beat * .9, 'sawtooth', .025, t, 0); }
     if (b === 0) { for (const k of [0, 2, 4]) ambNote(MIDI(ambDeg(M, root + k) - 12), S.beat * 8.4, M.pad, k ? .022 : .03, t, .25); ambNote(MIDI(ambDeg(M, root) - 24), S.beat * 8, 'sine', .05, t, 0); }
     // 가락: 박자마다 40% 확률, 화음 음 둘레를 걷듯이
     if (b % 2 === 0 && Math.random() < .42) { S.mel = (S.mel == null ? root + 4 : S.mel) + pick([-2, -1, 1, 1, 2, 0]); S.mel = Math.max(root, Math.min(root + 9, S.mel)); ambNote(MIDI(ambDeg(M, S.mel)), S.beat * rnd(1.4, 2.6), M.lead, .03, t + rnd(0, .04), .5); }
@@ -46,4 +53,27 @@ function ambGrade(cw, ch) { const k = ambCh(); if (!k || G.ambOff) return; const
     else if (P[1] === 'mist') { if (i % 3) continue; x.beginPath(); x.ellipse(px, py, 70 + s1 * 60, 14 + s2 * 10, 0, 0, TAU); x.fill(); }
     else if (P[1] === 'spark') { if (Math.sin(t * 6 + i * 3) < .6) continue; x.lineWidth = 1.2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 3, py + 5); x.lineTo(px - 1, py + 8); x.stroke(); }
     else if (P[1] === 'streak') { if (i % 2) continue; x.lineWidth = 1; x.beginPath(); x.moveTo(px, py); x.lineTo(px + 26 + s1 * 20, py - 3); x.stroke(); } }
+  x.restore(); }
+// 마을 랜드마크(12/6 4차 평가 '마을이 장마다 같은 배치'): 배치는 그대로 두고(길 익힌 것 유지) 장마다 마을 가장자리에 그 장만의 큰 표지 하나.
+function lmSpot(Wd, O) { const T = Wd.islands[Wd.town]; if (!T) return null; for (let i = 0; i < 30; i++) { const p = funSpot(T.cx, T.cy, T.r * .5, T.r * .85, O); if (p && Object.values(Wd.npcAt || {}).every(([nx, ny]) => hyp(nx - p.x, ny - p.y) > 2.4)) return p; } return null; }
+function lmDraw(o, sx, sy, t) { const ch = G.Wd.ch, ol = '#3a2a1c'; x.save(); x.lineJoin = 'round'; x.lineWidth = 2.5; x.strokeStyle = ol;
+  const sh = (w) => { x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.ellipse(sx, sy + 2, w, w * .42, 0, 0, TAU); x.fill(); };
+  const poly = (pts, c) => { x.fillStyle = c; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(sx + a, sy + b) : x.moveTo(sx + a, sy + b)); x.closePath(); x.fill(); x.stroke(); };
+  if (ch === 1) { sh(26); x.strokeStyle = '#5a8a3a'; x.lineWidth = 6; x.beginPath(); x.moveTo(sx, sy); x.quadraticCurveTo(sx + 8, sy - 60, sx + 2, sy - 118); x.stroke(); x.lineWidth = 2;
+    for (let i = 0; i < 26; i++) { const a = i / 26 * TAU + Math.sin(t * .6) * .05, r = 34 + (i % 3) * 3; x.strokeStyle = 'rgba(255,255,255,.85)'; x.beginPath(); x.moveTo(sx + 2, sy - 118); x.lineTo(sx + 2 + Math.cos(a) * r, sy - 118 + Math.sin(a) * r * .9); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(sx + 2 + Math.cos(a) * r, sy - 118 + Math.sin(a) * r * .9, 3, 0, TAU); x.fill(); }
+    x.fillStyle = '#c8a860'; x.beginPath(); x.arc(sx + 2, sy - 118, 8, 0, TAU); x.fill(); }
+  else if (ch === 2) { sh(30); poly([[-18, 0], [18, 0], [11, -110], [-11, -110]], '#d8c0a0'); poly([[-15, -110], [15, -110], [0, -132]], '#a84a3a'); x.save(); x.translate(sx, sy - 100); x.rotate(t * .8);
+    for (let i = 0; i < 4; i++) { x.rotate(TAU / 4); x.fillStyle = '#f0e6d0'; x.beginPath(); x.rect(-5, 6, 10, 56); x.fill(); x.stroke(); } x.restore(); x.fillStyle = ol; x.beginPath(); x.arc(sx, sy - 100, 4, 0, TAU); x.fill(); }
+  else if (ch === 3) { sh(24); poly([[-16, 0], [16, 0], [9, -120], [-9, -120]], '#f0ece0'); for (let i = 0; i < 3; i++) poly([[-15 + i * 2.2, -20 - i * 38], [15 - i * 2.2, -20 - i * 38], [14 - i * 2.2, -34 - i * 38], [-14 + i * 2.2, -34 - i * 38]], '#c84a3a');
+    poly([[-12, -120], [12, -120], [12, -138], [-12, -138]], '#ffe69a'); poly([[-14, -138], [14, -138], [0, -152]], '#3a4a5a'); const a = t * 1.2; x.globalAlpha = .25; x.fillStyle = '#fff6c0'; x.beginPath(); x.moveTo(sx, sy - 129); x.lineTo(sx + Math.cos(a) * 160, sy - 129 + Math.sin(a) * 30 - 14); x.lineTo(sx + Math.cos(a) * 160, sy - 129 + Math.sin(a) * 30 + 14); x.closePath(); x.fill(); }
+  else if (ch === 4) { sh(34); x.fillStyle = '#6a4a30'; x.beginPath(); x.moveTo(sx - 10, sy); x.lineTo(sx + 10, sy); x.lineTo(sx + 7, sy - 70); x.lineTo(sx - 7, sy - 70); x.closePath(); x.fill(); x.stroke();
+    for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * .42; x.strokeStyle = '#6a4a30'; x.lineWidth = 4; x.beginPath(); x.moveTo(sx, sy - 70); x.quadraticCurveTo(sx + Math.cos(a) * 30, sy - 90, sx + Math.cos(a) * 46, sy - 120 + Math.abs(i - 3) * 8); x.stroke(); }
+    x.fillStyle = '#7ac85a'; x.strokeStyle = ol; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy - 30, 44, 22, 0, Math.PI, TAU); x.fill(); x.stroke(); }
+  else if (ch === 5) { sh(22); poly([[-12, 0], [12, 0], [4, -140], [-4, -140]], '#8a8a98'); for (let i = 0; i < 4; i++) poly([[-12 + i * 2, -20 - i * 32], [12 - i * 2, -20 - i * 32], [0, -34 - i * 32]], '#6a6a78');
+    const on = Math.sin(t * 3.7) > .85; x.strokeStyle = on ? '#e8f8ff' : '#9fe4ff'; x.lineWidth = on ? 3 : 1.5; x.globalAlpha = on ? 1 : .5; x.beginPath(); x.moveTo(sx, sy - 140); x.lineTo(sx + 6, sy - 156); x.lineTo(sx - 4, sy - 166); x.lineTo(sx + 3, sy - 184); x.stroke(); }
+  else if (ch === 6) { sh(30); poly([[-20, 0], [20, 0], [16, -96], [-16, -96]], '#b8a888'); poly([[-16, -96], [16, -96], [18, -104], [-18, -104]], '#9a8a6a'); x.fillStyle = '#2a2220'; x.beginPath(); x.arc(sx, sy - 70, 9, Math.PI, TAU); x.rect(sx - 9, sy - 70, 18, 14); x.fill();
+    x.save(); x.translate(sx, sy - 82); x.rotate(Math.sin(t * 1.4) * .18); x.fillStyle = '#c89a3a'; x.beginPath(); x.moveTo(-7, 0); x.quadraticCurveTo(-8, -14, 0, -14); x.quadraticCurveTo(8, -14, 7, 0); x.closePath(); x.fill(); x.stroke(); x.restore();
+    poly([[16, -104], [20, -104], [26, -118], [18, -112]], '#9a8a6a'); }
+  else if (ch === 7) { sh(26); poly([[-14, 0], [14, 0], [8, -128], [0, -138], [-8, -128]], '#e8e4dc'); x.strokeStyle = '#8ad0f0'; x.lineWidth = 2; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(sx, sy - 40 - i * 30, 6, 0, TAU); x.stroke(); }
+    for (let i = 0; i < 3; i++) { const yy = sy - 60 - i * 26, wv = Math.sin(t * 4 + i) * 6; x.strokeStyle = ['#ff8a8a', '#8ad0f0', '#ffd166'][i]; x.lineWidth = 3; x.beginPath(); x.moveTo(sx + 8, yy); x.quadraticCurveTo(sx + 30, yy - 6 + wv, sx + 52, yy + wv); x.stroke(); } }
   x.restore(); }
