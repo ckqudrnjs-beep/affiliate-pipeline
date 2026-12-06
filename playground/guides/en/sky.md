@@ -149,6 +149,8 @@ Every Legendary item, and 5% of Famed items, carries one **power affix that chan
 - Quick hands: each kill cuts skill cooldowns by 0.3-0.5s.
 - Double finisher: your 3-hit finisher strikes twice.
 
+**Focus (✦ “Skill” +N)**: every Legendary item picks one of your class skills, gives it +2 (+3 if it requires level 20+) and changes that skill: Cooldown -40% / always casts once more (45% power) / costs no Wind / crits always arc lightning / Damage +40%. The same item picks a different skill for each class. You need at least 1 point in that skill for it to apply.
+
 ### Drop odds
 Each piece of gear that drops rolls its rarity once. Item find raises every non-Common tier, up to a cap per tier. The bottom of the Sky Codex (K) shows your current odds.
 
