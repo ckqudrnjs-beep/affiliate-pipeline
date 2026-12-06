@@ -57,6 +57,7 @@ Whatever class you pick, don't starve Vitality on the way through the first seve
 - **Enemy moves (Lv 4+ foes)**: a red circle under a foe means it is about to strike. Lunging foes show a small circle, spinning foes a big one. Step out of the circle to dodge.
 - **Combo**: skills deal +30% to stunned, slowed or frightened foes (blue "Combo!"). Open with a control skill, then finish with a big one.
 - **Elite auras**: about half of elite-led packs wear an aura (colored ring underfoot): Gale (sky blue, faster), Fury (red, +25% damage), Mending (green, 2.5% life per second). Kill the leader (big ring) to break it.
+- **Enemy roles** (from Lv 5, sometimes in packs of 3+): shown by a name plate. The **Shaman** raises a fallen packmate at half life every 6 s ("Rise!"). The **Summoner** calls two minions every 7 s (max 6; minions give little XP and drop nothing). The **Shieldbearer** blocks 70% of damage unless it is attacking ("Blocked!"); stun it or hit it mid-swing. Kill Shamans and Summoners first.
 - **Branch resistance**: some elites take 60% less from one skill branch (dashed grey ring, "Resists X skills"). Mix in another branch.
 - **Howl**: a foe that screams when hit makes nearby foes faster for 4 seconds.
 - **New elites**: Splitting (light green) splits into two small foes when it falls. Ember-clad (orange) leaves fire on the ground for 3.5 seconds.

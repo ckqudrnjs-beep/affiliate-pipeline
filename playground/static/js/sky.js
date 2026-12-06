@@ -696,7 +696,7 @@ function spawnPack(pk) {
     if (!walk(G.Wd, x, y)) continue; const elite = pk.elite && pk.mobs.length === 0 ? pk.elite : 0;
     const i = pk.mobs.length, lead = pk.lead && i === 0, m = lead ? mkMob(pk.lead, pk.x, pk.y, pk.lv[1] + 1, 0) : mkMob(pk.boss ? pk.kinds[(i - (pk.lead ? 1 : 0)) % pk.kinds.length] : foeSwap(pk.kinds[(i - (pk.lead ? 1 : 0)) % pk.kinds.length]), x, y, ri(pk.lv[0], pk.lv[1]), elite && !pk.lead ? elite : (pk.lead && i === 1 ? pk.elite : 0)); m.pk = pk; pk.mobs.push(m); G.mobs.push(m);
   }
-  pk.dead = 0; pk.clear = 0; pk.bl = pk.bl || 0; pk.k0 = 0; pk.swept = 0; funPack(pk); auraPack(pk);
+  pk.dead = 0; pk.clear = 0; pk.bl = pk.bl || 0; pk.k0 = 0; pk.swept = 0; funPack(pk); auraPack(pk); rolePack(pk);
 }
 function spawnAll() {
   const Wd = G.Wd; G.mobs = []; G.packs = [];
@@ -740,7 +740,7 @@ function hitMob(m, dmg, crit, o) { G.fightT = G.t;
   if (m.hp <= 0 || m.fl) return; o = o || {};
   if (m.mark > 0) dmg = Math.round(dmg * (1 + (m.markP || .3)));
   // 연계(12/6 빌드 깊이): 기절·느려짐·겁먹은 적을 스킬로 치면 +30%. 묶는 스킬 → 때리는 스킬 순서가 이득
-  dmg = auraResist(m, o.sk || SKNOW, dmg); pwZap(m, dmg, crit, o);
+  dmg = roleBlock(m, auraResist(m, o.sk || SKNOW, dmg)); pwZap(m, dmg, crit, o);
   if ((o.sk || SKNOW) && !o.tick && (m.stun > 0 || m.slow > 0 || m.fear > 0)) { dmg = Math.round(dmg * 1.3); if (!m.cmbT || G.t - m.cmbT > 1.2) { m.cmbT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '연계!', c: '#7fd1ff', pop: 1 }); } }
   m.hp -= dmg; m.flash = .16; m.sq = .2; m.hitAt = G.t; G.txt.push({ x: m.x + rnd(-.2, .2), y: m.y + rnd(-.2, .2), z: 1, t: 0, s: crit ? dmg + '!' : String(dmg), c: crit ? '#ffcf4a' : o.tick ? '#e8e8e8' : '#fff', big: crit, pop: 1 });
   if (o.kb) knock(m, m.x - (o.fx ?? G.P.x), m.y - (o.fy ?? G.P.y), o.kb * G.P.kbm);
@@ -781,7 +781,7 @@ function killMob(m, fell) {
   if (m.pk) { m.pk.dead++; if (m.pk.dead >= m.pk.mobs.length) { m.pk.clear = G.t; } }
   funKill(m, fell); pwKill(m); dgStain(m);
 }
-function drops(m, fell) {
+function drops(m, fell) { if (m.sum) return;
   const P = G.P, D = m.D, put = it => { const a = Math.random() * TAU, d = .3 + Math.random() * .6; let x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d; if (!walk(G.Wd, x, y)) { x = P.x; y = P.y; } if (it.gold) G.drops.push({ x, y, gold: it.gold, t: 0 }); else G.drops.push({ x, y, it, t: 0 }); };
   if (fell) { if (Math.random() < .5) G.drops.push({ x: P.x + rnd(-.5, .5), y: P.y + rnd(-.5, .5), gold: ri(m.lv, m.lv * 3), t: 0 }); return; }
   const T = dT(), ilv = Math.min(m.lv, 99) + (m.elite ? 1 : 0) + (D.boss ? 2 : D.mini ? 1 : 0);
@@ -2786,7 +2786,7 @@ function auraPack(pk) { if (!pk.mobs || !pk.mobs.length || pk.boss || pk.ev) ret
   for (const m of pk.mobs) { if (k === 'haste') { m.spd *= 1.22; m.cdm = (m.cdm || 1) * .85; } if (k === 'fury') m.dmg = m.dmg.map(v => v * 1.25); } }
 function auraOff(pk) { const k = pk.au; pk.au = null; for (const m of pk.mobs) { if (m.dead) continue; if (k === 'haste') { m.spd /= 1.22; m.cdm = (m.cdm || 1) / .85; } if (k === 'fury') m.dmg = m.dmg.map(v => v / 1.25); }
   const m = pk.auL; G.txt.push({ x: m.x, y: m.y, z: 2.4, t: 0, s: `${AURA[k][0]} 풀림`, c: AURA[k][1], pop: 1 }); sfx('dodge'); }
-function auraTick(dt) { if (!G || !G.packs) return; for (const pk of G.packs) { if (!pk.au || !pk.mobs) continue; const L = pk.auL;
+function auraTick(dt) { if (!G || !G.packs) return; roleTick(dt); for (const pk of G.packs) { if (!pk.au || !pk.mobs) continue; const L = pk.auL;
   if (!L || L.dead) { auraOff(pk); continue; }
   if (!pk.auTold && pk.mobs.some(m => !m.dead && m.st !== 'idle')) { pk.auTold = 1; G.txt.push({ x: L.x, y: L.y, z: 3.1, t: 0, s: `${AURA[pk.au][0]} · 우두머리를 먼저!`, c: AURA[pk.au][1], pop: 1 }); }
   if (pk.au === 'mend') for (const m of pk.mobs) if (!m.dead && m.hp < m.mhp) m.hp = Math.min(m.mhp, m.hp + m.mhp * .025 * dt); }
@@ -2803,6 +2803,19 @@ function auraGround() { if (!G || !G.packs) return; x.save();
 function skMigrate(P) { P.flags.sk20 = 1; let n = treeSpent(P); for (const k in P.sk) n += P.sk[k]; n -= 1; if (n <= 0) return; const st = CLS_START[P.cls][2];
   P.tree = {}; P.sk = { [st]: 1 }; P.fork = {}; P.fork2 = {}; P.cdx = {}; P.skp += n; P.slots = P.slots.map(x2 => x2 === 'ult' ? 'ult' : null); autoSlots(P); calc(P); save();
   setTimeout(() => say(`스킬이 20레벨까지 오르도록 바뀌어서 스킬 점수 ${n}점을 돌려 드렸어요. 기술(S)에서 다시 찍어 주세요`, '#ffd166'), 1500); }
+// 적 역할(12/6 3차 평가 '누구부터 잡을지 고민할 거리'): 같은 그림의 적에게 역할을 붙여요.
+// 무당: 6초마다 쓰러진 동료 하나를 일으켜요. 부름꾼: 7초마다 작은 졸개 둘을 불러요(최대 6). 방패병: 공격하지 않을 때 받는 피해 -70%(기절·공격 중엔 그대로).
+const ROLE = { shaman: ['무당', '#c08aff'], summ: ['부름꾼', '#ffb04a'], shield: ['방패병', '#c8c0b0'] };
+function rolePack(pk) { if (!pk.mobs || pk.mobs.length < 3 || pk.boss || pk.ev) return; const lv = pk.lv ? pk.lv[0] : 1; if (lv < 5 || Math.random() > .25) return;
+  const c = pk.mobs.filter(m => !m.elite && !m.D.big && !m.D.mini && !m.carry); if (!c.length) return; const m = pick(c), k = pick(Object.keys(ROLE)); m.role = k; m.rt = k === 'shaman' ? 6 : 7;
+  if (k === 'shield') { m.hp = m.mhp = Math.round(m.mhp * 1.3); } if (k === 'summ' || k === 'shaman') { m.hp = m.mhp = Math.round(m.mhp * .85); m.xpm = (m.xpm || 1) * 2; } }
+function roleSpawn(src, t, x2, y2, lv, k) { const pk = src.pk; const m = mkMob(t, x2, y2, Math.max(1, lv), 0); m.hp = m.mhp = Math.max(1, Math.round(m.mhp * k)); m.sum = 1; m.xpm = .25; m.st = 'chase'; m.pk = pk; if (src.tw) { m.tw = 1; m.hx = src.hx; m.hy = src.hy; } if (pk) { pk.mobs.push(m); } G.mobs.push(m); G.fx.push({ k: 'ring', x: x2, y: y2, r: .9, t: 0, life: .4, c: ROLE[src.role][1] }); return m; }
+function roleTick(dt) { for (const m of G.mobs) { if (!m.role || m.dead || m.st === 'idle' || m.stun > 0) continue; if ((m.rt -= dt) > 0) continue;
+  if (m.role === 'shaman') { m.rt = 6; const pk = m.pk, d = pk && pk.mobs.find(q => q.dead && !q.rev && !q.sum && q !== m && hyp(q.x - m.x, q.y - m.y) < 5); if (d) { d.rev = 1; roleSpawn(m, d.t, d.x, d.y, d.lv, .5); G.txt.push({ x: m.x, y: m.y, z: 2.6, t: 0, s: '일어나라!', c: ROLE.shaman[1], pop: 1 }); sfx('ench'); } }
+  else if (m.role === 'summ') { m.rt = 7; const n = G.mobs.filter(q => q.sum && !q.dead && q.pk === m.pk).length; if (n < 6) { for (let i = 0; i < 2; i++) { const a = Math.random() * TAU, x2 = m.x + Math.cos(a) * 1.2, y2 = m.y + Math.sin(a) * 1.2; if (walk(G.Wd, x2, y2)) roleSpawn(m, m.t, x2, y2, m.lv - 1, .4); } G.txt.push({ x: m.x, y: m.y, z: 2.6, t: 0, s: '불러라!', c: ROLE.summ[1], pop: 1 }); } } } }
+function roleBlock(m, dmg) { if (m.role !== 'shield' || m.stun > 0 || m.an === 'atk') return dmg; if (!m.blT || G.t - m.blT > 1.2) { m.blT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '방패!', c: '#c8c0b0', pop: 1 }); } return Math.max(1, Math.round(dmg * .3)); }
+function roleGround() { x.save(); x.font = '800 10px system-ui'; x.textAlign = 'center'; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), R = ROLE[m.role], w = x.measureText(R[0]).width + 8;
+  x.globalAlpha = .9; x.fillStyle = 'rgba(20,16,24,.75)'; x.fillRect(sx - w / 2, sy + 8, w, 13); x.fillStyle = R[1]; x.fillText(R[0], sx, sy + 18); } x.restore(); }
 
 // 힘 옵션(12/6 2차 평가 '전설이 숫자만 다르다'): 스킬 동작을 바꾸는 옵션. 전해진 장비마다 하나씩, 이름난 장비에 5%로 하나.
 // 예전에 주운 전해진 장비도 이름표(UPW)로 바로 붙어요(저장에 따로 넣지 않음).
@@ -2957,7 +2970,7 @@ function draw() {
     if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(160,220,255,.6)'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
     if (a.k === 'warn') { const [ax, ay] = iso(a.x, a.y), k = a.t / a.life; x.fillStyle = `rgba(255,90,70,${.15 + k * .25})`; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41 * k, a.r * TH / 2 * 1.41 * k, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,120,90,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); }
   }
-  drawClsGround(); funGround(); auraGround(); dgGround();
+  drawClsGround(); funGround(); auraGround(); dgGround(); roleGround();
   for (const f of G.fx) if (f.k === 'crack') { const [ax, ay] = iso(f.x, f.y), al = Math.min(1, (f.life - f.t) * 1.5); x.strokeStyle = `rgba(70,46,24,${.7 * al})`; x.lineWidth = 2.2; x.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3, l = 30 + hsh(i, 4) * 40; x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * l * .5, ay + Math.sin(a) * l * .25 + 3); x.lineTo(ax + Math.cos(a + .2) * l, ay + Math.sin(a + .2) * l * .5); } x.stroke(); x.fillStyle = `rgba(60,40,20,${.35 * al})`; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); }
   for (const w of Wd.wps) { const [ax, ay] = iso(w.x, w.y); x.fillStyle = w.on ? 'rgba(160,230,255,.35)' : 'rgba(255,255,255,.12)'; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); x.strokeStyle = w.on ? '#9fe4ff' : '#d8d2c4'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, 26 + (w.on ? Math.sin(G.t * 3) * 2 : 0), 13, 0, 0, TAU); x.stroke(); }
   // 정렬해서 그리기

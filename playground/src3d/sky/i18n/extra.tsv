@@ -420,3 +420,9 @@ G 필요)	G needed)
 <div class="sk-bx" style="max-width:520px"><button class="sk-x" data-a="x">✕</button><h3>어둠 굴 <small style="font-size:12px;color:#8a7458">권장 Lv ⟨0⟩ · 3층</small></h3><p class="m" style="font-size:12.5px">저주를 고르면 어려워지는 대신 보상이 좋아져요. 하나마다 좋은 물건 찾기 +40%, 아이템 레벨 +1. 셋 다 고르면 전해진 장비 하나를 더 줘요.</p>	<div class="sk-bx" style="max-width:520px"><button class="sk-x" data-a="x">✕</button><h3>Dark Hollow <small style="font-size:12px;color:#8a7458">Rec. Lv ⟨0⟩ · 3 floors</small></h3><p class="m" style="font-size:12.5px">Curses make it harder but the rewards better. Each adds +40% item find and +1 item level. Pick all three for an extra Legendary.</p>
 고르기	Pick
 <div class="sk-acts"><button class="sk-b g" data-a="dgin">들어가기 (저주 ⟨0⟩개)</button></div></div>	<div class="sk-acts"><button class="sk-b g" data-a="dgin">Enter (⟨0⟩ curses)</button></div></div>
+무당	Shaman
+부름꾼	Summoner
+방패병	Shieldbearer
+일어나라!	Rise!
+불러라!	Come forth!
+방패!	Blocked!
