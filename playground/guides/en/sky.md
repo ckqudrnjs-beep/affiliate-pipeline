@@ -140,6 +140,14 @@ Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls
 
 Gear you keep wearing unlocks a hidden option after you defeat enough enemies in it, and the forge can reroll one random option for gold. In the long run, picking one weapon you like and growing it is the surest way to get strong. When your bag fills up with junk, the forge's bulk salvage and the 🔒 lock let you clear it out without losing the pieces you want to keep.
 
+### Power affixes (✦)
+Every Legendary item, and 5% of Famed items, carries one **power affix that changes how skills behave** (orange ✦ line).
+- Arc: skill crits have a 20-30% chance to arc lightning to 2 nearby foes (50% damage).
+- Echo: skills have a 10-18% chance to cast again (45% power).
+- Wind burst: kills have a 20-35% chance to hit everything around the foe.
+- Quick hands: each kill cuts skill cooldowns by 0.3-0.5s.
+- Double finisher: your 3-hit finisher strikes twice.
+
 ### Drop odds
 Each piece of gear that drops rolls its rarity once. Item find raises every non-Common tier, up to a cap per tier. The bottom of the Sky Codex (K) shows your current odds.
 
