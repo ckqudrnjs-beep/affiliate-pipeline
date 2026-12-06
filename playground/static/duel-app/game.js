@@ -1486,7 +1486,7 @@
             spawnImpactSparks(hit.point, 0x7dd3fc, 12);
             spawnHitFlash(hit.point, 0x7dd3fc, 1.6, 0.16);
           } else {
-            spawnBodyHit(hit.point, dir.clone().negate(), isHead && w.headMult > 1, w.freeze ? 0x7dd3fc : 0xff4d6d);
+            spawnBodyHit(hit.point, dir.clone().negate(), isHead && w.headMult > 1, w.freeze ? 0x7dd3fc : HIT_SPARK, hitBot.mesh.bodyColor);
             if (w.id === "fist") {
               window.FPS_AUDIO.fistHit();
               const push = new THREE.Vector3().subVectors(hitBot.pos, player.pos).setY(0).normalize();
@@ -1498,7 +1498,8 @@
           }
         } else if (hitRemote && hitRemote.alive) {
           if (w.id === "fist") window.FPS_AUDIO.fistHit();
-          spawnBodyHit(hit.point, dir.clone().negate(), isHead && w.headMult > 1, w.freeze ? 0x7dd3fc : 0xff4d6d);
+          spawnBodyHit(hit.point, dir.clone().negate(), isHead && w.headMult > 1, w.freeze ? 0x7dd3fc : HIT_SPARK, hitRemote.mesh.bodyColor);
+          hitRemote.myHitAt = performance.now();
           const agg = remoteHits[hitRemote.id] || (remoteHits[hitRemote.id] = { dmg: 0, isHead: false });
           agg.dmg += dmg;
           agg.isHead = agg.isHead || isHead;
@@ -1719,7 +1720,40 @@
   }
 
   // 사람·봇이 총알에 맞았을 때: 에너지 섬광 + 불꽃 튐 + 옅은 빛 안개 (피 표현 없음)
-  function spawnBodyHit(pos, dirFrom, isHead, color = 0xff4d6d) {
+  // 5락실 12/6 BK '맞을 때 효과, 다른 게임과 똑같지 않게, 피 같은 것 없이':
+  // 우리 캐릭터는 마네킹이라 맞으면 몸 색 조각이 깨져 튀고(바닥에 튕김), 몸 전체가 팀색으로 잠깐 빛남(assets.js playHit).
+  // 불꽃은 빨강이 아닌 흰 주황(피처럼 안 보이게), 머리는 금색.
+  const HIT_SPARK = 0xffd9a0;
+  const _chipW = new THREE.Color(0xffffff);
+  function spawnChips(pos, dirFrom, bodyHex, n, isHead) {
+    const d = dirFrom ? dirFrom.clone().setY(0).normalize() : new THREE.Vector3(0, 0, 0);
+    for (let i = 0; i < n; i++) {
+      const db = VFX_POOL.debris[VFX_POOL.debrisCursor];
+      VFX_POOL.debrisCursor = (VFX_POOL.debrisCursor + 1) % POOL_SIZES.debris;
+      // 몸 색을 밝게 섞은 조각(밝은 바닥에서도 검은 점처럼 안 보이게), 머리는 절반 금색
+      if (isHead && i % 2 === 0) db.mesh.material.color.setHex(0xfde047);
+      else db.mesh.material.color.setHex(bodyHex ?? 0x9ca3af).lerp(_chipW, 0.35);
+      db.mesh.position.copy(pos);
+      const k = isHead ? 1.6 : 1.35;
+      db.mesh.scale.set((1.1 + Math.random() * 0.8) * k, (0.28 + Math.random() * 0.2) * k, (0.9 + Math.random() * 0.7) * k);   // 납작한 조각
+      db.vel.set(d.x * (2.2 + Math.random() * 2.5) + (Math.random() - 0.5) * 3.2, 1.8 + Math.random() * 3.0, d.z * (2.2 + Math.random() * 2.5) + (Math.random() - 0.5) * 3.2);
+      db.rotVel.set((Math.random() - 0.5) * 26, (Math.random() - 0.5) * 26, (Math.random() - 0.5) * 26);
+      db.life = 0.6 + Math.random() * 0.35;
+      db.mesh.visible = true;
+      if (!db.active) { db.active = true; activeDebris.push(db); }
+    }
+  }
+  // 총알이 아닌 피해(AI끼리, 다른 사람이 맞힌 상대, 수류탄): 가슴 높이에서 조각만
+  const _chipP = new THREE.Vector3(), _chipD = new THREE.Vector3();
+  function chipsAtChest(who, fromPos, n = 4) {
+    if (!who || !who.mesh || !who.pos) return;
+    _chipP.set(who.pos.x, who.pos.y + 1.25, who.pos.z);
+    if (fromPos) _chipD.subVectors(who.pos, fromPos); else _chipD.set(Math.random() - 0.5, 0, Math.random() - 0.5);
+    spawnChips(_chipP, _chipD, who.mesh.bodyColor, n, false);
+  }
+
+  function spawnBodyHit(pos, dirFrom, isHead, color = HIT_SPARK, bodyHex) {
+    spawnChips(pos, dirFrom, bodyHex, isHead ? 9 : 6, isHead);
     spawnHitFlash(pos, isHead ? 0xfff1a8 : color, isHead ? 1.7 : 1.1, isHead ? 0.14 : 0.1);
     spawnImpactSparks(pos, isHead ? 0xfde047 : color, isHead ? 16 : 10, dirFrom, 1.25);
     spawnImpactSparks(pos, 0xffffff, isHead ? 6 : 3, dirFrom, 1.6);
@@ -2660,7 +2694,7 @@
           if (tgtCrouch > 0.5) hitP *= 0.85;
           if (Math.random() < hitP) {
             if (target.isPlayer) damagePlayer(12, bot.name, null, false, bot.pos);
-            else damageBot(target, 14, bot.name, false);
+            else { damageBot(target, 14, bot.name, false); chipsAtChest(target, bot.pos); }
           }
         }
       }
@@ -3067,7 +3101,7 @@
         const myTeam = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
         bots.filter(b => b.team !== myTeam && b.alive).forEach(b => {
           const d = b.pos.distanceTo(g.mesh.position);
-          if (d < 7.5) damageBot(b, Math.round(85 * (1 - d / 8.5)), "YOU", false);
+          if (d < 7.5) { damageBot(b, Math.round(85 * (1 - d / 8.5)), "YOU", false); chipsAtChest(b, g.mesh.position, 6); }
         });
         Object.values(remotePlayers).filter(rp => rp.team !== myTeam && rp.alive).forEach(rp => {
           const d = rp.pos.distanceTo(g.mesh.position);
@@ -3305,7 +3339,10 @@
         rp.hp = Math.max(0, Math.min(100, Number(msg.hp) || 0));
         const wasAlive = rp.alive;
         rp.alive = !!msg.alive;
-        if (rp.alive && rp.hp < prevHp) rp.mesh.playHit?.();
+        if (rp.alive && rp.hp < prevHp) {
+          rp.mesh.playHit?.();
+          if (!(performance.now() - (rp.myHitAt || 0) < 400)) chipsAtChest(rp, null);   // 내가 맞힌 건 이미 맞은 자리에 조각이 나옴
+        }
         if (wasAlive && !rp.alive && rp.mesh.playDeath?.()) rp.dyingT = 1.6;
         rp.mesh.group.visible = rp.alive || rp.dyingT > 0;
         // 5락실: 상대 사람이 쓰러지면 내 화면에서도 라운드 종료 판정(전에는 쓰러진 쪽만 다음 라운드로 넘어감)
