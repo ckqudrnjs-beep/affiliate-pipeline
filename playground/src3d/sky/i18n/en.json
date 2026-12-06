@@ -1826,5 +1826,8 @@
 "⟨0⟩ 풀림": "⟨0⟩ broken",
 "⟨0⟩ · 우두머리를 먼저!": "⟨0⟩ · Kill the leader first!",
 "⟨0⟩ 스킬에 강해요": "Resists ⟨0⟩ skills",
-"버팀!": "Resisted!"
+"버팀!": "Resisted!",
+"<div class=\"sk-bx sk-fit\">⟨0⟩<h3>스킬 <small style=\"font-size:12px;color:#8a7458\">남은 점수 <b style=\"color:#3a7fa8\">⟨1⟩</b> · 같은 갈래끼리 점수당 피해 +3.5%</small></h3><div class=\"sk-two sk-skw\"><div><div style=\"margin:-2px -3px 4px\"><button class=\"sk-b p\" data-a=\"board\" ⟨2⟩>◆ 나침반판 (B)⟨3⟩</button>⟨4⟩</div><div class=\"sk-sk\">": "<div class=\"sk-bx sk-fit\">⟨0⟩<h3>Skills <small style=\"font-size:12px;color:#8a7458\">Points left <b style=\"color:#3a7fa8\">⟨1⟩</b> · +3.5% damage per point in the same branch</small></h3><div class=\"sk-two sk-skw\"><div><div style=\"margin:-2px -3px 4px\"><button class=\"sk-b p\" data-a=\"board\" ⟨2⟩>◆ Compass Board (B)⟨3⟩</button>⟨4⟩</div><div class=\"sk-sk\">",
+"<div class=\"sk-card\"><b style=\"font-size:14px\">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br><small style=\"color:#8a7458\">바람 ⟨5⟩ · 다시 쓰기 ⟨6⟩초</small></div><div style=\"margin:4px -3px 0\">": "<div class=\"sk-card\"><b style=\"font-size:14px\">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br><small style=\"color:#8a7458\">Wind ⟨5⟩ · Cooldown ⟨6⟩s</small></div><div style=\"margin:4px -3px 0\">",
+"스킬이 20레벨까지 오르도록 바뀌어서 스킬 점수 ⟨0⟩점을 돌려 드렸어요. 기술(S)에서 다시 찍어 주세요": "Skills now go up to level 20, so your ⟨0⟩ skill points were refunded. Spend them again in Skills (S)"
 }
