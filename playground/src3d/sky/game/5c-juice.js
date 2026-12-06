@@ -1,6 +1,6 @@
 /* ---------- 손맛: 무기별 휘두르기 · 기술 시전 문양 · 처치 임팩트 · 적 움직임 ---------- */
 const CLSC = { warden: '#ffd8a0', drifter: '#ffe6e6', windcaller: '#9fe4ff', trapper: '#c8f0a0', ringer: '#e8d0ff' };
-const HERO_SC = .62; // 캐릭터 크기(아틀라스 2배 → 1배는 .5)
+const HERO_SC = .68; // 캐릭터 크기(아틀라스 2배 → 1배는 .5)
 // 들고 있는 무기 등급 색(보통이면 흰빛)
 function weaponCol(P) { const w = P.eq.weapon; return w && !w.g && w.r >= 1 ? RAR[w.r].c : w && w.en >= 7 ? '#ffd166' : '#fff8e1'; }
 // 기본 공격: 무기마다 다른 궤적
