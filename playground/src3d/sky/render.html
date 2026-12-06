@@ -514,7 +514,7 @@ async function meshyMob(k, M) {
   const dir = 'models/meshy/' + (M.mk || k) + '/', [CWp, CHp, AX, AY] = M.cell, rig = !!M.mrig;
   const gl = await load(dir + (rig ? 'rig.glb' : 'model.glb')), src = rig ? skClone(gl.scene) : gl.scene.clone(true);
   const ms = []; src.traverse(m => { if (m.isMesh && !m.userData.ol) ms.push(m); }); const tint = M.mk && M.col != null ? '#' + new THREE.Color(M.col).getHexString() : null;
-  for (const m of ms) { m.material = softRim(m.material, { rough: .55, metal: .1, glow: M.mglow, gi: .35, tint, ta: .8 }); outline(m, 1.025); m.userData.body = 1; }
+  for (const m of ms) { m.material = softRim(m.material, { rough: .55, metal: .1, glow: M.mglow, gi: .35, tint, ta: .8 }); if (M.mk) m.material.color.setScalar(tint ? 1.25 : 1.35); outline(m, 1.025); m.userData.body = 1; }
   if (M.myaw) src.rotation.y = M.myaw;
   let mixer, clips = {}; if (rig) { mixer = new THREE.AnimationMixer(src); const hip = src.getObjectByName('Hips'), h0 = hip && hip.position.clone();
     for (const [nm, f] of Object.entries({ idle: 'idle', move: 'run', atk: 'atk', cast: 'cast', hurt: 'hurt', die: 'die' })) { try { const a = await load(dir + f + '.glb'); const c = a.animations[0].clone(); for (const t of c.tracks) if (h0 && t.name === 'Hips.position') { const v = t.values = t.values.slice(); for (let i = 0; i < v.length; i += 3) { v[i] = h0.x; v[i + 2] = h0.z; } } clips[nm] = c; } catch (e) {} }
@@ -522,7 +522,7 @@ async function meshyMob(k, M) {
   const inner = new THREE.Group(); inner.add(src); const g = new THREE.Group(); g.add(inner); scene.add(g); g.updateMatrixWorld(true);
   const bb = new THREE.Box3(); src.traverse(n => { if (n.isMesh && n.userData.body) bb.expandByObject(n, true); }); scene.remove(g);
   const h = bb.max.y - bb.min.y, rx = Math.max(-bb.min.x, bb.max.x), rz = Math.max(-bb.min.z, bb.max.z), rad = Math.hypot(rx, rz);
-  const fly = M.mfly || 0, sc = Math.min((AY - 14 - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rad * Math.sin(EL))), (Math.min(AX, CWp - AX) - 6) / (PPU * rad), (CHp - AY + AY * .18) / (PPU * rz * Math.sin(EL) + 1e-3)) * .92;
+  const fly = M.mfly || 0, rr = M.mk ? rz : rad, sc = Math.min((AY - (M.mk ? 6 : 14) - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rr * Math.sin(EL))), (Math.min(AX, CWp - AX) - (M.mk ? 2 : 6)) / (PPU * (M.mk ? rx : rad)), (CHp - AY + AY * .18) / (PPU * rz * Math.sin(EL) + 1e-3)) * .92;
   inner.scale.setScalar(sc); inner.position.y = -bb.min.y * sc + fly;
   const y0 = inner.position.y, S = Math.PI * 2;
   const pose = (st, t) => { inner.rotation.set(0, 0, 0); inner.position.set(0, y0, 0); inner.scale.setScalar(sc);
