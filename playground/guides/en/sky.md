@@ -56,6 +56,8 @@ Whatever class you pick, don't starve Vitality on the way through the first seve
 - **Golden Pouch**: now and then a golden foe appears and runs away. Catch it within 12 seconds for a shower of gold and a guaranteed piece of gear.
 - **Enemy moves (Lv 4+ foes)**: a red circle under a foe means it is about to strike. Lunging foes show a small circle, spinning foes a big one. Step out of the circle to dodge.
 - **Combo**: skills deal +30% to stunned, slowed or frightened foes (blue "Combo!"). Open with a control skill, then finish with a big one.
+- **Elite auras**: about half of elite-led packs wear an aura (colored ring underfoot): Gale (sky blue, faster), Fury (red, +25% damage), Mending (green, 2.5% life per second). Kill the leader (big ring) to break it.
+- **Branch resistance**: some elites take 60% less from one skill branch (dashed grey ring, "Resists X skills"). Mix in another branch.
 - **Howl**: a foe that screams when hit makes nearby foes faster for 4 seconds.
 - **New elites**: Splitting (light green) splits into two small foes when it falls. Ember-clad (orange) leaves fire on the ground for 3.5 seconds.
 - **Boss phases**: below half life a boss calls adds and speeds up. Below a quarter it fires a ring of wind shots every 5 seconds.

@@ -693,7 +693,7 @@ function spawnPack(pk) {
     if (!walk(G.Wd, x, y)) continue; const elite = pk.elite && pk.mobs.length === 0 ? pk.elite : 0;
     const i = pk.mobs.length, lead = pk.lead && i === 0, m = lead ? mkMob(pk.lead, pk.x, pk.y, pk.lv[1] + 1, 0) : mkMob(pk.boss ? pk.kinds[(i - (pk.lead ? 1 : 0)) % pk.kinds.length] : foeSwap(pk.kinds[(i - (pk.lead ? 1 : 0)) % pk.kinds.length]), x, y, ri(pk.lv[0], pk.lv[1]), elite && !pk.lead ? elite : (pk.lead && i === 1 ? pk.elite : 0)); m.pk = pk; pk.mobs.push(m); G.mobs.push(m);
   }
-  pk.dead = 0; pk.clear = 0; pk.bl = pk.bl || 0; pk.k0 = 0; pk.swept = 0; funPack(pk);
+  pk.dead = 0; pk.clear = 0; pk.bl = pk.bl || 0; pk.k0 = 0; pk.swept = 0; funPack(pk); auraPack(pk);
 }
 function spawnAll() {
   const Wd = G.Wd; G.mobs = []; G.packs = [];
@@ -737,6 +737,7 @@ function hitMob(m, dmg, crit, o) { G.fightT = G.t;
   if (m.hp <= 0 || m.fl) return; o = o || {};
   if (m.mark > 0) dmg = Math.round(dmg * (1 + (m.markP || .3)));
   // 연계(12/6 빌드 깊이): 기절·느려짐·겁먹은 적을 스킬로 치면 +30%. 묶는 스킬 → 때리는 스킬 순서가 이득
+  dmg = auraResist(m, o.sk || SKNOW, dmg);
   if ((o.sk || SKNOW) && !o.tick && (m.stun > 0 || m.slow > 0 || m.fear > 0)) { dmg = Math.round(dmg * 1.3); if (!m.cmbT || G.t - m.cmbT > 1.2) { m.cmbT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '연계!', c: '#7fd1ff', pop: 1 }); } }
   m.hp -= dmg; m.flash = .16; m.sq = .2; m.hitAt = G.t; G.txt.push({ x: m.x + rnd(-.2, .2), y: m.y + rnd(-.2, .2), z: 1, t: 0, s: crit ? dmg + '!' : String(dmg), c: crit ? '#ffcf4a' : o.tick ? '#e8e8e8' : '#fff', big: crit, pop: 1 });
   if (o.kb) knock(m, m.x - (o.fx ?? G.P.x), m.y - (o.fy ?? G.P.y), o.kb * G.P.kbm);
@@ -2585,7 +2586,7 @@ function funRunner() { const P = G.P, Wd = G.Wd, T = Wd.islands[Wd.town]; if (T 
   m.hp = m.mhp = Math.round(m.mhp * 2.2); m.runner = 1; m.fear = 99; m.st = 'chase'; m.spd *= 1.2; m.dmg = [0, 0]; m.xpm = 2; m.rt = G.t + 12; G.mobs.push(m);
   G.cut = { s: '금빛 주머니가 나타났어요!', c: '#ffd166', t: 0 }; say('금빛 주머니가 도망가요! 12초 안에 잡으면 금화가 쏟아져요', '#ffd166'); sfx('coin'); return true; }
 // 매 프레임
-function funTick(dt) { if (!G || !G.Wd) return; if (!FUN || FUN.wd !== G.Wd) funSetup(); funFireTick(dt); for (const m of G.mobs) if (m.D.big) funBoss(m, dt); if (!funOn()) return; const P = G.P;
+function funTick(dt) { if (!G || !G.Wd) return; auraTick(dt); if (!FUN || FUN.wd !== G.Wd) funSetup(); funFireTick(dt); for (const m of G.mobs) if (m.D.big) funBoss(m, dt); if (!funOn()) return; const P = G.P;
   if (P.fever && P.fever <= G.t) { P.fever = 0; calc(P); } if (P.fb && P.fb.t <= G.t) { P.fb = null; calc(P); }
   if (P.fever > G.t && Math.random() < .5) { const a = Math.random() * TAU; G.parts.push({ k: 'spark', x: P.x + Math.cos(a) * .4, y: P.y + Math.sin(a) * .4, z: rnd(5, 40), vx: 0, vy: 0, vz: rnd(60, 140), t: 0, life: .5, c: pick(['#ffd166', '#fff1c8']), s: 2.4 }); }
   for (const o of FUN.o) { if (o.cd > 0) { o.cd -= dt; continue; } if (P.dead) continue; const d = hyp(o.x - P.x, o.y - P.y);
@@ -2753,6 +2754,30 @@ function dgDark(cw, ch, V) { if (!dgOn()) return; const P = G.P, [hx, hy] = iso(
   x.save(); for (let i = 0; i < 26; i++) { const s = (i * 97.3) % 1, ux = ((s * cw + G.t * (8 + i % 5 * 3)) % (cw + 40)) - 20, uy = ((i * 53.7 % 1) * ch + Math.sin(G.t * .7 + i) * 14 + G.t * 6 * (i % 3)) % ch; x.globalAlpha = .18 + .14 * Math.sin(G.t * 2 + i); x.fillStyle = i % 4 ? '#c9b8e0' : '#ff8a8a'; x.beginPath(); x.arc(ux, uy, i % 4 ? 1.4 : 1.1, 0, TAU); x.fill(); } x.restore();
   const g = x.createRadialGradient(sx, sy, r * .38, sx, sy, r); g.addColorStop(0, 'rgba(20,8,30,0)'); g.addColorStop(.6, 'rgba(20,8,30,.32)'); g.addColorStop(1, 'rgba(12,4,20,.72)'); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
 
+// 정예 기운과 갈래 버팀(12/6 2차 평가 '전투에서 전술을 바꿀 이유가 없다').
+// 기운: 무리 우두머리가 두르면 무리 전체가 세져요(우두머리를 먼저 잡으면 풀려요). 버팀: 정예 일부는 한 갈래 스킬 피해를 60% 덜 받아요.
+const AURA = { haste: ['질풍 기운', '#7fd1ff'], fury: ['성난 기운', '#ff6a4a'], mend: ['되살림 기운', '#8ad86a'] };
+function auraPack(pk) { if (!pk.mobs || !pk.mobs.length || pk.boss || pk.ev) return; const L = pk.mobs.find(m => m.elite) || null;
+  for (const m of pk.mobs) if (m.elite && Math.random() < .45) m.rb = ri(0, 2);
+  const lv = pk.lv ? pk.lv[0] : 1; if (pk.mobs.length < 2 || !(L ? Math.random() < .5 : lv >= 8 && Math.random() < .07)) return;
+  const k = pick(Object.keys(AURA)), A = L || pk.mobs[0]; pk.au = k; pk.auL = A; A.auL = 1;
+  for (const m of pk.mobs) { if (k === 'haste') { m.spd *= 1.22; m.cdm = (m.cdm || 1) * .85; } if (k === 'fury') m.dmg = m.dmg.map(v => v * 1.25); } }
+function auraOff(pk) { const k = pk.au; pk.au = null; for (const m of pk.mobs) { if (m.dead) continue; if (k === 'haste') { m.spd /= 1.22; m.cdm = (m.cdm || 1) / .85; } if (k === 'fury') m.dmg = m.dmg.map(v => v / 1.25); }
+  const m = pk.auL; G.txt.push({ x: m.x, y: m.y, z: 2.4, t: 0, s: `${AURA[k][0]} 풀림`, c: AURA[k][1], pop: 1 }); sfx('dodge'); }
+function auraTick(dt) { if (!G || !G.packs) return; for (const pk of G.packs) { if (!pk.au || !pk.mobs) continue; const L = pk.auL;
+  if (!L || L.dead) { auraOff(pk); continue; }
+  if (!pk.auTold && pk.mobs.some(m => !m.dead && m.st !== 'idle')) { pk.auTold = 1; G.txt.push({ x: L.x, y: L.y, z: 3.1, t: 0, s: `${AURA[pk.au][0]} · 우두머리를 먼저!`, c: AURA[pk.au][1], pop: 1 }); }
+  if (pk.au === 'mend') for (const m of pk.mobs) if (!m.dead && m.hp < m.mhp) m.hp = Math.min(m.mhp, m.hp + m.mhp * .025 * dt); }
+  for (const m of G.mobs) if (m.rb != null && !m.rbTold && !m.dead && m.st !== 'idle') { m.rbTold = 1; const B = BRANCH[G.P.cls]; if (B) G.txt.push({ x: m.x, y: m.y, z: 2.8, t: 0, s: `${B[m.rb]} 스킬에 강해요`, c: '#c8c0b0', pop: 1 }); } }
+// 버팀: hitMob에서 부른다
+function auraResist(m, sk, dmg) { if (m.rb == null || !sk || sk.br !== m.rb) return dmg; if (!m.rbT || G.t - m.rbT > 1.5) { m.rbT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '버팀!', c: '#a8a8b8', pop: 1 }); } return Math.max(1, Math.round(dmg * .4)); }
+// 바닥: 기운 두른 무리는 발밑에 색 고리, 버티는 적은 회색 방패 테
+function auraGround() { if (!G || !G.packs) return; x.save();
+  for (const pk of G.packs) { if (!pk.au || !pk.mobs) continue; const c = AURA[pk.au][1], pu = .5 + .5 * Math.sin(G.t * 4);
+    for (const m of pk.mobs) { if (m.dead) continue; const [sx, sy] = iso(m.x, m.y), L = m === pk.auL; x.globalAlpha = (L ? .75 : .45) + pu * .2; x.strokeStyle = c; x.lineWidth = L ? 3 : 2; x.beginPath(); x.ellipse(sx, sy, L ? 30 : 20, L ? 15 : 10, 0, 0, TAU); x.stroke(); } }
+  for (const m of G.mobs) { if (m.dead || m.rb == null) continue; const [sx, sy] = iso(m.x, m.y); x.globalAlpha = .7; x.strokeStyle = '#d8d8e8'; x.lineWidth = 2.5; x.setLineDash([4, 4]); x.beginPath(); x.ellipse(sx, sy, 24, 12, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
+  x.restore(); }
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];
@@ -2886,7 +2911,7 @@ function draw() {
     if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(160,220,255,.6)'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
     if (a.k === 'warn') { const [ax, ay] = iso(a.x, a.y), k = a.t / a.life; x.fillStyle = `rgba(255,90,70,${.15 + k * .25})`; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41 * k, a.r * TH / 2 * 1.41 * k, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,120,90,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); }
   }
-  drawClsGround(); funGround();
+  drawClsGround(); funGround(); auraGround();
   for (const f of G.fx) if (f.k === 'crack') { const [ax, ay] = iso(f.x, f.y), al = Math.min(1, (f.life - f.t) * 1.5); x.strokeStyle = `rgba(70,46,24,${.7 * al})`; x.lineWidth = 2.2; x.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3, l = 30 + hsh(i, 4) * 40; x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * l * .5, ay + Math.sin(a) * l * .25 + 3); x.lineTo(ax + Math.cos(a + .2) * l, ay + Math.sin(a + .2) * l * .5); } x.stroke(); x.fillStyle = `rgba(60,40,20,${.35 * al})`; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); }
   for (const w of Wd.wps) { const [ax, ay] = iso(w.x, w.y); x.fillStyle = w.on ? 'rgba(160,230,255,.35)' : 'rgba(255,255,255,.12)'; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); x.strokeStyle = w.on ? '#9fe4ff' : '#d8d2c4'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, 26 + (w.on ? Math.sin(G.t * 3) * 2 : 0), 13, 0, 0, TAU); x.stroke(); }
   // 정렬해서 그리기
