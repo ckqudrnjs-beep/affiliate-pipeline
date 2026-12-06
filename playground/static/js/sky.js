@@ -2388,7 +2388,7 @@ function twWave() { const P = G.P, R = P.roam, f = R.tw, M = CHX[R.src].m, A = G
   G.cut = { s: last && f % 10 === 0 ? `${f}층 · 탑지기 ${M.boss && MOBDEF[M.boss] ? MOBDEF[M.boss].n : ''}` : `${f}층 · 물결 ${w}/${TW_WAVES}`, c: '#9fe4ff', t: 0, boss: last && f % 10 === 0 ? 1 : 0 }; }
 function twTick(dt) { if (!twOn() || !G.tw) { if (twOn() && !G.tw) twSpawn(); return; } const T = G.tw, P = G.P;
   if (T.gate) { if ((T.fx -= dt) <= 0) { T.fx = .45; G.fx.push({ k: 'ring', x: T.gate.x, y: T.gate.y, r: 1.1, t: 0, life: .9, c: P.roam.dg ? '#c9a8ff' : '#9fe4ff' }); }
-    if (!P.dead && hyp(P.x - T.gate.x, P.y - T.gate.y) < .9) { T.gate = null; sfx('lvl'); if (P.roam.dg) { dgGrab(); if (P.roam.tw >= DG_FL) dgOut(); else dgGo(P.roam.tw + 1, P.roam.dg, P.roam.from); } else twGo(P.roam.tw + 1, P.roam.from); } return; }
+    if (!P.dead && hyp(P.x - T.gate.x, P.y - T.gate.y) < .9) { T.gate = null; sfx('lvl'); if (P.roam.dg) { dgGrab(); if (P.roam.tw >= DG_FL) dgOut(); else dgGo(P.roam.tw + 1, P.roam.dg, P.roam.from, P.roam.cu); } else twGo(P.roam.tw + 1, P.roam.from); } return; }
   if (T.pk && T.pk.mobs.some(m => !m.dead)) return;
   if (T.pk) { const i = G.packs.indexOf(T.pk); if (i >= 0) G.packs.splice(i, 1); T.pk = null; if (T.w >= TW_WAVES) return twClear(); T.wait = 1.6; }
   if ((T.wait -= dt) <= 0) twWave(); }
@@ -2718,13 +2718,20 @@ const dgOn = () => !!(G && G.Wd && G.Wd.ch === 8 && G.P.roam && G.P.roam.dg);
 // 권장 레벨: 이 장 들판 무리 가운데 가장 센 레벨 + 1
 function dgLv(o) { let mx = 0; for (const pk of G.packs || []) if (!pk.boss && !pk.tw && pk.lv && pk.isl === o.isl) mx = Math.max(mx, pk.lv[1]); if (!mx) for (const pk of G.packs || []) if (!pk.boss && !pk.tw && pk.lv) mx = Math.max(mx, pk.lv[0]); return Math.max(2, mx + 1); }
 function dgLeft(P, ch) { const t = ((P.flags.dg || {})[ch] || 0) + DG_CD * 1000 - Date.now(); return t > 0 ? Math.ceil(t / 60000) : 0; }
-function dgGo(f, lv, from) { const P = G.P, src = from >= 4 && from <= 7 ? from : 4 + (from + 1) % 4;
-  P.roam = { src, seed: (Math.random() * 1e9) | 0, lv, boss: 1, from, tw: f, dg: lv }; roamSetup(P.roam); goChapter(8); }
-function dgEnter(o) { const P = G.P, ch = G.Wd.ch; if (dgLeft(P, ch)) return; o.h = 0; sfx('lvl'); dgGo(1, o.lv, ch); }
+function dgGo(f, lv, from, cu) { const P = G.P, src = from >= 4 && from <= 7 ? from : 4 + (from + 1) % 4;
+  P.roam = { src, seed: (Math.random() * 1e9) | 0, lv, boss: 1, from, tw: f, dg: lv, cu: cu || [] }; roamSetup(P.roam); goChapter(8); }
+// 굴 저주(12/6 2차 평가 '반복할 이유'): 들어가기 전에 0~3개. 저주 하나마다 좋은 물건 찾기 +40%, 아이템 레벨 +1. 셋 다 고르면 전해진 장비 하나 더.
+const DG_CU = { boom: ['터지는 적', '쓰러진 적이 0.7초 뒤 터져요'], elite: ['정예 떼', '무리마다 정예가 거의 꼭 나와요'], fury: ['성난 굴', '적 피해 +25%, 빠르기 +20%'] };
+let DGO = null, DGSEL = {};
+function dgHtml() { const o = DGO; if (!o) return ''; const n = Object.keys(DGSEL).filter(k => DGSEL[k]).length;
+  let h = `<div class="sk-bx" style="max-width:520px"><button class="sk-x" data-a="x">✕</button><h3>어둠 굴 <small style="font-size:12px;color:#8a7458">권장 Lv ${o.lv} · 3층</small></h3><p class="m" style="font-size:12.5px">저주를 고르면 어려워지는 대신 보상이 좋아져요. 하나마다 좋은 물건 찾기 +40%, 아이템 레벨 +1. 셋 다 고르면 전해진 장비 하나를 더 줘요.</p>`;
+  for (const k in DG_CU) h += `<div class="sk-row"><div class="f"><b>${DGSEL[k] ? '☑' : '☐'} ${DG_CU[k][0]}</b><br><small>${DG_CU[k][1]}</small></div><button class="sk-b${DGSEL[k] ? ' p' : ''}" data-a="dgc" data-k="${k}">${DGSEL[k] ? '빼기' : '고르기'}</button></div>`;
+  return h + `<div class="sk-acts"><button class="sk-b g" data-a="dgin">들어가기 (저주 ${n}개)</button></div></div>`; }
+function dgEnter(o) { const P = G.P, ch = G.Wd.ch; if (dgLeft(P, ch)) return; o.h = 0; sfx('lvl'); const cu = Object.keys(DGSEL).filter(k => DGSEL[k]); DGO = null; dgGo(1, o.lv, ch, cu); }
 // 입구 위에 서 있으면 1.2초 뒤 들어간다(지나가다 잘못 들어가지 않게)
-function dgTick(o, d, dt) { const P = G.P; if (d > .9) { o.h = 0; if (d < 6 && !o.told) { o.told = 1; say(`근처에 어둠 굴이 있어요 · 권장 Lv ${o.lv} · 입구에 잠깐 서 있으면 들어가요`, '#c9a8ff', 1); } return; }
+function dgTick(o, d, dt) { const P = G.P; if (o.off) { if (d > 1.3) o.off = 0; return; } if (d > .9) { o.h = 0; if (d < 6 && !o.told) { o.told = 1; say(`근처에 어둠 굴이 있어요 · 권장 Lv ${o.lv} · 입구에 잠깐 서 있으면 들어가요`, '#c9a8ff', 1); } return; }
   const left = dgLeft(P, G.Wd.ch); if (left) { if (!o.cdTold || G.t - o.cdTold > 6) { o.cdTold = G.t; say(`어둠 굴이 아직 닫혀 있어요 · ${left}분 뒤`, '#c9a8ff', 1); } return; }
-  o.h = (o.h || 0) + dt; if (o.h >= 1.2) dgEnter(o); }
+  o.h = (o.h || 0) + dt; if (o.h >= 1.2 && !PANEL) { o.h = 0; DGO = o; o.off = 1; openPanel('dg'); } }
 function dgDraw(o, sx, sy, t) { const left = dgLeft(G.P, G.Wd.ch);
   if (!left && Math.random() < .25) G.parts.push({ k: 'spark', x: o.x + rnd(-.5, .5), y: o.y + rnd(-.3, .3), z: rnd(2, 20), vx: 0, vy: 0, vz: rnd(20, 60), t: 0, life: rnd(.8, 1.4), c: pick(['#8a4ac8', '#c9a8ff', '#3a1a5a']), s: rnd(2, 4) });
   x.save(); x.translate(sx, sy); x.scale(1.5, 1.5); x.translate(-sx, -sy); x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(sx, sy + 2, 30, 13, 0, 0, TAU); x.fill();
@@ -2737,13 +2744,13 @@ function dgDraw(o, sx, sy, t) { const left = dgLeft(G.P, G.Wd.ch);
   x.fillStyle = 'rgba(20,10,30,.82)'; x.fillRect(sx - w / 2, sy - 70, w, 17); x.fillStyle = left ? '#a89cb0' : G.P.lv + 2 < o.lv ? '#ff8a8a' : '#e0c8ff'; x.fillText(s, sx, sy - 58); x.restore(); }
 // 굴 안 물결: 층마다 세지고, 3층 마지막엔 둥지지기 + 정예
 function dgWave(f, w, last, M) { const R = G.P.roam, L = R.dg + f - 1, n = Math.min(9, 3 + f + (w - 1)), kinds = pick([[M.a, M.b], [M.c, M.a], [M.d, M.b], [M.a, M.d]]);
-  const pk = { lv: [L, L + 1], kinds, n, elite: last || Math.random() < .35 ? ri(1, ELITE.length) : 0 }; if (last && f === DG_FL) pk.lead = M.k; return pk; }
-function dgScale(m, f) { const k = 1.15 + (f - 1) * .15; m.hp = m.mhp = Math.round(m.mhp * k); m.dmg = m.dmg.map(v => v * (1.05 + (f - 1) * .08)); }
-function dgPrize(lv, P) { for (let i = 0; i < 30; i++) { const it = rollDrop(lv, P.find + 300, P.cls); if (it && (it.u || it.set || it.r >= 2)) return it; } return rollDrop(lv, P.find + 300, P.cls); }
-function dgClear(f, put) { const P = G.P, R = P.roam, lv = Math.min(99, R.dg + f + dT().ilv);
-  put({ gold: Math.round((30 + R.dg * 8) * f * dT().gold) }); put(rollDrop(lv, P.find + 100, P.cls));
+  const cu = R.cu || [], pk = { lv: [L, L + 1], kinds, n, elite: last || Math.random() < (cu.includes('elite') ? .9 : .35) ? ri(1, ELITE.length) : 0 }; if (last && f === DG_FL) pk.lead = M.k; return pk; }
+function dgScale(m, f) { const k = 1.15 + (f - 1) * .15, cu = G.P.roam.cu || []; m.hp = m.mhp = Math.round(m.mhp * k); m.dmg = m.dmg.map(v => v * (1.05 + (f - 1) * .08) * (cu.includes('fury') ? 1.25 : 1)); if (cu.includes('fury')) m.spd *= 1.2; if (cu.includes('boom')) m.tr = 'boom'; }
+function dgPrize(lv, P, fb) { for (let i = 0; i < 30; i++) { const it = rollDrop(lv, P.find + 300 + (fb || 0), P.cls); if (it && (it.u || it.set || it.r >= 2)) return it; } return rollDrop(lv, P.find + 300, P.cls); }
+function dgClear(f, put) { const P = G.P, R = P.roam, nc = (R.cu || []).length, lv = Math.min(99, R.dg + f + dT().ilv + nc), fb = nc * 40;
+  put({ gold: Math.round((30 + R.dg * 8) * f * dT().gold) }); put(rollDrop(lv, P.find + 100 + fb, P.cls));
   if (f < DG_FL) { say(`어둠 굴 ${f}층을 지났어요. 보랏빛 기둥에 들어가면 ${f + 1}층`, '#c9a8ff'); return; }
-  put(dgPrize(lv + 1, P)); put(dgPrize(lv + 1, P)); for (let i = 0; i < 2; i++) { let r = Math.random() * 100, k = 'fire'; for (const q in RUNE_W) { r -= RUNE_W[q]; if (r < 0) { k = q; break; } } put(goods('rn_' + k)); }
+  put(dgPrize(lv + 1, P, fb)); put(dgPrize(lv + 1, P, fb)); if (nc >= 3) { let u = null; for (let i = 0; i < 400 && !u; i++) { const d = rollDrop(lv + 1, P.find + 2000, P.cls); if (d && d.u) u = d; } if (u) put(u); } for (let i = 0; i < 2; i++) { let r = Math.random() * 100, k = 'fire'; for (const q in RUNE_W) { r -= RUNE_W[q]; if (r < 0) { k = q; break; } } put(goods('rn_' + k)); }
   if (Math.random() < .15) put(goods('rn_storm')); // 굴지기만 주는 기회: 폭풍 새김돌 15%
   if (Math.random() < .5) put(goods('bhone')); const D = P.flags.dg = Object.assign({}, P.flags.dg); D[R.from] = Date.now(); P.flags.dgN = (P.flags.dgN || 0) + 1;
   say('어둠 굴을 다 깼어요! 이름난 장비 이상 2개와 새김돌이 떨어졌어요. 보랏빛 기둥으로 나가요', '#ffd166'); }
@@ -4140,6 +4147,7 @@ function render(arg) {
       const big = P.dmg; h += `</div><h4>지금 수치</h4><div class="sk-card">생명력 ${P.mhp} · 바람 ${P.mwind} (초당 +${P.wreg.toFixed(1)})<br>피해: 작은 적 ${big[0]}~${big[1]} / 큰 적 ${big[2]}~${big[3]} · 피해 +${Math.round(P.dmgp)}%<br>방어력 ${P.ac} (맞을 확률 ${Math.round(clamp(.92 - P.ac * .008, .55, .95) * 100)}%)${P.blk ? ' · 막기 ' + Math.round(P.blk) + '%' : ''}<br>공격 속도 초당 ${P.aspd.toFixed(2)}번 · 치명타 ${P.crit.toFixed(1)}% · 이동 ${P.move.toFixed(1)}<br>돛: 활공 ${P.sail[0]}칸 / ${P.sail[1]}초${P.find ? ' · 좋은 물건 +' + P.find + '%' : ''}${P.xpm > 1 ? ' · 경험치 +' + Math.round((P.xpm - 1) * 100) + '%' : ''}<br>쓰러뜨린 밑것들 ${P.kills}마리 · 경험 ${P.xp}/${xpNeed(P.lv)}</div>${respecBtn('rs')}`; }
     if (!it) h += wingHtml(P);
     h += '</div></div>' + TOAST + '</div>';
+  } else if (k === 'dg') { h = dgHtml();
   } else if (k === 'map') {
     h = `<div class="sk-bx sk-map" style="max-width:900px">${X}<h3>지도 <small style="font-size:12px;color:#8a7458">${CHAPS[G.Wd.ch][0].replace(' · ', ' ')}</small></h3><canvas data-map></canvas><div class="sk-lg"><span><i style="background:#fff;border:2px solid #3a5a7a"></i>나</span><span><i style="background:#ffd166"></i>마을 사람</span><span><i style="background:#9fe4ff"></i>바람개비 표지</span><span><i style="background:#ff6a4a"></i>할 일 목표</span><span><i style="background:#c8a070"></i>다리</span><span><i style="background:#e8604a"></i>적 무리</span><span><i style="background:#5a2a8a"></i>어둠 굴</span><span><i style="background:#e0a010"></i>놀이판 ★</span><span><i style="background:#7fd1ff"></i>바람 사당</span><span style="color:#8a7458">M · TAB으로 열고 닫아요</span></div></div>`;
   } else if (k === 'skill') {
@@ -4265,6 +4273,8 @@ function bindPanel(arg) {
     else if (a === 'uneq') { unequip(SEL.slice(1)); SEL = null; render(); }
     else if (a === 'nosel') { SEL = null; render(); }
     else if (a === 'rune') { const it = P.inv[+SEL.slice(1)]; runeInsert(P, it, t.dataset.r); render(); }
+    else if (a === 'dgc') { DGSEL[t.dataset.k] = !DGSEL[t.dataset.k]; render(); }
+    else if (a === 'dgin') { const o = DGO; closePanel(); if (o) dgEnter(o); }
     else if (a === 'asell') { P.flags.asell = ((P.flags.asell || 0) + 1) % 3; save(); render(); }
     else if (a === 'use') { const it = P.inv[+SEL.slice(1)]; drink(it.g); if (!P.inv.includes(it)) SEL = null; render(); }
     else if (a === 'drop') { const it = P.inv.splice(+SEL.slice(1), 1)[0]; G.drops.push({ x: P.x + .4, y: P.y + .4, it, t: -1, mine: 1 }); SEL = null; render(); }
