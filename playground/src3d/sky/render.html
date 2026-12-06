@@ -507,10 +507,14 @@ const MODELS = {
   },
 };
 // Meshy 3D 보스(2026-12-07): models/meshy/<k>/model.glb(움직이지 않는 모델 → 코드로 흔들기) 또는 rig.glb+동작 파일(사람 모양)
+// 일반 적: 원래 모델 종류 → Meshy 모델 폴더 (장마다 다른 색은 col 로 물들임)
+const MESHY_OF = { fluff: ['fluff', 'hop'], seed: ['seed', 'hop'], bird: ['bird', 'float', .45], golem: ['stoneguard', 'sway'], scarecrow: ['scarecrow', 'sway'], crab: ['crab', 'hop'] };
+function meshyKey(M) { if (M.meshy) return null; const e = M.keeper ? ['keeper', 'hop'] : MESHY_OF[M.model]; return e || null; }
 async function meshyMob(k, M) {
-  const dir = 'models/meshy/' + k + '/', [CWp, CHp, AX, AY] = M.cell, rig = !!M.mrig;
+  const dir = 'models/meshy/' + (M.mk || k) + '/', [CWp, CHp, AX, AY] = M.cell, rig = !!M.mrig;
   const gl = await load(dir + (rig ? 'rig.glb' : 'model.glb')), src = rig ? skClone(gl.scene) : gl.scene.clone(true);
-  const ms = []; src.traverse(m => { if (m.isMesh && !m.userData.ol) ms.push(m); }); for (const m of ms) { m.material = softRim(m.material, { rough: .55, metal: .1, glow: M.mglow, gi: .35 }); outline(m, 1.025); m.userData.body = 1; }
+  const ms = []; src.traverse(m => { if (m.isMesh && !m.userData.ol) ms.push(m); }); const tint = M.mk && M.col != null ? '#' + new THREE.Color(M.col).getHexString() : null;
+  for (const m of ms) { m.material = softRim(m.material, { rough: .55, metal: .1, glow: M.mglow, gi: .35, tint, ta: .8 }); outline(m, 1.025); m.userData.body = 1; }
   if (M.myaw) src.rotation.y = M.myaw;
   let mixer, clips = {}; if (rig) { mixer = new THREE.AnimationMixer(src); const hip = src.getObjectByName('Hips'), h0 = hip && hip.position.clone();
     for (const [nm, f] of Object.entries({ idle: 'idle', move: 'run', atk: 'atk', cast: 'cast', hurt: 'hurt', die: 'die' })) { try { const a = await load(dir + f + '.glb'); const c = a.animations[0].clone(); for (const t of c.tracks) if (h0 && t.name === 'Hips.position') { const v = t.values = t.values.slice(); for (let i = 0; i < v.length; i += 3) { v[i] = h0.x; v[i + 2] = h0.z; } } clips[nm] = c; } catch (e) {} }
@@ -518,7 +522,7 @@ async function meshyMob(k, M) {
   const inner = new THREE.Group(); inner.add(src); const g = new THREE.Group(); g.add(inner); scene.add(g); g.updateMatrixWorld(true);
   const bb = new THREE.Box3(); src.traverse(n => { if (n.isMesh && n.userData.body) bb.expandByObject(n, true); }); scene.remove(g);
   const h = bb.max.y - bb.min.y, rx = Math.max(-bb.min.x, bb.max.x), rz = Math.max(-bb.min.z, bb.max.z), rad = Math.hypot(rx, rz);
-  const fly = M.mfly || 0, sc = Math.min((AY - 14 - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rad * Math.sin(EL))), (Math.min(AX, CWp - AX) - 6) / (PPU * rad), (CHp - AY - 4) / (PPU * rad * Math.sin(EL) + 1e-3)) * .9;
+  const fly = M.mfly || 0, sc = Math.min((AY - 14 - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rad * Math.sin(EL))), (Math.min(AX, CWp - AX) - 6) / (PPU * rad), (CHp - AY + AY * .18) / (PPU * rz * Math.sin(EL) + 1e-3)) * .92;
   inner.scale.setScalar(sc); inner.position.y = -bb.min.y * sc + fly;
   const y0 = inner.position.y, S = Math.PI * 2;
   const pose = (st, t) => { inner.rotation.set(0, 0, 0); inner.position.set(0, y0, 0); inner.scale.setScalar(sc);
@@ -534,7 +538,8 @@ async function meshyMob(k, M) {
   return { g, pose };
 }
 window.renderMob = async function (k) {
-  if (MOBS[k].meshy) { const M = MOBS[k], mdl = await meshyMob(k, M); const holder = new THREE.Group(); holder.add(mdl.g); scene.add(holder);
+  const mk = meshyKey(MOBS[k]); if (mk) { try { await load('models/meshy/' + mk[0] + '/model.glb'); } catch (e) { mk.length = 0; } }
+  if (MOBS[k].meshy || (mk && mk.length)) { const M = mk && mk.length ? { ...MOBS[k], mk: mk[0], mstyle: mk[1], mfly: mk[2] || 0 } : MOBS[k], mdl = await meshyMob(k, M); const holder = new THREE.Group(); holder.add(mdl.g); scene.add(holder);
     const [CWp, CHp, AX, AY] = M.cell, cam = camFor(CWp, CHp, AX, AY); const out = document.createElement('canvas'); out.width = MFRAMES.length * CWp; out.height = 8 * CHp; const o = out.getContext('2d');
     for (let d = 0; d < 8; d++) { mdl.g.rotation.y = yawFor(d); MFRAMES.forEach((f, i) => { const [st, t] = f; mdl.pose(st, t); o.drawImage(shot(cam, CWp, CHp), i * CWp, d * CHp, CWp, CHp); }); }
     scene.remove(holder); return out.toDataURL('image/png'); }
