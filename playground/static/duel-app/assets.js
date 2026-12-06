@@ -2027,100 +2027,60 @@ window.GAME_ASSETS = (() => {
     return { obj: m, box: bb };
   }
 
-  let SOLDIER_GLTF = null;
-  let SOLDIER_LOADING = null;
+  // 12/6 BK '단순하지만 깔끔한 캐릭터, 앞으로 스킨을 일관되게': 기본 마네킹 한 벌(Quaternius Universal Animation Library, CC0)
+  // 스킨 = 몸 색(main) + 관절 색(joints, 기본은 팀색). 새 스킨은 CHAR_SKINS에 한 줄만 더하면 됨.
+  const CHAR_SKINS = {
+    ninja:   { main: 0x3b4048 },   // 차콜
+    vanguard:{ main: 0xb5a684 },   // 샌드
+    phantom: { main: 0xdde1e6 }    // 화이트
+  };
+  const TEAM_JOINT = { ally: 0x2f7fc0, enemy: 0xc23a4c };
+  const ARM_TRACK = /^DEF-(shoulder|upper_arm|forearm|hand|f_|thumb)/;
+
+  let CHAR_GLTF = null;
+  let CHAR_LOADING = null;
+  let CHAR_ARM_POSE = null;   // 총 드는 팔 자세(뼈 이름 → 쿼터니언)
 
   function preloadSoldierModel() {
-    if (SOLDIER_GLTF) return Promise.resolve(SOLDIER_GLTF);
-    if (SOLDIER_LOADING) return SOLDIER_LOADING;
+    if (CHAR_GLTF) return Promise.resolve(CHAR_GLTF);
+    if (CHAR_LOADING) return CHAR_LOADING;
     if (!window.THREE_EXT?.GLTFLoader) return Promise.resolve(null);
-
     const loader = new window.THREE_EXT.GLTFLoader();
-    if (window.THREE_EXT.DRACOLoader) {
-      const draco = new window.THREE_EXT.DRACOLoader();
-      draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
-      loader.setDRACOLoader(draco);
-    }
-
-    SOLDIER_LOADING = new Promise(resolve => {
-      loader.load("models/Soldier.glb", gltf => {
-        SOLDIER_GLTF = gltf;
+    CHAR_LOADING = new Promise(resolve => {
+      loader.load("models/Mannequin.glb", gltf => {
+        CHAR_GLTF = gltf;
+        const aim = gltf.animations.find(a => a.name === "Pistol_Idle_Loop");
+        if (aim) {
+          CHAR_ARM_POSE = [];
+          for (const tr of aim.tracks) {
+            const [bone, prop] = tr.name.split(".");
+            if (prop !== "quaternion" || !ARM_TRACK.test(bone)) continue;
+            const v = tr.createInterpolant().evaluate(0.5);
+            CHAR_ARM_POSE.push([bone, new THREE.Quaternion(v[0], v[1], v[2], v[3])]);
+          }
+        }
         resolve(gltf);
       }, undefined, () => resolve(null));
     });
-    return SOLDIER_LOADING;
+    return CHAR_LOADING;
   }
 
   function createRiggedSoldierMesh(team, skin = "ninja") {
-    if (!SOLDIER_GLTF || !window.THREE_EXT?.SkeletonUtils) return null;
+    if (!CHAR_GLTF || !window.THREE_EXT?.SkeletonUtils) return null;
     const group = new THREE.Group();
-    const model = window.THREE_EXT.SkeletonUtils.clone(SOLDIER_GLTF.scene);
-    model.rotation.y = Math.PI;
-    group.add(model);
+    const model = window.THREE_EXT.SkeletonUtils.clone(CHAR_GLTF.scene);
+    group.add(model);   // 모델이 +Z를 봄 = 그룹 앞쪽
 
     const glowCol = team === "ally" ? 0x38bdf8 : 0xfb4966;
-
-    // Apply Selected Operator Skin (Material tint + distinct 3D silhouette gear)
+    const sk = CHAR_SKINS[skin] || CHAR_SKINS.ninja;
+    const mainMat = getMat(`char_main_${skin}`, () => new THREE.MeshStandardMaterial({ color: sk.main, roughness: 0.62, metalness: 0.05 }));
+    const jointMat = getMat(`char_joint_${skin}_${team}`, () => new THREE.MeshStandardMaterial({ color: sk.joints || TEAM_JOINT[team] || TEAM_JOINT.enemy, roughness: 0.5, metalness: 0.05 }));
     model.traverse(obj => {
-      if (!obj.isMesh || !obj.material) return;
-      obj.material = obj.material.clone();
-      if (skin === "ninja") {
-        if (obj.material.color) obj.material.color.multiplyScalar(0.48);
-      } else if (skin === "vanguard") {
-        if (obj.material.color) obj.material.color.lerp(new THREE.Color(0x4d7c0f), 0.38);
-      } else if (skin === "phantom") {
-        if (obj.material.color) obj.material.color.lerp(new THREE.Color(0x7c3aed), 0.55);
-        obj.material.emissive = new THREE.Color(0x4c1d95);
-        obj.material.emissiveIntensity = 0.45;
-        obj.material.transparent = true;
-        obj.material.opacity = 0.84;
-      }
+      if (!obj.isMesh) return;
+      obj.castShadow = true;
+      obj.material = /joint/i.test(obj.material?.name || "") ? jointMat : mainMat;
     });
 
-    if (skin === "ninja") {
-      // Cyber Visor + Back Katana Scabbard
-      const visor = new THREE.Mesh(
-        createSmoothBox(0.24, 0.06, 0.14, 0.015, 2),
-        new THREE.MeshBasicMaterial({ color: glowCol })
-      );
-      visor.position.set(0, 1.66, -0.11);
-      const scabbard = new THREE.Mesh(
-        createSmoothBox(0.05, 0.88, 0.05, 0.01, 2),
-        getMat("ninja_scab", () => new THREE.MeshLambertMaterial({ color: 0x0f172a }))
-      );
-      scabbard.position.set(-0.06, 1.25, 0.19);
-      scabbard.rotation.z = -0.52;
-      group.add(visor, scabbard);
-    } else if (skin === "vanguard") {
-      // Armored Shoulder Pauldrons + Glowing Chest Core
-      const armorMat = getMat("van_armor", () => new THREE.MeshLambertMaterial({ color: 0x334155 }));
-      for (const sx of [-0.28, 0.28]) {
-        const pauldron = new THREE.Mesh(createSmoothBox(0.18, 0.14, 0.22, 0.03, 2), armorMat);
-        pauldron.position.set(sx, 1.44, 0);
-        group.add(pauldron);
-      }
-      const core = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.075, 0.075, 0.04, 14),
-        new THREE.MeshBasicMaterial({ color: glowCol })
-      );
-      core.rotation.x = Math.PI / 2;
-      core.position.set(0, 1.28, -0.16);
-      group.add(core);
-    } else if (skin === "phantom") {
-      // Spectral Ghost Halo & Neon Visor
-      const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(0.22, 0.02, 10, 24),
-        new THREE.MeshBasicMaterial({ color: 0xa855f7 })
-      );
-      halo.rotation.x = Math.PI / 2;
-      halo.position.set(0, 1.92, 0);
-      const visor = new THREE.Mesh(
-        createSmoothBox(0.22, 0.05, 0.14, 0.015, 2),
-        new THREE.MeshBasicMaterial({ color: 0x22d3ee })
-      );
-      visor.position.set(0, 1.66, -0.11);
-      group.add(halo, visor);
-    }
     const ring = new THREE.Mesh(
       getGeo("rig_ring", () => new THREE.RingGeometry(0.42, 0.56, 20)),
       new THREE.MeshBasicMaterial({ color: glowCol, side: THREE.DoubleSide })
@@ -2150,54 +2110,32 @@ window.GAME_ASSETS = (() => {
     iceCage.visible = false;
     group.add(iceCage);
 
-    let mixer = null;
-    let actions = null;
-    if (SOLDIER_GLTF.animations && SOLDIER_GLTF.animations.length > 0) {
-      mixer = new THREE.AnimationMixer(model);
-      const idleClip = SOLDIER_GLTF.animations.find(a => /idle/i.test(a.name)) || SOLDIER_GLTF.animations[0];
-      const walkClip = SOLDIER_GLTF.animations.find(a => /walk/i.test(a.name)) || idleClip;
-      const runClip = SOLDIER_GLTF.animations.find(a => /run/i.test(a.name)) || walkClip;
-      actions = {
-        idle: mixer.clipAction(idleClip),
-        walk: mixer.clipAction(walkClip),
-        run: mixer.clipAction(runClip),
-        current: "walk"
-      };
-      actions.walk.play();
+    const clip = n => CHAR_GLTF.animations.find(a => a.name === n);
+    const mixer = new THREE.AnimationMixer(model);
+    const actions = { current: "idle" };
+    const map = { idle: "Idle_Loop", walk: "Walk_Loop", run: "Jog_Fwd_Loop", crouch: "Crouch_Idle_Loop", crouchWalk: "Crouch_Fwd_Loop" };
+    for (const k in map) {
+      const c = clip(map[k]);
+      if (c) actions[k] = mixer.clipAction(c);
     }
+    if (!actions.walk) actions.walk = actions.idle;
+    if (!actions.run) actions.run = actions.walk;
+    if (!actions.crouch) actions.crouch = actions.idle;
+    if (!actions.crouchWalk) actions.crouchWalk = actions.walk;
+    actions.idle.play();
 
-    // Find skeleton bones for post-mixer aiming & shooting recoil
-    let rightArmBone = null;
-    let rightForeArmBone = null;
-    let leftArmBone = null;
-    let spineBone = null;
-    model.traverse(obj => {
-      if (!obj.isBone) return;
-      if (/rightarm$/i.test(obj.name)) rightArmBone = obj;
-      else if (/rightforearm$/i.test(obj.name)) rightForeArmBone = obj;
-      else if (/leftarm$/i.test(obj.name)) leftArmBone = obj;
-      else if (/spine2$/i.test(obj.name) || (!spineBone && /spine1$/i.test(obj.name))) spineBone = obj;
-    });
+    const byName = n => model.getObjectByName(n);
+    const rightArmBone = byName("DEF-upper_armR");
+    const rightForeArmBone = byName("DEF-forearmR");
+    const leftArmBone = byName("DEF-upper_armL");
+    const spineBone = byName("DEF-spine003");
+    const handR = byName("DEF-handR");
+    const armPose = (CHAR_ARM_POSE || []).map(([n, q]) => [byName(n), q]).filter(p => p[0]);
 
-    // Visible 3D Tactical Rifle + Muzzle Flash attached to soldier
+    // 총: 오른손 위치를 따라가고 총구는 늘 앞(+Z)
     const weaponAnchor = new THREE.Group();
-    weaponAnchor.position.set(0.22, 1.32, -0.34);
-
-    const gunMat = getMat("bot_gun_mat", () => new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-    const metalMat = getMat("bot_metal_mat", () => new THREE.MeshLambertMaterial({ color: 0x64748b }));
-    // 12/6: 총 줄무늬는 팀색을 짙게 섞은 도장(형광 X)
-    const teamGlowMat = getMat(`bot_gun_tint_${team}`, () => new THREE.MeshLambertMaterial({ color: new THREE.Color(0x2b3038).lerp(new THREE.Color(glowCol), 0.22) }));
-
-    const gunBody = new THREE.Mesh(getGeo("bot_gun_body", () => new THREE.BoxGeometry(0.08, 0.11, 0.48)), gunMat);
-    const gunBarrel = new THREE.Mesh(getGeo("bot_gun_brl", () => {
-      const g = new THREE.CylinderGeometry(0.018, 0.022, 0.34, 8);
-      g.rotateX(Math.PI / 2);
-      return g;
-    }), metalMat);
-    gunBarrel.position.set(0, 0.02, -0.38);
-    const gunStrip = new THREE.Mesh(getGeo("bot_gun_strp", () => new THREE.BoxGeometry(0.086, 0.018, 0.34)), teamGlowMat);
-    gunStrip.position.set(0, 0.03, -0.02);
-
+    weaponAnchor.position.set(-0.12, 1.2, 0.36);
+    weaponAnchor.rotation.y = Math.PI;
     const muzzleFlash = new THREE.Mesh(
       getGeo("bot_muzzle_flash", () => new THREE.OctahedronGeometry(0.16, 0)),
       getMat("bot_muzzle_flash_mat", () => new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.94 }))
@@ -2205,17 +2143,34 @@ window.GAME_ASSETS = (() => {
     muzzleFlash.position.set(0, 0.02, -0.58);
     muzzleFlash.scale.set(0.9, 0.9, 1.8);
     muzzleFlash.visible = false;
-
-    weaponAnchor.add(gunBody, gunBarrel, gunStrip, muzzleFlash);
-    {
-      const bm = cloneGunModel(team === "ally" ? "m4" : "ak47", 0.86);
-      if (bm) {
-        bm.obj.position.set(0, 0.06 - bm.box.max.y, 0.25 - 0.43);
-        gunBody.visible = false; gunBarrel.visible = false; gunStrip.visible = false;
-        weaponAnchor.add(bm.obj);
-      }
+    weaponAnchor.add(muzzleFlash);
+    const bm = cloneGunModel(team === "ally" ? "m4" : "ak47", 0.86);
+    if (bm) {
+      // 손잡이(앞에서 36%)가 손에 오도록
+      bm.obj.position.set(0, 0.05 - bm.box.max.y, 0.86 * (0.5 - 0.36));
+      weaponAnchor.add(bm.obj);
+    } else {
+      const gunMat = getMat("bot_gun_mat", () => new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+      const gunBody = new THREE.Mesh(getGeo("bot_gun_body", () => new THREE.BoxGeometry(0.08, 0.11, 0.48)), gunMat);
+      gunBody.position.z = -0.12;
+      weaponAnchor.add(gunBody);
     }
     group.add(weaponAnchor);
+
+    // 매 프레임(믹서 다음): 총을 들고 있을 때 팔을 총 드는 자세로, 총은 오른손에
+    const _v = new THREE.Vector3();
+    let holdW = 1;
+    function postAnimate(dt, gunVisible, kick) {
+      holdW += ((gunVisible ? 1 : 0) - holdW) * Math.min(1, dt * 10);
+      if (holdW > 0.01) for (const [b, q] of armPose) b.quaternion.slerp(q, holdW);
+      if (handR) {
+        model.updateMatrixWorld(true);
+        handR.getWorldPosition(_v);
+        group.worldToLocal(_v);
+        weaponAnchor.position.set(_v.x, _v.y + 0.02, _v.z + 0.06 - kick * 0.12);
+      }
+      weaponAnchor.rotation.x = -kick * 0.3;
+    }
 
     return {
       group,
@@ -2229,6 +2184,8 @@ window.GAME_ASSETS = (() => {
       spineBone,
       mixer,
       actions,
+      hasCrouchAnim: true,
+      postAnimate,
       head: headHit,
       torso: bodyHit,
       legs: bodyHit

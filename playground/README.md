@@ -239,8 +239,9 @@
 - 네이버 IndexNow (2026-11-22): 서치어드바이저 수집이 11월 중순 5페이지 뒤 멈춰서 추가. 키 파일 `static/51a65e446919aab35804afef44b9a0ad.txt`(공개용, 지우거나 이름 바꾸지 말 것). Actions `indexnow` 가 main 에 게임·공략이 들어오면 배포를 기다렸다가 새·바뀐 주소(사이트맵에 있는 것만)를 네이버·빙에 보낸다. 손으로 전체 보내기: Actions → indexnow → Run workflow → '사이트맵 전체 보내기'. 사이트맵·RSS 는 11/12 서치어드바이저 제출 완료.
 
 ## 네온 듀얼 (BK 제작 3D 대전, 2026-12-05)
-- 본체는 BK 원본 그대로 `static/duel-app/`(index.html·game.js·assets.js·audio.js·three.js·PeerJS·Soldier.glb). 게임 페이지 `games/duel/` 이 시작 버튼을 누르면 `/duel-app/index.html` 을 전체 화면 안 창(iframe)으로 연다. `/duel-app/*` 은 noindex(_headers), 방문 신호는 바깥 페이지가 보냄.
+- 본체는 BK 원본 그대로 `static/duel-app/`(index.html·game.js·assets.js·audio.js·three.js·PeerJS·models/Mannequin.glb·models/guns.glb). 게임 페이지 `games/duel/` 이 시작 버튼을 누르면 `/duel-app/index.html` 을 전체 화면 안 창(iframe)으로 연다. `/duel-app/*` 은 noindex(_headers), 방문 신호는 바깥 페이지가 보냄.
 - 총 모델 `static/duel-app/models/guns.glb`: Quaternius Ultimate Gun Pack(CC0, opengameart.org/content/low-poly-guns-pack)에서 8종(Bullpup_1·AssaultRifle_2·AssaultRifle2_4·SubmachineGun_2·SniperRifle_4·Shotgun_ShortStock·Pistol_5·Revolver_2)을 골라 길이 1·총구 -Z로 맞춰 묶고 weld·quantize(KHR_mesh_quantization)로 줄임. 냉동총·활·칼·주먹·수류탄은 코드 모델.
+- 캐릭터 모델 `static/duel-app/models/Mannequin.glb`: Quaternius Universal Animation Library(CC0, quaternius.com·itch.io)의 마네킹에서 동작 8개(Idle·Walk·Jog·Sprint·Crouch_Idle·Crouch_Fwd·Pistol_Idle·Hit_Chest)만 남기고 손가락 트랙 정리·quantize(456KB). 스킨 = assets.js `CHAR_SKINS` 몸 색 한 줄(관절은 팀색). 예전 Soldier.glb(Mixamo 원본)는 뺌.
 - 사이트 상점 아이템: GAME_ITEMS `duel` 조준점 색(xh)·총알 궤적(tr). 게임 안에서 `window.parent.Bonus.gitem('duel', k)` 로 읽음(duel-app/game.js `SITE_SKIN`).
 - 멀티플레이는 PeerJS 공개 중계 서버(방 연결만) + 기기끼리 직접 연결. 다른 사람이 보낸 명단·궤적 값은 모양 확인 후 사용(글자 주입 막기).
 - **12/5 부터 이 저장소 사본이 원본(마스터)**(BK: '안티그래비티에서 했던 건데 이리로 가져와서 이 파일 기준으로 수정'). 이후 수정은 `static/duel-app/` 에 바로 한다. 그래도 BK 가 바깥에서 고친 압축 파일을 주면: 직전 BK 판과의 차이만 patch 로 얹고 위 고친 점(가상 무기 이름·escHtml·roster/tracer 검사·SITE_SKIN·--nd-xh·제목/noindex/canonical·라이선스 문구)을 다시 넣는다.
