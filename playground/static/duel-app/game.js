@@ -282,7 +282,7 @@
     scene.background = new THREE.Color(0x1e3a5f);
     scene.fog = new THREE.FogExp2(0x93c5fd, 0.0042);
 
-    camera = new THREE.PerspectiveCamera(78, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera = new THREE.PerspectiveCamera(baseFov(window.innerWidth / window.innerHeight), window.innerWidth / window.innerHeight, 0.1, 260);
     camera.rotation.order = "YXZ";
     scene.add(camera);
 
@@ -403,12 +403,23 @@
     });
   }
 
+  // 5락실 12/6 BK '발로란트·오버워치 기준': 가로 시야 103°로 고정(두 게임 기본값). 예전엔 세로 78°라
+  // 폰 가로 화면에서 가로 시야가 120°까지 벌어져 상대·맵이 작게 보였음. 세로 화면은 55~80°로 묶음.
+  const HFOV = 103;
+  function baseFov(aspect) {
+    const v = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HFOV / 2)) / Math.max(0.3, aspect));
+    return Math.max(55, Math.min(80, THREE.MathUtils.radToDeg(v)));
+  }
+  // 손에 든 총: 시야가 좁아진 만큼 커 보이지 않도록 줄이고 화면 오른쪽 아래로(발로란트처럼 화면 가운데를 덜 가림)
+  const VM_SCALE = 0.8;
+
   function buildWeaponViewModel(weaponId, accentHex) {
     if (weaponMesh) camera.remove(weaponMesh);
     const built = window.GAME_ASSETS.createWeaponModel(weaponId, accentHex);
     weaponMesh = built.group;
     weaponMuzzleLocal = built.muzzlePos;
     weaponMesh.position.set(0.24, -0.34, -0.44);
+    weaponMesh.scale.setScalar(VM_SCALE);
     applyViewModelEnv(weaponMesh);
     equipAnim = 1.0;
     camera.add(weaponMesh);
@@ -1412,7 +1423,7 @@
 
     if (!w.melee && !w.grenade) {
       muzzleFlashTimer = 0.045;
-      muzzleFlashMesh.position.copy(weaponMesh.position).add(weaponMuzzleLocal);
+      muzzleFlashMesh.position.copy(weaponMesh.position).addScaledVector(weaponMuzzleLocal, VM_SCALE);
       muzzleFlashMesh.rotation.z = Math.random() * Math.PI;
       muzzleFlashMesh.visible = true;
     }
@@ -2873,7 +2884,8 @@
         updateCrosshair();
         weaponMesh.visible = !isSniperScoped;
 
-        const targetFov = isSniperScoped ? 24 : (player.ads ? 58 : (player.dashTimer > 0 ? 88 : 78));
+        const f0 = baseFov(camera.aspect);   // 예전 78 기준 비율 그대로: 정조준 ×0.74, 대시 +10, 저격 조준 ×0.31
+        const targetFov = isSniperScoped ? f0 * 0.31 : (player.ads ? f0 * 0.74 : (player.dashTimer > 0 ? f0 + 10 : f0));
         if (Math.abs(targetFov - camera.fov) > 0.1) {
           camera.fov += (targetFov - camera.fov) * 0.55;
           if (Math.abs(targetFov - camera.fov) < 0.25) camera.fov = targetFov;
