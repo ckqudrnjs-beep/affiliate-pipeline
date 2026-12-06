@@ -39,7 +39,33 @@ Each level gives you 5 points to spend however you like. This is what one point 
 
 Whatever class you pick, don't starve Vitality on the way through the first seven chapters. When a chapter boss keeps flattening you, a few points of Vitality usually help more than a gear upgrade does.
 
+## What makes fights fun
+- **Three-hit finisher**: every third basic attack is a big class move. Warden: a long piercing thrust. Drifter: a spinning slash all around. Windcaller: a big piercing gust. Trapper: a three-way arrow spread. Ringer: a ground quake that briefly stuns. Pause for more than 1.2 seconds and the count restarts.
+- **Execute**: a foe hit by a basic attack below 12% life falls at once (not bosses or Nestkeepers).
+- **Roll and counter**: your first attack within 0.8 seconds of a roll deals 1.8× damage.
+- **Kill streak**: kills within 2.5 seconds of each other chain up. At 5, 10, 20, 30, 50 and 100 gold drops, and a 10-streak triggers **Wind Frenzy** for 8 seconds (attack speed +30%, damage +15%).
+- **Clean sweep**: wipe out a pack of 3+ within 10 seconds of the first kill and a gold pouch drops.
+- **Pack traits**: each new pack has a 60% chance of a trait, shown by the ring color under its feet.
+  - Exploding pack (orange): each one bursts 0.7 seconds after it falls. Step away, or lure other foes into the blast.
+  - Treasure carriers (yellow): one of them carries gold and gear.
+  - Giant leader pack (pink): one big, tough foe that gives 3× XP and always drops gear.
+  - Swift pack (sky blue): faster and a little weaker, with extra gold.
+- **Wind shrines**: touch a stone pillar in the fields for a 40-second boost (Gale: attack speed +40%, Fury: damage +30%, Windpath: move speed +30%, Lifespring: full life plus healing on every kill). Shrines relight after 3 minutes.
+- **Wind barrels**: hit a star-marked barrel and it explodes, dealing heavy damage around it. It comes back after 90 seconds.
+- **Challenge spots (★)**: step on a star in the fields to start a short challenge: Target Smash (7 targets in 14 seconds), Wind Orb Dash (10 orbs in 15 seconds) or Hold the Circle (20 seconds inside the ring). Clear it for gold, gear and XP; the spot is ready again after 2 minutes.
+- **Golden Pouch**: now and then a golden foe appears and runs away. Catch it within 12 seconds for a shower of gold and a guaranteed piece of gear.
+- **Enemy moves (Lv 4+ foes)**: a red circle under a foe means it is about to strike. Lunging foes show a small circle, spinning foes a big one. Step out of the circle to dodge.
+- **Combo**: skills deal +30% to stunned, slowed or frightened foes (blue "Combo!"). Open with a control skill, then finish with a big one.
+- **Elite auras**: about half of elite-led packs wear an aura (colored ring underfoot): Gale (sky blue, faster), Fury (red, +25% damage), Mending (green, 2.5% life per second). Kill the leader (big ring) to break it.
+- **Enemy roles** (from Lv 5, sometimes in packs of 3+): shown by a name plate. The **Shaman** raises a fallen packmate at half life every 6 s ("Rise!"). The **Summoner** calls two minions every 7 s (max 6; minions give little XP and drop nothing). The **Shieldbearer** blocks 70% of damage unless it is attacking ("Blocked!"); stun it or hit it mid-swing. Kill Shamans and Summoners first.
+- **Branch resistance**: some elites take 60% less from one skill branch (dashed grey ring, "Resists X skills"). Mix in another branch.
+- **Howl**: a foe that screams when hit makes nearby foes faster for 4 seconds.
+- **New elites**: Splitting (light green) splits into two small foes when it falls. Ember-clad (orange) leaves fire on the ground for 3.5 seconds.
+- **Boss phases**: below half life a boss calls adds and speeds up. Below a quarter it fires a ring of wind shots every 5 seconds.
+
 ## Skill tree and capstones
+
+Skills now go up to **level 20** (each point is 0.6× as strong as before, so level 20 ≈ old level 12). You get 1 skill point per level, so only about 3 of your 6 skills can be maxed. Each point in another skill of the same branch adds +3.5% damage. Saves from before 12/6 get all skill points refunded once on first load.
 
 Each class has three branches. In every branch, four small nodes sit between the two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
 
@@ -114,6 +140,71 @@ The table points to a simple routine:
 Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls 3 to 4 random options, and Legendary items are unique pieces with their own story. Every class is guaranteed its first Famed piece: the ring from the storyteller's Fluffling Trouble quest (defeat 15 Flufflings). Good drops are unidentified until you identify them, either with an Appraisal Note or by paying 15G per item to the storyteller in town. Sometimes an item comes out Blessed (base stats +1) or Cursed (base stats −1, and you can't take it off until you purify it with Clear Spring Water). If you suspect a curse, identify first and equip second.
 
 Gear you keep wearing unlocks a hidden option after you defeat enough enemies in it, and the forge can reroll one random option for gold. In the long run, picking one weapon you like and growing it is the surest way to get strong. When your bag fills up with junk, the forge's bulk salvage and the 🔒 lock let you clear it out without losing the pieces you want to keep.
+
+### Power affixes (✦)
+Every Legendary item, and 5% of Famed items, carries one **power affix that changes how skills behave** (orange ✦ line).
+- Arc: skill crits have a 20-30% chance to arc lightning to 2 nearby foes (50% damage).
+- Echo: skills have a 10-18% chance to cast again (45% power).
+- Wind burst: kills have a 20-35% chance to hit everything around the foe.
+- Quick hands: each kill cuts skill cooldowns by 0.3-0.5s.
+- Double finisher: your 3-hit finisher strikes twice.
+
+**Focus (✦ “Skill” +N)**: every Legendary item picks one of your class skills, gives it +2 (+3 if it requires level 20+) and changes that skill: Cooldown -40% / always casts once more (45% power) / costs no Wind / crits always arc lightning / Damage +40%. The same item picks a different skill for each class. You need at least 1 point in that skill for it to apply.
+
+### Drop odds
+Each piece of gear that drops rolls its rarity once. Item find raises every non-Common tier, up to a cap per tier. The bottom of the Sky Codex (K) shows your current odds.
+
+| Rarity | Base | Item find +150% | Cap |
+|---|---|---|---|
+| Legendary (orange) | 0.5% | 1.25% | 2.5% |
+| Set (green) | 1.5% | 3.75% | 6% |
+| Famed (yellow) | 6% | 15% | 20% |
+| Refined (blue) | 27% | 36% | 45% |
+| Common (white) | the rest (65%) | the rest (44%) | - |
+
+Legendary items start at item level 8 and Set items at 3; below that the roll becomes Famed. Item types use fixed shares at every level: weapon 20%, off-hand 10%, helm 8%, top 8%, bottoms 7%, gloves 6%, boots 6%, ring 6%, sail 6%, lining 5%, cloak 5%, belt 5%, amulet 4%, earring 4%. Weapons and off-hands are for your own class 75% of the time. Gear drop chance: normal foe 10% (raised by item find), elite 1–2 pieces, Nestkeeper 2, boss 3.
+
+### World map (M or TAB)
+Press M or TAB to open the whole chapter map. It shows you, quest goals, foe packs (red dots), the Dark Hollow, play spots (★), wind shrines and bridges. Islands now have capes reaching out to sea, so circling an island can turn up hidden packs.
+
+### Dark Hollow (dungeon)
+Each chapter has one **Dark Hollow** on the island farthest from town. The sign above it shows the recommended level (1 above that island's foes: about 7 in ch1, 20 in ch2, 30 in ch3, 39 in ch4, 48 in ch5, 56 in ch6, 63 in ch7). Stand at the mouth for 1.2 seconds to open the curse picker.
+- **Curses**: pick 0-5 of Volatile foes (fallen foes explode after 0.7s), Elite swarm (an elite in almost every pack), Raging hollow (foe damage +25%, speed +20%), Swift foes (speed +35%) and Horde (3 more foes per wave). Each adds +40% item find and +1 item level; three or more add an extra Legendary.
+- **Depth**: clearing all 3 floors opens the next depth (up to 10). Pick it with Shallower/Deeper in the window. Each depth adds foe level +2, life +15% and item find +30%. From Depth 3 you get **Abyss Runes**, which drop only here (2 from Depth 6); from Depth 5 a 30% Legendary; Depth 10 always gives one.
+- **Abyss rune words**: Hollowheart (weapon, Abyss·Fire·Abyss, Lv 20), Shade (armor, Abyss·Iron, Lv 10), Whisper (jewelry, Abyss·Star, Lv 10).
+- Inside, colors turn to cold faded stone and the screen edges darken. A low drone hums, and fallen foes leave dark stains. There are 3 floors; survive 3 waves on each and a violet pillar appears. Deeper floors are tougher with more elites, and a big, tough **Hollow Warden** (2.5× life) waits at the end of floor 3.
+- Each floor gives gold and gear; clearing it gives **2 Famed-or-better items**, 2 runes and a 15% chance of a very rare Tempest Rune. Loot left on the floor is collected when you step into the pillar.
+- A cleared hollow reopens after 8 minutes. If you fall, you return to the chapter and lose nothing.
+
+### Runes and rune words
+Common and Refined gear has an 18% chance to drop with **sockets** (weapon, off-hand and top 1-3, sail 1, others 1-2). Pick the item in your bag and press "Insert Rune": runes fill sockets from the first one. Runes cannot be removed.
+
+| Rune | Power |
+|---|---|
+| Sky | Wind regen +10%, Wind +4 |
+| Fire | Damage +6% |
+| Leaf | Life +15 |
+| Iron | Defense +5 |
+| Star (rare) | Crit +3% |
+| Tempest (very rare, about 1 in 250 runes) | Damage +8%, Attack speed +6%, Crit +2% |
+
+Runes drop from normal foes 1.2%, elites 8%, nest keepers 30%, and bosses drop 1-2. Fill every socket in the right order to awaken a **rune word**. Each rune word needs a minimum item level; on lower gear it stays asleep even in the right order.
+
+| Rune word | Slot | Order | Item level | Power |
+|---|---|---|---|---|
+| Maelstrom | Weapon/off-hand | Tempest·Fire·Star | 30 | Damage +45%, Attack speed +25%, Crit +10%, Wind +20 |
+| Blaze | Weapon/off-hand | Fire·Fire·Star | 15 | Damage +28%, Crit +6%, Attack speed +10% |
+| Stargale | Weapon/off-hand | Star·Sky·Fire | 25 | Attack speed +20%, Crit +8%, Wind +15 |
+| Forgefire | Weapon/off-hand | Fire·Iron | 6 | Damage +15%, Thorns +10, Knockback +30% |
+| Bedrock | Armor | Iron·Leaf·Iron | 15 | Defense +20, Life +60, Block +6% |
+| Cloudstep | Armor | Sky·Star | 6 | Move speed +15%, Wind regen +30% |
+| Sprout | Jewelry | Leaf·Sky | 6 | Life +40, Life +3 per kill |
+| Fortune | Jewelry | Star·Leaf·Star | 15 | Item find +40%, Crit +4% |
+
+The item card lists "Possible rune words" for the runes already inserted.
+
+### Auto-sell
+With no item selected, the bag shows "Auto-sell". It cycles Off → Common → Common·Refined, and gear of the chosen grades turns into gold as you pick it up. Socketed, locked, Legendary and Set gear is never sold.
 
 ## The seven chapters and the difficulty tiers
 The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. Village buildings differ in every chapter.

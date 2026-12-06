@@ -21,7 +21,8 @@ function roamSetup(R) { const S = CHX[R.src], L = R.lv;
     isl: S.isl.map(n => '떠도는 ' + n), ci: S.ci.map(n => '떠도는 ' + n), hill: '떠도는 ' + S.hill,
     lv: S.lv.map((_, i) => [L + (i >> 1), L + 1 + (i >> 1)]), hlv: [L + 3, L + 4], blv: L + 5 });
   CHAPS[8] = ['떠도는 섬 · ' + S.n, '', () => false];
-  if (R.tw) { CHX[8].n = '끝없는 바람탑'; CHX[8].town = `바람탑 ${R.tw}층 나루터`; CHAPS[8] = [`끝없는 바람탑 · ${R.tw}층`, '', () => false]; } }
+  if (R.dg) { CHX[8].n = '어둠 굴'; CHX[8].town = `어둠 굴 ${R.tw}층 입구`; CHAPS[8] = [`어둠 굴 깊이 ${R.dd || 1} · ${R.tw}층`, '', () => false]; }
+  else if (R.tw) { CHX[8].n = '끝없는 바람탑'; CHX[8].town = `바람탑 ${R.tw}층 나루터`; CHAPS[8] = [`끝없는 바람탑 · ${R.tw}층`, '', () => false]; } }
 function roamOpen() { const P = G.P; if (!endDone(P) || !useGood('chart', 1)) return; const src = 4 + Math.floor(Math.random() * 4);
   P.roam = { src, seed: (Math.random() * 1e9) | 0, lv: Math.max(P.lv, CHX[src].lv[0][0]), boss: 0, from: G.Wd.ch === 8 ? (P.roam && P.roam.from) || 7 : G.Wd.ch };
   roamSetup(P.roam); goChapter(8); say('항로 지도를 펼쳤어요. 「' + CHX[src].n + '」을(를) 닮은 떠도는 섬이에요.', '#9fe4ff'); }

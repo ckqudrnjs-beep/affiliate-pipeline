@@ -29,4 +29,12 @@ function codexHtml(X) { const C = cxSum(true), b = cxBonus(C), P = G.P, ks = cxK
   h += `<h4>직업 <small style="color:#8a7458">다른 직업을 키우면 지금 캐릭터도 세져요</small></h4><div class="sk-cxg">` + CX_CLS.map(c => { const L = C.lv[c] || 0; return `<div class="sk-cx${L ? '' : ' no'}${c === P.cls ? ' me' : ''}"><b>${CLASSES[c].name}</b><i>${L ? L + '레벨' : '아직 안 키움'}</i><s>${L >= 60 ? '★★★' : L >= 40 ? '★★' : L >= 20 ? '★' : ''}</s></div>`; }).join('') + '</div>';
   h += `<h4>적 <small style="color:#8a7458">${C.seen}/${C.kinds}종 · 숙련 ★ ${C.mast}종</small></h4><div class="sk-cxg">` + ks.map(k => { const n = C.kills[k] || 0; return `<div class="sk-cx${n ? '' : ' no'}"><b>${n ? esc(MOBDEF[k].n) : '???'}</b><i>${n ? n + '마리' : ''}</i><s>${n >= 100 ? '★' : ''}</s></div>`; }).join('') + '</div>';
   h += `<h4>이름난 장비 <small style="color:#8a7458">${C.nu}/${C.uqn}</small></h4><div class="sk-cxg">` + UNIQ.map(u => `<div class="sk-cx${C.uq[u.id] ? '' : ' no'}"><b>${C.uq[u.id] ? esc(u.n) : '???'}</b></div>`).join('') + '</div>';
+  h += dropHtml(P);
   return h + TOAST + '</div>'; }
+// 드롭 확률표: 지금 내 좋은 물건 찾기로 계산(12/6)
+function dropHtml(P) { const fd = Math.round(P.find + dT().find), O = dropOdds(fd), O0 = dropOdds(0), pc = v => (v * 100).toFixed(v < .01 ? 2 : 1) + '%';
+  const rows = [[3, '전해진', O.u, O0.u], [4, '한 벌', O.set, O0.set], [2, '이름난', O[2], O0[2]], [1, '손본', O[1], O0[1]], [0, '보통', O[0], O0[0]]];
+  return `<h4>드롭 확률 <small style="color:#8a7458">장비가 떨어졌을 때 · 지금 좋은 물건 찾기 +${fd}%</small></h4><div class="sk-card" style="font-size:12px">`
+    + rows.map(([r, n, v, v0]) => `<b style="color:${RAR[r].c}">${n}</b> ${pc(v)} <small style="color:#8a7458">(기본 ${pc(v0)})</small>`).join(' · ')
+    + `<br><small style="color:#8a7458">종류: ${Object.keys(DROP_SLOT).map(k => (SLOTN[k] || SLOTN[k + '1']) + ' ' + DROP_SLOT[k] + '%').join(' · ')} · 무기·보조는 내 직업 것이 75%</small>`
+    + `<br><small style="color:#8a7458">장비가 떨어질 확률: 보통 적 10%(좋은 물건 찾기만큼 늘어요) · 정예 1~2개 · 둥지지기 2개 · 보스 3개</small></div>`; }

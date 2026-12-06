@@ -20,6 +20,7 @@ function rollAfx(b, ilv, n, have) {
 function makeItem(bid, rar, ilv, o) {
   o = o || {}; const b = BASE[bid], it = { uid: UID++, b: bid, r: rar, ilv, en: 0, st: 0, id: rar < 2, af: [], tame: 0 };
   if (rar === 1 || rar === 2) { const [a, c] = RAR[rar].k; it.af = rollAfx(b, ilv, ri(a, c)); it.hid = rollAfx(b, ilv, 1, it.af)[0] || null; }
+  if (rar === 2 && Math.random() < .05) it.af.push(pwRoll());
   if (rar === 2) it.nm = pick(NM1) + ' ' + pick(b.s === 'weapon' && ({ windcaller: NM2.weaponS, drifter: NM2.weaponD, trapper: NM2.weaponT, ringer: NM2.weaponR })[b.cls] || NM2[b.s] || ['물건']);
   if (o.u) { const U = UNIQ.find(u => u.id === o.u); it.u = o.u; it.af = U.fx.map(x => x.slice()); it.id = false; }
   if (o.set) { it.set = o.set; it.af = []; it.id = false; }
@@ -28,14 +29,24 @@ function makeItem(bid, rar, ilv, o) {
   if (o.id) it.id = true;
   return it;
 }
-// 드롭할 장비 고르기: 레벨에 맞는 기본 장비 중 하나 + 등급
+// 드롭 확률표(BK 12/6 '아이템 등급 별 드랍 확률을 명확하게 구분하고 종류 별 드랍 확률도 체크'):
+// 등급은 한 번 굴려서 정해요. 좋은 물건 찾기(find)는 보통 아닌 등급을 (1 + find/100)배로 올리되 등급마다 상한이 있어요.
+const DROP_RAR = [['u', '전해진', .005, .025], ['set', '한 벌', .015, .06], [2, '이름난', .06, .2], [1, '손본', .27, .45]];
+// 종류는 레벨과 상관없이 늘 같은 비율(%). 무기·보조손은 내 직업 것이 75%
+const DROP_SLOT = { weapon: 20, off: 10, helm: 8, armor: 8, legs: 7, inner: 5, cloak: 5, gloves: 6, belt: 5, boots: 6, ring: 6, amulet: 4, ear: 4, sail: 6 };
+function dropOdds(find) { const f = 1 + Math.max(0, find) / 100, o = {}; let left = 1;
+  for (const [k, , b, cap] of DROP_RAR) { const v = k === 1 ? Math.min(cap, b + .06 * (f - 1)) : Math.min(cap, b * f); o[k] = Math.min(left, v); left -= o[k]; } o[0] = left; return o; }
+function rollSlot() { let r = Math.random() * 100; for (const k in DROP_SLOT) { r -= DROP_SLOT[k]; if (r < 0) return k; } return 'weapon'; }
 function rollDrop(ilv, find, cls) {
-  let ok = BASES.filter(b => b.lv <= ilv + 1 && (!b.cls || b.cls === cls || Math.random() < .35)); const hi = ok.filter(b => b.lv >= ilv - 9); if (hi.length >= 8) ok = hi;
-  if (ilv >= 8 && Math.random() < .006 * (1 + find / 100)) { const u = rollUniq(ilv, cls); if (u) return u; }
-  const b = pick(ok); const r = Math.random() / (1 + find / 100);
-  const rar = r < .045 ? 2 : r < .3 ? 1 : 0;
-  if (Math.random() < .02 * (1 + find / 100) && ilv >= 3) { const sk = SET_TIERS.filter(t => ilv >= t[0]).map(t => t[1]).pop() || (ilv >= 26 && SETS.harbor ? 'harbor' : ilv >= 14 && SETS.mill ? 'mill' : 'dandelion'), sp = pick(SETS[sk].parts); return makeItem(sp[0], 4, Math.max(3, ilv), { set: sk }); }
-  return makeItem(b.id, rar, ilv);
+  const O = dropOdds(find); let r = Math.random(), rar = 0;
+  for (const k of ['u', 'set', 2, 1]) { if (r < O[k]) { rar = k; break; } r -= O[k]; }
+  if (rar === 'u') { const u = ilv >= 8 && rollUniq(ilv, cls); if (u) return u; rar = 2; }
+  if (rar === 'set') { if (ilv >= 3) { const sk = SET_TIERS.filter(t => ilv >= t[0]).map(t => t[1]).pop() || (ilv >= 26 && SETS.harbor ? 'harbor' : ilv >= 14 && SETS.mill ? 'mill' : 'dandelion'), sp = pick(SETS[sk].parts); return makeItem(sp[0], 4, Math.max(3, ilv), { set: sk }); } rar = 2; }
+  const sl = rollSlot(), mine = Math.random() < .75;
+  const fit = b => b.lv <= ilv + 1 && (!b.cls || (mine ? b.cls === cls : b.cls !== cls));
+  let ok = BASES.filter(b => b.s === sl && fit(b)); const hi = ok.filter(b => b.lv >= ilv - 9); if (hi.length) ok = hi;
+  if (!ok.length) { ok = BASES.filter(b => b.lv <= ilv + 1 && (!b.cls || b.cls === cls)); const h2 = ok.filter(b => b.lv >= ilv - 9); if (h2.length >= 8) ok = h2; }
+  return runeHoles(makeItem(pick(ok).id, rar, ilv));
 }
 function itemName(it) {
   if (it.g) return GOODS[it.g].n + (it.n > 1 ? ' ×' + it.n : '');
@@ -46,6 +57,7 @@ function itemName(it) {
   else if (it.r === 2) n = LANG === 'en' ? it.nm.replace(/^(\S+) (.+)$/, (_, a, b2) => tr(a) + ' ' + tr(b2)) : it.nm;
   else if (it.r === 1 && it.af.length) n = ADJ[it.af[0][0]] + ' ' + b.n;
   else n = b.n;
+  if (it.so) n = runeName(it, n);
   return (it.st === 1 ? '축복 받은 ' : it.st === -1 ? '저주받은 ' : '') + (it.en ? '+' + it.en + ' ' : '') + n;
 }
 const itemColor = it => it.g ? (GOODS[it.g].quest ? '#ffe08a' : '#e7e2d4') : RAR[it.r].c;
@@ -59,7 +71,8 @@ function itemMods(it, out) {
   if (b.blk) add('blk', b.blk);
   if (b.sail) out.sail = b.sail.slice();
   for (const k in b.fix || {}) add(k, b.fix[k]);
-  if (it.id) { for (const [k, v] of it.af) add(k, v); if (it.hid && it.tame >= TAME_N) add(it.hid[0], it.hid[1]); }
+  if (it.id) { for (const [k, v] of it.af) add(k, v); if (it.hid && it.tame >= TAME_N) add(it.hid[0], it.hid[1]); if (it.u && UPW[it.u]) add(UPW[it.u][0], UPW[it.u][1]); }
+  runeMods(it, add);
   return out;
 }
 function priceOf(it) { if (it.g) return Math.round((GOODS[it.g].price || 8) * .4) * it.n; const b = BASE[it.b]; return Math.round((6 + b.lv * 4 + it.en * 10) * [1, 2, 4, 8, 6][it.r] * (it.id ? 1 : .6)); }
@@ -86,7 +99,7 @@ function calc(P) {
   const C = CLASSES[P.cls], m = { ac: 0 };
   for (const s in P.eq) if (P.eq[s]) itemMods(P.eq[s], m);
   const sc = setCount(P); for (const k in sc) for (const [n, fx] of SETS[k].bonus) if (sc[k] >= n) for (const [a, v] of fx) m[a] = (m[a] || 0) + v;
-  boardMods(P, m); treeMods(P, m); treeIntro(P); codexMods(P, m);
+  boardMods(P, m); treeMods(P, m); treeIntro(P); codexMods(P, m); funMods(P, m);
   const st = {}; for (const [k] of STATS) st[k] = C.stat[k] + (P.sp[k] || 0) + (m[k] || 0);
   const S = P.st = st;
   P.mhp = Math.round(30 + S.vit * 4 + P.lv * 6 + (m.hp || 0));
@@ -100,14 +113,16 @@ function calc(P) {
   P.wreg = (.9 + S.spi * .06) * (1 + (m.wreg || 0) / 100);
   P.blk = P.cls === 'warden' ? (m.blk || 0) + S.agi * .1 : (m.blk || 0);
   P.res = m.res || 0; P.thorn = m.thorn || 0; P.kbm = 1 + (m.kb || 0) / 100; P.lifek = m.lifek || 0; P.windk = m.windk || 0; P.xpm = 1 + (m.xp || 0) / 100; P.find = m.find || 0;
-  P.skb = [m.sk0 || 0, m.sk1 || 0, m.sk2 || 0];
+  ufocCalc(P); P.skb = [m.sk0 || 0, m.sk1 || 0, m.sk2 || 0]; P.pw = { zap: m.pzap || 0, echo: m.pecho || 0, nova: m.pnova || 0, cdk: m.pcdk || 0, twin: m.ptwin || 0 };
   P.brd = [m.brd0 || 0, m.brd1 || 0, m.brd2 || 0]; P.bcd = [m.bcd0 || 0, m.bcd1 || 0, m.bcd2 || 0]; // 스킬트리(4q-tree.js)
   P.sail = m.sail || [2.4, 1.6];
   P.hp = Math.min(P.hp == null ? P.mhp : P.hp, P.mhp); P.wind = Math.min(P.wind == null ? P.mwind : P.wind, P.mwind);
 }
 const xpNeed = L => Math.round(40 * Math.pow(L, 1.45));
-function skLv(P, s) { const base = P.sk[s.id] || 0; return base ? base + P.skb[s.br] : 0; }
-function synergy(P, s) { let n = 0; for (const o of SKILLS[P.cls]) if (o.br === s.br && o.id !== s.id) n += P.sk[o.id] || 0; return 1 + n * .06; }
+// 12/6 BK 카드: 스킬 최고 20레벨. 점수당 힘은 0.6배라 20레벨 ≈ 예전 12레벨. 점수가 모자라 6개 중 3개쯤만 끝까지 키울 수 있어요.
+const SK_MAX = 20;
+function skLv(P, s) { const base = P.sk[s.id] || 0, raw = base ? base + P.skb[s.br] + ((P.skf && P.skf[s.id]) || 0) : 0; return raw ? 1 + (raw - 1) * .6 : 0; }
+function synergy(P, s) { let n = 0; for (const o of SKILLS[P.cls]) if (o.br === s.br && o.id !== s.id) n += P.sk[o.id] || 0; return 1 + n * .035; }
 
 /* ---------- 나침반판 계산 ---------- */
 function boardGroups(B) { // 같은 색으로 이어진 묶음들 [{c, cells}]
