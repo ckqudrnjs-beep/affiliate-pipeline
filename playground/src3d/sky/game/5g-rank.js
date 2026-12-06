@@ -35,7 +35,7 @@ function rkAct(a, t) {
       else toast(j.error === 'nick' ? '쓸 수 없는 이름이에요. 다른 이름을 골라 주세요' : j.error === 'limit' ? '오늘은 더 만들 수 없어요. 내일 다시 해 주세요' : '지금은 참가할 수 없어요. 잠시 뒤 다시 해 주세요');
     }).catch(() => toast('인터넷 연결을 확인해 주세요')).finally(() => { RK.busy = 0; if (PANEL === 'rank') render(); }); return true; }
   return false; }
-// 1장 보스를 처음 잡았을 때: 프로필이 없으면 순위 참가·기록 지키기를 한 번 권한다 (2026-12-05 정식 오픈 준비)
+// 5레벨이 됐을 때(2026-12-06, 원래 1장 보스 뒤): 프로필이 없으면 순위 참가·기록 지키기를 한 번 권한다
 function rkNudge() { if (!G || pcode() || G.P.flags.rkNudge) return; G.P.flags.rkNudge = 1;
   const b = document.createElement('button'); b.className = 'sk-fbchip'; b.textContent = '🏆 순위에 이름 올리고 기록 지키기';
   b.style.cssText = 'position:absolute;right:12px;bottom:132px;z-index:5;border:0;border-radius:999px;padding:9px 14px;background:#7fd1ff;color:#0e2a3a;font:800 13px system-ui;box-shadow:0 3px 0 #3a8fc0;cursor:pointer;animation:skPop .35s ease-out';

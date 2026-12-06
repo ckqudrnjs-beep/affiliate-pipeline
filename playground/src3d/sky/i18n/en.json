@@ -1599,5 +1599,11 @@
 "할 일 ": "Goal ",
 "칸": " tiles",
 "<p class=\"m\" style=\"font-size:13px;line-height:1.6;padding:8px 10px;background:#fff6dc;border-radius:8px\">지금 받은 일이 없어요. 마을의 <b>⟨0⟩</b>에게 가까이 가서 말을 걸어 보세요 (머리 위 <b>!</b> 표시).</p>⟨1⟩": "<p class=\"m\" style=\"font-size:13px;line-height:1.6;padding:8px 10px;background:#fff6dc;border-radius:8px\">No quests yet. Walk up to <b>⟨0⟩</b> in the village and talk to them (look for the <b>!</b> above their head).</p>⟨1⟩",
-"<button class=\"sk-b p\" data-a=\"gonpc\" data-id=\"⟨0⟩\">🧭 ⟨1⟩에게 데려다 주기</button>": "<button class=\"sk-b p\" data-a=\"gonpc\" data-id=\"⟨0⟩\">🧭 Take me to ⟨1⟩</button>"
+"<button class=\"sk-b p\" data-a=\"gonpc\" data-id=\"⟨0⟩\">🧭 ⟨1⟩에게 데려다 주기</button>": "<button class=\"sk-b p\" data-a=\"gonpc\" data-id=\"⟨0⟩\">🧭 Take me to ⟨1⟩</button>",
+"<div class=\"sk-bx sk-talk\"><button class=\"sk-x\" data-a=\"x\">✕</button>⟨0⟩<div class=\"who\">⟨1⟩</div>⟨2⟩<div>⟨3⟩<button class=\"sk-b\" data-a=\"x\">닫기</button></div>⟨4⟩</div>": "<div class=\"sk-bx sk-talk\"><button class=\"sk-x\" data-a=\"x\">✕</button>⟨0⟩<div class=\"who\">⟨1⟩</div>⟨2⟩<div>⟨3⟩<button class=\"sk-b\" data-a=\"x\">Close</button></div>⟨4⟩</div>",
+"큰 적이 나타났어요!": "A great foe appears!",
+"강한 적이 나타났어요": "A strong foe appears",
+" 궁극기": " Ultimate",
+"화살표를 따라가서 공격 버튼으로 밑것을 잡아 보세요": "Follow the arrow and tap the attack button to defeat a creature",
+"화살표를 따라가서 밑것을 눌러 공격해 보세요": "Follow the arrow and click a creature to attack it"
 }

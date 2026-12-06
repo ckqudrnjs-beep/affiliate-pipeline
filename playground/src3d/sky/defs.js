@@ -1,8 +1,8 @@
 // 끊어진 하늘 스프라이트 정의. 프레임 순서는 static/js/sky.js 의 SPR 과 같아야 한다.
-export const HFRAMES = ['idle0', 'idle1', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'atk0', 'atk1', 'atk2', 'atk3', 'cast0', 'cast1', 'cast2', 'hurt', 'dodge', 'die0', 'die1'];
+export const HFRAMES = ['idle0', 'idle1', 'run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'atk0', 'atk1', 'atk2', 'atk3', 'cast0', 'cast1', 'cast2', 'hurt', 'dodge', 'die0', 'die1', 'idle2', 'idle3', 'run6', 'run7']; // 뒤 4칸은 2026-12-06 추가(앞 번호 유지)
 const base = (idle, atk, cast) => ({
-  idle0: [idle, .2], idle1: [idle, .7],
-  run0: ['Running_A', 0], run1: ['Running_A', 1 / 6], run2: ['Running_A', 2 / 6], run3: ['Running_A', 3 / 6], run4: ['Running_A', 4 / 6], run5: ['Running_A', 5 / 6],
+  idle0: [idle, .2], idle1: [idle, .7], idle2: [idle, .45], idle3: [idle, .95],
+  run0: ['Running_A', 0], run1: ['Running_A', 1 / 8], run2: ['Running_A', 2 / 8], run3: ['Running_A', 3 / 8], run4: ['Running_A', 4 / 8], run5: ['Running_A', 5 / 8], run6: ['Running_A', 6 / 8], run7: ['Running_A', 7 / 8],
   atk0: [atk[0], atk[1]], atk1: [atk[0], atk[2]], atk2: [atk[0], atk[3]], atk3: [atk[0], atk[4]],
   cast0: [cast[0], cast[1]], cast1: [cast[0], cast[2]], cast2: [cast[0], cast[3]],
   hurt: ['Hit_A', .35], dodge: ['Dodge_Forward', .35], die0: ['Death_A', .4], die1: ['Death_A', .98],
@@ -35,7 +35,7 @@ export const HEROES = {
     frames: base('Idle', ['Spellcast_Shoot', .1, .3, .48, .7], ['Spellcast_Raise', .25, .55, .85]),
   },
 };
-const npcF = a => ({ idle0: [a, .2], idle1: [a, .7] });
+const npcF = a => ({ idle0: [a, .2], idle1: [a, .45], idle2: [a, .7], idle3: [a, .95] });
 export const NPCS = { // 마을 사람: 정면(아래쪽) 1방향, 대기 2장
   chief: { model: 'Barbarian', show: ['Barbarian_Cape'], height: 1.0, tint: { Barbarian_Body: '#b8a27a', Barbarian_Cape: '#6a8a4a', Barbarian_LegLeft: '#6a5a48', Barbarian_LegRight: '#6a5a48', Barbarian_ArmLeft: '#c8b090', Barbarian_ArmRight: '#c8b090' }, frames: npcF('Idle') },
   smith: { model: 'Barbarian', show: ['1H_Axe'], height: 1.02, tint: { Barbarian_Body: '#8a5a3a', Barbarian_LegLeft: '#4a3a2a', Barbarian_LegRight: '#4a3a2a' }, frames: npcF('Idle') },
@@ -104,6 +104,7 @@ export const PROPS = [
   ['rock1', 'rock_single_A', 3.2, .4], ['rock2', 'rock_single_B', 3.2, .4], ['rock3', 'rock_single_C', 3.2, .4], ['rock4', 'rock_single_D', 3.2, .4], ['rock5', 'rock_single_E', 3.2, .4],
   ['cloudB', 'cloud_big', 1.2, 0], ['cloudS', 'cloud_small', 1.2, 0],
   ['windmill', 'building_windmill_blue', 1.8, 1.3], ['home1', 'building_home_A_blue', 1.8, 1.3], ['home2', 'building_home_B_blue', 1.8, 1.3], ['well', 'building_well_blue', 1.8, .6], ['smithy', 'building_blacksmith_blue', 1.8, 1.4], ['market', 'building_market_blue', 1.8, 1.4], ['tavern', 'building_tavern_blue', 1.8, 1.4], ['ruin', 'building_destroyed', 1.8, 1.2], ['grain', 'building_grain', 1.8, 1.2],
+  ['watermill', 'building_watermill_blue', 1.8, 1.4], ['tower', 'building_tower_A_blue', 1.8, 1.1], ['church', 'building_church_blue', 1.8, 1.4], ['lumbermill', 'building_lumbermill_blue', 1.8, 1.4], ['tent', 'tent', 1.8, .9], ['scaff', 'building_scaffolding', 1.8, 1.1], ['stage', 'building_stage_A', 1.8, 1.2],
   ['fence', 'fence_wood_straight', 2.6, .3], ['gate', 'fence_wood_straight_gate', 2.6, .3],
   ['barrel', 'barrel', 3.4, .25], ['crateB', 'crate_A_big', 3.4, .3], ['crateS', 'crate_A_small', 3.4, .2], ['crate2', 'crate_B_big', 3.4, .3], ['sack', 'sack', 3.4, .2], ['barrow', 'wheelbarrow', 3.4, .3], ['bucket', 'bucket_water', 3.4, .15], ['flag', 'flag_blue', 3.4, .15], ['lumber', 'resource_lumber', 3, .45], ['stone', 'resource_stone', 3, .45], ['crateO', 'crate_open', 3.4, .3],
   ['bush1', 'proc:bush', 1.6, .3], ['bush2', 'proc:bush+1', 1.6, .3], ['mush', 'proc:mush', 2, .1], ['stump', 'proc:stump', 1.6, .25], ['log', 'proc:log', 1.6, .3], ['reeds', 'proc:reeds', 1.6, .1], ['puffs', 'proc:puffs', 2, .1], ['sign', 'proc:sign', 1.6, .12],

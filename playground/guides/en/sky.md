@@ -3,7 +3,7 @@ title: Broken Sky Guide: Stat Builds, Enchant Odds and All 6 Difficulty Tiers
 description: What the four stats in Broken Sky (open beta) actually do, safe enchanting to weapon +6 and armor +4 with the success odds above that, the multipliers for all six difficulty tiers from Normal to Great Wind, the chapter route and the daily routine.
 game: sky
 ko: sky
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 ## If you're just starting
 Broken Sky is an isometric action RPG that runs in your browser. You mend the broken bridges between sinking sky islands, travel through seven chapters to the ending, and after that you farm gear on harder difficulty tiers and on Drifting Isles. The game is in open beta, so rules and numbers can still change. When they do, this guide gets updated with them. Every number below is read straight from the game's code, not guessed from play.
@@ -11,7 +11,8 @@ Broken Sky is an isometric action RPG that runs in your browser. You mend the br
 There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering Blade** cuts fast and parries, the **Windcaller** throws wind and lightning, the **Trapper** keeps distance with a crossbow and traps, and the **Bellringer** rings a bell for shockwaves and echo clones. If this is your first run, the Shieldkeeper is the most forgiving. If you'd rather fight from range, try the Trapper or the Windcaller.
 
 ### Help that keeps you on track
-- A new character gets a short guide in the middle of the screen (1/4 to 4/4) for the first minute: move, attack, use a skill, then go to the elder.
+- A new character gets a short guide near the bottom of the screen (1/4 to 4/4) for the first minute: move, take the elder's request, follow the arrow and defeat a creature, then use a skill. The guide hides while you fight.
+- At level 5 the game asks once whether you want to put your name on the ranking and protect your progress. With a name you can continue on another device with your recovery code.
 - When your current goal is off screen, a red arrow at the edge of the screen points to it and shows how many tiles away it is.
 - If you have no quest yet, open the quest window (J, or "Quests" in the menu) and tap "🧭 Take me to" to walk straight to the person who has one.
 - Gold and items that drop close to you are pulled in on their own. This stops when your bag is full.
@@ -56,12 +57,12 @@ The table points to a simple routine:
 > Finish all three daily requests on the Village Board and you get a bonus **Blessed Whetstone**. Saving those up and doing your high enchants in one sitting is the most efficient way to climb.
 
 ## Gear rarity, identifying and curses
-Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls 3 to 4 random options, and Legendary items are unique pieces with their own story. Good drops are unidentified until you identify them, either with an Appraisal Note or by paying 15G per item to the storyteller in town. Sometimes an item comes out Blessed (base stats +1) or Cursed (base stats −1, and you can't take it off until you purify it with Clear Spring Water). If you suspect a curse, identify first and equip second.
+Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls 3 to 4 random options, and Legendary items are unique pieces with their own story. Every class is guaranteed its first Famed piece: the ring from the storyteller's Fluffling Trouble quest (defeat 15 Flufflings). Good drops are unidentified until you identify them, either with an Appraisal Note or by paying 15G per item to the storyteller in town. Sometimes an item comes out Blessed (base stats +1) or Cursed (base stats −1, and you can't take it off until you purify it with Clear Spring Water). If you suspect a curse, identify first and equip second.
 
 Gear you keep wearing unlocks a hidden option after you defeat enough enemies in it, and the forge can reroll one random option for gold. In the long run, picking one weapon you like and growing it is the surest way to get strong. When your bag fills up with junk, the forge's bulk salvage and the 🔒 lock let you clear it out without losing the pieces you want to keep.
 
 ## The seven chapters and the difficulty tiers
-The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss.
+The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. Village buildings differ in every chapter.
 
 Seeing the ending unlocks the next difficulty tier, and beating the Chapter 7 boss on a tier unlocks the one after it. Enemies get much tougher, and in exchange experience, gold and the chance of good gear all go up.
 
