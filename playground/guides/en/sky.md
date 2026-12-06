@@ -3,7 +3,7 @@ title: Broken Sky Guide: Stat Builds, Enchant Odds and All 6 Difficulty Tiers
 description: What the four stats in Broken Sky (open beta) actually do, safe enchanting to weapon +6 and armor +4 with the success odds above that, the multipliers for all six difficulty tiers from Normal to Great Wind, the chapter route and the daily routine.
 game: sky
 ko: sky
-updated: 2026-12-05
+updated: 2026-12-06
 ---
 ## If you're just starting
 Broken Sky is an isometric action RPG that runs in your browser. You mend the broken bridges between sinking sky islands, travel through seven chapters to the ending, and after that you farm gear on harder difficulty tiers and on Drifting Isles. The game is in open beta, so rules and numbers can still change. When they do, this guide gets updated with them. Every number below is read straight from the game's code, not guessed from play.
@@ -56,7 +56,7 @@ The table points to a simple routine:
 > Finish all three daily requests on the Village Board and you get a bonus **Blessed Whetstone**. Saving those up and doing your high enchants in one sitting is the most efficient way to climb.
 
 ## Gear rarity, identifying and curses
-Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls 3 to 4 random options, and Legendary items are unique pieces with their own story. Good drops are unidentified until you identify them, either with an Appraisal Note or by paying 15G per item to the storyteller in town. Sometimes an item comes out Blessed (base stats +1) or Cursed (base stats −1, and you can't take it off until you purify it with Clear Spring Water). If you suspect a curse, identify first and equip second.
+Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls 3 to 4 random options, and Legendary items are unique pieces with their own story. Every class is guaranteed its first Famed piece: the ring from the storyteller's Fluffling Trouble quest (defeat 15 Flufflings). Good drops are unidentified until you identify them, either with an Appraisal Note or by paying 15G per item to the storyteller in town. Sometimes an item comes out Blessed (base stats +1) or Cursed (base stats −1, and you can't take it off until you purify it with Clear Spring Water). If you suspect a curse, identify first and equip second.
 
 Gear you keep wearing unlocks a hidden option after you defeat enough enemies in it, and the forge can reroll one random option for gold. In the long run, picking one weapon you like and growing it is the surest way to get strong. When your bag fills up with junk, the forge's bulk salvage and the 🔒 lock let you clear it out without losing the pieces you want to keep.
 

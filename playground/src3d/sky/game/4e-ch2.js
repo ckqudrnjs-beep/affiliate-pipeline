@@ -121,7 +121,7 @@ function spinAI(m, dt, d, dx, dy, sp) {
 }
 // 삐걱 파수꾼: 날개 휘둘러 쓸기 · 쇠사슬 주먹 줄 내리치기 · 쇠못 꼬투리 부르기 · (성나면) 바람 칼날
 function creakerAI(m, dt, d, dx, dy) {
-  const P = G.P, rage = m.hp < m.mhp * .5; if (rage && !m.raged) { m.raged = 1; G.cut = { s: '삐걱 파수꾼의 날개가 거꾸로 돌아요!', t: 0, c: '#ffb070' }; sfx('slam'); G.shake = 8; }
+  const P = G.P, rage = m.hp < m.mhp * .5; if (rage && !m.raged) { m.raged = 1; G.cut = { s: '삐걱 파수꾼의 날개가 거꾸로 돌아요!', boss: 1, t: 0, c: '#ffb070' }; sfx('slam'); G.shake = 8; }
   m.sum = (m.sum ?? 12) - dt; m.sw = (m.sw ?? 4) - dt; m.chn = (m.chn ?? 7) - dt; m.bl = (m.bl ?? 2) - dt;
   if (m.sum <= 0) { m.sum = rage ? 14 : 18; for (let i = 0; i < 3; i++) { const a = Math.random() * TAU, x2 = m.x + Math.cos(a) * 2, y2 = m.y + Math.sin(a) * 2; if (walk(G.Wd, x2, y2)) { const n = mkMob('boltpod', x2, y2, 22); n.st = 'chase'; G.mobs.push(n); } }
     G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 2.4, t: 0, life: .5, c: '#c8a070' }); say('삐걱 파수꾼이 쇠못 꼬투리를 불러냈어요!', '#e8c88a', 1); }
