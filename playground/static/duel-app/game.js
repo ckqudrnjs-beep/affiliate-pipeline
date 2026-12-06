@@ -295,6 +295,8 @@
     if (cs) cs.textContent = `AI 전적: ${career.wins}승 ${career.losses}패`;
     const pv = career.pvp, ps = document.getElementById("pvp-stats");
     if (ps) ps.textContent = pv && (pv.w + pv.l) > 0 ? `사람 1대1: ${pv.w}승 ${pv.l}패 · 라운드 ${pv.rw}:${pv.rl}` : "사람 1대1: 아직 없음";
+    const pv2 = career.pvp2, ps2 = document.getElementById("pvp2-stats");
+    if (ps2) ps2.textContent = pv2 && (pv2.w + pv2.l) > 0 ? `사람 2대2: ${pv2.w}승 ${pv2.l}패 · 라운드 ${pv2.rw}:${pv2.rl}` : "사람 2대2: 아직 없음";
     const rp = document.getElementById("player-rank-pill");
     if (rp) rp.textContent = `Lv.${career.level} ${getRankTitle(career.level)} · ${career.xp}/${career.level * 200} XP`;
     const ni = document.getElementById("player-nick-input");
@@ -2383,12 +2385,14 @@
     addXp(lastMatchXp);
     // 5락실 게임별 판 수·아이디별 기록(2026-12-05 BK): 사이트 안(iframe)에서 돌 때만 부모 페이지에 한 판 끝을 알림. 점수 = 이긴 라운드 수
     try { const P = window.parent; if (P !== window && typeof P.nrPlay === "function") P.nrPlay("duel", allyWins); } catch (e) {}
-    // 5락실 12/6 BK '사람과 대결할 때 개인전 기록은 따로': 친구 방 1대1은 AI 전적에 섞지 않고 career.pvp 에 따로 쌓음
-    const pvp = isOnlineMatch() && cfg.mode === "1v1";
+    // 5락실 12/6 BK '사람과 대결할 때 개인전 기록은 따로' + '2대2도 따로': 사람과 한 판은 AI 전적에 섞지 않음.
+    // 1대1 → career.pvp, 2대2 → career.pvp2 (승패와 라운드 합계)
+    const pvp = isOnlineMatch();
     const myTeamE = (net.roster.find(r => r.id === net.myId)?.team) || "ally";
     const myR = myTeamE === "enemy" ? enemyWins : allyWins, opR = myTeamE === "enemy" ? allyWins : enemyWins;
     if (pvp) {
-      const pv = career.pvp || (career.pvp = { w: 0, l: 0, rw: 0, rl: 0 });
+      const key = cfg.mode === "2v2" ? "pvp2" : "pvp";
+      const pv = career[key] || (career[key] = { w: 0, l: 0, rw: 0, rl: 0 });
       if (won) pv.w++; else pv.l++;
       pv.rw += myR; pv.rl += opR;
       if (won) recordMissionProgress("win");
@@ -2403,7 +2407,7 @@
     document.getElementById("btn-rematch").dataset.ladder = "";
     document.getElementById("end-title").textContent = won ? "🏆 VICTORY!" : "💀 DEFEAT";
     document.getElementById("end-stats-text").textContent = pvp
-      ? `최종 스코어 ${myR} : ${opR} · 사람 1대1 전적 ${career.pvp.w}승 ${career.pvp.l}패`
+      ? `최종 스코어 ${myR} : ${opR} · 사람 ${cfg.mode === "2v2" ? "2대2" : "1대1"} 전적 ${career[cfg.mode === "2v2" ? "pvp2" : "pvp"].w}승 ${career[cfg.mode === "2v2" ? "pvp2" : "pvp"].l}패`
       : `최종 스코어 ${allyWins} : ${enemyWins}`;
     const xpEl = document.getElementById("end-xp-text");
     if (xpEl) xpEl.textContent = `+${lastMatchXp} XP 획득!`;
