@@ -130,8 +130,8 @@ window.renderHeads = async keys => { // 처음 화면용 정면 한 장씩(가�
   return o.toDataURL('image/png');
 };
 window.renderNPCs = async () => {
-  const keys = Object.keys(NPCS), out = document.createElement('canvas'); out.width = 2 * HCELL[0]; out.height = keys.length * HCELL[1]; const o = out.getContext('2d');
-  for (let i = 0; i < keys.length; i++) { const c = await renderAnimated(buildHero(keys[i]), NPCS[keys[i]].frames, ['idle0', 'idle1'], HCELL, 1); o.drawImage(c, 0, i * HCELL[1]); }
+  const keys = Object.keys(NPCS), out = document.createElement('canvas'); out.width = 4 * HCELL[0]; out.height = keys.length * HCELL[1]; const o = out.getContext('2d');
+  for (let i = 0; i < keys.length; i++) { const c = await renderAnimated(buildHero(keys[i]), NPCS[keys[i]].frames, ['idle0', 'idle1', 'idle2', 'idle3'], HCELL, 1); o.drawImage(c, 0, i * HCELL[1]); }
   return { url: out.toDataURL('image/png'), keys };
 };
 
