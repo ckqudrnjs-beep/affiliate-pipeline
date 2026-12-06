@@ -45,7 +45,7 @@ function rollDrop(ilv, find, cls) {
   const fit = b => b.lv <= ilv + 1 && (!b.cls || (mine ? b.cls === cls : b.cls !== cls));
   let ok = BASES.filter(b => b.s === sl && fit(b)); const hi = ok.filter(b => b.lv >= ilv - 9); if (hi.length) ok = hi;
   if (!ok.length) { ok = BASES.filter(b => b.lv <= ilv + 1 && (!b.cls || b.cls === cls)); const h2 = ok.filter(b => b.lv >= ilv - 9); if (h2.length >= 8) ok = h2; }
-  return makeItem(pick(ok).id, rar, ilv);
+  return runeHoles(makeItem(pick(ok).id, rar, ilv));
 }
 function itemName(it) {
   if (it.g) return GOODS[it.g].n + (it.n > 1 ? ' ×' + it.n : '');
@@ -56,6 +56,7 @@ function itemName(it) {
   else if (it.r === 2) n = LANG === 'en' ? it.nm.replace(/^(\S+) (.+)$/, (_, a, b2) => tr(a) + ' ' + tr(b2)) : it.nm;
   else if (it.r === 1 && it.af.length) n = ADJ[it.af[0][0]] + ' ' + b.n;
   else n = b.n;
+  if (it.so) n = runeName(it, n);
   return (it.st === 1 ? '축복 받은 ' : it.st === -1 ? '저주받은 ' : '') + (it.en ? '+' + it.en + ' ' : '') + n;
 }
 const itemColor = it => it.g ? (GOODS[it.g].quest ? '#ffe08a' : '#e7e2d4') : RAR[it.r].c;
@@ -70,6 +71,7 @@ function itemMods(it, out) {
   if (b.sail) out.sail = b.sail.slice();
   for (const k in b.fix || {}) add(k, b.fix[k]);
   if (it.id) { for (const [k, v] of it.af) add(k, v); if (it.hid && it.tame >= TAME_N) add(it.hid[0], it.hid[1]); }
+  runeMods(it, add);
   return out;
 }
 function priceOf(it) { if (it.g) return Math.round((GOODS[it.g].price || 8) * .4) * it.n; const b = BASE[it.b]; return Math.round((6 + b.lv * 4 + it.en * 10) * [1, 2, 4, 8, 6][it.r] * (it.id ? 1 : .6)); }

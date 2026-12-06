@@ -520,7 +520,7 @@ function rollDrop(ilv, find, cls) {
   const fit = b => b.lv <= ilv + 1 && (!b.cls || (mine ? b.cls === cls : b.cls !== cls));
   let ok = BASES.filter(b => b.s === sl && fit(b)); const hi = ok.filter(b => b.lv >= ilv - 9); if (hi.length) ok = hi;
   if (!ok.length) { ok = BASES.filter(b => b.lv <= ilv + 1 && (!b.cls || b.cls === cls)); const h2 = ok.filter(b => b.lv >= ilv - 9); if (h2.length >= 8) ok = h2; }
-  return makeItem(pick(ok).id, rar, ilv);
+  return runeHoles(makeItem(pick(ok).id, rar, ilv));
 }
 function itemName(it) {
   if (it.g) return GOODS[it.g].n + (it.n > 1 ? ' ×' + it.n : '');
@@ -531,6 +531,7 @@ function itemName(it) {
   else if (it.r === 2) n = LANG === 'en' ? it.nm.replace(/^(\S+) (.+)$/, (_, a, b2) => tr(a) + ' ' + tr(b2)) : it.nm;
   else if (it.r === 1 && it.af.length) n = ADJ[it.af[0][0]] + ' ' + b.n;
   else n = b.n;
+  if (it.so) n = runeName(it, n);
   return (it.st === 1 ? '축복 받은 ' : it.st === -1 ? '저주받은 ' : '') + (it.en ? '+' + it.en + ' ' : '') + n;
 }
 const itemColor = it => it.g ? (GOODS[it.g].quest ? '#ffe08a' : '#e7e2d4') : RAR[it.r].c;
@@ -545,6 +546,7 @@ function itemMods(it, out) {
   if (b.sail) out.sail = b.sail.slice();
   for (const k in b.fix || {}) add(k, b.fix[k]);
   if (it.id) { for (const [k, v] of it.af) add(k, v); if (it.hid && it.tame >= TAME_N) add(it.hid[0], it.hid[1]); }
+  runeMods(it, add);
   return out;
 }
 function priceOf(it) { if (it.g) return Math.round((GOODS[it.g].price || 8) * .4) * it.n; const b = BASE[it.b]; return Math.round((6 + b.lv * 4 + it.en * 10) * [1, 2, 4, 8, 6][it.r] * (it.id ? 1 : .6)); }
@@ -1089,6 +1091,7 @@ function toLost(d) { const P = G.P; d.got = 1; if (d.gold) { P.gold += d.gold; r
 function pickUp(d) {
   const P = G.P;
   if (d.gold) { P.gold += d.gold; d.got = 1; { const o = G.txt.find(q => q.gn && q.t < .45); if (o) { o.gn += d.gold; o.s = '+' + o.gn + 'G'; } else G.txt.push({ x: d.x, y: d.y, z: 1, t: 0, s: '+' + d.gold + 'G', c: '#ffd166', small: 1, gn: d.gold }); } sfx('coin'); return; }
+  if (asellOk(P, d.it)) { const g = priceOf(d.it); P.gold += g; d.got = 1; sfx('coin'); G.txt.push({ x: d.x, y: d.y, z: 1, t: 0, s: '+' + g + 'G', c: '#ffd166', small: 1 }); return; }
   if (!addInv(d.it)) { d.nomag = 1; if (!d.warn) { d.warn = 1; say(P.inv.length >= INV_MAX ? '가방 칸이 다 찼어요(60칸). 팔거나 분해하거나 창고에 넣어 주세요' : '너무 무거워서 더 못 들어요. 팔거나 분해하거나 창고에 넣어 주세요', '#ff9a8a', 1); } return; }
   d.got = 1; sfx('pick'); if (!d.it.g) { d.it.nw = 1; upNote(d.it); if (cxSeeUniq(P, d.it)) { G.txt.push({ x: P.x, y: P.y, z: 2.2, t: 0, s: '📖 이름난 장비 +1', c: '#ffe08a', small: 1 }); calc(P); } } if (d.it.g === 'plank') say('다리 널빤지 ' + count('plank') + '/6', '#ffe08a', 1);
   else if (!d.it.g && d.it.r >= 2) say(RAR[d.it.r].n + ' 장비! ' + itemName(d.it), RAR[d.it.r].c);
@@ -2524,7 +2527,7 @@ function funKill(m, fell) { if (!FUN || FUN.wd !== G.Wd) return; const P = G.P, 
     if (S.n >= 10 && !(P.fever > G.t)) { P.fever = G.t + 8; calc(P); say('바람 폭주! 8초 동안 공격이 빨라지고 세져요', '#ffd166', 1); } }
   if (P.fb && P.fb.k === 'life') P.hp = Math.min(P.mhp, P.hp + P.mhp * .03);
   if (m.tr || m.carry) funTrKill(m);
-  if (!fell) funEliteKill(m);
+  if (!fell) { funEliteKill(m); runeDrop(m); }
   const pk = m.pk; if (pk && !pk.tw && !pk.ev && pk.mobs.length >= 3) { if (!pk.k0) pk.k0 = G.t;
     if (pk.mobs.every(o => o.dead) && G.t - pk.k0 < 10 && !pk.swept) { pk.swept = 1; G.drops.push({ x: m.x, y: m.y, gold: Math.round(m.lv * 6 * dT().gold), t: 0 }); G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '싹쓸이!', c: '#b6f0a0', big: 1, pop: 1 }); sfx('lvl'); } }
   if (m.runner && !fell) { const lv = m.lv; sfx('coin'); G.flash = Math.max(G.flash, .15); G.cut = { s: '금빛 주머니를 잡았어요!', c: '#ffd166', t: 0 };
@@ -2637,6 +2640,49 @@ function funBoss(m, dt) { const P = G.P; if (m.dead || m.st === 'idle') return; 
       G.areas.push({ k: 'delay', t: -.9, fn: () => { G.shake = Math.max(G.shake, 7); sfx('slam'); let hit = false; for (const [x2, y2] of pts) { G.fx.push({ k: 'ring', x: x2, y: y2, r: 1, t: 0, life: .35, c: '#ff6a4a' }); if (!hit && hyp(P.x - x2, P.y - y2) < 1 + (P.r || .3)) { hit = true; hurtPlayer(funAvg(m) * .9, m); } } } }); } } }
 function funFireTick(dt) { const P = G.P; for (const f of FUN.fire) { f.t += dt; f.tk -= dt; if (Math.random() < .4) G.parts.push({ k: 'spark', x: f.x + rnd(-.8, .8), y: f.y + rnd(-.8, .8), z: 2, vx: 0, vy: 0, vz: rnd(40, 110), t: 0, life: .5, c: pick(['#ff9a4a', '#ffd166', '#ff6a3a']), s: 2.4 });
     if (f.tk <= 0 && hyp(P.x - f.x, P.y - f.y) < 1.1 + (P.r || .3)) { f.tk = .5; hurtPlayer(f.d, null); } } FUN.fire = FUN.fire.filter(f => f.t < f.life); }
+
+// 3단계(12/6 '8점까지'): 새김돌과 새김 말씀 + 자동 팔기.
+// 보통·손본 장비에 가끔 홈(1~3개)이 나 있어요. 새김돌을 차례로 넣으면 돌마다 작은 힘이 붙고,
+// 정해진 순서로 홈을 다 채우면 「새김 말씀」이 되어 큰 힘이 붙어요. 넣은 돌은 뺄 수 없어요(장비를 분해하면 사라져요).
+const RUNE = { sky: ['하늘', '#7fd1ff', '~', { wreg: 10, wind: 4 }], fire: ['불', '#ff8a4a', '▲', { dmgp: 6 }], leaf: ['잎', '#8ad86a', '♣', { hp: 15 }], iron: ['쇠', '#c8c0b0', '■', { ac: 5 }], star: ['별', '#ffe27a', '★', { crit: 3 }] };
+const RUNE_W = { fire: 25, sky: 25, leaf: 25, iron: 18, star: 7 };
+for (const k in RUNE) GOODS['rn_' + k] = { n: `${RUNE[k][0]} 새김돌`, ic: 'look', d: `홈이 있는 장비에 넣어요 · ${Object.entries(RUNE[k][3]).map(([a, v]) => afxText(a, v, 'warden')).join(', ')}`, price: 40, rune: k };
+// 새김 말씀: 순서대로 홈을 다 채우면(홈 수 = 돌 수). w: 붙는 부위(W 무기·보조, A 방어구, J 장신구)
+const RWORD = [
+  { id: 'blaze', n: '불꽃 말씀', seq: ['fire', 'fire', 'star'], w: 'W', fx: { dmgp: 28, crit: 6, aspd: 10 } },
+  { id: 'gale', n: '별바람 말씀', seq: ['star', 'sky', 'fire'], w: 'W', fx: { aspd: 20, crit: 8, wind: 15 } },
+  { id: 'forge', n: '쇠불 말씀', seq: ['fire', 'iron'], w: 'W', fx: { dmgp: 15, thorn: 10, kb: 30 } },
+  { id: 'rock', n: '바위 말씀', seq: ['iron', 'leaf', 'iron'], w: 'A', fx: { ac: 20, hp: 60, blk: 6 } },
+  { id: 'cloud', n: '구름 말씀', seq: ['sky', 'star'], w: 'A', fx: { move: 15, wreg: 30 } },
+  { id: 'sprout', n: '새싹 말씀', seq: ['leaf', 'sky'], w: 'J', fx: { hp: 40, lifek: 3 } },
+  { id: 'luck', n: '행운 말씀', seq: ['star', 'leaf', 'star'], w: 'J', fx: { find: 40, crit: 4 } }];
+const RW_SLOT = s => s === 'weapon' || s === 'off' ? 'W' : s === 'ring' || s === 'amulet' || s === 'ear' ? 'J' : 'A';
+// 드롭 때 홈 내기(보통·손본, 18%)
+function runeHoles(it) { if (!it || it.g || it.u || it.set || it.r > 1 || Math.random() > .18) return it; const s = BASE[it.b].s, mx = s === 'weapon' || s === 'armor' || s === 'off' ? 3 : s === 'sail' ? 1 : 2; it.so = Array(ri(1, mx)).fill(null); return it; }
+function runeWord(it) { if (!it.so || it.so.some(r => !r)) return null; const w = RW_SLOT(BASE[it.b].s); return RWORD.find(R => R.w === w && R.seq.length === it.so.length && R.seq.every((r, i) => r === it.so[i])) || null; }
+function runeMods(it, add) { if (!it.so) return; for (const r of it.so) if (r) for (const [k, v] of Object.entries(RUNE[r][3])) add(k, v); const R = runeWord(it); if (R) for (const k in R.fx) add(k, R.fx[k]); }
+function runeName(it, n) { const R = runeWord(it); return R ? '「' + R.n + '」 ' + n : n; }
+function runeCard(it, P) { if (!it.so) return ''; const R = runeWord(it), L = [];
+  L.push(`<div class="h">새김 홈 ${it.so.filter(Boolean).length}/${it.so.length}: ${it.so.map(r => r ? `<b style="color:${RUNE[r][1]}">${RUNE[r][0]}</b>` : '○').join(' ')}</div>`);
+  if (R) L.push(`<div class="a">「${R.n}」 ${Object.entries(R.fx).map(([k, v]) => afxText(k, v, P.cls)).join(', ')}</div>`);
+  else { const w = RW_SLOT(BASE[it.b].s), can = RWORD.filter(R2 => R2.w === w && R2.seq.length === it.so.length && it.so.every((r, i) => !r || r === R2.seq[i]));
+    if (can.length) L.push(`<div class="m">될 수 있는 말씀: ${can.map(R2 => R2.n + '(' + R2.seq.map(r => RUNE[r][0]).join('·') + ')').join(' / ')}</div>`); }
+  return L.join(''); }
+// 가방: 고른 장비에 넣을 수 있는 돌 단추
+function runeActs(P, it) { if (!it || it.g || !it.so || !it.so.includes(null)) return ''; let h = ''; for (const k in RUNE) { const n = count('rn_' + k); if (n) h += `<button class="sk-b" data-a="rune" data-r="${k}" style="border-color:${RUNE[k][1]}">${RUNE[k][0]} 새김돌 넣기 (${n})</button>`; } return h || '<p class="m" style="font-size:11.5px;width:100%;margin:2px 4px">새김돌이 생기면 빈 홈에 넣을 수 있어요</p>'; }
+function runeInsert(P, it, k) { if (!it || !it.so) return; const i = it.so.indexOf(null); if (i < 0 || !count('rn_' + k)) return; const g = P.inv.find(x => x.g === 'rn_' + k); g.n--; if (g.n <= 0) P.inv.splice(P.inv.indexOf(g), 1);
+  it.so[i] = k; sfx('ench'); const R = runeWord(it); if (R) { say(`새김 말씀 「${R.n}」 깨어남!`, '#ffd166'); G.flash = Math.max(G.flash, .15); } calc(P); save(); }
+// 새김돌 떨어뜨리기: 보통 3%, 정예 15%, 둥지지기 40%, 보스 1~2개
+function runeDrop(m) { const D = m.D, ch = D.boss ? 1 : D.mini ? .4 : m.elite ? .15 : .03, n = D.boss ? (Math.random() < .5 ? 2 : 1) : Math.random() < ch ? 1 : 0;
+  for (let i = 0; i < n; i++) { let r = Math.random() * 100, k = 'fire'; for (const q in RUNE_W) { r -= RUNE_W[q]; if (r < 0) { k = q; break; } } G.drops.push({ x: m.x + rnd(-.6, .6), y: m.y + rnd(-.6, .6), it: goods('rn_' + k), t: 0 }); } }
+// 새김돌 그림: 둥근 돌 + 글자
+function drawRune(it, X, Y, s, g) { const R = RUNE[GOODS[it.g].rune], cx = X + s / 2, cy = Y + s / 2, r = s * .34; g.save(); g.fillStyle = '#3a3440'; g.strokeStyle = R[1]; g.lineWidth = Math.max(1.5, s * .06);
+  g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = R[1]; g.font = `900 ${Math.round(s * .34)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(R[2], cx, cy + s * .02); g.restore(); }
+// 자동 팔기: 0 끔, 1 보통, 2 보통·손본 (홈 있는 장비·전해진·한 벌은 빼요)
+const ASELL_N = ['끔', '보통', '보통·손본'];
+function asellOk(P, it) { const L = P.flags.asell || 0; return L && !it.g && !it.u && !it.set && !it.so && it.r < L && !it.lk; }
+function asellBtn(P) { const L = P.flags.asell || 0; return `<div class="sk-row" style="margin:4px 0"><div class="f"><b>자동 팔기</b> ${ASELL_N[L]}<br><small style="color:#8a7458">주울 때 바로 금화로 바꿔요 (홈 있는 장비는 빼요)</small></div><button class="sk-b" data-a="asell">바꾸기</button></div>`; }
 
 
 /* =================== 그리기 =================== */
@@ -3058,7 +3104,7 @@ function emblem(g, kind, cx, cy, r, col) {
 }
 // 물건마다 따로 그린 그림(items.webp: 장비 종류·고유 장비·새 재료) → 없으면 예전 공용 그림
 function itemPic(it) { if (!IM.items) return null; return ITM[it.g ? 'g_' + it.g : it.u && it.id && ITM['u_' + it.u] ? 'u_' + it.u : it.b] || null; }
-function drawIcon(it, X, Y, s, g) { g = g || x; const k = it.g ? GOODS[it.g].ic : BASE[it.b].ic, m = ICM[k], pic = itemPic(it);
+function drawIcon(it, X, Y, s, g) { g = g || x; if (it.g && GOODS[it.g] && GOODS[it.g].rune) return drawRune(it, X, Y, s, g); const k = it.g ? GOODS[it.g].ic : BASE[it.b].ic, m = ICM[k], pic = itemPic(it);
   if (!pic && (!m || !IM.icons)) { g.fillStyle = itemColor(it); g.beginPath(); g.arc(X + s / 2, Y + s / 2, s * .32, 0, TAU); g.fill(); return; }
   const live = g === x && G, cx = X + s / 2, cy = Y + s / 2;
   if (!it.g) { // 뒤쪽 빛: 축복 금빛, 저주 보랏빛, 강화 +4 하늘빛 / +7 금빛, 이름난 이상 등급 빛
@@ -3931,7 +3977,7 @@ function itemCard(it, P, cmp) {
   if (it.u && it.id) L.push(`<div class="st">${esc(UNIQ.find(u => u.id === it.u).story)}</div>`);
   if (it.st === 1) L.push('<div class="a">축복: 기본 수치 +1, 강화 실패 1번 막아 줌</div>'); if (it.st === -1 && it.id) L.push('<div class="bad">저주: 기본 수치 -1, 맑은 샘물로 정화하기 전엔 벗을 수 없음</div>');
   const why = canWear(P, it); if (why) L.push(`<div class="bad">${esc(why)}</div>`);
-  L.push(`<div class="m">팔 때 ${priceOf(it)}G</div>`);
+  L.push(runeCard(it, P)); L.push(`<div class="m">팔 때 ${priceOf(it)}G</div>`);
   return '<div class="sk-card">' + L.join('') + '</div>' + (cmp ? '<div class="m" style="font-size:11px;margin:6px 0 2px">지금 낀 것</div>' + itemCard(cmp, P) : '');
 }
 function shade(c) { const r = RAR.find(r => r.c === c); return r ? r.d : c; }
@@ -3958,9 +4004,9 @@ function render(arg) {
     h = `<div class="sk-bx sk-fit">${X}<h3>가방 <small style="font-size:12px;color:#8a7458">${P.gold.toLocaleString()}G · ${P.inv.length}칸 · ${bagWeight(P) > bagCap(P) ? '<b style="color:#d0402a">무게 ' + bagWeight(P) + '/' + bagCap(P) + ' · 무거워서 걸음이 느려요</b>' : '무게 ' + bagWeight(P) + '/' + bagCap(P)}${SHOP ? ' · 상점: 물건을 눌러 팔기' : ''}</small></h3><div class="sk-two"><div><h4>입은 장비</h4><div class="sk-eq">${SLOTS.map(([s, n]) => cell(P.eq[s], 'e' + s, '<b>' + n + '</b>')).join('')}</div><h4>가방</h4><div class="sk-grid">${[...Array(P.inv.length > INV_N ? INV_MAX : INV_N)].map((_, i) => cell(P.inv[i], 'i' + i)).join('')}</div></div><div>`;
     if (SALV) h += salvHtml();
     else if (it) { const cmp = si >= 0 && !it.g ? P.eq[slotFor(P, it)] : null; let acts = '';
-      if (si >= 0) { if (it.g === 'pot' || it.g === 'wpot') acts += `<button class="sk-b g" data-a="use">마시기</button>`; if (!it.g) { const why = wearWhy(P, it); acts += `<button class="sk-b p" data-a="eq" ${why ? 'disabled' : ''}>${eqVerb(BASE[it.b].s)}</button>`; if (why) acts += `<p style="color:#c84a3a;font-size:12px;font-weight:700;margin:2px 4px;width:100%">${esc(why)}</p>`; } if (it.g === 'look') acts += '<p class="m" style="font-size:11.5px">감정 안 된 장비를 고른 뒤 「쪽지로 감정」</p>'; if (!it.g && !it.id && count('look')) acts += `<button class="sk-b" data-a="lookit">쪽지로 감정</button>`; if (it.g === 'pure' || !it.g && it.st === -1 && count('pure')) acts += ''; if (it.lk) {} else if (SHOP) acts += `<button class="sk-b" data-a="sell">팔기 ${priceOf(it)}G</button>`; else acts += DSURE === it ? `<button class="sk-b" data-a="drop" style="color:#c84a3a;border-color:#c84a3a">내려놓을까요?${it.n > 1 ? ' (×' + it.n + ' 모두)' : ''} 한 번 더 누르세요</button>` : `<button class="sk-b" data-a="drop" style="margin-left:10px">내려놓기</button>`; if (!it.g) acts += `<button class="sk-b" data-a="lock">${it.lk ? '🔓 잠금 풀기' : '🔒 잠그기'}</button>`; const sv1 = !it.lk && salvageOf(it); if (sv1) acts += SVSURE === it ? `<button class="sk-b" data-a="bsalv" style="color:#c84a3a;border-color:#c84a3a">${GOODS[sv1[0]].n} ${sv1[1]}개로 분해할까요? 한 번 더 누르세요</button>` : '<button class="sk-b" data-a="bsalv">분해</button>'; if (salvageOf(it)) acts += '<button class="sk-b" data-a="svon">여러 개 분해</button>'; }
+      if (si >= 0) { if (it.g === 'pot' || it.g === 'wpot') acts += `<button class="sk-b g" data-a="use">마시기</button>`; if (!it.g) { const why = wearWhy(P, it); acts += `<button class="sk-b p" data-a="eq" ${why ? 'disabled' : ''}>${eqVerb(BASE[it.b].s)}</button>`; acts += runeActs(P, it); if (why) acts += `<p style="color:#c84a3a;font-size:12px;font-weight:700;margin:2px 4px;width:100%">${esc(why)}</p>`; } if (it.g === 'look') acts += '<p class="m" style="font-size:11.5px">감정 안 된 장비를 고른 뒤 「쪽지로 감정」</p>'; if (!it.g && !it.id && count('look')) acts += `<button class="sk-b" data-a="lookit">쪽지로 감정</button>`; if (it.g === 'pure' || !it.g && it.st === -1 && count('pure')) acts += ''; if (it.lk) {} else if (SHOP) acts += `<button class="sk-b" data-a="sell">팔기 ${priceOf(it)}G</button>`; else acts += DSURE === it ? `<button class="sk-b" data-a="drop" style="color:#c84a3a;border-color:#c84a3a">내려놓을까요?${it.n > 1 ? ' (×' + it.n + ' 모두)' : ''} 한 번 더 누르세요</button>` : `<button class="sk-b" data-a="drop" style="margin-left:10px">내려놓기</button>`; if (!it.g) acts += `<button class="sk-b" data-a="lock">${it.lk ? '🔓 잠금 풀기' : '🔒 잠그기'}</button>`; const sv1 = !it.lk && salvageOf(it); if (sv1) acts += SVSURE === it ? `<button class="sk-b" data-a="bsalv" style="color:#c84a3a;border-color:#c84a3a">${GOODS[sv1[0]].n} ${sv1[1]}개로 분해할까요? 한 번 더 누르세요</button>` : '<button class="sk-b" data-a="bsalv">분해</button>'; if (salvageOf(it)) acts += '<button class="sk-b" data-a="svon">여러 개 분해</button>'; }
       else acts += `<button class="sk-b" data-a="uneq">${eqVerb(ss, 1)}</button>` + (it.st === -1 && count('pure') ? `<button class="sk-b g" data-a="purify">샘물로 정화</button>` : '');
-      h += '<div class="sk-acts">' + acts + '</div>' + (si >= 0 && !it.g ? gearDiff(P, it) : '') + (cmp ? `<div class="sk-cmp"><div><div class="m">고른 것</div>${itemCard(it, P)}</div><div><div class="m">지금 낀 것</div>${itemCard(cmp, P)}</div></div>` : itemCard(it, P)); } else h += '<p class="m" style="font-size:12.5px;color:#8a7458">물건을 누르면 자세히 보여요. 같은 부위 장비와 비교해 줘요. 장비를 두 번 누르면 빈 칸에 바로 껴요.</p><p class="m" style="font-size:12px;color:#8a7458;margin:2px 0"><b style="color:#1f9a36">▲</b> 지금 낀 것보다 좋아요 · 흐린 칸은 못 껴요 · <b style="color:#ff5a4a">●</b> 새로 주운 것</p><div class="sk-acts"><button class="sk-b" data-a="bsort">정리</button><button class="sk-b" data-a="svon">여러 개 분해</button></div>';
+      h += '<div class="sk-acts">' + acts + '</div>' + (si >= 0 && !it.g ? gearDiff(P, it) : '') + (cmp ? `<div class="sk-cmp"><div><div class="m">고른 것</div>${itemCard(it, P)}</div><div><div class="m">지금 낀 것</div>${itemCard(cmp, P)}</div></div>` : itemCard(it, P)); } else h += asellBtn(P) + '<p class="m" style="font-size:12.5px;color:#8a7458">물건을 누르면 자세히 보여요. 같은 부위 장비와 비교해 줘요. 장비를 두 번 누르면 빈 칸에 바로 껴요.</p><p class="m" style="font-size:12px;color:#8a7458;margin:2px 0"><b style="color:#1f9a36">▲</b> 지금 낀 것보다 좋아요 · 흐린 칸은 못 껴요 · <b style="color:#ff5a4a">●</b> 새로 주운 것</p><div class="sk-acts"><button class="sk-b" data-a="bsort">정리</button><button class="sk-b" data-a="svon">여러 개 분해</button></div>';
     if (SHOP) h += shopHtml(); h += '</div></div>' + TOAST + '</div>';
   } else if (k === 'char') {
     const ss = SEL && SEL[0] === 'e' ? SEL.slice(1) : null, it = ss ? P.eq[ss] : null, sl = q => cell(P.eq[q], 'e' + q, '<b>' + SLOTN[q] + '</b>');
@@ -4097,6 +4143,8 @@ function bindPanel(arg) {
     if (a === 'eq') { equip(+SEL.slice(1)); SEL = null; render(); }
     else if (a === 'uneq') { unequip(SEL.slice(1)); SEL = null; render(); }
     else if (a === 'nosel') { SEL = null; render(); }
+    else if (a === 'rune') { const it = P.inv[+SEL.slice(1)]; runeInsert(P, it, t.dataset.r); render(); }
+    else if (a === 'asell') { P.flags.asell = ((P.flags.asell || 0) + 1) % 3; save(); render(); }
     else if (a === 'use') { const it = P.inv[+SEL.slice(1)]; drink(it.g); if (!P.inv.includes(it)) SEL = null; render(); }
     else if (a === 'drop') { const it = P.inv.splice(+SEL.slice(1), 1)[0]; G.drops.push({ x: P.x + .4, y: P.y + .4, it, t: -1, mine: 1 }); SEL = null; render(); }
     else if (a === 'sell') { const i = +SEL.slice(1), it = P.inv[i]; P.gold += priceOf(it); P.inv.splice(i, 1); SEL = null; sfx('coin'); render(); }
@@ -4249,7 +4297,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, fun: () => FUN, funRunner, funEvStart, funBoom };
+    if (DEBUG) window.__sky = { open, G: () => G, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk };
     return { open }; },
 };
 })();

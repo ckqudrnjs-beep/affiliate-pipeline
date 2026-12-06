@@ -54,6 +54,10 @@ Whatever class you pick, don't starve Vitality on the way through the first seve
 - **Wind barrels**: hit a star-marked barrel and it explodes, dealing heavy damage around it. It comes back after 90 seconds.
 - **Challenge spots (★)**: step on a star in the fields to start a short challenge: Target Smash (7 targets in 14 seconds), Wind Orb Dash (10 orbs in 15 seconds) or Hold the Circle (20 seconds inside the ring). Clear it for gold, gear and XP; the spot is ready again after 2 minutes.
 - **Golden Pouch**: now and then a golden foe appears and runs away. Catch it within 12 seconds for a shower of gold and a guaranteed piece of gear.
+- **Enemy moves (Lv 4+ foes)**: a red circle under a foe means it is about to strike. Lunging foes show a small circle, spinning foes a big one. Step out of the circle to dodge.
+- **Howl**: a foe that screams when hit makes nearby foes faster for 4 seconds.
+- **New elites**: Splitting (light green) splits into two small foes when it falls. Ember-clad (orange) leaves fire on the ground for 3.5 seconds.
+- **Boss phases**: below half life a boss calls adds and speeds up. Below a quarter it fires a ring of wind shots every 5 seconds.
 
 ## Skill tree and capstones
 
@@ -143,6 +147,34 @@ Each piece of gear that drops rolls its rarity once. Item find raises every non-
 | Common (white) | the rest (65%) | the rest (44%) | - |
 
 Legendary items start at item level 8 and Set items at 3; below that the roll becomes Famed. Item types use fixed shares at every level: weapon 20%, off-hand 10%, helm 8%, top 8%, bottoms 7%, gloves 6%, boots 6%, ring 6%, sail 6%, lining 5%, cloak 5%, belt 5%, amulet 4%, earring 4%. Weapons and off-hands are for your own class 75% of the time. Gear drop chance: normal foe 10% (raised by item find), elite 1–2 pieces, Nestkeeper 2, boss 3.
+
+### Runes and rune words
+Common and Refined gear has an 18% chance to drop with **sockets** (weapon, off-hand and top 1-3, sail 1, others 1-2). Pick the item in your bag and press "Insert Rune": runes fill sockets from the first one. Runes cannot be removed.
+
+| Rune | Power |
+|---|---|
+| Sky | Wind regen +10%, Wind +4 |
+| Fire | Damage +6% |
+| Leaf | Life +15 |
+| Iron | Defense +5 |
+| Star (rare) | Crit +3% |
+
+Runes drop from normal foes 3%, elites 15%, nest keepers 40%, and bosses drop 1-2. Fill every socket in the right order to awaken a **rune word**.
+
+| Rune word | Slot | Order | Power |
+|---|---|---|---|
+| Blaze | Weapon/off-hand | Fire·Fire·Star | Damage +28%, Crit +6%, Attack speed +10% |
+| Stargale | Weapon/off-hand | Star·Sky·Fire | Attack speed +20%, Crit +8%, Wind +15 |
+| Forgefire | Weapon/off-hand | Fire·Iron | Damage +15%, Thorns +10, Knockback +30% |
+| Bedrock | Armor | Iron·Leaf·Iron | Defense +20, Life +60, Block +6% |
+| Cloudstep | Armor | Sky·Star | Move speed +15%, Wind regen +30% |
+| Sprout | Jewelry | Leaf·Sky | Life +40, Life +3 per kill |
+| Fortune | Jewelry | Star·Leaf·Star | Item find +40%, Crit +4% |
+
+The item card lists "Possible rune words" for the runes already inserted.
+
+### Auto-sell
+With no item selected, the bag shows "Auto-sell". It cycles Off → Common → Common·Refined, and gear of the chosen grades turns into gold as you pick it up. Socketed, locked, Legendary and Set gear is never sold.
 
 ## The seven chapters and the difficulty tiers
 The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. Village buildings differ in every chapter.
