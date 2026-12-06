@@ -2159,7 +2159,7 @@ function mobFrame(m) {
 // 바닥 칸 해시(장식 위치 고정)
 const hsh = (a, b) => { let h = a * 374761393 + b * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // 장마다 하늘 그림(있는 장만, 없으면 그라데이션). 2026-12-06
-const SKY_HAS = new Set([]), SKY_IM = {};
+const SKY_HAS = new Set([1]), SKY_IM = {};
 function skyImg(n) { if (!SKY_HAS.has(n)) return null; let im = SKY_IM[n]; if (!im) { im = SKY_IM[n] = new Image(); im.src = IMG + 'sky' + n + '.webp'; } return im.complete && im.naturalWidth ? im : null; }
 function drawSky(cw, ch) {
   const [cx, cy] = G ? iso(G.cam[0], G.cam[1]) : [0, 0], im = G && G.P ? skyImg(G.P.ch || 1) : null;
@@ -2167,7 +2167,7 @@ function drawSky(cw, ch) {
   else { const g = x.createLinearGradient(0, 0, 0, ch); g.addColorStop(0, '#7fb8e8'); g.addColorStop(.55, '#b9dcf2'); g.addColorStop(1, '#e8f2f6'); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
   // 구름바다: 화면 기준 느린 시차
   const px = -cx * .25 + (G ? G.t : performance.now() / 1000) * 6, py = -cy * .25;
-  x.fillStyle = 'rgba(255,255,255,.55)';
+  x.fillStyle = 'rgba(255,255,255,.55)'; if (!im)
   for (let i = 0; i < 14; i++) { const bx = ((hsh(i, 1) * 2400 + px) % 2400 + 2400) % 2400 - 400, by = ((hsh(i, 2) * 1400 + py) % 1400 + 1400) % 1400 - 200, r = 60 + hsh(i, 3) * 120;
     x.beginPath(); x.ellipse(bx * cw / 1600, by * ch / 900, r * 1.8, r * .55, 0, 0, TAU); x.fill(); }
 }
