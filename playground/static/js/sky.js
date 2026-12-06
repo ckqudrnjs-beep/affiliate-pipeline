@@ -607,7 +607,7 @@ function calc(P) {
   P.wreg = (.9 + S.spi * .06) * (1 + (m.wreg || 0) / 100);
   P.blk = P.cls === 'warden' ? (m.blk || 0) + S.agi * .1 : (m.blk || 0);
   P.res = m.res || 0; P.thorn = m.thorn || 0; P.kbm = 1 + (m.kb || 0) / 100; P.lifek = m.lifek || 0; P.windk = m.windk || 0; P.xpm = 1 + (m.xp || 0) / 100; P.find = m.find || 0;
-  ufocCalc(P); elCalc(P, m); P.skb = [m.sk0 || 0, m.sk1 || 0, m.sk2 || 0]; P.pw = { zap: m.pzap || 0, echo: m.pecho || 0, nova: m.pnova || 0, cdk: m.pcdk || 0, twin: m.ptwin || 0 };
+  ufocCalc(P); elCalc(P, m); tbCalc(P, m); P.skb = [m.sk0 || 0, m.sk1 || 0, m.sk2 || 0]; P.pw = { zap: m.pzap || 0, echo: m.pecho || 0, nova: m.pnova || 0, cdk: m.pcdk || 0, twin: m.ptwin || 0 };
   P.brd = [m.brd0 || 0, m.brd1 || 0, m.brd2 || 0]; P.bcd = [m.bcd0 || 0, m.bcd1 || 0, m.bcd2 || 0]; // 스킬트리(4q-tree.js)
   grailCalc(P); P.sail = m.sail || [2.4, 1.6];
   P.hp = Math.min(P.hp == null ? P.mhp : P.hp, P.mhp); P.wind = Math.min(P.wind == null ? P.mwind : P.wind, P.mwind);
@@ -2603,7 +2603,7 @@ function funRunner() { const P = G.P, Wd = G.Wd, T = Wd.islands[Wd.town]; if (T 
   m.hp = m.mhp = Math.round(m.mhp * 2.2); m.runner = 1; m.fear = 99; m.st = 'chase'; m.spd *= 1.2; m.dmg = [0, 0]; m.xpm = 2; m.rt = G.t + 12; G.mobs.push(m);
   G.cut = { s: '금빛 주머니가 나타났어요!', c: '#ffd166', t: 0 }; say('금빛 주머니가 도망가요! 12초 안에 잡으면 금화가 쏟아져요', '#ffd166'); sfx('coin'); return true; }
 // 매 프레임
-function funTick(dt) { if (!G || !G.Wd) return; if (!G.P.flags.sk20) skMigrate(G.P); auraTick(dt); dgAudio(dt); ambTick(); elTell(); if (!FUN || FUN.wd !== G.Wd) funSetup(); funFireTick(dt); for (const m of G.mobs) if (m.D.big) { funBoss(m, dt); bossSig(m, dt); } hzTick(dt); for (const o of G.mobs) if (o.rod && !o.dead && o.rodOf && o.rodOf.dead) killMob(o); if (!funOn()) return; const P = G.P;
+function funTick(dt) { if (!G || !G.Wd) return; if (!G.P.flags.sk20) skMigrate(G.P); auraTick(dt); tbTick(dt); dgAudio(dt); ambTick(); elTell(); if (!FUN || FUN.wd !== G.Wd) funSetup(); funFireTick(dt); for (const m of G.mobs) if (m.D.big) { funBoss(m, dt); bossSig(m, dt); } hzTick(dt); for (const o of G.mobs) if (o.rod && !o.dead && o.rodOf && o.rodOf.dead) killMob(o); if (!funOn()) return; const P = G.P;
   if (P.fever && P.fever <= G.t) { P.fever = 0; calc(P); } if (P.fb && P.fb.t <= G.t) { P.fb = null; calc(P); }
   if (P.fever > G.t && Math.random() < .5) { const a = Math.random() * TAU; G.parts.push({ k: 'spark', x: P.x + Math.cos(a) * .4, y: P.y + Math.sin(a) * .4, z: rnd(5, 40), vx: 0, vy: 0, vz: rnd(60, 140), t: 0, life: .5, c: pick(['#ffd166', '#fff1c8']), s: 2.4 }); }
   for (const o of FUN.o) { if (o.cd > 0) { o.cd -= dt; continue; } if (P.dead) continue; const d = hyp(o.x - P.x, o.y - P.y);
@@ -3149,12 +3149,12 @@ let TOSS_FIN = 0; // 3연타 마무리가 때리는 동안 1
 const TOSS = { n: 0, t: -9 };
 // 밀리는 쪽으로 섬 끝까지 몇 칸인지(막힌 칸이나 3칸 안에 끝이 없으면 0)
 function tossEdge(m, ux, uy) { const W = G.Wd;
-  for (let s = .3; s <= 3.6; s += .25) { const x = m.x + ux * s, y = m.y + uy * s, X = Math.floor(x), Y = Math.floor(y); if (!W.inb(X, Y)) return s; if (W.block[W.id(X, Y)]) return 0; if (ground(W, x, y) === 0) return s; }
+  for (let s = .3; s <= 7.5; s += .25) { const x = m.x + ux * s, y = m.y + uy * s, X = Math.floor(x), Y = Math.floor(y); if (!W.inb(X, Y)) return s; if (W.block[W.id(X, Y)]) return 0; if (ground(W, x, y) === 0) return s; }
   return 0; }
 // knock()에서 부름: 끝이 가까우면 끝을 넘을 만큼 세게 민다
 function tossKb(m, dx, dy, f) { if (m.D.fly) return [dx, dy, f]; const fin = TOSS_FIN, strong = f >= 3.5; if (!fin && !strong) return [dx, dy, f];
   if (hyp(dx, dy) < .1) { dx = m.x - G.P.x; dy = m.y - G.P.y; } // 망치 땅울림처럼 적 자리에서 터지면 플레이어 반대쪽으로
-  const l = hyp(dx, dy) || 1, ux = dx / l, uy = dy / l, s = tossEdge(m, ux, uy); if (!s || s > (fin ? 3.4 : 2.2)) return [dx, dy, f]; // 12/7: 섬 끝에서 조금 더 멀어도 날아가게(더 자주)
+  const l = hyp(dx, dy) || 1, ux = dx / l, uy = dy / l, s = tossEdge(m, ux, uy); if (!s || s > (fin ? 3.4 : 2.2) * tbRange(m)) return [dx, dy, f]; // 12/7: 섬 끝에서 조금 더 멀어도 날아가게(더 자주)
   m.tossT = G.t + 1.5; m.tossS = s; m.tossU = [ux, uy]; m.kx = 0; m.ky = 0; return [ux, uy, Math.max(f, (s + 1) * 8)]; } // 여러 발(세 갈래 화살)이 겹쳐도 한 번만큼
 // physKnock()에서 부름: 날려 보내는 중이면 몸 반쪽 앞이 허공일 때 바로 떨어짐(가장자리에 걸려 멈추지 않게)
 function tossVoid(x, y) { const W = G.Wd, X = Math.floor(x), Y = Math.floor(y); if (!W.inb(X, Y)) return 1; return !W.block[W.id(X, Y)] && ground(W, x, y) === 0; }
@@ -3172,7 +3172,7 @@ function tossKill(m) { const P = G.P, v = hyp(m.kx || 0, m.ky || 0), l = v || 1;
   m.an = 'hurt'; // 쓰러지는 그림 대신 맞은 그림으로 빙글빙글
   m.toss = { vx: ux * (1.5 + sp * .12), vy: uy * (1.5 + sp * .12), spin: (Math.random() < .5 ? -1 : 1) * (6 + sp * .35), puff: 0 };
   if (G.t - TOSS.t < 4) TOSS.n++; else TOSS.n = 1; TOSS.t = G.t;
-  const d = Math.round((18 + sp * 6.2 + (m.tossS || 0) * 16) * (m.elite ? 1.3 : 1) * (1 + Math.min(TOSS.n - 1, 5) * .08)); m.tossD = d;
+  const d = Math.round((18 + sp * 6.2 + (m.tossS || 0) * 16) * (m.elite ? 1.3 : 1) * tbDist(m) * (1 + Math.min(TOSS.n - 1, 5) * .08)); m.tossD = d;
   const c = d >= 200 ? '#ff8ad8' : d >= 140 ? '#ffd166' : d >= 80 ? '#7fd1ff' : '#e8f4ff';
   TOSS.hud = { s: `☁ ${d}m!`, c, t: 0, sub: d >= 200 ? '하늘 끝까지!' : '' }; TOSS.cam = m; // 거리 글씨는 화면 가운데 큰 글씨(피해 숫자와 안 겹치게), 카메라는 잠깐 날아가는 적 쪽으로
   P.flags.tossN = (P.flags.tossN || 0) + 1; if (TOSS.n > (P.flags.tossStk || 0)) P.flags.tossStk = TOSS.n;
@@ -3185,6 +3185,7 @@ function tossKill(m) { const P = G.P, v = hyp(m.kx || 0, m.ky || 0), l = v || 1;
   noise(.45, .22, 900, .8); tone(900, .55, 'sine', .07, 260, .05);
   if (big && (TOSS.n >= 2 || TOSS.hud.rec || m.elite || m.chainT)) G.slowT = .55; // 연속·새 기록·정예·줄줄이: 잠깐 느리게
   if (m.chainT) TOSS.hud.stk = `줄줄이 ×${TOSS.n}`;
+  tbOnToss(m, d);
   G.hitstop = Math.max(G.hitstop, big ? .1 + Math.min(TOSS.n, 4) * .02 : .05); G.shake = Math.max(G.shake, big ? 6 : 3); if (TOSS.n >= 3) G.flash = Math.max(G.flash, .1);
   // 날아가는 순간: 바람 터짐 그림(vfxa 바람 줄) + 큰 흰 고리
   G.fx.push({ k: 'ehit', e: 'wind', x: m.x, y: m.y, z: 10, big: true, t: 0, life: .5 }, { k: 'ring', x: m.x, y: m.y, r: 1.6, t: 0, life: .35, c: '#ffffff' });
@@ -3274,6 +3275,57 @@ function perfTick(ms) { if (!G || PANEL || ms > 250) return; perfPush(PERF.all, 
   if (!PERF.el) { PERF.el = document.createElement('div'); PERF.el.style.cssText = 'position:absolute;left:8px;bottom:6px;z-index:5;font:700 11px system-ui;color:#fff;background:rgba(20,16,10,.6);padding:2px 6px;border-radius:6px;pointer-events:none'; ov.appendChild(PERF.el); }
   const A = perfStat(PERF.all.slice(-120)), L = perfStat(PERF.all), B = perfStat(PERF.boss); PERF.el.hidden = false;
   PERF.el.textContent = A ? `FPS ${A.fps} · 평균 ${L.fps} · 1% ${L.low1}${B ? ` · 보스 ${B.fps}/${B.low1}` : ''}` : 'FPS …'; }
+
+// 날리기 빌드 축(12/7 BK 고름 '날리기를 빌드 축으로', r4 C팀 '날리기가 다른 장치와 이어지지 않아 곁가지'):
+// ① 장비 옵션 셋: 날리기 범위(섬 끝에서 더 멀리 있어도 날아감)·날린 적 터짐(둘레 피해)·날리기 거리(기록)
+// ② 새김 말씀 셋: 돌풍(무기)·회오리(장신구)·불씨(무기: 날린 자리에 불씨가 남아 적을 태움)
+// ③ 바람길: 마을 아닌 섬마다 끝자락 한 곳. 그 둘레에서 날리면 더 잘 날아가고 거리 ×1.6
+// ④ 스트라이크: 한 무리를 남김없이 모두 섬 밖으로 날리면 큰 글씨 + 금화·좋은 물건
+// ⑤ 오늘의 날리기 순위: P.flags.td {best, day, at} → 서버 순위(skyrank td)
+AFX.push({ k: 'trng', d: '날리기 범위 +{}%', w: 'WJ', v: [15, 40] }, { k: 'tboom', d: '날린 적이 터져 둘레에 피해 {}%', w: 'W', v: [30, 80] }, { k: 'tdist', d: '날리기 거리 +{}%', w: 'AJ', v: [10, 25] });
+for (const a of AFX.slice(-3)) AFXK[a.k] = a;
+Object.assign(ADJ, { trng: '멀리 미는', tboom: '터뜨리는', tdist: '높이 띄우는' });
+RWORD.push({ id: 'squall', n: '돌풍 말씀', seq: ['sky', 'iron', 'sky'], w: 'W', lv: 12, fx: { kb: 40, trng: 40, tboom: 60 } },
+  { id: 'whirl', n: '회오리 말씀', seq: ['sky', 'fire'], w: 'J', lv: 8, fx: { tdist: 25, trng: 20 } },
+  { id: 'ember', n: '불씨 말씀', seq: ['fire', 'sky', 'fire'], w: 'W', lv: 18, fx: { tember: 1, tboom: 40, dmgp: 15 } });
+function tbCalc(P, m) { P.trng = m.trng || 0; P.tboom = m.tboom || 0; P.tdist = m.tdist || 0; P.tember = m.tember || 0; }
+const TB = { wd: null, gust: [], emb: [] };
+// 바람길 자리: 섬 둘레에서 바깥 2칸이 허공인 걷는 칸
+function tbSetup() { const W = G.Wd; TB.wd = W; TB.gust = []; TB.emb = []; if (!W || !W.fi || twOn()) return;
+  for (const k of W.fi) { if (k === W.town) continue; const s = W.islands[k];
+    for (let i = 0; i < 24; i++) { const a = Math.random() * TAU, r = s.r * rnd(.7, 1.05), x2 = s.cx + Math.cos(a) * r, y2 = s.cy + Math.sin(a) * r, ux = Math.cos(a), uy = Math.sin(a);
+      if (!walk(W, x2, y2) || !walk(W, x2 - ux * .8, y2 - uy * .8)) continue; let e = 0; for (let d = .5; d <= 2.2; d += .3) { const X = Math.floor(x2 + ux * d), Y = Math.floor(y2 + uy * d); if (!W.inb(X, Y) || (!W.block[W.id(X, Y)] && ground(W, x2 + ux * d, y2 + uy * d) === 0)) { e = d; break; } }
+      if (!e) continue; TB.gust.push({ x: x2, y: y2, ux, uy }); break; } } }
+function tbGust(m) { for (const g of TB.gust) if (hyp(g.x - m.x, g.y - m.y) < 2.6) return g; return null; }
+// tossKb에서: 섬 끝을 얼마나 멀리까지 보고 날릴지 배수
+function tbRange(m) { return (1 + (G.P.trng || 0) / 100) * (tbGust(m) ? 1.5 : 1); }
+// tossKill에서: 거리 배수 + 터짐·불씨·스트라이크·오늘 기록
+function tbDist(m) { const g = tbGust(m); m.tbG = !!g; return (1 + (G.P.tdist || 0) / 100) * (g ? 1.6 : 1); }
+function tbOnToss(m, d) { const P = G.P;
+  if (m.tbG) { TOSS.hud.stk = TOSS.hud.stk ? TOSS.hud.stk + ' · 바람길!' : '바람길!'; G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 2.2, t: 0, life: .45, c: '#b6f0a0' }); }
+  if (P.tboom) { const dm = Math.max(2, Math.round(weapAvg(P, false) * P.tboom / 100 * (1 + P.dmgp / 100))); G.fx.push({ k: 'ehit', e: 'fire', x: m.x, y: m.y, z: 6, big: true, t: 0, life: .5 }, { k: 'ring', x: m.x, y: m.y, r: 1.8, t: 0, life: .35, c: '#ffb070' }); noise(.25, .3, 300, .6);
+    for (const o of mobsIn(o => o !== m && !o.dead && hyp(o.x - m.x, o.y - m.y) < 1.8 + o.r)) hitMob(o, dm, false, { kb: 3, fx: m.x, fy: m.y, col: '#ff9a4a' }); }
+  if (P.tember) TB.emb.push({ x: m.x, y: m.y, t: 0, life: 4, tk: 0, d: Math.max(1, Math.round(weapAvg(P, false) * .3 * (1 + P.dmgp / 100))) });
+  // 스트라이크: 이 적의 무리가 모두 쓰러졌고 그 가운데 날려 보낸 게 3마리 이상, 살아남은 게 없음
+  const pk = m.pk; if (pk && !pk.tbS && pk.mobs.length >= 3 && pk.mobs.every(o => o.dead) && pk.mobs.every(o => o.fl)) { pk.tbS = 1;
+    TOSS.hud.sub = '스트라이크! 무리를 모두 날렸어요'; TOSS.hud.rec = 1; G.slowT = Math.max(G.slowT || 0, .7); G.flash = Math.max(G.flash, .16); sfx('lvl');
+    G.drops.push({ x: P.x + rnd(-.4, .4), y: P.y + rnd(-.4, .4), gold: Math.round(pk.mobs.length * m.lv * 3 * dT().gold), t: 0 });
+    G.drops.push({ x: P.x + rnd(-.4, .4), y: P.y + rnd(-.4, .4), it: rollDrop(Math.min(m.lv, 99) + 1, P.find + dT().find + 80, P.cls), t: 0 }); P.flags.tbStrike = (P.flags.tbStrike || 0) + 1; }
+  // 오늘(KST)의 최고 거리: 순위에 올라감
+  const day = kstDay(), T = P.flags.td && P.flags.td.day === day ? P.flags.td : (P.flags.td = { best: 0, day, at: 0 }); if (d > T.best) { T.best = d; T.at = Date.now(); } }
+const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+function tbTick(dt) { if (!G || !G.Wd) return; if (TB.wd !== G.Wd) tbSetup();
+  for (const e of TB.emb) { e.t += dt; e.tk -= dt; if (Math.random() < .5) G.parts.push({ k: 'spark', x: e.x + rnd(-.7, .7), y: e.y + rnd(-.7, .7), z: 2, vx: 0, vy: 0, vz: rnd(40, 110), t: 0, life: .5, c: pick(['#ff9a4a', '#ffd166', '#ff6a3a']), s: 2.4 });
+    if (e.tk <= 0) { e.tk = .5; for (const o of mobsIn(o => !o.dead && hyp(o.x - e.x, o.y - e.y) < 1.4 + o.r)) hitMob(o, e.d, false, { col: '#ff9a4a' }); } }
+  TB.emb = TB.emb.filter(e => e.t < e.life); }
+// 바닥 그림: 바람길(바깥을 가리키는 초록 바람 고리와 화살) + 불씨 자리
+function tbGround() { if (TB.wd !== G.Wd) return; const t = G.t;
+  for (const g of TB.gust) { const [sx, sy] = iso(g.x, g.y); if (Math.abs(g.x - G.P.x) + Math.abs(g.y - G.P.y) > 30) continue; x.save(); x.lineCap = 'round';
+    for (let i = 0; i < 3; i++) { const k = ((t * .8 + i / 3) % 1); x.globalAlpha = .85 * (1 - k); x.strokeStyle = i % 2 ? '#eaffd8' : '#8fe070'; x.lineWidth = 4; x.beginPath(); x.ellipse(sx, sy, 20 + k * 40, (20 + k * 40) * .5, 0, 0, TAU); x.stroke(); }
+    const [ex, ey] = iso(g.x + g.ux * 1.6, g.y + g.uy * 1.6), dx = ex - sx, dy = ey - sy, l = hyp(dx, dy) || 1; x.globalAlpha = .95; x.strokeStyle = '#ffffff'; x.lineWidth = 5; x.shadowColor = '#5ac84a'; x.shadowBlur = 8;
+    for (let j = 0; j < 2; j++) { const o = ((t * 1.2 + j * .5) % 1) * .6, px = sx + dx * o, py = sy + dy * o, ax = px + dx / l * 16, ay = py + dy / l * 16; x.beginPath(); x.moveTo(px, py); x.lineTo(ax, ay); x.moveTo(ax, ay); x.lineTo(ax - dx / l * 8 - dy / l * 6, ay - dy / l * 8 + dx / l * 6); x.moveTo(ax, ay); x.lineTo(ax - dx / l * 8 + dy / l * 6, ay - dy / l * 8 - dx / l * 6); x.stroke(); }
+    x.restore(); }
+  for (const e of TB.emb) { const [sx, sy] = iso(e.x, e.y), a = Math.min(1, (e.life - e.t) * 2); x.save(); x.globalAlpha = .35 * a; x.fillStyle = '#ff7a3a'; x.beginPath(); x.ellipse(sx, sy, 1.4 * 32, 1.4 * 16, 0, 0, TAU); x.fill(); x.restore(); } }
 
 
 /* =================== 그리기 =================== */
@@ -3411,7 +3463,7 @@ function draw() {
     if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(160,220,255,.6)'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
     if (a.k === 'warn') { const [ax, ay] = iso(a.x, a.y), k = a.t / a.life; if (k > .4) { x.fillStyle = `rgba(255,${k > .7 && Math.sin(G.t * 40) > 0 ? 200 : 60},50,${(k - .4) * .8})`; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41 * k, a.r * TH / 2 * 1.41 * k, 0, 0, TAU); x.fill(); } x.strokeStyle = 'rgba(255,120,90,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); }
   }
-  drawClsGround(); funGround(); auraGround(); dgGround(); roleGround(); hzGround(); rodGround();
+  drawClsGround(); funGround(); auraGround(); dgGround(); roleGround(); hzGround(); rodGround(); tbGround();
   for (const f of G.fx) if (f.k === 'crack') { const [ax, ay] = iso(f.x, f.y), al = Math.min(1, (f.life - f.t) * 1.5); x.strokeStyle = `rgba(70,46,24,${.7 * al})`; x.lineWidth = 2.2; x.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3, l = 30 + hsh(i, 4) * 40; x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * l * .5, ay + Math.sin(a) * l * .25 + 3); x.lineTo(ax + Math.cos(a + .2) * l, ay + Math.sin(a + .2) * l * .5); } x.stroke(); x.fillStyle = `rgba(60,40,20,${.35 * al})`; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); }
   for (const w of Wd.wps) { const [ax, ay] = iso(w.x, w.y); x.fillStyle = w.on ? 'rgba(160,230,255,.35)' : 'rgba(255,255,255,.12)'; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); x.strokeStyle = w.on ? '#9fe4ff' : '#d8d2c4'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, 26 + (w.on ? Math.sin(G.t * 3) * 2 : 0), 13, 0, 0, TAU); x.stroke(); }
   // 정렬해서 그리기
@@ -4246,12 +4298,12 @@ function rankHtml(X) { const P = G.P, cl = RKCLS();
   const tab = (k, n) => `<button class="sk-b${RK.k === k ? ' p' : ''}" data-a="rk" data-k="${k}">${n}</button>`;
   const lg = (l, n) => `<button class="sk-b${RK.lang === l ? ' g' : ''}" data-a="rkl" data-l="${l}" style="padding:4px 9px">${n}</button>`;
   let h = `<div class="sk-bx sk-fit" style="max-width:640px">${X}<h3>🏆 순위 <small style="font-size:12px;color:#8a7458">같은 기록이면 먼저 한 사람이 위</small></h3><div class="sk-two" style="grid-template-columns:1fr"><div>`;
-  h += `<div style="margin:-3px -3px 2px">${tab('lv', '최고 레벨')}${tab('end', '엔딩 시간')}${tab('dmax', '최고 난이도')}${tab('boss', '떠도는 섬 보스')}${tab('tw', '바람탑 이번 주')}</div>`;
+  h += `<div style="margin:-3px -3px 2px">${tab('lv', '최고 레벨')}${tab('end', '엔딩 시간')}${tab('dmax', '최고 난이도')}${tab('boss', '떠도는 섬 보스')}${tab('tw', '바람탑 이번 주')}${tab('td', '날리기 오늘')}</div>`;
   h += `<div style="margin:0 -3px 4px">${lg('all', '전체')}${lg('ko', '한국어')}${lg('en', 'English')}${RK.k === 'boss' ? ' · ' + DIFFT.map((d, i) => `<button class="sk-b${RK.d === i ? ' g' : ''}" data-a="rkd" data-i="${i}" style="padding:4px 8px">${d.n}</button>`).join('') : ''}</div>`;
   if (RK.list == null && !RK.busy && !RK.err) rkLoad();
   if (RK.err) h += `<p class="m">${RK.err}</p>`; else if (!RK.list) h += '<p class="m">불러오는 중…</p>';
   else if (!RK.list.length) h += '<p class="m">아직 기록이 없어요. 첫 번째가 되어 보세요!</p>';
-  else h += '<div class="sk-card" style="padding:4px 10px">' + RK.list.map((r, i) => { const v = RK.k === 'lv' ? lvT(r.v) : RK.k === 'end' ? rkTime(r.v) : RK.k === 'dmax' ? DIFFT[r.v] ? DIFFT[r.v].n : r.v : RK.k === 'tw' ? `${r.v}층` : r.v + '마리';
+  else h += '<div class="sk-card" style="padding:4px 10px">' + RK.list.map((r, i) => { const v = RK.k === 'lv' ? lvT(r.v) : RK.k === 'end' ? rkTime(r.v) : RK.k === 'dmax' ? DIFFT[r.v] ? DIFFT[r.v].n : r.v : RK.k === 'tw' ? `${r.v}층` : RK.k === 'td' ? `${r.v}m` : r.v + '마리';
     return `<div class="sk-row"><b style="width:26px;color:${i < 3 ? '#d8a800' : '#8a7458'}">${i + 1}</b><div class="f">${esc(r.nick)} <small>${cl[r.cls] || ''} · ${lvT(r.lv)}${r.lang === 'en' ? ' · EN' : ''}</small></div><b>${v}</b>${RK.k === 'lv' || RK.k === 'dmax' ? `<small style="margin-left:6px">${rkAt(r.at)}</small>` : ''}</div>`; }).join('') + '</div>';
   // 내 순위 참가
   let code = ''; try { code = localStorage.getItem('nr_pcode') || ''; } catch (e) {}
@@ -4949,7 +5001,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, skLv, itemCard: (it) => itemCard(it, G.P) };
+    if (DEBUG) window.__sky = { open, G: () => G, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, skLv, itemCard: (it) => itemCard(it, G.P) };
     return { open }; },
 };
 })();

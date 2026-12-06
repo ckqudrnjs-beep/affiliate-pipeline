@@ -2,7 +2,8 @@
 // 순위는 서버 저장(skysave put)이 올 때 그 기록에서 뽑아 sky_rank 에 넣는다 → 프로필(복구 코드) 있는 캐릭터만.
 // 말이 안 되는 기록(플레이 시간에 비해 레벨이 너무 높음 등)은 순위에 넣지 않는다.
 // 2026-12-06 BK: 끝없는 바람탑 이번 주 최고 층(tw, 주 = KST 월요일부터). 주가 바뀌면 지난주 기록은 목록에서 빠진다.
-// GET /api/skyrank?k=lv|end|dmax|boss|tw&d=0..5&lang=ko|en|all → {list:[{nick,cls,lang,v,at}]}
+// 2026-12-07 BK '날리기를 빌드 축으로': 오늘(KST) 섬 밖으로 날린 최고 거리(td). 날이 바뀌면 목록에서 빠진다.
+// GET /api/skyrank?k=lv|end|dmax|boss|tw|td&d=0..5&lang=ko|en|all → {list:[{nick,cls,lang,v,at}]}
 const json = (o, s = 200, c = "no-store") => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": c } });
 const kst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const CLS = ["warden", "drifter", "windcaller", "trapper", "ringer"], ND = 6;
@@ -13,7 +14,7 @@ async function ensure(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS sky_rank (h TEXT NOT NULL, cls TEXT NOT NULL, nick TEXT NOT NULL, lang TEXT NOT NULL, lv INTEGER NOT NULL, lv_at INTEGER NOT NULL, end_t INTEGER, dmax INTEGER, dmax_at INTEGER, b0 INTEGER NOT NULL DEFAULT 0, b1 INTEGER NOT NULL DEFAULT 0, b2 INTEGER NOT NULL DEFAULT 0, b3 INTEGER NOT NULL DEFAULT 0, b4 INTEGER NOT NULL DEFAULT 0, b5 INTEGER NOT NULL DEFAULT 0, updated INTEGER NOT NULL, PRIMARY KEY (h, cls))"),
     db.prepare("CREATE INDEX IF NOT EXISTS sky_rank_lv ON sky_rank (lv DESC, lv_at)"),
   ]);
-  for (const c of ["tw_wk TEXT", "tw INTEGER NOT NULL DEFAULT 0", "tw_at INTEGER NOT NULL DEFAULT 0"]) { try { await db.prepare("ALTER TABLE sky_rank ADD COLUMN " + c).run(); } catch { /* 이미 있음 */ } }
+  for (const c of ["tw_wk TEXT", "tw INTEGER NOT NULL DEFAULT 0", "tw_at INTEGER NOT NULL DEFAULT 0", "td_day TEXT", "td INTEGER NOT NULL DEFAULT 0", "td_at INTEGER NOT NULL DEFAULT 0"]) { try { await db.prepare("ALTER TABLE sky_rank ADD COLUMN " + c).run(); } catch { /* 이미 있음 */ } }
   ready = true;
 }
 const int = (v) => Math.floor(+v || 0);
@@ -32,15 +33,17 @@ export function rankRow(d) {
   if (b.reduce((a, c) => a + c, 0) > play / 60 + 1) return null; // 보스는 1분에 하나도 못 잡는다
   const T = f.tw && typeof f.tw === "object" ? f.tw : {}; let tw = Math.max(0, Math.min(999, int(T.best))), twAt = int(T.at), twWk = typeof T.wk === "string" && /^\d{4}-\d{2}-\d{2}$/.test(T.wk) ? T.wk : null;
   if (!ended || !twWk || tw * 20 > play || twAt > now + 864e5) { tw = 0; twWk = null; } // 한 층에 20초도 안 걸렸다면 믿지 않음
-  return { lv, lvAt, endT, dmax, dmaxAt, b, tw, twAt, twWk, lang: d.lang === "en" ? "en" : "ko" };
+  const D = f.td && typeof f.td === "object" ? f.td : {}; let td = Math.max(0, Math.min(5000, int(D.best))), tdAt = int(D.at), tdDay = typeof D.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(D.day) ? D.day : null;
+  if (!tdDay || play < 120 || tdAt > now + 864e5 || td > 700 + lv * 15) { td = 0; tdDay = null; } // 레벨에 비해 너무 멀면 믿지 않음
+  return { lv, lvAt, endT, dmax, dmaxAt, b, tw, twAt, twWk, td, tdAt, tdDay, lang: d.lang === "en" ? "en" : "ko" };
 }
 export async function rankUpsert(env, h, d) {
   try {
     const r = rankRow(d); await ensure(env.DB);
     if (!r) { await env.DB.prepare("DELETE FROM sky_rank WHERE h = ? AND cls = ?").bind(h, d.cls).run(); return; }
     const p = await env.DB.prepare("SELECT nick FROM profiles WHERE h = ?").bind(h).first(); if (!p) return;
-    await env.DB.prepare("INSERT INTO sky_rank (h, cls, nick, lang, lv, lv_at, end_t, dmax, dmax_at, b0, b1, b2, b3, b4, b5, tw_wk, tw, tw_at, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(h, cls) DO UPDATE SET nick = excluded.nick, lang = excluded.lang, lv = excluded.lv, lv_at = CASE WHEN excluded.lv = sky_rank.lv THEN sky_rank.lv_at ELSE excluded.lv_at END, end_t = excluded.end_t, dmax = excluded.dmax, dmax_at = CASE WHEN excluded.dmax = sky_rank.dmax THEN sky_rank.dmax_at ELSE excluded.dmax_at END, b0 = excluded.b0, b1 = excluded.b1, b2 = excluded.b2, b3 = excluded.b3, b4 = excluded.b4, b5 = excluded.b5, tw_wk = excluded.tw_wk, tw = excluded.tw, tw_at = excluded.tw_at, updated = excluded.updated")
-      .bind(h, d.cls, p.nick, r.lang, r.lv, r.lvAt, r.endT, r.dmax, r.dmaxAt, ...r.b, r.twWk, r.tw, r.twAt, Date.now()).run();
+    await env.DB.prepare("INSERT INTO sky_rank (h, cls, nick, lang, lv, lv_at, end_t, dmax, dmax_at, b0, b1, b2, b3, b4, b5, tw_wk, tw, tw_at, td_day, td, td_at, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(h, cls) DO UPDATE SET nick = excluded.nick, lang = excluded.lang, lv = excluded.lv, lv_at = CASE WHEN excluded.lv = sky_rank.lv THEN sky_rank.lv_at ELSE excluded.lv_at END, end_t = excluded.end_t, dmax = excluded.dmax, dmax_at = CASE WHEN excluded.dmax = sky_rank.dmax THEN sky_rank.dmax_at ELSE excluded.dmax_at END, b0 = excluded.b0, b1 = excluded.b1, b2 = excluded.b2, b3 = excluded.b3, b4 = excluded.b4, b5 = excluded.b5, tw_wk = excluded.tw_wk, tw = excluded.tw, tw_at = excluded.tw_at, td_day = excluded.td_day, td = excluded.td, td_at = excluded.td_at, updated = excluded.updated")
+      .bind(h, d.cls, p.nick, r.lang, r.lv, r.lvAt, r.endT, r.dmax, r.dmaxAt, ...r.b, r.twWk, r.tw, r.twAt, r.tdDay, r.td, r.tdAt, Date.now()).run();
   } catch { /* 순위는 저장을 막지 않는다 */ }
 }
 export async function onRequestGet({ request, env }) {
@@ -53,6 +56,7 @@ export async function onRequestGet({ request, env }) {
     dmax: ["dmax AS v, dmax_at AS at", "dmax IS NOT NULL", "dmax DESC, dmax_at ASC"],
     boss: [`b${d} AS v, updated AS at`, `b${d} > 0`, `b${d} DESC, updated ASC`],
     tw: ["tw AS v, tw_at AS at", `tw > 0 AND tw_wk = '${weekKey()}'`, "tw DESC, tw_at ASC"],
+    td: ["td AS v, td_at AS at", `td > 0 AND td_day = '${kst()}'`, "td DESC, td_at ASC"],
   }[k];
   if (!Q) return json({ error: "bad" }, 400);
   const lw = lang === "ko" || lang === "en" ? " AND lang = ?" : "";
