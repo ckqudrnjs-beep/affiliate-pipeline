@@ -130,7 +130,8 @@ export async function onRequestPost({ request, env }) {
   if (a === "skyfunnel") {
     await ensureFunnel(env.DB);
     const { results } = await env.DB.prepare("SELECT day, step, n FROM sky_funnel ORDER BY day DESC LIMIT 600").all();
-    return json({ rows: results || [] });
+    const coh = (await env.DB.prepare("SELECT cohort, src, step, n FROM sky_cohort ORDER BY cohort DESC LIMIT 1500").all()).results;
+    return json({ rows: results || [], coh: coh || [] });
   }
   if (["skyfb", "fbhide", "fbban"].includes(a)) {
     await ensureFb(env.DB);
