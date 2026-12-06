@@ -85,7 +85,26 @@ function handBell() { // 종지기 손종: 청동 종 + 손잡이 + 보랏빛 �
   const rb = new THREE.Mesh(new THREE.PlaneGeometry(.08, .5), new THREE.MeshStandardMaterial({ color: 0xb08ae0, side: THREE.DoubleSide })); rb.position.set(.08, .1, 0); rb.rotation.z = .3; g.add(rb);
   return g;
 }
+// Meshy 3D 주인공(2026-12-06): 뼈대 넣은 모델 + 동작 파일마다 한 동작. 파일은 models/meshy/<key>/ (저장소 밖, project-files/5raksil-sky/meshy-원본 에 원본)
+async function buildMeshy(key) {
+  const H = HEROES[key], dir = 'models/meshy/' + key + '/', gl = await load(dir + 'rig.glb'), root = skClone(gl.scene), clips = [];
+  const hip = root.getObjectByName('Hips'), h0 = hip ? hip.position.clone() : null;
+  for (const [nm, f] of Object.entries(H.mclips)) { const a = await load(dir + f + '.glb'); const c = a.animations[0].clone(); c.name = nm; clips.push(c);
+    for (const t of c.tracks) if (h0 && t.name === 'Hips.position') { const v = t.values = t.values.slice(); for (let i = 0; i < v.length; i += 3) { v[i] = h0.x; v[i + 2] = h0.z; } } } // 제자리 동작: 엉덩이 앞뒤·옆 이동은 지우고(칸 밖으로 안 나가게) 높이만 남김
+  const meshes = []; root.traverse(m => { if (m.isMesh && !m.userData.ol) meshes.push(m); });
+  for (const m of meshes) { m.material = softRim(m.material, { rough: .5, metal: .2, color: H.mcol || 0xc4c8d0 }); outline(m, 1.03); m.userData.body = 1; }
+  const bone = nm => root.getObjectByName(nm), M = H.mount || {};
+  if (H.spear) { const s = spear(); outlineAll(s, 1.06); const w = new THREE.Group(); w.add(s); s.rotation.x = Math.PI; s.position.y = .35; const R = M.r || {}; w.position.fromArray(R.p || [0, 0, 0]); w.rotation.fromArray(R.r || [0, 0, 0]); w.scale.setScalar(R.s || 1); bone('RightHand').add(w); }
+  if (H.shield) { const src = (await load('Knight')).scene.getObjectByName(H.shield).clone(); src.visible = true; const sm = []; src.traverse(m => { if (m.isMesh && !m.userData.ol) sm.push(m); }); for (const m of sm) { m.material = softRim(m.material, { tint: '#d9b26a' }); outline(m, 1.035); } const w = new THREE.Group(); w.add(src); const Lm = M.l || {}; w.position.fromArray(Lm.p || [0, 0, 0]); w.rotation.fromArray(Lm.r || [0, 0, 0]); w.scale.setScalar(Lm.s || 1); bone(Lm.b || 'LeftHand').add(w); }
+  for (const [src, nm, bn, mt] of H.mweap || []) { // 무기 붙이기: [모델(KayKit)|'fn', 이름, 뼈, {p,r,s,ir}]
+    let o; if (src === 'fn') o = { spear, hammer, handBell }[nm](); else { o = (await load(src)).scene.getObjectByName(nm).clone(); o.visible = true; o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); }
+    const sm = []; o.traverse(m => { if (m.isMesh && !m.userData.ol) sm.push(m); }); for (const m of sm) { const gk = H.glow && H.glow[nm]; if (src !== 'fn') m.material = softRim(m.material, { tint: (H.tint || {})[nm], glow: gk, gi: .5 }); outline(m, 1.04); }
+    const inner = new THREE.Group(); inner.add(o); inner.rotation.fromArray(mt.ir || [0, 0, 0]); inner.position.fromArray(mt.ip || [0, 0, 0]);
+    const w = new THREE.Group(); w.add(inner); w.position.fromArray(mt.p || [0, 0, 0]); w.rotation.fromArray(mt.r || [0, 0, 0]); w.scale.setScalar(mt.s || 60); bone(bn).add(w); }
+  return { root, clips, H };
+}
 async function buildHero(key) {
+  if (HEROES[key] && HEROES[key].mclips) return buildMeshy(key);
   const H = HEROES[key] || NPCS[key], gl = await load(H.model), root = skClone(gl.scene);
   root.traverse(n => { if (WEAP.includes(n.name)) n.visible = (H.show || []).includes(n.name); });
   const slot = nm => { let s; root.traverse(n => { if (n.name === nm) s = n; }); return s; };
@@ -107,7 +126,7 @@ async function renderAnimated(build, frames, FR, cell, dirs) {
   const holder = new THREE.Group(); holder.add(root); scene.add(holder);
   const mixer = new THREE.AnimationMixer(root);
   const idle = clips.find(a => a.name === 'Idle'); mixer.clipAction(idle).play(); mixer.setTime(0); root.updateMatrixWorld(true);
-  const bb = new THREE.Box3(); root.traverse(n => { if (n.isSkinnedMesh && /_(Head|Body|Leg)/.test(n.name)) bb.expandByObject(n, true); });
+  const bb = new THREE.Box3(); root.traverse(n => { if (n.isSkinnedMesh && (n.userData.body || /_(Head|Body|Leg)/.test(n.name))) bb.expandByObject(n, true); });
   root.scale.setScalar((H.height || 1) / (bb.max.y - bb.min.y));
   const [CWp, CHp, AX, AY] = cell, cam = camFor(CWp, CHp, AX, AY), D = dirs || 8;
   const out = document.createElement('canvas'); out.width = FR.length * CWp; out.height = D * CHp; const o = out.getContext('2d'); o.imageSmoothingQuality = 'high';
@@ -124,6 +143,9 @@ async function renderAnimated(build, frames, FR, cell, dirs) {
 }
 const HCELL = [112, 120, 56, 100]; // 칸 w,h, 발 x,y (2배 px)
 window.renderHero = async k => (await renderAnimated(buildHero(k), HEROES[k].frames, HFRAMES, HCELL)).toDataURL('image/png');
+window.HEROES = HEROES; window.buildHeroDbg = buildHero; window.THREE = THREE; window.previewClips = async (k, names, n, dir) => { // 동작 고르기용: 동작마다 n장 한 줄
+  const b = await buildHero(k), fr = {}, FR = []; for (const nm of names) for (let i = 0; i < n; i++) { const id = nm + i; fr[id] = [nm, i / (n - 1) * .999]; FR.push(id); }
+  const out = document.createElement('canvas'), c = await renderAnimated(Promise.resolve(b), fr, FR, HCELL, 1); return c.toDataURL('image/png'); };
 window.renderHeads = async keys => { // 처음 화면용 정면 한 장씩(가벼움)
   const o = document.createElement('canvas'); o.width = keys.length * HCELL[0]; o.height = HCELL[1]; const g = o.getContext('2d');
   for (let i = 0; i < keys.length; i++) { const c = await renderAnimated(buildHero(keys[i]), HEROES[keys[i]].frames, ['idle0'], HCELL, 1); g.drawImage(c, i * HCELL[0], 0); }
@@ -484,7 +506,38 @@ const MODELS = {
     } };
   },
 };
+// Meshy 3D 보스(2026-12-07): models/meshy/<k>/model.glb(움직이지 않는 모델 → 코드로 흔들기) 또는 rig.glb+동작 파일(사람 모양)
+async function meshyMob(k, M) {
+  const dir = 'models/meshy/' + k + '/', [CWp, CHp, AX, AY] = M.cell, rig = !!M.mrig;
+  const gl = await load(dir + (rig ? 'rig.glb' : 'model.glb')), src = rig ? skClone(gl.scene) : gl.scene.clone(true);
+  const ms = []; src.traverse(m => { if (m.isMesh && !m.userData.ol) ms.push(m); }); for (const m of ms) { m.material = softRim(m.material, { rough: .55, metal: .1, glow: M.mglow, gi: .35 }); outline(m, 1.025); m.userData.body = 1; }
+  if (M.myaw) src.rotation.y = M.myaw;
+  let mixer, clips = {}; if (rig) { mixer = new THREE.AnimationMixer(src); const hip = src.getObjectByName('Hips'), h0 = hip && hip.position.clone();
+    for (const [nm, f] of Object.entries({ idle: 'idle', move: 'run', atk: 'atk', cast: 'cast', hurt: 'hurt', die: 'die' })) { try { const a = await load(dir + f + '.glb'); const c = a.animations[0].clone(); for (const t of c.tracks) if (h0 && t.name === 'Hips.position') { const v = t.values = t.values.slice(); for (let i = 0; i < v.length; i += 3) { v[i] = h0.x; v[i + 2] = h0.z; } } clips[nm] = c; } catch (e) {} }
+    mixer.clipAction(clips.idle).play(); mixer.setTime(0); }
+  const inner = new THREE.Group(); inner.add(src); const g = new THREE.Group(); g.add(inner); scene.add(g); g.updateMatrixWorld(true);
+  const bb = new THREE.Box3(); src.traverse(n => { if (n.isMesh && n.userData.body) bb.expandByObject(n, true); }); scene.remove(g);
+  const h = bb.max.y - bb.min.y, rx = Math.max(-bb.min.x, bb.max.x), rz = Math.max(-bb.min.z, bb.max.z), rad = Math.hypot(rx, rz);
+  const fly = M.mfly || 0, sc = Math.min((AY - 14 - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rad * Math.sin(EL))), (Math.min(AX, CWp - AX) - 6) / (PPU * rad), (CHp - AY - 4) / (PPU * rad * Math.sin(EL) + 1e-3)) * .9;
+  inner.scale.setScalar(sc); inner.position.y = -bb.min.y * sc + fly;
+  const y0 = inner.position.y, S = Math.PI * 2;
+  const pose = (st, t) => { inner.rotation.set(0, 0, 0); inner.position.set(0, y0, 0); inner.scale.setScalar(sc);
+    if (rig) { const c = clips[st === 'move' ? 'move' : st] || clips.idle, tt = st === 'idle' ? .1 + t * .5 : st === 'move' ? t : st === 'atk' ? [.3, .5, .7][Math.round(t * 2)] : st === 'hurt' ? .3 : st === 'die' ? (t ? .97 : .4) : t;
+      mixer.stopAllAction(); mixer.clipAction(c).reset().play(); mixer.setTime(c.duration * tt); return; }
+    const k2 = M.mstyle || 'hop';
+    if (st === 'idle') { inner.position.y = y0 + Math.sin(t * S) * .04 * (k2 === 'float' ? 3 : 1); inner.scale.set(sc * (1 + Math.sin(t * S) * .02), sc * (1 - Math.sin(t * S) * .03), sc * (1 + Math.sin(t * S) * .02)); }
+    else if (st === 'move') { const b = Math.abs(Math.sin(t * S)); inner.position.y = y0 + (k2 === 'float' ? Math.sin(t * S) * .1 : b * .14); inner.rotation.x = .12 + (k2 === 'hop' ? Math.sin(t * S) * .06 : 0); inner.rotation.z = Math.sin(t * S) * .07; }
+    else if (st === 'atk') { const a = [-.22, .0, .3][Math.round(t * 2)], f = [-.1, .05, .35][Math.round(t * 2)]; inner.rotation.x = a; inner.position.z = f; inner.position.y = y0 + [.05, .25, 0][Math.round(t * 2)]; const q = [.92, 1.08, 1.06][Math.round(t * 2)]; inner.scale.set(sc * (2 - q) ** .5, sc * q, sc * (2 - q) ** .5); }
+    else if (st === 'hurt') { inner.rotation.x = -.28; inner.position.z = -.12; inner.scale.set(sc * 1.05, sc * .93, sc * 1.05); }
+    else if (st === 'die') { inner.rotation.z = t ? 1.35 : .6; inner.position.y = (t ? .05 : .4) * y0 + (t ? 0 : .1); inner.scale.setScalar(sc * (t ? .92 : 1)); }
+  };
+  return { g, pose };
+}
 window.renderMob = async function (k) {
+  if (MOBS[k].meshy) { const M = MOBS[k], mdl = await meshyMob(k, M); const holder = new THREE.Group(); holder.add(mdl.g); scene.add(holder);
+    const [CWp, CHp, AX, AY] = M.cell, cam = camFor(CWp, CHp, AX, AY); const out = document.createElement('canvas'); out.width = MFRAMES.length * CWp; out.height = 8 * CHp; const o = out.getContext('2d');
+    for (let d = 0; d < 8; d++) { mdl.g.rotation.y = yawFor(d); MFRAMES.forEach((f, i) => { const [st, t] = f; mdl.pose(st, t); o.drawImage(shot(cam, CWp, CHp), i * CWp, d * CHp, CWp, CHp); }); }
+    scene.remove(holder); return out.toDataURL('image/png'); }
   const M = MOBS[k], mdl = MODELS[M.model](M), sc = M.scale || 1; mdl.g.scale.setScalar(sc);
   const holder = new THREE.Group(); holder.add(mdl.g); scene.add(holder);
   const [CWp, CHp, AX, AY] = M.cell, cam = camFor(CWp, CHp, AX, AY);

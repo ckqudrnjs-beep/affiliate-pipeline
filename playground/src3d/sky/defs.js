@@ -11,28 +11,35 @@ export const HEROES = {
   warden: { // 방패지기: 창 + 둥근 방패, 쇠빛 갑옷에 하늘색 천
     model: 'Knight', show: ['Round_Shield', 'Knight_Helmet', 'Knight_Cape'], spear: 1, height: 1.0,
     tint: { Knight_Cape: '#2a7a96', Knight_Body: '#c9ccd2', Knight_ArmLeft: '#c9ccd2', Knight_ArmRight: '#c9ccd2', Knight_LegLeft: '#7a6a58', Knight_LegRight: '#7a6a58', Round_Shield: '#d9b26a' },
-    frames: base('Idle', ['1H_Melee_Attack_Stab', .12, .32, .48, .7], ['Block_Attack', .2, .45, .7]),
+    frames: base('Idle', ['Thrust', .36, .5, .6, .68], ['Block', .2, .45, .7]),
+    // 2026-12-06 Meshy 3D 모델(사진→3D, 뼈대·동작 Meshy). 예전 KayKit 기사 설정은 model/show/tint 그대로 남김(되돌리기용: mclips 지우면 됨)
+    mclips: { Idle: 'idle', Running_A: 'run', Thrust: 'atk', Block: 'cast', Hit_A: 'hurt', Dodge_Forward: 'dodge', Death_A: 'die' }, shield: 'Round_Shield',
+    mount: { r: { p: [0, 0, 0], r: [0, 0, 0], s: 60 }, l: { b: 'LeftForeArm', p: [0, 18, 0], r: [0, 0, 0], s: 60 } },
   },
   drifter: { // 떠돌이 검객: 쌍검, 짙은 청록 겉옷 + 붉은 망토
     model: 'Rogue', show: ['Rogue_Cape'], extra: [['Knight', '1H_Sword', 'handslotr'], ['Knight', '1H_Sword_Offhand', 'handslotl']], height: .98,
     tint: { Rogue_Body: '#3a4a82', Rogue_Cape: '#b0443a', Rogue_ArmLeft: '#3a4a82', Rogue_ArmRight: '#3a4a82', Rogue_LegLeft: '#3a3640', Rogue_LegRight: '#3a3640', '1H_Sword': '#e8eef4' },
-    frames: base('Idle', ['Dualwield_Melee_Attack_Slice', .08, .28, .46, .68], ['Dualwield_Melee_Attack_Chop', .2, .45, .7]),
+    frames: base('Idle', ['Atk', .2, .35, .5, .65], ['Cast', .2, .45, .7]), mclips: { Idle: 'idle', Running_A: 'run', Atk: 'atk', Cast: 'cast', Hit_A: 'hurt', Dodge_Forward: 'dodge', Death_A: 'die' },
+    mweap: [['Knight', '1H_Sword', 'RightHand', { ir: [Math.PI / 2, 0, 0], s: 46 }], ['Knight', '1H_Sword_Offhand', 'LeftHand', { ir: [Math.PI / 2, 0, 0], s: 46 }]],
   },
   trapper: { // 덫사냥꾼: 한손 석궁, 두건, 풀빛 가죽옷
     model: 'Rogue_Hooded', show: ['1H_Crossbow', 'Rogue_Cape'], height: .98,
     tint: { Rogue_Body: '#6a7a3a', Rogue_Cape: '#4a5a2a', Rogue_ArmLeft: '#7a6a48', Rogue_ArmRight: '#7a6a48', Rogue_LegLeft: '#4a3a2a', Rogue_LegRight: '#4a3a2a', Rogue_Head_Hooded: '#5a6a30' },
-    frames: base('Idle', ['1H_Ranged_Shoot', .05, .22, .42, .7], ['Throw', .2, .45, .7]),
+    frames: base('Idle', ['Atk', .2, .35, .5, .65], ['Cast', .2, .45, .7]), mclips: { Idle: 'idle', Running_A: 'run', Atk: 'atk', Cast: 'cast', Hit_A: 'hurt', Dodge_Forward: 'dodge', Death_A: 'die' },
+    mweap: [['Rogue_Hooded', '1H_Crossbow', 'RightHand', { ir: [0, 0, 0] }]],
   },
   ringer: { // 종지기: 망치 + 손종, 보랏빛 옷 + 금빛 망토
     model: 'Barbarian', show: ['Barbarian_Cape'], hammer: 1, handbell: 1, height: 1.02,
     tint: { Barbarian_Body: '#6a5a96', Barbarian_Cape: '#d8a84a', Barbarian_ArmLeft: '#c8a888', Barbarian_ArmRight: '#c8a888', Barbarian_LegLeft: '#3a3450', Barbarian_LegRight: '#3a3450' },
-    frames: base('Idle', ['1H_Melee_Attack_Chop', .1, .3, .5, .72], ['Spellcast_Long', .2, .5, .8]),
+    frames: base('Idle', ['Atk', .2, .35, .5, .65], ['Cast', .2, .45, .7]), mclips: { Idle: 'idle', Running_A: 'run', Atk: 'atk', Cast: 'cast', Hit_A: 'hurt', Dodge_Forward: 'dodge', Death_A: 'die' },
+    mweap: [['fn', 'hammer', 'RightHand', { ir: [Math.PI, 0, 0], ip: [0, .22, 0], s: 50 }], ['fn', 'handBell', 'LeftHand', { ir: [Math.PI, 0, 0], s: 46 }]],
   },
   windcaller: { // 바람술사: 지팡이, 흰 하늘빛 옷 + 바람 리본, 모자 없음
     model: 'Mage', show: ['2H_Staff', 'Mage_Cape'], ribbon: '#8fd8ff', height: 1.0,
     tint: { Mage_Body: '#a8d4f0', Mage_Cape: '#3a7fb8', Mage_ArmLeft: '#a8d4f0', Mage_ArmRight: '#a8d4f0', Mage_LegLeft: '#5a6a84', Mage_LegRight: '#5a6a84' },
     glow: { '2H_Staff': '#9fe4ff' },
-    frames: base('Idle', ['Spellcast_Shoot', .1, .3, .48, .7], ['Spellcast_Raise', .25, .55, .85]),
+    frames: base('Idle', ['Atk', .2, .35, .5, .65], ['Cast', .2, .45, .7]), mclips: { Idle: 'idle', Running_A: 'run', Atk: 'atk', Cast: 'cast', Hit_A: 'hurt', Dodge_Forward: 'dodge', Death_A: 'die' },
+    mweap: [['Mage', '2H_Staff', 'RightHand', { ir: [Math.PI, 0, 0] }]],
   },
 };
 const npcF = a => ({ idle0: [a, .2], idle1: [a, .45], idle2: [a, .7], idle3: [a, .95] });
