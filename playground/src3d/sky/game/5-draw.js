@@ -43,6 +43,19 @@ function mobFrame(m) {
 }
 // 바닥 칸 해시(장식 위치 고정)
 const hsh = (a, b) => { let h = a * 374761393 + b * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+// 장마다 지붕·나뭇잎 빛깔: 소품 그림(props.webp)에서 파란 지붕과 초록 잎만 골라 색을 바꾼 사본을 장마다 한 번 만든다 (2026-12-06)
+// [지붕 색상, 지붕 채도 배율, 잎 색상(-1=그대로), 잎 채도 배율, 잎 밝기 배율]
+const CH_LOOK = { 2: [14, 1.1, 38, 1.05, 1], 3: [4, 1.05, 82, .95, 1.04], 4: [282, .8, 152, .9, .92], 5: [238, .6, 168, .75, 1], 6: [346, .75, 328, .5, 1.08], 7: [44, 1.05, 92, .75, 1.12] }, PROPS_CH = {};
+function propsIm() { const ch = G && G.Wd ? G.Wd.ch : 1, L = CH_LOOK[ch]; if (!L || !IM.props) return IM.props; if (PROPS_CH[ch]) return PROPS_CH[ch];
+  const im = IM.props, c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+  try { const D = g.getImageData(0, 0, c.width, c.height), d = D.data;
+    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; const r = d[i] / 255, gg = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), dl = mx - mn; if (dl < .08) continue;
+      let h = mx === r ? ((gg - b) / dl) % 6 : mx === gg ? (b - r) / dl + 2 : (r - gg) / dl + 4; h *= 60; if (h < 0) h += 360; let sat = dl / mx, v = mx, nh;
+      if (h >= 185 && h <= 240 && sat > .25) { nh = L[0]; sat = Math.min(1, sat * L[1]); } else if (L[2] >= 0 && h >= 70 && h <= 165 && sat > .18) { nh = L[2]; sat = Math.min(1, sat * L[3]); v = Math.min(1, v * L[4]); } else continue;
+      const C = v * sat, X = C * (1 - Math.abs((nh / 60) % 2 - 1)), m0 = v - C, k = Math.floor(nh / 60) % 6, rgb = [[C, X, 0], [X, C, 0], [0, C, X], [0, X, C], [X, 0, C], [C, 0, X]][k];
+      d[i] = (rgb[0] + m0) * 255; d[i + 1] = (rgb[1] + m0) * 255; d[i + 2] = (rgb[2] + m0) * 255; }
+    g.putImageData(D, 0, 0); } catch (e) { return IM.props; }
+  return PROPS_CH[ch] = c; }
 // 장마다 하늘 그림(있는 장만, 없으면 그라데이션). 2026-12-06
 const SKY_HAS = new Set([1, 2, 3, 4, 5, 6, 7]), SKY_IM = {};
 function skyImg(n) { if (!SKY_HAS.has(n)) return null; let im = SKY_IM[n]; if (!im) { im = SKY_IM[n] = new Image(); im.src = IMG + 'sky' + n + '.webp'; } return im.complete && im.naturalWidth ? im : null; }
@@ -97,7 +110,7 @@ function draw() {
   L.push([P.x + P.y, 4, P]); L.sort((a, b) => a[0] - b[0]);
   const hs = .5; // 2배 아틀라스 → 1배
   for (const [, k, o] of L) {
-    if (k === 0) { const m = PM[o.k]; if (!m) continue; const [sx, sy] = iso(o.x, o.y); { const r2 = Math.max(8, o.foot * TW * .62); x.fillStyle = 'rgba(28,46,20,.22)'; x.beginPath(); x.ellipse(sx + r2 * .12, sy + 1, r2, r2 * .48, 0, 0, TAU); x.fill(); } const fade = hyp(o.x - P.x, o.y - P.y) < 2.6 && o.x + o.y > P.x + P.y && m[3] > 220 ? .55 : 1; x.globalAlpha = fade; x.drawImage(IM.props, m[0], m[1], m[2], m[3], sx - m[4] * hs, sy - m[5] * hs, m[2] * hs, m[3] * hs); x.globalAlpha = 1; }
+    if (k === 0) { const m = PM[o.k]; if (!m) continue; const [sx, sy] = iso(o.x, o.y); { const r2 = Math.max(8, o.foot * TW * .62); x.fillStyle = 'rgba(28,46,20,.22)'; x.beginPath(); x.ellipse(sx + r2 * .12, sy + 1, r2, r2 * .48, 0, 0, TAU); x.fill(); } const fade = hyp(o.x - P.x, o.y - P.y) < 2.6 && o.x + o.y > P.x + P.y && m[3] > 220 ? .55 : 1; x.globalAlpha = fade; x.drawImage(propsIm(), m[0], m[1], m[2], m[3], sx - m[4] * hs, sy - m[5] * hs, m[2] * hs, m[3] * hs); x.globalAlpha = 1; }
     else if (k === 1) drawMob(o);
     else if (k === 2) { const [sx, sy] = iso(G.Wd.npcAt[o][0], G.Wd.npcAt[o][1]); shadow(sx, sy, 12); sprite(IM.npc, HC[0], HC[1], HC[2], HC[3], Math.floor(G.t / .35 + o.length) % 4, NPCK.indexOf(o), sx, sy, hs); const Q = questMark(o); if (Q) { x.font = 'bold 15px system-ui'; x.textAlign = 'center'; x.fillStyle = Q === '?' ? '#ffd166' : '#fff'; x.strokeStyle = '#3a2a10'; x.lineWidth = 3; x.strokeText(Q, sx, sy - 54 + Math.sin(G.t * 4) * 2); x.fillText(Q, sx, sy - 54 + Math.sin(G.t * 4) * 2); } }
     else if (k === 3) drawDrop(o);
