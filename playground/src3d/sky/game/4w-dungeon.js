@@ -1,0 +1,42 @@
+// 어둠 굴(12/6 BK '던전 포인트를 중간중간… 적정 레벨… 무섭고 어둡게'): 장마다 입구 하나, 3층.
+// 바람탑 틀(떠도는 섬 8장 + 물결)을 빌려 쓰고, 안은 어둡게 그린다. 바깥 하늘은 그대로 낮.
+const DG_FL = 3, DG_CD = 480;
+const dgOn = () => !!(G && G.Wd && G.Wd.ch === 8 && G.P.roam && G.P.roam.dg);
+// 권장 레벨: 이 장 들판 무리 가운데 가장 센 레벨 + 1
+function dgLv(o) { let mx = 0; for (const pk of G.packs || []) if (!pk.boss && !pk.tw && pk.lv && pk.isl === o.isl) mx = Math.max(mx, pk.lv[1]); if (!mx) for (const pk of G.packs || []) if (!pk.boss && !pk.tw && pk.lv) mx = Math.max(mx, pk.lv[0]); return Math.max(2, mx + 1); }
+function dgLeft(P, ch) { const t = ((P.flags.dg || {})[ch] || 0) + DG_CD * 1000 - Date.now(); return t > 0 ? Math.ceil(t / 60000) : 0; }
+function dgGo(f, lv, from) { const P = G.P, src = from >= 4 && from <= 7 ? from : 4 + (from + 1) % 4;
+  P.roam = { src, seed: (Math.random() * 1e9) | 0, lv, boss: 1, from, tw: f, dg: lv }; roamSetup(P.roam); goChapter(8); }
+function dgEnter(o) { const P = G.P, ch = G.Wd.ch; if (dgLeft(P, ch)) return; o.h = 0; sfx('lvl'); dgGo(1, o.lv, ch); }
+// 입구 위에 서 있으면 1.2초 뒤 들어간다(지나가다 잘못 들어가지 않게)
+function dgTick(o, d, dt) { const P = G.P; if (d > .9) { o.h = 0; if (d < 6 && !o.told) { o.told = 1; say(`근처에 어둠 굴이 있어요 · 권장 Lv ${o.lv} · 입구에 잠깐 서 있으면 들어가요`, '#c9a8ff', 1); } return; }
+  const left = dgLeft(P, G.Wd.ch); if (left) { if (!o.cdTold || G.t - o.cdTold > 6) { o.cdTold = G.t; say(`어둠 굴이 아직 닫혀 있어요 · ${left}분 뒤`, '#c9a8ff', 1); } return; }
+  o.h = (o.h || 0) + dt; if (o.h >= 1.2) dgEnter(o); }
+function dgDraw(o, sx, sy, t) { const left = dgLeft(G.P, G.Wd.ch);
+  if (!left && Math.random() < .25) G.parts.push({ k: 'spark', x: o.x + rnd(-.5, .5), y: o.y + rnd(-.3, .3), z: rnd(2, 20), vx: 0, vy: 0, vz: rnd(20, 60), t: 0, life: rnd(.8, 1.4), c: pick(['#8a4ac8', '#c9a8ff', '#3a1a5a']), s: rnd(2, 4) });
+  x.save(); x.translate(sx, sy); x.scale(1.5, 1.5); x.translate(-sx, -sy); x.fillStyle = 'rgba(0,0,0,.28)'; x.beginPath(); x.ellipse(sx, sy + 2, 30, 13, 0, 0, TAU); x.fill();
+  x.fillStyle = '#5a5060'; x.strokeStyle = '#2a2230'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx - 28, sy); x.quadraticCurveTo(sx - 30, sy - 44, sx, sy - 50); x.quadraticCurveTo(sx + 30, sy - 44, sx + 28, sy); x.closePath(); x.fill(); x.stroke();
+  const g = x.createRadialGradient(sx, sy - 14, 2, sx, sy - 14, 22); g.addColorStop(0, '#000'); g.addColorStop(.7, '#120a1c'); g.addColorStop(1, left ? '#2a2230' : '#3a1a5a'); x.fillStyle = g;
+  x.beginPath(); x.moveTo(sx - 18, sy - 1); x.quadraticCurveTo(sx - 19, sy - 34, sx, sy - 38); x.quadraticCurveTo(sx + 19, sy - 34, sx + 18, sy - 1); x.closePath(); x.fill();
+  if (!left) { const p = .5 + Math.sin(t * 2.4) * .5; x.fillStyle = `rgba(255,60,60,${.55 + p * .4})`; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(sx + s * 5, sy - 20, 2.2, 1.3, 0, 0, TAU); x.fill(); }
+    if (o.h) { x.strokeStyle = '#c9a8ff'; x.lineWidth = 3; x.beginPath(); x.arc(sx, sy - 22, 26, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, o.h / 1.2)); x.stroke(); } }
+  x.font = '800 11px system-ui'; x.textAlign = 'center'; const s = left ? `어둠 굴 · ${left}분 뒤` : `어둠 굴 · 권장 Lv ${o.lv}`, w = x.measureText(s).width + 12;
+  x.fillStyle = 'rgba(20,10,30,.82)'; x.fillRect(sx - w / 2, sy - 70, w, 17); x.fillStyle = left ? '#a89cb0' : G.P.lv + 2 < o.lv ? '#ff8a8a' : '#e0c8ff'; x.fillText(s, sx, sy - 58); x.restore(); }
+// 굴 안 물결: 층마다 세지고, 3층 마지막엔 둥지지기 + 정예
+function dgWave(f, w, last, M) { const R = G.P.roam, L = R.dg + f - 1, n = Math.min(9, 3 + f + (w - 1)), kinds = pick([[M.a, M.b], [M.c, M.a], [M.d, M.b], [M.a, M.d]]);
+  const pk = { lv: [L, L + 1], kinds, n, elite: last || Math.random() < .35 ? ri(1, ELITE.length) : 0 }; if (last && f === DG_FL) pk.lead = M.k; return pk; }
+function dgScale(m, f) { const k = 1.15 + (f - 1) * .15; m.hp = m.mhp = Math.round(m.mhp * k); m.dmg = m.dmg.map(v => v * (1.05 + (f - 1) * .08)); }
+function dgPrize(lv, P) { for (let i = 0; i < 30; i++) { const it = rollDrop(lv, P.find + 300, P.cls); if (it && (it.u || it.set || it.r >= 2)) return it; } return rollDrop(lv, P.find + 300, P.cls); }
+function dgClear(f, put) { const P = G.P, R = P.roam, lv = Math.min(99, R.dg + f + dT().ilv);
+  put({ gold: Math.round((30 + R.dg * 8) * f * dT().gold) }); put(rollDrop(lv, P.find + 100, P.cls));
+  if (f < DG_FL) { say(`어둠 굴 ${f}층을 지났어요. 보랏빛 기둥에 들어가면 ${f + 1}층`, '#c9a8ff'); return; }
+  put(dgPrize(lv + 1, P)); put(dgPrize(lv + 1, P)); for (let i = 0; i < 2; i++) { let r = Math.random() * 100, k = 'fire'; for (const q in RUNE_W) { r -= RUNE_W[q]; if (r < 0) { k = q; break; } } put(goods('rn_' + k)); }
+  if (Math.random() < .5) put(goods('bhone')); const D = P.flags.dg = Object.assign({}, P.flags.dg); D[R.from] = Date.now(); P.flags.dgN = (P.flags.dgN || 0) + 1;
+  say('어둠 굴을 다 깼어요! 이름난 장비 이상 2개와 새김돌이 떨어졌어요. 보랏빛 기둥으로 나가요', '#ffd166'); }
+// 기둥에 들어갈 때 바닥에 남은 보상을 챙겨 준다(놓치고 나가지 않게)
+function dgGrab() { for (const d of G.drops.slice()) if (!d.got) pickUp(d); G.drops = G.drops.filter(d => !d.got); }
+function dgOut() { const P = G.P, from = P.roam.from || 1; P.roam.tw = 0; P.roam.dg = 0; goChapter(from); }
+// 어둠: 화면 전체를 어둡게, 주인공 둘레만 등불처럼 밝게(살짝 깜박임)
+function dgDark(cw, ch, V) { if (!dgOn()) return; const P = G.P, [hx, hy] = iso(P.x, P.y), sx = V.ox + hx * V.Z, sy = V.oy + (hy - 20) * V.Z, fl = 1 + Math.sin(G.t * 9) * .02 + Math.sin(G.t * 23) * .015, r = Math.max(150, Math.min(cw, ch) * .5) * fl;
+  x.fillStyle = 'rgba(14,4,22,.28)'; x.fillRect(0, 0, cw, ch);
+  const g = x.createRadialGradient(sx, sy, r * .22, sx, sy, r); g.addColorStop(0, 'rgba(8,2,14,0)'); g.addColorStop(.55, 'rgba(8,2,14,.5)'); g.addColorStop(1, 'rgba(4,1,8,.93)'); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }

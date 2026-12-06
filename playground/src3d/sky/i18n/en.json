@@ -1797,5 +1797,20 @@
 "새김 말씀 「⟨0⟩」 깨어남!": "Rune word 「⟨0⟩」 awakened!",
 "끔": "Off",
 "보통·손본": "Common·Refined",
-"<div class=\"sk-row\" style=\"margin:4px 0\"><div class=\"f\"><b>자동 팔기</b> ⟨0⟩<br><small style=\"color:#8a7458\">주울 때 바로 금화로 바꿔요 (홈 있는 장비는 빼요)</small></div><button class=\"sk-b\" data-a=\"asell\">바꾸기</button></div>": "<div class=\"sk-row\" style=\"margin:4px 0\"><div class=\"f\"><b>Auto-sell</b> ⟨0⟩<br><small style=\"color:#8a7458\">Turns pickups straight into gold (socketed gear is kept)</small></div><button class=\"sk-b\" data-a=\"asell\">Change</button></div>"
+"<div class=\"sk-row\" style=\"margin:4px 0\"><div class=\"f\"><b>자동 팔기</b> ⟨0⟩<br><small style=\"color:#8a7458\">주울 때 바로 금화로 바꿔요 (홈 있는 장비는 빼요)</small></div><button class=\"sk-b\" data-a=\"asell\">바꾸기</button></div>": "<div class=\"sk-row\" style=\"margin:4px 0\"><div class=\"f\"><b>Auto-sell</b> ⟨0⟩<br><small style=\"color:#8a7458\">Turns pickups straight into gold (socketed gear is kept)</small></div><button class=\"sk-b\" data-a=\"asell\">Change</button></div>",
+"어둠 굴": "Dark Hollow",
+"어둠 굴 ⟨0⟩층 입구": "Dark Hollow F⟨0⟩ Entrance",
+"어둠 굴 · ⟨0⟩층": "Dark Hollow · F⟨0⟩",
+"어둠 굴 ⟨0⟩층 · 적을 모두 쓰러뜨리면 다음 층으로 가는 보랏빛 기둥이 생겨요": "Dark Hollow F⟨0⟩ · Defeat every foe to open a violet pillar to the next floor",
+"어둠 굴 ⟨0⟩층 · 물결 ⟨1⟩/⟨2⟩": "Dark Hollow F⟨0⟩ · Wave ⟨1⟩/⟨2⟩",
+"어둠 굴 ⟨0⟩층에서 쓰러졌어요. 장비를 손보고 다시 들어가 보세요": "You fell on Dark Hollow F⟨0⟩. Gear up and try again",
+"어둠 굴 ⟨0⟩/⟨1⟩층 · Lv ⟨2⟩": "Dark Hollow F⟨0⟩/⟨1⟩ · Lv ⟨2⟩",
+"보랏빛 기둥에 들어가면 밖으로": "Step into the violet pillar to leave",
+"보랏빛 기둥에 들어가면 다음 층": "Step into the violet pillar for the next floor",
+"근처에 어둠 굴이 있어요 · 권장 Lv ⟨0⟩ · 입구에 잠깐 서 있으면 들어가요": "A Dark Hollow is nearby · Rec. Lv ⟨0⟩ · Stand at the mouth for a moment to enter",
+"어둠 굴이 아직 닫혀 있어요 · ⟨0⟩분 뒤": "The Dark Hollow is still sealed · ⟨0⟩ min",
+"어둠 굴 · ⟨0⟩분 뒤": "Dark Hollow · ⟨0⟩ min",
+"어둠 굴 · 권장 Lv ⟨0⟩": "Dark Hollow · Rec. Lv ⟨0⟩",
+"어둠 굴 ⟨0⟩층을 지났어요. 보랏빛 기둥에 들어가면 ⟨1⟩층": "Dark Hollow F⟨0⟩ cleared. Step into the violet pillar for F⟨1⟩",
+"어둠 굴을 다 깼어요! 이름난 장비 이상 2개와 새김돌이 떨어졌어요. 보랏빛 기둥으로 나가요": "Dark Hollow cleared! 2 Famed-or-better items and runes dropped. Leave through the violet pillar"
 }

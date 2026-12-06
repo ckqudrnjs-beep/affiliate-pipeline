@@ -148,6 +148,12 @@ Each piece of gear that drops rolls its rarity once. Item find raises every non-
 
 Legendary items start at item level 8 and Set items at 3; below that the roll becomes Famed. Item types use fixed shares at every level: weapon 20%, off-hand 10%, helm 8%, top 8%, bottoms 7%, gloves 6%, boots 6%, ring 6%, sail 6%, lining 5%, cloak 5%, belt 5%, amulet 4%, earring 4%. Weapons and off-hands are for your own class 75% of the time. Gear drop chance: normal foe 10% (raised by item find), elite 1–2 pieces, Nestkeeper 2, boss 3.
 
+### Dark Hollow (dungeon)
+Each chapter has one **Dark Hollow** on the island farthest from town. The sign above it shows the recommended level (1 above that island's foes: about 7 in ch1, 20 in ch2, 30 in ch3, 39 in ch4, 48 in ch5, 56 in ch6, 63 in ch7). Stand at the mouth for 1.2 seconds to enter.
+- Inside it is dark and only the area around you is lit. There are 3 floors; survive 3 waves on each and a violet pillar appears. Deeper floors are tougher with more elites, and a nest keeper waits at the end of floor 3.
+- Each floor gives gold and gear; clearing it gives **2 Famed-or-better items** and 2 runes. Loot left on the floor is collected when you step into the pillar.
+- A cleared hollow reopens after 8 minutes. If you fall, you return to the chapter and lose nothing.
+
 ### Runes and rune words
 Common and Refined gear has an 18% chance to drop with **sockets** (weapon, off-hand and top 1-3, sail 1, others 1-2). Pick the item in your bag and press "Insert Rune": runes fill sockets from the first one. Runes cannot be removed.
 
