@@ -1817,5 +1817,7 @@
 "어둠 굴 Lv ⟨0⟩": "Dark Hollow Lv ⟨0⟩",
 "폭풍 말씀": "Maelstrom",
 "<div class=\"m\" style=\"color:#c84a3a\">「⟨0⟩」은 아이템 레벨 ⟨1⟩부터 깨어나요 (지금 ⟨2⟩)</div>": "<div class=\"m\" style=\"color:#c84a3a\">「⟨0⟩」 awakens at item level ⟨1⟩ (now ⟨2⟩)</div>",
-"「⟨0⟩」 순서는 맞아요 · 아이템 레벨 ⟨1⟩부터 깨어나요": "「⟨0⟩」 order is right · awakens at item level ⟨1⟩"
+"「⟨0⟩」 순서는 맞아요 · 아이템 레벨 ⟨1⟩부터 깨어나요": "「⟨0⟩」 order is right · awakens at item level ⟨1⟩",
+"연계!": "Combo!",
+"굴지기 ⟨0⟩": "Hollow Warden ⟨0⟩"
 }

@@ -25,7 +25,7 @@ function twWave() { const P = G.P, R = P.roam, f = R.tw, M = CHX[R.src].m, A = G
     pk = { isl: A.k, x: px, y: py, lv: [L, L + 1], kinds, n, elite: last || Math.random() < .2 + f * .02 ? ri(1, ELITE.length) : 0 }; if (last && f % 5 === 0) pk.lead = M.k; }
   pk.tw = 1; pk.chd = 1; G.packs.push(pk); spawnPack(pk); G.tw.pk = pk;
   const k = 1 + f * .045, kd = 1 + f * .028; for (const m of pk.mobs) { if (R.dg) dgScale(m, f); else { m.hp = m.mhp = Math.round(m.mhp * k * (m.D.chboss ? 1.4 : 1)); m.dmg = m.dmg.map(v => v * kd); } m.st = 'chase'; m.tw = 1; m.hx = A.x; m.hy = A.y; }
-  if (R.dg) { G.cut = { s: `어둠 굴 ${f}층 · 물결 ${w}/${TW_WAVES}`, c: '#c9a8ff', t: 0, boss: 0 }; return; }
+  if (R.dg) { const L2 = last && f === DG_FL && pk.mobs.find(m => m.t === M.k); if (L2) { L2.hp = L2.mhp = Math.round(L2.mhp * 2.5); L2.gk = 1.35; L2.dgBoss = 1; } G.cut = L2 ? { s: `굴지기 ${L2.D.n}`, c: '#c9a8ff', t: 0, boss: 1 } : { s: `어둠 굴 ${f}층 · 물결 ${w}/${TW_WAVES}`, c: '#c9a8ff', t: 0, boss: 0 }; return; }
   G.cut = { s: last && f % 10 === 0 ? `${f}층 · 탑지기 ${M.boss && MOBDEF[M.boss] ? MOBDEF[M.boss].n : ''}` : `${f}층 · 물결 ${w}/${TW_WAVES}`, c: '#9fe4ff', t: 0, boss: last && f % 10 === 0 ? 1 : 0 }; }
 function twTick(dt) { if (!twOn() || !G.tw) { if (twOn() && !G.tw) twSpawn(); return; } const T = G.tw, P = G.P;
   if (T.gate) { if ((T.fx -= dt) <= 0) { T.fx = .45; G.fx.push({ k: 'ring', x: T.gate.x, y: T.gate.y, r: 1.1, t: 0, life: .9, c: P.roam.dg ? '#c9a8ff' : '#9fe4ff' }); }

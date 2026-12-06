@@ -55,6 +55,7 @@ Whatever class you pick, don't starve Vitality on the way through the first seve
 - **Challenge spots (★)**: step on a star in the fields to start a short challenge: Target Smash (7 targets in 14 seconds), Wind Orb Dash (10 orbs in 15 seconds) or Hold the Circle (20 seconds inside the ring). Clear it for gold, gear and XP; the spot is ready again after 2 minutes.
 - **Golden Pouch**: now and then a golden foe appears and runs away. Catch it within 12 seconds for a shower of gold and a guaranteed piece of gear.
 - **Enemy moves (Lv 4+ foes)**: a red circle under a foe means it is about to strike. Lunging foes show a small circle, spinning foes a big one. Step out of the circle to dodge.
+- **Combo**: skills deal +30% to stunned, slowed or frightened foes (blue "Combo!"). Open with a control skill, then finish with a big one.
 - **Howl**: a foe that screams when hit makes nearby foes faster for 4 seconds.
 - **New elites**: Splitting (light green) splits into two small foes when it falls. Ember-clad (orange) leaves fire on the ground for 3.5 seconds.
 - **Boss phases**: below half life a boss calls adds and speeds up. Below a quarter it fires a ring of wind shots every 5 seconds.
@@ -153,8 +154,8 @@ Press M or TAB to open the whole chapter map. It shows you, quest goals, foe pac
 
 ### Dark Hollow (dungeon)
 Each chapter has one **Dark Hollow** on the island farthest from town. The sign above it shows the recommended level (1 above that island's foes: about 7 in ch1, 20 in ch2, 30 in ch3, 39 in ch4, 48 in ch5, 56 in ch6, 63 in ch7). Stand at the mouth for 1.2 seconds to enter.
-- Inside, colors turn to cold faded stone and the screen edges darken. There are 3 floors; survive 3 waves on each and a violet pillar appears. Deeper floors are tougher with more elites, and a nest keeper waits at the end of floor 3.
-- Each floor gives gold and gear; clearing it gives **2 Famed-or-better items** and 2 runes. Loot left on the floor is collected when you step into the pillar.
+- Inside, colors turn to cold faded stone and the screen edges darken. There are 3 floors; survive 3 waves on each and a violet pillar appears. Deeper floors are tougher with more elites, and a big, tough **Hollow Warden** (2.5× life) waits at the end of floor 3.
+- Each floor gives gold and gear; clearing it gives **2 Famed-or-better items**, 2 runes and a 15% chance of a very rare Tempest Rune. Loot left on the floor is collected when you step into the pillar.
 - A cleared hollow reopens after 8 minutes. If you fall, you return to the chapter and lose nothing.
 
 ### Runes and rune words
