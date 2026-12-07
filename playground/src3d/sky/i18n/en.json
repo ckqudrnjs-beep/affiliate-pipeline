@@ -2132,5 +2132,7 @@
 "<div class=\"sk-kit\"><b style=\"color:#2e8a3e\">「⟨0⟩」</b> 입음 ⟨1⟩/⟨2⟩⟨3⟩⟨4⟩<br><small class=\"m\">⟨5⟩</small></div>": "<div class=\"sk-kit\"><b style=\"color:#2e8a3e\">“⟨0⟩”</b> worn ⟨1⟩/⟨2⟩⟨3⟩⟨4⟩<br><small class=\"m\">⟨5⟩</small></div>",
 " · 가방에 ⟨0⟩개": " · ⟨0⟩ in bag",
 " · 감정 안 된 조각 ⟨0⟩개": " · ⟨0⟩ unidentified",
-"군데 바꿔 입었어요": " slots changed"
+"군데 바꿔 입었어요": " slots changed",
+"<div class=\"sk-bx\" style=\"max-width:560px\">⟨0⟩<h3>⚙️ 설정</h3><div class=\"sk-fit\" style=\"display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px\"><div class=\"sk-card\"><b>소리</b>⟨1⟩⟨2⟩⟨3⟩⟨4⟩⟨5⟩</div><div class=\"sk-card\"><b>화면</b>⟨6⟩⟨7⟩⟨8⟩⟨9⟩⟨10⟩⟨11⟩</div><div class=\"sk-card\" style=\"grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap\"><b>기록</b>⟨12⟩⟨13⟩<span style=\"font-size:11.5px;color:#8a7458\">⟨14⟩</span></div>⟨15⟩</div></div>": "<div class=\"sk-bx\" style=\"max-width:560px\">⟨0⟩<h3>⚙️ Settings</h3><div class=\"sk-fit\" style=\"display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px\"><div class=\"sk-card\"><b>Sound</b>⟨1⟩⟨2⟩⟨3⟩⟨4⟩⟨5⟩</div><div class=\"sk-card\"><b>Display</b>⟨6⟩⟨7⟩⟨8⟩⟨9⟩⟨10⟩⟨11⟩</div><div class=\"sk-card\" style=\"grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap\"><b>Saves</b>⟨12⟩⟨13⟩<span style=\"font-size:11.5px;color:#8a7458\">⟨14⟩</span></div>⟨15⟩</div></div>",
+"언어": "Language"
 }
