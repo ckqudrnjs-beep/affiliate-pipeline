@@ -2501,5 +2501,18 @@
 "<div class=\"sk-gc\"><div class=\"hd\"><div class=\"ic nw r⟨0⟩\"><span data-ic=\"⟨1⟩\" data-sz=\"64\"></span></div><div class=\"vs\">⟨2⟩<small>⟨3⟩</small><small class=\"m\">지금: ⟨4⟩</small></div><div class=\"ic od⟨5⟩\">⟨6⟩</div></div>": "<div class=\"sk-gc\"><div class=\"hd\"><div class=\"ic nw r⟨0⟩\"><span data-ic=\"⟨1⟩\" data-sz=\"64\"></span></div><div class=\"vs\">⟨2⟩<small>⟨3⟩</small><small class=\"m\">Worn: ⟨4⟩</small></div><div class=\"ic od⟨5⟩\">⟨6⟩</div></div>",
 "⟨0⟩ 비어 있음": "⟨0⟩ empty",
 "<p class=\"m\" style=\"margin:4px 2px\">바꿔 껴도 능력은 거의 같아요</p>": "<p class=\"m\" style=\"margin:4px 2px\">Swapping barely changes your stats</p>",
-"<p class=\"m\" style=\"margin:2px\">감정 전이라 숨은 옵션은 빼고 비교해요</p>": "<p class=\"m\" style=\"margin:2px\">Unidentified: hidden affixes aren't counted</p>"
+"<p class=\"m\" style=\"margin:2px\">감정 전이라 숨은 옵션은 빼고 비교해요</p>": "<p class=\"m\" style=\"margin:2px\">Unidentified: hidden affixes aren't counted</p>",
+"친구 기록 ⟨0⟩m 넘기기": "Beat your friend's ⟨0⟩m",
+"적을 섬 끝에서 날려 보내요 · 오늘 최고 ⟨0⟩m": "Toss foes off the island edge · today's best ⟨0⟩m",
+"친구 기록 ⟨0⟩m를 넘었어요!": "You beat your friend's ⟨0⟩m!",
+"오늘 최고 ⟨0⟩m · 순위 창에서 도전 링크를 보내요": "Today's best ⟨0⟩m · send a challenge link from Rankings",
+"친구 기록 ⟨0⟩m 넘음 ✓": "Friend's ⟨0⟩m beaten ✓",
+"오늘 최고 ⟨0⟩m": "Today's best ⟨0⟩m",
+"오늘 최고 ⟨0⟩m · ⟨1⟩m 더": "Today's best ⟨0⟩m · ⟨1⟩m to go",
+"적을 섬 끝에서 날려 보내요": "Toss foes off the island edge",
+"<div class=\"sk-row\" style=\"gap:6px;flex-wrap:wrap\"><button class=\"sk-b g\" data-tch=\"copy\" data-d=\"⟨0⟩\">📋 친구에게 도전 보내기 · ⟨1⟩m</button><small style=\"color:#8a7458\">링크에는 거리만 담겨요</small></div>": "<div class=\"sk-row\" style=\"gap:6px;flex-wrap:wrap\"><button class=\"sk-b g\" data-tch=\"copy\" data-d=\"⟨0⟩\">📋 Challenge a friend · ⟨1⟩m</button><small style=\"color:#8a7458\">The link only holds the distance</small></div>",
+"<p class=\"m\" style=\"font-size:11.5px;margin:4px 0\">🎯 오늘 날린 기록이 생기면 친구에게 '내 기록 넘기기' 링크를 보낼 수 있어요</p>": "<p class=\"m\" style=\"font-size:11.5px;margin:4px 0\">🎯 Toss a foe today to get a 'beat my record' link for friends</p>",
+"오늘의 섬에서 ⟨0⟩m를 넘겨 보세요! ⟨1⟩": "Can you toss past ⟨0⟩m on today's island? ⟨1⟩",
+"도전 링크를 복사했어요 · 붙여 넣어 보내요": "Challenge link copied · paste it to a friend",
+"<div style=\"margin:8px 0 2px;font-weight:800;color:#e8dcc8\">🎯 날리기 도전</div>": "<div style=\"margin:8px 0 2px;font-weight:800;color:#e8dcc8\">🎯 Toss challenge</div>"
 }
