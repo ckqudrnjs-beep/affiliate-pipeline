@@ -6,7 +6,7 @@
    3) 떨어짐에 반응하는 적: 보통 적은 섬 끝을 꺼리고 금 간 땅 위에서는 겁에 질려 굳는다. 무거운 적(도는 적·바위 병정·방패병·단단한 정예)은
       잘 안 밀리고, 땅이 꺼지면 가장자리에 매달렸다가 기어오른다(매달린 동안 치면 떨어짐). 날개 적은 떨어지지 않고 휘청거리며 큰 피해만 입는다. */
 const ISL = { wd: null, cr: [], ch: [], wl: [], cd: 0 };
-const isHeavy = m => !m.D.fly && !m.D.big && (m.D.ai === 'spin' || /(ling|guard)$/.test(m.t) || m.role === 'shield' || m.elite === 2);
+const isHeavy = m => !m.D.fly && !m.D.big && (m.D.ai === 'spin' || /(ling|guard|snail)$/.test(m.t) || m.role === 'shield' || m.elite === 2);
 const isleOff = () => !G || !G.Wd || twOn() || dgOn();
 // 2-world ground()에서 부름: 뚫린 땅이면 1
 function holeAt(W, x, y) { for (const h of W.holes) if (h.st >= 1 && (x - h.x) * (x - h.x) + (y - h.y) * (y - h.y) < h.r * h.r) return 1; return 0; }

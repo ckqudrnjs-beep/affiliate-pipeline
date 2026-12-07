@@ -60,6 +60,8 @@ Whatever class you pick, don't starve Vitality on the way through the first seve
 - **Enemy roles** (from Lv 5, sometimes in packs of 3+): shown by a name plate. The **Shaman** raises a fallen packmate at half life every 6 s ("Rise!"). The **Summoner** calls two minions every 7 s (max 6; minions give little XP and drop nothing). The **Shieldbearer** blocks 70% of damage unless it is attacking ("Blocked!"); stun it or hit it mid-swing. Kill Shamans and Summoners first.
 - **Branch resistance**: some elites take 60% less from one skill branch (dashed grey ring, "Resists X skills"). Mix in another branch.
 - **Howl**: a foe that screams when hit makes nearby foes faster for 4 seconds.
+- **Two new foes**: from the second island of chapter 1 you meet the **Stoneshell Snail**. It is slow but sturdy, a heavy foe that resists knockback and hangs on the rim when the ground gives way. In chapter 3 the **Sail Ray** glides overhead and dives at you. It has wings, so it never falls; hit it and dodge.
+- **Where foes fall**: a fallen foe leaves a dirt mark and broken bits for about 12 seconds. About one in three ordinary foes bursts apart when it falls.
 - **New elites**: Splitting (light green) splits into two small foes when it falls. Ember-clad (orange) leaves fire on the ground for 3.5 seconds.
 - **Boss phases**: below half life a boss calls adds and speeds up. Below a quarter it fires a ring of wind shots every 5 seconds.
 - **Chapter boss signatures**: every chapter boss has a move only it uses; below a quarter life (phase 3) it uses it more often and the arena changes. A warning circle shows first, and standing in the colored puddles it leaves hurts. Ch1 Seed Storm (seeds land around you one by one) · Ch2 Spinning Sails (a line of blades, two in phase 3) · Ch3 Anchor Drop (big circle, water lingers) · Ch4 Root Line (a line of roots toward you) · Ch5 Lightning Rods (while three rods stand the boss takes 75% less damage, so break them first) · Ch6 Water Spouts (in phase 3 the arena edge crumbles, so get to the middle) · Ch7 First Wind Shove (shoves you far away if you are close).
@@ -162,6 +164,8 @@ The table points to a simple routine:
 
 ## Gear rarity, identifying and curses
 Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls 3 to 4 random options, and Legendary items are unique pieces with their own story. Every class is guaranteed its first Famed piece: the ring from the storyteller's Fluffling Trouble quest (defeat 15 Flufflings). Good drops are unidentified until you identify them, either with an Appraisal Note or by paying 15G per item to the storyteller in town. Sometimes an item comes out Blessed (base stats +1) or Cursed (base stats −1, and you can't take it off until you purify it with Clear Spring Water). If you suspect a curse, identify first and equip second.
+
+**Weapon temper**: three in four weapons that are not Legendary or Set pieces get a temper (the "Temper" line on the item card). **Heavy** gives +18% damage and -12% attack speed, **Swift** gives +15% attack speed and -10% damage, and **Keen** gives +6% crit chance and -5% damage. The same weapon feels different depending on its temper.
 
 Gear you keep wearing unlocks a hidden option after you defeat enough enemies in it, and the forge can reroll one random option for gold. In the long run, picking one weapon you like and growing it is the surest way to get strong. When your bag fills up with junk, the forge's bulk salvage and the 🔒 lock let you clear it out without losing the pieces you want to keep.
 

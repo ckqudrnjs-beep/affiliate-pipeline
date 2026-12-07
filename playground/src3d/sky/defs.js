@@ -58,6 +58,7 @@ export const MOBS = {
   bird: { model: 'bird', cell: [104, 132, 52, 120] },
   keeper: { model: 'seed', keeper: 1, scale: 1.9, cell: [196, 212, 98, 192] },
   // 1장 뒷부분(갈대 늪·둥지섬)
+  shellsnail: { meshy: 1, mstyle: 'sway', model: 'shellsnail', scale: 1.35, cell: [150, 120, 75, 104] },
   mudfluff: { model: 'fluff', col: 0x6a5034, tip: 0x3e2c1c, feet: 0x2a1e14, eye: 0xffa02a, scale: 1.15, cell: [110, 110, 55, 96] },
   bogpod: { model: 'seed', col: 0x3a5a2a, cell: [96, 104, 48, 92] },
   heronling: { model: 'bird', col: 0x5a6a7a, eye: 0xff5a3a, cell: [104, 132, 52, 120] },
@@ -74,6 +75,7 @@ export const MOBS = {
   barnpod: { model: 'seed', col: 0x4a5a5a, cell: [96, 104, 48, 92] },
   gull: { model: 'bird', col: 0xd8dce4, eye: 0xff4a2a, cell: [104, 132, 52, 120] },
   crab: { model: 'crab', scale: 1.4, cell: [150, 120, 75, 104] },
+  sailray: { meshy: 1, mstyle: 'float', mfly: .3, model: 'sailray', scale: 1.9, cell: [200, 170, 100, 150] },
   barnkeeper: { model: 'seed', keeper: 1, col: 0x3a4a4e, scale: 1.9, cell: [196, 212, 98, 192] },
   rustship: { meshy: 1, mstyle: 'float', mfly: .7, model: 'rustship', scale: 1.75, cell: [320, 400, 160, 372] },
   // 4장 거꾸로 숲
