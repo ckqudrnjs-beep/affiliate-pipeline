@@ -26,7 +26,9 @@ const VIRTUAL_TIME = `(() => {
   let R = {};
   try { R = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'raksil_rec.json'), 'utf8'))[SLUG] || {}; } catch (e) { /* 없음 */ }
   const [VW, VH] = R.view || [540, 960];
-  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 2 });
+  // REC_DPR (2026-12-07): GitHub 러너에서 2배 화면은 한 프레임 약 1.5초 → 40초 녹화에 40분이 넘어 롱폼·해설 쇼츠가 시간 초과로 취소됨.
+  // 롱폼은 게임 화면을 608px 폭으로만 보여 주므로 1배로 충분(약 4배 빠름). 쇼츠(1080 세로)는 기본 2배.
+  const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: Number(process.env.REC_DPR || 2) });
   page.on('pageerror', (e) => console.error('pageerror', e.message));
   // 녹화 중 점수·투표 등 쓰기 요청은 서버로 보내지 않음 (순위 오염 방지)
   await page.route('**/api/**', (r) => (r.request().method() === 'GET' ? r.continue() : r.abort()));
