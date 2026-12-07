@@ -121,5 +121,5 @@ function drawBossCard(cw, ch) { const C = G.ci, t = C.t, m = C.m, inn = clamp(t 
     x.save(); x.translate(cx, yy - f * .35); x.scale(sc, sc); x.translate(-cx, -(yy - f * .35)); ink(C.title, yy, `900 ${f}px system-ui`, '#fff6e8', 6); x.restore(); }
   yy += 8; x.globalAlpha = e * A; x.fillStyle = C.col; const lw2 = Math.min(tw, 90 * B.s) * e; x.fillRect(cx - lw2 / 2, yy, lw2, 2.5); yy += B.fL * 1.35;
   { const k3 = clamp((t - .35) / .3, 0, 1); x.globalAlpha = k3 * A; x.font = `italic 700 ${B.fL}px system-ui`; for (const ln of biWrap(`“${C.line}”`, tw, 2)) { ink(ln, yy, `italic 700 ${B.fL}px system-ui`, '#f2ecff', 4); yy += B.fL * 1.3; } }
-  x.globalAlpha = clamp((t - .6) / .3, 0, 1) * A * .9; ink(TOUCH.on ? '톡 눌러 넘기기' : '클릭·아무 키로 넘기기', yy + 2, `700 ${Math.round(B.fL * .74)}px system-ui`, '#d8cce8', 3);
+  x.globalAlpha = clamp((t - .6) / .3, 0, 1) * A * .9; if (!SHOT) ink(TOUCH.on ? '톡 눌러 넘기기' : '클릭·아무 키로 넘기기', yy + 2, `700 ${Math.round(B.fL * .74)}px system-ui`, '#d8cce8', 3);
   x.restore(); x.textBaseline = 'alphabetic'; x.textAlign = 'center'; }

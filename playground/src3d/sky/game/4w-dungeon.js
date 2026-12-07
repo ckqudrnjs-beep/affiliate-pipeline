@@ -59,9 +59,11 @@ function dgOut() { const P = G.P, from = P.roam.from || 1; P.roam.tw = 0; P.roam
 // 어둠: 화면 전체를 어둡게, 주인공 둘레만 등불처럼 밝게(살짝 깜박임)
 function dgDark(cw, ch, V) { if (!dgOn()) return; const P = G.P, [hx, hy] = iso(P.x, P.y), sx = V.ox + hx * V.Z, sy = V.oy + (hy - 20) * V.Z, fl = 1 + Math.sin(G.t * 9) * .015, r = Math.hypot(cw, ch) * .62 * fl;
   // 12/6 BK '너무 어두워, 분위기만 어둡게': 화면은 잘 보이게, 색은 차갑고 바랜 돌빛 + 가장자리만 어둡게
-  x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = .35; x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 1; x.fillStyle = '#c4b6da'; x.fillRect(0, 0, cw, ch); x.restore();
-  x.save(); for (let i = 0; i < 26; i++) { const s = (i * 97.3) % 1, ux = ((s * cw + G.t * (8 + i % 5 * 3)) % (cw + 40)) - 20, uy = ((i * 53.7 % 1) * ch + Math.sin(G.t * .7 + i) * 14 + G.t * 6 * (i % 3)) % ch; x.globalAlpha = .18 + .14 * Math.sin(G.t * 2 + i); x.fillStyle = i % 4 ? '#c9b8e0' : '#ff8a8a'; x.beginPath(); x.arc(ux, uy, i % 4 ? 1.4 : 1.1, 0, TAU); x.fill(); } x.restore();
-  const g = x.createRadialGradient(sx, sy, r * .38, sx, sy, r); g.addColorStop(0, 'rgba(20,8,30,0)'); g.addColorStop(.6, 'rgba(20,8,30,.32)'); g.addColorStop(1, 'rgba(12,4,20,.72)'); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
+  // 12/7 r17 '보랏빛 칠한 섬': 굴마다 제 빛깔 — 보통 굴은 화롯불 같은 따뜻한 빛, 이번 주 굴은 수정 같은 차가운 청록 빛(4zq-place.js 바닥·화로·수정과 짝)
+  const wk = !!G.P.roam.wk, VG = wk ? ['6,16,24', '4,10,18'] : ['26,14,6', '14,7,3'];
+  x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = .25; x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 1; x.fillStyle = wk ? '#b2c6cc' : '#d4c0a8'; x.fillRect(0, 0, cw, ch); x.restore();
+  x.save(); for (let i = 0; i < 26; i++) { const s = (i * 97.3) % 1, ux = ((s * cw + G.t * (8 + i % 5 * 3)) % (cw + 40)) - 20, uy = ((((i * 53.7 % 1) * ch + Math.sin(G.t * .7 + i) * 14 - G.t * (wk ? 4 : 10) * (1 + i % 3)) % ch) + ch) % ch; x.globalAlpha = .18 + .14 * Math.sin(G.t * 2 + i); x.fillStyle = wk ? (i % 4 ? '#bff4ee' : '#7fe8ff') : (i % 4 ? '#ffc890' : '#ff8a4a'); x.beginPath(); x.arc(ux, uy, i % 4 ? 1.4 : 1.1, 0, TAU); x.fill(); } x.restore(); /* 떠오르는 불티 / 수정 가루 */
+  const g = x.createRadialGradient(sx, sy, r * .38, sx, sy, r); g.addColorStop(0, `rgba(${VG[0]},0)`); g.addColorStop(.6, `rgba(${VG[0]},.24)`); g.addColorStop(1, `rgba(${VG[1]},.58)`); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
 // 굴 소리(12/6 2차 평가 '분위기'): 낮게 웅웅거리는 소리 + 가끔 멀리서 울리는 소리. 굴을 나가면 꺼져요.
 let DGA = null;
 function dgAudio(dt) { const on = dgOn() && A.ctx && !A.muted;

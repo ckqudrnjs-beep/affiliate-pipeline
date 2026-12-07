@@ -86,4 +86,4 @@ function drawHurtVignette(cw, ch) { const v = G.hurtV || 0; if (v < .01) return;
 function dropReveal(d, it) { const R = RAR[it.r], big = it.r >= 3 ? 1.8 : 1.3;
   G.fx.push({ k: 'kill', x: d.x, y: d.y, z: 18, t: 0, life: .5 + big * .1, s: big }); G.flash = Math.max(G.flash, it.r >= 3 ? .14 : .07); G.hitstop = Math.max(G.hitstop, it.r >= 3 ? .12 : .05);
   for (let i = 0; i < 14 * big; i++) { const a = Math.random() * TAU, sp = rnd(1.5, 4); G.parts.push({ k: 'spark', x: d.x, y: d.y, z: 10, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: rnd(120, 300), t: 0, life: rnd(.4, .8), c: i % 2 ? R.c : '#ffffff', s: 2.8 }); }
-  G.txt.push({ x: d.x, y: d.y, z: 2, t: 0, s: R.n + '!', c: R.c, big: 1, pop: 1 }); lootSfx(it.r); }
+  lootSfx(it.r); } /* r20: 등급 글씨('이름난!')는 떠오르는 이름 카드(5i-loot.js lootCards)가 맡음 */

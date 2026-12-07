@@ -13,7 +13,7 @@ RWORD.push({ id: 'squall', n: '돌풍 말씀', seq: ['sky', 'iron', 'sky'], w: '
 function tbCalc(P, m) { P.trng = m.trng || 0; P.tboom = m.tboom || 0; P.tdist = m.tdist || 0; P.tember = m.tember || 0; }
 const TB = { wd: null, gust: [], emb: [] };
 // 바람길 자리: 섬 둘레에서 바깥 2칸이 허공인 걷는 칸
-function tbSetup() { const W = G.Wd; TB.wd = W; TB.gust = []; TB.emb = []; if (!W || !W.fi || twOn()) return;
+function tbSetup() { const W = G.Wd; TB.wd = W; TB.gust = []; TB.emb = []; tdrLoad(); /* r19: 첫 날리기 전에 오늘 순위를 받아 둠(첫 도장에도 'N위까지 m') */ if (!W || !W.fi || twOn()) return;
   for (const k of W.fi) { if (k === W.town) continue; const s = W.islands[k];
     for (let i = 0; i < 24; i++) { const a = Math.random() * TAU, r = s.r * rnd(.7, 1.05), x2 = s.cx + Math.cos(a) * r, y2 = s.cy + Math.sin(a) * r, ux = Math.cos(a), uy = Math.sin(a);
       if (!walk(W, x2, y2) || !walk(W, x2 - ux * .8, y2 - uy * .8)) continue; let e = 0; for (let d = .5; d <= 2.2; d += .3) { const X = Math.floor(x2 + ux * d), Y = Math.floor(y2 + uy * d); if (!W.inb(X, Y) || (!W.block[W.id(X, Y)] && ground(W, x2 + ux * d, y2 + uy * d) === 0)) { e = d; break; } }
@@ -46,7 +46,7 @@ const tdrTop = () => TDR.top && TDR.top.nick && TDR.day === kstDay() ? TDR.top :
 function tdrRank(d) { const L = TDR.v; if (!L || TDR.day !== kstDay()) return 0; const n = L.filter(v => v > d).length + 1; return L.length >= 30 && n > L.length ? 0 : n; }
 function tdrHint(b) { const L = TDR.v; if (!L || TDR.day !== kstDay()) return ''; const up = L.filter(v => v > b);
   if (!up.length) return `오늘 1위 · ${b}m`; if (L.length >= 30 && up.length >= L.length) return `오늘 순위까지 +${L[L.length - 1] - b + 1}m`;
-  return `오늘 ${up.length + 1}위 · 다음까지 +${up[up.length - 1] - b + 1}m`; }
+  return `오늘 ${up.length + 1}위 · ${up.length}위까지 ${up[up.length - 1] - b + 1}m`; /* r19 '다음 목표가 숫자로': 몇 위까지 몇 m */ }
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 function tbTick(dt) { if (!G || !G.Wd) return; if (TB.wd !== G.Wd) tbSetup(); pwTick(dt); isleTick(dt);
   for (const e of TB.emb) { e.t += dt; e.tk -= dt; if (Math.random() < .5) G.parts.push({ k: 'spark', x: e.x + rnd(-.7, .7), y: e.y + rnd(-.7, .7), z: 2, vx: 0, vy: 0, vz: rnd(40, 110), t: 0, life: .5, c: pick(['#ff9a4a', '#ffd166', '#ff6a3a']), s: 2.4 });
