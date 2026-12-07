@@ -12,7 +12,7 @@ const airWrap = (v, c, W) => c - W / 2 + ((((v - (c - W / 2)) % W) + W) % W);
 function airFog() { const md = plMode(); if (!md || AIR.lo()) return; const wk = md === 'wk', [cx, cy] = iso(G.cam[0], G.cam[1]), V = view(), W = lay.cw / V.Z * 1.5, H = lay.ch / V.Z * 1.5, t = G.t;
   const col = wk ? '176,214,232' : '206,186,164';
   for (let i = 0; i < 7; i++) { const s1 = (i * .618034) % 1, s2 = (i * .414214 + .2) % 1, sp = (wk ? 7 : 10) * (.6 + (i % 3) * .3) * (i % 2 ? 1 : -1),
-      px = airWrap(s1 * 2000 + t * sp, cx, W), py = airWrap(s2 * 1500 + Math.sin(t * .11 + i) * 18, cy, H), rx = 150 + (i % 4) * 45, ry = rx * .2, a = (.14 + (i % 3) * .035) * (.75 + .25 * Math.sin(t * .3 + i * 1.7));
+      px = airWrap(s1 * 2000 + t * sp, cx, W), py = airWrap(s2 * 1500 + Math.sin(t * .11 + i) * 18, cy, H), rx = 150 + (i % 4) * 45, ry = rx * .2, a = (.25 + (i % 3) * .06) * (.75 + .25 * Math.sin(t * .3 + i * 1.7)); /* r20 '안개가 안 보임': 1.8배 */
     const g = x.createRadialGradient(0, 0, 0, 0, 0, rx); /* 옮긴 뒤 좌표(0,0) 기준 */ g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(.6, `rgba(${col},${a * .55})`); g.addColorStop(1, `rgba(${col},0)`);
     x.save(); x.fillStyle = g; x.translate(px, py); x.scale(1, ry / rx); x.beginPath(); x.arc(0, 0, rx, 0, TAU); x.fill(); x.restore(); } }
 { const f = edgeGround; edgeGround = function () { const r = f.apply(this, arguments); airFog(); return r; }; }
@@ -20,14 +20,14 @@ function airFog() { const md = plMode(); if (!md || AIR.lo()) return; const wk =
 function airProps() { const PL = plProps(); if (!PL) return; const V = view(), l = -V.ox / V.Z - 80, tp = -V.oy / V.Z - 120, r = (lay.cw - V.ox) / V.Z + 80, b = (lay.ch - V.oy) / V.Z + 80, t = G.t, lo = AIR.lo();
   x.save(); x.lineCap = 'round';
   for (const o of PL) { const [sx, sy] = iso(o.x, o.y); if (sx < l || sx > r || sy < tp || sy > b) continue; const wk = o.md === 'wk';
-    if (o.kind === 'fire') { /* 불티: 그릇에서 튀어 올라 흔들리며 식음 */ const n = lo ? 2 : 7; x.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < n; i++) { const sd = o.sd + i * 13.7, k = (t * (.45 + hsh(i, o.sd | 0) * .35) + hsh(o.sd | 0, i + 3)) % 1, hx = sx + (hsh(i + 5, o.sd | 0) - .5) * 14 + Math.sin(t * 2.3 + sd) * 7 * k, hy = sy - 30 - k * (60 + (i % 3) * 22);
-        const A = lightW(hx, hy, 6, (1 - k) * .95); if (A <= .02) continue; x.strokeStyle = wk ? `rgba(170,255,240,${A})` : k < .45 ? `rgba(255,214,120,${A})` : `rgba(255,120,40,${A})`; x.lineWidth = 1.6 - k;
+    if (o.kind === 'fire') { /* 불티: 그릇에서 튀어 올라 흔들리며 식음 */ const n = lo ? 3 : 13; x.globalCompositeOperation = 'lighter'; /* r20: 불티 거의 두 배(낮음은 3개) */
+      for (let i = 0; i < n; i++) { const sd = o.sd + i * 13.7, k = (t * (.45 + hsh(i, o.sd | 0) * .35) + hsh(o.sd | 0, i + 3)) % 1, hx = sx + (hsh(i + 5, o.sd | 0) - .5) * 14 + Math.sin(t * 2.3 + sd) * 7 * k, hy = sy - 30 - k * (80 + (i % 3) * 30);
+        const A = lightW(hx, hy, 6, (1 - k) * .95); if (A <= .02) continue; x.strokeStyle = wk ? `rgba(170,255,240,${A})` : k < .45 ? `rgba(255,214,120,${A})` : `rgba(255,120,40,${A})`; x.lineWidth = 2.4 - k * 1.2;
         x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx - Math.cos(t * 2.3 + sd) * 2, hy + 4); x.stroke(); }
       if (!lo) { /* 화로 빛 속 먼지: 빛 둘레를 느리게 떠돎(더하기 아님) */ x.globalCompositeOperation = 'source-over';
         for (let i = 0; i < 6; i++) { const a = t * (.08 + i * .015) + i * 1.9 + o.sd, d = 22 + (i * 17) % 60, mx = sx + Math.cos(a) * d, my = sy - 20 - ((t * 6 + i * 23) % 70) + Math.sin(a) * d * .3;
-          x.globalAlpha = .35 * Math.sin(((t * 6 + i * 23) % 70) / 70 * Math.PI); x.fillStyle = wk ? '#dff8ff' : '#ffe6c4'; x.beginPath(); x.arc(mx, my, 1.1, 0, TAU); x.fill(); } x.globalAlpha = 1; } }
-    else if (!lo) { /* 수정 반짝: 끝 하나에서 짧게 네 갈래 별 */ const ph = (t * .5 + hsh(o.sd | 0, 7)) % 1.6; if (ph > .35) continue; const k = Math.sin(ph / .35 * Math.PI), tip = [[0, -30], [-13, -14], [10, -15]][Math.floor(hsh(o.sd | 0, Math.floor(t * .5 / 1.6)) * 3)];
+          x.globalAlpha = .62 * Math.sin(((t * 6 + i * 23) % 70) / 70 * Math.PI); x.fillStyle = wk ? '#dff8ff' : '#ffe6c4'; x.beginPath(); x.arc(mx, my, 1.1, 0, TAU); x.fill(); } x.globalAlpha = 1; } }
+    else if (!lo) { /* 수정 반짝: 끝 하나에서 짧게 네 갈래 별 */ const ph = (t * .5 + hsh(o.sd | 0, 7)) % 1.6; if (ph > .6) continue; /* r20: 반짝이 더 자주 */ const k = Math.sin(ph / .6 * Math.PI), tip = [[0, -30], [-13, -14], [10, -15]][Math.floor(hsh(o.sd | 0, Math.floor(t * .5 / 1.6)) * 3)];
       const gx = sx + tip[0], gy = sy + tip[1], A = lightW(gx, gy, 16, k); if (A <= .02) continue; x.globalCompositeOperation = 'lighter'; x.strokeStyle = wk ? `rgba(220,255,250,${A})` : `rgba(255,244,214,${A})`; x.lineWidth = 1.3;
       const L = 4 + k * 8; x.beginPath(); x.moveTo(gx - L, gy); x.lineTo(gx + L, gy); x.moveTo(gx, gy - L); x.lineTo(gx, gy + L); x.stroke(); x.lineWidth = .9; x.beginPath(); x.moveTo(gx - L * .4, gy - L * .4); x.lineTo(gx + L * .4, gy + L * .4); x.moveTo(gx + L * .4, gy - L * .4); x.lineTo(gx - L * .4, gy + L * .4); x.stroke();
       x.fillStyle = `rgba(255,255,255,${A})`; x.beginPath(); x.arc(gx, gy, 1.6, 0, TAU); x.fill(); } }

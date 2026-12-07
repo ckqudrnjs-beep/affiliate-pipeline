@@ -4,14 +4,42 @@
    - 화면 밖에 떨어진 이름난 이상 물건은 가장자리에 등급 색 보석 화살표 ---------- */
 function lootSfx(r) { if (!A.ctx || A.muted) return; const v = .09;
   if (r <= 1) { t2(1568, .14, 'triangle', v * .7, null, 0, .2); return; }
-  if (r === 2) { t2(1047, .18, 'triangle', v, null, 0, .4); t2(1568, .32, 'triangle', v, null, .08, .5); return; }
+  if (r === 2) { t2(1047, .2, 'triangle', v * 1.4, null, 0, .4); t2(1568, .36, 'triangle', v * 1.4, null, .08, .5); t2(2093, .4, 'sine', v, null, .16, .6); t2(196, .35, 'sine', v * 1.2, 98, 0, .3); noise(.25, .05, 5000, 1.2, .05); return; } /* r20: 이름난도 더 크게 — 세 음 + 낮은 쿵 + 반짝 */
   const ch = r === 4 ? [659, 831, 988, 1319, 1661] : [784, 988, 1175, 1568, 1976];
-  ch.forEach((f, i) => t2(f, .5 + i * .06, i % 2 ? 'sine' : 'triangle', v * .9, null, i * .07, .6));
+  ch.forEach((f, i) => t2(f, .5 + i * .06, i % 2 ? 'sine' : 'triangle', v * 1.15, null, i * .07, .6)); t2(r === 4 ? 165 : 196, .5, 'sine', v * 1.4, r === 4 ? 82 : 98, 0, .3); /* r20: 낮은 쿵 */
   t2(r === 4 ? 330 : 392, 1.1, 'sine', v * .8, null, 0, .5); noise(.5, .06, 6000, 1.5, .3); }
 // 큰 빛기둥: 전해진·한 벌(드물어서 멀리서도 보이게)
-function lootPillar(d, it, sx, sy, col) { upBeam(d, it, sx, sy); /* 지금 낀 것보다 좋으면 초록·금 빛줄기(4zq-loot2.js) */ if (it.g || it.r < 3) return; const h = 460, w = 14 + Math.sin(G.t * 3) * 2;
-  const gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.55, col); gr.addColorStop(1, col);
-  x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .2 + Math.sin(G.t * 2.5) * .05; x.fillStyle = gr; x.fillRect(sx - w, sy - h, w * 2, h); x.globalAlpha = .32; x.fillRect(sx - 3, sy - h, 6, h); x.restore(); }
+/* r20 '이름난 이상이 떨어지는 순간이 조용함': 이름난 이상은 떨어지는 순간(1.4초) 굵은 빛기둥이 터졌다 가늘어지고, 땅에 빛 고리가 번지고, 물건에서 이름 카드가 떠오름.
+   그 뒤 전해진·한 벌은 예전 큰 기둥, 이름난은 중간 기둥으로 남음. 더하기 그림은 lightW 빛 예산, 그래픽 '낮음'이면 고리 한 겹만. */
+const LFL = 1.4, LCARD = 1.5;
+const lootAge = d => d.rvT == null ? 9 : G.t - d.rvT;
+function lootPillar(d, it, sx, sy, col) { upBeam(d, it, sx, sy); /* 지금 낀 것보다 좋으면 초록·금 빛줄기(4zq-loot2.js) */ if (it.g || it.r < 2) return;
+  if (d.rvT == null) { d.rvT = G.t; d.rvX = 1; if (!G.lootC) G.lootC = []; G.lootC.push(d); if (G.lootC.length > 4) G.lootC.shift(); }
+  const k = lootAge(d), lo = OPT.q === 'lo', big = it.r >= 3;
+  x.save(); x.globalCompositeOperation = 'lighter';
+  if (k < LFL) { const u = k / LFL, e = 1 - Math.pow(1 - u, 2), fade = 1 - u;
+    /* 땅 빛: 바닥에 번지는 둥근 빛 + 바깥으로 퍼지는 고리 두 겹 */
+    const R = (big ? 100 : 72) * (.35 + e * .65), A = lightW(sx, sy, R, (big ? .6 : .5) * fade);
+    if (!lo) { const g = x.createRadialGradient(0, 0, 2, 0, 0, R); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); x.save(); x.translate(sx, sy); x.scale(1, .5); x.globalAlpha = A; x.fillStyle = g; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.fill(); x.restore(); }
+    x.strokeStyle = col; for (let i = 0; i < (lo ? 1 : 2); i++) { const r2 = R * (1.05 + i * .35) * (i ? Math.min(1, u * 1.6) : 1); x.globalAlpha = Math.min(1, A * (1.4 - i * .5)); x.lineWidth = (big ? 4 : 3) * (1 - u * .6); x.beginPath(); x.ellipse(sx, sy, r2, r2 * .5, 0, 0, TAU); x.stroke(); }
+    /* 터지는 기둥: 처음엔 굵고 밝게, 점점 가늘게 */
+    const h = big ? 520 : 380, w = (big ? 24 : 17) * (1 - e * .6) + 4, B = lightW(sx, sy - h * .4, w * 2, (big ? .42 : .34) * (1 - u * .7)), gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, col); gr.addColorStop(1, col);
+    x.globalAlpha = B; x.fillStyle = gr; x.fillRect(sx - w, sy - h, w * 2, h); x.globalAlpha = Math.min(.75, B * 1.6); x.fillStyle = '#ffffff'; x.fillRect(sx - 1.5, sy - h * .7, 3, h * .7);
+    /* 위로 솟는 빛 알갱이 */ if (!lo) { x.fillStyle = col; for (let i = 0; i < 10; i++) { const a = i * 2.4 + d.x * 7, q = (u * 1.3 + i * .09) % 1, py = sy - q * h * .7, px = sx + Math.cos(a + k * 3) * (8 + i % 4 * 5) * (1 - q * .5); x.globalAlpha = Math.min(1, B * 2) * (1 - q); x.beginPath(); x.arc(px, py, 2.2, 0, TAU); x.fill(); } } }
+  if (big || k >= LFL) { const h = big ? 460 : 220, w = (big ? 14 : 8) + Math.sin(G.t * 3) * 2, a0 = big ? .2 : .14, gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.55, col); gr.addColorStop(1, col);
+    x.globalAlpha = lightW(sx, sy - h / 2, w * 2, a0 + Math.sin(G.t * 2.5) * .05); x.fillStyle = gr; x.fillRect(sx - w, sy - h, w * 2, h); x.globalAlpha = lightW(sx, sy - h / 2, 6, big ? .32 : .24); x.fillRect(sx - 3, sy - h, 6, h); }
+  x.restore(); }
+/* 떠오르는 이름 카드: 물건 바로 위에서 1.5초 동안 올라가며 또렷하게(흐려지지 않고 끝나면 바로 바닥 이름표로 바뀜) */
+const lootCardOn = d => !!(d && d.rvX && !d.got && lootAge(d) < LCARD && !TOSS.hud);
+function lootCards(LBR) { const L = G.lootC; if (!L || !L.length) return; G.lootC = L.filter(d => lootCardOn(d) && G.drops.includes(d)); const C = [];
+  for (const d of G.lootC) { const it = d.it, k = lootAge(d), [sx, sy] = iso(d.x, d.y), up = 1 - Math.pow(1 - Math.min(1, k / .9), 3), pop = k < .16 ? .55 + k / .16 * .55 : k < .3 ? 1.1 - (k - .16) / .14 * .1 : 1;
+    if (!d.cardS) { if (!it.id) it.id = true; /* 바닥 이름표처럼 이름난 이상은 떨어질 때 바로 감정 */ d.cardS = '[' + RAR[it.r].n + '] ' + itemName(it); } x.font = '900 12px system-ui'; C.push({ d, it, sx, cy: sy - 26 - up * 46, pop, w: x.measureText(d.cardS).width + 20, h: 22 }); }
+  C.sort((a, b) => b.cy - a.cy); for (let i = 0; i < C.length; i++) for (let j = 0; j < i; j++) { const a = C[i], o = C[j]; if (Math.abs(a.sx - o.sx) < (a.w + o.w) / 2 + 2 && Math.abs(a.cy - o.cy) < (a.h + o.h) / 2 + 2) a.cy = o.cy - (a.h + o.h) / 2 - 3; } /* 카드끼리 겹치면 위로 비켜 쌓기 */
+  for (const c of C) { const col = itemColor(c.it); if (LBR) LBR.push([c.sx, c.cy, c.w / 2 + 2, c.h + 4]);
+    x.save(); x.translate(c.sx, c.cy); x.scale(c.pop, c.pop); x.font = '900 12px system-ui'; x.textAlign = 'center'; const w = c.w, h = c.h;
+    x.shadowColor = col; x.shadowBlur = OPT.q === 'lo' ? 0 : 12; x.fillStyle = 'rgba(22,16,10,.94)'; rr(-w / 2, -h / 2, w, h, 6); x.fill(); x.shadowBlur = 0; x.strokeStyle = col; x.lineWidth = 2; x.stroke();
+    x.fillStyle = col; x.beginPath(); x.moveTo(-5, h / 2); x.lineTo(5, h / 2); x.lineTo(0, h / 2 + 6); x.closePath(); x.fill(); /* 물건을 가리키는 꼬리 */
+    x.fillText(c.d.cardS, 0, 4.5); x.restore(); } }
 // 화면 밖 좋은 물건 화살표
 function lootArrow(cw, ch, s) { const P = G.P; if (PANEL || G.noHud || !G.drops.length) return; const V = view();
   const M = 40 * s, onS = d => { const [ix, iy] = iso(d.x, d.y), sx = ix * V.Z + V.ox, sy = iy * V.Z + V.oy; return sx > M && sx < cw - M && sy > M && sy < ch - M ? null : [sx, sy]; };
