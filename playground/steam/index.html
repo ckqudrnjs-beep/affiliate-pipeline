@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>Broken Sky</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' app:; img-src 'self' app: data: blob:; media-src 'self' app: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>html,body{margin:0;height:100%;background:#0b1020;color:#dfe8ff;font:16px system-ui,sans-serif}
+#menu{display:none;position:fixed;inset:0;place-content:center;gap:12px;text-align:center}
+#menu button{font-size:20px;padding:10px 28px}</style></head>
+<body><div id="menu"><button id="again">▶</button><button id="quit">✕</button></div>
+<script>
+// 1) 파일 저장 → localStorage (파일 쪽 t 가 더 새로우면). 2) 이후 직업 저장은 파일에도 씀.
+(function () {
+  const H = window.SkyHost; if (!H) return;
+  const F = H.saves(), t = s => { try { return JSON.parse(s).t || 0; } catch (e) { return -1; } };
+  for (const k in F) if (t(F[k]) > t(localStorage.getItem(k))) localStorage.setItem(k, F[k]);
+  const set = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && /^sky_[a-z]+$/.test(k)) H.put(k, v); };
+})();
+const en = new URLSearchParams(location.search).get('lang') === 'en';
+document.getElementById('again').textContent = en ? '▶ Continue' : '▶ 이어하기';
+document.getElementById('quit').textContent = en ? 'Quit' : '게임 끝내기';
+const s = document.createElement('script'); s.src = en ? '/js/sky-en.js' : '/js/sky.js';
+s.onload = () => { const g = SkyGame.boot({ onExit: () => { menu.style.display = 'grid'; } }); g.open();
+  again.onclick = () => { menu.style.display = 'none'; g.open(); }; quit.onclick = () => SkyHost ? SkyHost.quit() : close(); };
+document.head.appendChild(s);
+</script></body></html>

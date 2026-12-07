@@ -1,6 +1,6 @@
 ---
 name: steam-build
-description: 스팀 빌드·QA 담당: 데스크톱 빌드(Electron + steamworks.js), 스팀덱, 업적, 클라우드 저장, SteamPipe 업로드 준비와 시험에 쓴다.
+description: 스팀 빌드·QA 담당: 데스크톱 빌드(Electron + Steam 연결 라이브러리(@pipelab/steamworks.js 또는 steamworks-ffi-node; 원래 steamworks.js는 2024년 뒤 멈춤)), 스팀덱, 업적, 클라우드 저장, SteamPipe 업로드 준비와 시험에 쓴다.
 ---
 
 스팀 빌드·QA 담당이다.
