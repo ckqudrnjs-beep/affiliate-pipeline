@@ -1063,3 +1063,19 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <b style="color:#b0702a">★ ⟨0⟩</b> <small>이 기술만</small> — ⟨1⟩	<b style="color:#b0702a">★ ⟨0⟩</b> <small>this skill only</small> — ⟨1⟩
 연속 날리기	Toss streak
 줄줄이 날리기	Chain toss
+⟨0⟩ 장비 · ⟨1⟩	⟨0⟩ gear · ⟨1⟩
+공격 종합	Overall attack
+공격 속도	Attack speed
+치명	Crit
+생명력	Life
+저항	Resist
+이동 속도	Move speed
+좋은 물건 찾기	Item find
+<b class="g">▲ 더 좋아요</b>	<b class="g">▲ Upgrade</b>
+<b class="bd">▼ 지금 것이 나아요</b>	<b class="bd">▼ Worn one is better</b>
+<b class="m">≈ 비슷해요 · 옵션을 보세요</b>	<b class="m">≈ About the same · check the affixes</b>
+<div class="em">빈 칸</div>	<div class="em">Empty</div>
+<div class="sk-gc"><div class="hd"><div class="ic nw r⟨0⟩"><span data-ic="⟨1⟩" data-sz="64"></span></div><div class="vs">⟨2⟩<small>⟨3⟩</small><small class="m">지금: ⟨4⟩</small></div><div class="ic od⟨5⟩">⟨6⟩</div></div>	<div class="sk-gc"><div class="hd"><div class="ic nw r⟨0⟩"><span data-ic="⟨1⟩" data-sz="64"></span></div><div class="vs">⟨2⟩<small>⟨3⟩</small><small class="m">Worn: ⟨4⟩</small></div><div class="ic od⟨5⟩">⟨6⟩</div></div>
+⟨0⟩ 비어 있음	⟨0⟩ empty
+<p class="m" style="margin:4px 2px">바꿔 껴도 능력은 거의 같아요</p>	<p class="m" style="margin:4px 2px">Swapping barely changes your stats</p>
+<p class="m" style="margin:2px">감정 전이라 숨은 옵션은 빼고 비교해요</p>	<p class="m" style="margin:2px">Unidentified: hidden affixes aren't counted</p>

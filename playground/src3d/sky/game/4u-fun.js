@@ -76,7 +76,7 @@ function funDodge(P) { P.ctrT = G.t + .8; }
 // ④ 연속 처치 ⑤ 싹쓸이 ⑩ 금빛 주머니 보상
 function funKill(m, fell) { if (!FUN || FUN.wd !== G.Wd) return; const P = G.P, S = FUN.st;
   if (G.t - S.t < 2.5) S.n++; else S.n = 1; S.t = G.t; if (S.n > (P.flags.stkBest || 0)) P.flags.stkBest = S.n;
-  if (FUN_STK.includes(S.n)) { const g = Math.round(m.lv * S.n * .6 * dT().gold); G.drops.push({ x: m.x, y: m.y, gold: g, t: 0 }); G.cut = { s: `${S.n}연속 처치!`, c: '#ffd166', t: 0 }; sfx('coin');
+  if (FUN_STK.includes(S.n)) { const g = Math.round(m.lv * S.n * .6 * dT().gold); G.drops.push({ x: m.x, y: m.y, gold: g, t: 0 }); annPush(`${S.n}연속 처치!`, '#ffd166', 'stk', 9); /* r17: 띠 줄(4zq-loot2.js) */ sfx('coin');
     if (S.n >= 10 && !(P.fever > G.t)) { P.fever = G.t + 8; calc(P); say('바람 폭주! 8초 동안 공격이 빨라지고 세져요', '#ffd166', 1); } }
   if (P.fb && P.fb.k === 'life') P.hp = Math.min(P.mhp, P.hp + P.mhp * .03);
   if (m.tr || m.carry) funTrKill(m);
@@ -151,8 +151,8 @@ function funDraw(o) { const [sx, sy] = iso(o.x, o.y), t = G.t; if (o.k === 'dg')
   else if (o.k === 'ev') { const on = o.cd <= 0 && !FUN.ev; x.globalAlpha = on ? 1 : .5; x.font = '900 22px system-ui'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = 'rgba(60,40,0,.8)'; const z = sy - 26 + Math.sin(t * 3) * 3; x.strokeText('★', sx, z); x.fillStyle = '#ffd166'; x.fillText('★', sx, z);
     if (on) { x.font = '800 11px system-ui'; x.strokeText(FUN_EV[o.ty][0], sx, z - 18); x.fillStyle = '#fff'; x.fillText(FUN_EV[o.ty][0], sx, z - 18); } x.globalAlpha = 1; } }
 // 화면 위 글: 연속 처치 · 놀이판 남은 시간 · 사당 힘
-function funHud(cw, ch) { if (!FUN || !funOn() || G.ci) return; const P = G.P, S = FUN.st, lines = [];
-  if (S.n >= 3 && G.t - S.t < 2.5) lines.push([`${S.n}연속`, '#ffd166', 1 - (G.t - S.t) / 2.5]);
+function funHud(cw, ch) { if (!FUN || !funOn() || G.ci || G.cut && G.cut.t > .02) return; /* r17: 큰 띠가 떠 있는 동안은 쉼(한 번에 하나) */ const P = G.P, S = FUN.st, lines = [];
+  if (S.n >= 3 && G.t - S.t < 2.5 && !annBusy()) lines.push([`${S.n}연속`, '#ffd166', 1 - (G.t - S.t) / 2.5]);
   const R = FUN.ev; if (R) lines.push([R.ty === 'hold' ? (hyp(P.x - R.o.x, P.y - R.o.y) >= 3.2 ? `${FUN_EV.hold[0]} ${Math.floor(R.n)}/${R.need}초 · 원 안으로!` : `${FUN_EV.hold[0]} ${Math.floor(R.n)}/${R.need}초`) : `${FUN_EV[R.ty][0]} ${R.n}/${R.need} · ${Math.max(0, Math.ceil(R.dur - R.t))}초`, '#ffd166', R.ty === 'hold' ? R.n / R.need : 1 - R.t / R.dur]);
   if (P.fever > G.t) lines.push(['바람 폭주', '#ffb04a', (P.fever - G.t) / 8]);
   if (P.fb && P.fb.t > G.t) lines.push([FUN_SHR[P.fb.k][3], FUN_SHR[P.fb.k][2], (P.fb.t - G.t) / 40]);

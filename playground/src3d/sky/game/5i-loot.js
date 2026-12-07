@@ -9,7 +9,7 @@ function lootSfx(r) { if (!A.ctx || A.muted) return; const v = .09;
   ch.forEach((f, i) => t2(f, .5 + i * .06, i % 2 ? 'sine' : 'triangle', v * .9, null, i * .07, .6));
   t2(r === 4 ? 330 : 392, 1.1, 'sine', v * .8, null, 0, .5); noise(.5, .06, 6000, 1.5, .3); }
 // 큰 빛기둥: 전해진·한 벌(드물어서 멀리서도 보이게)
-function lootPillar(d, it, sx, sy, col) { if (it.g || it.r < 3) return; const h = 460, w = 14 + Math.sin(G.t * 3) * 2;
+function lootPillar(d, it, sx, sy, col) { upBeam(d, it, sx, sy); /* 지금 낀 것보다 좋으면 초록·금 빛줄기(4zq-loot2.js) */ if (it.g || it.r < 3) return; const h = 460, w = 14 + Math.sin(G.t * 3) * 2;
   const gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.55, col); gr.addColorStop(1, col);
   x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .2 + Math.sin(G.t * 2.5) * .05; x.fillStyle = gr; x.fillRect(sx - w, sy - h, w * 2, h); x.globalAlpha = .32; x.fillRect(sx - 3, sy - h, 6, h); x.restore(); }
 // 화면 밖 좋은 물건 화살표

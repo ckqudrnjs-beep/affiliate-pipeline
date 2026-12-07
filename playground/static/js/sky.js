@@ -1033,7 +1033,7 @@ function update(dt) {
   if (G.slowT > 0) { G.slowT -= dt; dt *= G.slowK || .35; if (G.slowT <= 0) G.slowK = 0; } // 섬 밖으로 큰 장면: 잠깐 느리게
   const P = G.P; G.t += dt; P.play += dt; tutTick(); fnTick();
   if ((G.dck = (G.dck || 0) - dt) <= 0) { G.dck = 5; dailyCheck(); }
-  G.flash = Math.max(0, G.flash - dt); if (G.trans && (G.trans.t += dt) > 1.2) G.trans = null; cutInTick(dt); upChipTick(); codexTick(); twTick(dt); funTick(dt); if (G.cut) { const fight = G.t - (G.fightT || -9) < 1.2; if (fight && G.cut.t < .05 && !G.cut.boss) { G.cut.wait = (G.cut.wait || 0) + dt; if (G.cut.wait > 6) G.cut.t += dt; } else G.cut.t += dt; if (G.cut.t > 1.3) G.cut = null; } // 싸우는 중엔 큰 알림 띠를 싸움이 끝날 때까지 미룬다(최대 6초, 2026-12-06)
+  G.flash = Math.max(0, G.flash - dt); if (G.trans && (G.trans.t += dt) > 1.2) G.trans = null; cutInTick(dt); upChipTick(); codexTick(); twTick(dt); funTick(dt); if (G.cut) { const fight = G.t - (G.fightT || -9) < 1.2; if (fight && G.cut.t < .05 && !G.cut.boss) { G.cut.wait = (G.cut.wait || 0) + dt; if (G.cut.wait > (G.cut.q ? .8 : 6)) G.cut.t += dt; } else G.cut.t += dt; if (G.cut.t > 1.3) G.cut = null; } // 싸우는 중엔 큰 알림 띠를 싸움이 끝날 때까지 미룬다(최대 6초, 2026-12-06)
   for (const p of G.parts) { p.t += dt * (G.hitstop > 0 ? .25 : 1); }
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
   for (const p of G.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= (p.k === 'puff' || p.k === 'leaf' ? 260 : 700) * dt; if (p.z < 0) { p.z = 0; p.vz *= -.3; p.vx *= .6; p.vy *= .6; } const f = p.k === 'puff' || p.k === 'leaf' ? Math.exp(-dt * 3) : Math.exp(-dt * 1.5); p.vx *= f; p.vy *= f; }
@@ -1213,7 +1213,7 @@ function pickUp(d) {
   if (asellOk(P, d.it)) { const g = priceOf(d.it); P.gold += g; d.got = 1; sfx('coin'); G.txt.push({ x: d.x, y: d.y, z: 1, t: 0, s: '+' + g + 'G', c: '#ffd166', small: 1 }); return; }
   if (!addInv(d.it)) { d.nomag = 1; if (!d.warn) { d.warn = 1; say(P.inv.length >= INV_MAX ? '가방 칸이 다 찼어요(60칸). 팔거나 분해하거나 창고에 넣어 주세요' : '너무 무거워서 더 못 들어요. 팔거나 분해하거나 창고에 넣어 주세요', '#ff9a8a', 1); } return; }
   d.got = 1; sfx('pick'); ribbonAdd(d.it); if (!d.it.g) { d.it.nw = 1; upNote(d.it); if (cxSeeUniq(P, d.it)) { G.txt.push({ x: P.x, y: P.y, z: 2.2, t: 0, s: '📖 이름난 장비 +1', c: '#ffe08a', small: 1 }); calc(P); } } if (d.it.g === 'plank') say('다리 널빤지 ' + count('plank') + '/6', '#ffe08a', 1);
-  else if (!d.it.g && d.it.r >= 2) say(RAR[d.it.r].n + ' 장비! ' + itemName(d.it), RAR[d.it.r].c);
+  else if (!d.it.g && d.it.r >= 2) lootAnn(d.it); /* r17: 큰 띠 줄에 세워 하나씩(4zq-loot2.js) */
 }
 // 가방: 같은 물건은 한 칸에 묶고(개수 표시), 무게는 개수만큼 더해짐. 무게가 들 수 있는 양을 넘으면 걸음이 느려지고, 1.5배를 넘으면 더 못 주움.
 const INV_N = 40, INV_MAX = 60;
@@ -2301,6 +2301,8 @@ function cutInTick(dt) {
 function gearRate(Q) { const d = Q.dmg, avg = (d[0] + d[1] + d[2] + d[3]) / 4;
   const off = avg * (1 + Q.dmgp / 100) * Q.aspd * (1 + Math.min(60, Q.crit) / 100), def = Q.mhp * (1 + Q.ac / 60) * (1 + (Q.res || 0) / 200);
   return off * Math.sqrt(def); }
+/* r17: 바람 폭주·사당 힘(funMods)은 G.P에만 붙어서, 비교할 땐 양쪽 다 버프 없는 복사본으로 잰다(폭주 중 ▲가 틀리던 것) */
+function gearBase(P) { const Q = { ...P, hp: null, wind: null }; calc(Q); return Q; }
 function gearTry(P, it) { const s = slotFor(P, it), Q = { ...P, eq: { ...P.eq, [s]: it }, hp: null, wind: null }; calc(Q); return Q; }
 let UPC = new Map(), UPS = ''; // 계산 기억(입은 장비·레벨·직업이 바뀌면 비움)
 // 1 = 지금 낀 것보다 좋음 · -1 = 못 낌 · 0 = 그 밖
@@ -2308,16 +2310,16 @@ function gearUp(P, it) { if (!it || it.g || !BASE[it.b]) return 0; if (canWear(P
   const sig = P.cls + P.lv + Object.keys(P.eq).map(q => q + (P.eq[q] ? P.eq[q].uid + '.' + P.eq[q].en : '')).join() + JSON.stringify(P.sp) + (P.board ? P.board.length : 0); if (sig !== UPS) { UPS = sig; UPC.clear(); }
   const k = it.uid + '.' + (it.en || 0) + (it.id ? 'i' : ''); if (UPC.has(k)) return UPC.get(k);
   const s = slotFor(P, it), cur = P.eq[s]; let v = 0;
-  if (BASE[it.b].s === 'sail') v = 0; else if (!cur) v = 1; else { const a = gearRate(gearTry(P, it)), b = gearRate(P); v = a > b * 1.01 ? 1 : 0; }
+  if (BASE[it.b].s === 'sail') v = 0; else if (!cur) v = 1; else { const a = gearRate(gearTry(P, it)), b = gearRate(gearBase(P)); v = a > b * 1.01 ? 1 : 0; }
   UPC.set(k, v); return v; }
 // 바꿔 끼면 무엇이 달라지는지 한 줄
-function gearDiff(P, it) { if (!it || it.g || canWear(P, it)) return ''; const Q = gearTry(P, it), L = [];
+function gearDiff(P, it) { if (!it || it.g || canWear(P, it)) return ''; const Q = gearTry(P, it), L = []; P = gearBase(P);
   const pct = (a, b) => b ? Math.round((a / b - 1) * 100) : 0, dA = gearRate({ ...Q, mhp: 1, ac: 0, res: 0 }), dB = gearRate({ ...P, mhp: 1, ac: 0, res: 0 });
   const add = (n, v, u) => { if (v) L.push(`<b style="color:${v > 0 ? '#2e8a3e' : '#c84a3a'}">${n} ${v > 0 ? '+' : ''}${v}${u || ''}</b>`); };
   add('공격', pct(dA, dB), '%'); add('체력', Q.mhp - P.mhp); add('방어', Q.ac - P.ac); add('바람', Q.mwind - P.mwind);
   return L.length ? '<p style="font-size:12.5px;margin:2px 4px 4px">바꿔 끼면: ' + L.join(' · ') + '</p>' : '<p class="m" style="font-size:12px;margin:2px 4px 4px">바꿔 껴도 능력은 거의 같아요</p>'; }
 // 12/7 r6 '바닥에서 바로 비교': 바닥 이름표 ▲ 뒤에 가장 크게 오르는 것 하나(공격 %·체력·방어)
-function gearGain(P, it) { const Q = gearTry(P, it), z = { mhp: 1, ac: 0, res: 0 }, dA = gearRate({ ...Q, ...z }), dB = gearRate({ ...P, ...z }), a = dB ? Math.round((dA / dB - 1) * 100) : 0;
+function gearGain(P, it) { const Q = gearTry(P, it); P = gearBase(P); const z = { mhp: 1, ac: 0, res: 0 }, dA = gearRate({ ...Q, ...z }), dB = gearRate({ ...P, ...z }), a = dB ? Math.round((dA / dB - 1) * 100) : 0;
   if (a > 0) return `공격 +${a}%`; if (Q.mhp > P.mhp) return `체력 +${Q.mhp - P.mhp}`; if (Q.ac > P.ac) return `방어 +${Q.ac - P.ac}`; return ''; }
 // 가방 정리: 장비는 부위 순서 → 등급 높은 것 → 레벨 높은 것, 재료·물약은 뒤로
 const SLOT_ORD = Object.fromEntries(SLOTS.map(([s], i) => [s === 'ring1' ? 'ring' : s, i]));
@@ -2666,7 +2668,7 @@ function funDodge(P) { P.ctrT = G.t + .8; }
 // ④ 연속 처치 ⑤ 싹쓸이 ⑩ 금빛 주머니 보상
 function funKill(m, fell) { if (!FUN || FUN.wd !== G.Wd) return; const P = G.P, S = FUN.st;
   if (G.t - S.t < 2.5) S.n++; else S.n = 1; S.t = G.t; if (S.n > (P.flags.stkBest || 0)) P.flags.stkBest = S.n;
-  if (FUN_STK.includes(S.n)) { const g = Math.round(m.lv * S.n * .6 * dT().gold); G.drops.push({ x: m.x, y: m.y, gold: g, t: 0 }); G.cut = { s: `${S.n}연속 처치!`, c: '#ffd166', t: 0 }; sfx('coin');
+  if (FUN_STK.includes(S.n)) { const g = Math.round(m.lv * S.n * .6 * dT().gold); G.drops.push({ x: m.x, y: m.y, gold: g, t: 0 }); annPush(`${S.n}연속 처치!`, '#ffd166', 'stk', 9); /* r17: 띠 줄(4zq-loot2.js) */ sfx('coin');
     if (S.n >= 10 && !(P.fever > G.t)) { P.fever = G.t + 8; calc(P); say('바람 폭주! 8초 동안 공격이 빨라지고 세져요', '#ffd166', 1); } }
   if (P.fb && P.fb.k === 'life') P.hp = Math.min(P.mhp, P.hp + P.mhp * .03);
   if (m.tr || m.carry) funTrKill(m);
@@ -2741,8 +2743,8 @@ function funDraw(o) { const [sx, sy] = iso(o.x, o.y), t = G.t; if (o.k === 'dg')
   else if (o.k === 'ev') { const on = o.cd <= 0 && !FUN.ev; x.globalAlpha = on ? 1 : .5; x.font = '900 22px system-ui'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = 'rgba(60,40,0,.8)'; const z = sy - 26 + Math.sin(t * 3) * 3; x.strokeText('★', sx, z); x.fillStyle = '#ffd166'; x.fillText('★', sx, z);
     if (on) { x.font = '800 11px system-ui'; x.strokeText(FUN_EV[o.ty][0], sx, z - 18); x.fillStyle = '#fff'; x.fillText(FUN_EV[o.ty][0], sx, z - 18); } x.globalAlpha = 1; } }
 // 화면 위 글: 연속 처치 · 놀이판 남은 시간 · 사당 힘
-function funHud(cw, ch) { if (!FUN || !funOn() || G.ci) return; const P = G.P, S = FUN.st, lines = [];
-  if (S.n >= 3 && G.t - S.t < 2.5) lines.push([`${S.n}연속`, '#ffd166', 1 - (G.t - S.t) / 2.5]);
+function funHud(cw, ch) { if (!FUN || !funOn() || G.ci || G.cut && G.cut.t > .02) return; /* r17: 큰 띠가 떠 있는 동안은 쉼(한 번에 하나) */ const P = G.P, S = FUN.st, lines = [];
+  if (S.n >= 3 && G.t - S.t < 2.5 && !annBusy()) lines.push([`${S.n}연속`, '#ffd166', 1 - (G.t - S.t) / 2.5]);
   const R = FUN.ev; if (R) lines.push([R.ty === 'hold' ? (hyp(P.x - R.o.x, P.y - R.o.y) >= 3.2 ? `${FUN_EV.hold[0]} ${Math.floor(R.n)}/${R.need}초 · 원 안으로!` : `${FUN_EV.hold[0]} ${Math.floor(R.n)}/${R.need}초`) : `${FUN_EV[R.ty][0]} ${R.n}/${R.need} · ${Math.max(0, Math.ceil(R.dur - R.t))}초`, '#ffd166', R.ty === 'hold' ? R.n / R.need : 1 - R.t / R.dur]);
   if (P.fever > G.t) lines.push(['바람 폭주', '#ffb04a', (P.fever - G.t) / 8]);
   if (P.fb && P.fb.t > G.t) lines.push([FUN_SHR[P.fb.k][3], FUN_SHR[P.fb.k][2], (P.fb.t - G.t) / 40]);
@@ -4788,6 +4790,78 @@ function heroRing(P, sx, sy) { const c = CLSC[P.cls] || '#ffffff', pu = Math.sin
   const la = lightW(sx, sy, 60, .28 + pu * .08); if (la > .02) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = la; x.lineWidth = 6; x.strokeStyle = c; x.beginPath(); x.ellipse(sx, sy, 27 + pu * 1.5, 13.5 + pu * .75, 0, 0, TAU); x.stroke(); }
   x.restore(); }
 
+/* ---------- r17 전리품 6.5 → (12/7 sky-loot)
+   1) 알림 줄: 'N연속 처치!' 띠·이름난 장비 알림·연속 글씨가 겹치지 않게 한 줄로 세워 하나씩 짧게(ANQ)
+   2) 바닥에 지금 낀 것보다 좋은 장비 → 초록·금빛 꼬인 빛줄기(등급 빛기둥과 다른 모양) + 짧은 '띵-딩'
+   3) 가방에서 고른 장비 ↔ 지금 낀 것 비교 칸: 큰 그림 둘 + 능력마다 초록(+)/빨강(-)
+   4) 가방 칸 그림: 테두리 빛으로 얇은 무기도 보이게, 칸을 꽉 채우게, 등급 테두리 또렷하게 ---------- */
+const ANQ = [];
+/* 같은 종류(k)는 새 것으로 바꾼다(연속 20 → 30이면 30만). 물건은 등급 높은 것이 이긴다 */
+function annPush(s, c, k, p) { const i = ANQ.findIndex(a => a.k === k); if (i >= 0) { if (ANQ[i].p > p) return; ANQ.splice(i, 1); } ANQ.push({ s, c, k, p }); }
+/* 큰 띠가 화면에 보이는 동안(또는 줄에 기다리는 것이 있으면) 다른 위 글씨는 쉰다 */
+function annBusy() { return !!(G && G.cut && !G.ci && G.cut.t > .02) || ANQ.length > 0; }
+function annTick(dt) { if (!G) return;
+  if (G.cut && G.cut.q && G.cut.t > .05) G.cut.t += dt * .25; /* 줄 선 띠는 조금 더 짧게(약 1초) */
+  if (G.cut && !G.ci && G.cut.t > .02) for (const m of G.msg) m.t = Math.max(0, m.t - dt); /* 띠가 떠 있는 동안 알림 시간은 멈춤(띠가 끝나면 이어서) */
+  if (G.cut || G.ci || G.trans || !ANQ.length) return; ANQ.sort((a, b) => b.p - a.p); const a = ANQ.shift(); G.cut = { s: a.s, c: a.c, t: 0, q: 1 }; }
+/* 이름난 이상 장비를 주웠을 때(4-play.js) */
+function lootAnn(it) { annPush(`${RAR[it.r].n} 장비 · ${itemName(it)}`, RAR[it.r].c, 'loot', it.r); }
+{ const f = funTick; funTick = function (dt) { annTick(dt); return f.apply(this, arguments); }; }
+{ const f = msgDraw; msgDraw = function () { if (G && G.cut && !G.ci && G.cut.t > .02) return 0; return f.apply(this, arguments); }; }
+
+/* ---------- 2) 더 좋은 장비 빛줄기 ---------- */
+let UPSFX = -9;
+function upSfx() { if (!A.ctx || A.muted || G.t - UPSFX < .5) return; UPSFX = G.t; const v = .07; t2(988, .09, 'square', v * .45, null, 0, .1); t2(1319, .16, 'triangle', v, null, .07, .25); t2(1760, .2, 'sine', v * .6, null, .14, .3); }
+function upBeam(d, it, sx, sy) { if (it.g || !(it.r >= 1) || d.got) return; const P = G.P;
+  if (d.upN == null || G.t > d.upN) { d.up = gearUp(P, it) === 1 ? 1 : 0; d.upN = G.t + .8; } if (!d.up) return;
+  if (!d.upS) { d.upS = 1; upSfx(); }
+  const h = 128, t = G.t, k = Math.min(1, (d.t || 0) * 3 + .3);
+  x.save(); x.lineCap = 'round';
+  /* 바닥 고리: 초록 + 금빛 두 겹 */
+  x.globalAlpha = .85 * k; x.strokeStyle = '#7dff8a'; x.lineWidth = 2.5; x.beginPath(); x.ellipse(sx, sy, 22, 11, 0, 0, TAU); x.stroke();
+  x.strokeStyle = '#ffd84a'; x.lineWidth = 1.5; x.beginPath(); x.ellipse(sx, sy, 26 + Math.sin(t * 5) * 2, 13, 0, 0, TAU); x.stroke();
+  /* 꼬인 두 줄(초록·금) — 위로 갈수록 흐려짐 */
+  for (const [c, ph, lw] of [['rgba(16,40,12,.55)', 0, 6], ['rgba(40,30,6,.55)', Math.PI, 6], ['#62e87a', 0, 3.5], ['#ffd24a', Math.PI, 3.5]]) { x.strokeStyle = c; x.lineWidth = lw; x.beginPath(); /* 어두운 밑줄 먼저 → 풀밭 위에서도 보이게 */
+    for (let i = 0; i <= 24; i++) { const u = i / 24, yy = sy - 6 - u * h, xx = sx + Math.sin(u * 9 - t * 6 + ph) * (9 - u * 4); if (!i) x.moveTo(xx, yy); else x.lineTo(xx, yy); }
+    x.globalAlpha = .9 * k; x.stroke(); }
+  /* 위로 오르는 ▲ 셋 */
+  for (let i = 0; i < 3; i++) { const u = ((t * .9 + i / 3) % 1), yy = sy - 18 - u * h * .9, a = Math.sin(u * Math.PI); x.globalAlpha = a * k; x.fillStyle = i % 2 ? '#ffe066' : '#8dff9a'; x.strokeStyle = 'rgba(20,50,20,.8)'; x.lineWidth = 1.2;
+    x.beginPath(); x.moveTo(sx, yy - 6); x.lineTo(sx + 6, yy + 3); x.lineTo(sx - 6, yy + 3); x.closePath(); x.fill(); x.stroke(); }
+  /* 가운데 빛(빛 예산 안에서) */
+  const la = lightW(sx, sy - h * .45, 40, .22 * k); if (la > 0) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = la; const g = x.createLinearGradient(0, sy - h, 0, sy); g.addColorStop(0, 'rgba(120,255,140,0)'); g.addColorStop(.6, 'rgba(160,255,120,.8)'); g.addColorStop(1, 'rgba(255,220,90,.9)'); x.fillStyle = g; x.fillRect(sx - 5, sy - h, 10, h); }
+  x.restore(); x.globalAlpha = 1; }
+
+/* ---------- 3) 가방 비교 칸 ---------- */
+function gearCmpHtml(P, it, key) { if (!it || it.g || canWear(P, it)) return ''; const s = slotFor(P, it), cur = P.eq[s], Q = gearTry(P, it); P = gearBase(P); const z = { mhp: 1, ac: 0, res: 0 };
+  const f1 = v => Math.round(v * 10) / 10, oA = gearRate({ ...P, ...z }), oB = gearRate({ ...Q, ...z }), avg = d => (d[0] + d[1]) / 2, pc = (a, b) => b ? Math.round((a / b - 1) * 100) : 0, R = [];
+  const row = (n, a, b, dv, u) => { if (!dv) return; R.push(`<div class="r"><span>${n}</span><span class="v">${a === '' ? '' : `${a} → <b>${b}</b>`}</span><span class="${dv > 0 ? 'g' : 'bd'}">${dv > 0 ? '▲ +' : '▼ '}${dv}${u || ''}</span></div>`); };
+  row('공격 종합', '', '', pc(oB, oA), '%');
+  row('피해', `${P.dmg[0]}~${P.dmg[1]}`, `${Q.dmg[0]}~${Q.dmg[1]}`, pc(avg(Q.dmg), avg(P.dmg)), '%');
+  row('공격 속도', '', '', pc(Q.aspd, P.aspd), '%'); row('치명', `${f1(P.crit)}%`, `${f1(Q.crit)}%`, f1(Q.crit - P.crit), '%');
+  row('생명력', P.mhp, Q.mhp, Q.mhp - P.mhp); row('방어', P.ac, Q.ac, Q.ac - P.ac); row('저항', P.res || 0, Q.res || 0, (Q.res || 0) - (P.res || 0)); row('바람', P.mwind, Q.mwind, Q.mwind - P.mwind);
+  row('이동 속도', '', '', pc(Q.move, P.move), '%'); row('좋은 물건 찾기', `${f1(P.find || 0)}%`, `${f1(Q.find || 0)}%`, f1((Q.find || 0) - (P.find || 0)), '%');
+  const up = gearUp(P, it) === 1, dn = !up && R.length && R.every(r => r.includes('class="bd"')), vd = up ? '<b class="g">▲ 더 좋아요</b>' : dn ? '<b class="bd">▼ 지금 것이 나아요</b>' : '<b class="m">≈ 비슷해요 · 옵션을 보세요</b>';
+  const old = cur ? `<span data-ic="e${s}" data-sz="44"></span>` : `<div class="em">빈 칸</div>`;
+  return `<div class="sk-gc"><div class="hd"><div class="ic nw r${it.r}"><span data-ic="${key}" data-sz="64"></span></div><div class="vs">${vd}<small>${esc(itemName(it))}</small><small class="m">지금: ${cur ? esc(itemName(cur)) : `${SLOTN[s]} 비어 있음`}</small></div><div class="ic od${cur ? ' r' + cur.r : ''}">${old}</div></div>`
+    + (R.length ? `<div class="rs">${R.join('')}</div>` : '<p class="m" style="margin:4px 2px">바꿔 껴도 능력은 거의 같아요</p>') + (!it.id ? '<p class="m" style="margin:2px">감정 전이라 숨은 옵션은 빼고 비교해요</p>' : '') + '</div>'; }
+
+/* ---------- 4) 칸 그림 또렷하게 + 비교 칸 모양 ---------- */
+const LOOTCSS = '.sk-c canvas{width:94%;height:94%;filter:drop-shadow(0 0 1px rgba(255,238,205,.95)) drop-shadow(0 1px 1.5px rgba(0,0,0,.8)) brightness(1.12) saturate(1.1)}'
+  + '.sk-c{background:radial-gradient(circle at 50% 42%,#5a4a38 0,#2a2018 62%,#16110c 100%)}.sk-c:not(.r1):not(.r2):not(.r3):not(.r4):has(canvas){background:radial-gradient(circle at 50% 42%,#6a5a46 0,#30261c 64%,#16110c 100%)}'
+  + '.sk-c.r1{border:2px solid #5aa0ff;background:radial-gradient(circle at 50% 42%,#3a6aa8 0,#17304e 62%,#0c1626 100%)}'
+  + '.sk-c.r2{border:2px solid #ffc81a;background:radial-gradient(circle at 50% 42%,#8a6a1c 0,#3a2c0c 62%,#1a1206 100%)}'
+  + '.sk-c.r3{border:2px solid #ff8a3a;background:radial-gradient(circle at 50% 42%,#8a4418 0,#3a1a08 62%,#1a0a04 100%)}'
+  + '.sk-c.r4{border:2px solid #4ee070;background:radial-gradient(circle at 50% 42%,#22803e 0,#0e3a1c 62%,#06180c 100%)}'
+  + '.sk-c:has(canvas)>b{display:none}.sk-c>b{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;opacity:.75}'
+  + '.sk-gc{border:1.5px solid #8a6a3a;border-radius:8px;background:linear-gradient(rgba(0,0,0,.32),rgba(0,0,0,.2));padding:6px 8px;margin:4px 0 6px;font-size:12px;line-height:1.35}'
+  + '.sk-gc .hd{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center}.sk-gc .ic{border-radius:8px;border:2px solid #6a5238;background:radial-gradient(circle at 50% 42%,#6a5a46,#1e1710);display:flex;align-items:center;justify-content:center}'
+  + '.sk-gc .ic.nw{width:72px;height:72px}.sk-gc .ic.od{width:50px;height:50px;opacity:.92}.sk-gc .ic canvas{filter:drop-shadow(0 0 1px rgba(255,238,205,.95)) brightness(1.12)}'
+  + '.sk-gc .ic.r1{border-color:#5aa0ff}.sk-gc .ic.r2{border-color:#ffc81a}.sk-gc .ic.r3{border-color:#ff8a3a}.sk-gc .ic.r4{border-color:#4ee070}.sk-gc .em{font-size:10.5px;color:#a8906a}'
+  + '.sk-gc .vs{display:flex;flex-direction:column;gap:1px;min-width:0}.sk-gc .vs>b{font-size:14px}.sk-gc .vs small{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f0dcb4}.sk-gc .vs small.m{color:#a8906a}'
+  + '.sk-gc .rs{display:grid;grid-template-columns:1fr 1fr;gap:1px 10px;margin-top:5px}.sk-gc .r{display:flex;gap:6px;align-items:baseline;border-bottom:1px dashed rgba(200,170,120,.18);padding:1px 0}.sk-gc .r>span:first-child{flex:1;color:#d8c4a0;white-space:nowrap}.sk-gc .r .v{color:#a8906a;font-size:11px;white-space:nowrap}.sk-gc .r .v b{color:#f0dcb4}'
+  + '.sk-gc .g{color:#7be08a;font-weight:800;white-space:nowrap}.sk-gc .bd{color:#ff8a7a;font-weight:800;white-space:nowrap}.sk-gc .m{color:#a8906a}'
+  + '@media (max-height:560px){.sk-gc{padding:4px 6px;margin:2px 0 4px;font-size:11px}.sk-gc .ic.nw{width:60px;height:60px}.sk-gc .ic.od{width:42px;height:42px}.sk-gc .rs{grid-template-columns:1fr}.sk-gc .vs>b{font-size:13px}}';
+
 /* ---------- 곳마다 제 모습 (12/7 r17 '주간 굴·어둠 굴이 보랏빛 칠한 섬일 뿐', '7장 바닥이 형광 옥빛 판', '번개 정령 20단계가 납작한 만화 해') ----------
    1) 어둠 굴·이번 주 굴 바닥: 섬 윗면(islandTop 캐시)에 풀 대신 돌판을 그린다. 칸마다 큰 판 하나 또는 작은 판 넷, 판마다 빛깔·모서리 빛·금.
       보통 굴 = 따뜻한 갈색 돌판 + 이끼 + 가장자리 화로(주황 불빛). 이번 주 굴 = 푸른 슬레이트 깨진 판 + 빛나는 옥빛 금 + 가장자리 수정(청록 빛).
@@ -6017,7 +6091,7 @@ function lootSfx(r) { if (!A.ctx || A.muted) return; const v = .09;
   ch.forEach((f, i) => t2(f, .5 + i * .06, i % 2 ? 'sine' : 'triangle', v * .9, null, i * .07, .6));
   t2(r === 4 ? 330 : 392, 1.1, 'sine', v * .8, null, 0, .5); noise(.5, .06, 6000, 1.5, .3); }
 // 큰 빛기둥: 전해진·한 벌(드물어서 멀리서도 보이게)
-function lootPillar(d, it, sx, sy, col) { if (it.g || it.r < 3) return; const h = 460, w = 14 + Math.sin(G.t * 3) * 2;
+function lootPillar(d, it, sx, sy, col) { upBeam(d, it, sx, sy); /* 지금 낀 것보다 좋으면 초록·금 빛줄기(4zq-loot2.js) */ if (it.g || it.r < 3) return; const h = 460, w = 14 + Math.sin(G.t * 3) * 2;
   const gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.55, col); gr.addColorStop(1, col);
   x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .2 + Math.sin(G.t * 2.5) * .05; x.fillStyle = gr; x.fillRect(sx - w, sy - h, w * 2, h); x.globalAlpha = .32; x.fillRect(sx - 3, sy - h, 6, h); x.restore(); }
 // 화면 밖 좋은 물건 화살표
@@ -6257,7 +6331,7 @@ function css() {
     + '.sk-c u{position:absolute;left:4px;right:4px;bottom:3px;height:3px;border-radius:2px;background:#d8c8e8;overflow:hidden;text-decoration:none}.sk-c u b{display:block;height:100%;background:#9a6ae8}.sk-c em{position:absolute;right:2px;top:0;font-style:normal;font-size:11px;color:#9a6ae8;text-shadow:0 0 3px #fff}'
     + '.sk-cxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:5px}.sk-cx{position:relative;background:#fffaf0;border:2px solid #d8c8a8;border-radius:10px;padding:4px 6px;font-size:11.5px;line-height:1.25}.sk-cx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sk-cx i{font-style:normal;color:#8a7458;font-size:10.5px}.sk-cx s{position:absolute;right:4px;top:2px;text-decoration:none;color:#d8a020;font-size:11px}.sk-cx.no{opacity:.45}.sk-cx.me{border-color:#3a7fa8}.sk-tr{align-self:stretch;width:100%;box-sizing:border-box;padding:0 2px;display:flex;gap:4px;justify-content:center;margin:3px 0}.sk-tn{position:relative;flex:1;min-width:0;background:#fffaf0;border:2px solid #d8c8a8;border-radius:10px;padding:3px 4px;font-size:11px;line-height:1.2;text-align:center;cursor:pointer}.sk-tn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}.sk-tn i{font-style:normal;color:#8a7458;font-size:10.5px}.sk-tn.on{border-color:#3a7fa8;box-shadow:0 0 0 2px #7fd1ff}.sk-tn.lk{opacity:.5}.sk-tn.mx{background:#fff1c4;border-color:#d8a83a}.sk-tn.cap b{white-space:normal}.sk-tn.cap{margin:5px 2px 2px;background:#fff3da;border-color:#e0b060}.sk-tn.cap.mx{background:linear-gradient(#ffe9a8,#ffd166);border-color:#b0802a}.sk-c .lk{position:absolute;left:1px;top:-1px;font-size:10px;text-decoration:none;z-index:1}.sk-c .ua{position:absolute;right:1px;bottom:0;font-size:12px;font-weight:900;color:#1f9a36;text-decoration:none;z-index:1;text-shadow:0 0 3px #fff,0 0 3px #fff}.sk-c.nw>canvas{opacity:.38;filter:grayscale(.7)}.sk-c .nd{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#ff5a4a;box-shadow:0 0 0 1.5px #fff;z-index:1}.sk-c.sv{border-color:#d0402a;box-shadow:0 0 0 2px #d0402a}.sk-c.sv::after{content:"✓";position:absolute;right:2px;top:-1px;font-size:13px;font-weight:900;color:#fff;background:#d0402a;border-radius:0 7px 0 7px;padding:0 3px;z-index:1}.sk-c.no{opacity:.35}'
     + '.sk-tame{height:7px;border-radius:4px;background:#e6dcf4;overflow:hidden;margin:3px 0}.sk-tame b{display:block;height:100%;background:linear-gradient(90deg,#b49aff,#7a4ae8)}';
-  st.textContent += RPGCSS + RPGART;
+  st.textContent += RPGCSS + RPGART + LOOTCSS;
   st.textContent += SK3CSS; /* 셋째 스킬: 휴대폰 스킬 창 갈래 칸을 두 줄로(스킬 | 트리 칸) */
   document.head.appendChild(st);
 }
@@ -6384,7 +6458,7 @@ function openPanel(k, arg) { PANEL = k; panel.hidden = false; SEL = arg != null 
 function iconCanvas(it, s) { const c = document.createElement('canvas'), d = Math.min(2, window.devicePixelRatio || 1); c.width = c.height = s * d; const g = c.getContext('2d'); g.scale(d, d); drawIcon(it, 0, 0, s, g); return c; }
 function tameBar(it) { if (!it || it.g || !it.hid || !it.id) return ''; return it.tame >= TAME_N ? '<em>✦</em>' : `<u><b style="width:${Math.round((it.tame || 0) / TAME_N * 100)}%"></b></u>`; }
 function cell(it, k, extra) { const up = it && !it.g && k[0] !== 'e' && G && G.P && !SALV ? gearUp(G.P, it) : 0, r = (it && !it.g ? ' r' + it.r : '') + (up === 1 ? ' up' : up === -1 ? ' nw' : ''), sv = SALV && PANEL === 'inv' && k[0] === 'i' && it ? (SALV.has(it.uid) ? ' sv' : salvOk(it) ? '' : ' no') : ''; return `<div class="sk-c${r}${it && it.st === -1 && it.id ? ' cu' : ''}${SEL === k && !sv ? ' on' : ''}${sv}" data-c="${k}">${extra || ''}${it && it.lk ? '<s class="lk">🔒</s>' : ''}${up === 1 ? '<s class="ua">▲</s>' : ''}${it && it.nw && k[0] === 'i' ? '<s class="nd"></s>' : ''}${it ? '<span data-ic="' + k + '"></span>' : ''}${tameBar(it)}${it && it.n > 1 ? '<i>' + it.n + '</i>' : it && it.en ? '<i>+' + it.en + '</i>' : ''}</div>`; }
-function fillIcons(map) { panel.querySelectorAll('[data-ic]').forEach(el => { const it = map(el.dataset.ic); if (it) el.replaceWith(iconCanvas(it, 40)); }); }
+function fillIcons(map) { panel.querySelectorAll('[data-ic]').forEach(el => { const it = map(el.dataset.ic); if (!it) return; const sz = +el.dataset.sz || 48, c = iconCanvas(it, sz); if (el.dataset.sz) c.style.width = c.style.height = sz + 'px'; el.replaceWith(c); }); }
 function itemCard(it, P, cmp) {
   if (!it) return ''; const b = it.g ? null : BASE[it.b], L = [];
   L.push(`<div class="n" style="color:${it.g ? '#5a3e22' : shade(itemColor(it))}">${esc(itemName(it))}</div>`);
@@ -6431,7 +6505,7 @@ function render(arg) {
     else if (it) { const cmp = si >= 0 && !it.g ? P.eq[slotFor(P, it)] : null; let acts = '';
       if (si >= 0) { if (it.g === 'pot' || it.g === 'wpot') acts += `<button class="sk-b g" data-a="use">마시기</button>`; if (!it.g) { const why = wearWhy(P, it); acts += `<button class="sk-b p" data-a="eq" ${why ? 'disabled' : ''}>${eqVerb(BASE[it.b].s)}</button>`; acts += runeActs(P, it); if (why) acts += `<p style="color:#c84a3a;font-size:12px;font-weight:700;margin:2px 4px;width:100%">${esc(why)}</p>`; } if (it.g === 'look') acts += '<p class="m" style="font-size:11.5px">감정 안 된 장비를 고른 뒤 「쪽지로 감정」</p>'; if (!it.g && !it.id && count('look')) acts += `<button class="sk-b" data-a="lookit">쪽지로 감정</button>`; if (it.g === 'pure' || !it.g && it.st === -1 && count('pure')) acts += ''; if (it.lk) {} else if (SHOP) acts += `<button class="sk-b" data-a="sell">팔기 ${priceOf(it)}G</button>`; else acts += DSURE === it ? `<button class="sk-b" data-a="drop" style="color:#c84a3a;border-color:#c84a3a">내려놓을까요?${it.n > 1 ? ' (×' + it.n + ' 모두)' : ''} 한 번 더 누르세요</button>` : `<button class="sk-b" data-a="drop" style="margin-left:10px">내려놓기</button>`; if (!it.g) acts += `<button class="sk-b" data-a="lock">${it.lk ? '🔓 잠금 풀기' : '🔒 잠그기'}</button>`; const sv1 = !it.lk && salvageOf(it); if (sv1) acts += SVSURE === it ? `<button class="sk-b" data-a="bsalv" style="color:#c84a3a;border-color:#c84a3a">${GOODS[sv1[0]].n} ${sv1[1]}개로 분해할까요? 한 번 더 누르세요</button>` : '<button class="sk-b" data-a="bsalv">분해</button>'; if (salvageOf(it)) acts += '<button class="sk-b" data-a="svon">여러 개 분해</button>'; }
       else acts += `<button class="sk-b" data-a="uneq">${eqVerb(ss, 1)}</button>` + (it.st === -1 && count('pure') ? `<button class="sk-b g" data-a="purify">샘물로 정화</button>` : '');
-      h += '<div class="sk-acts">' + acts + '</div>' + (si >= 0 && !it.g ? gearDiff(P, it) : '') + (cmp ? `<div class="sk-cmp"><div><div class="m">고른 것</div>${itemCard(it, P)}</div><div><div class="m">지금 낀 것</div>${itemCard(cmp, P)}</div></div>` : itemCard(it, P)); } else h += kitHtml(P) + asellBtn(P) + '<p class="m" style="font-size:12.5px;color:#8a7458">물건을 누르면 자세히 보여요. 같은 부위 장비와 비교해 줘요. 장비를 두 번 누르면 빈 칸에 바로 껴요.</p><p class="m" style="font-size:12px;color:#8a7458;margin:2px 0"><b style="color:#1f9a36">▲</b> 지금 낀 것보다 좋아요 · 흐린 칸은 못 껴요 · <b style="color:#ff5a4a">●</b> 새로 주운 것</p><div class="sk-acts"><button class="sk-b" data-a="bsort">정리</button><button class="sk-b" data-a="svon">여러 개 분해</button></div>';
+      h += (si >= 0 && !it.g ? gearCmpHtml(P, it, sel) : '') + '<div class="sk-acts">' + acts + '</div>' + (cmp ? `<div class="sk-cmp"><div><div class="m">고른 것</div>${itemCard(it, P)}</div><div><div class="m">지금 낀 것</div>${itemCard(cmp, P)}</div></div>` : itemCard(it, P)); } else h += kitHtml(P) + asellBtn(P) + '<p class="m" style="font-size:12.5px;color:#8a7458">물건을 누르면 자세히 보여요. 같은 부위 장비와 비교해 줘요. 장비를 두 번 누르면 빈 칸에 바로 껴요.</p><p class="m" style="font-size:12px;color:#8a7458;margin:2px 0"><b style="color:#1f9a36">▲</b> 지금 낀 것보다 좋아요 · 흐린 칸은 못 껴요 · <b style="color:#ff5a4a">●</b> 새로 주운 것</p><div class="sk-acts"><button class="sk-b" data-a="bsort">정리</button><button class="sk-b" data-a="svon">여러 개 분해</button></div>';
     if (SHOP) h += shopHtml(); h += '</div></div>' + TOAST + '</div>';
   } else if (k === 'char') {
     const ss = SEL && SEL[0] === 'e' ? SEL.slice(1) : null, it = ss ? P.eq[ss] : null, sl = q => cell(P.eq[q], 'e' + q, '<b>' + SLOTN[q] + '</b>');
