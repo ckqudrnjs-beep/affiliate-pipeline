@@ -379,7 +379,7 @@ function doDodge() {
 function mobUpdate(m, dt) {
   m.at += dt; if (m.flash) m.flash = Math.max(0, m.flash - dt);
   if (m.dead) { if (m.toss) tossMove(m, dt); else if (m.fl) m.fy = (m.fy || 0) + dt * 6; return; }
-  physKnock(m, dt); if (m.dead) return; isleMob(m, dt);
+  physKnock(m, dt); if (m.dead) return; isleMob(m, dt); edgeMark(m, dt);
   if (m.bleed) { m.bleed.t -= dt; m.btick = (m.btick || 0) + dt; if (m.btick > .5) { m.btick = 0; hitMob(m, Math.max(1, Math.round(m.bleed.d)), false); } if (m.bleed && m.bleed.t <= 0) m.bleed = 0; if (m.dead) return; }
   if (m.mark > 0) m.mark -= dt;
   if (m.stun > 0) { m.stun -= dt; m.an = 'hurt'; return; }

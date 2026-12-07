@@ -308,6 +308,7 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 - **Foe banner**: hover over or hit a foe to see its name, level and life in the banner at the top center.
 - **Compass map**: the blue arrow on the rim of the round map at the top right points the way the nearest drifting wind blows (faint while it rests).
 - **Pickups**: items you pick up float up as ribbons in their rarity color at the bottom center.
+- **Tossable foes**: a foe that would fly off the island if you hit it gets cracks under its feet and a yellow dashed arrow toward the edge. Trees and props that hide your hero turn see-through.
 
 ## Settings (≡ menu → ⚙️ Settings)
 - **Sound**: separate sliders for master volume, music & wind, and effects. Choose 'Recorded' or 'Synth' music. Sound on/off is here too.
