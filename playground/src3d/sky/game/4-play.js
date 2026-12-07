@@ -73,11 +73,11 @@ function spawnAll() {
   if (Wd.ch >= 4) return spawnChX();
   Wd.fi.forEach((k, i) => { const s = Wd.islands[k], n = 3 + (i >= 2 ? 1 : 0);
     for (let j = 0; j < n; j++) { const a = j / n * TAU + i, d = s.r * .5; let x = s.cx + Math.cos(a) * d, y = s.cy + Math.sin(a) * d; if (!walk(Wd, x, y)) { x = s.cx; y = s.cy; }
-      const kind = pick([['fluff'], ['fluff'], ['seed', 'fluff'], ['bird'], ['seed']]);
+      const kind = pick(i >= 1 ? [['fluff'], ['fluff'], ['seed', 'fluff'], ['bird'], ['seed'], ['shellsnail', 'fluff'], ['shellsnail']] : [['fluff'], ['fluff'], ['seed', 'fluff'], ['bird'], ['seed']]);
       // 섬마다 한 무리는 둥지: 둥지지기 + 무리, 땅이 시들고 어두워짐(마을 옆 첫 섬은 빼고)
       const nest = j === 0 && i >= 1;
       const pk = nest ? { isl: k, x, y, lv: ISL_LV[i], kinds: ['fluff', 'seed', 'fluff'], n: 6, lead: 'keeper', nest: 1, elite: ri(1, ELITE.length) }
-        : { isl: k, x, y, lv: ISL_LV[i], kinds: kind, n: kind[0] === 'fluff' ? ri(4, 6) : kind[0] === 'bird' ? 3 : ri(2, 4), elite: Math.random() < .22 ? ri(1, ELITE.length) : 0 };
+        : { isl: k, x, y, lv: ISL_LV[i], kinds: kind, n: kind[0] === 'fluff' ? ri(4, 6) : kind[0] === 'bird' ? 3 : kind[0] === 'shellsnail' ? ri(2, 3) : ri(2, 4), elite: Math.random() < .22 ? ri(1, ELITE.length) : 0 };
       G.packs.push(pk); spawnPack(pk); } });
   spawnCh1b();
   const H = Wd.islands[Wd.hill];
@@ -90,7 +90,7 @@ function canAt(e, x, y) { if (e.D && e.D.fly) { const X = Math.floor(x), Y = Mat
 function move(e, dx, dy) { let moved = 0; if (dx && canAt(e, e.x + dx, e.y)) { e.x += dx; moved = 1; } if (dy && canAt(e, e.x, e.y + dy)) { e.y += dy; moved = 1; } return moved; }
 // 밀려남: 빈 하늘로 밀리면 떨어진다
 function knock(m, dx, dy, f) {
-  if (m.D.big || m.kbimm || m.fl) return; [dx, dy, f] = tossKb(m, dx, dy, f); const l = hyp(dx, dy) || 1; m.kx += dx / l * f; m.ky += dy / l * f;
+  if (!m.fl) isleCrack(m, dx, dy, f); if (m.D.big || m.kbimm || m.fl) return; f = wlKnock(m, dx, dy, f * heavyKb(m)); [dx, dy, f] = tossKb(m, dx, dy, f); const l = hyp(dx, dy) || 1; m.kx += dx / l * f; m.ky += dy / l * f;
 }
 function physKnock(m, dt) {
   if (!m.kx && !m.ky) return; if (tossFall(m, dt)) return; const nx = m.x + m.kx * dt, ny = m.y + m.ky * dt;
@@ -104,7 +104,7 @@ function rollDmg(P, m, mult) {
   let d = rnd(c[0], c[1] + .99) * (mult || 1) * (1 + P.dmgp / 100);
   const crit = Math.random() * 100 < P.crit; if (crit) d *= 1.8; const r = [Math.max(1, Math.round(d)), crit]; return SKNOW ? capHit(P, SKNOW, m, r) : r; // 스킬 피해면 끝판 칸 효과
 }
-function hitMob(m, dmg, crit, o) { G.fightT = G.t;
+function hitMob(m, dmg, crit, o) { G.fightT = G.t; if (m.hang && !m.dead && isleDrop(m)) return;
   if (m.hp <= 0 || m.fl) return; o = o || {};
   if (m.mark > 0) dmg = Math.round(dmg * (1 + (m.markP || .3)));
   // 연계(12/6 빌드 깊이): 기절·느려짐·겁먹은 적을 스킬로 치면 +30%. 묶는 스킬 → 때리는 스킬 순서가 이득
@@ -147,7 +147,7 @@ function killMob(m, fell) {
   if (D.boss && !fell) setTimeout(() => fbNudge('boss', m.t + (P.diff || 0)), 2500); if (D.boss && !D.chboss) setTimeout(rkNudge, 4000);
   drops(m, fell);
   if (m.pk) { m.pk.dead++; if (m.pk.dead >= m.pk.mobs.length) { m.pk.clear = G.t; } }
-  funKill(m, fell); pwKill(m); dgStain(m);
+  funKill(m, fell); pwKill(m); dgStain(m); feelKill(m, fell);
 }
 function drops(m, fell) { if (m.sum) return;
   const P = G.P, D = m.D, put = it => { const a = Math.random() * TAU, d = .3 + Math.random() * .6; let x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d; if (!walk(G.Wd, x, y)) { x = P.x + rnd(-.3, .3); y = P.y + rnd(-.3, .3); if (!walk(G.Wd, x, y)) { x = P.x; y = P.y; } } if (it.gold) G.drops.push({ x, y, gold: it.gold, t: 0 }); else G.drops.push({ x, y, it, t: 0 }); };
@@ -379,7 +379,7 @@ function doDodge() {
 function mobUpdate(m, dt) {
   m.at += dt; if (m.flash) m.flash = Math.max(0, m.flash - dt);
   if (m.dead) { if (m.toss) tossMove(m, dt); else if (m.fl) m.fy = (m.fy || 0) + dt * 6; return; }
-  physKnock(m, dt); if (m.dead) return;
+  physKnock(m, dt); if (m.dead) return; isleMob(m, dt);
   if (m.bleed) { m.bleed.t -= dt; m.btick = (m.btick || 0) + dt; if (m.btick > .5) { m.btick = 0; hitMob(m, Math.max(1, Math.round(m.bleed.d)), false); } if (m.bleed && m.bleed.t <= 0) m.bleed = 0; if (m.dead) return; }
   if (m.mark > 0) m.mark -= dt;
   if (m.stun > 0) { m.stun -= dt; m.an = 'hurt'; return; }

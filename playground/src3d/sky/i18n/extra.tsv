@@ -617,3 +617,23 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 바람 칼날 둘이 3초 동안 둘레를 돌아요(30% 힘)	Two wind blades orbit you for 3s (30% power)
 2.5초 동안 지나간 자리에 불길이 남아요(25% 힘)	Leaves a trail of flames for 2.5s (25% power)
 왼쪽 클릭 이동 · 오른쪽 클릭(또는 Z) 공격	Left-click to move · Right-click (or Z) to attack
+휘청!	Reeling!
+매달림!	Hanging on!
+무너뜨림!	Crumbled!
+떨어뜨림!	Knocked off!
+덜덜	*shiver*
+발밑이 무너져 옆으로 뛰었어요	The ground gave way, so you leapt aside
+바람 탄 한 발	Wind-borne shot
+떠도는 바람: 바람 쪽으로 쏘면 세지고, 적이 더 멀리 날아가요	Drifting wind: shots fired downwind hit harder, and enemies fly farther
+왼쪽 클릭 이동·적을 누르면 공격 · 오른쪽 클릭(또는 Z) 제자리 공격	Left-click to move or attack an enemy · Right-click (or Z) to attack in place
+묵직한	Heavy
+날랜	Swift
+날카로운	Keen
+피해 +18% · 공격 속도 -12%	Damage +18% · Attack speed -12%
+공격 속도 +15% · 피해 -10%	Attack speed +15% · Damage -10%
+치명타 확률 +6% · 피해 -5%	Crit chance +6% · Damage -5%
+<div class="a">무기 성격 <b>⟨0⟩</b>: ⟨1⟩</div>	<div class="a">Weapon temper <b>⟨0⟩</b>: ⟨1⟩</div>
+돌껍질 달팽이	Stoneshell Snail
+이끼 낀 바위를 등에 지고 다니는 달팽이. 무거워서 잘 밀리지 않고, 땅이 꺼져도 가장자리에 매달려 버텨요.	A snail hauling a mossy boulder on its back. It's too heavy to push around, and when the ground gives way it clings to the edge.
+돛가오리	Sail Ray
+등에 찢어진 돛을 단 하늘 가오리. 바람을 타고 내리꽂아요. 날개가 있어 섬 밖으로 떨어지지 않아요.	A sky ray with a torn sail on its back. It rides the wind and dives at you. Its wings keep it from falling off the island.

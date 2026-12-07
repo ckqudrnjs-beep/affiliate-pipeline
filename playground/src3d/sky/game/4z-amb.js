@@ -46,7 +46,17 @@ function trkWant() { if (!G || !G.Wd || !G.P) return 0; const P = G.P, ch = G.Wd
   if (k === 'boss' || !G.trkK) { G.trkK = k; G.trkN = null; return k; }
   if (k !== G.trkK) { if (G.trkN !== k) { G.trkN = k; G.trkNT = G.t; } else if (G.t - G.trkNT > 2) { G.trkK = k; G.trkN = null; } } else G.trkN = null;
   return G.trkK; }
-function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 : ambCh(); const rec = trkTick(!A.muted && OPT.mt !== 'syn' ? trkWant() : 0);
+/* 12/7 r10 '음악을 빼면 세계가 조용하다': 장소마다 녹음 환경음(CC0)을 음악 밑에 깐다. 새·바람·파도·폭풍·굴 */
+const BED_OF = { 1: 'birds', 2: 'wind', 3: 'sea', 4: 'birds', 5: 'storm', 6: 'sea', 7: 'wind' };
+let BED = null;
+function bedWant() { if (!G || !G.Wd || !G.P || A.muted) return 0; const ch = G.Wd.ch, R = G.P.roam; if (ch === 8 && dgOn()) return 'cave'; if (ch === 8 && R && R.tw) return 'wind';
+  const c = ch === 8 ? (R && R.from >= 1 && R.from <= 7 ? R.from : R && R.src || 7) : ch; if (!(c >= 1 && c <= 7)) return 0; return inTown() ? 'birds' : BED_OF[c]; }
+function bedTick(want) { const c = A.ctx; if (BED && BED.k !== want) { const B = BED; BED = null; try { B.g.gain.setTargetAtTime(0, c.currentTime, .8); } catch (e) {} setTimeout(() => { try { B.el.pause(); B.g.disconnect(); } catch (e) {} }, 3500); }
+  if (BED && BED.retry && c.state === 'running') { BED.retry = 0; const B = BED, pl = B.el.play(); if (pl && pl.catch) pl.catch(() => { B.retry = 1; }); }
+  if (!want || BED) return; const el = new Audio('/img/skymus/a_' + want + '.mp3?v=1'); el.loop = true; el.crossOrigin = 'anonymous'; const B = BED = { k: want, el, g: c.createGain() };
+  B.g.gain.value = 0; try { c.createMediaElementSource(el).connect(B.g); B.g.connect(A.mus || A.master); } catch (e) { return; }
+  el.addEventListener('playing', () => B.g.gain.setTargetAtTime(.55, c.currentTime, 2)); const pl = el.play(); if (pl && pl.catch) pl.catch(() => { B.retry = 1; }); }
+function ambTick() { const c = A.ctx; if (!c) return; bedTick(OPT.mt !== 'syn' ? bedWant() : 0); const want = A.muted ? 0 : ambCh(); const rec = trkTick(!A.muted && OPT.mt !== 'syn' ? trkWant() : 0);
   if (AMBS && AMBS.ch !== want) ambStop(); if (!AMBS && want) ambStart(want); if (!AMBS) return;
   const S = AMBS, M = S.M, P = G.P; // 싸움 층(12/6 4차 평가 '싸워도 음악이 그대로'): 쫓기면 북·빠르기, 보스면 더 빠르고 낮은 울림
   if (!S.ck || G.t - S.ck > .5) { S.ck = G.t; S.boss = G.mobs.some(m => m.D.boss && !m.dead && m.st !== 'idle' && hyp(m.x - P.x, m.y - P.y) < 14); S.fight = S.boss || G.t - (G.fightT || -99) < 5 || G.mobs.some(m => !m.dead && m.st === 'chase' && hyp(m.x - P.x, m.y - P.y) < 8);

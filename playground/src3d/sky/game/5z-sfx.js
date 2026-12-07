@@ -77,7 +77,7 @@ function ultSfx(cls) { if (!A.ctx || A.muted) return; abus(); n2(.45, .25, 300, 
 let HITQ = [], CMB = { n: 0, t: -9 };
 // 적 재질: 털 뭉치는 퍽, 꼬투리·씨앗은 아삭, 새는 깃털 퍼덕, 쇠·나무 몸은 땡/텅
 const MAT = { fluff: 'soft', mudfluff: 'soft', rustfluff: 'soft', saltfluff: 'soft', fluffking: 'soft', seed: 'plant', bogpod: 'plant', boltpod: 'plant', barnpod: 'plant', keeper: 'plant', barnkeeper: 'plant',
-  bird: 'bird', gull: 'bird', heron: 'bird', heronling: 'bird', rustcrow: 'bird', cogkeeper: 'metal', rustship: 'metal', crab: 'metal', creaker: 'wood', scarecrow: 'wood' };
+  bird: 'bird', gull: 'bird', heron: 'bird', heronling: 'bird', rustcrow: 'bird', cogkeeper: 'metal', rustship: 'metal', crab: 'metal', shellsnail: 'wood', sailray: 'bird', creaker: 'wood', scarecrow: 'wood' };
 const HITS = {
   soft: [p => { n2(.09, .3, 500 * p, 160 * p, .9, 0, 0, 'lowpass'); t2(130 * p, .1, 'sine', .16, 70 * p); }, p => { n2(.11, .26, 700 * p, 220 * p, .8, 0, 0, 'lowpass'); t2(110 * p, .12, 'sine', .14, 60 * p); }, p => { n2(.08, .3, 420 * p, 140 * p, 1, 0, 0, 'lowpass'); t2(150 * p, .08, 'triangle', .1, 80 * p); }],
   plant: [p => { n2(.06, .3, 2600 * p, 900 * p, 2.2); t2(240 * p, .07, 'square', .05, 120 * p); }, p => { n2(.05, .28, 3200 * p, 1400 * p, 2.6); n2(.08, .16, 800 * p, 300 * p, 1, .02); }, p => { n2(.07, .3, 2200 * p, 700 * p, 2); t2(200 * p, .06, 'triangle', .1, 100 * p); }],

@@ -1,0 +1,19 @@
+{
+  "name": "broken-sky-desktop",
+  "productName": "Broken Sky",
+  "version": "0.0.1",
+  "private": true,
+  "description": "끊어진 하늘 스팀 데스크톱 껍데기(시제품). 계획: docs/steam/build.md",
+  "main": "main.js",
+  "scripts": {
+    "web": "cd .. && python build.py steam/web",
+    "start": "electron .",
+    "start:en": "electron . --lang=en"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1"
+  },
+  "optionalDependencies": {
+    "@pipelab/steamworks.js": "^0.12.2"
+  }
+}
