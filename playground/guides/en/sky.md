@@ -100,6 +100,16 @@ At level 20, the "★ Second branch" button at the top of the Skills window lets
 - **Blend synergy**: every class pair has one of your own skills as its partner. Each point in that skill gives borrowed skills +3% damage, and each point in borrowed skills gives that skill +3% damage. The partner shows in purple in the skill details.
 - To change it, respec your skills; that frees the second branch along with your points.
 
+### 🌀 Wind Weave (skill combos)
+Every skill has one **wind nature**: Push, Pull, Lift, Bind or Lightning. Tap a skill to see its nature in the details. **Hit the same foe with two skills of different natures within 2 seconds** and a weave goes off.
+- **Whirl Hurl** (Pull→Push): the gathered foe flies hard toward the island edge.
+- **Sky Launch** (Lift→Push): flies very far, even from far off the edge.
+- **Lightning Stake** (Bind→Lightning): +60% damage, arcs to two foes nearby.
+- **Pin Down** (Push→Bind): 2s stun, +40% damage.
+- **Storm Swirl** (Lightning→Pull): drags nearby foes in with a jolt.
+- **Weave mastery**: each weave grows from rank 1 to 5 the more you use it, +15% power per rank (5, 20, 45, 80 uses). The bottom right of the Skills window shows your natures and ranks.
+- Weaves your class can't make alone open up when a ★ second branch lends you another nature.
+
 ## Wings and level looks
 
 These change looks only, not stats. From level 20 light motes rise from your hero, and from level 30 a soft glow surrounds them. Pick or fold wings in the Character window (C).
