@@ -61,3 +61,5 @@ BK 12/7 17:26: "8점까지 빠르게, 에이전트 팀이 알아서 효율적으
 - 새 스킬을 SKILLS에만 넣고 바람 성질표(WVT, 4zg-weave.js)에 안 넣어 엮기가 안 터짐 → 새 스킬은 WVT · 그림 색 SKC · 소리 SKSFX · extra.tsv 넷 다 넣는다. 스킬 그림 아틀라스는 직업당 6칸(+궁극)이라 7번째부터는 선 그림(s3Icon).
 - 느린 장면(G.slowT) 중에는 G.hitstop도 느린 시간으로 줄어 멈춤이 3배 길어짐(0.25초가 0.8초) → 느리게 할 때 멈춤은 0.3배로 넣는다(4zp-tossmo.js). 카메라·줌도 느린 dt를 받으니 실제 시간으로 고쳐 쓴다(4zf camZoomTick).
 - 다른 에이전트와 같은 파일(5-draw.js 등)을 덜 건드리려면 내 새 파일에서 함수를 감싼다(`{ const f = hud; hud = function () { ...; return f.apply(this, arguments); }; }`, 4zp-tossmo.js 끝). 함수 선언이라 이름순 뒤 파일 것도 감쌀 수 있다.
+- 기술이 만든 화살을 later()로 붙잡으려 함 → 가까운 적은 첫 프레임에 맞고 화살이 사라져 못 잡음. 화살은 고리 안에서 직접 쏘고(G.proj.slice(p0)) 바로 붙잡는다.
+- 멈춤(G.hitstop) 동안엔 update가 일찍 끝나 카메라·흔들림 줄기·떠 있는 글씨·적 동작이 모두 멈춘다 → 멈춤 중에 움직여야 할 것은 cutInTick 쪽(biTick처럼)에서 직접 돌린다.

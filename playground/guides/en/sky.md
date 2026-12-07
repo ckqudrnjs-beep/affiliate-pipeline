@@ -91,6 +91,60 @@ At skill level 5 you pick a fork (changes the skill's shape); at level 10 you pi
   - Gust 10: Wide Gust (pushes every foe within 1.6 tiles) / Wind Return (+6 wind per strike) · 15: Quick Gust (every 3s) / Strong Gust (1.6× damage, pushes farther)
   - Bolt 10: Forked Lightning (2 more foes, 60% damage) / Flash (struck foes freeze 0.8s) · 15: Quick Bolt (every 2.5s) / Big Bolt (2× damage)
   - Cloud 10: Wide Cloud (2.8-tile bind) / Kind Rain (3% HP per bind) · 15: Long Bind (1.4s) / Thundercloud (a small bolt on every bound foe, joins Bolt weaves)
+#### Lv 10 fourth fork: one of a kind per skill
+
+Next to the three wind forks there is a **fourth option (★ this skill only)**. It changes how that skill moves, not its numbers. Many of them push toward the nearest island edge or lift foes, so they set up tosses. Wind forks you already picked (Fierce, Light, Tossing) stay as they were.
+
+| Class | Skill | Fourth fork | What changes |
+|---|---|---|---|
+| Warden | Pierce | Spear-Tip Skewer | Skewers the first foe on the spear tip, lifts it and hurls it forward. Near an edge it flies right off. |
+| Warden | Sweep | Edge Sweep | Sweeps each foe toward its own nearest island edge instead of just away from you. |
+| Warden | Shield Bash | Ricochet Shield | Throws the shield. It bounces between up to three foes, stunning and pushing each. |
+| Warden | Stand Firm | Stomp Stance | Stomps when the stance starts and when it ends, stunning nearby foes for 1s and pushing them. |
+| Warden | War Cry | Rallying Roar | The roar drags nearby foes into a pile in front of you. Hit them all at once. |
+| Warden | Wind Banner | Carried Banner | The banner is carried with you instead of planted. Heal and push while on the move. |
+| Warden | Thunder Spear | Storm Path | Lightning strikes two more spots along the spear's path, not just the tip, bouncing the whole line. |
+| Warden | Shield Surf | Edge Spill | At the end, spills every carried foe toward its own nearest edge instead of straight ahead. |
+| Warden | Wind Rampart | Suction Wall | The wall pulls nearby foes in for 2s, then blasts them all away at once. |
+| Windcaller | Gust | Boomerang Gust | The gust returns after 0.4s, dragging far foes back in front of you and hitting again. |
+| Windcaller | Whirlwind | Lifting Twister | Foes caught in the twister are lifted into the air. Lifted foes fly far from even a light push. |
+| Windcaller | Lightning Bolt | Ricochet Bolt | The bolt ricochets off each foe it hits to two more foes (70% each). |
+| Windcaller | Chain Lightning | Lightning Snare | At the end, every foe the chain touched is yanked together into the middle. |
+| Windcaller | Cloud Shield | Storm Cloak | While the cloud lasts, it drops a bolt on the nearest foe every second. |
+| Windcaller | Fog Veil | Drifting Fog | The fog drifts forward slowly, carrying the foes inside. Lay it toward an edge and they fall. |
+| Windcaller | Updraft | Crosswind Column | 0.7s later, blows each lifted foe toward its own nearest edge. |
+| Windcaller | Ball Lightning | Scatter Orbs | After 1.5s of orbiting, the orbs burst into six piercing bolts in every direction. |
+| Windcaller | Cloud Ride | Updraft Ride | Every foe along the cloud's path is lifted into the air. |
+| Wandering Blade | Rapid Slash | Marching Cuts | Each cut steps you forward and drives the foes ahead. |
+| Wandering Blade | Blade Wind Spin | Shaking Spin | When the spin ends, one big cut throws every nearby foe outward. |
+| Wandering Blade | Wind Cutter | Carry Cut | Drags the foes you cut along the dash, then hurls them forward at the end. |
+| Wandering Blade | Parry | Over the Shoulder | A parried foe is lifted and thrown toward the nearest edge. |
+| Wandering Blade | Expose Weakness | Bursting Weakness | When the marked foe falls or the mark ends, the spot bursts and pushes nearby foes. |
+| Wandering Blade | Shadow Slash | Shadow Lift | Every foe you cut is lifted. Lifted foes fly far from even a light push. |
+| Wandering Blade | Rising Slash | Overhead Flip | Flips the foes you launch over your head to land behind you. |
+| Wandering Blade | Edge Kick | Split Kick | Also kicks the two foes next to your target, each toward its nearest edge. |
+| Wandering Blade | Shadow Tether | Chain Whip | After 1.2s the chains whip outward instead of pulling, flinging each bound foe toward an edge. |
+| Trapper | Piercing Arrow | Driving Arrow | The arrow drives every foe it pierces along its flight. |
+| Trapper | Arrow Rain | Creeping Barrage | The arrow rain creeps forward as it falls. |
+| Trapper | Set Trap | Launch Trap | The trap launches whoever steps on it, plus nearby foes, toward the nearest edge. |
+| Trapper | Throw Net | Haul Net | After 1s the net is hauled in, dragging every caught foe to your feet. |
+| Trapper | Roll Shot | Dive Through | Roll forward through the foes instead of back, tripping them, then turn and shoot. |
+| Trapper | Call Hawk | Snatching Hawk | The hawk snatches the foe it dives on, lifts it and drags it toward an edge. |
+| Trapper | Grapple Bolt | Zipline | Instead of pulling the foe in, you zip to it and kick it away on arrival. |
+| Trapper | Spring Trap | Double Bounce | Launched foes bounce once more when they land, knocking back foes around them. |
+| Trapper | Bait | Dragged Bait | The bait is tied to a line and trails behind you. Foes chase it into a pile at your back. |
+| Bellringer | Great Bell Strike | Fault Line | The strike sends a tremor forward three times, pushing every foe in line. |
+| Bellringer | Toll Wave | Inward Wave | The wave closes in from outside, gathering nearby foes in front of you. |
+| Bellringer | Echo Clone | Wandering Echo | The echo walks forward slowly, ringing as it goes. |
+| Bellringer | Resound | Echo Swap | Swaps places with your farthest echo, then both ring together. |
+| Bellringer | Clang | Cracking Peal | Cracks foes for 3s. The next hit on a cracked foe sends it flying. |
+| Bellringer | Bell Shroud | Bell Cage | Besides covering you, drops a bell over the nearest pack, trapping it for 2.5s. |
+| Bellringer | Pulling Bell | Cliff Bell | Pulls foes to the nearest island edge instead of the middle, then rings them off it. |
+| Bellringer | Echo Leap | Triple Leap | Leaps on to the next pack twice more, 0.5s apart, ringing each time. |
+| Bellringer | Ringing Stake | Thrown Stake | Throws the stake into the middle of the nearest pack, stunning foes where it lands. |
+
+
+**🌬 Wind Spirit** (from level 6): a small spirit circles you. It eats the wind shards that tossed foes leave and grows through stages 1-20 (more shards for longer tosses and elites). At stage 5 it becomes a Gust (push), Bolt or Cloud (bind) spirit, and its hits join wind weaves with that nature. See and pick it at the bottom of the Skills window; respec to change the path.
 
 Each class has three branches. In every branch, four small nodes sit between the first two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
 
@@ -345,7 +399,7 @@ The item card lists "Possible rune words" for the runes already inserted.
 With no item selected, the bag shows "Auto-sell". It cycles Off → Common → Common·Refined, and gear of the chosen grades turns into gold as you pick it up. Socketed, locked, Legendary and Set gear is never sold.
 
 ## The seven chapters and the difficulty tiers
-The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. The first time you engage a chapter boss, an **intro card** with its face, name, title and a line from the boss shows for about 2 seconds (it never covers the boss health bar). Any key, click or tap skips it, and each boss shows it only once per play session. Village buildings differ in every chapter.
+The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. The first time you engage a chapter boss, a short **intro scene** plays for about 2 seconds: the camera pushes in on the boss, it roars on the spot and rings of light spread from its feet. Its name, title and one line are written straight over the world near the top (under the boss health bar), with no window, so the boss stays in view. Any key, click or tap skips it, and each boss shows it only once per play session. Village buildings differ in every chapter.
 
 Each chapter's ground has its own clear colours: the Upside-down Forest is deep emerald grass with patches of yellow sunlight, the Thunder Nest a rain-washed blue field with puddles, the Sinking Old Capital sunlit ochre with broken sandstone slabs, and First Wind Hill clear jade grass with white tufts. The withered ground around blight nests also looks different per chapter (cracked earth on Dandelion Isle, rust stains in the Rusty Windmill Isles, salt crust at the Anchored Harbor, moss, rotting leaves and mushrooms in the Upside-down Forest, scorched stone and lightning scars in the Thunder Nest, broken flagstones in the Old Capital, frost on First Wind Hill).
 

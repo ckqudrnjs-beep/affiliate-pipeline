@@ -239,6 +239,7 @@ function castSkill0(i, echo) { // echo: 끝판 칸 「메아리」로 한 번 �
     if (sh === 'chain') G.areas.push({ k: 'delay', t: -.15, fn: () => { if (!P.dead) pwChain(P, mult * .4); } }); if (sh === 'orbit') pwOrbit(P, mult * .3, 3); if (sh === 'trail') { P.trailT = G.t + 2.5; P.trailM = mult * .25; }
     if (!echo) pwCast(P, mult); }
   if (!skSfx(s.id)) sfx(CSK[s.t] ? CSKS[s.t] || 'nova' : s.t); castGlyph(P, s); // 기술마다 따로 만든 소리(6b-sfx.js)
+  if (f2 === 3 && f2Cast({ P, s, id, lv, fk, t, fx, fy, mult, D, echo })) return; /* 10레벨 넷째 갈래: 기술마다 하나뿐인 모양(4zm-fork2.js) */
   if (CSK[s.t]) return CSK[s.t]({ P, s, id, lv, fk, t, fx, fy, mult, D });
   if (s.t === 'line') {
     const len = s.len * (fk === 1 ? 1.5 : 1), hits = fk === 0 ? 3 : 1;
