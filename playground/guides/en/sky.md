@@ -319,6 +319,8 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 - **Compass map**: the blue arrow on the rim of the round map at the top right points the way the nearest drifting wind blows (faint while it rests).
 - **Pickups**: items you pick up float up as ribbons in their rarity color at the bottom center.
 - **Tossable foes**: a foe that would fly off the island if you hit it gets cracks under its feet and a yellow dashed arrow toward the edge. Trees and props that hide your hero turn see-through.
+- **Short notices**: only the first phrase of a notice shows in large text. The rest appears in small text the first time you see that notice, and after that only the first phrase shows. The control hint at the bottom shows only up to level 3, and weakness/resist text shrinks to "Weak!" and 🛡 after a few times.
+- **Conversations**: you see the first line and one 🎯 goal line. Tap "💬 Hear more" for the rest of the story.
 
 ## Settings (≡ menu → ⚙️ Settings)
 - **Sound**: separate sliders for master volume, music & wind, and effects. Choose 'Recorded' or 'Synth' music. Sound on/off is here too.
