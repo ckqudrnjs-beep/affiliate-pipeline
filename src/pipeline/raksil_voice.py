@@ -633,6 +633,27 @@ def upload_short(day, slug: str, video: pathlib.Path, meta: dict, lines: list, c
     return 0
 
 
+def publish_now(vid: str) -> int:
+    """BK '올려' 뒤 비공개로 올린 편을 공개로 바꾼다 (raksil-voice-shorts 손 실행 publish 입력)."""
+    from .youtube import VIDEOS_URL, access_token, api, get_video, summary
+    need = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "RAKSIL_YT_REFRESH_TOKEN")
+    if not all(os.environ.get(k) for k in need):
+        summary("5락실 유튜브 비밀값 없음 → 공개 전환 안 함"); return 1
+    tok = access_token(*(os.environ[k] for k in need))
+    st = get_video(tok, vid)["status"]
+    keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+                               "containsSyntheticMedia") if k in st}
+    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "public"}})
+    ok = get_video(tok, vid)["status"].get("privacyStatus") == "public"
+    log = _load(LOG, {})
+    for v in log.values():
+        if isinstance(v, dict) and v.get("id") == vid and ok:
+            v["visibility"] = "public"
+    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    summary(f"해설 쇼츠 https://youtu.be/{vid} " + ("공개로 바꿈" if ok else "공개 전환 실패"))
+    return 0 if ok else 1
+
+
 def main(argv: list[str]) -> int:
     import datetime as dt
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=KST_H))).date()
@@ -656,6 +677,8 @@ def main(argv: list[str]) -> int:
         meta = short_meta(game, day, LAST.get("title", ""), secs)
         (out.with_suffix(".json")).write_text(json.dumps({**meta, **m}, ensure_ascii=False, indent=1), encoding="utf-8")
         return upload_short(day, slug, out, meta, m["lines"], _load(CFG, {}))
+    if len(argv) >= 3 and argv[1] == "publish":  # publish <영상 id>
+        return publish_now(argv[2].strip())
     if len(argv) >= 4 and argv[1] == "short":
         rec, slug = pathlib.Path(argv[2]), argv[3]
         out = pathlib.Path(argv[4]) if len(argv) > 4 else pathlib.Path(f"media/raksil_voice/{slug}-short.mp4")
