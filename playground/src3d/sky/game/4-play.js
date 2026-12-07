@@ -346,7 +346,7 @@ function update(dt) {
   for (const d of G.drops) { d.t += dt; if (P.dead || d.t < .35) continue; const dd = hyp(d.x - P.x, d.y - P.y); if (dd < .8) pickUp(d); else { d.warn = 0; if (dd < 2.6 && d.t > .7 && !d.nomag) { const sp = Math.min(dd, dt * (3 + (2.6 - dd) * 4)); d.x += (P.x - d.x) / dd * sp; d.y += (P.y - d.y) / dd * sp; } } } // 가까운 떨어진 물건은 끌려온다 (2026-12-05)
   for (const d of G.drops) if (!d.got && d.t >= dropLife(d)) toLost(d); G.drops = G.drops.filter(d => !d.got); if (G.drops.length > DROP_MAX) trimDrops();
   // 카메라
-  camZoomTick(dt); jrTick(dt); demoTick(); txtBudget(); const k = 1 - Math.exp(-dt * 8), [cx0, cy0] = bossCam(P, ...tossCamT(P)); G.cam[0] += (cx0 - G.cam[0]) * k; G.cam[1] += (cy0 - G.cam[1]) * k; G.shake = Math.max(0, G.shake - dt * 20);
+  camZoomTick(dt); jrTick(dt); spTick(dt); demoTick(); txtBudget(); const k = 1 - Math.exp(-dt * 8), [cx0, cy0] = bossCam(P, ...tossCamT(P)); G.cam[0] += (cx0 - G.cam[0]) * k; G.cam[1] += (cy0 - G.cam[1]) * k; G.shake = Math.max(0, G.shake - dt * 20);
   G.msg.forEach((s, i) => { s.t += dt; if (i < G.msg.length - 1 && s.t > .8 && s.t < 3.9) s.t = 3.9; }); G.msg = G.msg.filter(s => s.t < 4.5); // 새 알림이 오면 앞의 것은 금방 사라져서 보통 한 줄만 보여요
   near();
   if ((G.saveT = (G.saveT || 0) + dt) > 10) { G.saveT = 0; save(); }

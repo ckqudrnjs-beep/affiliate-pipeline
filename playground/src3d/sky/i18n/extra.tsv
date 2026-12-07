@@ -719,3 +719,20 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🌩 난이도 사다리 <small style="color:#8a7458;font-weight:600">7장 우두머리를 깨면 다음 단계가 열려요 · 단계마다 장비 레벨이 올라요</small></div><div style="display:flex;gap:4px">	<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🌩 Difficulty ladder <small style="color:#8a7458;font-weight:600">Beat the Chapter 7 boss to open the next tier · each tier raises gear level</small></div><div style="display:flex;gap:4px">
 장비 +	Gear +
 기본	Base
+돌풍 정령	Gust Spirit
+5초마다 가까운 적을 섬 끝 쪽으로 세게 밀어요(밀기 엮기에 끼어듦)	Every 5s, shoves the nearest foe hard toward the island edge (joins Push weaves)
+번개 정령	Bolt Spirit
+4초마다 가까운 적에게 번개를 쳐요(번개 엮기에 끼어듦)	Every 4s, strikes the nearest foe with lightning (joins Bolt weaves)
+구름 정령	Cloud Spirit
+6초마다 둘레 적을 2초 묶어요(묶기 엮기에 끼어듦)	Every 6s, binds nearby foes for 2s (joins Bind weaves)
+큰 	Great 
+하늘 	Sky 
+아기 바람 정령	Baby Wind Spirit
+✨ 정령 ⟨0⟩단계	✨ Spirit stage ⟨0⟩
+바람 정령이 5단계가 됐어요! 기술 창 아래에서 갈래를 고르세요	Your Wind Spirit reached stage 5! Pick its path at the bottom of the Skills window
+<div class="sk-card" style="margin-top:6px"><b>🌬 ⟨0⟩</b> <span style="font-size:12px;color:#cbb89a">⟨1⟩단계⟨2⟩</span><div style="font-size:11px;color:#c8b8a0">섬 밖으로 날린 적이 바람 조각을 남겨요(멀리 날릴수록·정예일수록 많이). 정령이 맞힌 공격도 바람 엮기에 끼어들어요.</div>	<div class="sk-card" style="margin-top:6px"><b>🌬 ⟨0⟩</b> <span style="font-size:12px;color:#cbb89a">Stage ⟨1⟩⟨2⟩</span><div style="font-size:11px;color:#c8b8a0">Foes you toss off the island leave wind shards (more for longer tosses and elites). Your spirit's hits also join wind weaves.</div>
+ · 바람 조각 ⟨0⟩/⟨1⟩	 · Wind shards ⟨0⟩/⟨1⟩
+ · 끝까지 자랐어요	 · Fully grown
+<div style="font-size:12px;margin-top:4px">갈래를 고르세요(다시 나누기로 바꿀 수 있어요)</div>	<div style="font-size:12px;margin-top:4px">Choose a path (you can change it by respeccing)</div>
+<div style="font-size:11px;color:#a98">5단계가 되면 돌풍·번개·구름 중 하나로 자라요</div>	<div style="font-size:11px;color:#a98">At stage 5 it grows into Gust, Bolt or Cloud</div>
+」(으)로 자랐어요	」 is now your spirit

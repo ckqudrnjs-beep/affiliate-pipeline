@@ -85,6 +85,8 @@ Skills now go up to **level 20** (each point is 0.6× as strong as before, so le
 
 At skill level 5 you pick a fork (changes the skill's shape); at level 10 you pick a wind fork. There are three wind forks. **Fierce Wind**: damage +25%, and lightning jumps from the target to one nearby foe (50%). **Light Wind**: cooldown -35%, wind cost -25%. **Tossing Wind**: hits knock foes far back, and if they fall off the island within 1.5s, toss distance +40% (skills without damage blast nearby foes back on use).
 
+**🌬 Wind Spirit** (from level 6): a small spirit circles you. It eats the wind shards that tossed foes leave and grows through stages 1-20 (more shards for longer tosses and elites). At stage 5 it becomes a Gust (push), Bolt or Cloud (bind) spirit, and its hits join wind weaves with that nature. See and pick it at the bottom of the Skills window; respec to change the path.
+
 Each class has three branches. In every branch, four small nodes sit between the two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
 
 - **Power**: that branch's skill damage +5% (up to 3 points)
