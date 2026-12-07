@@ -1462,12 +1462,13 @@ function isleName(k) { const D = G.P.daily; if (D && k === D.isle && D.ich && D.
 function isleCands(P) { const Wd = G.Wd, L = (Wd.ch >= 3 ? [...Wd.fi, ...(P.flags['c' + Wd.ch + 'bridge'] ? Wd.ci : [])] : Wd.ch === 3 ? [...Wd.fi, ...(P.flags.c3bridge ? Wd.ci : [])] : Wd.ch === 2 ? [...Wd.fi, ...(P.flags.c2bridge ? Wd.ci : [])] : [...Wd.fi, ...(P.flags.bridge ? [Wd.hill] : []), ...(P.flags.bridge2 ? Wd.mi : [])]).map(k => [k, Wd.islands[k].lv[1]]);
   const fit = L.filter(([, lv]) => lv >= P.lv - 4 && lv <= P.lv + 3); return (fit.length ? fit : L.sort((a, b) => b[1] - a[1]).slice(0, 2)).map(a => a[0]); }
 const DTASK = {
-  kill: (t, n) => ['Murklings: defeat ' + n + ' ', n],
-  elite: (t, n) => ['Elites: defeat ' + n + ' ', n],
-  fell: (t, n) => ['Knock off the island: ' + n + ' ', n],
-  nest: (t, n) => ['Nestkeepers: defeat ' + n + ' ', n],
+  /* r22: 글씨 덧셈은 조각마다 번역돼 영어가 'Knock off the island: 6 '로 깨짐 → 템플릿 한 덩어리 */
+  kill: (t, n) => [`Defeat ${n} murklings`, n],
+  elite: (t, n) => [`Defeat ${n} elites`, n],
+  fell: (t, n) => [`Knock ${n} foes off the island`, n],
+  nest: (t, n) => [`Defeat ${n} nestkeepers`, n],
   isle: (t, n) => ['Open today\'s island chest', 1],
-  mob: (t, n) => [MOBDEF[t].n + ' ' + n + '', n],
+  mob: (t, n) => [`Defeat ${MOBDEF[t].n} ×${n}`, n],
 };
 function newDaily(P, d) {
   const R = srand(dayNum(d) * 7919 + P.seed % 997), pk = a => a[Math.floor(R() * a.length)], C = isleCands(P);
@@ -1479,7 +1480,7 @@ function newDaily(P, d) {
 function dailyCheck(quiet) { const P = G.P; if (P.lv < DAILY_LV) return; const d = dayKey(); if (P.daily && P.daily.d === d) return;
   const first = !P.daily; newDaily(P, d); G.today = P.daily.isle; G.chest = null; for (const pk of G.packs) if (pk.isl === G.today && !pk.boss && !pk.elite) pk.elite = ri(1, ELITE.length);
   if (!quiet && !dgOn()) { G.cut = { s: first ? 'New daily requests are posted on the village board' : 'A new day has begun', c: '#ffd166', t: 0 }; say('Today\'s island is "' + isleName(P.daily.isle) + '". Check the 3 daily requests on the village board.', '#ffd166'); } }
-function dTask(k, t, n) { const D = G.P.daily; if (!D) return; for (const q of D.tasks) if (q.k === k && (!t || q.t === t) && q.c < q.n) { q.c = Math.min(q.n, q.c + (n || 1)); if (q.c >= q.n) { say('Daily request "' + DTASK[q.k](q.t, q.n)[0] + '" done! Claim your reward at the village board.', '#ffd166'); sfx('lvl'); } } }
+function dTask(k, t, n) { const D = G.P.daily; if (!D) return; for (const q of D.tasks) if (q.k === k && (!t || q.t === t) && q.c < q.n) { q.c = Math.min(q.n, q.c + (n || 1)); if (q.c >= q.n) { say(`Daily request “${DTASK[q.k](q.t, q.n)[0]}” done! Claim your reward at the village board.`, '#ffd166'); sfx('lvl'); } } }
 function dailyKill(m, fell) { const P = G.P, D = P.daily; if (!D || P.lv < DAILY_LV) return;
   dTask('kill'); dTask('mob', m.t); if (m.elite) dTask('elite'); if (fell) dTask('fell'); if (m.D.mini) dTask('nest');
   if (m.pk && G.today != null && m.pk.isl === G.today && !D.chest && !G.chest) { D.isleN = Math.min(ISLE_N, D.isleN + 1); if (D.isleN >= ISLE_N) { spawnChest(); G.cut = { s: 'Today\'s island chest has appeared!', c: '#ffd166', t: 0 }; sfx('lvl'); } } }
@@ -2742,7 +2743,7 @@ function funDraw(o) { const [sx, sy] = iso(o.x, o.y), t = G.t; if (o.k === 'dg')
   else if (o.k === 'shrine') { const S = FUN_SHR[o.b], on = o.cd <= 0; shadow(sx, sy, 14); x.globalAlpha = on ? 1 : .45; x.fillStyle = '#d8d2c4'; x.strokeStyle = '#5a5248'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx - 8, sy - 2); x.lineTo(sx - 6, sy - 34); x.lineTo(sx + 6, sy - 34); x.lineTo(sx + 8, sy - 2); x.closePath(); x.fill(); x.stroke();
     if (on) { const z = sy - 46 + Math.sin(t * 3) * 3; x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(sx, z, 0, sx, z, 16); g.addColorStop(0, '#ffffff'); g.addColorStop(.45, S[2]); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(sx - 18, z - 18, 36, 36); x.restore(); } x.globalAlpha = 1; }
   else if (o.k === 'ev') { const on = o.cd <= 0 && !FUN.ev; x.globalAlpha = on ? 1 : .5; x.font = '900 22px system-ui'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = 'rgba(60,40,0,.8)'; const z = sy - 26 + Math.sin(t * 3) * 3; x.strokeText('★', sx, z); x.fillStyle = '#ffd166'; x.fillText('★', sx, z);
-    if (on) { x.font = '800 11px system-ui'; x.strokeText(FUN_EV[o.ty][0], sx, z - 18); x.fillStyle = '#fff'; x.fillText(FUN_EV[o.ty][0], sx, z - 18); } x.globalAlpha = 1; } }
+    if (on && !ztFight()) /* r22: 싸움 중엔 '원 버티기' 글씨가 적·숫자 밑에 깔려 잘려 보임 → ★만 */ { x.font = '800 11px system-ui'; x.strokeText(FUN_EV[o.ty][0], sx, z - 18); x.fillStyle = '#fff'; x.fillText(FUN_EV[o.ty][0], sx, z - 18); } x.globalAlpha = 1; } }
 // 화면 위 글: 연속 처치 · 놀이판 남은 시간 · 사당 힘
 function funHud(cw, ch) { if (!FUN || !funOn() || G.ci || G.cut && G.cut.t > .02) return; /* r17: 큰 띠가 떠 있는 동안은 쉼(한 번에 하나) */ const P = G.P, S = FUN.st, lines = [];
   if (S.n >= 3 && G.t - S.t < 2.5 && !annBusy()) lines.push([`${S.n} streak`, '#ffd166', 1 - (G.t - S.t) / 2.5]);
@@ -3818,8 +3819,10 @@ const SEEN = new Set();
 try { for (const k of JSON.parse(localStorage.getItem('sky_seen') || '[]')) SEEN.add(k); } catch (e) {}
 function seenMark(k) { if (SEEN.has(k)) return true; SEEN.add(k); if (SEEN.size > 600) SEEN.delete(SEEN.values().next().value); try { localStorage.setItem('sky_seen', JSON.stringify([...SEEN])); } catch (e) {} return false; }
 const seenKey = s => String(s).replace(/[\d,.%+]+/g, '#').slice(0, 40);
+/* r22: 따옴표(“” “” "") 안의 구분 글자에서는 자르지 않음(영어 하루 의뢰 'Knock off the island: 6 " done!'이 둘로 쪼개졌음) */
+function msgCut(s, d) { for (let i = s.indexOf(d); i >= 0; i = s.indexOf(d, i + 1)) { let q = 0, a = 0; for (let j = 0; j < i; j++) { const c = s[j]; if (c === '“' || c === '“') q++; else if ((c === '”' || c === '”') && q) q--; else if (c === '"') a ^= 1; } if (!q && !a) return i; } return -1; }
 function msgSplit(s) { s = String(s); if (s[0] === '⚠') return [s, ''];
-  let best = -1, cut = 0; for (const [d, keep] of [['! ', 1], ['!', 1], [' · ', 0], ['. ', 1], [': ', 1]]) { const i = s.indexOf(d); if (i > 3 && (best < 0 || i < best)) { best = i; cut = i + (keep ? 1 : 0); if (d === '!' && i === s.length - 1) best = -1; } }
+  let best = -1, cut = 0; for (const [d, keep] of [['! ', 1], ['!', 1], [' · ', 0], ['. ', 1], [': ', 1]]) { const i = msgCut(s, d); if (i > 3 && (best < 0 || i < best)) { best = i; cut = i + (keep ? 1 : 0); if (d === '!' && i === s.length - 1) best = -1; } }
   if (best < 0) return [s, '']; const h = s.slice(0, cut).trim(), r = s.slice(best + (s.startsWith(' · ', best) ? 3 : s[best + 1] === ' ' ? 2 : 1)).trim(); return r ? [h, r] : [s, '']; }
 /* 알림 한 개를 머리·뒷설명으로 나눠 그린다. 반환: 쓴 높이 */
 function msgDraw(m, cx, y, mw, s) { if (!m.h) { const [h, r] = msgSplit(m.s); m.h = h; m.r = r && !seenMark(seenKey(m.s)) ? r : ''; }
@@ -5700,7 +5703,7 @@ Object.assign(TOSS, { thi: THI, t3Plan, t3B: T3B, rkc: RKC, rkNudge: () => rkNud
 
 /* ---------- r21 싸움 화면 정리 · 굴 어둠 (12/7 r20 전투 7.5 · 분위기 7.5) ----------
    1) 바닥 이름표: 주인공 6칸 안에 깨어 있는 적이 있으면(싸움) 흔한·손본 물건 이름표를 주인공 발밑 작은 알약 하나 '전리품 +N'으로 접음.
-      이름난 이상·▲ 더 좋은 장비는 남기되 작게(덧붙은 성질 글씨를 빼고 작은 글씨). 조용해지면 1.2초 뒤 그대로 돌아옴.
+      r22: 이름난 이상도 접고 ▲ 더 좋은 장비만 작은 ▲ 표시로 남김. 조용해지면 1.2초 뒤 그대로 돌아옴.
    2) 피해 숫자: 화면 빛깔(굴 어둠 곱하기·채도 빼기) 뒤에 그려서 흰색·노란색·치명 색이 흐린 올리브로 바래지 않게.
    3) 굴·이번 주 굴: 어둠을 짙게 한 뒤 화로(따뜻한)·수정(차가운) 둘레에 낮은 빛 웅덩이를 어둠 위에 더함(lightW 빛 예산, 그래픽 '낮음'이면 가까운 넷만).
    함수는 감싸서 바꾼다(5-draw.js는 숫자 그리는 한 줄만 ztNum으로). */
@@ -5709,9 +5712,10 @@ const ZT = { ft: -9, q: [] };
 function ztFight() { if (!G || !G.P) return false; const P = G.P; for (const m of G.mobs) if (!m.dead && m.st !== 'idle' && !m.toss && hyp(m.x - P.x, m.y - P.y) < 6) { ZT.ft = G.t; break; } return G.t - ZT.ft < 1.2; }
 const ztLoot = n => `Loot +${n}`;
 { const f = lbStack; lbStack = function (LB) { const r = f.apply(this, arguments); if (!ztFight() || !LB.length) return r; const P = G.P, [hx, hy] = iso(P.x, P.y), rk = a => a.eq ? a.it.r || 0 : -1; let n = 0, top = null;
+    /* r22 '이름난 이름표 셋이 피해 숫자 밑에 쌓여 주인공이 묻힘': 싸움 중엔 이름난 이상도 모두 알약으로 접고, 더 좋은 장비(▲)만 물건 자리에 작은 ▲ 표시로 남김 */
     for (let i = LB.length - 1; i >= 0; i--) { const a = LB[i]; if (!a.s) continue; const s = String(a.s), up = s.includes('▲');
-      if (a.hi) { /* 이름난 이상: 덧붙은 성질 글씨를 빼고 작은 글씨로 */ a.s = s.replace(/ · [^▲]*?(?= ▲|$)/, ''); a.hi = false; a.hh = 14; x.font = '600 10px system-ui'; a.w = x.measureText(a.s).width + 10; continue; }
-      if (up) continue; n += 1 + (a.n || 0); if (!top || rk(a) > rk(top)) top = a; LB.splice(i, 1); }
+      if (up) { a.s = '▲'; a.hi = false; a.hh = 13; a.n = 0; x.font = '600 10px system-ui'; a.w = x.measureText('▲').width + 8; a.ty += 6; } /* 이 물건 하나만 작은 ▲ */
+      n += 1 + (a.n || 0); if (!top || rk(a) > rk(top)) top = a; if (!up) LB.splice(i, 1); }
     if (n && top) { x.font = '600 10px system-ui'; const s = ztLoot(n); const c = { sx: hx + 34, ty: hy + 10, w: x.measureText(s).width + 10, hh: 14, s: ' ', it: top.it, eq: top.eq, hi: false, n }; LB.push(c); ZT.chip = [c, s, x.getTransform()]; } /* 알약은 빈 글씨로 자리만 잡고, 굴 빛깔 뒤에 따로 그림(어둠에 묻혀 흐려 보이지 않게) */
     return LB; }; }
 /* 피해 숫자: 모아 두었다가 화면 빛깔 뒤에 그림 */
@@ -5734,7 +5738,7 @@ function ztPools(cw, ch, V) { const PL = typeof plProps === 'function' ? plProps
   x.restore(); }
 /* 굴 안개를 어둠 위에 한 번 더 옅게(바닥에만 깔면 어둠에 묻혀 안 보임 · r20 '안개가 안 보임') */
 function ztFog(V) { if (OPT.q === 'lo' || typeof airFog !== 'function') return; const d = lay.dpr; x.save(); x.setTransform(d * V.Z, 0, 0, d * V.Z, d * V.ox, d * V.oy); { const P = G.P, [hx, hy] = iso(P.x, P.y); x.beginPath(); x.rect(-1e5, -1e5, 2e5, 2e5); x.ellipse(hx, hy - 34, 46, 62, 0, 0, TAU); x.clip('evenodd'); } /* 주인공 몸에는 안개를 안 씌움(흐린 유령 금지) */ x.globalCompositeOperation = 'screen'; x.globalAlpha = .22; airFog(); x.restore(); }
-{ const f = dgDark; dgDark = function (cw, ch, V) { const r = f.apply(this, arguments); if (dgOn()) { ztFog(V); ztPools(cw, ch, V); } ztFlush(); return r; }; }
+{ const f = dgDark; dgDark = function (cw, ch, V) { const r = f.apply(this, arguments); if (dgOn()) { ztFog(V); ztPools(cw, ch, V); zuHero(V); /* r22: 어둠 뒤 주인공·정령 85% 밝기(4zu-fight.js) */ } ztFlush(); return r; }; }
 
 /* ---------- 날리기 다음 목표 알약 (r21 '기록 띠가 닫힌 뒤 다음 목표가 없다') ----------
    새 기록 띠(4zp tmoBanner)와 거리 도장이 닫히면 띠 자리에 작은 알약 '다음 목표 · 2위까지 80m  순위 ›'를 5초(실제 시간) 띄운다.
@@ -5768,6 +5772,48 @@ function tgoPos(cw, ch, S, w, h, p0) { const [hx, hy] = heroScr(cw, ch), touch =
   return C.find(c => !hit(c)) || C[C.length - 1]; }
 { const f = press; press = function (k, down) { if (k === 'tgoal') { if (down) { TGO.g = null; const go = () => { RK.k = 'td'; RK.list = null; openPanel('rank'); }; if (TOUCH.on) setTimeout(go, 380); else go(); } return; } /* 휴대폰: 누른 손가락의 click이 막 열린 창의 단추(다른 순위 칸)를 누르지 않게 조금 뒤에 엶 */ return f(k, down); }; }
 Object.assign(TOSS, { tgo: TGO, tgoText }); /* 시험용(__sky.toss()) */
+
+/* ---------- r22 싸움 화면 (r21 평가 전투 7 · 분위기 6.5~7) ----------
+   1) 이름 카드: 싸움 중(ztFight)엔 떠오르는 이름 카드를 띄우지 않고 바닥 이름표 → '전리품 +N' 알약으로 바로 접음(4zt-calm.js).
+      피해 숫자는 바닥 이름표·이름 카드·정예 이름·역할 이름판 칸을 피해서 뜸(5-draw.js PLC에 LBR을 넣음).
+      역할 이름판(방패병·무당·부름꾼)은 바닥에 그리면 앞 적에 반쯤 가려 'Shieldk'처럼 잘려 보였음 → 적 그림 뒤(위층)에 그림.
+   2) 알림: 위 띠(보스 체력·적 깃발) 밑으로 한 칸 띄움. 설명이 붙은 알림(안내)은 이 기기에서 3번 넘게 봤으면
+      띠가 있을 땐(보스·정예 싸움) 아예 안 띄우고, 없을 땐 짧게(약 2초)만. 횟수는 localStorage 'sky_tipn'.
+   3) 굴 어둠: 어둠 빛깔을 덮은 뒤 주인공·정령을 한 번 더(85% 밝기) 그려 검은 덩어리가 되지 않게.
+   4) 효과 덩어리: 주인공 둘레(6칸)에 효과가 10개를 넘으면 가장 새 8개만 그대로, 나머지 효과·알갱이는 옅게(45%·60%),
+      더하기 빛은 주인공 몸 칸에 빛 예산을 먼저 잡아 두어 하얗게 타지 않게. 적 공격 예고(mtele·mclaw)는 그대로. */
+const ZU = { am: 1, np: [], fn: -1, old: null, many: false };
+/* 정예 머리 위 이름(5-draw.js drawMob)이 그려진 칸을 기억 → 피해 숫자가 피함 */
+{ const f = drawMob; drawMob = function (m) { const r = f.apply(this, arguments);
+    if (m.elite && !m.dead && !m.D.big && G.t - (m.hitAt || -9) > 3 && G.tgtM !== m && MC[m.D.spr] && IM[m.D.spr]) { const c = MC[m.D.spr], [sx, sy0] = iso(m.x, m.y), sy = sy0 + (m.toss ? tossY(m) : (m.fy || 0) * 30) + (m.hangY || 0) - liftZ(m), top = sy - c[3] * .5 * 1.22 - 2;
+      x.font = '700 9px system-ui'; ZU.np.push([sx, top - 7, x.measureText(m.E[0] + ' ' + m.D.n).width / 2 + 3, 13]); }
+    return r; }; }
+/* 역할 이름판: 바닥 차례에서는 건너뛰고 적을 다 그린 뒤 그림 */
+{ const f = roleGround; roleGround = function (top) { if (!top) return; return f.apply(this, arguments); };
+  ZU.role = f; }
+function zuRoles(LBR) { if (TOSS.hud) return; ZU.role(); x.font = '800 10px system-ui'; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y); LBR.push([sx, sy + 14.5, x.measureText(ROLE[m.role][0]).width / 2 + 6, 15]); } }
+{ const f = lootCards; lootCards = function (LBR) { if (G.lootC && G.lootC.length && ztFight()) { for (const d of G.lootC) d.rvX = 0; G.lootC = []; } /* 싸움 중엔 이름 카드 대신 알약 */
+    const r = f.apply(this, arguments); if (LBR) { zuRoles(LBR); for (const q of ZU.np) LBR.push(q); } ZU.np.length = 0; return r; }; }
+/* ---------- 2) 알림 ---------- */
+const TIPN = (() => { try { return JSON.parse(localStorage.getItem('sky_tipn') || '{}') || {}; } catch (e) { return {}; } })();
+function tipCount(m) { if (m.zn == null) { const k = seenKey(m.s); m.zn = TIPN[k] = Math.min(99, (TIPN[k] || 0) + 1); try { localStorage.setItem('sky_tipn', JSON.stringify(TIPN)); } catch (e) {} } return m.zn; }
+{ const f = msgDraw; msgDraw = function (m, cx, y, mw, s) { const band = y > 8 + (TOUCH.on ? 40 : 32) * s + 12; /* 위에 보스 띠·적 깃발이 있음 */
+    if (m.tip == null) m.tip = !!msgSplit(m.s)[1]; if (m.tip && tipCount(m) > 3) { if (band) return 0; if (m.t < 2.6) m.t = 2.6; } /* 여러 번 본 안내: 싸움 띠가 있으면 안 띄우고, 아니면 2초만 */
+    const g = band ? 10 * s : 0, h = f.call(this, m, cx, y + g, mw, s); return h ? h + g : 0; }; }
+/* ---------- 3) 굴 어둠 뒤 주인공 ---------- */
+function zuHero(V) { const P = G.P; if (!P || P.dead || TOSS.hud || G.ci) return; const d = lay.dpr; x.save(); x.setTransform(d * V.Z, 0, 0, d * V.Z, d * V.ox, d * V.oy); x.globalAlpha = 1;
+  if (OPT.q !== 'lo') x.filter = 'brightness(0.85)'; const sq = P._sq; drawHero(P); P._sq = sq; /* 눌림 시간은 한 번만 줄게 */ spDraw(P); x.filter = 'none'; x.restore(); x.globalAlpha = 1; x.shadowBlur = 0; }
+/* ---------- 4) 효과 덩어리 ---------- */
+const ZU_KEEP = 8, ZU_MANY = 10, ZU_RAW = new Set(['mtele', 'mclaw', 'lvl']);
+function zuAlpha() { if (ZU.ga) return; const D = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha'); if (!D || !D.set) { ZU.ga = 2; return; }
+  Object.defineProperty(x, 'globalAlpha', { configurable: true, get() { return D.get.call(this) / ZU.am; }, set(v) { if (v >= 0 && v <= 1) D.set.call(this, v * ZU.am); } }); ZU.ga = 1; }
+function zuFrame() { if (ZU.fn === G.drawN) return; ZU.fn = G.drawN; const P = G.P, N = []; for (const f of G.fx) if (f.t >= 0 && !ZU_RAW.has(f.k) && hyp(f.x - P.x, f.y - P.y) < 6) N.push(f);
+  ZU.many = N.length > ZU_MANY && !ZU.off; ZU.n = N.length; ZU.old = null; if (!ZU.many) return; N.sort((a, b) => a.t - b.t); ZU.old = new Set(N.slice(ZU_KEEP)); zuAlpha();
+  const [hx, hy] = iso(P.x, P.y); lightW(hx, hy - 30, 34, .55); /* 주인공 몸 칸 빛 예산을 먼저 잡음 → 그 칸 더하기 빛은 절반쯤만 */ }
+{ const f = drawFx; drawFx = function (q) { zuFrame(); if (!ZU.old || !ZU.old.has(q) || ZU.ga !== 1) return f.apply(this, arguments);
+    ZU.am = .45; x.globalAlpha = 1; try { return f.apply(this, arguments); } finally { ZU.am = 1; x.globalAlpha = 1; } }; }
+{ const f = drawParts; drawParts = function () { if (!ZU.many || ZU.ga !== 1 || ZU.fn !== G.drawN) return f.apply(this, arguments);
+    ZU.am = .6; x.globalAlpha = 1; try { return f.apply(this, arguments); } finally { ZU.am = 1; x.globalAlpha = 1; } }; }
 
 /* r22 '휴대폰+PC 화면' 스팀 점검: PC 스킬·가방 창 글씨가 11px로 작고, 가방 오른쪽이 비어 있음.
    (1) PC(높이 561 이상)에서 스킬·가방 창을 조금 넓히고 본문 글씨를 13px 이상으로. 한 화면(.sk-fit)은 그대로.
@@ -5995,7 +6041,7 @@ function draw() {
   // 글씨 정리(12/6 평가 '화면 글씨가 5~6줄 겹침'): 피해 숫자 말고 떠오르는 글씨는 가장 새 것 2개만
   const VT = view(), TYMIN = (Math.max((G.hudBandY || 60) + 8, Math.min(110, lay.ch * .22)) - VT.oy) / VT.Z; /* 12/7 r10: 숫자·글씨가 보스 바·위 메뉴까지 올라가지 않게 · r20: 위 안내 칸(hudBandY) 아래까지, 글자 윗변 기준 */
   const TW2 = new Set(G.txt.filter(t => !/^[\d,]+!?$/.test(t.s)).slice(-1)); // 12/7: 글씨는 가장 새 것 1개, 숫자보다 위에
-  const [hx0, hy0] = iso(P.x, P.y), PLC = [[hx0, hy0 - 52, 22, 104]]; /* 12/7 r14: 숫자끼리 겹치면 위로 밀어 올림(먼저 뜬 숫자가 자리를 지킴) · r18: 주인공 몸 칸도 미리 차지 · r20: 머리 위 여유까지(숫자가 머리에 붙지 않게) */
+  const [hx0, hy0] = iso(P.x, P.y), PLC = [[hx0, hy0 - 52, 22, 104], ...LBR]; /* r22: 이름표·이름 카드·정예 이름·역할 이름판 칸도 피함(4zu-fight.js) */ /* 12/7 r14: 숫자끼리 겹치면 위로 밀어 올림(먼저 뜬 숫자가 자리를 지킴) · r18: 주인공 몸 칸도 미리 차지 · r20: 머리 위 여유까지(숫자가 머리에 붙지 않게) */
   const hitP = (cx, cy, w, fh) => PLC.find(r => Math.abs(r[0] - cx) < r[2] + w && Math.abs(r[1] - cy) < (r[3] + fh) * .5);
   for (const t of G.txt) { const num = /^[\d,]+!?$/.test(t.s); if (!num && !TW2.has(t)) continue; if (TOSS.hud || t.t > .9) continue; /* r15: 날리기 동안 숨김 · r20: 흐려지는 꼬리 없이 끝나면 바로 지움(옅은 글씨가 이름표·주인공 위에 남지 않게) */
     const [sx, sy] = iso(t.x, t.y), sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (TW2.has(t) ? 2 : t.big ? 3 : 2) : 1; x.font = (t.small ? '700 12px ' : TW2.has(t) ? (t.big ? '900 22px ' : '800 18px ') /* 12/7: 'N연타!' 같은 글씨가 화면 위 안내를 가려서 숫자보다 작게 */ : '900 ' + Math.round((t.big ? 32 : 20) + (t.sz || 0) * 12) + 'px ') + 'system-ui'; /* 12/7 r9: 내 평소 한 방보다 큰 피해일수록 숫자가 큼 */ x.lineWidth = t.big ? 7 : 6; x.strokeStyle = 'rgba(0,0,0,.92)'; x.lineJoin = 'round'; /* 12/7 r6 '피해 숫자가 안 읽힘': 1.5배 + 검은 테두리 */
@@ -7657,7 +7703,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, mobdef: () => MOBDEF, build: (lv, en) => { const P = G.P; if (P.lv < lv) gainXp(xpNeed(P.lv) * (lv - P.lv) * 3); if (P.lv < lv) { P.pts += 5 * (lv - P.lv); P.skp += lv - P.lv; } P.lv = Math.max(P.lv, lv); /* r16 'Lv56인데 한 자리 피해': 시험 캐릭터가 레벨만 올라 점수·무기가 빠졌음 → 점수를 먼저 나눠 무기 조건을 채움 */ { const st = CLASSES[P.cls].stat, top = Object.keys(st).sort((a2, b2) => st[b2] - st[a2]); P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; calc(P); } for (const s of ["weapon", "off", "helm", "armor", "legs", "inner", "cloak", "gloves", "belt", "boots", "ring1", "ring2", "amulet", "ear", "sail"]) { let it = null; for (let k = 0; k < 3000; k++) { const d = rollDrop(lv, 400, P.cls); if (d.g || !(d.r >= 2)) continue; d.id = true; if (canWear(P, d)) continue; const bs = BASE[d.b].s; if (bs !== s && !(bs === "ring" && /^ring/.test(s))) continue; it = d; break; } if (it) { if (encKind(BASE[it.b])) it.en = en || 5; P.eq[s] = it; } } const sk = SKILLS[P.cls].map(s => s.id); for (const id of sk) P.sk[id] = Math.min(12, 2 + (lv >> 2)); P.slots = [sk[0], sk[1], sk[2], P.lv >= 6 ? "ult" : sk[3]]; for (const id of sk) if (P.fork[id] == null) P.fork[id] = 0; { const st = CLASSES[P.cls].stat, top = Object.keys(st).sort((a2, b2) => st[b2] - st[a2]); P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; P.skp = 0; P.flags.wv = { LP: 25, UP: 25, BS: 25, PB: 25, SL: 25 }; } calc(P); P.hp = P.mhp; P.wind = P.mwind; return Object.keys(P.eq).filter(k => P.eq[k]).length; }, drop: (l, f) => rollDrop(l, f || 0, G.P.cls), luck: () => luckBonus(G.P), reroll: it => reroll(it), shop: () => makeShop(), spawn: (t, x, y, lv) => { const m = mkMob(t, x, y, lv || G.P.lv, 0); m.st = "chase"; G.mobs.push(m); return m; }, isl: () => ISL, knock: (m, dx, dy, f) => knock(m, dx, dy, f), holeAt: (x, y) => holeAt(G.Wd, x, y), cam: (v) => { OPT.cam = v; if (G) G.camZ = 0; }, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, mkUniq, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, mouse: () => MOUSE, touch: () => TOUCH, trkWant, bedWant, bed: () => BED && { k: BED.k, t: BED.el.currentTime }, btns: () => BTN.map(b => ({ k: b.k, x: b.x, y: b.y, w: b.w, h: b.h })), w2s(wx, wy) { const V = view(), [a, b2] = iso(wx, wy); return [a * V.Z + V.ox, b2 * V.Z + V.oy]; }, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, demo: () => ({ DEMO, lock: [3, 4, 7].map(demoLock) }), jrDie, jrNow, jr: () => JR, skLv, shotMode, brand: v => (PCB.s = v || null), pvStat, itemCard: (it) => itemCard(it, G.P) };
+    if (DEBUG) window.__sky = { open, G: () => G, mobdef: () => MOBDEF, build: (lv, en) => { const P = G.P; if (P.lv < lv) gainXp(xpNeed(P.lv) * (lv - P.lv) * 3); if (P.lv < lv) { P.pts += 5 * (lv - P.lv); P.skp += lv - P.lv; } P.lv = Math.max(P.lv, lv); /* r16 'Lv56인데 한 자리 피해': 시험 캐릭터가 레벨만 올라 점수·무기가 빠졌음 → 점수를 먼저 나눠 무기 조건을 채움 */ { const st = CLASSES[P.cls].stat, top = Object.keys(st).sort((a2, b2) => st[b2] - st[a2]); P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; calc(P); } for (const s of ["weapon", "off", "helm", "armor", "legs", "inner", "cloak", "gloves", "belt", "boots", "ring1", "ring2", "amulet", "ear", "sail"]) { let it = null; for (let k = 0; k < 3000; k++) { const d = rollDrop(lv, 400, P.cls); if (d.g || !(d.r >= 2)) continue; d.id = true; if (canWear(P, d)) continue; const bs = BASE[d.b].s; if (bs !== s && !(bs === "ring" && /^ring/.test(s))) continue; it = d; break; } if (it) { if (encKind(BASE[it.b])) it.en = en || 5; P.eq[s] = it; } } const sk = SKILLS[P.cls].map(s => s.id); for (const id of sk) P.sk[id] = Math.min(12, 2 + (lv >> 2)); P.slots = [sk[0], sk[1], sk[2], P.lv >= 6 ? "ult" : sk[3]]; for (const id of sk) if (P.fork[id] == null) P.fork[id] = 0; { const st = CLASSES[P.cls].stat, top = Object.keys(st).sort((a2, b2) => st[b2] - st[a2]); P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; P.skp = 0; P.flags.wv = { LP: 25, UP: 25, BS: 25, PB: 25, SL: 25 }; } calc(P); P.hp = P.mhp; P.wind = P.mwind; return Object.keys(P.eq).filter(k => P.eq[k]).length; }, drop: (l, f) => rollDrop(l, f || 0, G.P.cls), luck: () => luckBonus(G.P), reroll: it => reroll(it), shop: () => makeShop(), spawn: (t, x, y, lv) => { const m = mkMob(t, x, y, lv || G.P.lv, 0); m.st = "chase"; G.mobs.push(m); return m; }, isl: () => ISL, knock: (m, dx, dy, f) => knock(m, dx, dy, f), holeAt: (x, y) => holeAt(G.Wd, x, y), cam: (v) => { OPT.cam = v; if (G) G.camZ = 0; }, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, mkUniq, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, mouse: () => MOUSE, touch: () => TOUCH, trkWant, bedWant, bed: () => BED && { k: BED.k, t: BED.el.currentTime }, btns: () => BTN.map(b => ({ k: b.k, x: b.x, y: b.y, w: b.w, h: b.h })), w2s(wx, wy) { const V = view(), [a, b2] = iso(wx, wy); return [a * V.Z + V.ox, b2 * V.Z + V.oy]; }, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, say, dTask, msgSplit, zu: () => ZU, wvTipSay: () => say('Wind Weave! Chain skills of different natures on a foe to set it off (see the Skills window)', '#9fe4ff'), ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, demo: () => ({ DEMO, lock: [3, 4, 7].map(demoLock) }), jrDie, jrNow, jr: () => JR, skLv, shotMode, brand: v => (PCB.s = v || null), pvStat, itemCard: (it) => itemCard(it, G.P) };
     return { open }; },
 };
 })();

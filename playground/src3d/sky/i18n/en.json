@@ -2571,5 +2571,11 @@
 "순위 ›": "Ranks ›",
 "전리품 +⟨0⟩": "Loot +⟨0⟩",
 "<h4>가방 속 더 좋은 장비 <small>⟨0⟩개 · 누르면 비교해요</small></h4>": "<h4>Upgrades in your bag <small>⟨0⟩ · tap to compare</small></h4>",
-"<div class=\"zust\"><h4>지금 능력</h4>⟨0⟩</div></div>": "<div class=\"zust\"><h4>Current stats</h4>⟨0⟩</div></div>"
+"<div class=\"zust\"><h4>지금 능력</h4>⟨0⟩</div></div>": "<div class=\"zust\"><h4>Current stats</h4>⟨0⟩</div></div>",
+"밑것 ⟨0⟩마리 쓰러뜨리기": "Defeat ⟨0⟩ murklings",
+"정예 ⟨0⟩마리 쓰러뜨리기": "Defeat ⟨0⟩ elites",
+"섬 밖으로 ⟨0⟩마리 떨어뜨리기": "Knock ⟨0⟩ foes off the island",
+"둥지지기 ⟨0⟩마리 쓰러뜨리기": "Defeat ⟨0⟩ nestkeepers",
+"⟨0⟩ ⟨1⟩마리 쓰러뜨리기": "Defeat ⟨0⟩ ×⟨1⟩",
+"하루 의뢰 「⟨0⟩」 끝! 마을 게시판에서 보상을 받아요.": "Daily request “⟨0⟩” done! Claim your reward at the village board."
 }

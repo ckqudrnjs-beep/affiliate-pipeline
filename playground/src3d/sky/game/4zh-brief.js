@@ -5,8 +5,10 @@ const SEEN = new Set();
 try { for (const k of JSON.parse(localStorage.getItem('sky_seen') || '[]')) SEEN.add(k); } catch (e) {}
 function seenMark(k) { if (SEEN.has(k)) return true; SEEN.add(k); if (SEEN.size > 600) SEEN.delete(SEEN.values().next().value); try { localStorage.setItem('sky_seen', JSON.stringify([...SEEN])); } catch (e) {} return false; }
 const seenKey = s => String(s).replace(/[\d,.%+]+/g, '#').slice(0, 40);
+/* r22: 따옴표(「」 “” "") 안의 구분 글자에서는 자르지 않음(영어 하루 의뢰 'Knock off the island: 6 " done!'이 둘로 쪼개졌음) */
+function msgCut(s, d) { for (let i = s.indexOf(d); i >= 0; i = s.indexOf(d, i + 1)) { let q = 0, a = 0; for (let j = 0; j < i; j++) { const c = s[j]; if (c === '「' || c === '“') q++; else if ((c === '」' || c === '”') && q) q--; else if (c === '"') a ^= 1; } if (!q && !a) return i; } return -1; }
 function msgSplit(s) { s = String(s); if (s[0] === '⚠') return [s, ''];
-  let best = -1, cut = 0; for (const [d, keep] of [['! ', 1], ['!', 1], [' · ', 0], ['. ', 1], [': ', 1]]) { const i = s.indexOf(d); if (i > 3 && (best < 0 || i < best)) { best = i; cut = i + (keep ? 1 : 0); if (d === '!' && i === s.length - 1) best = -1; } }
+  let best = -1, cut = 0; for (const [d, keep] of [['! ', 1], ['!', 1], [' · ', 0], ['. ', 1], [': ', 1]]) { const i = msgCut(s, d); if (i > 3 && (best < 0 || i < best)) { best = i; cut = i + (keep ? 1 : 0); if (d === '!' && i === s.length - 1) best = -1; } }
   if (best < 0) return [s, '']; const h = s.slice(0, cut).trim(), r = s.slice(best + (s.startsWith(' · ', best) ? 3 : s[best + 1] === ' ' ? 2 : 1)).trim(); return r ? [h, r] : [s, '']; }
 /* 알림 한 개를 머리·뒷설명으로 나눠 그린다. 반환: 쓴 높이 */
 function msgDraw(m, cx, y, mw, s) { if (!m.h) { const [h, r] = msgSplit(m.s); m.h = h; m.r = r && !seenMark(seenKey(m.s)) ? r : ''; }

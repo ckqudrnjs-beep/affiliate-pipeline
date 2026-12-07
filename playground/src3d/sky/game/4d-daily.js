@@ -18,12 +18,13 @@ function isleName(k) { const D = G.P.daily; if (D && k === D.isle && D.ich && D.
 function isleCands(P) { const Wd = G.Wd, L = (Wd.ch >= 3 ? [...Wd.fi, ...(P.flags['c' + Wd.ch + 'bridge'] ? Wd.ci : [])] : Wd.ch === 3 ? [...Wd.fi, ...(P.flags.c3bridge ? Wd.ci : [])] : Wd.ch === 2 ? [...Wd.fi, ...(P.flags.c2bridge ? Wd.ci : [])] : [...Wd.fi, ...(P.flags.bridge ? [Wd.hill] : []), ...(P.flags.bridge2 ? Wd.mi : [])]).map(k => [k, Wd.islands[k].lv[1]]);
   const fit = L.filter(([, lv]) => lv >= P.lv - 4 && lv <= P.lv + 3); return (fit.length ? fit : L.sort((a, b) => b[1] - a[1]).slice(0, 2)).map(a => a[0]); }
 const DTASK = {
-  kill: (t, n) => ['밑것 ' + n + '마리 쓰러뜨리기', n],
-  elite: (t, n) => ['정예 ' + n + '마리 쓰러뜨리기', n],
-  fell: (t, n) => ['섬 밖으로 ' + n + '마리 떨어뜨리기', n],
-  nest: (t, n) => ['둥지지기 ' + n + '마리 쓰러뜨리기', n],
+  /* r22: 글씨 덧셈은 조각마다 번역돼 영어가 'Knock off the island: 6 '로 깨짐 → 템플릿 한 덩어리 */
+  kill: (t, n) => [`밑것 ${n}마리 쓰러뜨리기`, n],
+  elite: (t, n) => [`정예 ${n}마리 쓰러뜨리기`, n],
+  fell: (t, n) => [`섬 밖으로 ${n}마리 떨어뜨리기`, n],
+  nest: (t, n) => [`둥지지기 ${n}마리 쓰러뜨리기`, n],
   isle: (t, n) => ['오늘의 섬 상자 열기', 1],
-  mob: (t, n) => [MOBDEF[t].n + ' ' + n + '마리', n],
+  mob: (t, n) => [`${MOBDEF[t].n} ${n}마리 쓰러뜨리기`, n],
 };
 function newDaily(P, d) {
   const R = srand(dayNum(d) * 7919 + P.seed % 997), pk = a => a[Math.floor(R() * a.length)], C = isleCands(P);
@@ -35,7 +36,7 @@ function newDaily(P, d) {
 function dailyCheck(quiet) { const P = G.P; if (P.lv < DAILY_LV) return; const d = dayKey(); if (P.daily && P.daily.d === d) return;
   const first = !P.daily; newDaily(P, d); G.today = P.daily.isle; G.chest = null; for (const pk of G.packs) if (pk.isl === G.today && !pk.boss && !pk.elite) pk.elite = ri(1, ELITE.length);
   if (!quiet && !dgOn()) { G.cut = { s: first ? '마을 게시판에 하루 의뢰가 붙었어요' : '새 하루가 밝았어요', c: '#ffd166', t: 0 }; say('오늘의 섬은 「' + isleName(P.daily.isle) + '」이에요. 마을 게시판에서 하루 의뢰 3개를 확인해요.', '#ffd166'); } }
-function dTask(k, t, n) { const D = G.P.daily; if (!D) return; for (const q of D.tasks) if (q.k === k && (!t || q.t === t) && q.c < q.n) { q.c = Math.min(q.n, q.c + (n || 1)); if (q.c >= q.n) { say('하루 의뢰 「' + DTASK[q.k](q.t, q.n)[0] + '」 끝! 마을 게시판에서 보상을 받아요.', '#ffd166'); sfx('lvl'); } } }
+function dTask(k, t, n) { const D = G.P.daily; if (!D) return; for (const q of D.tasks) if (q.k === k && (!t || q.t === t) && q.c < q.n) { q.c = Math.min(q.n, q.c + (n || 1)); if (q.c >= q.n) { say(`하루 의뢰 「${DTASK[q.k](q.t, q.n)[0]}」 끝! 마을 게시판에서 보상을 받아요.`, '#ffd166'); sfx('lvl'); } } }
 function dailyKill(m, fell) { const P = G.P, D = P.daily; if (!D || P.lv < DAILY_LV) return;
   dTask('kill'); dTask('mob', m.t); if (m.elite) dTask('elite'); if (fell) dTask('fell'); if (m.D.mini) dTask('nest');
   if (m.pk && G.today != null && m.pk.isl === G.today && !D.chest && !G.chest) { D.isleN = Math.min(ISLE_N, D.isleN + 1); if (D.isleN >= ISLE_N) { spawnChest(); G.cut = { s: '오늘의 섬 상자가 나타났어요!', c: '#ffd166', t: 0 }; sfx('lvl'); } } }

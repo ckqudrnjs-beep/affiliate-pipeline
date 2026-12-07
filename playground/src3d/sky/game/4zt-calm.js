@@ -1,6 +1,6 @@
 /* ---------- r21 싸움 화면 정리 · 굴 어둠 (12/7 r20 전투 7.5 · 분위기 7.5) ----------
    1) 바닥 이름표: 주인공 6칸 안에 깨어 있는 적이 있으면(싸움) 흔한·손본 물건 이름표를 주인공 발밑 작은 알약 하나 '전리품 +N'으로 접음.
-      이름난 이상·▲ 더 좋은 장비는 남기되 작게(덧붙은 성질 글씨를 빼고 작은 글씨). 조용해지면 1.2초 뒤 그대로 돌아옴.
+      r22: 이름난 이상도 접고 ▲ 더 좋은 장비만 작은 ▲ 표시로 남김. 조용해지면 1.2초 뒤 그대로 돌아옴.
    2) 피해 숫자: 화면 빛깔(굴 어둠 곱하기·채도 빼기) 뒤에 그려서 흰색·노란색·치명 색이 흐린 올리브로 바래지 않게.
    3) 굴·이번 주 굴: 어둠을 짙게 한 뒤 화로(따뜻한)·수정(차가운) 둘레에 낮은 빛 웅덩이를 어둠 위에 더함(lightW 빛 예산, 그래픽 '낮음'이면 가까운 넷만).
    함수는 감싸서 바꾼다(5-draw.js는 숫자 그리는 한 줄만 ztNum으로). */
@@ -9,9 +9,10 @@ const ZT = { ft: -9, q: [] };
 function ztFight() { if (!G || !G.P) return false; const P = G.P; for (const m of G.mobs) if (!m.dead && m.st !== 'idle' && !m.toss && hyp(m.x - P.x, m.y - P.y) < 6) { ZT.ft = G.t; break; } return G.t - ZT.ft < 1.2; }
 const ztLoot = n => `전리품 +${n}`;
 { const f = lbStack; lbStack = function (LB) { const r = f.apply(this, arguments); if (!ztFight() || !LB.length) return r; const P = G.P, [hx, hy] = iso(P.x, P.y), rk = a => a.eq ? a.it.r || 0 : -1; let n = 0, top = null;
+    /* r22 '이름난 이름표 셋이 피해 숫자 밑에 쌓여 주인공이 묻힘': 싸움 중엔 이름난 이상도 모두 알약으로 접고, 더 좋은 장비(▲)만 물건 자리에 작은 ▲ 표시로 남김 */
     for (let i = LB.length - 1; i >= 0; i--) { const a = LB[i]; if (!a.s) continue; const s = String(a.s), up = s.includes('▲');
-      if (a.hi) { /* 이름난 이상: 덧붙은 성질 글씨를 빼고 작은 글씨로 */ a.s = s.replace(/ · [^▲]*?(?= ▲|$)/, ''); a.hi = false; a.hh = 14; x.font = '600 10px system-ui'; a.w = x.measureText(a.s).width + 10; continue; }
-      if (up) continue; n += 1 + (a.n || 0); if (!top || rk(a) > rk(top)) top = a; LB.splice(i, 1); }
+      if (up) { a.s = '▲'; a.hi = false; a.hh = 13; a.n = 0; x.font = '600 10px system-ui'; a.w = x.measureText('▲').width + 8; a.ty += 6; } /* 이 물건 하나만 작은 ▲ */
+      n += 1 + (a.n || 0); if (!top || rk(a) > rk(top)) top = a; if (!up) LB.splice(i, 1); }
     if (n && top) { x.font = '600 10px system-ui'; const s = ztLoot(n); const c = { sx: hx + 34, ty: hy + 10, w: x.measureText(s).width + 10, hh: 14, s: ' ', it: top.it, eq: top.eq, hi: false, n }; LB.push(c); ZT.chip = [c, s, x.getTransform()]; } /* 알약은 빈 글씨로 자리만 잡고, 굴 빛깔 뒤에 따로 그림(어둠에 묻혀 흐려 보이지 않게) */
     return LB; }; }
 /* 피해 숫자: 모아 두었다가 화면 빛깔 뒤에 그림 */
@@ -34,4 +35,4 @@ function ztPools(cw, ch, V) { const PL = typeof plProps === 'function' ? plProps
   x.restore(); }
 /* 굴 안개를 어둠 위에 한 번 더 옅게(바닥에만 깔면 어둠에 묻혀 안 보임 · r20 '안개가 안 보임') */
 function ztFog(V) { if (OPT.q === 'lo' || typeof airFog !== 'function') return; const d = lay.dpr; x.save(); x.setTransform(d * V.Z, 0, 0, d * V.Z, d * V.ox, d * V.oy); { const P = G.P, [hx, hy] = iso(P.x, P.y); x.beginPath(); x.rect(-1e5, -1e5, 2e5, 2e5); x.ellipse(hx, hy - 34, 46, 62, 0, 0, TAU); x.clip('evenodd'); } /* 주인공 몸에는 안개를 안 씌움(흐린 유령 금지) */ x.globalCompositeOperation = 'screen'; x.globalAlpha = .22; airFog(); x.restore(); }
-{ const f = dgDark; dgDark = function (cw, ch, V) { const r = f.apply(this, arguments); if (dgOn()) { ztFog(V); ztPools(cw, ch, V); } ztFlush(); return r; }; }
+{ const f = dgDark; dgDark = function (cw, ch, V) { const r = f.apply(this, arguments); if (dgOn()) { ztFog(V); ztPools(cw, ch, V); zuHero(V); /* r22: 어둠 뒤 주인공·정령 85% 밝기(4zu-fight.js) */ } ztFlush(); return r; }; }
