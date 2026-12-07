@@ -245,6 +245,7 @@ function render(arg) {
   else if (k === 'jr') h = jrHtml(X);
   else if (k === 'demo') h = demoHtml(X);
   else if (k === 'stuck') h = stuckHtml(X);
+  else if (k === 'run') h = runHtml(X); /* r23 판 끝 요약(4zv-run.js) */
   else if (k === 'daily') h = dailyHtml(X);
   else if (k === 'stash') h = stashHtml(X);
   else if (k === 'talk') h = talkHtml(arg);

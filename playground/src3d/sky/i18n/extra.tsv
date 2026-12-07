@@ -1179,3 +1179,58 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <span class="sk-hd">능력 점수 </span>다시 나누기 (⟨0⟩)	Reset<span class="sk-hd"> stat points</span> (⟨0⟩)
 <span class="sk-hd">스킬 점수 </span>다시 나누기 (⟨0⟩)	Reset<span class="sk-hd"> skill points</span> (⟨0⟩)
  · <b style="color:#3a7fa8">⟨0⟩번</b>	 · <b style="color:#3a7fa8">key ⟨0⟩</b>
+탑지기 금빛 날개 · 힘 옵션(✦) 장비	Towerkeeper Gold Wings · ✦ power-affix gear
+폭풍탑 보랏빛 날개 · 탑 새김돌	Storm Tower Violet Wings · Tower rune
+탑지기 보스 · 힘 옵션(✦) 장비	Towerkeeper boss · ✦ power-affix gear
+둥지지기 · 탑 새김돌	Nestkeeper · Tower rune
+⟨0⟩층 — ⟨1⟩	Floor ⟨0⟩ — ⟨1⟩
+이번 주 굴 깊이 ⟨0⟩ 첫 클리어 — 굴지기 보상 + 장비 하나 더⟨1⟩	First clear of Weekly Hollow depth ⟨0⟩ — Hollow Warden loot + 1 extra gear⟨1⟩
+ + 전해진 장비	 + a Legendary
+전해진 장비 꼭 하나	a guaranteed Legendary
+전해진 장비 30%	30% Legendary chance
+끝 콘텐츠 힘 옵션(✦)	endgame ✦ power affix
+깊은 굴 새김돌	Deep Hollow rune
+깊이 ⟨0⟩ 열기	unlock depth ⟨0⟩
+어둠 굴 깊이 ⟨0⟩ — ⟨1⟩	Dark Hollow depth ⟨0⟩ — ⟨1⟩
+🗼 끝없는 바람탑	🗼 Endless Wind Tower
+🕳 이번 주 굴	🕳 Weekly Hollow
+🕳 어둠 굴	🕳 Dark Hollow
+깊이 ⟨0⟩ · ⟨1⟩/⟨2⟩층	Depth ⟨0⟩ · F⟨1⟩/⟨2⟩
+<b style="color:#7ad67a">다 깼어요!</b>	<b style="color:#7ad67a">Cleared!</b>
+<b style="color:#ff9a8a">⟨0⟩층에서 쓰러졌어요</b>	<b style="color:#ff9a8a">Fell on floor ⟨0⟩</b>
+<b style="color:#e0c890">그만뒀어요</b>	<b style="color:#e0c890">Left early</b>
+올라간 층	Floor reached
+들어간 곳	Reached
+걸린 시간	Time
+쓰러뜨린 적	Kills
+최고 날리기 · ⟨0⟩번	Best toss · ⟨0⟩ tosses
+얻은 골드	Gold earned
+<div class="rnr"><b>🎒 주운 장비</b> ⟨0⟩</div>	<div class="rnr"><b>🎒 Loot</b> ⟨0⟩</div>
+<small style="color:#a89880">없어요</small>	<small style="color:#a89880">none</small>
+이번 주 최고 ⟨0⟩층 → <b style="color:#ffd166">⟨1⟩층 ▲</b>	Weekly best F⟨0⟩ → <b style="color:#ffd166">F⟨1⟩ ▲</b>
+이번 주 최고 ⟨0⟩층 (그대로)	Weekly best F⟨0⟩ (unchanged)
+ · 지금까지 최고 <b style="color:#ffd166">⟨0⟩층</b>	 · All-time best <b style="color:#ffd166">F⟨0⟩</b>
+이번 주 최고 깊이 ⟨0⟩ → <b style="color:#ffd166">⟨1⟩ ▲</b>	Weekly best depth ⟨0⟩ → <b style="color:#ffd166">⟨1⟩ ▲</b>
+깊이 ⟨0⟩ 시간 ⟨1⟩ → <b style="color:#ffd166">⟨2⟩ ▲</b>	Depth ⟨0⟩ time ⟨1⟩ → <b style="color:#ffd166">⟨2⟩ ▲</b>
+이번 주 최고 깊이 ⟨0⟩ (그대로)	Weekly best depth ⟨0⟩ (unchanged)
+ · 순위 ⟨0⟩ → <b style="color:#ffd166">⟨1⟩위</b>	 · Rank ⟨0⟩ → <b style="color:#ffd166">#⟨1⟩</b>
+ · 순위 ⟨0⟩위	 · Rank #⟨0⟩
+열린 깊이 ⟨0⟩ → <b style="color:#ffd166">⟨1⟩ ▲</b>	Unlocked depth ⟨0⟩ → <b style="color:#ffd166">⟨1⟩ ▲</b>
+열린 깊이 ⟨0⟩ (그대로)	Unlocked depth ⟨0⟩ (unchanged)
+ · 다 깬 굴 ⟨0⟩번	 · Hollows cleared ⟨0⟩
+<div class="rnr"><b>🏆 기록</b> ⟨0⟩</div><div class="rnr rnn"><b>🎯 다음 목표</b> ⟨1⟩</div>	<div class="rnr"><b>🏆 Record</b> ⟨0⟩</div><div class="rnr rnn"><b>🎯 Next goal</b> ⟨1⟩</div>
+↻ 다시 오르기 (⟨0⟩층부터)	↻ Climb again (from F⟨0⟩)
+↻ 다시 (깊이 ⟨0⟩)	↻ Again (depth ⟨0⟩)
+↻ 다시 · ⟨0⟩분 뒤	↻ Again · in ⟨0⟩ min
+<div class="sk-acts rna"><button class="sk-b g" data-rn="again"⟨0⟩>⟨1⟩</button><button class="sk-b" data-a="x">돌아가기</button></div></div>	<div class="sk-acts rna"><button class="sk-b g" data-rn="again"⟨0⟩>⟨1⟩</button><button class="sk-b" data-a="x">Back</button></div></div>
+<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">📈 쌓이는 기록 <small style="color:#8a7458;font-weight:600">모든 판이 여기에 남아요</small></div><div class="rnjw">	<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">📈 Long-term progress <small style="color:#8a7458;font-weight:600">every run adds up here</small></div><div class="rnjw">
+⟨0⟩종	⟨0⟩ kinds
+숙련 ★	Mastered ★
+깬 장	Chapters
+열린 어둠 굴	Hollow depth
+바람탑 최고	Tower best
+최고 날리기	Best toss
+⟨0⟩번	⟨0⟩×
+다 깬 굴	Hollows cleared
+⟨0⟩위	#⟨0⟩
+⟨0⟩ · 10레벨 갈래	⟨0⟩ · Lv10 fork
