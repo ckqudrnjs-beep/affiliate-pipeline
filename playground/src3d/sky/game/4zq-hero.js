@@ -18,7 +18,7 @@ function heroRing(P, sx, sy) { const c = CLSC[P.cls] || '#ffffff', pu = Math.sin
   const la = lightW(sx, sy, 60, .28 + pu * .08); if (la > .02) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = la; x.lineWidth = 6; x.strokeStyle = c; x.beginPath(); x.ellipse(sx, sy, 27 + pu * 1.5, 13.5 + pu * .75, 0, 0, TAU); x.stroke(); }
   x.restore(); }
 /* r19 '정예 무리가 한 덩어리' · '6장 골렘이 회색 유령': 앞을 가리는 적은 0.85까지만 옅게(HFADE_MOB), 정예는 그림 모양 그대로 짙은 바깥 테(8방향 실루엣)로 몸마다 따로 보이게 */
-const HFADE_MOB = .85, MSIL = new Map();
+const HFADE_MOB = 1, /* r23b: 주인공은 어차피 맨 위에 그리니 적은 늘 또렷하게(4zv-melee.js) */ MSIL = new Map();
 function mobSil(im, key, cw, ch, fr, row, col) { const k = `${key}|${fr}|${row}|${col}`; let c = MSIL.get(k); if (c) return c; if (MSIL.size > 300) MSIL.clear();
   c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.drawImage(im, fr * cw, row * ch, cw, ch, 0, 0, cw, ch);
   g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, cw, ch); MSIL.set(k, c); return c; }

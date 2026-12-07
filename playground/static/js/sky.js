@@ -3865,9 +3865,9 @@ function talkBody(lines, goal) { lines = lines || []; let h = lines.length ? '<p
   return h; }
 /* 피해 숫자 합치기 (r13 '숫자가 탑처럼 쌓여 적이 안 보임'): 같은 적에게 0.4초 안에 들어간 피해는 한 숫자로 더해 올리고, 화면의 피해 숫자는 6개까지(오래된 것부터 지움) */
 function dmgNum(m, dmg, crit, o) { const q = G.txt.find(q => q.dm === m.id && q.t < .6 && !q.gone && G.t - (q.lh || 0) < .25); /* r20 '빠른 연타가 숫자 탑': 같은 적에게 0.25초 안에 이어 들어온 피해는 한 묶음(한 발) 숫자로 더함 */
-  const sz = d => o.tick ? 0 : Math.max(0, Math.min(1, (d / Math.max(1, G.dAvg) - 1.2) / 2));
-  if (q) { q.dn += dmg; q.vn = (q.vn || 1) + 1; q.lh = G.t; q.big = q.big || crit; q.s = q.dn + (q.big ? '!' : ''); q.c = q.big ? '#ffcf4a' : '#fff'; q.sz = Math.max(q.sz || 0, sz(q.dn), Math.min(1, (q.vn - 1) * .14)); q.t = Math.min(q.t, .06); return; } /* 묶음이 길수록 숫자가 커짐 */
-  G.txt.push({ x: m.x + rnd(-.25, .25), y: m.y + rnd(-.15, .15), z: 1.2, t: 0, s: crit ? dmg + '!' : String(dmg), c: crit ? '#ffcf4a' : o.tick ? '#e8e8e8' : '#fff', big: crit, pop: 1, sz: sz(dmg), dm: m.id, dn: dmg, lh: G.t, vn: 1 });
+  /* r23b '5·7·11이 약함': 크기·굵기·색을 내 평소 한 방(G.dAvg) 대비로(4zv-melee.js mzDmgK) — 작은 피해는 작고 회색, 큰 피해는 크고 옅은 금빛 */
+  if (q) { q.dn += dmg; q.vn = (q.vn || 1) + 1; q.lh = G.t; q.big = q.big || crit; q.s = q.dn + (q.big ? '!' : ''); const K = mzDmgK(q.dn, o.tick && q.lo); q.lo = q.lo && K.lo; q.sz = Math.max(q.sz || 0, K.sz, Math.min(1, (q.vn - 1) * .14)); q.c = mzCol(q); q.t = Math.min(q.t, .06); return; } /* 묶음이 길수록 숫자가 커짐 */
+  { const K = mzDmgK(dmg, o.tick), t = { x: m.x + rnd(-.25, .25), y: m.y + rnd(-.15, .15), z: 1.2, t: 0, s: crit ? dmg + '!' : String(dmg), big: crit, pop: 1, sz: K.sz, lo: K.lo, dm: m.id, dn: dmg, lh: G.t, vn: 1 }; t.c = mzCol(t); G.txt.push(t); }
   const N = G.txt.filter(q => q.dm != null); if (N.length > 4) { N.sort((a, b) => b.t - a.t); for (const q of N.slice(0, N.length - 4)) { const i = G.txt.indexOf(q); if (i >= 0) G.txt.splice(i, 1); } } }
 /* 떠다니는 말 글씨('버팀!' '휘청!' '연계!' 등)는 화면에 2개까지: 새 것을 남기고 오래된 것부터 지움. 피해 숫자·경험·금화는 따로 */
 function txtBudget() { const W = G.txt.filter(q => q.dm == null && !q.xpn && !q.gn && q.t < 1.2 && !/^[+\-]?[\d,]+/.test(String(q.s)));
@@ -4837,7 +4837,7 @@ function heroRing(P, sx, sy) { const c = CLSC[P.cls] || '#ffffff', pu = Math.sin
   const la = lightW(sx, sy, 60, .28 + pu * .08); if (la > .02) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = la; x.lineWidth = 6; x.strokeStyle = c; x.beginPath(); x.ellipse(sx, sy, 27 + pu * 1.5, 13.5 + pu * .75, 0, 0, TAU); x.stroke(); }
   x.restore(); }
 /* r19 '정예 무리가 한 덩어리' · '6장 골렘이 회색 유령': 앞을 가리는 적은 0.85까지만 옅게(HFADE_MOB), 정예는 그림 모양 그대로 짙은 바깥 테(8방향 실루엣)로 몸마다 따로 보이게 */
-const HFADE_MOB = .85, MSIL = new Map();
+const HFADE_MOB = 1, /* r23b: 주인공은 어차피 맨 위에 그리니 적은 늘 또렷하게(4zv-melee.js) */ MSIL = new Map();
 function mobSil(im, key, cw, ch, fr, row, col) { const k = `${key}|${fr}|${row}|${col}`; let c = MSIL.get(k); if (c) return c; if (MSIL.size > 300) MSIL.clear();
   c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.drawImage(im, fr * cw, row * ch, cw, ch, 0, 0, cw, ch);
   g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, cw, ch); MSIL.set(k, c); return c; }
@@ -5876,6 +5876,66 @@ function zuBagHtml(P) { const up = P.inv.map((it, i) => [it, i]).filter(([it]) =
           const over = () => col.scrollHeight - col.clientHeight > 2; if (over() && at) at.style.display = 'none'; if (over()) { const t = z.querySelector('.zust'); if (t) t.remove(); if (at) at.style.display = ''; } if (!z.children.length) z.remove(); } } } catch (e) { console.warn(e); }
     return r; }; }
 
+/* ---------- r23b 싸움 덩어리 풀기 (r22 PC 스팀 평가 전투 6: '적이 비치는 덩어리 · 나무가 반투명으로 덮음 · 숫자가 약함 · 보스 예고가 안 보임') ----------
+   1) 적은 늘 또렷하게: 주인공 앞을 가리는 적도 옅게 하지 않는다(주인공은 어차피 맨 위에 그림, 4zq-hero.js HFADE_MOB=1).
+      빛이 쌓인 칸의 적 덧그림(mobRimOver)도 거의 불투명하게(5-draw.js).
+   2) 적끼리 살짝 떨어지기(mzSpread): 주인공 둘레 10칸 안 가까운 적 48마리까지만, 그림 크기만큼 서로 부드럽게 밀어냄(쌍마다 한 번, 프레임당 최대 0.05칸).
+      보스·둥지지기는 안 밀리고(남을 밀기만), 날아가는 적·매달린 적·떨어지는 적은 뺌. 벽·섬 끝은 move()가 막음.
+   3) 소품(나무 등)이 주인공·싸우는 적을 가리면 50% 반투명 대신 '거의 투명(14%) + 짙은·밝은 두 겹 테두리'로(mzProp). 0.15초쯤에 걸쳐 바뀜.
+   4) 피해 숫자 크기·굵기·색: 내 평소 한 방(G.dAvg) 대비. 작은 피해(45% 밑·지속 피해)는 작고 회색, 보통은 흰 21px, 큰 피해는 37px까지 크고 옅은 금빛, 치명타는 32~48px 금빛.
+   5) 보스·위험 예고: 처음부터 붉은 바닥 + 짙은 바깥 테 + 밝은 테, 차오르는 안쪽, 끝 무렵 흰 깜빡임. 앞쪽 반 테는 적 그림 위에도 한 번 더(큰 몸에 가려지지 않게).
+   6) PC 보통 난이도 2~7장 보통 무리(3마리 이상, 보스 무리 빼고)에 한 마리 더. 대신 그 무리 경험치·전리품 확률은 n/(n+1)로 나눠 보상 속도는 그대로(mzPack). */
+const MZ = { n: 0, pairs: 0, off: 0, packOff: 0, ring: new Map() };
+/* ---- 2) 적끼리 떨어지기 ---- */
+const MZ_N = 48, MZ_R = 10;
+function mzRad(m) { const D = m.D; return D.big || D.boss ? 1.1 : D.mini ? .8 : m.elite ? .56 : D.fly ? .36 : .46; }
+function mzSpread(dt) { if (MZ.off || !G.P || !G.mobs || G.mobs.length < 2) return; const P = G.P, C = [];
+  for (const m of G.mobs) { if (m.dead || m.toss || m.hang || m.fl || m.charge > 0 || m.jmp) continue; const d = hyp(m.x - P.x, m.y - P.y); if (d < MZ_R) C.push([d, m]); }
+  if (C.length < 2) return; if (C.length > MZ_N) { C.sort((a, b) => a[0] - b[0]); C.length = MZ_N; }
+  const k = Math.min(1, dt * 20) * .5, cap = .08; let n = 0;
+  for (let i = 0; i < C.length; i++) { const a = C[i][1], ra = mzRad(a), fa = a.D.big || a.D.boss || a.D.mini;
+    for (let j = i + 1; j < C.length; j++) { const b = C[j][1], dx = a.x - b.x, dy = a.y - b.y; const R = ra + mzRad(b); if (Math.abs(dx) > R || Math.abs(dy) > R) continue; const d = hyp(dx, dy); if (d >= R) continue; n++;
+      const fb = b.D.big || b.D.boss || b.D.mini; if (fa && fb) continue; let ux = dx, uy = dy, l = d; if (l < 1e-3) { const t = (a.id * 97 + b.id * 13) % TAU; ux = Math.cos(t); uy = Math.sin(t); l = 1; }
+      const s = Math.min(cap, (R - d) * k), wa = fa ? 0 : fb ? 1 : .5, wb = fb ? 0 : fa ? 1 : .5;
+      if (wa) move(a, ux / l * s * wa * 2, uy / l * s * wa * 2); if (wb) move(b, -ux / l * s * wb * 2, -uy / l * s * wb * 2); } }
+  MZ.n = C.length; MZ.pairs = n; }
+{ const f = update; update = function (dt) { const r = f.apply(this, arguments); if (!(G.hitstop > 0) && G.P && !G.P.dead) mzSpread(dt * (G.slowT > 0 ? (G.slowK || .35) : 1)); return r; }; }
+/* ---- 3) 가리는 소품: 거의 투명 + 테두리 ---- */
+function mzRing(im, sx, sy, sw, sh) { const k = `${im.src || im.width + 'x' + im.height}|${sx}|${sy}|${sw}|${sh}`; let c = MZ.ring.get(k); if (c) return c; if (MZ.ring.size > 40) MZ.ring.clear();
+  const p = 8, W = sw + p * 2, H = sh + p * 2, sil = col => { const s = document.createElement('canvas'); s.width = W; s.height = H; const g = s.getContext('2d'); g.drawImage(im, sx, sy, sw, sh, p, p, sw, sh); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, W, H); return s; };
+  c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), dk = sil('#1c120c'), lt = sil('#fff6dc');
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.drawImage(dk, Math.cos(a) * 6, Math.sin(a) * 6); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.drawImage(lt, Math.cos(a) * 3, Math.sin(a) * 3); }
+  g.globalCompositeOperation = 'destination-out'; g.drawImage(im, sx, sy, sw, sh, p, p, sw, sh); MZ.ring.set(k, c); return c; }
+/* 5-draw.js 소품 그리기에서 부름. fade<1이면 가리는 중. 반환값 없음(그림까지 여기서) */
+function mzProp(o, im, m, X, Y, W, H, fade) { const tg = fade < .99 ? 1 : 0; o._mz = o._mz == null ? tg : o._mz + (tg - o._mz) * .22; if (o._mz < .02) { o._mz = 0; x.globalAlpha = 1; x.drawImage(im, m[0], m[1], m[2], m[3], X, Y, W, H); return; }
+  const g = o._mz; x.globalAlpha = 1 - g * .86; x.drawImage(im, m[0], m[1], m[2], m[3], X, Y, W, H);
+  const r = mzRing(im, m[0], m[1], m[2], m[3]), s = W / m[2]; x.globalAlpha = g * .8; x.drawImage(r, X - 8 * s, Y - 8 * s, r.width * s, r.height * s); x.globalAlpha = 1; }
+/* ---- 4) 피해 숫자 ---- */
+function mzDmgK(d, tick) { const r = d / Math.max(1, G.dAvg || d); return { lo: !!tick || r < .45, sz: tick ? 0 : Math.max(0, Math.min(1, (r - 1.1) / 2)) }; }
+function mzFont(t) { if (t.lo && !t.big) return '800 15px '; return '900 ' + Math.round((t.big ? 32 : 21) + (t.sz || 0) * 16) + 'px '; }
+function mzCol(t) { return t.big ? '#ffcf4a' : t.lo ? '#cbc4b8' : (t.sz || 0) > .35 ? '#fff0b0' : '#ffffff'; }
+/* ---- 5) 위험 예고 ---- */
+/* 보스·둥지지기 둘레 예고(mzB)는 진하게, 보통 적 예고는 테는 또렷하되 바닥 칠은 옅게(12/7 r4 '빨간 원이 바닥을 덮는다') */
+function mzBig(a) { if (a.mzB == null) a.mzB = G.mobs.some(m => !m.dead && (m.D.big || m.D.boss || m.D.mini) && hyp(m.x - a.x, m.y - a.y) < a.r + 6) ? 1 : 0; return a.mzB; }
+function mzWarn(a) { const [ax, ay] = iso(a.x, a.y), k = Math.min(1, a.t / a.life), RX = a.r * TW / 2 * 1.41, RY = a.r * TH / 2 * 1.41, end = k > .72 && Math.sin(G.t * 40) > 0, B = mzBig(a);
+  x.save(); x.fillStyle = `rgba(255,40,30,${B ? .16 + .08 * k : .07 + .05 * k})`; x.beginPath(); x.ellipse(ax, ay, RX, RY, 0, 0, TAU); x.fill();
+  x.fillStyle = end ? `rgba(255,236,200,${B ? .55 : .35})` : `rgba(255,60,40,${B ? .22 + .33 * k : .12 + .2 * k})`; x.beginPath(); x.ellipse(ax, ay, RX * k, RY * k, 0, 0, TAU); x.fill();
+  x.lineWidth = 6; x.strokeStyle = 'rgba(46,6,6,.72)'; x.beginPath(); x.ellipse(ax, ay, RX, RY, 0, 0, TAU); x.stroke();
+  x.lineWidth = 3; x.strokeStyle = end ? '#ffffff' : '#ff4630'; x.stroke(); if (k > .05) { x.lineWidth = 2; x.strokeStyle = 'rgba(255,230,200,.85)'; x.beginPath(); x.ellipse(ax, ay, RX * k, RY * k, 0, 0, TAU); x.stroke(); } x.restore(); }
+/* 적 그림을 다 그린 뒤: 큰 예고의 앞쪽 반 테를 한 번 더(큰 보스 몸·앞 적에 가려지지 않게) */
+function mzWarnTop() { const WN = G.areas.filter(a => a.k === 'warn' && a.r >= 1.5 && mzBig(a)).sort((p, q) => q.t / q.life - p.t / p.life).slice(0, 4); if (!WN.length) return; x.save(); x.shadowBlur = 0;
+  for (const a of WN) { const [ax, ay] = iso(a.x, a.y), k = Math.min(1, a.t / a.life), RX = a.r * TW / 2 * 1.41, RY = a.r * TH / 2 * 1.41, end = k > .72 && Math.sin(G.t * 40) > 0;
+    x.globalAlpha = .9; x.lineWidth = 5; x.strokeStyle = 'rgba(46,6,6,.6)'; x.beginPath(); x.ellipse(ax, ay, RX, RY, 0, .08, Math.PI - .08); x.stroke(); x.lineWidth = 2.6; x.strokeStyle = end ? '#ffffff' : '#ff4630'; x.stroke(); }
+  x.restore(); x.globalAlpha = 1; }
+{ const f = mobRimOver; mobRimOver = function () { const r = f.apply(this, arguments); if (!TOSS.hud) mzWarnTop(); return r; }; }
+/* ---- 6) PC 보통 난이도 무리 한 마리 더 ---- */
+function mzPackOn(pk) { if (MZ.packOff || TOUCH.on || pk.boss || pk.mz || (pk.n || 0) < 3) return false; const W = G.Wd; if (!W || W.ch < 2 || W.ch > 7) return false; if (typeof dgOn === 'function' && dgOn()) return false; return dT() === DIFFT[0]; }
+{ const f = spawnPack; spawnPack = function (pk) { const add = mzPackOn(pk); if (add) { pk.n++; pk.mz = 1; } const r = f.apply(this, arguments);
+    if (pk.mz && pk.mobs) { const k = (pk.n - 1) / pk.n; for (const m of pk.mobs) { m.xpm = (m.xpm || 1) * k; m.dropK = k; } } return r; }; }
+{ const f = drops; drops = function (m) { if (m.dropK && Math.random() > m.dropK) return; return f.apply(this, arguments); }; }
+Object.assign(TOSS, { mz: MZ }); /* 시험용(__sky.toss().mz.off=1 끄기 · packOff=1 무리 더하기 끄기) */
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];
@@ -6010,7 +6070,7 @@ function draw() {
     if (a.k === 'warn' && !WTOP.has(a)) { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(255,120,90,.35)'; x.lineWidth = 1.2; x.setLineDash([5, 5]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); continue; }
     if (a.k === 'mist') { const [ax, ay] = iso(a.x, a.y), al = Math.min(1, a.t * 3, (a.life - a.t) * 2); x.fillStyle = `rgba(235,242,250,${.45 * al})`; for (let k = 0; k < 5; k++) { x.beginPath(); x.ellipse(ax + Math.sin(G.t + k) * 10, ay + Math.cos(G.t * .7 + k) * 5, a.r * TW / 2 * (.7 + k * .08), a.r * TH / 2 * (.7 + k * .08), 0, 0, TAU); x.fill(); } }
     if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(160,220,255,.6)'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
-    if (a.k === 'warn') { const [ax, ay] = iso(a.x, a.y), k = a.t / a.life; if (k > .4) { x.fillStyle = `rgba(255,${k > .7 && Math.sin(G.t * 40) > 0 ? 200 : 60},50,${(k - .4) * .8})`; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41 * k, a.r * TH / 2 * 1.41 * k, 0, 0, TAU); x.fill(); } x.strokeStyle = 'rgba(255,120,90,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); }
+    if (a.k === 'warn') mzWarn(a); /* r23b: 처음부터 붉은 바닥 + 짙은·밝은 테(4zv-melee.js) */
   }
   drawClsGround(); sk3Ground(); funGround(); auraGround(); dgGround(); roleGround(); hzGround(); rodGround(); tbGround(); pwGround(); isleGround(); feelGround(); edgeGround();
   for (const f of G.fx) if (f.k === 'crack') { const [ax, ay] = iso(f.x, f.y), al = Math.min(1, (f.life - f.t) * 1.5); x.strokeStyle = `rgba(70,46,24,${.7 * al})`; x.lineWidth = 2.2; x.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3, l = 30 + hsh(i, 4) * 40; x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * l * .5, ay + Math.sin(a) * l * .25 + 3); x.lineTo(ax + Math.cos(a + .2) * l, ay + Math.sin(a + .2) * l * .5); } x.stroke(); x.fillStyle = `rgba(60,40,20,${.35 * al})`; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); }
@@ -6034,7 +6094,7 @@ function draw() {
       else if (e[1] === 1 && !o.dead) { const c = MC[o.D.spr]; if (!c) continue; const [ox, oy] = iso(o.x, o.y), sc = .5 * (o.D.boss ? (BSC[o.D.spr] || 1.3) : o.elite ? 1.22 : 1.07); /* 그림 칸 가장자리는 비어 있어 안쪽 75%만 */ if (heroCover(hx, hy, ox - c[2] * sc + c[0] * sc * .15, oy - c[3] * sc + c[1] * sc * .2, ox - c[2] * sc + c[0] * sc * .85, oy - c[3] * sc + c[1] * sc * .95) > .3) { HFADE.add(o); gm = 2; } } }
     G.heroGhost = gp + gm; }
   for (const [, k, o] of L) {
-    if (k === 0) { const cp = CPM[o.k], m = cp || PM[o.k]; if (!m || (cp && !IM.chprops)) continue; const [sx, sy] = iso(o.x, o.y); { const r2 = Math.max(8, o.foot * TW * .62); x.fillStyle = 'rgba(28,46,20,.22)'; x.beginPath(); x.ellipse(sx + r2 * .12, sy + 1, r2, r2 * .48, 0, 0, TAU); x.fill(); } const fade = Math.min(propFade(o, m, sx, sy, hs), HFADE.has(o) ? .4 : 1); x.globalAlpha = fade; x.drawImage(cp ? IM.chprops : propsIm(), m[0], m[1], m[2], m[3], sx - m[4] * hs, sy - m[5] * hs, m[2] * hs, m[3] * hs); x.globalAlpha = 1; }
+    if (k === 0) { const cp = CPM[o.k], m = cp || PM[o.k]; if (!m || (cp && !IM.chprops)) continue; const [sx, sy] = iso(o.x, o.y); { const r2 = Math.max(8, o.foot * TW * .62); x.fillStyle = 'rgba(28,46,20,.22)'; x.beginPath(); x.ellipse(sx + r2 * .12, sy + 1, r2, r2 * .48, 0, 0, TAU); x.fill(); } const fade = Math.min(propFade(o, m, sx, sy, hs), HFADE.has(o) ? .4 : 1); mzProp(o, cp ? IM.chprops : propsIm(), m, sx - m[4] * hs, sy - m[5] * hs, m[2] * hs, m[3] * hs, fade); /* r23b: 가리면 거의 투명 + 테두리(4zv-melee.js) */ x.globalAlpha = 1; }
     else if (k === 1) drawMob(o);
     else if (k === 2) { const [sx, sy] = iso(G.Wd.npcAt[o][0], G.Wd.npcAt[o][1]); shadow(sx, sy, 12); sprite(IM.npc, HC[0], HC[1], HC[2], HC[3], Math.floor(G.t / .35 + o.length) % 4, NPCK.indexOf(o), sx, sy, hs); const Q = questMark(o); if (Q) { x.font = 'bold 15px system-ui'; x.textAlign = 'center'; x.fillStyle = Q === '?' ? '#ffd166' : '#fff'; x.strokeStyle = '#3a2a10'; x.lineWidth = 3; x.strokeText(Q, sx, sy - 54 + Math.sin(G.t * 4) * 2); x.fillText(Q, sx, sy - 54 + Math.sin(G.t * 4) * 2); } }
     else if (k === 3) drawDrop(o);
@@ -6070,7 +6130,7 @@ function draw() {
   const [hx0, hy0] = iso(P.x, P.y), PLC = [[hx0, hy0 - 52, 22, 104], ...LBR]; /* r22: 이름표·이름 카드·정예 이름·역할 이름판 칸도 피함(4zu-fight.js) */ /* 12/7 r14: 숫자끼리 겹치면 위로 밀어 올림(먼저 뜬 숫자가 자리를 지킴) · r18: 주인공 몸 칸도 미리 차지 · r20: 머리 위 여유까지(숫자가 머리에 붙지 않게) */
   const hitP = (cx, cy, w, fh) => PLC.find(r => Math.abs(r[0] - cx) < r[2] + w && Math.abs(r[1] - cy) < (r[3] + fh) * .5);
   for (const t of G.txt) { const num = /^[\d,]+!?$/.test(t.s); if (!num && !TW2.has(t)) continue; if (TOSS.hud || t.t > .9) continue; /* r15: 날리기 동안 숨김 · r20: 흐려지는 꼬리 없이 끝나면 바로 지움(옅은 글씨가 이름표·주인공 위에 남지 않게) */
-    const [sx, sy] = iso(t.x, t.y), sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (TW2.has(t) ? 2 : t.big ? 3 : 2) : 1; x.font = (t.small ? '700 12px ' : TW2.has(t) ? (t.big ? '900 22px ' : '800 18px ') /* 12/7: 'N연타!' 같은 글씨가 화면 위 안내를 가려서 숫자보다 작게 */ : '900 ' + Math.round((t.big ? 32 : 20) + (t.sz || 0) * 12) + 'px ') + 'system-ui'; /* 12/7 r9: 내 평소 한 방보다 큰 피해일수록 숫자가 큼 */ x.lineWidth = t.big ? 7 : 6; x.strokeStyle = 'rgba(0,0,0,.92)'; x.lineJoin = 'round'; /* 12/7 r6 '피해 숫자가 안 읽힘': 1.5배 + 검은 테두리 */
+    const [sx, sy] = iso(t.x, t.y), sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (TW2.has(t) ? 2 : t.big || t.sz > .4 ? 3 : t.lo ? 1 : 2) : 1; x.font = (t.small ? '700 12px ' : TW2.has(t) ? (t.big ? '900 22px ' : '800 18px ') /* 12/7: 'N연타!' 같은 글씨가 화면 위 안내를 가려서 숫자보다 작게 */ : mzFont(t)) /* r23b: 작은 피해 작게·큰 피해 크게(4zv-melee.js) */ + 'system-ui'; /* 12/7 r9: 내 평소 한 방보다 큰 피해일수록 숫자가 큼 */ x.lineWidth = t.big ? 7 : t.lo ? 4 : 6; x.strokeStyle = 'rgba(0,0,0,.92)'; x.lineJoin = 'round'; /* 12/7 r6 '피해 숫자가 안 읽힘': 1.5배 + 검은 테두리 */
     const fh = (parseInt(x.font.replace(/^\d+ /, '')) || 20) * sc, w = x.measureText(t.s).width * .5 * sc + 4, cyOf = py => py - fh * .36; /* 글자 가운데(바탕선 기준) */
     let px = sx, py = sy - 40 - t.z * 10 - (TW2.has(t) ? 34 : 0) - (t.pop ? 18 * (1 - Math.pow(1 - Math.min(1, t.t * 2.5), 2)) : t.t * 26), ok = false;
     if (num) { for (let k = 0; k < 6; k++) { const hit = hitP(px, cyOf(py), w, fh); if (!hit) break; py = hit[1] - (hit[3] + fh) * .5 - 1 + fh * .36; } ok = py - fh * .8 >= TYMIN; } /* 숫자: 겹치면 위로, 위 안내 칸에 닿으면 안 그림 */
@@ -6283,7 +6343,7 @@ function drawMob(m) {
     if (m.flash > 0 && !m.dead && !m.toss && OPT.q !== 'lo') { x.shadowColor = rimSolid(m); x.shadowBlur = 9; } /* r16: 맞으면 하얘지는 대신 제 색 테두리가 굵어짐 */
     const BR = G.bossBandR, bclip = BR && (D.boss || D.mini || m.toss); if (bclip) { const T1 = x.getTransform(), d = lay.dpr; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.beginPath(); x.rect(-1e4, -1e4, 3e4, 3e4); x.rect(BR[0] * d, 0, (BR[2] - BR[0]) * d, BR[1] * d); x.setTransform(T1); x.clip('evenodd'); } /* r16 '보스·날아가는 큰 적이 보스 체력 띠를 덮음': 띠 칸만 비우고 그림 */
     const im0 = mobIm(D) /* r20: 장마다 빛깔(4zs-clear.js) */, fr0 = mobFrame(m), X0 = sx + (q ? rnd(-1.5, 1.5) : 0); if (m.toss || m.elite && !m.dead) eliteRim(m, im0, c, fr0, X0, sy + by, sc0, a); /* r19: 정예·날아가는 적 짙은 바깥 테(4zq-hero.js) — 날아가는 적은 크게 늘리는 대신 또렷한 테로 */ sprite(im0, c[0], c[1], c[2], c[3], fr0, m.dir, X0, sy + by, sc0, m.flash, a); mobAcc2(m, X0, sy + by, sc0, c, a); /* r20: 머리 위 장식(실루엣) */
-    if (!m.dead && !m.toss && a > .8 && OPT.q !== 'lo' && G.t - (m.hitAt || -9) < .8) { const T0 = x.getTransform(); m._rim = [G.drawN, T0, im0, c, fr0, X0, sy + by, sc0]; } if (bclip) x.restore(); x.restore(); }
+    if (!m.dead && !m.toss && a > .8 && G.t - (m.hitAt || -9) < .8) { const T0 = x.getTransform(); m._rim = [G.drawN, T0, im0, c, fr0, X0, sy + by, sc0]; } if (bclip) x.restore(); x.restore(); }
   x.shadowBlur = 0;
   if (q) x.restore();
   x.restore();
@@ -6297,9 +6357,9 @@ const LB_MAX = 24;
 /* r16 빛 예산(lightAt) 칸이 밝게 쌓인 곳의 적은 효과 위에 한 번 더(70%, 제 색 테두리) — 하얀 빛 속에서도 적 모양·색이 보이게. 효과는 뒤에 비쳐 손맛은 그대로 */
 function rimSolid(m) { const c = m.elite ? m.E[1] : (m.role && RIMC[m.role]) || RIMC[m.D.ai] || 'rgba(22,12,28,.9)'; return RIMS[c] || (RIMS[c] = c.replace(/,\s*[\d.]+\)$/, ',1)')); }
 const RIMS = {};
-function mobRimOver() { if (OPT.q === 'lo' || !LBUD.size) return; const n = G.drawN; let k = 0; x.save();
-  for (const m of G.mobs) { const R = m._rim; if (!R || R[0] !== n || m.dead) continue; const T = R[1], [cw2, ch2, ax, ay] = R[3], sc = R[7], dx = T.a * R[5] + T.c * (R[6] - ay * sc * .5) + T.e, dy = T.b * R[5] + T.d * (R[6] - ay * sc * .5) + T.f;
-    const u = lightUsed(dx, dy); if (u < .55) continue; if (++k > 40) break; x.setTransform(T); x.shadowColor = rimSolid(m); x.shadowBlur = 5; x.globalAlpha = Math.min(.7, .35 + u * .3); x.drawImage(R[2], R[4] * cw2, m.dir * ch2, cw2, ch2, R[5] - ax * sc, R[6] - ay * sc, cw2 * sc, ch2 * sc); }
+function mobRimOver() { const n = G.drawN, lo = OPT.q === 'lo'; let k = 0; x.save(); /* r23b '적이 비치는 덩어리': 빛이 쌓인 칸만이 아니라 싸우는(방금 맞은) 적은 모두 효과 위에 한 번 더 또렷하게 — 바닥 파동·고리 효과가 적 몸을 덮어 반투명처럼 보였음 */
+  for (const m of G.mobs.filter(q => q._rim && q._rim[0] === n && !q.dead).sort((p, q) => p.x + p.y - q.x - q.y)) { const R = m._rim; const T = R[1], /* 앞뒤 차례대로 */ [cw2, ch2, ax, ay] = R[3], sc = R[7], dx = T.a * R[5] + T.c * (R[6] - ay * sc * .5) + T.e, dy = T.b * R[5] + T.d * (R[6] - ay * sc * .5) + T.f;
+    const u = lightUsed(dx, dy); if (++k > (lo ? 20 : 40)) break; x.setTransform(T); x.shadowColor = rimSolid(m); x.shadowBlur = lo ? 0 : 5; x.globalAlpha = u < .55 ? .88 : 1; x.drawImage(R[2], R[4] * cw2, m.dir * ch2, cw2, ch2, R[5] - ax * sc, R[6] - ay * sc, cw2 * sc, ch2 * sc); }
   x.restore(); x.globalAlpha = 1; x.shadowBlur = 0; }
 /* 주인공 몸 칸(발 기준 가운데 좁은 칸)을 [l,t,r,b] 칸이 얼마나 덮는지(0~1) */
 /* r19 항구 바닥 널판: 칸 결(아이소 축)을 따라 놓인 판자 2~3장 — 아래 그늘, 판마다 다른 나뭇빛, 짙은 테, 이음매, 위쪽 밝은 결, 못 */
