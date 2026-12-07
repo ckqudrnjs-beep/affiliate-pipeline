@@ -175,6 +175,8 @@ The table points to a simple routine:
 > Finish all three daily requests on the Village Board and you get a bonus **Blessed Whetstone**. Saving those up and doing your high enchants in one sitting is the most efficient way to climb.
 
 ## Gear rarity, identifying and curses
+**✨ Best gear**: when you open the bag (I), a button appears at the top whenever your bag holds a stronger combination than what you wear. One tap swaps everything at once and shows how much stronger you get in %. It counts set bonuses and both ring slots, and never touches cursed gear you are wearing, gear you can't equip, or unidentified items. Below it, each set you are collecting shows 'worn 3/4 · 1 in bag' and its next bonus.
+
 Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls 3 to 4 random options, and Legendary items are unique pieces with their own story. Every class is guaranteed its first Famed piece: the ring from the storyteller's Fluffling Trouble quest (defeat 15 Flufflings). Good drops are unidentified until you identify them, either with an Appraisal Note or by paying 15G per item to the storyteller in town. Sometimes an item comes out Blessed (base stats +1) or Cursed (base stats −1, and you can't take it off until you purify it with Clear Spring Water). If you suspect a curse, identify first and equip second.
 
 **Weapon temper**: three in four weapons that are not Legendary or Set pieces get a temper (the "Temper" line on the item card). **Heavy** gives +18% damage and -12% attack speed, **Swift** gives +15% attack speed and -10% damage, and **Keen** gives +6% crit chance and -5% damage. The same weapon feels different depending on its temper.

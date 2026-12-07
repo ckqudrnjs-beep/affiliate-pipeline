@@ -702,3 +702,10 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
  · 바람 운 +	 · Wind luck +
 <h4>옵션 다시 굴리기</h4><p class="m" style="font-size:11.5px">무작위 옵션 하나를 새로 굴려요. ⟨0⟩G⟨1⟩</p>⟨2⟩<button class="sk-b" data-a="reroll" ⟨3⟩>다시 굴리기</button>	<h4>Reroll an Option</h4><p class="m" style="font-size:11.5px">Rerolls one random option. ⟨0⟩G⟨1⟩</p>⟨2⟩<button class="sk-b" data-a="reroll" ⟨3⟩>Reroll</button>
 📌 지킬 옵션 (값 ×1.5)	📌 Keep this option (cost ×1.5)
+<div class="sk-kit"><button class="sk-b g" data-a="kit">✨ 가장 좋게 입기 · 힘 +⟨0⟩%</button><small class="m">⟨1⟩ 바꿈</small></div>	<div class="sk-kit"><button class="sk-b g" data-a="kit">✨ Best gear · power +⟨0⟩%</button><small class="m">changes: ⟨1⟩</small></div>
+다음 ⟨0⟩벌: ⟨1⟩	Next at ⟨0⟩ pieces: ⟨1⟩
+모두 켜짐	All bonuses active
+<div class="sk-kit"><b style="color:#2e8a3e">「⟨0⟩」</b> 입음 ⟨1⟩/⟨2⟩⟨3⟩⟨4⟩<br><small class="m">⟨5⟩</small></div>	<div class="sk-kit"><b style="color:#2e8a3e">“⟨0⟩”</b> worn ⟨1⟩/⟨2⟩⟨3⟩⟨4⟩<br><small class="m">⟨5⟩</small></div>
+ · 가방에 ⟨0⟩개	 · ⟨0⟩ in bag
+ · 감정 안 된 조각 ⟨0⟩개	 · ⟨0⟩ unidentified
+군데 바꿔 입었어요	 slots changed
