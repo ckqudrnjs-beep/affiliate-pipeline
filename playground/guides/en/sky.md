@@ -302,7 +302,7 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 - **Sound**: separate sliders for master volume, music & wind, and effects. Choose 'Recorded' or 'Synth' music. Sound on/off is here too.
 - **Display**: text & button size (70–140%), graphics High/Low (Low renders at lower sharpness and skips sunbeams and drifting bits, so it runs faster), fullscreen ↔ windowed.
 - **Controls (PC)**: turn on WASD movement to walk with W, A, S, D (arrow keys always work). The skill window then moves from S to T. Click a key button for Bag, Character, Skills, Map, Quests, Board or Codex and press the new key; if the key is already used, the two swap. 1–4 skills, Q/R potions, Space roll and F talk stay the same.
-- **Basic attack (PC)**: right-click a foe (hold to keep attacking), hold **Z** to hit the nearest foe, or **Shift+left-click** to swing toward the cursor without moving. On phones, hold the attack button at the bottom right.
+- **Basic attack (PC)**: left-click a foe to walk up and keep attacking it, right-click a foe (hold to keep attacking), hold **Z** to hit the nearest foe, or **Shift+left-click** to swing toward the cursor without moving. On phones, hold the attack button at the bottom right.
 - **Saves**: 'Export to file' downloads every class's save as one file, and 'Import from file' loads that file on another device or browser. The game also copies your last save into two backup slots every 5 minutes and restores from them automatically if the main save gets damaged.
 - Settings are saved on this device. On phones the controls section is hidden.
 
@@ -329,6 +329,9 @@ Hit an enemy within 3.4 tiles of an island edge with your **three-hit finisher**
 - **Strike**: toss every enemy of a pack of 3 or more off the island and you'll see 'Strike!', with gold and a good item.
 - **Toss gear**: affixes "Toss range +%" (tosses from farther from the edge), "Tossed foes burst for % damage" and "Toss distance +%". Rune words: Squall (Sky·Iron·Sky, weapon), Whirl (Sky·Fire, jewelry) and Ember (Fire·Sky·Fire, weapon: leaves embers that burn enemies for 4 seconds).
 - **Today's toss ranking**: the "Toss today" tab in Rankings shows the longest toss of the day (Korea time). It resets each day. When you beat your best of the day, the screen shows "Today #N · +m to the next" (the board refreshes every few minutes). Once you have a toss today, the top-right task list keeps showing "Toss today Xm" and your rank. Each toss also shows a distance bar with 50/100/200m marks and a flag at your best.
+- **Crumbling edges**: a heavy hit (three-hit finisher or strong knockback) near an island edge cracks the ground there. After 0.9 s it caves in for 4.5 s, then fills back in. Enemies on it drop below the clouds (normal loot), and if you were standing there you leap to nearby ground. Ordinary foes on cracking ground freeze in fear.
+- **Drifting wind**: on every battle island except the village, a white wind band slowly drifts across the island (blows 6.5 s out of every 14, faint 1.5 s before it starts, and changes direction while resting). Inside it you and enemies are pushed downwind, shots fired downwind deal +30% damage, and foes hit downwind are knocked 1.5× as far and tossed 1.4× as far.
+- **Enemies react**: ordinary foes shy away from edges. Heavy foes (spinners, stone soldiers, shield bearers, Sturdy elites) resist knockback, need to be closer to the edge to be tossed, and when the ground gives way they hang on the rim and climb back after 1.6 s. Hit them while they hang and they fall. Winged foes never fall; they just reel.
 
 ## FAQ
 ### How do I send feedback?
