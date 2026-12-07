@@ -173,7 +173,7 @@ function draw() {
   for (const p of G.proj) drawProj(p); for (const f of G.fx) drawFx(f); drawParts(); drawClsAir(); mobRimOver();
   { const [hx, hy] = iso(P.x, P.y), up = []; for (const m of G.mobs) if (m.toss && m.mo) { if (tossOnHero(m, hx, hy)) drawMob(m); else up.push(m); } /* r24 '날아오른 적이 주인공을 덮어 가림': 주인공 몸과 겹치는 날아가는 적은 주인공 밑에 */
   drawHero(P); spDraw(P); /* r18: 주인공은 늘 맨 위(적·소품·빛 효과에 묻혀 흐려지지 않게) */
-  for (const m of up) drawMob(m); } /* r19: 큰 장면에서 날아가는 적만은 주인공 위에(작아진 적이 화면 아래쪽으로 날 때 주인공 뒤에 숨지 않게) */
+  for (const m of up) drawMob(m); tvFlush(); /* r24: 거리 글씨는 날아가는 적 위에 */ } /* r19: 큰 장면에서 날아가는 적만은 주인공 위에(작아진 적이 화면 아래쪽으로 날 때 주인공 뒤에 숨지 않게) */
   for (const a of G.areas) if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = '#6a4a2a'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax, ay - 46); x.stroke(); x.fillStyle = a.fk === 0 ? '#9fe4ff' : '#b6f0a0'; x.beginPath(); x.moveTo(ax, ay - 46); x.quadraticCurveTo(ax + 14, ay - 46 + Math.sin(G.t * 6) * 3, ax + 26, ay - 40); x.lineTo(ax, ay - 32); x.fill(); }
   // 이름표
   x.textAlign = 'center';

@@ -52,8 +52,8 @@ function upChipTick() { chipHide(); if (!G || !G.upIt || PANEL || G.ci) return; 
   if (G.t - G.upT > 40 || !P.inv.includes(it) || gearUp(P, it) !== 1) { G.upIt = null; return; }
   if (G.t - (G.fightT || -9) < 2) return; G.upIt = null;
   const old = document.querySelector('.sk-upchip'); if (old) old.remove();
-  const b = document.createElement('button'); b.className = 'sk-upchip'; const gg = gearGain(P, it, 2); b.textContent = '▲ 더 좋은 ' + itemName(it) + (gg ? ' (' + gg + ')' : '') + ' · 바로 끼기'; /* r22: 알약에도 같은 비교 숫자 */
-  b.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:5;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;padding:9px 16px;background:#8fe39a;color:#123a1a;font:800 13px system-ui;box-shadow:0 3px 0 #3f9a4c;cursor:pointer;animation:skPop .35s ease-out';
+  const b = document.createElement('button'); b.className = 'sk-upchip'; const gg = gearGain(P, it, 2); b.textContent = '▲ 더 좋은 ' + itemName(it) + (gg ? ' (' + gg + ')' : '') + ' · 바로 끼기'; /* r22: 알약에도 같은 비교 숫자 · r24: PC 화면 글씨가 커지면(hudS) 알약도 그만큼 위로 — 1920에서 직업 이름표를 덮었음 */
+  b.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:' + Math.round(Math.max(150, 150 * hudS(innerWidth, innerHeight) / 1.25)) + 'px;z-index:5;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;padding:9px 16px;background:#8fe39a;color:#123a1a;font:800 13px system-ui;box-shadow:0 3px 0 #3f9a4c;cursor:pointer;animation:skPop .35s ease-out';
   b.onclick = e => { e.stopPropagation(); b.remove(); const i = P.inv.indexOf(it); if (i < 0) return; const why = wearWhy(P, it); if (why) { say(why, '#ff9a8a', 1); return; }
     const s = slotFor(P, it), was = P.eq[s]; equip(single(i)); if (P.eq[s] === it) { delete it.nw; sfx('pick'); say(itemName(it) + ' 꼈어요' + (was ? ' · 쓰던 것은 가방에' : ''), '#8fe39a', 1); save(); } };
   ov.appendChild(b); setTimeout(() => b.remove(), 9000); }

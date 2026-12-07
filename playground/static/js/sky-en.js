@@ -2357,8 +2357,8 @@ function upChipTick() { chipHide(); if (!G || !G.upIt || PANEL || G.ci) return; 
   if (G.t - G.upT > 40 || !P.inv.includes(it) || gearUp(P, it) !== 1) { G.upIt = null; return; }
   if (G.t - (G.fightT || -9) < 2) return; G.upIt = null;
   const old = document.querySelector('.sk-upchip'); if (old) old.remove();
-  const b = document.createElement('button'); b.className = 'sk-upchip'; const gg = gearGain(P, it, 2); b.textContent = '▲ Better: ' + itemName(it) + (gg ? ' (' + gg + ')' : '') + ' · Equip now'; /* r22: 알약에도 같은 비교 숫자 */
-  b.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:5;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;padding:9px 16px;background:#8fe39a;color:#123a1a;font:800 13px system-ui;box-shadow:0 3px 0 #3f9a4c;cursor:pointer;animation:skPop .35s ease-out';
+  const b = document.createElement('button'); b.className = 'sk-upchip'; const gg = gearGain(P, it, 2); b.textContent = '▲ Better: ' + itemName(it) + (gg ? ' (' + gg + ')' : '') + ' · Equip now'; /* r22: 알약에도 같은 비교 숫자 · r24: PC 화면 글씨가 커지면(hudS) 알약도 그만큼 위로 — 1920에서 직업 이름표를 덮었음 */
+  b.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:' + Math.round(Math.max(150, 150 * hudS(innerWidth, innerHeight) / 1.25)) + 'px;z-index:5;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;padding:9px 16px;background:#8fe39a;color:#123a1a;font:800 13px system-ui;box-shadow:0 3px 0 #3f9a4c;cursor:pointer;animation:skPop .35s ease-out';
   b.onclick = e => { e.stopPropagation(); b.remove(); const i = P.inv.indexOf(it); if (i < 0) return; const why = wearWhy(P, it); if (why) { say(why, '#ff9a8a', 1); return; }
     const s = slotFor(P, it), was = P.eq[s]; equip(single(i)); if (P.eq[s] === it) { delete it.nw; sfx('pick'); say(itemName(it) + ' equipped' + (was ? ' · old one moved to bag' : ''), '#8fe39a', 1); save(); } };
   ov.appendChild(b); setTimeout(() => b.remove(), 9000); }
@@ -6183,6 +6183,13 @@ function bxStaff(m, X, Y, sc, a) { if (m.dead) return; const atk = m.an === 'atk
    적 그림 칸(발 기준 가운데 좁은 칸)을 heroCover로 재서 주인공 몸을 6% 넘게 덮으면 '겹침' */
 function tossOnHero(m, hx, hy) { const c = MC[m.D.spr]; if (!c || window.__tvOff) return false; /* __tvOff: 시험에서 전/후 비교 */ const [sx, sy0] = iso(m.x, m.y), sy = sy0 + tossY(m) + (m.hangY || 0), sc = .5 * tossSc(m) * (m.elite ? 1.22 : 1), w = c[0] * sc * .36, h = c[3] * sc * .85;
   return heroCover(hx, hy, sx - w, sy - h - 18, sx + w, sy) > .06; }
+/* r24 스토어 05 '거리표(94m)·큰 거리 숫자가 뒤에 그려진 날아가는 적에 가려 잘림': 거리 글씨는 날아가는 적을 다 그린 뒤 한꺼번에(5-draw.js draw에서 tvFlush) */
+const TVQ = [];
+function tvFlush() { const R = []; for (const e of TVQ) { const a = e[2]; if (!a || a[0] === TOSS.cam || !a[0].tossD) continue; const Z = a[4] || 1, w = 26 / Z, h = 19 / Z; let ty = a[2] - 44 * a[3]; /* 작은 거리표끼리 겹치면 위로 비켜 쌓기 */
+    for (let k = 0; k < 6 && R.some(r => Math.abs(r[0] - a[1]) < w + r[2] && Math.abs(r[1] - ty) < h); k++) ty -= h; a[2] = ty + 44 * a[3]; R.push([a[1], ty, w]); }
+  for (const [T, f] of TVQ.splice(0)) { x.save(); x.setTransform(T); try { f(); } finally { x.restore(); } } x.globalAlpha = 1; }
+{ for (const k of ['tossTag', 'tossNumBig']) { const f = k === 'tossTag' ? tossTag : tossNumBig, g = function () { const a = arguments, t = this; if (TVQ.length < 64) TVQ.push([x.getTransform(), () => f.apply(t, a), k === 'tossTag' ? a : null]); };
+    if (k === 'tossTag') tossTag = g; else tossNumBig = g; } }
 
 
 /* =================== 그리기 =================== */
@@ -6359,7 +6366,7 @@ function draw() {
   for (const p of G.proj) drawProj(p); for (const f of G.fx) drawFx(f); drawParts(); drawClsAir(); mobRimOver();
   { const [hx, hy] = iso(P.x, P.y), up = []; for (const m of G.mobs) if (m.toss && m.mo) { if (tossOnHero(m, hx, hy)) drawMob(m); else up.push(m); } /* r24 '날아오른 적이 주인공을 덮어 가림': 주인공 몸과 겹치는 날아가는 적은 주인공 밑에 */
   drawHero(P); spDraw(P); /* r18: 주인공은 늘 맨 위(적·소품·빛 효과에 묻혀 흐려지지 않게) */
-  for (const m of up) drawMob(m); } /* r19: 큰 장면에서 날아가는 적만은 주인공 위에(작아진 적이 화면 아래쪽으로 날 때 주인공 뒤에 숨지 않게) */
+  for (const m of up) drawMob(m); tvFlush(); /* r24: 거리 글씨는 날아가는 적 위에 */ } /* r19: 큰 장면에서 날아가는 적만은 주인공 위에(작아진 적이 화면 아래쪽으로 날 때 주인공 뒤에 숨지 않게) */
   for (const a of G.areas) if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = '#6a4a2a'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax, ay - 46); x.stroke(); x.fillStyle = a.fk === 0 ? '#9fe4ff' : '#b6f0a0'; x.beginPath(); x.moveTo(ax, ay - 46); x.quadraticCurveTo(ax + 14, ay - 46 + Math.sin(G.t * 6) * 3, ax + 26, ay - 40); x.lineTo(ax, ay - 32); x.fill(); }
   // 이름표
   x.textAlign = 'center';
