@@ -156,7 +156,7 @@ function funHud(cw, ch) { if (!FUN || !funOn() || G.ci) return; const P = G.P, S
   const R = FUN.ev; if (R) lines.push([R.ty === 'hold' ? (hyp(P.x - R.o.x, P.y - R.o.y) >= 3.2 ? `${FUN_EV.hold[0]} ${Math.floor(R.n)}/${R.need}초 · 원 안으로!` : `${FUN_EV.hold[0]} ${Math.floor(R.n)}/${R.need}초`) : `${FUN_EV[R.ty][0]} ${R.n}/${R.need} · ${Math.max(0, Math.ceil(R.dur - R.t))}초`, '#ffd166', R.ty === 'hold' ? R.n / R.need : 1 - R.t / R.dur]);
   if (P.fever > G.t) lines.push(['바람 폭주', '#ffb04a', (P.fever - G.t) / 8]);
   if (P.fb && P.fb.t > G.t) lines.push([FUN_SHR[P.fb.k][3], FUN_SHR[P.fb.k][2], (P.fb.t - G.t) / 40]);
-  if (!lines.length) return; x.save(); x.setTransform(lay.dpr, 0, 0, lay.dpr, 0, 0); let y = Math.round(Math.max(86, ch * .2)); x.textAlign = 'center';
+  if (!lines.length) return; x.save(); x.setTransform(lay.dpr, 0, 0, lay.dpr, 0, 0); let y = Math.round(Math.max(86, ch * .2, (G.hudBandY || 0) + 14)); /* 위 가운데 띠(보스·적 깃발·알림) 아래로 */ x.textAlign = 'center';
   for (const [s, c, k] of lines) { x.font = '900 15px system-ui'; const w = x.measureText(s).width + 26; rpgPlate(cw / 2 - w / 2, y - 15, w, 24, 8, 0); x.fillStyle = c; x.fillText(s, cw / 2, y + 2); x.fillStyle = c; x.globalAlpha = .8; x.fillRect(cw / 2 - w / 2 + 8, y + 5, (w - 16) * Math.max(0, Math.min(1, k)), 2.5); x.globalAlpha = 1; y += 28; }
   x.restore(); }
 

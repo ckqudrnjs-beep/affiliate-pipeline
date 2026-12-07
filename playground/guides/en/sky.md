@@ -302,6 +302,13 @@ Even on Normal, enemies get stronger chapter by chapter. Chapter 2 starts at ene
 
 Chapter bosses drop one Legendary at a time, favoring the ones you don't have yet: an amulet, a weapon for your class, or a piece of armor. Regular enemies and elites can very rarely drop Legendaries too.
 
+## Reading the screen
+- **Island bowl (life)**: the red spring water drops as you lose life. **Pinwheel (wind)**: the blue wind powers your skills, and the blades spin faster the more wind you have. On PC they sit at the bottom corners; on phones, at the top left.
+- **Wooden plank**: your skill, potion and roll slots. Class, level, gold and the XP bar sit just above it.
+- **Foe banner**: hover over or hit a foe to see its name, level and life in the banner at the top center.
+- **Compass map**: the blue arrow on the rim of the round map at the top right points the way the nearest drifting wind blows (faint while it rests).
+- **Pickups**: items you pick up float up as ribbons in their rarity color at the bottom center.
+
 ## Settings (≡ menu → ⚙️ Settings)
 - **Sound**: separate sliders for master volume, music & wind, and effects. Choose 'Recorded' or 'Synth' music. Sound on/off is here too.
 - **Display**: text & button size (70–140%), graphics High/Low (Low renders at lower sharpness and skips sunbeams and drifting bits, so it runs faster), fullscreen ↔ windowed, and Camera Close (default, 1.15×) or Far (the old distance). When you fight close to a boss, the view zooms in a little more so the boss and your hero look bigger.
