@@ -3263,7 +3263,7 @@ function tossKill(m) { const P = G.P, v = hyp(m.kx || 0, m.ky || 0), l = v || 1;
   TOSS.hud = { s: `☁ ${d}m!`, d, c, t: d >= 80 ? -.55 : 0, sub: d >= 200 ? '하늘 끝까지!' : '' }; TOSS.cam = m; TOSS.big = d >= 80; /* r14 C팀 '날아가는 적이 안 보이고 글씨만': 80m 넘으면 화면을 조금 멀리·적을 더 따라가고, 큰 글씨는 0.55초 늦게(먼저 적 머리 위 거리표가 따라감) */ // 거리 글씨는 화면 가운데 큰 글씨(피해 숫자와 안 겹치게), 카메라는 잠깐 날아가는 적 쪽으로
   P.flags.tossN = (P.flags.tossN || 0) + 1; if (TOSS.n > (P.flags.tossStk || 0)) P.flags.tossStk = TOSS.n;
   const best = P.flags.tossBest || 0; TOSS.hud.pb = best;
-  if (d > best) { P.flags.tossBest = d; if (best) { TOSS.hud.sub = `새 기록! ${d}m`; TOSS.hud.rec = 1; tone(660, .18, 'triangle', .14); tone(990, .3, 'triangle', .12, 0, .12); } }
+  if (d > best) { P.flags.tossBest = d; if (best) { TOSS.hud.sub = '새 기록!'; /* r15: 세어 올라가는 숫자와 다른 숫자가 같이 보여 헷갈림 → 숫자 빼기 */ TOSS.hud.rec = 1; tone(660, .18, 'triangle', .14); tone(990, .3, 'triangle', .12, 0, .12); } }
   if (TOSS.n >= 2) TOSS.hud.stk = `섬 밖으로 ×${TOSS.n}`;
   if (m.elite) { TOSS.hud.sub = TOSS.hud.sub || '정예를 날려 보냈어요!'; G.drops.push({ x: P.x + rnd(-.4, .4), y: P.y + rnd(-.4, .4), gold: Math.round(m.lv * 4 * dT().gold), t: 0 }); }
   if (TOSS.n === 5) { const it = rollDrop(Math.min(m.lv, 99) + 1, P.find + dT().find + 120, P.cls); G.drops.push({ x: P.x + rnd(-.4, .4), y: P.y + rnd(-.4, .4), it, t: 0 }); TOSS.hud.sub = '5연속! 선물 상자'; sfx('lvl'); } // 연속 5번: 좋은 물건 하나
@@ -3285,7 +3285,7 @@ function tossMove(m, dt) { const T = m.toss; m.x += T.vx * dt; m.y += T.vy * dt;
 // 그리기: 위로 솟았다가 아래로(픽셀), 점점 작아짐
 const TOSS_LIFE = 1.9; // 12/7 r4 '금방 사라져 거리감이 없다': 1.4→1.9초, 더 높이 솟음
 function tossY(m) { const p = Math.min(1, m.at / TOSS_LIFE); return -560 * p + 700 * p * p; /* 솟았다가(약 110px) 구름 아래로 떨어짐: 휴대폰 가로 화면에서도 위로 벗어나지 않게 */ }
-function tossSc(m) { return 2.6 - Math.min(1, m.at / TOSS_LIFE) * 1.9; /* 처음엔 크게, 멀어지며 작아짐 */ }
+function tossSc(m) { return 2.8 - Math.min(1, m.at / TOSS_LIFE) * 1.6; /* r15: 끝까지 1.2배(전엔 .7배까지 작아져 안 보임) */ /* 처음엔 크게, 멀어지며 작아짐 */ }
 function tossA(m) { return Math.max(0, 1 - Math.max(0, m.at - (TOSS_LIFE - .25)) * 4); }
 // 그리기 덧붙임(drawMob에서, 몸 그림보다 먼저): 화면에 남는 흰 바람 꼬리 + 사라질 때 반짝 별
 function tossFx(m, sx, sy) { const T = m.toss, h = T.h || (T.h = []); if (m === TOSS.cam && m.tossD >= 80 && m.at < TOSS_LIFE - .15) { const q = Math.min(1, .25 + m.at / .9), n = Math.round(m.tossD * (1 - (1 - q) ** 3)), ty = sy - 46 * tossSc(m) - 14; x.save(); x.textAlign = 'center'; x.lineJoin = 'round'; x.font = '900 24px system-ui'; x.lineWidth = 6; x.strokeStyle = 'rgba(25,18,40,.85)'; x.strokeText(`☁ ${n}m`, sx, ty); x.fillStyle = m.tossD >= 200 ? '#ff8ad8' : m.tossD >= 140 ? '#ffd166' : '#bfe8ff'; x.fillText(`☁ ${n}m`, sx, ty); x.restore(); } /* r14: 날아가는 적 머리 위에서 거리가 세어 올라감 */ if (m.at < TOSS_LIFE) { h.push([sx, sy - 18 * tossSc(m)]); if (h.length > 9) h.shift(); }
@@ -3304,19 +3304,21 @@ function tossFx(m, sx, sy) { const T = m.toss, h = T.h || (T.h = []); if (m === 
 // 카메라: 날려 보낸 뒤 0.7초 동안 플레이어와 날아가는 적 사이쯤을 비춤(4-play 카메라에서 부름)
 function tossCamT(P) { const m = TOSS.cam, k = m && !m.toss ? 0 : m ? Math.max(0, 1 - m.at / 1.6) : 0; if (!k) { TOSS.cam = null; return [P.x, P.y]; } const w = (TOSS.big ? .6 : .42) * Math.min(1, k * 2.5); /* 12/7 r7: 1.6초 동안 날아가는 적 쪽으로(주인공이 화면 밖으로 안 나가게 .42) */ return [P.x + (m.x - P.x) * w, P.y + (m.y - P.y) * w]; }
 // 화면 가운데 큰 글씨: 거리 + 연속 + 기록/선물 한 줄
-function tossHud(cw, ch) { const H = TOSS.hud; if (!H) return; H.t += 1 / 60; const k = H.t; if (k > 1.6) { TOSS.hud = null; return; } if (k < 0) return;
-  const pop = k < .12 ? .6 + k / .12 * .55 : 1.15 - Math.min(.15, (k - .12) * 1.2), a = Math.min(1, (1.6 - k) * 3), S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.3), y0 = ch * .6; // 12/7 r4: 날아가는 적(위쪽)과 보스 체력바를 가리지 않게 주인공 아래 빈 땅 쪽에 // 주인공 머리 위를 가리지 않게 위쪽에
-  x.save(); x.globalAlpha = a; x.textAlign = 'center'; x.lineJoin = 'round';
-  const big = (s, y, sz, c) => { x.font = `900 ${Math.round(sz * S)}px system-ui`; x.lineWidth = 7 * S; x.strokeStyle = 'rgba(25,18,40,.85)'; x.strokeText(s, 0, y); x.fillStyle = c; x.fillText(s, 0, y); };
-  x.translate(cw / 2, y0); x.scale(pop, pop); const gO = H.d ? 50 * S : 0; /* 거리 막대가 큰 숫자 바로 밑, 나머지 줄은 그 아래 */ { const q = Math.min(1, k / .5), n = Math.round(H.d * (1 - (1 - q) ** 3)); big(q < 1 ? `☁ ${n}m!` : H.s, 0, 54, H.c); } // 12/7 r5: 거리 숫자가 0.5초 동안 세어 올라감
-  if (H.stk) big(H.stk, 40 * S + gO, 26, '#bfe8ff'); if (H.sub) big(H.sub, (H.stk ? 74 : 40) * S + gO, 24, H.rec ? '#ffd166' : '#fff1c8');
-  // 12/7 r7 C팀 '거리가 글씨로만': 거리 막대(50·100·200m 눈금, 내 최고 깃발, 날아가는 점)
-  if (H.d) { const W = 320 * S, gx = -W / 2, gy = 22 * S, pb = H.pb || 0, mx = Math.max(250, pb * 1.12, H.d * 1.08), X = v => gx + Math.min(1, v / mx) * W, q = Math.min(1, k / .5), n = H.d * (1 - (1 - q) ** 3);
-    x.fillStyle = 'rgba(20,14,34,.72)'; rr(gx - 4, gy - 4, W + 8, 16, 8); x.fill(); x.fillStyle = H.c; rr(gx, gy, Math.max(6, X(n) - gx), 8, 4); x.fill();
-    x.font = `800 ${Math.round(11 * S)}px system-ui`; x.lineWidth = 3; x.strokeStyle = 'rgba(20,14,34,.9)';
-    for (const v of [50, 100, 200, 300, 500]) { if (v > mx) break; const tx = X(v); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(tx - 1, gy - 3, 2, 14); x.strokeText(`${v}m`, tx, gy + 26 * S); x.fillStyle = '#e8f4ff'; x.fillText(`${v}m`, tx, gy + 26 * S); }
-    if (pb) { const tx = X(pb); x.fillStyle = '#ffd166'; x.fillRect(tx - 1.5, gy - 16 * S, 3, 24 * S); x.beginPath(); x.moveTo(tx + 1.5, gy - 16 * S); x.lineTo(tx + 15 * S, gy - 11 * S); x.lineTo(tx + 1.5, gy - 6 * S); x.fill(); x.textAlign = 'left'; x.strokeText('최고', tx + 18 * S, gy - 11 * S); x.fillText('최고', tx + 18 * S, gy - 11 * S); x.textAlign = 'center'; }
-    x.fillStyle = '#fff'; x.beginPath(); x.arc(X(n), gy + 4, 7 * S, 0, TAU); x.fill(); x.strokeStyle = H.c; x.lineWidth = 3; x.stroke(); }
+function tossHud(cw, ch) { const H = TOSS.hud; if (!H) return; H.t += 1 / 60; const k = H.t; if (k > 1.9) { TOSS.hud = null; return; } if (k < 0) return;
+  /* r15 '가운데 큰 글씨가 주인공을 덮음·휴대폰에선 적이 글씨에 가림': 왼쪽 위 도장으로 옮김(주인공·날아가는 적은 화면 가운데에 그대로 보임) */
+  const touch = TOUCH.on, S = clamp(Math.min(cw, ch * 1.8) / 900, .72, 1.2), X0 = SAFE_L() + 14, y0 = (touch ? 96 : 22) + 40 * S, pop = k < .12 ? .7 + k / .12 * .4 : 1.1 - Math.min(.1, (k - .12)), a = Math.min(1, (1.9 - k) * 4), slide = (1 - Math.min(1, k / .15)) * -40;
+  x.save(); x.globalAlpha = a; x.textAlign = 'left'; x.lineJoin = 'round'; x.translate(X0 + slide, y0); x.scale(pop, pop);
+  const big = (s, y, sz, c) => { x.font = `900 ${Math.round(sz * S)}px system-ui`; x.lineWidth = 6 * S; x.strokeStyle = 'rgba(25,18,40,.88)'; x.strokeText(s, 0, y); x.fillStyle = c; x.fillText(s, 0, y); };
+  const W = 280 * S, lines = [H.stk && [H.stk, '#bfe8ff'], H.sub && [H.sub, H.rec ? '#ffd166' : '#fff1c8']].filter(Boolean).slice(0, touch ? 1 : 2), bh = 40 * S + (H.d ? 44 * S : 0) + lines.length * 26 * S;
+  x.fillStyle = 'rgba(20,14,34,.55)'; rr(-10 * S, -40 * S, W + 20 * S, bh + 12 * S, 12 * S); x.fill(); x.fillStyle = H.c; x.fillRect(-10 * S, -40 * S, 5 * S, bh + 12 * S); /* 받침(도장) */
+  { const q = Math.min(1, k / .5), n = Math.round(H.d * (1 - (1 - q) ** 3)); big(q < 1 ? `☁ ${n}m` : H.s, 0, 40, H.c); } // 거리 숫자가 0.5초 동안 세어 올라감
+  if (H.d) { const gy = 14 * S, pb = H.pb || 0, mx = Math.max(250, pb * 1.12, H.d * 1.08), Xv = v => Math.min(1, v / mx) * W, q = Math.min(1, k / .5), n = H.d * (1 - (1 - q) ** 3);
+    x.fillStyle = 'rgba(20,14,34,.8)'; rr(-3, gy - 3, W + 6, 13, 6); x.fill(); x.fillStyle = H.c; rr(0, gy, Math.max(6, Xv(n)), 7, 3.5); x.fill();
+    x.font = `800 ${Math.round(10 * S)}px system-ui`; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = 'rgba(20,14,34,.9)';
+    for (const v of [50, 100, 200, 300, 500]) { if (v > mx) break; const tx = Xv(v); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(tx - 1, gy - 2, 2, 11); x.strokeText(`${v}m`, tx, gy + 22 * S); x.fillStyle = '#e8f4ff'; x.fillText(`${v}m`, tx, gy + 22 * S); }
+    if (pb) { const tx = Xv(pb); x.fillStyle = '#ffd166'; x.fillRect(tx - 1.5, gy - 12 * S, 3, 20 * S); x.beginPath(); x.moveTo(tx + 1.5, gy - 12 * S); x.lineTo(tx + 12 * S, gy - 8 * S); x.lineTo(tx + 1.5, gy - 4 * S); x.fill(); }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(Xv(n), gy + 3.5, 6 * S, 0, TAU); x.fill(); x.strokeStyle = H.c; x.lineWidth = 2.5; x.stroke(); x.textAlign = 'left'; }
+  lines.forEach(([t, c], i) => big(t, (H.d ? 44 : 0) * S + (i + 1) * 26 * S - 4 * S, 19, c));
   x.restore(); }
 // 줄줄이 날리기(12/7 평가 '우리만의 장치로'): 날아가는 적이 길에 있는 다른 적을 부딪쳐 함께 섬 밖으로 민다(보스·큰 적 제외)
 function tossChain(m, ux, uy) { for (const o of G.mobs) { if (o === m || o.dead || o.fl || o.chainT || o.D.big || o.D.boss || o.D.fly || o.tossT > G.t) continue; if (hyp(o.x - m.x, o.y - m.y) > .95) continue;
@@ -3557,7 +3559,7 @@ function isleMob(m, dt) { if (m.hang) { m.kx = m.ky = 0; return; } if (m.D.fly |
 // 무거운 적: 덜 밀리고, 섬 끝에 더 가까워야 날아감
 const heavyKb = m => isHeavy(m) ? .55 : 1;
 /* ---- 그림(바닥 단계) ---- */
-function holePath(h, k, dy) { const N = 18; x.beginPath(); for (let i = 0; i <= N; i++) { const a = i / N * TAU, rr2 = h.r * k * (.9 + hsh(h.id, i % N) * .18), [sx, sy] = iso(h.x + Math.cos(a) * rr2, h.y + Math.sin(a) * rr2); i ? x.lineTo(sx, sy + dy) : x.moveTo(sx, sy + dy); } x.closePath(); }
+function holePath(h, k, dy) { const N = 30; x.beginPath(); for (let i = 0; i <= N; i++) { const a = i / N * TAU, rr2 = h.r * k * (.84 + hsh(h.id, i % N) * .16 + (i % 2) * .07), /* r15: 들쭉날쭉한 부서진 가장자리 */ [sx, sy] = iso(h.x + Math.cos(a) * rr2, h.y + Math.sin(a) * rr2); i ? x.lineTo(sx, sy + dy) : x.moveTo(sx, sy + dy); } x.closePath(); }
 function isleGround() { if (ISL.wd !== G.Wd || isleOff()) return; const t = G.t;
   for (const h of ISL.cr) { const [cx, cy] = iso(h.x, h.y);
     if (h.st === 0) { const k = Math.min(1, h.t / .9), j = Math.sin(t * 60) * k * 1.2; x.save(); x.translate(j, 0);
@@ -3568,8 +3570,10 @@ function isleGround() { if (ISL.wd !== G.Wd || isleOff()) return; const t = G.t;
     const k = h.st === 2 ? 1 - h.t / .6 : Math.min(1, h.t / .12); if (k <= 0) continue; const D = 26 * k, M = x.getTransform();
     x.save(); holePath(h, k, 0); x.clip(); x.fillStyle = rockPat() || '#6a5444'; x.fill(); const gr = x.createLinearGradient(0, cy - 40, 0, cy + 30); gr.addColorStop(0, 'rgba(60,40,26,.25)'); gr.addColorStop(1, 'rgba(20,14,10,.75)'); x.fillStyle = gr; x.fill();
     holePath(h, k, D); x.clip(); x.setTransform(lay.dpr, 0, 0, lay.dpr, 0, 0); drawSky(lay.cw, lay.ch); x.setTransform(M);
+    { const [ex, ey] = iso(h.x + h.r * k, h.y), R = Math.max(20, hyp(ex - cx, ey - cy)), fg = x.createRadialGradient(cx, cy + D + R * .35, R * .1, cx, cy + D + R * .35, R * 1.1); fg.addColorStop(0, 'rgba(255,255,255,.85)'); fg.addColorStop(.55, 'rgba(240,246,255,.45)'); fg.addColorStop(1, 'rgba(240,246,255,0)'); x.fillStyle = fg; x.fillRect(cx - R * 1.5, cy - R, R * 3, R * 3); } /* r15: 구멍 아래로 구름 바다가 보이게 */
     for (const c of ISL.ch) { if (hyp(c.x - h.x, c.y - h.y) > h.r) continue; const q = Math.max(0, c.t - c.d), [sx, sy] = iso(c.x, c.y); x.save(); x.globalAlpha = Math.max(0, 1 - q / 1.2); x.translate(sx, sy + q * q * 380 + D * .3); x.rotate(c.r0 + q * 5); x.fillStyle = '#7a5e44'; x.beginPath(); x.moveTo(-c.s, -c.s * .4); x.lineTo(c.s * .2, -c.s * .7); x.lineTo(c.s, 0); x.lineTo(-c.s * .3, c.s * .6); x.closePath(); x.fill(); x.fillStyle = '#9ac46a'; x.fillRect(-c.s * .6, -c.s * .6, c.s, c.s * .25); x.restore(); }
-    x.restore(); x.strokeStyle = '#3a2a1c'; x.lineWidth = 2.4; holePath(h, k, 0); x.stroke(); }
+    x.restore(); x.lineJoin = 'round'; x.strokeStyle = '#2a1e14'; x.lineWidth = 3.2; holePath(h, k, 1); x.stroke(); x.strokeStyle = '#8cc65e'; x.lineWidth = 2.6; holePath(h, k, -1.5); x.stroke(); /* r15 '평평한 갈색 선': 아래 흙 그림자 + 위 풀 가장자리 */
+    for (let i = 0; i < 9; i++) { const a = hsh(h.id, i + 40) * TAU, rd = h.r * k * (1.02 + hsh(h.id, i + 60) * .25), [px, py] = iso(h.x + Math.cos(a) * rd, h.y + Math.sin(a) * rd), z = 2 + hsh(h.id, i + 80) * 3.5; x.fillStyle = i % 3 ? '#7a6250' : '#5a4636'; x.beginPath(); x.moveTo(px - z, py); x.lineTo(px - z * .2, py - z * .8); x.lineTo(px + z, py - z * .2); x.lineTo(px + z * .3, py + z * .5); x.closePath(); x.fill(); } } /* 가장자리에 부서진 돌 조각 */
   for (const L of ISL.wl) { if (!L.on || hyp(L.x - G.P.x, L.y - G.P.y) > 18) continue; const al = L.on === 1 ? .3 : .9; x.save(); x.lineCap = 'round';
     for (let j = 0; j < 16; j++) { const v = (hsh(j, 7) - .5) * L.w, sp = ((t * (L.on === 1 ? .15 : .45) + hsh(j, 9)) % 1) * 2 - 1, u0 = sp * L.R * 1.1, px = L.x + L.ux * u0 + L.nx * v, py = L.y + L.uy * u0 + L.ny * v;
       if (!walk(G.Wd, px, py)) continue; const [ax, ay] = iso(px, py), [bx, by] = iso(px + L.ux * 1.9, py + L.uy * 1.9), [qx, qy] = iso(px + L.ux * .95 + L.nx * .22 * Math.sin(t * 4 + j), py + L.uy * .95 + L.ny * .22 * Math.sin(t * 4 + j));
@@ -3990,7 +3994,7 @@ function draw() {
   const VT = view(), TYMIN = (Math.min(130, lay.ch * .27) + 30 - VT.oy) / VT.Z; /* 12/7 r10: 숫자·글씨가 보스 바·위 메뉴까지 올라가지 않게 */
   const TW2 = new Set(G.txt.filter(t => !/^[\d,]+!?$/.test(t.s)).slice(-1)); // 12/7: 글씨는 가장 새 것 1개, 숫자보다 위에
   const PLC = []; /* 12/7 r14: 숫자끼리 겹치면 위로 밀어 올림(먼저 뜬 숫자가 자리를 지킴) */
-  for (const t of G.txt) { if (!/^[\d,]+!?$/.test(t.s) && !TW2.has(t)) continue; const [sx, sy] = iso(t.x, t.y), a = Math.min(1, (1 - t.t) * 2.2) * (TOSS.hud ? .3 : 1), sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (TW2.has(t) ? 2 : t.big ? 3 : 2) : 1; x.globalAlpha = a; x.font = (t.small ? '700 12px ' : TW2.has(t) ? (t.big ? '900 22px ' : '800 18px ') /* 12/7: 'N연타!' 같은 글씨가 화면 위 안내를 가려서 숫자보다 작게 */ : '900 ' + Math.round((t.big ? 32 : 20) + (t.sz || 0) * 12) + 'px ') + 'system-ui'; /* 12/7 r9: 내 평소 한 방보다 큰 피해일수록 숫자가 큼 */ x.lineWidth = t.big ? 7 : 6; x.strokeStyle = 'rgba(0,0,0,.92)'; x.lineJoin = 'round'; /* 12/7 r6 '피해 숫자가 안 읽힘': 1.5배 + 검은 테두리 */
+  for (const t of G.txt) { if (!/^[\d,]+!?$/.test(t.s) && !TW2.has(t)) continue; const [sx, sy] = iso(t.x, t.y), a = TOSS.hud ? 0 : Math.min(1, (1 - t.t) * 3.5) /* r15: 날리기 동안 숨김, 흐려지는 꼬리 짧게 */, sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (TW2.has(t) ? 2 : t.big ? 3 : 2) : 1; x.globalAlpha = a; x.font = (t.small ? '700 12px ' : TW2.has(t) ? (t.big ? '900 22px ' : '800 18px ') /* 12/7: 'N연타!' 같은 글씨가 화면 위 안내를 가려서 숫자보다 작게 */ : '900 ' + Math.round((t.big ? 32 : 20) + (t.sz || 0) * 12) + 'px ') + 'system-ui'; /* 12/7 r9: 내 평소 한 방보다 큰 피해일수록 숫자가 큼 */ x.lineWidth = t.big ? 7 : 6; x.strokeStyle = 'rgba(0,0,0,.92)'; x.lineJoin = 'round'; /* 12/7 r6 '피해 숫자가 안 읽힘': 1.5배 + 검은 테두리 */
     const yy = sy - 40 - t.z * 10 - (TW2.has(t) ? 34 : 0) - (t.pop ? 18 * (1 - Math.pow(1 - Math.min(1, t.t * 2.5), 2)) : t.t * 26); let py = TW2.has(t) && yy < TYMIN + 40 ? sy + 46 : Math.max(yy, TYMIN); /* r14: 위 안내·보스 막대와 겹치면 발밑으로 */ { const fh = (parseInt(x.font.replace(/^\d+ /, '')) || 20) * sc, w = x.measureText(t.s).width * .5 * sc + 4; for (let k = 0; k < 5; k++) { const hit = PLC.find(r => Math.abs(r[0] - sx) < r[2] + w && Math.abs(r[1] - py) < (r[3] + fh) * .5); if (!hit) break; py = hit[1] - (hit[3] + fh) * .5 - 1; } if (py < TYMIN && !TW2.has(t)) { x.globalAlpha = 1; continue; } PLC.push([sx, py, w, fh]); }
     x.save(); x.translate(sx, py); x.scale(sc, sc); x.strokeText(t.s, 0, 0); x.fillStyle = t.c; x.fillText(t.s, 0, 0); x.restore(); x.globalAlpha = 1; }
   x.setTransform(dpr, 0, 0, dpr, 0, 0); ambGrade(cw, ch); dgDark(cw, ch, V);
@@ -4180,6 +4184,7 @@ function drawHero(P) {
   drawClsHero(P, sx, sy - jz, 1);
 }
 // 보스 크기(12/7 r4 '돌 문지기가 주인공과 크기가 비슷'): 그림 칸 대비 모델이 작아 1.3배
+const RIMC = { melee: 'rgba(255,140,80,.85)', charge: 'rgba(255,70,90,.9)', dive: 'rgba(110,200,255,.9)', spin: 'rgba(255,214,70,.9)', spit: 'rgba(150,255,100,.9)', shaman: 'rgba(192,138,255,.95)', summ: 'rgba(255,176,74,.95)', shield: 'rgba(230,230,240,.95)' }; /* r15: 근접 주황 · 돌진 빨강 · 날개 하늘 · 회전 노랑 · 침 초록 · 역할은 역할 색 */
 const BSC = { whale: 1.1, rustship: 1.1, windlord: 1.1 }; // 모델이 칸 안에서 작게 맞춰져 있어 보스는 1.3배(큰 고래·녹슨 배는 1.1배)
 function drawMob(m) {
   if (m.D.boss) ciImg(m.D.spr); // 보스가 보이면 컷인 그림을 미리 받아 둠
@@ -4197,7 +4202,7 @@ function drawMob(m) {
   const [mox, moy, msx, msy, mrot] = mobMotion(m); x.save(); x.translate(sx + mox, sy + moy); x.rotate(mrot); if (m.toss) { x.translate(0, -18); x.rotate(m.at * m.toss.spin); x.translate(0, 18); } x.scale(msx, msy); x.translate(-sx, -sy);
   if (q) { x.save(); x.translate(sx, sy); x.scale(1 + q * .16, 1 - q * .14); x.translate(-sx, -sy); }
   if (m.elite && !m.dead) { x.shadowColor = m.E[1]; x.shadowBlur = 10; }
-  else if (!m.dead && OPT.q !== 'lo') { x.shadowColor = 'rgba(22,12,28,.9)'; x.shadowBlur = D.boss ? 5 : 3.5; } /* r14 '적이 작고 바닥과 섞여 구분이 어려움': 모든 적에 짙은 테두리 */
+  else if (!m.dead && OPT.q !== 'lo') { x.shadowColor = D.boss ? 'rgba(22,12,28,.9)' : (m.role && RIMC[m.role]) || RIMC[D.ai] || 'rgba(22,12,28,.9)'; x.shadowBlur = D.boss ? 5 : 6; } /* r15 '무리가 검은 덩어리': 적 종류마다 다른 색 테두리 */ /* r14 '적이 작고 바닥과 섞여 구분이 어려움': 모든 적에 짙은 테두리 */
   if (m.toss) { x.shadowColor = '#ffffff'; x.shadowBlur = 16; } /* r13: 날아가는 적을 흰 빛 테두리로 또렷하게 */
   if (m.toss && m.at < TOSS_LIFE) { x.shadowColor = 'rgba(16,8,36,.95)'; x.shadowBlur = 7; } // 12/7 r7 C팀 '날아가는 적이 안 보임': 짙은 테두리
   // 몹 숨쉬기·걸음 튀기 (2026-12-06): 저마다 박자가 달라 무리가 한꺼번에 움직이지 않게
@@ -4357,7 +4362,7 @@ function hud() {
     bandY += 36; }
   else { const tm = hudTarget(); if (tm) { pennant(bandC, bandY, Math.min(300, bandW - 30), tm); bandY += 36; } }
   // 메시지
-  x.textAlign = 'center'; for (const m of G.msg) { const a = Math.min(1, 4.5 - m.t, m.t * 6 + .2) * (TOSS.hud ? .15 : 1); x.globalAlpha = a; /* 날리기 큰 글씨 동안 다른 알림은 숨김 */ x.font = `700 ${12.5 * s}px system-ui`;
+  x.textAlign = 'center'; for (const m of G.msg) { if (TOSS.hud) continue; /* r15: 날리기 큰 글씨 동안 다른 알림은 아예 안 그림(흐린 글씨가 겹쳐 보이지 않게) */ const a = Math.min(1, (4.5 - m.t) * 4, m.t * 6 + .2); x.globalAlpha = a; /* 사라질 땐 0.25초 만에 */ x.font = `700 ${12.5 * s}px system-ui`;
     const dy = (1 - Math.min(1, m.t * 6)) * -6, h = msgDraw(m, bandC, bandY + dy, bandW - 20, s); bandY += h + 4; x.globalAlpha = 1; }
   G.hudBandY = bandY; goalArrow(cw, ch, s); lootArrow(cw, ch, s); ribbons(cw, ch, s);
   minimap(cw - 10 - SAFE_R(), 10, s);
@@ -4386,7 +4391,7 @@ function hud() {
     if (key && !touch) { x.font = `700 ${8 * s}px system-ui`; x.fillStyle = '#ffd166'; x.fillText(key, X + w / 2, my + mb - 4 * s); } if ((k === 'char' && P.pts) || (k === 'skill' && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV))) { x.fillStyle = '#ff6a5a'; x.beginPath(); x.arc(X + w - 3, my + 3, 4, 0, TAU); x.fill(); }
     BTN.push({ k, x: X, y: my, w, h: mb }); X += w + 4; });
   // 상호작용
-  if (G.near) { x.font = `800 ${(touch ? 14 : 12.5) * s}px system-ui`; const t = (touch ? '👆 ' : 'F  ') + G.near.label, hh = (touch ? 38 : 28) * s, w = x.measureText(t).width + 30, X2 = cw / 2 - w / 2, Y = ch - (touch ? 64 : 116) * s - hh / 2; x.globalAlpha = TOSS.hud ? .18 : 1; /* 날리기 큰 글씨 동안 옅게 */ x.fillStyle = 'rgba(255,240,200,.95)'; rr(X2, Y, w, hh, hh / 2); x.fill(); x.strokeStyle = '#c8a06a'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#3a2a10'; x.textAlign = 'center'; x.fillText(t, cw / 2, Y + hh * .66); x.globalAlpha = 1; BTN.push({ k: 'use', x: X2, y: Y, w, h: hh }); }
+  if (G.near) { x.font = `800 ${(touch ? 14 : 12.5) * s}px system-ui`; const t = (touch ? '👆 ' : 'F  ') + G.near.label, hh = (touch ? 38 : 28) * s, w = x.measureText(t).width + 30, X2 = cw / 2 - w / 2, Y = ch - (touch ? 64 : 116) * s - hh / 2; x.globalAlpha = TOSS.hud ? 0 : 1; /* r15: 날리기 큰 글씨 동안 숨김 */ x.fillStyle = 'rgba(255,240,200,.95)'; rr(X2, Y, w, hh, hh / 2); x.fill(); x.strokeStyle = '#c8a06a'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#3a2a10'; x.textAlign = 'center'; x.fillText(t, cw / 2, Y + hh * .66); x.globalAlpha = 1; BTN.push({ k: 'use', x: X2, y: Y, w, h: hh }); }
 }
 const SAFE_L = () => 0, SAFE_R = () => 0;
 function bar(X, Y, w, h, f, c1, c2, label, s) { x.fillStyle = 'rgba(0,0,0,.4)'; rr(X, Y, w, h, h / 2); x.fill(); const g = x.createLinearGradient(0, Y, 0, Y + h); g.addColorStop(0, c2); g.addColorStop(1, c1); x.fillStyle = g; if (f > 0) { rr(X, Y, Math.max(h, w * clamp(f, 0, 1)), h, h / 2); x.fill(); } x.font = `800 ${Math.max(9.5, h * .86)}px system-ui`; x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 2.5; x.strokeText(label, X + w / 2, Y + h * .82); x.fillStyle = '#fff'; x.fillText(label, X + w / 2, Y + h * .82); }
@@ -4901,7 +4906,7 @@ function plank(X, Y, w, h, s) { const g = x.createLinearGradient(0, Y, 0, Y + h)
   for (const rx of [X + 12 * s, X + w - 18 * s]) { x.fillStyle = '#d8c08a'; x.fillRect(rx, Y - 3 * s, 6 * s, h + 6 * s); x.strokeStyle = '#8a6a3a'; x.lineWidth = 1; for (let k = 0; k < 5; k++) { x.beginPath(); x.moveTo(rx, Y - 3 * s + (h + 6 * s) * k / 5); x.lineTo(rx + 6 * s, Y - 3 * s + (h + 6 * s) * (k + .6) / 5); x.stroke(); } } }
 /* 생명·바람·레벨 그리기. 돌려주는 값 = 위쪽 가운데 띠가 시작할 왼쪽 끝 */
 function hudStat(cw, ch, s, touch) { const P = G.P, hpL = Math.ceil(P.hp) + ' / ' + P.mhp, wdL = Math.floor(P.wind) + ' / ' + P.mwind, xf = P.xp / xpNeed(P.lv);
-  const info = (X, Y, w, al) => { x.font = `800 ${11 * s}px system-ui`; x.textAlign = al; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,14,8,.8)'; x.lineWidth = 3; const t = CLASSES[P.cls].name + ' · ' + lvT(P.lv); const tx = al === 'left' ? X : X + w / 2; x.strokeText(t, tx, Y); x.fillStyle = '#fff'; x.fillText(t, tx, Y);
+  const info = (X, Y, w, al) => { x.font = `800 ${11 * s}px system-ui`; x.textAlign = al; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,14,8,.8)'; x.lineWidth = 3; const t = CLASSES[P.cls].name + ' · ' + lvT(P.lv); const tx = al === 'left' ? X : X + w / 2; { const tw = x.measureText(t).width + 14 * s, bx = al === 'left' ? tx - 7 * s : tx - tw / 2; x.fillStyle = 'rgba(30,24,18,.78)'; rr(bx, Y - 12 * s, tw, 16 * s, 8 * s); x.fill(); } /* r15: 아래 땅 글씨가 이름 뒤로 비치지 않게 받침 */ x.strokeText(t, tx, Y); x.fillStyle = '#fff'; x.fillText(t, tx, Y);
     x.font = `800 ${10.5 * s}px system-ui`; x.textAlign = 'right'; x.strokeText(P.gold.toLocaleString() + 'G', X + w, Y); x.fillStyle = '#ffd166'; x.fillText(P.gold.toLocaleString() + 'G', X + w, Y);
     x.fillStyle = 'rgba(0,0,0,.45)'; rr(X, Y + 4 * s, w, 5 * s, 2.5 * s); x.fill(); x.fillStyle = '#b6f0a0'; rr(X, Y + 4 * s, Math.max(5 * s, w * xf), 5 * s, 2.5 * s); x.fill();
     if (P.rested > 1) { x.fillStyle = 'rgba(159,228,255,.6)'; x.fillRect(X + w * xf, Y + 4 * s, Math.min(w * (1 - xf), w * P.rested / xpNeed(P.lv)), 5 * s); }
