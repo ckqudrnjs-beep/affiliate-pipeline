@@ -1138,3 +1138,11 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 ★ 「⟨0⟩」 고르면	★ If you pick “⟨0⟩”
 「⟨0⟩」 고르면	If you pick “⟨0⟩”
 ⟨0⟩마리 · 합계 ⟨1⟩m	⟨0⟩ foes · ⟨1⟩m total
+ · 갈래 고르기	 · choose a branch
+ · 두 번째 갈래	 · second path
+피해 ⟨0⟩ → <b>⟨1⟩</b> <i class="pvu">(⟨2⟩%)</i>	Damage ⟨0⟩ → <b>⟨1⟩</b> <i class="pvu">(⟨2⟩%)</i>
+피해 <b>⟨0⟩</b>	Damage <b>⟨0⟩</b>
+<span class="pvst">⟨0⟩레벨에는: ⟨1⟩⟨2⟩</span>	<span class="pvst">At Lv ⟨0⟩: ⟨1⟩⟨2⟩</span>
+다음 목표 · 오늘 순위까지 ⟨0⟩m	Next goal · ⟨0⟩m to make today's board
+다음 목표 · ⟨0⟩위까지 ⟨1⟩m	Next goal · ⟨1⟩m to #⟨0⟩
+순위 ›	Ranks ›
