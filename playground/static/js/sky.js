@@ -2902,9 +2902,9 @@ function dgDark(cw, ch, V) { if (!dgOn()) return; const P = G.P, [hx, hy] = iso(
   // 12/6 BK '너무 어두워, 분위기만 어둡게': 화면은 잘 보이게, 색은 차갑고 바랜 돌빛 + 가장자리만 어둡게
   // 12/7 r17 '보랏빛 칠한 섬': 굴마다 제 빛깔 — 보통 굴은 화롯불 같은 따뜻한 빛, 이번 주 굴은 수정 같은 차가운 청록 빛(4zq-place.js 바닥·화로·수정과 짝)
   const wk = !!G.P.roam.wk, VG = wk ? ['6,16,24', '4,10,18'] : ['26,14,6', '14,7,3'];
-  x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = .25; x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 1; x.fillStyle = wk ? '#b2c6cc' : '#d4c0a8'; x.fillRect(0, 0, cw, ch); x.restore();
+  x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = .32; x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 1; x.fillStyle = wk ? '#93a6b2' : '#b49c84'; /* r21 '밝은 회색 섬': 더 어둡게(빛 웅덩이는 4zt-calm.js가 어둠 위에) */ x.fillRect(0, 0, cw, ch); x.restore();
   x.save(); for (let i = 0; i < 26; i++) { const s = (i * 97.3) % 1, ux = ((s * cw + G.t * (8 + i % 5 * 3)) % (cw + 40)) - 20, uy = ((((i * 53.7 % 1) * ch + Math.sin(G.t * .7 + i) * 14 - G.t * (wk ? 4 : 10) * (1 + i % 3)) % ch) + ch) % ch; x.globalAlpha = .18 + .14 * Math.sin(G.t * 2 + i); x.fillStyle = wk ? (i % 4 ? '#bff4ee' : '#7fe8ff') : (i % 4 ? '#ffc890' : '#ff8a4a'); x.beginPath(); x.arc(ux, uy, i % 4 ? 1.4 : 1.1, 0, TAU); x.fill(); } x.restore(); /* 떠오르는 불티 / 수정 가루 */
-  const g = x.createRadialGradient(sx, sy, r * .38, sx, sy, r); g.addColorStop(0, `rgba(${VG[0]},0)`); g.addColorStop(.6, `rgba(${VG[0]},.24)`); g.addColorStop(1, `rgba(${VG[1]},.58)`); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
+  const g = x.createRadialGradient(sx, sy, r * .26, sx, sy, r); g.addColorStop(0, `rgba(${VG[0]},0)`); g.addColorStop(.5, `rgba(${VG[0]},.34)`); g.addColorStop(1, `rgba(${VG[1]},.8)`); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
 // 굴 소리(12/6 2차 평가 '분위기'): 낮게 웅웅거리는 소리 + 가끔 멀리서 울리는 소리. 굴을 나가면 꺼져요.
 let DGA = null;
 function dgAudio(dt) { const on = dgOn() && A.ctx && !A.muted;
@@ -4894,8 +4894,8 @@ const LOOTCSS = '.sk-c canvas{width:94%;height:94%;filter:drop-shadow(0 0 1px rg
    3) 번개 정령: 빛을 받는 둥근 몸(밝은 쪽·그늘 쪽·땅 반사), 푸른 테두리 빛, 꼬리·뿔·궤도 구슬, 떨어지는 불티. 모든 갈래에 작은 알갱이.
    함수는 감싸서 바꾼다(다른 파일을 덜 건드리게). 휴대폰·PC, 한국어·영어 같음(글씨 없음). */
 const PLX = {
-  dg: { t: ['#8e8070', '#827466', '#9a8a78', '#7a6d60', '#887a6b'], seam: '#5a4e43', hi: 'rgba(255,230,196,.3)', lo: 'rgba(30,18,8,.32)', lip: '#4a423b', edge: '#2a231e', cliff: '#a89888', light: [255, 170, 90], mote: '#ffb070' },
-  wk: { t: ['#7c8794', '#717c8a', '#86919e', '#69737f', '#7a8690'], seam: '#46505c', hi: 'rgba(220,244,255,.28)', lo: 'rgba(10,14,24,.34)', lip: '#3e4652', edge: '#1a1f28', cliff: '#8e98a8', light: [110, 240, 220], mote: '#9ff0e8' } };
+  dg: { t: ['#75695c', '#6b6054', '#807262', '#645a4f', '#706458'] /* r21: 더 어둡게 */, seam: '#5a4e43', hi: 'rgba(255,230,196,.3)', lo: 'rgba(30,18,8,.32)', lip: '#4a423b', edge: '#2a231e', cliff: '#a89888', light: [255, 170, 90], mote: '#ffb070' },
+  wk: { t: ['#626c78', '#59636f', '#6b7581', '#525b66', '#616b76'], seam: '#46505c', hi: 'rgba(220,244,255,.28)', lo: 'rgba(10,14,24,.34)', lip: '#3e4652', edge: '#1a1f28', cliff: '#8e98a8', light: [110, 240, 220], mote: '#9ff0e8' } };
 const plMode = () => dgOn() ? (G.P.roam.wk ? 'wk' : 'dg') : '';
 /* r19 '굴 바닥이 검은 줄눈 바둑판': 판 크기(1칸·긴 판 2~3칸 가로/세로·2×2 큰 판·조각 넷)를 섞고, 모서리를 조금씩 비틀어(판마다 살짝 돌아간 듯) 줄이 이어지지 않게.
    줄눈은 가늘고 밝게. 가끔 깨진 판(금 + 한쪽 내려앉음)·빠진 판(흙 구덩이 + 부스러기 + 풀)·줄눈 이끼(보통 굴)/옥빛 이끼(이번 주 굴). */
@@ -5094,9 +5094,9 @@ const AIR = { lo: () => OPT.q === 'lo' };
 const airWrap = (v, c, W) => c - W / 2 + ((((v - (c - W / 2)) % W) + W) % W);
 /* ---- 1) 굴 안개 띠(땅 그리기 단계, 적·주인공 아래) ---- */
 function airFog() { const md = plMode(); if (!md || AIR.lo()) return; const wk = md === 'wk', [cx, cy] = iso(G.cam[0], G.cam[1]), V = view(), W = lay.cw / V.Z * 1.5, H = lay.ch / V.Z * 1.5, t = G.t;
-  const col = wk ? '176,214,232' : '206,186,164';
+  const col = wk ? '190,226,240' : '226,206,184';
   for (let i = 0; i < 7; i++) { const s1 = (i * .618034) % 1, s2 = (i * .414214 + .2) % 1, sp = (wk ? 7 : 10) * (.6 + (i % 3) * .3) * (i % 2 ? 1 : -1),
-      px = airWrap(s1 * 2000 + t * sp, cx, W), py = airWrap(s2 * 1500 + Math.sin(t * .11 + i) * 18, cy, H), rx = 150 + (i % 4) * 45, ry = rx * .2, a = (.25 + (i % 3) * .06) * (.75 + .25 * Math.sin(t * .3 + i * 1.7)); /* r20 '안개가 안 보임': 1.8배 */
+      px = airWrap(s1 * 2000 + t * sp, cx, W), py = airWrap(s2 * 1500 + Math.sin(t * .11 + i) * 18, cy, H), rx = 150 + (i % 4) * 45, ry = rx * .2, a = (.34 + (i % 3) * .08) * (.75 + .25 * Math.sin(t * .3 + i * 1.7)); /* r21: 어두운 바닥 위에서 보이게 더 짙게 */ /* r20 '안개가 안 보임': 1.8배 */
     const g = x.createRadialGradient(0, 0, 0, 0, 0, rx); /* 옮긴 뒤 좌표(0,0) 기준 */ g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(.6, `rgba(${col},${a * .55})`); g.addColorStop(1, `rgba(${col},0)`);
     x.save(); x.fillStyle = g; x.translate(px, py); x.scale(1, ry / rx); x.beginPath(); x.arc(0, 0, rx, 0, TAU); x.fill(); x.restore(); } }
 { const f = edgeGround; edgeGround = function () { const r = f.apply(this, arguments); airFog(); return r; }; }
@@ -5669,7 +5669,9 @@ tossChain = function (m, ux, uy) { for (const o of G.mobs) { if (o === m || o.de
 { const f = annTick; annTick = function () { const c = G && TOSS.cam; if (G && (tossMo() || c && c.toss && c.at < 1.3)) { /* 날린 거리를 세는 동안에도 */ if (G.cut && G.cut.q && !G.cut.boss) { ANQ.unshift({ s: G.cut.s, c: G.cut.c, k: 're' + G.t, p: 99 }); G.cut = null; } return; } return f.apply(this, arguments); }; }
 /* ---------- 보스 장면에서 날리기 글씨 지우기 ---------- */
 
-function t3Boss() { if (!G) return; const on = !!(G.ci && G.ci.who === 'bi' || G.bossBandR || G.mobs.some(m => m.D.boss && !m.dead && m.st !== 'idle')); if (on && !T3B.on) T3B.t0 = performance.now(); T3B.on = on; if (!on) return;
+/* r21 '6장 돌 문지기 싸움에 69m 띠': 둥지지기 싸움(띠 켜짐) 중 날린 기록이 곧바로 이어진 문지기 싸움까지 남았음 → 띠의 주인(보스·둥지지기·굴지기 등, hud 위 띠와 같은 조건)이 바뀌면 새 싸움으로 셈 */
+const t3Subj = () => G.mobs.find(m => m.D.boss && !m.dead && m.st !== 'idle') || G.mobs.find(m => m.D.mini && !m.dead && m.st !== 'idle' && hyp(m.x - G.P.x, m.y - G.P.y) < 10) || null;
+function t3Boss() { if (!G) return; const bi = !!(G.ci && G.ci.who === 'bi'), sj = t3Subj(), on = !!(bi || G.bossBandR || sj); if (on && (!T3B.on || sj && T3B.sj && sj !== T3B.sj)) T3B.t0 = performance.now(); if (sj || !on) T3B.sj = sj; T3B.on = on; if (!on) return;
   const old = v => !(v > T3B.t0); /* 보스 장면이 시작되기 전에 생긴 것 */
   if (TOSS.hud && old(TOSS.hud.at)) TOSS.hud = null; if (TMO.bn && old(TMO.bn.m && TMO.bn.m.tossAt)) TMO.bn = null; if (TOSS.ch && old(TOSS.ch.at)) TOSS.ch = null;
   if (TOSS.cam && old(TOSS.cam.tossAt)) TOSS.cam = null; if (TMO.m && old(TMO.m.tossAt)) TMO.m = null; if (PCARD.want && PCARD.want.m && old(PCARD.want.m.tossAt)) { PCARD.want = null; PCARD.now = 0; } }
@@ -5686,6 +5688,44 @@ function t3Calm() { if (!G || G.ci || G.bossBandR || tossMo() || PANEL) return f
 let t3Tk = 0;
 { const f = hud; hud = function () { t3Boss(); if (++t3Tk % 30 === 0) { thiPrefetch(); if (RKC.pend && t3Calm()) rkNudge(); } return f.apply(this, arguments); }; }
 Object.assign(TOSS, { thi: THI, t3Plan, t3B: T3B, rkc: RKC, rkNudge: () => rkNudge(), t3sz: m => { const c = MC[m.D.spr]; return c ? [c[1] * .5 * tossSc(m) * lay.Z * camZ(), tossSc(m), camZ(), lay.Z, lay.dpr] : 0; } }); /* 시험용(__sky.toss()) */
+
+/* ---------- r21 싸움 화면 정리 · 굴 어둠 (12/7 r20 전투 7.5 · 분위기 7.5) ----------
+   1) 바닥 이름표: 주인공 6칸 안에 깨어 있는 적이 있으면(싸움) 흔한·손본 물건 이름표를 주인공 발밑 작은 알약 하나 '전리품 +N'으로 접음.
+      이름난 이상·▲ 더 좋은 장비는 남기되 작게(덧붙은 성질 글씨를 빼고 작은 글씨). 조용해지면 1.2초 뒤 그대로 돌아옴.
+   2) 피해 숫자: 화면 빛깔(굴 어둠 곱하기·채도 빼기) 뒤에 그려서 흰색·노란색·치명 색이 흐린 올리브로 바래지 않게.
+   3) 굴·이번 주 굴: 어둠을 짙게 한 뒤 화로(따뜻한)·수정(차가운) 둘레에 낮은 빛 웅덩이를 어둠 위에 더함(lightW 빛 예산, 그래픽 '낮음'이면 가까운 넷만).
+   함수는 감싸서 바꾼다(5-draw.js는 숫자 그리는 한 줄만 ztNum으로). */
+const ZT = { ft: -9, q: [] };
+/* 싸움 중인가: 6칸 안에 깨어 있는 적(1.2초 여유를 두어 깜박이지 않게) */
+function ztFight() { if (!G || !G.P) return false; const P = G.P; for (const m of G.mobs) if (!m.dead && m.st !== 'idle' && !m.toss && hyp(m.x - P.x, m.y - P.y) < 6) { ZT.ft = G.t; break; } return G.t - ZT.ft < 1.2; }
+const ztLoot = n => `전리품 +${n}`;
+{ const f = lbStack; lbStack = function (LB) { const r = f.apply(this, arguments); if (!ztFight() || !LB.length) return r; const P = G.P, [hx, hy] = iso(P.x, P.y), rk = a => a.eq ? a.it.r || 0 : -1; let n = 0, top = null;
+    for (let i = LB.length - 1; i >= 0; i--) { const a = LB[i]; if (!a.s) continue; const s = String(a.s), up = s.includes('▲');
+      if (a.hi) { /* 이름난 이상: 덧붙은 성질 글씨를 빼고 작은 글씨로 */ a.s = s.replace(/ · [^▲]*?(?= ▲|$)/, ''); a.hi = false; a.hh = 14; x.font = '600 10px system-ui'; a.w = x.measureText(a.s).width + 10; continue; }
+      if (up) continue; n += 1 + (a.n || 0); if (!top || rk(a) > rk(top)) top = a; LB.splice(i, 1); }
+    if (n && top) { x.font = '600 10px system-ui'; const s = ztLoot(n); const c = { sx: hx + 34, ty: hy + 10, w: x.measureText(s).width + 10, hh: 14, s: ' ', it: top.it, eq: top.eq, hi: false, n }; LB.push(c); ZT.chip = [c, s, x.getTransform()]; } /* 알약은 빈 글씨로 자리만 잡고, 굴 빛깔 뒤에 따로 그림(어둠에 묻혀 흐려 보이지 않게) */
+    return LB; }; }
+/* 피해 숫자: 모아 두었다가 화면 빛깔 뒤에 그림 */
+function ztNum(s, px, py, sc, c) { ZT.q.push([x.getTransform(), x.font, x.lineWidth, x.strokeStyle, x.lineJoin, x.globalAlpha, s, px, py, sc, c]); if (ZT.q.length > 200) ztFlush(); }
+function ztChip() { const C = ZT.chip; if (!C) return; ZT.chip = null; const [a, s, m] = C; if (TOSS.hud) return; x.save(); x.setTransform(m); x.font = '600 10px system-ui'; x.textAlign = 'center';
+  x.fillStyle = 'rgba(20,16,10,.85)'; rr(a.sx - a.w / 2, a.ty, a.w, a.hh, 4); x.fill(); if (a.eq && a.it.r >= 1) { x.strokeStyle = itemColor(a.it); x.lineWidth = 1; x.stroke(); } x.fillStyle = a.eq ? itemColor(a.it) : '#f0e6d2'; x.fillText(s, a.sx, a.ty + a.hh - 3.5); x.restore(); }
+function ztFlush() { ztChip(); const Q = ZT.q; if (!Q.length) return; ZT.q = []; x.save();
+  for (const [m, font, lw, ss, lj, ga, s, px, py, sc, c] of Q) { x.setTransform(m); x.font = font; x.lineWidth = lw; x.strokeStyle = ss; x.lineJoin = lj; x.globalAlpha = ga; x.translate(px, py); x.scale(sc, sc); x.strokeText(s, 0, 0); x.fillStyle = c; x.fillText(s, 0, 0); }
+  x.restore(); }
+/* 굴 빛 웅덩이: 어둠을 덮은 뒤 화로·수정 둘레만 낮게 밝힘(화면 좌표) */
+function ztPools(cw, ch, V) { const PL = typeof plProps === 'function' ? plProps() : null; if (!PL || !PL.length) return; const lo = OPT.q === 'lo', t = G.t, L = [];
+  for (const o of PL) { const [ix, iy] = iso(o.x, o.y), sx = V.ox + ix * V.Z, sy = V.oy + iy * V.Z, R = (o.kind === 'fire' ? 190 : 130) * V.Z; if (sx < -R || sx > cw + R || sy < -R || sy > ch + R) continue; L.push([hyp(sx - cw / 2, sy - ch / 2), o, sx, sy, R]); }
+  if (lo) { L.sort((a, b) => a[0] - b[0]); L.length = Math.min(L.length, 4); }
+  { const P = G.P, [ix, iy] = iso(P.x, P.y); L.push([0, { kind: 'hero', md: plMode(), sd: 0 }, V.ox + ix * V.Z, V.oy + iy * V.Z + 8 * V.Z, 110 * V.Z]); } /* 주인공 둘레 등불(아주 옅게) */
+  x.save(); x.globalCompositeOperation = 'lighter';
+  for (const [, o, sx, sy, R] of L) { const fire = o.kind === 'fire', wk = o.md === 'wk', fl = fire ? .88 + Math.sin(t * 9 + o.sd) * .07 + Math.sin(t * 23 + o.sd * 2) * .05 : .85 + Math.sin(t * 1.6 + o.sd) * .15;
+    const hero = o.kind === 'hero', c = hero ? (wk ? '170,214,226' : '255,200,140') : fire ? (wk ? '110,230,215' : '255,150,64') : (wk ? '96,214,226' : '255,214,160'), A = lightW(sx, sy - 6 * V.Z, R * .5, (hero ? .1 : fire ? .5 : .36) * (hero ? 1 : fl)); if (A <= .01) continue;
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, `rgba(${c},${A})`); g.addColorStop(.45, `rgba(${c},${A * .45})`); g.addColorStop(1, `rgba(${c},0)`);
+    x.save(); x.translate(sx, sy - 6 * V.Z); x.scale(1, .55); x.fillStyle = g; x.beginPath(); x.arc(0, 0, R, 0, TAU); x.fill(); x.restore(); }
+  x.restore(); }
+/* 굴 안개를 어둠 위에 한 번 더 옅게(바닥에만 깔면 어둠에 묻혀 안 보임 · r20 '안개가 안 보임') */
+function ztFog(V) { if (OPT.q === 'lo' || typeof airFog !== 'function') return; const d = lay.dpr; x.save(); x.setTransform(d * V.Z, 0, 0, d * V.Z, d * V.ox, d * V.oy); { const P = G.P, [hx, hy] = iso(P.x, P.y); x.beginPath(); x.rect(-1e5, -1e5, 2e5, 2e5); x.ellipse(hx, hy - 34, 46, 62, 0, 0, TAU); x.clip('evenodd'); } /* 주인공 몸에는 안개를 안 씌움(흐린 유령 금지) */ x.globalCompositeOperation = 'screen'; x.globalAlpha = .22; airFog(); x.restore(); }
+{ const f = dgDark; dgDark = function (cw, ch, V) { const r = f.apply(this, arguments); if (dgOn()) { ztFog(V); ztPools(cw, ch, V); } ztFlush(); return r; }; }
 
 /* ---------- 날리기 다음 목표 알약 (r21 '기록 띠가 닫힌 뒤 다음 목표가 없다') ----------
    새 기록 띠(4zp tmoBanner)와 거리 도장이 닫히면 띠 자리에 작은 알약 '다음 목표 · 2위까지 80m  순위 ›'를 5초(실제 시간) 띄운다.
@@ -5922,7 +5962,7 @@ function draw() {
       const C = [[px, py], [hx0 + 34 + w, hy0 - 30], [hx0 - 34 - w, hy0 - 30], [hx0, hy0 + 40]];
       for (const [cx2, cy2] of C) { if (cy2 - fh * .8 < TYMIN || hitP(cx2, cyOf(cy2), w, fh) || LBR.some(r => Math.abs(r[0] - cx2) < r[2] + w && Math.abs(r[1] - cyOf(cy2)) < (r[3] + fh) * .5)) continue; px = cx2; py = cy2; ok = true; break; } }
     if (!ok) continue; PLC.push([px, cyOf(py), w, fh]);
-    x.save(); x.translate(px, py); x.scale(sc, sc); x.strokeText(t.s, 0, 0); x.fillStyle = t.c; x.fillText(t.s, 0, 0); x.restore(); }
+    ztNum(t.s, px, py, sc, t.c); } /* r21: 굴 빛깔 뒤에 그림(4zt-calm.js) */
   x.globalAlpha = 1;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); ambGrade(cw, ch); dgDark(cw, ch, V);
   if (G.gloom > .01) { const g = G.gloom, R = Math.hypot(cw, ch) / 2, vg = x.createRadialGradient(cw / 2, ch / 2, R * .25, cw / 2, ch / 2, R);

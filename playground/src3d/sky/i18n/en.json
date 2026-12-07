@@ -2568,5 +2568,6 @@
 "<span class=\"pvst\">⟨0⟩레벨에는: ⟨1⟩⟨2⟩</span>": "<span class=\"pvst\">At Lv ⟨0⟩: ⟨1⟩⟨2⟩</span>",
 "다음 목표 · 오늘 순위까지 ⟨0⟩m": "Next goal · ⟨0⟩m to make today's board",
 "다음 목표 · ⟨0⟩위까지 ⟨1⟩m": "Next goal · ⟨1⟩m to #⟨0⟩",
-"순위 ›": "Ranks ›"
+"순위 ›": "Ranks ›",
+"전리품 +⟨0⟩": "Loot +⟨0⟩"
 }
