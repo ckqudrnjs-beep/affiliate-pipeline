@@ -24,8 +24,8 @@ function tmoStart(m, d, best) { const P = G.P, wv = m.wvK && G.t - (m.wvKt || -9
 const tmoHide = () => { if (TMO.bn && performance.now() - TMO.bn.t0 > 6000) TMO.bn = null; return tossMo() || !!TMO.bn; }; /* 안내·할 일 줄을 숨기는 동안(기록 띠가 끝날 때까지) */
 function tmoBanner(cw, ch) { const B = TMO.bn; if (!B) return; const m = B.m; if (m.toss && m.at < tossCE(m) && G.mobs.includes(m)) return;
   const now = performance.now(); if (!B.s0) { B.s0 = now; TMO.bnAt = now; } const k = (now - B.s0) / 1000, D = 1.6; if (k > D) { TMO.bn = null; return; } /* 실제 시간 1.6초(프레임 수로 세면 느린 기기에서 오래 남음) */
-  const S = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), [, hy] = heroScr(cw, ch); let y = Math.max(ch * .25, (TOUCH.on ? 62 : 54) * S + 44); if (hy > y - 40 * S && hy - 100 * S < y + 50 * S) y = Math.min(ch * .64, hy + 52 * S); /* 주인공을 가리면 주인공 아래로 */ const bw = Math.min(cw * .62, 400 * S), bh = 58 * S, sc = k < .14 ? 1.45 - k / .14 * .45 : k > D - .12 ? 1 - (k - D + .12) / .12 * .4 : 1, a = Math.min(1, (D - k) * 10); /* 끝은 0.1초 만에 줄며 사라짐(옅은 띠가 남지 않게) */
-  x.save(); x.globalAlpha = a; x.translate(cw / 2, y); x.scale(sc, sc); x.lineJoin = 'round';
+  const S = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), bw = Math.min(cw * .62, 400 * S), bh = 58 * S; if (!B.pos) B.pos = tmoBannerPos(cw, ch, S, bw, bh, m); const [bx, y] = B.pos, sc = k < .14 ? 1.45 - k / .14 * .45 : k > D - .12 ? 1 - (k - D + .12) / .12 * .4 : 1, a = Math.min(1, (D - k) * 10); /* 끝은 0.1초 만에 줄며 사라짐(옅은 띠가 남지 않게) */
+  x.save(); x.globalAlpha = a; x.translate(bx, y); x.scale(sc, sc); x.lineJoin = 'round';
   { const la = lightW(0, 0, bw, .5 * (1 - k / D)); if (la > .02) { const g = x.createRadialGradient(0, 0, 0, 0, 0, bw * .6); g.addColorStop(0, 'rgba(255,220,120,.9)'); g.addColorStop(1, 'rgba(255,220,120,0)'); x.globalCompositeOperation = 'lighter'; x.globalAlpha = la * a; x.fillStyle = g; x.fillRect(-bw * .6, -bw * .6, bw * 1.2, bw * 1.2); x.globalCompositeOperation = 'source-over'; x.globalAlpha = a; } }
   x.fillStyle = '#b8741a'; for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(sd * bw * .42, -bh * .3); x.lineTo(sd * (bw * .5 + 28 * S), -bh * .3); x.lineTo(sd * (bw * .5 + 15 * S), bh * .06); x.lineTo(sd * (bw * .5 + 28 * S), bh * .42); x.lineTo(sd * bw * .42, bh * .42); x.closePath(); x.fill(); } /* 리본 꼬리 */
   x.fillStyle = '#fff6dc'; rr(-bw / 2, -bh / 2, bw, bh, 12 * S); x.fill(); x.lineWidth = 3 * S; x.strokeStyle = '#e0a030'; x.stroke(); x.lineWidth = 1.2 * S; x.strokeStyle = 'rgba(224,160,48,.6)'; rr(-bw / 2 + 5 * S, -bh / 2 + 5 * S, bw - 10 * S, bh - 10 * S, 8 * S); x.stroke();
@@ -35,12 +35,19 @@ function tmoBanner(cw, ch) { const B = TMO.bn; if (!B) return; const m = B.m; if
   if (rs) { const rx = x0 + nw + gap; x.fillStyle = '#3a2410'; rr(rx, ty - 13 * S, rw, 26 * S, 13 * S); x.fill(); x.font = RF; x.fillStyle = '#ffd166'; x.fillText(rs, rx + 10 * S, ty + 1); }
   for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + k * 1.4 + .3, r = (5 + (i % 2) * 3) * S, px = Math.cos(an) * (bw * .5 + 6 * S), py = Math.sin(an) * (bh * .5 + 12 * S); x.fillStyle = '#fff1b0'; x.strokeStyle = '#b8741a'; x.lineWidth = 1.5; x.beginPath(); for (let j = 0; j < 8; j++) { const rr2 = j % 2 ? r * .3 : r; x.lineTo(px + Math.cos(j / 8 * TAU + k * 3) * rr2, py + Math.sin(j / 8 * TAU + k * 3) * rr2); } x.closePath(); x.fill(); x.stroke(); } /* 반짝이 */
   x.restore(); }
+/* r19 '기록 띠가 떨어지는 적을 덮음': 띠 자리는 처음 한 번 고름 — 위·아래·옆 후보 중 주인공 몸과 날아가는 적들(지금 자리 + 앞으로 떨어질 아래쪽 길)을 덮지 않는 첫 자리. 다 겹치면 적과 가장 먼 자리 */
+function tmoBannerPos(cw, ch, S, bw, bh, m) { const [hx, hy] = heroScr(cw, ch), e = m && m._scr, ex = e ? e[0] : -1e4, ey = e ? e[1] : -1e4, W = bw + 70 * S, H = bh + 34 * S;
+  const top = Math.max(ch * .22, (TOUCH.on ? 62 : 54) * S + 44), low = ch - (TOUCH.on ? 110 : 128) - H / 2, side = ex > cw / 2 ? Math.min(cw / 2, W / 2 + 8) : Math.max(cw / 2, cw - W / 2 - 8), mid = (top + low) / 2; /* 적 반대쪽 화면 끝에 붙인 자리 */
+  const C = [[cw / 2, top], [side, top], [side, mid], [cw / 2, low], [side, low], [cw / 2, mid]];
+  const hit = ([bx, by], l, t, r, b) => Math.max(0, Math.min(bx + W / 2, r) - Math.max(bx - W / 2, l)) * Math.max(0, Math.min(by + H / 2, b) - Math.max(by - H / 2, t));
+  const fly = G.mobs.filter(o => o.toss && o !== m && o._scr && o.at < TOSS_LIFE), cost = c => hit(c, ex - 60 * S, ey - 70 * S, ex + 60 * S, ey + 220 * S) * 3 + fly.reduce((v, o) => v + hit(c, o._scr[0] - 50 * S, o._scr[1] - 60 * S, o._scr[0] + 50 * S, o._scr[1] + 200 * S) * 2, 0) + hit(c, hx - 34 * S, hy - 96 * S, hx + 34 * S, hy + 12 * S) * 3 + (TOSS.ch ? hit(c, hx - 120 * S, hy - 175 * S, hx + 120 * S, hy - 40 * S) : 0); /* 주인공 몸 + 옆 '연속 ×N' */
+  let best = C[0], bc = 1e18; for (const c of C) { const v = cost(c); if (v < bc - 1) { bc = v; best = c; } if (!v) break; } return best; }
 /* r18 큰 장면 거리 숫자: 작은 짙은 알약 대신 엽서처럼 큰 숫자(거리 색 + 짙은 굵은 테두리 + 'm' 작게 + 위에 '섬 밖으로 날리기'). 화면 좌표로 그려 화면 안·위 메뉴·보스 띠·아래 단추를 피함 */
 function tossNumBig(m, sx, sy, sc, n, pop) { const M = x.getTransform(), dp = lay.dpr, cw = lay.cw, ch = lay.ch, Zs = M.a / dp, ex = (M.a * sx + M.e) / dp, ey = (M.d * (sy - 22 * sc) + M.f) / dp, touch = TOUCH.on;
   const F = Math.round((touch ? 46 : 64) * pop), d = m.tossD, col = d >= 200 ? '#ff8ad8' : d >= 140 ? '#ffd166' : d >= 80 ? '#7fd1ff' : '#e8f4ff', ns = String(n), sub = '섬 밖으로 날리기';
   x.save(); x.setTransform(dp, 0, 0, dp, 0, 0); x.lineJoin = 'round'; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
   x.font = `900 ${F}px system-ui`; const wn = x.measureText(ns).width; x.font = `900 ${Math.round(F * .55)}px system-ui`; const wu = x.measureText('m').width, W = wn + wu + 4, r = 26 * sc * Zs;
-  let side = ex + r + 12 + W < cw - 16 ? 1 : -1, X0 = side > 0 ? ex + r + 12 : ex - r - 12 - W; X0 = clamp(X0, 12, cw - 16 - W);
+  const [hx0] = heroScr(cw, ch); let side = ex >= hx0 ? (ex + r + 12 + W < cw - 16 ? 1 : -1) : (ex - r - 12 - W > 12 ? -1 : 1), /* r19: 숫자는 주인공 반대쪽(주인공 몸을 덮지 않게) */ X0 = side > 0 ? ex + r + 12 : ex - r - 12 - W; X0 = clamp(X0, 12, cw - 16 - W);
   const top = Math.max(ch * .075 + 50, G.bossBandR ? G.bossBandR[1] + 6 : 0) + F * .95, bot = ch - (touch ? 104 : 118); let Y = clamp(ey + F * .35, top, Math.max(top, bot)); /* 글자 밑줄 기준 */
   const T2 = (s, X, Y, f, lw, c) => { x.font = f; x.lineWidth = lw; x.strokeStyle = 'rgba(18,12,34,.92)'; x.strokeText(s, X, Y); x.fillStyle = c; x.fillText(s, X, Y); };
   x.globalAlpha = .45; x.fillStyle = '#120c22'; x.font = `900 ${F}px system-ui`; x.fillText(ns, X0 + 2, Y + 5); x.globalAlpha = 1; /* 그늘 */
@@ -55,25 +62,28 @@ function tossCloudRing(T, L2, col) { const k = Math.min(1, T.st / L2), R = 36 + 
 function heroScr(cw, ch) { const Z = lay.Z * camZ(), [cx, cy] = iso(G.cam[0], G.cam[1]), [hx0, hy0] = iso(G.P.x, G.P.y); return [cw / 2 + (hx0 - cx) * Z, ch / 2 + (hy0 - cy) * Z - 30 * Z]; }
 function tchDraw(cw, ch) { const C = TOSS.ch; if (!C || !G || PANEL) return; const now = performance.now(), k = (now - C.t0) / 1000; if (k > 2.4 || C.n < 2) { TOSS.ch = null; return; }
   const S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.2), [hx, hy] = heroScr(cw, ch);
-  const n = C.n, col = n >= 5 ? '#ff8ad8' : n >= 3 ? '#ffd166' : '#bfe8ff', FS = Math.round((30 + Math.min(n, 8) * 4) * S), pop = k < .15 ? 1.55 - k / .15 * .55 : 1, a = Math.min(1, (2.4 - k) * 5), lab = C.chain ? '줄줄이 날리기' : '연속 날리기';
-  const X = clamp(hx - 64 * S, 70 * S + 12, cw - 90 * S), Y = clamp(hy - 92 * S, ch * .2 + FS, ch * .66); /* 주인공 왼쪽 위(화면 안) */
+  const n = C.n, col = n >= 5 ? '#ff8ad8' : n >= 3 ? '#ffd166' : '#bfe8ff', FS = Math.round((30 + Math.min(n, 8) * 4) * S), pop = k < .15 ? 1.55 - k / .15 * .55 : 1, a = Math.min(1, (2.4 - k) * 5), lab = '연속 날리기'; /* r19: 이름 하나로(연속 = 4초 안에 20m 넘게 잇달아 날림). 줄줄이(날린 적이 다른 적을 밀어 떨어뜨림)는 아래 작은 꼬리표 */
+  const fm = TOSS.cam && TOSS.cam.toss && TOSS.cam._scr, sd = fm && fm[0] < hx ? 1 : -1, X = clamp(hx + sd * 64 * S, 70 * S + 12, cw - 90 * S), Y = clamp(hy - 92 * S, ch * .2 + FS, ch * .66); /* 주인공 왼쪽 위(화면 안) · r19: 날아가는 적이 왼쪽이면 오른쪽 위(거리 숫자·적과 안 겹치게) */
   x.save(); x.globalAlpha = a; x.translate(X, Y); x.lineJoin = 'round';
   const nc = Math.min(n, 8), cwd = 46 * S, chh = 12 * S; for (let i = 0; i < nc; i++) { const top = i === nc - 1, dy = -i * 7 * S - (top ? (1 - Math.min(1, k / .15)) * 22 * S : 0); x.fillStyle = 'rgba(18,12,34,.85)'; rr(-cwd / 2 - 2, 18 * S + dy - 2, cwd + 4, chh + 4, chh / 2 + 2); x.fill(); x.fillStyle = i % 2 ? '#ffffff' : col; rr(-cwd / 2, 18 * S + dy, cwd, chh, chh / 2); x.fill(); } /* 쌓이는 구름 패 */
   const ty = 18 * S - (nc - 1) * 7 * S - 8 * S; x.save(); x.translate(0, ty); x.scale(pop, pop); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   x.font = `900 ${FS}px system-ui`; x.lineWidth = FS * .17; x.strokeStyle = 'rgba(18,12,34,.92)'; x.strokeText(`×${n}`, 0, 0); x.fillStyle = col; x.fillText(`×${n}`, 0, 0);
-  x.font = `800 ${Math.round(12 * S)}px system-ui`; x.lineWidth = 4; x.strokeText(lab, 0, -FS * .86); x.fillStyle = '#ffffff'; x.fillText(lab, 0, -FS * .86); x.restore(); x.restore(); }
+  x.font = `800 ${Math.round(12 * S)}px system-ui`; x.lineWidth = 4; x.strokeText(lab, 0, -FS * .86); x.fillStyle = '#ffffff'; x.fillText(lab, 0, -FS * .86); x.restore();
+  if (C.chain) { const t = '+ 줄줄이 날리기', cy = 18 * S + chh + 16 * S; x.font = `800 ${Math.round(11 * S)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; const w = x.measureText(t).width + 16 * S; x.fillStyle = 'rgba(18,12,34,.88)'; rr(-w / 2, cy - 9 * S, w, 18 * S, 9 * S); x.fill(); x.fillStyle = '#bfe8ff'; x.fillText(t, 0, cy + .5); } x.restore(); }
 // 큰 장면 동안 위아래 영화 띠(화면 글씨 밑에 깔림 · 엽서에는 안 찍힘)
 function tmoBars() { const on = tossMo() && !PANEL; TMO.bar = clamp((TMO.bar || 0) + (on ? 1 : -1) / 60 * 5, 0, 1); if (!TMO.bar) return; const { cw, ch } = lay, h = ch * .075 * (1 - (1 - TMO.bar) ** 2);
   x.fillStyle = 'rgba(12,8,22,.82)'; x.fillRect(0, 0, cw, h); x.fillRect(0, ch - h, cw, h); }
 /* ---------- 엽서 ---------- */
 const PCARD = { want: null, now: 0, shot: null, meta: null, ready: 0, until: 0 }, PCV = { sel: null }, PC_KEY = 'sky_pc';
-// tossFx에서(큰 장면 적): 꼭대기(약 0.7초)에 이른 첫 프레임을 찍을 프레임으로 표시하고 화면 위치를 적어 둠
-function tmoGrabMark(m, sx, sy) { const W = PCARD.want; if (!W || W.m !== m || PCARD.now || m.at < .8) return; const T = x.getTransform(), P = G.P, [hx, hy] = iso(P.x, P.y), Z = T.a / lay.dpr;
+// tossFx에서(큰 장면 적): 꼭대기를 지난 첫 프레임(1.05초, r19)을 찍을 프레임으로 표시하고 화면 위치를 적어 둠
+function tmoGrabMark(m, sx, sy) { const W = PCARD.want; if (!W || W.m !== m || PCARD.now || m.at < 1.05) return; /* r19: 꼭대기를 지나 섬 끝 밖·구름 바다 위로 나간 때 */ const T = x.getTransform(), P = G.P, [hx, hy] = iso(P.x, P.y), Z = T.a / lay.dpr;
   PCARD.now = { ex: T.a * sx + T.e, ey: T.d * (sy - 20 * tossSc(m)) + T.f, hx: T.a * hx + T.e, hy: T.d * (hy - 40) + T.f, Z }; }
 // 화면 글씨(HUD)를 그리기 직전에 부름: 표시된 프레임이면 주인공+적이 들어가게 16:9로 잘라 둠
 function pcGrab() { const N = PCARD.now; if (!N || !PCARD.want) return; const c0 = x.canvas, dp = lay.dpr, CW = c0.width, CH = c0.height;
-  let w = Math.max(Math.abs(N.ex - N.hx) + 300 * dp, (Math.abs(N.ey - N.hy) + 230 * dp) * 16 / 9, 520 * dp); w = Math.min(w, CW); let h = w * 9 / 16; if (h > CH) { h = CH; w = h * 16 / 9; }
-  const sx = clamp((N.ex + N.hx) / 2 - w / 2, 0, CW - w), sy = clamp((N.ey + N.hy) / 2 - h / 2, 0, CH - h), k = Math.min(1, 1280 / w), c = document.createElement('canvas');
+  /* r19 엽서 틀: 날아가는 적은 엽서 가운데 위쪽(글씨 자리 밖: 왼쪽 아래 거리·위 제목·오른쪽 아래 우표)에, 주인공과 섬 끝도 같이 들어가게 */
+  const dx = N.ex - N.hx, dy = N.ey - N.hy, ue = .5 + .17 * (dx >= 0 ? 1 : -1), ve = .36;
+  let h = Math.max(dy < 0 ? -dy / .42 : dy / .2, 300 * dp), w = Math.max(Math.abs(dx) * 2 + 160 * dp, h * 16 / 9, 640 * dp); w = Math.min(w, CW); h = w * 9 / 16; if (h > CH) { h = CH; w = h * 16 / 9; }
+  const sx = clamp(N.ex - ue * w, 0, CW - w), sy = clamp(N.ey - ve * h, 0, CH - h), k = Math.min(1, 1280 / w), c = document.createElement('canvas');
   c.width = Math.round(w * k); c.height = Math.round(h * k); try { c.getContext('2d').drawImage(c0, sx, sy, w, h, 0, 0, c.width, c.height); } catch (e) { PCARD.now = 0; PCARD.want = null; return; }
   PCARD.shot = c; PCARD.meta = PCARD.want; PCARD.meta.m = null; PCARD.want = null; PCARD.now = 0; PCARD.ready = 1; PCARD.until = performance.now() + 12000; }
 // 엽서 단추(도장 아래). 누르면 pcOpen

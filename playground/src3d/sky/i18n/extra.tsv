@@ -562,7 +562,7 @@ WASD 꺼짐(화살표만)	WASD off (arrows only)
 게임패드가 연결됐어요	Gamepad connected
 정예를 날려 보냈어요!	Elite tossed!
 5연속! 선물 상자	5 in a row! Gift box
-줄줄이 ×⟨0⟩	Chain toss ×⟨0⟩
+줄줄이 ×⟨0⟩	Domino toss ×⟨0⟩
 프레임 보기	Show FPS
 켜짐	On
 꺼짐	Off
@@ -1062,7 +1062,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <h4>두 번째 갈래 (스킬 10레벨)</h4><div class="sk-f2">	<h4>Second path (skill Lv 10)</h4><div class="sk-f2">
 <b style="color:#b0702a">★ ⟨0⟩</b> <small>이 기술만</small> — ⟨1⟩	<b style="color:#b0702a">★ ⟨0⟩</b> <small>this skill only</small> — ⟨1⟩
 연속 날리기	Toss streak
-줄줄이 날리기	Chain toss
+줄줄이 날리기	Domino toss
 ⟨0⟩ 장비 · ⟨1⟩	⟨0⟩ gear · ⟨1⟩
 공격 종합	Overall attack
 공격 속도	Attack speed
@@ -1105,3 +1105,4 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 오늘의 섬에서 ⟨0⟩m를 넘겨 보세요! ⟨1⟩	Can you toss past ⟨0⟩m on today's island? ⟨1⟩
 도전 링크를 복사했어요 · 붙여 넣어 보내요	Challenge link copied · paste it to a friend
 <div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🎯 날리기 도전</div>	<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🎯 Toss challenge</div>
++ 줄줄이 날리기	+ Domino toss
