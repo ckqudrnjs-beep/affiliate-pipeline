@@ -4,7 +4,7 @@
 // 단계: start 새 캐릭터 시작, kill 첫 처치, quest 첫 임무 받기, qdone 첫 임무 끝냄, tut 첫 안내 끝, lv5 5레벨, boss 1장 보스, ret 다음 날 이후 다시 옴
 // 2026-12-06: 시작한 날(d)과 처음 들어온 경로(r: yt·search·sns·direct·other·s-꼬리표)도 받아 sky_cohort(cohort, src, step, n)에 따로 센다 → 다음 날 복귀율·쇼츠에서 온 사람의 진행을 볼 수 있음
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|phantom|selenium|puppeteer|playwright|python|curl|wget|go-http|okhttp|axios|node-fetch|yeti|gtmetrix|pingdom|uptime/i;
-export const STEPS = ["start", "kill", "quest", "qdone", "tut", "lv5", "boss", "ret"];
+export const STEPS = ["start", "kill", "quest", "qdone", "tut", "lv5", "boss", "ret", "lv10", "c2", "c3", "lv20", "c4", "c5", "c6", "c7", "clear", "ret3", "ret7"]; // 2026-12-07: 여정 단계(장·레벨·다 깸)와 3·7일 복귀 추가
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 const none = () => new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 
