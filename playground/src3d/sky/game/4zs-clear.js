@@ -10,16 +10,27 @@ const MOBPAL = {
   rustfluff: ['#e0702a', .55, .1, 1, 1, 'cog'], boltpod: ['#6a92c8', .6, .3, 1, 1.05, 'cog'], rustcrow: ['#c87a3a', .35, .08, 1, 1, ''],
   saltfluff: ['#3ec6d2', .7, .18, 1.12, .9, 'salt'], barnpod: ['#ff7a62', .7, .38, 1.06, .96, 'barn'], gull: ['#ffffff', 0, .12, 1, 1, ''], sailray: ['#4a9ad8', .35, .06, 1, 1, ''],
   mossfluff: ['#62c84a', .55, .12, 1, 1, 'mush'], thornpod: ['#a86ae0', .6, .3, 1, 1.05, ''], mothbird: ['#e0b0ff', .35, .1, 1, 1, ''], rootling: ['#9a6a3a', .35, .05, 1, 1, ''],
-  stormfluff: ['#6a6af8', .62, .14, 1, 1.02, 'spark'], sparkpod: ['#f8d838', .65, .36, 1, 1, 'spark'], stormbird: ['#8a9aff', .4, .1, 1, 1, ''],
+  stormfluff: ['#6a6af8', .62, .14, 1, 1.02, 'spark'], sparkpod: ['#f8d838', .65, .36, 1, 1, 'spark'], stormbird: ['#8a9aff', .4, .1, 1, 1, ''], stormling: ['#7a8aff', .5, .1, 1, 1, ''],
   dustfluff: ['#e6a03c', .55, .08, 1.04, .97, 'horn'], stonepod: ['#d07a8a', .6, .3, 1, 1, 'horn'], ashbird: ['#c8a0a0', .3, .06, 1, 1, ''],
   galefluff: ['#5ad2ff', .72, .12, .92, 1.1, 'gale'], galepod: ['#3ee0b0', .7, .4, .94, 1.08, 'gale'], galebird: ['#7ac8ff', .55, .22, 1, 1, ''], galeling: ['#9ad8ff', .35, .1, 1, 1, '']
 };
 const MPAL = {}, MBOX = {};
-function mobIm(D) { if (D.tint) return tintedIm(D.spr, D.tint); const P = MOBPAL[D.spr], im = IM[D.spr]; if (!P || !im || !(im.naturalWidth || im.width)) return im; if (MPAL[D.spr]) return MPAL[D.spr];
+/* r26 '정예가 까만 덩어리'(PC 평가): 그림 원본이 거의 회색·어두움(번개 덩이 평균 밝기 71, 재새 43, 번개새 42 / 255) — 'color' 칠은 밝기를 그대로 두어
+   어두운 몸은 여전히 검었음. 몸 평균 밝기를 한 번 재어 어두우면 제 몸을 제 위에 'screen'으로 겹쳐(1~3번) 평균 104(보스·둥지지기 72)까지 들어 올림 — 윤곽·무늬 대비는 그대로.
+   역할 빛깔(D.tint: 쏘개·부푼·던지개)도 같은 밝힌 몸 위에 얹음. 번개 덩이(stormling)는 빛깔 표에 없어서 넣음. */
+const MLUM = {};
+function mobLum(im) { try { const w = 120, h = Math.max(1, Math.round(120 * (im.naturalHeight || im.height) / (im.naturalWidth || im.width))), cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data; let s = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { s += d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114; n++; } return n ? s / n : 128; } catch (e) { return 128; } }
+function mobIm(D) { const im = IM[D.spr]; if (!im || !(im.naturalWidth || im.width)) return im; return mobPaint(im, D, MPAL, D.spr); }
+/* im에 장 빛깔(MOBPAL) · 어두운 몸 밝히기 · 역할 빛깔(D.tint)을 입힌 캔버스. 날아가는 적 고해상도 그림(4zs-toss3 thiImg)도 같은 칠 */
+function mobPaint(im, D, C, lk0) { const key = D.spr + '|' + (D.tint || ''); if (C[key]) return C[key]; const P = MOBPAL[D.spr];
   try { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
-    if (P[1]) { g.globalCompositeOperation = 'color'; g.globalAlpha = P[1]; g.fillStyle = P[0]; g.fillRect(0, 0, w, h); }
-    if (P[2]) { g.globalCompositeOperation = 'screen'; g.globalAlpha = P[2]; g.fillStyle = P[0]; g.fillRect(0, 0, w, h); }
-    g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(im, 0, 0); return MPAL[D.spr] = cv; } catch (e) { return MPAL[D.spr] = im; } }
+    if (P && P[1]) { g.globalCompositeOperation = 'color'; g.globalAlpha = P[1]; g.fillStyle = P[0]; g.fillRect(0, 0, w, h); }
+    let L = MLUM[lk0] != null ? MLUM[lk0] : (MLUM[lk0] = mobLum(im)); const tg = D.boss || D.mini ? 72 : 104; /* 보스·둥지지기는 짙은 맛을 조금 남김 */
+    for (let k = 0; k < 3 && L < tg - 4; k++) { const v = L / 255, L2 = 255 * (1 - (1 - v) * (1 - v)), al = Math.min(1, (tg - L) / (L2 - L)); g.globalCompositeOperation = 'screen'; g.globalAlpha = al; g.drawImage(cv, 0, 0); L += (L2 - L) * al; } /* 제 몸을 제 위에 screen: 어두운 곳만 밝아지고 검은 윤곽·무늬 대비는 남음(흰 칠을 얹으면 흐린 유령이 됨) */
+    if (P && P[2]) { g.globalCompositeOperation = 'screen'; g.globalAlpha = P[2]; g.fillStyle = P[0]; g.fillRect(0, 0, w, h); }
+    if (D.tint) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .38; g.fillStyle = D.tint; g.fillRect(0, 0, w, h); }
+    g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(im, 0, 0); return C[key] = cv; } catch (e) { return C[key] = im; } }
 const mobShape = D => { const P = !D.boss && !D.mini && MOBPAL[D.spr]; return P ? [P[3], P[4]] : [1, 1]; };
 /* 그림 칸 첫 장면에서 실제 몸이 차지하는 칸(위 끝·왼쪽·오른쪽, 칸 기준 px) — 장식을 머리 위에 붙이려고 한 번 잼 */
 function mobBox(spr, c) { if (MBOX[spr]) return MBOX[spr]; const im = IM[spr]; if (!im || !(im.naturalWidth || im.width)) return null;

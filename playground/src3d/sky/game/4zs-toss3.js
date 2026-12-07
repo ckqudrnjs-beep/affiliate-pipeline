@@ -15,8 +15,7 @@ const THI = { im: {}, ld: {}, tint: {}, sil: new Map(), cur: null, seen: new Set
 const THI_K = new Set(['fluff', 'seed', 'keeper', 'mudfluff', 'bogpod', 'rustfluff', 'boltpod', 'scarecrow', 'cogkeeper', 'saltfluff', 'barnpod', 'crab', 'shellsnail', 'barnkeeper', 'mossfluff', 'thornpod', 'rootling', 'rootkeeper', 'stormfluff', 'sparkpod', 'stormling', 'stormkeeper', 'dustfluff', 'stonepod', 'stoneguard', 'stonekeeper', 'galefluff', 'galepod', 'galeling', 'galekeeper']);
 const THI_LO = [9, 7, 10], THI_ROW = [0, 0, 0, 1, 1, 1, 1, 0]; /* hi 칸 0·1·2 = 보통 그림 9(맞음)·7(휘두름)·10(쓰러짐) · 방향 0~7 → hi 줄(오른쪽 아래 / 왼쪽 아래) */
 function thiLoad(spr) { if (!THI_K.has(spr) || THI.ld[spr]) return; THI.ld[spr] = 1; const im = new Image(); im.onload = () => { THI.im[spr] = im; }; im.onerror = () => { setTimeout(() => { THI.ld[spr] = 0; }, 8000); }; im.src = IMG + 'hi/' + spr + '.webp?v=__ASSETV__'; }
-function thiImg(D) { const im = THI.im[D.spr]; if (!im) return null; if (!D.tint) return im; const k = D.spr + D.tint; if (THI.tint[k]) return THI.tint[k];
-  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .38; g.fillStyle = D.tint; g.fillRect(0, 0, c.width, c.height); return THI.tint[k] = c; } /* tintedIm(4k-foes)과 같은 물들이기 */
+function thiImg(D) { const im = THI.im[D.spr]; if (!im) return null; return mobPaint(im, D, THI.tint, 'hi|' + D.spr); } /* r26: 땅 위 적과 같은 칠(장 빛깔·밝히기·역할 빛깔, 4zs-clear.js mobPaint) — 예전엔 회색 원본이라 날아가는 적이 검게 보였음 */
 const t3sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /* 큰 장면에서 버둥: 떠 있는 동안 세 그림을 번갈아(게임 시간: 느린 장면에선 같이 느리게) */
 const t3Flail = m => m.mo && m.at > .18 && m.at < TOSS_LIFE - .3 ? Math.floor(m.at * 9) % 3 : 0;

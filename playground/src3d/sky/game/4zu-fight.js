@@ -16,7 +16,7 @@ const ZU = { am: 1, np: [], fn: -1, old: null, many: false };
 /* 역할 이름판: 바닥 차례에서는 건너뛰고 적을 다 그린 뒤 그림 */
 { const f = roleGround; roleGround = function (top) { if (!top) return; return f.apply(this, arguments); };
   ZU.role = f; }
-function zuRoles(LBR) { if (TOSS.hud) return; ZU.role(); x.font = '800 10px system-ui'; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y); LBR.push([sx, sy + 14.5, x.measureText(ROLE[m.role][0]).width / 2 + 6, 15]); } }
+function zuRoles(LBR) { if (TOSS.hud) return; ZU.role(); const k = r26RoleK(); x.font = `800 ${10 * k}px system-ui`; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y); LBR.push([sx, sy + 8 + 6.5 * k, x.measureText(ROLE[m.role][0]).width / 2 + 6 * k, 15 * k]); } }
 { const f = lootCards; lootCards = function (LBR) { if (G.lootC && G.lootC.length && ztFight()) { for (const d of G.lootC) d.rvX = 0; G.lootC = []; } /* 싸움 중엔 이름 카드 대신 알약 */
     const r = f.apply(this, arguments); if (LBR) { zuRoles(LBR); for (const q of ZU.np) LBR.push(q); } ZU.np.length = 0; return r; }; }
 /* ---------- 2) 알림 ---------- */

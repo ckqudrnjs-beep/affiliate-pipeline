@@ -7,6 +7,8 @@ function shotMode(on) { SHOT = on ? 1 : 0; ov.classList.toggle('skshot', !!SHOT)
 { const f = tutDraw; tutDraw = function () { if (SHOT) return; return f.apply(this, arguments); }; }
 { const f = tchDraw; tchDraw = function () { if (SHOT) return; return f.apply(this, arguments); }; }
 { const f = tdrHint; tdrHint = function () { if (SHOT) return ''; return f.apply(this, arguments); }; }
+/* r26 스토어 03 '보스 위에 흐린 「바람 엮기!」 안내 상자': 사진 모드에선 새 알림(안내·적 설명·도움말)을 아예 안 띄움 */
+{ const f = say; say = function () { if (SHOT) return; return f.apply(this, arguments); }; }
 { const f = fbNudge; fbNudge = function () { if (SHOT) return; return f.apply(this, arguments); }; }
 { const f = css; css = function () { const r = f.apply(this, arguments); const st = document.createElement('style'); st.textContent = '.sk-ov.skshot .sk-fbchip{display:none!important}'; document.head.appendChild(st); return r; }; }
 /* 순위 참가 권유 알약이 창이 열린 채로 생기면 창 위에 겹쳐 보였음(chipHide는 창 열 때만 부름) → 만들자마자 한 번 더 */

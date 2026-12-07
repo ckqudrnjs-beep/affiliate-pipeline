@@ -66,12 +66,12 @@ function npFit(cx, y, hw, h) { const T = x.getTransform(), d = lay.dpr, a = Math
   const B = ZV.bar; if (B && !TOUCH.on && sy + dy > B.top - 4 && R + dx > B.L - 90 * a && L + dx < B.R + 90 * a) dy = B.top - 4 - sy; /* 기술 줄·그릇 뒤로 숨지 않게 위로 */
   return [cx + dx / a, y + dy / a]; }
 /* 역할 이름판(4zu-fight.js zuRoles가 적을 다 그린 뒤 ZU.role()로 그림)을 화면 안으로 */
-ZU.role = function () { x.save(); x.font = '800 10px system-ui'; x.textAlign = 'center';
-  for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), R = ROLE[m.role], w = x.measureText(R[0]).width + 8, q = lblPut(sx, sy + 21, w / 2, 13, 1); /* r25a: 주인공 몸·다른 이름판과 겹치면 안 그림(4zy-r25.js) */ if (!q) continue; const [qx, qy] = q;
-    x.globalAlpha = .9; x.fillStyle = 'rgba(20,16,24,.75)'; x.fillRect(qx - w / 2, qy - 13, w, 13); x.fillStyle = R[1]; x.fillText(R[0], qx, qy - 3); } x.globalAlpha = 1; x.restore(); };
+ZU.role = function () { x.save(); const k = r26RoleK(); /* r26: PC는 1080p 16px↑(4zz-r26.js) */ x.font = `800 ${10 * k}px system-ui`; x.textAlign = 'center';
+  for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), R = ROLE[m.role], w = x.measureText(R[0]).width + 8 * k, q = lblPut(sx, sy + 8 + 13 * k, w / 2, 13 * k, 1); /* r25a: 주인공 몸·다른 이름판과 겹치면 안 그림(4zy-r25.js) */ if (!q) continue; const [qx, qy] = q;
+    x.globalAlpha = .9; x.fillStyle = 'rgba(20,16,24,.75)'; x.fillRect(qx - w / 2, qy - 13 * k, w, 13 * k); x.fillStyle = R[1]; x.fillText(R[0], qx, qy - 3 * k); } x.globalAlpha = 1; x.restore(); };
 /* '전리품 +N' 알약이 역할 이름판과 겹치면 주인공 둘레 다른 자리로 */
 { const f = ztChip; ztChip = function () { const C = ZT.chip; if (C && G && G.P) { const a = C[0], hx = a.sx - 34, hy = a.ty - 10, R = [];
-      x.save(); x.font = '800 10px system-ui'; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), w = x.measureText(ROLE[m.role][0]).width + 8; R.push([sx - w / 2 - 2, sy + 6, w + 4, 17]); } x.restore();
+      x.save(); const k = r26RoleK(); x.font = `800 ${10 * k}px system-ui`; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), w = x.measureText(ROLE[m.role][0]).width + 8 * k; R.push([sx - w / 2 - 2, sy + 6, w + 4, 4 + 13 * k]); } x.restore();
       const hit = (X, Y) => R.some(r => X - a.w / 2 < r[0] + r[2] && X + a.w / 2 > r[0] && Y < r[1] + r[3] && Y + a.hh > r[1]);
       if (R.length && hit(a.sx, a.ty)) { for (const [X, Y] of [[hx - 34, hy + 10], [hx, hy + 24], [hx + 40, hy - 4], [hx - 40, hy - 4], [hx, hy + 40], [hx + 56, hy + 22], [hx - 56, hy + 22]]) if (!hit(X, Y)) { a.sx = X; a.ty = Y; break; } } }
     return f.apply(this, arguments); }; }

@@ -6,6 +6,7 @@ function tossOnHero(m, hx, hy) { const c = MC[m.D.spr]; if (!c || window.__tvOff
 const TVQ = [];
 function tvFlush() { const R = []; for (const e of TVQ) { const a = e[2]; if (!a || a[0] === TOSS.cam || !a[0].tossD) continue; const Z = a[4] || 1, w = 26 / Z, h = 19 / Z; let ty = a[2] - 44 * a[3]; /* 작은 거리표끼리 겹치면 위로 비켜 쌓기 */
     for (let k = 0; k < 6 && R.some(r => Math.abs(r[0] - a[1]) < w + r[2] && Math.abs(r[1] - ty) < h); k++) ty -= h; a[2] = ty + 44 * a[3]; R.push([a[1], ty, w]); }
+  TVQ.sort((p, q) => (p[2] ? 1 : 0) - (q[2] ? 1 : 0)); /* r26: 큰 숫자를 먼저 그려 칸을 적고(TVB) 작은 거리표가 피함 */
   for (const [T, f] of TVQ.splice(0)) { x.save(); x.setTransform(T); try { f(); } finally { x.restore(); } } x.globalAlpha = 1; }
 { for (const k of ['tossTag', 'tossNumBig']) { const f = k === 'tossTag' ? tossTag : tossNumBig, g = function () { const a = arguments, t = this; if (TVQ.length < 64) TVQ.push([x.getTransform(), () => f.apply(t, a), k === 'tossTag' ? a : null]); };
     if (k === 'tossTag') tossTag = g; else tossNumBig = g; } }
