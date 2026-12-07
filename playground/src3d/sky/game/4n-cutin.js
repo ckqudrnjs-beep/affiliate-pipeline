@@ -2,7 +2,8 @@
 // G.ci = { who: 'boss'|'hero', m, title, sub, col, t, dur } — 보여 주는 동안 hitstop 으로 싸움을 잠깐 멈춘다
 function cutIn(o) { G.ci = Object.assign({ t: 0, dur: 1.2 }, o); if (o.freeze) G.hitstop = Math.max(G.hitstop, o.freeze); }
 function cutInTick(dt) {
-  if (G.ci && (G.ci.t += dt) > G.ci.dur) G.ci = null;
+  if (G.ci && G.ci.who === 'bi') biTick(dt); /* 장 보스 등장 장면: 멈춤 중에도 포효·카메라(4zo-look.js) */
+  if (G.ci && (G.ci.t += dt) > G.ci.dur) { if (G.ci.who === 'bi') biEnd(G.ci); G.ci = null; }
   if (G.ci) return;
   if (G.t - TOSS.t < .9) return; // 섬 밖으로 날려 보내는 장면을 등장 띠가 덮지 않게 잠깐 미룸
   for (const m of G.mobs) if ((m.D.boss || m.D.mini) && !m.dead && m.st !== 'idle' && !m.introd) { m.introd = 1;

@@ -132,6 +132,54 @@ const SKILLS = {
       fork: [['세 말뚝', '작은 말뚝 셋을 세모꼴로 박아요.'], ['끌어오는 말뚝', '말뚝이 둘레 적을 천천히 끌어당겨요.']] },
   ],
 };
+/* 10레벨 두 번째 갈래의 넷째 칸(12/7 r16 '10레벨 갈래가 모든 기술에 같은 바람 셋'): 기술마다 하나뿐인, 모양을 바꾸는 갈래. 동작은 4zm-fork2.js F2U */
+const FORK2U = {
+  pierce: ['창끝 꿰기', '찌른 첫 적을 창끝에 꿰어 띄운 뒤 앞으로 내던져요. 섬 끝 쪽이면 그대로 날아가요.'],
+  sweep: ['벼랑 쓸기', '맞은 적을 나에게서 먼 쪽이 아니라 저마다 가장 가까운 섬 끝 쪽으로 쓸어 보내요.'],
+  bash: ['튕기는 방패', '방패를 던져요. 적에게 맞고 튕겨 세 적까지 차례로 기절시키고 밀어내요.'],
+  hold: ['발 구르기', '버티기를 시작할 때와 끝날 때 땅을 굴러 둘레 적을 1초 기절시키고 밀어내요.'],
+  shout: ['끌어오는 외침', '외침이 둘레 적을 내 앞으로 끌어 모아요. 모인 적을 한 번에 치세요.'],
+  flag: ['들고 가는 깃발', '깃발이 땅에 꽂히지 않고 나를 따라다녀요. 움직이면서 회복하고 밀어내요.'],
+  thspear: ['벼락 길', '벼락이 창끝만이 아니라 창이 날아간 길 위 두 곳에도 떨어져 줄 선 적을 튕겨 내요.'],
+  shsurf: ['벼랑 쏟기', '끝에서 실린 적을 앞이 아니라 저마다 가장 가까운 섬 끝 쪽으로 쏟아 버려요.'],
+  rampart: ['빨아들이는 벽', '벽이 2초 동안 둘레 적을 끌어당긴 뒤 한꺼번에 세게 밀어내요.'],
+  gust: ['되돌이 바람', '돌풍이 나갔다가 0.4초 뒤 되돌아오며 멀리 있던 적을 내 앞으로 끌어와 한 번 더 때려요.'],
+  twister: ['올리는 회오리', '회오리에 휘말린 적이 하늘로 떠올라요. 뜬 적은 살짝만 밀어도 멀리 날아가요.'],
+  bolt: ['튀는 번개', '맞은 적에게서 번개가 두 번 더 튀어 다른 적을 때려요(한 번에 70%).'],
+  chain: ['번개 그물', '번개가 지나간 적들을 마지막에 한가운데로 끌어 모아요.'],
+  cloud: ['번개 구름 옷', '구름이 있는 동안 1초마다 가까운 적에게 번개를 떨어뜨려요.'],
+  mist: ['흘러가는 안개', '안개가 앞으로 천천히 흘러가며 안의 적을 함께 밀고 가요. 섬 끝 쪽으로 깔면 떨어져요.'],
+  updraft: ['옆바람 기둥', '띄운 적을 0.7초 뒤 저마다 가장 가까운 섬 끝 쪽으로 불어 날려요.'],
+  orbs: ['흩어지는 구슬', '1.5초 돈 뒤 구슬이 여섯 갈래 번개로 터져 사방으로 꿰뚫고 밀어내요.'],
+  cloudstep: ['올려 타기', '구름이 지나간 길 위의 적이 모두 하늘로 떠올라요.'],
+  slash3: ['밀고 가는 베기', '벨 때마다 한 걸음씩 앞으로 나아가며 앞의 적을 밀고 가요.'],
+  whirl: ['털어 내는 돌기', '돌기가 끝날 때 둘레 적을 모두 크게 베어 바깥으로 털어 내요.'],
+  dashcut: ['끌고 가르기', '가른 적을 끝까지 끌고 가 내 앞에 모은 뒤 앞으로 내던져요.'],
+  parry: ['흘려 넘기기', '받아넘긴 적을 띄워 가장 가까운 섬 끝 쪽으로 내던져요.'],
+  mark: ['터지는 약점', '표식이 붙은 적이 쓰러지거나 표식이 끝나면 그 자리가 터져 둘레 적을 밀어내요.'],
+  shadow: ['그림자 띄우기', '벤 적이 모두 하늘로 떠올라요. 뜬 적은 살짝 밀어도 멀리 날아가요.'],
+  upcut: ['넘겨 베기', '올려 벤 적을 머리 너머 내 뒤쪽으로 넘겨 던져요.'],
+  kick: ['세 갈래 차기', '걷어찬 적 둘레의 두 적도 저마다 가장 가까운 섬 끝 쪽으로 차 보내요.'],
+  tether: ['사슬 채찍', '1.2초 뒤 사슬을 끌어당기는 대신 휘둘러 묶인 적을 저마다 섬 끝 쪽으로 내던져요.'],
+  pshot: ['밀고 가는 화살', '화살이 꿰뚫은 적을 날아가는 쪽으로 함께 밀고 가요.'],
+  rain: ['걸어가는 화살비', '화살비가 앞으로 천천히 옮겨 가며 내려요.'],
+  trap: ['튕겨 올리는 덫', '덫을 밟은 적과 둘레 적이 하늘로 튀어 올라 가장 가까운 섬 끝 쪽으로 날아가요.'],
+  net: ['끌어오는 그물', '그물이 1초 뒤 내 쪽으로 당겨져 걸린 적을 모두 발밑으로 끌고 와요.'],
+  roll: ['앞구르기', '뒤가 아니라 앞으로 적 사이를 굴러 지나가며 넘어뜨리고, 돌아서 쏴요.'],
+  hawk: ['낚아채는 매', '매가 덮친 적을 낚아채 하늘로 띄우고 섬 끝 쪽으로 끌고 가요.'],
+  hook: ['줄 타고 건너기', '적을 끌어오는 대신 내가 줄을 타고 날아가 도착하며 적을 앞으로 걷어차요.'],
+  spring: ['겹 튕김', '튀어 오른 적이 내려앉을 때 한 번 더 튕기며 둘레 적을 밀어내요.'],
+  lure: ['끌고 다니는 미끼', '미끼가 줄에 묶여 내 뒤를 따라다녀요. 적이 미끼를 쫓아 내 뒤로 몰려요.'],
+  toll: ['땅 울림 줄', '내리친 자리에서 울림이 앞으로 세 번 뻗어 나가며 줄 선 적을 밀어내요.'],
+  wave: ['모으는 파동', '파동이 바깥에서 안으로 좁혀 들어오며 둘레 적을 내 앞으로 끌어 모아요.'],
+  echo: ['걸어가는 메아리', '분신이 앞으로 천천히 걸어가며 울려요.'],
+  resound: ['자리 바꾸기', '가장 먼 메아리 분신과 자리를 바꾸고 두 곳에서 함께 울려요.'],
+  clang: ['금 가는 소리', '맞은 적에게 3초 동안 금이 가요. 금 간 적을 다음에 때리면 크게 튕겨 날아가요.'],
+  dome: ['가두는 종', '나를 감싸는 것과 함께 가까운 적 무리에도 종을 씌워 안의 적을 2.5초 가둬요.'],
+  pullbell: ['벼랑 종', '한가운데가 아니라 가장 가까운 섬 끝으로 적을 끌어당긴 뒤 울려 떨어뜨려요.'],
+  eleap: ['세 번 건너기', '0.5초마다 다음 적 무리로 두 번 더 건너가며 울려요.'],
+  stake: ['던져 박는 말뚝', '말뚝을 가까운 적 무리 한가운데에 던져 박고, 박히는 순간 둘레를 기절시켜요.'],
+};
 // 궁극 기술: 6레벨에 저절로 익히고 4번 칸에 놓인다(점수 안 씀)
 const ULT = {
   warden: { id: 'ult', name: '땅울림 말뚝', br: 3, req: 6, cost: 0, cd: 40, t: 'ult', desc: '높이 뛰어올라 창을 땅에 내리꽂아요. 둘레 적을 크게 튕겨 내고 기절시켜요. 섬 끝이라면 우수수 떨어져요.' },
@@ -918,6 +966,7 @@ function castSkill0(i, echo) { // echo: 끝판 칸 「메아리」로 한 번 �
     if (sh === 'chain') G.areas.push({ k: 'delay', t: -.15, fn: () => { if (!P.dead) pwChain(P, mult * .4); } }); if (sh === 'orbit') pwOrbit(P, mult * .3, 3); if (sh === 'trail') { P.trailT = G.t + 2.5; P.trailM = mult * .25; }
     if (!echo) pwCast(P, mult); }
   if (!skSfx(s.id)) sfx(CSK[s.t] ? CSKS[s.t] || 'nova' : s.t); castGlyph(P, s); // 기술마다 따로 만든 소리(6b-sfx.js)
+  if (f2 === 3 && f2Cast({ P, s, id, lv, fk, t, fx, fy, mult, D, echo })) return; /* 10레벨 넷째 갈래: 기술마다 하나뿐인 모양(4zm-fork2.js) */
   if (CSK[s.t]) return CSK[s.t]({ P, s, id, lv, fk, t, fx, fy, mult, D });
   if (s.t === 'line') {
     const len = s.len * (fk === 1 ? 1.5 : 1), hits = fk === 0 ? 3 : 1;
@@ -1396,8 +1445,11 @@ function ch1Area(a, dt) {
 // 스킬 점수 10이 되면 고르는 두 번째 갈래(모든 스킬 공통 두 방향)
 /* r15 '갈래가 숫자만 바꿈': 세찬 바람은 번개가 튀고, 셋째 갈래 '날리는 바람'은 섬 밖 날리기 쪽으로 바뀌어요 */
 const FORK2 = [['세찬 바람', '피해 +25%, 맞은 적에게서 번개가 튀어 가까운 적 하나를 더 때려요(50%). 다시 쓰기 시간 +15%.'], ['가벼운 바람', '다시 쓰기 시간 -35%, 바람 소모 -25%.'], ['날리는 바람', '맞은 적을 크게 밀어내고, 1.5초 안에 섬 밖으로 떨어지면 날아간 거리 +40%.']];
+/* 기술 창에서 한 줄로 보이는 짧은 설명(긴 설명은 단추 title) */
+const FORK2S = ['피해 +25% · 번개 튐', '다시 쓰기 -35% · 바람 -25%', '크게 밀기 · 날리기 +40%'], FORK2BS = ['생명 15% · 바람 10 채움', FORK2S[1], '쓸 때 둘레 크게 밀기'];
 const FORK2B = [['북돋는 바람', '쓸 때마다 생명력 15%와 바람 10을 채워요.'], FORK2[1], ['날리는 바람', '쓸 때마다 둘레 적을 크게 밀어내요.']]; // 피해가 없는 스킬
-const fork2Of = s => s.m ? FORK2 : FORK2B;
+/* 12/7 r16: 넷째 칸은 기술마다 하나뿐인 갈래(1-data.js FORK2U · 4zm-fork2.js F2U) */
+const fork2Of = s => FORK2U[s.id] ? [...(s.m ? FORK2 : FORK2B), FORK2U[s.id]] : s.m ? FORK2 : FORK2B;
 const f2Of = (P, id) => (P.sk[id] || 0) >= 10 && P.fork2 ? P.fork2[id] : null;
 
 // 하루 기준: 한국 시간 자정
@@ -2232,7 +2284,8 @@ function fnTick() { if (G.t - FN_T < 1) return; FN_T = G.t; const P = G.P;
 // G.ci = { who: 'boss'|'hero', m, title, sub, col, t, dur } — 보여 주는 동안 hitstop 으로 싸움을 잠깐 멈춘다
 function cutIn(o) { G.ci = Object.assign({ t: 0, dur: 1.2 }, o); if (o.freeze) G.hitstop = Math.max(G.hitstop, o.freeze); }
 function cutInTick(dt) {
-  if (G.ci && (G.ci.t += dt) > G.ci.dur) G.ci = null;
+  if (G.ci && G.ci.who === 'bi') biTick(dt); /* 장 보스 등장 장면: 멈춤 중에도 포효·카메라(4zo-look.js) */
+  if (G.ci && (G.ci.t += dt) > G.ci.dur) { if (G.ci.who === 'bi') biEnd(G.ci); G.ci = null; }
   if (G.ci) return;
   if (G.t - TOSS.t < .9) return; // 섬 밖으로 날려 보내는 장면을 등장 띠가 덮지 않게 잠깐 미룸
   for (const m of G.mobs) if ((m.D.boss || m.D.mini) && !m.dead && m.st !== 'idle' && !m.introd) { m.introd = 1;
@@ -3405,6 +3458,16 @@ function bossCam(P, cx, cy) { if (!G || P.dead) return [cx, cy]; let b = null, b
   if (b && b.D.boss && typeof lay !== 'undefined' && lay.Z) { const Z = lay.Z * camZ(), c = MC[b.D.spr], bh = c ? c[3] * .5 * (BSC[b.D.spr] || 1.3) * Z : 160 * Z, isoY = (a, q) => (a + q) * TH / 2;
     const feet = lay.ch / 2 + (isoY(b.x, b.y) - isoY(ox, oy)) * Z - 30 * Z, need = 105 + bh - feet; if (need > 0) { const pf = lay.ch / 2 + (isoY(P.x, P.y) - isoY(ox, oy)) * Z - 30 * Z, room = lay.ch - 110 - pf, d = Math.min(need, Math.max(0, room)) / Z / TH; ox -= d; oy -= d; } }
   return [ox, oy]; }
+/* ---------- 장 보스 등장 장면 카메라 (12/7 r16 '등장 카드가 보스를 가림') ----------
+   2.1초 동안(멈춤 중) 카메라가 보스 쪽으로 다가가며 살짝 당겨 찍는다. 보스 머리는 위쪽 이름 글씨(biBox) 아래, 발은 화면 아래 단추 위에 오게.
+   끝나면 평소 카메라(bossCam·camZoomTick)가 부드럽게 되돌린다. */
+function biCam(C, dt) { const m = C.m; if (!m || typeof lay === 'undefined' || !lay.Z) return; const P = G.P, { cw, ch } = lay, B = biBox(cw, ch), c = MC[m.D.spr];
+  /* 발 아래 여백: 휴대폰은 아래 단추 줄, PC는 아래 기술 띠 위. 머리가 글씨 밑에 들어갈 만큼만 당겨 찍되 적어도 1.1배 */
+  const fm = TOUCH.on ? 56 : 112, bh0 = (c ? c[3] * .5 * (BSC[m.D.spr] || 1.3) : 160) * lay.Z * C.z0, room = ch - fm - B.bot - 8, zk = clamp(room / bh0, 1.1, 1.3);
+  const Z = lay.Z * C.z0 * zk, bh = bh0 * zk, feet = Math.min(ch - fm, B.bot + 8 + bh), dd = (feet - ch / 2 + 30 * Z) / Z / TH, k = 1 - Math.exp(-dt * 7);
+  /* 주인공과 보스 사이 쪽으로 살짝(보스가 한가운데, 주인공이 화면 안에 남게) */
+  const tx = m.x - dd + (P.x - m.x) * .12, ty = m.y - dd + (P.y - m.y) * .12;
+  G.cam[0] += (tx - G.cam[0]) * k; G.cam[1] += (ty - G.cam[1]) * k; G.camZ = (G.camZ || C.z0) + (C.z0 * zk - (G.camZ || C.z0)) * k; }
 
 // 프레임 측정(12/7 r4 스팀 체크 '성능 측정 안 됨'): 설정 '프레임 보기'를 켜면 왼쪽 아래에 지금 FPS·평균·1% 최저를 보여 준다.
 // 보스전 프레임은 따로 모아 둔다(__sky.perf()로도 읽음). 휴대폰·PC 같음.
@@ -3856,10 +3919,123 @@ function kitHtml(P) { const K = kitCached(P), p = K.plan; let h = '';
 
 /* ---------- 두 번째 갈래가 기술 모양을 바꿈 (12/7 r15 '갈래가 +%만') ---------- */
 // 세찬 바람(0): 맞은 적에게서 번개가 가까운 적 하나로 튐(50%). 날리는 바람(2): 맞은 적을 크게 밀고 1.5초 동안 날리기 거리 +40%.
-function f2Hit(m, dmg, o) { const P = G.P, sk = o.sk || SKNOW; if (!sk || !sk.id || o.tick || o.f2z || m.dead) return; const f2 = f2Of(P, sk.id); if (f2 == null || f2 === 1) return;
+function f2Hit(m, dmg, o) { f2Crack(m, o); const P = G.P, sk = o.sk || SKNOW; if (!sk || !sk.id || o.tick || o.f2z || m.dead) return; const f2 = f2Of(P, sk.id); if (f2 == null || f2 === 1) return; if (f2 === 3) { const h = F2H[sk.id]; if (h) h(m, o, P); return; }
   if (f2 === 0) { if (m.f2T > G.t) return; m.f2T = G.t + .3; let q = null, bd = 3.5; for (const r of G.mobs) { if (r === m || r.dead || r.fl) continue; const d = hyp(r.x - m.x, r.y - m.y); if (d < bd) { bd = d; q = r; } } if (!q) return;
     const dx = q.x - m.x, dy = q.y - m.y, d = hyp(dx, dy) || 1; G.fx.push({ k: 'slash', x: m.x, y: m.y, dx: dx / d, dy: dy / d, len: d, t: 0, life: .22, s: 0, c: '#9fe4ff' }, { k: 'ehit', e: 'bolt', x: q.x, y: q.y, z: 4, t: 0, life: .35 }); hitMob(q, Math.max(1, Math.round(dmg * .5)), false, { sk, zap: 1, f2z: 1 }); return; }
   if (f2 === 2 && !m.D.boss) { m.f2kT = G.t + 1.5; if (m.f2pT > G.t) return; m.f2pT = G.t + .4; const dx = m.x - P.x, dy = m.y - P.y, d = hyp(dx, dy) || 1; knock(m, dx / d, dy / d, m.D.big ? 1.5 : 3); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: .8, t: 0, life: .25, c: '#bfe8ff' }); } }
+/* ---------- 두 번째 갈래 넷째 칸: 기술마다 하나뿐인 갈래 (12/7 r16 '10레벨 갈래가 모든 기술에 같은 바람 셋') ----------
+   이름·설명은 1-data.js FORK2U. 저장 값은 P.fork2[id] = 3(앞의 0·1·2 뜻은 그대로).
+   F2U[id](c): castSkill0이 기술을 쓰기 직전에 부름. true를 돌려주면 원래 동작 대신 이것만, 아니면 원래 동작 뒤에 덧붙임(later로).
+   F2H[id](m, o, P): 그 기술의 피해가 들어갈 때(f2Hit). */
+const f2By = P => (p, q) => hyp(p.x - P.x, p.y - P.y) - hyp(q.x - P.x, q.y - P.y);
+function f2d(c, m, k, o) { if (!m || m.dead) return; const [d, cr] = rollDmg(G.P, m, (c.mult || c.m0) * (k || 1)); hitMob(m, d, cr, Object.assign({ sk: c.s, f2z: 1 }, o || {})); }
+/* 가장 가까운 섬 끝 쪽으로 밀기(끝이 없으면 나에게서 먼 쪽) */
+function f2Edge(m, f) { if (!m || m.dead || m.fl) return; const P = G.P, e = edgeDir(m) || s3n(m.x - P.x, m.y - P.y); knock(m, e[0], e[1], f); G.fx.push({ k: 'slash', x: m.x, y: m.y, dx: e[0], dy: e[1], len: 1.1, t: 0, life: .2, s: 0, c: '#dff4ff' }); }
+/* 한 점으로 끌어오기 */
+function f2Pull(m, x2, y2, mx) { if (!m || m.dead || m.D.big) return; const d = hyp(x2 - m.x, y2 - m.y); if (d < .5) return; knock(m, x2 - m.x, y2 - m.y, clamp(d * 6, 2, mx || 9)); }
+/* 0.1초마다 fn(t)을 dur 동안(false를 돌려주면 멈춤) */
+function f2Loop(dur, fn, st) { st = st || .1; let t = 0; const go = () => { if (!G || G.P.dead) return; if (fn(t) === false) return; t += st; if (t <= dur) later(st, go); }; later(0, go); }
+/* 이번에 쓴 기술이 만든 장판·화살 */
+const f2New = (L, id, k) => L.filter(a => (!k || a.k === k) && a.sk && a.sk.id === id && !a.f2w && (a.f2w = 1));
+const f2Line = (P, fx, fy, L, w) => mobsIn(m => { const rx = m.x - P.x, ry = m.y - P.y, a = rx * fx + ry * fy; return a > -.2 && a < L + m.r && Math.abs(rx * fy - ry * fx) < (w || .6) + m.r; });
+const F2U = {
+  /* 방패지기 */
+  pierce(c) { const { P, fx, fy } = c; later(.03, () => { const m = f2Line(P, fx, fy, c.s.len * 1.2).filter(m => !m.D.big).sort(f2By(P))[0]; if (!m) return; liftMob(m, .9); knock(m, fx, fy, 8); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: .9, t: 0, life: .3, c: '#fff0c8' }); }); },
+  sweep(c) { const { P, s } = c; later(.03, () => { for (const m of mobsIn(m => hyp(m.x - P.x, m.y - P.y) < s.r + .7 + m.r)) { m.kx = m.ky = 0; f2Edge(m, 7); } }); },
+  bash(c) { const { P, fx, fy } = c; let cur = c.t && hyp(c.t.x - P.x, c.t.y - P.y) < 5 ? c.t : nearestMob(P.x + fx * 1.5, P.y + fy * 1.5, 4); const hit = new Set(); let px = P.x, py = P.y;
+    G.fx.push({ k: 'bash', x: P.x, y: P.y, dx: fx, dy: fy, r: 1.2, arc: 1, t: 0, life: .3 }); P.an = 'atk'; P.at = 0;
+    for (let j = 0; j < 3 && cur; j++) { const m = cur, x0 = px, y0 = py; hit.add(m); later(j * .14, () => { if (m.dead) return; G.fx.push({ k: 'zap', x: x0, y: y0, x2: m.x, y2: m.y, t: 0, life: .22, c: '#ffe7a8' }, { k: 'ring', x: m.x, y: m.y, r: .9, t: 0, life: .3, c: '#ffd27a' }); f2d(c, m, 1, { stun: 1.2, kb: 4, fx: x0, fy: y0 }); sfx('block'); });
+      px = m.x; py = m.y; cur = nearestMob(px, py, 3.5, hit); } return true; },
+  hold(c) { const { P, s } = c, st = () => { if (P.dead) return; ringWave(P.x, P.y, 2.6, c.m0, { stun: 1, kb: 3, col: '#ffd27a' }); G.fx.push({ k: 'crack', x: P.x, y: P.y, t: 0, life: 1.2 }); G.shake = Math.max(G.shake, 5); }; later(.02, st); later(s.dur, st); },
+  shout(c) { const { P, s } = c; later(.02, () => { for (const m of mobsIn(m => hyp(m.x - P.x, m.y - P.y) < s.r + m.r)) f2Pull(m, P.x, P.y, 8); }); },
+  flag(c) { const { P, id, s } = c; later(.01, () => { const a = f2New(G.areas, id, 'flag')[0]; if (a) f2Loop(s.dur, () => { if (a.t >= a.life) return false; a.x = P.x; a.y = P.y; }, .05); }); },
+  thspear(c) { const { P, fx, fy, s } = c, L = Math.max(1, s3reach(P.x, P.y, fx, fy, s.len)), pts = [.3, .62].map(k => [P.x + fx * L * k, P.y + fy * L * k]);
+    later(1, () => { for (const [x2, y2] of pts) { G.fx.push({ k: 'ehit', e: 'bolt', x: x2, y: y2, z: 4, t: 0, life: .4 }, { k: 'ring', x: x2, y: y2, r: 1.3, t: 0, life: .3, c: '#fff27a' }); for (const m of mobsIn(m => hyp(m.x - x2, m.y - y2) < 1.3 + m.r)) f2d(c, m, .6, { kb: 5, fx: x2, fy: y2 }); } sfx('bolt'); }); },
+  shsurf(c) { const { id } = c; later(.01, () => { const a = f2New(G.areas, id, 's3surf')[0]; if (a) f2Loop(2, () => { if (a.t < a.life) return; for (const m of a.car) if (!m.D.big) { m.kx = m.ky = 0; f2Edge(m, 10); } return false; }, .05); }); },
+  rampart(c) { const { id } = c; later(.01, () => { const a = f2New(G.areas, id, 's3wall')[0]; if (!a) return;
+    f2Loop(2, t => { if (a.t >= a.life) return false; for (const m of mobsIn(m => !m.D.big && hyp(m.x - a.x, m.y - a.y) < 4 && hyp(m.x - a.x, m.y - a.y) > 1)) move(m, (a.x - m.x) * .12, (a.y - m.y) * .12);
+      if (t > 1.95) { G.fx.push({ k: 'ring', x: a.x, y: a.y, r: 3, t: 0, life: .4, c: '#e8f6ff' }); G.shake = Math.max(G.shake, 6); for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < 3 + m.r)) f2d(c, m, .8, { kb: 9, fx: a.x, fy: a.y }); } }); }); },
+  /* 바람술사 */
+  gust(c) { const { P, s, fx, fy } = c; later(.4, () => { if (P.dead) return; const R = s.r * 1.8; G.fx.push({ k: 'gust', x: P.x + fx * R, y: P.y + fy * R, dx: -fx, dy: -fy, r: R, arc: s.arc, t: 0, life: .35 });
+    for (const m of coneMobs(P, fx, fy, R, s.arc * 1.2)) { if (hyp(m.x - P.x, m.y - P.y) < 1.2) continue; m.kx = m.ky = 0; f2Pull(m, P.x + fx, P.y + fy, 9); f2d(c, m, .6); } sfx('gust'); }); },
+  twister(c) { const { id } = c; later(.01, () => { const L = f2New(G.proj, id, 'twister'); f2Loop(3.2, () => { let on = 0; for (const p of L) { if (p.life <= 0) continue; on = 1; for (const m of mobsIn(m => hyp(m.x - p.x, m.y - p.y) < p.r + m.r)) if (!(m.f2lT > G.t)) { m.f2lT = G.t + 1.8; liftMob(m, 1); } } if (!on) return false; }); }); },
+  bolt(c) { const { P, fk, fx, fy, mult } = c, p0 = G.proj.length, n = fk === 0 ? 3 : 1; /* 화살이 첫 프레임에 맞고 사라질 수 있어 여기서 직접 쏘고 붙잡아 둠 */
+    for (let j = 0; j < n; j++) { const a = (j - (n - 1) / 2) * .26, cs = Math.cos(a), sn = Math.sin(a), vx = fx * cs - fy * sn, vy = fx * sn + fy * cs; G.proj.push({ k: 'bolt', x: P.x + vx * .4, y: P.y + vy * .4, vx: vx * 13, vy: vy * 13, life: .65, mult: mult * (n > 1 ? .7 : 1), pierce: fk === 1, hit: new Set() }); }
+    { const L = G.proj.slice(p0); for (const p of L) { const seen = new Set(); f2Loop(.8, () => { for (const m of p.hit) if (!seen.has(m)) { seen.add(m); f2Jump(c, m, 2, new Set(p.hit)); } if (p.life <= 0 && seen.size >= p.hit.size) return false; }, .05); } } return true; },
+  chain(c) { G.f2c = []; const L = G.f2c; later(.25, () => { if (L.length < 2) return; let cx = 0, cy = 0; for (const m of L) { cx += m.x; cy += m.y; } cx /= L.length; cy /= L.length;
+    G.fx.push({ k: 'ring', x: cx, y: cy, r: 1.2, t: 0, life: .35, c: '#9fe4ff' }); for (const m of L) { G.fx.push({ k: 'zap', x: m.x, y: m.y, x2: cx, y2: cy, t: 0, life: .25 }); f2Pull(m, cx, cy, 9); } }); },
+  cloud(c) { const { P, s } = c; f2Loop(s.dur, t => { if (!(P.buf.cloud > 0) && t > .2) return false; if (Math.round(t * 10) % 10 !== 5) return; const m = nearestMob(P.x, P.y, 4.5); if (!m) return;
+    G.fx.push({ k: 'zap', x: P.x, y: P.y, x2: m.x, y2: m.y, t: 0, life: .22 }, { k: 'ehit', e: 'bolt', x: m.x, y: m.y, z: 4, t: 0, life: .3 }); f2d(c, m, 1.4, { kb: 2 }); }); },
+  mist(c) { const { id, fx, fy } = c; later(.01, () => { const a = f2New(G.areas, id, 'mist')[0]; if (!a) return; f2Loop(a.life, () => { if (a.t >= a.life) return false; const nx = a.x + fx * .13, ny = a.y + fy * .13; if (ground(G.Wd, nx, ny)) { a.x = nx; a.y = ny; }
+    for (const m of mobsIn(m => !m.D.big && hyp(m.x - a.x, m.y - a.y) < a.r)) knock(m, fx, fy, 1.6); }); }); },
+  updraft(c) { const { P, s, t, fx, fy } = c, tx = t ? t.x : P.x + fx * 3.5, ty = t ? t.y : P.y + fy * 3.5; later(.7, () => { G.fx.push({ k: 'gust', x: tx, y: ty, dx: 0, dy: 0, r: s.r + .6, arc: TAU, t: 0, life: .4 }); for (const m of mobsIn(m => hyp(m.x - tx, m.y - ty) < s.r + .8 + m.r)) f2Edge(m, 7); sfx('gust'); }); },
+  orbs(c) { const { P, id } = c; later(1.5, () => { if (P.dead) return; for (const a of G.areas) if (a.k === 's3orb' && a.sk && a.sk.id === id) a.t = a.life; G.flash = Math.max(G.flash, .08); sfx('bolt');
+    for (let k = 0; k < 6; k++) { const an = k / 6 * TAU, ux = Math.cos(an), uy = Math.sin(an); G.proj.push({ k: 'bolt', x: P.x + ux * .5, y: P.y + uy * .5, vx: ux * 13, vy: uy * 13, life: .6, mult: c.mult * 1.1, pierce: true, hit: new Set(), sk: c.s, kb: 4 }); } }); },
+  cloudstep(c) { const { P, s, fx, fy } = c, x0 = P.x, y0 = P.y, T = s.len / 16; later(T + .01, () => { for (const m of f2Line({ x: x0, y: y0 }, fx, fy, s.len, .9)) { liftMob(m, 1.2); f2d(c, m, .4); } }); },
+  /* 떠돌이 검객 */
+  slash3(c) { const { P, s, fx, fy } = c; for (let h = 0; h < 3; h++) later(h * .12 + .01, () => { if (P.dead) return; move(P, fx * .45, fy * .45); for (const m of coneMobs(P, fx, fy, s.r + .4, s.arc)) knock(m, fx, fy, 3); }); },
+  whirl(c) { const { P, s } = c; later(.01, () => { const d = Math.max(.3, P.buf.whirl || s.dur); later(d, () => { if (P.dead) return; slashAround(P, 2.5, c.mult * 1.2, { kb: 8 }); G.shake = Math.max(G.shake, 6); sfx('line'); }); }); },
+  dashcut(c) { const { P, s, fx, fy } = c, T = s.len / 15, car = new Set(); f2Loop(T + .05, t => { for (const m of mobsIn(m => !m.D.big && hyp(m.x - P.x, m.y - P.y) < 1.2 + m.r)) car.add(m);
+    for (const m of car) if (!m.dead) move(m, P.x + fx * .9 - m.x, P.y + fy * .9 - m.y);
+    if (t >= T) { for (const m of car) { G.fx.push({ k: 'slash', x: m.x, y: m.y, dx: fx, dy: fy, len: 1.2, t: 0, life: .2, s: 1 }); knock(m, fx, fy, 8); } return false; } }, .03); },
+  parry(c) { const { P, s } = c; f2Loop(s.dur + .2, t => { if (P.buf.parry > 0) return; if (t < s.dur - .08) { const m = nearestMob(P.x, P.y, 2.8); if (m && !m.D.big) { liftMob(m, .8); m.kx = m.ky = 0; f2Edge(m, 10); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 1, t: 0, life: .3, c: '#ffd8c8' }); } } return false; }, .03); },
+  mark(c) { const { P, s, t } = c, m = t && hyp(t.x - P.x, t.y - P.y) < 3 ? t : nearestMob(P.x, P.y, 3); if (!m) return; let x2 = m.x, y2 = m.y;
+    f2Loop(s.dur + .3, k => { if (!m.dead && m.mark > 0 && k < s.dur) { x2 = m.x; y2 = m.y; return; } G.fx.push({ k: 'ring', x: x2, y: y2, r: 2.3, t: 0, life: .4, c: '#ff8a7a' }); G.shake = Math.max(G.shake, 5); for (const q of mobsIn(q => hyp(q.x - x2, q.y - y2) < 2.3 + q.r)) f2d(c, q, .9, { kb: 6, fx: x2, fy: y2 }); return false; }); },
+  shadow() {},
+  upcut(c) { const { P, s, fx, fy } = c; later(.05, () => { for (const m of coneMobs(P, fx, fy, s.r + .4, s.arc * 1.2)) if (liftOn(m)) { m.kx = m.ky = 0; knock(m, -fx, -fy, 7); G.fx.push({ k: 'slash', x: m.x, y: m.y, dx: -fx, dy: -fy, len: 1.3, t: 0, life: .22, s: 1, c: '#fff0d0' }); } }); },
+  kick(c) { const { t } = c; if (!t) return; const x0 = t.x, y0 = t.y; later(.3, () => { const L = mobsIn(m => m !== t && !m.D.big && hyp(m.x - x0, m.y - y0) < 3).sort(f2By({ x: x0, y: y0 })).slice(0, 2);
+    for (const m of L) { G.fx.push({ k: 'zap', x: x0, y: y0, x2: m.x, y2: m.y, t: 0, life: .2, c: '#ffd8c8' }); f2d(c, m, .6); f2Edge(m, 8); } }); },
+  tether(c) { const { P } = c, L = mobsIn(m => hyp(m.x - P.x, m.y - P.y) < 5 && !m.D.boss).sort(f2By(P)).slice(0, 4); P.an = 'cast'; if (!L.length) return false;
+    for (const m of L) { G.fx.push({ k: 'zap', x: P.x, y: P.y, x2: m.x, y2: m.y, t: 0, life: 1.2, c: '#b080ff' }); f2d(c, m, .5); }
+    later(1.2, () => { if (P.dead) return; P.an = 'atk'; P.at = 0; G.fx.push({ k: 'ring', x: P.x, y: P.y, r: 4, t: 0, life: .4, c: '#c8a0ff' }); G.shake = Math.max(G.shake, 6); for (const m of L) { if (m.dead) continue; f2d(c, m, .8); m.kx = m.ky = 0; f2Edge(m, 9); } sfx('line'); }); return true; },
+  /* 덫사냥꾼 */
+  pshot(c) { const p0 = G.proj.length; CSK.pshot(c); { for (const p of G.proj.slice(p0)) { const seen = new Set(), l = hyp(p.vx, p.vy) || 1; f2Loop(.7, () => { for (const m of p.hit) if (!seen.has(m)) { seen.add(m); knock(m, p.vx / l, p.vy / l, 6); } if (p.life <= 0) return false; }, .03); } } return true; },
+  rain(c) { const { id, fx, fy } = c; later(.01, () => { const a = f2New(G.areas, id, 'rain')[0]; if (a) f2Loop(a.life, () => { if (a.t >= a.life) return false; const nx = a.x + fx * .16, ny = a.y + fy * .16; if (ground(G.Wd, nx, ny)) { a.x = nx; a.y = ny; } }); }); },
+  trap(c) { const { id } = c; later(.01, () => { const a = f2New(G.areas, id, 'trap')[0]; if (a) f2Loop(20.5, () => { if (a.t < a.life) return; for (const m of mobsIn(m => !m.D.big && hyp(m.x - a.x, m.y - a.y) < 1.3 + m.r)) { liftMob(m, 1); f2Edge(m, 7); } G.fx.push({ k: 'ring', x: a.x, y: a.y, r: 1.2, t: 0, life: .3, c: '#e8d8a0' }); return false; }); }); },
+  net(c) { const { P, s, t, fx, fy } = c, tx = t ? t.x : P.x + fx * 3.5, ty = t ? t.y : P.y + fy * 3.5; later(.95, () => { if (P.dead) return; G.fx.push({ k: 'zap', x: tx, y: ty, x2: P.x, y2: P.y, t: 0, life: .3, c: '#e8dcb0' });
+    for (const m of mobsIn(m => hyp(m.x - tx, m.y - ty) < s.r + .5 + m.r)) { f2Pull(m, P.x, P.y, 10); f2d(c, m, .3); } }); },
+  roll(c) { const { P, fk, t, fx, fy, mult } = c, x0 = P.x, y0 = P.y; ghost(P); P.dodge = .28; P.dvx = fx * 11; P.dvy = fy * 11; P.an = 'dodge'; P.at = 0; P.inv0 = Math.max(P.inv0, .35);
+    if (fk === 0) placeTrap(x0, y0, mult * 1.3, null); const hit = new Set();
+    f2Loop(.3, () => { for (const m of mobsIn(m => !hit.has(m) && hyp(m.x - P.x, m.y - P.y) < 1.1 + m.r)) { hit.add(m); f2d(c, m, .5, { stun: m.D.big ? .3 : .8 }); } }, .05);
+    const n = fk === 1 ? 3 : 1; for (let j = 0; j < n; j++) later(.32 + j * .1, () => { const m = t && !t.dead ? t : nearestMob(P.x, P.y, 8); shootArrow(P, m, mult * (n > 1 ? .8 : 1.1)); }); return true; },
+  hawk(c) { const { id, s } = c; later(.01, () => { const L = f2New(G.areas, id, 'hawk'); f2Loop(s.dur, () => { let on = 0; for (const a of L) { if (a.t >= a.life) continue; on = 1; const D = a.dv; if (D && D.done && !D.f2) { D.f2 = 1; if (!D.m.dead && !D.m.D.big) { liftMob(D.m, 1); f2Edge(D.m, 5); } } } if (!on) return false; }, .05); }); },
+  hook(c) { const { P, s, fx, fy } = c, m = f2Line(P, fx, fy, s.len, .45).sort(f2By(P))[0]; if (!m) return false; const d = hyp(m.x - P.x, m.y - P.y), T = Math.max(.05, (d - m.r - .7) / 16);
+    G.fx.push({ k: 'zap', x: P.x, y: P.y, x2: m.x, y2: m.y, t: 0, life: T + .15, c: '#e0c890' }); ghost(P); P.dash = { vx: fx * 16, vy: fy * 16, t: T, hit: new Set([m]), mult: 0 }; P.inv0 = Math.max(P.inv0, T + .2); sfx('shoot');
+    later(T + .02, () => { if (m.dead) return; P.an = 'atk'; P.at = 0; f2d(c, m, 1.3); m.kx = m.ky = 0; knock(m, fx, fy, 9); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 1, t: 0, life: .3, c: '#f0e0b0' }); G.shake = Math.max(G.shake, 5); }); return true; },
+  spring(c) { const seen = new Map(); f2Loop(6, () => { for (const m of G.mobs) { if (m.dead || m.fl) continue; if (!seen.has(m) && liftOn(m) && m.liftD >= .9 && hyp(m.x - G.P.x, m.y - G.P.y) < 9) seen.set(m, m.liftT);
+      const L = seen.get(m); if (L && L > 0 && G.t >= L - .05) { seen.set(m, -1); ringWave(m.x, m.y, 1.5, c.mult * .5, { kb: 3 }); liftMob(m, .7); } } }); },
+  lure(c) { const { P, id } = c; later(.01, () => { const a = f2New(G.areas, id, 's3lure')[0]; if (a) f2Loop(a.life, () => { if (a.t >= a.life) return false; const d = hyp(a.x - P.x, a.y - P.y); if (d > 1.7) { const k = (d - 1.7) / d * .35, nx = a.x + (P.x - a.x) * k, ny = a.y + (P.y - a.y) * k; if (ground(G.Wd, nx, ny)) { a.x = nx; a.y = ny; } } }, .05); }); },
+  /* 종지기 */
+  toll(c) { const { P, fx, fy } = c, x0 = P.x + fx * 1.1, y0 = P.y + fy * 1.1; for (let i = 1; i <= 3; i++) later(i * .11, () => { const x2 = x0 + fx * 1.15 * i, y2 = y0 + fy * 1.15 * i; if (!ground(G.Wd, x2, y2)) return;
+    G.fx.push({ k: 'bellw', x: x2, y: y2, r: 1.1, t: 0, life: .4, c: '#e8d0ff' }, { k: 'crack', x: x2, y: y2, t: 0, life: 1 }); for (const m of mobsIn(m => hyp(m.x - x2, m.y - y2) < 1.1 + m.r)) f2d(c, m, .5, { kb: 3.5, fx: x2 - fx, fy: y2 - fy }); }); },
+  wave(c) { const { P, s } = c, R = s.r * (c.fk === 1 ? 1.5 : 1); for (let h = 0; h < 3; h++) later(h * .1, () => G.fx.push({ k: 'wave', x: P.x, y: P.y, r: R * (1 - h * .3), t: 0, life: .35 }));
+    later(.25, () => { for (const m of mobsIn(m => hyp(m.x - P.x, m.y - P.y) < R + m.r)) { f2d(c, m, 1); f2Pull(m, P.x, P.y, 9); } sfx('bell'); }); return true; },
+  echo(c) { const { id, fx, fy } = c; later(.01, () => { for (const a of f2New(G.areas, id, 'echo')) f2Loop(a.life, () => { if (a.t >= a.life) return false; if (ground(G.Wd, a.x + fx * .07, a.y)) a.x += fx * .07; if (ground(G.Wd, a.x, a.y + fy * .07)) a.y += fy * .07; }, .05); }); },
+  resound(c) { const { P } = c; if (c.echo) return; let b = null, bd = 0; for (const a of G.areas) if (a.k === 'echo' && a.t < a.life) { const d = hyp(a.x - P.x, a.y - P.y); if (d > bd) { bd = d; b = a; } } if (!b || bd < 1) return;
+    const x0 = P.x, y0 = P.y; ghost(P); P.x = b.x; P.y = b.y; b.x = x0; b.y = y0; G.fx.push({ k: 'zap', x: x0, y: y0, x2: P.x, y2: P.y, t: 0, life: .3, c: '#c9a8ff' }); },
+  clang(c) { const { P, s } = c; later(.01, () => { for (const m of mobsIn(m => hyp(m.x - P.x, m.y - P.y) < s.r + m.r)) m.f2cl = G.t + 3; }); },
+  dome(c) { const { P, t } = c, m = t && hyp(t.x - P.x, t.y - P.y) < 6 ? t : nearestMob(P.x, P.y, 6); if (!m) return; const x2 = m.x, y2 = m.y;
+    G.fx.push({ k: 'zap', x: P.x, y: P.y, x2, y2, t: 0, life: .2, c: '#ffd27a' }); later(.15, () => { G.fx.push({ k: 'bellw', x: x2, y: y2, r: 1.9, t: 0, life: .6, c: '#ffd27a' }, { k: 'ring', x: x2, y: y2, r: 1.9, t: 0, life: 2.5, c: '#ffd27a' }); G.shake = Math.max(G.shake, 5); sfx('bell');
+      for (const q of mobsIn(q => hyp(q.x - x2, q.y - y2) < 1.9 + q.r)) f2d(c, q, .6, { stun: q.D.big ? 1 : 2.5 }); }); },
+  pullbell(c) { const { P, t, fx, fy } = c, tx = t ? t.x : P.x + fx * 3, ty = t ? t.y : P.y + fy * 3, e = edgeDir({ x: tx, y: ty }); if (!e) return false; const L = tossEdge({ x: tx, y: ty }, e[0], e[1]), ex = tx + e[0] * Math.max(0, L - .6), ey = ty + e[1] * Math.max(0, L - .6);
+    P.an = 'atk'; P.atkDur = .4; G.fx.push({ k: 'bellw', x: ex, y: ey, r: 1.4, t: 0, life: .5, c: '#c9a8ff' }, { k: 'zap', x: tx, y: ty, x2: ex, y2: ey, t: 0, life: .3, c: '#c9a8ff' });
+    for (const m of mobsIn(m => hyp(m.x - tx, m.y - ty) < 3.5 + m.r)) { f2d(c, m, .6); f2Pull(m, ex, ey, 10); }
+    later(.45, () => { G.fx.push({ k: 'wave', x: ex, y: ey, r: 2.2, t: 0, life: .5 }); for (const m of mobsIn(m => hyp(m.x - ex, m.y - ey) < 2.2 + m.r)) { f2d(c, m, .8); f2Edge(m, 6); } sfx('bell'); }); return true; },
+  eleap(c) { const { P } = c; for (let k = 1; k <= 2; k++) later(k * .5, () => { if (P.dead) return; const n = mobsIn(m => { const d = hyp(m.x - P.x, m.y - P.y); return d > 2.6 && d < 6.5; }).sort(f2By(P))[0]; if (!n) return;
+    const [ux, uy] = s3n(n.x - P.x, n.y - P.y); P.aim = [ux, uy]; P.dir = w2dir(ux, uy); CSK.eleap(Object.assign({}, c, { t: n, fx: ux, fy: uy, fk: null })); sfx('bell'); }); },
+  stake(c) { const { P, t, fx, fy } = c, m = t && hyp(t.x - P.x, t.y - P.y) < 6 ? t : nearestMob(P.x, P.y, 6); if (!m) return; const x2 = m.x, y2 = m.y, cx = P.x + fx * 1.2, cy = P.y + fy * 1.2;
+    later(.01, () => { for (const a of f2New(G.areas, c.id, 's3stake')) { a.x += x2 - cx; a.y += y2 - cy; } G.fx.push({ k: 'zap', x: P.x, y: P.y, x2, y2, t: 0, life: .2, c: '#c8c8d8' }); ringWave(x2, y2, 2, c.mult * .6, { stun: 1, col: '#ffffff' }); }); },
+};
+/* 번개가 다음 적으로 n번 튐 */
+function f2Jump(c, m, n, hit) { let cur = m; for (let j = 0; j < n && cur; j++) { const q = nearestMob(cur.x, cur.y, 3.5, hit); if (!q) return; hit.add(q); const a = cur; later(j * .08, () => { if (q.dead) return; G.fx.push({ k: 'zap', x: a.x, y: a.y, x2: q.x, y2: q.y, t: 0, life: .22 }); f2d(c, q, .7); }); cur = q; } }
+const F2H = {
+  chain(m) { if (G.f2c && !G.f2c.includes(m)) G.f2c.push(m); },
+  shadow(m) { if (!m.D.big) liftMob(m, .9); },
+};
+/* 쇳소리 넷째 갈래: 금 간 적은 다음 한 방에 크게 튕겨 날아감(어떤 공격이든) */
+function f2Crack(m, o) { if (!(m.f2cl > G.t) || o.tick || o.f2z || m.dead || m.fl) return; const sk = o.sk || SKNOW; if (sk && sk.id === 'clang') return; m.f2cl = 0;
+  G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 1.1, t: 0, life: .35, c: '#ffffff' }); m.kx = m.ky = 0; if (!m.D.big) { liftMob(m, .6); const P = G.P; knock(m, m.x - P.x, m.y - P.y, 9); } }
+function f2Cast(c) { const f = F2U[c.id]; if (!f) return false; c.m0 = c.mult || .9 * (1 + .06 * (c.lv - 1)); return f(c) === true; }
 
 /* ---------- 바람 정령 (RPG 깊이 3번, 12/7 r15 '두 번째 성장 축') ----------
    섬 밖으로 날린 적이 '바람 조각'을 남기고, 정령이 그걸 먹고 자란다(1~20단계, P.flags.spr 저장).
@@ -3967,8 +4143,9 @@ function blDecal(pk, S) { const c = curCh(), lo = OPT.q === 'lo', R = blightR(pk
       for (let j = 0; j < 7; j++) { a += (rnd2(k * 11 + j + 1010) - .5) * 1.2; const L = R * TW * .07; cx2 += Math.cos(a) * L; cy2 += Math.sin(a) * L * .5; x.lineTo(cx2, cy2); } x.stroke(); }
     for (let i = 0; i < (lo ? 6 : 14); i++) { const [ax, ay] = pt(i * 2 + 1100), r = 3 + rnd2(i + 1110) * 5; x.fillStyle = 'rgba(70,70,84,.85)'; x.beginPath(); x.ellipse(ax, ay, r, r * .5, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(150,170,200,.6)'; x.beginPath(); x.ellipse(ax - r * .3, ay - r * .15, r * .4, r * .14, 0, 0, TAU); x.fill(); } }
   x = ox; pk.bd = cv2; pk.bdK = key; pk.bdX = px0 - rx; pk.bdY = py0 - ry; pk.bdW = rx * 2; pk.bdH = ry * 2; return cv2; }
-/* ---------- 장 보스 등장 카드 (12/7 3단계 '장 보스마다 짧은 한마디 카드') ----------
-   보스가 처음 싸움에 들어오면 얼굴(컷인 그림)·이름·별명·한 줄 대사를 2.1초 보여 준다. 위쪽 보스 체력 띠 아래에만 그리고, 누르면(아무 키·클릭·톡) 바로 넘어간다.
+/* ---------- 장 보스 등장 장면 (12/7 3단계 '장 보스마다 짧은 한마디' → r16 '카드가 보스를 가림, 판 위에 납작한 창') ----------
+   보스가 처음 싸움에 들어오면 2.1초 동안 싸움을 멈추고 카메라가 보스 쪽으로 다가간다(4z8-cam.js biCam). 보스는 그 자리에서 포효 동작·번쩍임,
+   발밑에서 빛 고리가 퍼진다. 이름·별명·한 줄 대사는 창 없이 세상 위 위쪽(보스 체력 띠 아래)에 글씨로만. 누르면(아무 키·클릭·톡) 바로 넘어간다.
    한 판(창을 새로 열 때까지)에 보스마다 한 번. 두 번째부터는 예전 짧은 등장 띠. */
 const BI = {
   fluffking: ['들판의 바람 먹보', '바람은 다 내 거야! 한 줌도 못 줘!', '#ffd166'],
@@ -3981,38 +4158,47 @@ const BI = {
   windlord: ['처음 섬을 이은 사람', '섬들이 흩어지지 않게 바람을 가뒀다. 다시 풀게 둘 순 없다.', '#9fe4ff'] };
 const BI_SEEN = new Set();
 function biTry(m) { const k = m.D.spr, B = BI[k]; if (!m.D.boss || !B || BI_SEEN.has(k)) return false; BI_SEEN.add(k);
-  cutIn({ who: 'bi', m, k, title: m.D.n, sub: B[0], line: B[1], col: B[2], dur: 2.1, freeze: 1.6 }); return true; }
+  cutIn({ who: 'bi', m, k, title: m.D.n, sub: B[0], line: B[1], col: B[2], dur: 2.1, freeze: 2.1, z0: camZ(), an0: m.an }); if (typeof rsx === 'function') rsx('boss', .85, .7, .35); return true; }
 function biSkip(e) { const C = G && G.ci; if (!C || C.who !== 'bi' || PANEL || C.t < .25) return; if (e.type === 'keydown' && (e.repeat || /^(Shift|Control|Alt|Meta)/.test(e.code))) return;
   if (C.t < C.dur - .3) { C.t = C.dur - .3; G.hitstop = 0; } e.preventDefault(); e.stopImmediatePropagation(); }
 addEventListener('pointerdown', biSkip, true); addEventListener('keydown', biSkip, true);
+/* 등장 장면 매 프레임(cutInTick이 부름, 멈춤 중에도 돈다): 보스 포효 동작 + 카메라 */
+function biTick(dt) { const C = G.ci, m = C.m, P = G.P; if (!m || C.done) return; const t = C.t;
+  G.shake = Math.max(0, G.shake - dt * 20); /* 멈춤 동안엔 흔들림이 안 줄어들어 2초 내내 떨렸음 */
+  for (const q of G.txt) q.t += dt * 1.5; G.txt = G.txt.filter(q => q.t < 1); /* 떠 있는 글씨(무리 알림·피해 숫자)는 멈춤 중에도 사라지게: 보스 위에 남지 않음 */
+  if (t >= C.dur - .3 || m.dead) { biEnd(C); return; }
+  if (t > .25) { m.an = 'atk'; m.at = ((t - .25) * 1.25) % 1.1; m.dir = w2dir(P.x - m.x, P.y - m.y); }
+  m.flash = t > .42 && t < .6 ? .16 : 0; if (t > .42 && !C.roar) { C.roar = 1; G.shake = Math.max(G.shake, 7); G.flash = Math.max(G.flash, .06); }
+  biCam(C, dt); }
+function biEnd(C) { if (C.done) return; C.done = 1; const m = C.m; if (m && !m.dead) { m.an = 'idle'; m.at = 0; m.flash = 0; } }
 function biWrap(s, w, max) { const out = []; let cur = ''; const words = s.split(' ');
   for (const wd of words) { const t = cur ? cur + ' ' + wd : wd; if (x.measureText(t).width <= w || !cur) cur = t; else { out.push(cur); cur = wd; } } if (cur) out.push(cur);
   if (out.length > max) { out.length = max; out[max - 1] += '…'; } return out; }
-function drawBossCard(cw, ch) { const C = G.ci, t = C.t, inn = clamp(t / .22, 0, 1), out = clamp((t - (C.dur - .3)) / .3, 0, 1), e = 1 - Math.pow(1 - inn, 3), A = 1 - out;
-  const s = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), top0 = 8 + (TOUCH.on ? 40 : 32) * s + 6 + 30 + 12; /* 보스 체력 띠(hud) 아래 */
-  const tch = TOUCH.on, L = tch ? 12 : 0, R = tch ? cw - 175 : cw; /* 휴대폰: 오른쪽 기술 단추·할 일 띠를 비워 둠 */
-  const H = Math.round(tch ? clamp(ch * .34, 104, 150) : clamp(ch * .4, 120, 188)), W = Math.round(Math.min((R - L) * (tch ? .98 : .86), 660)), cy = tch ? top0 + H / 2 : Math.max(top0 + H / 2, ch * .45), y0 = cy - H / 2, x0 = L + (R - L - W) / 2 + (1 - e) * cw * .6 - out * cw * .25;
-  x.save(); x.fillStyle = `rgba(10,8,18,${.38 * e * A})`; x.fillRect(0, 0, cw, ch); x.globalAlpha = A;
-  /* 카드 바탕 + 장 빛깔 띠 */
-  x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 18; x.fillStyle = 'rgba(22,16,30,.94)'; rr(x0, y0, W, H, 14); x.fill(); x.restore();
-  const gg = x.createLinearGradient(x0, 0, x0 + W, 0); gg.addColorStop(0, C.col + '55'); gg.addColorStop(.55, C.col + '10'); gg.addColorStop(1, C.col + '00'); x.fillStyle = gg; rr(x0, y0, W, H, 14); x.fill();
-  x.strokeStyle = C.col; x.lineWidth = 2.5; rr(x0, y0, W, H, 14); x.stroke();
-  /* 얼굴: 컷인 그림에서 얼굴 둘레를 넉넉히 잘라 둥근 네모 안에 */
-  const pd = 10, ps = H - pd * 2, px = x0 + pd, py = y0 + pd, fi = ciImg(C.k);
-  x.save(); rr(px, py, ps, ps, 10); x.fillStyle = 'rgba(0,0,0,.35)'; x.fill(); x.clip();
-  if (fi) { const f = ciFace(fi, C.k), W0 = fi.naturalWidth, H0 = fi.naturalHeight, sz = Math.min(W0, H0, f[2] * 1.7), cx0 = f[0] + f[2] / 2, cy0 = f[1] + f[2] / 2, sx = clamp(cx0 - sz / 2, 0, W0 - sz), sy = clamp(cy0 - sz / 2, 0, H0 - sz), zz = 1 + .04 * t; x.drawImage(fi, sx, sy, sz, sz, px - ps * (zz - 1) / 2, py - ps * (zz - 1) / 2, ps * zz, ps * zz); }
-  else if (C.m && IM[C.m.D.spr] && MC[C.m.D.spr]) { const c = MC[C.m.D.spr], sc = ps * .9 / c[1]; x.drawImage(IM[C.m.D.spr], 7 * c[0], 2 * c[1], c[0], c[1], px + ps / 2 - c[2] * sc, py + ps * .95 - c[3] * sc, c[0] * sc, c[1] * sc); }
-  x.restore(); x.strokeStyle = C.col; x.lineWidth = 2; rr(px, py, ps, ps, 10); x.stroke();
-  /* 글씨: 별명(작게, 장 빛깔) · 이름(크게) · 대사(따옴표, 두 줄까지) · 넘기기 안내 */
-  const tx = px + ps + 16 * s, tw = x0 + W - tx - 16 * s, fN = Math.round(clamp(H * .2, 22, 36)), fS = Math.round(fN * .46), fL = Math.round(clamp(fN * .5, 13, 17));
-  x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
-  let yy = y0 + H * .2 + fS * .4; x.font = `800 ${fS}px system-ui`; x.fillStyle = C.col; x.fillText(C.sub, tx, yy);
-  yy += fN * 1.05; x.font = `900 ${fN}px system-ui`; while (fN > 16 && x.measureText(C.title).width > tw) { x.font = `900 ${Math.round(fN * .9)}px system-ui`; break; }
-  x.lineWidth = 5; x.strokeStyle = 'rgba(10,6,14,.95)'; x.strokeText(C.title, tx, yy); x.fillStyle = '#fff4e6'; x.fillText(C.title, tx, yy);
-  yy += 8; x.fillStyle = C.col; x.fillRect(tx, yy, Math.min(tw, 60 * s), 2.5); yy += fL * 1.45;
-  x.font = `italic 700 ${fL}px system-ui`; x.fillStyle = '#efe6ff'; for (const ln of biWrap(`“${C.line}”`, tw, 2)) { x.fillText(ln, tx, yy); yy += fL * 1.32; }
-  x.font = `700 ${Math.round(fL * .78)}px system-ui`; x.textAlign = 'right'; x.fillStyle = '#b8acc8'; x.fillText(TOUCH.on ? '톡 눌러 넘기기' : '클릭·아무 키로 넘기기', x0 + W - 12, y0 + H - 9);
-  x.restore(); if (t < .08) { x.fillStyle = `rgba(255,255,255,${(1 - t / .08) * .35})`; x.fillRect(0, 0, cw, ch); } x.textBaseline = 'alphabetic'; x.textAlign = 'center'; }
+/* 글씨 자리(위쪽 보스 체력 띠 아래 ~ 대사 끝). biCam이 보스 머리를 이 아래에 둔다 */
+function biBox(cw, ch) { const s = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), tch = TOUCH.on, top0 = 8 + (tch ? 40 : 32) * s + 6 + 30 + 10, L = tch ? 12 : 0, R = tch ? cw - 175 : cw;
+  const fN = Math.round(clamp(ch * (tch ? .074 : .062), 22, 40)), fS = Math.round(fN * .5), fL = Math.round(clamp(fN * .5, 13, 18)); return { s, top0, L, R, fN, fS, fL, bot: top0 + fS + fN * 1.15 + 10 + fL * 2.7 }; }
+function drawBossCard(cw, ch) { const C = G.ci, t = C.t, m = C.m, inn = clamp(t / .3, 0, 1), out = clamp((t - (C.dur - .3)) / .3, 0, 1), e = 1 - Math.pow(1 - inn, 3), A = 1 - out, B = biBox(cw, ch);
+  x.save();
+  /* 1) 세상 위 어둠: 가장자리만 살짝(보스·땅은 그대로 보이게) + 위쪽 글씨 뒤 옅은 그늘(창이 아니라 그라데이션) */
+  const vg = x.createRadialGradient(cw / 2, ch * .6, Math.min(cw, ch) * .3, cw / 2, ch * .6, Math.hypot(cw, ch) * .62); vg.addColorStop(0, 'rgba(12,8,22,0)'); vg.addColorStop(1, `rgba(12,8,22,${.42 * e * A})`); x.fillStyle = vg; x.fillRect(0, 0, cw, ch);
+  const tg = x.createLinearGradient(0, B.top0 - 16, 0, B.bot + 26); tg.addColorStop(0, 'rgba(12,8,22,0)'); tg.addColorStop(.18, `rgba(12,8,22,${.42 * e * A})`); tg.addColorStop(.7, `rgba(12,8,22,${.28 * e * A})`); tg.addColorStop(1, 'rgba(12,8,22,0)'); x.fillStyle = tg; x.fillRect(0, B.top0 - 16, cw, B.bot - B.top0 + 42); /* 가장자리 없는 그늘(네모 창처럼 보이지 않게) */
+  /* 2) 보스 발밑 빛 + 포효 고리(세상 좌표에 붙음) */
+  if (m && !m.dead) { const V = view(), [bx, by] = iso(m.x, m.y), sx = V.ox + bx * V.Z, sy = V.oy + by * V.Z, Z = V.Z;
+    const gl = x.createRadialGradient(sx, sy, 4, sx, sy, 120 * Z); gl.addColorStop(0, C.col + '88'); gl.addColorStop(1, C.col + '00'); x.globalAlpha = A; x.fillStyle = gl; x.save(); x.translate(sx, sy); x.scale(1, .5); x.beginPath(); x.arc(0, 0, 120 * Z, 0, TAU); x.fill(); x.restore();
+    for (let i = 0; i < 3; i++) { const k = (t - .42) * 1.5 - i * .22; if (k <= 0 || k >= 1) continue; x.globalAlpha = (1 - k) * .85 * A; x.strokeStyle = i ? '#ffffff' : C.col; x.lineWidth = (5 - i) * (1 - k) + 1.2; x.beginPath(); x.ellipse(sx, sy, (40 + k * 190) * Z, (20 + k * 95) * Z, 0, 0, TAU); x.stroke(); }
+    if (t > .42 && t < .9) { const k = (t - .42) / .48; x.globalAlpha = (1 - k) * .7 * A; x.strokeStyle = '#ffffff'; x.lineWidth = 2; const c0 = MC[m.D.spr], hh = c0 ? c0[3] * .5 * (BSC[m.D.spr] || 1.3) * Z * .55 : 60 * Z;
+      for (let j = 0; j < 10; j++) { const a = j / 10 * TAU + .3, r0 = (30 + k * 30) * Z, r1 = (54 + k * 70) * Z; x.beginPath(); x.moveTo(sx + Math.cos(a) * r0, sy - hh + Math.sin(a) * r0 * .7); x.lineTo(sx + Math.cos(a) * r1, sy - hh + Math.sin(a) * r1 * .7); x.stroke(); } }
+    x.globalAlpha = 1; }
+  /* 3) 글씨: 별명(장 빛깔) · 이름(크게, 살짝 커졌다 자리 잡음) · 대사 · 넘기기 안내. 모두 테두리 글씨, 창 없음 */
+  const cx = (B.L + B.R) / 2, tw = Math.min(B.R - B.L - 24, 640); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
+  const ink = (s2, yy, font, fill, lw) => { x.font = font; x.lineWidth = lw; x.strokeStyle = 'rgba(10,6,16,.92)'; x.strokeText(s2, cx, yy); x.fillStyle = fill; x.fillText(s2, cx, yy); };
+  let yy = B.top0 + B.fS; x.globalAlpha = e * A; ink(C.sub, yy - (1 - e) * 10, `800 ${B.fS}px system-ui`, C.col, 4);
+  yy += B.fN * 1.08; { const k2 = clamp((t - .12) / .3, 0, 1), sc = 1 + (1 - k2) * .35; x.globalAlpha = k2 * A; x.font = `900 ${B.fN}px system-ui`; let f = B.fN; while (f > 16 && x.measureText(C.title).width > tw) { f = Math.round(f * .9); x.font = `900 ${f}px system-ui`; }
+    x.save(); x.translate(cx, yy - f * .35); x.scale(sc, sc); x.translate(-cx, -(yy - f * .35)); ink(C.title, yy, `900 ${f}px system-ui`, '#fff6e8', 6); x.restore(); }
+  yy += 8; x.globalAlpha = e * A; x.fillStyle = C.col; const lw2 = Math.min(tw, 90 * B.s) * e; x.fillRect(cx - lw2 / 2, yy, lw2, 2.5); yy += B.fL * 1.35;
+  { const k3 = clamp((t - .35) / .3, 0, 1); x.globalAlpha = k3 * A; x.font = `italic 700 ${B.fL}px system-ui`; for (const ln of biWrap(`“${C.line}”`, tw, 2)) { ink(ln, yy, `italic 700 ${B.fL}px system-ui`, '#f2ecff', 4); yy += B.fL * 1.3; } }
+  x.globalAlpha = clamp((t - .6) / .3, 0, 1) * A * .9; ink(TOUCH.on ? '톡 눌러 넘기기' : '클릭·아무 키로 넘기기', yy + 2, `700 ${Math.round(B.fL * .74)}px system-ui`, '#d8cce8', 3);
+  x.restore(); x.textBaseline = 'alphabetic'; x.textAlign = 'center'; }
 
 /* ---------- 셋째 스킬 15개 (12/7 채점 '갈래마다 스킬 2개뿐 → 빌드 5.5점') ----------
    직업마다 갈래 셋 × 셋째 스킬 하나. 모두 18레벨부터(1-data.js req). 새 모양(던져 꽂기·타고 가기·벽·기둥·구슬·순간이동·사슬·갈고리·튕김판·미끼…)이고
@@ -5556,7 +5742,7 @@ function css() {
     + '.sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px}.sk-c{aspect-ratio:1;border-radius:9px;background:#e6dac0;border:1.5px solid #c8b088;position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center}.sk-c canvas{width:84%;height:84%}.sk-c.on{outline:3px solid #4f9fc8}.sk-c i{position:absolute;right:2px;bottom:0;font-style:normal;font-size:10px;font-weight:800;color:#5a3e22;text-shadow:0 0 2px #fff}.sk-c b{position:absolute;left:3px;top:1px;font-size:10px;color:#a88a5a}.sk-c.r1{border-color:#3a8ae8;background:#dcebfb;box-shadow:inset 0 0 0 1px #6ab4ff}.sk-c.r2{border-color:#d8a800;background:#fbf0c8;box-shadow:inset 0 0 0 1px #ffd23a,0 0 6px #ffd23a88}.sk-c.r3{border-color:#e8661a;background:#fde0c8;box-shadow:inset 0 0 0 1px #ff8a3a,0 0 8px #ff8a3aaa}.sk-c.r4{border-color:#28b04a;background:#dcf6e0;box-shadow:inset 0 0 0 1px #5ee07a,0 0 8px #5ee07aaa}.sk-c.cu{box-shadow:inset 0 0 0 2px #a83a3a}'
     + '.sk-eq{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}@media (max-width:520px){.sk-eq{grid-template-columns:repeat(5,minmax(0,1fr))}}'
     + '.sk-fit{display:flex;flex-direction:column;overflow:hidden}.sk-cm::after{content:attr(data-more);position:sticky;bottom:-1px;display:block;text-align:center;font:800 11px system-ui;color:#f2cf86;background:linear-gradient(rgba(27,21,16,0),rgba(27,21,16,.95) 65%);padding:14px 0 3px;margin-top:-10px;pointer-events:none;z-index:2}.sk-fit>.sk-two{flex:1;min-height:0}.sk-fit>.sk-two>div{overflow:auto;min-height:0;overscroll-behavior:contain}.sk-cmp{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:start}.sk-cmp .sk-card{font-size:11.5px;line-height:1.4;padding:6px 8px}.sk-cmp .sk-card .n{font-size:13px}.sk-cmp>div>.m{font-size:10.5px;color:#8a7458;margin:0 0 2px}.sk-acts{display:flex;flex-wrap:wrap;margin:-3px -3px 4px}.sk-fit>.sk-x{position:absolute;top:8px;right:8px}.sk-fit>h3{padding-right:40px}.sk-stg{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}.sk-stg .sk-b{padding:3px 9px}'
-    + '.sk-skw{grid-template-columns:3fr 2fr}.sk-skw .sk-sk{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.sk-skw .sk-br{padding:4px}.sk-skw .sk-s{padding:3px 4px;gap:5px;align-items:center}.sk-skw .sk-s canvas{width:32px;height:32px}.sk-skw .sk-s .f{font-size:11px;line-height:1.3}.sk-skw .sk-s b{font-size:12px}.sk-ult{margin-top:6px;border:1.5px solid #e8b05a;background:#fff6e4;border-radius:10px;padding:5px 8px;font-size:11.5px;line-height:1.4}.sk-skd .sk-card{font-size:12px;line-height:1.45}.sk-skd .sk-b.fk{display:block;width:calc(100% - 6px);text-align:left;font-size:11.5px;font-weight:600;padding:5px 8px}.sk-skd h4{margin:6px 0 2px}'
+    + '.sk-skw{grid-template-columns:3fr 2fr}.sk-skw .sk-sk{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.sk-skw .sk-br{padding:4px}.sk-skw .sk-s{padding:3px 4px;gap:5px;align-items:center}.sk-skw .sk-s canvas{width:32px;height:32px}.sk-skw .sk-s .f{font-size:11px;line-height:1.3}.sk-skw .sk-s b{font-size:12px}.sk-ult{margin-top:6px;border:1.5px solid #e8b05a;background:#fff6e4;border-radius:10px;padding:5px 8px;font-size:11.5px;line-height:1.4}.sk-skd .sk-card{font-size:12px;line-height:1.45}.sk-skd .sk-b.fk{display:block;width:calc(100% - 6px);text-align:left;font-size:11.5px;font-weight:600;padding:5px 8px}.sk-f2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;width:calc(100% - 6px);margin:0 0 3px}.sk-skd .sk-f2 .sk-b.fk{width:auto;margin:0;font-size:10.5px;line-height:1.25;padding:4px 5px}.sk-skd h4{margin:6px 0 2px}'
     + '@media (max-height:560px){.sk-fit .sk-two{grid-template-columns:1.45fr 1fr}.sk-eq .sk-c{aspect-ratio:1.2}.sk-bx.sk-title .t{font-size:24px;margin:0}.sk-bx.sk-title .s{margin-bottom:4px}.sk-bx.sk-title>p:first-of-type{display:none}.sk-bx.sk-title .sk-cl canvas{width:62px;height:66px}.sk-bx.sk-title .sk-cl{padding:3px 2px}.sk-bx.sk-title .sk-cdesc{margin:4px 0}.sk-bx{padding:8px 10px}.sk-bx h3{font-size:15px;margin:0 0 4px}.sk-bx h4{margin:4px 0 3px;font-size:12px}.sk-x{width:28px;height:28px}.sk-two{gap:8px}.sk-fit .sk-grid{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}.sk-fit .sk-eq{gap:3px}.sk-c b{font-size:8.5px}.sk-c{border-radius:7px}.sk-b{padding:5px 9px;font-size:12px;margin:2px}.sk-card{font-size:11.5px;line-height:1.4;padding:6px 8px}.sk-card .n{font-size:13.5px}.sk-row{padding:2px 0;font-size:12px}.sk-hd{display:none}.sk-skw .sk-s canvas{width:28px;height:28px}.sk-skw .sk-s b{white-space:nowrap;font-size:11.5px}.sk-skw .sk-s .f{min-width:0;overflow:hidden}'
     + '.sk-fit .sk-doll{grid-template-columns:86px minmax(90px,1fr) 86px;padding:5px}.sk-fit .sk-doll .cl{display:grid;grid-template-columns:1fr 1fr;gap:3px}.sk-fit .sk-doll .bt{grid-template-columns:repeat(3,40px);gap:3px}.sk-fit .sk-doll .bd canvas{width:84px;height:90px}}'
     + '.sk-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:640px){.sk-two{grid-template-columns:1fr}}'
@@ -5778,7 +5964,8 @@ function render(arg) {
     else if (s) { const lv = P.sk[s.id] || 0; h += `<div class="sk-card"><b style="font-size:14px">${s.name}</b> ${lv}/${SK_MAX}${P.lv < s.req ? ' · ' + lvT(s.req) + '부터' : ''}<br>${esc(s.desc)}<br>속성 ${elTag(P, s)}${WVT[s.id] ? ' · 바람 성질 <b style="color:#3a7fa8">' + WVN[WVT[s.id]] + '</b>' : ''} · <small style="color:#8a7458">바람 ${s.cost} · 다시 쓰기 ${s.cd}초</small>${synText(P, s)}${dualSynText(P, s)}</div><div style="margin:4px -3px 0">`;
       h += `<button class="sk-b g" data-a="learn" ${P.skp && lv < SK_MAX && P.lv >= s.req ? '' : 'disabled'}>배우기 +1</button> `; if (lv) h += [0, 1, 2, 3].filter(i => P.slots[i] !== 'ult').map(i => `<button class="sk-b${P.slots[i] === s.id ? ' p' : ''}" data-a="slot" data-i="${i}">${i + 1}번 칸</button>`).join('');
       h += `</div><h4>갈래 고르기 (스킬 5레벨)</h4>` + s.fork.map((f, i) => `<button class="sk-b fk${P.fork[s.id] === i ? ' p' : ''}" data-a="fork" data-i="${i}" ${lv >= 5 && P.fork[s.id] == null ? '' : 'disabled'}><b>${f[0]}</b> — ${esc(f[1])}</button>`).join('') + (P.fork[s.id] != null ? '<p class="m" style="font-size:11px">갈래는 다시 나누기로만 바꿀 수 있어요.</p>' : '');
-      h += `<h4>두 번째 갈래 (스킬 10레벨)</h4>` + fork2Of(s).map((f, i) => `<button class="sk-b fk${P.fork2[s.id] === i ? ' p' : ''}" data-a="fork2" data-i="${i}" ${lv >= 10 && P.fork2[s.id] == null ? '' : 'disabled'}><b>${f[0]}</b> — ${esc(f[1])}</button>`).join(''); }
+      { const F = fork2Of(s), SH = s.m ? FORK2S : FORK2BS, b2 = (f, i, inner) => `<button class="sk-b fk${P.fork2[s.id] === i ? ' p' : ''}" data-a="fork2" data-i="${i}" title="${esc(f[1])}" ${lv >= 10 && P.fork2[s.id] == null ? '' : 'disabled'}>${inner}</button>`; /* 12/7 r16: 바람 셋은 한 줄에 짧게, 넷째(기술마다 하나뿐)는 넓게 → 휴대폰에서 예전보다 낮음 */
+        h += `<h4>두 번째 갈래 (스킬 10레벨)</h4><div class="sk-f2">` + F.slice(0, 3).map((f, i) => b2(f, i, `<b>${f[0]}</b><br>${SH[i]}`)).join('') + '</div>' + (F[3] ? b2(F[3], 3, `<b style="color:#b0702a">★ ${F[3][0]}</b> <small>이 기술만</small> — ${esc(F[3][1])}`) : ''); } }
     else if (P.lv < 8) h += '<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 스킬을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">스킬 사이의 작은 칸은 스킬트리예요. 같은 스킬 점수로 찍고, 다 찍을 수는 없어요. ★ 끝판 칸은 세 갈래 중 하나만 고를 수 있어요.</p>';
     if (!s || sel === 'DUAL') h += wvHtml(P) + spHtml(P);
     h += '</div></div>' + TOAST + '</div>';
