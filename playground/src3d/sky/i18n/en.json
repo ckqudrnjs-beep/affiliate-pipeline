@@ -2501,5 +2501,18 @@
 "<div class=\"sk-gc\"><div class=\"hd\"><div class=\"ic nw r⟨0⟩\"><span data-ic=\"⟨1⟩\" data-sz=\"64\"></span></div><div class=\"vs\">⟨2⟩<small>⟨3⟩</small><small class=\"m\">지금: ⟨4⟩</small></div><div class=\"ic od⟨5⟩\">⟨6⟩</div></div>": "<div class=\"sk-gc\"><div class=\"hd\"><div class=\"ic nw r⟨0⟩\"><span data-ic=\"⟨1⟩\" data-sz=\"64\"></span></div><div class=\"vs\">⟨2⟩<small>⟨3⟩</small><small class=\"m\">Worn: ⟨4⟩</small></div><div class=\"ic od⟨5⟩\">⟨6⟩</div></div>",
 "⟨0⟩ 비어 있음": "⟨0⟩ empty",
 "<p class=\"m\" style=\"margin:4px 2px\">바꿔 껴도 능력은 거의 같아요</p>": "<p class=\"m\" style=\"margin:4px 2px\">Swapping barely changes your stats</p>",
-"<p class=\"m\" style=\"margin:2px\">감정 전이라 숨은 옵션은 빼고 비교해요</p>": "<p class=\"m\" style=\"margin:2px\">Unidentified: hidden affixes aren't counted</p>"
+"<p class=\"m\" style=\"margin:2px\">감정 전이라 숨은 옵션은 빼고 비교해요</p>": "<p class=\"m\" style=\"margin:2px\">Unidentified: hidden affixes aren't counted</p>",
+"오늘 ⟨0⟩위 · ⟨1⟩위까지 ⟨2⟩m": "Today #⟨0⟩ · ⟨2⟩m to #⟨1⟩",
+"+⟨0⟩개": "+⟨0⟩ more",
+"적": "Foe",
+"움직임": "Moves",
+"하늘로 띄움": "Launched up",
+"기절": "Stunned",
+"★ 골랐어요": "★ Picked",
+"다른 갈래를 골랐어요": "Picked another fork",
+"지금 고를 수 있어요": "Ready to pick",
+"스킬 ⟨0⟩/10레벨": "Skill Lv ⟨0⟩/10",
+"<button class=\"sk-b f2gb\" data-sk=\"F2G\">▦ 갈래 그림</button>": "<button class=\"sk-b f2gb\" data-sk=\"F2G\">▦ Fork pictures</button>",
+"<div class=\"sk-f2g\"><div class=\"hd\"><button class=\"sk-b\" data-sk=\"F2X\">← 스킬 목록</button><b>★ 10레벨 갈래 그림</b><span class=\"lg\">⟨0⟩<span><i class=\"eg\"></i>섬 끝</span></span></div><div class=\"gr\">": "<div class=\"sk-f2g\"><div class=\"hd\"><button class=\"sk-b\" data-sk=\"F2X\">← Skill list</button><b>★ Lv10 fork pictures</b><span class=\"lg\">⟨0⟩<span><i class=\"eg\"></i>Island edge</span></span></div><div class=\"gr\">",
+"<div class=\"t lg\"><b>그림 읽는 법</b><small>스킬마다 하나뿐인 넷째 갈래(스킬 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>": "<div class=\"t lg\"><b>How to read</b><small>Each picture shows what a skill's own 4th fork (skill Lv10) changes. Tap a tile to go pick it.</small></div></div></div>"
 }
