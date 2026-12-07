@@ -206,6 +206,8 @@ Every skill has one **wind nature**: Push, Pull, Lift, Bind or Lightning. Tap a 
 
 ## Wings and level looks
 
+In the Character window (C), tap a gear slot to see your full stat sheet and a list of bag items for that slot. Tap one and every stat line (overall attack, STR, AGI, VIT, BRE, life, wind, damage, defense, resist, block, attack speed, crit, move, item find) shows "now → after" with a green ▲ or red ▼; press Equip to swap right there. On phones the changed lines move to the top, and you can pick which ring hand. On phones the Bag, Character and Skills windows fill the screen with slightly larger text; raise UI scale in Settings for more.
+
 These change looks only, not stats. From level 20 light motes rise from your hero, and from level 30 a soft glow surrounds them. Pick or fold wings in the Character window (C).
 
 | Wings | How to get |
