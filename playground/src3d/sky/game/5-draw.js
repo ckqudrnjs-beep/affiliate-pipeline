@@ -148,35 +148,30 @@ function draw() {
   if (G.chest && vis(G.chest.x, G.chest.y)) L.push([G.chest.x + G.chest.y, 7, G.chest]);
   funSort(L, vis); L.push([P.x + P.y, 4, P]); L.sort((a, b) => a[0] - b[0]);
   const hs = .5; // 2배 아틀라스 → 1배
+  /* r18 '주인공이 흐린 유령'(r17 3장·6장 보스·탑 소품): 주인공을 반투명으로 한 번 더 그리던 것을 없애고, 주인공은 적·소품·효과를 다 그린 뒤 맨 위에 또렷하게(색 테두리+발밑 고리).
+     대신 주인공 몸 칸을 실제로 덮는 앞쪽 소품(25%↑)은 40%, 적(30%↑)은 60%로 옅게 그린다. G.heroGhost는 시험용(1 소품 2 적) */
+  HFADE.clear(); { const hi = L.findIndex(e => e[1] === 4), [hx, hy] = iso(P.x, P.y); let gp = 0, gm = 0;
+    for (let i = hi + 1; i < L.length; i++) { const e = L[i], o = e[2];
+      if (e[1] === 0) { const m = CPM[o.k] || PM[o.k]; if (!m) continue; const [ox, oy] = iso(o.x, o.y); if (heroCover(hx, hy, ox - m[4] * hs + m[2] * hs * .12, oy - m[5] * hs + m[3] * hs * .1, ox - m[4] * hs + m[2] * hs * .88, oy - m[5] * hs + m[3] * hs * .92) > .25) { HFADE.add(o); gp = 1; } }
+      else if (e[1] === 1 && !o.dead) { const c = MC[o.D.spr]; if (!c) continue; const [ox, oy] = iso(o.x, o.y), sc = .5 * (o.D.boss ? (BSC[o.D.spr] || 1.3) : o.elite ? 1.22 : 1.07); /* 그림 칸 가장자리는 비어 있어 안쪽 75%만 */ if (heroCover(hx, hy, ox - c[2] * sc + c[0] * sc * .15, oy - c[3] * sc + c[1] * sc * .2, ox - c[2] * sc + c[0] * sc * .85, oy - c[3] * sc + c[1] * sc * .95) > .3) { HFADE.add(o); gm = 2; } } }
+    G.heroGhost = gp + gm; }
   for (const [, k, o] of L) {
-    if (k === 0) { const cp = CPM[o.k], m = cp || PM[o.k]; if (!m || (cp && !IM.chprops)) continue; const [sx, sy] = iso(o.x, o.y); { const r2 = Math.max(8, o.foot * TW * .62); x.fillStyle = 'rgba(28,46,20,.22)'; x.beginPath(); x.ellipse(sx + r2 * .12, sy + 1, r2, r2 * .48, 0, 0, TAU); x.fill(); } const fade = propFade(o, m, sx, sy, hs); x.globalAlpha = fade; x.drawImage(cp ? IM.chprops : propsIm(), m[0], m[1], m[2], m[3], sx - m[4] * hs, sy - m[5] * hs, m[2] * hs, m[3] * hs); x.globalAlpha = 1; }
+    if (k === 0) { const cp = CPM[o.k], m = cp || PM[o.k]; if (!m || (cp && !IM.chprops)) continue; const [sx, sy] = iso(o.x, o.y); { const r2 = Math.max(8, o.foot * TW * .62); x.fillStyle = 'rgba(28,46,20,.22)'; x.beginPath(); x.ellipse(sx + r2 * .12, sy + 1, r2, r2 * .48, 0, 0, TAU); x.fill(); } const fade = Math.min(propFade(o, m, sx, sy, hs), HFADE.has(o) ? .4 : 1); x.globalAlpha = fade; x.drawImage(cp ? IM.chprops : propsIm(), m[0], m[1], m[2], m[3], sx - m[4] * hs, sy - m[5] * hs, m[2] * hs, m[3] * hs); x.globalAlpha = 1; }
     else if (k === 1) drawMob(o);
     else if (k === 2) { const [sx, sy] = iso(G.Wd.npcAt[o][0], G.Wd.npcAt[o][1]); shadow(sx, sy, 12); sprite(IM.npc, HC[0], HC[1], HC[2], HC[3], Math.floor(G.t / .35 + o.length) % 4, NPCK.indexOf(o), sx, sy, hs); const Q = questMark(o); if (Q) { x.font = 'bold 15px system-ui'; x.textAlign = 'center'; x.fillStyle = Q === '?' ? '#ffd166' : '#fff'; x.strokeStyle = '#3a2a10'; x.lineWidth = 3; x.strokeText(Q, sx, sy - 54 + Math.sin(G.t * 4) * 2); x.fillText(Q, sx, sy - 54 + Math.sin(G.t * 4) * 2); } }
     else if (k === 3) drawDrop(o);
-    else if (k === 4) { drawHero(o); spDraw(o); }
+    else if (k === 4) { /* r18: 주인공은 효과까지 다 그린 뒤 맨 위에(아래 heroTop) */ }
     else if (k === 5) { const [sx, sy] = iso(o.x, o.y); drawVane(sx, sy, o.on); }
     else if (k === 6) drawEcho(o);
     else if (k === 7) { const [sx, sy] = iso(o.x, o.y); drawChest(o, sx, sy); }
     else if (k === 8) funDraw(o);
   }
   for (const m of G.mobs) if (m.toss) drawMob(m); // 섬 밖으로 날아가는 적은 섬·절벽·다리 위에 그림(가려지지 않게)
-  // 건물·나무 뒤에 가려지면 내 자리를 위에 한 번 더 표시 (2026-12-05)
-  { const hi = L.findIndex(e => e[1] === 4), [hx, hy] = iso(P.x, P.y); let hid = false;
-    /* r16 '주인공이 겹친 것도 없는데 두 겹으로 흐려 보임': 앞(나중에 그림)에 있는 물건 그림 칸이 주인공 몸 칸을 실제로 25% 넘게 덮을 때만 */
-    for (let i = hi + 1; i < L.length && !hid; i++) { const e = L[i]; if (e[1] !== 0) continue; const o = e[2], m = CPM[o.k] || PM[o.k]; if (!m) continue; const [ox, oy] = iso(o.x, o.y); if (heroCover(hx, hy, ox - m[4] * hs + m[2] * hs * .12, oy - m[5] * hs + m[3] * hs * .1, ox - m[4] * hs + m[2] * hs * .88, oy - m[5] * hs + m[3] * hs * .92) > .25) hid = true; }
-    G.heroGhost = hid ? 1 : 0;
-    if (hid) { x.save(); x.shadowColor = 'rgba(255,250,235,.9)'; x.shadowBlur = 6; sprite(IM[P.cls], HC[0], HC[1], HC[2], HC[3], heroFrame(P), P.dir, hx, hy, HERO_SC, 0, .55); x.restore(); } /* 12/7 r10 '주인공이 나무에 묻힘': 가려지면 반투명 모습을 위에 */
-    if (hid) { const c = CLSC[P.cls] || '#fff'; x.save(); x.globalAlpha = .75; x.strokeStyle = c; x.lineWidth = 2.5; x.setLineDash([5, 4]); x.beginPath(); x.ellipse(hx, hy, 20, 10, 0, 0, TAU); x.stroke(); x.setLineDash([]);
-      x.fillStyle = c; x.globalAlpha = .35; x.beginPath(); x.ellipse(hx, hy - 24, 10, 22, 0, 0, TAU); x.fill(); x.globalAlpha = .9; x.beginPath(); const by = hy - 56 + Math.sin(G.t * 5) * 3; x.moveTo(hx - 7, by - 8); x.lineTo(hx + 7, by - 8); x.lineTo(hx, by); x.closePath(); x.fill(); x.restore(); } }
-  // 몹 무리 뒤에 가려지면 내 모습을 반투명하게 한 번 더 (2026-12-06)
-  { const hi = L.findIndex(e => e[1] === 4), [hx, hy] = iso(P.x, P.y); let n = 0;
-    for (let i = hi + 1; i < L.length; i++) { const e = L[i]; if (e[1] !== 1 || e[2].dead) continue; const q = e[2], c = MC[q.D.spr]; if (!c) continue; const [ox, oy] = iso(q.x, q.y), sc = .5 * (q.D.boss ? (BSC[q.D.spr] || 1.3) : q.elite ? 1.22 : 1.07); /* 그림 칸 가장자리는 비어 있어 안쪽 75%만 */ if (heroCover(hx, hy, ox - c[2] * sc + c[0] * sc * .15, oy - c[3] * sc + c[1] * sc * .2, ox - c[2] * sc + c[0] * sc * .85, oy - c[3] * sc + c[1] * sc * .95) > .3) n++; } /* r16: 실제로 몸을 30% 넘게 덮을 때만 */
-    G.heroGhost = (G.heroGhost || 0) + (n ? 2 : 0); /* 시험용: 1 물건 2 적 */
-    if (n && IM[P.cls] && !(P.dodge > 0)) { const jz = P.jump > 0 ? Math.sin((1 - P.jump / .48) * Math.PI) * 46 : 0; x.save(); x.shadowColor = CLSC[P.cls] || '#fff'; x.shadowBlur = 6; sprite(IM[P.cls], HC[0], HC[1], HC[2], HC[3], heroFrame(P), P.dir, hx, hy - jz, HERO_SC, 0, .8); x.restore(); x.globalAlpha = 1; } }
   drawBlightAir();
   // 투사체·효과
   for (const a of G.areas) if (a.k === 'vortex') drawVortex(a);
   for (const p of G.proj) drawProj(p); for (const f of G.fx) drawFx(f); drawParts(); drawClsAir(); mobRimOver();
+  drawHero(P); spDraw(P); /* r18: 주인공은 늘 맨 위(적·소품·빛 효과에 묻혀 흐려지지 않게) */
   for (const a of G.areas) if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = '#6a4a2a'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax, ay - 46); x.stroke(); x.fillStyle = a.fk === 0 ? '#9fe4ff' : '#b6f0a0'; x.beginPath(); x.moveTo(ax, ay - 46); x.quadraticCurveTo(ax + 14, ay - 46 + Math.sin(G.t * 6) * 3, ax + 26, ay - 40); x.lineTo(ax, ay - 32); x.fill(); }
   // 이름표
   x.textAlign = 'center';
@@ -191,7 +186,7 @@ function draw() {
   // 글씨 정리(12/6 평가 '화면 글씨가 5~6줄 겹침'): 피해 숫자 말고 떠오르는 글씨는 가장 새 것 2개만
   const VT = view(), TYMIN = (Math.min(130, lay.ch * .27) + 30 - VT.oy) / VT.Z; /* 12/7 r10: 숫자·글씨가 보스 바·위 메뉴까지 올라가지 않게 */
   const TW2 = new Set(G.txt.filter(t => !/^[\d,]+!?$/.test(t.s)).slice(-1)); // 12/7: 글씨는 가장 새 것 1개, 숫자보다 위에
-  const PLC = []; /* 12/7 r14: 숫자끼리 겹치면 위로 밀어 올림(먼저 뜬 숫자가 자리를 지킴) */
+  const PLC = [(([hx, hy]) => [hx, hy - 42, 15, 78])(iso(P.x, P.y))]; /* 12/7 r14: 숫자끼리 겹치면 위로 밀어 올림(먼저 뜬 숫자가 자리를 지킴) · r18: 주인공 몸 칸도 미리 차지(숫자가 주인공을 덮지 않게 머리 위로) */
   for (const t of G.txt) { if (!/^[\d,]+!?$/.test(t.s) && !TW2.has(t)) continue; const [sx, sy] = iso(t.x, t.y), a = TOSS.hud ? 0 : Math.min(1, (1 - t.t) * 3.5) /* r15: 날리기 동안 숨김, 흐려지는 꼬리 짧게 */, sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (TW2.has(t) ? 2 : t.big ? 3 : 2) : 1; x.globalAlpha = a; x.font = (t.small ? '700 12px ' : TW2.has(t) ? (t.big ? '900 22px ' : '800 18px ') /* 12/7: 'N연타!' 같은 글씨가 화면 위 안내를 가려서 숫자보다 작게 */ : '900 ' + Math.round((t.big ? 32 : 20) + (t.sz || 0) * 12) + 'px ') + 'system-ui'; /* 12/7 r9: 내 평소 한 방보다 큰 피해일수록 숫자가 큼 */ x.lineWidth = t.big ? 7 : 6; x.strokeStyle = 'rgba(0,0,0,.92)'; x.lineJoin = 'round'; /* 12/7 r6 '피해 숫자가 안 읽힘': 1.5배 + 검은 테두리 */
     const yy = sy - 40 - t.z * 10 - (TW2.has(t) ? 34 : 0) - (t.pop ? 18 * (1 - Math.pow(1 - Math.min(1, t.t * 2.5), 2)) : t.t * 26); let py = TW2.has(t) && yy < TYMIN + 40 ? sy + 46 : Math.max(yy, TYMIN); /* r14: 위 안내·보스 막대와 겹치면 발밑으로 */ { const fh = (parseInt(x.font.replace(/^\d+ /, '')) || 20) * sc, w = x.measureText(t.s).width * .5 * sc + 4; for (let k = 0; k < 5; k++) { const hit = PLC.find(r => Math.abs(r[0] - sx) < r[2] + w && Math.abs(r[1] - py) < (r[3] + fh) * .5); if (!hit) break; py = hit[1] - (hit[3] + fh) * .5 - 1; } if (py < TYMIN && !TW2.has(t)) { x.globalAlpha = 1; continue; } PLC.push([sx, py, w, fh]); }
     x.save(); x.translate(sx, py); x.scale(sc, sc); x.strokeText(t.s, 0, 0); x.fillStyle = t.c; x.fillText(t.s, 0, 0); x.restore(); x.globalAlpha = 1; }
@@ -342,7 +337,7 @@ function drawVane(sx, sy, on) { // 바람개비 표지: 나무 기둥 + 네 날�
 }
 function drawHero(P) {
   const [sx, sy] = iso(P.x, P.y); shadow(sx, sy, 16);
-  { const c = CLSC[P.cls] || '#fff', pu = .75 + Math.sin(G.t * 3) * .15; x.save(); x.globalAlpha = pu; x.strokeStyle = '#fff'; x.lineWidth = 5; x.beginPath(); x.ellipse(sx, sy, 23, 11.5, 0, 0, TAU); x.stroke(); x.strokeStyle = c; x.lineWidth = 3; x.shadowColor = c; x.shadowBlur = 10; x.stroke(); x.restore(); }
+  heroRing(P, sx, sy); /* r18: 발밑 고리(짙은 테·흰 테·직업 색, 늘 진하게) — 4zq-hero.js */
   { let br = 0, en = 0; for (const k in P.eq) { const it = P.eq[k]; if (it && !it.g) { br = Math.max(br, it.r || 0); en = Math.max(en, it.en || 0); } } // 낀 장비가 겉으로 보이게: 가장 좋은 등급 빛이 발밑에 (2026-12-06)
     P._gearCol = null; if (br >= 2 || en >= 7) { const col = br >= 2 ? RAR[br].c : '#ffd166', pu = .5 + Math.sin(G.t * 2.2) * .5; P._gearCol = col; x.save(); x.globalAlpha = .6 + pu * .3; const gg = x.createRadialGradient(sx, sy, 4, sx, sy, 34); gg.addColorStop(0, col + 'aa'); gg.addColorStop(1, col + '00'); x.fillStyle = gg; x.beginPath(); x.ellipse(sx, sy, 34, 17, 0, 0, TAU); x.fill();
       x.globalAlpha = .9; x.fillStyle = col; for (let i = 0; i < (br >= 3 ? 4 : 2); i++) { const k = (G.t * .6 + i / (br >= 3 ? 4 : 2)) % 1, a = i * 2.3; x.globalAlpha = (1 - k) * .85; x.beginPath(); x.arc(sx + Math.cos(a) * 13, sy - k * 40, 1.6, 0, TAU); x.fill(); } x.restore(); } }
@@ -351,7 +346,7 @@ function drawHero(P) {
   if (P.buf.cloud) { x.fillStyle = 'rgba(240,248,255,.35)'; x.beginPath(); x.ellipse(sx, sy - 20, 22, 28, 0, 0, TAU); x.fill(); }
   drawClsHero(P, sx, sy);
   if (P.buf.hold) { x.strokeStyle = 'rgba(255,210,120,.7)'; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy, 18, 9, 0, 0, TAU); x.stroke(); }
-  const a = P.dodge > 0 ? .75 : P.inv0 > 0 ? .6 + Math.sin(G.t * 30) * .3 : 1;
+  const a = P.dodge > 0 ? .85 : P.inv0 > 0 ? .8 + Math.sin(G.t * 30) * .2 : 1; /* r18: 깜빡여도 흐린 유령이 되지 않게 */
   const jz = P.jump > 0 ? Math.sin((1 - P.jump / .48) * Math.PI) * 46 : 0;
   // 모션 (2026-12-06): 서 있을 때 숨쉬기, 달릴 때 걸음마다 살짝 튀기, 멈추거나 출발할 때 한 번 눌림
   if (P.an !== P._an0) { if ((P.an === 'idle' && P._an0 === 'run') || (P.an === 'run' && P._an0 === 'idle')) P._sq = .14; P._an0 = P.an; }
@@ -364,6 +359,7 @@ function drawHero(P) {
   drawWings(P, sx, sy - jz + by, 0);
   if (P._gearCol) { x.shadowColor = P._gearCol; x.shadowBlur = 11 + Math.sin(G.t * 2.2) * 4; } // 좋은 장비 빛 테두리
   else { x.shadowColor = 'rgba(255,250,235,.95)'; x.shadowBlur = 5; } /* 12/7 r10 '주인공이 효과·소품에 묻힘': 늘 밝은 테두리 */
+  heroRim(P, heroFrame(P), sx, sy - jz + by); /* r18: 직업 색 테두리(4zq-hero.js) */
   sprite(IM[P.cls], HC[0], HC[1], HC[2], HC[3], heroFrame(P), P.dir, sx, sy - jz + by, HERO_SC, P.hurt > .15 ? .1 : 0, a);
   x.shadowBlur = 0; drawWings(P, sx, sy - jz + by, 1);
   x.shadowBlur = 0; x.restore();
@@ -376,7 +372,7 @@ function drawMob(m) {
   if (m.D.boss) ciImg(m.D.spr); // 보스가 보이면 컷인 그림을 미리 받아 둠
   if (!IM[m.D.spr]) { lazyImg(m.D.spr); const [sx, sy] = iso(m.x, m.y); shadow(sx, sy, m.D.boss ? 36 : 24); return; } // 큰 그림 받는 중
   const D = m.D, c = MC[D.spr], [sx, sy0] = iso(m.x, m.y), sy = sy0 + (m.toss ? tossY(m) : (m.fy || 0) * 30) + (m.hangY || 0) - liftZ(m);
-  const a = m.toss ? tossA(m) : m.dead ? Math.max(0, 1 - Math.max(0, m.at - .5) * 1.6) * (m.fl ? Math.max(0, 1 - m.fy * .4) : 1) : 1;
+  const a = m.toss ? tossA(m) : m.dead ? Math.max(0, 1 - Math.max(0, m.at - .5) * 1.6) * (m.fl ? Math.max(0, 1 - m.fy * .4) : 1) : HFADE.has(m) ? .6 : 1; /* r18: 주인공 앞을 가리는 적은 옅게 */
   if (m.toss) tossFx(m, sx, sy);
   if (!m.fl && !m.hang) shadow(sx, sy0, D.boss ? 36 : D.mini ? 26 : D.fly ? 9 : m.elite ? 14 : 11);
   if (!m.dead && !m.elite && !D.boss && !D.mini) { const rw = D.sz ? 20 : 14; x.strokeStyle = m.st === 'idle' ? 'rgba(40,24,20,.22)' : 'rgba(200,70,50,.32)'; x.lineWidth = 1.2; /* 12/7: 적 발밑은 옅게, 진한 빨강은 '곧 터짐' 경고만 */ x.beginPath(); x.ellipse(sx, sy0, rw, rw * .5, 0, 0, TAU); x.stroke(); } // 적 발밑 붉은 고리: 풀·바위 사이에서도 적이 바로 보이게(쫓아오면 진하게)

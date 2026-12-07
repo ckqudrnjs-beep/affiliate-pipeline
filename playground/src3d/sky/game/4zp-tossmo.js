@@ -14,20 +14,54 @@ function tmoStart(m, d, best) { const P = G.P, wv = m.wvK && G.t - (m.wvKt || -9
   m.tcol = wv && WVC[wv] ? WVC[wv].c : (CLASSES[P.cls] && CLASSES[P.cls].col) || '#dcefff';
   const rec = best > 0 && d > best, on = rec || d >= 100 || TOSS.n >= 3; if (!on || !rec && d <= (TMO.d || 0) && tossMo()) { if (tossMo() && TMO.hud) { m.mo = 1; /* 같이 날아가는 적도 크게·굵은 꼬리 */ const st = TOSS.hud && TOSS.hud.stk; TOSS.hud = TMO.hud; if (st) TMO.hud.stk = st; TOSS.cam = TMO.m; } return false; } /* 큰 장면 중 더 작은 날리기: 장면·도장은 그대로(연속 수만 더함) */
   TMO.m = m; TMO.d = d; TMO.hud = TOSS.hud; TMO.t0 = performance.now(); TMO.rec = rec; m.mo = 1; tdrLoad(); TMO.rk = tdrRank(d);
-  TMO.bn = rec ? { s: TMO.rk ? `${d}m 새 기록 · 오늘 ${TMO.rk}위` : `${d}m 새 기록!`, t: 0, t0: performance.now(), m } : null; if (rec && TOSS.hud) TOSS.hud.sub = ''; /* '새 기록'은 띠가 말함(도장에는 다음 목표) */
+  const bnOk = rec && performance.now() - (TMO.bnAt || -1e9) > 4000; /* r18 '기록 띠가 오래 남음·띠가 흔한 줄 모양': 진짜 기록일 때만, 한 연속에 한 번, 1.6초 */
+  TMO.bn = bnOk ? { d, rk: TMO.rk, t0: performance.now(), m } : null; if (bnOk && TOSS.hud) TOSS.hud.sub = ''; /* '새 기록'은 띠가 말함(도장에는 다음 목표) */
   G.hitstop = Math.max(G.hitstop, .075); /* 멈춤도 느린 시간(0.3배)으로 줄어들어 실제로는 약 0.25초 */ G.slowT = Math.max(G.slowT || 0, 1.05); G.slowK = .3; G.shake = Math.max(G.shake, 8); TOSS.big = true;
   noise(.35, .3, 220, .5); tone(110, .5, 'sine', .14, 55);
   if (rec || d >= 150) PCARD.want = { m, d, c: TOSS.hud ? TOSS.hud.c : '#ffd166', cls: CLASSES[P.cls].name, by: wv && WVC[wv] ? WVC[wv].n : m.tossSk || '', rk: TMO.rk, rec, day: kstDay() };
   return true; }
 // 기록 띠: 숫자가 다 세어진 순간 위쪽 가운데에 쾅
-const tmoHide = () => { if (TMO.bn && performance.now() - TMO.bn.t0 > 10000) TMO.bn = null; return tossMo() || !!TMO.bn; }; /* 안내·할 일 줄을 숨기는 동안(기록 띠가 끝날 때까지) */
+const tmoHide = () => { if (TMO.bn && performance.now() - TMO.bn.t0 > 6000) TMO.bn = null; return tossMo() || !!TMO.bn; }; /* 안내·할 일 줄을 숨기는 동안(기록 띠가 끝날 때까지) */
 function tmoBanner(cw, ch) { const B = TMO.bn; if (!B) return; const m = B.m; if (m.toss && m.at < tossCE(m) && G.mobs.includes(m)) return;
-  B.t += 1 / 60; const k = B.t; if (k > 1.8) { TMO.bn = null; return; } const S = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), y = Math.max(ch * .25, (TOUCH.on ? 62 : 54) * S + 34),
-    sc = k < .12 ? 1.6 - k / .12 * .6 : 1, a = Math.min(1, (1.8 - k) * 4), bw = Math.min(cw * .9, 560 * S), bh = 50 * S;
-  x.save(); x.globalAlpha = a; const g = x.createLinearGradient(cw / 2 - bw / 2, 0, cw / 2 + bw / 2, 0); g.addColorStop(0, 'rgba(30,18,50,0)'); g.addColorStop(.18, 'rgba(30,18,50,.78)'); g.addColorStop(.82, 'rgba(30,18,50,.78)'); g.addColorStop(1, 'rgba(30,18,50,0)');
-  x.fillStyle = g; x.fillRect(cw / 2 - bw / 2, y - bh / 2, bw, bh); x.fillStyle = '#ffd166'; x.fillRect(cw / 2 - bw * .32, y - bh / 2, bw * .64, 2); x.fillRect(cw / 2 - bw * .32, y + bh / 2 - 2, bw * .64, 2);
-  x.translate(cw / 2, y); x.scale(sc, sc); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = `900 ${Math.round(30 * S)}px system-ui`; x.lineWidth = 6; x.strokeStyle = 'rgba(25,14,40,.95)';
-  x.strokeText(`★ ${B.s} ★`, 0, 1); x.fillStyle = '#ffd166'; x.fillText(`★ ${B.s} ★`, 0, 1); x.restore(); }
+  const now = performance.now(); if (!B.s0) { B.s0 = now; TMO.bnAt = now; } const k = (now - B.s0) / 1000, D = 1.6; if (k > D) { TMO.bn = null; return; } /* 실제 시간 1.6초(프레임 수로 세면 느린 기기에서 오래 남음) */
+  const S = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), [, hy] = heroScr(cw, ch); let y = Math.max(ch * .25, (TOUCH.on ? 62 : 54) * S + 44); if (hy > y - 40 * S && hy - 100 * S < y + 50 * S) y = Math.min(ch * .64, hy + 52 * S); /* 주인공을 가리면 주인공 아래로 */ const bw = Math.min(cw * .62, 400 * S), bh = 58 * S, sc = k < .14 ? 1.45 - k / .14 * .45 : k > D - .12 ? 1 - (k - D + .12) / .12 * .4 : 1, a = Math.min(1, (D - k) * 10); /* 끝은 0.1초 만에 줄며 사라짐(옅은 띠가 남지 않게) */
+  x.save(); x.globalAlpha = a; x.translate(cw / 2, y); x.scale(sc, sc); x.lineJoin = 'round';
+  { const la = lightW(0, 0, bw, .5 * (1 - k / D)); if (la > .02) { const g = x.createRadialGradient(0, 0, 0, 0, 0, bw * .6); g.addColorStop(0, 'rgba(255,220,120,.9)'); g.addColorStop(1, 'rgba(255,220,120,0)'); x.globalCompositeOperation = 'lighter'; x.globalAlpha = la * a; x.fillStyle = g; x.fillRect(-bw * .6, -bw * .6, bw * 1.2, bw * 1.2); x.globalCompositeOperation = 'source-over'; x.globalAlpha = a; } }
+  x.fillStyle = '#b8741a'; for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(sd * bw * .42, -bh * .3); x.lineTo(sd * (bw * .5 + 28 * S), -bh * .3); x.lineTo(sd * (bw * .5 + 15 * S), bh * .06); x.lineTo(sd * (bw * .5 + 28 * S), bh * .42); x.lineTo(sd * bw * .42, bh * .42); x.closePath(); x.fill(); } /* 리본 꼬리 */
+  x.fillStyle = '#fff6dc'; rr(-bw / 2, -bh / 2, bw, bh, 12 * S); x.fill(); x.lineWidth = 3 * S; x.strokeStyle = '#e0a030'; x.stroke(); x.lineWidth = 1.2 * S; x.strokeStyle = 'rgba(224,160,48,.6)'; rr(-bw / 2 + 5 * S, -bh / 2 + 5 * S, bw - 10 * S, bh - 10 * S, 8 * S); x.stroke();
+  x.textBaseline = 'middle'; x.textAlign = 'center'; const tag = '새 기록!'; x.font = `900 ${Math.round(14 * S)}px system-ui`; const tw = x.measureText(tag).width + 24 * S; x.fillStyle = '#ff4f7a'; rr(-tw / 2, -bh / 2 - 14 * S, tw, 25 * S, 12.5 * S); x.fill(); x.lineWidth = 2 * S; x.strokeStyle = '#ffffff'; x.stroke(); x.fillStyle = '#ffffff'; x.fillText(tag, 0, -bh / 2 - 1.5 * S);
+  const ns = `${B.d}m`, rs = B.rk ? `오늘 ${B.rk}위` : '', NF = `900 ${Math.round(36 * S)}px system-ui`, RF = `800 ${Math.round(15 * S)}px system-ui`; x.font = NF; const nw = x.measureText(ns).width; x.font = RF; const rw = rs ? x.measureText(rs).width + 20 * S : 0, gap = rs ? 12 * S : 0, x0 = -(nw + gap + rw) / 2, ty = 7 * S;
+  x.textAlign = 'left'; x.font = NF; x.lineWidth = 7 * S; x.strokeStyle = '#3a2410'; x.strokeText(ns, x0, ty); x.fillStyle = '#ffc23a'; x.fillText(ns, x0, ty);
+  if (rs) { const rx = x0 + nw + gap; x.fillStyle = '#3a2410'; rr(rx, ty - 13 * S, rw, 26 * S, 13 * S); x.fill(); x.font = RF; x.fillStyle = '#ffd166'; x.fillText(rs, rx + 10 * S, ty + 1); }
+  for (let i = 0; i < 6; i++) { const an = i / 6 * TAU + k * 1.4 + .3, r = (5 + (i % 2) * 3) * S, px = Math.cos(an) * (bw * .5 + 6 * S), py = Math.sin(an) * (bh * .5 + 12 * S); x.fillStyle = '#fff1b0'; x.strokeStyle = '#b8741a'; x.lineWidth = 1.5; x.beginPath(); for (let j = 0; j < 8; j++) { const rr2 = j % 2 ? r * .3 : r; x.lineTo(px + Math.cos(j / 8 * TAU + k * 3) * rr2, py + Math.sin(j / 8 * TAU + k * 3) * rr2); } x.closePath(); x.fill(); x.stroke(); } /* 반짝이 */
+  x.restore(); }
+/* r18 큰 장면 거리 숫자: 작은 짙은 알약 대신 엽서처럼 큰 숫자(거리 색 + 짙은 굵은 테두리 + 'm' 작게 + 위에 '섬 밖으로 날리기'). 화면 좌표로 그려 화면 안·위 메뉴·보스 띠·아래 단추를 피함 */
+function tossNumBig(m, sx, sy, sc, n, pop) { const M = x.getTransform(), dp = lay.dpr, cw = lay.cw, ch = lay.ch, Zs = M.a / dp, ex = (M.a * sx + M.e) / dp, ey = (M.d * (sy - 22 * sc) + M.f) / dp, touch = TOUCH.on;
+  const F = Math.round((touch ? 46 : 64) * pop), d = m.tossD, col = d >= 200 ? '#ff8ad8' : d >= 140 ? '#ffd166' : d >= 80 ? '#7fd1ff' : '#e8f4ff', ns = String(n), sub = '섬 밖으로 날리기';
+  x.save(); x.setTransform(dp, 0, 0, dp, 0, 0); x.lineJoin = 'round'; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  x.font = `900 ${F}px system-ui`; const wn = x.measureText(ns).width; x.font = `900 ${Math.round(F * .55)}px system-ui`; const wu = x.measureText('m').width, W = wn + wu + 4, r = 26 * sc * Zs;
+  let side = ex + r + 12 + W < cw - 16 ? 1 : -1, X0 = side > 0 ? ex + r + 12 : ex - r - 12 - W; X0 = clamp(X0, 12, cw - 16 - W);
+  const top = Math.max(ch * .075 + 50, G.bossBandR ? G.bossBandR[1] + 6 : 0) + F * .95, bot = ch - (touch ? 104 : 118); let Y = clamp(ey + F * .35, top, Math.max(top, bot)); /* 글자 밑줄 기준 */
+  const T2 = (s, X, Y, f, lw, c) => { x.font = f; x.lineWidth = lw; x.strokeStyle = 'rgba(18,12,34,.92)'; x.strokeText(s, X, Y); x.fillStyle = c; x.fillText(s, X, Y); };
+  x.globalAlpha = .45; x.fillStyle = '#120c22'; x.font = `900 ${F}px system-ui`; x.fillText(ns, X0 + 2, Y + 5); x.globalAlpha = 1; /* 그늘 */
+  T2(ns, X0, Y, `900 ${F}px system-ui`, F * .17, col); T2('m', X0 + wn + 4, Y, `900 ${Math.round(F * .55)}px system-ui`, F * .12, col);
+  T2(sub, X0 + 2, Y - F * .86, `800 ${Math.round(F * .26)}px system-ui`, 4, '#cfe8ff'); x.restore(); }
+/* r18 구름 물보라 고리: 떨어진 자리에서 구름 덩이들이 둥글게 퍼짐(아래 짙은 그늘 덩이 + 위 흰 덩이) */
+function tossCloudRing(T, L2, col) { const k = Math.min(1, T.st / L2), R = 36 + Math.sqrt(k) * 250, al = Math.max(0, 1 - k * 1.05), N = 20; if (al <= 0) return; x.save();
+  for (let ps = 0; ps < 2; ps++) { x.fillStyle = ps ? '#ffffff' : 'rgba(110,140,185,.85)'; x.globalAlpha = al * (ps ? .95 : .7); for (let i = 0; i < N; i++) { const a = i / N * TAU + k * .4, r = (14 + (i * 7 % 3) * 6) * (1 + k * 1.3), px = T.px + Math.cos(a) * R, py = T.py + Math.sin(a) * R * .34; x.beginPath(); x.arc(px, py + (ps ? 0 : 5), r, 0, TAU); x.fill(); } }
+  x.globalAlpha = al * .9; x.strokeStyle = col; x.lineWidth = 4; x.beginPath(); x.ellipse(T.px, T.py, R * .82, R * .28, 0, 0, TAU); x.stroke(); x.restore(); }
+/* r18 '연속 날리기를 따로 한 박자로': 주인공 옆에 '×N' — 날릴 때마다 구름 패가 한 장씩 쌓이고 숫자가 커짐(2.4초 뒤 사라짐). 줄줄이(날아가는 적이 다른 적을 밀어 떨어뜨림)면 이름이 바뀜 */
+/* 주인공 발 화면 위치(흔들림 빼고) */
+function heroScr(cw, ch) { const Z = lay.Z * camZ(), [cx, cy] = iso(G.cam[0], G.cam[1]), [hx0, hy0] = iso(G.P.x, G.P.y); return [cw / 2 + (hx0 - cx) * Z, ch / 2 + (hy0 - cy) * Z - 30 * Z]; }
+function tchDraw(cw, ch) { const C = TOSS.ch; if (!C || !G || PANEL) return; const now = performance.now(), k = (now - C.t0) / 1000; if (k > 2.4 || C.n < 2) { TOSS.ch = null; return; }
+  const S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.2), [hx, hy] = heroScr(cw, ch);
+  const n = C.n, col = n >= 5 ? '#ff8ad8' : n >= 3 ? '#ffd166' : '#bfe8ff', FS = Math.round((30 + Math.min(n, 8) * 4) * S), pop = k < .15 ? 1.55 - k / .15 * .55 : 1, a = Math.min(1, (2.4 - k) * 5), lab = C.chain ? '줄줄이 날리기' : '연속 날리기';
+  const X = clamp(hx - 64 * S, 70 * S + 12, cw - 90 * S), Y = clamp(hy - 92 * S, ch * .2 + FS, ch * .66); /* 주인공 왼쪽 위(화면 안) */
+  x.save(); x.globalAlpha = a; x.translate(X, Y); x.lineJoin = 'round';
+  const nc = Math.min(n, 8), cwd = 46 * S, chh = 12 * S; for (let i = 0; i < nc; i++) { const top = i === nc - 1, dy = -i * 7 * S - (top ? (1 - Math.min(1, k / .15)) * 22 * S : 0); x.fillStyle = 'rgba(18,12,34,.85)'; rr(-cwd / 2 - 2, 18 * S + dy - 2, cwd + 4, chh + 4, chh / 2 + 2); x.fill(); x.fillStyle = i % 2 ? '#ffffff' : col; rr(-cwd / 2, 18 * S + dy, cwd, chh, chh / 2); x.fill(); } /* 쌓이는 구름 패 */
+  const ty = 18 * S - (nc - 1) * 7 * S - 8 * S; x.save(); x.translate(0, ty); x.scale(pop, pop); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.font = `900 ${FS}px system-ui`; x.lineWidth = FS * .17; x.strokeStyle = 'rgba(18,12,34,.92)'; x.strokeText(`×${n}`, 0, 0); x.fillStyle = col; x.fillText(`×${n}`, 0, 0);
+  x.font = `800 ${Math.round(12 * S)}px system-ui`; x.lineWidth = 4; x.strokeText(lab, 0, -FS * .86); x.fillStyle = '#ffffff'; x.fillText(lab, 0, -FS * .86); x.restore(); x.restore(); }
 // 큰 장면 동안 위아래 영화 띠(화면 글씨 밑에 깔림 · 엽서에는 안 찍힘)
 function tmoBars() { const on = tossMo() && !PANEL; TMO.bar = clamp((TMO.bar || 0) + (on ? 1 : -1) / 60 * 5, 0, 1); if (!TMO.bar) return; const { cw, ch } = lay, h = ch * .075 * (1 - (1 - TMO.bar) ** 2);
   x.fillStyle = 'rgba(12,8,22,.82)'; x.fillRect(0, 0, cw, h); x.fillRect(0, ch - h, cw, h); }
@@ -94,6 +128,6 @@ addEventListener('keydown', e => { if (e.code !== 'KeyP' || e.repeat || !G || PA
 { const f = funHud; funHud = function () { if (tmoHide()) return; return f.apply(this, arguments); }; }
 { const f = ribbons; ribbons = function () { if (tmoHide()) return; return f.apply(this, arguments); }; }
 { const f = goalArrow; goalArrow = function () { if (tmoHide()) return; return f.apply(this, arguments); }; }
-{ const f = hudTarget; hudTarget = function () { if (tossMo()) return null; return f.apply(this, arguments); }; } /* 위쪽 적 이름 띠가 날아가는 적을 가리지 않게 */
+{ const f = hudTarget; hudTarget = function () { if (tossMo() || TMO.bn) return null; return f.apply(this, arguments); }; } /* 위쪽 적 이름 띠가 날아가는 적을 가리지 않게 */
 { const f = lootArrow; lootArrow = function () { if (tmoHide()) return; return f.apply(this, arguments); }; }
 Object.assign(TOSS, { mo: TMO, pc: PCARD, tdr: TDR, pcMake, pcOpen, pcList, tossMo }); /* 시험용(__sky.toss()) */
