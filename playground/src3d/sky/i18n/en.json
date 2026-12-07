@@ -527,10 +527,10 @@
 "질긴": "Sturdy",
 "바람 먹은": "Wind-fed",
 "맑은": "Clear",
-"날카로운": "Sharp",
-"날랜": "Nimble",
+"날카로운": "Keen",
+"날랜": "Swift",
 "따끔한": "Stinging",
-"묵직한": "Weighty",
+"묵직한": "Heavy",
 "굳센": "Stalwart",
 "재빠른": "Quick",
 "끈질긴": "Tenacious",
@@ -2052,5 +2052,9 @@
 "발밑이 무너져 옆으로 뛰었어요": "The ground gave way, so you leapt aside",
 "바람 탄 한 발": "Wind-borne shot",
 "떠도는 바람: 바람 쪽으로 쏘면 세지고, 적이 더 멀리 날아가요": "Drifting wind: shots fired downwind hit harder, and enemies fly farther",
-"왼쪽 클릭 이동·적을 누르면 공격 · 오른쪽 클릭(또는 Z) 제자리 공격": "Left-click to move or attack an enemy · Right-click (or Z) to attack in place"
+"왼쪽 클릭 이동·적을 누르면 공격 · 오른쪽 클릭(또는 Z) 제자리 공격": "Left-click to move or attack an enemy · Right-click (or Z) to attack in place",
+"피해 +18% · 공격 속도 -12%": "Damage +18% · Attack speed -12%",
+"공격 속도 +15% · 피해 -10%": "Attack speed +15% · Damage -10%",
+"치명타 확률 +6% · 피해 -5%": "Crit chance +6% · Damage -5%",
+"<div class=\"a\">무기 성격 <b>⟨0⟩</b>: ⟨1⟩</div>": "<div class=\"a\">Weapon temper <b>⟨0⟩</b>: ⟨1⟩</div>"
 }

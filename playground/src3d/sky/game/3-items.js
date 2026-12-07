@@ -26,6 +26,7 @@ function makeItem(bid, rar, ilv, o) {
   if (o.set) { it.set = o.set; it.af = []; it.id = false; }
   if (b.s !== 'ring' && b.s !== 'amulet' && b.s !== 'ear' && !o.u && !o.set) { const r = Math.random(); it.st = r < .06 ? 1 : r < .1 ? -1 : 0; }
   if (o.st != null) it.st = o.st;
+  if (b.s === 'weapon' && !o.u && !o.set && Math.random() < .75) it.tp = pick(['h', 'q', 's']); /* 12/7 바이블 #6 무기 성격: 서로 맞바꾸는 성질 */
   if (o.id) it.id = true;
   return it;
 }
@@ -63,10 +64,12 @@ function itemName(it) {
 const itemColor = it => it.g ? (GOODS[it.g].quest ? '#ffe08a' : '#e7e2d4') : RAR[it.r].c;
 function afxText(k, v, cls) { const a = AFXK[k]; let t = a.d.replace('{}', v); const br = BRANCH[cls] || BRANCH.warden; return t.replace('{br0}', br[0]).replace('{br1}', br[1]).replace('{br2}', br[2]); }
 // 장비 하나가 주는 수치 합
+/* 무기 성격: [이름, 피해 배수, 공격 속도 배수, 치명 +%, 설명] */
+const WTP = { h: ['묵직한', 1.18, .88, 0, '피해 +18% · 공격 속도 -12%'], q: ['날랜', .9, 1.15, 0, '공격 속도 +15% · 피해 -10%'], s: ['날카로운', .95, 1, 6, '치명타 확률 +6% · 피해 -5%'] };
 function itemMods(it, out) {
   const b = BASE[it.b], add = (k, v) => { out[k] = (out[k] || 0) + v; };
   const bl = it.st || 0;
-  if (b.dmg) { const e = it.en + bl; out.dmg = b.dmg.map(v => Math.max(1, v + e)); out.wspd = b.spd || 1; }
+  if (b.dmg) { const e = it.en + bl; out.dmg = b.dmg.map(v => Math.max(1, v + e)); out.wspd = b.spd || 1; const T = WTP[it.tp]; if (T) { out.dmg = out.dmg.map(v => Math.max(1, Math.round(v * T[1]))); out.wspd *= T[2]; if (T[3]) add('crit', T[3]); } }
   if (b.ac != null) add('ac', b.ac + (b.s !== 'weapon' && !b.noench ? it.en + bl : 0));
   if (b.blk) add('blk', b.blk);
   if (b.sail) out.sail = b.sail.slice();

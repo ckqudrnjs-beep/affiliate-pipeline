@@ -520,6 +520,7 @@ function makeItem(bid, rar, ilv, o) {
   if (o.set) { it.set = o.set; it.af = []; it.id = false; }
   if (b.s !== 'ring' && b.s !== 'amulet' && b.s !== 'ear' && !o.u && !o.set) { const r = Math.random(); it.st = r < .06 ? 1 : r < .1 ? -1 : 0; }
   if (o.st != null) it.st = o.st;
+  if (b.s === 'weapon' && !o.u && !o.set && Math.random() < .75) it.tp = pick(['h', 'q', 's']); /* 12/7 바이블 #6 무기 성격: 서로 맞바꾸는 성질 */
   if (o.id) it.id = true;
   return it;
 }
@@ -557,10 +558,12 @@ function itemName(it) {
 const itemColor = it => it.g ? (GOODS[it.g].quest ? '#ffe08a' : '#e7e2d4') : RAR[it.r].c;
 function afxText(k, v, cls) { const a = AFXK[k]; let t = a.d.replace('{}', v); const br = BRANCH[cls] || BRANCH.warden; return t.replace('{br0}', br[0]).replace('{br1}', br[1]).replace('{br2}', br[2]); }
 // 장비 하나가 주는 수치 합
+/* 무기 성격: [이름, 피해 배수, 공격 속도 배수, 치명 +%, 설명] */
+const WTP = { h: ['묵직한', 1.18, .88, 0, '피해 +18% · 공격 속도 -12%'], q: ['날랜', .9, 1.15, 0, '공격 속도 +15% · 피해 -10%'], s: ['날카로운', .95, 1, 6, '치명타 확률 +6% · 피해 -5%'] };
 function itemMods(it, out) {
   const b = BASE[it.b], add = (k, v) => { out[k] = (out[k] || 0) + v; };
   const bl = it.st || 0;
-  if (b.dmg) { const e = it.en + bl; out.dmg = b.dmg.map(v => Math.max(1, v + e)); out.wspd = b.spd || 1; }
+  if (b.dmg) { const e = it.en + bl; out.dmg = b.dmg.map(v => Math.max(1, v + e)); out.wspd = b.spd || 1; const T = WTP[it.tp]; if (T) { out.dmg = out.dmg.map(v => Math.max(1, Math.round(v * T[1]))); out.wspd *= T[2]; if (T[3]) add('crit', T[3]); } }
   if (b.ac != null) add('ac', b.ac + (b.s !== 'weapon' && !b.noench ? it.en + bl : 0));
   if (b.blk) add('blk', b.blk);
   if (b.sail) out.sail = b.sail.slice();
@@ -789,7 +792,7 @@ function killMob(m, fell) {
   if (D.boss && !fell) setTimeout(() => fbNudge('boss', m.t + (P.diff || 0)), 2500); if (D.boss && !D.chboss) setTimeout(rkNudge, 4000);
   drops(m, fell);
   if (m.pk) { m.pk.dead++; if (m.pk.dead >= m.pk.mobs.length) { m.pk.clear = G.t; } }
-  funKill(m, fell); pwKill(m); dgStain(m);
+  funKill(m, fell); pwKill(m); dgStain(m); feelKill(m, fell);
 }
 function drops(m, fell) { if (m.sum) return;
   const P = G.P, D = m.D, put = it => { const a = Math.random() * TAU, d = .3 + Math.random() * .6; let x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d; if (!walk(G.Wd, x, y)) { x = P.x + rnd(-.3, .3); y = P.y + rnd(-.3, .3); if (!walk(G.Wd, x, y)) { x = P.x; y = P.y; } } if (it.gold) G.drops.push({ x, y, gold: it.gold, t: 0 }); else G.drops.push({ x, y, it, t: 0 }); };
@@ -3563,6 +3566,23 @@ function isleGround() { if (ISL.wd !== G.Wd || isleOff()) return; const t = G.t;
       x.globalAlpha = al * (1 - Math.abs(sp)); x.strokeStyle = j % 3 ? '#ffffff' : '#bfe8ff'; x.lineWidth = j % 3 ? 3.2 : 4.6; x.shadowColor = 'rgba(120,190,255,.8)'; x.shadowBlur = 6; x.beginPath(); x.moveTo(ax, ay - 4); x.quadraticCurveTo(qx, qy - 10, bx, by - 4); x.stroke(); }
     x.restore(); } }
 
+/* ---------- 손맛 원칙(12/7 바이블 스터디 #3·#4, Vlambeer 「The Art of Screenshake」) ----------
+   #3 흔적: 쓰러진 자리에 눌린 풀 자국과 부스러기가 12초 남는다(최대 40개, 어둠 굴 얼룩과 따로).
+   #4 가끔 터짐: 보통 적의 3분의 1은 쓰러질 때 '펑' 하고 크게 터진다(피해 없음, 보는 맛만). */
+const FEEL = { mk: [] };
+const FEEL_C = ['#6a5038', '#8a6a48', '#5a4a3a', '#a08060', '#4a5a3a'];
+function feelKill(m, fell) { if (fell || !G || !G.Wd) return; const D = m.D, big = D.boss ? 2.2 : D.mini ? 1.6 : m.elite ? 1.3 : 1;
+  const bits = []; for (let i = 0; i < 3 + Math.round(big * 2); i++) { const a = Math.random() * TAU, d = rnd(.15, .55) * big; bits.push([Math.cos(a) * d, Math.sin(a) * d, rnd(2, 4.5) * Math.sqrt(big), pick(FEEL_C), Math.random() * TAU]); }
+  FEEL.mk.push({ x: m.x, y: m.y, t: G.t, r: (.35 + Math.random() * .15) * big, bits, wd: G.Wd }); if (FEEL.mk.length > 40) FEEL.mk.shift();
+  if (!D.boss && !D.mini && Math.random() < .33) { G.fx.push({ k: 'ehit', e: 'phys', x: m.x, y: m.y, z: 12, big: true, t: 0, life: .45 }, { k: 'ring', x: m.x, y: m.y, r: 1.5, t: 0, life: .35, c: '#ffd9a0' });
+    G.shake = Math.max(G.shake, 4); noise(.18, .22, 220, .7);
+    for (let i = 0; i < 10; i++) { const a = Math.random() * TAU, sp = rnd(3, 7); G.parts.push({ k: 'chip', x: m.x, y: m.y, z: 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: rnd(150, 320), t: 0, life: rnd(.6, 1), c: pick(FEEL_C), s: rnd(2.5, 4.5), rot: Math.random() * 6 }); } } }
+function feelGround() { if (!FEEL.mk.length) return; const W = G.Wd; x.save();
+  for (const s of FEEL.mk) { const age = G.t - s.t; if (s.wd !== W || age > 12 || age < 0) continue; const [sx, sy] = iso(s.x, s.y), a = Math.min(1, (12 - age) / 3, age * 6);
+    x.globalAlpha = .32 * a; x.fillStyle = '#3a2c1c'; x.beginPath(); x.ellipse(sx, sy, s.r * 46, s.r * 23, 0, 0, TAU); x.fill();
+    x.globalAlpha = .9 * a; for (const [bx, by, bs, bc, br] of s.bits) { const [px, py] = iso(s.x + bx, s.y + by); x.fillStyle = bc; x.beginPath(); x.moveTo(px + Math.cos(br) * bs, py + Math.sin(br) * bs * .5); x.lineTo(px + Math.cos(br + 2.2) * bs * .8, py + Math.sin(br + 2.2) * bs * .4); x.lineTo(px + Math.cos(br + 4.1) * bs * .9, py + Math.sin(br + 4.1) * bs * .45); x.closePath(); x.fill(); } }
+  x.restore(); FEEL.mk = FEEL.mk.filter(s => G.t - s.t <= 12 && G.t >= s.t); }
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];
@@ -3699,7 +3719,7 @@ function draw() {
     if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(160,220,255,.6)'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
     if (a.k === 'warn') { const [ax, ay] = iso(a.x, a.y), k = a.t / a.life; if (k > .4) { x.fillStyle = `rgba(255,${k > .7 && Math.sin(G.t * 40) > 0 ? 200 : 60},50,${(k - .4) * .8})`; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41 * k, a.r * TH / 2 * 1.41 * k, 0, 0, TAU); x.fill(); } x.strokeStyle = 'rgba(255,120,90,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); }
   }
-  drawClsGround(); funGround(); auraGround(); dgGround(); roleGround(); hzGround(); rodGround(); tbGround(); pwGround(); isleGround();
+  drawClsGround(); funGround(); auraGround(); dgGround(); roleGround(); hzGround(); rodGround(); tbGround(); pwGround(); isleGround(); feelGround();
   for (const f of G.fx) if (f.k === 'crack') { const [ax, ay] = iso(f.x, f.y), al = Math.min(1, (f.life - f.t) * 1.5); x.strokeStyle = `rgba(70,46,24,${.7 * al})`; x.lineWidth = 2.2; x.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3, l = 30 + hsh(i, 4) * 40; x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * l * .5, ay + Math.sin(a) * l * .25 + 3); x.lineTo(ax + Math.cos(a + .2) * l, ay + Math.sin(a + .2) * l * .5); } x.stroke(); x.fillStyle = `rgba(60,40,20,${.35 * al})`; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); }
   for (const w of Wd.wps) { const [ax, ay] = iso(w.x, w.y); x.fillStyle = w.on ? 'rgba(160,230,255,.35)' : 'rgba(255,255,255,.12)'; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); x.strokeStyle = w.on ? '#9fe4ff' : '#d8d2c4'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, 26 + (w.on ? Math.sin(G.t * 3) * 2 : 0), 13, 0, 0, TAU); x.stroke(); }
   // 정렬해서 그리기
@@ -4902,6 +4922,7 @@ function itemCard(it, P, cmp) {
   L.push(`<div class="m">${RAR[it.r].n} · ${SLOTN[b.s === 'ring' ? 'ring1' : b.s]}${b.cls ? ' · ' + CLASSES[b.cls].name + ' 전용' : ''} · ${b.lv}레벨 · 무게 ${weightOf({ ...it, n: 1 })}${it.n > 1 ? ' · ' + it.n + '개 묶음' : ''}</div>`);
   const m = itemMods({ ...it, af: [], hid: null }, {});
   if (m.dmg) L.push(`작은 적 피해 <b>${m.dmg[0]}~${m.dmg[1]}</b> · 큰 적 피해 <b>${m.dmg[2]}~${m.dmg[3]}</b>`);
+  if (WTP[it.tp]) L.push(`<div class="a">무기 성격 <b>${WTP[it.tp][0]}</b>: ${WTP[it.tp][4]}</div>`);
   if (m.ac) L.push(`<div>방어력 <b>${m.ac}</b>${b.blk ? ' · 막기 ' + b.blk + '%' : ''}</div>`);
   if (b.sail) L.push(`<div>활공 ${b.sail[0]}칸 · 다시 쓰기 ${b.sail[1]}초</div>`);
   for (const k in b.fix || {}) L.push(`<div class="a">${afxText(k, b.fix[k], P.cls)}</div>`);
