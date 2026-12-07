@@ -6190,6 +6190,154 @@ function tvFlush() { const R = []; for (const e of TVQ) { const a = e[2]; if (!a
 { for (const k of ['tossTag', 'tossNumBig']) { const f = k === 'tossTag' ? tossTag : tossNumBig, g = function () { const a = arguments, t = this; if (TVQ.length < 64) TVQ.push([x.getTransform(), () => f.apply(t, a), k === 'tossTag' ? a : null]); };
     if (k === 'tossTag') tossTag = g; else tossNumBig = g; } }
 
+/* ---------- r25b PC 가방·스킬 창 (스팀 r24 '가방·스킬 창이 휴대폰 옮긴 꼴') ----------
+   마우스 PC(터치 아님, 너비 1000·높이 561 이상)에서만:
+   (1) 가방 칸을 든 물건 수에 맞춰(한 줄 더 · 최소 두 줄) 빈 칸 벽을 없애고, 빈 자리에 '지금 능력'을 왼쪽 아래로 옮김
+   (2) 칸에 마우스를 올리면 물건 카드 + 지금 낀 것과 나란히 비교(▲ 줄 포함)가 커서 옆에 뜸
+   (3) 스킬 창: 스킬·트리 칸·궁극에 마우스를 올리면 그 설명 카드가 뜸
+   휴대폰 창(.sk-fit 한 화면)은 그대로. 떠 있는 카드는 창 안(.sk-pn)에 붙여 다시 그릴 때 함께 지워짐. */
+const pcpOn = () => !isTouch() && innerWidth >= 1000 && innerHeight >= 561;
+const PCP_CSS = '.sk-pn .pctip{position:fixed;z-index:20;pointer-events:none;transform-origin:0 0;background:#2a2018;border:2px solid #c8a060;border-radius:10px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:6px;max-width:640px;color:#f3ead2}'
+  + '.sk-pn .pctip .pcr{display:flex;gap:8px;align-items:flex-start}.sk-pn .pctip .pcr>div{width:290px}.sk-pn .pctip .pcr>div>.m{font-size:12px;color:#d8c29a;margin:0 0 3px 2px}'
+  + '.sk-pn .pctip .sk-card{font-size:13px;line-height:1.45;margin:0;max-height:none;overflow:visible;height:auto}.sk-pn .pctip.sk1 .sk-card{border:0;background:none;box-shadow:none;padding:2px 4px}.sk-pn .pctip .sk-card .n{font-size:15px}.sk-pn .pctip .pcv{font-size:13px;padding:2px 4px}.sk-pn .pctip .pcv b.g{color:#7be08a}.sk-pn .pctip .pcv b.bd{color:#ff8a7a}'
+  + '.sk-pn .pctip .rs{display:grid;grid-template-columns:auto 1fr auto;gap:1px 12px;font-size:12.5px;padding:2px 4px}.sk-pn .pctip .rs .r{display:contents}.sk-pn .pctip .rs .g{color:#7be08a;font-weight:800}.sk-pn .pctip .rs .bd{color:#ff8a7a;font-weight:800}.sk-pn .pctip .rs .v{color:#e8dcc0}'
+  + '.sk-pn .pctip.sk1 .sk-card{width:330px}.sk-pn .pcst h4{margin:8px 0 3px}.sk-pn .pcst .sk-eqs{grid-template-columns:1fr 1fr;font-size:13px;margin:0}.sk-pn .pcst .sk-eqs .r:first-child{display:none}.sk-pn .pcbn{font-size:12px;color:#a8906a;font-weight:600}'
+  + '.sk-pn .sk-card .st{position:static;text-align:left;text-shadow:none;padding:0;margin:2px 0;font-size:11.5px}'; /* 영어 페이지의 .st 규칙(화면 아래 글씨)이 장비 이야기 줄을 카드 밖 아래로 끌어내던 것 */
+function pcpCss() { let st = document.getElementById('sk-pcp-css'); if (!st) { st = document.createElement('style'); st.id = 'sk-pcp-css'; st.textContent = PCP_CSS; } if (document.head.lastElementChild !== st) document.head.appendChild(st);
+  if (!document.getElementById('sk-eqv-css')) { const s2 = document.createElement('style'); s2.id = 'sk-eqv-css'; s2.textContent = EQVCSS; document.head.appendChild(s2); } }
+/* (1) 가방 칸 줄이기 + 능력표 왼쪽 아래 */
+function pcpBag() { const P = G.P, gr = panel.querySelector('.sk-fit .sk-grid'); if (!gr) return; const cs = [...gr.children], cols = Math.max(1, getComputedStyle(gr).gridTemplateColumns.split(' ').length);
+  const keep = Math.min(cs.length, Math.max(cols * 2, Math.ceil((P.inv.length + 1) / cols) * cols)); for (const c of cs.slice(keep)) c.remove();
+  const h4 = gr.previousElementSibling; if (h4 && h4.tagName === 'H4' && !h4.querySelector('.pcbn')) h4.insertAdjacentHTML('beforeend', ` <span class="pcbn">${P.inv.length}/${INV_MAX}칸</span>`);
+  if (SEL || SALV || SHOP) return; const L = panel.querySelector('.sk-fit>.sk-two>div:first-child'), R = panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)'); if (!L || !R) return;
+  const z = R.querySelector('.zust'); if (z) z.remove(); const d = document.createElement('div'); d.className = 'pcst'; d.innerHTML = uiFix(`<h4>지금 능력</h4>${eqvSheet(gearBase(P), null)}`); L.appendChild(d);
+  if (L.scrollHeight - L.clientHeight > 2) d.remove(); const hp = R.querySelector('p.m'); if (hp) hp.innerHTML = uiFix('마우스를 올리면 지금 낀 것과 나란히 비교해요. 클릭하면 고르기, 두 번 클릭하면 빈 칸에 바로 껴요.'); }
+/* (2)(3) 떠 있는 카드 */
+let PCT = null;
+function pcpTipEl() { if (PCT && PCT.parentNode === panel) return PCT; PCT = document.createElement('div'); PCT.className = 'pctip'; PCT.hidden = true; panel.appendChild(PCT); return PCT; }
+function pcpHide() { if (PCT) PCT.hidden = true; }
+function pcpItemTip(k) { const P = G.P, it = k[0] === 'i' ? P.inv[+k.slice(1)] : k[0] === 'e' ? P.eq[k.slice(1)] : null; if (!it) return '';
+  if (it.g || k[0] === 'e') return `<div class="pcr sk1"><div>${itemCard(it, P)}</div></div>`;
+  const cur = canWear(P, it) ? null : P.eq[slotFor(P, it)]; let top = '';
+  const gc = gearCmpHtml(P, it, k); if (gc) { const t = document.createElement('div'); t.innerHTML = gc; const v = t.querySelector('.vs>b'), rs = t.querySelector('.rs'); top = (v ? `<div class="pcv">${v.outerHTML}</div>` : '') + (rs ? rs.outerHTML : ''); }
+  return top + `<div class="pcr"><div><div class="m">이것</div>${itemCard(it, P)}</div>${cur ? `<div><div class="m">지금 낀 것</div>${itemCard(cur, P)}</div>` : ''}</div>`; }
+function pcpSkTip(P, el) { if (el.dataset.tn) return tCard(P, el.dataset.tn).split('</div>')[0] + '</div>';
+  if (el.classList.contains('sk-ult')) { const U = ULT[P.cls]; return `<div class="sk-card"><b style="font-size:15px">${U.name}</b> <small>· ${U.cd}초</small><br>${esc(U.desc)}</div>`; }
+  const s = skFind(P, el.dataset.sk); if (!s) return ''; const lv = P.sk[s.id] || 0, fk = P.fork[s.id], F2 = fork2Of(s), f2 = P.fork2 && P.fork2[s.id];
+  return `<div class="sk-card"><b style="font-size:15px">${s.name}</b> ${lv}/${SK_MAX}${P.lv < s.req ? ' · ' + lvT(s.req) + '부터' : ''}<br>${esc(s.desc)}<br>속성 ${elTag(P, s)}${WVT[s.id] ? ' · 바람 성질 <b style="color:#3a7fa8">' + WVN[WVT[s.id]] + '</b>' : ''} · <small style="color:#8a7458">바람 ${s.cost} · 다시 쓰기 ${s.cd}초</small>${synText(P, s)}`
+    + (fk != null && s.fork[fk] ? `<br>갈래 <b>${s.fork[fk][0]}</b> — ${esc(s.fork[fk][1])}` : `<br><small style="color:#8a7458">${lv >= 5 ? '클릭해서 갈래를 고를 수 있어요' : '5레벨에 갈래를 골라요'}</small>`)
+    + (f2 != null && F2[f2] ? `<br>두 번째 갈래 <b>${F2[f2][0]}</b> — ${esc(F2[f2][1])}` : '') + '</div>'; }
+function pcpMove(e) { if (!pcpOn() || !G || !G.P || !(PANEL === 'inv' || PANEL === 'skill' || PANEL === 'char')) return pcpHide();
+  const t = e.target.closest && e.target.closest(PANEL === 'skill' ? '.sk-s[data-sk],.sk-tn[data-tn],.sk-ult' : '.sk-c[data-c]'); if (!t || t.closest('.pctip')) return pcpHide();
+  const key = t.dataset.c || t.dataset.tn || t.dataset.sk || 'ult', T = pcpTipEl();
+  if (T.dataset.k !== key || T.hidden) { const h = PANEL === 'skill' ? pcpSkTip(G.P, t) : pcpItemTip(key); if (!h) return pcpHide(); T.dataset.k = key; T.className = 'pctip' + (PANEL === 'skill' ? ' sk1' : ''); T.innerHTML = uiFix(h); T.hidden = false; }
+  const bx = panel.querySelector('.sk-bx'), z0 = bx ? parseFloat(getComputedStyle(bx).zoom) || 1 : 1, z = Math.min(z0, (innerHeight - 16) / (T.offsetHeight || 1), (innerWidth - 16) / (T.offsetWidth || 1)); T.style.transform = `scale(${z})`; /* 낮은 화면(1280×720)에서 비교 카드가 화면보다 길면 줄여서 다 보이게 */
+  const w = T.offsetWidth * z, hh = T.offsetHeight * z, r = t.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  const RC = PANEL === 'inv' && panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)'); let lx = Math.max(r.right + 12, RC ? RC.getBoundingClientRect().left - 20 : 0); /* 가방: 오른쪽 칸 위에 띄워 가방 칸을 덜 가림 */ if (lx + w > W - 8) lx = r.left - 12 - w; if (lx < 8) lx = Math.max(8, Math.min(W - w - 8, e.clientX + 16));
+  let ty = r.top; if (ty + hh > H - 8) ty = Math.max(8, H - 8 - hh); T.style.left = Math.round(lx) + 'px'; T.style.top = Math.round(ty) + 'px'; }
+{ const f = render; render = function () { PCT = null; const r = f.apply(this, arguments);
+    try { pcpCss(); if (pcpOn() && G && G.P) { if (PANEL === 'inv') pcpBag();
+        if (!panel.dataset.pcp) { panel.dataset.pcp = 1; panel.addEventListener('mousemove', pcpMove); panel.addEventListener('mouseleave', pcpHide); panel.addEventListener('mousedown', pcpHide); } } } catch (e) { console.warn(e); }
+    return r; }; }
+
+/* ---------- r25b 날림 옵션·날림 전해진 장비 (스팀 r24 '전리품 5.5: 장비가 그냥 숫자 올리기, 쫓을 것이 없다') ----------
+   날리기(섬 밖으로 날려 보내기)를 더 세게 만드는 옵션 7종(이름난 장비에 12%로 하나, 힘 옵션처럼 ✦ 대신 ☁)과
+   날림 전해진 장비 3종(전해진 장비가 나올 때 12레벨부터 20%로 이 셋 가운데 하나, 바탕은 그 레벨에 맞는 부위 장비).
+   수치(옵션 = [최소, 최대], 고정값 굴림 · 아이템 레벨 보정 없음):
+   qchain 날린 적에 부딪친 적도 날아감, 부딪는 범위 +40~80%(기본 0.95칸) · qgust 날린 자리에 2.5초 소용돌이, 4~7칸 안 전리품·금화를 나에게 끌어옴
+   qair 떠 있거나 섬 끝으로 밀려 가는 적에게 치명타 +12~25% · qwind 날린 10m마다 바람 +1~3(한 번에 최대 바람의 25%)
+   qstk 연속 날리기 이어지는 시간 +2~4초(기본 4초) · qcd 날릴 때마다 모든 스킬 다시 쓰기 -0.4~0.8초 · qheal 날릴 때마다 생명력 2~4%
+   (qwind·qcd·qheal은 20m 넘게 날린 것만: 연속 날리기와 같은 기준)
+   전해진 셋: 벼랑 끝 깃발(망토: 100m 넘게 날리면 둘레 5칸 적이 1.2초 떠오름) · 구름 그물 허리띠(소용돌이가 둘레 적도 섬 끝 쪽으로 끌어당김)
+   · 하늘 던지기 장갑(떠 있거나 밀려 가는 적에게는 치명타가 늘 터짐).
+   비교(▲)·점수: gearRate에 날림 몫을 곱함(옵션 하나 최대치 +3%, 전해진 효과 +6%) · ▲ 글씨 앞에 '☁ 짧은 이름'.
+   '오늘 기록 두 배' 같은 순위 부풀리기는 넣지 않음(순위가 장비 운으로 갈리지 않게). */
+const TQ_AF = [
+  { k: 'qchain', d: '날린 적에 부딪친 적도 줄줄이 날아가요(부딪는 범위 +{}%)', s: '줄줄이 날리기', ws: 'W', v: [40, 80] },
+  { k: 'qgust', d: '날린 자리에 소용돌이가 남아 {}칸 안 전리품·금화를 끌어와요', s: '전리품 끌기', ws: 'AJ', v: [4, 7] },
+  { k: 'qair', d: '떠 있거나 밀려 가는 적에게 치명타 +{}%', s: '공중 치명타', ws: 'WJ', v: [12, 25] },
+  { k: 'qwind', d: '날린 10m마다 바람 +{}', s: '날린 만큼 바람', ws: 'AJ', v: [1, 3] },
+  { k: 'qstk', d: '연속 날리기가 이어지는 시간 +{}초', s: '긴 연속 날리기', ws: 'AJ', v: [2, 4] },
+  { k: 'qcd', d: '날릴 때마다 스킬 다시 쓰기 -{}초', s: '날리면 다시 쓰기', ws: 'WJ', v: [.4, .8] },
+  { k: 'qheal', d: '날릴 때마다 생명력 {}% 회복', s: '날리면 회복', ws: 'A', v: [2, 4] },
+  { k: 'qlift', d: '100m 넘게 날리면 둘레 5칸 적이 1.2초 떠올라요', s: '날리면 띄우기', lg: 1, v: [1, 1] },
+  { k: 'qdrag', d: '소용돌이가 둘레 적도 섬 끝 쪽으로 끌어당겨요', s: '적도 끌기', lg: 1, v: [1, 1] },
+  { k: 'qsky', d: '떠 있거나 밀려 가는 적에게는 치명타가 늘 터져요', s: '공중 늘 치명타', lg: 1, v: [1, 1] }];
+for (const a of TQ_AF) { a.w = ''; a.pw = 1; a.tq = 1; AFX.push(a); AFXK[a.k] = a; }
+Object.assign(AFXW, { qchain: 1, qgust: 1, qair: 1, qwind: 1, qstk: 1, qcd: 1, qheal: 1, qlift: 1, qdrag: 1, qsky: 1 });
+const TQ_ROLL = TQ_AF.filter(a => !a.lg), TQ_NAMED = .12;
+function tqRoll(ws) { const L = TQ_ROLL.filter(a => a.ws.includes(ws)), a = pick(L.length ? L : TQ_ROLL); return [a.k, a.k === 'qcd' ? Math.round(rnd(a.v[0], a.v[1]) * 10) / 10 : ri(a.v[0], a.v[1])]; }
+const tqOf = it => it && !it.g && it.af ? it.af.filter(a => AFXK[a[0]] && AFXK[a[0]].tq) : [];
+/* 이름난 장비(무작위 옵션)에 12%로 날림 옵션 하나 */
+{ const f = makeItem; makeItem = function (bid, rar, ilv, o) { const it = f.apply(this, arguments); if (rar === 2 && !(o && (o.u || o.set)) && Math.random() < TQ_NAMED) it.af.push(tqRoll(afxSlot(BASE[bid]))); return it; }; }
+
+/* ---- 날림 전해진 장비 3종: 바탕 부위만 정하고, 실제 바탕은 떨어질 때 레벨에 맞는 그 부위 장비 ---- */
+const TQU = {
+  u_tq_edge: { n: '벼랑 끝 깃발', base: 'cloak1', s: 'cloak', story: '끊어진 다리 끝에서 하늘을 향해 펄럭이던 깃발을 망토로 고쳐 지었다. 두르면 등 뒤로 바람이 밀어 준다.', fx: [['qlift', 1], ['qchain', 100], ['qstk', 4], ['tdist', 25]], st: 'hp' },
+  u_tq_net: { n: '구름 그물 허리띠', base: 'belt1', s: 'belt', story: '구름을 건지던 어부의 그물을 꼬아 만든 허리띠. 지나간 자리의 바람까지 끌어모은다.', fx: [['qdrag', 1], ['qgust', 8], ['qwind', 3], ['trng', 30]], st: 'res' },
+  u_tq_hand: { n: '하늘 던지기 장갑', base: 'glove1', s: 'gloves', story: '섬과 섬 사이로 짐을 던져 나르던 짐꾼의 장갑. 공중에 뜬 것은 무엇이든 정확히 잡아챈다.', fx: [['qsky', 1], ['qair', 20], ['qcd', 1], ['tboom', 60]], st: 'ac' } };
+for (const id in TQU) { const U = TQU[id]; UNIQ.push({ id, n: U.n, base: U.base, story: U.story, fx: U.fx, lv: 12, tqu: 1 }); }
+function tqBase(s, ilv) { let b = null; for (const B of BASES) if (B.s === s && !B.cls && B.lv <= ilv + 1 && (!b || B.lv > b.lv)) b = B; return b ? b.id : null; }
+function tqUniq(ilv) { const id = pick(Object.keys(TQU)), U = TQU[id], it = makeItem(tqBase(U.s, ilv) || U.base, 3, Math.max(ilv, 12), { u: id });
+  it.af.push(U.st === 'hp' ? ['hp', Math.round(20 + ilv * 2.5)] : U.st === 'res' ? ['res', Math.round(8 + ilv * .3)] : ['ac', Math.round(3 + ilv * .4)]); return it; }
+/* 전해진 장비 굴림(rollUniq)에 12레벨부터 20%로 끼움. 보통 전해진 목록(rollUniq 안 UNIQ 필터)에서는 빠지게 tqu 표시 */
+{ const f = rollUniq; rollUniq = function (ilv, cls) { if (ilv >= 12 && Math.random() < .2) return tqUniq(ilv); const S = UNIQ.filter(u => u.tqu); for (const u of S) u.gr = 'tq'; try { return f.apply(this, arguments); } finally { for (const u of S) delete u.gr; } }; }
+/* mkUniq(굴지기 보상 등)로 이 셋이 불리면 레벨 맞는 바탕으로 */
+{ const f = mkUniq; mkUniq = function (id, ilv) { return TQU[id] ? tqUniq(ilv) : f.apply(this, arguments); }; }
+
+/* ---- 수치: calc 안 tbCalc 뒤에 P.tq ---- */
+{ const f = tbCalc; tbCalc = function (P, m) { f.apply(this, arguments); const q = P.tq = {}; for (const a of TQ_AF) if (m[a.k]) q[a.k.slice(1)] = Math.min(m[a.k], TQ_CAP[a.k] || 1); }; }
+/* 여러 장비에서 겹쳐도 넘지 않는 상한(줄줄이 150% · 끌기 10칸 · 공중 치명 40% · 바람 5 · 연속 +6초 · 다시 쓰기 1.5초 · 회복 6%) */
+const TQ_CAP = { qchain: 150, qgust: 10, qair: 40, qwind: 5, qstk: 6, qcd: 1.5, qheal: 6 };
+const tq = k => { const P = G && G.P; return P && P.tq ? P.tq[k] || 0 : 0; };
+const tqAir = m => !!(m && (m.liftT > G.t || m.tossT > G.t));
+/* 공중 치명타: rollDmg가 P.crit으로 굴리니 그 순간만 더함 */
+{ const f = rollDmg; rollDmg = function (P, m, mult) { const q = P && P.tq; if (!q || !(q.air || q.sky) || P !== G.P || !tqAir(m)) return f.apply(this, arguments);
+    const c0 = P.crit; P.crit = q.sky ? 100 : c0 + q.air; try { return f.apply(this, arguments); } finally { P.crit = c0; } }; }
+/* 줄줄이: 날아가는 적 둘레 0.95칸 → ×(1+qchain%) */
+{ const f = tossChain; tossChain = function (m, ux, uy) { f.apply(this, arguments); const k = tq('chain'); if (!k) return; const R = .95 * (1 + k / 100);
+    for (const o of G.mobs) { if (o === m || o.dead || o.fl || o.chainT || o.D.big || o.D.boss || o.D.fly || o.tossT > G.t) continue; const d = hyp(o.x - m.x, o.y - m.y); if (d <= .95 || d > R) continue;
+      o.chainT = G.t; knock(o, ux, uy, 6); if (o.tossT > G.t) { G.fx.push({ k: 'ring', x: o.x, y: o.y, r: .9, t: 0, life: .25, c: '#9fe8ff' }); noise(.12, .25, 1400, 1.2); } } }; }
+/* 긴 연속: 4초 창을 늘림(연속 수 계산 전에 마지막 날린 때를 당겨 둠) */
+{ const f = tossKill; tossKill = function (m) { const k = tq('stk'); if (k && TOSS.n && G.t - TOSS.t >= 3.95 && G.t - TOSS.t < 4 + k) TOSS.t = G.t - 3.95; return f.apply(this, arguments); }; }
+/* 날린 뒤: 바람·다시 쓰기·생명력·소용돌이·띄우기 */
+const TQG = [];
+{ const f = tbOnToss; tbOnToss = function (m, d) { f.apply(this, arguments); const P = G.P, q = P.tq; if (!q || P.dead) return;
+    const ok = d >= TOSS_STK_MIN, tag = [];
+    if (ok && q.wind) { const w = Math.min(Math.round(P.mwind * .25), Math.floor(d / 10) * q.wind); if (w > 0) { P.wind = Math.min(P.mwind, P.wind + w); tag.push(`바람 +${w}`); } }
+    if (ok && q.cd) for (const k in P.cds) P.cds[k] = Math.max(0, P.cds[k] - q.cd);
+    if (ok && q.heal) { const h = Math.round(P.mhp * q.heal / 100); P.hp = Math.min(P.mhp, P.hp + h); }
+    if (q.gust) { if (TQG.length > 6) TQG.shift(); TQG.push({ x: m.x, y: m.y, r: q.gust, t: 0, life: 2.5, drag: !!q.drag, ux: m.tossU ? m.tossU[0] : 0, uy: m.tossU ? m.tossU[1] : 0, tk: 0 }); }
+    if (q.lift && d >= 100) { let n = 0; for (const o of G.mobs) if (!o.dead && !o.fl && !o.D.boss && hyp(o.x - P.x, o.y - P.y) < 5) { liftMob(o, 1.2); n++; } if (n) { G.fx.push({ k: 'ring', x: P.x, y: P.y, r: 5, t: 0, life: .45, c: '#bfefff' }); tag.push(`${n}마리 띄움`); } }
+    if (tag.length && TOSS.hud && !TOSS.hud.sub) TOSS.hud.sub = tag.join(' · '); }; }
+function tqTick(dt) { const P = G.P; for (let i = TQG.length - 1; i >= 0; i--) { const g = TQG[i]; g.t += dt; g.tk -= dt; if (g.t > g.life) { TQG.splice(i, 1); continue; }
+    for (const d of G.drops) { if (d.got || hyp(d.x - g.x, d.y - g.y) > g.r) continue; const dx = P.x - d.x, dy = P.y - d.y, l = hyp(dx, dy); if (l < .6) continue; const s = Math.min(l - .5, 7 * dt); d.x += dx / l * s; d.y += dy / l * s; }
+    if (g.drag && g.tk <= 0) { g.tk = .45; for (const o of G.mobs) { if (o.dead || o.fl || o.D.boss || o.D.fly || o.tossT > G.t) continue; const dx = g.x - o.x, dy = g.y - o.y, l = hyp(dx, dy); if (l > 3.5 || l < .4) continue; knock(o, dx / l, dy / l, 1.6); } } } }
+{ const f = tbTick; tbTick = function (dt) { f.apply(this, arguments); if (G && G.P && TQG.length) tqTick(dt); }; }
+/* 소용돌이 그림: 하늘색 고리가 안으로 감겨 듦(더하기 그림 없음) */
+{ const f = tbGround; tbGround = function () { f.apply(this, arguments); for (const g of TQG) { const [sx, sy] = iso(g.x, g.y), a = Math.min(1, g.t * 5, (g.life - g.t) * 2), R = Math.min(g.r, 3) * 32;
+    x.save(); x.lineWidth = 3; for (let i = 0; i < 3; i++) { const k = 1 - ((g.t * 1.2 + i / 3) % 1); x.globalAlpha = .75 * a * (1 - k * .5); x.strokeStyle = i % 2 ? '#e8fbff' : '#6fd8ff'; x.beginPath(); x.ellipse(sx, sy, R * k + 6, (R * k + 6) * .5, G.t * 2 + i, 0, TAU * .7); x.stroke(); } x.restore(); } }; }
+
+/* ---- 보이게: 카드 ☁ 줄, 바닥 이름표 짧은 말, 비교 ▲, 빛기둥 색 ---- */
+const TQM = '☁️', TQC = '#4fb8e8', TQBEAM = '#6fe6ff', tqName = it => it && it.u && TQU[it.u];
+function tqShort(it) { const L = tqOf(it); if (!L.length) return ''; const lg = L.find(a => AFXK[a[0]].lg); return TQM + ' ' + AFXK[(lg || L[0])[0]].s; }
+{ const f = itemCard; itemCard = function (it, P) { let h = f.apply(this, arguments); if (!it || it.g || !it.id) return h;
+    for (const [k, v] of tqOf(it)) { const t = afxText(k, v, P.cls); h = h.replace(`<div class="a" style="color:#e0a020">✦ ${t}</div>`, `<div class="a tqa" style="color:${AFXK[k].lg ? '#ff7a3a' : TQC};font-weight:700">${AFXK[k].lg ? '✸' : TQM} ${t}</div>`); }
+    return h; }; }
+{ const f = bestAfx; bestAfx = function (it, cls, skip, noPw) { const L = it && it.id ? tqOf(it).filter(a => !(skip && skip.includes(a[0]))) : []; return L.length ? TQM + ' ' + AFXK[(L.find(a => AFXK[a[0]].lg) || L[0])[0]].s : f.apply(this, arguments); }; }
+/* 날림 점수: 옵션 하나 최대치 = +3%, 전해진 효과 = +6% (공격 점수에 곱함) */
+function tqVal(Q) { const q = Q && Q.tq; if (!q) return 0; let v = 0; for (const a of TQ_AF) { const n = q[a.k.slice(1)]; if (n) v += a.lg ? .06 : .03 * Math.min(1.5, n / a.v[1]); } return v; }
+const TQR = { off: 0 };
+{ const f = gearRate; gearRate = function (Q) { const r = f.apply(this, arguments); return TQR.off ? r : r * (1 + tqVal(Q)); }; }
+function tqNew(P, it) { const have = new Set(); for (const s in P.eq) for (const a of tqOf(P.eq[s] === P.eq[slotFor(P, it)] ? null : P.eq[s])) have.add(a[0]); const L = tqOf(it).filter(a => !have.has(a[0])); return L.length ? L.sort((a, b) => (AFXK[b[0]].lg || 0) - (AFXK[a[0]].lg || 0))[0] : null; }
+{ const f = gearGainK; gearGainK = function (P, it, n) { TQR.off = 1; let r; try { r = f.apply(this, arguments); } finally { TQR.off = 0; } const nw = it && it.id ? tqNew(P, it) : null;
+    if (!nw) return r; const s = TQM + ' ' + AFXK[nw[0]].s; return [r[0] && !/^전투력/.test(r[0]) ? s + ' · ' + r[0].split(' · ')[0] : s, [nw[0]].concat(r[1] || [])]; }; }
+{ const f = gearCmpHtml; gearCmpHtml = function (P, it, key) { gearUp(P, it); TQR.off = 1; let h; try { h = f.apply(this, arguments); } finally { TQR.off = 0; } if (!h || !it || !it.id) return h; const nw = tqOf(it).filter(a => !tqOf(P.eq[slotFor(P, it)]).some(b => b[0] === a[0])), gone = tqOf(P.eq[slotFor(P, it)]).filter(a => !tqOf(it).some(b => b[0] === a[0]));
+    if (!nw.length && !gone.length) return h; const row = nw.map(a => `<div class="r tqr"><span>☁️ 날림</span><span class="v">${AFXK[a[0]].s}</span><span class="g">▲ 새로</span></div>`).join('') + gone.map(a => `<div class="r tqr"><span>☁️ 날림</span><span class="v">${AFXK[a[0]].s}</span><span class="bd">▼ 빠짐</span></div>`).join('');
+    return h.includes('<div class="rs">') ? h.replace('<div class="rs">', '<div class="rs">' + row) : h.replace(/<p class="m" style="margin:4px 2px">[^<]*<\/p>/, `<div class="rs">${row}</div>`); }; }
+{ const f = lootPillar; lootPillar = function (d, it, sx, sy, col) { return f.call(this, d, it, sx, sy, tqName(it) ? TQBEAM : col); }; }
+if (DEBUG) window.__tq = { uniq: tqUniq, roll: tqRoll, val: tqVal, mk: (b, r, l) => makeItem(b, r, l), G: TQG, onToss: (m, d) => { TOSS.hud = TOSS.hud || { s: "", sub: "" }; tbOnToss(m, d); }, calc: P => calc(P), rd: (m, k) => rollDmg(G.P, m, k || 1), drop: (l, f) => rollDrop(l, f, G.P.cls), uq: (l) => rollUniq(l, G.P.cls), walk: (x2, y2) => walk(G.Wd, x2, y2), voidAt: (x2, y2) => tossVoid(x2, y2) };
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];

@@ -333,6 +333,22 @@ Every Legendary item, and 5% of Famed items, carries one **power affix that chan
 
 **Focus (✦ “Skill” +N)**: every Legendary item picks one of your class skills, gives it +2 (+3 if it requires level 20+) and changes that skill: Cooldown -40% / always casts once more (45% power) / costs no Wind / crits always arc lightning / Damage +40%. The same item picks a different skill for each class. You need at least 1 point in that skill for it to apply. Half of all Legendaries also **change the skill's shape**: aimed skills fire two more to the sides (45% power) or chain lightning to 4 nearby enemies (40% power); other skills send a wind ring around you (50% power), summon two orbiting wind blades for 3s (30% power), or leave a trail of flames for 2.5s (25% power). The item text says "changed shape".
 
+### Toss affixes (☁️) and toss Legendaries
+These make tossing foes off the island stronger. **12% of Famed items** carry one (blue ☁️ line), and its short name shows on floor labels, name cards and the ▲ comparison. Several pieces stack up to the cap in brackets.
+- Domino toss (weapon): foes your tossed foe bumps into fly too. Bump range +40-80% (cap 150%).
+- Loot gust (armor, jewelry): a 2.5s gust stays where the foe left and pulls loot and gold within 4-7 tiles to you (cap 10).
+- Air crits (weapon, jewelry): +12-25% crit chance against lifted foes or foes being pushed off the edge (cap 40%).
+- Wind per metre (armor, jewelry): +1-3 wind per 10m on tosses over 20m (cap 5; at most 25% of your wind per toss).
+- Longer streak (armor, jewelry): the toss streak window goes from 4s to +2-4s (cap +6s).
+- Toss cuts cooldowns (weapon, jewelry): each toss over 20m takes 0.4-0.8s off all skill cooldowns (cap 1.5s).
+- Toss heals (armor): each toss over 20m heals 2-4% life (cap 6%).
+
+**Three toss Legendaries** (orange ✸ line plus two or three toss affixes): from item level 12, one in five Legendary drops is one of these. The base is the matching slot for the level it drops at, so a late find is still worth wearing. They drop with a **sky-blue beam**.
+- **Cliff-Edge Banner** (cloak): tosses over 100m lift foes within 5 tiles for 1.2s (lifted foes fly even from a light hit) · Domino +100% · Streak +4s · Toss distance +25%.
+- **Cloud-Net Belt** (belt): the gust also drags foes within 3.5 tiles toward the edge · Loot gust 8 tiles · Wind per metre +3 · Toss range +30%.
+- **Sky-Hurler Gloves** (gloves): always crit against lifted or edge-bound foes · Air crits +20% · Toss cuts cooldowns 1s · Tossed foes burst 60%.
+No affix inflates the daily toss ranking, so the board isn't decided by gear luck.
+
 ### Dream items (✸)
 Eight hand-made Legendaries that change how you play rather than your numbers. They drop **only from the last floor of Dark Hollow Depth 8+** (Depth 8 10%, 9 15%, 10 25%). The Sky Codex lists which ones you've found. Requires level 40.
 
@@ -419,6 +435,9 @@ The item card lists "Possible rune words" for the runes already inserted.
 ### Auto-sell
 With no item selected, the bag shows "Auto-sell". It cycles Off → Common → Common·Refined, and gear of the chosen grades turns into gold as you pick it up. Socketed, locked, Legendary and Set gear is never sold.
 
+
+### PC bag and skill panels
+On PC with a mouse, the bag shows only as many slots as you need (plus one spare row), and your current stats sit in the space below. Hover a slot to see the item card next to the cursor; for gear it sits **side by side** with what you wear, with the stat changes (▲/▼) and any toss affix gained or lost. In the skill panel, hover a skill, a tree node or the ultimate to see its card (element, wind nature, cooldown, chosen forks). The phone layout is unchanged.
 ## The seven chapters and the difficulty tiers
 The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. The first time you engage a chapter boss, a short **intro scene** plays for about 2 seconds: the camera pushes in on the boss, it roars on the spot and rings of light spread from its feet. Its name, title and one line are written straight over the world near the top (under the boss health bar), with no window, so the boss stays in view. Any key, click or tap skips it, and each boss shows it only once per play session. Village buildings differ in every chapter.
 
