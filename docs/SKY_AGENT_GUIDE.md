@@ -80,3 +80,6 @@ BK 12/7 17:26: "8점까지 빠르게, 에이전트 팀이 알아서 효율적으
 - 창 위에 떠 있는 알약(.sk-fbchip, z 5)이 창(.sk-pn, z 3)을 덮음 → `body:has(.sk-pn:not([hidden])) .sk-fbchip{display:none}`.
 - 리드가 준 '아직 남은 문제' 사진이 그 고침이 병합되기 전 빌드로 찍힌 것일 수 있다(r20 '3장 회색 알약': agent-place2 사진 10:49, dockPlanks 병합 10:58) → 고치기 전에 사진 시각과 `git log --format='%h %cd'`을 견주고, 지금 HEAD로 '전' 사진을 다시 찍어 문제가 아직 있는지 먼저 본다.
 - 파이썬으로 파일 꼬리를 `s[s.index(시작):]`로 통째로 바꾸면 그 뒤 함수(lootArrow)까지 지워져 게임이 안 켜짐(r20) → 바꿀 땐 끝 표시까지 범위를 정하고, 빌드 뒤 `node --check`만 믿지 말고 페이지를 한 번 열어 pageerror를 본다(skyshot/dbg.js).
+- 새 창 칸에 짧은 class 이름(`.go`)을 썼더니 영어 페이지(games/sky/en.html)의 `.go` 규칙이 먹어 화면 가운데 크림색 알약이 생김 → 새 class는 파일 머리글자를 붙인다(`.pvgo`, 4zs-pv.js). 영어 페이지에서도 한 번 사진으로 본다.
+- 스토어 사진을 ko/en 두 벌 찍을 때 세계(섬 배치)가 실행마다 달라 짝이 안 맞음 → `addInitScript`로 Math.random을 씨앗 PRNG로 바꾸면 같은 섬이 나온다(skyshot/store/shots.js SEED). 순위 칸은 fetch를 빈 목록으로 막아 가짜 이름이 안 나오게.
+- 순위 참가 권유 알약(rkNudge)이 창이 열린 채 생기면 창 위에 겹쳐 보였음(chipHide는 창 열 때만) → 4zs-shot.js에서 만들자마자 chipHide. 사진은 `__sky.shotMode(1)`(안내 줄·도전 알약·다음 순위 줄·권유 알약·보스 넘기기 안내 숨김)로 찍는다.
