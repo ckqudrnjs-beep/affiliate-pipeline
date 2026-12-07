@@ -104,7 +104,7 @@ function rollDmg(P, m, mult) {
   let d = rnd(c[0], c[1] + .99) * (mult || 1) * (1 + P.dmgp / 100);
   const crit = Math.random() * 100 < P.crit; if (crit) d *= 1.8; const r = [Math.max(1, Math.round(d)), crit]; return SKNOW ? capHit(P, SKNOW, m, r) : r; // 스킬 피해면 끝판 칸 효과
 }
-function hitMob(m, dmg, crit, o) { G.fightT = G.t; if (m.hang && !m.dead && isleDrop(m)) return;
+function hitMob(m, dmg, crit, o) { G.fightT = G.t; G.tgtM = m; G.tgtT = G.t; if (m.hang && !m.dead && isleDrop(m)) return;
   if (m.hp <= 0 || m.fl) return; o = o || {};
   if (m.mark > 0) dmg = Math.round(dmg * (1 + (m.markP || .3)));
   // 연계(12/6 빌드 깊이): 기절·느려짐·겁먹은 적을 스킬로 치면 +30%. 묶는 스킬 → 때리는 스킬 순서가 이득
@@ -379,7 +379,7 @@ function doDodge() {
 function mobUpdate(m, dt) {
   m.at += dt; if (m.flash) m.flash = Math.max(0, m.flash - dt);
   if (m.dead) { if (m.toss) tossMove(m, dt); else if (m.fl) m.fy = (m.fy || 0) + dt * 6; return; }
-  physKnock(m, dt); if (m.dead) return; isleMob(m, dt);
+  physKnock(m, dt); if (m.dead) return; isleMob(m, dt); edgeMark(m, dt);
   if (m.bleed) { m.bleed.t -= dt; m.btick = (m.btick || 0) + dt; if (m.btick > .5) { m.btick = 0; hitMob(m, Math.max(1, Math.round(m.bleed.d)), false); } if (m.bleed && m.bleed.t <= 0) m.bleed = 0; if (m.dead) return; }
   if (m.mark > 0) m.mark -= dt;
   if (m.stun > 0) { m.stun -= dt; m.an = 'hurt'; return; }
@@ -483,7 +483,7 @@ function pickUp(d) {
   if (d.gold) { P.gold += d.gold; d.got = 1; { const o = G.txt.find(q => q.gn && q.t < .45); if (o) { o.gn += d.gold; o.s = '+' + o.gn + 'G'; } else G.txt.push({ x: d.x, y: d.y, z: 1, t: 0, s: '+' + d.gold + 'G', c: '#ffd166', small: 1, gn: d.gold }); } sfx('coin'); return; }
   if (asellOk(P, d.it)) { const g = priceOf(d.it); P.gold += g; d.got = 1; sfx('coin'); G.txt.push({ x: d.x, y: d.y, z: 1, t: 0, s: '+' + g + 'G', c: '#ffd166', small: 1 }); return; }
   if (!addInv(d.it)) { d.nomag = 1; if (!d.warn) { d.warn = 1; say(P.inv.length >= INV_MAX ? '가방 칸이 다 찼어요(60칸). 팔거나 분해하거나 창고에 넣어 주세요' : '너무 무거워서 더 못 들어요. 팔거나 분해하거나 창고에 넣어 주세요', '#ff9a8a', 1); } return; }
-  d.got = 1; sfx('pick'); if (!d.it.g) { d.it.nw = 1; upNote(d.it); if (cxSeeUniq(P, d.it)) { G.txt.push({ x: P.x, y: P.y, z: 2.2, t: 0, s: '📖 이름난 장비 +1', c: '#ffe08a', small: 1 }); calc(P); } } if (d.it.g === 'plank') say('다리 널빤지 ' + count('plank') + '/6', '#ffe08a', 1);
+  d.got = 1; sfx('pick'); ribbonAdd(d.it); if (!d.it.g) { d.it.nw = 1; upNote(d.it); if (cxSeeUniq(P, d.it)) { G.txt.push({ x: P.x, y: P.y, z: 2.2, t: 0, s: '📖 이름난 장비 +1', c: '#ffe08a', small: 1 }); calc(P); } } if (d.it.g === 'plank') say('다리 널빤지 ' + count('plank') + '/6', '#ffe08a', 1);
   else if (!d.it.g && d.it.r >= 2) say(RAR[d.it.r].n + ' 장비! ' + itemName(d.it), RAR[d.it.r].c);
 }
 // 가방: 같은 물건은 한 칸에 묶고(개수 표시), 무게는 개수만큼 더해짐. 무게가 들 수 있는 양을 넘으면 걸음이 느려지고, 1.5배를 넘으면 더 못 주움.
