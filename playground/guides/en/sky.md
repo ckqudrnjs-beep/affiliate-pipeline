@@ -250,6 +250,10 @@ Each piece of gear that drops rolls its rarity once. Item find raises every non-
 
 Legendary items start at item level 8 and Set items at 3; below that the roll becomes Famed. Item types use fixed shares at every level: weapon 20%, off-hand 10%, helm 8%, top 8%, bottoms 7%, gloves 6%, boots 6%, ring 6%, sail 6%, lining 5%, cloak 5%, belt 5%, amulet 4%, earring 4%. Weapons and off-hands are for your own class 75% of the time. Gear drop chance: normal foe 10% (raised by item find), elite 1–2 pieces, Nestkeeper 2, boss 3.
 
+**Wind luck**: every gear drop of item level 8+ adds a little wind luck. The longer you go without a Legendary, the more Legendary chance you get (up to +6%). It resets when a Legendary drops. Your current wind luck shows in the Character (C) window under Current Stats.
+
+**Keep an option**: when rerolling at the forge, tap 📌 on one option to keep it while the others reroll. It costs 1.5×.
+
 ### World map (M or TAB)
 Press M or TAB to open the whole chapter map. It shows you, quest goals, foe packs (red dots), the Dark Hollow, play spots (★), wind shrines and bridges. Islands now have capes reaching out to sea, so circling an island can turn up hidden packs.
 

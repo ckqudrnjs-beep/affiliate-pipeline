@@ -31,7 +31,7 @@ function dmgNum(m, dmg, crit, o) { const q = G.txt.find(q => q.dm === m.id && q.
   const sz = d => o.tick ? 0 : Math.max(0, Math.min(1, (d / Math.max(1, G.dAvg) - 1.2) / 2));
   if (q) { q.dn += dmg; q.big = q.big || crit; q.s = q.dn + (q.big ? '!' : ''); q.c = q.big ? '#ffcf4a' : '#fff'; q.sz = Math.max(q.sz || 0, sz(q.dn)); q.t = Math.min(q.t, .08); return; }
   G.txt.push({ x: m.x + rnd(-.25, .25), y: m.y + rnd(-.15, .15), z: 1.2, t: 0, s: crit ? dmg + '!' : String(dmg), c: crit ? '#ffcf4a' : o.tick ? '#e8e8e8' : '#fff', big: crit, pop: 1, sz: sz(dmg), dm: m.id, dn: dmg });
-  const N = G.txt.filter(q => q.dm != null); if (N.length > 6) { N.sort((a, b) => b.t - a.t); for (const q of N.slice(0, N.length - 6)) { const i = G.txt.indexOf(q); if (i >= 0) G.txt.splice(i, 1); } } }
+  const N = G.txt.filter(q => q.dm != null); if (N.length > 4) { N.sort((a, b) => b.t - a.t); for (const q of N.slice(0, N.length - 4)) { const i = G.txt.indexOf(q); if (i >= 0) G.txt.splice(i, 1); } } }
 /* 떠다니는 말 글씨('버팀!' '휘청!' '연계!' 등)는 화면에 2개까지: 새 것을 남기고 오래된 것부터 지움. 피해 숫자·경험·금화는 따로 */
 function txtBudget() { const W = G.txt.filter(q => q.dm == null && !q.xpn && !q.gn && q.t < 1.2 && !/^[+\-]?[\d,]+/.test(String(q.s)));
   if (W.length <= 2) return; W.sort((a, b) => a.t - b.t); for (const q of W.slice(2)) { const i = G.txt.indexOf(q); if (i >= 0) G.txt.splice(i, 1); } }

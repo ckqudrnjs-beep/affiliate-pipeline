@@ -3,5 +3,5 @@
    그림이 미리 그린 비스듬한 그림이라 기울기는 그대로, 거리만 바꾼다. 휴대폰·PC, 한국어·영어 모두 같다. */
 const CAMZ = { near: 1.15, far: 1, boss: 1.13 };
 function camZoomTick(dt) { if (!G) return; const base = OPT.cam === 'far' ? CAMZ.far : CAMZ.near, boss = G.bossNear && G.t - G.bossNear < .6 && !(G.P && G.P.dead);
-  const want = base * (boss ? CAMZ.boss : 1); G.camZ = (G.camZ || want) + (want - (G.camZ || want)) * (1 - Math.exp(-dt * 2.5)); }
+  const want = base * (boss ? CAMZ.boss : 1) * (TOSS.cam && TOSS.big ? .86 : 1); /* r14: 큰 날리기 땐 조금 멀리 */ G.camZ = (G.camZ || want) + (want - (G.camZ || want)) * (1 - Math.exp(-dt * 2.5)); }
 const camZ = () => (G && G.camZ) || 1;

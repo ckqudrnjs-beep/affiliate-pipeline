@@ -698,3 +698,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <button class="sk-b p" data-a="x">계속하기</button></div>	<button class="sk-b p" data-a="x">Continue</button></div>
 <p style="font-size:15px;font-weight:700;color:#ffd98a;margin:4px 0">3~7장은 스팀 정식판에서 이어져요</p>	<p style="font-size:15px;font-weight:700;color:#ffd98a;margin:4px 0">Chapters 3-7 continue in the full game on Steam</p>
 <p style="color:#cbb89a;margin:4px 0">계속 할 수 있어요: 🕳 어둠 굴 · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>	<p style="color:#cbb89a;margin:4px 0">Keep playing: 🕳 Dark Hollow · 🌀 Wind Tower · 📋 Daily requests · ☁ Toss ranking</p>
+</div><h4>지금 수치</h4><div class="sk-card">생명력 ⟨0⟩ · 바람 ⟨1⟩ (초당 +⟨2⟩)<br>피해: 작은 적 ⟨3⟩~⟨4⟩ / 큰 적 ⟨5⟩~⟨6⟩ · 피해 +⟨7⟩%<br>방어력 ⟨8⟩ (맞을 확률 ⟨9⟩%)⟨10⟩<br>공격 속도 초당 ⟨11⟩번 · 치명타 ⟨12⟩% · 이동 ⟨13⟩<br>돛: 활공 ⟨14⟩칸 / ⟨15⟩초⟨16⟩⟨17⟩⟨18⟩<br>쓰러뜨린 밑것들 ⟨19⟩마리 · 경험 ⟨20⟩/⟨21⟩</div>⟨22⟩	</div><h4>Current Stats</h4><div class="sk-card">Life ⟨0⟩ · Wind ⟨1⟩ (+⟨2⟩/s)<br>Damage: small foes ⟨3⟩–⟨4⟩ / large foes ⟨5⟩–⟨6⟩ · Damage +⟨7⟩%<br>Defense ⟨8⟩ (chance to be hit ⟨9⟩%)⟨10⟩<br>Attack speed ⟨11⟩/s · Crit ⟨12⟩% · Move ⟨13⟩<br>Sail: glide ⟨14⟩ tiles / ⟨15⟩s⟨16⟩⟨17⟩⟨18⟩<br>Murklings defeated ⟨19⟩ · XP ⟨20⟩/⟨21⟩</div>⟨22⟩
+ · 바람 운 +	 · Wind luck +
+<h4>옵션 다시 굴리기</h4><p class="m" style="font-size:11.5px">무작위 옵션 하나를 새로 굴려요. ⟨0⟩G⟨1⟩</p>⟨2⟩<button class="sk-b" data-a="reroll" ⟨3⟩>다시 굴리기</button>	<h4>Reroll an Option</h4><p class="m" style="font-size:11.5px">Rerolls one random option. ⟨0⟩G⟨1⟩</p>⟨2⟩<button class="sk-b" data-a="reroll" ⟨3⟩>Reroll</button>
+📌 지킬 옵션 (값 ×1.5)	📌 Keep this option (cost ×1.5)
