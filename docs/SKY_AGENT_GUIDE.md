@@ -1,0 +1,61 @@
+# 끊어진 하늘 에이전트 작업 가이드 (재실수 방지)
+
+BK 12/7 17:26: "8점까지 빠르게, 에이전트 팀이 알아서 효율적으로, 가이드로 재실수 반복 없이."
+이 문서는 끊어진 하늘 일을 맡는 모든 에이전트가 **일을 시작하기 전에 읽는다**. 새 실수가 나오면 맨 아래 '실수 기록'에 한 줄 더한다.
+
+## 1. 목표와 판정
+- 6항목(전투·전리품·빌드·다시 할 거리·분위기·그래픽) 모두 8점 넘게. 비교 대상은 스팀 '매우 긍정적' 유료 인디 3개(GAME_QUALITY §7).
+- 계획: https://claude.ai/artifact/FegckqxK6MxPha1oDMg1RK (1~5단계). 단계가 끝나면 다 키운 캐릭터 사진 + 독립 두 팀으로 다시 채점.
+
+## 2. 꼭 지킬 규칙
+- 저장소는 공개다. 비밀값·키·개인정보를 절대 커밋하지 않는다.
+- 푸시·배포는 BK가 '올려'라고 할 때만, 그것도 리드(스레드 Claude)만 한다. 에이전트는 자기 브랜치에 커밋만 한다.
+- Higgsfield·Meshy 크레딧은 견적을 먼저 내고 BK 승인 뒤에만 쓴다. 에이전트는 크레딧을 쓰지 않는다.
+- 저작권: 장르 관습(배치·조작)만 빌리고, 이름·모양·그림은 모두 우리 것.
+- 하늘은 낮으로 유지한다(밤 하늘 제안 금지).
+- 모든 고침은 어디에나: 휴대폰·PC, 한국어·영어, 다섯 직업, 공략 ko/en 둘 다.
+- BK에게 시험용 영상을 만들어 보여 주지 않는다. 확인은 사진 한 장으로.
+- 예전 그림을 새 모양의 참고 그림으로 넘기지 않는다(고래 실패: 39크레딧 낭비).
+- 웹 체험판은 1~2장만 열린다(4zj-demo.js). 3장 이상 시험은 `P.flags.pre=1`을 먼저 넣는다.
+
+## 3. 코드 규칙
+- 게임 코드: `playground/src3d/sky/game/*.js`. 이름순으로 이어 붙여 `static/js/sky.js`가 된다. **새 파일 이름은 `6`보다 앞**(6-ui.js 뒤 파일은 IIFE 밖이라 깨짐). 예: `4zo-xxx.js`.
+- 주석은 `/* */`만(빌드가 `//` 뒤 줄을 다룰 때 문제 생긴 적 있음; 기존 줄 끝 `//`는 그대로 둠).
+- 화면 글씨를 바꿨다고 그 글씨로 분기하지 않는다(번역되면 깨짐). 상태는 플래그로.
+- 저장되는 새 값은 `P.flags.<키>`에 둔다(`snap()`이 flags를 통째로 저장). `P.sp`는 이미 다른 뜻(스킬 점수).
+- 다국어: 새 한국어 글씨는 `i18n/extra.tsv`에 `한국어<TAB>English`로. 자리표시는 `⟨0⟩`. 빠진 글씨 찾기: `cd playground/src3d/sky/i18n && node build-en.mjs; git diff missing.txt | grep "^+"; git checkout -q missing.txt`. **missing 0**이어야 끝.
+  - 문자열 덧셈(`'정령 ' + n + '단계'`)은 조각마다 번역돼 어색하다 → 템플릿 리터럴로 한 덩어리.
+- 스킬 피해 `hitMob(m, dmg, crit, { sk: { id, br: 0 } })` — sk에 `br`이 없으면 elDmg가 깨진다.
+- `goChapter()`는 G.god를 풀어 버린다 → 시험에서 기다릴 때마다 god 다시 켜기.
+- 캔버스: `continue`로 건너뛸 때 `globalAlpha`를 먼저 1로 되돌린다.
+- 흐린(반투명) 글씨를 다른 글씨·막대·주인공 위에 남기지 않는다. 숨길 땐 아예 안 그린다.
+- 휴대폰 창(844×390)은 한 화면에 맞아야 한다(.sk-fit). 칸을 줄이지 말고 열을 넓힌다(BK '너무 작지 않나?').
+
+## 4. 빌드·시험
+- 빌드(작업 트리 `$WT`, 출력 `$OUT`):
+  `cd $WT/playground/src3d/sky && node build.mjs | tail -1 && cd i18n && python3 merge.py >/dev/null && node build-en.mjs | tail -1; git checkout missing.txt; cd $WT/playground && python build.py $OUT`
+- 서버: `cd $OUT && nohup python3 -m http.server <포트> &` (리드는 8767을 쓴다. 에이전트는 8770~8779). 죽으면 다시 켠다.
+- 디버그: `.../games/sky.html#skydebug`(휴대폰은 `#skydebug-touch`), 영어 `.../en/sky.html`. 시작 버튼 `#sk-go`(ko) / `#go`(en), 그다음 `__sky.start(cls,true)`.
+- `__sky` 도구: `G()`, `god(on)`, `tp(x,y)`, `chap(n)`, `panel(k)`, `close()`, `step(n)`, `cast(i)`, `spawn(t,x,y,lv)`, `hit(m,d,c,o)`, `build(lv,en)`(점수 다 쓰고 장비 입힘), `mobdef()`, `drop`, `skList(P)`.
+- 사진 시험 예: `/tmp/claude-0/skyshot/r15.js`(다 키운 캐릭터 12장), `fork2.js`, `spirit.js`, `wvlook.js`, `tossr16.js`. 복사해서 포트·출력 경로만 바꿔 쓴다.
+- 마을에서는 근접 적이 안 때린다 → 시험은 적 무리가 많은 섬으로 순간이동(가장 붐비는 적 옆).
+- 파이썬 시험: `PYTHONPATH=src /tmp/bare/bin/python -m unittest discover -s tests` → OK.
+- 실패한 시험만 다시 돌린다. 같은 명령을 5번째 돌리게 되면 멈추고 리드에게 보고.
+
+## 5. 문서
+- 바뀐 것은 지시 없이 `docs/GAME_QUALITY.md` 기록 줄, 공략 `playground/guides/sky.md` + `guides/en/sky.md`에 같이 쓴다.
+- 커밋 끝 두 줄: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` / `Claude-Session: https://claude.ai/code/session_01MeQV9pr5iaP8mB5ussc8EK`
+
+## 6. 보고 형식(에이전트 → 리드)
+- 커밋 해시, 바꾼 파일, 시험 결과(숫자), 확인 사진 경로, 남은 문제. 추측은 추측이라고 쓴다.
+
+## 7. 실수 기록 (새로 생기면 한 줄씩)
+- 보스 피해가 같은 장 보통 적보다 약했다(기울기 0) → 수치를 바꾸면 장별 표로 보통 적과 비교한다(skyshot/bal.js).
+- 체력·피해를 한 번에 크게 바꿔 시험 봇이 죽음 → 바꾼 뒤 bossfight.js로 확인.
+- 채점 팀이 이미 있는 기능을 '없다'고 함(난이도 6단계) → 채점 전 기능 목록을 같이 준다.
+- 쓰러진 시험 영상을 BK에게 보냄 → 사진만.
+- 녹음 효과음이 없다고 잘못 말함 → 말하기 전에 파일을 확인한다.
+- 첨부 한도(96) 꽉 참 → 사진은 /mnt/project-files 경로로 주고 코디네이터가 붙인다.
+- 날리기 숫자가 세어 올라가는 중 사진에 '70m'와 '새 기록 128m'가 같이 찍혀 모순처럼 보임 → 한 화면에 다른 숫자 둘을 같이 두지 않는다.
+- 전역 playwright를 다른 폴더에서 부를 땐 `NODE_PATH=/opt/node22/lib/node_modules`. 보통 어둠 굴 쿨다운 DG_CD는 8분. 순위가 걸린 곳에는 도움 버프(막힘 도움 -30% 등)를 끈다.
+- 새 스킬을 SKILLS에만 넣고 바람 성질표(WVT, 4zg-weave.js)에 안 넣어 엮기가 안 터짐 → 새 스킬은 WVT · 그림 색 SKC · 소리 SKSFX · extra.tsv 넷 다 넣는다. 스킬 그림 아틀라스는 직업당 6칸(+궁극)이라 7번째부터는 선 그림(s3Icon).

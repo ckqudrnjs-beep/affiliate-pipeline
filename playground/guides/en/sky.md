@@ -6,7 +6,7 @@ ko: sky
 updated: 2026-12-06
 ---
 ## If you're just starting
-> **The web version is a demo.** You can play chapters 1-2; chapters 3-7 and the ending are coming in the full game on Steam. Dark Hollow, the Wind Tower, daily requests and the toss ranking all work in the demo. Saves that already reached chapter 3 or later carry on as before.
+> **The web version is a demo.** You can play chapters 1-2; chapters 3-7 and the ending are coming in the full game on Steam. Dark Hollow (including the Weekly Hollow), the Wind Tower, daily requests and the toss ranking all work in the demo. Saves that already reached chapter 3 or later carry on as before.
 
 Broken Sky is an isometric action RPG that runs in your browser. You mend the broken bridges between sinking sky islands, travel through seven chapters to the ending, and after that you farm gear on harder difficulty tiers and on Drifting Isles. Rules and numbers can still change with updates. When they do, this guide gets updated with them. Every number below is read straight from the game's code, not guessed from play.
 
@@ -76,14 +76,18 @@ Besides +3.5% damage per point in other skills of the same branch, every class h
 | Shieldkeeper | War Cry → Shield Bash damage +5%/pt · Stand Firm → Sweep area +3%/pt · Pierce → Wind Banner damage +6%/pt |
 | Windcaller | Gust → Whirlwind duration +4%/pt · Lightning Bolt → Chain Lightning +1 bounce per 4 pts · Fog Veil → Gust area +3%/pt |
 | Wandering Blade | Wind Cutter → Blade Wind Spin area +3%/pt · Expose Weakness → Shadow Slash +1 target per 4 pts · Parry → Wind Cutter length +4%/pt |
-| Trapper | Throw Net → Set Trap damage +6%/pt · Piercing Arrow → Arrow Rain area +3%/pt · Retreat Shot → Call Hawk duration +5%/pt |
+| Trapper | Throw Net → Set Trap damage +6%/pt · Piercing Arrow → Arrow Rain area +3%/pt · Roll Shot → Call Hawk duration +5%/pt |
 | Bellringer | Clang → Toll Wave area +3%/pt · Great Bell Strike → Resound damage +5%/pt · Echo Clone → Bell Shroud duration +4%/pt |
 
 ## Skill tree and capstones
 
-Skills now go up to **level 20** (each point is 0.6× as strong as before, so level 20 ≈ old level 12). You get 1 skill point per level, so only about 3 of your 6 skills can be maxed. Each point in another skill of the same branch adds +3.5% damage. Saves from before 12/6 get all skill points refunded once on first load.
+Skills now go up to **level 20** (each point is 0.6× as strong as before, so level 20 ≈ old level 12). You get 1 skill point per level, so only about 3 of your 9 skills (third skills open at level 18) can be maxed. Each point in another skill of the same branch adds +3.5% damage. Saves from before 12/6 get all skill points refunded once on first load.
 
-Each class has three branches. In every branch, four small nodes sit between the two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
+At skill level 5 you pick a fork (changes the skill's shape); at level 10 you pick a wind fork. There are three wind forks. **Fierce Wind**: damage +25%, and lightning jumps from the target to one nearby foe (50%). **Light Wind**: cooldown -35%, wind cost -25%. **Tossing Wind**: hits knock foes far back, and if they fall off the island within 1.5s, toss distance +40% (skills without damage blast nearby foes back on use).
+
+**🌬 Wind Spirit** (from level 6): a small spirit circles you. It eats the wind shards that tossed foes leave and grows through stages 1-20 (more shards for longer tosses and elites). At stage 5 it becomes a Gust (push), Bolt or Cloud (bind) spirit, and its hits join wind weaves with that nature. See and pick it at the bottom of the Skills window; respec to change the path.
+
+Each class has three branches. In every branch, four small nodes sit between the first two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
 
 - **Power**: that branch's skill damage +5% (up to 3 points)
 - **Haste**: that branch's skill cooldown -5% (up to 3 points)
@@ -96,8 +100,32 @@ Each class has three branches. In every branch, four small nodes sit between the
 Five classes × three capstones means the same class plays differently when you grow another branch. Saves from before the skill tree get one more free skill reset.
 
 
+### Third skills (from level 18)
+Every branch now has three skills. The third one opens at **level 18**; each has a new shape and ties into island tossing and wind weaves. Third skills have no tree nodes of their own but count toward branch points (the 24-point capstone). Their two level-5 forks change how they act, not just numbers.
+- **Lift**: Updraft, Rising Slash, Spring Trap and Shield Surf (Crashing Landing) hold foes in the air for about 1.2s. **A lifted foe flies off even from a light push, and from farther away from the edge.** Lift→Push is the Sky Launch weave.
+
+| Class · branch | Third skill (nature) | What it does | Level-5 forks |
+|---|---|---|---|
+| Shieldkeeper · Spear | Thunder Spear (Lightning) | Throw and plant the spear through a line; 1s later lightning blasts foes outward | Recall Spear (flies back dragging foes) / Lightning Rod (strikes every 1s for 5s) |
+| Shieldkeeper · Shield | Shield Surf (Push) | Surf on your shield, scoop up foes, hurl them at the end | Rolling Shield (shield goes 7 tiles alone) / Crashing Landing (lift carried foes + stun around) |
+| Shieldkeeper · Battle Cry | Wind Rampart (Push) | A 5s wind wall that shoves foes hard | Advancing Wall / Ring Wall (circles and follows you) |
+| Windcaller · Wind | Updraft (Lift) | A column of wind lifts a pack | Sky Pillar (stays 3s, keeps lifting) / Downburst (slams them down 1s later, pushes others) |
+| Windcaller · Lightning | Ball Lightning (Lightning) | Three orbs circle you for 6s and bounce foes out | Launch Orbs (five piercing shots) / Great Orb (rolls forward pulling foes in) |
+| Windcaller · Cloud | Cloud Ride (Pull) | Ride a cloud 5 tiles, then suck foes into your landing spot | Rain Trail (slows on your path) / Landing Gust (pushes away instead) |
+| Wandering Blade · Blade | Rising Slash (Lift) | Slash foes ahead up into the air | Follow Up (three air slashes, smash forward) / Sky Splitter (crescent flies 6 tiles lifting all) |
+| Wandering Blade · Windstep | Edge Kick (Push) | Blink behind a foe and kick it **toward the nearest island edge** | Kick Chain (three kicks) / Bowling Kick (kicked foe knocks others) |
+| Wandering Blade · Shadow | Shadow Tether (Pull) | Bind four foes, yank them together after 4s | Fall Together (if one falls, the rest are dragged after) / Shared Pain (40% damage shared) |
+| Trapper · Archery | Grapple Bolt (Pull) | Reel in the first foe (big foes pull you to them) | Swing Throw (hurl it behind you) / Skewer Reel (whole line) |
+| Trapper · Traps | Spring Trap (Lift) | Bounces the foe that steps on it and those nearby | Catapult Pad (flings them the way you faced) / Rewinding Pad (up to four uses) |
+| Trapper · Hunt | Bait (Pull) | Foes crowd the bait for 4s, then it bursts | Bursting Bait (blows them everywhere) / Trapped Bait (three traps with it) |
+| Bellringer · Toll | Pulling Bell (Pull) | Suck nearby foes to the center, then toll | Bell Cage (trap them 2s) / Rebound (shove everyone out hard) |
+| Bellringer · Echo | Echo Leap (Push) | Leave an echo, leap into the pack and ring them away | Ringing Line (line between you and the echo) / Leap Back (return to the echo after 2.5s) |
+| Bellringer · Clang | Ringing Stake (Bind) | For 8s the stake rings and stuns around it whenever you use a skill | Three Stakes / Magnet Stake |
+
+Windcaller, Wandering Blade and Trapper now have Lift, Trapper and Bellringer have Pull, and Shieldkeeper has Lightning, so each class can make more weaves on its own.
+
 ### ★ Second branch (from level 20)
-At level 20, the "★ Second branch" button at the top of the Skills window lets you borrow **one branch from another class** (2 skills). For example, a Shieldkeeper who borrows the Windcaller's Lightning branch can learn Lightning Bolt and Chain Lightning with the same skill points and put them on the bar.
+At level 20, the "★ Second branch" button at the top of the Skills window lets you borrow **one branch from another class** (3 skills; the third still needs level 18). For example, a Shieldkeeper who borrows the Windcaller's Lightning branch can learn Lightning Bolt and Chain Lightning with the same skill points and put them on the bar.
 - Borrowed skills show under the ultimate row and keep their own class's element and icon.
 - **Blend synergy**: every class pair has one of your own skills as its partner. Each point in that skill gives borrowed skills +3% damage, and each point in borrowed skills gives that skill +3% damage. The partner shows in purple in the skill details.
 - To change it, respec your skills; that frees the second branch along with your points.
@@ -268,6 +296,14 @@ Each chapter has one **Dark Hollow** on the island farthest from town. The sign 
 - Each floor gives gold and gear; clearing it gives **2 Famed-or-better items**, 2 runes and a 15% chance of a very rare Tempest Rune. Loot left on the floor is collected when you step into the pillar.
 - A cleared hollow reopens after 8 minutes. If you fall, you return to the chapter and lose nothing.
 
+### Weekly Dark Hollow (weekly challenge + ranking)
+Every Monday (KST) **the same hollow opens for everyone**: the same land (one of chapters 4-7), the same 2-3 curses and the same layout, at the same strength whatever your difficulty (Normal numbers).
+- **Entering**: press "View" on the "🕳 Weekly Hollow" row under the Dark Hollow window, at a Pinwheel Beacon or in the Journey window, pick a depth and press "Enter". Not from inside a hollow or the tower. The normal hollow's 8-minute wait doesn't apply.
+- **Depth ladder**: from Depth 1 up to your deepest clear this week + 1 (max 40). Depth d has foe level 8 + 4d (max 99); life ×1.13 and damage ×1.07 per depth.
+- **Rewards**: the **first clear of each depth this week** gives the Warden's loot (2 Famed-or-better items, runes, power affixes ✦ and Abyss Runes by depth) plus one more item, and a guaranteed Legendary every 5th depth. Re-clearing a depth you already beat gives one item. Nothing is sold for money.
+- **Ranking**: 🏆 Ranking → "Hollow this week". Sorted by your deepest clear this week; ties go to whoever got there first. It restarts every Monday. The window shows your best and roughly where you stand (offline, only the ranking is missing; the hollow still works).
+- Works in the web demo too (like the normal hollow, only the inside borrows another land, and you come back to the chapter you entered from).
+
 ### Runes and rune words
 Common and Refined gear has an 18% chance to drop with **sockets** (weapon, off-hand and top 1-3, sail 1, others 1-2). Pick the item in your bag and press "Insert Rune": runes fill sockets from the first one. Runes cannot be removed.
 
@@ -299,7 +335,9 @@ The item card lists "Possible rune words" for the runes already inserted.
 With no item selected, the bag shows "Auto-sell". It cycles Off → Common → Common·Refined, and gear of the chosen grades turns into gold as you pick it up. Socketed, locked, Legendary and Set gear is never sold.
 
 ## The seven chapters and the difficulty tiers
-The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. Village buildings differ in every chapter.
+The story runs Dandelion Isle → Rusty Windmill Isles → Anchored Harbor → Upside-down Forest → Thunder Nest → The Sinking Old Capital → First Wind Hill, and then the ending. Each chapter has a village, a broken bridge to mend and a chapter boss. When a chapter boss or a strong foe first charges in, when it gets angry, and when you use your ultimate, a big illustrated window pops up for a moment and the fight pauses briefly. The same art is used for the class portraits on the start screen and character window, and for the boss face next to the boss health bar. The first time you engage a chapter boss, an **intro card** with its face, name, title and a line from the boss shows for about 2 seconds (it never covers the boss health bar). Any key, click or tap skips it, and each boss shows it only once per play session. Village buildings differ in every chapter.
+
+Each chapter's ground has its own clear colours: the Upside-down Forest is deep emerald grass with patches of yellow sunlight, the Thunder Nest a rain-washed blue field with puddles, the Sinking Old Capital sunlit ochre with broken sandstone slabs, and First Wind Hill clear jade grass with white tufts. The withered ground around blight nests also looks different per chapter (cracked earth on Dandelion Isle, rust stains in the Rusty Windmill Isles, salt crust at the Anchored Harbor, moss, rotting leaves and mushrooms in the Upside-down Forest, scorched stone and lightning scars in the Thunder Nest, broken flagstones in the Old Capital, frost on First Wind Hill).
 
 Music changes **per chapter and per place**. Fields play a recorded track picked for each chapter (gentle guitar on Dandelion Isle, an old folk tune in the Rusty Windmill Isles, a soaring orchestral piece on First Wind Hill), villages play a quiet village tune, the Dark Hollow a dripping cave piece, the Wind Tower a dreamy tower piece, and boss fights a boss track (all CC0 public-domain music). Under the music each place has a recorded ambient bed (CC0): birdsong on Dandelion Isle, in the Upside-down Forest and in villages; wind in the Rusty Windmill Isles, on First Wind Hill and in the Wind Tower; waves at the Anchored Harbor and the Sinking Old Capital; rain and thunder in the Thunder Nest; dripping cave sounds in the Dark Hollow. It follows the 'Music & wind' volume. The track waits 2 seconds before switching so it doesn't flip back and forth at a village edge, and no extra drums are layered over recorded tracks. Pick 'Synth' in Settings to hear the tune the game composes itself (a warm pentatonic tune on Dandelion Isle, a bright major key in the Rusty Windmill Isles, a tense scale in the Thunder Nest, and so on). Skies always stay daytime; each chapter adds its own sunbeams and drifting bits (pollen, windmill leaves, sea mist, upside-down leaves, sparks, sand dust, wind streaks). With 'Synth', when foes chase you or you're fighting, drums come in and the tempo rises; in front of a chapter boss it gets faster and deeper. Every village has one landmark of its own (a giant dandelion, a windmill tower, a lighthouse, an upside-down tree, a lightning-rod tower, an old bell tower, a ribboned wind pillar). Villages and islands also carry props found only in that chapter (a dandelion cart, grain sacks, harbor anchors, giant upside-down-forest mushrooms, storm lightning rods, sand-ruin bells, ribboned summit pillars and more). Skill hits burst with a different effect per damage type (physical, fire, lightning, wind). Hits, crits, kills and boss attacks also layer recorded sound effects (CC0).
 
@@ -329,7 +367,7 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 - **Tossable foes**: a foe that would fly off the island if you hit it gets cracks under its feet and a yellow dashed arrow toward the edge. Trees and props that hide your hero turn see-through.
 - **Short notices**: only the first phrase of a notice shows in large text. The rest appears in small text the first time you see that notice, and after that only the first phrase shows. The control hint at the bottom shows only up to level 3, and weakness/resist text shrinks to "Weak!" and 🛡 after a few times.
 - **Conversations**: you see the first line and one 🎯 goal line. Tap "💬 Hear more" for the rest of the story.
-- **🗺 Journey** (≡ menu): shows how far you have come, with the boss of each chapter 1-7. Cleared chapters get ✅ and chapters you have not reached are shadows. It opens by itself when you beat a chapter boss, and one line shows the next power to unlock (Ultimate at level 6, second fork at 10, another class branch at 20).
+- **🗺 Journey** (≡ menu): shows how far you have come, with the boss of each chapter 1-7. Cleared chapters get ✅ and chapters you have not reached are shadows. It opens by itself when you beat a chapter boss, and one line shows the next power to unlock (Ultimate at level 6, second fork at 10, another class branch at 20). Below it is the **difficulty ladder** (six tiers). Cleared tiers get ✅, locked ones 🔒, and each shows how much gear level it adds. Your current tier shows next to your name at the bottom with 🌩.
 - **💡 Try changing one thing**: if you fall three times on the same island, one cause (unspent points, weak gear, no tea) shows with a button to fix it. "🍃 Easier for 10 min" cuts damage taken by 30% for 10 minutes.
 - **Continue**: when you come back, "Continue · 🎯 goal" shows once at the top.
 

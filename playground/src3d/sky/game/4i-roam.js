@@ -8,7 +8,7 @@ const DIFFT = [
   { n: '천둥', hp: 9, dmg: 3.6, lv: 24, xp: 5, gold: 3.8, ilv: 24, find: 230, c: '#ffe27a' },
   { n: '회오리', hp: 15, dmg: 4.8, lv: 32, xp: 7, gold: 5, ilv: 32, find: 320, c: '#7ae0c8' },
   { n: '큰바람', hp: 24, dmg: 6.2, lv: 40, xp: 9.5, gold: 6.5, ilv: 40, find: 420, c: '#ff8a6a' } ];
-const dT = () => DIFFT[(G && G.P && G.P.diff) || 0];
+const dT = () => DIFFT[(G && G.P && !(G.P.roam && G.P.roam.wk && G.Wd && G.Wd.ch === 8) && G.P.diff) || 0]; /* 이번 주 굴은 난이도와 상관없이 모두 같은 세기 */
 const endDone = P => P.q.q37 && P.q.q37.s === 3;
 // 엔딩을 깬 가장 높은 난이도(-1 = 아직). 예전 저장(엔딩·stormok)도 그대로 인정
 const dClr = P => Math.max(P.flags.dclr != null ? P.flags.dclr : -1, endDone(P) ? 0 : -1, P.flags.stormok ? 1 : -1);
@@ -21,7 +21,7 @@ function roamSetup(R) { const S = CHX[R.src], L = R.lv;
     isl: S.isl.map(n => '떠도는 ' + n), ci: S.ci.map(n => '떠도는 ' + n), hill: '떠도는 ' + S.hill,
     lv: S.lv.map((_, i) => [L + (i >> 1), L + 1 + (i >> 1)]), hlv: [L + 3, L + 4], blv: L + 5 });
   CHAPS[8] = ['떠도는 섬 · ' + S.n, '', () => false];
-  if (R.dg) { CHX[8].n = '어둠 굴'; CHX[8].town = `어둠 굴 ${R.tw}층 입구`; CHAPS[8] = [`어둠 굴 깊이 ${R.dd || 1} · ${R.tw}층`, '', () => false]; }
+  if (R.dg) { CHX[8].n = '어둠 굴'; CHX[8].town = `어둠 굴 ${R.tw}층 입구`; CHAPS[8] = [R.wk ? `이번 주 굴 깊이 ${R.dd || 1} · ${R.tw}층` : `어둠 굴 깊이 ${R.dd || 1} · ${R.tw}층`, '', () => false]; }
   else if (R.tw) { CHX[8].n = '끝없는 바람탑'; CHX[8].town = `바람탑 ${R.tw}층 나루터`; CHAPS[8] = [`끝없는 바람탑 · ${R.tw}층`, '', () => false]; } }
 function roamOpen() { const P = G.P; if (!endDone(P) || !useGood('chart', 1)) return; const src = 4 + Math.floor(Math.random() * 4);
   P.roam = { src, seed: (Math.random() * 1e9) | 0, lv: Math.max(P.lv, CHX[src].lv[0][0]), boss: 0, from: G.Wd.ch === 8 ? (P.roam && P.roam.from) || 7 : G.Wd.ch };

@@ -69,7 +69,7 @@ function isleMob(m, dt) { if (m.hang) { m.kx = m.ky = 0; return; } if (m.D.fly |
 // 무거운 적: 덜 밀리고, 섬 끝에 더 가까워야 날아감
 const heavyKb = m => isHeavy(m) ? .55 : 1;
 /* ---- 그림(바닥 단계) ---- */
-function holePath(h, k, dy) { const N = 18; x.beginPath(); for (let i = 0; i <= N; i++) { const a = i / N * TAU, rr2 = h.r * k * (.9 + hsh(h.id, i % N) * .18), [sx, sy] = iso(h.x + Math.cos(a) * rr2, h.y + Math.sin(a) * rr2); i ? x.lineTo(sx, sy + dy) : x.moveTo(sx, sy + dy); } x.closePath(); }
+function holePath(h, k, dy) { const N = 30; x.beginPath(); for (let i = 0; i <= N; i++) { const a = i / N * TAU, rr2 = h.r * k * (.84 + hsh(h.id, i % N) * .16 + (i % 2) * .07), /* r15: 들쭉날쭉한 부서진 가장자리 */ [sx, sy] = iso(h.x + Math.cos(a) * rr2, h.y + Math.sin(a) * rr2); i ? x.lineTo(sx, sy + dy) : x.moveTo(sx, sy + dy); } x.closePath(); }
 function isleGround() { if (ISL.wd !== G.Wd || isleOff()) return; const t = G.t;
   for (const h of ISL.cr) { const [cx, cy] = iso(h.x, h.y);
     if (h.st === 0) { const k = Math.min(1, h.t / .9), j = Math.sin(t * 60) * k * 1.2; x.save(); x.translate(j, 0);
@@ -80,8 +80,10 @@ function isleGround() { if (ISL.wd !== G.Wd || isleOff()) return; const t = G.t;
     const k = h.st === 2 ? 1 - h.t / .6 : Math.min(1, h.t / .12); if (k <= 0) continue; const D = 26 * k, M = x.getTransform();
     x.save(); holePath(h, k, 0); x.clip(); x.fillStyle = rockPat() || '#6a5444'; x.fill(); const gr = x.createLinearGradient(0, cy - 40, 0, cy + 30); gr.addColorStop(0, 'rgba(60,40,26,.25)'); gr.addColorStop(1, 'rgba(20,14,10,.75)'); x.fillStyle = gr; x.fill();
     holePath(h, k, D); x.clip(); x.setTransform(lay.dpr, 0, 0, lay.dpr, 0, 0); drawSky(lay.cw, lay.ch); x.setTransform(M);
+    { const [ex, ey] = iso(h.x + h.r * k, h.y), R = Math.max(20, hyp(ex - cx, ey - cy)), fg = x.createRadialGradient(cx, cy + D + R * .35, R * .1, cx, cy + D + R * .35, R * 1.1); fg.addColorStop(0, 'rgba(255,255,255,.85)'); fg.addColorStop(.55, 'rgba(240,246,255,.45)'); fg.addColorStop(1, 'rgba(240,246,255,0)'); x.fillStyle = fg; x.fillRect(cx - R * 1.5, cy - R, R * 3, R * 3); } /* r15: 구멍 아래로 구름 바다가 보이게 */
     for (const c of ISL.ch) { if (hyp(c.x - h.x, c.y - h.y) > h.r) continue; const q = Math.max(0, c.t - c.d), [sx, sy] = iso(c.x, c.y); x.save(); x.globalAlpha = Math.max(0, 1 - q / 1.2); x.translate(sx, sy + q * q * 380 + D * .3); x.rotate(c.r0 + q * 5); x.fillStyle = '#7a5e44'; x.beginPath(); x.moveTo(-c.s, -c.s * .4); x.lineTo(c.s * .2, -c.s * .7); x.lineTo(c.s, 0); x.lineTo(-c.s * .3, c.s * .6); x.closePath(); x.fill(); x.fillStyle = '#9ac46a'; x.fillRect(-c.s * .6, -c.s * .6, c.s, c.s * .25); x.restore(); }
-    x.restore(); x.strokeStyle = '#3a2a1c'; x.lineWidth = 2.4; holePath(h, k, 0); x.stroke(); }
+    x.restore(); x.lineJoin = 'round'; x.strokeStyle = '#2a1e14'; x.lineWidth = 3.2; holePath(h, k, 1); x.stroke(); x.strokeStyle = '#8cc65e'; x.lineWidth = 2.6; holePath(h, k, -1.5); x.stroke(); /* r15 '평평한 갈색 선': 아래 흙 그림자 + 위 풀 가장자리 */
+    for (let i = 0; i < 9; i++) { const a = hsh(h.id, i + 40) * TAU, rd = h.r * k * (1.02 + hsh(h.id, i + 60) * .25), [px, py] = iso(h.x + Math.cos(a) * rd, h.y + Math.sin(a) * rd), z = 2 + hsh(h.id, i + 80) * 3.5; x.fillStyle = i % 3 ? '#7a6250' : '#5a4636'; x.beginPath(); x.moveTo(px - z, py); x.lineTo(px - z * .2, py - z * .8); x.lineTo(px + z, py - z * .2); x.lineTo(px + z * .3, py + z * .5); x.closePath(); x.fill(); } } /* 가장자리에 부서진 돌 조각 */
   for (const L of ISL.wl) { if (!L.on || hyp(L.x - G.P.x, L.y - G.P.y) > 18) continue; const al = L.on === 1 ? .3 : .9; x.save(); x.lineCap = 'round';
     for (let j = 0; j < 16; j++) { const v = (hsh(j, 7) - .5) * L.w, sp = ((t * (L.on === 1 ? .15 : .45) + hsh(j, 9)) % 1) * 2 - 1, u0 = sp * L.R * 1.1, px = L.x + L.ux * u0 + L.nx * v, py = L.y + L.uy * u0 + L.ny * v;
       if (!walk(G.Wd, px, py)) continue; const [ax, ay] = iso(px, py), [bx, by] = iso(px + L.ux * 1.9, py + L.uy * 1.9), [qx, qy] = iso(px + L.ux * .95 + L.nx * .22 * Math.sin(t * 4 + j), py + L.uy * .95 + L.ny * .22 * Math.sin(t * 4 + j));

@@ -10,7 +10,7 @@ const CHD = {
   7: { hp: 1.9, dmg: 1.62, cd: .78, add: 2, elite: .18, swap: .38 } };
 // 지금 장(떠도는 섬은 바탕이 된 장, 엔딩 뒤 높은 난이도에서는 장 난이도를 절반만 얹음)
 const curCh = () => { const W = G && G.Wd; if (!W) return 1; return W.ch === 8 ? Math.min(7, (CHX[8] && CHX[8].src) || 7) : Math.min(7, W.ch || 1); };
-function chD() { const c = CHD[curCh()], h = G && G.P && G.P.diff ? .5 : 1; return { hp: 1 + (c.hp - 1) * h, dmg: 1 + (c.dmg - 1) * h, cd: 1 - (1 - c.cd) * h, add: c.add, elite: c.elite, swap: c.swap }; }
+function chD() { const c = CHD[curCh()], h = G && G.P && dT() !== DIFFT[0] ? .5 : 1; return { hp: 1 + (c.hp - 1) * h, dmg: 1 + (c.dmg - 1) * h, cd: 1 - (1 - c.cd) * h, add: c.add, elite: c.elite, swap: c.swap }; }
 
 // 새 밑것: 장마다 그 장 밑것 그림을 물들여 씀. [바탕 밑것, 이름]
 const FOE_SRC = {
