@@ -17,6 +17,9 @@ function jrHtml(X) { const P = G.P, cur = jrNow(), q = questLines()[0];
   if (q) h += `<p style="margin:10px 0 4px;padding:6px 10px;border-radius:8px;background:rgba(255,214,120,.14);color:#ffd98a;font-weight:700">🎯 ${esc(q[1])}</p>`;
   if (un) h += `<p style="margin:4px 0;color:#cbb89a">${un[1]} ${un[0]}레벨: <b>${un[2]}</b> <small style="color:#8a7458">(지금 ${P.lv})</small></p>`;
   if (cur === 7 && jrDone(P, 7)) h += `<p style="margin:4px 0;color:#cbb89a">🌀 다음 난이도 · 어둠 굴 깊이 · 바람탑</p>`;
+  { const dc = dClr(P), now = P.diff || 0; /* r15 '난이도 단계가 안 보임': 6단계 사다리를 여정에 늘 보여 줌 */
+    h += `<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🌩 난이도 사다리 <small style="color:#8a7458;font-weight:600">7장 우두머리를 깨면 다음 단계가 열려요 · 단계마다 장비 레벨이 올라요</small></div><div style="display:flex;gap:4px">` + DIFFT.map((d, i) => { const op = diffOk(P, i), on = i === now, cl = i <= dc;
+      return `<div style="flex:1;min-width:0;text-align:center;padding:4px 2px;border-radius:8px;border:2px solid ${on ? d.c : 'rgba(255,255,255,.12)'};background:${op ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.25)'};opacity:${op ? 1 : .5}"><b style="color:${d.c};font-size:12px">${cl ? '✅ ' : op ? '' : '🔒 '}${d.n}</b><br><small style="color:#cbb89a;font-size:10px">${i ? '장비 +' + d.ilv : '기본'}</small></div>`; }).join('') + '</div>'; }
   return h + '<div style="margin-top:8px"><button class="sk-b p" data-a="x">계속하기</button></div></div>'; }
 /* 막힘 감지: 쓰러질 때 부름 */
 function jrDie() { const P = G.P, Wd = G.Wd, k = Wd.isl[Wd.id(Math.floor(P.x), Math.floor(P.y))], s = k >= 0 && Wd.islands[k], key = Wd.ch + ':' + k;

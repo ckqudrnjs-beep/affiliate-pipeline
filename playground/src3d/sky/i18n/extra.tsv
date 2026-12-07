@@ -716,3 +716,6 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 날리는 바람	Tossing Wind
 맞은 적을 크게 밀어내고, 1.5초 안에 섬 밖으로 떨어지면 날아간 거리 +40%.	Hits knock foes far back; if they fall off the island within 1.5s, toss distance +40%.
 쓸 때마다 둘레 적을 크게 밀어내요.	Each use blasts nearby foes far back.
+<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🌩 난이도 사다리 <small style="color:#8a7458;font-weight:600">7장 우두머리를 깨면 다음 단계가 열려요 · 단계마다 장비 레벨이 올라요</small></div><div style="display:flex;gap:4px">	<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🌩 Difficulty ladder <small style="color:#8a7458;font-weight:600">Beat the Chapter 7 boss to open the next tier · each tier raises gear level</small></div><div style="display:flex;gap:4px">
+장비 +	Gear +
+기본	Base
