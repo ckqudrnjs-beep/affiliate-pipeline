@@ -277,18 +277,18 @@ G 필요)	G needed)
 <div class="sk-bx" style="max-width:420px;text-align:center">⟨0⟩<h3>잠깐 쉬기</h3><button class="sk-b p" data-a="x" style="width:100%">계속하기</button><div class="sk-mg"><button class="sk-b" data-a="quest">할 일 보기</button><button class="sk-b" data-a="rank">🏆 순위</button><button class="sk-b" data-a="codex">📖 하늘 도감</button><button class="sk-b" data-a="mute">⟨1⟩</button><button class="sk-b" data-a="lang">🌐 ⟨2⟩</button><button class="sk-b" data-a="fb" data-w="menu">💬 의견 보내기</button><button class="sk-b" data-a="help">조작법</button><button class="sk-b" data-a="title">저장하고 처음 화면으로</button><button class="sk-b" data-a="quit">저장하고 나가기</button></div><p class="m" style="font-size:11.5px;color:#8a7458;margin-top:8px">기록은 10초마다, 그리고 창을 닫을 때 이 기기에 저장돼요.</p></div>	<div class="sk-bx" style="max-width:420px;text-align:center">⟨0⟩<h3>Paused</h3><button class="sk-b p" data-a="x" style="width:100%">Resume</button><div class="sk-mg"><button class="sk-b" data-a="quest">Quests</button><button class="sk-b" data-a="rank">🏆 Ranking</button><button class="sk-b" data-a="codex">📖 Sky Codex</button><button class="sk-b" data-a="mute">⟨1⟩</button><button class="sk-b" data-a="lang">🌐 ⟨2⟩</button><button class="sk-b" data-a="fb" data-w="menu">💬 Send Feedback</button><button class="sk-b" data-a="help">Controls</button><button class="sk-b" data-a="title">Save & back to title</button><button class="sk-b" data-a="quit">Save & quit</button></div><p class="m" style="font-size:11.5px;color:#8a7458;margin-top:8px">Progress is saved on this device every 10 seconds and when you close the window.</p></div>
 <div class="sk-bx" style="max-width:600px">⟨0⟩<h3>조작법</h3><div class="sk-card"><b>PC</b><br>마우스 왼쪽: 이동 (누르고 있으면 따라가요 · 사람·표지·다리를 누르면 가서 말 걸기)<br>마우스 오른쪽: 공격 (누르고 있으면 계속 · 적을 누르면 다가가서 공격)<br>1~4: 기술 (마우스 쪽으로 · 4번은 궁극 기술) · Q 민들레 차 · R 바람 사탕 · 스페이스 돛 활공(피하기)<br>I 가방 · C 캐릭터 · S 기술 · M 지도 · B 나침반판 · J 할 일 · K 도감 · F 말 걸기 · Esc 쉬기<br><br><b>휴대폰</b> (가로 화면)<br>왼쪽 아무 곳이나 끌어서 이동 · 오른쪽 큰 버튼 공격(누르고 있으면 계속, 가까운 적을 알아서 노려요) · 둘레 버튼 기술 4개(금색 테두리가 궁극 기술) · 돛·차·사탕 버튼 · 사람이나 물건을 톡 누르면 그쪽으로 가요.<br><br><b>요령</b>: 방패지기는 적을 섬 끝으로 밀어 떨어뜨릴 수 있어요(보상은 조금 줄어요). 쉬고 돌아오면 순풍(경험치 2배)이 쌓여 있어요.</div></div>	<div class="sk-bx" style="max-width:600px">⟨0⟩<h3>Controls</h3><div class="sk-card"><b>PC</b><br>Left mouse: move (hold to follow · click people, beacons or bridges to walk over and interact)<br>Right mouse: attack (hold to keep attacking · click a foe to approach and attack)<br>1–4: skills (toward the mouse · 4 is your ultimate) · Q Dandelion Tea · R Wind Candy · Space sail glide (dodge)<br>I Bag · C Character · S Skills · M Map · B Compass Board · J Quests · K Codex · F Talk · Esc Pause<br><br><b>Phone</b> (landscape)<br>Drag anywhere on the left to move · big right button to attack (hold to keep going, auto-targets nearby foes) · the buttons around it are your 4 skills (gold rim = ultimate) · Sail, Tea and Candy buttons · tap a person or object to walk to it.<br><br><b>Tips</b>: Shieldkeepers can shove foes off the island's edge (slightly less reward). Rest and come back to find a tailwind (2× XP) waiting.</div></div>
 끝없는 바람탑	Endless Wind Tower
-바람탑 ⟨0⟩층 나루터	Wind Tower F⟨0⟩ Landing
+바람탑 ⟨0⟩층 나루터	Endless Wind Tower F⟨0⟩ Landing
 끝없는 바람탑 · ⟨0⟩층	Endless Wind Tower · F⟨0⟩
 탑지기 금빛 날개	Towerkeeper Gold Wings
-바람탑 10층	Wind Tower F10
+바람탑 10층	Endless Wind Tower F10
 폭풍탑 보랏빛 날개	Storm Tower Violet Wings
-바람탑 25층	Wind Tower F25
-바람탑 ⟨0⟩층 · 물결 ⟨1⟩번을 버티면 위로 가는 빛 기둥이 생겨요	Wind Tower F⟨0⟩ · survive ⟨1⟩ waves and a pillar of light leads up
+바람탑 25층	Endless Wind Tower F25
+바람탑 ⟨0⟩층 · 물결 ⟨1⟩번을 버티면 위로 가는 빛 기둥이 생겨요	Endless Wind Tower F⟨0⟩ · survive ⟨1⟩ waves and a pillar of light leads up
 ⟨0⟩층 · 탑지기 ⟨1⟩	F⟨0⟩ · Towerkeeper ⟨1⟩
 ⟨0⟩층 · 물결 ⟨1⟩/⟨2⟩	F⟨0⟩ · Wave ⟨1⟩/⟨2⟩
 ⟨0⟩층을 깼어요!⟨1⟩ 빛 기둥에 들어가면 ⟨2⟩층 · 그만두려면 바람개비 표지에서 돌아가요	Floor ⟨0⟩ cleared!⟨1⟩ Step into the pillar of light for F⟨2⟩ · to stop, return at the Pinwheel Beacon
  새 최고 기록	 New best
-바람탑 ⟨0⟩층에서 쓰러졌어요. 이번 주 최고 ⟨1⟩층 · 다시 오르려면 바람개비 표지에서	You fell on Wind Tower F⟨0⟩. This week's best: F⟨1⟩ · climb again from a Pinwheel Beacon
+바람탑 ⟨0⟩층에서 쓰러졌어요. 이번 주 최고 ⟨1⟩층 · 다시 오르려면 바람개비 표지에서	You fell on Endless Wind Tower F⟨0⟩. This week's best: F⟨1⟩ · climb again from a Pinwheel Beacon
 끝없는 바람탑 ⟨0⟩층	Endless Wind Tower F⟨0⟩
 빛 기둥에 들어가면 다음 층	Step into the pillar of light for the next floor
 물결 ⟨0⟩/⟨1⟩ · 남은 적 ⟨2⟩	Wave ⟨0⟩/⟨1⟩ · ⟨2⟩ foes left
@@ -671,7 +671,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <div style="flex:1;min-width:0;text-align:center;opacity:⟨0⟩"><div style="position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid ⟨1⟩;background:#2a2018"><img src="⟨2⟩" style="width:100%;height:100%;object-fit:cover;⟨3⟩">⟨4⟩</div><div style="font-size:11px;margin-top:2px;color:⟨5⟩">⟨6⟩장</div><div style="font-size:10px;color:#8a7458">Lv ⟨7⟩</div></div>	<div style="flex:1;min-width:0;text-align:center;opacity:⟨0⟩"><div style="position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid ⟨1⟩;background:#2a2018"><img src="⟨2⟩" style="width:100%;height:100%;object-fit:cover;⟨3⟩">⟨4⟩</div><div style="font-size:11px;margin-top:2px;color:⟨5⟩">Ch. ⟨6⟩</div><div style="font-size:10px;color:#8a7458">Lv ⟨7⟩</div></div>
 <div class="sk-bx" style="max-width:640px">⟨0⟩<h3>🗺 여정</h3><div style="display:flex;gap:6px;align-items:flex-start">⟨1⟩</div>	<div class="sk-bx" style="max-width:640px">⟨0⟩<h3>🗺 Journey</h3><div style="display:flex;gap:6px;align-items:flex-start">⟨1⟩</div>
 <p style="margin:4px 0;color:#cbb89a">⟨0⟩ ⟨1⟩레벨: <b>⟨2⟩</b> <small style="color:#8a7458">(지금 ⟨3⟩)</small></p>	<p style="margin:4px 0;color:#cbb89a">⟨0⟩ Level ⟨1⟩: <b>⟨2⟩</b> <small style="color:#8a7458">(now ⟨3⟩)</small></p>
-<p style="margin:4px 0;color:#cbb89a">🌀 다음 난이도 · 어둠 굴 깊이 · 바람탑</p>	<p style="margin:4px 0;color:#cbb89a">🌀 Next difficulty · Hollow depths · Wind Tower</p>
+<p style="margin:4px 0;color:#cbb89a">🌀 다음 난이도 · 어둠 굴 깊이 · 바람탑</p>	<p style="margin:4px 0;color:#cbb89a">🌀 Next difficulty · Hollow depths · Endless Wind Tower</p>
 <div style="margin-top:8px"><button class="sk-b p" data-a="x">계속하기</button></div></div>	<div style="margin-top:8px"><button class="sk-b p" data-a="x">Continue</button></div></div>
 안 쓴 스탯 점수 ⟨0⟩점	⟨0⟩ unspent stat points
 <button class="sk-b p" data-a="char">캐릭터 열기</button>	<button class="sk-b p" data-a="char">Open Character</button>
@@ -693,11 +693,11 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <div class="sk-bx" style="max-width:520px;text-align:center">⟨0⟩<h3>🎉 체험판은 여기까지예요</h3>	<div class="sk-bx" style="max-width:520px;text-align:center">⟨0⟩<h3>🎉 That's the end of the demo</h3>
 <p style="font-size:15px;font-weight:700;color:#ffd98a">3~7장은 스팀 정식판에서 이어져요</p>	<p style="font-size:15px;font-weight:700;color:#ffd98a">Chapters 3-7 continue in the full game on Steam</p>
 <p style="color:#cbb89a">새 섬 5곳 · 우두머리 5종 · 엔딩</p>	<p style="color:#cbb89a">5 new isles · 5 bosses · the ending</p>
-<p style="margin:10px 0 4px;color:#e8dcc8">체험판에서도 계속 할 수 있어요</p><p style="color:#cbb89a">🕳 어둠 굴 · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>	<p style="margin:10px 0 4px;color:#e8dcc8">You can keep playing in the demo</p><p style="color:#cbb89a">🕳 Dark Hollow · 🌀 Wind Tower · 📋 Daily requests · ☁ Toss ranking</p>
+<p style="margin:10px 0 4px;color:#e8dcc8">체험판에서도 계속 할 수 있어요</p><p style="color:#cbb89a">🕳 어둠 굴 · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>	<p style="margin:10px 0 4px;color:#e8dcc8">You can keep playing in the demo</p><p style="color:#cbb89a">🕳 Dark Hollow · 🌀 Endless Wind Tower · 📋 Daily requests · ☁ Toss ranking</p>
 <p style="font-size:12px;color:#8a7458">기록은 이 기기에 남아요. 스팀 정식판이 나오면 「기록 내보내기」로 옮겨 갈 수 있어요.</p>	<p style="font-size:12px;color:#8a7458">Your save stays on this device. When the Steam version is out, you can carry it over with "Export save".</p>
 <button class="sk-b p" data-a="x">계속하기</button></div>	<button class="sk-b p" data-a="x">Continue</button></div>
 <p style="font-size:15px;font-weight:700;color:#ffd98a;margin:4px 0">3~7장은 스팀 정식판에서 이어져요</p>	<p style="font-size:15px;font-weight:700;color:#ffd98a;margin:4px 0">Chapters 3-7 continue in the full game on Steam</p>
-<p style="color:#cbb89a;margin:4px 0">계속 할 수 있어요: 🕳 어둠 굴 · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>	<p style="color:#cbb89a;margin:4px 0">Keep playing: 🕳 Dark Hollow · 🌀 Wind Tower · 📋 Daily requests · ☁ Toss ranking</p>
+<p style="color:#cbb89a;margin:4px 0">계속 할 수 있어요: 🕳 어둠 굴 · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>	<p style="color:#cbb89a;margin:4px 0">Keep playing: 🕳 Dark Hollow · 🌀 Endless Wind Tower · 📋 Daily requests · ☁ Toss ranking</p>
 </div><h4>지금 수치</h4><div class="sk-card">생명력 ⟨0⟩ · 바람 ⟨1⟩ (초당 +⟨2⟩)<br>피해: 작은 적 ⟨3⟩~⟨4⟩ / 큰 적 ⟨5⟩~⟨6⟩ · 피해 +⟨7⟩%<br>방어력 ⟨8⟩ (맞을 확률 ⟨9⟩%)⟨10⟩<br>공격 속도 초당 ⟨11⟩번 · 치명타 ⟨12⟩% · 이동 ⟨13⟩<br>돛: 활공 ⟨14⟩칸 / ⟨15⟩초⟨16⟩⟨17⟩⟨18⟩<br>쓰러뜨린 밑것들 ⟨19⟩마리 · 경험 ⟨20⟩/⟨21⟩</div>⟨22⟩	</div><h4>Current Stats</h4><div class="sk-card">Life ⟨0⟩ · Wind ⟨1⟩ (+⟨2⟩/s)<br>Damage: small foes ⟨3⟩–⟨4⟩ / large foes ⟨5⟩–⟨6⟩ · Damage +⟨7⟩%<br>Defense ⟨8⟩ (chance to be hit ⟨9⟩%)⟨10⟩<br>Attack speed ⟨11⟩/s · Crit ⟨12⟩% · Move ⟨13⟩<br>Sail: glide ⟨14⟩ tiles / ⟨15⟩s⟨16⟩⟨17⟩⟨18⟩<br>Murklings defeated ⟨19⟩ · XP ⟨20⟩/⟨21⟩</div>⟨22⟩
  · 바람 운 +	 · Wind luck +
 <h4>옵션 다시 굴리기</h4><p class="m" style="font-size:11.5px">무작위 옵션 하나를 새로 굴려요. ⟨0⟩G⟨1⟩</p>⟨2⟩<button class="sk-b" data-a="reroll" ⟨3⟩>다시 굴리기</button>	<h4>Reroll an Option</h4><p class="m" style="font-size:11.5px">Rerolls one random option. ⟨0⟩G⟨1⟩</p>⟨2⟩<button class="sk-b" data-a="reroll" ⟨3⟩>Reroll</button>
@@ -716,7 +716,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 날리는 바람	Tossing Wind
 맞은 적을 크게 밀어내고, 1.5초 안에 섬 밖으로 떨어지면 날아간 거리 +40%.	Hits knock foes far back; if they fall off the island within 1.5s, toss distance +40%.
 쓸 때마다 둘레 적을 크게 밀어내요.	Each use blasts nearby foes far back.
-<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🌩 난이도 사다리 <small style="color:#8a7458;font-weight:600">7장 우두머리를 깨면 다음 단계가 열려요 · 단계마다 장비 레벨이 올라요</small></div><div style="display:flex;gap:4px">	<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🌩 Difficulty ladder <small style="color:#8a7458;font-weight:600">Beat the Chapter 7 boss to open the next tier · each tier raises gear level</small></div><div style="display:flex;gap:4px">
+<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🌩 난이도 사다리 <small style="color:#8a7458;font-weight:600">7장 우두머리를 깨면 다음 단계가 열려요 · 단계마다 장비 레벨이 올라요</small></div><div style="display:flex;gap:4px">	<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🌩 Difficulty ladder <small style="color:#8a7458;font-weight:600">Beat Ch.7 boss: next tier · better gear</small></div><div style="display:flex;gap:4px">
 장비 +	Gear +
 기본	Base
 돌풍 정령	Gust Spirit
@@ -740,7 +740,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 이번 주 굴 깊이 ⟨0⟩ · ⟨1⟩/⟨2⟩층 · Lv ⟨3⟩	Weekly Hollow Depth ⟨0⟩ · F⟨1⟩/⟨2⟩ · Lv ⟨3⟩
 이번 주 굴	Weekly Hollow
 <div class="sk-acts"><button class="sk-b g" data-a="dgin">들어가기 (저주 ⟨0⟩개)</button></div>⟨1⟩</div>	<div class="sk-acts"><button class="sk-b g" data-a="dgin">Enter (⟨0⟩ curses)</button></div>⟨1⟩</div>
-<p style="color:#cbb89a;margin:4px 0">계속 할 수 있어요: 🕳 어둠 굴(이번 주 굴 포함) · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>	<p style="color:#cbb89a;margin:4px 0">Keep playing: 🕳 Dark Hollow (incl. the Weekly Hollow) · 🌀 Wind Tower · 📋 Daily requests · ☁ Toss ranking</p>
+<p style="color:#cbb89a;margin:4px 0">계속 할 수 있어요: 🕳 어둠 굴(이번 주 굴 포함) · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>	<p style="color:#cbb89a;margin:4px 0">Keep playing: 🕳 Dark Hollow (incl. the Weekly Hollow) · 🌀 Endless Wind Tower · 📋 Daily requests · ☁ Toss ranking</p>
 주가 바뀌어서 이번 판은 이번 주 기록에 들지 않아요. 보랏빛 기둥으로 나가요	A new week began, so this run doesn't count for this week. Step into the violet pillar to leave
 이번 주 굴 깊이 ⟨0⟩를 다시 깼어요 · 큰 보상은 깊이마다 이번 주 한 번 · 다음 기록 깊이 ⟨1⟩	Weekly Hollow Depth ⟨0⟩ cleared again · big rewards once per depth each week · next record: Depth ⟨1⟩
 이번 주 굴 깊이 ⟨0⟩ 첫 클리어!	Weekly Hollow Depth ⟨0⟩ first clear!
@@ -1234,3 +1234,5 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 다 깬 굴	Hollows cleared
 ⟨0⟩위	#⟨0⟩
 ⟨0⟩ · 10레벨 갈래	⟨0⟩ · Lv10 fork
+숙련한 적	Mastered foes
+⟨0⟩ 말 걸기	Talk to ⟨0⟩
