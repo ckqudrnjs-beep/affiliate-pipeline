@@ -629,6 +629,7 @@ DESIGNS = [
     {"g": "tower", "id": "brick", "name": "벽돌 성", "icon": "🧱", "p": 7},
     {"g": "tower", "id": "ice", "name": "얼음 궁전", "icon": "🧊", "p": 10},
     {"g": "tower", "id": "crystal", "name": "무지개 크리스털 탑", "icon": "💎", "p": 50, "leg": 1},
+    {"g": "tower", "id": "honey", "name": "꿀벌집 탑", "icon": "🍯", "p": 9},  # 12/7 격주
     {"g": "starcandy", "id": "marble", "name": "구슬 사탕", "icon": "🔮", "p": 5},
     {"g": "starcandy", "id": "planet", "name": "젤리 행성", "icon": "🪐", "p": 8},
     {"g": "starcandy", "id": "gem", "name": "보석 별", "icon": "💎", "p": 12},
@@ -674,6 +675,7 @@ THEMES = [  # 게임 배경 테마. own 키 h:<게임>:<id>
     {"g": "tower", "id": "sunset", "name": "노을 하늘", "icon": "🌇", "p": 10},
     {"g": "tower", "id": "blossom", "name": "벚꽃 하늘", "icon": "🌸", "p": 15},
     {"g": "tower", "id": "aurora", "name": "오로라 밤", "icon": "🌌", "p": 20},
+    {"g": "tower", "id": "snow", "name": "눈 오는 밤", "icon": "🌨️", "p": 12},  # 12/7 격주
 ]
 # 오늘의 숫자 퍼즐 미니 상점(게임 안 탭, BK 11/14): 타일 테마. 코인은 사이트 공통. own 키 h:numpuzzle:<id>
 THEMES += [
@@ -681,6 +683,8 @@ THEMES += [
     {"g": "numpuzzle", "id": "wood", "name": "나무 블록", "icon": "🪵", "p": 8},
     {"g": "numpuzzle", "id": "chalk", "name": "분필 칠판", "icon": "📝", "p": 10},
     {"g": "numpuzzle", "id": "gold", "name": "황금 타일", "icon": "👑", "p": 15},
+    {"g": "numpuzzle", "id": "sea", "name": "바다 조약돌", "icon": "🐚", "p": 8},  # 12/7 격주
+    {"g": "numpuzzle", "id": "snow", "name": "눈꽃 타일", "icon": "❄️", "p": 10},
 ]
 TRAILS = [  # 꼬리 효과(별빛·통통 공통). own 키 r:<id>
     {"id": "spark", "name": "반짝이", "icon": "✨", "p": 4},
@@ -736,6 +740,8 @@ GAME_ITEMS = [
     {"g": "spot", "k": "cheer", "kn": "다 찾았을 때 축하", "id": "hearts", "name": "하트 비", "icon": "💗", "p": 6},
     {"g": "chosung", "k": "cheer", "kn": "끝났을 때 축하", "id": "confetti", "name": "꽃가루", "icon": "🎉", "p": 4},
     {"g": "chosung", "k": "cheer", "kn": "끝났을 때 축하", "id": "stars", "name": "별 비", "icon": "⭐", "p": 6},
+    {"g": "chosung", "k": "cheer", "kn": "끝났을 때 축하", "id": "snow", "name": "눈송이", "icon": "❄️", "p": 5},  # 12/7 격주
+    {"g": "chosung", "k": "cheer", "kn": "끝났을 때 축하", "id": "letters", "name": "한글 비", "icon": "🔤", "p": 7},
     {"g": "majority", "k": "cheer", "kn": "끝났을 때 축하", "id": "confetti", "name": "꽃가루", "icon": "🎉", "p": 4},
     {"g": "majority", "k": "cheer", "kn": "끝났을 때 축하", "id": "hearts", "name": "하트 비", "icon": "💗", "p": 6},
     # 게이머 면허증(도구, 2026-11-16): 카드 테두리. 기본·체리 핑크는 무료(코드 안), 아래 둘만 코인
@@ -859,8 +865,8 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  gitem(g,k){ld();const id=(s.gi||{})[g+':'+k],d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return d&&own('g:'+g+':'+k+':'+id,d.p)?id:''},
  setGitem(g,k,id){ld();if(id){const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);if(!d||!B.buy('g:'+g+':'+k+':'+id,d.p,d.name))return false}s.gi=s.gi||{};if(id)s.gi[g+':'+k]=id;else delete s.gi[g+':'+k];sv();B.render();return true},
  // 끝났을 때 축하(퀴즈형 게임): 화면 위에서 꽃가루·하트·별이 떨어짐. 3초
- cheer(g){const id=B.gitem(g,'cheer');if(!id)return;const ch=id==='hearts'?['💗','💖','💕']:id==='stars'?['⭐','🌟','✨']:['🟥','🟨','🟩','🟦','🟪'],box=document.createElement('div');box.className='cheer';
-  for(let i=0;i<34;i++){const e=document.createElement('i');e.textContent=ch[i%ch.length];e.style.left=(Math.random()*100)+'%';e.style.animationDelay=(Math.random()*0.9)+'s';e.style.fontSize=(id==='confetti'?8+Math.random()*8:16+Math.random()*14)+'px';box.appendChild(e)}
+ cheer(g){const id=B.gitem(g,'cheer');if(!id)return;const ch=id==='hearts'?['💗','💖','💕']:id==='stars'?['⭐','🌟','✨']:id==='snow'?['❄️','❅','❆']:id==='letters'?['ㄱ','ㄴ','ㄷ','ㅁ','ㅅ','ㅇ','ㅎ']:['🟥','🟨','🟩','🟦','🟪'],box=document.createElement('div');box.className='cheer';
+  for(let i=0;i<34;i++){const e=document.createElement('i');e.textContent=ch[i%ch.length];e.style.left=(Math.random()*100)+'%';e.style.animationDelay=(Math.random()*0.9)+'s';e.style.fontSize=(id==='confetti'?8+Math.random()*8:16+Math.random()*14)+'px';if(id==='letters'){e.style.color=['#ffd23f','#22d3ee','#ff7ad9','#7cff4f'][i%4];e.style.fontWeight='900';e.style.textShadow='0 0 8px currentColor'}box.appendChild(e)}
   document.body.appendChild(box);setTimeout(()=>box.remove(),3200)},
  // 게임 화면 안 미니 상점(<details class="gshop" data-g>): 그 게임 아이템만 보여 주고 판다
  gshop(el){const g=el.dataset.g,tag=(ok,sel,p)=>sel?'사용 중':ok?'고르기':`<span class="pr">🪙 ${p}</span>${s.coins<p?' 모자라요':' 사기'}`;let h='';
