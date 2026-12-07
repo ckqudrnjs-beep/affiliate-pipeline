@@ -2514,5 +2514,18 @@
 "스킬 ⟨0⟩/10레벨": "Skill Lv ⟨0⟩/10",
 "<button class=\"sk-b f2gb\" data-sk=\"F2G\">▦ 갈래 그림</button>": "<button class=\"sk-b f2gb\" data-sk=\"F2G\">▦ Fork pictures</button>",
 "<div class=\"sk-f2g\"><div class=\"hd\"><button class=\"sk-b\" data-sk=\"F2X\">← 스킬 목록</button><b>★ 10레벨 갈래 그림</b><span class=\"lg\">⟨0⟩<span><i class=\"eg\"></i>섬 끝</span></span></div><div class=\"gr\">": "<div class=\"sk-f2g\"><div class=\"hd\"><button class=\"sk-b\" data-sk=\"F2X\">← Skill list</button><b>★ Lv10 fork pictures</b><span class=\"lg\">⟨0⟩<span><i class=\"eg\"></i>Island edge</span></span></div><div class=\"gr\">",
-"<div class=\"t lg\"><b>그림 읽는 법</b><small>스킬마다 하나뿐인 넷째 갈래(스킬 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>": "<div class=\"t lg\"><b>How to read</b><small>Each picture shows what a skill's own 4th fork (skill Lv10) changes. Tap a tile to go pick it.</small></div></div></div>"
+"<div class=\"t lg\"><b>그림 읽는 법</b><small>스킬마다 하나뿐인 넷째 갈래(스킬 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>": "<div class=\"t lg\"><b>How to read</b><small>Each picture shows what a skill's own 4th fork (skill Lv10) changes. Tap a tile to go pick it.</small></div></div></div>",
+"친구 기록 ⟨0⟩m 넘기기": "Beat your friend's ⟨0⟩m",
+"적을 섬 끝에서 날려 보내요 · 오늘 최고 ⟨0⟩m": "Toss foes off the island edge · today's best ⟨0⟩m",
+"친구 기록 ⟨0⟩m를 넘었어요!": "You beat your friend's ⟨0⟩m!",
+"오늘 최고 ⟨0⟩m · 순위 창에서 도전 링크를 보내요": "Today's best ⟨0⟩m · send a challenge link from Rankings",
+"친구 기록 ⟨0⟩m 넘음 ✓": "Friend's ⟨0⟩m beaten ✓",
+"오늘 최고 ⟨0⟩m": "Today's best ⟨0⟩m",
+"오늘 최고 ⟨0⟩m · ⟨1⟩m 더": "Today's best ⟨0⟩m · ⟨1⟩m to go",
+"적을 섬 끝에서 날려 보내요": "Toss foes off the island edge",
+"<div class=\"sk-row\" style=\"gap:6px;flex-wrap:wrap\"><button class=\"sk-b g\" data-tch=\"copy\" data-d=\"⟨0⟩\">📋 친구에게 도전 보내기 · ⟨1⟩m</button><small style=\"color:#8a7458\">링크에는 거리만 담겨요</small></div>": "<div class=\"sk-row\" style=\"gap:6px;flex-wrap:wrap\"><button class=\"sk-b g\" data-tch=\"copy\" data-d=\"⟨0⟩\">📋 Challenge a friend · ⟨1⟩m</button><small style=\"color:#8a7458\">The link only holds the distance</small></div>",
+"<p class=\"m\" style=\"font-size:11.5px;margin:4px 0\">🎯 오늘 날린 기록이 생기면 친구에게 '내 기록 넘기기' 링크를 보낼 수 있어요</p>": "<p class=\"m\" style=\"font-size:11.5px;margin:4px 0\">🎯 Toss a foe today to get a 'beat my record' link for friends</p>",
+"오늘의 섬에서 ⟨0⟩m를 넘겨 보세요! ⟨1⟩": "Can you toss past ⟨0⟩m on today's island? ⟨1⟩",
+"도전 링크를 복사했어요 · 붙여 넣어 보내요": "Challenge link copied · paste it to a friend",
+"<div style=\"margin:8px 0 2px;font-weight:800;color:#e8dcc8\">🎯 날리기 도전</div>": "<div style=\"margin:8px 0 2px;font-weight:800;color:#e8dcc8\">🎯 Toss challenge</div>"
 }
