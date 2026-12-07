@@ -2029,5 +2029,8 @@
 "쓸 때 둘레로 바람 고리가 퍼져요(50% 힘)": "Sends a wind ring around you on use (50% power)",
 "공격 +⟨0⟩%": "Attack +⟨0⟩%",
 "체력 +⟨0⟩": "Life +⟨0⟩",
-"방어 +⟨0⟩": "Armor +⟨0⟩"
+"방어 +⟨0⟩": "Armor +⟨0⟩",
+"최고": "Best",
+"날리기 오늘 ⟨0⟩m": "Toss today ⟨0⟩m",
+"섬 끝에서 마무리하면 더 멀리 날아가요": "Finish enemies at island edges to toss them farther"
 }

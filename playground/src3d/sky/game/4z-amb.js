@@ -30,13 +30,13 @@ const ambDeg = (M, i) => M.r + M.sc[((i % M.sc.length) + M.sc.length) % M.sc.len
 let TRK = null; // { ch, el, g, ok }
 function trkStop() { const c = A.ctx, T = TRK; TRK = null; if (!T) return; try { T.g.gain.setTargetAtTime(0, c.currentTime, .8); } catch (e) {} setTimeout(() => { try { T.el.pause(); T.g.disconnect(); } catch (e) {} }, 3500); }
 function trkTick(want) { const c = A.ctx; if (!want || OPT.mt === 'syn') { if (TRK) trkStop(); return false; } if (TRK && TRK.ch !== want) trkStop();
-  if (!TRK) { const el = new Audio('/img/skymus/ch' + want + '.mp3?v=1'); el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto'; const T = TRK = { ch: want, el, g: c.createGain(), ok: 0 };
+  if (!TRK) { const el = new Audio('/img/skymus/' + (want === 'b' ? 'boss' : 'ch' + want) + '.mp3?v=1'); /* 'b' = 보스전 곡(12/7 r7) */ el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto'; const T = TRK = { ch: want, el, g: c.createGain(), ok: 0 };
     T.g.gain.value = 0; try { c.createMediaElementSource(el).connect(T.g); T.g.connect(A.mus || A.master); } catch (e) { T.bad = 1; }
     el.addEventListener('playing', () => { T.ok = 1; T.g.gain.setTargetAtTime(.9, c.currentTime, 1.5); }); el.addEventListener('error', () => { T.bad = 1; });
     const pl = el.play(); if (pl && pl.catch) pl.catch(() => { T.retry = 1; }); }
   if (TRK.retry && c.state === 'running') { TRK.retry = 0; const pl = TRK.el.play(); if (pl && pl.catch) pl.catch(() => { TRK.retry = 1; }); }
   return TRK.ok && !TRK.bad; }
-function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 : ambCh(); const rec = trkTick(want);
+function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 : ambCh(); const rec = trkTick(want && OPT.mt !== 'syn' && G && G.t - (G.bossNear == null ? -99 : G.bossNear) < 4 ? 'b' : want); // 보스와 싸우는 동안(4초 여유) 보스 곡
   if (AMBS && AMBS.ch !== want) ambStop(); if (!AMBS && want) ambStart(want); if (!AMBS) return;
   const S = AMBS, M = S.M, P = G.P; // 싸움 층(12/6 4차 평가 '싸워도 음악이 그대로'): 쫓기면 북·빠르기, 보스면 더 빠르고 낮은 울림
   if (!S.ck || G.t - S.ck > .5) { S.ck = G.t; S.boss = G.mobs.some(m => m.D.boss && !m.dead && m.st !== 'idle' && hyp(m.x - P.x, m.y - P.y) < 14); S.fight = S.boss || G.t - (G.fightT || -99) < 5 || G.mobs.some(m => !m.dead && m.st === 'chase' && hyp(m.x - P.x, m.y - P.y) < 8);

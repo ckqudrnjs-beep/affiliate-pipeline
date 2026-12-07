@@ -2913,13 +2913,13 @@ const ambDeg = (M, i) => M.r + M.sc[((i % M.sc.length) + M.sc.length) % M.sc.len
 let TRK = null; // { ch, el, g, ok }
 function trkStop() { const c = A.ctx, T = TRK; TRK = null; if (!T) return; try { T.g.gain.setTargetAtTime(0, c.currentTime, .8); } catch (e) {} setTimeout(() => { try { T.el.pause(); T.g.disconnect(); } catch (e) {} }, 3500); }
 function trkTick(want) { const c = A.ctx; if (!want || OPT.mt === 'syn') { if (TRK) trkStop(); return false; } if (TRK && TRK.ch !== want) trkStop();
-  if (!TRK) { const el = new Audio('/img/skymus/ch' + want + '.mp3?v=1'); el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto'; const T = TRK = { ch: want, el, g: c.createGain(), ok: 0 };
+  if (!TRK) { const el = new Audio('/img/skymus/' + (want === 'b' ? 'boss' : 'ch' + want) + '.mp3?v=1'); /* 'b' = 보스전 곡(12/7 r7) */ el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto'; const T = TRK = { ch: want, el, g: c.createGain(), ok: 0 };
     T.g.gain.value = 0; try { c.createMediaElementSource(el).connect(T.g); T.g.connect(A.mus || A.master); } catch (e) { T.bad = 1; }
     el.addEventListener('playing', () => { T.ok = 1; T.g.gain.setTargetAtTime(.9, c.currentTime, 1.5); }); el.addEventListener('error', () => { T.bad = 1; });
     const pl = el.play(); if (pl && pl.catch) pl.catch(() => { T.retry = 1; }); }
   if (TRK.retry && c.state === 'running') { TRK.retry = 0; const pl = TRK.el.play(); if (pl && pl.catch) pl.catch(() => { TRK.retry = 1; }); }
   return TRK.ok && !TRK.bad; }
-function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 : ambCh(); const rec = trkTick(want);
+function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 : ambCh(); const rec = trkTick(want && OPT.mt !== 'syn' && G && G.t - (G.bossNear == null ? -99 : G.bossNear) < 4 ? 'b' : want); // 보스와 싸우는 동안(4초 여유) 보스 곡
   if (AMBS && AMBS.ch !== want) ambStop(); if (!AMBS && want) ambStart(want); if (!AMBS) return;
   const S = AMBS, M = S.M, P = G.P; // 싸움 층(12/6 4차 평가 '싸워도 음악이 그대로'): 쫓기면 북·빠르기, 보스면 더 빠르고 낮은 울림
   if (!S.ck || G.t - S.ck > .5) { S.ck = G.t; S.boss = G.mobs.some(m => m.D.boss && !m.dead && m.st !== 'idle' && hyp(m.x - P.x, m.y - P.y) < 14); S.fight = S.boss || G.t - (G.fightT || -99) < 5 || G.mobs.some(m => !m.dead && m.st === 'chase' && hyp(m.x - P.x, m.y - P.y) < 8);
@@ -3184,13 +3184,13 @@ function tossKill(m) { const P = G.P, v = hyp(m.kx || 0, m.ky || 0), l = v || 1;
   const c = d >= 200 ? '#ff8ad8' : d >= 140 ? '#ffd166' : d >= 80 ? '#7fd1ff' : '#e8f4ff';
   TOSS.hud = { s: `☁ ${d}m!`, d, c, t: 0, sub: d >= 200 ? '하늘 끝까지!' : '' }; TOSS.cam = m; // 거리 글씨는 화면 가운데 큰 글씨(피해 숫자와 안 겹치게), 카메라는 잠깐 날아가는 적 쪽으로
   P.flags.tossN = (P.flags.tossN || 0) + 1; if (TOSS.n > (P.flags.tossStk || 0)) P.flags.tossStk = TOSS.n;
-  const best = P.flags.tossBest || 0;
+  const best = P.flags.tossBest || 0; TOSS.hud.pb = best;
   if (d > best) { P.flags.tossBest = d; if (best) { TOSS.hud.sub = `새 기록! ${d}m`; TOSS.hud.rec = 1; tone(660, .18, 'triangle', .14); tone(990, .3, 'triangle', .12, 0, .12); } }
   if (TOSS.n >= 2) TOSS.hud.stk = `섬 밖으로 ×${TOSS.n}`;
   if (m.elite) { TOSS.hud.sub = TOSS.hud.sub || '정예를 날려 보냈어요!'; G.drops.push({ x: P.x + rnd(-.4, .4), y: P.y + rnd(-.4, .4), gold: Math.round(m.lv * 4 * dT().gold), t: 0 }); }
   if (TOSS.n === 5) { const it = rollDrop(Math.min(m.lv, 99) + 1, P.find + dT().find + 120, P.cls); G.drops.push({ x: P.x + rnd(-.4, .4), y: P.y + rnd(-.4, .4), it, t: 0 }); TOSS.hud.sub = '5연속! 선물 상자'; sfx('lvl'); } // 연속 5번: 좋은 물건 하나
   // 슝: 바람 가르는 소리 + 멀어지는 휘파람
-  noise(.45, .22, 900, .8); tone(900, .55, 'sine', .07, 260, .05);
+  noise(.45, .22, 900, .8); tone(900, .55, 'sine', .07, 260, .05); rsx('whoosh', .55, .85);
   if (big && (TOSS.n >= 2 || TOSS.hud.rec || m.elite || m.chainT)) G.slowT = .55; // 연속·새 기록·정예·줄줄이: 잠깐 느리게
   if (m.chainT) TOSS.hud.stk = `줄줄이 ×${TOSS.n}`;
   tbOnToss(m, d);
@@ -3214,23 +3214,31 @@ function tossFx(m, sx, sy) { const T = m.toss, h = T.h || (T.h = []); if (m.at <
   if (h.length > 1 && m.at < TOSS_LIFE + .1) { const fade = Math.max(0, 1 - Math.max(0, m.at - (TOSS_LIFE - .3)) * 3); x.save(); x.lineCap = 'round'; x.globalCompositeOperation = 'lighter';
     for (let i = 1; i < h.length; i++) { const k = i / h.length; x.strokeStyle = `rgba(220,240,255,${(k * .38 * fade).toFixed(3)})`; x.lineWidth = 2 + k * 9 * tossSc(m); /* 12/7 r5 '흰 덩어리가 적을 가림' → 가늘고 옅게 */ x.beginPath(); x.moveTo(h[i - 1][0], h[i - 1][1]); x.lineTo(h[i][0], h[i][1]); x.stroke(); }
     x.restore(); }
-  if (m.at >= TOSS_LIFE - .2 && !T.spl && h.length) { T.spl = 1; const [px, py] = h[h.length - 1]; // 12/7 r5: 구름 바다에 풍덩(흰 구름 물보라)
-    T.sp = Array.from({ length: 14 }, (_, i) => { const a = Math.PI + (i / 13) * Math.PI; return { x: px, y: py, vx: Math.cos(a) * rnd(40, 120), vy: Math.sin(a) * rnd(60, 150), r: rnd(6, 13) }; }); T.st = 0; }
+  if (m.at >= TOSS_LIFE - .2 && !T.spl && h.length) { T.spl = 1; rsx('splash', .4, .9 + Math.random() * .2); const [px, py] = h[h.length - 1]; // 12/7 r5: 구름 바다에 풍덩(흰 구름 물보라)
+    T.sp = Array.from({ length: 24 }, (_, i) => { const a = Math.PI + (i / 23) * Math.PI; return { x: px, y: py, vx: Math.cos(a) * rnd(60, 190), vy: Math.sin(a) * rnd(90, 230), r: rnd(11, 24) }; }); T.st = 0; T.px = px; T.py = py; }
   if (T.sp && T.st < .5) { T.st += 1 / 60; const a = Math.max(0, 1 - T.st / .5); x.save(); x.fillStyle = `rgba(246,250,255,${(a * .85).toFixed(3)})`;
-    for (const q of T.sp) { const t = T.st; x.beginPath(); x.arc(q.x + q.vx * t, q.y + q.vy * t + 420 * t * t, q.r * (1 + t * 2.2), 0, TAU); x.fill(); } x.restore(); }
+    for (const q of T.sp) { const t = T.st; x.beginPath(); x.arc(q.x + q.vx * t, q.y + q.vy * t + 420 * t * t, q.r * (1 + t * 2.2), 0, TAU); x.fill(); }
+    { const t = T.st, h2 = 120 * Math.sin(Math.min(1, t / .35) * Math.PI / 2), w2 = 26 * (1 - t / .5) + 6; x.fillStyle = `rgba(255,226,140,${(a * .55).toFixed(3)})`; x.fillRect(T.px - w2 / 2, T.py - h2, w2, h2); } /* 12/7 r7: 풍덩 노란 기둥 */ x.restore(); }
   const k = (m.at - (TOSS_LIFE - .2)) / .45; if (k > 0 && k < 1 && h.length) { const [px, py] = h[h.length - 1], r = Math.sin(k * Math.PI) * 22, a = Math.sin(k * Math.PI);
     x.save(); x.translate(px, py); x.rotate(k * 1.2); x.globalCompositeOperation = 'lighter'; x.globalAlpha = a; x.fillStyle = '#fff6c8';
     x.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * .22 : r; x.lineTo(Math.cos(i / 8 * TAU) * rr, Math.sin(i / 8 * TAU) * rr); } x.closePath(); x.fill();
     const g = x.createRadialGradient(0, 0, 0, 0, 0, r * .9); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,240,180,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r * .9, 0, TAU); x.fill(); x.restore(); } }
 // 카메라: 날려 보낸 뒤 0.7초 동안 플레이어와 날아가는 적 사이쯤을 비춤(4-play 카메라에서 부름)
-function tossCamT(P) { const m = TOSS.cam, k = m && !m.toss ? 0 : m ? Math.max(0, 1 - m.at / 1.3) : 0; if (!k) { TOSS.cam = null; return [P.x, P.y]; } const w = .5 * Math.min(1, k * 2); return [P.x + (m.x - P.x) * w, P.y + (m.y - P.y) * w]; }
+function tossCamT(P) { const m = TOSS.cam, k = m && !m.toss ? 0 : m ? Math.max(0, 1 - m.at / 1.6) : 0; if (!k) { TOSS.cam = null; return [P.x, P.y]; } const w = .42 * Math.min(1, k * 2.5); /* 12/7 r7: 1.6초 동안 날아가는 적 쪽으로(주인공이 화면 밖으로 안 나가게 .42) */ return [P.x + (m.x - P.x) * w, P.y + (m.y - P.y) * w]; }
 // 화면 가운데 큰 글씨: 거리 + 연속 + 기록/선물 한 줄
 function tossHud(cw, ch) { const H = TOSS.hud; if (!H) return; H.t += 1 / 60; const k = H.t; if (k > 1.6) { TOSS.hud = null; return; }
-  const pop = k < .12 ? .6 + k / .12 * .55 : 1.15 - Math.min(.15, (k - .12) * 1.2), a = Math.min(1, (1.6 - k) * 3), S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.3), y0 = ch * .66; // 12/7 r4: 날아가는 적(위쪽)과 보스 체력바를 가리지 않게 주인공 아래 빈 땅 쪽에 // 주인공 머리 위를 가리지 않게 위쪽에
+  const pop = k < .12 ? .6 + k / .12 * .55 : 1.15 - Math.min(.15, (k - .12) * 1.2), a = Math.min(1, (1.6 - k) * 3), S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.3), y0 = ch * .6; // 12/7 r4: 날아가는 적(위쪽)과 보스 체력바를 가리지 않게 주인공 아래 빈 땅 쪽에 // 주인공 머리 위를 가리지 않게 위쪽에
   x.save(); x.globalAlpha = a; x.textAlign = 'center'; x.lineJoin = 'round';
   const big = (s, y, sz, c) => { x.font = `900 ${Math.round(sz * S)}px system-ui`; x.lineWidth = 7 * S; x.strokeStyle = 'rgba(25,18,40,.85)'; x.strokeText(s, 0, y); x.fillStyle = c; x.fillText(s, 0, y); };
-  x.translate(cw / 2, y0); x.scale(pop, pop); { const q = Math.min(1, k / .5), n = Math.round(H.d * (1 - (1 - q) ** 3)); big(q < 1 ? `☁ ${n}m!` : H.s, 0, 54, H.c); } // 12/7 r5: 거리 숫자가 0.5초 동안 세어 올라감
-  if (H.stk) big(H.stk, 40 * S, 26, '#bfe8ff'); if (H.sub) big(H.sub, (H.stk ? 74 : 40) * S, 24, H.rec ? '#ffd166' : '#fff1c8');
+  x.translate(cw / 2, y0); x.scale(pop, pop); const gO = H.d ? 50 * S : 0; /* 거리 막대가 큰 숫자 바로 밑, 나머지 줄은 그 아래 */ { const q = Math.min(1, k / .5), n = Math.round(H.d * (1 - (1 - q) ** 3)); big(q < 1 ? `☁ ${n}m!` : H.s, 0, 54, H.c); } // 12/7 r5: 거리 숫자가 0.5초 동안 세어 올라감
+  if (H.stk) big(H.stk, 40 * S + gO, 26, '#bfe8ff'); if (H.sub) big(H.sub, (H.stk ? 74 : 40) * S + gO, 24, H.rec ? '#ffd166' : '#fff1c8');
+  // 12/7 r7 C팀 '거리가 글씨로만': 거리 막대(50·100·200m 눈금, 내 최고 깃발, 날아가는 점)
+  if (H.d) { const W = 320 * S, gx = -W / 2, gy = 22 * S, pb = H.pb || 0, mx = Math.max(250, pb * 1.12, H.d * 1.08), X = v => gx + Math.min(1, v / mx) * W, q = Math.min(1, k / .5), n = H.d * (1 - (1 - q) ** 3);
+    x.fillStyle = 'rgba(20,14,34,.72)'; rr(gx - 4, gy - 4, W + 8, 16, 8); x.fill(); x.fillStyle = H.c; rr(gx, gy, Math.max(6, X(n) - gx), 8, 4); x.fill();
+    x.font = `800 ${Math.round(11 * S)}px system-ui`; x.lineWidth = 3; x.strokeStyle = 'rgba(20,14,34,.9)';
+    for (const v of [50, 100, 200, 300, 500]) { if (v > mx) break; const tx = X(v); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(tx - 1, gy - 3, 2, 14); x.strokeText(`${v}m`, tx, gy + 26 * S); x.fillStyle = '#e8f4ff'; x.fillText(`${v}m`, tx, gy + 26 * S); }
+    if (pb) { const tx = X(pb); x.fillStyle = '#ffd166'; x.fillRect(tx - 1.5, gy - 16 * S, 3, 24 * S); x.beginPath(); x.moveTo(tx + 1.5, gy - 16 * S); x.lineTo(tx + 15 * S, gy - 11 * S); x.lineTo(tx + 1.5, gy - 6 * S); x.fill(); x.textAlign = 'left'; x.strokeText('최고', tx + 18 * S, gy - 11 * S); x.fillText('최고', tx + 18 * S, gy - 11 * S); x.textAlign = 'center'; }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(X(n), gy + 4, 7 * S, 0, TAU); x.fill(); x.strokeStyle = H.c; x.lineWidth = 3; x.stroke(); }
   x.restore(); }
 // 줄줄이 날리기(12/7 평가 '우리만의 장치로'): 날아가는 적이 길에 있는 다른 적을 부딪쳐 함께 섬 밖으로 민다(보스·큰 적 제외)
 function tossChain(m, ux, uy) { for (const o of G.mobs) { if (o === m || o.dead || o.fl || o.chainT || o.D.big || o.D.boss || o.D.fly || o.tossT > G.t) continue; if (hyp(o.x - m.x, o.y - m.y) > .95) continue;
@@ -3272,7 +3280,7 @@ function padInit() { addEventListener('gamepadconnected', () => { if (!PAD.raf) 
    위쪽 보스 체력 막대 밑에 보스가 깔리지 않게 한다. */
 function bossCam(P, cx, cy) { if (!G || P.dead) return [cx, cy]; let b = null, bd = 11;
   for (const m of G.mobs) { if (m.dead || !(m.D.boss || m.D.mini) || m.st === 'idle') continue; const d = hyp(m.x - P.x, m.y - P.y); if (d < bd) { bd = d; b = m; } }
-  const k = b ? Math.min(.38, .1 + bd * .035) : 0; G.bossCamK = (G.bossCamK || 0) + (k - (G.bossCamK || 0)) * .08;
+  if (b && b.D.boss) G.bossNear = G.t; const k = b ? Math.min(.38, .1 + bd * .035) : 0; G.bossCamK = (G.bossCamK || 0) + (k - (G.bossCamK || 0)) * .08;
   if (!b && G.bossCamK < .01) return [cx, cy]; const t = b || G.bossCamLast || P; if (b) G.bossCamLast = { x: b.x, y: b.y };
   const K = G.bossCamK; let ox = cx + (t.x - P.x) * K - 1.1 * K, oy = cy + (t.y - P.y) * K - 1.1 * K;
   // 12/7 r5 '보스 몸통이 화면 위로 잘림': 보스 머리가 체력 막대(위 약 100px) 아래에 오도록 카메라를 더 올림(주인공 발은 아래 기술 칸 위에 남김)
@@ -3329,6 +3337,8 @@ function tbOnToss(m, d) { const P = G.P;
     G.drops.push({ x: P.x + rnd(-.4, .4), y: P.y + rnd(-.4, .4), it: rollDrop(Math.min(m.lv, 99) + 1, P.find + dT().find + 80, P.cls), t: 0 }); P.flags.tbStrike = (P.flags.tbStrike || 0) + 1; }
   // 오늘(KST)의 최고 거리: 순위에 올라감
   const day = kstDay(), T = P.flags.td && P.flags.td.day === day ? P.flags.td : (P.flags.td = { best: 0, day, at: 0 }); tdrLoad(); if (d > T.best) { T.best = d; T.at = Date.now(); if (!TOSS.hud.sub) TOSS.hud.sub = tdrHint(d); } }
+// 12/7 r7 C팀 '다음 목표가 늘 보이게': 오늘 날린 기록이 있으면 오른쪽 위 할 일 줄에 오늘 최고·순위·다음까지
+function tdTrack() { const P = G.P, T = P.flags.td; if (!T || T.day !== kstDay() || !T.best) return null; tdrLoad(); return [`날리기 오늘 ${T.best}m`, tdrHint(T.best) || '섬 끝에서 마무리하면 더 멀리 날아가요']; }
 // 12/7 r5 '날린 뒤 오늘 몇 위인지': 오늘 순위(상위 30)를 3분에 한 번만 받아 두고, 오늘 최고가 오르면 '오늘 N위 · 다음까지 +m'
 const TDR = { at: 0, day: '', v: null };
 function tdrLoad() { if (Date.now() - TDR.at < 180e3 || location.protocol === 'file:') return; TDR.at = Date.now();
@@ -3380,6 +3390,17 @@ function dualCard(P) { if (P.lv < DUAL_LV) return `<div class="sk-card"><b style
 function dualSynText(P, s) { const mt = dualMate(P); if (!P.dual || !mt) return '';
   if (s.dual) return `<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: ${mt.name} 1점마다 피해 +${DUAL_K}% <b>(지금 +${(P.sk[mt.id] || 0) * DUAL_K}%)</b> · ${CLASSES[s.dual].name}의 스킬</div>`;
   if (s.id === mt.id) { let n = 0; for (const o of dualSk(P)) n += P.sk[o.id] || 0; return `<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: 빌린 ${BRANCH[P.dual.c][P.dual.b]} 스킬 1점마다 피해 +${DUAL_K}% <b>(지금 +${n * DUAL_K}%)</b></div>`; } return ''; }
+
+/* ---------- 녹음 효과음 겹치기 (2026-12-07 스팀 r7 채점 '효과음이 모두 코드 합성') ----------
+   CC0 녹음 소리 몇 개를 한 파일(static/img/skymus/sfx.mp3)에 이어 붙이고 자리표(RSX.L: [시작초, 길이])로 꺼내 쓴다.
+   만든 소리(5z-sfx.js)는 그대로 두고 위에 얹는다. 출처는 static/img/skymus/CREDITS.txt. */
+const RSX = { buf: null, at: 0, L: {"flesh": [[0.0, 0.4099], [0.4899, 0.3843], [0.9542, 0.3803]], "metal": [[1.4144, 0.4054], [1.8999, 0.3713], [2.3512, 0.4246]], "wood": [[2.8558, 0.3405], [3.2764, 0.3381], [3.6945, 0.4722]], "crit": [[4.2467, 0.5], [4.8267, 0.5]], "kill": [[5.4067, 0.2795], [5.7662, 0.4641]], "boss": [[6.3103, 0.4362]], "splash": [[6.8265, 0.7307], [7.6372, 0.6391]], "whoosh": [[8.3562, 0.45], [8.8862, 0.45], [9.4162, 0.45]]} };
+const RSX_MAT = { soft: 'flesh', plant: 'flesh', bird: 'flesh', metal: 'metal', wood: 'wood' };
+function rsxLoad() { const c = A.ctx; if (!c || RSX.buf || RSX.at) return; RSX.at = 1;
+  fetch('/img/skymus/sfx.mp3?v=1').then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => c.decodeAudioData(b, ok, no))).then(b => { RSX.buf = b; }).catch(() => { RSX.at = 0; }); }
+function rsx(k, v, rate, delay) { const c = A.ctx; if (!c || A.muted) return false; if (!RSX.buf) { rsxLoad(); return false; } const L = RSX.L[k]; if (!L) return false;
+  const [o, d] = L[Math.random() * L.length | 0], s = c.createBufferSource(), g = c.createGain(); s.buffer = RSX.buf; s.playbackRate.value = rate || 1; g.gain.value = v == null ? .5 : v;
+  s.connect(g); g.connect(A.master); s.start(c.currentTime + (delay || 0), o, d); return true; }
 
 
 /* =================== 그리기 =================== */
@@ -3770,6 +3791,7 @@ function drawMob(m) {
   const [mox, moy, msx, msy, mrot] = mobMotion(m); x.save(); x.translate(sx + mox, sy + moy); x.rotate(mrot); if (m.toss) { x.translate(0, -18); x.rotate(m.at * m.toss.spin); x.translate(0, 18); } x.scale(msx, msy); x.translate(-sx, -sy);
   if (q) { x.save(); x.translate(sx, sy); x.scale(1 + q * .16, 1 - q * .14); x.translate(-sx, -sy); }
   if (m.elite && !m.dead) { x.shadowColor = m.E[1]; x.shadowBlur = 10; }
+  if (m.toss && m.at < TOSS_LIFE) { x.shadowColor = 'rgba(16,8,36,.95)'; x.shadowBlur = 7; } // 12/7 r7 C팀 '날아가는 적이 안 보임': 짙은 테두리
   // 몹 숨쉬기·걸음 튀기 (2026-12-06): 저마다 박자가 달라 무리가 한꺼번에 움직이지 않게
   { if (m._ph == null) m._ph = Math.random() * 10; let ky = 1, kx = 1, by = 0; if (m.an === 'idle') { const b = Math.sin(G.t * (2 + (m._ph % 1) * .7) + m._ph); ky = 1 + b * .03; kx = 1 - b * .015; } else if (m.an === 'move' && !m.D.fly) by = -Math.abs(Math.sin(m.at * 6 / 4 * TAU)) * 1.6;
     x.save(); x.translate(sx, sy); x.scale(kx, ky); x.translate(-sx, -sy);
@@ -3777,7 +3799,7 @@ function drawMob(m) {
   x.shadowBlur = 0;
   if (q) x.restore();
   x.restore();
-  if (!m.dead && (m.elite || m.hp < m.mhp && G.t - (m.hitAt || -9) < 2.5) && !D.big) { // 체력바: 정예이거나 방금 맞은 몹만 (2026-12-06, 겹침 정리) const w = 26, f = m.hp / m.mhp, top = sy - c[3] * .5 * (m.elite ? 1.22 : 1) - 2; x.fillStyle = 'rgba(20,14,10,.7)'; x.fillRect(sx - w / 2 - 1, top - 1, w + 2, 5); x.fillStyle = m.elite ? m.E[1] : '#e85a4a'; x.fillRect(sx - w / 2, top, w * f, 3);
+  if (!m.dead && (m.elite || m.hp < m.mhp && G.t - (m.hitAt || -9) < 2.5) && !D.big) { /* 체력바: 정예이거나 방금 맞은 몹만 (2026-12-06, 겹침 정리). 12/7: 주석에 묻혀 체력바가 안 그려졌음 */ const w = 26, f = m.hp / m.mhp, top = sy - c[3] * .5 * (m.elite ? 1.22 : 1) - 2; x.fillStyle = 'rgba(20,14,10,.7)'; x.fillRect(sx - w / 2 - 1, top - 1, w + 2, 5); x.fillStyle = m.elite ? m.E[1] : '#e85a4a'; x.fillRect(sx - w / 2, top, w * f, 3);
     if (m.elite) { x.font = '700 9px system-ui'; x.textAlign = 'center'; x.fillStyle = m.E[1]; x.strokeStyle = 'rgba(20,14,10,.8)'; x.lineWidth = 2.5; const s = m.E[0] + ' ' + D.n; x.strokeText(s, sx, top - 4); x.fillText(s, sx, top - 4); } }
   if (m.noticeT != null && !m.dead) { const k = G.t - m.noticeT; if (k < .9) { const pop = k < .15 ? k / .15 * 1.25 : 1.25 - Math.min(.25, (k - .15) * 2), ty = sy - c[3] * .5 * sc0 * 2 - 10 - Math.min(k, .15) * 30; // 적이 나를 알아챔: 머리 위 「!」 (2026-12-06)
     x.save(); x.globalAlpha = Math.min(1, (.9 - k) * 5); x.translate(sx, ty); x.scale(pop, pop); x.fillStyle = '#ff5a3a'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 8, 0, TAU); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.font = '900 12px system-ui'; x.textAlign = 'center'; x.fillText('!', 0, 4.5); x.restore(); } }
@@ -3965,7 +3987,7 @@ function hud() {
     if (key && !touch) { x.font = `700 ${8 * s}px system-ui`; x.fillStyle = '#ffd166'; x.fillText(key, X + w / 2, my + mb - 4 * s); } if ((k === 'char' && P.pts) || (k === 'skill' && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV))) { x.fillStyle = '#ff6a5a'; x.beginPath(); x.arc(X + w - 3, my + 3, 4, 0, TAU); x.fill(); }
     BTN.push({ k, x: X, y: my, w, h: mb }); X += w + 4; });
   // 상호작용
-  if (G.near) { x.font = `800 ${(touch ? 14 : 12.5) * s}px system-ui`; const t = (touch ? '👆 ' : 'F  ') + G.near.label, hh = (touch ? 38 : 28) * s, w = x.measureText(t).width + 30, X2 = cw / 2 - w / 2, Y = ch - (touch ? 64 : 116) * s - hh / 2; x.fillStyle = 'rgba(255,240,200,.95)'; rr(X2, Y, w, hh, hh / 2); x.fill(); x.strokeStyle = '#c8a06a'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#3a2a10'; x.textAlign = 'center'; x.fillText(t, cw / 2, Y + hh * .66); BTN.push({ k: 'use', x: X2, y: Y, w, h: hh }); }
+  if (G.near) { x.font = `800 ${(touch ? 14 : 12.5) * s}px system-ui`; const t = (touch ? '👆 ' : 'F  ') + G.near.label, hh = (touch ? 38 : 28) * s, w = x.measureText(t).width + 30, X2 = cw / 2 - w / 2, Y = ch - (touch ? 64 : 116) * s - hh / 2; x.globalAlpha = TOSS.hud ? .18 : 1; /* 날리기 큰 글씨 동안 옅게 */ x.fillStyle = 'rgba(255,240,200,.95)'; rr(X2, Y, w, hh, hh / 2); x.fill(); x.strokeStyle = '#c8a06a'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#3a2a10'; x.textAlign = 'center'; x.fillText(t, cw / 2, Y + hh * .66); x.globalAlpha = 1; BTN.push({ k: 'use', x: X2, y: Y, w, h: hh }); }
 }
 const SAFE_L = () => 0, SAFE_R = () => 0;
 function bar(X, Y, w, h, f, c1, c2, label, s) { x.fillStyle = 'rgba(0,0,0,.4)'; rr(X, Y, w, h, h / 2); x.fill(); const g = x.createLinearGradient(0, Y, 0, Y + h); g.addColorStop(0, c2); g.addColorStop(1, c1); x.fillStyle = g; if (f > 0) { rr(X, Y, Math.max(h, w * clamp(f, 0, 1)), h, h / 2); x.fill(); } x.font = `800 ${Math.max(9.5, h * .86)}px system-ui`; x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 2.5; x.strokeText(label, X + w / 2, Y + h * .82); x.fillStyle = '#fff'; x.fillText(label, X + w / 2, Y + h * .82); }
@@ -4033,7 +4055,7 @@ function minimap(R, T, s) {
 }
 function questTracker(R, T, s) {
   const P = G.P, L = []; for (const id in QUESTS) { const q = P.q[id]; if (!q || q.s === 3) continue; const Q = QUESTS[id]; let t = Q.goal; if (q.s === 2) t = NPCDEF[Q.from].n + '에게 돌아가기'; else if (id === 'q1') t = '다리 널빤지 ' + Math.min(6, count('plank')) + '/6 → 동쪽 끊긴 다리'; else if (id === 'q2') t = '보풀이 ' + q.n + '/15'; else if (id === 'q4') t = '바람 숫돌 ' + Math.min(3, count('hone')) + '/3'; else if (id === 'q5') t = '둥지 껍질 ' + Math.min(3, count('shell')) + '/3 → 언덕 동쪽 끊긴 다리'; else if (id === 'q6') t = '늪 밑것 ' + q.n + '/20'; else if (id === 'q7') t = '둥지섬의 큰 왜가리'; else t = track2(id, q) || track3(id, q) || trackX(id, q) || t; L.push([Q.n, t]); }
-  const tw2 = twTrack(); if (tw2) L.push(tw2); const dt2 = dgOn() ? null : dailyTrack(); if (dt2) L.push(dt2); const et = errandTrack(); if (et) L.push(et);
+  const tw2 = twTrack(); if (tw2) L.push(tw2); { const t3 = tdTrack(); if (t3) L.push(t3); } const dt2 = dgOn() ? null : dailyTrack(); if (dt2) L.push(dt2); const et = errandTrack(); if (et) L.push(et);
   if (!L.length) return; x.textAlign = 'right'; let y = T;
   // 글씨 뒤에 바탕을 깔아 밝은 땅 위에서도 읽히게 (2026-12-06)
   { let mw = 0; for (const [n, t] of L) { x.font = `800 ${11.5 * s}px system-ui`; mw = Math.max(mw, x.measureText(n).width); x.font = `600 ${10.5 * s}px system-ui`; mw = Math.max(mw, x.measureText(t).width); }
@@ -4052,7 +4074,7 @@ function goalArrow(cw, ch, s) { const P = G.P; if (PANEL || G.noHud) return;
   if (!G.gq || G.t - G.gq.t > .5) { let gs = []; try { gs = questGoals(); } catch (e) {} if (!gs.length && P.flags.tut === 3 && G.Wd.npcAt && G.Wd.npcAt.chief) gs = [G.Wd.npcAt.chief];
     let b = null, bd = 1e9; for (const g of gs) { const d = hyp(g[0] - P.x, g[1] - P.y); if (d < bd) { bd = d; b = g; } } G.gq = { t: G.t, g: b, d: bd }; }
   const g = G.gq.g; if (!g) return; const V = view(), [ix, iy] = iso(g[0], g[1]), sx = ix * V.Z + V.ox, sy = iy * V.Z + V.oy;
-  const tch = TOUCH.on, L = (tch ? 150 : 70) + SAFE_L(), R = cw - (tch ? 150 : 90) - SAFE_R(), T = 100 * s, B = ch - (tch ? 120 : 110) * s; // 터치는 왼쪽 이동판·오른쪽 공격 버튼을 피한다 if (sx > L && sx < R && sy > T && sy < B) return;
+  const tch = TOUCH.on, L = (tch ? 150 : 70) + SAFE_L(), R = cw - (tch ? 150 : 90) - SAFE_R(), T = 100 * s, B = ch - (tch ? 120 : 110) * s; /* 터치는 왼쪽 이동판·오른쪽 공격 버튼을 피한다. 12/7: 이 줄이 주석에 묻혀 목표가 화면 안에 있어도 화살표가 떴음 */ if (sx > L && sx < R && sy > T && sy < B) return;
   const [px, py] = iso(P.x, P.y), hx = px * V.Z + V.ox, hy = py * V.Z + V.oy, a = Math.atan2(sy - hy, sx - hx);
   let k = 1e9; const c = Math.cos(a), sn = Math.sin(a); if (c > 0) k = Math.min(k, (R - hx) / c); if (c < 0) k = Math.min(k, (L - hx) / c); if (sn > 0) k = Math.min(k, (B - hy) / sn); if (sn < 0) k = Math.min(k, (T - hy) / sn);
   const ax = hx + c * k, ay = hy + sn * k, bob = Math.sin(G.t * 5) * 4;
@@ -4534,13 +4556,13 @@ function hitSfx(crit, m) { const c = A.ctx; if (!c || A.muted) return; const now
   if (G && G.t - CMB.t < 1.4) CMB.n++; else CMB.n = 1; if (G) CMB.t = G.t;
   if (G && CMB.n % 10 === 0) comboPop(CMB.n);
   HITQ = HITQ.filter(t => now - t < .05); if (HITQ.length >= 3) return; HITQ.push(now);
-  const L = HITS[MAT[m && m.D && m.D.spr] || 'flesh'], p = (.9 + Math.random() * .2) * (1 + Math.min(CMB.n, 30) * .012); HITV = (HITV + 1 + (Math.random() < .5 ? 1 : 0)) % 3; L[HITV](p);
-  if (crit) { t2(2400, .3, 'triangle', .07, 1700, .01, .45); t2(3600, .2, 'sine', .04, null, .02, .45); n2(.14, .32, 4200, 1200, 1.8); t2(80, .18, 'sine', .2, 40, 0, .2); } }
+  const L = HITS[MAT[m && m.D && m.D.spr] || 'flesh'], p = (.9 + Math.random() * .2) * (1 + Math.min(CMB.n, 30) * .012); HITV = (HITV + 1 + (Math.random() < .5 ? 1 : 0)) % 3; L[HITV](p); rsx(RSX_MAT[MAT[m && m.D && m.D.spr] || 'flesh'] || 'flesh', crit ? .5 : .34, p * (.95 + Math.random() * .1));
+  if (crit) { rsx('crit', .3, 1 + Math.random() * .1); t2(2400, .3, 'triangle', .07, 1700, .01, .45); t2(3600, .2, 'sine', .04, null, .02, .45); n2(.14, .32, 4200, 1200, 1.8); t2(80, .18, 'sine', .2, 40, 0, .2); } }
 // 10연타마다: 맑은 소리 + 글씨
 function comboPop(n) { const P = G.P, k = Math.min(4, n / 10 | 0); chime([784, 988, 1175, 1568].slice(0, 1 + k).map(f => f * (1 + k * .05)), .06, 0, .05);
   G.txt.push({ x: P.x, y: P.y, z: 2.4, t: 0, s: n + '연타!', pop: 1, c: ['#ffe08a', '#ffc04a', '#ff9a4a', '#ff6a8a', '#d08aff'][k], big: 1 }); }
 let KILLT = 0;
-function killSfx(big) { const c = A.ctx; if (!c || A.muted || c.currentTime - KILLT < .06) return; KILLT = c.currentTime; abus(); const kv = Math.random() * 3 | 0; if (kv === 0) t2(600 + Math.random() * 120, .14, 'triangle', .08, 1200, 0, .2); else if (kv === 1) { t2(520, .1, 'sine', .08, 1040, 0, .2); t2(780, .12, 'sine', .05, 1560, .04, .2); } else n2(.16, .12, 1800, 5000, 2, 0, .2); n2(.18, .14 * big, 1400, 500, 1); if (big >= 1.6) boom(.25 * big / 2); }
+function killSfx(big) { const c = A.ctx; if (!c || A.muted || c.currentTime - KILLT < .06) return; KILLT = c.currentTime; rsx('kill', big ? .55 : .38, big ? .8 : 1 + Math.random() * .15); abus(); const kv = Math.random() * 3 | 0; if (kv === 0) t2(600 + Math.random() * 120, .14, 'triangle', .08, 1200, 0, .2); else if (kv === 1) { t2(520, .1, 'sine', .08, 1040, 0, .2); t2(780, .12, 'sine', .05, 1560, .04, .2); } else n2(.16, .12, 1800, 5000, 2, 0, .2); n2(.18, .14 * big, 1400, 500, 1); if (big >= 1.6) boom(.25 * big / 2); }
 // 궁극기 화면 효과: 가장자리 집중선 + 직업 색 테두리 (1.2초)
 function ultScreen(cls) { G.ultS = { t: 0, c: CLASSES[cls] && /^#[0-9a-f]{6}$/i.test(CLASSES[cls].col) ? CLASSES[cls].col : '#ffd166' }; }
 function drawUltScreen(cw, ch) { const U = G.ultS; if (!U) return; U.t += 1 / 60; if (U.t > 1.2) { G.ultS = null; return; } const k = U.t / 1.2, a = (1 - k) * Math.min(1, U.t * 8);
@@ -4688,7 +4710,7 @@ function sfx(k) {
     case 'line': case 'nova': noise(.16, .3, 1100, 1.2); break; case 'cone': noise(.3, .35, 600, .6); break; case 'buff': case 'shield': tone(392, .4, 'sine', .14, 523); break;
     case 'shout': tone(160, .35, 'sawtooth', .12, 120); break; case 'flag': tone(523, .3, 'triangle', .12, 659); break; case 'twister': case 'gust': noise(.6, .3, 500, .5); break;
     case 'bolt': case 'chain': noise(.12, .35, 3000, 2); tone(1200, .1, 'square', .06, 300); break; case 'mist': noise(.8, .15, 400, .4); break;
-    case 'slam': tone(70, .4, 'sine', .4, 40); noise(.3, .3, 300, .7); break; case 'die': tone(330, .8, 'triangle', .15, 110); break; case 'fall': tone(700, .5, 'sine', .12, 120); break;
+    case 'slam': tone(70, .4, 'sine', .4, 40); noise(.3, .3, 300, .7); rsx('boss', .5, .9 + Math.random() * .15); break; case 'die': tone(330, .8, 'triangle', .15, 110); break; case 'fall': tone(700, .5, 'sine', .12, 120); break;
     case 'bell': tone(660, .9, 'sine', .12, 640); tone(1320, .6, 'sine', .05, 1300); tone(990, .7, 'triangle', .04); break;
     case 'no': tone(200, .1, 'square', .06); break; case 'drink': tone(520, .15, 'sine', .12, 780); break;
     case 'ench': tone(880, .3, 'triangle', .14, 1320); break; case 'fail': tone(300, .4, 'sawtooth', .1, 120); break;

@@ -35,6 +35,8 @@ function tbOnToss(m, d) { const P = G.P;
     G.drops.push({ x: P.x + rnd(-.4, .4), y: P.y + rnd(-.4, .4), it: rollDrop(Math.min(m.lv, 99) + 1, P.find + dT().find + 80, P.cls), t: 0 }); P.flags.tbStrike = (P.flags.tbStrike || 0) + 1; }
   // 오늘(KST)의 최고 거리: 순위에 올라감
   const day = kstDay(), T = P.flags.td && P.flags.td.day === day ? P.flags.td : (P.flags.td = { best: 0, day, at: 0 }); tdrLoad(); if (d > T.best) { T.best = d; T.at = Date.now(); if (!TOSS.hud.sub) TOSS.hud.sub = tdrHint(d); } }
+// 12/7 r7 C팀 '다음 목표가 늘 보이게': 오늘 날린 기록이 있으면 오른쪽 위 할 일 줄에 오늘 최고·순위·다음까지
+function tdTrack() { const P = G.P, T = P.flags.td; if (!T || T.day !== kstDay() || !T.best) return null; tdrLoad(); return [`날리기 오늘 ${T.best}m`, tdrHint(T.best) || '섬 끝에서 마무리하면 더 멀리 날아가요']; }
 // 12/7 r5 '날린 뒤 오늘 몇 위인지': 오늘 순위(상위 30)를 3분에 한 번만 받아 두고, 오늘 최고가 오르면 '오늘 N위 · 다음까지 +m'
 const TDR = { at: 0, day: '', v: null };
 function tdrLoad() { if (Date.now() - TDR.at < 180e3 || location.protocol === 'file:') return; TDR.at = Date.now();
