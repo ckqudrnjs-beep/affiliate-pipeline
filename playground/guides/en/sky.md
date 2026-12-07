@@ -16,7 +16,7 @@ There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering 
 - When your current goal is off screen, a red arrow at the edge of the screen points to it and shows how many tiles away it is.
 - If you have no quest yet, open the quest window (J, or "Quests" in the menu) and tap "🧭 Take me to" to walk straight to the person who has one.
 - Gold and items that drop close to you are pulled in on their own. This stops when your bag is full.
-- A green ▲ on a bag slot means that gear is better than what you wear. Faded slots are gear your class or level can't equip, and a red dot marks something newly picked up. Tap a piece to see what changes, like "If swapped: Attack +12%".
+- A green ▲ on a bag slot means that gear is better than what you wear. Faded slots are gear your class or level can't equip, and a red dot marks something newly picked up. Tap a piece to see what changes, like "If swapped: Attack +12%". Floor labels also show ▲ with the biggest gain (Attack %, Life or Armor).
 - When you pick up better gear, a "▲ Better: … · Equip now" button pops up. During a fight it waits until the fight ends. Your old piece goes into the bag.
 - "Sort" in the bag lines items up by slot and rarity. Select a piece and tap "Salvage" twice to salvage it on the spot, without going to the forge. 🔒 Locked gear is never salvaged.
 - When your life drops below 30%, the edges of the screen pulse red. That's your cue to drink a tea.
@@ -198,7 +198,7 @@ Every Legendary item, and 5% of Famed items, carries one **power affix that chan
 - Quick hands: each kill cuts skill cooldowns by 0.3-0.5s.
 - Double finisher: your 3-hit finisher strikes twice.
 
-**Focus (✦ “Skill” +N)**: every Legendary item picks one of your class skills, gives it +2 (+3 if it requires level 20+) and changes that skill: Cooldown -40% / always casts once more (45% power) / costs no Wind / crits always arc lightning / Damage +40%. The same item picks a different skill for each class. You need at least 1 point in that skill for it to apply.
+**Focus (✦ “Skill” +N)**: every Legendary item picks one of your class skills, gives it +2 (+3 if it requires level 20+) and changes that skill: Cooldown -40% / always casts once more (45% power) / costs no Wind / crits always arc lightning / Damage +40%. The same item picks a different skill for each class. You need at least 1 point in that skill for it to apply. Half of all Legendaries also **change the skill's shape**: aimed skills fire two more to the sides (45% power), other skills send a wind ring around you (50% power). The item text says "changed shape".
 
 ### Dream items (✸)
 Eight hand-made Legendaries that change how you play rather than your numbers. They drop **only from the last floor of Dark Hollow Depth 8+** (Depth 8 10%, 9 15%, 10 25%). The Sky Codex lists which ones you've found. Requires level 40.

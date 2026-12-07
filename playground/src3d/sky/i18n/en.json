@@ -2023,5 +2023,11 @@
 "<button class=\"sk-b⟨0⟩\" data-sk=\"DUAL\">★ 두 번째 갈래</button>": "<button class=\"sk-b⟨0⟩\" data-sk=\"DUAL\">★ Second branch</button>",
 "오늘 1위 · ⟨0⟩m": "Today #1 · ⟨0⟩m",
 "오늘 순위까지 +⟨0⟩m": "+⟨0⟩m to make today's board",
-"오늘 ⟨0⟩위 · 다음까지 +⟨1⟩m": "Today #⟨0⟩ · +⟨1⟩m to the next"
+"오늘 ⟨0⟩위 · 다음까지 +⟨1⟩m": "Today #⟨0⟩ · +⟨1⟩m to the next",
+"<div class=\"a\" style=\"color:#ffb347\">✦ 「⟨0⟩」 모양 바뀜: ⟨1⟩</div>": "<div class=\"a\" style=\"color:#ffb347\">✦ 「⟨0⟩」 changed shape: ⟨1⟩</div>",
+"양옆으로 두 갈래 더 나가요(45% 힘)": "Fires two more to the sides (45% power)",
+"쓸 때 둘레로 바람 고리가 퍼져요(50% 힘)": "Sends a wind ring around you on use (50% power)",
+"공격 +⟨0⟩%": "Attack +⟨0⟩%",
+"체력 +⟨0⟩": "Life +⟨0⟩",
+"방어 +⟨0⟩": "Armor +⟨0⟩"
 }

@@ -232,6 +232,9 @@ function castSkill0(i, echo) { // echo: 끝판 칸 「메아리」로 한 번 �
   const [fx, fy] = facingW(P), mult = s.m * (1 + s.ml * (lv - 1)) * synergy(P, s) * (f2 === 0 ? 1.4 : 1) * (1 + ((P.brd && P.brd[s.br]) || 0) / 100) * (echo ? .45 : 1) * (skMod(P, id, 'big') ? 1.4 : 1), D = (m, k) => rollDmg(P, m, mult * (k || 1));
   P.an = ['buff', 'shout', 'flag', 'shield', 'mist', 'chain', 'twister'].includes(s.t) ? 'cast' : 'atk'; P.at = 0; P.atkDur = .38;
   if (!echo && (capOf(P, s.br) === 'echo' || skMod(P, id, 'echo') || gfx(P, 'echo') || P.pw && P.pw.echo && Math.random() * 100 < P.pw.echo)) G.areas.push({ k: 'delay', t: -.35, fn: () => { if (!P.dead && P.slots[i] === id) castSkill(i, 1); } });
+  { const sh = !echo && P.sks && P.sks[id]; // 12/7 r6 고유 장비가 바꾼 기술 모양
+    if (sh === 'fan') for (const r of [-.5, .5]) G.areas.push({ k: 'delay', t: -.1, fn: () => { if (P.dead || P.slots[i] !== id) return; const c = Math.cos(r), sn = Math.sin(r), A = P.aim, L0 = P.aimLock; P.aim = [fx * c - fy * sn, fx * sn + fy * c]; P.aimLock = 1; try { castSkill(i, 2); } finally { P.aim = A; P.aimLock = L0; } } });
+    if (sh === 'ring') G.areas.push({ k: 'delay', t: -.15, fn: () => { if (P.dead) return; ringWave(P.x, P.y, 2.4, mult * .5, { kb: 2, col: '#ffd9a0' }); } }); }
   if (!skSfx(s.id)) sfx(CSK[s.t] ? CSKS[s.t] || 'nova' : s.t); castGlyph(P, s); // 기술마다 따로 만든 소리(6b-sfx.js)
   if (CSK[s.t]) return CSK[s.t]({ P, s, id, lv, fk, t, fx, fy, mult, D });
   if (s.t === 'line') {
