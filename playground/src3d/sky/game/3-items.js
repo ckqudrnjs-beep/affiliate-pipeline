@@ -6,20 +6,25 @@ const ADJ = { dmgp: '날 선', ac: '단단한', aspd: '가벼운', hp: '질긴',
 const encKind = b => b.s === 'weapon' ? 'weapon' : (b.noench ? null : 'armor');
 const afxSlot = b => b.s === 'weapon' ? 'W' : ['amulet', 'ear', 'ring'].includes(b.s) ? 'J' : 'A';
 function goods(g, n) { return { uid: UID++, g, n: n || 1 }; }
-function rollAfx(b, ilv, n, have) {
+/* r22 '이름난이 손본과 별 차이 없다'(r21 평가: 이름난 신발 ▲ 공격 +1%): 예전엔 두 등급이 같은 범위에서 굴려 개수만 달랐다.
+   이름난(q=1)은 ① 첫 성질을 부위의 핵심 성질(AFX_PRIME)에서 고르고 ② 값은 범위 위쪽 절반에서 굴려 ×1.3(NAMED_AFX).
+   예: 피해 % 손본 7~22 → 이름난 19~28, 생명력 손본 7~29 → 이름난 23~37(아이템 레벨 12 이상 기준). 고정값(갈래 스킬 +1)은 그대로. */
+const NAMED_AFX = 1.3, AFX_PRIME = { W: ['dmgp', 'dmgp', 'crit', 'aspd'], A: ['hp', 'hp', 'res', 'ac'], J: ['dmgp', 'crit', 'res', 'hp'] };
+function rollAfx(b, ilv, n, have, q) {
   const out = [], ws = afxSlot(b), used = new Set((have || []).map(a => a[0]));
   const pool = AFX.filter(a => (a.w === 'a' || a.w.includes(ws)) && !used.has(a.k));
   for (let i = 0; i < n && pool.length; i++) {
-    let a; do { a = pool[Math.floor(Math.random() * pool.length)]; } while (a.rare && Math.random() < .7 && pool.length > 3);
+    let a; if (q && i === 0 && !(have && have.length)) a = pool.find(o => o.k === pick(AFX_PRIME[ws]));
+    if (!a) do { a = pool[Math.floor(Math.random() * pool.length)]; } while (a.rare && Math.random() < .7 && pool.length > 3);
     pool.splice(pool.indexOf(a), 1);
-    const f = clamp(.35 + ilv / 14, .35, 1.2), v = Math.max(1, Math.round(rnd(a.v[0], a.v[1]) * (a.v[0] === a.v[1] ? 1 : f)));
+    const f = clamp(.35 + ilv / 14, .35, 1.2), fix = a.v[0] === a.v[1], lo = q && !fix ? (a.v[0] + a.v[1]) / 2 : a.v[0], v = Math.max(1, Math.round(rnd(lo, a.v[1]) * (fix ? 1 : f * (q ? NAMED_AFX : 1))));
     out.push([a.k, v]);
   }
   return out;
 }
 function makeItem(bid, rar, ilv, o) {
   o = o || {}; const b = BASE[bid], it = { uid: UID++, b: bid, r: rar, ilv, en: 0, st: 0, id: rar < 2, af: [], tame: 0 };
-  if (rar === 1 || rar === 2) { const [a, c] = RAR[rar].k; it.af = rollAfx(b, ilv, ri(a, c)); it.hid = rollAfx(b, ilv, 1, it.af)[0] || null; }
+  if (rar === 1 || rar === 2) { const [a, c] = RAR[rar].k, q = rar === 2 ? 1 : 0; it.af = rollAfx(b, ilv, ri(a, c), null, q); it.hid = rollAfx(b, ilv, 1, it.af, q)[0] || null; }
   if (rar === 2 && Math.random() < .05) it.af.push(pwRoll());
   if (rar === 2) it.nm = pick(NM1) + ' ' + pick(b.s === 'weapon' && ({ windcaller: NM2.weaponS, drifter: NM2.weaponD, trapper: NM2.weaponT, ringer: NM2.weaponR })[b.cls] || NM2[b.s] || ['물건']);
   if (o.u) { const U = UNIQ.find(u => u.id === o.u); it.u = o.u; it.af = U.fx.map(x => x.slice()); it.id = false; }
@@ -95,7 +100,7 @@ function enchant(it, mat) {
   if (it.st === 1) { it.st = 0; return { ok: 2, bl: 1, msg: '실패! 축복이 대신 사라졌어요(단계 유지)' }; }
   it.en = Math.max(0, it.en - 1); return { ok: 3, msg: '실패… +' + it.en + '(으)로 내려갔어요' };
 }
-function reroll(it) { const b = BASE[it.b]; if (!(it.r === 1 || it.r === 2) || !it.af.length) return false; const pool = it.af.map((_, j) => j).filter(j => j !== it.afk); if (!pool.length) return false; const i = pool[Math.floor(Math.random() * pool.length)]; const rest = it.af.filter((_, j) => j !== i); const n = rollAfx(b, it.ilv, 1, rest.concat([it.af[i]]))[0]; if (!n) return false; it.af[i] = n; return i; }
+function reroll(it) { const b = BASE[it.b]; if (!(it.r === 1 || it.r === 2) || !it.af.length) return false; const pool = it.af.map((_, j) => j).filter(j => j !== it.afk); if (!pool.length) return false; const i = pool[Math.floor(Math.random() * pool.length)]; const rest = it.af.filter((_, j) => j !== i); const n = rollAfx(b, it.ilv, 1, rest.concat([it.af[i]]), it.r === 2 ? 1 : 0)[0]; if (!n) return false; it.af[i] = n; return i; }
 
 /* ---------- 캐릭터 수치 ---------- */
 function setCount(P) { const c = {}; for (const s in P.eq) { const it = P.eq[s]; if (it && it.set && it.id) c[it.set] = (c[it.set] || 0) + 1; } return c; }

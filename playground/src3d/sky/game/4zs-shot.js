@@ -11,3 +11,8 @@ function shotMode(on) { SHOT = on ? 1 : 0; ov.classList.toggle('skshot', !!SHOT)
 { const f = css; css = function () { const r = f.apply(this, arguments); const st = document.createElement('style'); st.textContent = '.sk-ov.skshot .sk-fbchip{display:none!important}'; document.head.appendChild(st); return r; }; }
 /* 순위 참가 권유 알약이 창이 열린 채로 생기면 창 위에 겹쳐 보였음(chipHide는 창 열 때만 부름) → 만들자마자 한 번 더 */
 { const f = rkNudge; rkNudge = function () { const r = f.apply(this, arguments); chipHide(); return r; }; }
+/* r22 스토어 01 '창고 이름표가 오른쪽 끝에서 잘리고 위아래 검은 띠': 사진 모드에서만 큰 날리기 장면 동안 영화 띠·마을 이름표(창고·우물)를 안 그림.
+   스토어 08: 엽서 창이 열려 있으면 오른쪽 할 일 줄의 날리기 안내(긴 글)가 창 가장자리에 잘려서 사진 모드에선 뺌. 보통 놀이는 그대로 */
+{ const f = tmoBars; tmoBars = function () { if (SHOT) return; return f.apply(this, arguments); }; }
+{ const f = drawTownMarks; drawTownMarks = function () { if (SHOT && tossMo()) return; return f.apply(this, arguments); }; }
+{ const f = tdTrack; tdTrack = function () { if (SHOT && PANEL) return null; return f.apply(this, arguments); }; }

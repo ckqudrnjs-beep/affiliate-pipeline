@@ -33,14 +33,15 @@ function lootPillar(d, it, sx, sy, col) { upBeam(d, it, sx, sy); /* 지금 낀 �
 const lootCardOn = d => !!(d && d.rvX && !d.got && lootAge(d) < LCARD && !TOSS.hud);
 function lootCards(LBR) { const L = G.lootC; if (!L || !L.length) return; G.lootC = L.filter(d => lootCardOn(d) && G.drops.includes(d)); const C = [];
   for (const d of G.lootC) { const it = d.it, k = lootAge(d), [sx, sy] = iso(d.x, d.y), up = 1 - Math.pow(1 - Math.min(1, k / .9), 3), pop = k < .16 ? .55 + k / .16 * .55 : k < .3 ? 1.1 - (k - .16) / .14 * .1 : 1;
-    if (!d.cardS) { if (!it.id) it.id = true; /* 바닥 이름표처럼 이름난 이상은 떨어질 때 바로 감정 */ d.cardS = '[' + RAR[it.r].n + '] ' + itemName(it); d.cardU = !it.g && gearUp(G.P, it) === 1 ? (g => '▲' + (g ? ' ' + g : ''))(gearGain(G.P, it)) : ''; /* r21 '이름 카드에도 비교 숫자': 바닥 이름표·바로 끼기와 같은 ▲ 공격 +N% */ }
-    x.font = '900 12px system-ui'; const w0 = x.measureText(d.cardS).width, wu = d.cardU ? x.measureText(d.cardU).width + 10 : 0; C.push({ d, it, sx, cy: sy - 26 - up * 46, pop, w: w0 + wu + 20, w0, wu, h: 22 }); }
+    if (!d.cardS) { if (!it.id) it.id = true; /* 바닥 이름표처럼 이름난 이상은 떨어질 때 바로 감정 */ d.cardS = '[' + RAR[it.r].n + '] ' + itemName(it); const gk = !it.g && gearUp(G.P, it) === 1 ? gearGainK(G.P, it, 2) : null; d.cardU = gk ? '▲' + (gk[0] ? ' ' + gk[0] : '') : ''; d.cardA = bestAfx(it, G.P.cls, gk && gk[1]); /* r22: 둘째 줄에 가장 쓸모 있는 성질 하나(4o-bag.js bestAfx) */ /* r21 '이름 카드에도 비교 숫자': 바닥 이름표·바로 끼기와 같은 ▲ 공격 +N% */ }
+    x.font = '900 12px system-ui'; const w0 = x.measureText(d.cardS).width, wu = d.cardU ? x.measureText(d.cardU).width + 10 : 0; x.font = '700 11px system-ui'; const wa = d.cardA ? x.measureText('• ' + d.cardA).width + 20 : 0; C.push({ d, it, sx, cy: sy - 26 - up * 46 - (d.cardA ? 7 : 0), pop, w: Math.max(w0 + wu + 20, wa), w0, wu, h: d.cardA ? 36 : 22 }); }
   C.sort((a, b) => b.cy - a.cy); for (let i = 0; i < C.length; i++) for (let j = 0; j < i; j++) { const a = C[i], o = C[j]; if (Math.abs(a.sx - o.sx) < (a.w + o.w) / 2 + 2 && Math.abs(a.cy - o.cy) < (a.h + o.h) / 2 + 2) a.cy = o.cy - (a.h + o.h) / 2 - 3; } /* 카드끼리 겹치면 위로 비켜 쌓기 */
   for (const c of C) { const col = itemColor(c.it); if (LBR) LBR.push([c.sx, c.cy, c.w / 2 + 2, c.h + 4]);
     x.save(); x.translate(c.sx, c.cy); x.scale(c.pop, c.pop); x.font = '900 12px system-ui'; x.textAlign = 'center'; const w = c.w, h = c.h;
     x.shadowColor = col; x.shadowBlur = OPT.q === 'lo' ? 0 : 12; x.fillStyle = 'rgba(22,16,10,.94)'; rr(-w / 2, -h / 2, w, h, 6); x.fill(); x.shadowBlur = 0; x.strokeStyle = col; x.lineWidth = 2; x.stroke();
     x.fillStyle = col; x.beginPath(); x.moveTo(-5, h / 2); x.lineTo(5, h / 2); x.lineTo(0, h / 2 + 6); x.closePath(); x.fill(); /* 물건을 가리키는 꼬리 */
-    if (c.wu) { const x0 = -w / 2 + 10; x.textAlign = 'left'; x.fillText(c.d.cardS, x0, 4.5); x.fillStyle = '#8fe39a'; x.fillText(c.d.cardU, x0 + c.w0 + 10, 4.5); } else x.fillText(c.d.cardS, 0, 4.5); x.restore(); } }
+    const ty = c.d.cardA ? -2.5 : 4.5; if (c.wu) { const x0 = -(c.w0 + c.wu) / 2; x.textAlign = 'left'; x.fillText(c.d.cardS, x0, ty); x.fillStyle = '#8fe39a'; x.fillText(c.d.cardU, x0 + c.w0 + 10, ty); x.textAlign = 'center'; } else x.fillText(c.d.cardS, 0, ty);
+    if (c.d.cardA) { x.font = '700 11px system-ui'; x.fillStyle = '#f3ead2'; x.fillText('• ' + c.d.cardA, 0, 12.5); } x.restore(); } }
 // 화면 밖 좋은 물건 화살표
 function lootArrow(cw, ch, s) { const P = G.P; if (PANEL || G.noHud || !G.drops.length) return; const V = view();
   const M = 40 * s, onS = d => { const [ix, iy] = iso(d.x, d.y), sx = ix * V.Z + V.ox, sy = iy * V.Z + V.oy; return sx > M && sx < cw - M && sy > M && sy < ch - M ? null : [sx, sy]; };

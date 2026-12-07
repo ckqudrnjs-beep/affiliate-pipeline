@@ -581,20 +581,25 @@ const ADJ = { dmgp: '날 선', ac: '단단한', aspd: '가벼운', hp: '질긴',
 const encKind = b => b.s === 'weapon' ? 'weapon' : (b.noench ? null : 'armor');
 const afxSlot = b => b.s === 'weapon' ? 'W' : ['amulet', 'ear', 'ring'].includes(b.s) ? 'J' : 'A';
 function goods(g, n) { return { uid: UID++, g, n: n || 1 }; }
-function rollAfx(b, ilv, n, have) {
+/* r22 '이름난이 손본과 별 차이 없다'(r21 평가: 이름난 신발 ▲ 공격 +1%): 예전엔 두 등급이 같은 범위에서 굴려 개수만 달랐다.
+   이름난(q=1)은 ① 첫 성질을 부위의 핵심 성질(AFX_PRIME)에서 고르고 ② 값은 범위 위쪽 절반에서 굴려 ×1.3(NAMED_AFX).
+   예: 피해 % 손본 7~22 → 이름난 19~28, 생명력 손본 7~29 → 이름난 23~37(아이템 레벨 12 이상 기준). 고정값(갈래 스킬 +1)은 그대로. */
+const NAMED_AFX = 1.3, AFX_PRIME = { W: ['dmgp', 'dmgp', 'crit', 'aspd'], A: ['hp', 'hp', 'res', 'ac'], J: ['dmgp', 'crit', 'res', 'hp'] };
+function rollAfx(b, ilv, n, have, q) {
   const out = [], ws = afxSlot(b), used = new Set((have || []).map(a => a[0]));
   const pool = AFX.filter(a => (a.w === 'a' || a.w.includes(ws)) && !used.has(a.k));
   for (let i = 0; i < n && pool.length; i++) {
-    let a; do { a = pool[Math.floor(Math.random() * pool.length)]; } while (a.rare && Math.random() < .7 && pool.length > 3);
+    let a; if (q && i === 0 && !(have && have.length)) a = pool.find(o => o.k === pick(AFX_PRIME[ws]));
+    if (!a) do { a = pool[Math.floor(Math.random() * pool.length)]; } while (a.rare && Math.random() < .7 && pool.length > 3);
     pool.splice(pool.indexOf(a), 1);
-    const f = clamp(.35 + ilv / 14, .35, 1.2), v = Math.max(1, Math.round(rnd(a.v[0], a.v[1]) * (a.v[0] === a.v[1] ? 1 : f)));
+    const f = clamp(.35 + ilv / 14, .35, 1.2), fix = a.v[0] === a.v[1], lo = q && !fix ? (a.v[0] + a.v[1]) / 2 : a.v[0], v = Math.max(1, Math.round(rnd(lo, a.v[1]) * (fix ? 1 : f * (q ? NAMED_AFX : 1))));
     out.push([a.k, v]);
   }
   return out;
 }
 function makeItem(bid, rar, ilv, o) {
   o = o || {}; const b = BASE[bid], it = { uid: UID++, b: bid, r: rar, ilv, en: 0, st: 0, id: rar < 2, af: [], tame: 0 };
-  if (rar === 1 || rar === 2) { const [a, c] = RAR[rar].k; it.af = rollAfx(b, ilv, ri(a, c)); it.hid = rollAfx(b, ilv, 1, it.af)[0] || null; }
+  if (rar === 1 || rar === 2) { const [a, c] = RAR[rar].k, q = rar === 2 ? 1 : 0; it.af = rollAfx(b, ilv, ri(a, c), null, q); it.hid = rollAfx(b, ilv, 1, it.af, q)[0] || null; }
   if (rar === 2 && Math.random() < .05) it.af.push(pwRoll());
   if (rar === 2) it.nm = pick(NM1) + ' ' + pick(b.s === 'weapon' && ({ windcaller: NM2.weaponS, drifter: NM2.weaponD, trapper: NM2.weaponT, ringer: NM2.weaponR })[b.cls] || NM2[b.s] || ['물건']);
   if (o.u) { const U = UNIQ.find(u => u.id === o.u); it.u = o.u; it.af = U.fx.map(x => x.slice()); it.id = false; }
@@ -670,7 +675,7 @@ function enchant(it, mat) {
   if (it.st === 1) { it.st = 0; return { ok: 2, bl: 1, msg: '실패! 축복이 대신 사라졌어요(단계 유지)' }; }
   it.en = Math.max(0, it.en - 1); return { ok: 3, msg: '실패… +' + it.en + '(으)로 내려갔어요' };
 }
-function reroll(it) { const b = BASE[it.b]; if (!(it.r === 1 || it.r === 2) || !it.af.length) return false; const pool = it.af.map((_, j) => j).filter(j => j !== it.afk); if (!pool.length) return false; const i = pool[Math.floor(Math.random() * pool.length)]; const rest = it.af.filter((_, j) => j !== i); const n = rollAfx(b, it.ilv, 1, rest.concat([it.af[i]]))[0]; if (!n) return false; it.af[i] = n; return i; }
+function reroll(it) { const b = BASE[it.b]; if (!(it.r === 1 || it.r === 2) || !it.af.length) return false; const pool = it.af.map((_, j) => j).filter(j => j !== it.afk); if (!pool.length) return false; const i = pool[Math.floor(Math.random() * pool.length)]; const rest = it.af.filter((_, j) => j !== i); const n = rollAfx(b, it.ilv, 1, rest.concat([it.af[i]]), it.r === 2 ? 1 : 0)[0]; if (!n) return false; it.af[i] = n; return i; }
 
 /* ---------- 캐릭터 수치 ---------- */
 function setCount(P) { const c = {}; for (const s in P.eq) { const it = P.eq[s]; if (it && it.set && it.id) c[it.set] = (c[it.set] || 0) + 1; } return c; }
@@ -2319,9 +2324,26 @@ function gearDiff(P, it) { if (!it || it.g || canWear(P, it)) return ''; const Q
   const add = (n, v, u) => { if (v) L.push(`<b style="color:${v > 0 ? '#2e8a3e' : '#c84a3a'}">${n} ${v > 0 ? '+' : ''}${v}${u || ''}</b>`); };
   add('공격', pct(dA, dB), '%'); add('체력', Q.mhp - P.mhp); add('방어', Q.ac - P.ac); add('바람', Q.mwind - P.mwind);
   return L.length ? '<p style="font-size:12.5px;margin:2px 4px 4px">바꿔 끼면: ' + L.join(' · ') + '</p>' : '<p class="m" style="font-size:12px;margin:2px 4px 4px">바꿔 껴도 능력은 거의 같아요</p>'; }
-// 12/7 r6 '바닥에서 바로 비교': 바닥 이름표 ▲ 뒤에 가장 크게 오르는 것 하나(공격 %·체력·방어)
-function gearGain(P, it) { const Q = gearTry(P, it); P = gearBase(P); const z = { mhp: 1, ac: 0, res: 0 }, dA = gearRate({ ...Q, ...z }), dB = gearRate({ ...P, ...z }), a = dB ? Math.round((dA / dB - 1) * 100) : 0;
-  if (a > 0) return `공격 +${a}%`; if (Q.mhp > P.mhp) return `체력 +${Q.mhp - P.mhp}`; if (Q.ac > P.ac) return `방어 +${Q.ac - P.ac}`; return ''; }
+// 12/7 r6 '바닥에서 바로 비교': 바닥 이름표 ▲ 뒤에 가장 크게 오르는 것
+/* r22 '이름난 ▲ 공격 +1%가 심심하다': 예전엔 공격 %를 늘 먼저 보여서 생명력 +70이 올라도 '공격 +1%'만 나왔고, 저항·바람만 오르면 숫자 없는 ▲.
+   이제 오르는 것마다 전체 점수(gearRate)에 주는 몫으로 줄 세워 가장 큰 것(n=2면 둘째가 첫째의 40% 넘을 때 함께)을 보인다.
+   피해는 공격 점수(피해·속도·치명) 변화, 생명력·방어·저항은 버티기 쪽이라 몫이 절반(√). 아무것도 1 넘게 안 오르면 '전투력 +N%'(전체 점수).
+   바닥 이름표(5-draw.js)·이름 카드(5i-loot.js)·바로 끼기 알약이 모두 이 함수 하나를 쓴다. */
+function gearGain(P, it, n) { return gearGainK(P, it, n)[0]; }
+function gearGainK(P, it, n) { const Q = gearTry(P, it); P = gearBase(P); const z = { mhp: 1, ac: 0, res: 0 }, dA = gearRate({ ...Q, ...z }), dB = gearRate({ ...P, ...z }), a = dB ? Math.round((dA / dB - 1) * 100) : 0;
+  const L = [], add = (w, s, k) => { if (w > 0) L.push([w, s, k]); }, hp = Q.mhp - P.mhp, ac = Q.ac - P.ac, rs = Math.round((Q.res || 0) - (P.res || 0)), mv = P.move ? Math.round((Q.move / P.move - 1) * 100) : 0, wd = Q.mwind - P.mwind;
+  if (a >= 1) add(dA / dB - 1, `피해 +${a}%`, 'dmgp');
+  if (hp >= 1) add(.5 * (Q.mhp / P.mhp - 1), `생명력 +${hp}`, 'hp');
+  if (ac >= 1) add(.5 * ((1 + Q.ac / 60) / (1 + P.ac / 60) - 1), `방어 +${ac}`, 'ac');
+  if (rs >= 1) add(.5 * ((1 + Q.res / 200) / (1 + (P.res || 0) / 200) - 1), `저항 +${rs}%`, 'res');
+  if (mv >= 1) add(.0015 * mv, `이동 속도 +${mv}%`, 'move');
+  if (wd >= 1) add(.15 * (Q.mwind / P.mwind - 1), `바람 +${wd}`, 'wind');
+  L.sort((p, q) => q[0] - p[0]); if (!L.length) { const r = gearRate(P), t = r ? Math.round((gearRate(Q) / r - 1) * 100) : 0; return [t >= 1 ? `전투력 +${t}%` : '', []]; }
+  const T = L.slice(0, (n || 1) > 1 && L[1] && L[1][0] >= L[0][0] * .4 ? 2 : 1); return [T.map(v => v[1]).join(' · '), T.map(v => v[2])]; }
+/* r22 이름 카드 둘째 줄: 그 장비에서 가장 쓸모 있는 성질 하나(무게 × 범위 안에서 얼마나 높게 굴렀나). 특수 힘(pw)·갈래 스킬이 가장 앞 */
+const AFXW = { sk0: 3, sk1: 3, sk2: 3, dmgp: 2, crit: 1.6, aspd: 1.5, hp: 1.5, res: 1.2, ac: 1.2, mind: 1.2, str: 1, agi: 1, vit: 1, tboom: 1, spi: .8, blk: .8, move: .8, lifek: .8, windk: .8, trng: .6, tdist: .6, wind: .6, wreg: .6, thorn: .5, find: .5, kb: .4, xp: .4 };
+/* skip: ▲ 비교에 이미 나온 성질(같은 말 두 번 안 쓰게) · noPw: 특수 힘은 글이 길어 바닥 이름표에선 뺌 */
+function bestAfx(it, cls, skip, noPw) { if (!it || it.g || !it.id || !it.af || !it.af.length) return ''; let b = null, bw = -1; for (const [k, v] of it.af) { const a = AFXK[k]; if (!a || (skip && skip.includes(k)) || (noPw && a.pw)) continue; const w = a.pw ? 4 : (AFXW[k] || .5) * v / (a.v[1] * 1.2); if (w > bw) { bw = w; b = [k, v]; } } return b ? afxText(b[0], b[1], cls) : ''; }
 // 가방 정리: 장비는 부위 순서 → 등급 높은 것 → 레벨 높은 것, 재료·물약은 뒤로
 const SLOT_ORD = Object.fromEntries(SLOTS.map(([s], i) => [s === 'ring1' ? 'ring' : s, i]));
 function bagSort(P) { const key = it => it.g ? [1, 0, 0, it.g] : [0, SLOT_ORD[BASE[it.b].s] || 0, -(it.r || 0), -(BASE[it.b].lv || 0)];
@@ -2334,7 +2356,7 @@ function upChipTick() { chipHide(); if (!G || !G.upIt || PANEL || G.ci) return; 
   if (G.t - G.upT > 40 || !P.inv.includes(it) || gearUp(P, it) !== 1) { G.upIt = null; return; }
   if (G.t - (G.fightT || -9) < 2) return; G.upIt = null;
   const old = document.querySelector('.sk-upchip'); if (old) old.remove();
-  const b = document.createElement('button'); b.className = 'sk-upchip'; b.textContent = '▲ 더 좋은 ' + itemName(it) + ' · 바로 끼기';
+  const b = document.createElement('button'); b.className = 'sk-upchip'; const gg = gearGain(P, it, 2); b.textContent = '▲ 더 좋은 ' + itemName(it) + (gg ? ' (' + gg + ')' : '') + ' · 바로 끼기'; /* r22: 알약에도 같은 비교 숫자 */
   b.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:5;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;padding:9px 16px;background:#8fe39a;color:#123a1a;font:800 13px system-ui;box-shadow:0 3px 0 #3f9a4c;cursor:pointer;animation:skPop .35s ease-out';
   b.onclick = e => { e.stopPropagation(); b.remove(); const i = P.inv.indexOf(it); if (i < 0) return; const why = wearWhy(P, it); if (why) { say(why, '#ff9a8a', 1); return; }
     const s = slotFor(P, it), was = P.eq[s]; equip(single(i)); if (P.eq[s] === it) { delete it.nw; sfx('pick'); say(itemName(it) + ' 꼈어요' + (was ? ' · 쓰던 것은 가방에' : ''), '#8fe39a', 1); save(); } };
@@ -5588,6 +5610,11 @@ function shotMode(on) { SHOT = on ? 1 : 0; ov.classList.toggle('skshot', !!SHOT)
 { const f = css; css = function () { const r = f.apply(this, arguments); const st = document.createElement('style'); st.textContent = '.sk-ov.skshot .sk-fbchip{display:none!important}'; document.head.appendChild(st); return r; }; }
 /* 순위 참가 권유 알약이 창이 열린 채로 생기면 창 위에 겹쳐 보였음(chipHide는 창 열 때만 부름) → 만들자마자 한 번 더 */
 { const f = rkNudge; rkNudge = function () { const r = f.apply(this, arguments); chipHide(); return r; }; }
+/* r22 스토어 01 '창고 이름표가 오른쪽 끝에서 잘리고 위아래 검은 띠': 사진 모드에서만 큰 날리기 장면 동안 영화 띠·마을 이름표(창고·우물)를 안 그림.
+   스토어 08: 엽서 창이 열려 있으면 오른쪽 할 일 줄의 날리기 안내(긴 글)가 창 가장자리에 잘려서 사진 모드에선 뺌. 보통 놀이는 그대로 */
+{ const f = tmoBars; tmoBars = function () { if (SHOT) return; return f.apply(this, arguments); }; }
+{ const f = drawTownMarks; drawTownMarks = function () { if (SHOT && tossMo()) return; return f.apply(this, arguments); }; }
+{ const f = tdTrack; tdTrack = function () { if (SHOT && PANEL) return null; return f.apply(this, arguments); }; }
 
 /* ---------- r20 날리기 주인공은 날아가는 적 (r19 채점 '날린 적이 PC에서 25px 점, 띠가 던진 것보다 큼') ----------
    1) 고해상도 적 그림: render.mjs --hi 로 뽑은 2배 칸 그림(static/img/sky/hi/<적>.webp, 3동작 × 2방향)을 큰 날리기 때만 씀.
@@ -6031,7 +6058,7 @@ function draw() {
   const LBR = []; { const LB = []; // 이름표: 겹치면 위로 비켜 쌓기
     // 가까운 것부터 LB_MAX 개만(겹침 비키기가 개수²이라 많으면 느려짐). 글자·폭은 물건마다 한 번만 잼.
     const DV = []; for (const d of G.drops) if (!d.gold && vis(d.x, d.y)) DV.push([hyp(d.x - P.x, d.y - P.y), d]); if (DV.length > LB_MAX) { DV.sort((a, b) => a[0] - b[0]); DV.length = LB_MAX; }
-    for (const [, d] of DV) { if (lootCardOn(d)) continue; /* r20: 이름 카드가 떠오르는 동안 바닥 이름표는 안 그림 */ const [sx, sy] = iso(d.x, d.y), it = d.it, eq = !it.g, hi = eq && it.r >= 2; if (!d.lb) { if (hi && !it.id) it.id = true; /* 12/7 r4 '줍는 순간 설레지 않는다': 이름난 이상은 떨어질 때 바로 감정 */ x.font = (hi ? '800 11px' : '600 10px') + ' system-ui'; const tag = eq && it.r >= 1 ? '[' + RAR[it.r].n + '] ' : '', up = eq && it.r >= 1 && gearUp(P, it) === 1, af = hi && it.af && it.af[0] ? afxText(it.af[0][0], it.af[0][1], P.cls) : '', s = tag + itemName(it) + (af ? ' · ' + (af.length > 16 ? af.slice(0, 15) + '…' : af) : '') + (up ? ' ▲' + ((g => g ? ' ' + g : '')(gearGain(P, it))) : ''); /* 12/7: 지금 낀 것보다 좋으면 ▲ + 가장 크게 오르는 수치 */ d.lb = [s, x.measureText(s).width + 10]; } LB.push({ sx, ty: sy - 24 - (hi ? 2 : 0), w: d.lb[1], hh: hi ? 16 : 14, s: d.lb[0], it, eq, hi }); }
+    for (const [, d] of DV) { if (lootCardOn(d)) continue; /* r20: 이름 카드가 떠오르는 동안 바닥 이름표는 안 그림 */ const [sx, sy] = iso(d.x, d.y), it = d.it, eq = !it.g, hi = eq && it.r >= 2; if (!d.lb) { if (hi && !it.id) it.id = true; /* 12/7 r4 '줍는 순간 설레지 않는다': 이름난 이상은 떨어질 때 바로 감정 */ x.font = (hi ? '800 11px' : '600 10px') + ' system-ui'; const tag = eq && it.r >= 1 ? '[' + RAR[it.r].n + '] ' : '', up = eq && it.r >= 1 && gearUp(P, it) === 1, gk = up ? gearGainK(P, it) : null, af = hi ? bestAfx(it, P.cls, gk && gk[1], 1) : '' /* r22: 이름 카드 둘째 줄과 같은 '가장 쓸모 있는 성질' */, s = tag + itemName(it) + (af ? ' · ' + (af.length > (LANG === 'en' ? 26 : 16) ? af.slice(0, LANG === 'en' ? 25 : 15) + '…' : af) : '') + (up ? ' ▲' + (gk[0] ? ' ' + gk[0] : '') : ''); /* 12/7: 지금 낀 것보다 좋으면 ▲ + 가장 크게 오르는 수치 */ d.lb = [s, x.measureText(s).width + 10]; } LB.push({ sx, ty: sy - 24 - (hi ? 2 : 0), w: d.lb[1], hh: hi ? 16 : 14, s: d.lb[0], it, eq, hi }); }
     lbStack(LB); /* r19: 겹친 흔한 물건 이름표는 한 판에 '+N개'(4zr-ui.js) */ LB.sort((a, b) => b.ty - a.ty); for (let i = 0; i < LB.length; i++) { const a = LB[i]; for (let k = 0; k < 8; k++) { let hit = 0; for (let j = 0; j < i; j++) { const o = LB[j]; if (Math.abs(o.sx - a.sx) < (o.w + a.w) / 2 + 2 && a.ty < o.ty + o.hh + 1 && a.ty + a.hh > o.ty - 1) { a.ty = o.ty - a.hh - 2; hit = 1; } } if (!hit) break; } }
     if (TOSS.hud) LB.length = 0; /* r16: 날리기 큰 글씨 동안 바닥 이름표는 아예 안 그림(옅은 글씨 금지) */
     for (const a of LB) if (a.s) LBR.push([a.sx, a.ty + a.hh / 2, a.w / 2 + 2, a.hh + 2]); /* r20: 떠오르는 글씨가 이름표 위·아래에 흐리게 겹치지 않게 칸을 알려 줌 */
@@ -6463,7 +6490,7 @@ function hud() {
   }
   // 메뉴 버튼(위 오른쪽, 지도 왼쪽)
   const mb = (touch ? 40 : 32) * s, mw = mb * (touch ? 1.35 : 1.6), my = 8, MN = [['inv', '가방', 'I'], ['char', '캐릭터', 'C'], ['skill', '기술', 'S'], ['map', '지도', 'M'], ['menu', '≡', '']], mx = cw - SAFE_R() - 10 - 112 * s - 8 - (mw + 4) * 4 - mb - 4;
-  let X = mx; MN.forEach(([k, l, key]) => { const w = k === 'menu' ? mb : mw; rpgPlate(X, my, w, mb, 7, PANEL === k); x.fillStyle = (k === 'char' && P.pts) || (k === 'skill' && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV)) ? '#ffd166' : '#fff'; x.font = `700 ${(l.length > 1 ? (touch ? 11.5 : 10.5) : 16) * s}px system-ui`; x.textAlign = 'center'; x.fillText(l, X + w / 2, my + mb / 2 + (key && !touch ? 1 : 4) * s);
+  let X = mx; MN.forEach(([k, l, key]) => { const w = k === 'menu' ? mb : mw; rpgPlate(X, my, w, mb, 7, PANEL === k); x.fillStyle = (k === 'char' && P.pts) || (k === 'skill' && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV)) ? '#ffd166' : '#fff'; const fz = (l.length > 1 ? (touch ? 11.5 : 10.5) : 16) * s; x.font = `700 ${fz}px system-ui`; { const tw = x.measureText(l).width, lim = w - 9 * s; if (tw > lim) x.font = `700 ${fz * lim / tw}px system-ui`; } /* r22: 영어 'Character'가 단추 테 밖으로 넘쳐 잘려 보임 → 단추 폭에 맞춰 줄임 */ x.textAlign = 'center'; x.fillText(l, X + w / 2, my + mb / 2 + (key && !touch ? 1 : 4) * s);
     if (key && !touch) { x.font = `700 ${8 * s}px system-ui`; x.fillStyle = '#ffd166'; x.fillText(key, X + w / 2, my + mb - 4 * s); } if ((k === 'char' && P.pts) || (k === 'skill' && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV))) { x.fillStyle = '#ff6a5a'; x.beginPath(); x.arc(X + w - 3, my + 3, 4, 0, TAU); x.fill(); }
     BTN.push({ k, x: X, y: my, w, h: mb }); X += w + 4; });
   // 상호작용
@@ -6960,14 +6987,15 @@ function lootPillar(d, it, sx, sy, col) { upBeam(d, it, sx, sy); /* 지금 낀 �
 const lootCardOn = d => !!(d && d.rvX && !d.got && lootAge(d) < LCARD && !TOSS.hud);
 function lootCards(LBR) { const L = G.lootC; if (!L || !L.length) return; G.lootC = L.filter(d => lootCardOn(d) && G.drops.includes(d)); const C = [];
   for (const d of G.lootC) { const it = d.it, k = lootAge(d), [sx, sy] = iso(d.x, d.y), up = 1 - Math.pow(1 - Math.min(1, k / .9), 3), pop = k < .16 ? .55 + k / .16 * .55 : k < .3 ? 1.1 - (k - .16) / .14 * .1 : 1;
-    if (!d.cardS) { if (!it.id) it.id = true; /* 바닥 이름표처럼 이름난 이상은 떨어질 때 바로 감정 */ d.cardS = '[' + RAR[it.r].n + '] ' + itemName(it); d.cardU = !it.g && gearUp(G.P, it) === 1 ? (g => '▲' + (g ? ' ' + g : ''))(gearGain(G.P, it)) : ''; /* r21 '이름 카드에도 비교 숫자': 바닥 이름표·바로 끼기와 같은 ▲ 공격 +N% */ }
-    x.font = '900 12px system-ui'; const w0 = x.measureText(d.cardS).width, wu = d.cardU ? x.measureText(d.cardU).width + 10 : 0; C.push({ d, it, sx, cy: sy - 26 - up * 46, pop, w: w0 + wu + 20, w0, wu, h: 22 }); }
+    if (!d.cardS) { if (!it.id) it.id = true; /* 바닥 이름표처럼 이름난 이상은 떨어질 때 바로 감정 */ d.cardS = '[' + RAR[it.r].n + '] ' + itemName(it); const gk = !it.g && gearUp(G.P, it) === 1 ? gearGainK(G.P, it, 2) : null; d.cardU = gk ? '▲' + (gk[0] ? ' ' + gk[0] : '') : ''; d.cardA = bestAfx(it, G.P.cls, gk && gk[1]); /* r22: 둘째 줄에 가장 쓸모 있는 성질 하나(4o-bag.js bestAfx) */ /* r21 '이름 카드에도 비교 숫자': 바닥 이름표·바로 끼기와 같은 ▲ 공격 +N% */ }
+    x.font = '900 12px system-ui'; const w0 = x.measureText(d.cardS).width, wu = d.cardU ? x.measureText(d.cardU).width + 10 : 0; x.font = '700 11px system-ui'; const wa = d.cardA ? x.measureText('• ' + d.cardA).width + 20 : 0; C.push({ d, it, sx, cy: sy - 26 - up * 46 - (d.cardA ? 7 : 0), pop, w: Math.max(w0 + wu + 20, wa), w0, wu, h: d.cardA ? 36 : 22 }); }
   C.sort((a, b) => b.cy - a.cy); for (let i = 0; i < C.length; i++) for (let j = 0; j < i; j++) { const a = C[i], o = C[j]; if (Math.abs(a.sx - o.sx) < (a.w + o.w) / 2 + 2 && Math.abs(a.cy - o.cy) < (a.h + o.h) / 2 + 2) a.cy = o.cy - (a.h + o.h) / 2 - 3; } /* 카드끼리 겹치면 위로 비켜 쌓기 */
   for (const c of C) { const col = itemColor(c.it); if (LBR) LBR.push([c.sx, c.cy, c.w / 2 + 2, c.h + 4]);
     x.save(); x.translate(c.sx, c.cy); x.scale(c.pop, c.pop); x.font = '900 12px system-ui'; x.textAlign = 'center'; const w = c.w, h = c.h;
     x.shadowColor = col; x.shadowBlur = OPT.q === 'lo' ? 0 : 12; x.fillStyle = 'rgba(22,16,10,.94)'; rr(-w / 2, -h / 2, w, h, 6); x.fill(); x.shadowBlur = 0; x.strokeStyle = col; x.lineWidth = 2; x.stroke();
     x.fillStyle = col; x.beginPath(); x.moveTo(-5, h / 2); x.lineTo(5, h / 2); x.lineTo(0, h / 2 + 6); x.closePath(); x.fill(); /* 물건을 가리키는 꼬리 */
-    if (c.wu) { const x0 = -w / 2 + 10; x.textAlign = 'left'; x.fillText(c.d.cardS, x0, 4.5); x.fillStyle = '#8fe39a'; x.fillText(c.d.cardU, x0 + c.w0 + 10, 4.5); } else x.fillText(c.d.cardS, 0, 4.5); x.restore(); } }
+    const ty = c.d.cardA ? -2.5 : 4.5; if (c.wu) { const x0 = -(c.w0 + c.wu) / 2; x.textAlign = 'left'; x.fillText(c.d.cardS, x0, ty); x.fillStyle = '#8fe39a'; x.fillText(c.d.cardU, x0 + c.w0 + 10, ty); x.textAlign = 'center'; } else x.fillText(c.d.cardS, 0, ty);
+    if (c.d.cardA) { x.font = '700 11px system-ui'; x.fillStyle = '#f3ead2'; x.fillText('• ' + c.d.cardA, 0, 12.5); } x.restore(); } }
 // 화면 밖 좋은 물건 화살표
 function lootArrow(cw, ch, s) { const P = G.P; if (PANEL || G.noHud || !G.drops.length) return; const V = view();
   const M = 40 * s, onS = d => { const [ix, iy] = iso(d.x, d.y), sx = ix * V.Z + V.ox, sy = iy * V.Z + V.oy; return sx > M && sx < cw - M && sy > M && sy < ch - M ? null : [sx, sy]; };
