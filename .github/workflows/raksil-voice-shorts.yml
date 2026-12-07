@@ -5,7 +5,7 @@ name: raksil-voice-shorts
 # 그날 게임 팀 특별편(20:00)이 올린 게임은 건너뜀. 코드 pipeline.raksil_voice.
 on:
   schedule:
-    - cron: "0 1 * * 1,3,5"   # 월·수·금 10:00 KST (12:30 공개 전에 끝나게)
+    - cron: "0 0 * * 1,3,5"   # 월·수·금 09:00 KST (녹화가 40분 넘게 걸리고 예약이 늦게 도는 날도 12:30 전에 끝나게)
   workflow_dispatch:
     inputs:
       date:
@@ -23,7 +23,7 @@ concurrency:
 jobs:
   voice:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - name: 최신 main 받기
@@ -63,7 +63,7 @@ jobs:
           (cd playground && PG_NO_STATS=1 python build.py /tmp/site >/dev/null)
           (cd /tmp/site && python -m http.server 8765 >/dev/null 2>&1 &)
           npm i --no-save --silent playwright@1.63.0 && npx playwright install --with-deps chromium >/dev/null
-          REC_MODE=voice node scripts/game_rec.js http://localhost:8765 "$G" "/tmp/vrec/$G" 55
+          REC_MODE=voice node scripts/game_rec.js http://localhost:8765 "$G" "/tmp/vrec/$G" 48
           PYTHONPATH=src python -m pipeline.raksil_voice daily "/tmp/vrec/$G" "$G" "$D"
       - uses: actions/upload-artifact@v4
         if: always()

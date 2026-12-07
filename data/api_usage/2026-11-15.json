@@ -12991,5 +12991,36 @@
   "cache_w": 0,
   "batch": true,
   "usd": 0.0894
+ },
+ {
+  "date": "2026-12-07",
+  "job": "titles",
+  "model": "claude-sonnet-5-5",
+  "in": 10742,
+  "out": 1089,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0162
+ },
+ {
+  "date": "2026-12-07",
+  "job": "raksilvoice",
+  "model": "claude-sonnet-5-5",
+  "in": 3886,
+  "out": 449,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0123
+ },
+ {
+  "date": "2026-12-07",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 882,
+  "out": 233,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0041
  }
 ]
