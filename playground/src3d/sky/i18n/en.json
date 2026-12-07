@@ -2125,5 +2125,14 @@
 "</div><h4>지금 수치</h4><div class=\"sk-card\">생명력 ⟨0⟩ · 바람 ⟨1⟩ (초당 +⟨2⟩)<br>피해: 작은 적 ⟨3⟩~⟨4⟩ / 큰 적 ⟨5⟩~⟨6⟩ · 피해 +⟨7⟩%<br>방어력 ⟨8⟩ (맞을 확률 ⟨9⟩%)⟨10⟩<br>공격 속도 초당 ⟨11⟩번 · 치명타 ⟨12⟩% · 이동 ⟨13⟩<br>돛: 활공 ⟨14⟩칸 / ⟨15⟩초⟨16⟩⟨17⟩⟨18⟩<br>쓰러뜨린 밑것들 ⟨19⟩마리 · 경험 ⟨20⟩/⟨21⟩</div>⟨22⟩": "</div><h4>Current Stats</h4><div class=\"sk-card\">Life ⟨0⟩ · Wind ⟨1⟩ (+⟨2⟩/s)<br>Damage: small foes ⟨3⟩–⟨4⟩ / large foes ⟨5⟩–⟨6⟩ · Damage +⟨7⟩%<br>Defense ⟨8⟩ (chance to be hit ⟨9⟩%)⟨10⟩<br>Attack speed ⟨11⟩/s · Crit ⟨12⟩% · Move ⟨13⟩<br>Sail: glide ⟨14⟩ tiles / ⟨15⟩s⟨16⟩⟨17⟩⟨18⟩<br>Murklings defeated ⟨19⟩ · XP ⟨20⟩/⟨21⟩</div>⟨22⟩",
 " · 바람 운 +": " · Wind luck +",
 "<h4>옵션 다시 굴리기</h4><p class=\"m\" style=\"font-size:11.5px\">무작위 옵션 하나를 새로 굴려요. ⟨0⟩G⟨1⟩</p>⟨2⟩<button class=\"sk-b\" data-a=\"reroll\" ⟨3⟩>다시 굴리기</button>": "<h4>Reroll an Option</h4><p class=\"m\" style=\"font-size:11.5px\">Rerolls one random option. ⟨0⟩G⟨1⟩</p>⟨2⟩<button class=\"sk-b\" data-a=\"reroll\" ⟨3⟩>Reroll</button>",
-"📌 지킬 옵션 (값 ×1.5)": "📌 Keep this option (cost ×1.5)"
+"📌 지킬 옵션 (값 ×1.5)": "📌 Keep this option (cost ×1.5)",
+"<div class=\"sk-kit\"><button class=\"sk-b g\" data-a=\"kit\">✨ 가장 좋게 입기 · 힘 +⟨0⟩%</button><small class=\"m\">⟨1⟩ 바꿈</small></div>": "<div class=\"sk-kit\"><button class=\"sk-b g\" data-a=\"kit\">✨ Best gear · power +⟨0⟩%</button><small class=\"m\">changes: ⟨1⟩</small></div>",
+"다음 ⟨0⟩벌: ⟨1⟩": "Next at ⟨0⟩ pieces: ⟨1⟩",
+"모두 켜짐": "All bonuses active",
+"<div class=\"sk-kit\"><b style=\"color:#2e8a3e\">「⟨0⟩」</b> 입음 ⟨1⟩/⟨2⟩⟨3⟩⟨4⟩<br><small class=\"m\">⟨5⟩</small></div>": "<div class=\"sk-kit\"><b style=\"color:#2e8a3e\">“⟨0⟩”</b> worn ⟨1⟩/⟨2⟩⟨3⟩⟨4⟩<br><small class=\"m\">⟨5⟩</small></div>",
+" · 가방에 ⟨0⟩개": " · ⟨0⟩ in bag",
+" · 감정 안 된 조각 ⟨0⟩개": " · ⟨0⟩ unidentified",
+"군데 바꿔 입었어요": " slots changed",
+"<div class=\"sk-bx\" style=\"max-width:560px\">⟨0⟩<h3>⚙️ 설정</h3><div class=\"sk-fit\" style=\"display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px\"><div class=\"sk-card\"><b>소리</b>⟨1⟩⟨2⟩⟨3⟩⟨4⟩⟨5⟩</div><div class=\"sk-card\"><b>화면</b>⟨6⟩⟨7⟩⟨8⟩⟨9⟩⟨10⟩⟨11⟩</div><div class=\"sk-card\" style=\"grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap\"><b>기록</b>⟨12⟩⟨13⟩<span style=\"font-size:11.5px;color:#8a7458\">⟨14⟩</span></div>⟨15⟩</div></div>": "<div class=\"sk-bx\" style=\"max-width:560px\">⟨0⟩<h3>⚙️ Settings</h3><div class=\"sk-fit\" style=\"display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px\"><div class=\"sk-card\"><b>Sound</b>⟨1⟩⟨2⟩⟨3⟩⟨4⟩⟨5⟩</div><div class=\"sk-card\"><b>Display</b>⟨6⟩⟨7⟩⟨8⟩⟨9⟩⟨10⟩⟨11⟩</div><div class=\"sk-card\" style=\"grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap\"><b>Saves</b>⟨12⟩⟨13⟩<span style=\"font-size:11.5px;color:#8a7458\">⟨14⟩</span></div>⟨15⟩</div></div>",
+"언어": "Language"
 }

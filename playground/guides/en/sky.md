@@ -175,6 +175,8 @@ The table points to a simple routine:
 > Finish all three daily requests on the Village Board and you get a bonus **Blessed Whetstone**. Saving those up and doing your high enchants in one sitting is the most efficient way to climb.
 
 ## Gear rarity, identifying and curses
+**✨ Best gear**: when you open the bag (I), a button appears at the top whenever your bag holds a stronger combination than what you wear. One tap swaps everything at once and shows how much stronger you get in %. It counts set bonuses and both ring slots, and never touches cursed gear you are wearing, gear you can't equip, or unidentified items. Below it, each set you are collecting shows 'worn 3/4 · 1 in bag' and its next bonus.
+
 Rarity goes Common → Refined → Famed → Legendary → Set. Famed gear rolls 3 to 4 random options, and Legendary items are unique pieces with their own story. Every class is guaranteed its first Famed piece: the ring from the storyteller's Fluffling Trouble quest (defeat 15 Flufflings). Good drops are unidentified until you identify them, either with an Appraisal Note or by paying 15G per item to the storyteller in town. Sometimes an item comes out Blessed (base stats +1) or Cursed (base stats −1, and you can't take it off until you purify it with Clear Spring Water). If you suspect a curse, identify first and equip second.
 
 **Weapon temper**: three in four weapons that are not Legendary or Set pieces get a temper (the "Temper" line on the item card). **Heavy** gives +18% damage and -12% attack speed, **Swift** gives +15% attack speed and -10% damage, and **Keen** gives +6% crit chance and -5% damage. The same weapon feels different depending on its temper.
@@ -334,6 +336,7 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 ## Settings (≡ menu → ⚙️ Settings)
 - **Sound**: separate sliders for master volume, music & wind, and effects. Choose 'Recorded' or 'Synth' music. Sound on/off is here too.
 - **Display**: text & button size (70–140%), graphics High/Low (Low renders at lower sharpness and skips sunbeams and drifting bits, so it runs faster), fullscreen ↔ windowed, and Camera Close (default, 1.15×) or Far (the old distance). When you fight close to a boss, the view zooms in a little more so the boss and your hero look bigger.
+- **Language**: 한국어 ↔ English. Tapping one saves your progress and reloads in that language; your saves carry over.
 - **Controls (PC)**: turn on WASD movement to walk with W, A, S, D (arrow keys always work). The skill window then moves from S to T. Click a key button for Bag, Character, Skills, Map, Quests, Board or Codex and press the new key; if the key is already used, the two swap. 1–4 skills, Q/R potions, Space roll and F talk stay the same.
 - **Basic attack (PC)**: left-click a foe to walk up and keep attacking it, right-click a foe (hold to keep attacking), hold **Z** to hit the nearest foe, or **Shift+left-click** to swing toward the cursor without moving. On phones, hold the attack button at the bottom right.
 - **Saves**: 'Export to file' downloads every class's save as one file, and 'Import from file' loads that file on another device or browser. The game also copies your last save into two backup slots every 5 minutes and restores from them automatically if the main save gets damaged.
