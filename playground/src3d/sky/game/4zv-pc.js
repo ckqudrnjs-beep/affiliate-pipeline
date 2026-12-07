@@ -32,7 +32,7 @@ function keycap(X, Y, t, s, hot) { x.save(); x.font = `800 ${Math.round(8.5 * s)
   x.fillStyle = hot ? 'rgba(255,209,102,.95)' : 'rgba(24,17,10,.92)'; rr(X, Y, w, h, 3 * s); x.fill(); x.strokeStyle = hot ? '#3a2410' : 'rgba(232,196,128,.85)'; x.lineWidth = Math.max(1, s * .7); x.stroke();
   x.fillStyle = hot ? '#3a2410' : '#ffe6a8'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, X + w / 2, Y + h / 2 + .5); x.restore(); return w; }
 function pcSlot(k, X, Y, z, key, n, s) { const P = G.P; rpgPlate(X - 2, Y - 2, z + 4, z + 4, z * .2, 0);
-  const ic = k === 'dodge' ? ICM.sail : ICM[k]; if (ic) x.drawImage(IM.icons, ...ic, X + z * .16, Y + z * .14, z * .68, z * .68);
+  const ic = ICM[k]; if (k === 'dodge') r27DodgeDraw(X, Y, z); /* r27 'Space 칸이 임시 깃발': 기술 칸 같은 코드 그림(4zz2-r27.js) */ else if (ic) x.drawImage(IM.icons, ...ic, X + z * .16, Y + z * .14, z * .68, z * .68);
   if (k === 'dodge' && P.dcd > 0) { x.fillStyle = 'rgba(0,0,0,.55)'; rr(X, Y + z * (1 - P.dcd / P.sail[1]), z, z * P.dcd / P.sail[1], z * .18); x.fill(); }
   if (n != null) { x.font = `800 ${Math.round(11 * s)}px system-ui`; x.textAlign = 'right'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.75)'; x.lineWidth = 3; x.strokeText(n, X + z - 4 * s, Y + z - 5 * s); x.fillStyle = n ? '#fff' : '#ff8a6a'; x.fillText(n, X + z - 4 * s, Y + z - 5 * s); if (!n) { x.fillStyle = 'rgba(0,0,0,.4)'; rr(X, Y, z, z, z * .18); x.fill(); } }
   keycap(X - 3 * s, Y - 4 * s, key, s); BTN.push({ k, x: X, y: Y, w: z, h: z }); }
