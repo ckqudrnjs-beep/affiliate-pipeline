@@ -76,18 +76,18 @@ Besides +3.5% damage per point in other skills of the same branch, every class h
 | Shieldkeeper | War Cry → Shield Bash damage +5%/pt · Stand Firm → Sweep area +3%/pt · Pierce → Wind Banner damage +6%/pt |
 | Windcaller | Gust → Whirlwind duration +4%/pt · Lightning Bolt → Chain Lightning +1 bounce per 4 pts · Fog Veil → Gust area +3%/pt |
 | Wandering Blade | Wind Cutter → Blade Wind Spin area +3%/pt · Expose Weakness → Shadow Slash +1 target per 4 pts · Parry → Wind Cutter length +4%/pt |
-| Trapper | Throw Net → Set Trap damage +6%/pt · Piercing Arrow → Arrow Rain area +3%/pt · Retreat Shot → Call Hawk duration +5%/pt |
+| Trapper | Throw Net → Set Trap damage +6%/pt · Piercing Arrow → Arrow Rain area +3%/pt · Roll Shot → Call Hawk duration +5%/pt |
 | Bellringer | Clang → Toll Wave area +3%/pt · Great Bell Strike → Resound damage +5%/pt · Echo Clone → Bell Shroud duration +4%/pt |
 
 ## Skill tree and capstones
 
-Skills now go up to **level 20** (each point is 0.6× as strong as before, so level 20 ≈ old level 12). You get 1 skill point per level, so only about 3 of your 6 skills can be maxed. Each point in another skill of the same branch adds +3.5% damage. Saves from before 12/6 get all skill points refunded once on first load.
+Skills now go up to **level 20** (each point is 0.6× as strong as before, so level 20 ≈ old level 12). You get 1 skill point per level, so only about 3 of your 9 skills (third skills open at level 18) can be maxed. Each point in another skill of the same branch adds +3.5% damage. Saves from before 12/6 get all skill points refunded once on first load.
 
 At skill level 5 you pick a fork (changes the skill's shape); at level 10 you pick a wind fork. There are three wind forks. **Fierce Wind**: damage +25%, and lightning jumps from the target to one nearby foe (50%). **Light Wind**: cooldown -35%, wind cost -25%. **Tossing Wind**: hits knock foes far back, and if they fall off the island within 1.5s, toss distance +40% (skills without damage blast nearby foes back on use).
 
 **🌬 Wind Spirit** (from level 6): a small spirit circles you. It eats the wind shards that tossed foes leave and grows through stages 1-20 (more shards for longer tosses and elites). At stage 5 it becomes a Gust (push), Bolt or Cloud (bind) spirit, and its hits join wind weaves with that nature. See and pick it at the bottom of the Skills window; respec to change the path.
 
-Each class has three branches. In every branch, four small nodes sit between the two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
+Each class has three branches. In every branch, four small nodes sit between the first two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
 
 - **Power**: that branch's skill damage +5% (up to 3 points)
 - **Haste**: that branch's skill cooldown -5% (up to 3 points)
@@ -100,8 +100,32 @@ Each class has three branches. In every branch, four small nodes sit between the
 Five classes × three capstones means the same class plays differently when you grow another branch. Saves from before the skill tree get one more free skill reset.
 
 
+### Third skills (from level 18)
+Every branch now has three skills. The third one opens at **level 18**; each has a new shape and ties into island tossing and wind weaves. Third skills have no tree nodes of their own but count toward branch points (the 24-point capstone). Their two level-5 forks change how they act, not just numbers.
+- **Lift**: Updraft, Rising Slash, Spring Trap and Shield Surf (Crashing Landing) hold foes in the air for about 1.2s. **A lifted foe flies off even from a light push, and from farther away from the edge.** Lift→Push is the Sky Launch weave.
+
+| Class · branch | Third skill (nature) | What it does | Level-5 forks |
+|---|---|---|---|
+| Shieldkeeper · Spear | Thunder Spear (Lightning) | Throw and plant the spear through a line; 1s later lightning blasts foes outward | Recall Spear (flies back dragging foes) / Lightning Rod (strikes every 1s for 5s) |
+| Shieldkeeper · Shield | Shield Surf (Push) | Surf on your shield, scoop up foes, hurl them at the end | Rolling Shield (shield goes 7 tiles alone) / Crashing Landing (lift carried foes + stun around) |
+| Shieldkeeper · Battle Cry | Wind Rampart (Push) | A 5s wind wall that shoves foes hard | Advancing Wall / Ring Wall (circles and follows you) |
+| Windcaller · Wind | Updraft (Lift) | A column of wind lifts a pack | Sky Pillar (stays 3s, keeps lifting) / Downburst (slams them down 1s later, pushes others) |
+| Windcaller · Lightning | Ball Lightning (Lightning) | Three orbs circle you for 6s and bounce foes out | Launch Orbs (five piercing shots) / Great Orb (rolls forward pulling foes in) |
+| Windcaller · Cloud | Cloud Ride (Pull) | Ride a cloud 5 tiles, then suck foes into your landing spot | Rain Trail (slows on your path) / Landing Gust (pushes away instead) |
+| Wandering Blade · Blade | Rising Slash (Lift) | Slash foes ahead up into the air | Follow Up (three air slashes, smash forward) / Sky Splitter (crescent flies 6 tiles lifting all) |
+| Wandering Blade · Windstep | Edge Kick (Push) | Blink behind a foe and kick it **toward the nearest island edge** | Kick Chain (three kicks) / Bowling Kick (kicked foe knocks others) |
+| Wandering Blade · Shadow | Shadow Tether (Pull) | Bind four foes, yank them together after 4s | Fall Together (if one falls, the rest are dragged after) / Shared Pain (40% damage shared) |
+| Trapper · Archery | Grapple Bolt (Pull) | Reel in the first foe (big foes pull you to them) | Swing Throw (hurl it behind you) / Skewer Reel (whole line) |
+| Trapper · Traps | Spring Trap (Lift) | Bounces the foe that steps on it and those nearby | Catapult Pad (flings them the way you faced) / Rewinding Pad (up to four uses) |
+| Trapper · Hunt | Bait (Pull) | Foes crowd the bait for 4s, then it bursts | Bursting Bait (blows them everywhere) / Trapped Bait (three traps with it) |
+| Bellringer · Toll | Pulling Bell (Pull) | Suck nearby foes to the center, then toll | Bell Cage (trap them 2s) / Rebound (shove everyone out hard) |
+| Bellringer · Echo | Echo Leap (Push) | Leave an echo, leap into the pack and ring them away | Ringing Line (line between you and the echo) / Leap Back (return to the echo after 2.5s) |
+| Bellringer · Clang | Ringing Stake (Bind) | For 8s the stake rings and stuns around it whenever you use a skill | Three Stakes / Magnet Stake |
+
+Windcaller, Wandering Blade and Trapper now have Lift, Trapper and Bellringer have Pull, and Shieldkeeper has Lightning, so each class can make more weaves on its own.
+
 ### ★ Second branch (from level 20)
-At level 20, the "★ Second branch" button at the top of the Skills window lets you borrow **one branch from another class** (2 skills). For example, a Shieldkeeper who borrows the Windcaller's Lightning branch can learn Lightning Bolt and Chain Lightning with the same skill points and put them on the bar.
+At level 20, the "★ Second branch" button at the top of the Skills window lets you borrow **one branch from another class** (3 skills; the third still needs level 18). For example, a Shieldkeeper who borrows the Windcaller's Lightning branch can learn Lightning Bolt and Chain Lightning with the same skill points and put them on the bar.
 - Borrowed skills show under the ultimate row and keep their own class's element and icon.
 - **Blend synergy**: every class pair has one of your own skills as its partner. Each point in that skill gives borrowed skills +3% damage, and each point in borrowed skills gives that skill +3% damage. The partner shows in purple in the skill details.
 - To change it, respec your skills; that frees the second branch along with your points.

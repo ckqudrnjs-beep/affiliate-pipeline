@@ -6,7 +6,9 @@ const WVT = { pierce: 'P', bash: 'P', gust: 'P', pshot: 'P', dashcut: 'P', clang
   twister: 'L', whirl: 'L', shout: 'L',
   sweep: 'U', toll: 'U', resound: 'U',
   trap: 'B', net: 'B', mark: 'B', parry: 'B', mist: 'B', dome: 'B', flag: 'B', cloud: 'B',
-  bolt: 'S', chain: 'S', shadow: 'S', hawk: 'S', rain: 'S', echo: 'S', slash3: 'S' };
+  bolt: 'S', chain: 'S', shadow: 'S', hawk: 'S', rain: 'S', echo: 'S', slash3: 'S',
+  /* 셋째 스킬: 바람술사·검객·덫사냥꾼이 '띄우기', 덫사냥꾼·종지기가 '끌기', 방패지기가 '번개'를 얻음 */
+  thspear: 'S', shsurf: 'P', rampart: 'P', updraft: 'U', orbs: 'S', cloudstep: 'L', upcut: 'U', kick: 'P', tether: 'L', hook: 'L', spring: 'U', lure: 'L', pullbell: 'L', eleap: 'P', stake: 'B' };
 const WVN = { P: '밀기', L: '끌기', U: '띄우기', B: '묶기', S: '번개' };
 const WVC = {
   LP: { n: '회오리 내던지기', c: '#9fe4ff', d: '끌어모은 적을 밀면 무조건 섬 밖 쪽으로 세게 날아가요' },
@@ -40,7 +42,7 @@ function wvLook(k, m) { const F = (o) => G.fx.push(Object.assign({ x: m.x, y: m.
   else if (k === 'SL') { F({ k: 'gust', dx: 0, dy: 0, r: 3.4, life: .7 }); F({ k: 'ehit', e: 'bolt', z: 5, big: true, life: .5 }); F({ k: 'ring', r: 3.6, life: .5, c }); } }
 /* 기술 창 아래 '바람 엮기' 칸: 내 기술 성질 + 엮기 5종 단계 */
 function wvHtml(P) { const mine = new Set(skList(P).map(s => WVT[s.id]).filter(Boolean)), F = P.flags.wv || {};
-  const tags = ['P', 'L', 'U', 'B', 'S'].map(t => `<span style="padding:1px 6px;border-radius:8px;margin-right:3px;background:${mine.has(t) ? '#3a5a6a' : '#2a2018'};color:${mine.has(t) ? '#bfefff' : '#776'}">${WVN[t]}</span>`).join('');
+  const tags = ['P', 'L', 'U', 'B', 'S'].map(t => `<span style="padding:1px 6px;border-radius:8px;margin-right:3px;background:${mine.has(t) ? '#3a5a6a' : '#2a2018'};color:${mine.has(t) ? '#bfefff' : '#776'};display:inline-block;margin-bottom:2px">${WVN[t]}</span>`).join(' '); /* 좁은 열에서 줄바꿈되게 */
   const rows = Object.keys(WVC).map(k => { const C = WVC[k], can = mine.has(k[0]) && mine.has(k[1]), n = F[k] || 0, lv = wvLv(k), nx = wvNext(k);
     return `<div style="opacity:${can ? 1 : .5};margin:2px 0"><b style="color:${C.c}">${C.n}</b> <span style="color:#a98">${WVN[k[0]]}→${WVN[k[1]]}</span> · ${lv}단계${nx ? ` (${n}/${nx})` : ''}${n ? '' : `<div style="font-size:11px;color:#c8b8a0">${C.d}</div>`}</div>`; }).join('');
   const used = Object.values(F).some(v => v > 0);

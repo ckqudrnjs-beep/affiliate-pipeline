@@ -27,7 +27,7 @@ const CLASSES = {
 const CLS_START = { warden: ['spear0', 'shield0', 'pierce', 'armor1', 'u_late'], windcaller: ['staff0', 'bell0', 'gust', 'cloak1', 'u_cloudfan'], drifter: ['sword0', 'dagger0', 'slash3', 'cloak1', 'u_twin'], trapper: ['xbow0', 'trapbox0', 'pshot', 'cloak1', 'u_hawkeye'], ringer: ['hammer0', 'gong0', 'toll', 'armor1', 'u_dawnbell'] };
 const STATS = [['str', '힘', '근접 피해 +1%, 무거운 장비 조건'], ['agi', '민첩', '공격 속도·치명타·회피(덫사냥꾼은 피해 +1%)'], ['vit', '인내', '생명력 +4, 상태이상 저항'], ['spi', '숨', '바람 +2·회복, 마법 피해 +1%']];
 
-/* ---------- 스킬: 직업당 3갈래 × 2 (맛보기판). 스킬 레벨 5에서 갈래 고르기 ---------- */
+/* ---------- 스킬: 직업당 3갈래 × 3 (셋째 스킬은 18레벨부터). 스킬 레벨 5에서 갈래 고르기 ---------- */
 // t: 종류(엔진 구현), br: 갈래, req: 필요 레벨, cost: 바람, cd: 재사용(초), m: 피해 배율(레벨당 +ml)
 const SKILLS = {
   warden: [
@@ -43,6 +43,13 @@ const SKILLS = {
       fork: [['겁주기', '적이 2초 동안 달아나요.'], ['용기', '8초 동안 공격력 +25%.']] },
     { id: 'flag', name: '바람 깃발', br: 2, req: 8, cost: 14, cd: 18, m: .4, ml: .05, t: 'flag', r: 3, dur: 8, desc: '깃발을 꽂아 8초 동안 그 자리에서 바람·생명이 차올라요.',
       fork: [['돌풍 깃발', '2초마다 둘레 적을 밀어내요.'], ['쉼터 깃발', '회복량 두 배.']] },
+    /* 셋째 스킬(12/7 '갈래마다 스킬 2개뿐'): 모두 18레벨부터. 새 모양 + 날리기·바람 엮기와 이어짐 */
+    { id: 'thspear', name: '벼락 창', br: 0, req: 18, cost: 12, cd: 7, m: 1.4, ml: .1, t: 'thspear', len: 6, aim: 7, desc: '창을 멀리 던져 줄 선 적을 꿰뚫고 땅에 꽂아요. 1초 뒤 꽂힌 창에 벼락이 떨어져 둘레 적을 바깥으로 튕겨 내요.',
+      fork: [['창 되부르기', '벼락 뒤 창이 내게 날아 돌아오며 길목의 적을 내 앞으로 끌고 와요.'], ['피뢰침', '창이 5초 동안 꽂혀 1초마다 가까운 적에게 벼락을 떨어뜨려요.']] },
+    { id: 'shsurf', name: '방패 미끄럼', br: 1, req: 18, cost: 10, cd: 8, m: 1.1, ml: .08, t: 'shsurf', len: 4.5, desc: '방패를 타고 앞으로 미끄러지며 부딪친 적을 앞에 싣고 가다가, 끝에서 한꺼번에 내던져요. 섬 끝 쪽으로 타면 우수수 떨어져요.',
+      fork: [['굴러가는 방패', '나는 제자리에 있고 방패만 일곱 칸을 굴러가며 적을 싣고 가요.'], ['내리찍기', '끝에서 뛰어올라 내리찍어 실린 적을 하늘로 띄우고 둘레를 기절시켜요.']] },
+    { id: 'rampart', name: '바람 장벽', br: 2, req: 18, cost: 12, cd: 12, m: .5, ml: .05, t: 'rampart', dur: 5, desc: '앞에 바람 벽을 5초 세워요. 벽에 닿은 적은 세게 밀려나요. 섬 끝을 등진 적 앞에 세우면 줄줄이 떨어져요.',
+      fork: [['밀고 가는 벽', '벽이 천천히 앞으로 나아가며 적을 밀고 가요.'], ['둘러친 벽', '벽이 나를 둥글게 둘러싸고 따라다니며 닿는 적을 바깥으로 밀어내요.']] },
   ],
   windcaller: [
     { id: 'gust', name: '돌풍', br: 0, req: 1, cost: 5, cd: .9, m: 1.3, ml: .1, t: 'cone', r: 3.2, arc: 1.1, kb: 4, desc: '앞으로 돌풍을 일으켜 적을 밀어내요.',
@@ -57,6 +64,12 @@ const SKILLS = {
       fork: [['얼음 구름', '때린 적이 느려져요.'], ['비구름', '유지되는 동안 생명력이 차올라요.']] },
     { id: 'mist', name: '안개 장막', br: 2, req: 8, cost: 14, cd: 15, m: .3, ml: .04, t: 'mist', r: 3.2, dur: 6, desc: '안개를 깔아 안의 적이 느려지고 자주 헛손질해요.',
       fork: [['짙은 안개', '10초 동안 유지돼요.'], ['번개 구름', '1초마다 안의 적을 번개로 때려요.']] },
+    { id: 'updraft', name: '솟구침', br: 0, req: 18, cost: 11, cd: 6, m: 1.0, ml: .09, t: 'updraft', r: 2, aim: 7, desc: '적이 모인 곳에 바람 기둥을 세워 적을 하늘로 띄워요(1.2초). 뜬 적은 밀면 훨씬 쉽게, 멀리 날아가요.',
+      fork: [['하늘 기둥', '기둥이 3초 동안 남아 들어오는 적을 계속 띄워요.'], ['내리꽂기', '띄운 적을 1초 뒤 땅에 내리꽂아 다시 때리고 둘레 적을 밀어내요.']] },
+    { id: 'orbs', name: '번개 구슬', br: 1, req: 18, cost: 12, cd: 9, m: .6, ml: .06, t: 'orbs', dur: 6, desc: '6초 동안 번개 구슬 셋이 내 둘레를 돌며 닿는 적을 지지고 바깥으로 튕겨요.',
+      fork: [['쏘아 보내기', '구슬이 돌지 않고 하나씩 가까운 적에게 날아가 꿰뚫어요(다섯 개).'], ['큰 구슬', '큰 구슬 하나가 천천히 굴러가며 둘레 적을 끌어당겨 지져요.']] },
+    { id: 'cloudstep', name: '구름 타기', br: 2, req: 18, cost: 9, cd: 7, m: .8, ml: .07, t: 'cloudstep', len: 5, desc: '구름을 타고 앞으로 다섯 칸 날아가요(그동안 맞지 않아요). 내려앉은 자리로 둘레 적을 빨아들여요.',
+      fork: [['비구름 자국', '지나간 길에 비구름이 4초 남아 적을 느리게 하고 적셔요.'], ['내려앉는 돌풍', '빨아들이는 대신 내려앉으며 둘레 적을 세게 밀어내요.']] },
   ],
   drifter: [
     { id: 'slash3', name: '연속 베기', br: 0, req: 1, cost: 5, cd: .55, m: .7, ml: .08, t: 'combo', r: 1.7, arc: 1.9, desc: '앞쪽을 세 번 빠르게 베어요(한 번에 70%).',
@@ -71,6 +84,12 @@ const SKILLS = {
       fork: [['깊은 상처', '표식 동안 피를 흘려요.'], ['표식 옮기기', '표식이 붙은 적이 쓰러지면 가까운 적에게 옮겨 가요.']] },
     { id: 'shadow', name: '그림자 베기', br: 2, req: 8, cost: 14, cd: 14, m: 1.0, ml: .08, t: 'shadow', jumps: 5, desc: '그림자처럼 사라졌다 나타나며 둘레 적 다섯을 차례로 베어요. 그동안 맞지 않아요.',
       fork: [['일곱 번 베기', '일곱까지 베어요.'], ['마무리 일격', '끝에 둘레를 크게 베어요(250%).']] },
+    { id: 'upcut', name: '올려 베기', br: 0, req: 18, cost: 8, cd: 5, m: 1.3, ml: .1, t: 'upcut', r: 1.9, arc: 1.6, desc: '앞쪽 적을 하늘로 올려 베어 1초 동안 띄워요. 뜬 적은 밀면 훨씬 쉽게, 멀리 날아가요.',
+      fork: [['따라 오르기', '함께 뛰어올라 공중에서 세 번 베고, 마지막에 앞으로 세게 내려쳐요.'], ['하늘 가르기', '초승달 바람이 여섯 칸 날아가며 지나는 적을 모두 띄워요.']] },
+    { id: 'kick', name: '벼랑 차기', br: 1, req: 18, cost: 7, cd: 4.5, m: 1.5, ml: .1, t: 'kick', aim: 5, desc: '가까운 적 뒤로 순간이동해 가장 가까운 섬 끝 쪽으로 걷어차요. 끝이 가까우면 그대로 날아가요.',
+      fork: [['이어 차기', '다른 적에게 옮겨 가며 세 번까지 걷어차요.'], ['굴러가는 적', '걷어찬 적이 굴러가며 부딪친 적도 같은 쪽으로 밀어내요.']] },
+    { id: 'tether', name: '그림자 사슬', br: 2, req: 18, cost: 11, cd: 10, m: .9, ml: .08, t: 'tether', dur: 4, aim: 5, desc: '둘레 적 넷을 그림자 사슬로 묶어요. 4초 뒤 사슬이 당겨져 모두 한 곳으로 끌려와 부딪혀요.',
+      fork: [['함께 떨어지기', '묶인 적 하나가 섬 밖으로 떨어지면 나머지도 그쪽으로 끌려가요.'], ['고통 나누기', '묶인 동안 한 적이 받은 피해의 40%를 나머지도 받아요.']] },
   ],
   trapper: [
     { id: 'pshot', name: '꿰뚫는 화살', br: 0, req: 1, cost: 4, cd: .7, m: 1.4, ml: .1, t: 'pshot', desc: '적을 꿰뚫고 날아가는 화살.',
@@ -85,6 +104,12 @@ const SKILLS = {
       fork: [['덫 남기기', '떠난 자리에 덫을 놓아요.'], ['연속 사격', '물러나며 세 발을 쏴요.']] },
     { id: 'hawk', name: '매 부르기', br: 2, req: 8, cost: 12, cd: 18, m: .7, ml: .06, t: 'hawk', dur: 12, desc: '12초 동안 매가 함께 날며 1초마다 적을 덮쳐요.',
       fork: [['매 두 마리', '두 마리가 와요.'], ['사냥매', '매가 덮친 적은 받는 피해가 20% 늘어요.']] },
+    { id: 'hook', name: '갈고리 화살', br: 0, req: 18, cost: 7, cd: 5, m: 1.2, ml: .1, t: 'hook', len: 7, aim: 7, desc: '갈고리 화살로 첫 적을 꿰어 내 앞으로 끌어와요. 큰 적이면 내가 그쪽으로 끌려가요.',
+      fork: [['휘둘러 던지기', '끌어온 적을 머리 위로 돌려 내 뒤쪽으로 멀리 내던져요.'], ['꿰어 끌기', '줄 선 적을 모두 꿰어 한꺼번에 끌어와요.']] },
+    { id: 'spring', name: '튕김 덫', br: 1, req: 18, cost: 8, cd: 6, m: 1.0, ml: .08, t: 'spring', desc: '앞에 튕김판을 놓아요. 밟은 적과 둘레 적이 하늘로 튀어 올라 1.2초 동안 떠 있어요.',
+      fork: [['내던지는 판', '튀어 오른 적을 놓을 때 바라본 쪽으로 멀리 내던져요. 섬 끝을 겨누세요.'], ['되감기 판', '한 번 쓰고 사라지지 않고 다시 감겨 네 번까지 튕겨요.']] },
+    { id: 'lure', name: '미끼', br: 2, req: 18, cost: 10, cd: 12, m: .8, ml: .07, t: 'lure', dur: 4, aim: 6, desc: '고기 미끼를 던져요. 4초 동안 둘레 적이 미끼로 몰려들고, 끝나면 미끼가 터져요.',
+      fork: [['터지는 미끼', '미끼가 크게 터져 모인 적을 사방으로 날려 보내요.'], ['덫 미끼', '미끼 둘레에 덫 세 개를 함께 놓아요.']] },
   ],
   ringer: [
     { id: 'toll', name: '큰 종 내리치기', br: 0, req: 1, cost: 5, cd: .9, m: 1.3, ml: .1, t: 'toll', r: 1.5, desc: '앞쪽 땅을 망치로 내리쳐 종소리로 둘레를 때려요.',
@@ -99,6 +124,12 @@ const SKILLS = {
       fork: [['긴 기절', '2.5초 동안 기절해요.'], ['깨지는 소리', '맞은 적이 6초 동안 받는 피해가 20% 늘어요.']] },
     { id: 'dome', name: '종 덮개', br: 2, req: 8, cost: 12, cd: 16, m: 0, ml: 0, t: 'dome', dur: 5, desc: '5초 동안 커다란 종 그림자가 감싸 받는 피해가 50% 줄어요.',
       fork: [['울리는 덮개', '맞을 때마다 둘레에 작은 파동이 퍼져요.'], ['굳은 덮개', '피해가 70% 줄어요.']] },
+    { id: 'pullbell', name: '당김 종', br: 0, req: 18, cost: 10, cd: 7, m: 1.1, ml: .09, t: 'pullbell', r: 3.5, aim: 6, desc: '거꾸로 우는 종을 쳐서 둘레 적을 한가운데로 빨아들인 뒤 한 번 크게 울려요.',
+      fork: [['종 가두기', '한가운데에 종을 덮어 모인 적을 2초 동안 가둬요.'], ['되밀기', '빨아들인 뒤 한가운데가 터져 적을 사방으로 세게 밀어내요.']] },
+    { id: 'eleap', name: '메아리 건너기', br: 1, req: 18, cost: 9, cd: 6, m: 1.0, ml: .08, t: 'eleap', len: 5, aim: 6, desc: '내 자리에 메아리 분신을 남기고 앞쪽 적 무리 한가운데로 건너가 울려 둘레 적을 밀어내요.',
+      fork: [['울림 줄', '4초 동안 분신과 나 사이에 울림 줄이 이어져 지나는 적을 때려요.'], ['되건너기', '2.5초 뒤 분신 자리로 되돌아가며 그곳에서도 울려요.']] },
+    { id: 'stake', name: '울림 말뚝', br: 2, req: 18, cost: 10, cd: 12, m: .7, ml: .06, t: 'stake', dur: 8, desc: '쇠말뚝을 박아요. 8초 동안 내가 기술을 쓸 때마다 말뚝도 울려 둘레 적을 잠깐 기절시켜요.',
+      fork: [['세 말뚝', '작은 말뚝 셋을 세모꼴로 박아요.'], ['끌어오는 말뚝', '말뚝이 둘레 적을 천천히 끌어당겨요.']] },
   ],
 };
 // 궁극 기술: 6레벨에 저절로 익히고 4번 칸에 놓인다(점수 안 씀)
@@ -756,7 +787,7 @@ function hitMob(m, dmg, crit, o) { G.fightT = G.t; G.tgtM = m; G.tgtT = G.t; if 
   if (m.hp <= 0 || m.fl) return; o = o || {}; weave(m, dmg, o);
   if (m.mark > 0) dmg = Math.round(dmg * (1 + (m.markP || .3)));
   // 연계(12/6 빌드 깊이): 기절·느려짐·겁먹은 적을 스킬로 치면 +30%. 묶는 스킬 → 때리는 스킬 순서가 이득
-  dmg = roleBlock(m, auraResist(m, o.sk || SKNOW, elDmg(m, o.sk || SKNOW, dmg, o))); if (gfx(G.P, 'vamp') && !G.P.dead) G.P.hp = Math.min(G.P.mhp, G.P.hp + dmg * .04); pwZap(m, dmg, crit, o); pwHit(m, dmg, crit, o); f2Hit(m, dmg, o);
+  dmg = roleBlock(m, auraResist(m, o.sk || SKNOW, elDmg(m, o.sk || SKNOW, dmg, o))); if (gfx(G.P, 'vamp') && !G.P.dead) G.P.hp = Math.min(G.P.mhp, G.P.hp + dmg * .04); pwZap(m, dmg, crit, o); pwHit(m, dmg, crit, o); f2Hit(m, dmg, o); sk3Hit(m, dmg, o);
   if ((o.sk || SKNOW) && !o.tick && (m.stun > 0 || m.slow > 0 || m.fear > 0)) { dmg = Math.round(dmg * 1.3); if (!m.cmbT || G.t - m.cmbT > 1.2) { m.cmbT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '연계!', c: '#7fd1ff', pop: 1 }); } }
   m.hp -= dmg; m.flash = .16; m.sq = .2; m.hitAt = G.t; /* r9: 크기는 내 평소 한 방(G.dAvg) 대비, 겹치면 위로 쌓는다 */ if (!o.tick) G.dAvg = (G.dAvg || dmg) * .93 + dmg * .07; dmgNum(m, dmg, crit, o);
   if (o.kb) knock(m, m.x - (o.fx ?? G.P.x), m.y - (o.fy ?? G.P.y), o.kb * G.P.kbm);
@@ -865,7 +896,7 @@ function mobsIn(fn) { return G.mobs.filter(m => !m.dead && fn(m)); }
 function nearestMob(x, y, r, not) { let b = null, bd = r; for (const m of G.mobs) { if (m.dead || not && not.has(m)) continue; const d = hyp(m.x - x, m.y - y); if (d < bd) { bd = d; b = m; } } return b; }
 function aimAt(P, m) { if (!m) return; const dx = m.x - P.x, dy = m.y - P.y, l = hyp(dx, dy) || 1; P.aim = [dx / l, dy / l]; P.dir = w2dir(dx, dy); }
 // 스킬로 생긴 화살·장판에 스킬을 적어 둠 → 끝판 칸(터짐·되감기)이 화살·장판 피해에도 걸리게
-function castSkill(i, echo) { const P = G.P, id = P.slots[i], s = id && id !== 'ult' && skFind(P, id), a0 = G.areas.length, p0 = G.proj.length; const o = SKNOW; SKNOW = s || null; let r; try { r = castSkill0(i, echo); } finally { SKNOW = o; }
+function castSkill(i, echo) { const P = G.P, id = P.slots[i], s = id && id !== 'ult' && skFind(P, id), a0 = G.areas.length, p0 = G.proj.length; const o = SKNOW, cd0 = s ? P.cds[id] || 0 : 0; SKNOW = s || null; let r; try { r = castSkill0(i, echo); } finally { SKNOW = o; } if (s && !echo && (P.cds[id] || 0) > cd0) sk3OnCast(s); /* 울림 말뚝 */
   if (s) { for (let k = a0; k < G.areas.length; k++) G.areas[k].sk = G.areas[k].sk || s; for (let k = p0; k < G.proj.length; k++) G.proj[k].sk = G.proj[k].sk || s; } return r; }
 let SKNOW = null; // 지금 피해를 내는 스킬(끝판 칸용)
 const pHit = (o, m, r) => o && o.sk && o.k !== 'delay' ? capHit(G.P, o.sk, m, r) : r;
@@ -877,7 +908,7 @@ function castSkill0(i, echo) { // echo: 끝판 칸 「메아리」로 한 번 �
   if (!echo) { P.wind -= cost; P.cds[id] = s.cd * (f2 === 0 ? 1.15 : f2 === 1 ? .65 : 1) * (1 - ((P.bcd && P.bcd[s.br]) || 0) / 100) * (skMod(P, id, 'cd') ? .6 : 1) * (gfx(P, 'tide') ? .08 : gfx(P, 'echo') ? 1.3 : 1); (P.cdx || (P.cdx = {}))[id] = P.cds[id]; } const fk = (P.sk[id] || 0) >= 5 ? P.fork[id] : null;
   if (!echo && f2 === 2 && !s.m) ringWave(P.x, P.y, 2.4, 0, { kb: 5 }); /* r15 날리는 바람(피해 없는 스킬) */
   if (!echo && f2 === 0 && !s.m) { P.hp = Math.min(P.mhp, P.hp + P.mhp * .15); P.wind = Math.min(P.mwind, P.wind + 10); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .5, c: '#b6f0a0' }); }
-  const t = nearestMob(P.x, P.y, s.t === 'bolt' || s.t === 'twister' || s.t === 'chain' || s.t === 'mist' ? 8 : 3); if (t && !P.aimLock) aimAt(P, t);
+  const t = nearestMob(P.x, P.y, s.aim || (s.t === 'bolt' || s.t === 'twister' || s.t === 'chain' || s.t === 'mist' ? 8 : 3)); if (t && !P.aimLock) aimAt(P, t);
   const [fx, fy] = facingW(P), mult = s.m * (1 + s.ml * (lv - 1)) * synergy(P, s) * (f2 === 0 ? 1.25 : 1) * (1 + ((P.brd && P.brd[s.br]) || 0) / 100) * (echo ? .45 : 1) * (skMod(P, id, 'big') ? 1.4 : 1), D = (m, k) => rollDmg(P, m, mult * (k || 1));
   P.an = ['buff', 'shout', 'flag', 'shield', 'mist', 'chain', 'twister'].includes(s.t) ? 'cast' : 'atk'; P.at = 0; P.atkDur = .38;
   if (!echo && (capOf(P, s.br) === 'echo' || skMod(P, id, 'echo') || gfx(P, 'echo') || P.pw && P.pw.echo && Math.random() * 100 < P.pw.echo)) G.areas.push({ k: 'delay', t: -.35, fn: () => { if (!P.dead && P.slots[i] === id) castSkill(i, 1); } });
@@ -1287,7 +1318,7 @@ function clsUpdate(P, dt) {
 }
 // 지역 효과(areaUpdate 가 부름). true 면 처리 끝
 function clsArea(a, dt) {
-  const P = G.P;
+  const P = G.P; if (sk3Area(a, dt)) return 1;
   if (a.k === 'trail') { a.tick -= dt; if (a.tick <= 0) { a.tick = .3; for (const m of mobsIn(m => segD(m.x, m.y, a.x, a.y, a.x1, a.y1) < .7 + m.r)) { const [d, c] = rollDmg(P, m, a.mult); hitMob(m, d, c, { tick: 1 }); } } return 1; }
   if (a.k === 'rain') { a.tick -= dt; if (a.tick <= 0) { a.tick = .2; for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r + m.r)) { const [d, c] = rollDmg(P, m, a.mult); hitMob(m, d, c, { tick: 1 }); } } return 1; }
   if (a.k === 'trap') { a.arm -= dt; if (a.arm > 0) return 1; const m = G.mobs.find(m => !m.dead && !m.fl && hyp(m.x - a.x, m.y - a.y) < .7 + m.r); if (!m) return 1;
@@ -2906,7 +2937,7 @@ function pwKill(m) { const P = G.P; if (!P.pw) return; if (P.pw.burn && Math.ran
 const UF_M = { cd: '다시 쓰기 -40%', echo: '쓰면 늘 한 번 더 나가요(45% 힘)', free: '바람을 쓰지 않아요', zap: '치명타면 늘 번개가 튀어요', big: '피해 +40%' };
 const UF_K = Object.keys(UF_M);
 function ufHash(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
-function ufocOf(uid, cls) { const U = UNIQ.find(u => u.id === uid), L = SKILLS[cls]; if (!U || !L) return null; const h = ufHash(uid + cls); const k = L[h % L.length]; return { id: k.id, n: U.lv >= 20 ? 3 : 2, m: UF_K[(h >>> 5) % UF_K.length], sh: (h >>> 11) % 2 ? null : UF_FAN.has(k.t) ? ((h >>> 13) % 2 ? 'chain' : 'fan') : ['ring', 'orbit', 'trail'][(h >>> 13) % 3] }; }
+function ufocOf(uid, cls) { const U = UNIQ.find(u => u.id === uid), L = SKILLS[cls]; if (!U || !L) return null; const h = ufHash(uid + cls); const k = L[h % 6]; /* 셋째 스킬이 생겨도 옛 고유 장비가 고른 스킬은 그대로(앞 6개) */ return { id: k.id, n: U.lv >= 20 ? 3 : 2, m: UF_K[(h >>> 5) % UF_K.length], sh: (h >>> 11) % 2 ? null : UF_FAN.has(k.t) ? ((h >>> 13) % 2 ? 'chain' : 'fan') : ['ring', 'orbit', 'trail'][(h >>> 13) % 3] }; }
 // 12/7 r6 '기술 모양을 바꾸는 고유 장비': 고유 장비 절반은 수치에 더해 기술 모양도 바꿈(겨누는 기술은 양옆 두 갈래, 나머지는 바람 고리). 기존 수치 바꿈(m)은 그대로 두고 더하기만 함
 const UF_FAN = new Set(['line', 'cone', 'bolt', 'pshot', 'shoot', 'twister', 'net']), UF_S = { fan: '양옆으로 두 갈래 더 나가요(45% 힘)', ring: '쓸 때 둘레로 바람 고리가 퍼져요(50% 힘)', chain: '번개가 가까운 적 넷에게 이어 튀어요(40% 힘)', orbit: '바람 칼날 둘이 3초 동안 둘레를 돌아요(30% 힘)', trail: '2.5초 동안 지나간 자리에 불길이 남아요(25% 힘)' };
 function ufocCalc(P) { P.skf = {}; P.skm = {}; P.sks = {}; for (const s in P.eq) { const it = P.eq[s]; if (!it || !it.u || !it.id) continue; const f = ufocOf(it.u, P.cls); if (!f) continue; P.skf[f.id] = (P.skf[f.id] || 0) + f.n; P.skm[f.id] = f.m; if (f.sh) P.sks[f.id] = f.sh; } }
@@ -3244,10 +3275,10 @@ function tossEdge(m, ux, uy) { const W = G.Wd;
   for (let s = .3; s <= 7.5; s += .25) { const x = m.x + ux * s, y = m.y + uy * s, X = Math.floor(x), Y = Math.floor(y); if (!W.inb(X, Y)) return s; if (W.block[W.id(X, Y)]) return 0; if (ground(W, x, y) === 0) return s; }
   return 0; }
 // knock()에서 부름: 끝이 가까우면 끝을 넘을 만큼 세게 민다
-function tossKb(m, dx, dy, f) { if (m.D.fly) return [dx, dy, f]; const fin = TOSS_FIN, strong = f >= 3.5; if (!fin && !strong) return [dx, dy, f];
+function tossKb(m, dx, dy, f) { if (m.D.fly) return [dx, dy, f]; const up = m.liftT > G.t, fin = TOSS_FIN || up, strong = f >= (up ? 1.5 : 3.5); if (!fin && !strong) return [dx, dy, f]; /* 띄운 적(셋째 스킬 띄우기)은 약하게 밀어도, 더 먼 끝에서도 날아감 */
   if (hyp(dx, dy) < .1) { dx = m.x - G.P.x; dy = m.y - G.P.y; } // 망치 땅울림처럼 적 자리에서 터지면 플레이어 반대쪽으로
-  const l = hyp(dx, dy) || 1, ux = dx / l, uy = dy / l, s = tossEdge(m, ux, uy); if (!s || s > (fin ? 3.4 : 2.2) * tbRange(m)) return [dx, dy, f]; // 12/7: 섬 끝에서 조금 더 멀어도 날아가게(더 자주)
-  m.tossT = G.t + 1.5; m.tossS = s; m.tossU = [ux, uy]; m.kx = 0; m.ky = 0; return [ux, uy, Math.max(f, (s + 1) * 8)]; } // 여러 발(세 갈래 화살)이 겹쳐도 한 번만큼
+  const l = hyp(dx, dy) || 1, ux = dx / l, uy = dy / l, s = tossEdge(m, ux, uy); if (!s || s > (fin ? 3.4 : 2.2) * tbRange(m) * (up ? 1.5 : 1)) return [dx, dy, f]; // 12/7: 섬 끝에서 조금 더 멀어도 날아가게(더 자주)
+  m.tossT = G.t + 1.5; m.tossS = s; m.tossU = [ux, uy]; m.kx = 0; m.ky = 0; if (up) { m.liftT = 0; m.stun = 0; } return [ux, uy, Math.max(f, (s + 1) * 8)]; } // 여러 발(세 갈래 화살)이 겹쳐도 한 번만큼
 // physKnock()에서 부름: 날려 보내는 중이면 몸 반쪽 앞이 허공일 때 바로 떨어짐(가장자리에 걸려 멈추지 않게)
 function tossVoid(x, y) { const W = G.Wd, X = Math.floor(x), Y = Math.floor(y); if (!W.inb(X, Y)) return 1; return !W.block[W.id(X, Y)] && ground(W, x, y) === 0; }
 function tossFall(m, dt) { if (!(m.tossT > G.t) || m.D.fly) return 0; const [ux, uy] = m.tossU, r = m.r, st = Math.max(.15, hyp(m.kx, m.ky) * (dt || .016));
@@ -3453,7 +3484,7 @@ function tbGround() { if (TB.wd !== G.Wd) return; const t = G.t;
   for (const e of TB.emb) { const [sx, sy] = iso(e.x, e.y), a = Math.min(1, (e.life - e.t) * 2); x.save(); x.globalAlpha = .35 * a; x.fillStyle = '#ff7a3a'; x.beginPath(); x.ellipse(sx, sy, 1.4 * 32, 1.4 * 16, 0, 0, TAU); x.fill(); x.restore(); } }
 
 // 두 번째 직업 갈래(12/7 r4 A·B '빌드 조합 수가 적다' → 비교작의 두 직업 섞기에 해당):
-// 20레벨부터 다른 직업의 갈래 하나(스킬 2개)를 빌려 와 같은 스킬 점수로 배운다. 빌린 스킬은 br 3(넷째 갈래), 속성·아이콘은 원래 직업 것.
+// 20레벨부터 다른 직업의 갈래 하나(스킬 3개)를 빌려 와 같은 스킬 점수로 배운다. 빌린 스킬은 br 3(넷째 갈래), 속성·아이콘은 원래 직업 것.
 // 섞기 시너지: 직업 쌍마다 내 스킬 하나가 정해져 있고, 그 스킬 점수 1점마다 빌린 스킬 피해 +3%, 빌린 스킬 점수 1점마다 그 스킬 피해 +3%.
 // 스킬 다시 나누기를 하면 두 번째 갈래도 다시 고를 수 있다.
 const DUAL_LV = 20, DUAL_K = 3, CLS_K = ['warden', 'drifter', 'windcaller', 'trapper', 'ringer'];
@@ -3462,7 +3493,7 @@ function dualSk(P) { const D = P.dual; if (!D || !SKILLS[D.c]) return []; const 
 function skList(P) { return P.dual ? SKILLS[P.cls].concat(dualSk(P)) : SKILLS[P.cls]; }
 const skFind = (P, id) => skList(P).find(x => x.id === id);
 // 이 직업 쌍의 짝 스킬(내 스킬 가운데 하나, 쌍마다 다름)
-function dualMate(P) { const D = P.dual; if (!D) return null; const L = SKILLS[P.cls]; return L[(CLS_K.indexOf(D.c) * 2 + D.b * 3 + CLS_K.indexOf(P.cls)) % L.length]; }
+function dualMate(P) { const D = P.dual; if (!D) return null; const L = SKILLS[P.cls]; return L[(CLS_K.indexOf(D.c) * 2 + D.b * 3 + CLS_K.indexOf(P.cls)) % 6]; } /* 셋째 스킬이 생겨도 옛 짝은 그대로(앞 6개) */
 function dualSyn(P, s) { const D = P.dual, mt = dualMate(P); if (!D || !mt) return 1;
   if (s.dual) return 1 + (P.sk[mt.id] || 0) * DUAL_K / 100;
   if (s.id === mt.id) { let n = 0; for (const o of dualSk(P)) n += P.sk[o.id] || 0; return 1 + n * DUAL_K / 100; } return 1; }
@@ -3470,11 +3501,11 @@ function dualPick(P, c, b) { if (P.lv < DUAL_LV || P.dual || c === P.cls || !SKI
 // 스킬 창: 궁극 줄 아래 한 줄(고르기 전엔 고르기 단추, 고른 뒤엔 빌린 스킬 둘)
 function dualRow(P, sel) { const lk = P.lv < DUAL_LV;
   if (!P.dual) return `<div class="sk-ult${sel === 'DUAL' ? ' on' : ''}" data-sk="DUAL" style="cursor:pointer"><b style="color:#6a4ab0">★ 두 번째 갈래</b> <small style="color:${lk ? '#a88a5a' : '#3a7fa8'}">${lk ? lvT(DUAL_LV) + '부터' : '골라 보세요 · 다른 직업 갈래 하나'}</small></div>`;
-  const D = P.dual, mt = dualMate(P); let h = `<div class="sk-ult"><b style="color:#6a4ab0">★ ${CLASSES[D.c].name} · ${BRANCH[D.c][D.b]}</b> <small style="color:#8a7458">섞기: ${mt ? mt.name : ''}</small><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:3px">`;
+  const D = P.dual, mt = dualMate(P); let h = `<div class="sk-ult"><b style="color:#6a4ab0">★ ${CLASSES[D.c].name} · ${BRANCH[D.c][D.b]}</b> <small style="color:#8a7458">섞기: ${mt ? mt.name : ''}</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:3px">`;
   for (const s of dualSk(P)) { const lv = P.sk[s.id] || 0, lk2 = P.lv < s.req; h += `<div class="sk-s${sel === s.id ? ' on' : ''}" data-sk="${s.id}"><span data-si="${s.id}"></span><div class="f ${lk2 ? 'lk' : ''}"><b>${s.name}</b><br>${lv}/${SK_MAX}${lk2 ? ' · ' + lvT(s.req) : ''}${P.slots.includes(s.id) ? ' · <b style="color:#3a7fa8">' + (P.slots.indexOf(s.id) + 1) + '번</b>' : ''}</div></div>`; }
   return h + '</div></div>'; }
 // 스킬 창 오른쪽: 고르기 판(직업 4 × 갈래 3)
-function dualCard(P) { if (P.lv < DUAL_LV) return `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래</b><br>${lvT(DUAL_LV)}이 되면 다른 직업의 갈래 하나(스킬 2개)를 빌려 와 같은 스킬 점수로 배울 수 있어요. 직업 쌍마다 섞기 시너지가 하나씩 있어요.</div>`;
+function dualCard(P) { if (P.lv < DUAL_LV) return `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래</b><br>${lvT(DUAL_LV)}이 되면 다른 직업의 갈래 하나(스킬 3개)를 빌려 와 같은 스킬 점수로 배울 수 있어요. 직업 쌍마다 섞기 시너지가 하나씩 있어요.</div>`;
   if (P.dual) { const D = P.dual, mt = dualMate(P); return `<div class="sk-card"><b style="font-size:14px">★ ${CLASSES[D.c].name} · ${BRANCH[D.c][D.b]}</b><br>빌린 스킬: ${dualSk(P).map(s => s.name).join(', ')} (왼쪽 아래 궁극 줄 밑에 있어요)<br>섞기 시너지: ${mt ? mt.name : ''} ⇄ 빌린 스킬, 서로 1점마다 피해 +${DUAL_K}%<br><small style="color:#8a7458">바꾸려면 스킬 다시 나누기를 하세요</small></div>`; }
   let h = `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 스킬도 같은 스킬 점수로 배워요 · 스킬 다시 나누기로만 바꿀 수 있어요</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:2px 3px;align-items:center;font-size:12px;margin-top:3px">`;
   for (const c of CLS_K) { if (c === P.cls) continue; h += `<b style="font-size:11.5px">${CLASSES[c].name}</b>`; for (let b = 0; b < 3; b++) { const L = SKILLS[c].filter(s => s.br === b).map(s => s.name).join('·'); h += `<button class="sk-b" data-a="dual" data-c2="${c}" data-b="${b}" style="padding:2px 4px;font-size:11.5px;line-height:1.25" title="${esc(L)}"><b>${BRANCH[c][b]}</b> <small style="color:#8a7458;font-size:10px">${esc(L)}</small></button>`; } }
@@ -3630,7 +3661,9 @@ const WVT = { pierce: 'P', bash: 'P', gust: 'P', pshot: 'P', dashcut: 'P', clang
   twister: 'L', whirl: 'L', shout: 'L',
   sweep: 'U', toll: 'U', resound: 'U',
   trap: 'B', net: 'B', mark: 'B', parry: 'B', mist: 'B', dome: 'B', flag: 'B', cloud: 'B',
-  bolt: 'S', chain: 'S', shadow: 'S', hawk: 'S', rain: 'S', echo: 'S', slash3: 'S' };
+  bolt: 'S', chain: 'S', shadow: 'S', hawk: 'S', rain: 'S', echo: 'S', slash3: 'S',
+  /* 셋째 스킬: 바람술사·검객·덫사냥꾼이 '띄우기', 덫사냥꾼·종지기가 '끌기', 방패지기가 '번개'를 얻음 */
+  thspear: 'S', shsurf: 'P', rampart: 'P', updraft: 'U', orbs: 'S', cloudstep: 'L', upcut: 'U', kick: 'P', tether: 'L', hook: 'L', spring: 'U', lure: 'L', pullbell: 'L', eleap: 'P', stake: 'B' };
 const WVN = { P: '밀기', L: '끌기', U: '띄우기', B: '묶기', S: '번개' };
 const WVC = {
   LP: { n: '회오리 내던지기', c: '#9fe4ff', d: '끌어모은 적을 밀면 무조건 섬 밖 쪽으로 세게 날아가요' },
@@ -3664,7 +3697,7 @@ function wvLook(k, m) { const F = (o) => G.fx.push(Object.assign({ x: m.x, y: m.
   else if (k === 'SL') { F({ k: 'gust', dx: 0, dy: 0, r: 3.4, life: .7 }); F({ k: 'ehit', e: 'bolt', z: 5, big: true, life: .5 }); F({ k: 'ring', r: 3.6, life: .5, c }); } }
 /* 기술 창 아래 '바람 엮기' 칸: 내 기술 성질 + 엮기 5종 단계 */
 function wvHtml(P) { const mine = new Set(skList(P).map(s => WVT[s.id]).filter(Boolean)), F = P.flags.wv || {};
-  const tags = ['P', 'L', 'U', 'B', 'S'].map(t => `<span style="padding:1px 6px;border-radius:8px;margin-right:3px;background:${mine.has(t) ? '#3a5a6a' : '#2a2018'};color:${mine.has(t) ? '#bfefff' : '#776'}">${WVN[t]}</span>`).join('');
+  const tags = ['P', 'L', 'U', 'B', 'S'].map(t => `<span style="padding:1px 6px;border-radius:8px;margin-right:3px;background:${mine.has(t) ? '#3a5a6a' : '#2a2018'};color:${mine.has(t) ? '#bfefff' : '#776'};display:inline-block;margin-bottom:2px">${WVN[t]}</span>`).join(' '); /* 좁은 열에서 줄바꿈되게 */
   const rows = Object.keys(WVC).map(k => { const C = WVC[k], can = mine.has(k[0]) && mine.has(k[1]), n = F[k] || 0, lv = wvLv(k), nx = wvNext(k);
     return `<div style="opacity:${can ? 1 : .5};margin:2px 0"><b style="color:${C.c}">${C.n}</b> <span style="color:#a98">${WVN[k[0]]}→${WVN[k[1]]}</span> · ${lv}단계${nx ? ` (${n}/${nx})` : ''}${n ? '' : `<div style="font-size:11px;color:#c8b8a0">${C.d}</div>`}</div>`; }).join('');
   const used = Object.values(F).some(v => v > 0);
@@ -3864,6 +3897,229 @@ function spHtml(P) { if (!spOn(P)) return ''; const S = spOf(P), nx = S.lv >= 20
   else h += `<div style="font-size:11px;color:#a98">5단계가 되면 돌풍·번개·구름 중 하나로 자라요</div>`;
   return h + '</div>'; }
 
+/* ---------- 셋째 스킬 15개 (12/7 채점 '갈래마다 스킬 2개뿐 → 빌드 5.5점') ----------
+   직업마다 갈래 셋 × 셋째 스킬 하나. 모두 18레벨부터(1-data.js req). 새 모양(던져 꽂기·타고 가기·벽·기둥·구슬·순간이동·사슬·갈고리·튕김판·미끼…)이고
+   섬 밖 날리기·바람 엮기와 이어진다. 바람술사·검객·덫사냥꾼이 없던 '띄우기'를 얻는다.
+   띄우기(liftMob): 1.2초 동안 공중에 떠 꼼짝 못 하고, 뜬 적은 약한 밀기로도 섬 밖으로 날아간다(tossKb).
+   지속 장치는 G.areas(k: s3…)에 두고 clsArea 앞에서 sk3Area가 처리, 바닥 그림은 sk3Ground. */
+const S3K = new Set(['thspear', 'shsurf', 'rampart', 'updraft', 'orbs', 'cloudstep', 'upcut', 'kick', 'tether', 'hook', 'spring', 'lure', 'pullbell', 'eleap', 'stake']);
+function liftMob(m, t) { if (!m || m.dead || m.fl || m.D.boss) return; t *= m.D.big ? .4 : 1; m.liftT = G.t + t; m.liftD = t; m.stun = Math.max(m.stun || 0, t); m.kx = m.kx || 0; m.ky = m.ky || 0;
+  G.fx.push({ k: 'ring', x: m.x, y: m.y, r: .8, t: 0, life: .3, c: '#ffffff' }); }
+const liftOn = m => m.liftT > G.t;
+/* 뜬 높이(그림용 픽셀) */
+function liftZ(m) { if (!(m.liftT > G.t) || m.dead) return 0; const k = 1 - (m.liftT - G.t) / (m.liftD || 1); return Math.sin(Math.min(1, k) * Math.PI) * 46; }
+const s3n = (ux, uy) => { const l = hyp(ux, uy) || 1; return [ux / l, uy / l]; };
+/* 섬 끝까지 가장 가까운 쪽(없으면 null) */
+function edgeDir(m) { let best = null, bd = 99; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, ux = Math.cos(a), uy = Math.sin(a), s = tossEdge(m, ux, uy); if (s && s < bd) { bd = s; best = [ux, uy]; } } return best; }
+/* 스킬 피해 한 번(엮기·끝판 칸이 걸리게 sk를 꼭 넘김) */
+function s3hit(a, m, k, o) { const [d, c] = rollDmg(G.P, m, a.mult * (k || 1)); hitMob(m, d, c, Object.assign({ sk: a.sk }, o || {})); }
+const s3area = (o) => { G.areas.push(Object.assign({ t: 0, sk: SKNOW }, o)); return G.areas[G.areas.length - 1]; };
+/* 위치에서 앞으로 길이 L 안의 땅 끝(허공 전까지) */
+function s3reach(x0, y0, ux, uy, L) { let s = 0; for (let q = .25; q <= L; q += .25) { const X = x0 + ux * q, Y = y0 + uy * q; if (!ground(G.Wd, X, Y)) break; s = q; } return s; }
+
+Object.assign(CSK, {
+  /* 방패지기 · 창: 벼락 창 */
+  thspear({ P, s, fk, fx, fy, mult, D }) { const L = Math.max(1, s3reach(P.x, P.y, fx, fy, s.len)), ex = P.x + fx * L, ey = P.y + fy * L; P.atkDur = .4;
+    G.fx.push({ k: 'thrust', x: P.x, y: P.y, dx: fx, dy: fy, len: L, t: 0, life: .3 });
+    for (const m of mobsIn(m => { const rx = m.x - P.x, ry = m.y - P.y, a = rx * fx + ry * fy; return a > 0 && a < L + m.r && Math.abs(rx * fy - ry * fx) < .5 + m.r; })) { const [d, c] = D(m); hitMob(m, d, c, { kb: 1.2 }); }
+    s3area({ k: 's3spear', x: ex, y: ey, fx, fy, life: fk === 1 ? 5.6 : 1.4, tick: 1, fk, mult, n: 0 }); },
+  /* 방패지기 · 방패: 방패 미끄럼 */
+  shsurf({ P, s, fk, fx, fy, mult }) { const solo = fk === 0, sp = solo ? 14 : 12, L = solo ? 7 : s.len;
+    if (!solo) { P.inv0 = Math.max(P.inv0, L / sp + .15); ghost(P); P.an = 'atk'; P.at = 0; }
+    s3area({ k: 's3surf', x: P.x + (solo ? fx * .6 : 0), y: P.y + (solo ? fy * .6 : 0), fx, fy, sp, life: L / sp, fk, mult, solo, car: [] }); },
+  /* 방패지기 · 함성: 바람 장벽 */
+  rampart({ P, s, fk, fx, fy, mult }) { P.an = 'cast'; if (fk === 1) s3area({ k: 's3wall', ring: 1, x: P.x, y: P.y, r: 2.4, life: s.dur, mult, fk });
+    else s3area({ k: 's3wall', x: P.x + fx * 1.6, y: P.y + fy * 1.6, nx: fx, ny: fy, half: 2.3, life: s.dur, mult, fk }); G.fx.push({ k: 'gust', x: P.x, y: P.y, dx: fx, dy: fy, r: 2, arc: 2, t: 0, life: .35 }); },
+  /* 바람술사 · 바람: 솟구침 */
+  updraft({ P, s, fk, t, fx, fy, mult }) { const tx = t ? t.x : P.x + fx * 3.5, ty = t ? t.y : P.y + fy * 3.5; P.an = 'cast';
+    s3area({ k: 's3draft', x: tx, y: ty, r: s.r, life: fk === 0 ? 3.2 : 1.6, fk, mult, arm: .35, hit: new Map() }); G.fx.push({ k: 'ring', x: tx, y: ty, r: s.r, t: 0, life: .4, c: '#dff4ff' }); },
+  /* 바람술사 · 번개: 번개 구슬 */
+  orbs({ P, s, fk, fx, fy, mult }) { P.an = 'cast';
+    if (fk === 1) s3area({ k: 's3orb', big: 1, x: P.x + fx, y: P.y + fy, vx: fx * 1.7, vy: fy * 1.7, life: 4, tick: 0, mult, fk });
+    else s3area({ k: 's3orb', x: P.x, y: P.y, n: fk === 0 ? 5 : 3, ang: 0, life: fk === 0 ? 4.6 : s.dur, tick: .4, mult, fk }); },
+  /* 바람술사 · 구름: 구름 타기 */
+  cloudstep({ P, s, fk, fx, fy, mult }) { const sp = 16, T = s.len / sp, x0 = P.x, y0 = P.y; ghost(P); P.dash = { vx: fx * sp, vy: fy * sp, t: T, hit: new Set(), mult: mult * .4 }; P.inv0 = Math.max(P.inv0, T + .25); P.jump = .48;
+    G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .5, c: '#f4f8ff' });
+    later(T + .02, () => { const A = { sk: SKNOW, mult };
+      if (fk === 0) s3area({ k: 's3rain', x: x0, y: y0, x1: P.x, y1: P.y, life: 4, tick: 0, mult: mult * .25 });
+      G.fx.push({ k: 'ring', x: P.x, y: P.y, r: 3, t: 0, life: .45, c: fk === 1 ? '#ffffff' : '#bfe8ff' }, { k: 'gust', x: P.x, y: P.y, dx: 0, dy: 0, r: 3, arc: TAU, t: 0, life: .5 }); G.shake = Math.max(G.shake, 4);
+      for (const m of mobsIn(m => hyp(m.x - P.x, m.y - P.y) < 3.2 + m.r)) { if (fk === 1) s3hit(A, m, 1.2, { kb: 5 }); else { if (!m.D.big) { const [ux, uy] = s3n(P.x - m.x, P.y - m.y), d = hyp(P.x - m.x, P.y - m.y); m.kx += ux * Math.min(4.5, d * 2.2); m.ky += uy * Math.min(4.5, d * 2.2); } s3hit(A, m, 1, { kb: 0 }); } } }); },
+  /* 떠돌이 검객 · 칼날: 올려 베기 */
+  upcut({ P, s, fk, fx, fy, mult, D }) { P.atkDur = .35;
+    if (fk === 1) { s3area({ k: 's3cres', x: P.x + fx * .5, y: P.y + fy * .5, vx: fx * 11, vy: fy * 11, life: .55, mult, hit: new Set() }); G.fx.push({ k: 'slash', x: P.x, y: P.y, dx: fx, dy: fy, len: 1.6, t: 0, life: .2, s: 1, c: '#dff4ff' }); return; }
+    G.fx.push({ k: 'slash', x: P.x, y: P.y, dx: fx, dy: fy, len: s.r, t: 0, life: .22, s: 1, c: '#fff0d0' }); const got = [];
+    for (const m of coneMobs(P, fx, fy, s.r, s.arc)) { const [d, c] = D(m); hitMob(m, d, c, { col: '#ffb8a0' }); liftMob(m, fk === 0 ? 1.4 : 1.1); got.push(m); }
+    if (fk === 0) { P.jump = .48; P.inv0 = Math.max(P.inv0, .7); for (let h = 0; h < 3; h++) later(.14 + h * .14, () => { P.an = 'atk'; P.at = 0; const last = h === 2; sfx('line');
+      for (const m of got) { if (m.dead || m.fl) continue; G.fx.push({ k: 'slash', x: m.x, y: m.y, dx: fx, dy: fy, len: 1.1, t: 0, life: .18, s: h % 2 }); const [d, c] = rollDmg(P, m, mult * (last ? 1 : .5)); if (last) { m.liftT = 0; m.stun = Math.min(m.stun, .2); } hitMob(m, d, c, { kb: last ? 6 : 0, fx: m.x - fx, fy: m.y - fy, col: '#ffb8a0', tick: last ? 0 : 1 }); } if (last) G.shake = Math.max(G.shake, 6); }); } },
+  /* 떠돌이 검객 · 바람걸음: 벼랑 차기 */
+  kick({ P, fk, t, mult }) { const n = fk === 0 ? 3 : 1, done = new Set(); P.inv0 = Math.max(P.inv0, n * .26 + .2);
+    for (let j = 0; j < n; j++) later(j * .26, () => { const m = j === 0 && t && !t.dead && hyp(t.x - P.x, t.y - P.y) < 5.5 ? t : nearestMob(P.x, P.y, 5.5, done); if (!m) return; done.add(m);
+      const e = edgeDir(m) || s3n(m.x - P.x, m.y - P.y), bx = m.x - e[0] * (m.r + .55), by = m.y - e[1] * (m.r + .55); ghost(P); if (canAt(P, bx, by)) { P.x = bx; P.y = by; } aimAt(P, m); P.an = 'atk'; P.at = 0;
+      G.fx.push({ k: 'thrust', x: P.x, y: P.y, dx: e[0], dy: e[1], len: 1.6, t: 0, life: .22 }, { k: 'ehit', e: 'phys', x: m.x, y: m.y, z: 4, t: 0, life: .35 }); G.shake = Math.max(G.shake, 4); sfx('slam');
+      const [d, c] = rollDmg(P, m, mult); TOSS_FIN = 1; try { hitMob(m, d, c, { kb: m.D.big ? 2 : 5.5, fx: m.x - e[0], fy: m.y - e[1], col: '#ffb8a0' }); } finally { TOSS_FIN = 0; }
+      if (fk === 1 && !m.dead && !m.D.big) s3area({ k: 's3bowl', m, ux: e[0], uy: e[1], life: .7, mult: mult * .7, hit: new Set([m]) }); }); },
+  /* 떠돌이 검객 · 그림자: 그림자 사슬 */
+  tether({ P, s, fk, mult }) { const L = mobsIn(m => hyp(m.x - P.x, m.y - P.y) < 5 && !m.D.boss).sort((p, q) => hyp(p.x - P.x, p.y - P.y) - hyp(q.x - P.x, q.y - P.y)).slice(0, 4); P.an = 'cast';
+    if (!L.length) { G.fx.push({ k: 'ring', x: P.x, y: P.y, r: 2, t: 0, life: .3, c: '#c8a0ff' }); return; }
+    const A = s3area({ k: 's3teth', x: P.x, y: P.y, L, life: s.dur, mult, fk });
+    for (const m of L) { m.teth = A; G.fx.push({ k: 'zap', x: P.x, y: P.y, x2: m.x, y2: m.y, t: 0, life: .3, c: '#b080ff' }); s3hit(A, m, .5); } },
+  /* 덫사냥꾼 · 사격: 갈고리 화살 */
+  hook({ P, s, fk, fx, fy, mult }) { const L = s.len, hits = mobsIn(m => { const rx = m.x - P.x, ry = m.y - P.y, a = rx * fx + ry * fy; return a > 0 && a < L + m.r && Math.abs(rx * fy - ry * fx) < .45 + m.r; }).sort((p, q) => hyp(p.x - P.x, p.y - P.y) - hyp(q.x - P.x, q.y - P.y));
+    const got = fk === 1 ? hits : hits.slice(0, 1), far = got.length ? hyp(got[got.length - 1].x - P.x, got[got.length - 1].y - P.y) : L; sfx('shoot');
+    G.fx.push({ k: 'zap', x: P.x, y: P.y, x2: P.x + fx * far, y2: P.y + fy * far, t: 0, life: .35, c: '#e0c890' }); const A = { sk: SKNOW, mult };
+    got.forEach((m, i) => { s3hit(A, m, 1, { col: '#f0e0b0' }); if (m.dead) return;
+      if (m.D.big || m.D.boss) { if (i === 0 && fk !== 1) P.dash = { vx: fx * 14, vy: fy * 14, t: Math.max(.05, (hyp(m.x - P.x, m.y - P.y) - m.r - .7) / 14), hit: new Set([m]), mult: 0 }; return; }
+      s3area({ k: 's3reel', m, life: .32 + i * .05, fx, fy, mult, fk, ox: m.x, oy: m.y, gap: .9 + i * .55 }); }); },
+  /* 덫사냥꾼 · 덫: 튕김 덫 */
+  spring({ P, fk, fx, fy, mult }) { P.an = 'cast'; const d = Math.max(.6, s3reach(P.x, P.y, fx, fy, 1.6)); const old = G.areas.filter(a => a.k === 's3spring'); if (old.length >= 3) old[0].t = old[0].life;
+    s3area({ k: 's3spring', x: P.x + fx * d, y: P.y + fy * d, fx, fy, life: 15, arm: .35, n: fk === 1 ? 4 : 1, rec: 0, mult, fk }); G.fx.push({ k: 'ring', x: P.x + fx * d, y: P.y + fy * d, r: .8, t: 0, life: .3, c: '#c6e07a' }); },
+  /* 덫사냥꾼 · 사냥: 미끼 */
+  lure({ P, s, fk, t, fx, fy, mult }) { const tx = t ? t.x : P.x + fx * 4, ty = t ? t.y : P.y + fy * 4; P.an = 'cast'; G.fx.push({ k: 'zap', x: P.x, y: P.y, x2: tx, y2: ty, t: 0, life: .2, c: '#e8a080' });
+    s3area({ k: 's3lure', x: tx, y: ty, life: s.dur, mult, fk });
+    if (fk === 1) for (let j = 0; j < 3; j++) { const a = j / 3 * TAU + .5, px = tx + Math.cos(a) * 1.2, py = ty + Math.sin(a) * 1.2; if (canAt(P, px, py)) placeTrap(px, py, mult * 1.2, null, .2); } },
+  /* 종지기 · 울림: 당김 종 */
+  pullbell({ P, s, fk, t, fx, fy, mult }) { const tx = t ? t.x : P.x + fx * 3, ty = t ? t.y : P.y + fy * 3; P.an = 'atk'; P.atkDur = .4;
+    s3area({ k: 's3suck', x: tx, y: ty, r: s.r, life: .7, mult, fk }); G.fx.push({ k: 'bellw', x: tx, y: ty, r: s.r, t: 0, life: .5, c: '#b8a0ff' }); },
+  /* 종지기 · 메아리: 메아리 건너기 */
+  eleap({ P, s, fk, t, fx, fy, mult }) { const x0 = P.x, y0 = P.y; let tx = t && hyp(t.x - P.x, t.y - P.y) < 6.5 ? t.x - fx * .6 : P.x + fx * s.len, ty = t && hyp(t.x - P.x, t.y - P.y) < 6.5 ? t.y - fy * .6 : P.y + fy * s.len;
+    if (!canAt(P, tx, ty)) { const L = s3reach(P.x, P.y, fx, fy, s.len); tx = P.x + fx * L; ty = P.y + fy * L; } ghost(P); if (canAt(P, tx, ty)) { P.x = tx; P.y = ty; G.cam = [tx, ty]; }
+    const E = s3area({ k: 'echo', x: x0, y: y0, dir: P.dir, life: 4.5, tick: .5, mult: mult * .5, fk: null }); G.fx.push({ k: 'bellw', x: x0, y: y0, r: 1.2, t: 0, life: .5, c: '#c9a8ff' });
+    const A = { sk: SKNOW, mult }; G.fx.push({ k: 'wave', x: P.x, y: P.y, r: 2.4, t: 0, life: .5 }); G.shake = Math.max(G.shake, 4);
+    for (const m of mobsIn(m => hyp(m.x - P.x, m.y - P.y) < 2.4 + m.r)) s3hit(A, m, 1, { kb: 4.2 });
+    if (fk === 0) s3area({ k: 's3line', E, life: 4, tick: 0, mult: mult * .35 });
+    if (fk === 1) later(2.5, () => { if (P.dead || E.t >= E.life) return; ghost(P); const bx = E.x, by = E.y; if (canAt(P, bx, by)) { P.x = bx; P.y = by; } E.t = E.life; G.fx.push({ k: 'wave', x: P.x, y: P.y, r: 2.4, t: 0, life: .5 }); sfx('bell');
+      for (const m of mobsIn(m => hyp(m.x - P.x, m.y - P.y) < 2.4 + m.r)) s3hit(A, m, 1, { kb: 4.2 }); }); },
+  /* 종지기 · 쇳소리: 울림 말뚝 */
+  stake({ P, s, fk, fx, fy, mult }) { P.an = 'atk'; P.atkDur = .4; const cx = P.x + fx * 1.2, cy = P.y + fy * 1.2, L = fk === 0 ? [0, 1, 2].map(j => { const a = j / 3 * TAU + Math.atan2(fy, fx); return [cx + Math.cos(a) * 1.5, cy + Math.sin(a) * 1.5]; }) : [[cx, cy]];
+    const old = G.areas.filter(a => a.k === 's3stake'); for (const a of old) a.t = a.life;
+    for (const [x2, y2] of L) { const ok = canAt(P, x2, y2), A = s3area({ k: 's3stake', x: ok ? x2 : P.x, y: ok ? y2 : P.y, r: fk === 0 ? 1.7 : 2.3, life: s.dur, mult: mult * (fk === 0 ? .6 : 1), fk, ring: .01 }); } },
+});
+/* 기술을 쓸 때마다 울림 말뚝이 울림(castSkill이 부름) */
+function sk3OnCast(s) { if (!s || s.id === 'stake') return; for (const a of G.areas) if (a.k === 's3stake' && a.t < a.life) a.ring = .12; }
+/* 사슬: 묶인 적이 섬 밖으로 떨어졌을 때(갈래 A) / 피해 나누기(갈래 B) — hitMob이 부름 */
+function sk3Hit(m, dmg, o) { const A = m.teth; if (!A || A.t >= A.life || A.fk !== 1 || o.share || dmg <= 0) return;
+  for (const q of A.L) if (q !== m && !q.dead && !q.fl) { hitMob(q, Math.max(1, Math.round(dmg * .4)), false, { share: 1, tick: 1 }); G.fx.push({ k: 'zap', x: m.x, y: m.y, x2: q.x, y2: q.y, t: 0, life: .18, c: '#b080ff' }); } }
+
+function sk3Area(a, dt) { const P = G.P; if (!a.k.startsWith('s3')) return 0;
+  if (a.k === 's3spear') { a.tick -= dt; if (a.tick > 0) return 1; a.n++; a.tick = 1;
+    if (a.n === 1) { G.fx.push({ k: 'ehit', e: 'bolt', x: a.x, y: a.y, z: 8, big: true, t: 0, life: .5 }, { k: 'ring', x: a.x, y: a.y, r: 2.3, t: 0, life: .4, c: '#ffe066' }); G.flash = Math.max(G.flash || 0, .08); G.shake = Math.max(G.shake, 6); sfx('bolt');
+      for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < 2.3 + m.r)) s3hit(a, m, 1.2, { kb: 4.5, fx: a.x, fy: a.y });
+      if (a.fk === 0) { a.t = a.life; const x0 = a.x, y0 = a.y, ux = P.x - x0, uy = P.y - y0, L = hyp(ux, uy) || 1; G.fx.push({ k: 'thrust', x: x0, y: y0, dx: ux / L, dy: uy / L, len: L, t: 0, life: .3 });
+        for (const m of mobsIn(m => segD(m.x, m.y, x0, y0, P.x, P.y) < .6 + m.r && hyp(m.x - P.x, m.y - P.y) > 1.2)) { s3hit(a, m, .6, { tick: 1 }); if (!m.D.big) { const d = hyp(P.x - m.x, P.y - m.y); m.kx += (P.x - m.x) / d * Math.min(5, d * 2); m.ky += (P.y - m.y) / d * Math.min(5, d * 2); } } } }
+    else if (a.fk === 1) { const m = nearestMob(a.x, a.y, 3.6); if (m) { G.fx.push({ k: 'zap', x: a.x, y: a.y, x2: m.x, y2: m.y, t: 0, life: .25 }, { k: 'ehit', e: 'bolt', x: m.x, y: m.y, z: 4, t: 0, life: .35 }); s3hit(a, m, .6, { kb: 2.2, fx: a.x, fy: a.y }); } }
+    return 1; }
+  if (a.k === 's3surf') { const sx = a.solo ? a : P, mv = a.solo ? (a.x += a.fx * a.sp * dt, a.y += a.fy * a.sp * dt, ground(G.Wd, a.x, a.y)) : move(P, a.fx * a.sp * dt, a.fy * a.sp * dt);
+    if (!a.solo) P.an = 'atk';
+    for (const m of mobsIn(m => !a.car.includes(m) && hyp(m.x - sx.x, m.y - sx.y) < m.r + .8)) { a.car.push(m); s3hit(a, m, .5, { tick: 1 }); }
+    for (const m of a.car) if (!m.dead && !m.fl && !m.D.big) { const tx = sx.x + a.fx * (.9 + m.r), ty = sx.y + a.fy * (.9 + m.r); move(m, tx - m.x, ty - m.y); }
+    if (Math.random() < .5) G.parts.push({ k: 'dust', x: sx.x, y: sx.y, z: 2, vx: -a.fx * 3 + rnd(-1, 1), vy: -a.fy * 3 + rnd(-1, 1), vz: rnd(40, 90), t: 0, life: .4, c: '#e8dcc0', s: 4, rot: 0 });
+    if (a.t + dt >= a.life || !mv) { a.t = a.life; G.shake = Math.max(G.shake, 6); sfx('slam');
+      if (a.fk === 1) { P.jump = .48; later(.4, () => { G.fx.push({ k: 'crack', x: P.x, y: P.y, t: 0, life: 1.2 }, { k: 'ring', x: P.x, y: P.y, r: 2.4, t: 0, life: .4, c: '#ffd27a' }); G.shake = Math.max(G.shake, 8);
+        for (const m of mobsIn(m => hyp(m.x - P.x, m.y - P.y) < 2.6 + m.r || a.car.includes(m))) { s3hit(a, m, a.car.includes(m) ? 1.3 : .8, { stun: 1.5 }); if (a.car.includes(m)) liftMob(m, 1.3); } }); }
+      else for (const m of a.car) if (!m.dead) s3hit(a, m, 1.3, { kb: 7, fx: m.x - a.fx, fy: m.y - a.fy });
+      G.fx.push({ k: 'bash', x: sx.x, y: sx.y, dx: a.fx, dy: a.fy, r: 2, arc: 1.4, t: 0, life: .35 }); }
+    return 1; }
+  if (a.k === 's3wall') { if (a.ring) { a.x = P.x; a.y = P.y; }
+    else if (a.fk === 0) { const nx = a.x + a.nx * 1.1 * dt, ny = a.y + a.ny * 1.1 * dt; if (ground(G.Wd, nx, ny)) { a.x = nx; a.y = ny; } }
+    for (const m of G.mobs) { if (m.dead || m.fl || (m.wallT || 0) > G.t) continue; let ux, uy, on;
+      if (a.ring) { const d = hyp(m.x - a.x, m.y - a.y); on = Math.abs(d - a.r) < .45 + m.r; [ux, uy] = s3n(m.x - a.x, m.y - a.y); }
+      else { const rx = m.x - a.x, ry = m.y - a.y, al = rx * a.nx + ry * a.ny, la = rx * -a.ny + ry * a.nx; on = Math.abs(al) < .45 + m.r && Math.abs(la) < a.half; ux = a.nx; uy = a.ny; }
+      if (!on) continue; m.wallT = G.t + (a.fk === 0 ? .5 : .7); G.fx.push({ k: 'gust', x: m.x, y: m.y, dx: ux, dy: uy, r: 1, arc: 1, t: 0, life: .3 }); s3hit(a, m, 1, { kb: a.fk === 0 ? 4 : 4.5, fx: m.x - ux, fy: m.y - uy }); }
+    return 1; }
+  if (a.k === 's3draft') { a.arm -= dt; if (a.arm > 0) return 1; if (Math.random() < .8) { const an = Math.random() * TAU, rr2 = a.r * Math.random(); G.parts.push({ k: 'leaf', x: a.x + Math.cos(an) * rr2, y: a.y + Math.sin(an) * rr2, z: 2, vx: 0, vy: 0, vz: rnd(160, 260), t: 0, life: .6, c: pick(['#dff4ff', '#ffffff', '#bfe8ff']), s: 3, rot: an }); }
+    for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r + m.r)) { const last = a.hit.get(m); if (last != null && (a.fk !== 0 || G.t - last < 1.4)) continue; a.hit.set(m, G.t); s3hit(a, m, last == null ? 1 : .4, { tick: last == null ? 0 : 1 }); liftMob(m, 1.2);
+      if (a.fk === 1) later(1.05, () => { if (m.dead || m.fl) return; m.liftT = 0; G.fx.push({ k: 'crack', x: m.x, y: m.y, t: 0, life: .8 }, { k: 'ring', x: m.x, y: m.y, r: 1.4, t: 0, life: .3, c: '#dff4ff' }); G.shake = Math.max(G.shake, 4); s3hit(a, m, 1.5, { tick: 1, stun: .4 });
+        for (const q of mobsIn(q => q !== m && hyp(q.x - m.x, q.y - m.y) < 1.5 + q.r)) s3hit(a, q, .5, { kb: 3.8, fx: m.x, fy: m.y, tick: 1 }); }); }
+    if (a.fk !== 0 && a.t > .5) a.t = Math.max(a.t, a.life - .01); return 1; }
+  if (a.k === 's3orb') { a.tick -= dt;
+    if (a.big) { const nx = a.x + a.vx * dt, ny = a.y + a.vy * dt; if (ground(G.Wd, nx, ny)) { a.x = nx; a.y = ny; }
+      for (const m of mobsIn(m => !m.D.big && hyp(m.x - a.x, m.y - a.y) < 2.8)) move(m, (a.x - m.x) * dt * 1.8, (a.y - m.y) * dt * 1.8);
+      if (a.tick <= 0) { a.tick = .35; for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < 1.3 + m.r)) { G.fx.push({ k: 'zap', x: a.x, y: a.y, x2: m.x, y2: m.y, t: 0, life: .2 }); s3hit(a, m, .7, { tick: (m.orbT || 0) > G.t ? 1 : 0 }); m.orbT = G.t + 1.2; } } return 1; }
+    if (a.fk === 0) { if (a.tick <= 0 && a.n > 0) { a.tick = .8; const m = nearestMob(P.x, P.y, 7); if (m) { a.n--; const [ux, uy] = s3n(m.x - P.x, m.y - P.y); G.proj.push({ k: 'bolt', x: P.x + ux * .5, y: P.y + uy * .5, vx: ux * 13, vy: uy * 13, life: .65, mult: a.mult * 1.5, pierce: true, hit: new Set(), sk: a.sk, kb: 2 }); sfx('bolt'); } } return 1; }
+    a.ang += dt * 3.2; a.x = P.x; a.y = P.y;
+    for (let j = 0; j < a.n; j++) { const an = a.ang + j / a.n * TAU, ox = P.x + Math.cos(an) * 1.7, oy = P.y + Math.sin(an) * 1.7;
+      for (const m of mobsIn(m => (m.orbT || 0) < G.t && hyp(m.x - ox, m.y - oy) < .6 + m.r)) { m.orbT = G.t + .5; G.fx.push({ k: 'ehit', e: 'bolt', x: m.x, y: m.y, z: 4, t: 0, life: .3 }); s3hit(a, m, 1, { kb: 2.6, fx: P.x, fy: P.y }); } }
+    return 1; }
+  if (a.k === 's3rain') { a.tick -= dt; if (a.tick <= 0) { a.tick = .5; for (const m of mobsIn(m => segD(m.x, m.y, a.x, a.y, a.x1, a.y1) < .9 + m.r)) { m.slow = Math.max(m.slow || 0, 1.2); s3hit(a, m, 1, { tick: 1 }); } } return 1; }
+  if (a.k === 's3cres') { a.x += a.vx * dt; a.y += a.vy * dt; if (Math.random() < .6) G.fx.push({ k: 'slash', x: a.x, y: a.y, dx: a.vx, dy: a.vy, len: 1.2, t: 0, life: .15, s: 1, c: '#dff4ff' });
+    for (const m of mobsIn(m => !a.hit.has(m) && hyp(m.x - a.x, m.y - a.y) < 1 + m.r)) { a.hit.add(m); s3hit(a, m, 1, { col: '#dff4ff' }); liftMob(m, 1.1); } return 1; }
+  if (a.k === 's3bowl') { const m = a.m; if (m.dead || m.fl) { a.t = a.life; return 1; }
+    for (const q of mobsIn(q => !a.hit.has(q) && hyp(q.x - m.x, q.y - m.y) < q.r + m.r + .35)) { a.hit.add(q); G.fx.push({ k: 'ehit', e: 'phys', x: q.x, y: q.y, z: 4, t: 0, life: .3 }); s3hit(a, q, 1, { kb: 4.5, fx: q.x - a.ux, fy: q.y - a.uy }); } return 1; }
+  if (a.k === 's3teth') { const L = a.L.filter(m => !m.dead && !m.fl); if (a.fk === 0) for (const m of a.L) if (m.fl && !m.tethF) { m.tethF = 1; TOSS_FIN = 1; try { for (const q of L) { const [ux, uy] = s3n(m.x - q.x, m.y - q.y); knock(q, ux, uy, 6); G.fx.push({ k: 'zap', x: q.x, y: q.y, x2: m.x, y2: m.y, t: 0, life: .3, c: '#b080ff' }); } } finally { TOSS_FIN = 0; } }
+    if (!L.length) { a.t = a.life; return 1; } let cx = 0, cy = 0; for (const m of L) { cx += m.x; cy += m.y; } a.x = cx / L.length; a.y = cy / L.length;
+    if (a.t + dt >= a.life && !a.done) { a.done = 1; for (const m of L) { m.teth = null; if (!m.D.big) { const [ux, uy] = s3n(a.x - m.x, a.y - m.y), d = hyp(a.x - m.x, a.y - m.y); m.kx += ux * Math.min(6, d * 3); m.ky += uy * Math.min(6, d * 3); } }
+      later(.25, () => { G.fx.push({ k: 'ring', x: a.x, y: a.y, r: 1.6, t: 0, life: .35, c: '#c8a0ff' }); G.shake = Math.max(G.shake, 5); for (const m of L) if (!m.dead) s3hit(a, m, 1.5, { stun: .6 }); }); }
+    return 1; }
+  if (a.k === 's3reel') { const m = a.m; if (m.dead || m.fl) { a.t = a.life; return 1; } const k = Math.min(1, a.t / a.life), tx = P.x + a.fx * a.gap, ty = P.y + a.fy * a.gap; move(m, lerp(a.ox, tx, k) - m.x, lerp(a.oy, ty, k) - m.y);
+    if (a.t + dt >= a.life && !a.done) { a.done = 1; m.stun = Math.max(m.stun || 0, .4);
+      if (a.fk === 0) { G.fx.push({ k: 'slash', x: P.x, y: P.y, dx: -a.fx, dy: -a.fy, len: 1.8, t: 0, life: .25, s: 0, c: '#f0e0b0' }); if (canAt(m, P.x - a.fx * .9, P.y - a.fy * .9)) { m.x = P.x - a.fx * .9; m.y = P.y - a.fy * .9; } m.stun = 0; TOSS_FIN = 1; try { s3hit(a, m, .8, { kb: 6.5, fx: P.x, fy: P.y, tick: 1 }); } finally { TOSS_FIN = 0; } } }
+    return 1; }
+  if (a.k === 's3spring') { if (a.rec > 0) { a.rec -= dt; return 1; } a.arm -= dt; if (a.arm > 0) return 1; const m = G.mobs.find(m => !m.dead && !m.fl && !liftOn(m) && hyp(m.x - a.x, m.y - a.y) < .7 + m.r); if (!m) return 1;
+    G.fx.push({ k: 'ring', x: a.x, y: a.y, r: 1.6, t: 0, life: .35, c: '#c6e07a' }, { k: 'snap', x: a.x, y: a.y, t: 0, life: .4 }); sfx('block');
+    for (const q of mobsIn(q => hyp(q.x - a.x, q.y - a.y) < 1.6 + q.r)) { s3hit(a, q, q === m ? 1 : .6, {}); liftMob(q, 1.2);
+      if (a.fk === 0 && !q.D.big) later(.55, () => { if (q.dead || q.fl) return; q.liftT = 0; q.stun = 0; TOSS_FIN = 1; try { knock(q, a.fx, a.fy, 6); } finally { TOSS_FIN = 0; } G.fx.push({ k: 'gust', x: q.x, y: q.y, dx: a.fx, dy: a.fy, r: 1.4, arc: 1, t: 0, life: .3 }); }); }
+    if (--a.n <= 0) a.t = a.life; else a.rec = 1.2; return 1; }
+  if (a.k === 's3lure') { for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < 6.5)) { const d = hyp(a.x - m.x, a.y - m.y); if (d > .9) move(m, (a.x - m.x) / d * dt * (m.D.big ? 1.2 : 2.6), (a.y - m.y) / d * dt * (m.D.big ? 1.2 : 2.6)); }
+    if (Math.random() < .2) G.parts.push({ k: 'puff', x: a.x, y: a.y, z: 10, vx: rnd(-1, 1), vy: rnd(-1, 1), vz: 60, t: 0, life: .6, c: '#f0c8b0', s: 3, rot: 0 });
+    if (a.t + dt >= a.life && !a.done) { a.done = 1; const R = a.fk === 0 ? 2.6 : 1.9; G.fx.push({ k: 'ring', x: a.x, y: a.y, r: R, t: 0, life: .4, c: '#ffb090' }, { k: 'ehit', e: 'phys', x: a.x, y: a.y, z: 4, big: a.fk === 0, t: 0, life: .4 }); G.shake = Math.max(G.shake, a.fk === 0 ? 8 : 4); sfx('slam');
+      for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < R + m.r)) s3hit(a, m, a.fk === 0 ? 1.6 : 1.1, a.fk === 0 ? { kb: 6.5, fx: a.x, fy: a.y } : { stun: .6 }); }
+    return 1; }
+  if (a.k === 's3suck') { for (const m of mobsIn(m => !m.D.big && hyp(m.x - a.x, m.y - a.y) < a.r + m.r)) { const d = hyp(a.x - m.x, a.y - m.y); if (d > .3) move(m, (a.x - m.x) / d * Math.min(d, 6 * dt), (a.y - m.y) / d * Math.min(d, 6 * dt)); }
+    if (a.t + dt >= a.life && !a.done) { a.done = 1; sfx('bell'); G.shake = Math.max(G.shake, 5); G.fx.push({ k: 'wave', x: a.x, y: a.y, r: 2, t: 0, life: .5 });
+      if (a.fk === 0) { s3area({ k: 'bigbell', x: a.x, y: a.y, life: 2.2, sk: a.sk }); }
+      for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < (a.fk === 1 ? 2.4 : 1.8) + m.r)) s3hit(a, m, a.fk === 1 ? 1.3 : 1, a.fk === 1 ? { kb: 7, fx: a.x, fy: a.y } : a.fk === 0 ? { stun: 2 } : { kb: 1, fx: a.x, fy: a.y }); }
+    return 1; }
+  if (a.k === 's3line') { const E = a.E; if (E.t >= E.life) { a.t = a.life; return 1; } a.tick -= dt; if (a.tick <= 0) { a.tick = .4; G.fx.push({ k: 'zap', x: E.x, y: E.y, x2: P.x, y2: P.y, t: 0, life: .3, c: '#c9a8ff' });
+      for (const m of mobsIn(m => segD(m.x, m.y, E.x, E.y, P.x, P.y) < .6 + m.r)) s3hit(a, m, 1, { tick: 1, kb: .8 }); } return 1; }
+  if (a.k === 's3stake') { if (a.fk === 1) for (const m of mobsIn(m => !m.D.big && hyp(m.x - a.x, m.y - a.y) < 3.6)) { const d = hyp(a.x - m.x, a.y - m.y); if (d > .8) move(m, (a.x - m.x) / d * dt * 1.6, (a.y - m.y) / d * dt * 1.6); }
+    if (a.ring > 0) { a.ring -= dt; if (a.ring <= 0) { G.fx.push({ k: 'bellw', x: a.x, y: a.y, r: a.r, t: 0, life: .4, c: '#ffffff' }); sfx('bell');
+      for (const m of mobsIn(m => hyp(m.x - a.x, m.y - a.y) < a.r + m.r)) s3hit(a, m, 1, { stun: m.D.big ? .3 : .8 }); } }
+    return 1; }
+  return 1; }
+
+/* 바닥 그림(창·벽·기둥·구슬·판·미끼·말뚝·사슬) */
+function sk3Ground() { for (const a of G.areas) { if (a.t < 0 || !a.k || !a.k.startsWith('s3')) continue; const [ax, ay] = iso(a.x, a.y), al = Math.max(0, Math.min(1, a.t * 5, (a.life - a.t) * 3)); x.save(); x.globalAlpha = al;
+  if (a.k === 's3spear') { x.strokeStyle = '#8a6a44'; x.lineWidth = 3; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax - 4, ay - 34); x.stroke(); x.fillStyle = '#e8eef4'; x.beginPath(); x.moveTo(ax - 4, ay - 34); x.lineTo(ax - 8, ay - 44); x.lineTo(ax, ay - 41); x.fill(); if (a.fk === 1) { x.strokeStyle = `rgba(255,230,100,${.4 + Math.sin(G.t * 20) * .3})`; x.lineWidth = 1.5; ELL(ax, ay, 3.6); x.stroke(); } }
+  else if (a.k === 's3surf' && a.solo) { x.fillStyle = '#c8a060'; x.strokeStyle = '#6a4a2a'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay - 8, 14, 9, 0, 0, TAU); x.fill(); x.stroke(); }
+  else if (a.k === 's3wall') { x.strokeStyle = 'rgba(220,244,255,.85)'; x.lineWidth = 4; x.setLineDash([8, 5]); x.lineDashOffset = -G.t * 40;
+    if (a.ring) { ELL(ax, ay, a.r); x.stroke(); } else { const [p1x, p1y] = iso(a.x - a.ny * a.half, a.y + a.nx * a.half), [p2x, p2y] = iso(a.x + a.ny * a.half, a.y - a.nx * a.half); for (let h = 0; h < 3; h++) { x.globalAlpha = al * (1 - h * .3); x.beginPath(); x.moveTo(p1x, p1y - h * 12); x.lineTo(p2x, p2y - h * 12); x.stroke(); } } x.setLineDash([]); }
+  else if (a.k === 's3draft') { const p = a.arm > 0 ? .3 : .6; x.fillStyle = `rgba(220,244,255,${p * .35})`; ELL(ax, ay, a.r); x.fill(); x.strokeStyle = `rgba(255,255,255,${p})`; x.lineWidth = 2; for (let h = 0; h < 4; h++) { x.beginPath(); x.ellipse(ax, ay - h * 16 - (G.t * 40 % 16), a.r * TW * .7 * (1 - h * .12), a.r * TH * .7 * (1 - h * .12), 0, 0, TAU); x.stroke(); } }
+  else if (a.k === 's3orb') { const dot = (ox, oy, R) => { const [sx, sy] = iso(ox, oy); x.fillStyle = 'rgba(255,240,140,.95)'; x.shadowColor = '#ffe066'; x.shadowBlur = 12; x.beginPath(); x.arc(sx, sy - 26, R, 0, TAU); x.fill(); x.shadowBlur = 0; };
+    if (a.big) dot(a.x, a.y, 14 + Math.sin(G.t * 12) * 2); else if (a.fk === 0) { for (let j = 0; j < a.n; j++) { const an = G.t * 3 + j / 5 * TAU; dot(G.P.x + Math.cos(an) * .7, G.P.y + Math.sin(an) * .7, 5); } } else for (let j = 0; j < a.n; j++) { const an = a.ang + j / a.n * TAU; dot(G.P.x + Math.cos(an) * 1.7, G.P.y + Math.sin(an) * 1.7, 7); } }
+  else if (a.k === 's3rain') { const [bx, by] = iso(a.x1, a.y1); x.strokeStyle = 'rgba(200,220,240,.55)'; x.lineWidth = 10; x.lineCap = 'round'; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); }
+  else if (a.k === 's3teth') { x.strokeStyle = 'rgba(120,70,200,.85)'; x.lineWidth = 2.5; for (const m of a.L) { if (m.dead) continue; const [mx, my] = iso(m.x, m.y); x.beginPath(); x.moveTo(ax, ay - 10); x.lineTo(mx, my - 14 - liftZ(m)); x.stroke(); } x.fillStyle = 'rgba(80,40,140,.6)'; x.beginPath(); x.arc(ax, ay - 10, 5, 0, TAU); x.fill(); }
+  else if (a.k === 's3reel') { const [mx, my] = iso(a.m.x, a.m.y), [px, py] = iso(G.P.x, G.P.y); x.strokeStyle = '#c8b080'; x.lineWidth = 2; x.beginPath(); x.moveTo(px, py - 20); x.lineTo(mx, my - 16); x.stroke(); }
+  else if (a.k === 's3spring') { const on = a.arm <= 0 && !(a.rec > 0); x.fillStyle = 'rgba(70,90,40,.6)'; x.beginPath(); x.ellipse(ax, ay, 15, 7.5, 0, 0, TAU); x.fill(); x.strokeStyle = on ? '#c6e07a' : '#889'; x.lineWidth = 2; for (let h = 0; h < 3; h++) { x.beginPath(); x.ellipse(ax, ay - h * 3, 11 - h * 2, 5.5 - h, 0, 0, TAU); x.stroke(); }
+    if (a.fk === 0) { const [tx, ty] = iso(a.x + a.fx * .9, a.y + a.fy * .9); x.beginPath(); x.moveTo(ax, ay); x.lineTo(tx, ty); x.stroke(); } }
+  else if (a.k === 's3lure') { x.fillStyle = '#b05040'; x.beginPath(); x.ellipse(ax, ay - 5, 7, 5, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,170,140,.5)'; x.lineWidth = 1.5; x.setLineDash([4, 6]); ELL(ax, ay, 2 + Math.sin(G.t * 4) * .3); x.stroke(); x.setLineDash([]); }
+  else if (a.k === 's3suck') { x.strokeStyle = 'rgba(184,160,255,.7)'; x.lineWidth = 2; for (let h = 0; h < 3; h++) { const k = 1 - ((a.t * 2 + h / 3) % 1); ELL(ax, ay, a.r * k); x.stroke(); } }
+  else if (a.k === 's3stake') { x.strokeStyle = '#5a5a6a'; x.lineWidth = 4; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax, ay - 26); x.stroke(); x.fillStyle = '#c8c8d8'; x.beginPath(); x.arc(ax, ay - 27, 4, 0, TAU); x.fill(); x.strokeStyle = 'rgba(232,208,255,.45)'; x.lineWidth = 1.2; x.setLineDash([3, 5]); ELL(ax, ay, a.r); x.stroke(); x.setLineDash([]); }
+  x.restore(); } }
+/* 스킬 그림(그림 칸이 없어 선으로 그림 — 5-draw drawSkillIcon이 부름) */
+function s3Icon(g, id, cx, cy, r, L) { const C = (a, b, rr, f) => { g.beginPath(); g.arc(a, b, rr, 0, TAU); f ? g.fill() : g.stroke(); }, A = (x1, y1, x2, y2) => { L(x1, y1, x2, y2); const an = Math.atan2(y2 - y1, x2 - x1); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - Math.cos(an - .5) * r * .4, y2 - Math.sin(an - .5) * r * .4); g.lineTo(x2 - Math.cos(an + .5) * r * .4, y2 - Math.sin(an + .5) * r * .4); g.closePath(); g.fill(); };
+  switch (id) {
+    case 'thspear': A(cx - r, cy + r, cx + r * .7, cy - r * .7); g.beginPath(); g.moveTo(cx + r * .9, cy - r * 1.3); g.lineTo(cx + r * .3, cy - r * .3); g.lineTo(cx + r * .8, cy - r * .3); g.lineTo(cx + r * .2, cy + r * .6); g.stroke(); break;
+    case 'shsurf': g.beginPath(); g.ellipse(cx + r * .2, cy, r * .7, r * .9, 0, 0, TAU); g.fill(); for (let i = 0; i < 3; i++) L(cx - r * 1.2, cy - r * .5 + i * r * .5, cx - r * .6, cy - r * .5 + i * r * .5); break;
+    case 'rampart': for (let i = 0; i < 3; i++) L(cx - r * .7 + i * r * .7, cy - r, cx - r * .7 + i * r * .7, cy + r); A(cx - r * .2, cy + r * 1.1, cx - r * .2, cy + r * .2); break;
+    case 'updraft': for (let i = 0; i < 3; i++) A(cx - r * .8 + i * r * .8, cy + r, cx - r * .8 + i * r * .8, cy - r * .9 + (i % 2) * r * .3); break;
+    case 'orbs': g.lineWidth *= .6; C(cx, cy, r * .9); g.lineWidth /= .6; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU - .4; C(cx + Math.cos(a) * r * .9, cy + Math.sin(a) * r * .9, r * .3, 1); } break;
+    case 'cloudstep': g.beginPath(); g.arc(cx - r * .45, cy + r * .4, r * .4, 0, TAU); g.arc(cx + r * .1, cy + r * .2, r * .5, 0, TAU); g.arc(cx + r * .6, cy + r * .45, r * .35, 0, TAU); g.fill(); A(cx - r, cy - r * .3, cx + r * 1.1, cy - r * .9); break;
+    case 'upcut': g.beginPath(); g.arc(cx + r * .3, cy + r * .3, r * 1.1, Math.PI * .9, Math.PI * 1.6); g.stroke(); A(cx, cy + r * .6, cx, cy - r * 1.1); break;
+    case 'kick': L(cx + r * .6, cy - r * 1.1, cx + r * .6, cy + r * 1.1); g.beginPath(); g.moveTo(cx - r * 1.1, cy - r * .2); g.lineTo(cx - r * .2, cy - r * .2); g.lineTo(cx - r * .2, cy + r * .4); g.lineTo(cx - r * 1.1, cy + r * .4); g.closePath(); g.fill(); A(cx, cy + r * .1, cx + r * 1.2, cy + r * .1); break;
+    case 'tether': g.lineWidth *= .8; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(cx - r * .8 + i * r * .8, cy + (i - 1) * r * .3, r * .42, r * .26, -.4, 0, TAU); g.stroke(); } break;
+    case 'hook': g.beginPath(); g.moveTo(cx - r * 1.1, cy - r); g.lineTo(cx + r * .3, cy - r * .1); g.stroke(); g.beginPath(); g.arc(cx + r * .3, cy + r * .4, r * .5, -Math.PI / 2, Math.PI * .9); g.stroke(); break;
+    case 'spring': g.beginPath(); for (let i = 0; i <= 6; i++) g.lineTo(cx + (i % 2 ? r * .6 : -r * .6), cy + r * .9 - i * r * .3); g.stroke(); A(cx, cy - r * .9, cx, cy - r * 1.4); break;
+    case 'lure': C(cx - r * .3, cy - r * .2, r * .6, 1); L(cx + r * .1, cy + r * .2, cx + r * .9, cy + r * 1); C(cx + r, cy + r * .9, r * .18, 1); break;
+    case 'pullbell': g.beginPath(); g.moveTo(cx - r * .5, cy + r * .3); g.quadraticCurveTo(cx - r * .4, cy - r * .6, cx, cy - r * .7); g.quadraticCurveTo(cx + r * .4, cy - r * .6, cx + r * .5, cy + r * .3); g.closePath(); g.fill(); A(cx - r * 1.3, cy + r * .9, cx - r * .6, cy + r * .5); A(cx + r * 1.3, cy + r * .9, cx + r * .6, cy + r * .5); break;
+    case 'eleap': g.globalAlpha = .5; C(cx - r * .8, cy + r * .2, r * .35, 1); g.globalAlpha = 1; C(cx + r * .8, cy - r * .2, r * .35, 1); g.setLineDash([r * .25, r * .2]); A(cx - r * .4, cy + r * .1, cx + r * .4, cy - r * .1); g.setLineDash([]); break;
+    case 'stake': L(cx, cy - r * 1.1, cx, cy + r * .9); g.lineWidth *= .6; for (let i = 1; i < 3; i++) { g.beginPath(); g.ellipse(cx, cy + r * .9, r * .5 * i, r * .22 * i, 0, 0, TAU); g.stroke(); } break;
+  } }
+/* 휴대폰(낮은 화면) 스킬 창: 갈래 칸 안을 [스킬 | 그 스킬 뒤 트리 칸] 두 열로 놓아 셋째 스킬이 들어가도 세로가 덜 늘게. 글씨 크기는 그대로, 왼쪽 열을 넓힘 */
+const SK3CSS = '@media (min-width:641px){.sk-fit .sk-skw{grid-template-columns:1.9fr 1fr}}@media (max-height:560px){.sk-fit .sk-skw{grid-template-columns:2.5fr 1fr}.sk-skw .sk-br>.sk-s{padding:2px 3px;gap:4px}.sk-skw .sk-br>.sk-s b{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;hyphens:auto;display:inline-block;line-height:1.15}'
+  + '.sk-skw .sk-br{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);column-gap:3px;row-gap:2px;align-items:center;padding:3px 4px}.sk-skw .sk-br>h4{grid-column:1/-1;margin:0 0 2px}'
+  + '.sk-skw .sk-br>.sk-s{grid-column:1}.sk-skw .sk-br>.sk-tr{grid-column:2;flex-direction:column;height:auto;width:auto;gap:2px;margin:0;padding:0}'
+  + '.sk-skw .sk-br>.sk-tr>.sk-tn{display:flex;gap:4px;align-items:baseline;justify-content:space-between;padding:2px 5px;flex:none}.sk-skw .sk-br>.sk-tn.cap{grid-column:2;margin:0;max-width:6.5em;padding:2px 4px}}';
+
 /* ---------- 이번 주 어둠 굴 (12/7 6→7 평가 '주마다 바뀌는 굴 + 순위') ----------
    주마다(KST 월요일) 모두 같은 굴: 같은 땅(4~7장 가운데 하나), 같은 저주 2~3개, 같은 지형, 같은 깊이 사다리.
    깊이 d: 적 레벨 8+4d(최대 99), 생명력 ×1.13^(d-1), 피해 ×1.07^(d-1). 난이도와 상관없이 모두 보통 난이도 수치(dT).
@@ -4053,7 +4309,7 @@ function draw() {
     if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(160,220,255,.6)'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
     if (a.k === 'warn') { const [ax, ay] = iso(a.x, a.y), k = a.t / a.life; if (k > .4) { x.fillStyle = `rgba(255,${k > .7 && Math.sin(G.t * 40) > 0 ? 200 : 60},50,${(k - .4) * .8})`; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41 * k, a.r * TH / 2 * 1.41 * k, 0, 0, TAU); x.fill(); } x.strokeStyle = 'rgba(255,120,90,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); }
   }
-  drawClsGround(); funGround(); auraGround(); dgGround(); roleGround(); hzGround(); rodGround(); tbGround(); pwGround(); isleGround(); feelGround(); edgeGround();
+  drawClsGround(); sk3Ground(); funGround(); auraGround(); dgGround(); roleGround(); hzGround(); rodGround(); tbGround(); pwGround(); isleGround(); feelGround(); edgeGround();
   for (const f of G.fx) if (f.k === 'crack') { const [ax, ay] = iso(f.x, f.y), al = Math.min(1, (f.life - f.t) * 1.5); x.strokeStyle = `rgba(70,46,24,${.7 * al})`; x.lineWidth = 2.2; x.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3, l = 30 + hsh(i, 4) * 40; x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * l * .5, ay + Math.sin(a) * l * .25 + 3); x.lineTo(ax + Math.cos(a + .2) * l, ay + Math.sin(a + .2) * l * .5); } x.stroke(); x.fillStyle = `rgba(60,40,20,${.35 * al})`; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); }
   for (const w of Wd.wps) { const [ax, ay] = iso(w.x, w.y); x.fillStyle = w.on ? 'rgba(160,230,255,.35)' : 'rgba(255,255,255,.12)'; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); x.strokeStyle = w.on ? '#9fe4ff' : '#d8d2c4'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, 26 + (w.on ? Math.sin(G.t * 3) * 2 : 0), 13, 0, 0, TAU); x.stroke(); }
   // 정렬해서 그리기
@@ -4303,7 +4559,7 @@ const BSC = { whale: 1.1, rustship: 1.1, windlord: 1.1 }; // 모델이 칸 안�
 function drawMob(m) {
   if (m.D.boss) ciImg(m.D.spr); // 보스가 보이면 컷인 그림을 미리 받아 둠
   if (!IM[m.D.spr]) { lazyImg(m.D.spr); const [sx, sy] = iso(m.x, m.y); shadow(sx, sy, m.D.boss ? 36 : 24); return; } // 큰 그림 받는 중
-  const D = m.D, c = MC[D.spr], [sx, sy0] = iso(m.x, m.y), sy = sy0 + (m.toss ? tossY(m) : (m.fy || 0) * 30) + (m.hangY || 0);
+  const D = m.D, c = MC[D.spr], [sx, sy0] = iso(m.x, m.y), sy = sy0 + (m.toss ? tossY(m) : (m.fy || 0) * 30) + (m.hangY || 0) - liftZ(m);
   const a = m.toss ? tossA(m) : m.dead ? Math.max(0, 1 - Math.max(0, m.at - .5) * 1.6) * (m.fl ? Math.max(0, 1 - m.fy * .4) : 1) : 1;
   if (m.toss) tossFx(m, sx, sy);
   if (!m.fl && !m.hang) shadow(sx, sy0, D.boss ? 36 : D.mini ? 26 : D.fly ? 9 : m.elite ? 14 : 11);
@@ -4518,7 +4774,7 @@ function btn(k, X, Y, sz, key, label) { rpgRing(X + sz / 2, Y + sz / 2, sz / 2);
   if (key) { x.fillStyle = '#ffd166'; x.fillText(key, X + sz * .18, Y + sz * .26); }
   BTN.push({ k, x: X, y: Y, w: sz, h: sz });
 }
-const SKC = { ult: '#fff3c0',  pierce: '#ffe9c0', sweep: '#ffd59a', bash: '#ffd27a', hold: '#f2c26a', shout: '#ffb48a', flag: '#b6f0a0', gust: '#dff4ff', twister: '#c8ecff', bolt: '#fff3a0', chain: '#ffe066', cloud: '#f4f8ff', mist: '#d8e6f0', slash3: '#ffe0d6', whirl: '#ffd0c0', dashcut: '#fff0e8', parry: '#ffe8c0', mark: '#ff9a8a', shadow: '#e0c8ff', pshot: '#f4e8c8', rain: '#e8d8b0', trap: '#e8e0d0', net: '#f0e4c0', roll: '#d8f0b0', hawk: '#f0d0a0', toll: '#ffe0a0', wave: '#ffe8b8', echo: '#e0d0ff', resound: '#e8d8ff', clang: '#ffffff', dome: '#ffd890' };
+const SKC = { ult: '#fff3c0',  pierce: '#ffe9c0', sweep: '#ffd59a', bash: '#ffd27a', hold: '#f2c26a', shout: '#ffb48a', flag: '#b6f0a0', gust: '#dff4ff', twister: '#c8ecff', bolt: '#fff3a0', chain: '#ffe066', cloud: '#f4f8ff', mist: '#d8e6f0', slash3: '#ffe0d6', whirl: '#ffd0c0', dashcut: '#fff0e8', parry: '#ffe8c0', mark: '#ff9a8a', shadow: '#e0c8ff', pshot: '#f4e8c8', rain: '#e8d8b0', trap: '#e8e0d0', net: '#f0e4c0', roll: '#d8f0b0', hawk: '#f0d0a0', toll: '#ffe0a0', wave: '#ffe8b8', echo: '#e0d0ff', resound: '#e8d8ff', clang: '#ffffff', dome: '#ffd890', thspear: '#fff3a0', shsurf: '#ffd27a', rampart: '#dff4ff', updraft: '#ffffff', orbs: '#ffe066', cloudstep: '#f4f8ff', upcut: '#ffe0d6', kick: '#ffd0c0', tether: '#d8b8ff', hook: '#f0e0b0', spring: '#d8f0a0', lure: '#ffb8a0', pullbell: '#e0d0ff', eleap: '#e8d8ff', stake: '#f0f0ff' };
 function skillBtn(i, id, X, Y, sz, key) {
   const P = G.P, ult = id === 'ult'; if (!id && !(i === 3 && P.lv < ULT[P.cls].req)) return; rpgPlate(X - 2, Y - 2, sz + 4, sz + 4, sz * .24, ult); // 빈 칸은 숨김(예전: x.fillStyle = 'rgba(30,24,18,.6)'; rr(X, Y, sz, sz, sz * .22); x.fill(); x.strokeStyle = ult ? '#ffcf7a' : 'rgba(255,240,210,.45)'; x.lineWidth = ult ? 2.5 : 1.5; x.stroke())
   if (id) { const s = id === 'ult' ? ULT[P.cls] : skFind(P, id); if (!s) return; drawSkillIcon(x, s, X, Y, sz, P.cls); const cd = P.cds[id] || 0;
@@ -4532,12 +4788,13 @@ function skillBtn(i, id, X, Y, sz, key) {
 // 스킬 그림: 갈래 색 바탕 + 동작 그림(코드)
 const SKI_ROW = ['warden', 'windcaller', 'drifter', 'trapper', 'ringer'];
 function drawSkillIcon(g, s, X, Y, sz, cls) {
-  { if (s.dual) cls = s.dual; const r0 = SKI_ROW.indexOf(cls), c0 = s.id === 'ult' ? 6 : SKILLS[cls] ? SKILLS[cls].findIndex(q => q.id === s.id) : -1; // 그림 아이콘(힉스필드, 2026-12-06): 받기 전엔 아래 선 그림
+  { if (s.dual) cls = s.dual; const r0 = SKI_ROW.indexOf(cls), c0 = s.id === 'ult' ? 6 : SKILLS[cls] ? SKILLS[cls].slice(0, 6).findIndex(q => q.id === s.id) : -1; /* 셋째 스킬은 그림 칸이 없어 아래 선 그림 */ // 그림 아이콘(힉스필드, 2026-12-06): 받기 전엔 아래 선 그림
     if (IM.skicons && r0 >= 0 && c0 >= 0) { g.save(); g.beginPath(); rrp(g, X + 2, Y + 2, sz - 4, sz - 4, sz * .18); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(IM.skicons, c0 * 128, r0 * 128, 128, 128, X + 2, Y + 2, sz - 4, sz - 4); g.restore(); return; } }
   const col = [['#3a6a8a', '#7aa0b8'], ['#8a6a3a', '#c8a26a'], ['#6a4a7a', '#a88ac0'], ['#8a4a1a', '#f0b04a']][s.br], gr = g.createLinearGradient(X, Y, X + sz, Y + sz); gr.addColorStop(0, col[1]); gr.addColorStop(1, col[0]);
   g.save(); g.beginPath(); rrp(g, X + 3, Y + 3, sz - 6, sz - 6, sz * .18); g.fillStyle = gr; g.fill(); g.clip(); const c = SKC[s.id] || '#fff', cx = X + sz / 2, cy = Y + sz / 2, r = sz * .3;
   g.strokeStyle = c; g.fillStyle = c; g.lineWidth = sz * .07; g.lineCap = 'round';
   const L = (a, b, c2, d) => { g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.stroke(); };
+  if (S3K.has(s.id)) { s3Icon(g, s.id, cx, cy, r, L); g.restore(); return; }
   switch (s.id) {
     case 'pierce': L(cx - r, cy + r, cx + r, cy - r); g.beginPath(); g.moveTo(cx + r * 1.2, cy - r * 1.2); g.lineTo(cx + r * .55, cy - r * .9); g.lineTo(cx + r * .9, cy - r * .55); g.fill(); L(cx - r * .9, cy - r * .1, cx + r * .1, cy - r * 1.1); break;
     case 'sweep': g.beginPath(); g.arc(cx, cy, r, .3, TAU - .6); g.stroke(); g.beginPath(); g.moveTo(cx + r * .9, cy - r * .7); g.lineTo(cx + r * 1.2, cy - r * .1); g.lineTo(cx + r * .5, cy - r * .3); g.fill(); break;
@@ -5117,7 +5374,23 @@ const SKSFX = {
   echo: () => { for (let i = 0; i < 3; i++) t2(880, .4, 'sine', .08 / (i + 1), 870, i * .14, .5); },
   resound: () => { chime([523, 784, 1046, 1318], .08, 0, .07); boom(.15, .1); },
   clang: () => { t2(1500, .5, 'square', .06, 1400, 0, .5); t2(2250, .4, 'triangle', .07, null, 0, .5); n2(.1, .25, 3000, 2000, 3); },
-  dome: () => { t2(262, 1.2, 'sine', .12, 264, 0, .6); t2(392, 1.2, 'sine', .08, null, .05, .6); t2(523, 1.2, 'sine', .06, null, .1, .6); }
+  dome: () => { t2(262, 1.2, 'sine', .12, 264, 0, .6); t2(392, 1.2, 'sine', .08, null, .05, .6); t2(523, 1.2, 'sine', .06, null, .1, .6); },
+  /* 셋째 스킬 15개 */
+  thspear: () => { swish(.3, 600, 3000); n2(.1, .3, 3800, 1400, 2, .9); boom(.2, .95); },
+  shsurf: () => { n2(.5, .26, 300, 1200, .7, 0, .2); t2(1200, .2, 'triangle', .05, 800, .05, .4); },
+  rampart: () => { n2(.8, .26, 250, 1400, .6, 0, .4); t2(180, .4, 'sawtooth', .07, 140, 0, .4); },
+  updraft: () => { n2(.7, .3, 300, 3200, .9, .2, .4); t2(300, .5, 'sine', .08, 900, .25, .4); },
+  orbs: () => { for (let i = 0; i < 3; i++) t2(1200 + i * 300, .3, 'square', .04, 600, i * .08, .4); n2(.3, .12, 3000, 1500, 2); },
+  cloudstep: () => { n2(.4, .22, 600, 2200, .7, 0, .4); chime([784, 988], .05, .3); },
+  upcut: () => { swish(.32, 500, 4200); t2(400, .25, 'triangle', .06, 900, .03); },
+  kick: () => { n2(.1, .2, 2000, 600, 1); boom(.28, .05); },
+  tether: () => { for (let i = 0; i < 4; i++) t2(600 - i * 60, .12, 'square', .04, 400, i * .05); n2(.3, .12, 600, 300, .8, 0, .3); },
+  hook: () => { t2(160, .1, 'triangle', .12, 600); n2(.35, .18, 1500, 500, 1.2, .05); },
+  spring: () => { t2(300, .3, 'sine', .1, 1200); t2(1200, .12, 'square', .04, 600, .05); },
+  lure: () => { n2(.25, .18, 700, 300, .8); t2(220, .25, 'triangle', .07, 160, .05); },
+  pullbell: () => { t2(660, .8, 'sine', .12, 330, 0, .6); t2(990, .6, 'sine', .05, 495, 0, .6); n2(.6, .12, 1600, 300, .8, 0, .3); },
+  eleap: () => { for (let i = 0; i < 2; i++) t2(880, .35, 'sine', .08 / (i + 1), 1320, i * .1, .5); n2(.2, .14, 800, 2400, 1); },
+  stake: () => { t2(1100, .6, 'square', .05, 1080, 0, .5); boom(.18); }
 };
 // 갈래 소리: 첫째 갈래는 낮고 묵직하게(+쿵), 둘째 갈래는 높고 맑게(+반짝), 둘째 줄 갈래는 바람 꼬리
 const FKC = [['#ffb070', '#ff8a4a'], ['#8ff0ff', '#c8a0ff']];
@@ -5198,6 +5471,7 @@ function css() {
     + '.sk-cxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:5px}.sk-cx{position:relative;background:#fffaf0;border:2px solid #d8c8a8;border-radius:10px;padding:4px 6px;font-size:11.5px;line-height:1.25}.sk-cx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sk-cx i{font-style:normal;color:#8a7458;font-size:10.5px}.sk-cx s{position:absolute;right:4px;top:2px;text-decoration:none;color:#d8a020;font-size:11px}.sk-cx.no{opacity:.45}.sk-cx.me{border-color:#3a7fa8}.sk-tr{align-self:stretch;width:100%;box-sizing:border-box;padding:0 2px;display:flex;gap:4px;justify-content:center;margin:3px 0}.sk-tn{position:relative;flex:1;min-width:0;background:#fffaf0;border:2px solid #d8c8a8;border-radius:10px;padding:3px 4px;font-size:11px;line-height:1.2;text-align:center;cursor:pointer}.sk-tn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}.sk-tn i{font-style:normal;color:#8a7458;font-size:10.5px}.sk-tn.on{border-color:#3a7fa8;box-shadow:0 0 0 2px #7fd1ff}.sk-tn.lk{opacity:.5}.sk-tn.mx{background:#fff1c4;border-color:#d8a83a}.sk-tn.cap b{white-space:normal}.sk-tn.cap{margin:5px 2px 2px;background:#fff3da;border-color:#e0b060}.sk-tn.cap.mx{background:linear-gradient(#ffe9a8,#ffd166);border-color:#b0802a}.sk-c .lk{position:absolute;left:1px;top:-1px;font-size:10px;text-decoration:none;z-index:1}.sk-c .ua{position:absolute;right:1px;bottom:0;font-size:12px;font-weight:900;color:#1f9a36;text-decoration:none;z-index:1;text-shadow:0 0 3px #fff,0 0 3px #fff}.sk-c.nw>canvas{opacity:.38;filter:grayscale(.7)}.sk-c .nd{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#ff5a4a;box-shadow:0 0 0 1.5px #fff;z-index:1}.sk-c.sv{border-color:#d0402a;box-shadow:0 0 0 2px #d0402a}.sk-c.sv::after{content:"✓";position:absolute;right:2px;top:-1px;font-size:13px;font-weight:900;color:#fff;background:#d0402a;border-radius:0 7px 0 7px;padding:0 3px;z-index:1}.sk-c.no{opacity:.35}'
     + '.sk-tame{height:7px;border-radius:4px;background:#e6dcf4;overflow:hidden;margin:3px 0}.sk-tame b{display:block;height:100%;background:linear-gradient(90deg,#b49aff,#7a4ae8)}';
   st.textContent += RPGCSS + RPGART;
+  st.textContent += SK3CSS; /* 셋째 스킬: 휴대폰 스킬 창 갈래 칸을 두 줄로(스킬 | 트리 칸) */
   document.head.appendChild(st);
 }
 function mkDom() {
@@ -5389,7 +5663,7 @@ function render(arg) {
     h = `<div class="sk-bx sk-map" style="max-width:900px">${X}<h3>지도 <small style="font-size:12px;color:#8a7458">${CHAPS[G.Wd.ch][0].replace(' · ', ' ')}</small></h3><canvas data-map></canvas><div class="sk-lg"><span><i style="background:#fff;border:2px solid #3a5a7a"></i>나</span><span><i style="background:#ffd166"></i>마을 사람</span><span><i style="background:#9fe4ff"></i>바람개비 표지</span><span><i style="background:#ff6a4a"></i>할 일 목표</span><span><i style="background:#c8a070"></i>다리</span><span><i style="background:#e8604a"></i>적 무리</span><span><i style="background:#5a2a8a"></i>어둠 굴</span><span><i style="background:#e0a010"></i>놀이판 ★</span><span><i style="background:#7fd1ff"></i>바람 사당</span><span style="color:#8a7458">M · TAB으로 열고 닫아요</span></div></div>`;
   } else if (k === 'skill') {
     const sel = SEL; h = `<div class="sk-bx sk-fit">${X}<h3>스킬 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">${P.skp}</b> · 같은 갈래끼리 점수당 피해 +3.5%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ${P.lv >= BOARD_LV ? '' : 'disabled'}>◆ 나침반판 (B)${P.lv >= BOARD_LV ? '' : ' · ' + lvT(BOARD_LV)}</button>${respecBtn('rk')}${P.lv >= DUAL_LV ? `<button class="sk-b${P.dual ? '' : ' p'}" data-sk="DUAL">★ 두 번째 갈래</button>` : ''}</div><div class="sk-sk">`;
-    BRANCH[P.cls].forEach((bn, bi) => { h += `<div class="sk-br"><h4>${bn}</h4>`; let sj = 0; for (const s of SKILLS[P.cls].filter(q => q.br === bi)) { const lv = P.sk[s.id] || 0, lk = P.lv < s.req; h += `<div class="sk-s${sel === s.id ? ' on' : ''}" data-sk="${s.id}"><span data-si="${s.id}"></span><div class="f ${lk ? 'lk' : ''}"><b>${s.name}</b><br>${lv}/${SK_MAX}${P.skb[bi] && lv ? ' (+' + P.skb[bi] + ')' : ''}${lk ? ' · ' + lvT(s.req) : ''}${P.slots.includes(s.id) ? ' · <b style="color:#3a7fa8">' + (P.slots.indexOf(s.id) + 1) + '번</b>' : ''}</div></div>`; h += '<div class="sk-tr">' + tChip(P, 'b' + bi + 'n' + sj * 2, sel) + tChip(P, 'b' + bi + 'n' + (sj * 2 + 1), sel) + '</div>'; sj++; } h += tCapChip(P, bi, sel) + '</div>'; });
+    BRANCH[P.cls].forEach((bn, bi) => { h += `<div class="sk-br"><h4>${bn}</h4>`; let sj = 0; for (const s of SKILLS[P.cls].filter(q => q.br === bi)) { const lv = P.sk[s.id] || 0, lk = P.lv < s.req; h += `<div class="sk-s${sel === s.id ? ' on' : ''}" data-sk="${s.id}"><span data-si="${s.id}"></span><div class="f ${lk ? 'lk' : ''}"><b>${s.name}</b><br>${lv}/${SK_MAX}${P.skb[bi] && lv ? ' (+' + P.skb[bi] + ')' : ''}${lk ? ' · ' + lvT(s.req) : ''}${P.slots.includes(s.id) ? ' · <b style="color:#3a7fa8">' + (P.slots.indexOf(s.id) + 1) + '번</b>' : ''}</div></div>`; if (sj < 2) h += '<div class="sk-tr">' + tChip(P, 'b' + bi + 'n' + sj * 2, sel) + tChip(P, 'b' + bi + 'n' + (sj * 2 + 1), sel) + '</div>'; sj++; } h += tCapChip(P, bi, sel) + '</div>'; });
     h += '</div>'; { const U = ULT[P.cls], on = P.lv >= U.req; h += `<div class="sk-ult"><b style="color:#b0702a">궁극 · ${U.name}</b> ${on ? '<small style="color:#3a7fa8">익힘 · 4번 칸</small>' : '<small style="color:#a88a5a">' + lvT(U.req) + '에 저절로</small>'} <small>· ${U.cd}초</small><span class="sk-hd"><br>${esc(U.desc)}</span></div>`; }
     h += dualRow(P, sel);
     h += '</div><div class="sk-skd">';
