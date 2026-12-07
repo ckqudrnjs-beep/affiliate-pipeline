@@ -173,7 +173,7 @@ function draw() {
   for (const p of G.proj) drawProj(p); for (const f of G.fx) drawFx(f); drawParts(); drawClsAir(); mobRimOver();
   { const [hx, hy] = iso(P.x, P.y), up = []; for (const m of G.mobs) if (m.toss && m.mo) { if (tossOnHero(m, hx, hy)) drawMob(m); else up.push(m); } /* r24 '날아오른 적이 주인공을 덮어 가림': 주인공 몸과 겹치는 날아가는 적은 주인공 밑에 */
   drawHero(P); spDraw(P); /* r18: 주인공은 늘 맨 위(적·소품·빛 효과에 묻혀 흐려지지 않게) */
-  for (const m of up) drawMob(m); tvFlush(); /* r24: 거리 글씨는 날아가는 적 위에 */ } /* r19: 큰 장면에서 날아가는 적만은 주인공 위에(작아진 적이 화면 아래쪽으로 날 때 주인공 뒤에 숨지 않게) */
+  for (const m of up) drawMob(m); tvFlush(); r25NpFlush(); /* r25a: 정예 이름판 */ /* r24: 거리 글씨는 날아가는 적 위에 */ } /* r19: 큰 장면에서 날아가는 적만은 주인공 위에(작아진 적이 화면 아래쪽으로 날 때 주인공 뒤에 숨지 않게) */
   for (const a of G.areas) if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = '#6a4a2a'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax, ay - 46); x.stroke(); x.fillStyle = a.fk === 0 ? '#9fe4ff' : '#b6f0a0'; x.beginPath(); x.moveTo(ax, ay - 46); x.quadraticCurveTo(ax + 14, ay - 46 + Math.sin(G.t * 6) * 3, ax + 26, ay - 40); x.lineTo(ax, ay - 32); x.fill(); }
   // 이름표
   x.textAlign = 'center';
@@ -191,15 +191,16 @@ function draw() {
   const VT = view(), TYMIN = (Math.max((G.hudBandY || 60) + 8, Math.min(110, lay.ch * .22)) - VT.oy) / VT.Z; /* 12/7 r10: 숫자·글씨가 보스 바·위 메뉴까지 올라가지 않게 · r20: 위 안내 칸(hudBandY) 아래까지, 글자 윗변 기준 */
   const TW2 = new Set(G.txt.filter(t => !/^[\d,]+!?$/.test(t.s)).slice(-1)); // 12/7: 글씨는 가장 새 것 1개, 숫자보다 위에
   const [hx0, hy0] = iso(P.x, P.y), PLC = [[hx0, hy0 - 52, 22, 104], ...LBR]; /* r22: 이름표·이름 카드·정예 이름·역할 이름판 칸도 피함(4zu-fight.js) */ /* 12/7 r14: 숫자끼리 겹치면 위로 밀어 올림(먼저 뜬 숫자가 자리를 지킴) · r18: 주인공 몸 칸도 미리 차지 · r20: 머리 위 여유까지(숫자가 머리에 붙지 않게) */
+  PLC.push(...r25Plc()); /* r25a: 땅 이름표·위 HUD 칸도 피함(4zy-r25.js) */
   const hitP = (cx, cy, w, fh) => PLC.find(r => Math.abs(r[0] - cx) < r[2] + w && Math.abs(r[1] - cy) < (r[3] + fh) * .5);
   for (const t of G.txt) { const num = /^[\d,]+!?$/.test(t.s); if (!num && !TW2.has(t)) continue; if (TOSS.hud || t.t > .9) continue; /* r15: 날리기 동안 숨김 · r20: 흐려지는 꼬리 없이 끝나면 바로 지움(옅은 글씨가 이름표·주인공 위에 남지 않게) */
     const [sx, sy] = iso(t.x, t.y), sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (TW2.has(t) ? 2 : t.big || t.sz > .4 ? 3 : t.lo ? 1 : 2) : 1; x.font = (t.small ? '700 12px ' : TW2.has(t) ? (t.big ? '900 22px ' : '800 18px ') /* 12/7: 'N연타!' 같은 글씨가 화면 위 안내를 가려서 숫자보다 작게 */ : mzFont(t)) /* r23b: 작은 피해 작게·큰 피해 크게(4zv-melee.js) */ + 'system-ui'; /* 12/7 r9: 내 평소 한 방보다 큰 피해일수록 숫자가 큼 */ x.lineWidth = t.big ? 7 : t.lo ? 4 : 6; x.strokeStyle = 'rgba(0,0,0,.92)'; x.lineJoin = 'round'; /* 12/7 r6 '피해 숫자가 안 읽힘': 1.5배 + 검은 테두리 */
     const fh = (parseInt(x.font.replace(/^\d+ /, '')) || 20) * sc, w = x.measureText(t.s).width * .5 * sc + 4, cyOf = py => py - fh * .36; /* 글자 가운데(바탕선 기준) */
     let px = sx, py = sy - 40 - t.z * 10 - (TW2.has(t) ? 34 : 0) - (t.pop ? 18 * (1 - Math.pow(1 - Math.min(1, t.t * 2.5), 2)) : t.t * 26), ok = false;
-    if (num) { for (let k = 0; k < 6; k++) { const hit = hitP(px, cyOf(py), w, fh); if (!hit) break; py = hit[1] - (hit[3] + fh) * .5 - 1 + fh * .36; } ok = py - fh * .8 >= TYMIN; } /* 숫자: 겹치면 위로, 위 안내 칸에 닿으면 안 그림 */
+    if (num) { for (let k = 0; k < 6; k++) { const hit = hitP(px, cyOf(py), w, fh); if (!hit) break; py = hit[1] - (hit[3] + fh) * .5 - 1 + fh * .36; } ok = py - fh * .8 >= TYMIN; if (ok) { const q = npFit(px, py, w, fh); if (q) px = q[0]; } } /* 숫자: 겹치면 위로, 위 안내 칸에 닿으면 안 그림 */
     else { /* r20 'N연타!'가 위 안내·주인공 머리를 덮음: 위 → 주인공 오른쪽 → 왼쪽 → 발밑 순으로 빈 자리 */
       const C = [[px, py], [hx0 + 34 + w, hy0 - 30], [hx0 - 34 - w, hy0 - 30], [hx0, hy0 + 40]];
-      for (const [cx2, cy2] of C) { if (cy2 - fh * .8 < TYMIN || hitP(cx2, cyOf(cy2), w, fh) || LBR.some(r => Math.abs(r[0] - cx2) < r[2] + w && Math.abs(r[1] - cyOf(cy2)) < (r[3] + fh) * .5)) continue; px = cx2; py = cy2; ok = true; break; } }
+      for (let [cx2, cy2] of C) { { const q = npFit(cx2, cy2, w, fh); if (!q) continue; cx2 = q[0]; cy2 = q[1]; } /* r25a '기운 · 우두머리를 먼저!'가 화면 왼쪽 끝에서 잘림: 화면 안으로 */ if (cy2 - fh * .8 < TYMIN || hitP(cx2, cyOf(cy2), w, fh) || LBR.some(r => Math.abs(r[0] - cx2) < r[2] + w && Math.abs(r[1] - cyOf(cy2)) < (r[3] + fh) * .5)) continue; px = cx2; py = cy2; ok = true; break; } }
     if (!ok) continue; PLC.push([px, cyOf(py), w, fh]);
     ztNum(t.s, px, py, sc, t.c); } /* r21: 굴 빛깔 뒤에 그림(4zt-calm.js) */
   x.globalAlpha = 1;
@@ -387,7 +388,7 @@ function drawMob(m) {
   const D = m.D, c = MC[D.spr], [sx, sy0] = iso(m.x, m.y), sy = sy0 + (m.toss ? tossY(m) : (m.fy || 0) * 30) + (m.hangY || 0) - liftZ(m);
   const a = m.toss ? tossA(m) : m.dead ? Math.max(0, 1 - Math.max(0, m.at - .5) * 1.6) * (m.fl ? Math.max(0, 1 - m.fy * .4) : 1) : HFADE.has(m) ? HFADE_MOB : 1; /* r18: 주인공 앞을 가리는 적은 옅게 · r19: 0.85까지만(골렘이 회색 유령) */
   if (m.toss) tossFx(m, sx, sy);
-  if (!m.fl && !m.hang) shadow(sx, sy0, D.boss ? 36 : D.mini ? 26 : D.fly ? 9 : m.elite ? 14 : 11);
+  if (!m.fl && !m.hang) mobShadow(sx, sy0, D.boss ? 36 : D.mini ? 26 : D.fly ? 9 : m.elite ? 14 : 11);
   if (!m.dead && !m.elite && !D.boss && !D.mini) { const rw = D.sz ? 20 : 14; x.strokeStyle = m.st === 'idle' ? 'rgba(40,24,20,.22)' : 'rgba(200,70,50,.32)'; x.lineWidth = 1.2; /* 12/7: 적 발밑은 옅게, 진한 빨강은 '곧 터짐' 경고만 */ x.beginPath(); x.ellipse(sx, sy0, rw, rw * .5, 0, 0, TAU); x.stroke(); } // 적 발밑 붉은 고리: 풀·바위 사이에서도 적이 바로 보이게(쫓아오면 진하게)
   if (m.elite && !m.dead) { // 정예: 발밑에서 기운이 피어오름
     const pu = .5 + Math.sin(G.t * 5 + m.id * 9) * .5, ag = x.createRadialGradient(sx, sy0, 2, sx, sy0, 26); ag.addColorStop(0, m.E[1] + 'aa'); ag.addColorStop(1, m.E[1] + '00'); x.fillStyle = ag; x.beginPath(); x.ellipse(sx, sy0, 26, 13, 0, 0, TAU); x.fill();
@@ -411,7 +412,7 @@ function drawMob(m) {
   if (q) x.restore();
   x.restore();
   if (!m.dead && (m.elite || m.hp < m.mhp && G.t - (m.hitAt || -9) < 2.5) && !D.big) { /* 체력바: 정예이거나 방금 맞은 몹만 (2026-12-06, 겹침 정리). 12/7: 주석에 묻혀 체력바가 안 그려졌음 */ const w = 26, f = m.hp / m.mhp, top = sy - c[3] * .5 * (m.elite ? 1.22 : 1) - 2; x.fillStyle = 'rgba(20,14,10,.7)'; x.fillRect(sx - w / 2 - 1, top - 1, w + 2, 5); x.fillStyle = m.elite ? m.E[1] : '#e85a4a'; x.fillRect(sx - w / 2, top, w * f, 3);
-    if (m.elite && G.t - (m.hitAt || -9) > 3 && G.tgtM !== m) { /* r13: 싸우는 동안엔 위 깃발에 이름이 있으니 머리 위 이름은 숨김 */ x.font = '700 9px system-ui'; x.textAlign = 'center'; x.fillStyle = m.E[1]; x.strokeStyle = 'rgba(20,14,10,.8)'; x.lineWidth = 2.5; const s = m.E[0] + ' ' + D.n, q = npFit(sx, top - 4, x.measureText(s).width / 2 + 2, 11); /* r23a: 화면 끝에서 잘리지 않게 */ if (q) { x.strokeText(s, q[0], q[1]); x.fillText(s, q[0], q[1]); } } }
+    if (m.elite && G.t - (m.hitAt || -9) > 3 && G.tgtM !== m) { /* r13: 싸우는 동안엔 위 깃발에 이름이 있으니 머리 위 이름은 숨김 */ x.font = '700 9px system-ui'; x.textAlign = 'center'; x.fillStyle = m.E[1]; x.strokeStyle = 'rgba(20,14,10,.8)'; x.lineWidth = 2.5; r25NpQ(m, `${m.E[0]} ${D.n}`, sx, top - 4); /* r25a: 효과에 덮이지 않게 다 그린 뒤 맨 위에, 무리 속에선 가까운 것만(4zy-r25.js) */ } }
   if (m.noticeT != null && !m.dead) { const k = G.t - m.noticeT; if (k < .9) { const pop = k < .15 ? k / .15 * 1.25 : 1.25 - Math.min(.25, (k - .15) * 2), ty = sy - c[3] * .5 * sc0 * 2 - 10 - Math.min(k, .15) * 30; // 적이 나를 알아챔: 머리 위 「!」 (2026-12-06)
     x.save(); x.globalAlpha = Math.min(1, (.9 - k) * 5); x.translate(sx, ty); x.scale(pop, pop); x.fillStyle = '#ff5a3a'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 8, 0, TAU); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.font = '900 12px system-ui'; x.textAlign = 'center'; x.fillText('!', 0, 4.5); x.restore(); } }
   if (m.stun > 0 && !m.dead) { x.fillStyle = '#ffe08a'; for (let i = 0; i < 3; i++) { const a2 = G.t * 5 + i * TAU / 3; x.beginPath(); x.arc(sx + Math.cos(a2) * 9, sy - c[3] * .42 + Math.sin(a2) * 3, 2, 0, TAU); x.fill(); } }

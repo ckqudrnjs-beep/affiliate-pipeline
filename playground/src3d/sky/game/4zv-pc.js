@@ -67,7 +67,7 @@ function npFit(cx, y, hw, h) { const T = x.getTransform(), d = lay.dpr, a = Math
   return [cx + dx / a, y + dy / a]; }
 /* 역할 이름판(4zu-fight.js zuRoles가 적을 다 그린 뒤 ZU.role()로 그림)을 화면 안으로 */
 ZU.role = function () { x.save(); x.font = '800 10px system-ui'; x.textAlign = 'center';
-  for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), R = ROLE[m.role], w = x.measureText(R[0]).width + 8, q = npFit(sx, sy + 21, w / 2, 13); if (!q) continue; const [qx, qy] = q;
+  for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), R = ROLE[m.role], w = x.measureText(R[0]).width + 8, q = lblPut(sx, sy + 21, w / 2, 13, 1); /* r25a: 주인공 몸·다른 이름판과 겹치면 안 그림(4zy-r25.js) */ if (!q) continue; const [qx, qy] = q;
     x.globalAlpha = .9; x.fillStyle = 'rgba(20,16,24,.75)'; x.fillRect(qx - w / 2, qy - 13, w, 13); x.fillStyle = R[1]; x.fillText(R[0], qx, qy - 3); } x.globalAlpha = 1; x.restore(); };
 /* '전리품 +N' 알약이 역할 이름판과 겹치면 주인공 둘레 다른 자리로 */
 { const f = ztChip; ztChip = function () { const C = ZT.chip; if (C && G && G.P) { const a = C[0], hx = a.sx - 34, hy = a.ty - 10, R = [];

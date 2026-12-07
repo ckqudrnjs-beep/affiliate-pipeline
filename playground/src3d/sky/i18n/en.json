@@ -2697,5 +2697,8 @@
 "섬과 섬 사이로 짐을 던져 나르던 짐꾼의 장갑. 공중에 뜬 것은 무엇이든 정확히 잡아챈다.": "A porter's gloves, worn hurling cargo between islands. Whatever is in the air, they catch true.",
 "⟨0⟩마리 띄움": "⟨0⟩ lifted",
 "<div class=\"r tqr\"><span>☁️ 날림</span><span class=\"v\">⟨0⟩</span><span class=\"g\">▲ 새로</span></div>": "<div class=\"r tqr\"><span>☁️ Toss</span><span class=\"v\">⟨0⟩</span><span class=\"g\">▲ new</span></div>",
-"<div class=\"r tqr\"><span>☁️ 날림</span><span class=\"v\">⟨0⟩</span><span class=\"bd\">▼ 빠짐</span></div>": "<div class=\"r tqr\"><span>☁️ Toss</span><span class=\"v\">⟨0⟩</span><span class=\"bd\">▼ lost</span></div>"
+"<div class=\"r tqr\"><span>☁️ 날림</span><span class=\"v\">⟨0⟩</span><span class=\"bd\">▼ 빠짐</span></div>": "<div class=\"r tqr\"><span>☁️ Toss</span><span class=\"v\">⟨0⟩</span><span class=\"bd\">▼ lost</span></div>",
+"✦ 안 쓴 점수 · 스탯 ⟨0⟩ · 스킬 ⟨1⟩": "✦ Unspent points · Stats ⟨0⟩ · Skills ⟨1⟩",
+"✦ 안 쓴 스탯 점수 ⟨0⟩": "✦ ⟨0⟩ unspent stat points",
+"✦ 안 쓴 스킬 점수 ⟨0⟩": "✦ ⟨0⟩ unspent skill points"
 }

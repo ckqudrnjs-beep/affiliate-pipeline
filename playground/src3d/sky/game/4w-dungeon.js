@@ -35,7 +35,7 @@ function dgDraw(o, sx, sy, t) { const left = dgLeft(G.P, G.Wd.ch);
   if (!left) { const p = .5 + Math.sin(t * 2.4) * .5; x.fillStyle = `rgba(255,60,60,${.55 + p * .4})`; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(sx + s * 5, sy - 20, 2.2, 1.3, 0, 0, TAU); x.fill(); }
     if (o.h) { x.strokeStyle = '#c9a8ff'; x.lineWidth = 3; x.beginPath(); x.arc(sx, sy - 22, 26, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, o.h / 1.2)); x.stroke(); } }
   x.font = '800 11px system-ui'; x.textAlign = 'center'; const s = left ? `어둠 굴 · ${left}분 뒤` : `어둠 굴 · 권장 Lv ${o.lv}`, w = x.measureText(s).width + 12;
-  x.fillStyle = 'rgba(20,10,30,.82)'; x.fillRect(sx - w / 2, sy - 70, w, 17); x.fillStyle = left ? '#a89cb0' : G.P.lv + 2 < o.lv ? '#ff8a8a' : '#e0c8ff'; x.fillText(s, sx, sy - 58); x.restore(); }
+  const q = lblPut(sx, sy - 53, w / 2, 17); /* r25a: 화면 안·위 알림 상자·다른 이름표(사당 등)와 안 겹치게 */ if (q) { const X = q[0], Y = q[1] + 53; x.fillStyle = 'rgba(20,10,30,.82)'; x.fillRect(X - w / 2, Y - 70, w, 17); x.fillStyle = left ? '#a89cb0' : G.P.lv + 2 < o.lv ? '#ff8a8a' : '#e0c8ff'; x.fillText(s, X, Y - 58); } x.restore(); }
 // 굴 안 물결: 층마다 세지고, 3층 마지막엔 둥지지기 + 정예
 function dgWave(f, w, last, M) { const R = G.P.roam, L = R.dg + f - 1, n = Math.min(12, 3 + f + (w - 1) + ((G.P.roam.cu || []).includes('many') ? 3 : 0)), kinds = pick([[M.a, M.b], [M.c, M.a], [M.d, M.b], [M.a, M.d]]);
   const cu = R.cu || [], pk = { lv: [L, L + 1], kinds, n, elite: last || Math.random() < (cu.includes('elite') ? .9 : .35) ? ri(1, ELITE.length) : 0 }; if (last && f === DG_FL) pk.lead = M.k; return pk; }
