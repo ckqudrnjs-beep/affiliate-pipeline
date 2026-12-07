@@ -19,3 +19,10 @@ sfx.mp3  sound-effect sheet (all CC0 1.0, OpenGameArt.org, checked 2026-12-07; t
   "100 CC0 SFX" by rubberduck  https://opengameart.org/content/100-cc0-sfx  (hit_03, hit_04, wooden_01, wooden_02, slam_01, slam_04, slam_06, splash_01, splash_02)
   "75 CC0 breaking/falling/hit sfx" by rubberduck  https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx  (bfh1_hit_03, bfh1_hit_08, bfh1_metal_hit_03/04/06)
   "20 Sword Sound Effects (Attacks and Clashes)" by StarNinjas  https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes  (sword 1/3/4, sword_clash 2/5)
+
+Ambient beds (all CC0 1.0, OpenGameArt.org, checked 2026-12-07; loudness-normalised, mono MP3 48 kbps):
+a_birds.mp3  "Ambient Bird Sounds" by isaiah658  https://opengameart.org/content/ambient-bird-sounds
+a_sea.mp3    "Beach Ocean Waves" by qubodup (from freesound jasinski 18363, CC0)  https://opengameart.org/content/beach-ocean-waves  (3 waves arranged into a 28 s loop)
+a_storm.mp3  "Rain + Long Thunder" by wuxiascrub  https://opengameart.org/content/rain-long-thunder
+a_wind.mp3   "wind whoosh loop" by sketchman3  https://opengameart.org/content/wind-whoosh-loop  (looped ×5)
+a_cave.mp3   "Loopable Dungeon Ambience" by jaggedstone  https://opengameart.org/content/loopable-dungeon-ambience
