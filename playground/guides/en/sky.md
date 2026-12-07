@@ -100,6 +100,8 @@ Next to the three wind forks there is a **fourth option (★ this skill only)**.
 
 Tap **"▦ Fork pictures"** at the top of the Skills window to see the fourth fork of all nine of your class skills as picture tiles. In each picture the blue figure is you, red balls are foes, white arrows show where things move, a yellow up arrow means launched into the air, a star means stunned, and an island cut off on the right means "knocked off the edge". The tile border shows the skill's element (physical, fire, lightning, wind), a gold border marks a fork you picked, and green text means you can pick it now. Tap a tile to jump to that skill's fork buttons; the ★ button carries the same picture.
 
+**Preview before you spend**: when you select a skill, a blue box under "Learn +1" shows what the next level changes (for example "Learn: Lv 6→7 · Damage 129 → 135 (+4.7%)", plus cooldown or wind cost when they change) and that the other skills in the same branch get +3.5%. For the Lv10 second fork, hover a button on PC or tap it once on a phone to see "If you pick “Fierce Wind” · Damage 190 → 238 (+25%) · Cooldown 0.7s → 0.8s" with the fork's shape picture. On a phone, tap the same button again to pick it (only a respec can change a fork, so a stray tap won't lock it in). Damage is your average non-crit hit with your current gear.
+
 | Class | Skill | Fourth fork | What changes |
 |---|---|---|---|
 | Warden | Pierce | Spear-Tip Skewer | Skewers the first foe on the spear tip, lifts it and hurls it forward. Near an edge it flies right off. |

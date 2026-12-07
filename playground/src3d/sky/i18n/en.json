@@ -2528,5 +2528,16 @@
 "오늘의 섬에서 ⟨0⟩m를 넘겨 보세요! ⟨1⟩": "Can you toss past ⟨0⟩m on today's island? ⟨1⟩",
 "도전 링크를 복사했어요 · 붙여 넣어 보내요": "Challenge link copied · paste it to a friend",
 "<div style=\"margin:8px 0 2px;font-weight:800;color:#e8dcc8\">🎯 날리기 도전</div>": "<div style=\"margin:8px 0 2px;font-weight:800;color:#e8dcc8\">🎯 Toss challenge</div>",
-"+ 줄줄이 날리기": "+ Domino toss"
+"+ 줄줄이 날리기": "+ Domino toss",
+"<span class=\"pvd\">피해 <b>⟨0⟩</b> → <b>⟨1⟩</b> <i class=\"⟨2⟩\">(⟨3⟩%)</i></span>": "<span class=\"pvd\">Damage <b>⟨0⟩</b> → <b>⟨1⟩</b> <i class=\"⟨2⟩\">(⟨3⟩%)</i></span>",
+"<span class=\"pvd\">피해 <b>⟨0⟩</b></span>": "<span class=\"pvd\">Damage <b>⟨0⟩</b></span>",
+"<span>다시 쓰기 ⟨0⟩초 → <b>⟨1⟩초</b></span>": "<span>Cooldown ⟨0⟩s → <b>⟨1⟩s</b></span>",
+"<span>다시 쓰기 ⟨0⟩초</span>": "<span>Cooldown ⟨0⟩s</span>",
+"<span>바람 ⟨0⟩ → <b>⟨1⟩</b></span>": "<span>Wind ⟨0⟩ → <b>⟨1⟩</b></span>",
+"<span class=\"pvs\">같은 갈래 다른 스킬 +3.5%</span>": "<span class=\"pvs\">Other skills in this branch +3.5%</span>",
+"배우면 ⟨0⟩→⟨1⟩레벨": "Learn: Lv ⟨0⟩→⟨1⟩",
+"배우면 1레벨": "Learn: Lv 1",
+"<span class=\"pvgo\">한 번 더 누르면 골라요 · 다시 나누기로만 바꿀 수 있어요</span>": "<span class=\"pvgo\">Tap again to choose · only a respec can change it</span>",
+"★ 「⟨0⟩」 고르면": "★ If you pick “⟨0⟩”",
+"「⟨0⟩」 고르면": "If you pick “⟨0⟩”"
 }
