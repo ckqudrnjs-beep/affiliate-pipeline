@@ -77,7 +77,8 @@ addEventListener('bonus-look',()=>{if(phase==='idle'||phase==='over')look()});
 const SKY={base:[[0,'#1a1045','#ff5e9a'],[18,'#0e1a4a','#5a5fe0'],[40,'#070b2c','#232a80'],[75,'#020109','#120a33']],
  sunset:[[0,'#3a0f3d','#ff9a3d'],[18,'#4a1650','#ff6a5a'],[40,'#1e0b38','#8a2a6a'],[75,'#07020f','#2a0b2e']],
  blossom:[[0,'#ffb3cf','#fff0f6'],[18,'#ff8fbf','#ffe0ef'],[40,'#6a3a8a','#e58ac0'],[75,'#1a0b2e','#5a2a6a']],
- aurora:[[0,'#04121c','#0d4d4a'],[18,'#031a24','#0b5d63'],[40,'#020c18','#08304a'],[75,'#01040a','#061a2a']]};
+ aurora:[[0,'#04121c','#0d4d4a'],[18,'#031a24','#0b5d63'],[40,'#020c18','#08304a'],[75,'#01040a','#061a2a']],
+ snow:[[0,'#2a3550','#9fb4d8'],[18,'#1d2a48','#5f78a8'],[40,'#0f1630','#2e3d6e'],[75,'#04060f','#141a33']]};
 const hx=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 function mix(a,b,t){const A_=hx(a),B_=hx(b);return 'rgb('+A_.map((v,i)=>Math.round(v+(B_[i]-v)*t)).join(',')+')'}
 function skyAt(alt){const L=SKY[THM]||SKY.base;let i=0;while(i<L.length-1&&alt>L[i+1][0])i++;if(i>=L.length-1)return [L[i][1],L[i][2]];const t=Math.min(1,Math.max(0,(alt-L[i][0])/(L[i+1][0]-L[i][0])));return [mix(L[i][1],L[i+1][1],t),mix(L[i][2],L[i+1][2],t)]}
@@ -102,6 +103,7 @@ function drawBg(){const alt=Math.max(0,camY/BH),[top,bot]=skyAt(alt);const g=cx.
  // 도시 실루엣(시차 0.45)
  const gy=H-(0-camY*0.45)*S;if(gy>-10&&gy<H+260){for(const b of CITY){const bx=W/2+b.x*S*0.8,bw=b.w*S*0.8,bh=b.h*S*0.8;if(bx+bw<0||bx>W)continue;cx.fillStyle=THM==='blossom'?'#c46a9a':THM==='aurora'?'#03141d':'#160b33';cx.fillRect(bx,gy-bh,bw,bh+400);
    cx.fillStyle=THM==='blossom'?'#ffe0ef':b.c<0.5?'#ffd23f':'#22d3ee';cx.globalAlpha=0.55;for(let wy=gy-bh+8;wy<gy-6;wy+=12)for(let wx=bx+5;wx<bx+bw-6;wx+=10)if(((wx*7+wy*13)|0)%5<2)cx.fillRect(wx,wy,3.5,5);cx.globalAlpha=1}}
+ if(THM==='snow'){cx.fillStyle='#fff';for(const p of PETALS){const yy=((p.y+T*p.v*0.7)%1)*H,xx=((p.x+Math.sin(T*0.6+p.p)*0.02)%1+1)%1*W;cx.globalAlpha=0.75;cx.beginPath();cx.arc(xx,yy,p.s*0.55,0,7);cx.fill()}cx.globalAlpha=1}
  if(THM==='blossom'){cx.fillStyle='#ff9ec8';for(const p of PETALS){const yy=((p.y+T*p.v)%1)*H,xx=((p.x+Math.sin(T*0.8+p.p)*0.03)%1+1)%1*W;cx.globalAlpha=0.8;cx.beginPath();cx.ellipse(xx,yy,p.s,p.s*0.55,T+p.p,0,7);cx.fill()}cx.globalAlpha=1}}
 // ── 블록 그리기(디자인별, 크기·판정 동일)
 function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
@@ -120,6 +122,10 @@ function block(b,X,Y,w,h,mov){const f=b.f;
   cx.strokeStyle='#ffffffaa';cx.lineWidth=Math.max(1,1.2*S);cx.beginPath();for(let dx=X;dx<X+w;dx+=22*S){cx.moveTo(dx,Y);cx.lineTo(Math.min(X+w,dx+11*S),Y+h);cx.moveTo(Math.min(X+w,dx+22*S),Y);cx.lineTo(Math.min(X+w,dx+11*S),Y+h)}cx.stroke();
   cx.strokeStyle=`hsla(${h1},100%,85%,.6)`;cx.lineWidth=3*S;rr(X-1.5*S,Y-1.5*S,w+3*S,h+3*S,4*S);cx.stroke();
   cx.fillStyle='#fff';for(let k=0;k<2;k++){const tw=Math.sin(T*4+f*1.7+k*2);if(tw<0.3)continue;const px=X+((f*41+k*61)%100)/100*w,py=Y+h*0.3+k*h*0.3,r=(tw-0.3)*5*S;cx.beginPath();cx.moveTo(px,py-r);cx.lineTo(px+r*0.3,py);cx.lineTo(px,py+r);cx.lineTo(px-r*0.3,py);cx.closePath();cx.fill()}return}
+ if(DES==='honey'){const g=cx.createLinearGradient(0,Y,0,Y+h);g.addColorStop(0,'#ffe27a');g.addColorStop(1,'#e8a200');cx.fillStyle=g;rr(X,Y,w,h,6*S);cx.fill();
+  cx.strokeStyle='#a86a00aa';cx.lineWidth=Math.max(1,1.2*S);const r=6*S;for(let row=0;row<2;row++)for(let dx=X+r+(row%2)*r*0.9+(f%2)*r*0.5;dx<X+w-r;dx+=r*1.8){const cy=Y+h*(0.3+row*0.42);cx.beginPath();for(let k=0;k<6;k++){const a=k*1.0472+0.5236;cx.lineTo(dx+Math.cos(a)*r*0.85,cy+Math.sin(a)*r*0.85)}cx.closePath();cx.stroke()}
+  if(b.p||mov){cx.fillStyle='#ffcf33';for(let dx=X+14*S;dx<X+w-10*S;dx+=40*S){cx.beginPath();cx.ellipse(dx,Y+h+2*S,3*S,5*S,0,0,7);cx.fill()}}
+  cx.fillStyle='#ffffff55';cx.fillRect(X+4*S,Y+2*S,w-8*S,2*S);cx.strokeStyle='#8a5200';cx.lineWidth=1;rr(X,Y,w,h,6*S);cx.stroke();return}
  // 기본: 네온 유리 빌딩(내 네온 색)
  const g=cx.createLinearGradient(0,Y,0,Y+h);g.addColorStop(0,SK[1]);g.addColorStop(1,SK[2]);cx.fillStyle=g;cx.globalAlpha=f%2?0.88:1;rr(X,Y,w,h,3*S);cx.fill();cx.globalAlpha=1;
  cx.strokeStyle=SK[0];cx.lineWidth=Math.max(1,1.4*S);cx.stroke();cx.strokeStyle=SK[1]+'55';cx.lineWidth=4*S;rr(X-2*S,Y-2*S,w+4*S,h+4*S,4*S);cx.stroke();
