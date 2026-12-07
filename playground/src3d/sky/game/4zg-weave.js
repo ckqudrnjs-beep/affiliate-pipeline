@@ -20,7 +20,7 @@ let WVB = 0;
 function weave(m, dmg, o) { if (WVB || o.tick || m.dead) return; const sk = o.sk || SKNOW; if (!sk || !sk.id) return; const tg = WVT[sk.id]; if (!tg) return;
   const w = m.wv; m.wv = { tg, t: G.t }; if (!w || w.tg === tg || G.t - w.t > 2.2 || (m.wvCd || 0) > G.t) return; const k = w.tg + tg, C = WVC[k]; if (!C) return;
   m.wvCd = G.t + 1.2; m.wv = null; const P = G.P, F = P.flags.wv || (P.flags.wv = {}); F[k] = (F[k] || 0) + 1; const lv = wvLv(k), mul = 1 + .15 * (lv - 1), base = Math.max(1, dmg);
-  G.txt.push({ x: m.x, y: m.y, z: 3, t: 0, s: '🌀 ' + C.n + (lv > 1 ? ' ' + lv : ''), c: C.c }); G.shake = Math.max(G.shake, 5); sfx('crit');
+  G.txt.push({ x: m.x, y: m.y, z: 3, t: 0, s: '🌀 ' + C.n + (lv > 1 ? ' ' + lv : ''), c: C.c, big: 1, pop: 1 }); /* r15: 엮기 이름 크게 */ G.shake = Math.max(G.shake, 5); sfx('crit');
   if (!P.flags.wvTip) { P.flags.wvTip = 1; say('바람 엮기! 성질이 다른 기술을 이어 맞히면 터져요(기술 창에서 확인)', '#9fe4ff'); }
   G.areas.push({ k: 'delay', t: -.06, fn: () => wvFx(k, m, base, mul) }); }
 function wvFx(k, m, base, mul) { if (m.dead) return; const P = G.P, dx = m.x - P.x, dy = m.y - P.y, l = hyp(dx, dy) || 1; WVB = 1;
@@ -30,7 +30,14 @@ function wvFx(k, m, base, mul) { if (m.dead) return; const P = G.P, dx = m.x - P
     else if (k === 'PB') { m.stun = Math.max(m.stun || 0, 2 * (.8 + .2 * mul)); hitMob(m, Math.round(base * .4 * mul), false, { tick: 1 }); }
     else if (k === 'SL') { for (const q of G.mobs) { if (q === m || q.dead || q.D.big || hyp(q.x - m.x, q.y - m.y) > 3.6 * mul) continue; const ex = m.x - q.x, ey = m.y - q.y, el = hyp(ex, ey) || 1; q.kx += ex / el * 3.2; q.ky += ey / el * 3.2; hitMob(q, Math.round(base * .3 * mul), false, { tick: 1 }); } }
   } finally { WVB = 0; TOSS_FIN = 0; }
-  G.fx.push({ k: 'ring', x: m.x, y: m.y, t: 0, life: .45, r: 1.6, c: WVC[k].c }); }
+  G.fx.push({ k: 'ring', x: m.x, y: m.y, t: 0, life: .45, r: 1.6, c: WVC[k].c }); wvLook(k, m); }
+/* r15 '엮기가 눈에 안 띔': 다섯 엮기마다 다른 그림 */
+function wvLook(k, m) { const F = (o) => G.fx.push(Object.assign({ x: m.x, y: m.y, t: 0 }, o)), c = WVC[k].c;
+  if (k === 'LP') { F({ k: 'gust', dx: 0, dy: 0, r: 2.6, life: .6 }); F({ k: 'ehit', e: 'wind', z: 5, big: true, life: .5 }); F({ k: 'ring', r: 2.6, life: .5, c }); }
+  else if (k === 'UP') { for (let i = 0; i < 3; i++) F({ k: 'ring', r: .9 + i * .7, life: .35 + i * .12, c: '#ffffff' }); F({ k: 'ehit', e: 'wind', z: 14, big: true, life: .55 }); F({ k: 'ehit', e: 'phys', z: 4, life: .35 }); }
+  else if (k === 'BS') { F({ k: 'ehit', e: 'bolt', z: 6, big: true, life: .5 }); F({ k: 'ring', r: 3.5, life: .35, c }); G.flash = Math.max(G.flash || 0, .1); }
+  else if (k === 'PB') { F({ k: 'crack', life: .7 }); F({ k: 'ehit', e: 'phys', z: 3, big: true, life: .45 }); G.shake = Math.max(G.shake, 9); }
+  else if (k === 'SL') { F({ k: 'gust', dx: 0, dy: 0, r: 3.4, life: .7 }); F({ k: 'ehit', e: 'bolt', z: 5, big: true, life: .5 }); F({ k: 'ring', r: 3.6, life: .5, c }); } }
 /* 기술 창 아래 '바람 엮기' 칸: 내 기술 성질 + 엮기 5종 단계 */
 function wvHtml(P) { const mine = new Set(skList(P).map(s => WVT[s.id]).filter(Boolean)), F = P.flags.wv || {};
   const tags = ['P', 'L', 'U', 'B', 'S'].map(t => `<span style="padding:1px 6px;border-radius:8px;margin-right:3px;background:${mine.has(t) ? '#3a5a6a' : '#2a2018'};color:${mine.has(t) ? '#bfefff' : '#776'}">${WVN[t]}</span>`).join('');
