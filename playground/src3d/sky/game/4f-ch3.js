@@ -7,7 +7,7 @@ Object.assign(MOBDEF, {
   sailray: { n: '돛가오리', hp: [22, 8], dmg: [5, 9, 1.4], spd: 2.1, r: .36, sz: 1, xp: [12, 5], atk: 1.2, ai: 'dive', fly: 1, spr: 'sailray', desc: '등에 찢어진 돛을 단 하늘 가오리. 바람을 타고 내리꽂아요. 날개가 있어 섬 밖으로 떨어지지 않아요.' },
   crab: { n: '닻집게', hp: [40, 13], dmg: [6, 10, 1.6], spd: 1.25, r: .4, sz: 1, xp: [18, 7], atk: 2.6, ai: 'spin', spr: 'crab', desc: '닻처럼 생긴 큰 집게를 단 게. 가까이 오면 집게를 휘휘 휘둘러요(바닥 표시를 보고 피해요).' },
   barnkeeper: { n: '따개비 둥지지기', hp: [130, 30], dmg: [8, 13, 1.7], spd: 1.05, r: .55, sz: 1, xp: [90, 30], atk: 1.8, ai: 'boss', mini: 1, big: 1, spr: 'barnkeeper', desc: '따개비 껍질을 두른 둥지지기. 선창마다 둥지를 틀고 밧줄 타래를 품고 있어요.' },
-  rustship: { n: '녹슨 비행선', hp: [6200, 0], dmg: [26, 40, 0], spd: .85, r: 1.15, sz: 1, xp: [5200, 0], atk: 2.2, ai: 'boss', boss: 1, big: 1, rustship: 1, fly: 1, spr: 'rustship', desc: '항구에 묶여 있던 낡은 비행선. 바람이 멎자 닻줄을 끊고 스스로 떠올라 항구를 내려다보며 포를 쏘아 대요.' },
+  rustship: { n: '녹슨 비행선', hp: [6200, 0], dmg: [52, 72, 0], spd: .85, r: 1.15, sz: 1, xp: [5200, 0], atk: 2.2, ai: 'boss', boss: 1, big: 1, rustship: 1, fly: 1, spr: 'rustship', desc: '항구에 묶여 있던 낡은 비행선. 바람이 멎자 닻줄을 끊고 스스로 떠올라 항구를 내려다보며 포를 쏘아 대요.' },
 });
 const C3MOB = { sailray: 1, saltfluff: 1, barnpod: 1, gull: 1, crab: 1, barnkeeper: 1 };
 Object.assign(GOODS, {

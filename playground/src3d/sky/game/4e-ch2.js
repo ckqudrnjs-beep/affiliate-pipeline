@@ -6,7 +6,7 @@ Object.assign(MOBDEF, {
   rustcrow: { n: '녹슨 까마귀', hp: [10, 4], dmg: [3, 5, .9], spd: 2.6, r: .28, sz: 0, xp: [9, 4], atk: .9, ai: 'dive', fly: 1, spr: 'rustcrow', desc: '멈춘 풍차 날개에 둥지를 튼 까마귀. 떼로 내리꽂아요.' },
   scarecrow: { n: '낫 허수아비', hp: [34, 11], dmg: [5, 9, 1.5], spd: 1.3, r: .36, sz: 1, xp: [16, 6], atk: 2.6, ai: 'spin', spr: 'scarecrow', desc: '주인 잃은 밭을 지키던 허수아비. 가까이 오면 낫 손을 휘휘 돌려요(바닥 표시를 보고 피해요).' },
   cogkeeper: { n: '톱니 둥지지기', hp: [110, 26], dmg: [7, 12, 1.6], spd: 1.05, r: .55, sz: 1, xp: [80, 26], atk: 1.8, ai: 'boss', mini: 1, big: 1, spr: 'cogkeeper', desc: '쇠 껍질을 두른 둥지지기. 풍차 섬마다 둥지를 틀고 사슬 고리를 품고 있어요.' },
-  creaker: { n: '삐걱 파수꾼', hp: [3600, 0], dmg: [18, 28, 0], spd: 1.05, r: 1.05, sz: 1, xp: [2600, 0], atk: 2.2, ai: 'boss', boss: 1, big: 1, creaker: 1, spr: 'creaker', desc: '큰 풍차를 지키던 나무·쇠 파수꾼. 바람이 멎자 등의 풍차 날개를 거꾸로 돌려 섬의 바람을 빨아들이고 있어요.' },
+  creaker: { n: '삐걱 파수꾼', hp: [3600, 0], dmg: [42, 57, 0], spd: 1.05, r: 1.05, sz: 1, xp: [2600, 0], atk: 2.2, ai: 'boss', boss: 1, big: 1, creaker: 1, spr: 'creaker', desc: '큰 풍차를 지키던 나무·쇠 파수꾼. 바람이 멎자 등의 풍차 날개를 거꾸로 돌려 섬의 바람을 빨아들이고 있어요.' },
 });
 const C2MOB = { rustfluff: 1, boltpod: 1, rustcrow: 1, scarecrow: 1, cogkeeper: 1 };
 Object.assign(GOODS, {
