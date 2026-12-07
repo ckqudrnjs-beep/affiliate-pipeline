@@ -35,5 +35,6 @@ function wvFx(k, m, base, mul) { if (m.dead) return; const P = G.P, dx = m.x - P
 function wvHtml(P) { const mine = new Set(skList(P).map(s => WVT[s.id]).filter(Boolean)), F = P.flags.wv || {};
   const tags = ['P', 'L', 'U', 'B', 'S'].map(t => `<span style="padding:1px 6px;border-radius:8px;margin-right:3px;background:${mine.has(t) ? '#3a5a6a' : '#2a2018'};color:${mine.has(t) ? '#bfefff' : '#776'}">${WVN[t]}</span>`).join('');
   const rows = Object.keys(WVC).map(k => { const C = WVC[k], can = mine.has(k[0]) && mine.has(k[1]), n = F[k] || 0, lv = wvLv(k), nx = wvNext(k);
-    return `<div style="opacity:${can ? 1 : .5};margin:2px 0"><b style="color:${C.c}">${C.n}</b> <span style="color:#a98">${WVN[k[0]]}→${WVN[k[1]]}</span> · ${lv}단계${nx ? ` (${n}/${nx})` : ''}<div style="font-size:11px;color:#c8b8a0">${C.d}</div></div>`; }).join('');
-  return `<div class="sk-card" style="margin-top:6px"><b>🌀 바람 엮기</b> <span style="font-size:11px;color:#a98">성질이 다른 기술을 2초 안에 같은 적에게 이어 맞히면 터져요</span><div style="margin:4px 0;font-size:12px">${tags}</div><div style="font-size:12px">${rows}</div></div>`; }
+    return `<div style="opacity:${can ? 1 : .5};margin:2px 0"><b style="color:${C.c}">${C.n}</b> <span style="color:#a98">${WVN[k[0]]}→${WVN[k[1]]}</span> · ${lv}단계${nx ? ` (${n}/${nx})` : ''}${n ? '' : `<div style="font-size:11px;color:#c8b8a0">${C.d}</div>`}</div>`; }).join('');
+  const used = Object.values(F).some(v => v > 0);
+  return `<div class="sk-card" style="margin-top:6px"><b>🌀 바람 엮기</b>${used ? '' : ' <span style="font-size:11px;color:#a98">성질이 다른 기술을 2초 안에 같은 적에게 이어 맞히면 터져요</span>'}<div style="margin:4px 0;font-size:12px">${tags}</div><div style="font-size:12px">${rows}</div></div>`; }

@@ -319,6 +319,11 @@ Chapter bosses drop one Legendary at a time, favoring the ones you don't have ye
 - **Compass map**: the blue arrow on the rim of the round map at the top right points the way the nearest drifting wind blows (faint while it rests).
 - **Pickups**: items you pick up float up as ribbons in their rarity color at the bottom center.
 - **Tossable foes**: a foe that would fly off the island if you hit it gets cracks under its feet and a yellow dashed arrow toward the edge. Trees and props that hide your hero turn see-through.
+- **Short notices**: only the first phrase of a notice shows in large text. The rest appears in small text the first time you see that notice, and after that only the first phrase shows. The control hint at the bottom shows only up to level 3, and weakness/resist text shrinks to "Weak!" and 🛡 after a few times.
+- **Conversations**: you see the first line and one 🎯 goal line. Tap "💬 Hear more" for the rest of the story.
+- **🗺 Journey** (≡ menu): shows how far you have come, with the boss of each chapter 1-7. Cleared chapters get ✅ and chapters you have not reached are shadows. It opens by itself when you beat a chapter boss, and one line shows the next power to unlock (Ultimate at level 6, second fork at 10, another class branch at 20).
+- **💡 Try changing one thing**: if you fall three times on the same island, one cause (unspent points, weak gear, no tea) shows with a button to fix it. "🍃 Easier for 10 min" cuts damage taken by 30% for 10 minutes.
+- **Continue**: when you come back, "Continue · 🎯 goal" shows once at the top.
 
 ## Settings (≡ menu → ⚙️ Settings)
 - **Sound**: separate sliders for master volume, music & wind, and effects. Choose 'Recorded' or 'Synth' music. Sound on/off is here too.

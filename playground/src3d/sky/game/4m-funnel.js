@@ -14,4 +14,8 @@ function fnTick() { if (G.t - FN_T < 1) return; FN_T = G.t; const P = G.P;
   if (P.flags.tut === 9) fnSend('tut');
   if (P.lv >= 5) fnSend('lv5');
   if (P.flags.boss) fnSend('boss');
-  const d0 = fnGet('day'); if (d0 && d0 < fnDay()) fnSend('ret'); }
+  /* 2026-12-07 BK '중간 이탈 막기': 여정 어디까지 가는지(장·레벨·다 깸), 3일·7일 뒤 복귀 */
+  for (let c = 2; c <= 7; c++) if ((P.ch || 1) >= c || G.Wd.ch === c) fnSend('c' + c);
+  if (P.lv >= 10) fnSend('lv10'); if (P.lv >= 20) fnSend('lv20'); if (P.flags.windlord) fnSend('clear');
+  const d0 = fnGet('day'); if (d0 && d0 < fnDay()) fnSend('ret');
+  if (d0) { const gap = (Date.parse(fnDay()) - Date.parse(d0)) / 864e5; if (gap >= 3) fnSend('ret3'); if (gap >= 7) fnSend('ret7'); } }
