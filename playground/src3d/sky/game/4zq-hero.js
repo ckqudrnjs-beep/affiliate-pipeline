@@ -17,3 +17,13 @@ function heroRing(P, sx, sy) { const c = CLSC[P.cls] || '#ffffff', pu = Math.sin
   x.lineWidth = 4.5; x.strokeStyle = '#ffffff'; x.stroke(); x.lineWidth = 2.6; x.strokeStyle = c; x.stroke();
   const la = lightW(sx, sy, 60, .28 + pu * .08); if (la > .02) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = la; x.lineWidth = 6; x.strokeStyle = c; x.beginPath(); x.ellipse(sx, sy, 27 + pu * 1.5, 13.5 + pu * .75, 0, 0, TAU); x.stroke(); }
   x.restore(); }
+/* r19 '정예 무리가 한 덩어리' · '6장 골렘이 회색 유령': 앞을 가리는 적은 0.85까지만 옅게(HFADE_MOB), 정예는 그림 모양 그대로 짙은 바깥 테(8방향 실루엣)로 몸마다 따로 보이게 */
+const HFADE_MOB = .85, MSIL = new Map();
+function mobSil(im, key, cw, ch, fr, row, col) { const k = `${key}|${fr}|${row}|${col}`; let c = MSIL.get(k); if (c) return c; if (MSIL.size > 300) MSIL.clear();
+  c = document.createElement('canvas'); c.width = cw; c.height = ch; const g = c.getContext('2d'); g.drawImage(im, fr * cw, row * ch, cw, ch, 0, 0, cw, ch);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, cw, ch); MSIL.set(k, c); return c; }
+/* drawMob 안에서 몸 그림 바로 앞(같은 변환 아래). sc는 그림 배율, al은 몸 알파. 짙은 바깥 테(약 3px) + 정예면 안쪽에 정예 색 테(약 1.5px) */
+function eliteRim(m, im, c, fr, X, Y, sc, al) { if (!im || !(im.width || im.naturalWidth) || OPT.q === 'lo' && G.drawN % 2) return; const key = m.D.spr + (m.D.tint || ''), w = c[0] * sc, h = c[1] * sc, L = X - c[2] * sc, T = Y - c[3] * sc, M = x.getTransform(), o = 1 / ((Math.hypot(M.a, M.b) / lay.dpr) || 1); /* 화면 1px(빙글 도는 중에도: a만 보면 90°에서 0에 가까워 테가 커짐) */
+  const sb = x.shadowBlur, sc0 = x.shadowColor, A = al == null ? 1 : al; x.shadowBlur = 0;
+  for (const [col, r, ga] of [['#120a1c', 3, .92], m.elite && m.E && !m.toss ? [m.E[1], 1.5, .95] : null].filter(Boolean)) { const s = mobSil(im, key, c[0], c[1], fr, m.dir, col); x.globalAlpha = ga * A; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; x.drawImage(s, L + Math.cos(a) * r * o, T + Math.sin(a) * r * o, w, h); } }
+  x.globalAlpha = 1; x.shadowBlur = sb; x.shadowColor = sc0; }

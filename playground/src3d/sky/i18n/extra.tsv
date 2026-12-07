@@ -562,7 +562,7 @@ WASD 꺼짐(화살표만)	WASD off (arrows only)
 게임패드가 연결됐어요	Gamepad connected
 정예를 날려 보냈어요!	Elite tossed!
 5연속! 선물 상자	5 in a row! Gift box
-줄줄이 ×⟨0⟩	Chain toss ×⟨0⟩
+줄줄이 ×⟨0⟩	Domino toss ×⟨0⟩
 프레임 보기	Show FPS
 켜짐	On
 꺼짐	Off
@@ -1062,7 +1062,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <h4>두 번째 갈래 (스킬 10레벨)</h4><div class="sk-f2">	<h4>Second path (skill Lv 10)</h4><div class="sk-f2">
 <b style="color:#b0702a">★ ⟨0⟩</b> <small>이 기술만</small> — ⟨1⟩	<b style="color:#b0702a">★ ⟨0⟩</b> <small>this skill only</small> — ⟨1⟩
 연속 날리기	Toss streak
-줄줄이 날리기	Chain toss
+줄줄이 날리기	Domino toss
 ⟨0⟩ 장비 · ⟨1⟩	⟨0⟩ gear · ⟨1⟩
 공격 종합	Overall attack
 공격 속도	Attack speed
@@ -1079,3 +1079,4 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 ⟨0⟩ 비어 있음	⟨0⟩ empty
 <p class="m" style="margin:4px 2px">바꿔 껴도 능력은 거의 같아요</p>	<p class="m" style="margin:4px 2px">Swapping barely changes your stats</p>
 <p class="m" style="margin:2px">감정 전이라 숨은 옵션은 빼고 비교해요</p>	<p class="m" style="margin:2px">Unidentified: hidden affixes aren't counted</p>
++ 줄줄이 날리기	+ Domino toss
