@@ -8,8 +8,8 @@ const AMB = {
   3: { r: 57, sc: [0, 2, 3, 5, 7, 8, 10], pr: [0, 5, 6, 4], bpm: 66, pad: 'sawtooth', lead: 'sine', tint: '#9fd6d0', ta: .10 },    // 녹슨 하늘항: 단조, 물빛
   4: { r: 55, sc: [0, 2, 3, 5, 7, 9, 10], pr: [0, 3, 6, 4], bpm: 64, pad: 'triangle', lead: 'sine', tint: '#b8e6a0', ta: .11 },   // 거꾸로 숲: 도리아, 숲빛
   5: { r: 58, sc: [0, 1, 4, 5, 7, 8, 10], pr: [0, 1, 5, 0], bpm: 84, pad: 'sawtooth', lead: 'triangle', tint: '#a8c4ff', ta: .12 }, // 번개 둥지: 긴장, 푸른빛
-  6: { r: 53, sc: [0, 2, 3, 5, 7, 8, 11], pr: [0, 5, 3, 4], bpm: 60, pad: 'triangle', lead: 'sine', tint: '#e8cfa0', ta: .11 },    // 옛 도읍: 화성단조, 모랫빛
-  7: { r: 64, sc: [0, 2, 4, 6, 7, 9, 11], pr: [0, 1, 4, 3], bpm: 76, pad: 'triangle', lead: 'sine', tint: '#bff0ff', ta: .10 }     // 첫바람 언덕: 리디아, 맑은 하늘빛
+  6: { r: 53, sc: [0, 2, 3, 5, 7, 8, 11], pr: [0, 5, 3, 4], bpm: 60, pad: 'triangle', lead: 'sine', tint: '#e8cfa0', ta: .07 },    // 옛 도읍: 화성단조, 모랫빛
+  7: { r: 64, sc: [0, 2, 4, 6, 7, 9, 11], pr: [0, 1, 4, 3], bpm: 76, pad: 'triangle', lead: 'sine', tint: '#bff0ff', ta: .05 }     // 첫바람 언덕: 리디아, 맑은 하늘빛
 };
 const ambCh = () => { if (!G || !G.Wd) return 0; const ch = G.Wd.ch; if (ch === 8) { if (dgOn()) return 0; const R = G.P.roam; return R && R.from >= 1 && R.from <= 7 ? R.from : R && R.src || 7; } return AMB[ch] ? ch : 0; };
 let AMBS = null; // { ch, g, lp, pads, beat, step, bar }
