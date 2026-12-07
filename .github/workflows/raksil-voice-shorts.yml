@@ -12,6 +12,10 @@ on:
         description: "날짜 YYYY-MM-DD (비우면 오늘)"
         required: false
         default: ""
+      publish:
+        description: "비공개 편을 공개로만 바꿀 영상 id (BK '올려' 뒤, 채우면 녹화 안 함)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -32,19 +36,31 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: 공개로 바꾸기 (BK '올려')
+        if: inputs.publish != ''
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          RAKSIL_YT_REFRESH_TOKEN: ${{ secrets.RAKSIL_YT_REFRESH_TOKEN }}
+          VIDEO: ${{ inputs.publish }}
+        run: PYTHONPATH=src python -m pipeline.raksil_voice publish "$VIDEO"
       - name: 준비
+        if: inputs.publish == ''
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q fonts-nanum ffmpeg
           pip install -q pillow numpy "anthropic>=2.11,<3" supertonic==1.3.1 faster-whisper==1.2.1
       - uses: actions/cache@v4
+        if: inputs.publish == ''
         with:
           path: |
             ~/.cache/supertonic3
             ~/.cache/huggingface
           key: raksil-voice-models-v1
       - name: 검사
+        if: inputs.publish == ''
         run: PYTHONPATH=src python -m unittest tests.test_raksil_voice
       - name: 녹화 + 만들기 + 올리기
+        if: inputs.publish == ''
         env:
           RAKSIL_YT_ENABLED: ${{ vars.RAKSIL_YT_ENABLED }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -66,7 +82,7 @@ jobs:
           REC_MODE=voice node scripts/game_rec.js http://localhost:8765 "$G" "/tmp/vrec/$G" 48
           PYTHONPATH=src python -m pipeline.raksil_voice daily "/tmp/vrec/$G" "$G" "$D"
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && inputs.publish == ''
         with:
           name: raksil-voice-shorts
           path: |
@@ -74,7 +90,7 @@ jobs:
             media/raksil_voice/*.json
           retention-days: 14
       - name: API 사용 장부 저장 (해설 대본)
-        if: always()
+        if: always() && inputs.publish == ''
         env:
           PYTHONPATH: src
         run: |
