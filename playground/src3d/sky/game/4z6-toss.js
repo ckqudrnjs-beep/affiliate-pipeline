@@ -33,13 +33,13 @@ function tossKill(m) { const P = G.P, v = hyp(m.kx || 0, m.ky || 0), l = v || 1;
   const c = d >= 200 ? '#ff8ad8' : d >= 140 ? '#ffd166' : d >= 80 ? '#7fd1ff' : '#e8f4ff';
   TOSS.hud = { s: `☁ ${d}m!`, d, c, t: 0, sub: d >= 200 ? '하늘 끝까지!' : '' }; TOSS.cam = m; // 거리 글씨는 화면 가운데 큰 글씨(피해 숫자와 안 겹치게), 카메라는 잠깐 날아가는 적 쪽으로
   P.flags.tossN = (P.flags.tossN || 0) + 1; if (TOSS.n > (P.flags.tossStk || 0)) P.flags.tossStk = TOSS.n;
-  const best = P.flags.tossBest || 0;
+  const best = P.flags.tossBest || 0; TOSS.hud.pb = best;
   if (d > best) { P.flags.tossBest = d; if (best) { TOSS.hud.sub = `새 기록! ${d}m`; TOSS.hud.rec = 1; tone(660, .18, 'triangle', .14); tone(990, .3, 'triangle', .12, 0, .12); } }
   if (TOSS.n >= 2) TOSS.hud.stk = `섬 밖으로 ×${TOSS.n}`;
   if (m.elite) { TOSS.hud.sub = TOSS.hud.sub || '정예를 날려 보냈어요!'; G.drops.push({ x: P.x + rnd(-.4, .4), y: P.y + rnd(-.4, .4), gold: Math.round(m.lv * 4 * dT().gold), t: 0 }); }
   if (TOSS.n === 5) { const it = rollDrop(Math.min(m.lv, 99) + 1, P.find + dT().find + 120, P.cls); G.drops.push({ x: P.x + rnd(-.4, .4), y: P.y + rnd(-.4, .4), it, t: 0 }); TOSS.hud.sub = '5연속! 선물 상자'; sfx('lvl'); } // 연속 5번: 좋은 물건 하나
   // 슝: 바람 가르는 소리 + 멀어지는 휘파람
-  noise(.45, .22, 900, .8); tone(900, .55, 'sine', .07, 260, .05);
+  noise(.45, .22, 900, .8); tone(900, .55, 'sine', .07, 260, .05); rsx('whoosh', .55, .85);
   if (big && (TOSS.n >= 2 || TOSS.hud.rec || m.elite || m.chainT)) G.slowT = .55; // 연속·새 기록·정예·줄줄이: 잠깐 느리게
   if (m.chainT) TOSS.hud.stk = `줄줄이 ×${TOSS.n}`;
   tbOnToss(m, d);
@@ -63,23 +63,31 @@ function tossFx(m, sx, sy) { const T = m.toss, h = T.h || (T.h = []); if (m.at <
   if (h.length > 1 && m.at < TOSS_LIFE + .1) { const fade = Math.max(0, 1 - Math.max(0, m.at - (TOSS_LIFE - .3)) * 3); x.save(); x.lineCap = 'round'; x.globalCompositeOperation = 'lighter';
     for (let i = 1; i < h.length; i++) { const k = i / h.length; x.strokeStyle = `rgba(220,240,255,${(k * .38 * fade).toFixed(3)})`; x.lineWidth = 2 + k * 9 * tossSc(m); /* 12/7 r5 '흰 덩어리가 적을 가림' → 가늘고 옅게 */ x.beginPath(); x.moveTo(h[i - 1][0], h[i - 1][1]); x.lineTo(h[i][0], h[i][1]); x.stroke(); }
     x.restore(); }
-  if (m.at >= TOSS_LIFE - .2 && !T.spl && h.length) { T.spl = 1; const [px, py] = h[h.length - 1]; // 12/7 r5: 구름 바다에 풍덩(흰 구름 물보라)
-    T.sp = Array.from({ length: 14 }, (_, i) => { const a = Math.PI + (i / 13) * Math.PI; return { x: px, y: py, vx: Math.cos(a) * rnd(40, 120), vy: Math.sin(a) * rnd(60, 150), r: rnd(6, 13) }; }); T.st = 0; }
+  if (m.at >= TOSS_LIFE - .2 && !T.spl && h.length) { T.spl = 1; rsx('splash', .4, .9 + Math.random() * .2); const [px, py] = h[h.length - 1]; // 12/7 r5: 구름 바다에 풍덩(흰 구름 물보라)
+    T.sp = Array.from({ length: 24 }, (_, i) => { const a = Math.PI + (i / 23) * Math.PI; return { x: px, y: py, vx: Math.cos(a) * rnd(60, 190), vy: Math.sin(a) * rnd(90, 230), r: rnd(11, 24) }; }); T.st = 0; T.px = px; T.py = py; }
   if (T.sp && T.st < .5) { T.st += 1 / 60; const a = Math.max(0, 1 - T.st / .5); x.save(); x.fillStyle = `rgba(246,250,255,${(a * .85).toFixed(3)})`;
-    for (const q of T.sp) { const t = T.st; x.beginPath(); x.arc(q.x + q.vx * t, q.y + q.vy * t + 420 * t * t, q.r * (1 + t * 2.2), 0, TAU); x.fill(); } x.restore(); }
+    for (const q of T.sp) { const t = T.st; x.beginPath(); x.arc(q.x + q.vx * t, q.y + q.vy * t + 420 * t * t, q.r * (1 + t * 2.2), 0, TAU); x.fill(); }
+    { const t = T.st, h2 = 120 * Math.sin(Math.min(1, t / .35) * Math.PI / 2), w2 = 26 * (1 - t / .5) + 6; x.fillStyle = `rgba(255,226,140,${(a * .55).toFixed(3)})`; x.fillRect(T.px - w2 / 2, T.py - h2, w2, h2); } /* 12/7 r7: 풍덩 노란 기둥 */ x.restore(); }
   const k = (m.at - (TOSS_LIFE - .2)) / .45; if (k > 0 && k < 1 && h.length) { const [px, py] = h[h.length - 1], r = Math.sin(k * Math.PI) * 22, a = Math.sin(k * Math.PI);
     x.save(); x.translate(px, py); x.rotate(k * 1.2); x.globalCompositeOperation = 'lighter'; x.globalAlpha = a; x.fillStyle = '#fff6c8';
     x.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * .22 : r; x.lineTo(Math.cos(i / 8 * TAU) * rr, Math.sin(i / 8 * TAU) * rr); } x.closePath(); x.fill();
     const g = x.createRadialGradient(0, 0, 0, 0, 0, r * .9); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,240,180,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, r * .9, 0, TAU); x.fill(); x.restore(); } }
 // 카메라: 날려 보낸 뒤 0.7초 동안 플레이어와 날아가는 적 사이쯤을 비춤(4-play 카메라에서 부름)
-function tossCamT(P) { const m = TOSS.cam, k = m && !m.toss ? 0 : m ? Math.max(0, 1 - m.at / 1.3) : 0; if (!k) { TOSS.cam = null; return [P.x, P.y]; } const w = .5 * Math.min(1, k * 2); return [P.x + (m.x - P.x) * w, P.y + (m.y - P.y) * w]; }
+function tossCamT(P) { const m = TOSS.cam, k = m && !m.toss ? 0 : m ? Math.max(0, 1 - m.at / 1.6) : 0; if (!k) { TOSS.cam = null; return [P.x, P.y]; } const w = .42 * Math.min(1, k * 2.5); /* 12/7 r7: 1.6초 동안 날아가는 적 쪽으로(주인공이 화면 밖으로 안 나가게 .42) */ return [P.x + (m.x - P.x) * w, P.y + (m.y - P.y) * w]; }
 // 화면 가운데 큰 글씨: 거리 + 연속 + 기록/선물 한 줄
 function tossHud(cw, ch) { const H = TOSS.hud; if (!H) return; H.t += 1 / 60; const k = H.t; if (k > 1.6) { TOSS.hud = null; return; }
-  const pop = k < .12 ? .6 + k / .12 * .55 : 1.15 - Math.min(.15, (k - .12) * 1.2), a = Math.min(1, (1.6 - k) * 3), S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.3), y0 = ch * .66; // 12/7 r4: 날아가는 적(위쪽)과 보스 체력바를 가리지 않게 주인공 아래 빈 땅 쪽에 // 주인공 머리 위를 가리지 않게 위쪽에
+  const pop = k < .12 ? .6 + k / .12 * .55 : 1.15 - Math.min(.15, (k - .12) * 1.2), a = Math.min(1, (1.6 - k) * 3), S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.3), y0 = ch * .6; // 12/7 r4: 날아가는 적(위쪽)과 보스 체력바를 가리지 않게 주인공 아래 빈 땅 쪽에 // 주인공 머리 위를 가리지 않게 위쪽에
   x.save(); x.globalAlpha = a; x.textAlign = 'center'; x.lineJoin = 'round';
   const big = (s, y, sz, c) => { x.font = `900 ${Math.round(sz * S)}px system-ui`; x.lineWidth = 7 * S; x.strokeStyle = 'rgba(25,18,40,.85)'; x.strokeText(s, 0, y); x.fillStyle = c; x.fillText(s, 0, y); };
-  x.translate(cw / 2, y0); x.scale(pop, pop); { const q = Math.min(1, k / .5), n = Math.round(H.d * (1 - (1 - q) ** 3)); big(q < 1 ? `☁ ${n}m!` : H.s, 0, 54, H.c); } // 12/7 r5: 거리 숫자가 0.5초 동안 세어 올라감
-  if (H.stk) big(H.stk, 40 * S, 26, '#bfe8ff'); if (H.sub) big(H.sub, (H.stk ? 74 : 40) * S, 24, H.rec ? '#ffd166' : '#fff1c8');
+  x.translate(cw / 2, y0); x.scale(pop, pop); const gO = H.d ? 50 * S : 0; /* 거리 막대가 큰 숫자 바로 밑, 나머지 줄은 그 아래 */ { const q = Math.min(1, k / .5), n = Math.round(H.d * (1 - (1 - q) ** 3)); big(q < 1 ? `☁ ${n}m!` : H.s, 0, 54, H.c); } // 12/7 r5: 거리 숫자가 0.5초 동안 세어 올라감
+  if (H.stk) big(H.stk, 40 * S + gO, 26, '#bfe8ff'); if (H.sub) big(H.sub, (H.stk ? 74 : 40) * S + gO, 24, H.rec ? '#ffd166' : '#fff1c8');
+  // 12/7 r7 C팀 '거리가 글씨로만': 거리 막대(50·100·200m 눈금, 내 최고 깃발, 날아가는 점)
+  if (H.d) { const W = 320 * S, gx = -W / 2, gy = 22 * S, pb = H.pb || 0, mx = Math.max(250, pb * 1.12, H.d * 1.08), X = v => gx + Math.min(1, v / mx) * W, q = Math.min(1, k / .5), n = H.d * (1 - (1 - q) ** 3);
+    x.fillStyle = 'rgba(20,14,34,.72)'; rr(gx - 4, gy - 4, W + 8, 16, 8); x.fill(); x.fillStyle = H.c; rr(gx, gy, Math.max(6, X(n) - gx), 8, 4); x.fill();
+    x.font = `800 ${Math.round(11 * S)}px system-ui`; x.lineWidth = 3; x.strokeStyle = 'rgba(20,14,34,.9)';
+    for (const v of [50, 100, 200, 300, 500]) { if (v > mx) break; const tx = X(v); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(tx - 1, gy - 3, 2, 14); x.strokeText(`${v}m`, tx, gy + 26 * S); x.fillStyle = '#e8f4ff'; x.fillText(`${v}m`, tx, gy + 26 * S); }
+    if (pb) { const tx = X(pb); x.fillStyle = '#ffd166'; x.fillRect(tx - 1.5, gy - 16 * S, 3, 24 * S); x.beginPath(); x.moveTo(tx + 1.5, gy - 16 * S); x.lineTo(tx + 15 * S, gy - 11 * S); x.lineTo(tx + 1.5, gy - 6 * S); x.fill(); x.textAlign = 'left'; x.strokeText('최고', tx + 18 * S, gy - 11 * S); x.fillText('최고', tx + 18 * S, gy - 11 * S); x.textAlign = 'center'; }
+    x.fillStyle = '#fff'; x.beginPath(); x.arc(X(n), gy + 4, 7 * S, 0, TAU); x.fill(); x.strokeStyle = H.c; x.lineWidth = 3; x.stroke(); }
   x.restore(); }
 // 줄줄이 날리기(12/7 평가 '우리만의 장치로'): 날아가는 적이 길에 있는 다른 적을 부딪쳐 함께 섬 밖으로 민다(보스·큰 적 제외)
 function tossChain(m, ux, uy) { for (const o of G.mobs) { if (o === m || o.dead || o.fl || o.chainT || o.D.big || o.D.boss || o.D.fly || o.tossT > G.t) continue; if (hyp(o.x - m.x, o.y - m.y) > .95) continue;

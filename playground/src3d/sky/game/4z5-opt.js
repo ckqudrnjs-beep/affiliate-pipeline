@@ -1,6 +1,6 @@
 // 설정 창(12/6 스팀 기준 평가 '설정 메뉴·조작·화면 미통과'): 음량 셋(전체·음악·효과음), 화면 크기(UI), 그래픽 품질, 전체 화면, WASD 이동, 키 바꾸기.
 // 설정은 이 기기에만 저장(localStorage 'sky_opt'). 휴대폰·PC 같은 창, 한국어·영어 같은 내용.
-const OPT_DEF = { vol: 80, mus: 70, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {}, mt: 'rec', fps: 0 };
+const OPT_DEF = { vol: 80, mus: 55, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {}, mt: 'rec', fps: 0 };
 const OPT = Object.assign({}, OPT_DEF);
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('sky_opt') || '{}')); } catch (e) {}
 // 바꿀 수 있는 창 열기 키(기본값). WASD 이동을 켜면 기술 창 기본 키는 S 대신 T.
@@ -34,7 +34,7 @@ function optAct(a) {
   else if (a === 'imp') { saveImport(); return; }
   optSave(); optApply(); render(); }
 // 키 바꾸기: 다른 키보다 먼저 받는다(capture). 이미 쓰는 키는 서로 바꿔요.
-const OPT_NO = /^(Escape|Space|Digit[1-4]|KeyQ|KeyR|KeyF|KeyE|Tab|Arrow)/;
+const OPT_NO = /^(Escape|Space|Digit[1-4]|KeyQ|KeyR|KeyF|KeyE|KeyZ|Tab|Arrow)/;
 function optInit() {
   addEventListener('keydown', e => { if (!OPT_WAIT || PANEL !== 'opt') return; e.preventDefault(); e.stopImmediatePropagation(); const c = e.code;
     if (c !== 'Escape' && !OPT_NO.test(c) && !(OPT.wasd && /^Key[WASD]$/.test(c))) { const old = optKeyOf(OPT_WAIT), other = OPT_ACT.find(q => q[0] !== OPT_WAIT && optKeyOf(q[0]) === c); if (other) OPT.keys[other[0]] = old; OPT.keys[OPT_WAIT] = c; }

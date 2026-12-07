@@ -13,6 +13,7 @@ export async function ensureFunnel(db) {
   if (ready) return;
   await db.prepare("CREATE TABLE IF NOT EXISTS sky_funnel (day TEXT NOT NULL, step TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, step)) WITHOUT ROWID").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS sky_cohort (cohort TEXT NOT NULL, src TEXT NOT NULL, step TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (cohort, src, step)) WITHOUT ROWID").run();
+  await db.prepare("CREATE TABLE IF NOT EXISTS sky_perf (day TEXT NOT NULL, dv TEXT NOT NULL, kind TEXT NOT NULL, b TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, dv, kind, b)) WITHOUT ROWID").run();
   ready = true;
 }
 
@@ -22,6 +23,15 @@ export async function onRequestPost({ request, env }) {
   if (ua.length < 20 || BOT.test(ua)) return none();
   if ((request.headers.get("origin") || "") !== "https://5raksil.com") return none();
   const u = new URL(request.url).searchParams, k = u.get("k") || "";
+  // 2026-12-07 스팀 체크 '성능 측정값': 한 판에 한 번, 기기 종류(m 휴대폰·d 컴퓨터)별 프레임 구간 숫자만 1씩 올린다(사람을 알아볼 값 없음)
+  if (k === "perf") {
+    const dv = u.get("dv"), B = /^(lt30|30|45|55)$/;
+    if (!/^[md]$/.test(dv)) return none();
+    await ensureFunnel(env.DB);
+    for (const [kind, b] of [["all", u.get("fa")], ["low", u.get("fl")], ["boss", u.get("fb")]]) if (B.test(b || ""))
+      await env.DB.prepare("INSERT INTO sky_perf (day, dv, kind, b, n) VALUES (?, ?, ?, ?, 1) ON CONFLICT(day, dv, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, kind, b).run();
+    return none();
+  }
   if (!STEPS.includes(k)) return none();
   await ensureFunnel(env.DB);
   await env.DB.prepare("INSERT INTO sky_funnel (day, step, n) VALUES (?, ?, 1) ON CONFLICT(day, step) DO UPDATE SET n = n + 1").bind(kst(), k).run();
