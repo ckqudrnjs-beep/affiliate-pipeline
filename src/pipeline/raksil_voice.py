@@ -60,7 +60,15 @@ def moments(timeline: list[dict], start: int = 0, end: int | None = None, fps: i
         span = rows[-1]["score"] - score0
         step = _nice_step(span / 4) if span > 0 else None
     prev, last_mark = first, (score0 // step * step if step and score0 is not None else None)
+    base = {k: v for k, v in first.items() if _num(v) and v > 0 and k not in ("f", "score", "sec", "combo", "near")}
+    squeezed: dict = {}
     for r in rows[1:]:
+        for k, b in base.items():  # 위기: 폭·체력 같은 값이 처음의 절반, 4분의 1 아래로 (BK 12/7 '순간 반응')
+            v = r.get(k)
+            for lvl in (0.5, 0.25):
+                if _num(v) and 0 < v <= b * lvl and squeezed.get(k, 1) > lvl:
+                    squeezed[k] = lvl
+                    out.append({"t": t(r), "kind": "danger", "key": k, "left": round(v / b, 2), "state": _brief(r)})
         for k, v in r.items():
             if k in ("f", "score", "sec", "mode") or not _num(v) or not _num(prev.get(k)):
                 continue
@@ -92,7 +100,7 @@ def _nice_step(x: float) -> int:
 
 def _thin(ev: list[dict], gap: float = 1.2) -> list[dict]:
     """같은 시각 근처 사건이 몰리면 중요한 것만 (끝 > 감소 > 레벨 > 아이템 > 점수 고비)."""
-    pri = {"end": 0, "down": 1, "start": 1, "last": 2, "up": 3, "score": 4}
+    pri = {"end": 0, "down": 1, "danger": 1, "start": 1, "last": 2, "up": 3, "score": 4}
     keep: list[dict] = []
     for e in sorted(ev, key=lambda e: (e["t"], pri.get(e["kind"], 9))):
         if keep and e["t"] - keep[-1]["t"] < gap and e["kind"] not in ("end", "last"):
@@ -131,8 +139,26 @@ SYSTEM = """너는 한국 유튜브 게임 채널 '5락실'의 해설자야. 무
 - 첫 줄(t=0)은 3초 안에 끝나는 질문형 훅(이 게임의 재미 비밀을 궁금하게), 마지막 줄은 한 줄 정리 + '5락실에서 무료로 해 볼 수 있어요' 같은 짧은 권유.
 - 같은 표현을 되풀이하지 않는다."""
 
+# BK 12/7: 첫 해설 쇼츠(봉투 꽉!, 분석형)가 '인기 없다' → 쇼츠는 '순간 반응' 위주로. 롱폼은 위 분석형 그대로.
+# 중계(점수 읽기)로 돌아가는 게 아니라, 결정적 순간에 맞춘 짧은 반응 + 끝에 '왜 한 판 더 하게 되는지' 분석 한 줄.
+SYSTEM_SHORT = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해설자야. 무료 웹게임을 자동 플레이(봇)한 실제 녹화 위에 음성을 입힌다.
+이 쇼츠는 '같이 보는 친구'처럼 순간에 반응하는 영상이다. 차분한 설명 영상이 아니다.
+- 영상은 맨 앞에 절정 장면(판이 끝나는 순간)을 1.6초 먼저 보여 주고, 처음부터 다시 플레이가 나온다.
+  hook: 그 절정 장면 위에 하는 첫마디. 12자 이내, 보는 사람이 끝까지 보게 만드는 한마디(예: '이거, 버틸 수 있을까요?').
+- lines: 플레이 구간(t=0 부터) 대사. 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 반응을 정확히 맞춘다(그 t 또는 0.3초 전).
+  반응은 진짜 말로(예: '어, 이제 진짜 좁아졌어요!', '여기서 버티면 기적이에요'). '어어어', '헐' 같은 소리만 있는 말은 쓰지 않는다(음성 검사에서 빠짐).
+  위기 전의 조용한 구간에는 긴장을 쌓는 한마디(무엇을 조심해야 하는지)를 짧게.
+  끝(end) 바로 뒤 마지막 줄은 분석 한 문장: 이 게임이 왜 '한 판 더'를 부르는지, 위트 있게. 끝 카드가 '5락실에서 무료'를 보여 주니 권유 말은 넣지 않는다.
+  첫 줄은 t=0.8 이후(hook 다음).
+- 입말 '~요'체, 한 줄은 한 문장. 글자 수(띄어쓰기 제외) ≤ (다음 줄 시각 - 이 줄 시각) × 5.5. 빨리 읽지 않으니 짧게.
+- 숫자는 사건 목록에 있는 실제 값만. 없는 기록·순위·'역대 최고'는 지어내지 않는다. 영어 대신 한글, 기호(·, →, ~) 금지.
+- 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
+- 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
+TEASE = 1.6   # 맨 앞 절정 미리보기 길이(초)
+
 SCHEMA = {"type": "object", "properties": {
     "title": {"type": "string"},
+    "hook": {"type": "string"},
     "lines": {"type": "array", "items": {
         "type": "object", "properties": {"t": {"type": "number"}, "text": {"type": "string"}},
         "required": ["t", "text"], "additionalProperties": False}}}, "required": ["title", "lines"], "additionalProperties": False}
@@ -172,11 +198,11 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
         f"게임: {game['name']}\n설명: {game.get('about', '')}\n영상 종류: {'쇼츠(세로, 짧게)' if kind == 'short' else '롱폼 한 라운드'}\n"
         f"구간 길이: {secs:.1f}초 (마지막 줄은 {max(0.0, secs - 4.0):.1f}초 전에 시작, 모든 줄 글자 수 합계 {int(secs * 4.3)}자 이하)\n"
         f"사건 목록(실제 진행 기록, t=초): {json.dumps(ev, ensure_ascii=False)}\n"
-        f"해설 {n_lines - 2}~{n_lines}줄. t 오름차순.\n"
+        f"해설 {n_lines - 2}~{n_lines}줄. t 오름차순.\n" + ("hook 도 쓴다.\n" if kind == "short" else "") +
         "title: 쇼츠 제목용 한 줄(25자 이내, 이 게임 재미의 비밀을 궁금하게 하는 질문형, 낚시·과장·숫자 지어내기 금지).")})
     try:
-        out = cj.ask("raksilvoice", SYSTEM, content, model=cj.SONNET, effort="low", schema=SCHEMA, max_tokens=3000, need=0.05)
-        LAST.clear(); LAST["title"] = str(out.get("title", "")).strip()
+        out = cj.ask("raksilvoice", SYSTEM_SHORT if kind == "short" else SYSTEM, content, model=cj.SONNET, effort="low", schema=SCHEMA, max_tokens=3000, need=0.05)
+        LAST.clear(); LAST["title"] = str(out.get("title", "")).strip(); LAST["hook"] = str(out.get("hook", "")).strip()
         return out.get("lines") or None
     except Exception as e:  # noqa: BLE001
         print(f"AI 대본 실패 → 규칙 대본: {e}", file=sys.stderr)
@@ -473,19 +499,38 @@ def mix_audio(voice_wav: pathlib.Path, total: float, out: pathlib.Path, bgm: pat
         "-map", "[a]", "-ar", SR, out)
 
 
+def climax_t(rec: pathlib.Path, start: int, secs: float) -> float | None:
+    """절정(판이 끝나는 순간, 없으면 마지막 위기) 시각 — 구간 시작부터의 초."""
+    info = json.loads((rec / "info.json").read_text(encoding="utf-8"))
+    ev = moments(info.get("timeline") or [], start, start + int(secs * FPS))
+    end = [e["t"] for e in ev if e["kind"] == "end"]
+    danger = [e["t"] for e in ev if e["kind"] in ("danger", "down")]
+    return end[0] if end else (danger[-1] if danger else None)
+
+
 def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[dict] | None = None,
-                 start: int = 0, secs: float | None = None, end_secs: float = 3.5) -> dict:
-    """세로 쇼츠: 실제 녹화(1080x1920) + 위 제목 띠 + 해설 자막 + 끝 카드. 음성 = 해설 + 작은 BGM."""
-    from PIL import Image
+                 start: int = 0, secs: float | None = None, end_secs: float = 3.5, hook: str | None = None) -> dict:
+    """세로 쇼츠: [절정 미리보기 1.6초 + hook] + 실제 녹화(1080x1920) + 위 제목 띠 + 자막 + 끝 카드. 음성 = 반응 해설 + 작은 BGM."""
     info = json.loads((rec / "info.json").read_text(encoding="utf-8"))
     frames = sorted(rec.glob("f*.jpg"))
     secs = secs or min(45.0, (len(frames) - start) / FPS)
-    lines = lines or script_for(game, rec, start, secs, "short")
+    if not lines:
+        lines = script_for(game, rec, start, secs, "short")
+        hook = hook if hook is not None else LAST.get("hook", "")
     tmp = out.parent / (out.stem + "-parts"); tmp.mkdir(parents=True, exist_ok=True)
     if not lines:
         raise RuntimeError("해설 대본 없음 (AI 대본 실패) → 이 쇼츠는 만들지 않음")
-    total = secs + end_secs
-    voice, cues = voice_track(lines, total - 0.3)  # 마지막 정리 한마디는 끝 카드 위로 이어져도 된다
+    cl = climax_t(rec, start, secs) if hook else None
+    tease = TEASE if cl is not None else 0.0
+    tease_f = start + max(0, int((cl - 1.2) * FPS)) if cl is not None else start
+    if tease:  # 미리보기 위 첫마디 + 플레이 대사는 그만큼 뒤로
+        lines = [{"t": 0.05, "text": hook}] + [{"t": round(ln["t"] + tease, 2), "text": ln["text"]} for ln in lines]
+    total = tease + secs + end_secs
+    voice, cues = voice_track(lines, total + 3.0)  # 마지막 정리 한마디는 끝 카드 위로 이어져도 된다(끝 카드를 그만큼 늘림)
+    if cues and cues[-1]["end"] + 0.6 > total:
+        end_secs += cues[-1]["end"] + 0.6 - total
+        total = tease + secs + end_secs
+    voice = voice[: int(total * SR)]
     write_wav(voice, tmp / "voice.wav")
     top = tmp / "top.png"; short_top(game.get("short_title") or game["name"], game.get("short_sub", "AI 해설과 함께 보는 한 판")).save(top)
     foot = tmp / "foot.png"; short_foot().save(foot)
@@ -495,21 +540,30 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     last = info.get("timeline", [{}])[-1] if info.get("timeline") else {}
     res = f"{int(last['score']):,}{game.get('score_unit', '점')}" if _num(last.get("score")) else ""
     ec = tmp / "end.png"; end_card(game["name"], res).save(ec)
-    # 제목 띠는 처음 3.5초만 (게임 위쪽 층수·점수 표시를 가리지 않게), 아래 'AI 음성' 표시는 끝까지
+    # 제목 띠는 플레이 시작 뒤 3초까지만 (게임 위쪽 층수·점수 표시를 가리지 않게), 아래 'AI 음성' 표시는 끝까지
+    n_tease = 3 + len(caps)
     chain, cur = overlay_chain("v2", 3, cues)
-    flt = ("[0:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x0c0620,setsar=1[v0];"
-           "[v0][1:v]overlay=0:0:enable='lt(t,3.5)'[v1];[v1][2:v]overlay=0:0[v2]" + (";" + chain if chain else ""))
+    src = "[0:v]trim=0:{s},setpts=PTS-STARTPTS[m0];".format(s=secs)
+    if tease:
+        src += (f"[{n_tease}:v]trim=0:{tease},setpts=PTS-STARTPTS,eq=saturation=1.25:contrast=1.08[t0];"
+                "[t0][m0]concat=n=2:v=1:a=0[m1];")
+    else:
+        src += "[m0]null[m1];"
+    flt = (src + "[m1]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x0c0620,setsar=1[v0];"
+           f"[v0][1:v]overlay=0:0:enable='between(t,{tease:.2f},{tease + 3.0:.2f})'[v1];[v1][2:v]overlay=0:0[v2]"
+           + (";" + chain if chain else ""))
     play = tmp / "play.mp4"
+    tease_in = ["-framerate", FPS, "-start_number", tease_f, "-i", rec / "f%05d.jpg"] if tease else []
     _ff("-framerate", FPS, "-start_number", start, "-i", rec / "f%05d.jpg", "-loop", "1", "-i", top, "-loop", "1", "-i", foot,
-        *sum((["-loop", "1", "-i", p] for p in caps), []),
-        "-filter_complex", flt + f";[{cur}]trim=0:{secs}[o]", "-map", "[o]", "-t", secs, *ENC, play)
+        *sum((["-loop", "1", "-i", p] for p in caps), []), *tease_in,
+        "-filter_complex", flt + f";[{cur}]trim=0:{tease + secs}[o]", "-map", "[o]", "-t", tease + secs, *ENC, play)
     endv = tmp / "end.mp4"
     _ff("-loop", "1", "-i", ec, "-t", end_secs, "-vf", "fps=30,fade=in:0:6", *ENC, endv)
     lst = tmp / "list.txt"; lst.write_text(f"file '{play.resolve()}'\nfile '{endv.resolve()}'\n", encoding="utf-8")
     video = tmp / "video.mp4"; _ff("-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video)
     audio = tmp / "audio.wav"; mix_audio(tmp / "voice.wav", total, audio, pick_bgm(game["slug"]))
     _ff("-i", video, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", out)
-    meta = {"slug": game["slug"], "file": str(out), "secs": round(total, 1), "lines": cues, "result": res}
+    meta = {"slug": game["slug"], "file": str(out), "secs": round(total, 1), "lines": cues, "result": res, "tease": tease}
     (tmp / "script.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     return meta
 
@@ -554,10 +608,12 @@ def pick_game(day, cfg: dict, log: dict, uploaded: dict) -> str | None:
         return None
     today_special = {k.split("-special-", 1)[1] for k in uploaded if k.startswith(day.isoformat() + "-special-")}
     used = [v.get("slug") for k, v in sorted(log.items())]
-    games = [g for g in candidates() if g not in today_special]
+    pool = candidates()
+    order = [g for g in cfg.get("games", []) if g in pool] or pool   # BK 12/7: 화면이 센 게임만 (config games 순서)
+    games = [g for g in order if g not in today_special]
     if not games:
         return None
-    return sorted(games, key=lambda g: (max((i for i, u in enumerate(used) if u == g), default=-1), g))[0]
+    return sorted(games, key=lambda g: (max((i for i, u in enumerate(used) if u == g), default=-1), order.index(g)))[0]
 
 
 def window(rec: pathlib.Path, longest: float = 42.0) -> tuple[int, float]:
@@ -683,8 +739,10 @@ def main(argv: list[str]) -> int:
         rec, slug = pathlib.Path(argv[2]), argv[3]
         out = pathlib.Path(argv[4]) if len(argv) > 4 else pathlib.Path(f"media/raksil_voice/{slug}-short.mp4")
         out.parent.mkdir(parents=True, exist_ok=True)
-        lines = json.loads(pathlib.Path(argv[5]).read_text(encoding="utf-8")) if len(argv) > 5 else None
-        meta = render_short(rec, game_info(slug), out, lines)
+        sc = json.loads(pathlib.Path(argv[5]).read_text(encoding="utf-8")) if len(argv) > 5 else None
+        lines, hook = (sc.get("lines"), sc.get("hook")) if isinstance(sc, dict) else (sc, None)
+        start, secs = window(rec)
+        meta = render_short(rec, game_info(slug), out, lines, start, secs, hook=hook)
         print(json.dumps(meta, ensure_ascii=False, indent=1))
         return 0
     print(__doc__)

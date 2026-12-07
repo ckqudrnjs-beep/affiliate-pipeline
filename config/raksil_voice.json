@@ -1,7 +1,8 @@
 {
- "_": "5락실 해설 음성 쇼츠 (BK 12/5). on=false 면 안 만듦. days=요일(월0~일6), time=[시,분] KST 공개, visibility: private=비공개 업로드(처음 2편 BK 확인) / schedule=그날 time 공개 예약. 코드 pipeline.raksil_voice, 워크플로 raksil-voice-shorts.",
+ "_": "5락실 해설 음성 쇼츠 (BK 12/5). on=false 면 안 만듦. days=요일(월0~일6), time=[시,분] KST 공개, visibility: private=비공개 업로드(처음 2편 BK 확인) / schedule=그날 time 공개 예약. games=화면이 센 게임만 이 순서로(BK 12/7 첫 편 인기 없음 → 순간 반응형). 코드 pipeline.raksil_voice, 워크플로 raksil-voice-shorts.",
  "on": true,
  "days": [0, 2, 4],
  "time": [12, 30],
- "visibility": "private"
+ "visibility": "private",
+ "games": ["tower", "dodge", "starcandy", "pusher"]
 }
