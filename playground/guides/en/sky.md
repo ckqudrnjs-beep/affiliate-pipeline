@@ -83,6 +83,8 @@ Besides +3.5% damage per point in other skills of the same branch, every class h
 
 Skills now go up to **level 20** (each point is 0.6× as strong as before, so level 20 ≈ old level 12). You get 1 skill point per level, so only about 3 of your 6 skills can be maxed. Each point in another skill of the same branch adds +3.5% damage. Saves from before 12/6 get all skill points refunded once on first load.
 
+At skill level 5 you pick a fork (changes the skill's shape); at level 10 you pick a wind fork. There are three wind forks. **Fierce Wind**: damage +25%, and lightning jumps from the target to one nearby foe (50%). **Light Wind**: cooldown -35%, wind cost -25%. **Tossing Wind**: hits knock foes far back, and if they fall off the island within 1.5s, toss distance +40% (skills without damage blast nearby foes back on use).
+
 Each class has three branches. In every branch, four small nodes sit between the two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
 
 - **Power**: that branch's skill damage +5% (up to 3 points)

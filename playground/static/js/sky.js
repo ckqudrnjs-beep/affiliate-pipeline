@@ -756,7 +756,7 @@ function hitMob(m, dmg, crit, o) { G.fightT = G.t; G.tgtM = m; G.tgtT = G.t; if 
   if (m.hp <= 0 || m.fl) return; o = o || {}; weave(m, dmg, o);
   if (m.mark > 0) dmg = Math.round(dmg * (1 + (m.markP || .3)));
   // 연계(12/6 빌드 깊이): 기절·느려짐·겁먹은 적을 스킬로 치면 +30%. 묶는 스킬 → 때리는 스킬 순서가 이득
-  dmg = roleBlock(m, auraResist(m, o.sk || SKNOW, elDmg(m, o.sk || SKNOW, dmg, o))); if (gfx(G.P, 'vamp') && !G.P.dead) G.P.hp = Math.min(G.P.mhp, G.P.hp + dmg * .04); pwZap(m, dmg, crit, o); pwHit(m, dmg, crit, o);
+  dmg = roleBlock(m, auraResist(m, o.sk || SKNOW, elDmg(m, o.sk || SKNOW, dmg, o))); if (gfx(G.P, 'vamp') && !G.P.dead) G.P.hp = Math.min(G.P.mhp, G.P.hp + dmg * .04); pwZap(m, dmg, crit, o); pwHit(m, dmg, crit, o); f2Hit(m, dmg, o);
   if ((o.sk || SKNOW) && !o.tick && (m.stun > 0 || m.slow > 0 || m.fear > 0)) { dmg = Math.round(dmg * 1.3); if (!m.cmbT || G.t - m.cmbT > 1.2) { m.cmbT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '연계!', c: '#7fd1ff', pop: 1 }); } }
   m.hp -= dmg; m.flash = .16; m.sq = .2; m.hitAt = G.t; /* r9: 크기는 내 평소 한 방(G.dAvg) 대비, 겹치면 위로 쌓는다 */ if (!o.tick) G.dAvg = (G.dAvg || dmg) * .93 + dmg * .07; dmgNum(m, dmg, crit, o);
   if (o.kb) knock(m, m.x - (o.fx ?? G.P.x), m.y - (o.fy ?? G.P.y), o.kb * G.P.kbm);
@@ -875,9 +875,10 @@ function castSkill0(i, echo) { // echo: 끝판 칸 「메아리」로 한 번 �
   const f2 = f2Of(P, id), cost = skMod(P, id, 'free') ? 0 : s.cost * (f2 === 1 ? .75 : 1) * (gfx(P, 'tide') ? 2.5 : 1);
   if (!echo) { if ((P.cds[id] || 0) > 0) return; if (P.wind < cost) { say('바람이 모자라요', '#9fe4ff', 1); sfx('no'); return; } }
   if (!echo) { P.wind -= cost; P.cds[id] = s.cd * (f2 === 0 ? 1.15 : f2 === 1 ? .65 : 1) * (1 - ((P.bcd && P.bcd[s.br]) || 0) / 100) * (skMod(P, id, 'cd') ? .6 : 1) * (gfx(P, 'tide') ? .08 : gfx(P, 'echo') ? 1.3 : 1); (P.cdx || (P.cdx = {}))[id] = P.cds[id]; } const fk = (P.sk[id] || 0) >= 5 ? P.fork[id] : null;
+  if (!echo && f2 === 2 && !s.m) ringWave(P.x, P.y, 2.4, 0, { kb: 5 }); /* r15 날리는 바람(피해 없는 스킬) */
   if (!echo && f2 === 0 && !s.m) { P.hp = Math.min(P.mhp, P.hp + P.mhp * .15); P.wind = Math.min(P.mwind, P.wind + 10); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .5, c: '#b6f0a0' }); }
   const t = nearestMob(P.x, P.y, s.t === 'bolt' || s.t === 'twister' || s.t === 'chain' || s.t === 'mist' ? 8 : 3); if (t && !P.aimLock) aimAt(P, t);
-  const [fx, fy] = facingW(P), mult = s.m * (1 + s.ml * (lv - 1)) * synergy(P, s) * (f2 === 0 ? 1.4 : 1) * (1 + ((P.brd && P.brd[s.br]) || 0) / 100) * (echo ? .45 : 1) * (skMod(P, id, 'big') ? 1.4 : 1), D = (m, k) => rollDmg(P, m, mult * (k || 1));
+  const [fx, fy] = facingW(P), mult = s.m * (1 + s.ml * (lv - 1)) * synergy(P, s) * (f2 === 0 ? 1.25 : 1) * (1 + ((P.brd && P.brd[s.br]) || 0) / 100) * (echo ? .45 : 1) * (skMod(P, id, 'big') ? 1.4 : 1), D = (m, k) => rollDmg(P, m, mult * (k || 1));
   P.an = ['buff', 'shout', 'flag', 'shield', 'mist', 'chain', 'twister'].includes(s.t) ? 'cast' : 'atk'; P.at = 0; P.atkDur = .38;
   if (!echo && (capOf(P, s.br) === 'echo' || skMod(P, id, 'echo') || gfx(P, 'echo') || P.pw && P.pw.echo && Math.random() * 100 < P.pw.echo)) G.areas.push({ k: 'delay', t: -.35, fn: () => { if (!P.dead && P.slots[i] === id) castSkill(i, 1); } });
   { const sh = !echo && P.sks && P.sks[id]; // 12/7 r6 고유 장비가 바꾼 기술 모양
@@ -1362,8 +1363,9 @@ function ch1Area(a, dt) {
 
 /* ---------- 10레벨 두 번째 갈래 + 매일 장치(순풍 알림 · 오늘의 섬 · 하루 의뢰) ---------- */
 // 스킬 점수 10이 되면 고르는 두 번째 갈래(모든 스킬 공통 두 방향)
-const FORK2 = [['세찬 바람', '피해 +40%, 다시 쓰기 시간 +15%.'], ['가벼운 바람', '다시 쓰기 시간 -35%, 바람 소모 -25%.']];
-const FORK2B = [['북돋는 바람', '쓸 때마다 생명력 15%와 바람 10을 채워요.'], FORK2[1]]; // 피해가 없는 스킬
+/* r15 '갈래가 숫자만 바꿈': 세찬 바람은 번개가 튀고, 셋째 갈래 '날리는 바람'은 섬 밖 날리기 쪽으로 바뀌어요 */
+const FORK2 = [['세찬 바람', '피해 +25%, 맞은 적에게서 번개가 튀어 가까운 적 하나를 더 때려요(50%). 다시 쓰기 시간 +15%.'], ['가벼운 바람', '다시 쓰기 시간 -35%, 바람 소모 -25%.'], ['날리는 바람', '맞은 적을 크게 밀어내고, 1.5초 안에 섬 밖으로 떨어지면 날아간 거리 +40%.']];
+const FORK2B = [['북돋는 바람', '쓸 때마다 생명력 15%와 바람 10을 채워요.'], FORK2[1], ['날리는 바람', '쓸 때마다 둘레 적을 크게 밀어내요.']]; // 피해가 없는 스킬
 const fork2Of = s => s.m ? FORK2 : FORK2B;
 const f2Of = (P, id) => (P.sk[id] || 0) >= 10 && P.fork2 ? P.fork2[id] : null;
 
@@ -3410,7 +3412,7 @@ function tbGust(m) { for (const g of TB.gust) if (hyp(g.x - m.x, g.y - m.y) < 2.
 // tossKb에서: 섬 끝을 얼마나 멀리까지 보고 날릴지 배수
 function tbRange(m) { return (1 + (G.P.trng || 0) / 100) * (tbGust(m) ? 1.5 : 1) * (isHeavy(m) ? .55 : 1) * (m.wlT > G.t ? 1.3 : 1); }
 // tossKill에서: 거리 배수 + 터짐·불씨·스트라이크·오늘 기록
-function tbDist(m) { const g = tbGust(m); m.tbG = !!g; return (1 + (G.P.tdist || 0) / 100) * (g ? 1.6 : 1) * (m.wlT > G.t ? 1.4 : 1); }
+function tbDist(m) { const g = tbGust(m); m.tbG = !!g; return (1 + (G.P.tdist || 0) / 100) * (g ? 1.6 : 1) * (m.wlT > G.t ? 1.4 : 1) * (m.f2kT > G.t ? 1.4 : 1); }
 function tbOnToss(m, d) { const P = G.P;
   if (m.tbG) { TOSS.hud.stk = TOSS.hud.stk ? TOSS.hud.stk + ' · 바람길!' : '바람길!'; G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 2.2, t: 0, life: .45, c: '#b6f0a0' }); }
   if (P.tboom) { const dm = Math.max(2, Math.round(weapAvg(P, false) * P.tboom / 100 * (1 + P.dmgp / 100))); G.fx.push({ k: 'ehit', e: 'fire', x: m.x, y: m.y, z: 6, big: true, t: 0, life: .5 }, { k: 'ring', x: m.x, y: m.y, r: 1.8, t: 0, life: .35, c: '#ffb070' }); noise(.25, .3, 300, .6);
@@ -3802,6 +3804,13 @@ function kitHtml(P) { const K = kitCached(P), p = K.plan; let h = '';
   for (const S of K.sets.slice(0, 3)) { const nx = S.nx ? `다음 ${S.nx[0]}벌: ${S.nx[1].map(([k, v]) => afxText(k, v, P.cls)).join(', ')}` : '모두 켜짐';
     h += `<div class="sk-kit"><b style="color:#2e8a3e">「${S.n}」</b> 입음 ${S.worn}/${S.tot}${S.have > S.worn ? ` · 가방에 ${S.have - S.worn}개` : ''}${S.u ? ` · 감정 안 된 조각 ${S.u}개` : ''}<br><small class="m">${nx}</small></div>`; }
   return h; }
+
+/* ---------- 두 번째 갈래가 기술 모양을 바꿈 (12/7 r15 '갈래가 +%만') ---------- */
+// 세찬 바람(0): 맞은 적에게서 번개가 가까운 적 하나로 튐(50%). 날리는 바람(2): 맞은 적을 크게 밀고 1.5초 동안 날리기 거리 +40%.
+function f2Hit(m, dmg, o) { const P = G.P, sk = o.sk || SKNOW; if (!sk || !sk.id || o.tick || o.f2z || m.dead) return; const f2 = f2Of(P, sk.id); if (f2 == null || f2 === 1) return;
+  if (f2 === 0) { if (m.f2T > G.t) return; m.f2T = G.t + .3; let q = null, bd = 3.5; for (const r of G.mobs) { if (r === m || r.dead || r.fl) continue; const d = hyp(r.x - m.x, r.y - m.y); if (d < bd) { bd = d; q = r; } } if (!q) return;
+    const dx = q.x - m.x, dy = q.y - m.y, d = hyp(dx, dy) || 1; G.fx.push({ k: 'slash', x: m.x, y: m.y, dx: dx / d, dy: dy / d, len: d, t: 0, life: .22, s: 0, c: '#9fe4ff' }, { k: 'ehit', e: 'bolt', x: q.x, y: q.y, z: 4, t: 0, life: .35 }); hitMob(q, Math.max(1, Math.round(dmg * .5)), false, { sk, zap: 1, f2z: 1 }); return; }
+  if (f2 === 2 && !m.D.boss) { m.f2kT = G.t + 1.5; if (m.f2pT > G.t) return; m.f2pT = G.t + .4; const dx = m.x - P.x, dy = m.y - P.y, d = hyp(dx, dy) || 1; knock(m, dx / d, dy / d, m.D.big ? 1.5 : 3); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: .8, t: 0, life: .25, c: '#bfe8ff' }); } }
 
 
 /* =================== 그리기 =================== */

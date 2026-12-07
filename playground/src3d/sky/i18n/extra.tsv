@@ -712,3 +712,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <div class="sk-bx" style="max-width:560px">⟨0⟩<h3>⚙️ 설정</h3><div class="sk-fit" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px"><div class="sk-card"><b>소리</b>⟨1⟩⟨2⟩⟨3⟩⟨4⟩⟨5⟩</div><div class="sk-card"><b>화면</b>⟨6⟩⟨7⟩⟨8⟩⟨9⟩⟨10⟩⟨11⟩</div><div class="sk-card" style="grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>기록</b>⟨12⟩⟨13⟩<span style="font-size:11.5px;color:#8a7458">⟨14⟩</span></div>⟨15⟩</div></div>	<div class="sk-bx" style="max-width:560px">⟨0⟩<h3>⚙️ Settings</h3><div class="sk-fit" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px"><div class="sk-card"><b>Sound</b>⟨1⟩⟨2⟩⟨3⟩⟨4⟩⟨5⟩</div><div class="sk-card"><b>Display</b>⟨6⟩⟨7⟩⟨8⟩⟨9⟩⟨10⟩⟨11⟩</div><div class="sk-card" style="grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>Saves</b>⟨12⟩⟨13⟩<span style="font-size:11.5px;color:#8a7458">⟨14⟩</span></div>⟨15⟩</div></div>
 언어	Language
 새 기록!	New record!
+피해 +25%, 맞은 적에게서 번개가 튀어 가까운 적 하나를 더 때려요(50%). 다시 쓰기 시간 +15%.	Damage +25%; lightning jumps from the target to one nearby foe (50%). Cooldown +15%.
+날리는 바람	Tossing Wind
+맞은 적을 크게 밀어내고, 1.5초 안에 섬 밖으로 떨어지면 날아간 거리 +40%.	Hits knock foes far back; if they fall off the island within 1.5s, toss distance +40%.
+쓸 때마다 둘레 적을 크게 밀어내요.	Each use blasts nearby foes far back.
