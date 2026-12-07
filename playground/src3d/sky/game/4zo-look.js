@@ -7,7 +7,7 @@ const CHG = {
   4: { col: '#239a62', ca: .34, ov: .36, lt: '#ffe890', dk: '#062a22', la: .55, mul: null },             /* 거꾸로 숲: 푸른 기 도는 짙은 에메랄드 + 노란 햇빛 조각(1장 연두 들판과 다르게) */
   5: { col: '#3f7cd0', ca: .4, ov: .4, lt: '#e8f4ff', dk: '#102a52', la: .5, mul: null },              /* 번개 둥지: 비 갠 청록·푸른 들 */
   6: { col: '#d88a40', ca: .5, ov: .4, lt: '#fff0c8', dk: '#5a2e10', la: .45, mul: null },              /* 옛 도읍: 햇볕 든 황토·사암 */
-  7: { col: '#5cc8b0', ca: .36, ov: .5, lt: '#ffffff', dk: '#1a4a80', la: .6, mul: ['#9cc4c0', .4] }    /* 첫바람 언덕: 맑은 옥빛 풀 + 푸른 그늘(흰 덮개로 바래지 않게 먼저 눌러 줌) */
+  7: { col: '#22b3a0', ca: .52, ov: .4, lt: '#fff6c8', dk: '#0a3e5e', la: .5, mul: null }    /* 첫바람 언덕: 맑은 옥빛 풀 + 푸른 그늘. r16 '7장 바닥이 탁한 회녹색·소용돌이 무늬' → 회색 곱하기 뺌, 땅 그림은 풀 그림으로(5-draw groundPat) */
 };
 function chGroundGrade(Wd, s, g) { const c = curCh(), K = CHG[c], C = CHX[Wd.ch]; if (!K || !C) return; const boss = s.kind === C.hkind;
   const own = g.cells.filter(e => e[3]);
@@ -67,8 +67,9 @@ function blDecal(pk, S) { const c = curCh(), lo = OPT.q === 'lo', R = blightR(pk
       for (let j = 0; j < 7; j++) { a += (rnd2(k * 11 + j + 1010) - .5) * 1.2; const L = R * TW * .07; cx2 += Math.cos(a) * L; cy2 += Math.sin(a) * L * .5; x.lineTo(cx2, cy2); } x.stroke(); }
     for (let i = 0; i < (lo ? 6 : 14); i++) { const [ax, ay] = pt(i * 2 + 1100), r = 3 + rnd2(i + 1110) * 5; x.fillStyle = 'rgba(70,70,84,.85)'; x.beginPath(); x.ellipse(ax, ay, r, r * .5, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(150,170,200,.6)'; x.beginPath(); x.ellipse(ax - r * .3, ay - r * .15, r * .4, r * .14, 0, 0, TAU); x.fill(); } }
   x = ox; pk.bd = cv2; pk.bdK = key; pk.bdX = px0 - rx; pk.bdY = py0 - ry; pk.bdW = rx * 2; pk.bdH = ry * 2; return cv2; }
-/* ---------- 장 보스 등장 카드 (12/7 3단계 '장 보스마다 짧은 한마디 카드') ----------
-   보스가 처음 싸움에 들어오면 얼굴(컷인 그림)·이름·별명·한 줄 대사를 2.1초 보여 준다. 위쪽 보스 체력 띠 아래에만 그리고, 누르면(아무 키·클릭·톡) 바로 넘어간다.
+/* ---------- 장 보스 등장 장면 (12/7 3단계 '장 보스마다 짧은 한마디' → r16 '카드가 보스를 가림, 판 위에 납작한 창') ----------
+   보스가 처음 싸움에 들어오면 2.1초 동안 싸움을 멈추고 카메라가 보스 쪽으로 다가간다(4z8-cam.js biCam). 보스는 그 자리에서 포효 동작·번쩍임,
+   발밑에서 빛 고리가 퍼진다. 이름·별명·한 줄 대사는 창 없이 세상 위 위쪽(보스 체력 띠 아래)에 글씨로만. 누르면(아무 키·클릭·톡) 바로 넘어간다.
    한 판(창을 새로 열 때까지)에 보스마다 한 번. 두 번째부터는 예전 짧은 등장 띠. */
 const BI = {
   fluffking: ['들판의 바람 먹보', '바람은 다 내 거야! 한 줌도 못 줘!', '#ffd166'],
@@ -81,35 +82,44 @@ const BI = {
   windlord: ['처음 섬을 이은 사람', '섬들이 흩어지지 않게 바람을 가뒀다. 다시 풀게 둘 순 없다.', '#9fe4ff'] };
 const BI_SEEN = new Set();
 function biTry(m) { const k = m.D.spr, B = BI[k]; if (!m.D.boss || !B || BI_SEEN.has(k)) return false; BI_SEEN.add(k);
-  cutIn({ who: 'bi', m, k, title: m.D.n, sub: B[0], line: B[1], col: B[2], dur: 2.1, freeze: 1.6 }); return true; }
+  cutIn({ who: 'bi', m, k, title: m.D.n, sub: B[0], line: B[1], col: B[2], dur: 2.1, freeze: 2.1, z0: camZ(), an0: m.an }); if (typeof rsx === 'function') rsx('boss', .85, .7, .35); return true; }
 function biSkip(e) { const C = G && G.ci; if (!C || C.who !== 'bi' || PANEL || C.t < .25) return; if (e.type === 'keydown' && (e.repeat || /^(Shift|Control|Alt|Meta)/.test(e.code))) return;
   if (C.t < C.dur - .3) { C.t = C.dur - .3; G.hitstop = 0; } e.preventDefault(); e.stopImmediatePropagation(); }
 addEventListener('pointerdown', biSkip, true); addEventListener('keydown', biSkip, true);
+/* 등장 장면 매 프레임(cutInTick이 부름, 멈춤 중에도 돈다): 보스 포효 동작 + 카메라 */
+function biTick(dt) { const C = G.ci, m = C.m, P = G.P; if (!m || C.done) return; const t = C.t;
+  G.shake = Math.max(0, G.shake - dt * 20); /* 멈춤 동안엔 흔들림이 안 줄어들어 2초 내내 떨렸음 */
+  for (const q of G.txt) q.t += dt * 1.5; G.txt = G.txt.filter(q => q.t < 1); /* 떠 있는 글씨(무리 알림·피해 숫자)는 멈춤 중에도 사라지게: 보스 위에 남지 않음 */
+  if (t >= C.dur - .3 || m.dead) { biEnd(C); return; }
+  if (t > .25) { m.an = 'atk'; m.at = ((t - .25) * 1.25) % 1.1; m.dir = w2dir(P.x - m.x, P.y - m.y); }
+  m.flash = t > .42 && t < .6 ? .16 : 0; if (t > .42 && !C.roar) { C.roar = 1; G.shake = Math.max(G.shake, 7); G.flash = Math.max(G.flash, .06); }
+  biCam(C, dt); }
+function biEnd(C) { if (C.done) return; C.done = 1; const m = C.m; if (m && !m.dead) { m.an = 'idle'; m.at = 0; m.flash = 0; } }
 function biWrap(s, w, max) { const out = []; let cur = ''; const words = s.split(' ');
   for (const wd of words) { const t = cur ? cur + ' ' + wd : wd; if (x.measureText(t).width <= w || !cur) cur = t; else { out.push(cur); cur = wd; } } if (cur) out.push(cur);
   if (out.length > max) { out.length = max; out[max - 1] += '…'; } return out; }
-function drawBossCard(cw, ch) { const C = G.ci, t = C.t, inn = clamp(t / .22, 0, 1), out = clamp((t - (C.dur - .3)) / .3, 0, 1), e = 1 - Math.pow(1 - inn, 3), A = 1 - out;
-  const s = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), top0 = 8 + (TOUCH.on ? 40 : 32) * s + 6 + 30 + 12; /* 보스 체력 띠(hud) 아래 */
-  const tch = TOUCH.on, L = tch ? 12 : 0, R = tch ? cw - 175 : cw; /* 휴대폰: 오른쪽 기술 단추·할 일 띠를 비워 둠 */
-  const H = Math.round(tch ? clamp(ch * .34, 104, 150) : clamp(ch * .4, 120, 188)), W = Math.round(Math.min((R - L) * (tch ? .98 : .86), 660)), cy = tch ? top0 + H / 2 : Math.max(top0 + H / 2, ch * .45), y0 = cy - H / 2, x0 = L + (R - L - W) / 2 + (1 - e) * cw * .6 - out * cw * .25;
-  x.save(); x.fillStyle = `rgba(10,8,18,${.38 * e * A})`; x.fillRect(0, 0, cw, ch); x.globalAlpha = A;
-  /* 카드 바탕 + 장 빛깔 띠 */
-  x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 18; x.fillStyle = 'rgba(22,16,30,.94)'; rr(x0, y0, W, H, 14); x.fill(); x.restore();
-  const gg = x.createLinearGradient(x0, 0, x0 + W, 0); gg.addColorStop(0, C.col + '55'); gg.addColorStop(.55, C.col + '10'); gg.addColorStop(1, C.col + '00'); x.fillStyle = gg; rr(x0, y0, W, H, 14); x.fill();
-  x.strokeStyle = C.col; x.lineWidth = 2.5; rr(x0, y0, W, H, 14); x.stroke();
-  /* 얼굴: 컷인 그림에서 얼굴 둘레를 넉넉히 잘라 둥근 네모 안에 */
-  const pd = 10, ps = H - pd * 2, px = x0 + pd, py = y0 + pd, fi = ciImg(C.k);
-  x.save(); rr(px, py, ps, ps, 10); x.fillStyle = 'rgba(0,0,0,.35)'; x.fill(); x.clip();
-  if (fi) { const f = ciFace(fi, C.k), W0 = fi.naturalWidth, H0 = fi.naturalHeight, sz = Math.min(W0, H0, f[2] * 1.7), cx0 = f[0] + f[2] / 2, cy0 = f[1] + f[2] / 2, sx = clamp(cx0 - sz / 2, 0, W0 - sz), sy = clamp(cy0 - sz / 2, 0, H0 - sz), zz = 1 + .04 * t; x.drawImage(fi, sx, sy, sz, sz, px - ps * (zz - 1) / 2, py - ps * (zz - 1) / 2, ps * zz, ps * zz); }
-  else if (C.m && IM[C.m.D.spr] && MC[C.m.D.spr]) { const c = MC[C.m.D.spr], sc = ps * .9 / c[1]; x.drawImage(IM[C.m.D.spr], 7 * c[0], 2 * c[1], c[0], c[1], px + ps / 2 - c[2] * sc, py + ps * .95 - c[3] * sc, c[0] * sc, c[1] * sc); }
-  x.restore(); x.strokeStyle = C.col; x.lineWidth = 2; rr(px, py, ps, ps, 10); x.stroke();
-  /* 글씨: 별명(작게, 장 빛깔) · 이름(크게) · 대사(따옴표, 두 줄까지) · 넘기기 안내 */
-  const tx = px + ps + 16 * s, tw = x0 + W - tx - 16 * s, fN = Math.round(clamp(H * .2, 22, 36)), fS = Math.round(fN * .46), fL = Math.round(clamp(fN * .5, 13, 17));
-  x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
-  let yy = y0 + H * .2 + fS * .4; x.font = `800 ${fS}px system-ui`; x.fillStyle = C.col; x.fillText(C.sub, tx, yy);
-  yy += fN * 1.05; x.font = `900 ${fN}px system-ui`; while (fN > 16 && x.measureText(C.title).width > tw) { x.font = `900 ${Math.round(fN * .9)}px system-ui`; break; }
-  x.lineWidth = 5; x.strokeStyle = 'rgba(10,6,14,.95)'; x.strokeText(C.title, tx, yy); x.fillStyle = '#fff4e6'; x.fillText(C.title, tx, yy);
-  yy += 8; x.fillStyle = C.col; x.fillRect(tx, yy, Math.min(tw, 60 * s), 2.5); yy += fL * 1.45;
-  x.font = `italic 700 ${fL}px system-ui`; x.fillStyle = '#efe6ff'; for (const ln of biWrap(`“${C.line}”`, tw, 2)) { x.fillText(ln, tx, yy); yy += fL * 1.32; }
-  x.font = `700 ${Math.round(fL * .78)}px system-ui`; x.textAlign = 'right'; x.fillStyle = '#b8acc8'; x.fillText(TOUCH.on ? '톡 눌러 넘기기' : '클릭·아무 키로 넘기기', x0 + W - 12, y0 + H - 9);
-  x.restore(); if (t < .08) { x.fillStyle = `rgba(255,255,255,${(1 - t / .08) * .35})`; x.fillRect(0, 0, cw, ch); } x.textBaseline = 'alphabetic'; x.textAlign = 'center'; }
+/* 글씨 자리(위쪽 보스 체력 띠 아래 ~ 대사 끝). biCam이 보스 머리를 이 아래에 둔다 */
+function biBox(cw, ch) { const s = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), tch = TOUCH.on, top0 = 8 + (tch ? 40 : 32) * s + 6 + 30 + 10, L = tch ? 12 : 0, R = tch ? cw - 175 : cw;
+  const fN = Math.round(clamp(ch * (tch ? .074 : .062), 22, 40)), fS = Math.round(fN * .5), fL = Math.round(clamp(fN * .5, 13, 18)); return { s, top0, L, R, fN, fS, fL, bot: top0 + fS + fN * 1.15 + 10 + fL * 2.7 }; }
+function drawBossCard(cw, ch) { const C = G.ci, t = C.t, m = C.m, inn = clamp(t / .3, 0, 1), out = clamp((t - (C.dur - .3)) / .3, 0, 1), e = 1 - Math.pow(1 - inn, 3), A = 1 - out, B = biBox(cw, ch);
+  x.save();
+  /* 1) 세상 위 어둠: 가장자리만 살짝(보스·땅은 그대로 보이게) + 위쪽 글씨 뒤 옅은 그늘(창이 아니라 그라데이션) */
+  const vg = x.createRadialGradient(cw / 2, ch * .6, Math.min(cw, ch) * .3, cw / 2, ch * .6, Math.hypot(cw, ch) * .62); vg.addColorStop(0, 'rgba(12,8,22,0)'); vg.addColorStop(1, `rgba(12,8,22,${.42 * e * A})`); x.fillStyle = vg; x.fillRect(0, 0, cw, ch);
+  const tg = x.createLinearGradient(0, B.top0 - 16, 0, B.bot + 26); tg.addColorStop(0, 'rgba(12,8,22,0)'); tg.addColorStop(.18, `rgba(12,8,22,${.42 * e * A})`); tg.addColorStop(.7, `rgba(12,8,22,${.28 * e * A})`); tg.addColorStop(1, 'rgba(12,8,22,0)'); x.fillStyle = tg; x.fillRect(0, B.top0 - 16, cw, B.bot - B.top0 + 42); /* 가장자리 없는 그늘(네모 창처럼 보이지 않게) */
+  /* 2) 보스 발밑 빛 + 포효 고리(세상 좌표에 붙음) */
+  if (m && !m.dead) { const V = view(), [bx, by] = iso(m.x, m.y), sx = V.ox + bx * V.Z, sy = V.oy + by * V.Z, Z = V.Z;
+    const gl = x.createRadialGradient(sx, sy, 4, sx, sy, 120 * Z); gl.addColorStop(0, C.col + '88'); gl.addColorStop(1, C.col + '00'); x.globalAlpha = A; x.fillStyle = gl; x.save(); x.translate(sx, sy); x.scale(1, .5); x.beginPath(); x.arc(0, 0, 120 * Z, 0, TAU); x.fill(); x.restore();
+    for (let i = 0; i < 3; i++) { const k = (t - .42) * 1.5 - i * .22; if (k <= 0 || k >= 1) continue; x.globalAlpha = (1 - k) * .85 * A; x.strokeStyle = i ? '#ffffff' : C.col; x.lineWidth = (5 - i) * (1 - k) + 1.2; x.beginPath(); x.ellipse(sx, sy, (40 + k * 190) * Z, (20 + k * 95) * Z, 0, 0, TAU); x.stroke(); }
+    if (t > .42 && t < .9) { const k = (t - .42) / .48; x.globalAlpha = (1 - k) * .7 * A; x.strokeStyle = '#ffffff'; x.lineWidth = 2; const c0 = MC[m.D.spr], hh = c0 ? c0[3] * .5 * (BSC[m.D.spr] || 1.3) * Z * .55 : 60 * Z;
+      for (let j = 0; j < 10; j++) { const a = j / 10 * TAU + .3, r0 = (30 + k * 30) * Z, r1 = (54 + k * 70) * Z; x.beginPath(); x.moveTo(sx + Math.cos(a) * r0, sy - hh + Math.sin(a) * r0 * .7); x.lineTo(sx + Math.cos(a) * r1, sy - hh + Math.sin(a) * r1 * .7); x.stroke(); } }
+    x.globalAlpha = 1; }
+  /* 3) 글씨: 별명(장 빛깔) · 이름(크게, 살짝 커졌다 자리 잡음) · 대사 · 넘기기 안내. 모두 테두리 글씨, 창 없음 */
+  const cx = (B.L + B.R) / 2, tw = Math.min(B.R - B.L - 24, 640); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
+  const ink = (s2, yy, font, fill, lw) => { x.font = font; x.lineWidth = lw; x.strokeStyle = 'rgba(10,6,16,.92)'; x.strokeText(s2, cx, yy); x.fillStyle = fill; x.fillText(s2, cx, yy); };
+  let yy = B.top0 + B.fS; x.globalAlpha = e * A; ink(C.sub, yy - (1 - e) * 10, `800 ${B.fS}px system-ui`, C.col, 4);
+  yy += B.fN * 1.08; { const k2 = clamp((t - .12) / .3, 0, 1), sc = 1 + (1 - k2) * .35; x.globalAlpha = k2 * A; x.font = `900 ${B.fN}px system-ui`; let f = B.fN; while (f > 16 && x.measureText(C.title).width > tw) { f = Math.round(f * .9); x.font = `900 ${f}px system-ui`; }
+    x.save(); x.translate(cx, yy - f * .35); x.scale(sc, sc); x.translate(-cx, -(yy - f * .35)); ink(C.title, yy, `900 ${f}px system-ui`, '#fff6e8', 6); x.restore(); }
+  yy += 8; x.globalAlpha = e * A; x.fillStyle = C.col; const lw2 = Math.min(tw, 90 * B.s) * e; x.fillRect(cx - lw2 / 2, yy, lw2, 2.5); yy += B.fL * 1.35;
+  { const k3 = clamp((t - .35) / .3, 0, 1); x.globalAlpha = k3 * A; x.font = `italic 700 ${B.fL}px system-ui`; for (const ln of biWrap(`“${C.line}”`, tw, 2)) { ink(ln, yy, `italic 700 ${B.fL}px system-ui`, '#f2ecff', 4); yy += B.fL * 1.3; } }
+  x.globalAlpha = clamp((t - .6) / .3, 0, 1) * A * .9; ink(TOUCH.on ? '톡 눌러 넘기기' : '클릭·아무 키로 넘기기', yy + 2, `700 ${Math.round(B.fL * .74)}px system-ui`, '#d8cce8', 3);
+  x.restore(); x.textBaseline = 'alphabetic'; x.textAlign = 'center'; }

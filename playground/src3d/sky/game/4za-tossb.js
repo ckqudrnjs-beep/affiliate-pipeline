@@ -40,7 +40,10 @@ function tdTrack() { const P = G.P, T = P.flags.td; if (!T || T.day !== kstDay()
 // 12/7 r5 '날린 뒤 오늘 몇 위인지': 오늘 순위(상위 30)를 3분에 한 번만 받아 두고, 오늘 최고가 오르면 '오늘 N위 · 다음까지 +m'
 const TDR = { at: 0, day: '', v: null };
 function tdrLoad() { if (Date.now() - TDR.at < 180e3 || location.protocol === 'file:') return; TDR.at = Date.now();
-  fetch('/api/skyrank?k=td&d=0&lang=all').then(r => r.json()).then(j => { TDR.v = (j.list || []).map(r => +r.v || 0).sort((a, b) => b - a); TDR.day = kstDay(); }).catch(() => {}); }
+  fetch('/api/skyrank?k=td&d=0&lang=all').then(r => r.json()).then(j => { const L = (j.list || []).filter(r => +r.v > 0); TDR.v = L.map(r => +r.v || 0).sort((a, b) => b - a); TDR.top = L.reduce((t, r) => !t || +r.v > t.v ? { v: +r.v, nick: String(r.nick || '').slice(0, 10) } : t, null); TDR.day = kstDay(); }).catch(() => {}); }
+/* r16: 거리 막대에 오늘 1위 깃발(이름) · 큰 장면 '오늘 N위' */
+const tdrTop = () => TDR.top && TDR.top.nick && TDR.day === kstDay() ? TDR.top : null;
+function tdrRank(d) { const L = TDR.v; if (!L || TDR.day !== kstDay()) return 0; const n = L.filter(v => v > d).length + 1; return L.length >= 30 && n > L.length ? 0 : n; }
 function tdrHint(b) { const L = TDR.v; if (!L || TDR.day !== kstDay()) return ''; const up = L.filter(v => v > b);
   if (!up.length) return `오늘 1위 · ${b}m`; if (L.length >= 30 && up.length >= L.length) return `오늘 순위까지 +${L[L.length - 1] - b + 1}m`;
   return `오늘 ${up.length + 1}위 · 다음까지 +${up[up.length - 1] - b + 1}m`; }
