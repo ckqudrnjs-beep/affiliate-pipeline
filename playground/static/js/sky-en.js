@@ -764,7 +764,7 @@ function hitMob(m, dmg, crit, o) { G.fightT = G.t;
   if (!o.tick) { const n = crit ? 18 : 10, dx = m.x - (o.fx ?? G.P.x), dy = m.y - (o.fy ?? G.P.y), dl = hyp(dx, dy) || 1;
     for (let i = 0; i < n; i++) { const a = Math.atan2(dy, dx) + rnd(-1.2, 1.2), sp = rnd(2.5, crit ? 8 : 5.5); G.parts.push({ k: 'spark', x: hx, y: hy, z: hz + rnd(-6, 6), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, vz: rnd(40, 220), t: 0, life: rnd(.18, .38), c: i % 3 ? col : '#ffffff', s: crit ? 3.2 : 2.4 }); }
     G.fx.push({ k: 'hit', x: hx, y: hy, z: hz, t: 0, life: crit ? .32 : .2, c: crit ? '#ffd166' : col, big: crit });
-    G.hitstop = Math.max(G.hitstop, crit ? .085 : .045); G.shake = Math.max(G.shake, crit ? 5.5 : 2.4); }
+    G.hitstop = Math.max(G.hitstop, crit ? .085 : o.bas ? .065 : .045); G.shake = Math.max(G.shake, crit ? 5.5 : o.bas ? 3.4 : 2.4); }
   hitSfx(crit, m);
   if (m.hp <= 0) { if (m.tossT > G.t && !m.D.fly) { m.fl = 1; m.an = 'hurt'; killMob(m, true); } else killMob(m); } // 날려 보내는 중 쓰러지면 그대로 섬 밖으로
 }
@@ -937,7 +937,7 @@ function resolveBasic(m) {
   if (C.melee) {
     if (!m || m.dead || hyp(m.x - P.x, m.y - P.y) > C.range + m.r + .3) m = mobsIn(o => { const rx = o.x - P.x, ry = o.y - P.y, d = hyp(rx, ry); return d < C.range + o.r + .2 && (rx * ax + ry * ay) / (d || 1) > .45; }).sort((p, q) => hyp(p.x - P.x, p.y - P.y) - hyp(q.x - P.x, q.y - P.y))[0];
     basicFx(P, ax, ay, m); funObjHit(P.x + ax * C.range * .6, P.y + ay * C.range * .6, C.range * .55);
-    if (m) { const [d, c] = rollDmg(P, m, F.mult); hitMob(m, d, c, { kb: 1.4 }); funExec(m); if (P.cls === 'ringer') G.fx.push({ k: 'bellw', x: m.x, y: m.y, r: .9, t: 0, life: .3, c: '#e8d0ff' }); } else sfx('dodge');
+    if (m) { const [d, c] = rollDmg(P, m, F.mult); move(P, ax * .14, ay * .14); /* 12/7 일반 공격 타격감: 한 발 내딛기 + 조금 더 긴 멈춤 */ hitMob(m, d, c, { kb: 1.4, bas: 1 }); funExec(m); if (P.cls === 'ringer') G.fx.push({ k: 'bellw', x: m.x, y: m.y, r: .9, t: 0, life: .3, c: '#e8d0ff' }); } else sfx('dodge');
   } else if (P.cls === 'trapper') { muzzleFx(P, ax, ay); G.proj.push({ k: 'arrow', x: P.x + ax * .4, y: P.y + ay * .4, vx: ax * 15, vy: ay * 15, life: .55, mult: F.mult, hit: new Set(), basic: 1 }); sfx('shoot'); }
   else { muzzleFx(P, ax, ay); G.proj.push({ k: 'wind', x: P.x + ax * .4, y: P.y + ay * .4, vx: ax * 10, vy: ay * 10, life: .8, mult: .95 * F.mult, hit: new Set(), basic: 1 }); sfx('shoot'); }
 }
@@ -999,7 +999,6 @@ function playerMove(dt) {
   if (P.dash) { const D = P.dash; D.t -= dt; move(P, D.vx * dt, D.vy * dt); for (const m of mobsIn(m => hyp(m.x - P.x, m.y - P.y) < m.r + .6 && !D.hit.has(m))) { D.hit.add(m); const [d, c] = rollDmg(P, m, D.mult); hitMob(m, d, c, { kb: 5 }); } if (D.t <= 0) P.dash = null; return; }
   if (P.dodge > 0) { P.dodge -= dt; move(P, P.dvx * dt, P.dvy * dt); return; }
   let [ix, iy] = inputVec(); const busy = P.an === 'atk' || P.an === 'cast' ? P.at < (P.atkDur || .35) : false;
-  if (P.buf.spin) busy;
   if (ix || iy) { P.path = null; P.tgt = null; P.goal = null; }
   // 클릭 이동/공격
   if (!ix && !iy && P.tgt) { if (P.tgt.dead) P.tgt = null; else { const d = hyp(P.tgt.x - P.x, P.tgt.y - P.y), C = CLASSES[P.cls]; if (d > (C.melee ? C.range + P.tgt.r : 6.5)) { ix = (P.tgt.x - P.x) / d; iy = (P.tgt.y - P.y) / d; } else if (!busy) basicAttack(); } }
@@ -1008,10 +1007,12 @@ function playerMove(dt) {
     else basicAttack(); }
   // 누른 곳에 사람·표지·다리가 있으면 가까이 가서 말 걸기/쓰기
   if (P.goal) { const g = P.goal, d = hyp(g.x - P.x, g.y - P.y); if (d < (g.r || 1.4)) { P.goal = null; P.path = null; if (g.k === 'npc') talk(g.id); else if (g.k === 'wp') openPanel('travel'); else if (g.k === 'bridge') interact(); } else if (!P.path) P.goal = null; }
-  if ((ix || iy) && !busy) {
+  /* 12/7 BK '일반공격 타격감이 없다': 위에서 방금 휘두른 동작이 같은 프레임에 '서 있기'로 덮여 휘두르는 모습이 안 보였다 → 바쁨을 다시 잰다 */
+  const busy2 = P.an === 'atk' || P.an === 'cast' ? P.at < (P.atkDur || .35) : false;
+  if ((ix || iy) && !busy2) {
     const sp = P.move * (P.hurt ? .7 : 1) * heavyMul(P) * dt; const ok = move(P, ix * sp, iy * sp); if (!ok && P.path) P.path = null;
     P.dir = w2dir(ix, iy); P.aim = null; if (P.an !== 'run') { P.an = 'run'; } P.runT = (P.runT || 0) + dt * P.move * heavyMul(P) / 3.6;
-  } else if (!busy && P.an !== 'idle') { P.an = 'idle'; P.at = 0; }
+  } else if (!busy2 && P.an !== 'idle') { P.an = 'idle'; P.at = 0; }
 }
 function doDodge() {
   const P = G.P; if (P.dcd > 0 || P.dead || P.dodge > 0) return; let [ix, iy] = inputVec(); if (!ix && !iy) [ix, iy] = dirW(P.dir);
@@ -1089,7 +1090,7 @@ function projUpdate(p, dt) {
   const P = G.P;
   if (p.k !== 'twister' && funObjHit(p.x, p.y, .3) && p.basic && !p.pierce) { p.life = 0; return; }
   if (p.k === 'twister') { p.tick -= dt; for (const m of mobsIn(m => hyp(m.x - p.x, m.y - p.y) < p.r + m.r)) { if (!m.D.big) move(m, (p.x - m.x) * dt * 2.5, (p.y - m.y) * dt * 2.5); } if (p.tick <= 0) { p.tick = .3; for (const m of mobsIn(m => hyp(m.x - p.x, m.y - p.y) < p.r * .8 + m.r)) { const [d, c] = pHit(p, m, rollDmg(P, m, p.mult)); hitMob(m, d, c); } } return; }
-  for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (hyp(m.x - p.x, m.y - p.y) < m.r + .25) { p.hit.add(m); const [d, c] = pHit(p, m, rollDmg(P, m, p.mult)); TOSS_FIN = p.fin ? 1 : 0; hitMob(m, d, c, { kb: p.kb || (p.k === 'wind' ? 1.5 : 0), fx: p.x - p.vx, fy: p.y - p.vy, col: p.k === 'arrow' ? '#f0e0b0' : undefined }); TOSS_FIN = 0; if (p.basic) funExec(m); G.fx.push({ k: 'pop', x: p.x, y: p.y, t: 0, life: .25, c: p.k === 'bolt' ? '#fff3a0' : p.k === 'arrow' ? '#f0e0b0' : '#dff4ff' }); if (!p.pierce) { p.life = 0; break; } } }
+  for (const m of G.mobs) { if (m.dead || p.hit.has(m)) continue; if (hyp(m.x - p.x, m.y - p.y) < m.r + .25) { p.hit.add(m); const [d, c] = pHit(p, m, rollDmg(P, m, p.mult)); TOSS_FIN = p.fin ? 1 : 0; hitMob(m, d, c, { kb: p.kb || (p.k === 'wind' ? 1.5 : 0), fx: p.x - p.vx, fy: p.y - p.vy, col: p.k === 'arrow' ? '#f0e0b0' : undefined, bas: p.basic }); TOSS_FIN = 0; if (p.basic) funExec(m); G.fx.push({ k: 'pop', x: p.x, y: p.y, t: 0, life: .25, c: p.k === 'bolt' ? '#fff3a0' : p.k === 'arrow' ? '#f0e0b0' : '#dff4ff' }); if (!p.pierce) { p.life = 0; break; } } }
 }
 function areaUpdate(a, dt) {
   if (a.k === 'delay') { a.t += dt; if (a.t >= 0 && !a.done) { a.done = 1; const o = SKNOW; SKNOW = a.sk || null; try { a.fn(); } finally { SKNOW = o; } } return; }
@@ -2958,19 +2959,29 @@ const ambDeg = (M, i) => M.r + M.sc[((i % M.sc.length) + M.sc.length) % M.sc.len
 let TRK = null; // { ch, el, g, ok }
 function trkStop() { const c = A.ctx, T = TRK; TRK = null; if (!T) return; try { T.g.gain.setTargetAtTime(0, c.currentTime, .8); } catch (e) {} setTimeout(() => { try { T.el.pause(); T.g.disconnect(); } catch (e) {} }, 3500); }
 function trkTick(want) { const c = A.ctx; if (!want || OPT.mt === 'syn') { if (TRK) trkStop(); return false; } if (TRK && TRK.ch !== want) trkStop();
-  if (!TRK) { const el = new Audio('/img/skymus/' + (want === 'b' ? 'boss' : 'ch' + want) + '.mp3?v=1'); /* 'b' = 보스전 곡(12/7 r7) */ el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto'; const T = TRK = { ch: want, el, g: c.createGain(), ok: 0 };
+  if (!TRK) { const el = new Audio('/img/skymus/' + want + '.mp3?v=2'); /* want = 곡 이름(trkWant) */ el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto'; const T = TRK = { ch: want, el, g: c.createGain(), ok: 0 };
     T.g.gain.value = 0; try { c.createMediaElementSource(el).connect(T.g); T.g.connect(A.mus || A.master); } catch (e) { T.bad = 1; }
-    el.addEventListener('playing', () => { T.ok = 1; T.g.gain.setTargetAtTime(.9, c.currentTime, 1.5); }); el.addEventListener('error', () => { T.bad = 1; });
+    el.addEventListener('playing', () => { T.ok = 1; T.g.gain.setTargetAtTime(.8, c.currentTime, 1.5); }); el.addEventListener('error', () => { T.bad = 1; });
     const pl = el.play(); if (pl && pl.catch) pl.catch(() => { T.retry = 1; }); }
   if (TRK.retry && c.state === 'running') { TRK.retry = 0; const pl = TRK.el.play(); if (pl && pl.catch) pl.catch(() => { TRK.retry = 1; }); }
   return TRK.ok && !TRK.bad; }
-function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 : ambCh(); const rec = trkTick(want && OPT.mt !== 'syn' && G && G.t - (G.bossNear == null ? -99 : G.bossNear) < 4 ? 'b' : want); // 보스와 싸우는 동안(4초 여유) 보스 곡
+/* 12/7 BK 'BGM이 너무 크고 어울리지 않아, 장마다·장소마다 바뀌어야': 곡을 장소로 고른다.
+   보스와 싸우는 중 boss · 어둠 굴 hollow · 바람탑 tower · 마을 town1~3(장마다 돌려 씀) · 들판 ch1~7. 마을 경계에서 왔다 갔다 하지 않게 2초 버틴 뒤 바꾼다. */
+const TOWN_OF = [0, 1, 2, 3, 1, 2, 3, 1];
+function trkWant() { if (!G || !G.Wd || !G.P) return 0; const P = G.P, ch = G.Wd.ch, R = P.roam; let k;
+  if (G.t - (G.bossNear == null ? -99 : G.bossNear) < 4) k = 'boss';
+  else if (ch === 8 && dgOn()) k = 'hollow'; else if (ch === 8 && R && R.tw) k = 'tower';
+  else { const c = ch === 8 ? (R && R.from >= 1 && R.from <= 7 ? R.from : R && R.src || 7) : ch; if (!(c >= 1 && c <= 7)) return 0; k = inTown() ? 'town' + TOWN_OF[c] : 'ch' + c; }
+  if (k === 'boss' || !G.trkK) { G.trkK = k; G.trkN = null; return k; }
+  if (k !== G.trkK) { if (G.trkN !== k) { G.trkN = k; G.trkNT = G.t; } else if (G.t - G.trkNT > 2) { G.trkK = k; G.trkN = null; } } else G.trkN = null;
+  return G.trkK; }
+function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 : ambCh(); const rec = trkTick(!A.muted && OPT.mt !== 'syn' ? trkWant() : 0);
   if (AMBS && AMBS.ch !== want) ambStop(); if (!AMBS && want) ambStart(want); if (!AMBS) return;
   const S = AMBS, M = S.M, P = G.P; // 싸움 층(12/6 4차 평가 '싸워도 음악이 그대로'): 쫓기면 북·빠르기, 보스면 더 빠르고 낮은 울림
   if (!S.ck || G.t - S.ck > .5) { S.ck = G.t; S.boss = G.mobs.some(m => m.D.boss && !m.dead && m.st !== 'idle' && hyp(m.x - P.x, m.y - P.y) < 14); S.fight = S.boss || G.t - (G.fightT || -99) < 5 || G.mobs.some(m => !m.dead && m.st === 'chase' && hyp(m.x - P.x, m.y - P.y) < 8);
     S.beat = 60 / (M.bpm * (S.boss ? 1.3 : S.fight ? 1.18 : 1)); S.lp.frequency.setTargetAtTime(S.boss ? 2600 : S.fight ? 2000 : 1400, c.currentTime, .8); }
   while (S.nx < c.currentTime + .25) { const t = S.nx, b = S.step % 8, root = M.pr[S.bar % M.pr.length];
-    if (S.fight) { if (b % 2 === 0) ambKick(t, S.boss ? .16 : .11); else ambHat(t, S.boss ? .05 : .035); if (S.boss) ambNote(MIDI(ambDeg(M, root) - 24), S.beat * .9, 'sawtooth', .025, t, 0); }
+    if (S.fight && !rec) { if (b % 2 === 0) ambKick(t, S.boss ? .16 : .11); else ambHat(t, S.boss ? .05 : .035); if (S.boss) ambNote(MIDI(ambDeg(M, root) - 24), S.beat * .9, 'sawtooth', .025, t, 0); }
     if (rec) { S.step++; if (S.step % 8 === 0) S.bar++; S.nx += S.beat; continue; }
     if (b === 0) { for (const k of [0, 2, 4]) ambNote(MIDI(ambDeg(M, root + k) - 12), S.beat * 8.4, M.pad, k ? .022 : .03, t, .25); ambNote(MIDI(ambDeg(M, root) - 24), S.beat * 8, 'sine', .05, t, 0); }
     // 가락: 박자마다 40% 확률, 화음 음 둘레를 걷듯이
@@ -3132,7 +3143,7 @@ function twPrize(f, lv, put) { const P = G.P; if (f % 5 === 0) put(goods('rn_spi
 
 // 설정 창(12/6 스팀 기준 평가 '설정 메뉴·조작·화면 미통과'): 음량 셋(전체·음악·효과음), 화면 크기(UI), 그래픽 품질, 전체 화면, WASD 이동, 키 바꾸기.
 // 설정은 이 기기에만 저장(localStorage 'sky_opt'). 휴대폰·PC 같은 창, 한국어·영어 같은 내용.
-const OPT_DEF = { vol: 80, mus: 70, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {}, mt: 'rec', fps: 0 };
+const OPT_DEF = { vol: 80, mus: 55, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {}, mt: 'rec', fps: 0 };
 const OPT = Object.assign({}, OPT_DEF);
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('sky_opt') || '{}')); } catch (e) {}
 // 바꿀 수 있는 창 열기 키(기본값). WASD 이동을 켜면 기술 창 기본 키는 S 대신 T.
@@ -3166,7 +3177,7 @@ function optAct(a) {
   else if (a === 'imp') { saveImport(); return; }
   optSave(); optApply(); render(); }
 // 키 바꾸기: 다른 키보다 먼저 받는다(capture). 이미 쓰는 키는 서로 바꿔요.
-const OPT_NO = /^(Escape|Space|Digit[1-4]|KeyQ|KeyR|KeyF|KeyE|Tab|Arrow)/;
+const OPT_NO = /^(Escape|Space|Digit[1-4]|KeyQ|KeyR|KeyF|KeyE|KeyZ|Tab|Arrow)/;
 function optInit() {
   addEventListener('keydown', e => { if (!OPT_WAIT || PANEL !== 'opt') return; e.preventDefault(); e.stopImmediatePropagation(); const c = e.code;
     if (c !== 'Escape' && !OPT_NO.test(c) && !(OPT.wasd && /^Key[WASD]$/.test(c))) { const old = optKeyOf(OPT_WAIT), other = OPT_ACT.find(q => q[0] !== OPT_WAIT && optKeyOf(q[0]) === c); if (other) OPT.keys[other[0]] = old; OPT.keys[OPT_WAIT] = c; }
@@ -4030,7 +4041,7 @@ function hud() {
     const n = 4, tw = n * bsz + (n - 1) * gap, X0 = cw / 2 - tw / 2, Y0 = ch - bsz - 12;
     P.slots.forEach((id, i) => skillBtn(i, id, X0 + i * (bsz + gap), Y0, bsz, String(i + 1)));
     btn('pot', X0 - gap * 2 - bsz, Y0, bsz, 'Q', 'Tea ' + count('pot')); btn('wpot', X0 + tw + gap * 2, Y0, bsz, 'R', 'Candy ' + count('wpot')); btn('dodge', X0 + tw + gap * 3 + bsz, Y0, bsz, '␣', 'Sail');
-    x.font = `600 ${9 * s}px system-ui`; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.75)'; x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 2.5; const hint = 'Left-click to move · Right-click to attack'; x.strokeText(hint, cw / 2, Y0 - 6); x.fillText(hint, cw / 2, Y0 - 6);
+    x.font = `600 ${9 * s}px system-ui`; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.75)'; x.strokeStyle = 'rgba(0,0,0,.5)'; x.lineWidth = 2.5; const hint = 'Left-click to move · Right-click (or Z) to attack'; x.strokeText(hint, cw / 2, Y0 - 6); x.fillText(hint, cw / 2, Y0 - 6);
   }
   // 메뉴 버튼(위 오른쪽, 지도 왼쪽)
   const mb = (touch ? 40 : 32) * s, mw = mb * (touch ? 1.35 : 1.6), my = 8, MN = [['inv', 'Bag', 'I'], ['char', 'Character', 'C'], ['skill', 'Skills', 'S'], ['map', 'Map', 'M'], ['menu', '≡', '']], mx = cw - SAFE_R() - 10 - 112 * s - 8 - (mw + 4) * 4 - mb - 4;
@@ -4676,7 +4687,7 @@ function layout() {
   TOUCH.on = matchMedia('(pointer:coarse)').matches || DEBUG && /touch/.test(location.hash);
   if (!TILES || TILES.S !== Z * dpr) TILES = bakeTiles(Z * dpr);
 }
-const KM = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd' };
+const KM = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyZ: 'atk' }; /* 12/7: Z 누르고 있으면 가까운 적 공격 */
 function inputVec() {
   let sx = 0, sy = 0; if (KEYS.l) sx--; if (KEYS.r) sx++; if (KEYS.u) sy--; if (KEYS.d) sy++;
   if (TOUCH.pad && (TOUCH.pad.dx || TOUCH.pad.dy)) { sx = TOUCH.pad.dx; sy = TOUCH.pad.dy; if (hyp(sx, sy) < .25) return [0, 0]; }
@@ -4684,7 +4695,7 @@ function inputVec() {
   if (!sx && !sy) return [0, 0]; // 마우스 이동은 P.path 로(누르고 있으면 계속 갱신)
   return scr2w(sx, sy);
 }
-const inputHeld = k => !!TOUCH.held[k] || (k === 'atk' && MOUSE.atk);
+const inputHeld = k => !!TOUCH.held[k] || (k === 'atk' && (MOUSE.atk || KEYS.atk));
 const MOUSE = { x: 0, y: 0, down: 0, atk: 0 };
 function mouseWorld() { const V = view(); return unIso((MOUSE.x - V.ox) / V.Z, (MOUSE.y - V.oy) / V.Z); }
 function hitBtn(px, py) { for (const b of BTN) if (px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h) return b; return null; }
@@ -4729,17 +4740,17 @@ function input() {
       if (px < lay.cw * .45) { TOUCH.pad = { id: e.pointerId, x0: px, y0: py, dx: 0, dy: 0 }; } else clickWorld(px, py); return; }
     if (b) { press(b.k, 1); return; }
     MOUSE.x = px; MOUSE.y = py; MOUSE.in = 1;
-    if (e.button === 2) { MOUSE.atk = 1; return; }
+    if (e.button === 2 || e.button === 0 && e.shiftKey) { MOUSE.atk = 1; return; } /* Shift+왼쪽 클릭 = 제자리 공격 */
     if (e.button === 0) { MOUSE.down = 1; clickWorld(px, py); }
   });
   addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
     if (TOUCH.pad && e.pointerId === TOUCH.pad.id) { const dx = px - TOUCH.pad.x0, dy = py - TOUCH.pad.y0, d = hyp(dx, dy), m = Math.min(1, d / 44); TOUCH.pad.dx = d ? dx / d * m : 0; TOUCH.pad.dy = d ? dy / d * m : 0; return; }
     if (e.pointerType !== 'mouse') return;
-    MOUSE.x = px; MOUSE.y = py; MOUSE.in = 1; MOUSE.down = e.buttons & 1 ? MOUSE.down : 0; MOUSE.atk = e.buttons & 2 ? 1 : 0;
+    MOUSE.x = px; MOUSE.y = py; MOUSE.in = 1; MOUSE.down = e.buttons & 1 ? MOUSE.down : 0; MOUSE.atk = e.buttons & 2 || e.buttons & 1 && e.shiftKey && MOUSE.atk ? 1 : 0;
     if (MOUSE.down && G && !PANEL) { const P = G.P; if (!P.goal) { const [wx, wy] = mouseWorld(); P.path = [wx, wy]; P.tgt = null; } } });
   setInterval(() => { if (MOUSE.down && G && !PANEL && !G.P.goal && !TOUCH.on) { const [wx, wy] = mouseWorld(); G.P.path = [wx, wy]; } }, 120); // 누른 채 가만히 있어도 계속 따라감
   const up = e => { if (TOUCH.pad && e.pointerId === TOUCH.pad.id) TOUCH.pad = null; if (TOUCH.ids && TOUCH.ids[e.pointerId]) { press(TOUCH.ids[e.pointerId], 0); delete TOUCH.ids[e.pointerId]; }
-    if (e.pointerType === 'mouse') { MOUSE.down = e.buttons & 1 ? MOUSE.down : 0; MOUSE.atk = e.buttons & 2 ? 1 : 0; } };
+    if (e.pointerType === 'mouse') { MOUSE.down = e.buttons & 1 ? MOUSE.down : 0; MOUSE.atk = e.buttons & 2 || e.buttons & 1 && e.shiftKey && MOUSE.atk ? 1 : 0; } };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
   addEventListener('blur', () => { MOUSE.down = 0; MOUSE.atk = 0; for (const k in KEYS) KEYS[k] = 0; });
 }
@@ -5133,7 +5144,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, mkUniq, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, skLv, itemCard: (it) => itemCard(it, G.P) };
+    if (DEBUG) window.__sky = { open, G: () => G, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, mkUniq, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, mouse: () => MOUSE, touch: () => TOUCH, trkWant, btns: () => BTN.map(b => ({ k: b.k, x: b.x, y: b.y, w: b.w, h: b.h })), w2s(wx, wy) { const V = view(), [a, b2] = iso(wx, wy); return [a * V.Z + V.ox, b2 * V.Z + V.oy]; }, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, skLv, itemCard: (it) => itemCard(it, G.P) };
     return { open }; },
 };
 })();

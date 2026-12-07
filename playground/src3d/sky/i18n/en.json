@@ -2042,5 +2042,6 @@
 "맞으면 {}% 확률로 둘레에 충격파가 퍼져 적을 밀어내요": "When hit, {}% chance to release a shockwave that pushes enemies away",
 "번개가 가까운 적 넷에게 이어 튀어요(40% 힘)": "Lightning chains to 4 nearby enemies (40% power)",
 "바람 칼날 둘이 3초 동안 둘레를 돌아요(30% 힘)": "Two wind blades orbit you for 3s (30% power)",
-"2.5초 동안 지나간 자리에 불길이 남아요(25% 힘)": "Leaves a trail of flames for 2.5s (25% power)"
+"2.5초 동안 지나간 자리에 불길이 남아요(25% 힘)": "Leaves a trail of flames for 2.5s (25% power)",
+"왼쪽 클릭 이동 · 오른쪽 클릭(또는 Z) 공격": "Left-click to move · Right-click (or Z) to attack"
 }

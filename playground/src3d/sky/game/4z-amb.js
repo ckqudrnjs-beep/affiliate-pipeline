@@ -30,19 +30,29 @@ const ambDeg = (M, i) => M.r + M.sc[((i % M.sc.length) + M.sc.length) % M.sc.len
 let TRK = null; // { ch, el, g, ok }
 function trkStop() { const c = A.ctx, T = TRK; TRK = null; if (!T) return; try { T.g.gain.setTargetAtTime(0, c.currentTime, .8); } catch (e) {} setTimeout(() => { try { T.el.pause(); T.g.disconnect(); } catch (e) {} }, 3500); }
 function trkTick(want) { const c = A.ctx; if (!want || OPT.mt === 'syn') { if (TRK) trkStop(); return false; } if (TRK && TRK.ch !== want) trkStop();
-  if (!TRK) { const el = new Audio('/img/skymus/' + (want === 'b' ? 'boss' : 'ch' + want) + '.mp3?v=1'); /* 'b' = 보스전 곡(12/7 r7) */ el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto'; const T = TRK = { ch: want, el, g: c.createGain(), ok: 0 };
+  if (!TRK) { const el = new Audio('/img/skymus/' + want + '.mp3?v=2'); /* want = 곡 이름(trkWant) */ el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto'; const T = TRK = { ch: want, el, g: c.createGain(), ok: 0 };
     T.g.gain.value = 0; try { c.createMediaElementSource(el).connect(T.g); T.g.connect(A.mus || A.master); } catch (e) { T.bad = 1; }
-    el.addEventListener('playing', () => { T.ok = 1; T.g.gain.setTargetAtTime(.9, c.currentTime, 1.5); }); el.addEventListener('error', () => { T.bad = 1; });
+    el.addEventListener('playing', () => { T.ok = 1; T.g.gain.setTargetAtTime(.8, c.currentTime, 1.5); }); el.addEventListener('error', () => { T.bad = 1; });
     const pl = el.play(); if (pl && pl.catch) pl.catch(() => { T.retry = 1; }); }
   if (TRK.retry && c.state === 'running') { TRK.retry = 0; const pl = TRK.el.play(); if (pl && pl.catch) pl.catch(() => { TRK.retry = 1; }); }
   return TRK.ok && !TRK.bad; }
-function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 : ambCh(); const rec = trkTick(want && OPT.mt !== 'syn' && G && G.t - (G.bossNear == null ? -99 : G.bossNear) < 4 ? 'b' : want); // 보스와 싸우는 동안(4초 여유) 보스 곡
+/* 12/7 BK 'BGM이 너무 크고 어울리지 않아, 장마다·장소마다 바뀌어야': 곡을 장소로 고른다.
+   보스와 싸우는 중 boss · 어둠 굴 hollow · 바람탑 tower · 마을 town1~3(장마다 돌려 씀) · 들판 ch1~7. 마을 경계에서 왔다 갔다 하지 않게 2초 버틴 뒤 바꾼다. */
+const TOWN_OF = [0, 1, 2, 3, 1, 2, 3, 1];
+function trkWant() { if (!G || !G.Wd || !G.P) return 0; const P = G.P, ch = G.Wd.ch, R = P.roam; let k;
+  if (G.t - (G.bossNear == null ? -99 : G.bossNear) < 4) k = 'boss';
+  else if (ch === 8 && dgOn()) k = 'hollow'; else if (ch === 8 && R && R.tw) k = 'tower';
+  else { const c = ch === 8 ? (R && R.from >= 1 && R.from <= 7 ? R.from : R && R.src || 7) : ch; if (!(c >= 1 && c <= 7)) return 0; k = inTown() ? 'town' + TOWN_OF[c] : 'ch' + c; }
+  if (k === 'boss' || !G.trkK) { G.trkK = k; G.trkN = null; return k; }
+  if (k !== G.trkK) { if (G.trkN !== k) { G.trkN = k; G.trkNT = G.t; } else if (G.t - G.trkNT > 2) { G.trkK = k; G.trkN = null; } } else G.trkN = null;
+  return G.trkK; }
+function ambTick() { const c = A.ctx; if (!c) return; const want = A.muted ? 0 : ambCh(); const rec = trkTick(!A.muted && OPT.mt !== 'syn' ? trkWant() : 0);
   if (AMBS && AMBS.ch !== want) ambStop(); if (!AMBS && want) ambStart(want); if (!AMBS) return;
   const S = AMBS, M = S.M, P = G.P; // 싸움 층(12/6 4차 평가 '싸워도 음악이 그대로'): 쫓기면 북·빠르기, 보스면 더 빠르고 낮은 울림
   if (!S.ck || G.t - S.ck > .5) { S.ck = G.t; S.boss = G.mobs.some(m => m.D.boss && !m.dead && m.st !== 'idle' && hyp(m.x - P.x, m.y - P.y) < 14); S.fight = S.boss || G.t - (G.fightT || -99) < 5 || G.mobs.some(m => !m.dead && m.st === 'chase' && hyp(m.x - P.x, m.y - P.y) < 8);
     S.beat = 60 / (M.bpm * (S.boss ? 1.3 : S.fight ? 1.18 : 1)); S.lp.frequency.setTargetAtTime(S.boss ? 2600 : S.fight ? 2000 : 1400, c.currentTime, .8); }
   while (S.nx < c.currentTime + .25) { const t = S.nx, b = S.step % 8, root = M.pr[S.bar % M.pr.length];
-    if (S.fight) { if (b % 2 === 0) ambKick(t, S.boss ? .16 : .11); else ambHat(t, S.boss ? .05 : .035); if (S.boss) ambNote(MIDI(ambDeg(M, root) - 24), S.beat * .9, 'sawtooth', .025, t, 0); }
+    if (S.fight && !rec) { if (b % 2 === 0) ambKick(t, S.boss ? .16 : .11); else ambHat(t, S.boss ? .05 : .035); if (S.boss) ambNote(MIDI(ambDeg(M, root) - 24), S.beat * .9, 'sawtooth', .025, t, 0); }
     if (rec) { S.step++; if (S.step % 8 === 0) S.bar++; S.nx += S.beat; continue; }
     if (b === 0) { for (const k of [0, 2, 4]) ambNote(MIDI(ambDeg(M, root + k) - 12), S.beat * 8.4, M.pad, k ? .022 : .03, t, .25); ambNote(MIDI(ambDeg(M, root) - 24), S.beat * 8, 'sine', .05, t, 0); }
     // 가락: 박자마다 40% 확률, 화음 음 둘레를 걷듯이
