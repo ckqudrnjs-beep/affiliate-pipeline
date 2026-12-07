@@ -198,7 +198,14 @@ Every Legendary item, and 5% of Famed items, carries one **power affix that chan
 - Quick hands: each kill cuts skill cooldowns by 0.3-0.5s.
 - Double finisher: your 3-hit finisher strikes twice.
 
-**Focus (✦ “Skill” +N)**: every Legendary item picks one of your class skills, gives it +2 (+3 if it requires level 20+) and changes that skill: Cooldown -40% / always casts once more (45% power) / costs no Wind / crits always arc lightning / Damage +40%. The same item picks a different skill for each class. You need at least 1 point in that skill for it to apply. Half of all Legendaries also **change the skill's shape**: aimed skills fire two more to the sides (45% power), other skills send a wind ring around you (50% power). The item text says "changed shape".
+**Endgame-only power affixes (✦)**: these 5 never drop in the open world. They come only from **Dark Hollow depth 4+** (first item in the final chest; both items from depth 7) and the **Wind Tower gift every 10 floors from floor 20**. They are added on top of the normal power affix.
+- Leech: critical hits heal you for 3-6% of the damage dealt.
+- Frost: skill hits have an 8-15% chance to freeze enemies for 1s.
+- Blade wind: skills have a 20-35% chance to summon two wind blades that orbit you for 3s.
+- Ember: kills have a 25-40% chance to leave flames on the spot for 3s (orange glow on the ground).
+- Backlash: when hit, 15-25% chance to release a shockwave that pushes enemies away.
+
+**Focus (✦ “Skill” +N)**: every Legendary item picks one of your class skills, gives it +2 (+3 if it requires level 20+) and changes that skill: Cooldown -40% / always casts once more (45% power) / costs no Wind / crits always arc lightning / Damage +40%. The same item picks a different skill for each class. You need at least 1 point in that skill for it to apply. Half of all Legendaries also **change the skill's shape**: aimed skills fire two more to the sides (45% power) or chain lightning to 4 nearby enemies (40% power); other skills send a wind ring around you (50% power), summon two orbiting wind blades for 3s (30% power), or leave a trail of flames for 2.5s (25% power). The item text says "changed shape".
 
 ### Dream items (✸)
 Eight hand-made Legendaries that change how you play rather than your numbers. They drop **only from the last floor of Dark Hollow Depth 8+** (Depth 8 10%, 9 15%, 10 25%). The Sky Codex lists which ones you've found. Requires level 40.

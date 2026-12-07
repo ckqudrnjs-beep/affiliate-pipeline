@@ -606,3 +606,13 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 최고	Best
 날리기 오늘 ⟨0⟩m	Toss today ⟨0⟩m
 섬 끝에서 마무리하면 더 멀리 날아가요	Finish enemies at island edges to toss them farther
+깊은 굴의 선물: 끝 콘텐츠에서만 나오는 힘 옵션!	Gift of the deep hollow: a power affix found only in endgame!
+높은 탑의 선물: 끝 콘텐츠에서만 나오는 힘 옵션!	Gift of the high tower: a power affix found only in endgame!
+치명타로 준 피해의 {}%만큼 생명력을 되찾아요	Critical hits heal you for {}% of the damage dealt
+스킬에 맞은 적이 {}% 확률로 1초 얼어붙어요	Skill hits have a {}% chance to freeze enemies for 1s
+스킬을 쓰면 {}% 확률로 바람 칼날 둘이 3초 동안 둘레를 돌아요	Skills have a {}% chance to summon two wind blades that orbit you for 3s
+적을 쓰러뜨리면 {}% 확률로 그 자리에 3초 동안 불길이 남아요	Kills have a {}% chance to leave flames on the spot for 3s
+맞으면 {}% 확률로 둘레에 충격파가 퍼져 적을 밀어내요	When hit, {}% chance to release a shockwave that pushes enemies away
+번개가 가까운 적 넷에게 이어 튀어요(40% 힘)	Lightning chains to 4 nearby enemies (40% power)
+바람 칼날 둘이 3초 동안 둘레를 돌아요(30% 힘)	Two wind blades orbit you for 3s (30% power)
+2.5초 동안 지나간 자리에 불길이 남아요(25% 힘)	Leaves a trail of flames for 2.5s (25% power)

@@ -45,7 +45,7 @@ function tdrHint(b) { const L = TDR.v; if (!L || TDR.day !== kstDay()) return ''
   if (!up.length) return `오늘 1위 · ${b}m`; if (L.length >= 30 && up.length >= L.length) return `오늘 순위까지 +${L[L.length - 1] - b + 1}m`;
   return `오늘 ${up.length + 1}위 · 다음까지 +${up[up.length - 1] - b + 1}m`; }
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-function tbTick(dt) { if (!G || !G.Wd) return; if (TB.wd !== G.Wd) tbSetup();
+function tbTick(dt) { if (!G || !G.Wd) return; if (TB.wd !== G.Wd) tbSetup(); pwTick(dt);
   for (const e of TB.emb) { e.t += dt; e.tk -= dt; if (Math.random() < .5) G.parts.push({ k: 'spark', x: e.x + rnd(-.7, .7), y: e.y + rnd(-.7, .7), z: 2, vx: 0, vy: 0, vz: rnd(40, 110), t: 0, life: .5, c: pick(['#ff9a4a', '#ffd166', '#ff6a3a']), s: 2.4 });
     if (e.tk <= 0) { e.tk = .5; for (const o of mobsIn(o => !o.dead && hyp(o.x - e.x, o.y - e.y) < 1.4 + o.r)) hitMob(o, e.d, false, { col: '#ff9a4a' }); } }
   TB.emb = TB.emb.filter(e => e.t < e.life); }

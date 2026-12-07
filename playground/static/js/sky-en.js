@@ -608,7 +608,7 @@ function calc(P) {
   P.wreg = (.9 + S.spi * .06) * (1 + (m.wreg || 0) / 100);
   P.blk = P.cls === 'warden' ? (m.blk || 0) + S.agi * .1 : (m.blk || 0);
   P.res = m.res || 0; P.thorn = m.thorn || 0; P.kbm = 1 + (m.kb || 0) / 100; P.lifek = m.lifek || 0; P.windk = m.windk || 0; P.xpm = 1 + (m.xp || 0) / 100; P.find = m.find || 0;
-  ufocCalc(P); elCalc(P, m); tbCalc(P, m); P.skb = [m.sk0 || 0, m.sk1 || 0, m.sk2 || 0]; P.pw = { zap: m.pzap || 0, echo: m.pecho || 0, nova: m.pnova || 0, cdk: m.pcdk || 0, twin: m.ptwin || 0 };
+  ufocCalc(P); elCalc(P, m); tbCalc(P, m); P.skb = [m.sk0 || 0, m.sk1 || 0, m.sk2 || 0]; P.pw = { zap: m.pzap || 0, echo: m.pecho || 0, nova: m.pnova || 0, cdk: m.pcdk || 0, twin: m.ptwin || 0, vamp: m.pvamp || 0, chill: m.pchill || 0, blade: m.pblade || 0, burn: m.pburn || 0, shock: m.pshock || 0 };
   P.brd = [m.brd0 || 0, m.brd1 || 0, m.brd2 || 0]; P.bcd = [m.bcd0 || 0, m.bcd1 || 0, m.bcd2 || 0]; // 스킬트리(4q-tree.js)
   grailCalc(P); P.sail = m.sail || [2.4, 1.6];
   P.hp = Math.min(P.hp == null ? P.mhp : P.hp, P.mhp); P.wind = Math.min(P.wind == null ? P.mwind : P.wind, P.mwind);
@@ -751,9 +751,9 @@ function hitMob(m, dmg, crit, o) { G.fightT = G.t;
   if (m.hp <= 0 || m.fl) return; o = o || {};
   if (m.mark > 0) dmg = Math.round(dmg * (1 + (m.markP || .3)));
   // 연계(12/6 빌드 깊이): 기절·느려짐·겁먹은 적을 스킬로 치면 +30%. 묶는 스킬 → 때리는 스킬 순서가 이득
-  dmg = roleBlock(m, auraResist(m, o.sk || SKNOW, elDmg(m, o.sk || SKNOW, dmg, o))); if (gfx(G.P, 'vamp') && !G.P.dead) G.P.hp = Math.min(G.P.mhp, G.P.hp + dmg * .04); pwZap(m, dmg, crit, o);
+  dmg = roleBlock(m, auraResist(m, o.sk || SKNOW, elDmg(m, o.sk || SKNOW, dmg, o))); if (gfx(G.P, 'vamp') && !G.P.dead) G.P.hp = Math.min(G.P.mhp, G.P.hp + dmg * .04); pwZap(m, dmg, crit, o); pwHit(m, dmg, crit, o);
   if ((o.sk || SKNOW) && !o.tick && (m.stun > 0 || m.slow > 0 || m.fear > 0)) { dmg = Math.round(dmg * 1.3); if (!m.cmbT || G.t - m.cmbT > 1.2) { m.cmbT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: 'Combo!', c: '#7fd1ff', pop: 1 }); } }
-  m.hp -= dmg; m.flash = .16; m.sq = .2; m.hitAt = G.t; G.txt.push({ x: m.x + rnd(-.2, .2), y: m.y + rnd(-.2, .2), z: 1, t: 0, s: crit ? dmg + '!' : String(dmg), c: crit ? '#ffcf4a' : o.tick ? '#e8e8e8' : '#fff', big: crit, pop: 1 });
+  m.hp -= dmg; m.flash = .16; m.sq = .2; m.hitAt = G.t; /* r9: 크기는 내 평소 한 방(G.dAvg) 대비, 겹치면 위로 쌓는다 */ if (!o.tick) G.dAvg = (G.dAvg || dmg) * .93 + dmg * .07; const nTx = Math.min(3, G.txt.reduce((n, q) => n + (q.t < .35 && /^[\d,]+!?$/.test(q.s) && Math.abs(q.x - m.x) + Math.abs(q.y - m.y) < .9 ? 1 : 0), 0)); G.txt.push({ x: m.x + rnd(-.35, .35), y: m.y + rnd(-.2, .2), z: 1 + nTx * 2.2, t: 0, s: crit ? dmg + '!' : String(dmg), c: crit ? '#ffcf4a' : o.tick ? '#e8e8e8' : '#fff', big: crit, pop: 1, sz: o.tick ? 0 : Math.max(0, Math.min(1, (dmg / Math.max(1, G.dAvg) - 1.2) / 2)) });
   if (o.kb) knock(m, m.x - (o.fx ?? G.P.x), m.y - (o.fy ?? G.P.y), o.kb * G.P.kbm);
   if (o.stun) m.stun = Math.max(m.stun, o.stun); if (o.slow) m.slow = Math.max(m.slow, o.slow); if (o.bleed) m.bleed = { t: 3, d: o.bleed };
   if (m.st === 'idle') { m.st = 'chase'; noticeMob(m); }
@@ -847,7 +847,7 @@ function hurtPlayer(d, src) { G.fightT = G.t;
   if (P.buf.cloud && P.cloudHP > 0) { const a = Math.min(P.cloudHP, d); P.cloudHP -= a; d -= a; if (P.fork.cloud === 0 && src) src.slow = 2; if (P.cloudHP <= 0) P.buf.cloud = 0; }
   if (P.thorn && src && src.hp > 0) hitMob(src, P.thorn, false);
   d = Math.max(0, Math.round(d)); if (!d) return;
-  P.hp -= d; P.hurt = .25; hurtFx(src, d); G.txt.push({ x: P.x, y: P.y, z: 1.2, t: 0, s: String(d), c: '#ff7a6a' }); G.shake = Math.max(G.shake, 2.5); sfx('hurt');
+  P.hp -= d; P.hurt = .25; hurtFx(src, d); pwHurt(P); G.txt.push({ x: P.x, y: P.y, z: 1.2, t: 0, s: String(d), c: '#ff7a6a' }); G.shake = Math.max(G.shake, 2.5); sfx('hurt');
   if (src && src.t === 'bird') P.wind = Math.max(0, P.wind - 3);
   if (P.hp <= 0) { fbNudge('die'); P.hp = 0; P.dead = 2.6; P.an = 'die'; P.at = 0; sfx('die'); say('You fell… You wake up in the village (lost 10% gold).', '#ff9a8a'); }
 }
@@ -877,7 +877,9 @@ function castSkill0(i, echo) { // echo: 끝판 칸 “메아리”로 한 번 �
   if (!echo && (capOf(P, s.br) === 'echo' || skMod(P, id, 'echo') || gfx(P, 'echo') || P.pw && P.pw.echo && Math.random() * 100 < P.pw.echo)) G.areas.push({ k: 'delay', t: -.35, fn: () => { if (!P.dead && P.slots[i] === id) castSkill(i, 1); } });
   { const sh = !echo && P.sks && P.sks[id]; // 12/7 r6 고유 장비가 바꾼 기술 모양
     if (sh === 'fan') for (const r of [-.5, .5]) G.areas.push({ k: 'delay', t: -.1, fn: () => { if (P.dead || P.slots[i] !== id) return; const c = Math.cos(r), sn = Math.sin(r), A = P.aim, L0 = P.aimLock; P.aim = [fx * c - fy * sn, fx * sn + fy * c]; P.aimLock = 1; try { castSkill(i, 2); } finally { P.aim = A; P.aimLock = L0; } } });
-    if (sh === 'ring') G.areas.push({ k: 'delay', t: -.15, fn: () => { if (P.dead) return; ringWave(P.x, P.y, 2.4, mult * .5, { kb: 2, col: '#ffd9a0' }); } }); }
+    if (sh === 'ring') G.areas.push({ k: 'delay', t: -.15, fn: () => { if (P.dead) return; ringWave(P.x, P.y, 2.4, mult * .5, { kb: 2, col: '#ffd9a0' }); } });
+    if (sh === 'chain') G.areas.push({ k: 'delay', t: -.15, fn: () => { if (!P.dead) pwChain(P, mult * .4); } }); if (sh === 'orbit') pwOrbit(P, mult * .3, 3); if (sh === 'trail') { P.trailT = G.t + 2.5; P.trailM = mult * .25; }
+    if (!echo) pwCast(P, mult); }
   if (!skSfx(s.id)) sfx(CSK[s.t] ? CSKS[s.t] || 'nova' : s.t); castGlyph(P, s); // 기술마다 따로 만든 소리(6b-sfx.js)
   if (CSK[s.t]) return CSK[s.t]({ P, s, id, lv, fk, t, fx, fy, mult, D });
   if (s.t === 'line') {
@@ -2783,7 +2785,7 @@ function dgPrize(lv, P, fb) { for (let i = 0; i < 30; i++) { const it = rollDrop
 function dgClear(f, put) { const P = G.P, R = P.roam, nc = (R.cu || []).length, dd = R.dd || 1, lv = Math.min(99, R.dg + f + dT().ilv + nc), fb = nc * 40 + (dd - 1) * 30;
   put({ gold: Math.round((30 + R.dg * 8) * f * dT().gold) }); put(rollDrop(lv, P.find + 100 + fb, P.cls));
   if (f < DG_FL) { say(`Dark Hollow F${f} cleared. Step into the violet pillar for F${f + 1}`, '#c9a8ff'); return; }
-  put(dgPrize(lv + 1, P, fb)); put(dgPrize(lv + 1, P, fb)); if (nc >= 3 || dd >= DG_DMAX || dd >= 5 && Math.random() < .3) { let u = null; for (let i = 0; i < 400 && !u; i++) { const d = rollDrop(lv + 1, P.find + 2000, P.cls); if (d && d.u) u = d; } if (u) put(u); } for (let i = 0; i < 2; i++) { let r = Math.random() * 100, k = 'fire'; for (const q in RUNE_W) { r -= RUNE_W[q]; if (r < 0) { k = q; break; } } put(goods('rn_' + k)); }
+  { const a = dgPrize(lv + 1, P, fb), b = dgPrize(lv + 1, P, fb); if (dd >= 4) { pwAddDeep(a); say('Gift of the deep hollow: a power affix found only in endgame!', '#c9a8ff'); } if (dd >= 7) pwAddDeep(b); put(a); put(b); } /* 12/7 r9 끝 콘텐츠 사다리 */ if (nc >= 3 || dd >= DG_DMAX || dd >= 5 && Math.random() < .3) { let u = null; for (let i = 0; i < 400 && !u; i++) { const d = rollDrop(lv + 1, P.find + 2000, P.cls); if (d && d.u) u = d; } if (u) put(u); } for (let i = 0; i < 2; i++) { let r = Math.random() * 100, k = 'fire'; for (const q in RUNE_W) { r -= RUNE_W[q]; if (r < 0) { k = q; break; } } put(goods('rn_' + k)); }
   if (Math.random() < .15) put(goods('rn_storm')); // 굴지기만 주는 기회: 폭풍 새김돌 15%
   grailDrop(dd, lv + 1, put); if (dd >= 3) for (let i = 0; i < (dd >= 6 ? 2 : 1); i++) put(goods('rn_deep'));
   if (Math.random() < .5) put(goods('bhone')); if (dd >= ((P.flags.dgD || 0) + 1)) { P.flags.dgD = Math.min(DG_DMAX, dd); if (dd < DG_DMAX) say(`Dark Hollow Depth ${dd + 1} unlocked`, '#c9a8ff'); } DGDEP = 0; const D = P.flags.dg = Object.assign({}, P.flags.dg); D[R.from] = Date.now(); P.flags.dgN = (P.flags.dgN || 0) + 1;
@@ -2861,13 +2863,25 @@ AFX.push({ k: 'pzap', d: 'Skill crits have a {}% chance to arc lightning to 2 ne
   { k: 'ptwin', d: 'Your 3-hit finisher strikes twice', w: '', v: [1, 1], pw: 1 });
 for (const a of AFX.slice(-5)) AFXK[a.k] = a;
 const UPW = {}; UNIQ.forEach((U, i) => { const k = PW_KEYS[i % PW_KEYS.length], a = AFXK[k]; UPW[U.id] = [k, a.v[1]]; });
+// 12/7 r9 '전리품 폭'(스팀 r7: 힘 옵션 5종뿐): 힘 옵션 5종 더. 예전 전해진 장비의 힘 옵션(UPW)은 그대로 두고, 이름난 장비가 굴리는 힘 옵션(pwRoll)과 끝 콘텐츠 장비에서 나옴
+const PW_NEW = ['pvamp', 'pchill', 'pblade', 'pburn', 'pshock'];
+AFX.push({ k: 'pvamp', d: 'Critical hits heal you for {}% of the damage dealt', w: '', v: [3, 6], pw: 1 },
+  { k: 'pchill', d: 'Skill hits have a {}% chance to freeze enemies for 1s', w: '', v: [8, 15], pw: 1 },
+  { k: 'pblade', d: 'Skills have a {}% chance to summon two wind blades that orbit you for 3s', w: '', v: [20, 35], pw: 1 },
+  { k: 'pburn', d: 'Kills have a {}% chance to leave flames on the spot for 3s', w: '', v: [25, 40], pw: 1 },
+  { k: 'pshock', d: 'When hit, {}% chance to release a shockwave that pushes enemies away', w: '', v: [15, 25], pw: 1 });
+for (const a of AFX.slice(-5)) AFXK[a.k] = a;
+const PW_ALL = PW_KEYS.concat(PW_NEW);
+// 새 힘 옵션 5종은 끝 콘텐츠 전용: 어둠 굴 깊이 4 이상 마지막 상자, 바람탑 20층부터의 선물에서만(pwRollDeep)
+function pwRollDeep() { const k = pick(PW_NEW), a = AFXK[k]; return [k, ri(a.v[0], a.v[1])]; }
+function pwAddDeep(it) { if (it && !it.u && !it.set && it.af && !it.af.some(a => AFXK[a[0]] && AFXK[a[0]].pw)) { it.af.push(pwRollDeep()); it.deep = 1; } return it; }
 function pwRoll() { const k = pick(PW_KEYS), a = AFXK[k]; return [k, k === 'pcdk' ? a.v[0] + Math.round(Math.random() * 2) / 10 : ri(a.v[0], a.v[1])]; }
 // 번개 튀기기: hitMob에서 부른다
 function pwZap(m, dmg, crit, o) { const P = G.P; const sk = o.sk || SKNOW; if (!crit || o.zap || !sk || !(skMod(P, sk.id, 'zap') || gfx(P, 'storm') || P.pw && P.pw.zap && Math.random() * 100 < P.pw.zap)) return;
   const L = G.mobs.filter(q => q !== m && !q.dead && !q.fl && hyp(q.x - m.x, q.y - m.y) < 3.2).sort((a, b) => hyp(a.x - m.x, a.y - m.y) - hyp(b.x - m.x, b.y - m.y)).slice(0, 2);
   for (const q of L) { const dx = q.x - m.x, dy = q.y - m.y, d = hyp(dx, dy) || 1; G.fx.push({ k: 'slash', x: m.x, y: m.y, dx: dx / d, dy: dy / d, len: d, t: 0, life: .2, s: 0, c: '#9fe4ff' }); hitMob(q, Math.max(1, Math.round(dmg * .5)), false, { zap: 1 }); }
   if (L.length) sfx('bolt'); }
-function pwKill(m) { const P = G.P; if (!P.pw) return; if (P.pw.cdk) for (const k in P.cds) P.cds[k] = Math.max(0, P.cds[k] - P.pw.cdk);
+function pwKill(m) { const P = G.P; if (!P.pw) return; if (P.pw.burn && Math.random() * 100 < P.pw.burn) pwSpot(m.x, m.y, .35, 3, 1.1); if (P.pw.cdk) for (const k in P.cds) P.cds[k] = Math.max(0, P.cds[k] - P.pw.cdk);
   if (gfx(P, 'gale') || P.pw.nova && Math.random() * 100 < P.pw.nova) { const d = Math.max(3, Math.round(weapAvg(P, false) * 1.6 * (1 + P.dmgp / 100))); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 1.8, t: 0, life: .35, c: '#bfefff' });
     for (const q of G.mobs) if (!q.dead && q !== m && hyp(q.x - m.x, q.y - m.y) < 1.8) hitMob(q, d, false, { nova: 1 }); } }
 // 전해진 장비의 집중(12/6 3차 평가 '전설이 스킬을 바꾸지 않는다'): 전해진 장비마다 내 직업 스킬 하나를 골라 +2~3과 동작 하나를 바꿔요.
@@ -2875,12 +2889,42 @@ function pwKill(m) { const P = G.P; if (!P.pw) return; if (P.pw.cdk) for (const 
 const UF_M = { cd: 'Cooldown -40%', echo: 'Always casts once more (45% power)', free: 'Costs no Wind', zap: 'Crits always arc lightning', big: 'Damage +40%' };
 const UF_K = Object.keys(UF_M);
 function ufHash(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
-function ufocOf(uid, cls) { const U = UNIQ.find(u => u.id === uid), L = SKILLS[cls]; if (!U || !L) return null; const h = ufHash(uid + cls); const k = L[h % L.length]; return { id: k.id, n: U.lv >= 20 ? 3 : 2, m: UF_K[(h >>> 5) % UF_K.length], sh: (h >>> 11) % 2 ? null : UF_FAN.has(k.t) ? 'fan' : 'ring' }; }
+function ufocOf(uid, cls) { const U = UNIQ.find(u => u.id === uid), L = SKILLS[cls]; if (!U || !L) return null; const h = ufHash(uid + cls); const k = L[h % L.length]; return { id: k.id, n: U.lv >= 20 ? 3 : 2, m: UF_K[(h >>> 5) % UF_K.length], sh: (h >>> 11) % 2 ? null : UF_FAN.has(k.t) ? ((h >>> 13) % 2 ? 'chain' : 'fan') : ['ring', 'orbit', 'trail'][(h >>> 13) % 3] }; }
 // 12/7 r6 '기술 모양을 바꾸는 고유 장비': 고유 장비 절반은 수치에 더해 기술 모양도 바꿈(겨누는 기술은 양옆 두 갈래, 나머지는 바람 고리). 기존 수치 바꿈(m)은 그대로 두고 더하기만 함
-const UF_FAN = new Set(['line', 'cone', 'bolt', 'pshot', 'shoot', 'twister', 'net']), UF_S = { fan: 'Fires two more to the sides (45% power)', ring: 'Sends a wind ring around you on use (50% power)' };
+const UF_FAN = new Set(['line', 'cone', 'bolt', 'pshot', 'shoot', 'twister', 'net']), UF_S = { fan: 'Fires two more to the sides (45% power)', ring: 'Sends a wind ring around you on use (50% power)', chain: 'Lightning chains to 4 nearby enemies (40% power)', orbit: 'Two wind blades orbit you for 3s (30% power)', trail: 'Leaves a trail of flames for 2.5s (25% power)' };
 function ufocCalc(P) { P.skf = {}; P.skm = {}; P.sks = {}; for (const s in P.eq) { const it = P.eq[s]; if (!it || !it.u || !it.id) continue; const f = ufocOf(it.u, P.cls); if (!f) continue; P.skf[f.id] = (P.skf[f.id] || 0) + f.n; P.skm[f.id] = f.m; if (f.sh) P.sks[f.id] = f.sh; } }
 const skMod = (P, id, k) => !!(P.skm && P.skm[id] === k);
 function ufocText(it, cls) { const f = ufocOf(it.u, cls); if (!f) return ''; const s = skillOf(cls, f.id); return `<div class="a" style="color:#e0a020">✦ “${s.name}” +${f.n} · ${UF_M[f.m]}</div>` + (f.sh ? `<div class="a" style="color:#ffb347">✦ “${s.name}” changed shape: ${UF_S[f.sh]}</div>` : ''); }
+
+// ---- 12/7 r9 새 힘 옵션·기술 모양 처리 ----
+// 불길 자리(PWT): 불 웅덩이·지나간 자리. tbTick(4za)에서 pwTick을 부름
+const PWT = [];
+function pwSpot(x0, y0, mult, life, r) { if (PWT.length > 40) PWT.shift(); PWT.push({ x: x0, y: y0, m: mult, t: 0, life, r: r || .9, tk: 0 }); }
+function pwTick(dt) { const P = G.P; if (!P) return;
+  if (P.trailT > G.t && !P.dead) { P.trailK = (P.trailK || 0) - dt; if (P.trailK <= 0) { P.trailK = .14; pwSpot(P.x, P.y, P.trailM, 1.6, .7); } }
+  for (let i = PWT.length - 1; i >= 0; i--) { const e = PWT[i]; e.t += dt; e.tk -= dt; if (e.t > e.life) { PWT.splice(i, 1); continue; }
+    if (Math.random() < .45) G.parts.push({ k: 'spark', x: e.x + rnd(-e.r, e.r) * .7, y: e.y + rnd(-e.r, e.r) * .7, z: 2, vx: 0, vy: 0, vz: rnd(40, 110), t: 0, life: .45, c: pick(['#ff9a4a', '#ffd166', '#ff6a3a']), s: 2.2 });
+    if (e.tk <= 0) { e.tk = .5; for (const m of mobsIn(m => hyp(m.x - e.x, m.y - e.y) < e.r + m.r)) { const [d, c] = rollDmg(P, m, e.m); hitMob(m, d, c, { tick: 1, pwt: 1 }); } } } }
+// 둘레를 도는 바람 칼날 둘
+function pwOrbit(P, mult, dur) { const n = Math.round(dur / .15), a0 = Math.random() * TAU; for (let i = 0; i < n; i++) G.areas.push({ k: 'delay', t: -i * .15, fn: () => { if (P.dead) return;
+  for (let j = 0; j < 2; j++) { const a = a0 + i * .55 + j * Math.PI, ox = P.x + Math.cos(a) * 1.4, oy = P.y + Math.sin(a) * 1.4; G.fx.push({ k: 'slash', x: ox, y: oy, dx: -Math.sin(a), dy: Math.cos(a), len: .7, t: 0, life: .16, s: j, c: '#e8fbff' });
+    if (i % 2 === 0) for (const m of mobsIn(m => hyp(m.x - ox, m.y - oy) < .6 + m.r)) { const [d, c] = rollDmg(P, m, mult); hitMob(m, d, c, { kb: .6, orb: 1 }); } } } }); }
+// 번개가 가까운 적 셋에게 이어 튐
+function pwChain(P, mult) { let src = null, bd = 6; for (const m of G.mobs) { if (m.dead || m.fl) continue; const d = hyp(m.x - P.x, m.y - P.y); if (d < bd) { bd = d; src = m; } } if (!src) return;
+  const hit = [src]; let cur = src; for (let k = 0; k < 3; k++) { let nx = null, nd = 3.6; for (const m of G.mobs) { if (m.dead || m.fl || hit.includes(m)) continue; const d = hyp(m.x - cur.x, m.y - cur.y); if (d < nd) { nd = d; nx = m; } } if (!nx) break; hit.push(nx); cur = nx; }
+  let px = P.x, py = P.y; for (const m of hit) { const dx = m.x - px, dy = m.y - py, d = hyp(dx, dy) || 1; G.fx.push({ k: 'slash', x: px, y: py, dx: dx / d, dy: dy / d, len: d, t: 0, life: .22, s: 0, c: '#9fe4ff' }); const [dm, c] = rollDmg(P, m, mult); hitMob(m, dm, c, { zap: 1 }); px = m.x; py = m.y; } sfx('bolt'); }
+// hitMob에서: 얼리기·치명타 흡혈
+function pwHit(m, dmg, crit, o) { const P = G.P; if (!P.pw || P.dead) return;
+  if (crit && P.pw.vamp) P.hp = Math.min(P.mhp, P.hp + Math.min(P.mhp * .05, dmg * P.pw.vamp / 100));
+  if (P.pw.chill && (o.sk || SKNOW) && !o.tick && !m.dead && Math.random() * 100 < P.pw.chill) { m.stun = Math.max(m.stun || 0, m.D.boss ? .3 : m.D.big ? .5 : 1); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: .7, t: 0, life: .3, c: '#bfe8ff' }); } }
+// 스킬을 쓸 때: 칼날
+function pwCast(P, mult) { if (P.pw && P.pw.blade && Math.random() * 100 < P.pw.blade) pwOrbit(P, mult * .3, 3); }
+// 맞을 때: 충격파
+function pwHurt(P) { if (P.pw && P.pw.shock && Math.random() * 100 < P.pw.shock) { ringWave(P.x, P.y, 2.2, 1.1, { kb: 4, col: '#ffe0a0' }); G.shake = Math.max(G.shake, 3); } }
+/* 불길 자리 바닥 빛(12/7 r9): 불티만으로는 범위가 안 보여서 주황 원을 깐다 */
+function pwGround() { for (const e of PWT) { const [ax, ay] = iso(e.x, e.y), al = Math.min(1, e.t * 4, (e.life - e.t) * 2), fl = .85 + Math.sin(G.t * 14 + e.x * 3) * .15;
+  const g = x.createRadialGradient(ax, ay, 2, ax, ay, e.r * TW / 2 * 1.41); g.addColorStop(0, `rgba(255,210,110,${.55 * al * fl})`); g.addColorStop(.6, `rgba(255,120,50,${.35 * al})`); g.addColorStop(1, 'rgba(255,90,40,0)');
+  x.fillStyle = g; x.beginPath(); x.ellipse(ax, ay, e.r * TW / 2 * 1.41, e.r * TH / 2 * 1.41, 0, 0, TAU); x.fill(); } }
 
 // 장마다 배경 음악·색감(12/6 3차 평가 '분위기 5점'): 소리로 만든 잔잔한 화음 + 그 장 음계의 느린 가락. 하늘은 늘 낮(색감은 은은하게만).
 // 어둠 굴 안에서는 굴 소리(4w-dungeon.js)만 나요. 떠도는 섬·바람탑은 원래 장의 음악을 빌려 써요.
@@ -3084,7 +3128,7 @@ const twHas = k => twMods().includes(k);
 function twModPack(pk, last) { if (twHas('elite') && !pk.boss && Math.random() < .9) pk.elite = ri(1, ELITE.length); if (!pk.boss) pk.n = Math.min(14, (pk.n || 1) + (twHas('many') ? 3 : 0) + (twHas('weak') ? 2 : 0)); }
 function twModMob(m) { if (twHas('thick')) m.hp = m.mhp = Math.round(m.mhp * 1.4); if (twHas('weak')) m.hp = m.mhp = Math.max(1, Math.round(m.mhp * .8)); if (twHas('fury')) { m.dmg = m.dmg.map(v => v * 1.25); m.spd *= 1.2; } if (twHas('swift')) m.spd *= 1.35; if (twHas('boom')) m.tr = 'boom'; }
 function twModHtml() { return `<div class="sk-card" style="font-size:12px;margin:2px 0 6px"><b style="color:#7fd1ff">This week's winds</b> ${twMods().map(k => `<b>${TW_MOD[k][0]}</b> <small style="color:#8a7458">${TW_MOD[k][1]}</small>`).join(' · ')}<br><small style="color:#8a7458">Tower only: a Spire Rune every 5 floors, a Famed item with a guaranteed power affix (✦) every 10 floors</small></div>`; }
-function twPrize(f, lv, put) { const P = G.P; if (f % 5 === 0) put(goods('rn_spire')); if (f % 10 === 0) { let it = null; for (let i = 0; i < 20; i++) { it = dgPrize(lv, P, 0); if (it && !it.u && !it.set && it.af) break; } if (!it || it.u || it.set || !it.af) return; if (!it.af.some(a => AFXK[a[0]] && AFXK[a[0]].pw)) it.af.push(pwRoll()); put(it); say('Tower gift: gear with a power affix!', '#7fd1ff'); } }
+function twPrize(f, lv, put) { const P = G.P; if (f % 5 === 0) put(goods('rn_spire')); if (f % 10 === 0) { let it = null; for (let i = 0; i < 20; i++) { it = dgPrize(lv, P, 0); if (it && !it.u && !it.set && it.af) break; } if (!it || it.u || it.set || !it.af) return; if (f >= 20) pwAddDeep(it); else if (!it.af.some(a => AFXK[a[0]] && AFXK[a[0]].pw)) it.af.push(pwRoll()); put(it); say(f >= 20 ? 'Gift of the high tower: a power affix found only in endgame!' : 'Tower gift: gear with a power affix!', '#7fd1ff'); } }
 
 // 설정 창(12/6 스팀 기준 평가 '설정 메뉴·조작·화면 미통과'): 음량 셋(전체·음악·효과음), 화면 크기(UI), 그래픽 품질, 전체 화면, WASD 이동, 키 바꾸기.
 // 설정은 이 기기에만 저장(localStorage 'sky_opt'). 휴대폰·PC 같은 창, 한국어·영어 같은 내용.
@@ -3296,10 +3340,16 @@ function perfPush(a, ms) { a.push(ms); if (a.length > 1800) a.shift(); }
 function perfStat(a) { if (a.length < 30) return null; const s = a.slice().sort((p, q) => q - p), avg = a.reduce((p, q) => p + q, 0) / a.length, n1 = Math.max(1, Math.floor(a.length / 100)), low = s.slice(0, n1).reduce((p, q) => p + q, 0) / n1;
   return { fps: Math.round(1000 / avg), low1: Math.round(1000 / low), n: a.length }; }
 function perfTick(ms) { if (!G || PANEL || ms > 250) return; perfPush(PERF.all, ms); if (G.mobs && G.mobs.some(m => m.D.boss && !m.dead && m.st !== 'idle')) perfPush(PERF.boss, ms);
+  PERF.p = (PERF.p || 0) + ms; if (!PERF.sent && PERF.p > 180000) perfSend();
   PERF.t += ms; if (!OPT.fps) { if (PERF.el) PERF.el.hidden = true; return; } if (PERF.t < 500) return; PERF.t = 0;
   if (!PERF.el) { PERF.el = document.createElement('div'); PERF.el.style.cssText = 'position:absolute;left:8px;bottom:6px;z-index:5;font:700 11px system-ui;color:#fff;background:rgba(20,16,10,.6);padding:2px 6px;border-radius:6px;pointer-events:none'; ov.appendChild(PERF.el); }
   const A = perfStat(PERF.all.slice(-120)), L = perfStat(PERF.all), B = perfStat(PERF.boss); PERF.el.hidden = false;
   PERF.el.textContent = A ? `FPS ${A.fps} · avg ${L.fps} · 1% ${L.low1}${B ? ` · boss ${B.fps}/${B.low1}` : ''}` : 'FPS …'; }
+/* 12/7 r9 스팀 체크 '성능 측정값': 3분 넘게 한 판에서 한 번, 기기 종류와 프레임 구간 숫자만 보낸다(사람을 알아볼 값 없음). 관리자 화면에 날짜별로 쌓인다. */
+function perfBk(f) { return f == null ? '' : f < 30 ? 'lt30' : f < 45 ? '30' : f < 55 ? '45' : '55'; }
+function perfSend() { PERF.sent = 1; const L = perfStat(PERF.all), B = perfStat(PERF.boss); if (!L) return;
+  const dv = (window.matchMedia && matchMedia('(pointer:coarse)').matches) ? 'm' : 'd';
+  try { fetch('/api/skyfunnel?k=perf&dv=' + dv + '&fa=' + perfBk(L.fps) + '&fl=' + perfBk(L.low1) + '&fb=' + (B ? perfBk(B.fps) : ''), { method: 'POST', keepalive: true }).catch(() => {}); } catch (e) {} }
 
 // 날리기 빌드 축(12/7 BK 고름 '날리기를 빌드 축으로', r4 C팀 '날리기가 다른 장치와 이어지지 않아 곁가지'):
 // ① 장비 옵션 셋: 날리기 범위(섬 끝에서 더 멀리 있어도 날아감)·날린 적 터짐(둘레 피해)·날리기 거리(기록)
@@ -3348,7 +3398,7 @@ function tdrHint(b) { const L = TDR.v; if (!L || TDR.day !== kstDay()) return ''
   if (!up.length) return `Today #1 · ${b}m`; if (L.length >= 30 && up.length >= L.length) return `+${L[L.length - 1] - b + 1}m to make today's board`;
   return `Today #${up.length + 1} · +${up[up.length - 1] - b + 1}m to the next`; }
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-function tbTick(dt) { if (!G || !G.Wd) return; if (TB.wd !== G.Wd) tbSetup();
+function tbTick(dt) { if (!G || !G.Wd) return; if (TB.wd !== G.Wd) tbSetup(); pwTick(dt);
   for (const e of TB.emb) { e.t += dt; e.tk -= dt; if (Math.random() < .5) G.parts.push({ k: 'spark', x: e.x + rnd(-.7, .7), y: e.y + rnd(-.7, .7), z: 2, vx: 0, vy: 0, vz: rnd(40, 110), t: 0, life: .5, c: pick(['#ff9a4a', '#ffd166', '#ff6a3a']), s: 2.4 });
     if (e.tk <= 0) { e.tk = .5; for (const o of mobsIn(o => !o.dead && hyp(o.x - e.x, o.y - e.y) < 1.4 + o.r)) hitMob(o, e.d, false, { col: '#ff9a4a' }); } }
   TB.emb = TB.emb.filter(e => e.t < e.life); }
@@ -3539,7 +3589,7 @@ function draw() {
     if (a.k === 'flag') { const [ax, ay] = iso(a.x, a.y); x.strokeStyle = 'rgba(160,220,255,.6)'; x.lineWidth = 2; x.setLineDash([6, 6]); x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
     if (a.k === 'warn') { const [ax, ay] = iso(a.x, a.y), k = a.t / a.life; if (k > .4) { x.fillStyle = `rgba(255,${k > .7 && Math.sin(G.t * 40) > 0 ? 200 : 60},50,${(k - .4) * .8})`; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41 * k, a.r * TH / 2 * 1.41 * k, 0, 0, TAU); x.fill(); } x.strokeStyle = 'rgba(255,120,90,.8)'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, a.r * TW / 2 * 1.41, a.r * TH / 2 * 1.41, 0, 0, TAU); x.stroke(); }
   }
-  drawClsGround(); funGround(); auraGround(); dgGround(); roleGround(); hzGround(); rodGround(); tbGround();
+  drawClsGround(); funGround(); auraGround(); dgGround(); roleGround(); hzGround(); rodGround(); tbGround(); pwGround();
   for (const f of G.fx) if (f.k === 'crack') { const [ax, ay] = iso(f.x, f.y), al = Math.min(1, (f.life - f.t) * 1.5); x.strokeStyle = `rgba(70,46,24,${.7 * al})`; x.lineWidth = 2.2; x.beginPath(); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + .3, l = 30 + hsh(i, 4) * 40; x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * l * .5, ay + Math.sin(a) * l * .25 + 3); x.lineTo(ax + Math.cos(a + .2) * l, ay + Math.sin(a + .2) * l * .5); } x.stroke(); x.fillStyle = `rgba(60,40,20,${.35 * al})`; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); }
   for (const w of Wd.wps) { const [ax, ay] = iso(w.x, w.y); x.fillStyle = w.on ? 'rgba(160,230,255,.35)' : 'rgba(255,255,255,.12)'; x.beginPath(); x.ellipse(ax, ay, 26, 13, 0, 0, TAU); x.fill(); x.strokeStyle = w.on ? '#9fe4ff' : '#d8d2c4'; x.lineWidth = 2; x.beginPath(); x.ellipse(ax, ay, 26 + (w.on ? Math.sin(G.t * 3) * 2 : 0), 13, 0, 0, TAU); x.stroke(); }
   // 정렬해서 그리기
@@ -3591,7 +3641,7 @@ function draw() {
     for (const a of LB) { x.font = (a.hi ? '800 11px' : '600 10px') + ' system-ui'; x.fillStyle = 'rgba(20,16,10,.8)'; rr(a.sx - a.w / 2, a.ty, a.w, a.hh, 4); x.fill(); if (a.eq && a.it.r >= 1) { x.strokeStyle = itemColor(a.it); x.lineWidth = a.hi ? 1.6 : 1; x.stroke(); } x.fillStyle = itemColor(a.it); x.fillText(a.s, a.sx, a.ty + a.hh - 3.5); } x.globalAlpha = 1; }
   // 글씨 정리(12/6 평가 '화면 글씨가 5~6줄 겹침'): 피해 숫자 말고 떠오르는 글씨는 가장 새 것 2개만
   const TW2 = new Set(G.txt.filter(t => !/^[\d,]+!?$/.test(t.s)).slice(-1)); // 12/7: 글씨는 가장 새 것 1개, 숫자보다 위에
-  for (const t of G.txt) { if (!/^[\d,]+!?$/.test(t.s) && !TW2.has(t)) continue; const [sx, sy] = iso(t.x, t.y), a = Math.min(1, (1 - t.t) * 2.2) * (TOSS.hud ? .3 : 1), sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (t.big ? 6 : 3.5) : 1; x.globalAlpha = a; x.font = (t.big ? '900 44px ' : t.small ? '700 12px ' : '900 31px ') + 'system-ui'; x.lineWidth = t.big ? 7 : 6; x.strokeStyle = 'rgba(0,0,0,.92)'; x.lineJoin = 'round'; /* 12/7 r6 '피해 숫자가 안 읽힘': 1.5배 + 검은 테두리 */
+  for (const t of G.txt) { if (!/^[\d,]+!?$/.test(t.s) && !TW2.has(t)) continue; const [sx, sy] = iso(t.x, t.y), a = Math.min(1, (1 - t.t) * 2.2) * (TOSS.hud ? .3 : 1), sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (t.big ? 6 : 3.5) : 1; x.globalAlpha = a; x.font = (t.small ? '700 12px ' : '900 ' + Math.round((t.big ? 38 : 26) + (t.sz || 0) * 16) + 'px ') + 'system-ui'; /* 12/7 r9: 내 평소 한 방보다 큰 피해일수록 숫자가 큼 */ x.lineWidth = t.big ? 7 : 6; x.strokeStyle = 'rgba(0,0,0,.92)'; x.lineJoin = 'round'; /* 12/7 r6 '피해 숫자가 안 읽힘': 1.5배 + 검은 테두리 */
     const yy = sy - 40 - t.z * 10 - (TW2.has(t) ? 34 : 0) - (t.pop ? 18 * (1 - Math.pow(1 - Math.min(1, t.t * 2.5), 2)) : t.t * 26); x.save(); x.translate(sx, yy); x.scale(sc, sc); x.strokeText(t.s, 0, 0); x.fillStyle = t.c; x.fillText(t.s, 0, 0); x.restore(); x.globalAlpha = 1; }
   x.setTransform(dpr, 0, 0, dpr, 0, 0); ambGrade(cw, ch); dgDark(cw, ch, V);
   if (G.gloom > .01) { const g = G.gloom, R = Math.hypot(cw, ch) / 2, vg = x.createRadialGradient(cw / 2, ch / 2, R * .25, cw / 2, ch / 2, R);
