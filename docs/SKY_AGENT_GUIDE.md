@@ -59,3 +59,5 @@ BK 12/7 17:26: "8점까지 빠르게, 에이전트 팀이 알아서 효율적으
 - 날리기 숫자가 세어 올라가는 중 사진에 '70m'와 '새 기록 128m'가 같이 찍혀 모순처럼 보임 → 한 화면에 다른 숫자 둘을 같이 두지 않는다.
 - 전역 playwright를 다른 폴더에서 부를 땐 `NODE_PATH=/opt/node22/lib/node_modules`. 보통 어둠 굴 쿨다운 DG_CD는 8분. 순위가 걸린 곳에는 도움 버프(막힘 도움 -30% 등)를 끈다.
 - 새 스킬을 SKILLS에만 넣고 바람 성질표(WVT, 4zg-weave.js)에 안 넣어 엮기가 안 터짐 → 새 스킬은 WVT · 그림 색 SKC · 소리 SKSFX · extra.tsv 넷 다 넣는다. 스킬 그림 아틀라스는 직업당 6칸(+궁극)이라 7번째부터는 선 그림(s3Icon).
+- 느린 장면(G.slowT) 중에는 G.hitstop도 느린 시간으로 줄어 멈춤이 3배 길어짐(0.25초가 0.8초) → 느리게 할 때 멈춤은 0.3배로 넣는다(4zp-tossmo.js). 카메라·줌도 느린 dt를 받으니 실제 시간으로 고쳐 쓴다(4zf camZoomTick).
+- 다른 에이전트와 같은 파일(5-draw.js 등)을 덜 건드리려면 내 새 파일에서 함수를 감싼다(`{ const f = hud; hud = function () { ...; return f.apply(this, arguments); }; }`, 4zp-tossmo.js 끝). 함수 선언이라 이름순 뒤 파일 것도 감쌀 수 있다.

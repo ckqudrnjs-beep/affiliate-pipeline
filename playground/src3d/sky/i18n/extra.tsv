@@ -948,3 +948,19 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 순위를 불러오는 중…	Loading ranking…
 아직 아무도 못 깼어요. 첫 번째가 되어 보세요!	Nobody has cleared it yet. Be the first!
 깊이 1부터 도전해 보세요	Start at Depth 1 and climb
+3연타 마무리	3-hit finisher
+⟨0⟩m 새 기록 · 오늘 ⟨1⟩위	⟨0⟩m NEW RECORD · Today #⟨1⟩
+⟨0⟩m 새 기록!	⟨0⟩m NEW RECORD!
+엽서 남기기	Save postcard
+엽서 남기기 (P)	Save postcard (P)
+섬 밖으로 날리기	Toss off the island
+새 기록 · 오늘 ⟨0⟩위	NEW RECORD · Today #⟨0⟩
+오늘 ⟨0⟩위	Today #⟨0⟩
+1위 ⟨0⟩	#1 ⟨0⟩
+엽서를 저장했어요	Postcard saved
+엽서를 복사했어요 · 붙여 넣어 보내요	Postcard copied · paste it anywhere
+복사가 안 돼요 · 저장을 눌러 주세요	Can't copy here · press Save instead
+<div class="sk-bx" style="max-width:660px;text-align:center">⟨0⟩<h3 style="margin:0 0 6px">📸 날리기 엽서</h3><img src="⟨1⟩" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:min(56vh,370px);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="⟨2⟩">💾 저장</button><button class="sk-b g" data-pc="copy" data-i="⟨3⟩">📋 복사·보내기</button><button class="sk-b" data-pc="back">🗺 여정 · 엽서 ⟨4⟩장</button><button class="sk-b" data-a="x">계속하기</button></div>⟨5⟩</div>	<div class="sk-bx" style="max-width:660px;text-align:center">⟨0⟩<h3 style="margin:0 0 6px">📸 Toss postcard</h3><img src="⟨1⟩" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:min(56vh,370px);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="⟨2⟩">💾 Save</button><button class="sk-b g" data-pc="copy" data-i="⟨3⟩">📋 Copy · share</button><button class="sk-b" data-pc="back">🗺 Journey · ⟨4⟩ postcards</button><button class="sk-b" data-a="x">Continue</button></div>⟨5⟩</div>
+<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">📸 날리기 엽서 <small style="color:#8a7458;font-weight:600">⟨0⟩</small></div>	<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">📸 Toss postcards <small style="color:#8a7458;font-weight:600">⟨0⟩</small></div>
+누르면 크게 · 저장·복사	Tap to enlarge · save · copy
+새 기록이나 150m 넘게 날리면 엽서를 남길 수 있어요	Set a new record or toss 150m+ to save a postcard
