@@ -2528,5 +2528,6 @@
 "오늘의 섬에서 ⟨0⟩m를 넘겨 보세요! ⟨1⟩": "Can you toss past ⟨0⟩m on today's island? ⟨1⟩",
 "도전 링크를 복사했어요 · 붙여 넣어 보내요": "Challenge link copied · paste it to a friend",
 "<div style=\"margin:8px 0 2px;font-weight:800;color:#e8dcc8\">🎯 날리기 도전</div>": "<div style=\"margin:8px 0 2px;font-weight:800;color:#e8dcc8\">🎯 Toss challenge</div>",
-"+ 줄줄이 날리기": "+ Domino toss"
+"+ 줄줄이 날리기": "+ Domino toss",
+"⟨0⟩마리 · 합계 ⟨1⟩m": "⟨0⟩ foes · ⟨1⟩m total"
 }

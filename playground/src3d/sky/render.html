@@ -51,7 +51,8 @@ function camFor(cw, ch, ax, ay) {
   const s = SS * 1; const w = cw / PPU, h = ch / PPU; const c = new THREE.OrthographicCamera(-ax / PPU, (cw - ax) / PPU, ay / PPU, -(ch - ay) / PPU, -50, 50);
   c.position.set(0, Math.sin(EL) * 10, Math.cos(EL) * 10); c.lookAt(0, 0, 0); c.updateProjectionMatrix(); c.updateMatrixWorld(true); return c;
 }
-function shot(cam, cw, ch) { r.setSize(cw * SS, ch * SS); r.render(scene, cam); return r.domElement; }
+let SSX = SS; /* 고해상도 날리기 그림(renderMobHi)은 4배로 찍어 2배 칸에 줄임 */
+function shot(cam, cw, ch) { r.setSize(cw * SSX, ch * SSX); r.render(scene, cam); return r.domElement; }
 
 // ---------------- 주인공 ----------------
 const WEAP = ['1H_Sword_Offhand', 'Badge_Shield', 'Rectangle_Shield', 'Round_Shield', 'Spike_Shield', '1H_Sword', '2H_Sword', 'Spellbook', 'Spellbook_open', '1H_Wand', '2H_Staff',
@@ -549,6 +550,18 @@ async function meshyMob(k, M) {
   };
   return { g, pose };
 }
+/* r20 날리기 큰 장면용 고해상도 적 그림: 보통 아틀라스의 2배 칸, 필요한 칸만(맞음·휘두름·쓰러짐 3동작 × 오른쪽 아래·왼쪽 아래 2방향). 게임은 큰 날리기 때만 받아 씀(4zs-toss3.js) */
+const HIFR = [['hurt', 0], ['atk', .5], ['die', 0]], HIDIR = [1, 3];
+window.renderMobHi = async function (k) {
+  const mk = meshyKey(MOBS[k]); if (mk) { try { await load('models/meshy/' + mk[0] + '/model.glb'); } catch (e) { mk.length = 0; } }
+  let M = MOBS[k], mdl; if (M.meshy || (mk && mk.length)) { M = mk && mk.length ? { ...MOBS[k], mk: mk[0], mstyle: mk[1], mfly: mk[2] || 0 } : MOBS[k]; mdl = await meshyMob(k, M); }
+  else { mdl = MODELS[M.model](M); mdl.g.scale.setScalar(M.scale || 1); }
+  const holder = new THREE.Group(); holder.add(mdl.g); scene.add(holder);
+  const [CWp, CHp, AX, AY] = M.cell, cam = camFor(CWp, CHp, AX, AY), W = CWp * 2, H = CHp * 2; SSX = 4;
+  const out = document.createElement('canvas'); out.width = HIFR.length * W; out.height = HIDIR.length * H; const o = out.getContext('2d'); o.imageSmoothingQuality = 'high';
+  HIDIR.forEach((d, j) => { mdl.g.rotation.y = yawFor(d); HIFR.forEach((f, i) => { const [st, t] = f; mdl.pose(st, t); o.drawImage(shot(cam, CWp, CHp), i * W, j * H, W, H); }); });
+  SSX = SS; scene.remove(holder); return out.toDataURL('image/png');
+};
 window.renderMob = async function (k) {
   const mk = meshyKey(MOBS[k]); if (mk) { try { await load('models/meshy/' + mk[0] + '/model.glb'); } catch (e) { mk.length = 0; } }
   if (MOBS[k].meshy || (mk && mk.length)) { const M = mk && mk.length ? { ...MOBS[k], mk: mk[0], mstyle: mk[1], mfly: mk[2] || 0 } : MOBS[k], mdl = await meshyMob(k, M); const holder = new THREE.Group(); holder.add(mdl.g); scene.add(holder);
