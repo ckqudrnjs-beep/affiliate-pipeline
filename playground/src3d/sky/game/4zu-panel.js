@@ -28,7 +28,7 @@ function zuBagHtml(P) { const up = P.inv.map((it, i) => [it, i]).filter(([it]) =
     try { let st = document.getElementById('sk-zu-css'); if (!st) { st = document.createElement('style'); st.id = 'sk-zu-css'; st.textContent = ZU_CSS; } if (document.head.lastElementChild !== st) document.head.appendChild(st);
       const bx = panel.querySelector('.sk-bx.sk-fit'); if (bx && (PANEL === 'skill' || PANEL === 'inv')) bx.classList.add('zuW');
       if (PANEL === 'inv' && G && G.P && !SALV && !SHOP) { const P = G.P, it = SEL && (SEL[0] === 'i' ? P.inv[+SEL.slice(1)] : SEL[0] === 'e' ? P.eq[SEL.slice(1)] : null), col = panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)');
-        const zh = !it && col ? zuBagHtml(P) : ''; if (zh) { const d = document.createElement('div'); d.innerHTML = zh; const at = col.querySelector('p.m'), z = d.firstChild; col.insertBefore(z, at || null); fillIcons(c => c[0] === 'i' ? P.inv[+c.slice(1)] : null);
+        const zh = !it && col ? zuBagHtml(P) : ''; if (zh) { const d = document.createElement('div'); d.innerHTML = uiFix(zh); const at = col.querySelector('p.m'), z = d.firstChild; col.insertBefore(z, at || null); fillIcons(c => c[0] === 'i' ? P.inv[+c.slice(1)] : null);
           /* 한 화면에 안 들어가면 덜 중요한 것부터 뺌: 도움말 문단 → 능력표 */
           const over = () => col.scrollHeight - col.clientHeight > 2; if (over() && at) at.style.display = 'none'; if (over()) { const t = z.querySelector('.zust'); if (t) t.remove(); if (at) at.style.display = ''; } if (!z.children.length) z.remove(); } } } catch (e) { console.warn(e); }
     return r; }; }

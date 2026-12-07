@@ -13,7 +13,7 @@ function tgoText(d) { const L = TDR.v; if (!L || TDR.day !== kstDay()) return ''
 function tgoDraw(cw, ch) { const g = TGO.g; if (!g) return; if (TMO.bn || tossMo() || performance.now() - g.at > 12000) { TGO.g = null; return; }
   if (!g.t0) { if (TOSS.hud) return; g.t0 = performance.now(); } /* 왼쪽 위 거리 도장이 끝난 뒤에(한 화면에 숫자 하나씩) */ const k = (performance.now() - g.t0) / 1000; if (k > 5) { TGO.g = null; return; }
   if (PANEL || G.ci || (typeof SHOT !== 'undefined' && SHOT)) return;
-  const S = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), touch = TOUCH.on, h = (touch ? 38 : 32) * S, sc = k < .18 ? .7 + k / .18 * .3 : 1, a = k > 4.75 ? Math.max(0, (5 - k) / .25) : 1;
+  const S = hudS0(cw, ch) * hudK(cw, ch), touch = TOUCH.on, h = (touch ? 38 : 32) * S, sc = k < .18 ? .7 + k / .18 * .3 : 1, a = k > 4.75 ? Math.max(0, (5 - k) / .25) : 1;
   x.save(); x.font = `900 ${Math.round(15 * S)}px system-ui`; const tw = x.measureText(g.s).width; x.font = `800 ${Math.round(12 * S)}px system-ui`; const go = '순위 ›', gw = x.measureText(go).width + 16 * S, w = tw + gw + 34 * S;
   if (!g.xy) g.xy = tgoPos(cw, ch, S, w, h, g.pos); const [cx, cy] = g.xy, X0 = cx - w / 2, Y0 = cy - h / 2;
   if (a < 1) x.globalAlpha = a; x.translate(cx, cy); x.scale(sc, sc); x.translate(-cx, -cy);

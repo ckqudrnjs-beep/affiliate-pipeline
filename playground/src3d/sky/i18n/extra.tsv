@@ -960,7 +960,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 엽서를 저장했어요	Postcard saved
 엽서를 복사했어요 · 붙여 넣어 보내요	Postcard copied · paste it anywhere
 복사가 안 돼요 · 저장을 눌러 주세요	Can't copy here · press Save instead
-<div class="sk-bx" style="max-width:660px;text-align:center">⟨0⟩<h3 style="margin:0 0 6px">📸 날리기 엽서</h3><img src="⟨1⟩" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:min(56vh,370px);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="⟨2⟩">💾 저장</button><button class="sk-b g" data-pc="copy" data-i="⟨3⟩">📋 복사·보내기</button><button class="sk-b" data-pc="back">🗺 여정 · 엽서 ⟨4⟩장</button><button class="sk-b" data-a="x">계속하기</button></div>⟨5⟩</div>	<div class="sk-bx" style="max-width:660px;text-align:center">⟨0⟩<h3 style="margin:0 0 6px">📸 Toss postcard</h3><img src="⟨1⟩" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:min(56vh,370px);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="⟨2⟩">💾 Save</button><button class="sk-b g" data-pc="copy" data-i="⟨3⟩">📋 Copy · share</button><button class="sk-b" data-pc="back">🗺 Journey · ⟨4⟩ postcards</button><button class="sk-b" data-a="x">Continue</button></div>⟨5⟩</div>
+<div class="sk-bx" style="max-width:660px;text-align:center">⟨0⟩<h3 style="margin:0 0 6px">📸 날리기 엽서</h3><img src="⟨1⟩" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:min(56vh,370px);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="⟨2⟩">💾 저장</button><button class="sk-b g" data-pc="copy" data-i="⟨3⟩">📋 복사·보내기</button><button class="sk-b" data-pc="back">🗺 여정 · 엽서 ⟨4⟩장</button><button class="sk-b" data-a="x">계속하기</button></div>⟨5⟩</div>	<div class="sk-bx" style="max-width:660px;text-align:center">⟨0⟩<h3 style="margin:0 0 6px">📸 Toss postcard</h3><img src="⟨1⟩" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:min(56vh,370px);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="⟨2⟩">💾 Save</button><button class="sk-b g" data-pc="copy" data-i="⟨3⟩">📋 Copy image</button><button class="sk-b" data-pc="back">🗺 Journey · ⟨4⟩ postcards</button><button class="sk-b" data-a="x">Continue</button></div>⟨5⟩</div>
 <div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">📸 날리기 엽서 <small style="color:#8a7458;font-weight:600">⟨0⟩</small></div>	<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">📸 Toss postcards <small style="color:#8a7458;font-weight:600">⟨0⟩</small></div>
 누르면 크게 · 저장·복사	Tap to enlarge · save · copy
 새 기록이나 150m 넘게 날리면 엽서를 남길 수 있어요	Set a new record or toss 150m+ to save a postcard
@@ -1086,12 +1086,12 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 하늘로 띄움	Launched up
 기절	Stunned
 ★ 골랐어요	★ Picked
-다른 갈래를 골랐어요	Picked another fork
+다른 갈래를 골랐어요	Other fork chosen
 지금 고를 수 있어요	Ready to pick
 스킬 ⟨0⟩/10레벨	Skill Lv ⟨0⟩/10
-<button class="sk-b f2gb" data-sk="F2G">▦ 갈래 그림</button>	<button class="sk-b f2gb" data-sk="F2G">▦ Fork pictures</button>
-<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← 스킬 목록</button><b>★ 10레벨 갈래 그림</b><span class="lg">⟨0⟩<span><i class="eg"></i>섬 끝</span></span></div><div class="gr">	<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← Skill list</button><b>★ Lv10 fork pictures</b><span class="lg">⟨0⟩<span><i class="eg"></i>Island edge</span></span></div><div class="gr">
-<div class="t lg"><b>그림 읽는 법</b><small>스킬마다 하나뿐인 넷째 갈래(스킬 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>	<div class="t lg"><b>How to read</b><small>Each picture shows what a skill's own 4th fork (skill Lv10) changes. Tap a tile to go pick it.</small></div></div></div>
+<button class="sk-b f2gb" data-sk="F2G">▦ 갈래 그림</button>	<button class="sk-b f2gb" data-sk="F2G">▦ Fork previews</button>
+<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← 스킬 목록</button><b>★ 10레벨 갈래 그림</b><span class="lg">⟨0⟩<span><i class="eg"></i>섬 끝</span></span></div><div class="gr">	<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← Skill list</button><b>★ Lv 10 fork previews</b><span class="lg">⟨0⟩<span><i class="eg"></i>Island edge</span></span></div><div class="gr">
+<div class="t lg"><b>그림 읽는 법</b><small>스킬마다 하나뿐인 넷째 갈래(스킬 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>	<div class="t lg"><b>How to read</b><small>Each picture shows what a skill's 4th fork (skill Lv 10) does. Tap a tile to pick it.</small></div></div></div>
 친구 기록 ⟨0⟩m 넘기기	Beat your friend's ⟨0⟩m
 적을 섬 끝에서 날려 보내요 · 오늘 최고 ⟨0⟩m	Toss foes off the island edge · today's best ⟨0⟩m
 친구 기록 ⟨0⟩m를 넘었어요!	You beat your friend's ⟨0⟩m!
@@ -1161,3 +1161,21 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 이동 속도 +⟨0⟩%	Move speed +⟨0⟩%
 바람 +⟨0⟩	Wind +⟨0⟩
 전투력 +⟨0⟩%	Power +⟨0⟩%
+하루 의뢰 ⟨0⟩/3	Daily ⟨0⟩/3
+오늘의 섬 ⟨0⟩ ⟨1⟩/⟨2⟩	Today's island: ⟨0⟩ ⟨1⟩/⟨2⟩
+방향키나 땅을 클릭해 움직여 보세요	Use the arrow keys or click the ground to move
+화살표를 따라가서 밑것을 클릭해 공격해 보세요	Follow the arrow and click a creature to attack it
+클릭하면	click
+클릭해	click
+클릭하세요	click
+클릭하고	click
+궁극 기술 · ⟨0⟩부터	Ultimate · unlocks at ⟨0⟩
+바람 ⟨0⟩ · 재사용 ⟨1⟩초	Wind ⟨0⟩ · Cooldown ⟨1⟩s
+재사용 ⟨0⟩초	Cooldown ⟨0⟩s
+민들레 차 ×⟨0⟩	Dandelion Tea ×⟨0⟩
+바람 사탕 ×⟨0⟩	Wind Candy ×⟨0⟩
+돛 활공	Sail Glide
+짧게 날아 피해요 · ⟨0⟩칸 · 재사용 ⟨1⟩초	Glide a short way to dodge · ⟨0⟩ tiles · Cooldown ⟨1⟩s
+<span class="sk-hd">능력 점수 </span>다시 나누기 (⟨0⟩)	Reset<span class="sk-hd"> stat points</span> (⟨0⟩)
+<span class="sk-hd">스킬 점수 </span>다시 나누기 (⟨0⟩)	Reset<span class="sk-hd"> skill points</span> (⟨0⟩)
+ · <b style="color:#3a7fa8">⟨0⟩번</b>	 · <b style="color:#3a7fa8">key ⟨0⟩</b>

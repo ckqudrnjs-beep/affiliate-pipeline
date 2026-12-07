@@ -42,18 +42,17 @@ function hudStat(cw, ch, s, touch) { const P = G.P, hpL = Math.ceil(P.hp) + ' / 
     { const bw2 = bagWeight(P), cp = bagCap(P); if (bw2 > cp) { y2 += st; x.font = `800 ${10 * s}px system-ui`; x.textAlign = al; const t3 = '🎒 가방이 무거워요 · 걸음 느림 (무게 ' + bw2 + '/' + cp + ')'; x.strokeText(t3, al === 'left' ? X : X + w / 2, y2); x.fillStyle = '#ff8a6a'; x.fillText(t3, al === 'left' ? X : X + w / 2, y2); } } };
   if (touch) { const R = 35 * s, X = 10 + SAFE_L(), cy = 10 + R * .75; isleVessel(X + R, cy, R, P.hp / P.mhp, s * .9, hpL); windVessel(X + R * 3.35, cy, R * .92, P.wind / P.mwind, s * .9, wdL);
     info(X, cy + R + 14 * s, R * 4.4, 'left'); return X + R * 4.6 + 10; }
-  const bsz = 44 * s, gap = 6 * s, tw = 4 * bsz + 3 * gap, X0 = cw / 2 - tw / 2, L = X0 - gap * 2 - bsz - 10 * s, Rr = X0 + tw + gap * 3 + bsz * 2 + 10 * s, R = 52 * s, cy = ch - R * .98 - 6;
-  isleVessel(L - R - 16 * s, cy, R, P.hp / P.mhp, s, hpL); windVessel(Rr + R + 16 * s, cy, R * .95, P.wind / P.mwind, s, wdL);
-  info(L, ch - bsz - 12 - 18 * s, Rr - L, 'center'); return 10 + SAFE_L(); }
+  const g = pcVessels(cw, ch, s); /* r23a: 판자 양 끝에 붙은 그릇(4zv-pc.js) */
+  info(g.L + 16 * s, g.top - 11 * s, g.R - g.L - 32 * s, 'center'); return 10 + SAFE_L(); }
 /* 기술 줄 뒤 판자(PC) */
 function hudPlank(cw, ch, s) { const bsz = 44 * s, gap = 6 * s, tw = 4 * bsz + 3 * gap, X0 = cw / 2 - tw / 2, L = X0 - gap * 2 - bsz - 10 * s, Rr = X0 + tw + gap * 3 + bsz * 2 + 10 * s, Y0 = ch - bsz - 12; plank(L, Y0 - 6 * s, Rr - L, bsz + 12 * s, s); }
 /* 위 가운데 적 깃발: 마우스를 올린 적(PC) → 내가 노리는 적 → 3초 안에 때린 적 */
 function hudTarget() { const P = G.P; let m = null; if (!TOUCH.on && typeof MOUSE !== 'undefined' && MOUSE.x != null) { const [wx, wy] = mouseWorld(); m = mobAt(wx, wy); }
   if (!m && P.tgt && !P.tgt.dead) m = P.tgt; if (!m && G.tgtM && !G.tgtM.dead && G.t - G.tgtT < 3) m = G.tgtM; return m && !m.dead && !m.D.boss ? m : null; }
-function pennant(cx, Y, w, m) { const h = 30, nt = 9; x.beginPath(); x.moveTo(cx - w / 2 - nt, Y); x.lineTo(cx + w / 2 + nt, Y); x.lineTo(cx + w / 2, Y + h / 2); x.lineTo(cx + w / 2 + nt, Y + h); x.lineTo(cx - w / 2 - nt, Y + h); x.lineTo(cx - w / 2, Y + h / 2); x.closePath();
+function pennant(cx, Y, w, m, k) { k = k || 1; const h = 30 * k, nt = 9 * k; x.beginPath(); x.moveTo(cx - w / 2 - nt, Y); x.lineTo(cx + w / 2 + nt, Y); x.lineTo(cx + w / 2, Y + h / 2); x.lineTo(cx + w / 2 + nt, Y + h); x.lineTo(cx - w / 2 - nt, Y + h); x.lineTo(cx - w / 2, Y + h / 2); x.closePath();
   const g = x.createLinearGradient(0, Y, 0, Y + h); g.addColorStop(0, 'rgba(96,58,40,.92)'); g.addColorStop(1, 'rgba(52,30,22,.92)'); x.fillStyle = g; x.fill(); x.strokeStyle = '#d8b070'; x.lineWidth = 1.5; x.stroke();
-  x.font = '800 11.5px system-ui'; x.textAlign = 'center'; x.fillStyle = m.elite ? m.E[1] : m.D.mini ? '#d8a0ff' : '#ffe4c8'; x.fillText(m.D.n + '  ' + lvT(m.lv), cx, Y + 12.5);
-  const bw = w - 24; x.fillStyle = '#2a1a12'; x.fillRect(cx - bw / 2, Y + 17, bw, 7); x.fillStyle = '#e8604e'; x.fillRect(cx - bw / 2, Y + 17, bw * clamp(m.hp / m.mhp, 0, 1), 7); x.strokeStyle = 'rgba(255,220,170,.5)'; x.lineWidth = 1; x.strokeRect(cx - bw / 2, Y + 17, bw, 7); }
+  x.font = `800 ${11.5 * k}px system-ui`; x.textAlign = 'center'; x.fillStyle = m.elite ? m.E[1] : m.D.mini ? '#d8a0ff' : '#ffe4c8'; x.fillText(m.D.n + '  ' + lvT(m.lv), cx, Y + 12.5 * k);
+  const bw = w - 24 * k; x.fillStyle = '#2a1a12'; x.fillRect(cx - bw / 2, Y + 17 * k, bw, 7 * k); x.fillStyle = '#e8604e'; x.fillRect(cx - bw / 2, Y + 17 * k, bw * clamp(m.hp / m.mhp, 0, 1), 7 * k); x.strokeStyle = 'rgba(255,220,170,.5)'; x.lineWidth = 1; x.strokeRect(cx - bw / 2, Y + 17 * k, bw, 7 * k); }
 /* 주운 물건 리본: 화면 아래 가운데에서 떠올랐다 사라짐(최대 4줄) */
 function ribbonAdd(it) { if (!G.rib) G.rib = []; G.rib.push({ s: itemName(it), c: it.g ? '#f0e6d2' : RAR[it.r || 0].c, t: 0 }); if (G.rib.length > 4) G.rib.shift(); }
 function ribbons(cw, ch, s, dt) { if (!G.rib || !G.rib.length) return; const base = ch - (TOUCH.on ? 150 : 140) * s; x.textAlign = 'center';

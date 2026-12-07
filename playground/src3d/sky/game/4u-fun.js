@@ -156,8 +156,9 @@ function funHud(cw, ch) { if (!FUN || !funOn() || G.ci || G.cut && G.cut.t > .02
   const R = FUN.ev; if (R) lines.push([R.ty === 'hold' ? (hyp(P.x - R.o.x, P.y - R.o.y) >= 3.2 ? `${FUN_EV.hold[0]} ${Math.floor(R.n)}/${R.need}초 · 원 안으로!` : `${FUN_EV.hold[0]} ${Math.floor(R.n)}/${R.need}초`) : `${FUN_EV[R.ty][0]} ${R.n}/${R.need} · ${Math.max(0, Math.ceil(R.dur - R.t))}초`, '#ffd166', R.ty === 'hold' ? R.n / R.need : 1 - R.t / R.dur]);
   if (P.fever > G.t) lines.push(['바람 폭주', '#ffb04a', (P.fever - G.t) / 8]);
   if (P.fb && P.fb.t > G.t) lines.push([FUN_SHR[P.fb.k][3], FUN_SHR[P.fb.k][2], (P.fb.t - G.t) / 40]);
-  if (!lines.length) return; x.save(); x.setTransform(lay.dpr, 0, 0, lay.dpr, 0, 0); let y = Math.round(Math.max(86, ch * .2, (G.hudBandY || 0) + 14)); /* 위 가운데 띠(보스·적 깃발·알림) 아래로 */ x.textAlign = 'center';
-  for (const [s, c, k] of lines) { x.font = '900 15px system-ui'; const w = x.measureText(s).width + 26; rpgPlate(cw / 2 - w / 2, y - 15, w, 24, 8, 0); x.fillStyle = c; x.fillText(s, cw / 2, y + 2); x.fillStyle = c; x.globalAlpha = .8; x.fillRect(cw / 2 - w / 2 + 8, y + 5, (w - 16) * Math.max(0, Math.min(1, k)), 2.5); x.globalAlpha = 1; y += 28; }
+  if (!lines.length) return; x.save(); x.setTransform(lay.dpr, 0, 0, lay.dpr, 0, 0); const K = hudK(cw, ch); let y = Math.round(Math.max(86 * K, TOUCH.on ? ch * .2 : 0, (G.hudBandY || 0) + 14 * K)); /* 위 가운데 띠(보스·적 깃발·알림) 아래로 · r23a PC는 띠 바로 밑(가운데 큰 피해 숫자 자리에서 비킴) */ x.textAlign = 'center';
+  for (const [s, c, k] of lines) { x.font = `900 ${15 * K}px system-ui`; const w = x.measureText(s).width + 26 * K, h = 24 * K; let X = cw / 2; for (const dx of [0, -1, 1, -2, 2]) { const X2 = cw / 2 + dx * (w * .5 + 110 * K); if (zvFree(X2 - w / 2, y - 15 * K, w, h)) { X = X2; break; } } /* r23a: 큰 피해 숫자를 덮지 않게 옆으로 */
+    rpgPlate(X - w / 2, y - 15 * K, w, h, 8 * K, 0); x.fillStyle = c; x.fillText(s, X, y + 2 * K); x.fillStyle = c; x.globalAlpha = .8; x.fillRect(X - w / 2 + 8 * K, y + 5 * K, (w - 16 * K) * Math.max(0, Math.min(1, k)), 2.5 * K); x.globalAlpha = 1; y += 28 * K; }
   x.restore(); }
 
 /* ---------- 2단계(12/6 '8점까지'): 적마다 특수 동작 · 정예 2종 · 보스 단계 ---------- */
