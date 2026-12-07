@@ -826,7 +826,7 @@ function killMob(m, fell) {
   if (D.boss && !fell) setTimeout(() => fbNudge('boss', m.t + (P.diff || 0)), 2500); if (D.boss && !D.chboss) setTimeout(rkNudge, 4000);
   drops(m, fell);
   if (m.pk) { m.pk.dead++; if (m.pk.dead >= m.pk.mobs.length) { m.pk.clear = G.t; } }
-  funKill(m, fell); pwKill(m); dgStain(m); feelKill(m, fell);
+  funKill(m, fell); pwKill(m); dgStain(m); spKill(m, fell); wkKill(); feelKill(m, fell);
 }
 function drops(m, fell) { if (m.sum) return;
   const P = G.P, D = m.D, put = it => { const a = Math.random() * TAU, d = .3 + Math.random() * .6; let x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d; if (!walk(G.Wd, x, y)) { x = P.x + rnd(-.3, .3); y = P.y + rnd(-.3, .3); if (!walk(G.Wd, x, y)) { x = P.x; y = P.y; } } if (it.gold) G.drops.push({ x, y, gold: it.gold, t: 0 }); else G.drops.push({ x, y, it, t: 0 }); };
@@ -903,9 +903,9 @@ const pHit = (o, m, r) => o && o.sk && o.k !== 'delay' ? capHit(G.P, o.sk, m, r)
 function castSkill0(i, echo) { // echo: 끝판 칸 「메아리」로 한 번 더(바람·다시 쓰기 없이)
   const P = G.P, id = P.slots[i]; if (!id || P.dead) return; if (id === 'ult') return castUlt();
   const s0 = skFind(P, id); if (!s0) return; const s = synS(P, s0), lv = skLv(P, s); if (!lv) return;
-  const f2 = f2Of(P, id), cost = skMod(P, id, 'free') ? 0 : s.cost * (f2 === 1 ? .75 : 1) * (gfx(P, 'tide') ? 2.5 : 1);
+  const f2 = f2Of(P, id), cost = skMod(P, id, 'free') || wkRule('free') ? 0 : s.cost * (f2 === 1 ? .75 : 1) * (gfx(P, 'tide') ? 2.5 : 1);
   if (!echo) { if ((P.cds[id] || 0) > 0) return; if (P.wind < cost) { say('바람이 모자라요', '#9fe4ff', 1); sfx('no'); return; } }
-  if (!echo) { P.wind -= cost; P.cds[id] = s.cd * (f2 === 0 ? 1.15 : f2 === 1 ? .65 : 1) * (1 - ((P.bcd && P.bcd[s.br]) || 0) / 100) * (skMod(P, id, 'cd') ? .6 : 1) * (gfx(P, 'tide') ? .08 : gfx(P, 'echo') ? 1.3 : 1); (P.cdx || (P.cdx = {}))[id] = P.cds[id]; } const fk = (P.sk[id] || 0) >= 5 ? P.fork[id] : null;
+  if (!echo) { P.wind -= cost; P.cds[id] = s.cd * (f2 === 0 ? 1.15 : f2 === 1 ? .65 : 1) * (1 - ((P.bcd && P.bcd[s.br]) || 0) / 100) * (skMod(P, id, 'cd') ? .6 : 1) * (gfx(P, 'tide') ? .08 : gfx(P, 'echo') ? 1.3 : 1) * (wkRule('free') ? 1.5 : 1); (P.cdx || (P.cdx = {}))[id] = P.cds[id]; } const fk = (P.sk[id] || 0) >= 5 ? P.fork[id] : null;
   if (!echo && f2 === 2 && !s.m) ringWave(P.x, P.y, 2.4, 0, { kb: 5 }); /* r15 날리는 바람(피해 없는 스킬) */
   if (!echo && f2 === 0 && !s.m) { P.hp = Math.min(P.mhp, P.hp + P.mhp * .15); P.wind = Math.min(P.mwind, P.wind + 10); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .5, c: '#b6f0a0' }); }
   const t = nearestMob(P.x, P.y, s.aim || (s.t === 'bolt' || s.t === 'twister' || s.t === 'chain' || s.t === 'mist' ? 8 : 3)); if (t && !P.aimLock) aimAt(P, t);
@@ -1187,7 +1187,7 @@ function addInv(it) { const P = G.P;
 function single(i) { const P = G.P, it = P.inv[i]; if (!it || it.g || !(it.n > 1)) return i; it.n--; const c = { ...it, uid: UID++ }; delete c.n; P.inv.splice(i + 1, 0, c); return i + 1; }
 function count(g) { const h = G.P.inv.find(x => x.g === g); return h ? h.n : 0; }
 function useGood(g, n) { const P = G.P, h = P.inv.find(x => x.g === g); if (!h || h.n < (n || 1)) return false; h.n -= n || 1; if (h.n <= 0) P.inv.splice(P.inv.indexOf(h), 1); return true; }
-function drink(g) { const P = G.P; if (P.dead) return; if (!useGood(g)) { say(g === 'pot' ? '민들레 차가 없어요' : '바람 사탕이 없어요', '#ccc', 1); return; } if (g === 'pot') P.hp = Math.min(P.mhp, P.hp + P.mhp * .4); else P.wind = Math.min(P.mwind, P.wind + P.mwind * .5); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .5, c: g === 'pot' ? '#b6f0a0' : '#9fe4ff' }); sfx('drink'); }
+function drink(g) { const P = G.P; if (P.dead) return; if (wkNoPot(g)) { say('이번 주 굴 규칙 「마른 굴」: 민들레 차를 마실 수 없어요', '#e0a860', 1); sfx('no'); return; } if (!useGood(g)) { say(g === 'pot' ? '민들레 차가 없어요' : '바람 사탕이 없어요', '#ccc', 1); return; } if (g === 'pot') P.hp = Math.min(P.mhp, P.hp + P.mhp * .4); else P.wind = Math.min(P.mwind, P.wind + P.mwind * .5); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .5, c: g === 'pot' ? '#b6f0a0' : '#9fe4ff' }); sfx('drink'); }
 function say(s, c, quick) { if (G.msg.length && G.msg[G.msg.length - 1].s === s) { G.msg[G.msg.length - 1].t = 0; return; } G.msg = [{ s, c: c || '#fff', t: quick ? 2 : 0 }]; } // 알림은 한 번에 한 줄(12/7 평가 '알림 글 겹침')
 function autoSlots(P) { if (P.lv >= ULT[P.cls].req && !P.slots.includes('ult')) { const old = P.slots[3]; P.slots[3] = 'ult'; if (old) { const i = P.slots.indexOf(null); if (i >= 0) P.slots[i] = old; } } for (const s of skList(P)) if (P.sk[s.id] && !P.slots.includes(s.id) && s.t !== 'passive') { const i = P.slots.indexOf(null); if (i >= 0) P.slots[i] = s.id; } }
 
@@ -2474,7 +2474,7 @@ function twDead() { if (!twOn()) return false; const P = G.P, f = P.roam.tw, fro
 function twGoals(goals) { if (!G.tw) return; if (G.tw.gate) goals.push([G.tw.gate.x, G.tw.gate.y]); else if (!G.tw.pk) goals.push([G.tw.A.x, G.tw.A.y]);
   else { const L = G.tw.pk.mobs.filter(m => !m.dead); if (L.length && L.length <= 2) for (const m of L) goals.push([m.x, m.y]); } } // 남은 적이 1~2마리면 화살표로 가리킨다(평가 12/6)
 function twTrack() { if (!twOn() || !G.tw) return null; const T = G.tw, n = T.pk ? T.pk.mobs.filter(m => !m.dead).length : 0;
-  if (G.P.roam.dg) return [G.P.roam.wk ? `이번 주 굴 깊이 ${G.P.roam.dd || 1} · ${G.P.roam.tw}/${DG_FL}층 · Lv ${G.P.roam.dg}` : `어둠 굴 깊이 ${G.P.roam.dd || 1} · ${G.P.roam.tw}/${DG_FL}층 · Lv ${G.P.roam.dg}`, T.gate ? (G.P.roam.tw >= DG_FL ? '보랏빛 기둥에 들어가면 밖으로' : '보랏빛 기둥에 들어가면 다음 층') : T.pk ? `물결 ${T.w}/${TW_WAVES} · 남은 적 ${n}` : '다음 물결이 와요'];
+  if (G.P.roam.dg) return [G.P.roam.wk ? `이번 주 굴 깊이 ${G.P.roam.dd || 1} · ${G.P.roam.tw}/${DG_FL}층 · Lv ${G.P.roam.dg}` : `어둠 굴 깊이 ${G.P.roam.dd || 1} · ${G.P.roam.tw}/${DG_FL}층 · Lv ${G.P.roam.dg}`, (G.P.roam.wk ? wkTag() : '') + (T.gate ? (G.P.roam.tw >= DG_FL ? '보랏빛 기둥에 들어가면 밖으로' : '보랏빛 기둥에 들어가면 다음 층') : T.pk ? `물결 ${T.w}/${TW_WAVES} · 남은 적 ${n}` : '다음 물결이 와요')]; /* r16 이번 주 규칙을 늘 보이게 */
   return [`끝없는 바람탑 ${G.P.roam.tw}층`, T.gate ? '빛 기둥에 들어가면 다음 층' : T.pk ? `물결 ${T.w}/${TW_WAVES} · 남은 적 ${n}` : '다음 물결이 와요']; }
 function twKill(m) { if (m.D.chboss) { G.shake = 12; G.flash = .3; } }
 // 바람개비 표지 창: 탑 들어가기
@@ -2825,7 +2825,7 @@ function dgDraw(o, sx, sy, t) { const left = dgLeft(G.P, G.Wd.ch);
 // 굴 안 물결: 층마다 세지고, 3층 마지막엔 둥지지기 + 정예
 function dgWave(f, w, last, M) { const R = G.P.roam, L = R.dg + f - 1, n = Math.min(12, 3 + f + (w - 1) + ((G.P.roam.cu || []).includes('many') ? 3 : 0)), kinds = pick([[M.a, M.b], [M.c, M.a], [M.d, M.b], [M.a, M.d]]);
   const cu = R.cu || [], pk = { lv: [L, L + 1], kinds, n, elite: last || Math.random() < (cu.includes('elite') ? .9 : .35) ? ri(1, ELITE.length) : 0 }; if (last && f === DG_FL) pk.lead = M.k; return pk; }
-function dgScale(m, f) { const R = G.P.roam, dd = R.dd || 1, k = (1.15 + (f - 1) * .15) * (R.wk ? wkHp(dd) : 1 + (dd - 1) * .15), kd = R.wk ? wkDm(dd) : 1, cu = R.cu || []; m.hp = m.mhp = Math.round(m.mhp * k); m.dmg = m.dmg.map(v => v * (1.05 + (f - 1) * .08) * kd * (cu.includes('fury') ? 1.25 : 1)); if (cu.includes('fury')) m.spd *= 1.2; if (cu.includes('swift')) m.spd *= 1.35; if (cu.includes('boom')) m.tr = 'boom'; }
+function dgScale(m, f) { const R = G.P.roam, dd = R.dd || 1, k = (1.15 + (f - 1) * .15) * (R.wk ? wkHp(dd) : 1 + (dd - 1) * .15), kd = R.wk ? wkDm(dd) : 1, cu = R.cu || []; m.hp = m.mhp = Math.round(m.mhp * k); m.dmg = m.dmg.map(v => v * (1.05 + (f - 1) * .08) * kd * (cu.includes('fury') ? 1.25 : 1)); if (cu.includes('fury')) m.spd *= 1.2; if (cu.includes('swift')) m.spd *= 1.35; if (cu.includes('boom')) m.tr = 'boom'; if (R.wk) wkMob(m); /* 이번 주 규칙 */ }
 function dgPrize(lv, P, fb) { for (let i = 0; i < 30; i++) { const it = rollDrop(lv, P.find + 300 + (fb || 0), P.cls); if (it && (it.u || it.set || it.r >= 2)) return it; } return rollDrop(lv, P.find + 300, P.cls); }
 function dgClear(f, put) { const P = G.P, R = P.roam, nc = (R.cu || []).length, dd = R.dd || 1, lv = Math.min(99, R.dg + f + dT().ilv + nc), fb = nc * 40 + (dd - 1) * 30;
   put({ gold: Math.round((30 + R.dg * 8) * f * dT().gold) }); put(rollDrop(lv, P.find + 100 + fb, P.cls));
@@ -3861,41 +3861,113 @@ function f2Hit(m, dmg, o) { const P = G.P, sk = o.sk || SKNOW; if (!sk || !sk.id
     const dx = q.x - m.x, dy = q.y - m.y, d = hyp(dx, dy) || 1; G.fx.push({ k: 'slash', x: m.x, y: m.y, dx: dx / d, dy: dy / d, len: d, t: 0, life: .22, s: 0, c: '#9fe4ff' }, { k: 'ehit', e: 'bolt', x: q.x, y: q.y, z: 4, t: 0, life: .35 }); hitMob(q, Math.max(1, Math.round(dmg * .5)), false, { sk, zap: 1, f2z: 1 }); return; }
   if (f2 === 2 && !m.D.boss) { m.f2kT = G.t + 1.5; if (m.f2pT > G.t) return; m.f2pT = G.t + .4; const dx = m.x - P.x, dy = m.y - P.y, d = hyp(dx, dy) || 1; knock(m, dx / d, dy / d, m.D.big ? 1.5 : 3); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: .8, t: 0, life: .25, c: '#bfe8ff' }); } }
 
-/* ---------- 바람 정령 (RPG 깊이 3번, 12/7 r15 '두 번째 성장 축') ----------
+/* ---------- 바람 정령 (RPG 깊이 3번, 12/7 r15 '두 번째 성장 축', r16 '보이고 키우는 맛') ----------
    섬 밖으로 날린 적이 '바람 조각'을 남기고, 정령이 그걸 먹고 자란다(1~20단계, P.flags.spr 저장).
+   r16: 그냥 쓰러뜨린 적도 조금(3마리에 1개쯤, 정예 1, 보스 3) → 날리기를 안 쓰는 빌드도 자란다.
    5단계에 세 갈래 중 하나로 승급: 돌풍(밀기)·번개(번개)·구름(묶기). 정령이 맞힌 공격은 그 성질로 바람 엮기에 끼어든다
-   → 기술 하나만으로도 엮기가 터짐. 10·15·20단계에서 이름이 바뀌고 세진다. 휴대폰·PC, 한국어·영어 같은 규칙. */
+   → 기술 하나만으로도 엮기가 터짐. 10·15·20단계에서 이름이 바뀌고 세진다.
+   r16: 10·15단계에 갈래마다 정령 재주 둘 중 하나를 고른다(P.flags.spr.pa = { br, 10, 15 }, 갈래를 바꾸면 다시 고름).
+   세상 속 모습은 갈래·단계(5/10/15/20)마다 또렷이 바뀐다(코드 그림): 돌풍 = 꼬리 달린 소용돌이 바람결, 번개 = 지지직 튀는 빛 구슬, 구름 = 눈 달린 작은 구름.
+   휴대폰·PC, 한국어·영어 같은 규칙. 옛 저장(pa·kf 없음)도 그대로. */
 const SPB = { gust: { n: '돌풍 정령', c: '#9fe4ff', tg: 'P', cd: 5, d: '5초마다 가까운 적을 섬 끝 쪽으로 세게 밀어요(밀기 엮기에 끼어듦)' },
   bolt: { n: '번개 정령', c: '#ffe066', tg: 'S', cd: 4, d: '4초마다 가까운 적에게 번개를 쳐요(번개 엮기에 끼어듦)' },
-  cloud: { n: '구름 정령', c: '#d8d0ff', tg: 'B', cd: 6, d: '6초마다 둘레 적을 2초 묶어요(묶기 엮기에 끼어듦)' } };
-const SPT = ['', '', '큰 ', '하늘 ']; // 10·15·20단계 이름 앞말
+  cloud: { n: '구름 정령', c: '#d8d0ff', tg: 'B', cd: 6, d: '6초마다 둘레 적을 묶어요(묶기 엮기에 끼어듦)' } };
+/* 정령 재주: 갈래마다 10·15단계에 둘 중 하나 */
+const SPP = {
+  gust: { 10: [['넓은 돌풍', '둘레 1.6칸 안의 적을 모두 함께 밀어요'], ['바람 되먹기', '정령이 칠 때마다 내 바람이 6 차요']],
+    15: [['잦은 돌풍', '5초 대신 3초마다 쳐요'], ['센 돌풍', '피해 1.6배, 훨씬 멀리 밀어요']] },
+  bolt: { 10: [['갈래 번개', '가까운 적 2마리에게 더 튀어요(피해 60%)'], ['번쩍임', '맞은 적이 0.8초 멈춰요']],
+    15: [['잦은 번개', '4초 대신 2.5초마다 쳐요'], ['큰 번개', '피해 2배']] },
+  cloud: { 10: [['넓은 구름', '묶는 둘레가 1.8칸에서 2.8칸으로'], ['단비', '묶을 때마다 내 생명력이 3% 차요']],
+    15: [['긴 묶기', '묶는 시간이 0.6초에서 1.4초로(보스는 짧게)'], ['천둥 구름', '묶인 적마다 작은 번개가 떨어져요(번개 엮기에도 끼어듦)']] } };
 ['sp_gust', 'sp_bolt', 'sp_cloud'].forEach((k, i) => { WVT[k] = ['P', 'S', 'B'][i]; });
-const SP = { x: 0, y: 0, cd: 2, fx: 0 };
+const SP = { x: 0, y: 0, cd: 2, fx: 0, vx: 0, vy: 0 };
 const spOf = P => P.flags.spr || (P.flags.spr = { lv: 1, xp: 0, br: '' });
 const spNeed = lv => 12 + lv * 10;
 const spOn = P => P && P.lv >= 6;
-function spName(S) { if (!S.br) return '아기 바람 정령'; return (S.lv >= 20 ? SPT[3] : S.lv >= 15 ? SPT[2] : '') + SPB[S.br].n; }
-function spFeed(m, d) { const P = G.P; if (!spOn(P)) return; const S = spOf(P); if (S.lv >= 20) return; let n = 1 + Math.floor(d / 60) + (m.elite ? 2 : 0) + (m.D.big ? 1 : 0); S.xp += n;
-  G.fx.push({ k: 'ring', x: P.x, y: P.y, r: .6, t: 0, life: .3, c: '#bfe8ff' });
+const spTier = S => !S.br || S.lv < 5 ? 0 : S.lv >= 20 ? 4 : S.lv >= 15 ? 3 : S.lv >= 10 ? 2 : 1;
+const spPa = (S, k) => S.br && S.lv >= k && S.pa && S.pa.br === S.br && S.pa[k] != null ? S.pa[k] : -1;
+function spName(S) { if (!S.br) return '아기 바람 정령'; const n = SPB[S.br].n; return S.lv >= 20 ? `하늘 ${n}` : S.lv >= 15 ? `큰 ${n}` : n; }
+function spGain(n) { const P = G.P, S = spOf(P); if (S.lv >= 20) return; S.xp += n;
   while (S.lv < 20 && S.xp >= spNeed(S.lv)) { S.xp -= spNeed(S.lv); S.lv++; G.txt.push({ x: P.x, y: P.y, z: 3, t: 0, s: `✨ 정령 ${S.lv}단계`, c: '#bfe8ff', pop: 1 }); sfx('lvl');
-    if (S.lv === 5 && !S.br) say('바람 정령이 5단계가 됐어요! 기술 창 아래에서 갈래를 고르세요', '#9fe4ff'); } }
-function spTick(dt) { const P = G.P; if (!spOn(P) || P.dead) return; const S = spOf(P), a = G.t * 1.6;
-  const tx = P.x + Math.cos(a) * .9, ty = P.y + Math.sin(a) * .9; SP.x += (tx - SP.x) * Math.min(1, dt * 4); SP.y += (ty - SP.y) * Math.min(1, dt * 4); if (hyp(SP.x - P.x, SP.y - P.y) > 6) { SP.x = P.x; SP.y = P.y; }
-  SP.fx = Math.max(0, SP.fx - dt); if ((SP.cd -= dt) > 0) return; const B = S.br && SPB[S.br]; SP.cd = B ? B.cd : 6;
+    if (S.lv === 5 && !S.br) say('바람 정령이 5단계가 됐어요! 기술 창 아래에서 갈래를 고르세요', '#9fe4ff');
+    else if ((S.lv === 10 || S.lv === 15) && S.br) say(`바람 정령 ${S.lv}단계! 모습이 바뀌었어요 · 기술 창에서 정령 재주를 고르세요`, '#9fe4ff');
+    else if (S.lv === 20) say('바람 정령이 끝까지 자랐어요! 「하늘」 정령이 됐어요', '#ffd166'); } }
+/* 날린 적(4z6-toss.js 에서 부름) */
+function spFeed(m, d) { wkToss(); const P = G.P; if (!spOn(P)) return; const S = spOf(P); if (S.lv >= 20) return;
+  G.fx.push({ k: 'ring', x: P.x, y: P.y, r: .6, t: 0, life: .3, c: '#bfe8ff' }); spGain(1 + Math.floor(d / 60) + (m.elite ? 2 : 0) + (m.D.big ? 1 : 0)); }
+/* 그냥 쓰러뜨린 적(killMob 에서 부름): 날린 적보다 적게 */
+function spKill(m, fell) { const P = G.P; if (fell || !spOn(P) || m.rod || m.small) return; const S = spOf(P); if (S.lv >= 20) return;
+  S.kf = (S.kf || 0) + (m.D.boss ? 3 : m.D.mini ? 1.5 : m.elite ? 1 : .34); const n = Math.floor(S.kf); if (n) { S.kf -= n; spGain(n); } }
+function spPick(k, i) { const P = G.P, S = spOf(P); if (!S.br || S.lv < k || !SPP[S.br][k] || !SPP[S.br][k][i] || spPa(S, k) >= 0) return;
+  if (!S.pa || S.pa.br !== S.br) S.pa = { br: S.br }; S.pa[k] = i; toast(`정령 재주 「${SPP[S.br][k][i][0]}」를 골랐어요`); save(); }
+function spTick(dt) { wkTick(dt); const P = G.P; if (!spOn(P) || P.dead) return; const S = spOf(P), a = G.t * 1.6;
+  const tx = P.x + Math.cos(a) * 1.2, ty = P.y + Math.sin(a) * 1.2, ox = SP.x, oy = SP.y; SP.x += (tx - SP.x) * Math.min(1, dt * 4); SP.y += (ty - SP.y) * Math.min(1, dt * 4); if (hyp(SP.x - P.x, SP.y - P.y) > 6) { SP.x = P.x; SP.y = P.y; }
+  if (dt > 0) { SP.vx += ((SP.x - ox) / dt - SP.vx) * Math.min(1, dt * 6); SP.vy += ((SP.y - oy) / dt - SP.vy) * Math.min(1, dt * 6); }
+  SP.fx = Math.max(0, SP.fx - dt); if ((SP.cd -= dt) > 0) return; const B = S.br && SPB[S.br], p10 = spPa(S, 10), p15 = spPa(S, 15);
+  SP.cd = !B ? 6 : S.br === 'gust' && p15 === 0 ? 3 : S.br === 'bolt' && p15 === 0 ? 2.5 : B.cd;
   let m = null, bd = 6; for (const q of G.mobs) { if (q.dead || q.fl || q.st === 'idle') continue; const d = hyp(q.x - P.x, q.y - P.y); if (d < bd) { bd = d; m = q; } } if (!m) { SP.cd = .5; return; }
   const pw = .35 + S.lv * .045 + (S.lv >= 10 ? .15 : 0) + (S.lv >= 15 ? .2 : 0) + (S.lv >= 20 ? .3 : 0), dm = Math.max(1, Math.round(weapAvg(P, false) * pw * (1 + P.dmgp / 100))), dx = m.x - P.x, dy = m.y - P.y, l = hyp(dx, dy) || 1; SP.fx = .3;
   const o = { sk: { id: 'sp_' + (S.br || 'gust'), br: 0 } };
-  if (!B || S.br === 'gust') { G.fx.push({ k: 'gust', x: m.x, y: m.y, dx: dx / l, dy: dy / l, r: 1, t: 0, life: .4 }); hitMob(m, dm, false, o); if (!m.dead && !m.D.boss) knock(m, dx / l, dy / l, B ? 3 + S.lv * .12 : 1.5); }
-  else if (S.br === 'bolt') { G.fx.push({ k: 'zap', x: SP.x, y: SP.y, x2: m.x, y2: m.y, t: 0, life: .25 }, { k: 'ehit', e: 'bolt', x: m.x, y: m.y, z: 4, t: 0, life: .35 }); hitMob(m, Math.round(dm * 1.3), false, o); }
-  else { G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 1.8, t: 0, life: .45, c: '#d8d0ff' }); for (const q of G.mobs) { if (q.dead || q.fl || hyp(q.x - m.x, q.y - m.y) > 1.8) continue; if (!q.D.boss) q.slow = Math.max(q.slow || 0, 2); q.stun = Math.max(q.stun || 0, q.D.boss ? .2 : .6); hitMob(q, Math.round(dm * .6), false, o); } } }
-function spDraw(P) { if (!spOn(P) || P.dead) return; const S = spOf(P), c = S.br ? SPB[S.br].c : '#e8f4ff', [sx, sy] = iso(SP.x, SP.y), bob = Math.sin(G.t * 3) * 4, y = sy - 44 + bob, r = 5 + Math.min(20, S.lv) * .25 + SP.fx * 8;
-  x.save(); const g = x.createRadialGradient(sx, y, 0, sx, y, r * 2.6); g.addColorStop(0, '#fff'); g.addColorStop(.35, c); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(sx, y, r * 2.6, 0, TAU); x.fill();
-  x.strokeStyle = c; x.lineWidth = 1.5; x.globalAlpha = .7; x.beginPath(); for (let i = 0; i < 3; i++) { const a = G.t * 4 + i * 2.1; x.moveTo(sx + Math.cos(a) * r * 1.6, y + Math.sin(a) * r * .8); x.arc(sx, y, r * 1.6, a, a + .9); } x.stroke(); x.restore(); }
+  if (!B || S.br === 'gust') { const big = B && p15 === 1, f = (B ? 3 + S.lv * .12 : 1.5) * (big ? 1.6 : 1), dmg = Math.round(dm * (big ? 1.6 : 1));
+    G.fx.push({ k: 'gust', x: m.x, y: m.y, dx: dx / l, dy: dy / l, r: p10 === 0 ? 1.6 : 1, t: 0, life: .4 });
+    const L = B && p10 === 0 ? G.mobs.filter(q => !q.dead && !q.fl && hyp(q.x - m.x, q.y - m.y) < 1.6) : [m];
+    for (const q of L) { const qx = q.x - P.x, qy = q.y - P.y, ql = hyp(qx, qy) || 1; hitMob(q, dmg, false, o); if (!q.dead && !q.D.boss) knock(q, qx / ql, qy / ql, f); }
+    if (B && p10 === 1) P.wind = Math.min(P.mwind, P.wind + 6); }
+  else if (S.br === 'bolt') { const k = p15 === 1 ? 2 : 1; G.fx.push({ k: 'zap', x: SP.x, y: SP.y, x2: m.x, y2: m.y, t: 0, life: .25 }, { k: 'ehit', e: 'bolt', x: m.x, y: m.y, z: 4, t: 0, life: .35 }); hitMob(m, Math.round(dm * 1.3 * k), false, o); if (p10 === 1 && !m.dead) m.stun = Math.max(m.stun || 0, m.D.boss ? .2 : .8);
+    if (p10 === 0) { const L = G.mobs.filter(q => q !== m && !q.dead && !q.fl && hyp(q.x - m.x, q.y - m.y) < 3).sort((a2, b2) => hyp(a2.x - m.x, a2.y - m.y) - hyp(b2.x - m.x, b2.y - m.y)).slice(0, 2);
+      for (const q of L) { G.fx.push({ k: 'zap', x: m.x, y: m.y, x2: q.x, y2: q.y, t: 0, life: .22 }); hitMob(q, Math.round(dm * .78 * k), false, o); } } }
+  else { const rr = p10 === 0 ? 2.8 : 1.8, st = p15 === 0 ? 1.4 : .6; G.fx.push({ k: 'ring', x: m.x, y: m.y, r: rr, t: 0, life: .45, c: '#d8d0ff' });
+    for (const q of G.mobs) { if (q.dead || q.fl || hyp(q.x - m.x, q.y - m.y) > rr) continue; if (!q.D.boss) q.slow = Math.max(q.slow || 0, 2); q.stun = Math.max(q.stun || 0, q.D.boss ? .2 : st); hitMob(q, Math.round(dm * .6), false, o);
+      if (p15 === 1 && !q.dead) { G.fx.push({ k: 'ehit', e: 'bolt', x: q.x, y: q.y, z: 4, t: 0, life: .3 }); hitMob(q, Math.round(dm * .5), false, { sk: { id: 'sp_bolt', br: 0 } }); } }
+    if (p10 === 1) { P.hp = Math.min(P.mhp, P.hp + P.mhp * .03); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .4, c: '#b6f0a0' }); } } }
+/* ---- 그림: 갈래·단계마다 또렷이 다른 모습(크기 7→18) ---- */
+function spEyes(sx, y, r, ink) { x.fillStyle = ink; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(sx + s * r * .32, y - r * .02, r * .11, r * .16, 0, 0, TAU); x.fill(); } x.fillStyle = '#fff'; for (const s of [-1, 1]) { x.beginPath(); x.arc(sx + s * r * .32 + r * .04, y - r * .08, r * .045, 0, TAU); x.fill(); } }
+function spGlow(sx, y, r, c, a) { const g = x.createRadialGradient(sx, y, 0, sx, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(255,255,255,0)'); x.globalAlpha = a; x.fillStyle = g; x.beginPath(); x.arc(sx, y, r, 0, TAU); x.fill(); x.globalAlpha = 1; }
+function spGust(sx, y, r, tr, t) { const c = '#9fe4ff', [ax, ay] = iso(SP.x, SP.y), [bx, by] = iso(SP.x - SP.vx * .25, SP.y - SP.vy * .25); let ux = bx - ax, uy = by - ay; const ul = hyp(ux, uy); if (ul < 2) { ux = -Math.cos(t * 1.6) * 8; uy = 6; } const l = hyp(ux, uy) || 1; ux /= l; uy /= l;
+  const px = -uy, py = ux, len = r * (2.6 + tr * .5), nS = tr >= 2 ? 2 : 1;
+  for (let s = 0; s < nS; s++) { const ph = s * 2.2, w = s ? .55 : 1; x.beginPath(); for (let i = 0; i <= 14; i++) { const u = i / 14, cu = Math.sin(t * 5 - u * 5 + ph) * r * .55 * u + (s ? -1 : 1) * r * .25 * u, X = sx + ux * len * u + px * cu, Y = y + uy * len * u + py * cu; if (i) x.lineTo(X, Y); else x.moveTo(X, Y); }
+    x.strokeStyle = s ? 'rgba(220,246,255,.75)' : c; x.lineCap = 'round'; x.lineWidth = r * .55 * w; x.globalAlpha = .55; x.stroke(); x.lineWidth = r * .22 * w; x.strokeStyle = '#fff'; x.globalAlpha = .8; x.stroke(); x.globalAlpha = 1; }
+  { const ex = sx + ux * len, ey = y + uy * len; x.strokeStyle = c; x.lineWidth = 2; x.beginPath(); x.arc(ex, ey, r * .35, t * 6, t * 6 + 4.2); x.stroke(); } /* 꼬리 끝 말림 */
+  if (tr >= 3) { x.strokeStyle = '#e8fbff'; x.lineWidth = 1.8; for (let i = 0; i < 3; i++) { const a = t * 3.2 + i * TAU / 3; x.beginPath(); x.ellipse(sx, y, r * 1.55, r * .75, 0, a, a + 1.1); x.stroke(); } }
+  const g = x.createRadialGradient(sx - r * .3, y - r * .35, r * .1, sx, y, r); g.addColorStop(0, '#fff'); g.addColorStop(.55, '#d8f6ff'); g.addColorStop(1, c); x.fillStyle = g;
+  x.beginPath(); x.moveTo(sx + ux * r * 1.5, y + uy * r * 1.5); x.quadraticCurveTo(sx + px * r * 1.1, y + py * r * 1.1, sx - ux * r, y - uy * r); x.quadraticCurveTo(sx - px * r * 1.1, y - py * r * 1.1, sx + ux * r * 1.5, y + uy * r * 1.5); x.fill(); x.beginPath(); x.arc(sx, y, r * .9, 0, TAU); x.fill();
+  spEyes(sx, y, r, '#1d4a66');
+  if (tr >= 4) { x.fillStyle = '#ffd166'; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * .5; x.beginPath(); x.moveTo(sx + Math.cos(a) * r * .95, y + Math.sin(a) * r * .95); x.lineTo(sx + Math.cos(a) * r * 1.5, y + Math.sin(a) * r * 1.5); x.lineTo(sx + Math.cos(a + .18) * r * .95, y + Math.sin(a + .18) * r * .95); x.fill(); } } }
+function spBolt(sx, y, r, tr, t) { const c = '#ffe066', sd = Math.floor(t * 12); let s = sd * 9301 + 49297; const rn = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  if (tr >= 2) { x.strokeStyle = 'rgba(255,240,170,.8)'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(sx, y, r * 1.7, r * .55, -.25, 0, TAU); x.stroke(); for (let i = 0; i < 2; i++) { const a = t * 4 + i * Math.PI, X = sx + Math.cos(a) * r * 1.7, Y = y + Math.sin(a) * r * .55; x.fillStyle = '#fff8c0'; x.beginPath(); x.arc(X, Y, 2.4, 0, TAU); x.fill(); } }
+  if (tr >= 3) { x.strokeStyle = 'rgba(255,230,120,.7)'; x.beginPath(); x.ellipse(sx, y, r * 1.5, r * .5, .9, 0, TAU); x.stroke(); }
+  const g = x.createRadialGradient(sx - r * .25, y - r * .3, r * .1, sx, y, r); g.addColorStop(0, '#fff'); g.addColorStop(.45, '#fff2a0'); g.addColorStop(1, '#e0a800'); x.fillStyle = g; x.beginPath(); x.arc(sx, y, r, 0, TAU); x.fill();
+  x.strokeStyle = '#fffbe0'; x.lineWidth = 1.4; x.lineJoin = 'miter'; x.shadowColor = '#ffe066'; x.shadowBlur = 4; const n = 3 + tr * 2;
+  for (let i = 0; i < n; i++) { const a = rn() * TAU, L = r * (.6 + rn() * .6 + tr * .08), ca = Math.cos(a), sa = Math.sin(a); let X = sx + ca * r * .9, Y = y + sa * r * .9; x.beginPath(); x.moveTo(X, Y); for (let k = 1; k <= 4; k++) { const d = r * .9 + L * k / 4, j = (k % 2 ? 1 : -1) * r * (.18 + rn() * .12); X = sx + ca * d - sa * j; Y = y + sa * d + ca * j; x.lineTo(X, Y); } x.stroke(); }
+  x.shadowBlur = 0; x.strokeStyle = c; x.lineWidth = 1; x.beginPath(); x.arc(sx, y, r, 0, TAU); x.stroke();
+  spEyes(sx, y, r, '#5a3a00');
+  if (tr >= 4) for (let i = 0; i < 3; i++) { const a = t * 2.4 + i * TAU / 3, X = sx + Math.cos(a) * r * 2.1, Y = y + Math.sin(a) * r * .9; x.strokeStyle = 'rgba(255,248,200,.85)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(sx + Math.cos(a) * r, y + Math.sin(a) * r * .5); x.lineTo((X + sx) / 2 + (rn() - .5) * 6, (Y + y) / 2 + (rn() - .5) * 6); x.lineTo(X, Y); x.stroke(); x.fillStyle = '#fff6b0'; x.beginPath(); x.arc(X, Y, r * .28, 0, TAU); x.fill(); } }
+function spCloud(sx, y, r, tr, t) { const c = '#d8d0ff', PU = [[-.75, .12, .58], [.75, .12, .58], [0, -.28, .8], [-.4, .32, .55], [.4, .32, .55], [-.42, -.2, .5], [.45, -.18, .48]].slice(0, 3 + Math.min(4, tr + 1));
+  if (tr >= 3) { x.strokeStyle = 'rgba(150,200,255,.85)'; x.lineWidth = 1.6; for (let i = 0; i < 4; i++) { const ph = (t * 1.4 + i * .27) % 1, X = sx + (i - 1.5) * r * .45; x.globalAlpha = 1 - ph; x.beginPath(); x.moveTo(X, y + r * .9 + ph * r * 1.4); x.lineTo(X - 1, y + r * 1.25 + ph * r * 1.4); x.stroke(); } x.globalAlpha = 1; }
+  if (tr >= 4) { const C = ['#ff9a9a', '#ffd88a', '#a8e8a0', '#9ac8ff']; x.lineWidth = 2; C.forEach((cc, i) => { x.strokeStyle = cc; x.globalAlpha = .7; x.beginPath(); x.arc(sx, y - r * .1, r * (1.75 - i * .14), Math.PI * 1.08, Math.PI * 1.92); x.stroke(); }); x.globalAlpha = 1; }
+  x.fillStyle = '#b8acd8'; for (const [u, v, s] of PU) { x.beginPath(); x.arc(sx + u * r * 1.2, y + v * r * 1.2 + 1.5, s * r * 1.2, 0, TAU); x.fill(); }
+  x.fillStyle = '#fbfaff'; for (const [u, v, s] of PU) { x.beginPath(); x.arc(sx + u * r * 1.2, y + v * r * 1.2, s * r * 1.12, 0, TAU); x.fill(); }
+  x.strokeStyle = c; x.lineWidth = 1; x.globalAlpha = .6; for (const [u, v, s] of PU) { x.beginPath(); x.arc(sx + u * r * 1.2, y + v * r * 1.2, s * r * 1.12, Math.PI * .1, Math.PI * .9); x.stroke(); } x.globalAlpha = 1;
+  const blink = (t % 4) < .12; if (blink) { x.strokeStyle = '#3a3060'; x.lineWidth = 1.5; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(sx + s * r * .32 - r * .1, y + r * .05); x.lineTo(sx + s * r * .32 + r * .1, y + r * .05); x.stroke(); } } else spEyes(sx, y + r * .06, r, '#3a3060');
+  if (tr >= 2) { x.fillStyle = 'rgba(255,150,170,.55)'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(sx + s * r * .58, y + r * .28, r * .14, r * .08, 0, 0, TAU); x.fill(); } } }
+function spDraw(P) { if (!spOn(P) || P.dead) return; const S = spOf(P), tr = spTier(S), c = S.br ? SPB[S.br].c : '#e8f4ff', [sx, sy] = iso(SP.x, SP.y), t = G.t, bob = Math.sin(t * 3) * 4, y = sy - 64 - tr * 3 + bob, r = [7, 10, 12, 14.5, 17.5][tr] + SP.fx * 5;
+  x.save(); x.globalAlpha = .16; x.fillStyle = '#1a2a3a'; x.beginPath(); x.ellipse(sx, sy, r * 1.1, r * .4, 0, 0, TAU); x.fill(); x.globalAlpha = 1;
+  spGlow(sx, y, r * (2.2 + tr * .15), c, .45 + SP.fx);
+  if (!tr) { const g = x.createRadialGradient(sx, y, 0, sx, y, r * 1.3); g.addColorStop(0, '#fff'); g.addColorStop(.5, c); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(sx, y, r * 1.3, 0, TAU); x.fill();
+    x.strokeStyle = c; x.lineWidth = 1.5; x.globalAlpha = .75; x.beginPath(); for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; x.moveTo(sx + Math.cos(a) * r * 1.6, y + Math.sin(a) * r * .8); x.arc(sx, y, r * 1.6, a, a + .9); } x.stroke(); x.globalAlpha = 1; spEyes(sx, y, r * .9, '#2a4a66'); }
+  else if (S.br === 'gust') spGust(sx, y, r, tr, t); else if (S.br === 'bolt') spBolt(sx, y, r, tr, t); else spCloud(sx, y, r, tr, t);
+  x.restore(); }
+/* 기술 창 정령 칸 */
 function spHtml(P) { if (!spOn(P)) return ''; const S = spOf(P), nx = S.lv >= 20 ? 0 : spNeed(S.lv);
-  let h = `<div class="sk-card" style="margin-top:6px"><b>🌬 ${spName(S)}</b> <span style="font-size:12px;color:#cbb89a">${S.lv}단계${nx ? ` · 바람 조각 ${S.xp}/${nx}` : ' · 끝까지 자랐어요'}</span><div style="font-size:11px;color:#c8b8a0">섬 밖으로 날린 적이 바람 조각을 남겨요(멀리 날릴수록·정예일수록 많이). 정령이 맞힌 공격도 바람 엮기에 끼어들어요.</div>`;
-  if (S.br) h += `<div style="font-size:12px;color:${SPB[S.br].c}">${SPB[S.br].d}</div>`;
-  else if (S.lv >= 5) h += `<div style="font-size:12px;margin-top:4px">갈래를 고르세요(다시 나누기로 바꿀 수 있어요)</div>` + Object.keys(SPB).map(k => `<button class="sk-b fk" data-a="spb" data-i="${k}"><b style="color:${SPB[k].c}">${SPB[k].n}</b> — ${SPB[k].d}</button>`).join('');
-  else h += `<div style="font-size:11px;color:#a98">5단계가 되면 돌풍·번개·구름 중 하나로 자라요</div>`;
+  let h = `<div class="sk-card" style="margin-top:6px"><b>🌬 ${spName(S)}</b> <span style="font-size:12px;color:#cbb89a">${`${S.lv}단계`}${nx ? ` · ${`바람 조각 ${S.xp}/${nx}`}` : ' · ' + '끝까지 자랐어요'}</span><div style="font-size:11px;color:#c8b8a0">${'섬 밖으로 날린 적이 바람 조각을 남겨요(멀리 날릴수록·정예일수록 많이). 그냥 쓰러뜨린 적도 조금 남겨요. 5·10·15·20단계에 모습이 바뀌어요.'}</div>`;
+  if (S.br) { h += `<div style="font-size:12px;color:${SPB[S.br].c}">${SPB[S.br].d}</div>`;
+    for (const k of [10, 15]) { const pk = spPa(S, k), L = SPP[S.br][k];
+      if (pk >= 0) h += `<div style="font-size:12px;margin-top:3px"><b style="color:#ffd166">${`${k}단계 재주`}</b> ${L[pk][0]} <small style="color:#c8b8a0">— ${L[pk][1]}</small></div>`;
+      else if (S.lv >= k) h += `<div style="font-size:12px;margin-top:4px;color:#ffd166">${`${k}단계 정령 재주를 하나 고르세요`}</div>` + L.map((f, i) => `<button class="sk-b fk" data-a="spp" data-k="${k}" data-i="${i}"><b>${f[0]}</b> — ${f[1]}</button>`).join('');
+      else h += `<div style="font-size:11px;color:#a98;margin-top:2px">${`${k}단계: 재주 고르기`} (${L.map(f => f[0]).join(' / ')})</div>`; } }
+  else if (S.lv >= 5) h += `<div style="font-size:12px;margin-top:4px">${'갈래를 고르세요(다시 나누기로 바꿀 수 있어요)'}</div>` + Object.keys(SPB).map(k => `<button class="sk-b fk" data-a="spb" data-i="${k}"><b style="color:${SPB[k].c}">${SPB[k].n}</b> — ${SPB[k].d}</button>`).join('');
+  else h += `<div style="font-size:11px;color:#a98">${'5단계가 되면 돌풍·번개·구름 중 하나로 자라요'}</div>`;
   return h + '</div>'; }
 
 /* ---------- 3단계 분위기·그림 (12/7 평가 '6~7장 색이 탁하다, 7장은 바랬다, 바닥 대비가 약하다', '시든 땅이 회색 얼룩뿐', '장 보스 등장 카드') ----------
@@ -4237,57 +4309,103 @@ const SK3CSS = '@media (min-width:641px){.sk-fit .sk-skw{grid-template-columns:1
   + '.sk-skw .sk-br>.sk-s{grid-column:1}.sk-skw .sk-br>.sk-tr{grid-column:2;flex-direction:column;height:auto;width:auto;gap:2px;margin:0;padding:0}'
   + '.sk-skw .sk-br>.sk-tr>.sk-tn{display:flex;gap:4px;align-items:baseline;justify-content:space-between;padding:2px 5px;flex:none}.sk-skw .sk-br>.sk-tn.cap{grid-column:2;margin:0;max-width:6.5em;padding:2px 4px}}';
 
-/* ---------- 이번 주 어둠 굴 (12/7 6→7 평가 '주마다 바뀌는 굴 + 순위') ----------
-   주마다(KST 월요일) 모두 같은 굴: 같은 땅(4~7장 가운데 하나), 같은 저주 2~3개, 같은 지형, 같은 깊이 사다리.
-   깊이 d: 적 레벨 8+4d(최대 99), 생명력 ×1.13^(d-1), 피해 ×1.07^(d-1). 난이도와 상관없이 모두 보통 난이도 수치(dT).
-   점수 = 이번 주 가장 깊이 깬 깊이(같으면 먼저 깬 사람이 위). 깊이마다 이번 주 첫 클리어에만 굴지기 보상 + 장비 하나 더, 5깊이마다 전해진 장비.
-   다시 깨면 장비 하나만(쿨타임이 없어서 되풀이 사냥터가 되지 않게). 보통 굴 쿨타임·열린 깊이(dgD)와 따로.
-   들어가기: 어둠 굴 입구 창 · 바람개비 표지 · 여정. 기록: P.flags.dgW = { wk, best, at } → 서버 순위 sky_rank.wk(functions/api/skyrank.js).
+/* ---------- 이번 주 어둠 굴 (12/7 6→7 평가 '주마다 바뀌는 굴 + 순위', r16 '내 레벨 근처에서 시작 · 규칙 하나 · 창에 순위') ----------
+   주마다(KST 월요일) 모두 같은 굴: 같은 땅(4~7장 가운데 하나), 같은 저주 2~3개, 같은 규칙 하나(WK_RULE), 같은 지형, 같은 깊이 사다리.
+   r16: 사다리는 캐릭터 레벨 근처에서 시작 — 깊이 1 적 레벨 = max(8, 들어갈 때 레벨−5), 깊이마다 +3(최대 99), 생명력 ×1.13^(d-1), 피해 ×1.07^(d-1).
+   난이도와 상관없이 모두 보통 난이도 수치(dT). 점수 = 이번 주 가장 깊이 깬 깊이, 같으면 그 판에 걸린 시간(플레이 시간, 짧을수록 위), 그것도 같으면 먼저 깬 사람.
+   깊이마다 이번 주 첫 클리어에만 굴지기 보상 + 장비 하나 더, 5깊이마다 전해진 장비. 다시 깨면 장비 하나만(되풀이 사냥터가 되지 않게). 같은 깊이를 더 빨리 깨면 시간만 고쳐 적는다.
+   기록: P.flags.dgW = { wk, best, at, t(그 판 걸린 초), lv(그때 레벨) }, 판 시작: P.flags.dgWr = { wk, t0(P.play), b(깊이 1 레벨) } → 서버 순위 sky_rank.wk / wk_t(functions/api/skyrank.js).
    웹 체험판: 보통 굴처럼 4~7장 땅을 빌려 오지만 굴 안(8번 자리)만 쓰고, 나오면 들어간 장(1~2장)으로 돌아가요 → 체험판에서도 됨(4zj-demo.js 문구). */
 const WK_MAX = 40;
-const wkLv = d => Math.min(99, 8 + d * 4), wkHp = d => Math.pow(1.13, d - 1), wkDm = d => Math.pow(1.07, d - 1);
-function wkSpec(wk) { wk = wk || twWk(); let h = 2166136261; for (const c of 'dgw' + wk) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+const wkBase = lv => Math.max(8, (lv || 1) - 5);
+const wkLv = (d, b) => Math.min(99, (b || 8) + (d - 1) * 3), wkHp = d => Math.pow(1.13, d - 1), wkDm = d => Math.pow(1.07, d - 1);
+/* 이번 주 규칙: 숫자가 아니라 노는 법을 바꾼다. [그림, 이름, 설명, 색] */
+const WK_RULE = {
+  tossheal: ['🌪', '날리면 낫는 굴', '섬 밖으로 날린 적 하나마다 생명력이 8% 차요', '#9fe4ff'],
+  dry: ['🍂', '마른 굴', '민들레 차를 마실 수 없어요. 대신 적을 쓰러뜨릴 때마다 생명력이 2% 차요', '#e0a860'],
+  giant: ['🗿', '거인 정예', '정예는 모두 거인이에요. 크고 두 배로 질기며 밀리지도 날아가지도 않아요', '#ff8a8a'],
+  free: ['🍃', '공짜 바람', '기술에 바람이 들지 않아요. 대신 다시 쓰기 시간이 1.5배예요', '#9fe8a0'] };
+let WKS = null;
+function wkH(wk) { let h = 2166136261; for (const c of 'dgw' + wk) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h; }
+function wkSpec(wk) { wk = wk || twWk(); if (WKS && WKS.wk === wk) return WKS; const h = wkH(wk);
   const K = Object.keys(DG_CU), cu = [], n = 2 + (h >>> 5) % 2; let r = h;
   while (cu.length < n) { r = (Math.imul(r ^ (r >>> 13), 1103515245) + 12345) >>> 0; const k = K[(r >>> 8) % K.length]; if (!cu.includes(k)) cu.push(k); }
-  return { wk, src: 4 + h % 4, seed: h % 1e9, cu }; }
+  const RK = Object.keys(WK_RULE), ri = ((Math.round((Date.parse(wk) - Date.UTC(1970, 0, 5)) / 6048e5) % RK.length) + RK.length) % RK.length; /* 규칙은 주마다 차례로 돌아요(같은 규칙이 두 주 잇달아 나오지 않게) */
+  return (WKS = { wk, src: 4 + h % 4, seed: h % 1e9, cu, rule: RK[ri] }); }
 const wkOn = () => dgOn() && !!G.P.roam.wk;
+const wkRule = k => wkOn() && wkSpec(G.P.roam.wk).rule === k;
 function wkWeek(P) { const W = P.flags.dgW; return W && W.wk === twWk() ? W : { wk: twWk(), best: 0, at: 0 }; }
 const wkTop = P => Math.min(WK_MAX, wkWeek(P).best + 1);
+const wkT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 /* 어디서 들어가나: 1~7장이면 그 장, 떠도는 섬이면 왔던 장. 굴·탑 안에서는 못 들어감(0) */
 function wkFrom() { const P = G.P, ch = G.Wd.ch; if (ch !== 8) return ch; if (P.roam && P.roam.tw) return 0; return (P.roam && P.roam.from) || 1; }
 let WKDEP = 0;
-function wkStart(dd) { const P = G.P, from = wkFrom(); dd = Math.max(1, Math.min(wkTop(P), dd || wkTop(P))); if (!from || P.dead) return; const S = wkSpec();
-  sfx('lvl'); WKDEP = 0; dgGo(1, wkLv(dd), from, S.cu.slice(), dd, S.wk); }
+function wkStart(dd) { const P = G.P, from = wkFrom(); dd = Math.max(1, Math.min(wkTop(P), dd || wkTop(P))); if (!from || P.dead) return; const S = wkSpec(), b = wkBase(P.lv);
+  sfx('lvl'); WKDEP = 0; P.flags.dgWr = { wk: S.wk, t0: P.play, b }; dgGo(1, wkLv(dd, b), from, S.cu.slice(), dd, S.wk);
+  WKBAN = .01; }
+/* 들어간 뒤 화면이 밝아지면 규칙 띠(게임 시간으로 셈, spTick 에서 부름) */
+let WKBAN = 0;
+function wkTick(dt) { if (!WKBAN) return; if (!wkOn()) { if (G.Wd.ch !== 8) return; WKBAN = 0; return; } if (G.trans || G.cut && G.cut.t < 1.15) return; if ((WKBAN += dt) < .2) return; WKBAN = 0;
+  const R = WK_RULE[wkSpec(G.P.roam.wk).rule]; G.cut = { s: `이번 주 규칙 · ${R[0]} ${R[1]}`, c: R[3], t: 0, boss: 1 }; say(R[2], R[3]); if (G.tw && !G.tw.w) G.tw.wait = Math.max(G.tw.wait || 0, 1.6); /* 첫 물결 띠가 규칙 띠를 덮지 않게 */ }
+/* 규칙 고리(다른 파일에서 한 줄로 부름) */
+function wkMob(m) { if (wkRule('giant') && m.elite) { m.gk = 1.45; m.hp = m.mhp = Math.round(m.mhp * 2); m.kbimm = 1; m.r *= 1.2; } }
+function wkKill() { const P = G.P; if (wkRule('dry') && !P.dead) P.hp = Math.min(P.mhp, P.hp + P.mhp * .02); }
+function wkToss() { const P = G.P; if (!wkRule('tossheal') || P.dead) return; P.hp = Math.min(P.mhp, P.hp + P.mhp * .08); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .45, c: '#9fe4ff' }); }
+const wkTag = () => { const R = WK_RULE[wkSpec(G.P.roam.wk).rule]; return `${R[0]} ${R[1]} · `; };
+const wkNoPot = g => g === 'pot' && wkRule('dry');
 /* 굴지기를 쓰러뜨렸을 때(dgClear 3층) */
-function wkClear(R, dd, lv, fb, nc, put) { const P = G.P, W = wkWeek(P), cur = R.wk === W.wk, first = cur && dd > W.best;
+function wkClear(R, dd, lv, fb, nc, put) { const P = G.P, W = wkWeek(P), cur = R.wk === W.wk, first = cur && dd > W.best, Wr = P.flags.dgWr, t = Wr && Wr.wk === R.wk ? Math.max(1, Math.round(P.play - Wr.t0)) : 0;
   P.flags.dgN = (P.flags.dgN || 0) + 1; DGDEP = 0;
   if (!cur) { put(rollDrop(lv + 1, P.find + 150 + fb, P.cls)); say('주가 바뀌어서 이번 판은 이번 주 기록에 들지 않아요. 보랏빛 기둥으로 나가요', '#c9a8ff'); return; }
-  if (!first) { put(rollDrop(lv + 1, P.find + 150 + fb, P.cls)); say(`이번 주 굴 깊이 ${dd}를 다시 깼어요 · 큰 보상은 깊이마다 이번 주 한 번 · 다음 기록 깊이 ${wkTop(P)}`, '#c9a8ff'); return; }
-  W.best = dd; W.at = Date.now(); P.flags.dgW = W; wkrLoad(1);
+  if (!first) { put(rollDrop(lv + 1, P.find + 150 + fb, P.cls));
+    if (dd === W.best && t && (!W.t || t < W.t)) { W.t = t; W.lv = P.lv; W.at = Date.now(); P.flags.dgW = W; wkrLoad(1); G.cut = { s: `깊이 ${dd} 새 기록 ${wkT(t)}`, c: '#ffd166', t: 0, boss: 1 }; say(`깊이 ${dd}를 더 빨리 깼어요(${wkT(t)}) · 같은 깊이에서는 빠른 시간이 위예요`, '#ffd166'); return; }
+    say(`이번 주 굴 깊이 ${dd}를 다시 깼어요 · 큰 보상은 깊이마다 이번 주 한 번 · 다음 기록 깊이 ${wkTop(P)}`, '#c9a8ff'); return; }
+  W.best = dd; W.t = t || 0; W.lv = P.lv; W.at = Date.now(); P.flags.dgW = W; wkrLoad(1);
   dgLoot(dd, nc, lv, fb, put); put(dgPrize(lv + 1, P, fb + 60));
   if (dd % 5 === 0) { let u = null; for (let i = 0; i < 400 && !u; i++) { const d = rollDrop(lv + 1, P.find + 2000, P.cls); if (d && d.u) u = d; } if (u) put(u); }
   G.cut = { s: `이번 주 굴 깊이 ${dd} 첫 클리어!`, c: '#ffd166', t: 0, boss: 1 };
   say(`이번 주 굴 깊이 ${dd} 첫 클리어! 굴지기 보상에 장비 하나 더${dd % 5 === 0 ? ', 전해진 장비까지' : ''}. 보랏빛 기둥으로 나가요`, '#ffd166'); }
-/* 순위 귀띔: 이번 주 상위 30을 3분에 한 번만 받아 둔다(서버가 안 되면 조용히 넘어감) */
+/* 순위: 이번 주 상위 30을 3분에 한 번만 받아 둔다(서버가 안 되면 조용히 넘어감) */
 const WKR = { at: 0, wk: '', v: null };
 function wkrLoad(force) { if (!force && Date.now() - WKR.at < 180e3 || location.protocol === 'file:') return; WKR.at = Date.now();
-  try { fetch('/api/skyrank?k=wk&d=0&lang=all').then(r => r.json()).then(j => { WKR.v = (j.list || []).map(r => +r.v || 0).sort((a, b) => b - a); WKR.wk = twWk(); if (PANEL === 'dgw') render(); }).catch(() => {}); } catch (e) {} }
-function wkHint(b) { const L = WKR.v; if (!b) return '아직 기록 없음 · 깊이 1부터'; if (!L || WKR.wk !== twWk()) return ''; const up = L.filter(v => v > b);
-  if (!up.length) return '이번 주 1위'; if (L.length >= 30 && up.length >= L.length) return `순위까지 깊이 ${L[L.length - 1] + 1}`;
-  return `이번 주 ${up.length + 1}위쯤 · 다음 깊이 ${up[up.length - 1] + 1}`; }
+  try { fetch('/api/skyrank?k=wk&d=0&lang=all').then(r => r.json()).then(j => { WKR.v = (j.list || []).map(r => ({ nick: String(r.nick || ''), cls: r.cls, v: +r.v || 0, t: +r.t || 0 })); WKR.wk = twWk(); if (PANEL === 'dgw') render(); }).catch(() => {}); } catch (e) {} }
+/* 내 자리: 목록에서 내 줄(같은 이름·직업)은 빼고 내 기록으로 센다 */
+function wkPos(P) { const W = wkWeek(P), L = WKR.v; if (!W.best || !L || WKR.wk !== twWk()) return null; let me = ''; try { me = localStorage.getItem('nr_nick') || ''; } catch (e) {}
+  const mt = W.t || 1e9, oth = L.filter(r => !(r.nick === me && r.cls === P.cls)), up = oth.filter(r => r.v > W.best || r.v === W.best && (r.t || 1e9) < mt);
+  return { n: up.length + 1, out: oth.length >= 30 && up.length >= oth.length, same: up.find(r => r.v <= W.best), near: up[up.length - 1] }; }
+function wkHint(P) { const W = wkWeek(P); if (!W.best) return ''; const q = wkPos(P); if (!q) return '';
+  if (q.n === 1) return '이번 주 1위';
+  if (q.out) return `30위 밖 · 깊이 ${q.near.v + 1}면 30위 안`;
+  if (q.same) return `${q.n}위 · 한 깊이 더 가면 ${esc(q.same.nick)} 추월`;
+  return `${q.n}위 · 깊이 ${q.near.v + 1}면 ${esc(q.near.nick)} 추월`; }
 const wkCuN = S => S.cu.map(k => DG_CU[k][0]).join(' · ');
+const wkBestTxt = W => W.best ? `깊이 ${W.best}` : '아직 못 깼어요';
 /* 다른 창에 끼워 넣는 한 줄(어둠 굴 입구 · 바람개비 표지 · 여정) */
-function wkRow() { const P = G.P, S = wkSpec(), W = wkWeek(P); wkrLoad();
-  return `<div class="sk-row" style="border-top:1px solid rgba(201,168,255,.35);margin-top:6px;padding-top:6px"><div class="f"><b style="color:#c9a8ff">🕳 이번 주 굴</b> <small>${CHX[S.src].n} · ${wkCuN(S)}</small><br><small>이번 주 최고 깊이 ${W.best}${W.best ? ' · ' + wkHint(W.best) : ''}</small></div><button class="sk-b g" data-a="dgw">보기</button></div>`; }
-/* 이번 주 굴 창 */
-function wkHtml(X) { const P = G.P, S = wkSpec(), W = wkWeek(P), top = wkTop(P); wkrLoad(); WKDEP = Math.max(1, Math.min(top, WKDEP || top)); const dd = WKDEP, L = wkLv(dd), from = wkFrom();
-  const hint = wkHint(W.best), pc = pcode();
-  let h = `<div class="sk-bx sk-fit" style="max-width:600px">${X}<h3>🕳 이번 주 어둠 굴 <small style="font-size:12px;color:#8a7458">월요일마다 바뀌어요 · 모두 같은 굴</small></h3><div class="sk-two" style="grid-template-columns:1fr 1fr;gap:8px"><div>`;
-  h += `<div class="sk-card" style="font-size:12px;line-height:1.45"><b style="color:#7a4ac0">땅</b> ${CHX[S.src].n}<br>` + S.cu.map(k => `<b>${DG_CU[k][0]}</b> <small style="color:#8a7458">${DG_CU[k][1]}</small>`).join('<br>') + '</div>';
-  h += `<p class="m" style="font-size:11.5px;margin:4px 0">난이도와 상관없이 모두 같은 세기예요. 깊이마다 이번 주 첫 클리어에 굴지기 보상과 장비 하나 더, 5깊이마다 전해진 장비.</p></div><div>`;
-  h += `<div class="sk-row"><div class="f"><b>깊이 ${dd}</b> / ${top}<br><small style="color:${P.lv + 2 < L ? '#d0402a' : '#8a7458'}">적 Lv ${L}${dd > W.best ? ' · 첫 클리어 보상' : ' · 이미 깬 깊이'}</small></div><button class="sk-b" data-a="wkd" data-k="-1">얕게</button><button class="sk-b" data-a="wkd" data-k="1">깊게</button></div>`;
-  h += `<div class="sk-card" style="font-size:12.5px">이번 주 최고 <b style="color:#b0702a;font-size:15px">깊이 ${W.best}</b>${hint && W.best ? `<br><small>${hint}</small>` : ''}<br><small style="color:#8a7458">${pc ? '서버에 저장될 때 🏆 순위(어둠 굴 이번 주)에 올라가요' : '🏆 순위에서 이름을 정하면 순위에 올라가요'}</small></div>`;
-  h += `<div class="sk-acts">${from ? `<button class="sk-b g" data-a="wkin">들어가기 · 깊이 ${dd}</button>` : '<button class="sk-b" disabled>굴·탑 밖에서 들어갈 수 있어요</button>'}<button class="sk-b" data-a="rank">🏆 순위</button></div>`;
+function wkRow() { const P = G.P, S = wkSpec(), W = wkWeek(P), R = WK_RULE[S.rule]; wkrLoad(); const hn = W.best ? wkHint(P) : '';
+  return `<div class="sk-row" style="border-top:1px solid rgba(201,168,255,.35);margin-top:6px;padding-top:6px"><div class="f"><b style="color:#c9a8ff">🕳 ${'이번 주 굴'}</b> <small>${CHX[S.src].n} · ${R[0]} ${R[1]}</small><br><small>${'이번 주 최고'} ${wkBestTxt(W)}${W.t ? ' · ' + wkT(W.t) : ''}${hn ? ' · ' + hn : ''}</small></div><button class="sk-b g" data-a="dgw">${'보기'}</button></div>`; }
+/* 땅 띠: 장 색 + 장 우두머리 그림(ci_) + 저주 칩 */
+const WK_CI = { boom: '💥', elite: '👑', fury: '😡', swift: '💨', many: '👥' };
+function wkBanner(S) { const C = CHX[S.src], tn = C.tint || ['rgba(40,20,60,.6)', 'rgba(200,160,255,.5)'], bc = (C.boss && C.boss.col) || '#c9a8ff', k = JR_B[S.src];
+  const chip = c => `<span title="${DG_CU[c][1]}" style="display:inline-block;white-space:nowrap;margin:2px 3px 0 0;padding:1px 7px;border-radius:999px;background:rgba(20,10,30,.6);border:1px solid #e0c8ff;color:#f0e4ff;font:700 11px system-ui">${WK_CI[c] || '☠'} ${DG_CU[c][0]}</span>`;
+  return `<div style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:10px;background:linear-gradient(90deg,${tn[0]},rgba(30,16,40,.88) 55%,${tn[1]});border:1px solid ${bc}">`
+    + `<img src="${IMG}ci_${k}.webp?v=44c0d2b5" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid ${bc};flex:none;background:#2a2018">`
+    + `<div style="min-width:0;flex:1"><b style="color:#fff;font-size:14px;text-shadow:0 1px 2px #000">${C.n}</b><br>${S.cu.map(chip).join('')}</div></div>`; }
+/* 이번 주 굴 창(휴대폰 844×390 한 화면) */
+function wkHtml(X) { const P = G.P, S = wkSpec(), W = wkWeek(P), top = wkTop(P), RU = WK_RULE[S.rule]; wkrLoad(); WKDEP = Math.max(1, Math.min(top, WKDEP || top)); const dd = WKDEP, b = wkBase(P.lv), L = wkLv(dd, b), from = wkFrom();
+  const hint = wkHint(P), pc = pcode(), cl = RKCLS();
+  let h = `<div class="sk-bx sk-fit" style="max-width:780px">${X}<h3>🕳 ${'이번 주 어둠 굴'} <small style="font-size:12px;color:#8a7458">${'월요일마다 바뀌어요 · 모두 같은 굴'}</small></h3>`;
+  h += `<div class="sk-two" style="grid-template-columns:1.1fr 1fr;gap:10px"><div>${wkBanner(S)}`;
+  h += `<div style="margin:5px 0;padding:4px 8px;border-radius:8px;border:1px solid ${RU[3]};background:rgba(0,0,0,.28);font-size:12px;line-height:1.35"><b style="color:${RU[3]}">${RU[0]} ${'이번 주 규칙'} · ${RU[1]}</b><br><span style="color:#e8dcc8">${RU[2]}</span></div>`;
+  h += `<div class="sk-row" style="flex-wrap:nowrap"><div class="f" style="min-width:0"><b style="white-space:nowrap">${`깊이 ${dd}`}</b> <small style="white-space:nowrap;color:#8a7458">/ ${top}</small><br><small style="white-space:nowrap;color:${P.lv + 2 < L ? '#d0402a' : '#8a7458'}">${`적 Lv ${L}`}</small> <small style="white-space:nowrap;color:${dd > W.best ? '#3a9a5a' : '#8a7458'}">${dd > W.best ? '🎁 ' + '첫 클리어 보상' : '이미 깬 깊이'}</small></div><button class="sk-b" data-a="wkd" data-k="-1">${'얕게'}</button><button class="sk-b" data-a="wkd" data-k="1">${'깊게'}</button></div>`;
+  h += `<div class="sk-acts" style="margin-top:2px">${from ? `<button class="sk-b g" data-a="wkin">${`들어가기 · 깊이 ${dd}`}</button>` : `<button class="sk-b" disabled>${'굴·탑 밖에서 들어갈 수 있어요'}</button>`}<button class="sk-b" data-a="rank">🏆</button></div>`;
+  h += `<p class="m" style="font-size:11px;margin:2px 0;color:#8a7458">${`깊이 1은 적 Lv ${b}(내 레벨 근처)에서 시작해 깊이마다 +3. 같은 깊이면 빨리 깬 사람이 위.`}</p></div><div>`;
+  h += `<div class="sk-card" style="font-size:12.5px;padding:5px 8px;margin:0">${'내 기록'} <b style="color:#b0702a;font-size:15px">${wkBestTxt(W)}</b>${W.t ? ` <small>· ${wkT(W.t)}</small>` : ''}${hint ? `<br><small style="color:#c9a8ff;font-weight:700">${hint}</small>` : ''}${W.best ? '' : `<br><small style="color:#cbb89a">${'깊이 1부터 도전해 보세요'}</small>`}${pc ? '' : `<br><small style="color:#8a7458">${'🏆 순위에서 이름을 정하면 순위에 올라가요'}</small>`}</div>`;
+  const Lr = WKR.v && WKR.wk === twWk() ? WKR.v.slice(0, 10) : null; let me = ''; try { me = localStorage.getItem('nr_nick') || ''; } catch (e) {}
+  h += `<div style="font:800 12px system-ui;color:#e0bb72;margin:4px 0 1px">🏆 ${'이번 주 10위'}</div>`;
+  if (!Lr) h += `<p class="m" style="font-size:11.5px;margin:0">${'순위를 불러오는 중…'}</p>`;
+  else if (!Lr.length) h += `<p class="m" style="font-size:11.5px;margin:0">${'아직 아무도 못 깼어요. 첫 번째가 되어 보세요!'}</p>`;
+  else h += '<div style="font-size:11.5px;line-height:1.45">' + Lr.map((r, i) => { const mine = r.nick === me && r.cls === P.cls;
+    return `<div style="display:flex;gap:5px;align-items:baseline;${mine ? 'background:rgba(255,209,102,.2);border-radius:5px;' : ''}"><b style="width:16px;flex:none;text-align:right;color:${i < 3 ? '#d8a800' : '#8a7458'}">${i + 1}</b><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.nick)} <small style="color:#8a7458">${cl[r.cls] || ''}</small></span><b style="white-space:nowrap">${`깊이 ${r.v}`}</b><small style="width:36px;flex:none;text-align:right;color:#8a7458">${r.t ? wkT(r.t) : '—'}</small></div>`; }).join('') + '</div>';
   return h + '</div></div>' + TOAST + '</div>'; }
 
 
@@ -5260,11 +5378,11 @@ function rankHtml(X) { const P = G.P, cl = RKCLS();
   let h = `<div class="sk-bx sk-fit" style="max-width:640px">${X}<h3>🏆 순위 <small style="font-size:12px;color:#8a7458">같은 기록이면 먼저 한 사람이 위</small></h3><div class="sk-two" style="grid-template-columns:1fr"><div>`;
   h += `<div style="margin:-3px -3px 2px">${tab('lv', '최고 레벨')}${tab('end', '엔딩 시간')}${tab('dmax', '최고 난이도')}${tab('boss', '떠도는 섬 보스')}${tab('tw', '바람탑 이번 주')}${tab('td', '날리기 오늘')}${tab('wk', '어둠 굴 이번 주')}</div>`;
   h += `<div style="margin:0 -3px 4px">${lg('all', '전체')}${lg('ko', '한국어')}${lg('en', 'English')}${RK.k === 'boss' ? ' · ' + DIFFT.map((d, i) => `<button class="sk-b${RK.d === i ? ' g' : ''}" data-a="rkd" data-i="${i}" style="padding:4px 8px">${d.n}</button>`).join('') : ''}</div>`;
-  if (RK.k === 'wk') { const S = wkSpec(); h += `<p class="m" style="font-size:11.5px;margin:0 0 4px">🕳 ${CHX[S.src].n} · ${wkCuN(S)} · 내 최고 깊이 ${wkWeek(P).best}</p>`; }
+  if (RK.k === 'wk') { const S = wkSpec(); const RU = WK_RULE[S.rule], W = wkWeek(P); h += `<p class="m" style="font-size:11.5px;margin:0 0 4px">🕳 ${CHX[S.src].n} · ${wkCuN(S)} · ${RU[0]} ${RU[1]} · ${'내 기록'} ${wkBestTxt(W)}${W.t ? ' · ' + wkT(W.t) : ''}</p>`; }
   if (RK.list == null && !RK.busy && !RK.err) rkLoad();
   if (RK.err) h += `<p class="m">${RK.err}</p>`; else if (!RK.list) h += '<p class="m">불러오는 중…</p>';
   else if (!RK.list.length) h += '<p class="m">아직 기록이 없어요. 첫 번째가 되어 보세요!</p>';
-  else h += '<div class="sk-card" style="padding:4px 10px">' + RK.list.map((r, i) => { const v = RK.k === 'lv' ? lvT(r.v) : RK.k === 'end' ? rkTime(r.v) : RK.k === 'dmax' ? DIFFT[r.v] ? DIFFT[r.v].n : r.v : RK.k === 'tw' ? `${r.v}층` : RK.k === 'td' ? `${r.v}m` : RK.k === 'wk' ? `깊이 ${r.v}` : r.v + '마리';
+  else h += '<div class="sk-card" style="padding:4px 10px">' + RK.list.map((r, i) => { const v = RK.k === 'lv' ? lvT(r.v) : RK.k === 'end' ? rkTime(r.v) : RK.k === 'dmax' ? DIFFT[r.v] ? DIFFT[r.v].n : r.v : RK.k === 'tw' ? `${r.v}층` : RK.k === 'td' ? `${r.v}m` : RK.k === 'wk' ? `깊이 ${r.v}` + (r.t ? ' · ' + wkT(r.t) : '') : r.v + '마리';
     return `<div class="sk-row"><b style="width:26px;color:${i < 3 ? '#d8a800' : '#8a7458'}">${i + 1}</b><div class="f">${esc(r.nick)} <small>${cl[r.cls] || ''} · ${lvT(r.lv)}${r.lang === 'en' ? ' · EN' : ''}</small></div><b>${v}</b>${RK.k === 'lv' || RK.k === 'dmax' || RK.k === 'wk' ? `<small style="margin-left:6px">${rkAt(r.at)}</small>` : ''}</div>`; }).join('') + '</div>';
   // 내 순위 참가
   let code = ''; try { code = localStorage.getItem('nr_pcode') || ''; } catch (e) {}
@@ -5931,6 +6049,7 @@ function bindPanel(arg) {
     else if (a === 'chap') { goChapter(+t.dataset.i); return; }
     else if (a === 'diff') { setDiff(+t.dataset.i); return; }
     else if (a === 'spb') { const S = spOf(P); if (S.lv >= 5 && !S.br && SPB[t.dataset.i]) { S.br = t.dataset.i; toast('「' + SPB[S.br].n + '」(으)로 자랐어요'); save(); } render(); }
+    else if (a === 'spp') { spPick(+t.dataset.k, +t.dataset.i); render(); }
     else if (a === 'roam') { roamOpen(); return; }
     else if (a === 'twgo') { twStart(+t.dataset.i); return; }
     else if (a === 'go') { const w = G.Wd.wps[+t.dataset.i]; P.x = w.x + .8; P.y = w.y + .8; G.cam = [P.x, P.y]; closePanel(); sfx('dodge'); }

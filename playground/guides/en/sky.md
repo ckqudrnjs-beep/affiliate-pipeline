@@ -85,7 +85,12 @@ Skills now go up to **level 20** (each point is 0.6× as strong as before, so le
 
 At skill level 5 you pick a fork (changes the skill's shape); at level 10 you pick a wind fork. There are three wind forks. **Fierce Wind**: damage +25%, and lightning jumps from the target to one nearby foe (50%). **Light Wind**: cooldown -35%, wind cost -25%. **Tossing Wind**: hits knock foes far back, and if they fall off the island within 1.5s, toss distance +40% (skills without damage blast nearby foes back on use).
 
-**🌬 Wind Spirit** (from level 6): a small spirit circles you. It eats the wind shards that tossed foes leave and grows through stages 1-20 (more shards for longer tosses and elites). At stage 5 it becomes a Gust (push), Bolt or Cloud (bind) spirit, and its hits join wind weaves with that nature. See and pick it at the bottom of the Skills window; respec to change the path.
+**🌬 Wind Spirit** (from level 6): a small spirit circles you. It eats the wind shards that tossed foes leave and grows through stages 1-20 (more shards for longer tosses and elites). Plain kills leave a few shards too (about 1 per 3 foes, 1 per elite, 3 per boss), so builds that rarely toss still grow it. At stage 5 it becomes a Gust (push), Bolt or Cloud (bind) spirit, and its hits join wind weaves with that nature. See and pick it at the bottom of the Skills window; respec to change the path.
+- **Look**: it grows and changes clearly at stages 5, 10, 15 and 20. Gust = a swirling wisp with a tail (two tails at 10, a spinning wind ring at 15, golden horns at 20); Bolt = a crackling orb (a ring at 10, two rings at 15, three small orbs at 20); Cloud = a small cloud with eyes (rosy cheeks at 10, raindrops at 15, a rainbow at 20).
+- **Spirit talents** (pick one of two at stages 10 and 15; changing the path lets you pick again):
+  - Gust 10: Wide Gust (pushes every foe within 1.6 tiles) / Wind Return (+6 wind per strike) · 15: Quick Gust (every 3s) / Strong Gust (1.6× damage, pushes farther)
+  - Bolt 10: Forked Lightning (2 more foes, 60% damage) / Flash (struck foes freeze 0.8s) · 15: Quick Bolt (every 2.5s) / Big Bolt (2× damage)
+  - Cloud 10: Wide Cloud (2.8-tile bind) / Kind Rain (3% HP per bind) · 15: Long Bind (1.4s) / Thundercloud (a small bolt on every bound foe, joins Bolt weaves)
 
 Each class has three branches. In every branch, four small nodes sit between the first two skills, plus one ★ capstone. Nodes use the same skill points as skills. Even at level 65 you can't fill every node, so choosing which branch to grow is the point.
 
@@ -297,11 +302,16 @@ Each chapter has one **Dark Hollow** on the island farthest from town. The sign 
 - A cleared hollow reopens after 8 minutes. If you fall, you return to the chapter and lose nothing.
 
 ### Weekly Dark Hollow (weekly challenge + ranking)
-Every Monday (KST) **the same hollow opens for everyone**: the same land (one of chapters 4-7), the same 2-3 curses and the same layout, at the same strength whatever your difficulty (Normal numbers).
+Every Monday (KST) **the same hollow opens for everyone**: the same land (one of chapters 4-7), the same 2-3 curses, the same **weekly rule** and the same layout, at the same strength whatever your difficulty (Normal numbers).
+- **Weekly rule** (rotates every week; a big banner shows it when you enter and it stays on the top-right tracker):
+  - 🌪 **Toss to Heal**: each foe you toss off the island heals you 8% HP.
+  - 🍂 **Dry Hollow**: you can't drink Dandelion Tea; instead every kill heals you 2% HP.
+  - 🗿 **Giant Elites**: every elite is a giant: bigger, twice as tough, and can't be pushed or tossed.
+  - 🍃 **Free Wind**: skills cost no wind, but cooldowns are 1.5× longer.
 - **Entering**: press "View" on the "🕳 Weekly Hollow" row under the Dark Hollow window, at a Pinwheel Beacon or in the Journey window, pick a depth and press "Enter". Not from inside a hollow or the tower. The normal hollow's 8-minute wait doesn't apply.
-- **Depth ladder**: from Depth 1 up to your deepest clear this week + 1 (max 40). Depth d has foe level 8 + 4d (max 99); life ×1.13 and damage ×1.07 per depth.
+- **Depth ladder**: from Depth 1 up to your deepest clear this week + 1 (max 40). The ladder **starts near your level**: Depth 1 foes are level max(8, your level when you enter − 5), +3 per depth (max 99); life ×1.13 and damage ×1.07 per depth.
 - **Rewards**: the **first clear of each depth this week** gives the Warden's loot (2 Famed-or-better items, runes, power affixes ✦ and Abyss Runes by depth) plus one more item, and a guaranteed Legendary every 5th depth. Re-clearing a depth you already beat gives one item. Nothing is sold for money.
-- **Ranking**: 🏆 Ranking → "Hollow this week". Sorted by your deepest clear this week; ties go to whoever got there first. It restarts every Monday. The window shows your best and roughly where you stand (offline, only the ranking is missing; the hollow still works).
+- **Ranking**: 🏆 Ranking → "Hollow this week". Sorted by your deepest clear this week; at the same depth the **shorter run time** (play time of the run that cleared it) ranks higher, then whoever got there first. Clearing the same depth faster updates your time. It restarts every Monday. The Weekly Hollow window shows a land banner, curse chips and the weekly rule, the top 10 this week (name, class, depth, time), your best and 'You #N · one more depth passes …' (offline, only the ranking is missing; the hollow still works).
 - Works in the web demo too (like the normal hollow, only the inside borrows another land, and you come back to the chapter you entered from).
 
 ### Runes and rune words
