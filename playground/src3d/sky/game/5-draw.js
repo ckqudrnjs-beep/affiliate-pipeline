@@ -251,8 +251,12 @@ function blightShape(pk) { // 무리마다 고정된 얼룩 모양(겹친 타원
 function drawBlight(Wd) {
   for (const pk of G.packs) { const b = pk.bl || 0; if (b < .02) continue; const S = Wd.islands[pk.isl], g = islandGeo(Wd, S), bs = blightShape(pk);
     x.save(); x.clip(g.top);
-    x.globalCompositeOperation = 'saturation'; x.fillStyle = `rgba(128,128,128,${.75 * b})`; // 시든 땅: 색이 빠짐
-    for (const [bx, by, r] of bs.blobs) { const [ax, ay] = iso(bx, by), rx = r * TW / 2 * 1.2; x.beginPath(); x.ellipse(ax, ay, rx, rx * .5, 0, 0, TAU); x.fill(); }
+    /* r14 '회색 얼룩이 모든 장을 탁하게' → 색을 덜 빼고(.75→.4) 가장자리를 부드럽게, 대신 장마다 다른 시든 흙빛을 곱해서 얹음 */
+    const BLC = ['#b49a6a', '#b49a6a', '#b07a52', '#c4b89a', '#7a8a52', '#7a76a8', '#a88c6c', '#a8b8cc', '#b49a6a'][Wd.ch] || '#b49a6a';
+    for (const [op, al, col] of [['saturation', .4, '128,128,128'], ['multiply', .3, null]]) { x.globalCompositeOperation = op;
+      for (const [bx, by, r] of bs.blobs) { const [ax, ay] = iso(bx, by), rx = r * TW / 2 * 1.25, gr = x.createRadialGradient(ax, ay, 0, ax, ay, rx);
+        const c = col || [1, 3, 5].map(i => parseInt(BLC.slice(i, i + 2), 16)).join(','); gr.addColorStop(0, `rgba(${c},${al * b})`); gr.addColorStop(.7, `rgba(${c},${al * b * .7})`); gr.addColorStop(1, `rgba(${c},0)`);
+        x.fillStyle = gr; x.save(); x.translate(ax, ay); x.scale(1, .5); x.translate(-ax, -ay); x.beginPath(); x.arc(ax, ay, rx, 0, TAU); x.fill(); x.restore(); } }
     x.globalCompositeOperation = 'source-over';
     for (const [bx, by, r] of bs.blobs) { const [ax, ay] = iso(bx, by), rx = r * TW / 2 * 1.41, gr = x.createRadialGradient(ax, ay, 0, ax, ay, rx); gr.addColorStop(0, `rgba(34,18,40,${.13 * b})`); gr.addColorStop(.6, `rgba(48,30,44,${.07 * b})`); gr.addColorStop(1, 'rgba(48,30,44,0)');
       x.fillStyle = gr; x.save(); x.translate(ax, ay); x.scale(1, .5); x.translate(-ax, -ay); x.beginPath(); x.arc(ax, ay, rx, 0, TAU); x.fill(); x.restore(); }
