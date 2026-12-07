@@ -21,7 +21,7 @@ function tchCheck() { const C = tchNow(); if (C && !C.beat && tchBest() > C.d) {
 /* 알약: 위 가운데(메뉴 띠 아래), 글씨 둘. 큰 날리기 장면·창·등장 장면 동안은 안 그림(옅은 글씨 남기지 않음) */
 function tchDraw() { const Pl = TCH.pill; if (!Pl) return; const now = performance.now(), dt = Pl.at ? Math.min(100, now - Pl.at) : 0; Pl.at = now; if (PANEL || G.ci || (typeof TOSS !== 'undefined' && TOSS.hud) || G.noHud || G.trans) return;
   Pl.left -= dt; if (Pl.left <= 0) { TCH.pill = null; return; }
-  const { cw, ch } = lay, s = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) * optUi(), tch = TOUCH.on, f1 = Math.round(14 * s), f2 = Math.round(10.5 * s);
+  const { cw, ch } = lay, s = hudS(cw, ch), tch = TOUCH.on, f1 = Math.round(14 * s), f2 = Math.round(10.5 * s);
   x.save(); x.font = `800 ${f1}px system-ui`; const w1 = x.measureText(Pl.s).width; x.font = `600 ${f2}px system-ui`; const w2 = x.measureText(Pl.s2).width, W = Math.max(w1 + 30 * s, w2) + 26 * s, H = f1 + f2 + 16 * s;
   const X = cw / 2 - W / 2, Y = Math.round((tch ? 52 : 92) * s), A = clamp(Pl.left / 400, 0, 1) * clamp((Pl.dur - Pl.left) / 250, 0, 1);
   if (A < .98) x.translate(0, -(1 - A) * 10); /* 나타날 땐 위에서 내려오고, 사라질 땐 위로 — 반투명으로 남지 않게 짧게 */

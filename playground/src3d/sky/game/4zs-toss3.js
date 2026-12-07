@@ -89,7 +89,9 @@ tossChain = function (m, ux, uy) { for (const o of G.mobs) { if (o === m || o.de
 { const f = annTick; annTick = function () { const c = G && TOSS.cam; if (G && (tossMo() || c && c.toss && c.at < 1.3)) { /* 날린 거리를 세는 동안에도 */ if (G.cut && G.cut.q && !G.cut.boss) { ANQ.unshift({ s: G.cut.s, c: G.cut.c, k: 're' + G.t, p: 99 }); G.cut = null; } return; } return f.apply(this, arguments); }; }
 /* ---------- 보스 장면에서 날리기 글씨 지우기 ---------- */
 
-function t3Boss() { if (!G) return; const on = !!(G.ci && G.ci.who === 'bi' || G.bossBandR || G.mobs.some(m => m.D.boss && !m.dead && m.st !== 'idle')); if (on && !T3B.on) T3B.t0 = performance.now(); T3B.on = on; if (!on) return;
+/* r21 '6장 돌 문지기 싸움에 69m 띠': 둥지지기 싸움(띠 켜짐) 중 날린 기록이 곧바로 이어진 문지기 싸움까지 남았음 → 띠의 주인(보스·둥지지기·굴지기 등, hud 위 띠와 같은 조건)이 바뀌면 새 싸움으로 셈 */
+const t3Subj = () => G.mobs.find(m => m.D.boss && !m.dead && m.st !== 'idle') || G.mobs.find(m => m.D.mini && !m.dead && m.st !== 'idle' && hyp(m.x - G.P.x, m.y - G.P.y) < 10) || null;
+function t3Boss() { if (!G) return; const bi = !!(G.ci && G.ci.who === 'bi'), sj = t3Subj(), on = !!(bi || G.bossBandR || sj); if (on && (!T3B.on || sj && T3B.sj && sj !== T3B.sj)) T3B.t0 = performance.now(); if (sj || !on) T3B.sj = sj; T3B.on = on; if (!on) return;
   const old = v => !(v > T3B.t0); /* 보스 장면이 시작되기 전에 생긴 것 */
   if (TOSS.hud && old(TOSS.hud.at)) TOSS.hud = null; if (TMO.bn && old(TMO.bn.m && TMO.bn.m.tossAt)) TMO.bn = null; if (TOSS.ch && old(TOSS.ch.at)) TOSS.ch = null;
   if (TOSS.cam && old(TOSS.cam.tossAt)) TOSS.cam = null; if (TMO.m && old(TMO.m.tossAt)) TMO.m = null; if (PCARD.want && PCARD.want.m && old(PCARD.want.m.tossAt)) { PCARD.want = null; PCARD.now = 0; } }

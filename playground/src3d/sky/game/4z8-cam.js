@@ -9,7 +9,7 @@ function bossCam(P, cx, cy) { if (!G || P.dead) return [cx, cy]; let b = null, b
   if (!b) G.bossFit = 1; if (!b && G.bossCamK < .01) return [cx, cy]; const t = b || G.bossCamLast || P; if (b) G.bossCamLast = { x: b.x, y: b.y };
   const K = G.bossCamK; let ox = cx + (t.x - P.x) * K - 1.1 * K, oy = cy + (t.y - P.y) * K - 1.1 * K;
   // 12/7 r5 '보스 몸통이 화면 위로 잘림': 보스 머리가 체력 막대(위 약 100px) 아래에 오도록 카메라를 더 올림(주인공 발은 아래 기술 칸 위에 남김)
-  if (b && typeof lay !== 'undefined' && lay.Z) { const Z = lay.Z * camZ(), c = MC[b.D.spr], /* r17: 그림 크기는 drawMob과 같게(정예 1.22·굴지기·거인 gk 배) — 예전엔 gk를 빼서 굴지기 머리가 잘림 */ bh = c ? c[3] * .5 * (b.D.boss ? BSC[b.D.spr] || 1.3 : b.elite ? 1.22 : 1.07) * (b.gk || 1) * Z : 160 * Z, /* r16: 둥지지기(작은 보스)도 띠 밑으로 */ isoY = (a, q) => (a + q) * TH / 2;
+  if (b && typeof lay !== 'undefined' && lay.Z) { const Z = lay.Z * camZ(), c = MC[b.D.spr], /* r17: 그림 크기는 drawMob과 같게(정예 1.22·굴지기·거인 gk 배) — 예전엔 gk를 빼서 굴지기 머리가 잘림 */ bh = c ? c[3] * .5 * (b.D.boss ? BSC[b.D.spr] || 1.4 : b.elite ? 1.22 : 1.07) * (b.gk || 1) * Z : 160 * Z, /* r16: 둥지지기(작은 보스)도 띠 밑으로 */ isoY = (a, q) => (a + q) * TH / 2;
     const top = Math.max(105, (G.bossBandR ? G.bossBandR[1] : 0) + 8), feet = lay.ch / 2 + (isoY(b.x, b.y) - isoY(ox, oy)) * Z - 30 * Z, need = top + bh - feet, pf = lay.ch / 2 + (isoY(P.x, P.y) - isoY(ox, oy)) * Z - 30 * Z;
     if (need > 0) { const room = lay.ch - 110 - pf, d = Math.min(need, Math.max(0, room)) / Z / TH; ox -= d; oy -= d; }
     /* 휴대폰처럼 낮은 화면: 보스 머리~주인공 발이 위 띠와 아래 단추 사이에 다 안 들어가면 조금 멀리 찍는다(4zf camZoomTick이 G.bossFit을 곱함, 0.72까지) */
@@ -21,7 +21,7 @@ function bossCam(P, cx, cy) { if (!G || P.dead) return [cx, cy]; let b = null, b
    끝나면 평소 카메라(bossCam·camZoomTick)가 부드럽게 되돌린다. */
 function biCam(C, dt) { const m = C.m; if (!m || typeof lay === 'undefined' || !lay.Z) return; const P = G.P, { cw, ch } = lay, B = biBox(cw, ch), c = MC[m.D.spr];
   /* 발 아래 여백: 휴대폰은 아래 단추 줄, PC는 아래 기술 띠 위. 머리가 글씨 밑에 들어갈 만큼만 당겨 찍되 적어도 1.1배 */
-  const fm = TOUCH.on ? 56 : 112, bh0 = (c ? c[3] * .5 * (BSC[m.D.spr] || 1.3) : 160) * lay.Z * C.z0, room = ch - fm - B.bot - 8, zk = clamp(room / bh0, 1.1, 1.3);
+  const fm = TOUCH.on ? 56 : 112, bh0 = (c ? c[3] * .5 * (BSC[m.D.spr] || 1.4) : 160) * lay.Z * C.z0, room = ch - fm - B.bot - 8, zk = clamp(room / bh0, 1.1, 1.3);
   const Z = lay.Z * C.z0 * zk, bh = bh0 * zk, feet = Math.min(ch - fm, B.bot + 8 + bh), dd = (feet - ch / 2 + 30 * Z) / Z / TH, k = 1 - Math.exp(-dt * 7);
   /* 주인공과 보스 사이 쪽으로 살짝(보스가 한가운데, 주인공이 화면 안에 남게) */
   const tx = m.x - dd + (P.x - m.x) * .12, ty = m.y - dd + (P.y - m.y) * .12;

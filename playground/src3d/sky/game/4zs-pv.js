@@ -29,7 +29,12 @@ function pvLearnHtml(P, s) { const lv = P.sk[s.id] || 0; if (lv >= SK_MAX) retur
   const a = lv ? pvStat(P, s) : null, b = pvStat(P, s, { sk: { [s.id]: lv + 1 } }); if (!b) return '';
   const L = pvLines(a, b); if (skList(P).some(o => o.br === s.br && o.id !== s.id && P.sk[o.id])) L.push('<span class="pvs">같은 갈래 다른 스킬 +3.5%</span>');
   const hd = lv ? `배우면 ${lv}→${lv + 1}레벨` : '배우면 1레벨';
-  return `<div class="sk-pv" data-pv="learn"><em>${hd}</em>${L.join('')}</div>`; }
+  return `<div class="sk-pv" data-pv="learn"><em>${hd}</em>${L.join('')}${pvStepHtml(P, s, lv, a)}</div>`; }
+/* r21 '다음 5레벨 마디에서 무엇이 바뀌나': 다음 5의 배수 레벨(5·10·15·20)까지 올렸을 때 피해 + 그 레벨에 열리는 갈래 */
+function pvStepHtml(P, s, lv, a) { const t = Math.min(SK_MAX, Math.ceil((lv + 1) / 5) * 5); if (t <= lv + 1) return '';
+  const b = pvStat(P, s, { sk: { [s.id]: t } }); if (!b) return ''; const op = t === 5 && P.fork[s.id] == null ? ' · 갈래 고르기' : t === 10 && P.fork2[s.id] == null ? ' · 두 번째 갈래' : '';
+  const dm = a && a.d && b.d ? `피해 ${a.d} → <b>${b.d}</b> <i class="pvu">(${pvPct(a.d, b.d)}%)</i>` : b.d ? `피해 <b>${b.d}</b>` : '';
+  return `<span class="pvst">${t}레벨에는: ${dm}${op}</span>`; }
 /* 2) 두 번째 갈래 미리보기 */
 function pvForkHtml(P, s, i) { const F = fork2Of(s), f = F[i]; if (!f) return ''; const lv = Math.max(10, P.sk[s.id] || 0);
   const a = pvStat(P, s, { sk: { [s.id]: lv }, fork2: { [s.id]: null } }), b = pvStat(P, s, { sk: { [s.id]: lv }, fork2: { [s.id]: i } });
@@ -69,5 +74,8 @@ const PVCSS = '.sk-pv{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 1
   + '.sk-pn .sk-pv{color:#d8e8f4!important}.sk-pv em{font-style:normal;font-weight:800;color:#9fd8ff;margin-right:2px}.sk-pv b{color:#fff}.sk-pv i{font-style:normal;font-weight:800}.sk-pv i.pvu{color:#7be08a}.sk-pv i.pvn{color:#ff9a8a}.sk-pv .pvs{color:#bcd0e0;font-size:11.5px}'
   + '.sk-pv.pvf{flex-wrap:nowrap;align-items:center;gap:8px;border-color:#d8b060;background:rgba(60,44,20,.7)}.sk-pv.pvf>div{display:flex;flex-wrap:wrap;gap:1px 10px;align-items:baseline;min-width:0}.sk-pv.pvf em{color:#ffd98a}.sk-pv .pvg{flex:none;border-radius:7px;border:1.5px solid rgba(0,0,0,.6)}'
   + '.sk-pv .pvgo{flex-basis:100%;color:#ffd166;font-weight:800;font-size:11.5px}.sk-b.fk.pvon{box-shadow:0 0 0 2px #ffd166}.sk-pv.pvtip{position:absolute;z-index:6;margin:0;pointer-events:none;box-sizing:border-box;background:rgba(48,34,16,.97);box-shadow:0 4px 14px rgba(0,0,0,.6)}'
-  + '@media (max-height:560px){.sk-pv{font-size:11px;padding:2px 6px;margin:2px 0 3px;gap:0 8px}.sk-pv .pvs,.sk-pv .pvgo{font-size:10.5px}.sk-pv.pvf{gap:6px}}';
+  + '.sk-pv .pvst{flex-basis:100%;color:#bcd0e0;font-size:11.5px}.sk-pv .pvst b{color:#e8f4ff}'
+  /* r21 '휴대폰 두 번째 갈래 칸 글씨가 잘림': 세 칸 나란히 → 한 줄씩 꽉 찬 목록(이름 · 바뀌는 것) */
+  + '.sk-skd .sk-f2{grid-template-columns:minmax(0,1fr);gap:3px}.sk-skd .sk-f2 .sk-b.fk{display:block;width:auto;height:auto;margin:0;text-align:left;white-space:normal;overflow:visible;font-size:11.5px;line-height:1.3;padding:4px 8px}.sk-skd .sk-f2 .sk-b.fk br{display:none}.sk-skd .sk-f2 .sk-b.fk b{margin-right:7px}.sk-skd .sk-b.fk.f2gk{width:auto;margin:3px 0 0;padding:4px 8px}.sk-skd .f2gk>span{text-align:left;line-height:1.3}'
+  + '@media (max-height:560px){.sk-pv .pvst{font-size:10.5px}.sk-skd .sk-f2 .sk-b.fk,.sk-skd .sk-b.fk.f2gk{font-size:11px;padding:3px 7px}.sk-pv{font-size:11px;padding:2px 6px;margin:2px 0 3px;gap:0 8px}.sk-pv .pvs,.sk-pv .pvgo{font-size:10.5px}.sk-pv.pvf{gap:6px}}';
 { const f = css; css = function () { const r = f.apply(this, arguments); const st = document.createElement('style'); st.textContent = PVCSS; document.head.appendChild(st); return r; }; }

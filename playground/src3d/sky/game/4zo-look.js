@@ -99,7 +99,7 @@ function biWrap(s, w, max) { const out = []; let cur = ''; const words = s.split
   for (const wd of words) { const t = cur ? cur + ' ' + wd : wd; if (x.measureText(t).width <= w || !cur) cur = t; else { out.push(cur); cur = wd; } } if (cur) out.push(cur);
   if (out.length > max) { out.length = max; out[max - 1] += '…'; } return out; }
 /* 글씨 자리(위쪽 보스 체력 띠 아래 ~ 대사 끝). biCam이 보스 머리를 이 아래에 둔다 */
-function biBox(cw, ch) { const s = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), tch = TOUCH.on, top0 = 8 + (tch ? 40 : 32) * s + 6 + 30 + 10, L = tch ? 12 : 0, R = tch ? cw - 175 : cw;
+function biBox(cw, ch) { const s = hudS0(cw, ch) * hudK(cw, ch), tch = TOUCH.on, top0 = 8 + (tch ? 40 : 32) * s + 6 + 40 * hudK(cw, ch), L = tch ? 12 : 0, R = tch ? cw - 175 : cw;
   const fN = Math.round(clamp(ch * (tch ? .074 : .062), 22, 40)), fS = Math.round(fN * .5), fL = Math.round(clamp(fN * .5, 13, 18)); return { s, top0, L, R, fN, fS, fL, bot: top0 + fS + fN * 1.15 + 10 + fL * 2.7 }; }
 function drawBossCard(cw, ch) { const C = G.ci, t = C.t, m = C.m, inn = clamp(t / .3, 0, 1), out = clamp((t - (C.dur - .3)) / .3, 0, 1), e = 1 - Math.pow(1 - inn, 3), A = 1 - out, B = biBox(cw, ch);
   x.save();
@@ -110,7 +110,7 @@ function drawBossCard(cw, ch) { const C = G.ci, t = C.t, m = C.m, inn = clamp(t 
   if (m && !m.dead) { const V = view(), [bx, by] = iso(m.x, m.y), sx = V.ox + bx * V.Z, sy = V.oy + by * V.Z, Z = V.Z;
     const gl = x.createRadialGradient(sx, sy, 4, sx, sy, 120 * Z); gl.addColorStop(0, C.col + '88'); gl.addColorStop(1, C.col + '00'); x.globalAlpha = A; x.fillStyle = gl; x.save(); x.translate(sx, sy); x.scale(1, .5); x.beginPath(); x.arc(0, 0, 120 * Z, 0, TAU); x.fill(); x.restore();
     for (let i = 0; i < 3; i++) { const k = (t - .42) * 1.5 - i * .22; if (k <= 0 || k >= 1) continue; x.globalAlpha = (1 - k) * .85 * A; x.strokeStyle = i ? '#ffffff' : C.col; x.lineWidth = (5 - i) * (1 - k) + 1.2; x.beginPath(); x.ellipse(sx, sy, (40 + k * 190) * Z, (20 + k * 95) * Z, 0, 0, TAU); x.stroke(); }
-    if (t > .42 && t < .9) { const k = (t - .42) / .48; x.globalAlpha = (1 - k) * .7 * A; x.strokeStyle = '#ffffff'; x.lineWidth = 2; const c0 = MC[m.D.spr], hh = c0 ? c0[3] * .5 * (BSC[m.D.spr] || 1.3) * Z * .55 : 60 * Z;
+    if (t > .42 && t < .9) { const k = (t - .42) / .48; x.globalAlpha = (1 - k) * .7 * A; x.strokeStyle = '#ffffff'; x.lineWidth = 2; const c0 = MC[m.D.spr], hh = c0 ? c0[3] * .5 * (BSC[m.D.spr] || 1.4) * Z * .55 : 60 * Z;
       for (let j = 0; j < 10; j++) { const a = j / 10 * TAU + .3, r0 = (30 + k * 30) * Z, r1 = (54 + k * 70) * Z; x.beginPath(); x.moveTo(sx + Math.cos(a) * r0, sy - hh + Math.sin(a) * r0 * .7); x.lineTo(sx + Math.cos(a) * r1, sy - hh + Math.sin(a) * r1 * .7); x.stroke(); } }
     x.globalAlpha = 1; }
   /* 3) 글씨: 별명(장 빛깔) · 이름(크게, 살짝 커졌다 자리 잡음) · 대사 · 넘기기 안내. 모두 테두리 글씨, 창 없음 */

@@ -24,7 +24,7 @@ function tmoStart(m, d, best) { const P = G.P, wv = m.wvK && G.t - (m.wvKt || -9
 const tmoHide = () => { if (TMO.bn && performance.now() - TMO.bn.t0 > 6000) TMO.bn = null; return tossMo() || !!TMO.bn; }; /* 안내·할 일 줄을 숨기는 동안(기록 띠가 끝날 때까지) */
 function tmoBanner(cw, ch) { const B = TMO.bn; if (!B) return; const m = B.m; if (m.toss && m.at < tossCE(m) && G.mobs.includes(m)) return;
   const now = performance.now(); if (!B.s0) { B.s0 = now; TMO.bnAt = now; } const k = (now - B.s0) / 1000, D = 1.6; if (k > D) { TMO.bn = null; return; } /* 실제 시간 1.6초(프레임 수로 세면 느린 기기에서 오래 남음) */
-  const S = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25), bw = Math.min(cw * .62, 400 * S), bh = 58 * S; if (!B.pos) B.pos = tmoBannerPos(cw, ch, S, bw, bh, m); const [bx, y] = B.pos, sc = k < .14 ? 1.45 - k / .14 * .45 : k > D - .12 ? 1 - (k - D + .12) / .12 * .4 : 1, a = Math.min(1, (D - k) * 10); /* 끝은 0.1초 만에 줄며 사라짐(옅은 띠가 남지 않게) */
+  const S = hudS0(cw, ch) * hudK(cw, ch), bw = Math.min(cw * .62, 400 * S), bh = 58 * S; if (!B.pos) B.pos = tmoBannerPos(cw, ch, S, bw, bh, m); const [bx, y] = B.pos, sc = k < .14 ? 1.45 - k / .14 * .45 : k > D - .12 ? 1 - (k - D + .12) / .12 * .4 : 1, a = Math.min(1, (D - k) * 10); /* 끝은 0.1초 만에 줄며 사라짐(옅은 띠가 남지 않게) */
   x.save(); x.globalAlpha = a; x.translate(bx, y); x.scale(sc, sc); x.lineJoin = 'round';
   { const la = lightW(0, 0, bw, .5 * (1 - k / D)); if (la > .02) { const g = x.createRadialGradient(0, 0, 0, 0, 0, bw * .6); g.addColorStop(0, 'rgba(255,220,120,.9)'); g.addColorStop(1, 'rgba(255,220,120,0)'); x.globalCompositeOperation = 'lighter'; x.globalAlpha = la * a; x.fillStyle = g; x.fillRect(-bw * .6, -bw * .6, bw * 1.2, bw * 1.2); x.globalCompositeOperation = 'source-over'; x.globalAlpha = a; } }
   x.fillStyle = '#b8741a'; for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(sd * bw * .42, -bh * .3); x.lineTo(sd * (bw * .5 + 28 * S), -bh * .3); x.lineTo(sd * (bw * .5 + 15 * S), bh * .06); x.lineTo(sd * (bw * .5 + 28 * S), bh * .42); x.lineTo(sd * bw * .42, bh * .42); x.closePath(); x.fill(); } /* 리본 꼬리 */
@@ -61,7 +61,7 @@ function tossCloudRing(T, L2, col) { const k = Math.min(1, T.st / L2), R = 36 + 
 /* 주인공 발 화면 위치(흔들림 빼고) */
 function heroScr(cw, ch) { const Z = lay.Z * camZ(), [cx, cy] = iso(G.cam[0], G.cam[1]), [hx0, hy0] = iso(G.P.x, G.P.y); return [cw / 2 + (hx0 - cx) * Z, ch / 2 + (hy0 - cy) * Z - 30 * Z]; }
 function tchDraw(cw, ch) { const C = TOSS.ch; if (!C || !G || PANEL) return; const now = performance.now(), k = (now - C.t0) / 1000; if (k > 2.4 || C.n < 2) { TOSS.ch = null; return; }
-  const S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.2), [hx, hy] = heroScr(cw, ch);
+  const S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.2) * hudK(cw, ch), [hx, hy] = heroScr(cw, ch);
   const n = C.n, col = n >= 5 ? '#ff8ad8' : n >= 3 ? '#ffd166' : '#bfe8ff', FS = Math.round((30 + Math.min(n, 8) * 4) * S), pop = k < .15 ? 1.55 - k / .15 * .55 : 1, a = Math.min(1, (2.4 - k) * 5), lab = '연속 날리기'; /* r19: 이름 하나로(연속 = 4초 안에 20m 넘게 잇달아 날림). 줄줄이(날린 적이 다른 적을 밀어 떨어뜨림)는 아래 작은 꼬리표 */
   const fm = TOSS.cam && TOSS.cam.toss && TOSS.cam._scr, sd = fm && fm[0] < hx ? 1 : -1, X = clamp(hx + sd * 64 * S, 70 * S + 12, cw - 90 * S), Y = clamp(hy - 92 * S, ch * .2 + FS, ch * .66); /* 주인공 왼쪽 위(화면 안) · r19: 날아가는 적이 왼쪽이면 오른쪽 위(거리 숫자·적과 안 겹치게) */
   x.save(); x.globalAlpha = a; x.translate(X, Y); x.lineJoin = 'round';
@@ -74,6 +74,8 @@ function tchDraw(cw, ch) { const C = TOSS.ch; if (!C || !G || PANEL) return; con
 function tmoBars() { const on = tossMo() && !PANEL; TMO.bar = clamp((TMO.bar || 0) + (on ? 1 : -1) / 60 * 5, 0, 1); if (!TMO.bar) return; const { cw, ch } = lay, h = ch * .075 * (1 - (1 - TMO.bar) ** 2);
   x.fillStyle = 'rgba(12,8,22,.82)'; x.fillRect(0, 0, cw, h); x.fillRect(0, ch - h, cw, h); }
 /* ---------- 엽서 ---------- */
+/* r21: 엽서 맨 위 게임 이름. 스토어 사진에서만 디버그 __sky.brand('Galefall')로 바꿈(영어 이름 확정 전 'Broken Sky'가 스팀에 이미 있음). 보통 놀이·사이트 제목은 그대로 */
+const PCB = { s: null };
 const PCARD = { want: null, now: 0, shot: null, meta: null, ready: 0, until: 0 }, PCV = { sel: null }, PC_KEY = 'sky_pc';
 // tossFx에서(큰 장면 적): 꼭대기를 지난 첫 프레임(1.05초, r19)을 찍을 프레임으로 표시하고 화면 위치를 적어 둠
 function tmoGrabMark(m, sx, sy) { const W = PCARD.want; if (!W || W.m !== m || PCARD.now || m.at < 1.05) return; /* r19: 꼭대기를 지나 섬 끝 밖·구름 바다 위로 나간 때 */ const T = x.getTransform(), P = G.P, [hx, hy] = iso(P.x, P.y), Z = T.a / lay.dpr;
@@ -102,7 +104,7 @@ function pcMake(shot, M) { const W = 960, H = 540, c = document.createElement('c
   let gr = g.createLinearGradient(0, 0, 0, H * .3); gr.addColorStop(0, 'rgba(16,12,32,.6)'); gr.addColorStop(1, 'rgba(16,12,32,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, H * .3);
   gr = g.createLinearGradient(0, H * .52, 0, H); gr.addColorStop(0, 'rgba(16,12,32,0)'); gr.addColorStop(1, 'rgba(16,12,32,.8)'); g.fillStyle = gr; g.fillRect(0, H * .52, W, H * .48);
   g.strokeStyle = '#fffaf0'; g.lineWidth = 20; g.strokeRect(10, 10, W - 20, H - 20); g.strokeStyle = M.c || '#ffd166'; g.lineWidth = 3; g.strokeRect(26, 26, W - 52, H - 52);
-  T('끊어진 하늘', 46, 76, '900 36px system-ui', '#ffffff'); T('섬 밖으로 날리기', 48, 106, '800 18px system-ui', '#cfe8ff', 'left', 5);
+  T(PCB.s || '끊어진 하늘', 46, 76, '900 36px system-ui', '#ffffff'); T('섬 밖으로 날리기', 48, 106, '800 18px system-ui', '#cfe8ff', 'left', 5);
   const bd = M.rec ? (M.rk ? `새 기록 · 오늘 ${M.rk}위` : '새 기록!') : M.rk ? `오늘 ${M.rk}위` : '';
   if (bd) { g.font = '900 24px system-ui'; const bw = g.measureText(bd).width + 36, bx = W - 46 - bw; g.fillStyle = '#ffd166'; g.beginPath(); g.roundRect ? g.roundRect(bx, 46, bw, 44, 22) : g.rect(bx, 46, bw, 44); g.fill(); g.lineWidth = 3; g.strokeStyle = '#3a2410'; g.stroke(); g.fillStyle = '#3a2410'; g.textAlign = 'center'; g.fillText(bd, bx + bw / 2, 77); }
   T(`${M.d}m`, 44, H - 86, '900 110px system-ui', M.c || '#ffd166', 'left', 10);
@@ -122,7 +124,7 @@ function pcCopy(p) { const png = new Promise((ok, no) => { const im = new Image(
   else share().catch(() => toast('복사가 안 돼요 · 저장을 눌러 주세요')); }
 // 여정 창(4zi-journey jrHtml): 방금 찍은(또는 고른) 엽서 크게 / 아래에 마지막 5장
 function pcView(X) { const L = pcList(), i = PCV.sel, p = L[i]; PCV.sel = null; if (!p) return '';
-  return `<div class="sk-bx" style="max-width:660px;text-align:center">${X}<h3 style="margin:0 0 6px">📸 날리기 엽서</h3><img src="${p.u}" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:min(56vh,370px);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="${i}">💾 저장</button><button class="sk-b g" data-pc="copy" data-i="${i}">📋 복사·보내기</button><button class="sk-b" data-pc="back">🗺 여정 · 엽서 ${L.length}장</button><button class="sk-b" data-a="x">계속하기</button></div>${TOAST}</div>`; }
+  return `<div class="sk-bx" style="max-width:660px;text-align:center">${X}<h3 style="margin:0 0 6px">📸 날리기 엽서</h3><img src="${p.u}" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:min(56vh,370px);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="${i}">💾 저장</button><button class="sk-b g" data-pc="copy" data-i="${i}">📋 복사·보내기</button><button class="sk-b" data-pc="back">🗺 여정 · 엽서 ${L.length}장</button><button class="sk-b" data-a="x">계속하기</button></div>${TOAST.replace('position:sticky;bottom:0;margin-top:8px', 'position:absolute;left:14px;right:14px;bottom:12px;margin:0;pointer-events:none;z-index:2')}</div>`; } /* r23 '엽서 창 아래 빈 띠': 숨은 알림 칸(sticky)이 줄 하나만큼 자리를 먹었음 → 떠 있게 */
 function pcHtml() { const L = pcList();
   return `<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">📸 날리기 엽서 <small style="color:#8a7458;font-weight:600">${L.length ? '누르면 크게 · 저장·복사' : '새 기록이나 150m 넘게 날리면 엽서를 남길 수 있어요'}</small></div>` + (L.length ? `<div style="display:flex;gap:6px;overflow-x:auto">${L.map((p, i) => `<img data-pc="v" data-i="${i}" src="${p.u}" alt="${p.d}m" style="height:62px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:2px solid #d8c8a8;cursor:pointer">`).join('')}</div>` : ''); }
 addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('[data-pc]'); if (!t || !G) return; const a = t.dataset.pc, i = +t.dataset.i || 0, p = pcList()[i];

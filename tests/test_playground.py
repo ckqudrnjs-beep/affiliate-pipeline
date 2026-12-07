@@ -68,6 +68,7 @@ class PlaygroundTest(unittest.TestCase):
         orig = (ROOT / "playground" / "config.json").read_text(encoding="utf-8")
         cfg = _j.loads(orig); cfg.update(cfg_over or {})
         d = tempfile.mkdtemp()
+        import shutil as _sh; self.addCleanup(_sh.rmtree, d, True)  # 12/7: 지우지 않아 /tmp가 50GB 찼음
         pg.build(Path(d), upto=date(2030, 1, 1), stats=stats, cfg=cfg)
         return Path(d)
 

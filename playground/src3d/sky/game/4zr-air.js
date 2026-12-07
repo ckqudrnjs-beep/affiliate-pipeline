@@ -10,9 +10,9 @@ const AIR = { lo: () => OPT.q === 'lo' };
 const airWrap = (v, c, W) => c - W / 2 + ((((v - (c - W / 2)) % W) + W) % W);
 /* ---- 1) 굴 안개 띠(땅 그리기 단계, 적·주인공 아래) ---- */
 function airFog() { const md = plMode(); if (!md || AIR.lo()) return; const wk = md === 'wk', [cx, cy] = iso(G.cam[0], G.cam[1]), V = view(), W = lay.cw / V.Z * 1.5, H = lay.ch / V.Z * 1.5, t = G.t;
-  const col = wk ? '176,214,232' : '206,186,164';
+  const col = wk ? '190,226,240' : '226,206,184';
   for (let i = 0; i < 7; i++) { const s1 = (i * .618034) % 1, s2 = (i * .414214 + .2) % 1, sp = (wk ? 7 : 10) * (.6 + (i % 3) * .3) * (i % 2 ? 1 : -1),
-      px = airWrap(s1 * 2000 + t * sp, cx, W), py = airWrap(s2 * 1500 + Math.sin(t * .11 + i) * 18, cy, H), rx = 150 + (i % 4) * 45, ry = rx * .2, a = (.25 + (i % 3) * .06) * (.75 + .25 * Math.sin(t * .3 + i * 1.7)); /* r20 '안개가 안 보임': 1.8배 */
+      px = airWrap(s1 * 2000 + t * sp, cx, W), py = airWrap(s2 * 1500 + Math.sin(t * .11 + i) * 18, cy, H), rx = 150 + (i % 4) * 45, ry = rx * .2, a = (.34 + (i % 3) * .08) * (.75 + .25 * Math.sin(t * .3 + i * 1.7)); /* r21: 어두운 바닥 위에서 보이게 더 짙게 */ /* r20 '안개가 안 보임': 1.8배 */
     const g = x.createRadialGradient(0, 0, 0, 0, 0, rx); /* 옮긴 뒤 좌표(0,0) 기준 */ g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(.6, `rgba(${col},${a * .55})`); g.addColorStop(1, `rgba(${col},0)`);
     x.save(); x.fillStyle = g; x.translate(px, py); x.scale(1, ry / rx); x.beginPath(); x.arc(0, 0, rx, 0, TAU); x.fill(); x.restore(); } }
 { const f = edgeGround; edgeGround = function () { const r = f.apply(this, arguments); airFog(); return r; }; }

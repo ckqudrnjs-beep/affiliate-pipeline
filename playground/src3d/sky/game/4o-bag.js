@@ -20,9 +20,26 @@ function gearDiff(P, it) { if (!it || it.g || canWear(P, it)) return ''; const Q
   const add = (n, v, u) => { if (v) L.push(`<b style="color:${v > 0 ? '#2e8a3e' : '#c84a3a'}">${n} ${v > 0 ? '+' : ''}${v}${u || ''}</b>`); };
   add('공격', pct(dA, dB), '%'); add('체력', Q.mhp - P.mhp); add('방어', Q.ac - P.ac); add('바람', Q.mwind - P.mwind);
   return L.length ? '<p style="font-size:12.5px;margin:2px 4px 4px">바꿔 끼면: ' + L.join(' · ') + '</p>' : '<p class="m" style="font-size:12px;margin:2px 4px 4px">바꿔 껴도 능력은 거의 같아요</p>'; }
-// 12/7 r6 '바닥에서 바로 비교': 바닥 이름표 ▲ 뒤에 가장 크게 오르는 것 하나(공격 %·체력·방어)
-function gearGain(P, it) { const Q = gearTry(P, it); P = gearBase(P); const z = { mhp: 1, ac: 0, res: 0 }, dA = gearRate({ ...Q, ...z }), dB = gearRate({ ...P, ...z }), a = dB ? Math.round((dA / dB - 1) * 100) : 0;
-  if (a > 0) return `공격 +${a}%`; if (Q.mhp > P.mhp) return `체력 +${Q.mhp - P.mhp}`; if (Q.ac > P.ac) return `방어 +${Q.ac - P.ac}`; return ''; }
+// 12/7 r6 '바닥에서 바로 비교': 바닥 이름표 ▲ 뒤에 가장 크게 오르는 것
+/* r22 '이름난 ▲ 공격 +1%가 심심하다': 예전엔 공격 %를 늘 먼저 보여서 생명력 +70이 올라도 '공격 +1%'만 나왔고, 저항·바람만 오르면 숫자 없는 ▲.
+   이제 오르는 것마다 전체 점수(gearRate)에 주는 몫으로 줄 세워 가장 큰 것(n=2면 둘째가 첫째의 40% 넘을 때 함께)을 보인다.
+   피해는 공격 점수(피해·속도·치명) 변화, 생명력·방어·저항은 버티기 쪽이라 몫이 절반(√). 아무것도 1 넘게 안 오르면 '전투력 +N%'(전체 점수).
+   바닥 이름표(5-draw.js)·이름 카드(5i-loot.js)·바로 끼기 알약이 모두 이 함수 하나를 쓴다. */
+function gearGain(P, it, n) { return gearGainK(P, it, n)[0]; }
+function gearGainK(P, it, n) { const Q = gearTry(P, it); P = gearBase(P); const z = { mhp: 1, ac: 0, res: 0 }, dA = gearRate({ ...Q, ...z }), dB = gearRate({ ...P, ...z }), a = dB ? Math.round((dA / dB - 1) * 100) : 0;
+  const L = [], add = (w, s, k) => { if (w > 0) L.push([w, s, k]); }, hp = Q.mhp - P.mhp, ac = Q.ac - P.ac, rs = Math.round((Q.res || 0) - (P.res || 0)), mv = P.move ? Math.round((Q.move / P.move - 1) * 100) : 0, wd = Q.mwind - P.mwind;
+  if (a >= 1) add(dA / dB - 1, `피해 +${a}%`, 'dmgp');
+  if (hp >= 1) add(.5 * (Q.mhp / P.mhp - 1), `생명력 +${hp}`, 'hp');
+  if (ac >= 1) add(.5 * ((1 + Q.ac / 60) / (1 + P.ac / 60) - 1), `방어 +${ac}`, 'ac');
+  if (rs >= 1) add(.5 * ((1 + Q.res / 200) / (1 + (P.res || 0) / 200) - 1), `저항 +${rs}%`, 'res');
+  if (mv >= 1) add(.0015 * mv, `이동 속도 +${mv}%`, 'move');
+  if (wd >= 1) add(.15 * (Q.mwind / P.mwind - 1), `바람 +${wd}`, 'wind');
+  L.sort((p, q) => q[0] - p[0]); if (!L.length) { const r = gearRate(P), t = r ? Math.round((gearRate(Q) / r - 1) * 100) : 0; return [t >= 1 ? `전투력 +${t}%` : '', []]; }
+  const T = L.slice(0, (n || 1) > 1 && L[1] && L[1][0] >= L[0][0] * .4 ? 2 : 1); return [T.map(v => v[1]).join(' · '), T.map(v => v[2])]; }
+/* r22 이름 카드 둘째 줄: 그 장비에서 가장 쓸모 있는 성질 하나(무게 × 범위 안에서 얼마나 높게 굴렀나). 특수 힘(pw)·갈래 스킬이 가장 앞 */
+const AFXW = { sk0: 3, sk1: 3, sk2: 3, dmgp: 2, crit: 1.6, aspd: 1.5, hp: 1.5, res: 1.2, ac: 1.2, mind: 1.2, str: 1, agi: 1, vit: 1, tboom: 1, spi: .8, blk: .8, move: .8, lifek: .8, windk: .8, trng: .6, tdist: .6, wind: .6, wreg: .6, thorn: .5, find: .5, kb: .4, xp: .4 };
+/* skip: ▲ 비교에 이미 나온 성질(같은 말 두 번 안 쓰게) · noPw: 특수 힘은 글이 길어 바닥 이름표에선 뺌 */
+function bestAfx(it, cls, skip, noPw) { if (!it || it.g || !it.id || !it.af || !it.af.length) return ''; let b = null, bw = -1; for (const [k, v] of it.af) { const a = AFXK[k]; if (!a || (skip && skip.includes(k)) || (noPw && a.pw)) continue; const w = a.pw ? 4 : (AFXW[k] || .5) * v / (a.v[1] * 1.2); if (w > bw) { bw = w; b = [k, v]; } } return b ? afxText(b[0], b[1], cls) : ''; }
 // 가방 정리: 장비는 부위 순서 → 등급 높은 것 → 레벨 높은 것, 재료·물약은 뒤로
 const SLOT_ORD = Object.fromEntries(SLOTS.map(([s], i) => [s === 'ring1' ? 'ring' : s, i]));
 function bagSort(P) { const key = it => it.g ? [1, 0, 0, it.g] : [0, SLOT_ORD[BASE[it.b].s] || 0, -(it.r || 0), -(BASE[it.b].lv || 0)];
@@ -35,8 +52,8 @@ function upChipTick() { chipHide(); if (!G || !G.upIt || PANEL || G.ci) return; 
   if (G.t - G.upT > 40 || !P.inv.includes(it) || gearUp(P, it) !== 1) { G.upIt = null; return; }
   if (G.t - (G.fightT || -9) < 2) return; G.upIt = null;
   const old = document.querySelector('.sk-upchip'); if (old) old.remove();
-  const b = document.createElement('button'); b.className = 'sk-upchip'; b.textContent = '▲ 더 좋은 ' + itemName(it) + ' · 바로 끼기';
-  b.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:150px;z-index:5;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;padding:9px 16px;background:#8fe39a;color:#123a1a;font:800 13px system-ui;box-shadow:0 3px 0 #3f9a4c;cursor:pointer;animation:skPop .35s ease-out';
+  const b = document.createElement('button'); b.className = 'sk-upchip'; const gg = gearGain(P, it, 2); b.textContent = '▲ 더 좋은 ' + itemName(it) + (gg ? ' (' + gg + ')' : '') + ' · 바로 끼기'; /* r22: 알약에도 같은 비교 숫자 · r24: PC 화면 글씨가 커지면(hudS) 알약도 그만큼 위로 — 1920에서 직업 이름표를 덮었음 */
+  b.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:' + Math.round(Math.max(150, 150 * hudS(innerWidth, innerHeight) / 1.25)) + 'px;z-index:5;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;padding:9px 16px;background:#8fe39a;color:#123a1a;font:800 13px system-ui;box-shadow:0 3px 0 #3f9a4c;cursor:pointer;animation:skPop .35s ease-out';
   b.onclick = e => { e.stopPropagation(); b.remove(); const i = P.inv.indexOf(it); if (i < 0) return; const why = wearWhy(P, it); if (why) { say(why, '#ff9a8a', 1); return; }
     const s = slotFor(P, it), was = P.eq[s]; equip(single(i)); if (P.eq[s] === it) { delete it.nw; sfx('pick'); say(itemName(it) + ' 꼈어요' + (was ? ' · 쓰던 것은 가방에' : ''), '#8fe39a', 1); save(); } };
   ov.appendChild(b); setTimeout(() => b.remove(), 9000); }

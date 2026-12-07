@@ -1,0 +1,29 @@
+/* ---------- 갈래 알림 카드 (r23 스팀 평가 '갈래가 메뉴 그림으로만 보이고, 싸움에서 무엇이 바뀌었는지 모른다') ----------
+   ★ 넷째 갈래(기술마다 하나뿐, FORK2U)를 고른 기술을 쓰면 왼쪽에 작은 카드: 갈래 그림(F2G) · ★ 갈래 이름 · 기술 이름 · 한 줄 설명.
+   같은 기술은 25초에 한 번만, 보이는 시간은 실제 시간 2.6초(performance.now). 창이 열렸으면 안 그림.
+   또 섬 밖으로 날아가는 적이 둘 이상이면 카메라가 따라가지 않는 적 옆에도 작은 거리표(4z6 tossFx의 큰 거리 숫자는 하나뿐이라 '몇 m씩 날았는지' 안 보였음). */
+const FKCD = { id: null, t0: 0, last: {}, pic: {} };
+{ const f = castSkill; castSkill = function (i, echo) { const P = G.P, id = P.slots[i], cd0 = id ? P.cds[id] || 0 : 0, r = f.apply(this, arguments);
+  if (!echo && id && id !== 'ult' && P.fork2 && P.fork2[id] === 3 && FORK2U[id] && F2G[id] && (P.cds[id] || 0) > cd0) { const now = performance.now(); if (now - (FKCD.last[id] || -1e9) > 25000) { FKCD.last[id] = now; FKCD.id = id; FKCD.t0 = now; } }
+  return r; }; }
+function fkcPic(P, s, sz) { const k = s.id + '|' + sz + '|' + f2El(P, s); return FKCD.pic[k] || (FKCD.pic[k] = f2Canvas(F2G[s.id], sz, ELEM[f2El(P, s)][1])); }
+function fkcDraw() { if (!FKCD.id || PANEL) return; /* 큰 날리기 장면(tmoHide)에도 보임: 갈래가 날린 것이니 */ const P = G.P, s = skFind(P, FKCD.id); let age = (performance.now() - FKCD.t0) / 1000; if (!s) { FKCD.id = null; return; }
+  if (age > 2.2 && age < 6 && G.mobs.some(m => m.toss && m.at < TOSS_LIFE - .2 && m.tossSk === s.name)) { FKCD.t0 = performance.now() - 2.2e3; age = 2.2; } /* 이 기술이 날린 적이 아직 날아가는 동안은 카드를 남김 */
+  if (age > 2.6) { FKCD.id = null; return; }
+  const { cw, ch } = lay, k = clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) * optUi(), touch = TOUCH.on, F = FORK2U[s.id], ec = ELEM[f2El(P, s)][1];
+  const a = Math.min(1, age / .18, (2.6 - age) / .35), sl = (1 - Math.min(1, age / .22)) * 30, W = Math.min(cw * .42, 300 * k), pic = 58 * k, pad = 9 * k, H = Math.max(pic, 72 * k) + pad * 2;
+  const X = 14 * k - sl, Y = touch ? ch * .2 : ch * .34; x.save(); x.globalAlpha = a;
+  x.fillStyle = 'rgba(24,16,30,.86)'; x.strokeStyle = ec; x.lineWidth = 2.5 * k; x.beginPath(); x.roundRect ? x.roundRect(X, Y, W, H, 12 * k) : x.rect(X, Y, W, H); x.fill(); x.stroke();
+  const c = fkcPic(P, s, Math.round(pic)); x.drawImage(c, X + pad, Y + pad, pic, pic);
+  const tx = X + pad * 2 + pic, tw = W - (tx - X) - pad; x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  x.font = `900 ${15 * k}px system-ui`; x.fillStyle = '#ffd166'; x.fillText(`★ ${F[0]}`, tx, Y + pad + 15 * k, tw);
+  x.font = `700 ${11.5 * k}px system-ui`; x.fillStyle = ec; x.fillText(`${s.name} · 10레벨 갈래`, tx, Y + pad + 31 * k, tw);
+  x.font = `600 ${11 * k}px system-ui`; x.fillStyle = '#e8dcc8'; { const ws = String(F[1]).split(' '); let ln = '', y = Y + pad + 46 * k, n = 0; for (const w of ws) { const t = ln ? ln + ' ' + w : w; if (x.measureText(t).width > tw && ln) { x.fillText(ln, tx, y); y += 13 * k; ln = w; if (++n >= 3) { ln = ''; break; } } else ln = t; } if (ln && n < 3) x.fillText(ln, tx, y); }
+  x.restore(); }
+{ const f = hud; hud = function () { const r = f.apply(this, arguments); if (!G.noHud) fkcDraw(); return r; }; }
+/* 여러 마리가 한꺼번에 날아가면 따라가지 않는 적에도 작은 거리표 */
+function fkcMany() { let n = 0; for (const m of G.mobs) if (m.toss && m.at < TOSS_LIFE - .3) n++; return n >= 2; }
+function tossTag(m, sx, sy, sc, Z) { if (m === TOSS.cam || !m.toss || !m.tossD || (typeof PCARD !== 'undefined' && (PCARD.now || PCARD.want && PCARD.want.m && PCARD.want.m.at >= .85)) /* 엽서로 찍힐 프레임 즈음엔 안 그림 */ || m.at > TOSS_LIFE - .3 || !fkcMany()) return;
+  const q = Math.min(1, m.at / .9), n = Math.round(m.tossD * (1 - (1 - q) ** 3)), s = `${n}m`, fs = 17 / Z;
+  x.save(); x.globalAlpha = Math.min(1, (TOSS_LIFE - .3 - m.at) / .25); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = `900 ${fs}px system-ui`;
+  const ty = sy - 44 * sc - 6 / Z; { const M = x.getTransform(), dp = lay.dpr || 1, X = (M.a * sx + M.c * ty + M.e) / dp, Y = (M.b * sx + M.d * ty + M.f) / dp; if (X > lay.cw - 280 && Y < 280 || Y < 70 || X < 20 || X > lay.cw - 20) { x.restore(); return; } } /* 위 메뉴·작은 지도와 겹치면 안 그림 */ /* 몸 그림보다 먼저 그려지니 몸 위로 넉넉히 */ x.lineWidth = 5 / Z; x.strokeStyle = 'rgba(25,18,40,.9)'; x.strokeText(s, sx, ty); x.fillStyle = m.tossD >= 140 ? '#ffd166' : m.tossD >= 80 ? '#bfe8ff' : '#ffffff'; x.fillText(s, sx, ty); x.restore(); }

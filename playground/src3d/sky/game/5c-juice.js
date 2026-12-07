@@ -1,6 +1,6 @@
 /* ---------- 손맛: 무기별 휘두르기 · 기술 시전 문양 · 처치 임팩트 · 적 움직임 ---------- */
 const CLSC = { warden: '#ffd8a0', drifter: '#ffe6e6', windcaller: '#9fe4ff', trapper: '#c8f0a0', ringer: '#e8d0ff' };
-const HERO_SC = .86; // 12/7 r6 평가 "주인공이 작아 안 보임" .68→.86(1.26배). 캐릭터 크기(아틀라스 2배 → 1배는 .5)
+let HERO_SC = .86; /* r25a: PC는 1.2배(4zy-r25.js r25Frame) */ // 12/7 r6 평가 "주인공이 작아 안 보임" .68→.86(1.26배). 캐릭터 크기(아틀라스 2배 → 1배는 .5)
 // 들고 있는 무기 등급 색(보통이면 흰빛)
 function weaponCol(P) { const w = P.eq.weapon; return w && !w.g && w.r >= 1 ? RAR[w.r].c : w && w.en >= 7 ? '#ffd166' : '#fff8e1'; }
 // 기본 공격: 무기마다 다른 궤적
@@ -55,7 +55,7 @@ function mobMotion(m) { const D = m.D, P = G.P; let oy = 0, ox = 0, scx = 1, scy
   if (m.gk) { scx *= m.gk; scy *= m.gk; } // 큰 우두머리 무리(12/6)
   return [ox, oy, scx, scy, rot]; }
 // 마을 건물 표시(창고·우물): 가까이 가면 떠 있는 이름표
-function drawTownMarks() { const Wd = G.Wd, P = G.P; for (const [p, s] of [[Wd.stashAt, '🏠 창고'], [Wd.wellAt, '💧 우물']]) { if (!p) continue; const d = hyp(P.x - p[0], P.y - p[1]); if (d > 6) continue; const [sx, sy] = iso(p[0], p[1]), yy = sy - 46 + Math.sin(G.t * 3) * 3; x.globalAlpha = clamp((6 - d) / 2, 0, 1); x.font = '800 11px system-ui'; x.textAlign = 'center'; const w = x.measureText(s).width + 12; x.fillStyle = 'rgba(30,24,18,.7)'; rr(sx - w / 2, yy - 12, w, 17, 6); x.fill(); x.fillStyle = '#ffe9b0'; x.fillText(s, sx, yy + 1); x.globalAlpha = 1; } }
+function drawTownMarks() { const Wd = G.Wd, P = G.P; for (const [p, s] of [[Wd.stashAt, '🏠 창고'], [Wd.wellAt, '💧 우물']]) { if (!p) continue; const d = hyp(P.x - p[0], P.y - p[1]); if (d > 6) continue; const [sx, sy] = iso(p[0], p[1]), yy = sy - 46 + Math.sin(G.t * 3) * 3; if (d > 5) continue; /* r25a: 흐려지는 글씨 대신 5칸 안에서만 또렷하게(창 뒤로 '창고'가 흐리게 비침) */ x.font = '800 11px system-ui'; x.textAlign = 'center'; const w = x.measureText(s).width + 12, q = lblPut(sx, yy + 5, w / 2, 17); if (!q) continue; const X = q[0], Y = q[1] - 5; x.fillStyle = 'rgba(30,24,18,.78)'; rr(X - w / 2, Y - 12, w, 17, 6); x.fill(); x.fillStyle = '#ffe9b0'; x.fillText(s, X, Y + 1); } }
 // 난이도: 적 체력·피해·발빠르기·공격 간격
 const DIFF = { hp: 1.35, dmg: 1.3, spd: 1.08, cd: .85, aggro: 1.5 };
 // 적 공격 효과: 휘두르기 전 번쩍(예고) → 할퀴기·물기 자국 → 맞으면 붉은 튐·화면 가장자리 붉어짐·살짝 밀림

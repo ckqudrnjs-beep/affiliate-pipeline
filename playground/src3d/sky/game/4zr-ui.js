@@ -99,7 +99,7 @@ function f2gFill(root) { const P = G.P, big = !TOUCH.on && innerHeight > 560;
 { const f = render; render = function () { const r = f.apply(this, arguments); try { if (PANEL === 'skill' && G && G.P) f2gPost(); } catch (e) { console.warn(e); } return r; }; }
 let F2LAST = null; /* 바로 앞 화면이 갈래 그림이었으면 ★ 갈래 단추가 보이게 굴림 */
 function f2gPost() { const P = G.P, two = panel.querySelector('.sk-fit>.sk-two'), from = F2LAST === 'F2G'; F2LAST = SEL; if (!two) return;
-  if (SEL === 'F2G') { two.classList.add('f2gv'); two.innerHTML = `<div>${f2gHtml(P)}</div>`; f2gFill(two); return; }
+  if (SEL === 'F2G') { two.classList.add('f2gv'); two.innerHTML = uiFix(`<div>${f2gHtml(P)}</div>`); f2gFill(two); return; }
   const bd = panel.querySelector('[data-a="board"]'); if (bd && bd.parentNode && !panel.querySelector('[data-sk="F2G"]')) bd.parentNode.insertAdjacentHTML('beforeend', `<button class="sk-b f2gb" data-sk="F2G">▦ 갈래 그림</button>`);
   /* 고른 스킬의 ★ 갈래 단추 앞에도 같은 그림 */
   const s = SEL && skFind(P, SEL), b = panel.querySelector('button[data-a="fork2"][data-i="3"]'); if (s && b && F2G[s.id]) { const c = f2Canvas(F2G[s.id], 48, ELEM[f2El(P, s)][1]); c.className = 'f2gi'; b.innerHTML = `<span>${b.innerHTML}</span>`; b.prepend(c); b.classList.add('f2gk'); const col = b.closest('.sk-two>div'); if (from && col) col.scrollTop += b.getBoundingClientRect().bottom - col.getBoundingClientRect().bottom + 8; } }

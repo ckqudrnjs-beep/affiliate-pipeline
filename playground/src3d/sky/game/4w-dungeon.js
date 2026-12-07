@@ -35,7 +35,7 @@ function dgDraw(o, sx, sy, t) { const left = dgLeft(G.P, G.Wd.ch);
   if (!left) { const p = .5 + Math.sin(t * 2.4) * .5; x.fillStyle = `rgba(255,60,60,${.55 + p * .4})`; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(sx + s * 5, sy - 20, 2.2, 1.3, 0, 0, TAU); x.fill(); }
     if (o.h) { x.strokeStyle = '#c9a8ff'; x.lineWidth = 3; x.beginPath(); x.arc(sx, sy - 22, 26, -Math.PI / 2, -Math.PI / 2 + TAU * Math.min(1, o.h / 1.2)); x.stroke(); } }
   x.font = '800 11px system-ui'; x.textAlign = 'center'; const s = left ? `어둠 굴 · ${left}분 뒤` : `어둠 굴 · 권장 Lv ${o.lv}`, w = x.measureText(s).width + 12;
-  x.fillStyle = 'rgba(20,10,30,.82)'; x.fillRect(sx - w / 2, sy - 70, w, 17); x.fillStyle = left ? '#a89cb0' : G.P.lv + 2 < o.lv ? '#ff8a8a' : '#e0c8ff'; x.fillText(s, sx, sy - 58); x.restore(); }
+  const q = lblPut(sx, sy - 53, w / 2, 17); /* r25a: 화면 안·위 알림 상자·다른 이름표(사당 등)와 안 겹치게 */ if (q) { const X = q[0], Y = q[1] + 53; x.fillStyle = 'rgba(20,10,30,.82)'; x.fillRect(X - w / 2, Y - 70, w, 17); x.fillStyle = left ? '#a89cb0' : G.P.lv + 2 < o.lv ? '#ff8a8a' : '#e0c8ff'; x.fillText(s, X, Y - 58); } x.restore(); }
 // 굴 안 물결: 층마다 세지고, 3층 마지막엔 둥지지기 + 정예
 function dgWave(f, w, last, M) { const R = G.P.roam, L = R.dg + f - 1, n = Math.min(12, 3 + f + (w - 1) + ((G.P.roam.cu || []).includes('many') ? 3 : 0)), kinds = pick([[M.a, M.b], [M.c, M.a], [M.d, M.b], [M.a, M.d]]);
   const cu = R.cu || [], pk = { lv: [L, L + 1], kinds, n, elite: last || Math.random() < (cu.includes('elite') ? .9 : .35) ? ri(1, ELITE.length) : 0 }; if (last && f === DG_FL) pk.lead = M.k; return pk; }
@@ -61,9 +61,9 @@ function dgDark(cw, ch, V) { if (!dgOn()) return; const P = G.P, [hx, hy] = iso(
   // 12/6 BK '너무 어두워, 분위기만 어둡게': 화면은 잘 보이게, 색은 차갑고 바랜 돌빛 + 가장자리만 어둡게
   // 12/7 r17 '보랏빛 칠한 섬': 굴마다 제 빛깔 — 보통 굴은 화롯불 같은 따뜻한 빛, 이번 주 굴은 수정 같은 차가운 청록 빛(4zq-place.js 바닥·화로·수정과 짝)
   const wk = !!G.P.roam.wk, VG = wk ? ['6,16,24', '4,10,18'] : ['26,14,6', '14,7,3'];
-  x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = .25; x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 1; x.fillStyle = wk ? '#b2c6cc' : '#d4c0a8'; x.fillRect(0, 0, cw, ch); x.restore();
+  x.save(); x.globalCompositeOperation = 'saturation'; x.globalAlpha = .32; x.fillStyle = '#808080'; x.fillRect(0, 0, cw, ch); x.globalCompositeOperation = 'multiply'; x.globalAlpha = 1; x.fillStyle = wk ? '#93a6b2' : '#b49c84'; /* r21 '밝은 회색 섬': 더 어둡게(빛 웅덩이는 4zt-calm.js가 어둠 위에) */ x.fillRect(0, 0, cw, ch); x.restore();
   x.save(); for (let i = 0; i < 26; i++) { const s = (i * 97.3) % 1, ux = ((s * cw + G.t * (8 + i % 5 * 3)) % (cw + 40)) - 20, uy = ((((i * 53.7 % 1) * ch + Math.sin(G.t * .7 + i) * 14 - G.t * (wk ? 4 : 10) * (1 + i % 3)) % ch) + ch) % ch; x.globalAlpha = .18 + .14 * Math.sin(G.t * 2 + i); x.fillStyle = wk ? (i % 4 ? '#bff4ee' : '#7fe8ff') : (i % 4 ? '#ffc890' : '#ff8a4a'); x.beginPath(); x.arc(ux, uy, i % 4 ? 1.4 : 1.1, 0, TAU); x.fill(); } x.restore(); /* 떠오르는 불티 / 수정 가루 */
-  const g = x.createRadialGradient(sx, sy, r * .38, sx, sy, r); g.addColorStop(0, `rgba(${VG[0]},0)`); g.addColorStop(.6, `rgba(${VG[0]},.24)`); g.addColorStop(1, `rgba(${VG[1]},.58)`); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
+  const g = x.createRadialGradient(sx, sy, r * .26, sx, sy, r); g.addColorStop(0, `rgba(${VG[0]},0)`); g.addColorStop(.5, `rgba(${VG[0]},.34)`); g.addColorStop(1, `rgba(${VG[1]},.8)`); x.fillStyle = g; x.fillRect(0, 0, cw, ch); }
 // 굴 소리(12/6 2차 평가 '분위기'): 낮게 웅웅거리는 소리 + 가끔 멀리서 울리는 소리. 굴을 나가면 꺼져요.
 let DGA = null;
 function dgAudio(dt) { const on = dgOn() && A.ctx && !A.muted;

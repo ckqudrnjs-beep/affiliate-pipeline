@@ -45,7 +45,7 @@ const EQVCSS = '.sk-eqs{display:grid;grid-template-columns:1fr;gap:1px 12px;font
     const r = f.apply(this, arguments); SEL = keep;
     try { if (PANEL === 'char' && EQV_S && G && G.P && !EQV_CARD) { const P = G.P, col = panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)'); if (col) {
         if (!document.getElementById('sk-eqv-css')) { const st = document.createElement('style'); st.id = 'sk-eqv-css'; st.textContent = EQVCSS; document.head.appendChild(st); }
-        col.innerHTML = eqvHtml(P); fillIcons(c => c[0] === 'i' ? P.inv[+c.slice(1)] : null);
+        col.innerHTML = uiFix(eqvHtml(P)); fillIcons(c => c[0] === 'i' ? P.inv[+c.slice(1)] : null);
         panel.querySelectorAll('.sk-doll .sk-c').forEach(el => el.classList.toggle('on', el.dataset.c === 'e' + EQV_S));
         col.querySelectorAll('[data-q]').forEach(b => b.onclick = e => { e.stopPropagation(); eqvAct(b.dataset.q); }); } } } catch (e) { console.warn(e); }
     return r; }; }
