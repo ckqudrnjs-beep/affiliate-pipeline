@@ -3398,7 +3398,7 @@ function tossFx(m, sx, sy) { const T = m.toss, h = T.h || (T.h = []), mo = m.mo,
     let side = (T.vx - T.vy) >= 0 ? 1 : -1, tx = sx + side * (24 * sc + 10 / Z), ty = sy - 24 * sc; /* 화면 밖(위 메뉴·오른쪽 지도)으로 나가면 반대쪽·아래로 */
     const scrX = v => (M.a * v + M.e) / dp, scrY = v => (M.d * v + M.f) / dp;
     if (side > 0 && scrX(tx + tw) > lay.cw - 140) side = -1; else if (side < 0 && scrX(tx - tw) < 12) side = 1; tx = sx + side * (24 * sc + 10 / Z);
-    if (scrY(ty - fs * .6) < lay.ch * .075 + 50) ty = sy + fs * .7; x.textAlign = side > 0 ? 'left' : 'right';
+    if (scrY(ty - fs * .6) < Math.max(lay.ch * .075 + 50, G.bossBandR ? G.bossBandR[1] + 6 : 0)) ty = sy + fs * .7; /* r17: 보스 체력 띠도 피함 */ x.textAlign = side > 0 ? 'left' : 'right';
     if (mo) { const w = x.measureText(s).width, pad = 8 / Z, bx = side > 0 ? tx - pad : tx - w - pad; x.fillStyle = 'rgba(20,14,34,.72)'; rr(bx, ty - fs * .62, w + pad * 2, fs * 1.24, fs * .3); x.fill(); x.fillStyle = col; x.fillRect(side > 0 ? bx : bx + w + pad * 2 - 4 / Z, ty - fs * .62, 4 / Z, fs * 1.24); }
     x.lineWidth = 6 / Z; x.strokeStyle = 'rgba(25,18,40,.9)'; x.strokeText(s, tx, ty); x.fillStyle = m.tossD >= 200 ? '#ff8ad8' : m.tossD >= 140 ? '#ffd166' : m.tossD >= 80 ? '#bfe8ff' : '#ffffff'; x.fillText(s, tx, ty); x.restore(); }
   if (m.at >= TOSS_LIFE - .2 && !T.spl && h.length) { T.spl = 1; rsx('splash', mo ? .6 : .4, .9 + Math.random() * .2); const [px, py] = h[h.length - 1]; // 12/7 r5: 구름 바다에 풍덩(흰 구름 물보라)
