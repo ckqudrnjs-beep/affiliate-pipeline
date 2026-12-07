@@ -38,8 +38,9 @@ const DROP_SLOT = { weapon: 20, off: 10, helm: 8, armor: 8, legs: 7, inner: 5, c
 function dropOdds(find) { const f = 1 + Math.max(0, find) / 100, o = {}; let left = 1;
   for (const [k, , b, cap] of DROP_RAR) { const v = k === 1 ? Math.min(cap, b + .06 * (f - 1)) : Math.min(cap, b * f); o[k] = Math.min(left, v); left -= o[k]; } o[0] = left; return o; }
 function rollSlot() { let r = Math.random() * 100; for (const k in DROP_SLOT) { r -= DROP_SLOT[k]; if (r < 0) return k; } return 'weapon'; }
-function rollDrop(ilv, find, cls) {
-  const O = dropOdds(find); let r = Math.random(), rar = 0;
+function rollDrop(ilv, find, cls) { const it = rollDrop0(ilv, find, cls); luckRoll(ilv, it); return it; }
+function rollDrop0(ilv, find, cls) {
+  const O = luckOdds(dropOdds(find), ilv); let r = Math.random(), rar = 0;
   for (const k of ['u', 'set', 2, 1]) { if (r < O[k]) { rar = k; break; } r -= O[k]; }
   if (rar === 'u') { const u = ilv >= 8 && rollUniq(ilv, cls); if (u) return u; rar = 2; }
   if (rar === 'set') { if (ilv >= 3) { const sk = SET_TIERS.filter(t => ilv >= t[0]).map(t => t[1]).pop() || (ilv >= 26 && SETS.harbor ? 'harbor' : ilv >= 14 && SETS.mill ? 'mill' : 'dandelion'), sp = pick(SETS[sk].parts); return makeItem(sp[0], 4, Math.max(3, ilv), { set: sk }); } rar = 2; }
@@ -94,7 +95,7 @@ function enchant(it, mat) {
   if (it.st === 1) { it.st = 0; return { ok: 2, bl: 1, msg: '실패! 축복이 대신 사라졌어요(단계 유지)' }; }
   it.en = Math.max(0, it.en - 1); return { ok: 3, msg: '실패… +' + it.en + '(으)로 내려갔어요' };
 }
-function reroll(it) { const b = BASE[it.b]; if (!(it.r === 1 || it.r === 2) || !it.af.length) return false; const i = Math.floor(Math.random() * it.af.length); const rest = it.af.filter((_, j) => j !== i); const n = rollAfx(b, it.ilv, 1, rest.concat([it.af[i]]))[0]; if (!n) return false; it.af[i] = n; return i; }
+function reroll(it) { const b = BASE[it.b]; if (!(it.r === 1 || it.r === 2) || !it.af.length) return false; const pool = it.af.map((_, j) => j).filter(j => j !== it.afk); if (!pool.length) return false; const i = pool[Math.floor(Math.random() * pool.length)]; const rest = it.af.filter((_, j) => j !== i); const n = rollAfx(b, it.ilv, 1, rest.concat([it.af[i]]))[0]; if (!n) return false; it.af[i] = n; return i; }
 
 /* ---------- 캐릭터 수치 ---------- */
 function setCount(P) { const c = {}; for (const s in P.eq) { const it = P.eq[s]; if (it && it.set && it.id) c[it.set] = (c[it.set] || 0) + 1; } return c; }
