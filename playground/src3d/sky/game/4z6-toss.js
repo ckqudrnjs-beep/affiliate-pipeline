@@ -31,7 +31,7 @@ function tossKill(m) { const P = G.P, v = hyp(m.kx || 0, m.ky || 0), l = v || 1;
   if (G.t - TOSS.t < 4) TOSS.n++; else TOSS.n = 1; TOSS.t = G.t;
   const d = Math.round((18 + sp * 6.2 + (m.tossS || 0) * 16) * (m.elite ? 1.3 : 1) * tbDist(m) * (1 + Math.min(TOSS.n - 1, 5) * .08)); m.tossD = d;
   const c = d >= 200 ? '#ff8ad8' : d >= 140 ? '#ffd166' : d >= 80 ? '#7fd1ff' : '#e8f4ff';
-  TOSS.hud = { s: `☁ ${d}m!`, c, t: 0, sub: d >= 200 ? '하늘 끝까지!' : '' }; TOSS.cam = m; // 거리 글씨는 화면 가운데 큰 글씨(피해 숫자와 안 겹치게), 카메라는 잠깐 날아가는 적 쪽으로
+  TOSS.hud = { s: `☁ ${d}m!`, d, c, t: 0, sub: d >= 200 ? '하늘 끝까지!' : '' }; TOSS.cam = m; // 거리 글씨는 화면 가운데 큰 글씨(피해 숫자와 안 겹치게), 카메라는 잠깐 날아가는 적 쪽으로
   P.flags.tossN = (P.flags.tossN || 0) + 1; if (TOSS.n > (P.flags.tossStk || 0)) P.flags.tossStk = TOSS.n;
   const best = P.flags.tossBest || 0;
   if (d > best) { P.flags.tossBest = d; if (best) { TOSS.hud.sub = `새 기록! ${d}m`; TOSS.hud.rec = 1; tone(660, .18, 'triangle', .14); tone(990, .3, 'triangle', .12, 0, .12); } }
@@ -59,10 +59,14 @@ function tossY(m) { const p = Math.min(1, m.at / TOSS_LIFE); return -560 * p + 7
 function tossSc(m) { return 2.6 - Math.min(1, m.at / TOSS_LIFE) * 1.9; /* 처음엔 크게, 멀어지며 작아짐 */ }
 function tossA(m) { return Math.max(0, 1 - Math.max(0, m.at - (TOSS_LIFE - .25)) * 4); }
 // 그리기 덧붙임(drawMob에서, 몸 그림보다 먼저): 화면에 남는 흰 바람 꼬리 + 사라질 때 반짝 별
-function tossFx(m, sx, sy) { const T = m.toss, h = T.h || (T.h = []); if (m.at < TOSS_LIFE) { h.push([sx, sy - 18 * tossSc(m)]); if (h.length > 12) h.shift(); }
+function tossFx(m, sx, sy) { const T = m.toss, h = T.h || (T.h = []); if (m.at < TOSS_LIFE) { h.push([sx, sy - 18 * tossSc(m)]); if (h.length > 9) h.shift(); }
   if (h.length > 1 && m.at < TOSS_LIFE + .1) { const fade = Math.max(0, 1 - Math.max(0, m.at - (TOSS_LIFE - .3)) * 3); x.save(); x.lineCap = 'round'; x.globalCompositeOperation = 'lighter';
-    for (let i = 1; i < h.length; i++) { const k = i / h.length; x.strokeStyle = `rgba(220,240,255,${(k * .55 * fade).toFixed(3)})`; x.lineWidth = 3 + k * 24 * tossSc(m); x.beginPath(); x.moveTo(h[i - 1][0], h[i - 1][1]); x.lineTo(h[i][0], h[i][1]); x.stroke(); }
+    for (let i = 1; i < h.length; i++) { const k = i / h.length; x.strokeStyle = `rgba(220,240,255,${(k * .38 * fade).toFixed(3)})`; x.lineWidth = 2 + k * 9 * tossSc(m); /* 12/7 r5 '흰 덩어리가 적을 가림' → 가늘고 옅게 */ x.beginPath(); x.moveTo(h[i - 1][0], h[i - 1][1]); x.lineTo(h[i][0], h[i][1]); x.stroke(); }
     x.restore(); }
+  if (m.at >= TOSS_LIFE - .2 && !T.spl && h.length) { T.spl = 1; const [px, py] = h[h.length - 1]; // 12/7 r5: 구름 바다에 풍덩(흰 구름 물보라)
+    T.sp = Array.from({ length: 14 }, (_, i) => { const a = Math.PI + (i / 13) * Math.PI; return { x: px, y: py, vx: Math.cos(a) * rnd(40, 120), vy: Math.sin(a) * rnd(60, 150), r: rnd(6, 13) }; }); T.st = 0; }
+  if (T.sp && T.st < .5) { T.st += 1 / 60; const a = Math.max(0, 1 - T.st / .5); x.save(); x.fillStyle = `rgba(246,250,255,${(a * .85).toFixed(3)})`;
+    for (const q of T.sp) { const t = T.st; x.beginPath(); x.arc(q.x + q.vx * t, q.y + q.vy * t + 420 * t * t, q.r * (1 + t * 2.2), 0, TAU); x.fill(); } x.restore(); }
   const k = (m.at - (TOSS_LIFE - .2)) / .45; if (k > 0 && k < 1 && h.length) { const [px, py] = h[h.length - 1], r = Math.sin(k * Math.PI) * 22, a = Math.sin(k * Math.PI);
     x.save(); x.translate(px, py); x.rotate(k * 1.2); x.globalCompositeOperation = 'lighter'; x.globalAlpha = a; x.fillStyle = '#fff6c8';
     x.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * .22 : r; x.lineTo(Math.cos(i / 8 * TAU) * rr, Math.sin(i / 8 * TAU) * rr); } x.closePath(); x.fill();
@@ -74,7 +78,7 @@ function tossHud(cw, ch) { const H = TOSS.hud; if (!H) return; H.t += 1 / 60; co
   const pop = k < .12 ? .6 + k / .12 * .55 : 1.15 - Math.min(.15, (k - .12) * 1.2), a = Math.min(1, (1.6 - k) * 3), S = clamp(Math.min(cw, ch * 1.8) / 900, .75, 1.3), y0 = ch * .66; // 12/7 r4: 날아가는 적(위쪽)과 보스 체력바를 가리지 않게 주인공 아래 빈 땅 쪽에 // 주인공 머리 위를 가리지 않게 위쪽에
   x.save(); x.globalAlpha = a; x.textAlign = 'center'; x.lineJoin = 'round';
   const big = (s, y, sz, c) => { x.font = `900 ${Math.round(sz * S)}px system-ui`; x.lineWidth = 7 * S; x.strokeStyle = 'rgba(25,18,40,.85)'; x.strokeText(s, 0, y); x.fillStyle = c; x.fillText(s, 0, y); };
-  x.translate(cw / 2, y0); x.scale(pop, pop); big(H.s, 0, 54, H.c);
+  x.translate(cw / 2, y0); x.scale(pop, pop); { const q = Math.min(1, k / .5), n = Math.round(H.d * (1 - (1 - q) ** 3)); big(q < 1 ? `☁ ${n}m!` : H.s, 0, 54, H.c); } // 12/7 r5: 거리 숫자가 0.5초 동안 세어 올라감
   if (H.stk) big(H.stk, 40 * S, 26, '#bfe8ff'); if (H.sub) big(H.sub, (H.stk ? 74 : 40) * S, 24, H.rec ? '#ffd166' : '#fff1c8');
   x.restore(); }
 // 줄줄이 날리기(12/7 평가 '우리만의 장치로'): 날아가는 적이 길에 있는 다른 적을 부딪쳐 함께 섬 밖으로 민다(보스·큰 적 제외)

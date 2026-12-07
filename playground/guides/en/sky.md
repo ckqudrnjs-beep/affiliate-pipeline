@@ -320,7 +320,7 @@ Hit an enemy within 3.4 tiles of an island edge with your **three-hit finisher**
 - **Wind lanes**: every island except the village has one spot on its rim where green wind rings spin, pointing outward. Toss near it and enemies fly off from farther in, and 1.6× as far.
 - **Strike**: toss every enemy of a pack of 3 or more off the island and you'll see 'Strike!', with gold and a good item.
 - **Toss gear**: affixes "Toss range +%" (tosses from farther from the edge), "Tossed foes burst for % damage" and "Toss distance +%". Rune words: Squall (Sky·Iron·Sky, weapon), Whirl (Sky·Fire, jewelry) and Ember (Fire·Sky·Fire, weapon: leaves embers that burn enemies for 4 seconds).
-- **Today's toss ranking**: the "Toss today" tab in Rankings shows the longest toss of the day (Korea time). It resets each day.
+- **Today's toss ranking**: the "Toss today" tab in Rankings shows the longest toss of the day (Korea time). It resets each day. When you beat your best of the day, the screen shows "Today #N · +m to the next" (the board refreshes every few minutes).
 
 ## FAQ
 ### How do I send feedback?
