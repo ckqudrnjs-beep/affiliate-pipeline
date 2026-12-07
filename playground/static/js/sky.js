@@ -756,7 +756,7 @@ function hitMob(m, dmg, crit, o) { G.fightT = G.t; G.tgtM = m; G.tgtT = G.t; if 
   // 연계(12/6 빌드 깊이): 기절·느려짐·겁먹은 적을 스킬로 치면 +30%. 묶는 스킬 → 때리는 스킬 순서가 이득
   dmg = roleBlock(m, auraResist(m, o.sk || SKNOW, elDmg(m, o.sk || SKNOW, dmg, o))); if (gfx(G.P, 'vamp') && !G.P.dead) G.P.hp = Math.min(G.P.mhp, G.P.hp + dmg * .04); pwZap(m, dmg, crit, o); pwHit(m, dmg, crit, o);
   if ((o.sk || SKNOW) && !o.tick && (m.stun > 0 || m.slow > 0 || m.fear > 0)) { dmg = Math.round(dmg * 1.3); if (!m.cmbT || G.t - m.cmbT > 1.2) { m.cmbT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '연계!', c: '#7fd1ff', pop: 1 }); } }
-  m.hp -= dmg; m.flash = .16; m.sq = .2; m.hitAt = G.t; /* r9: 크기는 내 평소 한 방(G.dAvg) 대비, 겹치면 위로 쌓는다 */ if (!o.tick) G.dAvg = (G.dAvg || dmg) * .93 + dmg * .07; const nTx = Math.min(3, G.txt.reduce((n, q) => n + (q.t < .35 && /^[\d,]+!?$/.test(q.s) && Math.abs(q.x - m.x) + Math.abs(q.y - m.y) < .9 ? 1 : 0), 0)); G.txt.push({ x: m.x + rnd(-.35, .35), y: m.y + rnd(-.2, .2), z: 1 + nTx * 2.2, t: 0, s: crit ? dmg + '!' : String(dmg), c: crit ? '#ffcf4a' : o.tick ? '#e8e8e8' : '#fff', big: crit, pop: 1, sz: o.tick ? 0 : Math.max(0, Math.min(1, (dmg / Math.max(1, G.dAvg) - 1.2) / 2)) });
+  m.hp -= dmg; m.flash = .16; m.sq = .2; m.hitAt = G.t; /* r9: 크기는 내 평소 한 방(G.dAvg) 대비, 겹치면 위로 쌓는다 */ if (!o.tick) G.dAvg = (G.dAvg || dmg) * .93 + dmg * .07; dmgNum(m, dmg, crit, o);
   if (o.kb) knock(m, m.x - (o.fx ?? G.P.x), m.y - (o.fy ?? G.P.y), o.kb * G.P.kbm);
   if (o.stun) m.stun = Math.max(m.stun, o.stun); if (o.slow) m.slow = Math.max(m.slow, o.slow); if (o.bleed) m.bleed = { t: 3, d: o.bleed };
   if (m.st === 'idle') { m.st = 'chase'; noticeMob(m); }
@@ -979,7 +979,7 @@ function update(dt) {
   // 밑것이 모인 곳: 땅이 시들고 어두워짐. 무리가 다 쓰러지면 천천히 걷힘. 플레이어가 들어서면 화면도 어두워짐.
   let gl = 0; for (const pk of G.packs) { const alive = pk.mobs.some(m => !m.dead) ? 1 : 0; pk.bl = (pk.bl || 0) + (alive - (pk.bl || 0)) * Math.min(1, dt * (alive ? .5 : .7));
     const R = blightR(pk), d = hyp(P.x - pk.x, P.y - pk.y); if (d < R + 1.5) gl = Math.max(gl, pk.bl * (pk.nest ? 1 : .4) * clamp((R + 1.5 - d) / 2.5, 0, 1)); }
-  G.gloom = (G.gloom || 0) + (gl - (G.gloom || 0)) * Math.min(1, dt * 2);
+  if (TOSS.cam) gl *= .25; /* r13: 날리기 순간엔 화면을 어둡게 덮지 않음 */ G.gloom = (G.gloom || 0) + (gl - (G.gloom || 0)) * Math.min(1, dt * 2);
   // 투사체
   for (const p of G.proj) projUpdate(p, dt); G.proj = G.proj.filter(p => p.life > 0);
   // 지역 효과
@@ -991,7 +991,7 @@ function update(dt) {
   for (const d of G.drops) { d.t += dt; if (P.dead || d.t < .35) continue; const dd = hyp(d.x - P.x, d.y - P.y); if (dd < .8) pickUp(d); else { d.warn = 0; if (dd < 2.6 && d.t > .7 && !d.nomag) { const sp = Math.min(dd, dt * (3 + (2.6 - dd) * 4)); d.x += (P.x - d.x) / dd * sp; d.y += (P.y - d.y) / dd * sp; } } } // 가까운 떨어진 물건은 끌려온다 (2026-12-05)
   for (const d of G.drops) if (!d.got && d.t >= dropLife(d)) toLost(d); G.drops = G.drops.filter(d => !d.got); if (G.drops.length > DROP_MAX) trimDrops();
   // 카메라
-  camZoomTick(dt); jrTick(dt); const k = 1 - Math.exp(-dt * 8), [cx0, cy0] = bossCam(P, ...tossCamT(P)); G.cam[0] += (cx0 - G.cam[0]) * k; G.cam[1] += (cy0 - G.cam[1]) * k; G.shake = Math.max(0, G.shake - dt * 20);
+  camZoomTick(dt); jrTick(dt); demoTick(); txtBudget(); const k = 1 - Math.exp(-dt * 8), [cx0, cy0] = bossCam(P, ...tossCamT(P)); G.cam[0] += (cx0 - G.cam[0]) * k; G.cam[1] += (cy0 - G.cam[1]) * k; G.shake = Math.max(0, G.shake - dt * 20);
   G.msg.forEach((s, i) => { s.t += dt; if (i < G.msg.length - 1 && s.t > .8 && s.t < 3.9) s.t = 3.9; }); G.msg = G.msg.filter(s => s.t < 4.5); // 새 알림이 오면 앞의 것은 금방 사라져서 보통 한 줄만 보여요
   near();
   if ((G.saveT = (G.saveT || 0) + dt) > 10) { G.saveT = 0; save(); }
@@ -1575,11 +1575,11 @@ function drawBlade(a) { const [ax, ay] = iso(a.x, a.y), Y = ay - 22; x.save(); x
   x.save(); x.translate(ax, Y); x.rotate(a.rot || 0); for (let i = 0; i < 4; i++) { x.rotate(Math.PI / 2); x.fillStyle = i % 2 ? '#e8d8b0' : '#c8a878'; x.beginPath(); x.moveTo(0, 0); x.lineTo(14, -3); x.lineTo(15, 3); x.closePath(); x.fill(); x.strokeStyle = '#5a3e24'; x.lineWidth = 1.2; x.stroke(); } x.fillStyle = '#5a4e48'; x.beginPath(); x.arc(0, 0, 3, 0, TAU); x.fill(); x.restore(); }
 // 장 넘나들기(바람개비 표지)
 const CHAPS = { 1: ['1장 · 민들레 섬', '민들레 마을로 돌아가요', () => 1], 2: ['2장 · 녹슨 풍차 군도', '바람길을 타고 건너가요 (15~25레벨)', P => P.q.q7 && P.q.q7.s === 3], 3: ['3장 · 닻 내린 항구', '바람길을 타고 건너가요 (25~34레벨)', P => P.q.q12 && P.q.q12.s === 3] };
-function goChapter(n) { const P = G.P; P.ch = n; const S = snap(); PANEL = null; panel.hidden = true; panel.innerHTML = ''; MINI = null; startGame(S); G.trans = { t: 0 }; G.cut = { s: CHAPS[n][0], c: '#ffd166', t: -.5 }; save(); last = performance.now(); }
+function goChapter(n) { if (demoLock(n)) { openPanel('demo'); return; } const P = G.P; P.ch = n; const S = snap(); PANEL = null; panel.hidden = true; panel.innerHTML = ''; MINI = null; startGame(S); G.trans = { t: 0 }; G.cut = { s: CHAPS[n][0], c: '#ffd166', t: -.5 }; save(); last = performance.now(); }
 function chapHtml() { const P = G.P, ch = G.Wd.ch; let h = '';
-  for (const n in CHAPS) { const [t, d, ok] = CHAPS[n]; if (+n === ch || !ok(P)) continue; h += `<div class="sk-row"><div class="f"><b>${t}</b><br><small>${+n < ch ? '다시 건너가요' : d}</small></div><button class="sk-b${+n > ch ? ' g' : ''}" data-a="chap" data-i="${n}">건너가기</button></div>`; }
+  for (const n in CHAPS) { const [t, d, ok] = CHAPS[n]; if (+n === ch || !ok(P)) continue; if (demoLock(+n)) { h += `<div class="sk-row"><div class="f"><b>${t}</b><br><small>🔒 스팀 정식판에서 이어져요</small></div></div>`; continue; } h += `<div class="sk-row"><div class="f"><b>${t}</b><br><small>${+n < ch ? '다시 건너가요' : d}</small></div><button class="sk-b${+n > ch ? ' g' : ''}" data-a="chap" data-i="${n}">건너가기</button></div>`; }
   return h ? '<h4 style="margin:10px 0 4px">바람길</h4>' + h : ''; }
-function endHtml2() { const P = G.P; return `<div class="sk-bx sk-talk" style="text-align:center"><h3>2장 「녹슨 풍차 군도」 끝</h3><p>삐걱 파수꾼이 쓰러지자 거꾸로 돌던 큰 풍차가 멈칫하더니, 천천히 제 방향으로 돌기 시작했다.</p><p>군도의 풍차들이 하나둘 따라 돈다. 바람은 이제 닻 내린 항구 쪽으로 흘러간다 — 거기엔 묶인 비행선들이 있다.</p><p style="font-size:13px;color:#8a7458">${CLASSES[P.cls].name} ${P.lv}레벨 · 쓰러뜨린 밑것들 ${P.kills}마리 · 플레이 ${Math.round(P.play / 60)}분<br>바람개비 표지(이동)의 「바람길」에서 3장 닻 내린 항구로 건너갈 수 있어요.</p><button class="sk-b p" data-a="x">계속 둘러보기</button></div>`; }
+function endHtml2() { const P = G.P; return `<div class="sk-bx sk-talk" style="text-align:center"><h3>2장 「녹슨 풍차 군도」 끝</h3><p>삐걱 파수꾼이 쓰러지자 거꾸로 돌던 큰 풍차가 멈칫하더니, 천천히 제 방향으로 돌기 시작했다.</p><p>군도의 풍차들이 하나둘 따라 돈다. 바람은 이제 닻 내린 항구 쪽으로 흘러간다 — 거기엔 묶인 비행선들이 있다.</p><p style="font-size:13px;color:#8a7458">${CLASSES[P.cls].name} ${P.lv}레벨 · 쓰러뜨린 밑것들 ${P.kills}마리 · 플레이 ${Math.round(P.play / 60)}분<br>${demoLock(3) ? '체험판은 여기까지예요. 3장부터는 스팀 정식판에서 이어져요.' : '바람개비 표지(이동)의 「바람길」에서 3장 닻 내린 항구로 건너갈 수 있어요.'}</p><button class="sk-b p" data-a="x">계속 둘러보기</button></div>`; }
 
 /* ---------- 3장 닻 내린 항구 (25~34레벨) · 장 보스 녹슨 비행선 ---------- */
 const C3_LV = [[25, 26], [26, 27], [27, 28], [28, 29], [30, 31], [31, 32]];
@@ -3678,6 +3678,15 @@ function talkBody(lines, goal) { lines = lines || []; let h = lines.length ? '<p
   if (goal) h += `<p style="margin:6px 0;padding:5px 9px;border-radius:8px;background:rgba(255,214,120,.14);color:#ffd98a;font-weight:700">🎯 ${esc(goal)}</p>`;
   if (lines.length > 1) h += `<details style="margin:2px 0 6px;color:#cbb89a"><summary style="cursor:pointer;font-size:12px;color:#a98">💬 더 듣기</summary>${lines.slice(1).map(l => '<p>' + esc(l) + '</p>').join('')}</details>`;
   return h; }
+/* 피해 숫자 합치기 (r13 '숫자가 탑처럼 쌓여 적이 안 보임'): 같은 적에게 0.4초 안에 들어간 피해는 한 숫자로 더해 올리고, 화면의 피해 숫자는 6개까지(오래된 것부터 지움) */
+function dmgNum(m, dmg, crit, o) { const q = G.txt.find(q => q.dm === m.id && q.t < .4 && !q.gone);
+  const sz = d => o.tick ? 0 : Math.max(0, Math.min(1, (d / Math.max(1, G.dAvg) - 1.2) / 2));
+  if (q) { q.dn += dmg; q.big = q.big || crit; q.s = q.dn + (q.big ? '!' : ''); q.c = q.big ? '#ffcf4a' : '#fff'; q.sz = Math.max(q.sz || 0, sz(q.dn)); q.t = Math.min(q.t, .08); return; }
+  G.txt.push({ x: m.x + rnd(-.25, .25), y: m.y + rnd(-.15, .15), z: 1.2, t: 0, s: crit ? dmg + '!' : String(dmg), c: crit ? '#ffcf4a' : o.tick ? '#e8e8e8' : '#fff', big: crit, pop: 1, sz: sz(dmg), dm: m.id, dn: dmg });
+  const N = G.txt.filter(q => q.dm != null); if (N.length > 6) { N.sort((a, b) => b.t - a.t); for (const q of N.slice(0, N.length - 6)) { const i = G.txt.indexOf(q); if (i >= 0) G.txt.splice(i, 1); } } }
+/* 떠다니는 말 글씨('버팀!' '휘청!' '연계!' 등)는 화면에 2개까지: 새 것을 남기고 오래된 것부터 지움. 피해 숫자·경험·금화는 따로 */
+function txtBudget() { const W = G.txt.filter(q => q.dm == null && !q.xpn && !q.gn && q.t < 1.2 && !/^[+\-]?[\d,]+/.test(String(q.s)));
+  if (W.length <= 2) return; W.sort((a, b) => a.t - b.t); for (const q of W.slice(2)) { const i = G.txt.indexOf(q); if (i >= 0) G.txt.splice(i, 1); } }
 
 /* ---------- 이탈 막기 (BK 12/7 '이어지는 여정에서 중간에 유저 이탈자를 막을 방법') ----------
    1) 여정 판: 7장 길을 우두머리 그림으로 보여 줌(깬 장 ✓, 지금 장, 아직 못 간 장은 실루엣). 장 우두머리를 쓰러뜨리면 저절로 열림.
@@ -3692,7 +3701,7 @@ const jrDone = (P, c) => !!P.flags[JR_B[c]];
 function jrNow() { const P = G.P; let c = 1; while (c < 7 && jrDone(P, c)) c++; return c; }
 function jrHtml(X) { const P = G.P, cur = jrNow(), q = questLines()[0];
   const node = c => { const done = jrDone(P, c), on = c === cur, k = JR_B[c], seen = done || on, src = IMG + 'ci_' + k + '.webp?v=44c0d2b5';
-    return `<div style="flex:1;min-width:0;text-align:center;opacity:${seen ? 1 : .55}"><div style="position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid ${on ? '#ffd166' : done ? '#7ac67a' : '#6a5a48'};background:#2a2018"><img src="${src}" style="width:100%;height:100%;object-fit:cover;${seen ? '' : 'filter:brightness(0) opacity(.6)'}">${done ? '<b style="position:absolute;right:2px;bottom:0;font-size:18px">✅</b>' : seen ? '' : '<b style="position:absolute;inset:0;display:grid;place-items:center;font-size:22px;color:#cbb">?</b>'}</div><div style="font-size:11px;margin-top:2px;color:${on ? '#ffd166' : '#cbb89a'}">${c}장</div><div style="font-size:10px;color:#8a7458">Lv ${JR_LV[c]}</div></div>`; };
+    return `<div style="flex:1;min-width:0;text-align:center;opacity:${seen ? 1 : .55}"><div style="position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid ${on ? '#ffd166' : done ? '#7ac67a' : '#6a5a48'};background:#2a2018"><img src="${src}" style="width:100%;height:100%;object-fit:cover;${seen ? '' : 'filter:brightness(0) opacity(.6)'}">${done ? '<b style="position:absolute;right:2px;bottom:0;font-size:18px">✅</b>' : seen ? '' : '<b style="position:absolute;inset:0;display:grid;place-items:center;font-size:22px;color:#cbb">?</b>'}</div><div style="font-size:11px;margin-top:2px;color:${on ? '#ffd166' : '#cbb89a'}">${c}장</div><div style="font-size:10px;color:#8a7458">${demoLock(c) ? '🔒 스팀' : 'Lv ' + JR_LV[c]}</div></div>`; };
   const un = JR_UN.find(u => P.lv < u[0]);
   let h = `<div class="sk-bx" style="max-width:640px">${X}<h3>🗺 여정</h3><div style="display:flex;gap:6px;align-items:flex-start">${[1, 2, 3, 4, 5, 6, 7].map(node).join('')}</div>`;
   if (q) h += `<p style="margin:10px 0 4px;padding:6px 10px;border-radius:8px;background:rgba(255,214,120,.14);color:#ffd98a;font-weight:700">🎯 ${esc(q[1])}</p>`;
@@ -3717,6 +3726,20 @@ function jrTick(dt) { const P = G.P; if (!P || P.dead) return; JR.t += dt;
   const c = G.Wd.ch; if (c <= 7 && jrDone(P, c) && !(P.flags.jrS || {})[c]) { (P.flags.jrS || (P.flags.jrS = {}))[c] = 1; JR.open = 4.5; }
   if (JR.open > 0 && (JR.open -= dt) <= 0) { if (!PANEL) openPanel('jr'); else JR.open = 1; }
   if (!JR.back && JR.t > 2.5) { JR.back = 1; const q = questLines()[0]; if (q && P.lv > 1) say('이어서 · 🎯 ' + q[1], '#ffd98a'); } }
+
+/* ---------- 웹 체험판 (BK 12/7 '오락실 끊어진 하늘 체험판으로 수정해') ----------
+   웹(5raksil.com)은 1~2장까지. 3~7장은 스팀 정식판. 스팀 빌드(app:// 주소)는 막지 않는다.
+   이미 3장 이상 간 기존 기록(P.flags.pre)은 그대로 이어서 할 수 있다. 어둠 굴·바람탑·하루 의뢰·날리기 순위는 체험판에서도 된다. */
+const DEMO = !/^app:/.test(location.protocol);
+const DEMO_MAX = 2;
+const demoLock = n => DEMO && n > DEMO_MAX && n <= 7 && !(G && G.P && G.P.flags.pre);
+function demoTick() { const P = G.P; if (!DEMO || !P) return; const F = P.flags;
+  if (!F.preChk) { F.preChk = 1; if ((P.ch || 1) > DEMO_MAX && (P.ch || 1) <= 8 || F.rustship || G.Wd.ch > DEMO_MAX && G.Wd.ch <= 7) F.pre = 1; }
+  if (!F.pre && !F.demoEnd && CHAPS[3] && CHAPS[3][2](P) && !PANEL && !P.dead) { F.demoEnd = 1; openPanel('demo'); } }
+function demoHtml(X) { return `<div class="sk-bx" style="max-width:520px;text-align:center">${X}<h3>🎉 체험판은 여기까지예요</h3>`
+  + `<p style="font-size:15px;font-weight:700;color:#ffd98a;margin:4px 0">3~7장은 스팀 정식판에서 이어져요</p>`
+  + `<p style="color:#cbb89a;margin:4px 0">계속 할 수 있어요: 🕳 어둠 굴 · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>`
+  + `<button class="sk-b p" data-a="x">계속하기</button></div>`; }
 
 
 /* =================== 그리기 =================== */
@@ -3912,7 +3935,7 @@ function draw() {
     const yy = sy - 40 - t.z * 10 - (TW2.has(t) ? 34 : 0) - (t.pop ? 18 * (1 - Math.pow(1 - Math.min(1, t.t * 2.5), 2)) : t.t * 26); x.save(); x.translate(sx, Math.max(yy, TYMIN)); x.scale(sc, sc); x.strokeText(t.s, 0, 0); x.fillStyle = t.c; x.fillText(t.s, 0, 0); x.restore(); x.globalAlpha = 1; }
   x.setTransform(dpr, 0, 0, dpr, 0, 0); ambGrade(cw, ch); dgDark(cw, ch, V);
   if (G.gloom > .01) { const g = G.gloom, R = Math.hypot(cw, ch) / 2, vg = x.createRadialGradient(cw / 2, ch / 2, R * .25, cw / 2, ch / 2, R);
-    vg.addColorStop(0, `rgba(30,12,40,${.2 * g})`); vg.addColorStop(.55, `rgba(24,8,34,${.45 * g})`); vg.addColorStop(1, `rgba(10,3,18,${.85 * g})`); x.fillStyle = `rgba(28,10,40,${.22 * g})`; x.fillRect(0, 0, cw, ch); x.fillStyle = vg; x.fillRect(0, 0, cw, ch); }
+    vg.addColorStop(0, `rgba(30,12,40,${.08 * g})`); vg.addColorStop(.55, `rgba(24,8,34,${.25 * g})`); vg.addColorStop(1, `rgba(10,3,18,${.55 * g})`); x.fillStyle = `rgba(28,10,40,${.1 * g})`; /* r13: 오염 어둠 약하게 */ x.fillRect(0, 0, cw, ch); x.fillStyle = vg; x.fillRect(0, 0, cw, ch); }
   drawHurtVignette(cw, ch); drawUltScreen(cw, ch);
   if (G.flash > 0) { x.fillStyle = `rgba(255,252,240,${Math.min(.55, G.flash * 2)})`; x.fillRect(0, 0, cw, ch); }
   if (G.trans) drawTrans(cw, ch);
@@ -3972,7 +3995,7 @@ function drawBlight(Wd) {
     x.globalCompositeOperation = 'saturation'; x.fillStyle = `rgba(128,128,128,${.75 * b})`; // 시든 땅: 색이 빠짐
     for (const [bx, by, r] of bs.blobs) { const [ax, ay] = iso(bx, by), rx = r * TW / 2 * 1.2; x.beginPath(); x.ellipse(ax, ay, rx, rx * .5, 0, 0, TAU); x.fill(); }
     x.globalCompositeOperation = 'source-over';
-    for (const [bx, by, r] of bs.blobs) { const [ax, ay] = iso(bx, by), rx = r * TW / 2 * 1.41, gr = x.createRadialGradient(ax, ay, 0, ax, ay, rx); gr.addColorStop(0, `rgba(34,18,40,${.26 * b})`); gr.addColorStop(.6, `rgba(48,30,44,${.15 * b})`); gr.addColorStop(1, 'rgba(48,30,44,0)');
+    for (const [bx, by, r] of bs.blobs) { const [ax, ay] = iso(bx, by), rx = r * TW / 2 * 1.41, gr = x.createRadialGradient(ax, ay, 0, ax, ay, rx); gr.addColorStop(0, `rgba(34,18,40,${.13 * b})`); gr.addColorStop(.6, `rgba(48,30,44,${.07 * b})`); gr.addColorStop(1, 'rgba(48,30,44,0)');
       x.fillStyle = gr; x.save(); x.translate(ax, ay); x.scale(1, .5); x.translate(-ax, -ay); x.beginPath(); x.arc(ax, ay, rx, 0, TAU); x.fill(); x.restore(); }
     // 시든 가시덤불·금
     x.lineCap = 'round';
@@ -3982,7 +4005,7 @@ function drawBlight(Wd) {
     if (pk.nest) { const [ax, ay] = iso(pk.x, pk.y); x.globalAlpha = b; x.strokeStyle = 'rgba(160,80,220,.45)'; x.lineWidth = 1.4; x.beginPath(); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + .4, L = 30 + hsh(i, 7) * 26; x.moveTo(ax, ay); x.lineTo(ax + Math.cos(a) * L * .5, ay + Math.sin(a) * L * .25 + 2); x.lineTo(ax + Math.cos(a + .25) * L, ay + Math.sin(a + .25) * L * .5); } x.stroke(); }
     // 낮게 깔린 보랏빛 안개
     x.globalAlpha = 1; for (let k = 0; k < (pk.nest ? 5 : 2); k++) { const [ax, ay] = iso(pk.x + Math.sin(G.t * .3 + k * 2) * 1.2, pk.y + Math.cos(G.t * .25 + k * 1.3) * 1.2), rx = blightR(pk) * TW * .45 * (.6 + k * .1);
-      x.fillStyle = `rgba(110,70,140,${.12 * b})`; x.beginPath(); x.ellipse(ax, ay, rx, rx * .42, 0, 0, TAU); x.fill(); }
+      x.fillStyle = `rgba(110,70,140,${.055 * b})`; x.beginPath(); x.ellipse(ax, ay, rx, rx * .42, 0, 0, TAU); x.fill(); }
     x.restore(); }
   x.globalAlpha = 1;
 }
@@ -4110,6 +4133,7 @@ function drawMob(m) {
   const [mox, moy, msx, msy, mrot] = mobMotion(m); x.save(); x.translate(sx + mox, sy + moy); x.rotate(mrot); if (m.toss) { x.translate(0, -18); x.rotate(m.at * m.toss.spin); x.translate(0, 18); } x.scale(msx, msy); x.translate(-sx, -sy);
   if (q) { x.save(); x.translate(sx, sy); x.scale(1 + q * .16, 1 - q * .14); x.translate(-sx, -sy); }
   if (m.elite && !m.dead) { x.shadowColor = m.E[1]; x.shadowBlur = 10; }
+  if (m.toss) { x.shadowColor = '#ffffff'; x.shadowBlur = 16; } /* r13: 날아가는 적을 흰 빛 테두리로 또렷하게 */
   if (m.toss && m.at < TOSS_LIFE) { x.shadowColor = 'rgba(16,8,36,.95)'; x.shadowBlur = 7; } // 12/7 r7 C팀 '날아가는 적이 안 보임': 짙은 테두리
   // 몹 숨쉬기·걸음 튀기 (2026-12-06): 저마다 박자가 달라 무리가 한꺼번에 움직이지 않게
   { if (m._ph == null) m._ph = Math.random() * 10; let ky = 1, kx = 1, by = 0; if (m.an === 'idle') { const b = Math.sin(G.t * (2 + (m._ph % 1) * .7) + m._ph); ky = 1 + b * .03; kx = 1 - b * .015; } else if (m.an === 'move' && !m.D.fly) by = -Math.abs(Math.sin(m.at * 6 / 4 * TAU)) * 1.6;
@@ -4119,7 +4143,7 @@ function drawMob(m) {
   if (q) x.restore();
   x.restore();
   if (!m.dead && (m.elite || m.hp < m.mhp && G.t - (m.hitAt || -9) < 2.5) && !D.big) { /* 체력바: 정예이거나 방금 맞은 몹만 (2026-12-06, 겹침 정리). 12/7: 주석에 묻혀 체력바가 안 그려졌음 */ const w = 26, f = m.hp / m.mhp, top = sy - c[3] * .5 * (m.elite ? 1.22 : 1) - 2; x.fillStyle = 'rgba(20,14,10,.7)'; x.fillRect(sx - w / 2 - 1, top - 1, w + 2, 5); x.fillStyle = m.elite ? m.E[1] : '#e85a4a'; x.fillRect(sx - w / 2, top, w * f, 3);
-    if (m.elite) { x.font = '700 9px system-ui'; x.textAlign = 'center'; x.fillStyle = m.E[1]; x.strokeStyle = 'rgba(20,14,10,.8)'; x.lineWidth = 2.5; const s = m.E[0] + ' ' + D.n; x.strokeText(s, sx, top - 4); x.fillText(s, sx, top - 4); } }
+    if (m.elite && G.t - (m.hitAt || -9) > 3 && G.tgtM !== m) { /* r13: 싸우는 동안엔 위 깃발에 이름이 있으니 머리 위 이름은 숨김 */ x.font = '700 9px system-ui'; x.textAlign = 'center'; x.fillStyle = m.E[1]; x.strokeStyle = 'rgba(20,14,10,.8)'; x.lineWidth = 2.5; const s = m.E[0] + ' ' + D.n; x.strokeText(s, sx, top - 4); x.fillText(s, sx, top - 4); } }
   if (m.noticeT != null && !m.dead) { const k = G.t - m.noticeT; if (k < .9) { const pop = k < .15 ? k / .15 * 1.25 : 1.25 - Math.min(.25, (k - .15) * 2), ty = sy - c[3] * .5 * sc0 * 2 - 10 - Math.min(k, .15) * 30; // 적이 나를 알아챔: 머리 위 「!」 (2026-12-06)
     x.save(); x.globalAlpha = Math.min(1, (.9 - k) * 5); x.translate(sx, ty); x.scale(pop, pop); x.fillStyle = '#ff5a3a'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 8, 0, TAU); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.font = '900 12px system-ui'; x.textAlign = 'center'; x.fillText('!', 0, 4.5); x.restore(); } }
   if (m.stun > 0 && !m.dead) { x.fillStyle = '#ffe08a'; for (let i = 0; i < 3; i++) { const a2 = G.t * 5 + i * TAU / 3; x.beginPath(); x.arc(sx + Math.cos(a2) * 9, sy - c[3] * .42 + Math.sin(a2) * 3, 2, 0, TAU); x.fill(); } }
@@ -5196,6 +5220,7 @@ function render(arg) {
   } else if (k === 'board') h = boardHtml();
   else if (k === 'codex') h = codexHtml(X);
   else if (k === 'jr') h = jrHtml(X);
+  else if (k === 'demo') h = demoHtml(X);
   else if (k === 'stuck') h = stuckHtml(X);
   else if (k === 'daily') h = dailyHtml(X);
   else if (k === 'stash') h = stashHtml(X);
@@ -5474,7 +5499,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, spawn: (t, x, y, lv) => { const m = mkMob(t, x, y, lv || G.P.lv, 0); m.st = "chase"; G.mobs.push(m); return m; }, isl: () => ISL, knock: (m, dx, dy, f) => knock(m, dx, dy, f), holeAt: (x, y) => holeAt(G.Wd, x, y), cam: (v) => { OPT.cam = v; if (G) G.camZ = 0; }, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, mkUniq, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, mouse: () => MOUSE, touch: () => TOUCH, trkWant, bedWant, bed: () => BED && { k: BED.k, t: BED.el.currentTime }, btns: () => BTN.map(b => ({ k: b.k, x: b.x, y: b.y, w: b.w, h: b.h })), w2s(wx, wy) { const V = view(), [a, b2] = iso(wx, wy); return [a * V.Z + V.ox, b2 * V.Z + V.oy]; }, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, jrDie, jrNow, jr: () => JR, skLv, itemCard: (it) => itemCard(it, G.P) };
+    if (DEBUG) window.__sky = { open, G: () => G, spawn: (t, x, y, lv) => { const m = mkMob(t, x, y, lv || G.P.lv, 0); m.st = "chase"; G.mobs.push(m); return m; }, isl: () => ISL, knock: (m, dx, dy, f) => knock(m, dx, dy, f), holeAt: (x, y) => holeAt(G.Wd, x, y), cam: (v) => { OPT.cam = v; if (G) G.camZ = 0; }, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, mkUniq, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, mouse: () => MOUSE, touch: () => TOUCH, trkWant, bedWant, bed: () => BED && { k: BED.k, t: BED.el.currentTime }, btns: () => BTN.map(b => ({ k: b.k, x: b.x, y: b.y, w: b.w, h: b.h })), w2s(wx, wy) { const V = view(), [a, b2] = iso(wx, wy); return [a * V.Z + V.ox, b2 * V.Z + V.oy]; }, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, demo: () => ({ DEMO, lock: [3, 4, 7].map(demoLock) }), jrDie, jrNow, jr: () => JR, skLv, itemCard: (it) => itemCard(it, G.P) };
     return { open }; },
 };
 })();
