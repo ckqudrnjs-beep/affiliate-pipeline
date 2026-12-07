@@ -27,6 +27,15 @@ class Moments(unittest.TestCase):
         self.assertTrue(all(b["t"] - a["t"] >= 1.2 for a, b in zip(mids, mids[1:])))
 
 
+class Danger(unittest.TestCase):
+    def test_width_squeeze_marks_danger_once_per_level(self):
+        tl = [{"f": i * 15, "floors": i, "score": i, "width": 200 - i * 5, "mode": "play"} for i in range(38)]
+        ev = v.moments(tl)
+        d = [e for e in ev if e["kind"] == "danger"]
+        self.assertEqual([e["left"] <= 0.5 for e in d], [True, True])
+        self.assertLessEqual(d[1]["left"], 0.25)
+
+
 class Check(unittest.TestCase):
     def test_drops_made_up_numbers_and_banned(self):
         allowed = v.numbers_in(TL)
@@ -84,3 +93,15 @@ class Schedule(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Games(unittest.TestCase):
+    def test_config_games_order_first(self):
+        import datetime as dt
+        games = v.candidates()
+        if "tower" not in games or "dodge" not in games:
+            self.skipTest("tower/dodge 없음")
+        cfg = {"days": [0], "games": ["tower", "dodge"]}
+        mon = dt.date(2026, 12, 14)
+        self.assertEqual(v.pick_game(mon, cfg, {}, {}), "tower")
+        self.assertEqual(v.pick_game(mon, cfg, {"2026-12-09": {"slug": "tower"}}, {}), "dodge")
