@@ -510,6 +510,17 @@ const MODELS = {
 // 일반 적: 원래 모델 종류 → Meshy 모델 폴더 (장마다 다른 색은 col 로 물들임)
 const MESHY_OF = { fluff: ['fluff', 'hop'], seed: ['seed', 'hop'], bird: ['bird', 'float', .45], golem: ['stoneguard', 'sway'], scarecrow: ['scarecrow', 'sway'], crab: ['crab', 'hop'] };
 function meshyKey(M) { if (M.meshy) return null; const e = M.keeper ? ['keeper', 'hop'] : MESHY_OF[M.model]; return e || null; }
+// 장마다 일반 적 실루엣 소품(12/7 r4 '색만 바꾼 티'): 이름 앞말로 장을 알아 머리 위·등에 작은 모양을 붙인다(몸 크기 계산에는 안 들어감)
+const ACC_OF = [[/^salt|^barn|^gull|^crab/, 'shell'], [/^rust|^cog|^bolt/, 'cog'], [/^mud|^bog|^heronl/, 'moss'], [/^moss|^thorn|^moth|^root/, 'thorn'], [/^storm|^spark/, 'crystal'], [/^dust|^stone|^ash/, 'shard'], [/^gale/, 'feather']];
+function mobAcc(k, src, bb) { const e = ACC_OF.find(q => q[0].test(k)); if (!e) return; const t = e[1], h = bb.max.y - bb.min.y, w = Math.max(bb.max.x - bb.min.x, .01), top = bb.max.y, cz = (bb.max.z + bb.min.z) / 2, cx = (bb.max.x + bb.min.x) / 2;
+  const add = (geo, col, x0, y0, z0, rx = 0, rz = 0, o = {}) => { const m = new THREE.Mesh(geo, std(col, o)); m.position.set(x0, y0, z0); m.rotation.set(rx, 0, rz); outline(m, 1.06); src.add(m); return m; };
+  if (t === 'thorn') { for (const [dx, a] of [[-.2, .45], [0, 0], [.2, -.45]]) add(new THREE.ConeGeometry(h * .07, h * .3, 6), 0x5a8a3a, cx + dx * w, top + h * .08, cz, 0, a); add(new THREE.IcosahedronGeometry(h * .09, 0), 0x7ac85a, cx - .25 * w, top - h * .05, cz + h * .05); }
+  else if (t === 'crystal') { for (const [dx, s2] of [[-.18, .8], [.05, 1.15], [.22, .7]]) add(new THREE.OctahedronGeometry(h * .09 * s2, 0), 0x9fe4ff, cx + dx * w, top + h * .06 * s2, cz, .2, dx, { glow: 0x5ab8ff, gi: .9 }); }
+  else if (t === 'shard') { for (const [dx, a] of [[-.22, .5], [.02, -.1], [.24, -.6]]) add(new THREE.TetrahedronGeometry(h * .11, 0), 0x8a8478, cx + dx * w, top + h * .02, cz - h * .04, .4, a); }
+  else if (t === 'feather') { for (const [dx, a] of [[-.12, .5], [0, .1], [.12, -.3]]) add(new THREE.ConeGeometry(h * .035, h * .42, 5), 0xf4f8ff, cx + dx * w, top + h * .14, cz - h * .1, -.5, a); }
+  else if (t === 'shell') { for (const [dx, dz] of [[-.2, .05], [.18, -.05]]) { const m = add(new THREE.SphereGeometry(h * .1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xe8dcc4, cx + dx * w, top - h * .04, cz + dz * h); m.scale.y = .6; } }
+  else if (t === 'cog') { add(new THREE.TorusGeometry(h * .1, h * .035, 5, 8), 0xb06a3a, cx, top + h * .08, cz, 0, 0, { metal: .6 }); add(new THREE.CylinderGeometry(h * .025, h * .025, h * .22, 6), 0x6a6460, cx + .22 * w, top + h * .02, cz, 0, -.6, { metal: .7 }); }
+  else if (t === 'moss') { for (const [dx, s2] of [[-.2, .9], [.05, 1.2], [.22, .8]]) add(new THREE.IcosahedronGeometry(h * .08 * s2, 0), 0x5a7a2a, cx + dx * w, top - h * .02, cz, 0, 0, { rough: .9 }); add(new THREE.ConeGeometry(h * .02, h * .35, 4), 0x8a9a4a, cx + .08 * w, top + h * .14, cz, 0, -.25); } }
 async function meshyMob(k, M) {
   const dir = 'models/meshy/' + (M.mk || k) + '/', [CWp, CHp, AX, AY] = M.cell, rig = !!M.mrig;
   const gl = await load(dir + (rig ? 'rig.glb' : 'model.glb')), src = rig ? skClone(gl.scene) : gl.scene.clone(true);
@@ -522,6 +533,7 @@ async function meshyMob(k, M) {
   const inner = new THREE.Group(); inner.add(src); const g = new THREE.Group(); g.add(inner); scene.add(g); g.updateMatrixWorld(true);
   const bb = new THREE.Box3(); src.traverse(n => { if (n.isMesh && n.userData.body) bb.expandByObject(n, true); }); scene.remove(g);
   const h = bb.max.y - bb.min.y, rx = Math.max(-bb.min.x, bb.max.x), rz = Math.max(-bb.min.z, bb.max.z), rad = Math.hypot(rx, rz);
+  if (M.mk && !rig) mobAcc(k, src, bb);
   const fly = M.mfly || 0, rr = M.mk ? rz : rad, sc = Math.min((AY - (M.mk ? 6 : 14) - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rr * Math.sin(EL))), (Math.min(AX, CWp - AX) - (M.mk ? 2 : 6)) / (PPU * (M.mk ? rx : rad)), (CHp - AY + AY * .18) / (PPU * rz * Math.sin(EL) + 1e-3)) * .92;
   inner.scale.setScalar(sc); inner.position.y = -bb.min.y * sc + fly;
   const y0 = inner.position.y, S = Math.PI * 2;
