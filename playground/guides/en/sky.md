@@ -6,6 +6,8 @@ ko: sky
 updated: 2026-12-06
 ---
 ## If you're just starting
+> **The web version is a demo.** You can play chapters 1-2; chapters 3-7 and the ending are coming in the full game on Steam. Dark Hollow, the Wind Tower, daily requests and the toss ranking all work in the demo. Saves that already reached chapter 3 or later carry on as before.
+
 Broken Sky is an isometric action RPG that runs in your browser. You mend the broken bridges between sinking sky islands, travel through seven chapters to the ending, and after that you farm gear on harder difficulty tiers and on Drifting Isles. Rules and numbers can still change with updates. When they do, this guide gets updated with them. Every number below is read straight from the game's code, not guessed from play.
 
 There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering Blade** cuts fast and parries, the **Windcaller** throws wind and lightning, the **Trapper** keeps distance with a crossbow and traps, and the **Bellringer** rings a bell for shockwaves and echo clones. If this is your first run, the Shieldkeeper is the most forgiving. If you'd rather fight from range, try the Trapper or the Windcaller.
