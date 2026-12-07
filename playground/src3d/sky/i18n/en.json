@@ -2569,5 +2569,7 @@
 "다음 목표 · 오늘 순위까지 ⟨0⟩m": "Next goal · ⟨0⟩m to make today's board",
 "다음 목표 · ⟨0⟩위까지 ⟨1⟩m": "Next goal · ⟨1⟩m to #⟨0⟩",
 "순위 ›": "Ranks ›",
-"전리품 +⟨0⟩": "Loot +⟨0⟩"
+"전리품 +⟨0⟩": "Loot +⟨0⟩",
+"<h4>가방 속 더 좋은 장비 <small>⟨0⟩개 · 누르면 비교해요</small></h4>": "<h4>Upgrades in your bag <small>⟨0⟩ · tap to compare</small></h4>",
+"<div class=\"zust\"><h4>지금 능력</h4>⟨0⟩</div></div>": "<div class=\"zust\"><h4>Current stats</h4>⟨0⟩</div></div>"
 }

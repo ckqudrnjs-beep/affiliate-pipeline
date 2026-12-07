@@ -215,8 +215,16 @@ function s3Icon(g, id, cx, cy, r, L) { const C = (a, b, rr, f) => { g.beginPath(
     case 'eleap': g.globalAlpha = .5; C(cx - r * .8, cy + r * .2, r * .35, 1); g.globalAlpha = 1; C(cx + r * .8, cy - r * .2, r * .35, 1); g.setLineDash([r * .25, r * .2]); A(cx - r * .4, cy + r * .1, cx + r * .4, cy - r * .1); g.setLineDash([]); break;
     case 'stake': L(cx, cy - r * 1.1, cx, cy + r * .9); g.lineWidth *= .6; for (let i = 1; i < 3; i++) { g.beginPath(); g.ellipse(cx, cy + r * .9, r * .5 * i, r * .22 * i, 0, 0, TAU); g.stroke(); } break;
   } }
-/* 휴대폰(낮은 화면) 스킬 창: 갈래 칸 안을 [스킬 | 그 스킬 뒤 트리 칸] 두 열로 놓아 셋째 스킬이 들어가도 세로가 덜 늘게. 글씨 크기는 그대로, 왼쪽 열을 넓힘 */
-const SK3CSS = '@media (min-width:641px){.sk-fit .sk-skw{grid-template-columns:1.9fr 1fr}}@media (max-height:560px){.sk-fit .sk-skw{grid-template-columns:2.5fr 1fr}.sk-skw .sk-br>.sk-s{padding:2px 3px;gap:4px}.sk-skw .sk-br>.sk-s b{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;hyphens:auto;display:inline-block;line-height:1.15}'
-  + '.sk-skw .sk-br{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,max-content);column-gap:3px;row-gap:2px;align-items:center;padding:3px 4px}.sk-skw .sk-br>h4{grid-column:1/-1;margin:0 0 2px}'
-  + '.sk-skw .sk-br>.sk-s{grid-column:1}.sk-skw .sk-br>.sk-tr{grid-column:2;flex-direction:column;height:auto;width:auto;gap:2px;margin:0;padding:0}'
-  + '.sk-skw .sk-br>.sk-tr>.sk-tn{display:flex;gap:4px;align-items:baseline;justify-content:space-between;padding:2px 5px;flex:none}.sk-skw .sk-br>.sk-tn.cap{grid-column:2;margin:0;max-width:6.5em;padding:2px 4px}}';
+/* 휴대폰(낮은 화면) 스킬 창. r22 '이름이 한 글자씩 줄바꿈·궁극 줄이 잘림' → 갈래 칸 안을 [아이콘+이름(한 줄, 길면 두 줄)·점수] 줄 아래에
+   트리 칸 둘을 나란히 놓는 세로 쌓기로 바꿈. 이름 열이 갈래 칸 너비를 다 씀. 왼쪽(나무) 열을 넓히고 아이콘·칸 여백을 줄여 844×390에 한 화면 */
+const SK3CSS = '@media (min-width:641px){.sk-fit .sk-skw{grid-template-columns:1.9fr 1fr}}@media (max-height:560px){.sk-fit .sk-skw{grid-template-columns:2.7fr 1fr;gap:6px}.sk-skw .sk-sk{gap:4px}'
+  + '.sk-skw .sk-br{display:flex;flex-direction:column;gap:1px;padding:2px 4px 3px}.sk-skw .sk-br>h4{margin:0;font-size:11.5px;line-height:1.3}'
+  + '.sk-skw .sk-br>.sk-s{padding:1px 3px;gap:5px;align-items:center}.sk-skw .sk-s canvas{width:26px;height:26px}.sk-skw .sk-s .f{line-height:1.2;font-size:11px}'
+  + '.sk-skw .sk-br>.sk-s b:first-child{white-space:normal;word-break:keep-all;overflow-wrap:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.15;font-size:12px}.sk-skw .sk-br>.sk-s .f>br{display:none}'
+  + '.sk-skw .sk-br>.sk-tr{flex-direction:row;height:auto;width:auto;gap:3px;margin:0 0 2px;padding:0}'
+  + '.sk-skw .sk-br>.sk-tr>.sk-tn,.sk-skw .sk-br>.sk-tn.cap{display:flex;gap:4px;align-items:baseline;justify-content:center;padding:1px 4px;border-width:1.5px}.sk-skw .sk-br>.sk-tr>.sk-tn b{min-width:0}'
+  + '.sk-skw .sk-br>.sk-tn.cap{margin:1px 0 0}.sk-skw .sk-br>.sk-tn.cap b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.sk-skw .sk-br>.sk-tn.cap i{flex:none}'
+  + '.sk-skw .sk-ult{margin-top:4px;padding:2px 8px;line-height:1.3}'
+  /* 두 번째 갈래를 고른 뒤: 머리말과 빌린 스킬 셋을 한 줄로(이름 옆에 점수) */
+  + '.sk-skw .sk-ult:has(>div){display:flex;align-items:center;gap:6px;padding:1px 6px}.sk-skw .sk-ult:has(>div)>b{white-space:nowrap}.sk-skw .sk-ult:has(>div)>small{display:none}.sk-skw .sk-ult>div{flex:1;min-width:0;margin-top:0!important}'
+  + '.sk-skw .sk-ult .sk-s{padding:1px 3px;gap:4px;align-items:center}.sk-skw .sk-ult .sk-s canvas{width:20px;height:20px}.sk-skw .sk-ult .sk-s .f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.sk-skw .sk-ult .sk-s .f>br{display:none}.sk-skw .sk-ult .sk-s .f>b:first-child{margin-right:4px}}';
