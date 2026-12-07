@@ -1944,7 +1944,7 @@ const DIFFT = [
   { n: '천둥', hp: 9, dmg: 3.6, lv: 24, xp: 5, gold: 3.8, ilv: 24, find: 230, c: '#ffe27a' },
   { n: '회오리', hp: 15, dmg: 4.8, lv: 32, xp: 7, gold: 5, ilv: 32, find: 320, c: '#7ae0c8' },
   { n: '큰바람', hp: 24, dmg: 6.2, lv: 40, xp: 9.5, gold: 6.5, ilv: 40, find: 420, c: '#ff8a6a' } ];
-const dT = () => DIFFT[(G && G.P && G.P.diff) || 0];
+const dT = () => DIFFT[(G && G.P && !(G.P.roam && G.P.roam.wk && G.Wd && G.Wd.ch === 8) && G.P.diff) || 0]; /* 이번 주 굴은 난이도와 상관없이 모두 같은 세기 */
 const endDone = P => P.q.q37 && P.q.q37.s === 3;
 // 엔딩을 깬 가장 높은 난이도(-1 = 아직). 예전 저장(엔딩·stormok)도 그대로 인정
 const dClr = P => Math.max(P.flags.dclr != null ? P.flags.dclr : -1, endDone(P) ? 0 : -1, P.flags.stormok ? 1 : -1);
@@ -1957,7 +1957,7 @@ function roamSetup(R) { const S = CHX[R.src], L = R.lv;
     isl: S.isl.map(n => '떠도는 ' + n), ci: S.ci.map(n => '떠도는 ' + n), hill: '떠도는 ' + S.hill,
     lv: S.lv.map((_, i) => [L + (i >> 1), L + 1 + (i >> 1)]), hlv: [L + 3, L + 4], blv: L + 5 });
   CHAPS[8] = ['떠도는 섬 · ' + S.n, '', () => false];
-  if (R.dg) { CHX[8].n = '어둠 굴'; CHX[8].town = `어둠 굴 ${R.tw}층 입구`; CHAPS[8] = [`어둠 굴 깊이 ${R.dd || 1} · ${R.tw}층`, '', () => false]; }
+  if (R.dg) { CHX[8].n = '어둠 굴'; CHX[8].town = `어둠 굴 ${R.tw}층 입구`; CHAPS[8] = [R.wk ? `이번 주 굴 깊이 ${R.dd || 1} · ${R.tw}층` : `어둠 굴 깊이 ${R.dd || 1} · ${R.tw}층`, '', () => false]; }
   else if (R.tw) { CHX[8].n = '끝없는 바람탑'; CHX[8].town = `바람탑 ${R.tw}층 나루터`; CHAPS[8] = [`끝없는 바람탑 · ${R.tw}층`, '', () => false]; } }
 function roamOpen() { const P = G.P; if (!endDone(P) || !useGood('chart', 1)) return; const src = 4 + Math.floor(Math.random() * 4);
   P.roam = { src, seed: (Math.random() * 1e9) | 0, lv: Math.max(P.lv, CHX[src].lv[0][0]), boss: 0, from: G.Wd.ch === 8 ? (P.roam && P.roam.from) || 7 : G.Wd.ch };
@@ -2032,7 +2032,7 @@ const CHD = {
   7: { hp: 1.9, dmg: 1.62, cd: .78, add: 2, elite: .18, swap: .38 } };
 // 지금 장(떠도는 섬은 바탕이 된 장, 엔딩 뒤 높은 난이도에서는 장 난이도를 절반만 얹음)
 const curCh = () => { const W = G && G.Wd; if (!W) return 1; return W.ch === 8 ? Math.min(7, (CHX[8] && CHX[8].src) || 7) : Math.min(7, W.ch || 1); };
-function chD() { const c = CHD[curCh()], h = G && G.P && G.P.diff ? .5 : 1; return { hp: 1 + (c.hp - 1) * h, dmg: 1 + (c.dmg - 1) * h, cd: 1 - (1 - c.cd) * h, add: c.add, elite: c.elite, swap: c.swap }; }
+function chD() { const c = CHD[curCh()], h = G && G.P && dT() !== DIFFT[0] ? .5 : 1; return { hp: 1 + (c.hp - 1) * h, dmg: 1 + (c.dmg - 1) * h, cd: 1 - (1 - c.cd) * h, add: c.add, elite: c.elite, swap: c.swap }; }
 
 // 새 밑것: 장마다 그 장 밑것 그림을 물들여 씀. [바탕 밑것, 이름]
 const FOE_SRC = {
@@ -2423,7 +2423,7 @@ function twWave() { const P = G.P, R = P.roam, f = R.tw, M = CHX[R.src].m, A = G
   G.cut = { s: last && f % 10 === 0 ? `${f}층 · 탑지기 ${M.boss && MOBDEF[M.boss] ? MOBDEF[M.boss].n : ''}` : `${f}층 · 물결 ${w}/${TW_WAVES}`, c: '#9fe4ff', t: 0, boss: last && f % 10 === 0 ? 1 : 0 }; }
 function twTick(dt) { if (!twOn() || !G.tw) { if (twOn() && !G.tw) twSpawn(); return; } const T = G.tw, P = G.P;
   if (T.gate) { if ((T.fx -= dt) <= 0) { T.fx = .45; G.fx.push({ k: 'ring', x: T.gate.x, y: T.gate.y, r: 1.1, t: 0, life: .9, c: P.roam.dg ? '#c9a8ff' : '#9fe4ff' }); }
-    if (!P.dead && hyp(P.x - T.gate.x, P.y - T.gate.y) < .9) { T.gate = null; sfx('lvl'); if (P.roam.dg) { dgGrab(); if (P.roam.tw >= DG_FL) dgOut(); else dgGo(P.roam.tw + 1, P.roam.dg, P.roam.from, P.roam.cu, P.roam.dd); } else twGo(P.roam.tw + 1, P.roam.from); } return; }
+    if (!P.dead && hyp(P.x - T.gate.x, P.y - T.gate.y) < .9) { T.gate = null; sfx('lvl'); if (P.roam.dg) { dgGrab(); if (P.roam.tw >= DG_FL) dgOut(); else dgGo(P.roam.tw + 1, P.roam.dg, P.roam.from, P.roam.cu, P.roam.dd, P.roam.wk); } else twGo(P.roam.tw + 1, P.roam.from); } return; }
   if (T.pk && T.pk.mobs.some(m => !m.dead)) return;
   if (T.pk) { const i = G.packs.indexOf(T.pk); if (i >= 0) G.packs.splice(i, 1); T.pk = null; if (T.w >= TW_WAVES) return twClear(); T.wait = 1.6; }
   if ((T.wait -= dt) <= 0) twWave(); }
@@ -2442,7 +2442,7 @@ function twDead() { if (!twOn()) return false; const P = G.P, f = P.roam.tw, fro
 function twGoals(goals) { if (!G.tw) return; if (G.tw.gate) goals.push([G.tw.gate.x, G.tw.gate.y]); else if (!G.tw.pk) goals.push([G.tw.A.x, G.tw.A.y]);
   else { const L = G.tw.pk.mobs.filter(m => !m.dead); if (L.length && L.length <= 2) for (const m of L) goals.push([m.x, m.y]); } } // 남은 적이 1~2마리면 화살표로 가리킨다(평가 12/6)
 function twTrack() { if (!twOn() || !G.tw) return null; const T = G.tw, n = T.pk ? T.pk.mobs.filter(m => !m.dead).length : 0;
-  if (G.P.roam.dg) return [`어둠 굴 깊이 ${G.P.roam.dd || 1} · ${G.P.roam.tw}/${DG_FL}층 · Lv ${G.P.roam.dg}`, T.gate ? (G.P.roam.tw >= DG_FL ? '보랏빛 기둥에 들어가면 밖으로' : '보랏빛 기둥에 들어가면 다음 층') : T.pk ? `물결 ${T.w}/${TW_WAVES} · 남은 적 ${n}` : '다음 물결이 와요'];
+  if (G.P.roam.dg) return [G.P.roam.wk ? `이번 주 굴 깊이 ${G.P.roam.dd || 1} · ${G.P.roam.tw}/${DG_FL}층 · Lv ${G.P.roam.dg}` : `어둠 굴 깊이 ${G.P.roam.dd || 1} · ${G.P.roam.tw}/${DG_FL}층 · Lv ${G.P.roam.dg}`, T.gate ? (G.P.roam.tw >= DG_FL ? '보랏빛 기둥에 들어가면 밖으로' : '보랏빛 기둥에 들어가면 다음 층') : T.pk ? `물결 ${T.w}/${TW_WAVES} · 남은 적 ${n}` : '다음 물결이 와요'];
   return [`끝없는 바람탑 ${G.P.roam.tw}층`, T.gate ? '빛 기둥에 들어가면 다음 층' : T.pk ? `물결 ${T.w}/${TW_WAVES} · 남은 적 ${n}` : '다음 물결이 와요']; }
 function twKill(m) { if (m.D.chboss) { G.shake = 12; G.flash = .3; } }
 // 바람개비 표지 창: 탑 들어가기
@@ -2759,8 +2759,8 @@ const dgOn = () => !!(G && G.Wd && G.Wd.ch === 8 && G.P.roam && G.P.roam.dg);
 // 권장 레벨: 이 장 들판 무리 가운데 가장 센 레벨 + 1
 function dgLv(o) { let mx = 0; for (const pk of G.packs || []) if (!pk.boss && !pk.tw && pk.lv && pk.isl === o.isl) mx = Math.max(mx, pk.lv[1]); if (!mx) for (const pk of G.packs || []) if (!pk.boss && !pk.tw && pk.lv) mx = Math.max(mx, pk.lv[0]); return Math.max(2, mx + 1); }
 function dgLeft(P, ch) { const t = ((P.flags.dg || {})[ch] || 0) + DG_CD * 1000 - Date.now(); return t > 0 ? Math.ceil(t / 60000) : 0; }
-function dgGo(f, lv, from, cu, dd) { const P = G.P, src = from >= 4 && from <= 7 ? from : 4 + (from + 1) % 4;
-  P.roam = { src, seed: (Math.random() * 1e9) | 0, lv, boss: 1, from, tw: f, dg: lv, cu: cu || [], dd: dd || 1 }; roamSetup(P.roam); goChapter(8); }
+function dgGo(f, lv, from, cu, dd, wk) { const P = G.P, S = wk ? wkSpec(wk) : null, src = S ? S.src : from >= 4 && from <= 7 ? from : 4 + (from + 1) % 4; /* wk: 이번 주 굴(4zo-wkdg.js) = 모두 같은 땅·저주·지형 */
+  P.roam = { src, seed: S ? (S.seed + f * 7919) % 1e9 : (Math.random() * 1e9) | 0, lv, boss: 1, from, tw: f, dg: lv, cu: cu || [], dd: dd || 1 }; if (S) P.roam.wk = S.wk; roamSetup(P.roam); goChapter(8); }
 // 굴 저주(12/6 2차 평가 '반복할 이유'): 들어가기 전에 0~5개. 저주 하나마다 좋은 물건 찾기 +40%, 아이템 레벨 +1. 셋 이상 고르면 전해진 장비 하나 더.
 const DG_CU = { boom: ['터지는 적', '쓰러진 적이 0.7초 뒤 터져요'], elite: ['정예 떼', '무리마다 정예가 거의 꼭 나와요'], fury: ['성난 굴', '적 피해 +25%, 빠르기 +20%'], swift: ['날랜 적', '적이 35% 더 빨리 움직여요'], many: ['떼거리', '물결마다 적이 3마리 더 나와요'] };
 // 굴 깊이(12/6 3차 평가 '반복'): 3층을 다 깨면 한 단계 더 깊이 들어갈 수 있어요(최대 10). 한 단계마다 적 레벨 +2, 생명력 +15%, 좋은 물건 찾기 +30%.
@@ -2774,7 +2774,7 @@ function dgHtml() { const o = DGO; if (!o) return ''; const n = Object.keys(DGSE
     + `<div class="sk-row"><div class="f"><b>깊이 ${dd}</b> / 열린 깊이 ${mx}<br><small>${dd >= 3 ? '깊은 굴 새김돌이 나와요' : '깊이 3부터 깊은 굴 새김돌이 나와요'}${dd >= 5 ? ' · 전해진 장비 ' + (dd >= DG_DMAX ? '꼭 하나' : '30%') : ''}</small></div><button class="sk-b" data-a="dgd" data-k="-1">얕게</button><button class="sk-b" data-a="dgd" data-k="1">깊게</button></div>`
     + `<p class="m" style="font-size:12px;margin:2px 0">저주 하나마다 좋은 물건 찾기 +40%, 아이템 레벨 +1. 셋 이상이면 전해진 장비 하나 더.</p>`;
   h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:4px 0">'; for (const k in DG_CU) h += `<button class="sk-b${DGSEL[k] ? ' p' : ''}" data-a="dgc" data-k="${k}" style="text-align:left;line-height:1.25;padding:5px 8px">${DGSEL[k] ? '☑' : '☐'} ${DG_CU[k][0]}<br><small style="font-weight:500;opacity:.8">${DG_CU[k][1]}</small></button>`; h += '</div>';
-  return h + `<div class="sk-acts"><button class="sk-b g" data-a="dgin">들어가기 (저주 ${n}개)</button></div></div>`; }
+  return h + `<div class="sk-acts"><button class="sk-b g" data-a="dgin">들어가기 (저주 ${n}개)</button></div>${wkRow()}</div>`; }
 function dgEnter(o) { const P = G.P, ch = G.Wd.ch; if (dgLeft(P, ch)) return; o.h = 0; sfx('lvl'); const cu = Object.keys(DGSEL).filter(k => DGSEL[k]), dd = Math.max(1, Math.min(dgDeep(P), DGDEP || 1)); DGO = null; dgGo(1, o.lv + (dd - 1) * 2, ch, cu, dd); }
 // 입구 위에 서 있으면 1.2초 뒤 들어간다(지나가다 잘못 들어가지 않게)
 function dgTick(o, d, dt) { const P = G.P; if (o.off) { if (d > 1.3) o.off = 0; return; } if (d > .9) { o.h = 0; if (d < 6 && !o.told) { o.told = 1; say(`근처에 어둠 굴이 있어요 · 권장 Lv ${o.lv} · 입구에 잠깐 서 있으면 들어가요`, '#c9a8ff', 1); } return; }
@@ -2793,16 +2793,20 @@ function dgDraw(o, sx, sy, t) { const left = dgLeft(G.P, G.Wd.ch);
 // 굴 안 물결: 층마다 세지고, 3층 마지막엔 둥지지기 + 정예
 function dgWave(f, w, last, M) { const R = G.P.roam, L = R.dg + f - 1, n = Math.min(12, 3 + f + (w - 1) + ((G.P.roam.cu || []).includes('many') ? 3 : 0)), kinds = pick([[M.a, M.b], [M.c, M.a], [M.d, M.b], [M.a, M.d]]);
   const cu = R.cu || [], pk = { lv: [L, L + 1], kinds, n, elite: last || Math.random() < (cu.includes('elite') ? .9 : .35) ? ri(1, ELITE.length) : 0 }; if (last && f === DG_FL) pk.lead = M.k; return pk; }
-function dgScale(m, f) { const k = (1.15 + (f - 1) * .15) * (1 + ((G.P.roam.dd || 1) - 1) * .15), cu = G.P.roam.cu || []; m.hp = m.mhp = Math.round(m.mhp * k); m.dmg = m.dmg.map(v => v * (1.05 + (f - 1) * .08) * (cu.includes('fury') ? 1.25 : 1)); if (cu.includes('fury')) m.spd *= 1.2; if (cu.includes('swift')) m.spd *= 1.35; if (cu.includes('boom')) m.tr = 'boom'; }
+function dgScale(m, f) { const R = G.P.roam, dd = R.dd || 1, k = (1.15 + (f - 1) * .15) * (R.wk ? wkHp(dd) : 1 + (dd - 1) * .15), kd = R.wk ? wkDm(dd) : 1, cu = R.cu || []; m.hp = m.mhp = Math.round(m.mhp * k); m.dmg = m.dmg.map(v => v * (1.05 + (f - 1) * .08) * kd * (cu.includes('fury') ? 1.25 : 1)); if (cu.includes('fury')) m.spd *= 1.2; if (cu.includes('swift')) m.spd *= 1.35; if (cu.includes('boom')) m.tr = 'boom'; }
 function dgPrize(lv, P, fb) { for (let i = 0; i < 30; i++) { const it = rollDrop(lv, P.find + 300 + (fb || 0), P.cls); if (it && (it.u || it.set || it.r >= 2)) return it; } return rollDrop(lv, P.find + 300, P.cls); }
 function dgClear(f, put) { const P = G.P, R = P.roam, nc = (R.cu || []).length, dd = R.dd || 1, lv = Math.min(99, R.dg + f + dT().ilv + nc), fb = nc * 40 + (dd - 1) * 30;
   put({ gold: Math.round((30 + R.dg * 8) * f * dT().gold) }); put(rollDrop(lv, P.find + 100 + fb, P.cls));
   if (f < DG_FL) { say(`어둠 굴 ${f}층을 지났어요. 보랏빛 기둥에 들어가면 ${f + 1}층`, '#c9a8ff'); return; }
+  if (R.wk) { wkClear(R, dd, lv, fb, nc, put); return; }
+  dgLoot(dd, nc, lv, fb, put); if (dd >= ((P.flags.dgD || 0) + 1)) { P.flags.dgD = Math.min(DG_DMAX, dd); if (dd < DG_DMAX) say(`어둠 굴 깊이 ${dd + 1}이 열렸어요`, '#c9a8ff'); } DGDEP = 0; const D = P.flags.dg = Object.assign({}, P.flags.dg); D[R.from] = Date.now(); P.flags.dgN = (P.flags.dgN || 0) + 1;
+  say('어둠 굴을 다 깼어요! 이름난 장비 이상 2개와 새김돌이 떨어졌어요. 보랏빛 기둥으로 나가요', '#ffd166'); }
+/* 굴지기 보상(보통 굴·이번 주 굴 첫 클리어가 같이 씀) */
+function dgLoot(dd, nc, lv, fb, put) { const P = G.P;
   { const a = dgPrize(lv + 1, P, fb), b = dgPrize(lv + 1, P, fb); if (dd >= 4) { pwAddDeep(a); say('깊은 굴의 선물: 끝 콘텐츠에서만 나오는 힘 옵션!', '#c9a8ff'); } if (dd >= 7) pwAddDeep(b); put(a); put(b); } /* 12/7 r9 끝 콘텐츠 사다리 */ if (nc >= 3 || dd >= DG_DMAX || dd >= 5 && Math.random() < .3) { let u = null; for (let i = 0; i < 400 && !u; i++) { const d = rollDrop(lv + 1, P.find + 2000, P.cls); if (d && d.u) u = d; } if (u) put(u); } for (let i = 0; i < 2; i++) { let r = Math.random() * 100, k = 'fire'; for (const q in RUNE_W) { r -= RUNE_W[q]; if (r < 0) { k = q; break; } } put(goods('rn_' + k)); }
   if (Math.random() < .15) put(goods('rn_storm')); // 굴지기만 주는 기회: 폭풍 새김돌 15%
   grailDrop(dd, lv + 1, put); if (dd >= 3) for (let i = 0; i < (dd >= 6 ? 2 : 1); i++) put(goods('rn_deep'));
-  if (Math.random() < .5) put(goods('bhone')); if (dd >= ((P.flags.dgD || 0) + 1)) { P.flags.dgD = Math.min(DG_DMAX, dd); if (dd < DG_DMAX) say(`어둠 굴 깊이 ${dd + 1}이 열렸어요`, '#c9a8ff'); } DGDEP = 0; const D = P.flags.dg = Object.assign({}, P.flags.dg); D[R.from] = Date.now(); P.flags.dgN = (P.flags.dgN || 0) + 1;
-  say('어둠 굴을 다 깼어요! 이름난 장비 이상 2개와 새김돌이 떨어졌어요. 보랏빛 기둥으로 나가요', '#ffd166'); }
+  if (Math.random() < .5) put(goods('bhone')); }
 // 기둥에 들어갈 때 바닥에 남은 보상을 챙겨 준다(놓치고 나가지 않게)
 function dgGrab() { for (const d of G.drops.slice()) if (!d.got) pickUp(d); G.drops = G.drops.filter(d => !d.got); }
 function dgOut() { const P = G.P, from = P.roam.from || 1; P.roam.tw = 0; P.roam.dg = 0; goChapter(from); }
@@ -3726,6 +3730,7 @@ function jrHtml(X) { const P = G.P, cur = jrNow(), q = questLines()[0];
   { const dc = dClr(P), now = P.diff || 0; /* r15 '난이도 단계가 안 보임': 6단계 사다리를 여정에 늘 보여 줌 */
     h += `<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🌩 난이도 사다리 <small style="color:#8a7458;font-weight:600">7장 우두머리를 깨면 다음 단계가 열려요 · 단계마다 장비 레벨이 올라요</small></div><div style="display:flex;gap:4px">` + DIFFT.map((d, i) => { const op = diffOk(P, i), on = i === now, cl = i <= dc;
       return `<div style="flex:1;min-width:0;text-align:center;padding:4px 2px;border-radius:8px;border:2px solid ${on ? d.c : 'rgba(255,255,255,.12)'};background:${op ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.25)'};opacity:${op ? 1 : .5}"><b style="color:${d.c};font-size:12px">${cl ? '✅ ' : op ? '' : '🔒 '}${d.n}</b><br><small style="color:#cbb89a;font-size:10px">${i ? '장비 +' + d.ilv : '기본'}</small></div>`; }).join('') + '</div>'; }
+  h += wkRow(); /* 6→7 '주마다 바뀌는 굴': 여정에서도 바로 */
   return h + '<div style="margin-top:8px"><button class="sk-b p" data-a="x">계속하기</button></div></div>'; }
 /* 막힘 감지: 쓰러질 때 부름 */
 function jrDie() { const P = G.P, Wd = G.Wd, k = Wd.isl[Wd.id(Math.floor(P.x), Math.floor(P.y))], s = k >= 0 && Wd.islands[k], key = Wd.ch + ':' + k;
@@ -3757,7 +3762,7 @@ function demoTick() { const P = G.P; if (!DEMO || !P) return; const F = P.flags;
   if (!F.pre && !F.demoEnd && CHAPS[3] && CHAPS[3][2](P) && !PANEL && !P.dead) { F.demoEnd = 1; openPanel('demo'); } }
 function demoHtml(X) { return `<div class="sk-bx" style="max-width:520px;text-align:center">${X}<h3>🎉 체험판은 여기까지예요</h3>`
   + `<p style="font-size:15px;font-weight:700;color:#ffd98a;margin:4px 0">3~7장은 스팀 정식판에서 이어져요</p>`
-  + `<p style="color:#cbb89a;margin:4px 0">계속 할 수 있어요: 🕳 어둠 굴 · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>`
+  + `<p style="color:#cbb89a;margin:4px 0">계속 할 수 있어요: 🕳 어둠 굴(이번 주 굴 포함) · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>`
   + `<button class="sk-b p" data-a="x">계속하기</button></div>`; }
 
 /* ---------- 운 줄이기 (RPG_DEPTH 4, 12/7) ----------
@@ -3858,6 +3863,59 @@ function spHtml(P) { if (!spOn(P)) return ''; const S = spOf(P), nx = S.lv >= 20
   else if (S.lv >= 5) h += `<div style="font-size:12px;margin-top:4px">갈래를 고르세요(다시 나누기로 바꿀 수 있어요)</div>` + Object.keys(SPB).map(k => `<button class="sk-b fk" data-a="spb" data-i="${k}"><b style="color:${SPB[k].c}">${SPB[k].n}</b> — ${SPB[k].d}</button>`).join('');
   else h += `<div style="font-size:11px;color:#a98">5단계가 되면 돌풍·번개·구름 중 하나로 자라요</div>`;
   return h + '</div>'; }
+
+/* ---------- 이번 주 어둠 굴 (12/7 6→7 평가 '주마다 바뀌는 굴 + 순위') ----------
+   주마다(KST 월요일) 모두 같은 굴: 같은 땅(4~7장 가운데 하나), 같은 저주 2~3개, 같은 지형, 같은 깊이 사다리.
+   깊이 d: 적 레벨 8+4d(최대 99), 생명력 ×1.13^(d-1), 피해 ×1.07^(d-1). 난이도와 상관없이 모두 보통 난이도 수치(dT).
+   점수 = 이번 주 가장 깊이 깬 깊이(같으면 먼저 깬 사람이 위). 깊이마다 이번 주 첫 클리어에만 굴지기 보상 + 장비 하나 더, 5깊이마다 전해진 장비.
+   다시 깨면 장비 하나만(쿨타임이 없어서 되풀이 사냥터가 되지 않게). 보통 굴 쿨타임·열린 깊이(dgD)와 따로.
+   들어가기: 어둠 굴 입구 창 · 바람개비 표지 · 여정. 기록: P.flags.dgW = { wk, best, at } → 서버 순위 sky_rank.wk(functions/api/skyrank.js).
+   웹 체험판: 보통 굴처럼 4~7장 땅을 빌려 오지만 굴 안(8번 자리)만 쓰고, 나오면 들어간 장(1~2장)으로 돌아가요 → 체험판에서도 됨(4zj-demo.js 문구). */
+const WK_MAX = 40;
+const wkLv = d => Math.min(99, 8 + d * 4), wkHp = d => Math.pow(1.13, d - 1), wkDm = d => Math.pow(1.07, d - 1);
+function wkSpec(wk) { wk = wk || twWk(); let h = 2166136261; for (const c of 'dgw' + wk) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const K = Object.keys(DG_CU), cu = [], n = 2 + (h >>> 5) % 2; let r = h;
+  while (cu.length < n) { r = (Math.imul(r ^ (r >>> 13), 1103515245) + 12345) >>> 0; const k = K[(r >>> 8) % K.length]; if (!cu.includes(k)) cu.push(k); }
+  return { wk, src: 4 + h % 4, seed: h % 1e9, cu }; }
+const wkOn = () => dgOn() && !!G.P.roam.wk;
+function wkWeek(P) { const W = P.flags.dgW; return W && W.wk === twWk() ? W : { wk: twWk(), best: 0, at: 0 }; }
+const wkTop = P => Math.min(WK_MAX, wkWeek(P).best + 1);
+/* 어디서 들어가나: 1~7장이면 그 장, 떠도는 섬이면 왔던 장. 굴·탑 안에서는 못 들어감(0) */
+function wkFrom() { const P = G.P, ch = G.Wd.ch; if (ch !== 8) return ch; if (P.roam && P.roam.tw) return 0; return (P.roam && P.roam.from) || 1; }
+let WKDEP = 0;
+function wkStart(dd) { const P = G.P, from = wkFrom(); dd = Math.max(1, Math.min(wkTop(P), dd || wkTop(P))); if (!from || P.dead) return; const S = wkSpec();
+  sfx('lvl'); WKDEP = 0; dgGo(1, wkLv(dd), from, S.cu.slice(), dd, S.wk); }
+/* 굴지기를 쓰러뜨렸을 때(dgClear 3층) */
+function wkClear(R, dd, lv, fb, nc, put) { const P = G.P, W = wkWeek(P), cur = R.wk === W.wk, first = cur && dd > W.best;
+  P.flags.dgN = (P.flags.dgN || 0) + 1; DGDEP = 0;
+  if (!cur) { put(rollDrop(lv + 1, P.find + 150 + fb, P.cls)); say('주가 바뀌어서 이번 판은 이번 주 기록에 들지 않아요. 보랏빛 기둥으로 나가요', '#c9a8ff'); return; }
+  if (!first) { put(rollDrop(lv + 1, P.find + 150 + fb, P.cls)); say(`이번 주 굴 깊이 ${dd}를 다시 깼어요 · 큰 보상은 깊이마다 이번 주 한 번 · 다음 기록 깊이 ${wkTop(P)}`, '#c9a8ff'); return; }
+  W.best = dd; W.at = Date.now(); P.flags.dgW = W; wkrLoad(1);
+  dgLoot(dd, nc, lv, fb, put); put(dgPrize(lv + 1, P, fb + 60));
+  if (dd % 5 === 0) { let u = null; for (let i = 0; i < 400 && !u; i++) { const d = rollDrop(lv + 1, P.find + 2000, P.cls); if (d && d.u) u = d; } if (u) put(u); }
+  G.cut = { s: `이번 주 굴 깊이 ${dd} 첫 클리어!`, c: '#ffd166', t: 0, boss: 1 };
+  say(`이번 주 굴 깊이 ${dd} 첫 클리어! 굴지기 보상에 장비 하나 더${dd % 5 === 0 ? ', 전해진 장비까지' : ''}. 보랏빛 기둥으로 나가요`, '#ffd166'); }
+/* 순위 귀띔: 이번 주 상위 30을 3분에 한 번만 받아 둔다(서버가 안 되면 조용히 넘어감) */
+const WKR = { at: 0, wk: '', v: null };
+function wkrLoad(force) { if (!force && Date.now() - WKR.at < 180e3 || location.protocol === 'file:') return; WKR.at = Date.now();
+  try { fetch('/api/skyrank?k=wk&d=0&lang=all').then(r => r.json()).then(j => { WKR.v = (j.list || []).map(r => +r.v || 0).sort((a, b) => b - a); WKR.wk = twWk(); if (PANEL === 'dgw') render(); }).catch(() => {}); } catch (e) {} }
+function wkHint(b) { const L = WKR.v; if (!b) return '아직 기록 없음 · 깊이 1부터'; if (!L || WKR.wk !== twWk()) return ''; const up = L.filter(v => v > b);
+  if (!up.length) return '이번 주 1위'; if (L.length >= 30 && up.length >= L.length) return `순위까지 깊이 ${L[L.length - 1] + 1}`;
+  return `이번 주 ${up.length + 1}위쯤 · 다음 깊이 ${up[up.length - 1] + 1}`; }
+const wkCuN = S => S.cu.map(k => DG_CU[k][0]).join(' · ');
+/* 다른 창에 끼워 넣는 한 줄(어둠 굴 입구 · 바람개비 표지 · 여정) */
+function wkRow() { const P = G.P, S = wkSpec(), W = wkWeek(P); wkrLoad();
+  return `<div class="sk-row" style="border-top:1px solid rgba(201,168,255,.35);margin-top:6px;padding-top:6px"><div class="f"><b style="color:#c9a8ff">🕳 이번 주 굴</b> <small>${CHX[S.src].n} · ${wkCuN(S)}</small><br><small>이번 주 최고 깊이 ${W.best}${W.best ? ' · ' + wkHint(W.best) : ''}</small></div><button class="sk-b g" data-a="dgw">보기</button></div>`; }
+/* 이번 주 굴 창 */
+function wkHtml(X) { const P = G.P, S = wkSpec(), W = wkWeek(P), top = wkTop(P); wkrLoad(); WKDEP = Math.max(1, Math.min(top, WKDEP || top)); const dd = WKDEP, L = wkLv(dd), from = wkFrom();
+  const hint = wkHint(W.best), pc = pcode();
+  let h = `<div class="sk-bx sk-fit" style="max-width:600px">${X}<h3>🕳 이번 주 어둠 굴 <small style="font-size:12px;color:#8a7458">월요일마다 바뀌어요 · 모두 같은 굴</small></h3><div class="sk-two" style="grid-template-columns:1fr 1fr;gap:8px"><div>`;
+  h += `<div class="sk-card" style="font-size:12px;line-height:1.45"><b style="color:#7a4ac0">땅</b> ${CHX[S.src].n}<br>` + S.cu.map(k => `<b>${DG_CU[k][0]}</b> <small style="color:#8a7458">${DG_CU[k][1]}</small>`).join('<br>') + '</div>';
+  h += `<p class="m" style="font-size:11.5px;margin:4px 0">난이도와 상관없이 모두 같은 세기예요. 깊이마다 이번 주 첫 클리어에 굴지기 보상과 장비 하나 더, 5깊이마다 전해진 장비.</p></div><div>`;
+  h += `<div class="sk-row"><div class="f"><b>깊이 ${dd}</b> / ${top}<br><small style="color:${P.lv + 2 < L ? '#d0402a' : '#8a7458'}">적 Lv ${L}${dd > W.best ? ' · 첫 클리어 보상' : ' · 이미 깬 깊이'}</small></div><button class="sk-b" data-a="wkd" data-k="-1">얕게</button><button class="sk-b" data-a="wkd" data-k="1">깊게</button></div>`;
+  h += `<div class="sk-card" style="font-size:12.5px">이번 주 최고 <b style="color:#b0702a;font-size:15px">깊이 ${W.best}</b>${hint && W.best ? `<br><small>${hint}</small>` : ''}<br><small style="color:#8a7458">${pc ? '서버에 저장될 때 🏆 순위(어둠 굴 이번 주)에 올라가요' : '🏆 순위에서 이름을 정하면 순위에 올라가요'}</small></div>`;
+  h += `<div class="sk-acts">${from ? `<button class="sk-b g" data-a="wkin">들어가기 · 깊이 ${dd}</button>` : '<button class="sk-b" disabled>굴·탑 밖에서 들어갈 수 있어요</button>'}<button class="sk-b" data-a="rank">🏆 순위</button></div>`;
+  return h + '</div></div>' + TOAST + '</div>'; }
 
 
 /* =================== 그리기 =================== */
@@ -4826,7 +4884,7 @@ function forgeEnch(it, r) { if (r.ok === 1) forgeFx(it, r.up > 1 ? 'double' : 'o
   else if (r.ok === 2) forgeFx(it, 'keep', '실패… 하지만 지켰어요', r.bl ? '축복이 대신 사라졌어요' : '축복 덕분에 그대로예요');
   else if (r.ok === 3) forgeFx(it, 'fail', '강화 실패…', '+' + it.en + '(으)로 내려갔어요'); }
 
-/* ---------- 순위 (2026-11-15 BK): 최고 레벨 · 엔딩 시간 · 가장 높은 난이도 엔딩 · 떠도는 섬 보스(난이도별), 한글/영문/전체 ---------- */
+/* ---------- 순위 (2026-11-15 BK): 최고 레벨 · 엔딩 시간 · 가장 높은 난이도 엔딩 · 떠도는 섬 보스(난이도별), 한글/영문/전체 · 12/7 어둠 굴 이번 주(wk) ---------- */
 // 순위는 서버에 저장된 캐릭터(5락실 프로필·복구 코드)만. 서버가 저장 기록에서 뽑고, 말이 안 되는 기록은 뺀다(functions/api/skyrank.js).
 const RK = { k: 'lv', d: 0, lang: 'all', list: null, busy: 0, err: '', nm: '', code: '' };
 const RKCLS = () => ({ warden: CLASSES.warden.name, drifter: CLASSES.drifter.name, windcaller: CLASSES.windcaller.name, trapper: CLASSES.trapper.name, ringer: CLASSES.ringer.name });
@@ -4838,13 +4896,14 @@ function rankHtml(X) { const P = G.P, cl = RKCLS();
   const tab = (k, n) => `<button class="sk-b${RK.k === k ? ' p' : ''}" data-a="rk" data-k="${k}">${n}</button>`;
   const lg = (l, n) => `<button class="sk-b${RK.lang === l ? ' g' : ''}" data-a="rkl" data-l="${l}" style="padding:4px 9px">${n}</button>`;
   let h = `<div class="sk-bx sk-fit" style="max-width:640px">${X}<h3>🏆 순위 <small style="font-size:12px;color:#8a7458">같은 기록이면 먼저 한 사람이 위</small></h3><div class="sk-two" style="grid-template-columns:1fr"><div>`;
-  h += `<div style="margin:-3px -3px 2px">${tab('lv', '최고 레벨')}${tab('end', '엔딩 시간')}${tab('dmax', '최고 난이도')}${tab('boss', '떠도는 섬 보스')}${tab('tw', '바람탑 이번 주')}${tab('td', '날리기 오늘')}</div>`;
+  h += `<div style="margin:-3px -3px 2px">${tab('lv', '최고 레벨')}${tab('end', '엔딩 시간')}${tab('dmax', '최고 난이도')}${tab('boss', '떠도는 섬 보스')}${tab('tw', '바람탑 이번 주')}${tab('td', '날리기 오늘')}${tab('wk', '어둠 굴 이번 주')}</div>`;
   h += `<div style="margin:0 -3px 4px">${lg('all', '전체')}${lg('ko', '한국어')}${lg('en', 'English')}${RK.k === 'boss' ? ' · ' + DIFFT.map((d, i) => `<button class="sk-b${RK.d === i ? ' g' : ''}" data-a="rkd" data-i="${i}" style="padding:4px 8px">${d.n}</button>`).join('') : ''}</div>`;
+  if (RK.k === 'wk') { const S = wkSpec(); h += `<p class="m" style="font-size:11.5px;margin:0 0 4px">🕳 ${CHX[S.src].n} · ${wkCuN(S)} · 내 최고 깊이 ${wkWeek(P).best}</p>`; }
   if (RK.list == null && !RK.busy && !RK.err) rkLoad();
   if (RK.err) h += `<p class="m">${RK.err}</p>`; else if (!RK.list) h += '<p class="m">불러오는 중…</p>';
   else if (!RK.list.length) h += '<p class="m">아직 기록이 없어요. 첫 번째가 되어 보세요!</p>';
-  else h += '<div class="sk-card" style="padding:4px 10px">' + RK.list.map((r, i) => { const v = RK.k === 'lv' ? lvT(r.v) : RK.k === 'end' ? rkTime(r.v) : RK.k === 'dmax' ? DIFFT[r.v] ? DIFFT[r.v].n : r.v : RK.k === 'tw' ? `${r.v}층` : RK.k === 'td' ? `${r.v}m` : r.v + '마리';
-    return `<div class="sk-row"><b style="width:26px;color:${i < 3 ? '#d8a800' : '#8a7458'}">${i + 1}</b><div class="f">${esc(r.nick)} <small>${cl[r.cls] || ''} · ${lvT(r.lv)}${r.lang === 'en' ? ' · EN' : ''}</small></div><b>${v}</b>${RK.k === 'lv' || RK.k === 'dmax' ? `<small style="margin-left:6px">${rkAt(r.at)}</small>` : ''}</div>`; }).join('') + '</div>';
+  else h += '<div class="sk-card" style="padding:4px 10px">' + RK.list.map((r, i) => { const v = RK.k === 'lv' ? lvT(r.v) : RK.k === 'end' ? rkTime(r.v) : RK.k === 'dmax' ? DIFFT[r.v] ? DIFFT[r.v].n : r.v : RK.k === 'tw' ? `${r.v}층` : RK.k === 'td' ? `${r.v}m` : RK.k === 'wk' ? `깊이 ${r.v}` : r.v + '마리';
+    return `<div class="sk-row"><b style="width:26px;color:${i < 3 ? '#d8a800' : '#8a7458'}">${i + 1}</b><div class="f">${esc(r.nick)} <small>${cl[r.cls] || ''} · ${lvT(r.lv)}${r.lang === 'en' ? ' · EN' : ''}</small></div><b>${v}</b>${RK.k === 'lv' || RK.k === 'dmax' || RK.k === 'wk' ? `<small style="margin-left:6px">${rkAt(r.at)}</small>` : ''}</div>`; }).join('') + '</div>';
   // 내 순위 참가
   let code = ''; try { code = localStorage.getItem('nr_pcode') || ''; } catch (e) {}
   if (code) h += `<p class="m" style="font-size:11.5px">내 캐릭터는 서버에 저장될 때(1분쯤마다) 순위에 반영돼요. 엔딩 시간은 보통 난이도 첫 엔딩까지의 플레이 시간이에요.</p>`;
@@ -5325,6 +5384,7 @@ function render(arg) {
     if (!it) h += wingHtml(P);
     h += '</div></div>' + TOAST + '</div>';
   } else if (k === 'dg') { h = dgHtml();
+  } else if (k === 'dgw') { h = wkHtml(X);
   } else if (k === 'map') {
     h = `<div class="sk-bx sk-map" style="max-width:900px">${X}<h3>지도 <small style="font-size:12px;color:#8a7458">${CHAPS[G.Wd.ch][0].replace(' · ', ' ')}</small></h3><canvas data-map></canvas><div class="sk-lg"><span><i style="background:#fff;border:2px solid #3a5a7a"></i>나</span><span><i style="background:#ffd166"></i>마을 사람</span><span><i style="background:#9fe4ff"></i>바람개비 표지</span><span><i style="background:#ff6a4a"></i>할 일 목표</span><span><i style="background:#c8a070"></i>다리</span><span><i style="background:#e8604a"></i>적 무리</span><span><i style="background:#5a2a8a"></i>어둠 굴</span><span><i style="background:#e0a010"></i>놀이판 ★</span><span><i style="background:#7fd1ff"></i>바람 사당</span><span style="color:#8a7458">M · TAB으로 열고 닫아요</span></div></div>`;
   } else if (k === 'skill') {
@@ -5352,7 +5412,7 @@ function render(arg) {
   else if (k === 'stash') h = stashHtml(X);
   else if (k === 'talk') h = talkHtml(arg);
   else if (k === 'smith') h = smithHtml();
-  else if (k === 'travel') { h = `<div class="sk-bx" style="max-width:420px">${X}<h3>바람개비 표지</h3>${G.Wd.wps.map((w, i) => `<div class="sk-row"><div class="f"><b>${w.n}</b></div><button class="sk-b p" data-a="go" data-i="${i}" ${w.on ? '' : 'disabled'}>${w.on ? '날아가기' : '아직 잠김'}</button></div>`).join('')}${chapHtml()}${roamHtml()}</div>`; }
+  else if (k === 'travel') { h = `<div class="sk-bx" style="max-width:420px">${X}<h3>바람개비 표지</h3>${G.Wd.wps.map((w, i) => `<div class="sk-row"><div class="f"><b>${w.n}</b></div><button class="sk-b p" data-a="go" data-i="${i}" ${w.on ? '' : 'disabled'}>${w.on ? '날아가기' : '아직 잠김'}</button></div>`).join('')}${chapHtml()}${roamHtml()}${wkRow()}</div>`; }
   else if (k === 'quest') { h = `<div class="sk-bx" style="max-width:560px">${X}<h3>할 일</h3>`; const nx = Object.keys(QUESTS).find(id => !P.q[id] && qCh(id) === G.Wd.ch && qAvail(id)); if (nx && !Object.keys(QUESTS).some(id => P.q[id] && P.q[id].s < 3)) h += `<p class="m" style="font-size:13px;line-height:1.6;padding:8px 10px;background:#fff6dc;border-radius:8px">지금 받은 일이 없어요. 마을의 <b>${NPCDEF[QUESTS[nx].from].n}</b>에게 가까이 가서 말을 걸어 보세요 (머리 위 <b>!</b> 표시).</p>${G.Wd.npcAt[QUESTS[nx].from] ? `<button class="sk-b p" data-a="gonpc" data-id="${QUESTS[nx].from}">🧭 ${NPCDEF[QUESTS[nx].from].n}에게 데려다 주기</button>` : ''}`; for (const id in QUESTS) { const q = P.q[id], Q = QUESTS[id]; if (!q) continue; h += `<div class="sk-row"><div class="f"><b>${Q.n}</b> ${q.s === 3 ? '✔' : q.s === 2 ? '(보고하기)' : ''}<br><small>${esc(Q.goal)} — ${NPCDEF[Q.from].n}</small></div></div>`; } h += '</div>'; }
   else if (k === 'menu') { h = `<div class="sk-bx" style="max-width:420px;text-align:center">${X}<h3>잠깐 쉬기</h3><button class="sk-b p" data-a="x" style="width:100%">계속하기</button><div class="sk-mg"><button class="sk-b" data-a="jr">🗺 여정</button><button class="sk-b" data-a="quest">할 일 보기</button><button class="sk-b" data-a="rank">🏆 순위</button><button class="sk-b" data-a="codex">📖 하늘 도감</button><button class="sk-b" data-a="opt">⚙️ 설정</button><button class="sk-b" data-a="lang">🌐 ${LANG === 'en' ? '한국어' : 'English'}</button><button class="sk-b" data-a="fb" data-w="menu">💬 의견 보내기</button><button class="sk-b" data-a="help">조작법</button><button class="sk-b" data-a="title">저장하고 처음 화면으로</button><button class="sk-b" data-a="quit">저장하고 나가기</button></div><p class="m" style="font-size:11.5px;color:#8a7458;margin-top:8px">기록은 10초마다, 그리고 창을 닫을 때 이 기기에 저장돼요.</p></div>`; }
   else if (k === 'opt') h = optHtml(X);
@@ -5465,6 +5525,9 @@ function bindPanel(arg) {
     else if (a === 'dgc') { DGSEL[t.dataset.k] = !DGSEL[t.dataset.k]; render(); }
     else if (a === 'dgd') { DGDEP = Math.max(1, Math.min(dgDeep(G.P), (DGDEP || 1) + +t.dataset.k)); render(); }
     else if (a === 'dgin') { const o = DGO; closePanel(); if (o) dgEnter(o); }
+    else if (a === 'dgw') { openPanel('dgw'); return; }
+    else if (a === 'wkd') { WKDEP = Math.max(1, Math.min(wkTop(G.P), (WKDEP || 1) + +t.dataset.k)); render(); }
+    else if (a === 'wkin') { closePanel(); wkStart(WKDEP); return; }
     else if (a === 'asell') { P.flags.asell = ((P.flags.asell || 0) + 1) % 3; save(); render(); }
     else if (a === 'use') { const it = P.inv[+SEL.slice(1)]; drink(it.g); if (!P.inv.includes(it)) SEL = null; render(); }
     else if (a === 'drop') { const it = P.inv.splice(+SEL.slice(1), 1)[0]; G.drops.push({ x: P.x + .4, y: P.y + .4, it, t: -1, mine: 1 }); SEL = null; render(); }
