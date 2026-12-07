@@ -29,7 +29,7 @@ const r25Hud = (X, Y, W, H) => { if (W > 0 && H > 0) R25.hudN.push([X, Y, W, H])
 function r25NpQ(m, s, cx, y) { r25Frame(); const T = x.getTransform(), d = lay.dpr, a = Math.hypot(T.a, T.b) / d || 1; R25.np.push({ m, s, c: m.E[1], X: (T.a * cx + T.c * y + T.e) / d, Y: (T.b * cx + T.d * y + T.f) / d, a: Math.max(1, a), dd: hyp(m.x - G.P.x, m.y - G.P.y) }); }
 function r25NpFlush() { r25Frame(); const Q = R25.np; if (!Q.length || PANEL) { Q.length = 0; return; } Q.sort((p, q) => p.dd - q.dd); const cap = R25.crowd >= 6 ? 2 : 4; let n = 0;
   x.save(); x.setTransform(lay.dpr, 0, 0, lay.dpr, 0, 0); x.textAlign = 'center'; x.lineJoin = 'round';
-  for (const e of Q) { if (n >= cap) break; if (e.X < 0 || e.X > lay.cw || e.Y < 10 || e.Y > lay.ch) continue; /* 몸이 화면 밖이면 구석에 끌어다 붙이지 않음 */ const fs = Math.min(15, 9 * e.a); x.font = `700 ${fs}px system-ui`; const w = x.measureText(e.s).width + 6, cw = lay.cw, X = clamp(e.X, w / 2 + 6, cw - w / 2 - 6), Y = r25Place(X, e.Y, w, fs * 1.25);
+  for (const e of Q) { if (n >= cap) break; if (e.X < 0 || e.X > lay.cw || e.Y < 10 || e.Y > lay.ch) continue; /* 몸이 화면 밖이면 구석에 끌어다 붙이지 않음 */ const fs = Math.max(Math.min(15, 9 * e.a), r26NpPx()); /* r26: PC는 HUD 배율로 1080p 16px↑ */ x.font = `700 ${fs}px system-ui`; const w = x.measureText(e.s).width + 6, cw = lay.cw, X = clamp(e.X, w / 2 + 6, cw - w / 2 - 6), Y = r25Place(X, e.Y, w, fs * 1.25);
     if (Y == null) continue; n++; x.fillStyle = 'rgba(20,14,10,.62)'; rr(X - w / 2, Y - fs * 1.05, w, fs * 1.3, fs * .4); x.fill(); x.fillStyle = e.c; x.fillText(e.s, X, Y); }
   x.restore(); Q.length = 0; }
 /* 적 발밑 그림자: 짙은 남보라(풀밭·돌바닥 어디서나 몸이 땅에서 떨어져 보이게), PC 무리 속 주인공 고리가 더 밝아 보이게 */

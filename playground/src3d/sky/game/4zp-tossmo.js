@@ -52,7 +52,8 @@ function tossNumBig(m, sx, sy, sc, n, pop) { const M = x.getTransform(), dp = la
   const T2 = (s, X, Y, f, lw, c) => { x.font = f; x.lineWidth = lw; x.strokeStyle = 'rgba(18,12,34,.92)'; x.strokeText(s, X, Y); x.fillStyle = c; x.fillText(s, X, Y); };
   x.globalAlpha = .45; x.fillStyle = '#120c22'; x.font = `900 ${F}px system-ui`; x.fillText(ns, X0 + 2, Y + 5); x.globalAlpha = 1; /* 그늘 */
   T2(ns, X0, Y, `900 ${F}px system-ui`, F * .17, col); T2('m', X0 + wn + 4, Y, `900 ${Math.round(F * .55)}px system-ui`, F * .12, col);
-  T2(sub, X0 + 2, Y - F * .86, `800 ${Math.round(F * .26)}px system-ui`, 4, '#cfe8ff'); x.restore(); }
+  T2(sub, X0 + 2, Y - F * .86, `800 ${Math.round(F * .26)}px system-ui`, 4, '#cfe8ff'); x.restore(); TVB = { n: G.drawN, r: [X0 - 8, Y - F * 1.2, W + 16, F * 1.45] }; /* r26: 작은 거리표가 피하도록 화면 칸을 적어 둠(4zw tossTag) */ }
+let TVB = null;
 /* r18 구름 물보라 고리: 떨어진 자리에서 구름 덩이들이 둥글게 퍼짐(아래 짙은 그늘 덩이 + 위 흰 덩이) */
 function tossCloudRing(T, L2, col) { const k = Math.min(1, T.st / L2), R = 36 + Math.sqrt(k) * 250, al = Math.max(0, 1 - k * 1.05), N = 20; if (al <= 0) return; x.save();
   for (let ps = 0; ps < 2; ps++) { x.fillStyle = ps ? '#ffffff' : 'rgba(110,140,185,.85)'; x.globalAlpha = al * (ps ? .95 : .7); for (let i = 0; i < N; i++) { const a = i / N * TAU + k * .4, r = (14 + (i * 7 % 3) * 6) * (1 + k * 1.3), px = T.px + Math.cos(a) * R, py = T.py + Math.sin(a) * R * .34; x.beginPath(); x.arc(px, py + (ps ? 0 : 5), r, 0, TAU); x.fill(); } }

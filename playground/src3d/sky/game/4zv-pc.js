@@ -32,7 +32,7 @@ function keycap(X, Y, t, s, hot) { x.save(); x.font = `800 ${Math.round(8.5 * s)
   x.fillStyle = hot ? 'rgba(255,209,102,.95)' : 'rgba(24,17,10,.92)'; rr(X, Y, w, h, 3 * s); x.fill(); x.strokeStyle = hot ? '#3a2410' : 'rgba(232,196,128,.85)'; x.lineWidth = Math.max(1, s * .7); x.stroke();
   x.fillStyle = hot ? '#3a2410' : '#ffe6a8'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, X + w / 2, Y + h / 2 + .5); x.restore(); return w; }
 function pcSlot(k, X, Y, z, key, n, s) { const P = G.P; rpgPlate(X - 2, Y - 2, z + 4, z + 4, z * .2, 0);
-  const ic = k === 'dodge' ? ICM.sail : ICM[k]; if (ic) x.drawImage(IM.icons, ...ic, X + z * .16, Y + z * .14, z * .68, z * .68);
+  const ic = ICM[k]; if (k === 'dodge') r27DodgeDraw(X, Y, z); /* r27 'Space 칸이 임시 깃발': 기술 칸 같은 코드 그림(4zz2-r27.js) */ else if (ic) x.drawImage(IM.icons, ...ic, X + z * .16, Y + z * .14, z * .68, z * .68);
   if (k === 'dodge' && P.dcd > 0) { x.fillStyle = 'rgba(0,0,0,.55)'; rr(X, Y + z * (1 - P.dcd / P.sail[1]), z, z * P.dcd / P.sail[1], z * .18); x.fill(); }
   if (n != null) { x.font = `800 ${Math.round(11 * s)}px system-ui`; x.textAlign = 'right'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.75)'; x.lineWidth = 3; x.strokeText(n, X + z - 4 * s, Y + z - 5 * s); x.fillStyle = n ? '#fff' : '#ff8a6a'; x.fillText(n, X + z - 4 * s, Y + z - 5 * s); if (!n) { x.fillStyle = 'rgba(0,0,0,.4)'; rr(X, Y, z, z, z * .18); x.fill(); } }
   keycap(X - 3 * s, Y - 4 * s, key, s); BTN.push({ k, x: X, y: Y, w: z, h: z }); }
@@ -66,12 +66,12 @@ function npFit(cx, y, hw, h) { const T = x.getTransform(), d = lay.dpr, a = Math
   const B = ZV.bar; if (B && !TOUCH.on && sy + dy > B.top - 4 && R + dx > B.L - 90 * a && L + dx < B.R + 90 * a) dy = B.top - 4 - sy; /* 기술 줄·그릇 뒤로 숨지 않게 위로 */
   return [cx + dx / a, y + dy / a]; }
 /* 역할 이름판(4zu-fight.js zuRoles가 적을 다 그린 뒤 ZU.role()로 그림)을 화면 안으로 */
-ZU.role = function () { x.save(); x.font = '800 10px system-ui'; x.textAlign = 'center';
-  for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), R = ROLE[m.role], w = x.measureText(R[0]).width + 8, q = lblPut(sx, sy + 21, w / 2, 13, 1); /* r25a: 주인공 몸·다른 이름판과 겹치면 안 그림(4zy-r25.js) */ if (!q) continue; const [qx, qy] = q;
-    x.globalAlpha = .9; x.fillStyle = 'rgba(20,16,24,.75)'; x.fillRect(qx - w / 2, qy - 13, w, 13); x.fillStyle = R[1]; x.fillText(R[0], qx, qy - 3); } x.globalAlpha = 1; x.restore(); };
+ZU.role = function () { x.save(); const k = r26RoleK(); /* r26: PC는 1080p 16px↑(4zz-r26.js) */ x.font = `800 ${10 * k}px system-ui`; x.textAlign = 'center';
+  for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), R = ROLE[m.role], w = x.measureText(R[0]).width + 8 * k, q = lblPut(sx, sy + 8 + 13 * k, w / 2, 13 * k, 1); /* r25a: 주인공 몸·다른 이름판과 겹치면 안 그림(4zy-r25.js) */ if (!q) continue; const [qx, qy] = q;
+    x.globalAlpha = .9; x.fillStyle = 'rgba(20,16,24,.75)'; x.fillRect(qx - w / 2, qy - 13 * k, w, 13 * k); x.fillStyle = R[1]; x.fillText(R[0], qx, qy - 3 * k); } x.globalAlpha = 1; x.restore(); };
 /* '전리품 +N' 알약이 역할 이름판과 겹치면 주인공 둘레 다른 자리로 */
 { const f = ztChip; ztChip = function () { const C = ZT.chip; if (C && G && G.P) { const a = C[0], hx = a.sx - 34, hy = a.ty - 10, R = [];
-      x.save(); x.font = '800 10px system-ui'; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), w = x.measureText(ROLE[m.role][0]).width + 8; R.push([sx - w / 2 - 2, sy + 6, w + 4, 17]); } x.restore();
+      x.save(); const k = r26RoleK(); x.font = `800 ${10 * k}px system-ui`; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), w = x.measureText(ROLE[m.role][0]).width + 8 * k; R.push([sx - w / 2 - 2, sy + 6, w + 4, 4 + 13 * k]); } x.restore();
       const hit = (X, Y) => R.some(r => X - a.w / 2 < r[0] + r[2] && X + a.w / 2 > r[0] && Y < r[1] + r[3] && Y + a.hh > r[1]);
       if (R.length && hit(a.sx, a.ty)) { for (const [X, Y] of [[hx - 34, hy + 10], [hx, hy + 24], [hx + 40, hy - 4], [hx - 40, hy - 4], [hx, hy + 40], [hx + 56, hy + 22], [hx - 56, hy + 22]]) if (!hit(X, Y)) { a.sx = X; a.ty = Y; break; } } }
     return f.apply(this, arguments); }; }

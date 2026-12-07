@@ -2764,7 +2764,7 @@ function funDraw(o) { const [sx, sy] = iso(o.x, o.y), t = G.t; if (o.k === 'dg')
   else if (o.k === 'shrine') { const S = FUN_SHR[o.b], on = o.cd <= 0; shadow(sx, sy, 14); x.globalAlpha = on ? 1 : .45; x.fillStyle = '#d8d2c4'; x.strokeStyle = '#5a5248'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx - 8, sy - 2); x.lineTo(sx - 6, sy - 34); x.lineTo(sx + 6, sy - 34); x.lineTo(sx + 8, sy - 2); x.closePath(); x.fill(); x.stroke();
     if (on) { const z = sy - 46 + Math.sin(t * 3) * 3; x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(sx, z, 0, sx, z, 16); g.addColorStop(0, '#ffffff'); g.addColorStop(.45, S[2]); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(sx - 18, z - 18, 36, 36); x.restore(); } x.globalAlpha = 1; }
   else if (o.k === 'ev') { const on = o.cd <= 0 && !FUN.ev; x.globalAlpha = on ? 1 : .5; x.font = '900 22px system-ui'; x.textAlign = 'center'; x.lineWidth = 4; x.strokeStyle = 'rgba(60,40,0,.8)'; const z = sy - 26 + Math.sin(t * 3) * 3; x.strokeText('★', sx, z); x.fillStyle = '#ffd166'; x.fillText('★', sx, z);
-    if (on && !ztFight()) /* r22: 싸움 중엔 '원 버티기' 글씨가 적·숫자 밑에 깔려 잘려 보임 → ★만 */ { x.font = '800 11px system-ui'; x.strokeText(FUN_EV[o.ty][0], sx, z - 18); x.fillStyle = '#fff'; x.fillText(FUN_EV[o.ty][0], sx, z - 18); } x.globalAlpha = 1; } }
+    if (on && !ztFight() && !G.drops.some(d => Math.hypot(d.x - o.x, d.y - o.y) < 4)) /* r22: 싸움 중엔 '원 버티기' 글씨가 적·숫자 밑에 깔려 잘려 보임 → ★만 · r26 스토어 04 '전리품 이름표 뒤에 잘린 H': 가까이 전리품이 떨어져 있으면 ★만, 주인공 몸과 겹쳐도 안 그림 */ { x.font = '800 11px system-ui'; const q = lblPut(sx, z - 18, x.measureText(FUN_EV[o.ty][0]).width / 2 + 2, 13, 1); if (q) { x.strokeText(FUN_EV[o.ty][0], q[0], q[1]); x.fillStyle = '#fff'; x.fillText(FUN_EV[o.ty][0], q[0], q[1]); } } x.globalAlpha = 1; } }
 // 화면 위 글: 연속 처치 · 놀이판 남은 시간 · 사당 힘
 function funHud(cw, ch) { if (!FUN || !funOn() || G.ci || G.cut && G.cut.t > .02) return; /* r17: 큰 띠가 떠 있는 동안은 쉼(한 번에 하나) */ const P = G.P, S = FUN.st, lines = [];
   if (S.n >= 3 && G.t - S.t < 2.5 && !annBusy()) lines.push([`${S.n}연속`, '#ffd166', 1 - (G.t - S.t) / 2.5]);
@@ -4728,7 +4728,8 @@ function tossNumBig(m, sx, sy, sc, n, pop) { const M = x.getTransform(), dp = la
   const T2 = (s, X, Y, f, lw, c) => { x.font = f; x.lineWidth = lw; x.strokeStyle = 'rgba(18,12,34,.92)'; x.strokeText(s, X, Y); x.fillStyle = c; x.fillText(s, X, Y); };
   x.globalAlpha = .45; x.fillStyle = '#120c22'; x.font = `900 ${F}px system-ui`; x.fillText(ns, X0 + 2, Y + 5); x.globalAlpha = 1; /* 그늘 */
   T2(ns, X0, Y, `900 ${F}px system-ui`, F * .17, col); T2('m', X0 + wn + 4, Y, `900 ${Math.round(F * .55)}px system-ui`, F * .12, col);
-  T2(sub, X0 + 2, Y - F * .86, `800 ${Math.round(F * .26)}px system-ui`, 4, '#cfe8ff'); x.restore(); }
+  T2(sub, X0 + 2, Y - F * .86, `800 ${Math.round(F * .26)}px system-ui`, 4, '#cfe8ff'); x.restore(); TVB = { n: G.drawN, r: [X0 - 8, Y - F * 1.2, W + 16, F * 1.45] }; /* r26: 작은 거리표가 피하도록 화면 칸을 적어 둠(4zw tossTag) */ }
+let TVB = null;
 /* r18 구름 물보라 고리: 떨어진 자리에서 구름 덩이들이 둥글게 퍼짐(아래 짙은 그늘 덩이 + 위 흰 덩이) */
 function tossCloudRing(T, L2, col) { const k = Math.min(1, T.st / L2), R = 36 + Math.sqrt(k) * 250, al = Math.max(0, 1 - k * 1.05), N = 20; if (al <= 0) return; x.save();
   for (let ps = 0; ps < 2; ps++) { x.fillStyle = ps ? '#ffffff' : 'rgba(110,140,185,.85)'; x.globalAlpha = al * (ps ? .95 : .7); for (let i = 0; i < N; i++) { const a = i / N * TAU + k * .4, r = (14 + (i * 7 % 3) * 6) * (1 + k * 1.3), px = T.px + Math.cos(a) * R, py = T.py + Math.sin(a) * R * .34; x.beginPath(); x.arc(px, py + (ps ? 0 : 5), r, 0, TAU); x.fill(); } }
@@ -4849,7 +4850,7 @@ function mobSil(im, key, cw, ch, fr, row, col) { const k = `${key}|${fr}|${row}|
 /* drawMob 안에서 몸 그림 바로 앞(같은 변환 아래). sc는 그림 배율, al은 몸 알파. 짙은 바깥 테(약 3px) + 정예면 안쪽에 정예 색 테(약 1.5px) */
 function eliteRim(m, im, c, fr, X, Y, sc, al) { if (!im || !(im.width || im.naturalWidth) || OPT.q === 'lo' && G.drawN % 2) return; const key = m.D.spr + (m.D.tint || ''), w = c[0] * sc, h = c[1] * sc, L = X - c[2] * sc, T = Y - c[3] * sc, M = x.getTransform(), o = 1 / ((Math.hypot(M.a, M.b) / lay.dpr) || 1); /* 화면 1px(빙글 도는 중에도: a만 보면 90°에서 0에 가까워 테가 커짐) */
   const sb = x.shadowBlur, sc0 = x.shadowColor, A = al == null ? 1 : al; x.shadowBlur = 0;
-  for (const [col, r, ga] of [['#120a1c', 3, .92], m.elite && m.E && !m.toss ? [m.E[1], 1.5, .95] : null].filter(Boolean)) { const s = mobSil(im, key, c[0], c[1], fr, m.dir, col); x.globalAlpha = ga * A; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; x.drawImage(s, L + Math.cos(a) * r * o, T + Math.sin(a) * r * o, w, h); } }
+  const el = m.elite && m.E && !m.toss; /* r26 '정예가 까만 실루엣': 정예는 짙은 테를 얇게(바깥 1px), 정예 빛깔 테를 굵게(2.6px) */ for (const [col, r, ga] of (el ? [['#120a1c', 3.8, .7], [m.E[1], 2.6, 1]] : [['#120a1c', 3, .92]])) { const s = mobSil(im, key, c[0], c[1], fr, m.dir, col); x.globalAlpha = ga * A; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; x.drawImage(s, L + Math.cos(a) * r * o, T + Math.sin(a) * r * o, w, h); } }
   x.globalAlpha = 1; x.shadowBlur = sb; x.shadowColor = sc0; }
 
 /* ---------- r17 전리품 6.5 → (12/7 sky-loot)
@@ -5379,16 +5380,27 @@ const MOBPAL = {
   rustfluff: ['#e0702a', .55, .1, 1, 1, 'cog'], boltpod: ['#6a92c8', .6, .3, 1, 1.05, 'cog'], rustcrow: ['#c87a3a', .35, .08, 1, 1, ''],
   saltfluff: ['#3ec6d2', .7, .18, 1.12, .9, 'salt'], barnpod: ['#ff7a62', .7, .38, 1.06, .96, 'barn'], gull: ['#ffffff', 0, .12, 1, 1, ''], sailray: ['#4a9ad8', .35, .06, 1, 1, ''],
   mossfluff: ['#62c84a', .55, .12, 1, 1, 'mush'], thornpod: ['#a86ae0', .6, .3, 1, 1.05, ''], mothbird: ['#e0b0ff', .35, .1, 1, 1, ''], rootling: ['#9a6a3a', .35, .05, 1, 1, ''],
-  stormfluff: ['#6a6af8', .62, .14, 1, 1.02, 'spark'], sparkpod: ['#f8d838', .65, .36, 1, 1, 'spark'], stormbird: ['#8a9aff', .4, .1, 1, 1, ''],
+  stormfluff: ['#6a6af8', .62, .14, 1, 1.02, 'spark'], sparkpod: ['#f8d838', .65, .36, 1, 1, 'spark'], stormbird: ['#8a9aff', .4, .1, 1, 1, ''], stormling: ['#7a8aff', .5, .1, 1, 1, ''],
   dustfluff: ['#e6a03c', .55, .08, 1.04, .97, 'horn'], stonepod: ['#d07a8a', .6, .3, 1, 1, 'horn'], ashbird: ['#c8a0a0', .3, .06, 1, 1, ''],
   galefluff: ['#5ad2ff', .72, .12, .92, 1.1, 'gale'], galepod: ['#3ee0b0', .7, .4, .94, 1.08, 'gale'], galebird: ['#7ac8ff', .55, .22, 1, 1, ''], galeling: ['#9ad8ff', .35, .1, 1, 1, '']
 };
 const MPAL = {}, MBOX = {};
-function mobIm(D) { if (D.tint) return tintedIm(D.spr, D.tint); const P = MOBPAL[D.spr], im = IM[D.spr]; if (!P || !im || !(im.naturalWidth || im.width)) return im; if (MPAL[D.spr]) return MPAL[D.spr];
+/* r26 '정예가 까만 덩어리'(PC 평가): 그림 원본이 거의 회색·어두움(번개 덩이 평균 밝기 71, 재새 43, 번개새 42 / 255) — 'color' 칠은 밝기를 그대로 두어
+   어두운 몸은 여전히 검었음. 몸 평균 밝기를 한 번 재어 어두우면 제 몸을 제 위에 'screen'으로 겹쳐(1~3번) 평균 104(보스·둥지지기 72)까지 들어 올림 — 윤곽·무늬 대비는 그대로.
+   역할 빛깔(D.tint: 쏘개·부푼·던지개)도 같은 밝힌 몸 위에 얹음. 번개 덩이(stormling)는 빛깔 표에 없어서 넣음. */
+const MLUM = {};
+function mobLum(im) { try { const w = 120, h = Math.max(1, Math.round(120 * (im.naturalHeight || im.height) / (im.naturalWidth || im.width))), cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h).data; let s = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { s += d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114; n++; } return n ? s / n : 128; } catch (e) { return 128; } }
+function mobIm(D) { const im = IM[D.spr]; if (!im || !(im.naturalWidth || im.width)) return im; return mobPaint(im, D, MPAL, D.spr); }
+/* im에 장 빛깔(MOBPAL) · 어두운 몸 밝히기 · 역할 빛깔(D.tint)을 입힌 캔버스. 날아가는 적 고해상도 그림(4zs-toss3 thiImg)도 같은 칠 */
+function mobPaint(im, D, C, lk0) { const key = D.spr + '|' + (D.tint || ''); if (C[key]) return C[key]; const P = MOBPAL[D.spr];
   try { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); g.drawImage(im, 0, 0);
-    if (P[1]) { g.globalCompositeOperation = 'color'; g.globalAlpha = P[1]; g.fillStyle = P[0]; g.fillRect(0, 0, w, h); }
-    if (P[2]) { g.globalCompositeOperation = 'screen'; g.globalAlpha = P[2]; g.fillStyle = P[0]; g.fillRect(0, 0, w, h); }
-    g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(im, 0, 0); return MPAL[D.spr] = cv; } catch (e) { return MPAL[D.spr] = im; } }
+    if (P && P[1]) { g.globalCompositeOperation = 'color'; g.globalAlpha = P[1]; g.fillStyle = P[0]; g.fillRect(0, 0, w, h); }
+    let L = MLUM[lk0] != null ? MLUM[lk0] : (MLUM[lk0] = mobLum(im)); const tg = D.boss || D.mini ? 72 : 104; /* 보스·둥지지기는 짙은 맛을 조금 남김 */
+    for (let k = 0; k < 3 && L < tg - 4; k++) { const v = L / 255, L2 = 255 * (1 - (1 - v) * (1 - v)), al = Math.min(1, (tg - L) / (L2 - L)); g.globalCompositeOperation = 'screen'; g.globalAlpha = al; g.drawImage(cv, 0, 0); L += (L2 - L) * al; } /* 제 몸을 제 위에 screen: 어두운 곳만 밝아지고 검은 윤곽·무늬 대비는 남음(흰 칠을 얹으면 흐린 유령이 됨) */
+    if (P && P[2]) { g.globalCompositeOperation = 'screen'; g.globalAlpha = P[2]; g.fillStyle = P[0]; g.fillRect(0, 0, w, h); }
+    if (D.tint) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .38; g.fillStyle = D.tint; g.fillRect(0, 0, w, h); }
+    g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(im, 0, 0); return C[key] = cv; } catch (e) { return C[key] = im; } }
 const mobShape = D => { const P = !D.boss && !D.mini && MOBPAL[D.spr]; return P ? [P[3], P[4]] : [1, 1]; };
 /* 그림 칸 첫 장면에서 실제 몸이 차지하는 칸(위 끝·왼쪽·오른쪽, 칸 기준 px) — 장식을 머리 위에 붙이려고 한 번 잼 */
 function mobBox(spr, c) { if (MBOX[spr]) return MBOX[spr]; const im = IM[spr]; if (!im || !(im.naturalWidth || im.width)) return null;
@@ -5611,6 +5623,8 @@ function shotMode(on) { SHOT = on ? 1 : 0; ov.classList.toggle('skshot', !!SHOT)
 { const f = tutDraw; tutDraw = function () { if (SHOT) return; return f.apply(this, arguments); }; }
 { const f = tchDraw; tchDraw = function () { if (SHOT) return; return f.apply(this, arguments); }; }
 { const f = tdrHint; tdrHint = function () { if (SHOT) return ''; return f.apply(this, arguments); }; }
+/* r26 스토어 03 '보스 위에 흐린 「바람 엮기!」 안내 상자': 사진 모드에선 새 알림(안내·적 설명·도움말)을 아예 안 띄움 */
+{ const f = say; say = function () { if (SHOT) return; return f.apply(this, arguments); }; }
 { const f = fbNudge; fbNudge = function () { if (SHOT) return; return f.apply(this, arguments); }; }
 { const f = css; css = function () { const r = f.apply(this, arguments); const st = document.createElement('style'); st.textContent = '.sk-ov.skshot .sk-fbchip{display:none!important}'; document.head.appendChild(st); return r; }; }
 /* 순위 참가 권유 알약이 창이 열린 채로 생기면 창 위에 겹쳐 보였음(chipHide는 창 열 때만 부름) → 만들자마자 한 번 더 */
@@ -5638,8 +5652,7 @@ const THI = { im: {}, ld: {}, tint: {}, sil: new Map(), cur: null, seen: new Set
 const THI_K = new Set(['fluff', 'seed', 'keeper', 'mudfluff', 'bogpod', 'rustfluff', 'boltpod', 'scarecrow', 'cogkeeper', 'saltfluff', 'barnpod', 'crab', 'shellsnail', 'barnkeeper', 'mossfluff', 'thornpod', 'rootling', 'rootkeeper', 'stormfluff', 'sparkpod', 'stormling', 'stormkeeper', 'dustfluff', 'stonepod', 'stoneguard', 'stonekeeper', 'galefluff', 'galepod', 'galeling', 'galekeeper']);
 const THI_LO = [9, 7, 10], THI_ROW = [0, 0, 0, 1, 1, 1, 1, 0]; /* hi 칸 0·1·2 = 보통 그림 9(맞음)·7(휘두름)·10(쓰러짐) · 방향 0~7 → hi 줄(오른쪽 아래 / 왼쪽 아래) */
 function thiLoad(spr) { if (!THI_K.has(spr) || THI.ld[spr]) return; THI.ld[spr] = 1; const im = new Image(); im.onload = () => { THI.im[spr] = im; }; im.onerror = () => { setTimeout(() => { THI.ld[spr] = 0; }, 8000); }; im.src = IMG + 'hi/' + spr + '.webp?v=d3124499'; }
-function thiImg(D) { const im = THI.im[D.spr]; if (!im) return null; if (!D.tint) return im; const k = D.spr + D.tint; if (THI.tint[k]) return THI.tint[k];
-  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = .38; g.fillStyle = D.tint; g.fillRect(0, 0, c.width, c.height); return THI.tint[k] = c; } /* tintedIm(4k-foes)과 같은 물들이기 */
+function thiImg(D) { const im = THI.im[D.spr]; if (!im) return null; return mobPaint(im, D, THI.tint, 'hi|' + D.spr); } /* r26: 땅 위 적과 같은 칠(장 빛깔·밝히기·역할 빛깔, 4zs-clear.js mobPaint) — 예전엔 회색 원본이라 날아가는 적이 검게 보였음 */
 const t3sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /* 큰 장면에서 버둥: 떠 있는 동안 세 그림을 번갈아(게임 시간: 느린 장면에선 같이 느리게) */
 const t3Flail = m => m.mo && m.at > .18 && m.at < TOSS_LIFE - .3 ? Math.floor(m.at * 9) % 3 : 0;
@@ -5822,7 +5835,7 @@ const ZU = { am: 1, np: [], fn: -1, old: null, many: false };
 /* 역할 이름판: 바닥 차례에서는 건너뛰고 적을 다 그린 뒤 그림 */
 { const f = roleGround; roleGround = function (top) { if (!top) return; return f.apply(this, arguments); };
   ZU.role = f; }
-function zuRoles(LBR) { if (TOSS.hud) return; ZU.role(); x.font = '800 10px system-ui'; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y); LBR.push([sx, sy + 14.5, x.measureText(ROLE[m.role][0]).width / 2 + 6, 15]); } }
+function zuRoles(LBR) { if (TOSS.hud) return; ZU.role(); const k = r26RoleK(); x.font = `800 ${10 * k}px system-ui`; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y); LBR.push([sx, sy + 8 + 6.5 * k, x.measureText(ROLE[m.role][0]).width / 2 + 6 * k, 15 * k]); } }
 { const f = lootCards; lootCards = function (LBR) { if (G.lootC && G.lootC.length && ztFight()) { for (const d of G.lootC) d.rvX = 0; G.lootC = []; } /* 싸움 중엔 이름 카드 대신 알약 */
     const r = f.apply(this, arguments); if (LBR) { zuRoles(LBR); for (const q of ZU.np) LBR.push(q); } ZU.np.length = 0; return r; }; }
 /* ---------- 2) 알림 ---------- */
@@ -5975,7 +5988,7 @@ function keycap(X, Y, t, s, hot) { x.save(); x.font = `800 ${Math.round(8.5 * s)
   x.fillStyle = hot ? 'rgba(255,209,102,.95)' : 'rgba(24,17,10,.92)'; rr(X, Y, w, h, 3 * s); x.fill(); x.strokeStyle = hot ? '#3a2410' : 'rgba(232,196,128,.85)'; x.lineWidth = Math.max(1, s * .7); x.stroke();
   x.fillStyle = hot ? '#3a2410' : '#ffe6a8'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, X + w / 2, Y + h / 2 + .5); x.restore(); return w; }
 function pcSlot(k, X, Y, z, key, n, s) { const P = G.P; rpgPlate(X - 2, Y - 2, z + 4, z + 4, z * .2, 0);
-  const ic = k === 'dodge' ? ICM.sail : ICM[k]; if (ic) x.drawImage(IM.icons, ...ic, X + z * .16, Y + z * .14, z * .68, z * .68);
+  const ic = ICM[k]; if (k === 'dodge') r27DodgeDraw(X, Y, z); /* r27 'Space 칸이 임시 깃발': 기술 칸 같은 코드 그림(4zz2-r27.js) */ else if (ic) x.drawImage(IM.icons, ...ic, X + z * .16, Y + z * .14, z * .68, z * .68);
   if (k === 'dodge' && P.dcd > 0) { x.fillStyle = 'rgba(0,0,0,.55)'; rr(X, Y + z * (1 - P.dcd / P.sail[1]), z, z * P.dcd / P.sail[1], z * .18); x.fill(); }
   if (n != null) { x.font = `800 ${Math.round(11 * s)}px system-ui`; x.textAlign = 'right'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.75)'; x.lineWidth = 3; x.strokeText(n, X + z - 4 * s, Y + z - 5 * s); x.fillStyle = n ? '#fff' : '#ff8a6a'; x.fillText(n, X + z - 4 * s, Y + z - 5 * s); if (!n) { x.fillStyle = 'rgba(0,0,0,.4)'; rr(X, Y, z, z, z * .18); x.fill(); } }
   keycap(X - 3 * s, Y - 4 * s, key, s); BTN.push({ k, x: X, y: Y, w: z, h: z }); }
@@ -6009,12 +6022,12 @@ function npFit(cx, y, hw, h) { const T = x.getTransform(), d = lay.dpr, a = Math
   const B = ZV.bar; if (B && !TOUCH.on && sy + dy > B.top - 4 && R + dx > B.L - 90 * a && L + dx < B.R + 90 * a) dy = B.top - 4 - sy; /* 기술 줄·그릇 뒤로 숨지 않게 위로 */
   return [cx + dx / a, y + dy / a]; }
 /* 역할 이름판(4zu-fight.js zuRoles가 적을 다 그린 뒤 ZU.role()로 그림)을 화면 안으로 */
-ZU.role = function () { x.save(); x.font = '800 10px system-ui'; x.textAlign = 'center';
-  for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), R = ROLE[m.role], w = x.measureText(R[0]).width + 8, q = lblPut(sx, sy + 21, w / 2, 13, 1); /* r25a: 주인공 몸·다른 이름판과 겹치면 안 그림(4zy-r25.js) */ if (!q) continue; const [qx, qy] = q;
-    x.globalAlpha = .9; x.fillStyle = 'rgba(20,16,24,.75)'; x.fillRect(qx - w / 2, qy - 13, w, 13); x.fillStyle = R[1]; x.fillText(R[0], qx, qy - 3); } x.globalAlpha = 1; x.restore(); };
+ZU.role = function () { x.save(); const k = r26RoleK(); /* r26: PC는 1080p 16px↑(4zz-r26.js) */ x.font = `800 ${10 * k}px system-ui`; x.textAlign = 'center';
+  for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), R = ROLE[m.role], w = x.measureText(R[0]).width + 8 * k, q = lblPut(sx, sy + 8 + 13 * k, w / 2, 13 * k, 1); /* r25a: 주인공 몸·다른 이름판과 겹치면 안 그림(4zy-r25.js) */ if (!q) continue; const [qx, qy] = q;
+    x.globalAlpha = .9; x.fillStyle = 'rgba(20,16,24,.75)'; x.fillRect(qx - w / 2, qy - 13 * k, w, 13 * k); x.fillStyle = R[1]; x.fillText(R[0], qx, qy - 3 * k); } x.globalAlpha = 1; x.restore(); };
 /* '전리품 +N' 알약이 역할 이름판과 겹치면 주인공 둘레 다른 자리로 */
 { const f = ztChip; ztChip = function () { const C = ZT.chip; if (C && G && G.P) { const a = C[0], hx = a.sx - 34, hy = a.ty - 10, R = [];
-      x.save(); x.font = '800 10px system-ui'; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), w = x.measureText(ROLE[m.role][0]).width + 8; R.push([sx - w / 2 - 2, sy + 6, w + 4, 17]); } x.restore();
+      x.save(); const k = r26RoleK(); x.font = `800 ${10 * k}px system-ui`; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), w = x.measureText(ROLE[m.role][0]).width + 8 * k; R.push([sx - w / 2 - 2, sy + 6, w + 4, 4 + 13 * k]); } x.restore();
       const hit = (X, Y) => R.some(r => X - a.w / 2 < r[0] + r[2] && X + a.w / 2 > r[0] && Y < r[1] + r[3] && Y + a.hh > r[1]);
       if (R.length && hit(a.sx, a.ty)) { for (const [X, Y] of [[hx - 34, hy + 10], [hx, hy + 24], [hx + 40, hy - 4], [hx - 40, hy - 4], [hx, hy + 40], [hx + 56, hy + 22], [hx - 56, hy + 22]]) if (!hit(X, Y)) { a.sx = X; a.ty = Y; break; } } }
     return f.apply(this, arguments); }; }
@@ -6127,7 +6140,9 @@ function fkcMany() { let n = 0; for (const m of G.mobs) if (m.toss && m.at < TOS
 function tossTag(m, sx, sy, sc, Z) { if (m === TOSS.cam || !m.toss || !m.tossD || (typeof PCARD !== 'undefined' && (PCARD.now || PCARD.want && PCARD.want.m && PCARD.want.m.at >= .85)) /* 엽서로 찍힐 프레임 즈음엔 안 그림 */ || m.at > TOSS_LIFE - .3 || !fkcMany()) return;
   const q = Math.min(1, m.at / .9), n = Math.round(m.tossD * (1 - (1 - q) ** 3)), s = `${n}m`, fs = 17 / Z;
   x.save(); x.globalAlpha = Math.min(1, (TOSS_LIFE - .3 - m.at) / .25); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = `900 ${fs}px system-ui`;
-  const ty = sy - 44 * sc - 6 / Z; { const M = x.getTransform(), dp = lay.dpr || 1, X = (M.a * sx + M.c * ty + M.e) / dp, Y = (M.b * sx + M.d * ty + M.f) / dp; if (X > lay.cw - 280 && Y < 280 || Y < 70 || X < 20 || X > lay.cw - 20) { x.restore(); return; } } /* 위 메뉴·작은 지도와 겹치면 안 그림 */ /* 몸 그림보다 먼저 그려지니 몸 위로 넉넉히 */ x.lineWidth = 5 / Z; x.strokeStyle = 'rgba(25,18,40,.9)'; x.strokeText(s, sx, ty); x.fillStyle = m.tossD >= 140 ? '#ffd166' : m.tossD >= 80 ? '#bfe8ff' : '#ffffff'; x.fillText(s, sx, ty); x.restore(); }
+  let ty = sy - 44 * sc - 6 / Z; { const M = x.getTransform(), dp = lay.dpr || 1, X = (M.a * sx + M.c * ty + M.e) / dp; let Y = (M.b * sx + M.d * ty + M.f) / dp;
+    { const B = TVB && TVB.n === G.drawN && TVB.r, Zs = Math.hypot(M.a, M.b) / dp || 1, hw = x.measureText(s).width * Zs / 2 + 6, hh = fs * Zs * .6 + 4; if (B && X + hw > B[0] && X - hw < B[0] + B[2] && Y + hh > B[1] && Y - hh < B[1] + B[3]) { const Y2 = B[1] - hh - 2; ty += (Y2 - Y) / Zs; Y = Y2; } } /* r26 스토어 05 '172m 거리표가 큰 거리 숫자(섬 밖으로 날리기)에 겹침' → 큰 숫자 칸 위로 비킴(위가 막히면 아래 조건에서 안 그림) */
+    if (X > lay.cw - 280 && Y < 280 || Y < 70 || X < 20 || X > lay.cw - 20) { x.restore(); return; } } /* 위 메뉴·작은 지도와 겹치면 안 그림 */ /* 몸 그림보다 먼저 그려지니 몸 위로 넉넉히 */ x.lineWidth = 5 / Z; x.strokeStyle = 'rgba(25,18,40,.9)'; x.strokeText(s, sx, ty); x.fillStyle = m.tossD >= 140 ? '#ffd166' : m.tossD >= 80 ? '#bfe8ff' : '#ffffff'; x.fillText(s, sx, ty); x.restore(); }
 
 /* r24 보스 모습(PC 평가 '하늬가 얼굴 없는 파란 옷 덩어리, 보통 적과 다를 게 없다'): 새 그림 없이 코드로
    - 모든 장 보스: 발밑 기운(보스 색 둥근 빛 + 도는 점선 고리) — 보통 적의 옅은 발밑 고리와 바로 구분되게
@@ -6188,6 +6203,7 @@ function tossOnHero(m, hx, hy) { const c = MC[m.D.spr]; if (!c || window.__tvOff
 const TVQ = [];
 function tvFlush() { const R = []; for (const e of TVQ) { const a = e[2]; if (!a || a[0] === TOSS.cam || !a[0].tossD) continue; const Z = a[4] || 1, w = 26 / Z, h = 19 / Z; let ty = a[2] - 44 * a[3]; /* 작은 거리표끼리 겹치면 위로 비켜 쌓기 */
     for (let k = 0; k < 6 && R.some(r => Math.abs(r[0] - a[1]) < w + r[2] && Math.abs(r[1] - ty) < h); k++) ty -= h; a[2] = ty + 44 * a[3]; R.push([a[1], ty, w]); }
+  TVQ.sort((p, q) => (p[2] ? 1 : 0) - (q[2] ? 1 : 0)); /* r26: 큰 숫자를 먼저 그려 칸을 적고(TVB) 작은 거리표가 피함 */
   for (const [T, f] of TVQ.splice(0)) { x.save(); x.setTransform(T); try { f(); } finally { x.restore(); } } x.globalAlpha = 1; }
 { for (const k of ['tossTag', 'tossNumBig']) { const f = k === 'tossTag' ? tossTag : tossNumBig, g = function () { const a = arguments, t = this; if (TVQ.length < 64) TVQ.push([x.getTransform(), () => f.apply(t, a), k === 'tossTag' ? a : null]); };
     if (k === 'tossTag') tossTag = g; else tossNumBig = g; } }
@@ -6273,7 +6289,7 @@ const r25Hud = (X, Y, W, H) => { if (W > 0 && H > 0) R25.hudN.push([X, Y, W, H])
 function r25NpQ(m, s, cx, y) { r25Frame(); const T = x.getTransform(), d = lay.dpr, a = Math.hypot(T.a, T.b) / d || 1; R25.np.push({ m, s, c: m.E[1], X: (T.a * cx + T.c * y + T.e) / d, Y: (T.b * cx + T.d * y + T.f) / d, a: Math.max(1, a), dd: hyp(m.x - G.P.x, m.y - G.P.y) }); }
 function r25NpFlush() { r25Frame(); const Q = R25.np; if (!Q.length || PANEL) { Q.length = 0; return; } Q.sort((p, q) => p.dd - q.dd); const cap = R25.crowd >= 6 ? 2 : 4; let n = 0;
   x.save(); x.setTransform(lay.dpr, 0, 0, lay.dpr, 0, 0); x.textAlign = 'center'; x.lineJoin = 'round';
-  for (const e of Q) { if (n >= cap) break; if (e.X < 0 || e.X > lay.cw || e.Y < 10 || e.Y > lay.ch) continue; /* 몸이 화면 밖이면 구석에 끌어다 붙이지 않음 */ const fs = Math.min(15, 9 * e.a); x.font = `700 ${fs}px system-ui`; const w = x.measureText(e.s).width + 6, cw = lay.cw, X = clamp(e.X, w / 2 + 6, cw - w / 2 - 6), Y = r25Place(X, e.Y, w, fs * 1.25);
+  for (const e of Q) { if (n >= cap) break; if (e.X < 0 || e.X > lay.cw || e.Y < 10 || e.Y > lay.ch) continue; /* 몸이 화면 밖이면 구석에 끌어다 붙이지 않음 */ const fs = Math.max(Math.min(15, 9 * e.a), r26NpPx()); /* r26: PC는 HUD 배율로 1080p 16px↑ */ x.font = `700 ${fs}px system-ui`; const w = x.measureText(e.s).width + 6, cw = lay.cw, X = clamp(e.X, w / 2 + 6, cw - w / 2 - 6), Y = r25Place(X, e.Y, w, fs * 1.25);
     if (Y == null) continue; n++; x.fillStyle = 'rgba(20,14,10,.62)'; rr(X - w / 2, Y - fs * 1.05, w, fs * 1.3, fs * .4); x.fill(); x.fillStyle = e.c; x.fillText(e.s, X, Y); }
   x.restore(); Q.length = 0; }
 /* 적 발밑 그림자: 짙은 남보라(풀밭·돌바닥 어디서나 몸이 땅에서 떨어져 보이게), PC 무리 속 주인공 고리가 더 밝아 보이게 */
@@ -6398,6 +6414,81 @@ function tqNew(P, it) { const have = new Set(); for (const s in P.eq) for (const
     return h.includes('<div class="rs">') ? h.replace('<div class="rs">', '<div class="rs">' + row) : h.replace(/<p class="m" style="margin:4px 2px">[^<]*<\/p>/, `<div class="rs">${row}</div>`); }; }
 { const f = lootPillar; lootPillar = function (d, it, sx, sy, col) { return f.call(this, d, it, sx, sy, tqName(it) ? TQBEAM : col); }; }
 if (DEBUG) window.__tq = { uniq: tqUniq, roll: tqRoll, val: tqVal, mk: (b, r, l) => makeItem(b, r, l), G: TQG, onToss: (m, d) => { TOSS.hud = TOSS.hud || { s: "", sub: "" }; tbOnToss(m, d); }, calc: P => calc(P), rd: (m, k) => rollDmg(G.P, m, k || 1), drop: (l, f) => rollDrop(l, f, G.P.cls), uq: (l) => rollUniq(l, G.P.cls), walk: (x2, y2) => walk(G.Wd, x2, y2), voidAt: (x2, y2) => tossVoid(x2, y2) };
+
+/* ---------- r26 (PC 블라인드 평가 r25: '적 이름판 1080p에서 약 12px' · '정예가 까만 실루엣') ----------
+   1) 정예 이름판·역할 이름판 글씨: PC는 화면 HUD 배율(hudK × 설정 글자 크기)을 따라 1920×1080·글자 100%에서 16px(125%면 20px). 휴대폰은 그대로.
+      r26NpPx() = PC 화면 글씨 px(휴대폰은 0), r26RoleK() = 지금 그리기 변환에서 역할 이름판 10px 바탕에 곱할 배율.
+   2) 정예 표: 체력 막대 왼쪽에 정예 빛깔 작은 왕관(eliteCrown). 몸 밝히기는 4zs-clear.js mobIm, 정예 빛깔 테는 4zq-hero.js eliteRim. */
+function r26NpPx() { return TOUCH.on ? 0 : 10.7 * hudK(lay.cw, lay.ch) * optUi(); }
+function r26RoleK() { if (TOUCH.on) return 1; const T = x.getTransform(), a = Math.hypot(T.a, T.b) / lay.dpr || 1; return Math.max(1, r26NpPx() / (10 * a)); }
+/* (X, Y) = 체력 막대 왼쪽 끝·가운데(그리기 좌표), col = 정예 빛깔 */
+function eliteCrown(X, Y, col) { const k = TOUCH.on ? 1 : Math.min(1.5, r26RoleK()), s = 4.6 * k, cx = X - s * 1.25, cy = Y; x.save(); x.lineJoin = 'round'; x.beginPath();
+  x.moveTo(cx - s, cy + s * .7); x.lineTo(cx - s, cy - s * .55); x.lineTo(cx - s * .45, cy - s * .05); x.lineTo(cx, cy - s * .9); x.lineTo(cx + s * .45, cy - s * .05); x.lineTo(cx + s, cy - s * .55); x.lineTo(cx + s, cy + s * .7); x.closePath();
+  x.fillStyle = col; x.strokeStyle = 'rgba(20,14,10,.9)'; x.lineWidth = 1.6 * k; x.stroke(); x.fill(); x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.arc(cx, cy + s * .2, s * .22, 0, TAU); x.fill(); x.restore(); }
+
+/* ---------- r27 (PC 블라인드 평가 r26: '큰 싸움이 덩어리 · 숫자와 실루엣이 주인공을 덮음' · '창 뒤로 잘린 보스 띠·바람 폭주' · 'Space 칸 임시 깃발') ----------
+   1) 붐비는 싸움(주인공 6칸 안 살아 있는 적 6마리↑, 4마리↓면 풀림 — r27Dense):
+      - 피해 숫자: 같은 적에게 0.6초 안에 들어간 피해는 한 숫자로 더하고, 치명타 아닌 작은 피해(lo)는 새로 안 띄움, 화면 피해 숫자는 3개까지(치명·큰 것 먼저), 글씨 0.85배.
+      - 보통 적(정예·보스·둥지지기·큰 적·역할 적 아님)은 채도·밝기를 낮춘 그림(r27DimIm) → 정예·보스·주인공이 먼저 읽힘. 알파는 그대로(흐린 유령 금지).
+      - 주인공 잔상(ghost 효과)은 안 그림.
+   2) 가리는 소품(4zv-melee.js mzProp): 흰·짙은 두 겹 테 → 얇은 짙은 테 하나. 붐비는 싸움에서는 주인공을 가릴 때만(싸우는 적을 가리는 소품은 그대로).
+      주인공은 무적·구르기 중에도 반투명으로 안 그림(5-draw.js drawHero) — 반투명 몸 뒤로 직업 색 테가 비쳐 '초록 유령 실루엣'이 됐음.
+   3) 창(.sk-pn)이 열려 있으면 위 가운데 띠(보스 생명·적 깃발·알림)·큰 글씨 띠(G.cut)·연속/바람 폭주 글씨를 안 그림(창 뒤에 반쯤 잘려 보였음). 휴대폰·PC 같음.
+   4) Space(구르기 — 돛으로 미끄러지기, 4-play.js doDodge) 칸: 임시 돛 그림 대신 코드로 그린 기술 그림 같은 둥근 네모(하늘빛 바탕·바람 줄·부푼 돛·구름·꼭대기 깃). PC 칸·휴대폰 둥근 단추 둘 다. */
+const R27 = { dense: 0, n: 0, dn: -1, off: 0, dim: 0, dimC: new WeakMap(), dic: null };
+function r27Dense() { if (R27.off || !G || !G.P || !G.mobs) return 0; if (R27.dn === G.drawN) return R27.dense; R27.dn = G.drawN; const P = G.P; let n = 0;
+  for (const m of G.mobs) if (!m.dead && !m.toss && !m.fl && hyp(m.x - P.x, m.y - P.y) < 6) n++;
+  R27.n = n; R27.dense = R27.dense ? (n > 4 ? 1 : 0) : (n >= 6 ? 1 : 0); return R27.dense; }
+/* ---- 1) 피해 숫자 ---- */
+{ const f = dmgNum; dmgNum = function (m, dmg, crit, o) { o = o || {}; if (!r27Dense()) return f.call(this, m, dmg, crit, o);
+    const q = G.txt.find(t => t.dm === m.id && t.t < .6 && !t.gone); if (q) q.lh = G.t; /* 같은 적 0.6초 안이면 한 숫자로 더함 */
+    else if (!crit && mzDmgK(dmg, o.tick).lo) return; /* 작은 피해는 새로 안 띄움 */
+    f.call(this, m, dmg, crit, o);
+    const N = G.txt.filter(t => t.dm != null); if (N.length > 3) { N.sort((a, b) => ((b.big ? 1 : 0) - (a.big ? 1 : 0)) || (b.dn - a.dn)); for (const t of N.slice(3)) { const i = G.txt.indexOf(t); if (i >= 0) G.txt.splice(i, 1); } } }; }
+{ const f = mzFont; mzFont = function (t) { const s = f.apply(this, arguments); return R27.dense && t && t.dm != null ? s.replace(/(\d+)px/, (a, n) => Math.round(n * .85) + 'px') : s; }; }
+/* ---- 1) 보통 적 옅은 빛깔 ---- */
+function r27Minor(m) { const D = m.D; return !m.elite && !D.boss && !D.mini && !D.big && !m.role && !m.toss && !m.dead; }
+function r27DimIm(im) { if (!im || !(im.naturalWidth || im.width)) return im; let c = R27.dimC.get(im); if (c) return c;
+  try { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height; c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+    if ('filter' in g) { g.filter = 'saturate(.5) brightness(.85)'; g.drawImage(im, 0, 0); g.filter = 'none'; }
+    else { g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(70,68,80,.3)'; g.fillRect(0, 0, w, h); } } catch (e) { c = im; }
+  R27.dimC.set(im, c); return c; }
+{ const f = drawMob; drawMob = function (m) { R27.dim = !TOSS.hud && r27Dense() && r27Minor(m) ? 1 : 0; try { return f.apply(this, arguments); } finally { R27.dim = 0; } }; }
+{ const f = mobIm; mobIm = function () { const im = f.apply(this, arguments); return R27.dim ? r27DimIm(im) : im; }; }
+/* ---- 1) 주인공 잔상 ---- */
+{ const f = drawClsFx; drawClsFx = function (q) { if (q && q.k === 'ghost' && r27Dense()) return 1; return f.apply(this, arguments); }; }
+/* ---- 2) 가리는 소품: 얇은 짙은 테 하나 ---- */
+mzRing = function (im, sx, sy, sw, sh) { const k = `r27|${im.src || im.width + 'x' + im.height}|${sx}|${sy}|${sw}|${sh}`; let c = MZ.ring.get(k); if (c) return c; if (MZ.ring.size > 40) MZ.ring.clear();
+  const p = 8, W = sw + p * 2, H = sh + p * 2, s = document.createElement('canvas'); s.width = W; s.height = H; const g0 = s.getContext('2d'); g0.drawImage(im, sx, sy, sw, sh, p, p, sw, sh); g0.globalCompositeOperation = 'source-in'; g0.fillStyle = '#1c120c'; g0.fillRect(0, 0, W, H);
+  c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.drawImage(s, Math.cos(a) * 2.5, Math.sin(a) * 2.5); }
+  g.globalCompositeOperation = 'destination-out'; g.drawImage(im, sx, sy, sw, sh, p, p, sw, sh); MZ.ring.set(k, c); return c; };
+{ const f = propFade; propFade = function () { const r = f.apply(this, arguments); return r > .5 && r < 1 && r27Dense() ? 1 : r; }; } /* .55 = 싸우는 적을 가림(주인공은 .38) */
+/* ---- 3) 창이 열려 있음 ---- */
+function r27Up() { try { return !!(panel && !panel.hidden); } catch (e) { return false; } }
+{ const f = funHud; funHud = function () { if (r27Up()) return; return f.apply(this, arguments); }; }
+/* ---- 4) Space 칸 그림 ---- */
+function r27DodgeIc() { if (R27.dic) return R27.dic; const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.lineCap = 'round'; g.lineJoin = 'round';
+  const sk = g.createLinearGradient(0, 0, S * .35, S); sk.addColorStop(0, '#e4f5ff'); sk.addColorStop(.5, '#86c8f0'); sk.addColorStop(1, '#2c6aa6'); g.fillStyle = sk; g.fillRect(0, 0, S, S);
+  { const sun = g.createRadialGradient(104, 22, 2, 104, 22, 40); sun.addColorStop(0, 'rgba(255,246,200,.95)'); sun.addColorStop(1, 'rgba(255,246,200,0)'); g.fillStyle = sun; g.fillRect(0, 0, S, S); }
+  for (const [cx, cy, r, a] of [[14, 112, 22, .9], [42, 120, 22, .95], [74, 116, 26, .95], [106, 122, 22, .9], [128, 108, 18, .85]]) { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); }
+  g.fillStyle = 'rgba(150,190,225,.55)'; for (const [cx, cy, r] of [[30, 126, 16], [64, 128, 18], [96, 130, 16]]) { g.beginPath(); g.arc(cx, cy, r, 0, TAU); g.fill(); }
+  /* 바람 줄(뒤에서 앞으로) */ g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 5; for (const [y, x0, x1] of [[34, 6, 38], [58, 2, 30], [82, 8, 34]]) { g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo((x0 + x1) / 2, y - 7, x1, y - 2); g.stroke(); }
+  g.save(); g.translate(62, 66); g.scale(.86, .86); g.rotate(-.16);
+  g.strokeStyle = '#2a1a0c'; g.lineWidth = 9; g.beginPath(); g.moveTo(-6, -48); g.lineTo(-6, 46); g.stroke(); g.strokeStyle = '#8a5a2c'; g.lineWidth = 5; g.stroke(); /* 돛대 */
+  g.strokeStyle = '#2a1a0c'; g.lineWidth = 8; g.beginPath(); g.moveTo(-10, 38); g.lineTo(34, 38); g.stroke(); g.strokeStyle = '#8a5a2c'; g.lineWidth = 4; g.stroke(); /* 아래 활대 */
+  const sl = g.createLinearGradient(-4, -40, 40, 30); sl.addColorStop(0, '#fffbea'); sl.addColorStop(.6, '#f6e2b0'); sl.addColorStop(1, '#d9b46e');
+  g.beginPath(); g.moveTo(-2, -42); g.quadraticCurveTo(50, -14, 32, 34); g.lineTo(-2, 34); g.closePath(); g.fillStyle = sl; g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 4.5; g.stroke(); /* 부푼 돛 */
+  g.strokeStyle = 'rgba(150,100,40,.55)'; g.lineWidth = 2; for (const k of [.35, .68]) { g.beginPath(); g.moveTo(-2, -42 + 76 * k); g.quadraticCurveTo(30, -26 + 66 * k, 30 + 6 * (1 - k), -6 + 40 * k); g.stroke(); }
+  g.fillStyle = '#ff8a5a'; g.strokeStyle = '#3a2410'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-6, -50); g.lineTo(14, -44); g.lineTo(-6, -38); g.closePath(); g.fill(); g.stroke(); /* 꼭대기 깃 */
+  g.restore();
+  { const v = g.createRadialGradient(S / 2, S / 2, S * .38, S / 2, S / 2, S * .74); v.addColorStop(0, 'rgba(10,20,40,0)'); v.addColorStop(1, 'rgba(10,20,40,.5)'); g.fillStyle = v; g.fillRect(0, 0, S, S); }
+  R27.dic = c; return c; }
+/* round: 휴대폰 둥근 단추(가운데 원), 아니면 기술 칸처럼 둥근 네모 */
+function r27DodgeDraw(X, Y, sz, round) { const c = r27DodgeIc(); x.save(); x.beginPath(); if (round) x.arc(X + sz / 2, Y + sz / 2, sz * .4, 0, TAU); else rrp(x, X + 2, Y + 2, sz - 4, sz - 4, sz * .18); x.clip(); x.imageSmoothingQuality = 'high';
+  if (round) x.drawImage(c, X + sz * .1, Y + sz * .1, sz * .8, sz * .8); else x.drawImage(c, X + 2, Y + 2, sz - 4, sz - 4);
+  const P = G.P; if (round && P && P.dcd > 0) { x.fillStyle = 'rgba(0,0,0,.5)'; x.beginPath(); x.moveTo(X + sz / 2, Y + sz / 2); x.arc(X + sz / 2, Y + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + TAU * P.dcd / P.sail[1]); x.fill(); }
+  x.restore(); }
+Object.assign(TOSS, { r27: R27 }); /* 시험용(__sky.toss().r27.off=1 붐빔 끄기) */
 
 
 /* =================== 그리기 =================== */
@@ -6612,7 +6703,7 @@ function draw() {
   if (G.flash > 0) { x.fillStyle = `rgba(255,252,240,${Math.min(.3, G.flash * 1.5)})`; /* r16: 화면 전체 흰 번쩍임 .55→.3(흔들림·멈춤이 손맛을 맡음) */ x.fillRect(0, 0, cw, ch); }
   if (G.trans) drawTrans(cw, ch);
   if (G.ci) (G.ci.who === 'bi' ? drawBossCard : drawCutIn)(cw, ch);
-  else if (G.cut) { const k = G.cut.t, inn = clamp(k * 6, 0, 1), out = Math.max(0, (k - 1) * 4), a = inn * (1 - out), yy = Math.max(ch * .19, 8 + (TOUCH.on ? 40 : 32) * hudS0(cw, ch) * hudK(cw, ch) + 6 + 84); x.globalAlpha = a; const BW = cw - SAFE_R() - 112 * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) - 24; /* 오른쪽 작은 지도·할 일 글씨를 덮지 않게 */ const gr = x.createLinearGradient(0, 0, BW, 0); gr.addColorStop(0, 'rgba(30,24,18,0)'); gr.addColorStop(.25, 'rgba(30,24,18,.75)'); gr.addColorStop(.75, 'rgba(30,24,18,.75)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); x.fillStyle = gr; x.fillRect(0, yy - 30, BW, 60);
+  else if (G.cut && !r27Up()) { const k = G.cut.t, inn = clamp(k * 6, 0, 1), out = Math.max(0, (k - 1) * 4), a = inn * (1 - out), yy = Math.max(ch * .19, 8 + (TOUCH.on ? 40 : 32) * hudS0(cw, ch) * hudK(cw, ch) + 6 + 84); x.globalAlpha = a; const BW = cw - SAFE_R() - 112 * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) - 24; /* 오른쪽 작은 지도·할 일 글씨를 덮지 않게 */ const gr = x.createLinearGradient(0, 0, BW, 0); gr.addColorStop(0, 'rgba(30,24,18,0)'); gr.addColorStop(.25, 'rgba(30,24,18,.75)'); gr.addColorStop(.75, 'rgba(30,24,18,.75)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); x.fillStyle = gr; x.fillRect(0, yy - 30, BW, 60);
     if (/^#[0-9a-f]{6}$/i.test(G.cut.c)) { const g2 = x.createLinearGradient(0, 0, BW, 0); g2.addColorStop(0, G.cut.c + '00'); g2.addColorStop(.2, G.cut.c); g2.addColorStop(.8, G.cut.c); g2.addColorStop(1, G.cut.c + '00'); x.fillStyle = g2; } else x.fillStyle = G.cut.c; x.fillRect(0, yy - 30, BW, 2); x.fillRect(0, yy + 28, BW, 2); x.font = `900 ${Math.min(30, BW / Math.max(8, G.cut.s.length) * 1.1)}px system-ui`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(20,14,8,.9)'; const sx = BW / 2 + (1 - inn) * 120 - out * 60; x.strokeText(G.cut.s, sx, yy + 11); x.fillStyle = G.cut.c; x.fillText(G.cut.s, sx, yy + 11); x.globalAlpha = 1; }
   hud(); funHud(cw, ch); if (!G.ci) tossHud(cw, ch); if (!G.ci) tutDraw(cw, ch);
 }
@@ -6761,7 +6852,7 @@ function drawHero(P) {
   if (P.buf.cloud) { x.fillStyle = 'rgba(240,248,255,.35)'; x.beginPath(); x.ellipse(sx, sy - 20, 22, 28, 0, 0, TAU); x.fill(); }
   drawClsHero(P, sx, sy);
   if (P.buf.hold) { x.strokeStyle = 'rgba(255,210,120,.7)'; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy, 18, 9, 0, 0, TAU); x.stroke(); }
-  const a = P.dodge > 0 ? .85 : P.inv0 > 0 ? .8 + Math.sin(G.t * 30) * .2 : 1; /* r18: 깜빡여도 흐린 유령이 되지 않게 */
+  const a = 1; /* r27 '주인공 위 초록 실루엣': 무적·구르기 중 반투명(0.6~0.85)이면 몸 뒤 직업 색 테(heroRim)가 비쳐 유령처럼 보였음 → 늘 또렷하게(4zz2-r27.js) */
   const jz = P.jump > 0 ? Math.sin((1 - P.jump / .48) * Math.PI) * 46 : 0;
   // 모션 (2026-12-06): 서 있을 때 숨쉬기, 달릴 때 걸음마다 살짝 튀기, 멈추거나 출발할 때 한 번 눌림
   if (P.an !== P._an0) { if ((P.an === 'idle' && P._an0 === 'run') || (P.an === 'run' && P._an0 === 'idle')) P._sq = .14; P._an0 = P.an; }
@@ -6798,7 +6889,7 @@ function drawMob(m) {
   const sc0 = .5 * (m.toss ? tossSc(m) : m.fl ? Math.max(.2, 1 - m.fy * .25) : 1) * (m.elite ? 1.22 : 1) * (D.boss ? (BSC[D.spr] || 1.4) : D.mini ? 1.04 : 1 + ((m.id * .618) % 1) * .14), q = m.sq > 0 ? m.sq / .2 : 0;
   const [mox, moy, msx, msy, mrot] = mobMotion(m); x.save(); x.translate(sx + mox, sy + moy); x.rotate(mrot); if (m.toss) { x.translate(0, -18); x.rotate(m.at * m.toss.spin); x.translate(0, 18); } x.scale(msx, msy); x.translate(-sx, -sy);
   if (q) { x.save(); x.translate(sx, sy); x.scale(1 + q * .16, 1 - q * .14); x.translate(-sx, -sy); }
-  if (m.elite && !m.dead) { x.shadowColor = m.E[1]; x.shadowBlur = 10; }
+  if (m.elite && !m.dead) { x.shadowColor = m.E[1]; x.shadowBlur = 14; } /* r26: 정예 빛 조금 더 */
   else if (!m.dead && OPT.q !== 'lo') { x.shadowColor = D.boss ? 'rgba(22,12,28,.9)' : (m.role && RIMC[m.role]) || RIMC[D.ai] || 'rgba(22,12,28,.9)'; x.shadowBlur = D.boss ? 5 : 6; } /* r15 '무리가 검은 덩어리': 적 종류마다 다른 색 테두리 */ /* r14 '적이 작고 바닥과 섞여 구분이 어려움': 모든 적에 짙은 테두리 */
   if (m.toss) { x.shadowColor = '#ffffff'; x.shadowBlur = 16; } /* r13: 날아가는 적을 흰 빛 테두리로 또렷하게 */
   if (m.toss) { x.shadowColor = 'rgba(255,255,255,.9)'; x.shadowBlur = 6; } /* r19: 짙은 번진 그림자 대신 또렷한 짙은 테(eliteRim) + 얇은 흰 빛 — 구름 바다·절벽 어디서나 작은 적이 또렷하게 */
@@ -6812,7 +6903,7 @@ function drawMob(m) {
   x.shadowBlur = 0;
   if (q) x.restore();
   x.restore();
-  if (!m.dead && (m.elite || m.hp < m.mhp && G.t - (m.hitAt || -9) < 2.5) && !D.big) { /* 체력바: 정예이거나 방금 맞은 몹만 (2026-12-06, 겹침 정리). 12/7: 주석에 묻혀 체력바가 안 그려졌음 */ const w = 26, f = m.hp / m.mhp, top = sy - c[3] * .5 * (m.elite ? 1.22 : 1) - 2; x.fillStyle = 'rgba(20,14,10,.7)'; x.fillRect(sx - w / 2 - 1, top - 1, w + 2, 5); x.fillStyle = m.elite ? m.E[1] : '#e85a4a'; x.fillRect(sx - w / 2, top, w * f, 3);
+  if (!m.dead && (m.elite || m.hp < m.mhp && G.t - (m.hitAt || -9) < 2.5) && !D.big) { /* 체력바: 정예이거나 방금 맞은 몹만 (2026-12-06, 겹침 정리). 12/7: 주석에 묻혀 체력바가 안 그려졌음 */ const w = 26, f = m.hp / m.mhp, top = sy - c[3] * .5 * (m.elite ? 1.22 : 1) - 2; x.fillStyle = 'rgba(20,14,10,.7)'; x.fillRect(sx - w / 2 - 1, top - 1, w + 2, 5); x.fillStyle = m.elite ? m.E[1] : '#e85a4a'; x.fillRect(sx - w / 2, top, w * f, 3); if (m.elite) eliteCrown(sx - w / 2 - 1, top + 1.5, m.E[1]); /* r26: 정예 왕관(4zz-r26.js) */
     if (m.elite && G.t - (m.hitAt || -9) > 3 && G.tgtM !== m) { /* r13: 싸우는 동안엔 위 깃발에 이름이 있으니 머리 위 이름은 숨김 */ x.font = '700 9px system-ui'; x.textAlign = 'center'; x.fillStyle = m.E[1]; x.strokeStyle = 'rgba(20,14,10,.8)'; x.lineWidth = 2.5; r25NpQ(m, `${m.E[0]} ${D.n}`, sx, top - 4); /* r25a: 효과에 덮이지 않게 다 그린 뒤 맨 위에, 무리 속에선 가까운 것만(4zy-r25.js) */ } }
   if (m.noticeT != null && !m.dead) { const k = G.t - m.noticeT; if (k < .9) { const pop = k < .15 ? k / .15 * 1.25 : 1.25 - Math.min(.25, (k - .15) * 2), ty = sy - c[3] * .5 * sc0 * 2 - 10 - Math.min(k, .15) * 30; // 적이 나를 알아챔: 머리 위 「!」 (2026-12-06)
     x.save(); x.globalAlpha = Math.min(1, (.9 - k) * 5); x.translate(sx, ty); x.scale(pop, pop); x.fillStyle = '#ff5a3a'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 8, 0, TAU); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.font = '900 12px system-ui'; x.textAlign = 'center'; x.fillText('!', 0, 4.5); x.restore(); } }
@@ -6983,14 +7074,14 @@ function hud() {
   // 생명·바람·레벨(12/7 BK '인터페이스 사진처럼, 다른 게임과 다르게'): 섬 그릇·바람개비 — 5j-hud2.js
   if (!touch) pcPlank(cw, ch, s); const bandL0 = hudStat(cw, ch, s, touch);
   // 보스 체력
-  const boss = G.mobs.find(m => m.D.boss && !m.dead && m.st !== 'idle') || G.mobs.find(m => m.D.mini && !m.dead && m.st !== 'idle' && hyp(m.x - G.P.x, m.y - G.P.y) < 10); // 위쪽 가운데 띠(왼쪽 상태창과 오른쪽 메뉴·작은 지도 사이, 메뉴 줄 아래): 보스 체력·알림이 버튼을 가리지 않게 (2026-12-05)
+  const boss = r27Up() ? null : G.mobs.find(m => m.D.boss && !m.dead && m.st !== 'idle') || G.mobs.find(m => m.D.mini && !m.dead && m.st !== 'idle' && hyp(m.x - G.P.x, m.y - G.P.y) < 10); // 위쪽 가운데 띠(왼쪽 상태창과 오른쪽 메뉴·작은 지도 사이, 메뉴 줄 아래): 보스 체력·알림이 버튼을 가리지 않게 (2026-12-05)
   const bandL = bandL0 + 16, bandR = cw - SAFE_R() - 10 - 112 * s - 10, bandC = (bandL + bandR) / 2, bandW = Math.max(160, bandR - bandL); let bandY = 8 + (touch ? 40 : 32) * s + 6;
   if (boss) { const w = Math.min(420 * k, bandW - 12); G.bossBandR = [bandC - w / 2 - 60 * k, bandY + 34 * k, bandC + w / 2 + 12 * k]; /* r16: 보스·날아가는 적 그림은 이 띠 칸에 안 그림(drawMob) */ x.fillStyle = 'rgba(30,24,18,.7)'; rr(bandC - w / 2 - 6 * k, bandY, w + 12 * k, 30 * k, 8 * k); x.fill(); x.font = `800 ${12 * k}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#ffe4c8'; x.fillText(boss.D.n, bandC, bandY + 13 * k); x.fillStyle = '#3a2a20'; x.fillRect(bandC - w / 2, bandY + 18 * k, w, 7 * k); x.fillStyle = boss.D.mini ? '#b06ae8' : '#e8604e'; x.fillRect(bandC - w / 2, bandY + 18 * k, w * boss.hp / boss.mhp, 7 * k);
     { const fi = ciImg(boss.D.spr); if (fi) { const r = 21 * k, fx = bandC - w / 2 - 6 * k - r - 4 * k, fy = bandY + 15 * k; x.save(); x.beginPath(); x.arc(fx, fy, r, 0, TAU); x.fillStyle = 'rgba(30,24,18,.75)'; x.fill(); x.clip(); const fb = ciFace(fi, boss.D.spr); x.drawImage(fi, fb[0], fb[1], fb[2], fb[2], fx - r, fy - r, r * 2, r * 2); x.restore(); x.strokeStyle = boss.D.mini ? '#b06ae8' : '#e8604e'; x.lineWidth = 2.5; x.beginPath(); x.arc(fx, fy, r, 0, TAU); x.stroke(); } } // 보스 얼굴(컷인 일러스트) (2026-12-06)
     bandY += 36 * k; } else G.bossBandR = null;
-  if (!boss) { const tm = hudTarget(); if (tm) { pennant(bandC, bandY, Math.min(300 * k, bandW - 30), tm, k); bandY += 36 * k; } }
+  if (!boss && !r27Up()) /* r27: 창이 열려 있으면 위 띠를 안 그림(창 뒤에 반쯤 잘려 보였음) */ { const tm = hudTarget(); if (tm) { pennant(bandC, bandY, Math.min(300 * k, bandW - 30), tm, k); bandY += 36 * k; } }
   // 메시지
-  x.textAlign = 'center'; for (const m of G.msg) { if (TOSS.hud || G.ci && G.ci.who === 'bi') continue; /* 보스 카드 동안 알림 숨김(흐린 글씨가 카드 뒤에 비치지 않게) */ /* r15: 날리기 큰 글씨 동안 다른 알림은 아예 안 그림(흐린 글씨가 겹쳐 보이지 않게) */ const a = Math.min(1, (4.5 - m.t) * 4, m.t * 6 + .2); x.globalAlpha = a; /* 사라질 땐 0.25초 만에 */ x.font = `700 ${12.5 * s}px system-ui`;
+  x.textAlign = 'center'; for (const m of G.msg) { if (TOSS.hud || G.ci && G.ci.who === 'bi' || r27Up()) continue; /* 보스 카드 동안 알림 숨김(흐린 글씨가 카드 뒤에 비치지 않게) */ /* r15: 날리기 큰 글씨 동안 다른 알림은 아예 안 그림(흐린 글씨가 겹쳐 보이지 않게) */ const a = Math.min(1, (4.5 - m.t) * 4, m.t * 6 + .2); x.globalAlpha = a; /* 사라질 땐 0.25초 만에 */ x.font = `700 ${12.5 * s}px system-ui`;
     const dy = (1 - Math.min(1, m.t * 6)) * -6, h = msgDraw(m, bandC, bandY + dy, bandW - 20, s); bandY += h + 4; x.globalAlpha = 1; }
   G.hudBandY = bandY; goalArrow(cw, ch, s); lootArrow(cw, ch, s); ribbons(cw, ch, s);
   minimap(cw - 10 - SAFE_R(), 10, s);
@@ -7010,8 +7101,8 @@ function hud() {
   } else pcBar(cw, ch, s); /* r23a PC 기술 줄: 네모 칸·키캡·설명 칸(4zv-pc.js) */
   // 메뉴 버튼(위 오른쪽, 지도 왼쪽)
   const mb = (touch ? 40 : 32) * s, mw = mb * (touch ? 1.35 : 1.6), my = 8, MN = [['inv', '가방', 'I'], ['char', '캐릭터', 'C'], ['skill', '기술', 'S'], ['map', '지도', 'M'], ['menu', '≡', '']], mx = cw - SAFE_R() - 10 - 112 * s - 8 - (mw + 4) * 4 - mb - 4;
-  let X = mx; MN.forEach(([k, l, key]) => { const w = k === 'menu' ? mb : mw; rpgPlate(X, my, w, mb, 7, PANEL === k); x.fillStyle = (k === 'char' && P.pts) || (k === 'skill' && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV)) ? '#ffd166' : '#fff'; const fz = (l.length > 1 ? (touch ? 11.5 : 10.5) : 16) * s; x.font = `700 ${fz}px system-ui`; { const tw = x.measureText(l).width, lim = w - 9 * s; if (tw > lim) x.font = `700 ${fz * lim / tw}px system-ui`; } /* r22: 영어 'Character'가 단추 테 밖으로 넘쳐 잘려 보임 → 단추 폭에 맞춰 줄임 */ x.textAlign = 'center'; x.fillText(l, X + w / 2, my + mb / 2 + (key && !touch ? 1 : 4) * s);
-    if (key && !touch) { x.font = `800 ${8.5 * s}px system-ui`; x.fillStyle = '#ffd166'; x.fillText(keyName(optKeyOf(k)), X + w / 2, my + mb - 4 * s); } /* r23a: 설정에서 바꾼 키 */ if ((k === 'char' && P.pts) || (k === 'skill' && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV))) { x.fillStyle = '#ff6a5a'; x.beginPath(); x.arc(X + w - 3, my + 3, 4, 0, TAU); x.fill(); }
+  let X = mx; MN.forEach(([k, l, key]) => { const w = k === 'menu' ? mb : mw; rpgPlate(X, my, w, mb, 7, PANEL === k); x.fillStyle = (k === 'char' && P.pts && !SHOT) || (k === 'skill' && !SHOT && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV)) ? '#ffd166' : '#fff'; const fz = (l.length > 1 ? (touch ? 11.5 : 10.5) : 16) * s; x.font = `700 ${fz}px system-ui`; { const tw = x.measureText(l).width, lim = w - 9 * s; if (tw > lim) x.font = `700 ${fz * lim / tw}px system-ui`; } /* r22: 영어 'Character'가 단추 테 밖으로 넘쳐 잘려 보임 → 단추 폭에 맞춰 줄임 */ x.textAlign = 'center'; x.fillText(l, X + w / 2, my + mb / 2 + (key && !touch ? 1 : 4) * s);
+    if (key && !touch) { x.font = `800 ${8.5 * s}px system-ui`; x.fillStyle = '#ffd166'; x.fillText(keyName(optKeyOf(k)), X + w / 2, my + mb - 4 * s); } /* r23a: 설정에서 바꾼 키 */ if ((k === 'char' && P.pts && !SHOT) || (k === 'skill' && !SHOT && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV))) { x.fillStyle = '#ff6a5a'; x.beginPath(); x.arc(X + w - 3, my + 3, 4, 0, TAU); x.fill(); }
     BTN.push({ k, x: X, y: my, w, h: mb }); X += w + 4; });
   // 상호작용
   if (G.near) { x.font = `800 ${(touch ? 14 : 12.5) * s}px system-ui`; const t = (touch ? '👆 ' : 'F  ') + G.near.label, hh = (touch ? 38 : 28) * s, w = x.measureText(t).width + 30, X2 = cw / 2 - w / 2, Y = ch - (touch ? 64 : 116) * s - hh / 2; x.globalAlpha = TOSS.hud ? 0 : 1; /* r15: 날리기 큰 글씨 동안 숨김 */ x.fillStyle = 'rgba(255,240,200,.95)'; rr(X2, Y, w, hh, hh / 2); x.fill(); x.strokeStyle = '#c8a06a'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#3a2a10'; x.textAlign = 'center'; x.fillText(t, cw / 2, Y + hh * .66); x.globalAlpha = 1; BTN.push({ k: 'use', x: X2, y: Y, w, h: hh }); }
@@ -7022,7 +7113,7 @@ function btn(k, X, Y, sz, key, label) { rpgRing(X + sz / 2, Y + sz / 2, sz / 2);
   const P = G.P; if (k === 'dodge' && P.dcd > 0) { x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.moveTo(X + sz / 2, Y + sz / 2); x.arc(X + sz / 2, Y + sz / 2, sz / 2, -Math.PI / 2, -Math.PI / 2 + TAU * P.dcd / P.sail[1]); x.fill(); }
   if (k === 'atk') { const ic = { warden: 'spear', windcaller: 'staff', drifter: 'sword', trapper: 'xbow', ringer: 'hammer' }[P.cls]; if (ICM[ic]) x.drawImage(IM.icons, ...ICM[ic], X + sz * .2, Y + sz * .2, sz * .6, sz * .6); }
   if (k === 'pot' || k === 'wpot') { const m = ICM[k]; if (m) x.drawImage(IM.icons, ...m, X + sz * .22, Y + sz * .12, sz * .56, sz * .56); }
-  if (k === 'dodge') { const m = ICM.sail; if (m) x.drawImage(IM.icons, ...m, X + sz * .22, Y + sz * .12, sz * .56, sz * .56); }
+  if (k === 'dodge') r27DodgeDraw(X, Y, sz, 1); /* r27: 임시 돛 그림 → 코드 그림(4zz2-r27.js) */
   x.font = `700 ${Math.max(9, sz * .2)}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#fff'; x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 2.5; if (label) { x.strokeText(label, X + sz / 2, Y + sz * .9); x.fillText(label, X + sz / 2, Y + sz * .9); }
   if (key) { x.fillStyle = '#ffd166'; x.fillText(key, X + sz * .18, Y + sz * .26); }
   BTN.push({ k, x: X, y: Y, w: sz, h: sz });
@@ -8250,7 +8341,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, mobdef: () => MOBDEF, build: (lv, en) => { const P = G.P; if (P.lv < lv) gainXp(xpNeed(P.lv) * (lv - P.lv) * 3); if (P.lv < lv) { P.pts += 5 * (lv - P.lv); P.skp += lv - P.lv; } P.lv = Math.max(P.lv, lv); /* r16 'Lv56인데 한 자리 피해': 시험 캐릭터가 레벨만 올라 점수·무기가 빠졌음 → 점수를 먼저 나눠 무기 조건을 채움 */ { const st = CLASSES[P.cls].stat, top = Object.keys(st).filter(k => k !== 'vit').sort((a2, b2) => st[b2] - st[a2]); /* 12/7 종지기는 vit가 가장 커서 망치 조건(힘)을 못 채웠음 → 시험 캐릭터는 vit 빼고 주 능력 */ P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; calc(P); } for (const s of ["weapon", "off", "helm", "armor", "legs", "inner", "cloak", "gloves", "belt", "boots", "ring1", "ring2", "amulet", "ear", "sail"]) { let it = null; for (let k = 0; k < 3000; k++) { const d = rollDrop(lv, 400, P.cls); if (d.g || !(d.r >= 2)) continue; d.id = true; if (canWear(P, d)) continue; const bs = BASE[d.b].s; if (bs !== s && !(bs === "ring" && /^ring/.test(s))) continue; it = d; break; } if (it) { if (encKind(BASE[it.b])) it.en = en || 5; P.eq[s] = it; } } const sk = SKILLS[P.cls].map(s => s.id); for (const id of sk) P.sk[id] = Math.min(12, 2 + (lv >> 2)); P.slots = [sk[0], sk[1], sk[2], P.lv >= 6 ? "ult" : sk[3]]; for (const id of sk) if (P.fork[id] == null) P.fork[id] = 0; { const st = CLASSES[P.cls].stat, top = Object.keys(st).filter(k => k !== 'vit').sort((a2, b2) => st[b2] - st[a2]); /* 12/7 종지기는 vit가 가장 커서 망치 조건(힘)을 못 채웠음 → 시험 캐릭터는 vit 빼고 주 능력 */ P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; P.skp = 0; P.flags.wv = { LP: 25, UP: 25, BS: 25, PB: 25, SL: 25 }; } calc(P); P.hp = P.mhp; P.wind = P.mwind; return Object.keys(P.eq).filter(k => P.eq[k]).length; }, drop: (l, f) => rollDrop(l, f || 0, G.P.cls), luck: () => luckBonus(G.P), reroll: it => reroll(it), shop: () => makeShop(), spawn: (t, x, y, lv) => { const m = mkMob(t, x, y, lv || G.P.lv, 0); m.st = "chase"; G.mobs.push(m); return m; }, isl: () => ISL, knock: (m, dx, dy, f) => knock(m, dx, dy, f), holeAt: (x, y) => holeAt(G.Wd, x, y), cam: (v) => { OPT.cam = v; if (G) G.camZ = 0; }, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, mkUniq, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, mouse: () => MOUSE, touch: () => TOUCH, trkWant, bedWant, bed: () => BED && { k: BED.k, t: BED.el.currentTime }, btns: () => BTN.map(b => ({ k: b.k, x: b.x, y: b.y, w: b.w, h: b.h })), w2s(wx, wy) { const V = view(), [a, b2] = iso(wx, wy); return [a * V.Z + V.ox, b2 * V.Z + V.oy]; }, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, say, dTask, msgSplit, zu: () => ZU, wvTipSay: () => say('바람 엮기! 성질이 다른 기술을 이어 맞히면 터져요(기술 창에서 확인)', '#9fe4ff'), ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, demo: () => ({ DEMO, lock: [3, 4, 7].map(demoLock) }), jrDie, jrNow, jr: () => JR, skLv, shotMode, brand: v => (PCB.s = v || null), pvStat, itemCard: (it) => itemCard(it, G.P) };
+    if (DEBUG) window.__sky = { open, G: () => G, mobdef: () => MOBDEF, build: (lv, en) => { const P = G.P; P.flags.sk20 = 1; /* r26: 새 캐릭터에 build하면 다음 프레임 skMigrate가 '스킬 점수를 돌려 드렸어요' 알림 + 기술 칸 비움 → 옮김 표를 먼저 */ if (P.lv < lv) gainXp(xpNeed(P.lv) * (lv - P.lv) * 3); if (P.lv < lv) { P.pts += 5 * (lv - P.lv); P.skp += lv - P.lv; } P.lv = Math.max(P.lv, lv); /* r16 'Lv56인데 한 자리 피해': 시험 캐릭터가 레벨만 올라 점수·무기가 빠졌음 → 점수를 먼저 나눠 무기 조건을 채움 */ { const st = CLASSES[P.cls].stat, top = Object.keys(st).filter(k => k !== 'vit').sort((a2, b2) => st[b2] - st[a2]); /* 12/7 종지기는 vit가 가장 커서 망치 조건(힘)을 못 채웠음 → 시험 캐릭터는 vit 빼고 주 능력 */ P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; calc(P); } for (const s of ["weapon", "off", "helm", "armor", "legs", "inner", "cloak", "gloves", "belt", "boots", "ring1", "ring2", "amulet", "ear", "sail"]) { let it = null; for (let k = 0; k < 3000; k++) { const d = rollDrop(lv, 400, P.cls); if (d.g || !(d.r >= 2)) continue; d.id = true; if (canWear(P, d)) continue; const bs = BASE[d.b].s; if (bs !== s && !(bs === "ring" && /^ring/.test(s))) continue; it = d; break; } if (it) { if (encKind(BASE[it.b])) it.en = en || 5; P.eq[s] = it; } } const sk = SKILLS[P.cls].map(s => s.id); for (const id of sk) P.sk[id] = Math.min(12, 2 + (lv >> 2)); P.slots = [sk[0], sk[1], sk[2], P.lv >= 6 ? "ult" : sk[3]]; for (const id of sk) if (P.fork[id] == null) P.fork[id] = 0; { const st = CLASSES[P.cls].stat, top = Object.keys(st).filter(k => k !== 'vit').sort((a2, b2) => st[b2] - st[a2]); /* 12/7 종지기는 vit가 가장 커서 망치 조건(힘)을 못 채웠음 → 시험 캐릭터는 vit 빼고 주 능력 */ P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; P.skp = 0; P.flags.wv = { LP: 25, UP: 25, BS: 25, PB: 25, SL: 25 }; } calc(P); P.hp = P.mhp; P.wind = P.mwind; return Object.keys(P.eq).filter(k => P.eq[k]).length; }, drop: (l, f) => rollDrop(l, f || 0, G.P.cls), luck: () => luckBonus(G.P), reroll: it => reroll(it), shop: () => makeShop(), spawn: (t, x, y, lv, el) => { const m = mkMob(t, x, y, lv || G.P.lv, el || 0); /* r27: el = 정예(ELITE 번호+1) — 시험 사진이 한글 정예 이름을 직접 넣어 영어 판에 한글이 나오던 것 */ m.st = "chase"; G.mobs.push(m); return m; }, isl: () => ISL, knock: (m, dx, dy, f) => knock(m, dx, dy, f), holeAt: (x, y) => holeAt(G.Wd, x, y), cam: (v) => { OPT.cam = v; if (G) G.camZ = 0; }, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, mkUniq, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, mouse: () => MOUSE, touch: () => TOUCH, trkWant, bedWant, bed: () => BED && { k: BED.k, t: BED.el.currentTime }, btns: () => BTN.map(b => ({ k: b.k, x: b.x, y: b.y, w: b.w, h: b.h })), w2s(wx, wy) { const V = view(), [a, b2] = iso(wx, wy); return [a * V.Z + V.ox, b2 * V.Z + V.oy]; }, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, say, dTask, msgSplit, zu: () => ZU, wvTipSay: () => say('바람 엮기! 성질이 다른 기술을 이어 맞히면 터져요(기술 창에서 확인)', '#9fe4ff'), ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, demo: () => ({ DEMO, lock: [3, 4, 7].map(demoLock) }), jrDie, jrNow, jr: () => JR, skLv, shotMode, brand: v => (PCB.s = v || null), pvStat, itemCard: (it) => itemCard(it, G.P) };
     return { open }; },
 };
 })();
