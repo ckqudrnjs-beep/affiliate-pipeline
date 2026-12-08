@@ -97,14 +97,14 @@ export const MOBS = {
   stonepod: { model: 'seed', col: 0x6a6458, cell: [96, 104, 48, 92] },
   ashbird: { model: 'bird', col: 0x4a4440, eye: 0xff8a3a, cell: [104, 132, 52, 120] },
   stoneguard: { model: 'golem', col: 0x8a8478, col2: 0x5a564e, eye: 0xff8a3a, deco: 'stone', scale: 1.35, cell: [146, 160, 73, 146] },
-  stonekeeper: { model: 'seed', keeper: 1, col: 0x5a564e, scale: 1.9, cell: [196, 212, 98, 192] },
+  stonekeeper: { meshy: 1, mstyle: 'hop', model: 'stonekeeper', mfitH: .66, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(폐허 벽돌 등딱지 짐승), 예전 씨앗 껍질 색바꿈 대신 */
   gatekeeper: { meshy: 1, mrig: 1, model: 'golem', col: 0x7a7468, col2: 0x4a463e, eye: 0xffb03a, deco: 'stone', scale: 3.1, cell: [300, 340, 150, 320] },
   // 7장 첫바람 언덕
   galefluff: { meshy: 1, mstyle: 'hop', model: 'galefluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(바람 귀·회오리 꼬리), 예전 가시 공 색바꿈 대신 */
   galepod: { model: 'seed', col: 0x5a6a8a, cell: [96, 104, 48, 92] },
   galebird: { model: 'bird', col: 0x8aa8d8, eye: 0x5ab8ff, cell: [104, 132, 52, 120] },
   galeling: { model: 'golem', col: 0x9ab0d0, col2: 0x6a80a8, eye: 0xdff4ff, deco: 'crystal', dc: 0xdff4ff, scale: 1.3, cell: [140, 160, 70, 146] },
-  galekeeper: { model: 'seed', keeper: 1, col: 0x4a5a7a, scale: 1.9, cell: [196, 212, 98, 192] },
+  galekeeper: { meshy: 1, mstyle: 'hop', model: 'galekeeper', mfitH: .9, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(구름 깃 부엉이 짐승), 예전 씨앗 껍질 색바꿈 대신 */
   windlord: { meshy: 1, mrig: 1, model: 'windlord', scale: 2.4, cell: [260, 360, 130, 330], mfitH: .87, mmat: { sat: 1.35, dark: .8, gam: 1.15, rimK: .1, side: 2, oln: .006 }, mmove: 'walk', matkF: [['cast', .28], ['cast', .37], ['atk', .45]], mhurtF: ['hurt', .38], mdieF: [['die', .5], ['die', .9]] }, /* 12/8 새 하늬(넓은 소매·새 동작 7개): 키로만 맞춤(옷자락 조금 잘림 허용)·빛깔 진하게·법선 테(oln)·걷기 동작·칸마다 동작 시각(matkF·mhurtF·mdieF). 시각 고르기: msamp: ['atk', 0, 1]을 잠깐 넣으면 12칸이 그 동작 12순간 */
 };
 // 소품: KayKit Medieval Hexagon (CC0). s = 크기 배율, foot = 바닥 차지 반경(칸)
