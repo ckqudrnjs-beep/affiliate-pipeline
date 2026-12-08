@@ -109,7 +109,7 @@ Object.assign(CHG[7], { col: '#4f8e7a', ca: .4, ov: .32, lt: '#f2ecc4', dk: '#16
 /* ---- 굴 가장자리 화로·수정 ---- */
 function plProps() { const Wd = G.Wd, md = plMode(); if (!md) return null; if (Wd.plP && Wd.plP.md === md) return Wd.plP.L; const L = [], ends = [];
   for (const b of Wd.bridges || []) for (const i of b.ends || []) ends.push([i % Wd.W + .5, ((i / Wd.W) | 0) + .5]);
-  for (const s of Wd.islands) { if (s.kind === 'rock' || !s.poly) continue; let acc = 99, n = 0; const P = s.poly;
+  for (const s of Wd.masses || Wd.islands) { if (s.kind === 'rock' || !s.poly) continue; let acc = 99, n = 0; const P = s.poly;
     for (let i = 0; i < P.length && n < 10; i++) { const a = P[i], b = P[(i + 1) % P.length]; acc += hyp(b[0] - a[0], b[1] - a[1]); if (acc < 3.4) continue;
       const dx = s.cx - a[0], dy = s.cy - a[1], l = hyp(dx, dy) || 1, px = a[0] + dx / l * 1.05, py = a[1] + dy / l * 1.05;
       if (!walk(Wd, px, py) || ends.some(e => hyp(e[0] - px, e[1] - py) < 2.2)) continue; acc = 0; n++;

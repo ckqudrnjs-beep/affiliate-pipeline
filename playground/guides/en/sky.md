@@ -3,7 +3,7 @@ title: Broken Sky Guide: Stat Builds, Enchant Odds and All 6 Difficulty Tiers
 description: What the four stats in Broken Sky actually do, safe enchanting to weapon +6 and armor +4 with the success odds above that, the multipliers for all six difficulty tiers from Normal to Great Wind, the chapter route and the daily routine.
 game: sky
 ko: sky
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 ## If you're just starting
 > **The web version is a demo.** You can play chapters 1-2; chapters 3-7 and the ending are coming in the full game on Steam. Dark Hollow (including the Weekly Hollow), the Wind Tower, daily requests and the toss ranking all work in the demo. Saves that already reached chapter 3 or later carry on as before.
@@ -15,6 +15,7 @@ There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering 
 ### Help that keeps you on track
 - A new character gets a short guide near the bottom of the screen (1/4 to 4/4) for the first minute: move, take the elder's request, follow the arrow and defeat a creature, then use a skill. The guide hides while you fight.
 - At level 5 the game asks once whether you want to put your name on the ranking and protect your progress. With a name you can continue on another device with your recovery code.
+- Each island is a wide open plain, so you can run, dodge and kite freely. Rifts cut through the fields, so you can knock enemies into the sky even in the middle of a plain. You walk from the village to the first field over a wide bridge; to reach the islands beyond, step onto the **wind pad** at the end of the plank pier at the coast (or press F / the button on phones) and the wind carries you across in 1-2 seconds. You can't be hurt or attack while crossing. A broken pier opens once you gather the materials and fix it, as before. On the map (TAB) the white dashed lines are the crossings.
 - When your current goal is off screen, a red arrow at the edge of the screen points to it and shows how many tiles away it is.
 - If you have no quest yet, open the quest window (J, or "Quests" in the menu) and tap "Take me to" to walk straight to the person who has one.
 - Gold and items that drop close to you are pulled in on their own. This stops when your bag is full.
