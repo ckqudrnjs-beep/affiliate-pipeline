@@ -100,7 +100,7 @@ export const MOBS = {
   stonekeeper: { model: 'seed', keeper: 1, col: 0x5a564e, scale: 1.9, cell: [196, 212, 98, 192] },
   gatekeeper: { meshy: 1, mrig: 1, model: 'golem', col: 0x7a7468, col2: 0x4a463e, eye: 0xffb03a, deco: 'stone', scale: 3.1, cell: [300, 340, 150, 320] },
   // 7장 첫바람 언덕
-  galefluff: { model: 'fluff', col: 0xd8e4f0, tip: 0x9ab8d8, feet: 0x3a4a6a, eye: 0x5ab8ff, scale: 1.15, cell: [110, 110, 55, 96] },
+  galefluff: { meshy: 1, mstyle: 'hop', model: 'galefluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(바람 귀·회오리 꼬리), 예전 가시 공 색바꿈 대신 */
   galepod: { model: 'seed', col: 0x5a6a8a, cell: [96, 104, 48, 92] },
   galebird: { model: 'bird', col: 0x8aa8d8, eye: 0x5ab8ff, cell: [104, 132, 52, 120] },
   galeling: { model: 'golem', col: 0x9ab0d0, col2: 0x6a80a8, eye: 0xdff4ff, deco: 'crystal', dc: 0xdff4ff, scale: 1.3, cell: [140, 160, 70, 146] },
