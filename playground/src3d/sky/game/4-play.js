@@ -291,7 +291,7 @@ function basicAttack(free) {
   return true;
 }
 function resolveBasic(m) {
-  const P = G.P, C = CLASSES[P.cls], [ax, ay] = P.aim || dirW(P.dir), F = funBasic(P); // 몇 번째 타인지 · 반격(12/6 재미 요소)
+  const P = G.P, C = CLASSES[P.cls], [ax, ay] = P.aim || dirW(P.dir), F = funBasic(P, (m && !m.dead) || mobsIn(o => hyp(o.x - P.x, o.y - P.y) < (C.melee ? C.range + o.r + .6 : 8)).length > 0); // 몇 번째 타인지(가까이 적이 있을 때만) · 반격(12/6 재미 요소)
   if (F.fin) { basicFx(P, ax, ay, m); TOSS_FIN = 1; funFinish(P, ax, ay, m, F.mult); TOSS_FIN = 0; if (P.pw && P.pw.twin) G.areas.push({ k: 'delay', t: -.2, fn: () => { if (!P.dead) { TOSS_FIN = 1; funFinish(P, ax, ay, m, F.mult); TOSS_FIN = 0; } } }); return; }
   if (C.melee) {
     if (!m || m.dead || hyp(m.x - P.x, m.y - P.y) > C.range + m.r + .3) m = mobsIn(o => { const rx = o.x - P.x, ry = o.y - P.y, d = hyp(rx, ry); return d < C.range + o.r + .2 && (rx * ax + ry * ay) / (d || 1) > .45; }).sort((p, q) => hyp(p.x - P.x, p.y - P.y) - hyp(q.x - P.x, q.y - P.y))[0];
