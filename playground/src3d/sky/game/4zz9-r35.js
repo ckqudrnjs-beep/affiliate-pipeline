@@ -30,15 +30,55 @@ function r35RiftPoly(r) { if (r.ip) return r.ip; const P = r.pts, n = P.length, 
   const d0 = [P[0][0] - P[1][0], P[0][1] - P[1][1]], l0 = hyp(...d0) || 1, d1 = [P[n - 1][0] - P[n - 2][0], P[n - 1][1] - P[n - 2][1]], l1 = hyp(...d1) || 1;
   const pts = [[P[0][0] + d0[0] / l0 * r.w[0], P[0][1] + d0[1] / l0 * r.w[0]], ...L, [P[n - 1][0] + d1[0] / l1 * r.w[n - 1], P[n - 1][1] + d1[1] / l1 * r.w[n - 1]], ...Rt.reverse()];
   return r.ip = pts.map(([a, b]) => iso(a, b)); }
+/* 12/8 BK '갈라진 틈 디자인이 성의 없어 보인다' → 찢긴 들쭉날쭉한 가장자리 + 풀·흙 턱 + 지층 바위 벽(아래로 갈수록 하늘빛) + 틈 사이로 낮 하늘·구름 + 가장자리 돌조각·뿌리·금. 모두 땅 조각 캐시에 한 번 굽는다. */
+function r35Jag(r) { if (r.jp) return r.jp; const ip = r35RiftPoly(r), n = ip.length, out = []; let A = 0;
+  for (let i = 0; i < n; i++) { const [a, b] = ip[i], [c, d] = ip[(i + 1) % n]; A += a * d - c * b; } const sg = A > 0 ? 1 : -1, ph1 = hsh(r.id, 3) * 9, ph2 = hsh(r.id, 5) * 9;
+  for (let i = 0; i < n; i++) { const [ax, ay] = ip[i], [bx, by] = ip[(i + 1) % n], L = hyp(bx - ax, by - ay) || 1, k = Math.max(1, Math.round(L / 4.5)), nx = -(by - ay) / L * sg, ny = (bx - ax) / L * sg;
+    for (let j = 0; j < k; j++) { const u = j / k, q = out.length, h1 = hsh(r.id * 7 + q, 31), h2 = hsh(r.id + q * 3, 47);
+      let d = 1.8 * Math.sin(q * .5 + ph1) + 1.1 * Math.sin(q * 1.37 + ph2) + (h1 - .5) * 2.6; if (h2 < .07) d -= 3.5 + h1 * 3; else if (h2 > .95) d += 2.5; /* 떨어져 나간 자리(바깥으로 패임)·튀어나온 턱 */
+      const px = ax + (bx - ax) * u + nx * d, py = ay + (by - ay) * u + ny * d, D = 25 + 6 * Math.sin(q * .17 + ph1) + 3 * Math.sin(q * .45 + ph2); /* 벽 깊이: 느리게 오르내림 */
+      out.push({ x: px, y: py, nx, ny, h1, h2, D, s: Math.sin(q * .23 + ph2) }); } }
+  const m = out.length; for (let i = 0; i < m; i++) if (hsh(r.id * 5 + i, 53) < .07) { const A2 = 9 + hsh(i, 54) * 12, w = 3 + Math.floor(hsh(i, 55) * 3); for (let o = -w; o <= w; o++) out[(i + o + m) % m].D += A2 * Math.pow(1 - Math.abs(o) / (w + 1), 1.6); } /* 넓적하게 매달린 바위 끝 몇 개 */
+  return r.jp = out; }
 function r35Punch(Wd, s, g, c) { if (!c || c.r35p || !Wd.rifts || !Wd.rifts.length) return; c.r35p = 1; const S = c.width / g.tw, gx = c.getContext('2d');
-  for (const r of Wd.rifts) { if (r.m !== s.k) continue; const ip = r35RiftPoly(r), xs = ip.map(p => p[0]), ys = ip.map(p => p[1]), bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+  for (const r of Wd.rifts) { if (r.m !== s.k) continue; const J = r35Jag(r), xs = J.map(p => p.x), ys = J.map(p => p.y), bx0 = Math.min(...xs) - 24, bx1 = Math.max(...xs) + 24, by0 = Math.min(...ys) - 24, by1 = Math.max(...ys) + 24;
     if (bx1 < g.tox || bx0 > g.tox + g.tw || by1 < g.toy || by0 > g.toy + g.th) continue;
-    const path = dy => { const p = new Path2D(); ip.forEach(([a, b], i) => i ? p.lineTo(a, b + dy) : p.moveTo(a, b + dy)); p.closePath(); return p; }, p0 = path(0);
-    gx.save(); gx.setTransform(S, 0, 0, S, -g.tox * S, -g.toy * S); gx.lineJoin = 'round';
-    gx.save(); gx.clip(p0); gx.fillStyle = rockPat() || '#6a5444'; gx.fill(p0); const gr = gx.createLinearGradient(0, by0 - 6, 0, by1); gr.addColorStop(0, 'rgba(60,40,26,.3)'); gr.addColorStop(1, 'rgba(18,12,10,.8)'); gx.fillStyle = gr; gx.fill(p0);
-    gx.globalCompositeOperation = 'destination-out'; gx.fill(path(38)); gx.globalCompositeOperation = 'destination-over'; gx.fillStyle = 'rgba(244,249,255,.42)'; gx.fill(p0); gx.restore(); /* 벽 아래는 뚫려서 뒤 하늘(옅은 구름빛)이 보임 */
-    gx.strokeStyle = '#2a1e14'; gx.lineWidth = 3.2; gx.stroke(path(1)); gx.strokeStyle = '#8cc65e'; gx.lineWidth = 2.6; gx.stroke(path(-1.5));
-    for (let i = 0; i < ip.length; i += 2) { const [px, py] = ip[i], z = 2 + hsh(r.id + i, 7) * 3.5; gx.fillStyle = i % 3 ? '#7a6250' : '#5a4636'; gx.beginPath(); gx.moveTo(px - z, py); gx.lineTo(px - z * .2, py - z * .8); gx.lineTo(px + z, py - z * .2); gx.lineTo(px + z * .3, py + z * .5); gx.closePath(); gx.fill(); }
+    const path = f => { const p = new Path2D(); J.forEach((q, i) => { const y = q.y + f(q); i ? p.lineTo(q.x, y) : p.moveTo(q.x, y); }); p.closePath(); return p; }, both = (a, b) => { const p = new Path2D(); p.addPath(a); p.addPath(b); return p; };
+    const p0 = path(() => 0), pD = path(q => q.D), soil = path(q => 5 + q.s * 1.5), back = J.filter(q => q.ny > .3), front = J.filter(q => q.ny < -.3);
+    gx.save(); gx.setTransform(S, 0, 0, S, -g.tox * S, -g.toy * S); gx.lineJoin = 'round'; gx.lineCap = 'round';
+    /* 가장자리 둘레 흙 자국(무너진 자리) — 구멍보다 먼저, 땅 위에 */
+    for (const q of J) if (q.h2 < .07 || q.h2 > .93) { gx.fillStyle = 'rgba(112,82,52,.38)'; gx.beginPath(); gx.ellipse(q.x - q.nx * 4, q.y - q.ny * 3, 7 + q.h1 * 5, 3 + q.h1 * 1.5, 0, 0, TAU); gx.fill(); }
+    gx.save(); gx.clip(p0);
+    /* 1) 틈 사이 낮 하늘 + 구름 */
+    { const sk = gx.createLinearGradient(0, by0 + 20, 0, by1 - 10); sk.addColorStop(0, '#8fc0e4'); sk.addColorStop(.55, '#b9daf0'); sk.addColorStop(1, '#e6f3fb'); gx.fillStyle = sk; gx.fill(p0);
+      const C = r35RiftPoly(r), m = C.length >> 1; for (let i = 0; i < m; i += 2) { const [ax, ay] = C[i], [bx, by] = C[C.length - 1 - i], cx = (ax + bx) / 2, cy = (ay + by) / 2 + 30 + hsh(r.id + i, 9) * 14, rr = 16 + hsh(r.id + i, 11) * 14;
+        for (let k = 0; k < 3; k++) { const ox = cx + (k - 1) * rr * .8, oy = cy + (k === 1 ? -rr * .25 : 0), gr = gx.createRadialGradient(ox, oy, 1, ox, oy, rr); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.6, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gx.fillStyle = gr; gx.beginPath(); gx.ellipse(ox, oy, rr, rr * .55, 0, 0, TAU); gx.fill(); } } }
+    /* 2) 바위 벽(구멍 − 깊이만큼 내린 구멍) */
+    gx.save(); gx.clip(both(p0, pD), 'evenodd');
+    gx.fillStyle = '#6e5644'; gx.fill(p0); { const rp = rockPat(); if (rp) { gx.fillStyle = rp; gx.fill(p0); } }
+    for (let j = 1; j <= 8; j++) { gx.fillStyle = j < 6 ? 'rgba(30,20,22,.08)' : 'rgba(150,186,218,.1)'; gx.fill(path(q => q.D * j / 9)); } /* 깊을수록 어둡게, 맨 아래는 하늘빛(공기 원근) */
+    for (const [dy, a] of [[11, .38], [17, .3], [24, .24]]) { gx.strokeStyle = `rgba(40,26,18,${a})`; gx.lineWidth = 1.1; gx.stroke(path(q => dy + q.s * 2)); gx.strokeStyle = 'rgba(255,226,186,.13)'; gx.lineWidth = .9; gx.stroke(path(q => dy + 1.6 + q.s * 2)); } /* 지층 */
+    for (const q of back) if (q.h1 > .82) { const L = q.D * (.45 + q.h2 * .4), w = (q.h2 - .5) * 3; gx.strokeStyle = 'rgba(32,22,16,.5)'; gx.lineWidth = 1.1; gx.beginPath(); gx.moveTo(q.x, q.y + 6); gx.lineTo(q.x + w, q.y + 6 + L * .5); gx.lineTo(q.x - w * .5, q.y + 6 + L); gx.stroke(); gx.strokeStyle = 'rgba(255,230,190,.16)'; gx.beginPath(); gx.moveTo(q.x + 1.2, q.y + 7); gx.lineTo(q.x + w + 1.2, q.y + 6 + L * .5); gx.stroke(); } /* 세로 금 */
+    gx.fillStyle = '#4e331e'; gx.fill(both(p0, soil), 'evenodd'); gx.fillStyle = 'rgba(20,12,8,.35)'; gx.fill(both(path(q => 5 + q.s * 1.5), path(q => 8 + q.s * 1.5)), 'evenodd'); /* 풀 밑 흙층 + 그 밑 그늘 */
+    gx.restore();
+    gx.strokeStyle = 'rgba(58,44,40,.55)'; gx.lineWidth = 1.4; gx.stroke(pD); /* 매달린 바위 아래 끝 */
+    /* 뿌리(하늘까지 늘어지는 것도) · 떨어지는 부스러기 */
+    for (const q of back) if (q.h2 > .38 && q.h2 < .5) { const L = 10 + q.h1 * (q.D + 10), sw = (q.h1 - .5) * 8; gx.strokeStyle = '#5e4a2c'; gx.lineWidth = 1.2; gx.beginPath(); gx.moveTo(q.x, q.y + 3); gx.quadraticCurveTo(q.x + sw, q.y + L * .55, q.x - sw * .4, q.y + L); gx.stroke(); gx.lineWidth = .7; gx.beginPath(); gx.moveTo(q.x + sw * .3, q.y + L * .5); gx.lineTo(q.x + sw * .3 + 3, q.y + L * .5 + 5); gx.stroke(); }
+    gx.fillStyle = 'rgba(78,60,46,.7)'; for (const q of back) if (q.h2 > .7 && q.h2 < .74) { for (let k = 0; k < 3; k++) { const z = 1 + hsh(q.x | 0, k) * 1.6; gx.fillRect(q.x + (k - 1) * 4, q.y + q.D + 6 + k * 7 + q.h1 * 6, z, z); } }
+    gx.restore();
+    /* 3) 가장자리: 짙은 테 + 뒤쪽 풀 턱(벽 위로 늘어짐) + 앞쪽 풀잎(틈 위로 삐죽) */
+    gx.strokeStyle = 'rgba(42,30,20,.7)'; gx.lineWidth = 1.6; gx.stroke(p0);
+    { const lip = new Path2D(), sh = new Path2D(); for (const q of back) { if (q.h1 > .55) continue; const w = 4 + q.h2 * 6, d = q.h1 < .08 ? 7 + q.h2 * 5 : 2 + q.h2 * 3.5; for (const [P2, o] of [[sh, 2], [lip, 0]]) { P2.moveTo(q.x - w, q.y - 1.5); P2.bezierCurveTo(q.x - w * .6, q.y + d + o, q.x + w * .6, q.y + d + o, q.x + w, q.y - 1.5); P2.closePath(); } } /* 풀 턱: 겹친 둥근 자락(테 없이) + 그 밑 그늘 */
+      gx.fillStyle = 'rgba(30,22,12,.35)'; gx.fill(sh); gx.fillStyle = '#5f9a3c'; gx.fill(lip); gx.save(); gx.translate(0, -1.2); gx.fillStyle = '#74ad4a'; gx.fill(lip); gx.restore(); gx.fillStyle = 'rgba(190,230,120,.35)'; for (const q of back) if (q.h1 < .35) { gx.beginPath(); gx.ellipse(q.x, q.y, 2.2, .9, 0, 0, TAU); gx.fill(); } }
+    gx.fillStyle = '#5c9a3a'; for (const q of front) if (q.h1 < .55) { const t = 3 + q.h2 * 4, lean = (q.h1 - .27) * 6; gx.beginPath(); gx.moveTo(q.x - 2, q.y + 1.5); gx.lineTo(q.x + lean, q.y - t); gx.lineTo(q.x + 1.6, q.y + 1.5); gx.closePath(); gx.fill(); }
+    gx.strokeStyle = 'rgba(255,255,225,.38)'; gx.lineWidth = 1.2; gx.beginPath(); for (let i = 0; i < J.length; i++) { const q = J[i], o = J[(i + 1) % J.length]; if (q.ny < -.3 && o.ny < -.3) { gx.moveTo(q.x, q.y + 1.6); gx.lineTo(o.x, o.y + 1.6); } } gx.stroke(); /* 앞 턱에 햇빛 */
+    /* 4) 땅으로 번진 금 + 가장자리 돌조각 */
+    gx.strokeStyle = 'rgba(56,42,28,.6)'; gx.lineWidth = 1.2; for (let i = 0; i < J.length; i += 1) { const q = J[i]; if (hsh(r.id + i, 61) > .045) continue; let px = q.x, py = q.y; gx.beginPath(); gx.moveTo(px, py); for (let k = 0; k < 3; k++) { px += -q.nx * (5 + hsh(i, k) * 5) + (hsh(k, i) - .5) * 6; py += -q.ny * (3 + hsh(i, k + 3) * 3) + (hsh(k + 5, i) - .5) * 3; gx.lineTo(px, py); } gx.stroke(); }
+    for (let i = 0; i < J.length; i++) { const q = J[i], hc = hsh(r.id * 3 + i, 71); if (hc > .06) continue; const z = 3 + hsh(i, 72) * 3.5, ox = q.x - q.nx * (3 + z), oy = q.y - q.ny * (2 + z * .5) - (q.ny > 0 ? 2 : 0);
+      gx.fillStyle = 'rgba(40,40,20,.25)'; gx.beginPath(); gx.ellipse(ox + 1, oy + z * .45, z * 1.15, z * .42, 0, 0, TAU); gx.fill();
+      const pt = [0, 1, 2, 3, 4].map(k => { const a = k / 5 * TAU + hc * 40, rr = z * (.75 + hsh(i + k, 73) * .35); return [ox + Math.cos(a) * rr, oy + Math.sin(a) * rr * .7]; });
+      gx.fillStyle = '#8c7b69'; gx.beginPath(); pt.forEach(([a, b], k) => k ? gx.lineTo(a, b) : gx.moveTo(a, b)); gx.closePath(); gx.fill(); gx.strokeStyle = 'rgba(46,34,26,.7)'; gx.lineWidth = .9; gx.stroke();
+      gx.fillStyle = 'rgba(236,224,204,.55)'; gx.beginPath(); gx.ellipse(ox - z * .2, oy - z * .3, z * .5, z * .22, -.2, 0, TAU); gx.fill(); }
     gx.restore(); } }
 /* ---- 3) 하늘 건너기 ---- */
 const r35Links = () => (G && G.Wd && G.Wd.links) || [];

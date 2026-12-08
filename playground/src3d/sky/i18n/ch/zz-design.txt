@@ -1,0 +1,29 @@
+dz0	보상 카드 하나
+dz1	장비 하나는 꼭
+dz2	회복 · 성질 바꾸기
+dz3	유물·장비 사기
+dz4	고르는 대로 달라져요
+dz5	이기면 다음 층
+dz6	적 무리를 쓰러뜨리고 보상 카드 셋 가운데 하나를 골라요
+dz7	센 적이 나와요. 이기면 장비 하나는 꼭 떨어져요
+dz8	생명을 채우거나, 기술 하나의 바람 성질을 바꿔요
+dz9	금화로 유물·장비·민들레 차를 사요
+dz10	길에서 만난 일. 고르는 대로 얻거나 잃어요
+dz11	이기면 다음 층으로 올라가요
+dz12	지금 여기
+dz13	갈 수 있어요
+dz14	지나온 곳
+dz15	아직 멀어요
+dz16	다음 우두머리
+dz17	⟨0⟩칸
+dz18	고름
+dz19	바뀌는 기술
+dz20	대신 「⟨0⟩」는 못 얻어요
+dz21	⟨0⟩부터
+dz22	<div class="sk-bx sk-fit gw-bx" style="max-width:860px">⟨0⟩<h3>바람 깨침 · ⟨1⟩ <small style="font-size:12px;color:#8a7458">⟨2⟩</small></h3><div class="gw-ch dzor">⟨3⟩<div class="dzorm"><span>⟨4⟩</span></div>⟨5⟩</div>
+dz23	또는
+dz24	고르지 않음
+dz25	스킬 5레벨부터
+dz26	이걸로 고르기
+dz27	대신 「⟨0⟩」는 못 써요
+dz28	<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 스킬도 같은 스킬 점수로 배워요 · 스킬 다시 나누기로만 바꿀 수 있어요</small></div><div class="dzdu">

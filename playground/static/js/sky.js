@@ -25,7 +25,7 @@ const CLASSES = {
 };
 // 시작 장비·첫 스킬·유니크(직업별)
 const CLS_START = { warden: ['spear0', 'shield0', 'pierce', 'armor1', 'u_late'], windcaller: ['staff0', 'bell0', 'gust', 'cloak1', 'u_cloudfan'], drifter: ['sword0', 'dagger0', 'slash3', 'cloak1', 'u_twin'], trapper: ['xbow0', 'trapbox0', 'pshot', 'cloak1', 'u_hawkeye'], ringer: ['hammer0', 'gong0', 'toll', 'armor1', 'u_dawnbell'] };
-const STATS = [['str', '힘', '근접 피해 +1%, 무거운 장비 조건'], ['agi', '민첩', '공격 속도·치명타·회피(덫사냥꾼은 피해 +1%)'], ['vit', '인내', '생명력 +4, 상태이상 저항'], ['spi', '숨', '바람 +2·회복, 마법 피해 +1%']];
+const STATS = [['str', '힘', '근접 피해 +1%, 무거운 장비 조건'], ['agi', '민첩', '공격 속도·치명타·회피'], ['vit', '인내', '생명력 +4, 상태이상 저항'], ['spi', '숨', '바람 +2·회복, 마법 피해 +1%']];
 
 /* ---------- 스킬: 직업당 3갈래 × 3 (셋째 스킬은 18레벨부터). 스킬 레벨 5에서 갈래 고르기 ---------- */
 // t: 종류(엔진 구현), br: 갈래, req: 필요 레벨, cost: 바람, cd: 재사용(초), m: 피해 배율(레벨당 +ml)
@@ -3192,12 +3192,16 @@ function ambTick() { const c = A.ctx; if (!c) return; bedTick(OPT.mt !== 'syn' ?
     S.nx += S.beat; S.step++; if (S.step % 8 === 0) S.bar++; } }
 // 색감(12/6): 화면을 덮어 바래게 하지 않고, 낮 햇살 줄기 + 장마다 떠다니는 것(꽃가루·풍차 잎·물안개·거꾸로 잎·불티·모래먼지·바람 줄)만 더해요.
 const AMB_P = { 1: ['#fff3b0', 'dot', 1], 2: ['#e8b060', 'leaf', 1], 3: ['#e6fbff', 'mist', 0], 4: ['#a8e070', 'leaf', -1], 5: ['#cfe0ff', 'spark', 1], 6: ['#f0dcb0', 'dot', .5], 7: ['#ffffff', 'streak', 1] };
-function ambGrade(cw, ch) { const k = ambCh(); if (!k || G.ambOff || OPT.q === 'lo') return; const M = AMB[k], t = G.t, P = AMB_P[k];
+/* 12/8 BK '빛이 비춰 겹쳐지는 에셋이 뭉개진다': 화면 햇살 줄기를 맨 위(더하기)에 그려 집·인물·적이 하얗게 바랬음 → 하늘 바로 뒤(섬보다 먼저)에 그려 하늘·구름에만 비침 */
+function ambShafts(cw, ch) { const k = ambCh(); if (!k || G.ambOff || OPT.q === 'lo') return; const M = AMB[k], t = G.t;
   x.save(); x.globalCompositeOperation = 'lighter'; // 햇살 줄기: 왼쪽 위에서 비스듬히, 천천히 숨 쉬듯
   const fk = G.sunK = (G.sunK == null ? 1 : G.sunK) + ((G.t - (G.fightT || -99) < 3 ? .4 : 1) - (G.sunK == null ? 1 : G.sunK)) * .04; /* r16: 싸우는 동안 햇살 줄기는 40%(효과 빛과 겹쳐 하얗게 날지 않게) */
   for (let i = 0; i < 3; i++) { const a = M.ta * fk * (.9 + .35 * Math.sin(t * .23 + i * 2.1)), x0 = cw * (.12 + i * .22) + Math.sin(t * .05 + i) * 30, w = cw * (.07 + i * .025);
     const g = x.createLinearGradient(x0, 0, x0 + ch * .5, ch); g.addColorStop(0, M.tint); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = a; x.fillStyle = g;
     x.beginPath(); x.moveTo(x0, 0); x.lineTo(x0 + w, 0); x.lineTo(x0 + w + ch * .5, ch); x.lineTo(x0 + ch * .5, ch); x.closePath(); x.fill(); }
+  x.restore(); }
+function ambGrade(cw, ch) { const k = ambCh(); if (!k || G.ambOff || OPT.q === 'lo') return; const M = AMB[k], t = G.t, P = AMB_P[k];
+  x.save();
   x.globalCompositeOperation = 'source-over';
   for (let i = 0; i < 28; i++) { const s1 = (i * 0.6180339) % 1, s2 = (i * 0.4142135) % 1, sp = 10 + s2 * 22, dir = P[2];
     let px = (s1 * (cw + 80) + t * sp * (P[1] === 'streak' ? 9 : 1.6)) % (cw + 80) - 40, py = (s2 * ch + t * sp * dir * .7 + Math.sin(t * .8 + i) * 12) % ch; if (py < 0) py += ch;
@@ -3346,9 +3350,10 @@ function twPrize(f, lv, put) { const P = G.P; if (f % 5 === 0) put(goods('rn_spi
 
 // 설정 창(12/6 스팀 기준 평가 '설정 메뉴·조작·화면 미통과'): 음량 셋(전체·음악·효과음), 화면 크기(UI), 그래픽 품질, 전체 화면, WASD 이동, 키 바꾸기.
 // 설정은 이 기기에만 저장(localStorage 'sky_opt'). 휴대폰·PC 같은 창, 한국어·영어 같은 내용.
-const OPT_DEF = { vol: 80, mus: 55, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {}, mt: 'rec', fps: 0, cam: 'near' };
+const OPT_DEF = { vol: 80, mus: 55, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {}, mt: 'rec', fps: 0, cam: 'mid' };
 const OPT = Object.assign({}, OPT_DEF);
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('sky_opt') || '{}')); } catch (e) {}
+if (!OPT.camv) { if (OPT.cam === 'near') OPT.cam = 'mid'; OPT.camv = 1; } /* 12/8: 예전 기본 '가까이'로 저장된 설정은 새 기본 '보통'으로 한 번 옮김 */
 // 바꿀 수 있는 창 열기 키(기본값). WASD 이동을 켜면 기술 창 기본 키는 S 대신 T.
 const OPT_ACT = [['inv', '가방', 'KeyI'], ['char', '캐릭터', 'KeyC'], ['skill', '기술', 'KeyS'], ['map', '지도', 'KeyM'], ['quest', '할 일', 'KeyJ'], ['board', '게시판', 'KeyB'], ['codex', '도감', 'KeyK']];
 let OPT_WAIT = null; // 키 바꾸기: 누를 키를 기다리는 동작
@@ -3366,7 +3371,7 @@ function optRow(lab, inner) { return `<div style="display:flex;align-items:cente
 function optSlider(k, lo, hi) { return `<input type="range" min="${lo}" max="${hi}" step="5" value="${OPT[k]}" data-o="${k}" style="flex:1;min-width:50px;accent-color:#d9a441"><b style="width:34px;text-align:right;font-size:12px">${OPT[k]}%</b>`; }
 function optHtml(X) {
   const fs = !!document.fullscreenElement, B = (a, t, on) => `<button class="sk-b${on ? ' p' : ''}" data-a="o:${a}" style="padding:3px 8px;font-size:12px">${t}</button>`;
-  return `<div class="sk-bx" style="max-width:560px">${X}<h3>설정</h3><div class="sk-fit" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px"><div class="sk-card"><b>소리</b>${optRow('전체 음량', optSlider('vol', 0, 100))}${optRow('음악·바람', optSlider('mus', 0, 100))}${optRow('효과음', optSlider('sfx', 0, 100))}${optRow('음악', B('mt:rec', '녹음 곡', OPT.mt !== 'syn') + B('mt:syn', '만든 곡', OPT.mt === 'syn'))}${optRow('소리', B('mute', A.muted ? '꺼짐 → 켜기' : '켜짐 → 끄기', !A.muted))}</div><div class="sk-card"><b>화면</b>${optRow('글자·버튼 크기', optSlider('ui', 70, 140))}${optRow('그래픽', B('q:hi', '높음', OPT.q === 'hi') + B('q:lo', '낮음(빠름)', OPT.q === 'lo'))}${optRow('전체 화면', B('fs', fs ? '창으로' : '전체 화면', fs))}${optRow('언어', B('lang:ko', '한국어', LANG === 'ko') + B('lang:en', 'English', LANG === 'en'))}${optRow('카메라', B('cam:near', '가까이', OPT.cam !== 'far') + B('cam:far', '멀리', OPT.cam === 'far'))}${optRow('프레임 보기', B('fps', OPT.fps ? '켜짐' : '꺼짐', OPT.fps))}</div><div class="sk-card" style="grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>기록</b>${B('exp', '파일로 내보내기', 0)}${B('imp', '파일에서 가져오기', 0)}<span style="font-size:11.5px;color:#8a7458">${OPT_MSG || '5분마다 뒤 칸 둘에 자동으로 담아 둬요'}</span></div>${TOUCH.on ? '' : `<div class="sk-card" style="grid-column:1/-1"><b>조작</b>${optRow('키보드 이동', B('wasd', OPT.wasd ? 'WASD 켜짐' : 'WASD 꺼짐(화살표만)', OPT.wasd))}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px">${OPT_ACT.map(([a, n]) => `<button class="sk-b${OPT_WAIT === a ? ' p' : ''}" data-a="o:key:${a}" style="padding:4px 6px;font-size:12px">${n} <b>${OPT_WAIT === a ? '…' : keyName(optKeyOf(a))}</b></button>`).join('')}${B('keyreset', '키 처음대로', 0)}</div><p class="m" style="font-size:11.5px;color:#8a7458;margin:4px 0 0">${OPT_WAIT ? '바꿀 키를 누르세요 (Esc 취소)' : '버튼을 누르고 원하는 키를 누르면 바뀌어요. 1~4 기술, Q·R 물약, Space 구르기, F 말 걸기는 그대로예요.'}</p></div>`}</div></div>`; }
+  return `<div class="sk-bx" style="max-width:560px">${X}<h3>설정</h3><div class="sk-fit" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px"><div class="sk-card"><b>소리</b>${optRow('전체 음량', optSlider('vol', 0, 100))}${optRow('음악·바람', optSlider('mus', 0, 100))}${optRow('효과음', optSlider('sfx', 0, 100))}${optRow('음악', B('mt:rec', '녹음 곡', OPT.mt !== 'syn') + B('mt:syn', '만든 곡', OPT.mt === 'syn'))}${optRow('소리', B('mute', A.muted ? '꺼짐 → 켜기' : '켜짐 → 끄기', !A.muted))}</div><div class="sk-card"><b>화면</b>${optRow('글자·버튼 크기', optSlider('ui', 70, 140))}${optRow('그래픽', B('q:hi', '높음', OPT.q === 'hi') + B('q:lo', '낮음(빠름)', OPT.q === 'lo'))}${optRow('전체 화면', B('fs', fs ? '창으로' : '전체 화면', fs))}${optRow('언어', B('lang:ko', '한국어', LANG === 'ko') + B('lang:en', 'English', LANG === 'en'))}${optRow('카메라', B('cam:near', '가까이', OPT.cam === 'near') + B('cam:mid', '보통', OPT.cam !== 'near' && OPT.cam !== 'far') + B('cam:far', '멀리', OPT.cam === 'far'))}${optRow('프레임 보기', B('fps', OPT.fps ? '켜짐' : '꺼짐', OPT.fps))}</div><div class="sk-card" style="grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>기록</b>${B('exp', '파일로 내보내기', 0)}${B('imp', '파일에서 가져오기', 0)}<span style="font-size:11.5px;color:#8a7458">${OPT_MSG || '5분마다 뒤 칸 둘에 자동으로 담아 둬요'}</span></div>${TOUCH.on ? '' : `<div class="sk-card" style="grid-column:1/-1"><b>조작</b>${optRow('키보드 이동', B('wasd', OPT.wasd ? 'WASD 켜짐' : 'WASD 꺼짐(화살표만)', OPT.wasd))}<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px">${OPT_ACT.map(([a, n]) => `<button class="sk-b${OPT_WAIT === a ? ' p' : ''}" data-a="o:key:${a}" style="padding:4px 6px;font-size:12px">${n} <b>${OPT_WAIT === a ? '…' : keyName(optKeyOf(a))}</b></button>`).join('')}${B('keyreset', '키 처음대로', 0)}</div><p class="m" style="font-size:11.5px;color:#8a7458;margin:4px 0 0">${OPT_WAIT ? '바꿀 키를 누르세요 (Esc 취소)' : '버튼을 누르고 원하는 키를 누르면 바뀌어요. 1~4 기술, Q·R 물약, Space 구르기, F 말 걸기는 그대로예요.'}</p></div>`}</div></div>`; }
 function optAct(a) {
   if (a === 'mute') { A.muted = !A.muted; try { localStorage.setItem('sky_mute', A.muted ? '1' : '0'); } catch (er) {} }
   else if (a.startsWith('q:')) OPT.q = a.slice(2);
@@ -3579,9 +3584,9 @@ function bossCam(P, cx, cy) { if (!G || P.dead) return [cx, cy]; let b = null, b
   // 12/7 r5 '보스 몸통이 화면 위로 잘림': 보스 머리가 체력 막대(위 약 100px) 아래에 오도록 카메라를 더 올림(주인공 발은 아래 기술 칸 위에 남김)
   if (b && typeof lay !== 'undefined' && lay.Z) { const Z = lay.Z * camZ(), c = MC[b.D.spr], /* r17: 그림 크기는 drawMob과 같게(정예 1.22·굴지기·거인 gk 배) — 예전엔 gk를 빼서 굴지기 머리가 잘림 */ bh = c ? c[3] * .5 * (b.D.boss ? BSC[b.D.spr] || 1.4 : b.elite ? 1.22 : 1.07) * (b.gk || 1) * Z : 160 * Z, /* r16: 둥지지기(작은 보스)도 띠 밑으로 */ isoY = (a, q) => (a + q) * TH / 2;
     const top = Math.max(105, (G.bossBandR ? G.bossBandR[1] : 0) + 8), feet = lay.ch / 2 + (isoY(b.x, b.y) - isoY(ox, oy)) * Z - 30 * Z, need = top + bh - feet, pf = lay.ch / 2 + (isoY(P.x, P.y) - isoY(ox, oy)) * Z - 30 * Z;
-    if (need > 0) { const room = lay.ch - 110 - pf, d = Math.min(need, Math.max(0, room)) / Z / TH; ox -= d; oy -= d; }
+    if (need > 0) { const room = lay.ch - (G.run ? 175 : 110) - pf, /* run3d: 판에서는 주인공 발이 아래 HUD 위에 */ d = Math.min(need, Math.max(0, room)) / Z / TH; ox -= d; oy -= d; }
     /* 휴대폰처럼 낮은 화면: 보스 머리~주인공 발이 위 띠와 아래 단추 사이에 다 안 들어가면 조금 멀리 찍는다(4zf camZoomTick이 G.bossFit을 곱함, 0.72까지) */
-    const span = bh + Math.max(0, pf - feet), avail = lay.ch - top - 110, f0 = G.bossFit || 1, want = clamp(f0 * avail / Math.max(1, span), .72, 1); G.bossFit = f0 + (want - f0) * .06; }
+    const span = bh + Math.max(0, pf - feet), avail = lay.ch - top - (G.run ? 175 : 110), f0 = G.bossFit || 1, want = clamp(f0 * avail / Math.max(1, span), .72, 1); G.bossFit = f0 + (want - f0) * .06; }
   else G.bossFit = 1;
   return [ox, oy]; }
 /* ---------- 장 보스 등장 장면 카메라 (12/7 r16 '등장 카드가 보스를 가림') ----------
@@ -3841,8 +3846,9 @@ function edgeGround() { for (const m of G.mobs) { if (!m.eK || m.dead) continue;
 /* ---------- 카메라 거리 (BK 12/7 '이 구도가 유저가 더 좋아하지 않을까?' — 캐릭터·보스를 더 크게) ----------
    기본 화면을 조금 당기고(설정 '카메라' 가까이 1.15배 / 멀리 1배), 보스와 싸울 때는 더 당긴다(1.3배).
    그림이 미리 그린 비스듬한 그림이라 기울기는 그대로, 거리만 바꾼다. 휴대폰·PC, 한국어·영어 모두 같다. */
-const CAMZ = { near: 1.15, far: 1, boss: 1.13, mo: .74 };
-function camZoomTick(dt) { if (!G) return; const base = OPT.cam === 'far' ? CAMZ.far : CAMZ.near, boss = G.bossNear && G.t - G.bossNear < .6 && !(G.P && G.P.dead);
+/* 12/8 BK '조금 더 뒤에서, 캐릭터가 너무 크게 보인다' → 기본을 '보통' .95(예전 가까이 1.15보다 17% 멀리), 멀리 .82. 가까이는 설정에 남김. */
+const CAMZ = { near: 1.15, mid: .95, far: .82, boss: 1.13, mo: .74 };
+function camZoomTick(dt) { if (!G) return; const base = CAMZ[OPT.cam] || CAMZ.mid, boss = G.bossNear && G.t - G.bossNear < .6 && !(G.P && G.P.dead);
   const mo = tossMo(), want = base * (boss ? CAMZ.boss : 1) * (G.bossFit || 1) /* r17: 4z8 bossCam — 낮은 화면에서 보스가 다 들어가게 */ * (mo ? CAMZ.mo : TOSS.cam && TOSS.big ? .86 : 1); /* r14: 큰 날리기 땐 조금 멀리 · r16 큰 장면: 섬 끝과 구름 바다가 보이게 더 멀리 */
   const rd = G.slowT > 0 ? dt / (G.slowK || .35) : dt; /* 느린 장면에서도 카메라는 제 속도로 */ G.camZ = (G.camZ || want) + (want - (G.camZ || want)) * (1 - Math.exp(-rd * (mo ? 4 : 2.5)));
   if (mo && G.slowT > 0) { const [cx, cy] = tossCamT(G.P), k = 1 - Math.exp(-rd * 6); G.cam[0] += (cx - G.cam[0]) * k; G.cam[1] += (cy - G.cam[1]) * k; } }
@@ -3993,7 +3999,8 @@ function jrTick(dt) { const P = G.P; if (!P || P.dead) return; JR.t += dt;
 /* ---------- 웹 체험판 (BK 12/7 '오락실 끊어진 하늘 체험판으로 수정해') ----------
    웹(5raksil.com)은 1~2장까지. 3~7장은 스팀 정식판. 스팀 빌드(app:// 주소)는 막지 않는다.
    이미 3장 이상 간 기존 기록(P.flags.pre)은 그대로 이어서 할 수 있다. 어둠 굴·바람탑·하루 의뢰·날리기 순위는 체험판에서도 된다. */
-const DEMO = !/^app:/.test(location.protocol);
+const APP = /^app:/.test(location.protocol) || DEBUG && /-app\b/.test(location.hash); /* run3d: #skydebug-app 이면 웹에서도 스팀판처럼(사진·시험용) */
+const DEMO = !APP;
 const DEMO_MAX = 2;
 const demoLock = n => DEMO && n > DEMO_MAX && n <= 7 && !(G && G.P && G.P.flags.pre);
 function demoTick() { const P = G.P; if (!DEMO || !P) return; const F = P.flags;
@@ -5244,7 +5251,9 @@ function airShafts() { if (AIR.lo() || dgOn() || G.ambOff || typeof ambCh !== 'f
     for (let i = 0; i < 9; i++) { const u = ((t * (.025 + (i % 3) * .01) + i * .137) % 1), px = lerp(sx + dx, sx, u) + Math.sin(t * .7 + i * 2.1) * w * .7, py = lerp(sy - H, sy, u);
       x.fillStyle = `rgba(255,252,235,${A * 3.2 * Math.sin(u * Math.PI)})`; x.beginPath(); x.arc(px, py, 1.2 + (i % 2) * .5, 0, TAU); x.fill(); } }
   x.restore(); }
-{ const f = drawBlightAir; drawBlightAir = function () { const r = f.apply(this, arguments); airShafts(); airProps(); return r; }; }
+/* 12/8 BK '빛이 비춰 겹쳐지는 에셋이 뭉개진다': 햇살 기둥을 소품·인물 위(더하기)에 그려 집·풍차가 하얗게 바랬음 → 땅 그림 단계(edgeGround 뒤)로 내려 소품·인물이 빛 위에 또렷이 서게 */
+{ const f = edgeGround; edgeGround = function () { const r = f.apply(this, arguments); airShafts(); return r; }; }
+{ const f = drawBlightAir; drawBlightAir = function () { const r = f.apply(this, arguments); airProps(); return r; }; }
 /* ---- 3) 7장 서리 시든 땅: 흰 안개 대신 결 있는 서리 ---- */
 { const f = blDecal; blDecal = function (pk, S) { const c = curCh(); if (c !== 7) return f.apply(this, arguments); const lo = OPT.q === 'lo', R = blightR(pk), key = c + ':' + S + ':' + (lo ? 1 : 0) + ':f2'; if (pk.bd && pk.bdK === key) return pk.bd;
     const rx = R * TW / 2 * 2.1, ry = rx * .5, cv2 = document.createElement('canvas'); cv2.width = Math.ceil(rx * 2 * S); cv2.height = Math.ceil(ry * 2 * S); const gx = cv2.getContext('2d'), bs = blightShape(pk), [px0, py0] = iso(pk.x, pk.y), sd = Math.round(pk.x * 7 + pk.y * 13), rn = i => hsh(sd, i + 300);
@@ -7075,10 +7084,12 @@ function gwHtml(X) { const P = G.P, sel = GWSEL || (GWSEL = gwSuggest(P) || 'P0'
     + gwGoal(P) + gwNodeCard(P, sel) + `<div class="gw-card"><b>바람 깨침</b> <span class="gw-sm">35·45·55·65레벨에 하나씩 · 기술 모양이 바뀌어요</span>${gwAwRow(P)}</div>`
     + `<div class="gw-card gw-sm">날리기 숙련 <b style="color:#9fe4ff">${tm.n}</b> · ${tm.km.toFixed(1)}km / ${tm.next}km · 날리기 거리 +${gwTmBonus(F.tm)}%</div></div></div>${TOAST}</div>`; }
 function gwAwHtml(X, L0) { const P = G.P, A = GWA[P.cls], F = gwF(P), L = L0 || gwPend(P) || GW.lastL || 35; GW.lastL = L; const ch = A[L], cur = F.aw[L], lk = P.lv < L;
-  const card = (o, i) => { const cat = GWK[o.k], s = o.s && skillOf(P.cls, o.s), on = cur === i;
-    return `<div class="gw-c${on ? ' on' : ''}"><div><span class="gw-tg" style="background:${GWKC[cat]}">${GWKN[cat]}</span>${on ? '<b style="color:#ffd166">✓ 고름</b>' : ''}</div><b class="n">${esc(o.n)}</b>${s ? `<div class="sk"><span data-gwsi="${o.s}"></span>바뀌는 기술: <b style="color:#ead9bb">${esc(s.name)}</b></div>` : ''}<div>${esc(o.d)}</div>`
-      + (lk ? '' : on ? '' : `<button class="sk-b p" data-gw="pick:${L}:${i}">${cur == null ? '이걸로 깨치기' : `이걸로 바꾸기 ${respecCost(P)}G`}</button>`) + '</div>'; };
-  return `<div class="sk-bx sk-fit gw-bx" style="max-width:820px">${X}<h3>바람 깨침 · ${lvT(L)} <small style="font-size:12px;color:#8a7458">${cur == null ? '둘 중 하나를 골라요 · 나중에 골드로 바꿀 수 있어요' : '바꾸려면 다른 쪽을 고르세요'}</small></h3><div class="gw-ch">${ch.map(card).join('')}</div>`
+  /* 12/8 디자인 검토: 둘 중 하나 → 두 장 카드(그림 띠·바뀌는 것·대신 못 얻는 것·고르기 단추) + 가운데 '또는' */
+  const card = (o, i) => { const cat = GWK[o.k], s = o.s && skillOf(P.cls, o.s), on = cur === i, off = cur != null && !on, oth = ch[1 - i];
+    return `<div class="gw-c dzch${on ? ' on' : ''}${off ? ' off' : ''}" style="--k:${GWKC[cat]}"><div class="dzpic">${s ? `<span data-gwsi="${o.s}"></span>` : ''}<span class="gw-tg">${GWKN[cat]}</span>${on ? `<i class="dzok">${esc('고름')}</i>` : ''}</div><b class="n">${esc(o.n)}</b>${s ? `<div class="sk">${esc('바뀌는 기술')} <b>${esc(s.name)}</b></div>` : ''}<div class="dzd">${esc(o.d)}</div>`
+      + (oth && !on ? `<div class="dzlose">${esc(`대신 「${oth.n}」는 못 얻어요`)}</div>` : '')
+      + (lk ? `<button class="sk-b" disabled>${esc(`${lvT(L)}부터`)}</button>` : on ? '' : `<button class="sk-b p" data-gw="pick:${L}:${i}">${cur == null ? '이걸로 깨치기' : `이걸로 바꾸기 ${respecCost(P)}G`}</button>`) + '</div>'; };
+  return `<div class="sk-bx sk-fit gw-bx" style="max-width:860px">${X}<h3>바람 깨침 · ${lvT(L)} <small style="font-size:12px;color:#8a7458">${cur == null ? '둘 중 하나를 골라요 · 나중에 골드로 바꿀 수 있어요' : '바꾸려면 다른 쪽을 고르세요'}</small></h3><div class="gw-ch dzor">${card(ch[0], 0)}<div class="dzorm"><span>${esc('또는')}</span></div>${card(ch[1], 1)}</div>`
     + `<div style="margin-top:8px">${gwAwRow(P)}</div><div style="margin-top:6px;text-align:center"><button class="sk-b" data-gw="star">✦ 하늘 별자리</button> <button class="sk-b" data-a="x">${cur == null ? '나중에 고르기' : '닫기'}</button></div>${TOAST}</div>`; }
 function gwAct(a) { const P = G.P, F = gwF(P);
   if (a.startsWith('n:')) { GWSEL = a.slice(2); GW.conf = null; render(); return; }
@@ -7133,15 +7144,55 @@ function r35RiftPoly(r) { if (r.ip) return r.ip; const P = r.pts, n = P.length, 
   const d0 = [P[0][0] - P[1][0], P[0][1] - P[1][1]], l0 = hyp(...d0) || 1, d1 = [P[n - 1][0] - P[n - 2][0], P[n - 1][1] - P[n - 2][1]], l1 = hyp(...d1) || 1;
   const pts = [[P[0][0] + d0[0] / l0 * r.w[0], P[0][1] + d0[1] / l0 * r.w[0]], ...L, [P[n - 1][0] + d1[0] / l1 * r.w[n - 1], P[n - 1][1] + d1[1] / l1 * r.w[n - 1]], ...Rt.reverse()];
   return r.ip = pts.map(([a, b]) => iso(a, b)); }
+/* 12/8 BK '갈라진 틈 디자인이 성의 없어 보인다' → 찢긴 들쭉날쭉한 가장자리 + 풀·흙 턱 + 지층 바위 벽(아래로 갈수록 하늘빛) + 틈 사이로 낮 하늘·구름 + 가장자리 돌조각·뿌리·금. 모두 땅 조각 캐시에 한 번 굽는다. */
+function r35Jag(r) { if (r.jp) return r.jp; const ip = r35RiftPoly(r), n = ip.length, out = []; let A = 0;
+  for (let i = 0; i < n; i++) { const [a, b] = ip[i], [c, d] = ip[(i + 1) % n]; A += a * d - c * b; } const sg = A > 0 ? 1 : -1, ph1 = hsh(r.id, 3) * 9, ph2 = hsh(r.id, 5) * 9;
+  for (let i = 0; i < n; i++) { const [ax, ay] = ip[i], [bx, by] = ip[(i + 1) % n], L = hyp(bx - ax, by - ay) || 1, k = Math.max(1, Math.round(L / 4.5)), nx = -(by - ay) / L * sg, ny = (bx - ax) / L * sg;
+    for (let j = 0; j < k; j++) { const u = j / k, q = out.length, h1 = hsh(r.id * 7 + q, 31), h2 = hsh(r.id + q * 3, 47);
+      let d = 1.8 * Math.sin(q * .5 + ph1) + 1.1 * Math.sin(q * 1.37 + ph2) + (h1 - .5) * 2.6; if (h2 < .07) d -= 3.5 + h1 * 3; else if (h2 > .95) d += 2.5; /* 떨어져 나간 자리(바깥으로 패임)·튀어나온 턱 */
+      const px = ax + (bx - ax) * u + nx * d, py = ay + (by - ay) * u + ny * d, D = 25 + 6 * Math.sin(q * .17 + ph1) + 3 * Math.sin(q * .45 + ph2); /* 벽 깊이: 느리게 오르내림 */
+      out.push({ x: px, y: py, nx, ny, h1, h2, D, s: Math.sin(q * .23 + ph2) }); } }
+  const m = out.length; for (let i = 0; i < m; i++) if (hsh(r.id * 5 + i, 53) < .07) { const A2 = 9 + hsh(i, 54) * 12, w = 3 + Math.floor(hsh(i, 55) * 3); for (let o = -w; o <= w; o++) out[(i + o + m) % m].D += A2 * Math.pow(1 - Math.abs(o) / (w + 1), 1.6); } /* 넓적하게 매달린 바위 끝 몇 개 */
+  return r.jp = out; }
 function r35Punch(Wd, s, g, c) { if (!c || c.r35p || !Wd.rifts || !Wd.rifts.length) return; c.r35p = 1; const S = c.width / g.tw, gx = c.getContext('2d');
-  for (const r of Wd.rifts) { if (r.m !== s.k) continue; const ip = r35RiftPoly(r), xs = ip.map(p => p[0]), ys = ip.map(p => p[1]), bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+  for (const r of Wd.rifts) { if (r.m !== s.k) continue; const J = r35Jag(r), xs = J.map(p => p.x), ys = J.map(p => p.y), bx0 = Math.min(...xs) - 24, bx1 = Math.max(...xs) + 24, by0 = Math.min(...ys) - 24, by1 = Math.max(...ys) + 24;
     if (bx1 < g.tox || bx0 > g.tox + g.tw || by1 < g.toy || by0 > g.toy + g.th) continue;
-    const path = dy => { const p = new Path2D(); ip.forEach(([a, b], i) => i ? p.lineTo(a, b + dy) : p.moveTo(a, b + dy)); p.closePath(); return p; }, p0 = path(0);
-    gx.save(); gx.setTransform(S, 0, 0, S, -g.tox * S, -g.toy * S); gx.lineJoin = 'round';
-    gx.save(); gx.clip(p0); gx.fillStyle = rockPat() || '#6a5444'; gx.fill(p0); const gr = gx.createLinearGradient(0, by0 - 6, 0, by1); gr.addColorStop(0, 'rgba(60,40,26,.3)'); gr.addColorStop(1, 'rgba(18,12,10,.8)'); gx.fillStyle = gr; gx.fill(p0);
-    gx.globalCompositeOperation = 'destination-out'; gx.fill(path(38)); gx.globalCompositeOperation = 'destination-over'; gx.fillStyle = 'rgba(244,249,255,.42)'; gx.fill(p0); gx.restore(); /* 벽 아래는 뚫려서 뒤 하늘(옅은 구름빛)이 보임 */
-    gx.strokeStyle = '#2a1e14'; gx.lineWidth = 3.2; gx.stroke(path(1)); gx.strokeStyle = '#8cc65e'; gx.lineWidth = 2.6; gx.stroke(path(-1.5));
-    for (let i = 0; i < ip.length; i += 2) { const [px, py] = ip[i], z = 2 + hsh(r.id + i, 7) * 3.5; gx.fillStyle = i % 3 ? '#7a6250' : '#5a4636'; gx.beginPath(); gx.moveTo(px - z, py); gx.lineTo(px - z * .2, py - z * .8); gx.lineTo(px + z, py - z * .2); gx.lineTo(px + z * .3, py + z * .5); gx.closePath(); gx.fill(); }
+    const path = f => { const p = new Path2D(); J.forEach((q, i) => { const y = q.y + f(q); i ? p.lineTo(q.x, y) : p.moveTo(q.x, y); }); p.closePath(); return p; }, both = (a, b) => { const p = new Path2D(); p.addPath(a); p.addPath(b); return p; };
+    const p0 = path(() => 0), pD = path(q => q.D), soil = path(q => 5 + q.s * 1.5), back = J.filter(q => q.ny > .3), front = J.filter(q => q.ny < -.3);
+    gx.save(); gx.setTransform(S, 0, 0, S, -g.tox * S, -g.toy * S); gx.lineJoin = 'round'; gx.lineCap = 'round';
+    /* 가장자리 둘레 흙 자국(무너진 자리) — 구멍보다 먼저, 땅 위에 */
+    for (const q of J) if (q.h2 < .07 || q.h2 > .93) { gx.fillStyle = 'rgba(112,82,52,.38)'; gx.beginPath(); gx.ellipse(q.x - q.nx * 4, q.y - q.ny * 3, 7 + q.h1 * 5, 3 + q.h1 * 1.5, 0, 0, TAU); gx.fill(); }
+    gx.save(); gx.clip(p0);
+    /* 1) 틈 사이 낮 하늘 + 구름 */
+    { const sk = gx.createLinearGradient(0, by0 + 20, 0, by1 - 10); sk.addColorStop(0, '#8fc0e4'); sk.addColorStop(.55, '#b9daf0'); sk.addColorStop(1, '#e6f3fb'); gx.fillStyle = sk; gx.fill(p0);
+      const C = r35RiftPoly(r), m = C.length >> 1; for (let i = 0; i < m; i += 2) { const [ax, ay] = C[i], [bx, by] = C[C.length - 1 - i], cx = (ax + bx) / 2, cy = (ay + by) / 2 + 30 + hsh(r.id + i, 9) * 14, rr = 16 + hsh(r.id + i, 11) * 14;
+        for (let k = 0; k < 3; k++) { const ox = cx + (k - 1) * rr * .8, oy = cy + (k === 1 ? -rr * .25 : 0), gr = gx.createRadialGradient(ox, oy, 1, ox, oy, rr); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.6, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gx.fillStyle = gr; gx.beginPath(); gx.ellipse(ox, oy, rr, rr * .55, 0, 0, TAU); gx.fill(); } } }
+    /* 2) 바위 벽(구멍 − 깊이만큼 내린 구멍) */
+    gx.save(); gx.clip(both(p0, pD), 'evenodd');
+    gx.fillStyle = '#6e5644'; gx.fill(p0); { const rp = rockPat(); if (rp) { gx.fillStyle = rp; gx.fill(p0); } }
+    for (let j = 1; j <= 8; j++) { gx.fillStyle = j < 6 ? 'rgba(30,20,22,.08)' : 'rgba(150,186,218,.1)'; gx.fill(path(q => q.D * j / 9)); } /* 깊을수록 어둡게, 맨 아래는 하늘빛(공기 원근) */
+    for (const [dy, a] of [[11, .38], [17, .3], [24, .24]]) { gx.strokeStyle = `rgba(40,26,18,${a})`; gx.lineWidth = 1.1; gx.stroke(path(q => dy + q.s * 2)); gx.strokeStyle = 'rgba(255,226,186,.13)'; gx.lineWidth = .9; gx.stroke(path(q => dy + 1.6 + q.s * 2)); } /* 지층 */
+    for (const q of back) if (q.h1 > .82) { const L = q.D * (.45 + q.h2 * .4), w = (q.h2 - .5) * 3; gx.strokeStyle = 'rgba(32,22,16,.5)'; gx.lineWidth = 1.1; gx.beginPath(); gx.moveTo(q.x, q.y + 6); gx.lineTo(q.x + w, q.y + 6 + L * .5); gx.lineTo(q.x - w * .5, q.y + 6 + L); gx.stroke(); gx.strokeStyle = 'rgba(255,230,190,.16)'; gx.beginPath(); gx.moveTo(q.x + 1.2, q.y + 7); gx.lineTo(q.x + w + 1.2, q.y + 6 + L * .5); gx.stroke(); } /* 세로 금 */
+    gx.fillStyle = '#4e331e'; gx.fill(both(p0, soil), 'evenodd'); gx.fillStyle = 'rgba(20,12,8,.35)'; gx.fill(both(path(q => 5 + q.s * 1.5), path(q => 8 + q.s * 1.5)), 'evenodd'); /* 풀 밑 흙층 + 그 밑 그늘 */
+    gx.restore();
+    gx.strokeStyle = 'rgba(58,44,40,.55)'; gx.lineWidth = 1.4; gx.stroke(pD); /* 매달린 바위 아래 끝 */
+    /* 뿌리(하늘까지 늘어지는 것도) · 떨어지는 부스러기 */
+    for (const q of back) if (q.h2 > .38 && q.h2 < .5) { const L = 10 + q.h1 * (q.D + 10), sw = (q.h1 - .5) * 8; gx.strokeStyle = '#5e4a2c'; gx.lineWidth = 1.2; gx.beginPath(); gx.moveTo(q.x, q.y + 3); gx.quadraticCurveTo(q.x + sw, q.y + L * .55, q.x - sw * .4, q.y + L); gx.stroke(); gx.lineWidth = .7; gx.beginPath(); gx.moveTo(q.x + sw * .3, q.y + L * .5); gx.lineTo(q.x + sw * .3 + 3, q.y + L * .5 + 5); gx.stroke(); }
+    gx.fillStyle = 'rgba(78,60,46,.7)'; for (const q of back) if (q.h2 > .7 && q.h2 < .74) { for (let k = 0; k < 3; k++) { const z = 1 + hsh(q.x | 0, k) * 1.6; gx.fillRect(q.x + (k - 1) * 4, q.y + q.D + 6 + k * 7 + q.h1 * 6, z, z); } }
+    gx.restore();
+    /* 3) 가장자리: 짙은 테 + 뒤쪽 풀 턱(벽 위로 늘어짐) + 앞쪽 풀잎(틈 위로 삐죽) */
+    gx.strokeStyle = 'rgba(42,30,20,.7)'; gx.lineWidth = 1.6; gx.stroke(p0);
+    { const lip = new Path2D(), sh = new Path2D(); for (const q of back) { if (q.h1 > .55) continue; const w = 4 + q.h2 * 6, d = q.h1 < .08 ? 7 + q.h2 * 5 : 2 + q.h2 * 3.5; for (const [P2, o] of [[sh, 2], [lip, 0]]) { P2.moveTo(q.x - w, q.y - 1.5); P2.bezierCurveTo(q.x - w * .6, q.y + d + o, q.x + w * .6, q.y + d + o, q.x + w, q.y - 1.5); P2.closePath(); } } /* 풀 턱: 겹친 둥근 자락(테 없이) + 그 밑 그늘 */
+      gx.fillStyle = 'rgba(30,22,12,.35)'; gx.fill(sh); gx.fillStyle = '#5f9a3c'; gx.fill(lip); gx.save(); gx.translate(0, -1.2); gx.fillStyle = '#74ad4a'; gx.fill(lip); gx.restore(); gx.fillStyle = 'rgba(190,230,120,.35)'; for (const q of back) if (q.h1 < .35) { gx.beginPath(); gx.ellipse(q.x, q.y, 2.2, .9, 0, 0, TAU); gx.fill(); } }
+    gx.fillStyle = '#5c9a3a'; for (const q of front) if (q.h1 < .55) { const t = 3 + q.h2 * 4, lean = (q.h1 - .27) * 6; gx.beginPath(); gx.moveTo(q.x - 2, q.y + 1.5); gx.lineTo(q.x + lean, q.y - t); gx.lineTo(q.x + 1.6, q.y + 1.5); gx.closePath(); gx.fill(); }
+    gx.strokeStyle = 'rgba(255,255,225,.38)'; gx.lineWidth = 1.2; gx.beginPath(); for (let i = 0; i < J.length; i++) { const q = J[i], o = J[(i + 1) % J.length]; if (q.ny < -.3 && o.ny < -.3) { gx.moveTo(q.x, q.y + 1.6); gx.lineTo(o.x, o.y + 1.6); } } gx.stroke(); /* 앞 턱에 햇빛 */
+    /* 4) 땅으로 번진 금 + 가장자리 돌조각 */
+    gx.strokeStyle = 'rgba(56,42,28,.6)'; gx.lineWidth = 1.2; for (let i = 0; i < J.length; i += 1) { const q = J[i]; if (hsh(r.id + i, 61) > .045) continue; let px = q.x, py = q.y; gx.beginPath(); gx.moveTo(px, py); for (let k = 0; k < 3; k++) { px += -q.nx * (5 + hsh(i, k) * 5) + (hsh(k, i) - .5) * 6; py += -q.ny * (3 + hsh(i, k + 3) * 3) + (hsh(k + 5, i) - .5) * 3; gx.lineTo(px, py); } gx.stroke(); }
+    for (let i = 0; i < J.length; i++) { const q = J[i], hc = hsh(r.id * 3 + i, 71); if (hc > .06) continue; const z = 3 + hsh(i, 72) * 3.5, ox = q.x - q.nx * (3 + z), oy = q.y - q.ny * (2 + z * .5) - (q.ny > 0 ? 2 : 0);
+      gx.fillStyle = 'rgba(40,40,20,.25)'; gx.beginPath(); gx.ellipse(ox + 1, oy + z * .45, z * 1.15, z * .42, 0, 0, TAU); gx.fill();
+      const pt = [0, 1, 2, 3, 4].map(k => { const a = k / 5 * TAU + hc * 40, rr = z * (.75 + hsh(i + k, 73) * .35); return [ox + Math.cos(a) * rr, oy + Math.sin(a) * rr * .7]; });
+      gx.fillStyle = '#8c7b69'; gx.beginPath(); pt.forEach(([a, b], k) => k ? gx.lineTo(a, b) : gx.moveTo(a, b)); gx.closePath(); gx.fill(); gx.strokeStyle = 'rgba(46,34,26,.7)'; gx.lineWidth = .9; gx.stroke();
+      gx.fillStyle = 'rgba(236,224,204,.55)'; gx.beginPath(); gx.ellipse(ox - z * .2, oy - z * .3, z * .5, z * .22, -.2, 0, TAU); gx.fill(); }
     gx.restore(); } }
 /* ---- 3) 하늘 건너기 ---- */
 const r35Links = () => (G && G.Wd && G.Wd.links) || [];
@@ -7757,9 +7808,9 @@ function rnOpts(kind) { const P = G.P, S = RN.S, C = [], act = P.slots.filter(id
   if (free) for (const s of SKILLS[P.cls]) if (!P.sk[s.id] && (s.req || 1) <= P.lv && s.t !== 'ult') C.push({ k: 'skill', id: s.id, w: 3.2 });
   for (const id of act) { const lv = P.sk[id] || 0, s = skFind(P, id); if (!s) continue; if (lv >= 3 && P.fork[id] == null && s.fork) s.fork.forEach((fk, i) => C.push({ k: 'fork', id, i, w: 1.6 })); else if (lv < 11) C.push({ k: 'up', id, w: 2 });
     if (WVT[id]) for (const tg of ['P', 'L', 'U', 'B', 'S']) if (tg !== WVT[id]) C.push({ k: 'nat', id, tg, w: .45 }); }
-  for (const r of RNR) if (!S.rel.includes(r.id)) C.push({ k: 'relic', id: r.id, w: kind === 'boss' ? 8 : kind === 'elite' ? 3 : 1.3 });
+  { const RL = RNR.filter(r => !S.rel.includes(r.id)); for (const r of RL) C.push({ k: 'relic', id: r.id, w: (typeof R3D !== 'undefined' && !R3D.off ? 2.2 : kind === 'boss' ? 8 * RL.length : kind === 'elite' ? 3 * RL.length : 1.3 * RL.length) / RL.length }); } /* run3d: 유물은 한 갈래로 묶어 무게 2.2(예전엔 유물마다 1.3이라 보상 셋 중 유물이 대부분) — 대신 정예·우두머리 뒤 '유물 고르기'(4zzm) */
   const out = [], key = o => o.k + o.id; for (let n = 0; n < 3 && C.length; n++) { const L = C.filter(o => !out.some(q => key(q) === key(o) || (q.k === o.k && q.id === o.id))); if (!L.length) break; let W = L.reduce((a, o) => a + o.w, 0) * rnRand(); let pk = L[L.length - 1]; for (const o of L) { W -= o.w; if (W <= 0) { pk = o; break; } } out.push(pk); }
-  if ((kind === 'elite' || kind === 'boss') && !out.some(o => o.k === 'relic')) { const r = rnRelicRand(); if (r) out[out.length - 1] = { k: 'relic', id: r.id }; }
+  if ((kind === 'elite' || kind === 'boss') && (typeof R3D === 'undefined' || R3D.off) && !out.some(o => o.k === 'relic')) { const r = rnRelicRand(); if (r) out[out.length - 1] = { k: 'relic', id: r.id }; }
   if (!out.length) out.push({ k: 'heal' }); return out; }
 function rnOptText(o) { const P = G.P;
   if (o.k === 'skill') { const s = skFind(P, o.id) || SKILLS[P.cls].find(q => q.id === o.id); return [RNL.skill, s.name, s.desc, WVT[o.id]]; }
@@ -7878,7 +7929,7 @@ function rnMapSvg() { const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(
   return `<svg viewBox="0 0 ${W} ${H}" role="img">${e}${nd}</svg>`; }
 const rnLeg = () => ['fight', 'elite', 'well', 'shop', 'event', 'boss'].map(t => `<span><svg viewBox="-16 -16 32 32" style="color:#9aa6b2" fill="#1b222b" stroke="#9aa6b2" stroke-width="3">${rnShape(t, 0, 0, t === 'boss' ? 10 : 11)}</svg>${rnEsc(RNT[t])}</span>`).join('');
 function rnSide() { const S = RN.S, P = G.P;
-  const sk = P.slots.filter(id => id && id !== 'ult').map(id => `<div><b>${rnEsc(skName(id))}</b> <span>${rnEsc(`Lv ${P.sk[id] || 1}`)} · ${rnEsc(WVN[WVT[id]] || '')}${P.fork[id] != null && skFind(P, id) && skFind(P, id).fork ? ' · ' + rnEsc(skFind(P, id).fork[P.fork[id]][0]) : ''}</span></div>`).join('');
+  const sk = P.slots.filter(id => id && id !== 'ult').map(id => `<div><b>${rnEsc(skName(id))}</b> <span>${rnEsc(`Lv ${P.sk[id] || 1}`)}${WVN[WVT[id]] ? ' · ' + rnEsc(WVN[WVT[id]]) : ''}${P.fork[id] != null && skFind(P, id) && skFind(P, id).fork ? ' · ' + rnEsc(skFind(P, id).fork[P.fork[id]][0]) : ''}</span></div>`).join('');
   const rl = S.rel.map(id => `<div><b>${rnEsc(RNRI[id].n)}</b> <span>${rnEsc(RNRI[id].d)}</span></div>`).join('') || `<div><span>${rnEsc(RNL.none)}</span></div>`;
   return `<div class="rn-side"><div class="rn-stat"><div><small>${rnEsc(RNL.hp)}</small><b>${Math.ceil(P.hp)}/${P.mhp}</b></div><div><small>${rnEsc(RNL.gold)}</small><b>${S.gold}</b></div><div><small>${rnEsc(RNL.score)}</small><b>${S.score.toLocaleString()}</b></div></div><h4>${rnEsc(RNL.skills)}</h4><div class="rn-li">${sk}</div><h4>${rnEsc(RNL.relics)}</h4><div class="rn-li">${rl}</div></div>`; }
 function rnCard(o, i, extra) { const [k, n, d, tg] = rnOptText(o); return `<button class="rn-card${extra && extra.sold ? ' sold' : ''}" data-r="${extra && extra.act || 'pick'}" data-i="${i}"${extra && extra.sold ? ' disabled' : ''}><span class="k">${rnEsc(k)}${extra && extra.pr ? `<span class="pr">${extra.pr}</span>` : ''}</span><b>${rnEsc(n)}</b><p>${rnEsc(d || '')}</p>${tg && WVN[tg] ? `<span class="tg">${rnEsc(WVN[tg])}</span>` : ''}</button>`; }
@@ -7930,7 +7981,7 @@ function rnSimRun(cls, seed, cap) { const S = rnNew(cls, seed); RN.sim = 1; cons
         else if (U.k === 'event') { const E = RNE[Math.floor(rnRand() * RNE.length)]; E.a[Math.floor(Math.random() * 2)][1](S); calc(G.P); }
         else if (U.k === 'well') { if (G.P.hp < G.P.mhp * .7) rnHealF(.35); else { const L2 = G.P.slots.filter(id => id && id !== 'ult' && WVT[id]); if (L2.length) rnApply({ k: 'nat', id: pick(L2), tg: pick(['P', 'L', 'U', 'B', 'S']) }); } }
         rnNodeDone(); } } }
-  finally { out.fl = S.done ? S.fl : S.f; out.win = S.win || 0; out.t = Math.round(S.t); out.score = S.score; out.rel = S.rel.slice(); out.picks = S.picks.slice(); out.best = S.best; out.toss = S.tossN; out.deathF = S.win ? -1 : S.f; RN.sim = 0; rnOff(); Math.random = RR; }
+  finally { out.fl = S.done ? S.fl : S.f; out.win = S.win || 0; out.t = Math.round(S.t); out.score = S.score; out.rel = S.rel.slice(); out.picks = S.picks.slice(); out.best = S.best; out.toss = S.tossN; out.deathF = S.win ? -1 : S.f; out.ui += (S.rpUi || 0); out.rel3 = S.rel3 == null ? -1 : S.rel3; RN.sim = 0; rnOff(); Math.random = RR; }
   return out; }
 function rnDbg() { if (DEBUG && window.__sky && !window.__sky.run) window.__sky.run = { RN, S: () => RN.S, room: () => RN.room, start: (c, seed) => { closeRunUI(); PANEL = null; panel.hidden = true; return rnStart(c || 'warden', seed); }, avail: () => rnAvail().map(n => [n.id, n.t]), go: i => rnGo(rnAvail()[i || 0]), pick: i => rnAct('pick', { i: i || 0 }), act: (a, ds) => rnAct(a, ds || {}), clear: () => { for (const m of G.mobs) if (!m.dead) { m.hp = 0; killMob(m, false); } if (RN.room) { RN.room.over = 1; RN.room.t = Math.max(RN.room.t, RN.room.dur); } }, end: w => rnEnd(!!w), toss: (m, d) => rnToss(m, d), burst: () => RN.bu, sim: (c, seed, cap) => rnSimRun(c || 'warden', seed, cap), opts: k => rnOpts(k || 'fight'), apply: o => rnApply(o), relics: () => RNR.map(r => r.id), show: (k, o) => rnShow(k, o), hero: () => { const P = G.P; return { lv: P.lv, hp: P.hp, mhp: P.mhp, dmg: P.dmg, eq: Object.keys(P.eq).map(s => P.eq[s] && P.eq[s].b), st: P.st, slots: P.slots, sk: P.sk }; } }; }
 { const f = update; update = function () { rnDbg(); return f.apply(this, arguments); }; }
@@ -8157,7 +8208,7 @@ function rn2Lane(m) { const k = 1 - m.rW / (m.rN0 > 1 && m.rN < m.rN0 ? .32 : .6
    (4) 날리기: 섬 밖으로 날아갈 때 짧은 느린 장면 + 꼬리 + 떨어진 자리에 거리 숫자 터짐.
    (5) 우두머리(4zzh-boss3.js), 전리품(4zzi-loot3.js), 키 설정(4zzj-keys.js), 깃털·끝 화면·층 땅(4zzk-meta3.js).
    끄개: __sky.run3().off = 1 (전/후 비교). */
-const RN3 = { off: 0, K: 8, HK: 2.5, DK: 11, FD: [1, 1.3, 1.1], FT: 78, BK: 6, PUN: 1.3, WI: 10, hz: [], dep: 0, tossT: 0, n: { wave: 0, mobs: 0 } };
+const RN3 = { off: 0, K: 8, HK: 2.5, DK: 11, FD: [1, 1.3, 1.55], FT: 78, BK: 6, PUN: 1.3, WI: 10, hz: [], dep: 0, tossT: 0, n: { wave: 0, mobs: 0 } };
 const rn3On = () => !RN3.off && typeof RN !== 'undefined' && RN.on && G && G.run;
 /* 갈래마다 생명 덤(기본 공격 몇 번에 쓰러지나 맞춤) · 예고·빈틈 시간 */
 const RN3A = {
@@ -8293,7 +8344,7 @@ function rn3Wedge(wx, wy, u, R, half, k) { const a = Math.atan2(u[1], u[0]), pts
 { const f = rnShow; rnShow = function () { if (DEBUG && window.__sky && !window.__sky.run3) window.__sky.run3 = () => RN3; return f.apply(this, arguments); }; }
 setTimeout(() => { if (typeof DEBUG !== "undefined" && DEBUG && window.__sky) window.__sky.run3 = () => RN3; }, 0);
 /* 직업마다 받는 피해 덤(판 안에서만): 균형 봇으로 다섯 직업을 같은 띠(이기는 판 30~45%)에 맞춤. 근접 갈래·종지기는 몸으로 받는 일이 많아 낮춤 */
-const RN3CD = { warden: .97, drifter: .78, windcaller: .95, trapper: 1.37, ringer: .88 };
+const RN3CD = { warden: 1.07, drifter: .84, windcaller: 1.03, trapper: 1.45, ringer: .93 };
 { const f = hurtPlayer; hurtPlayer = function (d) { if (rn3On() && G.P && typeof d === 'number') { const a = [...arguments]; a[0] = d * (RN3.cd && RN3.cd[G.P.cls] || RN3CD[G.P.cls] || 1); return f.apply(this, a); } return f.apply(this, arguments); }; }
 
 /* ---------- 하늘길 3 · 층 우두머리 (12/8 BK '보스는 주인공 2~3배, 이름 등장, 가리지 않는 넓은 체력 띠, 예고가 있는 단계' · 평가 '3층 보스가 너무 쉬움, 2층이 가장 어려움') ----------
@@ -8785,7 +8836,7 @@ function rn3Pick(g) { g.got = 1; rn3Pend().push(g.it); const R = RN3GR[g.it.set 
     const gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, R.c + '00'); gr.addColorStop(1, R.c + 'aa'); x.fillStyle = gr; x.fillRect(sx - 5, sy - h, 10, h);
     x.globalAlpha = .55; x.strokeStyle = R.c; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy, 16, 8, 0, 0, TAU); x.stroke(); x.globalAlpha = 1;
     x.fillStyle = R.c; x.strokeStyle = '#141820'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, sy - 26 + b); x.lineTo(sx + 9, sy - 16 + b); x.lineTo(sx, sy - 6 + b); x.lineTo(sx - 9, sy - 16 + b); x.closePath(); x.fill(); x.stroke();
-    const nm = rn3ItemName(g.it); r28LateAdd(() => rn3GndTag(nm, R.c, sx, sy - 34 + b)); }
+    const nm = g.it.uq || g.it.set ? `${R.n} · ${rn3ItemName(g.it)}` : rn3ItemName(g.it); /* 12/8: 전설·세트 이름에도 등급 낱말 */ r28LateAdd(() => rn3GndTag(nm, R.c, sx, sy - 34 + b)); }
   const C = RN3G.chest; if (C && C.on && !C.open) { const [sx, sy] = iso(C.x, C.y), b = Math.abs(Math.sin(G.t * 2.5)) * 3; x.globalAlpha = .5 + .3 * Math.sin(G.t * 4); x.strokeStyle = '#ffd166'; x.lineWidth = 3; x.beginPath(); x.ellipse(sx, sy, 22, 11, 0, 0, TAU); x.stroke(); x.globalAlpha = 1;
     x.fillStyle = '#8a5a2a'; x.strokeStyle = '#2a1a0a'; x.lineWidth = 2; rr(sx - 15, sy - 22 - b, 30, 20, 4); x.fill(); x.stroke(); x.fillStyle = '#a8703a'; rr(sx - 15, sy - 26 - b, 30, 9, 4); x.fill(); x.stroke(); x.fillStyle = '#ffd166'; x.fillRect(sx - 3, sy - 21 - b, 6, 7); }
   x.restore(); return r; }; }
@@ -8804,7 +8855,7 @@ const rn3Sell = it => 6 + it.r * 6 + (it.set ? 8 : 0);
 function rn3CardHtml(it, lab, cmp) { if (!it) return `<div class="rn3-card rn3-none"><small>${rnEsc(lab)}</small><b>${rnEsc('비어 있음')}</b></div>`; const R = RN3GR[it.set ? 4 : it.r], z = it.set && RN3GSI[it.set], G0 = rn3GS();
   const line = (k, v) => { const o = cmp ? rn3StatOf(cmp, k) : null, d = o == null ? v : v - o; return `<li>${rnEsc(rn3AfxT(k, v))}${cmp ? ` <em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '='}</em>` : ''}</li>`; };
   let set = ''; if (z) { const have = z.s.filter(sl => G0[sl] && G0[sl].set === z.id && G0[sl] !== it).length + 1; set = `<div class="rn3-set"><b>${rnEsc(`세트 「${z.n}」 ${have}/${z.s.length}`)}</b><span>${rnEsc(z.s.map(sl => RN3GS[sl]).join(' · '))}</span><div class="${have >= 2 ? 'on' : ''}">${rnEsc(`2조각: ${z.b2}`)}</div>${z.b3 ? `<div class="${have >= 3 ? 'on' : ''}">${rnEsc(`3조각: ${z.b3}`)}</div>` : ''}</div>`; }
-  return `<div class="rn3-card rn3-r${it.set ? 4 : it.r}" style="border-color:${R.c}"><i class="rn3ic" style="color:${R.c};border-color:${R.c}">${rn3SlotSvg(it.s)}</i><small>${rnEsc(lab)}</small><b style="color:${R.c}">${rnEsc(rn3ItemName(it))}</b><span class="rn3-rk">${rnEsc(`${R.n} · ${RN3GS[it.s]}`)}</span><ul>${line(it.b[0], it.b[1])}${it.af.map(([k, v]) => line(k, v)).join('')}</ul>${it.uq ? `<p class="rn3-uq">${rnEsc(rn3UqD(it))}</p>` : ''}${set}</div>`; }
+  return `<div class="rn3-card rn3-r${it.set ? 4 : it.r}" style="border-color:${R.c}"><i class="rn3ic" style="color:${R.c};border-color:${R.c}">${rn3SlotSvg(it.s)}</i><small>${rnEsc(lab)}</small><b style="color:${R.c}">${rnEsc(rn3ItemName(it))}</b><span class="rn3-rk"><i class="dztr" style="--q:${R.c}">${rnEsc(R.n)}</i> ${rnEsc(RN3GS[it.s])}</span><ul>${line(it.b[0], it.b[1])}${it.af.map(([k, v]) => line(k, v)).join('')}</ul>${it.uq ? `<p class="rn3-uq">${rnEsc(rn3UqD(it))}</p>` : ''}${set}</div>`; }
 const RN3GIC = { wpn: '<path d="M5 19L17 7M14 4l6 6M3 17l4 4M8 16l-2 2"/>', arm: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/>', trk: '<circle cx="12" cy="14" r="5"/><path d="M9 4h6l-3 5z"/>', sail: '<path d="M12 3v16M12 4l7 11h-7M5 19h14"/>' };
 const rn3SlotSvg = sl => `<svg viewBox="0 0 24 24" aria-hidden="true">${RN3GIC[sl] || ''}</svg>`;
 function rn3StatOf(it, k) { if (!it) return 0; let v = it.b[0] === k ? it.b[1] : 0; for (const [q, w] of it.af) if (q === k) v += w; return v; }
@@ -8826,7 +8877,7 @@ function rn3LootHtml() { const P = rn3Pend(), it = P[0], G0 = rn3GS(); if (!it) 
 function rn3GearSide() { const G0 = rn3GS(), F = rn3GearFx(); const li = RN3GSL.map(s => { const it = G0[s]; return `<div><span>${rnEsc(RN3GS[s])}</span> ${it ? `<b class="rn3q" style="--q:${RN3GR[it.set ? 4 : it.r].c};color:${RN3GR[it.set ? 4 : it.r].c}">${rnEsc(rn3ItemName(it))}</b>` : `<span>${rnEsc('비어 있음')}</span>`}</div>`; }).join('');
   const sets = Object.keys(F.setN).map(id => { const z = RN3GSI[id], n = F.setN[id]; return `<div class="rn3-set"><b>${rnEsc(`${z.n} ${n}/${z.s.length}`)}</b><i class="rn3pip">${z.s.map((q, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i> <span class="${n >= 2 ? 'on' : ''}">${rnEsc(n >= 2 ? z.b2 : `2조각: ${z.b2}`)}</span></div>`; }).join('');
   return `<h4>${rnEsc('장비')}</h4><div class="rn-li rn3-gear">${li}${sets}</div>`; }
-function rn3GearEndHtml(S) { const G0 = S.gear || {}; const L = RN3GSL.filter(s => G0[s]); if (!L.length) return ''; return `<div class="rn-side"><h4>${rnEsc('장비')}</h4><div class="rn-li">${L.map(s => `<div><b class="rn3q" style="--q:${RN3GR[G0[s].set ? 4 : G0[s].r].c};color:${RN3GR[G0[s].set ? 4 : G0[s].r].c}">${rnEsc(rn3ItemName(G0[s]))}</b> <span>${rnEsc(RN3GS[s])}</span></div>`).join('')}</div></div>`; }
+function rn3GearEndHtml(S) { const G0 = S.gear || {}; const L = RN3GSL.filter(s => G0[s]); if (!L.length) return ''; return `<div class="rn-side"><h4>${rnEsc('장비')}</h4><div class="rn-li">${L.map(s => { const R = RN3GR[G0[s].set ? 4 : G0[s].r]; return `<div><b class="rn3q" style="--q:${R.c};color:${R.c}">${rnEsc(rn3ItemName(G0[s]))}</b> <i class="dztr" style="--q:${R.c}">${rnEsc(R.n)}</i> <span>${rnEsc(RN3GS[s])}</span></div>`; }).join('')}</div></div>`; }
 /* 시작 장비 해금(4zzk): 희귀 무기 · 세트 조각 */
 { const f = rnStart; rnStart = function () { const r = f.apply(this, arguments); return r; }; }
 { const f = rnBoot; rnBoot = function (S) { const r = f.apply(this, arguments); if (!RN3.off && S && S.startG && !S.startDone) { S.startDone = 1; const G0 = S.gear || (S.gear = {}); if (S.startG.wpn) G0.wpn = rn3Item(1, 'wpn'); if (S.startG.set) { const it = rn3Item(4); G0[it.s] = it; } RN3G.fx = null; calc(G.P); } RN3G.fx = null; return r; }; }
@@ -9012,7 +9063,7 @@ function rn3EndHtml(S) { const B = rnBest(), mm = Math.floor(S.t / 60), ss = Mat
   return `<div class="rn rn3-end" style="max-width:680px"><h2>${rnEsc(S.win ? RNL.win : RNL.end)}</h2><div class="rn-sub">${rnEsc(CLASSES[S.cls].name)}${S.asc ? ' · ' + rnEsc(`하늘 계단 ${S.asc}`) : ''}</div>
   ${S.win ? '' : `<div class="rn3-cause"><small>${rnEsc('쓰러뜨린 것')}</small><b>${rnEsc(rn3CauseT(S))}</b></div>`}
   <div class="rn3-score"><small>${rnEsc(RNL.total)}</small><div class="rn-big">${S.score.toLocaleString()}</div><div class="rn3-sb">${rows.map(([k, v]) => `<span>${rnEsc(k)} <b>${v.toLocaleString()}</b></span>`).join('')}</div>${best ? `<div class="rn3-best">${rnEsc(best)}</div>` : ''}</div>
-  <div class="rn-stat" style="margin:10px 0"><div><small>${rnEsc(RNL.floors)}</small><b>${S.fl} / 3</b></div><div><small>${rnEsc(RNL.bestToss)}</small><b>${S.best}m</b></div><div><small>${rnEsc(RNL.time)}</small><b>${rnEsc(rnTimeT(mm, ss))}</b></div><div><small>${rnEsc(RNL.tossN)}</small><b>${S.tossN}</b></div><div><small>${rnEsc(RNL.kills)}</small><b>${S.kills}</b></div><div><small>${rnEsc('정예·우두머리')}</small><b>${(S.eliteN || 0)} · ${(S.bossN || 0)}</b></div></div>
+  <div class="rn-stat" style="margin:10px 0"><div><small>${rnEsc('닿은 층')}</small><b>${Math.min(3, (S.f || 0) + 1)} / 3</b></div><div><small>${rnEsc(RNL.bestToss)}</small><b>${S.best}m</b></div><div><small>${rnEsc(RNL.time)}</small><b>${rnEsc(rnTimeT(mm, ss))}</b></div><div><small>${rnEsc(RNL.tossN)}</small><b>${S.tossN}</b></div><div><small>${rnEsc(RNL.kills)}</small><b>${S.kills}</b></div><div><small>${rnEsc('쓰러뜨린 정예·우두머리')}</small><b>${(S.eliteN || 0)} · ${(S.bossN || 0)}</b></div></div>
   <div class="rn3-fe"><b>${rnEsc(`하늘 깃털 +${S.feGot || 0}`)}</b> <span>${rnEsc(`모은 깃털 ${M.tot}`)}</span>${(S.newUn || []).map(n => `<div class="rn3-un">${rnEsc(`새로 열림: ${n}`)}</div>`).join('')}${S.ascUp ? `<div class="rn3-un">${rnEsc(`하늘 계단 ${S.ascUp} 열림`)}</div>` : ''}
   ${nx ? `<div class="rn3-next">${rnEsc(`다음 해금: ${nx.n}`)} <span>${rnEsc(`깃털 ${Math.min(M.tot, nx.at)} / ${nx.at}`)}</span><i class="rn3-bar"><i style="width:${Math.round(Math.min(1, M.tot / nx.at) * 100)}%"></i></i></div>` : `<div class="rn3-next">${rnEsc('모두 열었어요')}</div>`}</div>
   ${typeof rn3GearEndHtml === 'function' ? rn3GearEndHtml(S) : ''}
@@ -9072,6 +9123,314 @@ function rc3Hint() { const H = RC3.hint; if (!H) return; const R = RN.room; if (
   return r; }; }
 /* ---- (5) 2·3층은 2·3장 땅을 빌리는데, 그 땅의 어둠 굴 입구 안내('근처에 어둠 굴이 있어요')가 하늘길 우두머리 위에 떴음 → 판 안에서는 굴 입구를 안 봄 ---- */
 { const f = dgTick; dgTick = function () { if (G && G.run) return; return f.apply(this, arguments); }; }
+
+/* ---------- 하늘길 3단계-나 (run3d, 12/8 블라인드 비평 두 팀이 r40 사진에서 짚은 12가지) ----------
+   사진이 디버그 건너뛰기로 찍혀 생긴 것(시간 57초·점수 0·빈 장비)은 사진 스크립트를 고쳤고, 진짜 게임 문제만 여기서 고친다.
+   (1) 하늘길 장비 이름: '희귀 갑옷' 같은 등급+칸 이름 대신 칸 × 등급마다 손으로 지은 이름(무기는 직업 무기), 세트 조각은 세트 이름 + 물건.
+       옵션 글씨는 쉬운 말로, 칸 그림은 칸에 맞게(갑옷 = 조끼, 장신구 = 목걸이), '새 장비' 작은 제목은 '2 / 3'처럼 숫자만.
+   (2) 장비 견주기 판정을 정직하게: 옵션 값(가중치)과 세트 효과 차이로 '더 좋아요 / 비슷해요 / 지금 것이 더 좋아요', 바꾸면 잃는 옵션은 빨강으로.
+   (3) 유물: 정예·우두머리를 이기면 보상 다음에 '유물 하나 고르기'(셋 중 하나)가 한 번 더 → 3층에 오면 유물 3~5개.
+   (4) 싸움터 정리: 마당 안 작은 풀·버섯·민들레 소품은 종류마다 하나만, 3장 땅 널판 무늬는 판에서 거의 뺌. 3층은 바닥 빛깔·테로 다르게.
+   (5) 첫 싸움 키 안내는 기기에서 한 번만(새 판마다 다시 안 뜸).
+   (6) 우두머리: 3장 RPG 보스 신호 기술(bossSig: '녹슨 비행선: …!' 알림 + 예전 장판)이 판 우두머리에도 같이 돌던 것 막음. 등장 카드 카메라가 키운 크기(gk)를 몰라
+       대사가 몸에 겹치던 것 → gk까지 재서 당겨 찍음. 우두머리 싸움 카메라는 주인공 발을 아래 HUD 위로.
+   (7) 기술 칸: 아직 안 배운 칸(2·3)은 빈칸 대신 '새 기술' 자리 표시.
+   (8) 캐릭터 창: 이름 밑 '이음꾼'(이야기 속 역할)이 직업처럼 읽혀 직업 이름이 셋으로 보였음 → 레벨만, 두 번째 갈래가 있으면 '두 번째 갈래: 직업 · 갈래'.
+   (9) 스팀판(app://): 제목 화면 '5락실 프로필' 줄 대신 'PC에 저장'. 시험용으로 #skydebug-app 이면 웹에서도 스팀판처럼(4zj-demo.js APP).
+   끄개: __sky.run3d().off = 1 */
+const R3D = { off: 0, KB: 'sky_run_kbtip_v1', bot: 0, hk: { trapper: 1.12 } };
+/* 직업마다 적 생명 덤(판 안에서만): 덫사냥꾼은 덫이 싸움을 너무 빨리 끝내 이긴 판이 16~17분으로 짧았음 → 적 생명을 조금 늘려 18분대로 */
+{ const f = rn2Mob; rn2Mob = function () { const m = f.apply(this, arguments); const k = !R3D.off && rn3On() && G.P && R3D.hk[G.P.cls]; if (m && k) { m.hp = m.mhp = Math.round(m.mhp * k); } return m; }; }
+/* ---- (1) 장비 이름 ---- */
+const R3DW = { /* 직업 무기: 등급 0~2 × 둘 */
+  warden: [['손때 묻은 창', '물푸레 창'], ['매 깃 창', '바람결 창'], ['높바람 창', '돌개바람 창']],
+  drifter: [['이 빠진 쌍검', '가벼운 쌍검'], ['제비 쌍검', '하늬 쌍검'], ['돌풍 쌍검', '벼락 쌍검']],
+  windcaller: [['마른 가지 지팡이', '버드나무 지팡이'], ['구름 지팡이', '바람개비 지팡이'], ['번개 맞은 지팡이', '높하늘 지팡이']],
+  trapper: [['삐걱이는 석궁', '사냥꾼 석궁'], ['매 눈 석궁', '바람 시위 석궁'], ['폭풍 석궁', '먼 하늘 석궁']],
+  ringer: [['무쇠 망치', '종탑 망치'], ['울림 망치', '구름 종 망치'], ['천둥 망치', '큰 종 망치']] };
+const R3DWN = { warden: '창', drifter: '쌍검', windcaller: '지팡이', trapper: '석궁', ringer: '망치' };
+const R3DN = {
+  arm: [['누빈 조끼', '돛천 덧옷'], ['바람막이 외투', '구름 솜 갑옷'], ['폭풍 비늘 갑옷', '높하늘 흉갑']],
+  trk: [['나무 부적', '조개 목걸이'], ['바람개비 부적', '매 발톱 목걸이'], ['돌풍 방울', '하늘 나침반']],
+  sail: [['기운 돛', '삼베 돛'], ['매 날개 돛', '구름 돛'], ['높바람 돛', '폭풍 돛']] };
+const R3DSET = { /* 세트 조각: 세트 이름 + 물건(무기는 직업 무기) */
+  gale: { sail: '돌풍 사냥꾼 돛', trk: '돌풍 사냥꾼 뿔피리' }, storm: { arm: '폭풍 엮개 망토', trk: '폭풍 엮개 실타래' },
+  cliff: { arm: '벼랑지기 가죽옷', sail: '벼랑지기 돛' }, cloud: { arm: '구름 갑주 흉갑', trk: '구름 갑주 목걸이', sail: '구름 갑주 돛' },
+  gap: { trk: '빈틈 사냥 매듭' }, chain: { sail: '연쇄 깃 돛', arm: '연쇄 깃 깃옷' }, falcon: { trk: '매 사냥 호루라기' } };
+const r3dCls = () => (RN.S && RN.S.cls) || (G && G.P && G.P.cls) || 'warden';
+{ const f = rn3ItemName; rn3ItemName = function (it) { if (R3D.off || !it || it.uq) return f.apply(this, arguments); const c = r3dCls(), v = Math.abs(it.u | 0) % 2;
+  if (it.set) { const z = RN3GSI[it.set], q = R3DSET[it.set] && R3DSET[it.set][it.s]; if (q) return q; if (it.s === 'wpn' && z) return `${z.n} ${R3DWN[c] || R3DWN.warden}`; return f.apply(this, arguments); }
+  const r = Math.min(2, it.r | 0); if (it.s === 'wpn') return (R3DW[c] || R3DW.warden)[r][v]; const L = R3DN[it.s]; return L ? L[r][v] : f.apply(this, arguments); }; }
+/* 옵션 글씨: 쉬운 말 */
+{ const f = rn3AfxT; rn3AfxT = function (id, v) { if (R3D.off) return f.apply(this, arguments); switch (id) {
+  case 'crit': return `치명타 확률 +${v}%`; case 'tossd': return `날린 적이 ${v}% 더 멀리 날아감`; case 'tossheal': return `적을 날릴 때마다 생명 ${v}% 회복`;
+  case 'tosscd': return `적을 날릴 때마다 기술 대기 ${v}초 줄어듦`; case 'wvdmg': return `바람 엮기 피해 +${v}%`; case 'wvwind': return `바람 엮기가 터질 때마다 바람 ${v} 회복`;
+  case 'edge': return `섬 끝 가까이 있는 적에게 피해 +${v}%`; case 'punish': return `공격 뒤 멈춘(빈틈) 적에게 피해 +${v}%`; case 'heavy': return `무거운 한 방이 ${v}% 더 밀어냄`;
+  case 'kill': return `적을 쓰러뜨릴 때마다 생명 ${v}% 회복`; case 'dodge': return `구르고 나서 1초 동안 피해 +${v}%`; }
+  return f.apply(this, arguments); }; }
+/* 칸 그림: 갑옷은 조끼, 장신구는 목걸이(예전: 갑옷이 방패 모양) */
+RN3GIC.arm = '<path d="M8 3l4 2.5L16 3l4 3.5-2.5 3V21h-11V9.5L4 6.5z"/><path d="M12 5.5V21"/>';
+RN3GIC.trk = '<path d="M6 3c.5 5 2.8 8 6 9 3.2-1 5.5-4 6-9"/><circle cx="12" cy="16.5" r="3.8"/>';
+/* ---- (2) 견주기 판정 ---- */
+const R3DV = { dmg: 1.2, hp: .9, crit: 2, move: .8, tossd: .45, tossheal: 6, tosscd: 12, wvdmg: .35, wvwind: 1.2, edge: .4, punish: .4, heavy: .2, elite: .6, kill: 5, dodge: .3 };
+const r3dFxV = fx => { let s = 0; for (const k in fx) s += R3DV[k] ? R3DV[k] * fx[k] : 14; return s; }; /* 수치 없는 세트 효과(다음 공격 무거움 등)는 14로 */
+function r3dSetV(G0) { let s = 0; const n = {}; for (const sl of RN3GSL) { const it = G0[sl]; if (it && it.set) n[it.set] = (n[it.set] || 0) + 1; }
+  for (const id in n) { const z = RN3GSI[id]; if (n[id] >= 2) s += r3dFxV(z.fx2); if (n[id] >= 3 && z.fx3) s += r3dFxV(z.fx3); } return s; }
+function r3dJudge(it) { const G0 = rn3GS() || {}, cur = G0[it.s], after = Object.assign({}, G0, { [it.s]: it }), vNew = rn3Score(it), vOld = rn3Score(cur), sB = r3dSetV(G0), sA = r3dSetV(after);
+  const d = vNew + sA - vOld - sB, base = Math.max(12, vOld + sB), lost = [], keys = new Set(); if (cur) { keys.add(cur.b[0]); cur.af.forEach(a => keys.add(a[0])); }
+  for (const k of keys) { const o = rn3StatOf(cur, k), n = rn3StatOf(it, k); if (n < o) lost.push(rn3AfxT(k, Math.round((o - n) * 10) / 10)); }
+  return { cur, d, rel: d / base, lost, setUp: sA > sB + .5 ? sA - sB : 0, setDn: sB > sA + .5 }; }
+{ const f = rn3LootHtml; rn3LootHtml = function () { if (R3D.off) return f.apply(this, arguments); const P = rn3Pend(), it = P[0]; if (!it) return ''; const J = r3dJudge(it), cur = J.cur;
+  if (R3D.n0 == null || P.length > R3D.n0) R3D.n0 = P.length; const n0 = Math.max(R3D.n0, P.length), idx = n0 - P.length + 1;
+  const v = !cur ? ['up', '빈 칸이에요 · 끼면 바로 힘이 붙어요'] : J.rel > .12 ? ['up', '끼면 더 좋아요'] : J.rel < -.12 ? ['dn', '지금 것이 더 좋아요'] : ['eq', '비슷해요 · 노는 방식에 맞는 쪽으로'];
+  const z = J.setUp && it.set && RN3GSI[it.set];
+  return `<div class="rn rn3-loot"><div class="rn-hd"><h2>${rnEsc('새 장비')}</h2>${n0 > 1 ? `<span class="rn-sub">${idx} / ${n0}</span>` : ''}</div>
+  <div class="rn3-cmp">${rn3CardHtml(it, '새로 얻음', cur)}${rn3CardHtml(cur, '지금 낀 것', null)}</div>
+  <div class="r3d-v ${v[0]}">${rnEsc(v[1])}</div>${z ? `<div class="r3d-gain">${rnEsc(`세트 「${z.n}」 효과가 켜져요`)}</div>` : ''}${J.setDn ? `<div class="r3d-lost">${rnEsc('지금 켜진 세트 효과가 꺼져요')}</div>` : ''}${J.lost.length ? `<div class="r3d-lost">${rnEsc('바꾸면 잃는 것')}: ${J.lost.map(rnEsc).join(' · ')}</div>` : ''}
+  <div class="rn-row"><button class="rn-b a" data-r="geq">${rnEsc('끼기')}</button><button class="rn-b" data-r="gsell">${rnEsc(`금화로 바꾸기 (+${rn3Sell(it)})`)}</button></div></div>`; }; }
+{ const f = rnAct; rnAct = function (a) { const r = f.apply(this, arguments); if ((a === 'geq' || a === 'gsell') && !rn3Pend().length) R3D.n0 = null; return r; }; }
+/* ---- (3) 정예·우두머리 유물 고르기 ---- */
+function r3dRelOpts() { const out = []; for (let k = 0; k < 12 && out.length < 3; k++) { const r = rnRelicRand(); if (r && !out.some(o => o.id === r.id)) out.push({ k: 'relic', id: r.id }); } return out; }
+{ const f = rnAfterFight; rnAfterFight = function () { const R = RN.room, S = RN.S, kind = R && R.n && R.n.t; const r = f.apply(this, arguments);
+  if (!R3D.off && S && !S.done && R && RN.room !== R && (kind === 'elite' || kind === 'boss')) { if (RN.sim) { const L = r3dRelOpts(); if (L.length) { const o = L[Math.floor(Math.random() * L.length)]; S.rel.push(o.id); S.picks.push('r:' + o.id); S.rpUi = (S.rpUi || 0) + 8; } } else { S.rpN = (S.rpN || 0) + 1; S.rpK = kind; } }
+  if (S && RN.sim && S.f === 2 && S.rel3 == null) S.rel3 = S.rel.length; /* 3층 들어갈 때 가진 유물 수(2층 우두머리 유물 포함, 봇 표) */
+  return r; }; }
+{ const f = rnAct; rnAct = function (a, ds) { const U = RN.ui, S = RN.S, norm = a === 'pick' && U && U.k === 'reward' && !U.rp; const r = f.apply(this, arguments);
+  if (!R3D.off && norm && S && !S.done && S.rpN > 0) { S.rpN--; const opts = r3dRelOpts(); if (opts.length) { rnShow('reward', { opts, gold: 0, kind: 'relic', rp: S.rpK || 'elite' }); rnSave(); } }
+  return r; }; }
+{ const f = rnRender; rnRender = function () { const r = f.apply(this, arguments), U = RN.ui; if (!R3D.off && U && U.k === 'reward' && U.rp) { const h = panel.querySelector('.rn > h2'), s = panel.querySelector('.rn > .rn-sub');
+    if (h) h.textContent = '유물 하나를 고르세요'; if (s) s.textContent = U.rp === 'boss' ? '층 우두머리를 쓰러뜨린 보상' : '정예를 쓰러뜨린 보상'; } return r; }; }
+/* ---- (4) 싸움터 정리 · 3층 바닥 ---- */
+const R3DDECO = new Set(['puffs', 'reeds', 'mush', 'flowers', 'grass', 'tuft', 'fern', 'bush']);
+{ const f = rnFight; rnFight = function (n) { const S = RN.S; if (!R3D.off && S && !RN.sim) { try { if (localStorage.getItem(R3D.KB)) S.kbTip = 1; else if (S.f === 0 && !S.kbTip && !TOUCH.on) localStorage.setItem(R3D.KB, '1'); } catch (e) {} }
+  const r = f.apply(this, arguments), R = RN.room, Wd = G && G.Wd; if (R3D.off || !R || !Wd) return r;
+  const seen = {}; let kept = 0; Wd.props = Wd.props.filter(o => { if (!R3DDECO.has(o.k) || hyp(o.x - R.cx, o.y - R.cy) > RN_AR + 1.5) return true; if (seen[o.k] || kept >= 4) return false; seen[o.k] = 1; kept++; return true; });
+  return r; }; }
+{ const f = dockPlanks; dockPlanks = function (cx, cy, xx, yy) { if (!R3D.off && G && G.run && hsh(xx + 3, yy + 9) > .1) return; return f.apply(this, arguments); }; } /* 3장 땅 널판 무늬: 판에서는 열에 하나만 */
+{ const f = edgeGround; edgeGround = function () { const R = RN.on && RN.room, S = RN.S; if (!R3D.off && R && !R.done && S && S.f === 2) { const [sx, sy] = iso(R.cx, R.cy), rx = RN_AR * TW / 2 * 1.41, ry = RN_AR * TH / 2 * 1.41; x.save();
+    const g = x.createRadialGradient(sx, sy, rx * .15, sx, sy, rx); g.addColorStop(0, 'rgba(120,150,170,0)'); g.addColorStop(.6, 'rgba(110,138,158,.06)'); g.addColorStop(.92, 'rgba(96,110,124,.12)'); g.addColorStop(1, 'rgba(120,74,48,.22)');
+    x.translate(sx, sy); x.scale(1, ry / rx); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, TAU); x.fill(); x.lineWidth = 2.5; x.strokeStyle = 'rgba(160,96,60,.5)'; x.beginPath(); x.arc(0, 0, rx * .985, 0, TAU); x.stroke(); x.restore(); }
+  return f.apply(this, arguments); }; } /* 3층(녹슨 하늘): 차가운 바닥 빛 + 녹빛 테 — 소품을 늘리지 않고 다른 층처럼 보이게 */
+/* ---- (6) 우두머리 ---- */
+{ const f = bossSig; bossSig = function () { if (!R3D.off && G && G.run) return; return f.apply(this, arguments); }; }
+{ const f = biCam; biCam = function (C, dt) { const m = C.m; if (R3D.off || !m || !(m.gk > 1) || !(G && G.run) || typeof lay === 'undefined' || !lay.Z) return f.apply(this, arguments);
+  const P = G.P, { cw, ch } = lay, B = biBox(cw, ch), c = MC[m.D.spr], fm = TOUCH.on ? 60 : 130, bh0 = (c ? c[3] * .5 * (BSC[m.D.spr] || 1.4) * m.gk : 160) * lay.Z * C.z0 * .82, room = ch - fm - B.bot - 16, zk = clamp(room / bh0, .55, 1.15);
+  const Z = lay.Z * C.z0 * zk, bh = bh0 * zk, feet = Math.min(ch - fm, B.bot + 16 + bh), dd = (feet - ch / 2 + 30 * Z) / Z / TH, k = 1 - Math.exp(-dt * 7), tx = m.x - dd + (P.x - m.x) * .12, ty = m.y - dd + (P.y - m.y) * .12;
+  G.cam[0] += (tx - G.cam[0]) * k; G.cam[1] += (ty - G.cam[1]) * k; G.camZ = (G.camZ || C.z0) + (C.z0 * zk - (G.camZ || C.z0)) * k; }; }
+/* ---- (7) 기술 칸 자리 표시 ---- */
+{ const f = skillBtn; skillBtn = function (i, id, X, Y, sz) { if (R3D.off || id || i > 2 || !(G && G.run)) return f.apply(this, arguments); x.save(); x.globalAlpha = .9; x.fillStyle = 'rgba(33,29,26,.72)'; rr(X, Y, sz, sz, sz * .2); x.fill();
+  x.setLineDash([4, 4]); x.strokeStyle = '#7a6c5e'; x.lineWidth = 1.5; rr(X + 1, Y + 1, sz - 2, sz - 2, sz * .2); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+  x.strokeStyle = '#a6998a'; x.lineWidth = Math.max(2, sz * .05); x.beginPath(); x.moveTo(X + sz / 2, Y + sz * .26); x.lineTo(X + sz / 2, Y + sz * .54); x.moveTo(X + sz * .36, Y + sz * .4); x.lineTo(X + sz * .64, Y + sz * .4); x.stroke();
+  x.font = `700 ${Math.max(9, Math.round(sz * .17))}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#a6998a'; x.fillText('새 기술', X + sz / 2, Y + sz * .78); x.restore(); }; }
+/* ---- (8) 캐릭터 창 ---- */
+{ const f = render; render = function () { const r = f.apply(this, arguments); if (R3D.off || PANEL !== 'char' || !G || !G.P) return r; try { const P = G.P, sm = panel.querySelector('.sk-doll .bd small');
+    if (sm) { const D = P.dual && CLASSES[P.dual.c] ? P.dual : null; sm.textContent = D ? `${lvT(P.lv)} · 두 번째 갈래: ${CLASSES[D.c].name} ${BRANCH[D.c][D.b]}` : lvT(P.lv); }
+    if (P.cls === 'trapper') { const row = panel.querySelectorAll('.sk-stg .sk-row')[1], d = row && row.querySelector('.f small:last-of-type'); if (d && !d.dataset.r3d) { d.dataset.r3d = 1; d.textContent += ' · 피해 +1%'; } } } catch (e) {} return r; }; }
+/* ---- (9) 스팀판 제목 ---- */
+{ const f = title; title = function () { const r = f.apply(this, arguments); if (R3D.off || !APP) return r; try { const box = panel.querySelector('.sk-title'); const ps = box ? [...box.children].filter(e => e.tagName === 'P') : []; const p = ps[ps.length - 1];
+    if (p) p.textContent = '기록은 이 PC에 저장돼요.'; } catch (e) {} return r; }; }
+/* ---- 시험 도구: 빠르게 넘기기(봇이 지금 싸움을 실제로 싸움, 판 시간도 그만큼) · 화면 그대로 봇 ---- */
+{ const f = update; update = function (dt) { if (R3D.bot && RN.on && RN.room && !RN.room.done && G && G.run && !PANEL) { try { rnBot(); if (G.msg.length && G.msg[0].c === '#9fe4ff') G.msg = []; } catch (e) {} } return f.apply(this, arguments); }; } /* 시험 봇이 바람 없이 기술을 눌러 '바람이 모자라요'가 사진에 남던 것 */
+function r3dFF(sec) { const R = RN.room, S = RN.S; if (!R || !S) return 0; let k = 0; const n = (sec || 400) * 60; while (!R.done && !S.done && !G.P.dead && k < n) { rnBot(); update(STEP); S.t += STEP; k++; } return Math.round(k / 60); }
+{ const f = update; update = function () { if (DEBUG && window.__sky && !window.__sky.run3d) window.__sky.run3d = () => Object.assign(R3D, { ff: r3dFF, judge: r3dJudge, name: it => rn3ItemName(it) }); return f.apply(this, arguments); }; }
+const R3D_CSS = `.sk-pn .rn .r3d-v{margin:2px 0 4px;font-size:15px}.sk-pn .rn .r3d-v.up{color:#9fe8a0}.sk-pn .rn .r3d-v.eq{color:${RNA}}.sk-pn .rn .r3d-v.dn{color:#ff8a74}
+.sk-pn .rn .r3d-lost{color:#ff8a74;font-size:12.5px;margin:2px 0}.sk-pn .rn .r3d-gain{color:#5ee07a;font-size:12.5px;margin:2px 0}
+@media (max-height:460px){.sk-pn .rn .r3d-v{font-size:13px;margin:0 0 2px}.sk-pn .rn .r3d-lost,.sk-pn .rn .r3d-gain{font-size:11px;margin:0}}`;
+{ const f = rnCss; rnCss = function () { const r = f.apply(this, arguments); if (!document.getElementById('r3dcss')) { const st = document.createElement('style'); st.id = 'r3dcss'; st.textContent = R3D_CSS; document.head.appendChild(st); } return r; }; }
+
+/* ---------- 12/8 디자인 검토 (BK 21:26 '디자인이 너무 별로고 성의가 없어 보였다 · 모든 장면 다시 검토') ----------
+   1) 하늘길 지도: 회색 도형·곧은 선 흐름도 → 낮 하늘 위에 떠 있는 섬 그림(칸마다 다른 소품), 바람길 곡선, 지나온 길 밝게,
+      지금 자리에 주인공 얼굴, 갈 수 있는 칸은 빛 + 이름·한 줄 설명, 먼 칸은 흐리게, 층 우두머리 섬에 우두머리 얼굴, 칸마다 마우스·손가락 풀이.
+      오른쪽: 생명 막대·금화·점수, 다음 우두머리, 칸별 장비(등급 색·등급 글씨), 세트 진행, 기술(그림), 유물(그림·등급).
+   2) 등급 글씨 띠(dzTier): 하늘길 장비·유물, RPG 가방·땅 이름표에 등급 낱말 + 등급 색 테.
+   4zzd-run.js 는 다른 에이전트가 고치는 중이라 여기서 감싼다(rnRender 지도만 새로 그림). 끄기: DZ.off = 1 */
+const DZ = { off: /dzoff/.test(location.hash) ? 1 : 0, /* #skydebug-dzoff: 예전 모습(비교 사진용) */ pic: {}, mc: null };
+const DZT = { fight: '보상 카드 하나', elite: '장비 하나는 꼭', well: '회복 · 성질 바꾸기', shop: '유물·장비 사기', event: '고르는 대로 달라져요', boss: '이기면 다음 층' };
+const DZT2 = { fight: '적 무리를 쓰러뜨리고 보상 카드 셋 가운데 하나를 골라요', elite: '센 적이 나와요. 이기면 장비 하나는 꼭 떨어져요', well: '생명을 채우거나, 기술 하나의 바람 성질을 바꿔요', shop: '금화로 유물·장비·민들레 차를 사요', event: '길에서 만난 일. 고르는 대로 얻거나 잃어요', boss: '이기면 다음 층으로 올라가요' };
+const DZTC = { fight: '#e9dcc6', elite: '#ff7a5c', well: '#78d4ff', shop: '#ffd27a', event: '#c9a7ff', boss: '#ff5a48' };
+const DZL = { here: '지금 여기', can: '갈 수 있어요', past: '지나온 곳', far: '아직 멀어요', next: '다음 우두머리', gear: '장비', empty: '비어 있음' };
+const dzEsc = s => (typeof rnEsc === 'function' ? rnEsc : esc)(s);
+const dzW = (s, px) => { const c = DZ.mc || (DZ.mc = document.createElement('canvas').getContext('2d')); c.font = `${px}px SkyJua, system-ui, sans-serif`; return c.measureText(String(s)).width; };
+/* 그림(주인공·우두머리 얼굴): 캔버스 → dataURL, 그림이 늦게 오면 다음 그리기에 */
+function dzPic(k, w, mk) { const o = DZ.pic[k]; if (o && o.ok) return o.u; try { const r = mk(w); if (r && r.ok) { DZ.pic[k] = r; return r.u; } return r ? r.u : ''; } catch (e) { return ''; } }
+function dzHeroPic(cls) { return dzPic('h' + cls, 96, w => { const ci = typeof ciImg === 'function' && ciImg(cls); const c = document.createElement('canvas'); c.width = c.height = w; const g = c.getContext('2d');
+  if (ci) { ciCrop(g, ci, w, w, .02); return { ok: 1, u: c.toDataURL() }; } const p = portrait(cls, w / 2); g.drawImage(p, 0, 0, w, w); return { ok: 0, u: c.toDataURL() }; }); }
+function dzBossPic(spr) { return dzPic('b' + spr, 120, w => { const c = document.createElement('canvas'); c.width = c.height = w; const g = c.getContext('2d'); const ci = typeof ciImg === 'function' && ciImg(spr);
+  if (ci) { ciCrop(g, ci, w, w, .04); return { ok: 1, u: c.toDataURL() }; }
+  const im = IM[spr], cc = typeof MC !== 'undefined' && MC[spr]; if (!im || !cc) return { ok: 0, u: '' }; const fw = cc[0], fh = cc[1], sc = Math.min(w * 1.25 / fh, w * 1.25 / fw);
+  g.drawImage(im, 0, 2 * fh, fw, fh, w / 2 - (cc[2] || fw / 2) * sc, w * .98 - (cc[3] || fh) * sc, fw * sc, fh * sc); return { ok: 1, u: c.toDataURL() }; }); }
+/* ---- 섬 하나(게임 섬처럼: 풀 윗면·흙층·바위 뿌리·풀 자락) ---- */
+function dzIsle(cx, cy, r, k) { const h = (i, j) => hsh(k * 31 + i, j), d = r * (1.05 + h(1, 2) * .35);
+  let bot = `M${cx - r} ${cy}`; const n = 7; for (let i = 1; i < n; i++) { const u = i / n, x2 = cx - r + 2 * r * u, dd = d * Math.pow(Math.sin(Math.PI * u), 1.3) * (.75 + h(i, 3) * .4); bot += `L${x2.toFixed(1)} ${(cy + dd).toFixed(1)}`; } bot += `L${cx + r} ${cy}Z`;
+  let lip = ''; for (let i = 0; i < 9; i++) { const a = Math.PI * (.08 + .84 * i / 8), px = cx - Math.cos(a) * r * .97, py = cy + Math.sin(a) * r * .5 - 1, w = 3 + h(i, 5) * 4, dl = 2 + h(i, 6) * (i % 3 ? 3 : 7); lip += `M${(px - w).toFixed(1)} ${py.toFixed(1)}C${(px - w * .6).toFixed(1)} ${(py + dl).toFixed(1)} ${(px + w * .6).toFixed(1)} ${(py + dl).toFixed(1)} ${(px + w).toFixed(1)} ${py.toFixed(1)}Z`; }
+  let root = ''; if (h(9, 9) > .4) { const rx = cx + (h(9, 1) - .5) * r; root = `<path d="M${rx} ${cy + r * .4}q4 ${d * .4} -2 ${d * .8}" fill="none" stroke="#5e4a2c" stroke-width="1.4" stroke-linecap="round"/>`; }
+  return `<ellipse cx="${cx}" cy="${cy + d + 6}" rx="${r * .9}" ry="${r * .22}" fill="rgba(255,255,255,.55)" filter="url(#dzBl)"/>`
+    + `<path d="${bot}" fill="#7a5d45"/><path d="${bot}" fill="url(#dzRk)"/><path d="${bot}" fill="url(#dzRg)"/>${root}`
+    + `<path d="M${cx - r} ${cy}A${r} ${r * .5} 0 0 0 ${cx + r} ${cy}L${cx + r} ${cy + 5}A${r} ${r * .5} 0 0 1 ${cx - r} ${cy + 5}Z" fill="#553820"/>`
+    + `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * .5}" fill="url(#dzGr)"/><path d="${lip}" fill="#5f9a3c"/>`
+    + `<ellipse cx="${cx - r * .2}" cy="${cy - r * .14}" rx="${r * .55}" ry="${r * .2}" fill="rgba(255,255,210,.16)"/><ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * .5}" fill="none" stroke="rgba(40,70,24,.55)" stroke-width="1"/>`; }
+/* ---- 칸마다 섬 위 소품(평평한 그림, 짙은 테) ---- */
+function dzProp(t, cx, cy, s) { const O = 'stroke="#2a2018" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"', S = v => +(v * s).toFixed(1);
+  const sh = `<ellipse cx="${cx}" cy="${cy + 1}" rx="${S(11)}" ry="${S(3.2)}" fill="rgba(30,40,10,.3)"/>`;
+  if (t === 'fight' || t === 'elite') { const sw = (a, col) => `<g transform="translate(${cx} ${cy - S(11)}) rotate(${a})"><path d="M0 ${S(-15)}l${S(2.6)} ${S(3)}v${S(14)}h${S(-5.2)}v${S(-14)}z" fill="${col}" ${O}/><path d="M${S(-6)} ${S(2)}h${S(12)}" ${O} stroke-width="${S(3)}"/><path d="M${S(-6)} ${S(2)}h${S(12)}" stroke="#c99a3e" stroke-width="${S(1.6)}" stroke-linecap="round"/><path d="M0 ${S(3)}v${S(6)}" stroke="#6b4a2a" stroke-width="${S(2.6)}" stroke-linecap="round"/></g>`;
+    let h = sh + sw(-32, '#e8eef2') + sw(32, '#d6dee4'); if (t === 'elite') h = sh + `<path d="M${cx} ${cy}v${S(-30)}" ${O}/><path d="M${cx} ${cy - S(30)}l${S(15)} ${S(4)}l${S(-15)} ${S(5)}z" fill="#e0533e" ${O}/>` + `<g transform="translate(${S(4)} 0)">${sw(-32, '#e8eef2')}</g>` + `<path d="M${cx - S(9)} ${cy - S(4)}a${S(9)} ${S(8)} 0 0 1 ${S(18)} 0z" fill="#8d97a0" ${O}/><path d="M${cx - S(9)} ${cy - S(8)}q${S(-6)} ${S(-4)} ${S(-5)} ${S(-11)}q${S(3)} ${S(6)} ${S(8)} ${S(7)}M${cx + S(9)} ${cy - S(8)}q${S(6)} ${S(-4)} ${S(5)} ${S(-11)}q${S(-3)} ${S(6)} ${S(-8)} ${S(7)}" fill="#efe2c4" ${O}/><path d="M${cx - S(5)} ${cy - S(6)}h${S(10)}" stroke="#2a2018" stroke-width="${S(1.8)}"/>`; return h; }
+  if (t === 'well') return sh + `<path d="M${cx - S(10)} ${cy - S(2)}v${S(-7)}a${S(10)} ${S(3.5)} 0 0 1 ${S(20)} 0v${S(7)}a${S(10)} ${S(3.5)} 0 0 1 ${S(-20)} 0z" fill="#a49a8e" ${O}/><ellipse cx="${cx}" cy="${cy - S(9)}" rx="${S(7.5)}" ry="${S(2.4)}" fill="#3aa6e0"/><ellipse cx="${cx - S(2)}" cy="${cy - S(9.6)}" rx="${S(3)}" ry="${S(.8)}" fill="#c8f0ff"/><path d="M${cx - S(9)} ${cy - S(9)}v${S(-12)}M${cx + S(9)} ${cy - S(9)}v${S(-12)}" ${O} stroke-width="${S(2.2)}"/><path d="M${cx - S(12)} ${cy - S(19)}l${S(12)} ${S(-8)}l${S(12)} ${S(8)}z" fill="#9b5b34" ${O}/><path d="M${cx - S(5)} ${cy - S(4)}h${S(3)}M${cx + S(3)} ${cy - S(6)}h${S(3)}" stroke="#6f665c" stroke-width="1"/>`;
+  if (t === 'shop') return sh + `<path d="M${cx - S(12)} ${cy}v${S(-11)}h${S(24)}v${S(11)}z" fill="#b5844e" ${O}/><path d="M${cx - S(4)} ${cy}v${S(-7)}h${S(8)}v${S(7)}" fill="#4a3220"/><path d="M${cx - S(14)} ${cy - S(11)}l${S(3)} ${S(-12)}h${S(22)}l${S(3)} ${S(12)}z" fill="#f4ead6" ${O}/><path d="M${cx - S(7)} ${cy - S(23)}l${S(-2)} ${S(12)}M${cx + S(1)} ${cy - S(23)}v${S(12)}M${cx + S(8)} ${cy - S(23)}l${S(2)} ${S(12)}" stroke="#e07a2e" stroke-width="${S(3.2)}"/><path d="M${cx - S(14)} ${cy - S(11)}l${S(3)} ${S(-12)}h${S(22)}l${S(3)} ${S(12)}z" fill="none" ${O}/><circle cx="${cx + S(8)}" cy="${cy - S(4)}" r="${S(2.6)}" fill="#ffd27a" ${O} stroke-width="1"/>`;
+  if (t === 'event') return sh + `<path d="M${cx} ${cy}v${S(-28)}" stroke="#6b4a2a" stroke-width="${S(3)}" stroke-linecap="round"/><path d="M${cx - S(1)} ${cy - S(25)}h${S(14)}l${S(4)} ${S(4)}l${S(-4)} ${S(4)}h${S(-14)}z" fill="#c99a62" ${O}/><path d="M${cx + S(1)} ${cy - S(14)}h${S(-13)}l${S(-4)} ${S(4)}l${S(4)} ${S(4)}h${S(13)}z" fill="#b88650" ${O}/><text x="${cx + S(7)}" y="${cy - S(18.2)}" text-anchor="middle" font-size="${S(8)}" fill="#2a2018" style="font-family:SkyJua,system-ui,sans-serif">?</text>`;
+  return ''; }
+/* ---- 지도 SVG ---- */
+/* 칸 목표(node.obj = {k, n, d, ic}) — 있으면 섬 위에 작은 그림+이름, 풀이와 '다음 갈 곳' 이름표엔 한 줄. 없으면 예전 그대로 */
+const DZOI = { crumble: 'M-6 -2h12l-2 7h-8z M-4 -6l3 3 M3 -7l-1 4', fall: 'M-6 -2h12l-2 7h-8z M-4 -6l3 3 M3 -7l-1 4', knock: 'M-7 4l9 -9 M-1 -6h4v4 M3 0l4 4', toss: 'M-7 4l9 -9 M-1 -6h4v4 M3 0l4 4', pillar: 'M-3 6v-12h6v12 M-6 -6h12 M-6 6h12', guard: 'M-3 6v-12h6v12 M-6 -6h12 M-6 6h12', elite: 'M-6 -4l3 3l3 -5l3 5l3 -3v8h-12z', hunt: 'M-6 -4l3 3l3 -5l3 5l3 -3v8h-12z', gust: 'M-7 -3h8a3 3 0 1 0 -3 -3 M-7 2h11a3 3 0 1 1 -3 3', wind: 'M-7 -3h8a3 3 0 1 0 -3 -3 M-7 2h11a3 3 0 1 1 -3 3', herd: 'M-7 0h10 M-1 -5l5 5l-5 5 M-7 -5l4 5l-4 5', drive: 'M-7 0h10 M-1 -5l5 5l-5 5 M-7 -5l4 5l-4 5' };
+function dzObjIc(o, x, y, s) { const p = o && (DZOI[o.ic] || DZOI[o.k]); return `<g transform="translate(${x} ${y}) scale(${s})"><circle r="9" fill="#211d1a" stroke="${U9A}" stroke-width="1.4"/>` + (p ? `<path d="${p}" fill="none" stroke="${U9A}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle r="5" fill="none" stroke="${U9A}" stroke-width="1.6"/><circle r="1.8" fill="${U9A}"/>`) + '</g>'; }
+const dzObj = n => (n && n.obj && n.obj.n ? n.obj : null);
+function dzMapSvg() { const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(n => n.id)), done = new Set(S.path[S.f]), mr = Math.max(4, ...N.map(n => n.r)), HZ = DZ.hz = innerHeight < 520, W = HZ ? 980 : 600, H = HZ ? 430 : 720, P = G.P; /* 휴대폰(가로 화면): 지도도 가로로 */
+  const X = n => HZ ? 150 + n.r * ((W - 260) / mr) : 80 + n.x * (W - 160), Y = n => HZ ? 64 + (1 - n.x) * (H - 150) : H - 86 - n.r * ((H - 250) / mr), R = n => n.t === 'boss' ? 60 : 36, cur = S.at >= 0 ? N[S.at] : null;
+  const rock = IM.rock && IM.rock.src ? IM.rock.src : '';
+  let h = `<defs><linearGradient id="dzSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78b0dc"/><stop offset=".55" stop-color="#a9d2ef"/><stop offset="1" stop-color="#e4f2fb"/></linearGradient>`
+    + `<radialGradient id="dzSun" cx=".82" cy=".08" r=".5"><stop offset="0" stop-color="#fff8dc" stop-opacity=".85"/><stop offset="1" stop-color="#fff8dc" stop-opacity="0"/></radialGradient>`
+    + `<linearGradient id="dzGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ad264"/><stop offset="1" stop-color="#5e9c3c"/></linearGradient>`
+    + `<linearGradient id="dzRg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a10" stop-opacity=".05"/><stop offset=".7" stop-color="#2a1a10" stop-opacity=".35"/><stop offset="1" stop-color="#9cc4e4" stop-opacity=".55"/></linearGradient>`
+    + (rock ? `<pattern id="dzRk" patternUnits="userSpaceOnUse" width="120" height="120"><image href="${rock}" width="120" height="120" opacity=".85"/></pattern>` : `<pattern id="dzRk" width="4" height="4"/>`)
+    + `<filter id="dzBl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter><filter id="dzBl2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>`
+    + `<filter id="dzDim"><feColorMatrix type="saturate" values=".35"/></filter><clipPath id="dzCc"><circle cx="0" cy="0" r="1"/></clipPath></defs>`;
+  h += `<rect width="${W}" height="${H}" fill="url(#dzSk)"/><rect width="${W}" height="${H}" fill="url(#dzSun)"/>`;
+  /* 먼 섬 그림자 · 구름 둑 · 바람 줄 */
+  for (let i = 0; i < 9; i++) { const x2 = (i * 97 + 30) % (W + 60) - 30, y2 = H - 40 - (i % 3) * 16, r = 46 + hsh(i, 44) * 40; h += `<ellipse cx="${x2}" cy="${y2}" rx="${r}" ry="${r * .42}" fill="#fff" opacity=".9" filter="url(#dzBl2)"/>`; }
+  for (let i = 0; i < 4; i++) { const x2 = hsh(i, 45) * W, y2 = 120 + i * 140, r = 40 + hsh(i, 46) * 30; h += `<ellipse cx="${x2}" cy="${y2}" rx="${r}" ry="${r * .3}" fill="#fff" opacity=".5" filter="url(#dzBl2)"/>`; }
+  for (let i = 0; i < 6; i++) { const y2 = 60 + i * 105 + hsh(i, 47) * 30, x0 = hsh(i, 48) * W * .6; h += `<path d="M${x0} ${y2}q30 -8 60 0t60 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>`; }
+  /* 바람길 */
+  const seg = (a, b) => { if (HZ) { const ax = X(a) + R(a) * .3, ay = Y(a), bx = X(b) - R(b) * .3, by = Y(b), dx = bx - ax; return `M${ax} ${ay}C${ax + dx * .5} ${ay} ${bx - dx * .5} ${by} ${bx} ${by}`; } const ax = X(a), ay = Y(a) - 2, bx = X(b), by = Y(b) + R(b) * .25, dy = ay - by; return `M${ax} ${ay}C${ax} ${ay - dy * .5} ${bx} ${by + dy * .5} ${bx} ${by}`; };
+  let eF = '', eD = '', eG = ''; for (const a of N) for (const j of a.nx) { const b = N[j], d = seg(a, b), isD = done.has(a.id) && done.has(b.id), go = (cur ? cur.id === a.id : false) && av.has(b.id);
+    if (isD) eD += `<path d="${d}" fill="none" stroke="#3b2a1a" stroke-opacity=".35" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff4d6" stroke-width="4" stroke-linecap="round"/>`;
+    else if (go) eG += `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/><path class="dzflow" d="${d}" fill="none" stroke="${U9A}" stroke-width="3.2" stroke-dasharray="9 7" stroke-linecap="round"/>`;
+    else eF += `<path d="${d}" fill="none" stroke="#45698a" stroke-opacity=".4" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>`; }
+  if (!cur) for (const b of N) if (av.has(b.id)) { const d = HZ ? `M50 ${H / 2}C90 ${H / 2} ${X(b) - 60} ${Y(b)} ${X(b) - R(b) * .3} ${Y(b)}` : `M62 ${H - 90}C${X(b) * .5 + 30} ${H - 90} ${X(b) - R(b) - 30} ${Y(b)} ${X(b) - R(b) * .6} ${Y(b)}`; eG += `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/><path class="dzflow" d="${d}" fill="none" stroke="${U9A}" stroke-width="3.2" stroke-dasharray="9 7" stroke-linecap="round"/>`; }
+  h += eF + eD + eG;
+  /* 섬 */
+  const order = N.slice().sort((p, q) => Y(p) - Y(q)); let lab = ''; const LB = [];
+  for (const n of order) { const cx = X(n), cy = Y(n), r = R(n), isA = av.has(n.id), isD = done.has(n.id), boss = n.t === 'boss', far = !isA && !isD && !boss;
+    const st = cur && cur.id === n.id ? 'here' : isA ? 'can' : isD ? 'past' : 'far';
+    let g = `<g class="dzn${isA ? ' av' : ''}" data-tip="${n.id}"${isA ? ` data-r="go" data-n="${n.id}"` : ''}${far ? ' opacity=".62" filter="url(#dzDim)"' : isD && st !== 'here' ? ' opacity=".82"' : ''}>`;
+    if (isA) g += `<ellipse class="dzglow" cx="${cx}" cy="${cy + 2}" rx="${r + 14}" ry="${(r + 14) * .52}" fill="${U9A}" opacity=".45" filter="url(#dzBl)"/>`;
+    g += dzIsle(cx, cy, r, n.id + S.f * 50);
+    if (isA) g += `<ellipse cx="${cx}" cy="${cy}" rx="${r + 5}" ry="${(r + 5) * .5}" fill="none" stroke="${U9A}" stroke-width="2.4"/>`;
+    if (boss) { const B = RN3B && RN3B[S.f], u = B && dzBossPic(B.spr), py = cy - 44;
+      for (const sx of [-1, 1]) g += `<path d="M${cx + sx * 44} ${cy + 2}v-34" stroke="#5a3e26" stroke-width="2.4" stroke-linecap="round"/><path d="M${cx + sx * 44} ${cy - 32}l${sx * 16} 5l${-sx * 16} 6z" fill="${DZTC.boss}" stroke="#2a2018" stroke-width="1.2" stroke-linejoin="round"/>`;
+      g += `<ellipse cx="${cx}" cy="${cy + 2}" rx="24" ry="7" fill="rgba(30,40,10,.3)"/><circle cx="${cx}" cy="${py}" r="38" fill="#211d1a" stroke="${DZTC.boss}" stroke-width="3"/>` + (u ? `<clipPath id="dzcb${n.id}"><circle cx="${cx}" cy="${py}" r="35.5"/></clipPath><image href="${u}" x="${cx - 36}" y="${py - 36}" width="72" height="72" clip-path="url(#dzcb${n.id})"/>` : '');
+      g += `<path d="M${cx - 16} ${py - 34}l4 -12l6 7l6 -11l6 11l6 -7l4 12z" fill="${U9A}" stroke="#2a2018" stroke-width="1.2" stroke-linejoin="round"/>`; }
+    else g += dzProp(n.t, cx, cy + 3, 1.25);
+    if (isD && st !== 'here') g += `<circle cx="${cx + r * .72}" cy="${cy - r * .18}" r="8" fill="#211d1a" stroke="#9fe8a0" stroke-width="1.5"/><path d="M${cx + r * .72 - 3.5} ${cy - r * .18}l2.5 2.6l4.8 -5" fill="none" stroke="#9fe8a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    { const o = dzObj(n); if (o && !boss && !isA) { const fs = HZ ? 12 : 10.5, tw = dzW(o.n, fs), pw = tw + 30, py = cy + r * .5 + 16, px = clamp(cx - pw / 2, 4, W - pw - 4); g += `<g pointer-events="none"><rect x="${px}" y="${py - 10}" width="${pw}" height="20" rx="10" fill="#211d1a" fill-opacity=".9" stroke="${U9A}" stroke-opacity=".7"/>${dzObjIc(o, px + 11, py, .95)}<text x="${px + 23}" y="${py + 4}" font-size="${fs}" fill="#ece3d3">${dzEsc(o.n)}</text></g>`; } }
+    g += `<rect x="${cx - r - 16}" y="${cy - r - 40}" width="${2 * r + 32}" height="${2 * r + 70}" fill="transparent"/></g>`; h += g;
+    if (isA || boss) { const o = isA && dzObj(n), t1 = RNT[n.t], f1 = HZ ? 19 : 15, f2 = HZ ? 15 : 12, w1 = dzW(t1, f1), ly0 = cy + r * .5 + (boss ? 10 : 12), lh = HZ ? 30 : 24;
+      if (!o) { const t2 = isA ? DZT[n.t] : '', w2 = t2 ? dzW(t2, f2) : 0, w = w1 + (t2 ? w2 + 12 : 0) + 18; LB.push({ cx, y: ly0, w, h: lh, f: (lx, ly) => { const x0 = lx - w / 2 + 9; return `<rect x="${lx - w / 2}" y="${ly}" width="${w}" height="${lh}" rx="5" fill="#211d1a" fill-opacity=".94" stroke="${isA ? U9A : DZTC.boss}" stroke-width="1"/><text x="${x0}" y="${ly + (HZ ? 22 : 17)}" font-size="${f1}" fill="${isA ? U9A : '#ece3d3'}">${dzEsc(t1)}</text>` + (t2 ? `<text x="${x0 + w1 + 12}" y="${ly + (HZ ? 21.5 : 16.5)}" font-size="${f2}" fill="#c9bba6">${dzEsc(t2)}</text>` : ''); } }); }
+      else { /* 목표 있는 칸: 1줄 '종류 · (그림) 목표 이름', 2줄 목표 한 줄(길면 둘로 접음) */ const fn = HZ ? 14 : 12, fd = HZ ? 13 : 11, mw = HZ ? 250 : 190, wn = dzW(o.n, fn), d = o.d || ''; let dl = d ? [d] : [];
+        if (d && dzW(d, fd) > mw) { const ws = d.split(' '); let a = '', k = 0; while (k < ws.length && dzW(a + ws[k], fd) <= mw / 1.6 + 30) a += (a ? ' ' : '') + ws[k++]; dl = k > 0 && k < ws.length ? [a, ws.slice(k).join(' ')] : [d]; }
+        const w = Math.max(w1 + 12 + 20 + wn, ...dl.map(t => dzW(t, fd))) + 20, h = lh + dl.length * (fd + 4) + 2;
+        LB.push({ cx, y: ly0, w, h, f: (lx, ly) => { const x0 = lx - w / 2 + 10; return `<rect x="${lx - w / 2}" y="${ly}" width="${w}" height="${h}" rx="6" fill="#211d1a" fill-opacity=".95" stroke="${U9A}" stroke-width="1"/><text x="${x0}" y="${ly + (HZ ? 22 : 17)}" font-size="${f1}" fill="${U9A}">${dzEsc(t1)}</text>${dzObjIc(o, x0 + w1 + 20, ly + lh / 2 + 1, HZ ? .9 : .78)}<text x="${x0 + w1 + 32}" y="${ly + (HZ ? 21 : 16.5)}" font-size="${fn}" fill="#ece3d3">${dzEsc(o.n)}</text>` + dl.map((t, q) => `<text x="${x0}" y="${ly + lh + (q + 1) * (fd + 4) - 3}" font-size="${fd}" fill="#c9bba6">${dzEsc(t)}</text>`).join(''); } }); } } }
+  /* 이름표 겹침 풀기: 옆 이름표와 겹치면 아래로 비킴 */
+  { const put = []; for (const b of LB.sort((p, q) => p.y - q.y || p.cx - q.cx)) { let lx = clamp(b.cx, b.w / 2 + 6, W - b.w / 2 - 6), ly = b.y; for (let t = 0; t < 4; t++) { const hit = put.find(q => lx - b.w / 2 < q[2] + 3 && lx + b.w / 2 > q[0] - 3 && ly < q[3] + 3 && ly + b.h > q[1] - 3); if (!hit) break; ly = hit[3] + 4; } ly = Math.min(ly, H - b.h - 4); put.push([lx - b.w / 2, ly, lx + b.w / 2, ly + b.h]); lab += `<g pointer-events="none">${b.f(lx, ly)}</g>`; } }
+  /* 지금 자리: 주인공 얼굴 */
+  { const u = dzHeroPic(P.cls), hx = cur ? X(cur) - R(cur) - 18 : HZ ? 46 : 38, hy = cur ? Y(cur) - 4 : HZ ? H / 2 - 20 : H - 92; if (!cur) h += `<ellipse cx="${HZ ? 46 : 38}" cy="${HZ ? H / 2 + 8 : H - 64}" rx="34" ry="9" fill="#fff" opacity=".8" filter="url(#dzBl)"/>`;
+    h += `<g pointer-events="none">${cur || !HZ ? `<path d="M${hx + 18} ${hy - 7}L${hx + 30} ${hy}L${hx + 18} ${hy + 7}z" fill="${U9A}"/>` : `<path d="M${hx - 7} ${hy + 18}L${hx} ${hy + 30}L${hx + 7} ${hy + 18}z" fill="${U9A}"/>`}<circle cx="${hx}" cy="${hy}" r="22" fill="#211d1a" stroke="${U9A}" stroke-width="3"/>${u ? `<clipPath id="dzch"><circle cx="${hx}" cy="${hy}" r="20"/></clipPath><image href="${u}" x="${hx - 20}" y="${hy - 20}" width="40" height="40" clip-path="url(#dzch)"/>` : ''}`
+      + `<rect x="${hx - dzW(DZL.here, 12) / 2 - 8}" y="${hy + 26}" width="${dzW(DZL.here, 12) + 16}" height="20" rx="4" fill="${U9A}"/><text x="${hx}" y="${hy + 40.5}" text-anchor="middle" font-size="12" fill="#231707">${dzEsc(DZL.here)}</text></g>`; }
+  return `<svg class="dzmap" viewBox="0 0 ${W} ${H}" role="img" style="font-family:SkyJua,system-ui,sans-serif">${h}${lab}</svg>`; }
+/* ---- 오른쪽 판 ---- */
+const DZRT = () => (typeof U9TN !== 'undefined' ? U9TN : ['흔함', '드묾', '귀함']);
+function dzTier(n, c) { return `<i class="dztr" style="--q:${c}">${dzEsc(n)}</i>`; }
+function dzSide() { const S = RN.S, P = G.P, N = rnNodes(), mr = Math.max(4, ...N.map(n => n.r)), cur = S.at >= 0 ? N[S.at] : null, left = mr - (cur ? cur.r : -1), B = typeof RN3B !== 'undefined' && RN3B[S.f];
+  const hp = clamp(P.hp / P.mhp, 0, 1); let h = `<div class="dzs">`;
+  h += `<div class="dzst"><div class="dzhp"><div class="dzlb"><span>${dzEsc(RNL.hp)}</span><b>${Math.ceil(P.hp)} / ${P.mhp}</b></div><div class="dzbar"><u style="width:${(hp * 100).toFixed(1)}%"></u></div></div>`
+    + `<div class="dzv"><span>${dzEsc(RNL.gold)}</span><b class="dzg">${S.gold}</b></div><div class="dzv"><span>${dzEsc(RNL.score)}</span><b>${S.score.toLocaleString()}</b></div></div>`;
+  if (B) { const u = dzBossPic(B.spr), nm = (typeof RN3BN !== 'undefined' && RN3BN[B.spr]) || B.name || RNL.boss; h += `<div class="dzbs">${u ? `<img alt="" src="${u}">` : '<span></span>'}<div><small>${dzEsc(DZL.next)} · ${dzEsc(rnFloorT(S.f + 1))}</small><b>${dzEsc(nm)}</b><p>${dzEsc(B.sub || '')}</p></div><em>${dzEsc(`${left}칸`)}</em></div>`; }
+  if (typeof rn3GS === 'function' && typeof RN3GSL !== 'undefined') { const G0 = rn3GS() || {}; h += `<section><h4>${dzEsc(DZL.gear)}</h4><div class="dzgear">` + RN3GSL.map(s => { const it = G0[s]; if (!it) return `<div class="dzgs off"><i class="dzgi">${rn3SlotSvg(s)}</i><div><small>${dzEsc(RN3GS[s])}</small><b>${dzEsc(DZL.empty)}</b></div></div>`;
+      const R = RN3GR[it.set ? 4 : it.r]; return `<div class="dzgs" style="--q:${R.c}"><i class="dzgi">${rn3SlotSvg(s)}</i><div><small>${dzEsc(RN3GS[s])} ${dzTier(R.n, R.c)}</small><b>${dzEsc(rn3ItemName(it))}</b></div></div>`; }).join('') + `</div>`;
+    const F = rn3GearFx(); const sets = Object.keys(F.setN || {}); if (sets.length) h += sets.map(id => { const z = RN3GSI[id], n = F.setN[id]; return `<div class="dzset"><b>${dzEsc(z.n)}</b><i>${z.s.map((q, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i><span class="${n >= 2 ? 'on' : ''}">${dzEsc(z.b2)}</span></div>`; }).join(''); h += `</section>`; }
+  const sk = P.slots.filter(id => id && id !== 'ult'); h += `<section><h4>${dzEsc(RNL.skills)}</h4><div class="dzsk">` + sk.map(id => { const s = skFind(P, id); let src = ''; try { const c = s && u9SkIcon(s, s.dual || P.cls, U9DSK); src = c ? c.u9url || (c.u9url = c.toDataURL()) : ''; } catch (e) {}
+    return `<div>${src ? `<img alt="" src="${src}">` : '<span></span>'}<b>${dzEsc(skName(id))}</b><small>Lv ${P.sk[id] || 1} · ${dzEsc(WVN[WVT[id]] || '')}</small></div>`; }).join('') + `</div></section>`;
+  h += `<section><h4>${dzEsc(RNL.relics)}</h4>` + (S.rel.length ? `<div class="dzrl">` + S.rel.map(id => { const R = typeof u9RelOf === 'function' ? u9RelOf(id) : { t: 0, p: '' }, c = ['#d8cdbb', '#6ab4ff', '#c27aff'][R.t] || '#d8cdbb';
+    return `<div style="--q:${c}"><i class="dzri">${u9Svg(R.p)}</i><div><b>${dzEsc(RNRI[id].n)} ${dzTier(DZRT()[R.t] || '', c)}</b><p>${dzEsc(RNRI[id].d)}</p></div></div>`; }).join('') + `</div>` : `<div class="dznone">${dzEsc(RNL.none)}</div>`) + `</section>`;
+  return h + `</div>`; }
+function dzLeg() { return `<div class="dzleg">` + ['fight', 'elite', 'well', 'shop', 'event'].map(t => `<span><svg viewBox="-16 -34 32 38">${dzProp(t, 0, 0, .95)}</svg>${dzEsc(RNT[t])}</span>`).join('') + `</div>`; }
+/* 풀이(마우스 올림·손가락 누름) */
+function dzTipBind() { const wrap = panel.querySelector('.dzwrap'), tip = wrap && wrap.querySelector('.dztip'); if (!wrap || !tip) return; const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(n => n.id)), done = new Set(S.path[S.f]);
+  const show = (el, ev) => { const n = N[+el.dataset.tip]; if (!n) return; const st = S.at === n.id ? DZL.here : av.has(n.id) ? DZL.can : done.has(n.id) ? DZL.past : DZL.far, B = n.t === 'boss' && typeof RN3B !== 'undefined' && RN3B[S.f];
+    tip.innerHTML = `<b style="color:${DZTC[n.t]}">${dzEsc(B ? (RN3BN[B.spr] || B.name || RNT.boss) : RNT[n.t])}</b><span>${dzEsc(B ? B.sub : DZT2[n.t])}</span>${dzObj(n) ? `<span class="dzob"><svg viewBox="-10 -10 20 20" width="18" height="18">${dzObjIc(n.obj, 0, 0, 1)}</svg><b>${dzEsc(n.obj.n)}</b>${n.obj.d ? ` — ${dzEsc(n.obj.d)}` : ''}</span>` : ''}<em class="${av.has(n.id) ? 'on' : ''}">${dzEsc(st)}</em>`;
+    const r0 = wrap.getBoundingClientRect(), r1 = el.getBoundingClientRect(), z = wrap.offsetWidth ? r0.width / wrap.offsetWidth : 1; tip.hidden = false;
+    let lx = (r1.left + r1.width / 2 - r0.left) / z, ty = (r1.top - r0.top) / z - tip.offsetHeight + 18; lx = clamp(lx, tip.offsetWidth / 2 + 4, wrap.offsetWidth - tip.offsetWidth / 2 - 4); if (ty < 4) ty = (r1.bottom - r0.top) / z - 10; tip.style.left = lx + 'px'; tip.style.top = ty + 'px'; };
+  wrap.querySelectorAll('.dzn').forEach(el => { el.addEventListener('mouseenter', e => show(el, e)); el.addEventListener('mouseleave', () => { tip.hidden = true; }); if (!el.classList.contains('av')) el.addEventListener('click', e => { show(el, e); }); }); }
+const DZCSS = (() => { const A = 'html:not(.u9off) .sk-ov .sk-pn .rn', C = U9C, Q = U9A;
+  return [`${A}.dzr .dzgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:16px;align-items:start;margin-top:8px}`,
+    `${A}.dzr .dzwrap{position:relative;border:1px solid ${C.ln2};border-radius:8px;overflow:hidden;background:#a9d2ef;line-height:0}${A}.dzr svg.dzmap{width:100%;height:auto;max-height:calc(100vh - 210px);display:block;margin:0 auto;border:0!important;background:none!important}`,
+    `${A}.dzr .dzn.av{cursor:pointer}${A}.dzr .dzn.av:hover .dzglow{opacity:.8}${A}.dzr .dzglow{animation:dzpu 1.5s ease-in-out infinite}@keyframes dzpu{50%{opacity:.18}}${A}.dzr .dzflow{animation:dzfl 1.1s linear infinite}@keyframes dzfl{to{stroke-dashoffset:-32}}`,
+    `${A}.dzr .dztip{position:absolute;z-index:3;transform:translateX(-50%);min-width:150px;max-width:240px;background:${C.bg};border:1px solid ${C.ln2};border-radius:6px;padding:8px 10px;line-height:1.35;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.35)}${A}.dzr .dztip b{display:block;font-size:15px}${A}.dzr .dztip span{display:block;font-size:12.5px;color:${C.tx};margin:2px 0 4px}${A}.dzr .dztip .dzob{display:flex!important;gap:5px;align-items:flex-start;margin-top:5px;padding-top:5px;border-top:1px solid ${C.ln};color:${Q}!important}${A} .dztip .dzob svg{flex:none;margin-top:1px}${A} .dztip .dzob b{display:inline;font-size:12.5px;color:${Q};white-space:nowrap}${A} .dztip em{font-style:normal;font-size:11.5px;color:${C.dim}}${A}.dzr .dztip em.on{color:${Q}}`,
+    `${A}.dzr .dzleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;color:${C.dim};font-size:12.5px}${A}.dzr .dzleg span{display:inline-flex;align-items:center;gap:3px}${A}.dzr .dzleg svg{width:22px;height:26px}`,
+    `${A}.dzr .dzs{font-size:13px;color:${C.tx}}${A}.dzr .dzs h4{color:${Q};font-size:13px;margin:12px 0 6px;font-weight:400}`,
+    `${A}.dzr .dzst{display:grid;grid-template-columns:1fr auto auto;gap:8px}${A}.dzr .dzst>div{background:${C.bg2};border:1px solid ${C.ln};border-radius:6px;padding:7px 10px}${A}.dzr .dzst span{color:${C.dim};font-size:11.5px;display:block}${A}.dzr .dzst b{font-size:16px;font-weight:400}${A}.dzr .dzlb{display:flex;justify-content:space-between;align-items:baseline}${A}.dzr .dzlb span{display:inline}${A}.dzr .dzbar{height:8px;border-radius:4px;background:#1a1613;border:1px solid ${C.ln};margin-top:5px;overflow:hidden}${A}.dzr .dzbar u{display:block;height:100%;background:#d9534a}${A}.dzr .dzg{color:#ffd27a}`,
+    `${A}.dzr .dzbs{display:flex;align-items:center;gap:10px;margin-top:8px;background:${C.bg2};border:1px solid ${C.ln};border-left:3px solid #ff5a48;border-radius:6px;padding:7px 10px}${A}.dzr .dzbs img,${A}.dzr .dzbs>span{width:48px;height:48px;border-radius:50%;border:2px solid #ff5a48;background:${C.bg};flex:none;object-fit:cover}${A}.dzr .dzbs div{flex:1;min-width:0}${A}.dzr .dzbs small{color:${C.dim};font-size:11.5px;display:block}${A}.dzr .dzbs b{font-size:15px;font-weight:400;display:block}${A}.dzr .dzbs p{margin:0;color:${C.dim};font-size:12px}${A}.dzr .dzbs em{font-style:normal;color:${Q};font-size:14px;white-space:nowrap}`,
+    `${A}.dzr .dzgear{display:grid;grid-template-columns:1fr 1fr;gap:6px}${A}.dzr .dzgs{display:flex;gap:8px;align-items:center;background:${C.bg2};border:1px solid ${C.ln};border-left:3px solid var(--q,${C.ln2});border-radius:6px;padding:6px 8px;min-width:0}${A}.dzr .dzgs.off{opacity:.55;border-left-color:${C.ln}}${A}.dzr .dzgs>div{min-width:0}${A}.dzr .dzgs small{display:block;color:${C.dim};font-size:11px}${A}.dzr .dzgs b{display:block;font-weight:400;color:var(--q,${C.tx});white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`,
+    `${A}.dzr .dzgi{flex:none;width:30px;height:30px;border-radius:6px;border:1px solid var(--q,${C.ln2});display:grid;place-items:center;color:var(--q,${C.dim});background:${C.bg}}${A}.dzr .dzgi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}`,
+    `html:not(.u9off) .sk-ov .dztr{font-style:normal;display:inline-block;font-size:10.5px;line-height:1;padding:2px 5px 3px;border-radius:3px;border:1px solid var(--q);color:var(--q);background:rgba(0,0,0,.18);vertical-align:1px;margin-left:4px;white-space:nowrap;font-weight:400}`,
+    `${A}.dzr .dzset{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12px}${A}.dzr .dzset b{color:#5ee07a;font-weight:400}${A}.dzr .dzset i u{display:inline-block;width:8px;height:8px;border-radius:2px;border:1px solid #5ee07a;margin-right:3px}${A}.dzr .dzset i u.on{background:#5ee07a}${A}.dzr .dzset span{color:${C.dim}}${A}.dzr .dzset span.on{color:#9fe8a0}`,
+    `${A}.dzr .dzsk{display:grid;grid-template-columns:1fr 1fr;gap:6px}${A}.dzr .dzsk>div{display:grid;grid-template-columns:30px 1fr;column-gap:8px;align-items:center;background:${C.bg2};border:1px solid ${C.ln};border-radius:6px;padding:5px 8px}${A}.dzr .dzsk img,${A}.dzr .dzsk span{grid-row:span 2;width:30px;height:30px;border-radius:5px}${A}.dzr .dzsk b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}${A}.dzr .dzsk small{color:${C.dim};font-size:11px}`,
+    `${A}.dzr .dzrl>div{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid ${C.ln}}${A}.dzr .dzri{flex:none;width:28px;height:28px;border-radius:6px;border:1px solid var(--q);color:var(--q);display:grid;place-items:center;background:${C.bg}}${A}.dzr .dzri svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${A}.dzr .dzrl b{font-weight:400}${A}.dzr .dzrl p{margin:1px 0 0;color:${C.dim};font-size:12px}${A}.dzr .dznone{color:${C.dim}}`,
+    `@media (min-width:1500px) and (min-height:860px){${A}.dzr svg.dzmap{max-height:calc((100vh - 230px)/1.3)}}`,
+    `@media (max-height:520px){${A}.dzr .dzgrid{grid-template-columns:1fr;gap:10px;margin-top:4px}${A}.dzr svg.dzmap{max-height:calc(100vh - 74px)}${A}.dzr .dzs{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}${A}.dzr .dzs>section{min-width:0}${A}.dzr .dzgear,${A}.dzr .dzsk{grid-template-columns:1fr}${A}.dzr .dzst,${A}.dzr .dzbs{grid-column:1/-1}${A}.dzr .dzleg{display:none}${A}.dzr .dzs{font-size:12px}${A}.dzr .dzs h4{margin:7px 0 4px;font-size:12px}${A}.dzr .dzst b{font-size:14px}${A}.dzr .dzst>div{padding:4px 8px}${A}.dzr .dzbs{padding:4px 8px;margin-top:6px}${A}.dzr .dzbs img,${A}.dzr .dzbs>span{width:34px;height:34px}${A}.dzr .dzbs p{display:none}${A}.dzr .dzgs{padding:4px 6px}${A}.dzr .dzgi{width:24px;height:24px}${A}.dzr .dzrl p{display:none}${A}.dzr .dzrl>div{padding:3px 0}${A}.dzr .dzsk>div{padding:3px 6px}}`].join('\n'); })();
+function dzCssAll() { dzCss(); dzCss2(); }
+function dzCss() { let st = document.getElementById('sk-dz-css'); if (!st) { st = document.createElement('style'); st.id = 'sk-dz-css'; st.textContent = DZCSS; } if (document.head.lastElementChild !== st) document.head.appendChild(st); }
+{ const f = rnRender; rnRender = function () { const U = RN.ui, S = RN.S; try { dzCssAll(); } catch (e) {} if (DZ.off || (typeof UI9 !== 'undefined' && UI9.off) || !U || U.k !== 'map' || !S || !G) return f.apply(this, arguments);
+  try { f.apply(this, arguments); } catch (e) {} /* 원래 그리기(뒤처리·css)는 그대로 돌리고 */
+  panel.innerHTML = `<div class="rn dzr"><div class="rn-hd"><h2>${dzEsc(RNL.mode)} · ${dzEsc(rnFloorT(S.f + 1))} / 3</h2><span class="rn-sub">${dzEsc(RNL.choose)}</span></div><div class="dzgrid"><div><div class="dzwrap">${dzMapSvg()}<div class="dztip" hidden></div></div>${dzLeg()}</div>${dzSide()}</div></div>`;
+  dzCss(); dzTipBind(); if (Object.values(DZ.pic).some(o => !o.ok) && !DZ.rt) DZ.rt = setTimeout(() => { DZ.rt = 0; if (RN.ui && RN.ui.k === 'map' && PANEL === 'run') rnRender(); }, 700); }; }
+/* ---- 3) RPG '둘 중 하나' 고르기 화면들: 바람 깨침 · 기술 갈래(5레벨) · 두 번째 갈래(10레벨) · 두 번째 직업 갈래(20레벨) ---- */
+const DZFKSVG = i => `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 37V22" stroke="#a6998a" stroke-width="3" stroke-linecap="round"/><path d="M20 22C20 14 10 14 9 5" fill="none" stroke="${i ? '#5a5048' : 'currentColor'}" stroke-width="${i ? 2.4 : 3.4}" stroke-linecap="round"/><path d="M20 22C20 14 30 14 31 5" fill="none" stroke="${i ? 'currentColor' : '#5a5048'}" stroke-width="${i ? 3.4 : 2.4}" stroke-linecap="round"/><circle cx="${i ? 31 : 9}" cy="5" r="3.6" fill="currentColor"/><circle cx="20" cy="22" r="2.6" fill="#a6998a"/></svg>`;
+function dzForkPost() { const bs = [...panel.querySelectorAll('button[data-a="fork"]')]; if (bs.length !== 2 || bs[0].parentNode.classList.contains('dzfk')) return;
+  const nm = bs.map(b => { const q = b.querySelector('b'); return q ? q.textContent : ''; }), any = bs.some(b => b.classList.contains('p'));
+  const wrap = document.createElement('div'); wrap.className = 'dzfk'; bs[0].before(wrap);
+  bs.forEach((b, i) => { const q = b.querySelector('b'), d = b.textContent.slice((q ? q.textContent.length : 0)).replace(/^\s*:\s*/, ''), on = b.classList.contains('p'), lk = b.disabled && !any;
+    const st = on ? '고름' : any ? '고르지 않음' : lk ? '스킬 5레벨부터' : '이걸로 고르기';
+    b.classList.add('dzfc'); if (on) b.classList.add('on'); if (any && !on) b.classList.add('off');
+    b.innerHTML = `<i class="dzfi">${DZFKSVG(i)}</i><b>${dzEsc(nm[i])}</b><span>${dzEsc(d)}</span>${!any && !lk ? `<small>${dzEsc(`대신 「${nm[1 - i]}」는 못 써요`)}</small>` : ''}<em>${dzEsc(st)}</em>`;
+    wrap.appendChild(b); if (!i) { const o = document.createElement('div'); o.className = 'dzorm'; o.innerHTML = `<span>${dzEsc('또는')}</span>`; wrap.appendChild(o); } }); }
+/* 두 번째 직업 갈래(20레벨): 직업 넷 × 갈래 셋 → 직업 얼굴 + 갈래 카드(기술 그림 셋) */
+{ const f = dualCard; dualCard = function (P) { if (DZ.off || P.lv < DUAL_LV || P.dual) return f.apply(this, arguments);
+  let h = `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 스킬도 같은 스킬 점수로 배워요 · 스킬 다시 나누기로만 바꿀 수 있어요</small></div><div class="dzdu">`;
+  for (const c of CLS_K) { if (c === P.cls) continue; h += `<div class="dzdr"><div class="dzdc"><span data-dzpc="${c}"></span><b>${CLASSES[c].name}</b></div>`;
+    for (let b = 0; b < 3; b++) { const L = SKILLS[c].filter(s => s.br === b); h += `<button class="sk-b dzdb" data-a="dual" data-c2="${c}" data-b="${b}"><b>${BRANCH[c][b]}</b><i>${L.map(s => `<span data-dzsi="${c}|${s.id}" title="${esc(s.name)}"></span>`).join('')}</i><small>${esc(L.map(s => s.name).join(' · '))}</small></button>`; }
+    h += '</div>'; }
+  return h + '</div>'; }; }
+function dzDualPost() { panel.querySelectorAll('[data-dzsi]').forEach(el => { const [c, id] = el.dataset.dzsi.split('|'), s = (SKILLS[c] || []).find(q => q.id === id); if (!s) return; const cv = document.createElement('canvas'); cv.width = cv.height = 56; const g = cv.getContext('2d'); g.scale(2, 2); drawSkillIcon(g, s, 0, 0, 28, c); el.replaceWith(cv); });
+  panel.querySelectorAll('[data-dzpc]').forEach(el => { const c = portrait(el.dataset.dzpc, 30); c.className = 'dzpc'; el.replaceWith(c); }); }
+const DZCSS2 = (() => { const A = 'html:not(.u9off) .sk-ov .sk-pn', C = U9C, Q = U9A;
+  return [`${A} .dzor{grid-template-columns:minmax(0,1fr) 34px minmax(0,1fr)!important;gap:0!important;align-items:stretch}`,
+    `${A} .dzorm{display:flex;align-items:center;justify-content:center;position:relative}${A} .dzorm::before{content:'';position:absolute;top:12px;bottom:12px;left:50%;border-left:1px dashed ${C.ln2}}${A} .dzorm span{position:relative;background:${C.bg};color:${C.dim};font-size:12px;padding:6px 0;writing-mode:horizontal-tb}`,
+    `${A} .gw-c.dzch{background:${C.bg2}!important;border:1px solid ${C.ln}!important;border-top:3px solid var(--k)!important;border-radius:8px!important;padding:0 0 12px!important;gap:6px!important;overflow:hidden}${A} .gw-c.dzch>*:not(.dzpic){margin:0 14px}`,
+    `${A} .gw-c.dzch.on{border-color:${Q}!important;border-top-color:${Q}!important;background:#2f2820!important}${A} .gw-c.dzch.off{opacity:.62}${A} .gw-c.dzch .dzpic{position:relative;height:84px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.12)),${C.bg3};border-bottom:1px solid ${C.ln}}`,
+    `${A} .gw-c.dzch .dzpic canvas{width:60px;height:60px;border-radius:10px;border:2px solid var(--k);box-shadow:0 4px 10px rgba(0,0,0,.35)}${A} .gw-c.dzch .gw-tg{position:absolute;left:10px;top:9px;color:#231707;border-radius:4px;padding:1px 7px;font-size:12px}${A} .gw-c.dzch .dzok{position:absolute;right:10px;top:9px;font-style:normal;font-size:12px;color:#231707;background:${Q};border-radius:4px;padding:1px 8px}`,
+    `${A} .gw-c.dzch b.n{font-size:20px!important;color:${C.tx}!important;margin-top:6px!important}${A} .gw-c.dzch .sk{font-size:12.5px;color:${C.dim}}${A} .gw-c.dzch .sk b{color:var(--k)}${A} .gw-c.dzch .dzd{color:${C.tx};font-size:14px;line-height:1.5;flex:1}${A} .gw-c.dzch .dzlose{font-size:12px;color:${C.dim};border-top:1px solid ${C.ln};padding-top:6px}${A} .gw-c.dzch .sk-b{margin:4px 14px 0!important;width:calc(100% - 28px)!important;box-sizing:border-box}${A} .gw-c.dzch .gw-tg{background:var(--k)!important}`,
+    /* 기술 갈래 둘 */
+    `${A} .dzfk{display:grid;grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr);margin:2px 0 4px}${A} .dzfk .dzorm span{font-size:11px}`,
+    `${A} .sk-b.dzfc{display:flex!important;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:10px 12px!important;background:${C.bg2}!important;border:1px solid ${C.ln2}!important;border-radius:8px!important;white-space:normal;line-height:1.4;color:${C.tx}!important;margin:0!important;width:100%;min-height:100%}`,
+    `${A} .sk-b.dzfc .dzfi{width:34px;height:34px;color:${Q}}${A} .sk-b.dzfc .dzfi svg{width:34px;height:34px}${A} .sk-b.dzfc b{font-size:16px;color:${C.tx}}${A} .sk-b.dzfc span{font-size:12.5px;color:${C.tx}}${A} .sk-b.dzfc small{font-size:11.5px;color:${C.dim}}`,
+    `${A} .sk-b.dzfc em{font-style:normal;margin-top:auto;font-size:12px;padding:3px 9px;border-radius:4px;border:1px solid ${Q};color:${Q}}${A} .sk-b.dzfc:not(:disabled):hover{border-color:${Q}!important}${A} .sk-b.dzfc:not(:disabled):hover em{background:${Q};color:#231707}`,
+    `${A} .sk-b.dzfc.on{opacity:1!important;border-color:${Q}!important;background:#2f2820!important}${A} .sk-b.dzfc.on em{background:${Q};color:#231707}${A} .sk-b.dzfc.off{opacity:.5!important}${A} .sk-b.dzfc.off em,${A} .sk-b.dzfc:disabled:not(.on) em{border-color:${C.ln2};color:${C.dim}}${A} .sk-b.dzfc:disabled:not(.on):not(.off){opacity:.7!important}`,
+    `${A} .sk-b.fk.p:disabled{opacity:1!important;outline:1px solid ${Q}}`,
+    /* 두 번째 직업 갈래 */
+    `${A} .dzdu{display:flex;flex-direction:column;gap:6px;margin-top:6px}${A} .dzdr{display:grid;grid-template-columns:64px repeat(3,minmax(0,1fr));gap:5px;align-items:stretch}${A} .dzdc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;text-align:center;line-height:1.2}${A} .dzdc canvas{width:36px;height:38px;border-radius:50%;border:1px solid ${C.ln2};background:${C.bg3};object-fit:cover}`,
+    `${A} .sk-b.dzdb{display:flex!important;flex-direction:column;align-items:flex-start;gap:3px;padding:6px 8px!important;text-align:left;white-space:normal;line-height:1.25;background:${C.bg2}!important}${A} .sk-b.dzdb b{font-size:13px}${A} .sk-b.dzdb i{display:flex;gap:3px}${A} .sk-b.dzdb canvas{width:24px;height:24px;border-radius:4px}${A} .sk-b.dzdb small{font-size:10.5px;color:${C.dim}}`,
+    `@media (max-height:460px){${A} .gw-c.dzch .dzpic{height:56px}${A} .gw-c.dzch .dzpic canvas{width:42px;height:42px}${A} .gw-c.dzch b.n{font-size:16px!important}${A} .gw-c.dzch .dzd{font-size:12.5px;line-height:1.35}${A} .sk-b.dzfc{padding:6px 8px!important}${A} .sk-b.dzfc .dzfi,${A} .sk-b.dzfc .dzfi svg{width:24px;height:24px}${A} .sk-b.dzfc b{font-size:14px}${A} .sk-b.dzdb small{display:none}${A} .dzdr{grid-template-columns:46px repeat(3,minmax(0,1fr));gap:4px}${A} .dzdc{font-size:9.5px;overflow:hidden;word-break:break-word}${A} .dzdc canvas{width:30px;height:32px}${A} .sk-b.dzdb{padding:4px 5px!important;min-width:0;overflow:hidden}${A} .sk-b.dzdb b{font-size:11px;word-break:break-word}${A} .sk-b.dzdb canvas{width:17px;height:17px}${A} .sk-b.dzdb i{gap:2px;flex-wrap:wrap}}`,
+    /* 10레벨 갈래 그림(sk-f2g): 갈색 칸 → 다른 판과 같은 슬레이트. 속성 색은 위 띠로만 */ `${A} .sk-f2g .t{background:${C.bg2}!important;border:1px solid ${C.ln}!important;border-top:3px solid var(--ec,${C.ln2})!important;border-radius:8px!important;padding:8px 6px 7px!important;gap:2px!important}${A} .sk-f2g .t:hover{background:${C.bg3}!important;border-color:${C.ln2}!important}${A} .sk-f2g .t canvas{border:0!important;box-shadow:none!important;border-radius:6px!important}${A} .sk-f2g .t b{color:${C.tx}!important;font-size:14px!important;margin-top:5px!important}${A} .sk-f2g .t small{color:${C.dim}!important;font-size:11.5px!important}${A} .sk-f2g .t em{color:${C.dim}!important;font-size:11.5px!important;font-weight:700!important;margin-top:2px}${A} .sk-f2g .t.on{border-color:${Q}!important;box-shadow:inset 0 0 0 1px ${Q}!important}${A} .sk-f2g .t.on em{color:${Q}!important}${A} .sk-f2g .t.can em{color:#9fe8a0!important}${A} .sk-f2g .t.off{opacity:.6}${A} .sk-f2g .t.lg{border-top-width:1px!important;background:${C.bg}!important}${A} .sk-f2g .t.lg b{color:${Q}!important}${A} .sk-f2g .t.lg small{color:${C.dim}!important;line-height:1.45}${A} .sk-f2g .hd b{color:${Q}!important;font-size:15px!important}${A} .sk-f2g .hd .lg{color:${C.dim}!important}${A} .sk-f2g .gr{gap:8px!important}`,
+    /* 큰 PC 화면(1700×1000 이상)에서 첫 화면 판이 작아 보이던 것 — 1.2배 */ `@media (min-width:1700px) and (min-height:1000px){html:not(.u9off) .sk-ov .sk-bx.sk-title{zoom:1.2}}`].join('\n'); })();
+function dzCss2() { let st = document.getElementById('sk-dz2-css'); if (!st) { st = document.createElement('style'); st.id = 'sk-dz2-css'; st.textContent = DZCSS2; } if (document.head.lastElementChild !== st) document.head.appendChild(st); }
+{ const f = render; render = function () { const r = f.apply(this, arguments); if (DZ.off) return r; try { dzCssAll(); if (PANEL === 'skill' || PANEL === 'awk') { if (PANEL === 'skill') { dzForkPost(); dzDualPost(); } } } catch (e) { console.warn(e); } return r; }; }
+/* ---- 4) 등급이 한눈에: 등급 낱말 띠 + 등급 색 테 (BK 21:29 '아이템에 등급이 표시가 되나?') ---- */
+{ const f = rnCard; rnCard = function (o, i, extra) { let h = f.apply(this, arguments); if (DZ.off || !o || o.k !== 'gear' || !o.it) return h; const R = RN3GR[o.it.set ? 4 : o.it.r];
+  return h.replace('class="rn-card', `style="border-color:${R.c};border-left:4px solid ${R.c}" class="rn-card`).replace('<span class="k">', `<span class="k"><i class="dztr" style="--q:${R.c};margin:0 6px 0 0">${dzEsc(R.n)}</i>`); }; }
+{ const f = itemCard; itemCard = function (it, P) { let h = f.apply(this, arguments); if (DZ.off || !it || it.g || !RAR[it.r]) return h; const R = RAR[it.r];
+  return h.replace(`<div class="m">${R.n} · `, `<div class="m"><i class="dztr" style="--q:${R.c};margin:0 4px 0 0">${R.n}</i> `).replace('<div class="sk-card">', `<div class="sk-card dzic" style="border-left:4px solid ${R.c}">`); }; }
+
+/* 첫 화면에도 위 CSS가 들어가게 */
+{ const f = title; title = function () { const r = f.apply(this, arguments); try { if (!DZ.off) dzCssAll(); } catch (e) {} return r; }; }
 
 
 /* =================== 그리기 =================== */
@@ -9186,6 +9545,7 @@ function draw() {
   if (!G) { if (LOADP.n < LOADP.N) { const w = Math.min(320, cw * .6), k = LOADP.n / LOADP.N; x.fillStyle = 'rgba(30,40,60,.35)'; rr(cw / 2 - w / 2, ch / 2 + 10, w, 10, 5); x.fill(); x.fillStyle = '#fff'; rr(cw / 2 - w / 2, ch / 2 + 10, Math.max(10, w * k), 10, 5); x.fill();
       x.font = '800 22px system-ui'; x.textAlign = 'center'; x.fillStyle = '#3a5a7a'; x.fillText('끊어진 하늘', cw / 2, ch / 2 - 14); x.font = '600 12px system-ui'; x.fillStyle = '#5a6a80'; x.fillText('섬을 띄우는 중… ' + Math.round(k * 100) + '%', cw / 2, ch / 2 + 40); }
     return; }
+  if (typeof ambShafts === 'function') ambShafts(cw, ch); /* 12/8: 햇살 줄기는 섬 뒤 */
   const Wd = G.Wd, P = G.P, V = view(), Z = V.Z; LBUD.clear(); G.drawN = (G.drawN || 0) + 1;
   x.setTransform(dpr * Z, 0, 0, dpr * Z, dpr * V.ox, dpr * V.oy);
   // 화면에 보이는 칸 범위
@@ -10243,7 +10603,7 @@ function plank(X, Y, w, h, s) { const g = x.createLinearGradient(0, Y, 0, Y + h)
   for (const rx of [X + 12 * s, X + w - 18 * s]) { x.fillStyle = '#d8c08a'; x.fillRect(rx, Y - 3 * s, 6 * s, h + 6 * s); x.strokeStyle = '#8a6a3a'; x.lineWidth = 1; for (let k = 0; k < 5; k++) { x.beginPath(); x.moveTo(rx, Y - 3 * s + (h + 6 * s) * k / 5); x.lineTo(rx + 6 * s, Y - 3 * s + (h + 6 * s) * (k + .6) / 5); x.stroke(); } } }
 /* 생명·바람·레벨 그리기. 돌려주는 값 = 위쪽 가운데 띠가 시작할 왼쪽 끝 */
 function hudStat(cw, ch, s, touch) { const P = G.P, hpL = Math.ceil(P.hp) + ' / ' + P.mhp, wdL = Math.floor(P.wind) + ' / ' + P.mwind, xf = P.xp / xpNeed(P.lv);
-  const info = (X, Y, w, al) => { if (PANEL && !touch) return; /* r25a: 창이 열리면 창 밑으로 반쯤 비치는 이름·돈 줄을 안 그림 */ x.font = `800 ${11 * s}px system-ui`; x.textAlign = al; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,14,8,.8)'; x.lineWidth = 3; const t = CLASSES[P.cls].name + ' · ' + lvT(P.lv) + (P.diff ? ' · ' + DIFFT[P.diff].n : ''); /* r15: 지금 난이도를 늘 보이게 */ const tx = al === 'left' ? X : X + w / 2; let nameR = 0; { const tw = x.measureText(t).width + 14 * s, bx = al === 'left' ? tx - 7 * s : tx - tw / 2; x.fillStyle = 'rgba(30,24,18,.78)'; rr(bx, Y - 12 * s, tw, 16 * s, 8 * s); x.fill(); nameR = bx + tw; } /* r15: 아래 땅 글씨가 이름 뒤로 비치지 않게 받침 */ x.strokeText(t, tx, Y); x.fillStyle = '#fff'; x.fillText(t, tx, Y);
+  const info = (X, Y, w, al) => { if (PANEL && !touch || G.run) return; /* run3d: 하늘길은 경험치·RPG 금화가 없음(이름판이 주인공을 가렸음) */ /* r25a: 창이 열리면 창 밑으로 반쯤 비치는 이름·돈 줄을 안 그림 */ x.font = `800 ${11 * s}px system-ui`; x.textAlign = al; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,14,8,.8)'; x.lineWidth = 3; const t = CLASSES[P.cls].name + ' · ' + lvT(P.lv) + (P.diff ? ' · ' + DIFFT[P.diff].n : ''); /* r15: 지금 난이도를 늘 보이게 */ const tx = al === 'left' ? X : X + w / 2; let nameR = 0; { const tw = x.measureText(t).width + 14 * s, bx = al === 'left' ? tx - 7 * s : tx - tw / 2; x.fillStyle = 'rgba(30,24,18,.78)'; rr(bx, Y - 12 * s, tw, 16 * s, 8 * s); x.fill(); nameR = bx + tw; } /* r15: 아래 땅 글씨가 이름 뒤로 비치지 않게 받침 */ x.strokeText(t, tx, Y); x.fillStyle = '#fff'; x.fillText(t, tx, Y);
     x.font = `800 ${10.5 * s}px system-ui`; x.textAlign = 'right'; const gs = P.gold.toLocaleString() + 'G', gx = al === 'left' ? Math.max(X + w, nameR + 6 * s + x.measureText(gs).width) : X + w; /* 이름이 길면 돈은 오른쪽으로 비켜남 */ x.strokeText(gs, gx, Y); x.fillStyle = '#ffd166'; x.fillText(gs, gx, Y);
     x.fillStyle = 'rgba(0,0,0,.45)'; rr(X, Y + 4 * s, w, 5 * s, 2.5 * s); x.fill(); x.fillStyle = '#b6f0a0'; rr(X, Y + 4 * s, Math.max(5 * s, w * xf), 5 * s, 2.5 * s); x.fill();
     if (P.rested > 1) { x.fillStyle = 'rgba(159,228,255,.6)'; x.fillRect(X + w * xf, Y + 4 * s, Math.min(w * (1 - xf), w * P.rested / xpNeed(P.lv)), 5 * s); }
@@ -10831,10 +11191,16 @@ function drawMap(c) {
   const pad = 30, sc = Math.min((w - pad * 2) / (x1 - x0), ((PCM ? innerHeight - 300 : Math.max(innerHeight * .62, innerHeight - 125)) - pad * 2) / (y1 - y0 + 30)), h = (y1 - y0 + 30) * sc + pad * 2;
   c.width = w * d; c.height = h * d; c.style.height = h + 'px'; const g = c.getContext('2d'); g.scale(d, d);
   const M = (a, b) => { const [sx, sy] = iso(a, b); return [pad + (sx - x0) * sc, pad + (sy - y0) * sc]; };
-  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#9ccbea'); bg.addColorStop(1, '#e4f0f6'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
-  for (const s2 of Wd.order || Wd.islands) { const pts = s2.poly.map(([a, b]) => M(a, b)); g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b + 7) : g.moveTo(a, b + 7)); g.closePath(); g.fillStyle = '#8a6a48'; g.fill();
-    g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fillStyle = s2.kind === 'rock' ? '#9ab878' : s2.kind === 'town' ? '#a8d488' : '#94c870'; g.fill(); g.strokeStyle = '#5f8a3a'; g.lineWidth = 1.5; g.stroke(); }
-  for (const r of Wd.rifts || []) { const pts = r35RiftPoly(r).map(([a, b]) => { const [ux, uy] = unIso(a, b); return M(ux, uy); }); g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fillStyle = '#b8d8ee'; g.fill(); g.strokeStyle = '#6a5a44'; g.lineWidth = 1; g.stroke(); } /* r35 갈라진 틈 */
+  const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#9ccbea'); bg.addColorStop(1, '#e4f0f6'); g.fillStyle = bg; g.fillRect(0, 0, w, h); /* 1208 디자인: 낮 구름 몇 점 */ g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 9; i++) { const cx = (i * 263 + 71) % w, cy = h * (.25 + ((i * 37) % 60) / 100); for (let j = 0; j < 4; j++) { g.beginPath(); g.ellipse(cx + j * 22 - 33, cy - (j % 2) * 7, 26, 11, 0, 0, TAU); g.fill(); } }
+  const pth = (pts, dy) => { g.beginPath(); pts.forEach(([a, b], i) => i ? g.lineTo(a, b + dy) : g.moveTo(a, b + dy)); g.closePath(); };
+  for (const s2 of Wd.order || Wd.islands) { const pts = s2.poly.map(([a, b]) => M(a, b)), D = 12 * F; /* 1208 디자인: 섬 아래 구름 그림자 + 흙 절벽 두께 + 층 줄 + 풀 윗면 결 */
+    pth(pts, D + 10 * F); g.fillStyle = 'rgba(70,110,150,.16)'; g.fill();
+    for (let k = D; k > 0; k -= 2) { pth(pts, k); g.fillStyle = k > D * .6 ? '#5e4330' : k > D * .3 ? '#7a5a3e' : '#8f6c48'; g.fill(); }
+    pth(pts, 3 * F); g.fillStyle = '#6b8f3a'; g.fill();
+    pth(pts, 0); const gr = g.createLinearGradient(0, Math.min(...pts.map(p => p[1])), 0, Math.max(...pts.map(p => p[1]))); gr.addColorStop(0, s2.kind === 'town' ? '#b8e094' : '#a6d67c'); gr.addColorStop(1, s2.kind === 'rock' ? '#86a868' : '#7fb85a'); g.fillStyle = gr; g.fill(); g.strokeStyle = 'rgba(70,110,40,.55)'; g.lineWidth = 1.2; g.stroke(); }
+  for (const r of Wd.rifts || []) { const pts = r35RiftPoly(r).map(([a, b]) => { const [ux, uy] = unIso(a, b); return M(ux, uy); }), D = 6 * F; /* r35 갈라진 틈 — 1208: 하늘이 보이는 구멍 + 안쪽 흙벽 + 어두운 테 */
+    g.save(); pth(pts, 0); g.clip(); g.fillStyle = '#6e5644'; g.fill(); pth(pts, D); const sk = g.createLinearGradient(0, Math.min(...pts.map(p => p[1])), 0, Math.max(...pts.map(p => p[1])) + D); sk.addColorStop(0, '#8fc0e4'); sk.addColorStop(1, '#e6f3fb'); g.fillStyle = sk; g.fill(); g.restore();
+    pth(pts, 0); g.strokeStyle = '#3e2a18'; g.lineWidth = 1.6; g.stroke(); }
   for (const L of Wd.links || []) { const [a, b] = M(...L.pa), [c, d] = M(...L.pb), op = !(Wd.bridges[L.ia] || {}).broken; g.save(); g.setLineDash([5, 5]); g.strokeStyle = op ? 'rgba(255,255,255,.95)' : 'rgba(150,120,100,.6)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(a, b); g.quadraticCurveTo((a + c) / 2, (b + d) / 2 - 18, c, d); g.stroke(); g.restore(); } /* r35 하늘 건너기 길 */
   for (const b of Wd.bridges) { g.fillStyle = b.broken ? '#8a6a50' : '#c8a070'; for (const i of b.cells) { const [a, bb] = M(i % Wd.W + .5, ((i / Wd.W) | 0) + .5); g.fillRect(a - 2.5, bb - 1.5, 5, 3); } if (b.broken) { const i = b.cells[b.cells.length >> 1], [a, bb] = M(i % Wd.W + .5, ((i / Wd.W) | 0) + .5); LQ.push(['끊어진 다리', a, bb - 8, 700, 11, '#a83a2a', 3]); } }
   const T = Wd.islands[Wd.town]; { const [a, b] = M(T.cx, T.cy); g.fillStyle = '#d8d0c0'; g.beginPath(); g.ellipse(a, b, 3.2 * sc * 32, 3.2 * sc * 16, 0, 0, TAU); g.fill(); }

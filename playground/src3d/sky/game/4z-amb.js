@@ -71,12 +71,16 @@ function ambTick() { const c = A.ctx; if (!c) return; bedTick(OPT.mt !== 'syn' ?
     S.nx += S.beat; S.step++; if (S.step % 8 === 0) S.bar++; } }
 // 색감(12/6): 화면을 덮어 바래게 하지 않고, 낮 햇살 줄기 + 장마다 떠다니는 것(꽃가루·풍차 잎·물안개·거꾸로 잎·불티·모래먼지·바람 줄)만 더해요.
 const AMB_P = { 1: ['#fff3b0', 'dot', 1], 2: ['#e8b060', 'leaf', 1], 3: ['#e6fbff', 'mist', 0], 4: ['#a8e070', 'leaf', -1], 5: ['#cfe0ff', 'spark', 1], 6: ['#f0dcb0', 'dot', .5], 7: ['#ffffff', 'streak', 1] };
-function ambGrade(cw, ch) { const k = ambCh(); if (!k || G.ambOff || OPT.q === 'lo') return; const M = AMB[k], t = G.t, P = AMB_P[k];
+/* 12/8 BK '빛이 비춰 겹쳐지는 에셋이 뭉개진다': 화면 햇살 줄기를 맨 위(더하기)에 그려 집·인물·적이 하얗게 바랬음 → 하늘 바로 뒤(섬보다 먼저)에 그려 하늘·구름에만 비침 */
+function ambShafts(cw, ch) { const k = ambCh(); if (!k || G.ambOff || OPT.q === 'lo') return; const M = AMB[k], t = G.t;
   x.save(); x.globalCompositeOperation = 'lighter'; // 햇살 줄기: 왼쪽 위에서 비스듬히, 천천히 숨 쉬듯
   const fk = G.sunK = (G.sunK == null ? 1 : G.sunK) + ((G.t - (G.fightT || -99) < 3 ? .4 : 1) - (G.sunK == null ? 1 : G.sunK)) * .04; /* r16: 싸우는 동안 햇살 줄기는 40%(효과 빛과 겹쳐 하얗게 날지 않게) */
   for (let i = 0; i < 3; i++) { const a = M.ta * fk * (.9 + .35 * Math.sin(t * .23 + i * 2.1)), x0 = cw * (.12 + i * .22) + Math.sin(t * .05 + i) * 30, w = cw * (.07 + i * .025);
     const g = x.createLinearGradient(x0, 0, x0 + ch * .5, ch); g.addColorStop(0, M.tint); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = a; x.fillStyle = g;
     x.beginPath(); x.moveTo(x0, 0); x.lineTo(x0 + w, 0); x.lineTo(x0 + w + ch * .5, ch); x.lineTo(x0 + ch * .5, ch); x.closePath(); x.fill(); }
+  x.restore(); }
+function ambGrade(cw, ch) { const k = ambCh(); if (!k || G.ambOff || OPT.q === 'lo') return; const M = AMB[k], t = G.t, P = AMB_P[k];
+  x.save();
   x.globalCompositeOperation = 'source-over';
   for (let i = 0; i < 28; i++) { const s1 = (i * 0.6180339) % 1, s2 = (i * 0.4142135) % 1, sp = 10 + s2 * 22, dir = P[2];
     let px = (s1 * (cw + 80) + t * sp * (P[1] === 'streak' ? 9 : 1.6)) % (cw + 80) - 40, py = (s2 * ch + t * sp * dir * .7 + Math.sin(t * .8 + i) * 12) % ch; if (py < 0) py += ch;
