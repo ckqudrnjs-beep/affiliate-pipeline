@@ -103,16 +103,32 @@ function rn3BossAct(m, dt, d, dx, dy) { const Bo = m.r3B, B = Bo.B, P = G.P; Bo.
 /* ---- 넓은 체력 띠: 위 판 줄 아래, 화면 너비 거의 다 ---- */
 RN3.mOff = 0; RN3.mY = null;
 { const f = hud; hud = function () { const m = rn3Boss(); if (!m || G.noHud) return f.apply(this, arguments); const i = G.mobs.indexOf(m); RN3.mY = null; RN3.mOff = rn3BarGeo().b;
-  if (i >= 0) G.mobs.splice(i, 1); let r; try { r = f.apply(this, arguments); } finally { if (i >= 0) G.mobs.splice(i, 0, m); RN3.mOff = 0; } if (!PANEL && !(G.ci && G.ci.who === 'bi')) rn3BossBar(m); return r; }; }
+  if (i >= 0) G.mobs.splice(i, 1); let r; try { r = f.apply(this, arguments); } finally { if (i >= 0) G.mobs.splice(i, 0, m); RN3.mOff = 0; } RN3.barM = !PANEL && !(G.ci && G.ci.who === 'bi') ? m : null; /* run3c: 띠는 draw 맨 끝에서(4zzl-run3c.js) — 다른 HUD·늦은 이름표·큰 띠가 못 덮게 */ return r; }; }
 { const f = msgDraw; msgDraw = function (m, cx, y, mw, s) { if (RN3.mOff) { if (RN3.mY == null) RN3.mY = Math.max(0, RN3.mOff - y); y += RN3.mY; } return f.call(this, m, cx, y, mw, s); }; }
-function rn3BarGeo() { const { cw, ch } = lay, s = hudK(cw, ch), touch = TOUCH.on, top = (touch ? 50 : 44) * s + 28 * s + 8 * s, h = Math.round(24 * s), X = Math.round(cw * .05), W = Math.round(cw * .9); return { X, Y: Math.round(top), W, h, s, b: top + h + 22 * s }; }
-function rn3BossBar(m) { const g = rn3BarGeo(), Bo = m.r3B, B = Bo.B, f = clamp(m.hp / m.mhp, 0, 1), { X, Y, W, h, s } = g; x.save();
+/* run3c: 화면 한 벌(4zzh-ui9) 말투 — 평평한 석판 판 · 1px 테 · 납작한 빨강 · 강조색 단계 글씨. 위 단추 줄 바로 밑, 화면 너비 90%.
+   하늘길 정보 알약이 맨 위 줄로 올라갔으니(ui9) 띠도 그 바로 밑으로. UI9.off면 예전 자리(알약 밑). */
+function rn3BarGeo() { const { cw, ch } = lay, s = hudK(cw, ch), touch = TOUCH.on, u9 = typeof UI9 !== 'undefined' && !UI9.off;
+  const top = u9 ? 8 + (touch ? 40 : 32) * hudS(cw, ch) + 8 : (touch ? 50 : 44) * s + 28 * s + 8 * s, h = Math.round((u9 ? 36 : 24) * s), X0 = Math.round(cw * .05), W0 = Math.round(cw * .9);
+  /* 휴대폰은 왼쪽 위에 생명·바람 그릇 묶음이 띠 높이까지 내려오니 그 오른쪽부터 */
+  const X = u9 && touch ? Math.round(Math.max(X0, UI9.bandL0 + 10)) : X0, W = u9 && touch ? Math.round(cw - SAFE_R() - 10 - X) : W0;
+  return { X, Y: Math.round(top), W, h, s, b: top + h + (u9 ? 10 : 22) * s }; }
+function rn3BossBar(m) { const g = rn3BarGeo(), Bo = m.r3B, B = Bo.B, f = clamp(m.hp / m.mhp, 0, 1), { X, Y, W, h, s } = g, u9 = typeof UI9 !== 'undefined' && !UI9.off; x.save();
+  m.r3Hd = m.r3Hd == null ? f : Math.max(f, m.r3Hd - .25 / 60);
+  const nm = `${B.name || m.D.n}`, ph = `${Bo.ph + 1}단계 / 3`;
+  if (u9) { const pad = 12 * s, fz = Math.round(14 * s), by = Y + 21 * s, bh = Math.max(6, Math.round(9 * s)), bw = W - pad * 2;
+    x.fillStyle = '#211d1a'; rr(X, Y, W, h, 6 * s); x.fill(); x.strokeStyle = 'rgba(255,240,220,.18)'; x.lineWidth = 1; rr(X + .5, Y + .5, W - 1, h - 1, 6 * s); x.stroke();
+    x.font = `800 ${fz}px system-ui`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = '#ece3d3'; x.fillText(nm, X + pad, Y + 15 * s);
+    const nw = x.measureText(nm).width; x.font = `700 ${Math.round(12 * s)}px system-ui`; x.fillStyle = '#a6998a'; x.fillText(`${rnFloorT(Bo.f + 1)} · ${B.sub}`, X + pad + nw + 10 * s, Y + 15 * s);
+    x.textAlign = 'right'; x.font = `800 ${Math.round(13 * s)}px system-ui`; x.fillStyle = '#ffb547'; x.fillText(ph, X + W - pad, Y + 15 * s);
+    x.fillStyle = '#120f0d'; x.fillRect(X + pad, by, bw, bh); x.fillStyle = 'rgba(255,230,200,.35)'; x.fillRect(X + pad, by, bw * m.r3Hd, bh); x.fillStyle = '#d9483b'; x.fillRect(X + pad, by, bw * f, bh);
+    for (const t of [.66, .33]) { const tx = X + pad + bw * t; x.fillStyle = 'rgba(33,29,26,1)'; x.fillRect(tx - 1.5 * s, by, 3 * s, bh); x.fillStyle = f > t ? '#a6998a' : '#ffb547'; x.beginPath(); x.moveTo(tx, by - 1); x.lineTo(tx - 4 * s, by - 6 * s); x.lineTo(tx + 4 * s, by - 6 * s); x.closePath(); x.fill(); }
+    x.restore(); G.bossBandR = [X, Y + h, X + W]; return; }
   x.fillStyle = 'rgba(14,16,22,.88)'; rr(X - 3 * s, Y - 3 * s, W + 6 * s, h + 6 * s, 6 * s); x.fill();
-  x.fillStyle = '#3a1a1a'; x.fillRect(X, Y, W, h); m.r3Hd = m.r3Hd == null ? f : Math.max(f, m.r3Hd - .25 / 60); x.fillStyle = 'rgba(255,230,200,.55)'; x.fillRect(X, Y, W * m.r3Hd, h);
+  x.fillStyle = '#3a1a1a'; x.fillRect(X, Y, W, h); x.fillStyle = 'rgba(255,230,200,.55)'; x.fillRect(X, Y, W * m.r3Hd, h);
   const gr = x.createLinearGradient(0, Y, 0, Y + h); gr.addColorStop(0, '#ff7a5a'); gr.addColorStop(1, '#c0302a'); x.fillStyle = gr; x.fillRect(X, Y, W * f, h);
   x.fillStyle = 'rgba(14,16,22,.9)'; for (const t of [.66, .33]) x.fillRect(X + W * t - 1.5 * s, Y, 3 * s, h);
   x.font = `900 ${Math.round(14 * s)}px system-ui`; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4 * s; x.strokeStyle = 'rgba(14,16,22,.9)';
-  const nm = `${B.name || m.D.n}`, ph = `${Bo.ph + 1}단계 / 3`; x.textAlign = 'left'; x.strokeText(nm, X + 10 * s, Y + h / 2 + 1); x.fillStyle = '#fff'; x.fillText(nm, X + 10 * s, Y + h / 2 + 1);
+  x.textAlign = 'left'; x.strokeText(nm, X + 10 * s, Y + h / 2 + 1); x.fillStyle = '#fff'; x.fillText(nm, X + 10 * s, Y + h / 2 + 1);
   x.textAlign = 'right'; x.font = `800 ${Math.round(12 * s)}px system-ui`; x.strokeText(ph, X + W - 10 * s, Y + h / 2 + 1); x.fillStyle = B.col; x.fillText(ph, X + W - 10 * s, Y + h / 2 + 1);
   x.restore(); }
 /* 균형 봇: 바닥 위험 안이면 바깥으로 빠져나감(사람은 구르기도 씀) */

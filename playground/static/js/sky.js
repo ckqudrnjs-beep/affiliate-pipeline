@@ -8293,7 +8293,7 @@ function rn3Wedge(wx, wy, u, R, half, k) { const a = Math.atan2(u[1], u[0]), pts
 { const f = rnShow; rnShow = function () { if (DEBUG && window.__sky && !window.__sky.run3) window.__sky.run3 = () => RN3; return f.apply(this, arguments); }; }
 setTimeout(() => { if (typeof DEBUG !== "undefined" && DEBUG && window.__sky) window.__sky.run3 = () => RN3; }, 0);
 /* 직업마다 받는 피해 덤(판 안에서만): 균형 봇으로 다섯 직업을 같은 띠(이기는 판 30~45%)에 맞춤. 근접 갈래·종지기는 몸으로 받는 일이 많아 낮춤 */
-const RN3CD = { warden: .95, drifter: .8, windcaller: .84, trapper: 1.35, ringer: .9 };
+const RN3CD = { warden: .97, drifter: .78, windcaller: .95, trapper: 1.37, ringer: .88 };
 { const f = hurtPlayer; hurtPlayer = function (d) { if (rn3On() && G.P && typeof d === 'number') { const a = [...arguments]; a[0] = d * (RN3.cd && RN3.cd[G.P.cls] || RN3CD[G.P.cls] || 1); return f.apply(this, a); } return f.apply(this, arguments); }; }
 
 /* ---------- 하늘길 3 · 층 우두머리 (12/8 BK '보스는 주인공 2~3배, 이름 등장, 가리지 않는 넓은 체력 띠, 예고가 있는 단계' · 평가 '3층 보스가 너무 쉬움, 2층이 가장 어려움') ----------
@@ -8401,16 +8401,32 @@ function rn3BossAct(m, dt, d, dx, dy) { const Bo = m.r3B, B = Bo.B, P = G.P; Bo.
 /* ---- 넓은 체력 띠: 위 판 줄 아래, 화면 너비 거의 다 ---- */
 RN3.mOff = 0; RN3.mY = null;
 { const f = hud; hud = function () { const m = rn3Boss(); if (!m || G.noHud) return f.apply(this, arguments); const i = G.mobs.indexOf(m); RN3.mY = null; RN3.mOff = rn3BarGeo().b;
-  if (i >= 0) G.mobs.splice(i, 1); let r; try { r = f.apply(this, arguments); } finally { if (i >= 0) G.mobs.splice(i, 0, m); RN3.mOff = 0; } if (!PANEL && !(G.ci && G.ci.who === 'bi')) rn3BossBar(m); return r; }; }
+  if (i >= 0) G.mobs.splice(i, 1); let r; try { r = f.apply(this, arguments); } finally { if (i >= 0) G.mobs.splice(i, 0, m); RN3.mOff = 0; } RN3.barM = !PANEL && !(G.ci && G.ci.who === 'bi') ? m : null; /* run3c: 띠는 draw 맨 끝에서(4zzl-run3c.js) — 다른 HUD·늦은 이름표·큰 띠가 못 덮게 */ return r; }; }
 { const f = msgDraw; msgDraw = function (m, cx, y, mw, s) { if (RN3.mOff) { if (RN3.mY == null) RN3.mY = Math.max(0, RN3.mOff - y); y += RN3.mY; } return f.call(this, m, cx, y, mw, s); }; }
-function rn3BarGeo() { const { cw, ch } = lay, s = hudK(cw, ch), touch = TOUCH.on, top = (touch ? 50 : 44) * s + 28 * s + 8 * s, h = Math.round(24 * s), X = Math.round(cw * .05), W = Math.round(cw * .9); return { X, Y: Math.round(top), W, h, s, b: top + h + 22 * s }; }
-function rn3BossBar(m) { const g = rn3BarGeo(), Bo = m.r3B, B = Bo.B, f = clamp(m.hp / m.mhp, 0, 1), { X, Y, W, h, s } = g; x.save();
+/* run3c: 화면 한 벌(4zzh-ui9) 말투 — 평평한 석판 판 · 1px 테 · 납작한 빨강 · 강조색 단계 글씨. 위 단추 줄 바로 밑, 화면 너비 90%.
+   하늘길 정보 알약이 맨 위 줄로 올라갔으니(ui9) 띠도 그 바로 밑으로. UI9.off면 예전 자리(알약 밑). */
+function rn3BarGeo() { const { cw, ch } = lay, s = hudK(cw, ch), touch = TOUCH.on, u9 = typeof UI9 !== 'undefined' && !UI9.off;
+  const top = u9 ? 8 + (touch ? 40 : 32) * hudS(cw, ch) + 8 : (touch ? 50 : 44) * s + 28 * s + 8 * s, h = Math.round((u9 ? 36 : 24) * s), X0 = Math.round(cw * .05), W0 = Math.round(cw * .9);
+  /* 휴대폰은 왼쪽 위에 생명·바람 그릇 묶음이 띠 높이까지 내려오니 그 오른쪽부터 */
+  const X = u9 && touch ? Math.round(Math.max(X0, UI9.bandL0 + 10)) : X0, W = u9 && touch ? Math.round(cw - SAFE_R() - 10 - X) : W0;
+  return { X, Y: Math.round(top), W, h, s, b: top + h + (u9 ? 10 : 22) * s }; }
+function rn3BossBar(m) { const g = rn3BarGeo(), Bo = m.r3B, B = Bo.B, f = clamp(m.hp / m.mhp, 0, 1), { X, Y, W, h, s } = g, u9 = typeof UI9 !== 'undefined' && !UI9.off; x.save();
+  m.r3Hd = m.r3Hd == null ? f : Math.max(f, m.r3Hd - .25 / 60);
+  const nm = `${B.name || m.D.n}`, ph = `${Bo.ph + 1}단계 / 3`;
+  if (u9) { const pad = 12 * s, fz = Math.round(14 * s), by = Y + 21 * s, bh = Math.max(6, Math.round(9 * s)), bw = W - pad * 2;
+    x.fillStyle = '#211d1a'; rr(X, Y, W, h, 6 * s); x.fill(); x.strokeStyle = 'rgba(255,240,220,.18)'; x.lineWidth = 1; rr(X + .5, Y + .5, W - 1, h - 1, 6 * s); x.stroke();
+    x.font = `800 ${fz}px system-ui`; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = '#ece3d3'; x.fillText(nm, X + pad, Y + 15 * s);
+    const nw = x.measureText(nm).width; x.font = `700 ${Math.round(12 * s)}px system-ui`; x.fillStyle = '#a6998a'; x.fillText(`${rnFloorT(Bo.f + 1)} · ${B.sub}`, X + pad + nw + 10 * s, Y + 15 * s);
+    x.textAlign = 'right'; x.font = `800 ${Math.round(13 * s)}px system-ui`; x.fillStyle = '#ffb547'; x.fillText(ph, X + W - pad, Y + 15 * s);
+    x.fillStyle = '#120f0d'; x.fillRect(X + pad, by, bw, bh); x.fillStyle = 'rgba(255,230,200,.35)'; x.fillRect(X + pad, by, bw * m.r3Hd, bh); x.fillStyle = '#d9483b'; x.fillRect(X + pad, by, bw * f, bh);
+    for (const t of [.66, .33]) { const tx = X + pad + bw * t; x.fillStyle = 'rgba(33,29,26,1)'; x.fillRect(tx - 1.5 * s, by, 3 * s, bh); x.fillStyle = f > t ? '#a6998a' : '#ffb547'; x.beginPath(); x.moveTo(tx, by - 1); x.lineTo(tx - 4 * s, by - 6 * s); x.lineTo(tx + 4 * s, by - 6 * s); x.closePath(); x.fill(); }
+    x.restore(); G.bossBandR = [X, Y + h, X + W]; return; }
   x.fillStyle = 'rgba(14,16,22,.88)'; rr(X - 3 * s, Y - 3 * s, W + 6 * s, h + 6 * s, 6 * s); x.fill();
-  x.fillStyle = '#3a1a1a'; x.fillRect(X, Y, W, h); m.r3Hd = m.r3Hd == null ? f : Math.max(f, m.r3Hd - .25 / 60); x.fillStyle = 'rgba(255,230,200,.55)'; x.fillRect(X, Y, W * m.r3Hd, h);
+  x.fillStyle = '#3a1a1a'; x.fillRect(X, Y, W, h); x.fillStyle = 'rgba(255,230,200,.55)'; x.fillRect(X, Y, W * m.r3Hd, h);
   const gr = x.createLinearGradient(0, Y, 0, Y + h); gr.addColorStop(0, '#ff7a5a'); gr.addColorStop(1, '#c0302a'); x.fillStyle = gr; x.fillRect(X, Y, W * f, h);
   x.fillStyle = 'rgba(14,16,22,.9)'; for (const t of [.66, .33]) x.fillRect(X + W * t - 1.5 * s, Y, 3 * s, h);
   x.font = `900 ${Math.round(14 * s)}px system-ui`; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4 * s; x.strokeStyle = 'rgba(14,16,22,.9)';
-  const nm = `${B.name || m.D.n}`, ph = `${Bo.ph + 1}단계 / 3`; x.textAlign = 'left'; x.strokeText(nm, X + 10 * s, Y + h / 2 + 1); x.fillStyle = '#fff'; x.fillText(nm, X + 10 * s, Y + h / 2 + 1);
+  x.textAlign = 'left'; x.strokeText(nm, X + 10 * s, Y + h / 2 + 1); x.fillStyle = '#fff'; x.fillText(nm, X + 10 * s, Y + h / 2 + 1);
   x.textAlign = 'right'; x.font = `800 ${Math.round(12 * s)}px system-ui`; x.strokeText(ph, X + W - 10 * s, Y + h / 2 + 1); x.fillStyle = B.col; x.fillText(ph, X + W - 10 * s, Y + h / 2 + 1);
   x.restore(); }
 /* 균형 봇: 바닥 위험 안이면 바깥으로 빠져나감(사람은 구르기도 씀) */
@@ -8676,7 +8692,8 @@ function u9Post() { if (UI9.off || typeof PANEL === 'undefined' || PANEL !== 'ru
    - 판 저장(RN.S.gear·gpend)에만 있고 RPG 가방·장비와는 상관없음. 화면은 글씨·칸만(꾸밈은 UI 쪽 class: rn3-loot rn3-card rn3-r0~4 rn3-cmp rn3-set). */
 const RN3G = { gnd: [], chest: null, dodgeT: -9, nextH: 0, fx: null, uid: 1 };
 const RN3GS = { wpn: '무기', arm: '갑옷', trk: '장신구', sail: '돛' }, RN3GSL = ['wpn', 'arm', 'trk', 'sail'];
-const RN3GR = [{ n: '일반', c: '#d8dde3' }, { n: '희귀', c: '#5fa8ff' }, { n: '영웅', c: '#c27aff' }, { n: '전설', c: '#ffa63a' }, { n: '세트', c: '#5fe08a' }];
+/* run3c: 등급 빛깔은 RPG 가방(RAR: 보통 크림·손본 파랑·전해진 주황·한 벌 초록)과 보상 카드 유물 등급(흔함 크림·드묾 파랑·귀함 보라)과 한 벌 */
+const RN3GR = [{ n: '일반', c: '#d8cdbb' }, { n: '희귀', c: '#6ab4ff' }, { n: '영웅', c: '#c27aff' }, { n: '전설', c: '#ff8a3a' }, { n: '세트', c: '#5ee07a' }];
 const RN3GB = { wpn: ['dmg', [10, 15, 20, 24, 18]], arm: ['hp', [10, 15, 20, 24, 18]], trk: ['crit', [3, 4, 6, 7, 5]], sail: ['move', [4, 6, 8, 9, 7]] };
 const RN3GA = { /* 옵션: 값 [일반, 희귀, 영웅, 전설/세트] */
   dmg: [6, 9, 12, 15], hp: [6, 9, 12, 15], crit: [2, 3, 4, 5], tossd: [10, 15, 20, 26], tossheal: [1, 1.5, 2, 3], tosscd: [.3, .5, .7, .9],
@@ -8768,10 +8785,14 @@ function rn3Pick(g) { g.got = 1; rn3Pend().push(g.it); const R = RN3GR[g.it.set 
     const gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, R.c + '00'); gr.addColorStop(1, R.c + 'aa'); x.fillStyle = gr; x.fillRect(sx - 5, sy - h, 10, h);
     x.globalAlpha = .55; x.strokeStyle = R.c; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy, 16, 8, 0, 0, TAU); x.stroke(); x.globalAlpha = 1;
     x.fillStyle = R.c; x.strokeStyle = '#141820'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, sy - 26 + b); x.lineTo(sx + 9, sy - 16 + b); x.lineTo(sx, sy - 6 + b); x.lineTo(sx - 9, sy - 16 + b); x.closePath(); x.fill(); x.stroke();
-    const nm = rn3ItemName(g.it); r28LateAdd(() => { x.save(); x.font = '800 12px system-ui'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(14,16,22,.9)'; x.strokeText(nm, sx, sy - 34 + b); x.fillStyle = R.c; x.fillText(nm, sx, sy - 34 + b); x.restore(); }); }
+    const nm = rn3ItemName(g.it); r28LateAdd(() => rn3GndTag(nm, R.c, sx, sy - 34 + b)); }
   const C = RN3G.chest; if (C && C.on && !C.open) { const [sx, sy] = iso(C.x, C.y), b = Math.abs(Math.sin(G.t * 2.5)) * 3; x.globalAlpha = .5 + .3 * Math.sin(G.t * 4); x.strokeStyle = '#ffd166'; x.lineWidth = 3; x.beginPath(); x.ellipse(sx, sy, 22, 11, 0, 0, TAU); x.stroke(); x.globalAlpha = 1;
     x.fillStyle = '#8a5a2a'; x.strokeStyle = '#2a1a0a'; x.lineWidth = 2; rr(sx - 15, sy - 22 - b, 30, 20, 4); x.fill(); x.stroke(); x.fillStyle = '#a8703a'; rr(sx - 15, sy - 26 - b, 30, 9, 4); x.fill(); x.stroke(); x.fillStyle = '#ffd166'; x.fillRect(sx - 3, sy - 21 - b, 6, 7); }
   x.restore(); return r; }; }
+/* 땅 이름표: 석판 판 + 등급 빛 1px 테(글씨 테두리 없음) */
+function rn3GndTag(nm, c, cx, by) { x.save(); x.font = '700 12.5px system-ui'; const w = x.measureText(nm).width + 14, h = 20, X = cx - w / 2, Y = by - h + 4;
+  x.fillStyle = 'rgba(33,29,26,.92)'; rr(X, Y, w, h, 4); x.fill(); x.strokeStyle = c; x.lineWidth = 1; rr(X + .5, Y + .5, w - 1, h - 1, 4); x.stroke();
+  x.fillStyle = c; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(nm, cx, Y + h / 2 + .5); x.restore(); }
 /* ---- 비교·끼기 창 ---- */
 { const f = rnShow; rnShow = function (k, o) { if (RN3.off || !RN.S) return f.apply(this, arguments);
   if (k === 'reward' && rn3Pend().length) { if (RN.sim) { rn3SimEquip(); return f.apply(this, arguments); } RN3G.after = ['reward', o]; return f.call(this, 'loot', {}); }
@@ -8783,7 +8804,9 @@ const rn3Sell = it => 6 + it.r * 6 + (it.set ? 8 : 0);
 function rn3CardHtml(it, lab, cmp) { if (!it) return `<div class="rn3-card rn3-none"><small>${rnEsc(lab)}</small><b>${rnEsc('비어 있음')}</b></div>`; const R = RN3GR[it.set ? 4 : it.r], z = it.set && RN3GSI[it.set], G0 = rn3GS();
   const line = (k, v) => { const o = cmp ? rn3StatOf(cmp, k) : null, d = o == null ? v : v - o; return `<li>${rnEsc(rn3AfxT(k, v))}${cmp ? ` <em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '='}</em>` : ''}</li>`; };
   let set = ''; if (z) { const have = z.s.filter(sl => G0[sl] && G0[sl].set === z.id && G0[sl] !== it).length + 1; set = `<div class="rn3-set"><b>${rnEsc(`세트 「${z.n}」 ${have}/${z.s.length}`)}</b><span>${rnEsc(z.s.map(sl => RN3GS[sl]).join(' · '))}</span><div class="${have >= 2 ? 'on' : ''}">${rnEsc(`2조각: ${z.b2}`)}</div>${z.b3 ? `<div class="${have >= 3 ? 'on' : ''}">${rnEsc(`3조각: ${z.b3}`)}</div>` : ''}</div>`; }
-  return `<div class="rn3-card rn3-r${it.set ? 4 : it.r}" style="border-color:${R.c}"><small>${rnEsc(lab)}</small><b style="color:${R.c}">${rnEsc(rn3ItemName(it))}</b><span class="rn3-rk">${rnEsc(`${R.n} · ${RN3GS[it.s]}`)}</span><ul>${line(it.b[0], it.b[1])}${it.af.map(([k, v]) => line(k, v)).join('')}</ul>${it.uq ? `<p class="rn3-uq">${rnEsc(rn3UqD(it))}</p>` : ''}${set}</div>`; }
+  return `<div class="rn3-card rn3-r${it.set ? 4 : it.r}" style="border-color:${R.c}"><i class="rn3ic" style="color:${R.c};border-color:${R.c}">${rn3SlotSvg(it.s)}</i><small>${rnEsc(lab)}</small><b style="color:${R.c}">${rnEsc(rn3ItemName(it))}</b><span class="rn3-rk">${rnEsc(`${R.n} · ${RN3GS[it.s]}`)}</span><ul>${line(it.b[0], it.b[1])}${it.af.map(([k, v]) => line(k, v)).join('')}</ul>${it.uq ? `<p class="rn3-uq">${rnEsc(rn3UqD(it))}</p>` : ''}${set}</div>`; }
+const RN3GIC = { wpn: '<path d="M5 19L17 7M14 4l6 6M3 17l4 4M8 16l-2 2"/>', arm: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/>', trk: '<circle cx="12" cy="14" r="5"/><path d="M9 4h6l-3 5z"/>', sail: '<path d="M12 3v16M12 4l7 11h-7M5 19h14"/>' };
+const rn3SlotSvg = sl => `<svg viewBox="0 0 24 24" aria-hidden="true">${RN3GIC[sl] || ''}</svg>`;
 function rn3StatOf(it, k) { if (!it) return 0; let v = it.b[0] === k ? it.b[1] : 0; for (const [q, w] of it.af) if (q === k) v += w; return v; }
 function rn3LootHtml() { const P = rn3Pend(), it = P[0], G0 = rn3GS(); if (!it) return ''; const cur = G0[it.s], better = rn3Score(it) + rn3SetGain(it) > rn3Score(cur) + (cur && cur.set ? rn3SetGain(cur) * .6 : 0);
   return `<div class="rn rn3-loot"><div class="rn-hd"><h2>${rnEsc('새 장비')}</h2><span class="rn-sub">${rnEsc(P.length > 1 ? `${P.length}개 중 첫째` : '하나')}</span></div>
@@ -8800,17 +8823,22 @@ function rn3LootHtml() { const P = rn3Pend(), it = P[0], G0 = rn3GS(); if (!it) 
 { const f = rnApply; rnApply = function (o) { const r = f.apply(this, arguments); if (o && o.k === 'gear' && !RN.sim) { RN.S.picks.push('gear'); } return r; }; }
 /* 지도 옆 칸: 낀 장비와 세트 */
 { const f = rnSide; rnSide = function () { const h = f.apply(this, arguments); if (RN3.off || !RN.S) return h; return h.replace(/<\/div>$/, rn3GearSide() + '</div>'); }; }
-function rn3GearSide() { const G0 = rn3GS(), F = rn3GearFx(); const li = RN3GSL.map(s => { const it = G0[s]; return `<div><span>${rnEsc(RN3GS[s])}</span> ${it ? `<b style="color:${RN3GR[it.set ? 4 : it.r].c}">${rnEsc(rn3ItemName(it))}</b>` : `<span>${rnEsc('비어 있음')}</span>`}</div>`; }).join('');
-  const sets = Object.keys(F.setN).map(id => { const z = RN3GSI[id], n = F.setN[id]; return `<div class="rn3-set"><b>${rnEsc(`${z.n} ${n}/${z.s.length}`)}</b> <span>${rnEsc(n >= 2 ? z.b2 : `2조각: ${z.b2}`)}</span></div>`; }).join('');
+function rn3GearSide() { const G0 = rn3GS(), F = rn3GearFx(); const li = RN3GSL.map(s => { const it = G0[s]; return `<div><span>${rnEsc(RN3GS[s])}</span> ${it ? `<b class="rn3q" style="--q:${RN3GR[it.set ? 4 : it.r].c};color:${RN3GR[it.set ? 4 : it.r].c}">${rnEsc(rn3ItemName(it))}</b>` : `<span>${rnEsc('비어 있음')}</span>`}</div>`; }).join('');
+  const sets = Object.keys(F.setN).map(id => { const z = RN3GSI[id], n = F.setN[id]; return `<div class="rn3-set"><b>${rnEsc(`${z.n} ${n}/${z.s.length}`)}</b><i class="rn3pip">${z.s.map((q, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i> <span class="${n >= 2 ? 'on' : ''}">${rnEsc(n >= 2 ? z.b2 : `2조각: ${z.b2}`)}</span></div>`; }).join('');
   return `<h4>${rnEsc('장비')}</h4><div class="rn-li rn3-gear">${li}${sets}</div>`; }
-function rn3GearEndHtml(S) { const G0 = S.gear || {}; const L = RN3GSL.filter(s => G0[s]); if (!L.length) return ''; return `<div class="rn-side"><h4>${rnEsc('장비')}</h4><div class="rn-li">${L.map(s => `<div><b style="color:${RN3GR[G0[s].set ? 4 : G0[s].r].c}">${rnEsc(rn3ItemName(G0[s]))}</b> <span>${rnEsc(RN3GS[s])}</span></div>`).join('')}</div></div>`; }
+function rn3GearEndHtml(S) { const G0 = S.gear || {}; const L = RN3GSL.filter(s => G0[s]); if (!L.length) return ''; return `<div class="rn-side"><h4>${rnEsc('장비')}</h4><div class="rn-li">${L.map(s => `<div><b class="rn3q" style="--q:${RN3GR[G0[s].set ? 4 : G0[s].r].c};color:${RN3GR[G0[s].set ? 4 : G0[s].r].c}">${rnEsc(rn3ItemName(G0[s]))}</b> <span>${rnEsc(RN3GS[s])}</span></div>`).join('')}</div></div>`; }
 /* 시작 장비 해금(4zzk): 희귀 무기 · 세트 조각 */
 { const f = rnStart; rnStart = function () { const r = f.apply(this, arguments); return r; }; }
 { const f = rnBoot; rnBoot = function (S) { const r = f.apply(this, arguments); if (!RN3.off && S && S.startG && !S.startDone) { S.startDone = 1; const G0 = S.gear || (S.gear = {}); if (S.startG.wpn) G0.wpn = rn3Item(1, 'wpn'); if (S.startG.set) { const it = rn3Item(4); G0[it.s] = it; } RN3G.fx = null; calc(G.P); } RN3G.fx = null; return r; }; }
-const RN3G_CSS = `.sk-pn .rn .rn3-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.sk-pn .rn .rn3-card{background:#1d242d;border:1.5px solid #303a47;border-radius:10px;padding:10px 12px;font-size:13px}.sk-pn .rn .rn3-card small{display:block;color:#8d99a6;font-size:11px}.sk-pn .rn .rn3-card b{display:block;font-size:16px;margin:2px 0}
-.sk-pn .rn .rn3-card .rn3-rk{color:#97a3af;font-size:12px}.sk-pn .rn .rn3-card ul{margin:6px 0 0;padding-left:16px;color:#dfe5eb;line-height:1.45}.sk-pn .rn .rn3-card em{font-style:normal;font-weight:800}.sk-pn .rn .rn3-card em.up{color:#5fe08a}.sk-pn .rn .rn3-card em.dn{color:#ff7a6a}
-.sk-pn .rn .rn3-uq{color:#ffa63a;margin:6px 0 0}.sk-pn .rn .rn3-set{margin-top:6px;color:#9fb0a4;font-size:12px}.sk-pn .rn .rn3-set b{display:inline;font-size:12.5px;color:#5fe08a}.sk-pn .rn .rn3-set div{color:#7d8a82}.sk-pn .rn .rn3-set div.on{color:#5fe08a;font-weight:700}.sk-pn .rn .rn3-hint{color:${RNA};font-weight:800;margin:2px 0 6px}
-@media (max-height:460px){.sk-pn .rn .rn3-card{padding:7px 9px;font-size:12px}.sk-pn .rn .rn3-card b{font-size:14px}.sk-pn .rn .rn3-card ul{margin-top:3px;line-height:1.3}}`;
+const RN3G_CSS = `.sk-pn .rn.rn3-loot{max-width:860px}.sk-pn .rn .rn3-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.sk-pn .rn .rn3-card{position:relative;background:#2a2521;border:1px solid #3d3631;border-radius:8px;padding:12px 14px 12px 70px;font-size:13px;min-height:84px}.sk-pn .rn .rn3-card.rn3-none{padding-left:14px;color:#a6998a}
+.sk-pn .rn .rn3-card .rn3ic{position:absolute;left:12px;top:12px;width:46px;height:46px;border-radius:8px;background:#1b1815;border:1px solid;display:grid;place-items:center}.sk-pn .rn .rn3-card .rn3ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sk-pn .rn .rn3-card small{display:block;color:#a6998a;font-size:11.5px}.sk-pn .rn .rn3-card b{display:block;font-size:17px;font-weight:400;margin:2px 0}
+.sk-pn .rn .rn3-card .rn3-rk{color:#a6998a;font-size:12px}.sk-pn .rn .rn3-card ul{margin:6px 0 0;padding-left:16px;color:#ece3d3;line-height:1.5}.sk-pn .rn .rn3-card em{font-style:normal}.sk-pn .rn .rn3-card em.up{color:#9fe8a0}.sk-pn .rn .rn3-card em.dn{color:#ff8a74}
+.sk-pn .rn .rn3-uq{color:#ff8a3a;margin:6px 0 0}.sk-pn .rn .rn3-set{margin-top:8px;padding-top:7px;border-top:1px solid #3d3631;color:#a6998a;font-size:12px}.sk-pn .rn .rn3-set b{display:inline;font-size:12.5px;font-weight:400;color:#5ee07a}.sk-pn .rn .rn3-set div{color:#a6998a}.sk-pn .rn .rn3-set div.on,.sk-pn .rn .rn3-set span.on{color:#5ee07a}
+.sk-pn .rn .rn3-card .rn3-set>span{margin-left:6px}.sk-pn .rn .rn3pip{display:inline-flex;gap:3px;margin:0 6px;vertical-align:1px}.sk-pn .rn .rn3pip u{display:inline-block;width:8px;height:8px;border-radius:2px;border:1px solid #5ee07a}.sk-pn .rn .rn3pip u.on{background:#5ee07a}
+.sk-pn .rn .rn3-hint{color:${RNA};margin:2px 0 6px}html:not(.u9off) .sk-ov .sk-pn .rn .rn-li b.rn3q{color:var(--q)!important}
+@media (max-height:460px){.sk-pn .rn .rn3-card{padding:7px 9px 7px 52px;font-size:12px;min-height:0}.sk-pn .rn .rn3-card .rn3ic{left:8px;top:8px;width:36px;height:36px}.sk-pn .rn .rn3-card .rn3ic svg{width:22px;height:22px}.sk-pn .rn .rn3-card b{font-size:14px}.sk-pn .rn .rn3-card ul{margin-top:3px;line-height:1.3}.sk-pn .rn .rn3-set{margin-top:4px;padding-top:4px}}`;
 { const f = rnCss; rnCss = function () { const r = f.apply(this, arguments); if (!document.getElementById('rn3gcss')) { const st = document.createElement('style'); st.id = 'rn3gcss'; st.textContent = RN3G_CSS; document.head.appendChild(st); } return r; }; }
 RN3.loot = () => RN3G; RN3.item = (r, s) => rn3Item(r, s); RN3.drop = (r, s) => { const P = G.P, it = rn3Item(r, s); rn3DropAt(P.x + 1, P.y + .5, it); return it; };
 
@@ -8859,8 +8887,9 @@ addEventListener('keydown', kb3On, true); addEventListener('keyup', kb3On, true)
 /* ---- 키 설정 창 ---- */
 function kb3Html(X) { const grp = (t, L) => `<div class="kb3-g"><b>${t}</b>${L.map(a => { const q = KB3I[a]; return `<button class="sk-b kb3-k${KB3.wait === a ? ' p' : ''}${KB3.map[a] ? ' ch' : ''}" data-a="kb3:${a}"><span>${q[1]}</span> <b>${KB3.wait === a ? '…' : esc(kb3Name(kb3Key(a)))}</b></button>`; }).join('')}</div>`;
   return `<div class="sk-bx kb3" style="max-width:640px">${X}<h3>키 설정</h3><div class="kb3-grid">${grp('이동', ['u', 'd', 'l', 'r'])}${grp('싸움', ['atk', 's0', 's1', 's2', 's3', 'ult', 'dodge', 'pot', 'wpot', 'use'])}${grp('창 열기', ['map', 'inv', 'skill', 'char', 'quest', 'board', 'codex'])}</div><p class="m kb3-m">${KB3.wait ? '바꿀 키를 누르세요 (Esc 취소)' : KB3.msg ? `서로 바꿨어요: ${esc(KB3.msg)}` : '칸을 고르고 바꿀 키보드 키를 치면 바뀌어요. 이미 쓰는 키면 서로 바꿔요. 마우스 왼쪽 이동·오른쪽 공격은 그대로예요.'}</p><div class="kb3-row"><button class="sk-b" data-a="kb3reset">처음대로</button><button class="sk-b" data-a="kb3wasd">${OPT.wasd ? '이동 기본: W A S D' : '이동 기본: 화살표'}</button><button class="sk-b p" data-a="x">닫기</button></div></div>`; }
-const KB3CSS = `.sk-pn .kb3-grid{display:grid;grid-template-columns:1fr 1.6fr 1.4fr;gap:8px}.sk-pn .kb3-g{display:flex;flex-direction:column;gap:4px}.sk-pn .kb3-g>b{font-size:12px;opacity:.8}.sk-pn .kb3-k{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;font-size:12.5px;margin:0}.sk-pn .kb3-k b{min-width:34px;text-align:center}.sk-pn .kb3-k.ch b{color:#b0702a}.sk-pn .kb3-m{font-size:12px;margin:6px 0}.sk-pn .kb3-row{display:flex;gap:6px;flex-wrap:wrap}
-@media (max-width:700px){.sk-pn .kb3-grid{grid-template-columns:1fr 1fr}}`;
+const KB3CSS = `.sk-pn .kb3-grid{display:grid;grid-template-columns:1fr 1.6fr 1.4fr;gap:8px}.sk-pn .kb3-g{display:flex;flex-direction:column;gap:4px}.sk-pn .kb3-g>b{font-size:12px;opacity:.8}.sk-pn .kb3-k{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 8px;font-size:12.5px;margin:0}.sk-pn .kb3-k b{min-width:34px;text-align:center}.sk-pn .kb3-k.ch b{color:#ffb547}.sk-pn .kb3-g>b{color:#ffb547;opacity:1!important;font-weight:400}.sk-pn .kb3-m{font-size:12px;margin:6px 0}.sk-pn .kb3-row{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:700px){.sk-pn .kb3-grid{grid-template-columns:1fr 1fr}}
+@media (max-height:460px){.sk-pn .kb3-grid{gap:6px}.sk-pn .kb3-g{gap:2px}html:not(.u9off) .sk-ov .sk-pn .kb3-k{padding:0 8px!important;font-size:11.5px;min-height:0;line-height:1.3;height:21px}html:not(.u9off) .sk-ov .sk-pn .kb3 h3{margin-bottom:4px!important;padding-bottom:4px!important}.sk-pn .kb3-m{font-size:10.5px;margin:3px 0}html:not(.u9off) .sk-ov .sk-pn .kb3-row .sk-b{padding:2px 10px!important}.sk-pn .kb3-g>b{font-size:11px}}`;
 { const f = render; render = function (arg) { if (PANEL === 'kb3') { if (!document.getElementById('kb3css')) { const st = document.createElement('style'); st.id = 'kb3css'; st.textContent = KB3CSS; document.head.appendChild(st); } panel.innerHTML = uiFix(kb3Html('<button class="sk-x" data-a="x" aria-label="닫기">✕</button>')); bindPanel(arg); return; }
   const r = f.apply(this, arguments); try { kb3Post(); } catch (e) { console.warn(e); } return r; }; }
 function kb3Post() { const k = PANEL; if (!panel) return;
@@ -8985,16 +9014,64 @@ function rn3EndHtml(S) { const B = rnBest(), mm = Math.floor(S.t / 60), ss = Mat
   <div class="rn3-score"><small>${rnEsc(RNL.total)}</small><div class="rn-big">${S.score.toLocaleString()}</div><div class="rn3-sb">${rows.map(([k, v]) => `<span>${rnEsc(k)} <b>${v.toLocaleString()}</b></span>`).join('')}</div>${best ? `<div class="rn3-best">${rnEsc(best)}</div>` : ''}</div>
   <div class="rn-stat" style="margin:10px 0"><div><small>${rnEsc(RNL.floors)}</small><b>${S.fl} / 3</b></div><div><small>${rnEsc(RNL.bestToss)}</small><b>${S.best}m</b></div><div><small>${rnEsc(RNL.time)}</small><b>${rnEsc(rnTimeT(mm, ss))}</b></div><div><small>${rnEsc(RNL.tossN)}</small><b>${S.tossN}</b></div><div><small>${rnEsc(RNL.kills)}</small><b>${S.kills}</b></div><div><small>${rnEsc('정예·우두머리')}</small><b>${(S.eliteN || 0)} · ${(S.bossN || 0)}</b></div></div>
   <div class="rn3-fe"><b>${rnEsc(`하늘 깃털 +${S.feGot || 0}`)}</b> <span>${rnEsc(`모은 깃털 ${M.tot}`)}</span>${(S.newUn || []).map(n => `<div class="rn3-un">${rnEsc(`새로 열림: ${n}`)}</div>`).join('')}${S.ascUp ? `<div class="rn3-un">${rnEsc(`하늘 계단 ${S.ascUp} 열림`)}</div>` : ''}
-  ${nx ? `<div class="rn3-next">${rnEsc(`다음 해금: ${nx.n}`)} <span>${rnEsc(`깃털 ${Math.min(M.tot, nx.at)} / ${nx.at}`)}</span><i style="display:block;height:6px;background:#2b333e;border-radius:3px;margin-top:4px"><i style="display:block;height:6px;border-radius:3px;background:${RNA};width:${Math.round(Math.min(1, M.tot / nx.at) * 100)}%"></i></i></div>` : `<div class="rn3-next">${rnEsc('모두 열었어요')}</div>`}</div>
+  ${nx ? `<div class="rn3-next">${rnEsc(`다음 해금: ${nx.n}`)} <span>${rnEsc(`깃털 ${Math.min(M.tot, nx.at)} / ${nx.at}`)}</span><i class="rn3-bar"><i style="width:${Math.round(Math.min(1, M.tot / nx.at) * 100)}%"></i></i></div>` : `<div class="rn3-next">${rnEsc('모두 열었어요')}</div>`}</div>
   ${typeof rn3GearEndHtml === 'function' ? rn3GearEndHtml(S) : ''}
   <div class="rn-side"><h4>${rnEsc(RNL.relics)}</h4><div class="rn-li">${S.rel.map(id => `<div><b>${rnEsc(RNRI[id].n)}</b> <span>${rnEsc(RNRI[id].d)}</span></div>`).join('') || `<div><span>${rnEsc(RNL.none)}</span></div>`}</div></div>
   <div class="rn-row" style="margin-top:12px"><button class="rn-b a" data-r="again">${rnEsc(RNL.again)}</button><button class="rn-b" data-r="title">${rnEsc(RNL.toTitle)}</button></div></div>`; }
-const RN3_CSS = `.sk-pn .rn .rn3-cause{background:#2a1a1c;border:1px solid #5a2a2e;border-radius:8px;padding:7px 10px;margin:8px 0}.sk-pn .rn .rn3-cause small{display:block;color:#d9a0a0;font-size:11px}.sk-pn .rn .rn3-cause b{color:#fff;font-size:14px}
-.sk-pn .rn .rn3-sb{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:#97a3af}.sk-pn .rn .rn3-sb b{color:#e6ebf0}.sk-pn .rn .rn3-best{font-size:12px;color:${RNA};margin-top:3px}
-.sk-pn .rn .rn3-fe{background:#1d242d;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:13px;color:#c9d2db}.sk-pn .rn .rn3-fe b{color:${RNA}}.sk-pn .rn .rn3-un{color:#9fe4ff;font-weight:800;margin-top:3px}.sk-pn .rn .rn3-next{margin-top:6px}.sk-pn .rn .rn3-next span{color:#8d99a6}
-.sk-title .rn-entry .rn3-meta{flex:1 1 100%;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:#aab4bf}.sk-title .rn-entry .rn3-fe{color:${RNA};font-weight:800}.sk-title .rn-entry .rn3-asc .rn-b{padding:3px 9px;margin-left:3px;font-size:12px}.sk-title .rn-entry .rn3-asc .rn-b.a{background:${RNA};color:#1b1205}`;
+const RN3_CSS = `.sk-pn .rn .rn3-cause{background:#2a2521;border:1px solid #3d3631;border-left:3px solid #d9483b;border-radius:6px;padding:7px 12px;margin:8px 0}.sk-pn .rn .rn3-cause small{display:block;color:#a6998a;font-size:11.5px}.sk-pn .rn .rn3-cause b{color:#ece3d3;font-size:14px;font-weight:400}
+.sk-pn .rn .rn3-sb{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:#a6998a}.sk-pn .rn .rn3-sb b{color:#ece3d3;font-weight:400}.sk-pn .rn .rn3-best{font-size:12px;color:${RNA};margin-top:3px}
+.sk-pn .rn .rn3-fe{background:#2a2521;border:1px solid #3d3631;border-radius:6px;padding:8px 12px;margin:6px 0;font-size:13px;color:#a6998a}.sk-pn .rn .rn3-fe b{color:${RNA};font-weight:400}.sk-pn .rn .rn3-un{color:#ece3d3;margin-top:3px}.sk-pn .rn .rn3-un::before{content:"";display:inline-block;width:6px;height:6px;border-radius:1px;background:${RNA};margin:0 7px 2px 0}.sk-pn .rn .rn3-next{margin-top:6px;color:#ece3d3}.sk-pn .rn .rn3-next span{color:#a6998a}
+.sk-pn .rn .rn3-bar{display:block;height:6px;background:#120f0d;border-radius:3px;margin-top:5px;overflow:hidden}.sk-pn .rn .rn3-bar i{display:block;height:6px;background:${RNA}}
+.sk-title .rn-entry .rn3-meta{flex:1 1 100%;display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;justify-content:center;font-size:12.5px;color:#a6998a;margin-top:2px}.sk-title .rn-entry .rn3-fe{color:${RNA}}.sk-title .rn-entry .rn3-lock{color:#ece3d3}
+html:not(.u9off) .sk-ov .sk-title .rn-entry .rn3-asc .rn-b{padding:2px 9px!important;margin-left:4px;font-size:12.5px!important;min-width:26px;border-color:#564c43!important;color:#ece3d3!important;background:#332d28!important}html:not(.u9off) .sk-ov .sk-title .rn-entry .rn3-asc .rn-b.a{background:${RNA}!important;border-color:${RNA}!important;color:#231707!important}
+.sk-title .rn3-meta.rc3row{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center;justify-content:center;font-size:12.5px;color:#a6998a;margin:8px 0 0}.sk-title .rn3-meta.rc3row .rn3-fe{color:${RNA}}.sk-title .rn3-meta.rc3row .rn3-lock{color:#ece3d3}html:not(.u9off) .sk-ov .sk-title .rn3-meta.rc3row .rn3-asc .rn-b{padding:2px 9px!important;margin-left:4px;font-size:12.5px!important;min-width:26px;border:1px solid #564c43!important;color:#ece3d3!important;background:#332d28!important;border-radius:6px!important;cursor:pointer}html:not(.u9off) .sk-ov .sk-title .rn3-meta.rc3row .rn3-asc .rn-b.a{background:${RNA}!important;border-color:${RNA}!important;color:#231707!important}
+.sk-title .sk-cl .rn3-lk{display:block;font-size:10.5px;color:#a6998a;margin-top:1px}
+@media (max-height:460px){.sk-title .rn3-meta.rc3row{font-size:11px;margin:3px 0 0;gap:2px 8px}html:not(.u9off) .sk-ov .sk-title .rn3-meta.rc3row .rn3-asc .rn-b{padding:0 7px!important;font-size:11px!important}.sk-title .sk-cl .rn3-lk{font-size:9.5px}.sk-pn .rn .rn3-cause{margin:4px 0;padding:4px 10px}.sk-pn .rn .rn3-fe{margin:4px 0;padding:5px 10px;font-size:12px}.sk-title .rn-entry .rn3-meta{font-size:11px;gap:2px 8px;margin:0}}`;
 { const f = rnCss; rnCss = function () { const r = f.apply(this, arguments); if (!document.getElementById('rn3css')) { const st = document.createElement('style'); st.id = 'rn3css'; st.textContent = RN3_CSS; document.head.appendChild(st); } return r; }; }
 { const f = rnShow; rnShow = function () { const r = f.apply(this, arguments); RN3.meta = rn3Meta; return r; }; }
+
+/* ---------- run3c 합치기: 3단계-가 싸움·장비(run3a) + 화면 한 벌(run3b)이 서로 모른 채 만들어진 것을 한 화면으로 ----------
+   (1) 우두머리 띠는 하나: run3a의 넓은 띠(이름·단계 눈금)를 ui9 말투로(4zzh-boss3 rn3BossBar), 그리기는 draw 맨 끝에서 — 늦은 이름표·큰 띠·날리기 글씨가 못 덮게.
+       ui9의 위쪽 보스 띠(u9BossBar)는 판 우두머리를 건너뜀(띠 둘 방지).
+   (2) 알림 정리(ui9 '안내는 한 번에 하나')를 run3a의 새 글씨에도: '빈틈!'·'휘청!'·'아슬!'은 같은 말 간격·한 번에 둘까지, 보스 카드·큰 띠 동안 안 띄움.
+       하늘길 첫 싸움 키 안내는 큰 띠·보스 카드·다른 알림·창이 없을 때까지 기다렸다 한 번.
+   (3) 처음 화면: 하늘길이 잠긴 직업 칸에 '하늘길: 깃털 n' 한 줄.
+   (4) 싸움 중 다시 열기로 점수 불리기 막기: 같은 싸움을 다시 하면 이미 센 날리기 점수만큼은 다시 안 셈(그 위로 더 날린 것만).
+   끄개: __sky.run3c().off = 1 */
+const RC3 = { off: 0, hint: null, last: {}, W: { '빈틈!': .7, '휘청!': .5, '아슬!': 2.2 } };
+/* ---- (1) 우두머리 띠 ---- */
+{ const f = u9Boss; u9Boss = function () { const b = f.apply(this, arguments); return b && b.r3B && rn3On() ? null : b; }; }
+{ const f = draw; draw = function () { const r = f.apply(this, arguments); const m = RN3.barM; RN3.barM = null;
+  if (m && G && G.P && !G.noHud && rn3On() && !m.dead && !PANEL && !(G.ci && G.ci.who === 'bi')) { const { dpr } = lay; x.save(); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.globalAlpha = 1; try { rn3BossBar(m); } finally { x.restore(); } }
+  return r; }; }
+/* ---- (2) 알림 정리 ---- */
+function rc3Txt() { if (!G || !G.txt) return; const now = performance.now() / 1000; let live = 0;
+  for (let i = 0; i < G.txt.length; i++) { const t = G.txt[i], w = RC3.W[t.s]; if (w == null) continue;
+    if (t.rc3) { if (t.t < .8) live++; continue; } t.rc3 = 1;
+    const busy = G.ci || G.cut && G.cut.t < 1.25 || PANEL, last = RC3.last[t.s] || -9;
+    if (busy || now - last < w || live >= 2) { G.txt.splice(i--, 1); continue; }
+    RC3.last[t.s] = now; live++; } }
+{ const f = update; update = function () { const r = f.apply(this, arguments); if (!RC3.off && G && RN.on && G.run) { try { rc3Txt(); rc3Hint(); } catch (e) {} } if (DEBUG && window.__sky && !window.__sky.run3c) window.__sky.run3c = () => RC3; return r; }; }
+/* 첫 싸움 키 안내: 4zzj가 1.2초 뒤 바로 띄우던 것을 여기서 맡음 */
+{ const f = rnFight; rnFight = function (n) { const S = RN.S, want = !RC3.off && !RN.sim && S && S.f === 0 && !S.kbTip && !TOUCH.on; if (want) S.kbTip = 1; const r = f.apply(this, arguments);
+  if (want) { const mv = OPT.wasd && !KB3.map.u ? 'W A S D' : ['u', 'l', 'd', 'r'].map(a => kb3Name(kb3Key(a))).join(' ');
+    RC3.hint = { t0: G.t, txt: `이동 ${mv} · 공격 ${kb3Name(kb3Key('atk'))}(또는 오른쪽 클릭) · 구르기 ${kb3Name(kb3Key('dodge'))} · 궁극 ${kb3Name(kb3Key('ult'))} · 키 바꾸기는 메뉴 ≡` }; }
+  return r; }; }
+function rc3Hint() { const H = RC3.hint; if (!H) return; const R = RN.room; if (!R || R.done || G.t - H.t0 > 14) { RC3.hint = null; return; }
+  if (G.t - H.t0 < 1.2 || G.ci || G.cut && G.cut.t < 1.3 || PANEL || TOSS.hud || G.msg && G.msg.length) return; RC3.hint = null; say(H.txt, '#ffe6a8', 1); }
+/* ---- (3) 처음 화면: 잠긴 직업 ---- */
+{ const f = title; title = function () { const r = f.apply(this, arguments); try { if (!RN3.off && panel) { const M = rn3Meta();
+    panel.querySelectorAll('.sk-cl[data-cls]').forEach(c => { const lk = RN3LOCK_C[c.dataset.cls]; if (!lk || rn3Un(M, lk) || c.querySelector('.rn3-lk')) return; const U = RN3UN.find(u => u.id === lk); if (U) c.insertAdjacentHTML('beforeend', `<span class="rn3-lk">${esc(`하늘길: 깃털 ${U.at}`)}</span>`); });
+    /* 깃털·하늘 계단 줄은 단추 줄 밑 한 줄로(단추 줄 안에서 줄 바꿈하면 '이 직업으로 시작'이 두 줄 높이로 늘어났음) */
+    const mt = panel.querySelector('.rn-entry .rn3-meta'), row = panel.querySelector('.sk-title .u9act'); if (mt && row) { mt.classList.add('rc3row'); row.after(mt); } } } catch (e) {} return r; }; }
+/* ---- (4) 다시 열기 점수 ---- */
+{ const f = rnFight; rnFight = function (n) { const S = RN.S; if (S && !RN.sim && !RC3.off && n) { const k = `${S.f}:${n.id}`; if (S.fs && S.fs.k === k) { S.fs.cap = Math.max(S.fs.cap || 0, S.fs.now || 0); S.fs.now = 0; } else S.fs = { k, now: 0, cap: 0 }; } return f.apply(this, arguments); }; }
+{ const f = rnBurstEnd; rnBurstEnd = function () { const S = RN.S, F = S && S.fs; if (!S || !F || RN.sim || RC3.off || !RN.room || S.done) return f.apply(this, arguments);
+  const s0 = S.score, sb = S.sb, t0 = sb ? sb.toss : 0, r = f.apply(this, arguments), d = S.score - s0;
+  if (d > 0) { const n0 = F.now; F.now += d; const cr = Math.max(0, F.now - F.cap) - Math.max(0, n0 - F.cap); if (cr < d) { S.score = s0 + cr; if (sb) sb.toss = t0 + cr; if (RN.bu) RN.bu.pts = cr; rnSave(); } }
+  return r; }; }
+/* ---- (5) 2·3층은 2·3장 땅을 빌리는데, 그 땅의 어둠 굴 입구 안내('근처에 어둠 굴이 있어요')가 하늘길 우두머리 위에 떴음 → 판 안에서는 굴 입구를 안 봄 ---- */
+{ const f = dgTick; dgTick = function () { if (G && G.run) return; return f.apply(this, arguments); }; }
 
 
 /* =================== 그리기 =================== */

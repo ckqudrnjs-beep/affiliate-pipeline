@@ -6,7 +6,8 @@
    - 판 저장(RN.S.gear·gpend)에만 있고 RPG 가방·장비와는 상관없음. 화면은 글씨·칸만(꾸밈은 UI 쪽 class: rn3-loot rn3-card rn3-r0~4 rn3-cmp rn3-set). */
 const RN3G = { gnd: [], chest: null, dodgeT: -9, nextH: 0, fx: null, uid: 1 };
 const RN3GS = { wpn: '무기', arm: '갑옷', trk: '장신구', sail: '돛' }, RN3GSL = ['wpn', 'arm', 'trk', 'sail'];
-const RN3GR = [{ n: '일반', c: '#d8dde3' }, { n: '희귀', c: '#5fa8ff' }, { n: '영웅', c: '#c27aff' }, { n: '전설', c: '#ffa63a' }, { n: '세트', c: '#5fe08a' }];
+/* run3c: 등급 빛깔은 RPG 가방(RAR: 보통 크림·손본 파랑·전해진 주황·한 벌 초록)과 보상 카드 유물 등급(흔함 크림·드묾 파랑·귀함 보라)과 한 벌 */
+const RN3GR = [{ n: '일반', c: '#d8cdbb' }, { n: '희귀', c: '#6ab4ff' }, { n: '영웅', c: '#c27aff' }, { n: '전설', c: '#ff8a3a' }, { n: '세트', c: '#5ee07a' }];
 const RN3GB = { wpn: ['dmg', [10, 15, 20, 24, 18]], arm: ['hp', [10, 15, 20, 24, 18]], trk: ['crit', [3, 4, 6, 7, 5]], sail: ['move', [4, 6, 8, 9, 7]] };
 const RN3GA = { /* 옵션: 값 [일반, 희귀, 영웅, 전설/세트] */
   dmg: [6, 9, 12, 15], hp: [6, 9, 12, 15], crit: [2, 3, 4, 5], tossd: [10, 15, 20, 26], tossheal: [1, 1.5, 2, 3], tosscd: [.3, .5, .7, .9],
@@ -98,10 +99,14 @@ function rn3Pick(g) { g.got = 1; rn3Pend().push(g.it); const R = RN3GR[g.it.set 
     const gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, R.c + '00'); gr.addColorStop(1, R.c + 'aa'); x.fillStyle = gr; x.fillRect(sx - 5, sy - h, 10, h);
     x.globalAlpha = .55; x.strokeStyle = R.c; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy, 16, 8, 0, 0, TAU); x.stroke(); x.globalAlpha = 1;
     x.fillStyle = R.c; x.strokeStyle = '#141820'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, sy - 26 + b); x.lineTo(sx + 9, sy - 16 + b); x.lineTo(sx, sy - 6 + b); x.lineTo(sx - 9, sy - 16 + b); x.closePath(); x.fill(); x.stroke();
-    const nm = rn3ItemName(g.it); r28LateAdd(() => { x.save(); x.font = '800 12px system-ui'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = 'rgba(14,16,22,.9)'; x.strokeText(nm, sx, sy - 34 + b); x.fillStyle = R.c; x.fillText(nm, sx, sy - 34 + b); x.restore(); }); }
+    const nm = rn3ItemName(g.it); r28LateAdd(() => rn3GndTag(nm, R.c, sx, sy - 34 + b)); }
   const C = RN3G.chest; if (C && C.on && !C.open) { const [sx, sy] = iso(C.x, C.y), b = Math.abs(Math.sin(G.t * 2.5)) * 3; x.globalAlpha = .5 + .3 * Math.sin(G.t * 4); x.strokeStyle = '#ffd166'; x.lineWidth = 3; x.beginPath(); x.ellipse(sx, sy, 22, 11, 0, 0, TAU); x.stroke(); x.globalAlpha = 1;
     x.fillStyle = '#8a5a2a'; x.strokeStyle = '#2a1a0a'; x.lineWidth = 2; rr(sx - 15, sy - 22 - b, 30, 20, 4); x.fill(); x.stroke(); x.fillStyle = '#a8703a'; rr(sx - 15, sy - 26 - b, 30, 9, 4); x.fill(); x.stroke(); x.fillStyle = '#ffd166'; x.fillRect(sx - 3, sy - 21 - b, 6, 7); }
   x.restore(); return r; }; }
+/* 땅 이름표: 석판 판 + 등급 빛 1px 테(글씨 테두리 없음) */
+function rn3GndTag(nm, c, cx, by) { x.save(); x.font = '700 12.5px system-ui'; const w = x.measureText(nm).width + 14, h = 20, X = cx - w / 2, Y = by - h + 4;
+  x.fillStyle = 'rgba(33,29,26,.92)'; rr(X, Y, w, h, 4); x.fill(); x.strokeStyle = c; x.lineWidth = 1; rr(X + .5, Y + .5, w - 1, h - 1, 4); x.stroke();
+  x.fillStyle = c; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(nm, cx, Y + h / 2 + .5); x.restore(); }
 /* ---- 비교·끼기 창 ---- */
 { const f = rnShow; rnShow = function (k, o) { if (RN3.off || !RN.S) return f.apply(this, arguments);
   if (k === 'reward' && rn3Pend().length) { if (RN.sim) { rn3SimEquip(); return f.apply(this, arguments); } RN3G.after = ['reward', o]; return f.call(this, 'loot', {}); }
@@ -113,7 +118,9 @@ const rn3Sell = it => 6 + it.r * 6 + (it.set ? 8 : 0);
 function rn3CardHtml(it, lab, cmp) { if (!it) return `<div class="rn3-card rn3-none"><small>${rnEsc(lab)}</small><b>${rnEsc('비어 있음')}</b></div>`; const R = RN3GR[it.set ? 4 : it.r], z = it.set && RN3GSI[it.set], G0 = rn3GS();
   const line = (k, v) => { const o = cmp ? rn3StatOf(cmp, k) : null, d = o == null ? v : v - o; return `<li>${rnEsc(rn3AfxT(k, v))}${cmp ? ` <em class="${d > 0 ? 'up' : d < 0 ? 'dn' : ''}">${d > 0 ? '▲' : d < 0 ? '▼' : '='}</em>` : ''}</li>`; };
   let set = ''; if (z) { const have = z.s.filter(sl => G0[sl] && G0[sl].set === z.id && G0[sl] !== it).length + 1; set = `<div class="rn3-set"><b>${rnEsc(`세트 「${z.n}」 ${have}/${z.s.length}`)}</b><span>${rnEsc(z.s.map(sl => RN3GS[sl]).join(' · '))}</span><div class="${have >= 2 ? 'on' : ''}">${rnEsc(`2조각: ${z.b2}`)}</div>${z.b3 ? `<div class="${have >= 3 ? 'on' : ''}">${rnEsc(`3조각: ${z.b3}`)}</div>` : ''}</div>`; }
-  return `<div class="rn3-card rn3-r${it.set ? 4 : it.r}" style="border-color:${R.c}"><small>${rnEsc(lab)}</small><b style="color:${R.c}">${rnEsc(rn3ItemName(it))}</b><span class="rn3-rk">${rnEsc(`${R.n} · ${RN3GS[it.s]}`)}</span><ul>${line(it.b[0], it.b[1])}${it.af.map(([k, v]) => line(k, v)).join('')}</ul>${it.uq ? `<p class="rn3-uq">${rnEsc(rn3UqD(it))}</p>` : ''}${set}</div>`; }
+  return `<div class="rn3-card rn3-r${it.set ? 4 : it.r}" style="border-color:${R.c}"><i class="rn3ic" style="color:${R.c};border-color:${R.c}">${rn3SlotSvg(it.s)}</i><small>${rnEsc(lab)}</small><b style="color:${R.c}">${rnEsc(rn3ItemName(it))}</b><span class="rn3-rk">${rnEsc(`${R.n} · ${RN3GS[it.s]}`)}</span><ul>${line(it.b[0], it.b[1])}${it.af.map(([k, v]) => line(k, v)).join('')}</ul>${it.uq ? `<p class="rn3-uq">${rnEsc(rn3UqD(it))}</p>` : ''}${set}</div>`; }
+const RN3GIC = { wpn: '<path d="M5 19L17 7M14 4l6 6M3 17l4 4M8 16l-2 2"/>', arm: '<path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/>', trk: '<circle cx="12" cy="14" r="5"/><path d="M9 4h6l-3 5z"/>', sail: '<path d="M12 3v16M12 4l7 11h-7M5 19h14"/>' };
+const rn3SlotSvg = sl => `<svg viewBox="0 0 24 24" aria-hidden="true">${RN3GIC[sl] || ''}</svg>`;
 function rn3StatOf(it, k) { if (!it) return 0; let v = it.b[0] === k ? it.b[1] : 0; for (const [q, w] of it.af) if (q === k) v += w; return v; }
 function rn3LootHtml() { const P = rn3Pend(), it = P[0], G0 = rn3GS(); if (!it) return ''; const cur = G0[it.s], better = rn3Score(it) + rn3SetGain(it) > rn3Score(cur) + (cur && cur.set ? rn3SetGain(cur) * .6 : 0);
   return `<div class="rn rn3-loot"><div class="rn-hd"><h2>${rnEsc('새 장비')}</h2><span class="rn-sub">${rnEsc(P.length > 1 ? `${P.length}개 중 첫째` : '하나')}</span></div>
@@ -130,16 +137,21 @@ function rn3LootHtml() { const P = rn3Pend(), it = P[0], G0 = rn3GS(); if (!it) 
 { const f = rnApply; rnApply = function (o) { const r = f.apply(this, arguments); if (o && o.k === 'gear' && !RN.sim) { RN.S.picks.push('gear'); } return r; }; }
 /* 지도 옆 칸: 낀 장비와 세트 */
 { const f = rnSide; rnSide = function () { const h = f.apply(this, arguments); if (RN3.off || !RN.S) return h; return h.replace(/<\/div>$/, rn3GearSide() + '</div>'); }; }
-function rn3GearSide() { const G0 = rn3GS(), F = rn3GearFx(); const li = RN3GSL.map(s => { const it = G0[s]; return `<div><span>${rnEsc(RN3GS[s])}</span> ${it ? `<b style="color:${RN3GR[it.set ? 4 : it.r].c}">${rnEsc(rn3ItemName(it))}</b>` : `<span>${rnEsc('비어 있음')}</span>`}</div>`; }).join('');
-  const sets = Object.keys(F.setN).map(id => { const z = RN3GSI[id], n = F.setN[id]; return `<div class="rn3-set"><b>${rnEsc(`${z.n} ${n}/${z.s.length}`)}</b> <span>${rnEsc(n >= 2 ? z.b2 : `2조각: ${z.b2}`)}</span></div>`; }).join('');
+function rn3GearSide() { const G0 = rn3GS(), F = rn3GearFx(); const li = RN3GSL.map(s => { const it = G0[s]; return `<div><span>${rnEsc(RN3GS[s])}</span> ${it ? `<b class="rn3q" style="--q:${RN3GR[it.set ? 4 : it.r].c};color:${RN3GR[it.set ? 4 : it.r].c}">${rnEsc(rn3ItemName(it))}</b>` : `<span>${rnEsc('비어 있음')}</span>`}</div>`; }).join('');
+  const sets = Object.keys(F.setN).map(id => { const z = RN3GSI[id], n = F.setN[id]; return `<div class="rn3-set"><b>${rnEsc(`${z.n} ${n}/${z.s.length}`)}</b><i class="rn3pip">${z.s.map((q, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i> <span class="${n >= 2 ? 'on' : ''}">${rnEsc(n >= 2 ? z.b2 : `2조각: ${z.b2}`)}</span></div>`; }).join('');
   return `<h4>${rnEsc('장비')}</h4><div class="rn-li rn3-gear">${li}${sets}</div>`; }
-function rn3GearEndHtml(S) { const G0 = S.gear || {}; const L = RN3GSL.filter(s => G0[s]); if (!L.length) return ''; return `<div class="rn-side"><h4>${rnEsc('장비')}</h4><div class="rn-li">${L.map(s => `<div><b style="color:${RN3GR[G0[s].set ? 4 : G0[s].r].c}">${rnEsc(rn3ItemName(G0[s]))}</b> <span>${rnEsc(RN3GS[s])}</span></div>`).join('')}</div></div>`; }
+function rn3GearEndHtml(S) { const G0 = S.gear || {}; const L = RN3GSL.filter(s => G0[s]); if (!L.length) return ''; return `<div class="rn-side"><h4>${rnEsc('장비')}</h4><div class="rn-li">${L.map(s => `<div><b class="rn3q" style="--q:${RN3GR[G0[s].set ? 4 : G0[s].r].c};color:${RN3GR[G0[s].set ? 4 : G0[s].r].c}">${rnEsc(rn3ItemName(G0[s]))}</b> <span>${rnEsc(RN3GS[s])}</span></div>`).join('')}</div></div>`; }
 /* 시작 장비 해금(4zzk): 희귀 무기 · 세트 조각 */
 { const f = rnStart; rnStart = function () { const r = f.apply(this, arguments); return r; }; }
 { const f = rnBoot; rnBoot = function (S) { const r = f.apply(this, arguments); if (!RN3.off && S && S.startG && !S.startDone) { S.startDone = 1; const G0 = S.gear || (S.gear = {}); if (S.startG.wpn) G0.wpn = rn3Item(1, 'wpn'); if (S.startG.set) { const it = rn3Item(4); G0[it.s] = it; } RN3G.fx = null; calc(G.P); } RN3G.fx = null; return r; }; }
-const RN3G_CSS = `.sk-pn .rn .rn3-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.sk-pn .rn .rn3-card{background:#1d242d;border:1.5px solid #303a47;border-radius:10px;padding:10px 12px;font-size:13px}.sk-pn .rn .rn3-card small{display:block;color:#8d99a6;font-size:11px}.sk-pn .rn .rn3-card b{display:block;font-size:16px;margin:2px 0}
-.sk-pn .rn .rn3-card .rn3-rk{color:#97a3af;font-size:12px}.sk-pn .rn .rn3-card ul{margin:6px 0 0;padding-left:16px;color:#dfe5eb;line-height:1.45}.sk-pn .rn .rn3-card em{font-style:normal;font-weight:800}.sk-pn .rn .rn3-card em.up{color:#5fe08a}.sk-pn .rn .rn3-card em.dn{color:#ff7a6a}
-.sk-pn .rn .rn3-uq{color:#ffa63a;margin:6px 0 0}.sk-pn .rn .rn3-set{margin-top:6px;color:#9fb0a4;font-size:12px}.sk-pn .rn .rn3-set b{display:inline;font-size:12.5px;color:#5fe08a}.sk-pn .rn .rn3-set div{color:#7d8a82}.sk-pn .rn .rn3-set div.on{color:#5fe08a;font-weight:700}.sk-pn .rn .rn3-hint{color:${RNA};font-weight:800;margin:2px 0 6px}
-@media (max-height:460px){.sk-pn .rn .rn3-card{padding:7px 9px;font-size:12px}.sk-pn .rn .rn3-card b{font-size:14px}.sk-pn .rn .rn3-card ul{margin-top:3px;line-height:1.3}}`;
+const RN3G_CSS = `.sk-pn .rn.rn3-loot{max-width:860px}.sk-pn .rn .rn3-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+.sk-pn .rn .rn3-card{position:relative;background:#2a2521;border:1px solid #3d3631;border-radius:8px;padding:12px 14px 12px 70px;font-size:13px;min-height:84px}.sk-pn .rn .rn3-card.rn3-none{padding-left:14px;color:#a6998a}
+.sk-pn .rn .rn3-card .rn3ic{position:absolute;left:12px;top:12px;width:46px;height:46px;border-radius:8px;background:#1b1815;border:1px solid;display:grid;place-items:center}.sk-pn .rn .rn3-card .rn3ic svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sk-pn .rn .rn3-card small{display:block;color:#a6998a;font-size:11.5px}.sk-pn .rn .rn3-card b{display:block;font-size:17px;font-weight:400;margin:2px 0}
+.sk-pn .rn .rn3-card .rn3-rk{color:#a6998a;font-size:12px}.sk-pn .rn .rn3-card ul{margin:6px 0 0;padding-left:16px;color:#ece3d3;line-height:1.5}.sk-pn .rn .rn3-card em{font-style:normal}.sk-pn .rn .rn3-card em.up{color:#9fe8a0}.sk-pn .rn .rn3-card em.dn{color:#ff8a74}
+.sk-pn .rn .rn3-uq{color:#ff8a3a;margin:6px 0 0}.sk-pn .rn .rn3-set{margin-top:8px;padding-top:7px;border-top:1px solid #3d3631;color:#a6998a;font-size:12px}.sk-pn .rn .rn3-set b{display:inline;font-size:12.5px;font-weight:400;color:#5ee07a}.sk-pn .rn .rn3-set div{color:#a6998a}.sk-pn .rn .rn3-set div.on,.sk-pn .rn .rn3-set span.on{color:#5ee07a}
+.sk-pn .rn .rn3-card .rn3-set>span{margin-left:6px}.sk-pn .rn .rn3pip{display:inline-flex;gap:3px;margin:0 6px;vertical-align:1px}.sk-pn .rn .rn3pip u{display:inline-block;width:8px;height:8px;border-radius:2px;border:1px solid #5ee07a}.sk-pn .rn .rn3pip u.on{background:#5ee07a}
+.sk-pn .rn .rn3-hint{color:${RNA};margin:2px 0 6px}html:not(.u9off) .sk-ov .sk-pn .rn .rn-li b.rn3q{color:var(--q)!important}
+@media (max-height:460px){.sk-pn .rn .rn3-card{padding:7px 9px 7px 52px;font-size:12px;min-height:0}.sk-pn .rn .rn3-card .rn3ic{left:8px;top:8px;width:36px;height:36px}.sk-pn .rn .rn3-card .rn3ic svg{width:22px;height:22px}.sk-pn .rn .rn3-card b{font-size:14px}.sk-pn .rn .rn3-card ul{margin-top:3px;line-height:1.3}.sk-pn .rn .rn3-set{margin-top:4px;padding-top:4px}}`;
 { const f = rnCss; rnCss = function () { const r = f.apply(this, arguments); if (!document.getElementById('rn3gcss')) { const st = document.createElement('style'); st.id = 'rn3gcss'; st.textContent = RN3G_CSS; document.head.appendChild(st); } return r; }; }
 RN3.loot = () => RN3G; RN3.item = (r, s) => rn3Item(r, s); RN3.drop = (r, s) => { const P = G.P, it = rn3Item(r, s); rn3DropAt(P.x + 1, P.y + .5, it); return it; };

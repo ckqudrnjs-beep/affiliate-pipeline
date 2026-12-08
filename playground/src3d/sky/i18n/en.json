@@ -1458,7 +1458,7 @@
 "입기": "Wear",
 "받쳐 입기": "Wear under",
 "두르기": "Drape on",
-"끼기": "Pull on",
+"끼기": "Equip",
 "매기": "Fasten",
 "풀기": "Unfasten",
 "신기": "Lace up",
@@ -3479,5 +3479,6 @@
 "다음 해금: ⟨0⟩": "Next unlock: ⟨0⟩",
 "깃털 ⟨0⟩ / ⟨1⟩": "Feathers ⟨0⟩ / ⟨1⟩",
 "모두 열었어요": "All unlocked",
-"창 열기": "Windows"
+"창 열기": "Windows",
+"하늘길: 깃털 ⟨0⟩": "Sky Run: ⟨0⟩ feathers"
 }
