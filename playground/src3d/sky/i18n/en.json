@@ -2700,5 +2700,14 @@
 "<div class=\"r tqr\"><span>☁️ 날림</span><span class=\"v\">⟨0⟩</span><span class=\"bd\">▼ 빠짐</span></div>": "<div class=\"r tqr\"><span>☁️ Toss</span><span class=\"v\">⟨0⟩</span><span class=\"bd\">▼ lost</span></div>",
 "✦ 안 쓴 점수 · 스탯 ⟨0⟩ · 스킬 ⟨1⟩": "✦ Unspent points · Stats ⟨0⟩ · Skills ⟨1⟩",
 "✦ 안 쓴 스탯 점수 ⟨0⟩": "✦ ⟨0⟩ unspent stat points",
-"✦ 안 쓴 스킬 점수 ⟨0⟩": "✦ ⟨0⟩ unspent skill points"
+"✦ 안 쓴 스킬 점수 ⟨0⟩": "✦ ⟨0⟩ unspent skill points",
+"<div class=\"h\">길들이기 ⟨0⟩/⟨1⟩ · 숨은 옵션 1개 <b>잠김</b></div><div class=\"sk-tame\"><b style=\"width:⟨2⟩%\"></b></div><div class=\"m\" style=\"font-size:11px\">입고 밑것을 ⟨3⟩마리 더 쓰러뜨리면 숨은 옵션이 열려요.</div>": "<div class=\"h\">Taming ⟨0⟩/⟨1⟩ · 1 hidden affix <b>locked</b></div><div class=\"sk-tame\"><b style=\"width:⟨2⟩%\"></b></div><div class=\"m\" style=\"font-size:11px\">Defeat ⟨3⟩ more murklings while wearing it to unlock the hidden affix.</div>",
+"<div class=\"sk-bx sk-fit\">⟨0⟩<h3>가방 <small style=\"font-size:12px;color:#8a7458\">⟨1⟩G · ⟨2⟩/⟨3⟩칸 · ⟨4⟩⟨5⟩</small></h3><div class=\"sk-two\"><div><h4>입은 장비</h4><div class=\"sk-eq\">⟨6⟩</div><h4>가방</h4><div class=\"sk-grid\">⟨7⟩</div></div><div>": "<div class=\"sk-bx sk-fit\">⟨0⟩<h3>Bag <small style=\"font-size:12px;color:#8a7458\">⟨1⟩G · ⟨2⟩/⟨3⟩ slots · ⟨4⟩⟨5⟩</small></h3><div class=\"sk-two\"><div><h4>Equipped</h4><div class=\"sk-eq\">⟨6⟩</div><h4>Bag</h4><div class=\"sk-grid\">⟨7⟩</div></div><div>",
+"💾 엽서 저장": "💾 Save postcard",
+"💾 저장": "💾 Save",
+"📋 클립보드에 복사": "📋 Copy to clipboard",
+"📋 복사·보내기": "📋 Copy · Share",
+"🗺 여정 · 엽서 ⟨0⟩장": "🗺 Journey · ⟨0⟩ postcards",
+"<div style=\"display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px\"><button class=\"sk-b p\" data-pc=\"save\" data-i=\"⟨0⟩\">⟨1⟩</button><button class=\"sk-b g\" data-pc=\"copy\" data-i=\"⟨2⟩\">⟨3⟩</button><button class=\"sk-b\" data-pc=\"back\">⟨4⟩</button><button class=\"sk-b\" data-a=\"x\">계속하기</button></div>": "<div style=\"display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px\"><button class=\"sk-b p\" data-pc=\"save\" data-i=\"⟨0⟩\">⟨1⟩</button><button class=\"sk-b g\" data-pc=\"copy\" data-i=\"⟨2⟩\">⟨3⟩</button><button class=\"sk-b\" data-pc=\"back\">⟨4⟩</button><button class=\"sk-b\" data-a=\"x\">Continue</button></div>",
+"<div class=\"sk-bx\" style=\"max-width:⟨0⟩px;text-align:center\">⟨1⟩<h3 style=\"margin:0 0 6px\">📸 날리기 엽서</h3><img src=\"⟨2⟩\" alt=\"\" style=\"display:block;margin:0 auto;max-width:100%;max-height:⟨3⟩;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)\">⟨4⟩⟨5⟩</div>": "<div class=\"sk-bx\" style=\"max-width:⟨0⟩px;text-align:center\">⟨1⟩<h3 style=\"margin:0 0 6px\">📸 Toss postcard</h3><img src=\"⟨2⟩\" alt=\"\" style=\"display:block;margin:0 auto;max-width:100%;max-height:⟨3⟩;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)\">⟨4⟩⟨5⟩</div>"
 }
