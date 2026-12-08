@@ -216,7 +216,7 @@ Every skill has one **wind nature**: Push, Pull, Lift, Bind or Lightning. Tap a 
 - **Lightning Stake** (Bind→Lightning): +60% damage, arcs to two foes nearby.
 - **Pin Down** (Push→Bind): 2s stun, +40% damage.
 - **Storm Swirl** (Lightning→Pull): drags nearby foes in with a jolt.
-- **Weave mastery**: each weave grows from rank 1 to 5 the more you use it, +15% power per rank (5, 20, 45, 80 uses). The bottom right of the Skills window shows your natures and ranks.
+- **Weave mastery**: each weave grows from Mastery 1 to 5 the more you use it, +15% power per level (5, 20, 45, 80 uses). The bottom right of the Skills window shows your natures and each weave as 'Mastery 3 · 25/45 uses' (uses so far / uses for the next level). A skill card's 'Damage:' line is the damage element (Physical·Fire·Lightning·Wind), not the skill branch; skills that deal no damage (Cloud Shield, Stand Firm, War Cry, Bell Shroud) show 'none (support)'.
 - Weaves your class can't make alone open up when a ★ second branch lends you another nature.
 
 ## Wings and level looks
@@ -337,7 +337,7 @@ Every Legendary item, and 5% of Famed items, carries one **power affix that chan
 
 ### Toss affixes (☁️) and toss Legendaries
 These make tossing foes off the island stronger. **12% of Famed items** carry one (blue ☁️ line), and its short name shows on floor labels, name cards and the ▲ comparison. Several pieces stack up to the cap in brackets.
-- Domino toss (weapon): foes your tossed foe bumps into fly too. Bump range +40-80% (cap 150%).
+- Chain toss (weapon): foes your tossed foe bumps into fly too. Bump range +40-80% (cap 150%).
 - Loot gust (armor, jewelry): a 2.5s gust stays where the foe left and pulls loot and gold within 4-7 tiles to you (cap 10).
 - Air crits (weapon, jewelry): +12-25% crit chance against lifted foes or foes being pushed off the edge (cap 40%).
 - Wind per metre (armor, jewelry): +1-3 wind per 10m on tosses over 20m (cap 5; at most 25% of your wind per toss).
@@ -346,7 +346,7 @@ These make tossing foes off the island stronger. **12% of Famed items** carry on
 - Toss heals (armor): each toss over 20m heals 2-4% life (cap 6%).
 
 **Three toss Legendaries** (orange ✸ line plus two or three toss affixes): from item level 12, one in five Legendary drops is one of these. The base is the matching slot for the level it drops at, so a late find is still worth wearing. They drop with a **sky-blue beam**.
-- **Cliff-Edge Banner** (cloak): tosses over 100m lift foes within 5 tiles for 1.2s (lifted foes fly even from a light hit) · Domino +100% · Streak +4s · Toss distance +25%.
+- **Cliff-Edge Banner** (cloak): tosses over 100m lift foes within 5 tiles for 1.2s (lifted foes fly even from a light hit) · Chain toss +100% · Streak +4s · Toss distance +25%.
 - **Cloud-Net Belt** (belt): the gust also drags foes within 3.5 tiles toward the edge · Loot gust 8 tiles · Wind per metre +3 · Toss range +30%.
 - **Sky-Hurler Gloves** (gloves): always crit against lifted or edge-bound foes · Air crits +20% · Toss cuts cooldowns 1s · Tossed foes burst 60%.
 No affix inflates the daily toss ranking, so the board isn't decided by gear luck.
@@ -509,7 +509,7 @@ Plug in a standard-layout gamepad (Xbox or PlayStation style) and press any butt
 Hit an enemy within 3.4 tiles of an island edge with your **three-hit finisher** and, whatever your class, it gets launched all the way off: it soars into the sky and spins down below the clouds. Hard shoves like the Shieldkeeper's Shield Bash and Sweeping Shove or the Windcaller's Gust do the same within 2.2 tiles of the edge. Big foes such as bosses and nest keepers, and flying enemies, can't be tossed.
 - **Distance**: shown like '☁ 120m!'. Over 80m it turns sky blue, over 140m gold, and over 200m pink with 'To the sky's edge!'. Distance isn't luck: it depends on how hard you hit and how far from the edge you shoved. Elites fly farther.
 - **Toss streak**: toss another foe 20m or more within 4 seconds and a 'Toss streak ×2, ×3…' counter grows next to your hero (on the side away from the flying foe), stacking a cloud chip for each toss. Each one in a streak flies a little farther.
-- **Domino toss**: a flying foe slams into another foe in its path and knocks it off the island too. Each foe it hits flashes and glances off to its own side, flying at a different angle and height. Those foes count toward the streak, and a '+ Domino toss' tag appears under the streak chips. The number of foes in one domino and their total distance show on the top-left stamp and the postcard, like '5 foes · 412m total'.
+- **Chain toss**: a flying foe slams into another foe in its path and knocks it off the island too. Each foe it hits flashes and glances off to its own side, flying at a different angle and height. Those foes count toward the streak, and a '+ Chain toss' tag appears under the streak chips. The number of foes in one chain and their total distance show on the top-left stamp and the postcard, like '5 foes · 412m total'.
 - **Best**: each character keeps its longest toss; beat it and you'll see 'New record!'.
 - **Rewards**: tossed enemies give the same XP and loot as a normal kill (it lands at your feet), plus bonus gold for the distance. Tossing an elite gives extra gold, and 5 tosses in a row (each within 4 seconds) drop a good item at your feet. The distance counts up next to the flying enemy and the camera briefly follows it.
 - **Wind lanes**: every island except the village has one spot on its rim where green wind rings spin, pointing outward. Toss near it and enemies fly off from farther in, and 1.6× as far.

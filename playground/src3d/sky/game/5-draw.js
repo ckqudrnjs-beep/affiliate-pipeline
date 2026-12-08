@@ -189,7 +189,7 @@ function draw() {
   lootCards(LBR); /* r20: 이름난 이상 물건 이름 카드(5i-loot.js) */
   // 글씨 정리(12/6 평가 '화면 글씨가 5~6줄 겹침'): 피해 숫자 말고 떠오르는 글씨는 가장 새 것 2개만
   const VT = view(), TYMIN = (Math.max((G.hudBandY || 60) + 8, Math.min(110, lay.ch * .22)) - VT.oy) / VT.Z; /* 12/7 r10: 숫자·글씨가 보스 바·위 메뉴까지 올라가지 않게 · r20: 위 안내 칸(hudBandY) 아래까지, 글자 윗변 기준 */
-  const TW2 = new Set(G.txt.filter(t => !/^[\d,]+!?$/.test(t.s)).slice(-1)); // 12/7: 글씨는 가장 새 것 1개, 숫자보다 위에
+  const TW2 = new Set((L => { const w = L.filter(t => t.wv && t.t < .9); return (w.length ? w : L).slice(-1); })(G.txt.filter(t => !/^[\d,]+!?$/.test(t.s)))); /* r31: 바람 엮기 이름이 '40연타!'에 묻혔음 → 엮기 이름 먼저 */ // 12/7: 글씨는 가장 새 것 1개, 숫자보다 위에
   const [hx0, hy0] = iso(P.x, P.y), PLC = [[hx0, hy0 - 54 * HERO_SC / .86, 30 * HERO_SC / .86, 112 * HERO_SC / .86], ...LBR]; /* r30 '2660!이 주인공을 덮음': 주인공 몸 칸을 실제 키(PC 1.2배)·무기 폭까지 */ /* r22: 이름표·이름 카드·정예 이름·역할 이름판 칸도 피함(4zu-fight.js) */ /* 12/7 r14: 숫자끼리 겹치면 위로 밀어 올림(먼저 뜬 숫자가 자리를 지킴) · r18: 주인공 몸 칸도 미리 차지 · r20: 머리 위 여유까지(숫자가 머리에 붙지 않게) */
   PLC.push(...r25Plc()); /* r25a: 땅 이름표·위 HUD 칸도 피함(4zy-r25.js) */
   const hitP = (cx, cy, w, fh) => PLC.find(r => Math.abs(r[0] - cx) < r[2] + w && Math.abs(r[1] - cy) < (r[3] + fh) * .5);
