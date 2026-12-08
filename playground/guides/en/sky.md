@@ -3,7 +3,7 @@ title: Broken Sky Guide: Stat Builds, Enchant Odds and All 6 Difficulty Tiers
 description: What the four stats in Broken Sky actually do, safe enchanting to weapon +6 and armor +4 with the success odds above that, the multipliers for all six difficulty tiers from Normal to Great Wind, the chapter route and the daily routine.
 game: sky
 ko: sky
-updated: 2026-12-06
+updated: 2026-12-08
 ---
 ## If you're just starting
 > **The web version is a demo.** You can play chapters 1-2; chapters 3-7 and the ending are coming in the full game on Steam. Dark Hollow (including the Weekly Hollow), the Wind Tower, daily requests and the toss ranking all work in the demo. Saves that already reached chapter 3 or later carry on as before.
@@ -15,6 +15,7 @@ There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering 
 ### Help that keeps you on track
 - A new character gets a short guide near the bottom of the screen (1/4 to 4/4) for the first minute: move, take the elder's request, follow the arrow and defeat a creature, then use a skill. The guide hides while you fight.
 - At level 5 the game asks once whether you want to put your name on the ranking and protect your progress. With a name you can continue on another device with your recovery code.
+- Each island is a wide open plain, so you can run, dodge and kite freely. Rifts cut through the fields, so you can knock enemies into the sky even in the middle of a plain. You walk from the village to the first field over a wide bridge; to reach the islands beyond, step onto the **wind pad** at the end of the plank pier at the coast (or press F / the button on phones) and the wind carries you across in 1-2 seconds. You can't be hurt or attack while crossing. A broken pier opens once you gather the materials and fix it, as before. On the map (TAB) the white dashed lines are the crossings.
 - When your current goal is off screen, a red arrow at the edge of the screen points to it and shows how many tiles away it is.
 - If you have no quest yet, open the quest window (J, or "Quests" in the menu) and tap "Take me to" to walk straight to the person who has one.
 - Gold and items that drop close to you are pulled in on their own. This stops when your bag is full.
@@ -250,6 +251,20 @@ After the ending (the Chapter 7 boss), climb it from 「Endless Wind Tower」 at
 **This week's winds**: every Monday (KST) two winds are picked, and everyone climbs the same tower that week. They come from Volatile foes, Elite gale, Raging gale, Swift foes, Horde, Thick hides (foe life +40%), Winded foes (life -20%, 2 more foes) and Shard wind (double shards). They're shown in the Endless Wind Tower part of the Pinwheel Beacon window.
 
 **Tower-only rewards**: a **Spire Rune** every 5 floors (attack speed +5%, move +4%, Wind on kill +2) and a Famed item with a guaranteed power affix (✦) every 10 floors. Spire rune words: Zenith (weapon, Spire·Sky·Spire, Lv 25: attack speed +20%, damage +25%, Wind on kill +4) and Updraft (armor, Spire·Leaf, Lv 12: move +15%, life +50, resist +10%).
+
+## Sky Rank, achievements and Wind Feather wishes
+
+**Sky Rank** (Menu → 🏅 Sky Rank, L on PC): every post-story mode (difficulty tiers, drifting isles, the Tower, Dark Hollows, the weekly Hollow, tossing, daily tasks) on one 30-rung ladder. Your rank is how many rungs you've cleared in a row from the bottom. Once the story quests are done, the to-do list on the right always shows '🏅 Sky Rank N · next goal'.
+
+- Every rung: 3–15 Wind Feathers plus one of a guaranteed Legendary item, blessed hone & glue, a shining shard or Sky Charts.
+- Every 5 rungs gives a title; rungs 5, 15, 25 and 30 also give a wing tint (looks only).
+- Tap a rung to see its reward and where to go. Rungs you already cleared can be claimed in any order.
+
+**Achievements** (Menu → 🎖 Achievements, H on PC): 59 across story, growth, tossing, weaves and the spirit, bosses, collection, difficulty and endgame, combined across every class on this device. A small banner pops up at the bottom when you earn one. Rewards are Wind Feathers, titles, wing tints and +2% item find per 10 achievements (max +10%). Old saves get everything they already did on first load, with a single summary banner.
+
+**Wind Feathers and wishes**: in the Sky Codex (K), tap a Legendary or Dream item to see '📍 where it drops' and make a **wish**. Your wished item replaces 35% of Legendary drops, and the chapter boss that carries it always gives it (Dream items: whenever a Dream item drops at Hollow depth 8+). You can also call it right away for 40 feathers (25 if you've found it before; not Dream items, up to your level +2). Feathers come from Sky Rank, achievements, chapter bosses after the story, every 5 Tower floors, finishing a Dark Hollow and daily tasks. The 'Chapter boss loot' table under the codex lists what each boss of chapters 2–7 gives.
+
+**Legendary powers (✦)**: the 48 Legendary items now share 23 powers, and each class's chapter 1–7 weapons all have different ones. New powers: lift or bind on skill hit, bonus vs elites/bosses, finisher (below 1/4 life), far or near foes, kills that shove, refill wind or heal, wind blades on toss, a guard when casting, and cooldown cuts or shoves when hit.
 
 ## Sky Codex and account-wide bonuses
 
