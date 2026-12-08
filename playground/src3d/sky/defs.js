@@ -93,7 +93,7 @@ export const MOBS = {
   stormkeeper: { model: 'seed', keeper: 1, col: 0x2a2e48, scale: 1.9, cell: [196, 212, 98, 192] },
   whale: { meshy: 1, mstyle: 'float', mfly: .7, mglow: 0x2a3050, model: 'whale', scale: 1.9, cell: [340, 380, 170, 352] },
   // 6장 가라앉는 옛 도읍
-  dustfluff: { model: 'fluff', col: 0xb8a88a, tip: 0x8a7a5a, feet: 0x3a3020, eye: 0xff8a3a, scale: 1.15, cell: [110, 110, 55, 96] },
+  dustfluff: { meshy: 1, mstyle: 'hop', model: 'dustfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(모래털 몸·바위 투구), 예전 가시 공 색바꿈 대신 */
   stonepod: { model: 'seed', col: 0x6a6458, cell: [96, 104, 48, 92] },
   ashbird: { model: 'bird', col: 0x4a4440, eye: 0xff8a3a, cell: [104, 132, 52, 120] },
   stoneguard: { model: 'golem', col: 0x8a8478, col2: 0x5a564e, eye: 0xff8a3a, deco: 'stone', scale: 1.35, cell: [146, 160, 73, 146] },
