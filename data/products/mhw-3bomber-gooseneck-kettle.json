@@ -20,8 +20,8 @@
  "aliCode": {
   "code": "VFHGW4RKBBQX",
   "type": "amount",
-  "value": "On order over KRW 1342.3 , get KRW 122.03 off",
-  "minSpend": "1342.3",
+  "value": "On order over KRW 1339.7 , get KRW 121.79 off",
+  "minSpend": "1339.7",
   "start": "2026-03-01T00:00:00+09:00",
   "end": "2026-12-26T22:59:59+09:00",
   "qty": "929"

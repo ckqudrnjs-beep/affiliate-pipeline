@@ -16,5 +16,6 @@
  "check": "충전 단자 종류(USB-C 여부), 오수통 용량, 흡입구 폭",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-20"
+ "addedDate": "2026-11-20",
+ "missingDays": 1
 }
