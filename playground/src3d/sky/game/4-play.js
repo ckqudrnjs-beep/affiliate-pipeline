@@ -32,7 +32,7 @@ function startGame(S) {
 }
 function snap() { const P = G.P, S = {}; for (const k of ['v', 'ch', 'cls', 'seed', 'lv', 'xp', 'sp', 'pts', 'skp', 'sk', 'tree', 'dual', 'fork', 'fork2', 'slots', 'eq', 'inv', 'gold', 'q', 'flags', 'board', 'shd', 'kills', 'rested', 'play', 'codex', 'daily', 'errand', 'shopD', 'stash', 'diff', 'roam', 'lost', 'lostX']) S[k] = P[k]; S.t = Date.now(); S.uid = UID; S.lang = LANG; return S; }
 function save() { if (!G) return; const P = G.P, S = snap();
-  try { const js = JSON.stringify(S); localStorage.setItem('sky_' + P.cls, js); G.saveBad = 0; bkTick(P.cls, js); } catch (e) { if (!G.saveBad) { G.saveBad = 1; say('⚠ 기록이 저장되지 않았어요. 브라우저 저장 공간을 확인해 주세요'); } } cloudQueue(S); }
+  try { const js = JSON.stringify(S); localStorage.setItem('sky_' + P.cls, js); G.saveBad = 0; bkTick(P.cls, js); } catch (e) { if (!G.saveBad) { G.saveBad = 1; say('기록이 저장되지 않았어요. 브라우저 저장 공간을 확인해 주세요'); } } cloudQueue(S); }
 /* ---------- 서버에도 저장(5락실 프로필 복구 코드가 있을 때만) ---------- */
 const pcode = () => { try { return localStorage.getItem('nr_pcode') || ''; } catch (e) { return ''; } };
 let CLOUD = { last: 0, pend: null, busy: 0, ok: null };
@@ -487,7 +487,7 @@ function pickUp(d) {
   if (d.gold) { P.gold += d.gold; d.got = 1; { const o = G.txt.find(q => q.gn && q.t < .45); if (o) { o.gn += d.gold; o.s = '+' + o.gn + 'G'; } else G.txt.push({ x: d.x, y: d.y, z: 1, t: 0, s: '+' + d.gold + 'G', c: '#ffd166', small: 1, gn: d.gold }); } sfx('coin'); return; }
   if (asellOk(P, d.it)) { const g = priceOf(d.it); P.gold += g; d.got = 1; sfx('coin'); G.txt.push({ x: d.x, y: d.y, z: 1, t: 0, s: '+' + g + 'G', c: '#ffd166', small: 1 }); return; }
   if (!addInv(d.it)) { d.nomag = 1; if (!d.warn) { d.warn = 1; say(P.inv.length >= INV_MAX ? '가방 칸이 다 찼어요(60칸). 팔거나 분해하거나 창고에 넣어 주세요' : '너무 무거워서 더 못 들어요. 팔거나 분해하거나 창고에 넣어 주세요', '#ff9a8a', 1); } return; }
-  d.got = 1; sfx('pick'); ribbonAdd(d.it); if (!d.it.g) { d.it.nw = 1; upNote(d.it); if (cxSeeUniq(P, d.it)) { G.txt.push({ x: P.x, y: P.y, z: 2.2, t: 0, s: '📖 이름난 장비 +1', c: '#ffe08a', small: 1 }); calc(P); } } if (d.it.g === 'plank') say('다리 널빤지 ' + count('plank') + '/6', '#ffe08a', 1);
+  d.got = 1; sfx('pick'); ribbonAdd(d.it); if (!d.it.g) { d.it.nw = 1; upNote(d.it); if (cxSeeUniq(P, d.it)) { G.txt.push({ x: P.x, y: P.y, z: 2.2, t: 0, s: '이름난 장비 +1', c: '#ffe08a', small: 1 }); calc(P); } } if (d.it.g === 'plank') say('다리 널빤지 ' + count('plank') + '/6', '#ffe08a', 1);
   else if (!d.it.g && d.it.r >= 2) lootAnn(d.it); /* r17: 큰 띠 줄에 세워 하나씩(4zq-loot2.js) */
 }
 // 가방: 같은 물건은 한 칸에 묶고(개수 표시), 무게는 개수만큼 더해짐. 무게가 들 수 있는 양을 넘으면 걸음이 느려지고, 1.5배를 넘으면 더 못 주움.

@@ -9,7 +9,7 @@
 const R25 = { fn: -1, R: [], hud: [], hudN: [], np: [], crowd: 0 };
 const R25_HSC = .86; /* 휴대폰 주인공 배율(예전 그대로) */
 function r25Frame() { if (!G || !G.P || R25.fn === G.drawN) return; R25.fn = G.drawN; R25.R.length = 0; R25.np.length = 0; R25.hud = R25.hudN; R25.hudN = [];
-  HERO_SC = TOUCH.on ? R25_HSC : R25_HSC * 1.2;
+  HERO_SC = TOUCH.on ? R33W.hero[0] : R33W.hero[1]; /* r33 세계 크기 표(4zz7-r33.js): 주인공이 마을 사람·집보다 두 배 크던 것 → 휴대폰 .78 · PC .82 (예전 .86 · 1.03) */
   /* 주인공 몸 칸을 먼저 차지(흔들림 없는 view) */ const Z = lay.Z * camZ(), [cx, cy] = iso(G.cam[0], G.cam[1]), [hx, hy] = iso(G.P.x, G.P.y), X = lay.cw / 2 + (hx - cx) * Z, Y = lay.ch / 2 + (hy - cy) * Z - 30 * Z, k = HERO_SC / R25_HSC * Z;
   R25.R.push([X - 15 * k, Y - 64 * k, 30 * k, 62 * k]);
   /* 위 가운데 띠(G.cut '5연속 처치!' 등)는 이번 프레임에 그 자리에 그려짐 → 숫자·이름표가 띠 밑에 반쯤 깔리지 않게 칸을 미리 차지 */

@@ -32,7 +32,7 @@ function tossKill(m) { const P = G.P, v = hyp(m.kx || 0, m.ky || 0), l = v || 1;
   const d = Math.round((18 + sp * 6.2 + (m.tossS || 0) * 16) * (m.elite ? 1.3 : 1) * tbDist(m) * (1 + Math.min(n1 - 1, 5) * .08));
   const cnt = d >= TOSS_STK_MIN; if (cnt) { TOSS.n = n1; TOSS.t = G.t; } else if (G.t - TOSS.t >= 4) TOSS.n = 0; /* r19: 연속 날리기는 20m 넘게 날린 것만 셈(짧게 떨어진 것은 이어 주지도 끊지도 않음) */ m.tossD = d; spFeed(m, d); /* 바람 정령이 바람 조각을 먹음 */
   const c = d >= 200 ? '#ff8ad8' : d >= 140 ? '#ffd166' : d >= 80 ? '#7fd1ff' : '#e8f4ff';
-  TOSS.hud = { s: `☁ ${d}m`, d, c, t: 0, m, sub: d >= 200 ? '하늘 끝까지!' : '' }; /* r16: 거리는 날아가는 적 옆에서만 세어 올라가고, 왼쪽 위 도장은 다 센 뒤 작은 요약으로 */ TOSS.cam = m; TOSS.big = d >= 80; /* r14 C팀 '날아가는 적이 안 보이고 글씨만': 80m 넘으면 화면을 조금 멀리·적을 더 따라가고, 큰 글씨는 0.55초 늦게(먼저 적 머리 위 거리표가 따라감) */ // 거리 글씨는 화면 가운데 큰 글씨(피해 숫자와 안 겹치게), 카메라는 잠깐 날아가는 적 쪽으로
+  TOSS.hud = { s: `${d}m`, d, c, t: 0, m, sub: d >= 200 ? '하늘 끝까지!' : '' }; /* r16: 거리는 날아가는 적 옆에서만 세어 올라가고, 왼쪽 위 도장은 다 센 뒤 작은 요약으로 */ TOSS.cam = m; TOSS.big = d >= 80; /* r14 C팀 '날아가는 적이 안 보이고 글씨만': 80m 넘으면 화면을 조금 멀리·적을 더 따라가고, 큰 글씨는 0.55초 늦게(먼저 적 머리 위 거리표가 따라감) */ // 거리 글씨는 화면 가운데 큰 글씨(피해 숫자와 안 겹치게), 카메라는 잠깐 날아가는 적 쪽으로
   P.flags.tossN = (P.flags.tossN || 0) + 1; if (cnt && TOSS.n > (P.flags.tossStk || 0)) P.flags.tossStk = TOSS.n;
   const best = P.flags.tossBest || 0; TOSS.hud.pb = best;
   if (d > best) { P.flags.tossBest = d; if (best) { TOSS.hud.sub = '새 기록!'; /* r15: 세어 올라가는 숫자와 다른 숫자가 같이 보여 헷갈림 → 숫자 빼기 */ TOSS.hud.rec = 1; tone(660, .18, 'triangle', .14); tone(990, .3, 'triangle', .12, 0, .12); } }

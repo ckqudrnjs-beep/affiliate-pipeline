@@ -55,7 +55,7 @@ function mobMotion(m) { const D = m.D, P = G.P; let oy = 0, ox = 0, scx = 1, scy
   if (m.gk) { scx *= m.gk; scy *= m.gk; } // 큰 우두머리 무리(12/6)
   return [ox, oy, scx, scy, rot]; }
 // 마을 건물 표시(창고·우물): 가까이 가면 떠 있는 이름표
-function drawTownMarks() { const Wd = G.Wd, P = G.P; for (const [p, s] of [[Wd.stashAt, '🏠 창고'], [Wd.wellAt, '💧 우물']]) { if (!p) continue; const d = hyp(P.x - p[0], P.y - p[1]); if (d > 6) continue; const [sx, sy] = iso(p[0], p[1]), yy = sy - 46 + Math.sin(G.t * 3) * 3; if (d > 5) continue; /* r25a: 흐려지는 글씨 대신 5칸 안에서만 또렷하게(창 뒤로 '창고'가 흐리게 비침) */ x.font = '800 11px system-ui'; x.textAlign = 'center'; const w = x.measureText(s).width + 12, q = lblPut(sx, yy + 5, w / 2, 17); if (!q) continue; const X = q[0], Y = q[1] - 5; x.fillStyle = 'rgba(30,24,18,.78)'; rr(X - w / 2, Y - 12, w, 17, 6); x.fill(); x.fillStyle = '#ffe9b0'; x.fillText(s, X, Y + 1); } }
+function drawTownMarks() { const Wd = G.Wd, P = G.P; for (const [p, s] of [[Wd.stashAt, '창고'], [Wd.wellAt, '우물']]) { if (!p) continue; const d = hyp(P.x - p[0], P.y - p[1]); if (d > 6) continue; const [sx, sy] = iso(p[0], p[1]), yy = sy - 46 + Math.sin(G.t * 3) * 3; if (d > 5) continue; /* r25a: 흐려지는 글씨 대신 5칸 안에서만 또렷하게(창 뒤로 '창고'가 흐리게 비침) */ x.font = '800 11px system-ui'; x.textAlign = 'center'; const w = x.measureText(s).width + 12, q = lblPut(sx, yy + 5, w / 2, 17); if (!q) continue; const X = q[0], Y = q[1] - 5; x.fillStyle = 'rgba(30,24,18,.78)'; rr(X - w / 2, Y - 12, w, 17, 6); x.fill(); x.fillStyle = '#ffe9b0'; x.fillText(s, X, Y + 1); } }
 // 난이도: 적 체력·피해·발빠르기·공격 간격
 const DIFF = { hp: 1.35, dmg: 1.3, spd: 1.08, cd: .85, aggro: 1.5 };
 // 적 공격 효과: 휘두르기 전 번쩍(예고) → 할퀴기·물기 자국 → 맞으면 붉은 튐·화면 가장자리 붉어짐·살짝 밀림

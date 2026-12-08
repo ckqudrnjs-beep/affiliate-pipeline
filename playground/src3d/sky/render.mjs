@@ -19,6 +19,7 @@ await new Promise(ok => srv.listen(0, ok));
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const pg = await b.newPage(); pg.on('pageerror', e => console.error('ERR', e.message)); pg.on('console', m => { if (m.type() === 'error') console.error('CON', m.text()); });
 await pg.goto(`http://localhost:${srv.address().port}/sky/render.html`); await pg.waitForFunction('window.READY', null, { timeout: 60000 });
+if (process.env.MPAD) await pg.evaluate(v => { window.MPAD = v; }, +process.env.MPAD); /* r33 */
 fs.mkdirSync(OUT, { recursive: true });
 for (const it of items) {
   let url;
@@ -26,6 +27,7 @@ for (const it of items) {
   else if (it === 'icons') { const r = await pg.evaluate(k => window.renderIcons(k), ICONS); url = r.url; fs.writeFileSync(path.join(OUT, 'icons.json'), JSON.stringify(r.meta)); }
   else if (it === 'items') { const r = await pg.evaluate(k => window.renderItemIcons(k), JSON.parse(fs.readFileSync(path.join(HERE, 'items.json'), 'utf8'))); url = r.url; fs.writeFileSync(path.join(OUT, 'items.json'), JSON.stringify(r.meta)); }
   else if (it === 'npc') { const r = await pg.evaluate(() => window.renderNPCs()); url = r.url; fs.writeFileSync(path.join(OUT, 'npc.json'), JSON.stringify(r.keys)); }
+  else if (it.startsWith('ci_')) { const [k, fr, frac, yaw] = it.slice(3).split(':'); url = await pg.evaluate(([k, o]) => window.renderPortrait(k, o), [k, { fr: fr || undefined, frac: frac ? +frac : undefined, yaw: yaw ? +yaw : undefined }]); const webp = await pg.evaluate(async u => { const im = new Image(); im.src = u; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); return c.toDataURL('image/webp', .9); }, url); const f = path.join(OUT, 'ci_' + k + '.webp'); fs.writeFileSync(f, Buffer.from(webp.split(',')[1], 'base64')); console.log(f, (fs.statSync(f).size / 1024).toFixed(0) + 'KB'); continue; } /* r33 초상: ci_<key>[:프레임:허리비율:돌림] */
   else if (it === 'heads') url = await pg.evaluate(k => window.renderHeads(k), HEROK);
   else if (HEROK.includes(it)) url = await pg.evaluate(k => window.renderHero(k), it);
   else if (hi) url = await pg.evaluate(k => window.renderMobHi(k), it);

@@ -34,7 +34,7 @@ let KITC = null; /* 가방 창을 그릴 때마다 다시 계산하지 않게: �
 function kitCached(P) { const sig = P.cls + P.lv + KIT_SL.map(s => P.eq[s] ? P.eq[s].uid + '.' + P.eq[s].en : '-').join() + '|' + P.inv.map(it => it.uid + (it.id ? 'i' : '') + (it.en || 0)).join() + JSON.stringify(P.sp);
   if (!KITC || KITC.sig !== sig) KITC = { sig, plan: kitPlan(P), sets: kitSets(P) }; return KITC; }
 function kitHtml(P) { const K = kitCached(P), p = K.plan; let h = '';
-  if (p.ch.length && p.gain >= 1) h += `<div class="sk-kit"><button class="sk-b g" data-a="kit">✨ 가장 좋게 입기 · 힘 +${p.gain}%</button><small class="m">${p.ch.map(s => SLOTN[s]).join(' · ')} 바꿈</small></div>`;
+  if (p.ch.length && p.gain >= 1) h += `<div class="sk-kit"><button class="sk-b g" data-a="kit">가장 좋게 입기 · 힘 +${p.gain}%</button><small class="m">${p.ch.map(s => SLOTN[s]).join(' · ')} 바꿈</small></div>`;
   for (const S of K.sets.slice(0, 3)) { const nx = S.nx ? `다음 ${S.nx[0]}벌: ${S.nx[1].map(([k, v]) => afxText(k, v, P.cls)).join(', ')}` : '모두 켜짐';
     h += `<div class="sk-kit"><b style="color:#2e8a3e">「${S.n}」</b> 입음 ${S.worn}/${S.tot}${S.have > S.worn ? ` · 가방에 ${S.have - S.worn}개` : ''}${S.u ? ` · 감정 안 된 조각 ${S.u}개` : ''}<br><small class="m">${nx}</small></div>`; }
   return h; }

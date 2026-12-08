@@ -16,26 +16,26 @@ const runT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2
 function runNext(V) { const P = G.P;
   if (V.k === 'tw') { const top = Math.max(V.top, P.flags.twMax || 0), n = (Math.floor(top / 5) + 1) * 5, mx = P.flags.twMax || 0;
     const rw = n === 10 && mx < 10 ? '탑지기 금빛 날개 · 힘 옵션(✦) 장비' : n === 25 && mx < 25 ? '폭풍탑 보랏빛 날개 · 탑 새김돌' : n % 10 === 0 ? '탑지기 보스 · 힘 옵션(✦) 장비' : '둥지지기 · 탑 새김돌';
-    return `${n}층 — ${rw}`; }
-  if (V.k === 'wk') { const n = wkTop(P); return `이번 주 굴 깊이 ${n} 첫 클리어 — 굴지기 보상 + 장비 하나 더${n % 5 === 0 ? ' + 전해진 장비' : ''}`; }
+    return `${n}층: ${rw}`; }
+  if (V.k === 'wk') { const n = wkTop(P); return `이번 주 굴 깊이 ${n} 첫 클리어: 굴지기 보상 + 장비 하나 더${n % 5 === 0 ? ' + 전해진 장비' : ''}`; }
   const n = dgDeep(P), rw = n >= DG_DMAX ? '전해진 장비 꼭 하나' : n >= 5 ? '전해진 장비 30%' : n >= 4 ? '끝 콘텐츠 힘 옵션(✦)' : n >= 3 ? '깊은 굴 새김돌' : `깊이 ${n + 1} 열기`;
-  return `어둠 굴 깊이 ${n} — ${rw}`; }
+  return `어둠 굴 깊이 ${n}: ${rw}`; }
 function runHtml(X) { const V = RUNV, P = G.P; if (!V) return ''; const tw = V.k === 'tw', wk = V.k === 'wk', c = tw ? '#7fd1ff' : '#c9a8ff';
   const sec = Math.max(0, (V.t1 || 0) - V.t0) || Math.max(0, (V.rt1 - V.rt0) / 1000), kills = Math.max(0, P.kills - V.k0), gold = Math.max(0, P.gold - V.g0);
-  const nm = tw ? '🗼 끝없는 바람탑' : wk ? '🕳 이번 주 굴' : '🕳 어둠 굴', where = tw ? `${V.f}층` : `깊이 ${V.dd || 1} · ${V.f}/${DG_FL}층`;
+  const nm = tw ? '끝없는 바람탑' : wk ? '이번 주 굴' : '어둠 굴', where = tw ? `${V.f}층` : `깊이 ${V.dd || 1} · ${V.f}/${DG_FL}층`;
   const res = V.res === 'clear' ? '<b style="color:#7ad67a">다 깼어요!</b>' : V.res === 'dead' ? `<b style="color:#ff9a8a">${V.f}층에서 쓰러졌어요</b>` : '<b style="color:#e0c890">그만뒀어요</b>';
   const tile = (ic, v, s) => `<div class="rnt"><i>${ic}</i><b>${v}</b><small>${s}</small></div>`;
   let h = `<div class="sk-bx rnbx" style="max-width:600px">${X}<h3 style="color:${c}">${nm} <small style="font-size:13px">${res}</small></h3><div class="rng">`
-    + tile(tw ? '🗼' : '🕳', where, tw ? '올라간 층' : '들어간 곳') + tile('⏱', runT(sec), '걸린 시간') + tile('⚔', `${kills}`, '쓰러뜨린 적')
-    + tile('☁', V.toss ? `${V.toss}m` : '—', V.tn ? `최고 날리기 · ${V.tn}번` : '최고 날리기') + tile('🪙', `+${gold.toLocaleString()}`, '얻은 골드') + '</div>';
+    + tile(r33g(tw ? 'tower' : 'hole'), where, tw ? '올라간 층' : '들어간 곳') + tile(r33g('time'), runT(sec), '걸린 시간') + tile(r33g('sword'), `${kills}`, '쓰러뜨린 적')
+    + tile(r33g('cloud'), V.toss ? `${V.toss}m` : '-', V.tn ? `최고 날리기 · ${V.tn}번` : '최고 날리기') + tile(r33g('coin'), `+${gold.toLocaleString()}`, '얻은 골드') + '</div>';
   const lt = V.loot.map((n, r) => n ? `<span class="rnl" style="border-color:${RAR[r].c};color:${RAR[r].c}">${RAR[r].n} ${n}</span>` : '').join('');
-  h += `<div class="rnr"><b>🎒 주운 장비</b> ${lt || '<small style="color:#a89880">없어요</small>'}</div>`;
+  h += `<div class="rnr"><b>주운 장비</b> ${lt || '<small style="color:#a89880">없어요</small>'}</div>`;
   let rk = '';
   if (tw) { const b1 = twWeek(P).best, m1 = P.flags.twMax || 0; rk = b1 > V.tb0 ? `이번 주 최고 ${V.tb0}층 → <b style="color:#ffd166">${b1}층 ▲</b>` : `이번 주 최고 ${b1}층 (그대로)`; if (m1 > V.tm0) rk += ` · 지금까지 최고 <b style="color:#ffd166">${m1}층</b>`; }
-  else if (wk) { const W = wkWeek(P), q = wkPos(P); rk = W.best > V.wb0 ? `이번 주 최고 깊이 ${V.wb0 || '—'} → <b style="color:#ffd166">${W.best} ▲</b>` : W.t && W.t < V.wt0 ? `깊이 ${W.best} 시간 ${wkT(V.wt0)} → <b style="color:#ffd166">${wkT(W.t)} ▲</b>` : `이번 주 최고 깊이 ${W.best} (그대로)`;
-    if (q) rk += q.n < V.rk0 || !V.rk0 ? ` · 순위 ${V.rk0 ? `${V.rk0}위` : '—'} → <b style="color:#ffd166">${q.n}위</b>` : ` · 순위 ${q.n}위`; }
+  else if (wk) { const W = wkWeek(P), q = wkPos(P); rk = W.best > V.wb0 ? `이번 주 최고 깊이 ${V.wb0 || '-'} → <b style="color:#ffd166">${W.best} ▲</b>` : W.t && W.t < V.wt0 ? `깊이 ${W.best} 시간 ${wkT(V.wt0)} → <b style="color:#ffd166">${wkT(W.t)} ▲</b>` : `이번 주 최고 깊이 ${W.best} (그대로)`;
+    if (q) rk += q.n < V.rk0 || !V.rk0 ? ` · 순위 ${V.rk0 ? `${V.rk0}위` : '-'} → <b style="color:#ffd166">${q.n}위</b>` : ` · 순위 ${q.n}위`; }
   else { const d1 = dgDeep(P); rk = d1 > V.dg0 ? `열린 깊이 ${V.dg0} → <b style="color:#ffd166">${d1} ▲</b>` : `열린 깊이 ${d1} (그대로)`; if (V.res === 'clear') rk += ` · 다 깬 굴 ${P.flags.dgN || 0}번`; }
-  h += `<div class="rnr"><b>🏆 기록</b> ${rk}</div><div class="rnr rnn"><b>🎯 다음 목표</b> ${runNext(V)}</div>`;
+  h += `<div class="rnr"><b>기록</b> ${rk}</div><div class="rnr rnn"><b>다음 목표</b> ${runNext(V)}</div>`;
   let again = '', dis = '';
   if (tw) { const st = twStarts(P), f = st[st.length - 1]; again = `↻ 다시 오르기 (${f}층부터)`; }
   else if (wk) { const n = wkTop(P); again = `↻ 다시 (깊이 ${n})`; }
@@ -63,8 +63,8 @@ addEventListener('click', e => { const t = e.target && e.target.closest && e.tar
 function runJourney() { const P = G.P, C = cxSum();
   const chip = (ic, v, s) => `<span class="rnj"><i>${ic}</i><b>${v}</b><small>${s}</small></span>`;
   const nc = [1, 2, 3, 4, 5, 6, 7].filter(c => jrDone(P, c)).length;
-  return `<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">📈 쌓이는 기록 <small style="color:#8a7458;font-weight:600">모든 판이 여기에 남아요</small></div><div class="rnjw">`
-    + chip('🗺', `${nc}/7`, '깬 장') + chip('★', `${C.mast}`, '숙련한 적') /* r24 영어 '0 kinds' → 숫자 + 'Mastered foes' */ + chip('🕳', `깊이 ${dgDeep(P)}`, '열린 어둠 굴') + chip('🗼', `${P.flags.twMax || 0}층`, '바람탑 최고') + chip('☁', `${P.flags.tossBest || 0}m`, '최고 날리기') + chip('🏁', `${P.flags.dgN || 0}번`, '다 깬 굴') + '</div>'; }
+  return `<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">쌓이는 기록 <small style="color:#8a7458;font-weight:600">모든 판이 여기에 남아요</small></div><div class="rnjw">`
+    + chip(r33g('map'), `${nc}/7`, '깬 장') + chip('★', `${C.mast}`, '숙련한 적') /* r24 영어 '0 kinds' → 숫자 + 'Mastered foes' */ + chip(r33g('hole'), `깊이 ${dgDeep(P)}`, '열린 어둠 굴') + chip(r33g('tower'), `${P.flags.twMax || 0}층`, '바람탑 최고') + chip(r33g('cloud'), `${P.flags.tossBest || 0}m`, '최고 날리기') + chip(r33g('flag'), `${P.flags.dgN || 0}번`, '다 깬 굴') + '</div>'; }
 { const st = document.createElement('style'); st.textContent = '.rnjw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.rnj{display:block;text-align:center;padding:4px 2px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);min-width:0}.rnj i{display:block;font-style:normal;font-size:14px;line-height:1.1}.rnj b{display:block;font-size:13px;color:#ffe6a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rnj small{display:block;font-size:10px;color:#cbb89a;line-height:1.15}'; document.head.appendChild(st); }
 /* 시험 도구(#skydebug): 판 시작·끝을 바로 부름 */
 if (/skydebug/.test(location.hash)) window.__skyRun = { get: () => RUN, view: () => RUNV, twStart: f => twStart(f), wkStart: d => wkStart(d), dgEnter: o => dgEnter(o), dgGo: (...a) => { dgGo(...a); runBegin('dg'); }, twClear: () => twClear(), twDead: () => { G.P.dead = .01; }, dgOut: () => dgOut(), show: v => { RUNV = v; openPanel('run'); }, wkWeek: () => wkWeek(G.P), twWeek: () => twWeek(G.P), jr: () => openPanel('jr') };

@@ -5,7 +5,7 @@
         주인공 테(굵은 직업 색)보다 얇고 옅게(주인공이 가장 또렷), 번쩍이지 않게.
       무리 속(가까운 적 6마리↑) 이름판: 역할 이름판(부름꾼·무당·방패병)은 가까운 둘만, 10마리↑면 정예 이름·역할 이름판 하나씩만.
    2) 창(가방·기술·지도·엽서…)이 열려 있으면 오른쪽 위 할 일 줄(하루 의뢰·오늘의 섬)을 안 그림 — 창 가장자리에 잘려 'd: Raincloud Hollow'처럼 보였음.
-   3) 전리품 이름 카드: 첫 줄 '[전해진] 이름', 둘째 줄 '☁️ 성질 · 성질 · ▲ 생명력 +105'처럼 한 줄에 같은 나눔표(·)로 — 영어 '▲ ☁ Toss lifts foes · Life +105 ☁ Domino toss'.
+   3) 전리품 이름 카드: 첫 줄 '[전해진] 이름', 둘째 줄 '성질 · 성질 · ▲ 생명력 +105'처럼 한 줄에 같은 나눔표(·)로 — 영어 '▲ Toss lifts foes · Life +105 Domino toss'.
    4) 기술 카드 '속성': 피해가 없는 기술(구름 방패·굳건히·부르짖음·종 덮개)은 '없음(보조 기술)' — 구름 갈래 기술에 'Element: Wind'로 보였음(영어는 'Damage:'로).
    새 그림·크레딧 없음. 휴대폰·PC, 한국어·영어, 다섯 직업 같은 규칙. ---------- */
 const R31 = { off: 0, cur: null };
@@ -41,7 +41,7 @@ function r31Halo(cv, spr) { const F = R31FAM[spr]; if (!F) return cv; try {
 { const f = questTracker; questTracker = function () { if (PANEL) return; return f.apply(this, arguments); }; }
 /* ---- 3) 전리품 이름 카드 둘째 줄 ---- */
 function r31Card(d) { if (d.r31c || !d.cardS) return false; d.r31c = 1; const U = (d.cardU || '').replace(/^▲\s*/, ''), A = d.cardA || ''; if (!U && !A) return false;
-  const tr = [], up = [], st = [], seen = new Set(), add = (s, upg) => { s = s.trim(); if (!s) return; const t = s.startsWith(TQM) || s.startsWith('☁'); const k = t ? s.replace(/^☁️?\s*/, '') : s; if (!k || seen.has(k)) return; seen.add(k); (t ? tr : upg ? up : st).push(k); };
+  const tr = [], up = [], st = [], seen = new Set(), add = (s, upg) => { s = s.trim(); if (!s) return; const t = s.startsWith(TQM) || s.startsWith('\u2601'); const k = t ? s.replace(/^(\u2601\uFE0F?|◇)\s*/, '') : s; if (!k || seen.has(k)) return; seen.add(k); (t ? tr : upg ? up : st).push(k); };
   for (const s of U.split(' · ')) add(s, 1); for (const s of A.split(' · ')) add(s, 0);
   const parts = []; if (tr.length) parts.push(TQM + ' ' + tr.join(' · ')); if (up.length) parts.push('▲ ' + up.join(' · ')); for (const s of st) parts.push(s);
   d.cardU = ''; d.cardA = parts.join(' · '); return true; }

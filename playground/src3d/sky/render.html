@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { HEROES, HFRAMES, MOBS, MFRAMES, NPCS, PROPS } from './defs.js';
 
 const EL = Math.PI / 6, PPU = 64 / Math.SQRT2 * 2, SS = 2; // 2배 아틀라스 기준 1단위 = 90.5px
@@ -50,6 +51,10 @@ function outlineN(m, w) {
   s.userData.ol = 1; m.add(s);
 }
 function std(c, o = {}) { return softRim(null, Object.assign({ color: c }, o)); }
+/* r33 '무기가 회색 판때기': 쇠는 주변 빛(방 환경)을 비춰야 칼날·모서리에 밝고 어두운 면이 생김 — 무기 재질에만 */
+const ENV = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), .04).texture;
+function metal(c, o = {}) { const m = std(c, Object.assign({ metal: .85, rough: .32, rimK: .1 }, o)); m.envMap = ENV; m.envMapIntensity = o.env ?? 1.15; return m; }
+function wood(c) { const m = std(c, { rough: .75, metal: 0, rimK: .12 }); m.envMap = ENV; m.envMapIntensity = .35; return m; }
 function outlineAll(g, k) { const ms = []; g.traverse(m => { if (m.isMesh && !m.userData.ol) ms.push(m); }); ms.forEach(m => outline(m, k)); }
 
 // 화면에서 φ 방향(0=오른쪽, 90=아래)으로 보이게 하는 모델 y 회전값
@@ -67,10 +72,10 @@ const WEAP = ['1H_Sword_Offhand', 'Badge_Shield', 'Rectangle_Shield', 'Round_Shi
   'Knife_Offhand', '1H_Crossbow', '2H_Crossbow', 'Knife', 'Throwable', 'Knight_Helmet', 'Knight_Cape', 'Mage_Hat', 'Mage_Cape', 'Rogue_Cape', '1H_Axe_Offhand', 'Barbarian_Round_Shield', '1H_Axe', '2H_Axe', 'Mug', 'Barbarian_Hat', 'Barbarian_Cape', 'Rogue_Hood'];
 function spear() {
   const g = new THREE.Group();
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.035, .04, 2.1, 10), std(0x8a5a32, { rough: .8 })); shaft.position.y = .55; g.add(shaft);
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(.085, .42, 4), std(0xdfe6ee, { metal: .7, rough: .25 })); tip.position.y = 1.81; tip.rotation.y = Math.PI / 4; g.add(tip);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .1, 10), std(0xc8a24a, { metal: .6, rough: .3 })); col.position.y = 1.57; g.add(col);
-  const rib = new THREE.Mesh(new THREE.PlaneGeometry(.12, .42), new THREE.MeshStandardMaterial({ color: 0x3fa6c8, side: THREE.DoubleSide, roughness: .7 })); rib.position.set(.06, 1.36, 0); rib.rotation.z = -.25; g.add(rib);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.035, .04, 1.55, 10), wood(0x8a5a32)); shaft.position.y = .3; /* r33 '창이 몸보다 김': 2.1 → 1.55 */ g.add(shaft);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(.085, .42, 4), metal(0xdfe6ee, { rough: .22 })); tip.position.y = 1.29; tip.rotation.y = Math.PI / 4; g.add(tip);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .1, 10), metal(0xc8a24a, { rough: .3 })); col.position.y = 1.05; g.add(col);
+  const rib = new THREE.Mesh(new THREE.PlaneGeometry(.12, .42), new THREE.MeshStandardMaterial({ color: 0x3fa6c8, side: THREE.DoubleSide, roughness: .7 })); rib.position.set(.06, .86, 0); rib.rotation.z = -.25; g.add(rib);
   return g;
 }
 function windRibbon(col) {
@@ -79,16 +84,52 @@ function windRibbon(col) {
     const rb = new THREE.Mesh(geo, m); rb.position.set(s * .18, -.45, -.25); rb.rotation.x = .5; g.add(rb); }
   return g;
 }
+/* r33 떠돌이 칼: 가는 칼날(모서리 깎은 면이 빛을 받음) + 가운데 홈 + 금빛 코등이 + 가죽 손잡이. 길이는 예전 KayKit 칼(1.77)보다 짧게 */
+function sword(L = 1.12) {
+  const g = new THREE.Group(), w = .045, t = .2, sh = new THREE.Shape(); sh.moveTo(-w, 0); sh.lineTo(-w * .9, L - t); sh.lineTo(0, L); sh.lineTo(w * .9, L - t); sh.lineTo(w, 0); sh.closePath();
+  const bg = new THREE.ExtrudeGeometry(sh, { depth: .01, bevelEnabled: true, bevelThickness: .018, bevelSize: .032, bevelSegments: 1, curveSegments: 1 }); bg.translate(0, 0, -.005); bg.computeVertexNormals();
+  const bl = new THREE.Mesh(bg, metal(0xd6dde6, { rough: .24 })); bl.position.y = .04; g.add(bl);
+  for (const z of [-.0235, .0235]) { const f = new THREE.Mesh(new THREE.BoxGeometry(.016, L * .62, .004), metal(0x6a7480, { rough: .45 })); f.position.set(0, .04 + L * .36, z); g.add(f); }
+  const gd = new THREE.Mesh(new THREE.BoxGeometry(.3, .05, .07), metal(0xc89a3a, { rough: .3 })); g.add(gd);
+  for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(.035, 10, 8), metal(0xc89a3a, { rough: .3 })); e.position.x = s * .15; g.add(e); }
+  const gr = new THREE.Mesh(new THREE.CylinderGeometry(.028, .03, .26, 10), std(0x4a2a18, { rough: .85 })); gr.position.y = -.15; g.add(gr);
+  for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.TorusGeometry(.031, .008, 6, 14), std(0x2a160c, { rough: .9 })); b.rotation.x = Math.PI / 2; b.position.y = -.07 - i * .07; g.add(b); }
+  const pm = new THREE.Mesh(new THREE.SphereGeometry(.045, 12, 10), metal(0xc89a3a, { rough: .3 })); pm.position.y = -.3; g.add(pm);
+  return g;
+}
+/* r33 바람술사 지팡이: 나무 자루 + 놋쇠 띠 + 끝의 바람 고리 안 하늘빛 돌(빛은 돌에만, 자루 전체가 하얗게 빛나지 않게) */
+function staff() {
+  const g = new THREE.Group();
+  const sf = new THREE.Mesh(new THREE.CylinderGeometry(.032, .04, 2.0, 10), wood(0x6a4426)); sf.position.y = .15; g.add(sf);
+  for (const y of [-.5, .55, .95]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .06, 12), metal(0xc8a24a, { rough: .3 })); b.position.y = y; g.add(b); }
+  const rg = new THREE.Mesh(new THREE.TorusGeometry(.16, .025, 8, 24, Math.PI * 1.6), metal(0xc8a24a, { rough: .28 })); rg.position.y = 1.3; rg.rotation.z = -Math.PI * .3; g.add(rg);
+  const gm = new THREE.Mesh(new THREE.OctahedronGeometry(.1, 0), std(0x6fc8ee, { rough: .2, metal: .1, glow: 0x7fd8ff, gi: .45, rimK: .2 })); gm.position.y = 1.3; gm.scale.set(1, 1.4, 1); g.add(gm);
+  const tp = new THREE.Mesh(new THREE.ConeGeometry(.04, .12, 8), metal(0xc8a24a, { rough: .3 })); tp.position.y = -.88; tp.rotation.x = Math.PI; g.add(tp);
+  return g;
+}
+/* r33 덫사냥꾼 석궁: 나무 개머리 + 짙은 활대 + 줄 + 쇠촉 화살(하얀 KayKit 활대 대신). 개머리는 +z(앞), 활대는 x */
+function crossbow() {
+  const g = new THREE.Group(), wd = wood(0x6a4426);
+  const st = new THREE.Mesh(new THREE.BoxGeometry(.11, .1, 1.1), wd); st.position.z = .32; g.add(st);
+  const gp = new THREE.Mesh(new THREE.BoxGeometry(.09, .22, .1), wd); gp.position.set(0, -.13, .02); gp.rotation.x = -.35; g.add(gp);
+  const lm = new THREE.Mesh(new THREE.TorusGeometry(.5, .028, 8, 28, Math.PI * .8), std(0x3a2a1e, { rough: .6 })); lm.rotation.x = -Math.PI / 2; lm.rotation.z = Math.PI * .1; lm.position.z = .55; g.add(lm);
+  for (const sx of [-1, 1]) { const tp = new THREE.Mesh(new THREE.SphereGeometry(.035, 8, 6), metal(0x8e959e)); tp.position.set(sx * .475, 0, .7); g.add(tp); }
+  const sp = [new THREE.Vector3(-.475, 0, .7), new THREE.Vector3(0, 0, .5), new THREE.Vector3(.475, 0, .7)], sg = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sp, false, 'catmullrom', 0), 12, .008, 4); g.add(new THREE.Mesh(sg, std(0xe8dcc0, { rough: .8 })));
+  const bo = new THREE.Mesh(new THREE.CylinderGeometry(.014, .014, .75, 6), wood(0x9a7a4a)); bo.rotation.x = Math.PI / 2; bo.position.set(0, .07, .7); g.add(bo);
+  const bt = new THREE.Mesh(new THREE.ConeGeometry(.035, .12, 4), metal(0xd6dde6, { rough: .25 })); bt.rotation.x = Math.PI / 2; bt.position.set(0, .07, 1.12); g.add(bt);
+  const mb = new THREE.Mesh(new THREE.BoxGeometry(.14, .06, .14), metal(0x5f6670, { rough: .4 })); mb.position.z = .7; g.add(mb);
+  return g;
+}
 function hammer() { // 종지기 망치: 짧은 자루 + 쇠머리, 금띠
   const g = new THREE.Group();
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, 1.1, 10), std(0x6a4224, { rough: .8 })); shaft.position.y = .3; g.add(shaft);
-  const head = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .5, 14), std(0xb8bec8, { metal: .35, rough: .35 })); head.rotation.z = Math.PI / 2; head.position.y = .9; g.add(head);
-  for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.TorusGeometry(.17, .03, 8, 20), std(0xd8b04a, { metal: .7, rough: .3 })); b.rotation.y = Math.PI / 2; b.position.set(s * .17, .9, 0); g.add(b); }
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.04, .045, 1.1, 10), wood(0x6a4224)); shaft.position.y = .3; g.add(shaft);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(.17, .17, .5, 14), metal(0x5f6670, { rough: .42, env: .9 })); head.rotation.z = Math.PI / 2; head.position.y = .9; g.add(head);
+  for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.TorusGeometry(.17, .03, 8, 20), metal(0xd8b04a, { rough: .3 })); b.rotation.y = Math.PI / 2; b.position.set(s * .17, .9, 0); g.add(b); }
   return g;
 }
 function handBell() { // 종지기 손종: 청동 종 + 손잡이 + 보랏빛 끈
   const g = new THREE.Group();
-  const b = lathe([[0, 0], [.3, 0], [.29, .03], [.2, .16], [.16, .38], [.1, .46], [0, .46]], std(0xc8963a, { metal: .7, rough: .3, glow: 0xffd27a, gi: .15 })); b.rotation.x = Math.PI; b.position.y = .1; g.add(b);
+  const b = lathe([[0, 0], [.3, 0], [.29, .03], [.2, .16], [.16, .38], [.1, .46], [0, .46]], metal(0xc8963a, { rough: .3, glow: 0xffd27a, gi: .08 })); b.rotation.x = Math.PI; b.position.y = .1; g.add(b);
   const h = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, .3, 10), std(0x6a4224)); h.position.y = .25; g.add(h);
   const c = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), std(0x5a4a3a, { metal: .5 })); c.position.y = -.4; g.add(c);
   const rb = new THREE.Mesh(new THREE.PlaneGeometry(.08, .5), new THREE.MeshStandardMaterial({ color: 0xb08ae0, side: THREE.DoubleSide })); rb.position.set(.08, .1, 0); rb.rotation.z = .3; g.add(rb);
@@ -106,8 +147,8 @@ async function buildMeshy(key) {
   if (H.spear) { const s = spear(); outlineAll(s, 1.06); const w = new THREE.Group(); w.add(s); s.rotation.x = Math.PI; s.position.y = .35; const R = M.r || {}; w.position.fromArray(R.p || [0, 0, 0]); w.rotation.fromArray(R.r || [0, 0, 0]); w.scale.setScalar(R.s || 1); bone('RightHand').add(w); }
   if (H.shield) { const src = (await load('Knight')).scene.getObjectByName(H.shield).clone(); src.visible = true; const sm = []; src.traverse(m => { if (m.isMesh && !m.userData.ol) sm.push(m); }); for (const m of sm) { m.material = softRim(m.material, { tint: '#d9b26a' }); outline(m, 1.035); } const w = new THREE.Group(); w.add(src); const Lm = M.l || {}; w.position.fromArray(Lm.p || [0, 0, 0]); w.rotation.fromArray(Lm.r || [0, 0, 0]); w.scale.setScalar(Lm.s || 1); bone(Lm.b || 'LeftHand').add(w); }
   for (const [src, nm, bn, mt] of H.mweap || []) { // 무기 붙이기: [모델(KayKit)|'fn', 이름, 뼈, {p,r,s,ir}]
-    let o; if (src === 'fn') o = { spear, hammer, handBell }[nm](); else { o = (await load(src)).scene.getObjectByName(nm).clone(); o.visible = true; o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); }
-    const sm = []; o.traverse(m => { if (m.isMesh && !m.userData.ol) sm.push(m); }); for (const m of sm) { const gk = H.glow && H.glow[nm]; if (src !== 'fn') m.material = softRim(m.material, { tint: (H.tint || {})[nm], glow: gk, gi: .5 }); outline(m, 1.04); }
+    let o; if (src === 'fn') o = { spear, hammer, handBell, sword, staff, crossbow }[nm](); else { o = (await load(src)).scene.getObjectByName(nm).clone(); o.visible = true; o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); }
+    const sm = []; o.traverse(m => { if (m.isMesh && !m.userData.ol) sm.push(m); }); for (const m of sm) { const gk = H.glow && H.glow[nm]; if (src !== 'fn') { m.material = softRim(m.material, { tint: (H.tint || {})[nm], glow: gk, gi: .5, rough: .5 }); m.material.envMap = ENV; m.material.envMapIntensity = .6; } outline(m, 1.04); }
     const inner = new THREE.Group(); inner.add(o); inner.rotation.fromArray(mt.ir || [0, 0, 0]); inner.position.fromArray(mt.ip || [0, 0, 0]);
     const w = new THREE.Group(); w.add(inner); w.position.fromArray(mt.p || [0, 0, 0]); w.rotation.fromArray(mt.r || [0, 0, 0]); w.scale.setScalar(mt.s || 60); bone(bn).add(w); }
   return { root, clips, H };
@@ -150,11 +191,12 @@ async function renderAnimated(build, frames, FR, cell, dirs) {
   scene.remove(holder);
   return out;
 }
-const HCELL = [112, 120, 56, 100]; // 칸 w,h, 발 x,y (2배 px)
-window.renderHero = async k => (await renderAnimated(buildHero(k), HEROES[k].frames, HFRAMES, HCELL)).toDataURL('image/png');
+const HCELL = [112, 120, 56, 100]; // 칸 w,h, 발 x,y (2배 px) — 마을 사람·처음 화면 머리
+const HCELLH = [168, 176, 84, 128]; /* r33 주인공 칸: 창·지팡이·석궁 끝이 칸 끝에서 네모로 잘렸음(방패지기 113칸) → 넓힘. 게임 5-draw.js HCH와 같아야 함 */
+window.renderHero = async k => (await renderAnimated(buildHero(k), HEROES[k].frames, HFRAMES, HCELLH)).toDataURL('image/png');
 window.HEROES = HEROES; window.buildHeroDbg = buildHero; window.THREE = THREE; window.previewClips = async (k, names, n, dir) => { // 동작 고르기용: 동작마다 n장 한 줄
   const b = await buildHero(k), fr = {}, FR = []; for (const nm of names) for (let i = 0; i < n; i++) { const id = nm + i; fr[id] = [nm, i / (n - 1) * .999]; FR.push(id); }
-  const out = document.createElement('canvas'), c = await renderAnimated(Promise.resolve(b), fr, FR, HCELL, 1); return c.toDataURL('image/png'); };
+  const out = document.createElement('canvas'), c = await renderAnimated(Promise.resolve(b), fr, FR, HCELLH, 1); return c.toDataURL('image/png'); };
 window.renderHeads = async keys => { // 처음 화면용 정면 한 장씩(가벼움)
   const o = document.createElement('canvas'); o.width = keys.length * HCELL[0]; o.height = HCELL[1]; const g = o.getContext('2d');
   for (let i = 0; i < keys.length; i++) { const c = await renderAnimated(buildHero(keys[i]), HEROES[keys[i]].frames, ['idle0'], HCELL, 1); g.drawImage(c, i * HCELL[0], 0); }
@@ -546,18 +588,18 @@ async function meshyMob(k, M) {
   const bb = new THREE.Box3(); src.traverse(n => { if (n.isMesh && n.userData.body) bb.expandByObject(n, true); }); scene.remove(g);
   const h = bb.max.y - bb.min.y, rx = Math.max(-bb.min.x, bb.max.x), rz = Math.max(-bb.min.z, bb.max.z), rad = Math.hypot(rx, rz);
   if (M.mk && !rig) mobAcc(k, src, bb);
-  const fly = M.mfly || 0, rr = M.mk ? rz : rad, fitH = (AY - 14 - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + Math.min(rr, h * .12) * Math.sin(EL))) * .92, sc = M.mfitH ? fitH * M.mfitH : Math.min((AY - (M.mk ? 6 : 14) - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rr * Math.sin(EL))), (Math.min(AX, CWp - AX) - (M.mk ? 2 : 6)) / (PPU * (M.mk ? rx : rad)), (CHp - AY + AY * .18) / (PPU * rz * Math.sin(EL) + 1e-3)) * .92;
-  inner.scale.setScalar(sc); inner.position.y = -bb.min.y * sc + fly;
+  const fly = M.mfly || 0, rr = M.mk ? rz : rad, fitH = (AY - 14 - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + Math.min(rr, h * .12) * Math.sin(EL))) * .92, sc = M.mfitH ? fitH * M.mfitH : Math.min((AY - (M.mk ? 6 : 14) - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rr * Math.sin(EL))), (Math.min(AX, CWp - AX) - (M.mk ? 2 : 6)) / (PPU * (M.mk ? rx : rad)), (CHp - AY + AY * .18) / (PPU * rz * Math.sin(EL) + 1e-3)) * .92; const sc2 = sc * (M.mfitK || 1); /* r33 mfitK: 칸 끝에 잘리던 적을 칸 안으로(게임 4zz7-r33.js R33FIT가 같은 몫만큼 키워 그림) */
+  inner.scale.setScalar(sc2); inner.position.y = -bb.min.y * sc2 + fly;
   const y0 = inner.position.y, S = Math.PI * 2;
-  const pose = (st, t) => { inner.rotation.set(0, 0, 0); inner.position.set(0, y0, 0); inner.scale.setScalar(sc);
+  const pose = (st, t) => { inner.rotation.set(0, 0, 0); inner.position.set(0, y0, 0); inner.scale.setScalar(sc2);
     if (rig) { let aF = st === 'atk' && M.matkF ? M.matkF[Math.round(t * 2)] : st === 'hurt' ? M.mhurtF : st === 'die' && M.mdieF ? M.mdieF[t ? 1 : 0] : null; if (M.msamp) { /* 시각 고르기용: 12칸 = 한 동작의 12순간 */ const i = (pose.n = (pose.n || 0) + 1) - 1; aF = [M.msamp[0], M.msamp[1] + (M.msamp[2] - M.msamp[1]) * (i % 12) / 11]; } const c = clips[aF ? aF[0] : st === 'move' ? 'move' : st] || clips.idle, tt = aF ? aF[1] : st === 'idle' ? .1 + t * .5 : st === 'move' ? t : st === 'atk' ? [.3, .5, .7][Math.round(t * 2)] : st === 'hurt' ? .3 : st === 'die' ? (t ? .97 : .4) : t;
       mixer.stopAllAction(); mixer.clipAction(c).reset().play(); mixer.setTime(c.duration * tt); return; }
     const k2 = M.mstyle || 'hop';
-    if (st === 'idle') { inner.position.y = y0 + Math.sin(t * S) * .04 * (k2 === 'float' ? 3 : 1); inner.scale.set(sc * (1 + Math.sin(t * S) * .02), sc * (1 - Math.sin(t * S) * .03), sc * (1 + Math.sin(t * S) * .02)); }
+    if (st === 'idle') { inner.position.y = y0 + Math.sin(t * S) * .04 * (k2 === 'float' ? 3 : 1); inner.scale.set(sc2 * (1 + Math.sin(t * S) * .02), sc2 * (1 - Math.sin(t * S) * .03), sc2 * (1 + Math.sin(t * S) * .02)); }
     else if (st === 'move') { const b = Math.abs(Math.sin(t * S)); inner.position.y = y0 + (k2 === 'float' ? Math.sin(t * S) * .1 : b * .14); inner.rotation.x = .12 + (k2 === 'hop' ? Math.sin(t * S) * .06 : 0); inner.rotation.z = Math.sin(t * S) * .07; }
-    else if (st === 'atk') { const a = [-.22, .0, .3][Math.round(t * 2)], f = [-.1, .05, .35][Math.round(t * 2)]; inner.rotation.x = a; inner.position.z = f; inner.position.y = y0 + [.05, .25, 0][Math.round(t * 2)]; const q = [.92, 1.08, 1.06][Math.round(t * 2)]; inner.scale.set(sc * (2 - q) ** .5, sc * q, sc * (2 - q) ** .5); }
-    else if (st === 'hurt') { inner.rotation.x = -.28; inner.position.z = -.12; inner.scale.set(sc * 1.05, sc * .93, sc * 1.05); }
-    else if (st === 'die') { inner.rotation.z = t ? 1.35 : .6; inner.position.y = (t ? .05 : .4) * y0 + (t ? 0 : .1); inner.scale.setScalar(sc * (t ? .92 : 1)); }
+    else if (st === 'atk') { const a = [-.22, .0, .3][Math.round(t * 2)], f = [-.1, .05, .35][Math.round(t * 2)]; inner.rotation.x = a; inner.position.z = f; inner.position.y = y0 + [.05, .25, 0][Math.round(t * 2)]; const q = [.92, 1.08, 1.06][Math.round(t * 2)]; inner.scale.set(sc2 * (2 - q) ** .5, sc2 * q, sc2 * (2 - q) ** .5); }
+    else if (st === 'hurt') { inner.rotation.x = -.28; inner.position.z = -.12; inner.scale.set(sc2 * 1.05, sc2 * .93, sc2 * 1.05); }
+    else if (st === 'die') { inner.rotation.z = t ? 1.35 : .6; inner.position.y = (t ? .05 : .4) * y0 + (t ? 0 : .1); inner.scale.setScalar(sc2 * (t ? .92 : 1)); }
   };
   return { g, pose };
 }
@@ -576,7 +618,7 @@ window.renderMobHi = async function (k) {
 window.renderMob = async function (k) {
   const mk = meshyKey(MOBS[k]); if (mk) { try { await load('models/meshy/' + mk[0] + '/model.glb'); } catch (e) { mk.length = 0; } }
   if (MOBS[k].meshy || (mk && mk.length)) { const M = mk && mk.length ? { ...MOBS[k], mk: mk[0], mstyle: mk[1], mfly: mk[2] || 0 } : MOBS[k], mdl = await meshyMob(k, M); const holder = new THREE.Group(); holder.add(mdl.g); scene.add(holder);
-    const [CWp, CHp, AX, AY] = M.cell, cam = camFor(CWp, CHp, AX, AY); const out = document.createElement('canvas'); out.width = MFRAMES.length * CWp; out.height = 8 * CHp; const o = out.getContext('2d');
+    const P0 = window.MPAD || 0, [CWp, CHp, AX, AY] = [M.cell[0] + P0 * 2, M.cell[1] + P0 * 2, M.cell[2] + P0, M.cell[3] + P0], cam = camFor(CWp, CHp, AX, AY); const out = document.createElement('canvas'); out.width = MFRAMES.length * CWp; /* r33 MPAD: 잘림 재기용 둘레 여백(크기 맞춤은 그대로) */ out.height = 8 * CHp; const o = out.getContext('2d');
     for (let d = 0; d < 8; d++) { mdl.g.rotation.y = yawFor(d); MFRAMES.forEach((f, i) => { const [st, t] = f; mdl.pose(st, t); o.drawImage(shot(cam, CWp, CHp), i * CWp, d * CHp, CWp, CHp); }); }
     scene.remove(holder); return out.toDataURL('image/png'); }
   const M = MOBS[k], mdl = MODELS[M.model](M), sc = M.scale || 1; mdl.g.scale.setScalar(sc);
@@ -699,7 +741,7 @@ function ICON(k) {
     case 'pure': g.add(flask(0x7fc8ff)); break;
     case 'hone': case 'bhone': { const m = new THREE.Mesh(new THREE.BoxGeometry(.9, .22, .36, 4, 2, 2), std(k === 'bhone' ? 0xe8e0c8 : 0x8a8f9a, { rough: .9, glow: k === 'bhone' ? 0xffe8a0 : null, gi: .35 })); m.rotation.set(.3, .5, .15); g.add(m); const w = new THREE.Mesh(new THREE.TorusGeometry(.25, .025, 6, 20, 3), std(0x9fe4ff, { glow: 0x9fe4ff, gi: .6 })); w.position.set(0, .3, .1); g.add(w); break; }
     case 'glue': case 'bglue': { const j = lathe([[0, 0], [.3, 0], [.34, .1], [.33, .45], [.26, .52], [0, .52]], std(k === 'bglue' ? 0xf4ecd8 : 0xb88a5a, { rough: .6, glow: k === 'bglue' ? 0xffe8a0 : null, gi: .3 })); g.add(j); const l = new THREE.Mesh(new THREE.CylinderGeometry(.28, .28, .1, 20), std(0x6a4a2a)); l.position.y = .56; g.add(l); const d = new THREE.Mesh(new THREE.SphereGeometry(.12, 12, 8), std(0xe8c070, { rough: .2 })); d.position.set(.2, .35, .26); d.scale.set(1, 1.4, .6); g.add(d); break; }
-    case 'bell': { const b = lathe([[0, 0], [.36, 0], [.34, .02], [.22, .2], [.18, .45], [.12, .55], [0, .55]], std(0xd8b04a, { metal: .7, rough: .3 })); g.add(b); const r = new THREE.Mesh(new THREE.TorusGeometry(.07, .02, 6, 14), std(0x9a7a3a)); r.position.y = .62; g.add(r); const rb = new THREE.Mesh(new THREE.PlaneGeometry(.1, .5), new THREE.MeshStandardMaterial({ color: 0x8fd8ff, side: THREE.DoubleSide })); rb.position.set(.18, .4, .05); rb.rotation.z = -.5; g.add(rb); break; }
+    case 'bell': { const b = lathe([[0, 0], [.36, 0], [.34, .02], [.22, .2], [.18, .45], [.12, .55], [0, .55]], metal(0xd8b04a, { rough: .3 })); g.add(b); const r = new THREE.Mesh(new THREE.TorusGeometry(.07, .02, 6, 14), std(0x9a7a3a)); r.position.y = .62; g.add(r); const rb = new THREE.Mesh(new THREE.PlaneGeometry(.1, .5), new THREE.MeshStandardMaterial({ color: 0x8fd8ff, side: THREE.DoubleSide })); rb.position.set(.18, .4, .05); rb.rotation.z = -.5; g.add(rb); break; }
     case 'feather': { for (let i = 0; i < 3; i++) { const geo = new THREE.SphereGeometry(.18, 14, 10); geo.scale(.5, 2.4, .08); const f = new THREE.Mesh(geo, std([0xf4f4f8, 0x9fe4ff, 0xd8c8f0][i])); f.rotation.z = (i - 1) * .4; f.position.x = (i - 1) * .12; g.add(f); } const t = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .12, 10), std(0x8a5a32)); t.position.y = -.35; g.add(t); break; }
     case 'plank': { for (let i = 0; i < 2; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(1, .1, .24), std([0xa87b4f, 0x9c7046][i], { rough: .9 })); b.position.set(i * .1, i * .12, i * .05); b.rotation.y = .4 + i * .3; g.add(b); } break; }
   }
@@ -775,5 +817,24 @@ window.renderItemIcons = async function (specs) {
     r.setSize(S * SS, S * SS); r.render(scene, cam); o.drawImage(r.domElement, (i % cols) * S, Math.floor(i / cols) * S, S, S); meta[sp.k] = [(i % cols) * S, Math.floor(i / cols) * S, S, S]; scene.remove(w); }
   return { url: out.toDataURL('image/png'), meta };
 };
+/* r33 초상(ci_*.webp): 3D 모델 그대로 앞쪽 3/4에서 크게 — 그림 초상이 모델과 달랐음(떠돌이가 빨간 머리 소녀 등). 높이 720, 허리 위(fr: 그 프레임 동작) */
+window.renderPortrait = async function (k, o = {}) {
+  const H0 = 720, frac = o.frac || .72, hero = !!HEROES[k]; let root, pose, holder = new THREE.Group();
+  if (hero) { const b = await buildHero(k), H = b.H, mixer = new THREE.AnimationMixer(b.root); holder.add(b.root);
+    const idle = b.clips.find(a => a.name === 'Idle'); mixer.clipAction(idle).play(); mixer.setTime(0); b.root.updateMatrixWorld(true);
+    const bb = new THREE.Box3(); b.root.traverse(n => { if (n.isSkinnedMesh && (n.userData.body || /_(Head|Body|Leg)/.test(n.name))) bb.expandByObject(n, true); }); b.root.scale.setScalar((H.height || 1) / (bb.max.y - bb.min.y));
+    const [an, t] = H.frames[o.fr || 'idle0'], clip = b.clips.find(a => a.name === an); mixer.stopAllAction(); mixer.clipAction(clip).reset().play(); mixer.setTime(clip.duration * t); root = b.root; }
+  else { const M = MOBS[k], mk = meshyKey(M); const MM = mk && mk.length ? { ...M, mk: mk[0], mstyle: mk[1], mfly: mk[2] || 0 } : M; const mdl = await meshyMob(k, MM); holder.add(mdl.g); mdl.pose('idle', .2); root = mdl.g; }
+  scene.add(holder); root.rotation.y = yawFor(2) + (o.yaw ?? .5); holder.updateMatrixWorld(true);
+  const bx = new THREE.Box3().setFromObject(holder, true), c = bx.getCenter(new THREE.Vector3()), sz = bx.getSize(new THREE.Vector3()), R = Math.max(sz.x, sz.y, sz.z) * .75 + .05;
+  const el = .08, cam = new THREE.OrthographicCamera(-R, R, R, -R, -50, 50); cam.position.set(c.x, c.y + Math.sin(el) * 10, c.z + Math.cos(el) * 10); cam.lookAt(c); cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);
+  const N = 1600; r.setSize(N, N); r.render(scene, cam); const cv = document.createElement('canvas'); cv.width = N; cv.height = N; const g = cv.getContext('2d'); g.drawImage(r.domElement, 0, 0); scene.remove(holder);
+  const D = g.getImageData(0, 0, N, N).data; let x0 = N, x1 = 0, y0 = N, y1 = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (D[(y * N + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const fh = (y1 - y0) * frac, pad = fh * .03, top = y0 - pad, hh = fh + pad, sc = H0 / hh;
+  /* 허리 위 칸 안의 가로 범위 */ let a0 = N, a1 = 0; for (let y = Math.max(0, Math.floor(top)); y < Math.min(N, top + hh); y++) for (let x = 0; x < N; x++) if (D[(y * N + x) * 4 + 3] > 20) { if (x < a0) a0 = x; if (x > a1) a1 = x; }
+  const W = Math.round((a1 - a0 + pad * 2) * sc), out = document.createElement('canvas'); out.width = W; out.height = H0; const q = out.getContext('2d'); q.imageSmoothingQuality = 'high';
+  q.drawImage(cv, a0 - pad, top, a1 - a0 + pad * 2, hh, 0, 0, W, H0);
+  /* 아래 끝은 부드럽게 사라지게(허리에서 잘린 줄이 안 보이게) */ q.globalCompositeOperation = 'destination-out'; const gr = q.createLinearGradient(0, H0 * .8, 0, H0); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,1)'); q.fillStyle = gr; q.fillRect(0, H0 * .8, W, H0 * .2);
+  return out.toDataURL('image/png'); };
 window.READY = 1;
 </script></body></html>
