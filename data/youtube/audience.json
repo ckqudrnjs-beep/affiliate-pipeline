@@ -325,5 +325,30 @@
    "male age55-64": 3.3,
    "male age65-": 1.2
   }
+ },
+ "2026-12-08": {
+  "uncle": {
+   "female age25-34": 9.8,
+   "female age35-44": 7.5,
+   "female age45-54": 4.4,
+   "female age55-64": 5.0,
+   "female age65-": 4.2,
+   "male age25-34": 33.0,
+   "male age35-44": 22.3,
+   "male age45-54": 13.7
+  },
+  "5raksil": {
+   "female age25-34": 2.8,
+   "female age35-44": 12.6,
+   "female age45-54": 6.4,
+   "female age55-64": 1.9,
+   "female age65-": 1.1,
+   "male age18-24": 4.1,
+   "male age25-34": 27.2,
+   "male age35-44": 21.8,
+   "male age45-54": 17.9,
+   "male age55-64": 3.0,
+   "male age65-": 1.1
+  }
  }
 }
