@@ -105,6 +105,12 @@ At skill level 5 you pick a fork (changes the skill's shape); at level 10 you pi
   - Gust 10: Wide Gust (pushes every foe within 1.6 tiles) / Wind Return (+6 wind per strike) · 15: Quick Gust (every 3s) / Strong Gust (1.6× damage, pushes farther)
   - Bolt 10: Forked Lightning (2 more foes, 60% damage) / Flash (struck foes freeze 0.8s) · 15: Quick Bolt (every 2.5s) / Big Bolt (2× damage)
   - Cloud 10: Wide Cloud (2.8-tile bind) / Kind Rain (3% HP per bind) · 15: Long Bind (1.4s) / Thundercloud (a small bolt on every bound foe, joins Bolt weaves)
+#### Growth after Lv 66: Sky Constellation · Wind Awakening · Mastery
+
+- **Sky Constellation** (N key, '✦ Stars' in the Skills window): from Lv 60 you get a star every level; past Lv 66 another star every 5,800 XP, plus one per 10 Wind Tower floors. Five wind streams (Push·Pull·Lift·Bind·Lightning) hold small stars (knockback, toss range, life and other stats, 3 ranks) and big stars that change how you play: Backdraft (a tossed foe drags two neighbors along), Eye of the Eddy (an eddy where weaves burst), High Wind (foes near a toss float up), Bound Wind (stunned foes fly farther), Lightning Tail (weaves throw lightning). Each stream's end star reshapes a class skill: three lines, a lingering whirlwind, a repeat, Lift or Lightning. The center Sky's End Star has no limit (smaller each rank, up to +10% damage). Resetting stars costs level × 30G.
+- **Wind Awakening** (Lv 35·45·55·65): pick one of two per class. A skill leaves a whirlwind, fires in three lines, turns Lightning or Lift, or your spirit joins tosses and weaves. A card shows up when you reach the level (after the fight). Swap later for level × 30G.
+- **Weave Mastery 1-20**: weaves keep growing past rank 5 (rank 20 takes about 2,500 uses). Rank 10 also bursts on a second foe, rank 15 pushes nearby foes and gives 5 wind, rank 20 leaves a small eddy. **Toss Mastery**: titles by total km tossed (Wind Apprentice → Edge Pusher 1km → Cloud Boatman 5km → Sky Boatman 15km → Wind Guide 40km → First Wind 100km), each title +2% toss distance. See it under the weave list in the Skills window.
+
 #### Lv 10 fourth fork: one of a kind per skill
 
 Next to the three wind forks there is a **fourth option (★ this skill only)**. It changes how that skill moves, not its numbers. Many of them push toward the nearest island edge or lift foes, so they set up tosses. Wind forks you already picked (Fierce, Light, Tossing) stay as they were.
