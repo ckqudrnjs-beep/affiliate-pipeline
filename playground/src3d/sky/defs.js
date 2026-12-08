@@ -56,7 +56,7 @@ export const MOBS = {
   fluffking: { meshy: 1, mstyle: 'hop', model: 'fluff', crown: 1, col: 0x4e4460, tip: 0x2e2638, feet: 0x1e1820, eye: 0xff3a2a, scale: 2.4, cell: [240, 260, 120, 236] },
   seed: { model: 'seed', cell: [96, 104, 48, 92] },
   bird: { model: 'bird', cell: [104, 132, 52, 120] },
-  keeper: { model: 'seed', keeper: 1, scale: 1.9, cell: [196, 212, 98, 192] },
+  keeper: { meshy: 1, mstyle: 'hop', model: 'marshkeeper', mdir: 'marshkeeper', mfitH: .85, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(갈대 씨앗 껍질을 멘 두꺼비), 예전 씨앗 껍질 짐승 대신 */
   // 1장 뒷부분(갈대 늪·둥지섬)
   shellsnail: { meshy: 1, mstyle: 'sway', model: 'shellsnail', scale: 1.35, cell: [150, 120, 75, 104] },
   mudfluff: { model: 'fluff', col: 0x6a5034, tip: 0x3e2c1c, feet: 0x2a1e14, eye: 0xffa02a, scale: 1.15, cell: [110, 110, 55, 96] },
