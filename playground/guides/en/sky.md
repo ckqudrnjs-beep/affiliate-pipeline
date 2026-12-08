@@ -258,6 +258,16 @@ After the ending (the Chapter 7 boss), climb it from 「Endless Wind Tower」 at
 
 **Tower-only rewards**: a **Spire Rune** every 5 floors (attack speed +5%, move +4%, Wind on kill +2) and a Famed item with a guaranteed power affix (✦) every 10 floors. Spire rune words: Zenith (weapon, Spire·Sky·Spire, Lv 25: attack speed +20%, damage +25%, Wind on kill +4) and Updraft (armor, Spire·Leaf, Lv 12: move +15%, life +50, resist +10%).
 
+## Sky Run (a single-run challenge)
+
+Pick a class on the title screen and press **Sky Run** to start a fresh run that has nothing to do with your story character. The run saves separately, so your story character stays as it is.
+
+- **Map**: 3 floors with 8 to 10 stops each. Pick your path from the bottom up: circle Fight, diamond Elite, ringed circle Wind Well (heal), square Market, triangle Event, crown Floor Boss.
+- **Fights**: 60 to 90 seconds in a round arena on a wide plain. Foes arrive in waves; when the timer ends the rest come straight for you.
+- **Rewards**: pick one of three: a new skill, skill +2, a fork, a new wind nature, or a relic. Relics change the rules of the run (for example Domino Gale: foes hit by a flying foe fly too; Low Sky: +40% toss distance; Eye of the Storm: foes tossed together add 2 to the chain; Glass Wind: +40% damage dealt, +30% damage taken; Kite String: tossing an elite doubles that chain's score). 15 in all.
+- **Score**: toss several foes in a short window and they count as one burst such as "x3 chain · 412m". Score = total distance x chain multiplier. The end screen shows your total, best toss and best run.
+- If a run feels hard: the floor 2 boss hits hardest. Dodge-roll when a foe leans back with a red warning, and save a heal or a Wind Well for right before the boss.
+
 ## Sky Rank, achievements and Wind Feather wishes
 
 **Sky Rank** (Menu → 🏅 Sky Rank, L on PC): every post-story mode (difficulty tiers, drifting isles, the Tower, Dark Hollows, the weekly Hollow, tossing, daily tasks) on one 30-rung ladder. Your rank is how many rungs you've cleared in a row from the bottom. Once the story quests are done, the to-do list on the right always shows '🏅 Sky Rank N · next goal'.
