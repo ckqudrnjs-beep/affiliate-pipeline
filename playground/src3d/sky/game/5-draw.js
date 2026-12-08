@@ -185,7 +185,7 @@ function draw() {
     lbStack(LB); /* r19: 겹친 흔한 물건 이름표는 한 판에 '+N개'(4zr-ui.js) */ LB.sort((a, b) => b.ty - a.ty); for (let i = 0; i < LB.length; i++) { const a = LB[i]; for (let k = 0; k < 8; k++) { let hit = 0; for (let j = 0; j < i; j++) { const o = LB[j]; if (Math.abs(o.sx - a.sx) < (o.w + a.w) / 2 + 2 && a.ty < o.ty + o.hh + 1 && a.ty + a.hh > o.ty - 1) { a.ty = o.ty - a.hh - 2; hit = 1; } } if (!hit) break; } }
     if (TOSS.hud) LB.length = 0; lootCardHide(LB); /* r29 */ /* r16: 날리기 큰 글씨 동안 바닥 이름표는 아예 안 그림(옅은 글씨 금지) */
     for (const a of LB) if (a.s) LBR.push([a.sx, a.ty + a.hh / 2, a.w / 2 + 2, a.hh + 2]); /* r20: 떠오르는 글씨가 이름표 위·아래에 흐리게 겹치지 않게 칸을 알려 줌 */
-    for (const a of LB) { if (!a.s || !String(a.s).trim()) continue; /* 빈 이름판 안 그림 */ x.font = (a.hi ? '800 11px' : '600 10px') + ' system-ui'; x.fillStyle = 'rgba(20,16,10,.8)'; rr(a.sx - a.w / 2, a.ty, a.w, a.hh, 4); x.fill(); if (a.eq && a.it.r >= 1) { x.strokeStyle = itemColor(a.it); x.lineWidth = a.hi ? 1.6 : 1; x.stroke(); } x.fillStyle = itemColor(a.it); x.fillText(a.s, a.sx, a.ty + a.hh - 3.5); } x.globalAlpha = 1; }
+    for (const a of LB) { if (!a.s || !String(a.s).trim()) continue; /* 빈 이름판 안 그림 */ x.font = (a.hi ? '800 11px' : '600 10px') + ' system-ui'; ui8Plate(a); /* r34: 나무빛 판 + 등급 보석(4zz8-ui.js) */ } x.globalAlpha = 1; }
   lootCards(LBR); /* r20: 이름난 이상 물건 이름 카드(5i-loot.js) */
   // 글씨 정리(12/6 평가 '화면 글씨가 5~6줄 겹침'): 피해 숫자 말고 떠오르는 글씨는 가장 새 것 2개만
   const VT = view(), TYMIN = (Math.max((G.hudBandY || 60) + 8, Math.min(110, lay.ch * .22)) - VT.oy) / VT.Z; /* 12/7 r10: 숫자·글씨가 보스 바·위 메뉴까지 올라가지 않게 · r20: 위 안내 칸(hudBandY) 아래까지, 글자 윗변 기준 */

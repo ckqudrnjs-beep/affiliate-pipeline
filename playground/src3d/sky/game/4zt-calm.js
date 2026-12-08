@@ -18,7 +18,7 @@ const ztLoot = n => `전리품 +${n}`;
 /* 피해 숫자: 모아 두었다가 화면 빛깔 뒤에 그림 */
 function ztNum(s, px, py, sc, c) { ZT.q.push([x.getTransform(), x.font, x.lineWidth, x.strokeStyle, x.lineJoin, x.globalAlpha, s, px, py, sc, c]); if (ZT.q.length > 200) ztFlush(); }
 function ztChip() { const C = ZT.chip; if (!C) return; ZT.chip = null; const [a, s, m] = C; if (TOSS.hud) return; x.save(); x.setTransform(m); x.font = '600 10px system-ui'; x.textAlign = 'center';
-  x.fillStyle = 'rgba(20,16,10,.85)'; rr(a.sx - a.w / 2, a.ty, a.w, a.hh, 4); x.fill(); if (a.eq && a.it.r >= 1) { x.strokeStyle = itemColor(a.it); x.lineWidth = 1; x.stroke(); } x.fillStyle = a.eq ? itemColor(a.it) : '#f0e6d2'; x.fillText(s, a.sx, a.ty + a.hh - 3.5); x.restore(); }
+  ui8Plate(a, s); x.restore(); }
 function ztFlush() { ztChip(); const Q = ZT.q; if (!Q.length) return; ZT.q = []; x.save();
   for (const [m, font, lw, ss, lj, ga, s, px, py, sc, c] of Q) { x.setTransform(m); x.font = font; x.lineWidth = lw; x.strokeStyle = ss; x.lineJoin = lj; x.globalAlpha = ga; x.translate(px, py); x.scale(sc, sc); x.strokeText(s, 0, 0); x.fillStyle = c; x.fillText(s, 0, 0); }
   x.restore(); }

@@ -1023,7 +1023,7 @@ function basicAttack(free) {
   return true;
 }
 function resolveBasic(m) {
-  const P = G.P, C = CLASSES[P.cls], [ax, ay] = P.aim || dirW(P.dir), F = funBasic(P); // 몇 번째 타인지 · 반격(12/6 재미 요소)
+  const P = G.P, C = CLASSES[P.cls], [ax, ay] = P.aim || dirW(P.dir), F = funBasic(P, (m && !m.dead) || mobsIn(o => hyp(o.x - P.x, o.y - P.y) < (C.melee ? C.range + o.r + .6 : 8)).length > 0); // 몇 번째 타인지(가까이 적이 있을 때만) · 반격(12/6 재미 요소)
   if (F.fin) { basicFx(P, ax, ay, m); TOSS_FIN = 1; funFinish(P, ax, ay, m, F.mult); TOSS_FIN = 0; if (P.pw && P.pw.twin) G.areas.push({ k: 'delay', t: -.2, fn: () => { if (!P.dead) { TOSS_FIN = 1; funFinish(P, ax, ay, m, F.mult); TOSS_FIN = 0; } } }); return; }
   if (C.melee) {
     if (!m || m.dead || hyp(m.x - P.x, m.y - P.y) > C.range + m.r + .3) m = mobsIn(o => { const rx = o.x - P.x, ry = o.y - P.y, d = hyp(rx, ry); return d < C.range + o.r + .2 && (rx * ax + ry * ay) / (d || 1) > .45; }).sort((p, q) => hyp(p.x - P.x, p.y - P.y) - hyp(q.x - P.x, q.y - P.y))[0];
@@ -1136,15 +1136,17 @@ function mobUpdate(m, dt) {
   m.dir = w2dir(dx, dy);
   if (m.D.ai === 'charge' && m.cd <= 0 && d > 2.2 && d < 5) { m.charge = .55; m.cvx = dx / d * 6.5; m.cvy = dy / d * 6.5; m.cd = 3.5; m.hitC = 0; mobAtkStart(m); }
   if (m.charge > 0) { m.charge -= dt; chargeTrail(m); move(m, m.cvx * dt, m.cvy * dt); m.an = 'atk'; m.at = .1; m.hitDone = 1; if (!m.hitC && hyp(P.x - m.x, P.y - m.y) < m.r + P.r + .2) { m.hitC = 1; hurtPlayer(rnd(m.dmg[0], m.dmg[1]) * 1.1, m); } if (m.charge <= 0) { m.an = 'idle'; m.at = 0; } return; }
-  if (m.D.ai === 'dive' && m.back > 0) { m.back -= dt; move(m, -dx / d * sp * dt, -dy / d * sp * dt); m.an = 'move'; return; }
+  if (m.D.ai === 'dive' && m.back > 0) { m.back -= dt; if (!m.dvs) m.dvs = Math.random() < .5 ? -1 : 1; /* 12/8 BK '새가 앞뒤로만 움직임': 물러날 때 옆으로 휘어 크게 돌고, 나는 쪽을 봄 */
+    const ux = -dx / d, uy = -dy / d, k = .35 + (1 - m.back / .8) * .9, vx = ux * Math.cos(k) - uy * Math.sin(k) * m.dvs, vy = uy * Math.cos(k) + ux * Math.sin(k) * m.dvs; move(m, vx * sp * 1.1 * dt, vy * sp * 1.1 * dt); m.dir = w2dir(vx, vy); m.an = 'move'; return; }
   if (m.D.big) return bossAI(m, dt, d, dx, dy);
   if (m.D.fk) return foeAI(m, dt, d, dx, dy, sp);
   if (m.D.ai === 'spit') return spitAI(m, dt, d, dx, dy, sp);
   if (m.D.ai === 'spin') return spinAI(m, dt, d, dx, dy, sp);
   if (funMobAI(m, dt, d, dx, dy)) return; // 적마다 특수 동작(도약·휘두르기·부르짖음, 12/6)
   const reach = m.r + P.r + .35;
-  if (d > reach) { move(m, dx / d * sp * dt, dy / d * sp * dt); m.an = 'move'; separate(m); }
-  else if (m.cd <= 0) { m.an = 'atk'; m.at = 0; m.hitDone = 0; m.cd = m.D.atk * rnd(.9, 1.3) * DIFF.cd * (m.cdm || 1); mobAtkStart(m); if (m.D.ai === 'dive') m.back = .8; }
+  if (d > reach) { let vx = dx / d, vy = dy / d; if (m.D.ai === 'dive' && d > reach + .5) { if (!m.dvs) m.dvs = Math.random() < .5 ? -1 : 1; const w = Math.min(.8, (d - reach) * .35); /* 새: 곧장 오지 않고 옆으로 돌며 다가옴 */ vx = dx / d - dy / d * m.dvs * w; vy = dy / d + dx / d * m.dvs * w; const l = hyp(vx, vy); vx /= l; vy /= l; m.dir = w2dir(vx, vy); }
+    move(m, vx * sp * dt, vy * sp * dt); m.an = 'move'; separate(m); }
+  else if (m.cd <= 0) { m.an = 'atk'; m.at = 0; m.hitDone = 0; m.cd = m.D.atk * rnd(.9, 1.3) * DIFF.cd * (m.cdm || 1); mobAtkStart(m); if (m.D.ai === 'dive') { m.back = .8; if (Math.random() < .45) m.dvs = -(m.dvs || 1); } }
   else m.an = 'idle';
 }
 function separate(m) { for (const o of G.mobs) { if (o === m || o.dead) continue; const dx = m.x - o.x, dy = m.y - o.y, d = hyp(dx, dy), rr = m.r + o.r; if (d < rr && d > 0) { move(m, dx / d * (rr - d) * .3, dy / d * (rr - d) * .3); } } }
@@ -2357,7 +2359,7 @@ function upChipTick() { chipHide(); if (!G || !G.upIt || PANEL || G.ci) return; 
   if (G.t - G.upT > 40 || !P.inv.includes(it) || gearUp(P, it) !== 1) { G.upIt = null; return; }
   if (G.t - (G.fightT || -9) < 2) return; G.upIt = null;
   const old = document.querySelector('.sk-upchip'); if (old) old.remove();
-  const b = document.createElement('button'); b.className = 'sk-upchip'; const gg = gearGain(P, it, 2); b.textContent = '▲ 더 좋은 ' + itemName(it) + (gg ? ' (' + gg + ')' : '') + ' · 바로 끼기'; /* r22: 알약에도 같은 비교 숫자 · r24: PC 화면 글씨가 커지면(hudS) 알약도 그만큼 위로 — 1920에서 직업 이름표를 덮었음 */
+  const b = document.createElement('button'); b.className = 'sk-upchip'; const gg = gearGain(P, it, 2); { const t = (tg, v) => { const e = document.createElement(tg); e.textContent = v; return e; }; b.append(t('b', '▲'), t('span', '더 좋은 ' + itemName(it)), ...(gg ? [t('em', gg)] : []), t('i', '바로 끼기')); } /* r34: 나무 판 알약(4zz8-ui.js CSS) — 글씨는 그대로 */ /* r22: 알약에도 같은 비교 숫자 · r24: PC 화면 글씨가 커지면(hudS) 알약도 그만큼 위로 — 1920에서 직업 이름표를 덮었음 */
   b.style.cssText = 'position:absolute;left:50%;transform:translateX(-50%);bottom:' + Math.round(Math.max(150, 150 * hudS(innerWidth, innerHeight) / 1.25)) + 'px;z-index:5;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;border-radius:999px;padding:9px 16px;background:#8fe39a;color:#123a1a;font:800 13px system-ui;box-shadow:0 3px 0 #3f9a4c;cursor:pointer;animation:skPop .35s ease-out';
   b.onclick = e => { e.stopPropagation(); b.remove(); const i = P.inv.indexOf(it); if (i < 0) return; const why = wearWhy(P, it); if (why) { say(why, '#ff9a8a', 1); return; }
     const s = slotFor(P, it), was = P.eq[s]; equip(single(i)); if (P.eq[s] === it) { delete it.nw; sfx('pick'); say(itemName(it) + ' 꼈어요' + (was ? ' · 쓰던 것은 가방에' : ''), '#8fe39a', 1); save(); } };
@@ -2684,9 +2686,9 @@ function funExec(m) { if (!m || m.dead || m.hp <= 0 || m.D.big || m.D.mini || m.
   G.txt.push({ x: m.x, y: m.y, z: 1.8, t: 0, s: '마무리!', c: '#ff6a5a', big: 1, pop: 1 }); G.hitstop = Math.max(G.hitstop, .1); G.flash = Math.max(G.flash, .08);
   G.fx.push({ k: 'slash', x: m.x - .6, y: m.y - .6, dx: .7, dy: .7, len: 1.4, t: 0, life: .25, s: 0, c: '#ff6a5a' }); hitMob(m, m.hp, true, { kb: 3 }); if (P.fb && P.fb.k === 'life') P.hp = Math.min(P.mhp, P.hp + P.mhp * .02); }
 // 기본 공격 한 번(4-play resolveBasic에서 부름): 몇 번째 타인지 세고, 셋째는 마무리
-function funBasic(P) { const now = G.t; if (now - (P.lastAtk || -9) > 1.2) P.combo = 0; P.lastAtk = now; P.combo = (P.combo || 0) + 1;
+function funBasic(P, near) { const now = G.t; if (now - (P.lastAtk || -9) > 1.2 || !near) P.combo = 0; P.lastAtk = now; if (near) P.combo = (P.combo || 0) + 1; /* 12/8 BK '허공에 쳐도 3연타': 닿을 적이 없으면 세지 않음 */
   let mult = 1; if (P.ctrT > now) { P.ctrT = 0; mult = 1.8; G.txt.push({ x: P.x, y: P.y, z: 2.6, t: 0, s: '반격!', c: '#9fe4ff', big: 1, pop: 1 }); G.flash = Math.max(G.flash, .06); }
-  return { fin: P.combo % 3 === 0, mult }; }
+  return { fin: P.combo > 0 && P.combo % 3 === 0, mult }; }
 // ③ 구르고 반격: 구른 뒤 0.8초 안 첫 공격은 1.8배
 function funDodge(P) { P.ctrT = G.t + .8; }
 // ④ 연속 처치 ⑤ 싹쓸이 ⑩ 금빛 주머니 보상
@@ -5769,7 +5771,7 @@ const ztLoot = n => `전리품 +${n}`;
 /* 피해 숫자: 모아 두었다가 화면 빛깔 뒤에 그림 */
 function ztNum(s, px, py, sc, c) { ZT.q.push([x.getTransform(), x.font, x.lineWidth, x.strokeStyle, x.lineJoin, x.globalAlpha, s, px, py, sc, c]); if (ZT.q.length > 200) ztFlush(); }
 function ztChip() { const C = ZT.chip; if (!C) return; ZT.chip = null; const [a, s, m] = C; if (TOSS.hud) return; x.save(); x.setTransform(m); x.font = '600 10px system-ui'; x.textAlign = 'center';
-  x.fillStyle = 'rgba(20,16,10,.85)'; rr(a.sx - a.w / 2, a.ty, a.w, a.hh, 4); x.fill(); if (a.eq && a.it.r >= 1) { x.strokeStyle = itemColor(a.it); x.lineWidth = 1; x.stroke(); } x.fillStyle = a.eq ? itemColor(a.it) : '#f0e6d2'; x.fillText(s, a.sx, a.ty + a.hh - 3.5); x.restore(); }
+  ui8Plate(a, s); x.restore(); }
 function ztFlush() { ztChip(); const Q = ZT.q; if (!Q.length) return; ZT.q = []; x.save();
   for (const [m, font, lw, ss, lj, ga, s, px, py, sc, c] of Q) { x.setTransform(m); x.font = font; x.lineWidth = lw; x.strokeStyle = ss; x.lineJoin = lj; x.globalAlpha = ga; x.translate(px, py); x.scale(sc, sc); x.strokeText(s, 0, 0); x.fillStyle = c; x.fillText(s, 0, 0); }
   x.restore(); }
@@ -6662,6 +6664,49 @@ function r31Card(d) { if (d.r31c || !d.cardS) return false; d.r31c = 1; const U 
 /* ---- 5) 사진 모드: 보스 등장 카드(이름·한 줄 설명이 화면 가운데를 덮음)는 안 띄움 — 싸움 장면을 가렸음. 보통 놀이는 그대로 ---- */
 { const f = cutIn; cutIn = function (o) { if (typeof SHOT !== 'undefined' && SHOT && o && o.who === 'bi') return; return f.apply(this, arguments); }; }
 
+/* r34 (BK 12/8 '창 표시·상태 창·바닥 아이템 글자가 부자연스럽다'): 화면 글씨·이름표·알약을 게임 그림체 한 벌로.
+   1) 글꼴: 웹 기본 글꼴(system-ui) → 둥근 게임 글꼴 주아(Jua, SIL OFL, /fonts/sky-jua.woff2 — 게임 글자만 남긴 작은 판).
+      캔버스 글씨는 font 값의 system-ui 앞에 끼워 넣고, 창(DOM)은 CSS로. 한 굵기뿐이라 굵기 범위를 100~900으로 적어 가짜 굵게(번짐)를 막음.
+   2) 바닥 이름표·'전리품 +N' 알약: 검은 상자 → 창과 같은 짙은 나무빛 판 + 등급 빛 얇은 테 + 왼쪽 등급 보석, 글씨에 얇은 그림자.
+   3) '▲ 더 좋은 … · 바로 끼기' 알약: 민트색 웹 단추 → 나무 판 + 금빛 테, ▲는 초록, '바로 끼기'는 금빛 작은 패.
+   4) 캐릭터 창 '지금 수치': 한 덩어리 글 → 이름 | 값 두 칸 줄. */
+const UI8 = { font: '"SkyJua",', ok: 0, fc: new Map() };
+(() => { if (typeof document === 'undefined') return;
+  const st = document.createElement('style');
+  st.textContent = '@font-face{font-family:"SkyJua";src:url(/fonts/sky-jua.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}'
+    + '.sk-ov,.sk-ov *{font-family:"SkyJua",system-ui,-apple-system,"Noto Sans KR",sans-serif!important;font-synthesis:none}'
+    + '.sk-ov{letter-spacing:.01em}'
+    /* 바로 끼기 알약 */
+    + '.sk-upchip{background:linear-gradient(#4a3826,#2c2016)!important;color:#f3e6cc!important;border:1.5px solid #c9a05a!important;box-shadow:0 2px 0 rgba(0,0,0,.45),inset 0 1px 0 rgba(255,236,200,.18)!important;padding:7px 8px 7px 14px!important;font-size:14px!important;font-weight:400!important;display:flex!important;align-items:center;gap:8px}'
+    + '.sk-upchip b{color:#8fe39a;font-weight:400}.sk-upchip em{font-style:normal;color:#ffd98a}.sk-upchip i{font-style:normal;background:linear-gradient(#e9c06a,#b88a3a);color:#2c2016;border-radius:999px;padding:3px 10px;font-size:12.5px}'
+    + '.sk-upchip:hover{filter:brightness(1.08)}'
+    /* 지금 수치 표 */
+    + '.sk-st8{display:grid;grid-template-columns:1fr 1fr;gap:1px 14px}.sk-st8 div{display:flex;justify-content:space-between;gap:6px;padding:1px 0;line-height:1.35;border-bottom:1px dashed rgba(200,176,136,.28)}'
+    + '.sk-st8 span{opacity:.72}.sk-st8 b{font-weight:400;text-align:right}.sk-st8 .w{grid-column:1/3}';
+  document.head.appendChild(st);
+  try { document.fonts.load('16px "SkyJua"', '\uAC00\uB098 ABC 123').then(() => { UI8.ok = 1; }, () => {}); } catch (e) {}
+  /* 캔버스 font: system-ui 앞에 주아를 끼움(한 번 바꾼 값은 기억) */
+  const P = CanvasRenderingContext2D.prototype, D = Object.getOwnPropertyDescriptor(P, 'font');
+  if (D && D.set) Object.defineProperty(P, 'font', { configurable: true, get: D.get, set(v) { let w = UI8.fc.get(v); if (w === undefined) { w = typeof v === 'string' && v.includes('system-ui') && !v.includes('SkyJua') ? v.replace(/system-ui/, UI8.font + 'system-ui') : v; if (UI8.fc.size < 600) UI8.fc.set(v, w); } D.set.call(this, w); } });
+})();
+/* 등급 보석(작은 마름모) */
+function ui8Gem(cx, cy, r, c) { x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r * .8, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r * .8, cy); x.closePath(); x.fillStyle = c; x.fill(); x.strokeStyle = 'rgba(255,248,230,.55)'; x.lineWidth = .7; x.stroke(); }
+/* 바닥 이름표 한 장: a = { sx, ty, w, hh, s, it, eq, hi }, txt = 쓸 글씨(없으면 a.s) */
+function ui8Plate(a, txt) { const s = txt != null ? txt : a.s, it = a.it, rar = a.eq && it && it.r >= 1, col = it ? itemColor(it) : '#f0e6d2', gem = a.eq && it && it.r >= 2, gw = gem ? 9 : 0, w = a.w + gw, X = a.sx - w / 2, Y = a.ty, h = a.hh;
+  x.save(); x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowOffsetY = 1.5; x.shadowBlur = 2;
+  const g = x.createLinearGradient(0, Y, 0, Y + h); g.addColorStop(0, 'rgba(70,54,36,.9)'); g.addColorStop(1, 'rgba(34,25,16,.92)'); x.fillStyle = g; rr(X, Y, w, h, h * .38); x.fill(); x.restore();
+  x.strokeStyle = rar ? col : 'rgba(230,205,160,.38)'; x.lineWidth = a.hi ? 1.4 : 1; rr(X + .5, Y + .5, w - 1, h - 1, h * .36); x.stroke();
+  x.strokeStyle = 'rgba(255,238,205,.14)'; x.lineWidth = 1; x.beginPath(); x.moveTo(X + h * .4, Y + 1.5); x.lineTo(X + w - h * .4, Y + 1.5); x.stroke();
+  if (gem) ui8Gem(X + 7, Y + h / 2, 3.6, col);
+  x.textAlign = 'center'; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillText(s, a.sx + gw / 2, Y + h - 3.5 + .8); x.fillStyle = rar ? col : '#efe4cf'; x.fillText(s, a.sx + gw / 2, Y + h - 3.5); }
+/* 캐릭터 창 '지금 수치' → 두 칸 표 */
+function ui8Stats() { if (typeof PANEL === 'undefined' || PANEL !== 'char' || !panel) return; for (const h4 of panel.querySelectorAll('h4')) { const c = h4.nextElementSibling; if (!c || !c.classList.contains('sk-card') || c.dataset.u8 || !/<br>/.test(c.innerHTML)) continue;
+  const segs = c.innerHTML.split(/<br\s*\/?>/).flatMap(l => l.split(' · ')).map(t => t.trim()).filter(Boolean); if (segs.length < 5) continue;
+  const row = t => { let m = t.match(/^([^:：]{1,14})[:：]\s*(.+)$/); if (m) return `<div class="w"><span>${m[1]}</span><b>${m[2]}</b></div>`; /* '피해: 작은 적 …' 처럼 쌍점 있으면 한 줄 넓게 */
+    m = t.match(/^([^\d+\-~]*?)\s*((?:초당|per sec\S*)?\s*[+\-]?\d.*)$/i); return m && m[1] ? `<div${t.length > 30 ? ' class="w"' : ''}><span>${m[1]}</span><b>${m[2]}</b></div>` : `<div class="w"><span>${t}</span></div>`; };
+  c.dataset.u8 = 1; c.innerHTML = '<div class="sk-st8">' + segs.map(row).join('') + '</div>'; } }
+{ const f = render; render = function () { const r = f.apply(this, arguments); try { ui8Stats(); } catch (e) {} return r; }; }
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];
@@ -6849,7 +6894,7 @@ function draw() {
     lbStack(LB); /* r19: 겹친 흔한 물건 이름표는 한 판에 '+N개'(4zr-ui.js) */ LB.sort((a, b) => b.ty - a.ty); for (let i = 0; i < LB.length; i++) { const a = LB[i]; for (let k = 0; k < 8; k++) { let hit = 0; for (let j = 0; j < i; j++) { const o = LB[j]; if (Math.abs(o.sx - a.sx) < (o.w + a.w) / 2 + 2 && a.ty < o.ty + o.hh + 1 && a.ty + a.hh > o.ty - 1) { a.ty = o.ty - a.hh - 2; hit = 1; } } if (!hit) break; } }
     if (TOSS.hud) LB.length = 0; lootCardHide(LB); /* r29 */ /* r16: 날리기 큰 글씨 동안 바닥 이름표는 아예 안 그림(옅은 글씨 금지) */
     for (const a of LB) if (a.s) LBR.push([a.sx, a.ty + a.hh / 2, a.w / 2 + 2, a.hh + 2]); /* r20: 떠오르는 글씨가 이름표 위·아래에 흐리게 겹치지 않게 칸을 알려 줌 */
-    for (const a of LB) { if (!a.s || !String(a.s).trim()) continue; /* 빈 이름판 안 그림 */ x.font = (a.hi ? '800 11px' : '600 10px') + ' system-ui'; x.fillStyle = 'rgba(20,16,10,.8)'; rr(a.sx - a.w / 2, a.ty, a.w, a.hh, 4); x.fill(); if (a.eq && a.it.r >= 1) { x.strokeStyle = itemColor(a.it); x.lineWidth = a.hi ? 1.6 : 1; x.stroke(); } x.fillStyle = itemColor(a.it); x.fillText(a.s, a.sx, a.ty + a.hh - 3.5); } x.globalAlpha = 1; }
+    for (const a of LB) { if (!a.s || !String(a.s).trim()) continue; /* 빈 이름판 안 그림 */ x.font = (a.hi ? '800 11px' : '600 10px') + ' system-ui'; ui8Plate(a); /* r34: 나무빛 판 + 등급 보석(4zz8-ui.js) */ } x.globalAlpha = 1; }
   lootCards(LBR); /* r20: 이름난 이상 물건 이름 카드(5i-loot.js) */
   // 글씨 정리(12/6 평가 '화면 글씨가 5~6줄 겹침'): 피해 숫자 말고 떠오르는 글씨는 가장 새 것 2개만
   const VT = view(), TYMIN = (Math.max((G.hudBandY || 60) + 8, Math.min(110, lay.ch * .22)) - VT.oy) / VT.Z; /* 12/7 r10: 숫자·글씨가 보스 바·위 메뉴까지 올라가지 않게 · r20: 위 안내 칸(hudBandY) 아래까지, 글자 윗변 기준 */
