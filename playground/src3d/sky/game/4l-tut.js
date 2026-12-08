@@ -8,6 +8,7 @@ const TUT = [ // 순서 (2026-12-06): 이동 → 촌장 의뢰 → 싸움 → �
 function tutTick() {
   const P = G.P; if (P.flags.tut >= 9 || G.Wd.ch !== 1) return;
   if (P.flags.tut == null) { if (P.lv > 1 || P.kills > 0) { P.flags.tut = 9; return; } P.flags.tut = 0; G.tut0 = [P.x, P.y]; }
+  if (P.lv >= 4) { P.flags.tut = 9; return; } /* r30 '바닥에 흐린 안내 글씨': 레벨이 오른 캐릭터(시험 build 포함)에 첫 판 안내가 남아 있었음 */
   if (!G.tut0) G.tut0 = [P.x, P.y];
   const st = P.flags.tut;
   const done = st === 0 ? hyp(P.x - G.tut0[0], P.y - G.tut0[1]) > 2.5
@@ -21,7 +22,7 @@ function tutDraw(cw, ch) {
   const P = G.P; if (!P || P.flags.tut == null || P.flags.tut >= 9 || PANEL || G.Wd.ch !== 1) return;
   if (G.t - (G.fightT || -9) < 1.5 && P.flags.tut !== 2) return; // 싸우는 동안은 싸움터를 가리지 않게
   const T = TUT[P.flags.tut]; if (!T) return; G.tutT = (G.tutT || 0) + 1 / 60;
-  const s = TOUCH.on ? T.s : T.pc, k = Math.min(1, G.tutT * 4), bob = Math.sin(G.t * 4) * 3;
+  const s = TOUCH.on ? T.s : T.pc, k = 1 /* r30: 흐리게 떠오르던 안내(프레임으로 센 0.25초가 느린 기기에서 길어져 '유령 글씨') → 처음부터 또렷하게 */, bob = Math.sin(G.t * 4) * 3;
   x.save(); x.globalAlpha = k; x.font = '800 15px system-ui'; x.textAlign = 'center';
   const w = x.measureText(s).width + 64, X = cw / 2, Y = ch * .8 + (1 - k) * 20; // 화면 가운데가 아니라 아래쪽(조이스틱과 버튼 사이)
   x.fillStyle = 'rgba(30,24,18,.66)'; rr(X - w / 2, Y - 18, w, 34, 17); x.fill(); x.strokeStyle = '#ffd166'; x.lineWidth = 2; x.stroke();
