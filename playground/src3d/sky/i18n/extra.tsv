@@ -1613,3 +1613,180 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 날개(40레벨~)에 물을 들여요 · 겉모습만	Dyes your wings (Lv 40+) · looks only
 아직 없어요	None yet
 보기	View
+🌀 ⟨0⟩ 숙련 ⟨1⟩ · ⟨2⟩⟨3⟩	🌀 ⟨0⟩ Mastery ⟨1⟩ · ⟨2⟩⟨3⟩
+ · 새 모양: ⟨0⟩	 · new shape: ⟨0⟩
+🌀 ⟨0⟩ ⟨1⟩단계	🌀 ⟨0⟩ rank ⟨1⟩
+<div style="opacity:⟨0⟩;margin:2px 0"><b style="color:⟨1⟩">⟨2⟩</b> <span style="color:#a98">⟨3⟩→⟨4⟩</span> · 숙련 ⟨5⟩ <span style="color:#e8d8a8">⟨6⟩</span>⟨7⟩<div style="height:4px;border-radius:2px;background:rgba(0,0,0,.35);margin:1px 0 1px"><div style="height:4px;border-radius:2px;width:⟨8⟩%;background:⟨9⟩"></div></div>⟨10⟩</div>	<div style="opacity:⟨0⟩;margin:2px 0"><b style="color:⟨1⟩">⟨2⟩</b> <span style="color:#a98">⟨3⟩→⟨4⟩</span> · Mastery ⟨5⟩ <span style="color:#e8d8a8">⟨6⟩</span>⟨7⟩<div style="height:4px;border-radius:2px;background:rgba(0,0,0,.35);margin:1px 0 1px"><div style="height:4px;border-radius:2px;width:⟨8⟩%;background:⟨9⟩"></div></div>⟨10⟩</div>
+<div style="font-size:10.5px;color:#c8b8a0">⟨0⟩단계: ⟨1⟩</div>	<div style="font-size:10.5px;color:#c8b8a0">Rank ⟨0⟩: ⟨1⟩</div>
+<div class="sk-card" style="margin-top:6px"><b>🌀 바람 엮기</b>⟨0⟩<div style="margin:4px 0;font-size:12px">⟨1⟩</div><div style="font-size:12px">⟨2⟩</div>⟨3⟩</div>	<div class="sk-card" style="margin-top:6px"><b>🌀 Wind Weave</b>⟨0⟩<div style="margin:4px 0;font-size:12px">⟨1⟩</div><div style="font-size:12px">⟨2⟩</div>⟨3⟩</div>
+<div style="font-size:12px;margin-top:4px;border-top:1px solid rgba(255,220,150,.18);padding-top:3px"><b style="color:#9fe4ff">☁ 날리기 숙련</b> 「⟨0⟩」 · ⟨1⟩/⟨2⟩km · 날리기 거리 +⟨3⟩%<div style="height:4px;border-radius:2px;background:rgba(0,0,0,.35);margin-top:2px"><div style="height:4px;border-radius:2px;width:⟨4⟩%;background:#9fe4ff"></div></div></div>	<div style="font-size:12px;margin-top:4px;border-top:1px solid rgba(255,220,150,.18);padding-top:3px"><b style="color:#9fe4ff">☁ Toss Mastery</b> 「⟨0⟩」 · ⟨1⟩/⟨2⟩km · toss distance +⟨3⟩%<div style="height:4px;border-radius:2px;background:rgba(0,0,0,.35);margin-top:2px"><div style="height:4px;border-radius:2px;width:⟨4⟩%;background:#9fe4ff"></div></div></div>
+밀기 별줄기	Push Stream
+끌기 별줄기	Pull Stream
+띄우기 별줄기	Lift Stream
+묶기 별줄기	Bind Stream
+번개 별줄기	Lightning Stream
+되밀이 바람	Backdraft
+날린 적이 떠날 때 둘레 적 둘을 같은 쪽으로 끌고 가요. 섬 끝이면 함께 떨어져요.	A tossed foe drags two nearby foes the same way. Near the edge, they fall with it.
+소용돌이 눈	Eye of the Eddy
+바람 엮기가 터진 자리에 작은 소용돌이가 1.5초 남아 둘레 적을 빨아들여요.	Where a Wind Weave bursts, a small eddy lingers 1.5s and sucks in nearby foes.
+높바람	High Wind
+날린 적이 떠난 자리에서 바람이 솟아 둘레 적을 1초 띄워요. 뜬 적은 살짝만 밀어도 날아가요.	Wind rises where a foe was tossed, lifting nearby foes for 1s. Lifted foes fly off with a light push.
+매인 바람	Bound Wind
+기절하거나 느려진 적은 섬 끝에서 더 멀리서도 날아가고, 날리기 거리 +50%.	Stunned or slowed foes can be tossed from farther away, and fly +50% farther.
+번개 꼬리	Lightning Tail
+바람 엮기가 터질 때 번개가 둘레 적 둘에게 튀어요.	When a Wind Weave bursts, lightning jumps to two nearby foes.
+세 갈래 바람	Threefold Wind
+소용돌이 자국	Eddy Mark
+솟는 바람	Rising Wind
+메아리 매듭	Echo Knot
+번개 옷	Lightning Cloak
+기술 모양	Skill shape
+바람 성질	Wind trait
+날리기	Toss
+바람 정령	Wind Spirit
+바람 엮기	Wind Weave
+벼랑 엮기	Cliff Weave
+바람 엮기가 터진 적이 가장 가까운 섬 끝 쪽으로 세게 밀려나요. 끝이 가까우면 그대로 날아가요.	A foe hit by a Wind Weave is shoved hard toward the nearest edge. Close to the edge, it flies right off.
+날리는 정령	Tossing Spirit
+적을 섬 밖으로 날릴 때마다 바람 정령이 곧바로 한 번 치고, 바람이 6 차요.	Each time you toss a foe off the island, your Wind Spirit strikes at once and you regain 6 wind.
+엮는 정령	Weaving Spirit
+바람 엮기가 터지면 정령이 옆 적에게 날아가 같은 엮기를 한 번 더 터뜨려요(50%).	When a Wind Weave bursts, your spirit flies to a nearby foe and bursts the same weave again (50%).
+쌍둥이 정령	Twin Spirit
+바람 정령이 칠 때마다 0.3초 뒤 한 번 더 쳐요.	Your Wind Spirit strikes again 0.3s after every strike.
+휘감는 쓸기	Winding Sweep
+휘둘러 쓸기 자리에 회오리가 2초 남아 둘레 적을 빨아들이며 계속 베어요.	Sweep leaves a whirlwind for 2s that sucks in nearby foes and keeps cutting.
+번개 창끝	Lightning Spearpoint
+꿰뚫기가 번개 성질이 돼요. 맞은 적에게서 번개가 옆 적으로 튀고, 번개 엮기가 새로 열려요.	Pierce becomes Lightning. Bolts jump from hit foes to their neighbors, opening new Lightning weaves.
+두 번 밀치기	Double Bash
+방패 밀치기가 0.45초 뒤 한 번 더 나가요(45%).	Shield Bash strikes again 0.45s later (45%).
+세 갈래 벼락 창	Triple Thunder Spear
+벼락 창이 세 갈래로 날아가요(곁 두 갈래는 45%).	Thunder Spear flies in three lines (side lines 45%).
+솟는 장벽	Rising Rampart
+바람 장벽이 띄우기 성질이 돼요. 벽에 닿은 적이 하늘로 떠서 살짝만 밀어도 멀리 날아가요.	Wind Rampart becomes Lift. Foes touching it float up and fly far with a light push.
+번개 돌풍	Lightning Gust
+돌풍이 번개 성질이 돼요. 맞은 적에게서 번개가 옆 적으로 튀고, 번개 엮기가 새로 열려요.	Gust becomes Lightning. Bolts jump from hit foes to their neighbors, opening new Lightning weaves.
+되감는 회오리	Rewinding Whirlwind
+회오리가 0.45초 뒤 하나 더 일어나요(45%).	A Whirlwind spawns one more 0.45s later (45%).
+세 갈래 회오리	Triple Whirlwind
+회오리가 세 갈래로 퍼져 나가요(곁 두 갈래는 45%).	Whirlwind fans out in three directions (side ones 45%).
+구름 자리 회오리	Cloudfall Whirl
+구름 타기로 내려앉은 곳 둘레에 회오리가 2초 남아 적을 빨아들여요.	Where Cloud Ride lands, a whirlwind lingers 2s and sucks foes in.
+솟구치는 구슬	Soaring Orbs
+번개 구슬이 띄우기 성질이 돼요. 구슬에 닿은 적이 하늘로 떠올라요.	Ball Lightning becomes Lift. Foes it touches float up into the sky.
+칼바람 자국	Bladewind Mark
+바람 가르기를 쓰면 가까운 적 무리에 회오리가 2초 남아 적을 빨아들이며 베어요.	Wind Cutter leaves a 2s whirlwind on the nearest pack that sucks foes in and cuts them.
+띄워 베기	Lifting Cuts
+연속 베기가 띄우기 성질이 돼요. 벤 적이 잠깐 떠올라 살짝만 밀어도 멀리 날아가요.	Rapid Slash becomes Lift. Cut foes float briefly and fly far with a light push.
+세 갈래 올려 베기	Triple Rising Slash
+올려 베기가 세 쪽을 함께 베어 올려요(곁 두 쪽은 45%).	Rising Slash slashes up three ways at once (sides 45%).
+두 번 돌기	Double Spin
+칼바람 돌기가 0.45초 뒤 한 번 더 돌아요(45%).	Blade Wind Spin spins once more 0.45s later (45%).
+번개 걷어차기	Lightning Kick
+벼랑 차기가 번개 성질이 돼요. 걷어찬 적에게서 번개가 옆 적으로 튀어요.	Edge Kick becomes Lightning. Bolts jump from the kicked foe to its neighbors.
+회오리 덫	Whirl Trap
+덫을 놓으면 가까운 적 무리에 회오리가 2초 일어 적을 빨아들여요.	Setting a trap whips up a 2s whirlwind on the nearest pack that sucks foes in.
+띄우는 화살	Lifting Arrow
+꿰뚫는 화살이 띄우기 성질이 돼요. 맞은 적이 잠깐 떠올라 살짝만 밀어도 멀리 날아가요.	Piercing Arrow becomes Lift. Hit foes float briefly and fly far with a light push.
+세 갈래 갈고리	Triple Grapple
+갈고리 화살이 세 갈래로 날아가 세 적을 함께 끌어와요(곁 두 발은 45%).	Grapple Bolt flies three ways and drags three foes in (side shots 45%).
+번개 구르기	Lightning Roll
+물러나 쏘기가 번개 성질이 돼요. 화살 맞은 적에게서 번개가 옆 적으로 튀어요.	Roll Shot becomes Lightning. Bolts jump from the hit foe to its neighbors.
+회오리 종	Whirl Bell
+큰 종을 내리친 자리에 회오리가 2초 남아 적을 빨아들이며 울려요.	Great Bell Strike leaves a 2s whirlwind that sucks foes in and rings.
+번개 파동	Lightning Wave
+울림 파동이 번개 성질이 돼요. 맞은 적에게서 번개가 옆 적으로 튀고, 번개 엮기가 새로 열려요.	Toll Wave becomes Lightning. Bolts jump from hit foes to their neighbors, opening new Lightning weaves.
+겹치는 종소리	Overlapping Peal
+큰 종 내리치기가 0.45초 뒤 한 번 더 울려요(45%).	Great Bell Strike rings again 0.45s later (45%).
+세 갈래 당김 종	Triple Pulling Bell
+당김 종이 세 곳에서 함께 울려 적을 세 무리로 빨아들여요(곁 둘은 45%).	Pulling Bell rings in three places, sucking foes into three clumps (sides 45%).
+띄우는 메아리	Lifting Echo
+메아리 분신의 울림이 띄우기 성질이 돼요. 울림에 맞은 적이 떠올라요.	The Echo Clone's ring becomes Lift. Foes it hits float up.
+하늘 엮음	Sky Weaver
+바람결 솜씨	Windgrain Hand
+능숙한 엮기	Skilled Weave
+익은 엮기	Practiced Weave
+서툰 엮기	Clumsy Weave
+둘째 적에게도 터져요(50%)	also bursts on a second foe (50%)
+터진 자리 둘레 적을 밀어내고 바람 5	pushes nearby foes away, +5 wind
+터진 자리에 작은 소용돌이가 남아요	leaves a small eddy behind
+바람 견습	Wind Apprentice
+섬 끝 밀이	Edge Pusher
+구름 뱃사공	Cloud Boatman
+하늘 뱃사공	Sky Boatman
+바람 길잡이	Wind Guide
+하늘 끝 별	Sky's End Star
+「⟨0⟩」 기술이 세 갈래로 나가요(곁 두 갈래는 45%).	“⟨0⟩” skill goes out in three lines (side lines 45%).
+「⟨0⟩」 기술을 쓰면 가까운 적 무리에 회오리가 2초 남아 적을 빨아들여요.	“⟨0⟩” skill leaves a 2s whirlwind on the nearest pack that sucks foes in.
+「⟨0⟩」 기술이 0.45초 뒤 한 번 더 나가요(45%).	“⟨0⟩” skill fires once more 0.45s later (45%).
+「⟨0⟩」 기술이 띄우기 성질이 돼요. 맞은 적이 잠깐 떠올라요.	“⟨0⟩” skill becomes Lift. Hit foes float up briefly.
+「⟨0⟩」 기술이 번개 성질이 돼요. 맞은 적에게서 번개가 옆 적으로 튀어요.	“⟨0⟩” skill becomes Lightning. Bolts jump from hit foes to their neighbors.
+⟨0⟩부터 별이 생겨요	Stars start at ⟨0⟩
+별이 모자라요	Not enough stars
+앞 별을 먼저 찍어요	Take the star before it first
+날리기 숙련: ⟨0⟩	Toss Mastery: ⟨0⟩
+☁ 날린 거리 ⟨0⟩km · 칭호 「⟨1⟩」 · 날리기 거리 +⟨2⟩%	☁ Tossed ⟨0⟩km · title “⟨1⟩” · toss distance +⟨2⟩%
+✦ 별 +⟨0⟩	✦ Star +⟨0⟩
+✦ 하늘 별자리가 열렸어요! 별을 찍어 보세요 (기술 창 · N)	✦ Sky Constellation unlocked! Spend your stars (Skills window · N)
+바람 깨침	Wind Awakening
+⟨0⟩ · 기술 하나가 새 모양을 얻어요	⟨0⟩ · a skill takes a new shape
+🌬 바람 깨침 · ⟨0⟩	🌬 Wind Awakening · ⟨0⟩
+✦ 별 ⟨0⟩	✦ Stars ⟨0⟩
+바람 깨침 — 기술 하나가 새 모양	Wind Awakening — a skill takes a new shape
+바람 깨침 둘째	Second Wind Awakening
+바람 깨침 셋째	Third Wind Awakening
+하늘 별자리 — 레벨마다 별 하나	Sky Constellation — a star every level
+바람 깨침 넷째	Fourth Wind Awakening
+<p class="gw-jr">✦ ⟨0⟩ · 별 ⟨1⟩개 찍음 · ☁ ⟨2⟩ <button class="sk-b" data-gw="star">✦ 별자리</button></p>	<p class="gw-jr">✦ ⟨0⟩ · ⟨1⟩ stars spent · ☁ ⟨2⟩ <button class="sk-b" data-gw="star">✦ Constellation</button></p>
+남은 별 <b>⟨0⟩</b>	<b>⟨0⟩</b> stars left
+다음 별: ⟨0⟩	Next star: ⟨0⟩
+다음 별까지 경험치 ⟨0⟩	Next star in ⟨0⟩ XP
+피해 +⟨0⟩% · 생명력 +⟨1⟩ → 다음: 피해 +⟨2⟩% · 생명력 +⟨3⟩<div class="gw-sm">끝없이 찍을 수 있어요. 갈수록 조금씩 오르고 피해 +10%에 다가가요.</div>	Damage +⟨0⟩% · Life +⟨1⟩ → next: Damage +⟨2⟩% · Life +⟨3⟩<div class="gw-sm">No limit. Each rank gives a bit less, approaching +10% damage.</div>
+⟨0⟩⟨1⟩ <span class="gw-sm">(단계마다 ⟨2⟩)</span>	⟨0⟩⟨1⟩ <span class="gw-sm">(per rank ⟨2⟩)</span>
+별 ⟨0⟩개로 찍기	Spend ⟨0⟩ star(s)
+가운데	Center
+🌬 ⟨0⟩ 바람 깨침을 아직 안 골랐어요 <button class="sk-b p" data-gw="awk">고르러 가기</button>	🌬 ⟨0⟩ Wind Awakening not picked yet <button class="sk-b p" data-gw="awk">Go pick</button>
+⟨0⟩부터 레벨마다 별 하나 · 지금 ⟨1⟩	From ⟨0⟩, a star every level · now ⟨1⟩
+남은 별 <b style="color:#fff3a0">⟨0⟩</b>개⟨1⟩	<b style="color:#fff3a0">⟨0⟩</b> stars left⟨1⟩
+ · 다음 추천: <b>⟨0⟩</b>	 · next pick: <b>⟨0⟩</b>
+⟨0⟩ · 바람탑 10층마다 별 하나(지금 ⟨1⟩층)	⟨0⟩ · a star per 10 Wind Tower floors (best F⟨1⟩)
+<div class="gw-card gw-goal"><div class="h">다음 목표</div>⟨0⟩</div>	<div class="gw-card gw-goal"><div class="h">Next goal</div>⟨0⟩</div>
+고르기!	Pick!
+<div class="sk-bx sk-fit gw-bx">⟨0⟩<h3>✦ 하늘 별자리 <small style="font-size:12px;color:#8a7458">남은 별 <b style="color:#fff3a0">⟨1⟩</b> · 모은 별 ⟨2⟩</small></h3><div class="gw-two"><div>⟨3⟩</div><div>	<div class="sk-bx sk-fit gw-bx">⟨0⟩<h3>✦ Sky Constellation <small style="font-size:12px;color:#8a7458">Stars left <b style="color:#fff3a0">⟨1⟩</b> · Stars earned ⟨2⟩</small></h3><div class="gw-two"><div>⟨3⟩</div><div>
+<div class="gw-card"><b>🌬 바람 깨침</b> <span class="gw-sm">35·45·55·65레벨에 하나씩 · 기술 모양이 바뀌어요</span>⟨0⟩</div>	<div class="gw-card"><b>🌬 Wind Awakening</b> <span class="gw-sm">one each at Lv 35·45·55·65 · reshapes a skill</span>⟨0⟩</div>
+<div class="gw-card gw-sm">☁ 날리기 숙련 <b style="color:#9fe4ff">⟨0⟩</b> · ⟨1⟩km / ⟨2⟩km · 날리기 거리 +⟨3⟩% <button class="sk-b" data-gw="reset" style="float:right;padding:1px 8px" ⟨4⟩>⟨5⟩</button></div></div></div>⟨6⟩</div>	<div class="gw-card gw-sm">☁ Toss Mastery <b style="color:#9fe4ff">⟨0⟩</b> · ⟨1⟩km / ⟨2⟩km · toss distance +⟨3⟩% <button class="sk-b" data-gw="reset" style="float:right;padding:1px 8px" ⟨4⟩>⟨5⟩</button></div></div></div>⟨6⟩</div>
+정말 다시 놓을까요?	Really reset?
+별 다시 놓기 ⟨0⟩G	Reset stars ⟨0⟩G
+<b style="color:#ffd166">✓ 고름</b>	<b style="color:#ffd166">✓ Picked</b>
+<div class="sk"><span data-gwsi="⟨0⟩"></span>바뀌는 기술: <b style="color:#ead9bb">⟨1⟩</b></div>	<div class="sk"><span data-gwsi="⟨0⟩"></span>Skill changed: <b style="color:#ead9bb">⟨1⟩</b></div>
+이걸로 깨치기	Awaken this
+이걸로 바꾸기 ⟨0⟩G	Swap to this ⟨0⟩G
+<div class="sk-bx sk-fit gw-bx" style="max-width:820px">⟨0⟩<h3>🌬 바람 깨침 · ⟨1⟩ <small style="font-size:12px;color:#8a7458">⟨2⟩</small></h3><div class="gw-ch">⟨3⟩</div>	<div class="sk-bx sk-fit gw-bx" style="max-width:820px">⟨0⟩<h3>🌬 Wind Awakening · ⟨1⟩ <small style="font-size:12px;color:#8a7458">⟨2⟩</small></h3><div class="gw-ch">⟨3⟩</div>
+둘 중 하나를 골라요 · 나중에 골드로 바꿀 수 있어요	Pick one of two · you can swap later for gold
+바꾸려면 다른 쪽을 고르세요	Pick the other one to swap
+<div style="margin-top:8px">⟨0⟩</div><div style="margin-top:6px;text-align:center"><button class="sk-b" data-gw="star">✦ 하늘 별자리</button> <button class="sk-b" data-a="x">⟨1⟩</button></div>⟨2⟩</div>	<div style="margin-top:8px">⟨0⟩</div><div style="margin-top:6px;text-align:center"><button class="sk-b" data-gw="star">✦ Sky Constellation</button> <button class="sk-b" data-a="x">⟨1⟩</button></div>⟨2⟩</div>
+나중에 고르기	Pick later
+닫기	Close
+별을 모두 돌려받았어요	All stars refunded
+🌬 바람 깨침: ⟨0⟩	🌬 Wind Awakening: ⟨0⟩
+🌬 바람 깨침!	🌬 Wind Awakening!
+✦ 별자리⟨0⟩	✦ Stars⟨0⟩
+<button class="sk-b" data-gw="star">✦ 하늘 별자리</button>	<button class="sk-b" data-gw="star">✦ Sky Constellation</button>
+지금 <b>⟨0⟩</b>⟨1⟩	Now <b>⟨0⟩</b>⟨1⟩
+ → 다음 ⟨0⟩	 → next ⟨0⟩
+찍으면 <b>⟨0⟩</b> · 3단계까지 ⟨1⟩	Take it: <b>⟨0⟩</b> · up to ⟨1⟩ at rank 3
+<div class="gw-card gw-sm">☁ 날리기 숙련 <b style="color:#9fe4ff">⟨0⟩</b> · ⟨1⟩km / ⟨2⟩km · 날리기 거리 +⟨3⟩%</div></div></div>⟨4⟩</div>	<div class="gw-card gw-sm">☁ Toss Mastery <b style="color:#9fe4ff">⟨0⟩</b> · ⟨1⟩km / ⟨2⟩km · toss distance +⟨3⟩%</div></div></div>⟨4⟩</div>
+되튕김 판	Rebound Pad
+튕김 덫이 0.45초 뒤 한 번 더 튕겨 적을 다시 띄워요(45%).	Spring Trap bounces again 0.45s later, lifting foes once more (45%).
+⟨0⟩ 숙련 ⟨1⟩ · ⟨2⟩⟨3⟩	⟨0⟩ Mastery ⟨1⟩ · ⟨2⟩⟨3⟩
+⟨0⟩ ⟨1⟩단계	⟨0⟩ rank ⟨1⟩
+<div class="sk-card" style="margin-top:6px"><b>바람 엮기</b>⟨0⟩<div style="margin:4px 0;font-size:12px">⟨1⟩</div><div style="font-size:12px">⟨2⟩</div>⟨3⟩</div>	<div class="sk-card" style="margin-top:6px"><b>Wind Weave</b>⟨0⟩<div style="margin:4px 0;font-size:12px">⟨1⟩</div><div style="font-size:12px">⟨2⟩</div>⟨3⟩</div>
+<div style="font-size:12px;margin-top:4px;border-top:1px solid rgba(255,220,150,.18);padding-top:3px"><b style="color:#9fe4ff">날리기 숙련</b> 「⟨0⟩」 · ⟨1⟩/⟨2⟩km · 날리기 거리 +⟨3⟩%<div style="height:4px;border-radius:2px;background:rgba(0,0,0,.35);margin-top:2px"><div style="height:4px;border-radius:2px;width:⟨4⟩%;background:#9fe4ff"></div></div></div>	<div style="font-size:12px;margin-top:4px;border-top:1px solid rgba(255,220,150,.18);padding-top:3px"><b style="color:#9fe4ff">Toss Mastery</b> 「⟨0⟩」 · ⟨1⟩/⟨2⟩km · toss distance +⟨3⟩%<div style="height:4px;border-radius:2px;background:rgba(0,0,0,.35);margin-top:2px"><div style="height:4px;border-radius:2px;width:⟨4⟩%;background:#9fe4ff"></div></div></div>
+날린 거리 ⟨0⟩km · 칭호 「⟨1⟩」 · 날리기 거리 +⟨2⟩%	Tossed ⟨0⟩km · title “⟨1⟩” · toss distance +⟨2⟩%
+바람 깨침 · ⟨0⟩	Wind Awakening · ⟨0⟩
+<p class="gw-jr">✦ ⟨0⟩ · 별 ⟨1⟩개 찍음 · ⟨2⟩ <button class="sk-b" data-gw="star">✦ 별자리</button></p>	<p class="gw-jr">✦ ⟨0⟩ · ⟨1⟩ stars spent · ⟨2⟩ <button class="sk-b" data-gw="star">✦ Constellation</button></p>
+⟨0⟩ 바람 깨침을 아직 안 골랐어요 <button class="sk-b p" data-gw="awk">고르러 가기</button>	⟨0⟩ Wind Awakening not picked yet <button class="sk-b p" data-gw="awk">Go pick</button>
+<div class="gw-card"><b>바람 깨침</b> <span class="gw-sm">35·45·55·65레벨에 하나씩 · 기술 모양이 바뀌어요</span>⟨0⟩</div>	<div class="gw-card"><b>Wind Awakening</b> <span class="gw-sm">one each at Lv 35·45·55·65 · reshapes a skill</span>⟨0⟩</div>
+<div class="gw-card gw-sm">날리기 숙련 <b style="color:#9fe4ff">⟨0⟩</b> · ⟨1⟩km / ⟨2⟩km · 날리기 거리 +⟨3⟩%</div></div></div>⟨4⟩</div>	<div class="gw-card gw-sm">Toss Mastery <b style="color:#9fe4ff">⟨0⟩</b> · ⟨1⟩km / ⟨2⟩km · toss distance +⟨3⟩%</div></div></div>⟨4⟩</div>
+<div class="sk-bx sk-fit gw-bx" style="max-width:820px">⟨0⟩<h3>바람 깨침 · ⟨1⟩ <small style="font-size:12px;color:#8a7458">⟨2⟩</small></h3><div class="gw-ch">⟨3⟩</div>	<div class="sk-bx sk-fit gw-bx" style="max-width:820px">⟨0⟩<h3>Wind Awakening · ⟨1⟩ <small style="font-size:12px;color:#8a7458">⟨2⟩</small></h3><div class="gw-ch">⟨3⟩</div>
+바람 깨침: ⟨0⟩	Wind Awakening: ⟨0⟩
+바람 깨침!	Wind Awakening!
