@@ -3693,7 +3693,7 @@ function isleOpen(h) { const P = G.P; h.st = 1; h.t = 0; noise(.7, .35, 70, .4);
     if (m.D.fly) { m.stun = Math.max(m.stun, 1); G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '휘청!', c: '#bfe8ff', pop: 1 }); continue; }
     if (isHeavy(m)) { const p = isleSafe(m.x, m.y, h); if (p) { const a = Math.atan2(p[1] - h.y, p[0] - h.x); m.x = h.x + Math.cos(a) * (h.r - .05); m.y = h.y + Math.sin(a) * (h.r - .05); m.hang = { t: 1.6, p, h }; m.stun = 1.7; m.kx = m.ky = 0; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '매달림!', c: '#ffd27a', pop: 1 }); continue; } }
     isleFall(m, '무너뜨림!'); }
-  if (!P.dead && hyp(P.x - h.x, P.y - h.y) < h.r + P.r * .5) { const p = isleSafe(P.x, P.y, h) || P.safe; if (p) { P.x = p[0]; P.y = p[1]; P.path = null; G.fx.push({ k: 'sail', x: P.x, y: P.y, t: 0, life: .35 }); say('발밑이 무너져 옆으로 뛰었어요', '#ffd27a', 1); } }
+  if (!P.dead && hyp(P.x - h.x, P.y - h.y) < h.r + P.r * .5) { const p = isleSafe(P.x, P.y, h) || P.safe; if (p) { const dx = p[0] - P.x, dy = p[1] - P.y; P.path = null; P.dodge = .22; P.dvx = dx / .22; P.dvy = dy / .22; P.an = 'dodge'; P.at = 0; P.dir = w2dir(dx, dy); G.fx.push({ k: 'sail', x: P.x, y: P.y, t: 0, life: .35 }); say('발밑이 무너져 옆으로 뛰었어요', '#ffd27a', 1); } } /* r34 BK '움직이다 어느 순간 뛴다': 순간 이동 → 구르기처럼 0.22초 미끄러짐 */
   for (const d of G.drops) if (hyp(d.x - h.x, d.y - h.y) < h.r) { const p = isleSafe(d.x, d.y, h); if (p) { d.x = p[0]; d.y = p[1]; } } }
 // hitMob 맨 앞에서 부름: 매달린 적을 치면 떨어진다
 function isleDrop(m) { isleFall(m, '떨어뜨림!'); m.hang = null; return 1; }
@@ -3717,7 +3717,7 @@ function isleTick(dt) { const W = G && G.Wd; if (!W) return; if (ISL.wd !== W) i
     if (cyc !== L.cyc) { L.cyc = cyc; const a = Math.atan2(L.uy, L.ux) + rnd(1.6, 4.6); L.ux = Math.cos(a); L.uy = Math.sin(a); }
     L.nx = -L.uy; L.ny = L.ux; const off = Math.sin(t * .22 + L.ph) * L.R * .55; L.x = L.cx + L.nx * off; L.y = L.cy + L.ny * off; L.on = c < 1.5 ? 1 : c < 8 ? 2 : 0; }
   if (!ISL.wl.length) return; const S = 1.5;
-  if (!P.dead && !(P.dodge > 0)) { const L = wlAt(P); if (L && L.on === 2) { move(P, L.ux * S * dt, L.uy * S * dt); if (!P.flags.wlTip) { P.flags.wlTip = 1; say('떠도는 바람: 바람 쪽으로 쏘면 세지고, 적이 더 멀리 날아가요', '#cfefff'); } } }
+  if (!P.dead && !(P.dodge > 0)) { const L = wlAt(P); if (L && L.on === 2) { const k = Math.min(1, ((t + L.ph) % 14 - 1.5) / .8, (8 - (t + L.ph) % 14) / .8); move(P, L.ux * S * .5 * k * dt, L.uy * S * .5 * k * dt); /* r34: 나는 절반만, 바람이 붙고 멎을 때 0.8초에 걸쳐 서서히(갑자기 빨라지지 않게) */ if (!P.flags.wlTip) { P.flags.wlTip = 1; say('떠도는 바람: 바람 쪽으로 쏘면 세지고, 적이 더 멀리 날아가요', '#cfefff'); } } }
   for (const m of G.mobs) { if (m.dead || m.D.big || m.hang) continue; const L = wlAt(m); if (L && L.on === 2) move(m, L.ux * S * (isHeavy(m) ? .35 : .8) * dt, L.uy * S * (isHeavy(m) ? .35 : .8) * dt); }
   for (const p of G.proj) { const L = wlAt(p); if (!L || L.on < 2) continue; p.x += L.ux * 2.5 * dt; p.y += L.uy * 2.5 * dt; const v = hyp(p.vx || 0, p.vy || 0); if (!p.wb && v > .5 && ((p.vx * L.ux + p.vy * L.uy) / v) > .5) { p.wb = 1; p.mult = (p.mult || 1) * 1.3; G.txt.push({ x: p.x, y: p.y, z: 1.6, t: 0, s: '바람 탄 한 발', c: '#cfefff', small: 1 }); } }
   for (const a of G.areas) if (a.vx != null) { const L = wlAt(a); if (L && L.on === 2) { a.x += L.ux * 2.5 * dt; a.y += L.uy * 2.5 * dt; } }
