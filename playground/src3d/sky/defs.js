@@ -83,14 +83,14 @@ export const MOBS = {
   thornpod: { model: 'seed', col: 0x3e5a2a, cell: [96, 104, 48, 92] },
   mothbird: { model: 'bird', col: 0x6a5a7a, eye: 0xc8ff6a, cell: [104, 132, 52, 120] },
   rootling: { model: 'golem', col: 0x6a5038, col2: 0x4a3626, eye: 0x9aff5a, deco: 'moss', scale: 1.3, cell: [140, 150, 70, 136] },
-  rootkeeper: { model: 'seed', keeper: 1, col: 0x2e4a24, scale: 1.9, cell: [196, 212, 98, 192] },
+  rootkeeper: { meshy: 1, mstyle: 'hop', model: 'rootkeeper', mfitH: .72, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(이끼 그루터기·버섯·뿌리 다리), 예전 씨앗 껍질 색바꿈 대신 */
   oldtree: { meshy: 1, mstyle: 'sway', model: 'oldtree', scale: 2.2, cell: [300, 340, 150, 316] },
   // 5장 번개 둥지
   stormfluff: { meshy: 1, mstyle: 'hop', model: 'stormfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(먹구름 몸·노란 번개 볏), 예전 가시 공 색바꿈 대신 */
   sparkpod: { model: 'seed', col: 0x3a3a5a, cell: [96, 104, 48, 92] },
   stormbird: { model: 'bird', col: 0x2a3050, eye: 0xfff27a, cell: [104, 132, 52, 120] },
   stormling: { model: 'golem', col: 0x3a4060, col2: 0x262a40, eye: 0xfff27a, deco: 'crystal', dc: 0xfff27a, scale: 1.3, cell: [140, 160, 70, 146] },
-  stormkeeper: { model: 'seed', keeper: 1, col: 0x2a2e48, scale: 1.9, cell: [196, 212, 98, 192] },
+  stormkeeper: { meshy: 1, mstyle: 'hop', model: 'stormkeeper', mfitH: .66, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(먹구름 등딱지·번개 수정 거북), 예전 씨앗 껍질 색바꿈 대신 */
   whale: { meshy: 1, mstyle: 'float', mfly: .7, mglow: 0x2a3050, model: 'whale', scale: 1.9, cell: [340, 380, 170, 352] },
   // 6장 가라앉는 옛 도읍
   dustfluff: { meshy: 1, mstyle: 'hop', model: 'dustfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(모래털 몸·바위 투구), 예전 가시 공 색바꿈 대신 */
