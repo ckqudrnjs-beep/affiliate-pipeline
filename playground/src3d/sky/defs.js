@@ -79,7 +79,7 @@ export const MOBS = {
   barnkeeper: { model: 'seed', keeper: 1, col: 0x3a4a4e, scale: 1.9, cell: [196, 212, 98, 192] },
   rustship: { meshy: 1, mstyle: 'float', mfly: .7, model: 'rustship', scale: 1.75, cell: [320, 400, 160, 372] },
   // 4장 거꾸로 숲
-  mossfluff: { model: 'fluff', col: 0x4a7a3a, tip: 0x2e4a24, feet: 0x1e2a14, eye: 0xd8ff5a, scale: 1.15, cell: [110, 110, 55, 96] },
+  mossfluff: { meshy: 1, mstyle: 'hop', model: 'mossfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(이끼 몸·버섯·덩굴 꼬리), 예전 가시 공 색바꿈 대신 */
   thornpod: { model: 'seed', col: 0x3e5a2a, cell: [96, 104, 48, 92] },
   mothbird: { model: 'bird', col: 0x6a5a7a, eye: 0xc8ff6a, cell: [104, 132, 52, 120] },
   rootling: { model: 'golem', col: 0x6a5038, col2: 0x4a3626, eye: 0x9aff5a, deco: 'moss', scale: 1.3, cell: [140, 150, 70, 136] },
