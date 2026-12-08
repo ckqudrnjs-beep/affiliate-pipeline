@@ -29,3 +29,10 @@ dz27	You give up “⟨0⟩”
 dz28	<div class="sk-card"><b style="font-size:14px">★ Pick a second branch</b><br><small style="color:#8a7458">Borrowed skills use the same skill points · change it only with a skill respec</small></div><div class="dzdu">
 dz29	<div class="sk-bx sk-fit gw-bx">⟨0⟩<h3>✦ Sky Constellation <small style="font-size:12px;color:#8a7458">Stars left <b style="color:#fff3a0">⟨1⟩</b> · Stars earned ⟨2⟩ · Toss mastery <b style="color:#9fe4ff">⟨3⟩</b></small></h3><div class="gw-two st2two"><div>⟨4⟩</div><div>
 dz30	<div style="margin-top:4px"><button class="sk-b⟨0⟩" data-gw="awk">View Wind Awakenings</button></div></div></div>⟨1⟩</div>
+dz31	<div class="cpin"><div class="cph"><b>⟨0⟩</b><button class="sk-b cpx" data-cpx="1">Close</button></div><div class="cpb"></div></div>
+dz32	<span><b>⟨0⟩</b>⟨1⟩</span><button class="sk-b" data-cpo="⟨2⟩">View ›</button>
+dz33	Details
+dz34	Chain skills of different natures to set off a burst
+dz35	Stats
+dz36	How to use
+dz37	⟨0⟩ kinds
