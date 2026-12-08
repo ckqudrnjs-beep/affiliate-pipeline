@@ -40,9 +40,22 @@ function pcpMove(e) { if (!pcpOn() || !G || !G.P || !(PANEL === 'inv' || PANEL =
   const key = t.dataset.c || t.dataset.tn || t.dataset.sk || 'ult', T = pcpTipEl();
   if (T.dataset.k !== key || T.hidden) { const h = PANEL === 'skill' ? pcpSkTip(G.P, t) : pcpItemTip(key); if (!h) return pcpHide(); T.dataset.k = key; T.className = 'pctip' + (PANEL === 'skill' ? ' sk1' : ''); T.innerHTML = uiFix(h); T.hidden = false; }
   const bx = panel.querySelector('.sk-bx'), z0 = bx ? parseFloat(getComputedStyle(bx).zoom) || 1 : 1, z = Math.min(z0, (innerHeight - 16) / (T.offsetHeight || 1), (innerWidth - 16) / (T.offsetWidth || 1)); T.style.transform = `scale(${z})`; /* 낮은 화면(1280×720)에서 비교 카드가 화면보다 길면 줄여서 다 보이게 */
-  const w = T.offsetWidth * z, hh = T.offsetHeight * z, r = t.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  const r = t.getBoundingClientRect(); if (pcpPlace(T, r, z)) return;
+  const w = T.offsetWidth * z, hh = T.offsetHeight * z, W = innerWidth, H = innerHeight;
   const RC = PANEL === 'inv' && panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)'); const GR = PANEL === 'inv' && panel.querySelector('.sk-fit .sk-grid'); let lx = Math.max(r.right + 12, RC ? RC.getBoundingClientRect().left - 20 : 0, GR ? GR.getBoundingClientRect().right + 14 : 0); /* r28 스토어 06: 가방 칸 맨 오른쪽 열 테두리까지 덮지 않게 */ /* 가방: 오른쪽 칸 위에 띄워 가방 칸을 덜 가림 */ if (lx + w > W - 8) lx = r.left - 12 - w; if (lx < 8) lx = Math.max(8, Math.min(W - w - 8, e.clientX + 16));
   let ty = r.top; if (ty + hh > H - 8) ty = Math.max(8, H - 8 - hh); T.style.left = Math.round(lx) + 'px'; T.style.top = Math.round(ty) + 'px'; }
+/* r29 스토어 06 '툴팁이 가방 창 밖으로 넘치고 「숲지기 2/4」 한 벌 줄을 덮음': 창(.sk-bx) 안에서, 마우스 올린 칸·한 벌 줄(.sk-kit)·스킬 창 오른쪽 상자(바람 엮기·정령)를 안 덮는 빈 자리를
+   칸 옆부터 찾아 놓는다. 자리가 없으면 카드를 조금씩(최대 0.66배) 줄여 다시 찾고, 그래도 없으면 옛 방식. */
+function pcpPlace(T, r, z) { const bx = panel.querySelector('.sk-bx'); if (!bx) return false; const br = bx.getBoundingClientRect();
+  const BL = Math.max(8, br.left + 10), BT = Math.max(8, br.top + 10), BR = Math.min(innerWidth - 8, br.right - 10), BB = Math.min(innerHeight - 8, br.bottom - 10);
+  const prot = [[r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]]; for (const e of panel.querySelectorAll('.sk-fit .sk-kit, .sk-skw>div:nth-child(2)>div')) { const q = e.getBoundingClientRect(); if (q.width && q.height) prot.push([q.left, q.top, q.right, q.bottom]); }
+  const W0 = T.offsetWidth, H0 = T.offsetHeight; if (!W0 || !H0) return false;
+  for (const k of [1, .92, .85, .78, .72, .66]) { const zz = z * k, w = W0 * zz, h = H0 * zz; if (w > BR - BL || h > BB - BT) continue;
+    const xs = [r.right + 12, r.left - 12 - w, BL, BR - w], ys = [r.top, BT, BB - h, r.bottom + 8, r.top - h - 8]; for (const p of prot) ys.push(p[3] + 8, p[1] - h - 8);
+    let best = null; for (let lx of xs) for (let ty of ys) { lx = Math.max(BL, Math.min(BR - w, lx)); ty = Math.max(BT, Math.min(BB - h, ty));
+      if (prot.some(p => lx < p[2] && lx + w > p[0] && ty < p[3] && ty + h > p[1])) continue; const d = Math.abs(lx - (r.right + 12)) + Math.abs(ty - r.top) * .6; if (!best || d < best[2]) best = [lx, ty, d]; }
+    if (best) { T.style.transform = `scale(${zz})`; T.style.left = Math.round(best[0]) + 'px'; T.style.top = Math.round(best[1]) + 'px'; return true; } }
+  return false; }
 { const f = render; render = function () { PCT = null; const r = f.apply(this, arguments);
     try { pcpCss(); if (pcpOn() && G && G.P) { if (PANEL === 'inv') pcpBag();
         if (!panel.dataset.pcp) { panel.dataset.pcp = 1; panel.addEventListener('mousemove', pcpMove); panel.addEventListener('mouseleave', pcpHide); panel.addEventListener('mousedown', pcpHide); } } } catch (e) { console.warn(e); }

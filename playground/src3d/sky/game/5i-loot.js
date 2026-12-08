@@ -31,11 +31,19 @@ function lootPillar(d, it, sx, sy, col) { upBeam(d, it, sx, sy); /* 지금 낀 �
   x.restore(); }
 /* 떠오르는 이름 카드: 물건 바로 위에서 1.5초 동안 올라가며 또렷하게(흐려지지 않고 끝나면 바로 바닥 이름표로 바뀜) */
 const lootCardOn = d => !!(d && d.rvX && !d.got && lootAge(d) < LCARD && !TOSS.hud);
-function lootCards(LBR) { const L = G.lootC; if (!L || !L.length) return; G.lootC = L.filter(d => lootCardOn(d) && G.drops.includes(d)); const C = [];
+/* r29 스토어 04 '카드 옆 [ 조각': 카드 뒤에 깔린 다른 바닥 이름표 끝이 비어져 나왔음 → 카드 자리를 먼저 잡고(lootCardLay, 한 프레임 한 번) 겹치는 바닥 이름표는 안 그림(lootCardHide, 5-draw.js) */
+let LCLAY = { n: -1, C: [] };
+function lootCardHide(LB) { if (!G.lootC || !G.lootC.length || !LB.length || (typeof ztFight === 'function' && ztFight())) return; const C = lootCardLay(); if (!C.length) return;
+  for (const a of LB) { if (!a.s) continue; const L0 = a.sx - a.w / 2 - 3, R0 = a.sx + a.w / 2 + 3, T0 = a.ty - 3, B0 = a.ty + a.hh + 3;
+    if (C.some(c => { const hw = c.w * c.pop / 2, hh = c.h * c.pop / 2; return L0 < c.sx + hw && R0 > c.sx - hw && T0 < c.cy + hh + 7 && B0 > c.cy - hh; })) a.s = ''; } }
+function lootCards(LBR) { if (!G.lootC || !G.lootC.length) return; const C = lootCardLay(); lootCardDraw(C, LBR); }
+function lootCardLay() { if (LCLAY.n === G.drawN) return LCLAY.C; const L = G.lootC || []; G.lootC = L.filter(d => lootCardOn(d) && G.drops.includes(d)); const C = []; LCLAY = { n: G.drawN, C };
   for (const d of G.lootC) { const it = d.it, k = lootAge(d), [sx, sy] = iso(d.x, d.y), up = 1 - Math.pow(1 - Math.min(1, k / .9), 3), pop = k < .16 ? .55 + k / .16 * .55 : k < .3 ? 1.1 - (k - .16) / .14 * .1 : 1;
     if (!d.cardS) { if (!it.id) it.id = true; /* 바닥 이름표처럼 이름난 이상은 떨어질 때 바로 감정 */ d.cardS = '[' + RAR[it.r].n + '] ' + itemName(it); const gk = !it.g && gearUp(G.P, it) === 1 ? gearGainK(G.P, it, 2) : null; d.cardU = gk ? '▲' + (gk[0] ? ' ' + gk[0] : '') : ''; d.cardA = bestAfx(it, G.P.cls, gk && gk[1]); /* r22: 둘째 줄에 가장 쓸모 있는 성질 하나(4o-bag.js bestAfx) */ /* r21 '이름 카드에도 비교 숫자': 바닥 이름표·바로 끼기와 같은 ▲ 공격 +N% */ }
     x.font = '900 12px system-ui'; const w0 = x.measureText(d.cardS).width, wu = d.cardU ? x.measureText(d.cardU).width + 10 : 0; x.font = '700 11px system-ui'; const wa = d.cardA ? x.measureText('• ' + d.cardA).width + 20 : 0; C.push({ d, it, sx, cy: sy - 26 - up * 46 - (d.cardA ? 7 : 0), pop, w: Math.max(w0 + wu + 20, wa), w0, wu, h: d.cardA ? 36 : 22 }); }
   C.sort((a, b) => b.cy - a.cy); for (let i = 0; i < C.length; i++) for (let j = 0; j < i; j++) { const a = C[i], o = C[j]; if (Math.abs(a.sx - o.sx) < (a.w + o.w) / 2 + 2 && Math.abs(a.cy - o.cy) < (a.h + o.h) / 2 + 2) a.cy = o.cy - (a.h + o.h) / 2 - 3; } /* 카드끼리 겹치면 위로 비켜 쌓기 */
+  return C; }
+function lootCardDraw(C, LBR) {
   for (const c of C) { const col = itemColor(c.it); if (LBR) LBR.push([c.sx, c.cy, c.w / 2 + 2, c.h + 4]);
     x.save(); x.translate(c.sx, c.cy); x.scale(c.pop, c.pop); x.font = '900 12px system-ui'; x.textAlign = 'center'; const w = c.w, h = c.h;
     x.shadowColor = col; x.shadowBlur = OPT.q === 'lo' ? 0 : 12; x.fillStyle = 'rgba(22,16,10,.94)'; rr(-w / 2, -h / 2, w, h, 6); x.fill(); x.shadowBlur = 0; x.strokeStyle = col; x.lineWidth = 2; x.stroke();

@@ -4801,7 +4801,10 @@ function pcCopy(p) { const png = new Promise((ok, no) => { const im = new Image(
   else share().catch(() => toast('복사가 안 돼요 · 저장을 눌러 주세요')); }
 // 여정 창(4zi-journey jrHtml): 방금 찍은(또는 고른) 엽서 크게 / 아래에 마지막 5장
 function pcView(X) { const L = pcList(), i = PCV.sel, p = L[i]; PCV.sel = null; if (!p) return '';
-  return `<div class="sk-bx" style="max-width:660px;text-align:center">${X}<h3 style="margin:0 0 6px">📸 날리기 엽서</h3><img src="${p.u}" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:min(56vh,370px);border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="${i}">💾 저장</button><button class="sk-b g" data-pc="copy" data-i="${i}">📋 복사·보내기</button><button class="sk-b" data-pc="back">🗺 여정 · 엽서 ${L.length}장</button><button class="sk-b" data-a="x">계속하기</button></div>${TOAST.replace('position:sticky;bottom:0;margin-top:8px', 'position:absolute;left:14px;right:14px;bottom:12px;margin:0;pointer-events:none;z-index:2')}</div>`; } /* r23 '엽서 창 아래 빈 띠': 숨은 알림 칸(sticky)이 줄 하나만큼 자리를 먹었음 → 떠 있게 */
+  /* r29 스토어 08 '웹 같은 「Copy image」 단추': PC(마우스)에선 '엽서 저장 · 클립보드에 복사'로, 휴대폰은 그대로(복사·보내기 = 공유). 사진 모드(SHOT)에선 단추 없이 엽서만 크게 */
+  const pc = !isTouch(), shot = typeof SHOT !== 'undefined' && SHOT, sv = pc ? `💾 엽서 저장` : `💾 저장`, cp = pc ? `📋 클립보드에 복사` : `📋 복사·보내기`, jn = `🗺 여정 · 엽서 ${L.length}장`;
+  const BT = shot ? '' : `<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="${i}">${sv}</button><button class="sk-b g" data-pc="copy" data-i="${i}">${cp}</button><button class="sk-b" data-pc="back">${jn}</button><button class="sk-b" data-a="x">계속하기</button></div>`;
+  return `<div class="sk-bx" style="max-width:${shot ? 1000 : 660}px;text-align:center">${X}<h3 style="margin:0 0 6px">📸 날리기 엽서</h3><img src="${p.u}" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:${shot ? 'min(74vh,560px)' : 'min(56vh,370px)'};border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)">${BT}${TOAST.replace('position:sticky;bottom:0;margin-top:8px', 'position:absolute;left:14px;right:14px;bottom:12px;margin:0;pointer-events:none;z-index:2')}</div>`; } /* r23 '엽서 창 아래 빈 띠': 숨은 알림 칸(sticky)이 줄 하나만큼 자리를 먹었음 → 떠 있게 */
 function pcHtml() { const L = pcList();
   return `<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">📸 날리기 엽서 <small style="color:#8a7458;font-weight:600">${L.length ? '누르면 크게 · 저장·복사' : '새 기록이나 150m 넘게 날리면 엽서를 남길 수 있어요'}</small></div>` + (L.length ? `<div style="display:flex;gap:6px;overflow-x:auto">${L.map((p, i) => `<img data-pc="v" data-i="${i}" src="${p.u}" alt="${p.d}m" style="height:62px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:2px solid #d8c8a8;cursor:pointer">`).join('')}</div>` : ''); }
 addEventListener('click', e => { const t = e.target && e.target.closest && e.target.closest('[data-pc]'); if (!t || !G) return; const a = t.dataset.pc, i = +t.dataset.i || 0, p = pcList()[i];
@@ -6243,9 +6246,22 @@ function pcpMove(e) { if (!pcpOn() || !G || !G.P || !(PANEL === 'inv' || PANEL =
   const key = t.dataset.c || t.dataset.tn || t.dataset.sk || 'ult', T = pcpTipEl();
   if (T.dataset.k !== key || T.hidden) { const h = PANEL === 'skill' ? pcpSkTip(G.P, t) : pcpItemTip(key); if (!h) return pcpHide(); T.dataset.k = key; T.className = 'pctip' + (PANEL === 'skill' ? ' sk1' : ''); T.innerHTML = uiFix(h); T.hidden = false; }
   const bx = panel.querySelector('.sk-bx'), z0 = bx ? parseFloat(getComputedStyle(bx).zoom) || 1 : 1, z = Math.min(z0, (innerHeight - 16) / (T.offsetHeight || 1), (innerWidth - 16) / (T.offsetWidth || 1)); T.style.transform = `scale(${z})`; /* 낮은 화면(1280×720)에서 비교 카드가 화면보다 길면 줄여서 다 보이게 */
-  const w = T.offsetWidth * z, hh = T.offsetHeight * z, r = t.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+  const r = t.getBoundingClientRect(); if (pcpPlace(T, r, z)) return;
+  const w = T.offsetWidth * z, hh = T.offsetHeight * z, W = innerWidth, H = innerHeight;
   const RC = PANEL === 'inv' && panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)'); const GR = PANEL === 'inv' && panel.querySelector('.sk-fit .sk-grid'); let lx = Math.max(r.right + 12, RC ? RC.getBoundingClientRect().left - 20 : 0, GR ? GR.getBoundingClientRect().right + 14 : 0); /* r28 스토어 06: 가방 칸 맨 오른쪽 열 테두리까지 덮지 않게 */ /* 가방: 오른쪽 칸 위에 띄워 가방 칸을 덜 가림 */ if (lx + w > W - 8) lx = r.left - 12 - w; if (lx < 8) lx = Math.max(8, Math.min(W - w - 8, e.clientX + 16));
   let ty = r.top; if (ty + hh > H - 8) ty = Math.max(8, H - 8 - hh); T.style.left = Math.round(lx) + 'px'; T.style.top = Math.round(ty) + 'px'; }
+/* r29 스토어 06 '툴팁이 가방 창 밖으로 넘치고 「숲지기 2/4」 한 벌 줄을 덮음': 창(.sk-bx) 안에서, 마우스 올린 칸·한 벌 줄(.sk-kit)·스킬 창 오른쪽 상자(바람 엮기·정령)를 안 덮는 빈 자리를
+   칸 옆부터 찾아 놓는다. 자리가 없으면 카드를 조금씩(최대 0.66배) 줄여 다시 찾고, 그래도 없으면 옛 방식. */
+function pcpPlace(T, r, z) { const bx = panel.querySelector('.sk-bx'); if (!bx) return false; const br = bx.getBoundingClientRect();
+  const BL = Math.max(8, br.left + 10), BT = Math.max(8, br.top + 10), BR = Math.min(innerWidth - 8, br.right - 10), BB = Math.min(innerHeight - 8, br.bottom - 10);
+  const prot = [[r.left - 4, r.top - 4, r.right + 4, r.bottom + 4]]; for (const e of panel.querySelectorAll('.sk-fit .sk-kit, .sk-skw>div:nth-child(2)>div')) { const q = e.getBoundingClientRect(); if (q.width && q.height) prot.push([q.left, q.top, q.right, q.bottom]); }
+  const W0 = T.offsetWidth, H0 = T.offsetHeight; if (!W0 || !H0) return false;
+  for (const k of [1, .92, .85, .78, .72, .66]) { const zz = z * k, w = W0 * zz, h = H0 * zz; if (w > BR - BL || h > BB - BT) continue;
+    const xs = [r.right + 12, r.left - 12 - w, BL, BR - w], ys = [r.top, BT, BB - h, r.bottom + 8, r.top - h - 8]; for (const p of prot) ys.push(p[3] + 8, p[1] - h - 8);
+    let best = null; for (let lx of xs) for (let ty of ys) { lx = Math.max(BL, Math.min(BR - w, lx)); ty = Math.max(BT, Math.min(BB - h, ty));
+      if (prot.some(p => lx < p[2] && lx + w > p[0] && ty < p[3] && ty + h > p[1])) continue; const d = Math.abs(lx - (r.right + 12)) + Math.abs(ty - r.top) * .6; if (!best || d < best[2]) best = [lx, ty, d]; }
+    if (best) { T.style.transform = `scale(${zz})`; T.style.left = Math.round(best[0]) + 'px'; T.style.top = Math.round(best[1]) + 'px'; return true; } }
+  return false; }
 { const f = render; render = function () { PCT = null; const r = f.apply(this, arguments);
     try { pcpCss(); if (pcpOn() && G && G.P) { if (PANEL === 'inv') pcpBag();
         if (!panel.dataset.pcp) { panel.dataset.pcp = 1; panel.addEventListener('mousemove', pcpMove); panel.addEventListener('mouseleave', pcpHide); panel.addEventListener('mousedown', pcpHide); } } } catch (e) { console.warn(e); }
@@ -6507,6 +6523,32 @@ function r28Fight() { if (!G || !G.P) return false; if (G.bossBandR) return true
 { const f = tmoBars; tmoBars = function () { if (r28Fight()) { TMO.bar = 0; return; } return f.apply(this, arguments); }; }
 { const f = perfTick; perfTick = function () { const r = f.apply(this, arguments); if (PERF.el && !PERF.el.hidden) { const v = (TOUCH.on ? 11 : Math.round(11 * Math.max(1, hudK(lay.cw, lay.ch)))) + 'px'; if (PERF.el.style.fontSize !== v) PERF.el.style.fontSize = v; } return r; }; }
 
+/* ---------- r29 (PC 블라인드 평가 r28: '02 프레임 숫자 20fps' · '주인공 옆 검은 선 그림' · '주인공이 흐린 유령' · '창 아래 기술 칸이 비침') ----------
+   1) 주인공 그림을 '꽉 찬 그림'으로: 그림 칸의 반투명 화소(바람술사 지팡이 머리·옷 가장자리 등)로 몸 뒤 직업 색 테·바닥이 비쳐 유령처럼 보였음
+      → 직업 그림마다 한 번 알파를 올린 사본(R29.sol)을 만들어 drawHero 동안만 바꿔 씀. 바람술사는 옷이 거의 흰 회색이라 대비를 조금 올리고 살짝 어둡게.
+      맞을 때 흰 번쩍임(sprite flash, 더하기)도 주인공에겐 안 씀(맞은 칸 그림·찌그러짐이 맡음).
+   2) 가리는 소품(4zv-melee.js mzProp): '거의 투명(14%) + 짙은 테'가 주인공 옆 검은 선 그림(와이어프레임)처럼 보였음 → 테 없이 55%로만 옅게.
+      주인공은 어차피 맨 위에 그린다(4zq-hero.js).
+   3) 사진 모드(shotMode)에선 '프레임 보기' 글씨를 숨김 — 이 컨테이너(GPU 없음) FPS는 성능 증거가 아님.
+   4) PC에서 큰 창(.sk-pn)이 열려 있으면 캔버스(세계·기술 칸·위 메뉴) 위에 어두운 막을 덮어 창 아래로 비치는 기술 칸이 안 읽히게. 휴대폰은 그대로. */
+const R29 = { sol: new WeakMap(), hero: 0, off: 0, flt: { windcaller: 'contrast(1.2) brightness(.9)' }, noDim: new Set(['talk', 'stuck', 'fb', 'demo', 'end']) }; /* 작은 대화·안내 창은 싸움 화면 위라 안 어둡게 */
+function r29Solid(im, cls) { if (R29.off || !im || !im.complete || !im.naturalWidth) return im; let c = R29.sol.get(im); if (c) return c;
+  try { const w = im.naturalWidth, h = im.naturalHeight; c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
+    if (R29.flt[cls] && 'filter' in g) g.filter = R29.flt[cls]; g.drawImage(im, 0, 0); g.filter = 'none';
+    const d = g.getImageData(0, 0, w, h), a = d.data; for (let i = 3; i < a.length; i += 4) { const v = a[i]; if (v < 250) a[i] = v < 24 ? 0 : Math.min(255, (v - 24) * 2.4); } g.putImageData(d, 0, 0);
+    c.src = 'r29sol:' + (im.src || cls); c.complete = true; c.naturalWidth = w; c.naturalHeight = h; } catch (e) { c = im; }
+  R29.sol.set(im, c); return c; }
+{ const f = drawHero; drawHero = function (P) { const k = P && P.cls, im = k && IM[k], s = r29Solid(im, k); if (!s || s === im) return f.apply(this, arguments);
+    IM[k] = s; R29.hero = 1; try { return f.apply(this, arguments); } finally { IM[k] = im; R29.hero = 0; } }; }
+{ const f = sprite; sprite = function (im, cw, ch, ax, ay, fr, row, X, Y, sc, flash, alpha) { if (R29.hero && flash) arguments[10] = 0; return f.apply(this, arguments); }; }
+mzProp = function (o, im, m, X, Y, W, H, fade) { const tg = fade < .99 ? 1 : 0; o._mz = o._mz == null ? tg : o._mz + (tg - o._mz) * .22; if (o._mz < .02) o._mz = 0;
+  x.globalAlpha = 1 - o._mz * .45; x.drawImage(im, m[0], m[1], m[2], m[3], X, Y, W, H); x.globalAlpha = 1; };
+{ const f = perfTick; perfTick = function () { const r = f.apply(this, arguments); if (typeof SHOT !== 'undefined' && SHOT && PERF.el) PERF.el.hidden = true; return r; }; }
+{ const f = draw; draw = function () { const r = f.apply(this, arguments);
+    if (G && PANEL && !R29.noDim.has(PANEL) && !TOUCH.on && !isTouch()) { try { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(12,9,6,.62)'; x.fillRect(0, 0, x.canvas.width, x.canvas.height); x.restore(); } catch (e) {} }
+    return r; }; }
+if (DEBUG) window.__r29 = R29;
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];
@@ -6692,7 +6734,7 @@ function draw() {
     const DV = []; for (const d of G.drops) if (!d.gold && vis(d.x, d.y)) DV.push([hyp(d.x - P.x, d.y - P.y), d]); if (DV.length > LB_MAX) { DV.sort((a, b) => a[0] - b[0]); DV.length = LB_MAX; }
     for (const [, d] of DV) { if (lootCardOn(d)) continue; /* r20: 이름 카드가 떠오르는 동안 바닥 이름표는 안 그림 */ const [sx, sy] = iso(d.x, d.y), it = d.it, eq = !it.g, hi = eq && it.r >= 2; if (!d.lb) { if (hi && !it.id) it.id = true; /* 12/7 r4 '줍는 순간 설레지 않는다': 이름난 이상은 떨어질 때 바로 감정 */ x.font = (hi ? '800 11px' : '600 10px') + ' system-ui'; const tag = eq && it.r >= 1 ? '[' + RAR[it.r].n + '] ' : '', up = eq && it.r >= 1 && gearUp(P, it) === 1, gk = up ? gearGainK(P, it) : null, af = hi ? bestAfx(it, P.cls, gk && gk[1], 1) : '' /* r22: 이름 카드 둘째 줄과 같은 '가장 쓸모 있는 성질' */, s = tag + itemName(it) + (af ? ' · ' + (af.length > (LANG === 'en' ? 26 : 16) ? af.slice(0, LANG === 'en' ? 25 : 15) + '…' : af) : '') + (up ? ' ▲' + (gk[0] ? ' ' + gk[0] : '') : ''); /* 12/7: 지금 낀 것보다 좋으면 ▲ + 가장 크게 오르는 수치 */ d.lb = [s, x.measureText(s).width + 10]; } LB.push({ sx, ty: sy - 24 - (hi ? 2 : 0), w: d.lb[1], hh: hi ? 16 : 14, s: d.lb[0], it, eq, hi }); }
     lbStack(LB); /* r19: 겹친 흔한 물건 이름표는 한 판에 '+N개'(4zr-ui.js) */ LB.sort((a, b) => b.ty - a.ty); for (let i = 0; i < LB.length; i++) { const a = LB[i]; for (let k = 0; k < 8; k++) { let hit = 0; for (let j = 0; j < i; j++) { const o = LB[j]; if (Math.abs(o.sx - a.sx) < (o.w + a.w) / 2 + 2 && a.ty < o.ty + o.hh + 1 && a.ty + a.hh > o.ty - 1) { a.ty = o.ty - a.hh - 2; hit = 1; } } if (!hit) break; } }
-    if (TOSS.hud) LB.length = 0; /* r16: 날리기 큰 글씨 동안 바닥 이름표는 아예 안 그림(옅은 글씨 금지) */
+    if (TOSS.hud) LB.length = 0; lootCardHide(LB); /* r29 */ /* r16: 날리기 큰 글씨 동안 바닥 이름표는 아예 안 그림(옅은 글씨 금지) */
     for (const a of LB) if (a.s) LBR.push([a.sx, a.ty + a.hh / 2, a.w / 2 + 2, a.hh + 2]); /* r20: 떠오르는 글씨가 이름표 위·아래에 흐리게 겹치지 않게 칸을 알려 줌 */
     for (const a of LB) { if (!a.s || !String(a.s).trim()) continue; /* 빈 이름판 안 그림 */ x.font = (a.hi ? '800 11px' : '600 10px') + ' system-ui'; x.fillStyle = 'rgba(20,16,10,.8)'; rr(a.sx - a.w / 2, a.ty, a.w, a.hh, 4); x.fill(); if (a.eq && a.it.r >= 1) { x.strokeStyle = itemColor(a.it); x.lineWidth = a.hi ? 1.6 : 1; x.stroke(); } x.fillStyle = itemColor(a.it); x.fillText(a.s, a.sx, a.ty + a.hh - 3.5); } x.globalAlpha = 1; }
   lootCards(LBR); /* r20: 이름난 이상 물건 이름 카드(5i-loot.js) */
@@ -6709,8 +6751,8 @@ function draw() {
     if (num) { for (let k = 0; k < 6; k++) { const hit = hitP(px, cyOf(py), w, fh); if (!hit) break; py = hit[1] - (hit[3] + fh) * .5 - 1 + fh * .36; } ok = py - fh * .8 >= TYMIN; if (ok) { const q = npFit(px, py, w, fh); if (q) px = q[0]; } } /* 숫자: 겹치면 위로, 위 안내 칸에 닿으면 안 그림 */
     else { /* r20 'N연타!'가 위 안내·주인공 머리를 덮음: 위 → 주인공 오른쪽 → 왼쪽 → 발밑 순으로 빈 자리 */
       const C = [[px, py], [hx0 + 34 + w, hy0 - 30], [hx0 - 34 - w, hy0 - 30], [hx0, hy0 + 40]];
-      for (let [cx2, cy2] of C) { { const q = npFit(cx2, cy2, w, fh); if (!q) continue; cx2 = q[0]; cy2 = q[1]; } /* r25a '기운 · 우두머리를 먼저!'가 화면 왼쪽 끝에서 잘림: 화면 안으로 */ if (cy2 - fh * .8 < TYMIN || hitP(cx2, cyOf(cy2), w, fh) || LBR.some(r => Math.abs(r[0] - cx2) < r[2] + w && Math.abs(r[1] - cyOf(cy2)) < (r[3] + fh) * .5)) continue; px = cx2; py = cy2; ok = true; break; } }
-    if (!ok) continue; PLC.push([px, cyOf(py), w, fh]);
+      for (let [cx2, cy2] of C) { { const q = npFit(cx2, cy2, w, fh); if (!q) continue; cx2 = q[0]; cy2 = q[1]; } /* r25a '기운 · 우두머리를 먼저!'가 화면 왼쪽 끝에서 잘림: 화면 안으로 */ if (cy2 - fh * .8 < TYMIN || hitP(cx2, cyOf(cy2), w + 14, fh + 18) || LBR.some(r => Math.abs(r[0] - cx2) < r[2] + w && Math.abs(r[1] - cyOf(cy2)) < (r[3] + fh) * .5)) continue; px = cx2; py = cy2; ok = true; break; } } /* r29 '901!이 40연타! 바로 위에 붙음': 글씨는 숫자와 한 줄 넘게 떨어진 자리만 */
+    if (!ok) continue; PLC.push(num ? [px, cyOf(py), w, fh] : [px, cyOf(py), w + 14, fh + 18]);
     ztNum(t.s, px, py, sc, t.c); } /* r21: 굴 빛깔 뒤에 그림(4zt-calm.js) */
   x.globalAlpha = 1;
   x.setTransform(dpr, 0, 0, dpr, 0, 0); ambGrade(cw, ch); dgDark(cw, ch, V);
@@ -7613,11 +7655,19 @@ function lootPillar(d, it, sx, sy, col) { upBeam(d, it, sx, sy); /* 지금 낀 �
   x.restore(); }
 /* 떠오르는 이름 카드: 물건 바로 위에서 1.5초 동안 올라가며 또렷하게(흐려지지 않고 끝나면 바로 바닥 이름표로 바뀜) */
 const lootCardOn = d => !!(d && d.rvX && !d.got && lootAge(d) < LCARD && !TOSS.hud);
-function lootCards(LBR) { const L = G.lootC; if (!L || !L.length) return; G.lootC = L.filter(d => lootCardOn(d) && G.drops.includes(d)); const C = [];
+/* r29 스토어 04 '카드 옆 [ 조각': 카드 뒤에 깔린 다른 바닥 이름표 끝이 비어져 나왔음 → 카드 자리를 먼저 잡고(lootCardLay, 한 프레임 한 번) 겹치는 바닥 이름표는 안 그림(lootCardHide, 5-draw.js) */
+let LCLAY = { n: -1, C: [] };
+function lootCardHide(LB) { if (!G.lootC || !G.lootC.length || !LB.length || (typeof ztFight === 'function' && ztFight())) return; const C = lootCardLay(); if (!C.length) return;
+  for (const a of LB) { if (!a.s) continue; const L0 = a.sx - a.w / 2 - 3, R0 = a.sx + a.w / 2 + 3, T0 = a.ty - 3, B0 = a.ty + a.hh + 3;
+    if (C.some(c => { const hw = c.w * c.pop / 2, hh = c.h * c.pop / 2; return L0 < c.sx + hw && R0 > c.sx - hw && T0 < c.cy + hh + 7 && B0 > c.cy - hh; })) a.s = ''; } }
+function lootCards(LBR) { if (!G.lootC || !G.lootC.length) return; const C = lootCardLay(); lootCardDraw(C, LBR); }
+function lootCardLay() { if (LCLAY.n === G.drawN) return LCLAY.C; const L = G.lootC || []; G.lootC = L.filter(d => lootCardOn(d) && G.drops.includes(d)); const C = []; LCLAY = { n: G.drawN, C };
   for (const d of G.lootC) { const it = d.it, k = lootAge(d), [sx, sy] = iso(d.x, d.y), up = 1 - Math.pow(1 - Math.min(1, k / .9), 3), pop = k < .16 ? .55 + k / .16 * .55 : k < .3 ? 1.1 - (k - .16) / .14 * .1 : 1;
     if (!d.cardS) { if (!it.id) it.id = true; /* 바닥 이름표처럼 이름난 이상은 떨어질 때 바로 감정 */ d.cardS = '[' + RAR[it.r].n + '] ' + itemName(it); const gk = !it.g && gearUp(G.P, it) === 1 ? gearGainK(G.P, it, 2) : null; d.cardU = gk ? '▲' + (gk[0] ? ' ' + gk[0] : '') : ''; d.cardA = bestAfx(it, G.P.cls, gk && gk[1]); /* r22: 둘째 줄에 가장 쓸모 있는 성질 하나(4o-bag.js bestAfx) */ /* r21 '이름 카드에도 비교 숫자': 바닥 이름표·바로 끼기와 같은 ▲ 공격 +N% */ }
     x.font = '900 12px system-ui'; const w0 = x.measureText(d.cardS).width, wu = d.cardU ? x.measureText(d.cardU).width + 10 : 0; x.font = '700 11px system-ui'; const wa = d.cardA ? x.measureText('• ' + d.cardA).width + 20 : 0; C.push({ d, it, sx, cy: sy - 26 - up * 46 - (d.cardA ? 7 : 0), pop, w: Math.max(w0 + wu + 20, wa), w0, wu, h: d.cardA ? 36 : 22 }); }
   C.sort((a, b) => b.cy - a.cy); for (let i = 0; i < C.length; i++) for (let j = 0; j < i; j++) { const a = C[i], o = C[j]; if (Math.abs(a.sx - o.sx) < (a.w + o.w) / 2 + 2 && Math.abs(a.cy - o.cy) < (a.h + o.h) / 2 + 2) a.cy = o.cy - (a.h + o.h) / 2 - 3; } /* 카드끼리 겹치면 위로 비켜 쌓기 */
+  return C; }
+function lootCardDraw(C, LBR) {
   for (const c of C) { const col = itemColor(c.it); if (LBR) LBR.push([c.sx, c.cy, c.w / 2 + 2, c.h + 4]);
     x.save(); x.translate(c.sx, c.cy); x.scale(c.pop, c.pop); x.font = '900 12px system-ui'; x.textAlign = 'center'; const w = c.w, h = c.h;
     x.shadowColor = col; x.shadowBlur = OPT.q === 'lo' ? 0 : 12; x.fillStyle = 'rgba(22,16,10,.94)'; rr(-w / 2, -h / 2, w, h, 6); x.fill(); x.shadowBlur = 0; x.strokeStyle = col; x.lineWidth = 2; x.stroke();
