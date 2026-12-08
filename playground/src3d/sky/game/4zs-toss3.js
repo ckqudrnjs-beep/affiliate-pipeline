@@ -63,9 +63,9 @@ const px2tx = (px, py) => px / TW + py / TH, px2ty = (px, py) => py / TH - px / 
 /* ---------- 엽서: 주인공·섬 끝·적 묶음이 틀의 약 40%(가로 55%) ---------- */
 pcGrab = function () { const N = PCARD.now; if (!N || !PCARD.want) return; const c0 = x.canvas, dp = lay.dpr, CW = c0.width, CH = c0.height, Z = N.Z * dp, er = 44 * Z;
   const l = Math.min(N.hx - 30 * Z, N.ex - er), r = Math.max(N.hx + 30 * Z, N.ex + er), t = Math.min(N.hy - 46 * Z, N.ey - er), b = Math.max(N.hy + 44 * Z, N.ey + er); /* N.hy = 주인공 몸 가운데(발 위 40) */
-  let w = Math.max((r - l) / .55, (b - t) / .55 * 16 / 9, Math.min(CW, 860 * Math.max(1, dp * .75))); w = Math.min(w, CW); let h = w * 9 / 16; if (h > CH) { h = CH; w = h * 16 / 9; }
+  const SH = typeof SHOT !== 'undefined' && SHOT; let w = Math.max((r - l) / .55, (b - t) / .55 * 16 / 9, Math.min(CW, SH ? 900 * dp : 860 * Math.max(1, dp * .75))); /* r31 스토어 08 '엽서가 흐림': 사진 모드는 덜 당기고(그림 원본보다 늘리지 않게) 1920 그대로 */ w = Math.min(w, CW); let h = w * 9 / 16; if (h > CH) { h = CH; w = h * 16 / 9; }
   const hl = N.hx < N.ex, bx = (l + r) / 2 + (hl ? -.1 : .1) * w * Math.max(0, 1 - (r - l) / (w * .8)); /* 주인공이 왼쪽이면 묶음을 조금 오른쪽으로(왼쪽 아래 거리 글씨를 피함) */
-  const sx = clamp(bx - w / 2, 0, CW - w), sy = clamp((t + b) / 2 - h * .48, 0, CH - h), k = Math.min(1, 1280 / w), c = document.createElement('canvas');
+  const sx = clamp(bx - w / 2, 0, CW - w), sy = clamp((t + b) / 2 - h * .48, 0, CH - h), k = Math.min(1, (SH ? 1920 : 1280) / w), c = document.createElement('canvas');
   c.width = Math.round(w * k); c.height = Math.round(h * k); try { c.getContext('2d').drawImage(c0, sx, sy, w, h, 0, 0, c.width, c.height); } catch (e) { PCARD.now = 0; PCARD.want = null; return; }
   PCARD.shot = c; PCARD.meta = PCARD.want; PCARD.meta.m = null; PCARD.want = null; PCARD.now = 0; PCARD.ready = 1; PCARD.until = performance.now() + 12000; PCARD.at = performance.now(); };
 /* ---------- 줄줄이: 서로 다른 방향 + 번쩍 + 합계 ---------- */

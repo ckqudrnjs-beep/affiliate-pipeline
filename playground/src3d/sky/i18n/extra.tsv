@@ -90,16 +90,16 @@ G 필요)	G needed)
 돌 던지는 닻집게	Rock-Tossing Anchor Crab
 가시 쏘개	Thorn Shooter
 부푼 이끼 보풀	Swollen Moss Fluffling
-흙 던지는 뿌리 덩이	Dirt-Tossing Root Clod
+흙 던지는 뿌리 덩이	Dirt-Hurling Root Golem
 불꽃 쏘개	Spark Shooter
 부푼 먹구름 보풀	Swollen Stormcloud Fluffling
-번개 던지는 덩이	Bolt-Tossing Clod
+번개 던지는 덩이	Bolt-Hurling Golem
 돌 쏘개	Stone Shooter
 부푼 먼지 보풀	Swollen Dust Fluffling
 돌 던지는 병정	Rock-Tossing Soldier
 바람 쏘개	Wind Shooter
 부푼 고요 보풀	Swollen Hush Fluffling
-회오리 던지는 덩이	Twister-Tossing Clod
+회오리 던지는 덩이	Twister-Hurling Golem
 거리를 두고 탄을 쏘아요. 탄이 날아오면 옆으로 비켜요.	Keeps its distance and fires shots. Step aside when they fly at you.
 쏘개는 멀리서 탄을 쏴요. 옆으로 비키거나 구르기로 피해요!	Shooters fire from afar. Step aside or dodge-roll!
 부풀어 오른 채 달려들어 터져요. 빨갛게 깜빡이면 얼른 물러나요.	Rushes at you all puffed up and bursts. Back off when it flashes red.
@@ -456,7 +456,7 @@ G 필요)	G needed)
 ⟨0⟩에 강해요	Resists ⟨0⟩
 이 장 적은 ⟨0⟩에 강하고 ⟨1⟩에 약해요	Foes in this chapter resist ⟨0⟩ and are weak to ⟨1⟩
 없음	nothing
-<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩ · <small style="color:#8a7458">바람 ⟨6⟩ · 다시 쓰기 ⟨7⟩초</small></div><div style="margin:4px -3px 0">	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Element: ⟨5⟩ · <small style="color:#8a7458">Wind cost ⟨6⟩ · Cooldown&nbsp;⟨7⟩s</small></div><div style="margin:4px -3px 0">
+<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩ · <small style="color:#8a7458">바람 ⟨6⟩ · 다시 쓰기 ⟨7⟩초</small></div><div style="margin:4px -3px 0">	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Damage: ⟨5⟩ · <small style="color:#8a7458">Wind cost ⟨6⟩ · Cooldown&nbsp;⟨7⟩s</small></div><div style="margin:4px -3px 0">
 <h4 style="color:#d0502a">꿈의 장비 <small style="color:#8a7458">⟨0⟩/⟨1⟩ · 어둠 굴 깊이 8 이상 마지막 층에서만</small></h4><div class="sk-cxg">	<h4 style="color:#d0502a">Dream items <small style="color:#8a7458">⟨0⟩/⟨1⟩ · only from the last floor of Dark Hollow Depth 8+</small></h4><div class="sk-cxg">
 꺼지지 않는 잿불	Undying Ember
 첫 이음꾼의 화덕에서 나온 마지막 불씨. 끼고 있으면 손끝에서 늘 불이 인다.	The last spark from the First Joiner's hearth. Wear it and your fingertips always smolder.
@@ -491,7 +491,7 @@ G 필요)	G needed)
 4점마다 튀는 수 +1	+1 bounce per 4 points
 1점마다 ⟨0⟩ +⟨1⟩%	⟨0⟩ +⟨1⟩% per point
 ⇢ ⟨0⟩의 ⟨1⟩을(를) 키워요	⇢ boosts ⟨0⟩'s ⟨1⟩
-<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩ · <small style="color:#8a7458">바람 ⟨6⟩ · 다시 쓰기 ⟨7⟩초</small>⟨8⟩</div><div style="margin:4px -3px 0">	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Element: ⟨5⟩ · <small style="color:#8a7458">Wind cost ⟨6⟩ · Cooldown&nbsp;⟨7⟩s</small>⟨8⟩</div><div style="margin:4px -3px 0">
+<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩ · <small style="color:#8a7458">바람 ⟨6⟩ · 다시 쓰기 ⟨7⟩초</small>⟨8⟩</div><div style="margin:4px -3px 0">	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Damage: ⟨5⟩ · <small style="color:#8a7458">Wind cost ⟨6⟩ · Cooldown&nbsp;⟨7⟩s</small>⟨8⟩</div><div style="margin:4px -3px 0">
 씨앗 폭풍	Seed Storm
 민들레 씨앗이 하늘을 덮어요!	Dandelion seeds blot out the sky!
 도는 날개	Spinning Sails
@@ -562,7 +562,7 @@ WASD 꺼짐(화살표만)	WASD off (arrows only)
 게임패드가 연결됐어요	Gamepad connected
 정예를 날려 보냈어요!	Elite tossed!
 5연속! 선물 상자	5 in a row! Gift box
-줄줄이 ×⟨0⟩	Domino toss ×⟨0⟩
+줄줄이 ×⟨0⟩	Chain toss ×⟨0⟩
 프레임 보기	Show FPS
 켜짐	On
 꺼짐	Off
@@ -581,7 +581,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 스트라이크! 무리를 모두 날렸어요	Strike! Whole pack tossed
 날리기 오늘	Toss today
  · 바람길!	 · Wind lane!
-<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩ · <small style="color:#8a7458">바람 ⟨6⟩ · 다시 쓰기 ⟨7⟩초</small>⟨8⟩⟨9⟩</div><div style="margin:4px -3px 0">	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Element: ⟨5⟩ · <small style="color:#8a7458">Wind cost ⟨6⟩ · Cooldown&nbsp;⟨7⟩s</small>⟨8⟩⟨9⟩</div><div style="margin:4px -3px 0">
+<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩ · <small style="color:#8a7458">바람 ⟨6⟩ · 다시 쓰기 ⟨7⟩초</small>⟨8⟩⟨9⟩</div><div style="margin:4px -3px 0">	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Damage: ⟨5⟩ · <small style="color:#8a7458">Wind cost ⟨6⟩ · Cooldown&nbsp;⟨7⟩s</small>⟨8⟩⟨9⟩</div><div style="margin:4px -3px 0">
 <div class="sk-ult⟨0⟩" data-sk="DUAL" style="cursor:pointer"><b style="color:#6a4ab0">★ 두 번째 갈래</b> <small style="color:⟨1⟩">⟨2⟩</small></div>	<div class="sk-ult⟨0⟩" data-sk="DUAL" style="cursor:pointer"><b style="color:#6a4ab0">★ Second branch</b> <small style="color:⟨1⟩">⟨2⟩</small></div>
 골라 보세요 · 다른 직업 갈래 하나	Pick one branch from another class
 <div class="sk-ult"><b style="color:#6a4ab0">★ ⟨0⟩ · ⟨1⟩</b> <small style="color:#8a7458">섞기: ⟨2⟩</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:3px">	<div class="sk-ult"><b style="color:#6a4ab0">★ ⟨0⟩ · ⟨1⟩</b> <small style="color:#8a7458">Blend: ⟨2⟩</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:3px">
@@ -640,7 +640,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 카메라	Camera
 가까이	Close
 멀리	Far
-<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩⟨6⟩<br><small style="color:#8a7458">바람 ⟨7⟩ · 다시 쓰기 ⟨8⟩초</small>⟨9⟩⟨10⟩</div><div style="margin:4px -3px 0">	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Element: ⟨5⟩⟨6⟩<br><small style="color:#8a7458">Wind cost ⟨7⟩ · Cooldown&nbsp;⟨8⟩s</small>⟨9⟩⟨10⟩</div><div style="margin:4px -3px 0">
+<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩⟨6⟩<br><small style="color:#8a7458">바람 ⟨7⟩ · 다시 쓰기 ⟨8⟩초</small>⟨9⟩⟨10⟩</div><div style="margin:4px -3px 0">	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Damage: ⟨5⟩⟨6⟩<br><small style="color:#8a7458">Wind cost ⟨7⟩ · Cooldown&nbsp;⟨8⟩s</small>⟨9⟩⟨10⟩</div><div style="margin:4px -3px 0">
  · 바람 성질 <b style="color:#3a7fa8">	 · Weave: <b style="color:#3a7fa8">
 밀기	Push
 끌기	Pull
@@ -657,10 +657,10 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 번개 소용돌이	Storm Swirl
 번개 맞은 적을 끌면 둘레 적을 끌어모으며 찌릿해요	Pull a foe you shocked to drag nearby foes in with a jolt
 바람 엮기! 성질이 다른 기술을 이어 맞히면 터져요(기술 창에서 확인)	Wind Weave! Chain skills of different natures on a foe to set it off (see the Skills window)
-<div style="opacity:⟨0⟩;margin:2px 0"><b style="color:⟨1⟩">⟨2⟩</b> <span style="color:#a98">⟨3⟩→⟨4⟩</span> · ⟨5⟩단계⟨6⟩<div style="font-size:11px;color:#c8b8a0">⟨7⟩</div></div>	<div style="opacity:⟨0⟩;margin:2px 0"><b style="color:⟨1⟩">⟨2⟩</b> <span style="color:#a98">⟨3⟩→⟨4⟩</span> · Rank ⟨5⟩⟨6⟩<div style="font-size:11px;color:#c8b8a0">⟨7⟩</div></div>
+<div style="opacity:⟨0⟩;margin:2px 0"><b style="color:⟨1⟩">⟨2⟩</b> <span style="color:#a98">⟨3⟩→⟨4⟩</span> · 숙련 ⟨5⟩⟨6⟩<div style="font-size:11px;color:#c8b8a0">⟨7⟩</div></div>	<div style="opacity:⟨0⟩;margin:2px 0"><b style="color:⟨1⟩">⟨2⟩</b> <span style="color:#a98">⟨3⟩→⟨4⟩</span> · Mastery ⟨5⟩⟨6⟩<div style="font-size:11px;color:#c8b8a0">⟨7⟩</div></div>
 <div class="sk-card" style="margin-top:6px"><b>🌀 바람 엮기</b> <span style="font-size:11px;color:#a98">성질이 다른 기술을 2초 안에 같은 적에게 이어 맞히면 터져요</span><div style="margin:4px 0;font-size:12px">⟨0⟩</div><div style="font-size:12px">⟨1⟩</div></div>	<div class="sk-card" style="margin-top:6px"><b>🌀 Wind Weave</b> <span style="font-size:11px;color:#a98">Hit the same foe with skills of different natures within 2s to set it off</span><div style="margin:4px 0;font-size:12px">⟨0⟩</div><div style="font-size:12px">⟨1⟩</div></div>
 약점!	Weak!
-<div style="opacity:⟨0⟩;margin:2px 0"><b style="color:⟨1⟩">⟨2⟩</b> <span style="color:#a98">⟨3⟩→⟨4⟩</span> · ⟨5⟩단계⟨6⟩⟨7⟩</div>	<div style="opacity:⟨0⟩;margin:2px 0"><b style="color:⟨1⟩">⟨2⟩</b> <span style="color:#a98">⟨3⟩→⟨4⟩</span> · Rank ⟨5⟩⟨6⟩⟨7⟩</div>
+<div style="opacity:⟨0⟩;margin:2px 0"><b style="color:⟨1⟩">⟨2⟩</b> <span style="color:#a98">⟨3⟩→⟨4⟩</span> · 숙련 ⟨5⟩⟨6⟩⟨7⟩</div>	<div style="opacity:⟨0⟩;margin:2px 0"><b style="color:⟨1⟩">⟨2⟩</b> <span style="color:#a98">⟨3⟩→⟨4⟩</span> · Mastery ⟨5⟩⟨6⟩⟨7⟩</div>
 <div class="sk-card" style="margin-top:6px"><b>🌀 바람 엮기</b>⟨0⟩<div style="margin:4px 0;font-size:12px">⟨1⟩</div><div style="font-size:12px">⟨2⟩</div></div>	<div class="sk-card" style="margin-top:6px"><b>🌀 Wind Weave</b>⟨0⟩<div style="margin:4px 0;font-size:12px">⟨1⟩</div><div style="font-size:12px">⟨2⟩</div></div>
  <span style="font-size:11px;color:#a98">성질이 다른 기술을 2초 안에 같은 적에게 이어 맞히면 터져요</span>	 <span style="font-size:11px;color:#a98">Hit the same foe with skills of different natures within 2s to set it off</span>
 <details style="margin:2px 0 6px;color:#cbb89a"><summary style="cursor:pointer;font-size:12px;color:#a98">💬 더 듣기</summary>⟨0⟩</details>	<details style="margin:2px 0 6px;color:#cbb89a"><summary style="cursor:pointer;font-size:12px;color:#a98">💬 Hear more</summary>⟨0⟩</details>
@@ -1062,7 +1062,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <h4>두 번째 갈래 (스킬 10레벨)</h4><div class="sk-f2">	<h4>Second path (skill Lv 10)</h4><div class="sk-f2">
 <b style="color:#b0702a">★ ⟨0⟩</b> <small>이 기술만</small> — ⟨1⟩	<b style="color:#b0702a">★ ⟨0⟩</b> <small>this skill only</small> — ⟨1⟩
 연속 날리기	Toss streak
-줄줄이 날리기	Domino toss
+줄줄이 날리기	Chain toss
 ⟨0⟩ 장비 · ⟨1⟩	⟨0⟩ gear · ⟨1⟩
 공격 종합	Overall attack
 공격 속도	Attack speed
@@ -1105,7 +1105,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 오늘의 섬에서 ⟨0⟩m를 넘겨 보세요! ⟨1⟩	Can you toss past ⟨0⟩m on today's island? ⟨1⟩
 도전 링크를 복사했어요 · 붙여 넣어 보내요	Challenge link copied · paste it to a friend
 <div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🎯 날리기 도전</div>	<div style="margin:8px 0 2px;font-weight:800;color:#e8dcc8">🎯 Toss challenge</div>
-+ 줄줄이 날리기	+ Domino toss
++ 줄줄이 날리기	+ Chain toss
 <div class="sk-bx sk-fit" style="max-width:820px">⟨0⟩<h3>캐릭터 <small style="font-size:12px;color:#8a7458">⟨1⟩ ⟨2⟩레벨 · 방어력 ⟨3⟩ · 생명력 ⟨4⟩</small></h3><div class="sk-two"><div>\n      <div class="sk-doll"><div class="cl">⟨5⟩</div><div class="bd"><span data-po="⟨6⟩"></span><b>⟨7⟩</b><small style="color:#8a7458;font-size:11px">이음꾼 · ⟨8⟩레벨</small></div><div class="cl">⟨9⟩</div><div class="bt">⟨10⟩</div></div>\n      <p class="m sk-hd" style="font-size:11.5px;color:#8a7458;margin:6px 2px">칸을 누르면 가방에서 그 부위에 낄 것과 바꿨을 때 능력 변화가 보여요.</p></div><div>	<div class="sk-bx sk-fit" style="max-width:820px">⟨0⟩<h3>Character <small style="font-size:12px;color:#8a7458">⟨1⟩ Lv ⟨2⟩ · Defense ⟨3⟩ · Life ⟨4⟩</small></h3><div class="sk-two"><div>\n      <div class="sk-doll"><div class="cl">⟨5⟩</div><div class="bd"><span data-po="⟨6⟩"></span><b>⟨7⟩</b><small style="color:#8a7458;font-size:11px">Mender · Lv ⟨8⟩</small></div><div class="cl">⟨9⟩</div><div class="bt">⟨10⟩</div></div>\n      <p class="m sk-hd" style="font-size:11.5px;color:#8a7458;margin:6px 2px">Tap a slot to see bag items for it and how your stats would change.</p></div><div>
 피해(작은 적)	Damage (small foes)
 피해(큰 적)	Damage (big foes)
@@ -1242,7 +1242,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <div class="pcr"><div><div class="m">이것</div>⟨0⟩</div>⟨1⟩</div>	<div class="pcr"><div><div class="m">This item</div>⟨0⟩</div>⟨1⟩</div>
 <div><div class="m">지금 낀 것</div>⟨0⟩</div>	<div><div class="m">Equipped</div>⟨0⟩</div>
 <div class="sk-card"><b style="font-size:15px">⟨0⟩</b> <small>· ⟨1⟩초</small><br>⟨2⟩</div>	<div class="sk-card"><b style="font-size:15px">⟨0⟩</b> <small>· ⟨1⟩s</small><br>⟨2⟩</div>
-<div class="sk-card"><b style="font-size:15px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩⟨6⟩<br><small style="color:#8a7458">바람 ⟨7⟩ · 다시 쓰기 ⟨8⟩초</small>⟨9⟩	<div class="sk-card"><b style="font-size:15px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Element: ⟨5⟩⟨6⟩<br><small style="color:#8a7458">Wind cost ⟨7⟩ · Cooldown&nbsp;⟨8⟩s</small>⟨9⟩
+<div class="sk-card"><b style="font-size:15px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>속성 ⟨5⟩⟨6⟩<br><small style="color:#8a7458">바람 ⟨7⟩ · 다시 쓰기 ⟨8⟩초</small>⟨9⟩	<div class="sk-card"><b style="font-size:15px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br>Damage: ⟨5⟩⟨6⟩<br><small style="color:#8a7458">Wind cost ⟨7⟩ · Cooldown&nbsp;⟨8⟩s</small>⟨9⟩
 <br>갈래 <b>⟨0⟩</b> — ⟨1⟩	<br>Fork <b>⟨0⟩</b> — ⟨1⟩
 클릭해서 갈래를 고를 수 있어요	Click to choose a fork
 5레벨에 갈래를 골라요	Choose a fork at Lv5
@@ -1287,3 +1287,5 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 🗺 여정 · 엽서 ⟨0⟩장	🗺 Journey · ⟨0⟩ postcards
 <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="⟨0⟩">⟨1⟩</button><button class="sk-b g" data-pc="copy" data-i="⟨2⟩">⟨3⟩</button><button class="sk-b" data-pc="back">⟨4⟩</button><button class="sk-b" data-a="x">계속하기</button></div>	<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:8px"><button class="sk-b p" data-pc="save" data-i="⟨0⟩">⟨1⟩</button><button class="sk-b g" data-pc="copy" data-i="⟨2⟩">⟨3⟩</button><button class="sk-b" data-pc="back">⟨4⟩</button><button class="sk-b" data-a="x">Continue</button></div>
 <div class="sk-bx" style="max-width:⟨0⟩px;text-align:center">⟨1⟩<h3 style="margin:0 0 6px">📸 날리기 엽서</h3><img src="⟨2⟩" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:⟨3⟩;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)">⟨4⟩⟨5⟩</div>	<div class="sk-bx" style="max-width:⟨0⟩px;text-align:center">⟨1⟩<h3 style="margin:0 0 6px">📸 Toss postcard</h3><img src="⟨2⟩" alt="" style="display:block;margin:0 auto;max-width:100%;max-height:⟨3⟩;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.35)">⟨4⟩⟨5⟩</div>
+ · ⟨0⟩/⟨1⟩번	 · ⟨0⟩/⟨1⟩ uses
+없음(보조 기술)	none (support)
