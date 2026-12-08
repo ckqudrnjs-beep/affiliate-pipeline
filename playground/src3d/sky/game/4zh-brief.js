@@ -7,7 +7,7 @@ function seenMark(k) { if (SEEN.has(k)) return true; SEEN.add(k); if (SEEN.size 
 const seenKey = s => String(s).replace(/[\d,.%+]+/g, '#').slice(0, 40);
 /* r22: 따옴표(「」 “” "") 안의 구분 글자에서는 자르지 않음(영어 하루 의뢰 'Knock off the island: 6 " done!'이 둘로 쪼개졌음) */
 function msgCut(s, d) { for (let i = s.indexOf(d); i >= 0; i = s.indexOf(d, i + 1)) { let q = 0, a = 0; for (let j = 0; j < i; j++) { const c = s[j]; if (c === '「' || c === '“') q++; else if ((c === '」' || c === '”') && q) q--; else if (c === '"') a ^= 1; } if (!q && !a) return i; } return -1; }
-function msgSplit(s) { s = String(s); if (s[0] === '⚠') return [s, ''];
+function msgSplit(s) { s = String(s); if (s[0] === '\u26A0' || s[0] === '!') return [s, ''];
   let best = -1, cut = 0; for (const [d, keep] of [['! ', 1], ['!', 1], [' · ', 0], ['. ', 1], [': ', 1]]) { const i = msgCut(s, d); if (i > 3 && (best < 0 || i < best)) { best = i; cut = i + (keep ? 1 : 0); if (d === '!' && i === s.length - 1) best = -1; } }
   if (best < 0) return [s, '']; const h = s.slice(0, cut).trim(), r = s.slice(best + (s.startsWith(' · ', best) ? 3 : s[best + 1] === ' ' ? 2 : 1)).trim(); return r ? [h, r] : [s, '']; }
 /* 알림 한 개를 머리·뒷설명으로 나눠 그린다. 반환: 쓴 높이 */
@@ -25,8 +25,8 @@ function helpLeft(k, n) { const F = G.P.flags.help || (G.P.flags.help = {}); ret
 function helpSeen(k) { const F = G.P.flags.help || (G.P.flags.help = {}); F[k] = (F[k] || 0) + 1; }
 /* 대화: 첫 줄 + 할 일 한 줄만 보이고, 나머지 이야기는 '더 듣기'를 눌러야 펼쳐짐 */
 function talkBody(lines, goal) { lines = lines || []; let h = lines.length ? '<p>' + esc(lines[0]) + '</p>' : '';
-  if (goal) h += `<p style="margin:6px 0;padding:5px 9px;border-radius:8px;background:rgba(255,214,120,.14);color:#ffd98a;font-weight:700">🎯 ${esc(goal)}</p>`;
-  if (lines.length > 1) h += `<details style="margin:2px 0 6px;color:#cbb89a"><summary style="cursor:pointer;font-size:12px;color:#a98">💬 더 듣기</summary>${lines.slice(1).map(l => '<p>' + esc(l) + '</p>').join('')}</details>`;
+  if (goal) h += `<p style="margin:6px 0;padding:5px 9px;border-radius:8px;background:rgba(255,214,120,.14);color:#ffd98a;font-weight:700">${esc(goal)}</p>`;
+  if (lines.length > 1) h += `<details style="margin:2px 0 6px;color:#cbb89a"><summary style="cursor:pointer;font-size:12px;color:#a98">더 듣기</summary>${lines.slice(1).map(l => '<p>' + esc(l) + '</p>').join('')}</details>`;
   return h; }
 /* 피해 숫자 합치기 (r13 '숫자가 탑처럼 쌓여 적이 안 보임'): 같은 적에게 0.4초 안에 들어간 피해는 한 숫자로 더해 올리고, 화면의 피해 숫자는 6개까지(오래된 것부터 지움) */
 function dmgNum(m, dmg, crit, o) { const q = G.txt.find(q => q.dm === m.id && q.t < .6 && !q.gone && G.t - (q.lh || 0) < .25); /* r20 '빠른 연타가 숫자 탑': 같은 적에게 0.25초 안에 이어 들어온 피해는 한 묶음(한 발) 숫자로 더함 */

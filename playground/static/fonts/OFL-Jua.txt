@@ -1,0 +1,3 @@
+sky-jua.woff2 = subset of "Jua" by Woowahan Brothers (https://fonts.google.com/specimen/Jua)
+Licensed under the SIL Open Font License, Version 1.1 — https://openfontlicense.org
+Reserved Font Name: none. Subset (game glyphs only) made for 끊어진 하늘 / Broken Sky.

@@ -26,7 +26,7 @@ const spTier = S => !S.br || S.lv < 5 ? 0 : S.lv >= 20 ? 4 : S.lv >= 15 ? 3 : S.
 const spPa = (S, k) => S.br && S.lv >= k && S.pa && S.pa.br === S.br && S.pa[k] != null ? S.pa[k] : -1;
 function spName(S) { if (!S.br) return '아기 바람 정령'; const n = SPB[S.br].n; return S.lv >= 20 ? `하늘 ${n}` : S.lv >= 15 ? `큰 ${n}` : n; }
 function spGain(n) { const P = G.P, S = spOf(P); if (S.lv >= 20) return; S.xp += n;
-  while (S.lv < 20 && S.xp >= spNeed(S.lv)) { S.xp -= spNeed(S.lv); S.lv++; G.txt.push({ x: P.x, y: P.y, z: 3, t: 0, s: `✨ 정령 ${S.lv}단계`, c: '#bfe8ff', pop: 1 }); sfx('lvl');
+  while (S.lv < 20 && S.xp >= spNeed(S.lv)) { S.xp -= spNeed(S.lv); S.lv++; G.txt.push({ x: P.x, y: P.y, z: 3, t: 0, s: `정령 ${S.lv}단계`, c: '#bfe8ff', pop: 1 }); sfx('lvl');
     if (S.lv === 5 && !S.br) say('바람 정령이 5단계가 됐어요! 기술 창 아래에서 갈래를 고르세요', '#9fe4ff');
     else if ((S.lv === 10 || S.lv === 15) && S.br) say(`바람 정령 ${S.lv}단계! 모습이 바뀌었어요 · 기술 창에서 정령 재주를 고르세요`, '#9fe4ff');
     else if (S.lv === 20) say('바람 정령이 끝까지 자랐어요! 「하늘」 정령이 됐어요', '#ffd166'); } }
@@ -39,7 +39,7 @@ function spKill(m, fell) { const P = G.P; if (fell || !spOn(P) || m.rod || m.sma
 function spPick(k, i) { const P = G.P, S = spOf(P); if (!S.br || S.lv < k || !SPP[S.br][k] || !SPP[S.br][k][i] || spPa(S, k) >= 0) return;
   if (!S.pa || S.pa.br !== S.br) S.pa = { br: S.br }; S.pa[k] = i; toast(`정령 재주 「${SPP[S.br][k][i][0]}」를 골랐어요`); save(); }
 function spTick(dt) { wkTick(dt); const P = G.P; if (!spOn(P) || P.dead) return; const S = spOf(P), a = G.t * 1.6;
-  const tx = P.x + Math.cos(a) * 1.2, ty = P.y + Math.sin(a) * 1.2, ox = SP.x, oy = SP.y; SP.x += (tx - SP.x) * Math.min(1, dt * 4); SP.y += (ty - SP.y) * Math.min(1, dt * 4); if (hyp(SP.x - P.x, SP.y - P.y) > 6) { SP.x = P.x; SP.y = P.y; }
+  const tx = P.x - 1.1 + Math.cos(a) * .35, ty = P.y + .25 + Math.sin(a) * .35, ox = SP.x, oy = SP.y; SP.x += (tx - SP.x) * Math.min(1, dt * 4); SP.y += (ty - SP.y) * Math.min(1, dt * 4); if (hyp(SP.x - P.x, SP.y - P.y) > 6) { SP.x = P.x; SP.y = P.y; }
   if (dt > 0) { SP.vx += ((SP.x - ox) / dt - SP.vx) * Math.min(1, dt * 6); SP.vy += ((SP.y - oy) / dt - SP.vy) * Math.min(1, dt * 6); }
   SP.fx = Math.max(0, SP.fx - dt); if ((SP.cd -= dt) > 0) return; const B = S.br && SPB[S.br], p10 = spPa(S, 10), p15 = spPa(S, 15);
   SP.cd = !B ? 6 : S.br === 'gust' && p15 === 0 ? 3 : S.br === 'bolt' && p15 === 0 ? 2.5 : B.cd;
@@ -97,12 +97,12 @@ function spDraw(P) { if (!spOn(P) || P.dead) return; const S = spOf(P), tr = spT
   x.restore(); }
 /* 기술 창 정령 칸 */
 function spHtml(P) { if (!spOn(P)) return ''; const S = spOf(P), nx = S.lv >= 20 ? 0 : spNeed(S.lv);
-  let h = `<div class="sk-card" style="margin-top:6px"><b>🌬 ${spName(S)}</b> <span style="font-size:12px;color:#cbb89a">${`${S.lv}단계`}${nx ? ` · ${`바람 조각 ${S.xp}/${nx}`}` : ' · ' + '끝까지 자랐어요'}</span><div style="font-size:11px;color:#c8b8a0">${'섬 밖으로 날린 적이 바람 조각을 남겨요(멀리 날릴수록·정예일수록 많이). 그냥 쓰러뜨린 적도 조금 남겨요. 5·10·15·20단계에 모습이 바뀌어요.'}</div>`;
+  let h = `<div class="sk-card" style="margin-top:6px"><b>${spName(S)}</b> <span style="font-size:12px;color:#cbb89a">${`${S.lv}단계`}${nx ? ` · ${`바람 조각 ${S.xp}/${nx}`}` : ' · ' + '끝까지 자랐어요'}</span><div style="font-size:11px;color:#c8b8a0">${'섬 밖으로 날린 적이 바람 조각을 남겨요(멀리 날릴수록·정예일수록 많이). 그냥 쓰러뜨린 적도 조금 남겨요. 5·10·15·20단계에 모습이 바뀌어요.'}</div>`;
   if (S.br) { h += `<div style="font-size:12px;color:${SPB[S.br].c}">${SPB[S.br].d}</div>`;
     for (const k of [10, 15]) { const pk = spPa(S, k), L = SPP[S.br][k];
-      if (pk >= 0) h += `<div style="font-size:12px;margin-top:3px"><b style="color:#ffd166">${`${k}단계 재주`}</b> ${L[pk][0]} <small style="color:#c8b8a0">— ${L[pk][1]}</small></div>`;
-      else if (S.lv >= k) h += `<div style="font-size:12px;margin-top:4px;color:#ffd166">${`${k}단계 정령 재주를 하나 고르세요`}</div>` + L.map((f, i) => `<button class="sk-b fk" data-a="spp" data-k="${k}" data-i="${i}"><b>${f[0]}</b> — ${f[1]}</button>`).join('');
+      if (pk >= 0) h += `<div style="font-size:12px;margin-top:3px"><b style="color:#ffd166">${`${k}단계 재주`}</b> ${L[pk][0]} <small style="color:#c8b8a0">${L[pk][1]}</small></div>`;
+      else if (S.lv >= k) h += `<div style="font-size:12px;margin-top:4px;color:#ffd166">${`${k}단계 정령 재주를 하나 고르세요`}</div>` + L.map((f, i) => `<button class="sk-b fk" data-a="spp" data-k="${k}" data-i="${i}"><b>${f[0]}</b>: ${f[1]}</button>`).join('');
       else h += `<div style="font-size:11px;color:#a98;margin-top:2px">${`${k}단계: 재주 고르기`} (${L.map(f => f[0]).join(' / ')})</div>`; } }
-  else if (S.lv >= 5) h += `<div style="font-size:12px;margin-top:4px">${'갈래를 고르세요(다시 나누기로 바꿀 수 있어요)'}</div>` + Object.keys(SPB).map(k => `<button class="sk-b fk" data-a="spb" data-i="${k}"><b style="color:${SPB[k].c}">${SPB[k].n}</b> — ${SPB[k].d}</button>`).join('');
+  else if (S.lv >= 5) h += `<div style="font-size:12px;margin-top:4px">${'갈래를 고르세요(다시 나누기로 바꿀 수 있어요)'}</div>` + Object.keys(SPB).map(k => `<button class="sk-b fk" data-a="spb" data-i="${k}"><b style="color:${SPB[k].c}">${SPB[k].n}</b>: ${SPB[k].d}</button>`).join('');
   else h += `<div style="font-size:11px;color:#a98">${'5단계가 되면 돌풍·번개·구름 중 하나로 자라요'}</div>`;
   return h + '</div>'; }

@@ -9,10 +9,10 @@ const rkAt = t => { const d = new Date(t + 9 * 36e5).toISOString(); return d.sli
 function rankHtml(X) { const P = G.P, cl = RKCLS();
   const tab = (k, n) => `<button class="sk-b${RK.k === k ? ' p' : ''}" data-a="rk" data-k="${k}">${n}</button>`;
   const lg = (l, n) => `<button class="sk-b${RK.lang === l ? ' g' : ''}" data-a="rkl" data-l="${l}" style="padding:4px 9px">${n}</button>`;
-  let h = `<div class="sk-bx sk-fit" style="max-width:640px">${X}<h3>🏆 순위 <small style="font-size:12px;color:#8a7458">같은 기록이면 먼저 한 사람이 위</small></h3><div class="sk-two" style="grid-template-columns:1fr"><div>`;
+  let h = `<div class="sk-bx sk-fit" style="max-width:640px">${X}<h3>순위 <small style="font-size:12px;color:#8a7458">같은 기록이면 먼저 한 사람이 위</small></h3><div class="sk-two" style="grid-template-columns:1fr"><div>`;
   h += `<div style="margin:-3px -3px 2px">${tab('lv', '최고 레벨')}${tab('end', '엔딩 시간')}${tab('dmax', '최고 난이도')}${tab('boss', '떠도는 섬 보스')}${tab('tw', '바람탑 이번 주')}${tab('td', '날리기 오늘')}${tab('wk', '어둠 굴 이번 주')}</div>`;
   h += `<div style="margin:0 -3px 4px">${lg('all', '전체')}${lg('ko', '한국어')}${lg('en', 'English')}${RK.k === 'boss' ? ' · ' + DIFFT.map((d, i) => `<button class="sk-b${RK.d === i ? ' g' : ''}" data-a="rkd" data-i="${i}" style="padding:4px 8px">${d.n}</button>`).join('') : ''}</div>`;
-  if (RK.k === 'wk') { const S = wkSpec(); const RU = WK_RULE[S.rule], W = wkWeek(P); h += `<p class="m" style="font-size:11.5px;margin:0 0 4px">🕳 ${CHX[S.src].n} · ${wkCuN(S)} · ${RU[0]} ${RU[1]} · ${'내 기록'} ${wkBestTxt(W)}${W.t ? ' · ' + wkT(W.t) : ''}</p>`; }
+  if (RK.k === 'wk') { const S = wkSpec(); const RU = WK_RULE[S.rule], W = wkWeek(P); h += `<p class="m" style="font-size:11.5px;margin:0 0 4px">${CHX[S.src].n} · ${wkCuN(S)} · ${RU[0]} ${RU[1]} · ${'내 기록'} ${wkBestTxt(W)}${W.t ? ' · ' + wkT(W.t) : ''}</p>`; }
   if (RK.list == null && !RK.busy && !RK.err) rkLoad();
   if (RK.err) h += `<p class="m">${RK.err}</p>`; else if (!RK.list) h += '<p class="m">불러오는 중…</p>';
   else if (!RK.list.length) h += '<p class="m">아직 기록이 없어요. 첫 번째가 되어 보세요!</p>';
@@ -30,7 +30,7 @@ function rkAct(a, t) {
   if (a === 'rkd') { RK.d = +t.dataset.i; RK.list = null; render(); return true; }
   if (a === 'rkjoin') { const inp = panel.querySelector('#sk-rknm'), nm = (inp && inp.value || '').trim(); RK.nm = nm;
     if (!/^[가-힣A-Za-z0-9]{2,10}$/.test(nm)) { toast('이름은 한글·영문·숫자 2~10자(띄어쓰기·기호 없이)예요'); return true; }
-    RK.busy = 1; render(); const nick = '🐱 ' + nm;
+    RK.busy = 1; render(); const nick = '\u{1F431} ' + nm; /* 5락실 프로필 별명 형식(화면 글씨 아님) */
     fetch('/api/profile', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ a: 'new', nick, data: {} }) }).then(r => r.json()).then(j => {
       if (j.code) { try { localStorage.setItem('nr_pcode', j.code); localStorage.setItem('nr_nick', nick); localStorage.setItem('nr_prev', String(j.rev || 1)); } catch (e) {} RK.code = j.code; save(); cloudFlush(); toast('참가했어요! 곧 순위에 올라가요'); setTimeout(() => { RK.list = null; if (PANEL === 'rank') render(); }, 4000); }
       else toast(j.error === 'nick' ? '쓸 수 없는 이름이에요. 다른 이름을 골라 주세요' : j.error === 'limit' ? '오늘은 더 만들 수 없어요. 내일 다시 해 주세요' : '지금은 참가할 수 없어요. 잠시 뒤 다시 해 주세요');
@@ -38,6 +38,6 @@ function rkAct(a, t) {
   return false; }
 // 5레벨이 됐을 때(2026-12-06, 원래 1장 보스 뒤): 프로필이 없으면 순위 참가·기록 지키기를 한 번 권한다
 function rkNudge() { if (!G || pcode() || G.P.flags.rkNudge) return; G.P.flags.rkNudge = 1;
-  const b = document.createElement('button'); b.className = 'sk-fbchip'; b.textContent = '🏆 순위에 이름 올리고 기록 지키기';
+  const b = document.createElement('button'); b.className = 'sk-fbchip'; b.textContent = '순위에 이름 올리고 기록 지키기';
   b.style.cssText = 'position:absolute;right:12px;bottom:132px;z-index:5;border:0;border-radius:999px;padding:9px 14px;background:#7fd1ff;color:#0e2a3a;font:800 13px system-ui;box-shadow:0 3px 0 #3a8fc0;cursor:pointer;animation:skPop .35s ease-out';
   b.onclick = e => { e.stopPropagation(); b.remove(); openPanel('rank'); }; ov.appendChild(b); setTimeout(() => b.remove(), 25000); }

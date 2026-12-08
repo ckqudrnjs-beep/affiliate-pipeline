@@ -5,10 +5,10 @@
 const HFADE = new Set(), HRIM = new Map();
 /* 실루엣(한 칸): 직업·칸·방향·색마다 한 번 만들어 둠 */
 function heroSil(im, fr, row, col) { const k = `${im.src}|${fr}|${row}|${col}`; let c = HRIM.get(k); if (c) return c; if (HRIM.size > 400) HRIM.clear();
-  c = document.createElement('canvas'); c.width = HC[0]; c.height = HC[1]; const g = c.getContext('2d'); g.drawImage(im, fr * HC[0], row * HC[1], HC[0], HC[1], 0, 0, HC[0], HC[1]);
-  g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, HC[0], HC[1]); HRIM.set(k, c); return c; }
+  c = document.createElement('canvas'); c.width = HCH[0]; c.height = HCH[1]; const g = c.getContext('2d'); g.drawImage(im, fr * HCH[0], row * HCH[1], HCH[0], HCH[1], 0, 0, HCH[0], HCH[1]);
+  g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, HCH[0], HCH[1]); HRIM.set(k, c); return c; }
 /* drawHero 안에서 몸 그림 바로 앞에 부름(같은 눌림·점프 변환 아래) */
-function heroRim(P, fr, X, Y) { const im = IM[P.cls]; if (!im || !im.complete || OPT.q === 'lo' && G.drawN % 2) return; const sc = HERO_SC, w = HC[0] * sc, h = HC[1] * sc, L = X - HC[2] * sc, T = Y - HC[3] * sc;
+function heroRim(P, fr, X, Y) { const im = IM[P.cls]; if (!im || !im.complete || OPT.q === 'lo' && G.drawN % 2) return; const sc = HERO_SC, w = HCH[0] * sc, h = HCH[1] * sc, L = X - HCH[2] * sc, T = Y - HCH[3] * sc;
   const dk = heroSil(im, fr, P.dir, '#140e22'), cl = heroSil(im, fr, P.dir, CLSC[P.cls] || '#ffffff');
   const pc = TOUCH.on ? 1 : 1.3; /* r25a: PC 무리 속에서 주인공이 먼저 읽히게 테 굵게 */ x.save(); x.shadowBlur = 0; x.globalAlpha = .92; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; x.drawImage(dk, L + Math.cos(a) * 3.4 * pc, T + Math.sin(a) * 3.4 * pc, w, h); }
   x.globalAlpha = 1; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; x.drawImage(cl, L + Math.cos(a) * 2 * pc, T + Math.sin(a) * 2 * pc, w, h); } x.restore(); }

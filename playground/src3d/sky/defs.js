@@ -20,13 +20,13 @@ export const HEROES = {
     model: 'Rogue', show: ['Rogue_Cape'], extra: [['Knight', '1H_Sword', 'handslotr'], ['Knight', '1H_Sword_Offhand', 'handslotl']], height: .98,
     tint: { Rogue_Body: '#3a4a82', Rogue_Cape: '#b0443a', Rogue_ArmLeft: '#3a4a82', Rogue_ArmRight: '#3a4a82', Rogue_LegLeft: '#3a3640', Rogue_LegRight: '#3a3640', '1H_Sword': '#e8eef4' },
     frames: base('Idle', ['Atk', .2, .35, .5, .65], ['Cast', .2, .45, .7]), mclips: { Idle: 'idle', Running_A: 'run', Atk: 'atk', Cast: 'cast', Hit_A: 'hurt', Dodge_Forward: 'dodge', Death_A: 'die' },
-    mweap: [['Knight', '1H_Sword', 'RightHand', { ir: [Math.PI / 2, 0, 0], s: 46 }], ['Knight', '1H_Sword_Offhand', 'LeftHand', { ir: [Math.PI / 2, 0, 0], s: 46 }]],
+    mweap: [['fn', 'sword', 'RightHand', { ir: [Math.PI / 2, 0, 0], s: 46 }], ['fn', 'sword', 'LeftHand', { ir: [Math.PI / 2, 0, 0], s: 46 }]], /* r33: KayKit 칼(하얗게 칠해 판때기처럼 보였음) 대신 쇠 재질 칼(render.html sword) */
   },
   trapper: { // 덫사냥꾼: 한손 석궁, 두건, 풀빛 가죽옷
     model: 'Rogue_Hooded', show: ['1H_Crossbow', 'Rogue_Cape'], height: .98,
     tint: { Rogue_Body: '#6a7a3a', Rogue_Cape: '#4a5a2a', Rogue_ArmLeft: '#7a6a48', Rogue_ArmRight: '#7a6a48', Rogue_LegLeft: '#4a3a2a', Rogue_LegRight: '#4a3a2a', Rogue_Head_Hooded: '#5a6a30' },
     frames: base('Idle', ['Atk', .2, .35, .5, .65], ['Cast', .2, .45, .7]), mclips: { Idle: 'idle', Running_A: 'run', Atk: 'atk', Cast: 'cast', Hit_A: 'hurt', Dodge_Forward: 'dodge', Death_A: 'die' },
-    mweap: [['Rogue_Hooded', '1H_Crossbow', 'RightHand', { ir: [0, 0, 0] }]],
+    mweap: [['fn', 'crossbow', 'RightHand', { ir: [0, 0, 0], s: 60 }]], /* r33: 하얀 활대 KayKit 석궁 대신 나무·쇠 석궁(render.html crossbow) */
   },
   ringer: { // 종지기: 망치 + 손종, 보랏빛 옷 + 금빛 망토
     model: 'Barbarian', show: ['Barbarian_Cape'], hammer: 1, handbell: 1, height: 1.02,
@@ -39,7 +39,7 @@ export const HEROES = {
     tint: { Mage_Body: '#a8d4f0', Mage_Cape: '#3a7fb8', Mage_ArmLeft: '#a8d4f0', Mage_ArmRight: '#a8d4f0', Mage_LegLeft: '#5a6a84', Mage_LegRight: '#5a6a84' },
     glow: { '2H_Staff': '#9fe4ff' },
     frames: base('Idle', ['Atk', .2, .35, .5, .65], ['Cast', .2, .45, .7]), mclips: { Idle: 'idle', Running_A: 'run', Atk: 'atk', Cast: 'cast', Hit_A: 'hurt', Dodge_Forward: 'dodge', Death_A: 'die' },
-    mweap: [['Mage', '2H_Staff', 'RightHand', { ir: [Math.PI, 0, 0] }]],
+    mweap: [['fn', 'staff', 'RightHand', { ir: [Math.PI, 0, 0], s: 56 }]], /* r33: 하얗게 빛나던 KayKit 지팡이 대신 나무·놋쇠·하늘빛 돌(render.html staff) */
   },
 };
 const npcF = a => ({ idle0: [a, .2], idle1: [a, .45], idle2: [a, .7], idle3: [a, .95] });
@@ -56,22 +56,22 @@ export const MOBS = {
   fluffking: { meshy: 1, mstyle: 'hop', model: 'fluff', crown: 1, col: 0x4e4460, tip: 0x2e2638, feet: 0x1e1820, eye: 0xff3a2a, scale: 2.4, cell: [240, 260, 120, 236] },
   seed: { model: 'seed', cell: [96, 104, 48, 92] },
   bird: { model: 'bird', cell: [104, 132, 52, 120] },
-  keeper: { meshy: 1, mstyle: 'hop', model: 'marshkeeper', mdir: 'marshkeeper', mfitH: .85, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(갈대 씨앗 껍질을 멘 두꺼비), 예전 씨앗 껍질 짐승 대신 */
+  keeper: { mfitK: 0.847, meshy: 1, mstyle: 'hop', model: 'marshkeeper', mdir: 'marshkeeper', mfitH: .85, scale: 1.9, cell: [196, 262, 98, 192] }, /* 12/8 메시 Agent 새 모양(갈대 씨앗 껍질을 멘 두꺼비), 예전 씨앗 껍질 짐승 대신 */
   // 1장 뒷부분(갈대 늪·둥지섬)
   shellsnail: { meshy: 1, mstyle: 'sway', model: 'shellsnail', scale: 1.35, cell: [150, 120, 75, 104] },
-  mudfluff: { model: 'fluff', col: 0x6a5034, tip: 0x3e2c1c, feet: 0x2a1e14, eye: 0xffa02a, scale: 1.15, cell: [110, 110, 55, 96] },
+  mudfluff: { mfitK: 0.745, model: 'fluff', col: 0x6a5034, tip: 0x3e2c1c, feet: 0x2a1e14, eye: 0xffa02a, scale: 1.15, cell: [110, 154, 55, 96] },
   bogpod: { model: 'seed', col: 0x3a5a2a, cell: [96, 104, 48, 92] },
   heronling: { model: 'bird', col: 0x5a6a7a, eye: 0xff5a3a, cell: [104, 132, 52, 120] },
   heron: { meshy: 1, mstyle: 'hop', model: 'heron', scale: 1.9, cell: [260, 300, 130, 282] },
   // 2장 녹슨 풍차 군도
-  rustfluff: { meshy: 1, mstyle: 'hop', model: 'rustfluff', mfitH: 1, scale: 1.1, cell: [106, 106, 53, 92] }, /* 12/8 메시 Agent 새 모양(녹빛 털·바람개비·톱니), 예전 가시 공 색바꿈 대신 */
+  rustfluff: { mfitK: 0.868, meshy: 1, mstyle: 'hop', model: 'rustfluff', mfitH: 1, scale: 1.1, cell: [106, 150, 53, 92] }, /* 12/8 메시 Agent 새 모양(녹빛 털·바람개비·톱니), 예전 가시 공 색바꿈 대신 */
   boltpod: { model: 'seed', col: 0x4a4a52, cell: [96, 104, 48, 92] },
   rustcrow: { model: 'bird', col: 0x5a3a2a, eye: 0xff8a2a, cell: [104, 132, 52, 120] },
   scarecrow: { model: 'scarecrow', scale: 1.25, cell: [156, 156, 78, 138] },
   cogkeeper: { meshy: 1, mstyle: 'hop', model: 'cogkeeper', mfitH: .72, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(녹슨 쇠 등딱지·톱니 딱정벌레), 예전 씨앗 껍질 색바꿈 대신 */
   creaker: { meshy: 1, mrig: 1, model: 'creaker', scale: 2.3, cell: [270, 300, 135, 270] },
   // 3장 닻 내린 항구
-  saltfluff: { meshy: 1, mstyle: 'hop', model: 'saltfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(소금 털·소라 껍데기·게 다리), 예전 가시 공 색바꿈 대신 */
+  saltfluff: { mfitK: 0.767, meshy: 1, mstyle: 'hop', model: 'saltfluff', mfitH: 1, scale: 1.15, cell: [110, 154, 55, 96] }, /* 12/8 메시 Agent 새 모양(소금 털·소라 껍데기·게 다리), 예전 가시 공 색바꿈 대신 */
   barnpod: { model: 'seed', col: 0x4a5a5a, cell: [96, 104, 48, 92] },
   gull: { model: 'bird', col: 0xd8dce4, eye: 0xff4a2a, cell: [104, 132, 52, 120] },
   crab: { model: 'crab', scale: 1.4, cell: [150, 120, 75, 104] },
@@ -79,32 +79,32 @@ export const MOBS = {
   barnkeeper: { meshy: 1, mstyle: 'hop', model: 'barnkeeper', mfitH: .72, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(따개비 소라 껍데기 집게 게), 예전 씨앗 껍질 색바꿈 대신 */
   rustship: { meshy: 1, mstyle: 'float', mfly: .7, model: 'rustship', scale: 1.75, cell: [320, 400, 160, 372] },
   // 4장 거꾸로 숲
-  mossfluff: { meshy: 1, mstyle: 'hop', model: 'mossfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(이끼 몸·버섯·덩굴 꼬리), 예전 가시 공 색바꿈 대신 */
+  mossfluff: { mfitK: 0.887, meshy: 1, mstyle: 'hop', model: 'mossfluff', mfitH: 1, scale: 1.15, cell: [110, 154, 55, 96] }, /* 12/8 메시 Agent 새 모양(이끼 몸·버섯·덩굴 꼬리), 예전 가시 공 색바꿈 대신 */
   thornpod: { model: 'seed', col: 0x3e5a2a, cell: [96, 104, 48, 92] },
   mothbird: { model: 'bird', col: 0x6a5a7a, eye: 0xc8ff6a, cell: [104, 132, 52, 120] },
   rootling: { model: 'golem', col: 0x6a5038, col2: 0x4a3626, eye: 0x9aff5a, deco: 'moss', scale: 1.3, cell: [140, 150, 70, 136] },
   rootkeeper: { meshy: 1, mstyle: 'hop', model: 'rootkeeper', mfitH: .72, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(이끼 그루터기·버섯·뿌리 다리), 예전 씨앗 껍질 색바꿈 대신 */
   oldtree: { meshy: 1, mstyle: 'sway', model: 'oldtree', scale: 2.2, cell: [300, 340, 150, 316] },
   // 5장 번개 둥지
-  stormfluff: { meshy: 1, mstyle: 'hop', model: 'stormfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(먹구름 몸·노란 번개 볏), 예전 가시 공 색바꿈 대신 */
+  stormfluff: { mfitK: 0.791, meshy: 1, mstyle: 'hop', model: 'stormfluff', mfitH: 1, scale: 1.15, cell: [110, 154, 55, 96] }, /* 12/8 메시 Agent 새 모양(먹구름 몸·노란 번개 볏), 예전 가시 공 색바꿈 대신 */
   sparkpod: { model: 'seed', col: 0x3a3a5a, cell: [96, 104, 48, 92] },
   stormbird: { model: 'bird', col: 0x2a3050, eye: 0xfff27a, cell: [104, 132, 52, 120] },
   stormling: { model: 'golem', col: 0x3a4060, col2: 0x262a40, eye: 0xfff27a, deco: 'crystal', dc: 0xfff27a, scale: 1.3, cell: [140, 160, 70, 146] },
   stormkeeper: { meshy: 1, mstyle: 'hop', model: 'stormkeeper', mfitH: .66, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(먹구름 등딱지·번개 수정 거북), 예전 씨앗 껍질 색바꿈 대신 */
   whale: { meshy: 1, mstyle: 'float', mfly: .7, mglow: 0x2a3050, model: 'whale', scale: 1.9, cell: [340, 380, 170, 352] },
   // 6장 가라앉는 옛 도읍
-  dustfluff: { meshy: 1, mstyle: 'hop', model: 'dustfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(모래털 몸·바위 투구), 예전 가시 공 색바꿈 대신 */
+  dustfluff: { mfitK: 0.791, meshy: 1, mstyle: 'hop', model: 'dustfluff', mfitH: 1, scale: 1.15, cell: [110, 154, 55, 96] }, /* 12/8 메시 Agent 새 모양(모래털 몸·바위 투구), 예전 가시 공 색바꿈 대신 */
   stonepod: { model: 'seed', col: 0x6a6458, cell: [96, 104, 48, 92] },
   ashbird: { model: 'bird', col: 0x4a4440, eye: 0xff8a3a, cell: [104, 132, 52, 120] },
   stoneguard: { model: 'golem', col: 0x8a8478, col2: 0x5a564e, eye: 0xff8a3a, deco: 'stone', scale: 1.35, cell: [146, 160, 73, 146] },
   stonekeeper: { meshy: 1, mstyle: 'hop', model: 'stonekeeper', mfitH: .66, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(폐허 벽돌 등딱지 짐승), 예전 씨앗 껍질 색바꿈 대신 */
-  gatekeeper: { meshy: 1, mrig: 1, model: 'golem', col: 0x7a7468, col2: 0x4a463e, eye: 0xffb03a, deco: 'stone', scale: 3.1, cell: [300, 340, 150, 320] },
+  gatekeeper: { mfitK: 0.839, meshy: 1, mrig: 1, model: 'golem', col: 0x7a7468, col2: 0x4a463e, eye: 0xffb03a, deco: 'stone', scale: 3.1, cell: [300, 390, 150, 320] },
   // 7장 첫바람 언덕
-  galefluff: { meshy: 1, mstyle: 'hop', model: 'galefluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(바람 귀·회오리 꼬리), 예전 가시 공 색바꿈 대신 */
+  galefluff: { mfitK: 0.734, meshy: 1, mstyle: 'hop', model: 'galefluff', mfitH: 1, scale: 1.15, cell: [110, 154, 55, 96] }, /* 12/8 메시 Agent 새 모양(바람 귀·회오리 꼬리), 예전 가시 공 색바꿈 대신 */
   galepod: { model: 'seed', col: 0x5a6a8a, cell: [96, 104, 48, 92] },
   galebird: { model: 'bird', col: 0x8aa8d8, eye: 0x5ab8ff, cell: [104, 132, 52, 120] },
   galeling: { model: 'golem', col: 0x9ab0d0, col2: 0x6a80a8, eye: 0xdff4ff, deco: 'crystal', dc: 0xdff4ff, scale: 1.3, cell: [140, 160, 70, 146] },
-  galekeeper: { meshy: 1, mstyle: 'hop', model: 'galekeeper', mfitH: .9, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(구름 깃 부엉이 짐승), 예전 씨앗 껍질 색바꿈 대신 */
+  galekeeper: { mfitK: 0.862, meshy: 1, mstyle: 'hop', model: 'galekeeper', mfitH: .9, scale: 1.9, cell: [196, 262, 98, 192] }, /* 12/8 메시 Agent 새 모양(구름 깃 부엉이 짐승), 예전 씨앗 껍질 색바꿈 대신 */
   windlord: { meshy: 1, mrig: 1, model: 'windlord', scale: 2.4, cell: [260, 360, 130, 330], mfitH: .87, mmat: { sat: 1.35, dark: .8, gam: 1.15, rimK: .1, side: 2, oln: .006 }, mmove: 'walk', matkF: [['cast', .28], ['cast', .37], ['atk', .45]], mhurtF: ['hurt', .38], mdieF: [['die', .5], ['die', .9]] }, /* 12/8 새 하늬(넓은 소매·새 동작 7개): 키로만 맞춤(옷자락 조금 잘림 허용)·빛깔 진하게·법선 테(oln)·걷기 동작·칸마다 동작 시각(matkF·mhurtF·mdieF). 시각 고르기: msamp: ['atk', 0, 1]을 잠깐 넣으면 12칸이 그 동작 12순간 */
 };
 // 소품: KayKit Medieval Hexagon (CC0). s = 크기 배율, foot = 바닥 차지 반경(칸)

@@ -33,8 +33,8 @@ function pcpSkTip(P, el) { if (el.dataset.tn) return tCard(P, el.dataset.tn).spl
   if (el.classList.contains('sk-ult')) { const U = ULT[P.cls]; return `<div class="sk-card"><b style="font-size:15px">${U.name}</b> <small>· ${U.cd}초</small><br>${esc(U.desc)}</div>`; }
   const s = skFind(P, el.dataset.sk); if (!s) return ''; const lv = P.sk[s.id] || 0, fk = P.fork[s.id], F2 = fork2Of(s), f2 = P.fork2 && P.fork2[s.id];
   return `<div class="sk-card"><b style="font-size:15px">${s.name}</b> ${lv}/${SK_MAX}${P.lv < s.req ? ' · ' + lvT(s.req) + '부터' : ''}<br>${esc(s.desc)}<br>속성 ${elTag(P, s)}${WVT[s.id] ? ' · 바람 성질 <b style="color:#3a7fa8">' + WVN[WVT[s.id]] + '</b>' : ''}<br><small style="color:#8a7458">바람 ${s.cost} · 다시 쓰기 ${s.cd}초</small>${synText(P, s)}` /* r30: 바람·다시 쓰기는 늘 제 줄(영어 'Cooldown / 12s' 줄 끊김·줄 끝 '·') */
-    + (fk != null && s.fork[fk] ? `<br>갈래 <b>${s.fork[fk][0]}</b> — ${esc(s.fork[fk][1])}` : `<br><small style="color:#8a7458">${lv >= 5 ? '클릭해서 갈래를 고를 수 있어요' : '5레벨에 갈래를 골라요'}</small>`)
-    + (f2 != null && F2[f2] ? `<br>두 번째 갈래 <b>${F2[f2][0]}</b> — ${esc(F2[f2][1])}` : '') + '</div>'; }
+    + (fk != null && s.fork[fk] ? `<br>갈래 <b>${s.fork[fk][0]}</b>: ${esc(s.fork[fk][1])}` : `<br><small style="color:#8a7458">${lv >= 5 ? '클릭해서 갈래를 고를 수 있어요' : '5레벨에 갈래를 골라요'}</small>`)
+    + (f2 != null && F2[f2] ? `<br>두 번째 갈래 <b>${F2[f2][0]}</b>: ${esc(F2[f2][1])}` : '') + '</div>'; }
 function pcpMove(e) { if (!pcpOn() || !G || !G.P || !(PANEL === 'inv' || PANEL === 'skill' || PANEL === 'char')) return pcpHide();
   const t = e.target.closest && e.target.closest(PANEL === 'skill' ? '.sk-s[data-sk],.sk-tn[data-tn],.sk-ult' : '.sk-c[data-c]'); if (!t || t.closest('.pctip')) return pcpHide();
   const key = t.dataset.c || t.dataset.tn || t.dataset.sk || 'ult', T = pcpTipEl();

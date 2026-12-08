@@ -46,9 +46,11 @@ function gearCmpHtml(P, it, key) { if (!it || it.g || canWear(P, it)) return '';
   row('공격 종합', '', '', pc(oB, oA), '%');
   row('피해', `${P.dmg[0]}~${P.dmg[1]}`, `${Q.dmg[0]}~${Q.dmg[1]}`, pc(avg(Q.dmg), avg(P.dmg)), '%');
   row('공격 속도', '', '', pc(Q.aspd, P.aspd), '%'); row('치명', `${f1(P.crit)}%`, `${f1(Q.crit)}%`, f1(Q.crit - P.crit), '%');
-  row('생명력', P.mhp, Q.mhp, Q.mhp - P.mhp); row('방어', P.ac, Q.ac, Q.ac - P.ac); row('저항', P.res || 0, Q.res || 0, (Q.res || 0) - (P.res || 0)); row('바람', P.mwind, Q.mwind, Q.mwind - P.mwind);
+  row('생명력', P.mhp, Q.mhp, Q.mhp - P.mhp); row('방어력', P.ac, Q.ac, Q.ac - P.ac); row('저항', P.res || 0, Q.res || 0, (Q.res || 0) - (P.res || 0)); row('바람', P.mwind, Q.mwind, Q.mwind - P.mwind);
   row('이동 속도', '', '', pc(Q.move, P.move), '%'); row('좋은 물건 찾기', `${f1(P.find || 0)}%`, `${f1(Q.find || 0)}%`, f1((Q.find || 0) - (P.find || 0)), '%');
-  const up = gearUp(P, it) === 1, dn = !up && R.length && R.every(r => r.includes('class="bd"')), vd = up ? '<b class="g">▲ 더 좋아요</b>' : dn ? '<b class="bd">▼ 지금 것이 나아요</b>' : '<b class="m">≈ 비슷해요 · 옵션을 보세요</b>';
+  /* r33 '숫자가 내려가는데 ▲ Upgrade': 머리 글은 실제로 오르고 내리는 줄 수를 따름 */
+  const nU = R.filter(r => r.includes('class="g"')).length, nD = R.filter(r => r.includes('class="bd"')).length, up = gearUp(P, it) === 1;
+  const vd = nU && !nD ? '<b class="g">▲ 더 좋아요</b>' : nD && !nU ? '<b class="bd">▼ 지금 것이 나아요</b>' : nU && nD ? `<b class="m">${up ? '▲' : '▼'} 오름 ${nU} · 내림 ${nD} · 옵션을 보세요</b>` : '<b class="m">≈ 비슷해요 · 옵션을 보세요</b>';
   const old = cur ? `<span data-ic="e${s}" data-sz="44"></span>` : `<div class="em">빈 칸</div>`;
   return `<div class="sk-gc"><div class="hd"><div class="ic nw r${it.r}"><span data-ic="${key}" data-sz="64"></span></div><div class="vs">${vd}<small>${esc(itemName(it))}</small><small class="m">지금: ${cur ? esc(itemName(cur)) : `${SLOTN[s]} 비어 있음`}</small></div><div class="ic od${cur ? ' r' + cur.r : ''}">${old}</div></div>`
     + (R.length ? `<div class="rs">${R.join('')}</div>` : '<p class="m" style="margin:4px 2px">바꿔 껴도 능력은 거의 같아요</p>') + (!it.id ? '<p class="m" style="margin:2px">감정 전이라 숨은 옵션은 빼고 비교해요</p>' : '') + '</div>'; }

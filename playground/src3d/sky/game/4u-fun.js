@@ -68,9 +68,9 @@ function funExec(m) { if (!m || m.dead || m.hp <= 0 || m.D.big || m.D.mini || m.
   G.txt.push({ x: m.x, y: m.y, z: 1.8, t: 0, s: '마무리!', c: '#ff6a5a', big: 1, pop: 1 }); G.hitstop = Math.max(G.hitstop, .1); G.flash = Math.max(G.flash, .08);
   G.fx.push({ k: 'slash', x: m.x - .6, y: m.y - .6, dx: .7, dy: .7, len: 1.4, t: 0, life: .25, s: 0, c: '#ff6a5a' }); hitMob(m, m.hp, true, { kb: 3 }); if (P.fb && P.fb.k === 'life') P.hp = Math.min(P.mhp, P.hp + P.mhp * .02); }
 // 기본 공격 한 번(4-play resolveBasic에서 부름): 몇 번째 타인지 세고, 셋째는 마무리
-function funBasic(P) { const now = G.t; if (now - (P.lastAtk || -9) > 1.2) P.combo = 0; P.lastAtk = now; P.combo = (P.combo || 0) + 1;
+function funBasic(P, near) { const now = G.t; if (now - (P.lastAtk || -9) > 1.2 || !near) P.combo = 0; P.lastAtk = now; if (near) P.combo = (P.combo || 0) + 1; /* 12/8 BK '허공에 쳐도 3연타': 닿을 적이 없으면 세지 않음 */
   let mult = 1; if (P.ctrT > now) { P.ctrT = 0; mult = 1.8; G.txt.push({ x: P.x, y: P.y, z: 2.6, t: 0, s: '반격!', c: '#9fe4ff', big: 1, pop: 1 }); G.flash = Math.max(G.flash, .06); }
-  return { fin: P.combo % 3 === 0, mult }; }
+  return { fin: P.combo > 0 && P.combo % 3 === 0, mult }; }
 // ③ 구르고 반격: 구른 뒤 0.8초 안 첫 공격은 1.8배
 function funDodge(P) { P.ctrT = G.t + .8; }
 // ④ 연속 처치 ⑤ 싹쓸이 ⑩ 금빛 주머니 보상

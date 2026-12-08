@@ -56,7 +56,7 @@ function eqvAct(q) { const P = G.P, s = EQV_S;
   else if (q === 'eqv-off') { unequip(s); SEL = 'e' + s; }
   else if (q === 'eqv-on') { const i = +SEL.slice(1), it = P.inv[i]; if (!it || !eqvSlotOk(s, it)) return; const why = wearWhy(P, it); if (why) { toast(why); return; } const old = P.eq[s];
     if (old && old.st === -1 && old.id) { toast('저주받은 장비는 정화하기 전에 벗을 수 없어요'); return; }
-    P.inv.splice(i, 1); if (old) P.inv.push(old); P.eq[s] = it; delete it.nw; if (it.st === -1) it.id = true; calc(P); SEL = 'e' + s; render(); toast(`${itemName(it)} — 바꿔 꼈어요`); return; }
+    P.inv.splice(i, 1); if (old) P.inv.push(old); P.eq[s] = it; delete it.nw; if (it.st === -1) it.id = true; calc(P); SEL = 'e' + s; render(); toast(`${itemName(it)}: 바꿔 꼈어요`); return; }
   render(); }
 /* 12/7 BK '작은 화면은 창을 키워서 확대하는 방식이 좋지 않나?' → 휴대폰(높이 560 이하)에서 한 화면 창(.sk-fit)은 화면을 꽉 채우고(테두리 얇게)
    안의 글씨·칸을 1.12배 키움. 설정의 'UI 크기'는 그 위에 곱해짐. */

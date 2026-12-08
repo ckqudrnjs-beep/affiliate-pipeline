@@ -23,7 +23,7 @@
 5682	Tailwind ×2
 5683	Stat 
 5684	Skill 
-5685	🎒 Heavy bag · walking slowly (weight 
+5685	Heavy bag · walking slowly (weight 
 5686	Attack
 5687	Tea 
 5688	Candy 
@@ -41,20 +41,20 @@
 5700	Nest Shells 
 5701	/3 → broken bridge east of the hill
 5702	Marsh murklings 
-5703	🏠 Stash
-5704	💧 Well
-5705	🐞 Bug
-5706	😵 Too hard
-5707	😴 Too easy
-5708	🥱 Boring
-5709	😍 Love it
-5710	💡 Idea
+5703	Stash
+5704	Well
+5705	Bug
+5706	Too hard
+5707	Too easy
+5708	Boring
+5709	Love it
+5710	Idea
 5711	This chapter
 5712	That boss fight
 5713	The fight you just lost
 5714	So far
-5715	<div class="sk-bx" style="max-width:440px">⟨0⟩<h3>💬 Send Beta Feedback</h3><p class="m" style="font-size:12.5px;margin:0 0 8px">⟨1⟩Even one line helps a lot!</p>\n  <div style="font-size:30px;letter-spacing:4px;text-align:center;margin:4px 0">⟨2⟩</div>\n  <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0">⟨3⟩</div>\n  <textarea id="sk-fbtx" maxlength="500" rows="3" placeholder="e.g. Finding the chain bridge in Ch. 2 was confusing / The boss's line attack hurts too much" style="width:100%;box-sizing:border-box;border-radius:10px;border:2px solid #d8c8a8;padding:8px;font:inherit;font-size:14px;resize:vertical">⟨4⟩</textarea>\n  <label style="display:block;font-size:12.5px;margin:6px 0;color:⟨5⟩"><input type="checkbox" id="sk-fbbd" ⟨6⟩> Also post to the 5raksil board⟨7⟩</label>\n  <p class="m" style="font-size:11px;color:#8a7458;margin:2px 0 8px">Sent along: ⟨8⟩ ⟨9⟩ · Lv ⟨10⟩ · ⟨11⟩ · ⟨12⟩. No profanity, links, or personal info.</p>\n  <button class="sk-b p" data-a="fbsend" ⟨13⟩>Send</button> <button class="sk-b" data-a="x">Later</button>⟨14⟩</div>
-5716	</b> — how was it? 
+5715	<div class="sk-bx" style="max-width:440px">⟨0⟩<h3>Send Beta Feedback</h3><p class="m" style="font-size:12.5px;margin:0 0 8px">⟨1⟩Even one line helps a lot!</p>\n  <div style="font-size:30px;letter-spacing:4px;text-align:center;margin:4px 0">⟨2⟩</div>\n  <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0">⟨3⟩</div>\n  <textarea id="sk-fbtx" maxlength="500" rows="3" placeholder="e.g. Finding the chain bridge in Ch. 2 was confusing / The boss's line attack hurts too much" style="width:100%;box-sizing:border-box;border-radius:10px;border:2px solid #d8c8a8;padding:8px;font:inherit;font-size:14px;resize:vertical">⟨4⟩</textarea>\n  <label style="display:block;font-size:12.5px;margin:6px 0;color:⟨5⟩"><input type="checkbox" id="sk-fbbd" ⟨6⟩> Also post to the 5raksil board⟨7⟩</label>\n  <p class="m" style="font-size:11px;color:#8a7458;margin:2px 0 8px">Sent along: ⟨8⟩ ⟨9⟩ · Lv ⟨10⟩ · ⟨11⟩ · ⟨12⟩. No profanity, links, or personal info.</p>\n  <button class="sk-b p" data-a="fbsend" ⟨13⟩>Send</button> <button class="sk-b" data-a="x">Later</button>⟨14⟩</div>
+5716	</b>. How was it? 
 5717	 (needs a profile)
 5718	ch.
 5719	phone
@@ -66,7 +66,7 @@
 5725	Can't send right now. Please try again shortly
 5726	Please check your internet connection
 5727	Feedback
-5728	 — how was it?
+5728	. How was it?
 5729	Hammering…
 5730	 Enchant success!
 5731	Up two steps!
@@ -75,11 +75,11 @@
 5734	The blessing broke instead
 5735	The blessing kept it safe
 5736	Enchant failed…
-5737	📱↻<br>Please rotate your phone to landscape
+5737	↻<br>Please rotate your phone to landscape
 5738	<div class="m">⟨0⟩ · ⟨1⟩⟨2⟩ · Lv ⟨3⟩ · Weight ⟨4⟩⟨5⟩</div>
 5739	 in a stack
 5740	Small foes <b>⟨0⟩–⟨1⟩</b> · Large foes <b>⟨2⟩–⟨3⟩</b> damage
-5741	<div>Defense <b>⟨0⟩</b>⟨1⟩</div>
+5741	<div>Armor <b>⟨0⟩</b>⟨1⟩</div>
 5742	 · Block 
 5743	<div>Glide ⟨0⟩ tiles · Cooldown ⟨1⟩s</div>
 5744	<div class="m">Identify to see options (Storyteller Solbaram · Appraisal Note)</div>

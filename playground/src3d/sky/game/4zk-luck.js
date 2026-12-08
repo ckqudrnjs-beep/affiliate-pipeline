@@ -10,4 +10,4 @@ function luckRoll(ilv, it) { const P = G && G.P; if (LUCK.off || !P || ilv < 8) 
 function luckLine(P) { const b = luckBonus(P); return b >= .001 ? ' · 바람 운 +' + (b * 100).toFixed(1) + '%' : ''; }
 function rerollCost(it) { return Math.round((40 + it.ilv * 15) * (it.afk != null ? 1.5 : 1)); }
 function afkHtml(it) { if (it.af.length < 2) return '';
-  return '<div class="sk-afk"><small class="m" style="width:100%">' + '📌 지킬 옵션 (값 ×1.5)' + '</small>' + it.af.map(([k, v], i) => `<button class="sk-b${it.afk === i ? ' p' : ''}" data-a="afk" data-i="${i}">${it.afk === i ? '📌 ' : ''}${afxText(k, v, G.P.cls)}</button>`).join('') + '</div>'; }
+  return '<div class="sk-afk"><small class="m" style="width:100%">' + '지킬 옵션 (값 ×1.5)' + '</small>' + it.af.map(([k, v], i) => `<button class="sk-b${it.afk === i ? ' p' : ''}" data-a="afk" data-i="${i}">${it.afk === i ? '● ' : ''}${afxText(k, v, G.P.cls)}</button>`).join('') + '</div>'; }

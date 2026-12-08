@@ -1,5 +1,5 @@
 /* ---------- r25b 날림 옵션·날림 전해진 장비 (스팀 r24 '전리품 5.5: 장비가 그냥 숫자 올리기, 쫓을 것이 없다') ----------
-   날리기(섬 밖으로 날려 보내기)를 더 세게 만드는 옵션 7종(이름난 장비에 12%로 하나, 힘 옵션처럼 ✦ 대신 ☁)과
+   날리기(섬 밖으로 날려 보내기)를 더 세게 만드는 옵션 7종(이름난 장비에 12%로 하나, 힘 옵션처럼 ✦ 대신 )과
    날림 전해진 장비 3종(전해진 장비가 나올 때 12레벨부터 20%로 이 셋 가운데 하나, 바탕은 그 레벨에 맞는 부위 장비).
    수치(옵션 = [최소, 최대], 고정값 굴림 · 아이템 레벨 보정 없음):
    qchain 날린 적에 부딪친 적도 날아감, 부딪는 범위 +40~80%(기본 0.95칸) · qgust 날린 자리에 2.5초 소용돌이, 4~7칸 안 전리품·금화를 나에게 끌어옴
@@ -8,7 +8,7 @@
    (qwind·qcd·qheal은 20m 넘게 날린 것만: 연속 날리기와 같은 기준)
    전해진 셋: 벼랑 끝 깃발(망토: 100m 넘게 날리면 둘레 5칸 적이 1.2초 떠오름) · 구름 그물 허리띠(소용돌이가 둘레 적도 섬 끝 쪽으로 끌어당김)
    · 하늘 던지기 장갑(떠 있거나 밀려 가는 적에게는 치명타가 늘 터짐).
-   비교(▲)·점수: gearRate에 날림 몫을 곱함(옵션 하나 최대치 +3%, 전해진 효과 +6%) · ▲ 글씨 앞에 '☁ 짧은 이름'.
+   비교(▲)·점수: gearRate에 날림 몫을 곱함(옵션 하나 최대치 +3%, 전해진 효과 +6%) · ▲ 글씨 앞에 '짧은 이름'.
    '오늘 기록 두 배' 같은 순위 부풀리기는 넣지 않음(순위가 장비 운으로 갈리지 않게). */
 const TQ_AF = [
   { k: 'qchain', d: '날린 적에 부딪친 적도 줄줄이 날아가요(부딪는 범위 +{}%)', s: '줄줄이 날리기', ws: 'W', v: [40, 80] },
@@ -76,8 +76,8 @@ function tqTick(dt) { const P = G.P; for (let i = TQG.length - 1; i >= 0; i--) {
 { const f = tbGround; tbGround = function () { f.apply(this, arguments); for (const g of TQG) { const [sx, sy] = iso(g.x, g.y), a = Math.min(1, g.t * 5, (g.life - g.t) * 2), R = Math.min(g.r, 3) * 32;
     x.save(); x.lineWidth = 3; for (let i = 0; i < 3; i++) { const k = 1 - ((g.t * 1.2 + i / 3) % 1); x.globalAlpha = .75 * a * (1 - k * .5); x.strokeStyle = i % 2 ? '#e8fbff' : '#6fd8ff'; x.beginPath(); x.ellipse(sx, sy, R * k + 6, (R * k + 6) * .5, G.t * 2 + i, 0, TAU * .7); x.stroke(); } x.restore(); } }; }
 
-/* ---- 보이게: 카드 ☁ 줄, 바닥 이름표 짧은 말, 비교 ▲, 빛기둥 색 ---- */
-const TQM = '☁️', TQC = '#4fb8e8', TQBEAM = '#6fe6ff', tqName = it => it && it.u && TQU[it.u];
+/* ---- 보이게: 카드 줄, 바닥 이름표 짧은 말, 비교 ▲, 빛기둥 색 ---- */
+const TQM = '◇', TQC = '#4fb8e8', TQBEAM = '#6fe6ff', tqName = it => it && it.u && TQU[it.u];
 function tqShort(it) { const L = tqOf(it); if (!L.length) return ''; const lg = L.find(a => AFXK[a[0]].lg); return TQM + ' ' + AFXK[(lg || L[0])[0]].s; }
 { const f = itemCard; itemCard = function (it, P) { let h = f.apply(this, arguments); if (!it || it.g || !it.id) return h;
     for (const [k, v] of tqOf(it)) { const t = afxText(k, v, P.cls); h = h.replace(`<div class="a" style="color:#e0a020">✦ ${t}</div>`, `<div class="a tqa" style="color:${AFXK[k].lg ? '#ff7a3a' : TQC};font-weight:700">${AFXK[k].lg ? '✸' : TQM} ${t}</div>`); }
@@ -91,7 +91,7 @@ function tqNew(P, it) { const have = new Set(); for (const s in P.eq) for (const
 { const f = gearGainK; gearGainK = function (P, it, n) { TQR.off = 1; let r; try { r = f.apply(this, arguments); } finally { TQR.off = 0; } const nw = it && it.id ? tqNew(P, it) : null;
     if (!nw) return r; const s = TQM + ' ' + AFXK[nw[0]].s; return [r[0] && !/^전투력/.test(r[0]) ? s + ' · ' + r[0].split(' · ')[0] : s, [nw[0]].concat(r[1] || [])]; }; }
 { const f = gearCmpHtml; gearCmpHtml = function (P, it, key) { gearUp(P, it); TQR.off = 1; let h; try { h = f.apply(this, arguments); } finally { TQR.off = 0; } if (!h || !it || !it.id) return h; const nw = tqOf(it).filter(a => !tqOf(P.eq[slotFor(P, it)]).some(b => b[0] === a[0])), gone = tqOf(P.eq[slotFor(P, it)]).filter(a => !tqOf(it).some(b => b[0] === a[0]));
-    if (!nw.length && !gone.length) return h; const row = nw.map(a => `<div class="r tqr"><span>☁️ 날림</span><span class="v">${AFXK[a[0]].s}</span><span class="g">▲ 새로</span></div>`).join('') + gone.map(a => `<div class="r tqr"><span>☁️ 날림</span><span class="v">${AFXK[a[0]].s}</span><span class="bd">▼ 빠짐</span></div>`).join('');
+    if (!nw.length && !gone.length) return h; const row = nw.map(a => `<div class="r tqr"><span>◇ 날림</span><span class="v">${AFXK[a[0]].s}</span><span class="g">▲ 새로</span></div>`).join('') + gone.map(a => `<div class="r tqr"><span>◇ 날림</span><span class="v">${AFXK[a[0]].s}</span><span class="bd">▼ 빠짐</span></div>`).join('');
     return h.includes('<div class="rs">') ? h.replace('<div class="rs">', '<div class="rs">' + row) : h.replace(/<p class="m" style="margin:4px 2px">[^<]*<\/p>/, `<div class="rs">${row}</div>`); }; }
 { const f = lootPillar; lootPillar = function (d, it, sx, sy, col) { return f.call(this, d, it, sx, sy, tqName(it) ? TQBEAM : col); }; }
 if (DEBUG) window.__tq = { uniq: tqUniq, roll: tqRoll, val: tqVal, mk: (b, r, l) => makeItem(b, r, l), G: TQG, onToss: (m, d) => { TOSS.hud = TOSS.hud || { s: "", sub: "" }; tbOnToss(m, d); }, calc: P => calc(P), rd: (m, k) => rollDmg(G.P, m, k || 1), drop: (l, f) => rollDrop(l, f, G.P.cls), uq: (l) => rollUniq(l, G.P.cls), walk: (x2, y2) => walk(G.Wd, x2, y2), voidAt: (x2, y2) => tossVoid(x2, y2) };

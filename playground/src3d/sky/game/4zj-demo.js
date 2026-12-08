@@ -7,7 +7,7 @@ const demoLock = n => DEMO && n > DEMO_MAX && n <= 7 && !(G && G.P && G.P.flags.
 function demoTick() { const P = G.P; if (!DEMO || !P) return; const F = P.flags;
   if (!F.preChk) { F.preChk = 1; if ((P.ch || 1) > DEMO_MAX && (P.ch || 1) <= 8 || F.rustship || G.Wd.ch > DEMO_MAX && G.Wd.ch <= 7) F.pre = 1; }
   if (!F.pre && !F.demoEnd && CHAPS[3] && CHAPS[3][2](P) && !PANEL && !P.dead) { F.demoEnd = 1; openPanel('demo'); } }
-function demoHtml(X) { return `<div class="sk-bx" style="max-width:520px;text-align:center">${X}<h3>🎉 체험판은 여기까지예요</h3>`
+function demoHtml(X) { return `<div class="sk-bx" style="max-width:520px;text-align:center">${X}<h3>체험판은 여기까지예요</h3>`
   + `<p style="font-size:15px;font-weight:700;color:#ffd98a;margin:4px 0">3~7장은 스팀 정식판에서 이어져요</p>`
-  + `<p style="color:#cbb89a;margin:4px 0">계속 할 수 있어요: 🕳 어둠 굴(이번 주 굴 포함) · 🌀 바람탑 · 📋 하루 의뢰 · ☁ 날리기 순위</p>`
+  + `<p style="color:#cbb89a;margin:4px 0">계속 할 수 있어요: 어둠 굴(이번 주 굴 포함) · 바람탑 · 하루 의뢰 · 날리기 순위</p>`
   + `<button class="sk-b p" data-a="x">계속하기</button></div>`; }
