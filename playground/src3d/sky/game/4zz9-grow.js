@@ -192,10 +192,12 @@ function gwHtml(X) { const P = G.P, sel = GWSEL || (GWSEL = gwSuggest(P) || 'P0'
     + gwGoal(P) + gwNodeCard(P, sel) + `<div class="gw-card"><b>바람 깨침</b> <span class="gw-sm">35·45·55·65레벨에 하나씩 · 기술 모양이 바뀌어요</span>${gwAwRow(P)}</div>`
     + `<div class="gw-card gw-sm">날리기 숙련 <b style="color:#9fe4ff">${tm.n}</b> · ${tm.km.toFixed(1)}km / ${tm.next}km · 날리기 거리 +${gwTmBonus(F.tm)}%</div></div></div>${TOAST}</div>`; }
 function gwAwHtml(X, L0) { const P = G.P, A = GWA[P.cls], F = gwF(P), L = L0 || gwPend(P) || GW.lastL || 35; GW.lastL = L; const ch = A[L], cur = F.aw[L], lk = P.lv < L;
-  const card = (o, i) => { const cat = GWK[o.k], s = o.s && skillOf(P.cls, o.s), on = cur === i;
-    return `<div class="gw-c${on ? ' on' : ''}"><div><span class="gw-tg" style="background:${GWKC[cat]}">${GWKN[cat]}</span>${on ? '<b style="color:#ffd166">✓ 고름</b>' : ''}</div><b class="n">${esc(o.n)}</b>${s ? `<div class="sk"><span data-gwsi="${o.s}"></span>바뀌는 기술: <b style="color:#ead9bb">${esc(s.name)}</b></div>` : ''}<div>${esc(o.d)}</div>`
-      + (lk ? '' : on ? '' : `<button class="sk-b p" data-gw="pick:${L}:${i}">${cur == null ? '이걸로 깨치기' : `이걸로 바꾸기 ${respecCost(P)}G`}</button>`) + '</div>'; };
-  return `<div class="sk-bx sk-fit gw-bx" style="max-width:820px">${X}<h3>바람 깨침 · ${lvT(L)} <small style="font-size:12px;color:#8a7458">${cur == null ? '둘 중 하나를 골라요 · 나중에 골드로 바꿀 수 있어요' : '바꾸려면 다른 쪽을 고르세요'}</small></h3><div class="gw-ch">${ch.map(card).join('')}</div>`
+  /* 12/8 디자인 검토: 둘 중 하나 → 두 장 카드(그림 띠·바뀌는 것·대신 못 얻는 것·고르기 단추) + 가운데 '또는' */
+  const card = (o, i) => { const cat = GWK[o.k], s = o.s && skillOf(P.cls, o.s), on = cur === i, off = cur != null && !on, oth = ch[1 - i];
+    return `<div class="gw-c dzch${on ? ' on' : ''}${off ? ' off' : ''}" style="--k:${GWKC[cat]}"><div class="dzpic">${s ? `<span data-gwsi="${o.s}"></span>` : ''}<span class="gw-tg">${GWKN[cat]}</span>${on ? `<i class="dzok">${esc('고름')}</i>` : ''}</div><b class="n">${esc(o.n)}</b>${s ? `<div class="sk">${esc('바뀌는 기술')} <b>${esc(s.name)}</b></div>` : ''}<div class="dzd">${esc(o.d)}</div>`
+      + (oth && !on ? `<div class="dzlose">${esc(`대신 「${oth.n}」는 못 얻어요`)}</div>` : '')
+      + (lk ? `<button class="sk-b" disabled>${esc(`${lvT(L)}부터`)}</button>` : on ? '' : `<button class="sk-b p" data-gw="pick:${L}:${i}">${cur == null ? '이걸로 깨치기' : `이걸로 바꾸기 ${respecCost(P)}G`}</button>`) + '</div>'; };
+  return `<div class="sk-bx sk-fit gw-bx" style="max-width:860px">${X}<h3>바람 깨침 · ${lvT(L)} <small style="font-size:12px;color:#8a7458">${cur == null ? '둘 중 하나를 골라요 · 나중에 골드로 바꿀 수 있어요' : '바꾸려면 다른 쪽을 고르세요'}</small></h3><div class="gw-ch dzor">${card(ch[0], 0)}<div class="dzorm"><span>${esc('또는')}</span></div>${card(ch[1], 1)}</div>`
     + `<div style="margin-top:8px">${gwAwRow(P)}</div><div style="margin-top:6px;text-align:center"><button class="sk-b" data-gw="star">✦ 하늘 별자리</button> <button class="sk-b" data-a="x">${cur == null ? '나중에 고르기' : '닫기'}</button></div>${TOAST}</div>`; }
 function gwAct(a) { const P = G.P, F = gwF(P);
   if (a.startsWith('n:')) { GWSEL = a.slice(2); GW.conf = null; render(); return; }
