@@ -71,7 +71,7 @@ export const MOBS = {
   cogkeeper: { model: 'seed', keeper: 1, col: 0x5a4e48, scale: 1.9, cell: [196, 212, 98, 192] },
   creaker: { meshy: 1, mrig: 1, model: 'creaker', scale: 2.3, cell: [270, 300, 135, 270] },
   // 3장 닻 내린 항구
-  saltfluff: { model: 'fluff', col: 0xa8b8c8, tip: 0x6a7a8a, feet: 0x2a3440, eye: 0xff5a3a, scale: 1.15, cell: [110, 110, 55, 96] },
+  saltfluff: { meshy: 1, mstyle: 'hop', model: 'saltfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(소금 털·소라 껍데기·게 다리), 예전 가시 공 색바꿈 대신 */
   barnpod: { model: 'seed', col: 0x4a5a5a, cell: [96, 104, 48, 92] },
   gull: { model: 'bird', col: 0xd8dce4, eye: 0xff4a2a, cell: [104, 132, 52, 120] },
   crab: { model: 'crab', scale: 1.4, cell: [150, 120, 75, 104] },
