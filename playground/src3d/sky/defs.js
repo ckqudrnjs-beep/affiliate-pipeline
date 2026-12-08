@@ -68,7 +68,7 @@ export const MOBS = {
   boltpod: { model: 'seed', col: 0x4a4a52, cell: [96, 104, 48, 92] },
   rustcrow: { model: 'bird', col: 0x5a3a2a, eye: 0xff8a2a, cell: [104, 132, 52, 120] },
   scarecrow: { model: 'scarecrow', scale: 1.25, cell: [156, 156, 78, 138] },
-  cogkeeper: { model: 'seed', keeper: 1, col: 0x5a4e48, scale: 1.9, cell: [196, 212, 98, 192] },
+  cogkeeper: { meshy: 1, mstyle: 'hop', model: 'cogkeeper', mfitH: .72, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(녹슨 쇠 등딱지·톱니 딱정벌레), 예전 씨앗 껍질 색바꿈 대신 */
   creaker: { meshy: 1, mrig: 1, model: 'creaker', scale: 2.3, cell: [270, 300, 135, 270] },
   // 3장 닻 내린 항구
   saltfluff: { meshy: 1, mstyle: 'hop', model: 'saltfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(소금 털·소라 껍데기·게 다리), 예전 가시 공 색바꿈 대신 */
@@ -76,7 +76,7 @@ export const MOBS = {
   gull: { model: 'bird', col: 0xd8dce4, eye: 0xff4a2a, cell: [104, 132, 52, 120] },
   crab: { model: 'crab', scale: 1.4, cell: [150, 120, 75, 104] },
   sailray: { meshy: 1, mstyle: 'float', mfly: .3, model: 'sailray', scale: 1.9, cell: [200, 170, 100, 150] },
-  barnkeeper: { model: 'seed', keeper: 1, col: 0x3a4a4e, scale: 1.9, cell: [196, 212, 98, 192] },
+  barnkeeper: { meshy: 1, mstyle: 'hop', model: 'barnkeeper', mfitH: .72, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(따개비 소라 껍데기 집게 게), 예전 씨앗 껍질 색바꿈 대신 */
   rustship: { meshy: 1, mstyle: 'float', mfly: .7, model: 'rustship', scale: 1.75, cell: [320, 400, 160, 372] },
   // 4장 거꾸로 숲
   mossfluff: { meshy: 1, mstyle: 'hop', model: 'mossfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(이끼 몸·버섯·덩굴 꼬리), 예전 가시 공 색바꿈 대신 */
