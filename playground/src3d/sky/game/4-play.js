@@ -412,6 +412,7 @@ function mobUpdate(m, dt) {
   if (m.D.ai === 'spin') return spinAI(m, dt, d, dx, dy, sp);
   if (funMobAI(m, dt, d, dx, dy)) return; // 적마다 특수 동작(도약·휘두르기·부르짖음, 12/6)
   const reach = m.r + P.r + .35;
+  if (m.D.ai !== 'dive' && fl2Ground(m, dt, d, dx, dy, sp, reach)) return; /* 12/8 다가가기·둘레 돌기·멈칫 예고·물러나기(4zze-feel2.js) */
   if (d > reach) { let vx = dx / d, vy = dy / d; if (m.D.ai === 'dive' && d > reach + .5) { if (!m.dvs) m.dvs = Math.random() < .5 ? -1 : 1; const w = Math.min(.8, (d - reach) * .35); /* 새: 곧장 오지 않고 옆으로 돌며 다가옴 */ vx = dx / d - dy / d * m.dvs * w; vy = dy / d + dx / d * m.dvs * w; const l = hyp(vx, vy); vx /= l; vy /= l; m.dir = w2dir(vx, vy); }
     move(m, vx * sp * dt, vy * sp * dt); m.an = 'move'; separate(m); }
   else if (m.cd <= 0) { m.an = 'atk'; m.at = 0; m.hitDone = 0; m.cd = m.D.atk * rnd(.9, 1.3) * DIFF.cd * (m.cdm || 1); mobAtkStart(m); if (m.D.ai === 'dive') { m.back = .8; if (Math.random() < .45) m.dvs = -(m.dvs || 1); } }
