@@ -404,15 +404,17 @@ function mobUpdate(m, dt) {
   m.dir = w2dir(dx, dy);
   if (m.D.ai === 'charge' && m.cd <= 0 && d > 2.2 && d < 5) { m.charge = .55; m.cvx = dx / d * 6.5; m.cvy = dy / d * 6.5; m.cd = 3.5; m.hitC = 0; mobAtkStart(m); }
   if (m.charge > 0) { m.charge -= dt; chargeTrail(m); move(m, m.cvx * dt, m.cvy * dt); m.an = 'atk'; m.at = .1; m.hitDone = 1; if (!m.hitC && hyp(P.x - m.x, P.y - m.y) < m.r + P.r + .2) { m.hitC = 1; hurtPlayer(rnd(m.dmg[0], m.dmg[1]) * 1.1, m); } if (m.charge <= 0) { m.an = 'idle'; m.at = 0; } return; }
-  if (m.D.ai === 'dive' && m.back > 0) { m.back -= dt; move(m, -dx / d * sp * dt, -dy / d * sp * dt); m.an = 'move'; return; }
+  if (m.D.ai === 'dive' && m.back > 0) { m.back -= dt; if (!m.dvs) m.dvs = Math.random() < .5 ? -1 : 1; /* 12/8 BK '새가 앞뒤로만 움직임': 물러날 때 옆으로 휘어 크게 돌고, 나는 쪽을 봄 */
+    const ux = -dx / d, uy = -dy / d, k = .35 + (1 - m.back / .8) * .9, vx = ux * Math.cos(k) - uy * Math.sin(k) * m.dvs, vy = uy * Math.cos(k) + ux * Math.sin(k) * m.dvs; move(m, vx * sp * 1.1 * dt, vy * sp * 1.1 * dt); m.dir = w2dir(vx, vy); m.an = 'move'; return; }
   if (m.D.big) return bossAI(m, dt, d, dx, dy);
   if (m.D.fk) return foeAI(m, dt, d, dx, dy, sp);
   if (m.D.ai === 'spit') return spitAI(m, dt, d, dx, dy, sp);
   if (m.D.ai === 'spin') return spinAI(m, dt, d, dx, dy, sp);
   if (funMobAI(m, dt, d, dx, dy)) return; // 적마다 특수 동작(도약·휘두르기·부르짖음, 12/6)
   const reach = m.r + P.r + .35;
-  if (d > reach) { move(m, dx / d * sp * dt, dy / d * sp * dt); m.an = 'move'; separate(m); }
-  else if (m.cd <= 0) { m.an = 'atk'; m.at = 0; m.hitDone = 0; m.cd = m.D.atk * rnd(.9, 1.3) * DIFF.cd * (m.cdm || 1); mobAtkStart(m); if (m.D.ai === 'dive') m.back = .8; }
+  if (d > reach) { let vx = dx / d, vy = dy / d; if (m.D.ai === 'dive' && d > reach + .5) { if (!m.dvs) m.dvs = Math.random() < .5 ? -1 : 1; const w = Math.min(.8, (d - reach) * .35); /* 새: 곧장 오지 않고 옆으로 돌며 다가옴 */ vx = dx / d - dy / d * m.dvs * w; vy = dy / d + dx / d * m.dvs * w; const l = hyp(vx, vy); vx /= l; vy /= l; m.dir = w2dir(vx, vy); }
+    move(m, vx * sp * dt, vy * sp * dt); m.an = 'move'; separate(m); }
+  else if (m.cd <= 0) { m.an = 'atk'; m.at = 0; m.hitDone = 0; m.cd = m.D.atk * rnd(.9, 1.3) * DIFF.cd * (m.cdm || 1); mobAtkStart(m); if (m.D.ai === 'dive') { m.back = .8; if (Math.random() < .45) m.dvs = -(m.dvs || 1); } }
   else m.an = 'idle';
 }
 function separate(m) { for (const o of G.mobs) { if (o === m || o.dead) continue; const dx = m.x - o.x, dy = m.y - o.y, d = hyp(dx, dy), rr = m.r + o.r; if (d < rr && d > 0) { move(m, dx / d * (rr - d) * .3, dy / d * (rr - d) * .3); } } }
