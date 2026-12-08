@@ -13,6 +13,7 @@ Broken Sky is an isometric action RPG that runs in your browser. You mend the br
 There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering Blade** cuts fast and parries, the **Windcaller** throws wind and lightning, the **Trapper** keeps distance with a crossbow and traps, and the **Bellringer** rings a bell for shockwaves and echo clones. If this is your first run, the Shieldkeeper is the most forgiving. If you'd rather fight from range, try the Trapper or the Windcaller.
 
 ### Help that keeps you on track
+- Talking to villagers brings up a large portrait on the left, a name plate, and one or two lines at a time in a box at the bottom. Click, tap, Space or Enter for the next line; Skip (Esc) jumps to the last line with the task and buttons. The game pauses while people talk. On a new character, Storyteller Solbaram sets the scene in three lines, and chapter bosses say a line when they appear and when they fall. In fights it's a small bubble that doesn't pause.
 - A new character gets a short guide near the bottom of the screen (1/4 to 4/4) for the first minute: move, take the elder's request, follow the arrow and defeat a creature, then use a skill. The guide hides while you fight.
 - At level 5 the game asks once whether you want to put your name on the ranking and protect your progress. With a name you can continue on another device with your recovery code.
 - Each island is a wide open plain, so you can run, dodge and kite freely. Rifts cut through the fields, so you can knock enemies into the sky even in the middle of a plain. You walk from the village to the first field over a wide bridge; to reach the islands beyond, step onto the **wind pad** at the end of the plank pier at the coast (or press F / the button on phones) and the wind carries you across in 1-2 seconds. You can't be hurt or attack while crossing. A broken pier opens once you gather the materials and fix it, as before. On the map (TAB) the white dashed lines are the crossings.
@@ -261,6 +262,8 @@ After the ending (the Chapter 7 boss), climb it from 「Endless Wind Tower」 at
 ## Sky Run (a single-run challenge)
 
 Pick a class on the title screen and press **Sky Run** to start a fresh run that has nothing to do with your story character. The run saves separately, so your story character stays as it is.
+
+The Sky Run is a path the caged Great Wind opens for a while as it leaks out. At encounter nodes Peddler Eolle, the Storyteller, the Menders' Guildmaster or the Head of the Anchorfolk has a word, and beating a floor boss lets you hear one line in Hanui's voice.
 
 - **Map**: 3 floors with 8 to 10 stops each. Pick your path from the bottom up: circle Fight, diamond Elite, ringed circle Wind Well (heal), square Market, triangle Event, crown Floor Boss.
 - **Fights**: 60 to 90 seconds in a round arena on a wide plain. Foes arrive in waves; when the timer ends the rest come straight for you.
