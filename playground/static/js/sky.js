@@ -6981,6 +6981,392 @@ function r35Spot(pk) { const Wd = G.Wd, s = Wd.islands[pk.isl]; if (!s || !Wd.ed
 /* 건너는 동안 카메라도 떠오른 주인공 쪽으로(휴대폰에서 위 칸에 붙지 않게) */
 { const f = bossCam; bossCam = function () { const r = f.apply(this, arguments), h = r35H(); if (!h) return r; const d = h * .85 / TH; return [r[0] - d, r[1] - d]; }; }
 
+/* ---------- r37 ④ 하늘 등급: 엔딩 뒤 흩어진 놀거리(난이도·떠도는 섬·바람탑·어둠 굴·이번 주 굴·날리기·하루 의뢰)를 한 줄 사다리로 ----------
+   BK 12/8 '컨텐츠가 많아서 돈 주고 살만하고 육성할 만한 맛'. 점검 문서 콘텐츠-육성-점검-1208 §4 ④.
+   - 사다리 30칸(LADR). 칸마다 이미 있는 기록(저장 값)을 그대로 읽어 판정 → 새 규칙·수치 바꿈 없음. 순서는 쉬운 것부터.
+   - 하늘 등급 = 아래부터 끊기지 않고 이룬 칸 수. '다음 목표'는 아직 못 이룬 가장 아래 칸 하나.
+   - 칸마다 보상(받기 단추): 바람 깃털(⑤ 소원 화폐) + 확정 전해진 장비·축복 재료·빛나는 조각·항로 지도 + 5칸마다 칭호·날개 빛깔.
+   - 한 줄 안내: 이야기 의뢰가 다 끝나면 화면 오른쪽 할 일 줄과 여정 '🎯'에 '🏅 하늘 등급 N · 다음 목표'.
+   - 저장: P.flags.lad {칸 번호: 1}(받은 보상) · P.flags.fth(깃털) · P.flags.ttl(고른 칭호) · P.flags.wtint(날개 빛깔) · P.flags.r37 {wkMax, dq}.
+     옛 저장은 값이 없으면 0/빈 것 → 이미 이룬 칸은 바로 '받기'가 켜짐. LADR 순서는 저장 번호라 바꾸지 말고 뒤에 더하기만. */
+const R37 = { sel: -1, g: 'all', tq: [], tt: 0, ck: 0, ldP: null, ldT: 0, u: null, acc: null, accT: -99 };
+const r37F = P => P.flags.r37 || (P.flags.r37 = {});
+const fthN = P => P.flags.fth || 0;
+function fthAdd(n, quiet) { const P = G && G.P; if (!P || !n) return; P.flags.fth = fthN(P) + n; if (!quiet) G.txt.push({ x: P.x, y: P.y, z: 2.6, t: 0, s: `🪶 +${n}`, c: '#e8f4ff', small: 1 }); }
+const rbSum = P => (P.flags.rb || []).reduce((a, b) => a + (b || 0), 0);
+const wkMaxOf = P => Math.max(r37F(P).wkMax || 0, typeof wkWeek === 'function' ? wkWeek(P).best || 0 : 0);
+const grailN = () => GRAIL.filter(R => cxSum().uq[R.id]).length;
+/* 어디로 가면 되나(한 줄) */
+const LADH = { end: '7장 우두머리를 쓰러뜨려요', roam: '바람개비 표지에서 항로 지도를 펼쳐요', tw: '바람개비 표지 → 끝없는 바람탑', dg: '장마다 있는 어둠 굴 입구에서 깊이를 골라요', wk: '바람개비 표지 → 이번 주 어둠 굴',
+  diff: '바람개비 표지에서 난이도를 올리고 7장 우두머리를 다시 쓰러뜨려요', toss: '섬 끝에서 마무리하면 멀리 날아가요', dq: '할 일 창 → 하루 의뢰', gr: '어둠 굴 깊이 8 이상 마지막 층' };
+/* 사다리 30칸: [아이콘, 짧은 목표, 판정 값, 필요, 안내 키, 보상] · 보상 f 깃털 · u 전해진 장비 · m 축복 숫돌·아교 · s 빛나는 조각 · ch 항로 지도 · t 칭호 · c 날개 빛깔 */
+const LADR = [
+  { i: '🌅', n: '이야기 끝', v: P => endDone(P) ? 1 : 0, need: 1, h: 'end', rw: { f: 3, ch: 2 } },
+  { i: '🏝', n: '떠도는 섬 우두머리', v: rbSum, need: 1, h: 'roam', rw: { f: 3, m: 1 } },
+  { i: '🗼', n: '바람탑 5층', v: P => P.flags.twMax || 0, need: 5, h: 'tw', rw: { f: 3, s: 1 } },
+  { i: '🕳', n: '어둠 굴 깊이 3', v: P => P.flags.dgD || 0, need: 3, h: 'dg', rw: { f: 3, u: 1 } },
+  { i: '🌥', n: '먹구름 끝', v: P => dClr(P) >= 1 ? 1 : 0, need: 1, h: 'diff', rw: { f: 4, t: '구름 위 나그네', c: 'dawn' } },
+  { i: '☁️', n: '날리기 150m', v: P => P.flags.tossBest || 0, need: 150, h: 'toss', rw: { f: 4, m: 1 } },
+  { i: '🗼', n: '바람탑 10층', v: P => P.flags.twMax || 0, need: 10, h: 'tw', rw: { f: 4, u: 1 } },
+  { i: '📅', n: '이번 주 굴 깊이 5', v: wkMaxOf, need: 5, h: 'wk', rw: { f: 4, s: 1 } },
+  { i: '🕳', n: '어둠 굴 깊이 5', v: P => P.flags.dgD || 0, need: 5, h: 'dg', rw: { f: 4, m: 1 } },
+  { i: '⛈', n: '폭풍 끝', v: P => dClr(P) >= 2 ? 1 : 0, need: 1, h: 'diff', rw: { f: 5, u: 1, t: '폭풍 길잡이' } },
+  { i: '🏝', n: '떠도는 우두머리 10번', v: rbSum, need: 10, h: 'roam', rw: { f: 5, ch: 3 } },
+  { i: '🗼', n: '바람탑 15층', v: P => P.flags.twMax || 0, need: 15, h: 'tw', rw: { f: 5, s: 1 } },
+  { i: '📜', n: '하루 의뢰 20개', v: P => r37F(P).dq || 0, need: 20, h: 'dq', rw: { f: 5, m: 1 } },
+  { i: '🕳', n: '어둠 굴 깊이 7', v: P => P.flags.dgD || 0, need: 7, h: 'dg', rw: { f: 5, u: 1 } },
+  { i: '⚡', n: '천둥 끝', v: P => dClr(P) >= 3 ? 1 : 0, need: 1, h: 'diff', rw: { f: 6, t: '천둥 사냥꾼', c: 'deep' } },
+  { i: '🗼', n: '바람탑 20층', v: P => P.flags.twMax || 0, need: 20, h: 'tw', rw: { f: 6, u: 1 } },
+  { i: '📅', n: '이번 주 굴 깊이 10', v: wkMaxOf, need: 10, h: 'wk', rw: { f: 6, s: 1 } },
+  { i: '☁️', n: '날리기 250m', v: P => P.flags.tossBest || 0, need: 250, h: 'toss', rw: { f: 6, m: 1 } },
+  { i: '🕳', n: '어둠 굴 깊이 8', v: P => P.flags.dgD || 0, need: 8, h: 'dg', rw: { f: 6, u: 1 } },
+  { i: '🌪', n: '회오리 끝', v: P => dClr(P) >= 4 ? 1 : 0, need: 1, h: 'diff', rw: { f: 8, u: 1, t: '회오리 지기' } },
+  { i: '🗼', n: '바람탑 25층', v: P => P.flags.twMax || 0, need: 25, h: 'tw', rw: { f: 8, u: 1 } },
+  { i: '📅', n: '이번 주 굴 깊이 15', v: wkMaxOf, need: 15, h: 'wk', rw: { f: 8, s: 1 } },
+  { i: '✸', n: '꿈의 장비 1개', v: () => grailN(), need: 1, h: 'gr', rw: { f: 8, m: 1 } },
+  { i: '🕳', n: '어둠 굴 깊이 10', v: P => P.flags.dgD || 0, need: 10, h: 'dg', rw: { f: 8, u: 1 } },
+  { i: '🌬', n: '큰바람 끝', v: P => dClr(P) >= 5 ? 1 : 0, need: 1, h: 'diff', rw: { f: 10, u: 1, t: '큰바람 이음꾼', c: 'ember' } },
+  { i: '🗼', n: '바람탑 30층', v: P => P.flags.twMax || 0, need: 30, h: 'tw', rw: { f: 10, u: 1 } },
+  { i: '📅', n: '이번 주 굴 깊이 20', v: wkMaxOf, need: 20, h: 'wk', rw: { f: 10, s: 1 } },
+  { i: '✸', n: '꿈의 장비 4개', v: () => grailN(), need: 4, h: 'gr', rw: { f: 10, u: 1 } },
+  { i: '🗼', n: '바람탑 40층', v: P => P.flags.twMax || 0, need: 40, h: 'tw', rw: { f: 12, u: 1 } },
+  { i: '🌈', n: '이번 주 굴 깊이 25', v: wkMaxOf, need: 25, h: 'wk', rw: { f: 15, u: 1, t: '하늘 끝 이음꾼', c: 'bloom' } }];
+const ladV = (P, i) => { try { return LADR[i].v(P) || 0; } catch (e) { return 0; } };
+const ladOk = (P, i) => ladV(P, i) >= LADR[i].need;
+function ladRank(P) { let r = 0; while (r < LADR.length && ladOk(P, r)) r++; return r; }
+const ladGot = (P, i) => !!(P.flags.lad && P.flags.lad[i]);
+const ladClaimN = P => LADR.filter((_, i) => ladOk(P, i) && !ladGot(P, i)).length;
+/* 날개 빛깔(겉모습만): 지금 단 날개 위에 물을 들인다. 날개 목록(WINGS) 번호는 건드리지 않음(다른 작업과 저장 번호가 엇갈리지 않게) */
+const R37T = [{ k: 'dawn', n: '노을빛', c: '#ff9a6a' }, { k: 'pine', n: '솔잎빛', c: '#4ec878' }, { k: 'deep', n: '새벽 쪽빛', c: '#4a6aff' }, { k: 'snow', n: '눈꽃빛', c: '#eaf6ff' },
+  { k: 'sun', n: '햇살빛', c: '#ffd23a' }, { k: 'ember', n: '들불빛', c: '#ff4a2a' }, { k: 'bloom', n: '꽃분홍빛', c: '#ff7ad8' }];
+/* 칭호·빛깔 가진 것: 사다리에서 받은 것(이 캐릭터) + 업적(이 기기 모든 직업) */
+function r37Titles(P) { const L = []; LADR.forEach((R, i) => { if (R.rw.t && ladGot(P, i)) L.push(['L' + i, R.rw.t]); }); const U = achUnion(); for (const a of ACH) if (a.rw.t && U[a.id]) L.push(['A' + a.id, a.rw.t]); return L; }
+function r37Tints(P) { const S = new Set(); LADR.forEach((R, i) => { if (R.rw.c && ladGot(P, i)) S.add(R.rw.c); }); const U = achUnion(); for (const a of ACH) if (a.rw.c && U[a.id]) S.add(a.rw.c); return R37T.filter(t => S.has(t.k)); }
+function r37Title(P) { const k = P.flags.ttl; if (!k) return ''; const t = r37Titles(P).find(q => q[0] === k); return t ? t[1] : ''; }
+/* 보상 주기: 가방이 차면 발밑에 둠 */
+function r37Put(it) { const P = G.P; if (!it) return; if (!it.g) it.id = true; cxSeeUniq(P, it); if (!addInv(it)) { G.drops.push({ x: P.x + rnd(-.5, .5), y: P.y + rnd(-.5, .5), it, t: 0 }); R37.full = 1; } }
+const r37Ilv = P => Math.min(99, Math.max(8, P.lv + 2 + dT().ilv));
+function rwText(rw) { const L = []; if (rw.f) L.push(`🪶 바람 깃털 ${rw.f}`); if (rw.u) L.push('🎁 ' + '전해진 장비 하나'); if (rw.m) L.push('⚒ ' + '축복 숫돌·축복 아교'); if (rw.s) L.push('◆ ' + '빛나는 바람 조각'); if (rw.ch) L.push(`🗺 항로 지도 ${rw.ch}`);
+  if (rw.t) L.push(`🏷 칭호 「${rw.t}」`); if (rw.c) { const T = R37T.find(t => t.k === rw.c); if (T) L.push(`🎨 ${'날개 빛깔'} <b style="color:${T.c};text-shadow:0 0 2px #000">${T.n}</b>`); } return L; }
+const rwIcons = rw => (rw.u ? '🎁' : '') + (rw.t ? '🏷' : '') + (rw.c ? '🎨' : '') + (rw.m ? '⚒' : '') + (rw.s ? '◆' : '') + (rw.ch ? '🗺' : '');
+function ladClaim(i) { const P = G.P, R = LADR[i]; if (!R || !ladOk(P, i) || ladGot(P, i)) return; const rw = R.rw; (P.flags.lad || (P.flags.lad = {}))[i] = 1; R37.full = 0;
+  if (rw.f) fthAdd(rw.f, 1); if (rw.u) r37Put(wishRoll(r37Ilv(P))); if (rw.m) { r37Put(goods('bhone')); r37Put(goods('bglue')); } if (rw.s) giveShard({ c: pick(Object.keys(SHARD)), q: 3 }, 1); if (rw.ch) r37Put(goods('chart', rw.ch));
+  if (rw.t && !P.flags.ttl) P.flags.ttl = 'L' + i; sfx('lvl'); save();
+  toast(R37.full ? '받았어요 · 가방이 가득해서 발밑에 두었어요' : `받았어요 · ${rwText(rw).join(' · ').replace(/<[^>]+>/g, '')}`); }
+/* 다음 목표 줄(할 일 줄·여정): [머리, 설명] */
+function ladLine(P) { const r = ladRank(P), c = ladClaimN(P), R = LADR[r];
+  return [`🏅 하늘 등급 ${r}/${LADR.length}`, c ? `🎁 받을 보상 ${c}개 · 메뉴 → 하늘 등급` : R ? `다음: ${R.i} ${R.n} (${Math.min(ladV(P, r), R.need)}/${R.need})` : '모든 칸을 이뤘어요!']; }
+{ const f = questLines; questLines = function () { const L = f.apply(this, arguments); try { const P = G && G.P; if (P && !L.length && endDone(P)) L.push(ladLine(P)); } catch (e) { console.warn(e); } return L; }; }
+
+/* ---- 창: 하늘 등급 ---- */
+function ladHtml(X) { const P = G.P, r = ladRank(P), n = LADR.length, cn = ladClaimN(P); if (R37.sel < 0 || R37.sel >= n) R37.sel = Math.min(r, n - 1);
+  const ti = r37Title(P), s = R37.sel, R = LADR[s], v = ladV(P, s), ok = v >= R.need, got = ladGot(P, s), nx = LADR[r];
+  const bar = (a, b, c) => `<div class="r37bar"><b style="width:${Math.round(Math.min(1, a / b) * 100)}%;background:${c || '#7ab85a'}"></b></div>`;
+  let h = `<div class="sk-bx sk-fit r37w" style="max-width:940px">${X}<h3>🏅 ${'하늘 등급'} <small style="font-size:12px;color:#8a7458">${'엔딩 뒤 놀거리를 한 줄로 · 아래 칸부터 하나씩'}</small></h3><div class="sk-two r37two"><div>`;
+  h += `<div class="r37top"><div class="r37rk"><b>${r}</b><small>/${n}</small></div><div style="min-width:0">${ti ? `<div class="r37ti">「${esc(ti)}」</div>` : ''}<div class="r37fth">🪶 ${'바람 깃털'} <b>${fthN(P)}</b></div>${cn ? `<div style="color:#ffd166;font-weight:800;font-size:12px">🎁 ${`받을 보상 ${cn}개`}</div>` : ''}</div></div>`;
+  if (!endDone(P)) h += `<div class="r37nx"><b>🌅 ${'7장 우두머리를 쓰러뜨리면 하늘 등급이 시작돼요'}</b><br><small>${'그 뒤로 난이도·바람탑·어둠 굴·이번 주 굴이 이 사다리 하나로 이어져요'}</small></div>`;
+  else if (nx) h += `<div class="r37nx"><small>${'다음 목표'}</small><br><b>${nx.i} ${nx.n}</b> <small>${Math.min(ladV(P, r), nx.need)}/${nx.need}</small>${bar(ladV(P, r), nx.need, '#ffd166')}<small>➜ ${LADH[nx.h]}</small></div>`;
+  else h += `<div class="r37nx"><b>🌈 ${'모든 칸을 이뤘어요!'}</b></div>`;
+  h += `<div class="r37sel"><div><b>${s + 1}. ${R.i} ${R.n}</b> <small>${Math.min(v, R.need)}/${R.need}</small></div>${bar(v, R.need)}<div class="r37rw">${rwText(R.rw).map(t => `<span>${t}</span>`).join('')}</div>`
+    + (got ? `<button class="sk-b" disabled>✓ ${'받았어요'}</button>` : `<button class="sk-b g" data-a="r37clm" data-i="${s}" ${ok ? '' : 'disabled'}>${ok ? '보상 받기' : '아직 못 이뤘어요'}</button>`) + `<small class="r37hint">➜ ${LADH[R.h]}</small></div>`;
+  h += `<div class="sk-acts" style="margin-top:4px"><button class="sk-b" data-a="r37ach">🎖 ${'업적'}</button><button class="sk-b" data-a="codex">📖 ${'도감 · 소원'}</button></div></div><div>`;
+  h += '<div class="r37g">' + LADR.map((L, i) => { const o = ladOk(P, i), g2 = ladGot(P, i), cls = (o ? g2 ? ' ok' : ' clm' : i === r ? ' now' : '') + (i === s ? ' on' : '');
+    return `<div class="r37c${cls}" data-a="r37sel" data-i="${i}"><b>${i + 1}</b><span>${L.i}</span><small>${L.n}</small><em>🪶${L.rw.f}${rwIcons(L.rw)}</em>${o && !g2 ? '<i>🎁</i>' : o ? '<i>✓</i>' : ''}</div>`; }).join('') + '</div>';
+  return h + '</div></div>' + TOAST + '</div>'; }
+
+/* ---- 날개 빛깔 그리기: 지금 날개 칸을 물들인 그림을 잠깐 끼워 그림 ---- */
+function r37TintCv(i, c) { const k = 'r37wt' + i + c; if (IM[k]) return IM[k]; const W = WINGS[i], b = W.base != null ? W.base : i, cv = document.createElement('canvas'); cv.width = 320; cv.height = 200; const g = cv.getContext('2d');
+  g.drawImage(IM.wings, (b % 3) * 320, (b / 3 | 0) * 200, 320, 200, 0, 0, 320, 200); g.globalCompositeOperation = 'color'; g.globalAlpha = .75; g.fillStyle = c; g.fillRect(0, 0, 320, 200);
+  g.globalCompositeOperation = 'destination-in'; g.globalAlpha = 1; g.drawImage(IM.wings, (b % 3) * 320, (b / 3 | 0) * 200, 320, 200, 0, 0, 320, 200); return IM[k] = cv; }
+{ const f = drawWings; drawWings = function (P) { const tk = P && P.flags && P.flags.wtint, T = tk && R37T.find(t => t.k === tk), i = T && IM.wings ? wingNow(P) : -1; if (i < 0) return f.apply(this, arguments);
+  const W = WINGS[i], key = 'wingT' + i, o = IM[key], ot = W.tint, ob = W.base; IM[key] = r37TintCv(i, T.c); W.tint = T.c; if (ob == null) W.base = i;
+  try { return f.apply(this, arguments); } finally { if (o === undefined) delete IM[key]; else IM[key] = o; W.tint = ot; if (ob == null) delete W.base; } }; }
+
+/* ---- 알림(업적·등급): 화면 위 가운데 작은 띠, 실제 시간으로 2.8초씩 차례로 ---- */
+function r37Toast(ic, head, body) { R37.tq.push([ic, head, body]); if (!R37.tt) r37ToastNext(); }
+function r37ToastNext() { const q = R37.tq.shift(); let el = document.getElementById('r37t'); if (!q) { R37.tt = 0; if (el) el.classList.remove('on'); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'r37t'; (typeof ov !== 'undefined' && ov ? ov : document.body).appendChild(el); }
+  if (typeof SHOT !== 'undefined' && SHOT) { R37.tt = setTimeout(r37ToastNext, 50); return; }
+  el.innerHTML = uiFix(`<i>${q[0]}</i><div><b>${esc(q[1])}</b><small>${q[2]}</small></div>`); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  R37.tt = setTimeout(() => { el.classList.remove('on'); R37.tt = setTimeout(r37ToastNext, 350); }, 2800); }
+
+/* ---- CSS(창 안은 .sk-pn 을 앞에 붙여 어두운 테마를 이김) ---- */
+const R37CSS = '#r37t{position:absolute;left:50%;bottom:calc(17% + 12px);transform:translate(-50%,40px);z-index:6;display:flex;gap:8px;align-items:center;max-width:min(92vw,420px);padding:7px 14px 7px 10px;border-radius:12px;background:linear-gradient(#3a2c1e,#2a2016);border:2px solid #e0bb72;box-shadow:0 4px 14px rgba(0,0,0,.45);color:#fff3dc;font:700 13px system-ui;pointer-events:none;opacity:0;transition:transform .35s,opacity .35s}'
+  + '#r37t.on{transform:translate(-50%,0);opacity:1}#r37t i{font-style:normal;font-size:24px}#r37t b{display:block;color:#ffd166;font-size:13.5px}#r37t small{display:block;font-weight:600;font-size:11.5px;color:#e8dcc8}@media (min-height:700px) and (min-width:1100px){#r37t{max-width:680px;padding:12px 24px 12px 16px;gap:12px;font-size:19px;border-width:3px}#r37t i{font-size:44px}#r37t b{font-size:23px}#r37t small{font-size:17px}}'
+  + '.sk-pn .r37two{grid-template-columns:minmax(250px,1fr) 1.55fr;gap:10px}.sk-pn .r37top{display:flex;gap:10px;align-items:center;margin:0 0 6px}.sk-pn .r37rk{flex:none;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#ffe7a8,#e0a440);border:3px solid #fff3c8;box-shadow:0 0 10px #ffd16688;color:#5a3a12;line-height:1}.sk-pn .r37rk b{font-size:26px}.sk-pn .r37rk small{font-size:11px;margin-top:-14px}'
+  + '.sk-pn .r37ti{color:#ffd98a;font-weight:800;font-size:13px}.sk-pn .r37fth{color:#d8ecff;font-size:12.5px}.sk-pn .r37fth b{color:#fff;font-size:15px}.sk-pn .r37nx{border-radius:10px;padding:6px 9px;margin:0 0 6px;background:rgba(255,209,102,.13);border:1.5px solid #e0bb72;color:#ffe9b8;font-size:13px;line-height:1.35}.sk-pn .r37nx b{font-size:14.5px;color:#fff3dc}.sk-pn .r37nx small{color:#e8d2a8;font-size:11.5px}'
+  + '.sk-pn .r37bar{height:7px;border-radius:4px;background:rgba(0,0,0,.35);overflow:hidden;margin:3px 0}.sk-pn .r37bar b{display:block;height:100%;border-radius:4px}.sk-pn .r37sel{border-radius:10px;padding:6px 9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);font-size:12.5px;color:#e8dcc8}.sk-pn .r37sel b{color:#fff3dc}'
+  + '.sk-pn .r37rw{display:flex;flex-wrap:wrap;gap:3px 10px;margin:3px 0 2px;font-size:12px}.sk-pn .r37rw span{white-space:nowrap}.sk-pn .r37hint{display:block;color:#cbb89a;font-size:11px;margin-top:1px}.sk-pn .r37sel .sk-b{margin:3px 0 0;padding:5px 12px}'
+  + '.sk-pn .r37g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.sk-pn .r37c{position:relative;border-radius:9px;padding:3px 4px 2px;min-height:52px;cursor:pointer;background:rgba(0,0,0,.28);border:1.5px solid rgba(255,255,255,.14);color:#bfae94;display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.12}'
+  + '.sk-pn .r37c b{position:absolute;left:4px;top:2px;font-size:10px;color:#8a7458}.sk-pn .r37c span{font-size:17px;line-height:1.2}.sk-pn .r37c small{font-size:10.5px;font-weight:700;color:inherit}.sk-pn .r37c em{font-style:normal;font-size:9.5px;color:#9fc4e0;margin-top:1px;white-space:nowrap}.sk-pn .r37c i{position:absolute;right:3px;top:1px;font-style:normal;font-size:11px}'
+  + '.sk-pn .r37c.ok{background:rgba(122,184,90,.22);border-color:#7ab85a;color:#e8f6dc}.sk-pn .r37c.clm{background:rgba(255,209,102,.22);border-color:#ffd166;color:#fff3dc;box-shadow:0 0 8px #ffd16688}.sk-pn .r37c.now{border-color:#ffd166;border-style:dashed;color:#fff3dc}.sk-pn .r37c.on{outline:2.5px solid #9fe4ff;outline-offset:1px}'
+  + '@media (max-height:560px){.sk-pn .r37two{grid-template-columns:minmax(220px,.9fr) 1.6fr;gap:8px}.sk-pn .r37c{min-height:44px;padding:2px 3px 1px}.sk-pn .r37c span{font-size:14px}.sk-pn .r37c small{font-size:9.5px}.sk-pn .r37c em{font-size:8.5px}.sk-pn .r37rk{width:48px;height:48px}.sk-pn .r37rk b{font-size:20px}.sk-pn .r37nx{padding:4px 8px;font-size:12px;margin-bottom:4px}.sk-pn .r37nx b{font-size:13px}.sk-pn .r37top{margin-bottom:4px}.sk-pn .r37sel{padding:4px 8px}.sk-pn .r37rw{font-size:11px}.sk-pn .r37w .sk-acts .sk-b{padding:4px 9px;font-size:12px}.sk-pn .r37sel .sk-b{padding:3px 10px;font-size:12px}.sk-pn .r37hint{display:inline;margin-left:4px}.sk-pn .r37ti{font-size:12px}}'
+  + '.sk-pn .r37row{display:flex;gap:8px;align-items:center;margin:4px 0 6px;padding:5px 9px;border-radius:10px;background:rgba(255,209,102,.12);border:1.5px solid #e0bb72;color:#ffe9b8;font-size:12.5px;line-height:1.3}.sk-pn .r37row .f{flex:1;min-width:0}.sk-pn .r37row b{color:#fff3dc}.sk-pn .r37row .sk-b{flex:none;margin:0;padding:5px 10px}.sk-pn .r37tt{display:block;color:#b0702a;font-weight:800;font-size:11.5px}';
+function r37Css() { if (document.getElementById('r37css')) return; const st = document.createElement('style'); st.id = 'r37css'; st.textContent = R37CSS + R37CSS2 + R37CSS3; document.head.appendChild(st); }
+
+/* ---- 창 붙이기: render·bindPanel 감싸기 ---- */
+const R37X = '<button class="sk-x" data-a="x" aria-label="닫기">✕</button>';
+{ const f = render; render = function (arg) { try { r37Css(); } catch (e) {}
+    if ((PANEL === 'lad' || PANEL === 'ach') && G && G.P) { panel.innerHTML = uiFix(PANEL === 'lad' ? ladHtml(R37X) : achHtml(R37X)); bindPanel(arg); return; }
+    const r = f.apply(this, arguments); try { r37Post(); } catch (e) { console.warn(e); } return r; }; }
+{ const f = bindPanel; bindPanel = function () { f.apply(this, arguments); const o = panel.onclick; panel.onclick = e => { const t = e.target.closest && e.target.closest('[data-a]'), a = t && t.dataset.a;
+    if (a && a.startsWith('r37') && G && G.P) { r37Act(a, t); return; } return o && o.call(panel, e); }; }; }
+function r37Act(a, t) { const P = G.P, i = +t.dataset.i;
+  if (a === 'r37lad') { R37.sel = -1; openPanel('lad'); return; }
+  if (a === 'r37ach') { openPanel('ach'); return; }
+  if (a === 'r37sel') { R37.sel = i; render(); return; }
+  if (a === 'r37clm') { ladClaim(i); render(); return; }
+  if (a === 'r37g') { R37.g = t.dataset.k; render(); const r = panel.querySelector('.r37two>div:nth-child(2)'); if (r) r.scrollTop = 0; return; }
+  if (a === 'r37ttl') { P.flags.ttl = t.dataset.k || ''; render(); return; }
+  if (a === 'r37tn') { P.flags.wtint = t.dataset.k || ''; render(); return; }
+  if (typeof r37LootAct === 'function') r37LootAct(a, t); }
+/* 다른 창에 한 줄씩: 메뉴(단추 둘) · 여정(등급 줄) · 바람개비 표지(등급 줄) · 캐릭터(칭호) */
+function ladRowHtml(P) { const L = ladLine(P); return `<div class="r37row"><div class="f"><b>${L[0]}</b><br><small>${L[1]}</small></div><button class="sk-b g" data-a="r37lad">${'보기'}</button></div>`; }
+function r37Post() { const P = G && G.P; if (!P || !panel) return; const k = PANEL;
+  if (k === 'menu') { const mg = panel.querySelector('.sk-mg'); if (mg && !mg.querySelector('[data-a="r37lad"]')) mg.insertAdjacentHTML('beforeend', uiFix(`<button class="sk-b" data-a="r37lad">🏅 ${'하늘 등급'}</button><button class="sk-b" data-a="r37ach">🎖 ${'업적'}</button>`)); }
+  if ((k === 'jr' || k === 'travel') && endDone(P)) { const h3 = panel.querySelector('.sk-bx>h3'); if (h3 && !panel.querySelector('.r37row')) h3.insertAdjacentHTML('afterend', uiFix(ladRowHtml(P))); }
+  if (k === 'jr' && !endDone(P)) { const h3 = panel.querySelector('.sk-bx>h3'); if (h3 && !panel.querySelector('.r37row')) h3.insertAdjacentHTML('afterend', uiFix(`<div class="r37row"><div class="f"><small>🎖 ${`업적 ${achCount()}/${ACH.length}`}</small></div><button class="sk-b" data-a="r37ach">${'보기'}</button></div>`)); }
+  if (k === 'char') { const ti = r37Title(P), b = panel.querySelector('.sk-doll .bd b'); if (ti && b && !panel.querySelector('.r37tt')) b.insertAdjacentHTML('afterend', `<small class="r37tt">「${esc(ti)}」</small>`); }
+  if (k === 'codex' && typeof r37Codex === 'function') r37Codex(); }
+/* 단축키: L 하늘 등급 · H 업적(6-ui PKEY 표에 처음 한 번 더함) */
+function r37Keys() { if (R37.keys || typeof PKEY === 'undefined') return; R37.keys = 1; if (!PKEY.KeyL) PKEY.KeyL = 'lad'; if (!PKEY.KeyH) PKEY.KeyH = 'ach'; }
+
+/* ---- 매 프레임(여정 틱 앞): 기록 모으기 · 1초마다 업적 판정 · 처음 불러올 때 옛 기록 업적을 조용히 ---- */
+{ const f = jrTick; jrTick = function (dt) { try { r37Tick(dt); } catch (e) { console.warn(e); } return f.apply(this, arguments); }; }
+function r37Tick(dt) { const P = G.P; if (!P) return; r37Keys(); r37Css();
+  if (R37.ldP !== P) { R37.ldP = P; R37.ldT = 0; R37.ck = 0; R37.acc = null; }
+  R37.ldT += dt; if (R37.ldT < 3) return;
+  if ((R37.ck -= dt) > 0) return; R37.ck = 1;
+  const F = r37F(P), wb = typeof wkWeek === 'function' ? wkWeek(P).best || 0 : 0; if (wb > (F.wkMax || 0)) F.wkMax = wb;
+  const r = ladRank(P); if (F.rk == null) F.rk = r; else if (r > F.rk) { F.rk = r; if (endDone(P)) { r37Toast('🏅', `하늘 등급 ${r}`, ladClaimN(P) ? `🎁 ${'받을 보상이 있어요 · 메뉴 → 하늘 등급'}` : ''); sfx('lvl'); } }
+  achCheck(P.flags.achV !== 1); }
+
+/* ---------- r37 ⑤ 전리품 쫓기: 겹치는 전해진 힘 나누기 + 떨어지는 곳 + 바람 깃털 소원 ----------
+   (1) 힘 옵션 13종을 더해(띄우기·묶기·정예 사냥·마무리·먼/가까운 적·밀쳐 내기·날리면 칼날·바람 막이·맞으면 다시 쓰기·바람·생명·되밀기)
+       전해진 장비 48개(UPW)가 힘 5종을 돌려 쓰던 것을 23종으로 나눔. 직업마다 1~7장 무기 7개의 힘이 모두 다름.
+       이름표(UPW)로 붙는 힘이라 예전에 주운 장비도 새 힘으로 바로 바뀜(저장 바꿈 없음).
+   (2) 떨어지는 곳: 장비 카드·도감에 '📍' 줄. 도감에 장 우두머리 전리품 표(목걸이·내 직업 무기·방어구·한 벌).
+   (3) 소원(P.flags.wish): 도감에서 전해진 장비 하나에 깃털을 꽂으면, 전해진 장비가 떨어질 때 35%로 그 장비가 됨.
+       장 우두머리 표에 있는 것이면 그 우두머리가 꼭 그것을 줌. 꿈의 장비도 굴 깊이 8+ 에서 꿈의 장비가 나올 때 그것으로.
+       바람 깃털(P.flags.fth) 40개(한 번 찾은 것은 25개)로 바로 부르기(꿈의 장비 빼고, 내 레벨 +2 까지).
+   깃털 얻는 곳: 하늘 등급 칸·업적·엔딩 뒤 장 우두머리(천둥 이상 2개)·바람탑 5층마다·어둠 굴 다 깨기(깊이 5+ 2개)·하루 의뢰 받기. */
+const R37PW = [
+  { k: 'plift', d: '스킬에 맞은 적이 {}% 확률로 1초 떠올라요', v: [10, 18] },
+  { k: 'pbind', d: '스킬에 맞은 적이 {}% 확률로 2초 묶여 느려져요', v: [12, 20] },
+  { k: 'pmark', d: '정예·둥지지기·보스에게 피해 +{}%', v: [12, 20] },
+  { k: 'pexec', d: '생명력이 4분의 1 아래인 적에게 피해 +{}%', v: [25, 40] },
+  { k: 'pfar', d: '4칸보다 먼 적에게 피해 +{}%', v: [15, 25] },
+  { k: 'pnear', d: '2칸 안의 적에게 피해 +{}%', v: [12, 20] },
+  { k: 'pgust', d: '적을 쓰러뜨리면 {}% 확률로 둘레 적이 바깥으로 밀려나요', v: [30, 50] },
+  { k: 'ptwind', d: '날려 보낼 때마다 {}% 확률로 바람 칼날 둘이 3초 동안 둘레를 돌아요', v: [40, 60] },
+  { k: 'pshield', d: '스킬을 쓰면 {}% 확률로 2초 동안 받는 피해 -30%', v: [15, 25] },
+  { k: 'pcalm', d: '맞으면 {}% 확률로 모든 스킬 다시 쓰기 -1초', v: [15, 25] },
+  { k: 'pwind', d: '적을 쓰러뜨리면 바람 +{}', v: [2, 4] },
+  { k: 'plife', d: '적을 쓰러뜨리면 {}% 확률로 생명력 4% 회복', v: [10, 18] },
+  { k: 'pback', d: '맞으면 {}% 확률로 때린 적을 밀어내요', v: [20, 35] }];
+for (const a of R37PW) { a.w = ''; a.pw = 1; AFX.push(a); AFXK[a.k] = a; }
+const R37PWS = new Set(R37PW.map(a => a.k));
+/* 다시 나누기: 무기는 직업마다 1~7장이 모두 다른 힘, 방어구·목걸이·모자는 따로 */
+const R37OFF = { warden: ['pnear', 'ptwin', 'pgust', 'pbind', 'pmark', 'pnova', 'pcdk'], windcaller: ['pecho', 'pchill', 'pfar', 'plift', 'pzap', 'pblade', 'pexec'],
+  drifter: ['ptwin', 'pblade', 'pnear', 'pexec', 'pcdk', 'pzap', 'pgust'], trapper: ['pfar', 'pbind', 'pzap', 'pmark', 'pchill', 'ptwind', 'pecho'], ringer: ['pnova', 'plift', 'pburn', 'pgust', 'ptwind', 'pmark', 'pecho'] };
+const R37DEF = { amu: { 2: 'pnova', 3: 'pchill', 4: 'plife', 5: 'pzap', 6: 'pmark', 7: 'ptwind' }, arm: { 2: 'pshock', 3: 'pback', 4: 'pcalm', 5: 'pshield', 6: 'pvamp', 7: 'pburn' } };
+{ const W1 = { u_late: 'warden', u_twin: 'drifter', u_hawkeye: 'trapper', u_dawnbell: 'ringer', u_cloudfan: 'windcaller' }, put = (id, k) => { if (UPW[id] && AFXK[k]) UPW[id] = [k, AFXK[k].v[1]]; };
+  for (const id in W1) put(id, R37OFF[W1[id]][0]); put('u_millcap', 'pwind');
+  for (const ch in UQ_POOL) { const Q = UQ_POOL[ch]; for (const c in Q.w) put(Q.w[c], R37OFF[c][ch - 1]); put(Q.amu, R37DEF.amu[ch]); put(Q.a, R37DEF.arm[ch]); } }
+/* 수치: calc 뒤에 새 힘만 따로 모음(P.pw2) */
+{ const f = calc; calc = function (P) { f.apply(this, arguments); try { const q = P.pw2 = {}; for (const s in P.eq) { const it = P.eq[s]; if (!it || it.g || !it.id) continue;
+    for (const [k, v] of it.af || []) if (R37PWS.has(k)) q[k] = (q[k] || 0) + v; const u = it.u && UPW[it.u]; if (u && R37PWS.has(u[0])) q[u[0]] = (q[u[0]] || 0) + u[1]; } } catch (e) { console.warn(e); } }; }
+const pw2 = k => { const P = G && G.P; return P && P.pw2 ? P.pw2[k] || 0 : 0; };
+const r37Roll = k => { const v = pw2(k); return v > 0 && Math.random() * 100 < v; };
+{ const f = pwHit; pwHit = function (m, dmg, crit, o) { f.apply(this, arguments); const P = G.P; if (!P.pw2 || P.dead || m.dead || m.fl || o.tick || !(o.sk || SKNOW)) return;
+    if (r37Roll('plift') && !m.D.boss) { liftMob(m, 1); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: .7, t: 0, life: .3, c: '#c8f0ff' }); }
+    if (r37Roll('pbind')) { m.slow = Math.max(m.slow || 0, 2); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: .6, t: 0, life: .3, c: '#e8c890' }); } }; }
+{ const f = rollDmg; rollDmg = function (P, m, mult) { const q = P && P.pw2; if (!q || P !== G.P || !m || !m.D) return f.apply(this, arguments); let b = 0;
+    if (q.pmark && (m.elite || m.D.boss || m.D.mini)) b += q.pmark; if (q.pexec && m.hp < m.mhp * .25) b += q.pexec;
+    if (q.pfar || q.pnear) { const d = hyp(m.x - P.x, m.y - P.y); if (q.pfar && d > 4) b += q.pfar; if (q.pnear && d < 2) b += q.pnear; }
+    return b ? f.call(this, P, m, (mult || 1) * (1 + b / 100)) : f.apply(this, arguments); }; }
+{ const f = pwKill; pwKill = function (m) { f.apply(this, arguments); const P = G.P; r37KillFth(m); if (!P.pw2 || P.dead) return;
+    if (r37Roll('pgust')) { G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 2, t: 0, life: .35, c: '#e8fbff' }); for (const q of G.mobs) if (!q.dead && !q.fl && q !== m && hyp(q.x - m.x, q.y - m.y) < 2.2) knock(q, q.x - m.x, q.y - m.y, 5); }
+    if (pw2('pwind')) P.wind = Math.min(P.mwind, P.wind + pw2('pwind'));
+    if (r37Roll('plife')) P.hp = Math.min(P.mhp, P.hp + P.mhp * .04); }; }
+{ const f = pwCast; pwCast = function (P) { f.apply(this, arguments); if (P === G.P && r37Roll('pshield')) { P.buf.r37sh = 2; G.fx.push({ k: 'ring', x: P.x, y: P.y, r: 1, t: 0, life: .35, c: '#ffe8a0' }); } }; }
+{ const f = hurtPlayer; hurtPlayer = function (d, src) { const P = G.P, h0 = P.hp; if (P.buf && P.buf.r37sh > 0) d *= .7; const r = f.call(this, d, src);
+    if (P.hp < h0 && P.pw2 && !P.dead) { if (r37Roll('pcalm')) for (const k in P.cds) P.cds[k] = Math.max(0, P.cds[k] - 1);
+      if (src && src.hp > 0 && !src.dead && r37Roll('pback')) knock(src, src.x - P.x, src.y - P.y, 6); } return r; }; }
+{ const f = tossKill; tossKill = function (m) { const r = f.apply(this, arguments); try { if (r37Roll('ptwind')) pwOrbit(G.P, .4, 3); } catch (e) {} return r; }; }
+
+/* ---- 떨어지는 곳 ---- */
+const R37CH = {}; for (const ch in UQ_POOL) { const Q = UQ_POOL[ch]; for (const id of [Q.amu, Q.a, ...Object.values(Q.w)]) if (id) R37CH[id] = +ch; }
+const uqOf = id => UNIQ.find(u => u.id === id);
+function dropWhere(id) { const U = uqOf(id); if (!U) return []; const L = [];
+  if (U.gr && U.gr !== 'tq') return ['어둠 굴 깊이 8 이상 마지막 층 (깊이 8 10% · 9 15% · 10 25%)'];
+  if (U.tqu) return ['12레벨부터 어디서나 · 전해진 장비 다섯 중 하나 꼴'];
+  const ch = R37CH[id]; if (ch) { const b = MOBDEF[JR_B[ch]]; L.push(`${ch}장 우두머리 ${b ? b.n : ''} (처음 몇 번은 아직 없는 것부터)`); }
+  L.push(`${lvT(Math.max(8, U.lv - 2))}~${lvT(U.lv + 16)} 어디서나 드물게`); return L; }
+/* 장비 카드: 이야기 줄 앞에 📍 */
+{ const f = itemCard; itemCard = function (it, P) { const h = f.apply(this, arguments); try { if (!it || it.g || !it.u || !it.id) return h; const w = dropWhere(it.u); if (!w.length) return h;
+    return h.replace('<div class="st">', `<div class="m r37wh">📍 ${w.map(esc).join(' · ')}</div><div class="st">`); } catch (e) { return h; } }; }
+
+/* ---- 소원 ---- */
+const WISH_P = .35, WISH_COST = [40, 25];
+const wishU = () => { const P = G && G.P, w = P && P.flags.wish; return w ? uqOf(w) : null; };
+function wishMake(U, ilv) { if (U.tqu) { for (let i = 0; i < 12; i++) { const it = tqUniq(ilv); if (it && it.u === U.id) return it; } return null; } return mkUniq(U.id, ilv); }
+{ const f = rollUniq; rollUniq = function (ilv) { const it = f.apply(this, arguments); try { const U = wishU(); if (it && U && (!U.gr || U.tqu) && U.lv <= ilv + 2 && it.u !== U.id && Math.random() < WISH_P) { const w = wishMake(U, ilv); if (w) { w.wish = 1; return w; } } } catch (e) {} return it; }; }
+{ const f = chUniq; chUniq = function (ch, ilv) { const U = wishU(), Q = UQ_POOL[ch]; if (U && Q && (U.id === Q.amu || U.id === Q.a || U.id === Q.w[G.P.cls])) { const it = mkUniq(U.id, ilv); if (it) { it.wish = 1; return it; } } return f.apply(this, arguments); }; }
+{ const f = grailDrop; grailDrop = function (dd, lv, put) { const U = wishU(); return f.call(this, dd, lv, U && GRK[U.id] ? it => put(it && it.u && GRK[it.u] ? mkUniq(U.id, lv) || it : it) : put); }; }
+/* 전해진 장비를 줍는 순간: 소원한 것이면 알림 */
+{ const f = cxSeeUniq; cxSeeUniq = function (P, it) { if (it && it.u && P.flags && P.flags.wish === it.u && !it.wishT) { it.wishT = 1; try { r37Toast('🪶', '소원이 바람에 실려 왔어요!', esc(uqOf(it.u).n)); } catch (e) {} } return f.apply(this, arguments); }; }
+/* 어떤 전리품 상자(하늘 등급 '🎁')는 소원을 먼저 본다 */
+function wishRoll(ilv) { let it = null; for (let i = 0; i < 40 && !(it && it.u); i++) it = rollUniq(ilv, G.P.cls); return it && it.u ? it : rollDrop(ilv, G.P.find + 2000, G.P.cls); }
+function wishCost(P, U) { return cxSum().uq[U.id] ? WISH_COST[1] : WISH_COST[0]; }
+function wishCall(id) { const P = G.P, U = uqOf(id); if (!U || (U.gr && !U.tqu)) return; const c = wishCost(P, U); if (U.lv > P.lv + 2) { toast(`${lvT(U.lv - 2)}부터 부를 수 있어요`); return; } if (fthN(P) < c) { toast('바람 깃털이 모자라요'); return; }
+  const it = wishMake(U, Math.min(99, Math.max(U.lv, P.lv))); if (!it) return; P.flags.fth -= c; r37Put(it); sfx('lvl'); save(); toast(R37.full ? '불러왔어요 · 가방이 가득해서 발밑에 두었어요' : `불러왔어요 · ${it ? itemName(it) : ''}`); }
+/* 깃털 얻는 곳 */
+function r37KillFth(m) { const P = G.P; if (m.D.chboss && endDone(P)) fthAdd((P.diff || 0) >= 3 ? 2 : 1); }
+{ const f = twClear; twClear = function () { const P = G.P, R = P.roam, fl = R && R.tw; const r = f.apply(this, arguments); try { if (R && !R.dg && fl && fl % 5 === 0) fthAdd(1); } catch (e) {} return r; }; }
+{ const f = dgClear; dgClear = function (fl) { const P = G.P, R = P.roam, dd = R && R.dd || 1; const r = f.apply(this, arguments); try { if (fl >= DG_FL) fthAdd(dd >= 5 ? 2 : 1); } catch (e) {} return r; }; }
+{ const f = claimTask; claimTask = function (i) { const P = G.P, q = P.daily && P.daily.tasks[i], was = q && q.got; const r = f.apply(this, arguments); try { if (q && !was && q.got) { const F = r37F(P); F.dq = (F.dq || 0) + 1; fthAdd(1, 1); } } catch (e) {} return r; }; }
+
+/* ---- 도감: 소원 칸 + 장 우두머리 전리품 표, 전해진 칸을 누를 수 있게 ---- */
+function r37UqCard(P) { const U = R37.u && uqOf(R37.u), w = wishU(), C = cxSum();
+  let h = `<div class="sk-card r37wc"><div class="r37wt">🪶 ${`바람 깃털 ${fthN(P)}개`} · ${w ? `${'소원'}: <b style="color:#e0a020">${esc(w.n)}</b>` : '소원을 아직 안 걸었어요'}</div>`;
+  if (!U) return h + `<small class="m">${'아래 전해진 장비·꿈의 장비를 누르면 떨어지는 곳이 보이고 소원을 걸 수 있어요. 소원을 건 장비는 전해진 장비가 떨어질 때 35%로 나와요.'}</small></div>`;
+  const B = BASE[U.base], pw = UPW[U.id], gr = GRK[U.id], tq = TQU[U.id], found = C.uq[U.id], cost = wishCost(P, U), on = P.flags.wish === U.id;
+  h += `<div class="n" style="color:${gr ? '#d0502a' : '#e8661a'}">${esc(U.n)} ${found ? '' : `<small class="m">(${'아직 못 찾음'})</small>`}</div><div class="m">${SLOTN[B.s === 'ring' ? 'ring1' : B.s] || ''}${B.cls ? ' · ' + CLASSES[B.cls].name : ''} · ${lvT(U.lv)}</div>`;
+  if (pw) h += `<div class="a" style="color:#e0a020">✦ ${afxText(pw[0], pw[1], P.cls)}</div>`; if (gr) h += `<div class="a" style="color:#ff6a3a">✸ ${esc(gr.d)}</div>`; if (tq) h += `<div class="a" style="color:#7fc8ff">☁ ${afxText(tq.fx[0][0], tq.fx[0][1], P.cls)}</div>`;
+  h += `<div class="m r37wh">📍 ${dropWhere(U.id).map(esc).join('<br>📍 ')}</div><div class="sk-acts" style="margin:4px 0 0">`
+    + (on ? `<button class="sk-b p" data-a="r37wish" data-u="">🪶 ${'소원 거두기'}</button>` : `<button class="sk-b g" data-a="r37wish" data-u="${U.id}">🪶 ${'소원 걸기'}</button>`)
+    + (gr && !tq ? `<small class="m" style="align-self:center">${'꿈의 장비는 부를 수 없어요'}</small>` : `<button class="sk-b" data-a="r37call" data-u="${U.id}" ${fthN(P) >= cost && U.lv <= P.lv + 2 ? '' : 'disabled'}>${`깃털 ${cost}개로 부르기`}</button>`) + '</div></div>';
+  return h; }
+function r37BossTable(P) { const C = cxSum(), it = id => { const U = id && uqOf(id); if (!U) return ''; return `<span class="r37dti${C.uq[id] ? '' : ' no'}${P.flags.wish === id ? ' w' : ''}" data-a="r37u" data-u="${id}">${P.flags.wish === id ? '🪶' : ''}${esc(U.n)}</span>`; };
+  let h = `<h4>${'장 우두머리 전리품'} <small style="color:#8a7458">${'우두머리마다 셋 중 하나 + 한 벌 조각 · 누르면 소원'}</small></h4><div class="r37dt">`;
+  for (let ch = 2; ch <= 7; ch++) { const Q = UQ_POOL[ch]; if (!Q) continue; const b = MOBDEF[JR_B[ch]], st = ch === 2 ? 'mill' : ch === 3 ? 'harbor' : CHX[ch] && CHX[ch].set && CHX[ch].set[0];
+    h += `<div><b>${`${ch}장`}</b><small>${b ? esc(b.n) : ''}</small><p>${it(Q.amu)}${it(Q.w[P.cls])}${it(Q.a)}${st && SETS[st] ? `<span class="r37set">${esc(SETS[st].n)}</span>` : ''}</p></div>`; }
+  return h + '</div>'; }
+function r37Codex() { const P = G.P, bx = panel.querySelector('.sk-bx'); if (!bx || bx.querySelector('.r37wc')) return; const card = bx.querySelector('.sk-card'), gs = bx.querySelectorAll('.sk-cxg');
+  const L = [UNIQ.filter(u => !u.gr), GRAIL]; [gs[2], gs[3]].forEach((g, j) => { if (!g) return; [...g.children].forEach((c, i) => { const U = L[j][i]; if (!U) return; c.dataset.a = 'r37u'; c.dataset.u = U.id; c.style.cursor = 'pointer'; if (R37.u === U.id) c.classList.add('r37on'); if (P.flags.wish === U.id) c.insertAdjacentHTML('afterbegin', '<em class="r37pin">🪶</em>'); }); });
+  if (card) card.insertAdjacentHTML('afterend', uiFix(r37UqCard(P))); if (gs[2]) gs[2].insertAdjacentHTML('afterend', uiFix(r37BossTable(P))); }
+function r37LootAct(a, t) { const P = G.P, id = t.dataset.u;
+  if (a === 'r37u') { R37.u = R37.u === id ? null : id; render(); const c = panel.querySelector('.r37wc'); if (c) c.scrollIntoView({ block: 'nearest' }); return; }
+  if (a === 'r37wish') { P.flags.wish = id || ''; if (id) toast(`🪶 ${'소원을 걸었어요'} · ${uqOf(id).n}`); render(); const c = panel.querySelector('.r37wc'); if (c) c.scrollIntoView({ block: 'nearest' }); return; }
+  if (a === 'r37call') { wishCall(id); render(); return; } }
+const R37CSS2 = '.sk-pn .r37wc{border:1.5px solid #e0a020}.sk-pn .r37wc .r37wt{font-weight:800;font-size:12.5px;margin-bottom:2px}.sk-pn .r37wh{font-size:11.5px;color:#d09a48;font-weight:700}.sk-pn .sk-cx.r37on{outline:2.5px solid #4f9fc8}.sk-pn .sk-cx{position:relative}.sk-pn .r37pin{position:absolute;right:2px;top:0;font-style:normal;font-size:12px}'
+  + '.sk-pn .r37dt{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px;margin-bottom:6px}.sk-pn .r37dt>div{border-radius:8px;padding:4px 7px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.14);font-size:12px;color:#e8dcc8}.sk-pn .r37dt>div>b{color:#ffd166;margin-right:6px}.sk-pn .r37dt small{color:#cbb89a}.sk-pn .r37dt p{margin:2px 0 0;display:flex;flex-wrap:wrap;gap:3px}'
+  + '.sk-pn .r37dti{cursor:pointer;border-radius:6px;padding:1px 6px;background:rgba(232,102,26,.22);border:1px solid #e8661a;color:#ffd8b8;font-weight:700;font-size:11.5px}.sk-pn .r37dti.no{opacity:.7;border-style:dashed}.sk-pn .r37dti.w{background:rgba(224,160,32,.35);border-color:#ffd166}.sk-pn .r37set{border-radius:6px;padding:1px 6px;background:rgba(40,176,74,.2);border:1px solid #28b04a;color:#c8f6d0;font-size:11.5px}';
+
+/* ---------- r37 ⑥ 업적·모으기 목표 ----------
+   업적 58개(이야기·성장·날리기·엮기와 정령·우두머리·모으기·난이도·끝판). 판정은 이미 저장되는 값만 읽음(새 규칙 없음).
+   - 저장: P.flags.ach {id: 얻은 시각}. 이 기기의 모든 직업 기록을 합쳐 보여 줌(도감과 같은 방식) → 한 직업에서 얻으면 다른 직업에도 조용히 옮겨 적음(보상은 처음 한 번).
+   - 옛 저장: 처음 불러올 때(P.flags.achV 없음) 이미 이룬 업적을 알림 없이 다 주고 '지난 기록으로 업적 N개' 알림 한 번.
+   - 보상: 바람 깃털(⑤ 소원) · 칭호 · 날개 빛깔 · 아주 작은 편의(업적 10개마다 좋은 물건 찾기 +2%, 최대 +10%). 힘은 거의 안 붙음.
+   - 데스크톱(스팀) 빌드는 SkyHost.ach(id)가 있으면 그대로 넘김(docs/steam/build.md).
+   - 창: 왼쪽 묶음 단추·칭호·날개 빛깔, 오른쪽 업적 카드(진행 막대). 휴대폰 844×390 한 화면(.sk-fit). */
+const ACHG = [['story', '📜', '이야기'], ['grow', '🌱', '성장'], ['toss', '☁️', '날리기'], ['weave', '🌀', '엮기·정령'], ['boss', '👑', '우두머리'], ['col', '📖', '모으기'], ['diff', '🌩', '난이도'], ['end', '🏅', '끝판']];
+const achC = () => cxSum();
+const qDone = P => Object.values(P.q || {}).filter(q => q && q.s === 3).length;
+const wvF = P => P.flags.wv || {};
+const nestKills = () => { const C = achC(); let n = 0; for (const k in C.kills) if (MOBDEF[k] && MOBDEF[k].mini) n += C.kills[k]; return n; };
+const allGear = P => [...Object.values(P.eq), ...P.inv, ...(P.stash || [])].filter(it => it && !it.g);
+const ACH = [
+  { id: 'c1', g: 'story', i: '🌼', n: '다시 부는 바람', d: '1장 우두머리를 쓰러뜨려요', v: P => P.flags.heron ? 1 : 0, need: 1, rw: { f: 1 } },
+  { id: 'c2', g: 'story', i: '🌾', n: '다시 도는 풍차', d: '2장 우두머리를 쓰러뜨려요', v: P => P.flags.creaker ? 1 : 0, need: 1, rw: { f: 1 } },
+  { id: 'c3', g: 'story', i: '⚓', n: '닻을 올려라', d: '3장 우두머리를 쓰러뜨려요', v: P => P.flags.rustship ? 1 : 0, need: 1, rw: { f: 1 } },
+  { id: 'c4', g: 'story', i: '🌳', n: '뒤집힌 숲의 끝', d: '4장 우두머리를 쓰러뜨려요', v: P => P.flags.oldtree ? 1 : 0, need: 1, rw: { f: 2 } },
+  { id: 'c5', g: 'story', i: '🐋', n: '구름 고래의 노래', d: '5장 우두머리를 쓰러뜨려요', v: P => P.flags.whale ? 1 : 0, need: 1, rw: { f: 2 } },
+  { id: 'c6', g: 'story', i: '🏛', n: '옛 도읍의 문', d: '6장 우두머리를 쓰러뜨려요', v: P => P.flags.gatekeeper ? 1 : 0, need: 1, rw: { f: 2 } },
+  { id: 'c7', g: 'story', i: '🌬', n: '첫바람을 만나다', d: '7장 우두머리를 쓰러뜨려 이야기를 끝내요', v: P => P.flags.windlord ? 1 : 0, need: 1, rw: { f: 3, t: '첫바람의 벗' } },
+  { id: 'q20', g: 'story', i: '🤝', n: '섬마다 부탁 하나', d: '이야기 의뢰 20개 끝내기', v: qDone, need: 20, rw: { f: 1 } },
+  { id: 'q50', g: 'story', i: '📜', n: '일곱 섬의 심부름꾼', d: '이야기 의뢰 50개 끝내기', v: qDone, need: 50, rw: { f: 3, t: '일곱 섬의 심부름꾼' } },
+  { id: 'lv10', g: 'grow', i: '🌱', n: '날개 돋는 중', d: '10레벨', v: P => P.lv, need: 10, rw: { f: 1 } },
+  { id: 'lv40', g: 'grow', i: '🌲', n: '구름길 단골', d: '40레벨', v: P => P.lv, need: 40, rw: { f: 2 } },
+  { id: 'lv60', g: 'grow', i: '⛰', n: '하늘이 좁다', d: '60레벨', v: P => P.lv, need: 60, rw: { f: 3, t: '높은 하늘 사람' } },
+  { id: 'cls2', g: 'grow', i: '👥', n: '두 갈래 길', d: '두 직업을 20레벨까지', v: () => Object.values(achC().lv).filter(L => L >= 20).length, need: 2, rw: { f: 2 } },
+  { id: 'cls5', g: 'grow', i: '🖐', n: '다섯 바람의 길손', d: '다섯 직업 모두 시작하기', v: () => Object.values(achC().lv).filter(L => L > 0).length, need: 5, rw: { f: 2, t: '다섯 바람의 길손' } },
+  { id: 'en10', g: 'grow', i: '🔨', n: '대장간 단골', d: '장비 하나를 +10까지 강화', v: P => Math.max(0, ...allGear(P).map(it => it.en || 0)), need: 10, rw: { f: 3, t: '대장간 단골' } },
+  { id: 'tame', g: 'grow', i: '🐾', n: '길들인 장비', d: '장비 하나 길들이기 끝내기(숨은 옵션 열기)', v: P => allGear(P).some(it => it.hid && it.tame >= TAME_N) ? 1 : 0, need: 1, rw: { f: 2 } },
+  { id: 't1', g: 'toss', i: '💨', n: '첫 날리기', d: '적을 섬 밖으로 날려 보내요', v: P => P.flags.tossN || 0, need: 1, rw: { f: 1 } },
+  { id: 't100', g: 'toss', i: '☁️', n: '백 걸음 밖으로', d: '한 번에 100m 날리기', v: P => P.flags.tossBest || 0, need: 100, rw: { f: 1 } },
+  { id: 't200', g: 'toss', i: '🌤', n: '하늘 끝까지', d: '한 번에 200m 날리기', v: P => P.flags.tossBest || 0, need: 200, rw: { f: 2, c: 'snow' } },
+  { id: 't300', g: 'toss', i: '🌠', n: '구름 너머로', d: '한 번에 300m 날리기', v: P => P.flags.tossBest || 0, need: 300, rw: { f: 3, t: '구름 너머 던지는 이' } },
+  { id: 'tn500', g: 'toss', i: '📦', n: '바람 배달부', d: '모두 합쳐 500마리 날려 보내기', v: P => P.flags.tossN || 0, need: 500, rw: { f: 2 } },
+  { id: 'tn3k', g: 'toss', i: '🌪', n: '섬 청소부', d: '모두 합쳐 3000마리 날려 보내기', v: P => P.flags.tossN || 0, need: 3000, rw: { f: 3, t: '섬 청소부' } },
+  { id: 'ts5', g: 'toss', i: '✋', n: '다섯 번 잇달아', d: '연속 날리기 ×5', v: P => P.flags.tossStk || 0, need: 5, rw: { f: 1 } },
+  { id: 'ts10', g: 'toss', i: '🔟', n: '열 바람 잇기', d: '연속 날리기 ×10', v: P => P.flags.tossStk || 0, need: 10, rw: { f: 3, t: '열 바람 잇는 이' } },
+  { id: 'tstr', g: 'toss', i: '🎳', n: '무리째로', d: '한 무리를 모두 날려 보내기(스트라이크)', v: P => P.flags.tbStrike || 0, need: 1, rw: { f: 2 } },
+  { id: 'wv1', g: 'weave', i: '🧵', n: '첫 엮기', d: '바람 엮기를 한 번 터뜨려요', v: P => Object.values(wvF(P)).reduce((a, b) => a + b, 0), need: 1, rw: { f: 1 } },
+  { id: 'wv5', g: 'weave', i: '🕸', n: '다섯 바람 엮는 이', d: '바람 엮기 다섯 가지를 모두 터뜨리기', v: P => Object.keys(WVC).filter(k => wvF(P)[k] > 0).length, need: 5, rw: { f: 3, t: '다섯 바람 엮는 이', c: 'pine' } },
+  { id: 'wv100', g: 'weave', i: '🎯', n: '손에 익은 엮기', d: '한 가지 엮기를 100번', v: P => Math.max(0, ...Object.values(wvF(P))), need: 100, rw: { f: 2 } },
+  { id: 'sp5', g: 'weave', i: '🧚', n: '자라는 정령', d: '바람 정령 5단계', v: P => spOf(P).lv, need: 5, rw: { f: 1 } },
+  { id: 'sp20', g: 'weave', i: '✨', n: '정령지기', d: '바람 정령 20단계', v: P => spOf(P).lv, need: 20, rw: { f: 3, t: '정령지기' } },
+  { id: 'bf', g: 'boss', i: '👑', n: '보풀 왕관', d: '우두머리 보풀을 쓰러뜨려요', v: P => P.flags.boss ? 1 : 0, need: 1, rw: { f: 1 } },
+  { id: 'all7', g: 'boss', i: '🏆', n: '일곱 섬의 은인', d: '일곱 장 우두머리를 모두 쓰러뜨리기', v: P => [1, 2, 3, 4, 5, 6, 7].filter(c => P.flags[JR_B[c]]).length, need: 7, rw: { f: 3, t: '일곱 섬의 은인', c: 'sun' } },
+  { id: 'ns10', g: 'boss', i: '🪺', n: '둥지 걷기', d: '둥지지기 10마리(모든 직업 합쳐)', v: nestKills, need: 10, rw: { f: 1 } },
+  { id: 'rb10', g: 'boss', i: '🏝', n: '떠도는 섬 사냥꾼', d: '떠도는 섬 우두머리 10번', v: rbSum, need: 10, rw: { f: 2 } },
+  { id: 'wl2', g: 'boss', i: '🌩', n: '먹구름 속 첫바람', d: '먹구름 이상 난이도에서 7장 우두머리', v: P => P.flags.wk && P.flags.wk.windlord2 ? 1 : 0, need: 1, rw: { f: 2 } },
+  { id: 'cx25', g: 'col', i: '📖', n: '도감 첫 장', d: '적 도감 25%', v: () => Math.floor(achC().seen / Math.max(1, achC().kinds) * 100), need: 25, rw: { f: 1 } },
+  { id: 'cx100', g: 'col', i: '📚', n: '하늘 도감지기', d: '적 도감 100%', v: () => Math.floor(achC().seen / Math.max(1, achC().kinds) * 100), need: 100, rw: { f: 4, t: '하늘 도감지기' } },
+  { id: 'cxm5', g: 'col', i: '⭐', n: '숙련 다섯', d: '적 다섯 종을 100마리씩', v: () => achC().mast, need: 5, rw: { f: 2 } },
+  { id: 'uq1', g: 'col', i: '🗡', n: '전해진 이야기', d: '전해진 장비 하나 찾기', v: () => achC().nu, need: 1, rw: { f: 1 } },
+  { id: 'uq15', g: 'col', i: '🗃', n: '이야기 모으는 이', d: '전해진 장비 15개 찾기', v: () => achC().nu, need: 15, rw: { f: 3 } },
+  { id: 'uqa', g: 'col', i: '🏺', n: '모든 이야기', d: '전해진 장비를 모두 찾기', v: () => achC().nu, need: () => achC().uqn, rw: { f: 6, t: '이야기 지기' } },
+  { id: 'gr1', g: 'col', i: '✸', n: '꿈 한 조각', d: '꿈의 장비 하나 찾기', v: grailN, need: 1, rw: { f: 2 } },
+  { id: 'gr8', g: 'col', i: '🌟', n: '꿈을 모은 이', d: '꿈의 장비 여덟 개 모두', v: grailN, need: 8, rw: { f: 6, t: '꿈을 모은 이' } },
+  { id: 'set', g: 'col', i: '🧩', n: '한 벌 차림', d: '한 벌 장비를 모두 갖춰 입기', v: P => Object.entries(setCount(P)).some(([k, n]) => SETS[k] && n >= SETS[k].parts.length) ? 1 : 0, need: 1, rw: { f: 2 } },
+  { id: 'rw', g: 'col', i: '🔤', n: '말씀이 깨어나다', d: '새김돌로 말씀이 깃든 장비를 입기', v: P => Object.values(P.eq).some(it => it && !it.g && runeWord(it)) ? 1 : 0, need: 1, rw: { f: 2 } },
+  { id: 'brd', g: 'col', i: '🧭', n: '꽉 찬 나침반', d: '나침반판 19칸을 모두 채우기', v: P => (P.board || []).filter(Boolean).length, need: 19, rw: { f: 2 } },
+  { id: 'd1', g: 'diff', i: '🌥', n: '먹구름을 걷다', d: '먹구름 난이도에서 이야기 끝내기', v: P => dClr(P) >= 1 ? 1 : 0, need: 1, rw: { f: 2 } },
+  { id: 'd2', g: 'diff', i: '⛈', n: '폭풍을 뚫고', d: '폭풍 난이도에서 이야기 끝내기', v: P => dClr(P) >= 2 ? 1 : 0, need: 1, rw: { f: 3 } },
+  { id: 'd3', g: 'diff', i: '⚡', n: '천둥 속에서', d: '천둥 난이도에서 이야기 끝내기', v: P => dClr(P) >= 3 ? 1 : 0, need: 1, rw: { f: 3 } },
+  { id: 'd4', g: 'diff', i: '🌪', n: '회오리 눈', d: '회오리 난이도에서 이야기 끝내기', v: P => dClr(P) >= 4 ? 1 : 0, need: 1, rw: { f: 4 } },
+  { id: 'd5', g: 'diff', i: '🌬', n: '큰바람을 다스리다', d: '큰바람 난이도에서 이야기 끝내기', v: P => dClr(P) >= 5 ? 1 : 0, need: 1, rw: { f: 6, t: '큰바람을 다스린 이' } },
+  { id: 'tw10', g: 'end', i: '🗼', n: '탑 꼭대기를 보다', d: '끝없는 바람탑 10층', v: P => P.flags.twMax || 0, need: 10, rw: { f: 2 } },
+  { id: 'tw30', g: 'end', i: '🏯', n: '구름 위 탑지기', d: '끝없는 바람탑 30층', v: P => P.flags.twMax || 0, need: 30, rw: { f: 4, t: '구름 위 탑지기' } },
+  { id: 'dg5', g: 'end', i: '🕳', n: '어둠 속으로', d: '어둠 굴 깊이 5', v: P => P.flags.dgD || 0, need: 5, rw: { f: 2 } },
+  { id: 'dg10', g: 'end', i: '🌑', n: '굴 밑바닥', d: '어둠 굴 깊이 10', v: P => P.flags.dgD || 0, need: 10, rw: { f: 4 } },
+  { id: 'wk10', g: 'end', i: '📅', n: '이번 주의 바람', d: '이번 주 굴 깊이 10', v: wkMaxOf, need: 10, rw: { f: 3 } },
+  { id: 'dq10', g: 'end', i: '🗓', n: '하루하루', d: '하루 의뢰 10개 받기', v: P => r37F(P).dq || 0, need: 10, rw: { f: 2 } },
+  { id: 'lad10', g: 'end', i: '🥉', n: '하늘 등급 10', d: '하늘 등급 10', v: P => ladRank(P), need: 10, rw: { f: 3 } },
+  { id: 'lad30', g: 'end', i: '🥇', n: '하늘 끝 사다리', d: '하늘 등급 30(모든 칸)', v: P => ladRank(P), need: 30, rw: { f: 6 } }];
+const achNeed = a => typeof a.need === 'function' ? a.need() : a.need;
+const achV = (a, P) => { try { return a.v(P) || 0; } catch (e) { return 0; } };
+/* 이 기기의 모든 직업에서 얻은 업적 합치기(3초마다 한 번) */
+function achUnion() { const P = G && G.P; if (R37.acc && G && G.t - R37.accT < 3) return R37.acc; const U = Object.assign({}, P && P.flags.ach);
+  for (const c of CX_CLS) { if (P && P.cls === c) continue; let S = null; try { S = JSON.parse(localStorage.getItem('sky_' + c) || 'null'); } catch (e) {} const A = S && S.flags && S.flags.ach; if (A) for (const k in A) if (!U[k]) U[k] = A[k]; }
+  R37.acc = U; R37.accT = G ? G.t : 0; return U; }
+const achCount = () => { const U = achUnion(); return ACH.filter(a => U[a.id]).length; };
+const achBonus = () => Math.min(10, Math.floor(achCount() / 10) * 2);
+{ const f = codexMods; codexMods = function (P, m) { f.apply(this, arguments); try { if (G && G.P && P.cls === G.P.cls) { const b = achBonus(); if (b) m.find = (m.find || 0) + b; } } catch (e) {} }; }
+function achCheck(silent) { const P = G.P, A = P.flags.ach || (P.flags.ach = {}), U = achUnion(), got = []; let fth = 0, b0 = achBonus();
+  for (const a of ACH) { if (A[a.id]) continue; if (U[a.id]) { A[a.id] = U[a.id]; continue; } if (achV(a, P) < achNeed(a)) continue;
+    A[a.id] = Date.now(); got.push(a); fth += a.rw.f || 0; try { if (window.SkyHost && SkyHost.ach) SkyHost.ach(a.id); } catch (e) {} }
+  if (P.flags.achV !== 1) P.flags.achV = 1;
+  if (!got.length) return; R37.acc = null; if (fth) fthAdd(fth, 1);
+  if (silent) r37Toast('🎖', `지난 기록으로 업적 ${got.length}개를 받았어요`, `🪶 ${`바람 깃털 ${fth}개`} · ${'메뉴 → 업적'}`);
+  else for (const a of got) r37Toast(a.i, `업적 · ${a.n}`, achRwTxt(a.rw));
+  if (!silent) sfx('lvl'); if (achBonus() !== b0) calc(P); save(); }
+function achRwTxt(rw) { const L = []; if (rw.f) L.push(`🪶 ${rw.f}`); if (rw.t) L.push(`🏷 「${rw.t}」`); if (rw.c) { const T = R37T.find(t => t.k === rw.c); if (T) L.push(`🎨 ${T.n}`); } return L.join(' · '); }
+/* ---- 창 ---- */
+function achHtml(X) { const P = G.P, U = achUnion(), n = achCount(), g = R37.g, L = ACH.filter(a => g === 'all' || a.g === g), b = achBonus();
+  let h = `<div class="sk-bx sk-fit r37w" style="max-width:940px">${X}<h3>🎖 ${`업적 ${n}/${ACH.length}`} <small style="font-size:12px;color:#8a7458">${'이 기기의 모든 직업 기록을 합쳐요'}</small></h3><div class="sk-two r37two r37aw"><div>`;
+  h += `<div class="r37bar" style="height:9px"><b style="width:${Math.round(n / ACH.length * 100)}%;background:#ffd166"></b></div><div class="r37fth" style="margin:2px 0 5px">🪶 ${`바람 깃털 ${fthN(P)}개`} · ${`업적 10개마다 좋은 물건 찾기 +2% (지금 +${b}%)`}</div>`;
+  h += '<div class="r37gb">' + [['all', '🎖', '모두']].concat(ACHG).map(([k, ic, nm]) => { const T = ACH.filter(a => k === 'all' || a.g === k), d = T.filter(a => U[a.id]).length;
+    return `<button class="sk-b${g === k ? ' p' : ''}" data-a="r37g" data-k="${k}"><i>${ic}</i> ${nm} <small>${d}/${T.length}</small></button>`; }).join('') + '</div>';
+  const ts = r37Titles(P), tn = r37Tints(P);
+  h += `<h4>🏷 ${'칭호'} <small style="color:#8a7458">${'캐릭터 창 이름 밑에 보여요'}</small></h4><div class="r37ch">` + (ts.length ? ts.map(([k, t]) => `<button class="sk-b${P.flags.ttl === k ? ' p' : ''}" data-a="r37ttl" data-k="${P.flags.ttl === k ? '' : k}">${esc(t)}</button>`).join('') : `<small class="m">${'업적·하늘 등급에서 얻어요'}</small>`) + '</div>';
+  h += `<h4>🎨 ${'날개 빛깔'} <small style="color:#8a7458">${'날개(40레벨~)에 물을 들여요 · 겉모습만'}</small></h4><div class="r37ch">` + (tn.length ? tn.map(T => `<button class="sk-b${P.flags.wtint === T.k ? ' p' : ''}" data-a="r37tn" data-k="${P.flags.wtint === T.k ? '' : T.k}"><i style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${T.c};vertical-align:-1px;border:1px solid #0006"></i> ${T.n}</button>`).join('') : `<small class="m">${'아직 없어요'}</small>`) + '</div>';
+  h += `<div class="sk-acts" style="margin-top:4px"><button class="sk-b" data-a="r37lad">🏅 ${'하늘 등급'}</button></div></div><div><div class="r37al">`;
+  h += L.map(a => { const on = !!U[a.id], nd = achNeed(a), v = Math.min(achV(a, P), nd);
+    return `<div class="r37a${on ? ' on' : ''}"><span>${on ? a.i : '🔒'}</span><div><b>${a.n}</b><small>${a.d}</small>${on ? `<em>✓ ${achRwTxt(a.rw)}</em>` : `<div class="r37bar"><b style="width:${Math.round(v / Math.max(1, nd) * 100)}%;background:#9fc4e0"></b></div><em>${v}/${nd} · ${achRwTxt(a.rw)}</em>`}</div></div>`; }).join('');
+  return h + '</div></div></div>' + TOAST + '</div>'; }
+const R37CSS3 = '.sk-pn .r37aw{grid-template-columns:minmax(240px,.85fr) 1.7fr}.sk-pn .r37gb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px}.sk-pn .r37gb .sk-b{margin:0;padding:3px 4px;font-size:11.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sk-pn .r37gb small{display:block;font-size:10px;opacity:.8}.sk-pn .r37gb i{font-style:normal}'
+  + '.sk-pn .r37ch{display:flex;flex-wrap:wrap;gap:3px}.sk-pn .r37ch .sk-b{margin:0;padding:3px 8px;font-size:11.5px}.sk-pn .r37w h4{margin:6px 0 3px}'
+  + '.sk-pn .r37al{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:4px}.sk-pn .r37a{display:flex;gap:6px;align-items:flex-start;border-radius:9px;padding:4px 6px;background:rgba(0,0,0,.25);border:1.5px solid rgba(255,255,255,.12);color:#bfae94;line-height:1.25}'
+  + '.sk-pn .r37a>span{font-size:20px;flex:none;width:24px;text-align:center}.sk-pn .r37a>div{min-width:0;flex:1}.sk-pn .r37a b{display:block;font-size:12.5px;color:#e8dcc8}.sk-pn .r37a small{display:block;font-size:11px}.sk-pn .r37a em{display:block;font-style:normal;font-size:10.5px;color:#9fc4e0}.sk-pn .r37a .r37bar{height:5px;margin:2px 0 1px}'
+  + '.sk-pn .r37a.on{background:rgba(255,209,102,.14);border-color:#e0bb72;color:#e8d8b8}.sk-pn .r37a.on b{color:#ffd98a}.sk-pn .r37a.on em{color:#b8e0a0}'
+  + '@media (max-height:560px){.sk-pn .r37gb i{display:none}.sk-pn .r37gb .sk-b{font-size:11px;padding:2px 3px}.sk-pn .r37aw{grid-template-columns:minmax(210px,.8fr) 1.8fr}.sk-pn .r37al{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:3px}.sk-pn .r37a{padding:3px 5px}.sk-pn .r37a>span{font-size:16px;width:20px}.sk-pn .r37a b{font-size:11.5px}.sk-pn .r37a small{font-size:10px}.sk-pn .r37a em{font-size:9.5px}.sk-pn .r37w h4{margin:4px 0 2px;font-size:12px}}';
+/* 시험 도구(#skydebug): skyshot/r37/*.js */
+if (/skydebug/.test(location.hash)) window.__r37 = { R37, LADR, ACH, ladRank, ladClaim, ladClaimN, achCheck, achUnion, achCount, wishCall, dropWhere, upw: () => UPW, R37OFF, r37Toast, fthAdd, chUniq: (c, l) => chUniq(c, l), rollUniq: (l, c) => rollUniq(l, c), uniq: () => UNIQ };
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];

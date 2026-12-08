@@ -252,6 +252,20 @@ After the ending (the Chapter 7 boss), climb it from 「Endless Wind Tower」 at
 
 **Tower-only rewards**: a **Spire Rune** every 5 floors (attack speed +5%, move +4%, Wind on kill +2) and a Famed item with a guaranteed power affix (✦) every 10 floors. Spire rune words: Zenith (weapon, Spire·Sky·Spire, Lv 25: attack speed +20%, damage +25%, Wind on kill +4) and Updraft (armor, Spire·Leaf, Lv 12: move +15%, life +50, resist +10%).
 
+## Sky Rank, achievements and Wind Feather wishes
+
+**Sky Rank** (Menu → 🏅 Sky Rank, L on PC): every post-story mode (difficulty tiers, drifting isles, the Tower, Dark Hollows, the weekly Hollow, tossing, daily tasks) on one 30-rung ladder. Your rank is how many rungs you've cleared in a row from the bottom. Once the story quests are done, the to-do list on the right always shows '🏅 Sky Rank N · next goal'.
+
+- Every rung: 3–15 Wind Feathers plus one of a guaranteed Legendary item, blessed hone & glue, a shining shard or Sky Charts.
+- Every 5 rungs gives a title; rungs 5, 15, 25 and 30 also give a wing tint (looks only).
+- Tap a rung to see its reward and where to go. Rungs you already cleared can be claimed in any order.
+
+**Achievements** (Menu → 🎖 Achievements, H on PC): 59 across story, growth, tossing, weaves and the spirit, bosses, collection, difficulty and endgame, combined across every class on this device. A small banner pops up at the bottom when you earn one. Rewards are Wind Feathers, titles, wing tints and +2% item find per 10 achievements (max +10%). Old saves get everything they already did on first load, with a single summary banner.
+
+**Wind Feathers and wishes**: in the Sky Codex (K), tap a Legendary or Dream item to see '📍 where it drops' and make a **wish**. Your wished item replaces 35% of Legendary drops, and the chapter boss that carries it always gives it (Dream items: whenever a Dream item drops at Hollow depth 8+). You can also call it right away for 40 feathers (25 if you've found it before; not Dream items, up to your level +2). Feathers come from Sky Rank, achievements, chapter bosses after the story, every 5 Tower floors, finishing a Dark Hollow and daily tasks. The 'Chapter boss loot' table under the codex lists what each boss of chapters 2–7 gives.
+
+**Legendary powers (✦)**: the 48 Legendary items now share 23 powers, and each class's chapter 1–7 weapons all have different ones. New powers: lift or bind on skill hit, bonus vs elites/bosses, finisher (below 1/4 life), far or near foes, kills that shove, refill wind or heal, wind blades on toss, a guard when casting, and cooldown cuts or shoves when hit.
+
 ## Sky Codex and account-wide bonuses
 
 Open it with K (or Sky Codex in the menu). It merges every class save on this device, and what you collect gives a small bonus to **every character**. Finishing one class gives you a reason to raise another.
