@@ -91,7 +91,7 @@ const SKY_HAS = new Set([1, 2, 3, 4, 5, 6, 7]), SKY_IM = {};
 // 컷인 큰 그림(힉스필드, 2026-12-06): 직업 5 + 장 보스 8. 없으면 게임 그림을 키워서 씀
 const CI_HAS = new Set(['warden', 'drifter', 'windcaller', 'trapper', 'ringer', 'fluffking', 'heron', 'creaker', 'rustship', 'oldtree', 'whale', 'gatekeeper', 'windlord']), CI_IM = {};
 // 보스 체력바 얼굴: 일러스트 속 얼굴 가운데(가로·세로 비율)와 크기(가로 비율). 눈으로 맞춤 (2026-12-06)
-const CI_FACE = { fluffking: [.6, .55, .7], heron: [.7, .11, .3], creaker: [.48, .35, .55], rustship: [.62, .6, .6], oldtree: [.45, .74, .6], whale: [.32, .74, .4], gatekeeper: [.55, .22, .4], windlord: [.5, .33, .55] };
+const CI_FACE = { fluffking: [.6, .55, .7], heron: [.7, .11, .3], creaker: [.48, .35, .55], rustship: [.62, .6, .6], oldtree: [.45, .74, .6], whale: [.32, .74, .4], gatekeeper: [.55, .22, .4], windlord: [.49, .15, .45] }; /* 12/8 하늬 새 그림(개념 그림 오려 냄): 얼굴이 위쪽 */
 function ciFace(im, k) { const f = CI_FACE[k] || [.5, .25, .6], W = im.naturalWidth, H = im.naturalHeight, sz = Math.min(W * f[2], H); return [Math.max(0, Math.min(W - sz, W * f[0] - sz / 2)), Math.max(0, Math.min(H - sz, H * f[1] - sz / 2)), sz]; }
 function ciImg(k) { if (!CI_HAS.has(k)) return null; let im = CI_IM[k]; if (!im) { im = CI_IM[k] = new Image(); im.src = IMG + 'ci_' + k + '.webp?v=__ASSETV__'; } return im.complete && im.naturalWidth ? im : null; }
 function skyImg(n) { if (!SKY_HAS.has(n)) return null; let im = SKY_IM[n]; if (!im) { im = SKY_IM[n] = new Image(); im.src = IMG + 'sky' + n + '.webp'; } return im.complete && im.naturalWidth ? im : null; }

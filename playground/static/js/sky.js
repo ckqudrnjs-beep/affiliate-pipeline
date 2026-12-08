@@ -2388,7 +2388,7 @@ function wingBoss(P, m) { const w = P.flags.wk || (P.flags.wk = {}); if (m.t ===
 function wingNow(P) { const i = P.flags.wing; return i != null && i >= 0 && WINGS[i] && WINGS[i].ok(P) ? i : -1; }
 // 날개 그리기: 몸 뒤(앞·옆을 볼 때) 또는 몸 앞(등을 보일 때). front=1이면 앞쪽 차례
 function drawWings(P, sx, sy, front) { const i = wingNow(P); if (i < 0) return; const back = P.dir >= 5 && P.dir <= 7; if (!!front !== back) return;
-  if (!IM.wings) { if (!LAZY.wings) { LAZY.wings = 1; const im = new Image(); im.onload = () => { IM.wings = im; }; im.src = IMG + 'wings.webp?v=d3124499'; } return; }
+  if (!IM.wings) { if (!LAZY.wings) { LAZY.wings = 1; const im = new Image(); im.onload = () => { IM.wings = im; }; im.src = IMG + 'wings.webp?v=fc883f8c'; } return; }
   const W = WINGS[i], src = W.tint ? wingTint(i) : IM.wings, cx = W.tint ? 0 : (i % 3) * 320, cy = W.tint ? 0 : (i / 3 | 0) * 200, run = P.an === 'run', t = G.t, side = P.dir === 0 || P.dir === 4,
     fl = run ? Math.sin(t * 11) * .22 : Math.sin(t * 2.6) * .09 + .02, bob = run ? Math.sin(t * 11) * 1.5 : Math.sin(t * 2.6) * 1.2,
     H = 70, ax = sx + (side ? (P.dir === 0 ? -6 : 6) : 0), ay = sy - 40 + bob;
@@ -2602,7 +2602,7 @@ const RPGCSS = ''
   + '.sk-pn [style*="background:#fff6e4"],.sk-pn [style*="background:#fff6dc"],.sk-pn [style*="background:#fff3da"],.sk-pn [style*="background:#fffaf0"],.sk-pn [style*="background:#efe4cc"],.sk-pn [style*="background:#f6eedc"]{background:rgba(232,176,90,.13)!important}';
 
 // 힉스필드 UI 그림 1장(12/6 BK '크레딧 사용해요', 3크레딧): 창 테두리·나무 단추·가방 칸·붉은 보석. 테두리는 border-image(9칸 늘이기), 바깥으로 살짝 내밀어 안쪽 자리를 덜 먹게.
-const UIU = n => `url(${IMG}ui_${n}.webp?v=d3124499)`;
+const UIU = n => `url(${IMG}ui_${n}.webp?v=fc883f8c)`;
 const RPGART = ''
   + `.sk-pn{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left))}`
   + `.sk-bx{border:36px solid transparent;border-image:${UIU('panel')} 200 / 36px / 12px stretch;background:${UIU('leather')} center/150px repeat,#2a1a14;background-clip:border-box;box-shadow:none;padding:2px 6px;border-radius:0;filter:drop-shadow(0 10px 24px rgba(0,0,0,.55))}`
@@ -3887,7 +3887,7 @@ let JR = { t: 0, back: 0 };
 const jrDone = (P, c) => !!P.flags[JR_B[c]];
 function jrNow() { const P = G.P; let c = 1; while (c < 7 && jrDone(P, c)) c++; return c; }
 function jrHtml(X) { if (PCV.sel != null) { const v = pcView(X); if (v) return v; } /* r16 날리기 엽서 크게 보기(4zp) */ const P = G.P, cur = jrNow(), q = questLines()[0];
-  const node = c => { const done = jrDone(P, c), on = c === cur, k = JR_B[c], seen = done || on, src = IMG + 'ci_' + k + '.webp?v=d3124499';
+  const node = c => { const done = jrDone(P, c), on = c === cur, k = JR_B[c], seen = done || on, src = IMG + 'ci_' + k + '.webp?v=fc883f8c';
     return `<div style="flex:1;min-width:0;text-align:center;opacity:${seen ? 1 : .55}"><div style="position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid ${on ? '#ffd166' : done ? '#7ac67a' : '#6a5a48'};background:#2a2018"><img src="${src}" style="width:100%;height:100%;object-fit:cover;${seen ? '' : 'filter:brightness(0) opacity(.6)'}">${done ? '<b style="position:absolute;right:2px;bottom:0;font-size:18px">✅</b>' : seen ? '' : '<b style="position:absolute;inset:0;display:grid;place-items:center;font-size:22px;color:#cbb">?</b>'}</div><div style="font-size:11px;margin-top:2px;color:${on ? '#ffd166' : '#cbb89a'}">${c}장</div><div style="font-size:10px;color:#8a7458">${demoLock(c) ? '🔒 스팀' : 'Lv ' + JR_LV[c]}</div></div>`; };
   const un = JR_UN.find(u => P.lv < u[0]);
   let h = `<div class="sk-bx" style="max-width:640px">${X}<h3>🗺 여정</h3><div style="display:flex;gap:6px;align-items:flex-start">${[1, 2, 3, 4, 5, 6, 7].map(node).join('')}</div>`;
@@ -4654,7 +4654,7 @@ const WK_CI = { boom: '💥', elite: '👑', fury: '😡', swift: '💨', many: 
 function wkBanner(S) { const C = CHX[S.src], tn = C.tint || ['rgba(40,20,60,.6)', 'rgba(200,160,255,.5)'], bc = (C.boss && C.boss.col) || '#c9a8ff', k = JR_B[S.src];
   const chip = c => `<span title="${DG_CU[c][1]}" style="display:inline-block;white-space:nowrap;margin:2px 3px 0 0;padding:1px 7px;border-radius:999px;background:rgba(20,10,30,.6);border:1px solid #e0c8ff;color:#f0e4ff;font:700 11px system-ui">${WK_CI[c] || '☠'} ${DG_CU[c][0]}</span>`;
   return `<div style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:10px;background:linear-gradient(90deg,${tn[0]},rgba(30,16,40,.88) 55%,${tn[1]});border:1px solid ${bc}">`
-    + `<img src="${IMG}ci_${k}.webp?v=d3124499" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid ${bc};flex:none;background:#2a2018">`
+    + `<img src="${IMG}ci_${k}.webp?v=fc883f8c" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid ${bc};flex:none;background:#2a2018">`
     + `<div style="min-width:0;flex:1"><b style="color:#fff;font-size:14px;text-shadow:0 1px 2px #000">${C.n}</b><br>${S.cu.map(chip).join('')}</div></div>`; }
 /* 이번 주 굴 창(휴대폰 844×390 한 화면) */
 function wkHtml(X) { const P = G.P, S = wkSpec(), W = wkWeek(P), top = wkTop(P), RU = WK_RULE[S.rule]; wkrLoad(); WKDEP = Math.max(1, Math.min(top, WKDEP || top)); const dd = WKDEP, b = wkBase(P.lv), L = wkLv(dd, b), from = wkFrom();
@@ -5651,7 +5651,7 @@ const T3B = { on: 0, t0: 0, last: 0 }; /* 보스 장면(아래) */
 const THI = { im: {}, ld: {}, tint: {}, sil: new Map(), cur: null, seen: new Set(), any: 0 };
 const THI_K = new Set(['fluff', 'seed', 'keeper', 'mudfluff', 'bogpod', 'rustfluff', 'boltpod', 'scarecrow', 'cogkeeper', 'saltfluff', 'barnpod', 'crab', 'shellsnail', 'barnkeeper', 'mossfluff', 'thornpod', 'rootling', 'rootkeeper', 'stormfluff', 'sparkpod', 'stormling', 'stormkeeper', 'dustfluff', 'stonepod', 'stoneguard', 'stonekeeper', 'galefluff', 'galepod', 'galeling', 'galekeeper']);
 const THI_LO = [9, 7, 10], THI_ROW = [0, 0, 0, 1, 1, 1, 1, 0]; /* hi 칸 0·1·2 = 보통 그림 9(맞음)·7(휘두름)·10(쓰러짐) · 방향 0~7 → hi 줄(오른쪽 아래 / 왼쪽 아래) */
-function thiLoad(spr) { if (!THI_K.has(spr) || THI.ld[spr]) return; THI.ld[spr] = 1; const im = new Image(); im.onload = () => { THI.im[spr] = im; }; im.onerror = () => { setTimeout(() => { THI.ld[spr] = 0; }, 8000); }; im.src = IMG + 'hi/' + spr + '.webp?v=d3124499'; }
+function thiLoad(spr) { if (!THI_K.has(spr) || THI.ld[spr]) return; THI.ld[spr] = 1; const im = new Image(); im.onload = () => { THI.im[spr] = im; }; im.onerror = () => { setTimeout(() => { THI.ld[spr] = 0; }, 8000); }; im.src = IMG + 'hi/' + spr + '.webp?v=fc883f8c'; }
 function thiImg(D) { const im = THI.im[D.spr]; if (!im) return null; return mobPaint(im, D, THI.tint, 'hi|' + D.spr); } /* r26: 땅 위 적과 같은 칠(장 빛깔·밝히기·역할 빛깔, 4zs-clear.js mobPaint) — 예전엔 회색 원본이라 날아가는 적이 검게 보였음 */
 const t3sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /* 큰 장면에서 버둥: 떠 있는 동안 세 그림을 번갈아(게임 시간: 느린 장면에선 같이 느리게) */
@@ -6147,13 +6147,9 @@ function tossTag(m, sx, sy, sc, Z) { if (m === TOSS.cam || !m.toss || !m.tossD |
 
 /* r24 보스 모습(PC 평가 '하늬가 얼굴 없는 파란 옷 덩어리, 보통 적과 다를 게 없다'): 새 그림 없이 코드로
    - 모든 장 보스: 발밑 기운(보스 색 둥근 빛 + 도는 점선 고리) — 보통 적의 옅은 발밑 고리와 바로 구분되게
-   - 하늬(windlord): 두건 속 흰 눈(그림 칸마다 얼굴 자리를 미리 재 둔 표 BXEYE), 몸을 감고 도는 바람 고리(뒤 반쪽은 몸 뒤, 앞 반쪽은 몸 앞),
+   - 하늬(windlord): (12/8 새 3D 모델은 얼굴이 있어 코드 눈 BXEYE는 뺌) 몸을 감고 도는 바람 고리(뒤 반쪽은 몸 뒤, 앞 반쪽은 몸 앞),
      떠 있는 지팡이 끝 빛 구슬(공격 때 들어 올려 밝아짐), 크기 1.1 → 1.45배, 생명 50% 아래면 고리가 먹구름 빛 폭풍(빨라지고 번개) */
 const BXCOL = { fluffking: '#ffd27a', heron: '#9fe4ff', creaker: '#e0b070', rustship: '#ff9a5a' };
-/* 하늬 얼굴 자리: 그림 줄(방향) 1~3, 칸 0~10 → [가운데 x, y, 얼굴 폭] (그림 칸 260×360 기준, 두건 속 검은 자리를 재어 둠). 없으면 얼굴이 안 보이는 칸 */
-const BXEYE = { 1: [[138, 142, 34], [139, 144, 33], [142, 135, 35], [145, 140, 33], [141, 135, 36], [137, 139, 37], [132, 132, 34], [122, 137, 39], [117, 154, 34], [146, 172, 31], [155, 143, 36]],
-  2: [[130, 142, 33], [129, 143, 34], [129, 135, 40], [135, 138, 40], [132, 133, 40], [126, 138, 40], [126, 138, 24], [114, 137, 29], [102, 151, 32], [122, 172, 27], [150, 146, 40]],
-  3: [[121, 144, 33], [119, 144, 34], [116, 134, 34], [123, 139, 35], [122, 133, 35], [115, 137, 33], [117, 141, 14], [107, 139, 12], null, null, [141, 148, 35]] };
 const bxCol = D => (D.chboss && CHX[D.chboss] && CHX[D.chboss].boss.col) || BXCOL[D.spr] || '#ffd27a';
 const bxStorm = m => m.raged || m.hp < m.mhp * .5;
 /* 발밑 기운: 몸 크기에 맞춘 둥근 빛 + 도는 점선 고리 두 겹 */
@@ -6176,25 +6172,21 @@ function bxRings(m, X, Y, sc, front) { const st = bxStorm(m), lo = OPT.q === 'lo
         px = qx; py = qy; } } }
   if (st && front && !lo && (Math.floor(G.t * 7) + m.id) % 4 === 0) { /* 폭풍: 고리 사이로 짧은 번개 */ const a0 = G.t * 13 % TAU; let qx = X + Math.cos(a0) * 120 * sc, qy = cy + Math.sin(a0) * 34 * sc; x.globalAlpha = .95; x.strokeStyle = '#eef3ff'; x.lineWidth = 2.5; x.shadowColor = '#9fb6ff'; x.shadowBlur = 8; x.beginPath(); x.moveTo(qx, qy); for (let k = 0; k < 4; k++) { qx += rnd(-18, 18) * sc; qy += rnd(14, 30) * sc; x.lineTo(qx, qy); } x.stroke(); }
   x.restore(); x.globalAlpha = 1; }
-/* 두건 속 흰 눈(성나면 살짝 파르스름하게 더 밝게) */
-function bxEyes(m, X, Y, sc, c, a) { const T = BXEYE[m.dir], fr = mobFrame(m), E = T && T[fr]; if (!E || m.dead) return; const [ex, ey, w] = E, cx = X + (ex - c[2]) * sc, cy = Y + (ey - 2 - c[3]) * sc, d = Math.max(9, w * .22) * sc, r = 6.4 * sc, lo = OPT.q === 'lo', st = bxStorm(m);
-  x.save(); x.globalAlpha = a == null ? 1 : a; x.fillStyle = '#ffffff'; if (!lo) { x.shadowColor = st ? '#9fd8ff' : '#e8fbff'; x.shadowBlur = 10; }
-  for (const s of [-1, 1]) { x.beginPath(); x.ellipse(cx + s * d, cy, r * 1.1, r * .8, s * .25, 0, TAU); x.fill(); }
-  x.restore(); x.globalAlpha = 1; }
 /* 떠 있는 지팡이 + 끝 빛 구슬: 몸 오른쪽에 살짝 기울여, 공격 때 들어 올리고 구슬이 커짐 */
-function bxStaff(m, X, Y, sc, a) { if (m.dead) return; const atk = m.an === 'atk', bob = Math.sin(G.t * 2.2 + m.id) * 6 * sc, up = atk ? 60 * sc : 0, bx = X + 66 * sc, by = Y - 30 * sc - up + bob, tx = X + 84 * sc, ty = Y - 262 * sc - up + bob, st = bxStorm(m), lo = OPT.q === 'lo';
-  x.save(); x.globalAlpha = a == null ? 1 : a; x.lineCap = 'round'; x.strokeStyle = '#3a2414'; x.lineWidth = 10 * sc; x.beginPath(); x.moveTo(bx, by); x.lineTo(tx, ty); x.stroke();
-  x.strokeStyle = '#8a5a30'; x.lineWidth = 6 * sc; x.beginPath(); x.moveTo(bx, by); x.lineTo(tx, ty); x.stroke();
+function bxStaff(m, X, Y, sc, a) { if (m.dead) return; const atk = m.an === 'atk', bob = Math.sin(G.t * 2.2 + m.id) * 6 * sc, up = atk ? 36 * sc : 0, bx = X + 80 * sc, by = Y - 16 * sc - up + bob, tx = X + 96 * sc, ty = Y - 226 * sc - up + bob, /* 12/8 새 하늬: 넓은 소매 밖으로, 머리 높이까지(개념 그림처럼) */ st = bxStorm(m), lo = OPT.q === 'lo';
+  x.save(); x.globalAlpha = a == null ? 1 : a; x.lineCap = 'round'; x.strokeStyle = '#3a2414'; x.lineWidth = 13 * sc; x.beginPath(); x.moveTo(bx, by); x.lineTo(tx, ty); x.stroke();
+  x.strokeStyle = '#8a5a30'; x.lineWidth = 8 * sc; x.beginPath(); x.moveTo(bx, by); x.lineTo(tx, ty); x.stroke();
+  x.strokeStyle = '#7fd0f0'; x.lineWidth = 3 * sc; for (let k = 1; k < 6; k++) { const f = k / 6, qx = bx + (tx - bx) * f, qy = by + (ty - by) * f; x.beginPath(); x.moveTo(qx - 5 * sc, qy + 4 * sc); x.lineTo(qx + 5 * sc, qy - 4 * sc); x.stroke(); } /* 개념 그림의 하늘색 감은 끈 */
   x.strokeStyle = '#3a2414'; x.lineWidth = 4 * sc; x.beginPath(); x.arc(tx, ty - 6 * sc, 13 * sc, Math.PI * .15, Math.PI * .85, true); x.stroke(); /* 구슬을 받치는 갈퀴 */
   const R = (atk ? 21 : 15 + Math.sin(G.t * 4) * 1.5) * sc, oy = ty - 20 * sc, cA = st ? '#c9d6ff' : '#e8fbff';
   if (!lo) { const ga = lightW(tx, oy, R * 3.2, atk ? .9 : .6); if (ga > 0) { const g = x.createRadialGradient(tx, oy, 0, tx, oy, R * 3.2); g.addColorStop(0, 'rgba(200,240,255,' + ga + ')'); g.addColorStop(1, 'rgba(160,220,255,0)'); x.globalCompositeOperation = 'lighter'; x.fillStyle = g; x.beginPath(); x.arc(tx, oy, R * 3.2, 0, TAU); x.fill(); x.globalCompositeOperation = 'source-over'; } }
   const g2 = x.createRadialGradient(tx - R * .3, oy - R * .3, R * .1, tx, oy, R); g2.addColorStop(0, '#ffffff'); g2.addColorStop(.6, cA); g2.addColorStop(1, st ? '#6f86d8' : '#7fd0f0'); x.fillStyle = g2; x.beginPath(); x.arc(tx, oy, R, 0, TAU); x.fill();
   x.restore(); x.globalAlpha = 1; }
-/* 그리기 묶기: 발밑 기운·뒤 고리는 몸 앞에(drawMob 앞), 눈·앞 고리·지팡이는 몸 그림 바로 뒤(mobAcc2 — 몸과 같은 움직임 변환 안) */
+/* 그리기 묶기: 발밑 기운·뒤 고리는 몸 앞에(drawMob 앞), 앞 고리·지팡이는 몸 그림 바로 뒤(mobAcc2 — 몸과 같은 움직임 변환 안) */
 { const f = drawMob; drawMob = function (m) { const D = m.D;
     if (D.boss && !m.dead && !m.toss && IM[D.spr]) { const [sx, sy0] = iso(m.x, m.y); bxAura(m, sx, sy0); if (D.spr === 'windlord') { const sc = .5 * BSC.windlord, sy = sy0 + (m.fy || 0) * 30 + (m.hangY || 0) - liftZ(m); bxRings(m, sx, sy, sc, 0); } }
     return f.apply(this, arguments); }; }
-{ const f = mobAcc2; mobAcc2 = function (m, X, Y, sc, c, a) { if (m.D.spr === 'windlord' && m.D.boss && !m.toss) { bxRings(m, X, Y, sc, 1); bxEyes(m, X, Y, sc, c, a); bxStaff(m, X, Y, sc, a); } return f.apply(this, arguments); }; }
+{ const f = mobAcc2; mobAcc2 = function (m, X, Y, sc, c, a) { if (m.D.spr === 'windlord' && m.D.boss && !m.toss) { bxRings(m, X, Y, sc, 1); bxStaff(m, X, Y, sc, a); } return f.apply(this, arguments); }; }
 
 /* r24 '날아오른 적이 주인공 위에 그려져 주인공을 가림': 큰 날리기 장면(m.mo)의 적은 주인공 위에 그리지만(r19), 주인공 몸 칸과 겹치는 동안만은 주인공 밑에 그린다(5-draw.js draw).
    적 그림 칸(발 기준 가운데 좁은 칸)을 heroCover로 재서 주인공 몸을 6% 넘게 덮으면 '겹침' */
@@ -6525,7 +6517,7 @@ function loadImg(k, src) { return new Promise(ok => { const im = new Image(); im
 const LOADP = { n: 0, N: 13 }, LATE = ['skicons', 'chprops', 'vfxa', 'keeper', 'shellsnail', 'sailray', 'fluffking', 'mudfluff', 'bogpod', 'heronling', 'heron', 'rustfluff', 'boltpod', 'rustcrow', 'scarecrow', 'cogkeeper', 'creaker', 'saltfluff', 'barnpod', 'gull', 'crab', 'barnkeeper', 'rustship'];
 let assetsP = null;
 function assets() {
-  if (assetsP) return assetsP; const v = '?v=d3124499';
+  if (assetsP) return assetsP; const v = '?v=fc883f8c';
   const J = p => p.then(() => { LOADP.n++; });
   assetsP = Promise.all([...['heads', 'fluff', 'seed', 'bird', 'npc', 'props', 'icons', 'ground', 'vfx', 'rock'].map(k => loadImg(k, IMG + k + '.webp' + v)),
     J(fetch(IMG + 'props.json' + v).then(r => r.json()).then(j => { PM = j; })), J(fetch(IMG + 'npc.json' + v).then(r => r.json()).then(j => { NPCK = j; })), J(fetch(IMG + 'icons.json' + v).then(r => r.json()).then(j => { ICM = j; }).catch(() => {})), fetch(IMG + 'chprops.json' + v).then(r => r.json()).then(j => { CPM = j; }).catch(() => {})])
@@ -6534,7 +6526,7 @@ function assets() {
 }
 // 영웅 그림은 고른 직업 것만 받는다(직업 5개 → 처음 화면은 얼굴 한 장)
 const HEROP = {};
-function loadHero(cls) { ciImg(cls); return HEROP[cls] || (HEROP[cls] = IM[cls] ? Promise.resolve() : new Promise(ok => { const im = new Image(); im.onload = () => { IM[cls] = im; ok(); }; im.onerror = () => { delete HEROP[cls]; ok(); }; im.src = IMG + cls + '.webp?v=d3124499'; })); }
+function loadHero(cls) { ciImg(cls); return HEROP[cls] || (HEROP[cls] = IM[cls] ? Promise.resolve() : new Promise(ok => { const im = new Image(); im.onload = () => { IM[cls] = im; ok(); }; im.onerror = () => { delete HEROP[cls]; ok(); }; im.src = IMG + cls + '.webp?v=fc883f8c'; })); }
 let ICM = {}, ITM = {}; const DIRT = [];
 function sprite(im, cw, ch, ax, ay, fr, row, X, Y, sc, flash, alpha) {
   if (!im) return; const w = cw * sc, h = ch * sc; if (alpha != null) x.globalAlpha = alpha;
@@ -6608,9 +6600,9 @@ const SKY_HAS = new Set([1, 2, 3, 4, 5, 6, 7]), SKY_IM = {};
 // 컷인 큰 그림(힉스필드, 2026-12-06): 직업 5 + 장 보스 8. 없으면 게임 그림을 키워서 씀
 const CI_HAS = new Set(['warden', 'drifter', 'windcaller', 'trapper', 'ringer', 'fluffking', 'heron', 'creaker', 'rustship', 'oldtree', 'whale', 'gatekeeper', 'windlord']), CI_IM = {};
 // 보스 체력바 얼굴: 일러스트 속 얼굴 가운데(가로·세로 비율)와 크기(가로 비율). 눈으로 맞춤 (2026-12-06)
-const CI_FACE = { fluffking: [.6, .55, .7], heron: [.7, .11, .3], creaker: [.48, .35, .55], rustship: [.62, .6, .6], oldtree: [.45, .74, .6], whale: [.32, .74, .4], gatekeeper: [.55, .22, .4], windlord: [.5, .33, .55] };
+const CI_FACE = { fluffking: [.6, .55, .7], heron: [.7, .11, .3], creaker: [.48, .35, .55], rustship: [.62, .6, .6], oldtree: [.45, .74, .6], whale: [.32, .74, .4], gatekeeper: [.55, .22, .4], windlord: [.49, .15, .45] }; /* 12/8 하늬 새 그림(개념 그림 오려 냄): 얼굴이 위쪽 */
 function ciFace(im, k) { const f = CI_FACE[k] || [.5, .25, .6], W = im.naturalWidth, H = im.naturalHeight, sz = Math.min(W * f[2], H); return [Math.max(0, Math.min(W - sz, W * f[0] - sz / 2)), Math.max(0, Math.min(H - sz, H * f[1] - sz / 2)), sz]; }
-function ciImg(k) { if (!CI_HAS.has(k)) return null; let im = CI_IM[k]; if (!im) { im = CI_IM[k] = new Image(); im.src = IMG + 'ci_' + k + '.webp?v=d3124499'; } return im.complete && im.naturalWidth ? im : null; }
+function ciImg(k) { if (!CI_HAS.has(k)) return null; let im = CI_IM[k]; if (!im) { im = CI_IM[k] = new Image(); im.src = IMG + 'ci_' + k + '.webp?v=fc883f8c'; } return im.complete && im.naturalWidth ? im : null; }
 function skyImg(n) { if (!SKY_HAS.has(n)) return null; let im = SKY_IM[n]; if (!im) { im = SKY_IM[n] = new Image(); im.src = IMG + 'sky' + n + '.webp'; } return im.complete && im.naturalWidth ? im : null; }
 function drawSky(cw, ch) {
   const [cx, cy] = G ? iso(G.cam[0], G.cam[1]) : [0, 0], im = G && G.P ? skyImg(G.P.ch || 1) : null;
@@ -7424,14 +7416,14 @@ Object.assign(MC, {
   dustfluff: [110, 110, 55, 96], stonepod: [96, 104, 48, 92], ashbird: [104, 132, 52, 120], stoneguard: [146, 160, 73, 146], stonekeeper: [196, 212, 98, 192], gatekeeper: [300, 340, 150, 320],
   galefluff: [110, 110, 55, 96], galepod: [96, 104, 48, 92], galebird: [104, 132, 52, 120], galeling: [140, 160, 70, 146], galekeeper: [196, 212, 98, 192], windlord: [260, 360, 130, 330] });
 const LAZY = {};
-function lazyImg(k) { if (IM[k] || LAZY[k] || !MC[k]) return; LAZY[k] = 1; const im = new Image(); im.onload = () => { IM[k] = im; }; im.onerror = () => { setTimeout(() => { LAZY[k] = 0; }, 5000); }; im.src = IMG + k + '.webp?v=d3124499'; }
+function lazyImg(k) { if (IM[k] || LAZY[k] || !MC[k]) return; LAZY[k] = 1; const im = new Image(); im.onload = () => { IM[k] = im; }; im.onerror = () => { setTimeout(() => { LAZY[k] = 0; }, 5000); }; im.src = IMG + k + '.webp?v=fc883f8c'; }
 
 /* ---------- 베타 의견: 메뉴 「의견 보내기」 + 장 끝·보스·첫 쓰러짐·레벨 10마다 살짝 묻기 ---------- */
 // 보낼 때 지금 장·섬·레벨·직업·난이도·플레이 시간·폰/PC를 같이 붙인다. 프로필이 있으면 게시판에도 올릴 수 있다.
 const FBT = [['bug', '🐞 버그'], ['hard', '😵 너무 어려움'], ['easy', '😴 너무 쉬움'], ['dull', '🥱 지루함'], ['good', '😍 좋아요'], ['idea', '💡 제안']];
 const FB = { star: 0, tags: [], why: 'menu', busy: 0, chip: null, last: 0 };
 function fbCtx() { const P = G.P, Wd = G.Wd, k = Wd.isl[Wd.id(Math.floor(P.x), Math.floor(P.y))], s = k >= 0 && Wd.islands[k];
-  return { ch: Wd.ch, isle: (s && s.name) || '', lv: P.lv, cls: P.cls, diff: P.diff || 0, play: Math.round(P.play || 0), dev: matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc', why: FB.why, lang: LANG, v: 'd3124499'.slice(0, 8) }; }
+  return { ch: Wd.ch, isle: (s && s.name) || '', lv: P.lv, cls: P.cls, diff: P.diff || 0, play: Math.round(P.play || 0), dev: matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc', why: FB.why, lang: LANG, v: 'fc883f8c'.slice(0, 8) }; }
 function fbOpen(why) { FB.why = why || 'menu'; FB.star = 0; FB.tags = []; fbChipOff(); openPanel('fb'); }
 const FBWHY = { end: '이 장', boss: '방금 보스 싸움', die: '방금 쓰러진 싸움', lv: '지금까지', menu: '' };
 function fbHtml(X) { const c = fbCtx(), code = pcode();

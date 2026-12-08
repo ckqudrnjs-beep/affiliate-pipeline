@@ -105,7 +105,7 @@ export const MOBS = {
   galebird: { model: 'bird', col: 0x8aa8d8, eye: 0x5ab8ff, cell: [104, 132, 52, 120] },
   galeling: { model: 'golem', col: 0x9ab0d0, col2: 0x6a80a8, eye: 0xdff4ff, deco: 'crystal', dc: 0xdff4ff, scale: 1.3, cell: [140, 160, 70, 146] },
   galekeeper: { model: 'seed', keeper: 1, col: 0x4a5a7a, scale: 1.9, cell: [196, 212, 98, 192] },
-  windlord: { meshy: 1, mrig: 1, model: 'windlord', scale: 2.4, cell: [260, 360, 130, 330] },
+  windlord: { meshy: 1, mrig: 1, model: 'windlord', scale: 2.4, cell: [260, 360, 130, 330], mfitH: .87, mmat: { sat: 1.35, dark: .8, gam: 1.15, rimK: .1, side: 2, oln: .006 }, mmove: 'walk', matkF: [['cast', .28], ['cast', .37], ['atk', .45]], mhurtF: ['hurt', .38], mdieF: [['die', .5], ['die', .9]] }, /* 12/8 새 하늬(넓은 소매·새 동작 7개): 키로만 맞춤(옷자락 조금 잘림 허용)·빛깔 진하게·법선 테(oln)·걷기 동작·칸마다 동작 시각(matkF·mhurtF·mdieF). 시각 고르기: msamp: ['atk', 0, 1]을 잠깐 넣으면 12칸이 그 동작 12순간 */
 };
 // 소품: KayKit Medieval Hexagon (CC0). s = 크기 배율, foot = 바닥 차지 반경(칸)
 export const PROPS = [

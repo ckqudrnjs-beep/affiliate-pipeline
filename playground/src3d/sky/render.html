@@ -24,14 +24,14 @@ const sun = new THREE.DirectionalLight(0xfff0d8, 2.5); sun.position.set(-4, 7, 5
 const rim = new THREE.DirectionalLight(0xbfe4ff, 1.2); rim.position.set(4, 3, -5); scene.add(rim);
 
 function softRim(old, o = {}) {
-  const m = new THREE.MeshStandardMaterial({ map: old && old.map, color: o.color != null ? o.color : 0xffffff, roughness: o.rough ?? .62, metalness: o.metal ?? .08, vertexColors: !!o.vc });
+  const m = new THREE.MeshStandardMaterial({ map: old && old.map, color: o.color != null ? o.color : 0xffffff, roughness: o.rough ?? .62, metalness: o.metal ?? .08, vertexColors: !!o.vc, side: o.side || THREE.FrontSide });
   if (o.glow) { m.emissive = new THREE.Color(o.glow); m.emissiveIntensity = o.gi || .4; }
   const tc = new THREE.Color(o.tint || '#ffffff'), ta = o.tint ? (o.ta ?? .78) : 0;
   m.onBeforeCompile = sh => {
     sh.uniforms.tintC = { value: tc }; sh.uniforms.tintA = { value: ta };
     sh.fragmentShader = 'uniform vec3 tintC; uniform float tintA;\n' + sh.fragmentShader
-      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, tintC * (dot(diffuseColor.rgb, vec3(.3,.59,.11)) * 1.35 + .16), tintA);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fr=pow(1.0-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.0);\ntotalEmissiveRadiance+=vec3(1.0,.96,.88)*fr*0.28;');
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, tintC * (dot(diffuseColor.rgb, vec3(.3,.59,.11)) * 1.35 + .16), tintA);' + (o.sat ? `\n{ float l = dot(diffuseColor.rgb, vec3(.3,.59,.11)); diffuseColor.rgb = clamp(mix(vec3(l), diffuseColor.rgb, ${o.sat.toFixed(3)}) * ${(o.dark || 1).toFixed(3)}, 0.0, 1.0); diffuseColor.rgb = pow(diffuseColor.rgb, vec3(${(o.gam || 1).toFixed(3)})); }` : ''))
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fr=pow(1.0-abs(dot(normalize(vNormal),normalize(vViewPosition))),3.0);\ntotalEmissiveRadiance+=vec3(1.0,.96,.88)*fr*' + (o.rimK ?? .28).toFixed(3) + ';');
   };
   return m;
 }
@@ -40,6 +40,14 @@ function outline(m, k) {
   const om = new THREE.MeshBasicMaterial({ color: OLC, side: THREE.BackSide });
   let s; if (m.isSkinnedMesh) { s = new THREE.SkinnedMesh(m.geometry, om); s.bind(m.skeleton, m.bindMatrix); } else s = new THREE.Mesh(m.geometry, om);
   s.scale.setScalar(k || 1.04); s.userData.ol = 1; m.add(s);
+}
+/* 법선 방향으로 부풀린 테(얇은 천·긴 소매용): 원점 기준 1.025배 테는 멀리 뻗은 소매에서 몸 앞으로 비어져 검은 띠가 됨(12/8 새 하늬) */
+function outlineN(m, w) {
+  m.geometry.computeBoundingSphere(); const W = m.geometry.boundingSphere.radius * w;
+  const om = new THREE.MeshBasicMaterial({ color: OLC, side: THREE.BackSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
+  om.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += normalize(normal) * ' + W.toFixed(5) + ';'); };
+  let s; if (m.isSkinnedMesh) { s = new THREE.SkinnedMesh(m.geometry, om); s.bind(m.skeleton, m.bindMatrix); } else s = new THREE.Mesh(m.geometry, om);
+  s.userData.ol = 1; m.add(s);
 }
 function std(c, o = {}) { return softRim(null, Object.assign({ color: c }, o)); }
 function outlineAll(g, k) { const ms = []; g.traverse(m => { if (m.isMesh && !m.userData.ol) ms.push(m); }); ms.forEach(m => outline(m, k)); }
@@ -522,24 +530,27 @@ function mobAcc(k, src, bb) { const e = ACC_OF.find(q => q[0].test(k)); if (!e) 
   else if (t === 'shell') { for (const [dx, dz] of [[-.2, .05], [.18, -.05]]) { const m = add(new THREE.SphereGeometry(h * .1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0xe8dcc4, cx + dx * w, top - h * .04, cz + dz * h); m.scale.y = .6; } }
   else if (t === 'cog') { add(new THREE.TorusGeometry(h * .1, h * .035, 5, 8), 0xb06a3a, cx, top + h * .08, cz, 0, 0, { metal: .6 }); add(new THREE.CylinderGeometry(h * .025, h * .025, h * .22, 6), 0x6a6460, cx + .22 * w, top + h * .02, cz, 0, -.6, { metal: .7 }); }
   else if (t === 'moss') { for (const [dx, s2] of [[-.2, .9], [.05, 1.2], [.22, .8]]) add(new THREE.IcosahedronGeometry(h * .08 * s2, 0), 0x5a7a2a, cx + dx * w, top - h * .02, cz, 0, 0, { rough: .9 }); add(new THREE.ConeGeometry(h * .02, h * .35, 4), 0x8a9a4a, cx + .08 * w, top + h * .14, cz, 0, -.25); } }
+/* 12/8 새 하늬 동작 파일은 mixamorig: 뼈 이름(Spine·Spine1·Spine2 순서가 리그와 거꾸로) → 리그 이름으로 바꿔 붙임 */
+const MIXB = { Spine: 'Spine02', Spine1: 'Spine01', Spine2: 'Spine', Neck: 'neck', HeadTop_End: 'head_end' };
 async function meshyMob(k, M) {
   const dir = 'models/meshy/' + (M.mk || k) + '/', [CWp, CHp, AX, AY] = M.cell, rig = !!M.mrig;
   const gl = await load(dir + (rig ? 'rig.glb' : 'model.glb')), src = rig ? skClone(gl.scene) : gl.scene.clone(true);
   const ms = []; src.traverse(m => { if (m.isMesh && !m.userData.ol) ms.push(m); }); const tint = M.mk && M.col != null ? '#' + new THREE.Color(M.col).getHexString() : null;
-  for (const m of ms) { m.material = softRim(m.material, { rough: .55, metal: .1, glow: M.mglow, gi: .35, tint, ta: .8 }); if (M.mk) m.material.color.setScalar(tint ? 1.25 : 1.35); outline(m, 1.025); m.userData.body = 1; }
+  /* M.mmat: 모델 하나만 빛깔 고치기(sat 채도·dark 어둡게·gam 감마·rimK 테두리빛·side 2=양면) — 12/8 새 하늬가 하얗게 바램 */
+  const MM = M.mmat || {}; for (const m of ms) { m.material = softRim(m.material, { rough: MM.rough ?? .55, metal: .1, glow: M.mglow, gi: .35, tint, ta: .8, sat: MM.sat, dark: MM.dark, gam: MM.gam, rimK: MM.rimK, side: MM.side }); if (M.mk) m.material.color.setScalar(tint ? 1.25 : 1.35); if (MM.oln) outlineN(m, MM.oln); else outline(m, MM.ol || 1.025); m.userData.body = 1; }
   if (M.myaw) src.rotation.y = M.myaw;
   let mixer, clips = {}; if (rig) { mixer = new THREE.AnimationMixer(src); const hip = src.getObjectByName('Hips'), h0 = hip && hip.position.clone();
-    for (const [nm, f] of Object.entries({ idle: 'idle', move: 'run', atk: 'atk', cast: 'cast', hurt: 'hurt', die: 'die' })) { try { const a = await load(dir + f + '.glb'); const c = a.animations[0].clone(); for (const t of c.tracks) if (h0 && t.name === 'Hips.position') { const v = t.values = t.values.slice(); for (let i = 0; i < v.length; i += 3) { v[i] = h0.x; v[i + 2] = h0.z; } } clips[nm] = c; } catch (e) {} }
+    for (const [nm, f] of Object.entries({ idle: 'idle', move: M.mmove || 'run', atk: 'atk', cast: 'cast', hurt: 'hurt', die: 'die' })) { try { const a = await load(dir + f + '.glb'); const c = a.animations[0].clone(); for (const t of c.tracks) { const [bn, pr] = t.name.split('.'); if (/^mixamorig/.test(bn)) { const b2 = bn.replace(/^mixamorig:?/, ''); t.name = (MIXB[b2] || b2) + '.' + pr; } } for (const t of c.tracks) if (h0 && t.name === 'Hips.position') { const v = t.values = t.values.slice(); for (let i = 0; i < v.length; i += 3) { v[i] = h0.x; v[i + 2] = h0.z; } } clips[nm] = c; } catch (e) {} }
     mixer.clipAction(clips.idle).play(); mixer.setTime(0); }
   const inner = new THREE.Group(); inner.add(src); const g = new THREE.Group(); g.add(inner); scene.add(g); g.updateMatrixWorld(true);
   const bb = new THREE.Box3(); src.traverse(n => { if (n.isMesh && n.userData.body) bb.expandByObject(n, true); }); scene.remove(g);
   const h = bb.max.y - bb.min.y, rx = Math.max(-bb.min.x, bb.max.x), rz = Math.max(-bb.min.z, bb.max.z), rad = Math.hypot(rx, rz);
   if (M.mk && !rig) mobAcc(k, src, bb);
-  const fly = M.mfly || 0, rr = M.mk ? rz : rad, sc = Math.min((AY - (M.mk ? 6 : 14) - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rr * Math.sin(EL))), (Math.min(AX, CWp - AX) - (M.mk ? 2 : 6)) / (PPU * (M.mk ? rx : rad)), (CHp - AY + AY * .18) / (PPU * rz * Math.sin(EL) + 1e-3)) * .92;
+  const fly = M.mfly || 0, rr = M.mk ? rz : rad, fitH = (AY - 14 - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + Math.min(rr, h * .12) * Math.sin(EL))) * .92, sc = M.mfitH ? fitH * M.mfitH : Math.min((AY - (M.mk ? 6 : 14) - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rr * Math.sin(EL))), (Math.min(AX, CWp - AX) - (M.mk ? 2 : 6)) / (PPU * (M.mk ? rx : rad)), (CHp - AY + AY * .18) / (PPU * rz * Math.sin(EL) + 1e-3)) * .92;
   inner.scale.setScalar(sc); inner.position.y = -bb.min.y * sc + fly;
   const y0 = inner.position.y, S = Math.PI * 2;
   const pose = (st, t) => { inner.rotation.set(0, 0, 0); inner.position.set(0, y0, 0); inner.scale.setScalar(sc);
-    if (rig) { const c = clips[st === 'move' ? 'move' : st] || clips.idle, tt = st === 'idle' ? .1 + t * .5 : st === 'move' ? t : st === 'atk' ? [.3, .5, .7][Math.round(t * 2)] : st === 'hurt' ? .3 : st === 'die' ? (t ? .97 : .4) : t;
+    if (rig) { let aF = st === 'atk' && M.matkF ? M.matkF[Math.round(t * 2)] : st === 'hurt' ? M.mhurtF : st === 'die' && M.mdieF ? M.mdieF[t ? 1 : 0] : null; if (M.msamp) { /* 시각 고르기용: 12칸 = 한 동작의 12순간 */ const i = (pose.n = (pose.n || 0) + 1) - 1; aF = [M.msamp[0], M.msamp[1] + (M.msamp[2] - M.msamp[1]) * (i % 12) / 11]; } const c = clips[aF ? aF[0] : st === 'move' ? 'move' : st] || clips.idle, tt = aF ? aF[1] : st === 'idle' ? .1 + t * .5 : st === 'move' ? t : st === 'atk' ? [.3, .5, .7][Math.round(t * 2)] : st === 'hurt' ? .3 : st === 'die' ? (t ? .97 : .4) : t;
       mixer.stopAllAction(); mixer.clipAction(c).reset().play(); mixer.setTime(c.duration * tt); return; }
     const k2 = M.mstyle || 'hop';
     if (st === 'idle') { inner.position.y = y0 + Math.sin(t * S) * .04 * (k2 === 'float' ? 3 : 1); inner.scale.set(sc * (1 + Math.sin(t * S) * .02), sc * (1 - Math.sin(t * S) * .03), sc * (1 + Math.sin(t * S) * .02)); }
