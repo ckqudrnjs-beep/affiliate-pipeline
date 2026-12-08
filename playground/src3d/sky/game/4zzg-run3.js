@@ -7,7 +7,7 @@
    (4) 날리기: 섬 밖으로 날아갈 때 짧은 느린 장면 + 꼬리 + 떨어진 자리에 거리 숫자 터짐.
    (5) 우두머리(4zzh-boss3.js), 전리품(4zzi-loot3.js), 키 설정(4zzj-keys.js), 깃털·끝 화면·층 땅(4zzk-meta3.js).
    끄개: __sky.run3().off = 1 (전/후 비교). */
-const RN3 = { off: 0, K: 8, HK: 2.5, DK: 11, FD: [1, 1.3, 1.1], FT: 78, BK: 6, PUN: 1.3, WI: 10, hz: [], dep: 0, tossT: 0, n: { wave: 0, mobs: 0 } };
+const RN3 = { off: 0, K: 8, HK: 2.5, DK: 11, FD: [1, 1.3, 1.55], FT: 78, BK: 6, PUN: 1.3, WI: 10, hz: [], dep: 0, tossT: 0, n: { wave: 0, mobs: 0 } };
 const rn3On = () => !RN3.off && typeof RN !== 'undefined' && RN.on && G && G.run;
 /* 갈래마다 생명 덤(기본 공격 몇 번에 쓰러지나 맞춤) · 예고·빈틈 시간 */
 const RN3A = {
@@ -143,5 +143,5 @@ function rn3Wedge(wx, wy, u, R, half, k) { const a = Math.atan2(u[1], u[0]), pts
 { const f = rnShow; rnShow = function () { if (DEBUG && window.__sky && !window.__sky.run3) window.__sky.run3 = () => RN3; return f.apply(this, arguments); }; }
 setTimeout(() => { if (typeof DEBUG !== "undefined" && DEBUG && window.__sky) window.__sky.run3 = () => RN3; }, 0);
 /* 직업마다 받는 피해 덤(판 안에서만): 균형 봇으로 다섯 직업을 같은 띠(이기는 판 30~45%)에 맞춤. 근접 갈래·종지기는 몸으로 받는 일이 많아 낮춤 */
-const RN3CD = { warden: .97, drifter: .78, windcaller: .95, trapper: 1.37, ringer: .88 };
+const RN3CD = { warden: 1.07, drifter: .84, windcaller: 1.03, trapper: 1.45, ringer: .93 };
 { const f = hurtPlayer; hurtPlayer = function (d) { if (rn3On() && G.P && typeof d === 'number') { const a = [...arguments]; a[0] = d * (RN3.cd && RN3.cd[G.P.cls] || RN3CD[G.P.cls] || 1); return f.apply(this, a); } return f.apply(this, arguments); }; }

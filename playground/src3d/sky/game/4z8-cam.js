@@ -11,9 +11,9 @@ function bossCam(P, cx, cy) { if (!G || P.dead) return [cx, cy]; let b = null, b
   // 12/7 r5 '보스 몸통이 화면 위로 잘림': 보스 머리가 체력 막대(위 약 100px) 아래에 오도록 카메라를 더 올림(주인공 발은 아래 기술 칸 위에 남김)
   if (b && typeof lay !== 'undefined' && lay.Z) { const Z = lay.Z * camZ(), c = MC[b.D.spr], /* r17: 그림 크기는 drawMob과 같게(정예 1.22·굴지기·거인 gk 배) — 예전엔 gk를 빼서 굴지기 머리가 잘림 */ bh = c ? c[3] * .5 * (b.D.boss ? BSC[b.D.spr] || 1.4 : b.elite ? 1.22 : 1.07) * (b.gk || 1) * Z : 160 * Z, /* r16: 둥지지기(작은 보스)도 띠 밑으로 */ isoY = (a, q) => (a + q) * TH / 2;
     const top = Math.max(105, (G.bossBandR ? G.bossBandR[1] : 0) + 8), feet = lay.ch / 2 + (isoY(b.x, b.y) - isoY(ox, oy)) * Z - 30 * Z, need = top + bh - feet, pf = lay.ch / 2 + (isoY(P.x, P.y) - isoY(ox, oy)) * Z - 30 * Z;
-    if (need > 0) { const room = lay.ch - 110 - pf, d = Math.min(need, Math.max(0, room)) / Z / TH; ox -= d; oy -= d; }
+    if (need > 0) { const room = lay.ch - (G.run ? 175 : 110) - pf, /* run3d: 판에서는 주인공 발이 아래 HUD 위에 */ d = Math.min(need, Math.max(0, room)) / Z / TH; ox -= d; oy -= d; }
     /* 휴대폰처럼 낮은 화면: 보스 머리~주인공 발이 위 띠와 아래 단추 사이에 다 안 들어가면 조금 멀리 찍는다(4zf camZoomTick이 G.bossFit을 곱함, 0.72까지) */
-    const span = bh + Math.max(0, pf - feet), avail = lay.ch - top - 110, f0 = G.bossFit || 1, want = clamp(f0 * avail / Math.max(1, span), .72, 1); G.bossFit = f0 + (want - f0) * .06; }
+    const span = bh + Math.max(0, pf - feet), avail = lay.ch - top - (G.run ? 175 : 110), f0 = G.bossFit || 1, want = clamp(f0 * avail / Math.max(1, span), .72, 1); G.bossFit = f0 + (want - f0) * .06; }
   else G.bossFit = 1;
   return [ox, oy]; }
 /* ---------- 장 보스 등장 장면 카메라 (12/7 r16 '등장 카드가 보스를 가림') ----------

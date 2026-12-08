@@ -25,7 +25,7 @@ const CLASSES = {
 };
 // 시작 장비·첫 스킬·유니크(직업별)
 const CLS_START = { warden: ['spear0', 'shield0', 'pierce', 'armor1', 'u_late'], windcaller: ['staff0', 'bell0', 'gust', 'cloak1', 'u_cloudfan'], drifter: ['sword0', 'dagger0', 'slash3', 'cloak1', 'u_twin'], trapper: ['xbow0', 'trapbox0', 'pshot', 'cloak1', 'u_hawkeye'], ringer: ['hammer0', 'gong0', 'toll', 'armor1', 'u_dawnbell'] };
-const STATS = [['str', '힘', '근접 피해 +1%, 무거운 장비 조건'], ['agi', '민첩', '공격 속도·치명타·회피(덫사냥꾼은 피해 +1%)'], ['vit', '인내', '생명력 +4, 상태이상 저항'], ['spi', '숨', '바람 +2·회복, 마법 피해 +1%']];
+const STATS = [['str', '힘', '근접 피해 +1%, 무거운 장비 조건'], ['agi', '민첩', '공격 속도·치명타·회피'], ['vit', '인내', '생명력 +4, 상태이상 저항'], ['spi', '숨', '바람 +2·회복, 마법 피해 +1%']];
 
 /* ---------- 스킬: 직업당 3갈래 × 3 (셋째 스킬은 18레벨부터). 스킬 레벨 5에서 갈래 고르기 ---------- */
 // t: 종류(엔진 구현), br: 갈래, req: 필요 레벨, cost: 바람, cd: 재사용(초), m: 피해 배율(레벨당 +ml)
@@ -3579,9 +3579,9 @@ function bossCam(P, cx, cy) { if (!G || P.dead) return [cx, cy]; let b = null, b
   // 12/7 r5 '보스 몸통이 화면 위로 잘림': 보스 머리가 체력 막대(위 약 100px) 아래에 오도록 카메라를 더 올림(주인공 발은 아래 기술 칸 위에 남김)
   if (b && typeof lay !== 'undefined' && lay.Z) { const Z = lay.Z * camZ(), c = MC[b.D.spr], /* r17: 그림 크기는 drawMob과 같게(정예 1.22·굴지기·거인 gk 배) — 예전엔 gk를 빼서 굴지기 머리가 잘림 */ bh = c ? c[3] * .5 * (b.D.boss ? BSC[b.D.spr] || 1.4 : b.elite ? 1.22 : 1.07) * (b.gk || 1) * Z : 160 * Z, /* r16: 둥지지기(작은 보스)도 띠 밑으로 */ isoY = (a, q) => (a + q) * TH / 2;
     const top = Math.max(105, (G.bossBandR ? G.bossBandR[1] : 0) + 8), feet = lay.ch / 2 + (isoY(b.x, b.y) - isoY(ox, oy)) * Z - 30 * Z, need = top + bh - feet, pf = lay.ch / 2 + (isoY(P.x, P.y) - isoY(ox, oy)) * Z - 30 * Z;
-    if (need > 0) { const room = lay.ch - 110 - pf, d = Math.min(need, Math.max(0, room)) / Z / TH; ox -= d; oy -= d; }
+    if (need > 0) { const room = lay.ch - (G.run ? 175 : 110) - pf, /* run3d: 판에서는 주인공 발이 아래 HUD 위에 */ d = Math.min(need, Math.max(0, room)) / Z / TH; ox -= d; oy -= d; }
     /* 휴대폰처럼 낮은 화면: 보스 머리~주인공 발이 위 띠와 아래 단추 사이에 다 안 들어가면 조금 멀리 찍는다(4zf camZoomTick이 G.bossFit을 곱함, 0.72까지) */
-    const span = bh + Math.max(0, pf - feet), avail = lay.ch - top - 110, f0 = G.bossFit || 1, want = clamp(f0 * avail / Math.max(1, span), .72, 1); G.bossFit = f0 + (want - f0) * .06; }
+    const span = bh + Math.max(0, pf - feet), avail = lay.ch - top - (G.run ? 175 : 110), f0 = G.bossFit || 1, want = clamp(f0 * avail / Math.max(1, span), .72, 1); G.bossFit = f0 + (want - f0) * .06; }
   else G.bossFit = 1;
   return [ox, oy]; }
 /* ---------- 장 보스 등장 장면 카메라 (12/7 r16 '등장 카드가 보스를 가림') ----------
@@ -3993,7 +3993,8 @@ function jrTick(dt) { const P = G.P; if (!P || P.dead) return; JR.t += dt;
 /* ---------- 웹 체험판 (BK 12/7 '오락실 끊어진 하늘 체험판으로 수정해') ----------
    웹(5raksil.com)은 1~2장까지. 3~7장은 스팀 정식판. 스팀 빌드(app:// 주소)는 막지 않는다.
    이미 3장 이상 간 기존 기록(P.flags.pre)은 그대로 이어서 할 수 있다. 어둠 굴·바람탑·하루 의뢰·날리기 순위는 체험판에서도 된다. */
-const DEMO = !/^app:/.test(location.protocol);
+const APP = /^app:/.test(location.protocol) || DEBUG && /-app\b/.test(location.hash); /* run3d: #skydebug-app 이면 웹에서도 스팀판처럼(사진·시험용) */
+const DEMO = !APP;
 const DEMO_MAX = 2;
 const demoLock = n => DEMO && n > DEMO_MAX && n <= 7 && !(G && G.P && G.P.flags.pre);
 function demoTick() { const P = G.P; if (!DEMO || !P) return; const F = P.flags;
@@ -7757,9 +7758,9 @@ function rnOpts(kind) { const P = G.P, S = RN.S, C = [], act = P.slots.filter(id
   if (free) for (const s of SKILLS[P.cls]) if (!P.sk[s.id] && (s.req || 1) <= P.lv && s.t !== 'ult') C.push({ k: 'skill', id: s.id, w: 3.2 });
   for (const id of act) { const lv = P.sk[id] || 0, s = skFind(P, id); if (!s) continue; if (lv >= 3 && P.fork[id] == null && s.fork) s.fork.forEach((fk, i) => C.push({ k: 'fork', id, i, w: 1.6 })); else if (lv < 11) C.push({ k: 'up', id, w: 2 });
     if (WVT[id]) for (const tg of ['P', 'L', 'U', 'B', 'S']) if (tg !== WVT[id]) C.push({ k: 'nat', id, tg, w: .45 }); }
-  for (const r of RNR) if (!S.rel.includes(r.id)) C.push({ k: 'relic', id: r.id, w: kind === 'boss' ? 8 : kind === 'elite' ? 3 : 1.3 });
+  { const RL = RNR.filter(r => !S.rel.includes(r.id)); for (const r of RL) C.push({ k: 'relic', id: r.id, w: (typeof R3D !== 'undefined' && !R3D.off ? 2.2 : kind === 'boss' ? 8 * RL.length : kind === 'elite' ? 3 * RL.length : 1.3 * RL.length) / RL.length }); } /* run3d: 유물은 한 갈래로 묶어 무게 2.2(예전엔 유물마다 1.3이라 보상 셋 중 유물이 대부분) — 대신 정예·우두머리 뒤 '유물 고르기'(4zzm) */
   const out = [], key = o => o.k + o.id; for (let n = 0; n < 3 && C.length; n++) { const L = C.filter(o => !out.some(q => key(q) === key(o) || (q.k === o.k && q.id === o.id))); if (!L.length) break; let W = L.reduce((a, o) => a + o.w, 0) * rnRand(); let pk = L[L.length - 1]; for (const o of L) { W -= o.w; if (W <= 0) { pk = o; break; } } out.push(pk); }
-  if ((kind === 'elite' || kind === 'boss') && !out.some(o => o.k === 'relic')) { const r = rnRelicRand(); if (r) out[out.length - 1] = { k: 'relic', id: r.id }; }
+  if ((kind === 'elite' || kind === 'boss') && (typeof R3D === 'undefined' || R3D.off) && !out.some(o => o.k === 'relic')) { const r = rnRelicRand(); if (r) out[out.length - 1] = { k: 'relic', id: r.id }; }
   if (!out.length) out.push({ k: 'heal' }); return out; }
 function rnOptText(o) { const P = G.P;
   if (o.k === 'skill') { const s = skFind(P, o.id) || SKILLS[P.cls].find(q => q.id === o.id); return [RNL.skill, s.name, s.desc, WVT[o.id]]; }
@@ -7878,7 +7879,7 @@ function rnMapSvg() { const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(
   return `<svg viewBox="0 0 ${W} ${H}" role="img">${e}${nd}</svg>`; }
 const rnLeg = () => ['fight', 'elite', 'well', 'shop', 'event', 'boss'].map(t => `<span><svg viewBox="-16 -16 32 32" style="color:#9aa6b2" fill="#1b222b" stroke="#9aa6b2" stroke-width="3">${rnShape(t, 0, 0, t === 'boss' ? 10 : 11)}</svg>${rnEsc(RNT[t])}</span>`).join('');
 function rnSide() { const S = RN.S, P = G.P;
-  const sk = P.slots.filter(id => id && id !== 'ult').map(id => `<div><b>${rnEsc(skName(id))}</b> <span>${rnEsc(`Lv ${P.sk[id] || 1}`)} · ${rnEsc(WVN[WVT[id]] || '')}${P.fork[id] != null && skFind(P, id) && skFind(P, id).fork ? ' · ' + rnEsc(skFind(P, id).fork[P.fork[id]][0]) : ''}</span></div>`).join('');
+  const sk = P.slots.filter(id => id && id !== 'ult').map(id => `<div><b>${rnEsc(skName(id))}</b> <span>${rnEsc(`Lv ${P.sk[id] || 1}`)}${WVN[WVT[id]] ? ' · ' + rnEsc(WVN[WVT[id]]) : ''}${P.fork[id] != null && skFind(P, id) && skFind(P, id).fork ? ' · ' + rnEsc(skFind(P, id).fork[P.fork[id]][0]) : ''}</span></div>`).join('');
   const rl = S.rel.map(id => `<div><b>${rnEsc(RNRI[id].n)}</b> <span>${rnEsc(RNRI[id].d)}</span></div>`).join('') || `<div><span>${rnEsc(RNL.none)}</span></div>`;
   return `<div class="rn-side"><div class="rn-stat"><div><small>${rnEsc(RNL.hp)}</small><b>${Math.ceil(P.hp)}/${P.mhp}</b></div><div><small>${rnEsc(RNL.gold)}</small><b>${S.gold}</b></div><div><small>${rnEsc(RNL.score)}</small><b>${S.score.toLocaleString()}</b></div></div><h4>${rnEsc(RNL.skills)}</h4><div class="rn-li">${sk}</div><h4>${rnEsc(RNL.relics)}</h4><div class="rn-li">${rl}</div></div>`; }
 function rnCard(o, i, extra) { const [k, n, d, tg] = rnOptText(o); return `<button class="rn-card${extra && extra.sold ? ' sold' : ''}" data-r="${extra && extra.act || 'pick'}" data-i="${i}"${extra && extra.sold ? ' disabled' : ''}><span class="k">${rnEsc(k)}${extra && extra.pr ? `<span class="pr">${extra.pr}</span>` : ''}</span><b>${rnEsc(n)}</b><p>${rnEsc(d || '')}</p>${tg && WVN[tg] ? `<span class="tg">${rnEsc(WVN[tg])}</span>` : ''}</button>`; }
@@ -7930,7 +7931,7 @@ function rnSimRun(cls, seed, cap) { const S = rnNew(cls, seed); RN.sim = 1; cons
         else if (U.k === 'event') { const E = RNE[Math.floor(rnRand() * RNE.length)]; E.a[Math.floor(Math.random() * 2)][1](S); calc(G.P); }
         else if (U.k === 'well') { if (G.P.hp < G.P.mhp * .7) rnHealF(.35); else { const L2 = G.P.slots.filter(id => id && id !== 'ult' && WVT[id]); if (L2.length) rnApply({ k: 'nat', id: pick(L2), tg: pick(['P', 'L', 'U', 'B', 'S']) }); } }
         rnNodeDone(); } } }
-  finally { out.fl = S.done ? S.fl : S.f; out.win = S.win || 0; out.t = Math.round(S.t); out.score = S.score; out.rel = S.rel.slice(); out.picks = S.picks.slice(); out.best = S.best; out.toss = S.tossN; out.deathF = S.win ? -1 : S.f; RN.sim = 0; rnOff(); Math.random = RR; }
+  finally { out.fl = S.done ? S.fl : S.f; out.win = S.win || 0; out.t = Math.round(S.t); out.score = S.score; out.rel = S.rel.slice(); out.picks = S.picks.slice(); out.best = S.best; out.toss = S.tossN; out.deathF = S.win ? -1 : S.f; out.ui += (S.rpUi || 0); out.rel3 = S.rel3 == null ? -1 : S.rel3; RN.sim = 0; rnOff(); Math.random = RR; }
   return out; }
 function rnDbg() { if (DEBUG && window.__sky && !window.__sky.run) window.__sky.run = { RN, S: () => RN.S, room: () => RN.room, start: (c, seed) => { closeRunUI(); PANEL = null; panel.hidden = true; return rnStart(c || 'warden', seed); }, avail: () => rnAvail().map(n => [n.id, n.t]), go: i => rnGo(rnAvail()[i || 0]), pick: i => rnAct('pick', { i: i || 0 }), act: (a, ds) => rnAct(a, ds || {}), clear: () => { for (const m of G.mobs) if (!m.dead) { m.hp = 0; killMob(m, false); } if (RN.room) { RN.room.over = 1; RN.room.t = Math.max(RN.room.t, RN.room.dur); } }, end: w => rnEnd(!!w), toss: (m, d) => rnToss(m, d), burst: () => RN.bu, sim: (c, seed, cap) => rnSimRun(c || 'warden', seed, cap), opts: k => rnOpts(k || 'fight'), apply: o => rnApply(o), relics: () => RNR.map(r => r.id), show: (k, o) => rnShow(k, o), hero: () => { const P = G.P; return { lv: P.lv, hp: P.hp, mhp: P.mhp, dmg: P.dmg, eq: Object.keys(P.eq).map(s => P.eq[s] && P.eq[s].b), st: P.st, slots: P.slots, sk: P.sk }; } }; }
 { const f = update; update = function () { rnDbg(); return f.apply(this, arguments); }; }
@@ -8157,7 +8158,7 @@ function rn2Lane(m) { const k = 1 - m.rW / (m.rN0 > 1 && m.rN < m.rN0 ? .32 : .6
    (4) 날리기: 섬 밖으로 날아갈 때 짧은 느린 장면 + 꼬리 + 떨어진 자리에 거리 숫자 터짐.
    (5) 우두머리(4zzh-boss3.js), 전리품(4zzi-loot3.js), 키 설정(4zzj-keys.js), 깃털·끝 화면·층 땅(4zzk-meta3.js).
    끄개: __sky.run3().off = 1 (전/후 비교). */
-const RN3 = { off: 0, K: 8, HK: 2.5, DK: 11, FD: [1, 1.3, 1.1], FT: 78, BK: 6, PUN: 1.3, WI: 10, hz: [], dep: 0, tossT: 0, n: { wave: 0, mobs: 0 } };
+const RN3 = { off: 0, K: 8, HK: 2.5, DK: 11, FD: [1, 1.3, 1.55], FT: 78, BK: 6, PUN: 1.3, WI: 10, hz: [], dep: 0, tossT: 0, n: { wave: 0, mobs: 0 } };
 const rn3On = () => !RN3.off && typeof RN !== 'undefined' && RN.on && G && G.run;
 /* 갈래마다 생명 덤(기본 공격 몇 번에 쓰러지나 맞춤) · 예고·빈틈 시간 */
 const RN3A = {
@@ -8293,7 +8294,7 @@ function rn3Wedge(wx, wy, u, R, half, k) { const a = Math.atan2(u[1], u[0]), pts
 { const f = rnShow; rnShow = function () { if (DEBUG && window.__sky && !window.__sky.run3) window.__sky.run3 = () => RN3; return f.apply(this, arguments); }; }
 setTimeout(() => { if (typeof DEBUG !== "undefined" && DEBUG && window.__sky) window.__sky.run3 = () => RN3; }, 0);
 /* 직업마다 받는 피해 덤(판 안에서만): 균형 봇으로 다섯 직업을 같은 띠(이기는 판 30~45%)에 맞춤. 근접 갈래·종지기는 몸으로 받는 일이 많아 낮춤 */
-const RN3CD = { warden: .97, drifter: .78, windcaller: .95, trapper: 1.37, ringer: .88 };
+const RN3CD = { warden: 1.07, drifter: .84, windcaller: 1.03, trapper: 1.45, ringer: .93 };
 { const f = hurtPlayer; hurtPlayer = function (d) { if (rn3On() && G.P && typeof d === 'number') { const a = [...arguments]; a[0] = d * (RN3.cd && RN3.cd[G.P.cls] || RN3CD[G.P.cls] || 1); return f.apply(this, a); } return f.apply(this, arguments); }; }
 
 /* ---------- 하늘길 3 · 층 우두머리 (12/8 BK '보스는 주인공 2~3배, 이름 등장, 가리지 않는 넓은 체력 띠, 예고가 있는 단계' · 평가 '3층 보스가 너무 쉬움, 2층이 가장 어려움') ----------
@@ -9012,7 +9013,7 @@ function rn3EndHtml(S) { const B = rnBest(), mm = Math.floor(S.t / 60), ss = Mat
   return `<div class="rn rn3-end" style="max-width:680px"><h2>${rnEsc(S.win ? RNL.win : RNL.end)}</h2><div class="rn-sub">${rnEsc(CLASSES[S.cls].name)}${S.asc ? ' · ' + rnEsc(`하늘 계단 ${S.asc}`) : ''}</div>
   ${S.win ? '' : `<div class="rn3-cause"><small>${rnEsc('쓰러뜨린 것')}</small><b>${rnEsc(rn3CauseT(S))}</b></div>`}
   <div class="rn3-score"><small>${rnEsc(RNL.total)}</small><div class="rn-big">${S.score.toLocaleString()}</div><div class="rn3-sb">${rows.map(([k, v]) => `<span>${rnEsc(k)} <b>${v.toLocaleString()}</b></span>`).join('')}</div>${best ? `<div class="rn3-best">${rnEsc(best)}</div>` : ''}</div>
-  <div class="rn-stat" style="margin:10px 0"><div><small>${rnEsc(RNL.floors)}</small><b>${S.fl} / 3</b></div><div><small>${rnEsc(RNL.bestToss)}</small><b>${S.best}m</b></div><div><small>${rnEsc(RNL.time)}</small><b>${rnEsc(rnTimeT(mm, ss))}</b></div><div><small>${rnEsc(RNL.tossN)}</small><b>${S.tossN}</b></div><div><small>${rnEsc(RNL.kills)}</small><b>${S.kills}</b></div><div><small>${rnEsc('정예·우두머리')}</small><b>${(S.eliteN || 0)} · ${(S.bossN || 0)}</b></div></div>
+  <div class="rn-stat" style="margin:10px 0"><div><small>${rnEsc('닿은 층')}</small><b>${Math.min(3, (S.f || 0) + 1)} / 3</b></div><div><small>${rnEsc(RNL.bestToss)}</small><b>${S.best}m</b></div><div><small>${rnEsc(RNL.time)}</small><b>${rnEsc(rnTimeT(mm, ss))}</b></div><div><small>${rnEsc(RNL.tossN)}</small><b>${S.tossN}</b></div><div><small>${rnEsc(RNL.kills)}</small><b>${S.kills}</b></div><div><small>${rnEsc('쓰러뜨린 정예·우두머리')}</small><b>${(S.eliteN || 0)} · ${(S.bossN || 0)}</b></div></div>
   <div class="rn3-fe"><b>${rnEsc(`하늘 깃털 +${S.feGot || 0}`)}</b> <span>${rnEsc(`모은 깃털 ${M.tot}`)}</span>${(S.newUn || []).map(n => `<div class="rn3-un">${rnEsc(`새로 열림: ${n}`)}</div>`).join('')}${S.ascUp ? `<div class="rn3-un">${rnEsc(`하늘 계단 ${S.ascUp} 열림`)}</div>` : ''}
   ${nx ? `<div class="rn3-next">${rnEsc(`다음 해금: ${nx.n}`)} <span>${rnEsc(`깃털 ${Math.min(M.tot, nx.at)} / ${nx.at}`)}</span><i class="rn3-bar"><i style="width:${Math.round(Math.min(1, M.tot / nx.at) * 100)}%"></i></i></div>` : `<div class="rn3-next">${rnEsc('모두 열었어요')}</div>`}</div>
   ${typeof rn3GearEndHtml === 'function' ? rn3GearEndHtml(S) : ''}
@@ -9072,6 +9073,120 @@ function rc3Hint() { const H = RC3.hint; if (!H) return; const R = RN.room; if (
   return r; }; }
 /* ---- (5) 2·3층은 2·3장 땅을 빌리는데, 그 땅의 어둠 굴 입구 안내('근처에 어둠 굴이 있어요')가 하늘길 우두머리 위에 떴음 → 판 안에서는 굴 입구를 안 봄 ---- */
 { const f = dgTick; dgTick = function () { if (G && G.run) return; return f.apply(this, arguments); }; }
+
+/* ---------- 하늘길 3단계-나 (run3d, 12/8 블라인드 비평 두 팀이 r40 사진에서 짚은 12가지) ----------
+   사진이 디버그 건너뛰기로 찍혀 생긴 것(시간 57초·점수 0·빈 장비)은 사진 스크립트를 고쳤고, 진짜 게임 문제만 여기서 고친다.
+   (1) 하늘길 장비 이름: '희귀 갑옷' 같은 등급+칸 이름 대신 칸 × 등급마다 손으로 지은 이름(무기는 직업 무기), 세트 조각은 세트 이름 + 물건.
+       옵션 글씨는 쉬운 말로, 칸 그림은 칸에 맞게(갑옷 = 조끼, 장신구 = 목걸이), '새 장비' 작은 제목은 '2 / 3'처럼 숫자만.
+   (2) 장비 견주기 판정을 정직하게: 옵션 값(가중치)과 세트 효과 차이로 '더 좋아요 / 비슷해요 / 지금 것이 더 좋아요', 바꾸면 잃는 옵션은 빨강으로.
+   (3) 유물: 정예·우두머리를 이기면 보상 다음에 '유물 하나 고르기'(셋 중 하나)가 한 번 더 → 3층에 오면 유물 3~5개.
+   (4) 싸움터 정리: 마당 안 작은 풀·버섯·민들레 소품은 종류마다 하나만, 3장 땅 널판 무늬는 판에서 거의 뺌. 3층은 바닥 빛깔·테로 다르게.
+   (5) 첫 싸움 키 안내는 기기에서 한 번만(새 판마다 다시 안 뜸).
+   (6) 우두머리: 3장 RPG 보스 신호 기술(bossSig: '녹슨 비행선: …!' 알림 + 예전 장판)이 판 우두머리에도 같이 돌던 것 막음. 등장 카드 카메라가 키운 크기(gk)를 몰라
+       대사가 몸에 겹치던 것 → gk까지 재서 당겨 찍음. 우두머리 싸움 카메라는 주인공 발을 아래 HUD 위로.
+   (7) 기술 칸: 아직 안 배운 칸(2·3)은 빈칸 대신 '새 기술' 자리 표시.
+   (8) 캐릭터 창: 이름 밑 '이음꾼'(이야기 속 역할)이 직업처럼 읽혀 직업 이름이 셋으로 보였음 → 레벨만, 두 번째 갈래가 있으면 '두 번째 갈래: 직업 · 갈래'.
+   (9) 스팀판(app://): 제목 화면 '5락실 프로필' 줄 대신 'PC에 저장'. 시험용으로 #skydebug-app 이면 웹에서도 스팀판처럼(4zj-demo.js APP).
+   끄개: __sky.run3d().off = 1 */
+const R3D = { off: 0, KB: 'sky_run_kbtip_v1', bot: 0, hk: { trapper: 1.12 } };
+/* 직업마다 적 생명 덤(판 안에서만): 덫사냥꾼은 덫이 싸움을 너무 빨리 끝내 이긴 판이 16~17분으로 짧았음 → 적 생명을 조금 늘려 18분대로 */
+{ const f = rn2Mob; rn2Mob = function () { const m = f.apply(this, arguments); const k = !R3D.off && rn3On() && G.P && R3D.hk[G.P.cls]; if (m && k) { m.hp = m.mhp = Math.round(m.mhp * k); } return m; }; }
+/* ---- (1) 장비 이름 ---- */
+const R3DW = { /* 직업 무기: 등급 0~2 × 둘 */
+  warden: [['손때 묻은 창', '물푸레 창'], ['매 깃 창', '바람결 창'], ['높바람 창', '돌개바람 창']],
+  drifter: [['이 빠진 쌍검', '가벼운 쌍검'], ['제비 쌍검', '하늬 쌍검'], ['돌풍 쌍검', '벼락 쌍검']],
+  windcaller: [['마른 가지 지팡이', '버드나무 지팡이'], ['구름 지팡이', '바람개비 지팡이'], ['번개 맞은 지팡이', '높하늘 지팡이']],
+  trapper: [['삐걱이는 석궁', '사냥꾼 석궁'], ['매 눈 석궁', '바람 시위 석궁'], ['폭풍 석궁', '먼 하늘 석궁']],
+  ringer: [['무쇠 망치', '종탑 망치'], ['울림 망치', '구름 종 망치'], ['천둥 망치', '큰 종 망치']] };
+const R3DWN = { warden: '창', drifter: '쌍검', windcaller: '지팡이', trapper: '석궁', ringer: '망치' };
+const R3DN = {
+  arm: [['누빈 조끼', '돛천 덧옷'], ['바람막이 외투', '구름 솜 갑옷'], ['폭풍 비늘 갑옷', '높하늘 흉갑']],
+  trk: [['나무 부적', '조개 목걸이'], ['바람개비 부적', '매 발톱 목걸이'], ['돌풍 방울', '하늘 나침반']],
+  sail: [['기운 돛', '삼베 돛'], ['매 날개 돛', '구름 돛'], ['높바람 돛', '폭풍 돛']] };
+const R3DSET = { /* 세트 조각: 세트 이름 + 물건(무기는 직업 무기) */
+  gale: { sail: '돌풍 사냥꾼 돛', trk: '돌풍 사냥꾼 뿔피리' }, storm: { arm: '폭풍 엮개 망토', trk: '폭풍 엮개 실타래' },
+  cliff: { arm: '벼랑지기 가죽옷', sail: '벼랑지기 돛' }, cloud: { arm: '구름 갑주 흉갑', trk: '구름 갑주 목걸이', sail: '구름 갑주 돛' },
+  gap: { trk: '빈틈 사냥 매듭' }, chain: { sail: '연쇄 깃 돛', arm: '연쇄 깃 깃옷' }, falcon: { trk: '매 사냥 호루라기' } };
+const r3dCls = () => (RN.S && RN.S.cls) || (G && G.P && G.P.cls) || 'warden';
+{ const f = rn3ItemName; rn3ItemName = function (it) { if (R3D.off || !it || it.uq) return f.apply(this, arguments); const c = r3dCls(), v = Math.abs(it.u | 0) % 2;
+  if (it.set) { const z = RN3GSI[it.set], q = R3DSET[it.set] && R3DSET[it.set][it.s]; if (q) return q; if (it.s === 'wpn' && z) return `${z.n} ${R3DWN[c] || R3DWN.warden}`; return f.apply(this, arguments); }
+  const r = Math.min(2, it.r | 0); if (it.s === 'wpn') return (R3DW[c] || R3DW.warden)[r][v]; const L = R3DN[it.s]; return L ? L[r][v] : f.apply(this, arguments); }; }
+/* 옵션 글씨: 쉬운 말 */
+{ const f = rn3AfxT; rn3AfxT = function (id, v) { if (R3D.off) return f.apply(this, arguments); switch (id) {
+  case 'crit': return `치명타 확률 +${v}%`; case 'tossd': return `날린 적이 ${v}% 더 멀리 날아감`; case 'tossheal': return `적을 날릴 때마다 생명 ${v}% 회복`;
+  case 'tosscd': return `적을 날릴 때마다 기술 대기 ${v}초 줄어듦`; case 'wvdmg': return `바람 엮기 피해 +${v}%`; case 'wvwind': return `바람 엮기가 터질 때마다 바람 ${v} 회복`;
+  case 'edge': return `섬 끝 가까이 있는 적에게 피해 +${v}%`; case 'punish': return `공격 뒤 멈춘(빈틈) 적에게 피해 +${v}%`; case 'heavy': return `무거운 한 방이 ${v}% 더 밀어냄`;
+  case 'kill': return `적을 쓰러뜨릴 때마다 생명 ${v}% 회복`; case 'dodge': return `구르고 나서 1초 동안 피해 +${v}%`; }
+  return f.apply(this, arguments); }; }
+/* 칸 그림: 갑옷은 조끼, 장신구는 목걸이(예전: 갑옷이 방패 모양) */
+RN3GIC.arm = '<path d="M8 3l4 2.5L16 3l4 3.5-2.5 3V21h-11V9.5L4 6.5z"/><path d="M12 5.5V21"/>';
+RN3GIC.trk = '<path d="M6 3c.5 5 2.8 8 6 9 3.2-1 5.5-4 6-9"/><circle cx="12" cy="16.5" r="3.8"/>';
+/* ---- (2) 견주기 판정 ---- */
+const R3DV = { dmg: 1.2, hp: .9, crit: 2, move: .8, tossd: .45, tossheal: 6, tosscd: 12, wvdmg: .35, wvwind: 1.2, edge: .4, punish: .4, heavy: .2, elite: .6, kill: 5, dodge: .3 };
+const r3dFxV = fx => { let s = 0; for (const k in fx) s += R3DV[k] ? R3DV[k] * fx[k] : 14; return s; }; /* 수치 없는 세트 효과(다음 공격 무거움 등)는 14로 */
+function r3dSetV(G0) { let s = 0; const n = {}; for (const sl of RN3GSL) { const it = G0[sl]; if (it && it.set) n[it.set] = (n[it.set] || 0) + 1; }
+  for (const id in n) { const z = RN3GSI[id]; if (n[id] >= 2) s += r3dFxV(z.fx2); if (n[id] >= 3 && z.fx3) s += r3dFxV(z.fx3); } return s; }
+function r3dJudge(it) { const G0 = rn3GS() || {}, cur = G0[it.s], after = Object.assign({}, G0, { [it.s]: it }), vNew = rn3Score(it), vOld = rn3Score(cur), sB = r3dSetV(G0), sA = r3dSetV(after);
+  const d = vNew + sA - vOld - sB, base = Math.max(12, vOld + sB), lost = [], keys = new Set(); if (cur) { keys.add(cur.b[0]); cur.af.forEach(a => keys.add(a[0])); }
+  for (const k of keys) { const o = rn3StatOf(cur, k), n = rn3StatOf(it, k); if (n < o) lost.push(rn3AfxT(k, Math.round((o - n) * 10) / 10)); }
+  return { cur, d, rel: d / base, lost, setUp: sA > sB + .5 ? sA - sB : 0, setDn: sB > sA + .5 }; }
+{ const f = rn3LootHtml; rn3LootHtml = function () { if (R3D.off) return f.apply(this, arguments); const P = rn3Pend(), it = P[0]; if (!it) return ''; const J = r3dJudge(it), cur = J.cur;
+  if (R3D.n0 == null || P.length > R3D.n0) R3D.n0 = P.length; const n0 = Math.max(R3D.n0, P.length), idx = n0 - P.length + 1;
+  const v = !cur ? ['up', '빈 칸이에요 · 끼면 바로 힘이 붙어요'] : J.rel > .12 ? ['up', '끼면 더 좋아요'] : J.rel < -.12 ? ['dn', '지금 것이 더 좋아요'] : ['eq', '비슷해요 · 노는 방식에 맞는 쪽으로'];
+  const z = J.setUp && it.set && RN3GSI[it.set];
+  return `<div class="rn rn3-loot"><div class="rn-hd"><h2>${rnEsc('새 장비')}</h2>${n0 > 1 ? `<span class="rn-sub">${idx} / ${n0}</span>` : ''}</div>
+  <div class="rn3-cmp">${rn3CardHtml(it, '새로 얻음', cur)}${rn3CardHtml(cur, '지금 낀 것', null)}</div>
+  <div class="r3d-v ${v[0]}">${rnEsc(v[1])}</div>${z ? `<div class="r3d-gain">${rnEsc(`세트 「${z.n}」 효과가 켜져요`)}</div>` : ''}${J.setDn ? `<div class="r3d-lost">${rnEsc('지금 켜진 세트 효과가 꺼져요')}</div>` : ''}${J.lost.length ? `<div class="r3d-lost">${rnEsc('바꾸면 잃는 것')}: ${J.lost.map(rnEsc).join(' · ')}</div>` : ''}
+  <div class="rn-row"><button class="rn-b a" data-r="geq">${rnEsc('끼기')}</button><button class="rn-b" data-r="gsell">${rnEsc(`금화로 바꾸기 (+${rn3Sell(it)})`)}</button></div></div>`; }; }
+{ const f = rnAct; rnAct = function (a) { const r = f.apply(this, arguments); if ((a === 'geq' || a === 'gsell') && !rn3Pend().length) R3D.n0 = null; return r; }; }
+/* ---- (3) 정예·우두머리 유물 고르기 ---- */
+function r3dRelOpts() { const out = []; for (let k = 0; k < 12 && out.length < 3; k++) { const r = rnRelicRand(); if (r && !out.some(o => o.id === r.id)) out.push({ k: 'relic', id: r.id }); } return out; }
+{ const f = rnAfterFight; rnAfterFight = function () { const R = RN.room, S = RN.S, kind = R && R.n && R.n.t; const r = f.apply(this, arguments);
+  if (!R3D.off && S && !S.done && R && RN.room !== R && (kind === 'elite' || kind === 'boss')) { if (RN.sim) { const L = r3dRelOpts(); if (L.length) { const o = L[Math.floor(Math.random() * L.length)]; S.rel.push(o.id); S.picks.push('r:' + o.id); S.rpUi = (S.rpUi || 0) + 8; } } else { S.rpN = (S.rpN || 0) + 1; S.rpK = kind; } }
+  if (S && RN.sim && S.f === 2 && S.rel3 == null) S.rel3 = S.rel.length; /* 3층 들어갈 때 가진 유물 수(2층 우두머리 유물 포함, 봇 표) */
+  return r; }; }
+{ const f = rnAct; rnAct = function (a, ds) { const U = RN.ui, S = RN.S, norm = a === 'pick' && U && U.k === 'reward' && !U.rp; const r = f.apply(this, arguments);
+  if (!R3D.off && norm && S && !S.done && S.rpN > 0) { S.rpN--; const opts = r3dRelOpts(); if (opts.length) { rnShow('reward', { opts, gold: 0, kind: 'relic', rp: S.rpK || 'elite' }); rnSave(); } }
+  return r; }; }
+{ const f = rnRender; rnRender = function () { const r = f.apply(this, arguments), U = RN.ui; if (!R3D.off && U && U.k === 'reward' && U.rp) { const h = panel.querySelector('.rn > h2'), s = panel.querySelector('.rn > .rn-sub');
+    if (h) h.textContent = '유물 하나를 고르세요'; if (s) s.textContent = U.rp === 'boss' ? '층 우두머리를 쓰러뜨린 보상' : '정예를 쓰러뜨린 보상'; } return r; }; }
+/* ---- (4) 싸움터 정리 · 3층 바닥 ---- */
+const R3DDECO = new Set(['puffs', 'reeds', 'mush', 'flowers', 'grass', 'tuft', 'fern', 'bush']);
+{ const f = rnFight; rnFight = function (n) { const S = RN.S; if (!R3D.off && S && !RN.sim) { try { if (localStorage.getItem(R3D.KB)) S.kbTip = 1; else if (S.f === 0 && !S.kbTip && !TOUCH.on) localStorage.setItem(R3D.KB, '1'); } catch (e) {} }
+  const r = f.apply(this, arguments), R = RN.room, Wd = G && G.Wd; if (R3D.off || !R || !Wd) return r;
+  const seen = {}; let kept = 0; Wd.props = Wd.props.filter(o => { if (!R3DDECO.has(o.k) || hyp(o.x - R.cx, o.y - R.cy) > RN_AR + 1.5) return true; if (seen[o.k] || kept >= 4) return false; seen[o.k] = 1; kept++; return true; });
+  return r; }; }
+{ const f = dockPlanks; dockPlanks = function (cx, cy, xx, yy) { if (!R3D.off && G && G.run && hsh(xx + 3, yy + 9) > .1) return; return f.apply(this, arguments); }; } /* 3장 땅 널판 무늬: 판에서는 열에 하나만 */
+{ const f = edgeGround; edgeGround = function () { const R = RN.on && RN.room, S = RN.S; if (!R3D.off && R && !R.done && S && S.f === 2) { const [sx, sy] = iso(R.cx, R.cy), rx = RN_AR * TW / 2 * 1.41, ry = RN_AR * TH / 2 * 1.41; x.save();
+    const g = x.createRadialGradient(sx, sy, rx * .15, sx, sy, rx); g.addColorStop(0, 'rgba(120,150,170,0)'); g.addColorStop(.6, 'rgba(110,138,158,.06)'); g.addColorStop(.92, 'rgba(96,110,124,.12)'); g.addColorStop(1, 'rgba(120,74,48,.22)');
+    x.translate(sx, sy); x.scale(1, ry / rx); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, TAU); x.fill(); x.lineWidth = 2.5; x.strokeStyle = 'rgba(160,96,60,.5)'; x.beginPath(); x.arc(0, 0, rx * .985, 0, TAU); x.stroke(); x.restore(); }
+  return f.apply(this, arguments); }; } /* 3층(녹슨 하늘): 차가운 바닥 빛 + 녹빛 테 — 소품을 늘리지 않고 다른 층처럼 보이게 */
+/* ---- (6) 우두머리 ---- */
+{ const f = bossSig; bossSig = function () { if (!R3D.off && G && G.run) return; return f.apply(this, arguments); }; }
+{ const f = biCam; biCam = function (C, dt) { const m = C.m; if (R3D.off || !m || !(m.gk > 1) || !(G && G.run) || typeof lay === 'undefined' || !lay.Z) return f.apply(this, arguments);
+  const P = G.P, { cw, ch } = lay, B = biBox(cw, ch), c = MC[m.D.spr], fm = TOUCH.on ? 60 : 130, bh0 = (c ? c[3] * .5 * (BSC[m.D.spr] || 1.4) * m.gk : 160) * lay.Z * C.z0 * .82, room = ch - fm - B.bot - 16, zk = clamp(room / bh0, .55, 1.15);
+  const Z = lay.Z * C.z0 * zk, bh = bh0 * zk, feet = Math.min(ch - fm, B.bot + 16 + bh), dd = (feet - ch / 2 + 30 * Z) / Z / TH, k = 1 - Math.exp(-dt * 7), tx = m.x - dd + (P.x - m.x) * .12, ty = m.y - dd + (P.y - m.y) * .12;
+  G.cam[0] += (tx - G.cam[0]) * k; G.cam[1] += (ty - G.cam[1]) * k; G.camZ = (G.camZ || C.z0) + (C.z0 * zk - (G.camZ || C.z0)) * k; }; }
+/* ---- (7) 기술 칸 자리 표시 ---- */
+{ const f = skillBtn; skillBtn = function (i, id, X, Y, sz) { if (R3D.off || id || i > 2 || !(G && G.run)) return f.apply(this, arguments); x.save(); x.globalAlpha = .9; x.fillStyle = 'rgba(33,29,26,.72)'; rr(X, Y, sz, sz, sz * .2); x.fill();
+  x.setLineDash([4, 4]); x.strokeStyle = '#7a6c5e'; x.lineWidth = 1.5; rr(X + 1, Y + 1, sz - 2, sz - 2, sz * .2); x.stroke(); x.setLineDash([]); x.globalAlpha = 1;
+  x.strokeStyle = '#a6998a'; x.lineWidth = Math.max(2, sz * .05); x.beginPath(); x.moveTo(X + sz / 2, Y + sz * .26); x.lineTo(X + sz / 2, Y + sz * .54); x.moveTo(X + sz * .36, Y + sz * .4); x.lineTo(X + sz * .64, Y + sz * .4); x.stroke();
+  x.font = `700 ${Math.max(9, Math.round(sz * .17))}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#a6998a'; x.fillText('새 기술', X + sz / 2, Y + sz * .78); x.restore(); }; }
+/* ---- (8) 캐릭터 창 ---- */
+{ const f = render; render = function () { const r = f.apply(this, arguments); if (R3D.off || PANEL !== 'char' || !G || !G.P) return r; try { const P = G.P, sm = panel.querySelector('.sk-doll .bd small');
+    if (sm) { const D = P.dual && CLASSES[P.dual.c] ? P.dual : null; sm.textContent = D ? `${lvT(P.lv)} · 두 번째 갈래: ${CLASSES[D.c].name} ${BRANCH[D.c][D.b]}` : lvT(P.lv); }
+    if (P.cls === 'trapper') { const row = panel.querySelectorAll('.sk-stg .sk-row')[1], d = row && row.querySelector('.f small:last-of-type'); if (d && !d.dataset.r3d) { d.dataset.r3d = 1; d.textContent += ' · 피해 +1%'; } } } catch (e) {} return r; }; }
+/* ---- (9) 스팀판 제목 ---- */
+{ const f = title; title = function () { const r = f.apply(this, arguments); if (R3D.off || !APP) return r; try { const box = panel.querySelector('.sk-title'); const ps = box ? [...box.children].filter(e => e.tagName === 'P') : []; const p = ps[ps.length - 1];
+    if (p) p.textContent = '기록은 이 PC에 저장돼요.'; } catch (e) {} return r; }; }
+/* ---- 시험 도구: 빠르게 넘기기(봇이 지금 싸움을 실제로 싸움, 판 시간도 그만큼) · 화면 그대로 봇 ---- */
+{ const f = update; update = function (dt) { if (R3D.bot && RN.on && RN.room && !RN.room.done && G && G.run && !PANEL) { try { rnBot(); if (G.msg.length && G.msg[0].c === '#9fe4ff') G.msg = []; } catch (e) {} } return f.apply(this, arguments); }; } /* 시험 봇이 바람 없이 기술을 눌러 '바람이 모자라요'가 사진에 남던 것 */
+function r3dFF(sec) { const R = RN.room, S = RN.S; if (!R || !S) return 0; let k = 0; const n = (sec || 400) * 60; while (!R.done && !S.done && !G.P.dead && k < n) { rnBot(); update(STEP); S.t += STEP; k++; } return Math.round(k / 60); }
+{ const f = update; update = function () { if (DEBUG && window.__sky && !window.__sky.run3d) window.__sky.run3d = () => Object.assign(R3D, { ff: r3dFF, judge: r3dJudge, name: it => rn3ItemName(it) }); return f.apply(this, arguments); }; }
+const R3D_CSS = `.sk-pn .rn .r3d-v{margin:2px 0 4px;font-size:15px}.sk-pn .rn .r3d-v.up{color:#9fe8a0}.sk-pn .rn .r3d-v.eq{color:${RNA}}.sk-pn .rn .r3d-v.dn{color:#ff8a74}
+.sk-pn .rn .r3d-lost{color:#ff8a74;font-size:12.5px;margin:2px 0}.sk-pn .rn .r3d-gain{color:#5ee07a;font-size:12.5px;margin:2px 0}
+@media (max-height:460px){.sk-pn .rn .r3d-v{font-size:13px;margin:0 0 2px}.sk-pn .rn .r3d-lost,.sk-pn .rn .r3d-gain{font-size:11px;margin:0}}`;
+{ const f = rnCss; rnCss = function () { const r = f.apply(this, arguments); if (!document.getElementById('r3dcss')) { const st = document.createElement('style'); st.id = 'r3dcss'; st.textContent = R3D_CSS; document.head.appendChild(st); } return r; }; }
 
 
 /* =================== 그리기 =================== */
@@ -10243,7 +10358,7 @@ function plank(X, Y, w, h, s) { const g = x.createLinearGradient(0, Y, 0, Y + h)
   for (const rx of [X + 12 * s, X + w - 18 * s]) { x.fillStyle = '#d8c08a'; x.fillRect(rx, Y - 3 * s, 6 * s, h + 6 * s); x.strokeStyle = '#8a6a3a'; x.lineWidth = 1; for (let k = 0; k < 5; k++) { x.beginPath(); x.moveTo(rx, Y - 3 * s + (h + 6 * s) * k / 5); x.lineTo(rx + 6 * s, Y - 3 * s + (h + 6 * s) * (k + .6) / 5); x.stroke(); } } }
 /* 생명·바람·레벨 그리기. 돌려주는 값 = 위쪽 가운데 띠가 시작할 왼쪽 끝 */
 function hudStat(cw, ch, s, touch) { const P = G.P, hpL = Math.ceil(P.hp) + ' / ' + P.mhp, wdL = Math.floor(P.wind) + ' / ' + P.mwind, xf = P.xp / xpNeed(P.lv);
-  const info = (X, Y, w, al) => { if (PANEL && !touch) return; /* r25a: 창이 열리면 창 밑으로 반쯤 비치는 이름·돈 줄을 안 그림 */ x.font = `800 ${11 * s}px system-ui`; x.textAlign = al; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,14,8,.8)'; x.lineWidth = 3; const t = CLASSES[P.cls].name + ' · ' + lvT(P.lv) + (P.diff ? ' · ' + DIFFT[P.diff].n : ''); /* r15: 지금 난이도를 늘 보이게 */ const tx = al === 'left' ? X : X + w / 2; let nameR = 0; { const tw = x.measureText(t).width + 14 * s, bx = al === 'left' ? tx - 7 * s : tx - tw / 2; x.fillStyle = 'rgba(30,24,18,.78)'; rr(bx, Y - 12 * s, tw, 16 * s, 8 * s); x.fill(); nameR = bx + tw; } /* r15: 아래 땅 글씨가 이름 뒤로 비치지 않게 받침 */ x.strokeText(t, tx, Y); x.fillStyle = '#fff'; x.fillText(t, tx, Y);
+  const info = (X, Y, w, al) => { if (PANEL && !touch || G.run) return; /* run3d: 하늘길은 경험치·RPG 금화가 없음(이름판이 주인공을 가렸음) */ /* r25a: 창이 열리면 창 밑으로 반쯤 비치는 이름·돈 줄을 안 그림 */ x.font = `800 ${11 * s}px system-ui`; x.textAlign = al; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,14,8,.8)'; x.lineWidth = 3; const t = CLASSES[P.cls].name + ' · ' + lvT(P.lv) + (P.diff ? ' · ' + DIFFT[P.diff].n : ''); /* r15: 지금 난이도를 늘 보이게 */ const tx = al === 'left' ? X : X + w / 2; let nameR = 0; { const tw = x.measureText(t).width + 14 * s, bx = al === 'left' ? tx - 7 * s : tx - tw / 2; x.fillStyle = 'rgba(30,24,18,.78)'; rr(bx, Y - 12 * s, tw, 16 * s, 8 * s); x.fill(); nameR = bx + tw; } /* r15: 아래 땅 글씨가 이름 뒤로 비치지 않게 받침 */ x.strokeText(t, tx, Y); x.fillStyle = '#fff'; x.fillText(t, tx, Y);
     x.font = `800 ${10.5 * s}px system-ui`; x.textAlign = 'right'; const gs = P.gold.toLocaleString() + 'G', gx = al === 'left' ? Math.max(X + w, nameR + 6 * s + x.measureText(gs).width) : X + w; /* 이름이 길면 돈은 오른쪽으로 비켜남 */ x.strokeText(gs, gx, Y); x.fillStyle = '#ffd166'; x.fillText(gs, gx, Y);
     x.fillStyle = 'rgba(0,0,0,.45)'; rr(X, Y + 4 * s, w, 5 * s, 2.5 * s); x.fill(); x.fillStyle = '#b6f0a0'; rr(X, Y + 4 * s, Math.max(5 * s, w * xf), 5 * s, 2.5 * s); x.fill();
     if (P.rested > 1) { x.fillStyle = 'rgba(159,228,255,.6)'; x.fillRect(X + w * xf, Y + 4 * s, Math.min(w * (1 - xf), w * P.rested / xpNeed(P.lv)), 5 * s); }
