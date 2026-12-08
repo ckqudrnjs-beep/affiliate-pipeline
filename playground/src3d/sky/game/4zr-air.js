@@ -46,7 +46,9 @@ function airShafts() { if (AIR.lo() || dgOn() || G.ambOff || typeof ambCh !== 'f
     for (let i = 0; i < 9; i++) { const u = ((t * (.025 + (i % 3) * .01) + i * .137) % 1), px = lerp(sx + dx, sx, u) + Math.sin(t * .7 + i * 2.1) * w * .7, py = lerp(sy - H, sy, u);
       x.fillStyle = `rgba(255,252,235,${A * 3.2 * Math.sin(u * Math.PI)})`; x.beginPath(); x.arc(px, py, 1.2 + (i % 2) * .5, 0, TAU); x.fill(); } }
   x.restore(); }
-{ const f = drawBlightAir; drawBlightAir = function () { const r = f.apply(this, arguments); airShafts(); airProps(); return r; }; }
+/* 12/8 BK '빛이 비춰 겹쳐지는 에셋이 뭉개진다': 햇살 기둥을 소품·인물 위(더하기)에 그려 집·풍차가 하얗게 바랬음 → 땅 그림 단계(edgeGround 뒤)로 내려 소품·인물이 빛 위에 또렷이 서게 */
+{ const f = edgeGround; edgeGround = function () { const r = f.apply(this, arguments); airShafts(); return r; }; }
+{ const f = drawBlightAir; drawBlightAir = function () { const r = f.apply(this, arguments); airProps(); return r; }; }
 /* ---- 3) 7장 서리 시든 땅: 흰 안개 대신 결 있는 서리 ---- */
 { const f = blDecal; blDecal = function (pk, S) { const c = curCh(); if (c !== 7) return f.apply(this, arguments); const lo = OPT.q === 'lo', R = blightR(pk), key = c + ':' + S + ':' + (lo ? 1 : 0) + ':f2'; if (pk.bd && pk.bdK === key) return pk.bd;
     const rx = R * TW / 2 * 2.1, ry = rx * .5, cv2 = document.createElement('canvas'); cv2.width = Math.ceil(rx * 2 * S); cv2.height = Math.ceil(ry * 2 * S); const gx = cv2.getContext('2d'), bs = blightShape(pk), [px0, py0] = iso(pk.x, pk.y), sd = Math.round(pk.x * 7 + pk.y * 13), rn = i => hsh(sd, i + 300);
