@@ -2700,5 +2700,7 @@
 "<div class=\"r tqr\"><span>☁️ 날림</span><span class=\"v\">⟨0⟩</span><span class=\"bd\">▼ 빠짐</span></div>": "<div class=\"r tqr\"><span>☁️ Toss</span><span class=\"v\">⟨0⟩</span><span class=\"bd\">▼ lost</span></div>",
 "✦ 안 쓴 점수 · 스탯 ⟨0⟩ · 스킬 ⟨1⟩": "✦ Unspent points · Stats ⟨0⟩ · Skills ⟨1⟩",
 "✦ 안 쓴 스탯 점수 ⟨0⟩": "✦ ⟨0⟩ unspent stat points",
-"✦ 안 쓴 스킬 점수 ⟨0⟩": "✦ ⟨0⟩ unspent skill points"
+"✦ 안 쓴 스킬 점수 ⟨0⟩": "✦ ⟨0⟩ unspent skill points",
+"<div class=\"h\">길들이기 ⟨0⟩/⟨1⟩ · 숨은 옵션 1개 <b>잠김</b></div><div class=\"sk-tame\"><b style=\"width:⟨2⟩%\"></b></div><div class=\"m\" style=\"font-size:11px\">입고 밑것을 ⟨3⟩마리 더 쓰러뜨리면 숨은 옵션이 열려요.</div>": "<div class=\"h\">Taming ⟨0⟩/⟨1⟩ · 1 hidden affix <b>locked</b></div><div class=\"sk-tame\"><b style=\"width:⟨2⟩%\"></b></div><div class=\"m\" style=\"font-size:11px\">Defeat ⟨3⟩ more murklings while wearing it to unlock the hidden affix.</div>",
+"<div class=\"sk-bx sk-fit\">⟨0⟩<h3>가방 <small style=\"font-size:12px;color:#8a7458\">⟨1⟩G · ⟨2⟩/⟨3⟩칸 · ⟨4⟩⟨5⟩</small></h3><div class=\"sk-two\"><div><h4>입은 장비</h4><div class=\"sk-eq\">⟨6⟩</div><h4>가방</h4><div class=\"sk-grid\">⟨7⟩</div></div><div>": "<div class=\"sk-bx sk-fit\">⟨0⟩<h3>Bag <small style=\"font-size:12px;color:#8a7458\">⟨1⟩G · ⟨2⟩/⟨3⟩ slots · ⟨4⟩⟨5⟩</small></h3><div class=\"sk-two\"><div><h4>Equipped</h4><div class=\"sk-eq\">⟨6⟩</div><h4>Bag</h4><div class=\"sk-grid\">⟨7⟩</div></div><div>"
 }

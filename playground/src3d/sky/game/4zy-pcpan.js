@@ -16,7 +16,7 @@ function pcpCss() { let st = document.getElementById('sk-pcp-css'); if (!st) { s
 /* (1) 가방 칸 줄이기 + 능력표 왼쪽 아래 */
 function pcpBag() { const P = G.P, gr = panel.querySelector('.sk-fit .sk-grid'); if (!gr) return; const cs = [...gr.children], cols = Math.max(1, getComputedStyle(gr).gridTemplateColumns.split(' ').length);
   const keep = Math.min(cs.length, Math.max(cols * 2, Math.ceil((P.inv.length + 1) / cols) * cols)); for (const c of cs.slice(keep)) c.remove();
-  const h4 = gr.previousElementSibling; if (h4 && h4.tagName === 'H4' && !h4.querySelector('.pcbn')) h4.insertAdjacentHTML('beforeend', ` <span class="pcbn">${P.inv.length}/${INV_MAX}칸</span>`);
+  /* r28: 칸 수는 창 머리(가방 · 5/60칸) 한 곳에만(예전엔 머리 '5칸'과 가방 줄 '5/60칸'이 따로 있어 헷갈렸음) */
   if (SEL || SALV || SHOP) return; const L = panel.querySelector('.sk-fit>.sk-two>div:first-child'), R = panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)'); if (!L || !R) return;
   const z = R.querySelector('.zust'); if (z) z.remove(); const d = document.createElement('div'); d.className = 'pcst'; d.innerHTML = uiFix(`<h4>지금 능력</h4>${eqvSheet(gearBase(P), null)}`); L.appendChild(d);
   if (L.scrollHeight - L.clientHeight > 2) d.remove(); const hp = R.querySelector('p.m'); if (hp) hp.innerHTML = uiFix('마우스를 올리면 지금 낀 것과 나란히 비교해요. 클릭하면 고르기, 두 번 클릭하면 빈 칸에 바로 껴요.'); }
@@ -41,7 +41,7 @@ function pcpMove(e) { if (!pcpOn() || !G || !G.P || !(PANEL === 'inv' || PANEL =
   if (T.dataset.k !== key || T.hidden) { const h = PANEL === 'skill' ? pcpSkTip(G.P, t) : pcpItemTip(key); if (!h) return pcpHide(); T.dataset.k = key; T.className = 'pctip' + (PANEL === 'skill' ? ' sk1' : ''); T.innerHTML = uiFix(h); T.hidden = false; }
   const bx = panel.querySelector('.sk-bx'), z0 = bx ? parseFloat(getComputedStyle(bx).zoom) || 1 : 1, z = Math.min(z0, (innerHeight - 16) / (T.offsetHeight || 1), (innerWidth - 16) / (T.offsetWidth || 1)); T.style.transform = `scale(${z})`; /* 낮은 화면(1280×720)에서 비교 카드가 화면보다 길면 줄여서 다 보이게 */
   const w = T.offsetWidth * z, hh = T.offsetHeight * z, r = t.getBoundingClientRect(), W = innerWidth, H = innerHeight;
-  const RC = PANEL === 'inv' && panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)'); let lx = Math.max(r.right + 12, RC ? RC.getBoundingClientRect().left - 20 : 0); /* 가방: 오른쪽 칸 위에 띄워 가방 칸을 덜 가림 */ if (lx + w > W - 8) lx = r.left - 12 - w; if (lx < 8) lx = Math.max(8, Math.min(W - w - 8, e.clientX + 16));
+  const RC = PANEL === 'inv' && panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)'); const GR = PANEL === 'inv' && panel.querySelector('.sk-fit .sk-grid'); let lx = Math.max(r.right + 12, RC ? RC.getBoundingClientRect().left - 20 : 0, GR ? GR.getBoundingClientRect().right + 14 : 0); /* r28 스토어 06: 가방 칸 맨 오른쪽 열 테두리까지 덮지 않게 */ /* 가방: 오른쪽 칸 위에 띄워 가방 칸을 덜 가림 */ if (lx + w > W - 8) lx = r.left - 12 - w; if (lx < 8) lx = Math.max(8, Math.min(W - w - 8, e.clientX + 16));
   let ty = r.top; if (ty + hh > H - 8) ty = Math.max(8, H - 8 - hh); T.style.left = Math.round(lx) + 'px'; T.style.top = Math.round(ty) + 'px'; }
 { const f = render; render = function () { PCT = null; const r = f.apply(this, arguments);
     try { pcpCss(); if (pcpOn() && G && G.P) { if (PANEL === 'inv') pcpBag();
