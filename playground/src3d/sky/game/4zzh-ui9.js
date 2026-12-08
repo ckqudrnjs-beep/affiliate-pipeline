@@ -171,7 +171,7 @@ const u9Sub = () => '7장 · 직업 5개';
 
 /* ---------- 6) 기술 그림: 평평한 두 빛깔 ---------- */
 const U9IC = {}, U9EL = { phys: '#7a6248', fire: '#a8492a', bolt: '#2f6fa3', wind: '#3f7f55', ult: U9A };
-function u9SkIcon(s, cls, orig) { const e = typeof r33El === 'function' ? r33El(s, cls) : 'phys', key = cls + '|' + s.id + '|' + e; if (U9IC[key]) return U9IC[key];
+function u9SkIcon(s, cls, orig) { if (!window.U9SKI && typeof r33Icon === 'function' && !(typeof R33 !== 'undefined' && R33.off)) { const r = r33Icon(s, cls); if (r) return r; } const e = typeof r33El === 'function' ? r33El(s, cls) : 'phys', key = cls + '|' + s.id + '|' + e; if (U9IC[key]) return U9IC[key];
   const S = 96, gl = document.createElement('canvas'); gl.width = gl.height = S; const q = gl.getContext('2d');
   /* 예전 선 그림 길(그라데이션 바탕은 투명으로)로 모양만 뽑음 */
   const cl = q.createLinearGradient; q.createLinearGradient = function () { const gr = cl.apply(this, arguments); gr.addColorStop = function () {}; return gr; };
@@ -183,7 +183,8 @@ function u9SkIcon(s, cls, orig) { const e = typeof r33El === 'function' ? r33El(
   const dk = tint('#15110e'), fg = tint(ult ? '#231707' : '#f6ecd8'); if (!ult) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; g.drawImage(dk, Math.cos(a) * 2.5, Math.sin(a) * 2.5); } g.drawImage(fg, 0, 0);
   g.beginPath(); rrp(g, 3, 3, S - 6, S - 6, 12); g.lineWidth = 2; g.strokeStyle = '#15110e'; g.stroke(); return U9IC[key] = cv; }
 let U9DSK = null;
-{ const f = drawSkillIcon; U9DSK = f; drawSkillIcon = function (g, s, X, Y, sz, cls) { if (UI9.off || !s) return f.apply(this, arguments); const c = u9SkIcon(s, s.dual || cls, f); g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(c, X, Y, sz, sz); g.restore(); }; }
+/* 12/8 BK '기술 아이콘이??': 평평한 두 빛깔 기호로 바꾸니 r33 그림 아이콘(속성 테·색 몸)보다 밋밋하고 기술이 안 읽힘 → 기술 칸·창은 r33 그림 아이콘으로 되돌림(U9SKI=1이면 평평한 것) */
+{ const f = drawSkillIcon; U9DSK = f; drawSkillIcon = function (g, s, X, Y, sz, cls) { if (UI9.off || !s || !window.U9SKI) return f.apply(this, arguments); const c = u9SkIcon(s, s.dual || cls, f); g.save(); g.imageSmoothingQuality = 'high'; g.drawImage(c, X, Y, sz, sz); g.restore(); }; }
 
 /* ---------- 7) 하늘길 지도·보상·끝 화면 ---------- */
 /* 유물 선 그림(24칸) · 등급 테(0 흔함 · 1 드묾 · 2 귀함 — 그림 차례만, 놀이 수치 아님) · 엮이는 법 한 줄 */
