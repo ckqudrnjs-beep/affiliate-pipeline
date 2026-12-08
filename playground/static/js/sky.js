@@ -7134,15 +7134,55 @@ function r35RiftPoly(r) { if (r.ip) return r.ip; const P = r.pts, n = P.length, 
   const d0 = [P[0][0] - P[1][0], P[0][1] - P[1][1]], l0 = hyp(...d0) || 1, d1 = [P[n - 1][0] - P[n - 2][0], P[n - 1][1] - P[n - 2][1]], l1 = hyp(...d1) || 1;
   const pts = [[P[0][0] + d0[0] / l0 * r.w[0], P[0][1] + d0[1] / l0 * r.w[0]], ...L, [P[n - 1][0] + d1[0] / l1 * r.w[n - 1], P[n - 1][1] + d1[1] / l1 * r.w[n - 1]], ...Rt.reverse()];
   return r.ip = pts.map(([a, b]) => iso(a, b)); }
+/* 12/8 BK '갈라진 틈 디자인이 성의 없어 보인다' → 찢긴 들쭉날쭉한 가장자리 + 풀·흙 턱 + 지층 바위 벽(아래로 갈수록 하늘빛) + 틈 사이로 낮 하늘·구름 + 가장자리 돌조각·뿌리·금. 모두 땅 조각 캐시에 한 번 굽는다. */
+function r35Jag(r) { if (r.jp) return r.jp; const ip = r35RiftPoly(r), n = ip.length, out = []; let A = 0;
+  for (let i = 0; i < n; i++) { const [a, b] = ip[i], [c, d] = ip[(i + 1) % n]; A += a * d - c * b; } const sg = A > 0 ? 1 : -1, ph1 = hsh(r.id, 3) * 9, ph2 = hsh(r.id, 5) * 9;
+  for (let i = 0; i < n; i++) { const [ax, ay] = ip[i], [bx, by] = ip[(i + 1) % n], L = hyp(bx - ax, by - ay) || 1, k = Math.max(1, Math.round(L / 4.5)), nx = -(by - ay) / L * sg, ny = (bx - ax) / L * sg;
+    for (let j = 0; j < k; j++) { const u = j / k, q = out.length, h1 = hsh(r.id * 7 + q, 31), h2 = hsh(r.id + q * 3, 47);
+      let d = 1.8 * Math.sin(q * .5 + ph1) + 1.1 * Math.sin(q * 1.37 + ph2) + (h1 - .5) * 2.6; if (h2 < .07) d -= 3.5 + h1 * 3; else if (h2 > .95) d += 2.5; /* 떨어져 나간 자리(바깥으로 패임)·튀어나온 턱 */
+      const px = ax + (bx - ax) * u + nx * d, py = ay + (by - ay) * u + ny * d, D = 25 + 6 * Math.sin(q * .17 + ph1) + 3 * Math.sin(q * .45 + ph2); /* 벽 깊이: 느리게 오르내림 */
+      out.push({ x: px, y: py, nx, ny, h1, h2, D, s: Math.sin(q * .23 + ph2) }); } }
+  const m = out.length; for (let i = 0; i < m; i++) if (hsh(r.id * 5 + i, 53) < .07) { const A2 = 9 + hsh(i, 54) * 12, w = 3 + Math.floor(hsh(i, 55) * 3); for (let o = -w; o <= w; o++) out[(i + o + m) % m].D += A2 * Math.pow(1 - Math.abs(o) / (w + 1), 1.6); } /* 넓적하게 매달린 바위 끝 몇 개 */
+  return r.jp = out; }
 function r35Punch(Wd, s, g, c) { if (!c || c.r35p || !Wd.rifts || !Wd.rifts.length) return; c.r35p = 1; const S = c.width / g.tw, gx = c.getContext('2d');
-  for (const r of Wd.rifts) { if (r.m !== s.k) continue; const ip = r35RiftPoly(r), xs = ip.map(p => p[0]), ys = ip.map(p => p[1]), bx0 = Math.min(...xs), bx1 = Math.max(...xs), by0 = Math.min(...ys), by1 = Math.max(...ys);
+  for (const r of Wd.rifts) { if (r.m !== s.k) continue; const J = r35Jag(r), xs = J.map(p => p.x), ys = J.map(p => p.y), bx0 = Math.min(...xs) - 24, bx1 = Math.max(...xs) + 24, by0 = Math.min(...ys) - 24, by1 = Math.max(...ys) + 24;
     if (bx1 < g.tox || bx0 > g.tox + g.tw || by1 < g.toy || by0 > g.toy + g.th) continue;
-    const path = dy => { const p = new Path2D(); ip.forEach(([a, b], i) => i ? p.lineTo(a, b + dy) : p.moveTo(a, b + dy)); p.closePath(); return p; }, p0 = path(0);
-    gx.save(); gx.setTransform(S, 0, 0, S, -g.tox * S, -g.toy * S); gx.lineJoin = 'round';
-    gx.save(); gx.clip(p0); gx.fillStyle = rockPat() || '#6a5444'; gx.fill(p0); const gr = gx.createLinearGradient(0, by0 - 6, 0, by1); gr.addColorStop(0, 'rgba(60,40,26,.3)'); gr.addColorStop(1, 'rgba(18,12,10,.8)'); gx.fillStyle = gr; gx.fill(p0);
-    gx.globalCompositeOperation = 'destination-out'; gx.fill(path(38)); gx.globalCompositeOperation = 'destination-over'; gx.fillStyle = 'rgba(244,249,255,.42)'; gx.fill(p0); gx.restore(); /* 벽 아래는 뚫려서 뒤 하늘(옅은 구름빛)이 보임 */
-    gx.strokeStyle = '#2a1e14'; gx.lineWidth = 3.2; gx.stroke(path(1)); gx.strokeStyle = '#8cc65e'; gx.lineWidth = 2.6; gx.stroke(path(-1.5));
-    for (let i = 0; i < ip.length; i += 2) { const [px, py] = ip[i], z = 2 + hsh(r.id + i, 7) * 3.5; gx.fillStyle = i % 3 ? '#7a6250' : '#5a4636'; gx.beginPath(); gx.moveTo(px - z, py); gx.lineTo(px - z * .2, py - z * .8); gx.lineTo(px + z, py - z * .2); gx.lineTo(px + z * .3, py + z * .5); gx.closePath(); gx.fill(); }
+    const path = f => { const p = new Path2D(); J.forEach((q, i) => { const y = q.y + f(q); i ? p.lineTo(q.x, y) : p.moveTo(q.x, y); }); p.closePath(); return p; }, both = (a, b) => { const p = new Path2D(); p.addPath(a); p.addPath(b); return p; };
+    const p0 = path(() => 0), pD = path(q => q.D), soil = path(q => 5 + q.s * 1.5), back = J.filter(q => q.ny > .3), front = J.filter(q => q.ny < -.3);
+    gx.save(); gx.setTransform(S, 0, 0, S, -g.tox * S, -g.toy * S); gx.lineJoin = 'round'; gx.lineCap = 'round';
+    /* 가장자리 둘레 흙 자국(무너진 자리) — 구멍보다 먼저, 땅 위에 */
+    for (const q of J) if (q.h2 < .07 || q.h2 > .93) { gx.fillStyle = 'rgba(112,82,52,.38)'; gx.beginPath(); gx.ellipse(q.x - q.nx * 4, q.y - q.ny * 3, 7 + q.h1 * 5, 3 + q.h1 * 1.5, 0, 0, TAU); gx.fill(); }
+    gx.save(); gx.clip(p0);
+    /* 1) 틈 사이 낮 하늘 + 구름 */
+    { const sk = gx.createLinearGradient(0, by0 + 20, 0, by1 - 10); sk.addColorStop(0, '#8fc0e4'); sk.addColorStop(.55, '#b9daf0'); sk.addColorStop(1, '#e6f3fb'); gx.fillStyle = sk; gx.fill(p0);
+      const C = r35RiftPoly(r), m = C.length >> 1; for (let i = 0; i < m; i += 2) { const [ax, ay] = C[i], [bx, by] = C[C.length - 1 - i], cx = (ax + bx) / 2, cy = (ay + by) / 2 + 30 + hsh(r.id + i, 9) * 14, rr = 16 + hsh(r.id + i, 11) * 14;
+        for (let k = 0; k < 3; k++) { const ox = cx + (k - 1) * rr * .8, oy = cy + (k === 1 ? -rr * .25 : 0), gr = gx.createRadialGradient(ox, oy, 1, ox, oy, rr); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.6, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); gx.fillStyle = gr; gx.beginPath(); gx.ellipse(ox, oy, rr, rr * .55, 0, 0, TAU); gx.fill(); } } }
+    /* 2) 바위 벽(구멍 − 깊이만큼 내린 구멍) */
+    gx.save(); gx.clip(both(p0, pD), 'evenodd');
+    gx.fillStyle = '#6e5644'; gx.fill(p0); { const rp = rockPat(); if (rp) { gx.fillStyle = rp; gx.fill(p0); } }
+    for (let j = 1; j <= 8; j++) { gx.fillStyle = j < 6 ? 'rgba(30,20,22,.08)' : 'rgba(150,186,218,.1)'; gx.fill(path(q => q.D * j / 9)); } /* 깊을수록 어둡게, 맨 아래는 하늘빛(공기 원근) */
+    for (const [dy, a] of [[11, .38], [17, .3], [24, .24]]) { gx.strokeStyle = `rgba(40,26,18,${a})`; gx.lineWidth = 1.1; gx.stroke(path(q => dy + q.s * 2)); gx.strokeStyle = 'rgba(255,226,186,.13)'; gx.lineWidth = .9; gx.stroke(path(q => dy + 1.6 + q.s * 2)); } /* 지층 */
+    for (const q of back) if (q.h1 > .82) { const L = q.D * (.45 + q.h2 * .4), w = (q.h2 - .5) * 3; gx.strokeStyle = 'rgba(32,22,16,.5)'; gx.lineWidth = 1.1; gx.beginPath(); gx.moveTo(q.x, q.y + 6); gx.lineTo(q.x + w, q.y + 6 + L * .5); gx.lineTo(q.x - w * .5, q.y + 6 + L); gx.stroke(); gx.strokeStyle = 'rgba(255,230,190,.16)'; gx.beginPath(); gx.moveTo(q.x + 1.2, q.y + 7); gx.lineTo(q.x + w + 1.2, q.y + 6 + L * .5); gx.stroke(); } /* 세로 금 */
+    gx.fillStyle = '#4e331e'; gx.fill(both(p0, soil), 'evenodd'); gx.fillStyle = 'rgba(20,12,8,.35)'; gx.fill(both(path(q => 5 + q.s * 1.5), path(q => 8 + q.s * 1.5)), 'evenodd'); /* 풀 밑 흙층 + 그 밑 그늘 */
+    gx.restore();
+    gx.strokeStyle = 'rgba(58,44,40,.55)'; gx.lineWidth = 1.4; gx.stroke(pD); /* 매달린 바위 아래 끝 */
+    /* 뿌리(하늘까지 늘어지는 것도) · 떨어지는 부스러기 */
+    for (const q of back) if (q.h2 > .38 && q.h2 < .5) { const L = 10 + q.h1 * (q.D + 10), sw = (q.h1 - .5) * 8; gx.strokeStyle = '#5e4a2c'; gx.lineWidth = 1.2; gx.beginPath(); gx.moveTo(q.x, q.y + 3); gx.quadraticCurveTo(q.x + sw, q.y + L * .55, q.x - sw * .4, q.y + L); gx.stroke(); gx.lineWidth = .7; gx.beginPath(); gx.moveTo(q.x + sw * .3, q.y + L * .5); gx.lineTo(q.x + sw * .3 + 3, q.y + L * .5 + 5); gx.stroke(); }
+    gx.fillStyle = 'rgba(78,60,46,.7)'; for (const q of back) if (q.h2 > .7 && q.h2 < .74) { for (let k = 0; k < 3; k++) { const z = 1 + hsh(q.x | 0, k) * 1.6; gx.fillRect(q.x + (k - 1) * 4, q.y + q.D + 6 + k * 7 + q.h1 * 6, z, z); } }
+    gx.restore();
+    /* 3) 가장자리: 짙은 테 + 뒤쪽 풀 턱(벽 위로 늘어짐) + 앞쪽 풀잎(틈 위로 삐죽) */
+    gx.strokeStyle = 'rgba(42,30,20,.7)'; gx.lineWidth = 1.6; gx.stroke(p0);
+    { const lip = new Path2D(), sh = new Path2D(); for (const q of back) { if (q.h1 > .55) continue; const w = 4 + q.h2 * 6, d = q.h1 < .08 ? 7 + q.h2 * 5 : 2 + q.h2 * 3.5; for (const [P2, o] of [[sh, 2], [lip, 0]]) { P2.moveTo(q.x - w, q.y - 1.5); P2.bezierCurveTo(q.x - w * .6, q.y + d + o, q.x + w * .6, q.y + d + o, q.x + w, q.y - 1.5); P2.closePath(); } } /* 풀 턱: 겹친 둥근 자락(테 없이) + 그 밑 그늘 */
+      gx.fillStyle = 'rgba(30,22,12,.35)'; gx.fill(sh); gx.fillStyle = '#5f9a3c'; gx.fill(lip); gx.save(); gx.translate(0, -1.2); gx.fillStyle = '#74ad4a'; gx.fill(lip); gx.restore(); gx.fillStyle = 'rgba(190,230,120,.35)'; for (const q of back) if (q.h1 < .35) { gx.beginPath(); gx.ellipse(q.x, q.y, 2.2, .9, 0, 0, TAU); gx.fill(); } }
+    gx.fillStyle = '#5c9a3a'; for (const q of front) if (q.h1 < .55) { const t = 3 + q.h2 * 4, lean = (q.h1 - .27) * 6; gx.beginPath(); gx.moveTo(q.x - 2, q.y + 1.5); gx.lineTo(q.x + lean, q.y - t); gx.lineTo(q.x + 1.6, q.y + 1.5); gx.closePath(); gx.fill(); }
+    gx.strokeStyle = 'rgba(255,255,225,.38)'; gx.lineWidth = 1.2; gx.beginPath(); for (let i = 0; i < J.length; i++) { const q = J[i], o = J[(i + 1) % J.length]; if (q.ny < -.3 && o.ny < -.3) { gx.moveTo(q.x, q.y + 1.6); gx.lineTo(o.x, o.y + 1.6); } } gx.stroke(); /* 앞 턱에 햇빛 */
+    /* 4) 땅으로 번진 금 + 가장자리 돌조각 */
+    gx.strokeStyle = 'rgba(56,42,28,.6)'; gx.lineWidth = 1.2; for (let i = 0; i < J.length; i += 1) { const q = J[i]; if (hsh(r.id + i, 61) > .045) continue; let px = q.x, py = q.y; gx.beginPath(); gx.moveTo(px, py); for (let k = 0; k < 3; k++) { px += -q.nx * (5 + hsh(i, k) * 5) + (hsh(k, i) - .5) * 6; py += -q.ny * (3 + hsh(i, k + 3) * 3) + (hsh(k + 5, i) - .5) * 3; gx.lineTo(px, py); } gx.stroke(); }
+    for (let i = 0; i < J.length; i++) { const q = J[i], hc = hsh(r.id * 3 + i, 71); if (hc > .06) continue; const z = 3 + hsh(i, 72) * 3.5, ox = q.x - q.nx * (3 + z), oy = q.y - q.ny * (2 + z * .5) - (q.ny > 0 ? 2 : 0);
+      gx.fillStyle = 'rgba(40,40,20,.25)'; gx.beginPath(); gx.ellipse(ox + 1, oy + z * .45, z * 1.15, z * .42, 0, 0, TAU); gx.fill();
+      const pt = [0, 1, 2, 3, 4].map(k => { const a = k / 5 * TAU + hc * 40, rr = z * (.75 + hsh(i + k, 73) * .35); return [ox + Math.cos(a) * rr, oy + Math.sin(a) * rr * .7]; });
+      gx.fillStyle = '#8c7b69'; gx.beginPath(); pt.forEach(([a, b], k) => k ? gx.lineTo(a, b) : gx.moveTo(a, b)); gx.closePath(); gx.fill(); gx.strokeStyle = 'rgba(46,34,26,.7)'; gx.lineWidth = .9; gx.stroke();
+      gx.fillStyle = 'rgba(236,224,204,.55)'; gx.beginPath(); gx.ellipse(ox - z * .2, oy - z * .3, z * .5, z * .22, -.2, 0, TAU); gx.fill(); }
     gx.restore(); } }
 /* ---- 3) 하늘 건너기 ---- */
 const r35Links = () => (G && G.Wd && G.Wd.links) || [];
@@ -9187,6 +9227,140 @@ const R3D_CSS = `.sk-pn .rn .r3d-v{margin:2px 0 4px;font-size:15px}.sk-pn .rn .r
 .sk-pn .rn .r3d-lost{color:#ff8a74;font-size:12.5px;margin:2px 0}.sk-pn .rn .r3d-gain{color:#5ee07a;font-size:12.5px;margin:2px 0}
 @media (max-height:460px){.sk-pn .rn .r3d-v{font-size:13px;margin:0 0 2px}.sk-pn .rn .r3d-lost,.sk-pn .rn .r3d-gain{font-size:11px;margin:0}}`;
 { const f = rnCss; rnCss = function () { const r = f.apply(this, arguments); if (!document.getElementById('r3dcss')) { const st = document.createElement('style'); st.id = 'r3dcss'; st.textContent = R3D_CSS; document.head.appendChild(st); } return r; }; }
+
+/* ---------- 12/8 디자인 검토 (BK 21:26 '디자인이 너무 별로고 성의가 없어 보였다 · 모든 장면 다시 검토') ----------
+   1) 하늘길 지도: 회색 도형·곧은 선 흐름도 → 낮 하늘 위에 떠 있는 섬 그림(칸마다 다른 소품), 바람길 곡선, 지나온 길 밝게,
+      지금 자리에 주인공 얼굴, 갈 수 있는 칸은 빛 + 이름·한 줄 설명, 먼 칸은 흐리게, 층 우두머리 섬에 우두머리 얼굴, 칸마다 마우스·손가락 풀이.
+      오른쪽: 생명 막대·금화·점수, 다음 우두머리, 칸별 장비(등급 색·등급 글씨), 세트 진행, 기술(그림), 유물(그림·등급).
+   2) 등급 글씨 띠(dzTier): 하늘길 장비·유물, RPG 가방·땅 이름표에 등급 낱말 + 등급 색 테.
+   4zzd-run.js 는 다른 에이전트가 고치는 중이라 여기서 감싼다(rnRender 지도만 새로 그림). 끄기: DZ.off = 1 */
+const DZ = { off: 0, pic: {}, mc: null };
+const DZT = { fight: '보상 카드 하나', elite: '장비 하나는 꼭', well: '회복 · 성질 바꾸기', shop: '유물·장비 사기', event: '고르는 대로 달라져요', boss: '이기면 다음 층' };
+const DZT2 = { fight: '적 무리를 쓰러뜨리고 보상 카드 셋 가운데 하나를 골라요', elite: '센 적이 나와요. 이기면 장비 하나는 꼭 떨어져요', well: '생명을 채우거나, 기술 하나의 바람 성질을 바꿔요', shop: '금화로 유물·장비·민들레 차를 사요', event: '길에서 만난 일. 고르는 대로 얻거나 잃어요', boss: '이기면 다음 층으로 올라가요' };
+const DZTC = { fight: '#e9dcc6', elite: '#ff7a5c', well: '#78d4ff', shop: '#ffd27a', event: '#c9a7ff', boss: '#ff5a48' };
+const DZL = { here: '지금 여기', can: '갈 수 있어요', past: '지나온 곳', far: '아직 멀어요', next: '다음 우두머리', gear: '장비', empty: '비어 있음' };
+const dzEsc = s => (typeof rnEsc === 'function' ? rnEsc : esc)(s);
+const dzW = (s, px) => { const c = DZ.mc || (DZ.mc = document.createElement('canvas').getContext('2d')); c.font = `${px}px SkyJua, system-ui, sans-serif`; return c.measureText(String(s)).width; };
+/* 그림(주인공·우두머리 얼굴): 캔버스 → dataURL, 그림이 늦게 오면 다음 그리기에 */
+function dzPic(k, w, mk) { const o = DZ.pic[k]; if (o && o.ok) return o.u; try { const r = mk(w); if (r && r.ok) { DZ.pic[k] = r; return r.u; } return r ? r.u : ''; } catch (e) { return ''; } }
+function dzHeroPic(cls) { return dzPic('h' + cls, 96, w => { const ci = typeof ciImg === 'function' && ciImg(cls); const c = document.createElement('canvas'); c.width = c.height = w; const g = c.getContext('2d');
+  if (ci) { ciCrop(g, ci, w, w, .02); return { ok: 1, u: c.toDataURL() }; } const p = portrait(cls, w / 2); g.drawImage(p, 0, 0, w, w); return { ok: 0, u: c.toDataURL() }; }); }
+function dzBossPic(spr) { return dzPic('b' + spr, 120, w => { const c = document.createElement('canvas'); c.width = c.height = w; const g = c.getContext('2d'); const ci = typeof ciImg === 'function' && ciImg(spr);
+  if (ci) { ciCrop(g, ci, w, w, .04); return { ok: 1, u: c.toDataURL() }; }
+  const im = IM[spr], cc = typeof MC !== 'undefined' && MC[spr]; if (!im || !cc) return { ok: 0, u: '' }; const fw = cc[0], fh = cc[1], sc = Math.min(w * 1.25 / fh, w * 1.25 / fw);
+  g.drawImage(im, 0, 2 * fh, fw, fh, w / 2 - (cc[2] || fw / 2) * sc, w * .98 - (cc[3] || fh) * sc, fw * sc, fh * sc); return { ok: 1, u: c.toDataURL() }; }); }
+/* ---- 섬 하나(게임 섬처럼: 풀 윗면·흙층·바위 뿌리·풀 자락) ---- */
+function dzIsle(cx, cy, r, k) { const h = (i, j) => hsh(k * 31 + i, j), d = r * (1.05 + h(1, 2) * .35);
+  let bot = `M${cx - r} ${cy}`; const n = 7; for (let i = 1; i < n; i++) { const u = i / n, x2 = cx - r + 2 * r * u, dd = d * Math.pow(Math.sin(Math.PI * u), 1.3) * (.75 + h(i, 3) * .4); bot += `L${x2.toFixed(1)} ${(cy + dd).toFixed(1)}`; } bot += `L${cx + r} ${cy}Z`;
+  let lip = ''; for (let i = 0; i < 9; i++) { const a = Math.PI * (.08 + .84 * i / 8), px = cx - Math.cos(a) * r * .97, py = cy + Math.sin(a) * r * .5 - 1, w = 3 + h(i, 5) * 4, dl = 2 + h(i, 6) * (i % 3 ? 3 : 7); lip += `M${(px - w).toFixed(1)} ${py.toFixed(1)}C${(px - w * .6).toFixed(1)} ${(py + dl).toFixed(1)} ${(px + w * .6).toFixed(1)} ${(py + dl).toFixed(1)} ${(px + w).toFixed(1)} ${py.toFixed(1)}Z`; }
+  let root = ''; if (h(9, 9) > .4) { const rx = cx + (h(9, 1) - .5) * r; root = `<path d="M${rx} ${cy + r * .4}q4 ${d * .4} -2 ${d * .8}" fill="none" stroke="#5e4a2c" stroke-width="1.4" stroke-linecap="round"/>`; }
+  return `<ellipse cx="${cx}" cy="${cy + d + 6}" rx="${r * .9}" ry="${r * .22}" fill="rgba(255,255,255,.55)" filter="url(#dzBl)"/>`
+    + `<path d="${bot}" fill="#7a5d45"/><path d="${bot}" fill="url(#dzRk)"/><path d="${bot}" fill="url(#dzRg)"/>${root}`
+    + `<path d="M${cx - r} ${cy}A${r} ${r * .5} 0 0 0 ${cx + r} ${cy}L${cx + r} ${cy + 5}A${r} ${r * .5} 0 0 1 ${cx - r} ${cy + 5}Z" fill="#553820"/>`
+    + `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * .5}" fill="url(#dzGr)"/><path d="${lip}" fill="#5f9a3c"/>`
+    + `<ellipse cx="${cx - r * .2}" cy="${cy - r * .14}" rx="${r * .55}" ry="${r * .2}" fill="rgba(255,255,210,.16)"/><ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * .5}" fill="none" stroke="rgba(40,70,24,.55)" stroke-width="1"/>`; }
+/* ---- 칸마다 섬 위 소품(평평한 그림, 짙은 테) ---- */
+function dzProp(t, cx, cy, s) { const O = 'stroke="#2a2018" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"', S = v => +(v * s).toFixed(1);
+  const sh = `<ellipse cx="${cx}" cy="${cy + 1}" rx="${S(11)}" ry="${S(3.2)}" fill="rgba(30,40,10,.3)"/>`;
+  if (t === 'fight' || t === 'elite') { const sw = (a, col) => `<g transform="translate(${cx} ${cy - S(11)}) rotate(${a})"><path d="M0 ${S(-15)}l${S(2.6)} ${S(3)}v${S(14)}h${S(-5.2)}v${S(-14)}z" fill="${col}" ${O}/><path d="M${S(-6)} ${S(2)}h${S(12)}" ${O} stroke-width="${S(3)}"/><path d="M${S(-6)} ${S(2)}h${S(12)}" stroke="#c99a3e" stroke-width="${S(1.6)}" stroke-linecap="round"/><path d="M0 ${S(3)}v${S(6)}" stroke="#6b4a2a" stroke-width="${S(2.6)}" stroke-linecap="round"/></g>`;
+    let h = sh + sw(-32, '#e8eef2') + sw(32, '#d6dee4'); if (t === 'elite') h = sh + `<path d="M${cx} ${cy}v${S(-30)}" ${O}/><path d="M${cx} ${cy - S(30)}l${S(15)} ${S(4)}l${S(-15)} ${S(5)}z" fill="#e0533e" ${O}/>` + `<g transform="translate(${S(4)} 0)">${sw(-32, '#e8eef2')}</g>` + `<path d="M${cx - S(9)} ${cy - S(4)}a${S(9)} ${S(8)} 0 0 1 ${S(18)} 0z" fill="#8d97a0" ${O}/><path d="M${cx - S(9)} ${cy - S(8)}q${S(-6)} ${S(-4)} ${S(-5)} ${S(-11)}q${S(3)} ${S(6)} ${S(8)} ${S(7)}M${cx + S(9)} ${cy - S(8)}q${S(6)} ${S(-4)} ${S(5)} ${S(-11)}q${S(-3)} ${S(6)} ${S(-8)} ${S(7)}" fill="#efe2c4" ${O}/><path d="M${cx - S(5)} ${cy - S(6)}h${S(10)}" stroke="#2a2018" stroke-width="${S(1.8)}"/>`; return h; }
+  if (t === 'well') return sh + `<path d="M${cx - S(10)} ${cy - S(2)}v${S(-7)}a${S(10)} ${S(3.5)} 0 0 1 ${S(20)} 0v${S(7)}a${S(10)} ${S(3.5)} 0 0 1 ${S(-20)} 0z" fill="#a49a8e" ${O}/><ellipse cx="${cx}" cy="${cy - S(9)}" rx="${S(7.5)}" ry="${S(2.4)}" fill="#3aa6e0"/><ellipse cx="${cx - S(2)}" cy="${cy - S(9.6)}" rx="${S(3)}" ry="${S(.8)}" fill="#c8f0ff"/><path d="M${cx - S(9)} ${cy - S(9)}v${S(-12)}M${cx + S(9)} ${cy - S(9)}v${S(-12)}" ${O} stroke-width="${S(2.2)}"/><path d="M${cx - S(12)} ${cy - S(19)}l${S(12)} ${S(-8)}l${S(12)} ${S(8)}z" fill="#9b5b34" ${O}/><path d="M${cx - S(5)} ${cy - S(4)}h${S(3)}M${cx + S(3)} ${cy - S(6)}h${S(3)}" stroke="#6f665c" stroke-width="1"/>`;
+  if (t === 'shop') return sh + `<path d="M${cx - S(12)} ${cy}v${S(-11)}h${S(24)}v${S(11)}z" fill="#b5844e" ${O}/><path d="M${cx - S(4)} ${cy}v${S(-7)}h${S(8)}v${S(7)}" fill="#4a3220"/><path d="M${cx - S(14)} ${cy - S(11)}l${S(3)} ${S(-12)}h${S(22)}l${S(3)} ${S(12)}z" fill="#f4ead6" ${O}/><path d="M${cx - S(7)} ${cy - S(23)}l${S(-2)} ${S(12)}M${cx + S(1)} ${cy - S(23)}v${S(12)}M${cx + S(8)} ${cy - S(23)}l${S(2)} ${S(12)}" stroke="#e07a2e" stroke-width="${S(3.2)}"/><path d="M${cx - S(14)} ${cy - S(11)}l${S(3)} ${S(-12)}h${S(22)}l${S(3)} ${S(12)}z" fill="none" ${O}/><circle cx="${cx + S(8)}" cy="${cy - S(4)}" r="${S(2.6)}" fill="#ffd27a" ${O} stroke-width="1"/>`;
+  if (t === 'event') return sh + `<path d="M${cx} ${cy}v${S(-28)}" stroke="#6b4a2a" stroke-width="${S(3)}" stroke-linecap="round"/><path d="M${cx - S(1)} ${cy - S(25)}h${S(14)}l${S(4)} ${S(4)}l${S(-4)} ${S(4)}h${S(-14)}z" fill="#c99a62" ${O}/><path d="M${cx + S(1)} ${cy - S(14)}h${S(-13)}l${S(-4)} ${S(4)}l${S(4)} ${S(4)}h${S(13)}z" fill="#b88650" ${O}/><text x="${cx + S(7)}" y="${cy - S(18.2)}" text-anchor="middle" font-size="${S(8)}" fill="#2a2018" style="font-family:SkyJua,system-ui,sans-serif">?</text>`;
+  return ''; }
+/* ---- 지도 SVG ---- */
+function dzMapSvg() { const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(n => n.id)), done = new Set(S.path[S.f]), mr = Math.max(4, ...N.map(n => n.r)), HZ = DZ.hz = innerHeight < 520, W = HZ ? 980 : 600, H = HZ ? 430 : 720, P = G.P; /* 휴대폰(가로 화면): 지도도 가로로 */
+  const X = n => HZ ? 150 + n.r * ((W - 260) / mr) : 80 + n.x * (W - 160), Y = n => HZ ? 64 + (1 - n.x) * (H - 150) : H - 86 - n.r * ((H - 250) / mr), R = n => n.t === 'boss' ? 60 : 36, cur = S.at >= 0 ? N[S.at] : null;
+  const rock = IM.rock && IM.rock.src ? IM.rock.src : '';
+  let h = `<defs><linearGradient id="dzSk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#78b0dc"/><stop offset=".55" stop-color="#a9d2ef"/><stop offset="1" stop-color="#e4f2fb"/></linearGradient>`
+    + `<radialGradient id="dzSun" cx=".82" cy=".08" r=".5"><stop offset="0" stop-color="#fff8dc" stop-opacity=".85"/><stop offset="1" stop-color="#fff8dc" stop-opacity="0"/></radialGradient>`
+    + `<linearGradient id="dzGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ad264"/><stop offset="1" stop-color="#5e9c3c"/></linearGradient>`
+    + `<linearGradient id="dzRg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1a10" stop-opacity=".05"/><stop offset=".7" stop-color="#2a1a10" stop-opacity=".35"/><stop offset="1" stop-color="#9cc4e4" stop-opacity=".55"/></linearGradient>`
+    + (rock ? `<pattern id="dzRk" patternUnits="userSpaceOnUse" width="120" height="120"><image href="${rock}" width="120" height="120" opacity=".85"/></pattern>` : `<pattern id="dzRk" width="4" height="4"/>`)
+    + `<filter id="dzBl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter><filter id="dzBl2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>`
+    + `<filter id="dzDim"><feColorMatrix type="saturate" values=".35"/></filter><clipPath id="dzCc"><circle cx="0" cy="0" r="1"/></clipPath></defs>`;
+  h += `<rect width="${W}" height="${H}" fill="url(#dzSk)"/><rect width="${W}" height="${H}" fill="url(#dzSun)"/>`;
+  /* 먼 섬 그림자 · 구름 둑 · 바람 줄 */
+  for (let i = 0; i < 9; i++) { const x2 = (i * 97 + 30) % (W + 60) - 30, y2 = H - 40 - (i % 3) * 16, r = 46 + hsh(i, 44) * 40; h += `<ellipse cx="${x2}" cy="${y2}" rx="${r}" ry="${r * .42}" fill="#fff" opacity=".9" filter="url(#dzBl2)"/>`; }
+  for (let i = 0; i < 4; i++) { const x2 = hsh(i, 45) * W, y2 = 120 + i * 140, r = 40 + hsh(i, 46) * 30; h += `<ellipse cx="${x2}" cy="${y2}" rx="${r}" ry="${r * .3}" fill="#fff" opacity=".5" filter="url(#dzBl2)"/>`; }
+  for (let i = 0; i < 6; i++) { const y2 = 60 + i * 105 + hsh(i, 47) * 30, x0 = hsh(i, 48) * W * .6; h += `<path d="M${x0} ${y2}q30 -8 60 0t60 0" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>`; }
+  /* 바람길 */
+  const seg = (a, b) => { if (HZ) { const ax = X(a) + R(a) * .3, ay = Y(a), bx = X(b) - R(b) * .3, by = Y(b), dx = bx - ax; return `M${ax} ${ay}C${ax + dx * .5} ${ay} ${bx - dx * .5} ${by} ${bx} ${by}`; } const ax = X(a), ay = Y(a) - 2, bx = X(b), by = Y(b) + R(b) * .25, dy = ay - by; return `M${ax} ${ay}C${ax} ${ay - dy * .5} ${bx} ${by + dy * .5} ${bx} ${by}`; };
+  let eF = '', eD = '', eG = ''; for (const a of N) for (const j of a.nx) { const b = N[j], d = seg(a, b), isD = done.has(a.id) && done.has(b.id), go = (cur ? cur.id === a.id : false) && av.has(b.id);
+    if (isD) eD += `<path d="${d}" fill="none" stroke="#3b2a1a" stroke-opacity=".35" stroke-width="7" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff4d6" stroke-width="4" stroke-linecap="round"/>`;
+    else if (go) eG += `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/><path class="dzflow" d="${d}" fill="none" stroke="${U9A}" stroke-width="3.2" stroke-dasharray="9 7" stroke-linecap="round"/>`;
+    else eF += `<path d="${d}" fill="none" stroke="#45698a" stroke-opacity=".4" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>`; }
+  if (!cur) for (const b of N) if (av.has(b.id)) { const d = HZ ? `M50 ${H / 2}C90 ${H / 2} ${X(b) - 60} ${Y(b)} ${X(b) - R(b) * .3} ${Y(b)}` : `M62 ${H - 90}C${X(b) * .5 + 30} ${H - 90} ${X(b) - R(b) - 30} ${Y(b)} ${X(b) - R(b) * .6} ${Y(b)}`; eG += `<path d="${d}" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/><path class="dzflow" d="${d}" fill="none" stroke="${U9A}" stroke-width="3.2" stroke-dasharray="9 7" stroke-linecap="round"/>`; }
+  h += eF + eD + eG;
+  /* 섬 */
+  const order = N.slice().sort((p, q) => Y(p) - Y(q)); let lab = '';
+  for (const n of order) { const cx = X(n), cy = Y(n), r = R(n), isA = av.has(n.id), isD = done.has(n.id), boss = n.t === 'boss', far = !isA && !isD && !boss;
+    const st = cur && cur.id === n.id ? 'here' : isA ? 'can' : isD ? 'past' : 'far';
+    let g = `<g class="dzn${isA ? ' av' : ''}" data-tip="${n.id}"${isA ? ` data-r="go" data-n="${n.id}"` : ''}${far ? ' opacity=".62" filter="url(#dzDim)"' : isD && st !== 'here' ? ' opacity=".82"' : ''}>`;
+    if (isA) g += `<ellipse class="dzglow" cx="${cx}" cy="${cy + 2}" rx="${r + 14}" ry="${(r + 14) * .52}" fill="${U9A}" opacity=".45" filter="url(#dzBl)"/>`;
+    g += dzIsle(cx, cy, r, n.id + S.f * 50);
+    if (isA) g += `<ellipse cx="${cx}" cy="${cy}" rx="${r + 5}" ry="${(r + 5) * .5}" fill="none" stroke="${U9A}" stroke-width="2.4"/>`;
+    if (boss) { const B = RN3B && RN3B[S.f], u = B && dzBossPic(B.spr), py = cy - 44;
+      for (const sx of [-1, 1]) g += `<path d="M${cx + sx * 44} ${cy + 2}v-34" stroke="#5a3e26" stroke-width="2.4" stroke-linecap="round"/><path d="M${cx + sx * 44} ${cy - 32}l${sx * 16} 5l${-sx * 16} 6z" fill="${DZTC.boss}" stroke="#2a2018" stroke-width="1.2" stroke-linejoin="round"/>`;
+      g += `<ellipse cx="${cx}" cy="${cy + 2}" rx="24" ry="7" fill="rgba(30,40,10,.3)"/><circle cx="${cx}" cy="${py}" r="38" fill="#211d1a" stroke="${DZTC.boss}" stroke-width="3"/>` + (u ? `<clipPath id="dzcb${n.id}"><circle cx="${cx}" cy="${py}" r="35.5"/></clipPath><image href="${u}" x="${cx - 36}" y="${py - 36}" width="72" height="72" clip-path="url(#dzcb${n.id})"/>` : '');
+      g += `<path d="M${cx - 16} ${py - 34}l4 -12l6 7l6 -11l6 11l6 -7l4 12z" fill="${U9A}" stroke="#2a2018" stroke-width="1.2" stroke-linejoin="round"/>`; }
+    else g += dzProp(n.t, cx, cy + 3, 1.25);
+    if (isD && st !== 'here') g += `<circle cx="${cx + r * .72}" cy="${cy - r * .18}" r="8" fill="#211d1a" stroke="#9fe8a0" stroke-width="1.5"/><path d="M${cx + r * .72 - 3.5} ${cy - r * .18}l2.5 2.6l4.8 -5" fill="none" stroke="#9fe8a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    g += `<rect x="${cx - r - 16}" y="${cy - r - 40}" width="${2 * r + 32}" height="${2 * r + 70}" fill="transparent"/></g>`; h += g;
+    if (isA || boss) { const t1 = RNT[n.t], t2 = isA ? DZT[n.t] : '', f1 = HZ ? 19 : 15, f2 = HZ ? 15 : 12, w1 = dzW(t1, f1), w2 = t2 ? dzW(t2, f2) : 0, w = w1 + (t2 ? w2 + 12 : 0) + 18, ly = cy + r * .5 + (boss ? 10 : 12), lx = clamp(cx, w / 2 + 6, W - w / 2 - 6), x0 = lx - w / 2 + 9;
+      lab += `<g pointer-events="none"><rect x="${lx - w / 2}" y="${ly}" width="${w}" height="${HZ ? 30 : 24}" rx="5" fill="#211d1a" fill-opacity=".94" stroke="${isA ? U9A : DZTC.boss}" stroke-width="1"/><text x="${x0}" y="${ly + (HZ ? 22 : 17)}" font-size="${f1}" fill="${isA ? U9A : '#ece3d3'}">${dzEsc(t1)}</text>`
+        + (t2 ? `<text x="${x0 + w1 + 12}" y="${ly + (HZ ? 21.5 : 16.5)}" font-size="${f2}" fill="#c9bba6">${dzEsc(t2)}</text>` : '') + '</g>'; } }
+  /* 지금 자리: 주인공 얼굴 */
+  { const u = dzHeroPic(P.cls), hx = cur ? X(cur) - R(cur) - 18 : HZ ? 46 : 38, hy = cur ? Y(cur) - 4 : HZ ? H / 2 - 20 : H - 92; if (!cur) h += `<ellipse cx="${HZ ? 46 : 38}" cy="${HZ ? H / 2 + 8 : H - 64}" rx="34" ry="9" fill="#fff" opacity=".8" filter="url(#dzBl)"/>`;
+    h += `<g pointer-events="none">${cur || !HZ ? `<path d="M${hx + 18} ${hy - 7}L${hx + 30} ${hy}L${hx + 18} ${hy + 7}z" fill="${U9A}"/>` : `<path d="M${hx - 7} ${hy + 18}L${hx} ${hy + 30}L${hx + 7} ${hy + 18}z" fill="${U9A}"/>`}<circle cx="${hx}" cy="${hy}" r="22" fill="#211d1a" stroke="${U9A}" stroke-width="3"/>${u ? `<clipPath id="dzch"><circle cx="${hx}" cy="${hy}" r="20"/></clipPath><image href="${u}" x="${hx - 20}" y="${hy - 20}" width="40" height="40" clip-path="url(#dzch)"/>` : ''}`
+      + `<rect x="${hx - dzW(DZL.here, 12) / 2 - 8}" y="${hy + 26}" width="${dzW(DZL.here, 12) + 16}" height="20" rx="4" fill="${U9A}"/><text x="${hx}" y="${hy + 40.5}" text-anchor="middle" font-size="12" fill="#231707">${dzEsc(DZL.here)}</text></g>`; }
+  return `<svg class="dzmap" viewBox="0 0 ${W} ${H}" role="img" style="font-family:SkyJua,system-ui,sans-serif">${h}${lab}</svg>`; }
+/* ---- 오른쪽 판 ---- */
+const DZRT = () => (typeof U9TN !== 'undefined' ? U9TN : ['흔함', '드묾', '귀함']);
+function dzTier(n, c) { return `<i class="dztr" style="--q:${c}">${dzEsc(n)}</i>`; }
+function dzSide() { const S = RN.S, P = G.P, N = rnNodes(), mr = Math.max(4, ...N.map(n => n.r)), cur = S.at >= 0 ? N[S.at] : null, left = mr - (cur ? cur.r : -1), B = typeof RN3B !== 'undefined' && RN3B[S.f];
+  const hp = clamp(P.hp / P.mhp, 0, 1); let h = `<div class="dzs">`;
+  h += `<div class="dzst"><div class="dzhp"><div class="dzlb"><span>${dzEsc(RNL.hp)}</span><b>${Math.ceil(P.hp)} / ${P.mhp}</b></div><div class="dzbar"><u style="width:${(hp * 100).toFixed(1)}%"></u></div></div>`
+    + `<div class="dzv"><span>${dzEsc(RNL.gold)}</span><b class="dzg">${S.gold}</b></div><div class="dzv"><span>${dzEsc(RNL.score)}</span><b>${S.score.toLocaleString()}</b></div></div>`;
+  if (B) { const u = dzBossPic(B.spr), nm = (typeof RN3BN !== 'undefined' && RN3BN[B.spr]) || B.name || RNL.boss; h += `<div class="dzbs">${u ? `<img alt="" src="${u}">` : '<span></span>'}<div><small>${dzEsc(DZL.next)} · ${dzEsc(rnFloorT(S.f + 1))}</small><b>${dzEsc(nm)}</b><p>${dzEsc(B.sub || '')}</p></div><em>${dzEsc(`${left}칸`)}</em></div>`; }
+  if (typeof rn3GS === 'function' && typeof RN3GSL !== 'undefined') { const G0 = rn3GS() || {}; h += `<section><h4>${dzEsc(DZL.gear)}</h4><div class="dzgear">` + RN3GSL.map(s => { const it = G0[s]; if (!it) return `<div class="dzgs off"><i class="dzgi">${rn3SlotSvg(s)}</i><div><small>${dzEsc(RN3GS[s])}</small><b>${dzEsc(DZL.empty)}</b></div></div>`;
+      const R = RN3GR[it.set ? 4 : it.r]; return `<div class="dzgs" style="--q:${R.c}"><i class="dzgi">${rn3SlotSvg(s)}</i><div><small>${dzEsc(RN3GS[s])} ${dzTier(R.n, R.c)}</small><b>${dzEsc(rn3ItemName(it))}</b></div></div>`; }).join('') + `</div>`;
+    const F = rn3GearFx(); const sets = Object.keys(F.setN || {}); if (sets.length) h += sets.map(id => { const z = RN3GSI[id], n = F.setN[id]; return `<div class="dzset"><b>${dzEsc(z.n)}</b><i>${z.s.map((q, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i><span class="${n >= 2 ? 'on' : ''}">${dzEsc(z.b2)}</span></div>`; }).join(''); h += `</section>`; }
+  const sk = P.slots.filter(id => id && id !== 'ult'); h += `<section><h4>${dzEsc(RNL.skills)}</h4><div class="dzsk">` + sk.map(id => { const s = skFind(P, id); let src = ''; try { const c = s && u9SkIcon(s, s.dual || P.cls, U9DSK); src = c ? c.u9url || (c.u9url = c.toDataURL()) : ''; } catch (e) {}
+    return `<div>${src ? `<img alt="" src="${src}">` : '<span></span>'}<b>${dzEsc(skName(id))}</b><small>Lv ${P.sk[id] || 1} · ${dzEsc(WVN[WVT[id]] || '')}</small></div>`; }).join('') + `</div></section>`;
+  h += `<section><h4>${dzEsc(RNL.relics)}</h4>` + (S.rel.length ? `<div class="dzrl">` + S.rel.map(id => { const R = typeof u9RelOf === 'function' ? u9RelOf(id) : { t: 0, p: '' }, c = ['#d8cdbb', '#6ab4ff', '#c27aff'][R.t] || '#d8cdbb';
+    return `<div style="--q:${c}"><i class="dzri">${u9Svg(R.p)}</i><div><b>${dzEsc(RNRI[id].n)} ${dzTier(DZRT()[R.t] || '', c)}</b><p>${dzEsc(RNRI[id].d)}</p></div></div>`; }).join('') + `</div>` : `<div class="dznone">${dzEsc(RNL.none)}</div>`) + `</section>`;
+  return h + `</div>`; }
+function dzLeg() { return `<div class="dzleg">` + ['fight', 'elite', 'well', 'shop', 'event'].map(t => `<span><svg viewBox="-16 -34 32 38">${dzProp(t, 0, 0, .95)}</svg>${dzEsc(RNT[t])}</span>`).join('') + `</div>`; }
+/* 풀이(마우스 올림·손가락 누름) */
+function dzTipBind() { const wrap = panel.querySelector('.dzwrap'), tip = wrap && wrap.querySelector('.dztip'); if (!wrap || !tip) return; const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(n => n.id)), done = new Set(S.path[S.f]);
+  const show = (el, ev) => { const n = N[+el.dataset.tip]; if (!n) return; const st = S.at === n.id ? DZL.here : av.has(n.id) ? DZL.can : done.has(n.id) ? DZL.past : DZL.far, B = n.t === 'boss' && typeof RN3B !== 'undefined' && RN3B[S.f];
+    tip.innerHTML = `<b style="color:${DZTC[n.t]}">${dzEsc(B ? (RN3BN[B.spr] || B.name || RNT.boss) : RNT[n.t])}</b><span>${dzEsc(B ? B.sub : DZT2[n.t])}</span><em class="${av.has(n.id) ? 'on' : ''}">${dzEsc(st)}</em>`;
+    const r0 = wrap.getBoundingClientRect(), r1 = el.getBoundingClientRect(), z = wrap.offsetWidth ? r0.width / wrap.offsetWidth : 1; tip.hidden = false;
+    let lx = (r1.left + r1.width / 2 - r0.left) / z, ty = (r1.top - r0.top) / z - tip.offsetHeight + 18; lx = clamp(lx, tip.offsetWidth / 2 + 4, wrap.offsetWidth - tip.offsetWidth / 2 - 4); if (ty < 4) ty = (r1.bottom - r0.top) / z - 10; tip.style.left = lx + 'px'; tip.style.top = ty + 'px'; };
+  wrap.querySelectorAll('.dzn').forEach(el => { el.addEventListener('mouseenter', e => show(el, e)); el.addEventListener('mouseleave', () => { tip.hidden = true; }); if (!el.classList.contains('av')) el.addEventListener('click', e => { show(el, e); }); }); }
+const DZCSS = (() => { const A = 'html:not(.u9off) .sk-ov .sk-pn .rn', C = U9C, Q = U9A;
+  return [`${A}.dzr .dzgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr);gap:16px;align-items:start;margin-top:8px}`,
+    `${A}.dzr .dzwrap{position:relative;border:1px solid ${C.ln2};border-radius:8px;overflow:hidden;background:#a9d2ef;line-height:0}${A}.dzr svg.dzmap{width:100%;height:auto;max-height:calc(100vh - 210px);display:block;margin:0 auto;border:0!important;background:none!important}`,
+    `${A}.dzr .dzn.av{cursor:pointer}${A}.dzr .dzn.av:hover .dzglow{opacity:.8}${A}.dzr .dzglow{animation:dzpu 1.5s ease-in-out infinite}@keyframes dzpu{50%{opacity:.18}}${A}.dzr .dzflow{animation:dzfl 1.1s linear infinite}@keyframes dzfl{to{stroke-dashoffset:-32}}`,
+    `${A}.dzr .dztip{position:absolute;z-index:3;transform:translateX(-50%);min-width:150px;max-width:240px;background:${C.bg};border:1px solid ${C.ln2};border-radius:6px;padding:8px 10px;line-height:1.35;pointer-events:none;box-shadow:0 6px 16px rgba(0,0,0,.35)}${A}.dzr .dztip b{display:block;font-size:15px}${A}.dzr .dztip span{display:block;font-size:12.5px;color:${C.tx};margin:2px 0 4px}${A}.dzr .dztip em{font-style:normal;font-size:11.5px;color:${C.dim}}${A}.dzr .dztip em.on{color:${Q}}`,
+    `${A}.dzr .dzleg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;color:${C.dim};font-size:12.5px}${A}.dzr .dzleg span{display:inline-flex;align-items:center;gap:3px}${A}.dzr .dzleg svg{width:22px;height:26px}`,
+    `${A}.dzr .dzs{font-size:13px;color:${C.tx}}${A}.dzr .dzs h4{color:${Q};font-size:13px;margin:12px 0 6px;font-weight:400}`,
+    `${A}.dzr .dzst{display:grid;grid-template-columns:1fr auto auto;gap:8px}${A}.dzr .dzst>div{background:${C.bg2};border:1px solid ${C.ln};border-radius:6px;padding:7px 10px}${A}.dzr .dzst span{color:${C.dim};font-size:11.5px;display:block}${A}.dzr .dzst b{font-size:16px;font-weight:400}${A}.dzr .dzlb{display:flex;justify-content:space-between;align-items:baseline}${A}.dzr .dzlb span{display:inline}${A}.dzr .dzbar{height:8px;border-radius:4px;background:#1a1613;border:1px solid ${C.ln};margin-top:5px;overflow:hidden}${A}.dzr .dzbar u{display:block;height:100%;background:#d9534a}${A}.dzr .dzg{color:#ffd27a}`,
+    `${A}.dzr .dzbs{display:flex;align-items:center;gap:10px;margin-top:8px;background:${C.bg2};border:1px solid ${C.ln};border-left:3px solid #ff5a48;border-radius:6px;padding:7px 10px}${A}.dzr .dzbs img,${A}.dzr .dzbs>span{width:48px;height:48px;border-radius:50%;border:2px solid #ff5a48;background:${C.bg};flex:none;object-fit:cover}${A}.dzr .dzbs div{flex:1;min-width:0}${A}.dzr .dzbs small{color:${C.dim};font-size:11.5px;display:block}${A}.dzr .dzbs b{font-size:15px;font-weight:400;display:block}${A}.dzr .dzbs p{margin:0;color:${C.dim};font-size:12px}${A}.dzr .dzbs em{font-style:normal;color:${Q};font-size:14px;white-space:nowrap}`,
+    `${A}.dzr .dzgear{display:grid;grid-template-columns:1fr 1fr;gap:6px}${A}.dzr .dzgs{display:flex;gap:8px;align-items:center;background:${C.bg2};border:1px solid ${C.ln};border-left:3px solid var(--q,${C.ln2});border-radius:6px;padding:6px 8px;min-width:0}${A}.dzr .dzgs.off{opacity:.55;border-left-color:${C.ln}}${A}.dzr .dzgs>div{min-width:0}${A}.dzr .dzgs small{display:block;color:${C.dim};font-size:11px}${A}.dzr .dzgs b{display:block;font-weight:400;color:var(--q,${C.tx});white-space:nowrap;overflow:hidden;text-overflow:ellipsis}`,
+    `${A}.dzr .dzgi{flex:none;width:30px;height:30px;border-radius:6px;border:1px solid var(--q,${C.ln2});display:grid;place-items:center;color:var(--q,${C.dim});background:${C.bg}}${A}.dzr .dzgi svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}`,
+    `${A} .dztr{font-style:normal;display:inline-block;font-size:10.5px;line-height:1;padding:2px 5px 3px;border-radius:3px;border:1px solid var(--q);color:var(--q);background:rgba(0,0,0,.18);vertical-align:1px;margin-left:4px;white-space:nowrap;font-weight:400}`,
+    `${A}.dzr .dzset{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12px}${A}.dzr .dzset b{color:#5ee07a;font-weight:400}${A}.dzr .dzset i u{display:inline-block;width:8px;height:8px;border-radius:2px;border:1px solid #5ee07a;margin-right:3px}${A}.dzr .dzset i u.on{background:#5ee07a}${A}.dzr .dzset span{color:${C.dim}}${A}.dzr .dzset span.on{color:#9fe8a0}`,
+    `${A}.dzr .dzsk{display:grid;grid-template-columns:1fr 1fr;gap:6px}${A}.dzr .dzsk>div{display:grid;grid-template-columns:30px 1fr;column-gap:8px;align-items:center;background:${C.bg2};border:1px solid ${C.ln};border-radius:6px;padding:5px 8px}${A}.dzr .dzsk img,${A}.dzr .dzsk span{grid-row:span 2;width:30px;height:30px;border-radius:5px}${A}.dzr .dzsk b{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}${A}.dzr .dzsk small{color:${C.dim};font-size:11px}`,
+    `${A}.dzr .dzrl>div{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid ${C.ln}}${A}.dzr .dzri{flex:none;width:28px;height:28px;border-radius:6px;border:1px solid var(--q);color:var(--q);display:grid;place-items:center;background:${C.bg}}${A}.dzr .dzri svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}${A}.dzr .dzrl b{font-weight:400}${A}.dzr .dzrl p{margin:1px 0 0;color:${C.dim};font-size:12px}${A}.dzr .dznone{color:${C.dim}}`,
+    `@media (min-width:1500px) and (min-height:860px){${A}.dzr svg.dzmap{max-height:calc((100vh - 230px)/1.3)}}`,
+    `@media (max-height:520px){${A}.dzr .dzgrid{grid-template-columns:1fr;gap:10px;margin-top:4px}${A}.dzr svg.dzmap{max-height:calc(100vh - 74px)}${A}.dzr .dzs{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}${A}.dzr .dzs>section{min-width:0}${A}.dzr .dzgear,${A}.dzr .dzsk{grid-template-columns:1fr}${A}.dzr .dzst,${A}.dzr .dzbs{grid-column:1/-1}${A}.dzr .dzleg{display:none}${A}.dzr .dzs{font-size:12px}${A}.dzr .dzs h4{margin:7px 0 4px;font-size:12px}${A}.dzr .dzst b{font-size:14px}${A}.dzr .dzst>div{padding:4px 8px}${A}.dzr .dzbs{padding:4px 8px;margin-top:6px}${A}.dzr .dzbs img,${A}.dzr .dzbs>span{width:34px;height:34px}${A}.dzr .dzbs p{display:none}${A}.dzr .dzgs{padding:4px 6px}${A}.dzr .dzgi{width:24px;height:24px}${A}.dzr .dzrl p{display:none}${A}.dzr .dzrl>div{padding:3px 0}${A}.dzr .dzsk>div{padding:3px 6px}}`].join('\n'); })();
+function dzCss() { let st = document.getElementById('sk-dz-css'); if (!st) { st = document.createElement('style'); st.id = 'sk-dz-css'; st.textContent = DZCSS; } if (document.head.lastElementChild !== st) document.head.appendChild(st); }
+{ const f = rnRender; rnRender = function () { const U = RN.ui, S = RN.S; if (DZ.off || (typeof UI9 !== 'undefined' && UI9.off) || !U || U.k !== 'map' || !S || !G) return f.apply(this, arguments);
+  try { f.apply(this, arguments); } catch (e) {} /* 원래 그리기(뒤처리·css)는 그대로 돌리고 */
+  panel.innerHTML = `<div class="rn dzr"><div class="rn-hd"><h2>${dzEsc(RNL.mode)} · ${dzEsc(rnFloorT(S.f + 1))} / 3</h2><span class="rn-sub">${dzEsc(RNL.choose)}</span></div><div class="dzgrid"><div><div class="dzwrap">${dzMapSvg()}<div class="dztip" hidden></div></div>${dzLeg()}</div>${dzSide()}</div></div>`;
+  dzCss(); dzTipBind(); if (Object.values(DZ.pic).some(o => !o.ok) && !DZ.rt) DZ.rt = setTimeout(() => { DZ.rt = 0; if (RN.ui && RN.ui.k === 'map' && PANEL === 'run') rnRender(); }, 700); }; }
 
 
 /* =================== 그리기 =================== */
