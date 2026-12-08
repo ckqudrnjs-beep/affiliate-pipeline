@@ -39,6 +39,7 @@ BK 12/7 17:26: "8점까지 빠르게, 에이전트 팀이 알아서 효율적으
 - `__sky` 도구: `G()`, `god(on)`, `tp(x,y)`, `chap(n)`, `panel(k)`, `close()`, `step(n)`, `cast(i)`, `spawn(t,x,y,lv)`, `hit(m,d,c,o)`, `build(lv,en)`(점수 다 쓰고 장비 입힘), `mobdef()`, `drop`, `skList(P)`.
 - 사진 시험 예: `/tmp/claude-0/skyshot/r15.js`(다 키운 캐릭터 12장), `fork2.js`, `spirit.js`, `wvlook.js`, `tossr16.js`. 복사해서 포트·출력 경로만 바꿔 쓴다.
 - 마을에서는 근접 적이 안 때린다 → 시험은 적 무리가 많은 섬으로 순간이동(가장 붐비는 적 옆).
+- 3D 모델 검토(블렌더 대신, 12/8): `cd playground/src3d && node review/review.mjs shot|sheet|info <모델 폴더·glb>` → 게임 카메라·조명·화면 크기 그림, 나란히·전후 비교, 면·그림 크기·동작 목록. BK는 `serve` 후 브라우저. 자세히 `playground/src3d/review/README.md`. 새 모델은 넣기 전에 여기서 먼저 본다.
 - 파이썬 시험: `PYTHONPATH=src /tmp/bare/bin/python -m unittest discover -s tests` → OK.
 - 실패한 시험만 다시 돌린다. 같은 명령을 5번째 돌리게 되면 멈추고 리드에게 보고.
 
