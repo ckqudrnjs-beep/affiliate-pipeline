@@ -56,7 +56,7 @@ export const MOBS = {
   fluffking: { meshy: 1, mstyle: 'hop', model: 'fluff', crown: 1, col: 0x4e4460, tip: 0x2e2638, feet: 0x1e1820, eye: 0xff3a2a, scale: 2.4, cell: [240, 260, 120, 236] },
   seed: { model: 'seed', cell: [96, 104, 48, 92] },
   bird: { model: 'bird', cell: [104, 132, 52, 120] },
-  keeper: { model: 'seed', keeper: 1, scale: 1.9, cell: [196, 212, 98, 192] },
+  keeper: { meshy: 1, mstyle: 'hop', model: 'marshkeeper', mdir: 'marshkeeper', mfitH: .85, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(갈대 씨앗 껍질을 멘 두꺼비), 예전 씨앗 껍질 짐승 대신 */
   // 1장 뒷부분(갈대 늪·둥지섬)
   shellsnail: { meshy: 1, mstyle: 'sway', model: 'shellsnail', scale: 1.35, cell: [150, 120, 75, 104] },
   mudfluff: { model: 'fluff', col: 0x6a5034, tip: 0x3e2c1c, feet: 0x2a1e14, eye: 0xffa02a, scale: 1.15, cell: [110, 110, 55, 96] },
@@ -64,11 +64,11 @@ export const MOBS = {
   heronling: { model: 'bird', col: 0x5a6a7a, eye: 0xff5a3a, cell: [104, 132, 52, 120] },
   heron: { meshy: 1, mstyle: 'hop', model: 'heron', scale: 1.9, cell: [260, 300, 130, 282] },
   // 2장 녹슨 풍차 군도
-  rustfluff: { model: 'fluff', col: 0x8a4e2a, tip: 0x5a2e18, feet: 0x2a1a12, eye: 0xffd02a, scale: 1.1, cell: [106, 106, 53, 92] },
+  rustfluff: { meshy: 1, mstyle: 'hop', model: 'rustfluff', mfitH: 1, scale: 1.1, cell: [106, 106, 53, 92] }, /* 12/8 메시 Agent 새 모양(녹빛 털·바람개비·톱니), 예전 가시 공 색바꿈 대신 */
   boltpod: { model: 'seed', col: 0x4a4a52, cell: [96, 104, 48, 92] },
   rustcrow: { model: 'bird', col: 0x5a3a2a, eye: 0xff8a2a, cell: [104, 132, 52, 120] },
   scarecrow: { model: 'scarecrow', scale: 1.25, cell: [156, 156, 78, 138] },
-  cogkeeper: { model: 'seed', keeper: 1, col: 0x5a4e48, scale: 1.9, cell: [196, 212, 98, 192] },
+  cogkeeper: { meshy: 1, mstyle: 'hop', model: 'cogkeeper', mfitH: .72, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(녹슨 쇠 등딱지·톱니 딱정벌레), 예전 씨앗 껍질 색바꿈 대신 */
   creaker: { meshy: 1, mrig: 1, model: 'creaker', scale: 2.3, cell: [270, 300, 135, 270] },
   // 3장 닻 내린 항구
   saltfluff: { meshy: 1, mstyle: 'hop', model: 'saltfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(소금 털·소라 껍데기·게 다리), 예전 가시 공 색바꿈 대신 */
@@ -76,35 +76,35 @@ export const MOBS = {
   gull: { model: 'bird', col: 0xd8dce4, eye: 0xff4a2a, cell: [104, 132, 52, 120] },
   crab: { model: 'crab', scale: 1.4, cell: [150, 120, 75, 104] },
   sailray: { meshy: 1, mstyle: 'float', mfly: .3, model: 'sailray', scale: 1.9, cell: [200, 170, 100, 150] },
-  barnkeeper: { model: 'seed', keeper: 1, col: 0x3a4a4e, scale: 1.9, cell: [196, 212, 98, 192] },
+  barnkeeper: { meshy: 1, mstyle: 'hop', model: 'barnkeeper', mfitH: .72, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(따개비 소라 껍데기 집게 게), 예전 씨앗 껍질 색바꿈 대신 */
   rustship: { meshy: 1, mstyle: 'float', mfly: .7, model: 'rustship', scale: 1.75, cell: [320, 400, 160, 372] },
   // 4장 거꾸로 숲
   mossfluff: { meshy: 1, mstyle: 'hop', model: 'mossfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(이끼 몸·버섯·덩굴 꼬리), 예전 가시 공 색바꿈 대신 */
   thornpod: { model: 'seed', col: 0x3e5a2a, cell: [96, 104, 48, 92] },
   mothbird: { model: 'bird', col: 0x6a5a7a, eye: 0xc8ff6a, cell: [104, 132, 52, 120] },
   rootling: { model: 'golem', col: 0x6a5038, col2: 0x4a3626, eye: 0x9aff5a, deco: 'moss', scale: 1.3, cell: [140, 150, 70, 136] },
-  rootkeeper: { model: 'seed', keeper: 1, col: 0x2e4a24, scale: 1.9, cell: [196, 212, 98, 192] },
+  rootkeeper: { meshy: 1, mstyle: 'hop', model: 'rootkeeper', mfitH: .72, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(이끼 그루터기·버섯·뿌리 다리), 예전 씨앗 껍질 색바꿈 대신 */
   oldtree: { meshy: 1, mstyle: 'sway', model: 'oldtree', scale: 2.2, cell: [300, 340, 150, 316] },
   // 5장 번개 둥지
   stormfluff: { meshy: 1, mstyle: 'hop', model: 'stormfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(먹구름 몸·노란 번개 볏), 예전 가시 공 색바꿈 대신 */
   sparkpod: { model: 'seed', col: 0x3a3a5a, cell: [96, 104, 48, 92] },
   stormbird: { model: 'bird', col: 0x2a3050, eye: 0xfff27a, cell: [104, 132, 52, 120] },
   stormling: { model: 'golem', col: 0x3a4060, col2: 0x262a40, eye: 0xfff27a, deco: 'crystal', dc: 0xfff27a, scale: 1.3, cell: [140, 160, 70, 146] },
-  stormkeeper: { model: 'seed', keeper: 1, col: 0x2a2e48, scale: 1.9, cell: [196, 212, 98, 192] },
+  stormkeeper: { meshy: 1, mstyle: 'hop', model: 'stormkeeper', mfitH: .66, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(먹구름 등딱지·번개 수정 거북), 예전 씨앗 껍질 색바꿈 대신 */
   whale: { meshy: 1, mstyle: 'float', mfly: .7, mglow: 0x2a3050, model: 'whale', scale: 1.9, cell: [340, 380, 170, 352] },
   // 6장 가라앉는 옛 도읍
   dustfluff: { meshy: 1, mstyle: 'hop', model: 'dustfluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(모래털 몸·바위 투구), 예전 가시 공 색바꿈 대신 */
   stonepod: { model: 'seed', col: 0x6a6458, cell: [96, 104, 48, 92] },
   ashbird: { model: 'bird', col: 0x4a4440, eye: 0xff8a3a, cell: [104, 132, 52, 120] },
   stoneguard: { model: 'golem', col: 0x8a8478, col2: 0x5a564e, eye: 0xff8a3a, deco: 'stone', scale: 1.35, cell: [146, 160, 73, 146] },
-  stonekeeper: { model: 'seed', keeper: 1, col: 0x5a564e, scale: 1.9, cell: [196, 212, 98, 192] },
+  stonekeeper: { meshy: 1, mstyle: 'hop', model: 'stonekeeper', mfitH: .66, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(폐허 벽돌 등딱지 짐승), 예전 씨앗 껍질 색바꿈 대신 */
   gatekeeper: { meshy: 1, mrig: 1, model: 'golem', col: 0x7a7468, col2: 0x4a463e, eye: 0xffb03a, deco: 'stone', scale: 3.1, cell: [300, 340, 150, 320] },
   // 7장 첫바람 언덕
   galefluff: { meshy: 1, mstyle: 'hop', model: 'galefluff', mfitH: 1, scale: 1.15, cell: [110, 110, 55, 96] }, /* 12/8 메시 Agent 새 모양(바람 귀·회오리 꼬리), 예전 가시 공 색바꿈 대신 */
   galepod: { model: 'seed', col: 0x5a6a8a, cell: [96, 104, 48, 92] },
   galebird: { model: 'bird', col: 0x8aa8d8, eye: 0x5ab8ff, cell: [104, 132, 52, 120] },
   galeling: { model: 'golem', col: 0x9ab0d0, col2: 0x6a80a8, eye: 0xdff4ff, deco: 'crystal', dc: 0xdff4ff, scale: 1.3, cell: [140, 160, 70, 146] },
-  galekeeper: { model: 'seed', keeper: 1, col: 0x4a5a7a, scale: 1.9, cell: [196, 212, 98, 192] },
+  galekeeper: { meshy: 1, mstyle: 'hop', model: 'galekeeper', mfitH: .9, scale: 1.9, cell: [196, 212, 98, 192] }, /* 12/8 메시 Agent 새 모양(구름 깃 부엉이 짐승), 예전 씨앗 껍질 색바꿈 대신 */
   windlord: { meshy: 1, mrig: 1, model: 'windlord', scale: 2.4, cell: [260, 360, 130, 330], mfitH: .87, mmat: { sat: 1.35, dark: .8, gam: 1.15, rimK: .1, side: 2, oln: .006 }, mmove: 'walk', matkF: [['cast', .28], ['cast', .37], ['atk', .45]], mhurtF: ['hurt', .38], mdieF: [['die', .5], ['die', .9]] }, /* 12/8 새 하늬(넓은 소매·새 동작 7개): 키로만 맞춤(옷자락 조금 잘림 허용)·빛깔 진하게·법선 테(oln)·걷기 동작·칸마다 동작 시각(matkF·mhurtF·mdieF). 시각 고르기: msamp: ['atk', 0, 1]을 잠깐 넣으면 12칸이 그 동작 12순간 */
 };
 // 소품: KayKit Medieval Hexagon (CC0). s = 크기 배율, foot = 바닥 차지 반경(칸)

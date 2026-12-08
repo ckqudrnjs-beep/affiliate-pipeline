@@ -533,7 +533,7 @@ function mobAcc(k, src, bb) { const e = ACC_OF.find(q => q[0].test(k)); if (!e) 
 /* 12/8 새 하늬 동작 파일은 mixamorig: 뼈 이름(Spine·Spine1·Spine2 순서가 리그와 거꾸로) → 리그 이름으로 바꿔 붙임 */
 const MIXB = { Spine: 'Spine02', Spine1: 'Spine01', Spine2: 'Spine', Neck: 'neck', HeadTop_End: 'head_end' };
 async function meshyMob(k, M) {
-  const dir = 'models/meshy/' + (M.mk || k) + '/', [CWp, CHp, AX, AY] = M.cell, rig = !!M.mrig;
+  const dir = 'models/meshy/' + (M.mk || M.mdir || k) + '/', [CWp, CHp, AX, AY] = M.cell, rig = !!M.mrig;
   const gl = await load(dir + (rig ? 'rig.glb' : 'model.glb')), src = rig ? skClone(gl.scene) : gl.scene.clone(true);
   const ms = []; src.traverse(m => { if (m.isMesh && !m.userData.ol) ms.push(m); }); const tint = M.mk && M.col != null ? '#' + new THREE.Color(M.col).getHexString() : null;
   /* M.mmat: 모델 하나만 빛깔 고치기(sat 채도·dark 어둡게·gam 감마·rimK 테두리빛·side 2=양면) — 12/8 새 하늬가 하얗게 바램 */
