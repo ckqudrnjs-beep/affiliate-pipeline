@@ -64,7 +64,7 @@ export const MOBS = {
   heronling: { model: 'bird', col: 0x5a6a7a, eye: 0xff5a3a, cell: [104, 132, 52, 120] },
   heron: { meshy: 1, mstyle: 'hop', model: 'heron', scale: 1.9, cell: [260, 300, 130, 282] },
   // 2장 녹슨 풍차 군도
-  rustfluff: { model: 'fluff', col: 0x8a4e2a, tip: 0x5a2e18, feet: 0x2a1a12, eye: 0xffd02a, scale: 1.1, cell: [106, 106, 53, 92] },
+  rustfluff: { meshy: 1, mstyle: 'hop', model: 'rustfluff', mfitH: 1, scale: 1.1, cell: [106, 106, 53, 92] }, /* 12/8 메시 Agent 새 모양(녹빛 털·바람개비·톱니), 예전 가시 공 색바꿈 대신 */
   boltpod: { model: 'seed', col: 0x4a4a52, cell: [96, 104, 48, 92] },
   rustcrow: { model: 'bird', col: 0x5a3a2a, eye: 0xff8a2a, cell: [104, 132, 52, 120] },
   scarecrow: { model: 'scarecrow', scale: 1.25, cell: [156, 156, 78, 138] },
