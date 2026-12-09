@@ -1,0 +1,195 @@
+{
+ "warden": {
+  "views": {
+   "front": {
+    "hand": [
+     26,
+     229
+    ],
+    "hip": 0.82,
+    "legx": 0.45,
+    "cx": 0.45,
+    "aimoff": 35
+   },
+   "side": {
+    "hand": [
+     112,
+     249
+    ],
+    "hip": 0.84
+   },
+   "back": {
+    "hand": [
+     232,
+     239
+    ],
+    "hip": 0.84,
+    "legx": 0.55,
+    "cx": 0.55
+   }
+  },
+  "h": 96,
+  "grip": [
+   32,
+   237
+  ],
+  "idle_ang": {
+   "front": 6,
+   "side": 10,
+   "back": 6
+  }
+ },
+ "windcaller": {
+  "views": {
+   "front": {
+    "hand": [
+     29,
+     251
+    ],
+    "hip": 0.86,
+    "legx": 0.47,
+    "cx": 0.47,
+    "aimoff": 35
+   },
+   "side": {
+    "hand": [
+     122,
+     265
+    ],
+    "hip": 0.88
+   },
+   "back": {
+    "hand": [
+     211,
+     261
+    ],
+    "hip": 0.88,
+    "legx": 0.53,
+    "cx": 0.53
+   }
+  },
+  "h": 100,
+  "grip": [
+   60,
+   263
+  ],
+  "idle_ang": {
+   "front": 6,
+   "side": 10,
+   "back": 6
+  }
+ },
+ "drifter": {
+  "views": {
+   "front": {
+    "hand": [
+     29,
+     250
+    ],
+    "hip": 0.8,
+    "legx": 0.5,
+    "cx": 0.5,
+    "aimoff": 35
+   },
+   "side": {
+    "hand": [
+     109,
+     255
+    ],
+    "hip": 0.82
+   },
+   "back": {
+    "hand": [
+     198,
+     254
+    ],
+    "hip": 0.82
+   }
+  },
+  "h": 104,
+  "grip": [
+   56,
+   264
+  ],
+  "idle_ang": {
+   "front": 160,
+   "side": 110,
+   "back": 200
+  },
+  "atk": "swing"
+ },
+ "trapper": {
+  "views": {
+   "front": {
+    "hand": [
+     26,
+     248
+    ],
+    "hip": 0.84,
+    "aimoff": 25
+   },
+   "side": {
+    "hand": [
+     146,
+     251
+    ],
+    "hip": 0.86
+   },
+   "back": {
+    "hand": [
+     192,
+     252
+    ],
+    "hip": 0.86
+   }
+  },
+  "h": 103,
+  "grip": [
+   95,
+   266
+  ],
+  "idle_ang": {
+   "front": 150,
+   "side": 70,
+   "back": 210
+  },
+  "wscale": 0.72
+ },
+ "ringer": {
+  "views": {
+   "front": {
+    "hand": [
+     27,
+     211
+    ],
+    "hip": 0.88,
+    "aimoff": 35
+   },
+   "side": {
+    "hand": [
+     93,
+     211
+    ],
+    "hip": 0.88
+   },
+   "back": {
+    "hand": [
+     248,
+     241
+    ],
+    "hip": 0.88
+   }
+  },
+  "h": 96,
+  "grip": [
+   59,
+   289
+  ],
+  "idle_ang": {
+   "front": 6,
+   "side": 10,
+   "back": 6
+  },
+  "atk": "swing"
+ }
+}
