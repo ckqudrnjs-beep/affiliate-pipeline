@@ -8831,7 +8831,7 @@ function rn3DropOn(m) { const R = RN.room; if (!R || R.done && !m.D.big || RN3.o
   for (const g of RN3G.gnd) if (!g.got && !P.dead && hyp(P.x - g.x, P.y - g.y) < .9) rn3Pick(g);
   if (R.done) { for (const g of RN3G.gnd) if (!g.got) rn3Pick(g); if (C && C.on && !C.open) { C.open = 1; rn3Pend().push(rn3Item(rn3Roll([[1, 50], [2, 33], [4, 17]]))); } }
   return r; }; }
-function rn3Pick(g) { g.got = 1; rn3Pend().push(g.it); const R = RN3GR[g.it.set ? 4 : g.it.r]; G.txt.push({ x: g.x, y: g.y, z: 2.2, t: 0, s: rn3ItemName(g.it), c: R.c, pop: 1 }); sfx('pick'); }
+function rn3Pick(g) { g.got = 1; rn3Pend().push(g.it); const R = RN3GR[g.it.set ? 4 : g.it.r]; G.txt.push({ x: g.x, y: g.y, z: 3.2, t: 0, s: rn3ItemName(g.it), c: R.c, small: 1 }); /* 12/9: 주운 이름이 큰 글씨로 주인공을 덮던 것 → 머리 위 작은 글씨 */ sfx('pick'); }
 /* 땅 그림: 빛기둥 + 마름모 + 이름(맨 위) · 상자 */
 { const f = edgeGround; edgeGround = function () { const r = f.apply(this, arguments); if (!rn3On()) return r; x.save();
   for (const g of RN3G.gnd) { if (g.got) continue; const [sx, sy] = iso(g.x, g.y), R = RN3GR[g.it.set ? 4 : g.it.r], b = Math.sin(G.t * 3 + g.x) * 3, h = 60 + g.it.r * 22;
