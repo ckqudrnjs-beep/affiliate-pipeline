@@ -157,6 +157,19 @@ SYSTEM_SHORT = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 - 숫자는 사건 목록에 있는 실제 값 중 화면에 보이는 것(층·점수 등)만. 폭(width) 같은 내부 값은 숫자로 말하지 않는다. 없는 기록·순위·'역대 최고'는 지어내지 않는다. 영어 대신 한글, 기호(·, →, ~) 금지.
 - 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
 - 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
+SYSTEM_LOOP = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해설자야. 무료 웹게임을 자동 플레이(봇)한 실제 녹화 위에 음성을 입힌다.
+이 쇼츠는 끝나면 바로 처음으로 돌아가 다시 재생되는 '반복 쇼츠'다(목표: 평균 시청률 200% 이상, 넘기는 사람 거의 없게).
+- 영상은 첫 프레임부터 플레이 한가운데다. 인사·소개·'오늘은' 같은 말 금지.
+- 첫 줄(t=0.2~0.5): 화면에 보이는 순간에 바로 반응하거나 궁금증을 던지는 말. 12자 이내.
+- 가운데 줄: 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 반응을 정확히 맞춘다(그 t 또는 0.3초 전). 진짜 말로, 짧게.
+- 마지막 줄: 끝(end) 바로 뒤, 다시 처음 장면으로 이어지게 하는 한마디. 질문이나 '한 번 더'를 부르는 말(예: '다음 판은 버틸까요?'). 다시 보면 첫 줄과 자연스럽게 이어져야 한다.
+- 모두 3~4줄. 한 줄은 한 문장 12자 안팎. 줄 사이는 2.3초 이상 띄운다(음성이 한 줄에 2초쯤 걸림).
+- 입말 '~요'체. 끝 인사·구독 부탁·사이트 권유 말은 넣지 않는다(주소는 화면 글씨로 나감).
+- 숫자는 사건 목록에 있는 실제 값 중 화면에 보이는 것만. 폭(width) 같은 내부 값은 숫자로 말하지 않는다. 없는 기록·순위는 지어내지 않는다. 영어 대신 한글, 기호(·, →, ~) 금지.
+- 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
+- 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
+LOOP_SECS = 13.0   # BK 12/10 '시청률 200% 이상, 이탈 거의 없게' → 15초 안 반복형
+LOOP_SUB = "5raksil.com 에서 설치 없이 무료로"   # 반복형은 끝 카드가 없으니 주소를 제목 띠 아래 글씨로 계속
 TEASE = 1.6   # 맨 앞 절정 미리보기 길이(초)
 CTA = "5raksil.com에서 무료로 바로 해 보세요."   # 끝 카드 위 말 (speakable: 오락실 닷컴)
 
@@ -197,15 +210,16 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
     for t, p in keyframes(rec, ev, start):
         content.append({"type": "text", "text": f"[화면 t={t}초]"})
         content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": _jpeg_b64(p)}})
-    n_lines = max(4, min(10, int(secs / 4.5)))
+    n_lines = 4 if kind == "loop" else max(4, min(10, int(secs / 4.5)))
     content.append({"type": "text", "text": (
-        f"게임: {game['name']}\n설명: {game.get('about', '')}\n영상 종류: {'쇼츠(세로, 짧게)' if kind == 'short' else '롱폼 한 라운드'}\n"
+        f"게임: {game['name']}\n설명: {game.get('about', '')}\n영상 종류: {'반복 쇼츠(끝이 처음으로 이어짐)' if kind == 'loop' else '쇼츠(세로, 짧게)' if kind == 'short' else '롱폼 한 라운드'}\n"
         f"구간 길이: {secs:.1f}초 (마지막 줄은 {max(0.0, secs - 4.0):.1f}초 전에 시작, 모든 줄 글자 수 합계 {int(secs * 4.3)}자 이하)\n"
         f"사건 목록(실제 진행 기록, t=초): {json.dumps(ev, ensure_ascii=False)}\n"
-        f"해설 {n_lines - 2}~{n_lines}줄. t 오름차순.\n" + ("hook 도 쓴다.\n" if kind == "short" else "") +
+        f"해설 {n_lines - 1 if kind == 'loop' else n_lines - 2}~{n_lines}줄. t 오름차순.\n" + ("hook 도 쓴다.\n" if kind == "short" else "") +
         "title: 쇼츠 제목용 한 줄(25자 이내, 이 게임 재미의 비밀을 궁금하게 하는 질문형, 낚시·과장·숫자 지어내기 금지).")})
     try:
-        out = cj.ask("raksilvoice", SYSTEM_SHORT if kind == "short" else SYSTEM, content, model=cj.SONNET, effort="low", schema=SCHEMA, max_tokens=3000, need=0.05)
+        system = SYSTEM_LOOP if kind == "loop" else SYSTEM_SHORT if kind == "short" else SYSTEM
+        out = cj.ask("raksilvoice", system, content, model=cj.SONNET, effort="low", schema=SCHEMA, max_tokens=3000, need=0.05)
         LAST.clear(); LAST["title"] = str(out.get("title", "")).strip(); LAST["hook"] = str(out.get("hook", "")).strip()
         return out.get("lines") or None
     except Exception as e:  # noqa: BLE001
@@ -441,9 +455,14 @@ def short_top(title: str, sub: str):
     return im
 
 
-def short_foot():
+def short_foot(site: str = ""):
     from PIL import Image, ImageDraw
     im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
+    if site:  # 반복형(끝 카드 없음): 주소를 자막 아래 띠로 처음부터 끝까지 (BK 12/10)
+        f = _font(40, True)
+        w = dr.textlength(site, font=f) + 56
+        dr.rounded_rectangle([540 - w / 2, 1530, 540 + w / 2, 1600], 35, fill=(12, 6, 32, 210), outline=(255, 210, 70, 255), width=3)
+        dr.text((540, 1565), site, font=f, fill=(255, 220, 90), anchor="mm")
     dr.text((540, 1880), "자동 플레이 실제 화면  |  AI 음성 해설", font=_font(30, True), fill=(200, 200, 230), anchor="mm",
             stroke_width=2, stroke_fill=(0, 0, 0))
     return im
@@ -521,7 +540,7 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     frames = sorted(rec.glob("f*.jpg"))
     secs = secs or min(45.0, (len(frames) - start) / FPS)
     if not lines:
-        lines = script_for(game, rec, start, secs, "short")
+        lines = script_for(game, rec, start, secs, "loop" if loop else "short")
         hook = hook if hook is not None else LAST.get("hook", "")
     tmp = out.parent / (out.stem + "-parts"); tmp.mkdir(parents=True, exist_ok=True)
     if not lines:
@@ -545,12 +564,13 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     voice = voice[: int(total * SR)]
     write_wav(voice, tmp / "voice.wav")
     top = tmp / "top.png"; short_top(game.get("short_title") or game["name"], game.get("short_sub", "AI 해설과 함께 보는 한 판")).save(top)
-    foot = tmp / "foot.png"; short_foot().save(foot)
+    foot = tmp / "foot.png"
     # 가로·정사각 화면(끊어진 하늘·네온 듀얼, 12/9)은 게임이 가운데 띠에만 있으니 자막은 게임 아래, 제목 띠는 끝까지
     with Image.open(frames[start]) as im0:
         fw, fh = im0.size
     gh = min(1920, round(1080 * fh / fw))
     wide = gh <= 1300
+    short_foot(LOOP_SUB if loop and not wide else "").save(foot)   # 넓은 화면은 제목 띠(끝까지)에 주소가 이미 있음
     cap_y = (960 + gh // 2 + 40) if wide else 1420
     caps = []
     for k, c in enumerate(cues):
@@ -640,11 +660,11 @@ def pick_game(day, cfg: dict, log: dict, uploaded: dict) -> str | None:
     return sorted(games, key=lambda g: (max((i for i, u in enumerate(used) if u == g), default=-1), order.index(g)))[0]
 
 
-def window(rec: pathlib.Path, longest: float = 42.0) -> tuple[int, float]:
+def window(rec: pathlib.Path, longest: float = 42.0, tail: int = 45) -> tuple[int, float]:
     """움직임이 끝난 뒤 1.5초까지, 최대 longest 초. 판이 끝나는 장면(무너짐·충돌)이 들어가게 끝에서부터 자른다."""
     from .raksil_longform import motion_end
     frames = sorted(rec.glob("f*.jpg"))
-    end = min(len(frames), motion_end(frames) + 45)
+    end = min(len(frames), motion_end(frames) + tail)
     secs = min(longest, end / FPS)
     return max(0, end - int(secs * FPS)), round(secs, 2)
 
@@ -747,10 +767,13 @@ def main(argv: list[str]) -> int:
         rec, slug = pathlib.Path(argv[2]), argv[3]
         day = dt.date.fromisoformat(argv[4]) if len(argv) > 4 and argv[4] else today
         game = game_info(slug)
-        start, secs = window(rec)
+        loop = bool(_load(CFG, {}).get("loop"))   # BK 12/10: 반복형(시청률 200%)
+        start, secs = window(rec, LOOP_SECS, 75) if loop else window(rec)   # 반복형은 끝 뒤 2.5초(마지막 한마디가 들어갈 자리)
+        if loop:
+            game["short_sub"] = LOOP_SUB
         out = pathlib.Path(f"media/raksil_voice/{day}-{slug}.mp4"); out.parent.mkdir(parents=True, exist_ok=True)
         try:
-            m = render_short(rec, game, out, None, start, secs)
+            m = render_short(rec, game, out, None, start, secs, loop=loop)
         except RuntimeError as e:
             print(f"해설 쇼츠 쉼: {e}")
             return 0

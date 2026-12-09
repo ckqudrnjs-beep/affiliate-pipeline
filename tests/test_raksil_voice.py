@@ -112,3 +112,18 @@ class Games(unittest.TestCase):
         mon = dt.date(2026, 12, 14)
         self.assertEqual(v.pick_game(mon, cfg, {}, {}), "tower")
         self.assertEqual(v.pick_game(mon, cfg, {"2026-12-09": {"slug": "tower"}}, {}), "dodge")
+
+
+class Loop(unittest.TestCase):
+    """BK 12/10 '시청률 200% 이상, 이탈 거의 없게' → 반복형 쇼츠."""
+
+    def test_config_loop_on_and_short(self):
+        import json, pathlib
+        cfg = json.loads(pathlib.Path("config/raksil_voice.json").read_text(encoding="utf-8"))
+        self.assertTrue(cfg.get("loop"))
+        self.assertLessEqual(v.LOOP_SECS, 15.0)
+
+    def test_loop_prompt_bridges_end_to_start(self):
+        self.assertIn("처음", v.SYSTEM_LOOP)
+        self.assertNotIn("5raksil.com", v.SYSTEM_LOOP)
+        self.assertIn("5raksil.com", v.LOOP_SUB)
