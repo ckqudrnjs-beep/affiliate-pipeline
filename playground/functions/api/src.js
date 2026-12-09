@@ -3,10 +3,11 @@
 //   r:yt|search|sns|direct|other  어디서 왔나(document.referrer 로 브라우저가 나눔, 주소 자체는 보내지 않음)
 //   s:<꼬리표>                     눌리는 링크(채널 링크·관련 영상 설명란)의 ?s= 꼬리표
 //   c:<도전 코드>                   쇼츠 화면에 적힌 도전 코드를 홈 입력칸에 넣은 수
+//   p:<갈래> a:<앱>                  (2026-12-09 BK 방문자 26명 이유) 다른 곳에서 온 첫 페이지 갈래, 어떤 앱 안 브라우저로 열었나(UA 를 브라우저가 갈래로만 바꿈)
 // - 원본 IP는 저장하지 않는다. (IP + 키 + 날짜 + 비밀값) 해시 앞 16자리로 같은 사람·같은 키를 하루 1번만 센다. 해시는 지난날 것을 지운다.
 // - 날짜별 키별 숫자만(src_daily) 남는다.
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|phantom|selenium|puppeteer|playwright|python|curl|wget|go-http|okhttp|axios|node-fetch|yeti|gtmetrix|pingdom|uptime/i;
-export const KEY = /^(r:(yt|search|sns|direct|other)|s:[a-z0-9-]{1,24}|c:[A-Z0-9]{3,10})$/;
+export const KEY = /^(r:(yt|search|sns|direct|other)|s:[a-z0-9-]{1,24}|c:[A-Z0-9]{3,10}|p:(home|games|q|guide|en|etc)|a:(yt|kakao|naver|insta|fb|inapp|mobile|pc))$/;
 const kst = (ms = Date.now()) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 const none = () => new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 async function sha(s) {

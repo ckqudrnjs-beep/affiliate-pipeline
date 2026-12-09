@@ -95,6 +95,13 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class Hidden(unittest.TestCase):
+    def test_width_number_not_allowed(self):
+        allowed = v.numbers_in([{"f": 0, "floors": 41, "width": 42}])
+        self.assertIn(41, allowed)
+        self.assertNotIn(42, allowed)
+
+
 class Games(unittest.TestCase):
     def test_config_games_order_first(self):
         import datetime as dt

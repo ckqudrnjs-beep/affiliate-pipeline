@@ -32,6 +32,8 @@ await hit("s:yt-ch", "3.3.3.3");
 await hit("r:evil", "4.4.4.4");          // 모양이 다른 키
 await hit("c:duel", "4.4.4.4");          // 코드는 대문자만
 await hit("s:<x>", "4.4.4.4");
+await hit("p:home", "7.7.7.7"); await hit("a:kakao", "7.7.7.7");   // 첫 페이지 갈래·앱 갈래(2026-12-09)
+await hit("p:admin", "7.7.7.7"); await hit("a:Mozilla", "7.7.7.7"); // 정해진 갈래만
 await hit("r:yt", "5.5.5.5", "https://evil.example");
 await hit("r:yt", "6.6.6.6", null, "Googlebot/2.1 (+http://www.google.com/bot.html)");
 out.stats = await src.srcStats(db);
@@ -52,7 +54,7 @@ class SrcCounter(unittest.TestCase):
         r = subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", JS, p], capture_output=True, text=True, check=True)
         o = json.loads(r.stdout)
         self.assertEqual(o["st"], 204)
-        self.assertEqual(o["stats"]["tot"], {"r:yt": 2, "c:DUEL": 1, "s:yt-ch": 1})
+        self.assertEqual(o["stats"]["tot"], {"r:yt": 2, "c:DUEL": 1, "s:yt-ch": 1, "p:home": 1, "a:kakao": 1})
 
 
 class CodeBox(unittest.TestCase):

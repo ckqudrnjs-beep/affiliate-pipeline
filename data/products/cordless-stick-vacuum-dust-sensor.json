@@ -30,8 +30,8 @@
  "aliCode": {
   "code": "BRG808",
   "type": "amount",
-  "value": "On order over KRW 1082.6 , get KRW 108.26 off",
-  "minSpend": "1082.6",
+  "value": "On order over KRW 1085.0 , get KRW 108.51 off",
+  "minSpend": "1085.0",
   "start": "2026-11-18T00:00:00+09:00",
   "end": "2026-12-30T23:59:59+09:00",
   "qty": "20"
