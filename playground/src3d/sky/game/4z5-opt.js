@@ -1,6 +1,6 @@
 // 설정 창(12/6 스팀 기준 평가 '설정 메뉴·조작·화면 미통과'): 음량 셋(전체·음악·효과음), 화면 크기(UI), 그래픽 품질, 전체 화면, WASD 이동, 키 바꾸기.
 // 설정은 이 기기에만 저장(localStorage 'sky_opt'). 휴대폰·PC 같은 창, 한국어·영어 같은 내용.
-const OPT_DEF = { vol: 80, mus: 55, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {}, mt: 'rec', fps: 0, cam: 'mid' };
+const OPT_DEF = { vol: 80, mus: 55, sfx: 85, ui: 100, q: 'hi', wasd: 1, keys: {}, mt: 'rec', fps: 0, cam: 'mid' };
 const OPT = Object.assign({}, OPT_DEF);
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('sky_opt') || '{}')); } catch (e) {}
 if (!OPT.camv) { if (OPT.cam === 'near') OPT.cam = 'mid'; OPT.camv = 1; } /* 12/8: 예전 기본 '가까이'로 저장된 설정은 새 기본 '보통'으로 한 번 옮김 */

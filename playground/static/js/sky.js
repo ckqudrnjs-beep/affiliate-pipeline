@@ -3350,7 +3350,7 @@ function twPrize(f, lv, put) { const P = G.P; if (f % 5 === 0) put(goods('rn_spi
 
 // 설정 창(12/6 스팀 기준 평가 '설정 메뉴·조작·화면 미통과'): 음량 셋(전체·음악·효과음), 화면 크기(UI), 그래픽 품질, 전체 화면, WASD 이동, 키 바꾸기.
 // 설정은 이 기기에만 저장(localStorage 'sky_opt'). 휴대폰·PC 같은 창, 한국어·영어 같은 내용.
-const OPT_DEF = { vol: 80, mus: 55, sfx: 85, ui: 100, q: 'hi', wasd: 0, keys: {}, mt: 'rec', fps: 0, cam: 'mid' };
+const OPT_DEF = { vol: 80, mus: 55, sfx: 85, ui: 100, q: 'hi', wasd: 1, keys: {}, mt: 'rec', fps: 0, cam: 'mid' };
 const OPT = Object.assign({}, OPT_DEF);
 try { Object.assign(OPT, JSON.parse(localStorage.getItem('sky_opt') || '{}')); } catch (e) {}
 if (!OPT.camv) { if (OPT.cam === 'near') OPT.cam = 'mid'; OPT.camv = 1; } /* 12/8: 예전 기본 '가까이'로 저장된 설정은 새 기본 '보통'으로 한 번 옮김 */
@@ -10463,7 +10463,7 @@ const HROUT = { off: 0 };
 // 12/9 블라인드 3차 '보스가 문·덤불 소품을 파고든다' → 살아 있는 큰 적(우두머리) 몸 둘레 소품은 옅게(0.22). PC·폰 같음. 끄개 BPROP.off
 const BPROP = { off: 0 };
 { const f = propFade; propFade = function (o) { const r = f.apply(this, arguments); if (BPROP.off || !G || !G.mobs) return r;
-  for (const q of G.mobs) { if (q.dead || !(q.r3B || q.boss || (q.D && (q.D.big || q.D.boss)))) continue; const R = Math.max(2.6, (q.r || 1) * 1.25 + 1.1); if (hyp(o.x - q.x, o.y - q.y) < R) return Math.min(r, .22); } return r; }; }
+  for (const q of G.mobs) { if (q.dead || !(q.r3B || q.boss || (q.D && (q.D.big || q.D.boss)))) continue; const R = Math.max(2.6, (q.r || 1) * 1.25 + 1.1) + (o.x + o.y > q.x + q.y ? 2 : 0); if (hyp(o.x - q.x, o.y - q.y) < R) return Math.min(r, .22); } /* 보스 앞쪽(화면 아래) 소품은 2칸 더 넓게 */ return r; }; }
 
 
 /* =================== 그리기 =================== */
