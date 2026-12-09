@@ -61,7 +61,7 @@ function r3dJudge(it) { const G0 = rn3GS() || {}, cur = G0[it.s], after = Object
   return `<div class="rn rn3-loot"><div class="rn-hd"><h2>${rnEsc('새 장비')}</h2>${n0 > 1 ? `<span class="rn-sub">${idx} / ${n0}</span>` : ''}</div>
   <div class="rn3-cmp">${rn3CardHtml(it, '새로 얻음', cur)}${rn3CardHtml(cur, '지금 낀 것', null)}</div>
   <div class="r3d-v ${v[0]}">${rnEsc(v[1])}</div>${z ? `<div class="r3d-gain">${rnEsc(`세트 「${z.n}」 효과가 켜져요`)}</div>` : ''}${J.setDn ? `<div class="r3d-lost">${rnEsc('지금 켜진 세트 효과가 꺼져요')}</div>` : ''}${J.lost.length ? `<div class="r3d-lost">${rnEsc('바꾸면 잃는 것')}: ${J.lost.map(rnEsc).join(' · ')}</div>` : ''}
-  <div class="rn-row"><button class="rn-b a" data-r="geq">${rnEsc('끼기')}</button><button class="rn-b" data-r="gsell">${rnEsc(`금화로 바꾸기 (+${rn3Sell(it)})`)}</button></div></div>`; }; }
+  <div class="rn-row"><button class="rn-b${v[0] === 'dn' ? '' : ' a'}" data-r="geq">${rnEsc('끼기')}</button><button class="rn-b${v[0] === 'dn' ? ' a' : ''}" data-r="gsell">${rnEsc(`금화로 바꾸기 (+${rn3Sell(it)})`)}</button></div></div>`; }; }
 { const f = rnAct; rnAct = function (a) { const r = f.apply(this, arguments); if ((a === 'geq' || a === 'gsell') && !rn3Pend().length) R3D.n0 = null; return r; }; }
 /* ---- (3) 정예·우두머리 유물 고르기 ---- */
 function r3dRelOpts() { const out = []; for (let k = 0; k < 12 && out.length < 3; k++) { const r = rnRelicRand(); if (r && !out.some(o => o.id === r.id)) out.push({ k: 'relic', id: r.id }); } return out; }

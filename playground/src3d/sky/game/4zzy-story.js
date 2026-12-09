@@ -17,10 +17,26 @@ const STY = { off: /storyoff/.test(location.hash),
 function styPick() { const N = rnNodes(), A = rnAvail().filter(n => n.t === 'fight'); if (A.length) return A[Math.floor(rnRand() * A.length)];
   const cur = N[RN.S.at]; return N.find(n => n.t === 'fight' && cur && n.r > cur.r && !(RN.S.path[RN.S.f] || []).includes(n.id)) || null; }
 function styApply(e, i) { const t = STY.T[e.id] && STY.T[e.id][i], S = RN.S; if (!t || !S) return ''; const n = styPick(); if (!n) return '';
-  n.obj = rgObjFill({ k: t.k }, S.f); n.obj.n = t.n; n.obj.d = t.d; n.obj.who = e.who; n.obj.go = t.go; n.obj.st = 1;
-  (S.styB || (S.styB = {}))[S.f] = t.bs; return t.n; }
-RGE.forEach(e => e.a.forEach((a, i) => { const f = a[1]; a[1] = function (S) { const r = f.apply(this, arguments); if (STY.off) return r; try { const nm = styApply(e, i); if (nm) return `${r} · 다음 싸움: ${nm}`; } catch (err) { console.warn(err); } return r; }; }));
+  n.obj = rgObjFill({ k: t.k }, S.f); n.obj.n = t.n; n.obj.d = t.d; n.obj.who = e.who; n.obj.pk = STY.P && STY.P[e.id]; n.obj.go = t.go; n.obj.st = 1;
+  (S.styB || (S.styB = {}))[S.f] = t.bs; if (RN.ui) RN.ui.styN = { n: t.n, d: t.d, k: t.k, go: t.go }; return t.n; }
+RGE.forEach(e => e.a.forEach((a, i) => { const f = a[1]; a[1] = function (S) { const r = f.apply(this, arguments); if (STY.off) return r; try { styApply(e, i); /* 다음 싸움은 아래 상자(rnRender)로 보임 */ } catch (err) { console.warn(err); } return r; }; }));
 { const f = rnFight; rnFight = function (n) { const r = f.apply(this, arguments); if (STY.off || RN.sim) return r; try { const S = RN.S; if (n && n.obj && n.obj.st && RN.room && RN.room.obj) Object.assign(RN.room.obj, { n: n.obj.n, d: n.obj.d, st: 1 });
-    if (n && n.obj && n.obj.st && n.obj.go) later(.6, () => say(`${n.obj.who}: 「${n.obj.go}」`, '#cfe8ff'));
+    if (n && n.obj && n.obj.st && n.obj.go) later(.6, () => { const k = n.obj.pk; if (k && typeof talkBubble === 'function' && !(typeof SHOT !== 'undefined' && SHOT)) talkBubble(k, `「${n.obj.go}」`, { name: n.obj.who, dur: 4200 }); else say(`${n.obj.who}: 「${n.obj.go}」`, '#cfe8ff'); });
     if (n && n.t === 'boss' && S.styB && S.styB[S.f]) later(3.2, () => say(S.styB[S.f], '#cfe8ff')); } catch (e) { } return r; }; }
 if (/skydebug/.test(location.hash)) window.__sty = { show: id => rnShow('event', { ev: RGE.find(e => e.id === id) }), node: () => { const n = rnNodes().find(n => n.obj && n.obj.st); return n && n.id; } };
+/* 12/9 r46 '만남은 초상 없는 글 상자', '고른 결과가 안 보임': 왼쪽에 인물 초상(대화창 그림), 답을 고르면 '다음 싸움' 상자(목표 그림·이름·설명) */
+STY.P = { dlme: 'chief1-deulme', sol: 'storyteller', dae: 'chief2-daedeulbo', erle: 'merchant-eolle', datj: 'chief3-datjul' }; /* 만남 id로(번역된 이름으로 고르지 않음) */
+function styPort(id) { return STY.P[id] || null; }
+if (typeof TKFOC !== 'undefined') Object.assign(TKFOC, { storyteller: '42% 24%', 'chief1-deulme': '45% 18%', 'chief2-daedeulbo': '45% 18%', 'chief3-datjul': '45% 18%' });
+{ const f = rnRender; rnRender = function () { const r = f.apply(this, arguments), U = RN.ui; if (STY.off || !U || U.k !== 'event' || !U.ev || !U.ev.story) return r; try { styCss();
+    const box = panel.querySelector('.rn'), k = styPort(U.ev.id); if (!box || box.classList.contains('sty')) return r; box.classList.add('sty');
+    if (k && typeof tkSrc === 'function') { const bd = document.createElement('div'); bd.className = 'sty-body'; while (box.firstChild) bd.appendChild(box.firstChild); box.appendChild(bd); box.insertAdjacentHTML('afterbegin', `<div class="sty-pic" style="background-image:url('${tkSrc(k)}')"></div>`); }
+    if (U.res == null) { const row = box.querySelector('.rn-row'); if (row) row.insertAdjacentHTML('afterend', `<div class="sty-hint">고른 답이 다음 싸움 하나를 바꿔요</div>`); }
+    else if (U.styN) { const m = box.querySelector('.rn-msg'); if (m) { m.insertAdjacentHTML('afterend', `<div class="sty-next"><small>다음 싸움</small><b>${rnEsc(U.styN.n)}</b><span>${rnEsc(U.styN.d)}</span><i>${rnEsc(U.ev.who)}: 「${rnEsc(U.styN.go)}」</i></div>`); } }
+  } catch (e) { console.warn(e); } return r; }; }
+function styCss() { if (document.getElementById('sty-css')) return; const st = document.createElement('style'); st.id = 'sty-css'; st.textContent = `.sk-pn .rn.sty{position:relative;min-height:300px}.sk-pn .rn.sty .sty-body{margin-left:224px}
+.sk-pn .rn.sty .sty-pic{pointer-events:none;position:absolute;left:0;top:0;bottom:0;width:214px;background-size:cover;background-position:50% 8%;border-radius:10px 0 0 10px;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent)}
+.sk-pn .rn.sty .sty-hint{margin-top:10px;font-size:13px;color:#8fd0ff}
+.sk-pn .rn.sty .sty-next{margin:12px 0 4px;padding:10px 14px;border:1.5px solid #8fd0ff;border-radius:9px;background:#1d3348;display:flex;flex-direction:column;gap:3px;max-width:560px}
+.sk-pn .rn.sty .sty-next small{font-size:12px;color:#8fd0ff}.sk-pn .rn.sty .sty-next b{font-size:19px;color:#dff1ff}.sk-pn .rn.sty .sty-next span{font-size:13.5px;color:#c9d2db}.sk-pn .rn.sty .sty-next i{font-style:normal;font-size:13px;color:#a9c4dc;margin-top:3px}
+@media (max-width:900px){.sk-pn .rn.sty{min-height:0}.sk-pn .rn.sty .sty-body{margin-left:112px}.sk-pn .rn.sty .sty-pic{width:112px}.sk-pn .rn.sty .sty-next b{font-size:15px}}`; document.head.appendChild(st); }

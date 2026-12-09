@@ -3866,9 +3866,9 @@
 "마을 우물을 적이 갉아요. 끝까지 지켜 줘요": "Foes are gnawing at the village well. Hold out to the end",
 "차값은 우물로 갚아 주게. 저 녀석들이 자꾸 갉아 대.": "Pay for the tea by saving the well. Those pests keep gnawing at it.",
 "우물을 지킨 소식이 바람을 타고 먼저 와 있어요": "Word of the saved well arrived ahead of you on the wind",
-"첫 이음꾼의 다리": "The First Linker's Bridge",
+"첫 이음꾼의 다리": "The First Mender's Bridge",
 "이야기 속 무너지는 다리. 금 간 땅으로 적을 몰아요": "The crumbling bridge from the tale. Drive foes onto the cracks",
-"바로 여기야. 첫 이음꾼이 다리를 끊고 적을 떨어뜨린 곳.": "This is the place. The first Linker cut the bridge here and dropped the foes.",
+"바로 여기야. 첫 이음꾼이 다리를 끊고 적을 떨어뜨린 곳.": "This is the place. The First Mender cut the bridge here and dropped the foes.",
 "솔바람: 「이야기의 끝은 네가 쓰는 거야.」": "Solbaram: \"The end of the tale is yours to write.\"",
 "길목 비우기": "Clear the Pass",
 "솔바람이 알려 준 길목. 적을 날려 길을 열어요": "The pass Solbaram told you about. Knock foes away to open it",
@@ -3909,5 +3909,7 @@
 "⟨0⟩ 성공! 금화 +40": "⟨0⟩ done! Gold +40",
 "성공": "Done",
 "시간 끝": "Time's up",
-"⟨0⟩단계 · ⟨1⟩": "Phase ⟨0⟩ · ⟨1⟩"
+"⟨0⟩단계 · ⟨1⟩": "Phase ⟨0⟩ · ⟨1⟩",
+"<div class=\"sty-hint\">고른 답이 다음 싸움 하나를 바꿔요</div>": "<div class=\"sty-hint\">Your answer changes one of the next fights</div>",
+"<div class=\"sty-next\"><small>다음 싸움</small><b>⟨0⟩</b><span>⟨1⟩</span><i>⟨2⟩: 「⟨3⟩」</i></div>": "<div class=\"sty-next\"><small>Next fight</small><b>⟨0⟩</b><span>⟨1⟩</span><i>⟨2⟩: \"⟨3⟩\"</i></div>"
 }

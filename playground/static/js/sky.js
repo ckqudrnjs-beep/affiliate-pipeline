@@ -9188,7 +9188,7 @@ function r3dJudge(it) { const G0 = rn3GS() || {}, cur = G0[it.s], after = Object
   return `<div class="rn rn3-loot"><div class="rn-hd"><h2>${rnEsc('새 장비')}</h2>${n0 > 1 ? `<span class="rn-sub">${idx} / ${n0}</span>` : ''}</div>
   <div class="rn3-cmp">${rn3CardHtml(it, '새로 얻음', cur)}${rn3CardHtml(cur, '지금 낀 것', null)}</div>
   <div class="r3d-v ${v[0]}">${rnEsc(v[1])}</div>${z ? `<div class="r3d-gain">${rnEsc(`세트 「${z.n}」 효과가 켜져요`)}</div>` : ''}${J.setDn ? `<div class="r3d-lost">${rnEsc('지금 켜진 세트 효과가 꺼져요')}</div>` : ''}${J.lost.length ? `<div class="r3d-lost">${rnEsc('바꾸면 잃는 것')}: ${J.lost.map(rnEsc).join(' · ')}</div>` : ''}
-  <div class="rn-row"><button class="rn-b a" data-r="geq">${rnEsc('끼기')}</button><button class="rn-b" data-r="gsell">${rnEsc(`금화로 바꾸기 (+${rn3Sell(it)})`)}</button></div></div>`; }; }
+  <div class="rn-row"><button class="rn-b${v[0] === 'dn' ? '' : ' a'}" data-r="geq">${rnEsc('끼기')}</button><button class="rn-b${v[0] === 'dn' ? ' a' : ''}" data-r="gsell">${rnEsc(`금화로 바꾸기 (+${rn3Sell(it)})`)}</button></div></div>`; }; }
 { const f = rnAct; rnAct = function (a) { const r = f.apply(this, arguments); if ((a === 'geq' || a === 'gsell') && !rn3Pend().length) R3D.n0 = null; return r; }; }
 /* ---- (3) 정예·우두머리 유물 고르기 ---- */
 function r3dRelOpts() { const out = []; for (let k = 0; k < 12 && out.length < 3; k++) { const r = rnRelicRand(); if (r && !out.some(o => o.id === r.id)) out.push({ k: 'relic', id: r.id }); } return out; }
@@ -9348,7 +9348,7 @@ function dzSide() { const S = RN.S, P = G.P, N = rnNodes(), mr = Math.max(4, ...
       const R = RN3GR[it.set ? 4 : it.r]; return `<div class="dzgs" style="--q:${R.c}"><i class="dzgi">${rn3SlotSvg(s)}</i><div><small>${dzEsc(RN3GS[s])} ${dzTier(R.n, R.c)}</small><b>${dzEsc(rn3ItemName(it))}</b></div></div>`; }).join('') + `</div>`;
     const F = rn3GearFx(); const sets = Object.keys(F.setN || {}); if (sets.length) h += sets.map(id => { const z = RN3GSI[id], n = F.setN[id]; return `<div class="dzset"><b>${dzEsc(z.n)}</b><i>${z.s.map((q, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i><span class="${n >= 2 ? 'on' : ''}">${dzEsc(z.b2)}</span></div>`; }).join(''); h += `</section>`; }
   const sk = P.slots.filter(id => id && id !== 'ult'); h += `<section><h4>${dzEsc(RNL.skills)}</h4><div class="dzsk">` + sk.map(id => { const s = skFind(P, id); let src = ''; try { const c = s && u9SkIcon(s, s.dual || P.cls, U9DSK); src = c ? c.u9url || (c.u9url = c.toDataURL()) : ''; } catch (e) {}
-    return `<div>${src ? `<img alt="" src="${src}">` : '<span></span>'}<b>${dzEsc(skName(id))}</b><small>Lv ${P.sk[id] || 1} · ${dzEsc(WVN[WVT[id]] || '')}</small></div>`; }).join('') + `</div></section>`;
+    return `<div>${src ? `<img alt="" src="${src}">` : '<span></span>'}<b>${dzEsc(skName(id))}</b><small>Lv ${P.sk[id] || 1}${WVN[WVT[id]] ? ' · ' + dzEsc(WVN[WVT[id]]) : ''}</small></div>`; }).join('') + `</div></section>`;
   h += `<section><h4>${dzEsc(RNL.relics)}</h4>` + (S.rel.length ? `<div class="dzrl">` + S.rel.map(id => { const R = typeof u9RelOf === 'function' ? u9RelOf(id) : { t: 0, p: '' }, c = ['#d8cdbb', '#6ab4ff', '#c27aff'][R.t] || '#d8cdbb';
     return `<div style="--q:${c}"><i class="dzri">${u9Svg(R.p)}</i><div><b>${dzEsc(RNRI[id].n)} ${dzTier(DZRT()[R.t] || '', c)}</b><p>${dzEsc(RNRI[id].d)}</p></div></div>`; }).join('') + `</div>` : `<div class="dznone">${dzEsc(RNL.none)}</div>`) + `</section>`;
   return h + `</div>`; }
@@ -10286,7 +10286,12 @@ const L4 = { off: /loot4off/.test(location.hash),
   T: { wpn: [0, 2, 4, 6, 5], arm: [0, 2, 4, 6, 5], trk: [0, 1, 2, 3, 3], sail: [0, 2, 4, 5, 5] },
   PRE: { dmg: '날카로운', hp: '튼튼한', crit: '매서운', move: '가벼운', tossd: '멀리 보내는', tossheal: '되살리는', tosscd: '재빠른', wvdmg: '엮는', wvwind: '바람 먹는',
     edge: '벼랑의', punish: '빈틈 노리는', heavy: '묵직한', elite: '사냥꾼의', kill: '거두는', dodge: '구르는' } };
-function l4Key(it) { if (!it || !ITM) return null; const t = L4.T[it.s]; if (!t) return null; const q = t[it.set ? 4 : Math.min(3, it.r | 0)];
+/* 12/9 r46 '땅 장비가 모두 같은 고리+공': 이름(4zzm R3DN·R3DSET)에 맞는 그림 — 부적·목걸이·방울·나침반, 조끼·외투·흉갑, 돛 */
+L4.N = { trk: [['ear1', 'amu1'], ['ear2', 'amu2'], ['bell2', 'ring3']], arm: [['inner1', 'armor1'], ['cloak1', 'armor3'], ['armor4', 'armor6']], sail: [['sail0', 'sail1'], ['sail2', 'sail4'], ['sail4', 'sail5']] };
+L4.S = { gale: { trk: 'gong1', sail: 'sail2' }, storm: { arm: 'cloak3', trk: 'ring1' }, cliff: { arm: 'armor2', sail: 'sail1' }, cloud: { arm: 'armor5', trk: 'amu3', sail: 'sail5' }, gap: { trk: 'ring4' }, chain: { sail: 'sail4', arm: 'cloak4' }, falcon: { trk: 'ear3' } };
+L4.U = { trk: 'bell3', arm: 'armor6', sail: 'sail5' };
+function l4Key(it) { if (!it || !ITM) return null; const t = L4.T[it.s]; if (!t) return null;
+  if (it.s !== 'wpn') { const k = it.uq ? L4.U[it.s] : it.set ? L4.S[it.set] && L4.S[it.set][it.s] : L4.N[it.s] && L4.N[it.s][Math.min(2, it.r | 0)][Math.abs(it.u | 0) % 2]; if (k && ITM[k]) return k; } const q = t[it.set ? 4 : Math.min(3, it.r | 0)];
   const b = it.s === 'wpn' ? L4.W[r3dCls()] || 'spear' : it.s === 'arm' ? 'armor' : it.s === 'trk' ? 'amu' : 'sail';
   for (let k = q; k >= 0; k--) if (ITM[b + k]) return b + k; return null; }
 function l4Pic(it) { const k = l4Key(it); return k && IM.items && ITM[k] ? ITM[k] : null; }
@@ -10302,6 +10307,11 @@ function l4CardPic(it) { const p = l4Pic(it), im = IM.items, c = (RN3GR[it.set ?
 { const f = rn3ItemName; rn3ItemName = function (it) { const n = f.apply(this, arguments); if (L4.off || !it || it.uq || it.set || !it.af || !it.af.length) return n; const p = L4.PRE[it.af[0][0]]; return p ? `${p} ${n}` : n; }; }
 if (!document.getElementById('l4-css')) { const st = document.createElement('style'); st.id = 'l4-css'; st.textContent = `.sk-pn .rn .rn3ic.l4pic{display:inline-block;width:44px!important;height:44px!important;background-color:#231e1a!important;border:1px solid;border-radius:8px}`; document.head.appendChild(st); }
 if (/skydebug/.test(location.hash)) window.__l4 = { drop: (r, dx) => rn3DropAt(G.P.x + (dx || 1.2), G.P.y + .3, rn3Item(r)) };
+/* 12/9 r46 '땅 장비 이름표가 서로 겹침': 같은 화면에서 먼저 놓인 이름표와 겹치면 위로 한 줄씩 올림 */
+{ const f = rn3GndTag, Q = { n: -1, r: [] }; rn3GndTag = function (nm, c, cx, by) { if (L4.off) return f.apply(this, arguments); if (Q.n !== G.drawN) { Q.n = G.drawN; Q.r.length = 0; }
+  x.save(); x.font = '700 12.5px system-ui'; const w = x.measureText(nm).width + 14; x.restore(); let y = by;
+  for (let k = 0; k < 6; k++) { const hit = Q.r.find(q => Math.abs(q[0] - cx) < (q[2] + w) / 2 + 4 && Math.abs(q[1] - y) < 22); if (!hit) break; y = hit[1] - 23; }
+  Q.r.push([cx, y, w]); return f.call(this, nm, c, cx, y); }; }
 
 /* 4zzx-objcard.js — 이야기 목표를 싸움 화면 가운데로(12/9 r44 블라인드: '목표가 위 띠 글자로만 보임', BK '스토리 라인대로').
    PC: 왼쪽 위에 목표 카드 — 목표 이름(크게) · 한 줄 설명 · 진행 막대(기둥 체력/날린 수/덤 시간/남은 시간) · 보상.
@@ -10316,15 +10326,15 @@ function objProg(R) { const o = R.obj; if (o.k === 'knock') return [Math.min(1, 
 function objCard() { const R = RN.room; if (OBJC.off || TOUCH.on || !R || R.done || !R.obj || typeof RGO === 'undefined' || !RGO[R.obj.k] || TOSS.hud || PANEL) return;
   const O = RGO[R.obj.k], [v, t, c] = objProg(R); objCardDraw(R.obj.n || O.n, t, v, c, R.obj.d || O.d || ''); }
 function objCardDraw(nm, t, v, c, d) { const s = hudK(lay.cw, lay.ch), X = 18 * s, W = 300 * s, bb = typeof rn3Boss === 'function' && rn3Boss() && rn3On() ? rn3BarGeo().b : 0, Y = Math.max(64 * s, bb + 6 * s); /* 우두머리 띠 밑으로 */
-  x.save(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${Math.round(12 * s)}px SkyJua,system-ui`; let dl = d; while (dl && x.measureText(dl).width > W - 28 * s) dl = dl.slice(0, -2);
-  if (dl !== d) dl = dl.replace(/\s*\S*$/, '') + '…'; const H = (dl ? 92 : 74) * s - (v == null ? 12 * s : 0);
+  x.save(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${Math.round(12 * s)}px SkyJua,system-ui`; const DL = []; { const ws = String(d || '').split(' '); let ln = ''; for (const w of ws) { const tt = ln ? ln + ' ' + w : w; if (ln && x.measureText(tt).width > W - 28 * s) { DL.push(ln); ln = w; } else ln = tt; } if (ln) DL.push(ln); }
+  if (DL.length > 2) { DL.length = 2; DL[1] += '…'; } /* 12/9 r46 '설명이 잘림': 두 줄까지 */ const dl = DL.length, H = (dl ? 76 + 16 * dl : 74) * s - (v == null ? 12 * s : 0);
   x.fillStyle = 'rgba(22,18,15,.88)'; rr(X, Y, W, H, 9 * s); x.fill(); x.strokeStyle = c; x.globalAlpha = .7; x.lineWidth = 1.5 * s; x.stroke(); x.globalAlpha = 1; x.fillStyle = c; x.fillRect(X, Y + 10 * s, 3 * s, H - 20 * s);
   x.fillStyle = '#a6998a'; x.font = `${Math.round(11 * s)}px SkyJua,system-ui`; x.fillText('목표', X + 14 * s, Y + 19 * s);
   x.font = `${Math.round(15 * s)}px SkyJua,system-ui`; const tw = t ? x.measureText(t).width + 12 * s : 0; let fz = 19; x.font = `${Math.round(fz * s)}px SkyJua,system-ui`; while (fz > 13 && x.measureText(nm).width > W - 28 * s - tw) { fz--; x.font = `${Math.round(fz * s)}px SkyJua,system-ui`; } /* 이름이 진행 숫자와 겹치지 않게 */
   x.fillStyle = c; x.fillText(nm, X + 14 * s, Y + 42 * s);
   if (t) { x.textAlign = 'right'; x.fillStyle = '#ece3d3'; x.font = `${Math.round(15 * s)}px SkyJua,system-ui`; x.fillText(t, X + W - 14 * s, Y + 42 * s); x.textAlign = 'left'; }
   let y = Y + 50 * s; if (v != null) { x.fillStyle = '#0f0c0a'; rr(X + 14 * s, y, W - 28 * s, 7 * s, 3.5 * s); x.fill(); x.fillStyle = c; rr(X + 14 * s, y, Math.max(2, (W - 28 * s) * Math.max(0, Math.min(1, v))), 7 * s, 3.5 * s); x.fill(); y += 12 * s; }
-  if (dl) { x.fillStyle = '#c9bba6'; x.font = `${Math.round(12 * s)}px SkyJua,system-ui`; x.fillText(dl, X + 14 * s, y + 14 * s); }
+  if (dl) { x.fillStyle = '#c9bba6'; x.font = `${Math.round(12 * s)}px SkyJua,system-ui`; DL.forEach((l, i) => x.fillText(l, X + 14 * s, y + 14 * s + i * 16 * s)); }
   x.restore(); }
 { const f = rnHud; rnHud = function () { const r = f.apply(this, arguments); try { objCard(); } catch (e) { } return r; }; }
 /* 12/9 r44 '보스 체력 막대 뒤로 다른 막대가 비침': 하늘길 우두머리 띠가 있는 동안 가운데 위 적 깃발(pennant)은 안 그림 */
@@ -10349,13 +10359,29 @@ const STY = { off: /storyoff/.test(location.hash),
 function styPick() { const N = rnNodes(), A = rnAvail().filter(n => n.t === 'fight'); if (A.length) return A[Math.floor(rnRand() * A.length)];
   const cur = N[RN.S.at]; return N.find(n => n.t === 'fight' && cur && n.r > cur.r && !(RN.S.path[RN.S.f] || []).includes(n.id)) || null; }
 function styApply(e, i) { const t = STY.T[e.id] && STY.T[e.id][i], S = RN.S; if (!t || !S) return ''; const n = styPick(); if (!n) return '';
-  n.obj = rgObjFill({ k: t.k }, S.f); n.obj.n = t.n; n.obj.d = t.d; n.obj.who = e.who; n.obj.go = t.go; n.obj.st = 1;
-  (S.styB || (S.styB = {}))[S.f] = t.bs; return t.n; }
-RGE.forEach(e => e.a.forEach((a, i) => { const f = a[1]; a[1] = function (S) { const r = f.apply(this, arguments); if (STY.off) return r; try { const nm = styApply(e, i); if (nm) return `${r} · 다음 싸움: ${nm}`; } catch (err) { console.warn(err); } return r; }; }));
+  n.obj = rgObjFill({ k: t.k }, S.f); n.obj.n = t.n; n.obj.d = t.d; n.obj.who = e.who; n.obj.pk = STY.P && STY.P[e.id]; n.obj.go = t.go; n.obj.st = 1;
+  (S.styB || (S.styB = {}))[S.f] = t.bs; if (RN.ui) RN.ui.styN = { n: t.n, d: t.d, k: t.k, go: t.go }; return t.n; }
+RGE.forEach(e => e.a.forEach((a, i) => { const f = a[1]; a[1] = function (S) { const r = f.apply(this, arguments); if (STY.off) return r; try { styApply(e, i); /* 다음 싸움은 아래 상자(rnRender)로 보임 */ } catch (err) { console.warn(err); } return r; }; }));
 { const f = rnFight; rnFight = function (n) { const r = f.apply(this, arguments); if (STY.off || RN.sim) return r; try { const S = RN.S; if (n && n.obj && n.obj.st && RN.room && RN.room.obj) Object.assign(RN.room.obj, { n: n.obj.n, d: n.obj.d, st: 1 });
-    if (n && n.obj && n.obj.st && n.obj.go) later(.6, () => say(`${n.obj.who}: 「${n.obj.go}」`, '#cfe8ff'));
+    if (n && n.obj && n.obj.st && n.obj.go) later(.6, () => { const k = n.obj.pk; if (k && typeof talkBubble === 'function' && !(typeof SHOT !== 'undefined' && SHOT)) talkBubble(k, `「${n.obj.go}」`, { name: n.obj.who, dur: 4200 }); else say(`${n.obj.who}: 「${n.obj.go}」`, '#cfe8ff'); });
     if (n && n.t === 'boss' && S.styB && S.styB[S.f]) later(3.2, () => say(S.styB[S.f], '#cfe8ff')); } catch (e) { } return r; }; }
 if (/skydebug/.test(location.hash)) window.__sty = { show: id => rnShow('event', { ev: RGE.find(e => e.id === id) }), node: () => { const n = rnNodes().find(n => n.obj && n.obj.st); return n && n.id; } };
+/* 12/9 r46 '만남은 초상 없는 글 상자', '고른 결과가 안 보임': 왼쪽에 인물 초상(대화창 그림), 답을 고르면 '다음 싸움' 상자(목표 그림·이름·설명) */
+STY.P = { dlme: 'chief1-deulme', sol: 'storyteller', dae: 'chief2-daedeulbo', erle: 'merchant-eolle', datj: 'chief3-datjul' }; /* 만남 id로(번역된 이름으로 고르지 않음) */
+function styPort(id) { return STY.P[id] || null; }
+if (typeof TKFOC !== 'undefined') Object.assign(TKFOC, { storyteller: '42% 24%', 'chief1-deulme': '45% 18%', 'chief2-daedeulbo': '45% 18%', 'chief3-datjul': '45% 18%' });
+{ const f = rnRender; rnRender = function () { const r = f.apply(this, arguments), U = RN.ui; if (STY.off || !U || U.k !== 'event' || !U.ev || !U.ev.story) return r; try { styCss();
+    const box = panel.querySelector('.rn'), k = styPort(U.ev.id); if (!box || box.classList.contains('sty')) return r; box.classList.add('sty');
+    if (k && typeof tkSrc === 'function') { const bd = document.createElement('div'); bd.className = 'sty-body'; while (box.firstChild) bd.appendChild(box.firstChild); box.appendChild(bd); box.insertAdjacentHTML('afterbegin', `<div class="sty-pic" style="background-image:url('${tkSrc(k)}')"></div>`); }
+    if (U.res == null) { const row = box.querySelector('.rn-row'); if (row) row.insertAdjacentHTML('afterend', `<div class="sty-hint">고른 답이 다음 싸움 하나를 바꿔요</div>`); }
+    else if (U.styN) { const m = box.querySelector('.rn-msg'); if (m) { m.insertAdjacentHTML('afterend', `<div class="sty-next"><small>다음 싸움</small><b>${rnEsc(U.styN.n)}</b><span>${rnEsc(U.styN.d)}</span><i>${rnEsc(U.ev.who)}: 「${rnEsc(U.styN.go)}」</i></div>`); } }
+  } catch (e) { console.warn(e); } return r; }; }
+function styCss() { if (document.getElementById('sty-css')) return; const st = document.createElement('style'); st.id = 'sty-css'; st.textContent = `.sk-pn .rn.sty{position:relative;min-height:300px}.sk-pn .rn.sty .sty-body{margin-left:224px}
+.sk-pn .rn.sty .sty-pic{pointer-events:none;position:absolute;left:0;top:0;bottom:0;width:214px;background-size:cover;background-position:50% 8%;border-radius:10px 0 0 10px;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent)}
+.sk-pn .rn.sty .sty-hint{margin-top:10px;font-size:13px;color:#8fd0ff}
+.sk-pn .rn.sty .sty-next{margin:12px 0 4px;padding:10px 14px;border:1.5px solid #8fd0ff;border-radius:9px;background:#1d3348;display:flex;flex-direction:column;gap:3px;max-width:560px}
+.sk-pn .rn.sty .sty-next small{font-size:12px;color:#8fd0ff}.sk-pn .rn.sty .sty-next b{font-size:19px;color:#dff1ff}.sk-pn .rn.sty .sty-next span{font-size:13.5px;color:#c9d2db}.sk-pn .rn.sty .sty-next i{font-style:normal;font-size:13px;color:#a9c4dc;margin-top:3px}
+@media (max-width:900px){.sk-pn .rn.sty{min-height:0}.sk-pn .rn.sty .sty-body{margin-left:112px}.sk-pn .rn.sty .sty-pic{width:112px}.sk-pn .rn.sty .sty-next b{font-size:15px}}`; document.head.appendChild(st); }
 
 /* 4zzz-bossobj.js — 우두머리 단계마다 목표(12/9 r45 블라인드 '우두머리 싸움은 체력만 깎음', BK '스토리 라인대로' · '적 숫자만 늘리면 지루').
    적을 더 부르지 않고 우두머리 무늬를 읽게 하는 목표 셋. 이루면 바로 보상(긴 빈틈·금화). PC 왼쪽 위 목표 카드(4zzx)와 같은 자리, 휴대폰은 알림 한 줄.
@@ -10386,6 +10412,10 @@ function bobjProg(o, R) { const T = BOBJ.T[o.ph]; if (o.ok > 0) return [1, '성�
 /* 휴대폰: 카드 대신 단계가 바뀔 때 목표 한 줄 */
 { let last = ''; const f = rnTick; rnTick = function (dt) { const r = f.apply(this, arguments); try { if (!TOUCH.on) return r; const R = RN.room, o = bobjOf(); if (!o) { last = ''; return r; } const k = R.boss.r3B.st === 'intro' ? '' : `${o.ph}`; if (k && k !== last) { last = k; later(1.4, () => say(`${BOBJ.T[o.ph].n}: ${BOBJ.T[o.ph].d}`, '#ffe27a')); } } catch (e) { } return r; }; }
 if (/skydebug/.test(location.hash)) { window.__bobj = () => { const R = RN.room, o = bobjOf(); return o && { ph: o.ph, c: o.c, ok: o.ok, st: R.boss.r3B.st }; }; window.__bhp = (k, dead) => { const m = RN.room && RN.room.boss; if (!m) return; if (k > 1) m.hp -= k; else m.hp = m.mhp * k; if (dead) { m.hp = 0; m.dead = 1; } }; }
+/* 12/9 r46 '주인공이 우두머리 몸 위에 겹쳐 그려짐': 큰 우두머리 몸 안으로는 못 들어가게 살짝 밀어냄(돌진에 맞는 판정은 그대로) */
+{ const f = rnTick; rnTick = function (dt) { const r = f.apply(this, arguments); try { if (BOBJ.off) return r; const R = RN.room, m = R && R.boss, P = G.P; if (!m || m.dead || !m.r3B || P.dead) return r;
+    const rb = (m.r || 1) * 1.05 + .35, dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy); if (d >= rb) return r; const ux = d > .01 ? dx / d : 1, uy = d > .01 ? dy / d : 0, k = Math.min(1, dt * 14) * (rb - d), nx = P.x + ux * k, ny = P.y + uy * k;
+    if (walk(G.Wd, nx, ny)) { P.x = nx; P.y = ny; } } catch (e) { } return r; }; }
 
 
 /* =================== 그리기 =================== */
