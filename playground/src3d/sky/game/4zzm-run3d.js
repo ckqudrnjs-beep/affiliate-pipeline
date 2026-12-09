@@ -82,7 +82,7 @@ const R3DDECO = new Set(['puffs', 'reeds', 'mush', 'flowers', 'grass', 'tuft', '
   return r; }; }
 { const f = dockPlanks; dockPlanks = function (cx, cy, xx, yy) { if (!R3D.off && G && G.run && hsh(xx + 3, yy + 9) > .1) return; return f.apply(this, arguments); }; } /* 3장 땅 널판 무늬: 판에서는 열에 하나만 */
 { const f = edgeGround; edgeGround = function () { const R = RN.on && RN.room, S = RN.S; if (!R3D.off && R && !R.done && S && S.f === 2) { const [sx, sy] = iso(R.cx, R.cy), rx = RN_AR * TW / 2 * 1.41, ry = RN_AR * TH / 2 * 1.41; x.save();
-    const g = x.createRadialGradient(sx, sy, rx * .15, sx, sy, rx); g.addColorStop(0, 'rgba(120,150,170,0)'); g.addColorStop(.6, 'rgba(110,138,158,.06)'); g.addColorStop(.92, 'rgba(96,110,124,.12)'); g.addColorStop(1, 'rgba(120,74,48,.22)');
+    const g = x.createRadialGradient(sx, sy, rx * .15, sx, sy, rx); g.addColorStop(0, 'rgba(120,150,170,0)'); g.addColorStop(.85, 'rgba(110,138,158,0)'); g.addColorStop(1, 'rgba(150,90,50,.16)'); /* r53 '3층 회녹색 안개': 안쪽 회색 막 없앰, 가장자리만 */
     x.translate(sx, sy); x.scale(1, ry / rx); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, TAU); x.fill(); x.lineWidth = 2.5; x.strokeStyle = 'rgba(160,96,60,.5)'; x.beginPath(); x.arc(0, 0, rx * .985, 0, TAU); x.stroke(); x.restore(); }
   return f.apply(this, arguments); }; } /* 3층(녹슨 하늘): 차가운 바닥 빛 + 녹빛 테 — 소품을 늘리지 않고 다른 층처럼 보이게 */
 /* ---- (6) 우두머리 ---- */

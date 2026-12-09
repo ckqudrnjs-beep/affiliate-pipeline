@@ -4413,6 +4413,7 @@ function drawBossCard(cw, ch) { const C = G.ci, t = C.t, m = C.m, inn = clamp(t 
   /* 3) 글씨: 별명(장 빛깔) · 이름(크게, 살짝 커졌다 자리 잡음) · 대사 · 넘기기 안내. 모두 테두리 글씨, 창 없음 */
   const cx = (B.L + B.R) / 2, tw = Math.min(B.R - B.L - 24, 640); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
   const ink = (s2, yy, font, fill, lw) => { x.font = font; x.lineWidth = lw; x.strokeStyle = 'rgba(10,6,16,.92)'; x.strokeText(s2, cx, yy); x.fillStyle = fill; x.fillText(s2, cx, yy); };
+  { const y0 = B.top0 - 10, h0 = B.fS + B.fN * 1.08 + 8 + B.fL * 4.3 + 18, w0 = tw + 160, g0 = x.createLinearGradient(cx - w0 / 2, 0, cx + w0 / 2, 0); g0.addColorStop(0, 'rgba(14,10,20,0)'); g0.addColorStop(.22, 'rgba(14,10,20,.58)'); g0.addColorStop(.78, 'rgba(14,10,20,.58)'); g0.addColorStop(1, 'rgba(14,10,20,0)'); x.globalAlpha = e * A; x.fillStyle = g0; x.fillRect(cx - w0 / 2, y0, w0, h0); } /* r53 '우두머리 소개 글씨가 풀·민들레에 묻힘': 글 뒤 옅은 띠 */
   let yy = B.top0 + B.fS; x.globalAlpha = e * A; ink(C.sub, yy - (1 - e) * 10, `800 ${B.fS}px system-ui`, C.col, 4);
   yy += B.fN * 1.08; { const k2 = clamp((t - .12) / .3, 0, 1), sc = 1 + (1 - k2) * .35; x.globalAlpha = k2 * A; x.font = `900 ${B.fN}px system-ui`; let f = B.fN; while (f > 16 && x.measureText(C.title).width > tw) { f = Math.round(f * .9); x.font = `900 ${f}px system-ui`; }
     x.save(); x.translate(cx, yy - f * .35); x.scale(sc, sc); x.translate(-cx, -(yy - f * .35)); ink(C.title, yy, `900 ${f}px system-ui`, '#fff6e8', 6); x.restore(); }
@@ -9209,7 +9210,7 @@ const R3DDECO = new Set(['puffs', 'reeds', 'mush', 'flowers', 'grass', 'tuft', '
   return r; }; }
 { const f = dockPlanks; dockPlanks = function (cx, cy, xx, yy) { if (!R3D.off && G && G.run && hsh(xx + 3, yy + 9) > .1) return; return f.apply(this, arguments); }; } /* 3장 땅 널판 무늬: 판에서는 열에 하나만 */
 { const f = edgeGround; edgeGround = function () { const R = RN.on && RN.room, S = RN.S; if (!R3D.off && R && !R.done && S && S.f === 2) { const [sx, sy] = iso(R.cx, R.cy), rx = RN_AR * TW / 2 * 1.41, ry = RN_AR * TH / 2 * 1.41; x.save();
-    const g = x.createRadialGradient(sx, sy, rx * .15, sx, sy, rx); g.addColorStop(0, 'rgba(120,150,170,0)'); g.addColorStop(.6, 'rgba(110,138,158,.06)'); g.addColorStop(.92, 'rgba(96,110,124,.12)'); g.addColorStop(1, 'rgba(120,74,48,.22)');
+    const g = x.createRadialGradient(sx, sy, rx * .15, sx, sy, rx); g.addColorStop(0, 'rgba(120,150,170,0)'); g.addColorStop(.85, 'rgba(110,138,158,0)'); g.addColorStop(1, 'rgba(150,90,50,.16)'); /* r53 '3층 회녹색 안개': 안쪽 회색 막 없앰, 가장자리만 */
     x.translate(sx, sy); x.scale(1, ry / rx); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, TAU); x.fill(); x.lineWidth = 2.5; x.strokeStyle = 'rgba(160,96,60,.5)'; x.beginPath(); x.arc(0, 0, rx * .985, 0, TAU); x.stroke(); x.restore(); }
   return f.apply(this, arguments); }; } /* 3층(녹슨 하늘): 차가운 바닥 빛 + 녹빛 테 — 소품을 늘리지 않고 다른 층처럼 보이게 */
 /* ---- (6) 우두머리 ---- */
@@ -10521,7 +10522,7 @@ for (const k of PAPER) { delete MOBPAL[k]; MLUM[k] = 255; }
   C.set(im, c); return c; }; }
 
 /* r53(12/10 평가 '화면에 마우스 표시가 없음' 4/7): PC 기술 줄 왼쪽 위에 작은 마우스 그림 — 왼쪽 단추 이동·적 누르면 공격, 오른쪽 단추 제자리 공격. 3레벨 뒤에도 늘 보임(글씨 줄은 3레벨까지) */
-const R53 = { off: /r53off/.test(location.hash) };
+const R53 = { off: /r53off/.test(location.hash), n: { hit: 0, bnc: 0, rol: 0, tbm: 0 } }; if (typeof DEBUG !== 'undefined' && DEBUG) window.__r53 = R53;
 function r53Mouse(g, s) {
   const mx = g.L + 6 * s, my = g.top - 30 * s, w = 13 * s, h = 19 * s; x.save();
   x.fillStyle = 'rgba(24,17,10,.88)'; rr(mx - 3 * s, my - 3 * s, w + 6 * s, h + 6 * s, 6 * s); x.fill();
@@ -10534,12 +10535,37 @@ function r53Mouse(g, s) {
   x.strokeText(b, tx, my + h * .78); x.fillStyle = '#ffc77a'; x.fillText(b, tx, my + h * .78); x.restore(); }
 { const f = pcBar; pcBar = function (cw, ch, s) { const r = f.apply(this, arguments); if (!R53.off && !isTouch()) r53Mouse(pcGeo(cw, ch, s), s); return r; }; }
 /* r53(평가 '층마다 똑같은 초록 땅'): 바람탑 한 판의 2층은 가을 주황빛, 3층은 서늘한 물빛 — 섬 윗면 그림(캐시)에 색만 입힘(밝기는 그대로, 'color' 섞기). #r53off 로 끔 */
-const R53FL = [null, ['#e08a2a', .5], ['#6aa8c8', .42]];
+const R53FL = [null, ['#e8901e', .6], ['#3fb0e0', .55]];
 { const f = islandTop; islandTop = function (Wd, s, g, T) { const fl = !R53.off && G && G.run && RN && RN.S ? (RN.S.f | 0) : 0, k = R53FL[fl] ? fl : 0;
     if (g._r53 !== k) { g.tc = null; g._r53 = k; }
     const had = g.tc, c = f.apply(this, arguments); if (c && c !== had && k) { const S = g.tcS || Math.min(T.S, 2.4, Math.sqrt(3.5e6 / ((g.maxx - g.minx + 20) * (g.maxy - g.miny + 20)))), pad = 10, q = c.getContext('2d');
-      q.save(); q.setTransform(S, 0, 0, S, (pad - g.minx) * S, (pad - g.miny) * S); q.clip(g.top); q.globalCompositeOperation = 'color'; q.globalAlpha = R53FL[k][1]; q.fillStyle = R53FL[k][0]; q.fillRect(g.minx - pad, g.miny - pad, g.maxx - g.minx + pad * 2, g.maxy - g.miny + pad * 2); q.restore(); }
+      q.save(); q.setTransform(S, 0, 0, S, (pad - g.minx) * S, (pad - g.miny) * S); q.clip(g.top); q.globalCompositeOperation = 'hue'; q.globalAlpha = R53FL[k][1]; q.fillStyle = R53FL[k][0]; q.fillRect(g.minx - pad, g.miny - pad, g.maxx - g.minx + pad * 2, g.maxy - g.miny + pad * 2); q.restore(); }
     return c; }; }
+/* r53(평가 '치는 맛이 숫자로만 보임'): 내 한 방에 맞은 적 뒤쪽으로 짧은 흰 바람 줄 3개(0.14초) — 밀려나는 쪽이 사진에도 보이게 */
+{ const f = hitMob; hitMob = function (m, dmg, crit, o) { const r = f.apply(this, arguments);
+    try { if (!R53.off && m && !(o && o.tick) && G.P && !m.toss && (!m._r53 || G.t - m._r53 > .12)) { m._r53 = G.t; const dx = m.x - G.P.x, dy = m.y - G.P.y, d = Math.hypot(dx, dy) || 1; G.fx.push({ k: 'r53kb', x: m.x, y: m.y, ux: dx / d, uy: dy / d, t: 0, life: crit ? .2 : .14, cr: !!crit }); } } catch (e) {}
+    return r; }; }
+{ const f = drawJuiceFx; drawJuiceFx = function (fx, k, sx, sy) { if (fx.k !== 'r53kb') return f.apply(this, arguments);
+    const [ax, ay] = iso(fx.x, fx.y), [bx, by] = iso(fx.x + fx.ux, fx.y + fx.uy), L = Math.hypot(bx - ax, by - ay) || 1, ux = (bx - ax) / L, uy = (by - ay) / L, e = 1 - (1 - k) * (1 - k);
+    x.save(); x.lineCap = 'round'; x.strokeStyle = fx.cr ? '#fff2b0' : '#ffffff'; x.globalAlpha = (1 - k) * .9;
+    for (let i = -1; i <= 1; i++) { const ox = -uy * i * 9, oy = ux * i * 6, s0 = 14 + e * 18 + Math.abs(i) * 4, s1 = s0 + (fx.cr ? 30 : 22) * (1 - k * .5); const w = (i ? 3 : 4.6) * (1 - k * .5); x.beginPath(); x.moveTo(sx + ox + ux * s0, sy - 24 + oy + uy * s0); x.lineTo(sx + ox + ux * s1, sy - 24 + oy + uy * s1); x.strokeStyle = 'rgba(40,28,16,.55)'; x.lineWidth = w + 2.4; x.stroke(); x.strokeStyle = fx.cr ? '#fff2b0' : '#ffffff'; x.lineWidth = w; x.stroke(); }
+    x.restore(); return true; }; }
+/* r53(평가 '장비가 +% 숫자만 다름'): 하늘길 장비에 움직임을 바꾸는 옵션 셋.
+   벼랑 튕김(bnc): 섬 끝 2칸 안에서 내 한 방에 맞은 적이 확률로 섬 밖까지 튕겨 나감 · 구르기 밀침(rol): 구르기 시작에 둘레 적을 밀쳐 냄 · 날림 돌풍(tbm): 적을 날리면 떠난 자리 둘레 적이 밀려남 */
+Object.assign(RN3GA, { bnc: [8, 12, 16, 22], rol: [40, 60, 80, 100], tbm: [40, 60, 80, 100] });
+{ const f = rn3AfxT; rn3AfxT = function (id, v) { if (id === 'bnc') return `섬 끝 2칸 안에서 맞은 적이 ${v}% 확률로 튕겨 나가요`; if (id === 'rol') return `구르면 둘레 적을 밀쳐 내요 (세기 ${v}%)`; if (id === 'tbm') return `적을 날리면 둘레 적이 바람에 밀려나요 (세기 ${v}%)`; return f.apply(this, arguments); }; }
+{ const W = { bnc: .9, rol: .25, tbm: .25 }, f = rn3Score; rn3Score = function (it) { let s = f.apply(this, arguments); if (it && it.af) for (const [k, v] of it.af) if (W[k]) s += (W[k] - 1) * v; return s; }; }
+const r53Gx = () => (typeof RN3 !== 'undefined' && !RN3.off && RN.on && G && G.run && RN.S ? rn3F() : null);
+function r53Push(x0, y0, R, F) { let n = 0; for (const o of G.mobs) { if (o.dead || o.fl || o.toss || o.D.big || o.D.boss) continue; const dx = o.x - x0, dy = o.y - y0, d = Math.hypot(dx, dy); if (d > R || d < .01) continue; knock(o, dx, dy, F * (1 - d / R * .4)); n++; }
+  if (n) G.fx.push({ k: 'ring', x: x0, y: y0, r: R, t: 0, life: .32, c: '#dff4ff' }); return n; }
+{ const f = hitMob; hitMob = function (m, dmg, crit, o) { const alive = m && !m.dead, r = f.apply(this, arguments);
+    try { const F = !R53.off && alive && !(o && o.tick) && r53Gx(); if (F) R53.n.hit++; if (F && F.bnc && !m.dead && !m.toss && !m.fl && !m.D.big && !m.D.boss && Math.random() * 100 < F.bnc) { const dx = m.x - G.P.x, dy = m.y - G.P.y, d = Math.hypot(dx, dy) || 1, e = tossEdge(m, dx / d, dy / d); if (e && e < 2) { knock(m, dx / d, dy / d, 7); R53.n.bnc++; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '튕김!', c: '#9fe4ff', small: 1 }); } } } catch (e) {}
+    return r; }; }
+{ const f = tossKill; tossKill = function (m) { const x0 = m && m.x, y0 = m && m.y, r = f.apply(this, arguments); try { const F = !R53.off && r53Gx(); if (F && F.tbm) R53.n.tbm += r53Push(x0, y0, 1.8, 2.4 * F.tbm / 100); } catch (e) {} return r; }; }
+{ const f = update; update = function (dt) { const r = f.apply(this, arguments); try { const P = G && G.P; if (P) { const on = P.dodge > 0; if (on && !P._r53d) { const F = !R53.off && r53Gx(); if (F && F.rol) R53.n.rol += 1 + 0 * r53Push(P.x, P.y, 2.2, 2.8 * F.rol / 100); } P._r53d = on; } } catch (e) {} return r; }; }
+Object.assign(L4.PRE, { bnc: '튕겨 내는', rol: '밀쳐 내는', tbm: '돌풍 부는' });
+/* r53(평가 '끝 화면 가진 유물 제목이 윗줄에 붙음'): 끝 화면 오른쪽 제목 위아래 숨 */
+{ const st = document.createElement('style'); st.textContent = 'body .rn-side h4{margin:16px 0 6px!important}body .rn-side h4:first-child{margin-top:4px!important}'; document.head.appendChild(st); }
 
 
 /* =================== 그리기 =================== */
@@ -10565,7 +10591,7 @@ let ICM = {}, ITM = {}; const DIRT = [];
 function sprite(im, cw, ch, ax, ay, fr, row, X, Y, sc, flash, alpha) {
   if (!im) return; const w = cw * sc, h = ch * sc; if (alpha != null) x.globalAlpha = alpha;
   x.drawImage(im, fr * cw, row * ch, cw, ch, X - ax * sc, Y - ay * sc, w, h);
-  if (flash) { const sb = x.shadowBlur; x.shadowBlur = 0; x.globalCompositeOperation = 'lighter'; x.globalAlpha = Math.min(1, flash * 6) * .28 * (alpha == null ? 1 : alpha); x.drawImage(im, fr * cw, row * ch, cw, ch, X - ax * sc, Y - ay * sc, w, h); x.globalCompositeOperation = 'source-over'; x.shadowBlur = sb; } /* r16 '맞은 적이 흰 덩어리': 번쩍임은 30%까지만(테두리 그림자는 더하지 않음). 맞은 느낌은 찌그러짐·색 테두리로 */
+  if (flash) { const sb = x.shadowBlur; x.shadowBlur = 0; x.globalCompositeOperation = 'lighter'; x.globalAlpha = Math.min(1, flash * 6) * (flash > .1 ? .62 : .3) * /* r53 '치는 맛이 숫자로만': 맞은 첫 순간은 더 하얗게 */ (alpha == null ? 1 : alpha); x.drawImage(im, fr * cw, row * ch, cw, ch, X - ax * sc, Y - ay * sc, w, h); x.globalCompositeOperation = 'source-over'; x.shadowBlur = sb; } /* r16 '맞은 적이 흰 덩어리': 번쩍임은 30%까지만(테두리 그림자는 더하지 않음). 맞은 느낌은 찌그러짐·색 테두리로 */
   x.globalAlpha = 1;
 }
 function heroFrame(P) {
@@ -10756,8 +10782,8 @@ function draw() {
   if (G.flash > 0) { x.fillStyle = `rgba(255,252,240,${Math.min(.3, G.flash * 1.5)})`; /* r16: 화면 전체 흰 번쩍임 .55→.3(흔들림·멈춤이 손맛을 맡음) */ x.fillRect(0, 0, cw, ch); }
   if (G.trans) drawTrans(cw, ch);
   if (G.ci) (G.ci.who === 'bi' ? drawBossCard : drawCutIn)(cw, ch);
-  else if (G.cut && !r27Up()) { const k = G.cut.t, inn = clamp(k * 6, 0, 1), out = Math.max(0, (k - 1) * 4), a = inn * (1 - out), yy = Math.max(ch * .19, 8 + (TOUCH.on ? 40 : 32) * hudS0(cw, ch) * hudK(cw, ch) + 6 + 84); x.globalAlpha = a; const BW = cw - SAFE_R() - 112 * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) - 24; /* 오른쪽 작은 지도·할 일 글씨를 덮지 않게 */ const gr = x.createLinearGradient(0, 0, BW, 0); gr.addColorStop(0, 'rgba(30,24,18,0)'); gr.addColorStop(.25, 'rgba(30,24,18,.75)'); gr.addColorStop(.75, 'rgba(30,24,18,.75)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); x.fillStyle = gr; x.fillRect(0, yy - 30, BW, 60);
-    if (/^#[0-9a-f]{6}$/i.test(G.cut.c)) { const g2 = x.createLinearGradient(0, 0, BW, 0); g2.addColorStop(0, G.cut.c + '00'); g2.addColorStop(.2, G.cut.c); g2.addColorStop(.8, G.cut.c); g2.addColorStop(1, G.cut.c + '00'); x.fillStyle = g2; } else x.fillStyle = G.cut.c; x.fillRect(0, yy - 30, BW, 2); x.fillRect(0, yy + 28, BW, 2); x.font = `900 ${Math.min(30, BW / Math.max(8, G.cut.s.length) * 1.1)}px system-ui`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(20,14,8,.9)'; const sx = BW / 2 + (1 - inn) * 120 - out * 60; x.strokeText(G.cut.s, sx, yy + 11); x.fillStyle = G.cut.c; x.fillText(G.cut.s, sx, yy + 11); x.globalAlpha = 1; }
+  else if (G.cut && !r27Up()) { const k = G.cut.t, inn = clamp(k * 6, 0, 1), out = Math.max(0, (k - 1) * 4), a = inn * (1 - out), yy = Math.max(ch * .19, 8 + (TOUCH.on ? 40 : 32) * hudS0(cw, ch) * hudK(cw, ch) + 6 + 84); x.globalAlpha = a; const BW = cw - SAFE_R() - 112 * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) - 24; const QW = G.cut.q ? Math.min(BW, 560) : BW, QX = (BW - QW) / 2; /* r53 '연속 처치 띠가 피해 숫자를 가림': 작은 알림은 가운데 짧은 띠 */ /* 오른쪽 작은 지도·할 일 글씨를 덮지 않게 */ const gr = x.createLinearGradient(QX, 0, QX + QW, 0); gr.addColorStop(0, 'rgba(30,24,18,0)'); gr.addColorStop(.25, 'rgba(30,24,18,.75)'); gr.addColorStop(.75, 'rgba(30,24,18,.75)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); x.fillStyle = gr; x.fillRect(QX, yy - 30, QW, 60);
+    if (/^#[0-9a-f]{6}$/i.test(G.cut.c)) { const g2 = x.createLinearGradient(QX, 0, QX + QW, 0); g2.addColorStop(0, G.cut.c + '00'); g2.addColorStop(.2, G.cut.c); g2.addColorStop(.8, G.cut.c); g2.addColorStop(1, G.cut.c + '00'); x.fillStyle = g2; } else x.fillStyle = G.cut.c; x.fillRect(QX, yy - 30, QW, 2); x.fillRect(QX, yy + 28, QW, 2); x.font = `900 ${Math.min(30, BW / Math.max(8, G.cut.s.length) * 1.1)}px system-ui`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(20,14,8,.9)'; const sx = BW / 2 + (1 - inn) * 120 - out * 60; x.strokeText(G.cut.s, sx, yy + 11); x.fillStyle = G.cut.c; x.fillText(G.cut.s, sx, yy + 11); x.globalAlpha = 1; }
   hud(); funHud(cw, ch); if (!G.ci) tossHud(cw, ch); if (!G.ci) tutDraw(cw, ch);
 }
 /* ---------- 둥근 섬(낭떠러지는 아래로 좁아지는 바위) ---------- */

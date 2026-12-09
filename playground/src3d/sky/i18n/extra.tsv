@@ -2339,3 +2339,10 @@ Lv ⟨0⟩ → ⟨1⟩ · 피해 ⟨2⟩% → ⟨3⟩%	Lv ⟨0⟩ → ⟨1⟩ ·
 입은 것보다 나쁜 장비 → 분해: 켬	Gear worse than worn → salvage: on
 입은 것보다 나쁜 장비 → 분해: 끔	Gear worse than worn → salvage: off
 <div class="sk-row" style="margin:4px 0"><div class="f"><b>자동 팔기</b> ⟨0⟩<br><small style="color:#8a7458">고른 등급 이하 장비는 주울 때 분해하지 않고 바로 금화로 (홈 있는 장비는 빼요)</small></div><button class="sk-b" data-a="asell">바꾸기</button></div>	<div class="sk-row" style="margin:4px 0"><div class="f"><b>Auto-sell</b> ⟨0⟩<br><small style="color:#8a7458">Gear up to this grade turns into gold on pickup instead of being salvaged (socketed gear is kept)</small></div><button class="sk-b" data-a="asell">Change</button></div>
+섬 끝 2칸 안에서 맞은 적이 ⟨0⟩% 확률로 튕겨 나가요	Foes hit within 2 tiles of an edge have a ⟨0⟩% chance to bounce off
+구르면 둘레 적을 밀쳐 내요 (세기 ⟨0⟩%)	Rolling shoves nearby foes away (power ⟨0⟩%)
+적을 날리면 둘레 적이 바람에 밀려나요 (세기 ⟨0⟩%)	Knocking a foe off blasts nearby foes back (power ⟨0⟩%)
+튕김!	Bounce!
+튕겨 내는	Bouncing
+밀쳐 내는	Shoving
+돌풍 부는	Gusting
