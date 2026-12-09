@@ -48,6 +48,10 @@ class View:
         sz = (s.W, s.H)
         up = soft_rect(sz, (0, 0, s.W, hip), 2)
         s.top = cut(s.img, up)
+        # 머리: 목 줄(neck) 위를 따로 떼어 늦게 따라오며 까딱이게
+        neck = pad + img.height * V.get('neck', .5)
+        hm = soft_rect(sz, (0, 0, s.W, neck), 3); s.head = cut(s.top, hm); s.torso = cut(s.top, ImageChops.invert(hm))
+        s.neck = (pad + img.width * V.get('cx', .5), neck)
         lo = ImageChops.invert(up)
         s.legL = cut(s.img, ImageChops.multiply(lo, soft_rect(sz, (0, 0, mid, s.H), 2)))
         s.legR = cut(s.img, ImageChops.multiply(lo, soft_rect(sz, (mid, 0, s.W, s.H), 2)))
@@ -81,19 +85,30 @@ class Hero:
         lift = f.get('lift', (0, 0)); bob = f.get('bob', 0) * V.h
         # 다리(따로 들기) → 몸통(흔들기)
         for leg, l in ((V.legL, lift[0]), (V.legR, lift[1])): c.alpha_composite(shift(leg, 0, -l * V.h))
-        top = shift(V.top, 0, bob)
-        c.alpha_composite(top)
+        c.alpha_composite(shift(V.torso, 0, bob))
+        hd = V.head
+        if f.get('htilt'): hd = hd.rotate(f['htilt'], center=V.neck, resample=Image.BICUBIC)
+        c.alpha_composite(shift(hd, f.get('hx', 0) * V.w, bob + f.get('hb', 0) * V.h))
         # 무기
         wa = f.get('w', None)
         if wa is not None and s.P.get('weapon', 1):
             mode = wa[0]
             if mode == 'idle': ang = s.P.get('idle_ang', {}).get(view, 8)
-            elif mode == 'aim': ang = aim + wa[1] + (s.P['views'][view].get('aimoff', 0) if abs(((aim - 180) + 180) % 360 - 180) < 50 else 0)
+            elif mode == 'aim': ang = aim + wa[1] + (s.P['views'][view].get('aimoff', 0) if abs(((aim - 180) + 180) % 360 - 180) < 20 else 0)
             else: ang = wa[1]
             wi, g = s.weapon(ang, f.get('slide', 0))
             hx, hy = V.hand[0] + f.get('hdx', 0) * V.w, V.hand[1] + bob + f.get('hdy', 0) * V.h
             layer = Image.new('RGBA', (V.W, V.H), (0, 0, 0, 0)); layer.paste(wi, (int(hx - g[0]), int(hy - g[1])), wi)
-            if V.wfront: c.alpha_composite(layer); c.alpha_composite(shift(V.fist, f.get('hdx', 0) * V.w, bob + f.get('hdy', 0) * V.h))
+            if f.get('trail') is not None:
+                a0, a1 = f['trail']; L = s.P.get('reach', .75) * V.h; tr = Image.new('RGBA', (V.W, V.H), (0, 0, 0, 0)); dr = ImageDraw.Draw(tr)
+                for j in range(48):
+                    t = j / 47; a = math.radians(a0 + (a1 - a0) * t); r = L * (.55 + .45 * t)
+                    x, y = hx + math.sin(a) * L * (r / L if a0 == a1 else 1), hy - math.cos(a) * L * (r / L if a0 == a1 else 1); w = 2 + 7 * t
+                    dr.ellipse((x - w, y - w, x + w, y + w), fill=(255, 250, 225, int(25 + 110 * t)))
+                tr = tr.filter(ImageFilter.GaussianBlur(2)); c.alpha_composite(tr)
+            fist = shift(V.fist, f.get('hdx', 0) * V.w, bob + f.get('hdy', 0) * V.h)
+            if V.wfront and not f.get('wback'): c.alpha_composite(layer); c.alpha_composite(fist)
+            elif f.get('wback'): layer.alpha_composite(c); c = layer; c.alpha_composite(fist)
             else: layer.alpha_composite(c); c = layer
         # 몸 전체: 늘이기·기울이기·옮기기(발 기준)
         fx, fy = V.foot
@@ -118,16 +133,21 @@ def poses():
         'die0': dict(w=('fix', 40), rot=0, sqy=.9, red=.2),
         'die1': dict(w=('fix', 100), sqx=1.25, sqy=.42, dy=.02),
         'atk0': dict(w=('aim', -25), slide=-.12, sqx=.97, sqy=1.03),
-        'atk1': dict(w=('aim', 0), slide=.08, sqx=1.04, sqy=.96),
-        'atk2': dict(w=('aim', 0), slide=.18, sqx=1.06, sqy=.94),
-        'atk3': dict(w=('aim', 0), slide=.05, sqy=.98),
+        'atk1': dict(w=('aim', 0), slide=.24, sqx=1.04, sqy=.96),
+        'atk2': dict(w=('aim', 0), slide=.34, sqx=1.06, sqy=.94),
+        'atk3': dict(w=('aim', 0), slide=.12, sqy=.98),
         'cast0': dict(w=('fix', -10), hdy=-.08, sqy=1.03, bob=-.01),
         'cast1': dict(w=('fix', 0), hdy=-.18, sqy=1.06, bob=-.03),
         'cast2': dict(w=('aim', 0), hdy=-.04, sqx=1.05, sqy=.93),
     }
-    run = [(.07, 0, -.02), (.04, 0, -.01), (0, 0, .0), (0, .07, -.02), (0, .04, -.01), (0, 0, 0), (.03, 0, -.005), (0, .03, -.005)]
+    # 달리기 8칸(RUN8 순서 2..7,21,22): 다리 번갈아 들기, 몸 튀기(차고 오를 때 위로), 머리는 한 박자 늦게, 디딜 때 살짝 눌림
+    run = [(.09, 0, -.035, .012, 3), (.05, 0, -.02, .006, 2), (0, 0, 0, -.006, 0), (0, .09, -.035, .012, -3), (0, .05, -.02, .006, -2), (0, 0, 0, -.006, 0), (.02, 0, -.01, 0, 1), (0, .02, -.01, 0, -1)]
     for i, n in enumerate(['run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'run6', 'run7']):
-        l, r, b = run[i]; P[n] = dict(w=I, lift=(l, r), bob=b)
+        l, r, b, hb, ht = run[i]; P[n] = dict(w=I, lift=(l, r), bob=b, hb=hb, htilt=ht, sqy=1.0 if b else .965, sqx=1.0 if b else 1.03, sway=ht)
+    P['idle1'].update(hb=.004); P['idle2'].update(hb=.008, htilt=1.5); P['idle3'].update(hb=.004)
+    P['hurt'].update(htilt=12, hb=-.015); P['cast0'].update(hb=-.01); P['cast1'].update(hb=-.025, htilt=-3); P['cast2'].update(hb=.01)
+    P['atk0'].update(lean=-6, htilt=-4); P['atk1'].update(lean=8, hb=.01); P['atk2'].update(lean=11, hb=.015); P['atk3'].update(lean=4)
+    P['dodge'].update(hb=.02)
     return [P[n] for n in HF]
 
 
@@ -152,9 +172,20 @@ def build(k):
             if n == 'die0': f['rot'] = 30
             if n == 'die1': f['rot'] = 0
             if n == 'dodge' and view == 'side': f['rot'] = -14
+            L = f.pop('lean', 0)
+            if L:  # 찌르는 쪽(화면 좌우)으로 몸 기울이기, 앞·뒤를 볼 땐 대신 눌렀다 늘이기
+                sx_ = math.sin(math.radians(aim)); f['rot'] = f.get('rot', 0) - L * sx_
+                if abs(sx_) < .5: f['sqy'] = f.get('sqy', 1) * (1 - .006 * L); f['sqx'] = f.get('sqx', 1) * (1 + .005 * L)
+            sw = f.pop('sway', 0)
+            if sw and view != 'side': f['rot'] = f.get('rot', 0) + sw * .6
+            if n in ('atk1', 'atk2') and P.get('atk') != 'swing':
+                ao = (P['views'][view].get('aimoff', 0) if abs(((aim - 180) + 180) % 360 - 180) < 20 else 0); a_ = aim + ao
+            if view == 'front' and abs(aim - 180) < 20 and n in ('atk1', 'atk2', 'atk3') and P.get('atk') != 'swing': f['wback'] = 1  # 앞을 보고 찌를 때 자루가 얼굴을 가로지르지 않게 몸 뒤로
             if P.get('atk') == 'swing' and n.startswith('atk'):  # 칼·망치: 들어 올렸다 내리쳐 휘두름
                 f['w'] = ('aim', {'atk0': -120, 'atk1': -55, 'atk2': 15, 'atk3': 5}[n]); f['slide'] = 0
                 if n == 'atk0': f['hdy'] = -.06
+                if n == 'atk1': f['trail'] = (aim - 125, aim - 55)
+                if n == 'atk2': f['trail'] = (aim - 120, aim + 15)
             im = H.frame(view, f, aim)
             z = im.resize((max(1, int(V.W * sc)), max(1, int(V.H * sc))), Image.LANCZOS)
             fx, fy = V.foot[0] * sc, V.foot[1] * sc
