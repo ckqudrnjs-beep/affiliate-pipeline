@@ -72,5 +72,29 @@
    "probe": "(s => ({score: s.cash, day: s.day, hearts: s.hearts, mode: s.phase}))(__hs.state())",
   "score_unit": "원",
   "about": "손님 주문에 맞춰 한 상을 차려 돈을 버는 게임. score=번 돈(원), day=며칠째, hearts=손님 만족 하트."
+ },
+ "sky": {
+  "hash": "skydebug",
+  "view": [
+   960,
+   540
+  ],
+  "square": true,
+  "once": "(async()=>{await __sky.start('warden',true);for(let k=0;k<20;k++)__step(33);__sky.close();__sky.build(30,2);__sky.chap(2);for(let k=0;k<30;k++)__step(33);window.__near=()=>{const G=__sky.G(),P=G.P,ms=G.mobs.filter(m=>!m.dead&&m.hp>0&&!m.boss);let b=null,bn=-1;for(const m of ms){let n=0;for(const o of ms)if(Math.hypot(o.x-m.x,o.y-m.y)<6)n++;n-=Math.hypot(m.x-P.x,m.y-P.y)/40;if(n>bn){bn=n;b=m}}if(b)__sky.tp(b.x+3,b.y+3)};__near();for(let k=0;k<10;k++)__step(33);__sky.shotMode(1);__sky.god(1);__sky.close();window.__k0=__sky.G().P.kills;window.__botStep=()=>{const G=__sky.G(),P=G.P;__sky.close();let b=null,bd=1e9;for(const m of G.mobs){if(m.dead||m.hp<=0)continue;const d=Math.hypot(m.x-P.x,m.y-P.y);if(d<bd){bd=d;b=m}}if(b&&bd>14){__near();return}if(b){P.tgt=b;if(bd<5)for(let k=0;k<4;k++)try{__sky.cast(k)}catch(e){}}}})()",
+  "tick": "if(i%9==0)window.__botStep()",
+  "probe": "(G => ({kills: G.P.kills - (window.__k0||0), combo: G.P.combo|0, lv: G.P.lv, gold: G.P.gold|0}))(__sky.G())",
+  "about": "끊어진 하늘: 하늘에 떠 있는 섬들을 돌며 몬스터 무리를 쓸어 담는 핵앤슬래시 RPG. 방패지기(주인공)가 기술 네 개를 섞어 쓰면 '바람 폭주' 같은 엮기가 터지고, 연속 처치 수가 화면 가운데 크게 뜬다. 적을 섬 끝 밖으로 날려 보내면 날아간 거리(m)가 기록된다. 보스는 화면 위 보라 막대. kills=이번 녹화에서 처치 수, combo=연속 타격 수."
+ },
+ "duel": {
+  "url": "/duel-app/index.html#nddebug",
+  "view": [
+   960,
+   540
+  ],
+  "square": true,
+  "once": "(async()=>{document.getElementById('btn-start-match').click();for(let k=0;k<90;k++){__step(33);await new Promise(r=>setTimeout(r,30));}\nconst tag=document.getElementById('hud-mode-tag');const fix=()=>{const t=tag.textContent;if(/FPS/.test(t))tag.textContent=t.replace(/\\s*·\\s*\\d+\\s*FPS/,'')};new MutationObserver(fix).observe(tag,{childList:true,characterData:true,subtree:true});fix();return 'ok'})()",
+  "voice_tick": "const N=__nd,P=N.player;N.pause(false);const t=N.bots().filter(b=>b.alive)[0]; const kd=(c,d)=>{const W=window.__kw||(window.__kw={});if(W[c]===d)return;W[c]=d;document.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:c,key:c}))}; if(!t||!P.alive){N.setDown(false);P.ads=false;kd('KeyW',false);kd('KeyA',false);kd('KeyD',false);return} const BX=window.__bx||(window.__bx=N.cover().concat(N.ramps().map(r=>({minX:r.minX,maxX:r.maxX,minZ:r.minZ,maxZ:r.maxZ,minY:r.baseY,maxY:r.baseY+r.height})))); const losF=(ex,ey,ez,tx,ty,tz)=>{for(const c of BX){let t0=0,t1=1;for(const [o,dd,mn,mx] of [[ex,tx-ex,c.minX,c.maxX],[ey,ty-ey,c.minY,c.maxY],[ez,tz-ez,c.minZ,c.maxZ]]){if(Math.abs(dd)<1e-9){if(o<mn||o>mx){t0=2;break}continue}let a=(mn-o)/dd,b=(mx-o)/dd;if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)break}if(t0<=t1&&t1>0.02&&t0<0.98)return false}return true}; const inBox=(x,z)=>BX.some(c=>c.maxY>0.5&&x>c.minX-0.8&&x<c.maxX+0.8&&z>c.minZ-0.8&&z<c.maxZ+0.8); const WP=[['pulse',15],['shotgun',6],['sniper',30]]; let ty=t.pos.y+(t.crouchAmt>0.3?0.95:1.3); let dist=Math.hypot(t.pos.x-P.pos.x,t.pos.z-P.pos.z); if(dist>34&&P.hp>=100){window.__rd=(window.__rd||0)+1;const [wid,R]=WP[(window.__rd-1)%3];const w=N.W[wid];P.slots[0]=w;P.ammo[w.id]=w.mag;P.slotIdx=1;kd('Digit1',true);kd('Digit1',false); for(let k=0;k<36;k++){const a=k*Math.PI/18+0.3,cx=t.pos.x+Math.sin(a)*R,cz=t.pos.z+Math.cos(a)*R;if(Math.abs(cx)>44||Math.abs(cz)>44||inBox(cx,cz))continue;if(losF(cx,1.7,cz,t.pos.x,ty,t.pos.z)){P.pos.set(cx,1.7,cz);P.vel.set(0,0,0);P.yaw=Math.atan2(-(t.pos.x-cx),-(t.pos.z-cz));break}} dist=Math.hypot(t.pos.x-P.pos.x,t.pos.z-P.pos.z);} if(t.aiState==='cover'||t.aiState==='backpedal')t.aiState='strafe';t.perch=0; const ex=P.pos.x,ey=P.pos.y,ez=P.pos.z,tx=t.pos.x,tz=t.pos.z;const see=losF(ex,ey,ez,tx,ty,tz); const dx=tx-ex,dz=tz-ez;const want=Math.atan2(-dx,-dz);let d=want-P.yaw;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI; const cw=P.slots[P.slotIdx||0]||{};const snipe=cw.id==='sniper'; P.yaw+=d*(see?(snipe?0.18:0.25):0.12);const wp=Math.atan2(ty-ey,dist);P.pitch+=(wp-P.pitch)*0.25; P.ads=snipe&&see&&Math.abs(d)<0.3; const on=see&&Math.abs(d)<(snipe?0.02:0.06);N.setDown(on&&cw.auto);if(on&&i%5==0)N.fire(); if(!see){window.__blk=(window.__blk||0)+1;if(window.__blk%75==1)window.__sd=-(window.__sd||1)}else window.__blk=0; const sd=window.__sd||1; if(!see){kd('KeyW',dist>8);kd(sd>0?'KeyD':'KeyA',true);kd(sd>0?'KeyA':'KeyD',false)} else if(snipe){kd('KeyW',false);kd('KeyA',false);kd('KeyD',false)} else{kd('KeyW',cw.id==='shotgun'?dist>4:dist>22);const s=(i%80)<40;kd('KeyA',s&&dist<30);kd('KeyD',!s&&dist<30)}",
+  "probe": "(N => ({hp: Math.round(N.player.hp), foe: Math.round((N.bots()[0]||{}).hp||0), ammo: (()=>{const t=document.querySelector('#ammo-current, .ammo-current');return t?+t.textContent||0:0})()}))(__nd)",
+  "about": "네온 듀얼: 5락실 무료 3D 1대1 총싸움(브라우저). 우리 봇(파란 팀)이 AI 상대(빨간 팀)와 라운드제 듀얼. 엄폐물·경사로·높은 곳이 있는 아레나, 총마다 반동·탄 퍼짐이 다르고 맞으면 몸 색 조각이 튄다. hp=내 체력, foe=상대 체력."
  }
 }
