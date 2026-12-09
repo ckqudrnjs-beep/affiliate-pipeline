@@ -10,7 +10,7 @@ function r53Mouse(g, s) {
   x.font = `800 ${Math.round(9.5 * s)}px system-ui`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.6)';
   const a = LANG === 'en' ? 'Move' : '이동', b = LANG === 'en' ? 'Attack' : '공격', tx = mx + w + 7 * s; x.strokeText(a, tx, my + h * .28); x.fillStyle = '#9fdcf5'; x.fillText(a, tx, my + h * .28);
   x.strokeText(b, tx, my + h * .78); x.fillStyle = '#ffc77a'; x.fillText(b, tx, my + h * .78); x.restore(); }
-{ const f = pcBar; pcBar = function (cw, ch, s) { const r = f.apply(this, arguments); if (!R53.off && !isTouch()) r53Mouse(pcGeo(cw, ch, s), s); return r; }; }
+{ const f = pcBar; pcBar = function (cw, ch, s) { const r = f.apply(this, arguments); if (!R53.off && !isTouch() && !PANEL && !(RN.ui && RN.on) && !G.ci) r53Mouse(pcGeo(cw, ch, s), s); /* r54: 창이 열려 있으면 안 그림 */ return r; }; }
 /* r53(평가 '층마다 똑같은 초록 땅'): 바람탑 한 판의 2층은 가을 주황빛, 3층은 서늘한 물빛 — 섬 윗면 그림(캐시)에 색만 입힘(밝기는 그대로, 'color' 섞기). #r53off 로 끔 */
 const R53FL = [null, ['#e8901e', .6], ['#3fb0e0', .55]];
 { const f = islandTop; islandTop = function (Wd, s, g, T) { const fl = !R53.off && G && G.run && RN && RN.S ? (RN.S.f | 0) : 0, k = R53FL[fl] ? fl : 0;
