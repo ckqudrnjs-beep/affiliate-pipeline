@@ -52,6 +52,11 @@ await play.rollupPlays(db);                    // 두 번 접어도 같은 숫�
 out.daily = sq.prepare("SELECT * FROM game_daily ORDER BY game").all();
 out.left = sq.prepare("SELECT COUNT(*) AS n FROM gplay").get().n;
 out.stats = await play.gameStats(db);
+// 관리자 화면을 안 열어도: 지난날 해시가 남아 있으면 오늘 첫 기록 때 저절로 접힌다(2026-12-09)
+sq.prepare("INSERT INTO gplay (day, game, h, p) VALUES ('2026-01-02', 'dodge', 'aaaa', 2)").run();
+await hit("tower", "o", "8.8.8.8");
+out.auto = sq.prepare("SELECT users, plays FROM game_daily WHERE day = '2026-01-02' AND game = 'dodge'").get() ?? null;
+out.autoLeft = sq.prepare("SELECT COUNT(*) AS n FROM gplay WHERE day < '2026-02-01'").get().n;
 console.log(JSON.stringify(out));
 """
 
@@ -85,6 +90,10 @@ class PlayCounter(unittest.TestCase):
         self.assertEqual(self.o["left"], 0)
         self.assertEqual(self.o["stats"]["since"], "2026-01-01")
         self.assertEqual(len(self.o["stats"]["rows"]), 3)
+
+    def test_first_record_of_day_rolls_up_past_days(self):
+        self.assertEqual(self.o["auto"], {"users": 1, "plays": 2})
+        self.assertEqual(self.o["autoLeft"], 0)
 
     def test_profile_records_by_nick(self):
         pg = self.o["pg"]["list"]

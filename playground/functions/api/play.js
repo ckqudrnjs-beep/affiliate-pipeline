@@ -98,6 +98,9 @@ export async function onRequestPost({ request, env }) {
   if (!seen) {
     const c = await db.prepare("SELECT COUNT(DISTINCT game) AS n FROM gplay WHERE day = ?").bind(day).first();
     if (c && c.n >= MAXG) return none();
+    // 2026-12-09: 그 게임의 오늘 첫 기록일 때 지난날을 접는다 → 관리자 화면을 안 열어도 game_daily 가 매일 채워진다
+    // (전에는 관리자 화면·2% 확률일 때만 접어서, 12/6~ 기록이 gplay 에만 있고 game_daily 는 12/5 에서 멈춘 것처럼 보였다)
+    if (!c || c.n === 0) { try { await rollupPlays(db, day); } catch { /* 다음에 */ } }
   }
   if (k === "p") { try { await profilePlay(db, env, request, game, day); } catch { /* 숫자 기록은 그대로 */ } }
   const h = (await sha(`${ip}|play|${game}|${day}|${env.VOTE_SALT || ""}`)).slice(0, 16);
