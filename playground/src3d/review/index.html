@@ -1,0 +1,190 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>3D 모델 검토기 · 끊어진 하늘</title>
+<script type="importmap">{"imports":{"three":"../node_modules/three/build/three.module.js","three/addons/":"../node_modules/three/examples/jsm/"}}</script>
+<style>
+body{margin:0;background:#1d2230;color:#e8ecf4;font:14px/1.45 system-ui,'Malgun Gothic',sans-serif}
+#ui{position:fixed;left:0;top:0;bottom:0;width:300px;overflow:auto;background:#141824;padding:12px;box-sizing:border-box;border-right:1px solid #2c3448}
+#ui h1{font-size:16px;margin:0 0 8px}#ui label{display:block;margin:6px 0 2px;color:#9fb0cc;font-size:12px}
+#ui input[type=text],#ui select,#ui textarea{width:100%;box-sizing:border-box;background:#0e1119;color:#e8ecf4;border:1px solid #333d55;border-radius:4px;padding:4px}
+#ui input[type=range]{width:100%}#ui button{margin:6px 4px 0 0;padding:5px 10px;background:#2f6fd0;color:#fff;border:0;border-radius:4px;cursor:pointer}
+#ui .row{display:flex;gap:6px}#ui .row>*{flex:1}#msg{margin-top:8px;color:#ffd27a;font-size:12px;white-space:pre-wrap}
+#main{margin-left:300px;padding:12px}body.bare #ui{display:none}body.bare #main{margin:0;padding:0}
+#sheet{display:inline-flex;flex-wrap:wrap;align-items:flex-start;gap:10px;padding:10px;background:#1d2230;max-width:3200px}.blk{background:#0e1119;border-radius:6px;overflow:hidden}.grid{display:grid;gap:4px}
+.card{background:#0e1119;overflow:hidden}.card .cap{padding:2px 6px 4px}.card canvas{display:block}
+.cap{padding:5px 8px;font-size:12px}.cap b{font-size:13px;color:#fff}.cap .st{color:#9fb0cc}.cap .warn{color:#ff9b7a}
+#free{width:100%;height:70vh;display:none;border-radius:6px}
+</style></head><body>
+<div id="ui"><h1>3D 모델 검토기</h1>
+<label>모델 (줄마다 하나: 파일 또는 폴더 경로)</label><textarea id="iM" rows="4"></textarea>
+<label>보기</label><select id="iView"><option value="game">게임 화면(쿼터뷰 30°)</option><option value="free">자유롭게 돌려 보기</option></select>
+<div class="row"><div><label>화면</label><select id="iSize"><option value="pc">PC 1280×720</option><option value="phone">휴대폰 844×390</option></select></div>
+<div><label>카메라</label><select id="iCam"><option value="mid">보통(.95)</option><option value="near">가까이(1.15)</option><option value="far">멀리(.82)</option></select></div></div>
+<div class="row"><div><label>방향</label><select id="iDir"></select></div><div><label>확대</label><select id="iZoom"><option>1</option><option>2</option><option>3</option></select></div></div>
+<label>동작</label><select id="iAnim"></select>
+<label>동작 시각 <span id="vT"></span></label><input type="range" id="iT" min="0" max="1" step=".01" value=".3">
+<h1 style="margin-top:14px">조정 (첫 모델)</h1>
+<div class="row"><div><label>크기 ×<span id="vS"></span></label><input type="range" id="aS" min=".5" max="2" step=".01" value="1"></div><div><label>돌림° <span id="vY"></span></label><input type="range" id="aY" min="-180" max="180" step="1" value="0"></div></div>
+<div class="row"><div><label>밝기 <span id="vB"></span></label><input type="range" id="aB" min=".5" max="1.5" step=".01" value="1"></div><div><label>채도 <span id="vSat"></span></label><input type="range" id="aSat" min="0" max="1.6" step=".01" value="1"></div></div>
+<div class="row"><div><label>물들일 색</label><input type="text" id="aTint" placeholder="#3fa6c8"></div><div><label>테두리</label><input type="range" id="aOl" min="0" max=".04" step=".001" value=".012"></div></div>
+<button id="bSave">조정 저장</button><button id="bShot">그림 내려받기</button>
+<div id="msg"></div></div>
+<div id="main"><canvas id="free"></canvas><div id="sheet"></div></div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
+import { EL, PPU, CAMZ, SCREENS, layZ, pxPerUnit, DIRS, yawFor, gameLights, gameRenderer, gameMat, addOutline, gameCam } from './look.js';
+let HEROES = {}, MOBS = {}; try { ({ HEROES, MOBS } = await import('../sky/defs.js')); } catch (e) {}
+
+const Q = new URLSearchParams(location.search), qa = k => Q.getAll(k), q = (k, d) => Q.has(k) ? Q.get(k) : d;
+if (Q.has('bare')) document.body.classList.add('bare');
+const msg = t => { document.getElementById('msg').textContent = t; };
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.setPixelRatio(1); gameRenderer(R); R.setClearColor(0, 0);
+const L = new GLTFLoader(), fcache = {};
+const furl = p => '/f?p=' + encodeURIComponent(p);
+const loadGlb = p => fcache[p] || (fcache[p] = new Promise((ok, no) => L.load(furl(p), ok, undefined, e => no(new Error('못 읽음: ' + p)))));
+const nameOf = p => { const s = p.replace(/[\\/]+$/, '').split(/[\\/]/); const f = s.pop(); return /\.glb$/i.test(f) ? (/^(rig|model|texture|generate|idle)\.glb$/i.test(f) ? s.pop() : f.replace(/\.glb$/i, '')) : f; };
+
+/* 폴더면: 몸(rig, model, 이름에 rigged, texture 순) + 나머지 glb 의 동작(파일 이름 = 동작 이름). Meshy 폴더 모양 그대로 */
+async function resolve(p) {
+  if (/\.glb$/i.test(p)) { const dir = p.replace(/[\\/][^\\/]*$/, ''), f = p.slice(dir.length + 1); let size = 0; try { const ls = await (await fetch('/ls?p=' + encodeURIComponent(dir))).json(); size = (ls.files || []).find(x => x.name === f)?.size || 0; } catch (e) {} return { base: p, anims: [], size }; }
+  const ls = await (await fetch('/ls?p=' + encodeURIComponent(p))).json(); if (ls.error) throw new Error(ls.error);
+  const g = ls.files.filter(f => /\.glb$/i.test(f.name)), pick = re => g.find(f => re.test(f.name));
+  const b = pick(/^rig\.glb$/i) || pick(/^model\.glb$/i) || pick(/animate\.glb$/i) || pick(/rigged\.glb$/i) || pick(/^texture\.glb$/i) || g[0]; if (!b) throw new Error('glb 없음: ' + p);
+  return { base: ls.dir + '/' + b.name, size: b.size, anims: g.filter(f => f !== b && !/^(generate|texture|model)\.glb$/i.test(f.name)).map(f => ({ name: f.name.replace(/\.glb$/i, ''), path: ls.dir + '/' + f.name })) };
+}
+function stats(root, gl, extra) {
+  let tri = 0, vtx = 0, meshes = 0, skinned = 0; const mats = new Set(), tex = new Map(); let bones = 0;
+  root.traverse(o => { if (o.isMesh && !o.userData.ol) { meshes++; if (o.isSkinnedMesh) { skinned++; bones = Math.max(bones, o.skeleton.bones.length); } const gg = o.geometry; vtx += gg.attributes.position.count; tri += (gg.index ? gg.index.count : gg.attributes.position.count) / 3;
+    for (const m of [].concat(o.userData.mat0 || o.material)) { mats.add(m.uuid); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) { const t = m[k]; if (t && t.image) tex.set(t.uuid, { slot: k, w: t.image.width, h: t.image.height }); } } } });
+  return { tri: Math.round(tri), vtx, meshes, skinned, bones, mats: mats.size, tex: [...tex.values()], ...extra };
+}
+const MODELS = [];
+async function loadModel(p, label, adjPath) {
+  const r = await resolve(p), gl = await loadGlb(r.base), rigged = (() => { let s = false; gl.scene.traverse(o => { if (o.isSkinnedMesh) s = true; }); return s; })();
+  const root = rigged ? skClone(gl.scene) : gl.scene.clone(true), clips = [];
+  for (const c of gl.animations) clips.push(c);
+  const has = n => { const b = n.split('.')[0].replace(/^mixamorig:?/, ''); return !!(root.getObjectByName(n.split('.')[0]) || root.getObjectByName(b)); }, skipped = [];
+  for (const a of r.anims) { try { const ag = await loadGlb(a.path); ag.animations.forEach((c, i) => { const cc = c.clone(); cc.name = ag.animations.length > 1 ? String(c.name || i).replace(/^.*\|/, '') : a.name; const ok = cc.tracks.filter(tr => has(tr.name)).length; if (ok < cc.tracks.length * .5) { if (cc.duration > .1) skipped.push(cc.name); } else clips.push(cc); }); } catch (e) {} }
+  /* 제자리 동작(render.html 과 같게): 엉덩이 앞뒤·옆 이동 지우고 높이만 */
+  const hip = root.getObjectByName('Hips') || root.getObjectByName('mixamorig:Hips'), h0 = hip && hip.position.clone();
+  if (h0 && Q.get('inplace') !== '0') for (const c of clips) for (const t of c.tracks) if (/Hips\.position$/.test(t.name)) { const v = t.values = t.values.slice(); for (let i = 0; i < v.length; i += 3) { v[i] = h0.x; v[i + 2] = h0.z; } }
+  const ms = []; root.traverse(o => { if (o.isMesh) { o.userData.mat0 = o.material; ms.push(o); } });
+  const key = nameOf(p), H = HEROES[key], M = MOBS[key];
+  let adj = {}; const ap = adjPath || ('review/adjust/' + key + '.json');
+  if (Q.get('noadj') !== '1' && adjPath !== 'none') { try { const res = await fetch(furl(ap)); if (res.ok) adj = await res.json(); } catch (e) {} }
+  const hDef = H && H.height ? H.height : 1, est = !H;
+  const inner = new THREE.Group(); inner.add(root); const holder = new THREE.Group(); holder.add(inner);
+  const mixer = new THREE.AnimationMixer(root);
+  const md = { p, key, label: label || key, root, inner, holder, ms, clips, mixer, adj, hDef, est, size: r.size, base: r.base };
+  md.skipped = skipped;
+  md.st = stats(root, gl, { file: r.base.split('/').pop(), clips: clips.map(c => ({ name: c.name, sec: +c.duration.toFixed(2) })) });
+  applyAdj(md); MODELS.push(md); return md;
+}
+function applyAdj(md) {
+  const a = md.adj, gm = Q.get('mat') !== 'raw';
+  for (const m of md.ms) { for (const c of [...m.children]) if (c.userData.ol) m.remove(c);
+    m.material = gm ? gameMat(m.userData.mat0, { tint: a.tint || null, bright: a.bright, sat: a.sat, rimK: a.rimK, side: a.side }) : m.userData.mat0;
+    const ow = a.outline ?? .012; if (gm && ow > 0) addOutline(m, ow); }
+  /* 키 맞추기: 쉬는 자세(첫 동작 0초)에서 몸 높이를 hDef 단위로 */
+  md.inner.scale.setScalar(1); md.inner.position.set(0, 0, 0); md.inner.rotation.set(0, 0, 0); md.root.updateMatrixWorld(true);
+  const bb = new THREE.Box3(); md.ms.forEach(m => bb.expandByObject(m, true)); const h = (bb.max.y - bb.min.y) || 1;
+  md.rawH = h; md.k = (a.h || md.hDef) / h * (a.scale || 1);
+  md.inner.scale.setScalar(md.k); md.inner.position.y = (-bb.min.y * md.k) + (a.y || 0); md.inner.rotation.y = (a.yaw || 0) * Math.PI / 180;
+  md.bb = bb;
+}
+function pose(md, anim, t) {
+  const c = anim === '-' ? null : (md.clips.find(c => c.name === anim) || (anim === 'first' ? (md.clips.find(c => /idle/i.test(c.name)) || md.clips.find(c => c.duration > .1) || md.clips[0]) : null));
+  md.mixer.stopAllAction(); if (c) { md.mixer.clipAction(c).reset().play(); md.mixer.setTime(c.duration * t); } else md.root.traverse(o => { if (o.isSkinnedMesh) o.skeleton.pose(); });
+  md.holder.updateMatrixWorld(true); return c ? c.name : '쉬는 모양';
+}
+/* 게임 바닥: 하늘색 위 풀빛 마름모 칸(1칸 = 1단위 = 주인공 키쯤) */
+function ground(g, w, h, ax, ay, ppu, bg) {
+  if (bg === 'none') return; if (bg === 'grey') { g.fillStyle = '#7d8696'; g.fillRect(0, 0, w, h); return; }
+  const sk = g.createLinearGradient(0, 0, 0, h); sk.addColorStop(0, '#9fd4f2'); sk.addColorStop(1, '#d8eefa'); g.fillStyle = sk; g.fillRect(0, 0, w, h);
+  const tw = Math.SQRT2 * ppu, th = tw * Math.sin(EL);
+  for (let j = -30; j <= 30; j++) for (let i = -30; i <= 30; i++) { const cx = ax + (i - j) * tw / 2, cy = ay + (i + j) * th / 2; if (cx < -tw || cx > w + tw || cy < -th || cy > h + th) continue;
+    g.fillStyle = (i + j) & 1 ? '#7fae58' : '#88b862'; g.beginPath(); g.moveTo(cx, cy - th / 2); g.lineTo(cx + tw / 2, cy); g.lineTo(cx, cy + th / 2); g.lineTo(cx - tw / 2, cy); g.closePath(); g.fill(); }
+  g.fillStyle = 'rgba(20,30,10,.28)'; g.beginPath(); g.ellipse(ax, ay, ppu * .38, ppu * .38 * Math.sin(EL), 0, 0, Math.PI * 2); g.fill();
+}
+const scene = new THREE.Scene(); gameLights(scene);
+function shotGame(md, dir, w, h, ppu, bg) {
+  scene.add(md.holder); md.holder.rotation.y = yawFor(dir);
+  const ax = w / 2, ay = h * .78, cam = gameCam(w, h, ax, ay, ppu); R.setSize(w, h); R.render(scene, cam); scene.remove(md.holder);
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'); ground(g, w, h, ax, ay, ppu, bg); g.drawImage(R.domElement, 0, 0);
+  return cv;
+}
+const fmtTex = t => t.length ? [...new Set(t.map(x => x.w + '×' + x.h))].join(', ') + ` (${t.length}장)` : '없음';
+/* 모델마다 한 묶음: 위에 이름·정보(한 번만), 아래 그림 칸들(동작·방향만 적음) */
+function header(md) {
+  const s = md.st, warn = [], cl = md.clips.filter(c => c.duration > .1);
+  if (s.tri > 60000) warn.push('면이 많음(게임용은 3만 안팎 권장)'); if (s.tex.some(t => t.w > 2048)) warn.push('그림 2048 넘음');
+  if (md.skipped.length) warn.push('뼈 이름이 안 맞아 뺀 동작: ' + md.skipped.join(', '));
+  if (md.est) warn.push('주인공이 아니라 크기는 대략(게임 적은 칸 맞춤) — 조정의 키로 맞춤');
+  const d = document.createElement('div'); d.className = 'cap';
+  d.innerHTML = `<b>${md.label}</b> <span class="st">키 ${(md.adj.h || md.hDef)}칸${md.adj.scale && md.adj.scale !== 1 ? ' ×' + md.adj.scale : ''}</span><br><span class="st">면 ${s.tri.toLocaleString()} · 점 ${s.vtx.toLocaleString()} · 재질 ${s.mats} · 뼈 ${s.bones || '없음'} · 그림 ${fmtTex(s.tex)} · 파일 ${(md.size / 1048576).toFixed(1)}MB</span><br><span class="st">동작 ${cl.length ? cl.map(c => c.name + ' ' + c.duration.toFixed(1) + '초').join(', ') : '없음'}</span>${warn.length ? '<br><span class="warn">' + warn.join(' · ') + '</span>' : ''}`;
+  return d;
+}
+function cell(cv, sub) { const c = document.createElement('div'); c.className = 'card'; c.appendChild(cv); c.insertAdjacentHTML('beforeend', `<div class="cap st">${sub}</div>`); return c; }
+async function drawSheet() {
+  const size = q('size', 'pc'), cam = q('cam', 'mid'), zoom = +q('zoom', 1), bg = q('bg', 'game');
+  const ppu = pxPerUnit(size, cam) * zoom, w = +q('w', Math.round(ppu * 2.6)), h = +q('h', Math.round(ppu * 2.4));
+  const dirs = q('dir', '2') === 'all' ? [0, 1, 2, 3, 4, 5, 6, 7] : q('dir', '2').split(',').map(Number);
+  const ts = q('t', '.3').split(',').map(Number);
+  const sheet = document.getElementById('sheet'); sheet.innerHTML = '';
+  for (const md of MODELS) {
+    const blk = document.createElement('div'); blk.className = 'blk'; blk.appendChild(header(md)); const grid = document.createElement('div'); grid.className = 'grid'; blk.appendChild(grid); let n = 0;
+    const an = q('anim', md.clips.length ? 'first' : '-'), anims = an === 'all' ? (md.clips.some(c => c.duration > .1) ? md.clips.filter(c => c.duration > .1).map(c => c.name) : ['-']) : an.split(',');
+    for (const a of anims) for (const t of ts) for (const d of dirs) {
+      const nm = pose(md, a, t); grid.appendChild(cell(shotGame(md, d, w, h, ppu, bg), `${nm}${md.clips.length ? ' ' + Math.round(t * 100) + '%' : ''} · ${DIRS[d]}`)); n++; }
+    const cols = Math.min(+q('cols', 0) || n, n); grid.style.gridTemplateColumns = `repeat(${cols}, ${w}px)`; blk.style.width = Math.max(300, cols * w + (cols - 1) * 4) + 'px'; sheet.appendChild(blk);
+  }
+  /* 여러 모델이면 한 줄에 √n 묶음씩(오른쪽 빈자리 없게) */ const bw = [...sheet.children].map(b => parseFloat(b.style.width)), per = Math.ceil(Math.sqrt(bw.length)) || 1; sheet.style.width = (Math.max(...bw.map((_, i) => bw.slice(i - i % per, i - i % per + per).reduce((s, v) => s + v, 0))) + (per - 1) * 10 + 20) + 'px';
+  const S = SCREENS[size]; document.title = `검토 ${MODELS.map(m => m.label).join(' vs ')}`;
+  msg(`게임 크기: ${S.w}×${S.h} 화면, 카메라 ${cam}(${CAMZ[cam]}), 1칸 = ${(ppu / zoom).toFixed(1)}px${zoom > 1 ? ' (그림은 ' + zoom + '배 확대)' : ''}`);
+}
+/* 자유 보기: 원근 카메라 + 마우스로 돌리기 */
+let freeOn = false;
+function freeView() {
+  const cv = document.getElementById('free'); cv.style.display = 'block'; document.getElementById('sheet').style.display = 'none';
+  const FR = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); gameRenderer(FR); FR.setPixelRatio(devicePixelRatio); FR.setSize(cv.clientWidth, cv.clientHeight, false); FR.setClearColor(0xbfe2f6);
+  const sc = new THREE.Scene(); gameLights(sc); const fl = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.MeshStandardMaterial({ color: 0x86b660, roughness: 1 })); fl.rotation.x = -Math.PI / 2; sc.add(fl); const gh = new THREE.GridHelper(8, 8, 0x5f8a44, 0x6f9a50); gh.position.y = .002; sc.add(gh);
+  MODELS.forEach((md, i) => { md.holder.position.x = (i - (MODELS.length - 1) / 2) * 1.4; md.holder.rotation.y = 0; sc.add(md.holder); });
+  const pc = new THREE.PerspectiveCamera(35, cv.clientWidth / cv.clientHeight, .01, 100); pc.position.set(+q('cx', 1.6), +q('cy', 1.9), +q('cz', 2.6) + MODELS.length * .5);
+  const oc = new OrbitControls(pc, cv); oc.target.set(0, .5, 0); oc.update(); const clock = new THREE.Clock(); freeOn = true;
+  const sel = document.getElementById('iAnim');
+  const play = () => MODELS.forEach(md => { md.mixer.stopAllAction(); const c = md.clips.find(c => c.name === sel.value) || md.clips[0]; if (c) md.mixer.clipAction(c).play(); });
+  play(); sel.onchange = play;
+  (function loop() { requestAnimationFrame(loop); const dt = clock.getDelta(); MODELS.forEach(md => md.mixer.update(dt)); oc.update(); FR.render(sc, pc); })();
+}
+/* 화면 조작 → 주소를 바꿔 다시 그림(헤드리스와 같은 주소 = 같은 그림) */
+function bindUI() {
+  const $ = id => document.getElementById(id);
+  $('iM').value = qa('m').join('\n'); $('iView').value = q('view', 'game'); $('iSize').value = q('size', 'pc'); $('iCam').value = q('cam', 'mid'); $('iZoom').value = q('zoom', '1');
+  $('iDir').innerHTML = DIRS.map((d, i) => `<option value="${i}">${d}</option>`).join('') + '<option value="all">8방향 모두</option>'; $('iDir').value = q('dir', '2');
+  const names = [...new Set(MODELS.flatMap(m => m.clips.map(c => c.name)))]; $('iAnim').innerHTML = '<option value="-">쉬는 모양</option>' + names.map(n => `<option>${n}</option>`).join('') + '<option value="all">모든 동작</option>'; $('iAnim').value = q('anim', names[0] || '-');
+  const keep = (id, v) => { const s = $(id); if (![...s.options].some(o => o.value === v)) s.insertAdjacentHTML('beforeend', `<option value="${v}">${v === 'first' ? '처음 동작' : v}</option>`); s.value = v; };
+  keep('iDir', q('dir', '2')); keep('iAnim', q('anim', names[0] || '-'));
+  $('iT').value = q('t', '.3').split(',')[0];
+  const go = () => { const u = new URLSearchParams(); $('iM').value.split('\n').map(s => s.trim()).filter(Boolean).forEach(m => u.append('m', m));
+    u.set('view', $('iView').value); u.set('size', $('iSize').value); u.set('cam', $('iCam').value); u.set('dir', $('iDir').value); u.set('zoom', $('iZoom').value); u.set('anim', $('iAnim').value); u.set('t', $('iT').value);
+    for (const k of ['bg', 'mat', 'cols', 'noadj']) if (Q.has(k)) u.set(k, Q.get(k)); location.search = u; };
+  for (const id of ['iView', 'iSize', 'iCam', 'iDir', 'iZoom', 'iT']) $(id).onchange = go; if (!freeOn) $('iAnim').onchange = go; $('iM').onchange = go;
+  const md = MODELS[0]; if (!md) return; const a = md.adj;
+  const sl = [['aS', 'scale', 1, 'vS'], ['aY', 'yaw', 0, 'vY'], ['aB', 'bright', 1, 'vB'], ['aSat', 'sat', 1, 'vSat'], ['aOl', 'outline', .012]];
+  for (const [id, k, d, v] of sl) { $(id).value = a[k] ?? d; if (v) $(v).textContent = $(id).value; $(id).oninput = () => { a[k] = +$(id).value; if (v) $(v).textContent = $(id).value; applyAdj(md); if (!freeOn) drawSheet(); }; }
+  $('aTint').value = a.tint || ''; $('aTint').onchange = () => { a.tint = $('aTint').value.trim() || undefined; applyAdj(md); if (!freeOn) drawSheet(); };
+  $('bSave').onclick = async () => { const r = await fetch('/adjust?k=' + encodeURIComponent(md.key), { method: 'POST', body: JSON.stringify(md.adj, null, 1) }); msg(r.ok ? `저장: review/adjust/${md.key}.json` : '저장 실패: ' + await r.text()); };
+  $('bShot').onclick = () => { const c = document.querySelector('#sheet canvas'); if (!c) return; const l = document.createElement('a'); l.download = md.key + '.png'; l.href = c.toDataURL(); l.click(); };
+}
+window.STATS = null;
+try {
+  const ms = qa('m'), ls = qa('l'), as = qa('a');
+  for (let i = 0; i < ms.length; i++) await loadModel(ms[i], ls[i], as[i]);
+  window.STATS = MODELS.map(m => ({ label: m.label, key: m.key, base: m.base, sizeMB: +(m.size / 1048576).toFixed(2), rawHeight: +m.rawH.toFixed(3), heightUnits: m.adj.h || m.hDef, adj: m.adj, ...m.st }));
+  if (!ms.length) msg('왼쪽 칸에 모델 경로를 넣으세요.\n예) sky/models/meshy/warden  (폴더면 rig.glb + 동작 파일들)');
+  else if (q('view', 'game') === 'free') freeView(); else await drawSheet();
+  bindUI();
+} catch (e) { msg('오류: ' + e.message); window.ERR = e.message; }
+window.DONE = true;
+</script></body></html>

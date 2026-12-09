@@ -441,14 +441,13 @@
     const v = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HFOV / 2)) / Math.max(0.3, aspect));
     return Math.max(55, Math.min(80, THREE.MathUtils.radToDeg(v)));
   }
-  // 5락실 12/9 BK '저격 줌이 너무 작다, 끌어치기·순줌': 다른 FPS처럼 2단 줌.
-  // 참고: 발로란트 오퍼레이터 2.5배/5배, CS AWP 약 2.75배/11배. 예전 레일건은 1단 약 3.6배뿐.
-  // 1단 4배(순줌·끌어치기) → 2단 8배(멀리 지키기). PC 조준 중 휠 / 휴대폰 조준 버튼 한 번 더.
-  const SCOPE_MAG = [4, 8];
+  // 5락실 12/9 BK '저격 줌이 너무 작다, 끌어치기·순줌' → 같은 날 BK '2단 말고 줌은 한 번, 크기를 일반 FPS로'.
+  // 예전 약 3.6배 → 한 번에 6배(발로란트 오퍼레이터 최대 5배·CS AWP 2단 약 11배 사이, 콜 오브 듀티 저격총 수준).
+  const SCOPE_MAG = [6];
   const ADS_FOV_MUL = 0.74;            // 일반 총 정조준(약 1.4배) — 예전 그대로
   const ZOOMSENS_KEY = "neon_duel_zoomsens_v1";
   let zoomSensMul = (() => { try { const v = Number(localStorage.getItem(ZOOMSENS_KEY)); return v >= 0.5 && v <= 1.5 ? v : 1.0; } catch (e) { return 1.0; } })();
-  let scopeLvl = 0;          // 0 = 1단, 1 = 2단
+  let scopeLvl = 0;          // 줌 단계(지금은 한 단계뿐)
   let scopedNow = false;     // 지금 저격 조준경이 화면에 떠 있는지(노리쇠 당기는 중·재장전 중엔 꺼짐)
   function magFov(f0, mag) {
     return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(f0 / 2)) / mag));
@@ -4212,11 +4211,6 @@
     // Mouse Wheel Weapon Switch (Arena FPS PC Standard)
     document.addEventListener("wheel", e => {
       if (!inMatch || matchPaused) return;
-      // 저격 조준경 안에서는 휠 = 줌 단계(위로 굴리면 더 크게), 무기는 안 바뀜
-      if (player.ads && currentWeapon()?.id === "sniper") {
-        scopeLvl = e.deltaY < 0 ? 1 : 0;
-        return;
-      }
       const next = (player.slotIdx + (e.deltaY > 0 ? 1 : -1) + player.slots.length) % player.slots.length;
       switchSlot(next);
     });
@@ -4373,8 +4367,6 @@
     }, { passive: false });
     document.getElementById("m-btn-ads").addEventListener("touchstart", e => {
       e.preventDefault();
-      // 저격총: 누를 때마다 1단(4배) → 2단(8배) → 해제. 다른 총은 켜기/끄기
-      if (player.ads && currentWeapon()?.id === "sniper" && scopeLvl === 0) { scopeLvl = 1; return; }
       player.ads = !player.ads;
       scopeLvl = 0;
       if (player.ads && currentWeapon()?.id === "bow") window.FPS_AUDIO.bowDraw();
