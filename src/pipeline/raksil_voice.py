@@ -151,13 +151,14 @@ SYSTEM_SHORT = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 - lines: 플레이 구간(t=0 부터) 대사. 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 반응을 정확히 맞춘다(그 t 또는 0.3초 전).
   반응은 진짜 말로(예: '어, 이제 진짜 좁아졌어요!', '여기서 버티면 기적이에요'). '어어어', '헐' 같은 소리만 있는 말은 쓰지 않는다(음성 검사에서 빠짐).
   위기 전의 조용한 구간에는 긴장을 쌓는 한마디(무엇을 조심해야 하는지)를 짧게.
-  끝(end) 바로 뒤 마지막 줄은 분석 한 문장: 이 게임이 왜 '한 판 더'를 부르는지, 위트 있게. 끝 카드가 '5락실에서 무료'를 보여 주니 권유 말은 넣지 않는다.
+  끝(end) 바로 뒤 마지막 줄은 분석 한 문장: 이 게임이 왜 '한 판 더'를 부르는지, 위트 있게. 끝 카드에서 '5raksil.com에서 무료로 바로 해 보세요'를 코드가 따로 말하니 권유 말은 넣지 않는다.
   첫 줄은 t=0.8 이후(hook 다음).
 - 입말 '~요'체, 한 줄은 한 문장. 글자 수(띄어쓰기 제외) ≤ (다음 줄 시각 - 이 줄 시각) × 5.5. 빨리 읽지 않으니 짧게.
 - 숫자는 사건 목록에 있는 실제 값 중 화면에 보이는 것(층·점수 등)만. 폭(width) 같은 내부 값은 숫자로 말하지 않는다. 없는 기록·순위·'역대 최고'는 지어내지 않는다. 영어 대신 한글, 기호(·, →, ~) 금지.
 - 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
 - 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
 TEASE = 1.6   # 맨 앞 절정 미리보기 길이(초)
+CTA = "5raksil.com에서 무료로 바로 해 보세요."   # 끝 카드 위 말 (speakable: 오락실 닷컴)
 
 SCHEMA = {"type": "object", "properties": {
     "title": {"type": "string"},
@@ -512,8 +513,10 @@ def climax_t(rec: pathlib.Path, start: int, secs: float) -> float | None:
 
 
 def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[dict] | None = None,
-                 start: int = 0, secs: float | None = None, end_secs: float = 3.5, hook: str | None = None) -> dict:
+                 start: int = 0, secs: float | None = None, end_secs: float = 3.5, hook: str | None = None,
+                 tease_at: float | None = None) -> dict:
     """세로 쇼츠: [절정 미리보기 1.6초 + hook] + 실제 녹화(1080x1920) + 위 제목 띠 + 자막 + 끝 카드. 음성 = 반응 해설 + 작은 BGM."""
+    from PIL import Image
     info = json.loads((rec / "info.json").read_text(encoding="utf-8"))
     frames = sorted(rec.glob("f*.jpg"))
     secs = secs or min(45.0, (len(frames) - start) / FPS)
@@ -523,11 +526,13 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     tmp = out.parent / (out.stem + "-parts"); tmp.mkdir(parents=True, exist_ok=True)
     if not lines:
         raise RuntimeError("해설 대본 없음 (AI 대본 실패) → 이 쇼츠는 만들지 않음")
-    cl = climax_t(rec, start, secs) if hook else None
+    cl = (tease_at if tease_at is not None else climax_t(rec, start, secs)) if hook else None
     tease = TEASE if cl is not None else 0.0
     tease_f = start + max(0, int((cl - 1.2) * FPS)) if cl is not None else start
     if tease:  # 미리보기 위 첫마디 + 플레이 대사는 그만큼 뒤로
         lines = [{"t": 0.05, "text": hook}] + [{"t": round(ln["t"] + tease, 2), "text": ln["text"]} for ln in lines]
+    # BK 12/9 '사이트 방문이 2명뿐' → 끝 카드 위에서 사이트 주소를 말로도 또렷하게 (자막은 끝 카드가 대신)
+    lines = lines + [{"t": round(tease + secs + 0.3, 2), "text": CTA}]
     total = tease + secs + end_secs
     voice, cues = voice_track(lines, total + 3.0)  # 마지막 정리 한마디는 끝 카드 위로 이어져도 된다(끝 카드를 그만큼 늘림)
     if cues and cues[-1]["end"] + 0.6 > total:
@@ -537,9 +542,15 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     write_wav(voice, tmp / "voice.wav")
     top = tmp / "top.png"; short_top(game.get("short_title") or game["name"], game.get("short_sub", "AI 해설과 함께 보는 한 판")).save(top)
     foot = tmp / "foot.png"; short_foot().save(foot)
+    # 가로·정사각 화면(끊어진 하늘·네온 듀얼, 12/9)은 게임이 가운데 띠에만 있으니 자막은 게임 아래, 제목 띠는 끝까지
+    with Image.open(frames[start]) as im0:
+        fw, fh = im0.size
+    gh = min(1920, round(1080 * fh / fw))
+    wide = gh <= 1300
+    cap_y = (960 + gh // 2 + 40) if wide else 1420
     caps = []
     for k, c in enumerate(cues):
-        p = tmp / f"cap{k:02d}.png"; caption_png(c["text"], 1080, 1920, 1420).save(p); caps.append(p)
+        p = tmp / f"cap{k:02d}.png"; caption_png(c["text"], 1080, 1920, cap_y).save(p); caps.append(p)
     last = info.get("timeline", [{}])[-1] if info.get("timeline") else {}
     res = f"{int(last['score']):,}{game.get('score_unit', '점')}" if _num(last.get("score")) else ""
     ec = tmp / "end.png"; end_card(game["name"], res).save(ec)
@@ -553,7 +564,8 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     else:
         src += "[m0]null[m1];"
     flt = (src + "[m1]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x0c0620,setsar=1[v0];"
-           f"[v0][1:v]overlay=0:0:enable='between(t,{tease:.2f},{tease + 3.0:.2f})'[v1];[v1][2:v]overlay=0:0[v2]"
+           + ("[v0][1:v]overlay=0:0[v1];" if wide else f"[v0][1:v]overlay=0:0:enable='between(t,{tease:.2f},{tease + 3.0:.2f})'[v1];")
+           + "[v1][2:v]overlay=0:0[v2]"
            + (";" + chain if chain else ""))
     play = tmp / "play.mp4"
     tease_in = ["-framerate", FPS, "-start_number", tease_f, "-i", rec / "f%05d.jpg"] if tease else []
@@ -745,7 +757,10 @@ def main(argv: list[str]) -> int:
         sc = json.loads(pathlib.Path(argv[5]).read_text(encoding="utf-8")) if len(argv) > 5 else None
         lines, hook = (sc.get("lines"), sc.get("hook")) if isinstance(sc, dict) else (sc, None)
         start, secs = window(rec)
-        meta = render_short(rec, game_info(slug), out, lines, start, secs, hook=hook)
+        if isinstance(sc, dict) and sc.get("secs"):
+            start, secs = int(sc.get("start", 0)), float(sc["secs"])
+        meta = render_short(rec, game_info(slug), out, lines, start, secs, hook=hook,
+                            tease_at=sc.get("tease_at") if isinstance(sc, dict) else None)
         print(json.dumps(meta, ensure_ascii=False, indent=1))
         return 0
     print(__doc__)

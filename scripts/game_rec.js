@@ -33,7 +33,8 @@ const VIRTUAL_TIME = `(() => {
   // 녹화 중 점수·투표 등 쓰기 요청은 서버로 보내지 않음 (순위 오염 방지)
   await page.route('**/api/**', (r) => (r.request().method() === 'GET' ? r.continue() : r.abort()));
   await page.addInitScript(VIRTUAL_TIME);
-  await page.goto(`${BASE}/games/${SLUG}.html#${R.hash || 'demo'}`, { waitUntil: 'load' });
+  // url (12/9 네온 듀얼): 사이트 안 창(iframe)이 아니라 게임 본체 주소를 바로 연다 (예: /duel-app/index.html#nddebug)
+  await page.goto(R.url ? BASE + R.url : `${BASE}/games/${SLUG}.html#${R.hash || 'demo'}`, { waitUntil: 'load' });
   const step = (n = 1) => page.evaluate(([d, k]) => { for (let i = 0; i < k; i++) window.__step(d); }, [DT, n]);
   await step(5);
   const go = await page.$('main button[id$="-go"], main button[id$="-start"], button[id$="-go"], button[id$="-start"]');
