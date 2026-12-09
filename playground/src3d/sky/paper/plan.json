@@ -121,5 +121,11 @@
   "plan": "wing",
   "body": 0.4,
   "shoulder": 0.45
+ },
+ "heron": {
+  "plan": "wing",
+  "body": 0.3,
+  "shoulder": 0.3,
+  "wbot": 0.7
  }
 }

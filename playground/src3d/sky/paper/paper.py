@@ -41,7 +41,11 @@ class Art:
             bw = a.width * P.get('body', .34) / 2; cx = (s.bx0 + s.bx1) / 2
             s.L0, s.R0 = cx - bw, cx + bw; s.sy = s.by0 + a.height * P.get('shoulder', .36)
             s.body = cut(s.img, soft(s.W, s.H, s.L0 - 6, s.R0 + 6, 5))
-            s.lw = cut(s.img, soft(s.W, s.H, -9, s.L0 + 34, 3)); s.rw = cut(s.img, soft(s.W, s.H, s.R0 - 34, s.W + 9, 3))
+            lm, rm = soft(s.W, s.H, -9, s.L0 + 34, 3), soft(s.W, s.H, s.R0 - 34, s.W + 9, 3)
+            if P.get('wbot'):  # 다리 위까지만 날개로(서 있는 큰 새: 다리가 날개와 같이 돌아 팔처럼 보이던 것)
+                vb = Image.new('L', (s.W, s.H), 0); ImageDraw.Draw(vb).rectangle((0, 0, s.W, s.by0 + a.height * P['wbot']), 255); vb = vb.filter(ImageFilter.GaussianBlur(3))
+                lm, rm = ImageChops.multiply(lm, vb), ImageChops.multiply(rm, vb)
+            s.lw = cut(s.img, lm); s.rw = cut(s.img, rm)
 
     def frame(s, ang=0, sqx=1, sqy=1, rot=0, dx=0, dy=0, wsq=1):
         """ang: 날개 각(+ 아래로), sqx/sqy: 몸 늘이기(발 기준), rot: 기울기, dx/dy: 그림 폭 비율만큼 옮김"""
