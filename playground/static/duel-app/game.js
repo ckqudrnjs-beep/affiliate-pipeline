@@ -441,6 +441,30 @@
     const v = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HFOV / 2)) / Math.max(0.3, aspect));
     return Math.max(55, Math.min(80, THREE.MathUtils.radToDeg(v)));
   }
+  // 5락실 12/9 BK '저격 줌이 너무 작다, 끌어치기·순줌': 다른 FPS처럼 2단 줌.
+  // 참고: 발로란트 오퍼레이터 2.5배/5배, CS AWP 약 2.75배/11배. 예전 레일건은 1단 약 3.6배뿐.
+  // 1단 4배(순줌·끌어치기) → 2단 8배(멀리 지키기). PC 조준 중 휠 / 휴대폰 조준 버튼 한 번 더.
+  const SCOPE_MAG = [4, 8];
+  const ADS_FOV_MUL = 0.74;            // 일반 총 정조준(약 1.4배) — 예전 그대로
+  const ZOOMSENS_KEY = "neon_duel_zoomsens_v1";
+  let zoomSensMul = (() => { try { const v = Number(localStorage.getItem(ZOOMSENS_KEY)); return v >= 0.5 && v <= 1.5 ? v : 1.0; } catch (e) { return 1.0; } })();
+  let scopeLvl = 0;          // 0 = 1단, 1 = 2단
+  let scopedNow = false;     // 지금 저격 조준경이 화면에 떠 있는지(노리쇠 당기는 중·재장전 중엔 꺼짐)
+  function magFov(f0, mag) {
+    return THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(f0 / 2)) / mag));
+  }
+  function zoomTargetFov(f0) {
+    if (scopedNow) return magFov(f0, SCOPE_MAG[scopeLvl]);
+    if (player.ads) return f0 * ADS_FOV_MUL;
+    return f0;
+  }
+  // 줌 중 시점 감도: 시야가 좁아진 비율만큼 낮춤(CS 기본 줌 감도 방식) → 1단·2단·정조준 모두
+  // 화면 위에서 움직이는 거리가 맨눈과 비슷해 끌어치기 감이 유지됨. 설정의 '줌 감도'로 더 빠르게/느리게.
+  function lookZoomScale() {
+    if (!player.ads && !scopedNow) return 1.0;
+    const f0 = baseFov(camera.aspect);
+    return (zoomTargetFov(f0) / f0) * zoomSensMul;
+  }
   // 손에 든 총: 시야가 좁아진 만큼 커 보이지 않도록 줄이고 화면 오른쪽 아래로(발로란트처럼 화면 가운데를 덜 가림)
   const VM_SCALE = 0.8;
 
@@ -3083,15 +3107,20 @@
 
         const boltOpen = cycleKind === "bolt" && cycleT > 0.12 && cycleT < cycleDur * 0.92;   // 노리쇠를 당기는 동안은 조준경에서 눈을 뗌
         const isSniperScoped = player.ads && currentWeapon()?.id === "sniper" && !player.reloading && !boltOpen;
+        if (!player.ads || currentWeapon()?.id !== "sniper") scopeLvl = 0;
+        scopedNow = isSniperScoped;
+        const scopeLabel = document.getElementById("scope-zoom-label");
+        if (scopeLabel) scopeLabel.textContent = SCOPE_MAG[scopeLvl] + "×";
         document.getElementById("sniper-scope").classList.toggle("hidden", !isSniperScoped);
         document.getElementById("crosshair").classList.toggle("hidden", isSniperScoped);
         updateCrosshair();
         weaponMesh.visible = !isSniperScoped;
 
-        const f0 = baseFov(camera.aspect);   // 예전 78 기준 비율 그대로: 정조준 ×0.74, 대시 +10, 저격 조준 ×0.31
-        const targetFov = isSniperScoped ? f0 * 0.31 : (player.ads ? f0 * 0.74 : (player.dashTimer > 0 ? f0 + 10 : f0));
+        const f0 = baseFov(camera.aspect);   // 정조준 ×0.74, 대시 +10, 저격 1단 4배·2단 8배(12/9)
+        const targetFov = (isSniperScoped || player.ads) ? zoomTargetFov(f0) : (player.dashTimer > 0 ? f0 + 10 : f0);
         if (Math.abs(targetFov - camera.fov) > 0.1) {
-          camera.fov += (targetFov - camera.fov) * 0.55;
+          // 화면 빠르기와 상관없이 약 0.07초 만에 줌(예전엔 프레임마다 55%라 휴대폰 30프레임에선 느렸음)
+          camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-dt * 45));
           if (Math.abs(targetFov - camera.fov) < 0.25) camera.fov = targetFov;
           camera.updateProjectionMatrix();
         }
@@ -3985,6 +4014,14 @@
     initAvatarEditor();
 
     document.getElementById("sens-slider").addEventListener("input", e => { cfg.sens = Number(e.target.value); });
+    const zsEl = document.getElementById("zoomsens-slider");
+    if (zsEl) {
+      zsEl.value = String(zoomSensMul);
+      zsEl.addEventListener("input", e => {
+        zoomSensMul = Number(e.target.value);
+        try { localStorage.setItem(ZOOMSENS_KEY, String(zoomSensMul)); } catch (err) {}
+      });
+    }
     const aaBtn = document.getElementById("btn-aim-assist");
     const aaLabel = () => { if (aaBtn) aaBtn.textContent = `🎯 휴대폰 조준 보정: ${aimAssistOn ? "켜짐" : "꺼짐"}`; };
     aaLabel();
@@ -4110,8 +4147,7 @@
       const locked = document.pointerLockElement === document.getElementById("game-canvas");
       // Work with Pointer Lock OR fallback drag/free-move if browser blocks Pointer Lock
       if (!locked && !mouseDown) return;
-      const zoomScale = (player.ads && currentWeapon()?.id === "sniper") ? 0.38 : 1.0;
-      const sens = 0.0024 * cfg.sens * zoomScale;
+      const sens = 0.0024 * cfg.sens * lookZoomScale();
       if (e.movementX || e.movementY) usedTouch = false;
       player.yaw -= e.movementX * sens;
       player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - e.movementY * sens));
@@ -4126,6 +4162,7 @@
       if (e.button === 0) { mouseDown = true; firePlayerWeapon(); }
       if (e.button === 2) {
         player.ads = true;
+        scopeLvl = 0;
         inspectTimer = 0;
         if (currentWeapon()?.id === "bow") window.FPS_AUDIO.bowDraw();
       }
@@ -4175,6 +4212,11 @@
     // Mouse Wheel Weapon Switch (Arena FPS PC Standard)
     document.addEventListener("wheel", e => {
       if (!inMatch || matchPaused) return;
+      // 저격 조준경 안에서는 휠 = 줌 단계(위로 굴리면 더 크게), 무기는 안 바뀜
+      if (player.ads && currentWeapon()?.id === "sniper") {
+        scopeLvl = e.deltaY < 0 ? 1 : 0;
+        return;
+      }
       const next = (player.slotIdx + (e.deltaY > 0 ? 1 : -1) + player.slots.length) % player.slots.length;
       switchSlot(next);
     });
@@ -4245,8 +4287,7 @@
         const dx = t.clientX - lastLook.x;
         const dy = t.clientY - lastLook.y;
         lastLook = { x: t.clientX, y: t.clientY };
-        const zoomScale = (player.ads && currentWeapon()?.id === "sniper") ? 0.38 : 1.0;
-        const sens = 0.005 * cfg.sens * zoomScale * assistSlow;
+        const sens = 0.005 * cfg.sens * lookZoomScale() * assistSlow;
         touchLookAt = performance.now(); usedTouch = true;
         player.yaw -= dx * sens;
         player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * sens));
@@ -4272,8 +4313,7 @@
         const dx = t.clientX - lastFireLook.x;
         const dy = t.clientY - lastFireLook.y;
         lastFireLook = { x: t.clientX, y: t.clientY };
-        const zoomScale = (player.ads && currentWeapon()?.id === "sniper") ? 0.38 : 1.0;
-        const sens = 0.005 * cfg.sens * zoomScale * assistSlow;
+        const sens = 0.005 * cfg.sens * lookZoomScale() * assistSlow;
         touchLookAt = performance.now(); usedTouch = true;
         player.yaw -= dx * sens;
         player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * sens));
@@ -4333,7 +4373,10 @@
     }, { passive: false });
     document.getElementById("m-btn-ads").addEventListener("touchstart", e => {
       e.preventDefault();
+      // 저격총: 누를 때마다 1단(4배) → 2단(8배) → 해제. 다른 총은 켜기/끄기
+      if (player.ads && currentWeapon()?.id === "sniper" && scopeLvl === 0) { scopeLvl = 1; return; }
       player.ads = !player.ads;
+      scopeLvl = 0;
       if (player.ads && currentWeapon()?.id === "bow") window.FPS_AUDIO.bowDraw();
     }, { passive: false });
     document.getElementById("m-btn-reload").addEventListener("touchstart", e => { e.preventDefault(); reloadWeapon(); }, { passive: false });

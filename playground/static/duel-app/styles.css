@@ -75,15 +75,15 @@ body {
 .sniper-scope {
   position: fixed;
   inset: 0;
-  background: rgba(4, 7, 14, 0.28);
+  background: transparent;   /* 12/9 조준경 안은 어둡게 덮지 않음(상대가 잘 보이게) */
   display: grid;
   place-items: center;
   pointer-events: none;
   z-index: 9;
 }
 .scope-ring {
-  width: 82vmin;
-  height: 82vmin;
+  width: 98vmin;   /* 12/9 82 → 98: 화면 높이를 거의 꽉 채움(CS·발로란트 저격 조준경 크기) */
+  height: 98vmin;
   border-radius: 50%;
   border: 5px solid rgba(15, 23, 42, 0.94);
   outline: 200vmax solid rgba(4, 7, 14, 0.86);
@@ -100,6 +100,15 @@ body {
   left: 50%; top: 0; bottom: 0;
   width: 1px;
   background: rgba(255, 255, 255, 0.55);
+}
+.scope-zoom-label {
+  position: absolute;
+  left: 50%; bottom: 9%;
+  transform: translateX(-50%);
+  font: 700 13px/1 system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 0.06em;
+  text-shadow: 0 1px 3px #000;
 }
 .scope-center-dot {
   position: absolute;
