@@ -127,3 +127,8 @@ class Loop(unittest.TestCase):
         self.assertIn("처음", v.SYSTEM_LOOP)
         self.assertNotIn("5raksil.com", v.SYSTEM_LOOP)
         self.assertIn("5raksil.com", v.LOOP_SUB)
+
+    def test_loop_has_hook_question(self):
+        """BK 12/10 이탈 기획안: 1초 안에 볼 이유(질문) — 반복형도 hook 을 쓴다."""
+        self.assertIn("hook", v.SYSTEM_LOOP)
+        self.assertLessEqual(v.SEAM, 0.5)

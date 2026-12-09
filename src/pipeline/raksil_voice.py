@@ -160,7 +160,8 @@ SYSTEM_SHORT = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 SYSTEM_LOOP = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해설자야. 무료 웹게임을 자동 플레이(봇)한 실제 녹화 위에 음성을 입힌다.
 이 쇼츠는 끝나면 바로 처음으로 돌아가 다시 재생되는 '반복 쇼츠'다(목표: 평균 시청률 200% 이상, 넘기는 사람 거의 없게).
 - 영상은 첫 프레임부터 플레이 한가운데다. 인사·소개·'오늘은' 같은 말 금지.
-- 첫 줄(t=0.2~0.5): 화면에 보이는 순간에 바로 반응하거나 궁금증을 던지는 말. 12자 이내.
+- hook: 0초부터 화면 위 띠에 크게 뜨는 질문 한 줄, 12자 이내. 끝까지 보면 답이 나오는 질문이어야 하고(답은 끝 장면에만), 화면에 실제로 일어나는 일만(예: '이 탑, 몇 층까지?'). (BK 12/10 이탈 기획안: 1초 안에 볼 이유 약속)
+- 첫 줄(t=0.2~0.5): 화면에 보이는 순간에 바로 반응하거나 궁금증을 던지는 말. 12자 이내. hook 과 같은 말은 피한다.
 - 가운데 줄: 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 반응을 정확히 맞춘다(그 t 또는 0.3초 전). 진짜 말로, 짧게.
 - 마지막 줄: 끝(end) 바로 뒤, 다시 처음 장면으로 이어지게 하는 한마디. 질문이나 '한 번 더'를 부르는 말(예: '다음 판은 버틸까요?'). 다시 보면 첫 줄과 자연스럽게 이어져야 한다.
 - 모두 3~4줄. 한 줄은 한 문장 12자 안팎. 줄 사이는 2.3초 이상 띄운다(음성이 한 줄에 2초쯤 걸림).
@@ -215,7 +216,7 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
         f"게임: {game['name']}\n설명: {game.get('about', '')}\n영상 종류: {'반복 쇼츠(끝이 처음으로 이어짐)' if kind == 'loop' else '쇼츠(세로, 짧게)' if kind == 'short' else '롱폼 한 라운드'}\n"
         f"구간 길이: {secs:.1f}초 (마지막 줄은 {max(0.0, secs - 4.0):.1f}초 전에 시작, 모든 줄 글자 수 합계 {int(secs * 4.3)}자 이하)\n"
         f"사건 목록(실제 진행 기록, t=초): {json.dumps(ev, ensure_ascii=False)}\n"
-        f"해설 {n_lines - 1 if kind == 'loop' else n_lines - 2}~{n_lines}줄. t 오름차순.\n" + ("hook 도 쓴다.\n" if kind == "short" else "") +
+        f"해설 {n_lines - 1 if kind == 'loop' else n_lines - 2}~{n_lines}줄. t 오름차순.\n" + ("hook 도 쓴다.\n" if kind in ("short", "loop") else "") +
         "title: 쇼츠 제목용 한 줄(25자 이내, 이 게임 재미의 비밀을 궁금하게 하는 질문형, 낚시·과장·숫자 지어내기 금지).")})
     try:
         system = SYSTEM_LOOP if kind == "loop" else SYSTEM_SHORT if kind == "short" else SYSTEM
@@ -400,6 +401,29 @@ def voice_track(lines: list[dict], total: float):
     return buf[: int(total * SR)], placed
 
 
+SEAM = 0.4   # 반복 이음새: 끝 0.4초에 첫 프레임을 서서히 겹침
+
+
+def add_chime(a, at: float = 0.0, vol: float = 0.22):
+    """맑은 짧은 종소리(0.35초)를 at 초에 더한다 — 5락실 반복 쇼츠 소리 상표."""
+    import numpy as np
+    n = int(0.35 * SR); t = np.arange(n) / SR
+    tone = (np.sin(2 * np.pi * 1318.5 * t) + 0.6 * np.sin(2 * np.pi * 1975.5 * t)) * np.exp(-t * 11) * vol
+    a = a.copy(); i0 = int(at * SR); j = min(len(a), i0 + n)
+    a[i0:j] += tone[: j - i0].astype(a.dtype)
+    return a
+
+
+def seam_blend(src: pathlib.Path, dst: pathlib.Path, total: float, seam: float = SEAM) -> None:
+    """영상 끝 seam 초 동안 첫 프레임을 서서히 겹친다(끝 → 처음이 한 장면처럼 이어짐)."""
+    first = dst.with_name("first.png")
+    _ff("-i", src, "-frames:v", "1", first)
+    st = max(0.0, total - seam)
+    _ff("-i", src, "-loop", "1", "-t", total, "-i", first, "-filter_complex",
+        f"[1:v]format=rgba,fade=in:st={st:.2f}:d={seam}:alpha=1[f];[0:v][f]overlay=0:0:enable='gte(t,{st:.2f})'[o]",
+        "-map", "[o]", "-t", total, *ENC, dst)
+
+
 def write_wav(a, path: pathlib.Path) -> None:
     import wave
     import numpy as np
@@ -562,8 +586,13 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
         end_secs += cues[-1]["end"] + 0.6 - total
         total = tease + secs + end_secs
     voice = voice[: int(total * SR)]
+    if loop:   # 소리 상표: 반복마다 0초에 같은 짧은 종소리(채널을 소리로 기억, 0초부터 소리)
+        voice = add_chime(voice)
     write_wav(voice, tmp / "voice.wav")
-    top = tmp / "top.png"; short_top(game.get("short_title") or game["name"], game.get("short_sub", "AI 해설과 함께 보는 한 판")).save(top)
+    top = tmp / "top.png"
+    # 반복형: 위 띠 큰 글씨 = 0초부터 보이는 질문(hook, 12자 안팎) — 기획안 '1초 안에 볼 이유 약속'. 없으면 게임 이름
+    band = (hook or "").strip() if loop and hook and len(hook.strip()) <= 16 else ""
+    short_top(band or game.get("short_title") or game["name"], game.get("short_sub", "AI 해설과 함께 보는 한 판")).save(top)
     foot = tmp / "foot.png"
     # 가로·정사각 화면(끊어진 하늘·네온 듀얼, 12/9)은 게임이 가운데 띠에만 있으니 자막은 게임 아래, 제목 띠는 끝까지
     with Image.open(frames[start]) as im0:
@@ -601,13 +630,20 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
         _ff("-loop", "1", "-i", ec, "-t", end_secs, "-vf", "fps=30,fade=in:0:6", *ENC, endv)
     lst = tmp / "list.txt"; lst.write_text(f"file '{play.resolve()}'\nfile '{endv.resolve()}'\n", encoding="utf-8")
     video = tmp / "video.mp4"
-    if loop:
-        video = play
+    if loop:   # 끝 0.4초에 첫 프레임을 겹쳐 반복 이음새가 튀지 않게 (게임 쇼츠 반복형과 같은 방식)
+        video = tmp / "video.mp4"
+        seam_blend(play, video, tease + secs)
     else:
         _ff("-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video)
     audio = tmp / "audio.wav"; mix_audio(tmp / "voice.wav", total, audio, pick_bgm(game["slug"]))
     _ff("-i", video, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", out)
     meta = {"slug": game["slug"], "file": str(out), "secs": round(total, 1), "lines": cues, "result": res, "tease": tease}
+    if loop:   # 올리기 전 점검표(길이·멈춤·이음새·0초 소리) — 기록만, 길이 초과면 아래 daily 에서 올리지 않음
+        try:
+            from .shorts_check import check
+            meta["check"] = check(out)
+        except Exception as e:  # noqa: BLE001
+            print(f"점검표 검사 실패(올리기는 계속): {e}", file=sys.stderr)
     (tmp / "script.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     return meta
 
@@ -776,6 +812,9 @@ def main(argv: list[str]) -> int:
             m = render_short(rec, game, out, None, start, secs, loop=loop)
         except RuntimeError as e:
             print(f"해설 쇼츠 쉼: {e}")
+            return 0
+        if m.get("check") and not m["check"].get("ok"):
+            print(f"해설 쇼츠 쉼: 점검표 필수 항목 미달 {m['check'].get('fails')}")
             return 0
         meta = short_meta(game, day, LAST.get("title", ""), secs)
         (out.with_suffix(".json")).write_text(json.dumps({**meta, **m}, ensure_ascii=False, indent=1), encoding="utf-8")
