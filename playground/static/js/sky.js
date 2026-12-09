@@ -10428,10 +10428,10 @@ if (/skydebug/.test(location.hash)) { window.__bobj = () => { const R = RN.room,
 STY.T.sol[0].sp = 'bridge'; STY.T.dlme[1].sp = 'well'; STY.T.erle[0].sp = 'barrow';
 { const f = styApply; styApply = function (e, i) { const r = f.apply(this, arguments), t = STY.T[e.id] && STY.T[e.id][i]; if (r && t && t.sp) { const n = rnNodes().find(q => q.obj && q.obj.st && q.obj.n === t.n && !q.obj.sp); if (n) n.obj.sp = t.sp; } return r; }; }
 const SETP = { off: 0 };
-function setpEdge(R) { let best = null; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, ux = Math.cos(a), uy = Math.sin(a); for (let d = 3; d < RN_AR + 6; d += .5) { if (!walk(G.Wd, R.cx + ux * d, R.cy + uy * d)) { if (!best || d < best.d) best = { a, ux, uy, d }; break; } } }
+function setpEdge(R) { let best = null; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, ux = Math.cos(a), uy = Math.sin(a); for (let d = 2.5; d < 12; d += .5) { if (!walk(G.Wd, R.cx + ux * d, R.cy + uy * d)) { if (!best || d < best.d) best = { a, ux, uy, d }; break; } } }
   return best; }
 { const f = rnFight; rnFight = function (n) { const r = f.apply(this, arguments), R = RN.room, sp = n && n.obj && n.obj.sp; if (!R || SETP.off || !sp || !R.obj) return r; R.obj.sp = sp;
-  if (R.obj.pl) R.obj.pl.sp = sp; if (sp === 'bridge') { const E = setpEdge(R); if (E) R.obj.br = { x: R.cx + E.ux * (E.d - 1.6), y: R.cy + E.uy * (E.d - 1.6), ux: E.ux, uy: E.uy }; } return r; }; }
+  if (R.obj.pl) R.obj.pl.sp = sp; if (sp === 'bridge') { const P = G.P, O = { cx: P.x, cy: P.y }, E = setpEdge(O); if (E) R.obj.br = { x: O.cx + E.ux * (E.d - 2.6), y: O.cy + E.uy * (E.d - 2.6), ux: E.ux, uy: E.uy }; } /* 다리는 주인공 가까운 끝에(화면 안) */ return r; }; }
 function setpBridge(B) { const px = -B.uy, py = B.ux, W = .85, N = 15; x.save(); x.lineCap = 'round';
   const P = (s, w) => iso(B.x + B.ux * s + px * w, B.y + B.uy * s + py * w), gap = s => s > 2.9 && s < 4.4;
   for (let i = 0; i < N; i++) { const s = i * .42; if (gap(s) || s > 5.9) continue; const tilt = s > 4.4 ? (s - 4.4) * .55 : 0, dz = s > 4.4 ? (s - 4.4) * 26 : 0;
