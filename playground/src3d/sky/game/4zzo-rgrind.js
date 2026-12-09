@@ -16,7 +16,7 @@ const RGO = {
   crumble: { n: '무너지는 섬', d: '싸움터 가장자리가 무너져요. 금 간 땅으로 적을 몰아요', ic: 'crumble', tn: '금화 +70%', c: '#ffd27a' },
   knock: { n: '날려 떨어뜨리기', d: '', ic: 'knock', tn: '이 싸움 날리기 점수 ×1.5', c: '#9fe4ff' },
   pillar: { n: '바람 기둥 지키기', d: '적이 바람 기둥을 갉아요. 끝까지 지키면 유물 카드', ic: 'pillar', tn: '유물 카드 하나는 꼭', c: '#bfe8ff' },
-  gust: { n: '돌풍', d: '센 바람 띠가 모두를 밀어요. 바람 쪽으로 치면 멀리 날아가요', ic: 'gust', tn: '장비 하나', c: '#cfefff' },
+  gust: { n: '돌풍 띠', d: '센 바람 띠가 모두를 밀어요. 바람 쪽으로 치면 멀리 날아가요', ic: 'gust', tn: '장비 하나', c: '#cfefff' },
   herd: { n: '몰이', d: '적이 싸움터 끝으로 달아나요. 놓치기 전에 잡아요', ic: 'herd', tn: '생명 25% 회복', c: '#b6f0a0' },
   hunt: { n: '정예 사냥', d: '정예를 쓰러뜨리면 끝. 40초 안이면 금화·점수 덤', ic: 'hunt', tn: '빨리 잡으면 덤', c: '#ff9a7a' },
   plain: { n: '무리 싸움', d: '적 무리를 모두 쓰러뜨려요', ic: 'plain', tn: '', c: '#e9dcc6' } };
@@ -208,12 +208,12 @@ function rgGustPush(dt) { if (typeof ISL === 'undefined') return; const P = G.P;
       x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.moveTo(q[0], q[1]); x.lineTo(b[0], b[1]); x.lineTo(q2[0], q2[1]); x.stroke(); } }
   x.restore(); return r; }; }
 function rgObjLine(R) { const o = R.obj, O = RGO[o.k]; if (!o || !O) return '';
-  if (o.k === 'knock') return `${O.n} ${Math.min(o.c, o.q)} / ${o.q}`;
-  if (o.k === 'pillar') return o.pl.down ? RGL.pillarDown : `${O.n} · ${Math.max(0, Math.round(o.pl.hp / o.pl.mhp * 100))}%`;
-  if (o.k === 'hunt') { const left = Math.max(0, 40 - (R.t - o.t0)); return left > 0 ? `${O.n} · 덤까지 ${Math.ceil(left)}초` : O.n; }
-  if (o.k === 'herd') return `${O.n} · 잡음 ${o.c} · 놓침 ${o.esc}`;
-  if (o.k === 'crumble') return `${O.n} · 떨어뜨림 ${o.c}`;
-  return O.n; }
+  if (o.k === 'knock') return `${o.n || O.n} ${Math.min(o.c, o.q)} / ${o.q}`;
+  if (o.k === 'pillar') return o.pl.down ? RGL.pillarDown : `${o.n || O.n} · ${Math.max(0, Math.round(o.pl.hp / o.pl.mhp * 100))}%`;
+  if (o.k === 'hunt') { const left = Math.max(0, 40 - (R.t - o.t0)); return left > 0 ? `${o.n || O.n} · 덤까지 ${Math.ceil(left)}초` : o.n || O.n; }
+  if (o.k === 'herd') return `${o.n || O.n} · 잡음 ${o.c} · 놓침 ${o.esc}`;
+  if (o.k === 'crumble') return `${o.n || O.n} · 떨어뜨림 ${o.c}`;
+  return o.n || O.n; }
 /* HUD: 하늘길 정보 띠의 '싸움' 자리에 목표와 진행(예: 날려 떨어뜨리기 2 / 4) — 띠 하나에 모아 적 이름판·보스 띠와 안 겹침 */
 { const f = rnHud; rnHud = function () { const R = RN.room; if (RG.off || !R || R.done || !R.obj || !RGO[R.obj.k]) return f.apply(this, arguments); const k = R.k, t0 = RNT[k]; RNT[k] = rgObjLine(R) || t0; try { return f.apply(this, arguments); } finally { RNT[k] = t0; } }; }
 /* ---- 창: 지도 글씨 · 보상 결과 · 조합 ---- */

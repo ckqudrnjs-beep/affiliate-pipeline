@@ -38,7 +38,7 @@ function pcSlot(k, X, Y, z, key, n, s) { const P = G.P; rpgPlate(X - 2, Y - 2, z
   keycap(X - 3 * s, Y - 4 * s, key, s); BTN.push({ k, x: X, y: Y, w: z, h: z }); }
 function pcBar(cw, ch, s) { const P = G.P, g = pcGeo(cw, ch, s); ZV.bar = g;
   P.slots.forEach((id, i) => { skillBtn(i, id, g.X0 + i * (g.z + g.gap), g.Y0, g.z, ''); if (id || i === 3 && P.lv < ULT[P.cls].req) keycap(g.X0 + i * (g.z + g.gap) - 3 * s, g.Y0 - 4 * s, String(i + 1), s); });
-  pcSlot('pot', g.pot, g.Y0, g.z, 'Q', count('pot'), s); pcSlot('wpot', g.wpot, g.Y0, g.z, 'R', count('wpot'), s); pcSlot('dodge', g.dodge, g.Y0, g.z, 'Space', null, s);
+  const kn = (a, d) => typeof kb3Key === 'function' ? kb3Name(kb3Key(a)) : d; /* 12/9 r45: 키 설정에서 바꾼 키를 칸에도 */ pcSlot('pot', g.pot, g.Y0, g.z, kn('pot', 'Q'), count('pot'), s); pcSlot('wpot', g.wpot, g.Y0, g.z, kn('wpot', 'R'), count('wpot'), s); pcSlot('dodge', g.dodge, g.Y0, g.z, kn('dodge', 'Space'), null, s);
   if (P.lv < 4) { x.font = `600 ${9.5 * s}px system-ui`; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.85)'; x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 3; const hint = '왼쪽 클릭 이동·적을 누르면 공격 · 오른쪽 클릭(또는 Z) 제자리 공격'; x.strokeText(tapW(hint), cw / 2, g.top - 34 * s); x.fillText(tapW(hint), cw / 2, g.top - 34 * s); } /* 조작 안내는 3레벨까지만 */
   pcTip(cw, ch, s, g); }
 /* 기술 줄 판자: 일곱 칸을 감싸고 양 끝 밧줄 */

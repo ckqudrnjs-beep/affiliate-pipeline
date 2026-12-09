@@ -6078,7 +6078,7 @@ function pcSlot(k, X, Y, z, key, n, s) { const P = G.P; rpgPlate(X - 2, Y - 2, z
   keycap(X - 3 * s, Y - 4 * s, key, s); BTN.push({ k, x: X, y: Y, w: z, h: z }); }
 function pcBar(cw, ch, s) { const P = G.P, g = pcGeo(cw, ch, s); ZV.bar = g;
   P.slots.forEach((id, i) => { skillBtn(i, id, g.X0 + i * (g.z + g.gap), g.Y0, g.z, ''); if (id || i === 3 && P.lv < ULT[P.cls].req) keycap(g.X0 + i * (g.z + g.gap) - 3 * s, g.Y0 - 4 * s, String(i + 1), s); });
-  pcSlot('pot', g.pot, g.Y0, g.z, 'Q', count('pot'), s); pcSlot('wpot', g.wpot, g.Y0, g.z, 'R', count('wpot'), s); pcSlot('dodge', g.dodge, g.Y0, g.z, 'Space', null, s);
+  const kn = (a, d) => typeof kb3Key === 'function' ? kb3Name(kb3Key(a)) : d; /* 12/9 r45: 키 설정에서 바꾼 키를 칸에도 */ pcSlot('pot', g.pot, g.Y0, g.z, kn('pot', 'Q'), count('pot'), s); pcSlot('wpot', g.wpot, g.Y0, g.z, kn('wpot', 'R'), count('wpot'), s); pcSlot('dodge', g.dodge, g.Y0, g.z, kn('dodge', 'Space'), null, s);
   if (P.lv < 4) { x.font = `600 ${9.5 * s}px system-ui`; x.textAlign = 'center'; x.fillStyle = 'rgba(255,255,255,.85)'; x.strokeStyle = 'rgba(0,0,0,.55)'; x.lineWidth = 3; const hint = '왼쪽 클릭 이동·적을 누르면 공격 · 오른쪽 클릭(또는 Z) 제자리 공격'; x.strokeText(tapW(hint), cw / 2, g.top - 34 * s); x.fillText(tapW(hint), cw / 2, g.top - 34 * s); } /* 조작 안내는 3레벨까지만 */
   pcTip(cw, ch, s, g); }
 /* 기술 줄 판자: 일곱 칸을 감싸고 양 끝 밧줄 */
@@ -8600,7 +8600,7 @@ function u9Orb(cx, cy, R, f, s, label, c, c2) { x.save(); x.beginPath(); x.arc(c
   const top = cy - R, bot = cy + R, ly = bot - (bot - top) * clamp(f, 0, 1); x.fillStyle = c; x.beginPath(); x.moveTo(cx - R, bot); x.lineTo(cx - R, ly); for (let i = 0; i <= 10; i++) x.lineTo(cx - R + R * 2 * i / 10, ly + Math.sin(G.t * 2.4 + i * .9) * R * .025); x.lineTo(cx + R, bot); x.closePath(); x.fill();
   x.strokeStyle = c2; x.lineWidth = 2 * s; x.beginPath(); for (let i = 0; i <= 10; i++) { const px = cx - R + R * 2 * i / 10, py = ly + Math.sin(G.t * 2.4 + i * .9) * R * .025; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); x.restore();
   x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.strokeStyle = '#120f0d'; x.lineWidth = 2.5 * s; x.stroke(); x.beginPath(); x.arc(cx, cy, R + 1.6 * s, 0, TAU); x.strokeStyle = 'rgba(255,240,220,.22)'; x.lineWidth = 1; x.stroke();
-  vesselText(cx, cy + 4 * s, label, s); }
+  { x.save(); x.font = `800 ${11.5 * s}px system-ui`; const w = x.measureText(label).width, k = Math.min(1, R * 1.72 / Math.max(1, w)); x.restore(); vesselText(cx, cy + 4 * s * k, label, s * k); } /* 12/9 r45 '1498 / 1498'이 원 밖으로 넘침: 원 너비에 맞춰 줄임 */ }
 { const f = isleVessel; isleVessel = function (cx, cy, R, fr, s, label) { if (UI9.off) return f.apply(this, arguments); u9Orb(cx, cy, R * .8, fr, s, label, '#c8423a', '#ff8a74'); }; }
 { const f = windVessel; windVessel = function (cx, cy, R, fr, s, label) { if (UI9.off) return f.apply(this, arguments); u9Orb(cx, cy, R * .86, fr, s, label, '#2f7ec0', '#8fd0ff'); }; }
 { const f = keycap; keycap = function (X, Y, t, s, hot) { if (UI9.off) return f.apply(this, arguments); x.save(); x.font = `800 ${Math.round(8.5 * s)}px system-ui`; const h = Math.round(12.5 * s), w = Math.max(h, x.measureText(t).width + 7 * s);
@@ -9321,14 +9321,14 @@ function dzMapSvg() { const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(
       g += `<path d="M${cx - 16} ${py - 34}l4 -12l6 7l6 -11l6 11l6 -7l4 12z" fill="${U9A}" stroke="#2a2018" stroke-width="1.2" stroke-linejoin="round"/>`; }
     else g += dzProp(n.t, cx, cy + 3, 1.25);
     if (isD && st !== 'here') g += `<circle cx="${cx + r * .72}" cy="${cy - r * .18}" r="8" fill="#211d1a" stroke="#9fe8a0" stroke-width="1.5"/><path d="M${cx + r * .72 - 3.5} ${cy - r * .18}l2.5 2.6l4.8 -5" fill="none" stroke="#9fe8a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
-    { const o = dzObj(n); if (o && !boss && !isA) { const fs = HZ ? 12 : 10.5, tw = dzW(o.n, fs), pw = tw + 30, py = cy + r * .5 + 16, px = clamp(cx - pw / 2, 4, W - pw - 4); g += `<g pointer-events="none"><rect x="${px}" y="${py - 10}" width="${pw}" height="20" rx="10" fill="#211d1a" fill-opacity=".9" stroke="${U9A}" stroke-opacity=".7"/>${dzObjIc(o, px + 11, py, .95)}<text x="${px + 23}" y="${py + 4}" font-size="${fs}" fill="#ece3d3">${dzEsc(o.n)}</text></g>`; } }
+    { const o = dzObj(n); if (o && !boss && !isA) { const fs = HZ ? 12 : 10.5, tw = dzW(o.n, fs), pw = tw + 30, py = cy + r * .5 + 16, px = clamp(cx - pw / 2, 4, W - pw - 4); g += `<g pointer-events="none"><rect x="${px}" y="${py - 10}" width="${pw}" height="20" rx="10" fill="${o.st ? '#1d3348' : '#211d1a'}" fill-opacity=".92" stroke="${o.st ? '#8fd0ff' : U9A}" stroke-opacity="${o.st ? 1 : .7}" stroke-width="${o.st ? 1.6 : 1}"/>${dzObjIc(o, px + 11, py, .95)}<text x="${px + 23}" y="${py + 4}" font-size="${fs}" fill="${o.st ? '#dff1ff' : '#ece3d3'}">${dzEsc(o.n)}</text></g>`; } }
     g += `<rect x="${cx - r - 16}" y="${cy - r - 40}" width="${2 * r + 32}" height="${2 * r + 70}" fill="transparent"/></g>`; h += g;
     if (isA || boss) { const o = isA && dzObj(n), t1 = RNT[n.t], f1 = HZ ? 19 : 15, f2 = HZ ? 15 : 12, w1 = dzW(t1, f1), ly0 = cy + r * .5 + (boss ? 10 : 12), lh = HZ ? 30 : 24;
       if (!o) { const t2 = isA ? DZT[n.t] : '', w2 = t2 ? dzW(t2, f2) : 0, w = w1 + (t2 ? w2 + 12 : 0) + 18; LB.push({ cx, y: ly0, w, h: lh, f: (lx, ly) => { const x0 = lx - w / 2 + 9; return `<rect x="${lx - w / 2}" y="${ly}" width="${w}" height="${lh}" rx="5" fill="#211d1a" fill-opacity=".94" stroke="${isA ? U9A : DZTC.boss}" stroke-width="1"/><text x="${x0}" y="${ly + (HZ ? 22 : 17)}" font-size="${f1}" fill="${isA ? U9A : '#ece3d3'}">${dzEsc(t1)}</text>` + (t2 ? `<text x="${x0 + w1 + 12}" y="${ly + (HZ ? 21.5 : 16.5)}" font-size="${f2}" fill="#c9bba6">${dzEsc(t2)}</text>` : ''); } }); }
       else { /* 목표 있는 칸: 1줄 '종류 · (그림) 목표 이름', 2줄 목표 한 줄(길면 둘로 접음) */ const fn = HZ ? 14 : 12, fd = HZ ? 13 : 11, mw = HZ ? 250 : 190, wn = dzW(o.n, fn), d = ''; /* 12/9 r43 '지도 아래 칸 설명이 서로 겹쳐 잘림': 지도에는 한 줄(종류·목표 이름)만, 설명은 말풍선(dzTipBind)·오른쪽 판에서 */ let dl = d ? [d] : [];
         if (d && dzW(d, fd) > mw) { const ws = d.split(' '); let a = '', k = 0; while (k < ws.length && dzW(a + ws[k], fd) <= mw / 1.6 + 30) a += (a ? ' ' : '') + ws[k++]; dl = k > 0 && k < ws.length ? [a, ws.slice(k).join(' ')] : [d]; }
         const w = Math.max(w1 + 12 + 20 + wn, ...dl.map(t => dzW(t, fd))) + 20, h = lh + dl.length * (fd + 4) + 2;
-        LB.push({ cx, y: ly0, w, h, f: (lx, ly) => { const x0 = lx - w / 2 + 10; return `<rect x="${lx - w / 2}" y="${ly}" width="${w}" height="${h}" rx="6" fill="#211d1a" fill-opacity=".95" stroke="${U9A}" stroke-width="1"/><text x="${x0}" y="${ly + (HZ ? 22 : 17)}" font-size="${f1}" fill="${U9A}">${dzEsc(t1)}</text>${dzObjIc(o, x0 + w1 + 20, ly + lh / 2 + 1, HZ ? .9 : .78)}<text x="${x0 + w1 + 32}" y="${ly + (HZ ? 21 : 16.5)}" font-size="${fn}" fill="#ece3d3">${dzEsc(o.n)}</text>` + dl.map((t, q) => `<text x="${x0}" y="${ly + lh + (q + 1) * (fd + 4) - 3}" font-size="${fd}" fill="#c9bba6">${dzEsc(t)}</text>`).join(''); } }); } } }
+        LB.push({ cx, y: ly0, w, h, f: (lx, ly) => { const x0 = lx - w / 2 + 10; return `<rect x="${lx - w / 2}" y="${ly}" width="${w}" height="${h}" rx="6" fill="${o.st ? '#1d3348' : '#211d1a'}" fill-opacity=".95" stroke="${o.st ? '#8fd0ff' : U9A}" stroke-width="${o.st ? 1.6 : 1}"/><text x="${x0}" y="${ly + (HZ ? 22 : 17)}" font-size="${f1}" fill="${U9A}">${dzEsc(t1)}</text>${dzObjIc(o, x0 + w1 + 20, ly + lh / 2 + 1, HZ ? .9 : .78)}<text x="${x0 + w1 + 32}" y="${ly + (HZ ? 21 : 16.5)}" font-size="${fn}" fill="#ece3d3">${dzEsc(o.n)}</text>` + dl.map((t, q) => `<text x="${x0}" y="${ly + lh + (q + 1) * (fd + 4) - 3}" font-size="${fd}" fill="#c9bba6">${dzEsc(t)}</text>`).join(''); } }); } } }
   /* 이름표 겹침 풀기: 옆 이름표와 겹치면 아래로 비킴 */
   { const put = []; for (const b of LB.sort((p, q) => p.y - q.y || p.cx - q.cx)) { let lx = clamp(b.cx, b.w / 2 + 6, W - b.w / 2 - 6), ly = b.y; for (let t = 0; t < 4; t++) { const hit = put.find(q => lx - b.w / 2 < q[2] + 3 && lx + b.w / 2 > q[0] - 3 && ly < q[3] + 3 && ly + b.h > q[1] - 3); if (!hit) break; ly = hit[3] + 4; } if (ly + b.h > H - 4) { ly = H - b.h - 4; for (let t = 0; t < 4; t++) { const hit = put.find(q => lx - b.w / 2 < q[2] + 3 && lx + b.w / 2 > q[0] - 3 && ly < q[3] + 3 && ly + b.h > q[1] - 3); if (!hit) break; ly = hit[1] - b.h - 4; } } put.push([lx - b.w / 2, ly, lx + b.w / 2, ly + b.h]); lab += `<g pointer-events="none">${b.f(lx, ly)}</g>`; } }
   /* 지금 자리: 주인공 얼굴 */
@@ -9659,7 +9659,7 @@ const RGO = {
   crumble: { n: '무너지는 섬', d: '싸움터 가장자리가 무너져요. 금 간 땅으로 적을 몰아요', ic: 'crumble', tn: '금화 +70%', c: '#ffd27a' },
   knock: { n: '날려 떨어뜨리기', d: '', ic: 'knock', tn: '이 싸움 날리기 점수 ×1.5', c: '#9fe4ff' },
   pillar: { n: '바람 기둥 지키기', d: '적이 바람 기둥을 갉아요. 끝까지 지키면 유물 카드', ic: 'pillar', tn: '유물 카드 하나는 꼭', c: '#bfe8ff' },
-  gust: { n: '돌풍', d: '센 바람 띠가 모두를 밀어요. 바람 쪽으로 치면 멀리 날아가요', ic: 'gust', tn: '장비 하나', c: '#cfefff' },
+  gust: { n: '돌풍 띠', d: '센 바람 띠가 모두를 밀어요. 바람 쪽으로 치면 멀리 날아가요', ic: 'gust', tn: '장비 하나', c: '#cfefff' },
   herd: { n: '몰이', d: '적이 싸움터 끝으로 달아나요. 놓치기 전에 잡아요', ic: 'herd', tn: '생명 25% 회복', c: '#b6f0a0' },
   hunt: { n: '정예 사냥', d: '정예를 쓰러뜨리면 끝. 40초 안이면 금화·점수 덤', ic: 'hunt', tn: '빨리 잡으면 덤', c: '#ff9a7a' },
   plain: { n: '무리 싸움', d: '적 무리를 모두 쓰러뜨려요', ic: 'plain', tn: '', c: '#e9dcc6' } };
@@ -9851,12 +9851,12 @@ function rgGustPush(dt) { if (typeof ISL === 'undefined') return; const P = G.P;
       x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.moveTo(q[0], q[1]); x.lineTo(b[0], b[1]); x.lineTo(q2[0], q2[1]); x.stroke(); } }
   x.restore(); return r; }; }
 function rgObjLine(R) { const o = R.obj, O = RGO[o.k]; if (!o || !O) return '';
-  if (o.k === 'knock') return `${O.n} ${Math.min(o.c, o.q)} / ${o.q}`;
-  if (o.k === 'pillar') return o.pl.down ? RGL.pillarDown : `${O.n} · ${Math.max(0, Math.round(o.pl.hp / o.pl.mhp * 100))}%`;
-  if (o.k === 'hunt') { const left = Math.max(0, 40 - (R.t - o.t0)); return left > 0 ? `${O.n} · 덤까지 ${Math.ceil(left)}초` : O.n; }
-  if (o.k === 'herd') return `${O.n} · 잡음 ${o.c} · 놓침 ${o.esc}`;
-  if (o.k === 'crumble') return `${O.n} · 떨어뜨림 ${o.c}`;
-  return O.n; }
+  if (o.k === 'knock') return `${o.n || O.n} ${Math.min(o.c, o.q)} / ${o.q}`;
+  if (o.k === 'pillar') return o.pl.down ? RGL.pillarDown : `${o.n || O.n} · ${Math.max(0, Math.round(o.pl.hp / o.pl.mhp * 100))}%`;
+  if (o.k === 'hunt') { const left = Math.max(0, 40 - (R.t - o.t0)); return left > 0 ? `${o.n || O.n} · 덤까지 ${Math.ceil(left)}초` : o.n || O.n; }
+  if (o.k === 'herd') return `${o.n || O.n} · 잡음 ${o.c} · 놓침 ${o.esc}`;
+  if (o.k === 'crumble') return `${o.n || O.n} · 떨어뜨림 ${o.c}`;
+  return o.n || O.n; }
 /* HUD: 하늘길 정보 띠의 '싸움' 자리에 목표와 진행(예: 날려 떨어뜨리기 2 / 4) — 띠 하나에 모아 적 이름판·보스 띠와 안 겹침 */
 { const f = rnHud; rnHud = function () { const R = RN.room; if (RG.off || !R || R.done || !R.obj || !RGO[R.obj.k]) return f.apply(this, arguments); const k = R.k, t0 = RNT[k]; RNT[k] = rgObjLine(R) || t0; try { return f.apply(this, arguments); } finally { RNT[k] = t0; } }; }
 /* ---- 창: 지도 글씨 · 보상 결과 · 조합 ---- */
@@ -10314,12 +10314,12 @@ function objProg(R) { const o = R.obj; if (o.k === 'knock') return [Math.min(1, 
   if (o.k === 'crumble') return [null, `떨어뜨림 ${o.c}`, '#ffd27a'];
   return R.dur ? [Math.max(0, 1 - R.t / R.dur), '', '#e9dcc6'] : [null, '', '#e9dcc6']; }
 function objCard() { const R = RN.room; if (OBJC.off || TOUCH.on || !R || R.done || !R.obj || typeof RGO === 'undefined' || !RGO[R.obj.k] || TOSS.hud || PANEL) return;
-  const O = RGO[R.obj.k], s = hudK(lay.cw, lay.ch), [v, t, c] = objProg(R), X = 18 * s, Y = 64 * s, W = 300 * s, d = R.obj.d || O.d || '';
+  const O = RGO[R.obj.k], s = hudK(lay.cw, lay.ch), [v, t, c] = objProg(R), X = 18 * s, Y = 64 * s, W = 300 * s, d = R.obj.d || O.d || '', nm = R.obj.n || O.n;
   x.save(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${Math.round(12 * s)}px SkyJua,system-ui`; let dl = d; while (dl && x.measureText(dl).width > W - 28 * s) dl = dl.slice(0, -2);
   if (dl !== d) dl = dl.replace(/\s*\S*$/, '') + '…'; const H = (dl ? 92 : 74) * s - (v == null ? 12 * s : 0);
   x.fillStyle = 'rgba(22,18,15,.88)'; rr(X, Y, W, H, 9 * s); x.fill(); x.strokeStyle = c; x.globalAlpha = .7; x.lineWidth = 1.5 * s; x.stroke(); x.globalAlpha = 1; x.fillStyle = c; x.fillRect(X, Y + 10 * s, 3 * s, H - 20 * s);
   x.fillStyle = '#a6998a'; x.font = `${Math.round(11 * s)}px SkyJua,system-ui`; x.fillText('목표', X + 14 * s, Y + 19 * s);
-  x.fillStyle = c; x.font = `${Math.round(19 * s)}px SkyJua,system-ui`; x.fillText(O.n, X + 14 * s, Y + 42 * s);
+  x.fillStyle = c; x.font = `${Math.round(19 * s)}px SkyJua,system-ui`; x.fillText(nm, X + 14 * s, Y + 42 * s);
   if (t) { x.textAlign = 'right'; x.fillStyle = '#ece3d3'; x.font = `${Math.round(15 * s)}px SkyJua,system-ui`; x.fillText(t, X + W - 14 * s, Y + 42 * s); x.textAlign = 'left'; }
   let y = Y + 50 * s; if (v != null) { x.fillStyle = '#0f0c0a'; rr(X + 14 * s, y, W - 28 * s, 7 * s, 3.5 * s); x.fill(); x.fillStyle = c; rr(X + 14 * s, y, Math.max(2, (W - 28 * s) * Math.max(0, Math.min(1, v))), 7 * s, 3.5 * s); x.fill(); y += 12 * s; }
   if (dl) { x.fillStyle = '#c9bba6'; x.font = `${Math.round(12 * s)}px SkyJua,system-ui`; x.fillText(dl, X + 14 * s, y + 14 * s); }
@@ -10327,6 +10327,33 @@ function objCard() { const R = RN.room; if (OBJC.off || TOUCH.on || !R || R.done
 { const f = rnHud; rnHud = function () { const r = f.apply(this, arguments); try { objCard(); } catch (e) { } return r; }; }
 /* 12/9 r44 '보스 체력 막대 뒤로 다른 막대가 비침': 하늘길 우두머리 띠가 있는 동안 가운데 위 적 깃발(pennant)은 안 그림 */
 { const f = pennant; pennant = function () { if (typeof RN3 !== 'undefined' && RN3.barM && !RN3.barM.dead && G.run) return; return f.apply(this, arguments); }; }
+
+/* 4zzy-story.js — 만남의 선택이 길을 바꿈(12/9 r45 블라인드 '만남은 버프 둘 중 고르기라 이야기가 얕음' + BK '스토리 라인대로').
+   만남(4zzo-rgrind.js RGE)에서 고른 답마다 '이야기 실': 바로 다음 싸움 칸 하나의 목표가 그 인물의 부탁으로 바뀌고(지도에 그 이름으로 보임),
+   그 칸에 들어가면 인물의 한 줄, 그 층 우두머리 앞에서 맺음 한 줄. 능력치 효과는 그대로 + 이어지는 싸움 하나.
+   #skydebug-storyoff 로 끔. */
+const STY = { off: /storyoff/.test(location.hash),
+  T: { /* 만남 id: [답0, 답1] — k: 목표 종류(4zzo RGO), n: 칸 이름, d: 설명, go: 들어갈 때 한 줄, bs: 우두머리 앞 한 줄 */
+    dlme: [{ k: 'knock', n: '씨앗 바람 태우기', d: '적을 섬 밖으로 날리면 씨앗도 함께 날아가요', go: '씨앗은 멀리 갈수록 좋아. 크게 날려 줘!', bs: '들메의 씨앗이 우두머리 둘레에 내려앉았어요' },
+      { k: 'pillar', n: '민들레 우물 지키기', d: '마을 우물을 적이 갉아요. 끝까지 지켜 줘요', go: '차값은 우물로 갚아 주게. 저 녀석들이 자꾸 갉아 대.', bs: '우물을 지킨 소식이 바람을 타고 먼저 와 있어요' }],
+    sol: [{ k: 'crumble', n: '첫 이음꾼의 다리', d: '이야기 속 무너지는 다리. 금 간 땅으로 적을 몰아요', go: '바로 여기야. 첫 이음꾼이 다리를 끊고 적을 떨어뜨린 곳.', bs: '솔바람: 「이야기의 끝은 네가 쓰는 거야.」' },
+      { k: 'knock', n: '길목 비우기', d: '솔바람이 알려 준 길목. 적을 날려 길을 열어요', go: '금화는 받았으니 길도 알려 주지. 저 길목만 비우면 돼.', bs: '솔바람이 알려 준 지름길로 우두머리 앞에 닿았어요' }],
+    dae: [{ k: 'gust', n: '다시 도는 풍차 바람', d: '풍차가 돌아 센 바람 띠가 생겼어요. 바람 쪽으로 쳐요', go: '날개가 돈다! 이 바람을 써 먹게.', bs: '풍차 바람이 등을 밀어 줘요' },
+      { k: 'herd', n: '기름 냄새 따라온 떼', d: '톱니 기름 냄새에 떼가 몰려와 달아나요. 놓치지 마요', go: '기름 냄새를 맡고 녀석들이 몰려와. 하나도 놓치지 말게!', bs: '대들보: 「톱니는 멈춰도 바람은 안 멈춰.」' }],
+    erle: [{ k: 'pillar', n: '얼레의 짐수레 지키기', d: '얼레의 짐수레를 적이 갉아요. 끝까지 지켜요', go: '짐수레 좀 지켜 줘! 녀석들이 물건을 노려.', bs: '얼레의 물건이 희미하게 빛나요' },
+      { k: 'knock', n: '얼레가 말한 낭떠러지', d: '얼레가 알려 준 낭떠러지로 적을 날려요', go: '여기 끝이 가팔라. 밀면 그냥 날아가지.', bs: '얼레: 「살아서 다시 와. 외상값 받아야 하니까.」' }],
+    datj: [{ k: 'gust', n: '풀린 닻줄 바람길', d: '풀린 배들이 바람길을 열었어요. 바람 쪽으로 쳐요', go: '배들이 풀리니 바람길이 열렸어! 타고 가.', bs: '닻줄: 「지름길 끝에 녀석이 있어. 조심해.」' },
+      { k: 'herd', n: '그물 빠져나간 떼', d: '그물에서 빠져나간 떼가 달아나요. 잡아요', go: '그물 구멍으로 녀석들이 빠져나갔어! 잡아 줘.', bs: '고쳐 놓은 그물이 항구를 지켜요' }] } };
+function styPick() { const N = rnNodes(), A = rnAvail().filter(n => n.t === 'fight'); if (A.length) return A[Math.floor(rnRand() * A.length)];
+  const cur = N[RN.S.at]; return N.find(n => n.t === 'fight' && cur && n.r > cur.r && !(RN.S.path[RN.S.f] || []).includes(n.id)) || null; }
+function styApply(e, i) { const t = STY.T[e.id] && STY.T[e.id][i], S = RN.S; if (!t || !S) return ''; const n = styPick(); if (!n) return '';
+  n.obj = rgObjFill({ k: t.k }, S.f); n.obj.n = t.n; n.obj.d = t.d; n.obj.who = e.who; n.obj.go = t.go; n.obj.st = 1;
+  (S.styB || (S.styB = {}))[S.f] = t.bs; return t.n; }
+RGE.forEach(e => e.a.forEach((a, i) => { const f = a[1]; a[1] = function (S) { const r = f.apply(this, arguments); if (STY.off) return r; try { const nm = styApply(e, i); if (nm) return `${r} · 다음 싸움: ${nm}`; } catch (err) { console.warn(err); } return r; }; }));
+{ const f = rnFight; rnFight = function (n) { const r = f.apply(this, arguments); if (STY.off || RN.sim) return r; try { const S = RN.S; if (n && n.obj && n.obj.st && RN.room && RN.room.obj) Object.assign(RN.room.obj, { n: n.obj.n, d: n.obj.d, st: 1 });
+    if (n && n.obj && n.obj.st && n.obj.go) later(.6, () => say(`${n.obj.who}: 「${n.obj.go}」`, '#cfe8ff'));
+    if (n && n.t === 'boss' && S.styB && S.styB[S.f]) later(3.2, () => say(S.styB[S.f], '#cfe8ff')); } catch (e) { } return r; }; }
+if (/skydebug/.test(location.hash)) window.__sty = { show: id => rnShow('event', { ev: RGE.find(e => e.id === id) }), node: () => { const n = rnNodes().find(n => n.obj && n.obj.st); return n && n.id; } };
 
 
 /* =================== 그리기 =================== */

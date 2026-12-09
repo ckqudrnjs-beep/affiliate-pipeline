@@ -9,12 +9,12 @@ function objProg(R) { const o = R.obj; if (o.k === 'knock') return [Math.min(1, 
   if (o.k === 'crumble') return [null, `떨어뜨림 ${o.c}`, '#ffd27a'];
   return R.dur ? [Math.max(0, 1 - R.t / R.dur), '', '#e9dcc6'] : [null, '', '#e9dcc6']; }
 function objCard() { const R = RN.room; if (OBJC.off || TOUCH.on || !R || R.done || !R.obj || typeof RGO === 'undefined' || !RGO[R.obj.k] || TOSS.hud || PANEL) return;
-  const O = RGO[R.obj.k], s = hudK(lay.cw, lay.ch), [v, t, c] = objProg(R), X = 18 * s, Y = 64 * s, W = 300 * s, d = R.obj.d || O.d || '';
+  const O = RGO[R.obj.k], s = hudK(lay.cw, lay.ch), [v, t, c] = objProg(R), X = 18 * s, Y = 64 * s, W = 300 * s, d = R.obj.d || O.d || '', nm = R.obj.n || O.n;
   x.save(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${Math.round(12 * s)}px SkyJua,system-ui`; let dl = d; while (dl && x.measureText(dl).width > W - 28 * s) dl = dl.slice(0, -2);
   if (dl !== d) dl = dl.replace(/\s*\S*$/, '') + '…'; const H = (dl ? 92 : 74) * s - (v == null ? 12 * s : 0);
   x.fillStyle = 'rgba(22,18,15,.88)'; rr(X, Y, W, H, 9 * s); x.fill(); x.strokeStyle = c; x.globalAlpha = .7; x.lineWidth = 1.5 * s; x.stroke(); x.globalAlpha = 1; x.fillStyle = c; x.fillRect(X, Y + 10 * s, 3 * s, H - 20 * s);
   x.fillStyle = '#a6998a'; x.font = `${Math.round(11 * s)}px SkyJua,system-ui`; x.fillText('목표', X + 14 * s, Y + 19 * s);
-  x.fillStyle = c; x.font = `${Math.round(19 * s)}px SkyJua,system-ui`; x.fillText(O.n, X + 14 * s, Y + 42 * s);
+  x.fillStyle = c; x.font = `${Math.round(19 * s)}px SkyJua,system-ui`; x.fillText(nm, X + 14 * s, Y + 42 * s);
   if (t) { x.textAlign = 'right'; x.fillStyle = '#ece3d3'; x.font = `${Math.round(15 * s)}px SkyJua,system-ui`; x.fillText(t, X + W - 14 * s, Y + 42 * s); x.textAlign = 'left'; }
   let y = Y + 50 * s; if (v != null) { x.fillStyle = '#0f0c0a'; rr(X + 14 * s, y, W - 28 * s, 7 * s, 3.5 * s); x.fill(); x.fillStyle = c; rr(X + 14 * s, y, Math.max(2, (W - 28 * s) * Math.max(0, Math.min(1, v))), 7 * s, 3.5 * s); x.fill(); y += 12 * s; }
   if (dl) { x.fillStyle = '#c9bba6'; x.font = `${Math.round(12 * s)}px SkyJua,system-ui`; x.fillText(dl, X + 14 * s, y + 14 * s); }
