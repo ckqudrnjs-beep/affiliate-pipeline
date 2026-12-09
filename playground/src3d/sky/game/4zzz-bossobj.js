@@ -31,3 +31,7 @@ if (/skydebug/.test(location.hash)) { window.__bobj = () => { const R = RN.room,
 { const f = rnTick; rnTick = function (dt) { const r = f.apply(this, arguments); try { if (BOBJ.off) return r; const R = RN.room, m = R && R.boss, P = G.P; if (!m || m.dead || !m.r3B || P.dead) return r;
     const rb = (m.r || 1) * 1.05 + .35, dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy); if (d >= rb) return r; const ux = d > .01 ? dx / d : 1, uy = d > .01 ? dy / d : 0, k = Math.min(1, dt * 14) * (rb - d), nx = P.x + ux * k, ny = P.y + uy * k;
     if (walk(G.Wd, nx, ny)) { P.x = nx; P.y = ny; } } catch (e) { } return r; }; }
+/* 12/9 r46·r47 블라인드 둘 다 '우두머리는 굵은 검은 외곽선으로 오려 붙인 스티커': 하늘길 우두머리는 짙은 8방향 테(eliteRim)를 빼고
+   그림 자체의 얇은 테도 깎음(static/img/sky keeper·cogkeeper·rustship 바깥 짙은 1px 지움) → 지형·주인공과 같은 부드러운 가장자리. 바닥 그림자·예고 장판으로 자리는 보임. */
+{ const f = eliteRim; eliteRim = function (m) { if (!BOBJ.off && m && m.r3B && !m.toss) return; return f.apply(this, arguments); }; }
+{ const f = rimSolid; rimSolid = function (m) { if (!BOBJ.off && m && m.r3B && !m.toss) return m.flash > 0 ? 'rgba(255,236,200,.85)' : 'rgba(255,236,200,.28)'; return f.apply(this, arguments); }; } /* 짙은 번진 테(mobRimOver) 대신 옅은 밝은 테, 맞을 때만 또렷 */

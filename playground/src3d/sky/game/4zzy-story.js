@@ -27,15 +27,15 @@ if (/skydebug/.test(location.hash)) window.__sty = { show: id => rnShow('event',
 /* 12/9 r46 '만남은 초상 없는 글 상자', '고른 결과가 안 보임': 왼쪽에 인물 초상(대화창 그림), 답을 고르면 '다음 싸움' 상자(목표 그림·이름·설명) */
 STY.P = { dlme: 'chief1-deulme', sol: 'storyteller', dae: 'chief2-daedeulbo', erle: 'merchant-eolle', datj: 'chief3-datjul' }; /* 만남 id로(번역된 이름으로 고르지 않음) */
 function styPort(id) { return STY.P[id] || null; }
-if (typeof TKFOC !== 'undefined') Object.assign(TKFOC, { storyteller: '42% 24%', 'chief1-deulme': '45% 18%', 'chief2-daedeulbo': '45% 18%', 'chief3-datjul': '45% 18%' });
+if (typeof TKFOC !== 'undefined') Object.assign(TKFOC, { storyteller: '50% 64%', 'chief1-deulme': '50% 36%', 'chief2-daedeulbo': '50% 36%', 'chief3-datjul': '50% 36%', 'merchant-eolle': '50% 38%' }); /* 게임 속 3D 초상(4zzs-art ci_*)의 얼굴 자리 */
 { const f = rnRender; rnRender = function () { const r = f.apply(this, arguments), U = RN.ui; if (STY.off || !U || U.k !== 'event' || !U.ev || !U.ev.story) return r; try { styCss();
     const box = panel.querySelector('.rn'), k = styPort(U.ev.id); if (!box || box.classList.contains('sty')) return r; box.classList.add('sty');
-    if (k && typeof tkSrc === 'function') { const bd = document.createElement('div'); bd.className = 'sty-body'; while (box.firstChild) bd.appendChild(box.firstChild); box.appendChild(bd); box.insertAdjacentHTML('afterbegin', `<div class="sty-pic" style="background-image:url('${tkSrc(k)}')"></div>`); }
+    if (k && typeof tkImg === 'function') { const src = (tkImg(k) || {}).src || tkSrc(k); const bd = document.createElement('div'); bd.className = 'sty-body'; while (box.firstChild) bd.appendChild(box.firstChild); box.appendChild(bd); box.insertAdjacentHTML('afterbegin', `<div class="sty-pic" style="background-image:url('${src}');background-position:${(TKFOC[k] || '50% 30%').replace(/\d+%$/, v => Math.max(0, parseInt(v) - 20) + '%')}"></div>`); }
     if (U.res == null) { const row = box.querySelector('.rn-row'); if (row) row.insertAdjacentHTML('afterend', `<div class="sty-hint">고른 답이 다음 싸움 하나를 바꿔요</div>`); }
     else if (U.styN) { const m = box.querySelector('.rn-msg'); if (m) { m.insertAdjacentHTML('afterend', `<div class="sty-next"><small>다음 싸움</small><b>${rnEsc(U.styN.n)}</b><span>${rnEsc(U.styN.d)}</span><i>${rnEsc(U.ev.who)}: 「${rnEsc(U.styN.go)}」</i></div>`); } }
   } catch (e) { console.warn(e); } return r; }; }
 function styCss() { if (document.getElementById('sty-css')) return; const st = document.createElement('style'); st.id = 'sty-css'; st.textContent = `.sk-pn .rn.sty{position:relative;min-height:300px}.sk-pn .rn.sty .sty-body{margin-left:224px}
-.sk-pn .rn.sty .sty-pic{pointer-events:none;position:absolute;left:0;top:0;bottom:0;width:214px;background-size:cover;background-position:50% 8%;border-radius:10px 0 0 10px;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent)}
+.sk-pn .rn.sty .sty-pic{pointer-events:none;position:absolute;left:0;top:0;bottom:0;width:214px;background-size:cover;background-color:#2a2420;border-radius:10px 0 0 10px;-webkit-mask-image:linear-gradient(90deg,#000 70%,transparent);mask-image:linear-gradient(90deg,#000 70%,transparent)}
 .sk-pn .rn.sty .sty-hint{margin-top:10px;font-size:13px;color:#8fd0ff}
 .sk-pn .rn.sty .sty-next{margin:12px 0 4px;padding:10px 14px;border:1.5px solid #8fd0ff;border-radius:9px;background:#1d3348;display:flex;flex-direction:column;gap:3px;max-width:560px}
 .sk-pn .rn.sty .sty-next small{font-size:12px;color:#8fd0ff}.sk-pn .rn.sty .sty-next b{font-size:19px;color:#dff1ff}.sk-pn .rn.sty .sty-next span{font-size:13.5px;color:#c9d2db}.sk-pn .rn.sty .sty-next i{font-style:normal;font-size:13px;color:#a9c4dc;margin-top:3px}
