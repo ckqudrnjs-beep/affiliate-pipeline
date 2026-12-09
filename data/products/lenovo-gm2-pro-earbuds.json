@@ -16,5 +16,6 @@
  "check": "노이즈캔슬링 없음, 배터리 시간, 색상 옵션",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-10"
+ "addedDate": "2026-11-10",
+ "missingDays": 1
 }

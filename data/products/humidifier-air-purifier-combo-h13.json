@@ -20,8 +20,8 @@
  "aliCode": {
   "code": "3HEHP30PPVM2",
   "type": "amount",
-  "value": "On order over KRW 136.9 , get KRW 13.69 off",
-  "minSpend": "136.9",
+  "value": "On order over KRW 135.6 , get KRW 13.56 off",
+  "minSpend": "135.6",
   "start": "2025-10-14T21:03:36+09:00",
   "end": "2026-12-25T22:59:59+09:00",
   "qty": "17826"
