@@ -2452,7 +2452,7 @@ function wingBoss(P, m) { const w = P.flags.wk || (P.flags.wk = {}); if (m.t ===
 function wingNow(P) { const i = P.flags.wing; return i != null && i >= 0 && WINGS[i] && WINGS[i].ok(P) ? i : -1; }
 // 날개 그리기: 몸 뒤(앞·옆을 볼 때) 또는 몸 앞(등을 보일 때). front=1이면 앞쪽 차례
 function drawWings(P, sx, sy, front) { const i = wingNow(P); if (i < 0) return; const back = P.dir >= 5 && P.dir <= 7; if (!!front !== back) return;
-  if (!IM.wings) { if (!LAZY.wings) { LAZY.wings = 1; const im = new Image(); im.onload = () => { IM.wings = im; }; im.src = IMG + 'wings.webp?v=d98d2e94'; } return; }
+  if (!IM.wings) { if (!LAZY.wings) { LAZY.wings = 1; const im = new Image(); im.onload = () => { IM.wings = im; }; im.src = IMG + 'wings.webp?v=63a8f1b8'; } return; }
   const W = WINGS[i], src = W.tint ? wingTint(i) : IM.wings, cx = W.tint ? 0 : (i % 3) * 320, cy = W.tint ? 0 : (i / 3 | 0) * 200, run = P.an === 'run', t = G.t, side = P.dir === 0 || P.dir === 4,
     fl = run ? Math.sin(t * 11) * .22 : Math.sin(t * 2.6) * .09 + .02, bob = run ? Math.sin(t * 11) * 1.5 : Math.sin(t * 2.6) * 1.2,
     H = 70, ax = sx + (side ? (P.dir === 0 ? -6 : 6) : 0), ay = sy - 40 + bob;
@@ -2666,7 +2666,7 @@ const RPGCSS = ''
   + '.sk-pn [style*="background:#fff6e4"],.sk-pn [style*="background:#fff6dc"],.sk-pn [style*="background:#fff3da"],.sk-pn [style*="background:#fffaf0"],.sk-pn [style*="background:#efe4cc"],.sk-pn [style*="background:#f6eedc"]{background:rgba(232,176,90,.13)!important}';
 
 // 힉스필드 UI 그림 1장(12/6 BK '크레딧 사용해요', 3크레딧): 창 테두리·나무 단추·가방 칸·붉은 보석. 테두리는 border-image(9칸 늘이기), 바깥으로 살짝 내밀어 안쪽 자리를 덜 먹게.
-const UIU = n => `url(${IMG}ui_${n}.webp?v=d98d2e94)`;
+const UIU = n => `url(${IMG}ui_${n}.webp?v=63a8f1b8)`;
 const RPGART = ''
   + `.sk-pn{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left))}`
   + `.sk-bx{border:36px solid transparent;border-image:${UIU('panel')} 200 / 36px / 12px stretch;background:${UIU('leather')} center/150px repeat,#2a1a14;background-clip:border-box;box-shadow:none;padding:2px 6px;border-radius:0;filter:drop-shadow(0 10px 24px rgba(0,0,0,.55))}`
@@ -3964,7 +3964,7 @@ let JR = { t: 0, back: 0 };
 const jrDone = (P, c) => !!P.flags[JR_B[c]];
 function jrNow() { const P = G.P; let c = 1; while (c < 7 && jrDone(P, c)) c++; return c; }
 function jrHtml(X) { if (PCV.sel != null) { const v = pcView(X); if (v) return v; } /* r16 날리기 엽서 크게 보기(4zp) */ const P = G.P, cur = jrNow(), q = questLines()[0];
-  const node = c => { const done = jrDone(P, c), on = c === cur, k = JR_B[c], seen = done || on, src = IMG + 'ci_' + k + '.webp?v=d98d2e94';
+  const node = c => { const done = jrDone(P, c), on = c === cur, k = JR_B[c], seen = done || on, src = IMG + 'ci_' + k + '.webp?v=63a8f1b8';
     return `<div style="flex:1;min-width:0;text-align:center;opacity:${seen ? 1 : .55}"><div style="position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid ${on ? '#ffd166' : done ? '#7ac67a' : '#6a5a48'};background:#2a2018"><img src="${src}" style="width:100%;height:100%;object-fit:cover;${seen ? '' : 'filter:brightness(0) opacity(.6)'}">${done ? '<b style="position:absolute;right:2px;bottom:0;font-size:18px">✓</b>' : seen ? '' : '<b style="position:absolute;inset:0;display:grid;place-items:center;font-size:22px;color:#cbb">?</b>'}</div><div style="font-size:11px;margin-top:2px;color:${on ? '#ffd166' : '#cbb89a'}">Ch. ${c}</div><div style="font-size:10px;color:#8a7458">${demoLock(c) ? 'Steam' : 'Lv ' + JR_LV[c]}</div></div>`; };
   const un = JR_UN.find(u => P.lv < u[0]);
   let h = `<div class="sk-bx" style="max-width:640px">${X}<h3>Journey</h3><div style="display:flex;gap:6px;align-items:flex-start">${[1, 2, 3, 4, 5, 6, 7].map(node).join('')}</div>`;
@@ -4732,7 +4732,7 @@ const WK_CI = {}; /* r33: 이모지 대신 ◆ */
 function wkBanner(S) { const C = CHX[S.src], tn = C.tint || ['rgba(40,20,60,.6)', 'rgba(200,160,255,.5)'], bc = (C.boss && C.boss.col) || '#c9a8ff', k = JR_B[S.src];
   const chip = c => `<span title="${DG_CU[c][1]}" style="display:inline-block;white-space:nowrap;margin:2px 3px 0 0;padding:1px 7px;border-radius:999px;background:rgba(20,10,30,.6);border:1px solid #e0c8ff;color:#f0e4ff;font:700 11px system-ui">${WK_CI[c] || '◆'} ${DG_CU[c][0]}</span>`;
   return `<div style="display:flex;gap:8px;align-items:center;padding:5px 8px;border-radius:10px;background:linear-gradient(90deg,${tn[0]},rgba(30,16,40,.88) 55%,${tn[1]});border:1px solid ${bc}">`
-    + `<img src="${IMG}ci_${k}.webp?v=d98d2e94" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid ${bc};flex:none;background:#2a2018">`
+    + `<img src="${IMG}ci_${k}.webp?v=63a8f1b8" alt="" style="width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid ${bc};flex:none;background:#2a2018">`
     + `<div style="min-width:0;flex:1"><b style="color:#fff;font-size:14px;text-shadow:0 1px 2px #000">${C.n}</b><br>${S.cu.map(chip).join('')}</div></div>`; }
 /* 이번 주 굴 창(휴대폰 844×390 한 화면) */
 function wkHtml(X) { const P = G.P, S = wkSpec(), W = wkWeek(P), top = wkTop(P), RU = WK_RULE[S.rule]; wkrLoad(); WKDEP = Math.max(1, Math.min(top, WKDEP || top)); const dd = WKDEP, b = wkBase(P.lv), L = wkLv(dd, b), from = wkFrom();
@@ -5736,7 +5736,7 @@ const T3B = { on: 0, t0: 0, last: 0 }; /* 보스 장면(아래) */
 const THI = { im: {}, ld: {}, tint: {}, sil: new Map(), cur: null, seen: new Set(), any: 0 };
 const THI_K = new Set(['fluff', 'seed', 'keeper', 'mudfluff', 'bogpod', 'rustfluff', 'boltpod', 'scarecrow', 'cogkeeper', 'saltfluff', 'barnpod', 'crab', 'shellsnail', 'barnkeeper', 'mossfluff', 'thornpod', 'rootling', 'rootkeeper', 'stormfluff', 'sparkpod', 'stormling', 'stormkeeper', 'dustfluff', 'stonepod', 'stoneguard', 'stonekeeper', 'galefluff', 'galepod', 'galeling', 'galekeeper']);
 const THI_LO = [9, 7, 10], THI_ROW = [0, 0, 0, 1, 1, 1, 1, 0]; /* hi 칸 0·1·2 = 보통 그림 9(맞음)·7(휘두름)·10(쓰러짐) · 방향 0~7 → hi 줄(오른쪽 아래 / 왼쪽 아래) */
-function thiLoad(spr) { if (!THI_K.has(spr) || THI.ld[spr]) return; THI.ld[spr] = 1; const im = new Image(); im.onload = () => { THI.im[spr] = im; }; im.onerror = () => { setTimeout(() => { THI.ld[spr] = 0; }, 8000); }; im.src = IMG + 'hi/' + spr + '.webp?v=d98d2e94'; }
+function thiLoad(spr) { if (!THI_K.has(spr) || THI.ld[spr]) return; THI.ld[spr] = 1; const im = new Image(); im.onload = () => { THI.im[spr] = im; }; im.onerror = () => { setTimeout(() => { THI.ld[spr] = 0; }, 8000); }; im.src = IMG + 'hi/' + spr + '.webp?v=63a8f1b8'; }
 function thiImg(D) { const im = THI.im[D.spr]; if (!im) return null; return mobPaint(im, D, THI.tint, 'hi|' + D.spr); } /* r26: 땅 위 적과 같은 칠(장 빛깔·밝히기·역할 빛깔, 4zs-clear.js mobPaint) — 예전엔 회색 원본이라 날아가는 적이 검게 보였음 */
 const t3sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /* 큰 장면에서 버둥: 떠 있는 동안 세 그림을 번갈아(게임 시간: 느린 장면에선 같이 느리게) */
@@ -9284,6 +9284,8 @@ function dzProp(t, cx, cy, s) { const O = 'stroke="#2a2018" stroke-width="1.4" s
 /* 칸 목표(node.obj = {k, n, d, ic}) — 있으면 섬 위에 작은 그림+이름, 풀이와 '다음 갈 곳' 이름표엔 한 줄. 없으면 예전 그대로 */
 const DZOI = { crumble: 'M-6 -2h12l-2 7h-8z M-4 -6l3 3 M3 -7l-1 4', fall: 'M-6 -2h12l-2 7h-8z M-4 -6l3 3 M3 -7l-1 4', knock: 'M-7 4l9 -9 M-1 -6h4v4 M3 0l4 4', toss: 'M-7 4l9 -9 M-1 -6h4v4 M3 0l4 4', pillar: 'M-3 6v-12h6v12 M-6 -6h12 M-6 6h12', guard: 'M-3 6v-12h6v12 M-6 -6h12 M-6 6h12', elite: 'M-6 -4l3 3l3 -5l3 5l3 -3v8h-12z', hunt: 'M-6 -4l3 3l3 -5l3 5l3 -3v8h-12z', gust: 'M-7 -3h8a3 3 0 1 0 -3 -3 M-7 2h11a3 3 0 1 1 -3 3', wind: 'M-7 -3h8a3 3 0 1 0 -3 -3 M-7 2h11a3 3 0 1 1 -3 3', herd: 'M-7 0h10 M-1 -5l5 5l-5 5 M-7 -5l4 5l-4 5', drive: 'M-7 0h10 M-1 -5l5 5l-5 5 M-7 -5l4 5l-4 5' };
 function dzObjIc(o, x, y, s) { const p = o && (DZOI[o.ic] || DZOI[o.k]); return `<g transform="translate(${x} ${y}) scale(${s})"><circle r="9" fill="#211d1a" stroke="${U9A}" stroke-width="1.4"/>` + (p ? `<path d="${p}" fill="none" stroke="${U9A}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle r="5" fill="none" stroke="${U9A}" stroke-width="1.6"/><circle r="1.8" fill="${U9A}"/>`) + '</g>'; }
+const DZOT = { crumble: '#b07a3e', knock: '#3f9fd8', pillar: '#86c6e6', gust: '#d8eef6', herd: '#e0b83a', hunt: '#d0503a' };
+function dzObjBig(o, x, y) { const c = DZOT[o.k], p = DZOI[o.ic] || DZOI[o.k]; return `<g pointer-events="none"><path d="M${x} ${y + 14}v10" stroke="#5a3e26" stroke-width="3" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="15.5" fill="#211d1a" stroke="#2a2018" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="13" fill="${c}"/><g transform="translate(${x} ${y}) scale(1.25)"><path d="${p}" fill="none" stroke="#211d1a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="${p}" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></g></g>`; }
 const dzObj = n => (n && n.obj && n.obj.n ? n.obj : null);
 function dzMapSvg() { const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(n => n.id)), done = new Set(S.path[S.f]), mr = Math.max(4, ...N.map(n => n.r)), HZ = DZ.hz = innerHeight < 520, W = HZ ? 980 : 600, H = HZ ? 430 : 720, P = G.P; /* 휴대폰(가로 화면): 지도도 가로로 */
   const X = n => HZ ? 150 + n.r * ((W - 260) / mr) : 80 + n.x * (W - 160), Y = n => HZ ? 64 + (1 - n.x) * (H - 150) : H - 86 - n.r * ((H - 250) / mr), R = n => n.t === 'boss' ? 60 : 36, cur = S.at >= 0 ? N[S.at] : null;
@@ -9315,11 +9317,13 @@ function dzMapSvg() { const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(
     let g = `<g class="dzn${isA ? ' av' : ''}" data-tip="${n.id}"${isA ? ` data-r="go" data-n="${n.id}"` : ''}${far ? ' opacity=".62" filter="url(#dzDim)"' : isD && st !== 'here' ? ' opacity=".82"' : ''}>`;
     if (isA) g += `<ellipse class="dzglow" cx="${cx}" cy="${cy + 2}" rx="${r + 14}" ry="${(r + 14) * .52}" fill="${U9A}" opacity=".45" filter="url(#dzBl)"/>`;
     g += dzIsle(cx, cy, r, n.id + S.f * 50);
+    { const o = dzObj(n), tc = o && !boss && DZOT[o.k]; if (tc) g += `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * .5}" fill="${tc}" opacity=".55"/><ellipse cx="${cx - r * .2}" cy="${cy - r * .1}" rx="${r * .55}" ry="${r * .22}" fill="#fff" opacity=".18"/>`; } /* r53 '지도 칸이 다 비슷': 목표마다 섬 윗면 색 */
     if (isA) g += `<ellipse cx="${cx}" cy="${cy}" rx="${r + 5}" ry="${(r + 5) * .5}" fill="none" stroke="${U9A}" stroke-width="2.4"/>`;
     if (boss) { const B = RN3B && RN3B[S.f], u = B && dzBossPic(B.spr), py = cy - 44;
       for (const sx of [-1, 1]) g += `<path d="M${cx + sx * 44} ${cy + 2}v-34" stroke="#5a3e26" stroke-width="2.4" stroke-linecap="round"/><path d="M${cx + sx * 44} ${cy - 32}l${sx * 16} 5l${-sx * 16} 6z" fill="${DZTC.boss}" stroke="#2a2018" stroke-width="1.2" stroke-linejoin="round"/>`;
       g += `<ellipse cx="${cx}" cy="${cy + 2}" rx="24" ry="7" fill="rgba(30,40,10,.3)"/><circle cx="${cx}" cy="${py}" r="38" fill="#211d1a" stroke="${DZTC.boss}" stroke-width="3"/>` + (u ? `<clipPath id="dzcb${n.id}"><circle cx="${cx}" cy="${py}" r="35.5"/></clipPath><image href="${u}" x="${cx - 36}" y="${py - 36}" width="72" height="72" clip-path="url(#dzcb${n.id})"/>` : '');
       g += `<path d="M${cx - 16} ${py - 34}l4 -12l6 7l6 -11l6 11l6 -7l4 12z" fill="${U9A}" stroke="#2a2018" stroke-width="1.2" stroke-linejoin="round"/>`; }
+    else if (dzObj(n) && DZOT[n.obj.k]) g += dzObjBig(n.obj, cx, cy - 14); /* r53: 칼 대신 목표 표지 */
     else g += dzProp(n.t, cx, cy + 3, 1.25);
     if (isD && st !== 'here') g += `<circle cx="${cx + r * .72}" cy="${cy - r * .18}" r="8" fill="#211d1a" stroke="#9fe8a0" stroke-width="1.5"/><path d="M${cx + r * .72 - 3.5} ${cy - r * .18}l2.5 2.6l4.8 -5" fill="none" stroke="#9fe8a0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
     { const o = dzObj(n); if (o && !boss && !isA) { const fs = HZ ? 12 : 10.5, tw = dzW(o.n, fs), pw = tw + 30, py = cy + r * .5 + 16, px = clamp(cx - pw / 2, 4, W - pw - 4); g += `<g pointer-events="none"><rect x="${px}" y="${py - 10}" width="${pw}" height="20" rx="10" fill="${o.st ? '#1d3348' : '#211d1a'}" fill-opacity=".92" stroke="${o.st ? '#8fd0ff' : U9A}" stroke-opacity="${o.st ? 1 : .7}" stroke-width="${o.st ? 1.6 : 1}"/>${dzObjIc(o, px + 11, py, .95)}<text x="${px + 23}" y="${py + 4}" font-size="${fs}" fill="${o.st ? '#dff1ff' : '#ece3d3'}">${dzEsc(o.n)}</text></g>`; } }
@@ -10031,7 +10035,7 @@ const TKEV = { gamble: ['merchant-eolle', ['Business is dead on this road. How a
 const TKL = { skip: 'Skip', voice: 'Hanui\'s voice' };
 
 const tkAuto = () => !TK.off && (!DEBUG || /tk/.test(location.hash)) && !(typeof SHOT !== 'undefined' && SHOT);
-const tkSrc = k => IMG + 'portraits/' + k + '.webp?v=d98d2e94';
+const tkSrc = k => IMG + 'portraits/' + k + '.webp?v=63a8f1b8';
 function tkImg(k) { if (!k) return null; let im = TK.img[k]; if (!im) { im = TK.img[k] = new Image(); im.decoding = 'async'; im.src = tkSrc(k); } return im; }
 function tkName(k) { if (TKN[k]) return TKN[k]; if (typeof CLASSES !== 'undefined' && CLASSES[k]) return CLASSES[k].name; return ''; }
 function tkNpcKey(id) { const ch = Math.min(7, Math.max(1, (G && G.Wd && G.Wd.ch) || 1)); if (TKCH[id]) return TKCH[id][ch - 1]; if (id === 'merchant') return 'merchant-eolle'; if (id === 'sage') return 'storyteller'; return null; }
@@ -10232,10 +10236,10 @@ if (/skydebug/.test(location.hash)) window.__mv = MV;
 // → 대화창도 게임 속 모델을 그대로 찍은 초상(ci_<키>, render.mjs)을 쓴다. 만화풍 원본은 portraits/ 에 그대로 두고 #skydebug-artoff 로 볼 수 있음.
 const ART = { off: /artoff/.test(location.hash) };
 const ARTCI = { 'boss1-heron': 'heron', 'boss3-airship': 'rustship', 'boss4-oldtree': 'oldtree', 'boss5-whale': 'whale', 'boss6-gatekeeper': 'gatekeeper', hanui: 'windlord',
-  'merchant-eolle': 'merchant', storyteller: 'sage', guildhead: 'guildhead', anchorlead: 'anchorlead', sentinel: 'sentinel', villagegirl: 'villagegirl',
+  'merchant-eolle': 'merchant', storyteller: 'sage', 'chief1-deulme': 'deulme', 'chief2-daedeulbo': 'daedeulbo', 'chief3-datjul': 'datjul', /* r53: 바람탑 만남 인물 셋은 각자 손그림 초상 */ guildhead: 'guildhead', anchorlead: 'anchorlead', sentinel: 'sentinel', villagegirl: 'villagegirl',
   warden: 'warden', drifter: 'drifter', windcaller: 'windcaller', trapper: 'trapper', ringer: 'ringer' };
 function artCi(k) { if (!k || ART.off) return null; if (ARTCI[k]) return ARTCI[k]; if (/^chief\d/.test(k)) return 'chief'; if (/^smith\d/.test(k)) return 'smith'; return null; }
-{ const f = tkImg; tkImg = function (k) { const c = artCi(k); if (!c) return f.apply(this, arguments); let im = TK.img[k]; if (!im) { im = TK.img[k] = new Image(); im.decoding = 'async'; im.src = IMG + 'ci_' + c + '.webp?v=d98d2e94'; } return im; }; }
+{ const f = tkImg; tkImg = function (k) { const c = artCi(k); if (!c) return f.apply(this, arguments); let im = TK.img[k]; if (!im) { im = TK.img[k] = new Image(); im.decoding = 'async'; im.src = IMG + 'ci_' + c + '.webp?v=63a8f1b8'; } return im; }; }
 // 기술 그림 한 벌(skicons.webp)도 12/9 게임 속 3D 모습에 맞춘 새 그림으로 바꿈(예전 칠한 그림은 칸마다 테가 있어 안쪽만 잘라 썼음) → 새 그림은 칸 전체를 씀
 for (const k in R33CROP) R33CROP[k] = R33CROP[k].map(() => [4, 4, 120]);
 
@@ -10517,6 +10521,27 @@ for (const k of PAPER) { delete MOBPAL[k]; MLUM[k] = 255; }
     if ('filter' in g) { g.filter = 'saturate(.78) brightness(.93)'; g.drawImage(im, 0, 0); g.filter = 'none'; } else g.drawImage(im, 0, 0); } catch (e) { c = im; }
   C.set(im, c); return c; }; }
 
+/* r53(12/10 평가 '화면에 마우스 표시가 없음' 4/7): PC 기술 줄 왼쪽 위에 작은 마우스 그림 — 왼쪽 단추 이동·적 누르면 공격, 오른쪽 단추 제자리 공격. 3레벨 뒤에도 늘 보임(글씨 줄은 3레벨까지) */
+const R53 = { off: /r53off/.test(location.hash) };
+function r53Mouse(g, s) {
+  const mx = g.L + 6 * s, my = g.top - 30 * s, w = 13 * s, h = 19 * s; x.save();
+  x.fillStyle = 'rgba(24,17,10,.88)'; rr(mx - 3 * s, my - 3 * s, w + 6 * s, h + 6 * s, 6 * s); x.fill();
+  x.fillStyle = '#f3ead2'; rr(mx, my, w, h, w / 2); x.fill();
+  x.fillStyle = '#7fd0f0'; x.beginPath(); x.moveTo(mx + w / 2, my); x.lineTo(mx + w / 2, my + h * .45); x.lineTo(mx, my + h * .45); x.arcTo(mx, my, mx + w / 2, my, w / 2); x.closePath(); x.fill();
+  x.fillStyle = '#ffb04a'; x.beginPath(); x.moveTo(mx + w / 2, my); x.lineTo(mx + w / 2, my + h * .45); x.lineTo(mx + w, my + h * .45); x.arcTo(mx + w, my, mx + w / 2, my, w / 2); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(40,28,16,.9)'; x.lineWidth = Math.max(1, s * .8); rr(mx, my, w, h, w / 2); x.stroke(); x.beginPath(); x.moveTo(mx + w / 2, my); x.lineTo(mx + w / 2, my + h * .45); x.moveTo(mx, my + h * .45); x.lineTo(mx + w, my + h * .45); x.stroke();
+  x.font = `800 ${Math.round(9.5 * s)}px system-ui`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.6)';
+  const a = LANG === 'en' ? 'Move' : 'Move', b = LANG === 'en' ? 'Attack' : 'Attack', tx = mx + w + 7 * s; x.strokeText(a, tx, my + h * .28); x.fillStyle = '#9fdcf5'; x.fillText(a, tx, my + h * .28);
+  x.strokeText(b, tx, my + h * .78); x.fillStyle = '#ffc77a'; x.fillText(b, tx, my + h * .78); x.restore(); }
+{ const f = pcBar; pcBar = function (cw, ch, s) { const r = f.apply(this, arguments); if (!R53.off && !isTouch()) r53Mouse(pcGeo(cw, ch, s), s); return r; }; }
+/* r53(평가 '층마다 똑같은 초록 땅'): 바람탑 한 판의 2층은 가을 주황빛, 3층은 서늘한 물빛 — 섬 윗면 그림(캐시)에 색만 입힘(밝기는 그대로, 'color' 섞기). #r53off 로 끔 */
+const R53FL = [null, ['#e08a2a', .5], ['#6aa8c8', .42]];
+{ const f = islandTop; islandTop = function (Wd, s, g, T) { const fl = !R53.off && G && G.run && RN && RN.S ? (RN.S.f | 0) : 0, k = R53FL[fl] ? fl : 0;
+    if (g._r53 !== k) { g.tc = null; g._r53 = k; }
+    const had = g.tc, c = f.apply(this, arguments); if (c && c !== had && k) { const S = g.tcS || Math.min(T.S, 2.4, Math.sqrt(3.5e6 / ((g.maxx - g.minx + 20) * (g.maxy - g.miny + 20)))), pad = 10, q = c.getContext('2d');
+      q.save(); q.setTransform(S, 0, 0, S, (pad - g.minx) * S, (pad - g.miny) * S); q.clip(g.top); q.globalCompositeOperation = 'color'; q.globalAlpha = R53FL[k][1]; q.fillStyle = R53FL[k][0]; q.fillRect(g.minx - pad, g.miny - pad, g.maxx - g.minx + pad * 2, g.maxy - g.miny + pad * 2); q.restore(); }
+    return c; }; }
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];
@@ -10527,7 +10552,7 @@ function loadImg(k, src) { return new Promise(ok => { const im = new Image(); im
 const LOADP = { n: 0, N: 13 }, LATE = ['skicons', 'chprops', 'vfxa', 'keeper', 'shellsnail', 'sailray', 'fluffking', 'mudfluff', 'bogpod', 'heronling', 'heron', 'rustfluff', 'boltpod', 'rustcrow', 'scarecrow', 'cogkeeper', 'creaker', 'saltfluff', 'barnpod', 'gull', 'crab', 'barnkeeper', 'rustship'];
 let assetsP = null;
 function assets() {
-  if (assetsP) return assetsP; const v = '?v=d98d2e94';
+  if (assetsP) return assetsP; const v = '?v=63a8f1b8';
   const J = p => p.then(() => { LOADP.n++; });
   assetsP = Promise.all([...['heads', 'fluff', 'seed', 'bird', 'npc', 'props', 'icons', 'ground', 'vfx', 'rock'].map(k => loadImg(k, IMG + k + '.webp' + v)),
     J(fetch(IMG + 'props.json' + v).then(r => r.json()).then(j => { PM = j; })), J(fetch(IMG + 'npc.json' + v).then(r => r.json()).then(j => { NPCK = j; })), J(fetch(IMG + 'icons.json' + v).then(r => r.json()).then(j => { ICM = j; }).catch(() => {})), fetch(IMG + 'chprops.json' + v).then(r => r.json()).then(j => { CPM = j; }).catch(() => {})])
@@ -10536,7 +10561,7 @@ function assets() {
 }
 // 영웅 그림은 고른 직업 것만 받는다(직업 5개 → 처음 화면은 얼굴 한 장)
 const HEROP = {};
-function loadHero(cls) { ciImg(cls); return HEROP[cls] || (HEROP[cls] = IM[cls] ? Promise.resolve() : new Promise(ok => { const im = new Image(); im.onload = () => { IM[cls] = im; ok(); }; im.onerror = () => { delete HEROP[cls]; ok(); }; im.src = IMG + cls + '.webp?v=d98d2e94'; })); }
+function loadHero(cls) { ciImg(cls); return HEROP[cls] || (HEROP[cls] = IM[cls] ? Promise.resolve() : new Promise(ok => { const im = new Image(); im.onload = () => { IM[cls] = im; ok(); }; im.onerror = () => { delete HEROP[cls]; ok(); }; im.src = IMG + cls + '.webp?v=63a8f1b8'; })); }
 let ICM = {}, ITM = {}; const DIRT = [];
 function sprite(im, cw, ch, ax, ay, fr, row, X, Y, sc, flash, alpha) {
   if (!im) return; const w = cw * sc, h = ch * sc; if (alpha != null) x.globalAlpha = alpha;
@@ -10612,7 +10637,7 @@ const CI_HAS = new Set(['warden', 'drifter', 'windcaller', 'trapper', 'ringer', 
 // 보스 체력바 얼굴: 일러스트 속 얼굴 가운데(가로·세로 비율)와 크기(가로 비율). 눈으로 맞춤 (2026-12-06)
 const CI_FACE = { fluffking: [.6, .55, .7], heron: [.7, .11, .3], creaker: [.48, .35, .55], rustship: [.62, .6, .6], oldtree: [.45, .74, .6], whale: [.32, .74, .4], gatekeeper: [.55, .22, .4], windlord: [.49, .15, .45] }; /* 12/8 하늬 새 그림(개념 그림 오려 냄): 얼굴이 위쪽 */
 function ciFace(im, k) { const f = CI_FACE[k] || [.5, .25, .6], W = im.naturalWidth, H = im.naturalHeight, sz = Math.min(W * f[2], H); return [Math.max(0, Math.min(W - sz, W * f[0] - sz / 2)), Math.max(0, Math.min(H - sz, H * f[1] - sz / 2)), sz]; }
-function ciImg(k) { if (!CI_HAS.has(k)) return null; let im = CI_IM[k]; if (!im) { im = CI_IM[k] = new Image(); im.src = IMG + 'ci_' + k + '.webp?v=d98d2e94'; } return im.complete && im.naturalWidth ? im : null; }
+function ciImg(k) { if (!CI_HAS.has(k)) return null; let im = CI_IM[k]; if (!im) { im = CI_IM[k] = new Image(); im.src = IMG + 'ci_' + k + '.webp?v=63a8f1b8'; } return im.complete && im.naturalWidth ? im : null; }
 function skyImg(n) { if (!SKY_HAS.has(n)) return null; let im = SKY_IM[n]; if (!im) { im = SKY_IM[n] = new Image(); im.src = IMG + 'sky' + n + '.webp'; } return im.complete && im.naturalWidth ? im : null; }
 function drawSky(cw, ch) {
   const [cx, cy] = G ? iso(G.cam[0], G.cam[1]) : [0, 0], im = G && G.P ? skyImg(G.P.ch || 1) : null;
@@ -10703,6 +10728,7 @@ function draw() {
     const DV = []; for (const d of G.drops) if (!d.gold && vis(d.x, d.y)) DV.push([hyp(d.x - P.x, d.y - P.y), d]); if (DV.length > LB_MAX) { DV.sort((a, b) => a[0] - b[0]); DV.length = LB_MAX; }
     for (const [, d] of DV) { if (lootCardOn(d)) continue; /* r20: 이름 카드가 떠오르는 동안 바닥 이름표는 안 그림 */ const [sx, sy] = iso(d.x, d.y), it = d.it, eq = !it.g, hi = eq && it.r >= 2; if (!d.lb) { if (hi && !it.id) it.id = true; /* 12/7 r4 '줍는 순간 설레지 않는다': 이름난 이상은 떨어질 때 바로 감정 */ x.font = (hi ? '800 11px' : '600 10px') + ' system-ui'; const tag = eq && it.r >= 1 ? '[' + RAR[it.r].n + '] ' : '', up = eq && it.r >= 1 && gearUp(P, it) === 1, gk = up ? gearGainK(P, it) : null, af = hi ? bestAfx(it, P.cls, gk && gk[1], 1) : '' /* r22: 이름 카드 둘째 줄과 같은 '가장 쓸모 있는 성질' */, s = tag + itemName(it) + (af ? ' · ' + (af.length > (LANG === 'en' ? 26 : 16) ? af.slice(0, LANG === 'en' ? 25 : 15) + '…' : af) : '') + (up ? ' ▲' + (gk[0] ? ' ' + gk[0] : '') : ''); /* 12/7: 지금 낀 것보다 좋으면 ▲ + 가장 크게 오르는 수치 */ d.lb = [s, x.measureText(s).width + 10]; } LB.push({ sx, ty: sy - 24 - (hi ? 2 : 0), w: d.lb[1], hh: hi ? 16 : 14, s: d.lb[0], it, eq, hi }); }
     lbStack(LB); /* r19: 겹친 흔한 물건 이름표는 한 판에 '+N개'(4zr-ui.js) */ LB.sort((a, b) => b.ty - a.ty); for (let i = 0; i < LB.length; i++) { const a = LB[i]; for (let k = 0; k < 8; k++) { let hit = 0; for (let j = 0; j < i; j++) { const o = LB[j]; if (Math.abs(o.sx - a.sx) < (o.w + a.w) / 2 + 2 && a.ty < o.ty + o.hh + 1 && a.ty + a.hh > o.ty - 1) { a.ty = o.ty - a.hh - 2; hit = 1; } } if (!hit) break; } }
+    { const [hx, hy] = iso(P.x, P.y), HT = 112 * HERO_SC / .86, HW = 34 * HERO_SC / .86; for (const a of LB) if (Math.abs(a.sx - hx) < a.w / 2 + HW && a.ty < hy + 6 && a.ty + a.hh > hy - HT) a.ty = hy - HT - a.hh - 4; } /* r53 '이름표가 주인공 위에 겹침'(평가 13번): 주인공 몸 칸에 걸린 바닥 이름표는 머리 위로 */
     if (TOSS.hud) LB.length = 0; lootCardHide(LB); /* r29 */ /* r16: 날리기 큰 글씨 동안 바닥 이름표는 아예 안 그림(옅은 글씨 금지) */
     for (const a of LB) if (a.s) LBR.push([a.sx, a.ty + a.hh / 2, a.w / 2 + 2, a.hh + 2]); /* r20: 떠오르는 글씨가 이름표 위·아래에 흐리게 겹치지 않게 칸을 알려 줌 */
     for (const a of LB) { if (!a.s || !String(a.s).trim()) continue; /* 빈 이름판 안 그림 */ x.font = (a.hi ? '800 11px' : '600 10px') + ' system-ui'; ui8Plate(a); /* r34: 나무빛 판 + 등급 보석(4zz8-ui.js) */ } x.globalAlpha = 1; }
@@ -11427,14 +11453,14 @@ Object.assign(MC, {
   dustfluff: [110, 154, 55, 96], stonepod: [96, 104, 48, 92], ashbird: [104, 132, 52, 120], stoneguard: [146, 160, 73, 146], stonekeeper: [196, 212, 98, 192], gatekeeper: [300, 390, 150, 320],
   galefluff: [110, 154, 55, 96], galepod: [96, 104, 48, 92], galebird: [104, 132, 52, 120], galeling: [140, 160, 70, 146], galekeeper: [196, 262, 98, 192], windlord: [260, 360, 130, 330] });
 const LAZY = {};
-function lazyImg(k) { if (IM[k] || LAZY[k] || !MC[k]) return; LAZY[k] = 1; const im = new Image(); im.onload = () => { IM[k] = im; }; im.onerror = () => { setTimeout(() => { LAZY[k] = 0; }, 5000); }; im.src = IMG + k + '.webp?v=d98d2e94'; }
+function lazyImg(k) { if (IM[k] || LAZY[k] || !MC[k]) return; LAZY[k] = 1; const im = new Image(); im.onload = () => { IM[k] = im; }; im.onerror = () => { setTimeout(() => { LAZY[k] = 0; }, 5000); }; im.src = IMG + k + '.webp?v=63a8f1b8'; }
 
 /* ---------- 베타 의견: 메뉴 “의견 보내기” + 장 끝·보스·첫 쓰러짐·레벨 10마다 살짝 묻기 ---------- */
 // 보낼 때 지금 장·섬·레벨·직업·난이도·플레이 시간·폰/PC를 같이 붙인다. 프로필이 있으면 게시판에도 올릴 수 있다.
 const FBT = [['bug', 'Bug'], ['hard', 'Too hard'], ['easy', 'Too easy'], ['dull', 'Boring'], ['good', 'Love it'], ['idea', 'Idea']];
 const FB = { star: 0, tags: [], why: 'menu', busy: 0, chip: null, last: 0 };
 function fbCtx() { const P = G.P, Wd = G.Wd, k = Wd.isl[Wd.id(Math.floor(P.x), Math.floor(P.y))], s = k >= 0 && Wd.islands[k];
-  return { ch: Wd.ch, isle: (s && s.name) || '', lv: P.lv, cls: P.cls, diff: P.diff || 0, play: Math.round(P.play || 0), dev: matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc', why: FB.why, lang: LANG, v: 'd98d2e94'.slice(0, 8) }; }
+  return { ch: Wd.ch, isle: (s && s.name) || '', lv: P.lv, cls: P.cls, diff: P.diff || 0, play: Math.round(P.play || 0), dev: matchMedia('(pointer: coarse)').matches ? 'phone' : 'pc', why: FB.why, lang: LANG, v: '63a8f1b8'.slice(0, 8) }; }
 function fbOpen(why) { FB.why = why || 'menu'; FB.star = 0; FB.tags = []; fbChipOff(); openPanel('fb'); }
 const FBWHY = { end: 'This chapter', boss: 'That boss fight', die: 'The fight you just lost', lv: 'So far', menu: '' };
 function fbHtml(X) { const c = fbCtx(), code = pcode();
@@ -11634,6 +11660,7 @@ function lootCardLay() { if (LCLAY.n === G.drawN) return LCLAY.C; const L = G.lo
   for (const d of G.lootC) { const it = d.it, k = lootAge(d), [sx, sy] = iso(d.x, d.y), up = 1 - Math.pow(1 - Math.min(1, k / .9), 3), pop = k < .16 ? .55 + k / .16 * .55 : k < .3 ? 1.1 - (k - .16) / .14 * .1 : 1;
     if (!d.cardS) { if (!it.id) it.id = true; /* 바닥 이름표처럼 이름난 이상은 떨어질 때 바로 감정 */ d.cardS = '[' + RAR[it.r].n + '] ' + itemName(it); const gk = !it.g && gearUp(G.P, it) === 1 ? gearGainK(G.P, it, 2) : null; d.cardU = gk ? '▲' + (gk[0] ? ' ' + gk[0] : '') : ''; d.cardA = bestAfx(it, G.P.cls, gk && gk[1]); /* r22: 둘째 줄에 가장 쓸모 있는 성질 하나(4o-bag.js bestAfx) */ /* r21 '이름 카드에도 비교 숫자': 바닥 이름표·바로 끼기와 같은 ▲ 공격 +N% */ }
     x.font = '900 12px system-ui'; const w0 = x.measureText(d.cardS).width, wu = d.cardU ? x.measureText(d.cardU).width + 10 : 0; x.font = '700 11px system-ui'; const wa = d.cardA ? x.measureText(d.cardA).width + 20 : 0; C.push({ d, it, sx, cy: sy - 26 - up * 46 - (d.cardA ? 7 : 0), pop, w: Math.max(w0 + wu + 20, wa), w0, wu, h: d.cardA ? 36 : 22 }); }
+  { const [hx, hy] = iso(G.P.x, G.P.y), HT = 112 * HERO_SC / .86, HW = 34 * HERO_SC / .86; for (const c of C) if (Math.abs(c.sx - hx) < c.w / 2 + HW && c.cy - c.h / 2 < hy + 6 && c.cy + c.h / 2 > hy - HT) c.cy = hy - HT - c.h / 2 - 8; } /* r53: 이름 카드도 주인공 몸을 비켜 머리 위로 */
   C.sort((a, b) => b.cy - a.cy); for (let i = 0; i < C.length; i++) for (let j = 0; j < i; j++) { const a = C[i], o = C[j]; if (Math.abs(a.sx - o.sx) < (a.w + o.w) / 2 + 2 && Math.abs(a.cy - o.cy) < (a.h + o.h) / 2 + 2) a.cy = o.cy - (a.h + o.h) / 2 - 3; } /* 카드끼리 겹치면 위로 비켜 쌓기 */
   return C; }
 function lootCardDraw(C, LBR) {
