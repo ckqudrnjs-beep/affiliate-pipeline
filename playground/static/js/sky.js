@@ -2922,9 +2922,9 @@ function drawRune(it, X, Y, s, g) { const R = RUNE[GOODS[it.g].rune], cx = X + s
   g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
   g.fillStyle = R[1]; g.font = `900 ${Math.round(s * .34)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(R[2], cx, cy + s * .02); g.restore(); }
 // 자동 팔기: 0 끔, 1 보통, 2 보통·손본 (홈 있는 장비·전해진·한 벌은 빼요)
-const ASELL_N = ['끔', '보통', '보통·손본'];
+const ASELL_N = ['끔', '보통 등급', '보통·손본 등급'];
 function asellOk(P, it) { const L = P.flags.asell || 0; return L && !it.g && !it.u && !it.set && !it.so && it.r < L && !it.lk; }
-function asellBtn(P) { const L = P.flags.asell || 0; return `<div class="sk-row" style="margin:4px 0"><div class="f"><b>자동 팔기</b> ${ASELL_N[L]}<br><small style="color:#8a7458">주울 때 바로 금화로 바꿔요 (홈 있는 장비는 빼요)</small></div><button class="sk-b" data-a="asell">바꾸기</button></div>`; }
+function asellBtn(P) { const L = P.flags.asell || 0; return `<div class="sk-row" style="margin:4px 0"><div class="f"><b>자동 팔기</b> ${ASELL_N[L]}<br><small style="color:#8a7458">고른 등급 이하 장비는 주울 때 분해하지 않고 바로 금화로 (홈 있는 장비는 빼요)</small></div><button class="sk-b" data-a="asell">바꾸기</button></div>`; }
 
 // 어둠 굴(12/6 BK '던전 포인트를 중간중간… 적정 레벨… 무섭고 어둡게'): 장마다 입구 하나, 3층.
 // 바람탑 틀(떠도는 섬 8장 + 물결)을 빌려 쓰고, 안은 어둡게 그린다. 바깥 하늘은 그대로 낮.
@@ -9580,7 +9580,7 @@ function grdMagnet(dt) { const P = G.P; if (P.dead) return; for (const d of G.dr
 /* 가방 창: 저절로 분해 끔/켬 */
 { const f = openPanel; openPanel = function (k) { const r = f.apply(this, arguments); try { if (k === 'inv' && G && G.P && !G.run && !GRD.off) grdBagBtn(); } catch (e) {} return r; }; }
 function grdBagBtn() { const P = G.P, h = panel.querySelector('h3'); if (!h || panel.querySelector('.grdas')) return; const b = document.createElement('button'); b.className = 'sk-b grdas'; b.style.cssText = 'margin-left:8px;font-size:12px;padding:2px 8px;vertical-align:middle';
-  const lab = () => { b.textContent = grdAS(P) ? '나쁜 장비 저절로 분해: 켬' : '나쁜 장비 저절로 분해: 끔'; }; lab(); b.title = '지금 낀 것보다 나쁜 일반·마법 장비를 주울 때 바로 분해해 숫돌·아교로 바꿔요';
+  const lab = () => { b.textContent = grdAS(P) ? '입은 것보다 나쁜 장비 → 분해: 켬' : '입은 것보다 나쁜 장비 → 분해: 끔'; }; lab(); b.title = '지금 낀 것보다 나쁜 일반·마법 장비를 주울 때 바로 분해해 숫돌·아교로 바꿔요';
   b.onclick = e => { e.stopPropagation(); P.flags.grdAS = grdAS(P) ? 0 : 1; lab(); save(); }; h.appendChild(b); }
 
 /* ---- 매 프레임 ---- */
