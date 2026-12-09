@@ -2,7 +2,7 @@
    장마다 덧칠(MOBPAL 빛깔·몸 비율·머리 장식)과 어두운 몸 밝히기는 3D 회색 그림용이라 손그림에는 끈다.
    역할 빛깔(쏘개·부푼·던지개 D.tint)은 알아보는 데 필요해서 얹되 옅게(.38 → .3).
    끄기(예전 3D 그림으로): 그림 파일을 project-files 5raksil-sky/sprite-3d-backup 에서 되돌리고 이 파일 삭제 */
-const PAPER = new Set(['bird', 'fluff', 'seed', 'keeper', 'mudfluff', 'bogpod', 'heronling', 'shellsnail', 'rustfluff', 'boltpod', 'rustcrow', 'scarecrow', 'cogkeeper', 'saltfluff', 'barnpod', 'gull', 'crab', 'barnkeeper',
+const PAPER = new Set(['heron', 'fluffking', 'creaker', 'rustship', 'oldtree', 'whale', 'gatekeeper', 'windlord', 'bird', 'fluff', 'seed', 'keeper', 'mudfluff', 'bogpod', 'heronling', 'shellsnail', 'rustfluff', 'boltpod', 'rustcrow', 'scarecrow', 'cogkeeper', 'saltfluff', 'barnpod', 'gull', 'crab', 'barnkeeper',
   'mossfluff', 'thornpod', 'mothbird', 'rootling', 'rootkeeper', 'stormfluff', 'sparkpod', 'stormbird', 'stormling', 'stormkeeper', 'dustfluff', 'stonepod', 'ashbird', 'stoneguard', 'stonekeeper', 'galefluff', 'galepod', 'galebird', 'galeling', 'galekeeper', 'sailray']);
 for (const k of PAPER) { delete MOBPAL[k]; MLUM[k] = 255; }
 { const f = mobPaint; mobPaint = function (im, D, C, lk0) { if (!PAPER.has(D.spr) || D.boss) return f.apply(this, arguments); const key = D.spr + '|' + (D.tint || ''); if (C[key]) return C[key];

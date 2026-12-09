@@ -127,5 +127,26 @@
   "body": 0.3,
   "shoulder": 0.3,
   "wbot": 0.7
+ },
+ "fluffking": {
+  "plan": "blob"
+ },
+ "creaker": {
+  "plan": "walk"
+ },
+ "rustship": {
+  "plan": "blob"
+ },
+ "oldtree": {
+  "plan": "walk"
+ },
+ "whale": {
+  "plan": "blob"
+ },
+ "gatekeeper": {
+  "plan": "walk"
+ },
+ "windlord": {
+  "plan": "walk"
  }
 }
