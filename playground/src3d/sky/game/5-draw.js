@@ -390,7 +390,7 @@ function drawMob(m) {
   const a = m.toss ? tossA(m) : m.dead ? Math.max(0, 1 - Math.max(0, m.at - .5) * 1.6) * (m.fl ? Math.max(0, 1 - m.fy * .4) : 1) : HFADE.has(m) ? HFADE_MOB : 1; /* r18: 주인공 앞을 가리는 적은 옅게 · r19: 0.85까지만(골렘이 회색 유령) */
   if (m.toss) tossFx(m, sx, sy);
   if (!m.fl && !m.hang) mobShadow(sx, sy0, D.boss ? 36 : D.mini ? 26 : D.fly ? 9 : m.elite ? 14 : 11);
-  if (!m.dead && !m.elite && !D.boss && !D.mini) { const rw = D.sz ? 20 : 14; x.strokeStyle = m.st === 'idle' ? 'rgba(40,24,20,.22)' : 'rgba(200,70,50,.32)'; x.lineWidth = 1.2; /* 12/7: 적 발밑은 옅게, 진한 빨강은 '곧 터짐' 경고만 */ x.beginPath(); x.ellipse(sx, sy0, rw, rw * .5, 0, 0, TAU); x.stroke(); } // 적 발밑 붉은 고리: 풀·바위 사이에서도 적이 바로 보이게(쫓아오면 진하게)
+  if (!m.dead && !m.elite && !D.boss && !D.mini) { const rw = D.sz ? 20 : 14; const rr0 = G.run && !(typeof RN === 'undefined') && RN.on; x.strokeStyle = m.st === 'idle' ? 'rgba(40,24,20,.22)' : rr0 ? 'rgba(220,80,55,.55)' : 'rgba(200,70,50,.32)'; x.lineWidth = rr0 ? 1.8 : 1.2; /* 12/9 r47 '보풀이가 덤불과 구분 안 됨': 하늘길 싸우는 적은 발밑 빨간 고리를 조금 더 또렷하게 */ /* 12/7: 적 발밑은 옅게, 진한 빨강은 '곧 터짐' 경고만 */ x.beginPath(); x.ellipse(sx, sy0, rw, rw * .5, 0, 0, TAU); x.stroke(); } // 적 발밑 붉은 고리: 풀·바위 사이에서도 적이 바로 보이게(쫓아오면 진하게)
   if (m.elite && !m.dead) { // 정예: 발밑에서 기운이 피어오름
     const pu = .5 + Math.sin(G.t * 5 + m.id * 9) * .5, ag = x.createRadialGradient(sx, sy0, 2, sx, sy0, 26); ag.addColorStop(0, m.E[1] + 'aa'); ag.addColorStop(1, m.E[1] + '00'); x.fillStyle = ag; x.beginPath(); x.ellipse(sx, sy0, 26, 13, 0, 0, TAU); x.fill();
     x.strokeStyle = m.E[1]; x.globalAlpha = .55 + pu * .4; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy0, 18 + pu * 3, 9 + pu * 1.5, 0, 0, TAU); x.stroke();
