@@ -148,13 +148,13 @@ function dzForkPost() { const bs = [...panel.querySelectorAll('button[data-a="fo
   const nm = bs.map(b => { const q = b.querySelector('b'); return q ? q.textContent : ''; }), any = bs.some(b => b.classList.contains('p'));
   const wrap = document.createElement('div'); wrap.className = 'dzfk'; bs[0].before(wrap);
   bs.forEach((b, i) => { const q = b.querySelector('b'), d = b.textContent.slice((q ? q.textContent.length : 0)).replace(/^\s*:\s*/, ''), on = b.classList.contains('p'), lk = b.disabled && !any;
-    const st = on ? '고름' : any ? '고르지 않음' : lk ? '스킬 5레벨부터' : '이걸로 고르기';
+    const st = on ? '고름' : any ? '고르지 않음' : lk ? '기술 5레벨부터' : '이걸로 고르기';
     b.classList.add('dzfc'); if (on) b.classList.add('on'); if (any && !on) b.classList.add('off');
     b.innerHTML = `<i class="dzfi">${DZFKSVG(i)}</i><b>${dzEsc(nm[i])}</b><span>${dzEsc(d)}</span>${!any && !lk ? `<small>${dzEsc(`대신 「${nm[1 - i]}」는 못 써요`)}</small>` : ''}<em>${dzEsc(st)}</em>`;
     wrap.appendChild(b); if (!i) { const o = document.createElement('div'); o.className = 'dzorm'; o.innerHTML = `<span>${dzEsc('또는')}</span>`; wrap.appendChild(o); } }); }
 /* 두 번째 직업 갈래(20레벨): 직업 넷 × 갈래 셋 → 직업 얼굴 + 갈래 카드(기술 그림 셋) */
 { const f = dualCard; dualCard = function (P) { if (DZ.off || P.lv < DUAL_LV || P.dual) return f.apply(this, arguments);
-  let h = `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 스킬도 같은 스킬 점수로 배워요 · 스킬 다시 나누기로만 바꿀 수 있어요</small></div><div class="dzdu">`;
+  let h = `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 기술도 같은 기술 점수로 배워요 · 기술 다시 나누기로만 바꿀 수 있어요</small></div><div class="dzdu">`;
   for (const c of CLS_K) { if (c === P.cls) continue; h += `<div class="dzdr"><div class="dzdc"><span data-dzpc="${c}"></span><b>${CLASSES[c].name}</b></div>`;
     for (let b = 0; b < 3; b++) { const L = SKILLS[c].filter(s => s.br === b); h += `<button class="sk-b dzdb" data-a="dual" data-c2="${c}" data-b="${b}"><b>${BRANCH[c][b]}</b><i>${L.map(s => `<span data-dzsi="${c}|${s.id}" title="${esc(s.name)}"></span>`).join('')}</i><small>${esc(L.map(s => s.name).join(' · '))}</small></button>`; }
     h += '</div>'; }

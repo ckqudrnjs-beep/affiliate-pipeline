@@ -23,11 +23,11 @@ const CLASSES = {
   trapper: { name: '덫사냥꾼', desc: '석궁과 덫으로 거리를 두고 싸워요. 덫에 걸린 적은 꼼짝 못 해요.', stat: { str: 8, agi: 14, vit: 9, spi: 9 }, melee: 0, range: 7, aspd: 1.15, main: 'agi', col: '#c6e07a' },
   ringer: { name: '종지기', desc: '망치로 종을 울려 파동을 퍼뜨려요. 메아리 분신을 불러 함께 싸워요.', stat: { str: 12, agi: 7, vit: 13, spi: 8 }, melee: 1, range: 1.45, aspd: 1.2, col: '#c9a8ff' },
 };
-// 시작 장비·첫 스킬·유니크(직업별)
+// 시작 장비·첫 기술·유니크(직업별)
 const CLS_START = { warden: ['spear0', 'shield0', 'pierce', 'armor1', 'u_late'], windcaller: ['staff0', 'bell0', 'gust', 'cloak1', 'u_cloudfan'], drifter: ['sword0', 'dagger0', 'slash3', 'cloak1', 'u_twin'], trapper: ['xbow0', 'trapbox0', 'pshot', 'cloak1', 'u_hawkeye'], ringer: ['hammer0', 'gong0', 'toll', 'armor1', 'u_dawnbell'] };
 const STATS = [['str', '힘', '근접 피해 +1%, 무거운 장비 조건'], ['agi', '민첩', '공격 속도·치명타·회피'], ['vit', '인내', '생명력 +4, 상태이상 저항'], ['spi', '숨', '바람 +2·회복, 마법 피해 +1%']];
 
-/* ---------- 스킬: 직업당 3갈래 × 3 (셋째 스킬은 18레벨부터). 스킬 레벨 5에서 갈래 고르기 ---------- */
+/* ---------- 기술: 직업당 3갈래 × 3 (셋째 기술은 18레벨부터). 기술 레벨 5에서 갈래 고르기 ---------- */
 // t: 종류(엔진 구현), br: 갈래, req: 필요 레벨, cost: 바람, cd: 재사용(초), m: 피해 배율(레벨당 +ml)
 const SKILLS = {
   warden: [
@@ -43,7 +43,7 @@ const SKILLS = {
       fork: [['겁주기', '적이 2초 동안 달아나요.'], ['용기', '8초 동안 공격력 +25%.']] },
     { id: 'flag', name: '바람 깃발', br: 2, req: 8, cost: 14, cd: 18, m: .4, ml: .05, t: 'flag', r: 3, dur: 8, desc: '깃발을 꽂아 8초 동안 그 자리에서 바람·생명이 차올라요.',
       fork: [['돌풍 깃발', '2초마다 둘레 적을 밀어내요.'], ['쉼터 깃발', '회복량 두 배.']] },
-    /* 셋째 스킬(12/7 '갈래마다 스킬 2개뿐'): 모두 18레벨부터. 새 모양 + 날리기·바람 엮기와 이어짐 */
+    /* 셋째 기술(12/7 '갈래마다 기술 2개뿐'): 모두 18레벨부터. 새 모양 + 날리기·바람 엮기와 이어짐 */
     { id: 'thspear', name: '벼락 창', br: 0, req: 18, cost: 12, cd: 7, m: 1.4, ml: .1, t: 'thspear', len: 6, aim: 7, desc: '창을 멀리 던져 줄 선 적을 꿰뚫고 땅에 꽂아요. 1초 뒤 꽂힌 창에 벼락이 떨어져 둘레 적을 바깥으로 튕겨 내요.',
       fork: [['창 되부르기', '벼락 뒤 창이 내게 날아 돌아오며 길목의 적을 내 앞으로 끌고 와요.'], ['피뢰침', '창이 5초 동안 꽂혀 1초마다 가까운 적에게 벼락을 떨어뜨려요.']] },
     { id: 'shsurf', name: '방패 미끄럼', br: 1, req: 18, cost: 10, cd: 8, m: 1.1, ml: .08, t: 'shsurf', len: 4.5, desc: '방패를 타고 앞으로 미끄러지며 부딪친 적을 앞에 싣고 가다가, 끝에서 한꺼번에 내던져요. 섬 끝 쪽으로 타면 우수수 떨어져요.',
@@ -275,8 +275,8 @@ const AFX = [
   { k: 'kb', d: '밀어내기 +{}%', w: 'W', v: [15, 40] }, { k: 'str', d: '힘 +{}', w: 'a', v: [1, 4] }, { k: 'agi', d: '민첩 +{}', w: 'a', v: [1, 4] },
   { k: 'vit', d: '인내 +{}', w: 'a', v: [1, 4] }, { k: 'spi', d: '숨 +{}', w: 'a', v: [1, 4] }, { k: 'res', d: '모든 저항 +{}%', w: 'AJ', v: [4, 12] },
   { k: 'lifek', d: '처치 시 생명력 +{}', w: 'WJ', v: [1, 4] }, { k: 'windk', d: '처치 시 바람 +{}', w: 'WJ', v: [1, 3] }, { k: 'blk', d: '막기 확률 +{}%', w: 'A', v: [3, 8] },
-  { k: 'xp', d: '경험치 +{}%', w: 'J', v: [3, 8] }, { k: 'find', d: '좋은 물건 찾기 +{}%', w: 'AJ', v: [6, 18] }, { k: 'sk0', d: '{br0} 갈래 스킬 +1', w: 'WJ', v: [1, 1], rare: 1 },
-  { k: 'sk1', d: '{br1} 갈래 스킬 +1', w: 'WJ', v: [1, 1], rare: 1 }, { k: 'sk2', d: '{br2} 갈래 스킬 +1', w: 'WJ', v: [1, 1], rare: 1 }, { k: 'mind', d: '최소 피해 +{}', w: 'W', v: [1, 3] },
+  { k: 'xp', d: '경험치 +{}%', w: 'J', v: [3, 8] }, { k: 'find', d: '좋은 물건 찾기 +{}%', w: 'AJ', v: [6, 18] }, { k: 'sk0', d: '{br0} 갈래 기술 +1', w: 'WJ', v: [1, 1], rare: 1 },
+  { k: 'sk1', d: '{br1} 갈래 기술 +1', w: 'WJ', v: [1, 1], rare: 1 }, { k: 'sk2', d: '{br2} 갈래 기술 +1', w: 'WJ', v: [1, 1], rare: 1 }, { k: 'mind', d: '최소 피해 +{}', w: 'W', v: [1, 3] },
 ];
 const AFXK = Object.fromEntries(AFX.map(a => [a.k, a]));
 // 이름난 장비 이름 = 앞말 + 부위 말
@@ -642,7 +642,7 @@ const afxSlot = b => b.s === 'weapon' ? 'W' : ['amulet', 'ear', 'ring'].includes
 function goods(g, n) { return { uid: UID++, g, n: n || 1 }; }
 /* r22 '이름난이 손본과 별 차이 없다'(r21 평가: 이름난 신발 ▲ 공격 +1%): 예전엔 두 등급이 같은 범위에서 굴려 개수만 달랐다.
    이름난(q=1)은 ① 첫 성질을 부위의 핵심 성질(AFX_PRIME)에서 고르고 ② 값은 범위 위쪽 절반에서 굴려 ×1.3(NAMED_AFX).
-   예: 피해 % 손본 7~22 → 이름난 19~28, 생명력 손본 7~29 → 이름난 23~37(아이템 레벨 12 이상 기준). 고정값(갈래 스킬 +1)은 그대로. */
+   예: 피해 % 손본 7~22 → 이름난 19~28, 생명력 손본 7~29 → 이름난 23~37(아이템 레벨 12 이상 기준). 고정값(갈래 기술 +1)은 그대로. */
 const NAMED_AFX = 1.3, AFX_PRIME = { W: ['dmgp', 'dmgp', 'crit', 'aspd'], A: ['hp', 'hp', 'res', 'ac'], J: ['dmgp', 'crit', 'res', 'hp'] };
 function rollAfx(b, ilv, n, have, q) {
   const out = [], ws = afxSlot(b), used = new Set((have || []).map(a => a[0]));
@@ -757,12 +757,12 @@ function calc(P) {
   P.blk = P.cls === 'warden' ? (m.blk || 0) + S.agi * .1 : (m.blk || 0);
   P.res = m.res || 0; P.thorn = m.thorn || 0; P.kbm = 1 + (m.kb || 0) / 100; P.lifek = m.lifek || 0; P.windk = m.windk || 0; P.xpm = 1 + (m.xp || 0) / 100; P.find = m.find || 0;
   ufocCalc(P); elCalc(P, m); tbCalc(P, m); P.skb = [m.sk0 || 0, m.sk1 || 0, m.sk2 || 0]; P.pw = { zap: m.pzap || 0, echo: m.pecho || 0, nova: m.pnova || 0, cdk: m.pcdk || 0, twin: m.ptwin || 0, vamp: m.pvamp || 0, chill: m.pchill || 0, blade: m.pblade || 0, burn: m.pburn || 0, shock: m.pshock || 0 };
-  P.brd = [m.brd0 || 0, m.brd1 || 0, m.brd2 || 0]; P.bcd = [m.bcd0 || 0, m.bcd1 || 0, m.bcd2 || 0]; // 스킬트리(4q-tree.js)
+  P.brd = [m.brd0 || 0, m.brd1 || 0, m.brd2 || 0]; P.bcd = [m.bcd0 || 0, m.bcd1 || 0, m.bcd2 || 0]; // 기술트리(4q-tree.js)
   grailCalc(P); P.sail = m.sail || [2.4, 1.6];
   P.hp = Math.min(P.hp == null ? P.mhp : P.hp, P.mhp); P.wind = Math.min(P.wind == null ? P.mwind : P.wind, P.mwind);
 }
 const xpNeed = L => Math.round(40 * Math.pow(L, 1.45));
-// 12/6 BK 카드: 스킬 최고 20레벨. 점수당 힘은 0.6배라 20레벨 ≈ 예전 12레벨. 점수가 모자라 6개 중 3개쯤만 끝까지 키울 수 있어요.
+// 12/6 BK 카드: 기술 최고 20레벨. 점수당 힘은 0.6배라 20레벨 ≈ 예전 12레벨. 점수가 모자라 6개 중 3개쯤만 끝까지 키울 수 있어요.
 const SK_MAX = 20;
 function skLv(P, s) { const base = P.sk[s.id] || 0, raw = base ? base + (P.skb[s.br] || 0) + ((P.skf && P.skf[s.id]) || 0) : 0; return raw ? 1 + (raw - 1) * .6 : 0; }
 function synergy(P, s) { let n = 0; for (const o of skList(P)) if (o.br === s.br && o.id !== s.id) n += P.sk[o.id] || 0; return (1 + n * .035) * dualSyn(P, s); }
@@ -893,12 +893,12 @@ function physKnock(m, dt) {
 function rollDmg(P, m, mult) {
   const c = m.D.sz ? [P.dmg[2], P.dmg[3]] : [P.dmg[0], P.dmg[1]];
   let d = rnd(c[0], c[1] + .99) * (mult || 1) * (1 + P.dmgp / 100);
-  const crit = Math.random() * 100 < P.crit; if (crit) d *= 1.8; const r = [Math.max(1, Math.round(d)), crit]; return SKNOW ? capHit(P, SKNOW, m, r) : r; // 스킬 피해면 끝판 칸 효과
+  const crit = Math.random() * 100 < P.crit; if (crit) d *= 1.8; const r = [Math.max(1, Math.round(d)), crit]; return SKNOW ? capHit(P, SKNOW, m, r) : r; // 기술 피해면 끝판 칸 효과
 }
 function hitMob(m, dmg, crit, o) { G.fightT = G.t; G.tgtM = m; G.tgtT = G.t; if (m.hang && !m.dead && isleDrop(m)) return;
   if (m.hp <= 0 || m.fl) return; o = o || {}; weave(m, dmg, o);
   if (m.mark > 0) dmg = Math.round(dmg * (1 + (m.markP || .3)));
-  // 연계(12/6 빌드 깊이): 기절·느려짐·겁먹은 적을 스킬로 치면 +30%. 묶는 스킬 → 때리는 스킬 순서가 이득
+  // 연계(12/6 빌드 깊이): 기절·느려짐·겁먹은 적을 기술로 치면 +30%. 묶는 기술 → 때리는 기술 순서가 이득
   dmg = roleBlock(m, auraResist(m, o.sk || SKNOW, elDmg(m, o.sk || SKNOW, dmg, o))); if (gfx(G.P, 'vamp') && !G.P.dead) G.P.hp = Math.min(G.P.mhp, G.P.hp + dmg * .04); pwZap(m, dmg, crit, o); pwHit(m, dmg, crit, o); f2Hit(m, dmg, o); sk3Hit(m, dmg, o);
   if ((o.sk || SKNOW) && !o.tick && (m.stun > 0 || m.slow > 0 || m.fear > 0)) { dmg = Math.round(dmg * 1.3); if (!m.cmbT || G.t - m.cmbT > 1.2) { m.cmbT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '연계!', c: '#7fd1ff', pop: 1 }); } }
   m.hp -= dmg; m.flash = .16; m.sq = .2; m.hitAt = G.t; /* r9: 크기는 내 평소 한 방(G.dAvg) 대비, 겹치면 위로 쌓는다 */ if (!o.tick) G.dAvg = (G.dAvg || dmg) * .93 + dmg * .07; dmgNum(m, dmg, crit, o);
@@ -981,7 +981,7 @@ function boardCheck() { const P = G.P; if (P.lv < BOARD_LV || P.flags.board0) re
 function giveShard(sh, quiet) { const P = G.P; if (P.shd.length >= SHD_MAX) { P.gold += 30 * sh.q; if (!quiet) say('조각 주머니가 가득 차서 ' + 30 * sh.q + 'G로 바꿨어요', '#ffd166'); return; } P.shd.push(sh); if (!quiet) { say('바람 조각 「' + shardName(sh) + '」을 얻었어요!', SHARD[sh.c].c); G.txt.push({ x: P.x, y: P.y, z: 2.6, t: 0, s: '◆ ' + shardName(sh), c: SHARD[sh.c].c, pop: 1 }); sfx('ench'); } }
 function gainXp0(n) {
   const P = G.P; P.xp += n; { const o = G.txt.find(q => q.xpn && q.t < .45); if (o) { o.xpn += n; o.s = '+' + o.xpn + ' 경험'; } else G.txt.push({ x: P.x, y: P.y, z: 2.2, t: 0, s: '+' + n + ' 경험', c: '#b6f0a0', small: 1, xpn: n }); } // 경험치 글자는 한데 모아 쌓이지 않게(12/6 평가)
-  while (P.xp >= xpNeed(P.lv)) { P.xp -= xpNeed(P.lv); P.lv++; P.flags.lvAt = Date.now(); P.pts += 5; P.skp++; calc(P); P.hp = P.mhp; P.wind = P.mwind; G.fx.push({ k: 'lvl', x: P.x, y: P.y, t: 0, life: 1.4 }); sfx('lvl'); say(lvT(P.lv) + '! 스탯 5점, 스킬 1점이 생겼어요.', '#ffd166'); if (P.lv === ULT[P.cls].req) { autoSlots(P); say('궁극 기술 「' + ULT[P.cls].name + '」을 익혔어요! 4번으로 써 보세요.', '#ffcf7a'); } }
+  while (P.xp >= xpNeed(P.lv)) { P.xp -= xpNeed(P.lv); P.lv++; P.flags.lvAt = Date.now(); P.pts += 5; P.skp++; calc(P); P.hp = P.mhp; P.wind = P.mwind; G.fx.push({ k: 'lvl', x: P.x, y: P.y, t: 0, life: 1.4 }); sfx('lvl'); say(lvT(P.lv) + '! 스탯 5점, 기술 1점이 생겼어요.', '#ffd166'); if (P.lv === ULT[P.cls].req) { autoSlots(P); say('궁극 기술 「' + ULT[P.cls].name + '」을 익혔어요! 4번으로 써 보세요.', '#ffcf7a'); } }
 }
 function hurtPlayer(d, src) { G.fightT = G.t;
   const P = G.P; if (P.dead || P.dodge > 0 || P.inv0 > 0 || DEBUG && G.god) return; if (P.buf.ease > 0 && !(G.Wd.ch === 8 && P.roam && P.roam.wk)) d *= .7; /* 주간 굴에서는 막힘 도움 끔(순위 공정) */
@@ -1001,16 +1001,16 @@ function hurtPlayer(d, src) { G.fightT = G.t;
 }
 const skLvId = id => { const s = skFind(G.P, id); return s ? skLv(G.P, s) : 0; };
 
-/* ---------- 스킬 ---------- */
+/* ---------- 기술 ---------- */
 function weapAvg(P, big) { return big ? (P.dmg[2] + P.dmg[3]) / 2 : (P.dmg[0] + P.dmg[1]) / 2; }
 function facingW(P) { if (P.aim) return P.aim; return dirW(P.dir); }
 function mobsIn(fn) { return G.mobs.filter(m => !m.dead && fn(m)); }
 function nearestMob(x, y, r, not) { let b = null, bd = r; for (const m of G.mobs) { if (m.dead || not && not.has(m)) continue; const d = hyp(m.x - x, m.y - y); if (d < bd) { bd = d; b = m; } } return b; }
 function aimAt(P, m) { if (!m) return; const dx = m.x - P.x, dy = m.y - P.y, l = hyp(dx, dy) || 1; P.aim = [dx / l, dy / l]; P.dir = w2dir(dx, dy); }
-// 스킬로 생긴 화살·장판에 스킬을 적어 둠 → 끝판 칸(터짐·되감기)이 화살·장판 피해에도 걸리게
+// 기술로 생긴 화살·장판에 기술을 적어 둠 → 끝판 칸(터짐·되감기)이 화살·장판 피해에도 걸리게
 function castSkill(i, echo) { const P = G.P, id = P.slots[i], s = id && id !== 'ult' && skFind(P, id), a0 = G.areas.length, p0 = G.proj.length; const o = SKNOW, cd0 = s ? P.cds[id] || 0 : 0; SKNOW = s || null; let r; try { r = castSkill0(i, echo); } finally { SKNOW = o; } if (s && !echo && (P.cds[id] || 0) > cd0) sk3OnCast(s); /* 울림 말뚝 */
   if (s) { for (let k = a0; k < G.areas.length; k++) G.areas[k].sk = G.areas[k].sk || s; for (let k = p0; k < G.proj.length; k++) G.proj[k].sk = G.proj[k].sk || s; } return r; }
-let SKNOW = null; // 지금 피해를 내는 스킬(끝판 칸용)
+let SKNOW = null; // 지금 피해를 내는 기술(끝판 칸용)
 const pHit = (o, m, r) => o && o.sk && o.k !== 'delay' ? capHit(G.P, o.sk, m, r) : r;
 function castSkill0(i, echo) { // echo: 끝판 칸 「메아리」로 한 번 더(바람·다시 쓰기 없이)
   const P = G.P, id = P.slots[i]; if (!id || P.dead) return; if (id === 'ult') return castUlt();
@@ -1018,7 +1018,7 @@ function castSkill0(i, echo) { // echo: 끝판 칸 「메아리」로 한 번 �
   const f2 = f2Of(P, id), cost = skMod(P, id, 'free') || wkRule('free') ? 0 : s.cost * (f2 === 1 ? .75 : 1) * (gfx(P, 'tide') ? 2.5 : 1);
   if (!echo) { if ((P.cds[id] || 0) > 0) return; if (P.wind < cost) { say('바람이 모자라요', '#9fe4ff', 1); sfx('no'); return; } }
   if (!echo) { P.wind -= cost; P.cds[id] = s.cd * (f2 === 0 ? 1.15 : f2 === 1 ? .65 : 1) * (1 - ((P.bcd && P.bcd[s.br]) || 0) / 100) * (skMod(P, id, 'cd') ? .6 : 1) * (gfx(P, 'tide') ? .08 : gfx(P, 'echo') ? 1.3 : 1) * (wkRule('free') ? 1.5 : 1); (P.cdx || (P.cdx = {}))[id] = P.cds[id]; } const fk = (P.sk[id] || 0) >= 5 ? P.fork[id] : null;
-  if (!echo && f2 === 2 && !s.m) ringWave(P.x, P.y, 2.4, 0, { kb: 5 }); /* r15 날리는 바람(피해 없는 스킬) */
+  if (!echo && f2 === 2 && !s.m) ringWave(P.x, P.y, 2.4, 0, { kb: 5 }); /* r15 날리는 바람(피해 없는 기술) */
   if (!echo && f2 === 0 && !s.m) { P.hp = Math.min(P.mhp, P.hp + P.mhp * .15); P.wind = Math.min(P.mwind, P.wind + 10); G.fx.push({ k: 'aura', x: P.x, y: P.y, t: 0, life: .5, c: '#b6f0a0' }); }
   const t = nearestMob(P.x, P.y, s.aim || (s.t === 'bolt' || s.t === 'twister' || s.t === 'chain' || s.t === 'mist' ? 8 : 3)); if (t && !P.aimLock) aimAt(P, t);
   const [fx, fy] = facingW(P), mult = s.m * (1 + s.ml * (lv - 1)) * synergy(P, s) * (f2 === 0 ? 1.25 : 1) * (1 + ((P.brd && P.brd[s.br]) || 0) / 100) * (echo ? .45 : 1) * (skMod(P, id, 'big') ? 1.4 : 1), D = (m, k) => rollDmg(P, m, mult * (k || 1));
@@ -1340,7 +1340,7 @@ function interact() {
   else if (n.k === 'bridge') { if (count('plank') >= 6) { useGood('plank', 6); repairBridge(G.Wd, G.Wd.bq); P.flags.bridge = 1; qSet('q1', 2); G.shake = 5; sfx('lvl'); say('다리를 다시 놓았어요! 바람개비 언덕으로 건너갈 수 있어요.', '#ffd166'); for (const c of G.Wd.bridges[G.Wd.bq].cells) G.fx.push({ k: 'pop', x: c % G.Wd.W + .5, y: ((c / G.Wd.W) | 0) + .5, t: -Math.random() * .6, life: .5, c: '#ffe08a' }); save(); } else say('다리 널빤지가 ' + (6 - count('plank')) + '개 더 필요해요', '#ffe08a', 1); }
 }
 
-/* ---------- 3단계 직업: 떠돌이 검객 · 덫사냥꾼 · 종지기 (스킬·궁극기·지속 효과) ---------- */
+/* ---------- 3단계 직업: 떠돌이 검객 · 덫사냥꾼 · 종지기 (기술·궁극기·지속 효과) ---------- */
 // 공통 도움
 function coneMobs(P, fx, fy, r, arc) { return mobsIn(m => { const rx = m.x - P.x, ry = m.y - P.y, d = hyp(rx, ry); if (d > r + m.r) return false; const a = Math.acos(clamp((rx * fx + ry * fy) / (d || 1), -1, 1)); return a < arc / 2 || d < .6; }); }
 function later(t, fn) { G.areas.push({ k: 'delay', t: -t, fn }); }
@@ -1363,7 +1363,7 @@ function shootArrow(P, m, mult, o) { o = o || {}; let ax, ay; if (m) { const dx 
   if (o.rot) { const c = Math.cos(o.rot), s = Math.sin(o.rot); [ax, ay] = [ax * c - ay * s, ax * s + ay * c]; }
   G.proj.push({ k: 'arrow', x: P.x + ax * .4, y: P.y + ay * .4, vx: ax * 16, vy: ay * 16, life: .6, mult, pierce: o.pierce, kb: o.kb || 0, hit: new Set() }); sfx('shoot'); }
 
-// 스킬 종류별 동작 (castSkill 이 부름)
+// 기술 종류별 동작 (castSkill 이 부름)
 const CSKS = { combo: 'line', whirl: 'nova', dashcut: 'dodge', parry: 'buff', mark: 'line', shadow: 'dodge', pshot: 'shoot', rain: 'shoot', trap: 'block', net: 'cone', roll: 'dodge', hawk: 'flag', toll: 'slam', wave: 'bell', echo: 'bell', resound: 'bell', clang: 'block', dome: 'buff' };
 const CSK = {
   combo({ P, s, fk, D }) { const n = fk === 0 ? 4 : 3, r = s.r * (fk === 1 ? 1.3 : 1), arc = s.arc * (fk === 1 ? 1.25 : 1); P.atkDur = .12 * n + .1;
@@ -1426,7 +1426,7 @@ function parryHit(P, src) { const o = P.parry || { mult: 2.5 }; P.buf.parry = 0;
   const n = o.fk === 0 ? 3 : 1; for (let h = 0; h < n; h++) later(h * .13, () => slashAround(P, 2.2, o.mult, { kb: 3 }));
   if (o.fk === 1) { P.buf.haste = 5; calc(P); } }
 
-// 매 프레임: 지속 스킬
+// 매 프레임: 지속 기술
 function clsUpdate(P, dt) {
   if (P.buf.whirl > 0 && P.whirl) { const W = P.whirl; W.t -= dt; if (W.t <= 0) { W.t = .2; G.fx.push({ k: 'slash', x: P.x, y: P.y, dx: Math.cos(G.t * 9), dy: Math.sin(G.t * 9), len: W.r, t: 0, life: .2, s: 0 });
     for (const m of mobsIn(m => hyp(m.x - P.x, m.y - P.y) < W.r + m.r)) { const [d, c] = rollDmg(P, m, W.mult); hitMob(m, d, c, { kb: W.pull ? 0 : .6, tick: 1 }); } sfx('line'); }
@@ -1509,12 +1509,12 @@ function ch1Area(a, dt) {
 }
 
 /* ---------- 10레벨 두 번째 갈래 + 매일 장치(순풍 알림 · 오늘의 섬 · 하루 의뢰) ---------- */
-// 스킬 점수 10이 되면 고르는 두 번째 갈래(모든 스킬 공통 두 방향)
+// 기술 점수 10이 되면 고르는 두 번째 갈래(모든 기술 공통 두 방향)
 /* r15 '갈래가 숫자만 바꿈': 세찬 바람은 번개가 튀고, 셋째 갈래 '날리는 바람'은 섬 밖 날리기 쪽으로 바뀌어요 */
 const FORK2 = [['세찬 바람', '피해 +25%, 맞은 적에게서 번개가 튀어 가까운 적 하나를 더 때려요(50%). 다시 쓰기 시간 +15%.'], ['가벼운 바람', '다시 쓰기 시간 -35%, 바람 소모 -25%.'], ['날리는 바람', '맞은 적을 크게 밀어내고, 1.5초 안에 섬 밖으로 떨어지면 날아간 거리 +40%.']];
 /* 기술 창에서 한 줄로 보이는 짧은 설명(긴 설명은 단추 title) */
 const FORK2S = ['피해 +25% · 번개 튐', '다시 쓰기 -35% · 바람 -25%', '크게 밀기 · 날리기 +40%'], FORK2BS = ['생명 15% · 바람 10 채움', FORK2S[1], '쓸 때 둘레 크게 밀기'];
-const FORK2B = [['북돋는 바람', '쓸 때마다 생명력 15%와 바람 10을 채워요.'], FORK2[1], ['날리는 바람', '쓸 때마다 둘레 적을 크게 밀어내요.']]; // 피해가 없는 스킬
+const FORK2B = [['북돋는 바람', '쓸 때마다 생명력 15%와 바람 10을 채워요.'], FORK2[1], ['날리는 바람', '쓸 때마다 둘레 적을 크게 밀어내요.']]; // 피해가 없는 기술
 /* 12/7 r16: 넷째 칸은 기술마다 하나뿐인 갈래(1-data.js FORK2U · 4zm-fork2.js F2U) */
 const fork2Of = s => FORK2U[s.id] ? [...(s.m ? FORK2 : FORK2B), FORK2U[s.id]] : s.m ? FORK2 : FORK2B;
 const f2Of = (P, id) => (P.sk[id] || 0) >= 10 && P.fork2 ? P.fork2[id] : null;
@@ -2403,7 +2403,7 @@ function gearGainK(P, it, n) { const Q = gearTry(P, it); P = gearBase(P); const 
   if (wd >= 1) add(.15 * (Q.mwind / P.mwind - 1), `바람 +${wd}`, 'wind');
   L.sort((p, q) => q[0] - p[0]); if (!L.length) { const r = gearRate(P), t = r ? Math.round((gearRate(Q) / r - 1) * 100) : 0; return [t >= 1 ? `전투력 +${t}%` : '', []]; }
   const T = L.slice(0, (n || 1) > 1 && L[1] && L[1][0] >= L[0][0] * .4 ? 2 : 1); return [T.map(v => v[1]).join(' · '), T.map(v => v[2])]; }
-/* r22 이름 카드 둘째 줄: 그 장비에서 가장 쓸모 있는 성질 하나(무게 × 범위 안에서 얼마나 높게 굴렀나). 특수 힘(pw)·갈래 스킬이 가장 앞 */
+/* r22 이름 카드 둘째 줄: 그 장비에서 가장 쓸모 있는 성질 하나(무게 × 범위 안에서 얼마나 높게 굴렀나). 특수 힘(pw)·갈래 기술이 가장 앞 */
 const AFXW = { sk0: 3, sk1: 3, sk2: 3, dmgp: 2, crit: 1.6, aspd: 1.5, hp: 1.5, res: 1.2, ac: 1.2, mind: 1.2, str: 1, agi: 1, vit: 1, tboom: 1, spi: .8, blk: .8, move: .8, lifek: .8, windk: .8, trng: .6, tdist: .6, wind: .6, wreg: .6, thorn: .5, find: .5, kb: .4, xp: .4 };
 /* skip: ▲ 비교에 이미 나온 성질(같은 말 두 번 안 쓰게) · noPw: 특수 힘은 글이 길어 바닥 이름표에선 뺌 */
 function bestAfx(it, cls, skip, noPw) { if (!it || it.g || !it.id || !it.af || !it.af.length) return ''; let b = null, bw = -1; for (const [k, v] of it.af) { const a = AFXK[k]; if (!a || (skip && skip.includes(k)) || (noPw && a.pw)) continue; const w = a.pw ? 4 : (AFXW[k] || .5) * v / (a.v[1] * 1.2); if (w > bw) { bw = w; b = [k, v]; } } return b ? afxText(b[0], b[1], cls) : ''; }
@@ -2470,9 +2470,9 @@ function wingHtml(P) { const own = wingsOwned(P), cur = wingNow(P);
   return `<h4>날개 <small style="color:#8a7458">겉모습만 바뀌어요</small></h4><div class="sk-acts" style="flex-wrap:wrap">` + WINGS.map((w, i) => own.includes(i) ? `<button class="sk-b${cur === i ? ' p' : ''}" data-a="wing" data-i="${i}">${w.n}</button>` : `<button class="sk-b" disabled title="${w.how}">${w.how}</button>`).join('')
     + (cur >= 0 ? '<button class="sk-b" data-a="wing" data-i="-1">날개 접기</button>' : '') + '</div>'; }
 
-// 스킬트리(BK 12/6 '스킬트리 포함 영구적으로 반영되는 것들로 다양한 조합으로 게임 시간을 늘려줘').
-// 갈래마다: 스킬A → 칸 2개(갈래 단련·손놀림) → 스킬B → 칸 2개(직업 맛 능력) → 끝판 칸 1개.
-// 스킬 점수(P.skp) 하나를 같이 써서, 65레벨이 돼도 다 못 찍는다(스킬 60 + 칸 36 + 끝판 1). 끝판 칸은 세 갈래 중 하나만.
+// 기술트리(BK 12/6 '기술트리 포함 영구적으로 반영되는 것들로 다양한 조합으로 게임 시간을 늘려줘').
+// 갈래마다: 기술A → 칸 2개(갈래 단련·손놀림) → 기술B → 칸 2개(직업 맛 능력) → 끝판 칸 1개.
+// 기술 점수(P.skp) 하나를 같이 써서, 65레벨이 돼도 다 못 찍는다(기술 60 + 칸 36 + 끝판 1). 끝판 칸은 세 갈래 중 하나만.
 const TFL = { warden: [['crit', 'aspd'], ['ac', 'blk'], ['hp', 'lifek']], drifter: [['crit', 'aspd'], ['move', 'wreg'], ['lifek', 'find']], windcaller: [['wreg', 'windk'], ['crit', 'aspd'], ['res', 'hp']],
   trapper: [['aspd', 'crit'], ['windk', 'res'], ['find', 'move']], ringer: [['hp', 'ac'], ['wreg', 'windk'], ['crit', 'lifek']] };
 const TV = { crit: 2, aspd: 4, ac: 4, blk: 3, hp: 12, lifek: 1, move: 3, wreg: 8, windk: 1, res: 4, find: 10 };
@@ -2480,13 +2480,13 @@ const TFN = { crit: '급소', aspd: '속공', ac: '단단함', blk: '막기', hp
 const TRANK = 3, TCAP_PTS = 24, TCAP_LV = 30, TBRD = 5, TBCD = 5;
 const CAPS = { warden: [['burst', '창끝 폭발'], ['surge', '되받아치는 방패'], ['echo', '메아리 함성']], drifter: [['echo', '잔상 베기'], ['surge', '바람걸음 되감기'], ['burst', '그림자 터짐']],
   windcaller: [['echo', '겹바람'], ['burst', '번개 터짐'], ['surge', '구름 숨결']], trapper: [['burst', '폭발 화살'], ['echo', '겹덫'], ['surge', '사냥꾼의 박자']], ringer: [['echo', '두 번 울림'], ['surge', '메아리 되감기'], ['burst', '쇳소리 터짐']] };
-const CAPD = { echo: '이 갈래 스킬이 0.35초 뒤 한 번 더 나가요(45% 힘, 바람·다시 쓰기 없음).', burst: '이 갈래 스킬이 치명타를 내면 맞은 적 둘레가 터져요(50% 피해).', surge: '이 갈래 스킬이 적을 맞힐 때마다 바람 +1, 같은 갈래 다른 스킬 다시 쓰기 0.12초 줄어요.' };
+const CAPD = { echo: '이 갈래 기술이 0.35초 뒤 한 번 더 나가요(45% 힘, 바람·다시 쓰기 없음).', burst: '이 갈래 기술이 치명타를 내면 맞은 적 둘레가 터져요(50% 피해).', surge: '이 갈래 기술이 적을 맞힐 때마다 바람 +1, 같은 갈래 다른 기술 다시 쓰기 0.12초 줄어요.' };
 function tree(P) { return P.tree || (P.tree = {}); }
 function brSkills(P, b) { return SKILLS[P.cls].filter(q => q.br === b); }
 // 칸 정보: id 'b1n2' → {b, n, name, desc, max}
 function tNode(P, id) { const b = +id[1], n = +id[3], bn = BRANCH[P.cls][b];
-  if (n === 0) return { b, n, name: '단련', desc: bn + ' 갈래 스킬 피해 +' + TBRD + '%', max: TRANK };
-  if (n === 1) return { b, n, name: '손놀림', desc: bn + ' 갈래 스킬 다시 쓰기 -' + TBCD + '%', max: TRANK };
+  if (n === 0) return { b, n, name: '단련', desc: bn + ' 갈래 기술 피해 +' + TBRD + '%', max: TRANK };
+  if (n === 1) return { b, n, name: '손놀림', desc: bn + ' 갈래 기술 다시 쓰기 -' + TBCD + '%', max: TRANK };
   const k = TFL[P.cls][b][n - 2]; return { b, n, k, name: TFN[k], desc: afxText(k, TV[k], P.cls), max: TRANK }; }
 function capOf(P, b) { const T = P.tree; return T && T.cap === b ? CAPS[P.cls][b][0] : null; }
 function brPts(P, b) { let n = 0; for (const s of brSkills(P, b)) n += P.sk[s.id] || 0; const T = tree(P); for (let i = 0; i < 4; i++) n += T['b' + b + 'n' + i] || 0; return n; }
@@ -2494,9 +2494,9 @@ function treeSpent(P) { const T = tree(P); let n = 0; for (const k in T) if (k !
 // 찍을 수 있는지: '' 이면 됨, 아니면 까닭
 function tWhy(P, id) { const T = tree(P); if (id === 'cap') return '';
   const nd = tNode(P, id), sk = brSkills(P, nd.b)[nd.n < 2 ? 0 : 1], r = T[id] || 0;
-  if (r >= nd.max) return '다 찍었어요'; if (!(P.sk[sk.id] > 0)) return '먼저 「' + sk.name + '」을 1점 배우세요'; if (!P.skp) return '스킬 점수가 없어요'; return ''; }
+  if (r >= nd.max) return '다 찍었어요'; if (!(P.sk[sk.id] > 0)) return '먼저 「' + sk.name + '」을 1점 배우세요'; if (!P.skp) return '기술 점수가 없어요'; return ''; }
 function capWhy(P, b) { const T = tree(P); if (T.cap === b) return '골랐어요'; if (T.cap != null) return '끝판 칸은 한 갈래만 고를 수 있어요 (다시 나누기로 바꿔요)';
-  if (P.lv < TCAP_LV) return lvT(TCAP_LV) + '부터'; if (brPts(P, b) < TCAP_PTS) return '이 갈래에 ' + TCAP_PTS + '점 이상 (지금 ' + brPts(P, b) + '점)'; if (!P.skp) return '스킬 점수가 없어요'; return ''; }
+  if (P.lv < TCAP_LV) return lvT(TCAP_LV) + '부터'; if (brPts(P, b) < TCAP_PTS) return '이 갈래에 ' + TCAP_PTS + '점 이상 (지금 ' + brPts(P, b) + '점)'; if (!P.skp) return '기술 점수가 없어요'; return ''; }
 function tLearn(P, id) { const T = tree(P);
   if (id.startsWith('cap')) { const b = +id[3]; if (capWhy(P, b)) return; T.cap = b; P.skp--; }
   else { if (tWhy(P, id)) return; T[id] = (T[id] || 0) + 1; P.skp--; }
@@ -2505,21 +2505,21 @@ function tLearn(P, id) { const T = tree(P);
 function treeMods(P, m) { const T = P.tree; if (!T) return; const add = (k, v) => { m[k] = (m[k] || 0) + v; };
   for (let b = 0; b < 3; b++) { add('brd' + b, (T['b' + b + 'n0'] || 0) * TBRD); add('bcd' + b, (T['b' + b + 'n1'] || 0) * TBCD); for (let n = 2; n < 4; n++) { const r = T['b' + b + 'n' + n]; if (r) { const k = TFL[P.cls][b][n - 2]; add(k, TV[k] * r); } } }
   if (T.cap != null) add('brd' + T.cap, 15); }
-// 기존 기록: 스킬트리가 생겼으니 「다시 나누기」를 한 번 더 무료로
-function treeIntro(P) { if (P.flags.tree1) return; P.flags.tree1 = 1; if (P.lv > 1) { delete P.flags.rk; setTimeout(() => { if (G) say('스킬트리가 생겼어요! 스킬 창(S)에서 갈래마다 칸을 찍어 보세요 · 다시 나누기 1번 무료', '#ffe08a'); }, 4000); } }
-// 끝판 칸 효과: 스킬 피해 굴림 바로 뒤에 끼어든다(castSkill의 D)
+// 기존 기록: 기술트리가 생겼으니 「다시 나누기」를 한 번 더 무료로
+function treeIntro(P) { if (P.flags.tree1) return; P.flags.tree1 = 1; if (P.lv > 1) { delete P.flags.rk; setTimeout(() => { if (G) say('기술트리가 생겼어요! 기술 창(S)에서 갈래마다 칸을 찍어 보세요 · 다시 나누기 1번 무료', '#ffe08a'); }, 4000); } }
+// 끝판 칸 효과: 기술 피해 굴림 바로 뒤에 끼어든다(castSkill의 D)
 function capHit(P, s, m, r) { const cap = capOf(P, s.br); if (!cap) return r;
   if (cap === 'burst' && r[1] && G.t - (m._bt || -9) > .25) { m._bt = G.t; const d = Math.max(1, Math.round(r[0] * .5));
     G.areas.push({ k: 'delay', t: -.05, fn: () => { G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 1.3, t: 0, life: .3, c: '#ffc04a' }); G.shake = Math.max(G.shake || 0, 3); for (const o of mobsIn(o => o !== m && hyp(o.x - m.x, o.y - m.y) < 1.3 + o.r)) hitMob(o, d, false, { kb: 2 }); } }); }
   if (cap === 'surge') { P.wind = Math.min(P.mwind, P.wind + 1); for (const o of brSkills(P, s.br)) if (o.id !== s.id && P.cds[o.id] > 0) P.cds[o.id] = Math.max(0, P.cds[o.id] - .12); }
   return r; }
-// 스킬 창: 갈래 기둥에 끼울 칸
-function tChip(P, id, sel) { const nd = tNode(P, id), r = tree(P)[id] || 0, why = tWhy(P, id), lk = why && !r && why !== '스킬 점수가 없어요';
+// 기술 창: 갈래 기둥에 끼울 칸
+function tChip(P, id, sel) { const nd = tNode(P, id), r = tree(P)[id] || 0, why = tWhy(P, id), lk = why && !r && why !== '기술 점수가 없어요';
   return `<div class="sk-tn${sel === 'T' + id ? ' on' : ''}${lk ? ' lk' : ''}${r >= nd.max ? ' mx' : ''}" data-tn="${id}"><b>${nd.name}</b><i>${r}/${nd.max}</i></div>`; }
 function tCapChip(P, b, sel) { const c = CAPS[P.cls][b], T = tree(P), on = T.cap === b, why = capWhy(P, b);
-  return `<div class="sk-tn cap${sel === 'Tcap' + b ? ' on' : ''}${on ? ' mx' : why && why !== '스킬 점수가 없어요' ? ' lk' : ''}" data-tn="cap${b}"><b>★ ${c[1]}</b><i>${on ? '골랐음' : '끝판'}</i></div>`; }
+  return `<div class="sk-tn cap${sel === 'Tcap' + b ? ' on' : ''}${on ? ' mx' : why && why !== '기술 점수가 없어요' ? ' lk' : ''}" data-tn="cap${b}"><b>★ ${c[1]}</b><i>${on ? '골랐음' : '끝판'}</i></div>`; }
 function tCard(P, id) { if (id.startsWith('cap')) { const b = +id[3], c = CAPS[P.cls][b], why = capWhy(P, b);
-    return `<div class="sk-card"><b style="font-size:14px">★ ${c[1]}</b> <small style="color:#8a7458">${BRANCH[P.cls][b]} 갈래 끝판 칸</small><br>${CAPD[c[0]]}<br>${BRANCH[P.cls][b]} 갈래 스킬 피해 +15%<br><small style="color:#8a7458">세 갈래 중 하나만 고를 수 있어요 · ${lvT(TCAP_LV)}, 이 갈래 ${TCAP_PTS}점 이상</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ${why ? 'disabled' : ''}>고르기</button></div>${why && why !== '골랐어요' ? '<p class="m" style="font-size:12px;color:#c84a3a">' + esc(why) + '</p>' : ''}`; }
+    return `<div class="sk-card"><b style="font-size:14px">★ ${c[1]}</b> <small style="color:#8a7458">${BRANCH[P.cls][b]} 갈래 끝판 칸</small><br>${CAPD[c[0]]}<br>${BRANCH[P.cls][b]} 갈래 기술 피해 +15%<br><small style="color:#8a7458">세 갈래 중 하나만 고를 수 있어요 · ${lvT(TCAP_LV)}, 이 갈래 ${TCAP_PTS}점 이상</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ${why ? 'disabled' : ''}>고르기</button></div>${why && why !== '골랐어요' ? '<p class="m" style="font-size:12px;color:#c84a3a">' + esc(why) + '</p>' : ''}`; }
   const nd = tNode(P, id), r = tree(P)[id] || 0, why = tWhy(P, id);
   return `<div class="sk-card"><b style="font-size:14px">${nd.name}</b> ${r}/${nd.max}<br>한 점마다: ${esc(nd.desc)}<br><small style="color:#8a7458">지금: ${r ? esc(nd.k ? afxText(nd.k, TV[nd.k] * r, P.cls) : nd.n === 0 ? '피해 +' + TBRD * r + '%' : '다시 쓰기 -' + TBCD * r + '%') : '안 찍음'}</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ${why ? 'disabled' : ''}>찍기 +1</button></div>${why && why !== '다 찍었어요' ? '<p class="m" style="font-size:12px;color:#c84a3a">' + esc(why) + '</p>' : ''}`; }
 
@@ -3006,7 +3006,7 @@ function dgGround() { if (!dgOn() || !G.dgSt) return; x.save(); for (const s of 
   x.beginPath(); x.ellipse(sx, sy, s.r * 40, s.r * 18, 0, 0, TAU); x.fill(); x.fillStyle = '#5a1a2a'; x.beginPath(); x.ellipse(sx + Math.cos(s.a) * 10, sy + Math.sin(s.a) * 4, s.r * 14, s.r * 6, 0, 0, TAU); x.fill(); } x.restore(); }
 
 // 정예 기운과 갈래 버팀(12/6 2차 평가 '전투에서 전술을 바꿀 이유가 없다').
-// 기운: 무리 우두머리가 두르면 무리 전체가 세져요(우두머리를 먼저 잡으면 풀려요). 버팀: 정예 일부는 한 갈래 스킬 피해를 60% 덜 받아요.
+// 기운: 무리 우두머리가 두르면 무리 전체가 세져요(우두머리를 먼저 잡으면 풀려요). 버팀: 정예 일부는 한 갈래 기술 피해를 60% 덜 받아요.
 const AURA = { haste: ['질풍 기운', '#7fd1ff'], fury: ['성난 기운', '#ff6a4a'], mend: ['되살림 기운', '#8ad86a'] };
 function auraPack(pk) { if (!pk.mobs || !pk.mobs.length || pk.boss || pk.ev) return; const L = pk.mobs.find(m => m.elite) || null;
   for (const m of pk.mobs) if (m.elite && Math.random() < .45) m.rb = ri(0, 2);
@@ -3019,7 +3019,7 @@ function auraTick(dt) { if (!G || !G.packs) return; roleTick(dt); for (const pk 
   if (!L || L.dead) { auraOff(pk); continue; }
   if (!pk.auTold && pk.mobs.some(m => !m.dead && m.st !== 'idle')) { pk.auTold = 1; G.txt.push({ x: L.x, y: L.y, z: 3.1, t: 0, s: `${AURA[pk.au][0]} · 우두머리를 먼저!`, c: AURA[pk.au][1], pop: 1 }); }
   if (pk.au === 'mend') for (const m of pk.mobs) if (!m.dead && m.hp < m.mhp) m.hp = Math.min(m.mhp, m.hp + m.mhp * .025 * dt); }
-  for (const m of G.mobs) if (m.rb != null && !m.rbTold && !m.dead && m.st !== 'idle') { m.rbTold = 1; const B = BRANCH[G.P.cls]; if (B) G.txt.push({ x: m.x, y: m.y, z: 2.8, t: 0, s: `${B[m.rb]} 스킬에 강해요`, c: '#c8c0b0', pop: 1 }); } }
+  for (const m of G.mobs) if (m.rb != null && !m.rbTold && !m.dead && m.st !== 'idle') { m.rbTold = 1; const B = BRANCH[G.P.cls]; if (B) G.txt.push({ x: m.x, y: m.y, z: 2.8, t: 0, s: `${B[m.rb]} 기술에 강해요`, c: '#c8c0b0', pop: 1 }); } }
 // 버팀: hitMob에서 부른다
 function auraResist(m, sk, dmg) { if (m.rb == null || !sk || sk.br !== m.rb) return dmg; if (!m.rbT || G.t - m.rbT > 1.5) { m.rbT = G.t; G.txt.push({ x: m.x, y: m.y, z: 2.2, t: 0, s: '버팀!', c: '#a8a8b8', pop: 1 }); } return Math.max(1, Math.round(dmg * .4)); }
 // 바닥: 기운 두른 무리는 발밑에 색 고리, 버티는 적은 회색 방패 테
@@ -3028,10 +3028,10 @@ function auraGround() { if (!G || !G.packs) return; x.save();
     for (const m of pk.mobs) { if (m.dead) continue; const [sx, sy] = iso(m.x, m.y), L = m === pk.auL; x.globalAlpha = (L ? .75 : .45) + pu * .2; x.strokeStyle = c; x.lineWidth = L ? 3 : 2; x.beginPath(); x.ellipse(sx, sy, L ? 30 : 20, L ? 15 : 10, 0, 0, TAU); x.stroke(); } }
   for (const m of G.mobs) { if (m.dead || m.rb == null) continue; const [sx, sy] = iso(m.x, m.y); x.globalAlpha = .7; x.strokeStyle = '#d8d8e8'; x.lineWidth = 2.5; x.setLineDash([4, 4]); x.beginPath(); x.ellipse(sx, sy, 24, 12, 0, 0, TAU); x.stroke(); x.setLineDash([]); }
   x.restore(); }
-// 스킬 20레벨로 바뀐 날(12/6) 예전 저장은 스킬 점수를 한 번 무료로 돌려준다(다시 나누기 무료 1번은 그대로 남겨 둠)
+// 기술 20레벨로 바뀐 날(12/6) 예전 저장은 기술 점수를 한 번 무료로 돌려준다(다시 나누기 무료 1번은 그대로 남겨 둠)
 function skMigrate(P) { P.flags.sk20 = 1; let n = treeSpent(P); for (const k in P.sk) n += P.sk[k]; n -= 1; if (n <= 0) return; const st = CLS_START[P.cls][2];
   P.tree = {}; P.sk = { [st]: 1 }; P.fork = {}; P.fork2 = {}; P.cdx = {}; P.skp += n; P.slots = P.slots.map(x2 => x2 === 'ult' ? 'ult' : null); autoSlots(P); calc(P); save();
-  setTimeout(() => say(`스킬이 20레벨까지 오르도록 바뀌어서 스킬 점수 ${n}점을 돌려 드렸어요. 기술(S)에서 다시 찍어 주세요`, '#ffd166'), 1500); }
+  setTimeout(() => say(`기술이 20레벨까지 오르도록 바뀌어서 기술 점수 ${n}점을 돌려 드렸어요. 기술(S)에서 다시 찍어 주세요`, '#ffd166'), 1500); }
 // 적 역할(12/6 3차 평가 '누구부터 잡을지 고민할 거리'): 같은 그림의 적에게 역할을 붙여요.
 // 무당: 6초마다 쓰러진 동료 하나를 일으켜요. 부름꾼: 7초마다 작은 졸개 둘을 불러요(최대 6). 방패병: 공격하지 않을 때 받는 피해 -70%(기절·공격 중엔 그대로).
 const ROLE = { shaman: ['무당', '#c08aff'], summ: ['부름꾼', '#ffb04a'], shield: ['방패병', '#c8c0b0'] };
@@ -3046,21 +3046,21 @@ function roleBlock(m, dmg) { if (m.role !== 'shield' || m.stun > 0 || m.an === '
 function roleGround() { x.save(); x.font = '800 10px system-ui'; x.textAlign = 'center'; for (const m of G.mobs) { if (!m.role || m.dead) continue; const [sx, sy] = iso(m.x, m.y), R = ROLE[m.role], w = x.measureText(R[0]).width + 8;
   x.globalAlpha = .9; x.fillStyle = 'rgba(20,16,24,.75)'; x.fillRect(sx - w / 2, sy + 8, w, 13); x.fillStyle = R[1]; x.fillText(R[0], sx, sy + 18); } x.restore(); }
 
-// 힘 옵션(12/6 2차 평가 '전설이 숫자만 다르다'): 스킬 동작을 바꾸는 옵션. 전해진 장비마다 하나씩, 이름난 장비에 5%로 하나.
+// 힘 옵션(12/6 2차 평가 '전설이 숫자만 다르다'): 기술 동작을 바꾸는 옵션. 전해진 장비마다 하나씩, 이름난 장비에 5%로 하나.
 // 예전에 주운 전해진 장비도 이름표(UPW)로 바로 붙어요(저장에 따로 넣지 않음).
 const PW_KEYS = ['pzap', 'pecho', 'pnova', 'pcdk', 'ptwin'];
-AFX.push({ k: 'pzap', d: '스킬 치명타 때 {}% 확률로 번개가 둘레 적 2마리에게 튀어요', w: '', v: [20, 30], pw: 1 },
-  { k: 'pecho', d: '스킬을 쓰면 {}% 확률로 한 번 더 나가요(45% 힘)', w: '', v: [10, 18], pw: 1 },
+AFX.push({ k: 'pzap', d: '기술 치명타 때 {}% 확률로 번개가 둘레 적 2마리에게 튀어요', w: '', v: [20, 30], pw: 1 },
+  { k: 'pecho', d: '기술을 쓰면 {}% 확률로 한 번 더 나가요(45% 힘)', w: '', v: [10, 18], pw: 1 },
   { k: 'pnova', d: '적을 쓰러뜨리면 {}% 확률로 바람이 터져 둘레를 쳐요', w: '', v: [20, 35], pw: 1 },
-  { k: 'pcdk', d: '적을 쓰러뜨릴 때마다 스킬 다시 쓰기 -{}초', w: '', v: [.3, .5], pw: 1 },
+  { k: 'pcdk', d: '적을 쓰러뜨릴 때마다 기술 다시 쓰기 -{}초', w: '', v: [.3, .5], pw: 1 },
   { k: 'ptwin', d: '3연타 마무리가 한 번 더 나가요', w: '', v: [1, 1], pw: 1 });
 for (const a of AFX.slice(-5)) AFXK[a.k] = a;
 const UPW = {}; UNIQ.forEach((U, i) => { const k = PW_KEYS[i % PW_KEYS.length], a = AFXK[k]; UPW[U.id] = [k, a.v[1]]; });
 // 12/7 r9 '전리품 폭'(스팀 r7: 힘 옵션 5종뿐): 힘 옵션 5종 더. 예전 전해진 장비의 힘 옵션(UPW)은 그대로 두고, 이름난 장비가 굴리는 힘 옵션(pwRoll)과 끝 콘텐츠 장비에서 나옴
 const PW_NEW = ['pvamp', 'pchill', 'pblade', 'pburn', 'pshock'];
 AFX.push({ k: 'pvamp', d: '치명타로 준 피해의 {}%만큼 생명력을 되찾아요', w: '', v: [3, 6], pw: 1 },
-  { k: 'pchill', d: '스킬에 맞은 적이 {}% 확률로 1초 얼어붙어요', w: '', v: [8, 15], pw: 1 },
-  { k: 'pblade', d: '스킬을 쓰면 {}% 확률로 바람 칼날 둘이 3초 동안 둘레를 돌아요', w: '', v: [20, 35], pw: 1 },
+  { k: 'pchill', d: '기술에 맞은 적이 {}% 확률로 1초 얼어붙어요', w: '', v: [8, 15], pw: 1 },
+  { k: 'pblade', d: '기술을 쓰면 {}% 확률로 바람 칼날 둘이 3초 동안 둘레를 돌아요', w: '', v: [20, 35], pw: 1 },
   { k: 'pburn', d: '적을 쓰러뜨리면 {}% 확률로 그 자리에 3초 동안 불길이 남아요', w: '', v: [25, 40], pw: 1 },
   { k: 'pshock', d: '맞으면 {}% 확률로 둘레에 충격파가 퍼져 적을 밀어내요', w: '', v: [15, 25], pw: 1 });
 for (const a of AFX.slice(-5)) AFXK[a.k] = a;
@@ -3077,12 +3077,12 @@ function pwZap(m, dmg, crit, o) { const P = G.P; const sk = o.sk || SKNOW; if (!
 function pwKill(m) { const P = G.P; if (!P.pw) return; if (P.pw.burn && Math.random() * 100 < P.pw.burn) pwSpot(m.x, m.y, .35, 3, 1.1); if (P.pw.cdk) for (const k in P.cds) P.cds[k] = Math.max(0, P.cds[k] - P.pw.cdk);
   if (gfx(P, 'gale') || P.pw.nova && Math.random() * 100 < P.pw.nova) { const d = Math.max(3, Math.round(weapAvg(P, false) * 1.6 * (1 + P.dmgp / 100))); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: 1.8, t: 0, life: .35, c: '#bfefff' });
     for (const q of G.mobs) if (!q.dead && q !== m && hyp(q.x - m.x, q.y - m.y) < 1.8) hitMob(q, d, false, { nova: 1 }); } }
-// 전해진 장비의 집중(12/6 3차 평가 '전설이 스킬을 바꾸지 않는다'): 전해진 장비마다 내 직업 스킬 하나를 골라 +2~3과 동작 하나를 바꿔요.
-// 같은 장비라도 직업마다 고르는 스킬이 달라요(이름표로 정해져서 늘 같아요).
+// 전해진 장비의 집중(12/6 3차 평가 '전설이 기술을 바꾸지 않는다'): 전해진 장비마다 내 직업 기술 하나를 골라 +2~3과 동작 하나를 바꿔요.
+// 같은 장비라도 직업마다 고르는 기술이 달라요(이름표로 정해져서 늘 같아요).
 const UF_M = { cd: '다시 쓰기 -40%', echo: '쓰면 늘 한 번 더 나가요(45% 힘)', free: '바람을 쓰지 않아요', zap: '치명타면 늘 번개가 튀어요', big: '피해 +40%' };
 const UF_K = Object.keys(UF_M);
 function ufHash(s) { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
-function ufocOf(uid, cls) { const U = UNIQ.find(u => u.id === uid), L = SKILLS[cls]; if (!U || !L) return null; const h = ufHash(uid + cls); const k = L[h % 6]; /* 셋째 스킬이 생겨도 옛 고유 장비가 고른 스킬은 그대로(앞 6개) */ return { id: k.id, n: U.lv >= 20 ? 3 : 2, m: UF_K[(h >>> 5) % UF_K.length], sh: (h >>> 11) % 2 ? null : UF_FAN.has(k.t) ? ((h >>> 13) % 2 ? 'chain' : 'fan') : ['ring', 'orbit', 'trail'][(h >>> 13) % 3] }; }
+function ufocOf(uid, cls) { const U = UNIQ.find(u => u.id === uid), L = SKILLS[cls]; if (!U || !L) return null; const h = ufHash(uid + cls); const k = L[h % 6]; /* 셋째 기술이 생겨도 옛 고유 장비가 고른 기술은 그대로(앞 6개) */ return { id: k.id, n: U.lv >= 20 ? 3 : 2, m: UF_K[(h >>> 5) % UF_K.length], sh: (h >>> 11) % 2 ? null : UF_FAN.has(k.t) ? ((h >>> 13) % 2 ? 'chain' : 'fan') : ['ring', 'orbit', 'trail'][(h >>> 13) % 3] }; }
 // 12/7 r6 '기술 모양을 바꾸는 고유 장비': 고유 장비 절반은 수치에 더해 기술 모양도 바꿈(겨누는 기술은 양옆 두 갈래, 나머지는 바람 고리). 기존 수치 바꿈(m)은 그대로 두고 더하기만 함
 const UF_FAN = new Set(['line', 'cone', 'bolt', 'pshot', 'shoot', 'twister', 'net']), UF_S = { fan: '양옆으로 두 갈래 더 나가요(45% 힘)', ring: '쓸 때 둘레로 바람 고리가 퍼져요(50% 힘)', chain: '번개가 가까운 적 넷에게 이어 튀어요(40% 힘)', orbit: '바람 칼날 둘이 3초 동안 둘레를 돌아요(30% 힘)', trail: '2.5초 동안 지나간 자리에 불길이 남아요(25% 힘)' };
 function ufocCalc(P) { P.skf = {}; P.skm = {}; P.sks = {}; for (const s in P.eq) { const it = P.eq[s]; if (!it || !it.u || !it.id) continue; const f = ufocOf(it.u, P.cls); if (!f) continue; P.skf[f.id] = (P.skf[f.id] || 0) + f.n; P.skm[f.id] = f.m; if (f.sh) P.sks[f.id] = f.sh; } }
@@ -3110,7 +3110,7 @@ function pwChain(P, mult) { let src = null, bd = 6; for (const m of G.mobs) { if
 function pwHit(m, dmg, crit, o) { const P = G.P; if (!P.pw || P.dead) return;
   if (crit && P.pw.vamp) P.hp = Math.min(P.mhp, P.hp + Math.min(P.mhp * .05, dmg * P.pw.vamp / 100));
   if (P.pw.chill && (o.sk || SKNOW) && !o.tick && !m.dead && Math.random() * 100 < P.pw.chill) { m.stun = Math.max(m.stun || 0, m.D.boss ? .3 : m.D.big ? .5 : 1); G.fx.push({ k: 'ring', x: m.x, y: m.y, r: .7, t: 0, life: .3, c: '#bfe8ff' }); } }
-// 스킬을 쓸 때: 칼날
+// 기술을 쓸 때: 칼날
 function pwCast(P, mult) { if (P.pw && P.pw.blade && Math.random() * 100 < P.pw.blade) pwOrbit(P, mult * .3, 3); }
 // 맞을 때: 충격파
 function pwHurt(P) { if (P.pw && P.pw.shock && Math.random() * 100 < P.pw.shock) { ringWave(P.x, P.y, 2.2, 1.1, { kb: 4, col: '#ffe0a0' }); G.shake = Math.max(G.shake, 3); } }
@@ -3237,7 +3237,7 @@ function lmDraw(o, sx, sy, t) { const ch = G.Wd.ch, ol = '#3a2a1c'; x.save(); x.
   x.restore(); }
 
 // 피해 속성과 저항(12/6 3차 평가 '빌드 6점: 속성이 없다'): 물리·불·번개·바람 넷.
-// 스킬은 직업 갈래마다 속성이 정해져 있고(평타는 물리), 장마다 적이 강한 속성·약한 속성이 달라요. 장비의 「○ 피해 +%」로 내 속성을 키워요.
+// 기술은 직업 갈래마다 속성이 정해져 있고(평타는 물리), 장마다 적이 강한 속성·약한 속성이 달라요. 장비의 「○ 피해 +%」로 내 속성을 키워요.
 const ELEM = { phys: ['물리', '#e8e0d0'], fire: ['불', '#ff8a4a'], bolt: ['번개', '#9fe4ff'], wind: ['바람', '#b6f0a0'] };
 const EL_BR = { warden: ['phys', 'phys', 'wind'], drifter: ['phys', 'wind', 'phys'], windcaller: ['wind', 'bolt', 'wind'], trapper: ['phys', 'fire', 'phys'], ringer: ['wind', 'bolt', 'fire'] };
 // 장마다 적 저항(%): +는 강함, -는 약점
@@ -3267,11 +3267,11 @@ const GRAIL = [
   { id: 'g_ember', n: '꺼지지 않는 잿불', base: 'ring1', g: 'ember', fx: [['efire', 30], ['dmgp', 20], ['hp', 60]], story: '첫 이음꾼의 화덕에서 나온 마지막 불씨. 끼고 있으면 손끝에서 늘 불이 인다.', d: '모든 피해가 불이 돼요' },
   { id: 'g_storm', n: '우레 품은 목걸이', base: 'amu1', g: 'storm', fx: [['ebolt', 30], ['crit', 8], ['wind', 30]], story: '번개 둥지 가장 높은 곳에서 벼락을 백 번 맞은 조약돌.', d: '모든 피해가 번개가 되고, 치명타면 늘 번개가 튀어요' },
   { id: 'g_gale', n: '회오리 장화', base: 'boots1', g: 'gale', fx: [['move', 15], ['ewind', 25], ['agi', 10]], story: '발을 디딜 때마다 작은 회오리가 남는 장화. 첫바람 언덕의 목동이 잃어버렸다.', d: '적을 쓰러뜨리면 늘 바람이 터져요' },
-  { id: 'g_echo', n: '두 번 우는 귀걸이', base: 'ear1', g: 'echo', fx: [['spi', 12], ['wreg', 40], ['dmgp', 10]], story: '종탑 마을의 마지막 종지기가 남긴 귀걸이. 한 번 울리면 꼭 한 번 더 운다.', d: '모든 스킬이 늘 한 번 더 나가요(45% 힘) · 다시 쓰기 +30%' },
+  { id: 'g_echo', n: '두 번 우는 귀걸이', base: 'ear1', g: 'echo', fx: [['spi', 12], ['wreg', 40], ['dmgp', 10]], story: '종탑 마을의 마지막 종지기가 남긴 귀걸이. 한 번 울리면 꼭 한 번 더 운다.', d: '모든 기술이 늘 한 번 더 나가요(45% 힘) · 다시 쓰기 +30%' },
   { id: 'g_glass', n: '유리 하늘 투구', base: 'helm2', g: 'glass', fx: [['dmgp', 80], ['crit', 6]], story: '하늘을 얇게 떠서 만든 투구. 세상이 아주 맑게 보이지만, 아주 잘 깨진다.', d: '최대 생명력이 절반이 돼요' },
-  { id: 'g_tide', n: '썰물 허리띠', base: 'belt1', g: 'tide', fx: [['wind', 60], ['wreg', 60], ['hp', 40]], story: '가라앉는 옛 도읍의 물시계 줄로 꼰 허리띠. 시간이 빠져나가는 소리가 난다.', d: '스킬 다시 쓰기가 거의 없어요 · 바람이 2.5배 들어요' },
+  { id: 'g_tide', n: '썰물 허리띠', base: 'belt1', g: 'tide', fx: [['wind', 60], ['wreg', 60], ['hp', 40]], story: '가라앉는 옛 도읍의 물시계 줄로 꼰 허리띠. 시간이 빠져나가는 소리가 난다.', d: '기술 다시 쓰기가 거의 없어요 · 바람이 2.5배 들어요' },
   { id: 'g_vamp', n: '붉은 달 장갑', base: 'glove1', g: 'vamp', fx: [['str', 10], ['aspd', 12], ['dmgp', 15]], story: '어둠 굴 가장 깊은 곳 굴지기의 손에 끼워져 있던 장갑.', d: '준 피해의 4%만큼 생명력이 차요' },
-  { id: 'g_twin', n: '두 하늘 반지', base: 'ring0', g: 'twin', fx: [['vit', 10], ['res', 15], ['hp', 80]], story: '갈라진 하늘 양쪽을 한 번에 본 사람이 만들었다는 반지.', d: '모든 스킬 +2 · 치명타가 사라져요' }];
+  { id: 'g_twin', n: '두 하늘 반지', base: 'ring0', g: 'twin', fx: [['vit', 10], ['res', 15], ['hp', 80]], story: '갈라진 하늘 양쪽을 한 번에 본 사람이 만들었다는 반지.', d: '모든 기술 +2 · 치명타가 사라져요' }];
 for (const R of GRAIL) UNIQ.push({ id: R.id, n: R.n, base: R.base, story: R.story, fx: R.fx, lv: 40, gr: R.g });
 const GRK = Object.fromEntries(GRAIL.map(R => [R.id, R]));
 const gfx = (P, k) => !!(P.gfx && P.gfx[k]);
@@ -3284,9 +3284,9 @@ function grailText(it) { const R = GRK[it.u]; return R ? `<div class="a" style="
 function grailDrop(dd, lv, put) { const ch = dd >= 10 ? .25 : dd >= 9 ? .15 : dd >= 8 ? .1 : 0; if (!ch || Math.random() >= ch) return;
   const R = pick(GRAIL); put(makeItem(R.base, 3, Math.max(lv, 40), { u: R.id })); say(`꿈의 장비 「${R.n}」이(가) 떨어졌어요!`, '#ff6a3a'); G.flash = Math.max(G.flash, .3); sfx('lvl'); }
 
-// 이어지는 시너지(12/6 4차 평가 '시너지가 같은 갈래 +3.5% 하나뿐'): 직업마다 3쌍. 앞 스킬에 찍은 점수가 뒤 스킬의 한 가지 성질을 키워요.
-// 갈래를 넘나들어서 '어느 스킬을 얼마나 찍을까'가 달라져요. 장비로 오른 레벨은 세지 않고 찍은 점수만 세요.
-// [주는 스킬, 받는 스킬, 성질, 1점마다]: m 피해%, r 범위%, len 길이%, dur 지속%, jumps 4점마다 +1
+// 이어지는 시너지(12/6 4차 평가 '시너지가 같은 갈래 +3.5% 하나뿐'): 직업마다 3쌍. 앞 기술에 찍은 점수가 뒤 기술의 한 가지 성질을 키워요.
+// 갈래를 넘나들어서 '어느 기술을 얼마나 찍을까'가 달라져요. 장비로 오른 레벨은 세지 않고 찍은 점수만 세요.
+// [주는 기술, 받는 기술, 성질, 1점마다]: m 피해%, r 범위%, len 길이%, dur 지속%, jumps 4점마다 +1
 const SYN = {
   warden: [['shout', 'bash', 'm', 5], ['hold', 'sweep', 'r', 3], ['pierce', 'flag', 'm', 6]],
   windcaller: [['gust', 'twister', 'dur', 4], ['bolt', 'chain', 'jumps', 1], ['mist', 'gust', 'r', 3]],
@@ -3426,7 +3426,7 @@ function tossEdge(m, ux, uy) { const W = G.Wd;
   for (let s = .3; s <= 7.5; s += .25) { const x = m.x + ux * s, y = m.y + uy * s, X = Math.floor(x), Y = Math.floor(y); if (!W.inb(X, Y)) return s; if (W.block[W.id(X, Y)]) return 0; if (ground(W, x, y) === 0) return s; }
   return 0; }
 // knock()에서 부름: 끝이 가까우면 끝을 넘을 만큼 세게 민다
-function tossKb(m, dx, dy, f) { if (m.D.fly) return [dx, dy, f]; const up = m.liftT > G.t, fin = TOSS_FIN || up, strong = f >= (up ? 1.5 : 3.5); if (!fin && !strong) return [dx, dy, f]; /* 띄운 적(셋째 스킬 띄우기)은 약하게 밀어도, 더 먼 끝에서도 날아감 */
+function tossKb(m, dx, dy, f) { if (m.D.fly) return [dx, dy, f]; const up = m.liftT > G.t, fin = TOSS_FIN || up, strong = f >= (up ? 1.5 : 3.5); if (!fin && !strong) return [dx, dy, f]; /* 띄운 적(셋째 기술 띄우기)은 약하게 밀어도, 더 먼 끝에서도 날아감 */
   if (hyp(dx, dy) < .1) { dx = m.x - G.P.x; dy = m.y - G.P.y; } // 망치 땅울림처럼 적 자리에서 터지면 플레이어 반대쪽으로
   const l = hyp(dx, dy) || 1, ux = dx / l, uy = dy / l, s = tossEdge(m, ux, uy); if (!s || s > (fin ? 3.4 : 2.2) * tbRange(m) * (up ? 1.5 : 1)) return [dx, dy, f]; // 12/7: 섬 끝에서 조금 더 멀어도 날아가게(더 자주)
   m.tossT = G.t + 1.5; m.tossS = s; m.tossSk = SKNOW && SKNOW.name || (TOSS_FIN ? '3연타 마무리' : ''); /* r16 엽서: 어떤 기술로 날렸나 */ m.tossU = [ux, uy]; m.kx = 0; m.ky = 0; if (up) { m.liftT = 0; m.stun = 0; } return [ux, uy, Math.max(f, (s + 1) * 8)]; } // 여러 발(세 갈래 화살)이 겹쳐도 한 번만큼
@@ -3542,8 +3542,8 @@ function tossChain(m, ux, uy) { for (const o of G.mobs) { if (o === m || o.dead 
 
 /* ---------- 게임패드 (12/6 스팀 기준 '조작' 항목) ----------
    표준 배치(엑스박스·플레이스테이션 공통 순서):
-   왼쪽 스틱 = 이동, 오른쪽 스틱 = 겨누기(스킬 방향)
-   A(×) = 공격(누르고 있으면 계속), B(○) = 구르기 / 창 닫기, X(□) = 스킬 1, Y(△) = 스킬 2, RB(R1) = 스킬 3, LB(L1) = 스킬 4
+   왼쪽 스틱 = 이동, 오른쪽 스틱 = 겨누기(기술 방향)
+   A(×) = 공격(누르고 있으면 계속), B(○) = 구르기 / 창 닫기, X(□) = 기술 1, Y(△) = 기술 2, RB(R1) = 기술 3, LB(L1) = 기술 4
    LT(L2) = 생명 물약, RT(R2) = 바람 물약, 십자 위 = 말 걸기·쓰기, 십자 아래 = 가방, 십자 왼쪽 = 캐릭터, 십자 오른쪽 = 기술
    보기(Back) = 지도, 메뉴(Start) = 메뉴 열기·닫기 */
 const PAD = { on: 0, dx: 0, dy: 0, ax: 0, ay: 0, prev: [], raf: 0 };
@@ -3682,35 +3682,35 @@ function tbGround() { if (TB.wd !== G.Wd) return; const t = G.t;
   for (const e of TB.emb) { const [sx, sy] = iso(e.x, e.y), a = Math.min(1, (e.life - e.t) * 2); x.save(); x.globalAlpha = .35 * a; x.fillStyle = '#ff7a3a'; x.beginPath(); x.ellipse(sx, sy, 1.4 * 32, 1.4 * 16, 0, 0, TAU); x.fill(); x.restore(); } }
 
 // 두 번째 직업 갈래(12/7 r4 A·B '빌드 조합 수가 적다' → 비교작의 두 직업 섞기에 해당):
-// 20레벨부터 다른 직업의 갈래 하나(스킬 3개)를 빌려 와 같은 스킬 점수로 배운다. 빌린 스킬은 br 3(넷째 갈래), 속성·아이콘은 원래 직업 것.
-// 섞기 시너지: 직업 쌍마다 내 스킬 하나가 정해져 있고, 그 스킬 점수 1점마다 빌린 스킬 피해 +3%, 빌린 스킬 점수 1점마다 그 스킬 피해 +3%.
-// 스킬 다시 나누기를 하면 두 번째 갈래도 다시 고를 수 있다.
+// 20레벨부터 다른 직업의 갈래 하나(기술 3개)를 빌려 와 같은 기술 점수로 배운다. 빌린 기술은 br 3(넷째 갈래), 속성·아이콘은 원래 직업 것.
+// 섞기 시너지: 직업 쌍마다 내 기술 하나가 정해져 있고, 그 기술 점수 1점마다 빌린 기술 피해 +3%, 빌린 기술 점수 1점마다 그 기술 피해 +3%.
+// 기술 다시 나누기를 하면 두 번째 갈래도 다시 고를 수 있다.
 const DUAL_LV = 20, DUAL_K = 3, CLS_K = ['warden', 'drifter', 'windcaller', 'trapper', 'ringer'];
 let DUALC = { key: '', L: [] };
 function dualSk(P) { const D = P.dual; if (!D || !SKILLS[D.c]) return []; const key = D.c + D.b; if (DUALC.key !== key) DUALC = { key, L: SKILLS[D.c].filter(s => s.br === D.b).map(s => Object.assign({}, s, { br: 3, obr: D.b, dual: D.c })) }; return DUALC.L; }
 function skList(P) { return P.dual ? SKILLS[P.cls].concat(dualSk(P)) : SKILLS[P.cls]; }
 const skFind = (P, id) => skList(P).find(x => x.id === id);
-// 이 직업 쌍의 짝 스킬(내 스킬 가운데 하나, 쌍마다 다름)
-function dualMate(P) { const D = P.dual; if (!D) return null; const L = SKILLS[P.cls]; return L[(CLS_K.indexOf(D.c) * 2 + D.b * 3 + CLS_K.indexOf(P.cls)) % 6]; } /* 셋째 스킬이 생겨도 옛 짝은 그대로(앞 6개) */
+// 이 직업 쌍의 짝 기술(내 기술 가운데 하나, 쌍마다 다름)
+function dualMate(P) { const D = P.dual; if (!D) return null; const L = SKILLS[P.cls]; return L[(CLS_K.indexOf(D.c) * 2 + D.b * 3 + CLS_K.indexOf(P.cls)) % 6]; } /* 셋째 기술이 생겨도 옛 짝은 그대로(앞 6개) */
 function dualSyn(P, s) { const D = P.dual, mt = dualMate(P); if (!D || !mt) return 1;
   if (s.dual) return 1 + (P.sk[mt.id] || 0) * DUAL_K / 100;
   if (s.id === mt.id) { let n = 0; for (const o of dualSk(P)) n += P.sk[o.id] || 0; return 1 + n * DUAL_K / 100; } return 1; }
 function dualPick(P, c, b) { if (P.lv < DUAL_LV || P.dual || c === P.cls || !SKILLS[c] || !(b >= 0 && b < 3)) return; P.dual = { c, b }; sfx('lvl'); calc(P); save(); }
-// 스킬 창: 궁극 줄 아래 한 줄(고르기 전엔 고르기 단추, 고른 뒤엔 빌린 스킬 둘)
+// 기술 창: 궁극 줄 아래 한 줄(고르기 전엔 고르기 단추, 고른 뒤엔 빌린 기술 둘)
 function dualRow(P, sel) { const lk = P.lv < DUAL_LV;
   if (!P.dual) return `<div class="sk-ult${sel === 'DUAL' ? ' on' : ''}" data-sk="DUAL" style="cursor:pointer"><b style="color:#6a4ab0">★ 두 번째 갈래</b> <small style="color:${lk ? '#a88a5a' : '#3a7fa8'}">${lk ? lvT(DUAL_LV) + '부터' : '골라 보세요 · 다른 직업 갈래 하나'}</small></div>`;
   const D = P.dual, mt = dualMate(P); let h = `<div class="sk-ult"><b style="color:#6a4ab0">★ ${CLASSES[D.c].name} · ${BRANCH[D.c][D.b]}</b> <small style="color:#8a7458">섞기: ${mt ? mt.name : ''}</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:3px">`;
   for (const s of dualSk(P)) { const lv = P.sk[s.id] || 0, lk2 = P.lv < s.req; h += `<div class="sk-s${sel === s.id ? ' on' : ''}" data-sk="${s.id}"><span data-si="${s.id}"></span><div class="f ${lk2 ? 'lk' : ''}"><b>${s.name}</b><br>${lv}/${SK_MAX}${lk2 ? ' · ' + lvT(s.req) : ''}${P.slots.includes(s.id) ? ` · <b style="color:#3a7fa8">${P.slots.indexOf(s.id) + 1}번</b>` : ''}</div></div>`; }
   return h + '</div></div>'; }
-// 스킬 창 오른쪽: 고르기 판(직업 4 × 갈래 3)
-function dualCard(P) { if (P.lv < DUAL_LV) return `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래</b><br>${lvT(DUAL_LV)}이 되면 다른 직업의 갈래 하나(스킬 3개)를 빌려 와 같은 스킬 점수로 배울 수 있어요. 직업 쌍마다 섞기 시너지가 하나씩 있어요.</div>`;
-  if (P.dual) { const D = P.dual, mt = dualMate(P); return `<div class="sk-card"><b style="font-size:14px">★ ${CLASSES[D.c].name} · ${BRANCH[D.c][D.b]}</b><br>빌린 스킬: ${dualSk(P).map(s => s.name).join(', ')} (왼쪽 아래 궁극 줄 밑에 있어요)<br>섞기 시너지: ${mt ? mt.name : ''} ⇄ 빌린 스킬, 서로 1점마다 피해 +${DUAL_K}%<br><small style="color:#8a7458">바꾸려면 스킬 다시 나누기를 하세요</small></div>`; }
-  let h = `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 스킬도 같은 스킬 점수로 배워요 · 스킬 다시 나누기로만 바꿀 수 있어요</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:2px 3px;align-items:center;font-size:12px;margin-top:3px">`;
+// 기술 창 오른쪽: 고르기 판(직업 4 × 갈래 3)
+function dualCard(P) { if (P.lv < DUAL_LV) return `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래</b><br>${lvT(DUAL_LV)}이 되면 다른 직업의 갈래 하나(기술 3개)를 빌려 와 같은 기술 점수로 배울 수 있어요. 직업 쌍마다 섞기 시너지가 하나씩 있어요.</div>`;
+  if (P.dual) { const D = P.dual, mt = dualMate(P); return `<div class="sk-card"><b style="font-size:14px">★ ${CLASSES[D.c].name} · ${BRANCH[D.c][D.b]}</b><br>빌린 기술: ${dualSk(P).map(s => s.name).join(', ')} (왼쪽 아래 궁극 줄 밑에 있어요)<br>섞기 시너지: ${mt ? mt.name : ''} ⇄ 빌린 기술, 서로 1점마다 피해 +${DUAL_K}%<br><small style="color:#8a7458">바꾸려면 기술 다시 나누기를 하세요</small></div>`; }
+  let h = `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 기술도 같은 기술 점수로 배워요 · 기술 다시 나누기로만 바꿀 수 있어요</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:2px 3px;align-items:center;font-size:12px;margin-top:3px">`;
   for (const c of CLS_K) { if (c === P.cls) continue; h += `<b style="font-size:11.5px">${CLASSES[c].name}</b>`; for (let b = 0; b < 3; b++) { const L = SKILLS[c].filter(s => s.br === b).map(s => s.name).join('·'); h += `<button class="sk-b" data-a="dual" data-c2="${c}" data-b="${b}" style="padding:2px 4px;font-size:11.5px;line-height:1.25" title="${esc(L)}"><b>${BRANCH[c][b]}</b> <small style="color:#8a7458;font-size:10px">${esc(L)}</small></button>`; } }
   return h + '</div>'; }
 function dualSynText(P, s) { const mt = dualMate(P); if (!P.dual || !mt) return '';
-  if (s.dual) return `<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: ${mt.name} 1점마다 피해 +${DUAL_K}% <b>(지금 +${(P.sk[mt.id] || 0) * DUAL_K}%)</b> · ${CLASSES[s.dual].name}의 스킬</div>`;
-  if (s.id === mt.id) { let n = 0; for (const o of dualSk(P)) n += P.sk[o.id] || 0; return `<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: 빌린 ${BRANCH[P.dual.c][P.dual.b]} 스킬 1점마다 피해 +${DUAL_K}% <b>(지금 +${n * DUAL_K}%)</b></div>`; } return ''; }
+  if (s.dual) return `<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: ${mt.name} 1점마다 피해 +${DUAL_K}% <b>(지금 +${(P.sk[mt.id] || 0) * DUAL_K}%)</b> · ${CLASSES[s.dual].name}의 기술</div>`;
+  if (s.id === mt.id) { let n = 0; for (const o of dualSk(P)) n += P.sk[o.id] || 0; return `<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: 빌린 ${BRANCH[P.dual.c][P.dual.b]} 기술 1점마다 피해 +${DUAL_K}% <b>(지금 +${n * DUAL_K}%)</b></div>`; } return ''; }
 
 /* ---------- 녹음 효과음 겹치기 (2026-12-07 스팀 r7 채점 '효과음이 모두 코드 합성') ----------
    CC0 녹음 소리 몇 개를 한 파일(static/img/skymus/sfx.mp3)에 이어 붙이고 자리표(RSX.L: [시작초, 길이])로 꺼내 쓴다.
@@ -3854,7 +3854,7 @@ function camZoomTick(dt) { if (!G) return; const base = CAMZ[OPT.cam] || CAMZ.mi
   if (mo && G.slowT > 0) { const [cx, cy] = tossCamT(G.P), k = 1 - Math.exp(-rd * 6); G.cam[0] += (cx - G.cam[0]) * k; G.cam[1] += (cy - G.cam[1]) * k; } }
 const camZ = () => (G && G.camZ) || 1;
 
-/* ---------- 바람 엮기 (BK 12/7 'RPG 본연의 육성과 게임 목적을 위한 스킬 조합') ----------
+/* ---------- 바람 엮기 (BK 12/7 'RPG 본연의 육성과 게임 목적을 위한 기술 조합') ----------
    기술마다 바람 성질 하나: 밀기(P)·끌기(L)·띄우기(U)·묶기(B)·번개(S).
    같은 적을 2.2초 안에 다른 성질 기술로 맞히면 '엮기'가 터진다. 엮기는 모두 '날리기'나 싸움 흐름과 이어진다.
    엮기를 쓸수록 그 엮기가 1→5단계로 자란다(P.flags.wv, 저장됨). 휴대폰·PC, 한국어·영어 같은 규칙. */
@@ -3863,7 +3863,7 @@ const WVT = { pierce: 'P', bash: 'P', gust: 'P', pshot: 'P', dashcut: 'P', clang
   sweep: 'U', toll: 'U', resound: 'U',
   trap: 'B', net: 'B', mark: 'B', parry: 'B', mist: 'B', dome: 'B', flag: 'B', cloud: 'B',
   bolt: 'S', chain: 'S', shadow: 'S', hawk: 'S', rain: 'S', echo: 'S', slash3: 'S',
-  /* 셋째 스킬: 바람술사·검객·덫사냥꾼이 '띄우기', 덫사냥꾼·종지기가 '끌기', 방패지기가 '번개'를 얻음 */
+  /* 셋째 기술: 바람술사·검객·덫사냥꾼이 '띄우기', 덫사냥꾼·종지기가 '끌기', 방패지기가 '번개'를 얻음 */
   thspear: 'S', shsurf: 'P', rampart: 'P', updraft: 'U', orbs: 'S', cloudstep: 'L', upcut: 'U', kick: 'P', tether: 'L', hook: 'L', spring: 'U', lure: 'L', pullbell: 'L', eleap: 'P', stake: 'B' };
 const WVN = { P: '밀기', L: '끌기', U: '띄우기', B: '묶기', S: '번개' };
 const WVC = {
@@ -3953,12 +3953,12 @@ function txtBudget() { const W = G.txt.filter(q => q.dm == null && !q.xpn && !q.
 
 /* ---------- 이탈 막기 (BK 12/7 '이어지는 여정에서 중간에 유저 이탈자를 막을 방법') ----------
    1) 여정 판: 7장 길을 우두머리 그림으로 보여 줌(깬 장 ✓, 지금 장, 아직 못 간 장은 실루엣). 장 우두머리를 쓰러뜨리면 저절로 열림.
-   2) 막힘 감지: 같은 섬에서 3번 쓰러지면 원인 하나 + 바로 할 일 하나(스탯·스킬 점수, 약한 장비, 차 없음, 아니면 10분 쉽게).
+   2) 막힘 감지: 같은 섬에서 3번 쓰러지면 원인 하나 + 바로 할 일 하나(스탯·기술 점수, 약한 장비, 차 없음, 아니면 10분 쉽게).
    3) 이어서 하기: 게임을 다시 켜면 '이어서: 할 일' 한 줄.
    글씨는 적게, 그림·단추 위주. 휴대폰·PC, 한국어·영어 같은 규칙. */
 const JR_B = { 1: 'heron', 2: 'creaker', 3: 'rustship', 4: 'oldtree', 5: 'whale', 6: 'gatekeeper', 7: 'windlord' };
 const JR_LV = { 1: '1~15', 2: '15~25', 3: '25~34', 4: '34~44', 5: '43~52', 6: '51~59', 7: '58~66' };
-const JR_UN = [[6, '◆', '궁극기'], [10, '◆', '스킬 두 번째 갈래'], [20, '★', '다른 직업 갈래 빌리기']];
+const JR_UN = [[6, '◆', '궁극기'], [10, '◆', '기술 두 번째 갈래'], [20, '★', '다른 직업 갈래 빌리기']];
 let JR = { t: 0, back: 0 };
 const jrDone = (P, c) => !!P.flags[JR_B[c]];
 function jrNow() { const P = G.P; let c = 1; while (c < 7 && jrDone(P, c)) c++; return c; }
@@ -3984,7 +3984,7 @@ function jrDie() { const P = G.P, Wd = G.Wd, k = Wd.isl[Wd.id(Math.floor(P.x), M
 function stuckHtml(X) { const P = G.P, D = P.flags.jd || {}, eq = Object.values(P.eq).filter(it => it && !it.g), il = eq.length ? eq.reduce((a, it) => a + (it.ilv || 0), 0) / eq.length : 0;
   let why, act;
   if (P.pts > 0) { why = `안 쓴 스탯 점수 ${P.pts}점`; act = '<button class="sk-b p" data-a="char">캐릭터 열기</button>'; }
-  else if (P.skp > 0) { why = `안 쓴 스킬 점수 ${P.skp}점`; act = '<button class="sk-b p" data-a="skill">기술 열기</button>'; }
+  else if (P.skp > 0) { why = `안 쓴 기술 점수 ${P.skp}점`; act = '<button class="sk-b p" data-a="skill">기술 열기</button>'; }
   else if (il && il < (D.lv || P.lv) - 4) { why = `장비가 약해요 (장비 ${Math.round(il)} · 이 섬 ${D.lv})`; act = '<button class="sk-b p" data-a="inv">가방 열기</button>'; }
   else if (!count('pot')) { why = '차가 없어요'; act = ''; }
   else { why = `이 섬은 ${D.lv}레벨 · 나는 ${P.lv}레벨`; act = ''; }
@@ -4421,8 +4421,8 @@ function drawBossCard(cw, ch) { const C = G.ci, t = C.t, m = C.m, inn = clamp(t 
   x.globalAlpha = clamp((t - .6) / .3, 0, 1) * A * .9; if (!SHOT) ink(TOUCH.on ? '톡 눌러 넘기기' : '클릭·아무 키로 넘기기', yy + 2, `700 ${Math.round(B.fL * .74)}px system-ui`, '#d8cce8', 3);
   x.restore(); x.textBaseline = 'alphabetic'; x.textAlign = 'center'; }
 
-/* ---------- 셋째 스킬 15개 (12/7 채점 '갈래마다 스킬 2개뿐 → 빌드 5.5점') ----------
-   직업마다 갈래 셋 × 셋째 스킬 하나. 모두 18레벨부터(1-data.js req). 새 모양(던져 꽂기·타고 가기·벽·기둥·구슬·순간이동·사슬·갈고리·튕김판·미끼…)이고
+/* ---------- 셋째 기술 15개 (12/7 채점 '갈래마다 기술 2개뿐 → 빌드 5.5점') ----------
+   직업마다 갈래 셋 × 셋째 기술 하나. 모두 18레벨부터(1-data.js req). 새 모양(던져 꽂기·타고 가기·벽·기둥·구슬·순간이동·사슬·갈고리·튕김판·미끼…)이고
    섬 밖 날리기·바람 엮기와 이어진다. 바람술사·검객·덫사냥꾼이 없던 '띄우기'를 얻는다.
    띄우기(liftMob): 1.2초 동안 공중에 떠 꼼짝 못 하고, 뜬 적은 약한 밀기로도 섬 밖으로 날아간다(tossKb).
    지속 장치는 G.areas(k: s3…)에 두고 clsArea 앞에서 sk3Area가 처리, 바닥 그림은 sk3Ground. */
@@ -4435,7 +4435,7 @@ function liftZ(m) { if (!(m.liftT > G.t) || m.dead) return 0; const k = 1 - (m.l
 const s3n = (ux, uy) => { const l = hyp(ux, uy) || 1; return [ux / l, uy / l]; };
 /* 섬 끝까지 가장 가까운 쪽(없으면 null) */
 function edgeDir(m) { let best = null, bd = 99; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, ux = Math.cos(a), uy = Math.sin(a), s = tossEdge(m, ux, uy); if (s && s < bd) { bd = s; best = [ux, uy]; } } return best; }
-/* 스킬 피해 한 번(엮기·끝판 칸이 걸리게 sk를 꼭 넘김) */
+/* 기술 피해 한 번(엮기·끝판 칸이 걸리게 sk를 꼭 넘김) */
 function s3hit(a, m, k, o) { const [d, c] = rollDmg(G.P, m, a.mult * (k || 1)); hitMob(m, d, c, Object.assign({ sk: a.sk }, o || {})); }
 const s3area = (o) => { G.areas.push(Object.assign({ t: 0, sk: SKNOW }, o)); return G.areas[G.areas.length - 1]; };
 /* 위치에서 앞으로 길이 L 안의 땅 끝(허공 전까지) */
@@ -4619,7 +4619,7 @@ function sk3Ground() { for (const a of G.areas) { if (a.t < 0 || !a.k || !a.k.st
   else if (a.k === 's3suck') { x.strokeStyle = 'rgba(184,160,255,.7)'; x.lineWidth = 2; for (let h = 0; h < 3; h++) { const k = 1 - ((a.t * 2 + h / 3) % 1); ELL(ax, ay, a.r * k); x.stroke(); } }
   else if (a.k === 's3stake') { x.strokeStyle = '#5a5a6a'; x.lineWidth = 4; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax, ay - 26); x.stroke(); x.fillStyle = '#c8c8d8'; x.beginPath(); x.arc(ax, ay - 27, 4, 0, TAU); x.fill(); x.strokeStyle = 'rgba(232,208,255,.45)'; x.lineWidth = 1.2; x.setLineDash([3, 5]); ELL(ax, ay, a.r); x.stroke(); x.setLineDash([]); }
   x.restore(); } }
-/* 스킬 그림(그림 칸이 없어 선으로 그림 — 5-draw drawSkillIcon이 부름) */
+/* 기술 그림(그림 칸이 없어 선으로 그림 — 5-draw drawSkillIcon이 부름) */
 function s3Icon(g, id, cx, cy, r, L) { const C = (a, b, rr, f) => { g.beginPath(); g.arc(a, b, rr, 0, TAU); f ? g.fill() : g.stroke(); }, A = (x1, y1, x2, y2) => { L(x1, y1, x2, y2); const an = Math.atan2(y2 - y1, x2 - x1); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - Math.cos(an - .5) * r * .4, y2 - Math.sin(an - .5) * r * .4); g.lineTo(x2 - Math.cos(an + .5) * r * .4, y2 - Math.sin(an + .5) * r * .4); g.closePath(); g.fill(); };
   switch (id) {
     case 'thspear': A(cx - r, cy + r, cx + r * .7, cy - r * .7); g.beginPath(); g.moveTo(cx + r * .9, cy - r * 1.3); g.lineTo(cx + r * .3, cy - r * .3); g.lineTo(cx + r * .8, cy - r * .3); g.lineTo(cx + r * .2, cy + r * .6); g.stroke(); break;
@@ -4638,7 +4638,7 @@ function s3Icon(g, id, cx, cy, r, L) { const C = (a, b, rr, f) => { g.beginPath(
     case 'eleap': g.globalAlpha = .5; C(cx - r * .8, cy + r * .2, r * .35, 1); g.globalAlpha = 1; C(cx + r * .8, cy - r * .2, r * .35, 1); g.setLineDash([r * .25, r * .2]); A(cx - r * .4, cy + r * .1, cx + r * .4, cy - r * .1); g.setLineDash([]); break;
     case 'stake': L(cx, cy - r * 1.1, cx, cy + r * .9); g.lineWidth *= .6; for (let i = 1; i < 3; i++) { g.beginPath(); g.ellipse(cx, cy + r * .9, r * .5 * i, r * .22 * i, 0, 0, TAU); g.stroke(); } break;
   } }
-/* 휴대폰(낮은 화면) 스킬 창. r22 '이름이 한 글자씩 줄바꿈·궁극 줄이 잘림' → 갈래 칸 안을 [아이콘+이름(한 줄, 길면 두 줄)·점수] 줄 아래에
+/* 휴대폰(낮은 화면) 기술 창. r22 '이름이 한 글자씩 줄바꿈·궁극 줄이 잘림' → 갈래 칸 안을 [아이콘+이름(한 줄, 길면 두 줄)·점수] 줄 아래에
    트리 칸 둘을 나란히 놓는 세로 쌓기로 바꿈. 이름 열이 갈래 칸 너비를 다 씀. 왼쪽(나무) 열을 넓히고 아이콘·칸 여백을 줄여 844×390에 한 화면 */
 const SK3CSS = '@media (min-width:641px){.sk-fit .sk-skw{grid-template-columns:1.9fr 1fr}}@media (max-height:560px){.sk-fit .sk-skw{grid-template-columns:2.7fr 1fr;gap:6px}.sk-skw .sk-sk{gap:4px}'
   + '.sk-skw .sk-br{display:flex;flex-direction:column;gap:1px;padding:2px 4px 3px}.sk-skw .sk-br>h4{margin:0;font-size:11.5px;line-height:1.3}'
@@ -4648,7 +4648,7 @@ const SK3CSS = '@media (min-width:641px){.sk-fit .sk-skw{grid-template-columns:1
   + '.sk-skw .sk-br>.sk-tr>.sk-tn,.sk-skw .sk-br>.sk-tn.cap{display:flex;gap:4px;align-items:baseline;justify-content:center;padding:1px 4px;border-width:1.5px}.sk-skw .sk-br>.sk-tr>.sk-tn b{min-width:0}'
   + '.sk-skw .sk-br>.sk-tn.cap{margin:1px 0 0}.sk-skw .sk-br>.sk-tn.cap b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.sk-skw .sk-br>.sk-tn.cap i{flex:none}'
   + '.sk-skw .sk-ult{margin-top:4px;padding:2px 8px;line-height:1.3}'
-  /* 두 번째 갈래를 고른 뒤: 머리말과 빌린 스킬 셋을 한 줄로(이름 옆에 점수) */
+  /* 두 번째 갈래를 고른 뒤: 머리말과 빌린 기술 셋을 한 줄로(이름 옆에 점수) */
   + '.sk-skw .sk-ult:has(>div){display:flex;align-items:center;gap:6px;padding:1px 6px}.sk-skw .sk-ult:has(>div)>b{white-space:nowrap}.sk-skw .sk-ult:has(>div)>small{display:none}.sk-skw .sk-ult>div{flex:1;min-width:0;margin-top:0!important}'
   + '.sk-skw .sk-ult .sk-s{padding:1px 3px;gap:4px;align-items:center}.sk-skw .sk-ult .sk-s canvas{width:20px;height:20px}.sk-skw .sk-ult .sk-s .f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.sk-skw .sk-ult .sk-s .f>br{display:none}.sk-skw .sk-ult .sk-s .f>b:first-child{margin-right:4px}}';
 
@@ -5323,7 +5323,7 @@ addEventListener('click', e => { const t = e.target && e.target.closest && e.tar
    1) 바닥 이름표 쌓기: 겹친 흔한·마법 물건 이름표는 한 판에 '이름 +N개'로(이름난 이상·▲ 더 좋은 장비는 따로)
    2) 가방 비교(휴대폰): '▼ 아래에 더 있어요'가 두 칸에 두 번 → 오른쪽 칸 하나만, 작은 알약으로 글씨를 덜 가림
    3) 한 벌 줄 글씨 대비 · 어두운 물건 그림 테두리·받침
-   4) 10레벨 ★ 갈래 그림: 갈래마다 '무엇을 하는지' 모양 그림(나·적·섬 끝·띄우기·끌기·번개) 칸 → 스킬 창 「▦ 갈래 그림」
+   4) 10레벨 ★ 갈래 그림: 갈래마다 '무엇을 하는지' 모양 그림(나·적·섬 끝·띄우기·끌기·번개) 칸 → 기술 창 「▦ 갈래 그림」
    5) 날리기 다음 순위('6위까지 12m')는 4za-tossb.js tdrHint ---------- */
 
 /* ---------- 1) 바닥 이름표 쌓기 (5-draw.js 이름표 줄에서 겹침 비키기 전에 부름) ---------- */
@@ -5409,11 +5409,11 @@ function f2Glyph(g, spec, S, ec, N) { N = N || 64; const k = S / N, ops = [...St
 function f2Canvas(spec, sz, ec, N) { const d = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = c.height = Math.round(sz * d); c.style.width = c.style.height = sz + 'px'; const g = c.getContext('2d'); g.scale(d, d); f2Glyph(g, spec, sz, ec, N); return c; }
 const F2LEG = [['M10,15', '나'], ['F10,14', '적'], ['A3,10,17,10', '움직임'], ['F10,18 U10,18', '하늘로 띄움'], ['S10,10', '기절'], ['Z3,15,17,5', '번개']];
 function f2gHtml(P) { const L = SKILLS[P.cls].filter(s => F2G[s.id] && FORK2U[s.id]);
-  let h = `<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← 스킬 목록</button><b>★ 10레벨 갈래 그림</b><span class="lg">${F2LEG.map(([sp, n], i) => `<span><i data-f2l="${i}"></i>${n}</span>`).join('')}<span><i class="eg"></i>섬 끝</span></span></div><div class="gr">`;
+  let h = `<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← 기술 목록</button><b>★ 10레벨 갈래 그림</b><span class="lg">${F2LEG.map(([sp, n], i) => `<span><i data-f2l="${i}"></i>${n}</span>`).join('')}<span><i class="eg"></i>섬 끝</span></span></div><div class="gr">`;
   for (const s of L) { const lv = P.sk[s.id] || 0, f = P.fork2[s.id], st = f === 3 ? 'on' : f != null ? 'off' : lv >= 10 ? 'can' : 'lk', e = f2El(P, s);
-    const tx = st === 'on' ? '★ 골랐어요' : st === 'off' ? '다른 갈래를 골랐어요' : st === 'can' ? '지금 고를 수 있어요' : `스킬 ${lv}/10레벨`;
+    const tx = st === 'on' ? '★ 골랐어요' : st === 'off' ? '다른 갈래를 골랐어요' : st === 'can' ? '지금 고를 수 있어요' : `기술 ${lv}/10레벨`;
     h += `<div class="t ${st}" data-sk="${s.id}" style="--ec:${ELEM[e][1]}" title="${esc(FORK2U[s.id][1])}"><i data-f2g="${s.id}"></i><b>${FORK2U[s.id][0]}</b><small>${s.name} · <span style="color:${ELEM[e][1]}">${ELEM[e][0]}</span></small><em>${tx}</em></div>`; }
-  h += `<div class="t lg"><b>그림 읽는 법</b><small>스킬마다 하나뿐인 넷째 갈래(스킬 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>`; return h; }
+  h += `<div class="t lg"><b>그림 읽는 법</b><small>기술마다 하나뿐인 넷째 갈래(기술 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>`; return h; }
 function f2gFill(root) { const P = G.P, big = !TOUCH.on && innerHeight > 560;
   root.querySelectorAll('[data-f2g]').forEach(el => { const s = skFind(P, el.dataset.f2g); if (!s) return; el.replaceWith(f2Canvas(F2G[s.id], big ? 96 : 58, ELEM[f2El(P, s)][1])); });
   root.querySelectorAll('[data-f2l]').forEach(el => { const L = F2LEG[+el.dataset.f2l]; el.replaceWith(f2Canvas(L[0], big ? 20 : 17, '#9fe4ff', 20)); }); }
@@ -5422,7 +5422,7 @@ let F2LAST = null; /* 바로 앞 화면이 갈래 그림이었으면 ★ 갈래 
 function f2gPost() { const P = G.P, two = panel.querySelector('.sk-fit>.sk-two'), from = F2LAST === 'F2G'; F2LAST = SEL; if (!two) return;
   if (SEL === 'F2G') { two.classList.add('f2gv'); two.innerHTML = uiFix(`<div>${f2gHtml(P)}</div>`); f2gFill(two); return; }
   const bd = panel.querySelector('[data-a="board"]'); if (bd && bd.parentNode && !panel.querySelector('[data-sk="F2G"]')) bd.parentNode.insertAdjacentHTML('beforeend', `<button class="sk-b f2gb" data-sk="F2G">▦ 갈래 그림</button>`);
-  /* 고른 스킬의 ★ 갈래 단추 앞에도 같은 그림 */
+  /* 고른 기술의 ★ 갈래 단추 앞에도 같은 그림 */
   const s = SEL && skFind(P, SEL), b = panel.querySelector('button[data-a="fork2"][data-i="3"]'); if (s && b && F2G[s.id]) { const c = f2Canvas(F2G[s.id], 48, ELEM[f2El(P, s)][1]); c.className = 'f2gi'; b.innerHTML = `<span>${b.innerHTML}</span>`; b.prepend(c); b.classList.add('f2gk'); const col = b.closest('.sk-two>div'); if (from && col) col.scrollTop += b.getBoundingClientRect().bottom - col.getBoundingClientRect().bottom + 8; } }
 
 /* ---------- 2·3·4) 모양 ---------- */
@@ -5617,8 +5617,8 @@ const BIGCSS = 'body:has(.sk-pn:not([hidden])) .sk-fbchip{display:none}@media (m
 { const f = render; render = function () { if (!document.getElementById('sk-big-css')) { const st = document.createElement('style'); st.id = 'sk-big-css'; st.textContent = BIGCSS; document.head.appendChild(st); } return f.apply(this, arguments); }; }
 
 /* ---------- 빌드 미리보기 (12/7 sky-store · 빌드 7.5)
-   스킬 창에서 점수를 쓰기 전에 바뀌는 수치를 보여 준다.
-   1) 「배우기 +1」 아래 한 줄: 다음 레벨 피해·다시 쓰기·바람(같은 갈래 다른 스킬 +3.5%도)
+   기술 창에서 점수를 쓰기 전에 바뀌는 수치를 보여 준다.
+   1) 「배우기 +1」 아래 한 줄: 다음 레벨 피해·다시 쓰기·바람(같은 갈래 다른 기술 +3.5%도)
    2) 10레벨 두 번째 갈래: PC는 단추에 마우스를 올리면, 휴대폰은 한 번 누르면 미리보기 + 한 번 더 눌러야 고름
       (갈래는 다시 나누기로만 바뀌니 잘못 누름 막기). 넷째(★) 갈래는 갈래 그림(4zr-ui.js F2G)을 같이 그림.
    수치는 castSkill0(4-play.js)과 같은 식을 복사본(P를 얕게 복사)에 넣어 잰다. 실제 P는 건드리지 않음. ---------- */
@@ -5626,7 +5626,7 @@ const PV = { id: null, f: null, on: 0 };
 /* 바람 갈래 셋의 모양 그림(갈래 그림과 같은 기호): 세찬(번개 튐) · 가벼운(빨리 다시) · 날리는(섬 밖) */
 const PVG = ['M8,44 Y12,44,30,42 F32,42 Z32,42,52,26 F52,26', 'M32,44 R32,44,15 A18,32,44,30,-10 A46,54,20,56,-10', 'E M10,44 F28,40 A32,38,60,24,-6'];
 const PVGB = ['M32,44 R32,44,13 R32,44,20', PVG[1], 'M32,42 R32,44,13 F10,36 F54,36 A14,34,2,28 A50,34,62,28'];
-/* 한 스킬의 평균 한 방 피해·다시 쓰기·바람 (over: { sk:{id:lv}, fork2:{id:i} }) */
+/* 한 기술의 평균 한 방 피해·다시 쓰기·바람 (over: { sk:{id:lv}, fork2:{id:i} }) */
 function pvStat(P, s0, over) {
   const Q = Object.assign({}, P, { sk: Object.assign({}, P.sk, over && over.sk), fork2: Object.assign({}, P.fork2 || {}, over && over.fork2) });
   const id = s0.id, s = synS(Q, s0), lv = skLv(Q, s); if (!lv) return null; const f2 = f2Of(Q, id);
@@ -5645,7 +5645,7 @@ function pvLines(a, b) { const L = [];
 /* 1) 배우기 미리보기 */
 function pvLearnHtml(P, s) { const lv = P.sk[s.id] || 0; if (lv >= SK_MAX) return '';
   const a = lv ? pvStat(P, s) : null, b = pvStat(P, s, { sk: { [s.id]: lv + 1 } }); if (!b) return '';
-  const L = pvLines(a, b); if (skList(P).some(o => o.br === s.br && o.id !== s.id && P.sk[o.id])) L.push('<span class="pvs">같은 갈래 다른 스킬 +3.5%</span>');
+  const L = pvLines(a, b); if (skList(P).some(o => o.br === s.br && o.id !== s.id && P.sk[o.id])) L.push('<span class="pvs">같은 갈래 다른 기술 +3.5%</span>');
   const hd = lv ? `배우면 ${lv}→${lv + 1}레벨` : '배우면 1레벨';
   return `<div class="sk-pv" data-pv="learn"><em>${hd}</em>${L.join('')}${pvStepHtml(P, s, lv, a)}</div>`; }
 /* r21 '다음 5레벨 마디에서 무엇이 바뀌나': 다음 5의 배수 레벨(5·10·15·20)까지 올렸을 때 피해 + 그 레벨에 열리는 갈래 */
@@ -5699,7 +5699,7 @@ const PVCSS = '.sk-pv{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 1
 { const f = css; css = function () { const r = f.apply(this, arguments); const st = document.createElement('style'); st.textContent = PVCSS; document.head.appendChild(st); return r; }; }
 
 /* ---------- 스토어 사진 모드 (12/7 sky-store · 스팀 체크리스트 6 스크린샷)
-   디버그(#skydebug)에서만 __sky.shotMode(1)로 켠다. 보통 HUD(생명·바람·스킬 칸·작은 지도·할 일)는 그대로 두고
+   디버그(#skydebug)에서만 __sky.shotMode(1)로 켠다. 보통 HUD(생명·바람·기술 칸·작은 지도·할 일)는 그대로 두고
    사진에 남으면 안 되는 것만 안 그린다: 처음 안내 줄(1/4 …), 친구 도전 알약, 날리기 다음 순위 줄('6위까지 12m'),
    의견 보내기 권유·순위 참가 권유 알약(.sk-fbchip), 떠 있는 알림 말풍선. 저장 값은 바꾸지 않는다(끄면 그대로 돌아옴). ---------- */
 let SHOT = 0;
@@ -5943,8 +5943,8 @@ function zuFrame() { if (ZU.fn === G.drawN) return; ZU.fn = G.drawN; const P = G
 { const f = drawParts; drawParts = function () { if (!ZU.many || ZU.ga !== 1 || ZU.fn !== G.drawN) return f.apply(this, arguments);
     ZU.am = .6; x.globalAlpha = 1; try { return f.apply(this, arguments); } finally { ZU.am = 1; x.globalAlpha = 1; } }; }
 
-/* r22 '휴대폰+PC 화면' 스팀 점검: PC 스킬·가방 창 글씨가 11px로 작고, 가방 오른쪽이 비어 있음.
-   (1) PC(높이 561 이상)에서 스킬·가방 창을 조금 넓히고 본문 글씨를 13px 이상으로. 한 화면(.sk-fit)은 그대로.
+/* r22 '휴대폰+PC 화면' 스팀 점검: PC 기술·가방 창 글씨가 11px로 작고, 가방 오른쪽이 비어 있음.
+   (1) PC(높이 561 이상)에서 기술·가방 창을 조금 넓히고 본문 글씨를 13px 이상으로. 한 화면(.sk-fit)은 그대로.
    (2) 큰 화면(1600×900 이상)에서는 한 화면 창을 통째로 확대(1280×720 판을 그대로 키운 꼴이라 넘치지 않음).
    (3) 가방에서 아무것도 안 골랐을 때 오른쪽에 '가방 속 더 좋은 장비'(gearUp·gearGain)와 '지금 능력'(eqvSheet) 요약. */
 const ZU_CSS = '@media (min-height:561px) and (min-width:641px){.sk-pn .sk-fit .sk-skw{grid-template-columns:1.5fr 1fr}}@media (min-height:561px){.sk-pn .sk-bx.sk-fit.zuW{max-width:min(1000px,100%)}.sk-pn .sk-bx.sk-fit.zuW>h3{font-size:19px}.sk-pn .sk-bx.sk-fit.zuW>h3 small{font-size:13.5px!important}.sk-pn .sk-bx.sk-fit.zuW h4{font-size:14px}'
@@ -6285,11 +6285,11 @@ function tvFlush() { const R = []; for (const e of TVQ) { const a = e[2]; if (!a
 { for (const k of ['tossTag', 'tossNumBig']) { const f = k === 'tossTag' ? tossTag : tossNumBig, g = function () { const a = arguments, t = this; if (TVQ.length < 64) TVQ.push([x.getTransform(), () => f.apply(t, a), k === 'tossTag' ? a : null]); };
     if (k === 'tossTag') tossTag = g; else tossNumBig = g; } }
 
-/* ---------- r25b PC 가방·스킬 창 (스팀 r24 '가방·스킬 창이 휴대폰 옮긴 꼴') ----------
+/* ---------- r25b PC 가방·기술 창 (스팀 r24 '가방·기술 창이 휴대폰 옮긴 꼴') ----------
    마우스 PC(터치 아님, 너비 1000·높이 561 이상)에서만:
    (1) 가방 칸을 든 물건 수에 맞춰(한 줄 더 · 최소 두 줄) 빈 칸 벽을 없애고, 빈 자리에 '지금 능력'을 왼쪽 아래로 옮김
    (2) 칸에 마우스를 올리면 물건 카드 + 지금 낀 것과 나란히 비교(▲ 줄 포함)가 커서 옆에 뜸
-   (3) 스킬 창: 스킬·트리 칸·궁극에 마우스를 올리면 그 설명 카드가 뜸
+   (3) 기술 창: 기술·트리 칸·궁극에 마우스를 올리면 그 설명 카드가 뜸
    휴대폰 창(.sk-fit 한 화면)은 그대로. 떠 있는 카드는 창 안(.sk-pn)에 붙여 다시 그릴 때 함께 지워짐. */
 const pcpOn = () => !isTouch() && innerWidth >= 1000 && innerHeight >= 561;
 const PCP_CSS = '.sk-pn .pctip{position:fixed;z-index:20;pointer-events:none;transform-origin:0 0;background:#2a2018;border:2px solid #c8a060;border-radius:10px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:6px;max-width:640px;color:#f3ead2}'
@@ -6331,7 +6331,7 @@ function pcpMove(e) { if (!pcpOn() || !G || !G.P || !(PANEL === 'inv' || PANEL =
   const w = T.offsetWidth * z, hh = T.offsetHeight * z, W = innerWidth, H = innerHeight;
   const RC = PANEL === 'inv' && panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)'); const GR = PANEL === 'inv' && panel.querySelector('.sk-fit .sk-grid'); let lx = Math.max(r.right + 12, RC ? RC.getBoundingClientRect().left - 20 : 0, GR ? GR.getBoundingClientRect().right + 14 : 0); /* r28 스토어 06: 가방 칸 맨 오른쪽 열 테두리까지 덮지 않게 */ /* 가방: 오른쪽 칸 위에 띄워 가방 칸을 덜 가림 */ if (lx + w > W - 8) lx = r.left - 12 - w; if (lx < 8) lx = Math.max(8, Math.min(W - w - 8, e.clientX + 16));
   let ty = r.top; if (ty + hh > H - 8) ty = Math.max(8, H - 8 - hh); T.style.left = Math.round(lx) + 'px'; T.style.top = Math.round(ty) + 'px'; }
-/* r29 스토어 06 '툴팁이 가방 창 밖으로 넘치고 「숲지기 2/4」 한 벌 줄을 덮음': 창(.sk-bx) 안에서, 마우스 올린 칸·한 벌 줄(.sk-kit)·스킬 창 오른쪽 상자(바람 엮기·정령)를 안 덮는 빈 자리를
+/* r29 스토어 06 '툴팁이 가방 창 밖으로 넘치고 「숲지기 2/4」 한 벌 줄을 덮음': 창(.sk-bx) 안에서, 마우스 올린 칸·한 벌 줄(.sk-kit)·기술 창 오른쪽 상자(바람 엮기·정령)를 안 덮는 빈 자리를
    칸 옆부터 찾아 놓는다. 자리가 없으면 카드를 조금씩(최대 0.66배) 줄여 다시 찾고, 그래도 없으면 옛 방식. */
 function pcpPlace(T, r, z) { const bx = panel.querySelector('.sk-bx'); if (!bx) return false; const br = bx.getBoundingClientRect();
   const BL = Math.max(8, br.left + 10), BT = Math.max(8, br.top + 10), BR = Math.min(innerWidth - 8, br.right - 10), BB = Math.min(innerHeight - 8, br.bottom - 10);
@@ -6413,7 +6413,7 @@ if (DEBUG) window.__r25 = { R25, R25T, put: (X, Y, W, H, md) => r25Place(X, Y, W
    수치(옵션 = [최소, 최대], 고정값 굴림 · 아이템 레벨 보정 없음):
    qchain 날린 적에 부딪친 적도 날아감, 부딪는 범위 +40~80%(기본 0.95칸) · qgust 날린 자리에 2.5초 소용돌이, 4~7칸 안 전리품·금화를 나에게 끌어옴
    qair 떠 있거나 섬 끝으로 밀려 가는 적에게 치명타 +12~25% · qwind 날린 10m마다 바람 +1~3(한 번에 최대 바람의 25%)
-   qstk 연속 날리기 이어지는 시간 +2~4초(기본 4초) · qcd 날릴 때마다 모든 스킬 다시 쓰기 -0.4~0.8초 · qheal 날릴 때마다 생명력 2~4%
+   qstk 연속 날리기 이어지는 시간 +2~4초(기본 4초) · qcd 날릴 때마다 모든 기술 다시 쓰기 -0.4~0.8초 · qheal 날릴 때마다 생명력 2~4%
    (qwind·qcd·qheal은 20m 넘게 날린 것만: 연속 날리기와 같은 기준)
    전해진 셋: 벼랑 끝 깃발(망토: 100m 넘게 날리면 둘레 5칸 적이 1.2초 떠오름) · 구름 그물 허리띠(소용돌이가 둘레 적도 섬 끝 쪽으로 끌어당김)
    · 하늘 던지기 장갑(떠 있거나 밀려 가는 적에게는 치명타가 늘 터짐).
@@ -6425,7 +6425,7 @@ const TQ_AF = [
   { k: 'qair', d: '떠 있거나 밀려 가는 적에게 치명타 +{}%', s: '공중 치명타', ws: 'WJ', v: [12, 25] },
   { k: 'qwind', d: '날린 10m마다 바람 +{}', s: '날린 만큼 바람', ws: 'AJ', v: [1, 3] },
   { k: 'qstk', d: '연속 날리기가 이어지는 시간 +{}초', s: '긴 연속 날리기', ws: 'AJ', v: [2, 4] },
-  { k: 'qcd', d: '날릴 때마다 스킬 다시 쓰기 -{}초', s: '날리면 다시 쓰기', ws: 'WJ', v: [.4, .8] },
+  { k: 'qcd', d: '날릴 때마다 기술 다시 쓰기 -{}초', s: '날리면 다시 쓰기', ws: 'WJ', v: [.4, .8] },
   { k: 'qheal', d: '날릴 때마다 생명력 {}% 회복', s: '날리면 회복', ws: 'A', v: [2, 4] },
   { k: 'qlift', d: '100m 넘게 날리면 둘레 5칸 적이 1.2초 떠올라요', s: '날리면 띄우기', lg: 1, v: [1, 1] },
   { k: 'qdrag', d: '소용돌이가 둘레 적도 섬 끝 쪽으로 끌어당겨요', s: '적도 끌기', lg: 1, v: [1, 1] },
@@ -6748,7 +6748,7 @@ function r31Card(d) { if (d.r31c || !d.cardS) return false; d.r31c = 1; const U 
       적은 그림 사본(mobPaint)에 선을 한 번 구워 둠(그릴 때 drawImage 추가 없음). 소품은 칸마다 한 번 구운 사본.
    2) 세계 크기 표(R33W): 주인공 1.0 기준 — 마을 사람 0.95, 허수아비 1.1, 작은 적 0.58~0.75, 둥지지기 1.3~1.5, 보스 1.8~2.4, 장 소품 그림 1.15 넘지 않게.
       예전엔 주인공만 .86(PC 1.03)배라 마을 사람(.5)의 두 배, 집만큼 컸음.
-   3) 스킬 그림 한 벌: 단축칸·스킬 창 모두 skicons 그림(그림 칸이 없는 셋째 스킬도 같은 그림 바탕 + 같은 칠의 모양).
+   3) 기술 그림 한 벌: 단축칸·기술 창 모두 skicons 그림(그림 칸이 없는 셋째 기술도 같은 그림 바탕 + 같은 칠의 모양).
       작은 칸에서 읽히게 그림 둘레 풍경을 잘라 내 주인공(무기·몸)만 크게, 속성 색 테, 대비·선명하게 한 번 구워 둠.
    새 그림·크레딧 없음. 휴대폰·PC, 한국어·영어, 다섯 직업 같은 규칙. ---------- */
 const R33 = { off: 0 };
@@ -6800,7 +6800,7 @@ const R33P = new WeakMap();
     if (!cv) { const c0 = document.createElement('canvas'); c0.width = m[2] + p * 2; c0.height = m[3] + p * 2; c0.getContext('2d').drawImage(im, m[0], m[1], m[2], m[3], p, p, m[2], m[3]); cv = r33Line(c0, p); mp.set(key, cv); }
     const qx = p * W / m[2], qy = p * H / m[3]; return f.call(this, o, cv, [0, 0, cv.width, cv.height], X - qx, Y - qy, W + qx * 2, H + qy * 2, fade); }; }
 
-/* ---- 3) 스킬 그림 한 벌 ---- */
+/* ---- 3) 기술 그림 한 벌 ---- */
 /* 그림 칸(128px) 안에서 잘라 쓸 곳 [x, y, 크기] — 칸 테(약 10px)와 둘레 풍경을 빼고 주인공(무기·몸)에 맞춤 */
 const R33CROP = {
   warden: [[8, 14, 100], [10, 14, 100], [22, 14, 92], [22, 12, 92], [16, 8, 100], [18, 10, 96], [18, 8, 96]],
@@ -6819,7 +6819,7 @@ function r33Icon(s, cls) { const r0 = SKI_ROW.indexOf(cls), L = SKILLS[cls] || [
   const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), E = R33EC[e] || R33EC.phys, B = 9, IN = S - B * 2;
   g.save(); g.beginPath(); rrp(g, B, B, IN, IN, 14); g.clip();
   if (c0 >= 0) { const [cx, cy, cs] = (R33CROP[cls] || [])[c0] || [12, 12, 104]; g.filter = 'saturate(1.08) contrast(1.1)'; g.drawImage(IM.skicons, c0 * 128 + cx, r0 * 128 + cy, cs, cs, B, B, IN, IN); g.filter = 'none'; r33Sharp(g, S, S, .35); }
-  else { /* 그림 칸 없는 셋째 스킬: 같은 갈래 그림을 흐리게 깐 바탕 + 같은 칠(밝은 면·짙은 선·그림자)의 모양 */
+  else { /* 그림 칸 없는 셋째 기술: 같은 갈래 그림을 흐리게 깐 바탕 + 같은 칠(밝은 면·짙은 선·그림자)의 모양 */
     const sib = Math.max(0, L.slice(0, 6).findIndex(q => q.br === s.br)), [cx, cy, cs] = [16, 16, 96];
     g.filter = 'blur(5px) saturate(.85) brightness(.82)'; g.drawImage(IM.skicons, sib * 128 + cx, r0 * 128 + cy, cs, cs, B - 6, B - 6, IN + 12, IN + 12); g.filter = 'none';
     const vg = g.createRadialGradient(S / 2, S / 2, 10, S / 2, S / 2, S * .62); vg.addColorStop(0, 'rgba(255,250,230,.18)'); vg.addColorStop(1, 'rgba(20,12,6,.45)'); g.fillStyle = vg; g.fillRect(0, 0, S, S);
@@ -6972,7 +6972,7 @@ function gwFx(P) { const A = { whirl: {}, split: {}, echo: {}, tag: {} }, F = gw
   for (const T of GWT) { if (F.st[T + 2]) add(GWMID[T]); if (F.st[T + 5]) { const E = GWEND[T]; add({ k: E.k, s: GWES[P.cls][T], t: E.t }); } }
   const L = GWA[P.cls] || {}; for (const lv of GW_AWL) { const i = F.aw[lv]; if (i != null && P.lv >= lv && L[lv] && L[lv][i]) add(L[lv][i]); }
   return A; }
-/* 수치: 스킬트리 수치에 덧붙임(장비 비교 복사본에도 같이 붙음) */
+/* 수치: 기술트리 수치에 덧붙임(장비 비교 복사본에도 같이 붙음) */
 { const f = treeMods; treeMods = function (P, m) { f.apply(this, arguments); if (!P || !P.flags) return; const F = gwF(P), add = (k, v) => { m[k] = (m[k] || 0) + v; };
   for (const T of GWT) for (const i of [0, 1, 3, 4]) { const r = F.st[T + i] || 0; if (r) { const [k, v] = GWB[T].sm[i < 2 ? i : i - 1]; add(k, Math.round(v * r * 10) / 10); } }
   if (F.st.c) add('hp', gwCtr(F.st.c).hp); const tb = gwTmBonus(F.tm); if (tb) add('tdist', tb); }; }
@@ -7430,16 +7430,16 @@ function r37Tick(dt) { const P = G.P; if (!P) return; r37Keys(); r37Css();
        바람 깃털(P.flags.fth) 40개(한 번 찾은 것은 25개)로 바로 부르기(꿈의 장비 빼고, 내 레벨 +2 까지).
    깃털 얻는 곳: 하늘 등급 칸·업적·엔딩 뒤 장 우두머리(천둥 이상 2개)·바람탑 5층마다·어둠 굴 다 깨기(깊이 5+ 2개)·하루 의뢰 받기. */
 const R37PW = [
-  { k: 'plift', d: '스킬에 맞은 적이 {}% 확률로 1초 떠올라요', v: [10, 18] },
-  { k: 'pbind', d: '스킬에 맞은 적이 {}% 확률로 2초 묶여 느려져요', v: [12, 20] },
+  { k: 'plift', d: '기술에 맞은 적이 {}% 확률로 1초 떠올라요', v: [10, 18] },
+  { k: 'pbind', d: '기술에 맞은 적이 {}% 확률로 2초 묶여 느려져요', v: [12, 20] },
   { k: 'pmark', d: '정예·둥지지기·보스에게 피해 +{}%', v: [12, 20] },
   { k: 'pexec', d: '생명력이 4분의 1 아래인 적에게 피해 +{}%', v: [25, 40] },
   { k: 'pfar', d: '4칸보다 먼 적에게 피해 +{}%', v: [15, 25] },
   { k: 'pnear', d: '2칸 안의 적에게 피해 +{}%', v: [12, 20] },
   { k: 'pgust', d: '적을 쓰러뜨리면 {}% 확률로 둘레 적이 바깥으로 밀려나요', v: [30, 50] },
   { k: 'ptwind', d: '날려 보낼 때마다 {}% 확률로 바람 칼날 둘이 3초 동안 둘레를 돌아요', v: [40, 60] },
-  { k: 'pshield', d: '스킬을 쓰면 {}% 확률로 2초 동안 받는 피해 -30%', v: [15, 25] },
-  { k: 'pcalm', d: '맞으면 {}% 확률로 모든 스킬 다시 쓰기 -1초', v: [15, 25] },
+  { k: 'pshield', d: '기술을 쓰면 {}% 확률로 2초 동안 받는 피해 -30%', v: [15, 25] },
+  { k: 'pcalm', d: '맞으면 {}% 확률로 모든 기술 다시 쓰기 -1초', v: [15, 25] },
   { k: 'pwind', d: '적을 쓰러뜨리면 바람 +{}', v: [2, 4] },
   { k: 'plife', d: '적을 쓰러뜨리면 {}% 확률로 생명력 4% 회복', v: [10, 18] },
   { k: 'pback', d: '맞으면 {}% 확률로 때린 적을 밀어내요', v: [20, 35] }];
@@ -8581,7 +8581,7 @@ const U9CSS = [
   `@media (max-height:460px){${U9S} .sk-pn .rn.u9end .rn-stat{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;margin:4px 0!important}${U9S} .sk-pn .rn.u9end .rn-li div{padding:1px 0!important}${U9S} .sk-pn .rn.u9end .rn-row{margin-top:6px!important}}`,
   `@media (max-height:460px){${U9S} .sk-pn .rn{padding:10px 14px!important}${U9S} .sk-pn .rn h2{font-size:17px!important}${U9S} .sk-pn .rn .rn-card{padding:9px 10px!important}${U9S} .sk-pn .rn .rn-card.u9r,${U9S} .sk-pn .rn .rn-card.u9s{padding-left:56px!important;min-height:0}${U9S} .sk-pn .rn .u9ic img{width:36px;height:36px}${U9S} .sk-pn .rn .u9ic{left:9px;top:9px;width:38px;height:38px}${U9S} .sk-pn .rn .u9ic svg{width:24px;height:24px}`
     + `${U9S} .sk-pn .rn .rn-card b{font-size:15px!important}${U9S} .sk-pn .rn .rn-card p{font-size:12px!important}${U9S} .sk-pn .rn .u9cb{margin-top:4px;padding-top:4px;font-size:11px}${U9S} .sk-pn .rn .rn-big{font-size:34px!important}}`,
-  /* ---- 다른 파일 창들(사다리·숙련·스킬 칸 등)의 둥근 금빛 테 → 얇은 테 ---- */
+  /* ---- 다른 파일 창들(사다리·숙련·기술 칸 등)의 둥근 금빛 테 → 얇은 테 ---- */
   `${U9S} .sk-pn .r37nx,${U9S} .sk-pn .r37row{background:rgba(255,181,71,.08)!important;border:1px solid rgba(255,181,71,.5)!important;border-radius:6px!important}${U9S} .sk-pn .r37c{border-radius:6px!important;border-width:1px!important}${U9S} .sk-pn .r37c.clm{box-shadow:none!important}`,
   `${U9S} .sk-pn .r37rk{background:${U9A}!important;border:0!important;box-shadow:none!important;color:#231707!important}`,
 ].join('\n');
@@ -9389,13 +9389,13 @@ function dzForkPost() { const bs = [...panel.querySelectorAll('button[data-a="fo
   const nm = bs.map(b => { const q = b.querySelector('b'); return q ? q.textContent : ''; }), any = bs.some(b => b.classList.contains('p'));
   const wrap = document.createElement('div'); wrap.className = 'dzfk'; bs[0].before(wrap);
   bs.forEach((b, i) => { const q = b.querySelector('b'), d = b.textContent.slice((q ? q.textContent.length : 0)).replace(/^\s*:\s*/, ''), on = b.classList.contains('p'), lk = b.disabled && !any;
-    const st = on ? '고름' : any ? '고르지 않음' : lk ? '스킬 5레벨부터' : '이걸로 고르기';
+    const st = on ? '고름' : any ? '고르지 않음' : lk ? '기술 5레벨부터' : '이걸로 고르기';
     b.classList.add('dzfc'); if (on) b.classList.add('on'); if (any && !on) b.classList.add('off');
     b.innerHTML = `<i class="dzfi">${DZFKSVG(i)}</i><b>${dzEsc(nm[i])}</b><span>${dzEsc(d)}</span>${!any && !lk ? `<small>${dzEsc(`대신 「${nm[1 - i]}」는 못 써요`)}</small>` : ''}<em>${dzEsc(st)}</em>`;
     wrap.appendChild(b); if (!i) { const o = document.createElement('div'); o.className = 'dzorm'; o.innerHTML = `<span>${dzEsc('또는')}</span>`; wrap.appendChild(o); } }); }
 /* 두 번째 직업 갈래(20레벨): 직업 넷 × 갈래 셋 → 직업 얼굴 + 갈래 카드(기술 그림 셋) */
 { const f = dualCard; dualCard = function (P) { if (DZ.off || P.lv < DUAL_LV || P.dual) return f.apply(this, arguments);
-  let h = `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 스킬도 같은 스킬 점수로 배워요 · 스킬 다시 나누기로만 바꿀 수 있어요</small></div><div class="dzdu">`;
+  let h = `<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 기술도 같은 기술 점수로 배워요 · 기술 다시 나누기로만 바꿀 수 있어요</small></div><div class="dzdu">`;
   for (const c of CLS_K) { if (c === P.cls) continue; h += `<div class="dzdr"><div class="dzdc"><span data-dzpc="${c}"></span><b>${CLASSES[c].name}</b></div>`;
     for (let b = 0; b < 3; b++) { const L = SKILLS[c].filter(s => s.br === b); h += `<button class="sk-b dzdb" data-a="dual" data-c2="${c}" data-b="${b}"><b>${BRANCH[c][b]}</b><i>${L.map(s => `<span data-dzsi="${c}|${s.id}" title="${esc(s.name)}"></span>`).join('')}</i><small>${esc(L.map(s => s.name).join(' · '))}</small></button>`; }
     h += '</div>'; }
@@ -11051,7 +11051,7 @@ function hud() {
   minimap(cw - 10 - SAFE_R(), 10, s);
   // 퀘스트 알림
   questTracker(cw - 22 - SAFE_R(), 10 + 112 * s + 8, s); /* 12/9 r44 "하루 의뢰 1/3"이 화면 끝에서 잘림 */
-  // 아래: 스킬·물약·피하기·메뉴
+  // 아래: 기술·물약·피하기·메뉴
   const bsz = (touch ? 54 : 44) * s, gap = 6 * s;
   if (touch) {
     const A0 = bsz * 1.6, cx = cw - SAFE_R() - 16 - A0 / 2, cy = ch - 14 - A0 / 2, rho = A0 / 2 + bsz * 1.2;
@@ -11093,10 +11093,10 @@ function skillBtn(i, id, X, Y, sz, key) {
   if (key) { x.font = `700 ${sz * .24}px system-ui`; x.textAlign = 'left'; x.fillStyle = '#ffd166'; x.fillText(key, X + 4, Y + sz * .28); }
   BTN.push({ k: 's' + i, x: X, y: Y, w: sz, h: sz });
 }
-// 스킬 그림: 갈래 색 바탕 + 동작 그림(코드)
+// 기술 그림: 갈래 색 바탕 + 동작 그림(코드)
 const SKI_ROW = ['warden', 'windcaller', 'drifter', 'trapper', 'ringer'];
 function drawSkillIcon(g, s, X, Y, sz, cls) {
-  { if (s.dual) cls = s.dual; const r0 = SKI_ROW.indexOf(cls), c0 = s.id === 'ult' ? 6 : SKILLS[cls] ? SKILLS[cls].slice(0, 6).findIndex(q => q.id === s.id) : -1; /* 셋째 스킬은 그림 칸이 없어 아래 선 그림 */ // 그림 아이콘(힉스필드, 2026-12-06): 받기 전엔 아래 선 그림
+  { if (s.dual) cls = s.dual; const r0 = SKI_ROW.indexOf(cls), c0 = s.id === 'ult' ? 6 : SKILLS[cls] ? SKILLS[cls].slice(0, 6).findIndex(q => q.id === s.id) : -1; /* 셋째 기술은 그림 칸이 없어 아래 선 그림 */ // 그림 아이콘(힉스필드, 2026-12-06): 받기 전엔 아래 선 그림
     if (IM.skicons && r0 >= 0 && c0 >= 0) { g.save(); g.beginPath(); rrp(g, X + 2, Y + 2, sz - 4, sz - 4, sz * .18); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(IM.skicons, c0 * 128, r0 * 128, 128, 128, X + 2, Y + 2, sz - 4, sz - 4); g.restore(); return; } }
   const col = [['#3a6a8a', '#7aa0b8'], ['#8a6a3a', '#c8a26a'], ['#6a4a7a', '#a88ac0'], ['#8a4a1a', '#f0b04a']][s.br], gr = g.createLinearGradient(X, Y, X + sz, Y + sz); gr.addColorStop(0, col[1]); gr.addColorStop(1, col[0]);
   g.save(); g.beginPath(); rrp(g, X + 3, Y + 3, sz - 6, sz - 6, sz * .18); g.fillStyle = gr; g.fill(); g.clip(); const c = SKC[s.id] || '#fff', cx = X + sz / 2, cy = Y + sz / 2, r = sz * .3;
@@ -11235,7 +11235,7 @@ function drawClsHero(P, sx, sy, post) {
   if (post && P.buf.dome > 0) { const al = Math.min(1, P.buf.dome * 2) * .35; x.globalCompositeOperation = 'lighter'; drawBell(sx, sy + 6, 30, al); x.globalCompositeOperation = 'source-over'; }
   if (post && P.buf.haste > 0) { x.strokeStyle = 'rgba(255,220,200,.6)'; x.lineWidth = 1.5; for (let i = 0; i < 3; i++) { const yy = sy - 10 - i * 12 + (G.t * 60 % 12); x.beginPath(); x.moveTo(sx - 16, yy); x.lineTo(sx - 26, yy); x.stroke(); } }
 }
-// 새 직업 스킬 그림(코드로 그림)
+// 새 직업 기술 그림(코드로 그림)
 function clsIcon(g, s, cx, cy, r, c, L, col, cls) {
   const tri = (x1, y1, x2, y2, x3, y3) => { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.closePath(); g.fill(); };
   const blade = (x1, y1, x2, y2) => { L(x1, y1, x2, y2); const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy); tri(x2, y2, x2 - dx / l * r * .4 - dy / l * r * .14, y2 - dy / l * r * .4 + dx / l * r * .14, x2 - dx / l * r * .4 + dy / l * r * .14, y2 - dy / l * r * .4 - dx / l * r * .14); };
@@ -11630,7 +11630,7 @@ function hudStat(cw, ch, s, touch) { const P = G.P, hpL = Math.ceil(P.hp) + ' / 
     if (P.rested > 1) { x.fillStyle = 'rgba(159,228,255,.6)'; x.fillRect(X + w * xf, Y + 4 * s, Math.min(w * (1 - xf), w * P.rested / xpNeed(P.lv)), 5 * s); }
     let y2 = al === 'left' ? Y + 20 * s : Y - 14 * s; const st = al === 'left' ? 13 * s : -13 * s; x.font = `700 ${9.5 * s}px system-ui`; x.textAlign = 'left';
     if (P.rested > 1) { x.fillStyle = '#9fe4ff'; x.strokeText('순풍 ×2', X, y2); x.fillText('순풍 ×2', X, y2); }
-    if (P.pts || P.skp) { /* r25a '돈 위에 뜬 Stat 10 Skill 2가 뭔지 모름': 무엇인지 말하는 알약으로 */ const t2 = P.pts && P.skp ? `✦ 안 쓴 점수 · 스탯 ${P.pts} · 스킬 ${P.skp}` : P.pts ? `✦ 안 쓴 스탯 점수 ${P.pts}` : `✦ 안 쓴 스킬 점수 ${P.skp}`; x.font = `800 ${9.5 * s}px system-ui`; const tw = x.measureText(t2).width + 14 * s, bx = Math.max(4, al === 'left' ? X : X + w - tw), by = y2 - 11 * s; x.fillStyle = 'rgba(30,22,10,.86)'; rr(bx, by, tw, 15 * s, 7.5 * s); x.fill(); x.strokeStyle = '#ffd166'; x.lineWidth = 1.2; x.stroke(); x.textAlign = 'center'; x.fillStyle = '#ffd166'; x.fillText(t2, bx + tw / 2, by + 11 * s); r25Hud(bx, by, tw, 15 * s); x.font = `700 ${9.5 * s}px system-ui`; }
+    if (P.pts || P.skp) { /* r25a '돈 위에 뜬 Stat 10 Skill 2가 뭔지 모름': 무엇인지 말하는 알약으로 */ const t2 = P.pts && P.skp ? `✦ 안 쓴 점수 · 스탯 ${P.pts} · 기술 ${P.skp}` : P.pts ? `✦ 안 쓴 스탯 점수 ${P.pts}` : `✦ 안 쓴 기술 점수 ${P.skp}`; x.font = `800 ${9.5 * s}px system-ui`; const tw = x.measureText(t2).width + 14 * s, bx = Math.max(4, al === 'left' ? X : X + w - tw), by = y2 - 11 * s; x.fillStyle = 'rgba(30,22,10,.86)'; rr(bx, by, tw, 15 * s, 7.5 * s); x.fill(); x.strokeStyle = '#ffd166'; x.lineWidth = 1.2; x.stroke(); x.textAlign = 'center'; x.fillStyle = '#ffd166'; x.fillText(t2, bx + tw / 2, by + 11 * s); r25Hud(bx, by, tw, 15 * s); x.font = `700 ${9.5 * s}px system-ui`; }
     { const bw2 = bagWeight(P), cp = bagCap(P); if (bw2 > cp) { y2 += st; x.font = `800 ${10 * s}px system-ui`; x.textAlign = al; const t3 = '가방이 무거워요 · 걸음 느림 (무게 ' + bw2 + '/' + cp + ')'; x.strokeText(t3, al === 'left' ? X : X + w / 2, y2); x.fillStyle = '#ff8a6a'; x.fillText(t3, al === 'left' ? X : X + w / 2, y2); } } };
   if (touch) { const R = 35 * s, X = 10 + SAFE_L(), cy = 10 + R * .75; isleVessel(X + R, cy, R, P.hp / P.mhp, s * .9, hpL); windVessel(X + R * 3.35, cy, R * .92, P.wind / P.mwind, s * .9, wdL);
     info(X, cy + R + 14 * s, R * 4.4, 'left'); return X + R * 4.6 + 10; }
@@ -11720,7 +11720,7 @@ const SKSFX = {
   resound: () => { chime([523, 784, 1046, 1318], .08, 0, .07); boom(.15, .1); },
   clang: () => { t2(1500, .5, 'square', .06, 1400, 0, .5); t2(2250, .4, 'triangle', .07, null, 0, .5); n2(.1, .25, 3000, 2000, 3); },
   dome: () => { t2(262, 1.2, 'sine', .12, 264, 0, .6); t2(392, 1.2, 'sine', .08, null, .05, .6); t2(523, 1.2, 'sine', .06, null, .1, .6); },
-  /* 셋째 스킬 15개 */
+  /* 셋째 기술 15개 */
   thspear: () => { swish(.3, 600, 3000); n2(.1, .3, 3800, 1400, 2, .9); boom(.2, .95); },
   shsurf: () => { n2(.5, .26, 300, 1200, .7, 0, .2); t2(1200, .2, 'triangle', .05, 800, .05, .4); },
   rampart: () => { n2(.8, .26, 250, 1400, .6, 0, .4); t2(180, .4, 'sawtooth', .07, 140, 0, .4); },
@@ -11816,7 +11816,7 @@ function css() {
     + '.sk-cxg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:5px}.sk-cx{position:relative;background:#fffaf0;border:2px solid #d8c8a8;border-radius:10px;padding:4px 6px;font-size:11.5px;line-height:1.25}.sk-cx b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sk-cx i{font-style:normal;color:#8a7458;font-size:10.5px}.sk-cx s{position:absolute;right:4px;top:2px;text-decoration:none;color:#d8a020;font-size:11px}.sk-cx.no{opacity:.45}.sk-cx.me{border-color:#3a7fa8}.sk-tr{align-self:stretch;width:100%;box-sizing:border-box;padding:0 2px;display:flex;gap:4px;justify-content:center;margin:3px 0}.sk-tn{position:relative;flex:1;min-width:0;background:#fffaf0;border:2px solid #d8c8a8;border-radius:10px;padding:3px 4px;font-size:11px;line-height:1.2;text-align:center;cursor:pointer}.sk-tn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}.sk-tn i{font-style:normal;color:#8a7458;font-size:10.5px}.sk-tn.on{border-color:#3a7fa8;box-shadow:0 0 0 2px #7fd1ff}.sk-tn.lk{opacity:.5}.sk-tn.mx{background:#fff1c4;border-color:#d8a83a}.sk-tn.cap b{white-space:normal}.sk-tn.cap{margin:5px 2px 2px;background:#fff3da;border-color:#e0b060}.sk-tn.cap.mx{background:linear-gradient(#ffe9a8,#ffd166);border-color:#b0802a}.sk-c .lk{position:absolute;left:1px;top:-1px;font-size:10px;text-decoration:none;z-index:1}.sk-c .ua{position:absolute;right:1px;bottom:0;font-size:12px;font-weight:900;color:#1f9a36;text-decoration:none;z-index:1;text-shadow:0 0 3px #fff,0 0 3px #fff}.sk-c.nw>canvas{opacity:.38;filter:grayscale(.7)}.sk-c .nd{position:absolute;right:3px;top:3px;width:8px;height:8px;border-radius:50%;background:#ff5a4a;box-shadow:0 0 0 1.5px #fff;z-index:1}.sk-c.sv{border-color:#d0402a;box-shadow:0 0 0 2px #d0402a}.sk-c.sv::after{content:"✓";position:absolute;right:2px;top:-1px;font-size:13px;font-weight:900;color:#fff;background:#d0402a;border-radius:0 7px 0 7px;padding:0 3px;z-index:1}.sk-c.no{opacity:.35}'
     + '.sk-tame{height:7px;border-radius:4px;background:#e6dcf4;overflow:hidden;margin:3px 0}.sk-tame b{display:block;height:100%;background:linear-gradient(90deg,#b49aff,#7a4ae8)}';
   st.textContent += RPGCSS + RPGART + LOOTCSS;
-  st.textContent += SK3CSS; /* 셋째 스킬: 휴대폰 스킬 창 갈래 칸을 두 줄로(스킬 | 트리 칸) */
+  st.textContent += SK3CSS; /* 셋째 기술: 휴대폰 기술 창 갈래 칸을 두 줄로(기술 | 트리 칸) */
   document.head.appendChild(st);
 }
 function mkDom() {
@@ -12020,7 +12020,7 @@ function render(arg) {
       h += `</div><h4>갈래 고르기 (기술 5레벨)</h4>` + s.fork.map((f, i) => `<button class="sk-b fk${P.fork[s.id] === i ? ' p' : ''}" data-a="fork" data-i="${i}" ${lv >= 5 && P.fork[s.id] == null ? '' : 'disabled'}><b>${f[0]}</b>: ${esc(f[1])}</button>`).join('') + (P.fork[s.id] != null ? '<p class="m" style="font-size:11px">갈래는 다시 나누기로만 바꿀 수 있어요.</p>' : '');
       { const F = fork2Of(s), SH = s.m ? FORK2S : FORK2BS, b2 = (f, i, inner) => `<button class="sk-b fk${P.fork2[s.id] === i ? ' p' : ''}" data-a="fork2" data-i="${i}" title="${esc(f[1])}" ${lv >= 10 && P.fork2[s.id] == null ? '' : 'disabled'}>${inner}</button>`; /* 12/7 r16: 바람 셋은 한 줄에 짧게, 넷째(기술마다 하나뿐)는 넓게 → 휴대폰에서 예전보다 낮음 */
         h += `<h4>두 번째 갈래 (기술 10레벨)</h4><div class="sk-f2">` + F.slice(0, 3).map((f, i) => b2(f, i, `<b>${f[0]}</b><br>${SH[i]}`)).join('') + '</div>' + (F[3] ? b2(F[3], 3, `<b style="color:#b0702a">★ ${F[3][0]}</b> <small>이 기술만</small>: ${esc(F[3][1])}`) : ''); } }
-    else if (P.lv < 8) h += '<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 기술을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">스킬 사이의 작은 칸은 스킬트리예요. 같은 스킬 점수로 찍고, 다 찍을 수는 없어요. ★ 끝판 칸은 세 갈래 중 하나만 고를 수 있어요.</p>';
+    else if (P.lv < 8) h += '<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 기술을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">기술 사이의 작은 칸은 기술트리예요. 같은 기술 점수로 찍고, 다 찍을 수는 없어요. ★ 끝판 칸은 세 갈래 중 하나만 고를 수 있어요.</p>';
     if (!s || sel === 'DUAL') h += wvHtml(P) + spHtml(P);
     h += '</div></div>' + TOAST + '</div>';
   } else if (k === 'board') h = boardHtml();
@@ -12053,10 +12053,10 @@ function render(arg) {
 let CONF = null; // 한 번 더 눌러 확인
 const respecCost = P => 30 * P.lv;
 function respecBtn(kind) { const P = G.P, free = !P.flags[kind], cost = respecCost(P), what = kind === 'rs' ? '능력 점수' : '기술 점수';
-  return `<button class="sk-b${CONF === kind ? ' p' : ''}" data-a="respec" data-k="${kind}" ${free || P.gold >= cost ? '' : 'disabled'}>${CONF === kind ? '정말 다시 나눌까요? 한 번 더 누르세요' : (kind === 'rs' ? `<span class="sk-hd">능력 점수 </span>다시 나누기 (${free ? '무료 1번' : cost + 'G'})` : `<span class="sk-hd">스킬 점수 </span>다시 나누기 (${free ? '무료 1번' : cost + 'G'})`) /* r23a: 한 덩어리로 번역('Reset skill points') */}</button>`; }
+  return `<button class="sk-b${CONF === kind ? ' p' : ''}" data-a="respec" data-k="${kind}" ${free || P.gold >= cost ? '' : 'disabled'}>${CONF === kind ? '정말 다시 나눌까요? 한 번 더 누르세요' : (kind === 'rs' ? `<span class="sk-hd">능력 점수 </span>다시 나누기 (${free ? '무료 1번' : cost + 'G'})` : `<span class="sk-hd">기술 점수 </span>다시 나누기 (${free ? '무료 1번' : cost + 'G'})`) /* r23a: 한 덩어리로 번역('Reset skill points') */}</button>`; }
 function doRespec(kind) { const P = G.P, free = !P.flags[kind], cost = respecCost(P); if (!free && P.gold < cost) { toast('골드가 모자라요'); return; } if (free) P.flags[kind] = 1; else P.gold -= cost;
   if (kind === 'rs') { let n = 0; for (const k in P.sp) n += P.sp[k]; P.sp = {}; P.pts += n; toast('능력 점수 ' + n + '점을 돌려받았어요'); }
-  else { const st = CLS_START[P.cls][2]; let n = treeSpent(P); P.tree = {}; for (const k in P.sk) n += P.sk[k]; n -= 1; P.sk = { [st]: 1 }; P.dual = null; P.fork = {}; P.fork2 = {}; if (P.flags.spr) P.flags.spr.br = ""; P.cdx = {}; P.skp += Math.max(0, n); P.slots = P.slots.map(x2 => x2 === 'ult' ? 'ult' : null); autoSlots(P); toast('스킬 점수 ' + Math.max(0, n) + '점을 돌려받았어요. 갈래도 다시 고를 수 있어요'); }
+  else { const st = CLS_START[P.cls][2]; let n = treeSpent(P); P.tree = {}; for (const k in P.sk) n += P.sk[k]; n -= 1; P.sk = { [st]: 1 }; P.dual = null; P.fork = {}; P.fork2 = {}; if (P.flags.spr) P.flags.spr.br = ""; P.cdx = {}; P.skp += Math.max(0, n); P.slots = P.slots.map(x2 => x2 === 'ult' ? 'ult' : null); autoSlots(P); toast('기술 점수 ' + Math.max(0, n) + '점을 돌려받았어요. 갈래도 다시 고를 수 있어요'); }
   calc(P); sfx('ench'); }
 function boardHtml() {
   const P = G.P, B = P.board, I = boardInfo(P), sum = boardSum(P), sel = SEL, w = 62, hh = 54;
@@ -12337,7 +12337,7 @@ function open() { ov.hidden = false; document.documentElement.style.overflow = '
 function close() { save(); cloudFlush(); cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; PANEL = null; if (A.ctx) A.ctx.suspend(); const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} } const P = G && G.P; G = null; opts.onExit && opts.onExit(P ? { lv: P.lv, cls: P.cls } : null); }
 window.SkyGame = {
   boot(o) { opts = o || {}; if (!ov) mkDom(); assets();
-    if (DEBUG) window.__sky = { open, G: () => G, mobdef: () => MOBDEF, build: (lv, en) => { const P = G.P; P.flags.sk20 = 1; /* r26: 새 캐릭터에 build하면 다음 프레임 skMigrate가 '스킬 점수를 돌려 드렸어요' 알림 + 기술 칸 비움 → 옮김 표를 먼저 */ if (P.lv < lv) gainXp(xpNeed(P.lv) * (lv - P.lv) * 3); if (P.lv < lv) { P.pts += 5 * (lv - P.lv); P.skp += lv - P.lv; } P.lv = Math.max(P.lv, lv); /* r16 'Lv56인데 한 자리 피해': 시험 캐릭터가 레벨만 올라 점수·무기가 빠졌음 → 점수를 먼저 나눠 무기 조건을 채움 */ { const st = CLASSES[P.cls].stat, top = Object.keys(st).filter(k => k !== 'vit').sort((a2, b2) => st[b2] - st[a2]); /* 12/7 종지기는 vit가 가장 커서 망치 조건(힘)을 못 채웠음 → 시험 캐릭터는 vit 빼고 주 능력 */ P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; calc(P); } for (const s of ["weapon", "off", "helm", "armor", "legs", "inner", "cloak", "gloves", "belt", "boots", "ring1", "ring2", "amulet", "ear", "sail"]) { let it = null; for (let k = 0; k < 3000; k++) { const d = rollDrop(lv, 400, P.cls); if (d.g || !(d.r >= 2)) continue; d.id = true; if (canWear(P, d)) continue; const bs = BASE[d.b].s; if (bs !== s && !(bs === "ring" && /^ring/.test(s))) continue; it = d; break; } if (it) { if (encKind(BASE[it.b])) it.en = en || 5; P.eq[s] = it; } } const sk = SKILLS[P.cls].map(s => s.id); for (const id of sk) P.sk[id] = Math.min(12, 2 + (lv >> 2)); P.slots = [sk[0], sk[1], sk[2], P.lv >= 6 ? "ult" : sk[3]]; for (const id of sk) if (P.fork[id] == null) P.fork[id] = 0; { const st = CLASSES[P.cls].stat, top = Object.keys(st).filter(k => k !== 'vit').sort((a2, b2) => st[b2] - st[a2]); /* 12/7 종지기는 vit가 가장 커서 망치 조건(힘)을 못 채웠음 → 시험 캐릭터는 vit 빼고 주 능력 */ P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; P.skp = 0; P.flags.wv = { LP: 25, UP: 25, BS: 25, PB: 25, SL: 25 }; } /* r30 'Lv36~48인데 30G — 시험 저장 같음': 레벨에 맞는 골드·경험치 막대·처치 수·물약·하루 의뢰 진행 */ P.gold = Math.max(P.gold || 0, Math.round(lv * lv * 6 + lv * 45 + (lv * 37) % 100)); if (P.xp < xpNeed(P.lv) * .3) P.xp = Math.floor(xpNeed(P.lv) * .42); P.kills = Math.max(P.kills || 0, lv * 64); P.flags.tut = 9; P.flags.wvTip = 1; P.flags.wlTip = 1; for (const k in FOE_KIND) P.flags['foe_' + k] = 1; /* r31: 다 키운 시험 캐릭터는 처음 안내(바람 엮기!·쏘개는 멀리서…)를 이미 본 것으로 — 싸움 사진에 안내 상자가 남았음 */ { const pt = P.inv.find(q => q.g === 'pot'); if (pt) pt.n = Math.max(pt.n || 1, 4); else addInv(goods('pot', 4)); } { const D = P.daily; if (D && D.tasks && !D.tasks.some(q => q.got)) { D.tasks.forEach((q, i) => { if (i === 0) { q.c = q.n; q.got = 1; } else q.c = Math.min(q.n - 1, Math.floor(q.n * .5)); }); D.isleN = Math.max(D.isleN || 0, 6); } } calc(P); P.hp = P.mhp; P.wind = P.mwind; return Object.keys(P.eq).filter(k => P.eq[k]).length; }, drop: (l, f) => rollDrop(l, f || 0, G.P.cls), luck: () => luckBonus(G.P), reroll: it => reroll(it), shop: () => makeShop(), spawn: (t, x, y, lv, el) => { const m = mkMob(t, x, y, lv || G.P.lv, el || 0); /* r27: el = 정예(ELITE 번호+1) — 시험 사진이 한글 정예 이름을 직접 넣어 영어 판에 한글이 나오던 것 */ m.st = "chase"; G.mobs.push(m); return m; }, isl: () => ISL, knock: (m, dx, dy, f) => knock(m, dx, dy, f), holeAt: (x, y) => holeAt(G.Wd, x, y), cam: (v) => { OPT.cam = v; if (G) G.camZ = 0; }, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, mkUniq, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, mouse: () => MOUSE, touch: () => TOUCH, trkWant, bedWant, bed: () => BED && { k: BED.k, t: BED.el.currentTime }, btns: () => BTN.map(b => ({ k: b.k, x: b.x, y: b.y, w: b.w, h: b.h })), w2s(wx, wy) { const V = view(), [a, b2] = iso(wx, wy); return [a * V.Z + V.ox, b2 * V.Z + V.oy]; }, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, say, dTask, msgSplit, zu: () => ZU, wvTipSay: () => say('바람 엮기! 성질이 다른 기술을 이어 맞히면 터져요(기술 창에서 확인)', '#9fe4ff'), ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, demo: () => ({ DEMO, lock: [3, 4, 7].map(demoLock) }), jrDie, jrNow, jr: () => JR, skLv, shotMode, brand: v => (PCB.s = v || null), pvStat, itemCard: (it) => itemCard(it, G.P) };
+    if (DEBUG) window.__sky = { open, G: () => G, mobdef: () => MOBDEF, build: (lv, en) => { const P = G.P; P.flags.sk20 = 1; /* r26: 새 캐릭터에 build하면 다음 프레임 skMigrate가 '기술 점수를 돌려 드렸어요' 알림 + 기술 칸 비움 → 옮김 표를 먼저 */ if (P.lv < lv) gainXp(xpNeed(P.lv) * (lv - P.lv) * 3); if (P.lv < lv) { P.pts += 5 * (lv - P.lv); P.skp += lv - P.lv; } P.lv = Math.max(P.lv, lv); /* r16 'Lv56인데 한 자리 피해': 시험 캐릭터가 레벨만 올라 점수·무기가 빠졌음 → 점수를 먼저 나눠 무기 조건을 채움 */ { const st = CLASSES[P.cls].stat, top = Object.keys(st).filter(k => k !== 'vit').sort((a2, b2) => st[b2] - st[a2]); /* 12/7 종지기는 vit가 가장 커서 망치 조건(힘)을 못 채웠음 → 시험 캐릭터는 vit 빼고 주 능력 */ P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; calc(P); } for (const s of ["weapon", "off", "helm", "armor", "legs", "inner", "cloak", "gloves", "belt", "boots", "ring1", "ring2", "amulet", "ear", "sail"]) { let it = null; for (let k = 0; k < 3000; k++) { const d = rollDrop(lv, 400, P.cls); if (d.g || !(d.r >= 2)) continue; d.id = true; if (canWear(P, d)) continue; const bs = BASE[d.b].s; if (bs !== s && !(bs === "ring" && /^ring/.test(s))) continue; it = d; break; } if (it) { if (encKind(BASE[it.b])) it.en = en || 5; P.eq[s] = it; } } const sk = SKILLS[P.cls].map(s => s.id); for (const id of sk) P.sk[id] = Math.min(12, 2 + (lv >> 2)); P.slots = [sk[0], sk[1], sk[2], P.lv >= 6 ? "ult" : sk[3]]; for (const id of sk) if (P.fork[id] == null) P.fork[id] = 0; { const st = CLASSES[P.cls].stat, top = Object.keys(st).filter(k => k !== 'vit').sort((a2, b2) => st[b2] - st[a2]); /* 12/7 종지기는 vit가 가장 커서 망치 조건(힘)을 못 채웠음 → 시험 캐릭터는 vit 빼고 주 능력 */ P.sp = P.sp || {}; P.sp[top[0]] = (P.sp[top[0]] || 0) + Math.ceil(P.pts * .6); P.sp.vit = (P.sp.vit || 0) + Math.floor(P.pts * .4); P.pts = 0; P.skp = 0; P.flags.wv = { LP: 25, UP: 25, BS: 25, PB: 25, SL: 25 }; } /* r30 'Lv36~48인데 30G — 시험 저장 같음': 레벨에 맞는 골드·경험치 막대·처치 수·물약·하루 의뢰 진행 */ P.gold = Math.max(P.gold || 0, Math.round(lv * lv * 6 + lv * 45 + (lv * 37) % 100)); if (P.xp < xpNeed(P.lv) * .3) P.xp = Math.floor(xpNeed(P.lv) * .42); P.kills = Math.max(P.kills || 0, lv * 64); P.flags.tut = 9; P.flags.wvTip = 1; P.flags.wlTip = 1; for (const k in FOE_KIND) P.flags['foe_' + k] = 1; /* r31: 다 키운 시험 캐릭터는 처음 안내(바람 엮기!·쏘개는 멀리서…)를 이미 본 것으로 — 싸움 사진에 안내 상자가 남았음 */ { const pt = P.inv.find(q => q.g === 'pot'); if (pt) pt.n = Math.max(pt.n || 1, 4); else addInv(goods('pot', 4)); } { const D = P.daily; if (D && D.tasks && !D.tasks.some(q => q.got)) { D.tasks.forEach((q, i) => { if (i === 0) { q.c = q.n; q.got = 1; } else q.c = Math.min(q.n - 1, Math.floor(q.n * .5)); }); D.isleN = Math.max(D.isleN || 0, 6); } } calc(P); P.hp = P.mhp; P.wind = P.mwind; return Object.keys(P.eq).filter(k => P.eq[k]).length; }, drop: (l, f) => rollDrop(l, f || 0, G.P.cls), luck: () => luckBonus(G.P), reroll: it => reroll(it), shop: () => makeShop(), spawn: (t, x, y, lv, el) => { const m = mkMob(t, x, y, lv || G.P.lv, el || 0); /* r27: el = 정예(ELITE 번호+1) — 시험 사진이 한글 정예 이름을 직접 넣어 영어 판에 한글이 나오던 것 */ m.st = "chase"; G.mobs.push(m); return m; }, isl: () => ISL, knock: (m, dx, dy, f) => knock(m, dx, dy, f), holeAt: (x, y) => holeAt(G.Wd, x, y), cam: (v) => { OPT.cam = v; if (G) G.camZ = 0; }, trk: () => TRK && { ch: TRK.ch, ok: TRK.ok, bad: TRK.bad, t: TRK.el.currentTime }, CHX, data: () => ({ BASES, GOODS, UNIQ, C2: C2BASES.map(b => b.id), C3: C3BASES.map(b => b.id) }), start(cls, fresh) { TSEL = cls || 'warden'; return startFrom(fresh !== false); }, loadHero, skills() { return SKILLS[G.P.cls].map(s => s.id); }, step(n) { for (let i = 0; i < n; i++) update(STEP); }, draw, god(b) { G.god = b; }, tp(x2, y2) { G.P.x = x2; G.P.y = y2; G.cam = [x2, y2]; }, panel: openPanel, close: closePanel, give(id, r) { addInv(makeItem(id, r || 0, 5)); }, goods(g, n) { addInv(goods(g, n)); }, lv(n) { gainXp(xpNeed(G.P.lv) * n); }, keys: KEYS, press, talk, layout, hit: hitMob, basic: resolveBasic, toss: () => TOSS, tossEdge, dualPick, dualSk, skList, tb: () => TB, tbGust, tbOnToss, rword: () => RWORD, perf: () => ({ all: perfStat(PERF.all), boss: perfStat(PERF.boss) }), forge: forgeFx, forgeEnch, forgeAt(ms) { cancelAnimationFrame(FORGE.raf); for (let t = 0; t <= ms; t += 1000 / 60) FORGE.frame(FORGE.t0 + t); cancelAnimationFrame(FORGE.raf); }, ench(i, m) { const it = G.P.inv[i]; it.id = true; const r = enchant(it, m); calc(G.P); forgeEnch(it, r); return r; }, dbg: { drawParts, drawFx, drawMob, drawDrop, drawHero, hud, view }, chap: goChapter, fq: finishQuest, audio: () => (audioInit(), A), ult: castUlt, wingCheck, gearUp, upChipTick, chUniq, rollDrop, mkUniq, chD, FOE_OF, UQ_POOL, walk: (x2, y2) => walk(G.Wd, x2, y2), fun: () => FUN, mouse: () => MOUSE, touch: () => TOUCH, trkWant, bedWant, bed: () => BED && { k: BED.k, t: BED.el.currentTime }, btns: () => BTN.map(b => ({ k: b.k, x: b.x, y: b.y, w: b.w, h: b.h })), w2s(wx, wy) { const V = view(), [a, b2] = iso(wx, wy); return [a * V.Z + V.ox, b2 * V.Z + V.oy]; }, funRunner, funEvStart, funBoom, runeInsert, runeWord, asellOk, dgGo, dgOn, say, dTask, msgSplit, zu: () => ZU, wvTipSay: () => say('바람 엮기! 성질이 다른 기술을 이어 맞히면 터져요(기술 창에서 확인)', '#9fe4ff'), ufocOf, ambOn, AMB, grail(i) { const R = GRAIL[i], it = makeItem(R.base, 3, 40, { u: R.id }); it.id = true; const s = BASE[R.base].s; G.P.eq[s === 'ring' ? 'ring1' : s] = it; calc(G.P); return [R.g, G.P.mhp, JSON.stringify(G.P.gfx), G.P.crit, G.P.skb.join('')]; }, ungrail() { for (const k in G.P.eq) if (G.P.eq[k] && G.P.eq[k].u && GRK[G.P.eq[k].u]) delete G.P.eq[k]; calc(G.P); }, grailDrop, synS, hz: () => HZ.length, twPrize, twMods, cx: () => codexHtml(''), amb: () => AMBS && { ch: AMBS.ch, step: AMBS.step, fight: AMBS.fight, boss: AMBS.boss }, calc, cast: castSkill, demo: () => ({ DEMO, lock: [3, 4, 7].map(demoLock) }), jrDie, jrNow, jr: () => JR, skLv, shotMode, brand: v => (PCB.s = v || null), pvStat, itemCard: (it) => itemCard(it, G.P) };
     return { open }; },
 };
 })();

@@ -1,11 +1,11 @@
 /* ---------- 이탈 막기 (BK 12/7 '이어지는 여정에서 중간에 유저 이탈자를 막을 방법') ----------
    1) 여정 판: 7장 길을 우두머리 그림으로 보여 줌(깬 장 ✓, 지금 장, 아직 못 간 장은 실루엣). 장 우두머리를 쓰러뜨리면 저절로 열림.
-   2) 막힘 감지: 같은 섬에서 3번 쓰러지면 원인 하나 + 바로 할 일 하나(스탯·스킬 점수, 약한 장비, 차 없음, 아니면 10분 쉽게).
+   2) 막힘 감지: 같은 섬에서 3번 쓰러지면 원인 하나 + 바로 할 일 하나(스탯·기술 점수, 약한 장비, 차 없음, 아니면 10분 쉽게).
    3) 이어서 하기: 게임을 다시 켜면 '이어서: 할 일' 한 줄.
    글씨는 적게, 그림·단추 위주. 휴대폰·PC, 한국어·영어 같은 규칙. */
 const JR_B = { 1: 'heron', 2: 'creaker', 3: 'rustship', 4: 'oldtree', 5: 'whale', 6: 'gatekeeper', 7: 'windlord' };
 const JR_LV = { 1: '1~15', 2: '15~25', 3: '25~34', 4: '34~44', 5: '43~52', 6: '51~59', 7: '58~66' };
-const JR_UN = [[6, '◆', '궁극기'], [10, '◆', '스킬 두 번째 갈래'], [20, '★', '다른 직업 갈래 빌리기']];
+const JR_UN = [[6, '◆', '궁극기'], [10, '◆', '기술 두 번째 갈래'], [20, '★', '다른 직업 갈래 빌리기']];
 let JR = { t: 0, back: 0 };
 const jrDone = (P, c) => !!P.flags[JR_B[c]];
 function jrNow() { const P = G.P; let c = 1; while (c < 7 && jrDone(P, c)) c++; return c; }
@@ -31,7 +31,7 @@ function jrDie() { const P = G.P, Wd = G.Wd, k = Wd.isl[Wd.id(Math.floor(P.x), M
 function stuckHtml(X) { const P = G.P, D = P.flags.jd || {}, eq = Object.values(P.eq).filter(it => it && !it.g), il = eq.length ? eq.reduce((a, it) => a + (it.ilv || 0), 0) / eq.length : 0;
   let why, act;
   if (P.pts > 0) { why = `안 쓴 스탯 점수 ${P.pts}점`; act = '<button class="sk-b p" data-a="char">캐릭터 열기</button>'; }
-  else if (P.skp > 0) { why = `안 쓴 스킬 점수 ${P.skp}점`; act = '<button class="sk-b p" data-a="skill">기술 열기</button>'; }
+  else if (P.skp > 0) { why = `안 쓴 기술 점수 ${P.skp}점`; act = '<button class="sk-b p" data-a="skill">기술 열기</button>'; }
   else if (il && il < (D.lv || P.lv) - 4) { why = `장비가 약해요 (장비 ${Math.round(il)} · 이 섬 ${D.lv})`; act = '<button class="sk-b p" data-a="inv">가방 열기</button>'; }
   else if (!count('pot')) { why = '차가 없어요'; act = ''; }
   else { why = `이 섬은 ${D.lv}레벨 · 나는 ${P.lv}레벨`; act = ''; }

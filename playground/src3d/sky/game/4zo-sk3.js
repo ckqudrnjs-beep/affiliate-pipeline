@@ -1,5 +1,5 @@
-/* ---------- 셋째 스킬 15개 (12/7 채점 '갈래마다 스킬 2개뿐 → 빌드 5.5점') ----------
-   직업마다 갈래 셋 × 셋째 스킬 하나. 모두 18레벨부터(1-data.js req). 새 모양(던져 꽂기·타고 가기·벽·기둥·구슬·순간이동·사슬·갈고리·튕김판·미끼…)이고
+/* ---------- 셋째 기술 15개 (12/7 채점 '갈래마다 기술 2개뿐 → 빌드 5.5점') ----------
+   직업마다 갈래 셋 × 셋째 기술 하나. 모두 18레벨부터(1-data.js req). 새 모양(던져 꽂기·타고 가기·벽·기둥·구슬·순간이동·사슬·갈고리·튕김판·미끼…)이고
    섬 밖 날리기·바람 엮기와 이어진다. 바람술사·검객·덫사냥꾼이 없던 '띄우기'를 얻는다.
    띄우기(liftMob): 1.2초 동안 공중에 떠 꼼짝 못 하고, 뜬 적은 약한 밀기로도 섬 밖으로 날아간다(tossKb).
    지속 장치는 G.areas(k: s3…)에 두고 clsArea 앞에서 sk3Area가 처리, 바닥 그림은 sk3Ground. */
@@ -12,7 +12,7 @@ function liftZ(m) { if (!(m.liftT > G.t) || m.dead) return 0; const k = 1 - (m.l
 const s3n = (ux, uy) => { const l = hyp(ux, uy) || 1; return [ux / l, uy / l]; };
 /* 섬 끝까지 가장 가까운 쪽(없으면 null) */
 function edgeDir(m) { let best = null, bd = 99; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, ux = Math.cos(a), uy = Math.sin(a), s = tossEdge(m, ux, uy); if (s && s < bd) { bd = s; best = [ux, uy]; } } return best; }
-/* 스킬 피해 한 번(엮기·끝판 칸이 걸리게 sk를 꼭 넘김) */
+/* 기술 피해 한 번(엮기·끝판 칸이 걸리게 sk를 꼭 넘김) */
 function s3hit(a, m, k, o) { const [d, c] = rollDmg(G.P, m, a.mult * (k || 1)); hitMob(m, d, c, Object.assign({ sk: a.sk }, o || {})); }
 const s3area = (o) => { G.areas.push(Object.assign({ t: 0, sk: SKNOW }, o)); return G.areas[G.areas.length - 1]; };
 /* 위치에서 앞으로 길이 L 안의 땅 끝(허공 전까지) */
@@ -196,7 +196,7 @@ function sk3Ground() { for (const a of G.areas) { if (a.t < 0 || !a.k || !a.k.st
   else if (a.k === 's3suck') { x.strokeStyle = 'rgba(184,160,255,.7)'; x.lineWidth = 2; for (let h = 0; h < 3; h++) { const k = 1 - ((a.t * 2 + h / 3) % 1); ELL(ax, ay, a.r * k); x.stroke(); } }
   else if (a.k === 's3stake') { x.strokeStyle = '#5a5a6a'; x.lineWidth = 4; x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax, ay - 26); x.stroke(); x.fillStyle = '#c8c8d8'; x.beginPath(); x.arc(ax, ay - 27, 4, 0, TAU); x.fill(); x.strokeStyle = 'rgba(232,208,255,.45)'; x.lineWidth = 1.2; x.setLineDash([3, 5]); ELL(ax, ay, a.r); x.stroke(); x.setLineDash([]); }
   x.restore(); } }
-/* 스킬 그림(그림 칸이 없어 선으로 그림 — 5-draw drawSkillIcon이 부름) */
+/* 기술 그림(그림 칸이 없어 선으로 그림 — 5-draw drawSkillIcon이 부름) */
 function s3Icon(g, id, cx, cy, r, L) { const C = (a, b, rr, f) => { g.beginPath(); g.arc(a, b, rr, 0, TAU); f ? g.fill() : g.stroke(); }, A = (x1, y1, x2, y2) => { L(x1, y1, x2, y2); const an = Math.atan2(y2 - y1, x2 - x1); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - Math.cos(an - .5) * r * .4, y2 - Math.sin(an - .5) * r * .4); g.lineTo(x2 - Math.cos(an + .5) * r * .4, y2 - Math.sin(an + .5) * r * .4); g.closePath(); g.fill(); };
   switch (id) {
     case 'thspear': A(cx - r, cy + r, cx + r * .7, cy - r * .7); g.beginPath(); g.moveTo(cx + r * .9, cy - r * 1.3); g.lineTo(cx + r * .3, cy - r * .3); g.lineTo(cx + r * .8, cy - r * .3); g.lineTo(cx + r * .2, cy + r * .6); g.stroke(); break;
@@ -215,7 +215,7 @@ function s3Icon(g, id, cx, cy, r, L) { const C = (a, b, rr, f) => { g.beginPath(
     case 'eleap': g.globalAlpha = .5; C(cx - r * .8, cy + r * .2, r * .35, 1); g.globalAlpha = 1; C(cx + r * .8, cy - r * .2, r * .35, 1); g.setLineDash([r * .25, r * .2]); A(cx - r * .4, cy + r * .1, cx + r * .4, cy - r * .1); g.setLineDash([]); break;
     case 'stake': L(cx, cy - r * 1.1, cx, cy + r * .9); g.lineWidth *= .6; for (let i = 1; i < 3; i++) { g.beginPath(); g.ellipse(cx, cy + r * .9, r * .5 * i, r * .22 * i, 0, 0, TAU); g.stroke(); } break;
   } }
-/* 휴대폰(낮은 화면) 스킬 창. r22 '이름이 한 글자씩 줄바꿈·궁극 줄이 잘림' → 갈래 칸 안을 [아이콘+이름(한 줄, 길면 두 줄)·점수] 줄 아래에
+/* 휴대폰(낮은 화면) 기술 창. r22 '이름이 한 글자씩 줄바꿈·궁극 줄이 잘림' → 갈래 칸 안을 [아이콘+이름(한 줄, 길면 두 줄)·점수] 줄 아래에
    트리 칸 둘을 나란히 놓는 세로 쌓기로 바꿈. 이름 열이 갈래 칸 너비를 다 씀. 왼쪽(나무) 열을 넓히고 아이콘·칸 여백을 줄여 844×390에 한 화면 */
 const SK3CSS = '@media (min-width:641px){.sk-fit .sk-skw{grid-template-columns:1.9fr 1fr}}@media (max-height:560px){.sk-fit .sk-skw{grid-template-columns:2.7fr 1fr;gap:6px}.sk-skw .sk-sk{gap:4px}'
   + '.sk-skw .sk-br{display:flex;flex-direction:column;gap:1px;padding:2px 4px 3px}.sk-skw .sk-br>h4{margin:0;font-size:11.5px;line-height:1.3}'
@@ -225,6 +225,6 @@ const SK3CSS = '@media (min-width:641px){.sk-fit .sk-skw{grid-template-columns:1
   + '.sk-skw .sk-br>.sk-tr>.sk-tn,.sk-skw .sk-br>.sk-tn.cap{display:flex;gap:4px;align-items:baseline;justify-content:center;padding:1px 4px;border-width:1.5px}.sk-skw .sk-br>.sk-tr>.sk-tn b{min-width:0}'
   + '.sk-skw .sk-br>.sk-tn.cap{margin:1px 0 0}.sk-skw .sk-br>.sk-tn.cap b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.sk-skw .sk-br>.sk-tn.cap i{flex:none}'
   + '.sk-skw .sk-ult{margin-top:4px;padding:2px 8px;line-height:1.3}'
-  /* 두 번째 갈래를 고른 뒤: 머리말과 빌린 스킬 셋을 한 줄로(이름 옆에 점수) */
+  /* 두 번째 갈래를 고른 뒤: 머리말과 빌린 기술 셋을 한 줄로(이름 옆에 점수) */
   + '.sk-skw .sk-ult:has(>div){display:flex;align-items:center;gap:6px;padding:1px 6px}.sk-skw .sk-ult:has(>div)>b{white-space:nowrap}.sk-skw .sk-ult:has(>div)>small{display:none}.sk-skw .sk-ult>div{flex:1;min-width:0;margin-top:0!important}'
   + '.sk-skw .sk-ult .sk-s{padding:1px 3px;gap:4px;align-items:center}.sk-skw .sk-ult .sk-s canvas{width:20px;height:20px}.sk-skw .sk-ult .sk-s .f{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}.sk-skw .sk-ult .sk-s .f>br{display:none}.sk-skw .sk-ult .sk-s .f>b:first-child{margin-right:4px}}';

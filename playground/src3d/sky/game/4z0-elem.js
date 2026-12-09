@@ -1,5 +1,5 @@
 // 피해 속성과 저항(12/6 3차 평가 '빌드 6점: 속성이 없다'): 물리·불·번개·바람 넷.
-// 스킬은 직업 갈래마다 속성이 정해져 있고(평타는 물리), 장마다 적이 강한 속성·약한 속성이 달라요. 장비의 「○ 피해 +%」로 내 속성을 키워요.
+// 기술은 직업 갈래마다 속성이 정해져 있고(평타는 물리), 장마다 적이 강한 속성·약한 속성이 달라요. 장비의 「○ 피해 +%」로 내 속성을 키워요.
 const ELEM = { phys: ['물리', '#e8e0d0'], fire: ['불', '#ff8a4a'], bolt: ['번개', '#9fe4ff'], wind: ['바람', '#b6f0a0'] };
 const EL_BR = { warden: ['phys', 'phys', 'wind'], drifter: ['phys', 'wind', 'phys'], windcaller: ['wind', 'bolt', 'wind'], trapper: ['phys', 'fire', 'phys'], ringer: ['wind', 'bolt', 'fire'] };
 // 장마다 적 저항(%): +는 강함, -는 약점

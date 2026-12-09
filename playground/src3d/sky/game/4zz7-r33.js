@@ -4,7 +4,7 @@
       적은 그림 사본(mobPaint)에 선을 한 번 구워 둠(그릴 때 drawImage 추가 없음). 소품은 칸마다 한 번 구운 사본.
    2) 세계 크기 표(R33W): 주인공 1.0 기준 — 마을 사람 0.95, 허수아비 1.1, 작은 적 0.58~0.75, 둥지지기 1.3~1.5, 보스 1.8~2.4, 장 소품 그림 1.15 넘지 않게.
       예전엔 주인공만 .86(PC 1.03)배라 마을 사람(.5)의 두 배, 집만큼 컸음.
-   3) 스킬 그림 한 벌: 단축칸·스킬 창 모두 skicons 그림(그림 칸이 없는 셋째 스킬도 같은 그림 바탕 + 같은 칠의 모양).
+   3) 기술 그림 한 벌: 단축칸·기술 창 모두 skicons 그림(그림 칸이 없는 셋째 기술도 같은 그림 바탕 + 같은 칠의 모양).
       작은 칸에서 읽히게 그림 둘레 풍경을 잘라 내 주인공(무기·몸)만 크게, 속성 색 테, 대비·선명하게 한 번 구워 둠.
    새 그림·크레딧 없음. 휴대폰·PC, 한국어·영어, 다섯 직업 같은 규칙. ---------- */
 const R33 = { off: 0 };
@@ -56,7 +56,7 @@ const R33P = new WeakMap();
     if (!cv) { const c0 = document.createElement('canvas'); c0.width = m[2] + p * 2; c0.height = m[3] + p * 2; c0.getContext('2d').drawImage(im, m[0], m[1], m[2], m[3], p, p, m[2], m[3]); cv = r33Line(c0, p); mp.set(key, cv); }
     const qx = p * W / m[2], qy = p * H / m[3]; return f.call(this, o, cv, [0, 0, cv.width, cv.height], X - qx, Y - qy, W + qx * 2, H + qy * 2, fade); }; }
 
-/* ---- 3) 스킬 그림 한 벌 ---- */
+/* ---- 3) 기술 그림 한 벌 ---- */
 /* 그림 칸(128px) 안에서 잘라 쓸 곳 [x, y, 크기] — 칸 테(약 10px)와 둘레 풍경을 빼고 주인공(무기·몸)에 맞춤 */
 const R33CROP = {
   warden: [[8, 14, 100], [10, 14, 100], [22, 14, 92], [22, 12, 92], [16, 8, 100], [18, 10, 96], [18, 8, 96]],
@@ -75,7 +75,7 @@ function r33Icon(s, cls) { const r0 = SKI_ROW.indexOf(cls), L = SKILLS[cls] || [
   const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), E = R33EC[e] || R33EC.phys, B = 9, IN = S - B * 2;
   g.save(); g.beginPath(); rrp(g, B, B, IN, IN, 14); g.clip();
   if (c0 >= 0) { const [cx, cy, cs] = (R33CROP[cls] || [])[c0] || [12, 12, 104]; g.filter = 'saturate(1.08) contrast(1.1)'; g.drawImage(IM.skicons, c0 * 128 + cx, r0 * 128 + cy, cs, cs, B, B, IN, IN); g.filter = 'none'; r33Sharp(g, S, S, .35); }
-  else { /* 그림 칸 없는 셋째 스킬: 같은 갈래 그림을 흐리게 깐 바탕 + 같은 칠(밝은 면·짙은 선·그림자)의 모양 */
+  else { /* 그림 칸 없는 셋째 기술: 같은 갈래 그림을 흐리게 깐 바탕 + 같은 칠(밝은 면·짙은 선·그림자)의 모양 */
     const sib = Math.max(0, L.slice(0, 6).findIndex(q => q.br === s.br)), [cx, cy, cs] = [16, 16, 96];
     g.filter = 'blur(5px) saturate(.85) brightness(.82)'; g.drawImage(IM.skicons, sib * 128 + cx, r0 * 128 + cy, cs, cs, B - 6, B - 6, IN + 12, IN + 12); g.filter = 'none';
     const vg = g.createRadialGradient(S / 2, S / 2, 10, S / 2, S / 2, S * .62); vg.addColorStop(0, 'rgba(255,250,230,.18)'); vg.addColorStop(1, 'rgba(20,12,6,.45)'); g.fillStyle = vg; g.fillRect(0, 0, S, S);

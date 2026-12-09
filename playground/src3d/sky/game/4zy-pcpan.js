@@ -1,8 +1,8 @@
-/* ---------- r25b PC 가방·스킬 창 (스팀 r24 '가방·스킬 창이 휴대폰 옮긴 꼴') ----------
+/* ---------- r25b PC 가방·기술 창 (스팀 r24 '가방·기술 창이 휴대폰 옮긴 꼴') ----------
    마우스 PC(터치 아님, 너비 1000·높이 561 이상)에서만:
    (1) 가방 칸을 든 물건 수에 맞춰(한 줄 더 · 최소 두 줄) 빈 칸 벽을 없애고, 빈 자리에 '지금 능력'을 왼쪽 아래로 옮김
    (2) 칸에 마우스를 올리면 물건 카드 + 지금 낀 것과 나란히 비교(▲ 줄 포함)가 커서 옆에 뜸
-   (3) 스킬 창: 스킬·트리 칸·궁극에 마우스를 올리면 그 설명 카드가 뜸
+   (3) 기술 창: 기술·트리 칸·궁극에 마우스를 올리면 그 설명 카드가 뜸
    휴대폰 창(.sk-fit 한 화면)은 그대로. 떠 있는 카드는 창 안(.sk-pn)에 붙여 다시 그릴 때 함께 지워짐. */
 const pcpOn = () => !isTouch() && innerWidth >= 1000 && innerHeight >= 561;
 const PCP_CSS = '.sk-pn .pctip{position:fixed;z-index:20;pointer-events:none;transform-origin:0 0;background:#2a2018;border:2px solid #c8a060;border-radius:10px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:6px;max-width:640px;color:#f3ead2}'
@@ -44,7 +44,7 @@ function pcpMove(e) { if (!pcpOn() || !G || !G.P || !(PANEL === 'inv' || PANEL =
   const w = T.offsetWidth * z, hh = T.offsetHeight * z, W = innerWidth, H = innerHeight;
   const RC = PANEL === 'inv' && panel.querySelector('.sk-fit>.sk-two>div:nth-child(2)'); const GR = PANEL === 'inv' && panel.querySelector('.sk-fit .sk-grid'); let lx = Math.max(r.right + 12, RC ? RC.getBoundingClientRect().left - 20 : 0, GR ? GR.getBoundingClientRect().right + 14 : 0); /* r28 스토어 06: 가방 칸 맨 오른쪽 열 테두리까지 덮지 않게 */ /* 가방: 오른쪽 칸 위에 띄워 가방 칸을 덜 가림 */ if (lx + w > W - 8) lx = r.left - 12 - w; if (lx < 8) lx = Math.max(8, Math.min(W - w - 8, e.clientX + 16));
   let ty = r.top; if (ty + hh > H - 8) ty = Math.max(8, H - 8 - hh); T.style.left = Math.round(lx) + 'px'; T.style.top = Math.round(ty) + 'px'; }
-/* r29 스토어 06 '툴팁이 가방 창 밖으로 넘치고 「숲지기 2/4」 한 벌 줄을 덮음': 창(.sk-bx) 안에서, 마우스 올린 칸·한 벌 줄(.sk-kit)·스킬 창 오른쪽 상자(바람 엮기·정령)를 안 덮는 빈 자리를
+/* r29 스토어 06 '툴팁이 가방 창 밖으로 넘치고 「숲지기 2/4」 한 벌 줄을 덮음': 창(.sk-bx) 안에서, 마우스 올린 칸·한 벌 줄(.sk-kit)·기술 창 오른쪽 상자(바람 엮기·정령)를 안 덮는 빈 자리를
    칸 옆부터 찾아 놓는다. 자리가 없으면 카드를 조금씩(최대 0.66배) 줄여 다시 찾고, 그래도 없으면 옛 방식. */
 function pcpPlace(T, r, z) { const bx = panel.querySelector('.sk-bx'); if (!bx) return false; const br = bx.getBoundingClientRect();
   const BL = Math.max(8, br.left + 10), BT = Math.max(8, br.top + 10), BR = Math.min(innerWidth - 8, br.right - 10), BB = Math.min(innerHeight - 8, br.bottom - 10);

@@ -92,7 +92,7 @@ const U9CSS = [
   `@media (max-height:460px){${U9S} .sk-pn .rn.u9end .rn-stat{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;margin:4px 0!important}${U9S} .sk-pn .rn.u9end .rn-li div{padding:1px 0!important}${U9S} .sk-pn .rn.u9end .rn-row{margin-top:6px!important}}`,
   `@media (max-height:460px){${U9S} .sk-pn .rn{padding:10px 14px!important}${U9S} .sk-pn .rn h2{font-size:17px!important}${U9S} .sk-pn .rn .rn-card{padding:9px 10px!important}${U9S} .sk-pn .rn .rn-card.u9r,${U9S} .sk-pn .rn .rn-card.u9s{padding-left:56px!important;min-height:0}${U9S} .sk-pn .rn .u9ic img{width:36px;height:36px}${U9S} .sk-pn .rn .u9ic{left:9px;top:9px;width:38px;height:38px}${U9S} .sk-pn .rn .u9ic svg{width:24px;height:24px}`
     + `${U9S} .sk-pn .rn .rn-card b{font-size:15px!important}${U9S} .sk-pn .rn .rn-card p{font-size:12px!important}${U9S} .sk-pn .rn .u9cb{margin-top:4px;padding-top:4px;font-size:11px}${U9S} .sk-pn .rn .rn-big{font-size:34px!important}}`,
-  /* ---- 다른 파일 창들(사다리·숙련·스킬 칸 등)의 둥근 금빛 테 → 얇은 테 ---- */
+  /* ---- 다른 파일 창들(사다리·숙련·기술 칸 등)의 둥근 금빛 테 → 얇은 테 ---- */
   `${U9S} .sk-pn .r37nx,${U9S} .sk-pn .r37row{background:rgba(255,181,71,.08)!important;border:1px solid rgba(255,181,71,.5)!important;border-radius:6px!important}${U9S} .sk-pn .r37c{border-radius:6px!important;border-width:1px!important}${U9S} .sk-pn .r37c.clm{box-shadow:none!important}`,
   `${U9S} .sk-pn .r37rk{background:${U9A}!important;border:0!important;box-shadow:none!important;color:#231707!important}`,
 ].join('\n');
