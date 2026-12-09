@@ -1791,7 +1791,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 바람 깨침: ⟨0⟩	Wind Awakening: ⟨0⟩
 바람 깨침!	Wind Awakening!
 하늘길 도전	Sky Run
-15~20분 한 판 · 키운 캐릭터와 따로 · 기록도 따로	One 15–20 min run · separate from your character · separate records
+한 판 20~25분 · 키운 캐릭터와 따로 · 기록도 따로	One 20–25 min run · separate from your character · separate records
 하늘길 이어 하기	Continue Sky Run
 새로 도전	New run
 싸움	Fight
@@ -2256,3 +2256,18 @@ Lv ⟨0⟩ → ⟨1⟩ · 피해 ⟨2⟩% → ⟨3⟩%	Lv ⟨0⟩ → ⟨1⟩ ·
 점수 +500	Score +500
 그물 손질 돕기 (생명 25%)	Help mend the nets (25% life)
 </div><h4>지금 수치</h4><div class="sk-card">생명력 ⟨0⟩ · 바람 ⟨1⟩ (초당 +⟨2⟩)<br>피해: 작은 적 ⟨3⟩~⟨4⟩ / 큰 적 ⟨5⟩~⟨6⟩ · 피해 증가 +⟨7⟩%<br>방어력 ⟨8⟩ (맞을 확률 ⟨9⟩%)⟨10⟩<br>공격 속도 초당 ⟨11⟩번 · 치명타 ⟨12⟩% · 이동 ⟨13⟩<br>돛: 활공 ⟨14⟩칸 / ⟨15⟩초⟨16⟩⟨17⟩⟨18⟩<br>쓰러뜨린 밑것들 ⟨19⟩마리 · 경험 ⟨20⟩/⟨21⟩</div>⟨22⟩	</div><h4>Current Stats</h4><div class="sk-card">Life ⟨0⟩ · Wind ⟨1⟩ (+⟨2⟩/s)<br>Damage: small foes ⟨3⟩–⟨4⟩ / large foes ⟨5⟩–⟨6⟩ · Damage bonus +⟨7⟩%<br>Armor ⟨8⟩ (chance to be hit ⟨9⟩%)⟨10⟩<br>Attack speed ⟨11⟩/s · Crit ⟨12⟩% · Move ⟨13⟩<br>Sail: glide ⟨14⟩ tiles / ⟨15⟩s⟨16⟩⟨17⟩⟨18⟩<br>Murklings defeated ⟨19⟩ · XP ⟨20⟩/⟨21⟩</div>⟨22⟩
+튼튼한	Sturdy
+매서운	Fierce
+멀리 보내는	Far-flinging
+되살리는	Mending
+엮는	Weaving
+바람 먹는	Windfed
+벼랑의	Cliffside
+빈틈 노리는	Opportunist
+사냥꾼의	Hunter's
+거두는	Reaping
+구르는	Rolling
+⟨0⟩초	⟨0⟩s
+잡음 ⟨0⟩ · 놓침 ⟨1⟩	Caught ⟨0⟩ · Escaped ⟨1⟩
+떨어뜨림 ⟨0⟩	Knocked off ⟨0⟩
+목표	Objective

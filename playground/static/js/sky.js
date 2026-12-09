@@ -7664,7 +7664,7 @@ const RN_FL = [ /* 층마다 적 레벨·배수·무리 종류·우두머리 */
   { lv: [12, 14], hp: 1.02, dmg: 1.02, pool: ['saltfluff', 'barnpod', 'gull', 'crab', 'rustcrow', 'rustfluff'], boss: 'fluffking', bhp: 5.5 } ];
 const WVT0 = Object.assign({}, WVT); /* 판이 끝나면 바람 성질 표를 되돌림 */
 /* ---- 글씨(번역표 extra.tsv) ---- */
-const RNL = { mode: '하늘길 도전', modeSub: '15~20분 한 판 · 키운 캐릭터와 따로 · 기록도 따로', cont: '하늘길 이어 하기', fresh: '새로 도전',
+const RNL = { mode: '하늘길 도전', modeSub: '한 판 20~25분 · 키운 캐릭터와 따로 · 기록도 따로', cont: '하늘길 이어 하기', fresh: '새로 도전',
   fight: '싸움', elite: '정예', well: '바람 우물', shop: '장터', event: '만남', boss: '층 우두머리', pick: '하나를 고르세요', leave: '떠나기', next: '다음으로',
   skill: '새 기술', up: '기술 강화', fork: '기술 갈래', nat: '바람 성질', relic: '유물', heal: '회복', score: '점수', gold: '금화', hp: '생명', relics: '가진 유물', skills: '기술',
   none: '아직 없어요', choose: '갈 곳을 누르세요', clear: '정리!', timeUp: '남은 적을 쓰러뜨리세요', bossDown: '우두머리를 쓰러뜨렸어요', end: '하늘길 끝', win: '하늘 끝에 닿았어요',
@@ -8834,10 +8834,10 @@ function rn3Pick(g) { g.got = 1; rn3Pend().push(g.it); const R = RN3GR[g.it.set 
 /* 땅 그림: 빛기둥 + 마름모 + 이름(맨 위) · 상자 */
 { const f = edgeGround; edgeGround = function () { const r = f.apply(this, arguments); if (!rn3On()) return r; x.save();
   for (const g of RN3G.gnd) { if (g.got) continue; const [sx, sy] = iso(g.x, g.y), R = RN3GR[g.it.set ? 4 : g.it.r], b = Math.sin(G.t * 3 + g.x) * 3, h = 60 + g.it.r * 22;
-    const gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, R.c + '00'); gr.addColorStop(1, R.c + 'aa'); x.fillStyle = gr; x.fillRect(sx - 5, sy - h, 10, h);
+    const gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, R.c + '00'); gr.addColorStop(1, R.c + 'aa'); x.fillStyle = gr; { const bw = g.it.r >= 1 || g.it.set ? 14 : 8; x.fillRect(sx - bw / 2, sy - h, bw, h); } /* 12/9 r44: 희귀 이상 빛기둥 넓게 */
     x.globalAlpha = .55; x.strokeStyle = R.c; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy, 16, 8, 0, 0, TAU); x.stroke(); x.globalAlpha = 1;
-    x.fillStyle = R.c; x.strokeStyle = '#141820'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, sy - 26 + b); x.lineTo(sx + 9, sy - 16 + b); x.lineTo(sx, sy - 6 + b); x.lineTo(sx - 9, sy - 16 + b); x.closePath(); x.fill(); x.stroke();
-    const nm = g.it.uq || g.it.set ? `${R.n} · ${rn3ItemName(g.it)}` : rn3ItemName(g.it); /* 12/8: 전설·세트 이름에도 등급 낱말 */ r28LateAdd(() => rn3GndTag(nm, R.c, sx, sy - 34 + b)); }
+    if (typeof l4Gnd === 'function' && l4Gnd(g, sx, sy + b, R)) { } else { x.fillStyle = R.c; x.strokeStyle = '#141820'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, sy - 26 + b); x.lineTo(sx + 9, sy - 16 + b); x.lineTo(sx, sy - 6 + b); x.lineTo(sx - 9, sy - 16 + b); x.closePath(); x.fill(); x.stroke(); }
+    const nm = g.it.uq || g.it.set ? `${R.n} · ${rn3ItemName(g.it)}` : rn3ItemName(g.it); /* 12/8: 전설·세트 이름에도 등급 낱말 */ r28LateAdd(() => rn3GndTag(nm, R.c, sx, sy - (typeof l4Pic === 'function' && !L4.off && l4Pic(g.it) ? 58 + (g.it.set ? 3 : g.it.r | 0) * 4 : 34) + b)); }
   const C = RN3G.chest; if (C && C.on && !C.open) { const [sx, sy] = iso(C.x, C.y), b = Math.abs(Math.sin(G.t * 2.5)) * 3; x.globalAlpha = .5 + .3 * Math.sin(G.t * 4); x.strokeStyle = '#ffd166'; x.lineWidth = 3; x.beginPath(); x.ellipse(sx, sy, 22, 11, 0, 0, TAU); x.stroke(); x.globalAlpha = 1;
     x.fillStyle = '#8a5a2a'; x.strokeStyle = '#2a1a0a'; x.lineWidth = 2; rr(sx - 15, sy - 22 - b, 30, 20, 4); x.fill(); x.stroke(); x.fillStyle = '#a8703a'; rr(sx - 15, sy - 26 - b, 30, 9, 4); x.fill(); x.stroke(); x.fillStyle = '#ffd166'; x.fillRect(sx - 3, sy - 21 - b, 6, 7); }
   x.restore(); return r; }; }
@@ -10276,6 +10276,58 @@ function endLay() { if (ENDL.off || innerWidth < 900) return; const box = panel 
 @media (min-width:1500px) and (min-height:860px){.sk-pn .rn.rn3-end{--endz:1.3}}`; document.head.appendChild(st); } }
 { const f = rnRender; rnRender = function () { const r = f.apply(this, arguments); try { endLay(); } catch (e) { } return r; }; }
 
+/* 4zzw-loot4.js — 하늘길 장비 줍는 맛(12/9 r44 블라인드: 장비 4~6점 '땅에 회색 마름모 하나', '같은 이름 장비 견주기').
+   1) 하늘길 장비 그림: 이야기 모드 장비 그림판(items.webp, 같은 3D 장난감 그림체)에서 칸·등급에 맞는 그림을 골라
+      땅(마름모 대신)과 견주기 창(선 그림 대신)에 씀. 무기는 직업 무기.
+   2) 이름 앞에 첫 옵션 낱말: '튼튼한 돛천 덧옷' / '되살리는 돛천 덧옷' — 같은 물건이라도 무엇이 다른지 이름에서 보임.
+   3) 땅 빛기둥: 희귀 이상은 넓고 진하게, 바닥 빛 고리. #skydebug-loot4off 로 끔. */
+const L4 = { off: /loot4off/.test(location.hash),
+  W: { warden: 'spear', drifter: 'sword', windcaller: 'staff', trapper: 'xbow', ringer: 'hammer' },
+  T: { wpn: [0, 2, 4, 6, 5], arm: [0, 2, 4, 6, 5], trk: [0, 1, 2, 3, 3], sail: [0, 2, 4, 5, 5] },
+  PRE: { dmg: '날카로운', hp: '튼튼한', crit: '매서운', move: '가벼운', tossd: '멀리 보내는', tossheal: '되살리는', tosscd: '재빠른', wvdmg: '엮는', wvwind: '바람 먹는',
+    edge: '벼랑의', punish: '빈틈 노리는', heavy: '묵직한', elite: '사냥꾼의', kill: '거두는', dodge: '구르는' } };
+function l4Key(it) { if (!it || !ITM) return null; const t = L4.T[it.s]; if (!t) return null; const q = t[it.set ? 4 : Math.min(3, it.r | 0)];
+  const b = it.s === 'wpn' ? L4.W[r3dCls()] || 'spear' : it.s === 'arm' ? 'armor' : it.s === 'trk' ? 'amu' : 'sail';
+  for (let k = q; k >= 0; k--) if (ITM[b + k]) return b + k; return null; }
+function l4Pic(it) { const k = l4Key(it); return k && IM.items && ITM[k] ? ITM[k] : null; }
+/* 땅: 그림 + 등급 빛 */
+function l4Gnd(g, sx, sy, R) { if (L4.off) return false; const p = l4Pic(g.it); if (!p) return false; const r = g.it.set ? 3 : g.it.r | 0, s = 46 + r * 4;
+  if (r >= 1) { x.save(); x.globalAlpha = .35 + .15 * Math.sin(G.t * 3 + g.x); const gg = x.createRadialGradient(sx, sy, 2, sx, sy, 26); gg.addColorStop(0, R.c); gg.addColorStop(1, R.c + '00'); x.fillStyle = gg; x.beginPath(); x.ellipse(sx, sy, 26, 13, 0, 0, TAU); x.fill(); x.restore(); }
+  x.save(); x.shadowColor = R.c; x.shadowBlur = r >= 1 ? 12 : 5; x.drawImage(IM.items, p[0], p[1], p[2], p[3], sx - s / 2, sy - s - 6, s, s); x.restore(); return true; }
+/* 견주기 창 그림 */
+function l4CardPic(it) { const p = l4Pic(it), im = IM.items, c = (RN3GR[it.set ? 4 : it.r] || {}).c || '#fff'; if (!p || !im) return ''; const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, k = 44 / p[2];
+  return `<i class="rn3ic l4pic" style="background:url('${im.src}') -${p[0] * k}px -${p[1] * k}px / ${W * k}px ${H * k}px no-repeat;border-color:${c}"></i>`; }
+{ const f = rn3CardHtml; rn3CardHtml = function (it) { const h = f.apply(this, arguments); if (L4.off || !it) return h; const pic = l4CardPic(it); if (!pic) return h;
+  return h.replace(/<i class="rn3ic"[^>]*>[\s\S]*?<\/svg><\/i>/, pic); }; }
+{ const f = rn3ItemName; rn3ItemName = function (it) { const n = f.apply(this, arguments); if (L4.off || !it || it.uq || it.set || !it.af || !it.af.length) return n; const p = L4.PRE[it.af[0][0]]; return p ? `${p} ${n}` : n; }; }
+if (!document.getElementById('l4-css')) { const st = document.createElement('style'); st.id = 'l4-css'; st.textContent = `.sk-pn .rn .rn3ic.l4pic{display:inline-block;width:44px!important;height:44px!important;background-color:#231e1a!important;border:1px solid;border-radius:8px}`; document.head.appendChild(st); }
+if (/skydebug/.test(location.hash)) window.__l4 = { drop: (r, dx) => rn3DropAt(G.P.x + (dx || 1.2), G.P.y + .3, rn3Item(r)) };
+
+/* 4zzx-objcard.js — 이야기 목표를 싸움 화면 가운데로(12/9 r44 블라인드: '목표가 위 띠 글자로만 보임', BK '스토리 라인대로').
+   PC: 왼쪽 위에 목표 카드 — 목표 이름(크게) · 한 줄 설명 · 진행 막대(기둥 체력/날린 수/덤 시간/남은 시간) · 보상.
+   휴대폰은 왼쪽 위가 생명·바람 원 자리라 그리지 않고 지금처럼 위 띠 글자만. #skydebug-objoff 로 끔. */
+const OBJC = { off: /objoff/.test(location.hash) };
+function objProg(R) { const o = R.obj; if (o.k === 'knock') return [Math.min(1, o.c / o.q), `${Math.min(o.c, o.q)} / ${o.q}`, '#9fe4ff'];
+  if (o.k === 'pillar') { if (o.pl.down) return [0, RGL.pillarDown, '#ff6a5a']; const v = o.pl.hp / o.pl.mhp; return [v, `${Math.round(v * 100)}%`, v < .35 ? '#ff6a5a' : '#bfe8ff']; }
+  if (o.k === 'hunt') { const left = Math.max(0, 40 - (R.t - o.t0)); return [left / 40, left > 0 ? `${Math.ceil(left)}초` : '', '#ff9a7a']; }
+  if (o.k === 'herd') return [null, `잡음 ${o.c} · 놓침 ${o.esc}`, '#b6f0a0'];
+  if (o.k === 'crumble') return [null, `떨어뜨림 ${o.c}`, '#ffd27a'];
+  return R.dur ? [Math.max(0, 1 - R.t / R.dur), '', '#e9dcc6'] : [null, '', '#e9dcc6']; }
+function objCard() { const R = RN.room; if (OBJC.off || TOUCH.on || !R || R.done || !R.obj || typeof RGO === 'undefined' || !RGO[R.obj.k] || TOSS.hud || PANEL) return;
+  const O = RGO[R.obj.k], s = hudK(lay.cw, lay.ch), [v, t, c] = objProg(R), X = 18 * s, Y = 64 * s, W = 300 * s, d = R.obj.d || O.d || '';
+  x.save(); x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.font = `${Math.round(12 * s)}px SkyJua,system-ui`; let dl = d; while (dl && x.measureText(dl).width > W - 28 * s) dl = dl.slice(0, -2);
+  if (dl !== d) dl = dl.replace(/\s*\S*$/, '') + '…'; const H = (dl ? 92 : 74) * s - (v == null ? 12 * s : 0);
+  x.fillStyle = 'rgba(22,18,15,.88)'; rr(X, Y, W, H, 9 * s); x.fill(); x.strokeStyle = c; x.globalAlpha = .7; x.lineWidth = 1.5 * s; x.stroke(); x.globalAlpha = 1; x.fillStyle = c; x.fillRect(X, Y + 10 * s, 3 * s, H - 20 * s);
+  x.fillStyle = '#a6998a'; x.font = `${Math.round(11 * s)}px SkyJua,system-ui`; x.fillText('목표', X + 14 * s, Y + 19 * s);
+  x.fillStyle = c; x.font = `${Math.round(19 * s)}px SkyJua,system-ui`; x.fillText(O.n, X + 14 * s, Y + 42 * s);
+  if (t) { x.textAlign = 'right'; x.fillStyle = '#ece3d3'; x.font = `${Math.round(15 * s)}px SkyJua,system-ui`; x.fillText(t, X + W - 14 * s, Y + 42 * s); x.textAlign = 'left'; }
+  let y = Y + 50 * s; if (v != null) { x.fillStyle = '#0f0c0a'; rr(X + 14 * s, y, W - 28 * s, 7 * s, 3.5 * s); x.fill(); x.fillStyle = c; rr(X + 14 * s, y, Math.max(2, (W - 28 * s) * Math.max(0, Math.min(1, v))), 7 * s, 3.5 * s); x.fill(); y += 12 * s; }
+  if (dl) { x.fillStyle = '#c9bba6'; x.font = `${Math.round(12 * s)}px SkyJua,system-ui`; x.fillText(dl, X + 14 * s, y + 14 * s); }
+  x.restore(); }
+{ const f = rnHud; rnHud = function () { const r = f.apply(this, arguments); try { objCard(); } catch (e) { } return r; }; }
+/* 12/9 r44 '보스 체력 막대 뒤로 다른 막대가 비침': 하늘길 우두머리 띠가 있는 동안 가운데 위 적 깃발(pennant)은 안 그림 */
+{ const f = pennant; pennant = function () { if (typeof RN3 !== 'undefined' && RN3.barM && !RN3.barM.dead && G.run) return; return f.apply(this, arguments); }; }
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];
@@ -10873,7 +10925,7 @@ function hud() {
   G.hudBandY = bandY; goalArrow(cw, ch, s); lootArrow(cw, ch, s); ribbons(cw, ch, s);
   minimap(cw - 10 - SAFE_R(), 10, s);
   // 퀘스트 알림
-  questTracker(cw - 10 - SAFE_R(), 10 + 112 * s + 8, s);
+  questTracker(cw - 22 - SAFE_R(), 10 + 112 * s + 8, s); /* 12/9 r44 "하루 의뢰 1/3"이 화면 끝에서 잘림 */
   // 아래: 스킬·물약·피하기·메뉴
   const bsz = (touch ? 54 : 44) * s, gap = 6 * s;
   if (touch) {
