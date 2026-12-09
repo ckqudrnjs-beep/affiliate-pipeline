@@ -15,6 +15,7 @@ BK 12/7 17:26: "8점까지 빠르게, 에이전트 팀이 알아서 효율적으
 - 하늘은 낮으로 유지한다(밤 하늘 제안 금지).
 - 모든 고침은 어디에나: 휴대폰·PC, 한국어·영어, 다섯 직업, 공략 ko/en 둘 다.
 - BK에게 시험용 영상을 만들어 보여 주지 않는다. 확인은 사진 한 장으로.
+- 새 3D 모델(Meshy·Higgsfield)은 게임에 넣기 전에 검토기(`playground/src3d/review`)로 게임 크기 그림을 먼저 찍어 본다(면 수·그림 크기·동작·방향 확인). BK에게 보일 때도 이 그림 한 장.
 - 예전 그림을 새 모양의 참고 그림으로 넘기지 않는다(고래 실패: 39크레딧 낭비).
 - 그림체는 하나: 게임 속 3D 장난감 모델이 기준이다(12/9). 초상은 모델을 찍은 ci_<키>(render.mjs), 기술 그림은 같은 모델을 참고한 무광 3D 장난감풍. 만화풍 일러스트·반짝이는 모바일풍을 새로 넣지 않는다.
 - 웹 체험판은 1~2장만 열린다(4zj-demo.js). 3장 이상 시험은 `P.flags.pre=1`을 먼저 넣는다.
@@ -40,6 +41,7 @@ BK 12/7 17:26: "8점까지 빠르게, 에이전트 팀이 알아서 효율적으
 - `__sky` 도구: `G()`, `god(on)`, `tp(x,y)`, `chap(n)`, `panel(k)`, `close()`, `step(n)`, `cast(i)`, `spawn(t,x,y,lv)`, `hit(m,d,c,o)`, `build(lv,en)`(점수 다 쓰고 장비 입힘), `mobdef()`, `drop`, `skList(P)`.
 - 사진 시험 예: `/tmp/claude-0/skyshot/r15.js`(다 키운 캐릭터 12장), `fork2.js`, `spirit.js`, `wvlook.js`, `tossr16.js`. 복사해서 포트·출력 경로만 바꿔 쓴다.
 - 마을에서는 근접 적이 안 때린다 → 시험은 적 무리가 많은 섬으로 순간이동(가장 붐비는 적 옆).
+- 3D 모델 검토(블렌더 대신, 12/8): `cd playground/src3d && node review/review.mjs shot|sheet|info <모델 폴더·glb>` → 게임 카메라·조명·화면 크기 그림, 나란히·전후 비교, 면·그림 크기·동작 목록. BK는 `serve` 후 브라우저. 자세히 `playground/src3d/review/README.md`. 새 모델은 넣기 전에 여기서 먼저 본다.
 - 파이썬 시험: `PYTHONPATH=src /tmp/bare/bin/python -m unittest discover -s tests` → OK.
 - 실패한 시험만 다시 돌린다. 같은 명령을 5번째 돌리게 되면 멈추고 리드에게 보고.
 
