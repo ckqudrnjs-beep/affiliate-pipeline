@@ -9325,12 +9325,12 @@ function dzMapSvg() { const S = RN.S, N = rnNodes(), av = new Set(rnAvail().map(
     g += `<rect x="${cx - r - 16}" y="${cy - r - 40}" width="${2 * r + 32}" height="${2 * r + 70}" fill="transparent"/></g>`; h += g;
     if (isA || boss) { const o = isA && dzObj(n), t1 = RNT[n.t], f1 = HZ ? 19 : 15, f2 = HZ ? 15 : 12, w1 = dzW(t1, f1), ly0 = cy + r * .5 + (boss ? 10 : 12), lh = HZ ? 30 : 24;
       if (!o) { const t2 = isA ? DZT[n.t] : '', w2 = t2 ? dzW(t2, f2) : 0, w = w1 + (t2 ? w2 + 12 : 0) + 18; LB.push({ cx, y: ly0, w, h: lh, f: (lx, ly) => { const x0 = lx - w / 2 + 9; return `<rect x="${lx - w / 2}" y="${ly}" width="${w}" height="${lh}" rx="5" fill="#211d1a" fill-opacity=".94" stroke="${isA ? U9A : DZTC.boss}" stroke-width="1"/><text x="${x0}" y="${ly + (HZ ? 22 : 17)}" font-size="${f1}" fill="${isA ? U9A : '#ece3d3'}">${dzEsc(t1)}</text>` + (t2 ? `<text x="${x0 + w1 + 12}" y="${ly + (HZ ? 21.5 : 16.5)}" font-size="${f2}" fill="#c9bba6">${dzEsc(t2)}</text>` : ''); } }); }
-      else { /* 목표 있는 칸: 1줄 '종류 · (그림) 목표 이름', 2줄 목표 한 줄(길면 둘로 접음) */ const fn = HZ ? 14 : 12, fd = HZ ? 13 : 11, mw = HZ ? 250 : 190, wn = dzW(o.n, fn), d = o.d || ''; let dl = d ? [d] : [];
+      else { /* 목표 있는 칸: 1줄 '종류 · (그림) 목표 이름', 2줄 목표 한 줄(길면 둘로 접음) */ const fn = HZ ? 14 : 12, fd = HZ ? 13 : 11, mw = HZ ? 250 : 190, wn = dzW(o.n, fn), d = ''; /* 12/9 r43 '지도 아래 칸 설명이 서로 겹쳐 잘림': 지도에는 한 줄(종류·목표 이름)만, 설명은 말풍선(dzTipBind)·오른쪽 판에서 */ let dl = d ? [d] : [];
         if (d && dzW(d, fd) > mw) { const ws = d.split(' '); let a = '', k = 0; while (k < ws.length && dzW(a + ws[k], fd) <= mw / 1.6 + 30) a += (a ? ' ' : '') + ws[k++]; dl = k > 0 && k < ws.length ? [a, ws.slice(k).join(' ')] : [d]; }
         const w = Math.max(w1 + 12 + 20 + wn, ...dl.map(t => dzW(t, fd))) + 20, h = lh + dl.length * (fd + 4) + 2;
         LB.push({ cx, y: ly0, w, h, f: (lx, ly) => { const x0 = lx - w / 2 + 10; return `<rect x="${lx - w / 2}" y="${ly}" width="${w}" height="${h}" rx="6" fill="#211d1a" fill-opacity=".95" stroke="${U9A}" stroke-width="1"/><text x="${x0}" y="${ly + (HZ ? 22 : 17)}" font-size="${f1}" fill="${U9A}">${dzEsc(t1)}</text>${dzObjIc(o, x0 + w1 + 20, ly + lh / 2 + 1, HZ ? .9 : .78)}<text x="${x0 + w1 + 32}" y="${ly + (HZ ? 21 : 16.5)}" font-size="${fn}" fill="#ece3d3">${dzEsc(o.n)}</text>` + dl.map((t, q) => `<text x="${x0}" y="${ly + lh + (q + 1) * (fd + 4) - 3}" font-size="${fd}" fill="#c9bba6">${dzEsc(t)}</text>`).join(''); } }); } } }
   /* 이름표 겹침 풀기: 옆 이름표와 겹치면 아래로 비킴 */
-  { const put = []; for (const b of LB.sort((p, q) => p.y - q.y || p.cx - q.cx)) { let lx = clamp(b.cx, b.w / 2 + 6, W - b.w / 2 - 6), ly = b.y; for (let t = 0; t < 4; t++) { const hit = put.find(q => lx - b.w / 2 < q[2] + 3 && lx + b.w / 2 > q[0] - 3 && ly < q[3] + 3 && ly + b.h > q[1] - 3); if (!hit) break; ly = hit[3] + 4; } ly = Math.min(ly, H - b.h - 4); put.push([lx - b.w / 2, ly, lx + b.w / 2, ly + b.h]); lab += `<g pointer-events="none">${b.f(lx, ly)}</g>`; } }
+  { const put = []; for (const b of LB.sort((p, q) => p.y - q.y || p.cx - q.cx)) { let lx = clamp(b.cx, b.w / 2 + 6, W - b.w / 2 - 6), ly = b.y; for (let t = 0; t < 4; t++) { const hit = put.find(q => lx - b.w / 2 < q[2] + 3 && lx + b.w / 2 > q[0] - 3 && ly < q[3] + 3 && ly + b.h > q[1] - 3); if (!hit) break; ly = hit[3] + 4; } if (ly + b.h > H - 4) { ly = H - b.h - 4; for (let t = 0; t < 4; t++) { const hit = put.find(q => lx - b.w / 2 < q[2] + 3 && lx + b.w / 2 > q[0] - 3 && ly < q[3] + 3 && ly + b.h > q[1] - 3); if (!hit) break; ly = hit[1] - b.h - 4; } } put.push([lx - b.w / 2, ly, lx + b.w / 2, ly + b.h]); lab += `<g pointer-events="none">${b.f(lx, ly)}</g>`; } }
   /* 지금 자리: 주인공 얼굴 */
   { const u = dzHeroPic(P.cls), hx = cur ? X(cur) - R(cur) - 18 : HZ ? 46 : 38, hy = cur ? Y(cur) - 4 : HZ ? H / 2 - 20 : H - 92; if (!cur) h += `<ellipse cx="${HZ ? 46 : 38}" cy="${HZ ? H / 2 + 8 : H - 64}" rx="34" ry="9" fill="#fff" opacity=".8" filter="url(#dzBl)"/>`;
     h += `<g pointer-events="none">${cur || !HZ ? `<path d="M${hx + 18} ${hy - 7}L${hx + 30} ${hy}L${hx + 18} ${hy + 7}z" fill="${U9A}"/>` : `<path d="M${hx - 7} ${hy + 18}L${hx} ${hy + 30}L${hx + 7} ${hy + 18}z" fill="${U9A}"/>`}<circle cx="${hx}" cy="${hy}" r="22" fill="#211d1a" stroke="${U9A}" stroke-width="3"/>${u ? `<clipPath id="dzch"><circle cx="${hx}" cy="${hy}" r="20"/></clipPath><image href="${u}" x="${hx - 20}" y="${hy - 20}" width="40" height="40" clip-path="url(#dzch)"/>` : ''}`
@@ -10238,6 +10238,44 @@ function artCi(k) { if (!k || ART.off) return null; if (ARTCI[k]) return ARTCI[k
 // 기술 그림 한 벌(skicons.webp)도 12/9 게임 속 3D 모습에 맞춘 새 그림으로 바꿈(예전 칠한 그림은 칸마다 테가 있어 안쪽만 잘라 썼음) → 새 그림은 칸 전체를 씀
 for (const k in R33CROP) R33CROP[k] = R33CROP[k].map(() => [4, 4, 120]);
 
+/* 4zzt-crowd.js — 무리 목표 칸의 잔챙이(12/9 r43 '한 화면에 적 2~4마리뿐' + BK '숫자만 많으면 지루, 스토리 라인대로').
+   센 적 수(rn3Wave의 cap)는 그대로 두고, 한 대에 날아가는 '잔챙이' 무리를 물결마다 더 붙인다.
+   잔챙이: 떼(swarm) 몸에 체력 .4배, 피해 .5배, 경험치 .35배, 조금 작게. 날리기 대상이 늘어 여러 마리 날리기가 자주 난다.
+   #skydebug-crowdoff 로 끔. */
+const CRW = { off: /crowdoff/.test(location.hash), HP: .4, DMG: .5, XP: .35, OBJ: new Set(['herd', 'knock', 'crumble']) }; /* BK 12/9 '적 숫자만 많으면 지루하다, 스토리 라인대로': 모든 싸움이 아니라 목표가 무리를 부르는 칸(몰이·날려 떨어뜨리기·무너지는 섬)에서만 */
+function crwCap(S, boss) { return boss ? 3 + S.f : 6 + S.f * 2; }
+function crwSpawn() { const R = RN.room, S = RN.S; if (!R || !S || !R.obj || !CRW.OBJ.has(R.obj.k)) return; const F = RN_FL[S.f], boss = R.k === 'boss';
+  const fod = () => G.mobs.filter(m => !m.dead && m.fod).length, cap = crwCap(S, boss); let want = Math.min(cap - fod(), R.wave === 1 ? 5 + S.f : 3 + S.f);
+  for (let g = 0; g < 3 && want > 0; g++) { const p = rnSpawnAt(4.5, 8.5); if (!p) continue; const k = Math.min(want, ri(3, 4));
+    for (let j = 0; j < k; j++) { const q = j ? [p[0] + rnd(-.7, .7), p[1] + rnd(-.7, .7)] : p; if (j && !canAt({ r: .3 }, q[0], q[1])) continue;
+      const m = rn2Mob('swarm', q, F, S.f, 0); m.fod = 1; m.hp = m.mhp = Math.max(1, Math.round(m.mhp * CRW.HP)); m.dmg = m.dmg.map(v => v * CRW.DMG); m.xpm = (m.xpm || 1) * CRW.XP; m.r = (m.r || .3) * .9; m.cd = rnd(.6, 1.6); want--; } } }
+{ const f = rnWave; rnWave = function () { const r = f.apply(this, arguments); if (!CRW.off && typeof rn3On === 'function' && rn3On()) crwSpawn(); return r; }; }
+
+/* 4zzu-herovis.js — 주인공이 바닥에 묻힘(12/9 r43 평가: '회색 주인공이 베이지 바닥과 섞임').
+   방패지기 갑옷이 무채색 회색이라 밝은 흙·풀 바닥과 명도가 비슷했음 → 그림 사본(4zz4-r29.js r29Solid)에서
+   채도 낮은 화소(갑옷)만 푸른 강철빛으로 물들이고 조금 어둡게·대비 있게. 방패·창 자루(채도 있는 색)는 그대로.
+   #skydebug-hvoff 로 끔. */
+const HVIS = { off: /hvoff/.test(location.hash), tint: { warden: [.78, .9, 1.2, .55, .9] } }; /* r,g,b 배율, 섞는 양, 밝기 */
+function hvTint(c, t) { try { const g = c.getContext('2d', { willReadFrequently: true }), d = g.getImageData(0, 0, c.width, c.height), a = d.data, [tr, tg, tb, mx, br] = t;
+    for (let i = 0; i < a.length; i += 4) { if (a[i + 3] < 8) continue; const r = a[i], gg = a[i + 1], b = a[i + 2], M = Math.max(r, gg, b), m = Math.min(r, gg, b), s = M ? (M - m) / M : 0; if (s > .22) continue;
+      const k = mx * (1 - s / .22), L = (r * .3 + gg * .59 + b * .11), Lc = Math.max(0, Math.min(255, (L - 128) * 1.15 + 128)) * br;
+      a[i] = r + (Math.min(255, Lc * tr) - r) * k; a[i + 1] = gg + (Math.min(255, Lc * tg) - gg) * k; a[i + 2] = b + (Math.min(255, Lc * tb) - b) * k; }
+    g.putImageData(d, 0, 0); } catch (e) { } }
+{ const f = r29Solid; r29Solid = function (im, cls) { const c = f.apply(this, arguments), t = HVIS.tint[cls]; if (HVIS.off || !t || !c || c === im || c._hv || !c.getContext) return c; c._hv = 1; hvTint(c, t); return c; }; }
+
+/* 4zzv-endlay.js — 하늘길 끝 화면 아래가 잘림(12/9 r43: '끝 창 아래 장비·유물이 화면 밖', 다시 하기 버튼도 안 보임).
+   넓은 화면(가로 900px 이상)에서는 두 칸: 왼쪽 = 쓰러뜨린 것·점수·수치·버튼(한눈에), 오른쪽 = 깃털·이야기 조각·장비·유물(넘치면 그 칸만 내림).
+   글은 그대로 옮기기만 하므로 영어 판도 같음. #skydebug-endoff 로 끔. */
+const ENDL = { off: /endoff/.test(location.hash) };
+function endLay() { if (ENDL.off || innerWidth < 900) return; const box = panel && panel.querySelector('.rn.rn3-end'); if (!box || box.querySelector('.rn3-cols')) return;
+  const q = s => box.querySelector(':scope > ' + s), L = ['.rn3-cause', '.rn3-score', '.rn-stat', '.rn-row'].map(q).filter(Boolean), R = [...box.children].filter(e => !L.includes(e) && !/^H2$/.test(e.tagName) && !e.classList.contains('rn-sub'));
+  if (!L.length || !R.length) return; const c = document.createElement('div'), l = document.createElement('div'), r = document.createElement('div'); c.className = 'rn3-cols'; l.className = 'rn3-cl'; r.className = 'rn3-cr';
+  L.forEach(e => l.appendChild(e)); R.forEach(e => r.appendChild(e)); c.append(l, r); box.appendChild(c); box.style.maxWidth = '1180px';
+  if (!document.getElementById('endl-css')) { const st = document.createElement('style'); st.id = 'endl-css';
+    st.textContent = `.sk-pn .rn .rn3-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}.sk-pn .rn .rn3-cr{max-height:calc(100vh / var(--endz,1) - 190px);overflow:auto;padding-right:4px}.sk-pn .rn .rn3-cl .rn-stat{grid-template-columns:repeat(2,minmax(0,1fr))!important}.sk-pn .rn .rn3-cl .rn-row{margin-top:14px!important}.sk-pn .rn .rn3-cr>:first-child{margin-top:0}
+@media (min-width:1500px) and (min-height:860px){.sk-pn .rn.rn3-end{--endz:1.3}}`; document.head.appendChild(st); } }
+{ const f = rnRender; rnRender = function () { const r = f.apply(this, arguments); try { endLay(); } catch (e) { } return r; }; }
+
 
 /* =================== 그리기 =================== */
 let ov, cv, x, lay = { Z: 1, dpr: 1, cw: 800, ch: 450 }, IM = {}, NPCK = [];
@@ -10433,12 +10471,12 @@ function draw() {
   const TW2 = new Set((L => { const w = L.filter(t => t.wv && t.t < .9); return (w.length ? w : L).slice(-1); })(G.txt.filter(t => !/^[\d,]+!?$/.test(t.s)))); /* r31: 바람 엮기 이름이 '40연타!'에 묻혔음 → 엮기 이름 먼저 */ // 12/7: 글씨는 가장 새 것 1개, 숫자보다 위에
   const [hx0, hy0] = iso(P.x, P.y), PLC = [[hx0, hy0 - 54 * HERO_SC / .86, 30 * HERO_SC / .86, 112 * HERO_SC / .86], ...LBR]; /* r30 '2660!이 주인공을 덮음': 주인공 몸 칸을 실제 키(PC 1.2배)·무기 폭까지 */ /* r22: 이름표·이름 카드·정예 이름·역할 이름판 칸도 피함(4zu-fight.js) */ /* 12/7 r14: 숫자끼리 겹치면 위로 밀어 올림(먼저 뜬 숫자가 자리를 지킴) · r18: 주인공 몸 칸도 미리 차지 · r20: 머리 위 여유까지(숫자가 머리에 붙지 않게) */
   PLC.push(...r25Plc()); /* r25a: 땅 이름표·위 HUD 칸도 피함(4zy-r25.js) */
-  const hitP = (cx, cy, w, fh) => PLC.find(r => Math.abs(r[0] - cx) < r[2] + w && Math.abs(r[1] - cy) < (r[3] + fh) * .5);
+  const hitP = (cx, cy, w, fh) => PLC.find(r => Math.abs(r[0] - cx) < r[2] + w + 3 && Math.abs(r[1] - cy) < (r[3] + fh) * .5 + 4); /* 12/9 r43 '208이 1112! 밑에 깔림': 검은 테 굵기만큼 여유 */
   for (const t of G.txt) { const num = /^[\d,]+!?$/.test(t.s); if (!num && !TW2.has(t)) continue; if (TOSS.hud || t.t > .9) continue; /* r15: 날리기 동안 숨김 · r20: 흐려지는 꼬리 없이 끝나면 바로 지움(옅은 글씨가 이름표·주인공 위에 남지 않게) */
     const [sx, sy] = iso(t.x, t.y), sc = t.pop ? 1 + Math.max(0, .18 - t.t) * (TW2.has(t) ? 2 : t.big || t.sz > .4 ? 3 : t.lo ? 1 : 2) : 1; x.font = (t.small ? '700 12px ' : TW2.has(t) ? (t.big ? '900 22px ' : '800 18px ') /* 12/7: 'N연타!' 같은 글씨가 화면 위 안내를 가려서 숫자보다 작게 */ : mzFont(t)) /* r23b: 작은 피해 작게·큰 피해 크게(4zv-melee.js) */ + 'system-ui'; /* 12/7 r9: 내 평소 한 방보다 큰 피해일수록 숫자가 큼 */ x.lineWidth = t.big ? 7 : t.lo ? 4 : 6; x.strokeStyle = 'rgba(0,0,0,.92)'; x.lineJoin = 'round'; /* 12/7 r6 '피해 숫자가 안 읽힘': 1.5배 + 검은 테두리 */
     const fh = (parseInt(x.font.replace(/^\d+ /, '')) || 20) * sc, w = x.measureText(t.s).width * .5 * sc + 4, cyOf = py => py - fh * .36; /* 글자 가운데(바탕선 기준) */
     let px = sx, py = sy - 40 - t.z * 10 - (TW2.has(t) ? 34 : 0) - (t.pop ? 18 * (1 - Math.pow(1 - Math.min(1, t.t * 2.5), 2)) : t.t * 26), ok = false;
-    if (num) { for (let k = 0; k < 6; k++) { const hit = hitP(px, cyOf(py), w, fh); if (!hit) break; py = hit[1] - (hit[3] + fh) * .5 - 1 + fh * .36; } ok = py - fh * .8 >= TYMIN; if (ok) { const q = npFit(px, py, w, fh); if (q) px = q[0]; } } /* 숫자: 겹치면 위로, 위 안내 칸에 닿으면 안 그림 */
+    if (num) { for (let k = 0; k < 6; k++) { const hit = hitP(px, cyOf(py), w, fh); if (!hit) break; py = hit[1] - (hit[3] + fh) * .5 - 5 + fh * .36; } ok = py - fh * .8 >= TYMIN; if (ok) { const q = npFit(px, py, w, fh); if (q) px = q[0]; } } /* 숫자: 겹치면 위로, 위 안내 칸에 닿으면 안 그림 */
     else { /* r20 'N연타!'가 위 안내·주인공 머리를 덮음: 위 → 주인공 오른쪽 → 왼쪽 → 발밑 순으로 빈 자리 */
       const C = [[px, py], [hx0 + 34 + w, hy0 - 30], [hx0 - 34 - w, hy0 - 30], [hx0, hy0 + 40]];
       for (let [cx2, cy2] of C) { { const q = npFit(cx2, cy2, w, fh); if (!q) continue; cx2 = q[0]; cy2 = q[1]; } /* r25a '기운 · 우두머리를 먼저!'가 화면 왼쪽 끝에서 잘림: 화면 안으로 */ if (cy2 - fh * .8 < TYMIN || hitP(cx2, cyOf(cy2), w + 14, fh + 18) || LBR.some(r => Math.abs(r[0] - cx2) < r[2] + w && Math.abs(r[1] - cyOf(cy2)) < (r[3] + fh) * .5)) continue; px = cx2; py = cy2; ok = true; break; } } /* r29 '901!이 40연타! 바로 위에 붙음': 글씨는 숫자와 한 줄 넘게 떨어진 자리만 */
@@ -11784,7 +11822,7 @@ function render(arg) {
     if (it) h += itemCard(it, P) + `<button class="sk-b" data-a="uneq">${eqVerb(ss, 1)}</button>` + (it.st === -1 && count('pure') ? `<button class="sk-b g" data-a="purify">샘물로 정화</button>` : '') + `<button class="sk-b" data-a="nosel">능력 보기</button>`;
     else { h += `<h4 style="margin-top:0">능력 <small style="color:#8a7458">남은 점수 ${P.pts}</small></h4>`;
       h += '<div class="sk-stg">'; for (const [s2, n, d] of STATS) h += `<div class="sk-row"><div class="f"><b>${n}</b> ${P.st[s2]} <small class="sk-hd">(${CLASSES[P.cls].stat[s2]} + 올림 ${P.sp[s2] || 0})</small><br class="sk-hd"><small class="sk-hd">${d}</small></div><button class="sk-b" data-a="st" data-s="${s2}" ${P.pts ? '' : 'disabled'}>+1</button></div>`;
-      const big = P.dmg; h += `</div><h4>지금 수치</h4><div class="sk-card">생명력 ${P.mhp} · 바람 ${P.mwind} (초당 +${P.wreg.toFixed(1)})<br>피해: 작은 적 ${big[0]}~${big[1]} / 큰 적 ${big[2]}~${big[3]} · 피해 +${Math.round(P.dmgp)}%<br>방어력 ${P.ac} (맞을 확률 ${Math.round(clamp(.92 - P.ac * .008, .55, .95) * 100)}%)${P.blk ? ' · 막기 ' + Math.round(P.blk) + '%' : ''}<br>공격 속도 초당 ${P.aspd.toFixed(2)}번 · 치명타 ${P.crit.toFixed(1)}% · 이동 ${P.move.toFixed(1)}<br>돛: 활공 ${P.sail[0]}칸 / ${P.sail[1]}초${P.find ? ' · 좋은 물건 +' + P.find + '%' : ''}${luckLine(P)}${P.xpm > 1 ? ' · 경험치 +' + Math.round((P.xpm - 1) * 100) + '%' : ''}<br>쓰러뜨린 밑것들 ${P.kills}마리 · 경험 ${P.xp}/${xpNeed(P.lv)}</div>${respecBtn('rs')}`; }
+      const big = P.dmg; h += `</div><h4>지금 수치</h4><div class="sk-card">생명력 ${P.mhp} · 바람 ${P.mwind} (초당 +${P.wreg.toFixed(1)})<br>피해: 작은 적 ${big[0]}~${big[1]} / 큰 적 ${big[2]}~${big[3]} · 피해 증가 +${Math.round(P.dmgp)}%<br>방어력 ${P.ac} (맞을 확률 ${Math.round(clamp(.92 - P.ac * .008, .55, .95) * 100)}%)${P.blk ? ' · 막기 ' + Math.round(P.blk) + '%' : ''}<br>공격 속도 초당 ${P.aspd.toFixed(2)}번 · 치명타 ${P.crit.toFixed(1)}% · 이동 ${P.move.toFixed(1)}<br>돛: 활공 ${P.sail[0]}칸 / ${P.sail[1]}초${P.find ? ' · 좋은 물건 +' + P.find + '%' : ''}${luckLine(P)}${P.xpm > 1 ? ' · 경험치 +' + Math.round((P.xpm - 1) * 100) + '%' : ''}<br>쓰러뜨린 밑것들 ${P.kills}마리 · 경험 ${P.xp}/${xpNeed(P.lv)}</div>${respecBtn('rs')}`; }
     if (!it) h += wingHtml(P);
     h += '</div></div>' + TOAST + '</div>';
   } else if (k === 'dg') { h = dgHtml();
