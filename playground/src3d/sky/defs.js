@@ -49,6 +49,13 @@ export const NPCS = { // 마을 사람: 정면(아래쪽) 1방향, 대기 2장
   merchant: { model: 'Rogue', show: ['Rogue_Cape'], height: .96, tint: { Rogue_Body: '#d8a84a', Rogue_Cape: '#a84a3a', Rogue_LegLeft: '#5a4a3a', Rogue_LegRight: '#5a4a3a' }, frames: npcF('Idle') },
   sage: { model: 'Mage', show: ['Mage_Hat', 'Spellbook_open'], height: .98, tint: { Mage_Body: '#7a6aa8', Mage_Hat: '#5a4a88', Mage_LegLeft: '#4a3a68', Mage_LegRight: '#4a3a68' }, frames: npcF('Idle') },
 };
+// 12/9 대화창 초상 전용(마을 아틀라스에는 안 들어감): 만화풍 초상 대신 게임 속 3D 모습으로(render.mjs ci_<키>)
+export const PNPCS = {
+  guildhead: { model: 'Rogue', show: ['Rogue_Cape'], height: 1.0, tint: { Rogue_Body: '#4a7a5a', Rogue_Cape: '#2f5a44', Rogue_LegLeft: '#3a3a30', Rogue_LegRight: '#3a3a30' }, frames: npcF('Idle') },
+  anchorlead: { model: 'Barbarian', show: ['Barbarian_Cape'], height: 1.02, tint: { Barbarian_Body: '#5a6a7a', Barbarian_Cape: '#8a6a3a', Barbarian_LegLeft: '#3a3a3a', Barbarian_LegRight: '#3a3a3a' }, frames: npcF('Idle') },
+  sentinel: { model: 'Knight', show: ['Knight_Helmet', 'Knight_Cape'], height: 1.0, tint: { Knight_Cape: '#8a3a3a', Knight_Body: '#9aa0a8', Knight_LegLeft: '#5a4a3a', Knight_LegRight: '#5a4a3a' }, frames: npcF('Idle') },
+  villagegirl: { model: 'Rogue', show: [], height: .9, tint: { Rogue_Body: '#c86a7a', Rogue_LegLeft: '#6a4a3a', Rogue_LegRight: '#6a4a3a' }, frames: npcF('Idle') },
+};
 // 몹 프레임: [상태, 진행 0~1]
 export const MFRAMES = [['idle', 0], ['idle', .5], ['move', 0], ['move', .25], ['move', .5], ['move', .75], ['atk', 0], ['atk', .5], ['atk', 1], ['hurt', 0], ['die', 0], ['die', 1]];
 export const MOBS = {

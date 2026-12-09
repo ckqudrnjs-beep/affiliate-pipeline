@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { HEROES, HFRAMES, MOBS, MFRAMES, NPCS, PROPS } from './defs.js';
+import { HEROES, HFRAMES, MOBS, MFRAMES, NPCS, PROPS, PNPCS } from './defs.js';
 
 const EL = Math.PI / 6, PPU = 64 / Math.SQRT2 * 2, SS = 2; // 2배 아틀라스 기준 1단위 = 90.5px
 const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -155,7 +155,7 @@ async function buildMeshy(key) {
 }
 async function buildHero(key) {
   if (HEROES[key] && HEROES[key].mclips) return buildMeshy(key);
-  const H = HEROES[key] || NPCS[key], gl = await load(H.model), root = skClone(gl.scene);
+  const H = HEROES[key] || NPCS[key] || PNPCS[key], gl = await load(H.model), root = skClone(gl.scene);
   root.traverse(n => { if (WEAP.includes(n.name)) n.visible = (H.show || []).includes(n.name); });
   const slot = nm => { let s; root.traverse(n => { if (n.name === nm) s = n; }); return s; };
   for (const [model, name, sl] of H.extra || []) { const src = (await load(model)).scene.getObjectByName(name).clone(); src.visible = true; slot(sl).add(src); }
@@ -819,7 +819,7 @@ window.renderItemIcons = async function (specs) {
 };
 /* r33 초상(ci_*.webp): 3D 모델 그대로 앞쪽 3/4에서 크게 — 그림 초상이 모델과 달랐음(떠돌이가 빨간 머리 소녀 등). 높이 720, 허리 위(fr: 그 프레임 동작) */
 window.renderPortrait = async function (k, o = {}) {
-  const H0 = 720, frac = o.frac || .72, hero = !!HEROES[k]; let root, pose, holder = new THREE.Group();
+  const H0 = 720, frac = o.frac || .72, hero = !!(HEROES[k] || NPCS[k] || PNPCS[k]); let root, pose, holder = new THREE.Group();
   if (hero) { const b = await buildHero(k), H = b.H, mixer = new THREE.AnimationMixer(b.root); holder.add(b.root);
     const idle = b.clips.find(a => a.name === 'Idle'); mixer.clipAction(idle).play(); mixer.setTime(0); b.root.updateMatrixWorld(true);
     const bb = new THREE.Box3(); b.root.traverse(n => { if (n.isSkinnedMesh && (n.userData.body || /_(Head|Body|Leg)/.test(n.name))) bb.expandByObject(n, true); }); b.root.scale.setScalar((H.height || 1) / (bb.max.y - bb.min.y));
