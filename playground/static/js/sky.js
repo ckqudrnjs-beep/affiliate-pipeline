@@ -10414,7 +10414,7 @@ function bobjProg(o, R) { const T = BOBJ.T[o.ph]; if (o.ok > 0) return [1, '성�
 if (/skydebug/.test(location.hash)) { window.__bobj = () => { const R = RN.room, o = bobjOf(); return o && { ph: o.ph, c: o.c, ok: o.ok, st: R.boss.r3B.st }; }; window.__bhp = (k, dead) => { const m = RN.room && RN.room.boss; if (!m) return; if (k > 1) m.hp -= k; else m.hp = m.mhp * k; if (dead) { m.hp = 0; m.dead = 1; } }; }
 /* 12/9 r46 '주인공이 우두머리 몸 위에 겹쳐 그려짐': 큰 우두머리 몸 안으로는 못 들어가게 살짝 밀어냄(돌진에 맞는 판정은 그대로) */
 { const f = rnTick; rnTick = function (dt) { const r = f.apply(this, arguments); try { if (BOBJ.off) return r; const R = RN.room, m = R && R.boss, P = G.P; if (!m || m.dead || !m.r3B || P.dead) return r;
-    const rb = (m.r || 1) * 1.05 + .35, dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy); if (d >= rb) return r; const ux = d > .01 ? dx / d : 1, uy = d > .01 ? dy / d : 0, k = Math.min(1, dt * 14) * (rb - d), nx = P.x + ux * k, ny = P.y + uy * k;
+    const dx = P.x - m.x, dy = P.y - m.y, d = Math.hypot(dx, dy), rb = (m.r || 1) * 1.05 + .35 + (dx + dy < 0 ? .7 : 0); /* 보스 그림 뒤(화면 위)로 들어가면 몸에 파묻혀 보임 → 뒤쪽은 조금 더 밀어냄 */ if (d >= rb) return r; const ux = d > .01 ? dx / d : 1, uy = d > .01 ? dy / d : 0, k = Math.min(1, dt * 14) * (rb - d), nx = P.x + ux * k, ny = P.y + uy * k;
     if (walk(G.Wd, nx, ny)) { P.x = nx; P.y = ny; } } catch (e) { } return r; }; }
 /* 12/9 r46·r47 블라인드 둘 다 '우두머리는 굵은 검은 외곽선으로 오려 붙인 스티커': 하늘길 우두머리는 짙은 8방향 테(eliteRim)를 빼고
    그림 자체의 얇은 테도 깎음(static/img/sky keeper·cogkeeper·rustship 바깥 짙은 1px 지움) → 지형·주인공과 같은 부드러운 가장자리. 바닥 그림자·예고 장판으로 자리는 보임. */
