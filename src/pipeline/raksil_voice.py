@@ -514,7 +514,7 @@ def climax_t(rec: pathlib.Path, start: int, secs: float) -> float | None:
 
 def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[dict] | None = None,
                  start: int = 0, secs: float | None = None, end_secs: float = 3.5, hook: str | None = None,
-                 tease_at: float | None = None) -> dict:
+                 tease_at: float | None = None, loop: bool = False) -> dict:
     """세로 쇼츠: [절정 미리보기 1.6초 + hook] + 실제 녹화(1080x1920) + 위 제목 띠 + 자막 + 끝 카드. 음성 = 반응 해설 + 작은 BGM."""
     from PIL import Image
     info = json.loads((rec / "info.json").read_text(encoding="utf-8"))
@@ -526,16 +526,20 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     tmp = out.parent / (out.stem + "-parts"); tmp.mkdir(parents=True, exist_ok=True)
     if not lines:
         raise RuntimeError("해설 대본 없음 (AI 대본 실패) → 이 쇼츠는 만들지 않음")
-    cl = (tease_at if tease_at is not None else climax_t(rec, start, secs)) if hook else None
+    # BK 12/10 '시청률 200% 이상': loop = 미리보기·끝 카드·끝 말 없이 마지막 장면이 첫 장면으로 이어지는 반복형
+    cl = None if loop else (tease_at if tease_at is not None else climax_t(rec, start, secs)) if hook else None
     tease = TEASE if cl is not None else 0.0
     tease_f = start + max(0, int((cl - 1.2) * FPS)) if cl is not None else start
     if tease:  # 미리보기 위 첫마디 + 플레이 대사는 그만큼 뒤로
         lines = [{"t": 0.05, "text": hook}] + [{"t": round(ln["t"] + tease, 2), "text": ln["text"]} for ln in lines]
     # BK 12/9 '사이트 방문이 2명뿐' → 끝 카드 위에서 사이트 주소를 말로도 또렷하게 (자막은 끝 카드가 대신)
-    lines = lines + [{"t": round(tease + secs + 0.3, 2), "text": CTA}]
+    if loop:
+        end_secs = 0.0
+    else:
+        lines = lines + [{"t": round(tease + secs + 0.3, 2), "text": CTA}]
     total = tease + secs + end_secs
-    voice, cues = voice_track(lines, total + 3.0)  # 마지막 정리 한마디는 끝 카드 위로 이어져도 된다(끝 카드를 그만큼 늘림)
-    if cues and cues[-1]["end"] + 0.6 > total:
+    voice, cues = voice_track(lines, total + (0.0 if loop else 3.0))  # 마지막 정리 한마디는 끝 카드 위로 이어져도 된다(끝 카드를 그만큼 늘림)
+    if cues and not loop and cues[-1]["end"] + 0.6 > total:
         end_secs += cues[-1]["end"] + 0.6 - total
         total = tease + secs + end_secs
     voice = voice[: int(total * SR)]
@@ -573,9 +577,14 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
         *sum((["-loop", "1", "-i", p] for p in caps), []), *tease_in,
         "-filter_complex", flt + f";[{cur}]trim=0:{tease + secs}[o]", "-map", "[o]", "-t", tease + secs, *ENC, play)
     endv = tmp / "end.mp4"
-    _ff("-loop", "1", "-i", ec, "-t", end_secs, "-vf", "fps=30,fade=in:0:6", *ENC, endv)
+    if not loop:
+        _ff("-loop", "1", "-i", ec, "-t", end_secs, "-vf", "fps=30,fade=in:0:6", *ENC, endv)
     lst = tmp / "list.txt"; lst.write_text(f"file '{play.resolve()}'\nfile '{endv.resolve()}'\n", encoding="utf-8")
-    video = tmp / "video.mp4"; _ff("-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video)
+    video = tmp / "video.mp4"
+    if loop:
+        video = play
+    else:
+        _ff("-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video)
     audio = tmp / "audio.wav"; mix_audio(tmp / "voice.wav", total, audio, pick_bgm(game["slug"]))
     _ff("-i", video, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", out)
     meta = {"slug": game["slug"], "file": str(out), "secs": round(total, 1), "lines": cues, "result": res, "tease": tease}
@@ -759,8 +768,12 @@ def main(argv: list[str]) -> int:
         start, secs = window(rec)
         if isinstance(sc, dict) and sc.get("secs"):
             start, secs = int(sc.get("start", 0)), float(sc["secs"])
-        meta = render_short(rec, game_info(slug), out, lines, start, secs, hook=hook,
-                            tease_at=sc.get("tease_at") if isinstance(sc, dict) else None)
+        g = game_info(slug)
+        if isinstance(sc, dict) and sc.get("sub"):
+            g["short_sub"] = sc["sub"]
+        meta = render_short(rec, g, out, lines, start, secs, hook=hook,
+                            tease_at=sc.get("tease_at") if isinstance(sc, dict) else None,
+                            loop=bool(isinstance(sc, dict) and sc.get("loop")))
         print(json.dumps(meta, ensure_ascii=False, indent=1))
         return 0
     print(__doc__)
