@@ -13734,5 +13734,141 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.025
+ },
+ {
+  "date": "2026-12-10",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 1089,
+  "out": 339,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0056
+ },
+ {
+  "date": "2026-12-10",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 1007,
+  "out": 351,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0055
+ },
+ {
+  "date": "2026-12-10",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 999,
+  "out": 344,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0054
+ },
+ {
+  "date": "2026-12-10",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 964,
+  "out": 282,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0047
+ },
+ {
+  "date": "2026-12-10",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 867,
+  "out": 249,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0042
+ },
+ {
+  "date": "2026-12-10",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 954,
+  "out": 343,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0053
+ },
+ {
+  "date": "2026-12-10",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 865,
+  "out": 255,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0043
+ },
+ {
+  "date": "2026-12-10",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 3379,
+  "out": 6513,
+  "cache": 0,
+  "cache_w": 8364,
+  "batch": true,
+  "usd": 0.1053
+ },
+ {
+  "date": "2026-12-10",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 3286,
+  "out": 6296,
+  "cache": 8364,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0704
+ },
+ {
+  "date": "2026-12-10",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 3828,
+  "out": 8167,
+  "cache": 8364,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0902
+ },
+ {
+  "date": "2026-12-10",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 3676,
+  "out": 10875,
+  "cache": 8364,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.1169
+ },
+ {
+  "date": "2026-12-10",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 2666,
+  "out": 7246,
+  "cache": 8364,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0786
+ },
+ {
+  "date": "2026-12-10",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 4207,
+  "out": 6003,
+  "cache": 8364,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0693
  }
 ]
