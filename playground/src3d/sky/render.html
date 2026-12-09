@@ -588,10 +588,15 @@ async function meshyMob(k, M) {
   const bb = new THREE.Box3(); src.traverse(n => { if (n.isMesh && n.userData.body) bb.expandByObject(n, true); }); scene.remove(g);
   const h = bb.max.y - bb.min.y, rx = Math.max(-bb.min.x, bb.max.x), rz = Math.max(-bb.min.z, bb.max.z), rad = Math.hypot(rx, rz);
   if (M.mk && !rig) mobAcc(k, src, bb);
+  /* 12/9 BK '새가 날갯짓을 안 함': 메시 새는 한 덩어리 → 몸 폭 밖(|x|>W0) 꼭짓점을 어깨 축으로 돌려 칸마다 날개를 올리고 내림 */
+  let flap = null; if (!rig && (M.mk === 'bird' || M.mflap)) { const W0 = .26, R0 = .18, geos = [...new Set(ms.map(m => m.geometry))].map(g => [g, g.attributes.position.array.slice()]);
+    flap = a => { for (const [g, o] of geos) { const p = g.attributes.position.array; for (let i = 0; i < p.length; i += 3) { const x = o[i], y = o[i + 1], ax = Math.abs(x); if (ax <= W0) { p[i] = x; p[i + 1] = y; continue; }
+      const s1 = Math.sign(x), dx = ax - W0, b = a * Math.min(1, dx / R0), c = Math.cos(b), sn = Math.sin(b); p[i] = s1 * (W0 + dx * c); p[i + 1] = y + dx * sn; } g.attributes.position.needsUpdate = true; g.computeBoundingSphere(); } }; }
   const fly = M.mfly || 0, rr = M.mk ? rz : rad, fitH = (AY - 14 - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + Math.min(rr, h * .12) * Math.sin(EL))) * .92, sc = M.mfitH ? fitH * M.mfitH : Math.min((AY - (M.mk ? 6 : 14) - fly * PPU * Math.cos(EL)) / (PPU * (h * Math.cos(EL) + rr * Math.sin(EL))), (Math.min(AX, CWp - AX) - (M.mk ? 2 : 6)) / (PPU * (M.mk ? rx : rad)), (CHp - AY + AY * .18) / (PPU * rz * Math.sin(EL) + 1e-3)) * .92; const sc2 = sc * (M.mfitK || 1); /* r33 mfitK: 칸 끝에 잘리던 적을 칸 안으로(게임 4zz7-r33.js R33FIT가 같은 몫만큼 키워 그림) */
   inner.scale.setScalar(sc2); inner.position.y = -bb.min.y * sc2 + fly;
   const y0 = inner.position.y, S = Math.PI * 2;
   const pose = (st, t) => { inner.rotation.set(0, 0, 0); inner.position.set(0, y0, 0); inner.scale.setScalar(sc2);
+    if (flap) { const a = st === 'move' ? Math.sin(t * S) * .8 : st === 'idle' ? Math.sin(t * S + .6) * .55 : st === 'atk' ? [.95, -.2, -.65][Math.round(t * 2)] : st === 'hurt' ? .6 : st === 'die' ? (t ? -.15 : .7) : 0; flap(a); }
     if (rig) { let aF = st === 'atk' && M.matkF ? M.matkF[Math.round(t * 2)] : st === 'hurt' ? M.mhurtF : st === 'die' && M.mdieF ? M.mdieF[t ? 1 : 0] : null; if (M.msamp) { /* 시각 고르기용: 12칸 = 한 동작의 12순간 */ const i = (pose.n = (pose.n || 0) + 1) - 1; aF = [M.msamp[0], M.msamp[1] + (M.msamp[2] - M.msamp[1]) * (i % 12) / 11]; } const c = clips[aF ? aF[0] : st === 'move' ? 'move' : st] || clips.idle, tt = aF ? aF[1] : st === 'idle' ? .1 + t * .5 : st === 'move' ? t : st === 'atk' ? [.3, .5, .7][Math.round(t * 2)] : st === 'hurt' ? .3 : st === 'die' ? (t ? .97 : .4) : t;
       mixer.stopAllAction(); mixer.clipAction(c).reset().play(); mixer.setTime(c.duration * tt); return; }
     const k2 = M.mstyle || 'hop';
