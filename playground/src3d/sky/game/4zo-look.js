@@ -116,6 +116,7 @@ function drawBossCard(cw, ch) { const C = G.ci, t = C.t, m = C.m, inn = clamp(t 
   /* 3) 글씨: 별명(장 빛깔) · 이름(크게, 살짝 커졌다 자리 잡음) · 대사 · 넘기기 안내. 모두 테두리 글씨, 창 없음 */
   const cx = (B.L + B.R) / 2, tw = Math.min(B.R - B.L - 24, 640); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
   const ink = (s2, yy, font, fill, lw) => { x.font = font; x.lineWidth = lw; x.strokeStyle = 'rgba(10,6,16,.92)'; x.strokeText(s2, cx, yy); x.fillStyle = fill; x.fillText(s2, cx, yy); };
+  { const y0 = B.top0 - 10, h0 = B.fS + B.fN * 1.08 + 8 + B.fL * 4.3 + 18, w0 = tw + 160, g0 = x.createLinearGradient(cx - w0 / 2, 0, cx + w0 / 2, 0); g0.addColorStop(0, 'rgba(14,10,20,0)'); g0.addColorStop(.22, 'rgba(14,10,20,.58)'); g0.addColorStop(.78, 'rgba(14,10,20,.58)'); g0.addColorStop(1, 'rgba(14,10,20,0)'); x.globalAlpha = e * A; x.fillStyle = g0; x.fillRect(cx - w0 / 2, y0, w0, h0); } /* r53 '우두머리 소개 글씨가 풀·민들레에 묻힘': 글 뒤 옅은 띠 */
   let yy = B.top0 + B.fS; x.globalAlpha = e * A; ink(C.sub, yy - (1 - e) * 10, `800 ${B.fS}px system-ui`, C.col, 4);
   yy += B.fN * 1.08; { const k2 = clamp((t - .12) / .3, 0, 1), sc = 1 + (1 - k2) * .35; x.globalAlpha = k2 * A; x.font = `900 ${B.fN}px system-ui`; let f = B.fN; while (f > 16 && x.measureText(C.title).width > tw) { f = Math.round(f * .9); x.font = `900 ${f}px system-ui`; }
     x.save(); x.translate(cx, yy - f * .35); x.scale(sc, sc); x.translate(-cx, -(yy - f * .35)); ink(C.title, yy, `900 ${f}px system-ui`, '#fff6e8', 6); x.restore(); }

@@ -1,0 +1,295 @@
+{
+ "warden": {
+  "file": "/mnt/project-files/5raksil-sky/higgsfield-원본/hero-1210/warden-turn-cut.png",
+  "x": [
+   [
+    29,
+    284
+   ],
+   [
+    343,
+    546
+   ],
+   [
+    608,
+    863
+   ],
+   [
+    923,
+    987
+   ]
+  ],
+  "hand": {
+   "front": [
+    55,
+    400
+   ],
+   "side": [
+    455,
+    420
+   ],
+   "back": [
+    840,
+    410
+   ]
+  },
+  "grip": [
+   955,
+   370
+  ],
+  "idle_ang": {
+   "front": 6,
+   "side": 10,
+   "back": 6
+  },
+  "views": {
+   "front": {
+    "hip": 0.82,
+    "legx": 0.45,
+    "cx": 0.45,
+    "aimoff": 35
+   },
+   "side": {
+    "hip": 0.84
+   },
+   "back": {
+    "hip": 0.84,
+    "legx": 0.55,
+    "cx": 0.55
+   }
+  }
+ },
+ "windcaller": {
+  "file": "/mnt/project-files/5raksil-sky/higgsfield-원본/hero-1210/windcaller-turn-cut.png",
+  "x": [
+   [
+    41,
+    258
+   ],
+   [
+    310,
+    534
+   ],
+   [
+    601,
+    834
+   ],
+   [
+    888,
+    1008
+   ]
+  ],
+  "hand": {
+   "front": [
+    70,
+    408
+   ],
+   "side": [
+    432,
+    422
+   ],
+   "back": [
+    812,
+    418
+   ]
+  },
+  "grip": [
+   948,
+   400
+  ],
+  "idle_ang": {
+   "front": 6,
+   "side": 10,
+   "back": 6
+  },
+  "views": {
+   "front": {
+    "hip": 0.86,
+    "legx": 0.47,
+    "cx": 0.47,
+    "aimoff": 35
+   },
+   "side": {
+    "hip": 0.88
+   },
+   "back": {
+    "hip": 0.88,
+    "legx": 0.53,
+    "cx": 0.53
+   }
+  }
+ },
+ "drifter": {
+  "file": "/mnt/project-files/5raksil-sky/higgsfield-원본/hero-1210/drifter-turn-cut.png",
+  "x": [
+   [
+    31,
+    255
+   ],
+   [
+    331,
+    543
+   ],
+   [
+    617,
+    844
+   ],
+   [
+    896,
+    1009
+   ]
+  ],
+  "hand": {
+   "front": [
+    60,
+    395
+   ],
+   "side": [
+    440,
+    398
+   ],
+   "back": [
+    815,
+    400
+   ]
+  },
+  "grip": [
+   952,
+   430
+  ],
+  "idle_ang": {
+   "front": 160,
+   "side": 110,
+   "back": 200
+  },
+  "views": {
+   "front": {
+    "hip": 0.8,
+    "legx": 0.5,
+    "cx": 0.5,
+    "aimoff": 35
+   },
+   "side": {
+    "hip": 0.82
+   },
+   "back": {
+    "hip": 0.82
+   }
+  },
+  "atk": "swing"
+ },
+ "trapper": {
+  "file": "/mnt/project-files/5raksil-sky/higgsfield-원본/hero-1210/trapper-turn-cut.png",
+  "x": [
+   [
+    22,
+    243
+   ],
+   [
+    309,
+    508
+   ],
+   [
+    598,
+    814
+   ],
+   [
+    830,
+    1024
+   ]
+  ],
+  "hand": {
+   "front": [
+    48,
+    400
+   ],
+   "side": [
+    455,
+    405
+   ],
+   "back": [
+    790,
+    405
+   ]
+  },
+  "grip": [
+   925,
+   440
+  ],
+  "idle_ang": {
+   "front": 150,
+   "side": 70,
+   "back": 210
+  },
+  "views": {
+   "front": {
+    "hip": 0.84,
+    "aimoff": 25
+   },
+   "side": {
+    "hip": 0.86
+   },
+   "back": {
+    "hip": 0.86
+   }
+  },
+  "wscale": 0.72
+ },
+ "ringer": {
+  "file": "/mnt/project-files/5raksil-sky/higgsfield-원본/hero-1210/ringer-turn-cut.png",
+  "x": [
+   [
+    13,
+    279
+   ],
+   [
+    325,
+    529
+   ],
+   [
+    587,
+    857
+   ],
+   [
+    896,
+    1012
+   ]
+  ],
+  "hand": {
+   "front": [
+    40,
+    385
+   ],
+   "side": [
+    418,
+    385
+   ],
+   "back": [
+    835,
+    415
+   ]
+  },
+  "grip": [
+   955,
+   420
+  ],
+  "idle_ang": {
+   "front": 6,
+   "side": 10,
+   "back": 6
+  },
+  "views": {
+   "front": {
+    "hip": 0.88,
+    "aimoff": 35
+   },
+   "side": {
+    "hip": 0.88
+   },
+   "back": {
+    "hip": 0.88
+   }
+  },
+  "atk": "swing"
+ }
+}

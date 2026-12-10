@@ -46,6 +46,6 @@ function drawRune(it, X, Y, s, g) { const R = RUNE[GOODS[it.g].rune], cx = X + s
   g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + .3; g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); } g.closePath(); g.fill(); g.stroke();
   g.fillStyle = R[1]; g.font = `900 ${Math.round(s * .34)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(R[2], cx, cy + s * .02); g.restore(); }
 // 자동 팔기: 0 끔, 1 보통, 2 보통·손본 (홈 있는 장비·전해진·한 벌은 빼요)
-const ASELL_N = ['끔', '보통', '보통·손본'];
+const ASELL_N = ['끔', '보통 등급', '보통·손본 등급'];
 function asellOk(P, it) { const L = P.flags.asell || 0; return L && !it.g && !it.u && !it.set && !it.so && it.r < L && !it.lk; }
-function asellBtn(P) { const L = P.flags.asell || 0; return `<div class="sk-row" style="margin:4px 0"><div class="f"><b>자동 팔기</b> ${ASELL_N[L]}<br><small style="color:#8a7458">주울 때 바로 금화로 바꿔요 (홈 있는 장비는 빼요)</small></div><button class="sk-b" data-a="asell">바꾸기</button></div>`; }
+function asellBtn(P) { const L = P.flags.asell || 0; return `<div class="sk-row" style="margin:4px 0"><div class="f"><b>자동 팔기</b> ${ASELL_N[L]}<br><small style="color:#8a7458">고른 등급 이하 장비는 주울 때 분해하지 않고 바로 금화로 (홈 있는 장비는 빼요)</small></div><button class="sk-b" data-a="asell">바꾸기</button></div>`; }

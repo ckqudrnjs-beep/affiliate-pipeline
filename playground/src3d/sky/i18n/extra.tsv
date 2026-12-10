@@ -235,31 +235,31 @@ G 필요)	G needed)
 두 번 울림	Double Toll
 메아리 되감기	Echo Rewind
 쇳소리 터짐	Clang Burst
-이 갈래 스킬이 0.35초 뒤 한 번 더 나가요(45% 힘, 바람·다시 쓰기 없음).	Skills in this branch fire once more 0.35s later (45% power, no wind cost or cooldown).
-이 갈래 스킬이 치명타를 내면 맞은 적 둘레가 터져요(50% 피해).	Critical hits from this branch's skills explode around the target (50% damage).
-이 갈래 스킬이 적을 맞힐 때마다 바람 +1, 같은 갈래 다른 스킬 다시 쓰기 0.12초 줄어요.	Each enemy hit by this branch's skills gives +1 wind and cuts the other skills' cooldowns in this branch by 0.12s.
+이 갈래 기술이 0.35초 뒤 한 번 더 나가요(45% 힘, 바람·다시 쓰기 없음).	Skills in this branch fire once more 0.35s later (45% power, no wind cost or cooldown).
+이 갈래 기술이 치명타를 내면 맞은 적 둘레가 터져요(50% 피해).	Critical hits from this branch's skills explode around the target (50% damage).
+이 갈래 기술이 적을 맞힐 때마다 바람 +1, 같은 갈래 다른 기술 다시 쓰기 0.12초 줄어요.	Each enemy hit by this branch's skills gives +1 wind and cuts the other skills' cooldowns in this branch by 0.12s.
 단련	Power
- 갈래 스킬 피해 +	 branch skill damage +
+ 갈래 기술 피해 +	 branch skill damage +
 손놀림	Haste
- 갈래 스킬 다시 쓰기 -	 branch skill cooldown -
+ 갈래 기술 다시 쓰기 -	 branch skill cooldown -
 다 찍었어요	Maxed
 먼저 「	First learn "
 」을 1점 배우세요	" (1 point)
-스킬 점수가 없어요	No skill points
+기술 점수가 없어요	No skill points
 골랐어요	Chosen
 끝판 칸은 한 갈래만 고를 수 있어요 (다시 나누기로 바꿔요)	Only one branch can take its capstone (change it with Reset)
 이 갈래에 	Needs 
 점 이상 (지금 	+ points in this branch (now 
 점)	)
-스킬트리가 생겼어요! 스킬 창(S)에서 갈래마다 칸을 찍어 보세요 · 다시 나누기 1번 무료	Skill tree added! Open Skills (S) and spend points in each branch · 1 free reset
+기술트리가 생겼어요! 기술 창(S)에서 갈래마다 칸을 찍어 보세요 · 다시 나누기 1번 무료	Skill tree added! Open Skills (S) and spend points in each branch · 1 free reset
 골랐음	Chosen
 끝판	Capstone
-<div class="sk-card"><b style="font-size:14px">★ ⟨0⟩</b> <small style="color:#8a7458">⟨1⟩ 갈래 끝판 칸</small><br>⟨2⟩<br>⟨3⟩ 갈래 스킬 피해 +15%<br><small style="color:#8a7458">세 갈래 중 하나만 고를 수 있어요 · ⟨4⟩, 이 갈래 ⟨5⟩점 이상</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ⟨6⟩>고르기</button></div>⟨7⟩	<div class="sk-card"><b style="font-size:14px">★ ⟨0⟩</b> <small style="color:#8a7458">⟨1⟩ branch capstone</small><br>⟨2⟩<br>⟨3⟩ branch skill damage +15%<br><small style="color:#8a7458">Only one of the three branches · ⟨4⟩, ⟨5⟩+ points in this branch</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ⟨6⟩>Choose</button></div>⟨7⟩
+<div class="sk-card"><b style="font-size:14px">★ ⟨0⟩</b> <small style="color:#8a7458">⟨1⟩ 갈래 끝판 칸</small><br>⟨2⟩<br>⟨3⟩ 갈래 기술 피해 +15%<br><small style="color:#8a7458">세 갈래 중 하나만 고를 수 있어요 · ⟨4⟩, 이 갈래 ⟨5⟩점 이상</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ⟨6⟩>고르기</button></div>⟨7⟩	<div class="sk-card"><b style="font-size:14px">★ ⟨0⟩</b> <small style="color:#8a7458">⟨1⟩ branch capstone</small><br>⟨2⟩<br>⟨3⟩ branch skill damage +15%<br><small style="color:#8a7458">Only one of the three branches · ⟨4⟩, ⟨5⟩+ points in this branch</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ⟨6⟩>Choose</button></div>⟨7⟩
 <div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩<br>한 점마다: ⟨3⟩<br><small style="color:#8a7458">지금: ⟨4⟩</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ⟨5⟩>찍기 +1</button></div>⟨6⟩	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩<br>Per point: ⟨3⟩<br><small style="color:#8a7458">Now: ⟨4⟩</small></div><div style="margin:4px -3px 0"><button class="sk-b g" data-a="tlearn" ⟨5⟩>Learn +1</button></div>⟨6⟩
 피해 +	Damage +
 다시 쓰기 -	Cooldown -
 안 찍음	Not learned
-<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 스킬을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">스킬 사이의 작은 칸은 스킬트리예요. 같은 스킬 점수로 찍고, 다 찍을 수는 없어요. ★ 끝판 칸은 세 갈래 중 하나만 고를 수 있어요.</p>	<p style="font-size:12.5px;color:#8a7458;margin:4px 0">Tap a skill on the left for details, learning, slots and branch choices.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">The small boxes between skills are the skill tree. They use the same skill points, and you can't max them all. ★ Only one of the three branches can take its capstone.</p>
+<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 기술을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">기술 사이의 작은 칸은 기술트리예요. 같은 기술 점수로 찍고, 다 찍을 수는 없어요. ★ 끝판 칸은 세 갈래 중 하나만 고를 수 있어요.</p>	<p style="font-size:12.5px;color:#8a7458;margin:4px 0">Tap a skill on the left for details, learning, slots and branch choices.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">The small boxes between skills are the skill tree. They use the same skill points, and you can't max them all. ★ Only one of the three branches can take its capstone.</p>
 📖 이름난 장비 +1	Named gear +1
 📖 도감 +1	Codex +1
 도감 	Codex: 
@@ -398,15 +398,15 @@ G 필요)	G needed)
 되살림 기운	Mending Aura
 ⟨0⟩ 풀림	⟨0⟩ broken
 ⟨0⟩ · 우두머리를 먼저!	⟨0⟩ · Kill the leader first!
-⟨0⟩ 스킬에 강해요	Resists ⟨0⟩ skills
+⟨0⟩ 기술에 강해요	Resists ⟨0⟩ skills
 버팀!	Resisted!
-<div class="sk-bx sk-fit">⟨0⟩<h3>스킬 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">⟨1⟩</b> · 같은 갈래끼리 점수당 피해 +3.5%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ 나침반판 (B)⟨3⟩</button>⟨4⟩</div><div class="sk-sk">	<div class="sk-bx sk-fit">⟨0⟩<h3>Skills <small style="font-size:12px;color:#8a7458">Points left <b style="color:#3a7fa8">⟨1⟩</b> · +3.5% damage per point in the same branch</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ Compass Board (B)⟨3⟩</button>⟨4⟩</div><div class="sk-sk">
+<div class="sk-bx sk-fit">⟨0⟩<h3>기술 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">⟨1⟩</b> · 같은 갈래끼리 점수당 피해 +3.5%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ 나침반판 (B)⟨3⟩</button>⟨4⟩</div><div class="sk-sk">	<div class="sk-bx sk-fit">⟨0⟩<h3>Skills <small style="font-size:12px;color:#8a7458">Points left <b style="color:#3a7fa8">⟨1⟩</b> · +3.5% damage per point in the same branch</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ Compass Board (B)⟨3⟩</button>⟨4⟩</div><div class="sk-sk">
 <div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br><small style="color:#8a7458">바람 ⟨5⟩ · 다시 쓰기 ⟨6⟩초</small></div><div style="margin:4px -3px 0">	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/⟨2⟩⟨3⟩<br>⟨4⟩<br><small style="color:#8a7458">Wind cost ⟨5⟩ · Cooldown&nbsp;⟨6⟩s</small></div><div style="margin:4px -3px 0">
-스킬이 20레벨까지 오르도록 바뀌어서 스킬 점수 ⟨0⟩점을 돌려 드렸어요. 기술(S)에서 다시 찍어 주세요	Skills now go up to level 20, so your ⟨0⟩ skill points were refunded. Spend them again in Skills (S)
-스킬 치명타 때 {}% 확률로 번개가 둘레 적 2마리에게 튀어요	Skill crits have a {}% chance to arc lightning to 2 nearby foes
-스킬을 쓰면 {}% 확률로 한 번 더 나가요(45% 힘)	Skills have a {}% chance to cast again (45% power)
+기술이 20레벨까지 오르도록 바뀌어서 기술 점수 ⟨0⟩점을 돌려 드렸어요. 기술(S)에서 다시 찍어 주세요	Skills now go up to level 20, so your ⟨0⟩ skill points were refunded. Spend them again in Skills (S)
+기술 치명타 때 {}% 확률로 번개가 둘레 적 2마리에게 튀어요	Skill crits have a {}% chance to arc lightning to 2 nearby foes
+기술을 쓰면 {}% 확률로 한 번 더 나가요(45% 힘)	Skills have a {}% chance to cast again (45% power)
 적을 쓰러뜨리면 {}% 확률로 바람이 터져 둘레를 쳐요	Kills have a {}% chance to burst wind around the foe
-적을 쓰러뜨릴 때마다 스킬 다시 쓰기 -{}초	Each kill cuts skill cooldowns by {}s
+적을 쓰러뜨릴 때마다 기술 다시 쓰기 -{}초	Each kill cuts skill cooldowns by {}s
 3연타 마무리가 한 번 더 나가요	Your 3-hit finisher strikes twice
 터지는 적	Volatile foes
 쓰러진 적이 0.7초 뒤 터져요	Fallen foes explode after 0.7s
@@ -469,19 +469,19 @@ G 필요)	G needed)
 적을 쓰러뜨리면 늘 바람이 터져요	Every kill sets off a wind burst
 두 번 우는 귀걸이	Twice-Ringing Earring
 종탑 마을의 마지막 종지기가 남긴 귀걸이. 한 번 울리면 꼭 한 번 더 운다.	Left by the last bellringer of Belltower Village. Ring it once and it always rings again.
-모든 스킬이 늘 한 번 더 나가요(45% 힘) · 다시 쓰기 +30%	Every skill always casts once more (45% power) · Cooldowns +30%
+모든 기술이 늘 한 번 더 나가요(45% 힘) · 다시 쓰기 +30%	Every skill always casts once more (45% power) · Cooldowns +30%
 유리 하늘 투구	Glass Sky Helm
 하늘을 얇게 떠서 만든 투구. 세상이 아주 맑게 보이지만, 아주 잘 깨진다.	A helm shaved thin from the sky. Everything looks crystal clear, and it shatters just as easily.
 최대 생명력이 절반이 돼요	Your max life is halved
 썰물 허리띠	Ebb Tide Belt
 가라앉는 옛 도읍의 물시계 줄로 꼰 허리띠. 시간이 빠져나가는 소리가 난다.	Braided from the cord of a water clock in the Sinking Capital. You can hear time draining out.
-스킬 다시 쓰기가 거의 없어요 · 바람이 2.5배 들어요	Skills have almost no cooldown · they cost 2.5× Wind
+기술 다시 쓰기가 거의 없어요 · 바람이 2.5배 들어요	Skills have almost no cooldown · they cost 2.5× Wind
 붉은 달 장갑	Red Moon Gloves
 어둠 굴 가장 깊은 곳 굴지기의 손에 끼워져 있던 장갑.	Taken from the hands of the Hollow Warden at the very bottom of the Dark Hollow.
 준 피해의 4%만큼 생명력이 차요	Heal for 4% of the damage you deal
 두 하늘 반지	Ring of Two Skies
 갈라진 하늘 양쪽을 한 번에 본 사람이 만들었다는 반지.	Made, they say, by someone who saw both halves of the broken sky at once.
-모든 스킬 +2 · 치명타가 사라져요	All skills +2 · you can no longer crit
+모든 기술 +2 · 치명타가 사라져요	All skills +2 · you can no longer crit
 꿈의 장비 「⟨0⟩」이(가) 떨어졌어요!	Dream item “⟨0⟩” dropped!
 범위	area
 길이	length
@@ -585,14 +585,14 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <div class="sk-ult⟨0⟩" data-sk="DUAL" style="cursor:pointer"><b style="color:#6a4ab0">★ 두 번째 갈래</b> <small style="color:⟨1⟩">⟨2⟩</small></div>	<div class="sk-ult⟨0⟩" data-sk="DUAL" style="cursor:pointer"><b style="color:#6a4ab0">★ Second branch</b> <small style="color:⟨1⟩">⟨2⟩</small></div>
 골라 보세요 · 다른 직업 갈래 하나	Pick one branch from another class
 <div class="sk-ult"><b style="color:#6a4ab0">★ ⟨0⟩ · ⟨1⟩</b> <small style="color:#8a7458">섞기: ⟨2⟩</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:3px">	<div class="sk-ult"><b style="color:#6a4ab0">★ ⟨0⟩ · ⟨1⟩</b> <small style="color:#8a7458">Blend: ⟨2⟩</small><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:3px">
-<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래</b><br>⟨0⟩이 되면 다른 직업의 갈래 하나(스킬 3개)를 빌려 와 같은 스킬 점수로 배울 수 있어요. 직업 쌍마다 섞기 시너지가 하나씩 있어요.</div>	<div class="sk-card"><b style="font-size:14px">★ Second branch</b><br>At ⟨0⟩ you can borrow one branch (3 skills) from another class and learn it with the same skill points. Every class pair has its own blend synergy.</div>
-<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 스킬도 같은 스킬 점수로 배워요 · 스킬 다시 나누기로만 바꿀 수 있어요</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:3px;align-items:center;font-size:12px">	<div class="sk-card"><b style="font-size:14px">★ Pick a second branch</b><br><small style="color:#8a7458">Borrowed skills use the same skill points · change it only with a skill respec</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:3px;align-items:center;font-size:12px">
-<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: ⟨0⟩ 1점마다 피해 +⟨1⟩% <b>(지금 +⟨2⟩%)</b> · ⟨3⟩의 스킬</div>	<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ Blend: +⟨1⟩% damage per point in ⟨0⟩ <b>(now +⟨2⟩%)</b> · a ⟨3⟩ skill</div>
-<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: 빌린 ⟨0⟩ 스킬 1점마다 피해 +⟨1⟩% <b>(지금 +⟨2⟩%)</b></div>	<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ Blend: +⟨1⟩% damage per point in borrowed ⟨0⟩ skills <b>(now +⟨2⟩%)</b></div>
+<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래</b><br>⟨0⟩이 되면 다른 직업의 갈래 하나(기술 3개)를 빌려 와 같은 기술 점수로 배울 수 있어요. 직업 쌍마다 섞기 시너지가 하나씩 있어요.</div>	<div class="sk-card"><b style="font-size:14px">★ Second branch</b><br>At ⟨0⟩ you can borrow one branch (3 skills) from another class and learn it with the same skill points. Every class pair has its own blend synergy.</div>
+<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 기술도 같은 기술 점수로 배워요 · 기술 다시 나누기로만 바꿀 수 있어요</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:3px;align-items:center;font-size:12px">	<div class="sk-card"><b style="font-size:14px">★ Pick a second branch</b><br><small style="color:#8a7458">Borrowed skills use the same skill points · change it only with a skill respec</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:3px;align-items:center;font-size:12px">
+<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: ⟨0⟩ 1점마다 피해 +⟨1⟩% <b>(지금 +⟨2⟩%)</b> · ⟨3⟩의 기술</div>	<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ Blend: +⟨1⟩% damage per point in ⟨0⟩ <b>(now +⟨2⟩%)</b> · a ⟨3⟩ skill</div>
+<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ 섞기: 빌린 ⟨0⟩ 기술 1점마다 피해 +⟨1⟩% <b>(지금 +⟨2⟩%)</b></div>	<div style="font-size:11.5px;color:#6a4ab0;margin-top:2px">⇠ Blend: +⟨1⟩% damage per point in borrowed ⟨0⟩ skills <b>(now +⟨2⟩%)</b></div>
 두 번째 갈래: 	Second branch: 
-<div class="sk-bx sk-fit">⟨0⟩<h3>스킬 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">⟨1⟩</b> · 같은 갈래끼리 점수당 피해 +3.5%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ 나침반판 (B)⟨3⟩</button>⟨4⟩⟨5⟩</div><div class="sk-sk">	<div class="sk-bx sk-fit">⟨0⟩<h3>Skills <small style="font-size:12px;color:#8a7458">Points left <b style="color:#3a7fa8">⟨1⟩</b> · +3.5% damage per point in the same branch</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ Compass Board (B)⟨3⟩</button>⟨4⟩⟨5⟩</div><div class="sk-sk">
-<div class="sk-card"><b style="font-size:14px">★ ⟨0⟩ · ⟨1⟩</b><br>빌린 스킬: ⟨2⟩ (왼쪽 아래 궁극 줄 밑에 있어요)<br>섞기 시너지: ⟨3⟩ ⇄ 빌린 스킬, 서로 1점마다 피해 +⟨4⟩%<br><small style="color:#8a7458">바꾸려면 스킬 다시 나누기를 하세요</small></div>	<div class="sk-card"><b style="font-size:14px">★ ⟨0⟩ · ⟨1⟩</b><br>Borrowed skills: ⟨2⟩ (below the ultimate row, bottom left)<br>Blend synergy: ⟨3⟩ ⇄ borrowed skills, +⟨4⟩% damage per point each way<br><small style="color:#8a7458">Respec skills to change it</small></div>
-<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 스킬도 같은 스킬 점수로 배워요 · 스킬 다시 나누기로만 바꿀 수 있어요</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:2px 3px;align-items:center;font-size:12px;margin-top:3px">	<div class="sk-card"><b style="font-size:14px">★ Pick a second branch</b><br><small style="color:#8a7458">Borrowed skills use the same skill points · change it only with a skill respec</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:2px 3px;align-items:center;font-size:12px;margin-top:3px">
+<div class="sk-bx sk-fit">⟨0⟩<h3>기술 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">⟨1⟩</b> · 같은 갈래끼리 점수당 피해 +3.5%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ 나침반판 (B)⟨3⟩</button>⟨4⟩⟨5⟩</div><div class="sk-sk">	<div class="sk-bx sk-fit">⟨0⟩<h3>Skills <small style="font-size:12px;color:#8a7458">Points left <b style="color:#3a7fa8">⟨1⟩</b> · +3.5% damage per point in the same branch</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ Compass Board (B)⟨3⟩</button>⟨4⟩⟨5⟩</div><div class="sk-sk">
+<div class="sk-card"><b style="font-size:14px">★ ⟨0⟩ · ⟨1⟩</b><br>빌린 기술: ⟨2⟩ (왼쪽 아래 궁극 줄 밑에 있어요)<br>섞기 시너지: ⟨3⟩ ⇄ 빌린 기술, 서로 1점마다 피해 +⟨4⟩%<br><small style="color:#8a7458">바꾸려면 기술 다시 나누기를 하세요</small></div>	<div class="sk-card"><b style="font-size:14px">★ ⟨0⟩ · ⟨1⟩</b><br>Borrowed skills: ⟨2⟩ (below the ultimate row, bottom left)<br>Blend synergy: ⟨3⟩ ⇄ borrowed skills, +⟨4⟩% damage per point each way<br><small style="color:#8a7458">Respec skills to change it</small></div>
+<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 기술도 같은 기술 점수로 배워요 · 기술 다시 나누기로만 바꿀 수 있어요</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:2px 3px;align-items:center;font-size:12px;margin-top:3px">	<div class="sk-card"><b style="font-size:14px">★ Pick a second branch</b><br><small style="color:#8a7458">Borrowed skills use the same skill points · change it only with a skill respec</small></div><div style="display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:2px 3px;align-items:center;font-size:12px;margin-top:3px">
 <button class="sk-b⟨0⟩" data-sk="DUAL">★ 두 번째 갈래</button>	<button class="sk-b⟨0⟩" data-sk="DUAL">★ Second branch</button>
 오늘 1위 · ⟨0⟩m	Today #1 · ⟨0⟩m
 오늘 순위까지 +⟨0⟩m	+⟨0⟩m to make today's board
@@ -609,8 +609,8 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 깊은 굴의 선물: 끝 콘텐츠에서만 나오는 힘 옵션!	Gift of the deep hollow: a power affix found only in endgame!
 높은 탑의 선물: 끝 콘텐츠에서만 나오는 힘 옵션!	Gift of the high tower: a power affix found only in endgame!
 치명타로 준 피해의 {}%만큼 생명력을 되찾아요	Critical hits heal you for {}% of the damage dealt
-스킬에 맞은 적이 {}% 확률로 1초 얼어붙어요	Skill hits have a {}% chance to freeze enemies for 1s
-스킬을 쓰면 {}% 확률로 바람 칼날 둘이 3초 동안 둘레를 돌아요	Skills have a {}% chance to summon two wind blades that orbit you for 3s
+기술에 맞은 적이 {}% 확률로 1초 얼어붙어요	Skill hits have a {}% chance to freeze enemies for 1s
+기술을 쓰면 {}% 확률로 바람 칼날 둘이 3초 동안 둘레를 돌아요	Skills have a {}% chance to summon two wind blades that orbit you for 3s
 적을 쓰러뜨리면 {}% 확률로 그 자리에 3초 동안 불길이 남아요	Kills have a {}% chance to leave flames on the spot for 3s
 맞으면 {}% 확률로 둘레에 충격파가 퍼져 적을 밀어내요	When hit, {}% chance to release a shockwave that pushes enemies away
 번개가 가까운 적 넷에게 이어 튀어요(40% 힘)	Lightning chains to 4 nearby enemies (40% power)
@@ -666,7 +666,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <details style="margin:2px 0 6px;color:#cbb89a"><summary style="cursor:pointer;font-size:12px;color:#a98">💬 더 듣기</summary>⟨0⟩</details>	<details style="margin:2px 0 6px;color:#cbb89a"><summary style="cursor:pointer;font-size:12px;color:#a98">Hear more</summary>⟨0⟩</details>
 <div class="sk-bx" style="max-width:420px;text-align:center">⟨0⟩<h3>잠깐 쉬기</h3><button class="sk-b p" data-a="x" style="width:100%">계속하기</button><div class="sk-mg"><button class="sk-b" data-a="jr">🗺 여정</button><button class="sk-b" data-a="quest">할 일 보기</button><button class="sk-b" data-a="rank">🏆 순위</button><button class="sk-b" data-a="codex">📖 하늘 도감</button><button class="sk-b" data-a="opt">⚙️ 설정</button><button class="sk-b" data-a="lang">🌐 ⟨1⟩</button><button class="sk-b" data-a="fb" data-w="menu">💬 의견 보내기</button><button class="sk-b" data-a="help">조작법</button><button class="sk-b" data-a="title">저장하고 처음 화면으로</button><button class="sk-b" data-a="quit">저장하고 나가기</button></div><p class="m" style="font-size:11.5px;color:#8a7458;margin-top:8px">기록은 10초마다, 그리고 창을 닫을 때 이 기기에 저장돼요.</p></div>	<div class="sk-bx" style="max-width:420px;text-align:center">⟨0⟩<h3>Paused</h3><button class="sk-b p" data-a="x" style="width:100%">Resume</button><div class="sk-mg"><button class="sk-b" data-a="jr">Journey</button><button class="sk-b" data-a="quest">Quests</button><button class="sk-b" data-a="rank">Ranking</button><button class="sk-b" data-a="codex">Sky Codex</button><button class="sk-b" data-a="opt">Settings</button><button class="sk-b" data-a="lang">⟨1⟩</button><button class="sk-b" data-a="fb" data-w="menu">Send Feedback</button><button class="sk-b" data-a="help">Controls</button><button class="sk-b" data-a="title">Save & back to title</button><button class="sk-b" data-a="quit">Save & quit</button></div><p class="m" style="font-size:11.5px;color:#8a7458;margin-top:8px">Progress is saved on this device every 10 seconds and when you close the window.</p></div>
 궁극기	Ultimate
-스킬 두 번째 갈래	Second skill fork
+기술 두 번째 갈래	Second skill fork
 다른 직업 갈래 빌리기	Borrow another class branch
 <div style="flex:1;min-width:0;text-align:center;opacity:⟨0⟩"><div style="position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid ⟨1⟩;background:#2a2018"><img src="⟨2⟩" style="width:100%;height:100%;object-fit:cover;⟨3⟩">⟨4⟩</div><div style="font-size:11px;margin-top:2px;color:⟨5⟩">⟨6⟩장</div><div style="font-size:10px;color:#8a7458">Lv ⟨7⟩</div></div>	<div style="flex:1;min-width:0;text-align:center;opacity:⟨0⟩"><div style="position:relative;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid ⟨1⟩;background:#2a2018"><img src="⟨2⟩" style="width:100%;height:100%;object-fit:cover;⟨3⟩">⟨4⟩</div><div style="font-size:11px;margin-top:2px;color:⟨5⟩">Ch. ⟨6⟩</div><div style="font-size:10px;color:#8a7458">Lv ⟨7⟩</div></div>
 <div class="sk-bx" style="max-width:640px">⟨0⟩<h3>🗺 여정</h3><div style="display:flex;gap:6px;align-items:flex-start">⟨1⟩</div>	<div class="sk-bx" style="max-width:640px">⟨0⟩<h3>Journey</h3><div style="display:flex;gap:6px;align-items:flex-start">⟨1⟩</div>
@@ -675,7 +675,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <div style="margin-top:8px"><button class="sk-b p" data-a="x">계속하기</button></div></div>	<div style="margin-top:8px"><button class="sk-b p" data-a="x">Continue</button></div></div>
 안 쓴 스탯 점수 ⟨0⟩점	⟨0⟩ unspent stat points
 <button class="sk-b p" data-a="char">캐릭터 열기</button>	<button class="sk-b p" data-a="char">Open Character</button>
-안 쓴 스킬 점수 ⟨0⟩점	⟨0⟩ unspent skill points
+안 쓴 기술 점수 ⟨0⟩점	⟨0⟩ unspent skill points
 <button class="sk-b p" data-a="skill">기술 열기</button>	<button class="sk-b p" data-a="skill">Open Skills</button>
 장비가 약해요 (장비 ⟨0⟩ · 이 섬 ⟨1⟩)	Your gear is weak (gear ⟨0⟩ · island ⟨1⟩)
 <button class="sk-b p" data-a="inv">가방 열기</button>	<button class="sk-b p" data-a="inv">Open Bag</button>
@@ -1059,7 +1059,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 크게 밀기 · 날리기 +40%	Big push · +40% toss
 생명 15% · 바람 10 채움	+15% HP · +10 wind
 쓸 때 둘레 크게 밀기	Big push on cast
-<h4>두 번째 갈래 (스킬 10레벨)</h4><div class="sk-f2">	<h4>Second path (skill Lv 10)</h4><div class="sk-f2">
+<h4>두 번째 갈래 (기술 10레벨)</h4><div class="sk-f2">	<h4>Second path (skill Lv 10)</h4><div class="sk-f2">
 <b style="color:#b0702a">★ ⟨0⟩</b> <small>이 기술만</small> — ⟨1⟩	<b style="color:#b0702a">★ ⟨0⟩</b> <small>this skill only</small>: ⟨1⟩
 연속 날리기	Toss streak
 줄줄이 날리기	Chain toss
@@ -1088,10 +1088,10 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 ★ 골랐어요	★ Picked
 다른 갈래를 골랐어요	Other fork chosen
 지금 고를 수 있어요	Ready to pick
-스킬 ⟨0⟩/10레벨	Skill Lv ⟨0⟩/10
+기술 ⟨0⟩/10레벨	Skill Lv ⟨0⟩/10
 <button class="sk-b f2gb" data-sk="F2G">▦ 갈래 그림</button>	<button class="sk-b f2gb" data-sk="F2G">▦ Fork previews</button>
-<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← 스킬 목록</button><b>★ 10레벨 갈래 그림</b><span class="lg">⟨0⟩<span><i class="eg"></i>섬 끝</span></span></div><div class="gr">	<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← Skill list</button><b>★ Lv 10 fork previews</b><span class="lg">⟨0⟩<span><i class="eg"></i>Island edge</span></span></div><div class="gr">
-<div class="t lg"><b>그림 읽는 법</b><small>스킬마다 하나뿐인 넷째 갈래(스킬 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>	<div class="t lg"><b>How to read</b><small>Each picture shows what a skill's 4th fork (skill Lv 10) does. Tap a tile to pick it.</small></div></div></div>
+<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← 기술 목록</button><b>★ 10레벨 갈래 그림</b><span class="lg">⟨0⟩<span><i class="eg"></i>섬 끝</span></span></div><div class="gr">	<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← Skill list</button><b>★ Lv 10 fork previews</b><span class="lg">⟨0⟩<span><i class="eg"></i>Island edge</span></span></div><div class="gr">
+<div class="t lg"><b>그림 읽는 법</b><small>기술마다 하나뿐인 넷째 갈래(기술 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>	<div class="t lg"><b>How to read</b><small>Each picture shows what a skill's 4th fork (skill Lv 10) does. Tap a tile to pick it.</small></div></div></div>
 친구 기록 ⟨0⟩m 넘기기	Beat your friend's ⟨0⟩m
 적을 섬 끝에서 날려 보내요 · 오늘 최고 ⟨0⟩m	Toss foes off the island edge · today's best ⟨0⟩m
 친구 기록 ⟨0⟩m를 넘었어요!	You beat your friend's ⟨0⟩m!
@@ -1131,7 +1131,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 <span>다시 쓰기 ⟨0⟩초 → <b>⟨1⟩초</b></span>	<span>Cooldown ⟨0⟩s → <b>⟨1⟩s</b></span>
 <span>다시 쓰기 ⟨0⟩초</span>	<span>Cooldown ⟨0⟩s</span>
 <span>바람 ⟨0⟩ → <b>⟨1⟩</b></span>	<span>Wind ⟨0⟩ → <b>⟨1⟩</b></span>
-<span class="pvs">같은 갈래 다른 스킬 +3.5%</span>	<span class="pvs">Other skills in this branch +3.5%</span>
+<span class="pvs">같은 갈래 다른 기술 +3.5%</span>	<span class="pvs">Other skills in this branch +3.5%</span>
 배우면 ⟨0⟩→⟨1⟩레벨	Learn: Lv ⟨0⟩→⟨1⟩
 배우면 1레벨	Learn: Lv 1
 <span class="pvgo">한 번 더 누르면 골라요 · 다시 나누기로만 바꿀 수 있어요</span>	<span class="pvgo">Tap again to choose · only a respec can change it</span>
@@ -1177,7 +1177,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 돛 활공	Sail Glide
 짧게 날아 피해요 · ⟨0⟩칸 · 재사용 ⟨1⟩초	Glide a short way to dodge · ⟨0⟩ tiles · Cooldown ⟨1⟩s
 <span class="sk-hd">능력 점수 </span>다시 나누기 (⟨0⟩)	Reset<span class="sk-hd"> stat points</span> (⟨0⟩)
-<span class="sk-hd">스킬 점수 </span>다시 나누기 (⟨0⟩)	Reset<span class="sk-hd"> skill points</span> (⟨0⟩)
+<span class="sk-hd">기술 점수 </span>다시 나누기 (⟨0⟩)	Reset<span class="sk-hd"> skill points</span> (⟨0⟩)
  · <b style="color:#3a7fa8">⟨0⟩번</b>	 · <b style="color:#3a7fa8">key ⟨0⟩</b>
 탑지기 금빛 날개 · 힘 옵션(✦) 장비	Towerkeeper Gold Wings · ✦ power-affix gear
 폭풍탑 보랏빛 날개 · 탑 새김돌	Storm Tower Violet Wings · Tower rune
@@ -1256,7 +1256,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 날린 만큼 바람	Wind per metre
 연속 날리기가 이어지는 시간 +{}초	Toss streak window +{}s
 긴 연속 날리기	Longer streak
-날릴 때마다 스킬 다시 쓰기 -{}초	Each toss: skill cooldowns -{}s
+날릴 때마다 기술 다시 쓰기 -{}초	Each toss: skill cooldowns -{}s
 날리면 다시 쓰기	Toss cuts cooldowns
 날릴 때마다 생명력 {}% 회복	Each toss heals {}% life
 날리면 회복	Toss heals
@@ -1275,9 +1275,9 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 ⟨0⟩마리 띄움	⟨0⟩ lifted
 <div class="r tqr"><span>☁️ 날림</span><span class="v">⟨0⟩</span><span class="g">▲ 새로</span></div>	<div class="r tqr"><span>Toss</span><span class="v">⟨0⟩</span><span class="g">▲ new</span></div>
 <div class="r tqr"><span>☁️ 날림</span><span class="v">⟨0⟩</span><span class="bd">▼ 빠짐</span></div>	<div class="r tqr"><span>Toss</span><span class="v">⟨0⟩</span><span class="bd">▼ lost</span></div>
-✦ 안 쓴 점수 · 스탯 ⟨0⟩ · 스킬 ⟨1⟩	✦ Unspent points · Stats ⟨0⟩ · Skills ⟨1⟩
+✦ 안 쓴 점수 · 스탯 ⟨0⟩ · 기술 ⟨1⟩	✦ Unspent points · Stats ⟨0⟩ · Skills ⟨1⟩
 ✦ 안 쓴 스탯 점수 ⟨0⟩	✦ ⟨0⟩ unspent stat points
-✦ 안 쓴 스킬 점수 ⟨0⟩	✦ ⟨0⟩ unspent skill points
+✦ 안 쓴 기술 점수 ⟨0⟩	✦ ⟨0⟩ unspent skill points
 <div class="h">길들이기 ⟨0⟩/⟨1⟩ · 숨은 옵션 1개 <b>잠김</b></div><div class="sk-tame"><b style="width:⟨2⟩%"></b></div><div class="m" style="font-size:11px">입고 밑것을 ⟨3⟩마리 더 쓰러뜨리면 숨은 옵션이 열려요.</div>	<div class="h">Taming ⟨0⟩/⟨1⟩ · 1 hidden affix <b>locked</b></div><div class="sk-tame"><b style="width:⟨2⟩%"></b></div><div class="m" style="font-size:11px">Defeat ⟨3⟩ more murklings while wearing it to unlock the hidden affix.</div>
 <div class="sk-bx sk-fit">⟨0⟩<h3>가방 <small style="font-size:12px;color:#8a7458">⟨1⟩G · ⟨2⟩/⟨3⟩칸 · ⟨4⟩⟨5⟩</small></h3><div class="sk-two"><div><h4>입은 장비</h4><div class="sk-eq">⟨6⟩</div><h4>가방</h4><div class="sk-grid">⟨7⟩</div></div><div>	<div class="sk-bx sk-fit">⟨0⟩<h3>Bag <small style="font-size:12px;color:#8a7458">⟨1⟩G · ⟨2⟩/⟨3⟩ slots · ⟨4⟩⟨5⟩</small></h3><div class="sk-two"><div><h4>Equipped</h4><div class="sk-eq">⟨6⟩</div><h4>Bag</h4><div class="sk-grid">⟨7⟩</div></div><div>
 💾 엽서 저장	Save postcard
@@ -1441,16 +1441,16 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 업적 ⟨0⟩/⟨1⟩	Achievements ⟨0⟩/⟨1⟩
 하늘 등급 ⟨0⟩	Sky Rank ⟨0⟩
 받을 보상이 있어요 · 메뉴 → 하늘 등급	Rewards to claim · Menu → Sky Rank
-스킬에 맞은 적이 {}% 확률로 1초 떠올라요	Skill hits have a {}% chance to lift the foe for 1s
-스킬에 맞은 적이 {}% 확률로 2초 묶여 느려져요	Skill hits have a {}% chance to bind and slow the foe for 2s
+기술에 맞은 적이 {}% 확률로 1초 떠올라요	Skill hits have a {}% chance to lift the foe for 1s
+기술에 맞은 적이 {}% 확률로 2초 묶여 느려져요	Skill hits have a {}% chance to bind and slow the foe for 2s
 정예·둥지지기·보스에게 피해 +{}%	+{}% damage to elites, nest keepers and bosses
 생명력이 4분의 1 아래인 적에게 피해 +{}%	+{}% damage to foes below a quarter of their life
 4칸보다 먼 적에게 피해 +{}%	+{}% damage to foes more than 4 tiles away
 2칸 안의 적에게 피해 +{}%	+{}% damage to foes within 2 tiles
 적을 쓰러뜨리면 {}% 확률로 둘레 적이 바깥으로 밀려나요	Kills have a {}% chance to push nearby foes outward
 날려 보낼 때마다 {}% 확률로 바람 칼날 둘이 3초 동안 둘레를 돌아요	Each toss has a {}% chance to spin two wind blades around you for 3s
-스킬을 쓰면 {}% 확률로 2초 동안 받는 피해 -30%	Casting a skill has a {}% chance to grant -30% damage taken for 2s
-맞으면 {}% 확률로 모든 스킬 다시 쓰기 -1초	When hit, {}% chance to cut all skill cooldowns by 1s
+기술을 쓰면 {}% 확률로 2초 동안 받는 피해 -30%	Casting a skill has a {}% chance to grant -30% damage taken for 2s
+맞으면 {}% 확률로 모든 기술 다시 쓰기 -1초	When hit, {}% chance to cut all skill cooldowns by 1s
 적을 쓰러뜨리면 바람 +{}	+{} wind per kill
 적을 쓰러뜨리면 {}% 확률로 생명력 4% 회복	Kills have a {}% chance to restore 4% life
 맞으면 {}% 확률로 때린 적을 밀어내요	When hit, {}% chance to shove the attacker away
@@ -1791,7 +1791,7 @@ FPS ⟨0⟩ · 평균 ⟨1⟩ · 1% ⟨2⟩⟨3⟩	FPS ⟨0⟩ · avg ⟨1⟩ ·
 바람 깨침: ⟨0⟩	Wind Awakening: ⟨0⟩
 바람 깨침!	Wind Awakening!
 하늘길 도전	Sky Run
-15~20분 한 판 · 키운 캐릭터와 따로 · 기록도 따로	One 15–20 min run · separate from your character · separate records
+한 판 20~25분 · 키운 캐릭터와 따로 · 기록도 따로	One 20–25 min run · separate from your character · separate records
 하늘길 이어 하기	Continue Sky Run
 새로 도전	New run
 싸움	Fight
@@ -2256,3 +2256,93 @@ Lv ⟨0⟩ → ⟨1⟩ · 피해 ⟨2⟩% → ⟨3⟩%	Lv ⟨0⟩ → ⟨1⟩ ·
 점수 +500	Score +500
 그물 손질 돕기 (생명 25%)	Help mend the nets (25% life)
 </div><h4>지금 수치</h4><div class="sk-card">생명력 ⟨0⟩ · 바람 ⟨1⟩ (초당 +⟨2⟩)<br>피해: 작은 적 ⟨3⟩~⟨4⟩ / 큰 적 ⟨5⟩~⟨6⟩ · 피해 증가 +⟨7⟩%<br>방어력 ⟨8⟩ (맞을 확률 ⟨9⟩%)⟨10⟩<br>공격 속도 초당 ⟨11⟩번 · 치명타 ⟨12⟩% · 이동 ⟨13⟩<br>돛: 활공 ⟨14⟩칸 / ⟨15⟩초⟨16⟩⟨17⟩⟨18⟩<br>쓰러뜨린 밑것들 ⟨19⟩마리 · 경험 ⟨20⟩/⟨21⟩</div>⟨22⟩	</div><h4>Current Stats</h4><div class="sk-card">Life ⟨0⟩ · Wind ⟨1⟩ (+⟨2⟩/s)<br>Damage: small foes ⟨3⟩–⟨4⟩ / large foes ⟨5⟩–⟨6⟩ · Damage bonus +⟨7⟩%<br>Armor ⟨8⟩ (chance to be hit ⟨9⟩%)⟨10⟩<br>Attack speed ⟨11⟩/s · Crit ⟨12⟩% · Move ⟨13⟩<br>Sail: glide ⟨14⟩ tiles / ⟨15⟩s⟨16⟩⟨17⟩⟨18⟩<br>Murklings defeated ⟨19⟩ · XP ⟨20⟩/⟨21⟩</div>⟨22⟩
+튼튼한	Sturdy
+매서운	Fierce
+멀리 보내는	Far-flinging
+되살리는	Mending
+엮는	Weaving
+바람 먹는	Windfed
+벼랑의	Cliffside
+빈틈 노리는	Opportunist
+사냥꾼의	Hunter's
+거두는	Reaping
+구르는	Rolling
+⟨0⟩초	⟨0⟩s
+잡음 ⟨0⟩ · 놓침 ⟨1⟩	Caught ⟨0⟩ · Escaped ⟨1⟩
+떨어뜨림 ⟨0⟩	Knocked off ⟨0⟩
+목표	Objective
+돌풍 띠	Gale Lane
+씨앗 바람 태우기	Ride the Seed Wind
+적을 섬 밖으로 날리면 씨앗도 함께 날아가요	Knock foes off the island and the seeds fly with them
+씨앗은 멀리 갈수록 좋아. 크게 날려 줘!	Seeds love a long flight. Send them far!
+들메의 씨앗이 우두머리 둘레에 내려앉았어요	Deulme's seeds have settled around the chief
+민들레 우물 지키기	Guard the Dandelion Well
+마을 우물을 적이 갉아요. 끝까지 지켜 줘요	Foes are gnawing at the village well. Hold out to the end
+차값은 우물로 갚아 주게. 저 녀석들이 자꾸 갉아 대.	Pay for the tea by saving the well. Those pests keep gnawing at it.
+우물을 지킨 소식이 바람을 타고 먼저 와 있어요	Word of the saved well arrived ahead of you on the wind
+첫 이음꾼의 다리	The First Mender's Bridge
+이야기 속 무너지는 다리. 금 간 땅으로 적을 몰아요	The crumbling bridge from the tale. Drive foes onto the cracks
+바로 여기야. 첫 이음꾼이 다리를 끊고 적을 떨어뜨린 곳.	This is the place. The First Mender cut the bridge here and dropped the foes.
+솔바람: 「이야기의 끝은 네가 쓰는 거야.」	Solbaram: "The end of the tale is yours to write."
+길목 비우기	Clear the Pass
+솔바람이 알려 준 길목. 적을 날려 길을 열어요	The pass Solbaram told you about. Knock foes away to open it
+금화는 받았으니 길도 알려 주지. 저 길목만 비우면 돼.	You paid, so here's the way. Just clear that pass.
+솔바람이 알려 준 지름길로 우두머리 앞에 닿았어요	Solbaram's shortcut brought you straight to the chief
+다시 도는 풍차 바람	Windmill Wind
+풍차가 돌아 센 바람 띠가 생겼어요. 바람 쪽으로 쳐요	The windmill spins and a strong wind lane forms. Strike with the wind
+날개가 돈다! 이 바람을 써 먹게.	The sails are turning! Put this wind to use.
+풍차 바람이 등을 밀어 줘요	The windmill's wind is at your back
+기름 냄새 따라온 떼	Drawn by the Gear Oil
+톱니 기름 냄새에 떼가 몰려와 달아나요. 놓치지 마요	The smell of gear oil drew a flock that keeps running. Don't let them get away
+기름 냄새를 맡고 녀석들이 몰려와. 하나도 놓치지 말게!	They smelled the oil and came running. Don't let a single one escape!
+대들보: 「톱니는 멈춰도 바람은 안 멈춰.」	Daedeulbo: "Gears may stop, but the wind never does."
+얼레의 짐수레 지키기	Guard Eolle's Cart
+얼레의 짐수레를 적이 갉아요. 끝까지 지켜요	Foes are gnawing at Eolle's cart. Hold out to the end
+짐수레 좀 지켜 줘! 녀석들이 물건을 노려.	Guard my cart! They're after my wares.
+얼레의 물건이 희미하게 빛나요	Eolle's trinket glows faintly
+얼레가 말한 낭떠러지	Eolle's Cliff
+얼레가 알려 준 낭떠러지로 적을 날려요	Knock foes off the cliff Eolle told you about
+여기 끝이 가팔라. 밀면 그냥 날아가지.	The edge here is steep. One push and they're gone.
+얼레: 「살아서 다시 와. 외상값 받아야 하니까.」	Eolle: "Come back alive. You still owe me."
+풀린 닻줄 바람길	The Untied Wind Lane
+풀린 배들이 바람길을 열었어요. 바람 쪽으로 쳐요	The freed ships opened a wind lane. Strike with the wind
+배들이 풀리니 바람길이 열렸어! 타고 가.	The ships are free and the wind lane is open! Ride it.
+닻줄: 「지름길 끝에 녀석이 있어. 조심해.」	Datjul: "It waits at the end of the shortcut. Careful."
+그물 빠져나간 떼	Slipped Through the Net
+그물에서 빠져나간 떼가 달아나요. 잡아요	A flock slipped through the net and is fleeing. Catch them
+그물 구멍으로 녀석들이 빠져나갔어! 잡아 줘.	They slipped through a hole in the net! Catch them.
+고쳐 놓은 그물이 항구를 지켜요	The mended net keeps the harbor safe
+⟨0⟩ · 다음 싸움: ⟨1⟩	⟨0⟩ · Next fight: ⟨1⟩
+빈틈 노리기	Hit the Opening
+우두머리가 멈춰 선 빈틈에 때려요	Strike while the boss stands open
+예고 피하기	Read the Warnings
+붉은 예고 칸을 피해 기술을 버텨요. 맞으면 처음부터	Dodge the red warning zones and outlast its moves. A hit resets it
+끝장내기	Finish It
+시간 안에 쓰러뜨리면 금화를 더 받아요	Bring it down in time for extra gold
+⟨0⟩ 성공! 우두머리가 휘청여요	⟨0⟩ done! The boss staggers
+⟨0⟩ 성공! 금화 +40	⟨0⟩ done! Gold +40
+성공	Done
+시간 끝	Time's up
+⟨0⟩단계 · ⟨1⟩	Phase ⟨0⟩ · ⟨1⟩
+<div class="sty-hint">고른 답이 다음 싸움 하나를 바꿔요</div>	<div class="sty-hint">Your answer changes one of the next fights</div>
+<div class="sty-next"><small>다음 싸움</small><b>⟨0⟩</b><span>⟨1⟩</span><i>⟨2⟩: 「⟨3⟩」</i></div>	<div class="sty-next"><small>Next fight</small><b>⟨0⟩</b><span>⟨1⟩</span><i>⟨2⟩: "⟨3⟩"</i></div>
+
+<div class="sk-bx sk-fit">⟨0⟩<h3>기술 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">⟨1⟩</b> · 같은 갈래끼리 점수당 피해 +3.5%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ 나침반판 (B)⟨3⟩</button>⟨4⟩⟨5⟩</div><div class="sk-sk">	<div class="sk-bx sk-fit">⟨0⟩<h3>Skills <small style="font-size:12px;color:#8a7458">Points left <b style="color:#3a7fa8">⟨1⟩</b> · +3.5% damage per point in the same branch</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ Compass Board (B)⟨3⟩</button>⟨4⟩⟨5⟩</div><div class="sk-sk">
+</div><h4>갈래 고르기 (기술 5레벨)</h4>	</div><h4>Choose a branch (skill Lv 5)</h4>
+<h4>두 번째 갈래 (기술 10레벨)</h4><div class="sk-f2">	<h4>Second path (skill Lv 10)</h4><div class="sk-f2">
+<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 기술을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">기술 사이의 작은 칸은 기술트리예요. 같은 기술 점수로 찍고, 다 찍을 수는 없어요. ★ 끝판 칸은 세 갈래 중 하나만 고를 수 있어요.</p>	<p style="font-size:12.5px;color:#8a7458;margin:4px 0">Tap a skill on the left for details, learning, slots and branch choices.</p><p style="font-size:12px;color:#8a7458;margin:4px 0">The small boxes between skills are the skill tree. They use the same skill points, and you can't max them all. ★ Only one of the three branches can take its capstone.</p>
+기술 점수	Skill points
+<div class="sk-bx" style="max-width:820px"><button class="sk-x" data-a="x">✕</button><h3>나침반판 <small style="font-size:12px;color:#8a7458">바람 조각을 끼워 힘을 얻어요 · 둥지지기·우두머리가 조각을 줘요</small></h3><div class="sk-two"><div><div class="sk-hexw"><div class="sk-hex">⟨0⟩</div></div>\n    <h4>조각 주머니 <small style="color:#8a7458">⟨1⟩/⟨2⟩ · 누르고 판의 칸을 누르면 끼워요</small></h4><div class="sk-tray">⟨3⟩</div>⟨4⟩</div><div>\n    ⟨5⟩\n    <h4>지금 얻는 힘</h4><div class="sk-card">⟨6⟩</div><h4>잇기 보너스</h4><div class="sk-card">⟨7⟩</div>\n    <button class="sk-b" data-a="skillp">← 기술로</button></div></div>⟨8⟩</div>	<div class="sk-bx" style="max-width:820px"><button class="sk-x" data-a="x">✕</button><h3>Compass Board <small style="font-size:12px;color:#8a7458">Socket wind shards to gain power · Nestkeepers and chiefs drop shards</small></h3><div class="sk-two"><div><div class="sk-hexw"><div class="sk-hex">⟨0⟩</div></div>\n    <h4>Shard Pouch <small style="color:#8a7458">⟨1⟩/⟨2⟩ · tap one, then tap a board slot to socket it</small></h4><div class="sk-tray">⟨3⟩</div>⟨4⟩</div><div>\n    ⟨5⟩\n    <h4>Current Bonuses</h4><div class="sk-card">⟨6⟩</div><h4>Chain Bonuses</h4><div class="sk-card">⟨7⟩</div>\n    <button class="sk-b" data-a="skillp">← Skills</button></div></div>⟨8⟩</div>
+ · 경험치 보너스 +	 · XP bonus +
+보통 등급	Common
+보통·손본 등급	Common & Refined
+입은 것보다 나쁜 장비 → 분해: 켬	Gear worse than worn → salvage: on
+입은 것보다 나쁜 장비 → 분해: 끔	Gear worse than worn → salvage: off
+<div class="sk-row" style="margin:4px 0"><div class="f"><b>자동 팔기</b> ⟨0⟩<br><small style="color:#8a7458">고른 등급 이하 장비는 주울 때 분해하지 않고 바로 금화로 (홈 있는 장비는 빼요)</small></div><button class="sk-b" data-a="asell">바꾸기</button></div>	<div class="sk-row" style="margin:4px 0"><div class="f"><b>Auto-sell</b> ⟨0⟩<br><small style="color:#8a7458">Gear up to this grade turns into gold on pickup instead of being salvaged (socketed gear is kept)</small></div><button class="sk-b" data-a="asell">Change</button></div>
+섬 끝 2칸 안에서 맞은 적이 ⟨0⟩% 확률로 튕겨 나가요	Foes hit within 2 tiles of an edge have a ⟨0⟩% chance to bounce off
+구르면 둘레 적을 밀쳐 내요 (세기 ⟨0⟩%)	Rolling shoves nearby foes away (power ⟨0⟩%)
+적을 날리면 둘레 적이 바람에 밀려나요 (세기 ⟨0⟩%)	Knocking a foe off blasts nearby foes back (power ⟨0⟩%)
+튕김!	Bounce!
+튕겨 내는	Bouncing
+밀쳐 내는	Shoving
+돌풍 부는	Gusting

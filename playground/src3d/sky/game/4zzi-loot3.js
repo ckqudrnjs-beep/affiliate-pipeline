@@ -92,14 +92,14 @@ function rn3DropOn(m) { const R = RN.room; if (!R || R.done && !m.D.big || RN3.o
   for (const g of RN3G.gnd) if (!g.got && !P.dead && hyp(P.x - g.x, P.y - g.y) < .9) rn3Pick(g);
   if (R.done) { for (const g of RN3G.gnd) if (!g.got) rn3Pick(g); if (C && C.on && !C.open) { C.open = 1; rn3Pend().push(rn3Item(rn3Roll([[1, 50], [2, 33], [4, 17]]))); } }
   return r; }; }
-function rn3Pick(g) { g.got = 1; rn3Pend().push(g.it); const R = RN3GR[g.it.set ? 4 : g.it.r]; G.txt.push({ x: g.x, y: g.y, z: 2.2, t: 0, s: rn3ItemName(g.it), c: R.c, pop: 1 }); sfx('pick'); }
+function rn3Pick(g) { g.got = 1; rn3Pend().push(g.it); const R = RN3GR[g.it.set ? 4 : g.it.r]; G.txt.push({ x: g.x, y: g.y, z: 3.2, t: 0, s: rn3ItemName(g.it), c: R.c, small: 1 }); /* 12/9: 주운 이름이 큰 글씨로 주인공을 덮던 것 → 머리 위 작은 글씨 */ sfx('pick'); }
 /* 땅 그림: 빛기둥 + 마름모 + 이름(맨 위) · 상자 */
 { const f = edgeGround; edgeGround = function () { const r = f.apply(this, arguments); if (!rn3On()) return r; x.save();
   for (const g of RN3G.gnd) { if (g.got) continue; const [sx, sy] = iso(g.x, g.y), R = RN3GR[g.it.set ? 4 : g.it.r], b = Math.sin(G.t * 3 + g.x) * 3, h = 60 + g.it.r * 22;
-    const gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, R.c + '00'); gr.addColorStop(1, R.c + 'aa'); x.fillStyle = gr; x.fillRect(sx - 5, sy - h, 10, h);
+    const gr = x.createLinearGradient(0, sy - h, 0, sy); gr.addColorStop(0, R.c + '00'); gr.addColorStop(1, R.c + 'aa'); x.fillStyle = gr; { const bw = g.it.r >= 1 || g.it.set ? 14 : 8; x.fillRect(sx - bw / 2, sy - h, bw, h); } /* 12/9 r44: 희귀 이상 빛기둥 넓게 */
     x.globalAlpha = .55; x.strokeStyle = R.c; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy, 16, 8, 0, 0, TAU); x.stroke(); x.globalAlpha = 1;
-    x.fillStyle = R.c; x.strokeStyle = '#141820'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, sy - 26 + b); x.lineTo(sx + 9, sy - 16 + b); x.lineTo(sx, sy - 6 + b); x.lineTo(sx - 9, sy - 16 + b); x.closePath(); x.fill(); x.stroke();
-    const nm = g.it.uq || g.it.set ? `${R.n} · ${rn3ItemName(g.it)}` : rn3ItemName(g.it); /* 12/8: 전설·세트 이름에도 등급 낱말 */ r28LateAdd(() => rn3GndTag(nm, R.c, sx, sy - 34 + b)); }
+    if (typeof l4Gnd === 'function' && l4Gnd(g, sx, sy + b, R)) { } else { x.fillStyle = R.c; x.strokeStyle = '#141820'; x.lineWidth = 2; x.beginPath(); x.moveTo(sx, sy - 26 + b); x.lineTo(sx + 9, sy - 16 + b); x.lineTo(sx, sy - 6 + b); x.lineTo(sx - 9, sy - 16 + b); x.closePath(); x.fill(); x.stroke(); }
+    const nm = g.it.uq || g.it.set ? `${R.n} · ${rn3ItemName(g.it)}` : rn3ItemName(g.it); /* 12/8: 전설·세트 이름에도 등급 낱말 */ r28LateAdd(() => rn3GndTag(nm, R.c, sx, sy - (typeof l4Pic === 'function' && !L4.off && l4Pic(g.it) ? 58 + (g.it.set ? 3 : g.it.r | 0) * 4 : 34) + b)); }
   const C = RN3G.chest; if (C && C.on && !C.open) { const [sx, sy] = iso(C.x, C.y), b = Math.abs(Math.sin(G.t * 2.5)) * 3; x.globalAlpha = .5 + .3 * Math.sin(G.t * 4); x.strokeStyle = '#ffd166'; x.lineWidth = 3; x.beginPath(); x.ellipse(sx, sy, 22, 11, 0, 0, TAU); x.stroke(); x.globalAlpha = 1;
     x.fillStyle = '#8a5a2a'; x.strokeStyle = '#2a1a0a'; x.lineWidth = 2; rr(sx - 15, sy - 22 - b, 30, 20, 4); x.fill(); x.stroke(); x.fillStyle = '#a8703a'; rr(sx - 15, sy - 26 - b, 30, 9, 4); x.fill(); x.stroke(); x.fillStyle = '#ffd166'; x.fillRect(sx - 3, sy - 21 - b, 6, 7); }
   x.restore(); return r; }; }

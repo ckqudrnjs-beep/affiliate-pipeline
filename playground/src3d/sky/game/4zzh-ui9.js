@@ -92,7 +92,7 @@ const U9CSS = [
   `@media (max-height:460px){${U9S} .sk-pn .rn.u9end .rn-stat{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;margin:4px 0!important}${U9S} .sk-pn .rn.u9end .rn-li div{padding:1px 0!important}${U9S} .sk-pn .rn.u9end .rn-row{margin-top:6px!important}}`,
   `@media (max-height:460px){${U9S} .sk-pn .rn{padding:10px 14px!important}${U9S} .sk-pn .rn h2{font-size:17px!important}${U9S} .sk-pn .rn .rn-card{padding:9px 10px!important}${U9S} .sk-pn .rn .rn-card.u9r,${U9S} .sk-pn .rn .rn-card.u9s{padding-left:56px!important;min-height:0}${U9S} .sk-pn .rn .u9ic img{width:36px;height:36px}${U9S} .sk-pn .rn .u9ic{left:9px;top:9px;width:38px;height:38px}${U9S} .sk-pn .rn .u9ic svg{width:24px;height:24px}`
     + `${U9S} .sk-pn .rn .rn-card b{font-size:15px!important}${U9S} .sk-pn .rn .rn-card p{font-size:12px!important}${U9S} .sk-pn .rn .u9cb{margin-top:4px;padding-top:4px;font-size:11px}${U9S} .sk-pn .rn .rn-big{font-size:34px!important}}`,
-  /* ---- 다른 파일 창들(사다리·숙련·스킬 칸 등)의 둥근 금빛 테 → 얇은 테 ---- */
+  /* ---- 다른 파일 창들(사다리·숙련·기술 칸 등)의 둥근 금빛 테 → 얇은 테 ---- */
   `${U9S} .sk-pn .r37nx,${U9S} .sk-pn .r37row{background:rgba(255,181,71,.08)!important;border:1px solid rgba(255,181,71,.5)!important;border-radius:6px!important}${U9S} .sk-pn .r37c{border-radius:6px!important;border-width:1px!important}${U9S} .sk-pn .r37c.clm{box-shadow:none!important}`,
   `${U9S} .sk-pn .r37rk{background:${U9A}!important;border:0!important;box-shadow:none!important;color:#231707!important}`,
 ].join('\n');
@@ -111,7 +111,7 @@ function u9Orb(cx, cy, R, f, s, label, c, c2) { x.save(); x.beginPath(); x.arc(c
   const top = cy - R, bot = cy + R, ly = bot - (bot - top) * clamp(f, 0, 1); x.fillStyle = c; x.beginPath(); x.moveTo(cx - R, bot); x.lineTo(cx - R, ly); for (let i = 0; i <= 10; i++) x.lineTo(cx - R + R * 2 * i / 10, ly + Math.sin(G.t * 2.4 + i * .9) * R * .025); x.lineTo(cx + R, bot); x.closePath(); x.fill();
   x.strokeStyle = c2; x.lineWidth = 2 * s; x.beginPath(); for (let i = 0; i <= 10; i++) { const px = cx - R + R * 2 * i / 10, py = ly + Math.sin(G.t * 2.4 + i * .9) * R * .025; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); x.restore();
   x.beginPath(); x.arc(cx, cy, R, 0, TAU); x.strokeStyle = '#120f0d'; x.lineWidth = 2.5 * s; x.stroke(); x.beginPath(); x.arc(cx, cy, R + 1.6 * s, 0, TAU); x.strokeStyle = 'rgba(255,240,220,.22)'; x.lineWidth = 1; x.stroke();
-  vesselText(cx, cy + 4 * s, label, s); }
+  { x.save(); x.font = `800 ${11.5 * s}px system-ui`; const w = x.measureText(label).width, k = Math.min(1, R * 1.72 / Math.max(1, w)); x.restore(); vesselText(cx, cy + 4 * s * k, label, s * k); } /* 12/9 r45 '1498 / 1498'이 원 밖으로 넘침: 원 너비에 맞춰 줄임 */ }
 { const f = isleVessel; isleVessel = function (cx, cy, R, fr, s, label) { if (UI9.off) return f.apply(this, arguments); u9Orb(cx, cy, R * .8, fr, s, label, '#c8423a', '#ff8a74'); }; }
 { const f = windVessel; windVessel = function (cx, cy, R, fr, s, label) { if (UI9.off) return f.apply(this, arguments); u9Orb(cx, cy, R * .86, fr, s, label, '#2f7ec0', '#8fd0ff'); }; }
 { const f = keycap; keycap = function (X, Y, t, s, hot) { if (UI9.off) return f.apply(this, arguments); x.save(); x.font = `800 ${Math.round(8.5 * s)}px system-ui`; const h = Math.round(12.5 * s), w = Math.max(h, x.measureText(t).width + 7 * s);

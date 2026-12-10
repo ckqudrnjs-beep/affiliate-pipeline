@@ -23,10 +23,10 @@ dz21	⟨0⟩부터
 dz22	<div class="sk-bx sk-fit gw-bx" style="max-width:860px">⟨0⟩<h3>바람 깨침 · ⟨1⟩ <small style="font-size:12px;color:#8a7458">⟨2⟩</small></h3><div class="gw-ch dzor">⟨3⟩<div class="dzorm"><span>⟨4⟩</span></div>⟨5⟩</div>
 dz23	또는
 dz24	고르지 않음
-dz25	스킬 5레벨부터
+dz25	기술 5레벨부터
 dz26	이걸로 고르기
 dz27	대신 「⟨0⟩」는 못 써요
-dz28	<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 스킬도 같은 스킬 점수로 배워요 · 스킬 다시 나누기로만 바꿀 수 있어요</small></div><div class="dzdu">
+dz28	<div class="sk-card"><b style="font-size:14px">★ 두 번째 갈래 고르기</b><br><small style="color:#8a7458">빌린 기술도 같은 기술 점수로 배워요 · 기술 다시 나누기로만 바꿀 수 있어요</small></div><div class="dzdu">
 dz29	<div class="sk-bx sk-fit gw-bx">⟨0⟩<h3>✦ 하늘 별자리 <small style="font-size:12px;color:#8a7458">남은 별 <b style="color:#fff3a0">⟨1⟩</b> · 모은 별 ⟨2⟩ · 날리기 숙련 <b style="color:#9fe4ff">⟨3⟩</b></small></h3><div class="gw-two st2two"><div>⟨4⟩</div><div>
 dz30	<div style="margin-top:4px"><button class="sk-b⟨0⟩" data-gw="awk">바람 깨침 보기</button></div></div></div>⟨1⟩</div>
 dz31	<div class="cpin"><div class="cph"><b>⟨0⟩</b><button class="sk-b cpx" data-cpx="1">닫기</button></div><div class="cpb"></div></div>

@@ -145,7 +145,7 @@ function grdMagnet(dt) { const P = G.P; if (P.dead) return; for (const d of G.dr
 /* 가방 창: 저절로 분해 끔/켬 */
 { const f = openPanel; openPanel = function (k) { const r = f.apply(this, arguments); try { if (k === 'inv' && G && G.P && !G.run && !GRD.off) grdBagBtn(); } catch (e) {} return r; }; }
 function grdBagBtn() { const P = G.P, h = panel.querySelector('h3'); if (!h || panel.querySelector('.grdas')) return; const b = document.createElement('button'); b.className = 'sk-b grdas'; b.style.cssText = 'margin-left:8px;font-size:12px;padding:2px 8px;vertical-align:middle';
-  const lab = () => { b.textContent = grdAS(P) ? '나쁜 장비 저절로 분해: 켬' : '나쁜 장비 저절로 분해: 끔'; }; lab(); b.title = '지금 낀 것보다 나쁜 일반·마법 장비를 주울 때 바로 분해해 숫돌·아교로 바꿔요';
+  const lab = () => { b.textContent = grdAS(P) ? '입은 것보다 나쁜 장비 → 분해: 켬' : '입은 것보다 나쁜 장비 → 분해: 끔'; }; lab(); b.title = '지금 낀 것보다 나쁜 일반·마법 장비를 주울 때 바로 분해해 숫돌·아교로 바꿔요';
   b.onclick = e => { e.stopPropagation(); P.flags.grdAS = grdAS(P) ? 0 : 1; lab(); save(); }; h.appendChild(b); }
 
 /* ---- 매 프레임 ---- */
