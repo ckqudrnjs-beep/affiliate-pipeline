@@ -61,7 +61,7 @@ def seam_diff(path, total: float) -> float | None:
     a, b = _frame(path, 0.0), _frame(path, total - 0.05)
     if a is None or b is None:
         return None
-    pa, pb = list(a.getdata()), list(b.getdata())
+    pa, pb = a.tobytes(), b.tobytes()
     return round(sum(abs(x - y) for x, y in zip(pa, pb)) / (255.0 * len(pa)), 3)
 
 
