@@ -170,6 +170,8 @@ SYSTEM_LOOP = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 - 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
 - 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
 FACES = True      # BK 12/10 리액션 얼굴(몽글이) — 끄려면 False
+FACE_DIR = pathlib.Path("media/mongle_faces")   # shock/tense/idle.png — BK 가 고른 표정 그림(5락실 스레드)을 두면 그걸 씀
+FACE_LEFT, FACE_BOTTOM, FACE_MAX_W = 24, 1370, 360   # 왼쪽 아래(오른쪽은 유튜브 버튼), 자막(y 1420) 위, 폭 1/3 — 게임 쇼츠와 같이 씀
 LOOP_SECS = 13.0   # BK 12/10 '시청률 200% 이상, 이탈 거의 없게' → 15초 안 반복형
 LOOP_SUB = "5raksil.com 에서 설치 없이 무료로"   # 반복형은 끝 카드가 없으니 주소를 제목 띠 아래 글씨로 계속
 TEASE = 1.6   # 맨 앞 절정 미리보기 길이(초)
@@ -418,7 +420,7 @@ def add_chime(a, at: float = 0.0, vol: float = 0.22):
 def face_track(ev: list[dict], total: float) -> list[tuple[float, float, str, float]]:
     """리액션 얼굴(몽글이) 구간 (시작, 끝, 표정, 크기). BK 12/10 '초반에 캐릭터 표정을 크게, 어려워질 때마다 긴장하는 얼굴'.
     0초에 크게 놀란 얼굴(0.9초) → 평소 얼굴은 구석에 작게 → 위기·감소 때 긴장 0.9초 → 판이 끝나면 놀람.
-    게임 화면(0초 결과 장면)을 가리지 않게 오른쪽 아래 구석에만 둔다."""
+    게임 화면(0초 결과 장면)을 가리지 않게 왼쪽 아래 구석에만 둔다."""
     marks = sorted({round(e["t"], 2): ("shock" if e["kind"] == "end" else "tense")
                     for e in ev if e["kind"] in ("danger", "down", "end") and 0.9 < e["t"] < total - 0.2}.items())
     keep, last = [], -9.0   # 너무 자주 바뀌면 산만 → 2.5초 간격, 긴장은 3번까지(끝 놀람은 항상)
@@ -437,12 +439,22 @@ def face_track(ev: list[dict], total: float) -> list[tuple[float, float, str, fl
 
 
 def face_png(mood: str, k: float, path: pathlib.Path, day_pal: int = 0) -> None:
-    """1080x1920 투명 그림 오른쪽 아래에 몽글이 얼굴(k=크기)."""
+    """1080x1920 투명 그림 왼쪽 아래에 몽글이 얼굴(k=크기). 오른쪽은 유튜브 좋아요·댓글 버튼이 가려서 왼쪽(5락실 스레드 결정 12/10).
+    BK 가 고른 표정 그림(FACE_DIR/<표정>.png, 투명 배경)이 있으면 그것을, 없으면 코드 몽글이 그림을 쓴다."""
     from PIL import Image
-    from . import raksil_meme as rm
-    spr = rm.sprite(rm._atlas(), rm.PALS[day_pal % len(rm.PALS)], 2, None, mood, 0.62 * k)
+    own = FACE_DIR / f"{mood}.png"
+    if own.exists():
+        with Image.open(own) as im:
+            src = im.convert("RGBA")
+        w = min(FACE_MAX_W, int(230 * k))
+        spr = src.resize((w, max(1, round(src.height * w / src.width))), Image.LANCZOS)
+    else:
+        from . import raksil_meme as rm
+        spr = rm.sprite(rm._atlas(), rm.PALS[day_pal % len(rm.PALS)], 2, None, mood, 0.62 * k)
     img = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
-    img.alpha_composite(spr, (1080 - spr.width - 24, 1370 - spr.height))
+    if spr.width > FACE_MAX_W:
+        spr = spr.resize((FACE_MAX_W, round(spr.height * FACE_MAX_W / spr.width)), Image.LANCZOS)
+    img.alpha_composite(spr, (FACE_LEFT, FACE_BOTTOM - spr.height))
     img.save(path)
 
 
