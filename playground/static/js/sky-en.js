@@ -4001,7 +4001,7 @@ function jrTick(dt) { const P = G.P; if (!P || P.dead) return; JR.t += dt;
    웹(5raksil.com)은 1~2장까지. 3~7장은 스팀 정식판. 스팀 빌드(app:// 주소)는 막지 않는다.
    이미 3장 이상 간 기존 기록(P.flags.pre)은 그대로 이어서 할 수 있다. 어둠 굴·바람탑·하루 의뢰·날리기 순위는 체험판에서도 된다. */
 const APP = /^app:/.test(location.protocol) || DEBUG && /-app\b/.test(location.hash); /* run3d: #skydebug-app 이면 웹에서도 스팀판처럼(사진·시험용) */
-const DEMO = !APP;
+const DEMO = false; /* 12/10 BK '웹에 올려서 정식으로 풀자': 웹도 1~7장·엔딩 전부 엶. 체험판 코드는 남겨 둠(DEMO = !APP 로 되돌리면 다시 잠김) */
 const DEMO_MAX = 2;
 const demoLock = n => DEMO && n > DEMO_MAX && n <= 7 && !(G && G.P && G.P.flags.pre);
 function demoTick() { const P = G.P; if (!DEMO || !P) return; const F = P.flags;
@@ -8650,7 +8650,7 @@ const u9TutOn = () => { const P = G && G.P; return !!(P && P.flags.tut != null &
     x.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h); return r; }; }
 const u9Sub = () => '7 chapters · 5 classes';
 { const f = title; title = function () { const r = f.apply(this, arguments); if (UI9.off) return r; try { u9Css(); const box = panel.querySelector('.sk-title'); if (!box) return r;
-    if (!DEMO) { const sb = box.querySelector('.s'); if (sb) sb.textContent = u9Sub(); } /* 스팀판(app://)은 '설치 없이 무료'가 틀린 말 */
+    if (APP) { const sb = box.querySelector('.s'); if (sb) sb.textContent = u9Sub(); } /* 스팀판(app://)은 '설치 없이 무료'가 틀린 말 */
     const st = [...box.querySelectorAll('[data-a="start"]')], en = box.querySelector('.rn-entry'); if (st.length) { const row = document.createElement('div'); row.className = 'u9act'; st[0].before(row); st.forEach(b => row.appendChild(b)); if (en) row.appendChild(en); } } catch (e) {} return r; }; }
 /* 직업 얼굴: 평평한 바탕 + 짙은 외곽선 */
 { const f = portrait; portrait = function (cls, w) { const c = f.apply(this, arguments); if (UI9.off) return c; const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const g = o.getContext('2d');
