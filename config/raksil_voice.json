@@ -1,9 +1,10 @@
 {
- "_": "5락실 해설 음성 쇼츠 (BK 12/5). on=false 면 안 만듦. days=요일(월0~일6), time=[시,분] KST 공개, visibility: private=비공개 업로드(처음 2편 BK 확인) / schedule=그날 time 공개 예약. games=화면이 센 게임만 이 순서로(BK 12/7 첫 편 인기 없음 → 순간 반응형). pusher(동전탑)는 BK 12/10 숨김으로 뺌. loop=true: 13초 반복형, 끝 카드 없음, 주소는 제목 띠 아래 글씨(BK 12/10 시청률 200%). 코드 pipeline.raksil_voice, 워크플로 raksil-voice-shorts.",
+ "_": "5락실 해설 음성 쇼츠 (BK 12/5). on=false 면 안 만듦. days=요일(월0~일6), time=[시,분] KST 공개, visibility: private=비공개 업로드(처음 2편 BK 확인) / schedule=그날 time 공개 예약. games=화면이 센 게임만 이 순서로(BK 12/7 첫 편 인기 없음 → 순간 반응형). BK 12/10 '오락실 모든 게임 루틴하게' → 봇 녹화가 되는 숨기지 않은 게임 모두, 월~금, 같은 게임 7일 간격(reserve = 특별편 잡아 둔 날). pusher(동전탑)는 BK 12/10 숨김으로 뺌. loop=true: 13초 반복형, 끝 카드 없음, 주소는 제목 띠 아래 글씨(BK 12/10 시청률 200%). BK 12/10 카드 '월~금 5편, 자동 공개' → visibility schedule. 코드 pipeline.raksil_voice, 워크플로 raksil-voice-shorts.",
  "loop": true,
  "on": true,
- "days": [0, 2, 4],
+ "days": [0, 1, 2, 3, 4],
  "time": [12, 30],
- "visibility": "private",
- "games": ["tower", "dodge", "starcandy"]
+ "visibility": "schedule",
+ "games": ["tower", "dodge", "starcandy", "tongtong", "duel", "sky"],
+ "reserve": {"2026-12-17": "sky", "2026-12-24": "sky"}
 }

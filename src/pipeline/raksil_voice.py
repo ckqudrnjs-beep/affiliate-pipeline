@@ -764,10 +764,17 @@ def recent_games(day, log: dict, uploaded: dict, gap: int = GAP_DAYS) -> set[str
 
 
 def pick_game(day, cfg: dict, log: dict, uploaded: dict) -> str | None:
+    import datetime as dt
     """요일이 맞으면 가장 오래 안 나온 게임. 7일 안에 해설·특별편으로 나간 게임은 건너뛴다(BK 12/10)."""
     if day.weekday() not in cfg.get("days", [0, 2, 4]) or day.isoformat() in log:
         return None
     recent = recent_games(day, log, uploaded)   # BK 12/10 '한 게임은 7일 이상 간격' (특별편 포함)
+    for d, g in (cfg.get("reserve") or {}).items():   # 특별편으로 잡아 둔 날 앞뒤 7일은 그 게임을 자동으로 안 고름
+        try:
+            if abs((day - dt.date.fromisoformat(d)).days) < GAP_DAYS:
+                recent.add(g)
+        except ValueError:
+            pass
     used = [v.get("slug") for k, v in sorted(log.items())]
     pool = candidates()
     order = [g for g in cfg.get("games", []) if g in pool] or pool   # BK 12/7: 화면이 센 게임만 (config games 순서)
@@ -775,6 +782,29 @@ def pick_game(day, cfg: dict, log: dict, uploaded: dict) -> str | None:
     if not games:
         return None
     return sorted(games, key=lambda g: (max((i for i, u in enumerate(used) if u == g), default=-1), order.index(g)))[0]
+
+
+def loop_window(rec: pathlib.Path, secs: float = LOOP_SECS, tail: float = 2.5) -> tuple[int, float]:
+    """반복형(13초) 구간: 가장 센 순간 + 2.5초에서 끝나게. 판 끝(mode) → 최고 기록(best) 가장 크게 오른 때 → 적 체력(foe) 가장 크게 깎인 때.
+    아무것도 없으면 window() (움직임이 끝나는 곳). 끊어진 하늘·네온 듀얼처럼 판이 안 끝나는 게임용 (BK 12/10 모든 게임 루틴 쇼츠)."""
+    info = json.loads((rec / "info.json").read_text(encoding="utf-8"))
+    tl = info.get("timeline") or []
+    n = len(sorted(rec.glob("f*.jpg")))
+    peak = next((r["f"] for r in tl if r.get("mode") in ("dying", "over", "clear", "win", "lose")), None)
+    for key, sign in (("best", 1), ("foe", -1)):
+        if peak is not None:
+            break
+        jumps = [((r.get(key) - p.get(key)) * sign, r["f"]) for p, r in zip(tl, tl[1:])
+                 if _num(r.get(key)) and _num(p.get(key)) and (r[key] - p[key]) * sign > 0]
+        if jumps:
+            peak = max(jumps)[1]
+    if peak is None or n == 0:
+        return window(rec, secs, 75)
+    end = min(n, peak + int(tail * FPS))
+    start = max(0, end - int(secs * FPS))
+    if start == 0:   # 센 순간이 앞쪽이면 뒤를 채워 길이를 맞춤
+        end = min(n, int(secs * FPS))
+    return start, round((end - start) / FPS, 2)
 
 
 def window(rec: pathlib.Path, longest: float = 42.0, tail: int = 45) -> tuple[int, float]:
@@ -885,7 +915,7 @@ def main(argv: list[str]) -> int:
         day = dt.date.fromisoformat(argv[4]) if len(argv) > 4 and argv[4] else today
         game = game_info(slug)
         loop = bool(_load(CFG, {}).get("loop"))   # BK 12/10: 반복형(시청률 200%)
-        start, secs = window(rec, LOOP_SECS, 75) if loop else window(rec)   # 반복형은 끝 뒤 2.5초(마지막 한마디가 들어갈 자리)
+        start, secs = loop_window(rec) if loop else window(rec)   # 반복형: 가장 센 순간 + 2.5초(마지막 한마디 자리)
         if loop:
             game["short_sub"] = LOOP_SUB
         out = pathlib.Path(f"media/raksil_voice/{day}-{slug}.mp4"); out.parent.mkdir(parents=True, exist_ok=True)
