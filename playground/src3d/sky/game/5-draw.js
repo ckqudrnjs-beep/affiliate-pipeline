@@ -27,7 +27,7 @@ function sprite(im, cw, ch, ax, ay, fr, row, X, Y, sc, flash, alpha) {
 }
 function heroFrame(P) {
   const a = P.an, t = P.at;
-  if (a === 'run') return RUN8[Math.floor((P.runT || 0) * 13.3) % 8];
+  if (a === 'run') return RUN8[Math.floor((P.runT || 0) * 16) % 8]; /* 12/10 13.3→16: 짧은 다리라 걸음을 조금 빠르게 해 발 미끄러짐을 줄임 */
   if (a === 'atk') return 8 + Math.min(3, Math.floor(t / (P.atkDur || .35) * 4));
   if (a === 'cast') return 12 + Math.min(2, Math.floor(t / (P.atkDur || .35) * 3));
   if (a === 'dodge') return 16; if (a === 'die') return t > .35 ? 18 : 17; if (P.hurt > .12) return 15;
@@ -369,7 +369,7 @@ function drawHero(P) {
   P._sq = Math.max(0, (P._sq || 0) - 1 / 60);
   let ky = 1, kx = 1, by = 0; const sq = P._sq / .14;
   if (P.an === 'idle') { const b = Math.sin(G.t * 2.4); ky = 1 + b * .022; kx = 1 - b * .012; }
-  else if (P.an === 'run') { by = -Math.abs(Math.sin((P.runT || 0) * 10 / 6 * TAU)) * 2.2; }
+  else if (P.an === 'run') { by = 0; } /* 12/10 BK '걷기가 떠다니는 느낌': 그림 칸이 몸 높낮이를 이미 가짐(paper/hero.py gait) — 여기서 또 위로 튀기면 발이 그림자에서 떴음 */
   if (sq > 0) { const e = Math.sin(sq * Math.PI); ky *= 1 - e * .07; kx *= 1 + e * .05; }
   x.save(); x.translate(sx, sy - jz); x.scale(kx, ky); x.translate(-sx, -(sy - jz));
   drawWings(P, sx, sy - jz + by, 0);
