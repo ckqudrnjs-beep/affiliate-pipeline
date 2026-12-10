@@ -127,3 +127,24 @@ class Loop(unittest.TestCase):
         self.assertIn("처음", v.SYSTEM_LOOP)
         self.assertNotIn("5raksil.com", v.SYSTEM_LOOP)
         self.assertIn("5raksil.com", v.LOOP_SUB)
+
+
+class Gap7(unittest.TestCase):
+    """BK 12/10 '한 게임은 7일 이상 간격' (해설·특별편 모두)."""
+
+    def test_recent_games_window(self):
+        import datetime as dt
+        log = {"2026-12-09": {"slug": "tower"}, "2026-12-01": {"slug": "dodge"}}
+        up = {"2026-12-10-special-sky-voice": {}, "2026-12-10": {}}
+        self.assertEqual(v.recent_games(dt.date(2026, 12, 11), log, up), {"tower", "sky"})
+        self.assertEqual(v.recent_games(dt.date(2026, 12, 16), log, up), {"sky"})   # 12/9 + 7일 = 12/16 다시 가능
+
+    def test_pick_skips_game_within_7_days(self):
+        import datetime as dt
+        games = v.candidates()
+        if "tower" not in games or "dodge" not in games:
+            self.skipTest("tower/dodge 없음")
+        cfg = {"days": [0, 2, 4], "games": ["tower", "dodge"]}
+        log = {"2026-12-09": {"slug": "tower"}, "2026-12-11": {"slug": "dodge"}}
+        self.assertIsNone(v.pick_game(dt.date(2026, 12, 14), cfg, log, {}))   # 둘 다 7일 안 → 쉼
+        self.assertEqual(v.pick_game(dt.date(2026, 12, 16), cfg, log, {}), "tower")
