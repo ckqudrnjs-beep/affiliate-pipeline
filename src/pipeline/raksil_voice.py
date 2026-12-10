@@ -139,7 +139,7 @@ SYSTEM = """너는 한국 유튜브 게임 채널 '5락실'의 해설자야. 무
 - 영어 대신 한글로(PERFECT → 퍼펙트). 기호(·, →, ~)는 쓰지 않는다.
 - 화면 사진에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
 - 금지: 욕설, 비하, 과장 효과, 구독·좋아요를 조건으로 한 보상, 판매·제휴·가격 문구.
-- 첫 줄(t=0)은 3초 안에 끝나는 질문형 훅(이 게임의 재미 비밀을 궁금하게), 마지막 줄은 한 줄 정리 + '5락실에서 무료로 해 볼 수 있어요' 같은 짧은 권유.
+- 첫 줄(t=0)은 3초 안에 끝나는 질문형 훅(이 게임의 재미 비밀을 궁금하게), 마지막 줄은 위트 있는 한 줄 정리. 사이트 권유·주소 말은 넣지 않는다(BK 12/11: 채널은 재미 먼저, 주소는 설명란에만).
 - 같은 표현을 되풀이하지 않는다."""
 
 # BK 12/7: 첫 해설 쇼츠(봉투 꽉!, 분석형)가 '인기 없다' → 쇼츠는 '순간 반응' 위주로. 롱폼은 위 분석형 그대로.
@@ -151,7 +151,7 @@ SYSTEM_SHORT = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 - lines: 플레이 구간(t=0 부터) 대사. 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 반응을 정확히 맞춘다(그 t 또는 0.3초 전).
   반응은 진짜 말로(예: '어, 이제 진짜 좁아졌어요!', '여기서 버티면 기적이에요'). '어어어', '헐' 같은 소리만 있는 말은 쓰지 않는다(음성 검사에서 빠짐).
   위기 전의 조용한 구간에는 긴장을 쌓는 한마디(무엇을 조심해야 하는지)를 짧게.
-  끝(end) 바로 뒤 마지막 줄은 분석 한 문장: 이 게임이 왜 '한 판 더'를 부르는지, 위트 있게. 끝 카드에서 '5raksil.com에서 무료로 바로 해 보세요'를 코드가 따로 말하니 권유 말은 넣지 않는다.
+  끝(end) 바로 뒤 마지막 줄은 분석 한 문장: 이 게임이 왜 '한 판 더'를 부르는지, 위트 있게. 사이트 권유·주소 말은 넣지 않는다(BK 12/11: 채널은 재미 먼저, 주소는 설명란에만).
   첫 줄은 t=0.8 이후(hook 다음).
 - 입말 '~요'체, 한 줄은 한 문장. 글자 수(띄어쓰기 제외) ≤ (다음 줄 시각 - 이 줄 시각) × 5.5. 빨리 읽지 않으니 짧게.
 - 숫자는 사건 목록에 있는 실제 값 중 화면에 보이는 것(층·점수 등)만. 폭(width) 같은 내부 값은 숫자로 말하지 않는다. 없는 기록·순위·'역대 최고'는 지어내지 않는다. 영어 대신 한글, 기호(·, →, ~) 금지.
@@ -165,7 +165,7 @@ SYSTEM_LOOP = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 - 가운데 줄: 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 반응을 정확히 맞춘다(그 t 또는 0.3초 전). 진짜 말로, 짧게.
 - 마지막 줄: 끝(end) 바로 뒤, 다시 처음 장면으로 이어지게 하는 한마디. 질문이나 '한 번 더'를 부르는 말(예: '다음 판은 버틸까요?'). 다시 보면 첫 줄과 자연스럽게 이어져야 한다.
 - 모두 3~4줄. 한 줄은 한 문장 12자 안팎. 줄 사이는 2.3초 이상 띄운다(음성이 한 줄에 2초쯤 걸림).
-- 입말 '~요'체. 끝 인사·구독 부탁·사이트 권유 말은 넣지 않는다(주소는 화면 글씨로 나감).
+- 입말 '~요'체. 끝 인사·구독 부탁·사이트 권유 말은 넣지 않는다(주소는 설명란에만, BK 12/11).
 - 숫자는 사건 목록에 있는 실제 값 중 화면에 보이는 것만. 폭(width) 같은 내부 값은 숫자로 말하지 않는다. 없는 기록·순위는 지어내지 않는다. 영어 대신 한글, 기호(·, →, ~) 금지.
 - 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
 - 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
@@ -173,9 +173,12 @@ FACES = False     # BK 12/10 리액션 얼굴(몽글이). BK 12/10 14:32 "몽글
 FACE_DIR = pathlib.Path("media/mongle_faces")   # shock/tense/idle.png — BK 가 고른 표정 그림(5락실 스레드)을 두면 그걸 씀
 FACE_LEFT, FACE_BOTTOM, FACE_MAX_W = 24, 1370, 360   # 왼쪽 아래(오른쪽은 유튜브 버튼), 자막(y 1420) 위, 폭 1/3 — 게임 쇼츠와 같이 씀
 LOOP_SECS = 13.0   # BK 12/10 '시청률 200% 이상, 이탈 거의 없게' → 15초 안 반복형
-LOOP_SUB = "5raksil.com 에서 설치 없이 무료로"   # 반복형은 끝 카드가 없으니 주소를 제목 띠 아래 글씨로 계속
+# BK 12/11 '재미·감동·공감 먼저, 사이트 유입은 목적이 아니라 따라오는 결과' → 영상 화면·말에 사이트 주소·권유 없음.
+# 주소는 설명란·고정 댓글에만 (short_meta 설명란은 그대로). 다시 켜려면 SITE_ON_SCREEN = True (DIRECTION.md 먼저).
+SITE_ON_SCREEN = False
+LOOP_SUB = "AI 해설과 함께 보는 한 판"   # 반복형 제목 띠 아래 작은 글씨 (12/10 엔 주소였음)
 TEASE = 1.6   # 맨 앞 절정 미리보기 길이(초)
-CTA = "5raksil.com에서 무료로 바로 해 보세요."   # 끝 카드 위 말 (speakable: 오락실 닷컴)
+CTA = "5raksil.com에서 무료로 바로 해 보세요."   # 끝 카드 위 말 (speakable: 오락실 닷컴) — SITE_ON_SCREEN 일 때만
 
 SCHEMA = {"type": "object", "properties": {
     "title": {"type": "string"},
@@ -546,9 +549,10 @@ def end_card(name: str, result: str):
     if result:
         dr.text((540, 790), result, font=_font(120), fill=YEL, anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0))
     dr.text((540, 1000), "이 기록, 넘을 수 있어요?", font=_font(64, True), fill=WHITE, anchor="mm")
-    dr.text((540, 1180), "5락실에서 무료", font=_font(110), fill=PINK, anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0))
-    dr.text((540, 1330), "5raksil.com", font=_font(96, True), fill=CYAN, anchor="mm", stroke_width=4, stroke_fill=(0, 0, 0))
-    dr.text((540, 1440), "설치 없이 바로 플레이", font=_font(52, True), fill=(220, 220, 240), anchor="mm")
+    if SITE_ON_SCREEN:   # BK 12/11: 화면에 사이트 주소·권유 없음
+        dr.text((540, 1180), "5락실에서 무료", font=_font(110), fill=PINK, anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0))
+        dr.text((540, 1330), "5raksil.com", font=_font(96, True), fill=CYAN, anchor="mm", stroke_width=4, stroke_fill=(0, 0, 0))
+        dr.text((540, 1440), "설치 없이 바로 플레이", font=_font(52, True), fill=(220, 220, 240), anchor="mm")
     return im
 
 
@@ -622,7 +626,7 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     # BK 12/9 '사이트 방문이 2명뿐' → 끝 카드 위에서 사이트 주소를 말로도 또렷하게 (자막은 끝 카드가 대신)
     if loop:
         end_secs = 0.0
-    else:
+    elif SITE_ON_SCREEN:
         lines = lines + [{"t": round(tease + secs + 0.3, 2), "text": CTA}]
     total = tease + secs + end_secs
     voice, cues = voice_track(lines, total + (0.0 if loop else 3.0))  # 마지막 정리 한마디는 끝 카드 위로 이어져도 된다(끝 카드를 그만큼 늘림)
@@ -643,7 +647,7 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
         fw, fh = im0.size
     gh = min(1920, round(1080 * fh / fw))
     wide = gh <= 1300
-    short_foot(LOOP_SUB if loop and not wide else "").save(foot)   # 넓은 화면은 제목 띠(끝까지)에 주소가 이미 있음
+    short_foot("").save(foot)   # BK 12/11: 아래 주소 글씨 없음 (주소는 설명란에만)
     cap_y = (960 + gh // 2 + 40) if wide else 1420
     caps = []
     for k, c in enumerate(cues):

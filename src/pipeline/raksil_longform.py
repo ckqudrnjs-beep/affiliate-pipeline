@@ -229,7 +229,7 @@ def panel(p: dict, i: int, results: list[str]):
     for k in range(i):
         _t(dr, (900, 640 + k * 62), f"R{k + 1} {p['games'][k]['name']}", _font(46, True), WHITE)
         _t(dr, (1760, 640 + k * 62), results[k], _font(48), YEL, "ra")
-    _t(dr, (900, 1020), "실제 게임 플레이 화면  ·  5raksil.com", _font(36, True), GRAY)
+    _t(dr, (900, 1020), "실제 게임 플레이 화면", _font(36, True), GRAY)
     dr.rounded_rectangle([170, 30, 798, 1050], 24, outline=CYAN, width=6)
     return im
 
@@ -418,9 +418,9 @@ def render(p: dict, rec_root: pathlib.Path, out_dir: pathlib.Path = OUT) -> dict
             speak(["벌써 절반 왔어요!"], max(2.0, pay.get("t", 1.8)))
     seg_clip(add("outro", "이번 주 기록"), pathlib.Path(r["file"]), max(0.0, r.get("ss", 0.8) - 1.0), 4.5, _ending_overlay(rounds))
     speak(["이번 주 기록이에요. 이 기록, 넘을 수 있어요?"], 4.5)
-    seg_still(add("end"), card([("다음 주엔 다른 게임 4종", 96, False, WHITE), ("5raksil.com", 130, False, YEL),
+    seg_still(add("end"), card([("다음 주엔 다른 게임 4종", 96, False, WHITE), ("다음 주에 또 봐요", 110, False, YEL),
                                 ("너의 기록을 남겨 줘", 60, True, CYAN)]), 5.0)
-    speak(["모두 5락실에서 무료예요. 다음 주에 만나요!"], 5.0)
+    speak(["다음 주엔 어떤 기록이 나올까요? 다음 주에 만나요!"], 5.0)   # BK 12/11: 사이트 권유 말 없음
     chapters, t, starts = [], 0.0, []
     for f, label in parts:
         if label:
@@ -494,8 +494,6 @@ def _ending_overlay(rounds: list[dict]):
         _t(dr, (60, 320 + k * 110), g["name"], _font(46, True), WHITE, "lm")
         _t(dr, (600, 320 + k * 110), g["result"], _font(56), YEL, "rm", 2)
     _t(dr, (1600, 400), "이 기록, 넘을 수 있어?", _font(62), WHITE, "mm", 3)
-    _t(dr, (1600, 520), "5raksil.com", _font(88), YEL, "mm", 3)
-    _t(dr, (1600, 620), "설치 없이 바로 플레이", _font(48, True), CYAN, "mm", 2)
     _t(dr, (1600, 1020), "AI 생성 장면 (캐릭터)", _font(30, True), GRAY, "mm")
     return im
 
