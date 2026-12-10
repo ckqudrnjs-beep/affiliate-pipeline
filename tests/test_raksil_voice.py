@@ -148,3 +148,28 @@ class Gap7(unittest.TestCase):
         log = {"2026-12-09": {"slug": "tower"}, "2026-12-11": {"slug": "dodge"}}
         self.assertIsNone(v.pick_game(dt.date(2026, 12, 14), cfg, log, {}))   # 둘 다 7일 안 → 쉼
         self.assertEqual(v.pick_game(dt.date(2026, 12, 16), cfg, log, {}), "tower")
+
+
+class AllGames(unittest.TestCase):
+    """BK 12/10 '오락실 모든게임에 대하여 루틴하게 쇼츠로' → 월~금, 특별편 예약일 앞뒤 7일은 그 게임 쉼."""
+
+    def test_reserve_blocks_game_near_special_day(self):
+        import datetime as dt
+        games = v.candidates()
+        if "tower" not in games or "dodge" not in games:
+            self.skipTest("tower/dodge 없음")
+        cfg = {"days": [0, 1, 2, 3, 4], "games": ["tower", "dodge"], "reserve": {"2026-12-17": "tower"}}
+        self.assertEqual(v.pick_game(dt.date(2026, 12, 15), cfg, {}, {}), "dodge")
+        self.assertEqual(v.pick_game(dt.date(2026, 12, 24), cfg, {"2026-12-15": {"slug": "dodge"}}, {}), "tower")
+
+    def test_loop_window_ends_after_peak(self):
+        import json, pathlib, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d)
+            for i in range(900):
+                (p / f"f{i:05d}.jpg").write_bytes(b"")
+            tl = [{"f": f, "best": (1000 if f >= 600 else 200)} for f in range(0, 900, 15)]
+            (p / "info.json").write_text(json.dumps({"timeline": tl}), encoding="utf-8")
+            start, secs = v.loop_window(p)
+            self.assertEqual(start + int(secs * v.FPS), 600 + int(2.5 * v.FPS))
+            self.assertLessEqual(secs, 13.0)
