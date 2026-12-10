@@ -353,6 +353,9 @@ def cta_card(g: dict, t: float):
     img = rs.background(11)
     rs.glow_text(img, (W / 2, 560), [g["name"]], rs.font(110), 110, rs.WHITE, glow=10)
     blink = rs.PINK if int(t * 3) % 2 == 0 else rs.YEL
+    if not rs.SITE_ON_SCREEN:   # BK 12/11: 주소·권유 대신 도전 한 줄만 (주소는 설명란에)
+        rs.glow_text(img, (W / 2, 960), ["너라면", "몇 점까지?"], rs.font(130), 130, blink, glow=20)
+        return img
     rs.glow_text(img, (W / 2, 900), ["5raksil.com"], rs.font(130), 130, blink, glow=20)
     rs.glow_text(img, (W / 2, 1140), ["프로필 링크에서 바로 플레이"], rs.font(64), 64, rs.CYAN, glow=12)
     rs.glow_text(img, (W / 2, 1300), ["설치 없음, 무료"], rs.font(56), 56, rs.YEL, glow=8)

@@ -126,7 +126,16 @@ class Loop(unittest.TestCase):
     def test_loop_prompt_bridges_end_to_start(self):
         self.assertIn("처음", v.SYSTEM_LOOP)
         self.assertNotIn("5raksil.com", v.SYSTEM_LOOP)
-        self.assertIn("5raksil.com", v.LOOP_SUB)
+
+    def test_no_site_on_screen_or_voice(self):
+        """BK 12/11 '재미 먼저, 사이트 유입은 따라오는 결과': 화면·말에 주소·권유 없음, 주소는 설명란에만."""
+        from pipeline import raksil_shorts as rs
+        self.assertFalse(v.SITE_ON_SCREEN)
+        self.assertFalse(rs.SITE_ON_SCREEN)
+        self.assertNotIn("5raksil.com", v.LOOP_SUB)
+        for sp in (v.SYSTEM, v.SYSTEM_SHORT, v.SYSTEM_LOOP):
+            self.assertNotIn("5락실에서 무료로 해 볼 수 있어요", sp)
+            self.assertNotIn("5raksil.com", sp)
 
     def test_loop_has_hook_question(self):
         """BK 12/10 이탈 기획안: 1초 안에 볼 이유(질문) — 반복형도 hook 을 쓴다."""
