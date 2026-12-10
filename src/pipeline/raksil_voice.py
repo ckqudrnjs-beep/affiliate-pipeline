@@ -160,7 +160,8 @@ SYSTEM_SHORT = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 SYSTEM_LOOP = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해설자야. 무료 웹게임을 자동 플레이(봇)한 실제 녹화 위에 음성을 입힌다.
 이 쇼츠는 끝나면 바로 처음으로 돌아가 다시 재생되는 '반복 쇼츠'다(목표: 평균 시청률 200% 이상, 넘기는 사람 거의 없게).
 - 영상은 첫 프레임부터 플레이 한가운데다. 인사·소개·'오늘은' 같은 말 금지.
-- 첫 줄(t=0.2~0.5): 화면에 보이는 순간에 바로 반응하거나 궁금증을 던지는 말. 12자 이내.
+- hook: 0초부터 화면 위 띠에 크게 뜨는 질문 한 줄, 12자 이내. 끝까지 보면 답이 나오는 질문이어야 하고(답은 끝 장면에만), 화면에 실제로 일어나는 일만(예: '이 탑, 몇 층까지?'). (BK 12/10 이탈 기획안: 1초 안에 볼 이유 약속)
+- 첫 줄(t=0.2~0.5): 화면에 보이는 순간에 바로 반응하거나 궁금증을 던지는 말. 12자 이내. hook 과 같은 말은 피한다.
 - 가운데 줄: 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 반응을 정확히 맞춘다(그 t 또는 0.3초 전). 진짜 말로, 짧게.
 - 마지막 줄: 끝(end) 바로 뒤, 다시 처음 장면으로 이어지게 하는 한마디. 질문이나 '한 번 더'를 부르는 말(예: '다음 판은 버틸까요?'). 다시 보면 첫 줄과 자연스럽게 이어져야 한다.
 - 모두 3~4줄. 한 줄은 한 문장 12자 안팎. 줄 사이는 2.3초 이상 띄운다(음성이 한 줄에 2초쯤 걸림).
@@ -168,6 +169,9 @@ SYSTEM_LOOP = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 - 숫자는 사건 목록에 있는 실제 값 중 화면에 보이는 것만. 폭(width) 같은 내부 값은 숫자로 말하지 않는다. 없는 기록·순위는 지어내지 않는다. 영어 대신 한글, 기호(·, →, ~) 금지.
 - 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
 - 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
+FACES = False     # BK 12/10 리액션 얼굴(몽글이). BK 12/10 14:32 "몽글이는 나중에 활용하자" → 지금은 끔, 쓸 때 True
+FACE_DIR = pathlib.Path("media/mongle_faces")   # shock/tense/idle.png — BK 가 고른 표정 그림(5락실 스레드)을 두면 그걸 씀
+FACE_LEFT, FACE_BOTTOM, FACE_MAX_W = 24, 1370, 360   # 왼쪽 아래(오른쪽은 유튜브 버튼), 자막(y 1420) 위, 폭 1/3 — 게임 쇼츠와 같이 씀
 LOOP_SECS = 13.0   # BK 12/10 '시청률 200% 이상, 이탈 거의 없게' → 15초 안 반복형
 LOOP_SUB = "5raksil.com 에서 설치 없이 무료로"   # 반복형은 끝 카드가 없으니 주소를 제목 띠 아래 글씨로 계속
 TEASE = 1.6   # 맨 앞 절정 미리보기 길이(초)
@@ -215,7 +219,7 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
         f"게임: {game['name']}\n설명: {game.get('about', '')}\n영상 종류: {'반복 쇼츠(끝이 처음으로 이어짐)' if kind == 'loop' else '쇼츠(세로, 짧게)' if kind == 'short' else '롱폼 한 라운드'}\n"
         f"구간 길이: {secs:.1f}초 (마지막 줄은 {max(0.0, secs - 4.0):.1f}초 전에 시작, 모든 줄 글자 수 합계 {int(secs * 4.3)}자 이하)\n"
         f"사건 목록(실제 진행 기록, t=초): {json.dumps(ev, ensure_ascii=False)}\n"
-        f"해설 {n_lines - 1 if kind == 'loop' else n_lines - 2}~{n_lines}줄. t 오름차순.\n" + ("hook 도 쓴다.\n" if kind == "short" else "") +
+        f"해설 {n_lines - 1 if kind == 'loop' else n_lines - 2}~{n_lines}줄. t 오름차순.\n" + ("hook 도 쓴다.\n" if kind in ("short", "loop") else "") +
         "title: 쇼츠 제목용 한 줄(25자 이내, 이 게임 재미의 비밀을 궁금하게 하는 질문형, 낚시·과장·숫자 지어내기 금지).")})
     try:
         system = SYSTEM_LOOP if kind == "loop" else SYSTEM_SHORT if kind == "short" else SYSTEM
@@ -400,6 +404,70 @@ def voice_track(lines: list[dict], total: float):
     return buf[: int(total * SR)], placed
 
 
+SEAM = 0.4   # 반복 이음새: 끝 0.4초에 첫 프레임을 서서히 겹침
+
+
+def add_chime(a, at: float = 0.0, vol: float = 0.22):
+    """맑은 짧은 종소리(0.35초)를 at 초에 더한다 — 5락실 반복 쇼츠 소리 상표."""
+    import numpy as np
+    n = int(0.35 * SR); t = np.arange(n) / SR
+    tone = (np.sin(2 * np.pi * 1318.5 * t) + 0.6 * np.sin(2 * np.pi * 1975.5 * t)) * np.exp(-t * 11) * vol
+    a = a.copy(); i0 = int(at * SR); j = min(len(a), i0 + n)
+    a[i0:j] += tone[: j - i0].astype(a.dtype)
+    return a
+
+
+def face_track(ev: list[dict], total: float) -> list[tuple[float, float, str, float]]:
+    """리액션 얼굴(몽글이) 구간 (시작, 끝, 표정, 크기). BK 12/10 '초반에 캐릭터 표정을 크게, 어려워질 때마다 긴장하는 얼굴'.
+    0초에 크게 놀란 얼굴(0.9초) → 평소 얼굴은 구석에 작게 → 위기·감소 때 긴장 0.9초 → 판이 끝나면 놀람.
+    게임 화면(0초 결과 장면)을 가리지 않게 왼쪽 아래 구석에만 둔다."""
+    marks = sorted({round(e["t"], 2): ("shock" if e["kind"] == "end" else "tense")
+                    for e in ev if e["kind"] in ("danger", "down", "end") and 0.9 < e["t"] < total - 0.2}.items())
+    keep, last = [], -9.0   # 너무 자주 바뀌면 산만 → 2.5초 간격, 긴장은 3번까지(끝 놀람은 항상)
+    for t, mood in marks:
+        if mood == "shock" or (t - last >= 2.5 and sum(m == "tense" for _, m in keep) < 3):
+            keep.append((t, mood)); last = t
+    segs, cur = [(0.0, 0.9, "shock", 1.6)], 0.9
+    for t, mood in keep:
+        if t - 0.15 > cur:
+            segs.append((cur, t - 0.15, "idle", 0.62))
+        t0 = max(cur, t - 0.15)
+        segs.append((t0, min(total, t0 + 0.9), mood, 1.1)); cur = min(total, t0 + 0.9)
+    if cur < total:
+        segs.append((cur, total, "idle", 0.62))
+    return [s for s in segs if s[1] - s[0] > 0.05]
+
+
+def face_png(mood: str, k: float, path: pathlib.Path, day_pal: int = 0) -> None:
+    """1080x1920 투명 그림 왼쪽 아래에 몽글이 얼굴(k=크기). 오른쪽은 유튜브 좋아요·댓글 버튼이 가려서 왼쪽(5락실 스레드 결정 12/10).
+    BK 가 고른 표정 그림(FACE_DIR/<표정>.png, 투명 배경)이 있으면 그것을, 없으면 코드 몽글이 그림을 쓴다."""
+    from PIL import Image
+    own = FACE_DIR / f"{mood}.png"
+    if own.exists():
+        with Image.open(own) as im:
+            src = im.convert("RGBA")
+        w = min(FACE_MAX_W, int(230 * k))
+        spr = src.resize((w, max(1, round(src.height * w / src.width))), Image.LANCZOS)
+    else:
+        from . import raksil_meme as rm
+        spr = rm.sprite(rm._atlas(), rm.PALS[day_pal % len(rm.PALS)], 2, None, mood, 0.62 * k)
+    img = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    if spr.width > FACE_MAX_W:
+        spr = spr.resize((FACE_MAX_W, round(spr.height * FACE_MAX_W / spr.width)), Image.LANCZOS)
+    img.alpha_composite(spr, (FACE_LEFT, FACE_BOTTOM - spr.height))
+    img.save(path)
+
+
+def seam_blend(src: pathlib.Path, dst: pathlib.Path, total: float, seam: float = SEAM) -> None:
+    """영상 끝 seam 초 동안 첫 프레임을 서서히 겹친다(끝 → 처음이 한 장면처럼 이어짐)."""
+    first = dst.with_name("first.png")
+    _ff("-i", src, "-frames:v", "1", first)
+    st = max(0.0, total - seam)
+    _ff("-i", src, "-loop", "1", "-t", total, "-i", first, "-filter_complex",
+        f"[1:v]format=rgba,fade=in:st={st:.2f}:d={seam}:alpha=1[f];[0:v][f]overlay=0:0:enable='gte(t,{st:.2f})'[o]",
+        "-map", "[o]", "-t", total, *ENC, dst)
+
+
 def write_wav(a, path: pathlib.Path) -> None:
     import wave
     import numpy as np
@@ -492,11 +560,11 @@ def _ff(*a):
 ENC = ["-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
 
 
-def overlay_chain(base: str, n_first: int, cues: list[dict]) -> tuple[str, str]:
+def overlay_chain(base: str, n_first: int, cues: list[dict], tag: str = "c") -> tuple[str, str]:
     """[base] 위에 자막 그림(입력 n_first..)을 시각별로 얹는 filter 문자열."""
     parts, cur = [], base
     for k, c in enumerate(cues):
-        nxt = f"c{k}"
+        nxt = f"{tag}{k}"
         parts.append(f"[{cur}][{n_first + k}:v]overlay=0:0:enable='between(t,{c['t']:.2f},{c['end'] + 0.25:.2f})'[{nxt}]")
         cur = nxt
     return ";".join(parts), cur
@@ -562,8 +630,13 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
         end_secs += cues[-1]["end"] + 0.6 - total
         total = tease + secs + end_secs
     voice = voice[: int(total * SR)]
+    if loop:   # 소리 상표: 반복마다 0초에 같은 짧은 종소리(채널을 소리로 기억, 0초부터 소리)
+        voice = add_chime(voice)
     write_wav(voice, tmp / "voice.wav")
-    top = tmp / "top.png"; short_top(game.get("short_title") or game["name"], game.get("short_sub", "AI 해설과 함께 보는 한 판")).save(top)
+    top = tmp / "top.png"
+    # 반복형: 위 띠 큰 글씨 = 0초부터 보이는 질문(hook, 12자 안팎) — 기획안 '1초 안에 볼 이유 약속'. 없으면 게임 이름
+    band = (hook or "").strip() if loop and hook and len(hook.strip()) <= 16 else ""
+    short_top(band or game.get("short_title") or game["name"], game.get("short_sub", "AI 해설과 함께 보는 한 판")).save(top)
     foot = tmp / "foot.png"
     # 가로·정사각 화면(끊어진 하늘·네온 듀얼, 12/9)은 게임이 가운데 띠에만 있으니 자막은 게임 아래, 제목 띠는 끝까지
     with Image.open(frames[start]) as im0:
@@ -579,8 +652,21 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     res = f"{int(last['score']):,}{game.get('score_unit', '점')}" if _num(last.get("score")) else ""
     ec = tmp / "end.png"; end_card(game["name"], res).save(ec)
     # 제목 띠는 플레이 시작 뒤 3초까지만 (게임 위쪽 층수·점수 표시를 가리지 않게), 아래 'AI 음성' 표시는 끝까지
-    n_tease = 3 + len(caps)
+    faces = []
+    if loop and FACES:   # 리액션 얼굴: 자막 그림들 뒤 입력으로 붙임
+        ev = moments(info.get("timeline") or [], start, start + int(secs * FPS))
+        for j, (t0, t1, mood, k) in enumerate(face_track(ev, secs)):
+            fp = tmp / f"face{j:02d}.png"
+            try:
+                face_png(mood, k, fp, start)
+            except Exception as e:  # noqa: BLE001  (몽글이 그림이 없으면 얼굴 없이)
+                print(f"리액션 얼굴 없이: {e}", file=sys.stderr); faces = []; break
+            faces.append({"t": t0, "end": t1 - 0.25, "p": fp})
     chain, cur = overlay_chain("v2", 3, cues)
+    if faces:
+        fchain, cur = overlay_chain(cur, 3 + len(caps), faces, "fc")
+        chain = (chain + ";" + fchain) if chain else fchain
+    n_tease = 3 + len(caps) + len(faces)
     src = "[0:v]trim=0:{s},setpts=PTS-STARTPTS[m0];".format(s=secs)
     if tease:
         src += (f"[{n_tease}:v]trim=0:{tease},setpts=PTS-STARTPTS,eq=saturation=1.25:contrast=1.08[t0];"
@@ -594,20 +680,27 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     play = tmp / "play.mp4"
     tease_in = ["-framerate", FPS, "-start_number", tease_f, "-i", rec / "f%05d.jpg"] if tease else []
     _ff("-framerate", FPS, "-start_number", start, "-i", rec / "f%05d.jpg", "-loop", "1", "-i", top, "-loop", "1", "-i", foot,
-        *sum((["-loop", "1", "-i", p] for p in caps), []), *tease_in,
+        *sum((["-loop", "1", "-i", p] for p in caps), []), *sum((["-loop", "1", "-i", f["p"]] for f in faces), []), *tease_in,
         "-filter_complex", flt + f";[{cur}]trim=0:{tease + secs}[o]", "-map", "[o]", "-t", tease + secs, *ENC, play)
     endv = tmp / "end.mp4"
     if not loop:
         _ff("-loop", "1", "-i", ec, "-t", end_secs, "-vf", "fps=30,fade=in:0:6", *ENC, endv)
     lst = tmp / "list.txt"; lst.write_text(f"file '{play.resolve()}'\nfile '{endv.resolve()}'\n", encoding="utf-8")
     video = tmp / "video.mp4"
-    if loop:
-        video = play
+    if loop:   # 끝 0.4초에 첫 프레임을 겹쳐 반복 이음새가 튀지 않게 (게임 쇼츠 반복형과 같은 방식)
+        video = tmp / "video.mp4"
+        seam_blend(play, video, tease + secs)
     else:
         _ff("-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", video)
     audio = tmp / "audio.wav"; mix_audio(tmp / "voice.wav", total, audio, pick_bgm(game["slug"]))
     _ff("-i", video, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", out)
     meta = {"slug": game["slug"], "file": str(out), "secs": round(total, 1), "lines": cues, "result": res, "tease": tease}
+    if loop:   # 올리기 전 점검표(길이·멈춤·이음새·0초 소리) — 기록만, 길이 초과면 아래 daily 에서 올리지 않음
+        try:
+            from .shorts_check import check
+            meta["check"] = check(out)
+        except Exception as e:  # noqa: BLE001
+            print(f"점검표 검사 실패(올리기는 계속): {e}", file=sys.stderr)
     (tmp / "script.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
     return meta
 
@@ -830,6 +923,9 @@ def main(argv: list[str]) -> int:
             m = render_short(rec, game, out, None, start, secs, loop=loop)
         except RuntimeError as e:
             print(f"해설 쇼츠 쉼: {e}")
+            return 0
+        if m.get("check") and not m["check"].get("ok"):
+            print(f"해설 쇼츠 쉼: 점검표 필수 항목 미달 {m['check'].get('fails')}")
             return 0
         meta = short_meta(game, day, LAST.get("title", ""), secs)
         (out.with_suffix(".json")).write_text(json.dumps({**meta, **m}, ensure_ascii=False, indent=1), encoding="utf-8")

@@ -128,6 +128,19 @@ class Loop(unittest.TestCase):
         self.assertNotIn("5raksil.com", v.SYSTEM_LOOP)
         self.assertIn("5raksil.com", v.LOOP_SUB)
 
+    def test_loop_has_hook_question(self):
+        """BK 12/10 이탈 기획안: 1초 안에 볼 이유(질문) — 반복형도 hook 을 쓴다."""
+        self.assertIn("hook", v.SYSTEM_LOOP)
+        self.assertLessEqual(v.SEAM, 0.5)
+
+    def test_face_track_big_start_tense_on_danger(self):
+        """BK 12/10 '초반에 표정을 크게, 어려워질 때마다 긴장하는 얼굴' — 너무 잦지 않게(2.5초 간격, 긴장 3번까지)."""
+        ev = [{"t": t, "kind": "danger"} for t in (1.5, 2.0, 4.5, 7.5, 10.0)] + [{"t": 12.0, "kind": "end"}]
+        segs = v.face_track(ev, 13.0)
+        self.assertEqual(segs[0][2], "shock"); self.assertGreater(segs[0][3], segs[1][3])
+        self.assertEqual(sum(s[2] == "tense" for s in segs), 3)
+        self.assertEqual(segs[-1][2] if segs[-1][2] != "idle" else segs[-2][2], "shock")
+        self.assertAlmostEqual(segs[-1][1], 13.0)
 
 class Gap7(unittest.TestCase):
     """BK 12/10 '한 게임은 7일 이상 간격' (해설·특별편 모두)."""
