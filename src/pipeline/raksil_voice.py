@@ -641,7 +641,7 @@ def candidates() -> list[str]:
         if slug.startswith("_") or not isinstance(r, dict) or not r.get("probe"):
             continue
         meta = _load(GAMES / slug / "meta.json", {})
-        if meta.get("name") and not meta.get("hidden"):
+        if meta.get("name") and not meta.get("hidden") and not meta.get("unlisted"):   # BK 12/10 숨긴 게임(unlisted)은 해설 안 함
             out.append(slug)
     return out
 
