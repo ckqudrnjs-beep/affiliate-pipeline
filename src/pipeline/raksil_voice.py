@@ -734,20 +734,44 @@ def candidates() -> list[str]:
         if slug.startswith("_") or not isinstance(r, dict) or not r.get("probe"):
             continue
         meta = _load(GAMES / slug / "meta.json", {})
-        if meta.get("name") and not meta.get("hidden"):
+        if meta.get("name") and not meta.get("hidden") and not meta.get("unlisted"):   # BK 12/10 숨긴 게임(unlisted)은 해설 안 함
             out.append(slug)
     return out
 
 
+GAP_DAYS = 7   # BK 12/10 '탑쌓기를 왜 월수금 3일이나 해 한 게임은 7일 이상 간격을 둬'
+
+
+def recent_games(day, log: dict, uploaded: dict, gap: int = GAP_DAYS) -> set[str]:
+    """day 기준 gap 일 안에 해설 쇼츠·특별편으로 나간 게임 (특별편 키: 'YYYY-MM-DD-special-<게임>[-…]')."""
+    import datetime as dt
+    out = set()
+    for k, v in log.items():
+        try:
+            if 0 <= (day - dt.date.fromisoformat(k[:10])).days < gap and v.get("slug"):
+                out.add(v["slug"])
+        except ValueError:
+            pass
+    for k in uploaded:
+        if "-special-" not in k:
+            continue
+        try:
+            if 0 <= (day - dt.date.fromisoformat(k[:10])).days < gap:
+                out.add(k.split("-special-", 1)[1].split("-")[0])
+        except ValueError:
+            pass
+    return out
+
+
 def pick_game(day, cfg: dict, log: dict, uploaded: dict) -> str | None:
-    """요일이 맞으면 가장 오래 안 나온 게임. 그날 게임 팀 특별편이 올린 게임은 건너뛴다(같은 날 같은 게임 두 번 X)."""
+    """요일이 맞으면 가장 오래 안 나온 게임. 7일 안에 해설·특별편으로 나간 게임은 건너뛴다(BK 12/10)."""
     if day.weekday() not in cfg.get("days", [0, 2, 4]) or day.isoformat() in log:
         return None
-    today_special = {k.split("-special-", 1)[1] for k in uploaded if k.startswith(day.isoformat() + "-special-")}
+    recent = recent_games(day, log, uploaded)   # BK 12/10 '한 게임은 7일 이상 간격' (특별편 포함)
     used = [v.get("slug") for k, v in sorted(log.items())]
     pool = candidates()
     order = [g for g in cfg.get("games", []) if g in pool] or pool   # BK 12/7: 화면이 센 게임만 (config games 순서)
-    games = [g for g in order if g not in today_special]
+    games = [g for g in order if g not in recent]
     if not games:
         return None
     return sorted(games, key=lambda g: (max((i for i, u in enumerate(used) if u == g), default=-1), order.index(g)))[0]

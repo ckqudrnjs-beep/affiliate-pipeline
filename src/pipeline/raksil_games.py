@@ -87,6 +87,9 @@ def plan(day: dt.date, games: list[dict], log: dict, hold: bool = False,
     """그날 20:00 슬롯에 무엇을 올릴지. hold 면 게임 화면 쇼츠는 모두 쉼(밸런스 쇼츠는 그대로)."""
     if hold:
         return ("none", None, None)
+    # BK 12/10: 목록에서 숨긴 게임(meta.json "unlisted")은 쇼츠에도 안 올린다. 월요일 사격장도 숨기면 쉼.
+    hid = {g["slug"] for g in games if g.get("unlisted")}
+    games = [g for g in games if g["slug"] not in hid]
     done = intro_done(log)
     for g in games:
         if g["slug"] not in OLD_GAMES and g["slug"] not in done:
@@ -98,7 +101,7 @@ def plan(day: dt.date, games: list[dict], log: dict, hold: bool = False,
     if not rotation:
         return ("none", None, None)
     if day.weekday() == 0:
-        return ("range", None, None)
+        return ("none", None, None) if "range" in hid else ("range", None, None)
     if day.weekday() == 3:
         last = history(log)
         pool = [g for g in games if g["slug"] != "range"]
