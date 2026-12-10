@@ -6,7 +6,7 @@ ko: sky
 updated: 2026-12-08
 ---
 ## If you're just starting
-> **The web version is a demo.** You can play chapters 1-2; chapters 3-7 and the ending are coming in the full game on Steam. Dark Hollow (including the Weekly Hollow), the Wind Tower, daily requests and the toss ranking all work in the demo. Saves that already reached chapter 3 or later carry on as before.
+> **The whole game is free on the web.** Chapters 1-7, the ending, the post-ending difficulties and drifting islands are all open (since Dec 10). Saves from the old demo carry on as before.
 
 Broken Sky is an isometric action RPG that runs in your browser. You mend the broken bridges between sinking sky islands, travel through seven chapters to the ending, and after that you farm gear on harder difficulty tiers and on Drifting Isles. Rules and numbers can still change with updates. When they do, this guide gets updated with them. Every number below is read straight from the game's code, not guessed from play.
 
@@ -470,7 +470,7 @@ Every Monday (KST) **the same hollow opens for everyone**: the same land (one of
 - **Depth ladder**: from Depth 1 up to your deepest clear this week + 1 (max 40). The ladder **starts near your level**: Depth 1 foes are level max(8, your level when you enter − 5), +3 per depth (max 99); life ×1.13 and damage ×1.07 per depth.
 - **Rewards**: the **first clear of each depth this week** gives the Warden's loot (2 Famed-or-better items, runes, power affixes ✦ and Abyss Runes by depth) plus one more item, and a guaranteed Legendary every 5th depth. Re-clearing a depth you already beat gives one item. Nothing is sold for money.
 - **Ranking**: Ranking → "Hollow this week". Sorted by your deepest clear this week; at the same depth the **shorter run time** (play time of the run that cleared it) ranks higher, then whoever got there first. Clearing the same depth faster updates your time. It restarts every Monday. The Weekly Hollow window shows a land banner, curse chips and the weekly rule, the top 10 this week (name, class, depth, time), your best and 'You #N · one more depth passes …' (offline, only the ranking is missing; the hollow still works).
-- Works in the web demo too (like the normal hollow, only the inside borrows another land, and you come back to the chapter you entered from).
+- Like the normal hollow, only the inside borrows another land, and you come back to the chapter you entered from.
 
 ### Runes and rune words
 Common and Refined gear has an 18% chance to drop with **sockets** (weapon, off-hand and top 1-3, sail 1, others 1-2). Pick the item in your bag and press "Insert Rune": runes fill sockets from the first one. Runes cannot be removed.

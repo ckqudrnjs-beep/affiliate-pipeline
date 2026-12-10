@@ -159,7 +159,7 @@ const u9TutOn = () => { const P = G && G.P; return !!(P && P.flags.tut != null &
     x.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h); return r; }; }
 const u9Sub = () => '7장 · 직업 5개';
 { const f = title; title = function () { const r = f.apply(this, arguments); if (UI9.off) return r; try { u9Css(); const box = panel.querySelector('.sk-title'); if (!box) return r;
-    if (!DEMO) { const sb = box.querySelector('.s'); if (sb) sb.textContent = u9Sub(); } /* 스팀판(app://)은 '설치 없이 무료'가 틀린 말 */
+    if (APP) { const sb = box.querySelector('.s'); if (sb) sb.textContent = u9Sub(); } /* 스팀판(app://)은 '설치 없이 무료'가 틀린 말 */
     const st = [...box.querySelectorAll('[data-a="start"]')], en = box.querySelector('.rn-entry'); if (st.length) { const row = document.createElement('div'); row.className = 'u9act'; st[0].before(row); st.forEach(b => row.appendChild(b)); if (en) row.appendChild(en); } } catch (e) {} return r; }; }
 /* 직업 얼굴: 평평한 바탕 + 짙은 외곽선 */
 { const f = portrait; portrait = function (cls, w) { const c = f.apply(this, arguments); if (UI9.off) return c; const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const g = o.getContext('2d');
