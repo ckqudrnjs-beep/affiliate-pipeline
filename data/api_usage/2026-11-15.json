@@ -14160,5 +14160,139 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0195
+ },
+ {
+  "date": "2026-12-11",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 3856,
+  "out": 7621,
+  "cache": 0,
+  "cache_w": 8364,
+  "batch": true,
+  "usd": 0.1174
+ },
+ {
+  "date": "2026-12-11",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 2666,
+  "out": 7471,
+  "cache": 8364,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0809
+ },
+ {
+  "date": "2026-12-11",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 2809,
+  "out": 8309,
+  "cache": 8364,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0895
+ },
+ {
+  "date": "2026-12-11",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 3230,
+  "out": 6705,
+  "cache": 8364,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0743
+ },
+ {
+  "date": "2026-12-11",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 1006,
+  "out": 351,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0055
+ },
+ {
+  "date": "2026-12-11",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 946,
+  "out": 284,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0047
+ },
+ {
+  "date": "2026-12-11",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 955,
+  "out": 291,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0048
+ },
+ {
+  "date": "2026-12-11",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 1089,
+  "out": 364,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0058
+ },
+ {
+  "date": "2026-12-11",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 1007,
+  "out": 348,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0055
+ },
+ {
+  "date": "2026-12-11",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 999,
+  "out": 343,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0054
+ },
+ {
+  "date": "2026-12-11",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 964,
+  "out": 274,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0047
+ },
+ {
+  "date": "2026-12-11",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 867,
+  "out": 238,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0041
+ },
+ {
+  "date": "2026-12-11",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 865,
+  "out": 253,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0043
  }
 ]
