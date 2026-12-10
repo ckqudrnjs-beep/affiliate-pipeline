@@ -1,6 +1,6 @@
 /* ---------- 빌드 미리보기 (12/7 sky-store · 빌드 7.5)
-   스킬 창에서 점수를 쓰기 전에 바뀌는 수치를 보여 준다.
-   1) 「배우기 +1」 아래 한 줄: 다음 레벨 피해·다시 쓰기·바람(같은 갈래 다른 스킬 +3.5%도)
+   기술 창에서 점수를 쓰기 전에 바뀌는 수치를 보여 준다.
+   1) 「배우기 +1」 아래 한 줄: 다음 레벨 피해·다시 쓰기·바람(같은 갈래 다른 기술 +3.5%도)
    2) 10레벨 두 번째 갈래: PC는 단추에 마우스를 올리면, 휴대폰은 한 번 누르면 미리보기 + 한 번 더 눌러야 고름
       (갈래는 다시 나누기로만 바뀌니 잘못 누름 막기). 넷째(★) 갈래는 갈래 그림(4zr-ui.js F2G)을 같이 그림.
    수치는 castSkill0(4-play.js)과 같은 식을 복사본(P를 얕게 복사)에 넣어 잰다. 실제 P는 건드리지 않음. ---------- */
@@ -8,7 +8,7 @@ const PV = { id: null, f: null, on: 0 };
 /* 바람 갈래 셋의 모양 그림(갈래 그림과 같은 기호): 세찬(번개 튐) · 가벼운(빨리 다시) · 날리는(섬 밖) */
 const PVG = ['M8,44 Y12,44,30,42 F32,42 Z32,42,52,26 F52,26', 'M32,44 R32,44,15 A18,32,44,30,-10 A46,54,20,56,-10', 'E M10,44 F28,40 A32,38,60,24,-6'];
 const PVGB = ['M32,44 R32,44,13 R32,44,20', PVG[1], 'M32,42 R32,44,13 F10,36 F54,36 A14,34,2,28 A50,34,62,28'];
-/* 한 스킬의 평균 한 방 피해·다시 쓰기·바람 (over: { sk:{id:lv}, fork2:{id:i} }) */
+/* 한 기술의 평균 한 방 피해·다시 쓰기·바람 (over: { sk:{id:lv}, fork2:{id:i} }) */
 function pvStat(P, s0, over) {
   const Q = Object.assign({}, P, { sk: Object.assign({}, P.sk, over && over.sk), fork2: Object.assign({}, P.fork2 || {}, over && over.fork2) });
   const id = s0.id, s = synS(Q, s0), lv = skLv(Q, s); if (!lv) return null; const f2 = f2Of(Q, id);
@@ -27,7 +27,7 @@ function pvLines(a, b) { const L = [];
 /* 1) 배우기 미리보기 */
 function pvLearnHtml(P, s) { const lv = P.sk[s.id] || 0; if (lv >= SK_MAX) return '';
   const a = lv ? pvStat(P, s) : null, b = pvStat(P, s, { sk: { [s.id]: lv + 1 } }); if (!b) return '';
-  const L = pvLines(a, b); if (skList(P).some(o => o.br === s.br && o.id !== s.id && P.sk[o.id])) L.push('<span class="pvs">같은 갈래 다른 스킬 +3.5%</span>');
+  const L = pvLines(a, b); if (skList(P).some(o => o.br === s.br && o.id !== s.id && P.sk[o.id])) L.push('<span class="pvs">같은 갈래 다른 기술 +3.5%</span>');
   const hd = lv ? `배우면 ${lv}→${lv + 1}레벨` : '배우면 1레벨';
   return `<div class="sk-pv" data-pv="learn"><em>${hd}</em>${L.join('')}${pvStepHtml(P, s, lv, a)}</div>`; }
 /* r21 '다음 5레벨 마디에서 무엇이 바뀌나': 다음 5의 배수 레벨(5·10·15·20)까지 올렸을 때 피해 + 그 레벨에 열리는 갈래 */

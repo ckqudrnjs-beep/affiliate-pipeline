@@ -1,5 +1,5 @@
-/* r22 '휴대폰+PC 화면' 스팀 점검: PC 스킬·가방 창 글씨가 11px로 작고, 가방 오른쪽이 비어 있음.
-   (1) PC(높이 561 이상)에서 스킬·가방 창을 조금 넓히고 본문 글씨를 13px 이상으로. 한 화면(.sk-fit)은 그대로.
+/* r22 '휴대폰+PC 화면' 스팀 점검: PC 기술·가방 창 글씨가 11px로 작고, 가방 오른쪽이 비어 있음.
+   (1) PC(높이 561 이상)에서 기술·가방 창을 조금 넓히고 본문 글씨를 13px 이상으로. 한 화면(.sk-fit)은 그대로.
    (2) 큰 화면(1600×900 이상)에서는 한 화면 창을 통째로 확대(1280×720 판을 그대로 키운 꼴이라 넘치지 않음).
    (3) 가방에서 아무것도 안 골랐을 때 오른쪽에 '가방 속 더 좋은 장비'(gearUp·gearGain)와 '지금 능력'(eqvSheet) 요약. */
 const ZU_CSS = '@media (min-height:561px) and (min-width:641px){.sk-pn .sk-fit .sk-skw{grid-template-columns:1.5fr 1fr}}@media (min-height:561px){.sk-pn .sk-bx.sk-fit.zuW{max-width:min(1000px,100%)}.sk-pn .sk-bx.sk-fit.zuW>h3{font-size:19px}.sk-pn .sk-bx.sk-fit.zuW>h3 small{font-size:13.5px!important}.sk-pn .sk-bx.sk-fit.zuW h4{font-size:14px}'

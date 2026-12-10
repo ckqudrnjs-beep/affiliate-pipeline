@@ -6,7 +6,7 @@
 5775	 · 좋은 물건 +
 5776	 · 경험치 +
 5777	<div class="sk-bx sk-map" style="max-width:900px">⟨0⟩<h3>지도 <small style="font-size:12px;color:#8a7458">⟨1⟩</small></h3><canvas data-map></canvas><div class="sk-lg"><span><i style="background:#fff;border:2px solid #3a5a7a"></i>나</span><span><i style="background:#ffd166"></i>마을 사람</span><span><i style="background:#9fe4ff"></i>바람개비 표지</span><span><i style="background:#ff6a4a"></i>할 일 목표</span><span><i style="background:#c8a070"></i>다리</span></div></div>
-5778	<div class="sk-bx sk-fit">⟨0⟩<h3>스킬 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">⟨1⟩</b> · 같은 갈래끼리 점수당 피해 +6%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ 나침반판 (B)⟨3⟩</button>⟨4⟩</div><div class="sk-sk">
+5778	<div class="sk-bx sk-fit">⟨0⟩<h3>기술 <small style="font-size:12px;color:#8a7458">남은 점수 <b style="color:#3a7fa8">⟨1⟩</b> · 같은 갈래끼리 점수당 피해 +6%</small></h3><div class="sk-two sk-skw"><div><div style="margin:-2px -3px 4px"><button class="sk-b p" data-a="board" ⟨2⟩>◆ 나침반판 (B)⟨3⟩</button>⟨4⟩</div><div class="sk-sk">
 5779	번</b>
 5780	<div class="sk-ult"><b style="color:#b0702a">궁극 · ⟨0⟩</b> ⟨1⟩ <small>· ⟨2⟩초</small><span class="sk-hd"><br>⟨3⟩</span></div>
 5781	<small style="color:#3a7fa8">익힘 · 4번 칸</small>
@@ -14,10 +14,10 @@
 5783	<div class="sk-card"><b style="font-size:14px">⟨0⟩</b> ⟨1⟩/10⟨2⟩<br>⟨3⟩<br><small style="color:#8a7458">바람 ⟨4⟩ · 다시 쓰기 ⟨5⟩초</small></div><div style="margin:4px -3px 0">
 5784	<button class="sk-b g" data-a="learn" ⟨0⟩>배우기 +1</button> 
 5785	<button class="sk-b⟨0⟩" data-a="slot" data-i="⟨1⟩">⟨2⟩번 칸</button>
-5786	</div><h4>갈래 고르기 (스킬 5레벨)</h4>
+5786	</div><h4>갈래 고르기 (기술 5레벨)</h4>
 5787	<p class="m" style="font-size:11px">갈래는 다시 나누기로만 바꿀 수 있어요.</p>
-5788	<h4>두 번째 갈래 (스킬 10레벨)</h4>
-5789	<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 스킬을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p>
+5788	<h4>두 번째 갈래 (기술 10레벨)</h4>
+5789	<p style="font-size:12.5px;color:#8a7458;margin:4px 0">왼쪽 기술을 누르면 설명·배우기·칸 놓기·갈래 고르기가 여기 나와요.</p>
 5790	<div class="sk-bx" style="max-width:420px">⟨0⟩<h3>바람개비 표지</h3>⟨1⟩⟨2⟩⟨3⟩</div>
 5791	날아가기
 5792	아직 잠김
@@ -29,21 +29,21 @@
 5798	<div class="sk-bx" style="max-width:600px">⟨0⟩<h3>조작법</h3><div class="sk-card"><b>PC</b><br>마우스 왼쪽: 이동 (누르고 있으면 따라가요 · 사람·표지·다리를 누르면 가서 말 걸기)<br>마우스 오른쪽: 공격 (누르고 있으면 계속 · 적을 누르면 다가가서 공격)<br>1~4: 기술 (마우스 쪽으로 · 4번은 궁극 기술) · Q 민들레 차 · R 바람 사탕 · 스페이스 돛 활공(피하기)<br>I 가방 · C 캐릭터 · S 기술 · M 지도 · B 나침반판 · J 할 일 · F 말 걸기 · Esc 쉬기<br><br><b>휴대폰</b> (가로 화면)<br>왼쪽 아무 곳이나 끌어서 이동 · 오른쪽 큰 버튼 공격(누르고 있으면 계속, 가까운 적을 알아서 노려요) · 둘레 버튼 기술 4개(금색 테두리가 궁극 기술) · 돛·차·사탕 버튼 · 사람이나 물건을 톡 누르면 그쪽으로 가요.<br><br><b>요령</b>: 방패지기는 적을 섬 끝으로 밀어 떨어뜨릴 수 있어요(보상은 조금 줄어요). 쉬고 돌아오면 순풍(경험치 2배)이 쌓여 있어요.</div></div>
 5799	<button class="sk-b g" data-a="fb" data-w="end">💬 이 장 어땠어요?</button> <button class="sk-b p" data-a="x">
 5800	능력 점수
-5801	스킬 점수
+5801	기술 점수
 5802	정말 다시 나눌까요? 한 번 더 누르세요
 5803	 </span>다시 나누기 (
 5804	무료 1번
 5805	골드가 모자라요
 5806	능력 점수 
 5807	점을 돌려받았어요
-5808	스킬 점수 
+5808	기술 점수 
 5809	점을 돌려받았어요. 갈래도 다시 고를 수 있어요
 5810	<small style="position:relative;font-size:10px;color:#a8803a;font-weight:800">바람눈</small>
 5811	아직 없어요
 5812	<div class="⟨0⟩"><b style="color:⟨1⟩">⟨2⟩ 3개 잇기</b>: ⟨3⟩⟨4⟩</div>
 5813	<div class="⟨0⟩"><b>세 바람</b>(세 색 모두 잇기): ⟨1⟩⟨2⟩</div>
 5814	<button class="sk-b" data-a="merge" data-k="⟨0⟩">⟨1⟩ ⟨2⟩ 3개 → ⟨3⟩</button>
-5815	<div class="sk-bx" style="max-width:820px"><button class="sk-x" data-a="x">✕</button><h3>나침반판 <small style="font-size:12px;color:#8a7458">바람 조각을 끼워 힘을 얻어요 · 둥지지기·우두머리가 조각을 줘요</small></h3><div class="sk-two"><div><div class="sk-hexw"><div class="sk-hex">⟨0⟩</div></div>\n    <h4>조각 주머니 <small style="color:#8a7458">⟨1⟩/⟨2⟩ · 누르고 판의 칸을 누르면 끼워요</small></h4><div class="sk-tray">⟨3⟩</div>⟨4⟩</div><div>\n    ⟨5⟩\n    <h4>지금 얻는 힘</h4><div class="sk-card">⟨6⟩</div><h4>잇기 보너스</h4><div class="sk-card">⟨7⟩</div>\n    <button class="sk-b" data-a="skillp">← 스킬로</button></div></div>⟨8⟩</div>
+5815	<div class="sk-bx" style="max-width:820px"><button class="sk-x" data-a="x">✕</button><h3>나침반판 <small style="font-size:12px;color:#8a7458">바람 조각을 끼워 힘을 얻어요 · 둥지지기·우두머리가 조각을 줘요</small></h3><div class="sk-two"><div><div class="sk-hexw"><div class="sk-hex">⟨0⟩</div></div>\n    <h4>조각 주머니 <small style="color:#8a7458">⟨1⟩/⟨2⟩ · 누르고 판의 칸을 누르면 끼워요</small></h4><div class="sk-tray">⟨3⟩</div>⟨4⟩</div><div>\n    ⟨5⟩\n    <h4>지금 얻는 힘</h4><div class="sk-card">⟨6⟩</div><h4>잇기 보너스</h4><div class="sk-card">⟨7⟩</div>\n    <button class="sk-b" data-a="skillp">← 기술로</button></div></div>⟨8⟩</div>
 5816	<small style="color:#8a7458;padding:8px">비어 있어요</small>
 5817	<h4>합치기</h4>
 5818	<div class="sk-card"><div class="n" style="color:⟨0⟩">⟨1⟩</div><div class="m">⟨2⟩</div>⟨3⟩<div class="m" style="font-size:11px">둘레에 같은 색이 있으면 1개마다 +25%, 가운데 바람눈은 1.5배</div>⟨4⟩</div>

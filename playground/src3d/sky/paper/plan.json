@@ -1,0 +1,152 @@
+{
+ "bird": {
+  "plan": "wing",
+  "body": 0.34,
+  "shoulder": 0.36
+ },
+ "fluff": {
+  "plan": "blob"
+ },
+ "seed": {
+  "plan": "blob"
+ },
+ "keeper": {
+  "plan": "walk"
+ },
+ "mudfluff": {
+  "plan": "blob"
+ },
+ "bogpod": {
+  "plan": "blob"
+ },
+ "heronling": {
+  "plan": "wing"
+ },
+ "shellsnail": {
+  "plan": "blob"
+ },
+ "rustfluff": {
+  "plan": "blob",
+  "h": 1.1
+ },
+ "boltpod": {
+  "plan": "blob",
+  "h": 0.85
+ },
+ "rustcrow": {
+  "plan": "wing"
+ },
+ "scarecrow": {
+  "plan": "walk"
+ },
+ "cogkeeper": {
+  "plan": "walk"
+ },
+ "saltfluff": {
+  "plan": "blob"
+ },
+ "barnpod": {
+  "plan": "blob"
+ },
+ "gull": {
+  "plan": "wing"
+ },
+ "crab": {
+  "plan": "walk"
+ },
+ "barnkeeper": {
+  "plan": "walk"
+ },
+ "mossfluff": {
+  "plan": "blob"
+ },
+ "thornpod": {
+  "plan": "blob"
+ },
+ "mothbird": {
+  "plan": "wing"
+ },
+ "rootling": {
+  "plan": "walk"
+ },
+ "rootkeeper": {
+  "plan": "walk"
+ },
+ "stormfluff": {
+  "plan": "blob"
+ },
+ "sparkpod": {
+  "plan": "blob"
+ },
+ "stormbird": {
+  "plan": "wing"
+ },
+ "stormling": {
+  "plan": "walk"
+ },
+ "stormkeeper": {
+  "plan": "walk"
+ },
+ "dustfluff": {
+  "plan": "blob"
+ },
+ "stonepod": {
+  "plan": "blob"
+ },
+ "ashbird": {
+  "plan": "wing"
+ },
+ "stoneguard": {
+  "plan": "walk"
+ },
+ "stonekeeper": {
+  "plan": "walk"
+ },
+ "galefluff": {
+  "plan": "blob"
+ },
+ "galepod": {
+  "plan": "blob"
+ },
+ "galebird": {
+  "plan": "wing"
+ },
+ "galeling": {
+  "plan": "walk"
+ },
+ "galekeeper": {
+  "plan": "walk"
+ },
+ "sailray": {
+  "plan": "wing",
+  "body": 0.4,
+  "shoulder": 0.45
+ },
+ "heron": {
+  "plan": "wing",
+  "body": 0.3,
+  "shoulder": 0.3,
+  "wbot": 0.7
+ },
+ "fluffking": {
+  "plan": "blob"
+ },
+ "creaker": {
+  "plan": "walk"
+ },
+ "rustship": {
+  "plan": "blob"
+ },
+ "oldtree": {
+  "plan": "walk"
+ },
+ "whale": {
+  "plan": "blob"
+ },
+ "gatekeeper": {
+  "plan": "walk"
+ },
+ "windlord": {
+  "plan": "walk"
+ }
+}

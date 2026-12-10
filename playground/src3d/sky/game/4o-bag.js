@@ -36,7 +36,7 @@ function gearGainK(P, it, n) { const Q = gearTry(P, it); P = gearBase(P); const 
   if (wd >= 1) add(.15 * (Q.mwind / P.mwind - 1), `바람 +${wd}`, 'wind');
   L.sort((p, q) => q[0] - p[0]); if (!L.length) { const r = gearRate(P), t = r ? Math.round((gearRate(Q) / r - 1) * 100) : 0; return [t >= 1 ? `전투력 +${t}%` : '', []]; }
   const T = L.slice(0, (n || 1) > 1 && L[1] && L[1][0] >= L[0][0] * .4 ? 2 : 1); return [T.map(v => v[1]).join(' · '), T.map(v => v[2])]; }
-/* r22 이름 카드 둘째 줄: 그 장비에서 가장 쓸모 있는 성질 하나(무게 × 범위 안에서 얼마나 높게 굴렀나). 특수 힘(pw)·갈래 스킬이 가장 앞 */
+/* r22 이름 카드 둘째 줄: 그 장비에서 가장 쓸모 있는 성질 하나(무게 × 범위 안에서 얼마나 높게 굴렀나). 특수 힘(pw)·갈래 기술이 가장 앞 */
 const AFXW = { sk0: 3, sk1: 3, sk2: 3, dmgp: 2, crit: 1.6, aspd: 1.5, hp: 1.5, res: 1.2, ac: 1.2, mind: 1.2, str: 1, agi: 1, vit: 1, tboom: 1, spi: .8, blk: .8, move: .8, lifek: .8, windk: .8, trng: .6, tdist: .6, wind: .6, wreg: .6, thorn: .5, find: .5, kb: .4, xp: .4 };
 /* skip: ▲ 비교에 이미 나온 성질(같은 말 두 번 안 쓰게) · noPw: 특수 힘은 글이 길어 바닥 이름표에선 뺌 */
 function bestAfx(it, cls, skip, noPw) { if (!it || it.g || !it.id || !it.af || !it.af.length) return ''; let b = null, bw = -1; for (const [k, v] of it.af) { const a = AFXK[k]; if (!a || (skip && skip.includes(k)) || (noPw && a.pw)) continue; const w = a.pw ? 4 : (AFXW[k] || .5) * v / (a.v[1] * 1.2); if (w > bw) { bw = w; b = [k, v]; } } return b ? afxText(b[0], b[1], cls) : ''; }

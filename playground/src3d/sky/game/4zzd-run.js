@@ -16,7 +16,7 @@ const RN_FL = [ /* 층마다 적 레벨·배수·무리 종류·우두머리 */
   { lv: [12, 14], hp: 1.02, dmg: 1.02, pool: ['saltfluff', 'barnpod', 'gull', 'crab', 'rustcrow', 'rustfluff'], boss: 'fluffking', bhp: 5.5 } ];
 const WVT0 = Object.assign({}, WVT); /* 판이 끝나면 바람 성질 표를 되돌림 */
 /* ---- 글씨(번역표 extra.tsv) ---- */
-const RNL = { mode: '하늘길 도전', modeSub: '15~20분 한 판 · 키운 캐릭터와 따로 · 기록도 따로', cont: '하늘길 이어 하기', fresh: '새로 도전',
+const RNL = { mode: '하늘길 도전', modeSub: '한 판 20~25분 · 키운 캐릭터와 따로 · 기록도 따로', cont: '하늘길 이어 하기', fresh: '새로 도전',
   fight: '싸움', elite: '정예', well: '바람 우물', shop: '장터', event: '만남', boss: '층 우두머리', pick: '하나를 고르세요', leave: '떠나기', next: '다음으로',
   skill: '새 기술', up: '기술 강화', fork: '기술 갈래', nat: '바람 성질', relic: '유물', heal: '회복', score: '점수', gold: '금화', hp: '생명', relics: '가진 유물', skills: '기술',
   none: '아직 없어요', choose: '갈 곳을 누르세요', clear: '정리!', timeUp: '남은 적을 쓰러뜨리세요', bossDown: '우두머리를 쓰러뜨렸어요', end: '하늘길 끝', win: '하늘 끝에 닿았어요',
@@ -233,7 +233,7 @@ function rnBurstEnd() { const B = RN.bu, S = RN.S; if (!B || B.done) return; B.d
 { const f = hud; hud = function () { const r = f.apply(this, arguments); if (G && G.run && !G.noHud && !PANEL) rnHud(); return r; }; }
 function rnHud() { const { cw } = lay, S = RN.S, R = RN.room, s = hudK(lay.cw, lay.ch), touch = TOUCH.on; if (!S) return;
   const tl = R && !R.done ? (R.k === 'boss' ? '' : R.over || R.t >= R.dur ? `${G.mobs.filter(m => !m.dead).length}` : `${Math.floor(Math.max(0, R.dur - R.t) / 60)}:${String(Math.floor(Math.max(0, R.dur - R.t) % 60)).padStart(2, '0')}`) : '';
-  const parts = [[`${rnFloorT(S.f + 1)} · ${R ? RNT[R.k] : ''}`, '#e8edf2'], tl && [R.over || R.t >= R.dur ? `${RNL.left} ${tl}` : tl, R.over ? RNA : '#ffffff'], [`${RNL.score} ${S.score.toLocaleString()}`, RNA], [`${RNL.gold} ${S.gold}`, '#e8edf2']].filter(Boolean);
+  const parts = [[`${rnFloorT(S.f + 1)} · ${R ? RNT[R.k] : ''}`, '#e8edf2'], tl && [R.over || R.t >= R.dur ? `${RNL.left} ${tl}` : tl, R.over ? RNA : '#ffffff'], S.score > 0 && [`${RNL.score} ${S.score.toLocaleString()}`, RNA], [`${RNL.gold} ${S.gold}`, '#e8edf2']].filter(Boolean);
   x.save(); x.font = `800 ${Math.round(13 * s)}px system-ui`; const pad = 12 * s, gap = 16 * s, ws = parts.map(p => x.measureText(p[0]).width), W = ws.reduce((a, b) => a + b, 0) + gap * (parts.length - 1) + pad * 2, H = 28 * s, X = cw / 2 - W / 2, Y = (touch ? 50 : 44) * s;
   x.fillStyle = 'rgba(16,20,27,.86)'; rr(X, Y, W, H, 7 * s); x.fill(); x.fillStyle = RNA; x.fillRect(X, Y + H - 2 * s, W, 2 * s);
   x.textBaseline = 'middle'; x.textAlign = 'left'; let cx = X + pad; parts.forEach((p, i) => { x.fillStyle = p[1]; x.fillText(p[0], cx, Y + H / 2); cx += ws[i] + gap; }); x.restore(); G.hudBandY = Math.max(G.hudBandY || 0, Y + H + 6); }

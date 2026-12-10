@@ -2,7 +2,7 @@
    1) 바닥 이름표 쌓기: 겹친 흔한·마법 물건 이름표는 한 판에 '이름 +N개'로(이름난 이상·▲ 더 좋은 장비는 따로)
    2) 가방 비교(휴대폰): '▼ 아래에 더 있어요'가 두 칸에 두 번 → 오른쪽 칸 하나만, 작은 알약으로 글씨를 덜 가림
    3) 한 벌 줄 글씨 대비 · 어두운 물건 그림 테두리·받침
-   4) 10레벨 ★ 갈래 그림: 갈래마다 '무엇을 하는지' 모양 그림(나·적·섬 끝·띄우기·끌기·번개) 칸 → 스킬 창 「▦ 갈래 그림」
+   4) 10레벨 ★ 갈래 그림: 갈래마다 '무엇을 하는지' 모양 그림(나·적·섬 끝·띄우기·끌기·번개) 칸 → 기술 창 「▦ 갈래 그림」
    5) 날리기 다음 순위('6위까지 12m')는 4za-tossb.js tdrHint ---------- */
 
 /* ---------- 1) 바닥 이름표 쌓기 (5-draw.js 이름표 줄에서 겹침 비키기 전에 부름) ---------- */
@@ -88,11 +88,11 @@ function f2Glyph(g, spec, S, ec, N) { N = N || 64; const k = S / N, ops = [...St
 function f2Canvas(spec, sz, ec, N) { const d = Math.min(2, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = c.height = Math.round(sz * d); c.style.width = c.style.height = sz + 'px'; const g = c.getContext('2d'); g.scale(d, d); f2Glyph(g, spec, sz, ec, N); return c; }
 const F2LEG = [['M10,15', '나'], ['F10,14', '적'], ['A3,10,17,10', '움직임'], ['F10,18 U10,18', '하늘로 띄움'], ['S10,10', '기절'], ['Z3,15,17,5', '번개']];
 function f2gHtml(P) { const L = SKILLS[P.cls].filter(s => F2G[s.id] && FORK2U[s.id]);
-  let h = `<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← 스킬 목록</button><b>★ 10레벨 갈래 그림</b><span class="lg">${F2LEG.map(([sp, n], i) => `<span><i data-f2l="${i}"></i>${n}</span>`).join('')}<span><i class="eg"></i>섬 끝</span></span></div><div class="gr">`;
+  let h = `<div class="sk-f2g"><div class="hd"><button class="sk-b" data-sk="F2X">← 기술 목록</button><b>★ 10레벨 갈래 그림</b><span class="lg">${F2LEG.map(([sp, n], i) => `<span><i data-f2l="${i}"></i>${n}</span>`).join('')}<span><i class="eg"></i>섬 끝</span></span></div><div class="gr">`;
   for (const s of L) { const lv = P.sk[s.id] || 0, f = P.fork2[s.id], st = f === 3 ? 'on' : f != null ? 'off' : lv >= 10 ? 'can' : 'lk', e = f2El(P, s);
-    const tx = st === 'on' ? '★ 골랐어요' : st === 'off' ? '다른 갈래를 골랐어요' : st === 'can' ? '지금 고를 수 있어요' : `스킬 ${lv}/10레벨`;
+    const tx = st === 'on' ? '★ 골랐어요' : st === 'off' ? '다른 갈래를 골랐어요' : st === 'can' ? '지금 고를 수 있어요' : `기술 ${lv}/10레벨`;
     h += `<div class="t ${st}" data-sk="${s.id}" style="--ec:${ELEM[e][1]}" title="${esc(FORK2U[s.id][1])}"><i data-f2g="${s.id}"></i><b>${FORK2U[s.id][0]}</b><small>${s.name} · <span style="color:${ELEM[e][1]}">${ELEM[e][0]}</span></small><em>${tx}</em></div>`; }
-  h += `<div class="t lg"><b>그림 읽는 법</b><small>스킬마다 하나뿐인 넷째 갈래(스킬 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>`; return h; }
+  h += `<div class="t lg"><b>그림 읽는 법</b><small>기술마다 하나뿐인 넷째 갈래(기술 10레벨)가 무엇을 바꾸는지 그림으로 보여요. 칸을 누르면 고르는 칸으로 가요.</small></div></div></div>`; return h; }
 function f2gFill(root) { const P = G.P, big = !TOUCH.on && innerHeight > 560;
   root.querySelectorAll('[data-f2g]').forEach(el => { const s = skFind(P, el.dataset.f2g); if (!s) return; el.replaceWith(f2Canvas(F2G[s.id], big ? 96 : 58, ELEM[f2El(P, s)][1])); });
   root.querySelectorAll('[data-f2l]').forEach(el => { const L = F2LEG[+el.dataset.f2l]; el.replaceWith(f2Canvas(L[0], big ? 20 : 17, '#9fe4ff', 20)); }); }
@@ -101,7 +101,7 @@ let F2LAST = null; /* 바로 앞 화면이 갈래 그림이었으면 ★ 갈래 
 function f2gPost() { const P = G.P, two = panel.querySelector('.sk-fit>.sk-two'), from = F2LAST === 'F2G'; F2LAST = SEL; if (!two) return;
   if (SEL === 'F2G') { two.classList.add('f2gv'); two.innerHTML = uiFix(`<div>${f2gHtml(P)}</div>`); f2gFill(two); return; }
   const bd = panel.querySelector('[data-a="board"]'); if (bd && bd.parentNode && !panel.querySelector('[data-sk="F2G"]')) bd.parentNode.insertAdjacentHTML('beforeend', `<button class="sk-b f2gb" data-sk="F2G">▦ 갈래 그림</button>`);
-  /* 고른 스킬의 ★ 갈래 단추 앞에도 같은 그림 */
+  /* 고른 기술의 ★ 갈래 단추 앞에도 같은 그림 */
   const s = SEL && skFind(P, SEL), b = panel.querySelector('button[data-a="fork2"][data-i="3"]'); if (s && b && F2G[s.id]) { const c = f2Canvas(F2G[s.id], 48, ELEM[f2El(P, s)][1]); c.className = 'f2gi'; b.innerHTML = `<span>${b.innerHTML}</span>`; b.prepend(c); b.classList.add('f2gk'); const col = b.closest('.sk-two>div'); if (from && col) col.scrollTop += b.getBoundingClientRect().bottom - col.getBoundingClientRect().bottom + 8; } }
 
 /* ---------- 2·3·4) 모양 ---------- */

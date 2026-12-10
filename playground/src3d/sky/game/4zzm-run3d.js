@@ -61,7 +61,7 @@ function r3dJudge(it) { const G0 = rn3GS() || {}, cur = G0[it.s], after = Object
   return `<div class="rn rn3-loot"><div class="rn-hd"><h2>${rnEsc('새 장비')}</h2>${n0 > 1 ? `<span class="rn-sub">${idx} / ${n0}</span>` : ''}</div>
   <div class="rn3-cmp">${rn3CardHtml(it, '새로 얻음', cur)}${rn3CardHtml(cur, '지금 낀 것', null)}</div>
   <div class="r3d-v ${v[0]}">${rnEsc(v[1])}</div>${z ? `<div class="r3d-gain">${rnEsc(`세트 「${z.n}」 효과가 켜져요`)}</div>` : ''}${J.setDn ? `<div class="r3d-lost">${rnEsc('지금 켜진 세트 효과가 꺼져요')}</div>` : ''}${J.lost.length ? `<div class="r3d-lost">${rnEsc('바꾸면 잃는 것')}: ${J.lost.map(rnEsc).join(' · ')}</div>` : ''}
-  <div class="rn-row"><button class="rn-b a" data-r="geq">${rnEsc('끼기')}</button><button class="rn-b" data-r="gsell">${rnEsc(`금화로 바꾸기 (+${rn3Sell(it)})`)}</button></div></div>`; }; }
+  <div class="rn-row"><button class="rn-b${v[0] === 'dn' ? '' : ' a'}" data-r="geq">${rnEsc('끼기')}</button><button class="rn-b${v[0] === 'dn' ? ' a' : ''}" data-r="gsell">${rnEsc(`금화로 바꾸기 (+${rn3Sell(it)})`)}</button></div></div>`; }; }
 { const f = rnAct; rnAct = function (a) { const r = f.apply(this, arguments); if ((a === 'geq' || a === 'gsell') && !rn3Pend().length) R3D.n0 = null; return r; }; }
 /* ---- (3) 정예·우두머리 유물 고르기 ---- */
 function r3dRelOpts() { const out = []; for (let k = 0; k < 12 && out.length < 3; k++) { const r = rnRelicRand(); if (r && !out.some(o => o.id === r.id)) out.push({ k: 'relic', id: r.id }); } return out; }
@@ -82,7 +82,7 @@ const R3DDECO = new Set(['puffs', 'reeds', 'mush', 'flowers', 'grass', 'tuft', '
   return r; }; }
 { const f = dockPlanks; dockPlanks = function (cx, cy, xx, yy) { if (!R3D.off && G && G.run && hsh(xx + 3, yy + 9) > .1) return; return f.apply(this, arguments); }; } /* 3장 땅 널판 무늬: 판에서는 열에 하나만 */
 { const f = edgeGround; edgeGround = function () { const R = RN.on && RN.room, S = RN.S; if (!R3D.off && R && !R.done && S && S.f === 2) { const [sx, sy] = iso(R.cx, R.cy), rx = RN_AR * TW / 2 * 1.41, ry = RN_AR * TH / 2 * 1.41; x.save();
-    const g = x.createRadialGradient(sx, sy, rx * .15, sx, sy, rx); g.addColorStop(0, 'rgba(120,150,170,0)'); g.addColorStop(.6, 'rgba(110,138,158,.06)'); g.addColorStop(.92, 'rgba(96,110,124,.12)'); g.addColorStop(1, 'rgba(120,74,48,.22)');
+    const g = x.createRadialGradient(sx, sy, rx * .15, sx, sy, rx); g.addColorStop(0, 'rgba(120,150,170,0)'); g.addColorStop(.85, 'rgba(110,138,158,0)'); g.addColorStop(1, 'rgba(150,90,50,.16)'); /* r53 '3층 회녹색 안개': 안쪽 회색 막 없앰, 가장자리만 */
     x.translate(sx, sy); x.scale(1, ry / rx); x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, TAU); x.fill(); x.lineWidth = 2.5; x.strokeStyle = 'rgba(160,96,60,.5)'; x.beginPath(); x.arc(0, 0, rx * .985, 0, TAU); x.stroke(); x.restore(); }
   return f.apply(this, arguments); }; } /* 3층(녹슨 하늘): 차가운 바닥 빛 + 녹빛 테 — 소품을 늘리지 않고 다른 층처럼 보이게 */
 /* ---- (6) 우두머리 ---- */

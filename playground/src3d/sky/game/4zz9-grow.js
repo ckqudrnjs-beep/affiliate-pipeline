@@ -80,7 +80,7 @@ function gwFx(P) { const A = { whirl: {}, split: {}, echo: {}, tag: {} }, F = gw
   for (const T of GWT) { if (F.st[T + 2]) add(GWMID[T]); if (F.st[T + 5]) { const E = GWEND[T]; add({ k: E.k, s: GWES[P.cls][T], t: E.t }); } }
   const L = GWA[P.cls] || {}; for (const lv of GW_AWL) { const i = F.aw[lv]; if (i != null && P.lv >= lv && L[lv] && L[lv][i]) add(L[lv][i]); }
   return A; }
-/* 수치: 스킬트리 수치에 덧붙임(장비 비교 복사본에도 같이 붙음) */
+/* 수치: 기술트리 수치에 덧붙임(장비 비교 복사본에도 같이 붙음) */
 { const f = treeMods; treeMods = function (P, m) { f.apply(this, arguments); if (!P || !P.flags) return; const F = gwF(P), add = (k, v) => { m[k] = (m[k] || 0) + v; };
   for (const T of GWT) for (const i of [0, 1, 3, 4]) { const r = F.st[T + i] || 0; if (r) { const [k, v] = GWB[T].sm[i < 2 ? i : i - 1]; add(k, Math.round(v * r * 10) / 10); } }
   if (F.st.c) add('hp', gwCtr(F.st.c).hp); const tb = gwTmBonus(F.tm); if (tb) add('tdist', tb); }; }
