@@ -160,6 +160,12 @@ def sprite(atlas, pal: str, stage: int, branch: str | None, mood: str, k: float,
         d.chord((mx - 6 * S, my - 7 * S, mx + 6 * S, my + 5 * S), 0, 180, fill=(232, 96, 110), outline=(74, 44, 48), width=lw)
     elif mood == "shock":
         d.ellipse((mx - 3.6 * S, my - 3 * S, mx + 3.6 * S, my + 5 * S), fill=(120, 40, 50), outline=(74, 44, 48), width=lw)
+    elif mood == "tense":   # 긴장: 꽉 다문 물결 입 + 이마 땀방울 (5락실 쇼츠 리액션 얼굴, BK 12/10)
+        pts = [(mx - 6 * S + i * 1.5 * S, my + (1.4 * S if i % 2 else -1.4 * S)) for i in range(9)]
+        d.line(pts, fill=(74, 44, 48), width=lw)
+        sx, sy = P(24, -52)
+        d.polygon([(sx, sy - 7 * S), (sx - 4 * S, sy + 1 * S), (sx + 4 * S, sy + 1 * S)], fill=(150, 205, 255))
+        d.ellipse((sx - 4 * S, sy - 3 * S, sx + 4 * S, sy + 5 * S), fill=(150, 205, 255), outline=(70, 120, 190), width=max(1, lw // 2))
     else:
         d.arc((mx - 4.5 * S, my - 4 * S, mx, my + 1.5 * S), 20, 160, fill=(74, 44, 48), width=lw)
         d.arc((mx, my - 4 * S, mx + 4.5 * S, my + 1.5 * S), 20, 160, fill=(74, 44, 48), width=lw)

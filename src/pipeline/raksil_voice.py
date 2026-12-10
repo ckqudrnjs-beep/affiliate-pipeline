@@ -169,6 +169,7 @@ SYSTEM_LOOP = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 - 숫자는 사건 목록에 있는 실제 값 중 화면에 보이는 것만. 폭(width) 같은 내부 값은 숫자로 말하지 않는다. 없는 기록·순위는 지어내지 않는다. 영어 대신 한글, 기호(·, →, ~) 금지.
 - 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
 - 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
+FACES = True      # BK 12/10 리액션 얼굴(몽글이) — 끄려면 False
 LOOP_SECS = 13.0   # BK 12/10 '시청률 200% 이상, 이탈 거의 없게' → 15초 안 반복형
 LOOP_SUB = "5raksil.com 에서 설치 없이 무료로"   # 반복형은 끝 카드가 없으니 주소를 제목 띠 아래 글씨로 계속
 TEASE = 1.6   # 맨 앞 절정 미리보기 길이(초)
@@ -414,6 +415,37 @@ def add_chime(a, at: float = 0.0, vol: float = 0.22):
     return a
 
 
+def face_track(ev: list[dict], total: float) -> list[tuple[float, float, str, float]]:
+    """리액션 얼굴(몽글이) 구간 (시작, 끝, 표정, 크기). BK 12/10 '초반에 캐릭터 표정을 크게, 어려워질 때마다 긴장하는 얼굴'.
+    0초에 크게 놀란 얼굴(0.9초) → 평소 얼굴은 구석에 작게 → 위기·감소 때 긴장 0.9초 → 판이 끝나면 놀람.
+    게임 화면(0초 결과 장면)을 가리지 않게 오른쪽 아래 구석에만 둔다."""
+    marks = sorted({round(e["t"], 2): ("shock" if e["kind"] == "end" else "tense")
+                    for e in ev if e["kind"] in ("danger", "down", "end") and 0.9 < e["t"] < total - 0.2}.items())
+    keep, last = [], -9.0   # 너무 자주 바뀌면 산만 → 2.5초 간격, 긴장은 3번까지(끝 놀람은 항상)
+    for t, mood in marks:
+        if mood == "shock" or (t - last >= 2.5 and sum(m == "tense" for _, m in keep) < 3):
+            keep.append((t, mood)); last = t
+    segs, cur = [(0.0, 0.9, "shock", 1.6)], 0.9
+    for t, mood in keep:
+        if t - 0.15 > cur:
+            segs.append((cur, t - 0.15, "idle", 0.62))
+        t0 = max(cur, t - 0.15)
+        segs.append((t0, min(total, t0 + 0.9), mood, 1.1)); cur = min(total, t0 + 0.9)
+    if cur < total:
+        segs.append((cur, total, "idle", 0.62))
+    return [s for s in segs if s[1] - s[0] > 0.05]
+
+
+def face_png(mood: str, k: float, path: pathlib.Path, day_pal: int = 0) -> None:
+    """1080x1920 투명 그림 오른쪽 아래에 몽글이 얼굴(k=크기)."""
+    from PIL import Image
+    from . import raksil_meme as rm
+    spr = rm.sprite(rm._atlas(), rm.PALS[day_pal % len(rm.PALS)], 2, None, mood, 0.62 * k)
+    img = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0))
+    img.alpha_composite(spr, (1080 - spr.width - 24, 1370 - spr.height))
+    img.save(path)
+
+
 def seam_blend(src: pathlib.Path, dst: pathlib.Path, total: float, seam: float = SEAM) -> None:
     """영상 끝 seam 초 동안 첫 프레임을 서서히 겹친다(끝 → 처음이 한 장면처럼 이어짐)."""
     first = dst.with_name("first.png")
@@ -516,11 +548,11 @@ def _ff(*a):
 ENC = ["-r", "30", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p"]
 
 
-def overlay_chain(base: str, n_first: int, cues: list[dict]) -> tuple[str, str]:
+def overlay_chain(base: str, n_first: int, cues: list[dict], tag: str = "c") -> tuple[str, str]:
     """[base] 위에 자막 그림(입력 n_first..)을 시각별로 얹는 filter 문자열."""
     parts, cur = [], base
     for k, c in enumerate(cues):
-        nxt = f"c{k}"
+        nxt = f"{tag}{k}"
         parts.append(f"[{cur}][{n_first + k}:v]overlay=0:0:enable='between(t,{c['t']:.2f},{c['end'] + 0.25:.2f})'[{nxt}]")
         cur = nxt
     return ";".join(parts), cur
@@ -608,8 +640,21 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     res = f"{int(last['score']):,}{game.get('score_unit', '점')}" if _num(last.get("score")) else ""
     ec = tmp / "end.png"; end_card(game["name"], res).save(ec)
     # 제목 띠는 플레이 시작 뒤 3초까지만 (게임 위쪽 층수·점수 표시를 가리지 않게), 아래 'AI 음성' 표시는 끝까지
-    n_tease = 3 + len(caps)
+    faces = []
+    if loop and FACES:   # 리액션 얼굴: 자막 그림들 뒤 입력으로 붙임
+        ev = moments(info.get("timeline") or [], start, start + int(secs * FPS))
+        for j, (t0, t1, mood, k) in enumerate(face_track(ev, secs)):
+            fp = tmp / f"face{j:02d}.png"
+            try:
+                face_png(mood, k, fp, start)
+            except Exception as e:  # noqa: BLE001  (몽글이 그림이 없으면 얼굴 없이)
+                print(f"리액션 얼굴 없이: {e}", file=sys.stderr); faces = []; break
+            faces.append({"t": t0, "end": t1 - 0.25, "p": fp})
     chain, cur = overlay_chain("v2", 3, cues)
+    if faces:
+        fchain, cur = overlay_chain(cur, 3 + len(caps), faces, "fc")
+        chain = (chain + ";" + fchain) if chain else fchain
+    n_tease = 3 + len(caps) + len(faces)
     src = "[0:v]trim=0:{s},setpts=PTS-STARTPTS[m0];".format(s=secs)
     if tease:
         src += (f"[{n_tease}:v]trim=0:{tease},setpts=PTS-STARTPTS,eq=saturation=1.25:contrast=1.08[t0];"
@@ -623,7 +668,7 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     play = tmp / "play.mp4"
     tease_in = ["-framerate", FPS, "-start_number", tease_f, "-i", rec / "f%05d.jpg"] if tease else []
     _ff("-framerate", FPS, "-start_number", start, "-i", rec / "f%05d.jpg", "-loop", "1", "-i", top, "-loop", "1", "-i", foot,
-        *sum((["-loop", "1", "-i", p] for p in caps), []), *tease_in,
+        *sum((["-loop", "1", "-i", p] for p in caps), []), *sum((["-loop", "1", "-i", f["p"]] for f in faces), []), *tease_in,
         "-filter_complex", flt + f";[{cur}]trim=0:{tease + secs}[o]", "-map", "[o]", "-t", tease + secs, *ENC, play)
     endv = tmp / "end.mp4"
     if not loop:
