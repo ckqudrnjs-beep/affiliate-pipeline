@@ -31,6 +31,9 @@ from .copy_rules import SPOKEN_RULE, plan_issues
 
 KST = dt.timezone(dt.timedelta(hours=9))
 W, H, FPS, SR = 1080, 1920, 30, 44100
+# BK 12/11 '재미·감동·공감 먼저, 사이트 유입은 따라오는 결과' → 5락실 쇼츠 화면에 사이트 주소·'설치 없이 무료' 같은 권유 글씨 없음.
+# 주소는 설명란·고정 댓글에만. 엔딩(raksil_ending)·게임 쇼츠(raksil_games·raksil_range) 끝 카드가 이 값을 본다. 다시 켜기 전 DIRECTION.md 먼저.
+SITE_ON_SCREEN = False
 QUESTIONS = pathlib.Path("playground/data/questions.json")
 # 쇼츠에 나온(다시 짠) 질문 → 사이트 /q/<날짜>-9 투표 페이지 (BK 11/29 '밸런스 투표를 사이트로'). playground/build.py 가 읽는다.
 SHORTS_QUESTIONS = pathlib.Path("playground/data/shorts_questions.json")

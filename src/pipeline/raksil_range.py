@@ -86,6 +86,8 @@ def cta_card(t: float):
     rs.header(img, "무료 웹게임 · 네온 사격장")
     rs.glow_text(img, (W / 2, 640), ["너는", "몇 단계까지?"], rs.font(120), 120, rs.WHITE, glow=10)
     blink = rs.PINK if int(t * 3) % 2 == 0 else rs.YEL
+    if not rs.SITE_ON_SCREEN:   # BK 12/11: 주소·권유 글씨 없음, 도전 질문만 (주소는 설명란에)
+        return img
     rs.glow_text(img, (W / 2, 1000), ["5raksil.com"], rs.font(130), 130, blink, glow=20)
     rs.glow_text(img, (W / 2, 1260), ["설치 없이 바로 플레이"], rs.font(72), 72, rs.CYAN, glow=12)
     rs.glow_text(img, (W / 2, 1480), ["구독하면 새 게임 소식"], rs.font(56), 56, rs.YEL, glow=8)

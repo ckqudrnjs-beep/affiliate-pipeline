@@ -30,7 +30,7 @@ REASON = "매일 새 게임과 새 질문"  # 가운뎃점(·)은 폰트에 없�
 # 2026-11-22 BK '구독 좋아요 올릴 방안' → 막연한 부탁 대신 다음 편 볼 이유(올라오는 시각)를 준다.
 # 내일 질문을 미리 보여주는 건 하지 않는다: 품질 게이트가 질문을 자주 다시 짜서 예고와 실제가 달라질 수 있다.
 REASON_BALANCE = "매일 오후 5시 새 질문"
-URL, URL_Y = "5raksil.com", 462  # 2026-11-20 BK: 쇼츠에 사이트 주소 (화면 글자만, 링크·스티커 아님)
+URL, URL_Y = "5raksil.com", 462  # 2026-11-20 BK: 쇼츠에 사이트 주소 → 12/11 BK 방향 바뀜, rs.SITE_ON_SCREEN 일 때만
 
 
 def ease_back(x: float) -> float:
@@ -141,7 +141,8 @@ def frame(t: float, spr, body, bg, reason: str = REASON):
         d.ellipse((hx - 42, hy - 42, hx + 42, hy + 42), fill=body + (255,), outline=(74, 44, 48, 255), width=5)
     bubble(img, x + spr.width * 0.80 + 50, MONGLE_Y - spr.height * 0.64, "또 놀러 와!", ease_back((t - 0.55) / 0.3))
     rs.glow_text(img, (W / 2, 345), [reason], rs.font(60), 60, rs.CYAN, glow=6)
-    url(img, ease_back((t - 0.05) / 0.3))
+    if rs.SITE_ON_SCREEN:   # BK 12/11: 화면 주소 없음
+        url(img, ease_back((t - 0.05) / 0.3))
     return img
 
 
