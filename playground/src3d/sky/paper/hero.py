@@ -90,7 +90,7 @@ class Hero:
             g = f['gait'] * 2 * math.pi; ll = V.foot[1] - V.hipY
             side = view == 'side'
             A = s.P.get('stride', 26) if side else 0  # 옆모습: 다리를 엉덩이 축으로 앞뒤로 흔듦
-            up = s.P.get('steplift', .055)  # 앞·뒤 모습: 드는 발만 들고 디딘 발은 땅에
+            up = s.P.get('steplift', .025)  # 앞·뒤 모습: 드는 발만 들고 디딘 발은 땅에
             bob = -s.P.get('gbob', .018) * V.h * (math.sin(g) ** 2 - .5) * 2  # 한 발로 설 때(지날 때) 높고, 두 발 디딜 때 낮음
             f = dict(f); f['hb'] = f.get('hb', 0) + .006 * math.cos(2 * g)  # 머리는 한 박자 늦게
             f['rot'] = f.get('rot', 0) + (0 if side else 2.2 * math.sin(g))  # 디딘 발 쪽으로 무게 옮기기
