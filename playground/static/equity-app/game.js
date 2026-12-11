@@ -2556,13 +2556,53 @@ function triggerShock() {
     openModal("몸이 버티지 못했다", "경고를 넘겼다. 나흘째 체력이 바닥이었다. " + ill.desc().replace(/^[^.]*\. /, ""), ill.choices().map((x) => ({ label: x.ko, disabled: !x.ok, onClick: () => { const [t, k, sub] = x.run(); shockResult(t, sub, k); } })), "health");
     return true;
   }
+  // 개연성(BK 12/12): 큰 사건은 갑자기 터지지 않는다. 고른 사건은 먼저 전조(로그)를 보이고 2일 뒤 터진다.
+  // 그 사이 조건이 사라지면(돈을 뺐다, 마음을 추슬렀다) 사건도 없던 일이 된다.
+  if (state.omen && state.day >= state.omen.day) {
+    const o = state.omen; state.omen = null;
+    const sh0 = SHOCKS.find((x) => x.id === o.id);
+    if (sh0 && sh0.when(state) && state.shockBoost !== 0) return fireShock(sh0);
+    addLog(SHOCK_OMEN_PASS[o.id] || "불안했던 일이 조용히 지나갔다.", "good");
+    return false;
+  }
+  if (state.omen) return false;
   if (state.day - (state.lastShock || 0) < 3) return false;
   const tier = getHousing().tier;
   if (rand() > (0.12 + 0.04 * tier) * (state.shockBoost == null ? 1 : state.shockBoost)) return false;
-  const pool = SHOCKS.filter((x) => x.when(state) && !(x.id !== "divorce" && x.id !== "illness" && x.id !== "hot_tip" && state.seenEvents.includes(`shock_${x.id}`)));
+  const pool = SHOCKS.filter((x) => x.when(state) && !(x.id !== "divorce" && x.id !== "illness" && x.id !== "hot_tip" && state.seenEvents.includes(`shock_${x.id}`)) && !(x.id === "hot_tip" && state.day - (state.lastTip || -99) < 30));
   if (!pool.length) return false;
   let r = rand() * pool.reduce((t, x) => t + x.w, 0);
   const sh = pool.find((x) => (r -= x.w) <= 0) || pool[0];
+  if (SHOCK_OMEN[sh.id]) {
+    state.omen = { id: sh.id, day: state.day + 2 };
+    state.lastShock = state.day;
+    addLog("❓ " + SHOCK_OMEN[sh.id], "warn");
+    return false;
+  }
+  return fireShock(sh);
+}
+
+const SHOCK_OMEN = {
+  guarantee: "형한테서 요즘 자꾸 전화가 온다. 목소리가 평소랑 다르다.",
+  jeonse_fraud: "집주인이 며칠째 전화를 안 받는다. 이 건물이 경매에 나왔다는 소문이 돈다.",
+  fire: "가게 차단기가 자꾸 내려간다. 벽 콘센트가 따뜻하다.",
+  hot_tip: "친구가 요즘 차를 바꿨다며 밥을 산다고 한다.",
+  expand: "단골들이 2호점 내라고 성화다. 옆 가게 자리가 비었다.",
+  marriage: "요즘 자주 마주치는 사람이 있다. 연락이 기다려진다.",
+  divorce: "집에 들어가면 대화가 없다. 배우자가 혼자 통화하는 일이 늘었다.",
+  inherit: "모르는 번호로 법무사 사무실에서 전화가 왔다. 가족관계를 묻는다.",
+  tax_probe: "거래처에 세무서 전화가 왔었다고 한다. 장부를 다시 보게 된다."
+};
+const SHOCK_OMEN_PASS = {
+  divorce: "오랜만에 배우자와 저녁을 먹었다. 집 공기가 조금 풀렸다.",
+  jeonse_fraud: "집주인이 연락이 됐다. 해외 출장이었다고 한다.",
+  fire: "전기 기사를 불렀더니 오래된 배선을 갈아 줬다.",
+  hot_tip: "친구 얘기는 흐지부지됐다.",
+  guarantee: "형 전화가 뜸해졌다. 알아서 해결한 모양이다."
+};
+
+function fireShock(sh) {
+  if (sh.id === "hot_tip") state.lastTip = state.day;
   state.seenEvents.push(`shock_${sh.id}`);
   state.lastShock = state.day;
   playSfx("event");
