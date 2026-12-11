@@ -49,7 +49,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "하루 더 버틴다 (위생 -6)", hyg: -6,
               fx: function (s) { if (rand() < 0.4) { men(s, -4); return "옆 사람이 슬쩍 고개를 돌렸다. 정신 -4"; } return "아무도 모르는 것 같았다. 아마도."; } }
           ] },
-        { id: "ch1d_home_2", card: "health", cooldown: 7, titleKo: "잠 안 오는 밤",
+        { id: "ch1d_home_2", card: "street", cooldown: 7, titleKo: "잠 안 오는 밤",
           descKo: function (s) { return room(s) + "에 누웠는데 눈이 말똥하다. " + (low(s) ? "생각이 꼬리를 문다. 다 내 탓 같다." : poor(s) ? "지갑 속 " + won(s.cash || 0) + "이 자꾸 떠오른다." : by(s, ["내일 끼니 생각뿐이다.", "내일 할 일이 머릿속을 돈다.", "누구 얼굴이 자꾸 떠오른다.", "한 달 뒤의 내가 궁금하다."])); },
           choices: [
             { labelKo: "휴대폰으로 공고를 뒤진다 (체력 -5)", stam: -5,
@@ -59,7 +59,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "일어나 가계부를 쓴다 (AP 1, 체력 -3)", ap: 1, stam: -3,
               fx: function (s) { if (rand() < 0.5) { know(s, "economy", 1); return "숫자를 적고 나니 막연함이 줄었다. 경제 +1"; } men(s, -3); return "모자란 돈만 또렷해졌다. 정신 -3"; } }
           ] },
-        { id: "ch1d_home_3", card: "people", cooldown: 10, titleKo: "이웃의 부탁",
+        { id: "ch1d_home_3", card: "neighbor", cooldown: 10, titleKo: "이웃의 부탁",
           descKo: function (s) { var h = s.housingId;
             if (h === "street_box" || !h) return "옆자리 아저씨가 박스를 같이 옮기자고 한다. \"오늘 밤 비 온대.\"";
             if (h === "goshiwon") return "총무 박씨가 복도에서 부른다. \"" + by(s, ["전구 좀 갈아 줄 수 있어? 내가 키가 안 닿아서.", "택배 좀 같이 들자. 3층 거야.", "보일러실 문이 안 닫혀. 좀 봐 줘.", "새로 온 학생 방 안내 좀 해 줄래?"]) + "\"";
@@ -85,7 +85,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "조금이라도 부친다 (₩20,000)", reqCash: 20000, cash: -20000,
               fx: function (s) { if (rand() < 0.4) { men(s, 2); return "'너나 써라.' 엄마 답장에 더 미안해졌다. 정신 +2"; } men(s, 8); return "'고맙다 아들.' 이 한 줄을 오래 봤다. 정신 +8"; } }
           ] },
-        { id: "ch1d_home_5", card: "luck", cooldown: 14, titleKo: "짐 정리",
+        { id: "ch1d_home_5", card: "moving", cooldown: 14, titleKo: "짐 정리",
           descKo: function (s) { return room(s) + " 구석에 쌓인 걸 정리할 때가 됐다. " + (act(s) >= 3 ? "그새 짐이 늘었다." : "가진 게 별로 없어서 금방이다."); },
           choices: [
             { labelKo: "싹 정리한다 (AP 2, 체력 -5)", ap: 2, stam: -5,
@@ -116,7 +116,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "됐다고 한다 (정신 -1)", men: -1,
               fx: function (s) { if (rand() < 0.35) { judg(s, 1); return "필요 없는 걸 거절하는 것도 연습이다. 판단 +1"; } men(s, -2); return "직원 표정이 자꾸 떠올랐다. 정신 -2"; } }
           ] },
-        { id: "ch1d_bank_2", card: "money", cooldown: 10, titleKo: "모르는 수수료",
+        { id: "ch1d_bank_2", card: "bank", cooldown: 10, titleKo: "모르는 수수료",
           descKo: function (s) { return "통장 내역에 " + won(by(s, [500, 1000, 1500, 2000])) + " 출금. '수수료'라고만 찍혀 있다. " + (poor(s) ? "지금은 이것도 크다." : "작은 돈인데 거슬린다."); },
           choices: [
             { labelKo: "창구에서 물어본다 (AP 3, 정신 -3)", ap: 3, men: -3,
@@ -136,7 +136,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "어떤 데인지 전화만 해 본다 (정신 -5)", men: -5,
               fx: function (s) { if (rand() < 0.5) { judg(s, 2); return "\"신분증 사진부터요.\" 그 말에 끊었다. 손에 땀이 났다. 판단 +2"; } setF(s, "c1d_scam_call"); return "말을 너무 잘했다. 끊고 나서도 번호가 머리에 남았다."; } }
           ] },
-        { id: "ch1d_bank_4", card: "people", cooldown: 11, titleKo: "ATM 앞 할머니",
+        { id: "ch1d_bank_4", card: "bank", cooldown: 11, titleKo: "ATM 앞 할머니",
           descKo: function (s) { return "할머니가 화면을 보며 \"이거 어떻게 하는 거유\" 한다. 뒤에 줄이 " + (rand() < 0.5 ? "길다." : "서너 명이다."); },
           choices: [
             { labelKo: "도와드린다 (AP 2)", ap: 2,
@@ -167,7 +167,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "반만 해 주겠다고 한다 (AP 2)", ap: 2,
               fx: function (s) { if (rand() < 0.5) { judg(s, 1); return "선을 긋는 법을 조금 배웠다. 판단 +1"; } rep(-1); return "\"할 거면 다 하지.\" 어정쩡한 사람이 됐다. 평판 -1"; } }
           ] },
-        { id: "ch1d_office_2", card: "work", cooldown: 6, titleKo: "점심값",
+        { id: "ch1d_office_2", card: "food", cooldown: 6, titleKo: "점심값",
           descKo: function (s) { return "다들 국밥집 간다고 일어선다. 지갑엔 " + won(s.cash || 0) + ". " + (poor(s) ? "한 그릇이 크다." : season(s) + "이라 뜨끈한 게 당긴다."); },
           choices: [
             { labelKo: "같이 간다 (₩9,000, 체력 +10)", reqCash: 9000, cash: -9000, stam: 10,
@@ -208,7 +208,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       action: { labelKo: "떨이로 장을 본다 (₩5,000, AP 1, 체력 +12)", reqCash: 5000, cash: -5000, ap: 1, stam: 12,
         fx: function (s) { if (rand() < 0.25) { stam(s, -4); return "와서 보니 반은 물러 있었다. 체력 -4"; } return "며칠은 버틸 만큼 샀다."; } },
       events: [
-        { id: "ch1d_market_1", card: "money", cooldown: 7, titleKo: "마감 떨이",
+        { id: "ch1d_market_1", card: "market", cooldown: 7, titleKo: "마감 떨이",
           descKo: function (s) { var a = act(s);
             if (a === 1) return "문 닫기 직전. 상자에 남은 시든 배춧잎을 주워 갈지 망설여진다.";
             if (a === 2) return "마감 떨이 시간. 퇴근길 지갑이 아주 조금은 두툼하다.";
@@ -223,7 +223,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "그냥 지나간다 (체력 -3)", stam: -3,
               fx: function (s) { if (rand() < 0.3) { men(s, -2); return "돌아오는 길에 계속 생각났다. 정신 -2"; } return "오늘은 참았다."; } }
           ] },
-        { id: "ch1d_market_2", card: "work", cooldown: 8, titleKo: "짐 좀 들어 줘",
+        { id: "ch1d_market_2", card: "market", cooldown: 8, titleKo: "짐 좀 들어 줘",
           descKo: function (s) { return "야채 가게 사장이 손짓한다. \"" + (act(s) === 1 ? "총각" : "젊은이") + ", 이거 트럭에서 좀 내려 줄래?\" 상자가 " + (rand() < 0.5 ? "열 개쯤." : "스무 개는 넘는다."); },
           choices: [
             { labelKo: "내려 준다 (AP 2, 체력 -10)", ap: 2, stam: -10,
@@ -231,7 +231,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "손사래 치고 간다 (정신 -2)", men: -2,
               fx: function (s) { if (rand() < 0.25) { rep(-1); return "\"요즘 젊은 사람들은.\" 등 뒤로 소리가 들렸다. 평판 -1"; } return "사장님은 금방 다른 사람을 불렀다."; } }
           ] },
-        { id: "ch1d_market_3", card: "money", cooldown: 10, titleKo: "흥정",
+        { id: "ch1d_market_3", card: "market", cooldown: 10, titleKo: "흥정",
           descKo: function (s) { return by(s, ["겨울 양말 묶음", "털장갑", dating(s) ? "목도리 (서윤 거)" : "목도리", "엄마 드릴 내복"]) + "이 ₩8,000. " + season(s) + "이라 손이 간다."; },
           choices: [
             { labelKo: "제값 주고 산다 (₩8,000)", reqCash: 8000, cash: -8000,
@@ -241,7 +241,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "안 산다 (체력 -4)", stam: -4,
               fx: function (s) { if (rand() < 0.4) { stam(s, -4); return "그날 밤 유독 추웠다. 체력 -4 더"; } return "있는 걸로 버티기로 했다."; } }
           ] },
-        { id: "ch1d_market_4", card: "luck", cooldown: 14, titleKo: "떨어진 지갑",
+        { id: "ch1d_market_4", card: "money", cooldown: 14, titleKo: "떨어진 지갑",
           descKo: function (s) { return "생선 가게 앞 바닥에 작은 동전 지갑이 떨어져 있다. 지폐가 몇 장 보인다. 사람들이 " + (rand() < 0.5 ? "바쁘게 지나간다." : "아무도 못 본 것 같다."); },
           choices: [
             { labelKo: "상인회 사무실에 맡긴다 (AP 2, 정직 +1)", ap: 2, integ: 1,
@@ -251,7 +251,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "주머니에 넣는다 (정직 -2)", integ: -2,
               fx: function (s) { if (rand() < 0.4) { rep(-4); men(s, -5); return "가게 사장이 봤다. \"그거 주웠지?\" 돌려주고 고개를 못 들었다. 평판 -4"; } cash(s, 12000); men(s, -4); return "+₩12,000. 그날 밤 잠이 잘 안 왔다. 정신 -4"; } }
           ] },
-        { id: "ch1d_market_5", card: "people", cooldown: 9, titleKo: "노점 할머니",
+        { id: "ch1d_market_5", card: "market", cooldown: 9, titleKo: "노점 할머니",
           descKo: function (s) { return "나물 파는 할머니가 " + by(s, ["\"처음 보는 얼굴이네\" 한다.", "\"또 왔네\" 한다.", "\"요샌 얼굴이 좋아\" 한다.", "\"이사 가?\" 하고 묻는다."]) + " " + sky(); },
           choices: [
             { labelKo: "앉아서 말동무를 한다 (AP 2)", ap: 2,
@@ -411,7 +411,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       action: { labelKo: "자리 잡고 공부한다 (AP 2, 체력 -4)", ap: 2, stam: -4,
         fx: function (s) { var r = rand(); if (r < 0.45) { know(s, "economy", 1); return "경제 책 한 장을 끝까지 읽었다. 경제 +1"; } if (r < 0.9) { know(s, "it", 1); return "공용 PC로 강의를 하나 들었다. IT +1"; } men(s, -2); return "같은 줄을 다섯 번 읽었다. 남은 게 없다. 정신 -2"; } },
       events: [
-        { id: "ch1d_library_1", card: "study", cooldown: 9, titleKo: "책 한 권",
+        { id: "ch1d_library_1", card: "library", cooldown: 9, titleKo: "책 한 권",
           descKo: function (s) { return "서가에서 " + by(s, ["'지금 당장 돈 버는 법' 같은 제목들이 눈에 걸린다.", "'신입의 업무 노트'라는 얇은 책을 집었다.", "'관계의 기술'을 집었다가 슬쩍 내려놨다.", "'처음 하는 방 계약'이라는 책이 눈에 띈다."]); },
           choices: [
             { labelKo: "앉아서 끝까지 읽는다 (AP 3)", ap: 3,
@@ -431,7 +431,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "뒷사람에게 양보한다 (AP 1)", ap: 1,
               fx: function (s) { if (rand() < 0.5) { men(s, 3); rep(1); return "\"감사합니다!\" 학생이 꾸벅했다. 정신 +3"; } men(s, -2); return "고맙단 말도 없었다. 정신 -2"; } }
           ] },
-        { id: "ch1d_library_3", card: "community", cooldown: 12, titleKo: "사서의 부탁",
+        { id: "ch1d_library_3", card: "library", cooldown: 12, titleKo: "사서의 부탁",
           descKo: function (s) { return "사서가 반납 수레를 밀다 멈춘다. \"" + by(s, ["혹시 시간 되면 이것 좀 꽂아 줄래요?", "어린이실 책 정리 좀 도와줄 수 있어요?", "행사 의자 좀 같이 옮겨 줄래요?", "자원봉사 확인서도 떼 드릴 수 있어요."]) + "\""; },
           choices: [
             { labelKo: "돕는다 (AP 3, 체력 -5)", ap: 3, stam: -5,
@@ -439,7 +439,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "공부해야 한다고 한다 (정신 -1)", men: -1,
               fx: function (s) { if (rand() < 0.5) { know(s, "economy", 1); return "그 시간에 한 장 더 읽었다. 경제 +1"; } return "괜히 집중이 안 됐다."; } }
           ] },
-        { id: "ch1d_library_4", card: "study", cooldown: 11, titleKo: "열람실 졸음",
+        { id: "ch1d_library_4", card: "library", cooldown: 11, titleKo: "열람실 졸음",
           descKo: function (s) { return "히터 바람이 따뜻하다. 눈꺼풀이 내려온다. " + ((s.stamina || 0) < 40 ? "몸이 쉬자고 한다." : "아직 할 게 남았다."); },
           choices: [
             { labelKo: "엎드려 20분 잔다 (AP 1, 체력 +6)", ap: 1, stam: 6,
@@ -456,7 +456,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       action: { labelKo: "제일 싼 음료 시키고 오래 작업한다 (₩3,500, AP 3)", reqCash: 3500, cash: -3500, ap: 3,
         fx: function (s) { if (rand() < 0.25) { men(s, -3); return "와이파이가 자꾸 끊겼다. 반도 못 했다. 정신 -3"; } if (rand() < 0.5) { know(s, "it", 1); return "밀린 걸 꽤 쳐냈다. IT +1"; } know(s, "media", 1); return "글 하나를 다듬어 올렸다. 미디어 +1"; } },
       events: [
-        { id: "ch1d_cafe_1", card: "money", cooldown: 7, titleKo: "세 시간째",
+        { id: "ch1d_cafe_1", card: "cafe", cooldown: 7, titleKo: "세 시간째",
           descKo: function (s) { return "음료 한 잔으로 세 시간째. 알바생이 테이블을 " + (rand() < 0.5 ? "두 번째 닦고 간다." : "힐끗 본다."); },
           choices: [
             { labelKo: "하나 더 시킨다 (₩3,000)", reqCash: 3000, cash: -3000,
@@ -466,7 +466,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "짐 싸서 나간다 (AP 1)", ap: 1,
               fx: function (s) { if (rand() < 0.3) { stam(s, -4); return "밖이 생각보다 추웠다. 체력 -4"; } return "도서관으로 옮겼다."; } }
           ] },
-        { id: "ch1d_cafe_2", card: "work", cooldown: 10, titleKo: "'주말 알바 구함'",
+        { id: "ch1d_cafe_2", card: "cafe", cooldown: 10, titleKo: "'주말 알바 구함'",
           descKo: function (s) { return "계산대 옆에 손글씨 공고. '" + by(s, ["주말 마감 알바", "평일 오전 두 시간", "연말 시즌 단기", "새 학기 전 단기"]) + " 구함.' 사장님이 바빠 보인다."; },
           choices: [
             { labelKo: "물어본다 (AP 2)", ap: 2,
@@ -474,7 +474,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "번호만 적어 둔다 (정신 -1)", men: -1,
               fx: function (s) { if (rand() < 0.3) { setF(s, "c1d_cafe_number"); return "나중에 필요할지도 모른다."; } return "다음 날 공고가 사라졌다."; } }
           ] },
-        { id: "ch1d_cafe_3", card: "luck", cooldown: 13, titleKo: "두고 간 휴대폰",
+        { id: "ch1d_cafe_3", card: "cafe", cooldown: 13, titleKo: "두고 간 휴대폰",
           descKo: function (s) { return "옆자리에 충전기에 꽂힌 휴대폰이 남아 있다. 주인은 " + (rand() < 0.5 ? "보이지 않는다." : "아까 급하게 나갔다."); },
           choices: [
             { labelKo: "카운터에 맡긴다 (AP 1, 정직 +1)", ap: 1, integ: 1,
@@ -492,7 +492,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "한 줄만 쓴다 (AP 1)", ap: 1,
               fx: function (s) { if (rand() < 0.5) { stam(s, 3); return "음료는 받았다."; } return "\"사진도 있어야 해요.\" 받지 못했다."; } }
           ] },
-        { id: "ch1d_cafe_5", card: "date", cooldown: 9, titleKo: "창가 자리",
+        { id: "ch1d_cafe_5", card: "cafe", cooldown: 9, titleKo: "창가 자리",
           when: function (s) { return dating(s); },
           descKo: function (s) { return "서윤에게서 문자. '" + (act(s) >= 4 ? "오늘도 그 카페? 나 이따 들를게." : "거기 그 창가 자리야? 사진 보내 줘.") + "' " + sky(); },
           choices: [
@@ -554,7 +554,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       action: { labelKo: "한 바퀴 걷는다 (AP 2, 정신 +6, 체력 -3)", ap: 2, men: 6, stam: -3,
         fx: function (s) { if (rand() < 0.2) { stam(s, -4); return "바람이 너무 찼다. 손끝이 얼었다. 체력 -4"; } return "걷다 보니 머릿속이 정리됐다."; } },
       events: [
-        { id: "ch1d_park_1", card: "people", cooldown: 8, titleKo: "벤치의 동수",
+        { id: "ch1d_park_1", card: "park", cooldown: 8, titleKo: "벤치의 동수",
           when: function (s) { return has(s, "c1_met_dongsu"); },
           descKo: function (s) { return "동수가 늘 앉던 벤치에 있다. " + by(s, ["\"형, 오늘 밥 먹었어?\"", "\"형 요즘 바쁘더라.\"", "\"나 요즘 좀 괜찮아. 형은?\"", "\"우리 처음 여기서 만났잖아.\""]); },
           choices: [
@@ -565,7 +565,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "바쁘다고 일어선다 (정신 -2)", men: -2,
               fx: function (s) { if (rand() < 0.3) return "\"형, 다음에 꼭.\" 뒤에서 소리쳤다."; return "동수가 손을 흔들었다."; } }
           ] },
-        { id: "ch1d_park_2", card: "health", cooldown: 9, titleKo: "철봉 할아버지",
+        { id: "ch1d_park_2", card: "park", cooldown: 9, titleKo: "철봉 할아버지",
           descKo: function (s) { return "운동기구 앞 할아버지가 부른다. \"젊은이, 턱걸이 몇 개 해?\" " + sky(); },
           choices: [
             { labelKo: "해 본다 (AP 1, 체력 -8)", ap: 1, stam: -8,
@@ -573,7 +573,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "웃으며 사양한다 (정신 -1)", men: -1,
               fx: function (s) { if (rand() < 0.4) return "할아버지가 열 개를 해 보였다. 할 말이 없었다."; return "\"다음엔 해 봐.\""; } }
           ] },
-        { id: "ch1d_park_3", card: "money", cooldown: 12, titleKo: "주말 벼룩시장",
+        { id: "ch1d_park_3", card: "market", cooldown: 12, titleKo: "주말 벼룩시장",
           descKo: function (s) { return "공원 입구에 돗자리 벼룩시장이 섰다. " + by(s, ["팔 게 있을까 가방을 뒤져 본다.", "작은 물건들이 싸게 나와 있다.", dating(s) ? "서윤이 좋아할 만한 머리핀이 보인다." : "엄마가 좋아할 만한 손거울이 보인다.", "이사 가면 쓸 물건들이 눈에 들어온다."]); },
           choices: [
             { labelKo: "내 물건을 내놓는다 (AP 3)", ap: 3,
@@ -593,7 +593,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "지나친다 (정신 -3)", men: -3,
               fx: function (s) { if (rand() < 0.4) return "다른 사람이 안아 드는 게 보였다. 다행이었다."; return "눈빛이 오래 남았다."; } }
           ] },
-        { id: "ch1d_park_5", card: "luck", cooldown: 10, titleKo: "오래 앉아 있기",
+        { id: "ch1d_park_5", card: "park", cooldown: 10, titleKo: "오래 앉아 있기",
           descKo: function (s) { return season(s) + " 공원 벤치. " + (low(s) ? "아무것도 하기 싫다. 일어날 힘도 없다." : by(s, ["오늘을 버틴 게 신기하다.", "일 생각이 떠나질 않는다.", "누군가와 같이 오고 싶어진다.", "여기도 곧 못 오겠구나 싶다."])); },
           choices: [
             { labelKo: "가만히 하늘만 본다 (AP 2)", ap: 2,

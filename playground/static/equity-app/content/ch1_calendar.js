@@ -94,7 +94,7 @@ CH1.calendar = [
     ] },
 
   // ───────── 12월 ─────────
-  { id: "ch1c_first_snow", day: 33, card: "luck",
+  { id: "ch1c_first_snow", day: 33, card: "snow",
     titleKo: "첫눈",
     descKo: (s) => (C1C_street(s) ? "자다 깨니 박스 위가 하얗다. 예쁘다는 생각보다 젖겠다는 생각이 먼저 든다."
       : C1C_gosi(s) ? "창문 없는 방이라 몰랐다. 단톡방에 사진이 올라오고서야 첫눈인 걸 알았다."
@@ -112,7 +112,7 @@ CH1.calendar = [
       return c;
     } },
 
-  { id: "ch1c_dongji", day: 52, card: "community",
+  { id: "ch1c_dongji", day: 52, card: "food",
     titleKo: "동지 팥죽",
     descKo: (s) => "일 년 중 밤이 제일 긴 날. " + (C1C_street(s)
       ? "급식소에서 오늘은 팥죽이 나온다는 소문이 돌았다. 줄이 평소의 두 배다."
@@ -150,7 +150,7 @@ CH1.calendar = [
       return c;
     } },
 
-  { id: "ch1c_xmas_day", day: 55, card: "people",
+  { id: "ch1c_xmas_day", day: 55, card: "street",
     titleKo: "크리스마스",
     descKo: (s) => "거리가 이상하게 조용하다. 문 연 가게가 몇 없다. " +
       (C1C_street(s) ? "급식소도 오늘은 쉰다." : C1C_gosi(s) ? "고시원 복도에 컵라면 냄새만 돈다." : "냉장고엔 김치하고 계란 두 알.") +
@@ -167,7 +167,7 @@ CH1.calendar = [
         fx: (s) => { if (rand() < 0.6) { C1C_cash(s, 70000); return "휴일 수당이 붙었다. +₩70,000"; } C1C_cash(s, 35000); C1C_men(s, -4); return "반나절 만에 물량이 끝났다. +₩35,000"; } }
     ] },
 
-  { id: "ch1c_year_dinner", day: 59, card: "people",
+  { id: "ch1c_year_dinner", day: 59, card: "food",
     titleKo: "송년 저녁",
     descKo: (s) => C1C_office(s) ? "팀 송년회. 올해는 한정식집 저녁이다. 회비 3만 원. 막내가 \"꼭 오세요\" 한다."
       : C1C_stall(s) ? "시장 상인회 송년 저녁. 한 집당 2만 원. 터줏대감 아저씨들 얼굴 익힐 자리다."
@@ -202,7 +202,7 @@ CH1.calendar = [
     ] },
 
   // ───────── 1월 ─────────
-  { id: "ch1c_new_year", day: 62, card: "luck",
+  { id: "ch1c_new_year", day: 62, card: "holiday",
     titleKo: "새해 첫날",
     descKo: (s) => (C1C_street(s) ? "해돋이 보러 온 사람들 사이로 박스를 접어 들었다."
       : C1C_gosi(s) ? "복도에서 옆방 사람이 처음으로 말을 걸었다. \"새해 복 많이 받으세요.\""
@@ -276,7 +276,7 @@ CH1.calendar = [
         fx: (s) => { if (rand() < 0.5) { return "엄마: \"그래, 몸 챙겨.\" 짧은 답이 더 마음에 걸렸다."; } C1C_men(s, -4); C1C_set(s, "c1c_bro_sour"); return "형한테서 문자. '너 또 빠지냐.' 정신 -4"; } }
     ] },
 
-  { id: "ch1c_seol_money", day: 98, card: "money",
+  { id: "ch1c_seol_money", day: 98, card: "holiday",
     titleKo: "명절 봉투",
     descKo: (s) => (C1C_has(s, "c1c_going_home") ? "내려가기 전 계산기를 두드린다. 엄마 용돈, 조카 세뱃돈, 장보기." : "못 내려가는 대신 돈이라도 보낼까. 계좌 이체 화면을 몇 번이고 열었다 닫았다.") +
       " 잔고 " + fmtKRW(s.cash || 0) + "." + ((s.cash || 0) < 60000 ? " 봉투 하나 채우기도 빠듯하다." : ""),
@@ -289,7 +289,7 @@ CH1.calendar = [
         fx: (s) => { if (rand() < 0.5) { return C1C_has(s, "c1c_going_home") ? "장보기, 전 부치기, 설거지 다 내가 하기로 했다." : "엄마 집 보일러 점검 예약을 대신 잡아 드렸다. 그게 다였다."; } C1C_set(s, "c1c_bro_sour"); return "형이 \"말로만\" 하고 웃었다. 농담인지 모르겠다."; } }
     ] },
 
-  { id: "ch1c_seollal", day: 100, card: "parents",
+  { id: "ch1c_seollal", day: 100, card: "holiday",
     titleKo: "설날",
     descKo: (s) => {
       if (C1C_has(s, "c1c_going_home")) {
@@ -347,7 +347,7 @@ CH1.calendar = [
         fx: (s) => { if (rand() < 0.5) { return "통장 잔고를 보고 고개를 끄덕였다. 아직이다."; } C1C_men(s, -3); return "그날 본 매물이 다음 날 '계약 완료'로 바뀌었다."; } }
     ] },
 
-  { id: "ch1c_daeboreum", day: 114, card: "luck",
+  { id: "ch1c_daeboreum", day: 114, card: "holiday",
     titleKo: "정월대보름",
     descKo: (s) => "시장에 부럼과 오곡밥이 깔렸다. 떡집 할머니가 \"부럼 깨야 일 년 부스럼 안 난다\" 한다. " +
       (C1C_street(s) ? "공원에선 달집 태우기 대신 오곡밥 나눔을 한단다." : C1C_sy(s) ? "서윤이 '오늘 달 크대' 하고 사진을 보냈다." : "오늘 밤 달이 크다고 한다."),
@@ -385,7 +385,7 @@ CH1.calendar = [
 
 // ───────── 숨 돌리기 사건 (불운이 이어질 때 이야기 감독이 꺼낸다) ─────────
 CH1.relief = [
-  { id: "ch1r_dongsu_food", card: "people", reqFlags: ["c1_met_dongsu"],
+  { id: "ch1r_dongsu_food", card: "food", reqFlags: ["c1_met_dongsu"],
     titleKo: "동수의 비닐봉지",
     descKo: (s) => "동수가 비닐봉지를 내민다. 도시락 두 개, 아직 따뜻하다. \"일하는 데서 남은 거예요. 형 요즘 얼굴이 말이 아니던데.\"" + (C1C_street(s) ? "" : " 문 앞까지 찾아왔다."),
     choices: [
@@ -421,7 +421,7 @@ CH1.relief = [
         fx: (s) => { if (rand() < 0.4) { if (s.trust) s.trust.npc_scrap_boss = (s.trust.npc_scrap_boss || 0) - 3; return "\"알았다.\" 전화가 툭 끊겼다."; } return "\"그래, 쉬어라.\" 생각보다 담담했다."; } }
     ] },
 
-  { id: "ch1r_park_grace", card: "housing", when: (s) => s.housingId === "goshiwon",
+  { id: "ch1r_park_grace", card: "neighbor", when: (s) => s.housingId === "goshiwon",
     titleKo: "일주일만",
     descKo: "월세 날. 박씨가 장부를 덮으며 말한다. \"일주일 더 줄게. 그 대신 그동안 복도 청소랑 분리수거 좀 해.\"",
     choices: [
@@ -433,7 +433,7 @@ CH1.relief = [
         fx: (s) => { if (rand() < 0.45) { C1C_cash(s, 50000); return "급하게 하루 일을 구했다. +₩50,000. 박씨는 아무 말 안 했다."; } C1C_set(s, "c1c_park_grace"); return "못 구했다. 박씨가 \"그러니까 일주일 준다잖아\" 하고 웃었다."; } }
     ] },
 
-  { id: "ch1r_wallet_back", card: "luck",
+  { id: "ch1r_wallet_back", card: "money",
     titleKo: "돌아온 지갑",
     descKo: "모르는 번호. \"혹시 지갑 잃어버리셨어요? 버스 정류장 의자에 있었어요.\" 흘린 줄도 몰랐다. 현금 3만 원 그대로란다.",
     choices: [
@@ -457,7 +457,7 @@ CH1.relief = [
         fx: (s) => { if (rand() < 0.55) { C1C_set(s, "c1c_shared_banchan"); s.reputation = (s.reputation || 0) + 2; return (C1C_ds(s) ? "동수가" : "옆방 사람이") + " 반찬통을 씻어서 돌려줬다. 평판 +2"; } C1C_stam(s, -5); return "나눠 주고 나니 정작 내 몫이 별로 없었다. 체력 -5"; } }
     ] },
 
-  { id: "ch1r_library_warm", card: "study",
+  { id: "ch1r_library_warm", card: "library",
     titleKo: "열람실 사서",
     descKo: (s) => "도서관 사서가 조용히 말을 건다. \"요즘 매일 오시죠. 4층 정기간행물실이 제일 따뜻해요. 다음 주부터 무료 취업 강좌도 있고요.\"" + (C1C_street(s) ? " 내가 여기서 몇 시간씩 있는 걸 알고 있었다." : ""),
     choices: [
@@ -469,7 +469,7 @@ CH1.relief = [
         fx: (s) => { if (rand() < 0.5) { return "누가 날 지켜보고 있었다는 게 좀 창피했다."; } C1C_men(s, 5); return "그래도 누가 알아봐 준다는 게 이상하게 힘이 됐다."; } }
     ] },
 
-  { id: "ch1r_market_banchan", card: "community",
+  { id: "ch1r_market_banchan", card: "market",
     titleKo: "반찬가게 떨이",
     descKo: "시장 반찬가게 할머니가 문 닫기 전 부른다. \"이거 오늘 못 팔면 버려. 가져가. 대신 내일 아침 가게 앞 눈 좀 쓸어 줘.\"",
     choices: [
