@@ -20,15 +20,44 @@ const HOUSINGS = [
 ];
 
 const JOBS = [
-  { id: "begging", ko: "구걸하기", en: "Begging", ap: 3, minHyg: 0, minCred: 0, payMin: 9000, payMax: 16000, stam: -12, hyg: -8, men: -10, rep: -1 },
-  { id: "scrap", ko: "폐지 수거", en: "Scrap Collecting", ap: 3, minHyg: 0, minCred: 0, payMin: 12000, payMax: 20000, stam: -18, hyg: -10, men: -4, rep: 0 },
-  { id: "delivery", ko: "도보 배달", en: "Foot Delivery", ap: 3, minHyg: 25, minCred: 0, payMin: 27000, payMax: 36000, stam: -20, hyg: -6, men: -3, rep: 1 },
-  { id: "convenience", ko: "편의점 야간", en: "Night Store", ap: 6, minHyg: 50, minCred: 450, payMin: 65000, payMax: 78000, stam: -28, hyg: -5, men: -8, rep: 2 },
-  { id: "construction", ko: "일용직 현장", en: "Day Labor", ap: 6, minHyg: 30, minCred: 0, payMin: 120000, payMax: 150000, stam: -45, hyg: -20, men: -6, rep: 2 },
+  { id: "begging", maxTier: 1, ko: "구걸하기", en: "Begging", ap: 3, minHyg: 0, minCred: 0, payMin: 9000, payMax: 16000, stam: -12, hyg: -8, men: -10, rep: -1 },
+  { id: "scrap", maxTier: 2, ko: "폐지 수거", en: "Scrap Collecting", ap: 3, minHyg: 0, minCred: 0, payMin: 12000, payMax: 20000, stam: -18, hyg: -10, men: -4, rep: 0 },
+  { id: "delivery", maxTier: 2, ko: "도보 배달", en: "Foot Delivery", ap: 3, minHyg: 25, minCred: 0, payMin: 27000, payMax: 36000, stam: -20, hyg: -6, men: -3, rep: 1 },
+  { id: "convenience", maxTier: 3, ko: "편의점 야간", en: "Night Store", ap: 6, minHyg: 50, minCred: 450, payMin: 65000, payMax: 78000, stam: -28, hyg: -5, men: -8, rep: 2 },
+  { id: "construction", maxTier: 3, ko: "일용직 현장", en: "Day Labor", ap: 6, minHyg: 30, minCred: 0, payMin: 120000, payMax: 150000, stam: -45, hyg: -20, men: -6, rep: 2 },
   { id: "freelance_video", ko: "프리랜서 영상편집", en: "Freelance Video", ap: 3, minHyg: 35, minCred: 450, minRep: 10, payMin: 75000, payMax: 110000, stam: -18, hyg: -2, men: -6, rep: 4 },
   { id: "freelance_coding", ko: "웹/스크립트 외주", en: "Freelance Coding", ap: 6, minHyg: 40, minCred: 500, minRep: 25, reqIt: 25, payMin: 160000, payMax: 220000, stam: -25, hyg: -2, men: -10, rep: 6 },
-  { id: "strategy_consulting", ko: "기업 전략 자문", en: "Strategy Consulting", ap: 3, minHyg: 65, minCred: 650, minRep: 45, reqEcon: 40, payMin: 220000, payMax: 300000, stam: -15, hyg: 0, men: -8, rep: 10 }
+  { id: "strategy_consulting", ko: "기업 전략 자문", en: "Strategy Consulting", ap: 3, minHyg: 65, minCred: 650, minRep: 45, reqEcon: 40, payMin: 220000, payMax: 300000, stam: -15, hyg: 0, men: -8, rep: 10 },
+  { id: "startup_pm", minTier: 3, ko: "스타트업 PM 계약", en: "Startup PM Contract", ap: 6, minHyg: 60, minCred: 650, minRep: 60, reqIt: 40, payMin: 450000, payMax: 650000, stam: -25, hyg: -2, men: -12, rep: 8 },
+  { id: "board_advisor", minTier: 4, ko: "이사회 자문", en: "Board Advisor", ap: 3, minHyg: 70, minCred: 750, minRep: 90, reqEcon: 60, payMin: 900000, payMax: 1400000, stam: -10, hyg: 0, men: -10, rep: 12 }
 ];
+
+// 사는 곳별 먹기·씻기: 올라갈수록 시간(AP)은 덜, 돈은 더 든다. 급식소는 늘 비상구로 남는다.
+const SURVIVAL = {
+  street_box: { meal: { ko: "무료 급식소", en: "Soup Kitchen", ap: 3, cost: 0, stam: 25, men: 15 }, wash: { ko: "공중화장실 세면", en: "Public Restroom", ap: 3, cost: 0, hyg: 30 } },
+  goshiwon: { meal: { ko: "공용 주방 라면", en: "Shared-Kitchen Ramen", ap: 2, cost: 3000, stam: 25, men: 8 }, wash: { ko: "공용 샤워실", en: "Shared Shower", ap: 2, cost: 0, hyg: 40 } },
+  oneroom: { meal: { ko: "집밥 해 먹기", en: "Home Cooking", ap: 1, cost: 8000, stam: 30, men: 12 }, wash: { ko: "내 방 샤워", en: "Own Shower", ap: 1, cost: 0, hyg: 50 } },
+  officetel: { meal: { ko: "배달 음식", en: "Delivery Food", ap: 1, cost: 20000, stam: 35, men: 15 }, wash: { ko: "헬스장 사우나", en: "Gym Sauna", ap: 1, cost: 10000, hyg: 60, men: 5 } },
+  penthouse: { meal: { ko: "개인 셰프 만찬", en: "Private Chef", ap: 1, cost: 100000, stam: 40, men: 30 }, wash: null }
+};
+
+// 알바: 내 AP 없이 매일 일해 준다. 인건비가 나가고 가끔 사고가 난다.
+const STAFF = { wage: 70000, payMin: 80000, payMax: 130000 };
+
+// 시작 특성(판을 깨면 열린다)
+const ORIGINS = [
+  { id: "plain", ko: "흙수저", en: "Nobody", descKo: "아무것도 없이 박스집에서 시작.", unlock: null, apply: () => {} },
+  { id: "exam", ko: "공시생 출신", en: "Ex-Exam Taker", descKo: "경제 지식 20·판단력 +5, 대신 정신력 40으로 시작.", unlock: "C", apply: (s) => { s.knowledge.economy = 20; s.judgment += 5; s.mental = 40; } },
+  { id: "dev", ko: "망한 개발자", en: "Burnt-out Dev", descKo: "IT 지식 30, 대신 빚 300만 원.", unlock: "B", apply: (s) => { s.knowledge.it = 30; s.debt = 3000000; } },
+  { id: "creator", ko: "유튜버 지망생", en: "Wannabe Creator", descKo: "미디어 지식 20·평판 15, 대신 위생 20.", unlock: "A", apply: (s) => { s.knowledge.media = 20; s.reputation = 15; s.hygiene = 20; } },
+  { id: "heir", ko: "의절한 재벌 3세", en: "Disowned Heir", descKo: "현금 100만 원·문화 30, 대신 정신력 20·신용 450.", unlock: "S", apply: (s) => { s.cash = 1000000; s.culture = 30; s.mental = 20; s.credit = 450; } }
+];
+const RUN_DAYS = 60;
+const GRADES = [["S", 50000000], ["A", 20000000], ["B", 10000000], ["C", 3000000], ["D", 500000], ["F", -Infinity]];
+const META_KEY = "zero_to_equity_meta_v1";
+function loadMeta() { try { return JSON.parse(localStorage.getItem(META_KEY)) || { best: null, runs: 0, unlocked: ["plain"] }; } catch (_) { return { best: null, runs: 0, unlocked: ["plain"] }; } }
+function saveMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (_) {} }
+function gradeOf(nw) { return GRADES.find(([, v]) => nw >= v)[0]; }
 
 const LUCK_CARDS = [
   { id: "scratch", tier: 1, ko: "1단계(맹목): 즉석 복권", en: "T1 Blind: Scratch Card", ap: 1, cost: 5000, prob: 0.02, mult: 32.5, reqK: 0, reqRep: 0, reqCul: 0, reqJudg: 0, minTier: 1, dailyLimit: 3, cooldown: 0 },
@@ -1141,6 +1170,7 @@ function calcDailyPassiveNet() {
 function isJobLocked(j) {
   return (
     state.ap < j.ap ||
+    getHousing().tier < (j.minTier || 1) ||
     state.stamina < -j.stam ||
     state.hygiene < j.minHyg ||
     state.credit < j.minCred ||
@@ -1174,18 +1204,34 @@ function doJob(jobId) {
   render();
 }
 
-function doFreeSurvival(type) {
-  if (state.ap < 3) return;
-  state.ap -= 3;
-  if (type === "meal") {
-    state.stamina = Math.min(state.maxStamina || 100, state.stamina + 25);
-    state.mental = Math.min(100, state.mental + 15);
-    addLog(lang === "ko" ? "무료 급식/휴식 (+체력25, +정신15)" : "Free Meal & Rest (+25 Stam, +15 Men)", "good");
-  } else {
-    state.hygiene = Math.min(100, state.hygiene + 30);
-    addLog(lang === "ko" ? "공중화장실 세면 (+위생30)" : "Public Wash (+30 Hygiene)", "good");
-  }
+function survivalOpt(type, emergency) {
+  if (emergency) return type === "meal" ? SURVIVAL.street_box.meal : SURVIVAL.street_box.wash;
+  return (SURVIVAL[state.housingId] || SURVIVAL.street_box)[type];
+}
+
+function doFreeSurvival(type, emergency = false) {
+  const o = survivalOpt(type, emergency);
+  if (!o || state.ap < o.ap || state.cash < o.cost) return;
+  state.ap -= o.ap;
+  state.cash -= o.cost;
+  if (o.stam) state.stamina = Math.min(state.maxStamina || 100, state.stamina + o.stam);
+  if (o.men) state.mental = Math.min(100, state.mental + o.men);
+  if (o.hyg) state.hygiene = Math.min(100, state.hygiene + o.hyg);
+  // 집이 있는데 급식소·공중화장실을 쓰면 아는 사람 눈에 띈다
+  if (emergency && getHousing().tier >= 2) addRep(-3);
+  addLog(`${lang === "ko" ? o.ko : o.en}${o.cost ? ` -${fmtKRW(o.cost)}` : ""}`, "good");
   playSfx("click");
+  saveState();
+  render();
+}
+
+function hireStaff(delta) {
+  const cap = Math.max(0, getHousing().tier - 1);
+  const n = (state.staff || 0) + delta;
+  if (n < 0 || n > cap || state.ap < 1) return;
+  state.ap -= 1;
+  state.staff = n;
+  addLog(delta > 0 ? (lang === "ko" ? `알바 고용 (지금 ${n}명)` : `Hired (${n})`) : (lang === "ko" ? `알바 정리 (지금 ${n}명)` : `Let go (${n})`), "warn");
   saveState();
   render();
 }
@@ -1226,10 +1272,12 @@ function doLuck(cardId) {
     state.cash += win;
     playSfx("cash");
     spawnFloatText(`+${fmtKRW(win - c.cost)}`, "#fbbf24");
+    if (win - c.cost >= 1000000) bigMoment(lang === "ko" ? "대박!" : "JACKPOT!", `+${fmtKRW(win - c.cost)}`, "boom");
     addLog(`${lang === "ko" ? c.ko : c.en} SUCCESS! +${fmtKRW(win - c.cost)}`, "good");
   } else {
     playSfx("warn");
     spawnFloatText(`-${fmtKRW(c.cost)}`, "#f87171");
+    if (c.cost >= 500000) bigMoment(lang === "ko" ? "폭망" : "BUST", `-${fmtKRW(c.cost)}`, "bust");
     addLog(`${lang === "ko" ? c.ko : c.en} MISS (-${fmtKRW(c.cost)})`, "bad");
   }
   saveState();
@@ -1289,6 +1337,7 @@ function upgradeHousing(hId) {
   }
   playSfx("fanfare");
   addLog(`${lang === "ko" ? h.ko : h.en} 입주 완료!`, "good");
+  bigMoment(lang === "ko" ? `${h.ko} 입주!` : `Moved: ${h.en}`, lang === "ko" ? "새 집, 새 일거리" : "New home, new jobs", "boom");
   addChronicle(`${h.ko} 입주 달성`);
   saveState();
   render();
@@ -1533,36 +1582,230 @@ function triggerPendingEvent() {
   );
 }
 
+
+// ── 대박·폭망 순간: 화면 전체를 덮는 큰 글씨 ──
+function bigMoment(title, sub, kind = "boom") {
+  const old = document.getElementById("big-moment");
+  if (old) old.remove();
+  const el = document.createElement("div");
+  el.id = "big-moment";
+  el.className = `big-moment ${kind}`;
+  el.innerHTML = `<div class="bm-box"><div class="bm-title"></div><div class="bm-sub"></div><small>${lang === "ko" ? "눌러서 닫기" : "tap to close"}</small></div>`;
+  el.querySelector(".bm-title").textContent = title;
+  el.querySelector(".bm-sub").textContent = sub || "";
+  el.addEventListener("click", () => el.remove());
+  document.body.appendChild(el);
+  document.body.classList.remove("shake");
+  void document.body.offsetWidth;
+  if (kind === "bust") document.body.classList.add("shake");
+  playSfx(kind === "boom" ? "fanfare" : "warn");
+  setTimeout(() => el.remove(), 1700);
+}
+
+// ── 위기 보스: 15일 한파, 30일 경기 침체, 45일 사기·소송. 피할 수 없고, 어떻게 넘기느냐가 판을 가른다 ──
+const CRISES = [
+  {
+    day: 15,
+    bigKo: "한파 경보",
+    titleKo: "위기 ① 한파 경보 (영하 15도)",
+    descKo: (s) => getHousing().tier <= 2
+      ? "밤새 영하 15도. 박스나 고시원으로는 버티기 힘들다. 오늘 밤 어떻게 할까?"
+      : "한파로 난방비가 폭등했다. 보일러를 계속 틀면 돈이 새고, 끄면 몸이 상한다.",
+    choices: (s) => getHousing().tier <= 2 ? [
+      { ko: "찜질방으로 피신 (₩40,000)", ok: s.cash >= 40000, run: () => { s.cash -= 40000; return ["따뜻하게 버텼다", "boom", "-₩40,000"]; } },
+      { ko: "이를 악물고 버틴다 (체력 -40, 정신 -25)", ok: true, run: () => { s.stamina = Math.max(0, s.stamina - 40); s.mental = Math.max(0, s.mental - 25); return ["얼어붙은 밤", "bust", "체력 -40 · 정신 -25"]; } },
+      { ko: "고시원 총무에게 부탁 (신뢰 30 필요)", ok: ((s.trust || {}).npc_goshiwon_mgr || 0) >= 30, run: () => { s.mental = Math.min(100, s.mental + 10); return ["사람 덕에 살았다", "boom", "정신 +10"]; } }
+    ] : [
+      { ko: `난방 풀가동 (${fmtKRW(getHousing().tier * 150000)})`, ok: s.cash >= getHousing().tier * 150000, run: () => { const c = getHousing().tier * 150000; s.cash -= c; return ["따뜻한 집", "boom", `-${fmtKRW(c)}`]; } },
+      { ko: "보일러 끄고 버틴다 (체력 -30, 정신 -15)", ok: true, run: () => { s.stamina = Math.max(0, s.stamina - 30); s.mental = Math.max(0, s.mental - 15); return ["추운 집", "bust", "체력 -30 · 정신 -15"]; } }
+    ]
+  },
+  {
+    day: 30,
+    bigKo: "시장 폭락",
+    titleKo: "위기 ② 경기 침체 — 시장 폭락",
+    descKo: () => "뉴스 속보: 증시 -35%, 코인 -60%. 가게 손님도 끊겼다(자산 신선도 반토막). 들고 있는 것을 어떻게 할까?",
+    pre: (s) => {
+      for (const m of MARKET_ASSETS) s.marketPrices[m.id] = Math.max(100, Math.round(s.marketPrices[m.id] * (m.id === "meme_coin" ? 0.4 : 0.65)));
+      s.idleDays = (s.idleDays || 0) + 15;
+    },
+    choices: (s) => [
+      { ko: "패닉 매도: 전부 판다", ok: true, run: () => { let got = 0; for (const m of MARKET_ASSETS) { got += (s.marketHoldings[m.id] || 0) * s.marketPrices[m.id]; s.marketHoldings[m.id] = 0; } s.cash += got; s.mental = Math.min(100, s.mental + 5); return ["손절", "bust", `${fmtKRW(got)} 회수 (손해 확정)`]; } },
+      { ko: "버틴다 (정신 -15)", ok: true, run: () => { s.mental = Math.max(0, s.mental - 15); return ["존버", "bust", "정신 -15 · 시장은 천천히 돌아온다"]; } },
+      { ko: "바닥에서 줍는다: 현금 40%로 우량 ETF 매수 (경제 지식 30 필요)", ok: s.knowledge.economy >= 30 && s.cash >= 100000, run: () => { const m = MARKET_ASSETS.find((x) => x.id === "bluechip_etf"); const n = Math.floor(s.cash * 0.4 / s.marketPrices[m.id]); s.cash -= n * s.marketPrices[m.id]; s.marketHoldings[m.id] = (s.marketHoldings[m.id] || 0) + n; return ["공포에 샀다", "boom", `우량 ETF ${n}주`]; } }
+    ]
+  },
+  {
+    day: 45,
+    bigKo: "사기·소송",
+    titleKo: "위기 ③ 사기·소송 폭풍",
+    descKo: (s) => `동업하자던 사람이 잠적했다. 내 이름으로 계약서가 돌고, 내일 소장이 날아온다. 걸린 돈은 현금의 절반(${fmtKRW(Math.round(s.cash * 0.5))}).`,
+    choices: (s) => {
+      const half = Math.round(s.cash * 0.5);
+      const win = Math.min(0.9, 0.25 + s.judgment / 100 + s.knowledge.economy / 200 + (((s.trust || {}).npc_tax_jung || 0) >= 30 ? 0.2 : 0));
+      return [
+        { ko: `빨리 합의한다 (-${fmtKRW(Math.round(half * 0.4))})`, ok: true, run: () => { const c = Math.round(half * 0.4); s.cash -= c; return ["합의", "bust", `-${fmtKRW(c)}`]; } },
+        { ko: `변호사를 산다 (AP 4 · ₩500,000 · 이길 확률 ${Math.round(win * 100)}%)`, ok: s.ap >= 4 && s.cash >= 500000, run: () => { s.ap -= 4; s.cash -= 500000; if (Math.random() < win) { addRep(10); return ["승소!", "boom", "평판 +10 · 남은 돈 지킴"]; } s.cash = Math.max(0, s.cash - half); return ["패소", "bust", `-${fmtKRW(half)}`]; } },
+        { ko: "무시한다 (반반)", ok: true, run: () => { if (Math.random() < 0.5) return ["흐지부지됐다", "boom", "아무 일도 없었다"]; s.cash = Math.max(0, s.cash - half); addRep(-15); return ["강제집행", "bust", `-${fmtKRW(half)} · 평판 -15`]; } }
+      ];
+    }
+  }
+];
+
+function triggerCrisis() {
+  if (!state.demoMode) return false;
+  const c = CRISES.find((x) => x.day === state.day);
+  const key = `crisis_${state.day}`;
+  if (!c || state.seenEvents.includes(key)) return false;
+  state.seenEvents.push(key);
+  if (c.pre) c.pre(state);
+  bigMoment(c.bigKo, lang === "ko" ? "피할 수 없는 날이 왔다" : "No way around it", "bust");
+  const ch = c.choices(state);
+  setTimeout(() => openModal(c.titleKo, c.descKo(state), ch.map((x) => ({
+    label: x.ko,
+    disabled: !x.ok,
+    onClick: () => {
+      const [t, kind, sub] = x.run();
+      addLog(`${c.titleKo.split("—")[0].trim()}: ${t} (${sub})`, kind === "boom" ? "good" : "bad");
+      addChronicle(`${c.titleKo.split("—")[0].trim()} → ${t}`);
+      bigMoment(t, sub, kind);
+      saveState();
+      render();
+    }
+  }))), 1500);
+  saveState();
+  return true;
+}
+
+// ── 알바: 매일 밤 각자 일당을 벌어 오고, 인건비를 받아 간다. 가끔 사고. ──
+function settleStaff() {
+  const n = state.staff || 0;
+  if (!n) return;
+  let net = 0;
+  for (let i = 0; i < n; i++) {
+    const pay = STAFF.payMin + Math.floor(Math.random() * (STAFF.payMax - STAFF.payMin));
+    net += pay - STAFF.wage;
+    if (Math.random() < 0.08) {
+      net -= 150000;
+      addLog(lang === "ko" ? "알바 사고! 손님 물건을 깨뜨렸다 (-₩150,000)" : "Staff accident (-₩150,000)", "bad");
+    }
+  }
+  state.cash = Math.max(0, state.cash + net);
+  addLog(`${lang === "ko" ? `알바 ${n}명 정산` : `Staff x${n}`}: ${net < 0 ? "-" : "+"}${fmtKRW(Math.abs(net))}`, net >= 0 ? "good" : "bad");
+}
+
+// ── 한 판 끝: 등급, 시작 특성 해금, 인생 요약 카드 ──
+const ORIGIN_RANK = ["F", "D", "C", "B", "A", "S"];
+function finishRun() {
+  const nw = calcNetWorth();
+  const g = gradeOf(nw);
+  const meta = loadMeta();
+  meta.runs = (meta.runs || 0) + 1;
+  if (!meta.best || nw > meta.best.nw) meta.best = { nw, grade: g, day: state.day };
+  const newly = [];
+  for (const o of ORIGINS) {
+    if (o.unlock && !meta.unlocked.includes(o.id) && ORIGIN_RANK.indexOf(g) >= ORIGIN_RANK.indexOf(o.unlock)) {
+      meta.unlocked.push(o.id);
+      newly.push(o.ko);
+    }
+  }
+  saveMeta(meta);
+  state.runOver = { nw, grade: g };
+  render();
+  addChronicle(`${RUN_DAYS}일 끝 — ${g}등급, 순자산 ${fmtKRW(nw)}`);
+  saveState();
+  bigMoment(`${g} 등급`, `순자산 ${fmtKRW(nw)}`, ORIGIN_RANK.indexOf(g) >= 3 ? "boom" : "bust");
+  const next = GRADES.slice().reverse().find(([, v]) => v > nw);
+  setTimeout(() => openModal(
+    lang === "ko" ? `${RUN_DAYS}일 인생 결산: ${g} 등급` : `${RUN_DAYS}-day result: ${g}`,
+    `순자산 ${fmtKRW(nw)} · ${getHousing().ko} · 평판 ${state.reputation}` +
+      (next ? `\n다음 등급 ${next[0]}까지 ${fmtKRW(next[1] - nw)}` : "\n최고 등급!") +
+      (newly.length ? `\n새 시작 특성 열림: ${newly.join(", ")}` : "") +
+      `\n최고 기록 ${meta.best.grade} (${fmtKRW(meta.best.nw)}) · ${meta.runs}번째 인생`,
+    [
+      { label: lang === "ko" ? "인생 요약 카드 저장" : "Save life card", onClick: () => { saveLifeCard(); setTimeout(finishRunMenu, 300); } },
+      { label: lang === "ko" ? "새 인생 시작" : "New life", onClick: () => openOriginPicker() },
+      { label: lang === "ko" ? "이 인생 끝없이 계속" : "Keep playing", onClick: () => { state.demoMode = false; saveState(); render(); } }
+    ]
+  ), 1500);
+}
+function finishRunMenu() {
+  openModal(lang === "ko" ? "다음은?" : "Next?", "", [
+    { label: lang === "ko" ? "새 인생 시작" : "New life", onClick: () => openOriginPicker() },
+    { label: lang === "ko" ? "이 인생 끝없이 계속" : "Keep playing", onClick: () => { state.demoMode = false; saveState(); render(); } }
+  ]);
+}
+
+function saveLifeCard() {
+  const W = 540, H = 720;
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  x.imageSmoothingEnabled = false;
+  x.fillStyle = "#14121f"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#2b2540"; x.fillRect(12, 12, W - 24, H - 24);
+  x.fillStyle = "#14121f"; x.fillRect(18, 18, W - 36, H - 36);
+  const sc = document.querySelector("#scene canvas");
+  if (sc) x.drawImage(sc, 30, 30, W - 60, Math.round((W - 60) * sc.height / sc.width));
+  const r = state.runOver || { nw: calcNetWorth(), grade: gradeOf(calcNetWorth()) };
+  const F = (sz, b) => `${b ? "bold " : ""}${sz}px Galmuri11, monospace`;
+  x.textAlign = "center";
+  x.fillStyle = "#ffd45a"; x.font = F(96, 1); x.fillText(r.grade, W / 2, 330);
+  x.fillStyle = "#fff"; x.font = F(26, 1); x.fillText(`순자산 ${fmtKRW(r.nw)}`, W / 2, 380);
+  x.fillStyle = "#b8b0d8"; x.font = F(16); x.fillText(`${state.originKo || "흙수저"} · ${getHousing().ko} · ${Math.min(state.day, RUN_DAYS)}일`, W / 2, 412);
+  x.textAlign = "left"; x.font = F(15); x.fillStyle = "#e8e4ff";
+  const all = (state.chronicle || []).slice().reverse();
+  const key = all.filter((l) => !/업적 해금/.test(l));
+  const lines = (key.length >= 6 ? key : all).slice(-8);
+  lines.forEach((l, i) => {
+    let t = String(l);
+    while (x.measureText(t).width > W - 80 && t.length > 4) t = t.slice(0, -2);
+    if (t !== String(l)) t = t.slice(0, -1) + "…";
+    x.fillText(t, 40, 460 + i * 26);
+  });
+  x.textAlign = "center"; x.fillStyle = "#7c74a8"; x.font = F(14);
+  x.fillText(`ZERO TO EQUITY · 시드 #${state.seed}`, W / 2, H - 36);
+  const a = document.createElement("a");
+  a.download = `zero-to-equity-${r.grade}-${state.seed}.png`;
+  a.href = cv.toDataURL("image/png");
+  a.click();
+}
+
+function openOriginPicker(challengeId, cancelable) {
+  const meta = loadMeta();
+  const cancel = cancelable ? [{ label: lang === "ko" ? "취소 (지금 인생 계속)" : "Cancel", onClick: () => {} }] : [];
+  openModal(
+    lang === "ko" ? "어떤 인생으로 시작할까?" : "Choose your start",
+    lang === "ko" ? `${RUN_DAYS}일 안에 최대한 부자가 되는 것이 목표. 15·30·45일에 피할 수 없는 위기가 온다.` : `Get as rich as you can in ${RUN_DAYS} days. Crises hit on days 15, 30, 45.`,
+    ORIGINS.map((o) => {
+      const open = meta.unlocked.includes(o.id);
+      return {
+        label: open ? `${o.ko} — ${o.descKo}` : `🔒 ${o.ko} (${o.unlock}등급 이상 달성 시 열림)`,
+        disabled: !open,
+        onClick: () => startRun(o.id, challengeId)
+      };
+    }).concat(cancel)
+  );
+}
+function startRun(originId, challengeId) {
+  const ch = challengeId || (document.getElementById("sel-challenge") || {}).value || "standard";
+  state = createInitialState(ch);
+  const o = ORIGINS.find((x) => x.id === originId) || ORIGINS[0];
+  o.apply(state);
+  state.origin = o.id;
+  state.originKo = o.ko;
+  state.chronicle = [`[D1] ${o.ko}로 시작 (시드 #${state.seed})`];
+  saveState();
+  render();
+}
+
 function endDay() {
-  if (state.demoMode && state.day >= 14) {
-    const netWorth = calcNetWorth();
-    const speedClear = state.challengeId === "speedrun_14" && netWorth >= 10000000;
-    if (speedClear) playSfx("fanfare");
-    openModal(
-      speedClear
-        ? (lang === "ko" ? "챌린지 성공! 14일 천만 스피드런 클리어!" : "Challenge Cleared! 14-Day 10M Speedrun!")
-        : (lang === "ko" ? "Day 14 데모 목표 달성!" : "Day 14 Demo Complete!"),
-      lang === "ko"
-        ? `Seed #${state.seed || 0} | 순자산 ${fmtKRW(netWorth)} | 현재 주거: ${getHousing().ko} | 평판 ${state.reputation}. 전체 모드로 전환해 계속 플레이할 수 있습니다.`
-        : `Seed #${state.seed || 0} | Net Worth ${fmtKRW(netWorth)} | Housing: ${getHousing().en} | Rep ${state.reputation}. Switch to Full Mode to continue!`,
-      [
-        {
-          label: lang === "ko" ? "전체 모드(Full)로 계속하기" : "Continue in Full Mode",
-          onClick: () => {
-            state.demoMode = false;
-            saveState();
-            render();
-          }
-        },
-        {
-          label: lang === "ko" ? "닫기" : "Close",
-          onClick: () => {}
-        }
-      ]
-    );
+  if (state.demoMode && state.day >= RUN_DAYS) {
+    finishRun();
     return;
   }
 
+  settleStaff();
   const passive = calcDailyPassiveNet();
   if (state.ownedAssets.length) {
     state.cash = Math.max(0, state.cash + passive);
@@ -1628,6 +1871,7 @@ function endDay() {
     state.credit = Math.max(0, state.credit - 60);
     playSfx("warn");
     addLog(lang === "ko" ? `블랙스완 리스크 발동! (-${fmtKRW(loss)}, 신용 -60)` : `Black Swan Hit! (-${fmtKRW(loss)}, Credit -60)`, "bad");
+    bigMoment(lang === "ko" ? "블랙스완" : "BLACK SWAN", `-${fmtKRW(loss)}`, "bust");
 
     if (eri >= 3.0 || state.credit < 450) {
       const seized = Math.round(getMarketPortfolioValue() * 0.95);
@@ -1666,12 +1910,13 @@ function endDay() {
       h = getHousing();
       playSfx("warn");
       addLog(lang === "ko" ? `월세 미납으로 퇴거 → ${down.ko} (보증금 30% 손해, 신용 -50)` : `Evicted → ${down.en} (Credit -50)`, "bad");
+      bigMoment(lang === "ko" ? "쫓겨났다" : "EVICTED", lang === "ko" ? `${down.ko}로 내려간다` : down.en, "bust");
       addChronicle(`월세 미납 퇴거 → ${down.ko}`);
     }
   }
 
   state.stamina = Math.max(0, Math.min(state.maxStamina || 100, state.stamina + h.stamRec));
-  state.hygiene = Math.max(0, Math.min(100, state.hygiene + h.hygDelta));
+  state.hygiene = h.id === "penthouse" ? 100 : Math.max(0, Math.min(100, state.hygiene + h.hygDelta));
   state.mental = Math.max(0, Math.min(100, state.mental + h.menDelta));
   const burnout = state.mental <= 0;
   state.day += 1;
@@ -1681,6 +1926,7 @@ function endDay() {
     playSfx("warn");
     addLog(lang === "ko" ? "번아웃! 몸이 안 움직인다. 오늘은 AP 6만 쓸 수 있다." : "Burnout! Only 6 AP today.", "bad");
     addChronicle("번아웃으로 하루를 반쯤 날림");
+    bigMoment(lang === "ko" ? "번아웃" : "BURNOUT", lang === "ko" ? "오늘은 AP 6" : "6 AP today", "bust");
   }
   state.ap = apMax();
   state.dailyLuckUses = {};
@@ -1689,7 +1935,7 @@ function endDay() {
   playSfx("click");
   saveState();
   render();
-  triggerPendingEvent();
+  if (!triggerCrisis()) triggerPendingEvent();
 }
 
 function drawPixelRect(ctx, x, y, w, h, fill, stroke = "#0b0f17") {
@@ -1772,21 +2018,24 @@ function renderPhoneBody() {
   body.innerHTML = "";
 
   if (currentTab === "labor") {
-    body.appendChild(makeCard(
-      lang === "ko" ? "무료 급식소 / 휴식 (0원)" : "Free Meal & Rest (₩0)",
-      lang === "ko" ? "3 AP • 체력 +25, 정신력 +15" : "3 AP • +25 Stam, +15 Men",
-      lang === "ko" ? "이용" : "Use",
-      state.ap < 3,
-      () => doFreeSurvival("meal")
-    ));
-    body.appendChild(makeCard(
-      lang === "ko" ? "공중화장실 세면 (0원)" : "Public Wash (₩0)",
-      lang === "ko" ? "3 AP • 위생 +30" : "3 AP • +30 Hygiene",
-      lang === "ko" ? "씻기" : "Wash",
-      state.ap < 3,
-      () => doFreeSurvival("wash")
-    ));
+    const sv = (o, type, emergency) => {
+      const eff = [o.stam ? `체력 +${o.stam}` : "", o.men ? `정신 +${o.men}` : "", o.hyg ? `위생 +${o.hyg}` : ""].filter(Boolean).join(", ");
+      body.appendChild(makeCard(
+        `${lang === "ko" ? o.ko : o.en}${emergency ? (lang === "ko" ? " (비상)" : " (emergency)") : ""}`,
+        `${o.ap} AP • ${o.cost ? fmtKRW(o.cost) : "0원"} • ${eff}${emergency ? " • 평판 -3" : ""}`,
+        type === "meal" ? (lang === "ko" ? "먹기" : "Eat") : (lang === "ko" ? "씻기" : "Wash"),
+        state.ap < o.ap || state.cash < o.cost,
+        () => doFreeSurvival(type, emergency)
+      ));
+    };
+    const tierNow = getHousing().tier;
+    const mealO = survivalOpt("meal"), washO = survivalOpt("wash");
+    sv(mealO, "meal", false);
+    if (washO) sv(washO, "wash", false);
+    else body.appendChild(makeCard(lang === "ko" ? "가사도우미" : "Housekeeper", lang === "ko" ? "씻기·청소는 저절로 (생활비에 포함, 매일 위생 100)" : "Auto hygiene", "✓", true, () => {}));
+    if (tierNow >= 2 && state.cash < mealO.cost) sv(SURVIVAL.street_box.meal, "meal", true);
     for (const j of JOBS) {
+      if (j.maxTier && tierNow > j.maxTier) continue;
       const locked = isJobLocked(j);
       const reqs = `체력≥${-j.stam}, 위생≥${j.minHyg}${j.minRep ? `, 평판≥${j.minRep}` : ""}${j.reqIt ? `, IT≥${j.reqIt}` : ""}${j.reqEcon ? `, 경제≥${j.reqEcon}` : ""}`;
       body.appendChild(makeCard(
@@ -1871,6 +2120,20 @@ function renderPhoneBody() {
       ));
     }
   } else if (currentTab === "leverage") {
+    const cap = Math.max(0, getHousing().tier - 1);
+    const n = state.staff || 0;
+    if (cap > 0 || n > 0) {
+      body.appendChild(makeCard(
+        lang === "ko" ? `알바 고용 (${n}/${cap}명)` : `Hire staff (${n}/${cap})`,
+        lang === "ko" ? `1 AP • 내 AP 없이 매일 ₩80,000~130,000 벌어 옴 • 인건비 ₩70,000 • 가끔 사고` : `1 AP • earns ₩80k-130k/day • wage ₩70k • accidents`,
+        lang === "ko" ? "고용" : "Hire",
+        state.ap < 1 || n >= cap,
+        () => hireStaff(1)
+      ));
+      if (n > 0) body.appendChild(makeCard(lang === "ko" ? "알바 한 명 정리" : "Let one go", "1 AP", lang === "ko" ? "정리" : "Fire", state.ap < 1, () => hireStaff(-1)));
+    } else {
+      body.appendChild(makeCard(lang === "ko" ? "알바 고용 (원룸부터)" : "Hire staff (from One-room)", lang === "ko" ? "집이 원룸 이상이면 사람을 쓸 수 있다" : "Needs One-room+", "🔒", true, () => {}));
+    }
     if (state.ownedAssets.length) {
       body.appendChild(makeCard(
         lang === "ko" ? "보유 자산 유지보수" : "Maintain Assets",
@@ -1981,7 +2244,7 @@ function makeCard(title, sub, btnText, disabled, onClick) {
 
 function render() {
   const h = getHousing();
-  document.getElementById("hud-day").textContent = state.demoMode ? `Day ${state.day} / 14` : `Day ${state.day}`;
+  document.getElementById("hud-day").textContent = state.demoMode ? `Day ${state.day} / ${RUN_DAYS}` : `Day ${state.day}`;
   document.getElementById("hud-ap").textContent = `AP ${state.ap}/${apMax()}`;
   document.getElementById("hud-cash").textContent = fmtKRW(state.cash);
   const pv = calcDailyPassiveNet();
@@ -1990,7 +2253,7 @@ function render() {
   document.getElementById("hud-macro").textContent = `${lang === "ko" ? "경기" : "Macro"}: ${lang === "ko" ? getMacro().ko : getMacro().en}`;
   document.getElementById("ui-housing-name").textContent = lang === "ko" ? h.ko : h.en;
   const ko = lang === "ko";
-  document.getElementById("btn-mode").textContent = state.demoMode ? (ko ? "14일 모드" : "14-day mode") : (ko ? "끝없이 모드" : "Endless mode");
+  document.getElementById("btn-mode").textContent = state.demoMode ? (ko ? `${RUN_DAYS}일 한 판` : `${RUN_DAYS}-day run`) : (ko ? "끝없이 모드" : "Endless mode");
   document.getElementById("btn-bgm").textContent = bgmEnabled ? (ko ? "음악 켬" : "Music on") : (ko ? "음악 끔" : "Music off");
   document.getElementById("btn-sfx").textContent = sfxEnabled ? (ko ? "효과음 켬" : "SFX on") : (ko ? "효과음 끔" : "SFX off");
 
@@ -2120,15 +2383,10 @@ document.getElementById("btn-mode").addEventListener("click", () => {
   render();
 });
 document.getElementById("btn-reset").addEventListener("click", () => {
-  const ch = document.getElementById("sel-challenge").value || "standard";
-  state = createInitialState(ch);
-  saveState();
-  render();
+  openOriginPicker(document.getElementById("sel-challenge").value || "standard", true);
 });
 document.getElementById("sel-challenge").addEventListener("change", (e) => {
-  state = createInitialState(e.target.value || "standard");
-  saveState();
-  render();
+  openOriginPicker(e.target.value || "standard", true);
 });
 
 window.addEventListener("keydown", (e) => {
@@ -2136,7 +2394,7 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     document.getElementById("phone-bezel").classList.toggle("collapsed");
   }
-  if (e.code === "Space" && e.target.tagName !== "BUTTON" && document.getElementById("modal-backdrop").classList.contains("hidden")) {
+  if (e.code === "Space" && e.target.tagName !== "BUTTON" && document.getElementById("modal-backdrop").classList.contains("hidden") && !document.getElementById("big-moment")) {
     e.preventDefault();
     endDay();
   }
@@ -2149,3 +2407,5 @@ window.addEventListener("keydown", (e) => {
 });
 
 render();
+if (!localStorage.getItem(STORAGE_KEY) || state.day === 1 && !state.origin) openOriginPicker();
+else if (state.runOver && state.demoMode) finishRunMenu();

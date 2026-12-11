@@ -537,3 +537,19 @@ html { background-image: radial-gradient(#ffffff08 1px, transparent 1px); backgr
 .phone-stats .ps { border-radius: 0; }
 .ach-badge { border-radius: 0; }
 @media (max-width: 700px) { .scene { aspect-ratio: 2 / 1; } .scene canvas { object-fit: cover; object-position: 55% 100%; } }
+
+/* ── 3차: 큰 순간 연출, 결산 ── */
+#modal-desc { white-space: pre-line; }
+.big-moment { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 20, .55); cursor: pointer; animation: bm-in .18s steps(3) both; }
+.big-moment .bm-box { text-align: center; padding: 28px 40px; border: 4px solid #0b0f17; box-shadow: 0 0 0 4px currentColor, 8px 8px 0 4px #0b0f17; background: #1d1830; animation: bm-pop .5s steps(5) both; }
+.big-moment .bm-title { font-family: Galmuri11, monospace; font-weight: 700; font-size: clamp(44px, 10vw, 112px); line-height: 1; letter-spacing: 2px; text-shadow: 4px 4px 0 #0b0f17; }
+.big-moment .bm-sub { margin-top: 14px; font-family: Galmuri11, monospace; font-size: clamp(16px, 3vw, 26px); color: #fff; }
+.big-moment small { display: block; margin-top: 14px; color: #8f88b5; font-size: 12px; }
+.big-moment.boom { color: #ffd45a; }
+.big-moment.boom .bm-box { background: #2a2140; }
+.big-moment.bust { color: #ff5d6c; }
+@keyframes bm-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bm-pop { 0% { transform: scale(.4); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+body.shake { animation: shake .45s steps(6); }
+@keyframes shake { 0%,100% { transform: none; } 20% { transform: translate(-6px, 2px); } 40% { transform: translate(5px, -3px); } 60% { transform: translate(-4px, 3px); } 80% { transform: translate(3px, -2px); } }
+@media (prefers-reduced-motion: reduce) { body.shake, .big-moment, .big-moment .bm-box { animation: none; } }
