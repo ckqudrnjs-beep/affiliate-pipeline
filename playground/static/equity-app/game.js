@@ -33,14 +33,14 @@ const JOBS = [
 const LUCK_CARDS = [
   { id: "scratch", tier: 1, ko: "1단계(맹목): 즉석 복권", en: "T1 Blind: Scratch Card", ap: 1, cost: 5000, prob: 0.02, mult: 32.5, reqK: 0, reqRep: 0, reqCul: 0, reqJudg: 0, minTier: 1, dailyLimit: 3, cooldown: 0 },
   { id: "resell", tier: 2, ko: "2단계(분주함): 중고 리셀 발품", en: "T2 Hustle: Resell Flip", ap: 3, cost: 50000, prob: 0.62, mult: 1.85, reqK: 10, reqRep: 10, reqCul: 0, reqJudg: 12, minTier: 2, dailyLimit: 2, cooldown: 0 },
-  { id: "auction", tier: 3, ko: "3단계(준비됨): 저평가 경매", en: "T3 Prepared: Auction", ap: 3, cost: 500000, prob: 0.72, mult: 2.4, reqK: 35, reqRep: 25, reqCul: 10, reqJudg: 20, minTier: 2, dailyLimit: 1, cooldown: 2 },
-  { id: "angel", tier: 4, ko: "4단계(찾아오는 운): VIP 엔젤 딜", en: "T4 Inbound: Angel Deal", ap: 3, cost: 2000000, prob: 0.78, mult: 3.2, reqK: 50, reqRep: 70, reqCul: 25, reqJudg: 30, minTier: 3, reqNpc: "npc_angel_han", reqTrust: 40, dailyLimit: 1, cooldown: 7 }
+  { id: "auction", tier: 3, ko: "3단계(준비됨): 저평가 경매", en: "T3 Prepared: Auction", ap: 3, cost: 500000, prob: 0.6, mult: 1.9, reqK: 35, reqRep: 25, reqCul: 10, reqJudg: 20, minTier: 2, dailyLimit: 1, cooldown: 2 },
+  { id: "angel", tier: 4, ko: "4단계(찾아오는 운): VIP 엔젤 딜", en: "T4 Inbound: Angel Deal", ap: 3, cost: 2000000, prob: 0.55, mult: 2.6, reqK: 50, reqRep: 70, reqCul: 25, reqJudg: 30, minTier: 3, reqNpc: "npc_angel_han", reqTrust: 40, dailyLimit: 1, cooldown: 7 }
 ];
 
 const ASSETS = [
-  { id: "micro_saas", ko: "코드: 1인 자동화 SaaS", en: "Code: Micro SaaS", cost: 400000, baseRev: 50000, upkeep: 15000, reqK: 30, kType: "it", reqJudg: 15, minTier: 2 },
-  { id: "vlog", ko: "미디어: 거지→부자 채널", en: "Media: Wealth Vlog", cost: 150000, baseRev: 20000, upkeep: 5000, reqK: 20, kType: "media", reqJudg: 12, minTier: 1 },
-  { id: "ebook_course", ko: "미디어: 전자책·강의 자동판매", en: "Media: Digital Course", cost: 600000, baseRev: 65000, upkeep: 10000, reqK: 35, kType: "media", reqJudg: 18, minTier: 2 },
+  { id: "micro_saas", ko: "코드: 1인 자동화 SaaS", en: "Code: Micro SaaS", cost: 400000, baseRev: 80000, upkeep: 15000, reqK: 30, kType: "it", reqJudg: 15, minTier: 2 },
+  { id: "vlog", ko: "미디어: 거지→부자 채널", en: "Media: Wealth Vlog", cost: 150000, baseRev: 30000, upkeep: 5000, reqK: 20, kType: "media", reqJudg: 12, minTier: 1 },
+  { id: "ebook_course", ko: "미디어: 전자책·강의 자동판매", en: "Media: Digital Course", cost: 600000, baseRev: 100000, upkeep: 10000, reqK: 35, kType: "media", reqJudg: 18, minTier: 2 },
   { id: "kiosk", ko: "사업: 무인 키오스크 매장", en: "Biz: Unmanned Kiosk", cost: 15000000, baseRev: 1400000, upkeep: 300000, reqK: 40, kType: "economy", reqJudg: 25, reqRep: 40, reqCul: 20, reqCred: 650, minTier: 3 },
   { id: "angel_syndicate", ko: "자본: 엔젤 투자 조합", en: "Capital: Angel Syndicate", cost: 60000000, baseRev: 5200000, upkeep: 1000000, reqK: 60, kType: "economy", reqJudg: 35, reqRep: 65, reqCul: 30, reqCred: 720, minTier: 3 }
 ];
@@ -1096,7 +1096,7 @@ function workEff() {
 }
 
 // 주거별 하루 생활비(식비·통신비). 집이 좋을수록 고정비도 커진다.
-const LIVING_COST = { street_box: 0, goshiwon: 6000, oneroom: 12000, officetel: 25000, penthouse: 90000 };
+const LIVING_COST = { street_box: 3000, goshiwon: 6000, oneroom: 12000, officetel: 25000, penthouse: 90000 };
 
 function apMax() {
   return state.burnoutDay === state.day ? 6 : 12;
@@ -1155,7 +1155,11 @@ function doJob(jobId) {
   if (!j || isJobLocked(j)) return;
   state.ap -= j.ap;
   const macro = getMacro();
-  const eff = workEff();
+  state.jobUse = state.jobUse || {};
+  const used = state.jobUse[j.id] || 0;
+  const demand = Math.max(0.55, 1 - 0.12 * used);
+  state.jobUse[j.id] = used + 1;
+  const eff = workEff() * demand;
   const pay = Math.round((j.payMin + Math.random() * (j.payMax - j.payMin)) * macro.jobMult * eff);
   state.cash += pay;
   state.stamina = Math.max(0, Math.min(state.maxStamina || 100, state.stamina + j.stam));
@@ -1164,7 +1168,8 @@ function doJob(jobId) {
   addRep(j.rep);
   playSfx("cash");
   spawnFloatText(`+${fmtKRW(pay)}`, "#34d399");
-  addLog(`${lang === "ko" ? j.ko : j.en} +${fmtKRW(pay)}${eff < 1 ? (lang === "ko" ? " (지쳐서 효율 ↓)" : " (exhausted)") : ""}`, eff < 1 ? "warn" : "good");
+  const why = workEff() < 1 ? (lang === "ko" ? " (지쳐서 효율 ↓)" : " (exhausted)") : demand < 1 ? (lang === "ko" ? " (같은 일만 해서 일감 ↓)" : " (same job, less demand)") : "";
+  addLog(`${lang === "ko" ? j.ko : j.en} +${fmtKRW(pay)}${why}`, why ? "warn" : "good");
   saveState();
   render();
 }
@@ -1341,7 +1346,8 @@ function getLoanLimit() {
 
 function takeCreditLoan(amount) {
   const limit = getLoanLimit();
-  if (state.debt + amount > limit) return;
+  if (state.debt + amount > limit || state.ap < 1 || state.day < (state.loanBanUntil || 0)) return;
+  state.ap -= 1;
   state.cash += amount;
   state.debt += amount;
   playSfx("cash");
@@ -1355,7 +1361,12 @@ function filePersonalRehab() {
   if (state.ap < 6 || state.debt <= 0) return;
   state.ap -= 6;
   state.marketHoldings = { tbill_bond: 0, meme_coin: 0, bluechip_etf: 0, kr_tech_stock: 0, reit_unit: 0 };
+  // 회생: 현금·보증금도 빚 갚는 데 먼저 쓰고, 남은 빚의 80%를 탕감. 30일 동안 대출 금지.
+  const seized = Math.min(state.debt, state.cash + (state.deposit || 0));
+  state.debt -= seized;
+  state.cash = Math.max(0, state.cash + (state.deposit || 0) - seized);
   state.debt = Math.round(state.debt * 0.2);
+  state.loanBanUntil = state.day + 30;
   state.housingId = "street_box";
   state.deposit = 0;
   state.credit = 420;
@@ -1400,12 +1411,18 @@ function sellMarketUnit(id) {
 
 function repayDebt(amount) {
   const pay = Math.min(state.cash, state.debt, amount);
-  if (pay <= 0) return;
+  if (pay <= 0 || state.ap < 1) return;
+  state.ap -= 1;
   state.cash -= pay;
   state.debt -= pay;
-  state.credit = Math.min(1000, state.credit + 15);
+  // 신용은 하루 한 번만 오른다(빌리고 갚기 반복으로 신용 올리기 막기)
+  const credUp = state.creditUpDay !== state.day;
+  if (credUp) {
+    state.creditUpDay = state.day;
+    state.credit = Math.min(1000, state.credit + 15);
+  }
   playSfx("cash");
-  addLog(`${lang === "ko" ? "부채 상환" : "Debt Repaid"} -${fmtKRW(pay)} (신용+15)`, "good");
+  addLog(`${lang === "ko" ? "부채 상환" : "Debt Repaid"} -${fmtKRW(pay)}${credUp ? " (신용+15)" : ""}`, "good");
   saveState();
   render();
 }
@@ -1474,7 +1491,7 @@ function triggerPendingEvent() {
   openModal(
     lang === "ko" ? candidate.titleKo : candidate.titleEn,
     lang === "ko" ? candidate.descKo : candidate.descEn,
-    candidate.choices.map((c) => ({
+    (candidate.choices.length > 1 ? candidate.choices : [...candidate.choices, { labelKo: "이번엔 넘긴다", labelEn: "Pass this time", ap: 0, msgKo: "그냥 지나쳤다", msgEn: "Passed" }]).map((c) => ({
       label: lang === "ko" ? c.labelKo : c.labelEn,
       disabled: (c.ap && state.ap < c.ap) || (c.reqCash && state.cash < c.reqCash),
       onClick: () => {
@@ -1667,6 +1684,7 @@ function endDay() {
   }
   state.ap = apMax();
   state.dailyLuckUses = {};
+  for (const k of Object.keys(state.jobUse || {})) state.jobUse[k] = Math.floor(state.jobUse[k] / 2);
 
   playSfx("click");
   saveState();
@@ -1773,7 +1791,7 @@ function renderPhoneBody() {
       const reqs = `체력≥${-j.stam}, 위생≥${j.minHyg}${j.minRep ? `, 평판≥${j.minRep}` : ""}${j.reqIt ? `, IT≥${j.reqIt}` : ""}${j.reqEcon ? `, 경제≥${j.reqEcon}` : ""}`;
       body.appendChild(makeCard(
         lang === "ko" ? j.ko : j.en,
-        `${j.ap} AP • ${fmtKRW(j.payMin)}~${fmtKRW(j.payMax)} (${reqs})`,
+        `${j.ap} AP • ${fmtKRW(j.payMin)}~${fmtKRW(j.payMax)}${((state.jobUse || {})[j.id] || 0) > 0 ? ` • 일감 ${Math.round(Math.max(0.55, 1 - 0.12 * state.jobUse[j.id]) * 100)}%` : ""} (${reqs})`,
         lang === "ko" ? "실행" : "Work",
         locked,
         () => doJob(j.id)
@@ -1836,9 +1854,11 @@ function renderPhoneBody() {
     const loanLim = getLoanLimit();
     body.appendChild(makeCard(
       lang === "ko" ? `신용대출 (한도 ${fmtKRW(loanLim)})` : `Credit Loan (Limit ${fmtKRW(loanLim)})`,
-      lang === "ko" ? "₩200,000 차입 • 신용≥400 필요" : "Borrow ₩200,000 • Credit≥400",
+      state.day < (state.loanBanUntil || 0)
+        ? (lang === "ko" ? `개인회생 뒤 대출 금지 (D${state.loanBanUntil}까지)` : `Loans banned until D${state.loanBanUntil}`)
+        : (lang === "ko" ? "1 AP • ₩200,000 차입 • 집 주소·신용≥400 필요" : "1 AP • Borrow ₩200,000 • Needs address & Credit≥400"),
       lang === "ko" ? "대출" : "Borrow",
-      state.debt + 200000 > loanLim,
+      state.debt + 200000 > loanLim || state.ap < 1 || state.day < (state.loanBanUntil || 0),
       () => takeCreditLoan(200000)
     ));
     if (state.debt > 0) {
@@ -1876,9 +1896,9 @@ function renderPhoneBody() {
     if (state.debt > 0) {
       body.appendChild(makeCard(
         lang === "ko" ? `부채 상환 (${fmtKRW(state.debt)})` : `Repay Debt (${fmtKRW(state.debt)})`,
-        lang === "ko" ? "₩100,000씩 상환 • 신용 +15" : "Repay ₩100,000 • Credit +15",
+        lang === "ko" ? "1 AP • ₩100,000씩 상환 • 신용 +15(하루 1번)" : "1 AP • Repay ₩100,000 • Credit +15 (once a day)",
         lang === "ko" ? "상환" : "Pay",
-        state.cash < 100000,
+        state.cash < 100000 || state.ap < 1,
         () => repayDebt(100000)
       ));
     }
@@ -1993,6 +2013,11 @@ function render() {
   const slotsEn = ["09:00 • Morning", "13:00 • Afternoon", "18:00 • Evening", "23:00 • Late"];
   document.getElementById("phone-time").textContent = lang === "ko" ? slotsKo[slotIdx] : slotsEn[slotIdx];
 
+  const ps = document.getElementById("phone-stats");
+  if (ps) {
+    const bar = (k, v, c) => `<span class="ps"><i>${k}</i><b style="width:${Math.max(0, Math.min(100, v))}%;background:${c}"></b><em>${v}</em></span>`;
+    ps.innerHTML = bar(ko ? "체력" : "STA", state.stamina, "#34d399") + bar(ko ? "위생" : "HYG", state.hygiene, "#38bdf8") + bar(ko ? "정신" : "MEN", state.mental, "#a78bfa") + `<span class="ps cash">${fmtKRW(state.cash)}</span>`;
+  }
   const logEl = document.getElementById("event-log");
   logEl.innerHTML = state.logs.map((l) => `<div class="log-entry ${l.tone}">${l.msg}</div>`).join("");
 
@@ -2034,7 +2059,10 @@ document.querySelectorAll(".tab").forEach((btn) => {
   });
 });
 
-document.getElementById("btn-end-day").addEventListener("click", endDay);
+document.getElementById("btn-end-day").addEventListener("click", () => {
+  if (!document.getElementById("modal-backdrop").classList.contains("hidden")) return;
+  endDay();
+});
 document.getElementById("btn-menu").addEventListener("click", (e) => {
   const open = document.getElementById("controls-area").classList.toggle("open");
   e.currentTarget.setAttribute("aria-expanded", String(open));
@@ -2103,7 +2131,7 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     document.getElementById("phone-bezel").classList.toggle("collapsed");
   }
-  if (e.code === "Space" && e.target.tagName !== "BUTTON") {
+  if (e.code === "Space" && e.target.tagName !== "BUTTON" && document.getElementById("modal-backdrop").classList.contains("hidden")) {
     e.preventDefault();
     endDay();
   }

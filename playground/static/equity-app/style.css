@@ -496,3 +496,10 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid currentC
   .axis-card.compact { flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; white-space: nowrap; }
 }
 @media (pointer: coarse) { .pc-only { display: none !important; } }
+.phone-stats { display: flex; gap: 8px; align-items: center; font-size: 11px; color: var(--muted); }
+.phone-stats .ps { flex: 1; position: relative; height: 16px; border-radius: 6px; background: #1e293b; overflow: hidden; display: flex; align-items: center; }
+.phone-stats .ps b { position: absolute; left: 0; top: 0; bottom: 0; opacity: .45; transition: width .3s; }
+.phone-stats .ps i { position: relative; font-style: normal; padding-left: 5px; color: #e2e8f0; }
+.phone-stats .ps em { position: relative; margin-left: auto; padding-right: 5px; font-style: normal; color: #f8fafc; font-weight: 700; }
+.phone-stats .ps.cash { flex: 1.2; justify-content: center; color: var(--gold); font-weight: 800; background: none; }
+@media (max-width: 700px) { .phone-bezel { height: 52vh; } .main-grid { padding-bottom: 54vh; } }
