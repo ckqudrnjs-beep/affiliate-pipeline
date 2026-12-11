@@ -61,3 +61,9 @@ python tools/video-oss/raksil_hook.py /tmp/rec/tower out/tower-hook.mp4
 
 만들기: `python tools/video-oss/raksil_play.py tools/video-oss/episodes/play-001.script.json <녹화 상위폴더> out.mp4` (대본 숫자는 녹화 진행 기록 값만).
 올리기: 릴리스 `play-001`(video.mp4, thumb.jpg) 또는 작업 브랜치의 `media/play-001/`(Claude 세션은 릴리스를 못 만듦, 입력 media_ref) → 워크플로 `raksil-play-upload`(수동) → 5락실 채널 **비공개**, 기록 `data/youtube/raksil_play.json`(해설 쇼츠 기록과 분리).
+
+### 구독 부탁 (BK 12/11 22:40, 롱폼 필수)
+- 구독 장면 = 대본 part `"kind": "subscribe"` 또는 아무 장면에 `"cta": true`. 화면 오른쪽에 빨간 '구독' 버튼 → 커서가 눌러 '구독중' + 알림 종 흔들림(유튜브 로고 없음).
+- 두 번 이상: 마지막 판(round) 앞에 한 번, 맨 끝 장면 한 번. 대사에 '구독'이 들어가고, 어딘가에서 BK 문구 "소소하지만 게임을 만들어서 여러분과 오랫동안 공유하고 싶습니다!"(raksil_play.SUB_LINE)를 그대로 말한다.
+- 어기거나 구독 대사가 목소리 검사에서 빠지면 raksil_play.py 가 멈춘다. 1화(play-001)는 규칙 전이라 이 검사에 걸린다(다시 만들 일 없음).
+

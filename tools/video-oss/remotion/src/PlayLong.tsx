@@ -11,7 +11,8 @@ loadFont({family: 'Pretendard', url: staticFile('fonts/Pretendard-ExtraBold.woff
 loadFont({family: 'Gowun Batang', url: staticFile('fonts/GowunBatang-Bold.ttf'), weight: '700'});
 
 export type Seg = {
-  kind: 'tease' | 'title' | 'talk' | 'round' | 'outro';
+  kind: 'tease' | 'title' | 'talk' | 'round' | 'outro' | 'subscribe';
+  cta?: boolean; // 구독 부탁 장면: 구독 버튼이 눌리는 그림이 붙는다 (BK 12/11)
   from: number; // 프레임
   dur: number; // 프레임
   video?: string;
@@ -187,6 +188,68 @@ const Captions: React.FC<{lines: Line[]; wide: boolean; talk: boolean; segStart:
   );
 };
 
+// 구독 부탁 (BK 12/11: 롱폼은 구독 부탁을 강하게). 빨간 구독 버튼이 튀어나오고, 손가락이 눌러
+// '구독중' + 알림 종이 흔들린다. 유튜브 로고·상표는 쓰지 않는다.
+const SubscribeCard: React.FC<{dur: number}> = ({dur}) => {
+  const f = useCurrentFrame();
+  const {fps} = useVideoConfig();
+  const pop = interpolate(f, [0.5 * fps, 0.5 * fps + 12], [0, 1], {...clamp, easing: OUT});
+  const out = interpolate(f, [dur - 10, dur], [1, 0], clamp);
+  const press = 1.9 * fps;
+  const done = f >= press;
+  const squash = interpolate(f, [press - 4, press, press + 6], [1, 0.9, 1], clamp);
+  const pulse = done ? 1 : 1 + 0.05 * Math.sin(((f - 0.5 * fps) / fps) * Math.PI * 3);
+  const hand = interpolate(f, [1.0 * fps, press], [0, 1], {...clamp, easing: OUT});
+  const handOut = interpolate(f, [press + 8, press + 20], [0, 1], clamp);
+  const ring = done ? Math.sin((f - press) * 0.9) * 22 * Math.exp(-(f - press) / 18) : 0;
+  const burst = interpolate(f, [press, press + 16], [0, 1], clamp);
+  return (
+    <div style={{position: 'absolute', left: 1290, top: 560, width: 560, height: 300, opacity: out}}>
+      <div
+        style={{
+          position: 'absolute', left: 0, top: 60, display: 'flex', alignItems: 'center', gap: 22,
+          transform: `scale(${pop * squash * pulse})`, transformOrigin: '50% 50%',
+        }}
+      >
+        <div
+          style={{
+            padding: '22px 54px 26px', borderRadius: 999, fontFamily: 'Pretendard', fontWeight: 800, fontSize: 64,
+            color: done ? '#d9d4e8' : '#fff', background: done ? '#3a3350' : '#ff2d55',
+            boxShadow: done ? 'none' : '0 0 0 6px rgba(255,45,85,.25), 0 16px 40px rgba(255,45,85,.45)',
+          }}
+        >
+          {done ? '구독중' : '구독'}
+        </div>
+        <svg width={78} height={84} viewBox="0 0 24 26" style={{transform: `rotate(${ring}deg)`, transformOrigin: '50% 8%', opacity: done ? 1 : 0.4}}>
+          <path d="M12 2c-.8 0-1.4.6-1.4 1.4v.7C7.6 4.8 5.6 7.4 5.6 10.5v5.2L3.4 18.4v1.2h17.2v-1.2l-2.2-2.7v-5.2c0-3.1-2-5.7-5-6.4v-.7C13.4 2.6 12.8 2 12 2z" fill="#ffd84a" />
+          <circle cx={12} cy={22.4} r={2.4} fill="#ffd84a" />
+        </svg>
+      </div>
+      {/* 눌렀을 때 퍼지는 빛 */}
+      {done && (
+        <div
+          style={{
+            position: 'absolute', left: 150 - 160 * burst, top: 110 - 160 * burst, width: 320 * burst, height: 320 * burst,
+            borderRadius: '50%', border: '6px solid #ffd84a', opacity: 1 - burst,
+          }}
+        />
+      )}
+      <div
+        style={{
+          position: 'absolute', width: 80, height: 96,
+          left: interpolate(hand, [0, 1], [420, 170]) + handOut * 60,
+          top: interpolate(hand, [0, 1], [300, 130]) + (f >= press - 3 && f < press + 4 ? 10 : 0) + handOut * 60,
+          opacity: hand * (1 - handOut),
+        }}
+      >
+        <svg width={80} height={96} viewBox="0 0 20 24" style={{filter: 'drop-shadow(0 6px 10px rgba(0,0,0,.5))'}}>
+          <path d="M3 1.5v17.5l4.6-4.3 3 7.3 3.3-1.4-3-7.2h6.3z" fill="#fff" stroke="#111" strokeWidth={1.3} strokeLinejoin="round" />
+        </svg>
+      </div>
+    </div>
+  );
+};
+
 const Player: React.FC<{p: PlayProps; seg: Seg | undefined}> = ({p, seg}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -199,7 +262,7 @@ const Player: React.FC<{p: PlayProps; seg: Seg | undefined}> = ({p, seg}) => {
   }
   const open = p.mouth[f] ?? 0;
   const round = p.round[f] ?? 0.5;
-  const big = !seg || seg.kind === 'talk' || seg.kind === 'title' || seg.kind === 'outro';
+  const big = !seg || seg.kind === 'talk' || seg.kind === 'title' || seg.kind === 'outro' || seg.kind === 'subscribe';
   const wide = seg?.wide;
   const size = big ? 560 : wide ? 430 : 540;
   const pos = big ? {left: 1920 / 2 - size / 2, top: 1080 - size * 1.12 + 40} : wide ? {left: 1420, top: 1080 - size * 1.12 + 30} : {left: 1260, top: 1080 - size * 1.12 + 30};
@@ -226,7 +289,7 @@ export const PlayLong: React.FC<PlayProps> = (p) => {
           {s.video && (s.kind === 'round' || s.kind === 'tease' ? <GameBox seg={s} /> : <GameBox seg={s} full />)}
           {(s.kind === 'round' || s.kind === 'tease') && <RoundHead seg={s} />}
           {s.kind === 'round' && <StatChip seg={s} />}
-          {(s.kind === 'title' || s.kind === 'outro' || s.kind === 'talk') && s.title && (
+          {(s.kind === 'title' || s.kind === 'outro' || s.kind === 'talk' || s.kind === 'subscribe') && s.title && (
             <AbsoluteFill style={{alignItems: 'center', paddingTop: 110}}>
               <Kinetic text={s.title} at={4} size={120} outAt={s.dur - 10} />
               {s.sub && (
@@ -236,6 +299,7 @@ export const PlayLong: React.FC<PlayProps> = (p) => {
               )}
             </AbsoluteFill>
           )}
+          {(s.cta || s.kind === 'subscribe') && <SubscribeCard dur={s.dur} />}
           {/* 장면 사이 짧은 페이드(검정) */}
           <AbsoluteFill style={{background: '#000', opacity: interpolate(f - s.from, [0, 6, s.dur - 6, s.dur], [1, 0, 0, 1], clamp) * (i === 0 ? 0 : 1)}} />
         </Sequence>
