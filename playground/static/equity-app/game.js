@@ -2554,7 +2554,7 @@ function triggerShock() {
   }
   if (state.day - (state.lastShock || 0) < 3) return false;
   const tier = getHousing().tier;
-  if (rand() > 0.12 + 0.04 * tier) return false;
+  if (rand() > (0.12 + 0.04 * tier) * (state.shockBoost == null ? 1 : state.shockBoost)) return false;
   const pool = SHOCKS.filter((x) => x.when(state) && !(x.id !== "divorce" && x.id !== "illness" && x.id !== "hot_tip" && state.seenEvents.includes(`shock_${x.id}`)));
   if (!pool.length) return false;
   let r = rand() * pool.reduce((t, x) => t + x.w, 0);

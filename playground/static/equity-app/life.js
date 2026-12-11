@@ -119,6 +119,35 @@
     return out;
   }
 
+  // 달력: 인생 모드 1일 = 11월 1일
+  function dateKo(d) {
+    const t = new Date(Date.UTC(2026, 10, 1) + (d - 1) * 86400000);
+    return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일`;
+  }
+  // 이야기 감독: 너무 평탄하면 변수를 키우고, 나쁜 일이 몰리면 숨 쉴 틈을 준다
+  function director(s) {
+    const nw = calcNetWorth();
+    s.nwHist = (s.nwHist || []).concat([nw]).slice(-12);
+    const h = s.nwHist;
+    const base = Math.max(300000, Math.abs(h[0]));
+    const calm = s.day - (s.lastShock || 0);
+    const drop5 = h.length >= 6 ? (h[h.length - 6] - nw) / Math.max(300000, Math.abs(h[h.length - 6])) : 0;
+    const flat = h.length >= 10 && Math.abs(nw - h[0]) / base < 0.15;
+    s.shockBoost = 1;
+    if (calm >= 10 && flat) s.shockBoost = 3;          // 지루함 → 큰 변수
+    else if (calm >= 7 && nw > 3000000 && drop5 < 0) s.shockBoost = 1.6; // 잘 나갈 때 흔들기
+    const hard = drop5 > 0.35 || s.mental < 18 || (s.cash < 5000 && s.stamina < 25);
+    if (hard) s.shockBoost = 0;
+    if (hard && s.day - (s.lastRelief || -99) >= 9) {
+      const pool = (data().relief || []).filter((e) => !s.seenEvents.includes(e.id) && (!e.when || e.when(s)));
+      if (pool.length) {
+        const ev = pool[Math.floor(rand() * pool.length)];
+        s.lastRelief = s.day;
+        return ev;
+      }
+    }
+    return null;
+  }
   function seen(id) {
     const meta = loadMeta();
     meta.dex = meta.dex || [];
@@ -148,8 +177,37 @@
       return true;
     }
     const name = (PLACES.find((p) => p[0] === pid) || [pid, pid])[1];
-    const q = data().quests.filter((x) => (qs()[x.id] || {}).st === "on" && x.place === pid);
-    openModal(name, PLACE_IDLE[pid] + (q.length ? `\n\n진행 중: ${q.map((x) => x.titleKo).join(", ")}` : "") + "\n\n(이동 AP 1)", [{ label: "나간다", onClick: () => {} }], "community");
+    const dl = (data().daily || {})[pid];
+    s.dailyCd = s.dailyCd || {};
+    // 다시 나오는 일상 사건: 쉬는 날(cooldown)이 지난 것 중 하나, 60% 확률
+    if (dl && dl.events && rnd() < 0.6) {
+      const ok = dl.events.filter((e) => s.day - (s.dailyCd[e.id] || -99) >= (e.cooldown || 8) && (!e.when || e.when(s)));
+      if (ok.length) {
+        const de = ok[Math.floor(rnd() * ok.length)];
+        s.dailyCd[de.id] = s.day;
+        fireEvent(de);
+        return true;
+      }
+    }
+    const idles = dl && dl.idle && dl.idle.length ? dl.idle : [PLACE_IDLE[pid]];
+    const line = idles[Math.floor(rnd() * idles.length)];
+    const text = typeof line === "function" ? line(s) : line;
+    const btns = [];
+    if (dl && dl.action) {
+      const a = dl.action;
+      btns.push({
+        label: a.labelKo,
+        disabled: (a.ap && s.ap < a.ap) || (a.reqCash && s.cash < a.reqCash) || (a.req && !a.req(s)),
+        onClick: () => {
+          const r = applyEffect(a);
+          addLog(r || a.msgKo || a.labelKo, "good");
+          saveState(); render();
+          if (r || a.msgKo) openModal(name, r || a.msgKo, [{ label: "계속", onClick: () => {} }], a.card || "community");
+        }
+      });
+    }
+    btns.push({ label: "나간다", onClick: () => {} });
+    openModal(name, text + "\n\n(이동 AP 1)", btns, (dl && dl.card) || "community");
     return false;
   }
   function openTown() {
@@ -192,7 +250,7 @@
     const fail = data().quests.filter((q) => (qs()[q.id] || {}).st === "fail").length;
     const meta = loadMeta();
     const total = data().events.length;
-    lines.push("", `끝낸 퀘스트 ${done} · 놓친 퀘스트 ${fail}`, `📇 사건 카드 도감 ${(meta.dex || []).filter((id) => /^ch1/.test(id)).length}/${total}`);
+    lines.push("", `끝낸 퀘스트 ${done} · 놓친 퀘스트 ${fail}`, `📇 사건 카드 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${total}`);
     openModal(`📜 ${actOf(s.day)}막 「${ACTS[actOf(s.day)].ko}」 · D${s.day}/${DAYS}`, lines.join("\n"), [{ label: "닫기", onClick: () => {} }], "study");
   }
 
@@ -222,7 +280,7 @@
     render();
     bigMoment("1장 끝", end.titleKo, goalsOk >= 2 ? "boom" : "bust");
     setTimeout(() => openModal(`1장 「스물다섯, 바닥」 — ${end.titleKo}`,
-      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1/.test(id)).length}/${data().events.length}\n\n2장은 아직 만드는 중이에요. 다른 선택으로 다른 결말을 볼 수 있어요.`,
+      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${data().events.length}\n\n2장은 아직 만드는 중이에요. 다른 선택으로 다른 결말을 볼 수 있어요.`,
       [
         { label: "인생 요약 카드 저장", onClick: () => saveLifeCard() },
         { label: "1장 다시 (다른 선택)", onClick: () => start() },
@@ -259,15 +317,21 @@
     }
     notes.push(...settleGoals(), ...settleQuests());
     startQuests(notes);
+    const relief = director(s);
     saveState();
     render();
-    if (!notes.length) return false;
+    if (!notes.length) {
+      const cal = (data().calendar || []).find((e) => e.day <= s.day && e.day >= s.day - 3 && !s.seenEvents.includes(e.id));
+      const ev = cal || relief;
+      if (ev) { s.seenEvents.push(ev.id); if (ev === relief) s.shockBoost = 0; fireEvent(ev); return true; }
+      return false;
+    }
     if (notes[0].startsWith("【")) bigMoment(`${act}막`, ACTS[act].ko, "boom");
     setTimeout(() => openModal(`D${s.day} · ${act}막 「${ACTS[act].ko}」`, notes.join("\n\n"), [{ label: "확인", onClick: () => {} }, { label: "📜 퀘스트 보기", onClick: () => openQuestLog() }], notes[0].startsWith("【") ? "moving" : "study"), notes[0].startsWith("【") ? 1400 : 0);
     return true;
   }
   function afterChoice(ev) {
-    if (/^ch1/.test(ev.id)) seen(ev.id);
+    if (/^ch1[ac]/.test(ev.id)) seen(ev.id);
     const notes = [];
     startQuests(notes);
     if (notes.length) spawnFloatText("📜 새 퀘스트", "#ffd45a");
@@ -278,7 +342,7 @@
   }
   function hud() {
     const s = S();
-    return `📖 ${actOf(s.day)}막 ${ACTS[actOf(s.day)].ko} · D${Math.min(s.day, DAYS)}/${DAYS}`;
+    return `📖 ${actOf(s.day)}막 ${ACTS[actOf(s.day)].ko} · ${dateKo(Math.min(s.day, DAYS))} · D${Math.min(s.day, DAYS)}/${DAYS}`;
   }
   let bar = null;
   function renderUi() {
