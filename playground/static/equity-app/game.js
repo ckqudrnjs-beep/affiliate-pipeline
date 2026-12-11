@@ -1722,7 +1722,7 @@ function doJob(jobId) {
   const demand = Math.max(0.55, 1 - (j.payMin >= 150000 ? 0.2 : 0.12) * used);
   state.jobUse[j.id] = used + 1;
   const eff = workEff() * demand;
-  const pay = Math.round((j.payMin + rand() * (j.payMax - j.payMin)) * macro.jobMult * eff * (state.day < (state.recessionUntil || 0) ? 0.7 : 1) * (1 + Math.min(0.2, Math.max(0, state.reputation) / 500)));
+  const pay = Math.round((j.payMin + rand() * (j.payMax - j.payMin)) * macro.jobMult * eff * (state.day < (state.recessionUntil || 0) ? 0.7 : 1) * (1 + Math.min(0.2, Math.max(0, state.reputation) / 500)) * (state.mode === "life" ? 0.65 : 1));
   state.cash += pay;
   state.stamina = Math.max(0, Math.min(state.maxStamina || 100, state.stamina + j.stam));
   state.hygiene = Math.max(0, Math.min(100, state.hygiene + j.hyg));
@@ -2123,6 +2123,7 @@ function closeModal() {
 
 function eventEligible(e) {
   if (state.day < e.minDay || state.seenEvents.includes(e.id)) return false;
+  if (e.act && window.Life && Life.actOf(state.day) !== e.act) return false;
   if (e.reqFlags && !e.reqFlags.every((f) => state.storyFlags.includes(f))) return false;
   if (e.when && !e.when(state)) return false;
   if (e.arc) {
@@ -2148,7 +2149,7 @@ function eventWeight(e) {
 // 결과가 늘 오는 건 아니다: chance 가 있는 후속 사건은 한 번 굴려서 실패하면 조용히 지나간다.
 function pickEvent() {
   const rnd = mulberry((state.seed || 1) * 7919 + state.day * 104729);
-  const pool = EVENTS.filter(eventEligible);
+  const pool = (state.mode === "life" && window.Life ? Life.pool() : EVENTS).filter(eventEligible);
   if (!pool.length) return null;
   const urgent = pool.filter((e) => e.when && /burnout|sleep|hospital/.test(e.id));
   if (urgent.length) return urgent[0];
@@ -2169,9 +2170,37 @@ function pickEvent() {
   return null;
 }
 
+// 선택지·퀘스트 보상 효과를 state 에 적용한다
+function applyChoice(c, candidate) {
+  if (c.ap) state.ap -= c.ap;
+  if (c.cash) state.cash = Math.max(0, state.cash + c.cash);
+  if (c.debt) state.debt = Math.max(0, state.debt + c.debt);
+  if (c.hyg) state.hygiene = Math.max(0, Math.min(100, state.hygiene + c.hyg));
+  if (c.men) state.mental = Math.max(0, Math.min(100, state.mental + c.men));
+  if (c.rep) addRep(c.rep);
+  if (c.stam) state.stamina = Math.max(0, Math.min(state.maxStamina || 100, state.stamina + c.stam));
+  if (c.econ) state.knowledge.economy += c.econ;
+  if (c.it) state.knowledge.it += c.it;
+  if (c.judg) state.judgment = Math.max(0, state.judgment + c.judg);
+  if (c.cred) state.credit = Math.max(0, Math.min(1000, state.credit + c.cred));
+  if (c.media) state.knowledge.media += c.media;
+  if (c.integ) state.integ = (state.integ || 0) + c.integ;
+  if (c.bond && candidate && candidate.arc) addBond(candidate.arc, c.bond);
+  if (c.trust) for (const [k, v] of Object.entries(c.trust)) state.trust[k] = Math.max(0, Math.min(100, (state.trust[k] || 0) + v));
+  if (c.setFlags) {
+    for (const f of c.setFlags) {
+      if (!state.storyFlags.includes(f)) state.storyFlags.push(f);
+    }
+  }
+
+}
+
 function triggerPendingEvent() {
   const candidate = pickEvent();
   if (!candidate) return;
+  fireEvent(candidate);
+}
+function fireEvent(candidate) {
   state.seenEvents.push(candidate.id);
   if (candidate.arc) {
     state.arcBeat = state.arcBeat || {};
@@ -2193,27 +2222,7 @@ function triggerPendingEvent() {
       label: lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo),
       disabled: (c.ap && state.ap < c.ap) || (c.reqCash && state.cash < c.reqCash) || (c.req && !c.req(state)),
       onClick: () => {
-        if (c.ap) state.ap -= c.ap;
-        if (c.cash) state.cash = Math.max(0, state.cash + c.cash);
-        if (c.debt) state.debt = Math.max(0, state.debt + c.debt);
-        if (c.hyg) state.hygiene = Math.max(0, Math.min(100, state.hygiene + c.hyg));
-        if (c.men) state.mental = Math.max(0, Math.min(100, state.mental + c.men));
-        if (c.rep) addRep(c.rep);
-        if (c.stam) state.stamina = Math.max(0, Math.min(state.maxStamina || 100, state.stamina + c.stam));
-        if (c.econ) state.knowledge.economy += c.econ;
-        if (c.it) state.knowledge.it += c.it;
-        if (c.judg) state.judgment = Math.max(0, state.judgment + c.judg);
-        if (c.cred) state.credit = Math.max(0, Math.min(1000, state.credit + c.cred));
-        if (c.media) state.knowledge.media += c.media;
-        if (c.integ) state.integ = (state.integ || 0) + c.integ;
-        if (c.bond && candidate.arc) addBond(candidate.arc, c.bond);
-        if (c.trust) for (const [k, v] of Object.entries(c.trust)) state.trust[k] = Math.max(0, Math.min(100, (state.trust[k] || 0) + v));
-        if (c.setFlags) {
-          for (const f of c.setFlags) {
-            if (!state.storyFlags.includes(f)) state.storyFlags.push(f);
-          }
-        }
-
+        applyChoice(c, candidate);
         let logMsg = lang === "ko" ? c.msgKo : (c.msgEn || c.msgKo);
         if (c.fx) { const r = c.fx(state); if (r) logMsg = r; }
         if (c.chron) addChronicle(c.chron);
@@ -2230,9 +2239,10 @@ function triggerPendingEvent() {
         }
         addLog(logMsg, "warn");
         saveState();
+        if (window.Life && state.mode === "life") Life.afterChoice(candidate);
         render();
         // 이야기 사건은 선택의 결과를 한 장 더 보여 준다
-        if ((candidate.arc || /^evt_org_/.test(candidate.id)) && logMsg && lang === "ko") {
+        if ((candidate.arc || /^(evt_org_|ch\d)/.test(candidate.id)) && logMsg && lang === "ko") {
           openModal(titleKo, logMsg, [{ label: "계속", onClick: () => {} }], candidate.card || cardKindFor(candidate.id));
         }
       }
@@ -2742,7 +2752,7 @@ function openOriginPicker(challengeId, cancelable) {
         disabled: !open,
         onClick: () => startRun(o.id, challengeId)
       };
-    }).concat([{ label: lang === "ko" ? `🏆 오늘의 랭킹전: 30일에 얼마 벌까? (모두 같은 판${(meta.rank || {})[kstDay()] ? ` · 오늘 최고 ${meta.rank[kstDay()].toLocaleString()}점` : ""})` : "🏆 Daily ranked: 30 days", onClick: () => startRank(challengeId) }, { label: lang === "ko" ? `⏱ 타임어택: 5천만 원까지 며칠? (흙수저${meta.ta ? ` · 최고 ${meta.ta.day}일 ${fmtClock(meta.ta.ms)}` : ""})` : "⏱ Time attack: ₩50M", onClick: () => { startRun("plain", challengeId); state.mode = "ta"; state.taMs = 0; state.chronicle.unshift("[D1] 타임어택 시작: 5천만 원까지"); saveState(); render(); } }, { label: lang === "ko" ? `📅 오늘의 판 (시드 #${todaySeed()}, 모두 같은 판 · 흙수저)` : `📅 Daily run (#${todaySeed()})`, onClick: () => startRun("plain", challengeId, todaySeed()) }]).concat(cancel)
+    }).concat(window.Life ? [Life.pickerOption()] : []).concat([{ label: lang === "ko" ? `🏆 오늘의 랭킹전: 30일에 얼마 벌까? (모두 같은 판${(meta.rank || {})[kstDay()] ? ` · 오늘 최고 ${meta.rank[kstDay()].toLocaleString()}점` : ""})` : "🏆 Daily ranked: 30 days", onClick: () => startRank(challengeId) }, { label: lang === "ko" ? `⏱ 타임어택: 5천만 원까지 며칠? (흙수저${meta.ta ? ` · 최고 ${meta.ta.day}일 ${fmtClock(meta.ta.ms)}` : ""})` : "⏱ Time attack: ₩50M", onClick: () => { startRun("plain", challengeId); state.mode = "ta"; state.taMs = 0; state.chronicle.unshift("[D1] 타임어택 시작: 5천만 원까지"); saveState(); render(); } }, { label: lang === "ko" ? `📅 오늘의 판 (시드 #${todaySeed()}, 모두 같은 판 · 흙수저)` : `📅 Daily run (#${todaySeed()})`, onClick: () => startRun("plain", challengeId, todaySeed()) }]).concat(cancel)
   );
 }
 function startRun(originId, challengeId, seed) {
@@ -2798,6 +2808,7 @@ function showReceipt(lines, nwBefore) {
 function endDay() {
   if (state.mode === "ta" && state.taDone) { openOriginPicker(); return; }
   if (state.mode === "rank" && state.rankDone) { openOriginPicker(); return; }
+  if (state.mode === "life" && window.Life && Life.isOver()) { Life.finish(); return; }
   if (state.mode !== "ta" && state.mode !== "rank" && state.demoMode && state.day >= RUN_DAYS) {
     finishRun();
     return;
@@ -2965,6 +2976,7 @@ function endDay() {
   if (receipt.length) showReceipt(receipt, nwBefore);
   if (window.sceneAct) window.sceneAct("sleep");
   if (checkRank()) return;
+  if (state.mode === "life" && window.Life && Life.dayStart()) return;
   const ta = checkTimeAttack();
   if (ta === true) return;
   if (!triggerCrisis() && ta !== "mark" && !triggerShock()) triggerPendingEvent();
@@ -3286,7 +3298,8 @@ function makeCard(title, sub, btnText, disabled, onClick) {
 
 function render() {
   const h = getHousing();
-  document.getElementById("hud-day").textContent = state.mode === "ta" ? `⏱ ${fmtClock(state.taMs || 0)} · D${state.day}` : state.mode === "rank" ? `🏆 Day ${Math.min(state.day, RANK_DAYS)} / ${RANK_DAYS}` : state.demoMode ? `Day ${state.day} / ${RUN_DAYS}` : `Day ${state.day}`;
+  if (window.Life) Life.renderUi();
+  document.getElementById("hud-day").textContent = state.mode === "ta" ? `⏱ ${fmtClock(state.taMs || 0)} · D${state.day}` : state.mode === "rank" ? `🏆 Day ${Math.min(state.day, RANK_DAYS)} / ${RANK_DAYS}` : state.mode === "life" && window.Life ? Life.hud() : state.demoMode ? `Day ${state.day} / ${RUN_DAYS}` : `Day ${state.day}`;
   document.getElementById("hud-ap").textContent = `AP ${state.ap}/${apMax()}`;
   document.getElementById("hud-cash").textContent = fmtKRW(state.cash);
   const pv = calcDailyPassiveNet();
