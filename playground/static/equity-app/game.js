@@ -2590,6 +2590,7 @@ const RANK_DAYS = 30;
 function checkRank() {
   if (state.mode !== "rank" || state.rankDone || state.day <= RANK_DAYS) return false;
   state.rankDone = true;
+  reportPlay();
   const nw = calcNetWorth();
   const score = Math.max(0, Math.floor(nw / 10000));
   const meta = loadMeta();
@@ -2625,6 +2626,7 @@ function checkTimeAttack() {
   if (nw >= TA_GOAL || state.day > TA_MAX_DAYS) {
     const win = nw >= TA_GOAL;
     state.taDone = true;
+    reportPlay();
     const meta = loadMeta();
     meta.ta = meta.ta || null;
     const better = win && (!meta.ta || state.day < meta.ta.day || (state.day === meta.ta.day && state.taMs < meta.ta.ms));
@@ -2655,8 +2657,11 @@ function checkTimeAttack() {
 }
 
 // ── 한 판 끝: 등급, 시작 특성 해금, 인생 요약 카드 ──
+// 5락실 안에서 열렸으면 판이 끝날 때 판 수를 알린다(/games/bottom60)
+function reportPlay() { try { const P = window.parent; if (P !== window && P.Bonus && typeof P.Bonus.played === "function") P.Bonus.played("bottom60"); } catch (_) {} }
 const ORIGIN_RANK = ["F", "D", "C", "B", "A", "S"];
 function finishRun() {
+  reportPlay();
   const nw = calcNetWorth();
   const g = gradeOf(nw);
   const meta = loadMeta();

@@ -75,8 +75,8 @@ class PlaygroundTest(unittest.TestCase):
     def test_every_page_sends_visit_beacon(self):
         # 2026-11-16: /en/sky(레딧 유입)가 page()를 안 거쳐 방문자 신호가 빠져 있었다 → 모든 공개 HTML에 있어야 한다
         d = self._build()
-        # duel-app/ = 네온 듀얼 본체, /games/duel 안 창으로만 열림(noindex). 방문 신호는 바깥 게임 페이지가 보낸다(12/5).
-        miss = [str(f.relative_to(d)) for f in d.rglob("*.html") if "nr_vday" not in f.read_text(encoding="utf-8") and not str(f.relative_to(d)).startswith("duel-app/")]
+        # equity-app/ = 바닥부터 60일 본체(12/11, /games/bottom60 안 창). duel-app/ = 네온 듀얼 본체, /games/duel 안 창으로만 열림(noindex). 방문 신호는 바깥 게임 페이지가 보낸다(12/5).
+        miss = [str(f.relative_to(d)) for f in d.rglob("*.html") if "nr_vday" not in f.read_text(encoding="utf-8") and not str(f.relative_to(d)).startswith(("duel-app/", "equity-app/"))]
         self.assertEqual(miss, [])
         self.assertIn('var VH="5raksil.com"', (d / "en" / "sky.html").read_text(encoding="utf-8"))
 

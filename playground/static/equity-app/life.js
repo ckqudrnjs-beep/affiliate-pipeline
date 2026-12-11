@@ -281,6 +281,7 @@
     const s = S();
     if (s.lifeDone) { openModal("1장 끝", "새 인생을 시작하거나 2장을 기다려 주세요.", [{ label: "새 인생", onClick: () => openOriginPicker() }]); return; }
     s.lifeDone = true;
+    if (typeof reportPlay === "function") reportPlay();
     settleQuests(); settleGoals();
     const end = pickEnding();
     const meta = loadMeta();
