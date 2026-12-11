@@ -154,11 +154,12 @@ const RoundHead: React.FC<{seg: Seg}> = ({seg}) => {
   );
 };
 
-const Captions: React.FC<{lines: Line[]; wide: boolean; talk: boolean}> = ({lines, wide, talk}) => {
+const Captions: React.FC<{lines: Line[]; wide: boolean; talk: boolean; segStart: number}> = ({lines, wide, talk, segStart}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   const t = f / fps;
-  const cur = lines.find((l) => t >= l.t - 2 / fps && t < l.end + 0.15);
+  // 앞 장면에서 시작한 줄은 새 장면으로 넘어오면 자막을 끈다(장면과 자막이 어긋나지 않게)
+  const cur = lines.find((l) => t >= l.t - 2 / fps && t < l.end + 0.15 && l.t >= segStart - 0.1);
   if (!cur) return null;
   const pos = talk ? {left: 160, right: 160, top: 400} : wide ? {left: 60, width: 1280, top: 900} : {left: 800, width: 1040, top: 330};
   return (
@@ -240,7 +241,7 @@ export const PlayLong: React.FC<PlayProps> = (p) => {
         </Sequence>
       ))}
       <Player p={p} seg={seg} />
-      <Captions lines={p.lines} wide={!!seg?.wide} talk={!seg || (seg.kind !== 'round' && seg.kind !== 'tease')} />
+      <Captions lines={p.lines} wide={!!seg?.wide} talk={!seg || (seg.kind !== 'round' && seg.kind !== 'tease')} segStart={(seg?.from ?? 0) / 30} />
     </AbsoluteFill>
   );
 };
