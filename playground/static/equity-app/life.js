@@ -155,13 +155,13 @@
   function openTown() {
     if (S().mode !== "life") return;
     if (window.Town && typeof Town.open === "function") {
-      const hr = 9 + Math.round((12 - S().ap) * 1.1);
+      const placeList = () => PLACES.map(([id, ko]) => ({ id, label: data().events.some((e) => e.place === id && eventEligible(e)) ? `${ko.replace(/^\S+ /, "")} ❗ 무슨 일이 있을 것 같다` : ko.replace(/^\S+ /, "") }));
       Town.open({
         housingId: S().housingId,
-        timeOfDay: hr >= 18 ? "evening" : hr >= 13 ? "afternoon" : "morning",
+        timeOfDay: Math.max(0, Math.min(1, (apMax() - S().ap) / Math.max(1, apMax()))),
         outfitTier: Math.max(0, HOUSINGS.findIndex((h) => h.id === S().housingId)),
-        places: PLACES.map(([id, ko]) => ({ id, ko, hot: data().events.some((e) => e.place === id && eventEligible(e)) })),
-        onEnter: (id) => { Town.close(); enterPlace(id); },
+        places: placeList(),
+        onEnter: (id) => { enterPlace(id); if (Town.set) Town.set({ places: placeList(), timeOfDay: Math.max(0, Math.min(1, (apMax() - S().ap) / Math.max(1, apMax()))) }); },
         onClose: () => render()
       });
       return;
@@ -295,7 +295,7 @@
       st.textContent = ".life-bar{display:flex;gap:6px;margin-bottom:6px}.life-bar button{flex:1;padding:8px 6px;font-size:14px}.life-bar.hidden{display:none}";
       document.head.appendChild(st);
       document.addEventListener("keydown", (e) => {
-        if (S().mode !== "life" || e.target.tagName === "INPUT") return;
+        if (S().mode !== "life" || e.target.tagName === "INPUT" || (window.Town && Town.isOpen && Town.isOpen())) return;
         if (!document.getElementById("modal-backdrop").classList.contains("hidden")) return;
         if (e.key === "m" || e.key === "M") openTown();
         if (e.key === "q" || e.key === "Q") openQuestLog();

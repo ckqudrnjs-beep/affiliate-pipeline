@@ -50,7 +50,7 @@ CH1.events.push(
     descKo: "엄마는 옆 침대 할머니와 벌써 친해졌다. 나를 보자마자 \"돈 걱정은 하지 마라\"부터 꺼낸다.",
     choices: [
       { labelKo: "오늘 간병은 내가 한다 (AP 4)", ap: 4, stam: -20, men: 10, setFlags: ["c1_mom_cared"], msgKo: "보호자 침대는 좁았다. 엄마 숨소리를 들으며 겨우 잠들었다." },
-      { labelKo: "하루 간병인을 부른다 (₩120,000)", ap: 1, reqCash: 120000, cash: -120000, men: 2, msgKo: "엄마는 \"아까운 돈을\" 하면서도 내 손에 귤을 쥐여 줬다." },
+      { labelKo: "하루 간병인을 부른다 (₩120,000)", ap: 1, reqCash: 120000, cash: -120000, men: 2, fx: (s) => { if (rand() < 0.5) { s.mental = Math.min(100, s.mental + 6); return "간병인 아주머니가 하루 만에 엄마를 복도 끝까지 걷게 했다. 엄마는 \"아까운 돈을\" 하면서도 웃었다."; } return "엄마는 \"아까운 돈을\" 하면서도 내 손에 귤을 쥐여 줬다. 그날 밤 잠은 푹 잤다."; } },
       { labelKo: "반찬값 봉투를 몰래 넣어 둔다 (₩100,000)", ap: 1, reqCash: 100000, cash: -100000, men: 5, fx: (s) => { if (rand() < 0.4) { s.cash += 100000; return "집에 와서 가방을 여니 그 봉투가 그대로 들어 있었다. 엄마 솜씨다."; } return "엄마는 끝내 모른 척했다. 그게 엄마 방식이다."; } }
     ]
   },
@@ -131,7 +131,7 @@ CH1.events.push(
     titleKo: "공연표 두 장",
     descKo: "서윤이 공연표 두 장을 내민다. 한 장에 ₩45,000. \"제가 보고 싶어서 산 거니까 신경 쓰지 마요.\"",
     choices: [
-      { labelKo: "고맙게 받고 다음에 갚는다", ap: 2, men: 6, setFlags: ["c1_sy_owe"], msgKo: "공연은 좋았다. 마음 한쪽에 빚 하나를 적어 두었다." },
+      { labelKo: "고맙게 받고 다음에 갚는다", ap: 2, men: 6, setFlags: ["c1_sy_owe"], fx: (s) => { if (rand() < 0.35) { s.cash = Math.max(0, s.cash - 30000); return "공연은 좋았다. 끝나고 저녁은 내가 샀다. 표값 생각에 메뉴판 오른쪽만 봤다. -₩30,000"; } return "공연은 좋았다. 마음 한쪽에 빚 하나를 적어 두었다."; } },
       { labelKo: "몰래 표값 반을 보낸다 (₩45,000)", ap: 2, reqCash: 45000, cash: -45000, integ: 1, fx: (s) => rand() < 0.5 ? "서윤이 \"이러면 서운한데요\" 하면서도 웃었다." : (s.mental = Math.max(0, s.mental - 6), "서윤: \"선물도 못 하게 해요?\" 공연 내내 조금 멀게 앉았다.") },
       { labelKo: "그날은 일이 있다고 다른 날로 미룬다", ap: 0, men: -8, cash: 40000, msgKo: "그 시간에 일당을 벌었다. 서윤은 친구랑 갔다고 했다." }
     ]
@@ -205,7 +205,7 @@ CH1.events.push(
       ? "형이 짧게 문자했다. \"병원비, 나도 낼 건 낸다. 얼마 남았냐.\""
       : "형이 전화했다. \"병원비 반은 몰라도 ₩1,000,000은 내가 낼게. 가게가 요즘 좀 그래서.\"",
     choices: [
-      { labelKo: "고맙게 받는다", ap: 0, fx: (s) => { if (C1A3_has(s, "c1_bro_refused") && !C1A3_has(s, "c1_bro_ok") && rand() < 0.5) { s.mental = Math.max(0, s.mental - 10); C1A3_set(s, "c1_bro_half"); return "돈은 왔다. \"너는 보증도 안 서 줬으면서\"라는 말도 같이 왔다."; } C1A3_set(s, "c1_bro_half"); s.mental = Math.min(100, s.mental + 5); return "형이 ₩1,000,000을 병원에 바로 넣었다."; } },
+      { labelKo: "고맙게 받는다", ap: 0, fx: (s) => { if (C1A3_has(s, "c1_bro_refused") && !C1A3_has(s, "c1_bro_ok") && rand() < 0.5) { s.mental = Math.max(0, s.mental - 10); C1A3_set(s, "c1_bro_half"); return "돈은 왔다. \"너는 보증도 안 서 줬으면서\"라는 말도 같이 왔다."; } C1A3_set(s, "c1_bro_half"); if (rand() < 0.35) { C1A3_set(s, "c1_bro_struggling"); s.mental = Math.max(0, s.mental - 6); return "형이 ₩1,000,000을 병원에 넣었다. 사흘 뒤 엄마한테 들었다. 형 가게 월세가 두 달째 밀렸단다."; } s.mental = Math.min(100, s.mental + 5); return "형이 ₩1,000,000을 병원에 바로 넣었다."; } },
       { labelKo: "엄마 병원비는 내가 맡겠다고 한다", ap: 0, men: 4, integ: 1, setFlags: ["c1_bro_none"], msgKo: "형: \"고집은 아빠 닮아서.\" 대신 가게 반찬을 한 보따리 보내 왔다." },
       { labelKo: "형 가게 사정부터 묻는다 (AP 1)", ap: 1, fx: (s) => { if (rand() < 0.5) { C1A3_set(s, "c1_bro_half"); C1A3_set(s, "c1_bro_ok"); return "한참 가게 얘기를 들었다. 형이 \"그래도 낼 건 낸다\"며 ₩1,000,000을 보냈다."; } C1A3_set(s, "c1_bro_struggling"); return "형 가게 사정이 생각보다 나빴다. 병원비 얘기는 꺼내지도 못했다."; } }
     ]
@@ -236,7 +236,7 @@ CH1.events.push(
     descKo: "오 팀장이 새 거래처 일을 꺼낸다. \"지훈 씨랑 둘 중 하나가 맡아 줬으면 하는데.\" 지훈이 먼저 나를 본다.",
     choices: [
       { labelKo: "내가 하겠다고 손을 든다 (AP 2)", ap: 2, stam: -10, rep: 3, setFlags: ["c1_jh_rival_on"], msgKo: "지훈이 \"그럼 저도 옆에서 보죠\" 했다. 웃는데 눈은 안 웃었다." },
-      { labelKo: "지훈에게 양보하고 내 일에 집중한다", ap: 0, men: 5, setFlags: ["c1_jh_yielded"], msgKo: "퇴근이 조금 빨라졌다. 대신 회의에서 내 이름이 덜 나온다." },
+      { labelKo: "지훈에게 양보하고 내 일에 집중한다", ap: 0, men: 5, setFlags: ["c1_jh_yielded"], fx: (s) => { if (rand() < 0.4) { addRep(-3); return "퇴근은 빨라졌다. 다음 달 업무 분장표에서 내 이름이 한 칸 아래로 내려갔다."; } return "퇴근이 조금 빨라졌다. 대신 회의에서 내 이름이 덜 나온다."; } },
       { labelKo: "둘이 같이 하자고 제안한다", ap: 1, fx: (s) => { if (rand() < 0.5) { C1A3_set(s, "c1_jh_team"); return "지훈: \"…나쁘지 않네요.\" 팀장이 고개를 끄덕였다."; } C1A3_set(s, "c1_jh_rival_on"); return "지훈이 코웃음을 쳤다. \"혼자 하기 무서워요?\" 결국 경쟁이 됐다."; } }
     ]
   },
@@ -287,7 +287,7 @@ CH1.events.push(
     descKo: "오랜만에 본 얼굴들. 누가 묻는다. \"너 요즘 뭐 해? 어디 다녀?\"",
     choices: [
       { labelKo: "있는 그대로 말한다", ap: 0, integ: 1, fx: (s) => { if (rand() < 0.5) { C1A3_set(s, "c1_wed_lead"); return "한 친구가 명함을 줬다. \"우리 회사 사람 뽑아. 연락해.\""; } s.mental = Math.max(0, s.mental - 6); return "잠깐 정적. \"아… 힘내라.\" 뷔페 접시가 무거웠다."; } },
-      { labelKo: "적당히 둘러댄다", ap: 0, integ: -1, men: 3, msgKo: "다들 고개를 끄덕였다. 집에 오는 길에 그 거짓말이 자꾸 생각났다." },
+      { labelKo: "적당히 둘러댄다", ap: 0, integ: -1, men: 3, fx: (s) => { if (rand() < 0.3) { s.mental = Math.max(0, s.mental - 8); return "\"어? 거기 내 사촌 다니는데.\" 진땀이 났다. 뷔페는 거의 못 먹었다."; } return "다들 고개를 끄덕였다. 집에 오는 길에 그 거짓말이 자꾸 생각났다."; } },
       { labelKo: "축하만 하고 밥 먹고 일찍 나온다", ap: 0, stam: 5, men: -2, msgKo: "갈비탕이 맛있었다. 태호가 멀리서 엄지를 들어 줬다." }
     ]
   },
@@ -331,7 +331,7 @@ CH1.events.push(
     descKo: "검진복으로 갈아입고 번호표를 뽑았다. 접수 직원이 묻는다. \"추가 검사도 하실래요? 위내시경은 수면이면 ₩150,000이에요.\"",
     choices: [
       { labelKo: "기본 검사만 받는다 (AP 3, 일당 -₩40,000)", ap: 3, cash: -40000, setFlags: ["c1_checkup_done"], fx: (s) => { if (rand() < 0.35) { C1A3_set(s, "c1_health_warn"); return "결과지에 '위염 의심, 재검 권고'. 커피를 너무 마셨나."; } s.mental = Math.min(100, s.mental + 5); return "결과 이상 없음. 괜히 뿌듯하다."; } },
-      { labelKo: "수면 내시경까지 받는다 (₩150,000)", ap: 3, reqCash: 150000, cash: -150000, stam: -5, setFlags: ["c1_checkup_done"], fx: (s) => { if (rand() < 0.3) { s.stamina = Math.min(s.maxStamina || 100, s.stamina + 10); C1A3_set(s, "c1_health_early"); return "작은 용종을 그 자리에서 뗐다. \"일찍 와서 다행이에요.\""; } return "깨끗하대요. 돈이 아깝다가도 안심이 된다."; } }
+      { labelKo: "수면 내시경까지 받는다 (₩150,000)", ap: 3, reqCash: 150000, cash: -150000, stam: -5, setFlags: ["c1_checkup_done"], fx: (s) => { if (rand() < 0.3) { s.stamina = Math.min(s.maxStamina || 100, s.stamina + 10); C1A3_set(s, "c1_health_early"); return "작은 용종을 그 자리에서 뗐다. \"일찍 와서 다행이에요.\""; } return "깨끗하단다. 돈이 아깝다가도 안심이 된다."; } }
     ]
   },
   {
@@ -385,7 +385,7 @@ CH1.events.push(
     descKo: "김 사장이 장갑을 던져 준다. \"엄마 수술했다며. 주말 이틀, 철거 현장 정리 나갈래? 일당 세다.\"",
     choices: [
       { labelKo: "이틀 다 나간다 (AP 5, +₩260,000)", ap: 5, cash: 260000, stam: -25, hyg: -10, trust: { npc_scrap_boss: 5 }, fx: (s) => { if (rand() < 0.25) { s.stamina = Math.max(0, s.stamina - 10); return "₩260,000. 둘째 날 허리를 삐끗했다. 파스 냄새가 방에 뱄다."; } return "₩260,000. 김 사장이 \"엄마 드려라\"며 만 원을 더 얹었다."; } },
-      { labelKo: "하루만 나간다 (AP 3, +₩130,000)", ap: 3, cash: 130000, stam: -12, hyg: -5, msgKo: "₩130,000. 남은 하루는 엄마 병원에 다녀왔다." },
+      { labelKo: "하루만 나간다 (AP 3, 최대 +₩130,000)", ap: 3, stam: -12, hyg: -5, fx: (s) => { if (rand() < 0.3) { s.cash += 90000; return "현장이 일찍 끝났다. 반장이 시간 계산해서 ₩90,000만 줬다. 남은 하루는 엄마 병원에 다녀왔다."; } s.cash += 130000; return "₩130,000. 남은 하루는 엄마 병원에 다녀왔다."; } },
       { labelKo: "몸이 버거워 사양한다", ap: 0, stam: 5, trust: { npc_scrap_boss: -3 }, msgKo: "김 사장: \"그래, 몸 아끼는 것도 일이다.\" 그래도 서운한 눈치." }
     ]
   },
@@ -406,7 +406,7 @@ CH1.events.push(
     descKo: "고용센터 게시판. '물류센터 야간 분류, 2주, 일당 ₩110,000.' 낮일과 같이 하면 잠은 네 시간이다.",
     choices: [
       { labelKo: "2주 신청한다 (AP 6, +₩1,100,000)", ap: 6, cash: 1100000, stam: -35, men: -10, setFlags: ["c1_night_shift"], fx: (s) => { if (C1A3_has(s, "c1_sy_dating") && rand() < 0.5) { C1A3_set(s, "c1_sy_missed"); return "₩1,100,000. 2주 동안 서윤 얼굴을 두 번 봤다."; } return "₩1,100,000. 2주가 하루처럼 지나갔다. 어떻게 지나갔는지 기억이 없다."; } },
-      { labelKo: "1주만 한다 (AP 3, +₩550,000)", ap: 3, cash: 550000, stam: -18, men: -4, msgKo: "₩550,000. 마지막 날 반장님이 \"다음에 또 와\" 했다." },
+      { labelKo: "1주만 한다 (AP 3, +₩550,000)", ap: 3, cash: 550000, stam: -18, men: -4, fx: (s) => { if (rand() < 0.25) { s.stamina = Math.max(0, s.stamina - 10); return "₩550,000. 마지막 날 새벽 바람에 몸살이 왔다. 이틀을 앓았다."; } return "₩550,000. 마지막 날 반장님이 \"다음에 또 와\" 했다."; } },
       { labelKo: "몸이 먼저라며 내려놓는다", ap: 0, stam: 5, men: -3, msgKo: "게시판 앞에서 계산기만 두드리다 나왔다." }
     ]
   }

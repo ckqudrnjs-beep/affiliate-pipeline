@@ -120,7 +120,7 @@
             flag(s, "c1_a4_reg_ok");
             return has(s, "c1_a4_lease_class") ? "소유자 이름, 근저당, 압류. 공책이랑 대조해 봐도 깨끗하다. 한 시간이 갔다." : "깨끗해 보인다. 다만 반은 무슨 뜻인지 모르고 넘겼다.";
           } },
-        { labelKo: "중개사가 보내 준 사진으로 갈음한다", judg: -1, setFlags: ["c1_a4_reg_skip"],
+        { labelKo: "중개사가 보내 준 사진으로 대신한다", judg: -1, setFlags: ["c1_a4_reg_skip"],
           msgKo: "'깨끗해요' 한 마디가 붙은 사진. 시간은 아꼈다." },
         { labelKo: "아는 사람한테 찍어 보내 묻는다 (AP 1, ₩1,000)", ap: 1, cash: -1000,
           fx: (s) => {
@@ -238,7 +238,7 @@
           msgKo: "트럭은 제시간에 돌려줬다. 동사무소 불은 꺼져 있었다." },
         { labelKo: "트럭 반납을 친구에게 부탁한다 (AP 1)", ap: 1,
           req: (s) => (dongsuFriend(s) || syDating(s)),
-          fx: (s) => { flag(s, "c1_a4_fixed_date"); if (rand() < 0.3) { s.cash = Math.max(0, s.cash - 80000); return "신고는 했다. 그런데 트럭 옆이 긁혔다. 수리비 ₩80,000. 미안하다는 문자가 세 통 왔다."; } return "신고도 반납도 끝. 저녁은 네가 사기로 했다."; } }
+          fx: (s) => { flag(s, "c1_a4_fixed_date"); if (rand() < 0.3) { s.cash = Math.max(0, s.cash - 80000); return "신고는 했다. 그런데 트럭 옆이 긁혔다. 수리비 ₩80,000. 미안하다는 문자가 세 통 왔다."; } return "신고도 반납도 끝. 저녁은 내가 사기로 했다."; } }
       ]
     },
     {
@@ -267,7 +267,7 @@
       descKo: (s) => (s.housingId === "goshiwon" ? "박씨가 쪽지를 내민다. '다음 달부터 방값 2만 원 오른다. 나도 위에서 받은 거야.'" : "지금 사는 데서 다음 달부터 돈을 더 내란다.") + " 앱 알림을 다시 켤까 말까.",
       choices: [
         { labelKo: "올린 값 내고 버틴다 (₩80,000)", reqCash: 80000, cash: -80000, men: -4,
-          msgKo: "익숙한 천장이 낫다. 통장은 그만큼 얇아졌다." },
+          fx: (s) => rand() < 0.3 ? (men(s, -4), "익숙한 천장이 낫다. 그런데 다음 달 공지가 또 붙었다. '관리비 별도.'") : "익숙한 천장이 낫다. 통장은 그만큼 얇아졌다." },
         { labelKo: "다시 집을 보러 다닌다 (AP 2)", ap: 2, stam: -6, setFlags: ["c1_a4_path_wolse", "c1_a4_keep_looking"],
           msgKo: "알림을 다시 켰다. 쉬는 날이 집 보는 날이 됐다." },
         { labelKo: "형에게 당분간 지내도 되냐고 묻는다", men: -6, setFlags: ["c1_a4_bro_room_ask"],
@@ -287,7 +287,7 @@
         { labelKo: "버틴다. 명단에 안 오르길 바라며", men: -6, setFlags: ["c1_a4_hold_on", "c1_a4_crisis"],
           msgKo: "자리로 돌아와 모니터를 켰다. 옆자리 사람도 같은 얼굴이다." },
         { labelKo: "팀장이 옮기는 곳에 따라간다 (AP 2)", ap: 2, req: (s) => has(s, "c1_oh_mentor"), setFlags: ["c1_a4_follow_oh", "c1_a4_crisis"],
-          fx: (s) => { if (rand() < 0.6) return "작은 회사다. 월급은 조금 깎였지만 자리는 생겼다."; flag(s, "c1_a4_jobless"); return "옮기려던 회사가 투자를 못 받았다. 팀장도 너도 갈 데가 없어졌다."; } }
+          fx: (s) => { if (rand() < 0.6) return "작은 회사다. 월급은 조금 깎였지만 자리는 생겼다."; flag(s, "c1_a4_jobless"); return "옮기려던 회사가 투자를 못 받았다. 팀장도 나도 갈 데가 없어졌다."; } }
       ]
     },
     {
@@ -327,7 +327,8 @@
         { labelKo: "카드론으로 한 달만 더 버틴다 (빚 +₩1,300,000)", cash: 1000000, debt: 1300000, cred: -30,
           fx: (s) => rand() < 0.45 ? (s.cash += 500000, "날이 추워지자 손님이 돌아왔다. 한숨 돌렸다.") : (men(s, -10), flag(s, "c1_a4_stall_close"), "한 달을 더 버텼다. 빚만 남았다.") },
         { labelKo: "동수에게 같이 하자고 한다 (AP 2)", ap: 2, req: (s) => dongsuFriend(s),
-          setFlags: ["c1_a4_dongsu_partner"], msgKo: "'네 재료, 내 자리.' 동수가 바로 '콜' 했다. 대신 벌이는 반으로 나눈다." }
+          setFlags: ["c1_a4_dongsu_partner"],
+          fx: (s) => { if (rand() < 0.4) { s.cash = Math.max(0, s.cash - 100000); return "'네 재료, 내 자리.' 동수가 바로 '콜' 했다. 남은 재료값 반 ₩100,000은 내가 떠안기로 했다."; } return "'네 재료, 내 자리.' 동수가 바로 '콜' 했다. 대신 벌이는 반으로 나눈다."; } }
       ]
     },
     {
@@ -337,7 +338,7 @@
       descKo: "현장 반장이 3주째 '다음 주'라고 한다. 밀린 일당이 ₩720,000. 오늘 아침엔 반장 전화가 꺼져 있다.",
       choices: [
         { labelKo: "노동청에 진정서를 낸다 (AP 3)", ap: 3, setFlags: ["c1_a4_crisis", "c1_a4_wage_claim"],
-          fx: (s) => rand() < 0.55 ? (s.cash += 720000, "한 달 걸렸다. 돈은 다 들어왔다. 반장은 너를 다시 안 부른다.") : (men(s, -8), "조사는 시작됐는데 업체가 문을 닫았다. 기다리라는 문자만 온다.") },
+          fx: (s) => rand() < 0.55 ? (s.cash += 720000, "한 달 걸렸다. 돈은 다 들어왔다. 반장은 나를 다시 안 부른다.") : (men(s, -8), "조사는 시작됐는데 업체가 문을 닫았다. 기다리라는 문자만 온다.") },
         { labelKo: "다른 일꾼들과 현장에 찾아간다 (AP 2)", ap: 2, stam: -10, setFlags: ["c1_a4_crisis"],
           fx: (s) => rand() < 0.4 ? (s.cash += 400000, "반만 받아 냈다. 나머지는 '진짜 다음 주'래.") : (addRep(-3), "소리가 커졌다. 동네에 말이 돌았다.") },
         { labelKo: "잊고 다른 현장을 뛴다", cash: 150000, stam: -15, men: -10, setFlags: ["c1_a4_crisis"],
@@ -353,7 +354,7 @@
         { labelKo: "실업급여부터 신청한다 (AP 2)", ap: 2,
           fx: (s) => { if (has(s, "c1_a4_stall_close") && !has(s, "c1_a4_jobless")) { men(s, -6); return "자영업은 따로 가입했어야 된단다. 서류만 들고 나왔다."; } s.cash += 600000; flag(s, "c1_a4_benefit"); return "첫 달 ₩600,000. 대신 구직 활동을 꼬박꼬박 증명해야 한다."; } },
         { labelKo: "6주짜리 직업훈련을 신청한다 (AP 3)", ap: 3, it: 4, setFlags: ["c1_a4_training"],
-          msgKo: "훈련은 2장 시작쯤 끝난다. 그동안 버는 돈은 거의 없다." },
+          fx: (s) => { if (rand() < 0.35) { s.cash = Math.max(0, s.cash - 100000); return "훈련비 자부담 ₩100,000이 있단다. 훈련은 2장 시작쯤 끝난다. 그동안 버는 돈은 거의 없다."; } return "훈련비는 전액 지원. 2장 시작쯤 끝난다. 그동안 버는 돈은 거의 없다."; } },
         { labelKo: "오후 채용 상담에 바로 들어간다 (AP 2)", ap: 2, men: -4,
           fx: (s) => rand() < 0.45 ? (flag(s, "c1_a4_new_job"), s.cash += 300000, "물류센터 야간직. 몸은 고되지만 다음 주부터 나간다.") : "'연락드릴게요.' 연락은 안 왔다." }
       ]
@@ -420,12 +421,12 @@
       id: "ch1a4_bro_notice", act: 4, minDay: 94, card: "crisis_lawsuit",
       when: (s) => broGuar(s),
       titleKo: "보증인 귀하",
-      descKo: "형 가게가 문을 닫았다. 보증인인 너에게 독촉장이 왔다. 남은 돈 ₩6,000,000. 형은 전화를 안 받는다.",
+      descKo: "형 가게가 문을 닫았다. 보증인인 나한테 독촉장이 왔다. 남은 돈 ₩6,000,000. 형은 전화를 안 받는다.",
       choices: [
         { labelKo: "나눠 갚겠다고 합의한다 (빚 +₩6,000,000)", debt: 6000000, cred: -20, men: -10, setFlags: ["c1_a4_bro_split"],
           msgKo: "한 달 ₩250,000씩 2년. 서명하고 나니 손이 떨린다.", chron: "형 가게 빚을 떠안았다" },
         { labelKo: "형을 찾아가 같이 법률 상담을 받는다 (AP 3)", ap: 3, stam: -8, setFlags: ["c1_a4_bro_together"],
-          fx: (s) => { if (rand() < 0.5) { s.debt += 3000000; return "형이 반을 맡기로 했다. 남은 ₩3,000,000은 네 몫. 형이 처음으로 미안하다고 했다."; } s.debt += 6000000; men(s, -8); return "형은 울기만 했다. 결국 서류엔 네 이름만 남았다."; } },
+          fx: (s) => { if (rand() < 0.5) { s.debt += 3000000; return "형이 반을 맡기로 했다. 남은 ₩3,000,000은 내 몫. 형이 처음으로 미안하다고 했다."; } s.debt += 6000000; men(s, -8); return "형은 울기만 했다. 결국 서류엔 내 이름만 남았다."; } },
         { labelKo: "형한테 해결하라고 넘기고 연락을 끊는다", men: -14, setFlags: ["c1_a4_bro_cut"],
           fx: (s) => { s.credit = Math.max(0, s.credit - 60); return "독촉장은 계속 온다. 신용점수가 뚝 떨어졌다. 형 프로필 사진이 사라졌다."; } }
       ]
@@ -496,7 +497,8 @@
       choices: [
         { labelKo: "전화를 건다 (AP 1)", ap: 1,
           fx: (s) => rand() < 0.5 ? (flag(s, "c1_a4_dongsu_reconcile"), men(s, 10), "신호가 몇 번 가고 동수가 받았다. 별 얘기 없이 웃기만 했다.") : (men(s, -5), "없는 번호라고 나온다. 공중전화였나 보다.") },
-        { labelKo: "'너도'라고만 답한다", men: 2, msgKo: "답장은 오지 않았다. 그래도 보내길 잘했다." },
+        { labelKo: "'너도'라고만 답한다", men: 2,
+          fx: (s) => rand() < 0.3 ? (flag(s, "c1_a4_dongsu_reconcile"), men(s, 4), "한참 뒤 답이 왔다. '버스 종점 앞에서 붕어빵 한다. 지나가면 들러.'") : (men(s, -3), "답장은 오지 않았다. 보낸 게 잘한 건지 모르겠다.") },
         { labelKo: "답하지 않는다", men: -6, setFlags: ["c1_a4_dongsu_gone"],
           msgKo: "문자를 지우지도 못하고 화면을 껐다." }
       ]
@@ -528,7 +530,7 @@
         { labelKo: "그래서 어쩌라는 거냐고 한다", men: -4, setFlags: ["c1_a4_jihun_cold"],
           msgKo: "지훈이 피식 웃었다. 둘 다 그 말을 기다린 것 같았다." },
         { labelKo: "들어만 준다 (AP 1)", ap: 1, judg: 2,
-          msgKo: "지훈이 혼자 한참 얘기했다. 내일 회의에서 둘 다 모른 척할 것이다." }
+          fx: (s) => rand() < 0.3 ? (flag(s, "c1_a4_jihun_truce"), "지훈이 혼자 한참 얘기했다. 헤어질 때 '들어 줘서 고맙다' 했다.") : "지훈이 혼자 한참 얘기했다. 내일 회의에서 둘 다 모른 척할 것이다." }
       ]
     },
 
@@ -549,12 +551,12 @@
       id: "ch1a4_mom_hospital", act: 4, minDay: 105, place: "hospital", card: "health",
       when: (s) => (momPaid(s) || momFail(s) || has(s, "c1_a4_mom_worry")),
       titleKo: "정기 검진",
-      descKo: (s) => "엄마 정기 검진 날. 대기실 의자에서 엄마가 네 손을 만지작거린다." + (momFail(s) ? " 미뤘던 수술 얘기가 나올 것 같다." : ""),
+      descKo: (s) => "엄마 정기 검진 날. 대기실 의자에서 엄마가 내 손을 만지작거린다." + (momFail(s) ? " 미뤘던 수술 얘기가 나올 것 같다." : ""),
       choices: [
         { labelKo: "진료실까지 같이 들어간다 (AP 3)", ap: 3, setFlags: ["c1_a4_mom_visit"],
-          fx: (s) => { if (momFail(s)) { if (rand() < 0.5) { s.cash = Math.max(0, s.cash - 500000); return "의사가 다음 달 수술을 권한다. 예약금 ₩500,000을 네가 냈다."; } return "의사가 '조금 더 지켜보자' 한다. 엄마가 네 얼굴을 먼저 봤다."; } men(s, 8); return "'아주 좋아요.' 엄마가 의사한테 아들 자랑을 했다."; } },
+          fx: (s) => { if (momFail(s)) { if (rand() < 0.5) { s.cash = Math.max(0, s.cash - 500000); return "의사가 다음 달 수술을 권한다. 예약금 ₩500,000은 내가 냈다."; } return "의사가 '조금 더 지켜보자' 한다. 엄마가 내 얼굴을 먼저 봤다."; } men(s, 8); return "'아주 좋아요.' 엄마가 의사한테 아들 자랑을 했다."; } },
         { labelKo: "밖에서 서류랑 수납만 처리한다 (AP 1)", ap: 1, setFlags: ["c1_a4_mom_visit"],
-          msgKo: "엄마는 혼자 들어갔다 나왔다. '괜찮대.' 그 말을 믿기로 했다." },
+          fx: (s) => { if (rand() < 0.4) { men(s, -5); return "엄마는 혼자 들어갔다 나왔다. '괜찮대.' 나중에 처방전을 보니 약이 하나 늘어 있었다."; } return "엄마는 혼자 들어갔다 나왔다. '괜찮대.' 그 말을 믿기로 했다."; } },
         { labelKo: "일 때문에 못 간다고 한다", men: -10, cash: 80000,
           msgKo: "하루 일당 ₩80,000을 벌었다. 엄마 문자: '잘 다녀왔어. 밥 먹어.'" }
       ]
@@ -607,7 +609,7 @@
         { labelKo: "검사를 다 받는다 (₩120,000, AP 2)", ap: 2, reqCash: 120000, cash: -120000, stam: 20,
           fx: (s) => rand() < 0.7 ? "큰 이상은 없다. 의사가 '이대로면 다음엔 크게 와요' 한다." : (flag(s, "c1_a4_health_warn"), "빈혈 수치가 낮다. 약을 석 달 먹어야 한단다.") },
         { labelKo: "수액만 맞고 일하러 간다 (₩40,000)", reqCash: 40000, cash: -40000, stam: 10, men: -4,
-          msgKo: "팔에 반창고 붙인 채 출근했다. 아무도 몰랐다." },
+          fx: (s) => rand() < 0.3 ? (stam(s, -12), "팔에 반창고 붙인 채 출근했다. 오후에 또 어지러웠다. 수액 값만 날렸다.") : "팔에 반창고 붙인 채 출근했다. 아무도 몰랐다." },
         { labelKo: "그냥 이틀 푹 잔다 (AP 4)", ap: 4, stam: 30, men: 6,
           fx: (s) => rand() < 0.4 ? (s.cash = Math.max(0, s.cash - 100000), "잘 잤다. 그사이 놓친 일당이 ₩100,000쯤.") : "잘 잤다. 세상은 이틀 동안 별일 없었다." }
       ]

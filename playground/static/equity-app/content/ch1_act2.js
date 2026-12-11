@@ -32,8 +32,9 @@ CH1.events.push(
     titleKo: "주소란",
     descKo: "합격하면 등본을 내야 한다. 주소는 아직 옛 동네다. 박씨가 장부를 덮으며 말했다. \"여기로 전입해도 되긴 하는데... 건물주가 싫어해.\"",
     choices: [
-      { labelKo: "그래도 부탁한다 (AP 2, 박씨 신뢰 -5)", ap: 2, cred: 10, trust: { npc_goshiwon_mgr: -5 }, setFlags: ["c1_address_ok"], msgKo: "박씨가 한숨을 쉬며 도장을 찾았다. \"나 곤란해지면, 너도 알지?\"" },
-      { labelKo: "복도 청소를 거들고 부탁한다 (AP 4, 체력 -10)", ap: 4, stam: -10, trust: { npc_goshiwon_mgr: 5 }, setFlags: ["c1_address_ok"], msgKo: "걸레를 빨고 나니 박씨가 먼저 서류를 내밀었다. 허리가 뻐근했다." },
+      { labelKo: "그래도 부탁한다 (AP 2, 박씨 신뢰 -5)", ap: 2, cred: 10, trust: { npc_goshiwon_mgr: -5 }, setFlags: ["c1_address_ok"],
+        fx: (s) => { if (rand() < 0.3) { s.trust.npc_goshiwon_mgr = Math.max(0, (s.trust.npc_goshiwon_mgr || 0) - 5); return "도장은 받았다. 일주일 뒤 건물주가 알고 박씨를 불렀다. 박씨는 그 뒤로 내 인사를 반만 받는다."; } return "박씨가 한숨을 쉬며 도장을 찾았다. \"나 곤란해지면, 너도 알지?\""; } },
+      { labelKo: "복도 청소를 거들고 부탁한다 (AP 4, 체력 -10)", ap: 4, stam: -10, cred: 10, trust: { npc_goshiwon_mgr: 5 }, setFlags: ["c1_address_ok"], msgKo: "걸레를 빨고 나니 박씨가 먼저 서류를 내밀었다. 허리가 뻐근했다." },
       { labelKo: "옛 주소 그대로 둔다 (정신 -2)", men: -2, setFlags: ["c1_address_old"], msgKo: "우편물은 옛 집으로 간다. 지금 거기 누가 사는지도 모른다." }
     ]
   },
@@ -166,7 +167,8 @@ CH1.events.push(
     titleKo: "드디어 내민 종이",
     descKo: "오 팀장이 계약서를 내밀었다. 월급 칸은 맞다. 그런데 4대보험 칸에 줄이 그어져 있다. \"수습은 3.3% 떼고 프리랜서로 해요. 손에 쥐는 게 더 많아.\"",
     choices: [
-      { labelKo: "그대로 서명한다", setFlags: ["c1_contract_signed", "c1_no_insurance"], msgKo: "이름을 썼다. 당장 손에 쥐는 돈은 조금 많다. 다치면 어떻게 되는지는 묻지 않았다.", chron: "4대보험 없는 계약서에 서명했다" },
+      { labelKo: "그대로 서명한다 (손에 쥐는 돈 +₩30,000)", cash: 30000, setFlags: ["c1_contract_signed", "c1_no_insurance"],
+        fx: (s) => { if (rand() < 0.3) { s.cash = Math.max(0, s.cash - 90000); s.stamina = Math.max(0, s.stamina - 10); return "이름을 썼다. 2주 뒤 창고에서 손목을 삐었다. \"프리랜서는 산재 처리가 좀...\" 병원비 ₩90,000은 내 몫이었다."; } return "이름을 썼다. 당장 손에 쥐는 돈은 조금 많다. 다치면 어떻게 되는지는 묻지 않았다."; }, chron: "4대보험 없는 계약서에 서명했다" },
       { labelKo: "4대보험을 넣어 달라고 한다 (AP 1, 정신 -4)", ap: 1, men: -4,
         fx: (s) => {
           const p = 0.4 + (storyHas("c1_labor_tip") ? 0.3 : 0) - (storyHas("c1_oh_cold") ? 0.15 : 0);
@@ -188,11 +190,11 @@ CH1.events.push(
       : "보름 치 수습 월급 ₩980,000. 3.3% 떼고 ₩947,660. 줄이 짧아서 좋은 건지 모르겠다.",
     choices: [
       { labelKo: "고시원비부터 미리 낸다 (-₩350,000)", trust: { npc_goshiwon_mgr: 5 }, setFlags: ["c1_rent_prepaid"],
-        fx: (s) => { s.cash += (storyHas("c1_insured") ? 890000 : 947660) - 350000; return "박씨: \"웬일이야.\" 다음 달이 조금 덜 무섭다. 이번 주 지갑은 조금 더 무섭다."; } },
+        fx: (s) => { s.cash += (storyHas("c1_insured") ? 890000 : 947660) - 350000; if (rand() < 0.35) { s.cash += 10000; return "박씨: \"웬일이야. 선납이니 만 원 빼 줄게.\" 이번 주 지갑은 조금 무섭다. +₩10,000"; } return "박씨: \"웬일이야.\" 다음 달이 조금 덜 무섭다. 이번 주 지갑은 조금 더 무섭다."; } },
       { labelKo: "엄마에게 ₩200,000 보낸다", men: 8, setFlags: ["c1_mom_sent"],
         fx: (s) => { s.cash += (storyHas("c1_insured") ? 890000 : 947660) - 200000; return "'잘 받았다. 밥은 먹고 다니니.' 답장에 맞춤법이 두 개 틀렸다. 몇 번을 다시 읽었다."; } },
       { labelKo: "한 푼도 안 쓰고 모아 둔다 (정신 -3)", men: -3, setFlags: ["c1_saving_habit"],
-        fx: (s) => { s.cash += storyHas("c1_insured") ? 890000 : 947660; return "숫자를 몇 번이나 다시 봤다. 쓰는 게 무서웠다."; } }
+        fx: (s) => { s.cash += storyHas("c1_insured") ? 890000 : 947660; if (rand() < 0.3) { s.mental = Math.max(0, s.mental - 4); return "숫자를 몇 번이나 다시 봤다. 엄마한테서 '월급 받았니' 문자가 왔다. 답을 못 했다."; } return "숫자를 몇 번이나 다시 봤다. 쓰는 게 무서웠다."; } }
     ]
   },
   {
@@ -305,7 +307,8 @@ CH1.events.push(
     choices: [
       { labelKo: "천막을 산다 (₩45,000)", reqCash: 45000, cash: -45000, setFlags: ["c1_stall_tent"],
         fx: (s) => { if (rand() < 0.5) { s.cash += 80000; return "천막 아래로 사람들이 몰렸다. 비 오는 날 떡볶이. +₩80,000"; } s.cash += 20000; return "비는 10분 만에 그쳤다. 천막만 남았다. +₩20,000"; } },
-      { labelKo: "접고 남은 재료를 고시원에 나눈다 (정신 +6)", men: 6, trust: { npc_goshiwon_mgr: 5 }, setFlags: ["c1_shared_food"], msgKo: "박씨가 \"이게 뭐야\" 하면서 두 그릇을 비웠다. 재료비는 그냥 날아갔다." },
+      { labelKo: "접고 남은 재료를 고시원에 나눈다 (정신 +6, 오늘 매출 없음)", men: 6, trust: { npc_goshiwon_mgr: 5 }, setFlags: ["c1_shared_food"],
+        fx: (s) => { if (rand() < 0.3) { s.trust.npc_goshiwon_mgr = Math.min(100, (s.trust.npc_goshiwon_mgr || 0) + 3); return "박씨가 \"이게 뭐야\" 하면서 두 그릇을 비웠다. 옆방 학생들이 다음 날 리어카까지 찾아왔다."; } return "박씨가 \"이게 뭐야\" 하면서 두 그릇을 비웠다. 재료비는 그냥 날아갔다."; } },
       { labelKo: "비 맞으며 판다 (체력 -15, 위생 -10)", stam: -15, hyg: -10,
         fx: (s) => { const g = 30000 + Math.floor(rand() * 7) * 10000; s.cash += g; if (rand() < 0.25) { s.stamina = Math.max(0, s.stamina - 10); return `+${fmtKRW(g)}. 다음 날 아침, 몸살이 왔다.`; } return `젖은 지폐를 고시원 책상에 펴서 말렸다. +${fmtKRW(g)}`; } }
     ]
@@ -330,7 +333,8 @@ CH1.events.push(
     descKo: "동사무소 민원 창구. \"노점도 자리 계약하고 사업자 내면 카드 단말기 달 수 있어요. 대신 세금 신고는 하셔야 하고요.\"",
     choices: [
       { labelKo: "자리 계약에 사업자 등록까지 (₩150,000, AP 3)", reqCash: 150000, cash: -150000, ap: 3, setFlags: ["c1_contract_signed", "c1_stall_legal", "c1_biz_registered"], msgKo: "종이 두 장. 장사가 '사업'이 됐다. 내년 5월엔 세금이 날 찾아올 거다.", chron: "노점 사업자 등록을 했다" },
-      { labelKo: "현금만 받고 지금처럼 한다 (정신 -2)", men: -2, setFlags: ["c1_cash_only"], msgKo: "단말기가 없으니 손님 셋 중 하나는 돌아선다. 그래도 서류는 없다." },
+      { labelKo: "현금만 받고 지금처럼 한다 (정신 -2)", men: -2, setFlags: ["c1_cash_only"],
+        fx: (s) => { if (rand() < 0.5) { addRep(-2); return "\"카드 안 돼요?\" 손님 셋 중 하나는 돌아섰다. 그래도 서류는 없다."; } return "현금 손님만으로 그럭저럭 돌았다. 서류 걱정도 없다. 아직은."; } },
       { labelKo: "서류만 받아 와 동수와 반씩 낸다 (AP 1)", ap: 1, req: (s) => storyHas("c1_dongsu_back") && !storyHas("c1_stall_solo"),
         fx: (s) => { if (s.cash >= 75000 && rand() < 0.6) { s.cash -= 75000; s.storyFlags.push("c1_contract_signed", "c1_stall_legal"); return "동수가 꼬깃한 만 원짜리를 세서 반을 냈다. 다음 날 둘이 나란히 서명했다."; } return "동수: \"이번 달은 안 돼. 다음 달에 하자.\" 다음 달이 언제 오는지 둘 다 몰랐다."; } }
     ]
@@ -425,7 +429,8 @@ CH1.events.push(
       { labelKo: "카드론 ₩500,000 (연 18%)", cash: 500000, debt: 550000, cred: -10, setFlags: ["c1_cardloan"], msgKo: "돈은 1분 만에 들어왔다. 상환표는 세 장이었다." },
       { labelKo: "서민금융 상담을 예약한다 (AP 2)", ap: 2, econ: 2,
         fx: (s) => { const p = 0.4 + (storyHas("c1_real_loan_info") ? 0.2 : 0) + (storyHas("c1_contract_signed") ? 0.2 : 0); if (rand() < p) { s.cash += 500000; s.debt += 520000; s.storyFlags.push("c1_policy_loan"); return "서류 일곱 장 끝에 ₩500,000. 이자는 낮다. 손목이 아팠다."; } s.mental = Math.max(0, s.mental - 4); return "\"재직 증명서나 계약서가 있어야 해요.\" 다음 달에 다시."; } },
-      { labelKo: "빌리지 않고 버틴다 (정신 -5, 체력 -5)", men: -5, stam: -5, setFlags: ["c1_no_loan"], msgKo: "라면 개수를 셌다. 빚은 늘지 않았다. 배는 계속 고팠다." }
+      { labelKo: "빌리지 않고 버틴다 (정신 -5, 체력 -5)", men: -5, stam: -5, setFlags: ["c1_no_loan"],
+        fx: (s) => { if (rand() < 0.35) { s.stamina = Math.max(0, s.stamina - 8); return "라면 개수를 셌다. 일주일째 라면만 먹었더니 오후마다 손이 떨렸다. 체력 -8"; } return "라면 개수를 셌다. 빚은 늘지 않았다. 배는 계속 고팠다."; } }
     ]
   },
   {
@@ -461,7 +466,8 @@ CH1.events.push(
         fx: (s) => { if (rand() < 0.4) { s.knowledge.economy += 2; return "정리하다 보니 내가 제일 많이 알게 됐다. 지훈이 내 정리본에 질문을 달기 시작했다."; } s.mental = Math.max(0, s.mental - 4); return "지훈은 정리본만 받아 갔다. 질문은 한 번도 없었다."; } },
       { labelKo: "파일만 받고 커피를 산다 (₩20,000)", reqCash: 20000, cash: -20000, econ: 2, setFlags: ["c1_studying"],
         fx: () => rand() < 0.5 ? "\"계산 빠르네.\" 지훈이 처음으로 나를 똑바로 봤다." : "파일 절반이 작년 거였다. 지훈은 \"몰랐어\"라고 했다." },
-      { labelKo: "거절하고 혼자 한다 (정신 +3)", men: 3, setFlags: ["c1_jihoon_cold"], msgKo: "\"그래, 시험장에서 보자.\" 지훈 말투가 살짝 차가워졌다." }
+      { labelKo: "거절하고 혼자 한다 (정신 +3)", men: 3, setFlags: ["c1_jihoon_cold"],
+        fx: (s) => { if (rand() < 0.5) { s.knowledge.economy += 1; return "\"그래, 시험장에서 보자.\" 혼자 하니 오히려 집중이 잘 됐다. 경제 +1"; } s.mental = Math.max(0, s.mental - 4); return "\"그래, 시험장에서 보자.\" 모르는 문제를 물어볼 데가 없었다. 정신 -4"; } }
     ]
   },
   {
@@ -525,7 +531,8 @@ CH1.events.push(
       { labelKo: "계약서 쓰고 주말에 일한다 (AP 3, 체력 -8, +₩120,000)", ap: 3, stam: -8, cash: 120000, trust: { npc_scrap_boss: 8 }, setFlags: ["c1_scrap_job", "c1_contract_signed"],
         fx: () => rand() < 0.5 ? "볼펜 글씨 근로계약서. 김 사장이 \"내 평생 두 번째\"라며 웃었다." : "계약서를 쓰는 데 한 시간. 김 사장이 칸마다 \"이건 뭐냐\"고 물었다.",
         chron: "김 사장과 주말 근로계약서를 썼다" },
-      { labelKo: "계약서 없이 현금만 받는다 (AP 3, 체력 -8, +₩140,000)", ap: 3, stam: -8, cash: 140000, trust: { npc_scrap_boss: 5 }, setFlags: ["c1_scrap_cash"], msgKo: "계약서를 안 쓰니 ₩20,000을 더 줬다. 다치면 누구 책임인지는 둘 다 말하지 않았다." },
+      { labelKo: "계약서 없이 현금만 받는다 (AP 3, 체력 -8, +₩140,000)", ap: 3, stam: -8, cash: 140000, trust: { npc_scrap_boss: 5 }, setFlags: ["c1_scrap_cash"],
+        fx: (s) => { if (rand() < 0.25) { s.cash = Math.max(0, s.cash - 40000); s.stamina = Math.max(0, s.stamina - 8); return "고철 더미에 손등이 찢어졌다. 병원비 ₩40,000. 누구 책임인지는 둘 다 말하지 않았다."; } return "계약서를 안 쓰니 ₩20,000을 더 줬다. 다치면 누구 책임인지는 둘 다 말하지 않았다."; } },
       { labelKo: "고맙지만 지금 일에 매달린다 (정신 +3)", men: 3, trust: { npc_scrap_boss: -3 }, msgKo: "\"그래, 젊을 땐 고집이지.\" 김 사장이 장부를 도로 서랍에 넣었다. 서랍은 잠그지 않았다." }
     ]
   },
@@ -538,7 +545,8 @@ CH1.events.push(
         fx: (s) => { if (rand() < 0.5) return "의사 선생님: \"자세 안 고치면 또 와요.\" 오는 길에 허리를 곧게 폈다. 사흘 갔다."; s.storyFlags.push("c1_back_ok"); return "찜질팩이 이렇게 좋은 거였다니. 오랜만에 똑바로 누워 잤다."; } },
       { labelKo: "진료만 받고 파스를 산다 (₩18,000)", reqCash: 18000, cash: -18000, stam: 8,
         fx: (s) => { if (rand() < 0.4) { s.stamina = Math.max(0, s.stamina - 8); return "일주일 뒤 다시 굳었다. 파스 냄새가 고시원 복도까지 났다."; } return "파스 두 장으로 버텼다. 생각보다 버텨졌다."; } },
-      { labelKo: "참고 일하러 간다 (체력 -6, 정신 -3)", stam: -6, men: -3, setFlags: ["c1_back_pain"], msgKo: "걸을 때마다 허리가 신호를 보냈다. 못 들은 척했다." }
+      { labelKo: "참고 일하러 간다 (체력 -6, 정신 -3)", stam: -6, men: -3, setFlags: ["c1_back_pain"],
+        fx: (s) => { if (rand() < 0.4) { s.stamina = Math.max(0, s.stamina - 10); return "사흘째 아침, 아예 못 일어났다. 결국 하루를 통째로 누워 있었다. 체력 -10"; } return "걸을 때마다 허리가 신호를 보냈다. 못 들은 척했다."; } }
     ]
   }
 );

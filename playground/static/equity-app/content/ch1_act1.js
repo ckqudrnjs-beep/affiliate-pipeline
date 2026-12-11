@@ -12,9 +12,9 @@ CH1.events.push(
       { labelKo: "지하철역 지하도로 간다 (체력 -10)", stam: -10, setFlags: ["c1_slept_underpass"],
         fx: (s) => { if (rand() < 0.4) { s.mental = Math.max(0, s.mental - 8); return "새벽 1시, 역무원이 셔터를 내렸다. 계단참에서 쪼그려 잤다. 정신 -8"; } return "박스 두 장을 깔았다. 옆자리 아저씨가 신문지를 한 장 더 줬다."; } },
       { labelKo: "공원 정자에서 버틴다 (체력 -18, 위생 -5)", stam: -18, hyg: -5, setFlags: ["c1_slept_park"],
-        msgKo: "별은 많았다. 발가락 감각이 없어서 두 번 깼다." },
+        fx: (s) => { if (rand() < 0.4) { s.stamina = Math.min(s.maxStamina || 100, s.stamina + 8); s.mental = Math.min(100, s.mental + 3); return "순찰 돌던 경비 아저씨가 핫팩 두 개를 쥐여 주고 갔다. 아무것도 묻지 않았다. 체력 +8"; } return "별은 많았다. 발가락 감각이 없어서 두 번 깼다."; } },
       { labelKo: "목욕탕 수면실 (₩12,000)", reqCash: 12000, cash: -12000, stam: 10, hyg: 15,
-        msgKo: "따뜻한 물에 한참 앉아 있었다. 내일 밥값은 남지 않았다." }
+        fx: (s) => { if (rand() < 0.3) { s.stamina = Math.max(0, s.stamina - 6); s.mental = Math.max(0, s.mental - 3); return "수면실 코 고는 소리에 거의 못 잤다. 씻은 것만 남았다. 내일 밥값도 안 남았다."; } return "따뜻한 물에 한참 앉아 있었다. 내일 밥값은 남지 않았다."; } }
     ] },
 
   { id: "ch1a1_first_meal", act: 1, minDay: 1, place: "community", card: "community",
@@ -24,9 +24,9 @@ CH1.events.push(
       { labelKo: "끝까지 줄을 선다 (AP 3)", ap: 3,
         fx: (s) => { if (rand() < 0.6) { s.stamina = Math.min(s.maxStamina || 100, s.stamina + 25); s.mental = Math.min(100, s.mental + 5); return "밥, 김치, 미역국. 국은 미지근했지만 끝까지 다 마셨다. 체력 +25"; } s.stamina = Math.min(s.maxStamina || 100, s.stamina + 10); return "국은 앞에서 끊겼다. 밥에 김치만 얹어 먹었다. 체력 +10"; } },
       { labelKo: "배식 정리를 돕겠다고 한다 (AP 5, 체력 -5)", ap: 5, stam: -5,
-        fx: (s) => { s.stamina = Math.min(s.maxStamina || 100, s.stamina + 30); return "봉사자 아주머니가 남은 반찬을 따로 싸 줬다. \"내일도 올 거죠?\" 체력 +30"; } },
+        fx: (s) => { if (rand() < 0.3) { s.stamina = Math.min(s.maxStamina || 100, s.stamina + 15); return "정리가 길어졌다. 끝나고 보니 반찬이 다 떨어져 밥에 국만 말았다. 체력 +15"; } s.stamina = Math.min(s.maxStamina || 100, s.stamina + 30); return "봉사자 아주머니가 남은 반찬을 따로 싸 줬다. \"내일도 올 거죠?\" 체력 +30"; } },
       { labelKo: "부끄러워서 돌아선다 (정신 -5)", men: -5, stam: -5,
-        msgKo: "편의점 앞에서 물만 마셨다. 줄 선 사람들 얼굴이 자꾸 떠올랐다." }
+        fx: (s) => { if (rand() < 0.3) { s.stamina = Math.min(s.maxStamina || 100, s.stamina + 8); return "편의점 사장이 막 기한 지난 삼각김밥을 내밀었다. \"버릴 거라.\" 체력 +8"; } return "편의점 앞에서 물만 마셨다. 줄 선 사람들 얼굴이 자꾸 떠올랐다."; } }
     ] },
 
   { id: "ch1a1_wash", act: 1, minDay: 2, place: "park", card: "health",
@@ -37,19 +37,19 @@ CH1.events.push(
         fx: (s) => { if (rand() < 0.35) { s.stamina = Math.max(0, s.stamina - 8); return "머리가 마르기 전에 바람이 불었다. 밤새 머리가 띵했다. 체력 추가 -8"; } return "젖은 머리를 수건으로 꾹꾹 눌렀다. 거울 속 얼굴이 조금 사람 같아졌다."; } },
       { labelKo: "얼굴과 손만 씻는다 (AP 1, 위생 +8)", ap: 1, hyg: 8, msgKo: "목 뒤가 근질거렸지만 참았다." },
       { labelKo: "도서관 화장실까지 걸어간다 (AP 3)", ap: 3, hyg: 12, setFlags: ["c1_library_wash"],
-        msgKo: "온수가 나왔다. 청소하시는 분이 한 번 쳐다보고 지나갔다." }
+        fx: (s) => { if (rand() < 0.3) { s.reputation = Math.max(0, s.reputation - 2); return "온수는 나왔다. 청소하시는 분이 \"여기 씻는 데 아니에요\" 했다. 평판 -2"; } return "온수가 나왔다. 청소하시는 분이 한 번 쳐다보고 지나갔다."; } }
     ] },
 
   { id: "ch1a1_meet_dongsu", act: 1, minDay: 2, place: "park", card: "people",
     titleKo: "붕어빵 반 쪽",
     descKo: "벤치 끝에 앉은 또래 남자가 붕어빵 봉지를 내민다. \"두 개 샀는데 하나 남아서요. 동수예요.\" 운동화 앞코가 벌어져 있다.",
     choices: [
-      { labelKo: "받고 같이 앉는다 (AP 2)", ap: 2, men: 6, setFlags: ["c1_met_dongsu"],
+      { labelKo: "받고 같이 앉는다 (AP 2)", ap: 2, men: 6, hyg: 5, setFlags: ["c1_met_dongsu"],
         msgKo: "동수는 이 동네 석 달째라고 했다. 급식소 요일, 화장실 온수 나오는 곳까지 줄줄 알려 줬다.", chron: "공원에서 동수를 만났다" },
       { labelKo: "고맙다고만 하고 자리를 뜬다 (판단 +1)", judg: 1, men: -3, setFlags: ["c1_met_dongsu", "c1_wary_dongsu"],
         msgKo: "괜히 뭘 바라는 사람일까 봐. 뒤돌아보니 동수가 붕어빵을 혼자 먹고 있었다." },
       { labelKo: "내 쪽 남은 빵이랑 바꿔 먹자고 한다 (체력 -3)", stam: -3, men: 8, setFlags: ["c1_met_dongsu", "c1_dongsu_close"],
-        msgKo: "\"형 빵 퍽퍽하다.\" 둘 다 웃었다. 이 동네 와서 처음 웃었다.", chron: "동수와 빵을 나눠 먹었다" }
+        fx: (s) => { if (rand() < 0.35) { s.stamina = Math.max(0, s.stamina - 5); return "\"형 빵 퍽퍽하다.\" 둘 다 웃었다. 저녁 먹을 빵까지 다 나눠서 밤엔 배가 고팠다."; } return "\"형 빵 퍽퍽하다.\" 둘 다 웃었다. 이 동네 와서 처음 웃었다."; }, chron: "동수와 빵을 나눠 먹었다" }
     ] },
 
   // ───────── 신분증 재발급 ─────────
@@ -58,7 +58,7 @@ CH1.events.push(
     descKo: "주민센터 창구. \"재발급은 수수료 오천 원이고요, 사진 한 장 필요해요.\" 지갑을 잃어버린 게 언제였는지도 가물가물하다.",
     choices: [
       { labelKo: "즉석 사진 찍고 바로 신청 (₩13,000)", reqCash: 13000, cash: -13000, ap: 1, setFlags: ["c1_id_applied"],
-        msgKo: "사진 속 얼굴이 낯설었다. 일주일 뒤에 찾으러 오란다." },
+        fx: (s) => { if (rand() < 0.25) { s.cash = Math.max(0, s.cash - 4000); return "첫 장은 눈을 감았다. 한 번 더 찍느라 4천 원이 더 들었다. 일주일 뒤에 찾으러 오란다."; } return "사진 속 얼굴이 낯설었다. 일주일 뒤에 찾으러 오란다."; } },
       { labelKo: "사정을 얘기해 본다 (AP 2, 정신 -4)", ap: 2, men: -4,
         fx: (s) => { if (rand() < 0.55) { s.storyFlags.push("c1_id_applied"); return "직원이 잠깐 자리를 비우더니 복지 담당을 불러왔다. 수수료는 면제, 사진은 창구에서 찍어 줬다."; } s.storyFlags.push("c1_id_delayed"); return "\"규정이라서요.\" 뒤에서 누가 한숨을 쉬었다. 다음에 다시 와야 한다."; } },
       { labelKo: "나중에 한다", setFlags: ["c1_id_delayed"], men: -2,
@@ -105,7 +105,7 @@ CH1.events.push(
     descKo: "동수가 쪽지를 내민다. \"성당 쉼터에 자리 하나 났대요. 근데 하나뿐이래.\"",
     choices: [
       { labelKo: "동수에게 가라고 한다 (정신 +6)", men: 6, stam: -5, setFlags: ["c1_gave_bed_dongsu"],
-        msgKo: "동수가 한참 망설이다 갔다. 다음 날 아침, 쉼터에서 받은 빵을 반 갈라 왔다.", chron: "쉼터 자리를 동수에게 양보했다" },
+        fx: (s) => { if (rand() < 0.5) { s.stamina = Math.min(s.maxStamina || 100, s.stamina + 5); return "동수가 한참 망설이다 갔다. 다음 날 아침, 쉼터에서 받은 빵을 반 갈라 왔다."; } s.stamina = Math.max(0, s.stamina - 5); return "동수가 한참 망설이다 갔다. 혼자 남은 밤, 기침이 멎지 않았다. 체력 -5"; }, chron: "쉼터 자리를 동수에게 양보했다" },
       { labelKo: "내가 간다 (체력 +15)", stam: 15, setFlags: ["c1_took_bed_dongsu"],
         fx: (s) => { if (rand() < 0.5) { s.mental = Math.max(0, s.mental - 6); return "따뜻했다. 근데 이불 속에서 동수 얼굴이 계속 생각났다. 정신 -6"; } return "\"잘했어요, 형 기침 심했잖아.\" 동수가 웃었다. 진짜 괜찮은 건지는 모르겠다."; } },
       { labelKo: "가위바위보로 정하자 (AP 1)", ap: 1,
@@ -144,7 +144,7 @@ CH1.events.push(
       { labelKo: "약값을 내 준다 (₩10,000)", reqCash: 10000, cash: -10000, men: 3, setFlags: ["c1_dongsu_trust"],
         msgKo: "동수가 \"갚을게요\"를 세 번 했다. 나도 \"알았어\"를 세 번 했다." },
       { labelKo: "옆에만 있어 준다 (AP 3)", ap: 3, men: -4,
-        msgKo: "돈은 없었다. 대기 의자에서 동수가 내 어깨에 기대 잠들었다." },
+        fx: (s) => { if (rand() < 0.5) { s.storyFlags.push("c1_dongsu_trust"); return "돈은 없었다. 대기 의자에서 동수가 내 어깨에 기대 잠들었다. 깨서는 \"형 있어서 안 무서웠다\" 했다."; } return "돈은 없었다. 약은 결국 동수가 외상으로 받았다. 둘 다 말이 없었다."; } },
       { labelKo: "일하러 간다 (정신 -8)", men: -8, setFlags: ["c1_dongsu_cold"],
         fx: (s) => { s.cash += 15000; return "반나절 전단을 돌렸다. +₩15,000. 저녁에 동수는 아무것도 묻지 않았다."; } }
     ] },
@@ -249,7 +249,7 @@ CH1.events.push(
     descKo: "상담사가 규칙표를 내민다. 밤 9시 통금, 소지품 검사, 외박 두 번이면 퇴소. \"대신 밥 두 끼에 샤워실 있어요.\"",
     choices: [
       { labelKo: "입소한다 (AP 2)", ap: 2, stam: 10, hyg: 15, setFlags: ["c1_shelter"],
-        msgKo: "2층 침대 아래 칸. 윗칸 아저씨가 밤새 뒤척였다.", chron: "쉼터에 들어갔다" },
+        fx: (s) => { if (rand() < 0.35) { s.mental = Math.max(0, s.mental - 5); return "9시 통금에 맞추느라 저녁 일 하나를 놓쳤다. 2층 침대 아래 칸에서 천장만 봤다. 정신 -5"; } return "2층 침대 아래 칸. 윗칸 아저씨가 밤새 뒤척였다."; }, chron: "쉼터에 들어갔다" },
       { labelKo: "규칙이 부담돼 거절한다 (정신 +3)", men: 3, setFlags: ["c1_shelter_refused"],
         msgKo: "자유는 남았다. 오늘 밤 잘 곳은 안 남았다." },
       { labelKo: "대기 명단에만 올린다 (AP 1)", ap: 1, setFlags: ["c1_shelter_wait"],
@@ -295,7 +295,7 @@ CH1.events.push(
     descKo: "문을 열자 곰팡이 냄새. 젖은 박스, 녹슨 의자, 누가 두고 간 여행 가방. 버릴지 말지 애매한 것들이 많다.",
     choices: [
       { labelKo: "하나하나 정리한다 (AP 5, 체력 -18, 위생 -10)", ap: 5, stam: -18, hyg: -10, setFlags: ["c1_park_boiler_done"], trust: { npc_goshiwon_mgr: 6 },
-        msgKo: "여행 가방은 버리지 않고 박씨에게 가져갔다. 박씨가 가방을 오래 쓰다듬었다.", chron: "고시원 보일러실을 치웠다" },
+        fx: (s) => { if (rand() < 0.3) { s.stamina = Math.max(0, s.stamina - 6); return "여행 가방은 박씨에게 가져갔다. 박씨가 가방을 오래 쓰다듬었다. 곰팡이 먼지에 이틀 내내 목이 칼칼했다. 체력 -6"; } return "여행 가방은 버리지 않고 박씨에게 가져갔다. 박씨가 가방을 오래 쓰다듬었다."; }, chron: "고시원 보일러실을 치웠다" },
       { labelKo: "대충 쓸고 끝낸다 (AP 2, 체력 -6)", ap: 2, stam: -6,
         fx: (s) => { if (rand() < 0.5) { s.storyFlags.push("c1_park_boiler_done"); return "박씨가 손전등으로 한 번 비춰 보고 \"됐어\" 했다."; } s.trust.npc_goshiwon_mgr = Math.max(0, (s.trust.npc_goshiwon_mgr || 0) - 4); return "\"이게 치운 거야?\" 박씨가 구석의 젖은 박스를 발로 찼다. 다시 해야 한다."; } },
       { labelKo: "고철은 따로 빼서 고물상에 판다 (AP 5, 체력 -18)", ap: 5, stam: -18, hyg: -10, req: (s) => s.storyFlags.includes("c1_kim_met"),
@@ -348,7 +348,7 @@ CH1.events.push(
       { labelKo: "끝까지 기다린다 (AP 6)", ap: 6,
         fx: (s) => { const p = s.storyFlags.includes("c1_id_done") ? 0.6 : 0.25; if (rand() < p) { s.cash += 108000; s.stamina = Math.max(0, s.stamina - 30); s.storyFlags.push("c1_first_wage"); return "철거 현장 잔해 나르기. 손바닥이 다 까졌다. 봉투에 108,000원. 체력 -30"; } s.mental = Math.max(0, s.mental - 6); return "8시까지 이름이 안 불렸다. \"내일 일찍 와.\" 정신 -6"; } },
       { labelKo: "반장에게 커피를 건네며 인사한다 (₩1,500)", reqCash: 1500, cash: -1500, ap: 1, setFlags: ["c1_jobcenter_known"],
-        msgKo: "반장이 컵을 받고 이름을 물었다. 오늘은 아니지만, 기억은 하겠단다." },
+        fx: (s) => { if (rand() < 0.35) { s.cash += 50000; s.stamina = Math.max(0, s.stamina - 12); s.storyFlags.push("c1_first_wage"); return "반장이 컵을 받더니 오후 반나절 일을 붙여 줬다. 자재 나르기. +₩50,000, 체력 -12"; } return "반장이 컵을 받고 이름을 물었다. 오늘은 아니지만, 기억은 하겠단다."; } },
       { labelKo: "동수를 따라 이삿짐 일을 간다 (AP 6, 체력 -25)", ap: 6, stam: -25, req: (s) => s.storyFlags.includes("c1_met_dongsu"),
         fx: (s) => { if (rand() < 0.7) { s.cash += 70000; s.storyFlags.push("c1_first_wage"); return "현금으로 7만 원. 소개비는 없었지만 사장이 점심도 안 줬다. 동수가 김밥을 반 줄 나눠 줬다."; } s.cash += 30000; return "오후에 사장이 \"반나절만\" 하고 3만 원을 줬다. 동수가 대신 따졌다가 둘 다 쫓겨났다."; } }
     ] },
@@ -360,7 +360,7 @@ CH1.events.push(
       { labelKo: "한다 (AP 4, 체력 -22)", ap: 4, stam: -22,
         fx: (s) => { s.storyFlags.push("c1_first_wage"); if (rand() < 0.3) { s.cash += 35000; s.storyFlags.push("c1_back_strain"); return "배추 상자를 들다 허리가 삐끗했다. 사장이 반만 하고 가라며 35,000원."; } s.cash += 50000; s.storyFlags.push("c1_market_regular"); return "\"내일도 와.\" 오만 원이 손에 있었다. 이 동네 와서 처음 번 돈다운 돈."; } },
       { labelKo: "대신 남은 채소를 받는다 (AP 3, 체력 -15)", ap: 3, stam: -15, men: 4,
-        fx: (s) => { s.stamina = Math.min(s.maxStamina || 100, s.stamina + 15); return "무, 시든 배춧잎, 귤 한 봉지. 급식소에 절반 갖다 줬다."; } }
+        fx: (s) => { s.stamina = Math.min(s.maxStamina || 100, s.stamina + 15); if (rand() < 0.3) { s.storyFlags.push("c1_market_regular"); return "무, 시든 배춧잎, 귤 한 봉지. 사장이 \"돈 말고 채소 받는 놈은 처음 보네, 내일도 와\" 했다."; } return "무, 시든 배춧잎, 귤 한 봉지. 급식소에 절반 갖다 줬다."; } }
     ] },
 
   { id: "ch1a1_wage_fail", act: 1, minDay: 22, card: "work", reqFlags: ["c1_no_wage_yet"],
@@ -378,8 +378,8 @@ CH1.events.push(
     titleKo: "통장 하나",
     descKo: "은행 창구 직원이 말한다. \"한도 제한 계좌로 시작하셔야 해요. 하루 30만 원까지만 빠져요.\"",
     choices: [
-      { labelKo: "개설한다 (AP 2)", ap: 2, cred: 10, req: (s) => s.storyFlags.includes("c1_id_done"), setFlags: ["c1_bankbook"],
-        msgKo: "통장 첫 줄에 0원. 이상하게 마음이 놓였다.", chron: "내 이름으로 통장을 만들었다" },
+      { labelKo: "개설한다 (AP 2)", ap: 2, req: (s) => s.storyFlags.includes("c1_id_done"),
+        fx: (s) => { if (rand() < 0.3) { s.mental = Math.max(0, s.mental - 4); return "\"주소지 확인 서류가 더 있어야 해요.\" 번호표 한 시간 기다린 끝에 들은 말이다. 다음에 다시."; } s.credit = (s.credit || 0) + 10; s.storyFlags.push("c1_bankbook"); addChronicle("내 이름으로 통장을 만들었다"); return "통장 첫 줄에 0원. 이상하게 마음이 놓였다. 신용 +10"; } },
       { labelKo: "동수 통장으로 받기로 한다 (정신 +2)", men: 2, req: (s) => s.storyFlags.includes("c1_met_dongsu"), setFlags: ["c1_dongsu_account"],
         msgKo: "\"형 돈 들어오면 바로 뽑아 줄게요.\" 편했다. 편해서 조금 불안했다." },
       { labelKo: "현금만 쓰기로 한다 (판단 +1)", judg: 1, cred: -5,
@@ -403,7 +403,7 @@ CH1.events.push(
     descKo: "'[긴급지원] 귀하는 생계지원금 50만 원 지급 대상입니다. 본인 확인을 위해 아래 번호로 회신.' 발신 번호가 길다.",
     choices: [
       { labelKo: "회신해 본다", fx: (s) => { if (s.judgment >= 15 && rand() < 0.6) { s.judgment += 2; return "상대가 계좌 비밀번호를 물었다. 거기서 끊었다. 판단 +2"; } s.cash = Math.max(0, s.cash - 20000); s.mental = Math.max(0, s.mental - 8); s.storyFlags.push("c1_scammed_once"); return "'수수료 2만 원 먼저'라는 말에 송금해 버렸다. 그다음은 연락이 없었다. 정신 -8"; } },
-      { labelKo: "주민센터에 직접 묻는다 (AP 2)", ap: 2, judg: 3,
+      { labelKo: "주민센터에 직접 묻는다 (AP 2, 체력 -5)", ap: 2, stam: -5, judg: 3,
         fx: (s) => { if (s.storyFlags.includes("c1_id_done") && rand() < 0.5) { s.cash += 100000; s.storyFlags.push("c1_aid_real"); return "문자는 가짜였다. 대신 진짜 긴급지원 서류를 썼다. 열흘 뒤 10만 원이 들어왔다."; } return "\"그런 문자 안 보내요.\" 직원이 비슷한 문자 캡처를 벽에 붙이고 있었다."; } },
       { labelKo: "지운다", men: -1, msgKo: "50만 원이라는 숫자가 하루 종일 맴돌았다." }
     ] },
