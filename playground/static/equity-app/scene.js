@@ -1051,7 +1051,7 @@
       if (p.amb && (move || p.house !== house)) continue;
       const fade = p.life - age < 220 && ((age >> 6) & 1);
       if (fade) continue;
-      if (p.type === "coin") sprite(COINF[((age >> 6) + p.seed) % 4], { Y: "#ffcf4a", W: "#fff6c8", O: "#c98a1c" }, p.x, p.y, { shade: false });
+      if (p.type === "coin") sprite(COINF[((((age >> 6) + (p.seed | 0)) % 4) + 4) % 4], { Y: "#ffcf4a", W: "#fff6c8", O: "#c98a1c" }, p.x, p.y, { shade: false });
       else if (p.type === "spark") { const c = p.c || "#fff6c8", c2 = p.c2 || "#ffcf4a"; np(p.x * 2, p.y * 2, c); np(p.x * 2 + 1, p.y * 2, c); np(p.x * 2, p.y * 2 + 1, c); np(p.x * 2 + 1, p.y * 2 + 1, c); if (age < p.life / 2) { nr(p.x * 2 - 3, p.y * 2, 3, 2, c2); nr(p.x * 2 + 2, p.y * 2, 3, 2, c2); nr(p.x * 2, p.y * 2 - 3, 2, 3, c2); nr(p.x * 2, p.y * 2 + 2, 2, 3, c2); } }
       else if (p.type === "drop") { nr(p.x * 2, p.y * 2, 1, 4, p.c || "#8fd3ff"); np(p.x * 2, p.y * 2, "#e9f6ff"); }
       else if (p.type === "rain") { for (let i = 0; i < 5; i++) np(p.x * 2 - i * 0.6, p.y * 2 + i, i < 2 ? "#b8c0d2" : "#7d8597"); }
