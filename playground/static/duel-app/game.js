@@ -118,6 +118,29 @@
   let muzzleFlashTimer = 0;
   let weaponRecoil = 0;
   let weaponRecoilRot = 0;
+  // 12/11 BK '메이저 게임 같은 반동': 3겹 반동
+  //  ① 총 모델이 뒤·위로 밀렸다가 용수철처럼 살짝 넘치며 제자리(vm)
+  //  ② 화면이 잠깐 튀었다 바로 돌아오는 '보이는 흔들림'(vp, 조준점은 안 움직임)
+  //  ③ 실제 조준이 오르는 반동(pitchKick) — 쏘기를 멈추면 빠르게 돌아옴, 연사는 정해진 좌우 무늬
+  const vm = { z: 0, vz: 0, rx: 0, vrx: 0, ry: 0, vry: 0, rz: 0, vrz: 0 };
+  const vp = { x: 0, vx: 0, y: 0, vy: 0, z: 0, vz: 0 };
+  let lastShotAt = -9, shotStreak = 0;
+  function springStep(o, keys, w, zeta, dt) {
+    const k = w * w, c = 2 * zeta * w;
+    for (const key of keys) {
+      const vk = "v" + key;
+      o[vk] += (-k * o[key] - c * o[vk]) * dt;
+      o[key] += o[vk] * dt;
+    }
+  }
+  function updateRecoilSprings(dt) {
+    // 한 프레임이 길어도(휴대폰 30프레임) 튀지 않게 잘게 나눠 계산
+    const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
+    for (let i = 0; i < n; i++) {
+      springStep(vm, ["z", "rx", "ry", "rz"], 21, 0.48, h);
+      springStep(vp, ["x", "y", "z"], 30, 0.6, h);
+    }
+  }
   let equipAnim = 0;
   let slashAnim = 0;
   // 5락실 12/6 BK '피해가 큰 총은 한 발마다 장전 시간 + 탄피·딜레이 장면 + 소리 크고 다르게':
@@ -1211,6 +1234,10 @@
     if (!el || !hs || !nm) return;
     nm.textContent = victimName;
     hs.classList.toggle("hidden", !isHead);
+    // 12/11: 처치 확인음 + 빨간 큰 ✕(0.35초)
+    window.FPS_AUDIO.kill?.(isHead);
+    const hmk = document.getElementById("hitmarker");
+    if (hmk) { hmk.classList.remove("kill"); void hmk.offsetWidth; hmk.classList.add("kill"); setTimeout(() => hmk.classList.remove("kill"), 350); }
     el.classList.remove("hidden", "active");
     void el.offsetWidth;
     el.classList.add("active");
@@ -1344,7 +1371,12 @@
     const k = 1 - Math.exp(-dt * 14);
     for (const rp of Object.values(remotePlayers)) {
       if (!rp.tgt) continue;
+      const opx = rp.pos.x, opz = rp.pos.z;
       rp.pos.lerp(rp.tgt, k);
+      if (rp.alive && !rp.crouch) {
+        rp.stepAcc = (rp.stepAcc || 0) + Math.hypot(rp.pos.x - opx, rp.pos.z - opz);
+        if (rp.stepAcc > 1.75) { rp.stepAcc = 0; stepSoundAt(rp.pos); }
+      }
       let d = (rp.tgtYaw || 0) - rp.mesh.group.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       rp.mesh.group.rotation.y += d * k;
@@ -1463,15 +1495,27 @@
     player.fireCd = 60 / w.rpm;
     if (!w.melee) player.ammo[w.id] -= 1;
     if (w.cycle) { cycleT = 0; cycleDur = player.fireCd; cycleKind = w.cycle; cycleEjected = w.cycle === "hammer"; }
-    weaponRecoil = w.recZ || 0.12;
-    weaponRecoilRot = w.recRot || 0.12;
     // 5락실: 조준점은 반동 적용 전 위치 기준(첫 발이 크로스헤어보다 위로 가던 문제 수정)
     const aimPitch = Math.min(1.48, player.pitch + pitchKick), aimYaw = player.yaw;
-    pitchKick = Math.min(0.42, pitchKick + (w.recPitch || 0.012));
-    if (w.recYaw) player.yaw += (Math.random() - 0.5) * w.recYaw;
+    const nowS = performance.now() / 1000;
+    shotStreak = (nowS - lastShotAt < (60 / w.rpm) * 1.8) ? shotStreak + 1 : 0;
+    lastShotAt = nowS;
+    // ① 총 모델: 뒤로 '탁' 밀림 + 총구 들림 + 살짝 비틀림(매 발 조금씩 다름)
+    const rz = w.recZ || 0.12, rr = w.recRot || 0.12, side = Math.random() - 0.5;
+    vm.z = Math.min(rz * 1.9, vm.z + rz * 0.85); vm.vz += rz * 9;
+    vm.rx = Math.min(rr * 1.9, vm.rx + rr * 0.7); vm.vrx += rr * 11;
+    vm.vry += side * rr * 6; vm.vrz += (Math.random() - 0.5) * rr * 9;
+    // ③ 조준 반동: 처음 3발은 거의 위로만, 그 뒤 좌우로 흔들리는 정해진 무늬(익히면 잡을 수 있게)
+    pitchKick = Math.min(0.42, pitchKick + (w.recPitch || 0.012) * (shotStreak === 0 ? 1.15 : 1));
+    if (w.recYaw) {
+      const pat = w.auto ? (shotStreak < 3 ? 0.12 : Math.sin(shotStreak * 0.55) * 0.85) : 0;
+      player.yaw += w.recYaw * (pat * 0.6 + (Math.random() - 0.5) * 0.45);
+    }
     if (!w.melee && !w.grenade) {
       recoilBloom = Math.min(0.068, recoilBloom + (w.auto ? 0.012 : 0.018));
-      camShake = Math.min(0.045, camShake + (w.recPitch || 0.012) * 0.42);
+      // ② 화면 흔들림: 위치를 마구 흔드는 대신 짧게 '툭' 회전했다 돌아옴(멀미 덜함)
+      const rp = w.recPitch || 0.012;
+      vp.vx += rp * 9; vp.vy += side * rp * 5; vp.vz += (Math.random() - 0.5) * rp * 8;
     }
     if (w.melee) {
       slashAnim = 1.0;
@@ -1540,6 +1584,7 @@
             hitBot.freezeTimer = w.freeze;
             if (hitBot.mesh.iceCage) hitBot.mesh.iceCage.visible = true;
             window.FPS_AUDIO.freeze();
+            pixelFx("freeze", hit.point, 2.6);
             spawnImpactSparks(hit.point, 0x7dd3fc, 12);
             spawnHitFlash(hit.point, 0x7dd3fc, 1.6, 0.16);
           } else {
@@ -2101,7 +2146,41 @@
 
   // 5락실 12/5 BK: 수류탄 폭발을 더 사실적으로 — 섬광(빛) → 불덩이가 부풀며 식음 → 검은 연기 기둥 + 바닥 먼지 고리
   // → 충격파 고리 → 파편·불티 → 바닥 그을음. 가까울수록 화면이 더 흔들리고 번쩍임.
+  // 12/11 BK 'pixelfx 무료 상업 허용 검토하고 적용': Free Pixel Effects Pack(CodeManu·Davit Masia, CC0 공공 저작물, 표기 불필요)
+  //  models/fx/*.png = 100×100 칸 그림 묶음. 화면을 늘 바라보는 판(스프라이트)으로 한 칸씩 넘겨 재생. 수류탄 폭발 + 얼음총 머리 얼리기만.
+  const PIXEL_FX = { boom: { file: "brightfire.png", grid: 8, n: 61, fps: 40 }, freeze: { file: "freezing.png", grid: 10, n: 86, fps: 48 } };
+  const pixelFxLive = [];
+  function pixelFx(kind, pos, size) {
+    const D = PIXEL_FX[kind]; if (!D || !scene) return;
+    if (!D.tex) {
+      D.tex = new THREE.TextureLoader().load("models/fx/" + D.file);
+      D.tex.magFilter = THREE.NearestFilter; D.tex.minFilter = THREE.NearestFilter; D.tex.generateMipmaps = false;
+      D.tex.colorSpace = THREE.SRGBColorSpace;
+    }
+    const tex = D.tex.clone(); tex.needsUpdate = true;
+    tex.repeat.set(1 / D.grid, 1 / D.grid);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, alphaTest: 0.05, toneMapped: false });
+    const sp = new THREE.Sprite(mat); sp.position.copy(pos); sp.scale.setScalar(size);
+    sp.material.rotation = Math.random() * Math.PI * 2;
+    scene.add(sp);
+    pixelFxLive.push({ sp, D, t: 0 });
+    setPixelFrame(tex, D, 0);
+  }
+  function setPixelFrame(tex, D, f) {
+    const cx = f % D.grid, cy = Math.floor(f / D.grid);
+    tex.offset.set(cx / D.grid, 1 - (cy + 1) / D.grid);
+  }
+  function updatePixelFx(dt) {
+    for (let i = pixelFxLive.length - 1; i >= 0; i--) {
+      const o = pixelFxLive[i]; o.t += dt;
+      const f = Math.floor(o.t * o.D.fps);
+      if (f >= o.D.n) { scene.remove(o.sp); o.sp.material.map.dispose(); o.sp.material.dispose(); pixelFxLive.splice(i, 1); continue; }
+      setPixelFrame(o.sp.material.map, o.D, f);
+    }
+  }
+
   function spawnExplosion(pos) {
+    pixelFx("boom", pos.clone().setY(pos.y + 1.2), 6.5);
     const ex = VFX_POOL.explosions[VFX_POOL.expCursor];
     VFX_POOL.expCursor = (VFX_POOL.expCursor + 1) % POOL_SIZES.explosions;
     ex.core.position.copy(pos);
@@ -2256,6 +2335,33 @@
     }
   }
 
+  // 12/11: 소리 위치 — 내 화면 기준 좌우(-1~1)와 거리
+  const _sndV = new THREE.Vector3(), _sndR = new THREE.Vector3();
+  function soundPan(pos) {
+    _sndV.set(pos.x - camera.position.x, 0, pos.z - camera.position.z);
+    const d = _sndV.length() || 1;
+    _sndR.set(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+    return Math.max(-1, Math.min(1, _sndV.dot(_sndR) / d));
+  }
+  function myTeamNow() { return (net.roster.find(r => r.id === net.myId)?.team) || "ally"; }
+  function stepSoundAt(pos) {
+    const d = camera.position.distanceTo(pos);
+    if (d > 20) return;
+    window.FPS_AUDIO.stepAt?.(Math.max(1, d), soundPan(pos) * Math.min(1, d / 3));
+  }
+  // 총알 선(s→e)이 내 머리 2.2m 안을 지나가면 '피융' 소리
+  const _nmA = new THREE.Vector3(), _nmB = new THREE.Vector3();
+  function nearMissCheck(s, e) {
+    if (!player.alive) return;
+    _nmA.subVectors(e, s); const L2 = _nmA.lengthSq(); if (L2 < 1) return;
+    _nmB.subVectors(camera.position, s);
+    const t = Math.max(0, Math.min(1, _nmB.dot(_nmA) / L2));
+    if (t < 0.15) return;   // 쏜 사람 바로 옆이면(내가 쏜 사람 근처) 빼기
+    const p = s.clone().addScaledVector(_nmA, t), d = p.distanceTo(camera.position);
+    if (d > 2.2) return;
+    window.FPS_AUDIO.whiz?.(soundPan(p), 1 - d / 2.2);
+  }
+
   function showDirectionalHit(fromPos) {
     if (!fromPos) return;
     const dx = fromPos.x - player.pos.x;
@@ -2278,6 +2384,7 @@
   function damagePlayer(dmg, attackerName, killerId = null, isHead = false, fromPos = null) {
     if (!player.alive || !roundActive) return;
     player.hp = Math.max(0, player.hp - dmg);
+    postFlash = Math.min(1, postFlash + 0.6);
     const vig = document.getElementById("damage-vignette");
     vig.classList.add("hit");
     setTimeout(() => vig.classList.remove("hit"), 160);
@@ -2743,6 +2850,11 @@
       if (canMoveTo(bot.pos.x, bot.pos.z, bot.pos.x, nz, 0.46, bot.pos.y)) bot.pos.z = nz;
 
       const movedDist = Math.hypot(bot.pos.x - prevX, bot.pos.z - prevZ);
+      // 12/11: 다른 사람 발소리(앉아 걸으면 조용함) — 소리로 위치를 알 수 있게
+      if (!isFrozen && (bot.crouchAmt || 0) < 0.5) {
+        bot.stepAcc = (bot.stepAcc || 0) + movedDist;
+        if (bot.stepAcc > 1.75) { bot.stepAcc = 0; stepSoundAt(bot.pos); }
+      }
       if (!isFrozen && move.lengthSq() > 0.04 && movedDist < moveSpeed * dt * 0.25) {
         bot.stuckTimer = (bot.stuckTimer || 0) + dt;
         if (bot.stuckTimer > 0.22) {
@@ -2878,6 +2990,7 @@
           const endP = eye.clone().addScaledVector(spreadAim, dist3D);
           spawnTracer(eye, endP, bot.team === "enemy" ? 0xfb4966 : 0x38bdf8);
           window.FPS_AUDIO.shootAt?.(bot.team === "enemy" ? "ak47" : "m4", camera.position.distanceTo(eye));   // AI 총소리도 거리감 있게
+          if (bot.team !== myTeamNow()) nearMissCheck(eye, endP.clone().addScaledVector(spreadAim, 6));
 
           // 12/6: 사람과 같은 규칙 — 움직이며 쏘면 덜 맞고, 앉아서 멈춰 쏘면 조금 더 맞음, 앉은 상대는 덜 맞음
           let hitP = dCfg.hitP;
@@ -2976,7 +3089,7 @@
   window.__ndInMatch = () => inMatch;
 
   // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
-  if (location.hash.includes("nddebug")) window.__nd = { player, netState: net, rp: () => remotePlayers, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; }, ladder: () => ladder, cyc: v => { cycleT = v; } };
+  if (location.hash.includes("nddebug")) window.__nd = { player, netState: net, rp: () => remotePlayers, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; }, ladder: () => ladder, cyc: v => { cycleT = v; }, pfx: (k, x, y, z, s) => pixelFx(k, new THREE.Vector3(x, y, z), s), boom: (x, y, z) => spawnExplosion(new THREE.Vector3(x, y, z)) };
 
   function animate() {
     requestAnimationFrame(animate);
@@ -3090,7 +3203,10 @@
         }
 
         if (camShake > 0) camShake = Math.max(0, camShake - dt * 1.2);
-        pitchKick = Math.max(0, pitchKick - dt * 0.16);
+        updateRecoilSprings(dt);
+        // 쏘는 중엔 천천히, 멈추면 0.3초쯤에 대부분 돌아옴
+        const sinceShot = performance.now() / 1000 - lastShotAt;
+        pitchKick = Math.max(0, pitchKick - dt * (sinceShot > 0.14 ? 0.16 + pitchKick * 5 : 0.16));
         recoilBloom = Math.max(0, recoilBloom - dt * 0.14);
         const targetRoll = player.dashTimer > 0 ? (keys.KeyA ? 0.07 : keys.KeyD ? -0.07 : 0.03) : 0;
         camRoll += (targetRoll - camRoll) * 0.2;
@@ -3102,7 +3218,7 @@
           camera.position.x += (Math.random() - 0.5) * camShake;
           camera.position.y += (Math.random() - 0.5) * camShake;
         }
-        camera.rotation.set(Math.min(1.48, player.pitch + pitchKick), player.yaw, camRoll, "YXZ");
+        camera.rotation.set(Math.min(1.48, player.pitch + pitchKick + vp.x), player.yaw + vp.y, camRoll + vp.z, "YXZ");
 
         const boltOpen = cycleKind === "bolt" && cycleT > 0.12 && cycleT < cycleDur * 0.92;   // 노리쇠를 당기는 동안은 조준경에서 눈을 뗌
         const isSniperScoped = player.ads && currentWeapon()?.id === "sniper" && !player.reloading && !boltOpen;
@@ -3136,8 +3252,8 @@
         strafeTilt += (targetStrafeTilt - strafeTilt) * Math.min(1, dt * 12);
         landDip = Math.max(0, landDip - dt * 0.65);
 
-        weaponRecoil = Math.max(0, weaponRecoil - dt * 0.95);
-        weaponRecoilRot = Math.max(0, weaponRecoilRot - dt * 1.4);
+        weaponRecoil = vm.z;      // 용수철 값(살짝 앞으로 넘쳤다 제자리)
+        weaponRecoilRot = vm.rx;
         equipAnim = Math.max(0, equipAnim - dt * 4.5);
         slashAnim = Math.max(0, slashAnim - dt * 3.6);
         grenadeWindup = Math.max(0, grenadeWindup - dt * 6.5);
@@ -3238,8 +3354,8 @@
         weaponMesh.position.z = -0.44 + inspectZ + weaponRecoil * 1.2 + grenadeWindup * 0.18 - grenadeFollow * 0.28 + meleeZ + cyZ;
         weaponMesh.rotation.set(
           reloadRotX + inspectRotX + weaponRecoilRot * 1.25 - grenadeWindup * 0.55 + grenadeFollow * 0.95 + meleeRotX + cyRX,
-          (player.ads ? 0 : 0.035) + inspectRotY + meleeRotY,
-          reloadRotZ + inspectRotZ + strafeTilt * 1.35 + meleeRotZ + cyRZ
+          (player.ads ? 0 : 0.035) + inspectRotY + meleeRotY + vm.ry,
+          reloadRotZ + inspectRotZ + strafeTilt * 1.35 + meleeRotZ + cyRZ + vm.rz
         );
 
         if (muzzleFlashTimer > 0) {
@@ -3434,13 +3550,84 @@
     // 5락실: 불덩이·섬광·충격파·그을음 + 폭발 빛
     const _fc = updateFx._c || (updateFx._c = new THREE.Color());
     updateFx(dt, _fc);
+    updatePixelFx(dt);
     if (expLight && expLightLife > 0) {
       expLightLife -= dt;
       expLight.intensity = Math.max(0, expLightLife / 0.42) ** 1.6 * 14;
     }
 
-    renderer.render(scene, camera);
+    renderPost();
   }
+
+  // 12/11 BK '셰이더를 생성해서 렌더링': 화면을 다 그린 뒤 한 번 더 손보는 셰이더(그래픽 카드 코드)
+  //  선명하게(가장자리 또렷), 색 대비·채도 살짝, 밝은 곳 따뜻·어두운 곳 차갑게, 가장자리 살짝 어둡게, 아주 약한 필름 입자,
+  //  총 쏜 순간 화면 아주 살짝 밝아짐. 밝은 낮 느낌은 그대로(12/6 BK '어둡게 하지 마'). 장면 1번 + 덮는 그림 1번 = 휴대폰도 가벼움.
+  let post = null, postFlash = 0;
+  const POST_KEY = "neon_duel_post_v1";
+  let postOn = (() => { try { return localStorage.getItem(POST_KEY) !== "off"; } catch (e) { return true; } })();
+  function ensurePost() {
+    if (post) return post;
+    if (!renderer.capabilities.isWebGL2) { postOn = false; return null; }
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: true });
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { tDiffuse: { value: rt.texture }, uTexel: { value: new THREE.Vector2(1 / size.x, 1 / size.y) }, uTime: { value: 0 }, uFlash: { value: 0 }, uHit: { value: 0 } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+      fragmentShader: `
+        uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uTime, uFlash, uHit; varying vec2 vUv;
+        float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
+        void main(){
+          vec3 c = texture2D(tDiffuse, vUv).rgb;
+          // 선명하게: 주변 4점과의 차이를 조금 더함
+          vec3 n = texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.0)).rgb
+                 + texture2D(tDiffuse, vUv + vec2(0.0, uTexel.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, uTexel.y)).rgb;
+          c = max(c + (c - n * 0.25) * 0.38, 0.0);
+          // 총 쏜 순간 아주 살짝 밝게
+          c *= 1.0 + uFlash * 0.10;
+          // 색: 채도 +10%, 밝은 곳 따뜻하게, 어두운 곳 살짝 푸르게
+          // 대비: 중간 밝기 기준으로 어두운 곳은 조금 더 어둡게, 밝은 곳은 그대로(물체가 바닥에서 떠 보이게)
+          c = 0.18 * pow(c / 0.18 + 1e-4, vec3(1.12));
+          float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+          c = mix(vec3(l), c, 1.14);
+          float hl = smoothstep(0.35, 1.2, l);
+          c *= mix(vec3(0.97, 0.99, 1.04), vec3(1.04, 1.01, 0.96), hl);
+          // 가장자리 살짝 어둡게 + 맞았을 때 가장자리 붉게
+          vec2 q = vUv - 0.5; float v = dot(q, q);
+          c *= 1.0 - 0.32 * smoothstep(0.12, 0.55, v);
+          c = mix(c, c * vec3(1.25, 0.55, 0.55), uHit * smoothstep(0.08, 0.45, v));
+          // 아주 약한 필름 입자(움직임)
+          c += (hash(vUv * 1000.0 + fract(uTime) * 61.0) - 0.5) * 0.018;
+          gl_FragColor = vec4(c, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+      depthTest: false, depthWrite: false, toneMapped: true
+    });
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
+    quad.frustumCulled = false;
+    const qs = new THREE.Scene(); qs.add(quad);
+    const qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    post = { rt, mat, qs, qc, w: size.x, h: size.y };
+    return post;
+  }
+  function renderPost() {
+    if (!postOn || !ensurePost()) { renderer.render(scene, camera); return; }
+    const size = renderer.getDrawingBufferSize(_postSize);
+    if (size.x !== post.w || size.y !== post.h) {
+      post.rt.setSize(size.x, size.y); post.w = size.x; post.h = size.y;
+      post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y);
+    }
+    const u = post.mat.uniforms;
+    u.uTime.value = performance.now() / 1000;
+    u.uFlash.value = muzzleFlashTimer > 0 ? 1 : 0;
+    postFlash = Math.max(0, postFlash - 0.06);
+    u.uHit.value = postFlash;
+    renderer.setRenderTarget(post.rt);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(post.qs, post.qc);
+  }
+  const _postSize = new THREE.Vector2();
 
   function updateFx(dt, c) {
     for (let i = activeFx.length - 1; i >= 0; i--) {
@@ -3589,6 +3776,7 @@
       const okv = v => Array.isArray(v) && v.length === 3 && v.every(n => Number.isFinite(n) && Math.abs(n) < 500);
       if (!okv(msg.s) || !okv(msg.e)) return;
       spawnTracer(new THREE.Vector3(...msg.s), new THREE.Vector3(...msg.e), (Number(msg.color) >>> 0) & 0xffffff);
+      nearMissCheck(new THREE.Vector3(...msg.s), new THREE.Vector3(...msg.e));
       // 다른 사람 총소리: 멀수록 작고 먹먹하게(총 종류는 쏜 사람 것)
       if (typeof msg.w === "string" && WEAPONS[msg.w] && !WEAPONS[msg.w].melee) window.FPS_AUDIO.shootAt?.(msg.w, camera.position.distanceTo(new THREE.Vector3(...msg.s)));
     } else if (msg.type === "hit" && msg.targetId === net.myId) {
@@ -4024,6 +4212,10 @@
     const aaBtn = document.getElementById("btn-aim-assist");
     const aaLabel = () => { if (aaBtn) aaBtn.textContent = `🎯 휴대폰 조준 보정: ${aimAssistOn ? "켜짐" : "꺼짐"}`; };
     aaLabel();
+    const pfBtn = document.getElementById("btn-post");
+    const pfLabel = () => { if (pfBtn) pfBtn.textContent = `🎞 화면 보정(셰이더): ${postOn ? "켜짐" : "꺼짐"}`; };
+    pfLabel();
+    pfBtn?.addEventListener("click", () => { postOn = !postOn; try { localStorage.setItem(POST_KEY, postOn ? "on" : "off"); } catch (e) {} pfLabel(); });
     aaBtn?.addEventListener("click", () => { aimAssistOn = !aimAssistOn; try { localStorage.setItem(ASSIST_KEY, aimAssistOn ? "on" : "off"); } catch (e) {} aaLabel(); });
     document.getElementById("player-nick-input")?.addEventListener("change", e => {
       career.nick = (e.target.value.trim().toUpperCase() || "ACE").slice(0, 12);
