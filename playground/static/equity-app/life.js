@@ -180,6 +180,17 @@
     const dl = (data().daily || {})[pid];
     s.dailyCd = s.dailyCd || {};
     // 다시 나오는 일상 사건: 쉬는 날(cooldown)이 지난 것 중 하나, 60% 확률
+    // 이웃: 그 장소에 자주 오는 사람을 만난다
+    if (window.Nb) {
+      if (!s.nb) Nb.init(s);
+      const ne = Nb.atPlace(s, pid);
+      if (ne) { fireEvent(ne); return true; }
+    }
+    // 사건 문법: 틀 + 빈칸으로 만든 그날의 일
+    if (window.Grammar && rnd() < 0.5) {
+      const ge = Grammar.make(s, pid);
+      if (ge) { fireEvent(ge); return true; }
+    }
     if (dl && dl.events && rnd() < 0.6) {
       const ok = dl.events.filter((e) => s.day - (s.dailyCd[e.id] || -99) >= (e.cooldown || 8) && (!e.when || e.when(s)));
       if (ok.length) {
@@ -231,6 +242,13 @@
         onClick: () => enterPlace(id)
       })).concat([{ label: "그만 돌아다닌다", onClick: () => {} }]), "community");
   }
+  function openNeighbors() {
+    const s = S();
+    if (!s.nb) Nb.init(s);
+    const L = Nb.list(s) || [];
+    const text = L.length ? L.map((n) => `${"♥".repeat(Math.max(0, Math.min(5, Math.round(n.bond || 0))))  || "·"} ${n.name} (${n.job}, ${n.trait}) — ${n.where || ""}${n.worryKo ? `\n   요즘: ${n.worryKo}` : ""}`).join("\n") : "아직 아는 이웃이 없다. 동네를 돌아다녀 보자.";
+    openModal(`🏘 아는 이웃 ${L.length}명`, text, [{ label: "닫기", onClick: () => {} }, { label: "📜 퀘스트", onClick: () => openQuestLog() }], "neighbor");
+  }
   function openQuestLog() {
     const s = S();
     const lines = [];
@@ -251,7 +269,7 @@
     const meta = loadMeta();
     const total = data().events.length;
     lines.push("", `끝낸 퀘스트 ${done} · 놓친 퀘스트 ${fail}`, `📇 사건 카드 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${total}`);
-    openModal(`📜 ${actOf(s.day)}막 「${ACTS[actOf(s.day)].ko}」 · D${s.day}/${DAYS}`, lines.join("\n"), [{ label: "닫기", onClick: () => {} }], "study");
+    openModal(`📜 ${actOf(s.day)}막 「${ACTS[actOf(s.day)].ko}」 · D${s.day}/${DAYS}`, lines.join("\n"), [{ label: "닫기", onClick: () => {} }].concat(window.Nb ? [{ label: "🏘 아는 이웃", onClick: () => openNeighbors() }] : []), "study");
   }
 
   function pickEnding() {
@@ -296,6 +314,7 @@
     s.quests = {};
     s.c1goals = {};
     s.lifeAct = 1;
+    if (window.Nb) Nb.init(s);
     s.chronicle.unshift("[D1] 인생 모드 1장 「스물다섯, 바닥」");
     const notes = [];
     startQuests(notes);
@@ -322,7 +341,8 @@
     render();
     if (!notes.length) {
       const cal = (data().calendar || []).find((e) => e.day <= s.day && e.day >= s.day - 3 && !s.seenEvents.includes(e.id));
-      const ev = cal || relief;
+      let ev = cal || relief;
+      if (!ev && window.Nb) { if (!s.nb) Nb.init(s); ev = Nb.tick(s); if (ev) { fireEvent(ev); return true; } }
       if (ev) { s.seenEvents.push(ev.id); if (ev === relief) s.shockBoost = 0; fireEvent(ev); return true; }
       return false;
     }

@@ -2201,7 +2201,8 @@ function triggerPendingEvent() {
   fireEvent(candidate);
 }
 function fireEvent(candidate) {
-  state.seenEvents.push(candidate.id);
+  // 다시 나오는 사건(이웃·문법·일상)은 본 목록에 쌓지 않는다
+  if (!/^(nb_|ch1g_|ch1d_)/.test(candidate.id)) state.seenEvents.push(candidate.id);
   if (candidate.arc) {
     state.arcBeat = state.arcBeat || {};
     state.arcDay = state.arcDay || {};
@@ -2242,12 +2243,13 @@ function fireEvent(candidate) {
         if (window.Life && state.mode === "life") Life.afterChoice(candidate);
         render();
         // 이야기 사건은 선택의 결과를 한 장 더 보여 준다
-        if ((candidate.arc || /^(evt_org_|ch\d)/.test(candidate.id)) && logMsg && lang === "ko") {
+        if ((candidate.arc || /^(evt_org_|ch\d|nb_)/.test(candidate.id)) && logMsg && lang === "ko") {
           openModal(titleKo, logMsg, [{ label: "계속", onClick: () => {} }], candidate.card || cardKindFor(candidate.id));
         }
       }
     })),
-    candidate.card || cardKindFor(candidate.id)
+    // 사기 그림은 답을 알려 주므로 사건 카드에서는 돈 그림으로 가린다
+    (candidate.card || cardKindFor(candidate.id)) === "scam" ? "money" : (candidate.card || cardKindFor(candidate.id))
   );
 }
 
@@ -2504,8 +2506,9 @@ const SHOCKS = [
     title: "먼 친척의 유산",
     desc: () => "얼굴도 모르는 큰아버지가 유산을 남겼다. 그런데 빚도 같이 왔다.",
     choices: () => {
-      const gain = 1000000 + Math.floor(rand() * 9000000);
-      const debt = Math.floor(rand() * 12000000);
+      const k = state.mode === "life" ? 0.25 : 1; // 인생 모드는 스물다섯 바닥이라 규모를 줄인다
+      const gain = Math.round((1000000 + Math.floor(rand() * 9000000)) * k);
+      const debt = Math.round(Math.floor(rand() * 12000000) * k);
       return [
         { ko: "물려받는다 (빚도 같이, 얼마인지 모름)", ok: true, run: () => { state.cash += gain; state.debt += debt; const net = gain - debt; return [net >= 0 ? "횡재!" : "빚 폭탄", net >= 0 ? "boom" : "bust", `${net >= 0 ? "+" : "-"}${fmtKRW(Math.abs(net))}`]; } },
         { ko: "상속 포기 (법원 서류 AP 2 · 친척들 눈총 평판 -3)", ok: state.ap >= 2, run: () => { state.ap -= 2; addRep(-3); return ["깔끔하게 포기", "bust", "AP -2 · 평판 -3"]; } }

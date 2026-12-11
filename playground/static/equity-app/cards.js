@@ -1657,7 +1657,7 @@
 
   window.CARD_KINDS = {
     money: { ko: "돈", color: "#f5c542" },
-    scam: { ko: "사기", color: "#ff3b3b" },
+    scam: { ko: "제안", color: "#ff3b3b" },
     tech: { ko: "기술", color: "#4fc3f7" },
     media: { ko: "미디어", color: "#ff6fae" },
     health: { ko: "건강", color: "#5af08a" },
@@ -1677,7 +1677,7 @@
     parents: { ko: "부모님", color: "#f0a8a0" },
     date: { ko: "연애", color: "#ff8ab0" },
     wedding: { ko: "결혼", color: "#fff0c8" },
-    phone_scam: { ko: "보이스피싱", color: "#ff4f8a" },
+    phone_scam: { ko: "전화", color: "#ff4f8a" },
     bank: { ko: "은행", color: "#5ac8b0" },
     moving: { ko: "이사", color: "#d8a868" },
     exam: { ko: "시험", color: "#a8b4ff" },
