@@ -77,6 +77,15 @@
     if (s >= 3) { P(x - 2, y, mix(c, "#ffd45a", 0.5)); P(x + 2, y, mix(c, "#ffd45a", 0.5)); P(x, y - 2, mix(c, "#ffd45a", 0.5)); P(x, y + 2, mix(c, "#ffd45a", 0.5)); }
   }
 
+  function disc(cx, cy, r, c) { for (let y = -Math.floor(r); y <= r; y++) { const w = Math.sqrt(Math.max(0, r * r - y * y)); R(Math.round(cx - w), cy + y, Math.round(w * 2) + 1, 1, c); } }
+  function flower(x, y, c) { P(x, y - 1, c); P(x - 1, y, c); P(x + 1, y, c); P(x, y + 1, c); P(x, y, "#fff4a0"); }
+  function floorBand(y, c) { R(0, y, W, H - y, c); R(0, y, W, 1, lt(c, 0.3)); R(0, y + 1, W, 1, shade(c, 0.6)); dith(0, y + 3, W, H - y - 3, shade(c, 0.75), 0.25); }
+  function clock(cx, cy, t, spd = 1) {
+    disc(cx, cy, 5, OL); disc(cx, cy, 4, "#f4f0e4"); P(cx, cy - 3, "#5a5060"); P(cx + 3, cy, "#5a5060"); P(cx, cy + 3, "#5a5060"); P(cx - 3, cy, "#5a5060");
+    const a = (t / 1000) * spd * Math.PI / 2;
+    line(cx, cy, cx + 2, cy - 1, "#2a2030"); line(cx, cy, cx + Math.round(Math.sin(a) * 3), cy - Math.round(Math.cos(a) * 3), "#c03040");
+  }
+
   // ---------- 3×5 글자 ----------
   const FONT = {
     A: ".#.#.#####.##.#", B: "##.#.###.#.###.", C: ".###..#..#...##", D: "##.#.##.##.###.", E: "####..##.#..###", G: ".###..#.##.#.##",
@@ -85,7 +94,8 @@
     V: "#.##.##.##.#.#.", W: "#.##.########.#", X: "#.##.#.#.#.##.#", Y: "#.##.#.#..#..#.", 0: "####.##.##.####", 1: ".#.##..#..#.###",
     2: "##...#.#.#..###", 3: "##...#.#...###.", 4: "#.##.####..#..#", 5: "####..##...###.", 6: ".###..####.####", 7: "###..#.#..#..#.",
     8: "####.#####.####", 9: "####.####..###.", "!": ".#..#..#.....#.", "$": ".####..#..####.", "%": "#.#..#.#.#..#.#", "+": "....#.###.#....",
-    "-": "......###......", ".": ".............#.", " ": "..............."
+    "-": "......###......", ".": ".............#.", " ": "...............",
+    F: "####..##.#..#..", J: "..#..#..##.#.#.", Q: ".#.#.##.###..##", Z: "###..#.#.#..###", "?": "##...#.#.....#.", ":": "....#.....#....", "/": "..#..#.#.#..#.."
   };
   function text(str, x, y, c, s = 1, sh) {
     for (let i = 0; i < str.length; i++) {
@@ -624,54 +634,45 @@
     }
   };
 
-  const SYM = {
-    7: ["RRRRRRRR", "RRRRRRRR", "......RR", ".....RR.", "....RR..", "...RR...", "...RR...", "..RR....", "..RR...."],
-    c: ["....GG..", "...G.G..", "..G...G.", ".G....G.", "RR...RR.", "RRR.RRR.", "RRR.RRR.", ".R...R..", "........"],
-    b: ["...YY...", "..YYYY..", ".YYYYYY.", ".YYYYYY.", ".YYYYYY.", "YYYYYYYY", "YYYYYYYY", "...YY...", "........"]
-  };
-  const SYMPAL = { R: "#e82a3a", G: "#3aa04a", Y: "#f5c542" };
+  // 기회: 네잎클로버 + 별똥별 (도박 그림 없음)
+  const CLV = [[-6, -6], [6, -6], [-6, 6], [6, 6]];
   S.luck = {
     bg() {
-      grad(0, 0, W, H, ["#10061c", "#200e38", "#341654"]);
-      glow(64, 36, 64, 44, "#4a2276", 0.75); glow(64, 30, 36, 26, "#7a3aa0", 0.45);
-      R(0, 64, W, 16, OL); R(0, 65, W, 15, "#1a6a3a"); R(0, 65, W, 1, "#3a9a5a"); dith(0, 67, W, 13, "#145a30", 0.4);
-      // 슬롯머신
-      R(31, 5, 66, 59, OL); R(32, 6, 64, 57, "#c0303a"); R(32, 6, 64, 1, "#ff7a7a"); R(32, 6, 1, 57, "#e05050"); R(95, 7, 1, 56, "#801a24"); R(32, 62, 64, 1, "#801a24");
-      box(36, 9, 56, 9, "#f5c542"); text("LUCKY", 54, 11, "#801a24");
-      R(38, 21, 52, 20, OL); R(39, 22, 50, 18, "#2a1020");
-      for (const rx of [40, 57, 74]) { R(rx, 23, 14, 16, "#f8f4ec"); R(rx, 23, 14, 2, "#c8c0b0"); R(rx, 37, 14, 2, "#c8c0b0"); }
-      R(44, 46, 40, 10, OL); R(45, 47, 38, 8, "#2a1020"); R(45, 47, 38, 1, "#140810");
-      coin(52, 48); coin(62, 49); coin(70, 48);
-      R(40, 58, 48, 3, "#a02a34");
-      // 레버
-      R(98, 30, 4, 6, OL); R(99, 31, 3, 4, "#8a8a9a"); R(101, 14, 3, 20, OL); R(102, 14, 1, 20, "#c8c8d8");
-      spr([".RRR.", "RLRRR", "RRRRR", ".RRR."], { R: "#e82a3a", L: "#ff9a9a" }, 100, 9);
-      // 주사위
-      const die = (x, y, pips) => {
-        R(x - 1, y - 1, 14, 14, OL); R(x, y, 12, 3, "#ffffff"); R(x, y + 3, 12, 9, "#e8e4f0"); R(x + 11, y, 1, 12, "#b8b0c8"); R(x, y + 11, 12, 1, "#b8b0c8");
-        for (const [a, b] of pips) R(x + a, y + b, 2, 2, a === 5 && b === 6 && pips.length === 1 ? "#d02030" : "#1a1420");
-      };
-      die(8, 56, [[2, 4], [5, 6], [8, 8]]); die(106, 58, [[5, 6]]);
+      grad(0, 0, W, H, ["#070720", "#18164a", "#3a2a6e"]);
+      glow(64, 72, 84, 40, "#4a3a8a", 0.7);
+      const r = rng(9);
+      for (let i = 0; i < 46; i++) P(r() * W, r() * 50, r() < 0.3 ? "#ffffff" : "#7a7ac0");
+      disc(108, 12, 6, "#fff4c8"); disc(110, 10, 5, "#0c0b2a");
+      for (let x = 0; x < W; x++) {
+        const h1 = 56 + Math.round(Math.sin(x / 14) * 3); R(x, h1, 1, H - h1, "#1c3428");
+        const h2 = 63 + Math.round(Math.sin(x / 9 + 1) * 2 + Math.abs(x - 64) / 18); R(x, h2, 1, H - h2, "#2e6a3a"); P(x, h2, "#5aaa52");
+      }
+      dith(0, 68, W, 12, "#1e4a2a", 0.35);
+      for (const [fx, fy, c] of [[22, 70, "#ffe0f0"], [40, 74, "#fff4a0"], [92, 72, "#ffe0f0"], [110, 69, "#c8e0ff"]]) flower(fx, fy, c);
+      glow(64, 36, 32, 28, "#3a6a6a", 0.55);
+      // 줄기
+      line(63, 44, 59, 68, OL); line(67, 44, 63, 68, OL); line(64, 44, 60, 68, "#2a6a2a"); line(65, 44, 61, 68, "#3a8a3a"); line(66, 44, 62, 68, "#2a6a2a");
+      // 잎
+      for (const [dx, dy] of CLV) disc(64 + dx, 36 + dy, 7.5, OL);
+      for (const [dx, dy] of CLV) disc(64 + dx, 36 + dy, 6.5, "#2a8a3a");
+      for (const [dx, dy] of CLV) { disc(63 + dx, 35 + dy, 5, "#3fb04e"); disc(62 + dx, 34 + dy, 2, "#8ae890"); }
+      for (const [dx, dy] of CLV) { line(64, 36, 64 + dx * 1.4, 36 + dy * 1.4, "#24743a"); line(64 + dx * 1.6, 36 + dy * 1.6, 64 + dx * 1.85, 36 + dy * 1.85, OL); }
+      disc(64, 36, 2, "#9af0a0");
     },
     fg(t) {
-      const f = (t / 125) | 0, ph = f % 24, spin = ph < 8;
-      const order = ["7", "c", "b"];
-      g.save(); g.beginPath(); g.rect(40, 25, 48, 12); g.clip();
-      [40, 57, 74].forEach((rx, i) => {
-        if (spin && ph < 3 + i * 2) {
-          const off = (f * 5 + i * 3) % 12;
-          spr(SYM[order[(f + i) % 3]], SYMPAL, rx + 3, 26 + off - 12, { outline: false, shade: false });
-          spr(SYM[order[(f + i + 1) % 3]], SYMPAL, rx + 3, 26 + off, { outline: false, shade: false });
-          for (let k = 0; k < 4; k++) R(rx + 2, 25 + ((k * 3 + f) % 12), 10, 1, "#d8d0c8");
-        } else spr(SYM["7"], SYMPAL, rx + 3, 27, { outline: false, shade: false });
-      });
-      g.restore();
-      // 테두리 전구
-      const bulbs = [];
-      for (let x = 34; x <= 94; x += 6) { bulbs.push([x, 3]); }
-      for (let y = 9; y <= 60; y += 6) { bulbs.push([29, y]); bulbs.push([98, y]); }
-      bulbs.forEach(([x, y], i) => { const on = (i + f) % 3 === 0 || (!spin && f % 2 === 0); R(x, y, 2, 2, on ? "#fff4a0" : "#7a5a30"); });
-      if (!spin) { sparkle(46, 22, (f % 3) + 1); sparkle(80, 40, ((f + 1) % 3) + 1); sparkle(64, 20, ((f + 2) % 3) + 1); }
+      const f = (t / 125) | 0, p = (t % 3200) / 3200;
+      if (p < 0.5) {
+        const k = p / 0.5, sx = 124 - k * 96, sy = 3 + k * 24;
+        for (let i = 13; i >= 0; i--) {
+          if (i > 8 && bay(i, f) > 0.5) continue;
+          R(sx + i * 2, sy - i * 0.7, i < 2 ? 2 : 1, 1, i < 2 ? "#ffffff" : i < 5 ? "#fff0a0" : i < 9 ? "#c8a0ff" : "#6a5aa8");
+        }
+        sparkle(sx, sy, 2);
+      }
+      const gl = (f >> 2) % 2;
+      [[46, 22], [84, 22], [48, 52], [80, 50], [64, 15], [90, 36]].forEach(([x, y], i) => sparkle(x, y, [0, 1, 2, 3, 2, 1, 0, 0][(f + i * 3) % 8]));
+      if (gl) { P(64, 36, "#ffffff"); }
+      person(14, 46, { mood: 2, blink: t % 3400 < 150, armR: "up" });
     }
   };
 
@@ -775,6 +776,335 @@
     }
   };
 
+  // ---------- 추가 카드(인생 사건) ----------
+  const SUIT = { T: "#2e3a5a", L: "#e8e8f0", B: "#263048", K: "#141018" };
+  const DAD = { H: "#b8b8c4", S: "#e8b898", T: "#7a8a5a", L: "#7a8a5a", B: "#4a4a52" };
+  const MOM = { H: "#6a5a62", S: "#f0c4a4", T: "#d07a8a", L: "#d07a8a", B: "#5a4a5a" };
+  const GF = { H: "#3a2018", S: "#f3c6a0", T: "#e86a8a", L: "#e86a8a", B: "#4a3a6a" };
+
+  S.interview = {
+    bg() {
+      grad(0, 0, W, H, ["#16203a", "#243456", "#34486e"]);
+      for (let x = 6; x < W; x += 12) R(x, 0, 1, 62, "#1e2c4a");
+      glow(92, 26, 42, 24, "#3a5a8a", 0.6);
+      box(70, 5, 44, 9, "#d8dde8"); text("INTERVIEW", 74, 7, "#2a3a6a");
+      floorBand(62, "#3a3248");
+      // 의자
+      box(16, 26, 24, 22, "#4a3c5a"); R(18, 28, 20, 1, "#6a5a7a");
+      box(12, 50, 32, 4, "#5a4a6a"); R(14, 55, 2, 9, OL); R(40, 55, 2, 9, OL);
+      // 서류철
+      box(48, 58, 10, 4, "#e8e0c8");
+    },
+    fg(t) {
+      const f = (t / 125) | 0;
+      const IV = [{ H: "#1a1414", T: "#3a3a48", L: "#e8e8f0" }, { H: "#5a4030", T: "#6a4a5a", L: "#e8e8f0" }, { H: "#a0a0aa", T: "#2e3a4a", L: "#e8e8f0" }];
+      IV.forEach((pal, i) => person(66 + i * 20, 30, { noLegs: true, mood: 1, blink: (t + i * 900) % 3300 < 150, eyes: i === 2 ? "glasses" : undefined, armL: "front", armR: "front", long: i === 1, pal }));
+      box(58, 43, 68, 4, "#8a6040"); R(58, 48, 68, 15, OL); R(59, 48, 66, 14, "#5a3c26"); R(59, 48, 66, 1, "#3a2414"); dith(59, 50, 66, 12, "#4a3020", 0.3);
+      for (let i = 0; i < 3; i++) { box(68 + i * 20, 40, 9, 3, "#f4f0e4"); R(70 + i * 20, 41, 5, 1, "#5a6a8a"); }
+      // 펜으로 적는 면접관
+      const w = (f >> 1) % 4; box(84 + w, 41, 6, 2, "#f8f8f0"); line(88 + w, 41, 91 + w, 37, "#2a2a3a");
+      clock(48, 12, t, 0.6);
+      at2(18, 22, (x, y) => {
+        person(x, y, { mood: 1, blink: t % 2800 < 150, armL: "front", armR: "front", pal: SUIT });
+        P(x + 6, y + 9, "#c03040"); R(x + 6, y + 10, 1, 3, "#c03040");
+        const d = (f >> 1) % 6; if (d < 4) { P(x + 12, y + 2 + d, "#9fd8ff"); P(x + 12, y + 3 + d, "#d8f0ff"); }
+      });
+    }
+  };
+
+  S.office = {
+    bg() {
+      grad(0, 0, W, H, ["#b8cce0", "#98b4d0", "#7a98b8"]);
+      R(3, 3, 122, 30, OL); R(4, 4, 120, 28, "#5a6a7a"); grad(5, 5, 118, 26, ["#6ab0e8", "#b8e0f8"]);
+      const r = rng(13);
+      for (let x = 5; x < 123; x += 9) { const h = 8 + r() * 16; R(x, 31 - h, 8, h, "#8aaed0"); for (let yy = 31 - h + 2; yy < 30; yy += 3) for (let xx = x + 1; xx < x + 7; xx += 3) P(xx, yy, "#d8ecfa"); }
+      for (let x = 34; x < 123; x += 30) R(x, 5, 2, 26, "#5a6a7a");
+      // 칸막이와 동료
+      spr(["..HHHH..", ".HHHHHH.", ".HSSSSH.", ".SSSSSS."], { H: "#3a2a24", S: "#f0c29b" }, 98, 30);
+      spr(["..HHHH..", ".HHHHHH.", ".HHHHHH.", "..HHHH.."], { H: "#7a4a2a" }, 6, 30);
+      R(0, 34, W, 16, OL); R(0, 35, W, 14, "#7a8aa0"); R(0, 35, W, 1, "#a8b8cc"); for (let x = 30; x < W; x += 32) R(x, 35, 1, 14, "#5a6a80");
+      dith(0, 37, W, 12, "#6a7a90", 0.3);
+      // 책상
+      R(0, 56, W, 24, OL); R(0, 57, W, 23, "#c8ac80"); R(0, 57, W, 1, "#e8d0a8"); R(0, 60, W, 1, "#9a805a"); dith(0, 62, W, 18, "#a88c60", 0.3);
+      // 모니터
+      box(10, 24, 42, 28, "#2a2e3a"); R(13, 27, 36, 22, "#eef4fa");
+      for (let y = 27; y < 49; y += 4) R(13, y, 36, 1, "#b8c8d8"); for (let x = 13; x < 49; x += 9) R(x, 27, 1, 22, "#b8c8d8");
+      R(13, 27, 36, 4, "#3a7a5a");
+      box(28, 52, 6, 4, "#3a3e4a"); box(22, 55, 18, 2, "#3a3e4a");
+      box(5, 22, 6, 6, "#f8e060"); box(46, 21, 6, 6, "#7ae0f0");
+      // 서류
+      for (let i = 0; i < 3; i++) box(100 + i, 50 - i * 2, 18, 4, "#f4f0e4");
+      box(44, 63, 36, 5, "#3a3e4a"); for (let x = 46; x < 78; x += 3) P(x, 65, "#6a6e7a");
+    },
+    fg(t) {
+      const f = (t / 125) | 0, c = (t / 500 | 0) % 12;
+      R(13 + (c % 4) * 9 + 1, 31 + ((c / 4) | 0) * 4 + 1, 8, 3, "#ffe070");
+      if (f % 4 < 2) R(14 + (c % 4) * 9, 31 + ((c / 4) | 0) * 4 + 3, 2, 1, "#2a2a3a");
+      at2(62, 24, (x, y) => person(x, y, { noLegs: true, mood: 1, blink: t % 3200 < 150, armL: "front", armR: "front", pal: { T: "#e9e9ef", L: "#3a6aa0" } }));
+      if (f % 2) { P(50 + (f * 7) % 26, 64, "#e8e8f0"); }
+      mug(86, 51, "#4a8ad0"); steam(88, 49, t);
+      clock(116, 10, t, 1);
+    }
+  };
+
+  S.parents = {
+    bg() {
+      grad(0, 0, W, H, ["#3a2418", "#5a3420", "#7a4a2a"]);
+      for (let y = 4; y < 50; y += 8) for (let x = ((y >> 3) % 2) * 8; x < W; x += 16) { P(x, y, "#8a5a34"); P(x + 1, y + 1, "#6a4024"); }
+      glow(64, 20, 60, 34, "#9a5a2a", 0.7); glow(64, 18, 26, 16, "#d8904a", 0.45);
+      // 가족사진
+      box(50, 5, 28, 19, "#c8903a"); R(53, 8, 22, 13, "#f0e0c0");
+      spr(["HH.HH.HH", "SS.SS.SS", "TT.TT.TT"], { H: "#4a3a30", S: "#f0c29b", T: "#7a8ab0" }, 56, 12, { outline: false });
+      // 벽
+      R(0, 48, W, 4, "#4a2a16");
+      R(0, 52, W, 28, "#6a4426"); R(0, 52, W, 1, "#a07040"); dith(0, 56, W, 24, "#5a361c", 0.3);
+      // 밥상
+      R(22, 50, 84, 8, OL); R(23, 51, 82, 6, "#a06a38"); R(23, 51, 82, 1, "#d09a5a"); R(23, 56, 82, 1, "#6a4020");
+      R(28, 58, 4, 10, OL); R(96, 58, 4, 10, OL); R(29, 58, 2, 9, "#7a4a24"); R(97, 58, 2, 9, "#7a4a24");
+      // 찌개
+      R(55, 41, 18, 10, OL); R(56, 42, 16, 8, "#5a3a3a"); R(56, 42, 16, 2, "#e86a3a"); R(57, 44, 14, 1, "#c8502a"); R(53, 44, 2, 2, OL); R(73, 44, 2, 2, OL);
+      // 밥·반찬
+      for (const bx of [36, 82]) { spr([".WWWWW.", "WWWWWWW", "BBBBBBB", ".BBBBB."], { W: "#fbf8f0", B: "#e8e0d0" }, bx, 45); }
+      spr(["GGGG", "DDDD"], { G: "#5aa04a", D: "#e8e0d0" }, 46, 48); spr(["RRRR", "DDDD"], { R: "#d8502a", D: "#e8e0d0" }, 76, 48);
+      spr(["YYY", "DDD"], { Y: "#f0d060", D: "#e8e0d0" }, 68, 52, { outline: false });
+    },
+    fg(t) {
+      const b = ((t / 500) | 0) % 2;
+      at2(6, 24, (x, y) => person(x, y, { noLegs: true, mood: 2, blink: t % 3600 < 150, eyes: "glasses", armR: "front", pal: DAD }));
+      at2(94, 24, (x, y) => person(x, y, { noLegs: true, mood: 2, blink: (t + 1500) % 3900 < 150, long: true, armL: "front", pal: MOM }));
+      steam(60, 39, t); steam(64, 38, t + 300); steam(68, 39, t + 600);
+      heart(61, 26 - b, "#ff6a8a");
+      if (b) { sparkle(56, 24, 2); sparkle(72, 30, 1); } else sparkle(70, 22, 2);
+    }
+  };
+
+  S.date = {
+    bg() {
+      grad(0, 0, W, H, ["#0a0a24", "#22184a", "#5a2a5e"]);
+      const r = rng(19);
+      for (let i = 0; i < 30; i++) P(r() * W, r() * 30, r() < 0.3 ? "#ffffff" : "#8a8ac8");
+      for (let x = 0; x < W; x += 7) { const h = 4 + r() * 10; R(x, 58 - h, 6, h, "#1a1030"); if (r() < 0.6) P(x + 2, 58 - h + 2, "#ffd890"); }
+      // 관람차 다리
+      line(100, 28, 88, 60, "#3a2a5a"); line(100, 28, 112, 60, "#3a2a5a"); line(101, 28, 113, 60, "#2a1a4a");
+      // 가로등
+      R(10, 20, 2, 44, "#2a2040"); R(6, 18, 10, 3, "#2a2040"); R(7, 21, 8, 1, "#fff0c0");
+      glow(11, 30, 20, 18, "#6a4a6a", 0.7);
+      floorBand(62, "#3a2e4a");
+      for (let x = 0; x < W; x += 14) R(x, 66, 8, 1, "#4e425e");
+    },
+    fg(t) {
+      const f = (t / 125) | 0, a0 = t / 2600;
+      const cx = 100, cy = 28, rr = 20;
+      for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; P(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, "#8a6ab8"); }
+      for (let i = 0; i < 8; i++) { const a = a0 + i / 8 * Math.PI * 2, ex = cx + Math.cos(a) * rr, ey = cy + Math.sin(a) * rr; line(cx, cy, ex, ey, "#5a4a8a"); R(ex - 1, ey, 3, 3, OL); R(ex - 1, ey, 3, 2, ["#ff7aa8", "#7ae0f0", "#ffe070", "#9aff9a"][(i + (f >> 2)) % 4]); }
+      R(cx - 1, cy - 1, 3, 3, "#ffe8a0");
+      at2(30, 24, (x, y) => person(x, y, { mood: 2, blink: t % 3500 < 150, armR: "out", pal: { T: "#4a6ab0", L: "#4a6ab0" } }));
+      at2(68, 24, (x, y) => person(x, y, { mood: 2, blink: (t + 1700) % 3900 < 150, long: true, armL: "out", pal: GF }));
+      const pulse = ((t / 400) | 0) % 2;
+      heart(61, 12 - pulse, pulse ? "#ff5a8a" : "#ff7aa8");
+      for (let i = 0; i < 3; i++) { const yy = 30 - ((t * 0.012 + i * 9) % 26); heart(50 + i * 12, yy, "#ff9ac0"); }
+    }
+  };
+
+  S.wedding = {
+    bg() {
+      grad(0, 0, W, H, ["#fbeef0", "#f2d6de", "#e2b8c8"]);
+      glow(64, 34, 40, 30, "#ffffff", 0.6);
+      floorBand(62, "#e8dccc");
+      for (let y = 62; y < H; y++) { const k = (y - 62) / 18, hw = 10 + k * 16; R(64 - hw, y, hw * 2, 1, y === 62 ? "#e05a6a" : "#c83a4a"); }
+      // 기둥
+      box(22, 30, 6, 32, "#f8f4ee"); box(100, 30, 6, 32, "#f8f4ee");
+      // 꽃 아치
+      for (let i = 0; i <= 40; i++) {
+        const a = Math.PI * i / 40, x = 64 - Math.cos(a) * 39, y = 32 - Math.sin(a) * 24;
+        disc(x, y, 2.5, i % 3 ? "#5aa05a" : "#3a8a4a");
+      }
+      for (let i = 0; i <= 20; i++) {
+        const a = Math.PI * i / 20, x = 64 - Math.cos(a) * 39, y = 32 - Math.sin(a) * 24;
+        const c = ["#ff9ab8", "#ffffff", "#ffd0e0", "#f86a8a"][i % 4];
+        disc(x, y, 1.5, c); P(x, y, "#fff4a0");
+      }
+      // 장식 깃발
+      for (let x = 2; x < W; x += 8) spr(["CCC", ".C."], { C: ["#ffb0c8", "#fff4c0", "#b0e0ff"][(x >> 3) % 3] }, x, 2 + Math.round(Math.sin(x / 16) * 2), { outline: false });
+    },
+    fg(t) {
+      const f = (t / 125) | 0;
+      at2(34, 22, (x, y) => {
+        person(x, y, { mood: 2, blink: t % 3400 < 150, armR: "front", pal: { H: "#2a1e1a", T: "#1e1e2a", L: "#f4f4f8", B: "#1e1e2a", K: "#101014" } });
+        R(x + 5, y + 8, 3, 1, OL);
+      });
+      at2(66, 22, (x, y) => {
+        person(x, y, { mood: 2, blink: (t + 1600) % 3800 < 150, long: true, armL: "front", pal: { H: "#4a2a1a", T: "#fbf8ff", L: "#fbf8ff", B: "#fbf8ff", K: "#e0d8ec" } });
+        for (let i = 0; i < 6; i++) { R(x + 2 - (i >> 1), y + 14 + i, 10 + (i >> 1) * 2, 1, i === 5 ? "#d8d0e4" : "#fbf8ff"); P(x + 1 - (i >> 1), y + 14 + i, OL); P(x + 12 + (i >> 1), y + 14 + i, OL); }
+        dith(x - 1, y - 2, 15, 12, "#ffffff", 0.35);
+        spr([".PWP.", "PWPWP", ".GGG.", "..G.."], { P: "#ff8ab0", W: "#ffffff", G: "#5aa05a" }, x + 1, y + 11, { shade: false });
+      });
+      heart(61, 28 + (((t / 500) | 0) % 2), "#ff5a7a");
+      for (let i = 0; i < 14; i++) {
+        const sp = 0.016 + (i % 4) * 0.004, yy = ((t * sp + i * 23) % 86) - 6, xx = (i * 37) % 124 + Math.round(Math.sin(t / 380 + i) * 3);
+        P(xx, yy, i % 3 ? "#ff8ab0" : "#ffffff"); P(xx + 1, yy, "#ffc0d8");
+      }
+      sparkle(26, 20, [0, 1, 2, 1][f % 4]); sparkle(102, 18, [2, 1, 0, 1][f % 4]);
+    }
+  };
+
+  S.phone_scam = {
+    bg() {
+      grad(0, 0, W, H, ["#12060e", "#2a0c22", "#44123a"]);
+      glow(64, 40, 56, 40, "#5a1238", 0.7);
+      R(43, 5, 42, 72, OL); R(44, 6, 40, 70, "#1c1a26"); R(44, 6, 40, 1, "#4a4660"); R(83, 7, 1, 69, "#0e0c14");
+      R(46, 11, 36, 58, OL); grad(47, 12, 34, 56, ["#1a2448", "#2a1a48", "#3a1238"]);
+      R(58, 8, 12, 1, "#3a3650");
+      disc(64, 26, 8, "#5a5470"); disc(64, 24, 3.5, "#3a3650"); R(59, 29, 10, 4, "#3a3650");
+      text("UNKNOWN", 51, 39, "#ffffff");
+      R(50, 46, 28, 1, "#4a4a6a");
+      disc(55, 59, 4.5, OL); disc(55, 59, 3.5, "#e83a4a"); disc(73, 59, 4.5, OL); disc(73, 59, 3.5, "#3ad070");
+      R(53, 59, 5, 1, "#ffffff"); R(71, 58, 5, 1, "#ffffff"); R(73, 57, 1, 4, "#ffffff");
+      spr(["..SSSS", ".SSSSS", "SSSSSS", "SSSSS."], { S: "#f0c29b" }, 38, 58);
+      spr(["SSSS..", "SSSSS.", "SSSSSS", ".SSSSS"], { S: "#f0c29b" }, 84, 56);
+    },
+    fg(t) {
+      const f = (t / 125) | 0, ring = f % 8;
+      if (f % 2) { text("?", 63, 22, "#ff5a7a"); }
+      else text("?", 63, 22, "#ffffff");
+      for (let k = 0; k < 3; k++) if (ring > k * 2 && ring < 7) {
+        const o = 4 + k * 4, c = k === 2 ? "#8a3a6a" : "#ff6aa0";
+        for (let yy = -4 - k; yy <= 4 + k; yy++) { const xo = Math.round(Math.sqrt(Math.max(0, (6 + k) * (6 + k) - yy * yy)) * 0.5); P(40 - o + xo - 4, 24 + yy, c); P(88 + o - xo + 4, 24 + yy, c); }
+      }
+      // 낚싯바늘(피싱)
+      const sw = Math.round(Math.sin(t / 420) * 4), hx = 108 + sw;
+      line(106, 0, hx, 30, "#c8c8d8");
+      spr(["..H.", "..H.", "..H.", "H.H.", "HHH."], { H: "#d8d8e8" }, hx - 2, 30, { shade: false });
+      bill(hx - 6, 37, 12, 8);
+      // 경고 삼각형
+      const on = f % 6 < 4;
+      spr(["...R...", "..RWR..", "..RWR..", ".RRWRR.", ".RRRRR.", "RRRWRRR", "RRRRRRR"], { R: on ? "#ff3b5a" : "#8a1a2a", W: "#fff4d0" }, 12, 8, { shade: false });
+    }
+  };
+
+  const PIG = [".....DD.......", "...PPPPPPPP...", ".EPPPPPPPPPPP.", "PPPPPPPPPPKPPN", "PPPPPPPPPPPPNN", "PPPPPPPPPPPPP.", ".PPPPPPPPPPP..", "..PP.....PP..."];
+  S.bank = {
+    bg() {
+      grad(0, 0, W, H, ["#0c2a2a", "#16403e", "#245a54"]);
+      for (let x = 0; x < W; x += 16) { R(x, 0, 2, 48, "#1a4a46"); R(x + 2, 0, 1, 48, "#0e302e"); }
+      box(36, 3, 56, 7, "#d8c070"); text("BANK", 56, 4, "#1a3a34");
+      // 창구
+      R(5, 13, 58, 36, OL); R(6, 14, 56, 34, "#1e3a40"); grad(7, 15, 54, 32, ["#3a6a74", "#2a5058"]);
+      // 번호판
+      box(72, 14, 30, 14, "#1a1a20"); R(74, 16, 26, 10, "#0a0606");
+      // 카운터
+      R(0, 48, W, 32, OL); R(0, 49, W, 6, "#e8e0d0"); R(0, 49, W, 1, "#ffffff"); R(0, 54, W, 1, "#a89880");
+      R(0, 55, W, 25, "#8a6a4a"); R(0, 55, W, 1, "#5a4028"); dith(0, 58, W, 22, "#6a4e34", 0.3);
+      for (let x = 10; x < W; x += 30) { R(x, 60, 20, 14, "#7a5a3c"); R(x, 60, 20, 1, "#5a4028"); R(x, 73, 20, 1, "#a07a54"); }
+      // 통장
+      box(14, 44, 14, 4, "#3a7a5a"); R(14, 45, 14, 1, "#f0e8d0");
+      coinStack(108, 48, 3);
+    },
+    fg(t) {
+      const f = (t / 125) | 0, n = 17 + (((t / 2200) | 0) % 9), fresh = t % 2200 < 300;
+      if (!fresh || f % 2) text("0" + n, 76, 17, "#ff4a3a", 2);
+      person(26, 26, { noLegs: true, mood: 2, blink: t % 3300 < 150, armR: "front", pal: { T: "#2a6a6a", L: "#f0f0f0", H: "#2a1e1a" } });
+      for (let i = 0; i < 3; i++) line(12 + i * 18, 46, 22 + i * 18, 16, "rgba(220,255,255,0.25)");
+      R(5, 47, 58, 2, "#c8c0b0");
+      // 돼지저금통과 떨어지는 동전
+      spr(PIG, { P: "#f4a0b4", N: "#e07890", D: "#3a1a24", E: "#e07890", K: OL }, 80, 40);
+      const ph = (t % 1600) / 1600;
+      if (ph < 0.6) coin(83, 22 + ph / 0.6 * 14); else sparkle(86, 38, 2);
+    }
+  };
+
+  S.moving = {
+    bg() {
+      grad(0, 0, W, H, ["#6ab8ec", "#a8dcf8", "#e0f0ff"]);
+      const r = rng(29);
+      for (let x = 0; x < W; x += 18) { const h = 16 + r() * 18; R(x, 56 - h, 16, h, "#a8c0d8"); for (let yy = 56 - h + 3; yy < 54; yy += 5) for (let xx = x + 2; xx < x + 15; xx += 4) R(xx, yy, 2, 2, "#d8e8f4"); }
+      R(0, 56, W, 4, "#b8b8bc"); R(0, 56, W, 1, "#e0e0e4");
+      floorBand(60, "#6a6a72");
+      for (let x = 4; x < W; x += 20) R(x, 70, 10, 1, "#e8e8d0");
+      // 트럭
+      box(78, 24, 47, 32, "#f4f4f8"); R(78, 34, 47, 3, "#3a8ad0"); text("MOVE", 92, 42, "#3a8ad0");
+      box(64, 36, 13, 20, "#3a8ad0"); R(66, 38, 8, 7, "#a8e0f8"); R(66, 38, 8, 1, "#e8f8ff");
+      for (const wx of [70, 110]) { disc(wx, 57, 5, OL); disc(wx, 57, 4, "#2a2a30"); disc(wx, 57, 1.5, "#a8a8b0"); }
+      // 상자
+      const bx = (x, y, w, h) => { box(x, y, w, h, "#c8945a"); R(x + (w >> 1) - 1, y, 2, h, "#e8d098"); R(x, y + 2, w, 1, "#a87444"); };
+      bx(4, 46, 18, 14); bx(6, 33, 14, 12); bx(24, 50, 12, 10);
+      spr(["..GG..", ".GGGG.", "GGGGGG", ".GGGG.", "..PP..", ".PPPP.", ".PPPP."], { G: "#4aa04a", P: "#c86a3a" }, 26, 36);
+    },
+    fg(t) {
+      const f = (t / 125) | 0, bob = ((t / 260) | 0) % 2;
+      for (let i = 0; i < 3; i++) { const cx = ((t * 0.006 + i * 50) % 170) - 30; spr([".WWW.", "WWWWW", ".WWW."], { W: "#ffffff" }, cx, 6 + i * 6, { outline: false, shade: false }); R(cx + 4, 7 + i * 6, 4, 2, "#ffffff"); }
+      at2(38, 21 + bob, (x, y) => {
+        person(x, y, { mood: 1, blink: t % 3000 < 150, armL: "front", armR: "front", pal: { T: "#e86a3a", L: "#e86a3a" } });
+        box(x + 1, y + 9, 12, 8, "#c8945a"); R(x + 6, y + 9, 2, 8, "#e8d098");
+        const d = (f >> 1) % 6; if (d < 4) P(x + 13, y + 2 + d, "#9fd8ff");
+      });
+      const p = (f % 8); if (p < 5) disc(124, 54 - p, 1 + p * 0.5, p < 3 ? "#c8c8d0" : "#e0e0e8");
+    }
+  };
+
+  const OMR = [];
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 5; r++) OMR.push([70 + c * 10, 62 + r * 3, (c * 3 + r * 2) % 4]);
+  S.exam = {
+    bg() {
+      grad(0, 0, W, H, ["#1e2a24", "#2a3a30", "#3a4a3a"]);
+      R(6, 3, 76, 30, "#7a5a3a"); R(5, 2, 78, 32, OL); R(6, 3, 76, 30, "#8a6a42"); R(8, 5, 72, 26, "#2a4a3a"); dith(8, 5, 72, 26, "#34584a", 0.2);
+      text("D-1", 14, 9, "#f8f4e8", 2); text("EXAM", 48, 10, "#ffe070");
+      R(48, 18, 28, 1, "#c8d8c8"); R(48, 22, 20, 1, "#c8d8c8"); R(48, 26, 24, 1, "#c8d8c8");
+      R(10, 33, 70, 2, "#c8b890");
+      // 책상
+      R(0, 54, W, 26, OL); R(0, 55, W, 25, "#b08c5c"); R(0, 55, W, 1, "#e0c08a"); dith(0, 58, W, 22, "#9a7a4c", 0.3);
+      box(66, 58, 44, 19, "#f8f4e8"); R(66, 58, 44, 2, "#e07a8a");
+      for (const [x, y] of OMR) { R(x, y, 4, 1, "#e8a0a8"); P(x + 5, y, "#c8c0b0"); }
+      box(16, 64, 16, 6, "#5a7ac8"); R(17, 66, 14, 1, "#f0e8d0");
+      box(38, 68, 8, 4, "#f0f0f4"); R(38, 68, 3, 4, "#4a7ad8");
+    },
+    fg(t) {
+      const f = (t / 125) | 0, k = ((t / 350) | 0) % (OMR.length + 4);
+      for (let i = 0; i < Math.min(k, OMR.length); i++) { const [x, y] = OMR[i]; R(x, y, 4, 1, "#1a1a24"); }
+      const [px, py] = OMR[Math.min(k, OMR.length - 1)];
+      const wig = f % 2;
+      line(px + 3 + wig, py - 1, px + 10 + wig, py - 10, "#f0c040"); line(px + 4 + wig, py - 1, px + 11 + wig, py - 10, "#c8901a");
+      P(px + 2 + wig, py, "#2a2a2a"); R(px + 10 + wig, py - 12, 2, 2, "#ff8a9a");
+      clock(112, 12, t, 2);
+      at2(24, 27, (x, y) => {
+        person(x, y, { noLegs: true, mood: 0, blink: t % 2600 < 150, armR: "front", armL: "front" });
+        R(x + 2, y + 3, 9, 1, "#f04040"); P(x + 11, y + 3, "#f04040"); P(x + 12, y + 4, "#c02a2a");
+        const d = (f >> 1) % 6; if (d < 4) { P(x + 1, y + 3 + d, "#9fd8ff"); }
+      });
+    }
+  };
+
+  const DOG = ["..E..E..........", ".EBBBE..........", ".BBBBB..........", "BBKBBBB.........", "NBBBBBBBBBBBBB..", ".WWBBBBBBBBBBBB.", "..WWWWBBBBBBBBB.", "...WWWWWWWBBBB..", "...BB.BB..BB.BB.", "...WW.WW..WW.WW."];
+  S.pet = {
+    bg() {
+      grad(0, 0, W, H, ["#f4dcb4", "#ecc898", "#d8aa78"]);
+      R(84, 6, 36, 28, OL); R(85, 7, 34, 26, "#f8f0e0"); grad(87, 9, 30, 22, ["#8ad0f8", "#d0f0ff"]); R(101, 9, 2, 22, "#f8f0e0"); R(87, 19, 30, 2, "#f8f0e0");
+      disc(110, 14, 3, "#fff4b0");
+      glow(102, 46, 30, 20, "#fff0c8", 0.5);
+      // 소파
+      box(2, 34, 40, 14, "#6a8ac8"); box(2, 46, 44, 10, "#5a7ab8"); box(0, 40, 6, 16, "#4a6aa8");
+      box(10, 38, 10, 8, "#f0c860");
+      floorBand(58, "#b07a4a");
+      for (let y = 62; y < H; y += 5) R(0, y, W, 1, "#8a5a34");
+      for (let y = 0; y < 10; y++) { const hw = 34 - Math.abs(y - 5) * 3; R(76 - hw, 64 + y, hw * 2, 1, y % 3 ? "#d8705a" : "#e8907a"); }
+      // 밥그릇
+      spr(["RRRRRRR", ".RRRRR."], { R: "#e84a4a" }, 112, 62); R(113, 61, 5, 1, "#c88a4a");
+    },
+    fg(t) {
+      const f = (t / 125) | 0, hop = [0, 1, 2, 1][(f >> 1) % 4], wag = (f % 2);
+      at2(16, 22, (x, y) => person(x, y, { mood: 2, blink: t % 3000 < 150, armR: "out", mouth: "grin" }));
+      at2(68, 42 - hop * 2, (x, y) => {
+        spr(DOG, { E: "#a8602a", B: "#e0943e", K: OL, N: OL, W: "#fff0dc" }, x, y);
+        spr(wag ? ["T.", "TT", ".T"] : [".T", "TT", "T."], { T: "#e0943e" }, x + 15, y + 2);
+        if ((f >> 2) % 2) P(x + 1, y + 6, "#ff7a8a");
+      });
+      const b = ((t / 500) | 0) % 2;
+      heart(58, 22 - b, "#ff5a7a");
+      const bx = 104 + Math.round(Math.sin(t / 500) * 3);
+      disc(bx, 70, 3, OL); disc(bx, 70, 2, "#f04a8a"); P(bx - 1, 69, "#ffb0d0");
+    }
+  };
+
   // ---------- 공통 마감(비네트·테두리) ----------
   let vig = null;
   function makeVig() {
@@ -810,10 +1140,20 @@
     study: { ko: "공부", color: "#9fa8ff" },
     community: { ko: "이웃", color: "#f7a072" },
     housing: { ko: "집", color: "#d9b38c" },
-    luck: { ko: "운", color: "#b98cff" },
+    luck: { ko: "기회", color: "#7ae08a" },
     crisis_cold: { ko: "한파", color: "#9fd8ff" },
     crisis_crash: { ko: "폭락", color: "#ff4d4d" },
-    crisis_lawsuit: { ko: "소송", color: "#ff7a45" }
+    crisis_lawsuit: { ko: "소송", color: "#ff7a45" },
+    interview: { ko: "면접", color: "#7fb0ff" },
+    office: { ko: "회사", color: "#6fa8dc" },
+    parents: { ko: "부모님", color: "#f0a8a0" },
+    date: { ko: "연애", color: "#ff8ab0" },
+    wedding: { ko: "결혼", color: "#fff0c8" },
+    phone_scam: { ko: "보이스피싱", color: "#ff4f8a" },
+    bank: { ko: "은행", color: "#5ac8b0" },
+    moving: { ko: "이사", color: "#d8a868" },
+    exam: { ko: "시험", color: "#a8b4ff" },
+    pet: { ko: "반려동물", color: "#ffb070" }
   };
 
   window.drawCard = function (canvas, kind, t) {
