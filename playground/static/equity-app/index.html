@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZERO TO EQUITY</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation & System Bar -->
+    <header class="topbar">
+      <div class="brand-area">
+        <span class="brand-logo">ZERO TO EQUITY</span>
+        <span class="tier-pill" id="ui-housing-name">거리 (박스집)</span>
+        <span class="meta-pill" id="hud-day">Day 1 / 14</span>
+        <span class="meta-pill" id="hud-ap">AP 12/12</span>
+        <span class="meta-pill macro" id="hud-macro">경기: 안정기</span>
+      </div>
+
+      <div class="controls-area">
+        <select id="sel-challenge" class="btn-ctrl" aria-label="Challenge Mode">
+          <option value="standard">일반 시작</option>
+          <option value="debt_start">빚 500만 재기</option>
+          <option value="speedrun_14">14일 천만</option>
+          <option value="no_debt_purist">무차입</option>
+        </select>
+        <button id="btn-ending" class="btn-ctrl" type="button">결산/업적</button>
+        <button id="btn-bgm" class="btn-ctrl" type="button">BGM: OFF</button>
+        <button id="btn-sfx" class="btn-ctrl" type="button">SFX: ON</button>
+        <button id="btn-mode" class="btn-ctrl" type="button">Demo</button>
+        <button id="btn-lang" class="btn-ctrl" type="button">KO/EN</button>
+        <button id="btn-export" class="btn-ctrl" type="button">저장</button>
+        <button id="btn-import" class="btn-ctrl" type="button">불러오기</button>
+        <input id="file-import" type="file" accept=".json" hidden />
+        <button id="btn-reset" class="btn-ctrl danger" type="button">Reset</button>
+        <button id="btn-toggle-phone" class="btn-ctrl accent" type="button">📱 폰 (Tab)</button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Modern Life & Finance Stage -->
+    <main class="main-grid">
+      <!-- Left: Net Worth, 6-Axis Matrix, & Life Chronicle -->
+      <section class="dashboard-col">
+        <!-- Net Worth Hero Card -->
+        <div class="hero-card">
+          <div class="hero-top">
+            <div class="hero-main">
+              <div id="hero-tier-svg" class="hero-tier-svg" aria-hidden="true"></div>
+              <div>
+                <span class="label-muted" id="lbl-networth">추정 순자산 (Net Worth)</span>
+                <div class="hero-amount" id="hud-networth">₩0</div>
+              </div>
+            </div>
+            <div class="hero-right">
+              <span class="label-muted" id="lbl-passive">일일 패시브 수익</span>
+              <div class="passive-amount" id="hud-passive">+₩0/day</div>
+            </div>
+          </div>
+          <div id="hero-badges" class="hero-badges"></div>
+          <div class="hero-breakdown">
+            <span>현금 <strong id="hud-cash">₩0</strong></span>
+            <span>시장자산 <strong id="hud-mktval">₩0</strong></span>
+            <span>부채 <strong id="hud-debt-top" class="neg">₩0</strong></span>
+            <span>현재 시드 <strong id="hud-seed">#0</strong></span>
+          </div>
+        </div>
+
+        <!-- 6-Axis Life Matrix -->
+        <div class="matrix-grid">
+          <div class="axis-card">
+            <div class="axis-head"><span id="lbl-stamina">체력</span><strong id="val-stamina">70</strong></div>
+            <div class="bar"><div id="bar-stamina" class="fill stamina"></div></div>
+          </div>
+          <div class="axis-card">
+            <div class="axis-head"><span id="lbl-hygiene">위생</span><strong id="val-hygiene">40</strong></div>
+            <div class="bar"><div id="bar-hygiene" class="fill hygiene"></div></div>
+          </div>
+          <div class="axis-card">
+            <div class="axis-head"><span id="lbl-mental">정신력</span><strong id="val-mental">60</strong></div>
+            <div class="bar"><div id="bar-mental" class="fill mental"></div></div>
+          </div>
+          <div class="axis-card compact">
+            <span id="val-credit">신용 550</span>
+            <span id="val-rep">평판 0</span>
+          </div>
+          <div class="axis-card compact">
+            <span id="val-judg">판단력 10</span>
+            <span id="val-culture">문화 0</span>
+          </div>
+          <div class="axis-card compact">
+            <span id="val-know">지식 IT0·M0·E0</span>
+            <span id="val-eri">리스크 안전</span>
+          </div>
+        </div>
+
+        <!-- Next Stage Teaser & Live Feed -->
+        <div class="teaser-bar" id="next-teaser"></div>
+
+        <div class="feed-card">
+          <div class="feed-head">
+            <span id="lbl-feed">실시간 활동 및 인생 연대기</span>
+            <span class="badge-clean">SYSTEMIC LIFE SIM</span>
+          </div>
+          <div class="log-box" id="event-log" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- Right: Sleek In-Game Smartphone OS -->
+      <aside id="phone-bezel" class="phone-bezel">
+        <div class="phone-speaker"></div>
+        <div class="phone-header">
+          <span id="phone-time">09:00 • 오전</span>
+          <span id="phone-debt">부채 ₩0</span>
+        </div>
+
+        <nav class="phone-tabs" role="tablist">
+          <button class="tab active" data-tab="labor" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span>노동</span>
+          </button>
+          <button class="tab" data-tab="luck" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"/></svg>
+            <span>행운</span>
+          </button>
+          <button class="tab" data-tab="market" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+            <span>시장</span>
+          </button>
+          <button class="tab" data-tab="leverage" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span>레버리지</span>
+          </button>
+          <button class="tab" data-tab="life" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            <span>생활</span>
+          </button>
+        </nav>
+
+        <div class="phone-body" id="phone-body"></div>
+
+        <div class="phone-footer">
+          <button id="btn-end-day" class="btn-primary" type="button">하루 마감 & 결산 (Space)</button>
+        </div>
+        <div class="phone-homebar"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Event / Ending Modal -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2 id="modal-title">이벤트</h2>
+      <p id="modal-desc"></p>
+      <div id="modal-actions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
