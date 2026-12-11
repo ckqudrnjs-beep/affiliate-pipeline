@@ -5,6 +5,8 @@
 기존 raksil_voice / raksil_longform 코드는 고치지 않고 함수만 가져다 쓴다(그 스레드 소유).
 
 규칙: 숫자는 녹화 진행 기록의 실제 값만, 화면·음성에 사이트 주소·권유 없음(BK 12/11), 첫 3초 = 목소리 훅 + 화면 훅 + 재미 순간.
+구독 부탁은 반드시 강하게(BK 12/11 22:40): 구독 장면(kind "subscribe" 또는 "cta": true) 두 번 이상 —
+중간(마지막 판 앞)에 한 번, 맨 끝 장면에 한 번. BK 문구 SUB_LINE 을 그대로 말한다. 지키지 않으면 만들지 않는다(check_subscribe).
 사용: python tools/video-oss/raksil_play.py <대본.json> <녹화 상위폴더> <출력.mp4>
 """
 from __future__ import annotations
@@ -23,6 +25,26 @@ sys.path.insert(0, str(HERE))
 
 FPS = 30
 SR = 44100
+SUB_LINE = "소소하지만 게임을 만들어서 여러분과 오랫동안 공유하고 싶습니다!"  # BK 12/11 문구 그대로
+
+
+def check_subscribe(script: dict) -> list[str]:
+    """롱폼 구독 부탁 규칙(BK 12/11)을 어긴 곳을 돌려준다. 빈 목록이면 통과."""
+    parts = script.get("parts", [])
+    cta = [i for i, p in enumerate(parts) if p.get("kind") == "subscribe" or p.get("cta")]
+    rounds = [i for i, p in enumerate(parts) if p.get("kind") == "round"]
+    bad = []
+    if not cta or cta[-1] != len(parts) - 1:
+        bad.append("맨 끝 장면이 구독 부탁이 아님")
+    if not rounds or not any(i < rounds[-1] for i in cta):
+        bad.append("마지막 판 앞에 구독 부탁 장면이 없음")
+    texts = [ln.get("text", "") for i in cta for ln in parts[i].get("lines", [])]
+    if SUB_LINE not in texts:
+        bad.append(f"BK 문구가 대사에 없음: {SUB_LINE}")
+    for i in cta:
+        if not any("구독" in ln.get("text", "") for ln in parts[i].get("lines", [])):
+            bad.append(f"{i}번 구독 장면 대사에 '구독'이 없음")
+    return bad
 
 
 def stat_text(game: str, row: dict) -> str | None:
@@ -85,6 +107,9 @@ def main() -> None:
     from raksil_hook import browser_flag
 
     script = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+    bad = check_subscribe(script)
+    if bad:
+        sys.exit("구독 부탁 규칙(BK 12/11) 위반: " + " / ".join(bad))
     recs = pathlib.Path(sys.argv[2]).resolve()
     out = pathlib.Path(sys.argv[3]).resolve()
     pub = RM / "public"
@@ -114,6 +139,8 @@ def main() -> None:
     for part in script["parts"]:
         dur = int(round(part["dur"] * FPS))
         seg = {"kind": part["kind"], "from": cur, "dur": dur}
+        if part.get("cta") or part["kind"] == "subscribe":
+            seg["cta"] = True
         for k in ("title", "sub"):
             if part.get(k):
                 seg[k] = part[k]
@@ -170,6 +197,9 @@ def main() -> None:
     (work / "long.props.json").write_text(json.dumps(props, ensure_ascii=False), encoding="utf-8")
     dropped = [l["text"] for l in lines if l["text"] not in {p["text"] for p in placed}]
     print(json.dumps({"secs": round(secs, 1), "lines": len(lines), "placed": len(placed), "dropped": dropped}, ensure_ascii=False))
+    cta_lost = [t for t in dropped if "구독" in t or t == SUB_LINE]
+    if cta_lost:
+        sys.exit(f"구독 부탁 대사가 목소리에서 빠짐(BK 12/11 규칙): {cta_lost}")
     if "--props-only" in sys.argv:
         return
 

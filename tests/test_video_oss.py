@@ -35,6 +35,17 @@ class PlayTest(unittest.TestCase):
         st = rp.stats_for("tower", tl, 0.5, 5)
         self.assertEqual(st, [{"t": 0.5, "text": "3층 · 퍼펙트 ×3"}, {"t": 2.5, "text": "5층"}])
 
+    def test_subscribe_rule(self):
+        sub = lambda *t: {"kind": "subscribe", "dur": 6, "lines": [{"t": 0.3 + i * 3, "text": x} for i, x in enumerate(t)]}
+        rnd = {"kind": "round", "dur": 30, "lines": []}
+        good = {"parts": [rnd, sub("구독 한 번만 눌러 줘!"), rnd,
+                          {"kind": "outro", "cta": True, "dur": 8, "lines": [{"t": 0.3, "text": rp.SUB_LINE}, {"t": 4, "text": "구독하고 다음 판 같이 하자!"}]}]}
+        self.assertEqual(rp.check_subscribe(good), [])
+        ep1 = rp.json.loads(pathlib.Path("tools/video-oss/episodes/play-001.script.json").read_text(encoding="utf-8"))
+        self.assertTrue(rp.check_subscribe(ep1))  # 1화는 규칙 전 — 새 화는 막힌다
+        no_mid = {"parts": [rnd, rnd, good["parts"][-1]]}
+        self.assertIn("마지막 판 앞에 구독 부탁 장면이 없음", rp.check_subscribe(no_mid))
+
     @unittest.skipUnless(importlib.util.find_spec("numpy"), "numpy 없음")
     def test_mouth_closed_in_silence(self):
         import numpy as np
