@@ -21,8 +21,8 @@
   };
   const GOALS = [
     { id: "g1", ko: "거리 탈출", due: 30, ok: (s) => s.housingId !== "street_box", failKo: "거리를 못 벗어났다. 쉼터와 지인 집을 떠도는 길로 간다.", failFlag: "c1_goal1_fail", okFlag: "c1_goal1_ok" },
-    { id: "g2", ko: "첫 정식 일자리 또는 첫 사업", due: 70, ok: (s) => (s.storyFlags || []).some((f) => /^c1_.*(hired|contract|regular|biz|stall|shop|open)/.test(f)) || (s.ownedAssets || []).length > 0, failKo: "아직 그날 벌어 그날 산다. 일용직 인생이 이어진다.", failFlag: "c1_goal2_fail", okFlag: "c1_goal2_ok" },
-    { id: "g3", ko: "내 이름으로 계약한 방", due: 120, ok: (s) => s.day >= 91 && (["oneroom", "officetel", "penthouse"].includes(s.housingId) || !!s.ownHome), failKo: "내 이름의 방은 다음으로 미뤘다.", failFlag: "c1_goal3_fail", okFlag: "c1_goal3_ok" }
+    { id: "g2", ko: "첫 정식 일자리 또는 첫 사업", due: 70, ok: (s) => ["c1_contract_signed", "c1_job_office", "c1_stall_owner"].some((f) => (s.storyFlags || []).includes(f)) || (s.ownedAssets || []).length > 0, failKo: "아직 그날 벌어 그날 산다. 일용직 인생이 이어진다.", failFlag: "c1_goal2_fail", okFlag: "c1_goal2_ok" },
+    { id: "g3", ko: "내 이름으로 계약한 방", due: 120, ok: (s) => (s.storyFlags || []).includes("c1_lease_signed") || s.day >= 91 && (["oneroom", "officetel", "penthouse"].includes(s.housingId) || !!s.ownHome), failKo: "내 이름의 방은 다음으로 미뤘다.", failFlag: "c1_goal3_fail", okFlag: "c1_goal3_ok" }
   ];
   const data = () => window.CH1 || { events: [], quests: [], endings: [] };
   const S = () => state;

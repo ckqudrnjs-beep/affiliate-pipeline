@@ -2852,7 +2852,7 @@ function endDay() {
     }
   }
   if (state.debt > 0) {
-    const dailyRate = 0.002 + 0.012 * Math.max(0, (850 - state.credit) / 450);
+    const dailyRate = (0.002 + 0.012 * Math.max(0, (850 - state.credit) / 450)) * (state.mode === "life" ? 0.5 : 1); // 인생 모드는 120일이라 복리를 반으로
     state.debt = Math.round(state.debt * (1 + dailyRate));
   }
 
