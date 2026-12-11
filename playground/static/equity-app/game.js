@@ -1515,7 +1515,79 @@ function repayDebt(amount) {
   render();
 }
 
-function openModal(title, desc, buttons) {
+// 사건 종류 → 카드 그림
+function cardKindFor(id) {
+  const r = [
+    [/crisis_15/, "crisis_cold"], [/crisis_30/, "crisis_crash"], [/crisis_45/, "crisis_lawsuit"],
+    [/coin_group|loan_shark|loan_collector|phishing|shark/, "scam"],
+    [/lawsuit|audit|patent|dispute|copyright|tax_/, "legal"],
+    [/burnout|sleep|hospital|clinic|marathon|temple/, "health"],
+    [/viral|sponsor|podcast|magazine|documentary|shortform|algorithm|brand|media|busking|camera/, "media"],
+    [/laptop|hackathon|saas|opensource|cloud|server|cyber|ai_hype/, "tech"],
+    [/angel|auction|art|ipo|acquisition|realestate|dividend|fx_|macro|seed_exit|deflation|vip/, "invest"],
+    [/library|book|seminar|school|lecture|mentor|workshop/, "study"],
+    [/family|friend|marriage|gratitude|alumni|mentee/, "people"],
+    [/foreman|labor|convenience|freelance|union|kiosk|franchise|supply/, "work"],
+    [/volunteer|cleanup|bakery|civic|award|charity|legacy|neighborhood|conference/, "community"],
+    [/goshiwon|housing/, "housing"],
+    [/wallet|scholarship|credit/, "money"]
+  ];
+  for (const [re, k] of r) if (re.test(id)) return k;
+  return "luck";
+}
+
+// 사건 카드 모양
+(function addCardCss() {
+  const st = document.createElement("style");
+  st.textContent = `
+.modal-card.event-card{max-width:460px;border:3px solid #0b0f17;border-radius:10px;box-shadow:0 0 0 3px var(--card-accent),10px 10px 0 3px #0b0f17;background:linear-gradient(#262040,#1b1730);padding:14px 16px 16px;gap:10px}
+.modal-card.event-card.deal{animation:card-deal .42s cubic-bezier(.2,1.4,.4,1) both}
+.card-art{position:relative;border:3px solid #0b0f17;box-shadow:0 0 0 2px var(--card-accent);border-radius:6px;overflow:hidden;background:#0b0f17}
+.card-art canvas{display:block;width:100%;aspect-ratio:128/80;image-rendering:pixelated}
+.card-tag{position:absolute;left:8px;top:8px;padding:2px 8px;background:var(--card-accent);color:#14121f;font-family:Galmuri11,monospace;font-weight:700;font-size:12px;border:2px solid #0b0f17}
+.event-card h2{text-align:center;font-size:20px}
+.event-card p{text-align:center}
+.event-card .btn-choice{border:2px solid #0b0f17;box-shadow:3px 3px 0 #0b0f17;border-radius:6px;background:#332b52;text-align:center}
+.event-card .btn-choice:hover:not(:disabled){background:#3f3566;border-color:var(--card-accent);transform:translateY(-2px)}
+@keyframes card-deal{0%{transform:translateY(60px) rotate(-8deg) scale(.7);opacity:0}100%{transform:none;opacity:1}}
+@media (max-width:700px){.modal-card.event-card{max-width:94vw;padding:10px}.event-card h2{font-size:17px}}
+@media (prefers-reduced-motion: reduce){.modal-card.event-card.deal{animation:none}}`;
+  document.head.appendChild(st);
+})();
+let cardTimer = null;
+function setModalCard(kind) {
+  const card = document.querySelector("#modal-backdrop .modal-card");
+  let art = document.getElementById("modal-art");
+  if (cardTimer) { clearInterval(cardTimer); cardTimer = null; }
+  if (!kind || !window.drawCard) {
+    card.classList.remove("event-card");
+    if (art) art.remove();
+    return;
+  }
+  if (!art) {
+    art = document.createElement("div");
+    art.id = "modal-art";
+    art.className = "card-art";
+    art.innerHTML = `<canvas width="128" height="80"></canvas><span class="card-tag"></span>`;
+    card.insertBefore(art, card.firstChild);
+  }
+  const meta = (window.CARD_KINDS || {})[kind] || {};
+  card.classList.add("event-card");
+  card.style.setProperty("--card-accent", meta.color || "#ffd45a");
+  art.querySelector(".card-tag").textContent = meta.ko || "";
+  const cv = art.querySelector("canvas");
+  const t0 = performance.now();
+  const draw = () => { try { window.drawCard(cv, kind, performance.now() - t0); } catch (_) {} };
+  draw();
+  cardTimer = setInterval(() => { if (document.getElementById("modal-backdrop").classList.contains("hidden")) { clearInterval(cardTimer); cardTimer = null; } else draw(); }, 125);
+  card.classList.remove("deal");
+  void card.offsetWidth;
+  card.classList.add("deal");
+  if (window.FX && FX.click && sfxEnabled) FX.click();
+}
+
+function openModal(title, desc, buttons, kind) {
+  setModalCard(kind);
   document.getElementById("modal-title").textContent = title;
   document.getElementById("modal-desc").textContent = desc;
   const actions = document.getElementById("modal-actions");
@@ -1617,7 +1689,8 @@ function triggerPendingEvent() {
         saveState();
         render();
       }
-    }))
+    })),
+    cardKindFor(candidate.id)
   );
 }
 
@@ -1719,7 +1792,7 @@ function triggerCrisis() {
       saveState();
       render();
     }
-  }))), 1500);
+  })), cardKindFor(`crisis_${c.day}`)), 1500);
   saveState();
   return true;
 }
