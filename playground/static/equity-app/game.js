@@ -1742,7 +1742,7 @@ function drawWorldCanvas() {
   const livEl = document.getElementById("hud-living");
   if (livEl) livEl.textContent = `${fmtKRW(LIVING_COST[state.housingId] || 0)}/${lang === "ko" ? "일" : "day"}`;
   const sceneEl = document.getElementById("scene");
-  if (sceneEl && window.renderScene) sceneEl.innerHTML = window.renderScene(state, state.housingId, getHousing().tier);
+  if (sceneEl && window.renderScene) window.renderScene(state, state.housingId);
   if (mktEl) mktEl.textContent = fmtKRW(getMarketPortfolioValue());
   if (debtTopEl) debtTopEl.textContent = fmtKRW(state.debt);
   if (seedEl) seedEl.textContent = `#${state.seed || 0}`;

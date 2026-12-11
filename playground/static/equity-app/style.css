@@ -503,3 +503,37 @@ kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid currentC
 .phone-stats .ps em { position: relative; margin-left: auto; padding-right: 5px; font-style: normal; color: #f8fafc; font-weight: 700; }
 .phone-stats .ps.cash { flex: 1.2; justify-content: center; color: var(--gold); font-weight: 800; background: none; }
 @media (max-width: 700px) { .phone-bezel { height: 52vh; } .main-grid { padding-bottom: 54vh; } }
+.scene canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+/* ---- 12/11 도트 화면: 픽셀 글꼴(갈무리, OFL)·각진 판·두꺼운 테두리 ---- */
+@font-face { font-family: "Galmuri11"; src: url("fonts/Galmuri11.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Galmuri11"; src: url("fonts/Galmuri11-Bold.woff2") format("woff2"); font-weight: 700 900; font-display: swap; }
+:root { --bg: #120f1f; --surface: #1d1930; --surface-2: #272140; --border: #4a3f70; --text: #f4ecd8; --muted: #a99cc4; --accent: #6fd3ff; --gold: #ffcf4a; --ok: #6be08a; --danger: #ff6b6b; }
+html, body { background: #120f1f; font-family: "Galmuri11", "Malgun Gothic", sans-serif; font-size: 13px; -webkit-font-smoothing: none; }
+html { background-image: radial-gradient(#ffffff08 1px, transparent 1px); background-size: 6px 6px; }
+.topbar, .hero-card, .axis-card, .feed-card, .card, .teaser-bar, .modal-card, .scene { border-radius: 0 !important; border: 2px solid var(--border) !important; box-shadow: 0 4px 0 #0a0814; }
+.hero-card { background: var(--surface); }
+.phone-bezel { border-radius: 6px !important; border: 3px solid #5a4d86 !important; background: #191529 !important; box-shadow: 0 6px 0 #0a0814; }
+.btn-ctrl, .btn-act, .tab, .btn-primary, .btn-choice, select.btn-ctrl { border-radius: 0 !important; font-family: inherit; border: 2px solid #0a0814 !important; box-shadow: inset -2px -2px 0 #00000055, inset 2px 2px 0 #ffffff22; }
+.btn-ctrl { background: #2f2850; color: var(--text); }
+.btn-ctrl.danger { background: #5a2333; color: #ffd0d0; }
+.btn-ctrl.accent { background: #1f4d63; color: #d6f4ff; }
+.btn-act { background: #ffcf4a; color: #2a1c00; font-weight: 800; }
+.btn-act:disabled { background: #3a3352; color: #7d7398; box-shadow: none; }
+.btn-act:not(:disabled):active, .btn-primary:active, .btn-choice:active { transform: translateY(2px); box-shadow: none; }
+.btn-primary { background: #6be08a !important; color: #0e2a14 !important; font-weight: 800; font-size: 15px; }
+.tab { background: #2a2444; color: var(--muted); }
+.tab.active { background: #ffcf4a !important; color: #2a1c00 !important; }
+.tier-pill { border-radius: 0; background: #ffcf4a; color: #2a1c00; border: 2px solid #0a0814; }
+.meta-pill { border-radius: 0; background: #2a2444; border: 2px solid #0a0814; }
+.bar { border-radius: 0 !important; height: 10px; background: #0d0b18; border: 2px solid #0a0814; }
+.fill { border-radius: 0 !important; background-image: repeating-linear-gradient(90deg, transparent 0 6px, #00000033 6px 8px); }
+.hero-amount { text-shadow: 3px 3px 0 #6b3d00; font-size: 34px; }
+.passive-amount { text-shadow: 2px 2px 0 #12401e; }
+.log-entry { border-bottom: 1px dashed #3a3358; padding: 3px 0; }
+.teaser-bar { background: #2a2140; color: #ffe39a; border-style: dashed !important; }
+.modal-card { background: #1d1930; }
+.modal-card h2 { color: var(--gold); text-shadow: 2px 2px 0 #000; }
+.phone-stats .ps { border-radius: 0; }
+.ach-badge { border-radius: 0; }
+@media (max-width: 700px) { .scene { aspect-ratio: 2 / 1; } .scene canvas { object-fit: cover; object-position: 55% 100%; } }
