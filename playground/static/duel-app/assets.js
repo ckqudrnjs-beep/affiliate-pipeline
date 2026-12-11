@@ -1213,12 +1213,8 @@ window.GAME_ASSETS = (() => {
     iceCage.visible = false;
     group.add(iceCage);
 
-    const muzzleFlash = new THREE.Mesh(
-      getGeo("bot_muzzle_flash", () => new THREE.OctahedronGeometry(0.14, 0)),
-      getMat("bot_muzzle_flash_mat", () => new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.92 }))
-    );
+    const muzzleFlash = makeMuzzleFlash(0.5);
     muzzleFlash.position.set(0.17, 1.18, 0.72);
-    muzzleFlash.scale.set(0.8, 0.8, 1.7);
     muzzleFlash.visible = false;
 
     bodyPivot.add(torso, vest, chestPlate, coreRing, core, neck, head, armLPivot, armRPivot, legLPivot, legRPivot, muzzleFlash);
@@ -1231,6 +1227,34 @@ window.GAME_ASSETS = (() => {
   function getMat(key, factory) {
     if (!MAT_CACHE[key]) MAT_CACHE[key] = factory();
     return MAT_CACHE[key];
+  }
+
+  // 총구 불꽃: 코드로 그린 별모양 빛 텍스처(가운데 흰 심 + 주황 번짐 + 뾰족한 갈래 6개). 네모 도형 대신 씀 (BK 12/11)
+  let FLASH_TEX = null;
+  function muzzleFlashTexture() {
+    if (FLASH_TEX) return FLASH_TEX;
+    const S = 128, c = document.createElement("canvas"); c.width = c.height = S;
+    const g = c.getContext("2d"), h = S / 2;
+    g.globalCompositeOperation = "lighter";
+    let rg = g.createRadialGradient(h, h, 0, h, h, h);
+    rg.addColorStop(0, "rgba(255,255,240,1)"); rg.addColorStop(0.18, "rgba(255,230,140,0.9)");
+    rg.addColorStop(0.45, "rgba(255,150,40,0.35)"); rg.addColorStop(1, "rgba(255,90,0,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, S, S);
+    for (let k = 0; k < 6; k++) {
+      const a = k / 6 * Math.PI * 2 + (k % 2) * 0.25, len = h * (k % 2 ? 0.72 : 0.98), wd = h * 0.11;
+      g.save(); g.translate(h, h); g.rotate(a);
+      const lg = g.createLinearGradient(0, 0, len, 0);
+      lg.addColorStop(0, "rgba(255,245,200,0.95)"); lg.addColorStop(0.5, "rgba(255,180,60,0.5)"); lg.addColorStop(1, "rgba(255,120,20,0)");
+      g.fillStyle = lg; g.beginPath(); g.moveTo(0, -wd); g.lineTo(len, 0); g.lineTo(0, wd); g.closePath(); g.fill(); g.restore();
+    }
+    FLASH_TEX = new THREE.CanvasTexture(c);
+    if (THREE.SRGBColorSpace) FLASH_TEX.colorSpace = THREE.SRGBColorSpace;
+    return FLASH_TEX;
+  }
+  function makeMuzzleFlash(size) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: muzzleFlashTexture(), color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    sp.scale.set(size, size, 1); sp.userData.flashSize = size;
+    return sp;
   }
 
   const TEX_CACHE = {};
@@ -2383,12 +2407,8 @@ window.GAME_ASSETS = (() => {
     const weaponAnchor = new THREE.Group();
     weaponAnchor.position.set(-0.12, 1.2, 0.36);
     weaponAnchor.rotation.y = Math.PI;
-    const muzzleFlash = new THREE.Mesh(
-      getGeo("bot_muzzle_flash", () => new THREE.OctahedronGeometry(0.16, 0)),
-      getMat("bot_muzzle_flash_mat", () => new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.94 }))
-    );
+    const muzzleFlash = makeMuzzleFlash(0.55);
     muzzleFlash.position.set(0, 0.02, -0.58);
-    muzzleFlash.scale.set(0.9, 0.9, 1.8);
     muzzleFlash.visible = false;
     weaponAnchor.add(muzzleFlash);
     const bm = cloneGunModel(team === "ally" ? "m4" : "ak47", 0.86);
@@ -2535,6 +2555,7 @@ window.GAME_ASSETS = (() => {
   }
 
   return {
+    makeMuzzleFlash,
     createEnvironmentMap,
     createSmoothBox,
     createTextures,
