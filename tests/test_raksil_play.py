@@ -112,7 +112,7 @@ class PlayWiring(unittest.TestCase):
 
     def test_every_game_reports_round_end(self):
         # 판 수·아이디별 기록은 게임이 판 끝을 알려야 잡힌다(Bonus.played / submitScore / nrPlay). 본체가 다른 파일이면 여기에 적는다.
-        extra = {"duel": PG / "static/duel-app/game.js"}
+        extra = {"duel": PG / "static/duel-app/game.js", "bottom60": PG / "static/equity-app/game.js"}
         pat = re.compile(r"played\(|submitScore\(|nrPlay\(")
         for d in (PG / "games").iterdir():
             if not (d / "meta.json").exists():
