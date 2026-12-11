@@ -2422,15 +2422,16 @@ const SHOCKS = [
   },
   {
     id: "illness", kind: "health", w: 3,
-    when: (s) => s.stamina < 40 || s.mental < 25 || nwNow() >= 5000000,
+    // 과로 때만 걸린다. 예전엔 순자산 500만↑이면 늘 후보라, 다른 사건을 다 본 뒤엔 수술만 반복됐다(테스터 12/11).
+    when: (s) => (s.stamina < 40 || s.mental < 25) && s.day - (s.lastIll || -99) >= 30,
     title: "쓰러졌다. 큰 병이다",
-    desc: () => `과로가 쌓였다. 수술비 ${fmtKRW(Math.max(500000, Math.round(nwNow() * 0.15)))}${insured() ? " 중 보험이 80%를 낸다." : "."}`,
+    desc: () => `${state.lowStamDays >= 3 || state.stamina < 25 ? "며칠째 체력이 바닥이었다." : state.mental < 25 ? "마음이 먼저 무너지더니 몸이 따라갔다." : "무리한 날이 이어졌다."} 수술비 ${fmtKRW(Math.max(500000, Math.round(nwNow() * 0.15)))}${insured() ? " 중 보험이 80%를 낸다." : "."}`,
     choices: () => {
       const bill = Math.max(500000, Math.round(nwNow() * 0.15));
       const pay = insured() ? Math.round(bill * 0.2) : bill;
       return [
-        { ko: `수술받는다 (-${fmtKRW(pay)}, 체력 회복)`, ok: true, run: () => { lifeHit(pay); state.stamina = 80; return ["수술 성공", insured() ? "boom" : "bust", `-${fmtKRW(pay)}`]; } },
-        { ko: "버틴다 (최대 체력 -20, 정신 -20)", ok: true, run: () => { state.maxStamina = Math.max(50, (state.maxStamina || 100) - 20); state.stamina = Math.min(state.stamina, state.maxStamina); state.mental = Math.max(0, state.mental - 20); return ["골병이 들었다", "bust", "최대 체력 -20"]; } }
+        { ko: `수술받는다 (-${fmtKRW(pay)}, 체력 회복)`, ok: true, run: () => { lifeHit(pay); state.lastIll = state.day; state.stamina = Math.min(state.maxStamina || 100, 80); return ["수술 성공", insured() ? "boom" : "bust", `-${fmtKRW(pay)}`]; } },
+        { ko: "버틴다 (최대 체력 -20, 정신 -20)", ok: true, run: () => { state.lastIll = state.day; state.maxStamina = Math.max(50, (state.maxStamina || 100) - 20); state.stamina = Math.min(state.stamina, state.maxStamina); state.mental = Math.max(0, state.mental - 20); return ["골병이 들었다", "bust", "최대 체력 -20"]; } }
       ];
     }
   },
@@ -2547,12 +2548,12 @@ function triggerShock() {
     }
     return true;
   }
-  if ((state.lowStamDays || 0) >= 4) {
+  if ((state.lowStamDays || 0) >= 4 && state.day - (state.lastIll || -99) >= 20) {
     state.lowStamDays = 0;
     const ill = SHOCKS.find((x) => x.id === "illness");
     state.lastShock = state.day;
     playSfx("event");
-    openModal("몸이 버티지 못했다", "나흘째 체력이 바닥이었다. " + ill.desc(), ill.choices().map((x) => ({ label: x.ko, disabled: !x.ok, onClick: () => { const [t, k, sub] = x.run(); shockResult(t, sub, k); } })), "health");
+    openModal("몸이 버티지 못했다", "경고를 넘겼다. 나흘째 체력이 바닥이었다. " + ill.desc().replace(/^[^.]*\. /, ""), ill.choices().map((x) => ({ label: x.ko, disabled: !x.ok, onClick: () => { const [t, k, sub] = x.run(); shockResult(t, sub, k); } })), "health");
     return true;
   }
   if (state.day - (state.lastShock || 0) < 3) return false;
@@ -2963,6 +2964,9 @@ function endDay() {
   if (state.married) state.mental = Math.min(100, state.mental + 2);
   if ((state.storyFlags || []).some((f) => /^ally_/.test(f))) state.mental = Math.min(100, state.mental + 1);
   state.lowStamDays = state.stamina < 25 ? (state.lowStamDays || 0) + 1 : 0;
+  // 병은 갑자기 오지 않는다: 쓰러지기 전에 몸이 먼저 신호를 보낸다.
+  if (state.lowStamDays === 2) addLog("몸살 기운이 돈다. 이틀만 더 이러면 쓰러진다 (잘 먹고 쉬기·집 옮기기)", "warn");
+  if (state.lowStamDays === 3) addLog("기침이 멎지 않는다. 내일도 무리하면 병원에 실려 간다", "bad");
   if (state.mental < 25 && state.cash > 100000 && rand() < 0.25) {
     const spend = Math.round(state.cash * 0.04);
     state.cash -= spend;
