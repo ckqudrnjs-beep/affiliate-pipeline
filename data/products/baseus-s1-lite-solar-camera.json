@@ -16,5 +16,6 @@
  "check": "설치 위치 와이파이 신호, 저장 방식(내장·클라우드), 관부가세",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-11"
+ "addedDate": "2026-11-11",
+ "missingDays": 1
 }

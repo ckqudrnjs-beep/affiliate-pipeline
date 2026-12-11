@@ -1,0 +1,21 @@
+{
+  "name": "raksil-remotion",
+  "private": true,
+  "description": "5락실 쇼츠 연출층 (Remotion 4, 무료 라이선스: BK 1인 사업). docs/VIDEO_OSS.md",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/fonts": "4.0.549",
+    "pretendard": "1.3.9",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "5.9.3"
+  }
+}

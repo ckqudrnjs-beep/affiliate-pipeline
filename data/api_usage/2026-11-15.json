@@ -14574,5 +14574,25 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.004
+ },
+ {
+  "date": "2026-12-11",
+  "job": "check",
+  "model": "claude-haiku-5-5",
+  "in": 6099,
+  "out": 1037,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0011
+ },
+ {
+  "date": "2026-12-11",
+  "job": "early",
+  "model": "claude-sonnet-5-5",
+  "in": 9284,
+  "out": 149,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0201
  }
 ]

@@ -1,0 +1,56 @@
+# '후드가 직접 한다' 롱폼 비공개 업로드 (BK 2026-12-11). 수동 실행만.
+# 입력 tag = 릴리스 이름(video.mp4 + thumb.jpg 첨부), episode = tools/video-oss/episodes/<id>.json
+# media_ref 를 주면 릴리스 대신 그 브랜치의 media/<tag>/video.mp4, thumb.jpg 를 받는다
+# (Claude 세션은 릴리스를 못 만들어서 작업 브랜치에 올려 둔다. main 에는 영상 파일을 넣지 않는다.)
+name: raksil-play-upload
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "릴리스 이름 (예: play-001)"
+        required: true
+      episode:
+        description: "에피소드 파일 (예: tools/video-oss/episodes/play-001.json)"
+        required: true
+      media_ref:
+        description: "영상을 둔 브랜치 (비우면 릴리스에서 받음)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency: raksil-play-upload
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 영상 받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          REF: ${{ inputs.media_ref }}
+        run: |
+          mkdir -p /tmp/play
+          if [ -n "$REF" ]; then
+            git fetch -q --depth 1 origin "$REF"
+            for f in video.mp4 thumb.jpg; do git show "FETCH_HEAD:media/$TAG/$f" > "/tmp/play/$f"; done
+          else
+            gh release download "$TAG" -p video.mp4 -p thumb.jpg -D /tmp/play
+          fi
+          ls -la /tmp/play
+      - name: 비공개 업로드
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          RAKSIL_YT_REFRESH_TOKEN: ${{ secrets.RAKSIL_YT_REFRESH_TOKEN }}
+        run: python tools/video-oss/upload_play.py "${{ inputs.episode }}" /tmp/play/video.mp4 /tmp/play/thumb.jpg
+      - name: 기록 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/youtube/raksil_play.json
+          git diff --cached --quiet || (git commit -qm "후드 롱폼 업로드 기록 ${{ inputs.tag }}" && git pull -q --rebase && git push -q)

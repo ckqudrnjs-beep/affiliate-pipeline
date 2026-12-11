@@ -16,5 +16,6 @@
  "check": "모니터 두께·곡면 호환, 리모컨 포함 여부",
  "commission": 7.0,
  "status": "active",
- "addedDate": "2026-11-11"
+ "addedDate": "2026-11-11",
+ "missingDays": 1
 }

@@ -20,8 +20,8 @@
  "aliCode": {
   "code": "NOV1111DEAL2",
   "type": "amount",
-  "value": "On order over KRW 108.7 , get KRW 27.19 off",
-  "minSpend": "108.7",
+  "value": "On order over KRW 109.8 , get KRW 27.45 off",
+  "minSpend": "109.8",
   "start": "2026-10-28T00:00:00+09:00",
   "end": "2026-12-18T23:59:59+09:00",
   "qty": "118"

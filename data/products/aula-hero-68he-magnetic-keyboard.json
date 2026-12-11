@@ -16,5 +16,6 @@
  "check": "한글 각인 여부(대부분 영문 키캡), 유선 전용 여부, 맥·윈도우 호환",
  "commission": 8.0,
  "status": "active",
- "addedDate": "2026-12-11"
+ "addedDate": "2026-12-11",
+ "missingDays": 1
 }
