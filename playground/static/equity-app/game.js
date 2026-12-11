@@ -1132,7 +1132,7 @@ function calcDailyPassiveNet() {
     const a = ASSETS.find((x) => x.id === id);
     if (!a) continue;
     const sat = mCap / (mCap + a.baseRev * state.ownedAssets.length);
-    const fresh = Math.max(0.15, Math.exp(-0.1 * Math.max(0, state.idleDays)));
+    const fresh = Math.max(0.15, Math.exp(-0.04 * Math.max(0, state.idleDays)));
     total += Math.round(a.baseRev * macro.assetMult * sat * fresh - a.upkeep);
   }
   return total;
@@ -1298,7 +1298,7 @@ function studyKnowledge(kType) {
   if (state.ap < 3 || state.cash < 20000) return;
   state.ap -= 3;
   state.cash -= 20000;
-  state.knowledge[kType] += 10;
+  state.knowledge[kType] = Math.min(100, state.knowledge[kType] + 10);
   state.judgment += 2;
   playSfx("click");
   addLog(`${kType.toUpperCase()} +10, 판단력 +2`, "good");
@@ -1874,7 +1874,7 @@ function renderPhoneBody() {
     if (state.ownedAssets.length) {
       body.appendChild(makeCard(
         lang === "ko" ? "보유 자산 유지보수" : "Maintain Assets",
-        `3 AP • 현재 신선도 ${Math.round(Math.max(0.15, Math.exp(-0.1 * state.idleDays)) * 100)}%`,
+        `3 AP • 현재 신선도 ${Math.round(Math.max(0.15, Math.exp(-0.04 * state.idleDays)) * 100)}%`,
         lang === "ko" ? "관리" : "Maintain",
         state.ap < 3,
         maintainAssets
@@ -1903,6 +1903,7 @@ function renderPhoneBody() {
       ));
     }
     for (const k of ["it", "media", "economy"]) {
+      if (state.knowledge[k] >= 100) continue;
       body.appendChild(makeCard(
         `${k.toUpperCase()} ${lang === "ko" ? "독학" : "Study"} (${state.knowledge[k]})`,
         `3 AP • ₩20,000 • +10 ${k.toUpperCase()}, +2 판단력`,
