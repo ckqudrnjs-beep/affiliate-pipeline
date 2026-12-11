@@ -62,4 +62,19 @@ BK 연결 순서: plan/TOOLS_SETUP_BK.md.
 
 적용 위치(ko_check): 5락실 질문 A·B·상황·띠·몽글이 이유·꼬리, 동전이 대본(제목·띠·유튜브 제목·자막·공감 한 줄·투표·줄거리·팁), 동전이 투표 문구. 영상 형식(글자 크기·위치·길이 규칙)은 그대로.
 
-검토 후 뺀 것: MoneyPrinterTurbo(MIT지만 파이프라인 중복 + 스톡·TTS 정보형 = 방향 금지), Remotion(자체 라이선스, 회사 규모 따라 유료), Umami 자체 호스팅(서버비 + 심사 중 새 스크립트), Coqui XTTS(모델 비상업), 네이버 맞춤법 라이브러리(비공식 긁어 오기).
+검토 후 뺀 것: MoneyPrinterTurbo(MIT지만 파이프라인 중복 + 스톡·TTS 정보형 = 방향 금지), Remotion(자체 라이선스, 회사 규모 따라 유료 → **12/11 정정: 개인·직원 3명 이하 회사는 상업용 무료라 BK 1인 사업은 해당, 5차에서 도입**), Umami 자체 호스팅(서버비 + 심사 중 새 스크립트), Coqui XTTS(모델 비상업), 네이버 맞춤법 라이브러리(비공식 긁어 오기).
+
+## 5차: 영상 제작 오픈소스 6개 (2026-12-11, BK "상업용 문제없는 것 체크해서 활용" → "6개 사용하고 만들어줘요")
+
+자세한 규칙·사용법: [VIDEO_OSS.md](VIDEO_OSS.md). 스킬은 `bash tools/video-oss/fetch.sh` 로 고정 커밋을 받아 `.claude/skills/` 에 깐다(저장소엔 안 올림).
+
+| 도구 | 라이선스 | 판정 |
+|---|---|---|
+| FFmpeg | LGPL/GPL(명령 실행만) | 사용 중 그대로 |
+| Remotion 4.0.549 + remotion-dev/skills | Remotion 무료 라이선스(개인·3명 이하) | 도입: 5락실 쇼츠 연출층 렌더 |
+| bang-motion | MIT | 도입: 첫 2초 훅 글자 움직임 규칙 |
+| herk-edit-kit | MIT (AIS 브랜드 에셋 제외) | 도입: 자막·편집·소리 규칙 |
+| video-shotcraft | Apache-2.0 | 도입: 카메라 샷 카드(crash-zoom-punch 등)만. 제품 홍보 템플릿은 방향과 달라 안 씀 |
+| claude-animated-shorts | MIT | 스킬만 설치. 캐릭터 스토리 쇼츠 형식용, 쓸 때 BK 확인 |
+| OpenMontage | AGPL-3.0 | 안 씀(공개 저장소에 코드 섞으면 AGPL 전파, 유료 API 중심) |
+| anything2explainer, video-talkcraft | PolyForm 비상업 | 사용 금지(상업은 작가 허가 필요) |
