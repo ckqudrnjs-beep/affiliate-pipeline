@@ -1,5 +1,7 @@
 # '후드가 직접 한다' 롱폼 비공개 업로드 (BK 2026-12-11). 수동 실행만.
-# 입력 tag = 이 저장소 릴리스 이름(영상 video.mp4 + 썸네일 thumb.jpg 첨부), episode = tools/video-oss/episodes/<id>.json
+# 입력 tag = 릴리스 이름(video.mp4 + thumb.jpg 첨부), episode = tools/video-oss/episodes/<id>.json
+# media_ref 를 주면 릴리스 대신 그 브랜치의 media/<tag>/video.mp4, thumb.jpg 를 받는다
+# (Claude 세션은 릴리스를 못 만들어서 작업 브랜치에 올려 둔다. main 에는 영상 파일을 넣지 않는다.)
 name: raksil-play-upload
 on:
   workflow_dispatch:
@@ -10,6 +12,10 @@ on:
       episode:
         description: "에피소드 파일 (예: tools/video-oss/episodes/play-001.json)"
         required: true
+      media_ref:
+        description: "영상을 둔 브랜치 (비우면 릴리스에서 받음)"
+        required: false
+        default: ""
 permissions:
   contents: write
 concurrency: raksil-play-upload
@@ -25,7 +31,17 @@ jobs:
       - name: 영상 받기
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download "${{ inputs.tag }}" -p video.mp4 -p thumb.jpg -D /tmp/play
+          TAG: ${{ inputs.tag }}
+          REF: ${{ inputs.media_ref }}
+        run: |
+          mkdir -p /tmp/play
+          if [ -n "$REF" ]; then
+            git fetch -q --depth 1 origin "$REF"
+            for f in video.mp4 thumb.jpg; do git show "FETCH_HEAD:media/$TAG/$f" > "/tmp/play/$f"; done
+          else
+            gh release download "$TAG" -p video.mp4 -p thumb.jpg -D /tmp/play
+          fi
+          ls -la /tmp/play
       - name: 비공개 업로드
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
