@@ -384,10 +384,8 @@
     applyQualitySettings(false);
 
     // Muzzle Flash (No PointLight so floor/walls never re-evaluate point light per pixel!)
-    muzzleFlashMesh = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.085, 0),
-      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.92 })
-    );
+    muzzleFlashMesh = window.GAME_ASSETS.makeMuzzleFlash(0.3);
+    muzzleFlashMesh.renderOrder = 10;
     muzzleFlashMesh.visible = false;
     camera.add(muzzleFlashMesh);
 
@@ -1524,8 +1522,9 @@
 
     if (!w.melee && !w.grenade) {
       muzzleFlashTimer = 0.045;
-      muzzleFlashMesh.position.copy(weaponMesh.position).addScaledVector(weaponMuzzleLocal, VM_SCALE);
-      muzzleFlashMesh.rotation.z = Math.random() * Math.PI;
+      weaponMesh.updateMatrix(); muzzleFlashMesh.position.copy(weaponMuzzleLocal).applyMatrix4(weaponMesh.matrix);
+      muzzleFlashMesh.material.rotation = Math.random() * Math.PI * 2;
+      { const k = 0.8 + Math.random() * 0.45; muzzleFlashMesh.scale.set(0.3 * k, 0.3 * k, 1); }
       muzzleFlashMesh.visible = true;
     }
     window.FPS_AUDIO.shoot(w.id);
@@ -2855,7 +2854,7 @@
       const airborne = bot.pos.y > getFloorHeightAt(bot.pos.x, bot.pos.z, bot.pos.y) + 0.15;
       if (bot.mesh.muzzleFlash) {
         bot.mesh.muzzleFlash.visible = bot.muzzleTimer > 0 && !isFrozen;
-        if (bot.mesh.muzzleFlash.visible) bot.mesh.muzzleFlash.rotation.z += dt * 45;
+        if (bot.mesh.muzzleFlash.visible) { const mf = bot.mesh.muzzleFlash, k = (mf.userData.flashSize || 0.5) * (0.8 + Math.random() * 0.4); if (mf.material) mf.material.rotation = Math.random() * 6.28; mf.scale.set(k, k, 1); }
       }
 
       const kick = Math.sin((bot.shootAnim || 0) * Math.PI * 0.5);
@@ -3323,12 +3322,6 @@
           reloadRotZ + inspectRotZ + strafeTilt * 1.35 + meleeRotZ + cyRZ + vm.rz
         );
 
-        if (muzzleFlashTimer > 0) {
-          muzzleFlashTimer -= dt;
-          if (muzzleFlashTimer <= 0) {
-            muzzleFlashMesh.visible = false;
-          }
-        }
       }
 
       updateBots(dt);
@@ -3520,6 +3513,12 @@
       expLight.intensity = Math.max(0, expLightLife / 0.42) ** 1.6 * 14;
     }
 
+    // 총구 불꽃: 라운드가 끝나 멈춰도 사라지게 매 프레임 줄이고, 총구 끝을 따라감(12/11)
+    if (muzzleFlashTimer > 0 && muzzleFlashMesh) {
+      muzzleFlashTimer -= dt;
+      if (muzzleFlashTimer <= 0) muzzleFlashMesh.visible = false;
+      else if (weaponMesh) { weaponMesh.updateMatrix(); muzzleFlashMesh.position.copy(weaponMuzzleLocal).applyMatrix4(weaponMesh.matrix); }
+    }
     renderPost();
   }
 
@@ -4521,12 +4520,13 @@
       mobileCrouch = !mobileCrouch;
       e.currentTarget.classList.toggle("on", mobileCrouch);
     }, { passive: false });
-    document.getElementById("m-btn-ads").addEventListener("touchstart", e => {
+    // 조준: 왼쪽(12/5 BK) + 오른쪽 발사 옆(12/11 BK, 다른 모바일 FPS처럼 오른손으로도). 둘 다 같은 동작
+    ["m-btn-ads", "m-btn-ads2"].forEach(id => document.getElementById(id)?.addEventListener("touchstart", e => {
       e.preventDefault();
       player.ads = !player.ads;
       scopeLvl = 0;
       if (player.ads && currentWeapon()?.id === "bow") window.FPS_AUDIO.bowDraw();
-    }, { passive: false });
+    }, { passive: false }));
     document.getElementById("m-btn-reload").addEventListener("touchstart", e => { e.preventDefault(); reloadWeapon(); }, { passive: false });
     // 수류탄 바로 던지기(BK 12/6 휴대폰 버튼 배치 참고): 4번 칸으로 바꿔 던지고 원래 총으로 돌아옴
     document.getElementById("m-btn-frag")?.addEventListener("touchstart", e => {

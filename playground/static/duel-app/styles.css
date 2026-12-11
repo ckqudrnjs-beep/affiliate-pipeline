@@ -1036,3 +1036,7 @@ body.nd-mobile #m-btn-fire2 { display: grid; place-items: center; left: 30px; bo
 
 /* 12/11: 처치 확인 — 빨간 큰 ✕ */
 .hitmarker.kill { opacity: 1; color: #ff3b5c; transform: translate(-50%, -50%) scale(1.9) rotate(0deg); text-shadow: 0 0 6px rgba(255,59,92,.8); transition: opacity 0.25s, transform 0.12s; }
+
+/* 12/11 BK: 조준 버튼 오른쪽에도(발사 왼쪽 위, 재장전 위). 왼쪽 조준은 그대로 */
+#m-btn-ads2 { display: none; }
+body.nd-mobile #m-btn-ads2 { display: grid; place-items: center; right: 128px; bottom: 198px; width: 54px; height: 54px; }
