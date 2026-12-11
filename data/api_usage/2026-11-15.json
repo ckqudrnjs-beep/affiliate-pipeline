@@ -14594,5 +14594,27 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0201
+ },
+ {
+  "date": "2026-12-12",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 2675,
+  "out": 8686,
+  "cache": 0,
+  "cache_w": 8364,
+  "batch": true,
+  "usd": 0.1257
+ },
+ {
+  "date": "2026-12-12",
+  "job": "polish",
+  "model": "claude-opus-5-5",
+  "in": 2818,
+  "out": 6871,
+  "cache": 8364,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0752
  }
 ]
