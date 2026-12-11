@@ -844,6 +844,510 @@ const EVENTS = [
   { id: "evt_city_hall_award", when: (s) => calcNetWorth() >= 30000000, minDay: 60, titleKo: "모범 납세자·혁신 기업인 표창", titleEn: "Model Taxpayer Award", descKo: "투명한 납세 공로로 표창 후보에 올랐습니다.", descEn: "Nominated for clean taxes.", choices: [{ labelKo: "시상식 참석 (평판+35, 신용+50)", labelEn: "Attend (+35 Rep)", ap: 3, rep: 35, cred: 50, men: 20, msgKo: "신뢰의 아이콘!", msgEn: "Icon of trust!" }] }
 ];
 
+// ── 이야기: 동기 · 다섯 인물(박씨·김 사장·형·동수·지훈) · 출신 사건 · 결말 ──
+// 아크 사건은 { arc, beat } 를 가진다. 앞 비트가 지나야 다음 비트가 열리고, bond(관계)·integ(양심)·flag 로 갈라진다.
+const storyHas = (f) => (state.storyFlags || []).includes(f);
+const storyFlag = (f) => { state.storyFlags = state.storyFlags || []; if (!state.storyFlags.includes(f)) state.storyFlags.push(f); };
+const bondOf = (a) => ((state.bond || {})[a] || 0);
+const addBond = (a, n) => { state.bond = state.bond || {}; state.bond[a] = (state.bond[a] || 0) + n; };
+const ARC_NAMES = { gosi: "고시원 박씨", scrap: "고물상 김 사장", bro: "형", dongsu: "동수", jihun: "지훈" };
+
+const MOTIVES = {
+  plain: [
+    { id: "mom", goal: "엄마 가게 보증금 천만 원을 메운다", need: 3,
+      intro: "엄마 가게 보증금 천만 원, 내가 코인으로 날렸다.\n엄마는 아직 모른다. 재계약은 두 달 뒤다.\n60일. 그 안에 메운다.",
+      ok: "엄마 통장에 보증금을 다시 채워 넣었다. 엄마는 끝내 몰랐다.", no: "엄마 번호를 눌렀다가 끊었다. 아직은 말 못 한다." },
+    { id: "ex", goal: "그 결혼식에 고개 들고 간다", need: 2,
+      intro: "청첩장이 왔다. 나한테 '넌 가능성이 없어'라던 사람이다.\n결혼식은 60일 뒤.\n그날, 고개 들고 들어가고 싶다.",
+      ok: "식장에서 웃으며 봉투를 냈다. 두꺼웠다. 그 사람 눈이 커졌다.", no: "결혼식엔 못 갔다. 축의금 대신 '축하해' 세 글자를 보냈다." }
+  ],
+  exam: [{ id: "father", goal: "시험 말고 다른 길로 아버지에게 보여 준다", need: 3,
+    intro: "공시 7년, 마지막 시험도 떨어졌다. 고시원비가 밀려 짐이 복도에 나왔다.\n아버지는 '공무원 아니면 집에 오지 마라' 했다.\n시험 말고, 다른 길로 보여 준다.",
+    ok: "아버지한테서 처음으로 먼저 전화가 왔다. \"밥은 먹고 다니냐.\"", no: "아버지 생신에 문자만 보냈다. 읽음 표시만 떴다." }],
+  dev: [{ id: "company", goal: "내 이름으로 된 회사를 세운다", need: 3,
+    intro: "다니던 스타트업이 망했다. 대표는 잠수, 월급 대신 빚 300만 원이 남았다.\n남은 건 노트북 하나와 손가락 열 개.\n이번엔 내 이름으로 된 회사를 만든다.",
+    ok: "내 이름이 박힌 사업자등록증을 액자에 넣었다. 첫 월급날이 무섭고 좋다.", no: "노트북을 덮고 구인 사이트를 열었다. '경력 무관'이 많았다." }],
+  creator: [{ id: "channel", goal: "60일 생존기를 마지막 화까지 찍는다", need: 2,
+    intro: "구독자 312명. '곧 뜬다'며 월세를 미루다 쫓겨났다.\n이제 찍을 건 내 인생밖에 없다.\n60일 생존기, 마지막 화까지 찍는다.",
+    ok: "생존기 마지막 화, 조회수 100만. 댓글 1위: '이게 주작이면 상 줘야 함'.", no: "마지막 화는 끝내 못 올렸다. 편집할 기운이 없었다." }],
+  heir: [{ id: "clean", goal: "아버지 돈 없이, 깨끗하게 선다", need: 3, clean: true,
+    intro: "아버지 회사 비자금 장부를 검찰에 넘겼다. 그날로 집에서 쫓겨났다.\n카드는 다 끊겼고, 남은 건 백만 원.\n아버지 돈 없이, 깨끗하게 일어선다.",
+    ok: "아버지 회사 앞을 지나갔다. 그 빌딩이 처음으로 작아 보였다.", no: "결국 아버지 비서실 번호를 눌렀다. 신호가 가기 전에 끊었다." }]
+};
+function getMotive() {
+  const list = MOTIVES[state.origin] || MOTIVES.plain;
+  return list.find((m) => m.id === state.motive) || null;
+}
+
+const STORY_EVENTS = [
+  // ── 고시원 총무 박씨 ──
+  { id: "evt_arc_gosi_1", arc: "gosi", beat: 1, minDay: 3, card: "housing",
+    titleKo: "[박씨] 304호 짐 정리",
+    descKo: "고시원 총무 박씨가 담배를 비벼 끈다. \"304호 할아버지가 가셨어. 가족은 안 온대.\" 방을 비워야 하는데 혼자선 못 하겠단다.",
+    choices: [
+      { labelKo: "같이 짐을 싼다 (AP 3, 정신 -8)", ap: 3, men: -8, bond: 1, integ: 1, trust: { npc_goshiwon_mgr: 8 }, msgKo: "박씨가 컵라면을 하나 더 끓였다. 말은 없었다.", chron: "304호 짐을 박씨와 같이 쌌다" },
+      { labelKo: "쓸 만한 걸 슬쩍 챙긴다", bond: -1, integ: -1, fx: () => { const g = rand() < 0.5 ? 40000 : 5000; state.cash += g; return `낡은 라디오와 동전통. ${fmtKRW(g)}어치였다. 박씨가 봤는지는 모르겠다.`; } },
+      { labelKo: "바쁘다고 한다 (정신 -3)", men: -3, bond: -1, msgKo: "박씨가 혼자 계단을 오르내렸다. 304호 불은 밤늦게 꺼졌다." }
+    ] },
+  { id: "evt_arc_gosi_2", arc: "gosi", beat: 2, minDay: 12, card: "housing",
+    titleKo: "[박씨] 총무의 장부",
+    descKo: "건물주가 너를 불렀다. \"박씨가 월세 밀린 놈들을 몰래 재워 준다며? 명단만 주면 사례하지.\"",
+    choices: [
+      { labelKo: "모른다고 잡아뗀다 (정신 -5)", men: -5, bond: 1, msgKo: "\"글쎄요, 다들 잘 내던데요.\" 건물주가 네 얼굴을 오래 봤다." },
+      { labelKo: "명단을 넘긴다 (+₩150,000)", cash: 150000, bond: -2, integ: -2, setFlags: ["gosi_snitch"], msgKo: "봉투는 얇았다. 그날 밤 옆방 학생이 짐을 쌌다.", chron: "건물주에게 박씨의 장부를 넘겼다" },
+      { labelKo: "박씨에게 귀띔한다 (AP 1, 평판 -5)", ap: 1, rep: -5, bond: 2, trust: { npc_goshiwon_mgr: 10 }, setFlags: ["gosi_warned"], msgKo: "박씨가 장부를 태웠다. \"너 이러다 같이 잘린다.\" 건물주 눈빛이 달라졌다." }
+    ] },
+  { id: "evt_arc_gosi_3", arc: "gosi", beat: 3, minDay: 22, card: "housing",
+    titleKo: "[박씨] 셰어하우스로 바뀐다",
+    descKo: "고시원이 '프리미엄 셰어하우스'가 된단다. 월세는 두 배, 총무 자리는 없어진다. 박씨는 아무렇지 않은 척 화분에 물을 준다.",
+    choices: [
+      { labelKo: "세입자 서명을 모은다 (AP 4)", ap: 4, bond: 1, fx: () => { if (rand() < 0.6) { addRep(8); return "서명 41개. 건물주가 공사를 한 달 미뤘다. 평판 +8"; } state.mental = Math.max(0, state.mental - 10); return "서명은 12개. 다들 이사 갈 곳부터 알아본다. 정신 -10"; }, chron: "고시원 퇴거 반대 서명을 모았다" },
+      { labelKo: "건물주 쪽 퇴거 안내 알바 (+₩400,000)", cash: 400000, bond: -2, integ: -1, setFlags: ["gosi_evictor"], msgKo: "문마다 안내문을 붙였다. 박씨 방 문에도.", chron: "고시원 퇴거 안내문을 돌렸다" },
+      { labelKo: "내 코가 석 자다 (정신 -5)", men: -5, msgKo: "모른 척했다. 화분 물이 넘쳐 복도로 흘렀다." }
+    ] },
+  { id: "evt_arc_gosi_4a", arc: "gosi", beat: 4, minDay: 34, card: "housing", when: () => storyHas("gosi_snitch") || storyHas("gosi_evictor"),
+    titleKo: "[박씨] \"너였지?\"",
+    descKo: "박씨가 찾아왔다. \"장부도, 안내문도. 너였지?\" 화내지도 않는다. 그게 더 아프다.",
+    choices: [
+      { labelKo: "사과하고 받은 돈을 돌려준다 (-₩150,000)", reqCash: 150000, cash: -150000, bond: 2, integ: 1, msgKo: "박씨가 봉투를 받지 않고 네 주머니에 다시 꽂았다. \"됐어. 알면 됐어.\"" },
+      { labelKo: "끝까지 잡아뗀다 (정신 -8)", men: -8, bond: -1, integ: -1, msgKo: "\"그래.\" 박씨는 그 말만 하고 돌아섰다." }
+    ] },
+  { id: "evt_arc_gosi_4b", arc: "gosi", beat: 4, minDay: 34, card: "health", when: () => !storyHas("gosi_snitch") && !storyHas("gosi_evictor"),
+    titleKo: "[박씨] 응급실의 쪽지",
+    descKo: "박씨가 쓰러졌다. 병원에서 쪽지에 적힌 딸 번호를 건넨다. \"연락은 하지 마. 그냥… 알고만 있어.\"",
+    choices: [
+      { labelKo: "병원비를 보탠다 (-₩300,000)", reqCash: 300000, cash: -300000, bond: 1, trust: { npc_goshiwon_mgr: 10 }, msgKo: "박씨가 천장만 봤다. \"이거 갚는다.\" 갚을지는 모르겠다." },
+      { labelKo: "딸에게 몰래 연락한다 (AP 2)", ap: 2, setFlags: ["gosi_daughter"], fx: () => { if (rand() < 0.55) { addBond("gosi", 2); return "딸이 왔다. 박씨가 이불을 머리끝까지 덮었다. 울고 있었다."; } addBond("gosi", -1); return "\"그 사람 얘기 하지 마세요.\" 전화가 끊겼다. 박씨가 알았다."; } },
+      { labelKo: "약속대로 가만히 있는다 (정신 -5)", men: -5, msgKo: "번호는 지갑에 넣었다. 꺼낼 일이 있을지는 모르겠다." }
+    ] },
+  { id: "evt_arc_gosi_5a", arc: "gosi", beat: 5, minDay: 46, card: "housing", when: () => bondOf("gosi") >= 3,
+    titleKo: "[박씨] 총무의 마지막 출근",
+    descKo: () => "박씨가 열쇠 꾸러미를 내민다. \"건물주가 관리인을 구한대. 내가 너 밀었다.\"" + (storyHas("gosi_daughter") ? " 뒤에 처음 보는 여자가 서 있다. 박씨 딸이다." : ""),
+    choices: [
+      { labelKo: "관리를 맡는다 (AP 4, +₩800,000)", ap: 4, cash: 800000, setFlags: ["ally_gosi"], msgKo: "열쇠가 생각보다 무거웠다.", chron: "박씨에게 고시원 열쇠를 물려받았다" },
+      { labelKo: "사양하고 박씨에게 밥을 산다 (-₩50,000)", reqCash: 50000, cash: -50000, men: 20, setFlags: ["ally_gosi"], msgKo: "순댓국 두 그릇. 박씨가 처음으로 많이 웃었다.", chron: "박씨와 마지막 순댓국을 먹었다" }
+    ] },
+  { id: "evt_arc_gosi_5b", arc: "gosi", beat: 5, minDay: 46, card: "housing", when: () => bondOf("gosi") <= -1,
+    titleKo: "[박씨] 비어 있는 총무실",
+    descKo: "총무실 책상이 비었다. 화분만 남았다. 쪽지 한 장: '물은 사흘에 한 번.'",
+    choices: [
+      { labelKo: "화분을 챙긴다 (정신 -10)", men: -10, setFlags: ["lost_gosi"], msgKo: "사흘에 한 번. 그건 지킬 수 있을 것 같다.", chron: "박씨가 떠났다. 화분만 남았다" },
+      { labelKo: "못 본 척 지나간다 (정신 -5)", men: -5, integ: -1, setFlags: ["lost_gosi"], msgKo: "일주일 뒤 화분은 말라 있었다.", chron: "박씨가 떠났다" }
+    ] },
+  { id: "evt_arc_gosi_5c", arc: "gosi", beat: 5, minDay: 46, card: "people", when: () => bondOf("gosi") >= 0 && bondOf("gosi") <= 2,
+    titleKo: "[박씨] 고향 가는 버스",
+    descKo: "\"고향 내려간다. 밥 잘 챙겨 먹어라.\" 박씨 문자는 늘 이렇게 짧다. 버스는 오늘 오후 3시.",
+    choices: [
+      { labelKo: "터미널로 배웅 간다 (AP 4)", ap: 4, men: 10, fx: () => { if (bondOf("gosi") >= 1) { storyFlag("ally_gosi"); return "박씨가 창문을 내리고 손을 흔들었다. \"놀러 와라. 진짜로.\""; } return "버스는 이미 떠났다. 5분 늦었다."; }, chron: "박씨를 배웅하러 터미널에 갔다" },
+      { labelKo: "'형님도요' 답장만 한다 (정신 -3)", men: -3, msgKo: "읽음. 답은 없었다. 박씨답다." }
+    ] },
+
+  // ── 고물상 김 사장 ──
+  { id: "evt_arc_scrap_1", arc: "scrap", beat: 1, minDay: 4, card: "work",
+    titleKo: "[김 사장] 2kg 모자란 저울",
+    descKo: "고물상 김 사장 저울은 늘 2kg 모자라다. 다들 알고, 아무도 말 안 한다. 오늘 네 박스도 2kg 빠졌다.",
+    choices: [
+      { labelKo: "따진다 (정신 -3)", men: -3, judg: 1, fx: () => { if (rand() < 0.6) { addBond("scrap", 1); state.trust.npc_scrap_boss = (state.trust.npc_scrap_boss || 0) + 5; state.cash += 3000; return "\"허, 눈 밝네.\" 2kg 값을 쳐 줬다. 다음부터 너만. +₩3,000"; } addBond("scrap", -1); return "\"싫으면 딴 데 가.\" 딴 데는 없다."; } },
+      { labelKo: "박스에 물을 뿌려 온다 (위생 -5)", hyg: -5, cash: 12000, integ: -1, bond: 1, setFlags: ["scrap_cheat"], msgKo: "사장이 젖은 박스를 보고 웃었다. \"너, 장사 좀 하겠다.\" +₩12,000" },
+      { labelKo: "그냥 받는다 (정신 -5)", men: -5, msgKo: "2kg은 원래 없던 걸로 치자. 오늘만." }
+    ] },
+  { id: "evt_arc_scrap_2", arc: "scrap", beat: 2, minDay: 13, card: "work",
+    titleKo: "[김 사장] 한밤의 구리선",
+    descKo: "사장이 트럭 열쇠를 던진다. \"새벽에 짐 하나만 옮겨. 묻지 말고.\" 덮개 밑으로 공사장 구리선이 보인다.",
+    choices: [
+      { labelKo: "옮긴다 (AP 3, 체력 -15, +₩200,000)", ap: 3, stam: -15, cash: 200000, integ: -2, bond: 2, setFlags: ["scrap_copper"], msgKo: "새벽 4시, 아무도 안 봤다. 아마도.", chron: "고물상 트럭으로 구리선을 옮겼다" },
+      { labelKo: "못 본 척 거절한다 (정신 -5)", men: -5, bond: -1, msgKo: "\"그래, 너는 깨끗하게 살아라.\" 비꼬는 건지 모르겠다." },
+      { labelKo: "경찰에 제보한다 (AP 2)", ap: 2, rep: 5, integ: 1, bond: -3, setFlags: ["scrap_report"], msgKo: "제보 접수. 사장은 아직 아무것도 모른다.", chron: "고물상 구리선을 제보했다" }
+    ] },
+  { id: "evt_arc_scrap_3a", arc: "scrap", beat: 3, minDay: 23, card: "legal", when: () => storyHas("scrap_copper"),
+    titleKo: "[김 사장] \"트럭 운전한 사람\"",
+    descKo: "경찰이 구리선 일로 너를 부른다. \"트럭 운전한 사람, 당신 맞죠?\" 창밖에서 사장이 담배만 피운다.",
+    choices: [
+      { labelKo: "사장을 감싼다 (신용 -40)", cred: -40, integ: -1, bond: 2, setFlags: ["scrap_covered"], msgKo: "\"짐이 뭔지 몰랐습니다.\" 반은 진짜다. 사장이 고개를 숙였다." },
+      { labelKo: "사실대로 말한다 (평판 -3)", rep: -3, integ: 1, bond: -2, msgKo: "사장이 벌금을 냈다. 그 뒤로 너를 보지 않는다." }
+    ] },
+  { id: "evt_arc_scrap_3b", arc: "scrap", beat: 3, minDay: 23, card: "people", when: () => storyHas("scrap_report"),
+    titleKo: "[김 사장] 셔터 앞의 아이",
+    descKo: "고물상에 단속이 떴다. 끌려가던 사장이 너를 봤다. 손자 민재가 셔터 앞에 혼자 앉아 있다.",
+    choices: [
+      { labelKo: "민재 밥을 챙긴다 (AP 2, -₩20,000)", ap: 2, reqCash: 20000, cash: -20000, men: 5, bond: 2, msgKo: "민재가 떡볶이를 반만 먹고 반은 싸 갔다. 할아버지 거란다." },
+      { labelKo: "엮이지 않는다 (정신 -10)", men: -10, bond: -1, msgKo: "돌아보지 않았다. 등이 뜨거웠다." }
+    ] },
+  { id: "evt_arc_scrap_3c", arc: "scrap", beat: 3, minDay: 23, card: "work", when: () => !storyHas("scrap_copper") && !storyHas("scrap_report"),
+    titleKo: "[김 사장] 허리 나간 사장",
+    descKo: "사장이 허리를 다쳤다. \"사흘만 가게 봐 줘. 일당은 쳐 줄게… 아마.\"",
+    choices: [
+      { labelKo: "가게를 본다 (AP 5)", ap: 5, bond: 2, trust: { npc_scrap_boss: 10 }, fx: () => { const g = rand() < 0.5 ? 150000 : 50000; state.cash += g; return `사장이 꼬깃한 ${fmtKRW(g)}을 줬다. "다음 달에 더 줄게."`; } },
+      { labelKo: "바빠서 못 한다 (정신 -5)", men: -5, bond: -1, msgKo: "고물상 문이 사흘 닫혔다. 동네 박스가 갈 데를 잃었다." }
+    ] },
+  { id: "evt_arc_scrap_4", arc: "scrap", beat: 4, minDay: 35, card: "invest",
+    titleKo: "[김 사장] 재개발 보상금",
+    descKo: "고물상 자리에 아파트가 들어선다. 보상금을 받은 사장이 말한다. \"중고 가전 고쳐 파는 가게 할 건데, 너 백만 원 넣을래? 반반.\"",
+    choices: [
+      { labelKo: "넣는다 (-₩1,000,000)", reqCash: 1000000, cash: -1000000, bond: 1, setFlags: ["scrap_partner"], msgKo: "계약서는 영수증 뒷면에 썼다. 사장 도장은 엄지손가락이다.", chron: "김 사장 리퍼 가게에 백만 원을 넣었다" },
+      { labelKo: "몸으로 돕겠다 (AP 5, 체력 -20)", ap: 5, stam: -20, bond: 1, msgKo: "냉장고 열두 대를 3층까지 옮겼다. 지분은 없다." },
+      { labelKo: "거절한다 (정신 -5)", men: -5, bond: -1, msgKo: "\"그래, 돈은 각자 굴리는 거지.\" 사장 목소리가 식었다." }
+    ] },
+  { id: "evt_arc_scrap_5a", arc: "scrap", beat: 5, minDay: 47, card: "money", when: () => storyHas("scrap_partner") && bondOf("scrap") >= 2,
+    titleKo: "[김 사장] 리퍼 가게 정산일",
+    descKo: "중고 냉장고가 날개 돋친 듯 팔린다. 사장이 정산서를 내민다. 저울 말고 장부는 정확하다.",
+    choices: [
+      { labelKo: "정산받는다 (AP 2, +₩2,500,000)", ap: 2, cash: 2500000, setFlags: ["ally_scrap"], msgKo: "\"2kg 안 뺐다.\" 사장이 처음으로 농담을 했다.", chron: "김 사장 리퍼 가게 첫 정산을 받았다" },
+      { labelKo: "내 몫을 민재 학비로 돌린다 (평판 +15)", rep: 15, men: 20, integ: 1, setFlags: ["ally_scrap"], msgKo: "사장이 한참 말이 없다가 박스를 하나 더 접었다.", chron: "리퍼 가게 몫을 민재 학비로 돌렸다" }
+    ] },
+  { id: "evt_arc_scrap_5b", arc: "scrap", beat: 5, minDay: 47, card: "work", when: () => !storyHas("scrap_partner") && bondOf("scrap") >= 2,
+    titleKo: "[김 사장] 저울을 물려받다",
+    descKo: "사장이 은퇴한다. 그 저울을 너한테 준다. \"이거 2kg 맞춰 놨다.\"",
+    choices: [
+      { labelKo: "받는다 (판단력 +3, AP 2)", ap: 2, judg: 3, men: 15, setFlags: ["ally_scrap"], msgKo: "저울 바늘이 0에 딱 섰다.", chron: "김 사장에게 저울을 물려받았다" },
+      { labelKo: "민재에게 주라고 한다 (정신 -3)", men: -3, rep: 8, setFlags: ["ally_scrap"], msgKo: "\"걔는 공부해야지.\" 사장이 저울을 도로 들고 갔다." }
+    ] },
+  { id: "evt_arc_scrap_5c", arc: "scrap", beat: 5, minDay: 47, card: "legal", when: () => bondOf("scrap") < 2 && storyHas("scrap_copper"),
+    titleKo: "[김 사장] 장부에 적힌 이름",
+    descKo: "사장이 장물 혐의로 구속됐다. 압수된 장부에 네 이름이 있다.",
+    choices: [
+      { labelKo: "벌금을 낸다 (-₩500,000)", fx: () => { payLoss(500000); return "벌금 ₩500,000. 사장은 면회를 거절했다."; }, setFlags: ["lost_scrap"], chron: "고물상 장부 때문에 벌금을 냈다" },
+      { labelKo: "버틴다 (신용 -80, 평판 -10)", cred: -80, rep: -10, setFlags: ["lost_scrap"], msgKo: "재판은 길어진다. 동네에선 네가 장물아비란다.", chron: "고물상 장물 사건에 이름이 올랐다" }
+    ] },
+  { id: "evt_arc_scrap_5d", arc: "scrap", beat: 5, minDay: 47, card: "work", when: () => bondOf("scrap") < 2 && !storyHas("scrap_copper"),
+    titleKo: "[김 사장] 내려간 셔터",
+    descKo: "고물상 셔터에 '폐업' 두 글자. 사장 번호는 없는 번호가 됐다. 동네 박스가 쌓여만 간다.",
+    choices: [
+      { labelKo: "빈 자리에서 박스를 모아 판다 (AP 3, 위생 -10, +₩60,000)", ap: 3, hyg: -10, cash: 60000, setFlags: ["lost_scrap"], msgKo: "다른 고물상 저울은 3kg 모자랐다." },
+      { labelKo: "그냥 지나간다 (정신 -5)", men: -5, setFlags: ["lost_scrap"], msgKo: "셔터에 누가 낙서를 했다. '사장님 어디 가셨어요'" }
+    ] },
+
+  // ── 형 ──
+  { id: "evt_arc_bro_1", arc: "bro", beat: 1, minDay: 3, card: "people",
+    titleKo: "[형] 새벽 2시의 문자",
+    descKo: "형: \"어디냐. 엄마가 너 전화 안 받는다고 울더라.\" 화면 불빛에 박스 천장이 하얗게 보인다.",
+    choices: [
+      { labelKo: "사실대로 말한다 (정신 -5)", men: -5, bond: 1, integ: 1, setFlags: ["bro_knows"], msgKo: "\"…내일 갈게.\" 형은 그 말만 했다. 엄마한테도 말할까?" },
+      { labelKo: "잘 지낸다고 한다 (정신 -8)", men: -8, integ: -1, msgKo: "'회사 잘 다녀. 바빠.' 보내고 한참 박스 천장을 봤다." },
+      { labelKo: "읽고 답하지 않는다 (정신 -3)", men: -3, bond: -1, msgKo: "읽음 표시가 떴다. 형도 봤을 거다." }
+    ] },
+  { id: "evt_arc_bro_2", arc: "bro", beat: 2, minDay: 12, card: "people",
+    titleKo: "[형] 편의점 앞 소주",
+    descKo: () => (storyHas("bro_knows") ? "형이 진짜 왔다." : "엄마 생일이라며 형이 불러냈다.") + " 편의점 파라솔 아래 소주 두 병. \"엄마 약값이 좀 모자라. 그리고… 나 가게 하나 차린다.\"",
+    choices: [
+      { labelKo: "약값을 보탠다 (-₩100,000)", reqCash: 100000, cash: -100000, bond: 2, men: 5, msgKo: "형이 돈을 세지도 않고 주머니에 넣었다. 약값에 갈까, 가게에 갈까.", chron: "엄마 약값 10만 원을 형 손에 쥐여 줬다" },
+      { labelKo: "가게 얘기에 찬물을 끼얹는다 (판단력 +2)", judg: 2, bond: -1, men: -5, msgKo: "\"형은 맨날 그래.\" 형이 소주를 원샷했다. 틀린 말은 아니었다." },
+      { labelKo: "끝까지 들어 준다 (AP 3)", ap: 3, men: 8, bond: 1, msgKo: "무인 밀키트 가게란다. 듣다 보니 그럴듯했다. 그게 더 불안했다." }
+    ] },
+  { id: "evt_arc_bro_3", arc: "bro", beat: 3, minDay: 22, card: "people",
+    titleKo: "[형] 보증 서 줄래?",
+    descKo: () => `"이번 가게만 되면 다 갚는다." 형이 ${fmtKRW(Math.max(500000, Math.round(nwNow() * 0.3)))} 대출 보증을 부탁한다. 엄마는 모른다. 형 가게는 반반이다.`,
+    choices: () => {
+      const amt = Math.max(500000, Math.round(nwNow() * 0.3));
+      return [
+        { labelKo: "보증을 선다 (정신 +5)", men: 5, bond: 2, setFlags: ["bro_guaranteed"], fx: () => { state.broLoan = { amt }; return "형이 네 손을 오래 잡았다. 결과는 몇 주 뒤에 안다."; }, chron: `형의 대출 ${fmtKRW(amt)} 보증을 섰다` },
+        { labelKo: "반만 서 준다 (경제 지식 15)", req: (s) => s.knowledge.economy >= 15, bond: 1, setFlags: ["bro_guaranteed"], fx: () => { state.broLoan = { amt: Math.round(amt / 2) }; return "\"반이라도… 고맙다.\" 형 목소리가 작아졌다."; }, chron: "형 보증을 반만 섰다" },
+        { labelKo: "거절한다 (정신 -12)", men: -12, bond: -2, setFlags: ["bro_refused"], msgKo: "\"그래. 너도 힘들지.\" 형이 먼저 일어났다.", chron: "형의 보증 부탁을 거절했다" }
+      ];
+    } },
+  { id: "evt_arc_bro_4a", arc: "bro", beat: 4, minDay: 34, card: "people", when: () => storyHas("bro_guaranteed"),
+    onFire: () => {
+      const l = state.broLoan || { amt: 500000 };
+      const fail = rand() < (bondOf("bro") >= 3 ? 0.45 : 0.6);
+      if (fail) { payLoss(l.amt); state.credit = Math.max(0, state.credit - 60); storyFlag("bro_guar_fail"); }
+      else { state.cash += Math.round(l.amt * 0.2); storyFlag("bro_guar_ok"); }
+      state.broLoanResult = fail ? -l.amt : Math.round(l.amt * 0.2);
+    },
+    titleKo: "[형] 보증의 결말",
+    descKo: () => storyHas("bro_guar_fail")
+      ? `형 가게가 문을 닫았다. 보증 빚 ${fmtKRW(-state.broLoanResult)}이 고스란히 네 앞으로 왔다(신용 -60). 형이 반지하 계단에 무릎을 꿇었다.`
+      : `형 가게에 줄이 섰다. 형이 이자라며 ${fmtKRW(state.broLoanResult)}을 보냈다. 그리고 묻는다. "지분 10% 줄게. 백만 원 넣을래?"`,
+    choices: () => storyHas("bro_guar_fail") ? [
+      { labelKo: "일으켜 세운다 (정신 -10)", men: -10, bond: 2, msgKo: "형 어깨가 이렇게 좁았나. 빚은 그대로다." },
+      { labelKo: "갚겠다는 각서를 받는다 (AP 1)", ap: 1, bond: -1, fx: () => { const back = rand() < 0.5 ? 300000 : 0; state.cash += back; return back ? "형이 첫 달 ₩300,000을 보냈다. 다음 달은 모르겠다." : "각서는 받았다. 형 전화는 꺼져 있다."; } },
+      { labelKo: "연을 끊는다 (정신 -15)", men: -15, bond: -3, setFlags: ["bro_cut"], msgKo: "\"다시는 연락하지 마.\" 말하고 나니 손이 떨렸다.", chron: "형과 연을 끊었다" }
+    ] : [
+      { labelKo: "넣는다 (-₩1,000,000)", reqCash: 1000000, cash: -1000000, bond: 1, setFlags: ["bro_stake"], msgKo: "형 가게 계산대 옆에 네 이름이 작게 붙었다.", chron: "형 가게 지분 10%를 샀다" },
+      { labelKo: "형 돈은 형 돈 (정신 -3)", men: -3, msgKo: "\"그래, 그게 맞다.\" 형이 웃었다. 살짝 서운한 얼굴로." },
+      { labelKo: "엄마 생활비를 반씩 내자고 한다 (-₩300,000)", reqCash: 300000, cash: -300000, bond: 2, men: 8, msgKo: "형이 고개를 끄덕였다. 처음으로 둘이 같은 편 같았다." }
+    ] },
+  { id: "evt_arc_bro_4b", arc: "bro", beat: 4, minDay: 34, card: "scam", when: () => !storyHas("bro_guaranteed"),
+    titleKo: "[형] 모르는 번호",
+    descKo: "형이 결국 사채를 썼다. 모르는 번호로 문자가 온다. '형님 동생분 맞으시죠? 연락 주세요^^'",
+    choices: [
+      { labelKo: "일부를 갚아 준다 (-₩500,000)", reqCash: 500000, cash: -500000, bond: 3, men: -5, msgKo: "문자가 끊겼다. 한 달은.", chron: "형의 사채 일부를 갚아 줬다" },
+      { labelKo: "형을 데리고 경찰서에 간다 (AP 3)", ap: 3, judg: 2, fx: () => { if (rand() < 0.5) { addBond("bro", 2); return "불법 추심 신고 접수. 형이 경찰서 앞에서 담배를 나눠 줬다."; } addBond("bro", -1); return "형이 경찰서 앞에서 돌아섰다. \"일 키우지 마.\""; } },
+      { labelKo: "번호를 차단한다 (정신 -10)", men: -10, bond: -1, msgKo: "차단했다. 엄마 번호로 전화가 왔다. 받지 않았다." }
+    ] },
+  { id: "evt_arc_bro_5a", arc: "bro", beat: 5, minDay: 46, card: "people", when: () => bondOf("bro") >= 3,
+    titleKo: "[형] 엄마 생신상",
+    descKo: () => "형이랑 엄마 생신상을 같이 차렸다. 미역국이 짰다. 엄마가 둘을 번갈아 본다." + (storyHas("bro_stake") ? " 형이 봉투를 내민다. 지분 배당이란다." : ""),
+    choices: [
+      { labelKo: "같이 웃는다 (AP 3)", ap: 3, men: 25, setFlags: ["ally_bro"], fx: () => storyHas("bro_stake") ? (state.cash += 1500000, "배당 ₩1,500,000. 형이 '내가 쏜다'며 치킨도 시켰다.") : "엄마가 미역국을 두 그릇 먹었다.", chron: "형과 엄마 생신상을 같이 차렸다" },
+      { labelKo: "엄마한테 다 털어놓는다 (정신 -10)", men: -10, integ: 1, setFlags: ["ally_bro", "told_mom"], msgKo: "박스, 빚, 보증. 엄마는 끝까지 듣고 말했다. \"둘이 같이 왔으니 됐다.\"", chron: "엄마에게 다 털어놓았다" }
+    ] },
+  { id: "evt_arc_bro_5b", arc: "bro", beat: 5, minDay: 46, card: "people", when: () => bondOf("bro") <= -1,
+    titleKo: "[형] 받지 않는 전화",
+    descKo: "엄마가 전화했다. \"형이 연락이 안 돼. 너는 알지?\" 너는 모른다. 모르게 됐다.",
+    choices: [
+      { labelKo: "찾아 나선다 (AP 5)", ap: 5, fx: () => { if (rand() < 0.4) { addBond("bro", 2); return "찜질방 구석에서 형을 찾았다. 둘 다 말없이 식혜를 마셨다."; } storyFlag("lost_bro"); return "형이 살던 반지하엔 다른 사람이 산다."; }, chron: "형을 찾아 나섰다" },
+      { labelKo: "모른다고 한다 (정신 -12)", men: -12, setFlags: ["lost_bro"], msgKo: "엄마가 한숨을 쉬었다. 수화기 너머로 TV 소리만 컸다.", chron: "형과 연락이 끊겼다" }
+    ] },
+  { id: "evt_arc_bro_5c", arc: "bro", beat: 5, minDay: 46, card: "people", when: () => bondOf("bro") >= 0 && bondOf("bro") <= 2,
+    titleKo: "[형] 어색한 명절",
+    descKo: "명절에 형과 마주 앉았다. 할 말이 많은데 TV 소리만 크다.",
+    choices: [
+      { labelKo: "먼저 잔을 채운다 (AP 2)", ap: 2, men: 8, fx: () => { if (bondOf("bro") >= 1 && rand() < 0.6) { storyFlag("ally_bro"); return "형이 잔을 부딪쳤다. \"우리 다시 해 보자.\""; } return "형이 잔을 받았다. 그게 다였다."; } },
+      { labelKo: "일 핑계로 일찍 일어선다 (정신 -8)", men: -8, msgKo: "현관에서 엄마가 반찬통을 쥐여 줬다. 형 몫까지." }
+    ] },
+
+  // ── 첫 친구 동수 ──
+  { id: "evt_arc_dongsu_1", arc: "dongsu", beat: 1, minDay: 3, card: "community",
+    titleKo: "[동수] 옆 박스의 남자",
+    descKo: "옆 박스 남자가 컵라면 반을 내민다. \"동수다. 여기 첫날이지? 바람은 저쪽에서 불어.\" 손톱 밑이 까맣다.",
+    choices: [
+      { labelKo: "같이 먹는다 (위생 -5)", hyg: -5, men: 10, stam: 5, bond: 1, msgKo: "국물이 미지근했다. 그래도 따뜻했다.", chron: "동수를 만났다. 컵라면 반 개" },
+      { labelKo: "경계하고 자리를 옮긴다 (체력 -8)", stam: -8, judg: 1, bond: -1, msgKo: "바람 부는 쪽이었다. 동수 말이 맞았다." }
+    ] },
+  { id: "evt_arc_dongsu_2", arc: "dongsu", beat: 2, minDay: 12, card: "community",
+    onFire: () => { const lost = Math.min(50000, Math.round(state.cash * 0.3)); state.cash -= lost; state.dongsuLost = lost; },
+    titleKo: "[동수] 없어진 돈",
+    descKo: () => `자고 일어나니 양말 속 돈 ${fmtKRW(state.dongsuLost || 0)}이 비었다. 오늘따라 동수가 소주를 산다.`,
+    choices: [
+      { labelKo: "동수를 추궁한다 (정신 -5)", men: -5, bond: -2, setFlags: ["dongsu_accused"], fx: () => { if (rand() < 0.3) { state.cash += state.dongsuLost || 0; return "동수가 말없이 돈을 던졌다. 자기 돈인지 네 돈인지는 모르겠다."; } return "\"내가 그럴 놈으로 보이냐.\" 동수가 박스를 들고 떠났다."; } },
+      { labelKo: "모른 척 같이 마신다 (체력 -10)", stam: -10, bond: 1, msgKo: "말 안 했다. 동수가 산 소주가 썼다." },
+      { labelKo: "경찰에 신고한다 (AP 2)", ap: 2, bond: -3, setFlags: ["dongsu_accused"], rep: 2, msgKo: "경찰이 동수 가방을 뒤졌다. 아무것도 없었다. 동수가 너를 봤다." }
+    ] },
+  { id: "evt_arc_dongsu_3", arc: "dongsu", beat: 3, minDay: 22, card: "health",
+    titleKo: "[동수] 쓰러진 동수",
+    descKo: () => "공원 벤치에 동수가 쓰러져 있다. 입술이 파랗다." + (storyHas("dongsu_accused") ? " 옆 텐트 철이가 말한다. \"그때 그 돈? 쥐가 물어간 거 내가 봤어.\"" : " 술 냄새가 난다."),
+    choices: [
+      { labelKo: "병원까지 업고 간다 (AP 4, -₩100,000)", ap: 4, reqCash: 100000, cash: -100000, bond: 2, stam: -10, integ: 1, msgKo: "응급실 의사가 말했다. \"30분만 늦었으면.\"", chron: "쓰러진 동수를 업고 응급실에 갔다" },
+      { labelKo: "119를 부르고 일하러 간다 (정신 -5)", men: -5, fx: () => rand() < 0.5 ? (addBond("dongsu", 1), "저녁에 동수가 문자를 보냈다. 'ㄱㅅ'") : "구급차가 왔는지 확인 못 했다. 그날 일이 손에 안 잡혔다." },
+      { labelKo: "못 본 척 지나간다 (정신 -12)", men: -12, bond: -2, integ: -1, msgKo: "세 걸음 가다 돌아봤다. 누가 이미 부축하고 있었다. 내가 아니었다." }
+    ] },
+  { id: "evt_arc_dongsu_4", arc: "dongsu", beat: 4, minDay: 34, card: "community",
+    titleKo: "[동수] 포장마차의 꿈",
+    descKo: "동수가 술을 끊었단다. 20년 전 요리사 시절 칼을 꺼내 보인다. \"포장마차 하나면 돼. 백만 원이면 다시 시작한다.\"",
+    choices: [
+      { labelKo: "백만 원을 넣는다 (-₩1,000,000)", reqCash: 1000000, cash: -1000000, bond: 1, setFlags: ["dongsu_stall"], msgKo: "동수가 칼을 닦았다. 술은 정말 끊었을까.", chron: "동수 포장마차에 백만 원을 넣었다" },
+      { labelKo: "20만 원만 보탠다 (-₩200,000)", reqCash: 200000, cash: -200000, fx: () => { if (rand() < 0.5) { addBond("dongsu", 1); return "\"이걸로 칼이라도 간다.\" 동수가 웃었다."; } return "동수가 돈을 받았다. 그날 밤 편의점 앞에서 동수를 봤다. 손에 뭘 들었는지는 안 봤다."; } },
+      { labelKo: "술 끊은 것부터 증명하라 한다 (정신 -5)", men: -5, judg: 2, bond: -1, msgKo: "\"그래, 증명할게.\" 동수가 돌아섰다. 그 뒤로 동수 얼굴을 보기 어려웠다." }
+    ] },
+  { id: "evt_arc_dongsu_5a", arc: "dongsu", beat: 5, minDay: 46, card: "community", when: () => storyHas("dongsu_stall") && bondOf("dongsu") >= 2,
+    titleKo: "[동수] 골목 명물 포장마차",
+    descKo: "동수 포장마차에 줄이 선다. 메뉴판 맨 밑에 한 줄: '박스 출신 손님 – 컵라면 반 개 무료'.",
+    choices: [
+      { labelKo: "지분 몫을 받는다 (AP 2, +₩2,000,000)", ap: 2, cash: 2000000, men: 5, setFlags: ["ally_dongsu"], msgKo: "동수가 봉투에 '빌린 돈 아님'이라고 써 놨다.", chron: "동수 포장마차 몫을 받았다" },
+      { labelKo: "몫 대신 노숙인 밥을 부탁한다 (평판 +25)", rep: 25, integ: 1, men: 15, setFlags: ["ally_dongsu", "hero_dongsu"], msgKo: "매일 밤 11시, 포장마차 뒤로 줄이 생긴다.", chron: "동수 포장마차에서 노숙인 밥을 나누기로 했다" }
+    ] },
+  { id: "evt_arc_dongsu_5b", arc: "dongsu", beat: 5, minDay: 46, card: "people", when: () => !(storyHas("dongsu_stall") && bondOf("dongsu") >= 2) && bondOf("dongsu") >= 2,
+    titleKo: "[동수] 쉼터에서 온 편지",
+    descKo: "동수가 무료급식소 주방장이 됐다. 삐뚤빼뚤한 편지: '덕분에 산다. 밥 먹으러 와라. 반 개 말고 한 개.'",
+    choices: [
+      { labelKo: "밥 먹으러 간다 (AP 3)", ap: 3, men: 20, stam: 15, setFlags: ["ally_dongsu"], msgKo: "동수가 국자를 들고 손을 흔들었다. 컵라면 한 개가 통째로 나왔다.", chron: "동수가 급식소 주방장이 됐다" },
+      { labelKo: "답장만 쓴다 (정신 -3)", men: -3, setFlags: ["ally_dongsu"], msgKo: "'곧 갈게.' 곧이 언제일지는 모르겠다." }
+    ] },
+  { id: "evt_arc_dongsu_5c", arc: "dongsu", beat: 5, minDay: 46, card: "community", when: () => bondOf("dongsu") <= 1,
+    titleKo: "[동수] 빈 박스",
+    descKo: "동수 자리가 비었다. 박스 위에 컵라면 하나. 뚜껑에 볼펜으로: '잘 살아라'.",
+    choices: [
+      { labelKo: "수소문한다 (AP 4)", ap: 4, fx: () => { if (rand() < 0.35) { storyFlag("ally_dongsu"); return "쉼터에서 동수를 찾았다. \"뭘 찾아와, 쑥스럽게.\""; } storyFlag("lost_dongsu"); return "아무도 동수를 모른다. 이름이 동수인지도 모르겠다."; }, chron: "사라진 동수를 찾아다녔다" },
+      { labelKo: "컵라면만 챙긴다 (정신 -10)", men: -10, setFlags: ["lost_dongsu"], msgKo: "그날 밤 컵라면을 반만 먹었다.", chron: "동수가 사라졌다" }
+    ] },
+
+  // ── 라이벌 지훈 ──
+  { id: "evt_arc_jihun_1", arc: "jihun", beat: 1, minDay: 5, card: "media",
+    titleKo: "[지훈] 광고판 속 후배",
+    descKo: "지하철 광고판에 지훈이 웃고 있다. '청년 창업가 지훈, 투자 50억 유치.' 같은 팀 막내였다. 그날 DM이 온다. \"선배, 요즘 뭐 하세요?\"",
+    choices: [
+      { labelKo: "솔직하게 답한다 (정신 -10)", men: -10, bond: 1, integ: 1, setFlags: ["jihun_knows"], msgKo: "\"…헐. 선배 괜찮아요?\" 걱정인지 구경인지 모르겠다." },
+      { labelKo: "'나도 사업 준비 중'이라고 한다 (정신 +5)", men: 5, integ: -1, setFlags: ["jihun_bluff"], msgKo: "보내고 나서 박스 위에서 이불을 걷어찼다. 언젠가 들킬 거다." },
+      { labelKo: "읽지 않는다 (정신 -5)", men: -5, bond: -1, msgKo: "광고판을 지날 때마다 고개를 숙이게 됐다." }
+    ] },
+  { id: "evt_arc_jihun_2", arc: "jihun", beat: 2, minDay: 13, card: "work",
+    titleKo: "[지훈] 던져 준 일감",
+    descKo: () => storyHas("jihun_knows") ? "지훈이 외주를 던진다. \"선배 어려우시다길래. 단가는 좀 짜요.\" 시장가의 반이다." : "지훈 회사 외주 공고에 네 경력이 딱 맞다. 단가는 시장가의 반. 담당자 이름: 지훈.",
+    choices: [
+      { labelKo: "받는다 (AP 4, 정신 -10, +₩250,000)", ap: 4, men: -10, cash: 250000, bond: 1, msgKo: "납품하던 날, 지훈이 '역시 선배'라고 했다. 칭찬이 아팠다.", chron: "지훈 회사 외주를 반값에 받았다" },
+      { labelKo: "단가 두 배를 부른다 (AP 1)", ap: 1, fx: () => { if (rand() < 0.4) { state.cash += 500000; addBond("jihun", 1); return "\"…콜. 선배는 선배네.\" +₩500,000"; } addBond("jihun", -1); state.mental = Math.max(0, state.mental - 5); return "읽씹. 일주일 뒤 다른 사람이 그 일을 했다."; } },
+      { labelKo: "자존심이 허락 안 한다 (정신 -3)", men: -3, bond: -1, msgKo: "그날 저녁은 삼각김밥 하나였다. 자존심은 배를 못 채운다." }
+    ] },
+  { id: "evt_arc_jihun_3", arc: "jihun", beat: 3, minDay: 23, card: "legal",
+    titleKo: "[지훈] 익명의 USB",
+    descKo: "지훈 회사 퇴사자가 USB를 건넨다. \"매출 부풀린 장부예요. 지훈 대표, 투자자들 속이고 있어요.\" 진짜인지는 열어 봐야 안다.",
+    choices: [
+      { labelKo: "기자에게 넘긴다 (AP 2)", ap: 2, rep: 10, bond: -2, setFlags: ["jihun_exposed"], msgKo: "기자가 \"크로스체크하겠다\"고 했다. 터지면 크게 터진다.", chron: "지훈 회사 장부를 기자에게 넘겼다" },
+      { labelKo: "지훈에게 직접 돌려준다 (정신 -8)", men: -8, bond: 2, integ: 1, setFlags: ["jihun_warned"], msgKo: "지훈 얼굴이 하얘졌다. \"선배… 왜 저한테 줘요?\" 고칠지는 지훈 몫이다.", chron: "지훈에게 장부 USB를 돌려줬다" },
+      { labelKo: "입막음 값을 요구한다 (+₩1,500,000)", cash: 1500000, integ: -3, bond: -3, setFlags: ["jihun_blackmail"], msgKo: "지훈이 바로 입금했다. 너무 빨라서 오히려 무서웠다.", chron: "지훈에게 입막음 값을 받았다" }
+    ] },
+  { id: "evt_arc_jihun_4", arc: "jihun", beat: 4, minDay: 35, card: "invest",
+    titleKo: "[지훈] 같은 투자자, 같은 날",
+    descKo: () => "엔젤투자자 한 대표 앞 피칭. 바로 다음 순서가 지훈이다." + (storyHas("jihun_exposed") ? " 지훈은 기사 때문에 얼굴이 반쪽이 됐다." : ""),
+    choices: [
+      { labelKo: "정면 승부 (AP 4)", ap: 4, fx: () => { const p = Math.min(0.8, 0.3 + state.judgment / 100 + (storyHas("jihun_exposed") ? 0.25 : 0)); if (rand() < p) { storyFlag("jihun_beaten"); state.cash += 1000000; state.trust.npc_angel_han = (state.trust.npc_angel_han || 0) + 10; return `한 대표가 네 손을 들어 줬다. 투자 ₩1,000,000. (승률 ${Math.round(p * 100)}%)`; } state.mental = Math.max(0, state.mental - 10); return `한 대표가 지훈 쪽으로 의자를 돌렸다. 정신 -10 (승률 ${Math.round(p * 100)}%)`; }, chron: "한 대표 앞에서 지훈과 정면 승부했다" },
+      { labelKo: "쉬는 시간에 지훈 험담을 흘린다", integ: -2, bond: -2, setFlags: ["jihun_beaten"], trust: { npc_angel_han: 5 }, msgKo: "한 대표가 고개를 끄덕였다. 지훈 피칭은 10분 만에 끝났다. 지훈이 복도에서 너를 봤다.", chron: "지훈 험담으로 투자 자리를 이겼다" },
+      { labelKo: "지훈에게 공동 피칭을 제안한다 (평판 -5)", rep: -5, bond: 2, setFlags: ["jihun_coop"], msgKo: "\"선배랑요?\" 지훈이 웃었다. 한 대표는 '둘이 뭐 하는 거냐'는 표정이었다." }
+    ] },
+  { id: "evt_arc_jihun_5a", arc: "jihun", beat: 5, minDay: 46, card: "crisis_lawsuit", when: () => storyHas("jihun_blackmail"),
+    titleKo: "[지훈] 내용증명",
+    descKo: "지훈 쪽 변호사에게서 내용증명이 왔다. 공갈 혐의. 녹음 파일이 있단다.",
+    choices: [
+      { labelKo: "합의금을 낸다 (-₩2,000,000)", setFlags: ["lost_jihun"], fx: () => { payLoss(2000000); return "합의서에 도장을 찍었다. 지훈은 한 번도 얼굴을 보이지 않았다."; }, chron: "지훈에게 공갈로 고소당해 합의했다" },
+      { labelKo: "맞고소한다 (AP 4, 평판 -10)", ap: 4, rep: -10, setFlags: ["lost_jihun"], fx: () => { if (rand() < 0.4) { storyFlag("jihun_beaten"); return "장부가 증거로 채택됐다. 둘 다 진흙탕이다. 그래도 이겼다."; } payLoss(3000000); return "패소. -₩3,000,000. 기사 댓글에 네 이름이 오르내린다."; }, chron: "지훈과 맞소송을 벌였다" }
+    ] },
+  { id: "evt_arc_jihun_5b", arc: "jihun", beat: 5, minDay: 46, card: "media", when: () => storyHas("jihun_exposed") && !storyHas("jihun_blackmail"),
+    titleKo: "[지훈] 몰락 기사",
+    descKo: "'청년 창업가 신화의 민낯.' 지훈 회사가 무너졌다. 네 이름은 기사 어디에도 없다. 지훈에게서 DM: \"선배였죠?\"",
+    choices: [
+      { labelKo: "\"그래, 나다.\" (정신 -10)", men: -10, integ: 1, setFlags: ["jihun_beaten", "lost_jihun"], msgKo: "\"…고마워요. 진짜로.\" 비꼬는 건지 아닌지, 끝내 모르겠다.", chron: "지훈 회사가 무너졌다. 내가 넘긴 장부 때문에" },
+      { labelKo: "답하지 않는다 (정신 -5)", men: -5, setFlags: ["jihun_beaten"], msgKo: "광고판에서 지훈 얼굴이 내려갔다. 그 자리에 대출 광고가 붙었다.", chron: "지훈 회사가 무너졌다" }
+    ] },
+  { id: "evt_arc_jihun_5c", arc: "jihun", beat: 5, minDay: 46, card: "invest", when: () => !storyHas("jihun_exposed") && !storyHas("jihun_blackmail") && bondOf("jihun") >= 3,
+    titleKo: "[지훈] 지훈의 제안",
+    descKo: "지훈이 찾아왔다. \"선배, 저희 회사 들어와 주세요. 그때 USB… 덕분에 살았어요.\" 연봉은 크고, 네 사업은 접어야 한다.",
+    choices: [
+      { labelKo: "합류한다 (+₩1,500,000, 정신 -5)", cash: 1500000, men: -5, setFlags: ["ally_jihun"], msgKo: "명함에 '부사장'. 지훈 밑이다. 이상하게 괜찮았다.", chron: "지훈 회사에 부사장으로 합류했다" },
+      { labelKo: "고맙지만 내 길을 간다 (정신 +10)", men: 10, setFlags: ["ally_jihun"], fx: () => rand() < 0.5 ? (state.cash += 500000, "지훈이 '그럼 투자라도'라며 ₩500,000을 보냈다.") : "지훈이 웃었다. \"선배답네요. 망하면 연락해요.\"", chron: "지훈의 영입 제안을 거절하고 친구로 남았다" }
+    ] },
+  { id: "evt_arc_jihun_5d", arc: "jihun", beat: 5, minDay: 46, card: "media", when: () => !storyHas("jihun_exposed") && !storyHas("jihun_blackmail") && bondOf("jihun") < 3,
+    titleKo: "[지훈] 상장 뉴스",
+    descKo: () => "지훈 회사가 상장했다. 축하 화환 사진 속 지훈은 여전히 웃는다." + (storyHas("jihun_beaten") ? " 그날 피칭에서 이긴 건 너였는데." : " 네 폰은 조용하다."),
+    choices: [
+      { labelKo: "축하 메시지를 보낸다 (정신 -5)", men: -5, fx: () => rand() < 0.5 ? (storyFlag("ally_jihun"), "\"선배! 밥 한번 사요. 진짜로.\" 이번엔 진짜 같았다.") : "읽음. 답은 사흘 뒤에 왔다. \"감사합니다^^\"" },
+      { labelKo: "폰을 엎어 둔다 (정신 -10, 판단력 +2)", men: -10, judg: 2, msgKo: "그날 일을 두 배로 했다. 화가 연료가 됐다." }
+    ] },
+
+  // ── 출신별 사건: 공시생 ──
+  { id: "evt_org_exam_notes", minDay: 6, when: (s) => s.origin === "exam", card: "study",
+    titleKo: "[공시생] 7년 치 요약 노트",
+    descKo: "수험 카페에 쪽지가 왔다. \"선배님 행정법 요약 노트, 팔 생각 있으세요?\" 7년이 노트 세 권에 들어 있다.",
+    choices: [
+      { labelKo: "판다 (+₩150,000, 정신 -10)", cash: 150000, men: -10, msgKo: "택배 상자를 테이프로 감는데 손이 안 떨어졌다." },
+      { labelKo: "그냥 보내 준다 (택배비 -₩5,000)", reqCash: 5000, cash: -5000, integ: 1, fx: () => { if (rand() < 0.5) { addRep(8); state.mental = Math.min(100, state.mental + 10); return "\"합격하면 꼭 찾아갈게요.\" 카페에 감사 글이 올라왔다. 평판 +8"; } return "받았다는 말도 없다. 7년이 그렇게 갔다."; } },
+      { labelKo: "불태운다 (AP 1, 정신 +5)", ap: 1, men: 5, judg: 1, msgKo: "생각보다 잘 안 탔다. 행정법은 끝까지 질기다." }
+    ] },
+  { id: "evt_org_exam_pass", minDay: 20, when: (s) => s.origin === "exam", card: "study",
+    titleKo: "[공시생] 합격자 명단",
+    descKo: "같이 독서실 다니던 동기가 합격했다. 단톡방에 축하가 쏟아진다. 다들 너를 기다린다.",
+    choices: [
+      { labelKo: "축하한다고 쓴다 (정신 -10)", men: -10, fx: () => rand() < 0.5 ? (addRep(5), "\"형 덕분이야. 밥 살게.\" 진심 같았다. 평판 +5") : "읽음 23. 답장은 없다." },
+      { labelKo: "단톡방을 나간다 (정신 -5, 판단력 +2)", men: -5, judg: 2, msgKo: "'○○님이 나갔습니다.' 일곱 글자로 7년이 정리됐다." },
+      { labelKo: "몰래 원서를 하나 더 낸다 (-₩30,000)", reqCash: 30000, cash: -30000, econ: 5, men: -5, setFlags: ["exam_again"], msgKo: "다시는 안 본다고 했는데. 접수 번호가 손에 익었다." }
+    ] },
+  { id: "evt_org_exam_tutor", minDay: 35, when: (s) => s.origin === "exam", card: "study",
+    titleKo: "[공시생] 스터디 강사 제의",
+    descKo: () => "학원에서 연락이 왔다. \"불합격 7번, 그 경험으로 오답 특강 하실래요?\"" + (storyHas("exam_again") ? " 내 시험은 2주 뒤다." : ""),
+    choices: [
+      { labelKo: "한다 (AP 5, 정신 -10, +₩600,000)", ap: 5, men: -10, cash: 600000, msgKo: "'떨어지는 법'을 가르쳤다. 수강생들이 가장 열심히 받아 적었다.", chron: "불합격 7번으로 특강을 했다" },
+      { labelKo: "거절하고 시험을 잊는다 (정신 +5)", men: 5, fx: () => storyHas("exam_again") ? "시험 날, 수험표를 냉장고에 붙여 두고 일하러 갔다." : "학원 번호를 지웠다. 조금 아까웠다." }
+    ] },
+
+  // ── 출신별 사건: 망한 개발자 ──
+  { id: "evt_org_dev_ceo", minDay: 7, when: (s) => s.origin === "dev", card: "legal",
+    titleKo: "[개발자] 잠수 탄 대표의 새 회사",
+    descKo: "월급 떼먹고 잠수 탄 대표가 새 회사를 차렸다. 채용 공고 기술 스택이 우리 서비스와 똑같다.",
+    choices: [
+      { labelKo: "노동청에 진정한다 (AP 3)", ap: 3, fx: () => { if (rand() < 0.5) { state.debt = Math.max(0, state.debt - 1000000); return "체불 임금 일부 인정. 빚 -₩1,000,000. 나머지는 '조사 중'."; } state.mental = Math.max(0, state.mental - 10); return "\"법인이 달라서요.\" 담당자가 서류를 돌려줬다. 정신 -10"; } },
+      { labelKo: "개발자 커뮤니티에 폭로한다 (평판 +10, 신용 -20)", rep: 10, cred: -20, msgKo: "추천 800개. 다음 날 대표 쪽 변호사 메일이 왔다." },
+      { labelKo: "잊는다 (정신 -8)", men: -8, msgKo: "잊었다. 매일 밤 잊었다." }
+    ] },
+  { id: "evt_org_dev_vuln", minDay: 18, when: (s) => s.origin === "dev", card: "tech",
+    titleKo: "[개발자] 은행 앱 구멍",
+    descKo: "PC방에서 은행 앱을 보다가 인증 우회 구멍을 찾았다. 제보하면 포상금, 다른 데 팔면… 훨씬 큰돈.",
+    choices: [
+      { labelKo: "제보한다 (AP 3)", ap: 3, it: 5, integ: 1, fx: () => { if (rand() < 0.6) { state.cash += 300000; addRep(10); return "포상금 ₩300,000, 감사장 한 장. 평판 +10"; } return "\"이미 알고 있던 건입니다.\" 감사 메일만 왔다."; } },
+      { labelKo: "익명 시장에 판다 (+₩2,000,000)", cash: 2000000, integ: -3, men: -10, setFlags: ["dev_sold_vuln"], msgKo: "코인으로 입금됐다. 그 주에 은행 사고 뉴스가 떴다. 피해자 인터뷰를 끝까지 못 봤다.", chron: "은행 앱 취약점을 팔았다" },
+      { labelKo: "모른 척 닫는다 (판단력 -1)", judg: -1, msgKo: "창을 닫았다. 그 구멍이 계속 머리에 남았다." }
+    ] },
+  { id: "evt_org_dev_oncall", minDay: 33, when: (s) => s.origin === "dev", card: "tech",
+    titleKo: "[개발자] 새벽 3시 장애 호출",
+    descKo: "옛 동료가 전화했다. \"서버 다 죽었어. 이 코드 아는 사람 너밖에 없어. 일당 두 배.\"",
+    choices: [
+      { labelKo: "살린다 (AP 4, 체력 -30, +₩800,000)", ap: 4, stam: -30, cash: 800000, it: 3, msgKo: "새벽 6시, 그래프가 초록색으로 돌아왔다. 주석에 내 이름이 아직 있었다." },
+      { labelKo: "전화를 끈다 (정신 -5)", men: -5, fx: () => rand() < 0.5 ? "아침 뉴스에 그 서비스가 나왔다. 장애 9시간." : "다른 사람이 살렸단다. 나 없이도 돌아간다." }
+    ] },
+
+  // ── 출신별 사건: 유튜버 지망생 ──
+  { id: "evt_org_creator_hate", minDay: 5, when: (s) => s.origin === "creator", card: "media",
+    titleKo: "[유튜버] '노숙 컨셉 주작'",
+    descKo: "생존기 첫 영상에 댓글 1위: '노숙 컨셉 주작ㅋ 집 있죠?' 좋아요 214개.",
+    choices: [
+      { labelKo: "반박 영상을 찍는다 (AP 2, 정신 -10)", ap: 2, men: -10, media: 5, fx: () => rand() < 0.5 ? (addRep(10), "박스 360도 영상. 조회수 3만. 주작 댓글이 사과했다. 평판 +10") : "반박 영상에 '반박도 주작'이라는 댓글이 달렸다." },
+      { labelKo: "댓글을 고정해 판을 키운다 (평판 +5, 정신 -5)", rep: 5, men: -5, integ: -1, msgKo: "싸움 구경꾼이 몰려왔다. 조회수는 늘었고 잠은 줄었다." },
+      { labelKo: "무시한다 (정신 -3)", men: -3, msgKo: "알림을 껐다. 숫자는 214에서 멈추지 않았다." }
+    ] },
+  { id: "evt_org_creator_ppl", minDay: 17, when: (s) => s.origin === "creator", card: "scam",
+    titleKo: "[유튜버] 수상한 PPL",
+    descKo: "\"'노숙하면서 3kg 빠진 비결'로 저희 보조제 소개해 주시면 50만 원.\" 성분표가 수상하다.",
+    choices: [
+      { labelKo: "받는다 (+₩500,000)", cash: 500000, integ: -2, setFlags: ["creator_ppl"], fx: () => rand() < 0.4 ? (addRep(-10), "한 달 뒤 그 보조제가 회수 조치됐다. 고정 댓글이 성지가 됐다. 평판 -10") : "조용히 지나갔다. 아직은." },
+      { labelKo: "거절하고 폭로 영상을 찍는다 (AP 3)", ap: 3, integ: 1, media: 5, rep: 6, msgKo: "광고주가 차단했다. 구독자 몇 명이 '이 사람은 믿는다'고 했다." },
+      { labelKo: "조용히 거절한다 (정신 -3)", men: -3, msgKo: "50만 원이 지나갔다. 이번 주 식비였다." }
+    ] },
+  { id: "evt_org_creator_dongsu", minDay: 32, when: (s) => s.origin === "creator", card: "media",
+    titleKo: "[유튜버] \"옆 사람 찍어요\"",
+    descKo: () => `편집자가 말한다. "옆자리 ${storyHas("ally_dongsu") || bondOf("dongsu") >= 1 ? "동수 아저씨" : "아저씨"} 우는 장면 하나면 100만 뷰예요. 70만 원 드릴게요."`,
+    choices: [
+      { labelKo: "찍는다 (+₩700,000)", cash: 700000, media: 10, integ: -2, bond: 0, fx: () => { addBond("dongsu", -2); return "100만 뷰. 동수는 영상을 보지 않았다고 했다. 정말일까."; }, chron: "옆자리 사람 눈물을 찍어 팔았다" },
+      { labelKo: "동수에게 출연료를 주고 같이 찍는다 (-₩100,000, AP 3)", ap: 3, reqCash: 100000, cash: -100000, media: 5, fx: () => { addBond("dongsu", 1); return rand() < 0.5 ? (addRep(8), "동수가 레시피를 알려 주는 영상. 조회수는 적고 댓글은 따뜻했다. 평판 +8") : "조회수 1,200. 동수가 '나 스타냐'며 웃었다."; } },
+      { labelKo: "거절한다 (정신 -5)", men: -5, msgKo: "편집자가 다른 채널로 갔다. 그 채널은 결국 찍었다." }
+    ] },
+
+  // ── 출신별 사건: 의절한 재벌 3세 ──
+  { id: "evt_org_heir_card", minDay: 4, when: (s) => s.origin === "heir", card: "money",
+    titleKo: "[3세] 안 끊긴 카드 한 장",
+    descKo: "지갑 깊숙이 가족 카드가 한 장 남아 있다. 아직 승인이 난다. 아버지 비서가 문자를 보면 바로 안다.",
+    choices: [
+      { labelKo: "한 번만 긁는다 (+₩300,000)", cash: 300000, integ: -2, men: -5, setFlags: ["heir_used_card"], msgKo: "승인 문자 대신 비서 문자가 왔다. '회장님께 보고드렸습니다.'" },
+      { labelKo: "가위로 자른다 (정신 -5, 판단력 +2)", men: -5, judg: 2, integ: 1, msgKo: "카드가 생각보다 질겼다. 손바닥에 자국이 남았다." }
+    ] },
+  { id: "evt_org_heir_envelope", minDay: 16, when: (s) => s.origin === "heir", card: "people",
+    titleKo: "[3세] 어머니의 봉투",
+    descKo: "어머니 운전기사가 골목에 차를 댔다. 두꺼운 봉투. \"사모님이 아버님 모르게…\"",
+    choices: [
+      { labelKo: "받는다 (+₩2,000,000)", cash: 2000000, integ: -2, men: -10, setFlags: ["heir_took_money"], msgKo: "봉투 안에 쪽지. '밥은 먹니.' 돈보다 그게 무거웠다.", chron: "어머니가 몰래 보낸 봉투를 받았다" },
+      { labelKo: "돌려보내고 편지만 쓴다 (AP 1, 정신 -5)", ap: 1, men: -5, fx: () => rand() < 0.5 ? (state.mental = Math.min(100, state.mental + 15), "답장이 왔다. '네가 맞다.' 정신 +15") : "기사가 난처해했다. 어머니는 그날 울었다고 한다." }
+    ] },
+  { id: "evt_org_heir_testify", minDay: 36, when: (s) => s.origin === "heir", card: "crisis_lawsuit",
+    titleKo: "[3세] 증인 출석 요구서",
+    descKo: "아버지 재판에 증인으로 나와 달라는 요구서가 왔다. 같은 날, 아버지 변호사가 '합의금'을 제안한다.",
+    choices: [
+      { labelKo: "증언한다 (AP 5, 정신 -20)", ap: 5, men: -20, integ: 2, fx: () => { addRep(20); return rand() < 0.5 ? "법정에서 아버지와 눈이 마주쳤다. 아버지가 먼저 피했다. 평판 +20" : "증언은 짧았다. 기자들은 길었다. 평판 +20"; }, chron: "아버지 재판에서 증언했다" },
+      { labelKo: "증언을 거부하고 합의금을 받는다 (+₩5,000,000)", cash: 5000000, integ: -3, men: -10, setFlags: ["heir_bought"], msgKo: "통장에 0이 많아졌다. 거울을 보기가 좀 어려워졌다.", chron: "아버지 쪽 합의금을 받고 증언을 접었다" }
+    ] }
+];
+EVENTS.push(...STORY_EVENTS);
+
+// ── 결말: 돈 등급 × 사람 × 양심 ──
+const STORY_ENDINGS = [
+  { id: "legend", card: "money", ko: "전설", test: (k) => k.rank >= 4 && k.allies >= 3 && k.integ >= 0,
+    epi: () => "박스에서 시작해 꼭대기까지 왔다. 이상한 건, 올라오는 동안 아무도 밀어내지 않았다는 거다.\n동네에선 아직도 네 얘기를 한다. 조금씩 부풀려서." },
+  { id: "scammer", card: "scam", ko: "사기꾼이 된 부자", test: (k) => k.rank >= 2 && k.integ <= -6,
+    epi: () => "통장은 두껍고 이름은 더럽다. 네 이름을 검색하면 '피해자 모임'이 먼저 뜬다.\n돈은 남았다. 같이 밥 먹을 사람은 안 남았다." },
+  { id: "bro", card: "people", ko: "형과 함께 일어섰다", test: (k) => k.flags.includes("ally_bro") && k.rank >= 2,
+    epi: () => "형이랑 엄마 생신상을 같이 차렸다. 미역국이 짰다. 둘 다 아무 말 안 했다.\n빚도 상처도 남았지만, 이번엔 둘이서 갚는다." },
+  { id: "rival", card: "invest", ko: "라이벌을 이겼지만…", test: (k) => k.flags.includes("jihun_beaten") && k.rank >= 3,
+    epi: () => "지훈을 이겼다. 기사도 났다. 축하 문자가 서른 통 왔다.\n그런데 제일 먼저 자랑하고 싶었던 사람이 지훈이었다는 걸, 그날 밤에야 알았다." },
+  { id: "alone", card: "housing", ko: "부자인데 혼자", test: (k) => k.rank >= 3 && k.allies <= 1,
+    epi: () => "창밖 야경은 근사하다. 보여 줄 사람이 없을 뿐.\n올해 생일 축하는 은행 앱에서만 왔다." },
+  { id: "hero", card: "community", ko: "가난하지만 동네 영웅", test: (k) => k.rank <= 2 && k.allies >= 2,
+    epi: (k) => "통장은 여전히 얇다. 그래도 골목을 지나가면 다들 이름을 부른다.\n" + (k.flags.includes("ally_dongsu") ? "동수네 포장마차엔 네 소주잔이 늘 엎어져 있다." : "누가 아프면 다들 너한테 먼저 전화한다.") },
+  { id: "ordinary", card: "luck", ko: "평범한 행복", test: (k) => k.rank >= 2,
+    epi: () => "월세 내고, 적금 넣고, 금요일엔 치킨을 시킨다.\n박스에서 자던 때를 생각하면, 이 지루함이 사치다." },
+  { id: "bottom", card: "crisis_cold", ko: "바닥에서 다시", test: () => true,
+    epi: () => "60일이 지났고, 다시 박스 위다. 그래도 이번엔 어디가 바닥인지 안다.\n바닥을 아는 사람은 덜 무섭다." }
+];
+function evaluateStoryEnding(grade) {
+  const flags = state.storyFlags || [];
+  const k = {
+    rank: ORIGIN_RANK.indexOf(grade),
+    allies: Object.keys(ARC_NAMES).filter((a) => flags.includes(`ally_${a}`)).length,
+    integ: state.integ || 0,
+    rep: state.reputation || 0,
+    flags
+  };
+  const e = STORY_ENDINGS.find((x) => x.test(k));
+  const m = getMotive();
+  const kept = m && k.rank >= m.need && (!m.clean || k.integ >= 0);
+  return { id: e.id, ko: e.ko, card: e.card, epi: e.epi(k), motive: m ? `처음 다짐 — ${m.goal}\n${kept ? m.ok : m.no}` : "", allies: k.allies };
+}
+
 function getMarketPortfolioValue() {
   let total = 0;
   for (const m of MARKET_ASSETS) {
@@ -1002,6 +1506,10 @@ function createInitialState(challengeId = "standard", seed = Math.floor(Math.ran
     idleDays: 0,
     demoMode: true,
     storyFlags: [],
+    arcBeat: {},
+    arcDay: {},
+    bond: {},
+    integ: 0,
     chronicle: [`[D1] 시작 (${challengeId}, Seed #${seed})`],
     seenEvents: [],
     logs: []
@@ -1615,7 +2123,23 @@ function eventEligible(e) {
   if (state.day < e.minDay || state.seenEvents.includes(e.id)) return false;
   if (e.reqFlags && !e.reqFlags.every((f) => state.storyFlags.includes(f))) return false;
   if (e.when && !e.when(state)) return false;
+  if (e.arc) {
+    // 아크는 순서대로: 앞 비트가 끝나야 열리고, 같은 인물 비트 사이엔 최소 4일
+    if (((state.arcBeat || {})[e.arc] || 0) !== e.beat - 1) return false;
+    if (e.beat > 1 && state.day - ((state.arcDay || {})[e.arc] || 0) < 4) return false;
+  }
   return true;
+}
+// 아크 비트는 기다릴수록 무게가 커진다(60일 안에 이야기가 끝나도록)
+function eventWeight(e) {
+  if (e.arc) {
+    const since = state.day - Math.max(e.minDay, ((state.arcDay || {})[e.arc] || 0) + 4);
+    // 결말 쪽 비트는 늦어지면 강하게 당긴다(맺음 없이 끝나지 않게)
+    if (e.beat >= 4 && state.day >= 40 + (e.beat - 4) * 10) return 9;
+    return Math.min(6, 1 + e.beat * 0.3 + Math.max(0, since) * 0.4);
+  }
+  if (e.when && /^evt_org_/.test(e.id)) return 3;
+  return (e.reqFlags ? 3 : 1) * (state.day - e.minDay > 10 ? 0.5 : 1);
 }
 
 // 하루에 사건은 0~1개. 시드마다 순서가 달라지고, 지난 선택의 결과(나비효과)는 먼저 나올 확률이 높다.
@@ -1627,7 +2151,7 @@ function pickEvent() {
   const urgent = pool.filter((e) => e.when && /burnout|sleep|hospital/.test(e.id));
   if (urgent.length) return urgent[0];
   if (rnd() > 0.7) return null;
-  const weights = pool.map((e) => (e.reqFlags ? 3 : 1) * (state.day - e.minDay > 10 ? 0.5 : 1));
+  const weights = pool.map(eventWeight);
   let r = rnd() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) {
     r -= weights[i];
@@ -1647,13 +2171,25 @@ function triggerPendingEvent() {
   const candidate = pickEvent();
   if (!candidate) return;
   state.seenEvents.push(candidate.id);
+  if (candidate.arc) {
+    state.arcBeat = state.arcBeat || {};
+    state.arcDay = state.arcDay || {};
+    state.arcBeat[candidate.arc] = candidate.beat;
+    state.arcDay[candidate.arc] = state.day;
+    // 형 이야기가 시작되면 따로 오는 '보증' 충격은 이야기 안에서만 다룬다
+    if (candidate.arc === "bro" && !state.seenEvents.includes("shock_guarantee")) state.seenEvents.push("shock_guarantee");
+  }
+  if (candidate.onFire) candidate.onFire(state);
   playSfx("event");
+  const titleKo = candidate.titleKo;
+  const descKo = typeof candidate.descKo === "function" ? candidate.descKo(state) : candidate.descKo;
+  const list = typeof candidate.choices === "function" ? candidate.choices(state) : candidate.choices;
   openModal(
-    lang === "ko" ? candidate.titleKo : candidate.titleEn,
-    lang === "ko" ? candidate.descKo : candidate.descEn,
-    (candidate.choices.length > 1 ? candidate.choices : [...candidate.choices, { labelKo: "이번엔 넘긴다", labelEn: "Pass this time", ap: 0, msgKo: "그냥 지나쳤다", msgEn: "Passed" }]).map((c) => ({
-      label: lang === "ko" ? c.labelKo : c.labelEn,
-      disabled: (c.ap && state.ap < c.ap) || (c.reqCash && state.cash < c.reqCash),
+    lang === "ko" ? titleKo : (candidate.titleEn || titleKo),
+    lang === "ko" ? descKo : (candidate.descEn || descKo),
+    (list.length > 1 ? list : [...list, { labelKo: "이번엔 넘긴다", labelEn: "Pass this time", ap: 0, msgKo: "그냥 지나쳤다", msgEn: "Passed" }]).map((c) => ({
+      label: lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo),
+      disabled: (c.ap && state.ap < c.ap) || (c.reqCash && state.cash < c.reqCash) || (c.req && !c.req(state)),
       onClick: () => {
         if (c.ap) state.ap -= c.ap;
         if (c.cash) state.cash = Math.max(0, state.cash + c.cash);
@@ -1667,13 +2203,18 @@ function triggerPendingEvent() {
         if (c.judg) state.judgment = Math.max(0, state.judgment + c.judg);
         if (c.cred) state.credit = Math.max(0, Math.min(1000, state.credit + c.cred));
         if (c.media) state.knowledge.media += c.media;
+        if (c.integ) state.integ = (state.integ || 0) + c.integ;
+        if (c.bond && candidate.arc) addBond(candidate.arc, c.bond);
+        if (c.trust) for (const [k, v] of Object.entries(c.trust)) state.trust[k] = Math.max(0, Math.min(100, (state.trust[k] || 0) + v));
         if (c.setFlags) {
           for (const f of c.setFlags) {
             if (!state.storyFlags.includes(f)) state.storyFlags.push(f);
           }
         }
 
-        let logMsg = lang === "ko" ? c.msgKo : c.msgEn;
+        let logMsg = lang === "ko" ? c.msgKo : (c.msgEn || c.msgKo);
+        if (c.fx) { const r = c.fx(state); if (r) logMsg = r; }
+        if (c.chron) addChronicle(c.chron);
         if (c.itCheck) {
           if (state.knowledge.it >= c.itCheck) {
             state.cash += c.bonusCash;
@@ -1688,9 +2229,13 @@ function triggerPendingEvent() {
         addLog(logMsg, "warn");
         saveState();
         render();
+        // 이야기 사건은 선택의 결과를 한 장 더 보여 준다
+        if ((candidate.arc || /^evt_org_/.test(candidate.id)) && logMsg && lang === "ko") {
+          openModal(titleKo, logMsg, [{ label: "계속", onClick: () => {} }], candidate.card || cardKindFor(candidate.id));
+        }
       }
     })),
-    cardKindFor(candidate.id)
+    candidate.card || cardKindFor(candidate.id)
   );
 }
 
@@ -2046,16 +2591,24 @@ function finishRun() {
       newly.push(o.ko);
     }
   }
+  const end = evaluateStoryEnding(g);
+  meta.endings = meta.endings || [];
+  const firstEnding = !meta.endings.includes(end.id);
+  if (firstEnding) meta.endings.push(end.id);
   saveMeta(meta);
-  state.runOver = { nw, grade: g };
+  state.runOver = { nw, grade: g, ending: end.ko, endingId: end.id };
   render();
+  addChronicle(`결말: ${end.ko}`);
   addChronicle(`${RUN_DAYS}일 끝 — ${g}등급, 순자산 ${fmtKRW(nw)}`);
   saveState();
   bigMoment(`${g} 등급`, `순자산 ${fmtKRW(nw)}`, ORIGIN_RANK.indexOf(g) >= 3 ? "boom" : "bust");
   const next = GRADES.slice().reverse().find(([, v]) => v > nw);
   setTimeout(() => openModal(
-    lang === "ko" ? `${RUN_DAYS}일 인생 결산: ${g} 등급` : `${RUN_DAYS}-day result: ${g}`,
-    `순자산 ${fmtKRW(nw)} · ${getHousing().ko} · 평판 ${state.reputation}` +
+    lang === "ko" ? `결말: ${end.ko} · ${g} 등급` : `${RUN_DAYS}-day result: ${g}`,
+    `${end.epi}\n` +
+      (end.motive ? `\n${end.motive}\n` : "") +
+      `\n결말 ${meta.endings.length}/${STORY_ENDINGS.length}${firstEnding ? " (새 결말!)" : ""} · 곁에 남은 사람 ${end.allies}/5\n` +
+      `순자산 ${fmtKRW(nw)} · ${getHousing().ko} · 평판 ${state.reputation}` +
       (next ? `\n다음 등급 ${next[0]}까지 ${fmtKRW(next[1] - nw)}` : "\n최고 등급!") +
       (newly.length ? `\n새 시작 특성 열림: ${newly.join(", ")}` : "") +
       `\n최고 기록 ${meta.best.grade} (${fmtKRW(meta.best.nw)}) · ${meta.runs}번째 인생`,
@@ -2063,7 +2616,8 @@ function finishRun() {
       { label: lang === "ko" ? "인생 요약 카드 저장" : "Save life card", onClick: () => { saveLifeCard(); setTimeout(finishRunMenu, 300); } },
       { label: lang === "ko" ? "새 인생 시작" : "New life", onClick: () => openOriginPicker() },
       { label: lang === "ko" ? "이 인생 끝없이 계속" : "Keep playing", onClick: () => { state.demoMode = false; saveState(); render(); } }
-    ]
+    ],
+    end.card
   ), 1500);
 }
 function finishRunMenu() {
@@ -2090,18 +2644,20 @@ function saveLifeCard() {
   x.fillStyle = "#ffd45a"; x.font = F(96, 1); x.fillText(r.grade, W / 2, 330);
   x.fillStyle = "#fff"; x.font = F(26, 1); x.fillText(`순자산 ${fmtKRW(r.nw)}`, W / 2, 380);
   x.fillStyle = "#b8b0d8"; x.font = F(16); x.fillText(`${state.originKo || "흙수저"} · ${getHousing().ko} · ${Math.min(state.day, RUN_DAYS)}일`, W / 2, 412);
+  const endTitle = r.ending || (state.runOver && state.runOver.ending);
+  if (endTitle) { x.fillStyle = "#ffd45a"; x.font = F(20, 1); x.fillText(`결말 · ${endTitle}`, W / 2, 442); }
   x.textAlign = "left"; x.font = F(15); x.fillStyle = "#e8e4ff";
   const all = (state.chronicle || []).slice().reverse();
   const key = all.filter((l) => !/업적 해금/.test(l));
-  const lines = (key.length >= 6 ? key : all).slice(-8);
+  const lines = (key.length >= 6 ? key : all).slice(endTitle ? -7 : -8);
   lines.forEach((l, i) => {
     let t = String(l);
     while (x.measureText(t).width > W - 80 && t.length > 4) t = t.slice(0, -2);
     if (t !== String(l)) t = t.slice(0, -1) + "…";
-    x.fillText(t, 40, 460 + i * 26);
+    x.fillText(t, 40, (endTitle ? 478 : 460) + i * 26);
   });
   x.textAlign = "center"; x.fillStyle = "#7c74a8"; x.font = F(14);
-  x.fillText(`ZERO TO EQUITY · 시드 #${state.seed}`, W / 2, H - 36);
+  x.fillText(`바닥부터 60일 · 시드 #${state.seed}`, W / 2, H - 36);
   const a = document.createElement("a");
   a.download = `zero-to-equity-${r.grade}-${state.seed}.png`;
   a.href = cv.toDataURL("image/png");
@@ -2133,8 +2689,14 @@ function startRun(originId, challengeId, seed) {
   state.originKo = o.ko;
   state.chronicle = [`[D1] ${o.ko}로 시작 (시드 #${state.seed}${seed ? " · 오늘의 판" : ""})`];
   state.daily = !!seed;
+  // 왜 길바닥에 있는가, 무엇을 원하는가
+  const ms = MOTIVES[o.id] || MOTIVES.plain;
+  const mv = ms[state.seed % ms.length];
+  state.motive = mv.id;
+  state.chronicle.unshift(`[D1] 다짐: ${mv.goal}`);
   saveState();
   render();
+  openModal(`${o.ko}의 첫날 밤`, mv.intro, [{ label: lang === "ko" ? `다짐한다: ${mv.goal}` : "Begin", onClick: () => {} }], "crisis_cold");
 }
 
 
