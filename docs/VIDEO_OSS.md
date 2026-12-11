@@ -60,4 +60,4 @@ python tools/video-oss/raksil_hook.py /tmp/rec/tower out/tower-hook.mp4
 정직 표시: 플레이는 봇이고 캐릭터는 컴퓨터 그림·AI 음성 → 설명란에 그대로 적는다. 화면·음성에 사이트 주소 없음(설명란만).
 
 만들기: `python tools/video-oss/raksil_play.py tools/video-oss/episodes/play-001.script.json <녹화 상위폴더> out.mp4` (대본 숫자는 녹화 진행 기록 값만).
-올리기: 릴리스 `play-001`(video.mp4, thumb.jpg) → 워크플로 `raksil-play-upload`(수동) → 5락실 채널 **비공개**, 기록 `data/youtube/raksil_play.json`(해설 쇼츠 기록과 분리).
+올리기: 릴리스 `play-001`(video.mp4, thumb.jpg) 또는 작업 브랜치의 `media/play-001/`(Claude 세션은 릴리스를 못 만듦, 입력 media_ref) → 워크플로 `raksil-play-upload`(수동) → 5락실 채널 **비공개**, 기록 `data/youtube/raksil_play.json`(해설 쇼츠 기록과 분리).
