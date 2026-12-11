@@ -106,7 +106,29 @@ window.FPS_AUDIO = (() => {
     revolver: { crack: 0.35, crackMs: 0.6, blast: 1.1,  bTau: 0.03, bFc: 2000, thump: 0.8, f0: 140, f1: 40, tTau: 0.05, ring: [[2400, 0.08, 0.08], [3700, 0.04, 0.05]], mech: [], cyc: [[0.26, "cock", 0.8]], tail: 0.36, tlTau: 0.26, tlFc: 760, len: 0.75, vol: 0.8 },
   };
   const gunBufs = {};
-  let reverb = null, reverbIn = null;
+  let reverb = null, reverbIn = null, lastOwn = null;
+  // 좌우(스테레오) 위치: -1 왼쪽 ~ 1 오른쪽
+  function panOut(c, pan) {
+    if (!c.createStereoPanner) return masterGain;
+    const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan || 0)); p.connect(masterGain); return p;
+  }
+  // 짧은 거른 소음 한 덩어리(대상 노드로 보냄)
+  function nb(c, dest, at, dur, fc, type, q, vol, fcEnd) {
+    const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = c.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(fc, at); f.Q.value = q;
+    if (fcEnd) f.frequency.exponentialRampToValueAtTime(fcEnd, at + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + Math.min(0.004, dur / 4));
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    src.connect(f); f.connect(g); g.connect(dest);
+    src.start(at, Math.random() * 1.5); src.stop(at + dur + 0.02);
+  }
+  function tone(c, dest, at, f0, f1, dur, type, vol) {
+    const o = c.createOscillator(), g = c.createGain(); o.type = type;
+    o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), at + dur);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g); g.connect(dest); o.start(at); o.stop(at + dur + 0.02);
+  }
   function makeGunBuffer(c, P) {
     const sr = c.sampleRate, n = Math.floor(sr * P.len), buf = c.createBuffer(1, n, sr), d = buf.getChannelData(0);
     // ② 화약 폭발: 1ms 안에 솟고 지수로 줄어드는 소음, 한 번 걸러서 밝기 조절(낮은 Fc = 묵직)
@@ -192,9 +214,14 @@ window.FPS_AUDIO = (() => {
   function playGun(id, dist = 0) {
     const c = ensure(); const P = GUN[id];
     if (!c || !masterGain || !P) return false;
-    if (!gunBufs[id]) gunBufs[id] = makeGunBuffer(c, P);
+    // 12/11: 총마다 소리 3벌(같은 소리 반복 '기계 느낌' 줄이기), 직전과 다른 벌을 고름
+    if (!gunBufs[id]) gunBufs[id] = [0, 1, 2].map(() => makeGunBuffer(c, P));
+    const bufs = gunBufs[id];
+    let vi = Math.floor(Math.random() * bufs.length);
+    if (vi === bufs._last) vi = (vi + 1) % bufs.length;
+    bufs._last = vi;
     const t = c.currentTime;
-    const src = c.createBufferSource(); src.buffer = gunBufs[id];
+    const src = c.createBufferSource(); src.buffer = bufs[vi];
     src.playbackRate.value = 0.96 + Math.random() * 0.08;
     const g = c.createGain();
     const far = Math.max(0, dist);
@@ -210,7 +237,20 @@ window.FPS_AUDIO = (() => {
     out.connect(g); g.connect(masterGain);
     const rs = c.createGain(); rs.gain.value = far ? Math.min(1.6, 0.8 + far / 40) * g.gain.value : 0.75;
     out.connect(rs); rs.connect(ensureReverb(c));
-    src.start(t); src.stop(t + gunBufs[id].duration + 0.01);
+    src.start(t); src.stop(t + bufs[vi].duration + 0.01);
+    if (!far) {
+      // 12/11: 연사 때 앞 발의 꼬리를 줄여 다음 발이 또렷하게(소리가 뭉개지지 않게)
+      if (lastOwn && lastOwn.ctx === c) {
+        try { lastOwn.g.gain.cancelScheduledValues(t); lastOwn.g.gain.setValueAtTime(lastOwn.g.gain.value, t); lastOwn.g.gain.linearRampToValueAtTime(lastOwn.v * 0.4, t + 0.02); } catch (e) {}
+      }
+      lastOwn = { g, v: g.gain.value, ctx: c };
+      // 가슴을 치는 저음 한 번(무거운 총일수록 크게)
+      const o = c.createOscillator(), sg = c.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.11);
+      sg.gain.setValueAtTime(0.0001, t); sg.gain.exponentialRampToValueAtTime(0.5 * P.thump * vol, t + 0.004);
+      sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      o.connect(sg); sg.connect(masterGain); o.start(t); o.stop(t + 0.15);
+    }
     return true;
   }
 
@@ -369,20 +409,47 @@ window.FPS_AUDIO = (() => {
       punch(155, 32, 0.14, "triangle", 0.36);
       punch(95, 26, 0.16, "sine", 0.32, 0.01);
     },
+    // 12/11: 장전 = 탄창 빼기(스르륵·툭) → 끼우기(철컥) → 노리쇠(척) — 삐 소리 대신 금속 소리
     reload() {
-      punch(620, 820, 0.05, "square", 0.06, 0);
-      noiseBurst(0.04, 2400, "bandpass", 2.2, 0.05, 0.01);
-      punch(480, 720, 0.06, "triangle", 0.07, 0.22);
-      noiseBurst(0.045, 1900, "bandpass", 2.5, 0.06, 0.34);
-      punch(880, 560, 0.04, "square", 0.05, 0.34);
+      const c = ensure(); if (!c || !noiseBuf) return; const t = c.currentTime;
+      nb(c, masterGain, t + 0.02, 0.09, 1300, "bandpass", 1.1, 0.10, 800);
+      tone(c, masterGain, t + 0.08, 210, 120, 0.05, "triangle", 0.10);
+      nb(c, masterGain, t + 0.40, 0.05, 2400, "bandpass", 1.8, 0.16);
+      tone(c, masterGain, t + 0.40, 260, 140, 0.04, "triangle", 0.12);
+      nb(c, masterGain, t + 0.43, 0.03, 5200, "highpass", 0.8, 0.06);
+      nb(c, masterGain, t + 0.70, 0.08, 1500, "bandpass", 1.0, 0.09, 2600);
+      nb(c, masterGain, t + 0.79, 0.04, 2900, "bandpass", 2.2, 0.15);
+      tone(c, masterGain, t + 0.79, 180, 90, 0.05, "triangle", 0.11);
     },
+    // 12/11: 맞힘 = 몸은 '퍽+딱', 머리는 쇳소리 '팅' — 눈 감고도 구분되게
     hit(crit) {
+      const c = ensure(); if (!c || !noiseBuf) return; const t = c.currentTime;
       if (crit) {
-        punch(1500, 1950, 0.06, "sine", 0.12, 0);
-        punch(2250, 2680, 0.075, "triangle", 0.08, 0.022);
+        [[2950, 0.32], [4150, 0.18], [6300, 0.09]].forEach(([f, v]) => tone(c, masterGain, t, f, f * 0.985, 0.28, "sine", v * 0.35));
+        nb(c, masterGain, t, 0.025, 7000, "highpass", 0.7, 0.10);
       } else {
-        punch(980, 750, 0.06, "sine", 0.11, 0);
+        nb(c, masterGain, t, 0.06, 520, "lowpass", 0.8, 0.22, 200);
+        tone(c, masterGain, t, 140, 60, 0.07, "sine", 0.18);
+        nb(c, masterGain, t, 0.018, 3200, "bandpass", 2.0, 0.12);
       }
+    },
+    // 12/11: 처치 확인음(내가 쓰러뜨렸을 때만) — 낮은 쿵 + 두 음 올라가는 '딩딩'
+    kill(head) {
+      const c = ensure(); if (!c || !noiseBuf) return; const t = c.currentTime + 0.06;
+      tone(c, masterGain, t, 95, 40, 0.22, "sine", 0.30);
+      nb(c, masterGain, t, 0.12, 700, "lowpass", 0.7, 0.10, 200);
+      const a = head ? 1318.5 : 987.8, b = head ? 1975.5 : 1318.5;
+      tone(c, masterGain, t + 0.02, a, a, 0.16, "triangle", 0.09);
+      tone(c, masterGain, t + 0.11, b, b, 0.24, "triangle", 0.09);
+      tone(c, masterGain, t + 0.11, b * 2, b * 2, 0.18, "sine", 0.03);
+    },
+    // 12/11: 총알이 귀 옆을 스칠 때 '피융·딱'(pan -1 왼쪽 ~ 1 오른쪽, near 0~1 가까울수록 큼)
+    whiz(pan = 0, near = 1) {
+      const c = ensure(); if (!c || !noiseBuf) return; const t = c.currentTime;
+      const d = panOut(c, pan), v = 0.08 + 0.14 * Math.max(0, Math.min(1, near));
+      nb(c, d, t, 0.012, 3500, "highpass", 0.8, v * 1.4);
+      nb(c, d, t + 0.004, 0.16, 3400, "bandpass", 4.5, v, 800);
+      tone(c, d, t + 0.006, 2600 + Math.random() * 600, 700, 0.14, "sine", v * 0.25);
     },
     dash() {
       noiseBurst(0.16, 900, "bandpass", 1.8, 0.11, 0, 2600);
@@ -400,10 +467,19 @@ window.FPS_AUDIO = (() => {
         punch(f * 2, f * 2.005, 0.12, "sine", 0.035, d);
       });
     },
-    step() {
-      const r = 0.92 + Math.random() * 0.16;
-      punch(130 * r, 48, 0.045, "triangle", 0.08, 0);
-      noiseBurst(0.04, 1650 * r, "bandpass", 1.6, 0.055, 0, 680);
+    // 12/11: 발소리 = 뒤꿈치 '툭' + 앞꿈치 '삭' 두 번, 매번 조금씩 다르게
+    step() { this.stepAt(0, 0); },
+    // 다른 사람 발소리: dist 미터, pan 좌우. 멀면 작고 먹먹하게(20m 넘으면 안 들림)
+    stepAt(dist = 0, pan = 0) {
+      const c = ensure(); if (!c || !noiseBuf) return;
+      if (dist > 20) return;
+      const t = c.currentTime, r = 0.9 + Math.random() * 0.2;
+      const k = dist ? Math.max(0, 1 - dist / 20) * 0.9 : 1;
+      const d = dist ? panOut(c, pan) : masterGain;
+      const lpF = dist ? 900 + 1500 * k : 2400;
+      tone(c, d, t, 120 * r, 50, 0.05, "sine", 0.16 * k);
+      nb(c, d, t, 0.035, 700 * r, "lowpass", 0.8, 0.09 * k, 250);
+      nb(c, d, t + 0.05 + Math.random() * 0.02, 0.05, Math.min(lpF, 1900 * r), "bandpass", 1.3, 0.06 * k, 900);
     },
     land() {
       punch(115, 28, 0.16, "sine", 0.24, 0);
