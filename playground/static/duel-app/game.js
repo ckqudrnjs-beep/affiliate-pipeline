@@ -1584,7 +1584,6 @@
             hitBot.freezeTimer = w.freeze;
             if (hitBot.mesh.iceCage) hitBot.mesh.iceCage.visible = true;
             window.FPS_AUDIO.freeze();
-            pixelFx("freeze", hit.point, 2.6);
             spawnImpactSparks(hit.point, 0x7dd3fc, 12);
             spawnHitFlash(hit.point, 0x7dd3fc, 1.6, 0.16);
           } else {
@@ -2146,41 +2145,7 @@
 
   // 5락실 12/5 BK: 수류탄 폭발을 더 사실적으로 — 섬광(빛) → 불덩이가 부풀며 식음 → 검은 연기 기둥 + 바닥 먼지 고리
   // → 충격파 고리 → 파편·불티 → 바닥 그을음. 가까울수록 화면이 더 흔들리고 번쩍임.
-  // 12/11 BK 'pixelfx 무료 상업 허용 검토하고 적용': Free Pixel Effects Pack(CodeManu·Davit Masia, CC0 공공 저작물, 표기 불필요)
-  //  models/fx/*.png = 100×100 칸 그림 묶음. 화면을 늘 바라보는 판(스프라이트)으로 한 칸씩 넘겨 재생. 수류탄 폭발 + 얼음총 머리 얼리기만.
-  const PIXEL_FX = { boom: { file: "brightfire.png", grid: 8, n: 61, fps: 40 }, freeze: { file: "freezing.png", grid: 10, n: 86, fps: 48 } };
-  const pixelFxLive = [];
-  function pixelFx(kind, pos, size) {
-    const D = PIXEL_FX[kind]; if (!D || !scene) return;
-    if (!D.tex) {
-      D.tex = new THREE.TextureLoader().load("models/fx/" + D.file);
-      D.tex.magFilter = THREE.NearestFilter; D.tex.minFilter = THREE.NearestFilter; D.tex.generateMipmaps = false;
-      D.tex.colorSpace = THREE.SRGBColorSpace;
-    }
-    const tex = D.tex.clone(); tex.needsUpdate = true;
-    tex.repeat.set(1 / D.grid, 1 / D.grid);
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, alphaTest: 0.05, toneMapped: false });
-    const sp = new THREE.Sprite(mat); sp.position.copy(pos); sp.scale.setScalar(size);
-    sp.material.rotation = Math.random() * Math.PI * 2;
-    scene.add(sp);
-    pixelFxLive.push({ sp, D, t: 0 });
-    setPixelFrame(tex, D, 0);
-  }
-  function setPixelFrame(tex, D, f) {
-    const cx = f % D.grid, cy = Math.floor(f / D.grid);
-    tex.offset.set(cx / D.grid, 1 - (cy + 1) / D.grid);
-  }
-  function updatePixelFx(dt) {
-    for (let i = pixelFxLive.length - 1; i >= 0; i--) {
-      const o = pixelFxLive[i]; o.t += dt;
-      const f = Math.floor(o.t * o.D.fps);
-      if (f >= o.D.n) { scene.remove(o.sp); o.sp.material.map.dispose(); o.sp.material.dispose(); pixelFxLive.splice(i, 1); continue; }
-      setPixelFrame(o.sp.material.map, o.D, f);
-    }
-  }
-
   function spawnExplosion(pos) {
-    pixelFx("boom", pos.clone().setY(pos.y + 1.2), 6.5);
     const ex = VFX_POOL.explosions[VFX_POOL.expCursor];
     VFX_POOL.expCursor = (VFX_POOL.expCursor + 1) % POOL_SIZES.explosions;
     ex.core.position.copy(pos);
@@ -3089,7 +3054,7 @@
   window.__ndInMatch = () => inMatch;
 
   // 시험용: 주소 끝 #nddebug → window.__nd (조준 보정 점검)
-  if (location.hash.includes("nddebug")) window.__nd = { player, netState: net, rp: () => remotePlayers, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; }, ladder: () => ladder, cyc: v => { cycleT = v; }, pfx: (k, x, y, z, s) => pixelFx(k, new THREE.Vector3(x, y, z), s), boom: (x, y, z) => spawnExplosion(new THREE.Vector3(x, y, z)) };
+  if (location.hash.includes("nddebug")) window.__nd = { player, netState: net, rp: () => remotePlayers, bots: () => bots, aa: updateAimAssist, slow: () => assistSlow, setDown: v => { mouseDown = v; }, W: WEAPONS, cfg, get camera() { return camera; }, fire: () => firePlayerWeapon(), calm: () => { recoilBloom = 0; pitchKick = 0; player.fireCd = 0; }, net: (m, from) => handleNetMessage(m, from), pause: v => { matchPaused = v; }, hg: () => highGrounds, ramps: () => ramps, cover: () => coverBoxes, crouch: () => crouchAmt, spread: () => shotSpread(currentWeapon()), mv: () => [moveAmt, player.onGround, recoilBloom], rt: v => { roundTimer = v; }, ladder: () => ladder, cyc: v => { cycleT = v; }, boom: (x, y, z) => spawnExplosion(new THREE.Vector3(x, y, z)) };
 
   function animate() {
     requestAnimationFrame(animate);
@@ -3550,7 +3515,6 @@
     // 5락실: 불덩이·섬광·충격파·그을음 + 폭발 빛
     const _fc = updateFx._c || (updateFx._c = new THREE.Color());
     updateFx(dt, _fc);
-    updatePixelFx(dt);
     if (expLight && expLightLife > 0) {
       expLightLife -= dt;
       expLight.intensity = Math.max(0, expLightLife / 0.42) ** 1.6 * 14;
