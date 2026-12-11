@@ -876,7 +876,7 @@ function showEndingAndAchievements() {
       ? `Day ${state.day} | 순자산 ${fmtKRW(net)} (현금 ${fmtKRW(state.cash)} + 시장자산 ${fmtKRW(mktVal)} - 부채 ${fmtKRW(state.debt)}) | 주거: ${getHousing().ko} | 업적(${unlocked.length}/${ACHIEVEMENTS.length}): ${achText}`
       : `Day ${state.day} | Net Worth ${fmtKRW(net)} (Cash ${fmtKRW(state.cash)} + Market ${fmtKRW(mktVal)} - Debt ${fmtKRW(state.debt)}) | Housing: ${getHousing().en} | Achievements(${unlocked.length}/${ACHIEVEMENTS.length}): ${achText}`,
     [{ label: lang === "ko" ? "연대기 요약 복사" : "Copy Chronicle", onClick: () => {
-      try { navigator.clipboard?.writeText((state.chronicle || []).slice(0, 10).join("\n")); } catch (_) {}
+      try { navigator.clipboard?.writeText((state.chronicle || []).slice(0, 10).join("\n")).catch(() => {}); } catch (_) {}
       addLog(lang === "ko" ? "인생 연대기 복사 완료" : "Chronicle copied", "good");
     }}, { label: lang === "ko" ? "계속 플레이" : "Continue", onClick: () => {} }]
   );
@@ -1325,7 +1325,7 @@ function doCulture(actId) {
 
 function meetContact(npcId) {
   const npc = CONTACTS.find((x) => x.id === npcId);
-  if (!npc || state.ap < 3 || (state.culture || 0) < npc.reqCul) return;
+  if (!npc || state.ap < 3 || (state.culture || 0) < npc.reqCul || ((state.trust || {})[npc.id] || 0) >= 100) return;
   state.ap -= 3;
   state.trust = state.trust || {};
   state.trust[npc.id] = Math.min(100, (state.trust[npc.id] || 0) + 12);
@@ -1924,7 +1924,7 @@ function renderPhoneBody() {
     }
     for (const n of CONTACTS) {
       const tr = ((state.trust || {})[n.id]) || 0;
-      const locked = state.ap < 3 || (state.culture || 0) < n.reqCul;
+      const locked = state.ap < 3 || (state.culture || 0) < n.reqCul || tr >= 100;
       body.appendChild(makeCard(
         `${lang === "ko" ? n.ko : n.en} (신뢰 ${tr})`,
         lang === "ko" ? n.perkKo : n.perkEn,
@@ -2026,7 +2026,11 @@ function render() {
   if (teaserEl) {
     const nextH = HOUSINGS[HOUSINGS.findIndex((x) => x.id === state.housingId) + 1];
     let msgKo, msgEn;
-    if (state.burnoutDay === state.day) {
+    const rentDue = state.day % 7 === 0 && getHousing().weeklyRent > 0;
+    if (rentDue && state.cash < getHousing().weeklyRent) {
+      msgKo = `오늘 밤 월세 ${fmtKRW(getHousing().weeklyRent)}! 못 내면 퇴거돼요. (지금 현금 ${fmtKRW(state.cash)})`;
+      msgEn = `Rent ${fmtKRW(getHousing().weeklyRent)} due tonight!`;
+    } else if (state.burnoutDay === state.day) {
       msgKo = "번아웃 중: 오늘은 무리하지 말고 급식소·도서관으로 정신력을 채우세요.";
       msgEn = "Burnout: rest today, refill Mental.";
     } else if (state.mental < 20) {
