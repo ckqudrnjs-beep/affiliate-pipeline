@@ -1,0 +1,40 @@
+# '후드가 직접 한다' 롱폼 비공개 업로드 (BK 2026-12-11). 수동 실행만.
+# 입력 tag = 이 저장소 릴리스 이름(영상 video.mp4 + 썸네일 thumb.jpg 첨부), episode = tools/video-oss/episodes/<id>.json
+name: raksil-play-upload
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "릴리스 이름 (예: play-001)"
+        required: true
+      episode:
+        description: "에피소드 파일 (예: tools/video-oss/episodes/play-001.json)"
+        required: true
+permissions:
+  contents: write
+concurrency: raksil-play-upload
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 영상 받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download "${{ inputs.tag }}" -p video.mp4 -p thumb.jpg -D /tmp/play
+      - name: 비공개 업로드
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          RAKSIL_YT_REFRESH_TOKEN: ${{ secrets.RAKSIL_YT_REFRESH_TOKEN }}
+        run: python tools/video-oss/upload_play.py "${{ inputs.episode }}" /tmp/play/video.mp4 /tmp/play/thumb.jpg
+      - name: 기록 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/youtube/raksil_play.json
+          git diff --cached --quiet || (git commit -qm "후드 롱폼 업로드 기록 ${{ inputs.tag }}" && git pull -q --rebase && git push -q)

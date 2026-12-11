@@ -24,5 +24,26 @@ class BeatsTest(unittest.TestCase):
         self.assertIsNone(miss)
 
 
+spec2 = importlib.util.spec_from_file_location("raksil_play", pathlib.Path("tools/video-oss/raksil_play.py"))
+rp = importlib.util.module_from_spec(spec2)
+spec2.loader.exec_module(rp)
+
+
+class PlayTest(unittest.TestCase):
+    def test_stats_are_real_values_in_window(self):
+        tl = [{"f": 0, "floors": 0, "combo": 0}, {"f": 30, "floors": 3, "combo": 3}, {"f": 90, "floors": 5, "combo": 0}]
+        st = rp.stats_for("tower", tl, 0.5, 5)
+        self.assertEqual(st, [{"t": 0.5, "text": "3층 · 퍼펙트 ×3"}, {"t": 2.5, "text": "5층"}])
+
+    def test_mouth_closed_in_silence(self):
+        import numpy as np
+        sr = rp.SR
+        buf = np.zeros(sr * 2, dtype=np.float32)
+        buf[sr:] = 0.5 * np.sin(2 * np.pi * 200 * np.arange(sr) / sr)
+        op, rd = rp.mouth_track(buf, 60)
+        self.assertEqual(max(op[:28]), 0)
+        self.assertGreater(max(op[32:]), 0.5)
+
+
 if __name__ == "__main__":
     unittest.main()

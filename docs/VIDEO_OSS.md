@@ -43,3 +43,21 @@ python tools/video-oss/raksil_hook.py /tmp/rec/tower out/tower-hook.mp4
 
 - 12/11 샘플 1개(탑 쌓기 13초 루프): `/mnt/project-files/video-oss/`. 자동 업로드에는 아직 안 붙임. BK 확인 뒤 해설 쇼츠(raksil_voice) 연출층으로 붙일지 정한다.
 - Remotion 5.0 에서 라이선스가 바뀐다고 예고됨 → 버전 올릴 때 remotion-license 스킬로 다시 확인.
+
+## 롱폼 '후드가 직접 한다' (2026-12-11 BK: "캐릭터와 목소리 혹은 목소리로만 오락실 게임을 플레이하는 롱폼, 요소별 상업용 오픈소스 조사·적용, 내일 오전 하나")
+
+요소별 조사 결과(라이선스 원문 확인):
+
+| 요소 | 쓴 것 | 검토만 / 뺀 것 |
+|---|---|---|
+| 게임 화면 | 우리 봇 녹화 `scripts/game_rec.js` (Playwright, Apache-2.0) | - |
+| 목소리 | Supertonic M2 (코드 MIT, 모델 OpenRAIL, BK 12/10 남자 목소리 유지) + faster-whisper(MIT) 발음 검사 | 후보: CosyVoice3(Apache/Apache, 감정 지시), Chatterbox Multilingual(MIT/MIT, 워터마크). 금지: F5-TTS·XTTS·ChatTTS(모델 비상업) |
+| 캐릭터 | 우리가 그린 2D 벡터 '후드'(`remotion/src/Avatar.tsx`, 회색 후드 = 기존 롱폼 인물 차림) | Live2D(독점 SDK), Inochi2D(BSD-2, 리깅 작업 필요 → 나중) |
+| 입모양 | 음성 파형(크기·0 교차)으로 프레임마다 열림·동그람 계산(우리 코드) | Rhubarb Lip Sync(MIT) — 이 작업 환경에서 실행 막힘, Actions 에서 시험 가능. 말하는 얼굴 생성: MuseTalk(MIT, GPU 필요), EchoMimic(Apache, GPU). 금지: Wav2Lip(라이선스 파일 없음·비상업 안내). LivePortrait(얼굴 검출 InsightFace 모델 비상업)·SadTalker(BFM 얼굴 모델 비상업)는 알려진 조건이라 쓰기 전 원문 재확인 |
+| 연출 | Remotion(1인 무료) + bang-motion 제목 + herk 자막 + shotcraft punch-in | - |
+| 소리 | FFmpeg: BGM(우리 곡) + 목소리 사이드체인 + 탭/툭 효과음 → -14 LUFS(2번 재서 맞춤) | - |
+
+정직 표시: 플레이는 봇이고 캐릭터는 컴퓨터 그림·AI 음성 → 설명란에 그대로 적는다. 화면·음성에 사이트 주소 없음(설명란만).
+
+만들기: `python tools/video-oss/raksil_play.py tools/video-oss/episodes/play-001.script.json <녹화 상위폴더> out.mp4` (대본 숫자는 녹화 진행 기록 값만).
+올리기: 릴리스 `play-001`(video.mp4, thumb.jpg) → 워크플로 `raksil-play-upload`(수동) → 5락실 채널 **비공개**, 기록 `data/youtube/raksil_play.json`(해설 쇼츠 기록과 분리).
