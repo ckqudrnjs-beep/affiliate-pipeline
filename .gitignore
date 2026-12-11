@@ -15,3 +15,14 @@ preview/
 media/webnovel/
 media/music/
 playground/src3d/sky/models/meshy/
+# 영상 오픈소스 스킬(tools/video-oss/fetch.sh 로 받음, 저장소에 안 올림)
+tools/video-oss/vendor/
+tools/video-oss/remotion/node_modules/
+tools/video-oss/remotion/out/
+tools/video-oss/remotion/public/rec/
+.claude/skills/video-shotcraft/
+.claude/skills/herk-*/
+.claude/skills/bang-motion/
+.claude/skills/animated-shorts/
+.claude/skills/remotion-*/
+tools/video-oss/remotion/public/fonts/

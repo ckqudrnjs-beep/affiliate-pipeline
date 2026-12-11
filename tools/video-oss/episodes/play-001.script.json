@@ -1,0 +1,301 @@
+{
+ "title": "후드가 직접 한다 #1",
+ "parts": [
+  {
+   "kind": "tease",
+   "game": "tower",
+   "at": 35.0,
+   "dur": 3.0,
+   "title": "46층, 마지막 한 칸",
+   "lines": [
+    {
+     "t": 0.15,
+     "text": "어, 어? 이거 떨어진다!",
+     "mood": "shock"
+    }
+   ],
+   "moods": [
+    {
+     "t": 2.5,
+     "mood": "sad"
+    }
+   ],
+   "sfx": [
+    {
+     "t": 2.5,
+     "kind": "thud"
+    }
+   ]
+  },
+  {
+   "kind": "title",
+   "game": "tower",
+   "at": 0,
+   "dur": 4.2,
+   "title": "후드가 직접 한다",
+   "sub": "오락실 세 판",
+   "lines": [
+    {
+     "t": 0.35,
+     "text": "안녕, 후드야. 오늘은 내가 직접 세 판 한다.",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "kind": "talk",
+   "game": "tower",
+   "at": 0,
+   "dur": 3.4,
+   "lines": [
+    {
+     "t": 0.2,
+     "text": "첫 판은 탑 쌓기. 어디까지 쌓나 보자.",
+     "mood": "focus"
+    }
+   ],
+   "title": "하늘 탑 쌓기",
+   "sub": "1판"
+  },
+  {
+   "kind": "round",
+   "game": "tower",
+   "at": 0,
+   "dur": 41,
+   "title": "하늘 탑 쌓기",
+   "sub": "1판",
+   "auto_sfx": "floors",
+   "punches": [
+    3.0,
+    8.5,
+    16.0,
+    29.5,
+    33.5,
+    37.5
+   ],
+   "lines": [
+    {
+     "t": 0.6,
+     "text": "자, 첫 칸. 가운데 딱.",
+     "mood": "focus"
+    },
+    {
+     "t": 3.6,
+     "text": "퍼펙트 연속, 손이 기억해.",
+     "mood": "happy"
+    },
+    {
+     "t": 7.2,
+     "text": "11연속까지 갔어!",
+     "mood": "happy"
+    },
+    {
+     "t": 10.2,
+     "text": "아, 끊겼다. 블록이 좁아져.",
+     "mood": "sad"
+    },
+    {
+     "t": 14.4,
+     "text": "괜찮아, 좁으면 더 집중하면 돼.",
+     "mood": "focus"
+    },
+    {
+     "t": 19.5,
+     "text": "20층 넘었어.",
+     "mood": "happy"
+    },
+    {
+     "t": 24.2,
+     "text": "이제 블록이 손톱만 해.",
+     "mood": "focus"
+    },
+    {
+     "t": 29.3,
+     "text": "30층 넘었다. 바람 분다.",
+     "mood": "shock"
+    },
+    {
+     "t": 33.4,
+     "text": "40층! 숨 참아.",
+     "mood": "focus"
+    },
+    {
+     "t": 37.8,
+     "text": "아… 46층에서 끝.",
+     "mood": "sad",
+     "soft": true
+    }
+   ]
+  },
+  {
+   "kind": "talk",
+   "game": "dodge",
+   "at": 2,
+   "dur": 3.4,
+   "lines": [
+    {
+     "t": 0.2,
+     "text": "두 번째는 별똥별 피하기.",
+     "mood": "idle"
+    }
+   ],
+   "title": "별똥별 피하기",
+   "sub": "2판"
+  },
+  {
+   "kind": "round",
+   "game": "dodge",
+   "at": 2,
+   "dur": 44,
+   "title": "별똥별 피하기",
+   "sub": "2판",
+   "auto_sfx": "stars",
+   "punches": [
+    7.2,
+    12.5,
+    27.0,
+    37.0
+   ],
+   "lines": [
+    {
+     "t": 0.5,
+     "text": "이미 220초 넘게 버티는 판이야.",
+     "mood": "focus"
+    },
+    {
+     "t": 4.4,
+     "text": "속도 23단계. 눈이 못 따라가.",
+     "mood": "shock"
+    },
+    {
+     "t": 7.4,
+     "text": "스피드 업! 24단계.",
+     "mood": "shock"
+    },
+    {
+     "t": 12.6,
+     "text": "노란 별 하나 더!",
+     "mood": "happy"
+    },
+    {
+     "t": 21.0,
+     "text": "방금 아슬아슬하게 스쳤어.",
+     "mood": "shock"
+    },
+    {
+     "t": 26.8,
+     "text": "이제 26단계.",
+     "mood": "focus"
+    },
+    {
+     "t": 30.0,
+     "text": "3300점 넘었다.",
+     "mood": "happy"
+    },
+    {
+     "t": 34.8,
+     "text": "27단계. 이 판 언제 끝나.",
+     "mood": "sad"
+    },
+    {
+     "t": 38.2,
+     "text": "여기까지! 3500점 넘기고 살아남았다.",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "kind": "talk",
+   "game": "starcandy",
+   "at": 10,
+   "dur": 3.4,
+   "lines": [
+    {
+     "t": 0.2,
+     "text": "마지막은 별사탕 합치기.",
+     "mood": "idle"
+    }
+   ],
+   "title": "별사탕 합치기",
+   "sub": "3판"
+  },
+  {
+   "kind": "round",
+   "game": "starcandy",
+   "at": 10,
+   "dur": 37,
+   "title": "별사탕 합치기",
+   "sub": "3판",
+   "auto_sfx": "merges",
+   "punches": [
+    2.5,
+    14.5,
+    24.5,
+    27.0,
+    34.0
+   ],
+   "lines": [
+    {
+     "t": 0.6,
+     "text": "같은 별사탕끼리 붙이면 커져.",
+     "mood": "focus"
+    },
+    {
+     "t": 3.4,
+     "text": "오, 여러 개가 한꺼번에!",
+     "mood": "happy"
+    },
+    {
+     "t": 8.5,
+     "text": "통이 차오르는 게 제일 무서워.",
+     "mood": "focus"
+    },
+    {
+     "t": 14.5,
+     "text": "연쇄! 점수가 확 뛰었다.",
+     "mood": "happy"
+    },
+    {
+     "t": 19.5,
+     "text": "잠깐 숨 고르기.",
+     "mood": "idle"
+    },
+    {
+     "t": 24.4,
+     "text": "왔다, 연쇄 또 연쇄!",
+     "mood": "shock"
+    },
+    {
+     "t": 27.4,
+     "text": "300점 넘었어!",
+     "mood": "happy"
+    },
+    {
+     "t": 34.0,
+     "text": "472점까지 왔다.",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "kind": "outro",
+   "game": "starcandy",
+   "at": 39,
+   "dur": 8.0,
+   "title": "다음 판은 너희가 골라",
+   "sub": "댓글로 게임 이름",
+   "lines": [
+    {
+     "t": 0.4,
+     "text": "오늘은 탑, 별똥별, 별사탕 세 판.",
+     "mood": "happy"
+    },
+    {
+     "t": 3.6,
+     "text": "다음엔 뭐 할지 댓글로 골라 줘.",
+     "mood": "happy"
+    }
+   ]
+  }
+ ]
+}

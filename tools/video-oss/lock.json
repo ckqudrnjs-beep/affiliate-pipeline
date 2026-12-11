@@ -1,0 +1,124 @@
+{
+  "_": "영상 오픈소스 6개 (BK 2026-12-11 '6개 사용하고 만들어줘요'). 커밋 고정. fetch.sh 가 아래 경로만 받아 .claude/skills/<이름>/ 에 넣는다(저장소에는 안 올림, .gitignore). 라이선스는 각 원본 LICENSE 를 그대로 둔다.",
+  "repos": [
+    {
+      "name": "video-shotcraft",
+      "url": "https://github.com/Vincentwei1021/video-shotcraft.git",
+      "commit": "24243efc76d8b73f5d21345f3bd077eb68ad7777",
+      "license": "Apache-2.0 (일부 CC BY 에셋은 출처 표기 필요, 우리는 에셋 안 씀)",
+      "skills": {
+        "video-shotcraft": [
+          "SKILL.md",
+          "LICENSE",
+          "references"
+        ]
+      }
+    },
+    {
+      "name": "herk-edit-kit",
+      "url": "https://github.com/nateherkai/herk-edit-kit.git",
+      "commit": "10511e5af86fc47756ea89803b397422e2d89284",
+      "license": "MIT (AIS 브랜드 에셋은 사용 금지라 안 받음). hyperframes·gsap 스킬은 HyperFrames Apache-2.0",
+      "skills": {
+        "herk-short-form-edit": [
+          ".claude/skills/short-form-edit",
+          "LICENSE"
+        ],
+        "herk-short-form-video": [
+          ".claude/skills/short-form-video",
+          "LICENSE"
+        ],
+        "herk-cut-silences": [
+          ".claude/skills/cut-silences",
+          "LICENSE"
+        ],
+        "herk-video-storytelling": [
+          ".claude/skills/video-storytelling",
+          "LICENSE"
+        ],
+        "herk-editing-playbook": [
+          "docs/EDITING-PLAYBOOK.md",
+          "LICENSE"
+        ]
+      }
+    },
+    {
+      "name": "bang-motion",
+      "url": "https://github.com/bangtutorial/bang-motion.git",
+      "commit": "c1aa65e921c970d858705fcb4a53a8294d1a4131",
+      "license": "MIT",
+      "skills": {
+        "bang-motion": [
+          "SKILL.md",
+          "LICENSE",
+          "references",
+          "scripts"
+        ]
+      }
+    },
+    {
+      "name": "claude-animated-shorts",
+      "url": "https://github.com/mromidev/claude-animated-shorts.git",
+      "commit": "e3b817b6afc6cd413466d43f11ba31209e034bbf",
+      "license": "MIT (Remotion 위에서 돌아감 → Remotion 라이선스도 적용)",
+      "skills": {
+        "animated-shorts": [
+          "SKILL.md",
+          "LICENSE",
+          "references/STYLE_BIBLE.md",
+          "templates"
+        ]
+      }
+    },
+    {
+      "name": "remotion-skills",
+      "url": "https://github.com/remotion-dev/remotion.git",
+      "commit": "06f5afad882cfc2c54719ae0ffe44cba68e1ff95",
+      "license": "Remotion License: 개인·직원 3명 이하 회사는 상업용 무료(BK 1인 사업 해당). 5.0 에서 바뀐다고 예고 → 올릴 때 다시 확인",
+      "skills": {
+        "remotion-best-practices": [
+          "packages/skills/skills/remotion-best-practices",
+          "LICENSE.md"
+        ],
+        "remotion-create": [
+          "packages/skills/skills/remotion-create",
+          "LICENSE.md"
+        ],
+        "remotion-markup": [
+          "packages/skills/skills/remotion-markup",
+          "LICENSE.md"
+        ],
+        "remotion-render": [
+          "packages/skills/skills/remotion-render",
+          "LICENSE.md"
+        ],
+        "remotion-captions": [
+          "packages/skills/skills/remotion-captions",
+          "LICENSE.md"
+        ],
+        "remotion-multimedia": [
+          "packages/skills/skills/remotion-multimedia",
+          "LICENSE.md"
+        ],
+        "remotion-studio": [
+          "packages/skills/skills/remotion-studio",
+          "LICENSE.md"
+        ],
+        "remotion-license": [
+          "packages/skills/skills/remotion-license",
+          "LICENSE.md"
+        ],
+        "remotion-docs": [
+          "packages/skills/skills/remotion-docs",
+          "LICENSE.md"
+        ]
+      }
+    }
+  ],
+  "npm": {
+    "remotion": "4.0.549 (tools/video-oss/remotion/package.json 고정)",
+    "gsap": "쓰지 않음: Remotion 안에서는 프레임 기준 interpolate/spring 으로 같은 움직임을 만든다",
+    "pretendard": "SIL OFL 1.1 글꼴"
+  },
+  "ffmpeg": "시스템 ffmpeg 를 명령으로만 실행(배포 안 함)"
+}
