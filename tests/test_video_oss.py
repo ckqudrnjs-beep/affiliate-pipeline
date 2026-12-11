@@ -35,6 +35,7 @@ class PlayTest(unittest.TestCase):
         st = rp.stats_for("tower", tl, 0.5, 5)
         self.assertEqual(st, [{"t": 0.5, "text": "3층 · 퍼펙트 ×3"}, {"t": 2.5, "text": "5층"}])
 
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "numpy 없음")
     def test_mouth_closed_in_silence(self):
         import numpy as np
         sr = rp.SR
