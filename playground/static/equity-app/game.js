@@ -38,11 +38,11 @@ const LUCK_CARDS = [
 ];
 
 const ASSETS = [
-  { id: "micro_saas", ko: "코드: 1인 자동화 SaaS", en: "Code: Micro SaaS", cost: 400000, baseRev: 120000, upkeep: 15000, reqK: 30, kType: "it", reqJudg: 15, minTier: 2 },
-  { id: "vlog", ko: "미디어: 거지→부자 채널", en: "Media: Wealth Vlog", cost: 150000, baseRev: 95000, upkeep: 5000, reqK: 20, kType: "media", reqJudg: 12, minTier: 1 },
-  { id: "ebook_course", ko: "미디어: 전자책·강의 자동판매", en: "Media: Digital Course", cost: 600000, baseRev: 160000, upkeep: 10000, reqK: 35, kType: "media", reqJudg: 18, minTier: 2 },
-  { id: "kiosk", ko: "사업: 무인 키오스크 매장", en: "Biz: Unmanned Kiosk", cost: 15000000, baseRev: 650000, upkeep: 280000, reqK: 40, kType: "economy", reqJudg: 25, reqRep: 40, reqCul: 20, reqCred: 650, minTier: 3 },
-  { id: "angel_syndicate", ko: "자본: 엔젤 투자 조합", en: "Capital: Angel Syndicate", cost: 60000000, baseRev: 2100000, upkeep: 700000, reqK: 60, kType: "economy", reqJudg: 35, reqRep: 65, reqCul: 30, reqCred: 720, minTier: 3 }
+  { id: "micro_saas", ko: "코드: 1인 자동화 SaaS", en: "Code: Micro SaaS", cost: 400000, baseRev: 50000, upkeep: 15000, reqK: 30, kType: "it", reqJudg: 15, minTier: 2 },
+  { id: "vlog", ko: "미디어: 거지→부자 채널", en: "Media: Wealth Vlog", cost: 150000, baseRev: 20000, upkeep: 5000, reqK: 20, kType: "media", reqJudg: 12, minTier: 1 },
+  { id: "ebook_course", ko: "미디어: 전자책·강의 자동판매", en: "Media: Digital Course", cost: 600000, baseRev: 65000, upkeep: 10000, reqK: 35, kType: "media", reqJudg: 18, minTier: 2 },
+  { id: "kiosk", ko: "사업: 무인 키오스크 매장", en: "Biz: Unmanned Kiosk", cost: 15000000, baseRev: 1400000, upkeep: 300000, reqK: 40, kType: "economy", reqJudg: 25, reqRep: 40, reqCul: 20, reqCred: 650, minTier: 3 },
+  { id: "angel_syndicate", ko: "자본: 엔젤 투자 조합", en: "Capital: Angel Syndicate", cost: 60000000, baseRev: 5200000, upkeep: 1000000, reqK: 60, kType: "economy", reqJudg: 35, reqRep: 65, reqCul: 30, reqCred: 720, minTier: 3 }
 ];
 
 const MACRO_CYCLES = [
@@ -135,7 +135,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_goshiwon_followup",
+    id: "evt_goshiwon_followup", chance: 0.7,
     minDay: 6,
     reqFlags: ["helped_goshiwon_mgr"],
     titleKo: "[나비효과] 고시원 총무의 건물주 소개",
@@ -147,7 +147,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_viral_scout",
+    id: "evt_viral_scout", chance: 0.7,
     minDay: 8,
     reqFlags: ["viral_interview"],
     titleKo: "[나비효과] 1인 미디어 스카우트 DM",
@@ -184,7 +184,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_wallet_owner_reunion",
+    id: "evt_wallet_owner_reunion", chance: 0.6,
     minDay: 9,
     reqFlags: ["returned_wallet"],
     titleKo: "[나비효과] 지갑 주인의 IT 외주 제안",
@@ -217,11 +217,11 @@ const EVENTS = [
     descEn: "Unverified token offers ₩1,200,000 for undisclosed promo.",
     choices: [
       { labelKo: "거절하고 폭로한다 (AP 2, 평판+18, 판단력+4)", labelEn: "Reject & warn (+18 Rep, +4 Judg)", ap: 2, rep: 18, judg: 4, setFlags: ["integrity_creator"], msgKo: "두터운 신뢰 확보!", msgEn: "Earned deep trust!" },
-      { labelKo: "협찬비를 받는다 (+₩1,200,000, 평판-25)", labelEn: "Take cash (+₩1,200,000, -25 Rep)", ap: 1, cash: 1200000, rep: -25, cred: -30, msgKo: "현금 +₩1,200,000 / 평판 추락", msgEn: "Cash gained, reputation dropped" }
+      { labelKo: "협찬비를 받는다 (+₩1,200,000, 평판-25)", labelEn: "Take cash (+₩1,200,000, -25 Rep)", ap: 1, cash: 1200000, rep: -25, cred: -30, setFlags: ["sold_out_promo"], msgKo: "현금 +₩1,200,000 / 평판 추락", msgEn: "Cash gained, reputation dropped" }
     ]
   },
   {
-    id: "evt_burnout_warning",
+    id: "evt_burnout_warning", when: (s) => s.stamina < 30 || s.mental < 30,
     minDay: 11,
     titleKo: "만성 피로와 번아웃 신호",
     titleEn: "Burnout Warning",
@@ -257,7 +257,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_saas_server_spike",
+    id: "evt_saas_server_spike", when: (s) => s.ownedAssets.includes("micro_saas"),
     minDay: 14,
     reqFlags: ["hackathon_finisher"],
     titleKo: "[나비효과] 해커톤 동기의 B2B 연결",
@@ -269,7 +269,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_integrity_brand_deal",
+    id: "evt_integrity_brand_deal", chance: 0.5,
     minDay: 19,
     reqFlags: ["integrity_creator"],
     titleKo: "[나비효과] 핀테크 공식 앰배서더 제안",
@@ -281,7 +281,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_sold_out_lawsuit",
+    id: "evt_sold_out_lawsuit", chance: 0.6,
     minDay: 19,
     reqFlags: ["sold_out_promo"],
     titleKo: "[나비효과] 홍보 코인 러그풀 과징금",
@@ -329,7 +329,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_free_clinic_checkup",
+    id: "evt_free_clinic_checkup", when: (s) => s.stamina < 60,
     minDay: 13,
     titleKo: "보건소 무료 건강검진",
     titleEn: "Free Public Health Checkup",
@@ -352,7 +352,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_friend_gratitude",
+    id: "evt_friend_gratitude", chance: 0.6,
     minDay: 26,
     reqFlags: ["helped_old_friend"],
     titleKo: "[나비효과] 지인의 진심 어린 보답",
@@ -388,7 +388,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_kiosk_franchise_offer",
+    id: "evt_kiosk_franchise_offer", when: (s) => s.ownedAssets.includes("kiosk"),
     minDay: 24,
     titleKo: "무인 매장 가맹 문의 쇄도",
     titleEn: "Unmanned Shop Franchise Inquiries",
@@ -425,7 +425,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_shortform_copyright",
+    id: "evt_shortform_copyright", when: (s) => s.ownedAssets.includes("vlog"),
     minDay: 16,
     titleKo: "채널 성장통: 저작권 클레임",
     titleEn: "Copyright Claim Warning",
@@ -472,7 +472,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_magazine_cover",
+    id: "evt_magazine_cover", when: (s) => calcNetWorth() >= 30000000,
     minDay: 42,
     titleKo: "경제지 '자수성가 인물' 표지 인터뷰",
     titleEn: "Business Magazine Cover",
@@ -495,7 +495,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_sleep_deprivation",
+    id: "evt_sleep_deprivation", when: (s) => s.stamina < 35,
     minDay: 25,
     titleKo: "수면 부족과 판단력 저하 경고",
     titleEn: "Sleep Deprivation Warning",
@@ -543,7 +543,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_partner_dispute",
+    id: "evt_partner_dispute", when: (s) => s.ownedAssets.length > 0,
     minDay: 18,
     titleKo: "[블랙스완] 동업자 지분 배분 갈등",
     titleEn: "[Black Swan] Partner Equity Dispute",
@@ -567,7 +567,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_emergency_hospital",
+    id: "evt_emergency_hospital", when: (s) => s.stamina < 25 || s.hygiene < 20,
     minDay: 14,
     titleKo: "갑작스러운 고열과 응급실",
     titleEn: "Sudden Fever & ER",
@@ -627,7 +627,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_cyber_phishing_saas",
+    id: "evt_cyber_phishing_saas", when: (s) => s.ownedAssets.includes("micro_saas"),
     minDay: 29,
     titleKo: "[블랙스완] SaaS 관리자 피싱 공격",
     titleEn: "[Black Swan] Phishing Attack",
@@ -638,7 +638,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_global_conference",
+    id: "evt_global_conference", when: (s) => s.reputation >= 120,
     minDay: 38,
     titleKo: "글로벌 테크 컨퍼런스 패널",
     titleEn: "Global Tech Panel Invite",
@@ -717,7 +717,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_algorithm_shadowban",
+    id: "evt_algorithm_shadowban", when: (s) => s.ownedAssets.includes("vlog") || s.ownedAssets.includes("ebook_course"),
     minDay: 26,
     titleKo: "[블랙스완] 알고리즘 노출 급감",
     titleEn: "[Black Swan] Reach Drop",
@@ -740,7 +740,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_vip_art_collection",
+    id: "evt_vip_art_collection", when: (s) => getHousing().tier >= 3,
     minDay: 46,
     titleKo: "현대 미술 블루칩 경매",
     titleEn: "Bluechip Art Auction",
@@ -774,7 +774,7 @@ const EVENTS = [
     ]
   },
   {
-    id: "evt_documentary_offer",
+    id: "evt_documentary_offer", when: (s) => calcNetWorth() >= 50000000,
     minDay: 55,
     titleKo: "OTT 다큐멘터리 출연 제안",
     titleEn: "OTT Documentary Offer",
@@ -787,23 +787,23 @@ const EVENTS = [
   { id: "evt_night_school_diploma", minDay: 15, titleKo: "야간 평생교육원 수료", titleEn: "Night Diploma", descKo: "퇴근 후 야간 과정을 수료합니다.", descEn: "Complete a night course.", choices: [{ labelKo: "수강 (AP 3, -₩80,000, 판단+3)", labelEn: "Enroll (-₩80k)", ap: 3, reqCash: 80000, cash: -80000, judg: 3, econ: 5, msgKo: "수료증 취득!", msgEn: "Earned diploma!" }] },
   { id: "evt_street_busking_friend", minDay: 7, titleKo: "지하도 거리 악사", titleEn: "Subway Busker", descKo: "추운 밤 버스커와 이야기를 나눕니다.", descEn: "Busker shares a warm chat.", choices: [{ labelKo: "캔커피 나눔 (-₩3,000, 정신+12)", labelEn: "Coffee (-₩3k)", ap: 0, reqCash: 3000, cash: -3000, men: 12, rep: 2, msgKo: "작은 온기", msgEn: "Warmth" }, { labelKo: "지나간다", labelEn: "Walk past", ap: 0, msgKo: "이동", msgEn: "Walked" }] },
   { id: "evt_used_camera_find", minDay: 9, titleKo: "중고 미러리스 카메라", titleEn: "Used Camera Deal", descKo: "입문용 카메라가 ₩120,000에 나왔습니다.", descEn: "Clean camera listed for ₩120,000.", choices: [{ labelKo: "구매 (-₩120,000, 미디어+10)", labelEn: "Buy (-₩120k)", ap: 2, reqCash: 120000, cash: -120000, media: 10, rep: 4, msgKo: "영상 퀄리티 상승!", msgEn: "Quality jumped!" }, { labelKo: "패스", labelEn: "Pass", ap: 0, msgKo: "예산 절약", msgEn: "Saved" }] },
-  { id: "evt_saas_competitor_clone", minDay: 24, titleKo: "[블랙스완] 카피캣 등장", titleEn: "[Black Swan] Copycat", descKo: "경쟁 서비스가 저가로 치고 들어옵니다.", descEn: "Copycat undercuts your SaaS.", choices: [{ labelKo: "고도화 대응 (AP 6, 판단+4)", labelEn: "Upgrade (+4 Judg)", ap: 6, judg: 4, rep: 8, msgKo: "격차 유지!", msgEn: "Kept lead!" }] },
-  { id: "evt_dividend_reinvest_day", minDay: 30, titleKo: "분기 배당금 재투자", titleEn: "Dividend Reinvestment", descKo: "배당금을 다시 지분에 재투자합니다.", descEn: "Reinvest quarterly dividends.", choices: [{ labelKo: "전액 재투자 (+₩400,000, 판단+3)", labelEn: "Reinvest (+₩400k)", ap: 1, cash: 400000, judg: 3, msgKo: "복리 가속!", msgEn: "Snowball grew!" }] },
+  { id: "evt_saas_competitor_clone", when: (s) => s.ownedAssets.includes("micro_saas"), minDay: 24, titleKo: "[블랙스완] 카피캣 등장", titleEn: "[Black Swan] Copycat", descKo: "경쟁 서비스가 저가로 치고 들어옵니다.", descEn: "Copycat undercuts your SaaS.", choices: [{ labelKo: "고도화 대응 (AP 6, 판단+4)", labelEn: "Upgrade (+4 Judg)", ap: 6, judg: 4, rep: 8, msgKo: "격차 유지!", msgEn: "Kept lead!" }] },
+  { id: "evt_dividend_reinvest_day", when: (s) => getMarketPortfolioValue() >= 2000000, minDay: 30, titleKo: "분기 배당금 재투자", titleEn: "Dividend Reinvestment", descKo: "배당금을 다시 지분에 재투자합니다.", descEn: "Reinvest quarterly dividends.", choices: [{ labelKo: "전액 재투자 (+₩400,000, 판단+3)", labelEn: "Reinvest (+₩400k)", ap: 1, cash: 400000, judg: 3, msgKo: "복리 가속!", msgEn: "Snowball grew!" }] },
   { id: "evt_neighborhood_cleanup", minDay: 11, titleKo: "동네 골목 환경 봉사", titleEn: "Neighborhood Cleanup", descKo: "인근 상인회가 청소 봉사자를 모읍니다.", descEn: "Local shopkeepers organize cleanup.", choices: [{ labelKo: "참여 (AP 3, 평판+8, 위생+5)", labelEn: "Join (+8 Rep)", ap: 3, rep: 8, hyg: 5, msgKo: "상인회 친분!", msgEn: "Met locals!" }] },
   { id: "evt_mentor_tax_workshop", minDay: 25, titleKo: "법인 전환·절세 워크숍", titleEn: "Tax Workshop", descKo: "법인 전환 시기를 검토합니다.", descEn: "Evaluate incorporating.", choices: [{ labelKo: "검토 (-₩150,000, 판단+5)", labelEn: "Consult (-₩150k)", ap: 3, reqCash: 150000, cash: -150000, judg: 5, econ: 6, msgKo: "세무 구조 설계!", msgEn: "Tax planned!" }] },
-  { id: "evt_university_guest_lecture", minDay: 39, titleKo: "대학 청년 특강 초청", titleEn: "University Lecture", descKo: "창업동아리 특강 연사로 초청받았습니다.", descEn: "University club invites you.", choices: [{ labelKo: "강연 (AP 3, 평판+18, 정신+15)", labelEn: "Speak (+18 Rep)", ap: 3, rep: 18, men: 15, msgKo: "뜨거운 박수!", msgEn: "Applause!" }] },
-  { id: "evt_supply_chain_delay", minDay: 29, titleKo: "[블랙스완] 부품 수급 지연", titleEn: "[Black Swan] Supply Delay", descKo: "장비 유지보수 비용이 급등했습니다.", descEn: "Hardware upkeep spiked.", choices: [{ labelKo: "긴급 수리 (-₩400,000)", labelEn: "Repair (-₩400k)", ap: 2, reqCash: 400000, cash: -400000, judg: 2, msgKo: "가동 유지!", msgEn: "Kept running!" }] },
-  { id: "evt_angel_alumni_dinner", minDay: 43, titleKo: "상위 1% 창업가 만찬", titleEn: "Founders Dinner", descKo: "자수성가 창업가 만찬에 초대받았습니다.", descEn: "Invited to founders dinner.", choices: [{ labelKo: "참석 (-₩500,000, 평판+20)", labelEn: "Attend (-₩500k)", ap: 3, reqCash: 500000, cash: -500000, rep: 20, judg: 5, msgKo: "최상위 네트워크!", msgEn: "Top network!" }] },
+  { id: "evt_university_guest_lecture", when: (s) => s.reputation >= 100, minDay: 39, titleKo: "대학 청년 특강 초청", titleEn: "University Lecture", descKo: "창업동아리 특강 연사로 초청받았습니다.", descEn: "University club invites you.", choices: [{ labelKo: "강연 (AP 3, 평판+18, 정신+15)", labelEn: "Speak (+18 Rep)", ap: 3, rep: 18, men: 15, msgKo: "뜨거운 박수!", msgEn: "Applause!" }] },
+  { id: "evt_supply_chain_delay", when: (s) => s.ownedAssets.includes("kiosk"), minDay: 29, titleKo: "[블랙스완] 부품 수급 지연", titleEn: "[Black Swan] Supply Delay", descKo: "장비 유지보수 비용이 급등했습니다.", descEn: "Hardware upkeep spiked.", choices: [{ labelKo: "긴급 수리 (-₩400,000)", labelEn: "Repair (-₩400k)", ap: 2, reqCash: 400000, cash: -400000, judg: 2, msgKo: "가동 유지!", msgEn: "Kept running!" }] },
+  { id: "evt_angel_alumni_dinner", when: (s) => getHousing().tier >= 3, minDay: 43, titleKo: "상위 1% 창업가 만찬", titleEn: "Founders Dinner", descKo: "자수성가 창업가 만찬에 초대받았습니다.", descEn: "Invited to founders dinner.", choices: [{ labelKo: "참석 (-₩500,000, 평판+20)", labelEn: "Attend (-₩500k)", ap: 3, reqCash: 500000, cash: -500000, rep: 20, judg: 5, msgKo: "최상위 네트워크!", msgEn: "Top network!" }] },
   { id: "evt_book_publishing_deal", minDay: 47, titleKo: "경제서 출간 계약 제의", titleEn: "Book Publishing Deal", descKo: "대형 출판사가 출간을 제안합니다.", descEn: "Publisher offers a book deal.", choices: [{ labelKo: "집필 (AP 6, +₩3,000,000)", labelEn: "Write (+₩3M)", ap: 6, cash: 3000000, rep: 20, media: 10, msgKo: "베스트셀러 저자!", msgEn: "Published author!" }] },
   { id: "evt_zen_temple_stay", minDay: 37, titleKo: "주말 템플스테이 휴식", titleEn: "Temple Stay Retreat", descKo: "차트에서 벗어나 내면을 정돈합니다.", descEn: "Reset your mind at a temple.", choices: [{ labelKo: "명상 (AP 6, -₩100,000, 정신+40)", labelEn: "Meditate (-₩100k)", ap: 6, reqCash: 100000, cash: -100000, men: 40, judg: 3, msgKo: "명료함 회복!", msgEn: "Restored calm!" }] },
   { id: "evt_neighborhood_bakery", minDay: 5, titleKo: "동네 빵집 마감 일손", titleEn: "Bakery Closing Help", descKo: "빵집 사장님이 박스 정리를 부탁합니다.", descEn: "Bakery needs quick box help.", choices: [{ labelKo: "도와준다 (AP 1, +₩8,000, 체력+10)", labelEn: "Help (+₩8k, +10 Stam)", ap: 1, cash: 8000, stam: 10, msgKo: "일당+빵 획득!", msgEn: "Got cash & bread!" }] },
   { id: "evt_secondhand_book_flip", minDay: 8, titleKo: "헌책방 절판 희귀본", titleEn: "Rare Book Find", descKo: "절판된 고전 경제 서적을 발견했습니다.", descEn: "Found an out-of-print classic.", choices: [{ labelKo: "구입 후 리셀 (+₩35,000)", labelEn: "Flip (+₩35k)", ap: 2, reqCash: 10000, cash: 35000, judg: 2, msgKo: "리셀 +₩35,000!", msgEn: "Flipped +₩35k!" }] },
   { id: "evt_freelance_retainer", minDay: 22, titleKo: "클라이언트 월정액 자문", titleEn: "Monthly Retainer", descKo: "고정 자문 계약을 제안받았습니다.", descEn: "Offered a recurring retainer.", choices: [{ labelKo: "계약 (AP 3, +₩600,000, 평판+10)", labelEn: "Sign (+₩600k)", ap: 3, cash: 600000, rep: 10, msgKo: "고정 수익 +₩600,000!", msgEn: "Retainer +₩600k!" }] },
   { id: "evt_media_collab_live", minDay: 26, titleKo: "유튜버 합동 라이브", titleEn: "Creator Collab", descKo: "10만 경제 유튜버가 합방을 제안합니다.", descEn: "100k creator invites collab.", choices: [{ labelKo: "출연 (AP 3, 평판+15, 미디어+10)", labelEn: "Join (+15 Rep)", ap: 3, rep: 15, media: 10, msgKo: "구독자 급증!", msgEn: "Audience surged!" }] },
-  { id: "evt_cloud_cost_spike", minDay: 31, titleKo: "[블랙스완] 클라우드 비용 급등", titleEn: "[Black Swan] Cloud Spike", descKo: "트래픽 증가로 서버 요금이 폭증했습니다.", descEn: "Server bills spiked.", choices: [{ labelKo: "코드 최적화 (AP 3, -₩150,000)", labelEn: "Optimize (-₩150k)", ap: 3, reqCash: 150000, cash: -150000, judg: 3, msgKo: "비용 방어 성공!", msgEn: "Optimized!" }] },
+  { id: "evt_cloud_cost_spike", when: (s) => s.ownedAssets.includes("micro_saas"), minDay: 31, titleKo: "[블랙스완] 클라우드 비용 급등", titleEn: "[Black Swan] Cloud Spike", descKo: "트래픽 증가로 서버 요금이 폭증했습니다.", descEn: "Server bills spiked.", choices: [{ labelKo: "코드 최적화 (AP 3, -₩150,000)", labelEn: "Optimize (-₩150k)", ap: 3, reqCash: 150000, cash: -150000, judg: 3, msgKo: "비용 방어 성공!", msgEn: "Optimized!" }] },
   { id: "evt_angel_mentee_help", minDay: 41, titleKo: "후배 창업가 멘토링", titleEn: "Junior Mentorship", descKo: "초기 시절과 닮은 창업가가 조언을 구합니다.", descEn: "Young founder asks advice.", choices: [{ labelKo: "멘토링 (AP 2, 평판+15, 정신+15)", labelEn: "Mentor (+15 Rep)", ap: 2, rep: 15, men: 15, msgKo: "보람찬 멘토링!", msgEn: "Mentored!" }] },
-  { id: "evt_macro_deflation_opportunity", minDay: 52, titleKo: "공포 투매 급매물 출현", titleEn: "Panic Selloff Dip", descKo: "우량 자산이 내재가치 이하로 쏟아집니다.", descEn: "Quality assets below value.", choices: [{ labelKo: "저평가 매입 (+₩4,500,000 순익)", labelEn: "Buy dip (+₩4.5M)", ap: 3, reqCash: 3000000, cash: 4500000, judg: 5, msgKo: "공포 매수 대성공!", msgEn: "Bought fear +₩4.5M!" }, { labelKo: "관망", labelEn: "Hold", ap: 0, msgKo: "현금 유지", msgEn: "Held cash" }] },
-  { id: "evt_city_hall_award", minDay: 60, titleKo: "모범 납세자·혁신 기업인 표창", titleEn: "Model Taxpayer Award", descKo: "투명한 납세 공로로 표창 후보에 올랐습니다.", descEn: "Nominated for clean taxes.", choices: [{ labelKo: "시상식 참석 (평판+35, 신용+50)", labelEn: "Attend (+35 Rep)", ap: 3, rep: 35, cred: 50, men: 20, msgKo: "신뢰의 아이콘!", msgEn: "Icon of trust!" }] }
+  { id: "evt_macro_deflation_opportunity", when: (s) => s.cash >= 3000000, minDay: 52, titleKo: "공포 투매 급매물 출현", titleEn: "Panic Selloff Dip", descKo: "우량 자산이 내재가치 이하로 쏟아집니다.", descEn: "Quality assets below value.", choices: [{ labelKo: "저평가 매입 (+₩4,500,000 순익)", labelEn: "Buy dip (+₩4.5M)", ap: 3, reqCash: 3000000, cash: 4500000, judg: 5, msgKo: "공포 매수 대성공!", msgEn: "Bought fear +₩4.5M!" }, { labelKo: "관망", labelEn: "Hold", ap: 0, msgKo: "현금 유지", msgEn: "Held cash" }] },
+  { id: "evt_city_hall_award", when: (s) => calcNetWorth() >= 30000000, minDay: 60, titleKo: "모범 납세자·혁신 기업인 표창", titleEn: "Model Taxpayer Award", descKo: "투명한 납세 공로로 표창 후보에 올랐습니다.", descEn: "Nominated for clean taxes.", choices: [{ labelKo: "시상식 참석 (평판+35, 신용+50)", labelEn: "Attend (+35 Rep)", ap: 3, rep: 35, cred: 50, men: 20, msgKo: "신뢰의 아이콘!", msgEn: "Icon of trust!" }] }
 ];
 
 function getMarketPortfolioValue() {
@@ -817,7 +817,7 @@ function getMarketPortfolioValue() {
 }
 
 function calcNetWorth() {
-  return state.cash + getMarketPortfolioValue() - state.debt;
+  return state.cash + getMarketPortfolioValue() + (state.deposit || 0) - state.debt;
 }
 
 const ACHIEVEMENTS = [
@@ -882,7 +882,7 @@ function showEndingAndAchievements() {
   );
 }
 
-const STORAGE_KEY = "zero_to_equity_greybox_save_v1";
+const STORAGE_KEY = "zero_to_equity_save_v2"; // 12/11 밸런스 바뀜 → 새 저장
 let state = loadState();
 let currentTab = "labor";
 let lang = "ko";
@@ -946,6 +946,9 @@ function createInitialState(challengeId = "standard", seed = Math.floor(Math.ran
     macroIdx: 0,
     knowledge: { it: 0, media: 0, economy: 0 },
     housingId: "street_box",
+    deposit: 0,
+    visitedHousing: ["street_box"],
+    burnoutDay: 0,
     ownedAssets: [],
     marketPrices: { tbill_bond: 50000, meme_coin: 10000, bluechip_etf: 100000, kr_tech_stock: 250000, reit_unit: 1000000 },
     marketHistory: { tbill_bond: [50000], meme_coin: [10000], bluechip_etf: [100000], kr_tech_stock: [250000], reit_unit: [1000000] },
@@ -1049,7 +1052,14 @@ function playSfx(type) {
 }
 
 function spawnFloatText(text, color = "#fbbf24") {
-  floatingTexts.push({ text, color, x: 320, y: 165, life: 45 });
+  const card = document.querySelector(".hero-card");
+  if (!card) return;
+  const el = document.createElement("div");
+  el.className = "float-money";
+  el.style.color = color;
+  el.textContent = text;
+  card.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
 }
 
 function fmtKRW(n) {
@@ -1069,6 +1079,38 @@ function addChronicle(msg) {
 
 function getHousing() {
   return HOUSINGS.find((h) => h.id === state.housingId) || HOUSINGS[0];
+}
+
+// 평판: 높을수록 같은 행동으로 오르는 양이 줄어든다(무한 상승 방지). 깎이는 건 그대로.
+function addRep(n) {
+  if (!n) return;
+  if (n > 0) n = Math.max(1, Math.round(n * 100 / (100 + Math.max(0, state.reputation))));
+  state.reputation = Math.max(0, state.reputation + n);
+}
+
+// 정신력이 바닥이면 일 효율이 떨어진다.
+function workEff() {
+  if (state.mental <= 0) return 0.6;
+  if (state.mental < 20) return 0.8;
+  return 1;
+}
+
+// 주거별 하루 생활비(식비·통신비). 집이 좋을수록 고정비도 커진다.
+const LIVING_COST = { street_box: 0, goshiwon: 6000, oneroom: 12000, officetel: 25000, penthouse: 90000 };
+
+function apMax() {
+  return state.burnoutDay === state.day ? 6 : 12;
+}
+
+function mulberry(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 function calcERI() {
@@ -1099,6 +1141,7 @@ function calcDailyPassiveNet() {
 function isJobLocked(j) {
   return (
     state.ap < j.ap ||
+    state.stamina < -j.stam ||
     state.hygiene < j.minHyg ||
     state.credit < j.minCred ||
     state.reputation < (j.minRep || 0) ||
@@ -1112,15 +1155,16 @@ function doJob(jobId) {
   if (!j || isJobLocked(j)) return;
   state.ap -= j.ap;
   const macro = getMacro();
-  const pay = Math.round((j.payMin + Math.random() * (j.payMax - j.payMin)) * macro.jobMult);
+  const eff = workEff();
+  const pay = Math.round((j.payMin + Math.random() * (j.payMax - j.payMin)) * macro.jobMult * eff);
   state.cash += pay;
   state.stamina = Math.max(0, Math.min(state.maxStamina || 100, state.stamina + j.stam));
   state.hygiene = Math.max(0, Math.min(100, state.hygiene + j.hyg));
   state.mental = Math.max(0, Math.min(100, state.mental + j.men));
-  state.reputation = Math.max(0, state.reputation + j.rep);
+  addRep(j.rep);
   playSfx("cash");
   spawnFloatText(`+${fmtKRW(pay)}`, "#34d399");
-  addLog(`${lang === "ko" ? j.ko : j.en} +${fmtKRW(pay)}`, "good");
+  addLog(`${lang === "ko" ? j.ko : j.en} +${fmtKRW(pay)}${eff < 1 ? (lang === "ko" ? " (지쳐서 효율 ↓)" : " (exhausted)") : ""}`, eff < 1 ? "warn" : "good");
   saveState();
   render();
 }
@@ -1129,7 +1173,7 @@ function doFreeSurvival(type) {
   if (state.ap < 3) return;
   state.ap -= 3;
   if (type === "meal") {
-    state.stamina = Math.min(100, state.stamina + 25);
+    state.stamina = Math.min(state.maxStamina || 100, state.stamina + 25);
     state.mental = Math.min(100, state.mental + 15);
     addLog(lang === "ko" ? "무료 급식/휴식 (+체력25, +정신15)" : "Free Meal & Rest (+25 Stam, +15 Men)", "good");
   } else {
@@ -1165,7 +1209,7 @@ function doLuck(cardId) {
   const c = LUCK_CARDS.find((x) => x.id === cardId);
   if (!c || isLuckLocked(c)) return;
   const bossBonus = ((state.trust || {}).npc_scrap_boss || 0) >= 25 ? 0.05 : 0;
-  const effProb = Math.max(0.01, Math.min(0.95, c.prob + bossBonus + getMacro().luckOffset));
+  const effProb = Math.max(0.01, Math.min(0.95, c.prob + bossBonus + getMacro().luckOffset - (state.mental < 20 ? 0.1 : 0)));
   state.ap -= c.ap;
   state.cash -= c.cost;
   state.dailyLuckUses = state.dailyLuckUses || {};
@@ -1208,7 +1252,7 @@ function buyAsset(assetId) {
   state.ap -= 6;
   state.cash -= a.cost;
   state.ownedAssets.push(a.id);
-  state.reputation += 15;
+  addRep(15);
   state.idleDays = 0;
   playSfx("cash");
   addLog(`${lang === "ko" ? a.ko : a.en} 구축 완료!`, "good");
@@ -1228,10 +1272,16 @@ function maintainAssets() {
 
 function upgradeHousing(hId) {
   const h = HOUSINGS.find((x) => x.id === hId);
-  if (!h || state.housingId === h.id || state.cash < h.deposit) return;
-  state.cash -= h.deposit;
+  const refund = state.deposit || 0;
+  if (!h || state.housingId === h.id || state.cash + refund < h.deposit) return;
+  // 옛 집 보증금을 돌려받고 새 집 보증금을 낸다. 보증금은 순자산에 그대로 남는다.
+  state.cash = state.cash + refund - h.deposit;
+  state.deposit = h.deposit;
   state.housingId = h.id;
-  state.reputation += h.rep;
+  if (!(state.visitedHousing || []).includes(h.id)) {
+    state.visitedHousing = [...(state.visitedHousing || []), h.id];
+    addRep(h.rep);
+  }
   playSfx("fanfare");
   addLog(`${lang === "ko" ? h.ko : h.en} 입주 완료!`, "good");
   addChronicle(`${h.ko} 입주 달성`);
@@ -1260,7 +1310,7 @@ function doCulture(actId) {
   state.culture = (state.culture || 0) + c.cul;
   state.mental = Math.max(0, Math.min(100, state.mental + c.men));
   state.judgment += c.judg;
-  state.reputation += c.rep;
+  addRep(c.rep);
   if (c.stamMax) state.maxStamina = Math.min(130, (state.maxStamina || 100) + c.stamMax);
   playSfx("click");
   addLog(`${lang === "ko" ? c.ko : c.en} (문화+${c.cul})`, "good");
@@ -1274,7 +1324,7 @@ function meetContact(npcId) {
   state.ap -= 3;
   state.trust = state.trust || {};
   state.trust[npc.id] = Math.min(100, (state.trust[npc.id] || 0) + 12);
-  state.reputation += 2;
+  addRep(2);
   playSfx("click");
   addLog(`${lang === "ko" ? npc.ko : npc.en} 신뢰 +12 (${state.trust[npc.id]})`, "good");
   saveState();
@@ -1284,7 +1334,8 @@ function meetContact(npcId) {
 function getLoanLimit() {
   if (state.challengeId === "no_debt_purist" || state.credit < 400) return 0;
   const t = getHousing().tier;
-  const mult = t === 1 ? 1.0 : t === 2 ? 1.5 : t === 3 ? 2.5 : 5.0;
+  // 주소지가 없으면(박스집) 은행 대출이 안 나온다.
+  const mult = t === 1 ? 0 : t === 2 ? 1.0 : t === 3 ? 2.5 : 5.0;
   return Math.max(0, (state.credit - 400) * 50000 * mult);
 }
 
@@ -1303,9 +1354,10 @@ function takeCreditLoan(amount) {
 function filePersonalRehab() {
   if (state.ap < 6 || state.debt <= 0) return;
   state.ap -= 6;
-  state.marketHoldings = { meme_coin: 0, bluechip_etf: 0, reit_unit: 0 };
+  state.marketHoldings = { tbill_bond: 0, meme_coin: 0, bluechip_etf: 0, kr_tech_stock: 0, reit_unit: 0 };
   state.debt = Math.round(state.debt * 0.2);
   state.housingId = "street_box";
+  state.deposit = 0;
   state.credit = 420;
   state.reputation = Math.max(0, state.reputation - 20);
   playSfx("warn");
@@ -1382,12 +1434,40 @@ function closeModal() {
   document.getElementById("modal-backdrop").classList.add("hidden");
 }
 
+function eventEligible(e) {
+  if (state.day < e.minDay || state.seenEvents.includes(e.id)) return false;
+  if (e.reqFlags && !e.reqFlags.every((f) => state.storyFlags.includes(f))) return false;
+  if (e.when && !e.when(state)) return false;
+  return true;
+}
+
+// 하루에 사건은 0~1개. 시드마다 순서가 달라지고, 지난 선택의 결과(나비효과)는 먼저 나올 확률이 높다.
+// 결과가 늘 오는 건 아니다: chance 가 있는 후속 사건은 한 번 굴려서 실패하면 조용히 지나간다.
+function pickEvent() {
+  const rnd = mulberry((state.seed || 1) * 7919 + state.day * 104729);
+  const pool = EVENTS.filter(eventEligible);
+  if (!pool.length) return null;
+  const urgent = pool.filter((e) => e.when && /burnout|sleep|hospital/.test(e.id));
+  if (urgent.length) return urgent[0];
+  if (rnd() > 0.7) return null;
+  const weights = pool.map((e) => (e.reqFlags ? 3 : 1) * (state.day - e.minDay > 10 ? 0.5 : 1));
+  let r = rnd() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < pool.length; i++) {
+    r -= weights[i];
+    if (r <= 0) {
+      const e = pool[i];
+      if (e.chance && rnd() > e.chance) {
+        state.seenEvents.push(e.id);
+        return null;
+      }
+      return e;
+    }
+  }
+  return null;
+}
+
 function triggerPendingEvent() {
-  const candidate = EVENTS.find((e) => {
-    if (state.day < e.minDay || state.seenEvents.includes(e.id)) return false;
-    if (e.reqFlags && !e.reqFlags.every((f) => state.storyFlags.includes(f))) return false;
-    return true;
-  });
+  const candidate = pickEvent();
   if (!candidate) return;
   state.seenEvents.push(candidate.id);
   playSfx("event");
@@ -1403,7 +1483,10 @@ function triggerPendingEvent() {
         if (c.debt) state.debt = Math.max(0, state.debt + c.debt);
         if (c.hyg) state.hygiene = Math.max(0, Math.min(100, state.hygiene + c.hyg));
         if (c.men) state.mental = Math.max(0, Math.min(100, state.mental + c.men));
-        if (c.rep) state.reputation = Math.max(0, state.reputation + c.rep);
+        if (c.rep) addRep(c.rep);
+        if (c.stam) state.stamina = Math.max(0, Math.min(state.maxStamina || 100, state.stamina + c.stam));
+        if (c.econ) state.knowledge.economy += c.econ;
+        if (c.it) state.knowledge.it += c.it;
         if (c.judg) state.judgment = Math.max(0, state.judgment + c.judg);
         if (c.cred) state.credit = Math.max(0, Math.min(1000, state.credit + c.cred));
         if (c.media) state.knowledge.media += c.media;
@@ -1435,7 +1518,7 @@ function triggerPendingEvent() {
 
 function endDay() {
   if (state.demoMode && state.day >= 14) {
-    const netWorth = state.cash - state.debt;
+    const netWorth = calcNetWorth();
     const speedClear = state.challengeId === "speedrun_14" && netWorth >= 10000000;
     if (speedClear) playSfx("fanfare");
     openModal(
@@ -1497,11 +1580,25 @@ function endDay() {
     state.debt = Math.round(state.debt * (1 + dailyRate));
   }
 
-  // 30-day Progressive Tax & Tax Advisor Jung 50% shield
-  if (state.day % 30 === 0 && state.cash > 1000000) {
-    const taxRate = state.cash > 50000000 ? 0.15 : 0.06;
+  // 하루 생활비
+  const living = LIVING_COST[state.housingId] || 0;
+  if (living > 0) {
+    if (state.cash >= living) {
+      state.cash -= living;
+    } else {
+      state.cash = 0;
+      state.mental = Math.max(0, state.mental - 10);
+      state.stamina = Math.max(0, state.stamina - 10);
+      addLog(lang === "ko" ? "생활비가 모자라 끼니를 걸렀다 (체력·정신 -10)" : "Skipped meals (-10 Stam/Men)", "bad");
+    }
+  }
+
+  // 30일 누진세: 현금만이 아니라 시장자산까지 본다(주식으로 옮겨 피하기 방지)
+  const taxBase = state.cash + getMarketPortfolioValue();
+  if (state.day % 30 === 0 && taxBase > 1000000) {
+    const taxRate = taxBase > 50000000 ? 0.15 : 0.06;
     const shield = ((state.trust || {}).npc_tax_jung || 0) >= 30 ? 0.5 : 1.0;
-    const taxDue = Math.round(state.cash * taxRate * 0.25 * shield);
+    const taxDue = Math.min(state.cash, Math.round(taxBase * taxRate * 0.25 * shield));
     state.cash = Math.max(0, state.cash - taxDue);
     addLog(`${lang === "ko" ? "월간 누진세 정산" : "Monthly Tax"} -${fmtKRW(taxDue)}`, "warn");
   }
@@ -1540,19 +1637,35 @@ function endDay() {
       state.cash -= dueRent;
       addLog(`${lang === "ko" ? "주간 월세 납부" : "Weekly Rent"} -${fmtKRW(dueRent)}`, "warn");
     } else {
-      state.housingId = "street_box";
+      // 퇴거: 보증금에서 밀린 월세와 위약금(30%)을 떼고, 한 단계 아래 집으로 간다.
+      const idx = HOUSINGS.findIndex((x) => x.id === state.housingId);
+      const left = Math.max(0, Math.round((state.deposit || 0) * 0.7) - dueRent);
+      let down = HOUSINGS[Math.max(0, idx - 1)];
+      if (left < down.deposit) down = HOUSINGS[0];
+      state.cash += left - down.deposit;
+      state.deposit = down.deposit;
+      state.housingId = down.id;
       state.credit = Math.max(0, state.credit - 50);
       h = getHousing();
       playSfx("warn");
-      addLog(lang === "ko" ? "월세 미납으로 거리 퇴거 (신용 -50)" : "Evicted due to unpaid rent (Credit -50)", "bad");
+      addLog(lang === "ko" ? `월세 미납으로 퇴거 → ${down.ko} (보증금 30% 손해, 신용 -50)` : `Evicted → ${down.en} (Credit -50)`, "bad");
+      addChronicle(`월세 미납 퇴거 → ${down.ko}`);
     }
   }
 
   state.stamina = Math.max(0, Math.min(state.maxStamina || 100, state.stamina + h.stamRec));
   state.hygiene = Math.max(0, Math.min(100, state.hygiene + h.hygDelta));
   state.mental = Math.max(0, Math.min(100, state.mental + h.menDelta));
+  const burnout = state.mental <= 0;
   state.day += 1;
-  state.ap = 12;
+  if (burnout) {
+    state.burnoutDay = state.day;
+    state.mental = 15;
+    playSfx("warn");
+    addLog(lang === "ko" ? "번아웃! 몸이 안 움직인다. 오늘은 AP 6만 쓸 수 있다." : "Burnout! Only 6 AP today.", "bad");
+    addChronicle("번아웃으로 하루를 반쯤 날림");
+  }
+  state.ap = apMax();
   state.dailyLuckUses = {};
 
   playSfx("click");
@@ -1589,12 +1702,33 @@ function drawWorldCanvas() {
   const svgEl = document.getElementById("hero-tier-svg");
   const badgeEl = document.getElementById("hero-badges");
 
-  if (nwEl) nwEl.textContent = fmtKRW(calcNetWorth());
+  if (nwEl) {
+    const target = calcNetWorth();
+    const from = drawWorldCanvas.shown ?? target;
+    drawWorldCanvas.shown = target;
+    if (from !== target) {
+      nwEl.classList.remove("bump");
+      void nwEl.offsetWidth;
+      nwEl.classList.add("bump");
+      const t0 = performance.now();
+      const step = (t) => {
+        const k = Math.min(1, (t - t0) / 450);
+        nwEl.textContent = fmtKRW(from + (target - from) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1 && drawWorldCanvas.shown === target) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    } else nwEl.textContent = fmtKRW(target);
+  }
+  const depEl = document.getElementById("hud-deposit");
+  if (depEl) depEl.textContent = fmtKRW(state.deposit || 0);
+  const livEl = document.getElementById("hud-living");
+  if (livEl) livEl.textContent = `${fmtKRW(LIVING_COST[state.housingId] || 0)}/${lang === "ko" ? "일" : "day"}`;
+  const sceneEl = document.getElementById("scene");
+  if (sceneEl && window.renderScene) sceneEl.innerHTML = window.renderScene(state, state.housingId, getHousing().tier);
   if (mktEl) mktEl.textContent = fmtKRW(getMarketPortfolioValue());
   if (debtTopEl) debtTopEl.textContent = fmtKRW(state.debt);
   if (seedEl) seedEl.textContent = `#${state.seed || 0}`;
   if (knowEl) knowEl.textContent = `지식 IT${state.knowledge.it}·M${state.knowledge.media}·E${state.knowledge.economy}`;
-  if (svgEl) svgEl.innerHTML = HOUSING_SVGS[state.housingId] || HOUSING_SVGS.street_box;
   if (badgeEl) {
     const unlocked = ACHIEVEMENTS.filter((a) => a.check(state));
     badgeEl.innerHTML = unlocked.slice(0, 6).map((a) => `<span class="ach-badge">★ ${lang === "ko" ? a.ko : a.en}</span>`).join("");
@@ -1636,7 +1770,7 @@ function renderPhoneBody() {
     ));
     for (const j of JOBS) {
       const locked = isJobLocked(j);
-      const reqs = `위생≥${j.minHyg}${j.minRep ? `, 평판≥${j.minRep}` : ""}${j.reqIt ? `, IT≥${j.reqIt}` : ""}${j.reqEcon ? `, 경제≥${j.reqEcon}` : ""}`;
+      const reqs = `체력≥${-j.stam}, 위생≥${j.minHyg}${j.minRep ? `, 평판≥${j.minRep}` : ""}${j.reqIt ? `, IT≥${j.reqIt}` : ""}${j.reqEcon ? `, 경제≥${j.reqEcon}` : ""}`;
       body.appendChild(makeCard(
         lang === "ko" ? j.ko : j.en,
         `${j.ap} AP • ${fmtKRW(j.payMin)}~${fmtKRW(j.payMax)} (${reqs})`,
@@ -1781,10 +1915,10 @@ function renderPhoneBody() {
     for (const h of HOUSINGS) {
       if (h.id === "street_box") continue;
       const current = state.housingId === h.id;
-      const locked = current || state.cash < h.deposit;
+      const locked = current || state.cash + (state.deposit || 0) < h.deposit;
       body.appendChild(makeCard(
         lang === "ko" ? h.ko : h.en,
-        `보증금 ${fmtKRW(h.deposit)} • 주세 ${fmtKRW(h.weeklyRent)}`,
+        `보증금 ${fmtKRW(h.deposit)}(지금 보증금은 돌려받음) • 주세 ${fmtKRW(h.weeklyRent)} • 생활비 ${fmtKRW(LIVING_COST[h.id] || 0)}/일`,
         current ? (lang === "ko" ? "거주중" : "Current") : (lang === "ko" ? "이사" : "Move"),
         locked,
         () => upgradeHousing(h.id)
@@ -1827,14 +1961,17 @@ function makeCard(title, sub, btnText, disabled, onClick) {
 function render() {
   const h = getHousing();
   document.getElementById("hud-day").textContent = state.demoMode ? `Day ${state.day} / 14` : `Day ${state.day}`;
-  document.getElementById("hud-ap").textContent = `AP ${state.ap}/12`;
+  document.getElementById("hud-ap").textContent = `AP ${state.ap}/${apMax()}`;
   document.getElementById("hud-cash").textContent = fmtKRW(state.cash);
-  document.getElementById("hud-passive").textContent = `+${fmtKRW(calcDailyPassiveNet())}/day`;
+  const pv = calcDailyPassiveNet();
+  document.getElementById("hud-passive").textContent = `${pv < 0 ? "-" : "+"}${fmtKRW(Math.abs(pv))}/${lang === "ko" ? "일" : "day"}`;
+  document.getElementById("hud-passive").style.color = pv < 0 ? "var(--danger)" : "";
   document.getElementById("hud-macro").textContent = `${lang === "ko" ? "경기" : "Macro"}: ${lang === "ko" ? getMacro().ko : getMacro().en}`;
   document.getElementById("ui-housing-name").textContent = lang === "ko" ? h.ko : h.en;
-  document.getElementById("btn-mode").textContent = state.demoMode ? "Mode: Demo (14d)" : "Mode: Full";
-  document.getElementById("btn-bgm").textContent = bgmEnabled ? "BGM: ON" : "BGM: OFF";
-  document.getElementById("btn-sfx").textContent = sfxEnabled ? "SFX: ON" : "SFX: OFF";
+  const ko = lang === "ko";
+  document.getElementById("btn-mode").textContent = state.demoMode ? (ko ? "14일 모드" : "14-day mode") : (ko ? "끝없이 모드" : "Endless mode");
+  document.getElementById("btn-bgm").textContent = bgmEnabled ? (ko ? "음악 켬" : "Music on") : (ko ? "음악 끔" : "Music off");
+  document.getElementById("btn-sfx").textContent = sfxEnabled ? (ko ? "효과음 켬" : "SFX on") : (ko ? "효과음 끔" : "SFX off");
 
   document.getElementById("bar-stamina").style.width = `${state.stamina}%`;
   document.getElementById("val-stamina").textContent = state.stamina;
@@ -1851,7 +1988,7 @@ function render() {
   document.getElementById("val-eri").textContent = eri > 1.2 ? (lang === "ko" ? `위험 ERI ${eri.toFixed(1)}` : `Risk ERI ${eri.toFixed(1)}`) : (lang === "ko" ? "리스크 안전" : "Risk Safe");
   document.getElementById("phone-debt").textContent = `${lang === "ko" ? "부채" : "Debt"} ${fmtKRW(state.debt)}`;
 
-  const slotIdx = Math.min(3, Math.floor((12 - state.ap) / 3));
+  const slotIdx = Math.min(3, Math.floor((apMax() - state.ap) / 3) + (apMax() === 6 ? 2 : 0));
   const slotsKo = ["09:00 • 오전", "13:00 • 오후", "18:00 • 야간", "23:00 • 심야"];
   const slotsEn = ["09:00 • Morning", "13:00 • Afternoon", "18:00 • Evening", "23:00 • Late"];
   document.getElementById("phone-time").textContent = lang === "ko" ? slotsKo[slotIdx] : slotsEn[slotIdx];
@@ -1861,17 +1998,24 @@ function render() {
 
   const teaserEl = document.getElementById("next-teaser");
   if (teaserEl) {
-    let msgKo = "다음 단계 예고: 시드머니 ₩150,000을 모아 '고시원' 입주 및 첫 인연 분기를 확인하세요.";
-    let msgEn = "Next Teaser: Save ₩150,000 to unlock Goshiwon & your first branching contact.";
-    if (state.housingId === "goshiwon") {
-      msgKo = "다음 단계 예고: IT(30) 또는 미디어(20) 지식을 올려 '수면 중 자동 수익' 레버리지를 여세요!";
-      msgEn = "Next Teaser: Reach IT 30 or Media 20 to unlock sleeping passive income!";
-    } else if (state.ownedAssets.length > 0 && state.reputation < 70) {
-      msgKo = "다음 단계 예고: 평판 70 달성 시 4단계 행운 'VIP 인바운드 딜'이 먼저 찾아옵니다.";
-      msgEn = "Next Teaser: Reach Reputation 70 to trigger Tier-4 'VIP Inbound Deals'.";
-    } else if (state.reputation >= 70) {
-      msgKo = "다음 단계 예고: 원룸 → 오피스텔 → 펜트하우스 & 판단력 기반 고레버리지 확장!";
-      msgEn = "Next Teaser: Expand to Officetel/Penthouse & high-leverage equity!";
+    const nextH = HOUSINGS[HOUSINGS.findIndex((x) => x.id === state.housingId) + 1];
+    let msgKo, msgEn;
+    if (state.burnoutDay === state.day) {
+      msgKo = "번아웃 중: 오늘은 무리하지 말고 급식소·도서관으로 정신력을 채우세요.";
+      msgEn = "Burnout: rest today, refill Mental.";
+    } else if (state.mental < 20) {
+      msgKo = "정신력이 바닥이에요. 0이 되면 다음 날 번아웃(AP 절반)이 옵니다.";
+      msgEn = "Mental is low. At 0 you burn out tomorrow (half AP).";
+    } else if (!state.ownedAssets.length && state.housingId !== "street_box") {
+      msgKo = "다음 목표: 미디어 20(거지→부자 채널) 또는 IT 30(1인 SaaS)으로 '자는 동안 버는 돈'을 여세요.";
+      msgEn = "Next: Media 20 or IT 30 to unlock passive income.";
+    } else if (nextH) {
+      const need = Math.max(0, nextH.deposit - state.cash - (state.deposit || 0));
+      msgKo = need > 0 ? `다음 목표: '${nextH.ko}' 보증금까지 ${fmtKRW(need)} 남음.` : `'${nextH.ko}'(으)로 이사할 수 있어요! 생활 탭에서 이사하세요.`;
+      msgEn = need > 0 ? `Next: ${fmtKRW(need)} more for ${nextH.en}.` : `You can move to ${nextH.en}!`;
+    } else {
+      msgKo = "펜트하우스 도착. 이제 남은 건 어떤 부자로 끝낼지입니다(결산·업적).";
+      msgEn = "Penthouse reached. Choose what kind of rich you become.";
     }
     teaserEl.textContent = lang === "ko" ? msgKo : msgEn;
   }
@@ -1891,6 +2035,10 @@ document.querySelectorAll(".tab").forEach((btn) => {
 });
 
 document.getElementById("btn-end-day").addEventListener("click", endDay);
+document.getElementById("btn-menu").addEventListener("click", (e) => {
+  const open = document.getElementById("controls-area").classList.toggle("open");
+  e.currentTarget.setAttribute("aria-expanded", String(open));
+});
 document.getElementById("btn-toggle-phone").addEventListener("click", () => {
   document.getElementById("phone-bezel").classList.toggle("collapsed");
 });
