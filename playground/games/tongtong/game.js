@@ -123,7 +123,7 @@ let state='title',P={i:0,y:0,vy:0,g:true},held=false,buf=0,acc=0,camY=0,squash=0
 try{best=+localStorage.getItem('tt_best_'+KST)||0}catch(e){}subBest=best;shownBest=best;
 function px(){return P.i*DX}
 function draw(){
- cx.save();if(shake>0){const a=shake*shake*T*0.22;cx.translate((Math.random()-0.5)*a,(Math.random()-0.5)*a)}
+ cx.save();if(shake>0){const a=shake*shake*T*0.4;cx.translate((Math.random()-0.5)*a,(Math.random()-0.5)*a)}
  const x=px(),sec=Math.max(0,Math.floor(x/SEC)),now=performance.now()/1000;let hue=HUES[sec%HUES.length],hue2=(hue+60)%360;
  if(TH==='sunset'){hue=[345,10,330][sec%3];hue2=38}else if(TH==='jungle'){hue=[135,155,120][sec%3];hue2=[80,170,55][sec%3]}else if(TH==='snow'){hue=[220,232,208][sec%3];hue2=195}
  const camX=x-(W*(PORT?0.2:0.28))/T,gy=H*(PORT?0.56:0.74),sy=y=>gy-(y-camY)*T,sx=xx=>(xx-camX)*T;
@@ -180,7 +180,7 @@ function draw(){
  // 꼬리 + 통통이
  if(state!=='dead'&&state!=='over'){for(let k=0;k<trail.length;k++){const p=trail[k],a=(k+1)/trail.length;if(DES==='whale'){const X0=sx(p[0]),Y0=sy(p[1]+R);cx.fillStyle=`hsla(${(200+k*14+performance.now()/20)%360},95%,72%,${a*0.6})`;cx.beginPath();cx.arc(X0,Y0,R*T*(0.25+a*0.45),0,7);cx.fill();if(k%2===0){cx.fillStyle=`rgba(255,255,255,${a*0.9})`;cx.fillRect(X0-2+Math.sin(k+performance.now()/200)*R*T*0.5,Y0-R*T*0.6,3,3)}continue}if(TRL){trailFx(cx,sx(p[0]),sy(p[1]+R),a,k,R*T,TRL);continue}cx.fillStyle=`hsla(${hue2},100%,70%,${a*0.35})`;cx.beginPath();cx.arc(sx(p[0]),sy(p[1]+R),R*T*(0.3+a*0.5),0,7);cx.fill()}
   const X=sx(x),Y=sy(P.y+R),sq=squash>0?squash:0,st=P.g?0:Math.min(0.18,Math.abs(P.vy)/120);
-  cx.save();cx.translate(X,Y+R*T*sq*0.25);cx.scale(1+sq*0.25-st*0.5,1-sq*0.25+st);
+  const bb2=state==='run'?1+pulse*0.05:1;cx.save();cx.translate(X,Y+R*T*sq*0.25);cx.scale((1+sq*0.25-st*0.5)*bb2,(1-sq*0.25+st)*bb2);
   cx.fillStyle=SKC[1]+'40';cx.beginPath();cx.arc(0,0,R*T*1.35,0,7);cx.fill();
   if(DES==='whale'){const r=R*T,w=Math.sin(performance.now()/160)*0.12;cx.fillStyle='#4b3df0';cx.strokeStyle='#e9fdff';cx.lineWidth=2;cx.beginPath();cx.moveTo(-0.85*r,0.1*r);cx.quadraticCurveTo(-1.35*r,-0.2*r,-1.6*r,(-0.75+w)*r);cx.quadraticCurveTo(-1.35*r,-0.15*r,-1.75*r,(0.15-w)*r);cx.quadraticCurveTo(-1.3*r,0.25*r,-0.85*r,0.4*r);cx.closePath();cx.fill();cx.stroke();
    if(!P.g){const t=performance.now()/1000;for(let k=0;k<5;k++){const a=-Math.PI/2+(k-2)*0.38,d=(1.5+((t*2+k*0.37)%1)*0.9)*r;cx.save();cx.translate(Math.cos(a)*d*0.8+0.2*r,-0.5*r+Math.sin(a)*d);cx.rotate(t*3+k);cx.fillStyle=k%2?'#ffd23f':'#aef7ff';cx.beginPath();for(let q=0;q<10;q++){const rr=(q%2?0.09:0.22)*r,aa=q*Math.PI/5;cx.lineTo(Math.cos(aa)*rr,Math.sin(aa)*rr)}cx.fill();cx.restore()}}}
@@ -203,7 +203,7 @@ function draw(){
   cx.fillStyle='#fff';for(const ex of [0.16,0.56]){cx.beginPath();cx.arc(R*T*ex,-R*T*0.2,R*T*0.05,0,7);cx.fill()}}
   cx.fillStyle='#ff9ec4aa';cx.beginPath();cx.ellipse(R*T*0.7,R*T*0.2,R*T*0.12,R*T*0.07,0,0,7);cx.fill();
   cx.restore()}
- for(const p of parts){cx.fillStyle=p.c;cx.globalAlpha=Math.max(0,Math.min(1,p.l));const X=sx(p.x),Y=sy(p.y);if(p.sh==='txt'){cx.font=`900 ${Math.round(T*0.42)}px sans-serif`;cx.textAlign='center';cx.fillText('딱!',X,Y)}else if(p.sh==='dot'){cx.beginPath();cx.arc(X,Y,p.s*T/150,0,7);cx.fill()}else if(p.sh==='boom'){const k=(1-p.l)*T*3.2*p.s;cx.strokeStyle=p.c;cx.lineWidth=Math.max(1,T*0.12*p.l);cx.beginPath();cx.arc(X,Y,k,0,7);cx.stroke()}else if(!p.sh)cx.fillRect(X-p.s/2,Y-p.s/2,p.s,p.s);else fxDraw(p,X,Y)}cx.globalAlpha=1;
+ for(const p of parts){cx.fillStyle=p.c;cx.globalAlpha=Math.max(0,Math.min(1,p.l));const X=sx(p.x),Y=sy(p.y);if(p.sh==='txt'){cx.font=`900 ${Math.round(Math.max(16,T*0.7))}px sans-serif`;cx.textAlign='center';cx.lineWidth=4;cx.strokeStyle='rgba(0,0,0,0.7)';cx.strokeText('딱!',X,Y);cx.fillStyle='#fff';cx.fillText('딱!',X,Y)}else if(p.sh==='dot'){cx.beginPath();cx.arc(X,Y,p.s*T/150,0,7);cx.fill()}else if(p.sh==='boom'){const k=(1-p.l)*T*3.2*p.s;cx.strokeStyle=p.c;cx.lineWidth=Math.max(1,T*0.12*p.l);cx.beginPath();cx.arc(X,Y,k,0,7);cx.stroke()}else if(!p.sh)cx.fillRect(X-p.s/2,Y-p.s/2,p.s,p.s);else fxDraw(p,X,Y)}cx.globalAlpha=1;
  if(flash>0){cx.fillStyle=`rgba(255,61,127,${flash*0.18})`;cx.fillRect(0,0,W,H)}
  cx.restore();
  // HUD
@@ -214,7 +214,7 @@ function draw(){
   if(H>W*1.1&&state==='ready'){cx.font=`700 ${Math.round(fs*0.6)}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('📱 가로로 돌리면 더 넓게 보여요',W/2,H*0.3)}
   if(state==='ready'){cx.font=`900 ${fs*1.6}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('준비!',W/2,H*0.45)}
   if(x>2&&x<SEC*0.12&&attempts<=2&&state==='run'){cx.font=`700 ${Math.round(fs*0.7)}px sans-serif`;cx.fillStyle='#fff';cx.fillText(COARSE?'화면을 누르면 점프!':'스페이스바·클릭으로 점프!',W/2,H*0.42)}
-  if(secT>0&&state==='run'){const k=1.6-secT,sc3=k<0.15?0.6+k/0.15*0.5:k<0.3?1.1-(k-0.15)/0.15*0.1:1;cx.save();cx.globalAlpha=Math.min(1,secT*2);cx.translate(W/2,H*0.36);cx.scale(sc3,sc3);cx.font=`900 ${Math.round(Math.min(fs*1.3,W/11))}px sans-serif`;cx.fillStyle=`hsl(${hue2},100%,72%)`;cx.shadowColor=`hsl(${hue2},100%,60%)`;cx.shadowBlur=20;cx.fillText('구간 '+(sec+1)+' · 빨라진다!',0,0);cx.restore();if(k<0.2){cx.fillStyle=`hsla(${hue2},100%,70%,${(0.2-k)*0.9})`;cx.fillRect(0,0,W,H)}}
+  if(secT>0&&state==='run'){const k=1.6-secT,sc3=k<0.15?0.6+k/0.15*0.5:k<0.3?1.1-(k-0.15)/0.15*0.1:1;cx.save();cx.globalAlpha=Math.min(1,secT*2);cx.translate(W/2,H*0.36);cx.scale(sc3,sc3);cx.font=`900 ${Math.round(Math.min(fs*1.3,W/11))}px sans-serif`;cx.fillStyle=`hsl(${hue2},100%,72%)`;cx.shadowColor=`hsl(${hue2},100%,60%)`;cx.shadowBlur=20;cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,0.75)';cx.strokeText('구간 '+(sec+1)+' · 빨라진다!',0,0);cx.fillText('구간 '+(sec+1)+' · 빨라진다!',0,0);cx.restore();if(k<0.2){cx.fillStyle=`hsla(${hue2},100%,70%,${(0.2-k)*0.9})`;cx.fillRect(0,0,W,H)}}
   if(msT>0&&state==='run'&&secT<=0){cx.save();cx.globalAlpha=Math.min(1,msT*2);cx.font=`900 ${Math.round(fs*0.8*(1+0.25*Math.max(0,msT-0.8)*5))}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText(msTxt,W/2,fs*3.2+hy);cx.restore()}}
  else if(state==='title'){const fs=Math.round(Math.max(18,Math.min(44,H*0.1)));cx.textAlign='center';cx.font=`900 ${fs}px sans-serif`;cx.fillStyle='#fff';cx.shadowColor='#22d3ee';cx.shadowBlur=18;cx.fillText('통통 네온런',W/2,H*0.26);cx.shadowBlur=0;
   cx.font=`600 ${Math.round(fs*0.4)}px sans-serif`;cx.fillStyle='#cfefff';cx.fillText(best?`오늘 최고 ${best}m · 오늘의 코스 ${KST.slice(5)}`:`오늘의 코스 ${KST.slice(5)} · 박자에 맞춰 점프!`,W/2,H*0.26+fs*0.8);if(H>W*1.1){cx.font=`700 ${Math.max(14,Math.round(fs*0.42))}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('📱 가로로 돌리면 더 넓게 보여요',W/2,H*0.26+fs*1.6,W-24)}}
@@ -281,7 +281,7 @@ function frame(now){raf=requestAnimationFrame(frame);const rdt=Math.min(0.05,(no
  else if(state==='dead'){deadT-=rdt;if(deadT<=0)over()}
  else if(state==='ready'){readyT-=rdt;if(readyT<=0)state='run'}
  else if(state==='count'){readyT-=rdt;if(readyT<=0)state='run'}
- shake=Math.max(0,shake-rdt*3.2);secT=Math.max(0,secT-rdt);msT=Math.max(0,msT-rdt);if(hit>0){hit-=rdt;draw();return}
+ shake=Math.max(0,shake-rdt*2.2);secT=Math.max(0,secT-rdt);msT=Math.max(0,msT-rdt);if(hit>0){hit-=rdt;draw();return}
  squash=Math.max(0,squash-rdt*6);flash=Math.max(0,flash-rdt*3);
  for(const p of parts){p.vy-=20*(p.g===undefined?1:p.g)*rdt;p.x+=p.vx*rdt;p.y+=p.vy*rdt;p.l-=rdt*1.4}parts=parts.filter(p=>p.l>0);
  const ty=Math.max(0,P.y-2.2);camY+=(ty-camY)*Math.min(1,rdt*5);
@@ -308,7 +308,7 @@ $('tt-mu').onclick=e=>{e.stopPropagation();muted=!muted;try{localStorage.setItem
 const press=()=>{if(state==='run'||state==='ready'){held=true;buf=0.12}};
 cab.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;if(!cab.classList.contains('on'))return;e.preventDefault();press()});
 addEventListener('pointerup',()=>held=false);addEventListener('pointercancel',()=>held=false);
-addEventListener('keydown',e=>{if(!cab.classList.contains('on'))return;if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)press();held=true}else if(e.code==='Enter'&&state==='over'){e.preventDefault();go()}else if(e.code==='KeyP')pause(false);else if(e.code==='Escape')exit()});
+addEventListener('keydown',e=>{if(!cab.classList.contains('on'))return;if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(!e.repeat)press();held=true}else if(e.code==='Enter'&&state==='over'){e.preventDefault();go()}else if(e.code==='KeyP')pause(false);else if(e.code==='Escape'){if(state==='over')exit();else pause(false)}});
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')held=false});
 cab.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause(true);submit()}});
