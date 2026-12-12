@@ -660,7 +660,12 @@
     }
     // 엽서마다 다른 소품
     const props = [
-      [() => butterfly(c, w * 0.7, h * 0.4, h * 0.012, t), () => A.honey(c, w * 0.72, h * 0.8, h * 0.012), () => { rr(c, w * 0.62, h * 0.52, w * 0.2, h * 0.18, 8); c.fillStyle = '#ffd1e3'; c.fill(); c.strokeStyle = '#c45a92'; c.lineWidth = 2; c.stroke(); }],
+      [() => butterfly(c, w * 0.7, h * 0.4, h * 0.012, t), () => A.honey(c, w * 0.72, h * 0.8, h * 0.012), () => { // 편지 봉투: 덮개 선 + 하트 봉인 + 우표
+        const ex = w * 0.62, ey = h * 0.52, ew = w * 0.2, eh = h * 0.18; rr(c, ex, ey, ew, eh, 8); c.fillStyle = '#ffd1e3'; c.fill(); c.strokeStyle = '#c45a92'; c.lineWidth = 2; c.stroke();
+        c.lineJoin = 'round'; c.beginPath(); c.moveTo(ex + 4, ey + 4); c.lineTo(ex + ew / 2, ey + eh * 0.58); c.lineTo(ex + ew - 4, ey + 4); c.stroke();
+        c.lineWidth = 1.5; c.beginPath(); c.moveTo(ex + 4, ey + eh - 4); c.lineTo(ex + ew * 0.36, ey + eh * 0.5); c.moveTo(ex + ew - 4, ey + eh - 4); c.lineTo(ex + ew * 0.64, ey + eh * 0.5); c.stroke();
+        heart(c, ex + ew / 2, ey + eh * 0.55, eh * 0.13, '#ff5f86');
+        rr(c, ex + ew - eh * 0.36, ey + eh * 0.1, eh * 0.26, eh * 0.3, 2); c.fillStyle = '#fff3a0'; c.fill(); c.strokeStyle = '#e0a030'; c.lineWidth = 1; c.stroke(); }],
       [() => A.mushroom(c, w * 0.72, h * 0.78, h * 0.02, '#ff6b7d'), () => squirrel(c, w * 0.72, h * 0.82, h * 0.011), () => { for (let i = 0; i < 5; i++) glow(c, w * (0.6 + i * 0.06), h * (0.5 + Math.sin(i) * 0.08), h * 0.06, '#e8ffb0', 0.9); }],
       [() => { for (let i = 0; i < 4; i++) { c.strokeStyle = 'rgba(255,255,220,0.8)'; c.lineWidth = 2; c.beginPath(); c.moveTo(w * (0.2 + i * 0.2), h * 0.1); c.lineTo(w * (0.15 + i * 0.2), h * 0.25); c.stroke(); } }, () => A.starfruit(c, w * 0.72, h * 0.62, h * 0.016), () => { c.beginPath(); c.ellipse(w * 0.7, h * 0.78, w * 0.08, h * 0.02, 0, 0, TAU); c.fillStyle = '#ffd36b'; c.fill(); glow(c, w * 0.7, h * 0.75, h * 0.12, '#ffe08a', 0.7); }],
     ];
