@@ -897,8 +897,9 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const gm=document.fullscreenElement||document.documentElement.style.overflow==='hidden'||document.body.style.overflow==='hidden';
   // window.__toastHold=true 인 동안(판 진행 중)은 큐에만 쌓고, false 가 된 뒤 1.5초부터 하나씩(별똥별 비평 r1). __toastBottom=px 로 아래 여백(통통 r2)
   // 게임 중 알림은 1.5초 뒤에(죽음·결과 연출이 먼저 보이게), 화면 아래쪽(결과 제목·버튼 아래)에 하나씩. 통통 비평 r1 지적 6
-  if(gm&&!B._tgo){(B._tq=B._tq||[]).push(t);if(!B._tqT){let t0=Date.now();B._tqT=setInterval(()=>{if(window.__toastHold){t0=Date.now();return}if(Date.now()-t0<1500||document.querySelector('.btoast'))return;const n=B._tq.shift();if(n){B._tgo=1;B.toast(n);B._tgo=0}if(!B._tq.length){clearInterval(B._tqT);B._tqT=0}},150)}return}
-  const d=document.createElement('div');d.className='btoast';d.textContent=t;const n=Math.min(2,document.querySelectorAll('.btoast').length);if(gm&&window.__toastTop){d.style.bottom='auto';d.style.top='64px';d.style.pointerEvents='none'}else if(gm){d.style.bottom=window.__toastBottom?'calc('+(+window.__toastBottom)+'px + env(safe-area-inset-bottom))':'max(14px, env(safe-area-inset-bottom))';d.style.pointerEvents='none';d.style.fontSize='15px'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
+  if(gm&&!B._tgo){(B._tq=B._tq||[]).push(t);B._tqRun();return}
+  const d=document.createElement('div');d.className='btoast';d.textContent=t;const n=Math.min(2,document.querySelectorAll('.btoast').length);if(gm&&window.__toastTop){d.style.bottom='auto';d.style.top='64px';d.style.pointerEvents='none'}else if(gm){d.style.bottom=window.__toastBottom?'calc('+(+window.__toastBottom)+'px + env(safe-area-inset-bottom))':'max(14px, env(safe-area-inset-bottom))';d.style.pointerEvents='none';d.style.fontSize='15px';d.style.maxWidth='min(300px, 90vw)'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
+ _tqRun(){if(B._tqT)return;let t0=Date.now();B._tqT=setInterval(()=>{if(window.__toastHold){t0=Date.now();return}if(Date.now()-t0<1500||document.querySelector('.btoast'))return;const n=(B._tq||[]).shift();if(n){B._tgo=1;B.toast(n);B._tgo=0}if(!(B._tq||[]).length){clearInterval(B._tqT);B._tqT=0}},150)},
  page(pg){const done=s.last===day(),st=done?s.streak:(s.last===yday()?s.streak:0),pos=done?((st-1)%7)+1:(st%7);
   let stamps='';for(let i=1;i<=7;i++)stamps+=`<li class="${i<=pos?'on':''}${i===7?' big':''}"><small>${i}일</small>${i<=pos?'✔':(i===7?'🪙2':'🪙')}</li>`;
   pg.querySelector('.stamps').innerHTML=stamps;
@@ -942,6 +943,8 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
    try{const r=await fetch('/api/qprop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,a,b:b2})});j=await r.json();j._ok=r.ok}catch(e){}
    if(j._ok){m.textContent='✅ 제안했어요! 채택되면 칭호 「출제자」와 🪙 '+QPROP+'개를 돌려받아요.';qp.querySelector('[name=qa]').value='';qp.querySelector('[name=qb]').value=''}else{ld();add(QPROP);sv();B.render();m.textContent=(j.msg||'지금은 보낼 수 없어요.')+' (코인은 돌려 드렸어요)'}}}}};
 document.addEventListener('DOMContentLoaded',B.render);if(document.readyState!=='loading')B.render();
+// 판이 시작되는 순간(__toastHold false→true) 떠 있는 게임 화면 알림은 바로 지우고 큐 앞에 다시 넣는다(판 중 알림 금지, 통통 비평 r3 지적 5)
+{let th=!!window.__toastHold;try{Object.defineProperty(window,'__toastHold',{configurable:true,get:()=>th,set:v=>{v=!!v;if(v&&!th){const ds=[...document.querySelectorAll('.btoast')].filter(d=>d.style.pointerEvents==='none');if(ds.length){B._tq=B._tq||[];for(const d of ds.reverse()){if(!B._tq.includes(d.textContent))B._tq.unshift(d.textContent);d.remove()}B._tqRun()}}th=v}})}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pre]');if(!b)return;e.preventDefault();const u=location.origin+(b.dataset.u||location.pathname);shareLink(b.dataset.t,u,b.dataset.t+'\n'+b.dataset.d+'\n'+u)});
 return B})();
 """
@@ -953,7 +956,7 @@ nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;a
 .bonus-mini{margin:10px 0;padding:10px 12px;border:2px dashed #ffd23f66;border-radius:12px;background:#ffd23f0d;font-size:14px;line-height:1.6}.bonus-mini:empty{display:none}.bonus-mini small{color:var(--muted)}
 .bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:5px 12px;border-radius:9px;border:0;background:var(--y);color:#1a0f00;cursor:pointer;box-shadow:0 3px 0 #b8860b}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);vertical-align:-2px}
-.btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1a1038;color:#fff;border:2px solid var(--y);border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 0 20px #ffd23f55;max-width:90vw;text-align:center}
+.btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1a1038;color:#fff;border:2px solid var(--y);border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 0 20px #ffd23f55;max-width:90vw;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 #bonuspage .stamps{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 #bonuspage .stamps li{min-width:0;overflow:hidden;aspect-ratio:1;border:2px solid var(--line);border-radius:12px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.2;white-space:nowrap}
 #bonuspage .stamps li small{font-size:11px;color:var(--muted)}#bonuspage .stamps li.on{border-color:var(--y);background:#ffd23f22;color:var(--y);box-shadow:0 0 10px #ffd23f55}#bonuspage .stamps li.big{border-color:#ff3d7f88}
