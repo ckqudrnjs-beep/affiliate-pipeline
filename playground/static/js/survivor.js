@@ -284,7 +284,8 @@ function pickType(r) {
 }
 function spawnAt(type, x, y, extra) {
   const e = ET[type], m = hpMul() * (type === 'boss' ? 1 + G.bossN * .6 : 1);
-  const o = { type, x, y, hp: e.hp * m, max: e.hp * m, r: e.r, spd: e.spd * (1 + Math.min(.3, G.t / 600) + Math.min(.9, Math.max(0, G.t - CLEAR_T) / 300)), vx: 0, vy: 0, hitT: 0, kb: 0, kx: 0, ky: 0, cd: extra && extra.fix ? 2 : 1 + G.rngS() * 2, ph: extra && extra.fix ? 0 : G.rngS() * 6.28, oh: {} };
+  const o = { type, x, y, hp: e.hp * m, max: e.hp * m, r: type === 'boss' ? 46 : e.r, free: !!(extra && extra.fix), // 보스: 그림만 64로 키우고 판정은 옛 46 그대로(밸런스 유지)
+    spd: e.spd * (1 + Math.min(.3, G.t / 600) + Math.min(.9, Math.max(0, G.t - CLEAR_T) / 300)), vx: 0, vy: 0, hitT: 0, kb: 0, kx: 0, ky: 0, cd: extra && extra.fix ? 2 : 1 + G.rngS() * 2, ph: extra && extra.fix ? 0 : G.rngS() * 6.28, oh: {} };
   if (extra) Object.assign(o, extra);
   G.en.push(o); return o;
 }
@@ -351,6 +352,7 @@ function hurtEnemy(e, d, kx, ky, kb) {
   if (e.hp <= 0) kill(e); else sfx('hit', .06);
 }
 function kill(e) {
+  if (e.free) { e.dead = true; burst(e.x, e.y, ET[e.type].col, 0); if (G.kr.length >= 30) G.kr.shift(); G.kr.push({ x: e.x, y: e.y, r: e.r, t: 0 }); return; } // 시작 0.5초 연출용 드론: 점수·보석·아이템 뽑기 없음(오늘 순위 점수 그대로)
   e.dead = true; G.kills++; const T = ET[e.type], mul = G.endless ? 1.5 : 1;
   G.pts += Math.round(T.pts * mul);
   const gv = T.gem; dropGem(e.x, e.y, gv);
@@ -491,7 +493,7 @@ function update(dt) {
     const a = grid.get(gkey(Math.floor(e.x / CELL), Math.floor(e.y / CELL)));
     if (a && a.length > 1) { let c = 0; for (const o of a) { if (o === e || o.dead) continue; const ox = e.x - o.x, oy = e.y - o.y, dd = ox * ox + oy * oy, rr = (e.r + o.r) * .9; if (dd < rr * rr && dd > .01) { const l = Math.sqrt(dd), push = (rr - l) / l * 40; vx += ox * push; vy += oy * push; } if (++c > 8) break; } }
     e.x += vx * dt; e.y += vy * dt;
-    if (d < (e.type === 'boss' ? 46 : e.r) + 11) hurtPlayer(ET[e.type].dmg * dmgIn());
+    if (!e.free && d < e.r + 11) hurtPlayer(ET[e.type].dmg * dmgIn());
   }
   fireWeapons(dt); orbitStep(dt); bulletsStep(dt);
   G.en = G.en.filter(e => !e.dead);
@@ -797,7 +799,7 @@ function draw() {
   for (const e of G.en) { const s = e.hitT > (e.type === 'boss' ? .07 : 0) ? SP.enF[e.type] : SP.en[e.type]; spr(s, e.x, e.y, S, (e.hitT > 0 ? 1.15 : 1) * (e.type === 'boss' ? br : 1), e.type === 'dart' ? Math.atan2(e.dy || 0, e.dx || 1) : (e.type === 'boss' || e.type === 'elite') ? T * .6 : 0); }
   // 오버로드: 바깥 고리 두 겹 + 몸과 반대로 도는 안쪽 고리(미리 그린 그림을 돌리기만)
   if (G.boss && !G.boss.dead) { // 점선 고리 3겹(바깥 둘 + 몸과 반대로 도는 안쪽), 빛은 넓고 흐린 선 한 번 더(shadowBlur 안 씀)
-    const [X, Y] = W2S(G.boss.x, G.boss.y), r = G.boss.r * S * br;
+    const [X, Y] = W2S(G.boss.x, G.boss.y), r = ET.boss.r * S * br;
     for (const [col, rr, w, d1, d2, sp] of [[C.rd, 1.28, 3, 14, 10, -1.4], [C.or, 1.48, 2, 4, 12, 1.2], ['#ff9aa8', .66, 2, 8, 8, -1.8]]) {
       x.strokeStyle = col; x.setLineDash([d1 * S, d2 * S]); x.lineDashOffset = T * sp * 40 * S; x.beginPath(); x.arc(X, Y, r * rr, 0, 6.2832);
       x.globalAlpha = .3; x.lineWidth = w * 3 * S; x.stroke(); x.globalAlpha = 1; x.lineWidth = w * S; x.stroke();
