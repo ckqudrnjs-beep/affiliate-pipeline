@@ -16,7 +16,9 @@ window.ISLE_WORLD = (() => {
     return geo;
   }
   function merge(list) {
-    const m = window.THREE_EXT.BufferGeometryUtils.mergeGeometries(list, false);
+    let m = window.THREE_EXT.BufferGeometryUtils.mergeGeometries(list, false);
+    if (m.attributes.normal) m.deleteAttribute("normal");
+    m = window.THREE_EXT.BufferGeometryUtils.mergeVertices(m, 1e-3);   // 각진 면 → 부드러운 면
     m.computeVertexNormals();
     return m;
   }
@@ -215,7 +217,8 @@ window.ISLE_WORLD = (() => {
           // 하얀 파도 띠: 바닷가로 밀려오는 줄
           float sh = smoothstep(1.4, 0.0, depth);
           float stripe = smoothstep(0.55, 0.95, sin(depth * 7.0 - uTime * 1.7 + n(vW.xz * 0.3) * 4.0) * 0.5 + 0.5);
-          float foam = sh * stripe * 0.8 + smoothstep(0.25, 0.0, depth) * 0.9;
+          float far = 1.0 - smoothstep(50.0, 200.0, vFogDepth);
+          float foam = (sh * stripe * 0.8 * far + smoothstep(0.25, 0.0, depth) * 0.9) * mix(0.35, 1.0, far);
           foam *= 0.65 + 0.35 * n(vW.xz * 2.0 + uTime * 0.5);
           c = mix(c, vec3(0.97, 0.98, 0.96), clamp(foam, 0.0, 1.0));
           float a = mix(0.55, 0.97, smoothstep(0.0, 2.2, depth));
@@ -285,12 +288,12 @@ window.ISLE_WORLD = (() => {
   }
   function bushGeo(seed) {
     const R = ISLE_SIM.rng(seed), parts = [];
-    for (let i = 0; i < 6; i++) {
-      const g = new THREE.IcosahedronGeometry(0.55 + R() * 0.35, 1);
-      jitter(g, 0.22, seed * 10 + i);
+    for (let i = 0; i < 9; i++) {
+      const g = new THREE.IcosahedronGeometry(0.42 + R() * 0.3, 2);
+      jitter(g, 0.12, seed * 10 + i);
       g.scale(1, 0.75, 1);
-      g.translate((R() - 0.5) * 1.3, 0.35 + R() * 0.35, (R() - 0.5) * 1.3);
-      parts.push(colorGeo(g, ["#3d5f2a", "#4a6d30", "#2f5226", "#566f34"][i % 4]));
+      g.translate((R() - 0.5) * 1.5, 0.3 + R() * 0.45, (R() - 0.5) * 1.5);
+      parts.push(colorGeo(g, ["#3d5f2a", "#4a6d30", "#2f5226", "#566f34", "#5f7a3a"][i % 5]));
     }
     return merge(parts);
   }
@@ -358,35 +361,90 @@ window.ISLE_WORLD = (() => {
       }
     }));
   }
-  function wallTex(col) {
-    return M("wall" + col, () => canvasTex(128, (g, s) => {
-      g.fillStyle = col; g.fillRect(0, 0, s, s);
-      for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < 0.6 ? "80,70,60" : "255,255,255"},${Math.random() * 0.08})`; g.fillRect(Math.random() * s, Math.random() * s, 2 + Math.random() * 6, 2 + Math.random() * 6); }
-      const gr = g.createLinearGradient(0, s, 0, s * 0.6); gr.addColorStop(0, "rgba(90,70,50,0.35)"); gr.addColorStop(1, "rgba(90,70,50,0)");
+  // 벽 재질: 판자(줄눈·나뭇결) 또는 회벽(돌 줄눈). 흐린 얼룩 대신 결이 보이게
+  function wallTex(col, kind) {
+    return M("wall" + col + kind, () => canvasTex(256, (g, s) => {
+      const c = new THREE.Color(col);
+      const rgb = (k, a = 1) => `rgba(${Math.round(c.r * 255 * k)},${Math.round(c.g * 255 * k)},${Math.round(c.b * 255 * k)},${a})`;
+      g.fillStyle = rgb(1); g.fillRect(0, 0, s, s);
+      if (kind === "plank") {
+        const n = 10, hgt = s / n;
+        for (let i = 0; i < n; i++) {
+          g.fillStyle = rgb(0.9 + Math.random() * 0.14); g.fillRect(0, i * hgt + 2, s, hgt - 3);
+          for (let k = 0; k < 10; k++) { g.fillStyle = rgb(0.78, 0.35); g.fillRect(Math.random() * s, i * hgt + 3 + Math.random() * (hgt - 6), 20 + Math.random() * 60, 1); }
+          g.fillStyle = "rgba(40,28,18,0.55)"; g.fillRect(0, i * hgt, s, 2);
+          g.fillStyle = "rgba(255,255,255,0.18)"; g.fillRect(0, i * hgt + 2, s, 1);
+          const jx = (i * 97) % s; g.fillStyle = "rgba(40,28,18,0.45)"; g.fillRect(jx, i * hgt, 2, hgt);
+        }
+      } else {
+        for (let i = 0; i < 3000; i++) { g.fillStyle = rgb(0.85 + Math.random() * 0.25, 0.25); g.fillRect(Math.random() * s, Math.random() * s, 2, 2); }
+        const rows = 8, rh = s / rows;
+        g.strokeStyle = rgb(0.72, 0.7); g.lineWidth = 2;
+        for (let r = 0; r < rows; r++) {
+          g.beginPath(); g.moveTo(0, r * rh); g.lineTo(s, r * rh); g.stroke();
+          for (let x = (r % 2) * 32; x < s; x += 64) { g.beginPath(); g.moveTo(x, r * rh); g.lineTo(x, (r + 1) * rh); g.stroke(); }
+        }
+      }
+      const gr = g.createLinearGradient(0, s, 0, s * 0.7); gr.addColorStop(0, "rgba(80,60,40,0.45)"); gr.addColorStop(1, "rgba(80,60,40,0)");
       g.fillStyle = gr; g.fillRect(0, 0, s, s);
     }));
   }
   function hut(p) {
     const g = new THREE.Group();
     const w = p.w, d = p.d, h = p.h;
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), stdMat(0xffffff, 0.9, { map: wallTex(p.wall || "#d8d0bf") }));
+    const R = ISLE_SIM.rng(Math.round(p.x * 13 + p.z * 7) >>> 0);
+    const kind = R() < 0.55 ? "plank" : "plaster";
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), stdMat(0xffffff, 0.9, { map: wallTex(p.wall || "#d8d0bf", kind) }));
     wall.position.y = h / 2; g.add(wall);
-    // 지붕: 세모 기둥
-    const sh = new THREE.Shape(); sh.moveTo(-d / 2 - 0.35, 0); sh.lineTo(0, h * 0.42 + 0.4); sh.lineTo(d / 2 + 0.35, 0); sh.lineTo(-d / 2 - 0.35, 0);
-    const rg = new THREE.ExtrudeGeometry(sh, { depth: w + 0.6, bevelEnabled: false });
-    rg.translate(0, 0, -(w + 0.6) / 2); rg.rotateY(Math.PI / 2);
-    const roof = new THREE.Mesh(rg, stdMat(p.roof || "#7b4a3a", 0.75));
-    roof.position.y = h; g.add(roof);
-    // 문·창
-    const dark = M("dark", () => stdMat("#2a2622", 0.9));
-    const trim = M("trim", () => stdMat("#f2ece0", 0.8));
-    const door = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.9, 0.08), M("door", () => stdMat("#5a3b28", 0.8)));
-    door.position.set(0, 0.95, d / 2 + 0.03); g.add(door);
-    for (const sx of [-1, 1]) {
-      if (w < 3.8) continue;
-      const win = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.7, 0.06), dark); win.position.set(sx * w * 0.3, h * 0.6, d / 2 + 0.03); g.add(win);
-      const fr = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.08, 0.1), trim); fr.position.set(sx * w * 0.3, h * 0.6 - 0.38, d / 2 + 0.05); g.add(fr);
-      const sw = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.7, 0.8), dark); sw.position.set(w / 2 + 0.03, h * 0.6, sx * d * 0.22); g.add(sw);
+    // 지붕: 처마를 넉넉히(그늘이 벽에 지게) + 처마 판
+    const ov = 0.6;
+    const sh = new THREE.Shape(); sh.moveTo(-d / 2 - ov, -0.1); sh.lineTo(0, h * 0.42 + 0.45); sh.lineTo(d / 2 + ov, -0.1); sh.lineTo(d / 2 + ov, -0.25); sh.lineTo(0, h * 0.42 + 0.25); sh.lineTo(-d / 2 - ov, -0.25);
+    const rg = new THREE.ExtrudeGeometry(sh, { depth: w + ov * 2, bevelEnabled: false });
+    rg.translate(0, 0, -(w + ov * 2) / 2); rg.rotateY(Math.PI / 2);
+    const roof = new THREE.Mesh(rg, stdMat(p.roof || "#7b4a3a", 0.7));
+    roof.position.y = h + 0.1; g.add(roof);
+    const gable = new THREE.Shape(); gable.moveTo(-d / 2, 0); gable.lineTo(0, h * 0.42 + 0.3); gable.lineTo(d / 2, 0);
+    const gg = new THREE.ShapeGeometry(gable);
+    for (const sx of [-1, 1]) { const gm = new THREE.Mesh(gg, stdMat(0xffffff, 0.9, { map: wallTex(p.wall || "#d8d0bf", kind), side: THREE.DoubleSide })); gm.rotation.y = Math.PI / 2; gm.position.set(sx * w / 2, h, 0); g.add(gm); }
+    const trim = M("trim", () => stdMat("#f4efe4", 0.7));
+    const wood = M("trimWood", () => stdMat("#6a4a30", 0.8));
+    const inside = M("inside", () => new THREE.MeshBasicMaterial({ color: "#14100c" }));
+    const glass = M("glass", () => stdMat("#263c48", 0.15, { metalness: 0.6, emissive: "#0d2430", emissiveIntensity: 0.5 }));
+    // 문 구멍(안이 어두운 실내) + 문틀 + 열린 문짝 + 디딤돌
+    const hole = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.0, 0.04), inside); hole.position.set(0, 1.0, d / 2 + 0.005); g.add(hole);
+    for (const [x, y, ww, hh] of [[-0.56, 1.02, 0.12, 2.12], [0.56, 1.02, 0.12, 2.12], [0, 2.1, 1.24, 0.14]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, 0.12), trim); t.position.set(x, y, d / 2 + 0.04); g.add(t); }
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.95, 0.06), M("door" + (p.roof || ""), () => stdMat(p.roof || "#5a3b28", 0.75)));
+    leaf.position.set(0.5 + 0.42 * Math.cos(1.1), 0.98, d / 2 + 0.42 * Math.sin(1.1)); leaf.rotation.y = -1.1; g.add(leaf);
+    const step = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.6), M("stone", () => stdMat("#8f877b", 0.95))); step.position.set(0, 0.09, d / 2 + 0.35); g.add(step);
+    // 창: 틀 + 십자 살 + 덧문
+    const win = (x, z, ry) => {
+      const wg = new THREE.Group();
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.75, 0.04), glass); wg.add(gl);
+      for (const [xx, yy, ww, hh] of [[0, 0.42, 0.98, 0.1], [0, -0.42, 1.02, 0.12], [-0.45, 0, 0.09, 0.84], [0.45, 0, 0.09, 0.84], [0, 0, 0.05, 0.75], [0, 0, 0.8, 0.05]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, 0.08), trim); t.position.set(xx, yy, 0.03); wg.add(t); }
+      for (const sx of [-1, 1]) { const sh2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.82, 0.05), M("shut" + p.roof, () => stdMat(p.roof || "#3d6f8a", 0.7))); sh2.position.set(sx * 0.72, 0, 0.04); wg.add(sh2); }
+      wg.position.set(x, h * 0.58, z); wg.rotation.y = ry; g.add(wg);
+    };
+    if (w >= 3.8) { win(-w * 0.3, d / 2 + 0.03, 0); win(w * 0.3, d / 2 + 0.03, 0); } else win(-w * 0.28, d / 2 + 0.03, 0);
+    win(0, -d / 2 - 0.03, Math.PI);
+    win(w / 2 + 0.03, 0, Math.PI / 2);
+    // 집 둘레 소품 3~5개: 상자 더미·통·빨랫줄·의자·그물 바구니
+    const n = 3 + Math.floor(R() * 3);
+    const crateMat = M("crateM", () => stdMat(0xffffff, 0.85, { map: plankTex() }));
+    const spots = [[-w / 2 - 0.7, d / 2 - 0.3], [w / 2 + 0.7, d / 2 - 0.5], [-w / 2 - 0.8, -d / 2 + 0.4], [w / 2 + 0.6, -d / 2 + 0.6], [w * 0.3, d / 2 + 1.2]];
+    for (let i = 0; i < n; i++) {
+      const [x, z] = spots[i];
+      const k = Math.floor(R() * 5);
+      if (k === 0) { for (let j = 0; j < 2 + Math.floor(R() * 2); j++) { const c = new THREE.Mesh(M("crG", () => new THREE.BoxGeometry(0.6, 0.6, 0.6)), crateMat); c.position.set(x + (j % 2) * 0.3, 0.3 + (j > 1 ? 0.6 : 0), z + (j === 1 ? 0.55 : 0)); c.rotation.y = R() * 0.5; g.add(c); } }
+      else if (k === 1) { const b = new THREE.Mesh(M("brG", () => new THREE.CylinderGeometry(0.3, 0.3, 0.85, 12)), M("brM", () => stdMat("#3f6f8a", 0.5, { metalness: 0.4 }))); b.position.set(x, 0.42, z); g.add(b); const b2 = b.clone(); b2.material = M("brM2", () => stdMat("#a0522d", 0.6, { metalness: 0.3 })); b2.position.set(x + 0.62, 0.42, z + 0.1); g.add(b2); }
+      else if (k === 2) {
+        const pole = M("poleG", () => new THREE.CylinderGeometry(0.04, 0.05, 1.9, 6));
+        const p1 = new THREE.Mesh(pole, wood), p2 = new THREE.Mesh(pole, wood);
+        p1.position.set(x, 0.95, z - 1); p2.position.set(x, 0.95, z + 1); g.add(p1, p2);
+        const line = new THREE.Mesh(M("lineG", () => new THREE.CylinderGeometry(0.008, 0.008, 2, 4)), M("rope", () => stdMat("#c9b48a", 0.9))); line.rotation.x = Math.PI / 2; line.position.set(x, 1.82, z); g.add(line);
+        const cols = ["#f4f1e8", "#e8b04a", "#4aa3c8", "#e86a5a"];
+        for (let j = 0; j < 3; j++) { const cl = new THREE.Mesh(M("clG", () => new THREE.PlaneGeometry(0.42, 0.55)), M("cl" + j, () => stdMat(cols[(j + 1) % 4], 0.9, { side: THREE.DoubleSide }))); cl.rotation.y = Math.PI / 2; cl.position.set(x, 1.52, z - 0.6 + j * 0.6); g.add(cl); }
+      } else if (k === 3) { const bench = new THREE.Mesh(M("bnG", () => new THREE.BoxGeometry(1.3, 0.08, 0.38)), wood); bench.position.set(x, 0.45, z); g.add(bench); for (const sx of [-0.5, 0.5]) { const l = new THREE.Mesh(M("bnL", () => new THREE.BoxGeometry(0.08, 0.45, 0.32)), wood); l.position.set(x + sx, 0.22, z); g.add(l); } }
+      else { const bk = new THREE.Mesh(M("bkG", () => new THREE.CylinderGeometry(0.38, 0.3, 0.45, 12, 1, true)), M("bkM", () => stdMat("#b08a52", 0.95, { side: THREE.DoubleSide }))); bk.position.set(x, 0.23, z); g.add(bk); const net = new THREE.Mesh(M("netG", () => new THREE.SphereGeometry(0.32, 8, 6, 0, Math.PI * 2, 0, 1.2)), M("netM", () => stdMat("#5f7a6a", 1))); net.position.set(x, 0.3, z); g.add(net); }
     }
     g.position.set(p.x, p.y - 0.15, p.z); g.rotation.y = p.rot;
     return shadowAll(g);
@@ -535,6 +593,36 @@ window.ISLE_WORLD = (() => {
     return shadowAll(g);
   }
 
+  // ───────── 우리 총 색: 나무·금속 재질을 무기마다 우리 도장으로 바꿈(실총 그대로 읽히지 않게) ─────────
+  const PAINT = {
+    pistol: { wood: "#2f3a40", metal: "#c9b27a" },
+    smg: { wood: "#e0803a", metal: "#30363c" },
+    rifle: { wood: "#2f7a72", metal: "#d8c9a0" },
+    carbine: { wood: "#c8b48a", metal: "#3b4a3e" },
+    shotgun: { wood: "#8a3b2e", metal: "#e6e0d0" },
+    sniper: { wood: "#3c5a78", metal: "#b9bfc4" },
+  };
+  function paintGun(root, wid) {
+    const P = PAINT[wid]; if (!P) return;
+    const wood = M("pw" + wid, () => stdMat(P.wood, 0.55, { metalness: 0.1 }));
+    const metal = M("pm" + wid, () => stdMat(P.metal, 0.4, { metalness: 0.5 }));
+    root.traverse(o => {
+      if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
+      const hx = o.material.color ? o.material.color.getHex() : 0;
+      if (hx === 0x5a3720 || hx === 0x3c2416) o.material = wood;
+      else if (hx === 0x5b626c) o.material = metal;
+    });
+  }
+  // 소총 '파도'에 우리 부품: 위 손잡이 고리 + 총구 물결 덮개
+  function addRifleParts(root, len) {
+    const g = new THREE.Group();
+    const teal = M("rp1", () => stdMat("#3fd0c4", 0.4, { metalness: 0.3, emissive: "#0d4a46", emissiveIntensity: 0.4 }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.035 * len / 0.86, 0.008, 6, 14), teal); ring.position.set(0, 0.07, -len * 0.05); g.add(ring);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.026, 0.07, 10), teal); cap.rotation.x = Math.PI / 2; cap.position.set(0, 0.025, -len * 0.5); g.add(cap);
+    root.add(g);
+    return g;
+  }
+
   // ───────── 물건 받침대 ─────────
   const AMMO_COL = { light: "#e0b24a", heavy: "#5aa0d8", shell: "#d0553c" };
   function pickupMesh(p) {
@@ -547,15 +635,15 @@ window.ISLE_WORLD = (() => {
     const ring = new THREE.Mesh(M("pedRing", () => new THREE.TorusGeometry(0.6, 0.035, 4, 6)), ringMat); ring.rotation.x = Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.y = 0.19; g.add(ring);
     // 빛기둥(멀리서도 보이게, 무기만 크게)
     const beamMat = new THREE.MeshBasicMaterial({ color: tierCol, transparent: true, opacity: p.kind === "weapon" ? 0.32 : 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const beam = new THREE.Mesh(M("beamGeo", () => { const b = new THREE.CylinderGeometry(0.06, 0.32, 1, 8, 1, true); b.translate(0, 0.5, 0); return b; }), beamMat);
+    const beam = new THREE.Mesh(M("beamGeo", () => { const b = new THREE.CylinderGeometry(0.025, 0.04, 1, 6, 1, true); b.translate(0, 0.5, 0); return b; }), beamMat);
     beam.scale.set(1, p.kind === "weapon" ? 4.5 : 1.6, 1); beam.position.y = 0.18; g.add(beam);
     // 물건
-    const item = new THREE.Group(); item.position.y = 0.75; g.add(item);
+    const item = new THREE.Group(); item.position.y = 1.1; g.add(item);
     if (p.kind === "weapon") {
       const def = S.WEAPONS[p.w];
       const len = { pistol: 0.32, smg: 0.55, rifle: 0.95, carbine: 0.85, shotgun: 0.95, sniper: 1.25 }[p.w] || 0.8;
       const gm = window.GAME_ASSETS.cloneGunModel(def.model, len);
-      if (gm) { gm.obj.position.set(-(gm.box.min.x + gm.box.max.x) / 2, -(gm.box.min.y + gm.box.max.y) / 2, -(gm.box.min.z + gm.box.max.z) / 2); item.add(gm.obj); }
+      if (gm) { gm.obj.position.set(-(gm.box.min.x + gm.box.max.x) / 2, -(gm.box.min.y + gm.box.max.y) / 2, -(gm.box.min.z + gm.box.max.z) / 2); paintGun(gm.obj, p.w); const hold = new THREE.Group(); hold.add(gm.obj); if (p.w === "rifle") addRifleParts(hold, len); hold.scale.setScalar(1.3); item.add(hold); }
       else item.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, len), stdMat("#333")));
       item.rotation.z = 0.12;
     } else if (p.kind === "ammo") {
@@ -617,6 +705,49 @@ window.ISLE_WORLD = (() => {
     return m;
   }
 
+  // 밀물 경계 땅 위 흰 거품 띠(지형 높이를 따라감)
+  function makeZoneFoam(world) {
+    const SEG = 256;
+    const pos = new Float32Array((SEG + 1) * 2 * 3), uv = new Float32Array((SEG + 1) * 2 * 2), idx = [];
+    for (let i = 0; i <= SEG; i++) { uv.set([i / SEG * 40, 0, i / SEG * 40, 1], i * 4); if (i < SEG) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uTime: { value: 0 } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+      fragmentShader: `varying vec2 vUv; uniform float uTime;
+        void main(){
+          float edge = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.6, vUv.y);
+          float bub = 0.6 + 0.4 * sin(vUv.x * 9.0 + uTime * 3.0) * sin(vUv.x * 3.1 - uTime * 1.7 + vUv.y * 6.0);
+          gl_FragColor = vec4(mix(vec3(0.55, 0.92, 1.0), vec3(1.0), bub), edge * (0.55 + 0.35 * bub));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
+    });
+    const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 4;
+    let lastR = -1, lastX = 1e9, lastZ = 1e9;
+    m.userData.update = z => {
+      if (Math.abs(z.r - lastR) < 0.05 && Math.abs(z.x - lastX) < 0.05 && Math.abs(z.z - lastZ) < 0.05) return;
+      lastR = z.r; lastX = z.x; lastZ = z.z;
+      const p = geo.attributes.position.array;
+      for (let i = 0; i <= SEG; i++) {
+        const a = i / SEG * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a);
+        for (let k = 0; k < 2; k++) {
+          const r = Math.max(0.1, z.r + (k ? 1.8 : -0.6));
+          const x = z.x + c * r, zz = z.z + s2 * r;
+          const h = Math.max(0.05, ISLE_SIM.heightAt(world, x, zz) + 0.12);
+          p.set([x, h, zz], (i * 2 + k) * 3);
+        }
+      }
+      geo.attributes.position.needsUpdate = true;
+      geo.computeBoundingSphere();
+    };
+    return m;
+  }
+
   // ───────── 다 모아서 ─────────
   function build(world, opts) {
     THREE = window.THREE;
@@ -675,6 +806,7 @@ window.ISLE_WORLD = (() => {
       if (m) root.add(m);
     }
     const zoneWall = makeZoneWall(); root.add(zoneWall);
+    const zoneFoam = makeZoneFoam(world); root.add(zoneFoam);
     function update(t, st) {
       SWAY_TIME.value = t;
       sky.material.uniforms.uTime.value = t;
@@ -684,10 +816,11 @@ window.ISLE_WORLD = (() => {
       zoneWall.position.set(z.x, -6, z.z);
       zoneWall.scale.set(Math.max(0.5, z.r), 70, Math.max(0.5, z.r));
       zoneWall.material.uniforms.uR.value = z.r;
+      zoneFoam.material.uniforms.uTime.value = t; zoneFoam.userData.update(z);
       for (const b of blinkers) if (b) b.visible = (t % 1.6) < 0.8;
     }
     return { root, sunDir, fog, update, pickupMesh, sky, water, terrain };
   }
 
-  return { build, pickupMesh };
+  return { build, pickupMesh, paintGun, addRifleParts };
 })();

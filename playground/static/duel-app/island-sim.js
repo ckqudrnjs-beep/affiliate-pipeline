@@ -57,11 +57,12 @@ window.ISLE_SIM = (() => {
   };
   const THROW = { id: "frag", name: "콩알탄", kind: "투척", dmg: 85, radius: 6.5, fuse: 2.4 };
   const GUN_IDS = ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper"];
+  // 등급: 바닷가에서 줍는 것 이름(우리 말) + 모래·바다 색 묶음
   const TIERS = [
-    { name: "일반", color: "#c9d1d9", mul: 1.0 },
-    { name: "고급", color: "#5fd36a", mul: 1.06 },
-    { name: "희귀", color: "#45a6ff", mul: 1.12 },
-    { name: "영웅", color: "#b475ff", mul: 1.18 },
+    { name: "조약돌", color: "#cfc3a8", mul: 1.0 },
+    { name: "조개", color: "#f0a6b4", mul: 1.06 },
+    { name: "산호", color: "#ff8a5c", mul: 1.12 },
+    { name: "진주", color: "#eef6ff", mul: 1.18 },
   ];
   const AMMO_NAME = { light: "가벼운 탄", heavy: "무거운 탄", shell: "산탄" };
   const AMMO_BOX = { light: 36, heavy: 30, shell: 10 };
@@ -606,6 +607,7 @@ window.ISLE_SIM = (() => {
     tgt.placement = st.aliveCount;
     st.aliveCount--;
     tgt.killedBy = att ? att.id : null;
+    tgt.killInfo = { w: opt.zone ? 'zone' : (opt.w || null), dist: att ? Math.round(Math.hypot(att.x - tgt.x, att.z - tgt.z)) : 0 };
     if (att && att !== tgt) att.kills++;
     st.events.push({ type: "kill", att: att ? att.id : -1, tgt: tgt.id, how: opt.zone ? "zone" : (opt.how || "gun"), w: opt.w || null, head: !!opt.head, place: tgt.placement });
     // 가진 물건을 그 자리에 떨굼

@@ -52,10 +52,11 @@ async function run(browser, tag, ctxOpts) {
     window.__isle.look(window.__isle.state().player.yaw, 0.0);
   });
   await settle(1200);
-  await I(() => window.__isle.fire(true));
-  await settle(260); await shot("04-firing");
-  await settle(300); await shot("04-firing-b");
-  await I(() => window.__isle.fire(false));
+  // 시간을 멈추고 한 발 쏜 뒤 0.05 / 0.15 / 0.3초 장면을 찍는다
+  await I(() => window.__isle.snapShot(0.05)); await settle(0); await shot("04-firing-005");
+  await I(() => window.__isle.advance(0.10)); await settle(0); await shot("04-firing-015");
+  await I(() => window.__isle.advance(0.15)); await settle(0); await shot("04-firing-030");
+  await I(() => window.__isle.freeze(false));
   await I(() => window.__isle.aim(true)); await settle(700); await shot("04-ads"); await I(() => window.__isle.aim(false));
 
   // 05 밀물 경계(물빛 벽이 다가오는 모습)
