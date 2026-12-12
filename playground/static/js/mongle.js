@@ -75,6 +75,7 @@ function load() { // 옛 저장 호환: 빠진 키·null 키는 새 기본값으
   for (const k of ['inv', 'dex', 'deco', 'care', 'wd', 'ex', 'extra', 'decoOwn', 'palOwn', 'wear', 'wearOn']) r[k] = Object.assign(f[k], ob(r[k]) ? r[k] : {});
   for (const k in r) if (r[k] === null && f[k] !== null && f[k] !== undefined) delete r[k];
   SV = Object.assign(f, r); if (!ob(SV.dex.r)) SV.dex.r = {}; if (!ob(SV.dex.c)) SV.dex.c = {};
+  if (SV.lv >= STAGE_LV[3] && !BRANCH[SV.branch]) SV.branch = 'heart'; // 깨진 어른 저장에서 화면이 멈추지 않게
 }
 function save() { try { localStorage.setItem('mg_save_v1', JSON.stringify(SV)); } catch (e) {} }
 function care() { if (SV.care.d !== KDAY()) SV.care = { d: KDAY(), pat: 0, feed: 0, walk: 0, cook: 0, deco: 0, done: 0 }; return SV.care; }
