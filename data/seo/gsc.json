@@ -6064,5 +6064,255 @@
     }
    ]
   }
+ },
+ "2026-12-12": {
+  "sc-domain:don3chon.com": {
+   "clicks": 1,
+   "impressions": 32,
+   "position": 16.9,
+   "top_query": [
+    {
+     "key": "ep10 nc",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 21.0
+    },
+    {
+     "key": "라디에이터 전기세",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 53.0
+    },
+    {
+     "key": "알리 달러 원화 차이",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 5.0
+    },
+    {
+     "key": "알리 원화 달러 차이",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 5.0
+    },
+    {
+     "key": "알리익스프레스 무이자 할부",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 2.0
+    },
+    {
+     "key": "입는 전기담요",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 60.0
+    },
+    {
+     "key": "전기요 전기장판 차이",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 13.0
+    },
+    {
+     "key": "전기장판 요금",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 35.5
+    }
+   ],
+   "top_page": [
+    {
+     "key": "https://don3chon.com/news/drop-baseus-tire-inflator-2026-11-11",
+     "clicks": 1,
+     "impressions": 1,
+     "position": 3.0
+    },
+    {
+     "key": "https://don3chon.com/",
+     "clicks": 0,
+     "impressions": 4,
+     "position": 24.0
+    },
+    {
+     "key": "https://don3chon.com/calc/aliexpress",
+     "clicks": 0,
+     "impressions": 10,
+     "position": 12.5
+    },
+    {
+     "key": "https://don3chon.com/calc/heater",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 2.0
+    },
+    {
+     "key": "https://don3chon.com/guide",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 35.5
+    },
+    {
+     "key": "https://don3chon.com/guide/ali-black-friday-checklist",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 2.0
+    },
+    {
+     "key": "https://don3chon.com/guide/electric-blanket-vs-mat-bill",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 36.5
+    },
+    {
+     "key": "https://don3chon.com/news",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 3.0
+    },
+    {
+     "key": "https://don3chon.com/news/drop-baseus-ep10-nc-earbuds-2026-11-11",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 21.0
+    },
+    {
+     "key": "https://don3chon.com/news/drop-baseus-ep10-nc-earbuds-2026-11-11.html",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 41.0
+    }
+   ],
+   "sitemaps": [
+    {
+     "path": "https://don3chon.com/feed.xml",
+     "last_read": "2026-12-08",
+     "errors": 0,
+     "submitted": 41,
+     "indexed": 0
+    },
+    {
+     "path": "https://don3chon.com/sitemap.xml",
+     "last_read": "2026-12-10",
+     "errors": 0,
+     "submitted": 96,
+     "indexed": 0
+    }
+   ]
+  },
+  "sc-domain:5raksil.com": {
+   "clicks": 7,
+   "impressions": 118,
+   "position": 8.0,
+   "top_query": [
+    {
+     "key": "락실",
+     "clicks": 0,
+     "impressions": 8,
+     "position": 8.6
+    },
+    {
+     "key": "어려운 초성퀴즈",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 54.5
+    },
+    {
+     "key": "어려운 초성퀴즈 답",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 44.0
+    },
+    {
+     "key": "초성체",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 67.0
+    },
+    {
+     "key": "초성퀴즈 어려운거",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 46.0
+    }
+   ],
+   "top_page": [
+    {
+     "key": "https://5raksil.com/",
+     "clicks": 5,
+     "impressions": 43,
+     "position": 2.6
+    },
+    {
+     "key": "https://5raksil.com/en/guide/sky",
+     "clicks": 1,
+     "impressions": 12,
+     "position": 5.7
+    },
+    {
+     "key": "https://5raksil.com/games/pusher",
+     "clicks": 1,
+     "impressions": 2,
+     "position": 5.0
+    },
+    {
+     "key": "http://5raksil.com/",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 6.0
+    },
+    {
+     "key": "https://5raksil.com/about",
+     "clicks": 0,
+     "impressions": 10,
+     "position": 11.7
+    },
+    {
+     "key": "https://5raksil.com/en/sky",
+     "clicks": 0,
+     "impressions": 13,
+     "position": 5.7
+    },
+    {
+     "key": "https://5raksil.com/games/bag",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 1.0
+    },
+    {
+     "key": "https://5raksil.com/games/chosung",
+     "clicks": 0,
+     "impressions": 7,
+     "position": 26.4
+    },
+    {
+     "key": "https://5raksil.com/games/dodge",
+     "clicks": 0,
+     "impressions": 6,
+     "position": 8.8
+    },
+    {
+     "key": "https://5raksil.com/games/hansang",
+     "clicks": 0,
+     "impressions": 5,
+     "position": 4.6
+    }
+   ],
+   "sitemaps": [
+    {
+     "path": "https://5raksil.com/feed.xml",
+     "last_read": "2026-12-11",
+     "errors": 0,
+     "submitted": 26,
+     "indexed": 0
+    },
+    {
+     "path": "https://5raksil.com/sitemap.xml",
+     "last_read": "2026-12-11",
+     "errors": 0,
+     "submitted": 56,
+     "indexed": 0
+    }
+   ]
+  }
  }
 }
