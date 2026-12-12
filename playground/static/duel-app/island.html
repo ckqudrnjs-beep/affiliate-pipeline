@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>에잇섬 EIGHTSOME | 5락실</title>
+  <meta name="robots" content="noindex" />
+  <!--
+    에잇섬(EIGHTSOME): 열대 섬 8인 생존 사격(혼자 하기: 나 + AI 봇 7명).
+    그림·소리 출처: 지형·하늘·바다·건물·식물·효과는 모두 코드로 그림(island-world.js).
+    총 모델 models/guns.glb, 사람 모델 models/Mannequin.glb = Quaternius(CC0), 네온 듀얼과 같이 씀(assets.js).
+    총소리·발소리 = audio.js 코드 합성(녹음 파일 없음). 새로 받아 온 파일 없음.
+    주소 옵션: ?seed=숫자(섬·물건 고정) &autostart=1(바로 시작) &nodrop=1(하늘 낙하 없이 바로 땅) &bots=0(봇 멈춤)
+  -->
+  <link rel="stylesheet" href="island.css?v=20261212_1" />
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="hud" class="hidden">
+    <div id="vign"></div>
+    <div id="zone-tint"></div>
+    <div id="compass"><div id="compass-strip"></div><div id="compass-mark"></div><div id="compass-deg">0</div></div>
+    <div id="topright">
+      <canvas id="minimap" width="200" height="200"></canvas>
+      <div id="infobar"><span id="alive">생존 8</span><span id="kills">처치 0</span></div>
+      <div id="zoneinfo"><i class="wave"></i><span id="zone-label">밀물까지</span><b id="zone-time">0:45</b></div>
+    </div>
+    <div id="feed"></div>
+    <div id="banner" class="hidden"><div class="b1"></div><div class="b2"></div></div>
+    <div id="center-msg"></div>
+    <div id="tags"></div>
+    <div id="dmg-layer"></div>
+    <div id="hurt-layer"></div>
+    <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
+    <div id="hitmark"><i></i><i></i><i></i><i></i></div>
+    <div id="scope" class="hidden"><div class="ring"></div></div>
+    <div id="prompt" class="hidden"></div>
+    <div id="progress" class="hidden"><div class="lbl"></div><div class="bar"><i></i></div></div>
+    <div id="out-warn" class="hidden">밀물 밖! 체력이 깎입니다 — 안쪽으로</div>
+    <div id="drop-msg" class="hidden">착지 중… 가까운 빛기둥이 무기입니다</div>
+    <div id="status">
+      <div class="row"><span class="ico">♥</span><div class="bar hp"><i id="hp-fill"></i></div><b id="hp-num">100</b></div>
+      <div class="row"><span class="ico">◆</span><div class="bar ar"><i id="ar-fill"></i></div><b id="ar-num">0</b></div>
+      <div id="items"><span id="it-band">붕대 0</span><span id="it-frag">콩알탄 0</span></div>
+    </div>
+    <div id="weapons">
+      <div id="ammo"><b id="ammo-mag">-</b><span id="ammo-res"></span></div>
+      <div id="wname"></div>
+      <div id="slots"><div class="slot" data-s="0"></div><div class="slot" data-s="1"></div><div class="slot frag" data-s="2"></div></div>
+    </div>
+    <div id="keys-hint">WASD 이동 · Shift 달리기 · Space 점프 · C 앉기 · 우클릭 조준 · R 장전 · E 줍기 · 1·2 무기 · 3/G 콩알탄 · H 붕대 · M 지도</div>
+  </div>
+
+  <div id="touch" class="hidden">
+    <div id="t-move"><div id="t-stick-base"><div id="t-stick"></div></div></div>
+    <div id="t-look"></div>
+    <button class="tb" id="tb-fire">쏘기</button>
+    <button class="tb" id="tb-fire2">쏘기</button>
+    <button class="tb" id="tb-ads">조준</button>
+    <button class="tb" id="tb-jump">점프</button>
+    <button class="tb" id="tb-crouch">앉기</button>
+    <button class="tb" id="tb-reload">장전</button>
+    <button class="tb hidden" id="tb-use">줍기</button>
+    <button class="tb" id="tb-heal">붕대</button>
+    <button class="tb" id="tb-frag">던지기</button>
+    <button class="tb" id="tb-swap">무기</button>
+  </div>
+
+  <div id="start">
+    <div class="sky-glow"></div>
+    <div class="logo"><div class="ko">에잇섬</div><div class="en">EIGHTSOME</div></div>
+    <div class="tag">열대 섬에 여덟 명. 밀물이 들어오기 전에, 마지막 한 사람이 되세요.</div>
+    <button id="btn-start" disabled>불러오는 중…</button>
+    <div class="how">
+      <div><b>PC</b> WASD 이동 · 마우스 보기 · 왼클릭 쏘기 · 우클릭 조준 · Shift 달리기 · Space 점프 · C 앉기 · R 장전 · E 줍기 · 1·2 무기 · G 콩알탄 · H 붕대</div>
+      <div><b>휴대폰(가로)</b> 왼쪽 끌어서 이동 · 오른쪽 끌어서 보기 · 쏘기 버튼(양쪽)</div>
+    </div>
+    <div class="places">장소: 빈등대 · 소금부두 · 갈매기 마을 · 봉우리 무전탑 · 숨은굴</div>
+  </div>
+
+  <div id="result" class="hidden">
+    <div class="card">
+      <div class="game">에잇섬 EIGHTSOME</div>
+      <div id="r-title"></div>
+      <div id="r-place"></div>
+      <div class="stats"><div><b id="r-kills">0</b><span>처치</span></div><div><b id="r-dmg">0</b><span>준 피해</span></div><div><b id="r-time">0:00</b><span>버틴 시간</span></div></div>
+      <div id="r-by"></div>
+      <div class="btns"><button id="btn-again">다시 하기</button><button id="btn-watch" class="ghost">끝까지 보기</button></div>
+    </div>
+  </div>
+
+  <div id="rotate"><div>📱↻</div><div>가로로 돌려 주세요</div></div>
+
+  <script type="module">
+    import * as THREE from "./vendor/three.module.js";
+    import { GLTFLoader } from "./vendor/jsm/loaders/GLTFLoader.js";
+    import { DRACOLoader } from "./vendor/jsm/loaders/DRACOLoader.js";
+    import * as SkeletonUtils from "./vendor/jsm/utils/SkeletonUtils.js";
+    import * as BufferGeometryUtils from "./vendor/jsm/utils/BufferGeometryUtils.js";
+    window.THREE = THREE;
+    window.THREE_EXT = { GLTFLoader, DRACOLoader, SkeletonUtils, BufferGeometryUtils };
+    window.dispatchEvent(new Event("three-ready"));
+  </script>
+  <script defer src="assets.js?v=20261211_4"></script>
+  <script defer src="audio.js?v=20261211_4"></script>
+  <script defer src="island-sim.js?v=20261212_1"></script>
+  <script defer src="island-world.js?v=20261212_1"></script>
+  <script defer src="island.js?v=20261212_1"></script>
+</body>
+</html>
