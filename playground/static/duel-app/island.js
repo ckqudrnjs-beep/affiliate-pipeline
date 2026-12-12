@@ -77,7 +77,7 @@
     });
     $("btn-start").addEventListener("click", startPlay);
     $("btn-again").addEventListener("click", () => { newMatch((Math.random() * 1e9) >>> 0); startPlay(); });
-    $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); spectating(true); });
+    $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
     requestAnimationFrame(loop);
   }
   function onResize() {
@@ -96,6 +96,7 @@
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
+    document.body.classList.remove("result");
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
@@ -1017,6 +1018,7 @@
     $("r-by").textContent = by;
     $("btn-watch").classList.toggle("hidden", st.over || f.alive);
     $("result").classList.remove("hidden");
+    document.body.classList.add("result");
     $("touch").classList.add("hidden");
     if (win) AUD() && AUD().roundWin && AUD().roundWin();
   }
@@ -1029,10 +1031,11 @@
   }
 
   // ───────── 메인 루프 ─────────
-  let fpsAcc = 0, fpsN = 0, fpsNow = 60;
+  let fpsAcc = 0, fpsN = 0, fpsNow = 60, frameNo = 0;
   function loop() {
     requestAnimationFrame(loop);
     if (!st || !vis) return;
+    frameNo++;
     const rawDt = Math.min(0.05, clock.getDelta());
     const t = clock.elapsedTime;
     fpsAcc += rawDt; fpsN++; if (fpsAcc > 1) { fpsNow = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
@@ -1050,6 +1053,7 @@
       if (st.over && resultShown && spectate && !st._shownEnd) { st._shownEnd = true; setTimeout(showResult, 1500); }
     } else if (!started) {
       // 시작 화면 뒤: 섬 위를 천천히 도는 사진기
+      if (vm) vm.visible = false;
       const a = t * 0.04;
       camera.position.set(Math.cos(a) * 150, 46, Math.sin(a) * 150);
       camera.lookAt(0, 4, 0);
@@ -1066,11 +1070,12 @@
 
   // ───────── 비평가·시험용 훅 ─────────
   window.__isle = {
-    restart(seed) { newMatch(seed == null ? (Math.random() * 1e9) >>> 0 : seed >>> 0); if (started) { st.paused = false; inMatch = true; $("result").classList.add("hidden"); $("hud").classList.remove("hidden"); if (MOBILE) $("touch").classList.remove("hidden"); } return window.__isleSeed; },
+    restart(seed) { newMatch(seed == null ? (Math.random() * 1e9) >>> 0 : seed >>> 0); if (started) { st.paused = false; inMatch = true; $("result").classList.add("hidden"); document.body.classList.remove("result"); $("hud").classList.remove("hidden"); if (MOBILE) $("touch").classList.remove("hidden"); } return window.__isleSeed; },
     start() { startPlay(); },
-    state() { return { seed: st.seed, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
+    frames() { return frameNo; },
+    state() { return { seed: st.seed, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
     teleport(x, z, faceX, faceZ) { player.x = x; player.z = z; player.y = S.groundAt(st.world, x, z, 99); player.vy = 0; player.fallT = 0; player.onGround = true; if (faceX != null) yaw = Math.atan2(-(faceX - x), -(faceZ - z)); return [player.x, player.y, player.z]; },
-    look(y, p) { yaw = y; pitch = p == null ? pitch : p; },
+    look(y, p) { if (y != null && isFinite(y)) yaw = y; if (p != null && isFinite(p)) pitch = p; },
     step(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) S.step(st, 1 / 60); processEvents(); return st.time; },
     botsOff() { botsOn = false; st.botsOn = false; },
     botsOn() { botsOn = true; st.botsOn = true; },
@@ -1082,6 +1087,8 @@
     hurtMe(n) { S.applyDamage(st, st.fighters[1], player, n, {}); },
     zoneTo(r) { const z = st.zone; z.r = r; z.fr = r; },
     result() { showResult(); },
+    pickups(kind) { return st.pickups.filter(p => !p.taken && (!kind || p.kind === kind)).map(p => ({ id: p.id, kind: p.kind, w: p.w, tier: p.tier, x: p.x, y: p.y, z: p.z })); },
+    nearestWeapon() { let b = null, bd = 1e9; for (const p of st.pickups) if (!p.taken && p.kind === "weapon") { const d = Math.hypot(p.x - player.x, p.z - player.z); if (d < bd) { bd = d; b = p; } } return b && { x: b.x, z: b.z, w: b.w, d: bd }; },
     get mobile() { return MOBILE; },
   };
   whenReady(boot);

@@ -305,7 +305,7 @@ window.ISLE_SIM = (() => {
   function collidersNear(world, x, z) {
     const { CS, GN, cells } = world.grid;
     const i = Math.floor((x + MAP / 2) / CS), j = Math.floor((z + MAP / 2) / CS);
-    if (i < 0 || j < 0 || i >= GN || j >= GN) return [];
+    if (!(i >= 0 && j >= 0 && i < GN && j < GN)) return [];
     return cells[j * GN + i];
   }
 

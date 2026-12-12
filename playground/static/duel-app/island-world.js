@@ -244,7 +244,7 @@ window.ISLE_WORLD = (() => {
       const bend = t => new THREE.Vector3(lean * H * t * t, H * t, 0);
       const a = bend(t0), b = bend(t1);
       const r0 = 0.3 - t0 * 0.12, r1 = 0.3 - t1 * 0.12;
-      const g = new THREE.CylinderGeometry(r1 * 0.92, r0, a.distanceTo(b) * 1.02, 7, 1);
+      const g = new THREE.CylinderGeometry(r1 * 0.92, r0, a.distanceTo(b) * 1.02, 10, 1);
       const dir = b.clone().sub(a).normalize();
       g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
       g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
@@ -290,7 +290,7 @@ window.ISLE_WORLD = (() => {
       jitter(g, 0.22, seed * 10 + i);
       g.scale(1, 0.75, 1);
       g.translate((R() - 0.5) * 1.3, 0.35 + R() * 0.35, (R() - 0.5) * 1.3);
-      parts.push(colorGeo(g, ["#3f6f2a", "#4f8331", "#2f5d24", "#5b8c36"][i % 4]));
+      parts.push(colorGeo(g, ["#3d5f2a", "#4a6d30", "#2f5226", "#566f34"][i % 4]));
     }
     return merge(parts);
   }
@@ -312,21 +312,22 @@ window.ISLE_WORLD = (() => {
     return ng;
   }
   function grassGeo() {
+    // 잎 하나를 앞·뒤 두 장으로(뒷면이 검게 보이지 않게, 법선은 위)
     const pos = [], cols = [];
-    const cA = new THREE.Color("#4f7a2e"), cB = new THREE.Color("#b5bd68");
-    for (let i = 0; i < 6; i++) {
-      const a = i * 1.05, r = 0.12 + (i % 3) * 0.06, h = 0.35 + (i % 3) * 0.15;
-      const bx = Math.cos(a) * r, bz = Math.sin(a) * r, sx = -Math.sin(a) * 0.05, sz = Math.cos(a) * 0.05;
-      const tx = bx * 1.8, tz = bz * 1.8;
-      pos.push(bx - sx, 0, bz - sz, bx + sx, 0, bz + sz, tx, h, tz);
-      cols.push(cA.r, cA.g, cA.b, cA.r, cA.g, cA.b, cB.r, cB.g, cB.b);
+    const cA = new THREE.Color("#567f33"), cB = new THREE.Color("#b9c06c");
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9 + (i % 2) * 0.4, r = 0.06 + (i % 3) * 0.05, h = 0.22 + (i % 3) * 0.1;
+      const bx = Math.cos(a) * r, bz = Math.sin(a) * r, sx = -Math.sin(a) * 0.025, sz = Math.cos(a) * 0.025;
+      const tx = bx * 2.2, tz = bz * 2.2;
+      const A = [bx - sx, 0, bz - sz], B = [bx + sx, 0, bz + sz], T = [tx, h, tz];
+      pos.push(...A, ...B, ...T, ...B, ...A, ...T);
+      for (let k = 0; k < 2; k++) cols.push(cA.r, cA.g, cA.b, cA.r, cA.g, cA.b, cB.r, cB.g, cB.b);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3));
-    g.computeVertexNormals();
-    // 풀은 위를 보는 법선(빛 고르게)
-    const nrm = g.attributes.normal; for (let i = 0; i < nrm.count; i++) nrm.setXYZ(i, 0, 1, 0);
+    const n = new Float32Array(pos.length); for (let i = 1; i < n.length; i += 3) n[i] = 1;
+    g.setAttribute("normal", new THREE.BufferAttribute(n, 3));
     return g;
   }
 
@@ -600,11 +601,11 @@ window.ISLE_WORLD = (() => {
           float wv = n(vec2(around * 0.6, y * 0.25 - uTime * 0.6)) * 0.6 + n(vec2(around * 2.0, y * 0.9 - uTime * 1.3)) * 0.4;
           float lines = smoothstep(0.55, 1.0, sin(y * 1.4 - uTime * 2.2 + wv * 3.0) * 0.5 + 0.5);
           float fadeUp = 1.0 - smoothstep(4.0, 46.0, y);
-          vec3 c = mix(vec3(0.10, 0.55, 0.70), vec3(0.55, 0.95, 1.0), lines * 0.8 + wv * 0.2);
+          vec3 c = mix(vec3(0.05, 0.45, 0.62), vec3(0.55, 0.95, 1.0), lines * 0.8 + wv * 0.2);
           float foam = smoothstep(2.4, 0.0, abs(y - (1.2 + sin(around * 0.7 + uTime * 2.0) * 0.5)));
           c = mix(c, vec3(1.0), foam * 0.8);
-          float a = (0.16 + lines * 0.22 + wv * 0.12) * fadeUp + foam * 0.5;
-          gl_FragColor = vec4(c, clamp(a, 0.0, 0.85));
+          float a = (0.34 + lines * 0.3 + wv * 0.18) * fadeUp + foam * 0.6;
+          gl_FragColor = vec4(c, clamp(a, 0.0, 0.9));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
         }`
@@ -650,7 +651,7 @@ window.ISLE_WORLD = (() => {
       if (h < 2.0 || ISLE_SIM.slopeAt(world, x, z) > 0.5) continue;
       grassList.push({ x, y: h, z, r: R() * 6.28, s: 0.7 + R() * 0.9 });
     }
-    const grassMat = addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), 0.35);
+    const grassMat = addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 0.6);
     const grass = instanced(grassGeo(), grassMat, grassList, (o, p) => { o.position.set(p.x, p.y - 0.05, p.z); o.rotation.set(0, p.r, 0); o.scale.setScalar(p.s); }, false);
     grass.receiveShadow = false;
     root.add(grass);
