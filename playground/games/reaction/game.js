@@ -19,7 +19,7 @@ function tap(e){ac();
  if(st==='done'&&performance.now()-doneAt<1200)return; // 5회째 직후 연타로 결과가 사라지지 않게
  if(st==='idle'||st==='done'){kick=.5;if(st==='done'){rs=[];again.hidden=true;sh.hidden=true;log.textContent=''}arm();return}
  if(st==='wait'){clearTimeout(tm);st='idle';shake=1;msg='foul';msgT=0;S.foul();try{navigator.vibrate&&navigator.vibrate([40,40,40])}catch(er){}return}
- if(st==='go'){if(goPend)return;const ms=Math.max(1,Math.round((e&&e.timeStamp&&e.timeStamp>t0?e.timeStamp:performance.now())-t0));rs.push(ms);S.hit(ms);burst(pc[1],26);flash=.75;kick=1;shake=Math.max(shake,.3);try{navigator.vibrate&&navigator.vibrate(12)}catch(er){}msg='ms';msgT=0;
+ if(st==='go'){if(goPend)return;const ms=Math.max(1,Math.round((e&&e.timeStamp&&e.timeStamp>t0?e.timeStamp:performance.now())-t0));rs.push(ms);S.hit(ms);burst(pc[1],26);flash=rs.length>=4?.45:.75;kick=1;shake=Math.max(shake,.3);try{navigator.vibrate&&navigator.vibrate(12)}catch(er){}msg='ms';msgT=0;
   log.textContent=rs.map((v,i)=>(i+1)+'회 '+v+'ms').join(' · ');
   if(rs.length>=5){const avg=Math.round(rs.reduce((a,b)=>a+b)/5);st='done';doneAt=performance.now();newBest=false;if(window.Bonus)Bonus.played('reaction');sh.hidden=false;again.hidden=false;sh.dataset.r=avg;
    if(!best||avg<best){newBest=best>0;best=avg;msg='best';if(newBest)S.best();try{localStorage.setItem('rx_best',avg)}catch(er){}}setTimeout(()=>{S.done();burst('#ffd23f',40,1.4);burst('#ff3d9a',30,1.2)},250)}
@@ -40,7 +40,7 @@ function draw(now){requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/
  x.strokeStyle='#b06bff';x.lineWidth=1;const hz=H*.78;x.globalAlpha=.22;x.beginPath();
  for(let i=-10;i<=10;i++){x.moveTo(W/2+i*W*.05,hz);x.lineTo(W/2+i*W*.25,H)}for(let k=0;k<6;k++){const yy=hz+(H-hz)*Math.pow(((k+T*.6)%6)/6,2);x.moveTo(0,yy);x.lineTo(W,yy)}x.stroke();x.globalAlpha=1;
  // 신호등 램프
- kick=Math.max(0,kick-dt*7);const R=Math.min(W*.24,H*.27)*(1-.07*kick),cx=W/2,cy=H*.43;const foul=st==='idle'&&msg==='foul'&&msgT<1.8;
+ kick=Math.max(0,kick-dt*7);const R=Math.min(W*.24,H*.31,(H*.47-26-Math.max(12,H*.035))/1.17)*(1-.07*kick),cx=W/2,cy=H*.43;const foul=st==='idle'&&msg==='foul'&&msgT<1.8;
  let col='#1d3a4a',on=0,label='',sub='';
  if(st==='idle'||st==='done'){col='#22d3ee';on=.25+.15*Math.sin(T*3)}
  if(foul){col='#ff8a3d';on=Math.sin(msgT*22)>0?.95:.35} // 반칙: 주황 깜빡
@@ -53,7 +53,7 @@ function draw(now){requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/
  const lg=x.createRadialGradient(cx-R*.3,cy-R*.35,R*.1,cx,cy,R);lg.addColorStop(0,on>.5?'#ffffff':col);lg.addColorStop(.35,col);lg.addColorStop(1,'#000');x.globalAlpha=.35+on*.65;x.fillStyle=lg;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();x.globalAlpha=1;
  // 렌즈 무늬 + 반사광
  x.save();x.beginPath();x.arc(cx,cy,R,0,7);x.clip();x.strokeStyle='#ffffff18';x.lineWidth=2;for(let i=-6;i<=6;i++){x.beginPath();x.moveTo(cx+i*R/5,cy-R);x.lineTo(cx+i*R/5,cy+R);x.stroke()}x.restore();
- x.fillStyle='#ffffff55';x.beginPath();x.ellipse(cx-R*.35,cy-R*.45,R*.32,R*.14,-.6,0,7);x.fill();
+ x.fillStyle=st==='done'?'#ffffff1c':'#ffffff55';x.beginPath();x.ellipse(cx-R*.35,cy-R*.45,R*.32,R*.14,-.6,0,7);x.fill();
  // 기다리는 동안 도는 점(긴장감)
  if(st==='wait'){for(let i=0;i<12;i++){const a=T*4+i*.5236;x.fillStyle=col;x.globalAlpha=(i/12);x.beginPath();x.arc(cx+Math.cos(a)*R*1.3,cy+Math.sin(a)*R*1.3,3,0,7);x.fill()}x.globalAlpha=1}
  // 초록 불 = 빛줄기
@@ -66,19 +66,19 @@ function draw(now){requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/
  else if(msg==='ms'&&rs.length){label='';sub='눌러서 다음 ('+(rs.length+1)+'/5)'}
  else{label='시작';sub='눌러서 시작'}
  if(label){x.font=`${Math.round(R*(foul?.3:.34))}px ${FK}`;x.fillStyle='#fff';x.shadowColor=col;x.shadowBlur=16;x.fillText(label,cx,cy);x.shadowBlur=0}
- if(st!=='done'&&msg==='ms'&&rs.length&&st==='idle'){const v=rs[rs.length-1],r=rate(v),sc=1+Math.max(0,.4-msgT)*1.2;x.font=`${Math.round(R*.3*sc)}px ${FN}`;x.fillStyle='#fff';x.shadowColor=r[1];x.shadowBlur=18;x.fillText(v,cx,cy-R*.08);x.shadowBlur=0;x.font=`${Math.max(10,Math.round(R*.11))}px ${FN}`;x.fillStyle='#e9e4ff';x.fillText('ms',cx,cy+R*.2);x.font=`${Math.max(14,Math.round(R*.17))}px ${FK}`;x.fillStyle=r[1];x.fillText(r[0],cx,cy+R*.45)}
- if(st==='done'){const avg=+sh.dataset.r,r=rate(avg),sc=1+Math.max(0,.4-msgT)*1.2;x.font=`${Math.max(13,Math.round(R*.14))}px ${FK}`;x.fillStyle='#cfc8ff';x.fillText('5회 평균',cx,cy-R*.42);x.font=`${Math.round(R*.32*sc)}px ${FN}`;x.fillStyle='#fff';x.shadowColor=r[1];x.shadowBlur=20;x.fillText(avg,cx,cy-R*.1);x.shadowBlur=0;x.font=`${Math.max(12,Math.round(R*.11))}px ${FN}`;x.fillStyle='#e9e4ff';x.fillText('ms',cx,cy+R*.17);x.font=`${Math.round(R*.2)}px ${FK}`;x.fillStyle=r[1];x.fillText(r[0],cx,cy+R*.47);
-  if(newBest){const bs=1+.08*Math.sin(T*8);x.font=`${Math.max(14,Math.round(R*.2*bs))}px ${FN}`;x.fillStyle='#ffd23f';x.shadowColor='#ffd23f';x.shadowBlur=22;x.fillText('NEW BEST!',cx,Math.max(30,cy-R*1.3));x.shadowBlur=0}}
+ if(st!=='done'&&msg==='ms'&&rs.length&&st==='idle'){const v=rs[rs.length-1],r=rate(v),sc=1+Math.max(0,.4-msgT)*1.2;x.font=`${Math.round(R*.38*sc)}px ${FN}`;x.fillStyle='#fff';x.shadowColor=r[1];x.shadowBlur=26;x.fillText(v,cx,cy-R*.12);x.fillText(v,cx,cy-R*.12);x.shadowBlur=0;x.font=`${Math.max(12,Math.round(R*.11))}px ${FN}`;x.fillStyle='#e9e4ff';x.fillText('ms',cx,cy+R*.2);x.font=`${Math.max(14,Math.round(R*.17))}px ${FK}`;x.fillStyle=r[1];x.fillText(r[0],cx,cy+R*.45)}
+ if(st==='done'){const avg=+sh.dataset.r,r=rate(avg),sc=1+Math.max(0,.4-msgT)*1.2;x.strokeStyle=r[1];x.lineWidth=Math.max(3,R*.05);x.shadowColor=r[1];x.shadowBlur=24;x.globalAlpha=.75+.25*Math.sin(T*4);x.beginPath();x.arc(cx,cy,R*1.17,0,7);x.stroke();x.globalAlpha=1;x.shadowBlur=0;x.font=`${Math.max(13,Math.round(R*.14))}px ${FK}`;x.fillStyle='#fff';x.shadowColor='#000';x.shadowBlur=6;x.fillText('5회 평균',cx,cy-R*.44);x.font=`${Math.round(R*.4*sc)}px ${FN}`;x.shadowColor=r[1];x.shadowBlur=34;x.fillText(avg,cx,cy-R*.08);x.fillText(avg,cx,cy-R*.08);x.shadowBlur=0;x.font=`${Math.max(12,Math.round(R*.11))}px ${FN}`;x.fillStyle='#e9e4ff';x.fillText('ms',cx,cy+R*.2);x.font=`${Math.round(R*.2)}px ${FK}`;x.fillStyle=r[1];x.fillText(r[0],cx,cy+R*.47);
+  if(newBest){const bs=1+.08*Math.sin(T*8);x.font=`${Math.max(14,Math.round(R*.2*bs))}px ${FN}`;x.fillStyle='#ffd23f';x.shadowColor='#ffd23f';x.shadowBlur=22;const nb=Math.round(R*.2*bs),ny=cy-R*1.3;if(ny-nb/2>=30)x.fillText('NEW BEST!',cx,ny);else{x.textAlign='left';x.font=`${Math.max(14,Math.round(R*.15))}px ${FN}`;x.fillText('NEW BEST!',10,20);x.textAlign='center'}x.shadowBlur=0}}
  if(sub){const fs=Math.max(12,Math.round(H*.035));x.font=`${fs}px ${FK}`;x.fillStyle='#e9e4ff';x.fillText(sub,cx,Math.min(cy+R*1.45,H*.9-16-fs/2-8))}
  // 5회 기록 칸
  const n=5,bw=Math.min(78,W*.17),gap=6,y0=H*.9,x0=cx-(n*bw+(n-1)*gap)/2;
  for(let i=0;i<n;i++){const v=rs[i],bx=x0+i*(bw+gap),r=v?rate(v):null;x.fillStyle=v?'#ffffff14':'#ffffff08';x.strokeStyle=v?r[1]:'#ffffff22';x.lineWidth=1.5;x.beginPath();x.roundRect?x.roundRect(bx,y0-16,bw,32,8):x.rect(bx,y0-16,bw,32);x.fill();x.stroke();
   x.font=`${Math.round(Math.max(12,Math.min(14,bw*.17)))}px ${FN}`;x.fillStyle=v?'#fff':'#ffffff44';x.fillText(v?v:(i+1)+'',bx+bw/2,y0+1)}
- if(best){x.textAlign='left';x.font=`12px ${FN}`;x.fillStyle='#ffd23f';x.fillText('BEST '+best+'ms',10,16)}
+ if(best&&!(st==='done'&&newBest)){x.textAlign='left';x.font=`12px ${FN}`;x.fillStyle='#ffd23f';x.fillText('BEST '+best+'ms',10,16)}
  x.textAlign='right';x.font=`12px ${FN}`;x.fillStyle='#a99fd6';x.fillText('REACTION',W-10,16);
  // 입자·번쩍임
  x.globalCompositeOperation='lighter';for(const p of fx){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;const a=1-p.t/p.l;if(a>0){x.globalAlpha=a;x.fillStyle=p.col;x.fillRect(p.x-2,p.y-2,4,4)}}x.globalAlpha=1;x.globalCompositeOperation='source-over';fx=fx.filter(p=>p.t<p.l);
- if(flash>0){x.fillStyle=`rgba(255,255,255,${flash*.5})`;x.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*3)}
+ if(flash>0){x.fillStyle=`rgba(255,255,255,${flash*.5})`;x.fillRect(0,0,W,H);flash=Math.max(0,flash-dt*(st==='done'?6:3))}
  x.restore();msgT+=dt}
 size();requestAnimationFrame(draw);try{cab.focus({preventScroll:true})}catch(e){}
 try{document.fonts&&document.fonts.load('10px "Press Start 2P"')}catch(e){}
