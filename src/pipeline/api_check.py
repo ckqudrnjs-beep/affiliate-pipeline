@@ -266,13 +266,14 @@ def message(alerts: list[str], recovered: list[str], now: dt.datetime) -> str | 
     return "\n\n".join(parts) or None
 
 
-QUIET_START, QUIET_END = 23, 7  # KST. BK 11/21 "잠자는 시간에는 안 오게" → 예약은 낮으로 옮겼고, 늦게 밀린 실행만 조용히 보냄
+LOUD_START, LOUD_END = 20, 23  # KST. BK 12/12 13:21 "오후 8시 이후 최대 15분" → 소리·진동은 20:00~23:00 에만
+# (옛 11/21 규칙 '밤 23~07시만 조용히'를 넓힘: 낮 알림도 메시지는 그대로 쌓이고 소리만 없음, BK 는 저녁에 한 번에 봄)
 
 
 def quiet_now(now: dt.datetime | None = None) -> bool:
-    """KST 23:00~07:00 이면 True. GitHub 예약이 몇 시간 밀려 밤에 돈 경우 소리·진동 없이 보낸다."""
+    """KST 20:00~23:00 밖이면 True(소리·진동 없이 보냄). 메시지는 그대로 도착한다."""
     h = ((now or dt.datetime.now(dt.timezone.utc)).astimezone(dt.timezone.utc) + dt.timedelta(hours=9)).hour
-    return h >= QUIET_START or h < QUIET_END
+    return not (LOUD_START <= h < LOUD_END)
 
 
 def send(text: str) -> bool:
