@@ -6,6 +6,7 @@ const C = { cy: '#22d3ee', pk: '#ff3d9a', ye: '#ffd23f', gr: '#3ddc84', or: '#ff
 const FONT_N = "'Press Start 2P',monospace", FONT_K = "'Black Han Sans',system-ui,sans-serif";
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const DEBUG = /sldebug/.test(location.hash);
+const TOUCH = matchMedia('(pointer:coarse)').matches;
 
 /* ---------- 스프라이트(미리 그려 두고 drawImage만 → 첫 판부터 가볍게) ---------- */
 let RES = 3, SP = null;
@@ -514,10 +515,10 @@ function stageEvent(n) {
   if (n === 4) return 'rush';
   const r = n % 5, flip = opts.rng(9000 + Math.floor((n - 1) / 5))() < .5; // 묶음마다 순서만 바뀜(날짜 씨앗)
   if (r === 1) return n >= 11 ? 'sweep' : '';
-  const trio = ['rush', 'meteor', 'swarm'], o = Math.floor(opts.rng(9100 + Math.floor((n - 1) / 5))() * 3); // 묶음마다 셋 중 둘
+  const trio = ['swarm', 'rush', 'meteor'], o = Math.floor((n - 1) / 5) % 3; // 묶음마다 차례로 돌림(같은 사건이 묶음마다 반복 안 됨)
   if (r === 2) return n < 10 ? (flip ? 'rush' : 'meteor') : trio[o];
   if (r === 3) return n % 10 === 8 ? 'bonus' : 'escort';
-  return n < 10 ? (flip ? 'meteor' : 'rush') : trio[(o + 1 + (flip ? 1 : 0)) % 3];
+  return n < 10 ? (flip ? 'meteor' : 'rush') : trio[(o + (flip ? 1 : 2)) % 3];
 }
 // 보너스 사냥 경로: 위에서 들어와 화면 가운데를 돌고 옆·아래로 빠져나감(공격 안 함)
 const BONUS_P = [
@@ -581,7 +582,7 @@ function startStage(n) {
     let t = 1.6; const per = 6 + Math.min(6, n >> 2);
     for (let wv = 0; wv < 6; wv++) { const x0 = 50 + R() * (W - 100), amp = 50 + R() * 50, m = wv % 2 ? -1 : 1;
       const path = mkPath([[[x0, -20], [x0 + m * amp, 120], [x0 - m * amp, 260], [x0, 380]], [[x0, 380], [x0 + m * amp, 500], [x0 - m * amp * .6, 600], [x0, H + 40]]]);
-      for (let i = 0; i < per; i++) G.q.push({ t: t + i * .2, e: { type: 'mini', hp: 1 + D.hpAll, col: 0, row: 0, st: 'enter', path, d: 0, pi: 0, x: -99, y: -99, rot: 0, fire: i === 0 || R() < .25 ? .25 + R() * .3 : -1, hitT: 0, ph: 0, snT: 99, oneShot: true, spdK: .75 } });
+      for (let i = 0; i < per; i++) G.q.push({ t: t + i * .2, e: { type: 'mini', hp: 1 + D.hpAll, col: 0, row: 0, st: 'enter', path, d: 0, pi: 0, x: -99, y: -99, rot: 0, fire: i === 0 || R() < .4 ? .2 + R() * .4 : -1, hitT: 0, ph: 0, snT: 99, oneShot: true, spdK: .75 } });
       t += 1.5; }
   }
   if (n % 5 === 0) { // 모선 스테이지: 3종 순환, 바퀴마다 강해짐
@@ -607,7 +608,7 @@ function startStage(n) {
   const used = new Set(); for (const s of slots) { const key = s.row + ':' + s.col; if (used.has(key)) { for (let c = 0; c < COLS; c++) if (!used.has(s.row + ':' + c)) { s.col = c; break; } } used.add(s.row + ':' + s.col); }
   if (G.ev === 'meteor' || G.ev === 'swarm') { const keep = slots.filter(s => s.row === (G.ev === 'swarm' ? 1 : 3) || (G.ev === 'meteor' && n >= 12 && s.row === 4)); slots.length = 0; slots.push(...keep); }
   // 아이템 운반: P 1개 + 무기(L/M) 1개(2단계~), S(3단계~), B(2단계~), O(4단계~ 짝수 단계)
-  const carry = ['P']; if (n >= 2) carry.push(R() < .5 ? 'L' : 'M'); else carry.push('P'); if (n >= 2 && n % 2 === 0) carry.push('B'); if (n >= 3) carry.push('S'); if (n >= 4 && n % 2 === 0) carry.push('O');
+  const carry = ['P']; if (n >= 2) carry.push(R() < .5 ? 'L' : 'M'); else carry.push('P'); if (n >= 2 && n % 2 === 0) carry.push('B'); if (n >= 3 && n % 2) carry.push('S'); if (n >= 4 && n % 2 === 0) carry.push('O');
   for (const k of carry) { for (let tries = 0; tries < 10; tries++) { const s = slots[Math.floor(R() * slots.length)]; if (!s.cap) { s.cap = k; break; } } }
   // 비행 그룹(최대 8)으로 나눠 입장
   const groups = []; for (let i = 0; i < slots.length; i += 8) groups.push(slots.slice(i, i + 8));
@@ -672,7 +673,8 @@ function kill(e, quiet) {
   G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 1.6; G.cmul = Math.min(4, 1 + Math.floor(G.combo / 8) * .5);
   const pts = Math.round(base * G.D.mult * G.cmul / 10) * 10; addScore(pts);
   if (e.bonus && G.bon) G.bon.hit++;
-  if (!quiet && (diving || e.lead || e.bonus || e.type === 'guard' || e.type === 'sniper' || e.type === 'rock')) G.texts.push({ x: e.x, y: e.y, t: 0, s: (e.lead ? '편대장 ' : '') + pts, col: e.lead ? C.or : C.ye, k: e.lead ? 1 : 0 });
+  const lp = G.lastPop; // 0.15초 안 가까운 팝업은 겹쳐 쌓지 않음
+  if (!quiet && (diving || e.lead || e.bonus || e.type === 'guard' || e.type === 'sniper' || e.type === 'rock') && (e.lead || !lp || G.t - lp.at > .15 || Math.hypot(lp.x - e.x, lp.y - e.y) > 40) && (G.lastPop = { at: G.t, x: e.x, y: e.y })) G.texts.push({ x: e.x, y: e.y, t: 0, s: (e.lead ? '편대장 ' : '') + pts, col: e.lead ? C.or : C.ye, k: e.lead ? 1 : 0 });
   const big = e.type === 'guard' || e.type === 'elite' || e.lead || e.type === 'rock';
   boom(e.x, e.y, T.col, e.type === 'elite' ? 60 : big ? 26 : 16, big ? 1 : 0); if (!quiet) SFX.kill(G.combo); G.kills++;
   if (!quiet) { G.shake = Math.max(G.shake, e.type === 'elite' ? .6 : big ? .25 : .1); if (G.t - (G.lastHs || 0) > .18) { G.lastHs = G.t; G.hs = Math.max(G.hs, big ? .06 : .025); } }
@@ -810,7 +812,7 @@ function update(dt) {
     if (mx || my) { G.px += mx * sp * dt; G.py += my * sp * dt; if (ptr && ptr.mouse) ptr.active = false; }
     else if (ptr && ptr.mouse && ptr.active) { const dx = ptr.tx - G.px, dy = ptr.ty - G.py, d = Math.hypot(dx, dy), mv = Math.min(d, 620 * dt); if (d > .5) { G.px += dx / d * mv; G.py += dy / d * mv; } }
     else if (ptr && !ptr.mouse) { G.px = ptr.px + (ptr.tx - ptr.sx) * 1.15; G.py = ptr.py + (ptr.ty - ptr.sy) * 1.15; }
-    const nx = clamp(G.px, 14, W - 14), ny = clamp(G.py, H * .45, H - 26);
+    const nx = clamp(G.px, 14, W - 14), ny = clamp(G.py, H * .45, H - (TOUCH ? 64 : 26));
     if (ptr && !ptr.mouse && (nx !== G.px || ny !== G.py)) { ptr.px += nx - G.px; ptr.py += ny - G.py; }
     G.px = nx; G.py = ny;
     G.inv = Math.max(0, G.inv - dt);
@@ -918,7 +920,7 @@ function update(dt) {
   G.eb = G.eb.filter(b => !b.dead);
   // 아이템
   for (const c of G.caps) {
-    c.t += dt; c.y += 85 * dt; c.x += Math.sin(c.t * 3) * 20 * dt;
+    c.t += dt; { const dx = G.px - c.x, dy = G.py - c.y, d = Math.hypot(dx, dy); if (G.dead <= 0 && d < 40) { c.x += dx / d * 260 * dt; c.y += dy / d * 260 * dt; } else { c.y += 85 * dt; c.x += Math.sin(c.t * 3) * 20 * dt; } }
     if (G.dead <= 0 && Math.hypot(c.x - G.px, c.y - G.py) < 22) { c.dead = true; takeCap(c); }
     else if (c.y > H + 20) c.dead = true;
   }
@@ -1112,7 +1114,7 @@ function hud() {
   x.fillStyle = '#ffffff22'; x.fillRect(10, H - 6, 60, 2); x.fillStyle = C.or; x.fillRect(10, H - 6, 60 * G.charge / 60, 2);
   const B = G.boss;
   if (B && !B.enter) { const bx = 96, bw = 130; x.fillStyle = '#ffffff22'; x.fillRect(bx, 30, bw, 5); x.fillStyle = B.rage ? C.rd : BOSSES[B.kind].col; x.fillRect(bx, 30, bw * Math.max(0, B.hp) / B.max, 5); x.fillStyle = '#ffffffcc'; x.font = '11px ' + FONT_K; x.textAlign = 'center'; x.fillText(BOSSES[B.kind].name + (B.tier ? ' Mk.' + (B.tier + 1) : ''), bx + bw / 2, 48); }
-  const bT = G.stage === 1 ? 3.6 : 1.8;
+  const bT = G.stage === 1 ? 3 : 1.8;
   if (G.mode === 'play' && G.st < bT && G.clearT <= 0) {
     const a = G.st < bT - .9 ? 1 : Math.max(0, .35 * (bT - G.st) / .9); x.globalAlpha = a;
     neon('STAGE ' + G.stage, W / 2, H * .42, 18, C.ye);
