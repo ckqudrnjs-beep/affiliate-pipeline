@@ -1,3 +1,4 @@
+window.__toastBottom=8; // 결과·게임 중 사이트 알림을 화면 맨 아래(8px)로 붙여 탑을 덜 가림(build.py 가 읽음)
 (function(){
 // 하늘 탑 쌓기: 5락실 창작 원터치 타이밍 탑 쌓기. 블록·배경·소리 모두 코드로 생성(외부 파일 없음).
 const $=id=>document.getElementById(id);
@@ -84,7 +85,7 @@ $('tw-sh').onclick=()=>{const r=lastRun||{f:0,score:0};shareText('5락실 하늘
 $('tw-rk').onclick=()=>{full(false);const r=$('rankbox');if(r)setTimeout(()=>r.scrollIntoView({behavior:'smooth'}),120)};
 addEventListener('resize',()=>setTimeout(size,50));
 addEventListener('bonus-look',()=>{if(phase==='idle'||phase==='over')look()});
-// ── 배경(높이에 따라 노을 도시 → 구름 위 → 별빛 → 우주). 테마는 색만 바꿈
+// ── 배경(높이에 따라 도시(블록 색 따라 파랑·보라 하늘) → 구름 위 → 별빛 → 우주). 테마는 색만 바꿈
 const SKY={base:[[0,'#1a1045','#ff5e9a'],[18,'#0e1a4a','#5a5fe0'],[40,'#070b2c','#232a80'],[75,'#020109','#120a33']],
  sunset:[[0,'#3a0f3d','#ff9a3d'],[18,'#4a1650','#ff6a5a'],[40,'#1e0b38','#8a2a6a'],[75,'#07020f','#2a0b2e']],
  blossom:[[0,'#ffb3cf','#fff0f6'],[18,'#ff8fbf','#ffe0ef'],[40,'#6a3a8a','#e58ac0'],[75,'#1a0b2e','#5a2a6a']],
@@ -99,8 +100,9 @@ const CITY=[];{let x=-700;while(x<700){const w=26+Math.random()*44,h=40+Math.ran
 const PETALS=[];for(let i=0;i<34;i++)PETALS.push({x:Math.random(),y:Math.random(),v:0.03+Math.random()*0.05,s:3+Math.random()*3,p:Math.random()*6.28});
 const sy=y=>H-(y-camY)*S, sx=x=>W/2+(x-DX/2)*S;
 const FAR=[];for(let i=0;i<22;i++){const sd=i%2?1:-1;FAR.push({x:sd*(170+Math.random()*560),a:i*7+Math.random()*5,w:200+Math.random()*220,sp:1+Math.random()*2})}
-const FAR2=[];for(let i=0;i<16;i++){const sd=i%2?1:-1;FAR2.push({x:sd*(240+Math.random()*620),a:i*9+Math.random()*6,w:260+Math.random()*260,isl:i%4<2,r:Math.random()})}
-const GC={k:'',g:null};
+const FAR2=[];for(let i=0;i<16;i++){const sd=i%2?1:-1;FAR2.push({x:sd*(240+Math.random()*620),a:i*9+Math.random()*6,w:260+Math.random()*260,isl:i%4<2,r:Math.random(),s:0.6+Math.random()*0.6})}
+const GC={k:'',g:null},IC={k:'',c:''};
+function ISLC(){if(IC.k===BOT)return IC.c;IC.k=BOT;let r=150,g=160,b=200;const m=/^#([0-9a-f]{6})$/i.exec(BOT);if(m){const v=parseInt(m[1],16);r=v>>16;g=v>>8&255;b=v&255}else{const h=/hsl\((\d+),(\d+)%,(\d+)%/.exec(BOT);if(h){IC.c=`hsl(${h[1]},${h[2]}%,${Math.max(18,+h[3]-12)}%)`;return IC.c}}const k=0.88;IC.c=`rgb(${Math.round(r*k)},${Math.round(g*k)},${Math.round(b*k)})`;return IC.c}
 const tw=(h,k)=>{h=((h%360)+360)%360;const d=((245-h+540)%360)-180;return Math.round(h+d*k)}; // 높을수록 밤하늘 남색 쪽으로
 function drawBg(){const alt=Math.max(0,camY/BH),kk=Math.min(1,alt/110),hh=Math.round(skyH),BASE=!TH_HUE[THM]&&!(THM in SKY&&THM!=='base');
  // 기본 하늘: 지금 블록 색과 같은 계열(명도 낮춤)로 같이 흐름 → 한 장면 한 색. 높아질수록 밤하늘로
@@ -108,8 +110,11 @@ function drawBg(){const alt=Math.max(0,camY/BH),kk=Math.min(1,alt/110),hh=Math.r
  BOT=bot;const key=top+bot+H;if(GC.k!==key){const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,bot);GC.g=g;GC.k=key}cx.fillStyle=GC.g;cx.fillRect(0,0,W,H);
  // 가장 먼 층(시차 0.2): 옅은 안개 구름 띠 + 떠 있는 작은 섬 실루엣(좌우 빈 하늘)
  for(const c of FAR2){const yy=H-(c.a*BH-camY*0.2)*S*0.5,xx=W/2+c.x*S*0.75+Math.sin(T*0.03+c.a)*12*S,ww=c.w*S*0.55;if(yy<-80||yy>H+80||xx+ww<0||xx-ww>W)continue;
-  if(c.isl){const iw=ww*0.32;cx.globalAlpha=0.15;cx.fillStyle=THM==='blossom'?'#7a3a6a':'#0b0626';cx.beginPath();cx.ellipse(xx,yy,iw,iw*0.12,0,Math.PI,0);cx.lineTo(xx+iw*0.35,yy+iw*0.35);cx.lineTo(xx-iw*0.1,yy+iw*0.6+c.r*iw*0.2);cx.lineTo(xx-iw*0.55,yy+iw*0.25);cx.closePath();cx.fill();
-   cx.beginPath();cx.arc(xx-iw*(0.3-c.r*0.2),yy-iw*0.06,iw*0.16,Math.PI,0);cx.arc(xx+iw*0.18,yy-iw*0.06,iw*0.22,Math.PI,0);cx.fill()}
+  if(c.isl){const iw=ww*0.3*c.s,ia=phase==='over'?0.25*Math.max(0,1-overT*1.5):0.25;if(ia<=0.01)continue;cx.globalAlpha=ia;cx.fillStyle=ISLC();
+   // 둥근 언덕(윗면) + 아래로 둥글게 처진 바위(역삼각 X) → 멀리 떠 있는 작은 섬
+   cx.beginPath();cx.moveTo(xx-iw,yy);cx.bezierCurveTo(xx-iw*0.7,yy-iw*0.2,xx-iw*0.25,yy-iw*(0.24+c.r*0.1),xx+iw*0.1,yy-iw*0.2);cx.bezierCurveTo(xx+iw*0.5,yy-iw*0.16,xx+iw*0.8,yy-iw*0.1,xx+iw,yy);
+   cx.bezierCurveTo(xx+iw*0.8,yy+iw*0.3,xx+iw*0.25,yy+iw*(0.42+c.r*0.1),xx-iw*0.05,yy+iw*0.4);cx.bezierCurveTo(xx-iw*0.5,yy+iw*0.36,xx-iw*0.85,yy+iw*0.22,xx-iw,yy);cx.fill();
+   cx.globalAlpha=ia*1.6;cx.strokeStyle=THM==='blossom'?'#b8f0a8':'#a8e6a0';cx.lineWidth=2;cx.beginPath();cx.moveTo(xx-iw*0.92,yy-iw*0.04);cx.bezierCurveTo(xx-iw*0.7,yy-iw*0.2,xx-iw*0.25,yy-iw*(0.24+c.r*0.1),xx+iw*0.1,yy-iw*0.2);cx.bezierCurveTo(xx+iw*0.5,yy-iw*0.16,xx+iw*0.8,yy-iw*0.1,xx+iw*0.92,yy-iw*0.03);cx.stroke()}
   else{cx.globalAlpha=THM==='aurora'?0.03:0.06;cx.fillStyle='#fff';cx.beginPath();cx.ellipse(xx,yy,ww,ww*0.06,0,0,7);cx.ellipse(xx+ww*0.2,yy-ww*0.04,ww*0.45,ww*0.07,0,0,7);cx.fill()}}cx.globalAlpha=1;
  // 먼 구름 띠(좌우 빈 하늘 채움, 시차 0.35)
  cx.fillStyle='#ffffff';for(const c of FAR){const yy=H-(c.a*BH-camY*0.35)*S*0.6;if(yy<-120||yy>H+120)continue;const xx=W/2+(c.x+Math.sin(T*0.05*c.sp+c.a)*30)*S*0.8;if(xx+c.w*S<0||xx-c.w*S>W)continue;cx.globalAlpha=THM==='aurora'?0.04:0.09;
@@ -183,7 +188,7 @@ function drawWorld(){
  const gy=sy(0);if(gy<H+10){cx.fillStyle=THM==='blossom'?'#7a3a6a':(TH_HUE[THM]||THM in SKY&&THM!=='base')?'#0b0620':`hsl(${Math.round(skyH)+20},24%,15%)`;cx.fillRect(0,gy,W,H-gy+2);cx.fillStyle='#ffffff22';cx.fillRect(0,gy,W,2)}
  // 층선: 지금 높이 근처 10층 단위 1개만 옅게, 글자는 그 층에 놓은 직후 잠깐
  const HS=Math.min(S0,2.2),f0=fl();cx.font=`800 ${Math.round(13*HS)}px sans-serif`;cx.textAlign='right';
- if(phase!=='over'){if(markT>0&&markF){const y2=sy(markF*BH+BH);cx.globalAlpha=Math.min(1,markT*2);cx.fillStyle='rgba(255,255,255,.3)';for(let x=0;x<W;x+=14)cx.fillRect(x,y2,7,1);cx.fillStyle='#fff';cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=3;cx.fillText(markF+'층',W-12,y2-6);cx.shadowBlur=0;cx.globalAlpha=1}
+ if(phase!=='over'){if(markT>0&&markF){const y2=sy(markF*BH+BH);cx.globalAlpha=Math.min(1,markT*2);cx.fillStyle='rgba(255,255,255,.3)';for(let x=0;x<W;x+=14)cx.fillRect(x,y2,7,1);cx.fillStyle='#fff';cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=3;cx.lineJoin='round';cx.lineWidth=3;cx.strokeStyle='rgba(0,0,0,.5)';cx.strokeText(markF+'층',W-12,y2-6);cx.fillText(markF+'층',W-12,y2-6);cx.shadowBlur=0;cx.globalAlpha=1}
   if(bestF>0&&Math.abs(bestF-f0)<=3){const by=sy(bestF*BH+BH);if(by>-10&&by<H+10){cx.fillStyle='rgba(255,210,63,.45)';for(let x=0;x<W;x+=10)cx.fillRect(x,by,6,1.5);cx.textAlign='left';cx.fillStyle='rgba(255,226,140,.9)';cx.fillText('오늘 최고 '+bestF+'층',8,by-7)}}}
  let pX=0,pY=0,pW=0;
  for(let i=0;i<stack.length;i++){const b=stack[i],Y=sy((i+1)*BH),X=sx(b.x-b.w/2),w=b.w*S;if(Y>H+BH*S){pX=X;pY=Y;pW=w;continue}if(Y<-BH*S*2)break;
@@ -196,9 +201,10 @@ function drawWorld(){
   if(windT>0&&phase==='play'){const d=cur.dir,ex=d>0?X-6*S:X+w+DX*S+6*S,q=1-windT/0.8;cx.globalAlpha=Math.min(1,windT*3)*0.8;cx.strokeStyle='#fff';cx.lineWidth=Math.max(1.5,2*Math.min(S,1.6));cx.lineCap='round';cx.beginPath();
    for(let k=0;k<3;k++){const yy=Y+BH*S*(0.2+k*0.3),L=(22+k%2*12)*S,o=(q*30+k*9)%30*S;const x1=ex-d*(o+L),x2=ex-d*o;cx.moveTo(x1,yy);cx.lineTo(x2,yy);cx.moveTo(x2-d*5*S,yy-4*S);cx.lineTo(x2,yy);cx.lineTo(x2-d*5*S,yy+4*S)}cx.stroke();cx.lineCap='butt';cx.globalAlpha=1}}
  // 퍼펙트: 윗면 윤곽을 따라 퍼지는 흰 물결(연속 수만큼 1~3개)
- for(const r of rings){const L=0.5,nr=Math.min(3,r.c||1),X=sx(r.x-r.w/2),Y=sy(r.y+BH),w=r.w*S,dx=DX*S,dh=DH*S;
-  for(let k=0;k<nr;k++){const tt=r.t-k*0.1;if(tt<=0||tt>=L)continue;const q=tt/L,e=(3+q*26)*S,ey=e*0.55;cx.strokeStyle=`rgba(255,255,255,${0.9*(1-q)})`;cx.lineWidth=Math.max(1,(3-2*q)*Math.min(S,2));
-   cx.beginPath();cx.moveTo(X-e,Y+ey);cx.lineTo(X+w+e,Y+ey);cx.lineTo(X+w+dx+e,Y-dh-ey);cx.lineTo(X+dx-e,Y-dh-ey);cx.closePath();cx.stroke()}}
+ // 퍼펙트: 윗면이 흰빛으로 잠깐 차올랐다 퍼짐(0.3초, 1→1.25배, α .35→0) + 1px 선 하나
+ for(const r of rings){const L=0.3;if(r.t>=L)continue;const q=r.t/L,sc=1+0.25*q,X=sx(r.x-r.w/2),Y=sy(r.y+BH),w=r.w*S,dx=DX*S,dh=DH*S,cX=X+(w+dx)/2,cY=Y-dh/2;
+  const P=[[X,Y],[X+w,Y],[X+w+dx,Y-dh],[X+dx,Y-dh]].map(p=>[cX+(p[0]-cX)*sc,cY+(p[1]-cY)*sc]);cx.beginPath();cx.moveTo(P[0][0],P[0][1]);for(let k=1;k<4;k++)cx.lineTo(P[k][0],P[k][1]);cx.closePath();
+  cx.fillStyle=`rgba(255,255,255,${0.35*(1-q)})`;cx.fill();cx.strokeStyle=`rgba(255,255,255,${0.6*(1-q)})`;cx.lineWidth=1;cx.stroke()}
  for(const p of parts){const a=1-p.t/p.l;if(a<=0)continue;cx.globalAlpha=a;const X=sx(p.x),Y=sy(p.y);
   if(p.k==='heart'){cx.fillStyle='#ff5fa8';cx.font=`${Math.round(12*S)}px sans-serif`;cx.fillText('♥',X,Y)}else if(p.k==='star'){cx.fillStyle='#ffd23f';cx.font=`${Math.round(12*S)}px sans-serif`;cx.fillText('★',X,Y)}
   else if(p.k==='rainbow'){cx.fillStyle=`hsl(${p.h},95%,62%)`;cx.fillRect(X-3*S,Y-3*S,6*S,6*S)}else if(p.k==='spark'){cx.fillStyle='#fff8c8';cx.fillRect(X-1.5*S,Y-4*S,3*S,8*S);cx.fillRect(X-4*S,Y-1.5*S,8*S,3*S)}
@@ -207,8 +213,8 @@ function drawHint(){if(phase!=='play'||!cur||fl()>1)return;const top=stack[stack
  cx.textAlign='center';cx.font=`900 ${Math.round((near?20:16)*S)}px sans-serif`;const s=near?(COARSE?'👆 지금 탭!':'👆 지금! 스페이스·클릭'):(COARSE?'겹칠 때 화면을 탭!':'겹칠 때 스페이스·클릭!');
  cx.lineWidth=4*S;cx.strokeStyle='#000a';cx.strokeText(s,W/2,Y);cx.fillStyle=near?'#ffd23f':'#fff';cx.fillText(s,W/2,Y)}
 function drawHud(){drawHint();cx.textAlign='center';const f=fl(),HS=Math.min(S0,2.2);cx.fillStyle='#fff';cx.shadowColor='rgba(0,0,0,.4)';cx.shadowBlur=6;cx.shadowOffsetY=2;
- cx.font=`800 ${Math.round(38*HS)}px sans-serif`;cx.fillText(f+'층',W/2,58*HS);cx.font=`700 ${Math.round(14*HS)}px sans-serif`;
- cx.fillStyle='#fff';cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=3;cx.shadowOffsetY=2;const st=score+'점';cx.fillText(st,W/2,80*HS);
+ cx.font=`800 ${Math.round(38*HS)}px sans-serif`;cx.lineJoin='round';cx.lineWidth=Math.max(3,4*HS);cx.strokeStyle='rgba(0,0,0,.5)';cx.strokeText(f+'층',W/2,58*HS);cx.fillText(f+'층',W/2,58*HS);cx.font=`700 ${Math.round(14*HS)}px sans-serif`;
+ cx.fillStyle='#fff';cx.shadowColor='rgba(0,0,0,.35)';cx.shadowBlur=3;cx.shadowOffsetY=2;const st=score+'점';cx.lineWidth=Math.max(2,3*HS);cx.strokeStyle='rgba(0,0,0,.5)';cx.strokeText(st,W/2,80*HS);cx.fillText(st,W/2,80*HS);
  if(combo>=3){const tw=cx.measureText(st).width,bx=W/2+tw/2+7*HS,bh=16*HS,bt='✦'+combo;cx.font=`800 ${Math.round(11*HS)}px sans-serif`;const bw=cx.measureText(bt).width+12*HS;cx.shadowColor='transparent';cx.fillStyle='rgba(255,210,63,.92)';rr(bx,80*HS-12.5*HS,bw,bh,bh/2);cx.fill();cx.fillStyle='#4a2a00';cx.textAlign='left';cx.fillText(bt,bx+6*HS,80*HS-0.5*HS);cx.textAlign='center'}
  cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent'}
 // 결과: 화면 위쪽 작은 패널 + 그 아래 버튼, 탑은 아래쪽에 전체가 보이게(패널이 탑을 덮지 않음)
@@ -234,7 +240,7 @@ function step(dt){T+=dt;
   for(const p of parts){p.t+=dt;p.vy-=260*dt*p.g;p.x+=p.vx*dt;p.y+=p.vy*dt}parts=parts.filter(p=>p.t<p.l);rings.forEach(r=>r.t+=dt);rings=rings.filter(r=>r.t<0.8)}
  const n=stack.length;
  // 게임 끝: 무너지는 조각을 0.3초 보여 준 뒤 카메라를 뒤로 빼 탑 전체를 한 화면에
- if(phase==='over'&&overT>0.3){const av=Math.max(H*0.3,H*0.93-(overBox().b+128+(IOS?70:0)));const tz=Math.max(0.12,Math.min(1,av/((n+2.5)*BH*S0)));Z+=(tz-Z)*Math.min(1,dt*3);S=S0*Z;camT=-(H*0.07)/S;camY+=(camT-camY)*Math.min(1,dt*3.2);return}
+ if(phase==='over'&&overT>0.3){const GB=Math.max(H*0.07,92),av=Math.max(H*0.3,H-GB-(overBox().b+128+(IOS?70:0)));const tz=Math.max(0.12,Math.min(1,av/((n+2.5)*BH*S0)));Z+=(tz-Z)*Math.min(1,dt*3);S=S0*Z;camT=-GB/S;camY+=(camT-camY)*Math.min(1,dt*3.2);return}
  camT=(n+1)*BH-(H*0.6)/S;camT=Math.max(-BH*2.5,camT);camY+=(camT-camY)*Math.min(1,dt*5)}
 function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
  if(DEBUG&&DBG.bot&&phase==='play'){const top=stack[stack.length-1],e=DBG.err;if(Math.abs(cur.x-(top.x+cur.tgt))<=Math.max(2,cur.v*dt*0.6)){drop();if(cur)cur.tgt=(Math.random()*2-1)*e}else if(cur.tgt===undefined)cur.tgt=(Math.random()*2-1)*e}
