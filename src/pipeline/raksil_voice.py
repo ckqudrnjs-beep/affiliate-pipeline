@@ -160,7 +160,7 @@ SYSTEM_SHORT = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 SYSTEM_LOOP = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해설자야. 무료 웹게임을 자동 플레이(봇)한 실제 녹화 위에 음성을 입힌다.
 이 쇼츠는 끝나면 바로 처음으로 돌아가 다시 재생되는 '반복 쇼츠'다(목표: 평균 시청률 200% 이상, 넘기는 사람 거의 없게).
 - 영상은 첫 프레임부터 플레이 한가운데다. 인사·소개·'오늘은' 같은 말 금지.
-- hook: 0초부터 화면 위 띠에 크게 뜨는 질문 한 줄, 12자 이내. 끝까지 보면 답이 나오는 질문이어야 하고(답은 끝 장면에만), 화면에 실제로 일어나는 일만(예: '이 탑, 몇 층까지?'). (BK 12/10 이탈 기획안: 1초 안에 볼 이유 약속)
+- hook: 0초부터 화면 위 띠에 크게 뜨는 문구(쇼츠의 섬네일 글자 역할), 4~8자. 지나가다 눌러 보게 하는 궁금증: 결과·위기·숫자 중 하나(예: '몇 층까지?', '4분 버틸까?', '천 미터?'). 끝까지 보면 답이 나와야 하고(답은 끝 장면에만), 화면에 실제로 일어나는 일만. 제목 되풀이·게임 이름·주소·홍보 금지. (BK 12/12 '섬네일 문구는 그냥 보다가 눌러 보게')
 - 첫 줄(t=0.2~0.5): 화면에 보이는 순간에 바로 반응하거나 궁금증을 던지는 말. 12자 이내. hook 과 같은 말은 피한다.
 - 가운데 줄: 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 반응을 정확히 맞춘다(그 t 또는 0.3초 전). 진짜 말로, 짧게.
 - 마지막 줄: 끝(end) 바로 뒤, 다시 처음 장면으로 이어지게 하는 한마디. 질문이나 '한 번 더'를 부르는 말(예: '다음 판은 버틸까요?'). 다시 보면 첫 줄과 자연스럽게 이어져야 한다.
@@ -223,7 +223,8 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
         f"구간 길이: {secs:.1f}초 (마지막 줄은 {max(0.0, secs - 4.0):.1f}초 전에 시작, 모든 줄 글자 수 합계 {int(secs * 4.3)}자 이하)\n"
         f"사건 목록(실제 진행 기록, t=초): {json.dumps(ev, ensure_ascii=False)}\n"
         f"해설 {n_lines - 1 if kind == 'loop' else n_lines - 2}~{n_lines}줄. t 오름차순.\n" + ("hook 도 쓴다.\n" if kind in ("short", "loop") else "") +
-        "title: 쇼츠 제목용 한 줄(25자 이내, 이 게임 재미의 비밀을 궁금하게 하는 질문형, 낚시·과장·숫자 지어내기 금지).")})
+        f"title: 쇼츠 제목용 한 줄(30자 이내). 검색에 걸리게(BK 12/12): 반드시 '{game.get('search', '웹게임')}'로 시작하고, 사건 목록의 실제 숫자 하나(층·초·점수·미터 등)를 넣어 궁금하게. "
+        "게임 이름·캐릭터 이름으로 시작하지 않는다(아무도 모르는 이름은 검색 안 됨). 낚시·과장·숫자 지어내기 금지.")})
     try:
         system = SYSTEM_LOOP if kind == "loop" else SYSTEM_SHORT if kind == "short" else SYSTEM
         out = cj.ask("raksilvoice", system, content, model=cj.SONNET, effort="low", schema=SCHEMA, max_tokens=3000, need=0.05)
@@ -713,7 +714,18 @@ def game_info(slug: str) -> dict:
     rec = json.loads(REC_CFG.read_text(encoding="utf-8")).get(slug, {})
     meta = json.loads((GAMES / slug / "meta.json").read_text(encoding="utf-8"))
     return {"slug": slug, "name": meta["name"], "about": rec.get("about") or meta.get("description", ""),
-            "unit": rec.get("final_unit", "점"), "score_unit": rec.get("score_unit", "점")}
+            "unit": rec.get("final_unit", "점"), "score_unit": rec.get("score_unit", "점"),
+            "search": search_kw(slug, meta)}
+
+
+def search_kw(slug: str, meta: dict) -> str:
+    """제목 맨 앞 검색어(BK 12/12 '제목을 검색에 걸리도록'): config search → meta title ' - ' 뒤 '무료 ○○ 게임'에서 '무료'·괄호 뺀 것."""
+    kw = (_load(CFG, {}).get("search") or {}).get(slug)
+    if kw:
+        return kw
+    tail = meta.get("title", "").split(" - ", 1)[-1]
+    tail = " ".join(re.sub(r"\(.*?\)", "", tail).replace("무료", "").split())
+    return tail if tail.endswith("게임") else "웹게임"
 
 
 # ---------- 정기 해설 쇼츠 ----------
@@ -821,17 +833,20 @@ def window(rec: pathlib.Path, longest: float = 42.0, tail: int = 45) -> tuple[in
 
 
 def short_meta(game: dict, day, title: str, secs: float) -> dict:
-    hook = title or f"{game['name']}, 왜 자꾸 한 판 더 하게 될까?"
+    kw = game.get("search") or "웹게임"
+    hook = title or f"{kw}, 왜 자꾸 한 판 더 하게 될까?"
+    if not hook.replace(" ", "").startswith(kw.replace(" ", "")):   # BK 12/12: 제목은 검색어로 시작
+        hook = f"{kw} {hook}"
     tag = f"yt-voice-{game['slug']}"[:24]
     url = f"https://5raksil.com/games/{game['slug']}?s={tag}"
     return {
-        "title": f"{hook} | {game['name']} #shorts"[:100],
+        "title": f"{hook} | 무료 웹게임 {game['name']} #shorts"[:100],
         "description": "\n".join([
             f"5락실 '{game['name']}'의 재미 비밀을 실제 플레이 화면으로 풀어 봤어요.",
             "설치·가입 없이 PC와 휴대폰에서 바로 할 수 있어요.", "", f"▶ 바로 하기: {url}", "",
             "게임 화면은 자동 플레이(봇) 실제 녹화이고, 해설은 AI 음성이에요. 말하는 숫자는 그 판의 실제 기록이에요.", "",
             f"#5락실 #웹게임 #무료게임 #{game['name'].replace(' ', '')}"]),
-        "tags": ["5락실", game["name"], "웹게임", "무료게임", "게임해설", "브라우저게임", "shorts"],
+        "tags": [kw, "5락실", game["name"], "웹게임", "무료게임", "게임해설", "브라우저게임", "shorts"],
     }
 
 
