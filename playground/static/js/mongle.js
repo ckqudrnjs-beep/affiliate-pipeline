@@ -54,8 +54,8 @@ const DECO = {
 const DECOK = Object.keys(DECO);
 const EXTRA = [['garland', '전구 줄', 120], ['mobile', '별 모빌', 100], ['frame', '엽서 액자', 80], ['ball', '털실 공', 60], ['tent', '꼬마 텐트', 150], ['pouf', '구름 쿠션', 70]];
 // 놀이 소품(바닥에 놓임): [id, 소품 x, y, 몽글이가 설 x, y, 갈 때 말] — 몽글이가 가끔 가서 놂(SV.extra 에 켜 둔 것만)
-const TOYS = [['ball', 306, 622, 262, 626, '공놀이 할래요!'], ['tent', 116, 532, 196, 552, '텐트 놀이 할래요!'], ['pouf', 300, 548, 300, 540, '구름 쿠션 폭신폭신~']];
-const SPOT = { wall: [292, 300], curtain: [130, 260], rug: [130, 606], cushion: [262, 632], garland: [195, 150], mobile: [64, 160], frame: [300, 200], ball: [306, 618], tent: [116, 500], pouf: [300, 540] };
+const TOYS = [['ball', 296, 622, 196, 624, '공놀이 할래요!'], ['tent', 116, 532, 116, 529, '텐트 놀이 할래요!'], ['pouf', 300, 548, 300, 540, '구름 쿠션 폭신폭신~']];
+const SPOT = { wall: [292, 300], curtain: [130, 260], rug: [130, 606], cushion: [262, 632], garland: [195, 150], mobile: [64, 160], frame: [300, 200], ball: [296, 618], tent: [116, 500], pouf: [300, 540] };
 const PALS = [['mint', '민트', 0], ['peach', '복숭아', 3], ['sky', '하늘', 3], ['lilac', '라일락', 3]]; // 가격 = 5락실 코인
 const WEAR = [['scarf', '목도리', 80], ['hat', '밀짚모자', 150]]; // 도토리
 
@@ -85,6 +85,7 @@ function decay() { // 시간 지나면 배·기분이 천천히 내려감 (0 아
 let opts, ov, cv, c, dpr = 1, sc = 1, ox = 0, oy = 0, raf = 0, last = 0, T = 0, tab = 'home', modal = null, hits = [], parts = [], bubble = { s: '', t: 0 }, cookSel = [], cookT = -1, cookRes = null, dexTab = 'i', petT = 0, bounce = 0, flash = 0, decoCat = 'wall', HV = H, CUT = 0, hitL = 0, fx = [], stamp = -1, stampP = 0, munch = 0, fly = null, xpTip = null, mq = [], shake = null, pendXp = 0;
 // 쓰다듬기 손맛: 기울임·'^^' 얼굴·부위 반응·끌어 쓰다듬기 / 꾸미기 엿보기 / 몽글이 위치(소품으로 놀러 감)
 let moving = false, lean = 0, leanT = 0, joyT = 0, wakeT = 0, awakeTil = 0, zoneK = '', zoneT = 0, cheekT = 0, drag = null, patCnt = -9, peek = null, peekK = 0, lookT = 0, lookX = 0, PX = 212, PY = 624, play = null, playCd = 8;
+let sqY = 1, sqV = 0, sqHold = 0, sqAmp = 1, leanV = 0, playLean = 0, burpT = 0, ballX = 0; // 몸 스프링(눌림·튐)·기울기 스프링·배 두드리기·굴러가는 공 위치
 const CHEER = { evolve: 1.3, dish: 0.6, back: 0.6 }; // 축하 창: 뜬 뒤 이 시간 동안 탭 무시(진화 창은 변신 연출 1.2초가 끝나야 '와아!'·X 가 나타나고 1.3초부터 눌림 — 씨앗 연타로 바로 닫히던 것 방지)
 const LOCK = 0.35; // 창이 뜬 뒤 이 시간(초) 동안은 바깥 탭으로 안 닫힘(뜨자마자 잘못 닫히는 것 방지). 단추·X 는 바로 됨
 function pushModal(m) { m.t = 0; if (!modal && stamp < 0 && !stampP) modal = m; else mq.push(m); } // 창이 겹치면 줄 세움(도장·다른 창 뒤로)
@@ -217,28 +218,30 @@ function feed() {
   if (SV.walk) return; if (SV.acorn < FEED_COST) { short(FEED_COST, 'feed', 212, 650); return; }
   if (SV.full >= 95) { say('배불러요!'); sfx('tap'); return; }
   SV.acorn -= FEED_COST; SV.full = Math.min(100, SV.full + 35); SV.mood = Math.min(100, SV.mood + 5); fly = { t: 0 }; sfx('tap');
-  play = null; for (let i = 0; i < 8; i++) parts.push({ k: 'crumb', x: PX + (Math.random() - 0.5) * 24, y: mouthY() + 6, vx: (Math.random() - 0.5) * 110, vy: -20 - Math.random() * 50, life: 0.7, max: 0.7, r: 2.6, col: '#f6d98c', wait: 0.35 });
-  say(['냠냠! 맛있어요', '고마워요!', '배가 든든해요'][rint(0, 2)]); careMark('feed'); addXp(5, PX + 70, mouthY() - 60); save();
+  play = null; for (let i = 0; i < 8; i++) parts.push({ k: 'crumb', x: PX + (Math.random() - 0.5) * 24, y: mouthY() + 6, vx: (Math.random() - 0.5) * 110, vy: -20 - Math.random() * 50, life: 0.7, max: 0.7, r: 2.6, col: '#f6d98c', wait: 0.35 + i * 0.09 });
+  say(['냠냠! 맛있어요', '고마워요!', '배가 든든해요'][rint(0, 2)]); careMark('feed'); addXp(5, PX + 96, PY - petH() * 0.7); save();
 }
 function pat(x, y, stroke) {
   if (!isFinite(x) || !isFinite(y)) { x = PX; y = PY - petH() * 0.55; }
   if (SV.walk) return; const cr = care(), wasAsleep = sleeping();
-  bounce = 0.3; petT = 1.5; joyT = 1.5; awakeTil = Math.max(awakeTil, T + 20); // 쓰다듬은 뒤 바로 다시 잠들지 않음 leanT = Math.max(-1, Math.min(1, (x - PX) / 70)) * 0.14;
+  bounce = stroke ? 0.18 : 0.3; petT = 1.8; joyT = 1.8; awakeTil = Math.max(awakeTil, T + 20); // 쓰다듬은 뒤 바로 다시 잠들지 않음
+  if (!stroke) leanV += Math.max(-1, Math.min(1, (x - PX) / (petH() * 0.5))) * 2.4; // 누른 쪽으로 몸이 휘청(기울기 스프링에 속도 주기)
   const ph = petH(), rel = (PY - y) / ph, dx = (x - PX) / (ph * 0.6);
   zoneK = rel > 0.7 ? 'head' : rel > 0.3 && Math.abs(dx) > 0.42 ? 'cheek' : 'belly'; zoneT = 0.5;
   if (wasAsleep) { awakeTil = T + 30; wakeT = 1.1; joyT = 0; petT = 1.1; sfx('pop'); say(['!? …앗, 깼어요!', '음냐… 안녕!'][rint(0, 1)]); }
   else if (!stroke) sfx('pat');
   sfx('purr');
-  const nh = stroke ? 4 : 7;
-  for (let i = 0; i < nh; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2; parts.push({ k: 'heart', x: x + (Math.random() - 0.5) * 50, y: y - 6, vx: Math.cos(a) * (50 + Math.random() * 60), vy: Math.sin(a) * (70 + Math.random() * 60) - 30, life: 1.0 + Math.random() * 0.5, max: 1.4, r: 6 + Math.random() * 6, col: ['#ff7f9e', '#ff9eb8', '#ff6f8f'][i % 3] }); }
+  const nh = stroke ? 3 : rint(6, 8); // 하트 6~8개를 ±40px로 퍼뜨리고 크기 0.6~1.2배
+  for (let i = 0; i < nh; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4; parts.push({ k: 'heart', x: x + (Math.random() - 0.5) * 80, y: y - 26 + (Math.random() - 0.5) * 40, vx: Math.cos(a) * (40 + Math.random() * 50), vy: Math.sin(a) * (60 + Math.random() * 50) - 30, life: 1.1 + Math.random() * 0.5, max: 1.5, r: 10 * (0.6 + Math.random() * 0.6), col: ['#ff7f9e', '#ff9eb8', '#ff6f8f'][i % 3] }); }
   if (!stroke) ring(x, y, '#ff9eae');
-  if (zoneK === 'head') { for (let i = 0; i < 3; i++) parts.push({ k: 'leafp', x: PX + (Math.random() - 0.5) * 20, y: PY - ph - 4, vx: (Math.random() - 0.5) * 120, vy: -90 - Math.random() * 60, life: 1.1, max: 1.1, r: 8, rot: Math.random() * 6, col: A.PAL[SV.pal].leaf || '#7fd36a' }); if (!wasAsleep && Math.random() < 0.35) say(['잎이 간질간질해요', '머리 쓰담쓰담 좋아요!'][rint(0, 1)]); }
-  else if (zoneK === 'cheek') { cheekT = 1.5; if (!wasAsleep && Math.random() < 0.35) say(['볼이 말랑말랑~', '헤헤, 부끄러워요'][rint(0, 1)]); }
-  else { sfx('giggle'); if (!stroke || Math.random() < 0.3) parts.push({ k: 'txt', x: x - 50, y: y - 20, vx: -10, vy: -40, life: 0.9, max: 0.9, s: '꺄르르', col: '#e0608a' }); }
+  const sayPat = l => { if (!wasAsleep && (!stroke || bubble.t < 1.5)) say(l[rint(0, l.length - 1)]); }; // 누른 순간 말풍선을 쓰다듬기 말로 바로 바꿈(끌기 중엔 1.5초에 한 번)
+  if (zoneK === 'head') { for (let i = 0; i < 3; i++) parts.push({ k: 'leafp', x: PX + (Math.random() - 0.5) * 20, y: PY - ph - 4, vx: (Math.random() - 0.5) * 120, vy: -90 - Math.random() * 60, life: 1.1, max: 1.1, r: 8, rot: Math.random() * 6, col: A.PAL[SV.pal].leaf || '#7fd36a' }); sayPat(['잎이 간질간질해요', '머리 쓰담쓰담 좋아요!']); }
+  else if (zoneK === 'cheek') { cheekT = 1.5; sayPat(['볼이 말랑말랑~', '헤헤, 부끄러워요']); }
+  else { sfx('giggle'); sayPat(['헤헤 간지러워!', '꺄르르, 간지러워요!']); if (!stroke) parts.push({ k: 'txt', x: PX, y: PY + 22, vx: 0, vy: -16, life: 0.9, max: 0.9, s: '꺄르르', col: '#e0608a' }); } // 반응 글자는 몸 아래쪽
   SV.mood = Math.min(100, SV.mood + 4);
   if (stroke && T - patCnt < 0.32) { save(); return; } // 끌기: 반응은 매번, 쓰다듬기 횟수는 0.32초에 한 번까지(톡톡 누르기와 같은 빠르기)
   patCnt = T;
-  if (cr.pat < PAT_MAX) { cr.pat++; SV.pats++; addXp(stage() === 0 ? 4 : 2, x + 40, y - 70); } else if (cr.pat === PAT_MAX) { cr.pat++; say('오늘은 충분히 쓰다듬었어요. 고마워요!'); }
+  if (cr.pat < PAT_MAX) { cr.pat++; SV.pats++; addXp(stage() === 0 ? 4 : 2, PX + 96, PY - ph * 0.7); /* 경험치 글자는 말풍선(왼쪽 위) 반대쪽 오른편 */ } else if (cr.pat === PAT_MAX) { cr.pat++; say('오늘은 충분히 쓰다듬었어요. 고마워요!'); }
   careMark('pat');
   if (stage() === 0 && !wasAsleep && Math.random() < 0.5) say(['꼼지락…', '따뜻해요…', '싹이 날 것 같아요!'][rint(0, 2)]);
   save();
@@ -289,9 +292,19 @@ function petMove(dt) { // 소품으로 놀러 가기(Neko Atsume식 '놓은 물�
   }
   if (!SV.extra[play.k] || fly) { play = null; return; }
   if (!play.at) { if (go(play.px, play.py)) { play.at = true; play.t = 0; bounce = 0.3; sfx('pop'); } }
-  else { play.t += dt; if (play.k === 'ball' && Math.random() < dt * 1.5) parts.push({ k: 'heart', x: PX, y: PY - petH(), vx: 0, vy: -50, life: 1, max: 1, r: 6, col: '#ff8fb0' }); if (play.t > 6) play = null; }
+  else {
+    const n0 = Math.floor(play.t / 0.6); play.t += dt; const n1 = Math.floor(play.t / 0.6);
+    if (play.k === 'ball') { // 0.6초마다 공을 ±30 굴리고, 몸은 공 쪽으로 기울임(멀어지면 따라 기울고 돌아오면 받아냄)
+      ballX = ballOff(play.t); playLean = Math.max(-1, Math.min(1, ballX / 30)) * 0.18;
+      if (n1 !== n0) { bounce = n1 % 2 ? 0.12 : 0.2; if (n1 % 2 === 0) sfx('tap'); }
+      if (Math.random() < dt * 1.5) parts.push({ k: 'heart', x: PX, y: PY - petH(), vx: 0, vy: -50, life: 1, max: 1, r: 6, col: '#ff8fb0' });
+    } else if (play.k === 'tent') { playLean = Math.sin(play.t * 2.2) * 0.08; if (n1 !== n0 && n1 % 2) bounce = 0.12; } // 텐트 안에서 갸웃갸웃
+    else playLean = Math.sin(play.t * 3) * 0.1;
+    if (play.t > 6) { play = null; playLean = 0; ballX = 0; }
+  }
 }
-function drawToys() { for (const t of TOYS) if (SV.extra[t[0]]) { const pl = play && play.at && play.k === t[0] ? play.t : 0; A.toy(c, t[0], t[1] + (t[0] === 'ball' && pl ? Math.sin(pl * 3) * 16 : 0), t[2], T, pl); } }
+function ballOff(t) { const n = Math.floor(t / 0.6), f = (t % 0.6) / 0.6, to = n % 2 ? -30 : 30, fr = n === 0 ? 0 : -to; return fr + (to - fr) * (1 - Math.pow(1 - f, 3)); }
+function drawToys() { for (const t of TOYS) if (SV.extra[t[0]]) { const pl = play && play.at && play.k === t[0] ? play.t : 0; A.toy(c, t[0], t[1] + (t[0] === 'ball' && pl ? ballX : 0), t[2], T, pl, t[0] === 'tent' ? 1.6 : 1); } }
 function startPeek(k) { if (tab !== 'home') return; const p = SPOT[k] || [195, 300]; peek = { t: 0, x: p[0], y: p[1], fired: 0 }; }
 function peekStep(dt) { // 꾸미기에서 사면: 창이 0.35초에 내려가 바뀐 곳 반짝 + 몽글이 '우와!' → 다시 올라옴
   peekK = 0; if (!peek) return; if (!modal) { peek = null; return; } peek.t += dt; const t = peek.t, e = u => 1 - Math.pow(1 - u, 3);
@@ -321,7 +334,8 @@ function mkDom() {
   });
   cv.addEventListener('pointermove', e => { // 몽글이를 누른 채 끌면 40px마다 쓰다듬기 + 손가락 따라 몸 기울임
     if (!drag || !drag.m || modal || peek) return; const m = drag.m, x = (e.clientX * dpr - m.e) / m.a, y = (e.clientY * dpr - m.f) / m.d;
-    drag.acc += Math.hypot(x - drag.x, y - drag.y); drag.x = x; drag.y = y; leanT = Math.max(-1, Math.min(1, (x - PX) / 70)) * 0.14;
+    drag.acc += Math.hypot(x - drag.x, y - drag.y); drag.vx = (drag.vx || 0) * 0.5 + (x - drag.x) * 0.5; drag.x = x; drag.y = y;
+    leanT = Math.max(-1, Math.min(1, (x - drag.x0) / 50 * 0.7 + drag.vx / 6 * 0.3)) * 0.21; // 끈 방향 dx에 비례해 최대 ±12° 기울기
     if (drag.acc >= 40) { drag.acc %= 40; pat(x, y, true); }
   });
   const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', up);
@@ -337,7 +351,7 @@ function layout() {
   cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
   // 세로 화면(폰): 폭을 꽉 채움. 높이가 모자라면 가운데 내용을 최대 120만큼 줄여서 맞춤(아래 탭은 늘 보임)
   if (vw / vh < 0.75) { sc = Math.min(vw / W, vh / (H - 120)); HV = Math.min(H, vh / sc); }
-  else { sc = Math.min(vw / W, vh / H); HV = H; }
+  else { sc = Math.min(vw / W, vh / H); HV = H; if (vw / vh > 1.2) { sc = Math.min(vw / W, sc * 1.35); HV = Math.min(H, vh / sc); } } // PC 가로 화면: 방·펫 ×1.35(위 장식 일부는 HUD 뒤로 — 폰 짧은 화면과 같은 방식)
   CUT = H - HV; ox = (vw - W * sc) / 2; oy = (vh - HV * sc) / 2; bgCache.k = ''; sideCache.k = '';
 }
 
@@ -345,19 +359,20 @@ function layout() {
 function drawSides() { // 가로 화면 양옆: 같은 방의 벽·바닥을 이어 그림(같은 게임 좌표 → 이음새 없음) + 램프 빛이 옆까지 번짐
   const vw = cv.width / dpr, vh = cv.height / dpr; c.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (ox < 4) { c.fillStyle = night() ? '#3a2f4e' : '#f3d9c0'; c.fillRect(0, 0, vw, vh); return; }
-  const D = SV.deco, sk = [vw, vh, night(), D.wall, D.curtain, sc, CUT].join('|');
+  const D = SV.deco, sk = [vw, vh, night(), D.wall, D.curtain, sc, CUT, Math.floor(Date.now() / 60000)].join('|'); // 벽시계: 1분에 한 번 다시 그림
   if (sideCache.k !== sk) {
     const o = sideCache.cv || document.createElement('canvas'); o.width = Math.ceil(vw * dpr); o.height = Math.ceil(vh * dpr); const keep = c; c = o.getContext('2d');
     const nt = night(), wp = DECO.wall.o.find(q => q[0] === D.wall)[3], cc = DECO.curtain.o.find(q => q[0] === D.curtain)[3];
-    const ext = Math.ceil(ox / sc / 816 + 0.01) * 816, ty = oy / sc - CUT; // 816 = 벽지 무늬 34·판자 48 의 공배수 → 무늬가 가운데 방과 딱 맞음
+    const wr = wideRoom() || { ext: Math.ceil(ox / sc / 816 + 0.01) * 816, h: Math.max(H, (vh - oy) / sc + CUT + 40) }, ext = wr.ext; // 816 = 벽지 무늬 34·판자 48 의 공배수 → 무늬가 가운데 방과 딱 맞음
     c.setTransform(dpr * sc, 0, 0, dpr * sc, ox * dpr, oy * dpr); c.translate(0, -CUT);
-    c.save(); c.translate(-ext, 0); A.room(c, W + ext * 2, Math.max(H, (vh - oy) / sc + CUT + 40), 470, 0, nt, wp); c.restore();
+    c.save(); c.translate(-ext, 0); A.room(c, W + ext * 2, wr.h, 470, 0, nt, wp); c.restore();
     c.fillStyle = A.rgba(wp.b, 1); c.fillRect(-ext, -oy / sc - 10, W + ext * 2, oy / sc + 10); // 위쪽 여백(세로 남는 곳)
     roomLight(c, nt); A.glow(c, 340, 358, 120, '#ffcf7a', 0.45); // 램프 불빛(가운데 방의 같은 빛이 옆으로 이어짐)
     // 왼쪽: 둥근 창 하나 더 + 소파 + 액자 · 오른쪽: 선반 + 화분 + 작은 창
     const L = -Math.min(ox / sc, 520), Rr = W + Math.min(ox / sc, 520);
-    if (L < -150) { A.window(c, L * 0.55 - 60, 160, 120, 170, 2, nt, cc); sofa(L * 0.55, 470); shadowE(L * 0.25 + 10, 471, 40, 6); A.plant(c, L * 0.25 + 10, 470, 1.1, 0); }
-    if (Rr > W + 150) { shadowE(W + (Rr - W) * 0.35, 451, 58, 7); A.shelf(c, W + (Rr - W) * 0.35 - 48, 250, 96, 200, 1); A.window(c, W + (Rr - W) * 0.68 - 55, 170, 110, 160, 2, nt, cc); shadowE(W + (Rr - W) * 0.7, 601, 30, 7); A.plant(c, W + (Rr - W) * 0.7, 600, 1.2, 0); }
+    // 옆 공간은 가운데(창·책장·램프)와 다른 물건으로: 왼쪽 액자 둘·소파·러그 끝 / 오른쪽 벽시계·털실 바구니·화분
+    if (L < -150) { frames(L * 0.55, 300, nt); sofa(L * 0.55, 470); shadowE(L * 0.25 + 10, 471, 40, 6); A.plant(c, L * 0.25 + 10, 470, 1.1, 0); A.rug(c, L * 0.42, 650, 120, 34, '#f2b8a8'); }
+    if (Rr > W + 150) { wallClock(W + (Rr - W) * 0.4, 290, nt); basket(W + (Rr - W) * 0.32, 640); shadowE(W + (Rr - W) * 0.72, 561, 30, 7); A.plant(c, W + (Rr - W) * 0.72, 560, 1.2, 0); }
     // 가장자리로 갈수록 살짝 어둡게(가운데로 눈이 감)
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const side of [0, 1]) { const x0 = side ? ox + W * sc : 0, x1 = side ? vw : ox, g = c.createLinearGradient(side ? x0 : x1, 0, side ? x1 : x0, 0); g.addColorStop(0, 'rgba(40,20,30,0)'); g.addColorStop(1, nt ? 'rgba(30,15,35,0.45)' : 'rgba(60,30,20,0.28)'); c.fillStyle = g; c.fillRect(x0, 0, x1 - x0, vh); }
@@ -365,6 +380,35 @@ function drawSides() { // 가로 화면 양옆: 같은 방의 벽·바닥을 이
   }
   c.drawImage(sideCache.cv, 0, 0, vw, vh);
   if (tab === 'home' && ox > 60) for (let i = 0; i < 12; i++) { const side = i % 2, x = side ? ox + W * sc + ((i * 97 + T * 6) % Math.max(1, ox)) : (i * 131 + T * 6) % Math.max(1, ox), y = oy + (300 + (i * 137) % 300 + Math.sin(T + i) * 6) * sc; A.glow(c, x, y, 7 * sc, '#ffe9b0', 0.5); }
+}
+function wideRoom() { if (ox / sc < 100) return null; const vh = cv.height / dpr; return { ext: Math.ceil(ox / sc / 816 + 0.01) * 816, h: Math.max(H, (vh - oy) / sc + CUT + 40) }; } // PC: 가운데 방도 옆과 같은 큰 방으로 그려 판자 원근이 이어짐
+function frames(x, y, nt) { // 옆 벽 액자 둘(풍경·하트)
+  c.save(); c.translate(x, y); c.rotate(-0.03);
+  A.rr(c, -70, -40, 84, 64, 6); c.fillStyle = '#b07a4a'; c.fill(); c.strokeStyle = '#6e4224'; c.lineWidth = 2; c.stroke();
+  const g = c.createLinearGradient(0, -34, 0, 18); g.addColorStop(0, nt ? '#4a4a7a' : '#bfe6ff'); g.addColorStop(1, nt ? '#2e3a5a' : '#fff1d0'); A.rr(c, -63, -33, 70, 50, 3); c.fillStyle = g; c.fill();
+  c.fillStyle = nt ? '#3f6a5a' : '#8fcf7f'; c.beginPath(); c.moveTo(-63, 17); c.quadraticCurveTo(-40, -8, -20, 6); c.quadraticCurveTo(-6, -6, 7, 8); c.lineTo(7, 17); c.closePath(); c.fill();
+  c.fillStyle = nt ? '#fff6c8' : '#fff7b0'; c.beginPath(); c.arc(-12, -20, 6, 0, TAU); c.fill();
+  c.rotate(0.08); A.rr(c, 26, -20, 46, 46, 23); c.fillStyle = '#f6d6b8'; c.fill(); c.strokeStyle = '#a5735a'; c.stroke();
+  c.fillStyle = '#ff8fa3'; c.beginPath(); c.moveTo(49, 14); c.bezierCurveTo(30, 0, 38, -12, 49, -4); c.bezierCurveTo(60, -12, 68, 0, 49, 14); c.fill();
+  c.restore();
+}
+function wallClock(x, y, nt) { // 옆 벽 둥근 시계(실제 시각)
+  c.save(); c.translate(x, y); const d = new Date(Date.now() + 9 * 3600e3), hh = d.getUTCHours() % 12 + d.getUTCMinutes() / 60, mm = d.getUTCMinutes();
+  c.fillStyle = 'rgba(50,25,15,0.18)'; c.beginPath(); c.arc(3, 5, 40, 0, TAU); c.fill();
+  c.fillStyle = '#c08a5a'; c.beginPath(); c.arc(0, 0, 40, 0, TAU); c.fill(); c.strokeStyle = '#6e4224'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = nt ? '#f4ead8' : '#fffaf0'; c.beginPath(); c.arc(0, 0, 32, 0, TAU); c.fill();
+  c.strokeStyle = '#8a6a5a'; c.lineWidth = 2; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; c.beginPath(); c.moveTo(Math.cos(a) * 26, Math.sin(a) * 26); c.lineTo(Math.cos(a) * (i % 3 ? 29 : 23), Math.sin(a) * (i % 3 ? 29 : 23)); c.stroke(); }
+  c.lineCap = 'round'; c.strokeStyle = '#4a3530'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(hh / 12 * TAU) * 15, -Math.cos(hh / 12 * TAU) * 15); c.stroke();
+  c.lineWidth = 2.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.sin(mm / 60 * TAU) * 23, -Math.cos(mm / 60 * TAU) * 23); c.stroke();
+  c.fillStyle = '#e07a5f'; c.beginPath(); c.arc(0, 0, 3.5, 0, TAU); c.fill(); c.restore();
+}
+function basket(x, y) { // 털실 바구니(엮은 결 + 털실 공 셋)
+  shadowE(x, y + 2, 70, 9); c.save(); c.translate(x, y);
+  [['#9be0ff', -26, -44], ['#ffb3c1', 4, -50], ['#ffd36b', 28, -42]].forEach(([col, bx, by]) => { const g = c.createRadialGradient(bx - 5, by - 6, 2, bx, by, 18); g.addColorStop(0, A.mix(col, '#ffffff', 0.5)); g.addColorStop(1, col); c.fillStyle = g; c.beginPath(); c.arc(bx, by, 18, 0, TAU); c.fill(); c.strokeStyle = A.mix(col, '#000000', 0.25); c.lineWidth = 1.2; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(bx, by, 18, 6 + i * 4, i * 0.9, 0, TAU); c.stroke(); } });
+  c.beginPath(); c.moveTo(-58, -40); c.lineTo(58, -40); c.lineTo(48, 0); c.lineTo(-48, 0); c.closePath();
+  const g = c.createLinearGradient(0, -40, 0, 0); g.addColorStop(0, '#e0a868'); g.addColorStop(1, '#a8703e'); c.fillStyle = g; c.fill(); c.strokeStyle = '#7a4b2f'; c.lineWidth = 2; c.stroke();
+  c.save(); c.clip(); c.strokeStyle = 'rgba(110,60,25,0.45)'; c.lineWidth = 1.4; for (let yy = -32; yy < 0; yy += 8) { c.beginPath(); c.moveTo(-60, yy); c.lineTo(60, yy); c.stroke(); } for (let xx = -56; xx < 60; xx += 10) { c.beginPath(); c.moveTo(xx, -40); c.lineTo(xx * 0.85, 0); c.stroke(); } c.restore();
+  A.rr(c, -62, -46, 124, 10, 5); c.fillStyle = '#c98a50'; c.fill(); c.stroke(); c.restore();
 }
 function sofa(x, y) { // 코드로 그린 작은 소파(옆 방 연장)
   shadowE(x, y + 1, 96, 8); c.save(); c.translate(x, y);
@@ -389,7 +433,7 @@ function roomBg() {
   const o = bgCache.cv || document.createElement('canvas'), s = sc * dpr; o.width = Math.ceil(W * s); o.height = Math.ceil(H * s);
   const g = o.getContext('2d'), keep = c; c = g; c.setTransform(s, 0, 0, s, 0, 0);
   const wp = DECO.wall.o.find(q => q[0] === D.wall)[3], cc = DECO.curtain.o.find(q => q[0] === D.curtain)[3], nt = night();
-  A.room(c, W, H, 470, 0, nt, wp);
+  const wr = wideRoom(); if (wr) { c.save(); c.translate(-wr.ext, 0); A.room(c, W + wr.ext * 2, wr.h, 470, 0, nt, wp); c.restore(); } else A.room(c, W, H, 470, 0, nt, wp);
   A.window(c, 120, 140, 150, 190, 2, nt, cc);
   roomLight(c, nt);
   shadowE(64, 451, 58, 7); shadowE(80, 591, 42, 8); shadowE(352, 641, 26, 6); shadowE(340, 471, 24, 5);
@@ -459,24 +503,29 @@ function sHome() {
   const back = SV.walk && walkLeft() === 0;
   if (!SV.walk || back) {
     const ph = petH(), ps = PS() * pDepth();
-    // 끌어서 눌렀다 튀기: scaleY 0.82 → 1.12 → 1 (0.3초)
-    const bq = bounce > 0 ? 1 - bounce / 0.3 : 1, sy = bq < 0.25 ? 1 - 0.18 * (bq / 0.25) : bq < 0.55 ? 0.82 + 0.3 * ((bq - 0.25) / 0.3) : 1.12 - 0.12 * (1 - Math.pow(1 - (bq - 0.55) / 0.45, 2));
-    // 오물거림: 도토리가 입에 닿으면 1.0→0.92→1.05→1.0 (두 번)
-    const mu = munch > 0 ? 1 - munch / 0.7 : 1, puff = munch > 0 ? Math.abs(Math.sin(mu * TAU)) : 0, mk = 1 + (munch > 0 ? Math.sin(mu * TAU * 2) * 0.04 : 0);
+    // 몸 스프링: sy(세로) 0.80→1.15→1, sx는 반대로(부피 유지 느낌) — frame()의 스프링 물리가 sqY를 움직임
+    const bp = burpT > 0 ? Math.abs(Math.sin((0.8 - burpT) / 0.8 * Math.PI * 3)) : 0; // 배 두드리기 3번: 통통
+    const sy = sqY * (1 - bp * 0.04), sx = (1 + (1 - sqY) * 0.9) * (1 + bp * 0.03);
+    // 오물거림 0.8초: 볼이 1.15배로 두 번 부풀고, 그 사이 'O' 입으로 씹기
+    const mu = munch > 0 ? 1 - munch / 0.8 : 1, hump = munch > 0 ? Math.abs(Math.sin(mu * TAU)) : 0, puff = hump * 1.15, mk = 1 + hump * 0.05;
+    const mo = fly ? Math.min(1, Math.max(0, (fly.t - 0.06) / 0.12)) : munch > 0 ? 0.35 + 0.65 * (1 - hump) : 0;
     if (stage() === 0) { // 씨앗: 싹트기까지 진행 고리
       const pr = Math.min(1, SV.xp / need(1)), left = Math.max(1, Math.ceil((need(1) - SV.xp) / 4));
       c.lineCap = 'round'; c.lineWidth = 7; c.strokeStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.arc(212, 590, 74, 0, TAU); c.stroke();
       c.strokeStyle = '#7cc37a'; c.beginPath(); c.arc(212, 590, 74, -Math.PI / 2, -Math.PI / 2 + TAU * pr); c.stroke();
       pill(146, 630, 132, 24, 'rgba(255,250,243,0.95)', '#a8d89a'); txt('싹트기까지 ' + left + '번', 212, 642.5, 13, '#3f7d3a', 'center');
     }
-    const asleep = sleeping(), joy = joyT > 0 && !fly && munch <= 0 && wakeT <= 0;
+    const asleep = sleeping(), joy = joyT > 0 && !fly && munch <= 0 && wakeT <= 0, inTent = play && play.at && play.k === 'tent';
     const mood = petT > 0 || back || munch > 0 || (play && play.at) ? 'happy' : (SV.full < 40 || SV.mood < 40) ? 'sad' : asleep ? 'sleep' : 'idle';
     const jy = stamp >= 0 && stamp < 1.6 ? -Math.abs(Math.sin(stamp * 7.8)) * 34 * (1 - stamp / 1.6) : moving ? -Math.abs(Math.sin(T * 10)) * 10 : 0; // 5/5 도장 콩콩 · 소품으로 깡총깡총
     const zq = zoneT > 0 ? zoneT / 0.5 : 0, wob = zoneK === 'head' ? Math.sin(zoneT * 34) * 0.09 * zq : 0, wig = zoneK === 'belly' ? Math.sin(zoneT * 46) * 5 * zq : 0;
-    c.save(); c.translate(PX + wig, PY + jy); c.rotate(lean + wob); c.scale(mk / sy, mk * sy);
+    { const rx = 40 * ps / 1.6 * sx * (1 + jy / 120); c.fillStyle = 'rgba(80,50,30,0.25)'; c.beginPath(); c.ellipse(PX, PY + 2, Math.max(10, rx), Math.max(3, rx * 0.22), 0, 0, TAU); c.fill(); } // 서 있는 곳마다 접지 그림자(뛰면 작아짐)
+    if (inTent) { c.save(); c.beginPath(); A.tentDoor(c, play.x, play.y, 1.6); c.clip(); } // 텐트 안: 문 구멍으로만 보임
+    c.save(); c.translate(PX + wig, PY + jy); c.rotate(lean + wob); c.transform(1, 0, -lean * 0.8, 1, 0, 0); c.scale(mk * sx, mk * sy); // 발밑 기준점에서 기울기(회전+위쪽 밀림: 둥근 몸도 기운 게 보이게)·눌림·늘어남
     const lk = lookT > 0 ? lookX : play ? Math.max(-1, Math.min(1, (play.x - PX) / 60)) : Math.sin(T * 0.5) * 0.6;
-    mg(0, 0, ps, { mood, joy, blush: joy ? 0.6 + (cheekT > 0 ? 0.4 : 0) : cheekT > 0 ? 0.6 : 0, puff, mouthO: fly && fly.t > 0.2 ? Math.min(1, (fly.t - 0.2) / 0.12) : 0, bag: back, look: lk, blink: !joy && (T % 4) < 0.12 ? 1 : 0 });
+    mg(0, 0, ps, { mood, joy, blush: joy ? 0.6 + (cheekT > 0 ? 0.4 : 0) : cheekT > 0 ? 0.6 : 0, puff, mouthO: mo, tummy: bp, bag: back, look: lk, blink: !joy && !play && (T % 4) < 0.12 ? 1 : 0 });
     c.restore();
+    if (inTent) { c.restore(); A.toy(c, 'tent', play.x, play.y, T, play.t, 1.6, 'front'); } // 몸 아래 절반은 텐트 앞 깔개 뒤로
     if (wakeT > 0) { const k = Math.min(1, (1.1 - wakeT) / 0.15); c.save(); c.translate(PX + 46, PY - ph - 14 - (1 - k) * 10); c.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); txt('!', 0, 0, 34, '#e0503f', 'center', 'Black Han Sans'); c.restore(); }
     if (fly) { // 밥 주기: 도토리가 단추에서 입으로 0.35초 포물선
       const q = Math.min(1, fly.t / 0.35), fx0 = 126, fy0 = 704, fx1 = PX, fy1 = mouthY();
@@ -489,7 +538,7 @@ function sHome() {
       c.save(); c.globalAlpha = 0.55 + 0.45 * Math.sin(T * 6); drawFinger(282, 616 + Math.sin(T * 6) * 5); c.restore();
     }
     const pr = Math.max(80, ph * 0.8), pcy = PY - ph * 0.5;
-    hit(PX - pr, pcy - pr, pr * 2, pr * 2, (x, y) => { if (Math.hypot(x - PX, y - pcy) > pr) return; if (back) { claimWalk(); return; } pat(x, y); drag = { x, y, acc: 0, m: null }; }); // 터치 범위 = 몸 크기 원 · 누른 채 끌면 쓰다듬기
+    hit(PX - pr, pcy - pr, pr * 2, pr * 2, (x, y) => { if (Math.hypot(x - PX, y - pcy) > pr) return; if (back) { claimWalk(); return; } pat(x, y); drag = { x, y, x0: x, vx: 0, acc: 0, m: null }; }); // 터치 범위 = 몸 크기 원 · 누른 채 끌면 쓰다듬기
   } else {
     const C = COURSE[SV.walk.c];
     card(110, 548, 200, 56); txt('몽글이는 ' + C.n + ' 산책 중', 210, 566, 14, '#6a4a40', 'center'); txt('돌아올 때까지 ' + fmt(walkLeft()), 210, 586, 13, '#a58a7a', 'center');
@@ -784,13 +833,22 @@ function drawParts(dt, parts) {
 let tickAcc = 0;
 function frame(dt, rdt) { // rdt = 실제 흐른 시간(프레임이 느려도 창·요리·도장 시간은 실제 시계대로)
   rdt = Math.min(0.5, rdt == null ? dt : rdt);
-  T += dt; if (bubble.t > 0) bubble.t -= dt; if (bounce > 0) bounce -= dt; if (petT > 0) petT -= dt; if (joyT > 0) joyT -= dt; if (wakeT > 0) wakeT -= dt; if (zoneT > 0) zoneT -= dt; if (cheekT > 0) cheekT -= dt; if (lookT > 0) lookT -= dt;
-  if (!drag) leanT *= Math.max(0, 1 - dt * 5); lean += (leanT - lean) * Math.min(1, dt * 14); petMove(dt); peekStep(rdt); if (flash > 0) flash -= dt; if (modal) modal.t += rdt; if (shake) { shake.t -= rdt; if (shake.t <= 0) shake = null; }
+  const pdt = Math.min(0.1, rdt); // 몸 반응은 실제 시계로(프레임이 느려도 눌림·튐 길이가 같음)
+  T += dt; if (bubble.t > 0) bubble.t -= dt; if (petT > 0) petT -= pdt; if (joyT > 0) joyT -= pdt; if (wakeT > 0) wakeT -= dt; if (zoneT > 0) zoneT -= dt; if (cheekT > 0) cheekT -= dt; if (lookT > 0) lookT -= dt;
+  petMove(dt); if (!drag) leanT = play && play.at ? playLean : 0;
+  if (bounce > 0) { sqHold = 0.045; sqAmp = Math.min(1, bounce / 0.3); bounce = 0; } // 쓰다듬기: 0.045초 눌림(scaleY 0.80) → 스프링으로 1.15까지 튀었다 1로
+  for (let rem = pdt; rem > 1e-4; rem -= 1 / 120) { const h = Math.min(1 / 120, rem);
+    if (sqHold > 0) { sqHold -= h; sqY += (1 - 0.2 * sqAmp - sqY) * Math.min(1, h * 70); sqV = 0; if (sqHold <= 0) sqV = 2 * sqAmp; }
+    else { sqV += (-700 * (sqY - 1) - 6 * sqV) * h; sqY += sqV * h; }
+    leanV += (-220 * (lean - leanT) - 14 * leanV) * h; lean += leanV * h; }
+  lean = Math.max(-0.26, Math.min(0.26, lean)); sqY = Math.max(0.7, Math.min(1.25, sqY));
+  if (burpT > 0) burpT -= pdt; peekStep(rdt); if (flash > 0) flash -= dt; if (modal) modal.t += rdt; if (shake) { shake.t -= rdt; if (shake.t <= 0) shake = null; }
   if (!modal && stampP) { tab = 'home'; stampGo(); } // 미뤄 둔 도장: 창 닫힌 직후 홈에서
   if (!modal && stamp < 0 && mq.length) { modal = mq.shift(); modal.t = 0; }
   tickAcc += dt; if (tickAcc > 1) { tickAcc = 0; decay(); }
   if (cookT >= 0) { cookT += rdt; if (cookT > 1.2) cookDone(); }
-  if (fly) { fly.t += dt; if (fly.t >= 0.35) { fly = null; munch = 0.7; sfx('nyam'); parts.push({ k: 'txt', x: PX - 56, y: mouthY() - 10, vx: -8, vy: -36, life: 1, max: 1, s: '냠냠', col: '#d0603f' }); } } if (munch > 0) munch -= dt; if (stamp >= 0) { stamp += rdt; if (stamp < 1.4 && Math.random() < 0.3) burst(212, 560, 'spark', 1); if (stamp > 4.4) { stamp = -1; say('오늘 고마워요! 내일 또 와요'); if (pendXp) { const n = pendXp; pendXp = 0; addXp(n, 212, 470); } } } // 도장 4초 유지 + 0.4초 사라짐 → 그 뒤 경험치·레벨업
+  if (fly) { fly.t += pdt; if (fly.t >= 0.35) { fly = null; munch = 0.8; bounce = 0.15; sfx('nyam'); parts.push({ k: 'txt', x: PX, y: PY + 22, vx: 0, vy: -16, life: 1, max: 1, s: '냠냠', col: '#d0603f' }); } }
+  if (munch > 0) { munch -= pdt; if (munch <= 0) { burpT = 0.8; sfx('pop'); parts.push({ k: 'txt', x: PX, y: PY + 22, vx: 0, vy: -16, life: 1.1, max: 1.1, s: '꺼억~', col: '#b0703f' }); parts.push({ k: 'heart', x: PX + 30, y: PY - petH() * 0.9, vx: 10, vy: -50, life: 1.2, max: 1.2, r: 11, col: '#ff7f9e' }); } } // 다 먹으면 배 두드리기 + '꺼억' + 하트 1개 if (stamp >= 0) { stamp += rdt; if (stamp < 1.4 && Math.random() < 0.3) burst(212, 560, 'spark', 1); if (stamp > 4.4) { stamp = -1; say('오늘 고마워요! 내일 또 와요'); if (pendXp) { const n = pendXp; pendXp = 0; addXp(n, 212, 470); } } } // 도장 4초 유지 + 0.4초 사라짐 → 그 뒤 경험치·레벨업
   hits = []; hitL = 0;
   drawSides();
   baseT();
@@ -839,7 +897,7 @@ function close() { cancelAnimationFrame(raf); save(); ov.hidden = true; document
 window.MongleGame = {
   boot(o) {
     opts = o || {}; if (!ov) mkDom();
-    if (DEBUG) window.__mg = { open, close, SV: () => SV, set(f) { Object.assign(SV, f); save(); bgCache.k = ''; }, tab(t) { tab = t; }, modal(m) { modal = m; if (m) m.t = 5; }, fast() { if (SV.walk) SV.walk.e = Date.now(); }, give(n) { SV.acorn += n || 500; INGK.forEach(k => SV.inv[k] = (SV.inv[k] || 0) + 5); save(); }, xp: addXp, frame: () => frame(0.016), T: v => { T = v; }, pat, feed, sendWalk, claimWalk, cook: sel => { cookSel = sel; cook(); }, cookDone, layout, reset() { localStorage.removeItem('mg_save_v1'); load(); }, st: () => ({ modal: modal && modal.k, q: mq.length, cookT, stamp, tab, sc, ox, oy, CUT }) };
+    if (DEBUG) window.__mg = { open, close, SV: () => SV, set(f) { Object.assign(SV, f); save(); bgCache.k = ''; }, tab(t) { tab = t; }, modal(m) { modal = m; if (m) m.t = 5; }, fast() { if (SV.walk) SV.walk.e = Date.now(); }, give(n) { SV.acorn += n || 500; INGK.forEach(k => SV.inv[k] = (SV.inv[k] || 0) + 5); save(); }, xp: addXp, frame: () => frame(0.016), T: v => { T = v; }, pat, feed, sendWalk, claimWalk, cook: sel => { cookSel = sel; cook(); }, cookDone, layout, playToy(k) { const t = TOYS.find(q => q[0] === k); if (t) { play = { k, x: t[1], y: t[2], px: t[3], py: t[4], t: 0, at: false }; say(t[5]); } }, pet: () => ({ PX, PY, sqY, lean, joyT }), reset() { localStorage.removeItem('mg_save_v1'); load(); }, st: () => ({ modal: modal && modal.k, q: mq.length, cookT, stamp, tab, sc, ox, oy, CUT }) };
     return { open };
   },
 };
