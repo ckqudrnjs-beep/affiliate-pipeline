@@ -39,6 +39,13 @@ class AgentFile(unittest.TestCase):
         for f in ("AGENTS.md", "docs/DIRECTION.md", "docs/SKY_AGENT_GUIDE.md"):
             self.assertIn("game-critic", (ROOT / f).read_text(encoding="utf-8"))
 
+    def test_expert_prompts_doc(self):
+        text = (ROOT / "docs" / "EXPERT_PROMPTS.md").read_text(encoding="utf-8")
+        for must in ("Claude-of-Duty", "golden-line", "papercraft", "codex-plugin-cc", "### 4-1.", "### 4-3. 회귀 판정관", "### 4-5. 주인 결정 블록"):
+            self.assertIn(must, text)
+        for f in ("AGENTS.md", "docs/DIRECTION.md", "docs/GAME_QUALITY.md"):
+            self.assertIn("EXPERT_PROMPTS.md", (ROOT / f).read_text(encoding="utf-8"))
+
     def test_rule_in_agents_and_direction(self):
         self.assertIn("감독관", (ROOT / "AGENTS.md").read_text(encoding="utf-8"))
         self.assertIn("감독관", (ROOT / "docs" / "DIRECTION.md").read_text(encoding="utf-8"))
