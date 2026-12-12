@@ -129,13 +129,18 @@ const hl=(a,b,t)=>{const d=((b-a)%360+540)%360-180;return(((a+d*t)%360)+360)%360
 function hsl2rgb(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return[f(0)*255,f(8)*255,f(4)*255]}
 const mixc=(a,b,t)=>`rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`;
 function glowSpr(col){return gc('spr|'+col,()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,col);r.addColorStop(0.4,col.replace(/[\d.]+\)$/,m=>(parseFloat(m)*0.35)+')'));r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return c})}
-function hues(sec){let hue=HUES[sec%HUES.length],hue2=(hue+60)%360;if(TH==='sunset'){hue=[345,10,330][sec%3];hue2=38}else if(TH==='jungle'){hue=[135,155,120][sec%3];hue2=[80,170,55][sec%3]}else if(TH==='snow'){hue=[220,232,208][sec%3];hue2=195}return[hue,hue2]}
+function hues(sec){let hue=HUES[sec%HUES.length],hue2=(hue+60)%360;if(TH==='sunset'){hue=[345,10,330][sec%3];hue2=38}else if(TH==='jungle'){hue=[135,155,120][sec%3];hue2=[80,170,55][sec%3]}else if(TH==='snow'){hue=[220,232,208][sec%3];hue2=195}
+ // 노랑·주황·연두 구간(20~115도)은 하늘·건물이 올리브·흙탕물로 보임 → 바탕은 차가운 남색·보라, 노랑은 강조(해·땅선·창·박자)에만(비평 r3 지적 3)
+ else if(hue>=15&&hue<=115){hue2=hue;hue=hue<40?262:hue<80?244:222}return[hue,hue2]}
 const SKY=[];function skyCv(hue,hue2,gy,sunR0){const k=[TH,hue,hue2,W,H,PORT].join('|');let e=SKY.find(q=>q.k===k);if(e)return e.c;
  const c=document.createElement('canvas'),sc=DPR;c.width=Math.max(1,Math.round(W*sc));c.height=Math.max(1,Math.round(H*sc));const g=c.getContext('2d');g.scale(sc,sc);
  const gr=g.createLinearGradient(0,0,0,H);if(TH==='sunset'){gr.addColorStop(0,'#2a0b3d');gr.addColorStop(0.55,`hsl(${hue},75%,38%)`);gr.addColorStop(1,'#ff9a3c')}else{gr.addColorStop(0,`hsl(${hue+20},70%,${TH==='snow'?9:6}%)`);gr.addColorStop(0.75,`hsl(${hue},75%,${TH==='snow'?17:11}%)`);gr.addColorStop(1,`hsl(${hue},80%,${TH==='snow'?24:17}%)`)}g.fillStyle=gr;g.fillRect(0,0,W,H);
  const spr=glowSpr(TH==='sunset'?'rgba(255,190,120,0.55)':`hsla(${hue2},100%,70%,0.5)`),n=PORT?7:5;
  for(let i=0;i<n;i++){const sz=T*(2.2+hash(i*17)*3)*(PORT?1.4:1.1),xx=(0.08+0.84*hash(i*29+1))*W,yy=H*0.03+hash(i*11+3)*gy*(PORT?0.42:0.32);g.globalAlpha=(0.22+0.14*hash(i*3))*(TH==='sunset'?0.6:1);g.drawImage(spr,xx-sz/2,yy-sz/2,sz,sz)}
  const sunY=TH==='snow'?H*0.2:gy-sunR0*(TH==='sunset'?0.7:1.25),hs=sunR0*3.4;g.globalAlpha=0.6;g.drawImage(glowSpr(TH==='snow'?'rgba(220,240,255,0.5)':TH==='sunset'?'rgba(255,170,90,0.6)':`hsla(${hue2},100%,62%,0.55)`),W*0.7-hs/2,sunY-hs/2,hs,hs);
+ // 성운 층: 테마 색 큰 radial 3개(α0.12~0.18)를 하늘 캐시에 한 번만 그림(매 프레임 비용 0). 비평 r3 지적 2
+ {const nb=TH==='sunset'?['255,120,170','255,200,120','190,120,255']:TH==='snow'?['150,200,255','200,180,255','140,230,255']:[(hue+30)%360,hue2>=15&&hue2<=115?(hue+330)%360:hue2,(hue+60)%360].map(h=>h>=15&&h<=115?(hue+40)%360:h).map((h,k)=>hsl2rgb(h,90,[58,60,55][k])).map(v=>v.map(Math.round).join(','));
+  g.globalCompositeOperation='lighter';for(let k=0;k<3;k++){const sz=Math.max(W,H)*(0.55+0.15*k),xx=W*(0.18+0.36*k+0.08*hash(hue+k)),yy=gy*(0.14+0.16*k);g.globalAlpha=[0.18,0.15,0.12][k]*(TH==='sunset'?0.7:1);g.drawImage(glowSpr(`rgba(${nb[k]},0.9)`),xx-sz/2,yy-sz*0.35,sz,sz*0.7)}g.globalCompositeOperation='source-over'}
  SKY.unshift({k,c});if(SKY.length>2)SKY.pop();return c}
 function draw(){
  // 죽음 흔들림: 진폭 13px(세로 화면 11px)을 0.1초 유지 뒤 0.3초에 걸쳐 0으로. 방향만 무작위, 크기는 고정이라 실제 화면에서 12px 안팎으로 보임
@@ -153,39 +158,50 @@ function draw(){
  if(bq>0){cx.fillStyle=`rgba(255,255,255,${0.08*bq})`;cx.fillRect(0,0,W,gy)}
  if(TH==='snow'){cx.fillStyle='#ffffffcc';for(let i=0;i<70;i++){const sp=0.4+hash(i*3)*0.8,yy=((i*53+now*40*sp)%(gy+20))-10,xx=((i*137.5-x*T*0.05+Math.sin(now*sp+i)*14)%W+W)%W,r=1+hash(i*7)*1.8;cx.beginPath();cx.arc(xx,yy,r,0,7);cx.fill()}}
  else{// 별 2층: 먼 층(시차 0.02, 작고 흐림)·가까운 층(시차 0.05, 크고 십자 반짝)
-  const sa=TH==='sunset'?0.45:1,ns=TH==='sunset'?26:PORT?90:70;cx.fillStyle='#fff';
-  for(let i=0;i<ns;i++){const s=((i*97.3-x*T*0.02)%W+W)%W,yy=hash(i*71+5)*gy*(TH==='sunset'?0.4:0.78);cx.globalAlpha=sa*(0.18+0.3*hash(i*5));cx.fillRect(s,yy,1.2,1.2)}
-  const nn=TH==='sunset'?8:PORT?22:18;for(let i=0;i<nn;i++){const s=((i*211.7-x*T*0.05)%(W+40)+W+40)%(W+40)-20,yy=hash(i*37+11)*gy*(TH==='sunset'?0.35:0.62),tw=0.35+0.65*Math.abs(Math.sin(now*(0.6+hash(i*3)*1.6)+i)),z=1.6+hash(i*9)*1.4;cx.globalAlpha=sa*0.75*tw;cx.fillRect(s-z/2,yy-z/2,z,z);if(hash(i*13)>0.55){const L=z*(2.5+tw*2.5);cx.globalAlpha=sa*0.35*tw;cx.fillRect(s-L,yy-0.5,L*2,1);cx.fillRect(s-0.5,yy-L,1,L*2)}}
+  const sa=TH==='sunset'?0.45:1,ns=TH==='sunset'?78:PORT?270:210;cx.fillStyle='#fff';
+  // 별 3배(비평 r3 지적 2). 그중 10%는 2~3px로 반짝
+  for(let i=0;i<ns;i++){const s=((i*97.3-x*T*0.02)%W+W)%W,yy=hash(i*71+5)*gy*(TH==='sunset'?0.4:0.78),hb=hash(i*5);if(hash(i*19+2)<0.1){const tw=0.4+0.6*Math.abs(Math.sin(now*(0.8+hb*2)+i)),z=2+hb;cx.globalAlpha=sa*0.85*tw;cx.fillRect(s-z/2,yy-z/2,z,z)}else{cx.globalAlpha=sa*(0.15+0.32*hb);cx.fillRect(s,yy,1.2,1.2)}}
+  const nn=TH==='sunset'?24:PORT?66:54;for(let i=0;i<nn;i++){const s=((i*211.7-x*T*0.05)%(W+40)+W+40)%(W+40)-20,yy=hash(i*37+11)*gy*(TH==='sunset'?0.35:0.62),tw=0.35+0.65*Math.abs(Math.sin(now*(0.6+hash(i*3)*1.6)+i)),z=1.6+hash(i*9)*1.4;cx.globalAlpha=sa*0.75*tw;cx.fillRect(s-z/2,yy-z/2,z,z);if(hash(i*13)>0.55){const L=z*(2.5+tw*2.5);cx.globalAlpha=sa*0.35*tw;cx.fillRect(s-L,yy-0.5,L*2,1);cx.fillRect(s-0.5,yy-L,1,L*2)}}
   // 먼 비행 빛줄: 몇 초마다 하늘 위쪽을 천천히 가로지르는 빛(시간 기준, 매 프레임 1~2개)
   for(let k=0;k<2;k++){const per=7+k*4,ph=(now+k*3.3)/per,cyc=Math.floor(ph),q=ph-cyc;if(q>0.55)continue;const qq=q/0.55,y0=gy*(0.1+0.35*hash(cyc*7+k)),dir=hash(cyc*3+k)>0.5?1:-1,xx=dir>0?-80+qq*(W+160):W+80-qq*(W+160),yy=y0+qq*gy*0.06,L=Math.min(160,W*0.12);
    cx.globalAlpha=0.55*Math.sin(qq*Math.PI);cx.save();cx.translate(xx,yy);cx.rotate(dir>0?0.06:-0.06);cx.scale(dir,1);cx.fillStyle=gc(`strk|${hue2}|${L|0}`,()=>{const g=cx.createLinearGradient(-L,0,0,0);g.addColorStop(0,`hsla(${hue2},100%,80%,0)`);g.addColorStop(1,'rgba(255,255,255,0.9)');return g});cx.fillRect(-L,-1,L,2);cx.fillStyle='#fff';cx.fillRect(-2,-1.5,3,3);cx.restore()}
   cx.globalAlpha=1}
  if(TH==='snow'){cx.fillStyle='#eef7ff';cx.beginPath();cx.arc(sunX,sunY,sunR,0,7);cx.fill();cx.fillStyle=`hsl(${hue},40%,12%)`;cx.beginPath();cx.arc(sunX+sunR*0.38,sunY-sunR*0.15,sunR*0.92,0,7);cx.fill()}
  else{cx.save();cx.translate(sunX,sunY);cx.scale(pk,pk);cx.beginPath();cx.arc(0,0,sunR0,0,7);cx.clip();
-  cx.fillStyle=gc(`sun|${TH}|${hue}|${hue2}|${sunR0}`,()=>{const sg=cx.createLinearGradient(0,-sunR0,0,sunR0);sg.addColorStop(0,TH==='sunset'?'#fff1a8':`hsl(${hue2},100%,72%)`);sg.addColorStop(0.55,TH==='sunset'?'#ff8a5c':`hsl(${(hue2+hue)/2},100%,58%)`);sg.addColorStop(1,TH==='sunset'?'#ff4f6e':`hsl(${hue},100%,45%)`);return sg});cx.fillRect(-sunR0,-sunR0,sunR0*2,sunR0*2);
+  cx.fillStyle=gc(`sun|${TH}|${hue}|${hue2}|${sunR0}`,()=>{const sg=cx.createLinearGradient(0,-sunR0,0,sunR0);sg.addColorStop(0,TH==='sunset'?'#fff1a8':`hsl(${hue2},100%,72%)`);sg.addColorStop(0.55,TH==='sunset'?'#ff8a5c':`hsl(${Math.round(hl(hue2,hue,0.5))},100%,58%)`);sg.addColorStop(1,TH==='sunset'?'#ff4f6e':`hsl(${hue},100%,45%)`);return sg});cx.fillRect(-sunR0,-sunR0,sunR0*2,sunR0*2);
   cx.fillStyle=TH==='sunset'?'#ff9a3c':`hsl(${hue+20},70%,8%)`;for(let k=0;k<6;k++)cx.fillRect(-sunR0,k*sunR0*0.17,sunR0*2,2+k*1.6);cx.restore()}
  // 빌딩 세 겹(시차 0.15/0.35/0.6). 먼 층일수록 하늘색 안개를 섞고, 해 쪽 모서리에 밝은 테두리
  const fogRGB=TH==='sunset'?[255,140,90]:hsl2rgb(hue,TH==='snow'?55:75,TH==='snow'?26:20),bRGB=hsl2rgb(hue,55,TH==='sunset'?8:5);
+ const warmW=TH==='snow'?'255,236,180':TH==='sunset'?'255,214,150':hue2>=15&&hue2<=115?'255,226,130':'255,217,138';
  const LAY=[[0.15,0.62,0.52,1.1,1],[0.35,0.36,0.42,1.4,9],[0.6,0.08,0.28,1.8,23]];
  for(let li=0;li<3;li++){const [par,fog,hmul,wb,sd]=LAY[li],col=mixc(bRGB,fogRGB,fog),edge=`hsla(${TH==='sunset'?40:hue2},100%,${TH==='sunset'?72:78}%,${[0.3,0.6,0.85][li]+bq*0.15})`;
-  // 건물 몸: 위가 12% 밝고 아래로 어두워지는 층별 세로 그라데이션(층마다 한 번 만들어 캐시)
-  const cR=bRGB.map((v,j)=>v+(fogRGB[j]-v)*fog),lt=mixc(cR,[255,255,255],0.12),bodyG=gc(`bld|${TH}|${hue}|${li}|${H|0}|${PORT}`,()=>{const g=cx.createLinearGradient(0,gy*0.25,0,gy);g.addColorStop(0,lt);g.addColorStop(1,col);return g});
-  const off=x*par,u=T*wb,cy=camY*T*par;let i=Math.floor((off-2)/wb);cx.fillStyle=bodyG;
+  // 건물 몸: 위 +15%(하늘빛 섞어 밝게) → 아래 −20%(어둡게) 층별 세로 그라데이션(층마다 한 번 만들어 캐시). 비평 r3 지적 1
+  const cR=bRGB.map((v,j)=>v+(fogRGB[j]-v)*fog),wR=TH==='sunset'?[255,190,140]:hsl2rgb(hue2,90,70),lt=mixc(mixc(cR,wR,0.1).match(/\d+/g).map(Number),[255,255,255],0.15),dk=mixc(cR,[0,0,0],0.38),bodyG=gc(`bld|${TH}|${hue}|${hue2}|${li}|${H|0}|${PORT}`,()=>{const g=cx.createLinearGradient(0,gy*0.18,0,gy);g.addColorStop(0,lt);g.addColorStop(0.45,col);g.addColorStop(1,dk);return g});
+  const off=x*par,u=T*wb,cy=camY*T*par,litW=[],dimW=hsl2rgb(hue2,60,80).map(Math.round).join(',');let i=Math.floor((off-2)/wb);cx.fillStyle=bodyG;
   for(let n=0;n<W/u+3;n++,i++){if(hash(i*5+sd)<0.28)continue;let h=(0.1+hash(i*7+sd*3)*hmul)*gy;const X=(i*wb-off)*T;if(X+u>sunX-sunR*1.1&&X<sunX+sunR*1.1)h=Math.min(h,Math.max(T*0.6,gy-sunY-sunR*0.72-(TH==='jungle'?u*0.75:0)));const top=gy-h+cy;
    cx.fillRect(X-0.5,top,u+1,h+Math.max(0,camY)*T+2);if(TH==='jungle'){cx.beginPath();cx.arc(X+u/2,top,u*0.75,0,7);cx.fill()}else if(TH==='snow'){cx.fillStyle='#e8f4ff';cx.globalAlpha=1-fog*0.7;cx.fillRect(X-1,top-2,u+2,4);cx.globalAlpha=1}
-   else{const ex=X+u/2<sunX?X+u-1.5:X;cx.fillStyle=edge;cx.fillRect(ex,top,1.5,h);cx.globalAlpha=0.7;cx.fillRect(X,top,u,1.5);cx.globalAlpha=1}
+   else{const ex=X+u/2<sunX?X+u-1.5:X;cx.fillStyle=edge;cx.fillRect(ex-(X+u/2<sunX?0.5:0),top,2,h);cx.globalAlpha=0.7;cx.fillRect(X,top,u,1.5);cx.globalAlpha=1}
    // 창 불빛: 일부 창은 2~4초 주기로 켜졌다 꺼짐, 박마다 살짝 밝아짐
-   if(li>0&&TH!=='jungle'){const wa=(0.16+pulse*0.3+bq*0.15)*(li===2?1:0.6),wl=TH==='snow'?'255,236,180':TH==='sunset'?'255,214,150':hsl2rgb(hue2,100,78).map(Math.round).join(',');let ri=0;
-    for(let wy=top+8;wy<gy-6;wy+=T*0.45,ri++)for(let wx=X+5,ci=0;wx<X+u-8;wx+=T*0.3,ci++){const hv=hash(i*31+sd+ri*7+ci*131);if(hv<=0.62)continue;let a=wa;
-     if(hv>0.9){const per=2+hash(i*13+ri*5+ci)*2;a=((now/per+hv*7)%1)<0.55?wa*2.2:0.03}else if(hv>0.8)a=wa*1.6;
-     cx.fillStyle=`rgba(${wl},${Math.min(0.95,a)})`;cx.fillRect(wx,wy,T*0.1,T*0.14)}}
+   // 창: 22~30%만 따뜻한 불빛(α0.85 + 캐시 빛 번짐 'lighter'), 나머지는 꺼진 창 α0.15. 켜진 창은 칸마다 4초 주기로 아주 드물게 바뀜(화면 전체 3~5초에 1~2개). 비평 r3 지적 1
+   if(li>0&&TH!=='jungle'){const lw=li===2?1:0.6,ww=T*0.11,wh=T*0.15;let ri=0;cx.fillStyle=`rgba(${dimW},0.15)`;
+    for(let wy=top+8;wy<gy-6;wy+=T*0.45,ri++)for(let wx=X+5,ci=0;wx<X+u-8;wx+=T*0.3,ci++){const c=i*31+sd+ri*7+ci*131,hv=hash(c);if(hv<=0.3)continue;
+     let on=hash(c*3+1)<0.27;const ep=Math.floor(now/4+hash(c*5));if(hash(c*11+ep*17)<0.005)on=!on;if(on)litW.push(wx,wy,lw);else cx.fillRect(wx,wy,ww,wh)}}
    cx.fillStyle=bodyG}
+  if(litW.length){const ww=T*0.11,wh=T*0.15,gz=T*0.62,spr=glowSpr(`rgba(${warmW},0.5)`);cx.globalCompositeOperation='lighter';for(let k=0;k<litW.length;k+=3){cx.globalAlpha=litW[k+2]*(0.55+bq*0.25);cx.drawImage(spr,litW[k]+ww/2-gz/2,litW[k+1]+wh/2-gz/2,gz,gz)}cx.globalCompositeOperation='source-over';
+   for(let k=0;k<litW.length;k+=3){cx.globalAlpha=litW[k+2]*Math.min(1,0.85+pulse*0.1+bq*0.1);cx.fillStyle=`rgb(${warmW})`;cx.fillRect(litW[k],litW[k+1],ww,wh)}cx.globalAlpha=1}
   }
  // 지평선 위 빛 띠(40px)
  const g0=sy(0);{const bh=Math.max(24,Math.min(40,H*0.05));cx.save();cx.translate(0,g0-bh);cx.globalAlpha=0.7+0.3*Math.min(1,bq+pulse*0.5);cx.fillStyle=gc(`hz|${hue2}|${bh}`,()=>{const g=cx.createLinearGradient(0,0,0,bh);g.addColorStop(0,`hsla(${hue2},100%,65%,0)`);g.addColorStop(1,`hsla(${hue2},100%,65%,0.35)`);return g});cx.fillRect(0,0,W,bh);cx.restore();cx.globalAlpha=1}
  // 바닥 격자
  cx.save();cx.translate(0,g0);cx.fillStyle=gc(`gnd|${hue}|${H|0}`,()=>{const g=cx.createLinearGradient(0,0,0,H*0.5);g.addColorStop(0,`hsl(${hue},65%,11%)`);g.addColorStop(1,`hsl(${hue},70%,3%)`);return g});cx.fillRect(0,0,W,H-g0+2);cx.restore();
  // 바닥에 비친 해: 해 아래로 가로 빛줄이 깊어질수록 짧고 흐리게(α0.15대)
+ // 해 반사 빛 기둥: 해 바로 아래 바닥의 60% 높이, α0.25→0 세로 그라데이션 + 속도 맞춰 흐르는 가로 줄무늬 5개, 지평선 아래 빛 띠 30px(비평 r3 지적 2)
+ {const lowH=H-g0,ch=lowH*0.6,cw=sunR0*(TH==='snow'?0.9:1.25),sc1=TH==='sunset'?'255,170,100':TH==='snow'?'215,235,255':hsl2rgb(hue2,100,68).map(Math.round).join(',');cx.save();cx.translate(sunX,g0);
+  cx.globalAlpha=0.85+pulse*0.15+bq*0.1;cx.drawImage(gc(`scol|${sc1}|${ch|0}|${cw|0}`,()=>{const c=document.createElement('canvas'),w=Math.max(2,Math.round(cw*2)),h=Math.max(2,Math.round(ch));c.width=w;c.height=h;const q=c.getContext('2d'),g=q.createLinearGradient(0,0,0,h);g.addColorStop(0,`rgba(${sc1},0.25)`);g.addColorStop(0.5,`rgba(${sc1},0.1)`);g.addColorStop(1,`rgba(${sc1},0)`);q.fillStyle=g;q.fillRect(0,0,w,h);
+   q.globalCompositeOperation='destination-in';const m=q.createLinearGradient(0,0,w,0);m.addColorStop(0,'rgba(0,0,0,0)');m.addColorStop(0.3,'#000');m.addColorStop(0.7,'#000');m.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=m;q.fillRect(0,0,w,h);return c}),-cw,0,cw*2,ch);
+  cx.globalCompositeOperation='lighter';for(let k=0;k<5;k++){const q=((k/5+x*0.06)%1),qq=q*q,yy=qq*ch,w2=cw*(1.15-0.55*q);cx.globalAlpha=0.32*(1-q)*(0.8+pulse*0.4);cx.fillStyle=`rgb(${sc1})`;cx.fillRect(-w2,yy,w2*2,1.5+q*4)}
+  cx.globalCompositeOperation='source-over';cx.restore();
+  cx.save();cx.translate(0,g0);cx.globalAlpha=0.9;cx.fillStyle=gc(`hzb|${sc1}`,()=>{const g=cx.createLinearGradient(0,0,0,30);g.addColorStop(0,`rgba(${sc1},0.3)`);g.addColorStop(1,`rgba(${sc1},0)`);return g});cx.fillRect(0,0,W,30);cx.restore();cx.globalAlpha=1}
  if(TH!=='snow'){const sc0=TH==='sunset'?'255,150,90':hsl2rgb(hue2,100,65).map(Math.round).join(',');for(let k=0;k<8;k++){const yy=g0+3+k*k*T*0.045+k*2;if(yy>H)break;const ww=sunR*(1.7-k*0.16),a=(0.26-k*0.028)*(0.85+pulse*0.3);if(a<=0)break;cx.fillStyle=`rgba(${sc0},${a})`;cx.fillRect(sunX-ww,yy,ww*2,1.5+k*0.6)}}
  cx.strokeStyle=`hsla(${hue2},100%,62%,${Math.min(1,0.38+pulse*0.3+bq*0.3)})`;cx.lineWidth=1;cx.beginPath();
  for(let k=1;k<6;k++){const yy=g0+k*k*T*0.12;cx.moveTo(0,yy);cx.lineTo(W,yy)}
@@ -266,7 +282,9 @@ function draw(){
   cx.restore()}
  for(const p of parts){cx.fillStyle=p.c;cx.globalAlpha=Math.max(0,Math.min(1,p.l));const X=sx(p.x),Y=sy(p.y);if(p.sh==='txt'){cx.font=`900 ${Math.round(Math.max(16,T*0.7))}px sans-serif`;cx.textAlign='center';cx.lineWidth=4;cx.strokeStyle='rgba(0,0,0,0.7)';cx.strokeText('딱!',X,Y);cx.fillStyle='#fff';cx.fillText('딱!',X,Y)}else if(p.sh==='dot'){cx.beginPath();cx.arc(X,Y,p.s*T/150,0,7);cx.fill()}else if(p.sh==='shard'){cx.globalCompositeOperation='lighter';cx.save();cx.translate(X,Y);const z=p.s*T/40;if(p.gl){const gz=z*2.6;cx.drawImage(glowSpr(p.gl),-gz,-gz,gz*2,gz*2)}cx.rotate(p.r+=p.vr*0.016);cx.beginPath();cx.moveTo(-z,-z*0.5);cx.lineTo(z,-z*0.2);cx.lineTo(z*0.2,z*0.7);cx.closePath();cx.fill();cx.restore();cx.globalCompositeOperation='source-over'}
   else if(p.sh==='glow'){const q=Math.max(0,p.l/p.l0),z=R*T*(3+5*(1-q))*p.s;cx.globalCompositeOperation='lighter';cx.globalAlpha=q;cx.drawImage(glowSpr(p.c),X-z,Y-z,z*2,z*2);cx.globalCompositeOperation='source-over'}else if(p.sh==='ring2'){const q=Math.max(0,p.l/p.l0);cx.strokeStyle=p.c;cx.lineWidth=Math.max(0.5,6*q);cx.beginPath();cx.arc(X,Y,R*T*(1+3*(1-q)),0,7);cx.stroke()}else if(p.sh==='boom'){const k=(1-p.l)*T*3.2*p.s;cx.strokeStyle=p.c;cx.lineWidth=Math.max(1,T*0.12*p.l);cx.beginPath();cx.arc(X,Y,k,0,7);cx.stroke()}else if(!p.sh)cx.fillRect(X-p.s/2,Y-p.s/2,p.s,p.s);else fxDraw(p,X,Y)}cx.globalAlpha=1;
- if(flash>0){cx.fillStyle=`rgba(255,61,127,${flash*0.18})`;cx.fillRect(0,0,W,H)}if(wfl>0){cx.fillStyle=`rgba(255,255,255,${0.5*Math.min(1,wfl/0.09)})`;cx.fillRect(0,0,W,H)}
+ if(flash>0){cx.fillStyle=`rgba(255,61,127,${flash*0.18})`;cx.fillRect(0,0,W,H)}if(wfl>0){const q=Math.min(1,wfl/0.09);cx.fillStyle=`rgba(255,255,255,${0.25*q})`;cx.fillRect(0,0,W,H);
+  // 부딪힌 곳에서 퍼지는 스킨 색 섬광(반지름 250px, α0.6): 화면 전체를 하얗게 덮지 않아 무엇에 부딪혔는지 첫 프레임부터 보임(비평 r3 지적 4)
+  const hc=hsl2rgbHex(SKC[1]).join(','),rr=250*(PORT?0.8:1)*(1.15-0.3*q);cx.globalCompositeOperation='lighter';cx.globalAlpha=0.6*q;cx.drawImage(glowSpr(`rgba(${hc},1)`),sx(x)-rr,sy(P.y+R)-rr,rr*2,rr*2);cx.globalAlpha=1;cx.globalCompositeOperation='source-over'}
  if(xf){const q=tk/0.5,bw=W*0.28,bx=-bw+q*(W+bw*2);cx.save();cx.translate(bx,0);cx.globalAlpha=0.5*(1-q*0.6);cx.fillStyle=gc(`swp|${hue2}|${bw|0}`,()=>{const g=cx.createLinearGradient(-bw/2,0,bw/2,0);g.addColorStop(0,`hsla(${hue2},100%,75%,0)`);g.addColorStop(0.5,`hsla(${hue2},100%,85%,0.6)`);g.addColorStop(1,`hsla(${hue2},100%,75%,0)`);return g});cx.fillRect(-bw/2,0,bw,H);cx.restore()}
  cx.restore();
  // HUD
@@ -276,7 +294,7 @@ function draw(){
   const pr=(x%SEC)/SEC,bw=Math.min(W*0.5,360);cx.fillStyle='#ffffff22';cx.fillRect(W/2-bw/2,fs*2.2+hy,bw,4);cx.fillStyle=`hsl(${hue2},100%,65%)`;cx.fillRect(W/2-bw/2,fs*2.2+hy,bw*pr,4);cx.shadowBlur=0;
   if(H>W*1.1&&state==='ready'){cx.font=`700 ${Math.round(fs*0.6)}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('📱 가로로 돌리면 더 넓게 보여요',W/2,H*0.3)}
   if(state==='ready'){cx.font=`900 ${fs*1.6}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('준비!',W/2,H*0.45)}
-  if(x>2&&x<SEC*0.12&&attempts<=2&&state==='run'){cx.font=`700 ${Math.round(fs*0.7)}px sans-serif`;cx.fillStyle='#fff';cx.fillText(COARSE?'화면을 누르면 점프!':'스페이스바·클릭으로 점프!',W/2,H*0.42)}
+  if(x>2&&x<SEC*0.12&&attempts<=2&&state==='run'){cx.font=`700 ${Math.round(fs*0.7)}px sans-serif`;cx.fillStyle='#fff';cx.fillText(COARSE?'화면을 누르면 점프!':'스페이스바·클릭으로 점프!',W/2,PORT?Math.max(g0+fs*1.1,hy-fs*0.15):H*0.42)}
   if(secT>0&&state==='run'){const k=1.6-secT,sc3=k<0.15?0.6+k/0.15*0.5:k<0.3?1.1-(k-0.15)/0.15*0.1:1;cx.save();cx.globalAlpha=Math.min(1,secT*2);cx.translate(W/2,H*0.36);cx.scale(sc3,sc3);cx.font=`900 ${Math.round(Math.min(fs*1.3,W/11))}px sans-serif`;cx.fillStyle=`hsl(${hue2},100%,72%)`;cx.shadowColor=`hsl(${hue2},100%,60%)`;cx.shadowBlur=20;cx.lineWidth=5;cx.strokeStyle='rgba(0,0,0,0.75)';cx.strokeText('구간 '+(sec+1)+' · 빨라진다!',0,0);cx.fillText('구간 '+(sec+1)+' · 빨라진다!',0,0);cx.restore();if(k<0.2){cx.fillStyle=`hsla(${hue2},100%,70%,${(0.2-k)*0.9})`;cx.fillRect(0,0,W,H)}}
   if(msT>0&&state==='run'&&secT<=0){cx.save();cx.globalAlpha=Math.min(1,msT*2);cx.font=`900 ${Math.round(fs*0.8*(1+0.25*Math.max(0,msT-0.8)*5))}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText(msTxt,W/2,fs*3.2+hy);cx.restore()}}
  else if(state==='title'){const fs=Math.round(Math.max(18,Math.min(44,H*0.1)));cx.textAlign='center';cx.font=`900 ${fs}px sans-serif`;cx.fillStyle='#fff';cx.shadowColor='#22d3ee';cx.shadowBlur=18;cx.fillText('통통 네온런',W/2,H*0.26);cx.shadowBlur=0;
@@ -346,7 +364,9 @@ function restart(){reset();attempts++;shownBest=best;pauseUsed=false;contUsed=fa
 function pause(auto){if(state!=='run'&&state!=='ready'&&state!=='count')return;if(!auto){if(pauseUsed||state!=='run')return;pauseUsed=true}state='paused';held=false;$('tt-go').hidden=false;$('tt-go').textContent='▶ 이어 달리기';padUI();draw()}
 function padUI(){const b=$('tt-pa');if(!b)return;b.disabled=pauseUsed;b.style.opacity=pauseUsed?0.35:1;b.title=pauseUsed?'이번 판 일시정지를 이미 썼어요':'일시정지(한 판에 1번)'}
 let last=0,raf=0;
-function frame(now){raf=requestAnimationFrame(frame);{const pl=state==='run'||state==='ready'||state==='count';window.__toastHold=pl;window.__toastBottom=pl?110:0}const rdt=Math.min(0.05,(now-last)/1000||0);last=now;
+const iosEl=$('tt-ios')||{style:{}};
+function frame(now){raf=requestAnimationFrame(frame);{const pl=state==='run'||state==='ready'||state==='count';window.__toastHold=pl||iosEl.style.display==='block';// 아이폰 안내가 떠 있는 동안은 알림을 쌓아 둠(한 번에 하나만, 비평 r3 지적 6)
+ window.__toastBottom=pl?110:0}const rdt=Math.min(0.05,(now-last)/1000||0);last=now;
  if(state==='run'){acc+=rdt*kAt(px());let n=0;while(acc>=STEP&&n++<40){acc-=STEP;tick();if(state!=='run')break}music(px())}
  else if(state==='dead'){if(stopT>0){stopT-=rdt;if(stopT<=0)burst()}deadT-=rdt;if(deadT<=0)over()}
  else if(state==='ready'){readyT-=rdt;if(readyT<=0)state='run'}
