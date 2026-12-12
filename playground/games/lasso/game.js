@@ -102,6 +102,15 @@
   let screenShake = 0;
   let bossSpawnedAt60 = false;
   let bossSpawnedAt120 = false;
+  let magnetX = 0, magnetY = 0;      // 자석이 모으는 곳 = 자석을 잡은 고리의 중심
+  let hitStop = 0;                   // 큰 포획 때 잠깐 멈춤(초)
+  let loopFlash = null;              // 방금 닫힌 고리 채움 빛
+  let dyingOrbs = [];                // 잡혀서 커지며 사라지는 코어
+  let brokenTrail = null;            // 기뢰에 끊겨 떨어지는 선
+  let redFlash = 0;                  // 가장자리 빨간 비네트
+  let timeUpT = 0;                   // 'TIME UP!' 보여 주는 남은 시간
+  let overShownAt = 0;               // 결과창 뜬 시각(다시 하기 600ms 잠금)
+  let prevBest = 0;
 
   // Entities
   let orbs = [];
@@ -194,6 +203,7 @@
   }
 
   function addParticles(x, y, col, count, shape) {
+    count = Math.min(count, Math.max(0, 420 - particles.length));  // 프레임 지키기 상한
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 50 + Math.random() * 210;
@@ -205,11 +215,18 @@
   }
 
   function addFloatText(x, y, text, col, size) {
-    floatTexts.push({
-      x: Math.max(90, Math.min(W - 90, x)),
-      y: Math.max(50, Math.min(H - 40, y)),
-      text, col: col || '#ffd23f', size: size || 20, life: 1.15
-    });
+    y = Math.max(50, Math.min(H - 40, y));
+    // 살아 있는 글자와 겹치면 위로 30씩 밀기
+    const gap = Math.max(30, Math.ceil(13 / ((canvas.getBoundingClientRect().width || W) / W)) + 8); // 줄 간격 = 화면 글자 크기 + 여유
+    for (let k = 0; k < 6; k++) {
+      if (!floatTexts.some(f => Math.abs(f.y - y) < gap - 2 && Math.abs(f.x - x) < 260)) break;
+      y -= gap;
+    }
+    if (y < 36) y = 36;
+    if (floatTexts.some(f => f.text === text && f.life > 0.7)) return; // 같은 글자 두 줄 막기
+    const sc = (canvas.getBoundingClientRect().width || W) / W; // 휴대폰에서 줄어든 캔버스: 글자가 화면에서 13px 이상
+    floatTexts.push({ x, y, text, col: col || '#ffd23f', size: Math.max(size || 20, Math.ceil(13 / sc)), life: 1.15 });
+    if (floatTexts.length > 12) floatTexts.shift();
   }
 
   function startGame() {
@@ -239,6 +256,7 @@
     shockwaves = [];
     trail = [];
     isDrawing = false;
+    loopFlash = null; dyingOrbs = []; brokenTrail = null; redFlash = 0; hitStop = 0; timeUpT = 0; failHints = 0;
 
     for (let i = 0; i < 11; i++) spawnOrb();
     for (let i = 0; i < 2; i++) spawnMine();
@@ -246,12 +264,19 @@
     document.getElementById('startOverlay').hidden = true;
     document.getElementById('overOverlay').hidden = true;
     updateHud();
+    // 점수·시간 칸과 판이 한 화면에 보이게(사이트 머리띠는 scroll-margin-top 으로 피함)
+    const hud = document.querySelector('.nl-hud'), st = document.getElementById('nlStage');
+    if (hud && st) {
+      const hr = hud.getBoundingClientRect(), sr = st.getBoundingClientRect();
+      if (hr.top < 60 || sr.bottom > innerHeight) hud.scrollIntoView({ block: 'start' });
+    }
   }
 
   function endGame() {
     running = false;
     isDrawing = false;
     trail = [];
+    prevBest = bestScore;
 
     if (score > bestScore) {
       bestScore = score;
@@ -275,6 +300,15 @@
     if (score >= 60000) msg = '경이로운 올가미 컨트롤입니다! 오늘의 순위표 최상위권 실력이에요!';
     else if (pureLoopCount >= 5) msg = '같은 색만 골라 묶는 순수 공명(x2.0) 활용이 아주 날카로웠습니다!';
     document.getElementById('overComment').textContent = msg;
+    document.getElementById('overNewBest').hidden = !(score > prevBest && score > 0);
+    timeUpT = 0.9;  // 'TIME UP!' 을 0.9초 보여 준 뒤 결과창(gameLoop 에서 띄움)
+  }
+
+  function showOver() {
+    const btn = document.getElementById('btnRetry');
+    btn.disabled = true;  // 끌던 손가락 오탭 방지
+    overShownAt = performance.now();
+    setTimeout(() => { btn.disabled = false; }, 600);
     document.getElementById('overOverlay').hidden = false;
   }
 
@@ -362,8 +396,10 @@
       combo = 0;
       comboTimer = 0;
       timeLeft = Math.max(0, timeLeft - 4.0);
-      trappedMines.forEach(m => addParticles(m.x, m.y, '#ff3d7f', 24));
-      addFloatText(cx, cy, '💣 기뢰 포획! 시간 -4초 · 콤보 초기화!', '#ff3d7f', 21);
+      trappedMines.forEach(m => addParticles(m.x, m.y, '#ff8a1a', 24));
+      loopFlash = { poly, col: '255,60,40', life: 0.35 };
+      redFlash = 0.35;
+      addFloatText(cx, cy, '💣 기뢰 포획! 시간 -4초 · 콤보 초기화!', '#ff8a1a', 21);
       spawnMine();
       updateHud();
       return;
@@ -397,14 +433,16 @@
     let baseSum = 0;
     caught.forEach(({ orb, idx }) => {
       baseSum += orb.basePts;
-      addParticles(orb.x, orb.y, orb.col, 16, fxSkin);
+      addParticles(orb.x, orb.y, orb.col, 20, fxSkin);
+      if (orb.kind !== 'boss' || orb.hp <= 1) dyingOrbs.push({ x: orb.x, y: orb.y, r: orb.r, col: orb.col, life: 0.15 });
 
       if (orb.kind === 'clock') {
         timeLeft += 4.0;
         addFloatText(orb.x, orb.y - 18, '⏳ 시간 +4.0초!', '#3ddc84', 20);
       } else if (orb.kind === 'magnet') {
         magnetTimer = 3.8;
-        addFloatText(orb.x, orb.y - 18, '🧲 자석 프리즘 발동! 전체 흡입!', '#22d3ee', 21);
+        magnetX = Math.max(60, Math.min(W - 60, cx)); magnetY = Math.max(60, Math.min(H - 60, cy));
+        addFloatText(orb.x, orb.y - 18, '🧲 자석 발동! 고리 자리로 끌어당김!', '#22d3ee', 21);
       }
 
       if (orb.kind === 'boss') {
@@ -430,6 +468,11 @@
     const loopPts = Math.round(baseSum * count * comboMult * pureMult);
     score += loopPts;
 
+    // 고리 닫힘 손맛: 채움 빛 + 흔들림 + 큰 포획은 잠깐 멈춤
+    loopFlash = { poly, col: count >= 5 ? '255,210,63' : isPure ? '61,220,132' : '34,211,238', life: 0.35 };
+    screenShake = Math.max(screenShake, 0.06 + 0.03 * count);
+    if (count >= 3) hitStop = 0.04;
+
     // Supernova bonus for 5+ orbs in a single loop
     if (count >= 5) {
       sfx('super');
@@ -441,7 +484,7 @@
       sfx('catch');
       shockwaves.push({ x: cx, y: cy, r: 10, maxR: 160, col: isPure ? '#3ddc84' : '#22d3ee', life: 0.4 });
       const tag = isPure ? `✨순수 공명(x2)! +${loopPts.toLocaleString()}점` : `${count}마리 포획! +${loopPts.toLocaleString()}점`;
-      addFloatText(cx, cy, tag, isPure ? '#3ddc84' : '#ffffff', count >= 3 ? 21 : 18);
+      addFloatText(cx, cy, tag, isPure ? '#3ddc84' : '#ffffff', Math.min(30, 18 + count * 2));
     }
 
     // Respawn orbs to keep arena lively
@@ -455,7 +498,7 @@
     document.getElementById('hudScore').textContent = score.toLocaleString();
     document.getElementById('hudTime').textContent = Math.max(0, timeLeft).toFixed(1) + 's';
     const mult = Math.min(4.0, 1 + Math.floor(combo / 3) * 0.25).toFixed(2);
-    document.getElementById('hudCombo').textContent = `x${mult} (${combo})`;
+    document.getElementById('hudCombo').innerHTML = `x${mult}<span class="cc"> (${combo})</span>`;
   }
 
   let lastTs = performance.now();
@@ -463,7 +506,9 @@
     const dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
 
-    if (running) {
+    if (timeUpT > 0) { timeUpT -= dt; if (timeUpT <= 0) showOver(); }
+    if (hitStop > 0) { hitStop -= dt; if (running) { elapsed += dt; timeLeft -= dt; } } // 멈춤은 움직임만, 남은 시간은 그대로 흐름(제한 시간 공정)
+    else if (running) {
       elapsed += dt;
       timeLeft -= dt;
       if (timeLeft <= 0) {
@@ -512,7 +557,7 @@
         orbs.forEach(o => {
           o.pulse += dt * 4;
           if (magnetTimer > 0 && o.kind !== 'boss') {
-            const dx = W / 2 - o.x, dy = H / 2 - o.y;
+            const dx = magnetX - o.x, dy = magnetY - o.y;
             o.x += dx * 2.4 * dt;
             o.y += dy * 2.4 * dt;
           } else {
@@ -541,13 +586,15 @@
             for (let j = 0; j < trail.length - 1; j++) {
               if (distToSegment(m.x, m.y, trail[j], trail[j + 1]) < m.r + 3) {
                 sfx('mine');
+                brokenTrail = { pts: trail, life: 0.5, dy: 0 };
                 trail = [];
                 isDrawing = false;
                 screenShake = 0.22;
+                redFlash = 0.35;
                 combo = 0;
                 timeLeft = Math.max(0, timeLeft - 2.0);
-                addParticles(m.x, m.y, '#ff3d7f', 18);
-                addFloatText(m.x, m.y, '⚡ 기뢰 접촉! 올가미 끊김 (-2초)', '#ff3d7f', 18);
+                addParticles(m.x, m.y, '#ff8a1a', 18);
+                addFloatText(m.x, m.y, '⚡ 기뢰 접촉! 올가미 끊김 (-2초)', '#ff8a1a', 20);
                 break;
               }
             }
@@ -572,6 +619,10 @@
       sw.life -= dt;
       if (sw.life <= 0) shockwaves.splice(i, 1);
     }
+    if (loopFlash && (loopFlash.life -= dt) <= 0) loopFlash = null;
+    if (brokenTrail) { brokenTrail.life -= dt; brokenTrail.dy += 140 * dt; if (brokenTrail.life <= 0) brokenTrail = null; }
+    if (redFlash > 0) redFlash = Math.max(0, redFlash - dt);
+    for (let i = dyingOrbs.length - 1; i >= 0; i--) { if ((dyingOrbs[i].life -= dt) <= 0) dyingOrbs.splice(i, 1); }
     for (let i = floatTexts.length - 1; i >= 0; i--) {
       const ft = floatTexts[i];
       ft.y -= 32 * dt;
@@ -583,6 +634,30 @@
     requestAnimationFrame(gameLoop);
   }
 
+  // 바닥: 미리 그린 그림(캔버스 크기는 고정이라 한 번만). 프레임마다 그라데이션을 새로 만들지 않음.
+  let bgCanvas = null, vigCanvas = null;
+  function buildBg() {
+    bgCanvas = document.createElement('canvas'); bgCanvas.width = W; bgCanvas.height = H;
+    const b = bgCanvas.getContext('2d');
+    const g = b.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.hypot(W, H) / 2);
+    g.addColorStop(0, '#160a33'); g.addColorStop(1, '#05020f');
+    b.fillStyle = g; b.fillRect(0, 0, W, H);
+    b.strokeStyle = '#3a2b6e2a'; b.lineWidth = 1; b.beginPath();
+    for (let x = 40; x < W; x += 40) { b.moveTo(x + 0.5, 0); b.lineTo(x + 0.5, H); }
+    for (let y = 40; y < H; y += 40) { b.moveTo(0, y + 0.5); b.lineTo(W, y + 0.5); }
+    b.stroke();
+    const v = b.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) / 2);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.55)');
+    b.fillStyle = v; b.fillRect(0, 0, W, H);
+    // 기뢰 때 빨간 비네트도 미리 그림(알파만 바꿔 덧그림)
+    vigCanvas = document.createElement('canvas'); vigCanvas.width = W; vigCanvas.height = H;
+    const r = vigCanvas.getContext('2d');
+    const rv = r.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) / 2);
+    rv.addColorStop(0, 'rgba(255,30,30,0)'); rv.addColorStop(1, 'rgba(255,30,30,0.85)');
+    r.fillStyle = rv; r.fillRect(0, 0, W, H);
+  }
+  buildBg();
+
   function drawArena() {
     ctx.save();
     if (screenShake > 0) {
@@ -591,17 +666,28 @@
       ctx.translate(sx, sy);
     }
 
-    // Background & Cyber Grid
-    ctx.fillStyle = '#070314';
-    ctx.fillRect(0, 0, W, H);
+    // Background (미리 그린 그림 한 장)
+    ctx.drawImage(bgCanvas, -8, -8, W + 16, H + 16);
 
-    ctx.strokeStyle = magnetTimer > 0 ? '#22d3ee28' : '#3a2b6e33';
-    ctx.lineWidth = 1;
-    for (let x = 40; x < W; x += 40) {
-      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    // 자석이 끌어당기는 자리 표시
+    if (magnetTimer > 0) {
+      const t = performance.now() / 1000;
+      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.35 + 0.25 * Math.sin(t * 10);
+      ctx.beginPath(); ctx.arc(magnetX, magnetY, 26 + 10 * ((t * 2) % 1), 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
     }
-    for (let y = 40; y < H; y += 40) {
-      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+
+    // 방금 닫힌 고리: 채움 빛 + 흰 테두리가 줄어들며 사라짐
+    if (loopFlash) {
+      const k = loopFlash.life / 0.35, poly = loopFlash.poly;
+      let fx = 0, fy = 0; poly.forEach(p => { fx += p.x; fy += p.y; }); fx /= poly.length; fy /= poly.length;
+      ctx.save();
+      ctx.translate(fx, fy); const sc = 0.75 + 0.25 * k; ctx.scale(sc, sc); ctx.translate(-fx, -fy);
+      ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath();
+      ctx.fillStyle = `rgba(${loopFlash.col},${(0.22 * k + 0.08 * k).toFixed(3)})`; ctx.fill();
+      ctx.strokeStyle = `rgba(255,255,255,${k.toFixed(3)})`; ctx.lineWidth = 2 + 4 * k; ctx.stroke();
+      ctx.restore();
     }
 
     // Shockwaves
@@ -615,6 +701,15 @@
       ctx.globalAlpha = 1;
     });
 
+    // 잡힌 코어: 0.15초 동안 1.0→1.8배 커지며 사라짐
+    dyingOrbs.forEach(d => {
+      const k = d.life / 0.15, r = d.r * (1.8 - 0.8 * k);
+      ctx.globalAlpha = k; ctx.fillStyle = d.col;
+      ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
     // Draw Orbs
     orbs.forEach(o => {
       const r = o.r + Math.sin(o.pulse) * 1.8;
@@ -626,9 +721,11 @@
       grad.addColorStop(0, o.col);
       grad.addColorStop(1, 'transparent');
       ctx.fillStyle = grad;
+      ctx.globalCompositeOperation = 'lighter';
       ctx.beginPath();
       ctx.arc(0, 0, r * 1.7, 0, Math.PI * 2);
       ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
 
       // Core Body
       ctx.fillStyle = o.col;
@@ -651,13 +748,18 @@
       ctx.restore();
     });
 
-    // Draw Spiky Mines
+    // Draw Spiky Mines (주황 가시 + 어두운 심 + 깜박이는 빨간 점 + 흐린 경고 고리)
+    const blinkOn = (performance.now() % 600) < 300;
     mines.forEach(m => {
       ctx.save();
       ctx.translate(m.x, m.y);
+      ctx.globalAlpha = 0.25; ctx.strokeStyle = '#ff8a1a'; ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, m.r + 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
       ctx.rotate(m.rot);
-      ctx.strokeStyle = '#ff3d7f';
-      ctx.fillStyle = '#2a081e';
+      ctx.strokeStyle = '#ff8a1a';
+      ctx.fillStyle = '#1a0d05';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       const spikes = 8;
@@ -672,34 +774,58 @@
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#ff3d7f';
+      ctx.fillStyle = blinkOn ? '#ff2a2a' : '#4a0d0d';
       ctx.beginPath();
       ctx.arc(0, 0, 5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     });
 
+    // 기뢰에 끊긴 선: 빨갛게 아래로 떨어지며 사라짐
+    if (brokenTrail && brokenTrail.pts.length >= 2) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, brokenTrail.life / 0.3);
+      ctx.strokeStyle = brokenTrail.grey ? '#8890a0' : '#ff3b3b'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.setLineDash([10, 7]);
+      ctx.beginPath();
+      brokenTrail.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y + brokenTrail.dy) : ctx.moveTo(p.x, p.y + brokenTrail.dy));
+      ctx.stroke();
+      ctx.restore();
+    }
+
     // Draw Lasso Trail (lnSkin: '' 기본 청록 · fire 불꽃 · candy 사탕 줄무늬 · rainbow 무지개)
     if (trail.length >= 2) {
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+      // 줄이 길면 맨 끝 12선분은 흐리게(곧 사라질 부분) — 줄 길이 규칙(MAX_TRAIL)은 그대로
+      const TAIL = trail.length > 30 ? 12 : 0;
+      const full = trail.length >= MAX_TRAIL;
+      const skinCol = lnSkin === 'fire' ? '#ff4d1a' : lnSkin === 'candy' ? '#ff3d9a' : lnSkin === 'rainbow' ? '#ffffff' : '#22d3ee';
+      for (let i = 0; i < TAIL; i++) {
+        const a = trail[i], b = trail[i + 1];
+        ctx.globalAlpha = 0.2 + 0.8 * (i / TAIL);
+        ctx.strokeStyle = skinCol; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const tr = TAIL ? trail.slice(TAIL) : trail;
       ctx.beginPath();
-      trail.forEach((pt, idx) => {
+      tr.forEach((pt, idx) => {
         if (idx === 0) ctx.moveTo(pt.x, pt.y);
         else ctx.lineTo(pt.x, pt.y);
       });
       const tnow = performance.now() / 1000;
       if (lnSkin === 'rainbow') {
         ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 12;
-        for (let i = 1; i < trail.length; i++) {
-          const a = trail[i - 1], b = trail[i];
+        for (let i = 1; i < tr.length; i++) {
+          const a = tr[i - 1], b = tr[i];
           ctx.strokeStyle = `hsl(${(i * 9 + tnow * 160) % 360},100%,62%)`;
           ctx.lineWidth = 6;
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         }
         ctx.shadowBlur = 0;
-        ctx.beginPath(); trail.forEach((pt, idx) => idx ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y));
+        ctx.beginPath(); tr.forEach((pt, idx) => idx ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y));
         ctx.strokeStyle = '#ffffffcc'; ctx.lineWidth = 1.6; ctx.stroke();
       } else if (lnSkin === 'candy') {
         ctx.shadowColor = '#ff5fa8'; ctx.shadowBlur = 14;
@@ -729,16 +855,19 @@
       ctx.shadowBlur = 0;
 
       // Start Anchor Ring so player sees where to close the loop
+      // 줄이 다 차면 시작 고리가 빨갛게 깜박(끝이 잘려 나가는 중)
       const first = trail[0];
-      ctx.strokeStyle = '#ffd23f';
-      ctx.lineWidth = 2;
+      const warn = full && (performance.now() % 300) < 150;
+      ctx.strokeStyle = full ? (warn ? '#ff3b3b' : '#ff9a9a') : '#ffd23f';
+      ctx.lineWidth = full ? 3.5 : 2;
       ctx.beginPath();
-      ctx.arc(first.x, first.y, 12, 0, Math.PI * 2);
+      ctx.arc(first.x, first.y, full ? 15 : 12, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    // Draw Particles
+    // Draw Particles (밝게 덧그리기)
+    ctx.globalCompositeOperation = 'lighter';
     particles.forEach(p => {
       ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
       ctx.fillStyle = p.col;
@@ -764,6 +893,7 @@
       }
     });
     ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
 
     // Draw Floating Score Texts
     floatTexts.forEach(ft => {
@@ -771,13 +901,32 @@
       ctx.globalAlpha = Math.min(1, ft.life * 1.4);
       ctx.font = `800 ${ft.size}px "Noto Sans KR", sans-serif`;
       ctx.textAlign = 'center';
+      if (ft.w == null) ft.w = ctx.measureText(ft.text).width;
+      const tx = Math.max(ft.w / 2 + 10, Math.min(W - ft.w / 2 - 10, ft.x));  // 가장자리에서 안 잘리게
       ctx.strokeStyle = '#070314';
       ctx.lineWidth = 4;
-      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.strokeText(ft.text, tx, ft.y);
       ctx.fillStyle = ft.col;
-      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.fillText(ft.text, tx, ft.y);
       ctx.restore();
     });
+
+    // 기뢰: 가장자리 빨간 비네트
+    if (redFlash > 0) { ctx.globalAlpha = redFlash / 0.35; ctx.drawImage(vigCanvas, -8, -8, W + 16, H + 16); ctx.globalAlpha = 1; }
+
+    // 게임 끝: TIME UP!
+    if (timeUpT > 0) {
+      const k = Math.min(1, (0.9 - timeUpT) / 0.15);
+      ctx.fillStyle = `rgba(5,2,15,${(0.55 * k).toFixed(3)})`; ctx.fillRect(-8, -8, W + 16, H + 16);
+      ctx.save();
+      ctx.translate(W / 2, H / 2); const sc = 1.4 - 0.4 * k; ctx.scale(sc, sc);
+      ctx.font = '900 72px "Black Han Sans","Noto Sans KR",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = k;
+      ctx.lineWidth = 8; ctx.strokeStyle = '#070314'; ctx.strokeText('TIME OVER!', 0, 0);
+      ctx.shadowColor = '#ff3d7f'; ctx.shadowBlur = 24; ctx.fillStyle = '#ffffff'; ctx.fillText('TIME OVER!', 0, 0);
+      ctx.restore();
+    }
 
     ctx.restore();
   }
@@ -805,10 +954,12 @@
     const pt = getCanvasCoords(e);
     addTrailPoint(pt.x, pt.y);
   });
-  window.addEventListener('mouseup', () => {
-    isDrawing = false;
-    trail = [];
-  });
+  let failHints = 0;
+  function releaseLine() { // 열린 선에서 손을 떼면 처음 3번은 이유를 알려 줌
+    if (running && isDrawing && trail.length >= 12 && failHints < 3) { failHints++; const p = trail[trail.length - 1]; brokenTrail = { pts: trail.slice(), life: 0.4, dy: 0, grey: 1 }; addFloatText(p.x, p.y, '선을 시작점까지 이어야 잡혀요!', '#c8cde0', 18); }
+    isDrawing = false; trail = [];
+  }
+  window.addEventListener('mouseup', releaseLine);
 
   canvas.addEventListener('touchstart', e => {
     if (!running) return;
@@ -826,12 +977,20 @@
     addTrailPoint(pt.x, pt.y);
   }, { passive: false });
 
-  window.addEventListener('touchend', () => {
-    isDrawing = false;
-    trail = [];
-  });
+  window.addEventListener('touchend', releaseLine);
 
   window.addEventListener('keydown', e => {
+    // 시작 화면·결과창이 떠 있으면 스페이스/엔터 = 시작(입력칸·버튼에 포커스면 그대로 둠)
+    if ((e.key === ' ' || e.key === 'Enter') && !running && timeUpT <= 0) {
+      const a = document.activeElement, tag = a && a.tagName;
+      const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' || (a && a.isContentEditable);
+      const startUp = !document.getElementById('startOverlay').hidden;
+      const overUp = !document.getElementById('overOverlay').hidden;
+      if (!typing && (startUp || (overUp && performance.now() - overShownAt > 600))) {
+        e.preventDefault(); startGame(); return;
+      }
+      if (!typing && overUp) { e.preventDefault(); return; }
+    }
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key) && running) {
       e.preventDefault();
     }
