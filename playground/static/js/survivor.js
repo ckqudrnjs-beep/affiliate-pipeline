@@ -177,7 +177,7 @@ function css() {
     + '@media (max-width:760px) and (min-height:560px){.sv-pn{padding:184px 10px 12px}.sv-pn>div{padding:.9em .85em}.sv-pn button{padding:.62em;margin-top:.45em}.sv-pn h3{margin-bottom:.3em}}'
     // 휴대폰 가로(높이 500 이하): 위 ~116px 사이트 알림 자리를 비우고, 글씨 12px·카드 3장 가로·버튼 2열로 짧게
     + '@media (max-height:500px) and (orientation:landscape){.sv-pn{padding:108px 10px 4px;align-items:flex-start}.sv-pn>div{width:min(800px,96vw);font-size:12px;padding:.6em .8em;margin:0 auto}.sv-pn h3{font-size:1.45em;margin:0 0 .2em}.sv-pn .sc{margin:.1em 0}.sv-pn p{margin:.2em 0;line-height:1.35}'
-    + '.sv-cards{grid-template-columns:repeat(3,1fr);margin:.4em 0}.sv-pn .sv-card{grid-template-columns:2.2em 1fr;padding:.45em .55em}.sv-card .ic{font-size:1.6em}.sv-pn button{margin-top:.35em;padding:.5em}.sv-pn>div>button:not(.rr){display:inline-block;width:calc(33.3% - 4px);margin-left:2px;margin-right:2px;vertical-align:top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1em}.sv-own{margin-top:2px;font-size:12px}.sv-pn button{min-height:44px}.sv-pn{padding-top:100px}}'
+    + '.sv-cards{grid-template-columns:repeat(3,1fr);margin:.4em 0}.sv-pn .sv-card{grid-template-columns:2.2em 1fr;padding:.45em .55em}.sv-card .ic{font-size:1.6em}.sv-pn button{margin-top:.35em;padding:.5em}.sv-pn>div>button:not(.rr){display:inline-block;width:calc(33.3% - 4px);margin-left:2px;margin-right:2px;vertical-align:top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1em}.sv-own{margin-top:2px;font-size:12px}.sv-pn button{min-height:44px}.sv-pn{padding-top:112px}}'
     + '@media (prefers-reduced-motion:reduce){.sv-pn>div,.sv-pn .sv-card,.sv-pn.fl{animation:none}}';
   document.head.appendChild(st);
 }
@@ -793,6 +793,7 @@ function draw() {
   for (const r of G.rings) { if (r.t < 0) continue; const [X, Y] = W2S(r.x, r.y), rr = r.R * Math.min(1, r.t / .35) * S; const al = Math.max(0, 1 - r.t / .5); x.strokeStyle = C.gr; x.beginPath(); x.arc(X, Y, rr, 0, 7); x.globalAlpha = al * .25; x.lineWidth = 14 * S; x.stroke(); x.globalAlpha = al; x.lineWidth = 4 * S; x.stroke(); x.globalAlpha = 1; }
   // 적
   const br = 1.04 + .04 * Math.sin(T * 3.2); // 보스 숨쉬기 1.0~1.08
+  if (G.mode === 'dying') x.globalAlpha = .3; // 죽는 순간: 적을 흐리게 해 루미 자리가 보이게
   for (const e of G.en) { const s = e.hitT > (e.type === 'boss' ? .07 : 0) ? SP.enF[e.type] : SP.en[e.type]; spr(s, e.x, e.y, S, (e.hitT > 0 ? 1.15 : 1) * (e.type === 'boss' ? br : 1), e.type === 'dart' ? Math.atan2(e.dy || 0, e.dx || 1) : (e.type === 'boss' || e.type === 'elite') ? T * .6 : 0); }
   // 오버로드: 바깥 고리 두 겹 + 몸과 반대로 도는 안쪽 고리(미리 그린 그림을 돌리기만)
   if (G.boss && !G.boss.dead) { // 점선 고리 3겹(바깥 둘 + 몸과 반대로 도는 안쪽), 빛은 넓고 흐린 선 한 번 더(shadowBlur 안 씀)
@@ -803,7 +804,7 @@ function draw() {
     }
     x.setLineDash([]); x.lineDashOffset = 0; }
   // 주인공
-  if (G.mode !== 'dying' || G.dead > .5) drawHero(S);
+  x.globalAlpha = 1; if (G.mode !== 'dying' || G.dead > .2) drawHero(S);
   if (G.mode === 'dying') { const [X, Y] = W2S(G.px, G.py), k = 1 - G.dead / 1.1; x.lineWidth = 3 * lay.dpr; for (let i = 0; i < 2; i++) { const kk = Math.min(1, k * 1.8 - i * .25); if (kk <= 0) continue; x.globalAlpha = (1 - kk) * .9; x.strokeStyle = i ? '#fff' : SKC[1]; x.beginPath(); x.arc(X, Y, (12 + kk * 150) * S, 0, 7); x.stroke(); } x.globalAlpha = 1; }
   // 오비트
   if (G.orbs) for (const o of G.orbs) spr(SP.orb, o[0], o[1], S);
@@ -825,8 +826,13 @@ function draw() {
   x.globalAlpha = 1;
   // 피해 숫자(최대 40개 돌려 씀)
   x.shadowBlur = 0; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = '#000';
-  for (const n of G.dn) {
-    if (n.t >= .5) continue; const [X, Y] = W2S(n.x, n.y - n.t * 44), q = n.t / .5;
+  // 큰 숫자부터 그리고, 이미 그린 숫자와 겹치면 건너뜀(최대 10개), 루미 얼굴 위는 비킴 — 겹쳐 '3333' 되는 것 막기
+  const live = G.dn.filter(n => n.t < .5).sort((a, b) => b.v - a.v), boxes = [], [HX, HY] = W2S(G.px, G.py);
+  for (const n of live) {
+    if (boxes.length >= 10) break; let [X, Y] = W2S(n.x, n.y - n.t * 44); const q = n.t / .5;
+    const bw = (String(n.v).length * .62 + .4) * (n.big ? 19 : 13) * (n.sz || 1) * S, bh = (n.big ? 19 : 13) * (n.sz || 1) * S;
+    if (Math.abs(X - HX) < 18 * S + bw / 2 && Math.abs(Y - HY) < 18 * S + bh / 2) Y = HY - 18 * S - bh / 2 - 2 * S;
+    if (boxes.some(b => Math.abs(b[0] - X) < (b[2] + bw) / 2 && Math.abs(b[1] - Y) < (b[3] + bh) / 2)) continue; boxes.push([X, Y, bw, bh]);
     x.globalAlpha = (q < .5 ? 1 : 2 - q * 2) * (n.big ? 1 : .85); x.font = `900 ${Math.round((n.big ? 19 : 13) * (n.sz || 1) * S * (q < .12 ? 1 + (.12 - q) * 3 : 1))}px system-ui,sans-serif`;
     x.lineWidth = (n.big ? 4 : 3) * S; x.strokeText(n.v, X, Y); x.fillStyle = n.big ? C.ye : '#fff'; x.fillText(n.v, X, Y);
   }
