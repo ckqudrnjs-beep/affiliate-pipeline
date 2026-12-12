@@ -278,9 +278,9 @@ function buildSprites() {
   S.fire = sprite(32, 32, x => { const g = x.createRadialGradient(0, 0, 0, 0, 0, 16); g.addColorStop(0, '#fffbe0'); g.addColorStop(.2, '#ffd23f'); g.addColorStop(.45, '#ff7a1a'); g.addColorStop(.75, '#c81e1ea0'); g.addColorStop(1, '#5a050000'); x.fillStyle = g; x.fillRect(-16, -16, 32, 32); });
   S.smoke = sprite(32, 32, x => { const g = x.createRadialGradient(-3, -3, 0, 0, 0, 16); g.addColorStop(0, '#8a8798'); g.addColorStop(.5, '#4a4658aa'); g.addColorStop(1, '#2a263800'); x.fillStyle = g; x.fillRect(-16, -16, 32, 32); });
   // r4: 먼 잔해(바위·철판 조각) 4종 — 웨이브 사이 빈 우주에 밀도를 채우는 느린 시차 층(어둡게, 적·탄보다 눈에 덜 띄게)
-  S.junk = [0, 1, 2, 3].map(k => sprite(22, 22, x => { const r = rnd(91 + k * 13), n = 6 + k, pts = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, d = (k % 2 ? 6 : 8) * (.65 + r() * .45); pts.push(Math.cos(a) * d * (k === 3 ? 1.5 : 1), Math.sin(a) * d * (k === 3 ? .55 : 1)); }
+  S.junk = [0, 1, 2, 3].map(k => Array.from({ length: JR }, (_, f) => sprite(22, 22, x => { x.rotate(f / JR * TAU); const r = rnd(91 + k * 13), n = 6 + k, pts = []; for (let i = 0; i < n; i++) { const a = i / n * TAU, d = (k % 2 ? 6 : 8) * (.65 + r() * .45); pts.push(Math.cos(a) * d * (k === 3 ? 1.5 : 1), Math.sin(a) * d * (k === 3 ? .55 : 1)); }
     poly(x, pts); const g = x.createLinearGradient(-8, -8, 8, 8); g.addColorStop(0, k % 2 ? '#8a93b8' : '#9a8a7a'); g.addColorStop(.5, k % 2 ? '#3c4566' : '#4a3d36'); g.addColorStop(1, '#0c0a14'); x.fillStyle = g; x.fill(); x.strokeStyle = '#ffffff30'; x.lineWidth = .7; x.stroke();
-    x.fillStyle = '#00000055'; x.beginPath(); x.arc(2, 1.5, 2.2, 0, TAU); x.fill(); if (k === 3) { x.fillStyle = '#ffffff22'; x.fillRect(-9, -.6, 18, 1.2); } }));
+    x.fillStyle = '#00000055'; x.beginPath(); x.arc(2, 1.5, 2.2, 0, TAU); x.fill(); if (k === 3) { x.fillStyle = '#ffffff22'; x.fillRect(-9, -.6, 18, 1.2); } })));
   S.deb = {}; for (const k in C) S.deb[k] = sprite(7, 5, x => { const g = x.createLinearGradient(-3, -2, 3, 2); g.addColorStop(0, '#fff'); g.addColorStop(.4, C[k]); g.addColorStop(1, mixc(C[k], '#000000', .6)); x.fillStyle = g; x.fillRect(-3, -1.8, 6, 3.6); });
   // 배경 성운 색 6종(단계마다 바뀜): 보라·청록 / 주황·자홍 / 청·녹 / 청록·분홍 / 금·보라 / 진홍·남색
   S.nebs = [[['#5b1aa866', '#0e6a8a55', '#a81a6a50', '#2a1a8a55']], [['#a8401a60', '#8a0e5a55', '#c8781a4a', '#5a1a2a55']], [['#1a4aa866', '#0e8a5a55', '#1a6aa850', '#1a8a7a4a']], [['#0e8a8a60', '#a81a7a50', '#1a5aa850', '#6a1a9a4a']], [['#a8801a55', '#5a1aa860', '#c8501a40', '#3a1a7a55']], [['#a81a3a60', '#1a2aa860', '#7a1a5a50', '#1a4a9a4a']]].map(([cols]) => {
@@ -466,7 +466,7 @@ function music(fast) {
 
 /* ---------- 화면 ---------- */
 let ov, cv, x, hudBtns, bombBtn, panel, opts, G = null, raf = 0, paused = false, last = 0, lay = { s: 1, ox: 0, oy: 0, dpr: 1, cw: 0, ch: 0 };
-let stars = [], dust = [], junk = [];
+let stars = [], dust = [], junk = []; const JR = 12; // f5: 먼 잔해는 회전 12프레임을 미리 그려 두고 drawImage만
 function css() {
   const st = document.createElement('style');
   st.textContent = '.sl-ov{position:fixed;inset:0;z-index:9999;background:#02010a;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}.sl-ov canvas{position:absolute;inset:0;width:100%;height:100%;display:block}'
@@ -743,7 +743,7 @@ function kill(e, quiet) {
   G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 1.6; G.cmul = Math.min(4, 1 + Math.floor(G.combo / 8) * .5);
   const pts = Math.round(base * G.D.mult * G.cmul / 10) * 10; addScore(pts);
   if (e.bonus && G.bon) G.bon.hit++;
-  if (!quiet && (diving || e.lead || e.bonus || e.type === 'guard' || e.type === 'sniper' || e.type === 'rock')) popText({ x: e.x, y: e.y, t: 0, s: (e.lead ? '편대장 ' : '') + pts, v: pts, col: e.lead ? C.or : C.ye, k: e.lead ? 1 : 0 });
+  if (!quiet && (diving || e.lead || e.bonus || e.type === 'guard' || e.type === 'sniper' || e.type === 'rock')) popText({ x: e.x, y: e.y, t: 0, s: (e.lead ? '편대장 ' : '') + pts, v: pts, col: e.lead ? '#ffd23a' : C.ye, k: e.lead ? 1 : 0, lb: e.lead ? 1 : 0 });
   const big = e.type === 'guard' || e.type === 'elite' || e.lead || e.type === 'rock';
   boom(e.x, e.y, T.col, e.type === 'elite' ? 60 : big ? 26 : 16, big ? 1 : 0); if (!quiet) SFX.kill(G.combo); G.kills++;
   if (!quiet) { G.shake = Math.max(G.shake, e.type === 'elite' ? .6 : big ? .25 : .1); if (G.t - (G.lastHs || 0) > .18) { G.lastHs = G.t; G.hs = Math.max(G.hs, big ? .06 : .025); } }
@@ -891,7 +891,8 @@ function update(dt) {
   if (G.hs > 0) { G.hs -= dt; stepFx(dt * .15); return; } // 큰 격추 때 아주 짧게 멈칫
   G.t += dt; G.st += dt; const D = G.D;
   if (G.mode !== 'play') { stepFx(dt); return; }
-  if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) { if (G.combo >= 8) G.texts.push({ x: 50, y: 110, t: 0, s: G.combo + ' COMBO', col: C.cy }); G.combo = 0; G.cmul = 1; } }
+  if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) { if (G.combo >= 8) G.comboEnd = { n: G.combo, t: 1.1 }; G.combo = 0; G.cmul = 1; } }
+  if (G.comboEnd) { G.comboEnd.t -= dt; if (G.comboEnd.t <= 0 || G.combo >= 3) G.comboEnd = null; }
   for (const g of G.gems) { g.t += dt; if (g.t > .35) { const dx = G.px - g.x, dy = G.py - g.y, d = Math.hypot(dx, dy) || 1, v = 380 + g.t * 600; g.x += dx / d * Math.min(d, v * dt); g.y += dy / d * Math.min(d, v * dt); if (d < 14) { g.dead = 1; addScore(10 * G.stage); SFX.gem(); } } else g.y -= 30 * dt; }
   G.gems = G.gems.filter(g => !g.dead);
   if (G.clearT <= 0 && G.dead <= 0) {
@@ -1125,7 +1126,9 @@ function draw() {
   x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
   const nl = SP.tnebs || SP.nebs, neb = nl[(Math.max(1, G.stage) - 1) % nl.length], ny = (G.t * 12) % H, nx = -30 - (G.px - W / 2) * .15; x.drawImage(neb, nx, ny - H, W + 60, H); x.drawImage(neb, nx, ny, W + 60, H); bgDraw(); // r4: 성운은 기체 좌우 이동의 0.15배로 시차
   { const busy = G.en.length + (G.boss ? 12 : 0), ja = busy > 10 ? .45 : busy > 0 ? .7 : 1, jx = (G.px - W / 2); // 먼 잔해: 적이 적을 때(웨이브 사이) 더 진하게
-    for (const j of junk) { spr(x, SP.junk[j.k], ((j.x * (W + 40) - 20 - jx * j.z * .25) % (W + 40) + W + 40) % (W + 40) - 20, j.y * H, j.r, .45 + j.z * .6, (.18 + j.z * .32) * ja); } }
+    const jn = (window.devicePixelRatio || 1) >= 2 ? 12 : junk.length; // f5: 휴대폰(DPR≥2)은 12개
+    for (let i = 0; i < jn; i++) { const j = junk[i], fs = SP.junk[j.k][((j.r / TAU * JR) % JR + JR | 0) % JR], sc = .45 + j.z * .6, w = fs.w * sc, h = fs.h * sc;
+      x.globalAlpha = (.18 + j.z * .32) * ja; x.drawImage(fs.c, ((j.x * (W + 40) - 20 - jx * j.z * .25) % (W + 40) + W + 40) % (W + 40) - 20 - w / 2, j.y * H - h / 2, w, h); } x.globalAlpha = 1; }
   for (const st of stars) { x.fillStyle = (SP.starC || ['#ffffff55', '#ffffff99', '#ffffffee'])[st.l]; const z = st.l + 1; x.fillRect(st.x * W, st.y * H, z * .8, z * (G.clearT > 0 ? 6 : 1.4)); }
   x.fillStyle = '#cfe6ff'; for (const d of dust) { x.globalAlpha = d.a; x.fillRect(d.x * W, d.y * H, 1, d.l); } x.globalAlpha = 1; // 가까운 빠른 먼지 줄(속도감)
   for (const b of G.beams) { // 경고선 → 레이저 기둥
@@ -1205,9 +1208,10 @@ function draw() {
   x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
   for (const b of G.eb) spr(x, b.alt ? SP.eb2 : SP.eb, b.x, b.y); // r4: 적탄은 적·폭발보다 나중에(맨 위) 그려 늘 보이게
   if (G.flash > 0) { x.globalAlpha = Math.min(.6, G.flash * 5); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } // 하얀 번쩍(배경은 비쳐 보이게)
-  for (const t of G.texts) { x.globalAlpha = 1 - t.t / 1.1; x.fillStyle = t.col; x.font = t.k ? fz(t.big ? 20 : 15) + 'px ' + FONT_K : fz(t.big ? 14 : 10) + 'px ' + FONT_N; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000000cc'; x.lineJoin = 'round'; const pop = t.t < .12 ? 1.4 - t.t / .12 * .4 : 1;
+  for (const t of G.texts) { x.globalAlpha = t.lb ? (t.t < .6 ? 1 : Math.max(0, 1 - (t.t - .6) / .5)) : 1 - t.t / 1.1; x.fillStyle = t.col; x.font = t.lb ? fz(20) + 'px ' + FONT_K : t.k ? fz(t.big ? 20 : 15) + 'px ' + FONT_K : fz(t.big ? 14 : 10) + 'px ' + FONT_N; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = '#000'; x.lineJoin = 'round'; const pop = t.t < .12 ? 1.4 - t.t / .12 * .4 : 1;
+    const u = Math.min(1, t.t / .15), ty = t.y - 14 * (1 - (1 - u) * (1 - u)) - t.t * 30; // f5: 검은 외곽 3px + 처음 0.15초 위로 14 튀어 섬광 중심을 벗어남
     { const hw = x.measureText(t.s).width * pop / 2 + 8; t.x = hw * 2 >= W ? W / 2 : clamp(t.x, hw, W - hw); } /* 글씨가 필드 밖으로 잘리지 않게 가둠 */
-    if (pop !== 1) { x.save(); x.translate(t.x, t.y - t.t * 30); x.scale(pop, pop); x.strokeText(t.s, 0, 0); x.fillText(t.s, 0, 0); x.restore(); } else { x.strokeText(t.s, t.x, t.y - t.t * 30); x.fillText(t.s, t.x, t.y - t.t * 30); } }
+    if (pop !== 1) { x.save(); x.translate(t.x, ty); x.scale(pop, pop); x.strokeText(t.s, 0, 0); x.fillText(t.s, 0, 0); x.restore(); } else { x.strokeText(t.s, t.x, ty); x.fillText(t.s, t.x, ty); } }
   x.globalAlpha = 1;
   if (G.ldT !== undefined && G.ldT < 1.6) lastDeath(G.ldT);
   hud();
@@ -1256,9 +1260,14 @@ function hud() {
   if (G.ev && !G.boss) { const E = EVN[G.ev]; x.textAlign = 'center'; x.fillStyle = E[2]; x.font = fz(12) + 'px ' + FONT_K; x.fillText(G.bon ? E[0] + ' ' + G.bon.hit + '/' + G.bon.tot : E[0], W / 2, 26 + fz(12) + 2); }
   if (G.combo >= 3) { // 콤보: 오른쪽, 숫자 크게 한 줄 + 줄어드는 막대
     const rx = W - 10, cy = 74, a = Math.min(1, G.comboT * 2); x.globalAlpha = a; x.textAlign = 'right';
-    x.font = fz(9) + 'px ' + FONT_N; x.fillStyle = C.cy; const lab = ' COMBO' + (G.cmul > 1 ? ' ×' + G.cmul.toFixed(1) : ''); x.fillText(lab, rx, cy); const lw = x.measureText(lab).width;
-    x.fillStyle = G.cmul > 1 ? C.ye : '#fff'; x.font = fz(G.combo >= 16 ? 16 : 14) + 'px ' + FONT_N; x.fillText(G.combo + '', rx - lw, cy);
+    x.lineWidth = 5; x.strokeStyle = '#000'; x.lineJoin = 'round'; // f5: 윗줄 적 위에서도 읽히게 검은 외곽
+    x.font = fz(9) + 'px ' + FONT_N; x.fillStyle = C.cy; const lab = ' COMBO' + (G.cmul > 1 ? ' ×' + G.cmul.toFixed(1) : ''); x.strokeText(lab, rx, cy); x.fillText(lab, rx, cy); const lw = x.measureText(lab).width;
+    x.fillStyle = G.cmul > 1 ? C.ye : '#fff'; x.font = fz(G.combo >= 16 ? 16 : 14) + 'px ' + FONT_N; x.strokeText(G.combo + '', rx - lw, cy); x.fillText(G.combo + '', rx - lw, cy);
     x.fillStyle = '#ffffff22'; x.fillRect(rx - 70, cy + 5, 70, 3); x.fillStyle = G.cmul > 1 ? C.ye : C.cy; x.fillRect(rx - 70, cy + 5, 70 * G.comboT / 1.6, 3); x.globalAlpha = 1;
+  } else if (G.comboEnd) { // f5: 끝난 콤보 'N COMBO'는 떠다니지 않고 같은 오른쪽 고정 칸에서 사라짐(윗줄 적 뒤로 겹치지 않게)
+    const rx = W - 10, cy = 74; x.globalAlpha = Math.min(1, G.comboEnd.t / .5); x.textAlign = 'right'; x.lineWidth = 5; x.strokeStyle = '#000'; x.lineJoin = 'round';
+    x.font = fz(9) + 'px ' + FONT_N; x.fillStyle = C.cy; x.strokeText(' COMBO', rx, cy); x.fillText(' COMBO', rx, cy); const lw = x.measureText(' COMBO').width;
+    x.fillStyle = '#fff'; x.font = fz(14) + 'px ' + FONT_N; x.strokeText(G.comboEnd.n + '', rx - lw, cy); x.fillText(G.comboEnd.n + '', rx - lw, cy); x.globalAlpha = 1;
   }
   for (let i = 0; i < Math.min(G.lives - (G.dead > 0 ? 0 : 1), 5); i++) spr(x, SP.ship, 16 + i * 20, H - 16, 0, .55);
   x.fillStyle = C.or; x.font = fz(9) + 'px ' + FONT_N; x.textAlign = 'left'; x.fillText('B×' + G.bombs, 18 + Math.min(Math.max(G.lives - 1, 0), 5) * 20 + 4, H - 11);
