@@ -30,6 +30,15 @@ class AgentFile(unittest.TestCase):
         for must in ("### A. 쇼츠", "### B. 롱폼", "### C. 게임 수정", "### D. 사이트", "감독관 판정:", "3회"):
             self.assertIn(must, text)
 
+    def test_game_critic_agent_and_loop_doc(self):
+        text = (ROOT / ".claude" / "agents" / "game-critic.md").read_text(encoding="utf-8")
+        self.assertTrue(text.startswith("---\nname: game-critic\n"))
+        for must in ("직접 플레이", "모든 모드", "블라인드", "게임 비평:"):
+            self.assertIn(must, text)
+        self.assertIn("## 8. 만드는 동안 항목마다", (ROOT / "docs" / "GAME_QUALITY.md").read_text(encoding="utf-8"))
+        for f in ("AGENTS.md", "docs/DIRECTION.md", "docs/SKY_AGENT_GUIDE.md"):
+            self.assertIn("game-critic", (ROOT / f).read_text(encoding="utf-8"))
+
     def test_rule_in_agents_and_direction(self):
         self.assertIn("감독관", (ROOT / "AGENTS.md").read_text(encoding="utf-8"))
         self.assertIn("감독관", (ROOT / "docs" / "DIRECTION.md").read_text(encoding="utf-8"))
