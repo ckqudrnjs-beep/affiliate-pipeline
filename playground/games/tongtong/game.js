@@ -64,7 +64,7 @@ function genChunk(){
  for(let tries=0;tries<30;tries++){
   const objs=[],holes=[];let c=genX+(d<=1?4:2);const n=d<2?2:d<4?3:4;
   for(let k=0;k<n;k++){let r=RNG()*tw,p=pool[0];for(const q of pool){if((r-=q.w)<0){p=q;break}}
-   c=p.f(c,objs,RNG,holes);const gap=(d<=1?5:d<=3?4:3)+Math.floor(RNG()*3);c+=gap;if(c%2)c++}
+   c=p.f(c,objs,RNG,holes);const gap=(d===0?7:d<=1?5:d<=3?4:3)+Math.floor(RNG()*3);c+=gap;if(c%2)c++}
   const end=c;
   // 시험 등록 → 검사 → 실패면 되돌림
   const before=B.length,snap=[];for(let t=genX-2;t<end+2;t++)snap[t]=B[t]?B[t].slice():undefined;
@@ -104,11 +104,12 @@ function note(n,t,spb){const sec=Math.floor(n/SEC),st=n%16,bar=Math.floor(n/16),
 function music(x){if(!AC||muted)return;const spb=0.5/kAt(x),bp=x/4;let n=Math.max(lastN+1,Math.floor(x));if(x<0)return;
  for(;(n/4-bp)*spb<0.12;n++){note(n,AC.currentTime+Math.max(0,(n/4-bp)*spb),spb);lastN=n}}
 const sfx={jump(){if(AC&&!muted)tone('sine',420,AC.currentTime,0.12,0.09,760)},pad(){if(AC&&!muted)tone('triangle',300,AC.currentTime,0.22,0.25,1200)},
+ sec(){if(!AC||muted)return;const t=AC.currentTime;tone('square',520,t,0.12,0.12,1040);tone('square',780,t+0.1,0.12,0.18,1560)},
  die(){if(!AC||muted)return;const t=AC.currentTime;hiss(t,0.5,0.45,'lowpass',1200);tone('sawtooth',220,t,0.25,0.4,40)}};
 // ── 화면
-let W=0,H=0,DPR=1,T=40;
+let W=0,H=0,DPR=1,T=40,PORT=false,shake=0,hit=0,secT=0,lastSec=0,msT=0,msTxt='';
 function size(){const r=cab.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);DPR=Math.min(window.devicePixelRatio||1,2);
- if(W*H*DPR*DPR>2.6e6)DPR=Math.sqrt(2.6e6/(W*H));cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cx.setTransform(DPR,0,0,DPR,0,0);T=Math.min(H/8,W/14);if(state!=='run')draw()}
+ if(W*H*DPR*DPR>2.6e6)DPR=Math.sqrt(2.6e6/(W*H));cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cx.setTransform(DPR,0,0,DPR,0,0);PORT=H>W*1.1;T=PORT?Math.min(H/9,W/9):Math.min(H/8,W/14);if(state!=='run')draw()}
 const HUES=[188,300,48,140,265,20,330,100];
 // 꼬리 효과(코인 상점): 반짝이·하트·별가루·무지개. 별빛 요격대와 같은 모양
 function trailFx(c,X,Y,a,k,r,kind){const t=performance.now()/1000;c.save();c.globalAlpha=a*0.85;c.textAlign='center';c.textBaseline='middle';
@@ -122,16 +123,17 @@ let state='title',P={i:0,y:0,vy:0,g:true},held=false,buf=0,acc=0,camY=0,squash=0
 try{best=+localStorage.getItem('tt_best_'+KST)||0}catch(e){}subBest=best;shownBest=best;
 function px(){return P.i*DX}
 function draw(){
+ cx.save();if(shake>0){const a=shake*shake*T*0.22;cx.translate((Math.random()-0.5)*a,(Math.random()-0.5)*a)}
  const x=px(),sec=Math.max(0,Math.floor(x/SEC)),now=performance.now()/1000;let hue=HUES[sec%HUES.length],hue2=(hue+60)%360;
  if(TH==='sunset'){hue=[345,10,330][sec%3];hue2=38}else if(TH==='jungle'){hue=[135,155,120][sec%3];hue2=[80,170,55][sec%3]}else if(TH==='snow'){hue=[220,232,208][sec%3];hue2=195}
- const camX=x-(W*0.28)/T,gy=H*0.74,sy=y=>gy-(y-camY)*T,sx=xx=>(xx-camX)*T;
+ const camX=x-(W*(PORT?0.2:0.28))/T,gy=H*(PORT?0.56:0.74),sy=y=>gy-(y-camY)*T,sx=xx=>(xx-camX)*T;
  const bp=x/4,pulse=Math.pow(1-(bp-Math.floor(bp)),3)*(state==='run'?1:0.3);
  // 하늘
  const gr=cx.createLinearGradient(0,0,0,H);if(TH==='sunset'){gr.addColorStop(0,'#2a0b3d');gr.addColorStop(0.55,`hsl(${hue},75%,38%)`);gr.addColorStop(1,'#ff9a3c')}else{gr.addColorStop(0,`hsl(${hue+20},70%,${TH==='snow'?9:6}%)`);gr.addColorStop(1,`hsl(${hue},80%,${TH==='snow'?22:16}%)`)}cx.fillStyle=gr;cx.fillRect(0,0,W,H);
  if(TH==='snow'){cx.fillStyle='#ffffffcc';for(let i=0;i<70;i++){const sp=0.4+hash(i*3)*0.8,yy=((i*53+now*40*sp)%(gy+20))-10,xx=((i*137.5-x*T*0.05+Math.sin(now*sp+i)*14)%W+W)%W,r=1+hash(i*7)*1.8;cx.beginPath();cx.arc(xx,yy,r,0,7);cx.fill()}}
  else{cx.fillStyle=TH==='sunset'?'#ffffff33':'#ffffff66';for(let i=0;i<(TH==='sunset'?18:40);i++){const s=((i*137.5-x*T*0.03)%W+W)%W;cx.fillRect(s,(i*71)%Math.max(1,gy*(TH==='sunset'?0.35:0.7)),1.5,1.5)}}
  // 해(둥근 원 + 줄무늬)
- const sunR=Math.min(W,H)*(TH==='sunset'?0.22:TH==='snow'?0.1:0.16),sunX=W*0.7,sunY=(TH==='snow'?H*0.2:gy-sunR*(TH==='sunset'?0.7:1.25))+camY*T*0.05;
+ const sunR=Math.min(W,H)*(TH==='sunset'?0.22:TH==='snow'?0.1:0.16)*(1+pulse*0.05),sunX=W*0.7,sunY=(TH==='snow'?H*0.2:gy-sunR*(TH==='sunset'?0.7:1.25))+camY*T*0.05;
  if(TH==='snow'){cx.save();cx.shadowColor='#dff3ff';cx.shadowBlur=30;cx.fillStyle='#eef7ff';cx.beginPath();cx.arc(sunX,sunY,sunR,0,7);cx.fill();cx.restore();cx.fillStyle=`hsl(${hue},40%,12%)`;cx.beginPath();cx.arc(sunX+sunR*0.38,sunY-sunR*0.15,sunR*0.92,0,7);cx.fill()}
  else{cx.save();cx.beginPath();cx.arc(sunX,sunY,sunR,0,7);cx.clip();
  const sg=cx.createLinearGradient(0,sunY-sunR,0,sunY+sunR);sg.addColorStop(0,TH==='sunset'?'#fff1a8':`hsl(${hue2},100%,65%)`);sg.addColorStop(1,TH==='sunset'?'#ff4f6e':`hsl(${hue},100%,45%)`);cx.fillStyle=sg;cx.fillRect(sunX-sunR,sunY-sunR,sunR*2,sunR*2);
@@ -139,13 +141,20 @@ function draw(){
  // 빌딩 두 겹(시차)
  for(const [par,col,hmul,wb] of [[0.15,`hsl(${hue},60%,11%)`,0.38,1.6],[0.4,`hsl(${hue},55%,7%)`,0.42,1.1]]){
   const off=x*par,u=T*wb;let i=Math.floor((off-2)/wb);cx.fillStyle=col;
-  for(let n=0;n<W/u+3;n++,i++){if(hash(i*5+(par>0.2?9:1))<0.28)continue;const h=(0.12+hash(i*7+(par>0.2?3:0))*hmul)*gy;const X=(i*wb-off)*T;cx.fillRect(X-0.5,gy-h+camY*T*par,u+1,h+H);if(TH==='jungle'){cx.beginPath();cx.arc(X+u/2,gy-h+camY*T*par,u*0.75,0,7);cx.fill()}else if(TH==='snow'){cx.fillStyle='#e8f4ff';cx.fillRect(X-1,gy-h+camY*T*par-2,u+2,4);cx.fillStyle=col}
-   if(par>0.2){cx.fillStyle=`hsla(${hue2},100%,75%,0.18)`;for(let wy=gy-h+camY*T*par+8;wy<gy-6;wy+=T*0.45)for(let wx=X+5;wx<X+u-8;wx+=T*0.3)if(hash(i*31+Math.floor(wy)*7+Math.floor(wx))>0.72)cx.fillRect(wx,wy,T*0.1,T*0.14);cx.fillStyle=col}if(hash(i*13)>0.5){cx.fillStyle=`hsla(${hue2},100%,70%,${0.25+pulse*0.4})`;cx.fillRect(X,gy-h+camY*T*par,u-2,2);cx.fillStyle=col}}}
+  for(let n=0;n<W/u+3;n++,i++){if(hash(i*5+(par>0.2?9:1))<0.28)continue;let h=(0.12+hash(i*7+(par>0.2?3:0))*hmul)*gy;const X=(i*wb-off)*T;if(X+u>sunX-sunR*1.1&&X<sunX+sunR*1.1)h=Math.min(h,Math.max(T*0.6,gy-sunY-sunR*0.72-(TH==='jungle'?u*0.75:0)));cx.fillRect(X-0.5,gy-h+camY*T*par,u+1,h+H);if(TH==='jungle'){cx.beginPath();cx.arc(X+u/2,gy-h+camY*T*par,u*0.75,0,7);cx.fill()}else if(TH==='snow'){cx.fillStyle='#e8f4ff';cx.fillRect(X-1,gy-h+camY*T*par-2,u+2,4);cx.fillStyle=col}
+   if(par>0.2){cx.fillStyle=`hsla(${hue2},100%,75%,${0.14+pulse*0.45})`;for(let wy=gy-h+camY*T*par+8;wy<gy-6;wy+=T*0.45)for(let wx=X+5;wx<X+u-8;wx+=T*0.3)if(hash(i*31+Math.floor(wy)*7+Math.floor(wx))>0.72)cx.fillRect(wx,wy,T*0.1,T*0.14);cx.fillStyle=col}if(hash(i*13)>0.5){cx.fillStyle=`hsla(${hue2},100%,70%,${0.25+pulse*0.4})`;cx.fillRect(X,gy-h+camY*T*par,u-2,2);cx.fillStyle=col}}}
  // 바닥 격자
  const g0=sy(0);cx.fillStyle=`hsl(${hue},70%,5%)`;cx.fillRect(0,g0,W,H-g0);
  cx.strokeStyle=`hsla(${hue2},100%,60%,${0.28+pulse*0.35})`;cx.lineWidth=1;cx.beginPath();
  for(let k=1;k<6;k++){const yy=g0+k*k*T*0.12;cx.moveTo(0,yy);cx.lineTo(W,yy)}
  for(let t=Math.floor(camX/2)*2-8;t<camX+W/T+8;t+=2){const a=sx(t);cx.moveTo(a,g0);cx.lineTo(W*0.28+(a-W*0.28)*2.2,H)}cx.stroke();
+ cx.save();cx.shadowColor=`hsl(${hue2},100%,65%)`;cx.shadowBlur=10+pulse*18;cx.fillStyle=`hsla(${hue2},100%,${70+pulse*20}%,${0.55+pulse*0.45})`;cx.fillRect(0,g0-1-pulse*2.5,W,2+pulse*5);cx.restore();
+ // 박자 막대(음악 스펙트럼처럼): 바닥 아래 빈 곳을 박마다 출렁이게. 세로 화면은 크게
+ {const nb=PORT?14:28,bw2=W/nb,low=H-g0,mh=low*(PORT?0.45:0.4),bi=Math.floor(bp);cx.save();
+  for(let k=0;k<nb;k++){const lv=(0.3+0.7*hash(k*13+bi*7))*(0.25+0.75*pulse)+0.06*Math.sin(now*3+k),h2=Math.max(2,mh*lv),xx=k*bw2+bw2*0.18;
+   const eg=cx.createLinearGradient(0,H,0,H-h2);eg.addColorStop(0,`hsla(${hue2},100%,60%,0.05)`);eg.addColorStop(1,`hsla(${hue2},100%,70%,${PORT?0.45:0.3})`);cx.fillStyle=eg;cx.fillRect(xx,H-h2,bw2*0.64,h2)}
+  if(state==='run'||state==='ready'){const bb=((bi%4)+4)%4,dr=Math.max(5,T*0.13),dy=PORT?g0+low*0.14:H-dr*3;for(let k=0;k<4;k++){const on=k===bb;cx.fillStyle=on?`hsla(${hue2},100%,75%,${0.55+pulse*0.45})`:'rgba(255,255,255,0.18)';cx.beginPath();cx.arc(W/2+(k-1.5)*dr*3.2,dy,dr*(on?1+pulse*0.5:0.8),0,7);cx.fill()}}
+  cx.restore()}
  // 물체
  const t0=Math.floor(camX)-2,t1=Math.ceil(camX+W/T)+2,drawn=new Set();
  // 구덩이: 땅 조각 사이 빈 곳을 검은 낭떠러지 + 빨간 경고선으로 그린다(바닥 격자에 묻혀 안 보이던 문제)
@@ -154,7 +163,7 @@ function draw(){
    const pg=cx.createLinearGradient(0,g0,0,H);pg.addColorStop(0,'#000');pg.addColorStop(1,'#12000a');cx.fillStyle=pg;cx.fillRect(X,g0,w,H-g0);
    cx.fillStyle=`rgba(255,61,127,${0.55+pulse*0.45})`;cx.fillRect(X-1,g0,3,H-g0);cx.fillRect(X+w-2,g0,3,H-g0);
    cx.fillStyle='rgba(255,61,127,0.35)';cx.fillRect(X-4,g0,9,H-g0);cx.fillRect(X+w-5,g0,9,H-g0);
-   cx.fillStyle='#ff3d7f';cx.font=`900 ${Math.round(T*0.42)}px sans-serif`;cx.textAlign='center';for(let yy=g0+T*0.55;yy<H;yy+=T*0.8)cx.fillText('▼',X+w/2,yy)}}
+   const dg=cx.createLinearGradient(0,g0,0,g0+T*2.5);dg.addColorStop(0,'rgba(255,61,127,0.28)');dg.addColorStop(1,'rgba(255,61,127,0)');cx.fillStyle=dg;cx.fillRect(X+2,g0,w-4,T*2.5)}}
  for(let t=t0;t<=t1;t++){const bk=B[t];if(!bk)continue;for(const o of bk){if(drawn.has(o))continue;drawn.add(o);
   if(o.k===0){const X=sx(o.x),Y=sy(o.y+o.h),w=o.w*T,h=Math.min(o.h*T,H);
    if(o.y<0){cx.fillStyle=`hsla(${hue2},100%,60%,${0.5+pulse*0.5})`;cx.fillRect(X,Y-1,w,3);continue}
@@ -162,8 +171,7 @@ function draw(){
    cx.strokeStyle=`hsl(${hue2},100%,70%)`;cx.lineWidth=2;cx.strokeRect(X+2,Y+2,w-4,h-4);
    cx.strokeStyle=`hsla(${hue2},100%,70%,0.35)`;cx.lineWidth=1;cx.beginPath();for(let k=1;k<o.w;k++){cx.moveTo(X+k*T,Y+4);cx.lineTo(X+k*T,Y+h-4)}for(let k=1;k<o.h;k++){cx.moveTo(X+4,Y+k*T);cx.lineTo(X+w-4,Y+k*T)}cx.stroke()}
   else if(o.k===1){const X=sx(o.x),Y=sy(o.y);cx.beginPath();cx.moveTo(X+T*0.12,Y);cx.lineTo(X+T*0.5,Y-T*0.82);cx.lineTo(X+T*0.88,Y);cx.closePath();
-   cx.fillStyle='#2a0414';cx.fill();cx.strokeStyle='rgba(255,61,127,0.3)';cx.lineWidth=6;cx.stroke();cx.strokeStyle='#ff3d7f';cx.lineWidth=2;cx.stroke();
-   cx.fillStyle='#ffd1e0';cx.fillRect(X+T*0.47,Y-T*0.55,T*0.06,T*0.2)}
+   const sg2=cx.createLinearGradient(0,Y,0,Y-T*0.82);sg2.addColorStop(0,'#b0124f');sg2.addColorStop(0.7,'#ff3d7f');sg2.addColorStop(1,'#fff0f6');cx.fillStyle=sg2;cx.save();cx.shadowColor='#ff3d7f';cx.shadowBlur=12+pulse*10;cx.fill();cx.restore();cx.strokeStyle='#ffd1e0';cx.lineWidth=1.5;cx.stroke();}
   else if(o.k===2){const X=sx(o.x),Y=sy(o.y);const bg=cx.createLinearGradient(0,Y,0,Y-T);bg.addColorStop(0,'rgba(255,210,63,0.35)');bg.addColorStop(1,'rgba(255,210,63,0)');cx.fillStyle=bg;cx.fillRect(X+T*0.1,Y-T,T*0.8,T);cx.fillStyle='#ffd23f';cx.fillRect(X+T*0.1,Y-T*0.18,T*0.8,T*0.18);cx.strokeStyle='#ffd23f';cx.lineWidth=3;
    for(let k=0;k<2;k++){const yy=Y-T*(0.35+k*0.3)-pulse*T*0.08;cx.globalAlpha=0.9-k*0.35;cx.beginPath();cx.moveTo(X+T*0.25,yy+T*0.12);cx.lineTo(X+T*0.5,yy-T*0.05);cx.lineTo(X+T*0.75,yy+T*0.12);cx.stroke()}cx.globalAlpha=1}}}
  // 최고 기록 깃발
@@ -195,21 +203,23 @@ function draw(){
   cx.fillStyle='#fff';for(const ex of [0.16,0.56]){cx.beginPath();cx.arc(R*T*ex,-R*T*0.2,R*T*0.05,0,7);cx.fill()}}
   cx.fillStyle='#ff9ec4aa';cx.beginPath();cx.ellipse(R*T*0.7,R*T*0.2,R*T*0.12,R*T*0.07,0,0,7);cx.fill();
   cx.restore()}
- for(const p of parts){cx.fillStyle=p.c;cx.globalAlpha=Math.max(0,Math.min(1,p.l));const X=sx(p.x),Y=sy(p.y);if(!p.sh)cx.fillRect(X-p.s/2,Y-p.s/2,p.s,p.s);else fxDraw(p,X,Y)}cx.globalAlpha=1;
- if(flash>0){cx.fillStyle=`rgba(255,255,255,${flash*0.5})`;cx.fillRect(0,0,W,H)}
+ for(const p of parts){cx.fillStyle=p.c;cx.globalAlpha=Math.max(0,Math.min(1,p.l));const X=sx(p.x),Y=sy(p.y);if(p.sh==='txt'){cx.font=`900 ${Math.round(T*0.42)}px sans-serif`;cx.textAlign='center';cx.fillText('딱!',X,Y)}else if(p.sh==='dot'){cx.beginPath();cx.arc(X,Y,p.s*T/150,0,7);cx.fill()}else if(p.sh==='boom'){const k=(1-p.l)*T*3.2*p.s;cx.strokeStyle=p.c;cx.lineWidth=Math.max(1,T*0.12*p.l);cx.beginPath();cx.arc(X,Y,k,0,7);cx.stroke()}else if(!p.sh)cx.fillRect(X-p.s/2,Y-p.s/2,p.s,p.s);else fxDraw(p,X,Y)}cx.globalAlpha=1;
+ if(flash>0){cx.fillStyle=`rgba(255,61,127,${flash*0.18})`;cx.fillRect(0,0,W,H)}
+ cx.restore();
  // HUD
- if(state!=='title'&&state!=='over'){const fs=Math.round(Math.max(14,Math.min(30,H*0.06)));cx.textAlign='center';cx.font=`800 ${fs}px sans-serif`;cx.fillStyle='#fff';cx.shadowColor='#000';cx.shadowBlur=6;
-  cx.fillText(Math.floor(Math.max(0,x))+'m',W/2,fs+12);cx.font=`600 ${Math.round(fs*0.55)}px sans-serif`;cx.fillStyle='#cfefff';
-  cx.fillText(`시도 ${attempts} · 오늘 최고 ${shownBest}m · ${bpmAt(x)} BPM`,W/2,fs*1.75+12);
-  const pr=(x%SEC)/SEC,bw=Math.min(W*0.5,360);cx.fillStyle='#ffffff22';cx.fillRect(W/2-bw/2,fs*2.2+12,bw,4);cx.fillStyle=`hsl(${hue2},100%,65%)`;cx.fillRect(W/2-bw/2,fs*2.2+12,bw*pr,4);cx.shadowBlur=0;
-  if(H>W*1.1&&x<60&&state!=='dead'){cx.font=`700 ${Math.round(fs*0.6)}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('📱 가로로 돌리면 더 넓게 보여요',W/2,H*0.3)}
-  if(state==='ready'){cx.font=`900 ${fs*1.6}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('READY',W/2,H*0.45)}
+ if(state!=='title'&&state!=='over'){const fs=Math.round(Math.max(14,Math.min(30,H*(PORT?0.045:0.06)))),hy=PORT?g0+(H-g0)*0.3:12;cx.textAlign='center';cx.font=`800 ${fs}px sans-serif`;cx.fillStyle='#fff';cx.shadowColor='#000';cx.shadowBlur=6;
+  cx.fillText(Math.floor(Math.max(0,x))+'m',W/2,fs+hy);cx.font=`600 ${Math.round(fs*0.55)}px sans-serif`;cx.fillStyle='#cfefff';
+  cx.fillText(shownBest?`시도 ${attempts} · 오늘 최고 ${shownBest}m · ${bpmAt(x)} BPM`:`시도 ${attempts} · ${bpmAt(x)} BPM`,W/2,fs*1.75+hy);
+  const pr=(x%SEC)/SEC,bw=Math.min(W*0.5,360);cx.fillStyle='#ffffff22';cx.fillRect(W/2-bw/2,fs*2.2+hy,bw,4);cx.fillStyle=`hsl(${hue2},100%,65%)`;cx.fillRect(W/2-bw/2,fs*2.2+hy,bw*pr,4);cx.shadowBlur=0;
+  if(H>W*1.1&&state==='ready'){cx.font=`700 ${Math.round(fs*0.6)}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('📱 가로로 돌리면 더 넓게 보여요',W/2,H*0.3)}
+  if(state==='ready'){cx.font=`900 ${fs*1.6}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('준비!',W/2,H*0.45)}
   if(x>2&&x<SEC*0.12&&attempts<=2&&state==='run'){cx.font=`700 ${Math.round(fs*0.7)}px sans-serif`;cx.fillStyle='#fff';cx.fillText(COARSE?'화면을 누르면 점프!':'스페이스바·클릭으로 점프!',W/2,H*0.42)}
-  if(x>=SEC&&x%SEC<10&&state==='run'){cx.font=`900 ${Math.round(fs*1.1)}px sans-serif`;cx.fillStyle=`hsl(${hue2},100%,70%)`;cx.fillText('SECTION '+(sec+1)+' · SPEED UP',W/2,H*0.4)}}
+  if(secT>0&&state==='run'){const k=1.6-secT,sc3=k<0.15?0.6+k/0.15*0.5:k<0.3?1.1-(k-0.15)/0.15*0.1:1;cx.save();cx.globalAlpha=Math.min(1,secT*2);cx.translate(W/2,H*0.36);cx.scale(sc3,sc3);cx.font=`900 ${Math.round(Math.min(fs*1.3,W/11))}px sans-serif`;cx.fillStyle=`hsl(${hue2},100%,72%)`;cx.shadowColor=`hsl(${hue2},100%,60%)`;cx.shadowBlur=20;cx.fillText('구간 '+(sec+1)+' · 빨라진다!',0,0);cx.restore();if(k<0.2){cx.fillStyle=`hsla(${hue2},100%,70%,${(0.2-k)*0.9})`;cx.fillRect(0,0,W,H)}}
+  if(msT>0&&state==='run'&&secT<=0){cx.save();cx.globalAlpha=Math.min(1,msT*2);cx.font=`900 ${Math.round(fs*0.8*(1+0.25*Math.max(0,msT-0.8)*5))}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText(msTxt,W/2,fs*3.2+hy);cx.restore()}}
  else if(state==='title'){const fs=Math.round(Math.max(18,Math.min(44,H*0.1)));cx.textAlign='center';cx.font=`900 ${fs}px sans-serif`;cx.fillStyle='#fff';cx.shadowColor='#22d3ee';cx.shadowBlur=18;cx.fillText('통통 네온런',W/2,H*0.26);cx.shadowBlur=0;
-  cx.font=`600 ${Math.round(fs*0.4)}px sans-serif`;cx.fillStyle='#cfefff';cx.fillText(best?`오늘 최고 ${best}m · 오늘의 코스 ${KST.slice(5)}`:`오늘의 코스 ${KST.slice(5)} · 박자에 맞춰 점프!`,W/2,H*0.26+fs*0.8)}
+  cx.font=`600 ${Math.round(fs*0.4)}px sans-serif`;cx.fillStyle='#cfefff';cx.fillText(best?`오늘 최고 ${best}m · 오늘의 코스 ${KST.slice(5)}`:`오늘의 코스 ${KST.slice(5)} · 박자에 맞춰 점프!`,W/2,H*0.26+fs*0.8);if(H>W*1.1){cx.font=`700 ${Math.max(14,Math.round(fs*0.42))}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText('📱 가로로 돌리면 더 넓게 보여요',W/2,H*0.26+fs*1.6,W-24)}}
  if(state==='paused'){cx.fillStyle='#07031a';cx.fillRect(0,0,W,H);const fs=Math.round(Math.max(18,Math.min(40,H*0.08)));cx.textAlign='center';cx.fillStyle='#fff';cx.font=`900 ${fs}px sans-serif`;cx.fillText('일시정지',W/2,H*0.3);
-  cx.font=`600 ${Math.round(fs*0.5)}px sans-serif`;cx.fillStyle='#cfefff';cx.fillText(`${Math.floor(Math.max(0,x))}m · 이번 판 남은 일시정지 ${pauseUsed?0:1}번 · 이어 달리면 3초 뒤 출발`,W/2,H*0.3+fs*0.9)}
+  cx.font=`600 ${Math.round(fs*0.5)}px sans-serif`;cx.fillStyle='#cfefff';cx.fillText(`${Math.floor(Math.max(0,x))}m · 이번 판 남은 일시정지 ${pauseUsed?0:1}번`,W/2,H*0.3+fs*0.9,W-32);cx.fillText('이어 달리면 3초 뒤 출발',W/2,H*0.3+fs*1.6,W-32)}
  if(state==='count'){const n=Math.ceil(readyT),fs=Math.round(Math.max(40,Math.min(120,H*0.25)));cx.fillStyle='rgba(7,3,26,0.45)';cx.fillRect(0,0,W,H);cx.textAlign='center';cx.font=`900 ${fs}px sans-serif`;cx.fillStyle='#ffd23f';cx.fillText(String(n),W/2,H*0.5)}
  if(state==='over'){cx.fillStyle='rgba(7,3,26,0.78)';cx.fillRect(0,0,W,H);const fs=Math.round(Math.max(36,Math.min(96,H*0.16)));cx.textAlign='center';
   cx.font=`700 ${Math.round(fs*0.3)}px sans-serif`;cx.fillStyle='#ff3d7f';cx.fillText(newBest?'★ 오늘 최고 기록! ★':'꽈당! 여기까지 달렸어요',W/2,H*0.17);
@@ -232,29 +242,32 @@ function skinFx(k){const x=px(),y=P.y,add=o=>parts.push(Object.assign({x,y,vx:0,
 // ── 진행
 let SKC=['#e9fdff','#22d3ee','#0e7490'],DES='base',TH='base',TRL='',CHIP=false;// 2단계: 배경 테마·꼬리 효과·8비트 사운드 팩(모두 겉모습·소리만)
 // 출석 보너스 '내 네온 색'·디자인 스킨(겉모습만, 판정 동일)
-function reset(){try{if(window.Bonus){SKC=Bonus.skin().c;DES=Bonus.design('tongtong');TH=Bonus.theme('tongtong');TRL=Bonus.trail();CHIP=Bonus.sound()==='chip';if(DES==='whale')SKC=['#9fd8ff','#4b5dff','#6a2bd8']}}catch(e){}P={i:0,y:0,vy:0,g:true};SAFE=[];acc=0;trail=[];squash=0;camY=0;lastN=-1;buf=0}
+function reset(){try{if(window.Bonus){SKC=Bonus.skin().c;DES=Bonus.design('tongtong');TH=Bonus.theme('tongtong');TRL=Bonus.trail();CHIP=Bonus.sound()==='chip';if(DES==='whale')SKC=['#9fd8ff','#4b5dff','#6a2bd8'];else if(DES==='cat')SKC=['#fff1df','#ff9a3c','#c2410c'];else if(DES==='frog')SKC=['#eaffd8','#3ddc84','#15803d'];else if(DES==='astro')SKC=['#ffffff','#dbe7ff','#6b7fae']}}catch(e){}
+ if(DEBUG){const q=new URLSearchParams(location.hash.replace(/^#ttdebug&?/,''));if(q.get('des'))DES=q.get('des');if(q.get('th'))TH=q.get('th');if(DES==='whale')SKC=['#9fd8ff','#4b5dff','#6a2bd8'];else if(DES==='cat')SKC=['#fff1df','#ff9a3c','#c2410c'];else if(DES==='frog')SKC=['#eaffd8','#3ddc84','#15803d'];else if(DES==='astro')SKC=['#ffffff','#dbe7ff','#6b7fae']}P={i:0,y:0,vy:0,g:true};SAFE=[];acc=0;lastSec=0;secT=0;msT=0;shake=0;hit=0;trail=[];squash=0;camY=0;lastN=-1;buf=0}
 function tick(){
  const wasG=P.g,jump=P.g&&(held||buf>0)||(DEBUG&&window.__ttBot&&bot());buf-=STEP;
  const ok=sim(P,jump,0);if(jump)sfx.jump();if(P.pad){P.pad=0;sfx.pad()}
- if(!wasG&&P.g){squash=1;skinFx('land')}if(jump&&wasG)skinFx('jump');
+ if(!wasG&&P.g){squash=1;skinFx('land');const ph=(x0=>x0-Math.floor(x0))(px()/4);if(ph<0.12||ph>0.88){parts.push({sh:'boom',x:px(),y:P.y,vx:0,vy:0,g:0,l:1,s:0.45,c:'#ffd23f'},{sh:'txt',x:px(),y:P.y+1.6,vx:0,vy:1.5,g:0,l:0.7,s:1,c:'#ffd23f'})}}if(jump&&wasG)skinFx('jump');
  if(!ok){die();return}
  const x=px();if(P.i%3===0){trail.push([x,P.y]);if(trail.length>10)trail.shift()}
  if(P.g&&P.i%6===0){SAFE.push(clone(P));if(SAFE.length>80)SAFE.shift()}
  ensure(x+90);
+ const sc2=Math.floor(x/SEC);if(sc2>lastSec){lastSec=sc2;secT=1.6;sfx.sec()}else if(Math.floor(x/100)>Math.floor((x-DX)/100)&&x>50){msT=1;msTxt=Math.floor(x/100)*100+'m!'}
 }
 function bot(){if(!P.g)return false;const w=clone(P);let ok=sim(w,false,0),c=0;while(ok&&!w.g&&c++<400)ok=sim(w,false,0);return !(ok&&solve([w],px()+30,0,false).length)}
 function die(){state='dead';deadT=0.75;flash=1;sfx.die();const x=px(),dist=Math.floor(x);if(dist>=500&&!DEBUG&&window.Bonus)Bonus.ach('tt500');
- for(let k=0;k<26;k++){const a=Math.random()*7,v=2+Math.random()*7;parts.push({x,y:P.y+R,vx:Math.cos(a)*v,vy:Math.sin(a)*v+3,l:1,s:3+Math.random()*6,c:k%3?SKC[1]:'#ff3d7f'})}
- lastDist=dist;newBest=dist>best&&dist>0;if(dist>best){best=dist;try{localStorage.setItem('tt_best_'+KST,best)}catch(e){}}
+ shake=1;hit=0.09;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}parts.push({sh:'boom',x,y:P.y+R,vx:0,vy:0,g:0,l:1,s:1,c:'#ffffff'});
+ for(let k=0;k<16;k++){const a=Math.random()*7,v=3+Math.random()*8;parts.push({sh:'dot',x,y:P.y+R,vx:Math.cos(a)*v,vy:Math.sin(a)*v+4,l:1.2,s:4+Math.random()*9,c:k%3?SKC[1]:k%2?'#ff3d7f':SKC[0]})}
+ lastDist=dist;newBest=dist>best&&best>0;if(dist>best){best=dist;try{localStorage.setItem('tt_best_'+KST,best)}catch(e){}}
  held=false;if(!DEBUG&&window.Bonus)Bonus.played('tongtong');submit()}
 // 죽으면 멈추고 결과 화면: 거리·오늘 최고·다시 시작(가운데)·공유·순위. 버튼을 눌러야 새 판 시작.
-function over(){state='over';$('tt-go').hidden=false;$('tt-go').textContent='↻ 다시 시작';$('tt-ov').style.display='flex';
+function over(){state='over';try{if(IOS&&!navigator.standalone&&!localStorage.getItem('tt_ios_tip')){localStorage.setItem('tt_ios_tip','1');$('tt-ios').style.display='block';setTimeout(()=>$('tt-ios').style.display='none',6000)}}catch(e){}$('tt-go').hidden=false;$('tt-go').textContent='↻ 다시 시작';$('tt-ov').style.display='flex';
  const co=$('tt-co');co.hidden=contUsed||DEBUG||!window.Bonus;if(!co.hidden)co.textContent='🪙3 이어 달리기 (보유 '+Bonus.coins()+')';draw()}
 // 이어 달리기: 코인 3개로 죽은 곳 바로 앞 안전한 지점에서 다시(한 판에 1번). 거리는 이어서 셈.
 function cont(){if(state!=='over'||contUsed)return;if(!Bonus.spend(3)){Bonus.toast('🪙 코인이 모자라요. 출석·미션으로 모아요!');return}contUsed=true;
  // 실제로 밟고 지나온 땅 중 죽은 곳에서 2칸 이상 앞 + 거기서 살아 나갈 길이 있는(검사기 통과) 지점. 없으면 조각 시작점
  let cp=null;for(let k=SAFE.length-1;k>=0&&!cp;k--){const c=SAFE[k];if(c.i*DX<lastDist-2&&solve([c],c.i*DX+16,0.05,false).length)cp=c}
- if(!cp){cp=CPS[0];for(const c of CPS)if(c.i*DX<lastDist-1)cp=c}P=clone(cp);acc=0;trail=[];squash=0;held=false;lastN=Math.floor(px());
+ if(!cp){cp=CPS[0];for(const c of CPS)if(c.i*DX<lastDist-1)cp=c}P=clone(cp);lastSec=Math.floor(px()/SEC);acc=0;trail=[];squash=0;held=false;lastN=Math.floor(px());
  $('tt-go').hidden=true;$('tt-ov').style.display='none';state='count';readyT=3;padUI()}
 function shareBest(){shareText('5락실 통통 네온런 '+KST.slice(5)+'\n🎵 오늘 코스 '+best+'m 달렸어요. 이겨 볼래?\n'+challengeUrl(best))}
 function submit(){if(DEBUG||best<=subBest||!window.submitScore)return;subBest=best;lastSub=performance.now();submitScore(best)}
@@ -268,14 +281,14 @@ function frame(now){raf=requestAnimationFrame(frame);const rdt=Math.min(0.05,(no
  else if(state==='dead'){deadT-=rdt;if(deadT<=0)over()}
  else if(state==='ready'){readyT-=rdt;if(readyT<=0)state='run'}
  else if(state==='count'){readyT-=rdt;if(readyT<=0)state='run'}
+ shake=Math.max(0,shake-rdt*3.2);secT=Math.max(0,secT-rdt);msT=Math.max(0,msT-rdt);if(hit>0){hit-=rdt;draw();return}
  squash=Math.max(0,squash-rdt*6);flash=Math.max(0,flash-rdt*3);
  for(const p of parts){p.vy-=20*(p.g===undefined?1:p.g)*rdt;p.x+=p.vx*rdt;p.y+=p.vy*rdt;p.l-=rdt*1.4}parts=parts.filter(p=>p.l>0);
  const ty=Math.max(0,P.y-2.2);camY+=(ty-camY)*Math.min(1,rdt*5);
  draw()}
 // ── 시작·종료·전체 화면
 function full(){if(!COARSE)return;const el=document.documentElement;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
-function go(){audio();full();cab.classList.add('on');document.documentElement.style.overflow='hidden';$('tt-go').hidden=true;$('tt-ov').style.display='none';
- if(IOS&&!navigator.standalone){$('tt-ios').style.display='block';setTimeout(()=>$('tt-ios').style.display='none',4500)}
+function go(){audio();full();cab.classList.add('on');document.documentElement.style.overflow='hidden';$('tt-go').hidden=true;$('tt-ov').style.display='none';$('tt-ios').style.display='none';
  ensure(200);size();
  if(state==='title'){reset();attempts++;pauseUsed=false;contUsed=false;state='ready';readyT=0.7}else if(state==='paused'){state='count';readyT=3}else if(state==='over'){restart();state='ready';readyT=0.5}
  padUI()
@@ -307,5 +320,20 @@ if(window.ResizeObserver)new ResizeObserver(()=>size()).observe(cab);else addEve
 // 첫 화면: 코스 앞부분을 미리 만들어 둔다(시작할 때 끊김 방지)
 const warm=()=>{ensure(260);size()};if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:1200});else setTimeout(warm,300);
 size();
-if(DEBUG)window.__tt={go,exit,get state(){return state},get x(){return px()},set bot(v){window.__ttBot=v},jumpTo(x){ensure(x+120);P={i:Math.round(x/DX),y:0,vy:0,g:true};lastN=Math.floor(x)},B,ensure,solve,simStep:(st,j)=>sim(st,j,0),fast(n){for(let k=0;k<n&&state==='run';k++)tick();return [state,Math.round(px())]}};
+// 디버그 전용 '보통 사람 봇': 살 수 있는 점프 구간 가운데를 노리되 사람 손 오차(정규분포 sig 단계, 1단계=1/120박)를 더해 굴리고 죽은 거리(m)를 돌려준다. 난이도·지루함을 숫자로 재는 용도.
+function casualRun(sd,sig,maxX){let r=seeded('cas'+sd),gs=()=>{let u=0;for(let k=0;k<6;k++)u+=r();return (u-3)*Math.SQRT2};const s={i:0,y:0,vy:0,g:true};let plan=-1;
+ const land=w=>{let ok=true,c=0;while(ok&&!w.g&&c++<400)ok=sim(w,false,0);return ok&&w.g};
+ const safe=w=>solve([w],w.i*DX+30,0,false).length>0;
+ const must=w=>{const w2=clone(w);sim(w2,false,0);return !(land(w2)&&safe(w2))||!w2.g&&false};
+ const canJ=w=>{const w2=clone(w);if(!sim(w2,true,0))return false;return land(w2)&&safe(w2)};
+ let skip=0;
+ while(s.i*DX<maxX){ensure(s.i*DX+90);let j=false;
+  if(s.g&&plan<0&&skip--<=0){const w=clone(s),ws=[];let last=-1;
+    for(let k=0;k<100;k++){if(k>0){if(!sim(w,false,0)||!w.g)break}ws.push(clone(w));if(must(w)){last=k;break}}
+    if(last<0)skip=Math.max(0,ws.length-55);
+    else{let f=last;while(f>0&&canJ(ws[f-1]))f--;plan=s.i+Math.round((f+last)/2+gs()*sig)}}
+  if(s.g&&plan>=0&&s.i>=plan){j=true;plan=-1;skip=0}
+  if(!sim(s,j,0))return Math.floor(s.i*DX)}
+ return maxX}
+if(DEBUG)window.__tt={go,exit,get state(){return state},get x(){return px()},set bot(v){window.__ttBot=v},jumpTo(x){ensure(x+120);P={i:Math.round(x/DX),y:0,vy:0,g:true};lastN=Math.floor(x);lastSec=Math.floor(x/SEC)},B,ensure,solve,simStep:(st,j)=>sim(st,j,0),fast(n){for(let k=0;k<n&&state==='run';k++)tick();return [state,Math.round(px())]},casual:casualRun};
 })();
