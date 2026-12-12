@@ -195,3 +195,22 @@ class AllGames(unittest.TestCase):
             start, secs = v.loop_window(p)
             self.assertEqual(start + int(secs * v.FPS), 600 + int(2.5 * v.FPS))
             self.assertLessEqual(secs, 13.0)
+
+
+class SearchTitle(unittest.TestCase):
+    """BK 12/12 '제목을 검색에 걸리도록': 제목은 검색어(게임 종류)로 시작, 게임 이름은 뒤에."""
+
+    def test_title_starts_with_search_word(self):
+        import datetime as dt
+        g = v.game_info("dodge")
+        self.assertEqual(g["search"], "피하기 게임")
+        t = v.short_meta(g, dt.date(2026, 12, 14), "4분 버티기, 될까?", 13)["title"]
+        self.assertTrue(t.startswith("피하기 게임"), t)
+        self.assertIn("별똥별 피하기", t)
+        self.assertNotIn("5raksil", t)
+        t2 = v.short_meta(g, dt.date(2026, 12, 14), "피하기 게임 4분 버티기", 13)["title"]
+        self.assertFalse(t2.startswith("피하기 게임 피하기 게임"), t2)
+
+    def test_search_fallback_from_meta(self):
+        self.assertEqual(v.search_kw("x", {"title": "이름 - 무료 고리 잡기 게임 (PC)"}), "고리 잡기 게임")
+        self.assertEqual(v.search_kw("x", {"title": "이름만"}), "웹게임")
