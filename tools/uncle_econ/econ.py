@@ -145,12 +145,22 @@ def render_video(ep: dict, out: pathlib.Path, tmp: pathlib.Path):
     dur = t0
     react_frames = {}
     for sc in scenes:
-        if sc["kind"] == "react" and sc["clip"] not in react_frames:
+        if sc["kind"] == "react" and sc.get("clip") and sc["clip"] not in react_frames:
             dd = tmp / f"react-{len(react_frames)}"
             dd.mkdir()
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(REPO / "media/uncle" / sc["clip"]),
                             "-vf", f"fps={FPS},scale=1080:-1", str(dd / "%04d.png")], check=True)
             react_frames[sc["clip"]] = sorted(dd.iterdir())
+    # 표정 정지 컷 (BK 12/12 10:49 '삼촌 말하는 모습말고 표정만'): 클립에서 입을 다문 표정 프레임만 뽑아 쓴다
+    stills = {}
+    for sc in scenes:
+        for clip, at in sc.get("faces", []):
+            key = (clip, at)
+            if key not in stills:
+                png = tmp / f"still-{len(stills)}.png"
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(at), "-i", str(REPO / "media/uncle" / clip),
+                                "-frames:v", "1", "-vf", "scale=1080:-1", str(png)], check=True)
+                stills[key] = Image.open(png).convert("RGB")
     band = f"경제 한 컷 | {ep['band']}"
     obj = ep["object"]
     fr_dir = tmp / "f"
@@ -162,15 +172,25 @@ def render_video(ep: dict, out: pathlib.Path, tmp: pathlib.Path):
         im = Image.new("RGB", (W, H), BG)
         d = ImageDraw.Draw(im)
         kind = sc["kind"]
-        if kind == "react":
+        if kind == "react" and sc.get("faces"):
+            n = len(sc["faces"])
+            j = min(n - 1, int(lt / (sc["dur"] / n)))
+            lj = lt - j * sc["dur"] / n
+            z = 1.0 + 0.06 * ease(lj / 0.25) + 0.02 * lj  # 바뀔 때 살짝 다가가는 '툭' + 천천히 확대
+            st = stills[tuple(sc["faces"][j])]
+            sw, sh = int(st.width * z), int(st.height * z)
+            big = st.resize((sw, sh), Image.LANCZOS)
+            im.paste(big, (-(sw - W) // 2, 330 - (sh - st.height) // 3))
+        elif kind == "react":
             frs = react_frames[sc["clip"]]
             im.paste(Image.open(frs[min(len(frs) - 1, int(lt * FPS))]).convert("RGB"), (0, 330))
+        if kind == "react":
             d = ImageDraw.Draw(im)
             bubble(d, 110, 330, 860, 220, sc["bubble"], BH(70))
             if sc.get("sub") and lt > 1.0:
                 d.rounded_rectangle([120, 1700, W - 120, 1840], 36, fill=RED)
                 ctext(d, 1722, sc["sub"], JU(58), fill=(255, 255, 255))
-        elif kind == "question":
+        if kind == "question":
             ctext(d, 420, sc["l1"], BH(104))
             ctext(d, 550, sc["l2"], BH(104), fill=RED)
             emoji(im, obj, W / 2, 1180, 420 * (0.6 + 0.5 * ease(lt / 0.5)) + 15 * math.sin(t * 9), t)
@@ -202,7 +222,11 @@ def render_video(ep: dict, out: pathlib.Path, tmp: pathlib.Path):
             ctext(d, 760, sc["line"], BH(96))
             emoji(im, obj, W / 2, 1180, 420 * (0.55 + 0.05 * lt), t)
         d.rectangle([0, 0, W, 300], fill=INK)
-        ctext(d, 150, band, BH(84), fill=(255, 255, 255))
+        ctext(d, 150 if not ep.get("site_corner") else 120, band, BH(84), fill=(255, 255, 255))
+        if ep.get("site_corner"):  # BK 12/12 10:49 제안: 주소를 오른쪽에 고정 (쇼츠 오른쪽 버튼에 안 가리게 띠 안 오른쪽 아래)
+            f = JU(46)
+            sw_ = d.textlength(ep["site_corner"], font=f)
+            d.text((W - 60 - sw_, 228), ep["site_corner"], font=f, fill=YEL)
         im.save(fr_dir / f"{i:04d}.png")
     # 효과음(합성): 장면 시작마다 '톡', 막대 차오를 때 '촥'
     sr = 44100
