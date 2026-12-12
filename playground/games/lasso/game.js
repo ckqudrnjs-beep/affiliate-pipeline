@@ -507,7 +507,7 @@
     lastTs = ts;
 
     if (timeUpT > 0) { timeUpT -= dt; if (timeUpT <= 0) showOver(); }
-    if (hitStop > 0) { hitStop -= dt; }
+    if (hitStop > 0) { hitStop -= dt; if (running) { elapsed += dt; timeLeft -= dt; } } // 멈춤은 움직임만, 남은 시간은 그대로 흐름(제한 시간 공정)
     else if (running) {
       elapsed += dt;
       timeLeft -= dt;
@@ -923,8 +923,8 @@
       ctx.font = '900 72px "Black Han Sans","Noto Sans KR",sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.globalAlpha = k;
-      ctx.lineWidth = 8; ctx.strokeStyle = '#070314'; ctx.strokeText('TIME UP!', 0, 0);
-      ctx.shadowColor = '#ff3d7f'; ctx.shadowBlur = 24; ctx.fillStyle = '#ffffff'; ctx.fillText('TIME UP!', 0, 0);
+      ctx.lineWidth = 8; ctx.strokeStyle = '#070314'; ctx.strokeText('TIME OVER!', 0, 0);
+      ctx.shadowColor = '#ff3d7f'; ctx.shadowBlur = 24; ctx.fillStyle = '#ffffff'; ctx.fillText('TIME OVER!', 0, 0);
       ctx.restore();
     }
 
