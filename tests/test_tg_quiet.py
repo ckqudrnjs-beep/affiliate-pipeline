@@ -1,4 +1,4 @@
-"""BK 개인 텔레그램 알림 밤 시간(23~07 KST) 규칙 (2026-11-21)."""
+"""BK 개인 텔레그램 알림: 예약은 밤 23~07시 KST 피함(11/21), 소리는 20~23시에만(12/12)."""
 import datetime as dt
 import pathlib
 import re
@@ -27,8 +27,14 @@ class QuietTest(unittest.TestCase):
     def test_quiet_window(self):
         self.assertTrue(quiet_now(dt.datetime(2026, 11, 20, 14, 0, tzinfo=UTC)))   # 23:00 KST
         self.assertTrue(quiet_now(dt.datetime(2026, 11, 20, 21, 59, tzinfo=UTC)))  # 06:59 KST
-        self.assertFalse(quiet_now(dt.datetime(2026, 11, 20, 22, 0, tzinfo=UTC)))  # 07:00 KST
+        self.assertTrue(quiet_now(dt.datetime(2026, 11, 20, 22, 0, tzinfo=UTC)))   # 07:00 KST (BK 12/12: 낮도 소리 없이)
+        self.assertTrue(quiet_now(dt.datetime(2026, 11, 20, 10, 59, tzinfo=UTC)))  # 19:59 KST
+        self.assertFalse(quiet_now(dt.datetime(2026, 11, 20, 11, 0, tzinfo=UTC)))  # 20:00 KST
         self.assertFalse(quiet_now(dt.datetime(2026, 11, 20, 13, 59, tzinfo=UTC)))  # 22:59 KST
+
+    def test_cf_usage_same_rule(self):
+        text = (ROOT / "scripts/cf_usage_alert.py").read_text(encoding="utf-8")
+        self.assertIn("not (20 <= kst_h < 23)", text)
 
     def test_admin_crons_avoid_night(self):
         for name in ADMIN_WORKFLOWS:
