@@ -177,7 +177,7 @@ function css() {
     + '@media (max-width:760px) and (min-height:560px){.sv-pn{padding:184px 10px 12px}.sv-pn>div{padding:.9em .85em}.sv-pn button{padding:.62em;margin-top:.45em}.sv-pn h3{margin-bottom:.3em}}'
     // 휴대폰 가로(높이 500 이하): 위 ~116px 사이트 알림 자리를 비우고, 글씨 12px·카드 3장 가로·버튼 2열로 짧게
     + '@media (max-height:500px) and (orientation:landscape){.sv-pn{padding:108px 10px 4px;align-items:flex-start}.sv-pn>div{width:min(800px,96vw);font-size:12px;padding:.6em .8em;margin:0 auto}.sv-pn h3{font-size:1.45em;margin:0 0 .2em}.sv-pn .sc{margin:.1em 0}.sv-pn p{margin:.2em 0;line-height:1.35}'
-    + '.sv-cards{grid-template-columns:repeat(3,1fr);margin:.4em 0}.sv-pn .sv-card{grid-template-columns:2.2em 1fr;padding:.45em .55em}.sv-card .ic{font-size:1.6em}.sv-pn button{margin-top:.35em;padding:.5em}.sv-pn>div>button:not(.rr){display:inline-block;width:calc(33.3% - 4px);margin-left:2px;margin-right:2px;vertical-align:top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1em}.sv-own{margin-top:2px}}'
+    + '.sv-cards{grid-template-columns:repeat(3,1fr);margin:.4em 0}.sv-pn .sv-card{grid-template-columns:2.2em 1fr;padding:.45em .55em}.sv-card .ic{font-size:1.6em}.sv-pn button{margin-top:.35em;padding:.5em}.sv-pn>div>button:not(.rr){display:inline-block;width:calc(33.3% - 4px);margin-left:2px;margin-right:2px;vertical-align:top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1em}.sv-own{margin-top:2px;font-size:12px}.sv-pn button{min-height:44px}.sv-pn{padding-top:100px}}'
     + '@media (prefers-reduced-motion:reduce){.sv-pn>div,.sv-pn .sv-card,.sv-pn.fl{animation:none}}';
   document.head.appendChild(st);
 }
@@ -211,7 +211,7 @@ function layout() {
   let s = Math.sqrt(cw * ch / (700 * 700)); s = Math.min(s, Math.min(cw, ch) / 430);
   if (ch > cw) s = Math.max(s, cw / 410); // 세로폰: 루미·적이 너무 작지 않게(보이는 폭 약 410)
   else if (ch <= 500) s = Math.max(s, ch / 420); // 휴대폰 가로: 보이는 높이 약 420
-  else s = Math.max(s, cw / 1300); // 넓은 PC: 보이는 폭 최대 1300(적 등장 거리는 ringPos 의 최소 560 그대로)
+  else s = Math.max(s, cw / 1300, ch / 470); // 넓은 PC: 보이는 폭 최대 1300(적 등장 거리는 ringPos 의 최소 560 그대로)
   lay = { s, dpr, cw, ch, vw: cw / s, vh: ch / s }; if (G) G.still = 0;
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   const r = clamp(Math.ceil(s * dpr), 1, 3); if (r !== RES || !SP) { RES = r; SP = buildSprites(); }
@@ -337,13 +337,13 @@ function nearest(x0, y0, maxR, skip) {
 
 /* ---------- 피해 ---------- */
 function hurtEnemy(e, d, kx, ky, kb) {
-  if (e.dead) return; e.hp -= d; e.hitT = .12;
+  if (e.dead) return; e.hp -= d; e.hitT = e.type === 'boss' ? (e.hitT > 0 ? e.hitT : .1) : .12;
   if (d < 9000) { // 피해 숫자: 같은 적 0.18초 안이면 합치고, 겹치면 옆으로 비킴, 한 틱 새 숫자 최대 8개(그림용 난수만 씀)
     let n = null; for (const o of G.dn) if (o.e === e && o.t < .18) { n = o; break; }
-    if (n) { n.raw += d; n.v = Math.round(n.raw); n.big = n.raw >= 25; n.t = 0; n.sz = Math.min(1.45, n.sz + .08); }
+    if (n) { n.raw += d; n.v = Math.round(n.raw); n.big = n.raw >= 25; n.t = 0; if (n.sz < 1.45) n.y -= 5; n.sz = Math.min(1.45, n.sz + .08); }
     else if (G.dnF < 8) {
       G.dnF++; let nx = e.x + (Math.random() - .5) * e.r; const ny = e.y - e.r * .6;
-      for (const sh of [0, 26, -52, 78]) { nx += sh; let hit = false; for (const o of G.dn) if (o.t < .5 && Math.abs(o.x - nx) < 22 && Math.abs(o.y - o.t * 44 - ny) < 12) { hit = true; break; } if (!hit) break; }
+      for (const sh of [0, 26, -52, 78]) { nx += sh; let hit = false; for (const o of G.dn) if (o.t < .5 && Math.abs(o.x - nx) < (String(o.v).length * 7 + 8) * (o.big ? 1.5 : 1) * (o.sz || 1) && Math.abs(o.y - o.t * 44 - ny) < (o.big ? 24 : 14)) { hit = true; break; } if (!hit) break; }
       n = G.dn[G.dnI] || (G.dn[G.dnI] = {}); G.dnI = (G.dnI + 1) % 40; n.e = e; n.x = nx; n.y = ny; n.raw = d; n.v = Math.round(d); n.big = d >= 25; n.t = 0; n.sz = 1;
     }
   }
@@ -586,7 +586,7 @@ function clear() {
   panel.classList.remove('fl'); panel.hidden = false; panel.scrollTop = 0;
   panel.onclick = e => { const k = e.target.dataset.k; if (k === 'go') { G.endless = true; G.mode = 'play'; G.inv = 1.5; panel.hidden = true; panel.onclick = null; last = performance.now(); } else if (k === 'end') finish(true); };
 }
-function die() { G.mode = 'dying'; G.dead = 1.1; sfx('die'); G.shake = .6; for (let i = 0; i < 30; i++) burst(G.px, G.py, SKC[1], 1); }
+function die() { G.mode = 'dying'; G.dead = 1.1; for (const n of G.dn) n.t = 9; sfx('die'); G.shake = .6; for (let i = 0; i < 30; i++) burst(G.px, G.py, SKC[1], 1); }
 function finish(cleared) {
   G.mode = 'over'; const s = G.score, mm = Math.floor(G.t / 60), ss = Math.floor(G.t % 60);
   const res = { score: s, time: G.t, lv: G.lv, kills: G.kills, clear: G.t >= CLEAR_T }; G.result = res;
@@ -678,7 +678,7 @@ function drawBg(S) {
   // 밝은 판·나사
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
     const c = bgCell(i, j), bx = i * T, by = j * T;
-    for (const q of c.lit) { const X = SX(bx + q[0] + 3), Y = SY(by + q[1] + 3); if (X > W || Y > H || X < -64 * S || Y < -64 * S) continue; x.globalAlpha = .05 + q[2] * .05; x.fillStyle = TH.g1; x.fillRect(X, Y, 58 * S, 58 * S); x.globalAlpha = .12; x.fillStyle = '#fff'; x.fillRect(X, Y, 58 * S, 1.2 * S); x.fillRect(X, Y, 1.2 * S, 58 * S); }
+    for (const q of c.lit) { const X = SX(bx + q[0] + 3), Y = SY(by + q[1] + 3); if (X > W || Y > H || X < -64 * S || Y < -64 * S) continue; x.globalAlpha = .05 + q[2] * .05; x.fillStyle = TH.g1; x.fillRect(X, Y, 58 * S, 58 * S); x.globalAlpha = .12; x.fillStyle = '#fff'; x.fillRect(X, Y, 58 * S, 1.2 * S); x.fillRect(X, Y, 1.2 * S, 58 * S); x.globalAlpha = .5; x.fillStyle = '#000'; x.fillRect(X, Y + 57 * S, 58 * S, 1.4 * S); x.fillRect(X + 57 * S, Y, 1.4 * S, 58 * S); }
     x.globalAlpha = .22; x.fillStyle = '#fff';
     for (const q of c.nut) for (const [ax, ay] of [[7, 7], [55, 7], [7, 55], [55, 55]]) { const X = SX(bx + q[0] + ax), Y = SY(by + q[1] + ay); x.fillRect(X, Y, 2 * S, 2 * S); }
   }
@@ -793,7 +793,7 @@ function draw() {
   for (const r of G.rings) { if (r.t < 0) continue; const [X, Y] = W2S(r.x, r.y), rr = r.R * Math.min(1, r.t / .35) * S; const al = Math.max(0, 1 - r.t / .5); x.strokeStyle = C.gr; x.beginPath(); x.arc(X, Y, rr, 0, 7); x.globalAlpha = al * .25; x.lineWidth = 14 * S; x.stroke(); x.globalAlpha = al; x.lineWidth = 4 * S; x.stroke(); x.globalAlpha = 1; }
   // 적
   const br = 1.04 + .04 * Math.sin(T * 3.2); // 보스 숨쉬기 1.0~1.08
-  for (const e of G.en) { const s = e.hitT > 0 ? SP.enF[e.type] : SP.en[e.type]; spr(s, e.x, e.y, S, (e.hitT > 0 ? 1.15 : 1) * (e.type === 'boss' ? br : 1), e.type === 'dart' ? Math.atan2(e.dy || 0, e.dx || 1) : (e.type === 'boss' || e.type === 'elite') ? T * .6 : 0); }
+  for (const e of G.en) { const s = e.hitT > (e.type === 'boss' ? .07 : 0) ? SP.enF[e.type] : SP.en[e.type]; spr(s, e.x, e.y, S, (e.hitT > 0 ? 1.15 : 1) * (e.type === 'boss' ? br : 1), e.type === 'dart' ? Math.atan2(e.dy || 0, e.dx || 1) : (e.type === 'boss' || e.type === 'elite') ? T * .6 : 0); }
   // 오버로드: 바깥 고리 두 겹 + 몸과 반대로 도는 안쪽 고리(미리 그린 그림을 돌리기만)
   if (G.boss && !G.boss.dead) { // 점선 고리 3겹(바깥 둘 + 몸과 반대로 도는 안쪽), 빛은 넓고 흐린 선 한 번 더(shadowBlur 안 씀)
     const [X, Y] = W2S(G.boss.x, G.boss.y), r = G.boss.r * S * br;
@@ -803,7 +803,8 @@ function draw() {
     }
     x.setLineDash([]); x.lineDashOffset = 0; }
   // 주인공
-  if (G.mode !== 'dying' || G.dead > .8) drawHero(S);
+  if (G.mode !== 'dying' || G.dead > .5) drawHero(S);
+  if (G.mode === 'dying') { const [X, Y] = W2S(G.px, G.py), k = 1 - G.dead / 1.1; x.lineWidth = 3 * lay.dpr; for (let i = 0; i < 2; i++) { const kk = Math.min(1, k * 1.8 - i * .25); if (kk <= 0) continue; x.globalAlpha = (1 - kk) * .9; x.strokeStyle = i ? '#fff' : SKC[1]; x.beginPath(); x.arc(X, Y, (12 + kk * 150) * S, 0, 7); x.stroke(); } x.globalAlpha = 1; }
   // 오비트
   if (G.orbs) for (const o of G.orbs) spr(SP.orb, o[0], o[1], S);
   // 탄
@@ -852,7 +853,7 @@ function draw() {
     x.fillText('화면을 누르거나 아무 키나 누르면 계속', cv.width / 2, cv.height * .42 + 66 * lay.dpr);
   } else if (G.cnt > 0) { x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = C.ye; x.font = `${42 * lay.dpr}px ${FONT_N}`; x.fillText(String(Math.ceil(G.cnt)), cv.width / 2, cv.height * .4); }
   else if (G.t < 4 && G.mode === 'play') {
-    x.globalAlpha = Math.min(1, 4 - G.t); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = `${15 * lay.dpr}px ${FONT_K}`;
+    x.globalAlpha = Math.min(1, 4 - G.t); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = `${Math.max(15, lay.ch / 50) * lay.dpr}px ${FONT_K}`;
     x.fillText(matchMedia('(pointer:coarse)').matches ? '화면을 대고 끌어서 이동 · 공격은 자동!' : '방향키·WASD로 이동 · 공격은 자동!', cv.width / 2, cv.height * .7);
     x.fillText('3분 버티면 성공', cv.width / 2, cv.height * .7 + 26 * lay.dpr); x.globalAlpha = 1;
   }
