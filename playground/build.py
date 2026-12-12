@@ -892,7 +892,11 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
    const b=el.querySelector('.ck');if(b)b.onclick=()=>{const g=B.checkin();B.toast(g>0?`🪙 +${g} 출석 완료! (연속 ${s.streak}일)`:'코인이 가득 찼어요(최대 '+BONUS_MAX+'개). 출석 일수는 올라가요!')}});
   document.querySelectorAll('.gshop').forEach(el=>B.gshop(el));
   const pg=document.getElementById('bonuspage');if(pg)B.page(pg)},
- toast(t){const d=document.createElement('div');d.className='btoast';d.textContent=t;const n=Math.min(2,document.querySelectorAll('.btoast').length);if(document.fullscreenElement||document.documentElement.style.overflow==='hidden'){d.style.bottom='auto';d.style.top=(64+n*58)+'px'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
+ toast(t){if([...document.querySelectorAll('.btoast')].some(e=>e.textContent===t)||(B._tq||[]).includes(t))return;// 같은 알림은 한 번만(게임 끝 알림 겹침, 탑쌓기 비평 12/12)
+  // 게임 전체 화면에서는 알림을 쌓지 않고 하나씩 차례로(게임 끝 제목·버튼 가림 방지, 탑쌓기 비평 라운드 3)
+  const gm=document.fullscreenElement||document.documentElement.style.overflow==='hidden'||document.body.style.overflow==='hidden';
+  if(gm&&document.querySelector('.btoast')){(B._tq=B._tq||[]).push(t);if(!B._tqT)B._tqT=setInterval(()=>{if(document.querySelector('.btoast'))return;const n=B._tq.shift();if(n)B.toast(n);if(!B._tq.length){clearInterval(B._tqT);B._tqT=0}},300);return}
+  const d=document.createElement('div');d.className='btoast';d.textContent=t;const n=Math.min(2,document.querySelectorAll('.btoast').length);if(document.fullscreenElement||document.documentElement.style.overflow==='hidden'||document.body.style.overflow==='hidden'){d.style.bottom='auto';d.style.top=(64+n*58)+'px'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
  page(pg){const done=s.last===day(),st=done?s.streak:(s.last===yday()?s.streak:0),pos=done?((st-1)%7)+1:(st%7);
   let stamps='';for(let i=1;i<=7;i++)stamps+=`<li class="${i<=pos?'on':''}${i===7?' big':''}"><small>${i}일</small>${i<=pos?'✔':(i===7?'🪙2':'🪙')}</li>`;
   pg.querySelector('.stamps').innerHTML=stamps;
@@ -1364,7 +1368,7 @@ const B={coins:()=>ld().coins,done:()=>ld().last===day(),
  gitem(g,k){ld();const id=(s.gi||{})[g+':'+k],d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return d&&own('g:'+g+':'+k+':'+id,d.p)?id:''},
  setGitem(g,k,id){ld();if(id){const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);if(!d)return false;if(!own('g:'+g+':'+k+':'+id,d.p)){if(s.coins<d.p){B.toast('🪙 '+(d.p-s.coins)+' more coins needed');return false}s.coins-=d.p;s.own['g:'+g+':'+k+':'+id]=1;B.toast('✨ Got '+d.en+'! (🪙 -'+d.p+')')}}
   s.gi=s.gi||{};if(id)s.gi[g+':'+k]=id;else delete s.gi[g+':'+k];sv();B.render();return true},
- toast(t){const d=document.createElement('div');d.className='btoast';d.textContent=t;(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
+ toast(t){if([...document.querySelectorAll('.btoast')].some(e=>e.textContent===t))return;const d=document.createElement('div');d.className='btoast';d.textContent=t;(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
  render(){ld();document.querySelectorAll('.gsc').forEach(e=>e.textContent=s.coins);const el=document.getElementById('gshop');if(!el)return;const g=el.dataset.g,ks=[...new Set(GITEMS.filter(d=>d.g===g).map(d=>d.k))];
   let h='<p class="muted">Cosmetic only: no effect on stats or hits. Coins are free: 🪙1 for each daily check-in (🪙2 every 7th day in a row) and 🪙1 for your first play. Coins and cosmetics are shared with the Korean site in this browser. No real money.</p>';
   h+=B.done()?'<p class="muted">✅ Checked in today. Come back tomorrow for another coin.</p>':'<p><button type="button" class="gsb-b p" data-ci="1">🎁 Daily check-in: 🪙 +1</button></p>';
