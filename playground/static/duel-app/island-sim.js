@@ -891,6 +891,7 @@ window.ISLE_SIM = (() => {
         const maxView = o.isBot && !threat ? (st.time < 150 ? 16 : st.time < 240 ? 40 : 90) : (st.time < 120 ? 60 : 100);
         if (d > maxView) continue;
         if (o.isBot && ai.ignore && ai.ignore[o.id] > st.time && d > 6) continue;
+        if (!o.isBot && st.time < 13 && !threat) continue;   // 사람은 막 착지해 무기 줍는 중
         const ang = Math.abs(angDiff(f.yaw, Math.atan2(-(o.x - f.x), -(o.z - f.z))));
         const aware = ang < 1.25 || d < 10 || (ai.threat === o.id && st.time - ai.threatT < 4) || (ai.heard && ai.heard.id === o.id && st.time - ai.heard.t < 2.5);
         if (!aware) continue;
@@ -996,6 +997,9 @@ window.ISLE_SIM = (() => {
             for (const o of st.fighters) if (o !== f && o.alive) { const d = Math.hypot(o.x - f.x, o.z - f.z); if (d < nd) { nd = d; nb = o; } }
             if (nb) g = { x: nb.x + (R() - 0.5) * 20, z: nb.z + (R() - 0.5) * 20 };
           }
+          // 판 초반: 근처 사람 쪽으로 슬금슬금(첫 교전 30초 안)
+          const hu = st.fighters[0];
+          if (!g && hu.alive && st.time < 70 && Math.hypot(hu.x - f.x, hu.z - f.z) < 110 && R() < 0.45) g = { x: hu.x + (R() - 0.5) * 16, z: hu.z + (R() - 0.5) * 16 };
           if (!g && st.time < 140) { const a = R() * 6.28, d = 10 + R() * 25; g = { x: f.x + Math.cos(a) * d, z: f.z + Math.sin(a) * d }; if (heightAt(w, g.x, g.z) < 0.8) g = null; }
           if (!g) { const a = R() * 6.28, d = Math.sqrt(R()) * z.tr * 0.8; g = { x: z.tx + Math.cos(a) * d, z: z.tz + Math.sin(a) * d }; }
           if (Math.hypot(g.x - z.tx, g.z - z.tz) > z.tr) { g.x = lerp(g.x, z.tx, 0.5); g.z = lerp(g.z, z.tz, 0.5); }

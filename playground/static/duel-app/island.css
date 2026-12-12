@@ -198,3 +198,10 @@ body.mob #out-warn, body.mob #drop-msg { top: 26%; font-size: 14px; }
 
 /* 결과 화면이 뜨면 HUD 알림은 숨김 */
 body.result #banner, body.result #drop-msg, body.result #out-warn, body.result #prompt, body.result #center-msg, body.result #crosshair { display: none !important; }
+/* 휴대폰: 생존·밀물 칸을 지도 왼쪽으로(오른쪽 버튼과 안 겹치게) */
+body.mob #topright { display: grid; grid-template-columns: 96px 124px; grid-template-rows: auto auto 1fr; width: auto; column-gap: 6px; row-gap: 4px; }
+body.mob #minimap { grid-column: 2; grid-row: 1 / span 3; }
+body.mob #infobar { grid-column: 1; grid-row: 1; flex-direction: column; gap: 4px; }
+body.mob #zoneinfo { grid-column: 1; grid-row: 2; flex-wrap: wrap; gap: 2px 4px; }
+body.mob #zoneinfo b { margin-left: 0; }
+body.mob #compass { left: 42%; width: 240px; }
