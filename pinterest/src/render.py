@@ -1,5 +1,6 @@
 import sys, html
-from data import P
+import os, importlib
+P=importlib.import_module(os.environ.get('PIN_DATA','data')).P
 from mock import MOCK
 CSS='''*{box-sizing:border-box;margin:0;padding:0}body{width:1000px;height:1500px;font-family:Inter,sans-serif;overflow:hidden}
 .pin{width:1000px;height:1500px;padding:70px 72px;position:relative;overflow:hidden;display:flex;flex-direction:column}
@@ -45,8 +46,16 @@ table.cal{width:100%;border-collapse:collapse;margin-top:18px;table-layout:fixed
 def page(p,pin):
     mock=MOCK[pin.get("mock",p["mock"])]()
     v=pin["v"]; th=pin["theme"]
-    head=f'<div class="top"><div class="b"><i></i>Saved Hours Co.</div><div class="dl">Instant download</div></div><div class="eye">{pin["eye"]}</div><h1>{html.escape(pin["h"])}</h1>'
-    if v in("inside","steps"):
+    head=f'<div class="top"><div class="b"><i></i>Saved Hours Co.</div><div class="dl">Instant download</div></div><div class="eye">{pin["eye"]}</div>{("<h1>"+html.escape(pin["h"])+"</h1>") if pin.get("h") else ""}'
+    if v=="big":
+        body=f'<div class="bignum"><b>{html.escape(pin["num"])}</b><span>{html.escape(pin["numlabel"])}</span></div><div class="stage"><div class="peek">{mock}</div></div>'
+    elif v=="tips":
+        items="".join(f'<div class="tip"><small>TIP {n+1}</small>{html.escape(x)}</div>' for n,x in enumerate(pin["items"]))
+        body=f'<div class="tips">{items}</div>'
+    elif v=="vs":
+        a="".join(f'<li>{html.escape(x)}</li>' for x in pin["before"]); b="".join(f'<li>{html.escape(x)}</li>' for x in pin["after"])
+        body=f'<div class="vsbox"><div class="bf"><small>BEFORE</small><ul>{a}</ul></div><div class="af"><small>WITH THE TEMPLATE</small><ul>{b}</ul></div></div><div class="stage"><div class="peek">{mock}</div></div>'
+    elif v in("inside","steps"):
         items="".join(f'<div><i>{"✓" if v=="inside" else n+1}</i>{html.escape(x)}</div>' for n,x in enumerate(pin["items"]))
         body=f'<div class="list">{items}</div><div class="stage"><div class="peek">{mock}</div></div>'
     else:
