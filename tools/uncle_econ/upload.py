@@ -45,7 +45,8 @@ def main() -> int:
         summary(f"공개로 바꿈: https://youtu.be/{vid}")
     else:
         ep = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
-        if ep["id"] in log:
+        replace = "--replace" in sys.argv  # 고친 영상을 새로 올리고 기록을 새 영상으로 바꿈(옛 비공개 영상 id 는 old 에 남김)
+        if ep["id"] in log and not replace:
             summary(f"{ep['id']} 이미 올림: https://youtu.be/{log[ep['id']]['yt']}")
             return 0
         desc = ep["description"].replace("{pdf_url}", f"{PDF_BASE}{ep['id']}.html")
@@ -54,7 +55,10 @@ def main() -> int:
                 "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False,
                            "containsSyntheticMedia": True, "embeddable": True}}
         r = upload(tok, body, pathlib.Path(sys.argv[2]))
+        old = [log[ep["id"]]["yt"]] + log[ep["id"]].get("old", []) if ep["id"] in log else []
         log[ep["id"]] = {"yt": r["id"], "title": ep["title"], "visibility": "private"}
+        if old:
+            log[ep["id"]]["old"] = old
         summary(f"💡 {ep['title']} 비공개 업로드: https://youtu.be/{r['id']}")
     LOG.parent.mkdir(parents=True, exist_ok=True)
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
