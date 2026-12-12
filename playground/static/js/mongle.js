@@ -54,8 +54,9 @@ const DECO = {
 const DECOK = Object.keys(DECO);
 const EXTRA = [['garland', '전구 줄', 120], ['mobile', '별 모빌', 100], ['frame', '엽서 액자', 80], ['ball', '털실 공', 60], ['tent', '꼬마 텐트', 150], ['pouf', '구름 쿠션', 70]];
 // 놀이 소품(바닥에 놓임): [id, 소품 x, y, 몽글이가 설 x, y, 갈 때 말] — 몽글이가 가끔 가서 놂(SV.extra 에 켜 둔 것만)
-const TOYS = [['ball', 296, 622, 196, 624, '공놀이 할래요!'], ['tent', 116, 532, 116, 529, '텐트 놀이 할래요!'], ['pouf', 300, 548, 300, 540, '구름 쿠션 폭신폭신~']];
-const SPOT = { wall: [292, 300], curtain: [130, 260], rug: [130, 606], cushion: [262, 632], garland: [195, 150], mobile: [64, 160], frame: [300, 200], ball: [296, 618], tent: [116, 500], pouf: [300, 540] };
+const TOYS = [['ball', 104, 640, 194, 626, '공놀이 할래요!'], ['tent', 126, 552, 126, 549, '텐트 놀이 할래요!'], ['pouf', 300, 560, 300, 542, '구름 쿠션 폭신폭신~']]; // 공은 왼쪽 빈 러그(몽글이가 따라감) · 텐트는 책장 아래로 · 쿠션 위에 앉음
+const TOYS_S = { tent: 1.6, pouf: 1.35, ball: 1 };
+const SPOT = { wall: [292, 300], curtain: [130, 260], rug: [130, 606], cushion: [262, 632], garland: [195, 150], mobile: [64, 160], frame: [300, 200], ball: [108, 626], tent: [126, 520], pouf: [300, 540] };
 const PALS = [['mint', '민트', 0], ['peach', '복숭아', 3], ['sky', '하늘', 3], ['lilac', '라일락', 3]]; // 가격 = 5락실 코인
 const WEAR = [['scarf', '목도리', 80], ['hat', '밀짚모자', 150]]; // 도토리
 
@@ -68,7 +69,13 @@ function fresh() {
     walks: 0, pats: 0, cooks: 0, free1: 0, branch: '', pal: 'mint', palOwn: { mint: 1 }, wear: {}, wearOn: {}, deco: { wall: 'peach', curtain: 'pink', rug: 'mint', cushion: 'pink' }, decoOwn: {}, extra: {},
     dex: { r: {}, c: {} }, walk: null, buff: null, wd: { d: '', n: 0 }, ex: { d: '', n: 0 }, care: { d: '', pat: 0, feed: 0, walk: 0, cook: 0, deco: 0, done: 0 } };
 }
-function load() { try { SV = JSON.parse(localStorage.getItem('mg_save_v1')); } catch (e) { SV = null; } const f = fresh(); SV = Object.assign(f, SV || {}); for (const k of ['inv', 'dex', 'deco', 'care', 'wd', 'ex']) SV[k] = Object.assign(f[k], SV[k] || {}); }
+function load() { // 옛 저장 호환: 빠진 키·null 키는 새 기본값으로 채움(기본값 복사본에 저장값을 덮어씀)
+  let r = null; try { r = JSON.parse(localStorage.getItem('mg_save_v1')); } catch (e) { r = null; } if (!r || typeof r !== 'object' || Array.isArray(r)) r = {};
+  const f = fresh(), ob = v => v && typeof v === 'object' && !Array.isArray(v);
+  for (const k of ['inv', 'dex', 'deco', 'care', 'wd', 'ex', 'extra', 'decoOwn', 'palOwn', 'wear', 'wearOn']) r[k] = Object.assign(f[k], ob(r[k]) ? r[k] : {});
+  for (const k in r) if (r[k] === null && f[k] !== null && f[k] !== undefined) delete r[k];
+  SV = Object.assign(f, r); if (!ob(SV.dex.r)) SV.dex.r = {}; if (!ob(SV.dex.c)) SV.dex.c = {};
+}
 function save() { try { localStorage.setItem('mg_save_v1', JSON.stringify(SV)); } catch (e) {} }
 function care() { if (SV.care.d !== KDAY()) SV.care = { d: KDAY(), pat: 0, feed: 0, walk: 0, cook: 0, deco: 0, done: 0 }; return SV.care; }
 const stage = () => SV.lv >= STAGE_LV[3] ? 3 : SV.lv >= STAGE_LV[2] ? 2 : SV.lv >= STAGE_LV[1] ? 1 : 0;
@@ -233,11 +240,11 @@ function pat(x, y, stroke) {
   sfx('purr');
   const nh = stroke ? 3 : rint(6, 8); // 하트 6~8개를 ±40px로 퍼뜨리고 크기 0.6~1.2배
   for (let i = 0; i < nh; i++) { const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.4; parts.push({ k: 'heart', x: x + (Math.random() - 0.5) * 80, y: y - 26 + (Math.random() - 0.5) * 40, vx: Math.cos(a) * (40 + Math.random() * 50), vy: Math.sin(a) * (60 + Math.random() * 50) - 30, life: 1.1 + Math.random() * 0.5, max: 1.5, r: 10 * (0.6 + Math.random() * 0.6), col: ['#ff7f9e', '#ff9eb8', '#ff6f8f'][i % 3] }); }
-  if (!stroke) ring(x, y, '#ff9eae');
+  if (!stroke) parts.push({ k: 'ring', x: PX, y: PY - 2, flat: 1, life: 0.6, max: 0.6, col: '#ff9eae' }); // 발밑 물결(얼굴·눈을 덮지 않게)
   const sayPat = l => { if (!wasAsleep && (!stroke || bubble.t < 1.5)) say(l[rint(0, l.length - 1)]); }; // 누른 순간 말풍선을 쓰다듬기 말로 바로 바꿈(끌기 중엔 1.5초에 한 번)
   if (zoneK === 'head') { for (let i = 0; i < 3; i++) parts.push({ k: 'leafp', x: PX + (Math.random() - 0.5) * 20, y: PY - ph - 4, vx: (Math.random() - 0.5) * 120, vy: -90 - Math.random() * 60, life: 1.1, max: 1.1, r: 8, rot: Math.random() * 6, col: A.PAL[SV.pal].leaf || '#7fd36a' }); sayPat(['잎이 간질간질해요', '머리 쓰담쓰담 좋아요!']); }
   else if (zoneK === 'cheek') { cheekT = 1.5; sayPat(['볼이 말랑말랑~', '헤헤, 부끄러워요']); }
-  else { sfx('giggle'); sayPat(['헤헤 간지러워!', '꺄르르, 간지러워요!']); if (!stroke) parts.push({ k: 'txt', x: PX, y: PY + 22, vx: 0, vy: -16, life: 0.9, max: 0.9, s: '꺄르르', col: '#e0608a' }); } // 반응 글자는 몸 아래쪽
+  else { sfx('giggle'); sayPat(['헤헤 간지러워!', '꺄르르, 간지러워요!']); if (!stroke) parts.push({ k: 'txt', x: PX, y: stage() === 0 ? PY - ph - 18 : PY + 22, vx: 0, vy: -16, life: 0.9, max: 0.9, s: '꺄르르', col: '#e0608a' }); } // 반응 글자는 몸 아래쪽(씨앗은 '싹트기까지' 라벨과 안 겹치게 머리 위)
   SV.mood = Math.min(100, SV.mood + 4);
   if (stroke && T - patCnt < 0.32) { save(); return; } // 끌기: 반응은 매번, 쓰다듬기 횟수는 0.32초에 한 번까지(톡톡 누르기와 같은 빠르기)
   patCnt = T;
@@ -279,7 +286,7 @@ function idleLine() {
   return ['오늘도 고마워요', '아지트가 포근해요', '요리 냄새 좋아요', '내일 또 산책 가요!'][Math.floor(T / 6) % 4];
 }
 
-function petMove(dt) { // 소품으로 놀러 가기(Neko Atsume식 '놓은 물건에 반응') — 키우기 규칙과 무관한 모습만
+function petMove(dt) { // 소품으로 놀러 가기('놓은 물건에 반응') — 키우기 규칙과 무관한 모습만
   moving = false;
   if (SV.walk || stage() === 0) { play = null; PX = 212; PY = 624; return; }
   const go = (tx, ty) => { const dx = tx - PX, dy = ty - PY, d = Math.hypot(dx, dy), v = 150 * dt; if (d <= v) { PX = tx; PY = ty; return true; } PX += dx / d * v; PY += dy / d * v; moving = true; return false; };
@@ -294,8 +301,8 @@ function petMove(dt) { // 소품으로 놀러 가기(Neko Atsume식 '놓은 물�
   if (!play.at) { if (go(play.px, play.py)) { play.at = true; play.t = 0; bounce = 0.3; sfx('pop'); } }
   else {
     const n0 = Math.floor(play.t / 0.6); play.t += dt; const n1 = Math.floor(play.t / 0.6);
-    if (play.k === 'ball') { // 0.6초마다 공을 ±30 굴리고, 몸은 공 쪽으로 기울임(멀어지면 따라 기울고 돌아오면 받아냄)
-      ballX = ballOff(play.t); playLean = Math.max(-1, Math.min(1, ballX / 30)) * 0.18;
+    if (play.k === 'ball') { // 0.6초마다 공을 ±22 굴리고, 몽글이가 공을 따라 좌우로 깡총(공 쪽으로 기울임)
+      ballX = ballOff(play.t); PX = play.px + ballX * 0.9; playLean = -0.08 + Math.max(-1, Math.min(1, ballX / 22)) * 0.1;
       if (n1 !== n0) { bounce = n1 % 2 ? 0.12 : 0.2; if (n1 % 2 === 0) sfx('tap'); }
       if (Math.random() < dt * 1.5) parts.push({ k: 'heart', x: PX, y: PY - petH(), vx: 0, vy: -50, life: 1, max: 1, r: 6, col: '#ff8fb0' });
     } else if (play.k === 'tent') { playLean = Math.sin(play.t * 2.2) * 0.08; if (n1 !== n0 && n1 % 2) bounce = 0.12; } // 텐트 안에서 갸웃갸웃
@@ -303,8 +310,8 @@ function petMove(dt) { // 소품으로 놀러 가기(Neko Atsume식 '놓은 물�
     if (play.t > 6) { play = null; playLean = 0; ballX = 0; }
   }
 }
-function ballOff(t) { const n = Math.floor(t / 0.6), f = (t % 0.6) / 0.6, to = n % 2 ? -30 : 30, fr = n === 0 ? 0 : -to; return fr + (to - fr) * (1 - Math.pow(1 - f, 3)); }
-function drawToys() { for (const t of TOYS) if (SV.extra[t[0]]) { const pl = play && play.at && play.k === t[0] ? play.t : 0; A.toy(c, t[0], t[1] + (t[0] === 'ball' && pl ? ballX : 0), t[2], T, pl, t[0] === 'tent' ? 1.6 : 1); } }
+function ballOff(t) { const n = Math.floor(t / 0.6), f = (t % 0.6) / 0.6, to = n % 2 ? -22 : 22, fr = n === 0 ? 0 : -to; return fr + (to - fr) * (1 - Math.pow(1 - f, 3)); }
+function drawToys() { for (const t of TOYS) if (SV.extra[t[0]]) { const pl = play && play.at && play.k === t[0] ? play.t : 0; A.toy(c, t[0], t[1] + (t[0] === 'ball' && pl ? ballX : 0), t[2], T, pl, TOYS_S[t[0]]); } }
 function startPeek(k) { if (tab !== 'home') return; const p = SPOT[k] || [195, 300]; peek = { t: 0, x: p[0], y: p[1], fired: 0 }; }
 function peekStep(dt) { // 꾸미기에서 사면: 창이 0.35초에 내려가 바뀐 곳 반짝 + 몽글이 '우와!' → 다시 올라옴
   peekK = 0; if (!peek) return; if (!modal) { peek = null; return; } peek.t += dt; const t = peek.t, e = u => 1 - Math.pow(1 - u, 3);
@@ -515,17 +522,18 @@ function sHome() {
       c.strokeStyle = '#7cc37a'; c.beginPath(); c.arc(212, 590, 74, -Math.PI / 2, -Math.PI / 2 + TAU * pr); c.stroke();
       pill(146, 630, 132, 24, 'rgba(255,250,243,0.95)', '#a8d89a'); txt('싹트기까지 ' + left + '번', 212, 642.5, 13, '#3f7d3a', 'center');
     }
-    const asleep = sleeping(), joy = joyT > 0 && !fly && munch <= 0 && wakeT <= 0, inTent = play && play.at && play.k === 'tent';
+    const asleep = sleeping(), joy = joyT > 0 && !fly && munch <= 0 && wakeT <= 0, inTent = play && play.at && play.k === 'tent', onPouf = play && play.at && play.k === 'pouf';
     const mood = petT > 0 || back || munch > 0 || (play && play.at) ? 'happy' : (SV.full < 40 || SV.mood < 40) ? 'sad' : asleep ? 'sleep' : 'idle';
     const jy = stamp >= 0 && stamp < 1.6 ? -Math.abs(Math.sin(stamp * 7.8)) * 34 * (1 - stamp / 1.6) : moving ? -Math.abs(Math.sin(T * 10)) * 10 : 0; // 5/5 도장 콩콩 · 소품으로 깡총깡총
     const zq = zoneT > 0 ? zoneT / 0.5 : 0, wob = zoneK === 'head' ? Math.sin(zoneT * 34) * 0.09 * zq : 0, wig = zoneK === 'belly' ? Math.sin(zoneT * 46) * 5 * zq : 0;
     { const rx = 40 * ps / 1.6 * sx * (1 + jy / 120); c.fillStyle = 'rgba(80,50,30,0.25)'; c.beginPath(); c.ellipse(PX, PY + 2, Math.max(10, rx), Math.max(3, rx * 0.22), 0, 0, TAU); c.fill(); } // 서 있는 곳마다 접지 그림자(뛰면 작아짐)
     if (inTent) { c.save(); c.beginPath(); A.tentDoor(c, play.x, play.y, 1.6); c.clip(); } // 텐트 안: 문 구멍으로만 보임
-    c.save(); c.translate(PX + wig, PY + jy); c.rotate(lean + wob); c.transform(1, 0, -lean * 0.8, 1, 0, 0); c.scale(mk * sx, mk * sy); // 발밑 기준점에서 기울기(회전+위쪽 밀림: 둥근 몸도 기운 게 보이게)·눌림·늘어남
+    c.save(); c.translate(PX + wig, PY + jy); c.rotate(lean + wob); c.transform(1, 0, -lean * 0.8, 1, 0, 0); c.scale(mk * sx * (onPouf ? 1.06 : 1), mk * sy * (onPouf ? 0.86 + Math.sin(play.t * 3) * 0.02 : 1)); // 발밑 기준점에서 기울기(회전+위쪽 밀림: 둥근 몸도 기운 게 보이게)·눌림·늘어남
     const lk = lookT > 0 ? lookX : play ? Math.max(-1, Math.min(1, (play.x - PX) / 60)) : Math.sin(T * 0.5) * 0.6;
     mg(0, 0, ps, { mood, joy, blush: joy ? 0.6 + (cheekT > 0 ? 0.4 : 0) : cheekT > 0 ? 0.6 : 0, puff, mouthO: mo, tummy: bp, bag: back, look: lk, blink: !joy && !play && (T % 4) < 0.12 ? 1 : 0 });
     c.restore();
     if (inTent) { c.restore(); A.toy(c, 'tent', play.x, play.y, T, play.t, 1.6, 'front'); } // 몸 아래 절반은 텐트 앞 깔개 뒤로
+    if (onPouf) A.toy(c, 'pouf', play.x, play.y, T, play.t, 1.35, 'front'); // 구름 쿠션에 폭 파묻혀 앉음(쿠션 앞자락이 몸 아래를 가림)
     if (wakeT > 0) { const k = Math.min(1, (1.1 - wakeT) / 0.15); c.save(); c.translate(PX + 46, PY - ph - 14 - (1 - k) * 10); c.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); txt('!', 0, 0, 34, '#e0503f', 'center', 'Black Han Sans'); c.restore(); }
     if (fly) { // 밥 주기: 도토리가 단추에서 입으로 0.35초 포물선
       const q = Math.min(1, fly.t / 0.35), fx0 = 126, fy0 = 704, fx1 = PX, fy1 = mouthY();
@@ -545,7 +553,13 @@ function sHome() {
   }
   // 말풍선
   const s = stamp >= 0 ? '' : bubble.t > 0 ? bubble.s : back ? '다녀왔어요! 선물을 눌러요' : idleLine();
-  if (s) { const by = SV.walk && !back ? 466 : Math.min(466, PY - petH() - 66), w = Math.min(260, tw(s, 15) + 30), x = Math.max(16, Math.min(W - 16 - w, PX - 92 - w / 2)); c.save(); c.globalAlpha = bubble.t > 0 ? Math.min(1, bubble.t * 2) : 1; card(x, by, w, 44); c.beginPath(); c.moveTo(Math.min(x + w - 20, PX - 52), by + 42); c.lineTo(Math.min(x + w - 14, PX - 38), by + 62); c.lineTo(Math.min(x + w - 4, PX - 30), by + 42); c.fillStyle = '#fffaf3'; c.fill(); txt(s, x + w / 2, by + 23, 15, '#6a4a40', 'center'); c.restore(); }
+  if (s) { // 말풍선: 보통은 몽글이 왼쪽 위 · 텐트 놀이 땐 오른쪽(텐트 입구를 안 가리게) · PC 넓은 화면은 1.25배
+    const rt = !!(play && play.k === 'tent' && !SV.walk), big = wideRoom() ? 1.25 : 1, by = SV.walk && !back ? 466 : Math.min(466, PY - petH() - 66), w = Math.min(260, tw(s, 15) + 30);
+    const x = rt ? Math.max(16, Math.min(W - 16 - w, PX + 70)) : Math.max(16, Math.min(W - 16 - w, PX - 92 - w / 2)), ax = rt ? x : Math.min(x + w - 14, PX - 38);
+    c.save(); c.globalAlpha = bubble.t > 0 ? Math.min(1, bubble.t * 2) : 1; if (big !== 1) { c.translate(ax, by + 62); c.scale(big, big); c.translate(-ax, -(by + 62)); }
+    card(x, by, w, 44); c.beginPath();
+    if (rt) { c.moveTo(x + 30, by + 42); c.lineTo(x - 2, by + 60); c.lineTo(x + 14, by + 36); } else { c.moveTo(Math.min(x + w - 20, PX - 52), by + 42); c.lineTo(ax, by + 62); c.lineTo(Math.min(x + w - 4, PX - 30), by + 42); }
+    c.fillStyle = '#fffaf3'; c.fill(); txt(s, x + w / 2, by + 23, 15, '#6a4a40', 'center'); c.restore(); }
   hud();
   // 오늘의 돌보기
   const cr = care(), n = ['pat', 'feed', 'walk', 'cook', 'deco'].filter(k => cr[k]).length;
@@ -815,7 +829,7 @@ function drawParts(dt, parts) {
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i]; if (p.wait > 0) { p.wait -= dt; continue; } p.life -= dt; if (p.life <= 0) { parts.splice(i, 1); continue; }
     const a = Math.min(1, p.life / p.max * 1.5);
-    if (p.k === 'ring') { const r = (1 - p.life / p.max) * 60; c.strokeStyle = A.rgba(p.col, a * 0.8); c.lineWidth = 3; c.beginPath(); c.arc(p.x, p.y, r, 0, TAU); c.stroke(); continue; }
+    if (p.k === 'ring') { const r = (1 - p.life / p.max) * 60; c.strokeStyle = A.rgba(p.col, a * 0.8); c.lineWidth = 3; c.beginPath(); if (p.flat) c.ellipse(p.x, p.y, 30 + r * 1.2, 8 + r * 0.3, 0, 0, TAU); else c.arc(p.x, p.y, r, 0, TAU); c.stroke(); continue; }
     p.x += p.vx * dt; p.y += p.vy * dt; if (p.k === 'spark' || p.k === 'crumb' || p.k === 'conf' || p.k === 'leafp') p.vy += (p.k === 'leafp' ? 110 : 200) * dt; if (p.k === 'heart') p.vy += 40 * dt; if (p.k === 'conf') { p.vx *= 0.98; p.vy = Math.min(p.vy, 140); }
     c.save(); c.globalAlpha = a;
     if (p.k === 'txt') { c.font = '16px Jua, sans-serif'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText(p.s, p.x, p.y); c.fillStyle = p.col; c.fillText(p.s, p.x, p.y); }

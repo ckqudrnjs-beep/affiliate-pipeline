@@ -152,8 +152,12 @@
     c.stroke();
     if (opt.tummy > 0) { // 다 먹고 배 두드리기: 두 손이 배를 통통
       for (const sx of [-1, 1]) { const ty = -9 * S - opt.tummy * 5 * S;
-        c.save(); c.translate(sx * 21 * S, ty); c.rotate(sx * -0.7); const pg = c.createLinearGradient(0, -6 * S, 0, 6 * S); pg.addColorStop(0, P.mid); pg.addColorStop(1, P.lo);
-        c.fillStyle = pg; c.strokeStyle = P.line; c.lineWidth = 2 * s; c.beginPath(); c.ellipse(0, 0, 7 * S, 5 * S, 0, 0, TAU); c.fill(); c.stroke(); c.restore(); }
+        // 속이 찬 손(테두리 고리 대신 그림자·윗면 빛·손끝 선) — 배와 같은 색이라 테두리만 있으면 고리처럼 보였음
+        c.save(); c.translate(sx * 20 * S, ty); c.rotate(sx * -0.55); const pg = c.createLinearGradient(0, -6 * S, 0, 6 * S); pg.addColorStop(0, P.hi); pg.addColorStop(0.45, P.mid); pg.addColorStop(1, P.lo);
+        c.shadowColor = 'rgba(60,40,30,0.28)'; c.shadowBlur = 4 * S; c.shadowOffsetY = 2 * S; c.fillStyle = pg; c.beginPath(); c.ellipse(0, 0, 8 * S, 6 * S, 0, 0, TAU); c.fill(); c.shadowColor = 'transparent';
+        c.strokeStyle = P.line; c.lineWidth = 2 * s; c.lineCap = 'round'; c.beginPath(); c.ellipse(0, 0, 8 * S, 6 * S, 0, Math.PI * 0.9, Math.PI * 2.1); c.stroke();
+        c.lineWidth = 1.4 * s; c.beginPath(); c.moveTo(-sx * 2 * S, 2 * S); c.lineTo(-sx * 2 * S, 5 * S); c.moveTo(sx * 2 * S, 2.5 * S); c.lineTo(sx * 2 * S, 5.5 * S); c.stroke(); c.restore();
+        if (opt.tummy > 0.85) { c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 1.6 * s; c.beginPath(); c.moveTo(sx * 31 * S, ty - 4 * S); c.lineTo(sx * 36 * S, ty - 7 * S); c.moveTo(sx * 31 * S, ty + 1 * S); c.lineTo(sx * 37 * S, ty + 1 * S); c.stroke(); } }
     }
     if (st === 3) adultMark(c, S, opt.branch, t, Wd, H);
     // 꾸미기
@@ -549,6 +553,13 @@
   A.tentDoor = function (c, x, y, s) { c.moveTo(x - 25 * s, y); c.quadraticCurveTo(x, y - 96 * s, x + 25 * s, y); c.closePath(); };
   A.toy = function (c, k, x, y, t, pl, s, part) {
     s = s || 1; c.save(); c.translate(x, y); c.scale(s, s);
+    if (part === 'front' && k === 'pouf') { // 구름 쿠션 앞자락: 위에 앉은 몽글이의 엉덩이를 폭 감쌈(쿠션이 몸 앞에 보이게)
+      const g = c.createLinearGradient(0, -26, 0, 0); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d9ccf5');
+      c.fillStyle = g; c.beginPath(); c.ellipse(0, -10, 42, 11, 0, 0, TAU); c.moveTo(-18, -14); c.ellipse(-24, -14, 15, 9, 0, 0, TAU); c.moveTo(38, -14); c.ellipse(24, -14, 15, 9, 0, 0, TAU); c.fill();
+      c.strokeStyle = '#a996d8'; c.lineWidth = 2; c.beginPath(); c.ellipse(0, -10, 42, 11, 0, 0.1, Math.PI - 0.1); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.85)'; c.beginPath(); c.ellipse(-20, -19, 8, 2.6, -0.15, 0, TAU); c.ellipse(20, -19, 7, 2.4, 0.15, 0, TAU); c.fill();
+      c.restore(); return;
+    }
     if (part === 'front') { // 텐트 앞 깔개: 안에 들어간 몽글이의 아래 절반을 가림
       const g = c.createLinearGradient(0, -24, 0, 2); g.addColorStop(0, '#ffe7c2'); g.addColorStop(1, '#e6b98a');
       c.beginPath(); c.moveTo(-31, 2); c.quadraticCurveTo(-30, -22, -16, -24); c.quadraticCurveTo(0, -18, 16, -24); c.quadraticCurveTo(30, -22, 31, 2); c.closePath();
