@@ -158,7 +158,9 @@ function css() {
     + '.dg-pn h3{font-family:' + FONT_K + ';font-weight:400;font-size:22px;color:#ffd23f;margin:2px 0 10px;text-shadow:0 0 12px #ffd23f}.dg-pn .sc{font-family:' + FONT_N + ';font-size:22px;color:#22d3ee;margin:6px 0;text-shadow:0 0 10px #22d3ee}.dg-pn .nb{display:inline-block;font-family:' + FONT_N + ';font-size:13px;color:#1a0f00;background:#ffd23f;border-radius:6px;padding:4px 7px;margin:2px 0 4px;box-shadow:0 0 14px #ffd23f}.dg-pn p{margin:6px 0;font-size:14px;color:#cfc8ff;line-height:1.5}.dg-pn .cs{color:#ff9a9a;font-weight:700}'
     + '.dg-pn .st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.dg-pn .st span{background:#ffffff0f;border-radius:10px;padding:7px 4px;font-size:13px;color:#a99fd6}.dg-pn .st b{display:block;font-family:' + FONT_N + ';font-size:15px;color:#fff;margin-top:4px}'
     + '.dg-pn button{display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:12px;border:0;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.dg-pn .p1{background:#ffd23f;color:#1a0f00;box-shadow:0 4px 0 #b8860b}.dg-pn .p2{background:#ff3d9a;color:#fff}.dg-pn .p3{background:#ffffff1a;color:#fff}'
-    + '.dg-pn .k{display:none}@media (pointer:fine){.dg-pn .k{display:inline;color:#7d74b0;font-size:13px;margin-left:4px}}';
+    + '@media (max-width:600px){.dg-pn{padding-top:clamp(12px,calc(100vh - 552px),72px);padding-top:clamp(12px,calc(100dvh - 552px),72px)}}' /* 휴대폰: 결과창을 위쪽 알림(HUD 자리) 높이만큼 내림 → 제목·NEW BEST 안 가림 */
+    + '@media (max-width:600px) and (max-height:620px){.dg-pn{padding-top:clamp(12px,calc(100vh - 500px),72px);padding-top:clamp(12px,calc(100dvh - 500px),72px)}.dg-pn button{padding:8px;margin-top:6px}.dg-pn .st{margin:6px 0}.dg-pn h3{margin-bottom:6px}}'
+    + '.dg-pn.lk button{pointer-events:none}.dg-pn .k{display:none}@media (pointer:fine){.dg-pn .k{display:inline;color:#7d74b0;font-size:13px;margin-left:4px}}';
   document.head.appendChild(st);
 }
 function mkDom() {
@@ -303,7 +305,7 @@ function input() {
     if (ov.hidden) return; const k = e.key;
     if (/^Arrow|^[adAD ]$/.test(k)) e.preventDefault();
     if (G && G.mode === 'dying') { if (!e.repeat) skipDeath(); return; }
-    if (G && G.mode === 'over' && (k === 'Enter' || k === ' ')) { const b = panel.querySelector('[data-k=r]'); if (b) b.click(); return; }
+    if (G && G.mode === 'over' && (k === 'Enter' || k === ' ')) { if (e.repeat || overLock()) return; const b = panel.querySelector('[data-k=r]'); if (b) b.click(); return; }
     if (k === 'Escape' || k === 'p' || k === 'P') { if (G && G.mode === 'play') pause(!paused); return; }
     if (paused && G && G.mode === 'play') { pause(false); return; }
     if (G && G.mode === 'ready' && /^(Arrow(Left|Right)|[adAD ])$/.test(k)) { audioInit(); begin(); }
@@ -382,7 +384,7 @@ function swX(dir, i) { return dir > 0 ? 20 + i * 44 : FW - 20 - i * 44; }
 // 그림 전용 해시(만든 순서 번호 기준): 모양·크기 ±10%·꼬리 길이 ±20%. 판 난수(G.R·Rs·Rb)는 쓰지 않고, 위치·충돌 크기는 그대로.
 let NID = 0;
 function VH(i) { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
-function mkRock(x, r, v, src) { const id = NID++, wl = src === 'wall'; return { x, y: -20 - r, r, v, rot: VH(id + 31) * 6.28, vr: (VH(id + 67) - .5) * (src === 'giant' ? 1 : 3), k: (VH(id) * 6) | 0, vs: wl ? .88 + VH(id + 7919) * .24 : .9 + VH(id + 7919) * .2, tl: .8 + VH(id + 104729) * .4, src,
+function mkRock(x, r, v, src) { const id = NID++, wl = src === 'wall'; return { x, y: -20 - r, r, v, rot: VH(id + 31) * 6.28, vr: (VH(id + 67) - .5) * (src === 'giant' ? 1 : 3), k: (VH(id) * 6) | 0, vs: 1 + VH(id + 7919) * .12, /* 그림은 충돌 원보다 작게 그리지 않는다(1.0~1.12) */ tl: .8 + VH(id + 104729) * .4, src,
   hu: (VH(id + 15485863) * 3) | 0, ta: (VH(id + 2971) - .5) * .1396 /* 꼬리 기울기 ±4도 */, dy: wl ? (VH(id + 39916801) - .5) * 12 : 0 /* 벽 그림 y ±6(충돌은 r.y 그대로) */ }; }
 function update(dt) {
   G.t += dt; VT += dt; const sp = speed(), R = G.R, ox = G.px;
@@ -463,6 +465,7 @@ function explode() {
   for (let k = 0; k < 3; k++) G.rings.push({ x: G.px, y: G.py, t: -k * .07, col: k === 1 ? '#ffffff' : k ? C.pk : sc[1], boom: 1 + k * .25 });
   const h = G.hit; if (h) { const rc = RKS[RK].ember.concat(['#3a1a10', '#7a2e14']); for (let i = 0; i < 12; i++) { const a = Math.random() * 6.28, v = 110 + Math.random() * 230; G.fx.push({ x: h.x + Math.cos(a) * h.r * .5, y: h.y + Math.sin(a) * h.r * .5, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 80, t: 0, life: .7 + Math.random() * .4, col: rc[i % rc.length], s: Math.max(3, h.r * .45) * (.6 + Math.random() * .6), g: 600, rot: Math.random() * 6.28, vr: (Math.random() - .5) * 16, sh: 2 }); } G.rocks = G.rocks.filter(r => r !== h); }
 }
+let OVT = 0; const overLock = () => performance.now() - OVT < 500;
 function finish() {
   G.mode = 'over'; window.__toastHold = false; const s = Math.floor(G.score), mm = Math.floor(G.t / 60), ss = Math.floor(G.t % 60);
   const nb = s > G.best; G.result = { score: s, time: G.t, stars: G.stars, near: G.nearPts };
@@ -475,8 +478,8 @@ function finish() {
     + (cause ? '<p class="cs">💥 ' + cause + '</p>' : '')
     + '<p>오늘 내 최고 ' + G.best.toLocaleString() + '점</p>'
     + '<button type="button" class="p1" data-k="r">▶ 다시 도전<span class="k">Enter</span></button><button type="button" class="p2" data-k="s">결과 공유</button><button type="button" class="p3" data-k="shop">🛍️ 이 게임 상점 (캐릭터·별똥별)</button><button type="button" class="p3" data-k="x">나가기</button></div>';
-  panel.hidden = false;
-  panel.onclick = e => { const k = e.target.closest('button') && e.target.closest('button').dataset.k; if (k === 'r') { panel.hidden = true; audioInit(); applySkin(); newGame(); last = performance.now(); } else if (k === 's') opts.share(s, G.result); else if (k === 'shop') close('shop'); else if (k === 'x') close(); };
+  panel.hidden = false; OVT = performance.now(); panel.classList.add('lk'); setTimeout(() => panel.classList.remove('lk'), 500);
+  panel.onclick = e => { if (overLock()) return; /* 결과창이 뜬 뒤 0.5초는 누름 무시(건너뛰기 연타가 버튼에 맞지 않게) */ const k = e.target.closest('button') && e.target.closest('button').dataset.k; if (k === 'r') { panel.hidden = true; audioInit(); applySkin(); newGame(); last = performance.now(); } else if (k === 's') opts.share(s, G.result); else if (k === 'shop') close('shop'); else if (k === 'x') close(); };
 }
 // 멈춤: 손으로 멈추는 건 한 판에 1번(다른 게임과 같은 규칙). 자동 멈춤은 횟수에 안 셈. 다시 시작은 3초 카운트다운, 멈춘 동안 화면 가림.
 function pause(p, auto) {
