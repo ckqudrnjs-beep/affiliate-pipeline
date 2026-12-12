@@ -271,6 +271,12 @@ function drawOut() {
 let BGN = null, OUT = null, NBT = -9, NBK = 0, OTT = -9, OBN = 0, WVT = 0, FC = 0, FLT = -9, BLK = 1, FTL = {}; // 바깥 캐시 2장과 갱신 시각 · WVT: 강박 원형 파동 남은 시간 · FC/FLT: 번쩍임 간격 시계
 let SKY = [], PLN = [], NEB = [], HZ = null, DUST = [], FAR = [], FID = 0, VT = 0, BT = 0, BS = 0, BN = 0, BPH = 0, RVG = null; const BTL = .18, DEAD0 = 1.5; // BS: 강박(4박마다) 남은 시간 · DEAD0: 죽음→결과창 느린 화면 길이
 // 넓은 번쩍임(박자 빛·별 먹기·아슬아슬·Lv·구간 테두리)은 0.33초 안에 겹치면 뒤의 것을 생략 → 초당 3번을 넘지 않는다(죽음 번쩍임만 예외)
+let EGC = null;
+function edgeGrad(c, W, H, d) {
+  const key = c + W + 'x' + H; if (EGC && EGC.key === key) return EGC.g;
+  const n = parseInt(c.slice(1), 16), rgb = `${n >> 16 & 255},${n >> 8 & 255},${n & 255}`, mk = (x0, y0, x1, y1) => { const g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, `rgba(${rgb},.42)`); g.addColorStop(.35, `rgba(${rgb},.16)`); g.addColorStop(1, `rgba(${rgb},0)`); return g; };
+  EGC = { key, g: [mk(0, 0, 0, d), mk(0, H, 0, H - d), mk(0, 0, d, 0), mk(W, 0, W - d, 0)] }; return EGC.g;
+}
 function flashOK() { if (FC - FLT < .34) return false; FLT = FC; return true; }
 function beat() { BT = BTL; BLK = flashOK() ? 1 : 0; if (BN++ % 4 === 0) { BS = .2; if (BLK) WVT = .4; } } // VT: 그림 시계(프레임 dt 누적, tick 에서도 흐름) · BT: 박자 맥동 남은 시간
 // 먼 운석(장식, 충돌 없음): 그림 전용 해시(FID)로 위치·크기·속도. 판 난수(G.R·Rs·Rb)와 무관
@@ -334,7 +340,7 @@ function newGame() {
   G = {
     mode: 'ready', t: 0, px: FW / 2, py: FH - 48, vx: 0, tilt: 0, drag: null, pid: null, R: opts.rng(), rocks: [], bon: [], fx: [], texts: [], rings: [],
     score: 0, stars: 0, near: 0, nearPts: 0, combo: 0, lastNear: -9, spawn: 1.2, bspawn: 3, lv: 1, pauseLeft: 1, cnt: 0, autoP: false, shake: 0, flash: 0, dead: 0, stop: 0, best, debug: DEBUG, scroll: 0,
-    wv: 0, wt: '', bag: [], ev: [], warn: [], banner: null, tint: '', tintA: 0, edge: 0, lvP: 0,
+    wv: 0, wt: '', bag: [], ev: [], warn: [], banner: null, tint: '', tintA: 0, edge: 0, outT: 0, lvP: 0,
   };
   window.__toastHold = false; // 시작 화면: 사이트 알림 바로 띄움
 }
@@ -365,7 +371,7 @@ function startWave(w, t0) {
   else if (wt === 'sweep') for (let a = t0 + 2.2; a < end - 1; a += 3.8 - hard * .6) { const dir = R() < .5 ? 1 : -1, hole = 1 + ((R() * 4) | 0), hc = swX(dir, hole + .5); G.ev.push({ at: a, k: 'sweep', dir, hole }); G.warn.push({ k: 'sweep', dir, hole, from: a - .85, to: passT(a + 1.02, 11, .85), no: [[hc - 63, hc + 63], dir > 0 ? [swX(dir, 6) + 22 - 30, FW + 40] : [-40, swX(dir, 6) - 22 + 30]] }); }
 }
 function fireEv(e, sp) {
-  if (e.k === 'banner') { G.wt = e.wt; G.wv = e.w; G.banner = { s: WV[e.wt].n, t: 0 }; G.tint = WV[e.wt].col; G.edge = flashOK() ? .2 : 0; sfx('lvl'); return; }
+  if (e.k === 'banner') { G.wt = e.wt; G.wv = e.w; G.banner = { s: WV[e.wt].n, t: 0 }; G.tint = WV[e.wt].col; G.edge = flashOK() ? .2 : 0; G.outT = .6; sfx('lvl'); return; }
   if (e.k === 'wall') { for (let xx = 14; xx <= FW - 14; xx += 28) if (Math.abs(xx - e.gx) > e.gh) G.rocks.push(mkRock(xx, 13, sp * .9, 'wall')); }
   else if (e.k === 'giant') G.rocks.push(mkRock(e.gx, e.gr, sp * .85, 'giant'));
   else if (e.k === 'sweep') for (let i = 0; i < 7; i++) { if (i === e.hole || i === e.hole + 1) continue; G.ev.push({ at: G.t + i * .17, k: 'sw1', x: swX(e.dir, i) }); }
@@ -432,7 +438,7 @@ function stepFx(dt) {
   for (const t of G.texts) t.t += dt; G.texts = G.texts.filter(t => t.t < (t.ui ? 1.6 : .8));
   for (const r of G.rings) r.t += dt; G.rings = G.rings.filter(r => r.t < .5);
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt / .35); if (G.flash > 0) G.flash = Math.max(0, G.flash - dt * 5.8);
-  if (G.edge > 0) G.edge = Math.max(0, G.edge - dt); if (G.boom > 0) G.boom = Math.max(0, G.boom - dt); if (G.redV > 0) G.redV = Math.max(0, G.redV - dt); if (G.lvP > 0) G.lvP = Math.max(0, G.lvP - dt);
+  if (G.edge > 0) G.edge = Math.max(0, G.edge - dt); if (G.outT > 0) G.outT = Math.max(0, G.outT - dt); if (G.boom > 0) G.boom = Math.max(0, G.boom - dt); if (G.redV > 0) G.redV = Math.max(0, G.redV - dt); if (G.lvP > 0) G.lvP = Math.max(0, G.lvP - dt);
   if (G.banner) { G.banner.t += dt; if (G.banner.t > 1.8) G.banner = null; }
   G.tintA = Math.min(1, G.tintA + dt);
 }
@@ -441,7 +447,7 @@ function stepFx(dt) {
 // 0.3~0.8초 사이에 누른 것은 기억했다가 0.8초에 결과창으로 넘긴다
 function skipDeath() { if (!G || G.mode !== 'dying' || G.dieT < .3) return; if (G.dieT >= .8 && G.stop <= 0) G.dead = 0; else G.skipQ = 1; }
 function die(r) {
-  G.mode = 'dying'; G.stop = .12; G.dead = DEAD0; G.dieT = 0; G.skipQ = 0; FLT = FC; /* 0.8초 뒤엔 누르면 결과창 바로 */ G.hit = r; G.flash = .7; sfx('hit'); G.texts = []; G.warn = []; G.banner = null; /* 글자·경고는 죽는 순간 비움 */
+  G.mode = 'dying'; G.stop = .12; G.dead = DEAD0; G.dieT = 0; G.skipQ = 0; FLT = FC; /* 0.8초 뒤엔 누르면 결과창 바로 */ G.hit = r; G.flash = .5; sfx('hit'); G.texts = []; G.warn = []; G.banner = null; /* 글자·경고는 죽는 순간 비움 */
   window.__toastHold = false;
 }
 // 배 색(꾸미기별) 파편 색
@@ -547,7 +553,7 @@ function drawWarn() {
   // 초록 괄호: 배 높이에서 안전한 칸 양쪽 끝을 세로로 표시
   const brk = (x0, x1) => { x.strokeStyle = C.gr; x.lineWidth = 3 * S; x.shadowColor = C.gr; x.shadowBlur = 8 * S; x.beginPath(); for (const [xx, d] of [[x0, 1], [x1, -1]]) { x.moveTo(WX(xx + d * 8), WY(G.py - 30)); x.lineTo(WX(xx), WY(G.py - 30)); x.lineTo(WX(xx), ry + rh); x.lineTo(WX(xx + d * 8), ry + rh); } x.stroke(); x.shadowBlur = 0; };
   const col = (x0, x1, c) => { const g = x.createLinearGradient(0, top, 0, top + H); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(WX(x0), top, (x1 - x0) * S, H); };
-  const label = (s, xx, c, yy = LY) => { if (G.banner) return; /* 안내 글자는 구간 큰 글자가 끝난 뒤 */ x.globalAlpha = .9; x.fillStyle = c; x.font = `${20 * S}px ${FONT_K}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 4 * S; x.strokeStyle = '#12052a'; x.strokeText(s, WX(xx), yy); x.fillText(s, WX(xx), yy); x.globalAlpha = 1; };
+  const label = (s, xx, c, yy = LY) => { if (G.banner && G.banner.t < 1.3) return; /* 안내 글자는 구간 큰 글자가 사라진 뒤 */ LBL.push({ s, xx, c, yy }); }; LBL.length = 0;
   for (const w of G.warn) {
     if (G.t < w.from) continue; const fadeG = clamp((w.to - .1 - G.t) / .3, 0, 1); const bl = .7 + .3 * Math.sin(T * 18);
     if (w.k === 'giant') {
@@ -565,11 +571,20 @@ function drawWarn() {
       const c0 = Math.min(swX(w.dir, 0), last) - 11, c1 = Math.max(swX(w.dir, 0), last) + 11;
       x.globalAlpha = bl; band(c0, Math.max(c0, hl), C.rd); band(Math.min(c1, hr), c1, C.rd); x.globalAlpha = 1;
       band(hl, hr, 'rgba(61,220,132,.8)'); band(sl, sr, 'rgba(61,220,132,.8)'); brk(hl, hr); brk(sl, sr);
-      const a = clamp((G.t - w.from) / .85, 0, 1); x.globalAlpha = G.banner ? 0 : .85; x.fillStyle = WV.sweep.col; x.font = `${22 * S}px ${FONT_K}`; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const a = clamp((G.t - w.from) / .85, 0, 1); x.globalAlpha = G.banner && G.banner.t < 1.3 ? 0 : .85; x.fillStyle = WV.sweep.col; x.font = `${22 * S}px ${FONT_K}`; x.textAlign = 'center'; x.textBaseline = 'middle';
       for (let i = 0; i < 4; i++) { const xx = w.dir > 0 ? 50 + i * 80 * a : FW - 50 - i * 80 * a; x.fillText(w.dir > 0 ? '▶' : '◀', WX(xx), LY); } x.globalAlpha = 1;
       label(w.dir > 0 ? '휩쓸기 ▶ 초록 칸으로' : '◀ 휩쓸기 · 초록 칸으로', FW / 2, C.gr, LY + 30 * S);
     }
   }
+}
+// 패턴 안내 글자: 운석보다 위에, 어두운 판을 깔아 항상 읽히게(살 길 안내)
+const LBL = [];
+function drawLabels() {
+  if (!LBL.length) return; const S = lay.S, pd = 6 * S; x.font = `${20 * S}px ${FONT_K}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round';
+  for (const l of LBL) { const tw = x.measureText(l.s).width, bw = tw + pd * 2, bh = 20 * S + pd * 2, cx = clamp(WX(l.xx), lay.ox + bw / 2 + 4 * S, lay.ox + FW * S - bw / 2 - 4 * S);
+    x.globalAlpha = 1; x.fillStyle = 'rgba(10,4,24,.55)'; rrect(cx - bw / 2, l.yy - bh / 2, bw, bh, 6 * S); x.fill();
+    x.lineWidth = 4 * S; x.strokeStyle = '#12052a'; x.strokeText(l.s, cx, l.yy); x.fillStyle = l.c; x.fillText(l.s, cx, l.yy); }
+  LBL.length = 0;
 }
 function drawStars() {
   const S = lay.S;
@@ -688,6 +703,8 @@ function draw(dt) {
     { const th = VT * .698, ex = Math.cos(th) * r * 1.9, ey = Math.sin(th) * p.ry, cs = Math.cos(p.tl), sn = Math.sin(p.tl), mx = ex * cs - ey * sn, my = ex * sn + ey * cs; if (!(ey < 0 && mx * mx + my * my < r * r)) { x.globalAlpha = ey < 0 ? .55 : .95; x.fillStyle = '#fff3c4'; x.beginPath(); x.arc(p.cx + mx, p.cy + my, r * (ey < 0 ? .05 : .065), 0, 7); x.fill(); } }
     if (WVT > 0) { const q = 1 - WVT / .4, W = cv.width; x.save(); x.beginPath(); x.rect(0, 0, lay.ox, cv.height); x.rect(lay.ox + FW * S, 0, W, cv.height); x.clip(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = (G && G.tint) || '#b9a4ff'; x.globalAlpha = .06; x.lineWidth = 110 * S; x.beginPath(); x.arc(W / 2, cv.height / 2, q * W, 0, 7); x.stroke(); x.globalAlpha = .1 * (1 - q); x.lineWidth = 5 * S; x.beginPath(); x.arc(W / 2, cv.height / 2, q * W + 55 * S, 0, 7); x.stroke(); x.restore(); }
     x.globalAlpha = 1; }
+  // 구간이 바뀌면 바깥을 그 구간 색으로 0.6초 물들인다(알파 .10 → 0, 단색 사각형 2개뿐이라 캐시를 건드리지 않음)
+  if (G.outT > 0 && lay.ox > 4 && G.tint) { const q = G.outT / .6; x.globalCompositeOperation = 'lighter'; x.globalAlpha = .1 * q * (2 - q); x.fillStyle = G.tint; x.fillRect(0, 0, lay.ox, cv.height); x.fillRect(lay.ox + FW * S, 0, cv.width - lay.ox - FW * S, cv.height); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
   if (G.lvP > 0) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = .2 * G.lvP / .4; x.fillStyle = '#8f7bff'; x.fillRect(0, 0, cv.width, cv.height); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
   drawSky(dt);
   // 테두리 가까운 운석 빛이 경기장 바깥까지 번진다(가로 화면)
@@ -705,10 +722,10 @@ function draw(dt) {
     if (bs > 0) { x.globalAlpha = .5 * bs; x.lineWidth = 14 * S; x.beginPath(); x.arc(HZ.cx, HZ.cy, HZ.R + 4 * S, 3.4, 6.0); x.stroke(); }
     x.globalAlpha = Math.min(1, .7 * bp + bs); x.lineWidth = 2.5 * S * (1 + .6 * bs); x.beginPath(); x.arc(HZ.cx, HZ.cy, HZ.R, 3.4, 6.0); x.stroke(); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; }
   if (lay.ox > 4) { x.globalAlpha = .35 + .55 * bp; x.strokeStyle = G.tint || C.cy; x.lineWidth = (1 + 1.5 * bp) * S; x.beginPath(); x.moveTo(lay.ox, 0); x.lineTo(lay.ox, cv.height); x.moveTo(lay.ox + FW * S, 0); x.lineTo(lay.ox + FW * S, cv.height); x.stroke(); x.globalAlpha = 1; }
-  // 구간 큰 글자: 운석보다 먼저(뒤에) 알파 .55
-  if (G.banner) { const b = G.banner, a = Math.min(1, b.t * 5, (1.8 - b.t) * 3), z = Math.max(1, lay.s * .8) * lay.dpr, sc = 1 + Math.max(0, .25 - b.t) * 1.2; x.save(); x.globalAlpha = Math.max(0, a) * .55; x.translate(cv.width / 2, cv.height * .4); x.scale(sc, sc); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${46 * z}px ${FONT_K}`; x.lineWidth = 8 * z; x.strokeStyle = '#12052a'; x.strokeText(b.s, 0, 0); x.fillStyle = G.tint || '#fff'; x.shadowColor = G.tint; x.shadowBlur = 24 * z; x.fillText(b.s, 0, 0); x.shadowBlur = 0; x.font = `${13 * z}px ${FONT_N}`; x.fillStyle = '#fff'; x.fillText('WAVE ' + G.wv, 0, -40 * z); x.restore(); }
+  // 구간 큰 글자: 운석보다 먼저(뒤에). 첫 순간 알파 .6 → 0.5초부터 0.8초에 걸쳐 사라짐
+  if (G.banner) { const b = G.banner, a = Math.min(1, b.t * 6, (1.3 - b.t) / .8), z = Math.max(1, lay.s * .8) * lay.dpr, sc = 1 + Math.max(0, .25 - b.t) * 1.2; x.save(); x.globalAlpha = Math.max(0, a) * .6; x.translate(cv.width / 2, cv.height * .4); x.scale(sc, sc); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${46 * z}px ${FONT_K}`; x.lineWidth = 8 * z; x.strokeStyle = '#12052a'; x.strokeText(b.s, 0, 0); x.fillStyle = G.tint || '#fff'; x.shadowColor = G.tint; x.shadowBlur = 24 * z; x.fillText(b.s, 0, 0); x.shadowBlur = 0; x.font = `${13 * z}px ${FONT_N}`; x.fillStyle = '#fff'; x.fillText('WAVE ' + G.wv, 0, -40 * z); x.restore(); }
   x.save(); x.beginPath(); x.rect(lay.ox, 0, FW * S, cv.height); x.clip();
-  drawFar(dt); drawWarn(); drawRail(); drawStars(); drawRocks();
+  drawFar(dt); drawWarn(); drawRail(); drawStars(); drawRocks(); drawLabels();
   for (const f of G.fx) if (f.sm && f.t >= 0) { const p = f.t / f.life; x.globalAlpha = .35 * Math.sqrt(1 - p); x.fillStyle = f.col; x.beginPath(); x.arc(WX(f.x), WY(f.y), (10 + 50 * (1 - (1 - p) * (1 - p))) * S, 0, 7); x.fill(); }
   for (const f of G.fx) if (!f.add && !f.sm) { const a = f.sh ? Math.min(1, (f.life - f.t) / .3) : 1 - f.t / f.life; x.globalAlpha = a; x.fillStyle = f.col; const z = f.s * S;
     if (f.sh) { x.save(); x.translate(WX(f.x), WY(f.y)); x.rotate(f.rot); x.beginPath(); if (f.sh === 1) { x.moveTo(-z * .7, -z * .35); x.lineTo(z * .8, -z * .1); x.lineTo(-z * .2, z * .55); } else { x.moveTo(-z * .5, -z * .45); x.lineTo(z * .45, -z * .5); x.lineTo(z * .55, z * .3); x.lineTo(-z * .35, z * .5); } x.closePath(); x.fill(); x.restore(); }
@@ -732,7 +749,8 @@ function draw(dt) {
   x.globalAlpha = 1;
   x.restore(); x.restore();
   if (G.redV > 0 && RVG) { x.globalAlpha = .4 * (1 - (1 - G.redV) * (1 - G.redV)); x.fillStyle = RVG; x.fillRect(0, 0, cv.width, cv.height); x.globalAlpha = 1; } // 죽음: 가장자리 붉은 그라데이션 .4→0(1초, 캐시)
-  if (G.edge > 0) { const a = G.edge / .2, c = G.tint || '#fff', W = cv.width, H = cv.height, lw = 16 * lay.dpr; x.globalAlpha = .9 * a; x.strokeStyle = c; x.lineWidth = lw; x.strokeRect(lw / 2, lw / 2, W - lw, H - lw); x.globalAlpha = .35 * a; x.lineWidth = lw * 2.4; x.strokeRect(lw * 1.2, lw * 1.2, W - lw * 2.4, H - lw * 2.4); if (lay.ox > 4) { x.globalAlpha = a; x.lineWidth = 4 * lay.dpr; x.strokeRect(lay.ox, -20, FW * S, H + 40); } x.globalAlpha = 1; }
+  if (G.edge > 0) { const a = G.edge / .2, c = G.tint || '#ffffff', W = cv.width, H = cv.height, d = 40 * lay.dpr, eg = edgeGrad(c, W, H, d); // 구간 시작: 네 변에서 안쪽 40px 로 사라지는 빛(그라데이션은 색·크기마다 한 번만 만듦)
+    x.globalAlpha = a; x.fillStyle = eg[0]; x.fillRect(0, 0, W, d); x.fillStyle = eg[1]; x.fillRect(0, H - d, W, d); x.fillStyle = eg[2]; x.fillRect(0, 0, d, H); x.fillStyle = eg[3]; x.fillRect(W - d, 0, d, H); x.strokeStyle = c; if (lay.ox > 4) { x.globalAlpha = a; x.lineWidth = 4 * lay.dpr; x.strokeRect(lay.ox, -20, FW * S, H + 40); } x.globalAlpha = 1; }
   if (lay.ox <= 4 && G.mode === 'play' && BT > 0) { const bq = BT / BTL, eh = 6 * lay.dpr * (1 + .6 * BS / .2); x.globalAlpha = .5 * bq; x.fillStyle = G.tint || '#b9a4ff'; x.fillRect(0, 0, cv.width, eh); x.fillRect(0, cv.height - eh, cv.width, eh); x.globalAlpha = 1; } // 휴대폰: 위아래 가장자리 박자 띠
   if (G.flash > 0) { x.fillStyle = `rgba(255,255,255,${G.flash})`; x.fillRect(0, 0, cv.width, cv.height); }
   for (const t of G.texts) if (t.ui && t.t >= 0) { const z = lay.dpr * Math.max(1, Math.min(1.4, lay.s * .7)), pop = t.t < .12 ? 1.3 - 2.5 * t.t : 1; x.save(); x.globalAlpha = Math.max(0, Math.min(1, (1.6 - t.t) * 2)); x.translate(cv.width / 2, cv.height * .55 - t.t * 12 * lay.dpr); x.scale(pop, pop); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${20 * z}px ${FONT_K}`; x.lineJoin = 'round'; x.lineWidth = 6 * z; x.strokeStyle = '#12052a'; x.strokeText(t.s, 0, 0); x.fillStyle = t.col; x.shadowColor = t.col; x.shadowBlur = 14 * lay.dpr; x.fillText(t.s, 0, 0); x.restore(); } // Lv 글자: 화면 .55 자리, 20px 이상
