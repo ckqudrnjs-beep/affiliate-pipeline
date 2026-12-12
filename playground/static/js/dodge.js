@@ -153,7 +153,7 @@ function css() {
     + '.dg-btns{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;z-index:2}.dg-btns button{width:46px;height:46px;border-radius:10px;border:1px solid #ffffff44;background:#0c0620cc;color:#fff;font-size:16px;cursor:pointer}'
     + '.dg-pn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;background:#03010acc;overflow:auto;padding:12px}.dg-pn>div{width:min(340px,92vw);margin:auto;text-align:center;color:#fff;background:#0c0620;border:2px solid #ff8a3d;border-radius:16px;padding:16px 14px;box-shadow:0 0 30px #ff8a3d55}'
     + '.dg-pn h3{font-family:' + FONT_K + ';font-weight:400;font-size:22px;color:#ffd23f;margin:2px 0 10px;text-shadow:0 0 12px #ffd23f}.dg-pn .sc{font-family:' + FONT_N + ';font-size:22px;color:#22d3ee;margin:6px 0;text-shadow:0 0 10px #22d3ee}.dg-pn .nb{display:inline-block;font-family:' + FONT_N + ';font-size:13px;color:#1a0f00;background:#ffd23f;border-radius:6px;padding:4px 7px;margin:2px 0 4px;box-shadow:0 0 14px #ffd23f}.dg-pn p{margin:6px 0;font-size:14px;color:#cfc8ff;line-height:1.5}.dg-pn .cs{color:#ff9a9a;font-weight:700}'
-    + '.dg-pn .st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.dg-pn .st span{background:#ffffff0f;border-radius:10px;padding:7px 4px;font-size:13px;color:#a99fd6}.dg-pn .st b{display:block;font-family:' + FONT_N + ';font-size:12px;color:#fff;margin-top:4px}'
+    + '.dg-pn .st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.dg-pn .st span{background:#ffffff0f;border-radius:10px;padding:7px 4px;font-size:13px;color:#a99fd6}.dg-pn .st b{display:block;font-family:' + FONT_N + ';font-size:15px;color:#fff;margin-top:4px}'
     + '.dg-pn button{display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:12px;border:0;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.dg-pn .p1{background:#ffd23f;color:#1a0f00;box-shadow:0 4px 0 #b8860b}.dg-pn .p2{background:#ff3d9a;color:#fff}.dg-pn .p3{background:#ffffff1a;color:#fff}'
     + '.dg-pn .k{display:none}@media (pointer:fine){.dg-pn .k{display:inline;color:#7d74b0;font-size:13px;margin-left:4px}}';
   document.head.appendChild(st);
@@ -283,13 +283,15 @@ function newGame() {
   };
 }
 // 대기 상태 → 시작(첫 누르기·방향키·스페이스, 디버그 step/bot)
-function begin() { if (!G || G.mode !== 'ready') return; G.mode = 'play'; G.t = 0; G.spawn = .5; sfx('go'); last = performance.now(); acc = 0; }
+function begin() { if (!G || G.mode !== 'ready') return; G.mode = 'play'; G.t = 0; G.spawn = .5; G.Rs = mulb((G.R() * 4294967296) | 0); G.Rb = mulb((G.R() * 4294967296) | 0); /* 보통 별똥별·노란 별은 따로 난수 → 구간 계획이 밀리지 않음 */ sfx('go'); last = performance.now(); acc = 0; }
 function speedK(t) { return Math.min(SPMAX, .40 + t / 70); }
 function speed() { return FH * speedK(G ? G.t : 0); }
 // 화면 위(배보다 위) 보통 별똥별 목표 개수
 function target(t) { const lv = Math.floor(t / 10) + 1; return lv === 1 ? 1.5 : Math.min(6, 1.6 + lv * .3); }
 // 패턴 돌이 배 줄을 완전히 지나는 시각(예고 표시는 그 뒤 0.2초까지)
-function passT(a, r, mul) { return a + (G.py + PR + 2 * r + 20) / (FH * speedK(a) * mul) + .2; }
+// 기기 높이(FH 560~820)와 무관하게 계산: 가장 늦게 지나가는 기기 기준(같은 날 모든 기기 같은 판)
+function passT(a, r, mul) { const e = 2 * r + PR - 28; return a + (1 + e / (e > 0 ? 560 : 820)) / (speedK(a) * mul) + .2; }
+function mulb(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // 구간 시작: 종류는 시드로 섞은 4종 묶음에서 차례로(4구간마다 4종 한 번씩), 위치도 G.R 로만 → 같은 날 모두 같은 판
 // 3초 앞서 미리 짠다(보통 별똥별이 앞으로 올 안전 칸에 떨어지지 않게). 이름 배너는 구간 시작 시각에.
 function startWave(w, t0) {
@@ -322,16 +324,16 @@ function update(dt) {
   G.warn = G.warn.filter(w => G.t < w.to);
   // 보통 별똥별: 화면 위 개수가 목표보다 적으면 0.08초 간격으로 채운다. 위치·크기·속도는 G.R(오늘 시드).
   G.spawn -= dt; if (G.spawn <= 0) {
-    const sh = G.wt === 'shower', act = G.warn.filter(w => G.t > w.from - 4), n = G.rocks.filter(r => (r.src === 'big' || r.src === 'small' || r.src === 'shower') && r.y < G.py).length;
+    const sh = G.wt === 'shower', act = G.warn.filter(w => G.t > w.from - 4), n = G.rocks.filter(r => (r.src === 'big' || r.src === 'small' || r.src === 'shower') && G.t < r.t0 + r.tf).length; /* 기기 높이와 무관한 '정해진 낙하 시간'으로 센다 */
     const tg = target(G.t) * (sh ? (G.wv > 1 ? 1.15 : .9) : act.some(w => G.t > w.from - .6) ? .75 : 1);
     if (n < tg) {
       G.spawn = Math.max(.08, .55 / (speedK(G.t) * tg)); // 한꺼번에 몰려 나오지 않게 간격을 둔다
-      const rx = R() * FW, rr = sh ? 4 + R() * 5 : (6 + R() * 10) * Math.min(1, .6 + G.t / 25) /* 처음 10초는 작게 */, rv = sp * (.8 + R() * .6 * Math.min(1, .3 + G.t / 15)); // 처음엔 속도 차이도 작게
-      const arr = G.t + (G.py + 20 + rr) / rv; // 이 돌이 배 줄에 닿는 시각
-      if (!act.some(w => arr > w.from - .3 && arr < w.to + .5 && w.no.some(z => rx > z[0] && rx < z[1]))) G.rocks.push(mkRock(rx, rr, rv, sh ? 'shower' : rr > 11 ? 'big' : 'small'));
+      const Rs = G.Rs, rx = Rs() * FW, rr = sh ? 4 + Rs() * 5 : (6 + Rs() * 10) * Math.min(1, .6 + G.t / 25) /* 처음 10초는 작게 */, mv = .8 + Rs() * .6 * Math.min(1, .3 + G.t / 15), rv = sp * mv, km = speedK(G.t) * mv; // 처음엔 속도 차이도 작게
+      const aMin = G.t + (1 - (28 - rr) / 560) / km, aMax = G.t + (1 - (28 - rr) / 820) / km; // 배 줄에 닿는 시각(모든 기기 범위)
+      if (!act.some(w => aMax > w.from - .3 && aMin < w.to + .8 && w.no.some(z => rx > z[0] && rx < z[1]))) { const rk = mkRock(rx, rr, rv, sh ? 'shower' : rr > 11 ? 'big' : 'small'); rk.t0 = G.t; rk.tf = 1 / km; G.rocks.push(rk); }
     } else G.spawn = 0;
   }
-  G.bspawn -= dt; if (G.bspawn <= 0) { G.bspawn = 3 + R(); G.bon.push({ x: 20 + R() * (FW - 40), y: -20, v: sp * .7, a: Math.random() * 6 }); }
+  G.bspawn -= dt; if (G.bspawn <= 0) { G.bspawn = 3 + G.Rb(); G.bon.push({ x: 20 + G.Rb() * (FW - 40), y: -20, v: sp * .7, a: Math.random() * 6 }); }
   const py = G.py;
   for (const r of G.rocks) {
     const y0 = r.y; r.y += r.v * dt; r.rot += r.vr * dt;
@@ -566,7 +568,7 @@ function hud() {
   if (G.best > 0) { x.font = `${13 * d}px ${FONT_N}`; x.fillStyle = '#b9b0e6'; x.fillText('BEST ' + Math.max(G.best, Math.floor(G.score)).toLocaleString(), L, top + 26 * d); }
   { const h = 9 * d; x.drawImage(SP.star.cv, L - 3 * d, top + 41 * d, h * 2.2, h * 2.2); } x.font = `${14 * d}px ${FONT_N}`; x.fillStyle = '#ffd23f'; x.fillText(String(G.stars), L + 20 * d, top + 46 * d);
   if (G.combo > 1 && G.t - G.lastNear < 2 && G.mode === 'play') { x.font = `${13 * d}px ${FONT_N}`; x.fillStyle = G.combo > 2 ? C.pk : '#bff6ff'; x.fillText('COMBO x' + G.combo, L, top + 66 * d); }
-  const mm = Math.floor(G.t / 60), ss = Math.floor(G.t % 60), cx = W / 2;
+  const mm = Math.floor(G.t / 60), ss = Math.floor(G.t % 60), bL = hudBtns.offsetLeft ? hudBtns.offsetLeft * lay.dpr : W, cx = Math.min(W / 2, bL - 50 * d - 8 * lay.dpr);
   x.textAlign = 'center'; x.font = `${16 * d}px ${FONT_N}`; x.fillStyle = '#fff'; x.fillText(mm + ':' + String(ss).padStart(2, '0'), cx, top);
   const bw = 80 * d; x.fillStyle = '#ffffff1f'; x.fillRect(cx - bw / 2, top + 24 * d, bw, 5 * d);
   const col = sp > 1.4 ? C.rd : sp > 1 ? C.or : C.cy; x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 8 * d; x.fillRect(cx - bw / 2, top + 24 * d, bw * lvp, 5 * d); x.shadowBlur = 0;
