@@ -152,10 +152,10 @@ function css() {
   st.textContent = '.dg-ov{position:fixed;inset:0;z-index:9999;background:#060318;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}.dg-ov canvas{position:absolute;inset:0;width:100%;height:100%;display:block}'
     + '.dg-btns{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;z-index:2}.dg-btns button{width:46px;height:46px;border-radius:10px;border:1px solid #ffffff44;background:#0c0620cc;color:#fff;font-size:16px;cursor:pointer}'
     + '.dg-pn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;background:#03010acc;overflow:auto;padding:12px}.dg-pn>div{width:min(340px,92vw);margin:auto;text-align:center;color:#fff;background:#0c0620;border:2px solid #ff8a3d;border-radius:16px;padding:16px 14px;box-shadow:0 0 30px #ff8a3d55}'
-    + '.dg-pn h3{font-family:' + FONT_K + ';font-weight:400;font-size:22px;color:#ffd23f;margin:2px 0 10px;text-shadow:0 0 12px #ffd23f}.dg-pn .sc{font-family:' + FONT_N + ';font-size:22px;color:#22d3ee;margin:6px 0;text-shadow:0 0 10px #22d3ee}.dg-pn .nb{display:inline-block;font-family:' + FONT_N + ';font-size:10px;color:#1a0f00;background:#ffd23f;border-radius:6px;padding:4px 7px;margin:2px 0 4px;box-shadow:0 0 14px #ffd23f}.dg-pn p{margin:6px 0;font-size:14px;color:#cfc8ff;line-height:1.5}.dg-pn .cs{color:#ff9a9a;font-weight:700}'
-    + '.dg-pn .st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.dg-pn .st span{background:#ffffff0f;border-radius:10px;padding:7px 4px;font-size:12px;color:#a99fd6}.dg-pn .st b{display:block;font-family:' + FONT_N + ';font-size:12px;color:#fff;margin-top:4px}'
+    + '.dg-pn h3{font-family:' + FONT_K + ';font-weight:400;font-size:22px;color:#ffd23f;margin:2px 0 10px;text-shadow:0 0 12px #ffd23f}.dg-pn .sc{font-family:' + FONT_N + ';font-size:22px;color:#22d3ee;margin:6px 0;text-shadow:0 0 10px #22d3ee}.dg-pn .nb{display:inline-block;font-family:' + FONT_N + ';font-size:13px;color:#1a0f00;background:#ffd23f;border-radius:6px;padding:4px 7px;margin:2px 0 4px;box-shadow:0 0 14px #ffd23f}.dg-pn p{margin:6px 0;font-size:14px;color:#cfc8ff;line-height:1.5}.dg-pn .cs{color:#ff9a9a;font-weight:700}'
+    + '.dg-pn .st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}.dg-pn .st span{background:#ffffff0f;border-radius:10px;padding:7px 4px;font-size:13px;color:#a99fd6}.dg-pn .st b{display:block;font-family:' + FONT_N + ';font-size:12px;color:#fff;margin-top:4px}'
     + '.dg-pn button{display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:12px;border:0;font:inherit;font-size:16px;font-weight:800;cursor:pointer}.dg-pn .p1{background:#ffd23f;color:#1a0f00;box-shadow:0 4px 0 #b8860b}.dg-pn .p2{background:#ff3d9a;color:#fff}.dg-pn .p3{background:#ffffff1a;color:#fff}'
-    + '.dg-pn .k{display:none}@media (pointer:fine){.dg-pn .k{display:inline;color:#7d74b0;font-size:11px;margin-left:4px}}';
+    + '.dg-pn .k{display:none}@media (pointer:fine){.dg-pn .k{display:inline;color:#7d74b0;font-size:13px;margin-left:4px}}';
   document.head.appendChild(st);
 }
 function mkDom() {
@@ -283,7 +283,7 @@ function newGame() {
   };
 }
 // 대기 상태 → 시작(첫 누르기·방향키·스페이스, 디버그 step/bot)
-function begin() { if (!G || G.mode !== 'ready') return; G.mode = 'play'; G.t = 0; G.spawn = 1.2; sfx('go'); last = performance.now(); acc = 0; }
+function begin() { if (!G || G.mode !== 'ready') return; G.mode = 'play'; G.t = 0; G.spawn = .5; sfx('go'); last = performance.now(); acc = 0; }
 function speedK(t) { return Math.min(SPMAX, .40 + t / 70); }
 function speed() { return FH * speedK(G ? G.t : 0); }
 // 화면 위(배보다 위) 보통 별똥별 목표 개수
@@ -298,7 +298,7 @@ function startWave(w, t0) {
   const wt = G.pt = G.bag.shift(); G.ev.push({ at: t0, k: 'banner', wt, w });
   const hard = Math.min(1, (w - 1) / 6), end = t0 + WAVE - .5;
   if (wt === 'wall') for (let a = t0 + 2.2; a < end; a += 3.4 - hard * .9) { const gx = 60 + R() * (FW - 120), gh = 48 - hard * 4; G.ev.push({ at: a, k: 'wall', gx, gh }); let xL = -99, xR = FW + 99; for (let xx = 14; xx <= FW - 14; xx += 28) { if (xx < gx - gh) xL = xx; else if (xx > gx + gh && xR > FW) xR = xx; } const l = Math.max(XMIN, xL + 13 + PR), r = Math.min(FW - XMIN, xR - 13 - PR); G.warn.push({ k: 'wall', gx, gh, l, r, from: a - 1, to: passT(a, 13, .9), no: [[l - 30, r + 30]] }); }
-  else if (wt === 'giant') for (let a = t0 + 2; a < end; a += 2.6 - hard * .6) { const gr = 28 + R() * 8, gx = gr + 6 + R() * (FW - 2 * gr - 12); G.ev.push({ at: a, k: 'giant', gx, gr }); G.warn.push({ k: 'giant', gx, gr, from: a - .75, to: passT(a, gr, .85), no: [[gx - gr - 60, gx + gr + 60]] }); }
+  else if (wt === 'giant') for (let a = t0 + 2; a < end; a += (w === 1 ? 3.4 : 2.6 - hard * .6)) { const gr = 28 + R() * 8, gx = gr + 6 + R() * (FW - 2 * gr - 12); G.ev.push({ at: a, k: 'giant', gx, gr }); G.warn.push({ k: 'giant', gx, gr, from: a - .75, to: passT(a, gr, .85), no: [[gx - gr - 60, gx + gr + 60]] }); }
   else if (wt === 'sweep') for (let a = t0 + 2.2; a < end - 1; a += 3.8 - hard * .6) { const dir = R() < .5 ? 1 : -1, hole = 1 + ((R() * 4) | 0), hc = swX(dir, hole + .5); G.ev.push({ at: a, k: 'sweep', dir, hole }); G.warn.push({ k: 'sweep', dir, hole, from: a - .85, to: passT(a + 1.02, 11, .85), no: [[hc - 63, hc + 63], dir > 0 ? [swX(dir, 6) + 22 - 30, FW + 40] : [-40, swX(dir, 6) - 22 + 30]] }); }
 }
 function fireEv(e, sp) {
@@ -328,7 +328,7 @@ function update(dt) {
       G.spawn = Math.max(.08, .55 / (speedK(G.t) * tg)); // 한꺼번에 몰려 나오지 않게 간격을 둔다
       const rx = R() * FW, rr = sh ? 4 + R() * 5 : (6 + R() * 10) * Math.min(1, .6 + G.t / 25) /* 처음 10초는 작게 */, rv = sp * (.8 + R() * .6 * Math.min(1, .3 + G.t / 15)); // 처음엔 속도 차이도 작게
       const arr = G.t + (G.py + 20 + rr) / rv; // 이 돌이 배 줄에 닿는 시각
-      if (!act.some(w => arr > w.from - .3 && arr < w.to + .1 && w.no.some(z => rx > z[0] && rx < z[1]))) G.rocks.push(mkRock(rx, rr, rv, sh ? 'shower' : rr > 11 ? 'big' : 'small'));
+      if (!act.some(w => arr > w.from - .3 && arr < w.to + .5 && w.no.some(z => rx > z[0] && rx < z[1]))) G.rocks.push(mkRock(rx, rr, rv, sh ? 'shower' : rr > 11 ? 'big' : 'small'));
     } else G.spawn = 0;
   }
   G.bspawn -= dt; if (G.bspawn <= 0) { G.bspawn = 3 + R(); G.bon.push({ x: 20 + R() * (FW - 40), y: -20, v: sp * .7, a: Math.random() * 6 }); }
@@ -455,19 +455,19 @@ function drawWarn() {
   const col = (x0, x1, c) => { const g = x.createLinearGradient(0, top, 0, top + H); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(WX(x0), top, (x1 - x0) * S, H); };
   const label = (s, xx, c, yy = LY) => { x.globalAlpha = .9; x.fillStyle = c; x.font = `${20 * S}px ${FONT_K}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 4 * S; x.strokeStyle = '#12052a'; x.strokeText(s, WX(xx), yy); x.fillText(s, WX(xx), yy); x.globalAlpha = 1; };
   for (const w of G.warn) {
-    if (G.t < w.from) continue; const bl = .7 + .3 * Math.sin(T * 18);
+    if (G.t < w.from) continue; const fadeG = clamp((w.to - .1 - G.t) / .3, 0, 1); const bl = .7 + .3 * Math.sin(T * 18);
     if (w.k === 'giant') {
       col(w.gx - w.gr, w.gx + w.gr, 'rgba(255,60,60,.30)');
       x.globalAlpha = bl; band(w.gx - w.gr - PR, w.gx + w.gr + PR, C.rd); x.globalAlpha = 1;
       label('⚠ 거대 운석', clamp(w.gx, 70, FW - 70), '#ff6b6b');
     } else if (w.k === 'wall') {
       const l = w.l, r = w.r;
-      col(l, r, 'rgba(61,220,132,.22)');
+      x.globalAlpha = fadeG; col(l, r, 'rgba(61,220,132,.22)'); x.globalAlpha = 1;
       x.globalAlpha = bl; band(0, l, C.rd); band(r, FW, C.rd); x.globalAlpha = 1; band(l, r, 'rgba(61,220,132,.8)'); brk(l, r);
       label('틈 ▼', w.gx, C.gr);
     } else if (w.k === 'sweep') {
       const hc = swX(w.dir, w.hole + .5), hl = hc - 33, hr = hc + 33, last = swX(w.dir, 6), sl = w.dir > 0 ? last + 22 : 0, sr = w.dir > 0 ? FW : last - 22;
-      col(hl, hr, 'rgba(61,220,132,.18)'); col(sl, sr, 'rgba(61,220,132,.18)');
+      x.globalAlpha = fadeG; col(hl, hr, 'rgba(61,220,132,.18)'); col(sl, sr, 'rgba(61,220,132,.18)'); x.globalAlpha = 1;
       const c0 = Math.min(swX(w.dir, 0), last) - 11, c1 = Math.max(swX(w.dir, 0), last) + 11;
       x.globalAlpha = bl; band(c0, Math.max(c0, hl), C.rd); band(Math.min(c1, hr), c1, C.rd); x.globalAlpha = 1;
       band(hl, hr, 'rgba(61,220,132,.8)'); band(sl, sr, 'rgba(61,220,132,.8)'); brk(hl, hr); brk(sl, sr);
@@ -568,7 +568,7 @@ function hud() {
   if (G.combo > 1 && G.t - G.lastNear < 2 && G.mode === 'play') { x.font = `${13 * d}px ${FONT_N}`; x.fillStyle = G.combo > 2 ? C.pk : '#bff6ff'; x.fillText('COMBO x' + G.combo, L, top + 66 * d); }
   const mm = Math.floor(G.t / 60), ss = Math.floor(G.t % 60), cx = W / 2;
   x.textAlign = 'center'; x.font = `${16 * d}px ${FONT_N}`; x.fillStyle = '#fff'; x.fillText(mm + ':' + String(ss).padStart(2, '0'), cx, top);
-  const bw = 100 * d; x.fillStyle = '#ffffff1f'; x.fillRect(cx - bw / 2, top + 24 * d, bw, 5 * d);
+  const bw = 80 * d; x.fillStyle = '#ffffff1f'; x.fillRect(cx - bw / 2, top + 24 * d, bw, 5 * d);
   const col = sp > 1.4 ? C.rd : sp > 1 ? C.or : C.cy; x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 8 * d; x.fillRect(cx - bw / 2, top + 24 * d, bw * lvp, 5 * d); x.shadowBlur = 0;
   x.font = `${13 * d}px ${FONT_N}`; x.fillStyle = col; x.fillText('Lv.' + G.lv, cx, top + 35 * d);
 }
