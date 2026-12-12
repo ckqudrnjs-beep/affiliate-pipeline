@@ -663,23 +663,42 @@ function startStage(n) {
   }
   const splits = n >= 7 ? Math.min(COLS, 2 + (n - 7)) : 0;
   for (const row of [3, 4]) for (let c = 0; c < COLS; c++) slots.push({ type: row === 4 && c < splits ? (c % 2 ? 'split' : 'split') : 'drone', col: row === 4 && c < splits ? [3, 2, 4, 1, 5, 0, 6][c] : c, row });
-  // r4 보정: 8열→7열로 줄마다 1기가 빠진 만큼, 가운데 1기가 빠진 기체의 체력을 더 갖고 그 줄 점수는 ×8/7(총 체력·총 점수 그대로)
-  for (const row of [1, 2, 3, 4]) { const rs = slots.filter(s => s.row === row); if (rs.length < COLS) continue; const lost = rs[(COLS - 1) >> 1]; lost.hpB = TYPES[lost.type].hp + (lost.type !== 'drone' && lost.type !== 'jelly' ? D.hpUp : D.hpAll); for (const s of rs) s.pm = 8 / 7; }
   // 스플리터 열 배치가 겹치지 않게 정리
   const used = new Set(); for (const s of slots) { const key = s.row + ':' + s.col; if (used.has(key)) { for (let c = 0; c < COLS; c++) if (!used.has(s.row + ':' + c)) { s.col = c; break; } } used.add(s.row + ':' + s.col); }
   if (G.ev === 'meteor' || G.ev === 'swarm') { const keep = slots.filter(s => s.row === (G.ev === 'swarm' ? 1 : 3) || (G.ev === 'meteor' && n >= 12 && s.row === 4)); slots.length = 0; slots.push(...keep); }
+  // 7열 보정(감독관 12/12, 난이도·점수 옛 그대로): 옛 8열 편대를 종류만 '유령 표'로 만들어, 줄마다 옛 8기의 체력 합·점수 합·편대장을 그대로 옮긴다.
+  //  · 묶음 = 줄 단위(가디언 줄 + 7기 줄) → 편대장 수가 옛(8기 묶음)과 같고, 편대장 종류도 옛 그 줄의 편대장과 같다
+  //  · 빠진 1기의 체력은 가운데부터 1씩 나눠 얹는다(hpB, 줄 합계 = 옛 8기 합계). 필살기는 얹은 만큼 더 깎아(novaHit) 옛처럼 한 방에 정리된다
+  //  · 가운데 기 격추는 2기로 센다(k2) → 콤보 배율·필살기 충전(60기)이 옛과 같은 속도
+  //  · 빠진 1기의 점수(단계 배수까지 곱해 10점 단위)는 7기에 10점 단위로 고르게, 나머지는 가운데 기에(xs, 줄 합계 = 옛 8기 합계)
+  const hpOf = ty => TYPES[ty].hp + (ty !== 'drone' && ty !== 'jelly' ? D.hpUp : D.hpAll), ptOf = (ty, ld) => Math.round(TYPES[ty].pts * (ld ? 3 : 1) * D.mult / 10) * 10;
+  let ghost = []; for (let i = 0; i < gN; i++) ghost.push({ type: 'guard', row: 0 });
+  { let gp = 0; for (const row of n >= 2 ? [1, 2] : [2]) for (let c = 0; c < 8; c++) { let type = 'jelly';
+      if (row === 1 && snipers && (c === 0 || c === 7 || (snipers > 2 && (c === 1 || c === 6)))) type = 'sniper'; else if (row === 1 && gp < prisms && (c % 2 === (n & 1) || prisms > 4)) { gp++; type = 'prism'; }
+      ghost.push({ type, row }); }
+    const gs = n >= 7 ? Math.min(8, 2 + (n - 7)) : 0; for (const row of [3, 4]) for (let c = 0; c < 8; c++) ghost.push({ type: row === 4 && c < gs ? 'split' : 'drone', row });
+    if (G.ev === 'meteor' || G.ev === 'swarm') ghost = ghost.filter(s => s.row === (G.ev === 'swarm' ? 1 : 3) || (G.ev === 'meteor' && n >= 12 && s.row === 4));
+    ghost.forEach((s, i) => { s.ld = n >= 3 && i % 8 === 0 && s.type !== 'sniper'; }); } // 옛 묶음(8기)의 첫 기 = 편대장
+  const groups = [];
+  for (const row of [0, 1, 2, 3, 4]) { const rs = slots.filter(s => s.row === row); if (!rs.length) continue; groups.push(rs);
+    const os = ghost.filter(s => s.row === row), ol = os.find(s => s.ld), ld = ol && rs.find(s => s.type === ol.type); if (ld) ld.ld = 1;
+    let eh = os.reduce((a, s) => a + hpOf(s.type), 0) - rs.reduce((a, s) => a + hpOf(s.type), 0), ep = os.reduce((a, s) => a + ptOf(s.type, s.ld), 0) - rs.reduce((a, s) => a + ptOf(s.type, s.ld), 0);
+    const mid = rs.slice().sort((a, b) => Math.abs(a.col - (COLS - 1) / 2) - Math.abs(b.col - (COLS - 1) / 2)); // 가운데부터
+    for (let i = 0; eh > 0; i++, eh--) { const s = mid[i % mid.length]; s.hpB = (s.hpB || 0) + 1; }
+    if (ep > 0) { const each = Math.floor(ep / rs.length / 10) * 10; for (const s of rs) s.xs = each; mid[0].xs += ep - each * rs.length; }
+    if (os.length > rs.length) { mid[0].k2 = 1; const cs = a => a.filter(s => s.type === 'split').length; if (cs(os) > cs(rs)) (rs.find(s => s.type === 'split' && s === mid[0]) || mid.find(s => s.type === 'split')).sp2 = 1; } // sp2: 빠진 기가 스플리터면 미니 4기로 갈라짐(옛 2기×2). k2: 가운데 기는 격추 2기로 센다(콤보·필살기 충전·격추 수가 옛 8기 줄과 같은 속도)
+  }
   // 아이템 운반: P 1개 + 무기(L/M) 1개(2단계~), S(3단계~), B(2단계~), O(4단계~ 짝수 단계)
   const carry = ['P']; if (n >= 2) carry.push(R() < .5 ? 'L' : 'M'); else carry.push('P'); if (n >= 2 && n % 2 === 0) carry.push('B'); if (n >= 3 && n % 2) carry.push('S'); if (n >= 4 && n % 2 === 0) carry.push('O');
   for (const k of carry) { for (let tries = 0; tries < 10; tries++) { const s = slots[Math.floor(R() * slots.length)]; if (!s.cap) { s.cap = k; break; } } }
-  // 비행 그룹(최대 8)으로 나눠 입장
-  const groups = []; for (let i = 0; i < slots.length; i += 8) groups.push(slots.slice(i, i + 8));
+  // 줄 단위 묶음으로 입장
   let t = 1.6; const nT = n <= 2 ? 2 : n <= 5 ? 5 : ENTRY.length;
   groups.forEach((g, gi) => {
     const tpl = Math.floor(R() * nT), m = gi % 2 ? -1 : 1, dual = n >= 2 && R() < .5;
     g.forEach((s, i) => {
       const mm = dual ? (i % 2 ? -m : m) : m, k = dual ? i >> 1 : i;
-      const lead = n >= 3 && i === 0 && s.type !== 'sniper' ? 1 : 0;
-      const fire = lead ? .25 : n >= 2 && R() < D.enterFire * (G.ev === 'rush' ? n >= 9 ? 1.4 : n < 6 ? .6 : 1 : 1) ? .12 + R() * .28 : -1;
+      const lead = s.ld ? 1 : 0;
+      const fire = lead ? .25 : n >= 2 && R() < D.enterFire * (s.row ? 8 / 7 : 1) * (G.ev === 'rush' ? n >= 9 ? 1.4 : n < 6 ? .6 : 1 : 1) ? .12 + R() * .28 : -1; // ×8/7: 줄마다 1기 빠진 만큼 들어오며 쏘는 탄 수를 옛과 같게
       G.q.push({ t: t + k * .15, e: { ...s, hp: TYPES[s.type].hp + (s.type !== 'drone' && s.type !== 'jelly' ? D.hpUp : D.hpAll) + (s.hpB || 0) + (lead ? 2 + Math.floor(n / 8) : 0), lead, rush: G.ev === 'rush' ? 1 : 0, st: 'enter', path: ENTRY[tpl](mm), d: 0, pi: 0, x: -99, y: -99, rot: 0, fire, hitT: 0, ph: R() * TAU, snT: 2 + R() * 3 } });
     });
     t += dual ? 1.3 + (g.length >> 1) * .15 : 1.4 + g.length * .15;
@@ -738,22 +757,22 @@ function popText(o) {
   o.y -= 18 * near; G.texts.push(o);
 }
 function kill(e, quiet) {
-  const T = TYPES[e.type], diving = e.st === 'dive' || e.st === 'hover', base = T.pts * (diving && !quiet ? 2 : 1) * (e.lead ? 3 : 1) * (e.pm || 1);
+  const T = TYPES[e.type], diving = e.st === 'dive' || e.st === 'hover', base = T.pts * (diving && !quiet ? 2 : 1) * (e.lead ? 3 : 1);
   // 콤보: 1.6초 안에 다음 격추 → 8기마다 배율 +0.5 (최대 ×4). 맞으면 끊김
-  G.combo = G.comboT > 0 ? G.combo + 1 : 1; G.comboT = 1.6; G.cmul = Math.min(4, 1 + Math.floor(G.combo / 8) * .5);
-  const pts = Math.round(base * G.D.mult * G.cmul / 10) * 10; addScore(pts);
+  G.combo = (G.comboT > 0 ? G.combo : 0) + (e.k2 ? 2 : 1); G.comboT = 1.6; G.cmul = Math.min(4, 1 + Math.floor(G.combo / 8) * .5);
+  const pts = Math.round(base * G.D.mult * G.cmul / 10) * 10 + (e.xs ? Math.round(e.xs * (diving && !quiet ? 2 : 1) * G.cmul / 10) * 10 : 0); addScore(pts); // xs = 7열 보정 몫(빠진 1기 점수)
   if (e.bonus && G.bon) G.bon.hit++;
   if (!quiet && (diving || e.lead || e.bonus || e.type === 'guard' || e.type === 'sniper' || e.type === 'rock')) popText({ x: e.x, y: e.y, t: 0, s: (e.lead ? '편대장 ' : '') + pts, v: pts, col: e.lead ? '#ffd23a' : C.ye, k: e.lead ? 1 : 0, lb: e.lead ? 1 : 0 });
   const big = e.type === 'guard' || e.type === 'elite' || e.lead || e.type === 'rock';
-  boom(e.x, e.y, T.col, e.type === 'elite' ? 60 : big ? 26 : 16, big ? 1 : 0); if (!quiet) SFX.kill(G.combo); G.kills++;
+  boom(e.x, e.y, T.col, e.type === 'elite' ? 60 : big ? 26 : 16, big ? 1 : 0); if (!quiet) SFX.kill(G.combo); G.kills += e.k2 ? 2 : 1;
   if (!quiet) { G.shake = Math.max(G.shake, e.type === 'elite' ? .6 : big ? .25 : .1); if (G.t - (G.lastHs || 0) > .18) { G.lastHs = G.t; G.hs = Math.max(G.hs, big ? .06 : .025); } }
   if (e.type === 'rock') for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + (i - 1) * .9 + (G.R() - .5) * .3, v = 70 + G.R() * 50; G.en.push({ type: 'pebble', hp: 1, st: 'rock', x: e.x, y: e.y, vx: Math.cos(a) * v + e.vx * .5, vy: Math.abs(Math.sin(a)) * v * .4 + e.vy * .8, spin: (G.R() - .5) * 6, v: i % 3, rot: 0, hitT: 0, col: 0, row: 0 }); }
   if (e.type === 'elite') { G.hs = .09; G.flash = .18; SFX.big(); G.texts.push({ x: W / 2, y: H * .35, t: 0, s: '정예 호위함 격추!', col: C.ye, k: 1, big: 1 }); gemize(); G.caps.push({ x: e.x, y: e.y, k: G.pods < 2 ? 'O' : 'P', t: 0 }, { x: e.x + 18, y: e.y, k: 'S', t: .5 }); }
   if (e.cap) { const k = e.cap, full = (k === 'P' && G.power >= 4) || (k === 'O' && G.pods >= 2) || (k === 'B' && G.bombs >= 3) || (k === 'S' && G.shield); // 이미 꽉 찼으면 캡슐 대신 별 보석(화면 덜 어수선)
     if (full) for (let i = 0; i < 6; i++) G.gems.push({ x: e.x + (i - 2.5) * 6, y: e.y, t: 0 }); else G.caps.push({ x: e.x, y: e.y, k, t: 0 }); }
-  if (e.type === 'split' && e.y > 0) for (const s of [-1, 1]) { const m = { type: 'mini', hp: 1, col: 0, row: 0, st: 'dive', x: e.x + s * 8, y: e.y, rot: 0, hitT: 0, ph: 0, oneShot: true }; G.en.push(m); startDive(m, clamp(G.px + s * 40, 20, W - 20)); }
+  if (e.type === 'split' && e.y > 0) for (const s of e.sp2 ? [-1, 1, -2.4, 2.4] : [-1, 1]) { const m = { type: 'mini', hp: 1, col: 0, row: 0, st: 'dive', x: e.x + s * 8, y: e.y, rot: 0, hitT: 0, ph: 0, oneShot: true }; G.en.push(m); startDive(m, clamp(G.px + s * 40, 20, W - 20)); }
   e.dead = true;
-  if (++G.charge >= 60) { G.charge = 0; if (G.bombs < 3) { G.bombs++; SFX.charge(); G.texts.push({ x: G.px, y: G.py - 30, t: 0, s: '필살기 +1', col: C.or, k: 1 }); } }
+  if ((G.charge += e.k2 ? 2 : 1) >= 60) { G.charge -= 60; if (G.bombs < 3) { G.bombs++; SFX.charge(); G.texts.push({ x: G.px, y: G.py - 30, t: 0, s: '필살기 +1', col: C.or, k: 1 }); } }
 }
 /* 입자 상한: 많아져도 프레임이 떨어지지 않게 한곳에서 막음 */
 let PMAX = 420, FT = 1 / 60; // 프레임이 느려지면(평균 22ms↑) 입자 상한을 절반으로 자동 낮춤
@@ -840,7 +859,7 @@ function bomb() {
   G.eb = []; G.beams = []; SFX.nova();
 }
 function novaHit() {
-  for (const e of G.en) if (!e.dead && e.y > -5) { e.hp -= 4; if (e.hp <= 0) kill(e, true); else e.hitT = .2; }
+  for (const e of G.en) if (!e.dead && e.y > -5) { e.hp -= 4 + (e.hpB || 0); if (e.hp <= 0) kill(e, true); else e.hitT = .2; }
   const B = G.boss; if (B && !B.enter && B.hp > 0) { B.hp -= Math.ceil(B.max * .08); B.hitT = .3; if (B.hp <= 0) bossDown(); }
 }
 function nearest(px, py) {
@@ -848,13 +867,14 @@ function nearest(px, py) {
   const B = G.boss; if (B && !B.enter && B.hp > 0) { const d = (B.x - px) ** 2 + (B.y - py) ** 2; if (d < bd || !best) best = B; }
   return best;
 }
-// 기본포 줄 배치: c = 가운데 [x, 피해×10], o = 바깥 [x, 각도°, 피해×10]
-// 정면 피해 10·20·30·60(옛과 같음) / 한 번 총 피해 10·20·36·72(옛 10·20·30·60의 ≤120%)
+// 기본포 줄 배치: c = 가운데(평행) [x, 피해×10], o = 바깥 부채꼴 [x, 각도°, 피해×10]
+// 감독관 12/12: 화력은 옛(main ed7e977)과 똑같이 — 줄 수·각도·피해 모두 옛 값. 한 번 총 피해 10·20·30·60.
+// 3단계 = 정면 1줄 + ±8°(0.14rad) 2줄, 4단계 = 정면 2줄 + ±9.2°(0.16rad) 2줄 + ±18.3°(0.32rad) 2줄, 모든 줄 피해 1.
 const BASIC = [null,
   { c: [[0, 10]], o: [] },
-  { c: [[-7, 10], [7, 10]], o: [] },
-  { c: [[-7, 7], [0, 7], [7, 7]], o: [[-12, -4, 3], [12, 4, 3]] }, // 보스 피해가 옛(r1 전)보다 ~+20% 안이 되게(BK 난이도 결정 12/12)
-  { c: [[-7, 9], [0, 9], [7, 9]], o: [[-12, -4, 3], [12, 4, 3], [-14, -10, 3], [14, 10, 3]] },
+  { c: [[-6, 10], [6, 10]], o: [] },
+  { c: [[0, 10]], o: [[-6, -8.02, 10], [6, 8.02, 10]] },
+  { c: [[-5, 10], [5, 10]], o: [[-8, -9.17, 10], [8, 9.17, 10], [-10, -18.33, 10], [10, 18.33, 10]] },
 ];
 const hurt = (o, d) => { o.hp = Math.round((o.hp - d) * 10) / 10; }; // 10배 정수로 반올림해서 뺌
 function fire() {
@@ -866,10 +886,9 @@ function fire() {
     add(0, 0, 'P', 640);
     G.mT = (G.mT || 0) + 1; if (G.mT % 2 === 0) { const k = p >= 3 ? 4 : 2; for (let i = 0; i < k; i++) { const s = i % 2 ? 1 : -1, a = s * (.5 + (i >> 1) * .35); G.pb.push({ x: G.px + s * 8, y: G.py, vx: Math.sin(a) * 260, vy: -Math.cos(a) * 260, k: 'M', dmg: 2, tt: 0 }); G.shots++; } }
     if (p >= 2) { add(-8, -.1, 'P', 640); add(8, .1, 'P', 640); }
-  } else { // 기본포(r2 밸런스): 정면 한 적에게 들어가는 피해 = r1 전과 같게(1·2·3·6). 바깥 부채꼴 줄은 넓이만 주는 작은 피해.
-    // 피해는 10배 정수(d10)로 정해 두고 맞힐 때 반올림 → 0.6×3=1.7999 같은 부동소수 문제 없음. 한 번 쏠 때 총 피해 ≤ 옛 ×1.2
+  } else { // 기본포: 줄 수·각도·피해는 옛(main ed7e977)과 같다(BASIC 표). 피해는 10배 정수(d10)로 적어 두고 맞힐 때 반올림.
     const S = 640, P = BASIC[p] || BASIC[1];
-    for (const [dx, d10] of P.c) add(dx, 0, 'P', S, d10 / 10); // 가운데 묶음: 평행(±7px)이라 정면 적에 모두 맞음
+    for (const [dx, d10] of P.c) add(dx, 0, 'P', S, d10 / 10); // 가운데: 평행
     for (const [dx, deg, d10] of P.o) add(dx, deg * Math.PI / 180, 'P', S, d10 / 10, 1); // 바깥 부채꼴
   }
   G.mf = .045;
@@ -1190,7 +1209,7 @@ function draw() {
     if (G.mf > 0) { x.globalCompositeOperation = 'lighter'; spr(x, SP.dot.wh, G.px, G.py - 31, 0, .75 + G.mf * 8, .9); x.globalCompositeOperation = 'source-over'; } // 총구 번쩍
     if (G.shield) { x.strokeStyle = C.cy + 'aa'; x.lineWidth = 2; x.beginPath(); x.arc(G.px, G.py, 34 + Math.sin(G.t * 8), 0, TAU); x.stroke(); }
   }
-  for (const b of G.pb) { const s2 = b.k === 'L' ? SP.lz : b.k === 'M' ? SP.ms : b.side ? SP.pbs : b.dmg >= .9 && G.power >= 4 ? SP.pbb : SP.pb; spr(x, s2, b.x, b.y, b.k === 'M' ? Math.atan2(b.vx, -b.vy) : b.vx ? Math.atan2(b.vx, -b.vy) : 0); }
+  for (const b of G.pb) { const s2 = b.k === 'L' ? SP.lz : b.k === 'M' ? SP.ms : b.side ? (b.dmg < .9 ? SP.pbs : SP.pb) : b.dmg >= .9 && G.power >= 4 ? SP.pbb : SP.pb; spr(x, s2, b.x, b.y, b.k === 'M' ? Math.atan2(b.vx, -b.vy) : b.vx ? Math.atan2(b.vx, -b.vy) : 0); }
   for (const p of G.parts) if (p.sm && p.l >= 0) { const f = 1 - p.l / p.m; spr(x, SP.smoke, p.x, p.y, 0, p.r / 16 * (1.6 - f * .8), .72 * Math.min(1, f * 1.4)); } // 연기(덧칠 없이 탁하게)
   x.globalCompositeOperation = 'lighter';
   for (const p of G.parts) {
@@ -1248,6 +1267,8 @@ function hud() {
     x.strokeStyle = '#ffffffaa'; x.lineWidth = 1; x.strokeRect(bx - .5, by - .5, bw + 1, 11);
     x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.font = fz(13) + 'px ' + FONT_K; x.lineWidth = 3; x.strokeStyle = '#000'; const nm = BOSSES[B.kind].name + (B.tier ? ' Mk.' + (B.tier + 1) : ''); x.strokeText(nm, bx, by + 27); x.fillText(nm, bx, by + 27);
   }
+  if (bon) { const a = clamp((230 - B.x) / 40, 0, 1) * clamp((215 - B.y) / 40, 0, 1); // 보스 몸이 점수 글씨 밑으로 들어오면(왼쪽 위) 글씨 뒤에만 작은 어둠 판 → 숫자가 몸 무늬와 안 섞임
+    if (a > 0) { x.fillStyle = 'rgba(2,1,10,' + (.78 * a).toFixed(2) + ')'; x.beginPath(); x.roundRect ? x.roundRect(5, 43, 132, 64, 5) : x.rect(5, 43, 132, 64); x.fill(); } }
   x.save(); if (bon) x.translate(0, 34);
   x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.font = fz(13) + 'px ' + FONT_N;
   if (bon) { x.lineWidth = 3; x.strokeStyle = '#000'; x.lineJoin = 'round'; x.strokeText(Math.round(G.disp).toLocaleString(), 10, 26); } x.fillText(Math.round(G.disp).toLocaleString(), 10, 26);
