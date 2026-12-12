@@ -208,11 +208,11 @@ function mkDom() {
 function layout() {
   const cw = ov.clientWidth || innerWidth, ch = ov.clientHeight || innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 3.6e6) dpr = Math.sqrt(3.6e6 / (cw * ch));
-  let s = Math.sqrt(cw * ch / (700 * 700)); s = Math.min(s, Math.min(cw, ch) / 430);
+  let s = Math.sqrt(cw * ch / (700 * 700)); s = Math.min(s, Math.min(cw, ch) / 430); const s0 = s; // s0 = 옛 배율: 적 등장 거리는 이것으로(확대는 그림만, 밸런스 그대로)
   if (ch > cw) s = Math.max(s, cw / 410); // 세로폰: 루미·적이 너무 작지 않게(보이는 폭 약 410)
   else if (ch <= 500) s = Math.max(s, ch / 420); // 휴대폰 가로: 보이는 높이 약 420
   else s = Math.max(s, cw / 1300, ch / 470); // 넓은 PC: 보이는 폭 최대 1300(적 등장 거리는 ringPos 의 최소 560 그대로)
-  lay = { s, dpr, cw, ch, vw: cw / s, vh: ch / s }; if (G) G.still = 0;
+  lay = { s, dpr, cw, ch, vw: cw / s, vh: ch / s, rR: Math.hypot(cw / s0, ch / s0) / 2 + 40 }; if (G) G.still = 0;
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   const r = clamp(Math.ceil(s * dpr), 1, 3); if (r !== RES || !SP) { RES = r; SP = buildSprites(); }
 }
@@ -289,13 +289,13 @@ function spawnAt(type, x, y, extra) {
   if (extra) Object.assign(o, extra);
   G.en.push(o); return o;
 }
-function ringPos(a, extra) { const R = Math.max(Math.hypot(lay.vw, lay.vh) / 2 + 40, 560) + (extra || 0); return [G.px + Math.cos(a) * R, G.py + Math.sin(a) * R]; }
+function ringPos(a, extra) { const R = lay.rR + (extra || 0); return [G.px + Math.cos(a) * R, G.py + Math.sin(a) * R]; }
 function spawner(dt) {
   const t = G.t, r = G.rngS;
   // 시간표 이벤트
   const ev = (k, at, f) => { if (!G.ev[k] && t >= at) { G.ev[k] = 1; f(); } };
   // 시작 0.5초: 화면 바로 바깥에서 약한 적 6마리(고정 각도, 시드 rng 안 씀 → 오늘의 같은 판 순서 그대로)
-  ev('open', .5, () => { for (let i = 0; i < 6; i++) { const a = .5 + i * 1.047, c = Math.cos(a), s2 = Math.sin(a), d = Math.min(lay.vw / 2 / (Math.abs(c) || 1e-3), lay.vh / 2 / (Math.abs(s2) || 1e-3)) + 24; spawnAt('drone', G.px + c * d, G.py + s2 * d, { fix: 1 }); } });
+  ev('open', .5, () => { for (let i = 0; i < 6; i++) { const a = .9 + i * 1.047, c = Math.cos(a), s2 = Math.sin(a), d = Math.min(lay.vw / 2 / (Math.abs(c) || 1e-3), lay.vh / 2 / (Math.abs(s2) || 1e-3)) + 24; spawnAt('drone', G.px + c * d, G.py + s2 * d, { fix: 1 }); } });
   ev('ring1', 45, () => circle('drone', 22)); ev('elite1', 60, () => elite()); ev('ring2', 90, () => circle('bat', 26));
   ev('elite2', 120, () => { elite(); elite(); }); ev('swarm', 135, () => circle('dart', 30));
   ev('boss1', 150, () => boss()); ev('ring3', 165, () => circle('tank', 14));
