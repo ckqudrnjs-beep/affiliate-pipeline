@@ -9,7 +9,7 @@ let W=0,H=0,d=1,st='idle',t0=0,tm=0,goPend=false,rs=[],fx=[],shake=0,last=0,msg=
 try{best=+localStorage.getItem('rx_best')||0}catch(e){}
 function size(){d=Math.min(devicePixelRatio||1,2);W=cab.clientWidth;H=cab.clientHeight;c.width=W*d;c.height=H*d}
 /* 소리 */
-let A=null;function ac(){if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}if(A&&A.state==='suspended')A.resume()}
+let A=null;function mkA(){if(!A){const C=window.AudioContext||window.webkitAudioContext;if(C)try{A=new C()}catch(e){}}}function ac(){mkA();if(A&&A.state==='suspended')A.resume()}
 function tone(f,dur,a,type,f2,dl){if(!A)return;const t=A.currentTime+(dl||0),o=A.createOscillator(),g=A.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur*.8);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a,t+.005);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(A.destination);o.start(t);o.stop(t+dur+.02)}
 const S={best:()=>[1568,2093].forEach((f,i)=>tone(f,.3,.12,'triangle',null,.75+i*.1)),arm:()=>tone(220,.25,.08,'triangle',330),go:()=>tone(1320,.12,.16,'square'),hit:ms=>{tone(ms<220?1568:ms<300?1175:880,.18,.14,'triangle')},foul:()=>{tone(140,.35,.18,'sawtooth',70)},done:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.25,.12,'triangle',null,i*.08))};
 function rate(ms){return ms<180?['번개 손','#ffd23f']:ms<220?['치타급','#2bff88']:ms<260?['고양이급','#22d3ee']:ms<320?['사람 평균','#b06bff']:['느긋한 거북이','#ff8a3d']}
@@ -61,13 +61,13 @@ function draw(now){requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/
  // 램프 안 글자
  x.textAlign='center';x.textBaseline='middle';
  if(st==='go'){label='지금!';sub=''}else if(st==='wait'){label='기다려…';sub=pc[2]+' 불에 누르기'}
- else if(st==='done'){label='';sub=performance.now()-doneAt>1200?'눌러서 다시 재기':''}
+ else if(st==='done'){label='';sub=performance.now()-doneAt>1200&&H>=360?'눌러서 다시 재기':''}
  else if(foul){label='너무 빨라요!';sub='눌러서 이 회차 다시'}
  else if(msg==='ms'&&rs.length){label='';sub='눌러서 다음 ('+(rs.length+1)+'/5)'}
  else{label='시작';sub='눌러서 시작'}
  if(label){x.font=`${Math.round(R*(foul?.3:.34))}px ${FK}`;x.fillStyle='#fff';x.shadowColor=col;x.shadowBlur=16;x.fillText(label,cx,cy);x.shadowBlur=0}
  if(st!=='done'&&msg==='ms'&&rs.length&&st==='idle'){const v=rs[rs.length-1],r=rate(v),sc=1+Math.max(0,.4-msgT)*1.2;x.font=`${Math.round(R*.38*sc)}px ${FN}`;x.fillStyle='#fff';x.shadowColor=r[1];x.shadowBlur=26;x.fillText(v,cx,cy-R*.12);x.fillText(v,cx,cy-R*.12);x.shadowBlur=0;x.font=`${Math.max(12,Math.round(R*.11))}px ${FN}`;x.fillStyle='#e9e4ff';x.fillText('ms',cx,cy+R*.2);x.font=`${Math.max(14,Math.round(R*.17))}px ${FK}`;x.fillStyle=r[1];x.fillText(r[0],cx,cy+R*.45)}
- if(st==='done'){const avg=+sh.dataset.r,r=rate(avg),sc=1+Math.max(0,.4-msgT)*1.2;x.strokeStyle=r[1];x.lineWidth=Math.max(3,R*.05);x.shadowColor=r[1];x.shadowBlur=24;x.globalAlpha=.75+.25*Math.sin(T*4);x.beginPath();x.arc(cx,cy,R*1.17,0,7);x.stroke();x.globalAlpha=1;x.shadowBlur=0;x.font=`${Math.max(13,Math.round(R*.14))}px ${FK}`;x.fillStyle='#fff';x.shadowColor='#000';x.shadowBlur=6;x.fillText('5회 평균',cx,cy-R*.44);x.font=`${Math.round(R*.4*sc)}px ${FN}`;x.shadowColor=r[1];x.shadowBlur=34;x.fillText(avg,cx,cy-R*.08);x.fillText(avg,cx,cy-R*.08);x.shadowBlur=0;x.font=`${Math.max(12,Math.round(R*.11))}px ${FN}`;x.fillStyle='#e9e4ff';x.fillText('ms',cx,cy+R*.2);x.font=`${Math.round(R*.2)}px ${FK}`;x.fillStyle=r[1];x.fillText(r[0],cx,cy+R*.47);
+ if(st==='done'){const avg=+sh.dataset.r,r=rate(avg),sc=1+Math.max(0,.4-msgT)*1.2;x.strokeStyle=r[1];x.lineWidth=Math.max(3,R*.05);x.shadowColor=r[1];x.shadowBlur=24;x.globalAlpha=.75+.25*Math.sin(T*4);x.beginPath();x.arc(cx,cy,R*1.17,0,7);x.stroke();x.globalAlpha=1;x.shadowBlur=0;x.font=`${Math.max(16,Math.round(R*.16))}px ${FK}`;x.fillStyle='#fff';x.shadowColor='#000';x.shadowBlur=6;x.fillText('5회 평균',cx,cy-R*.44);x.font=`${Math.round(R*.4*sc)}px ${FN}`;x.shadowColor=r[1];x.shadowBlur=34;x.fillText(avg,cx,cy-R*.08);x.fillText(avg,cx,cy-R*.08);x.shadowBlur=0;x.font=`${Math.max(12,Math.round(R*.11))}px ${FN}`;x.fillStyle='#e9e4ff';x.fillText('ms',cx,cy+R*.2);x.font=`${Math.round(R*.2)}px ${FK}`;x.fillStyle=r[1];x.fillText(r[0],cx,cy+R*.47);
   if(newBest){const bs=1+.08*Math.sin(T*8);x.font=`${Math.max(14,Math.round(R*.2*bs))}px ${FN}`;x.fillStyle='#ffd23f';x.shadowColor='#ffd23f';x.shadowBlur=22;const nb=Math.round(R*.2*bs),ny=cy-R*1.3;if(ny-nb/2>=30)x.fillText('NEW BEST!',cx,ny);else{x.textAlign='left';x.font=`${Math.max(14,Math.round(R*.15))}px ${FN}`;x.fillText('NEW BEST!',10,20);x.textAlign='center'}x.shadowBlur=0}}
  if(sub){const fs=Math.max(12,Math.round(H*.035));x.font=`${fs}px ${FK}`;x.fillStyle='#e9e4ff';x.fillText(sub,cx,Math.min(cy+R*1.45,H*.9-16-fs/2-8))}
  // 5회 기록 칸
@@ -82,4 +82,6 @@ function draw(now){requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/
  x.restore();msgT+=dt}
 size();requestAnimationFrame(draw);try{cab.focus({preventScroll:true})}catch(e){}
 try{document.fonts&&document.fonts.load('10px "Press Start 2P"')}catch(e){}
+// 첫 입력 멈칫 없애기: 소리 장치·입자 그리기를 미리 준비(첫 pointerdown 에서는 resume 만)
+setTimeout(()=>{mkA();if(A){const g=A.createGain();g.gain.value=0;g.connect(A.destination);const o=A.createOscillator();o.connect(g);o.start();o.stop(A.currentTime+.01)}burst('#000',8,.1);fx.forEach(p=>p.l=.02)},400);
 })();
