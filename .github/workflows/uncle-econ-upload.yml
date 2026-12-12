@@ -12,6 +12,10 @@ on:
         description: "영상을 둔 브랜치"
         required: false
         default: ""
+      replace:
+        description: "이미 올린 에피소드를 고친 영상으로 다시 비공개 업로드 (true/빈칸)"
+        required: false
+        default: ""
       publish:
         description: "공개로 바꿀 에피소드 id (예: econ-01-popcorn). BK '올려' 뒤에만"
         required: false
@@ -45,8 +49,10 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           EP: ${{ inputs.episode }}
           PUB: ${{ inputs.publish }}
+          REPL: ${{ inputs.replace }}
         run: |
           if [ -n "$PUB" ]; then python tools/uncle_econ/upload.py --publish "$PUB"
+          elif [ "$REPL" = "true" ]; then python tools/uncle_econ/upload.py "$EP" /tmp/econ/video.mp4 --replace
           else python tools/uncle_econ/upload.py "$EP" /tmp/econ/video.mp4; fi
       - name: 기록 저장
         run: |
