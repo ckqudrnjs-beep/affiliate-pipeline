@@ -16,6 +16,10 @@ on:
         description: "영상을 둔 브랜치 (비우면 릴리스에서 받음)"
         required: false
         default: ""
+      update:
+        description: "이미 올린 편의 제목·설명·태그·썸네일만 바꾸기"
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency: raksil-play-upload
@@ -37,7 +41,7 @@ jobs:
           mkdir -p /tmp/play
           if [ -n "$REF" ]; then
             git fetch -q --depth 1 origin "$REF"
-            for f in video.mp4 thumb.jpg; do git show "FETCH_HEAD:media/$TAG/$f" > "/tmp/play/$f"; done
+            for f in video.mp4 thumb.jpg; do git show "FETCH_HEAD:media/$TAG/$f" > "/tmp/play/$f" || [ "$f" = video.mp4 ]; done
           else
             gh release download "$TAG" -p video.mp4 -p thumb.jpg -D /tmp/play
           fi
@@ -47,10 +51,10 @@ jobs:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           RAKSIL_YT_REFRESH_TOKEN: ${{ secrets.RAKSIL_YT_REFRESH_TOKEN }}
-        run: python tools/video-oss/upload_play.py "${{ inputs.episode }}" /tmp/play/video.mp4 /tmp/play/thumb.jpg
+        run: python tools/video-oss/upload_play.py "${{ inputs.episode }}" /tmp/play/video.mp4 /tmp/play/thumb.jpg ${{ inputs.update && '--update' || '' }}
       - name: 기록 저장
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/youtube/raksil_play.json
-          git diff --cached --quiet || (git commit -qm "후드 롱폼 업로드 기록 ${{ inputs.tag }}" && git pull -q --rebase && git push -q)
+          git diff --cached --quiet || (git commit -qm "후드 롱폼 기록 ${{ inputs.tag }}" && git pull -q --rebase && git push -q)
