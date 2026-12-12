@@ -168,7 +168,7 @@ input.ans:focus{outline:none;box-shadow:0 0 0 3px #22d3ee55}
 .spot svg{border-radius:10px;border:2px solid #000}
 ul.list{padding-left:20px}ul.list li{margin:5px 0}ul.list li::marker{color:var(--a)}ol.list li::marker{font-family:var(--px);font-size:11px;color:var(--y)}
 canvas{box-shadow:0 0 0 2px #000,0 0 18px #22d3ee44}
-footer{margin-top:56px;padding:24px 0 30px;border-top:2px solid var(--line);background:#07031399;color:var(--muted);font-size:13px}footer a{margin-right:14px;color:var(--ink)}
+footer{margin-top:56px;padding:24px 0 30px;border-top:2px solid var(--line);background:#07031399;color:var(--muted);font-size:13px}footer a{display:inline-block;margin:0 14px 6px 0;color:var(--ink)}@media (max-width:360px){header .wrap{height:auto;min-height:60px;padding-top:6px;padding-bottom:6px}nav{flex-wrap:wrap;row-gap:4px;justify-content:flex-end}}
 footer .gameover{font-family:var(--px);font-size:10px;color:var(--a);letter-spacing:2px;margin:0 0 12px}
 @media (max-width:420px){.logo{font-size:24px}.logo span{font-size:18px}nav a{padding:5px 7px;font-size:12px}.hero h1{font-size:46px}.hero h1 b{font-size:38px}.vs button{font-size:16px}.grid{grid-template-columns:1fr 1fr;gap:10px}.grid a .scr{height:76px}.ic{font-size:38px}.grid a b{font-size:17px}}
 """
