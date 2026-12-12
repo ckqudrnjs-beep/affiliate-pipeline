@@ -294,12 +294,12 @@ function passT(a, r, mul) { return a + (G.py + PR + 2 * r + 20) / (FH * speedK(a
 // 3초 앞서 미리 짠다(보통 별똥별이 앞으로 올 안전 칸에 떨어지지 않게). 이름 배너는 구간 시작 시각에.
 function startWave(w, t0) {
   const R = G.R;
-  if (!G.bag.length) { const b = WK.slice(); for (let i = 3; i > 0; i--) { const j = (R() * (i + 1)) | 0; [b[i], b[j]] = [b[j], b[i]]; } if (b[0] === G.pt) [b[0], b[1]] = [b[1], b[0]]; G.bag = b; }
+  if (!G.bag.length) { const b = WK.slice(); for (let i = 3; i > 0; i--) { const j = (R() * (i + 1)) | 0; [b[i], b[j]] = [b[j], b[i]]; } if (b[0] === G.pt) [b[0], b[1]] = [b[1], b[0]]; if (w === 1) { const k = b.findIndex(q => q === 'giant' || q === 'shower'); [b[0], b[k]] = [b[k], b[0]]; } G.bag = b; }
   const wt = G.pt = G.bag.shift(); G.ev.push({ at: t0, k: 'banner', wt, w });
   const hard = Math.min(1, (w - 1) / 6), end = t0 + WAVE - .5;
-  if (wt === 'wall') for (let a = t0 + 2.2; a < end; a += 3.4 - hard * .9) { const gx = 60 + R() * (FW - 120), gh = 48 - hard * 4; G.ev.push({ at: a, k: 'wall', gx, gh }); G.warn.push({ k: 'wall', gx, gh, from: a - 1, to: passT(a, 13, .9), no: [[gx - gh - 30, gx + gh + 30]] }); }
+  if (wt === 'wall') for (let a = t0 + 2.2; a < end; a += 3.4 - hard * .9) { const gx = 60 + R() * (FW - 120), gh = 48 - hard * 4; G.ev.push({ at: a, k: 'wall', gx, gh }); let xL = -99, xR = FW + 99; for (let xx = 14; xx <= FW - 14; xx += 28) { if (xx < gx - gh) xL = xx; else if (xx > gx + gh && xR > FW) xR = xx; } const l = Math.max(XMIN, xL + 13 + PR), r = Math.min(FW - XMIN, xR - 13 - PR); G.warn.push({ k: 'wall', gx, gh, l, r, from: a - 1, to: passT(a, 13, .9), no: [[l - 30, r + 30]] }); }
   else if (wt === 'giant') for (let a = t0 + 2; a < end; a += 2.6 - hard * .6) { const gr = 28 + R() * 8, gx = gr + 6 + R() * (FW - 2 * gr - 12); G.ev.push({ at: a, k: 'giant', gx, gr }); G.warn.push({ k: 'giant', gx, gr, from: a - .75, to: passT(a, gr, .85), no: [[gx - gr - 60, gx + gr + 60]] }); }
-  else if (wt === 'sweep') for (let a = t0 + 2.2; a < end - 1; a += 3.8 - hard * .6) { const dir = R() < .5 ? 1 : -1, hole = 1 + ((R() * 4) | 0), hc = swX(dir, hole + .5); G.ev.push({ at: a, k: 'sweep', dir, hole }); G.warn.push({ k: 'sweep', dir, hole, from: a - .85, to: passT(a + 1.02, 11, .85), no: [[hc - 60, hc + 60], dir > 0 ? [FW - 90, FW + 40] : [-40, 90]] }); }
+  else if (wt === 'sweep') for (let a = t0 + 2.2; a < end - 1; a += 3.8 - hard * .6) { const dir = R() < .5 ? 1 : -1, hole = 1 + ((R() * 4) | 0), hc = swX(dir, hole + .5); G.ev.push({ at: a, k: 'sweep', dir, hole }); G.warn.push({ k: 'sweep', dir, hole, from: a - .85, to: passT(a + 1.02, 11, .85), no: [[hc - 63, hc + 63], dir > 0 ? [swX(dir, 6) + 22 - 30, FW + 40] : [-40, swX(dir, 6) - 22 + 30]] }); }
 }
 function fireEv(e, sp) {
   if (e.k === 'banner') { G.wt = e.wt; G.wv = e.w; G.banner = { s: WV[e.wt].n, t: 0 }; G.tint = WV[e.wt].col; sfx('lvl'); return; }
@@ -461,7 +461,7 @@ function drawWarn() {
       x.globalAlpha = bl; band(w.gx - w.gr - PR, w.gx + w.gr + PR, C.rd); x.globalAlpha = 1;
       label('⚠ 거대 운석', clamp(w.gx, 70, FW - 70), '#ff6b6b');
     } else if (w.k === 'wall') {
-      const l = w.gx - w.gh + 13, r = w.gx + w.gh - 13;
+      const l = w.l, r = w.r;
       col(l, r, 'rgba(61,220,132,.22)');
       x.globalAlpha = bl; band(0, l, C.rd); band(r, FW, C.rd); x.globalAlpha = 1; band(l, r, 'rgba(61,220,132,.8)'); brk(l, r);
       label('틈 ▼', w.gx, C.gr);
@@ -482,7 +482,8 @@ function drawStars() {
   for (const b of G.bon) {
     const X = WX(b.x), Y = WY(b.y), p = 1 + Math.sin(b.a * 2) * .12, gh = SP.starGlow.h * S * p, h = SP.star.h * S * p;
     x.globalCompositeOperation = 'lighter'; x.globalAlpha = .55; x.drawImage(SP.starGlow.cv, X - gh, Y - gh, gh * 2, gh * 2); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
-    x.save(); x.translate(X, Y); x.rotate(Math.sin(b.a) * .35); x.drawImage(SP.star.cv, -h, -h, h * 2, h * 2); x.restore();
+    x.globalAlpha = b.y < 60 ? .4 : 1;
+    x.save(); x.translate(X, Y); x.rotate(Math.sin(b.a) * .35); x.drawImage(SP.star.cv, -h, -h, h * 2, h * 2); x.restore(); x.globalAlpha = 1;
     { const yy = WY(G.py + 14), a = .7 + .3 * Math.sin(b.a * 3), z = 8 * S; x.globalAlpha = .1; x.fillStyle = C.ye; x.fillRect(X - 8 * S, Y, 16 * S, Math.max(0, yy - Y)); x.globalAlpha = a; x.shadowColor = C.ye; x.shadowBlur = 12 * S; x.beginPath(); x.moveTo(X - z, yy + z * 1.4); x.lineTo(X + z, yy + z * 1.4); x.lineTo(X, yy); x.fill(); x.shadowBlur = 0; x.globalAlpha = 1; }
     if (Math.sin(b.a * 3) > .7) { const sh = SP.spark.h * S; x.globalCompositeOperation = 'lighter'; x.drawImage(SP.spark.cv, X + 10 * S - sh, Y - 10 * S - sh, sh * 2, sh * 2); x.globalCompositeOperation = 'source-over'; }
   }
