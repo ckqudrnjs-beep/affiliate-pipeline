@@ -407,5 +407,24 @@
    "male age55-64": 1.5,
    "male age65-": 1.2
   }
+ },
+ "2026-12-12": {
+  "uncle": {
+   "female age55-64": 54.5,
+   "female age65-": 45.5
+  },
+  "5raksil": {
+   "female age25-34": 1.0,
+   "female age35-44": 13.1,
+   "female age45-54": 5.3,
+   "female age55-64": 1.0,
+   "female age65-": 0.9,
+   "male age18-24": 8.4,
+   "male age25-34": 31.0,
+   "male age35-44": 22.3,
+   "male age45-54": 15.1,
+   "male age55-64": 1.1,
+   "male age65-": 0.9
+  }
  }
 }
