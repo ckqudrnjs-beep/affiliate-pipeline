@@ -217,12 +217,15 @@
   function addFloatText(x, y, text, col, size) {
     y = Math.max(50, Math.min(H - 40, y));
     // 살아 있는 글자와 겹치면 위로 30씩 밀기
+    const gap = Math.max(30, Math.ceil(13 / ((canvas.getBoundingClientRect().width || W) / W)) + 8); // 줄 간격 = 화면 글자 크기 + 여유
     for (let k = 0; k < 6; k++) {
-      if (!floatTexts.some(f => Math.abs(f.y - y) < 28 && Math.abs(f.x - x) < 200)) break;
-      y -= 30;
+      if (!floatTexts.some(f => Math.abs(f.y - y) < gap - 2 && Math.abs(f.x - x) < 260)) break;
+      y -= gap;
     }
     if (y < 36) y = 36;
-    floatTexts.push({ x, y, text, col: col || '#ffd23f', size: size || 20, life: 1.15 });
+    if (floatTexts.some(f => f.text === text && f.life > 0.7)) return; // 같은 글자 두 줄 막기
+    const sc = (canvas.getBoundingClientRect().width || W) / W; // 휴대폰에서 줄어든 캔버스: 글자가 화면에서 13px 이상
+    floatTexts.push({ x, y, text, col: col || '#ffd23f', size: Math.max(size || 20, Math.ceil(13 / sc)), life: 1.15 });
     if (floatTexts.length > 12) floatTexts.shift();
   }
 
@@ -253,7 +256,7 @@
     shockwaves = [];
     trail = [];
     isDrawing = false;
-    loopFlash = null; dyingOrbs = []; brokenTrail = null; redFlash = 0; hitStop = 0; timeUpT = 0;
+    loopFlash = null; dyingOrbs = []; brokenTrail = null; redFlash = 0; hitStop = 0; timeUpT = 0; failHints = 0;
 
     for (let i = 0; i < 11; i++) spawnOrb();
     for (let i = 0; i < 2; i++) spawnMine();
@@ -583,7 +586,7 @@
             for (let j = 0; j < trail.length - 1; j++) {
               if (distToSegment(m.x, m.y, trail[j], trail[j + 1]) < m.r + 3) {
                 sfx('mine');
-                brokenTrail = { pts: trail, life: 0.3, dy: 0 };
+                brokenTrail = { pts: trail, life: 0.5, dy: 0 };
                 trail = [];
                 isDrawing = false;
                 screenShake = 0.22;
@@ -781,8 +784,8 @@
     // 기뢰에 끊긴 선: 빨갛게 아래로 떨어지며 사라짐
     if (brokenTrail && brokenTrail.pts.length >= 2) {
       ctx.save();
-      ctx.globalAlpha = brokenTrail.life / 0.3;
-      ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.globalAlpha = Math.min(1, brokenTrail.life / 0.3);
+      ctx.strokeStyle = brokenTrail.grey ? '#8890a0' : '#ff3b3b'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.setLineDash([10, 7]);
       ctx.beginPath();
       brokenTrail.pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y + brokenTrail.dy) : ctx.moveTo(p.x, p.y + brokenTrail.dy));
@@ -951,10 +954,12 @@
     const pt = getCanvasCoords(e);
     addTrailPoint(pt.x, pt.y);
   });
-  window.addEventListener('mouseup', () => {
-    isDrawing = false;
-    trail = [];
-  });
+  let failHints = 0;
+  function releaseLine() { // 열린 선에서 손을 떼면 처음 3번은 이유를 알려 줌
+    if (running && isDrawing && trail.length >= 12 && failHints < 3) { failHints++; const p = trail[trail.length - 1]; brokenTrail = { pts: trail.slice(), life: 0.4, dy: 0, grey: 1 }; addFloatText(p.x, p.y, '선을 시작점까지 이어야 잡혀요!', '#c8cde0', 18); }
+    isDrawing = false; trail = [];
+  }
+  window.addEventListener('mouseup', releaseLine);
 
   canvas.addEventListener('touchstart', e => {
     if (!running) return;
@@ -972,10 +977,7 @@
     addTrailPoint(pt.x, pt.y);
   }, { passive: false });
 
-  window.addEventListener('touchend', () => {
-    isDrawing = false;
-    trail = [];
-  });
+  window.addEventListener('touchend', releaseLine);
 
   window.addEventListener('keydown', e => {
     // 시작 화면·결과창이 떠 있으면 스페이스/엔터 = 시작(입력칸·버튼에 포커스면 그대로 둠)
