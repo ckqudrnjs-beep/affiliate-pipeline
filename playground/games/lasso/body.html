@@ -17,7 +17,7 @@
 }
 .nl-head .sub{color:var(--muted);font-size:14px;margin:4px 0 0}
 .nl-tag{
-  font-family:var(--px);font-size:9px;letter-spacing:1px;color:var(--y);
+  font-family:var(--px);font-size:12px;letter-spacing:1px;color:var(--y);
   border:2px solid var(--y);padding:4px 7px 3px;border-radius:4px;
   text-shadow:0 0 6px #ffd23f88;display:inline-block;margin-bottom:6px
 }
@@ -30,15 +30,14 @@
 
 /* HUD Bar */
 .nl-hud{
-  display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px
 }
-@media (max-width:520px){.nl-hud{grid-template-columns:repeat(2,1fr)}}
 .nl-hcard{
   background:linear-gradient(180deg,var(--card2),var(--card));
   border:2px solid var(--line);border-radius:12px;padding:8px 12px;
   box-shadow:0 4px 0 #00000066
 }
-.nl-hcard small{display:block;font-size:11.5px;color:var(--muted)}
+.nl-hcard small{display:block;font-size:12px;color:var(--muted)}
 .nl-hcard b{
   font-family:var(--px);font-size:clamp(13px,2.2vw,16px);color:#fff;
   display:block;margin-top:3px;white-space:nowrap
@@ -48,6 +47,23 @@
 .nl-hcard b.pk{color:var(--a)}
 .nl-hcard b.gr{color:var(--g)}
 
+
+.nl-hud{scroll-margin-top:66px}
+@media (max-width:560px){
+  .nl-hud{gap:5px;margin-bottom:8px}
+  .nl-hcard{padding:5px 6px;border-radius:10px;text-align:center}
+  .nl-hcard small{font-size:12px;line-height:1.3}
+  .nl-hcard small .en{display:none}
+  .nl-hcard b{font-family:var(--hd);font-size:18px;margin-top:1px;letter-spacing:.3px}
+  .nl-hcard b .cc{font-size:12px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .nl-hud{gap:6px;margin-bottom:6px;scroll-margin-top:6px}
+  .nl-hcard{padding:4px 10px;display:flex;align-items:baseline;gap:8px}
+  .nl-hcard small{font-size:12px}.nl-hcard small .en{display:none}
+  .nl-hcard b{margin-top:0;font-size:14px}
+}
+
 /* Game Stage */
 .nl-stage{
   position:relative;width:100%;aspect-ratio:4/3;max-height:72vh;
@@ -55,9 +71,22 @@
   box-shadow:0 8px 0 #00000088,0 0 26px #22d3ee44,inset 0 0 36px #000;
   touch-action:none;user-select:none
 }
+@media (min-width:561px){.nl-stage{width:min(100%,calc(72vh*4/3));margin:0 auto}}
 @media (max-width:560px){.nl-stage{aspect-ratio:640/750;max-height:none}}
+@media (orientation:landscape) and (max-height:500px){
+  .nl-stage{width:min(100%,calc((100dvh - 58px)*4/3));max-height:none;border-width:2px;border-radius:12px}
+  #overOverlay{padding:6px;justify-content:center}
+  #overOverlay h2{font-size:20px;margin:0 0 2px}
+  #overOverlay .nl-score-big{font-size:18px;margin:2px 0 4px}
+  #overOverlay>.nl-tag,#overComment{display:none}
+  #overOverlay .nl-stats-row{font-size:12px;gap:2px 10px;margin-bottom:6px}
+  #overOverlay .nl-btn{font-size:15px;padding:8px 14px 6px}
+  .nl-newbest{font-size:13px!important;margin:0 0 2px!important;padding:2px 8px!important}
+  #startOverlay{padding:8px}#startOverlay h2{font-size:20px}#startOverlay>p,#startOverlay>.nl-tag{display:none}
+  .nl-legend{font-size:12px;gap:4px;padding:6px;margin-bottom:8px}
+}
 .nl-overlay{overflow:auto}
-@media (max-width:560px){.nl-overlay{padding:10px;justify-content:flex-start}.nl-overlay h2{font-size:20px;margin-bottom:6px}.nl-overlay p{font-size:13.5px;margin-bottom:10px}.nl-legend{font-size:11.5px;line-height:1.4;padding:8px;margin-bottom:8px}#startOverlay>p,.nl-overlay>.nl-tag,#overComment{display:none}.nl-legend{gap:4px}.nl-stats-row{gap:6px 12px;margin-bottom:12px}.nl-btn{font-size:18px;padding:11px 20px 9px}}
+@media (max-width:560px){.nl-overlay{padding:10px;justify-content:flex-start}.nl-overlay h2{font-size:20px;margin-bottom:6px}.nl-overlay p{font-size:13.5px;margin-bottom:10px}.nl-legend{font-size:12px;line-height:1.4;padding:8px;margin-bottom:8px}#startOverlay>p,.nl-overlay>.nl-tag,#overComment{display:none}.nl-legend{gap:4px}.nl-stats-row{gap:6px 12px;margin-bottom:12px}.nl-btn{font-size:18px;padding:11px 20px 9px}}
 #nlCanvas{width:100%;height:100%;display:block;cursor:crosshair}
 
 /* Stage Overlay Screens (Start / Game Over) */
@@ -78,7 +107,7 @@
 }
 @media (max-width:420px){.nl-legend{grid-template-columns:1fr;gap:6px}}
 .nl-legend div{display:flex;align-items:center;gap:8px}
-.nl-legend i{font-style:normal;font-size:18px;min-width:24px;text-align:center;white-space:nowrap}
+.nl-legend i{font-style:normal;font-size:18px;min-width:3.2em;flex:none;text-align:center;white-space:nowrap}
 
 .nl-btn{
   font:inherit;font-family:var(--hd);font-size:20px;font-weight:400;
@@ -102,6 +131,9 @@
   font-size:13.5px;color:var(--muted);margin-bottom:16px
 }
 .nl-stats-row b{color:#fff}
+.nl-newbest{display:inline-block;font-weight:800;font-size:16px;color:#1a0f00;background:var(--y);border-radius:999px;padding:3px 12px;margin:0 0 8px;box-shadow:0 0 16px #ffd23f88}
+.nl-btn:disabled{opacity:.55;cursor:default}
+.gshop .gsi button small{font-size:12px}
 
 /* Quick Status Bar below Canvas */
 .nl-footbar{
@@ -123,19 +155,19 @@
   <!-- HUD -->
   <div class="nl-hud">
     <div class="nl-hcard">
-      <small>점수 (SCORE)</small>
+      <small>점수<span class="en"> (SCORE)</span></small>
       <b class="yl" id="hudScore">0</b>
     </div>
     <div class="nl-hcard">
-      <small>남은 시간 (TIME)</small>
+      <small>남은 시간<span class="en"> (TIME)</span></small>
       <b class="cy" id="hudTime">90.0s</b>
     </div>
     <div class="nl-hcard">
-      <small>연속 콤보 (COMBO)</small>
-      <b class="pk" id="hudCombo">x1.0 (0)</b>
+      <small>콤보<span class="en"> (COMBO)</span></small>
+      <b class="pk" id="hudCombo">x1.00<span class="cc"> (0)</span></b>
     </div>
     <div class="nl-hcard">
-      <small>내 최고 기록 (BEST)</small>
+      <small>최고<span class="en"> 기록 (BEST)</span></small>
       <b class="gr" id="hudBest">0</b>
     </div>
   </div>
@@ -152,7 +184,7 @@
       <div class="nl-legend">
         <div><i>🔵🔴🟡</i><span><b>코어</b> 한 고리에 많이 묶을수록 점수 폭발</span></div>
         <div><i>✨</i><span><b>같은 색만</b> 2개 이상 묶으면 2배</span></div>
-        <div><i>💣</i><span><b>기뢰</b> 선에 닿거나 가두면 시간 감소</span></div>
+        <div><i>💣</i><span><b>주황 가시 기뢰</b> 선에 닿거나 가두면 시간 감소</span></div>
         <div><i>⏳🧲</i><span><b>시계</b> +4초 · <b>자석</b> 코어 모으기</span></div>
       </div>
       <div class="nl-cta-row">
@@ -165,6 +197,7 @@
       <span class="nl-tag" id="overBadge">STAGE CLEAR</span>
       <h2 id="overTitle">TIME OVER!</h2>
       <div class="nl-score-big" id="overScore">0 PTS</div>
+      <div class="nl-newbest" id="overNewBest" hidden>🏆 최고 기록 갱신!</div>
       <div class="nl-stats-row">
         <span>최대 콤보 <b id="overMaxCombo">0</b></span>
         <span>한 방 최다 포획 <b id="overMaxCatch">0개</b></span>
@@ -190,8 +223,8 @@
 <li>화면을 누른 채 선을 긋다가, 선이 이미 그은 선과 <b>교차</b>하거나 출발점 가까이 돌아오면 고리가 닫혀요. 그 안에 들어온 코어를 모두 잡습니다. 손을 떼면 그리던 선은 사라져요.</li>
 <li>한 고리 점수 = 잡은 코어 기본 점수의 합 × 잡은 개수 × 콤보 배율. 시안·핑크 100점, 황금 250점이라 같은 코어 4개를 한 번에 잡으면 4개를 따로 잡을 때의 4배예요.</li>
 <li>같은 색 코어만 2개 이상 묶으면 <b>순수 공명</b>으로 2배. 한 번에 5개 이상이면 <b>슈퍼노바</b>로 시간 +3초.</li>
-<li>💣 기뢰가 그리는 선에 닿으면 선이 끊기고 시간 -2초, 기뢰를 고리 안에 가두면 그 고리는 실패하고 시간 -4초. 둘 다 콤보가 0이 돼요.</li>
-<li>⏳ 초록 시계는 시간 +4초, 🧲 흰 자석은 3.8초 동안 코어를 가운데로 모아요. 45초·95초에 보스가 나오고, 고리로 3번 감싸면 +3,000점·+5초.</li>
+<li>💣 주황색 가시 기뢰(가운데 빨간 불이 깜박)가 그리는 선에 닿으면 선이 끊기고 시간 -2초, 기뢰를 고리 안에 가두면 그 고리는 실패하고 시간 -4초. 둘 다 콤보가 0이 돼요.</li>
+<li>⏳ 초록 시계는 시간 +4초, 🧲 흰 자석은 3.8초 동안 코어를 자석을 잡은 고리 자리로 모아요. 45초·95초에 보스가 나오고, 고리로 3번 감싸면 +3,000점·+5초.</li>
 <li>PC는 마우스 대신 방향키·WASD로 선을 그릴 수 있고, 스페이스나 Shift를 누르면 빨라져요.</li>
 </ul>
 <h2>오늘의 판과 연습</h2>
