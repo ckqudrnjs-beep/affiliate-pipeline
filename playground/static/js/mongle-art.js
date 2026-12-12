@@ -576,7 +576,7 @@
       const tw = c.measureText(label).width + 16 * s;
       rr(c, -tw / 2, -62 * s, tw, 22 * s, 11 * s); c.fillStyle = 'rgba(255,255,255,0.95)'; c.fill(); c.strokeStyle = mix(col, '#000000', 0.2); c.lineWidth = 1.5 * s; c.stroke();
       c.fillStyle = '#4a3a3a'; c.textBaseline = 'middle'; c.fillText(label, 0, -50.5 * s);
-      if (sub) { c.font = (10 * s) + 'px Jua, sans-serif'; c.fillStyle = '#fff'; c.lineWidth = 3 * s; c.strokeStyle = 'rgba(70,50,40,0.6)'; c.strokeText(sub, 0, -70 * s); c.fillText(sub, 0, -70 * s); }
+      if (sub) { c.font = (12.5 * s) + 'px Jua, sans-serif'; c.fillStyle = '#fff'; c.lineWidth = 3 * s; c.strokeStyle = 'rgba(70,50,40,0.6)'; c.strokeText(sub, 0, -70 * s); c.fillText(sub, 0, -70 * s); }
     }
     c.restore();
   };
