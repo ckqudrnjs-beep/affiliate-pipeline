@@ -17,6 +17,20 @@ sys.path.insert(0, str(REPO / "src"))
 LOG = REPO / "data/youtube/raksil_play.json"
 
 
+def title_issues(title: str) -> list[str]:
+    """노출 3종 규칙(BK 12/12, docs/DIRECTION.md 2-0a): 제목은 검색어 + 숫자, 모르는 이름으로 시작 안 함."""
+    bad = []
+    if "후드" in title:
+        bad.append("제목에 캐릭터 이름 '후드'")
+    if "게임" not in title:
+        bad.append("제목에 검색어 '게임' 없음")
+    if not any(c.isdigit() for c in title):
+        bad.append("제목에 숫자 없음")
+    if len(title) > 60:
+        bad.append("제목 60자 넘음")
+    return bad
+
+
 def update(ep: dict, thumb: pathlib.Path, log: dict) -> int:
     from pipeline.youtube import VIDEOS_URL, access_token, api, summary
     from pipeline.raksil_longform import set_thumbnail
@@ -49,6 +63,10 @@ def main() -> int:
     ep = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
     video, thumb = pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
+    bad = title_issues(ep["title"])
+    if bad:
+        print("노출 규칙(BK 12/12) 위반: " + " / ".join(bad), file=sys.stderr)
+        return 1
     if "--update" in sys.argv:
         return update(ep, thumb, log)
     if ep["id"] in log:

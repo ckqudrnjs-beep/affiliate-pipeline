@@ -59,3 +59,16 @@ class PlayTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+spec3 = importlib.util.spec_from_file_location("upload_play", pathlib.Path("tools/video-oss/upload_play.py"))
+up = importlib.util.module_from_spec(spec3)
+spec3.loader.exec_module(up)
+
+
+class TitleRuleTest(unittest.TestCase):
+    def test_title_rule(self):
+        import json
+        ep = json.loads(pathlib.Path("tools/video-oss/episodes/play-001.json").read_text(encoding="utf-8"))
+        self.assertEqual(up.title_issues(ep["title"]), [])
+        self.assertIn("제목에 캐릭터 이름 '후드'", up.title_issues("46층, 마지막 한 칸에서… | 후드가 직접 한다 #1"))
