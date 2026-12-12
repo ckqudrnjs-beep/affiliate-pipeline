@@ -1,0 +1,56 @@
+# 삼촌 경제 한 컷 (BK 2026-12-12): 돈삼촌 채널 비공개 업로드 / BK '올려' 뒤 공개 전환. 수동 실행만.
+# 영상은 main 에 넣지 않는다: 작업 브랜치(media_ref)의 media/<id>/video.mp4 를 받는다.
+name: uncle-econ-upload
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: "에피소드 파일 (예: tools/uncle_econ/episodes/01-popcorn.json). publish 를 쓰면 비워도 됨"
+        required: false
+        default: ""
+      media_ref:
+        description: "영상을 둔 브랜치"
+        required: false
+        default: ""
+      publish:
+        description: "공개로 바꿀 에피소드 id (예: econ-01-popcorn). BK '올려' 뒤에만"
+        required: false
+        default: ""
+permissions:
+  contents: write
+concurrency: uncle-econ-upload
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 영상 받기
+        if: inputs.publish == ''
+        env:
+          REF: ${{ inputs.media_ref }}
+          EP: ${{ inputs.episode }}
+        run: |
+          ID=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['id'])" "$EP")
+          git fetch -q --depth 1 origin "$REF"
+          mkdir -p /tmp/econ && git show "FETCH_HEAD:media/$ID/video.mp4" > /tmp/econ/video.mp4
+          ls -la /tmp/econ
+      - name: 올리기
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          EP: ${{ inputs.episode }}
+          PUB: ${{ inputs.publish }}
+        run: |
+          if [ -n "$PUB" ]; then python tools/uncle_econ/upload.py --publish "$PUB"
+          else python tools/uncle_econ/upload.py "$EP" /tmp/econ/video.mp4; fi
+      - name: 기록 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/youtube/uncle_econ.json
+          git diff --cached --quiet || (git commit -qm "삼촌 경제 한 컷 업로드 기록" && git pull -q --rebase && git push -q)
