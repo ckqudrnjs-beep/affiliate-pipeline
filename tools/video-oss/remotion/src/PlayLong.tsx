@@ -311,8 +311,8 @@ export const PlayLong: React.FC<PlayProps> = (p) => {
 };
 
 // 썸네일 한 장: 게임 장면 + 놀란 후드 + 큰 글자(4~6자, 홍보 문구 없음: BK 12/11)
-export type ThumbProps = {video: string; frame: number; text: string; sub: string};
-export const Thumb: React.FC<ThumbProps> = ({video, frame, text, sub}) => (
+export type ThumbProps = {video: string; frame: number; text: string; sub: string; badge?: string; size?: number};
+export const Thumb: React.FC<ThumbProps> = ({video, frame, text, sub, badge, size = 190}) => (
   <AbsoluteFill style={{background: 'radial-gradient(ellipse at 70% 30%, #4a2a8a, #120a2a 70%)'}}>
     <div style={{position: 'absolute', left: 90, top: 40, width: 562, height: 1000, borderRadius: 30, overflow: 'hidden', transform: 'rotate(-4deg)', boxShadow: '0 0 0 6px #fff, 0 30px 80px rgba(0,0,0,.6)'}}>
       <OffthreadVideo src={staticFile(video)} trimBefore={frame} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
@@ -320,7 +320,13 @@ export const Thumb: React.FC<ThumbProps> = ({video, frame, text, sub}) => (
     <div style={{position: 'absolute', left: 1180, top: 330}}>
       <Avatar open={0.9} round={0.8} mood="shock" moodAge={4} size={700} />
     </div>
-    <div style={{position: 'absolute', left: 700, top: 70, fontFamily: 'Pretendard', fontWeight: 800, fontSize: 190, lineHeight: 1, color: '#ffd640', letterSpacing: '-0.04em', textShadow: '0 10px 0 #2a0f45, 0 0 40px rgba(0,0,0,.6)', WebkitTextStroke: '6px #2a0f45'}}>{text}</div>
-    <div style={{position: 'absolute', left: 710, top: 290, fontFamily: 'Pretendard', fontWeight: 800, fontSize: 72, color: '#fff', textShadow: '0 6px 0 #2a0f45'}}>{sub}</div>
+    {/* 글자 줄바꿈은 \n, 두 줄이면 아래 줄을 흰색으로 */}
+    <div style={{position: 'absolute', left: 690, top: 50, fontFamily: 'Pretendard', fontWeight: 800, fontSize: size, lineHeight: 1.02, letterSpacing: '-0.04em', textShadow: '0 10px 0 #2a0f45, 0 0 40px rgba(0,0,0,.6)', WebkitTextStroke: '6px #2a0f45'}}>
+      {text.split('\n').map((l, i) => <div key={i} style={{color: i === 0 ? '#ffd640' : '#ffffff'}}>{l}</div>)}
+    </div>
+    <div style={{position: 'absolute', left: 700, top: 70 + size * 1.02 * text.split('\n').length + 20, fontFamily: 'Pretendard', fontWeight: 800, fontSize: 68, color: '#80e6ff', textShadow: '0 6px 0 #2a0f45'}}>{sub}</div>
+    {badge && (
+      <div style={{position: 'absolute', left: 30, top: 820, padding: '14px 34px 18px', borderRadius: 18, background: '#ff2d55', color: '#fff', fontFamily: 'Pretendard', fontWeight: 800, fontSize: 64, transform: 'rotate(-6deg)', boxShadow: '0 12px 30px rgba(0,0,0,.5)'}}>{badge}</div>
+    )}
   </AbsoluteFill>
 );
