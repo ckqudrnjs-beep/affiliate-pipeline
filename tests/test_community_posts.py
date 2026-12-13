@@ -38,9 +38,18 @@ class CommunityPostsTest(unittest.TestCase):
 
     def test_raksil_skips_game(self):
         at = dt.datetime(2026, 11, 23, 17, tzinfo=KST)
-        with mock.patch.object(c, "send", return_value=True), mock.patch.object(c, "frame_png", return_value=None):
+        with mock.patch.object(c, "send", return_value=True), mock.patch.object(c, "frame_png", return_value=None), \
+                mock.patch.object(c, "on", return_value=True):
             self.assertIsNone(c.raksil({"kind": "게임", "a": "x", "b": "y", "file": "f", "date": "2026-11-23"}, at))
             self.assertTrue(c.raksil({"a": "x", "b": "y", "file": "f", "date": "2026-11-23"}, at))
+
+    def test_raksil_off_by_config(self):
+        """BK 12/13 '밸런스게임 댓글은 텔레그램으로 주지마': 5락실 '댓글로 A/B' 예고 글은 설정에서 꺼져 있다."""
+        self.assertFalse(c.on("raksil"))
+        at = dt.datetime(2026, 11, 23, 17, tzinfo=KST)
+        with mock.patch.object(c, "send", return_value=True) as s:
+            self.assertIsNone(c.raksil({"a": "x", "b": "y", "file": "f", "date": "2026-11-23"}, at))
+            s.assert_not_called()
 
     def test_send_without_env_is_false(self):
         with mock.patch.dict(c.__dict__, {}), mock.patch("pipeline.api_check.env", return_value=""):
