@@ -249,6 +249,7 @@
     const L = Nb.list(s) || [];
     const text = L.length ? L.map((n) => `${"♥".repeat(Math.max(0, Math.min(5, Math.round(n.bond || 0))))  || "·"} ${n.name} (${n.job}, ${n.trait}) — ${n.where || ""}${n.worryKo ? `\n   요즘: ${n.worryKo}` : ""}`).join("\n") : "아직 아는 이웃이 없다. 동네를 돌아다녀 보자.";
     openModal(`🏘 아는 이웃 ${L.length}명`, text, [{ label: "닫기", onClick: () => {} }, { label: "📜 퀘스트", onClick: () => openQuestLog() }], "neighbor");
+    document.getElementById("modal-desc").classList.add("list-left");
   }
   function openQuestLog() {
     const s = S();
@@ -261,9 +262,14 @@
     const on = data().quests.filter((q) => (qs()[q.id] || {}).st === "on");
     lines.push("", `【진행 중 퀘스트 ${on.length}】`);
     for (const q of on.sort((a, b) => (a.type === "main" ? -1 : 1) - (b.type === "main" ? -1 : 1) || a.deadline - b.deadline)) {
-      lines.push(`${q.type === "main" ? "★" : "·"} ${q.titleKo}${q.npc && q.npc !== "없음" ? ` (${q.npc})` : ""} — D${q.deadline}까지, 남은 ${Math.max(0, q.deadline - s.day)}일`);
+      // 상태를 앞에(☐/✔), 진행 정도는 같은 줄 끝에 — '아직'이 혼자 떨어지지 않게
       const p = goalProgress(q.goal);
-      if (p) lines.push(`   ${p}`);
+      const ok = p === "됨" || goalMet(q.goal);
+      // 감독관 1회 6번: 끝난 퀘스트는 '완료 D○', 오늘이 기한이면 '오늘 마감'
+      const qst = qs()[q.id], left = Math.max(0, q.deadline - s.day);
+      if (ok && !qst.okD) qst.okD = s.day;
+      const when = ok ? `완료 D${qst.okD}` : left === 0 ? "오늘 마감" : `남은 ${left}일`;
+      lines.push(`${ok ? "✔" : "☐"} ${q.type === "main" ? "★ " : ""}${q.titleKo}${q.npc && q.npc !== "없음" ? ` (${q.npc})` : ""} · ${when}${p && p !== "됨" && p !== "아직" ? ` · ${p}` : ""}`);
     }
     const done = data().quests.filter((q) => (qs()[q.id] || {}).st === "done").length;
     const fail = data().quests.filter((q) => (qs()[q.id] || {}).st === "fail").length;
@@ -271,12 +277,13 @@
     const total = data().events.length;
     lines.push("", `끝낸 퀘스트 ${done} · 놓친 퀘스트 ${fail}`, `📇 사건 카드 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${total}`);
     openModal(`📜 ${actOf(s.day)}막 「${ACTS[actOf(s.day)].ko}」 · D${s.day}/${DAYS}`, lines.join("\n"), [{ label: "닫기", onClick: () => {} }].concat(window.Nb ? [{ label: "🏘 아는 이웃", onClick: () => openNeighbors() }] : []), "study");
+    document.getElementById("modal-desc").classList.add("list-left"); // 목록은 왼쪽 정렬(가운데면 '아직'이 혼자 떨어진다)
   }
 
   function pickEnding() {
     const list = (data().endings || []).slice().sort((a, b) => (b.priority || 0) - (a.priority || 0));
     for (const e of list) { try { if (!e.when || e.when(S())) return e; } catch (_) {} }
-    return { id: "c1end_default", titleKo: "그래도, 스물다섯", epiKo: "바닥에서 넉 달을 버텼다. 많이 가진 건 없지만, 처음보다 덜 무섭다." };
+    return { id: "c1end_default", titleKo: "그래도, 스물다섯", card: "park", epiKo: "바닥에서 넉 달을 버텼다. 많이 가진 건 없지만, 처음보다 덜 무섭다." };
   }
   function finish() {
     const s = S();
@@ -298,9 +305,10 @@
     addChronicle(`1장 결말: ${end.titleKo}`);
     saveState();
     render();
+    if (typeof endQuiet === "function") endQuiet();
     bigMoment("1장 끝", end.titleKo, goalsOk >= 2 ? "boom" : "bust");
     setTimeout(() => openModal(`1장 「스물다섯, 바닥」 — ${end.titleKo}`,
-      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${data().events.length}\n\n2장은 아직 만드는 중이에요. 다른 선택으로 다른 결말을 볼 수 있어요.`,
+      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${data().events.length}\n\n2장은 아직 만드는 중이다. 다르게 고르면 다른 결말이 나온다.`,
       [
         { label: "인생 요약 카드 저장", onClick: () => saveLifeCard() },
         { label: "1장 다시 (다른 선택)", onClick: () => start() },
@@ -342,7 +350,7 @@
     saveState();
     render();
     if (!notes.length) {
-      const cal = (data().calendar || []).find((e) => e.day <= s.day && e.day >= s.day - 3 && !s.seenEvents.includes(e.id));
+      const cal = (data().calendar || []).find((e) => e.day <= s.day && e.day >= s.day - 3 && !s.seenEvents.includes(e.id) && (!e.when || e.when(s)));
       let ev = cal || relief;
       if (!ev && window.Nb) { if (!s.nb) Nb.init(s); ev = Nb.tick(s); if (ev) { fireEvent(ev); return true; } }
       if (ev) { s.seenEvents.push(ev.id); if (ev === relief) s.shockBoost = 0; fireEvent(ev); return true; }
@@ -392,8 +400,17 @@
   function pickerOption() {
     const meta = loadMeta();
     const n = (meta.ch1End || []).length;
-    return { label: `📖 인생 모드 1장 「스물다섯, 바닥」 — 120일 이야기${n ? ` · 결말 ${n}개 봄` : " (새로움)"}`, onClick: () => start() };
+    return { label: `📖 인생 모드 1장 「스물다섯, 바닥」 — 120\u2060일 이야기${n ? ` · 결말 ${n}개 봄` : " (새로움)"}`, onClick: () => start() };
   }
   window.Life = { actOf, pool, dayStart, afterChoice, isOver: () => S().day >= DAYS, finish, hud, renderUi, pickerOption, start, openTown, openQuestLog, enterPlace, goals: GOALS };
 })();
 if (typeof state !== "undefined" && state.mode === "life") render();
+
+// 첫 방문: game.js 가 life.js 보다 먼저 모드 목록을 그려 인생 모드가 빠졌다 → 목록이 떠 있으면 다시 그린다 (비평 1라운드 지적 1).
+(function () {
+  try {
+    const bd = document.getElementById("modal-backdrop");
+    const t = document.getElementById("modal-title");
+    if (bd && !bd.classList.contains("hidden") && t && /어떤 인생으로|Choose your start/.test(t.textContent) && typeof openOriginPicker === "function") openOriginPicker();
+  } catch (e) {}
+})();

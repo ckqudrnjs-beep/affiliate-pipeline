@@ -20,7 +20,7 @@ var C1C_ds = (s) => C1C_has(s, "c1_met_dongsu");
 
 CH1.calendar = [
   // ───────── 11월 ─────────
-  { id: "ch1c_first_cold", day: 6, card: "crisis_cold",
+  { id: "ch1c_first_cold", day: 6, card: "crisis_cold", when: (s) => !s.seenEvents.includes("ch1a1_cold_wave"), // 3R 비평 5: 영하 14도 한파 다음 날 '첫 추위'는 빼기
     titleKo: "첫 추위",
     descKo: (s) => C1C_street(s)
       ? "아침 기온 영하 2도. 깔고 잔 박스 끝에 서리가 앉았다. 손가락이 말을 안 듣는다."
