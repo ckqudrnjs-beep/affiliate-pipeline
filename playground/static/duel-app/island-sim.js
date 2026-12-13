@@ -873,7 +873,7 @@ window.ISLE_SIM = (() => {
 
   // ───────── 봇 ─────────
   function newAI(R) {
-    return { state: "loot", goal: null, goalT: 0, target: null, seeT: 0, lostT: 0, react: 0.45 + R() * 0.35, reactH: 0.9 + R() * 0.5, coverT: 3 + R() * 4, errY: 0, errP: 0, errT: 0, burstT: 0, pauseT: 0, strafe: 1, strafeT: 0, thinkT: R() * 0.2, stuckT: 0, lx: 0, lz: 0, detour: 0, detourT: 0, heard: null, threat: null, threatT: -9, skill: 0.75 + R() * 0.5, yaw: 0, pitch: 0, jumpT: 0, crouchT: 0, wantHealT: 0, roamPref: R() };
+    return { state: "loot", goal: null, goalT: 0, target: null, seeT: 0, lostT: 0, react: 0.45 + R() * 0.35, reactH: 1.1 + R() * 0.6, coverT: 3 + R() * 4, errY: 0, errP: 0, errT: 0, burstT: 0, pauseT: 0, strafe: 1, strafeT: 0, thinkT: R() * 0.2, stuckT: 0, lx: 0, lz: 0, detour: 0, detourT: 0, heard: null, threat: null, threatT: -9, skill: 0.75 + R() * 0.5, yaw: 0, pitch: 0, jumpT: 0, crouchT: 0, wantHealT: 0, roamPref: R() };
   }
   function botThink(st, f, dt) {
     const ai = f.ai, inp = f.input, w = st.world, R = st.R;
@@ -903,7 +903,7 @@ window.ISLE_SIM = (() => {
         if (score < bd) { bd = score; best = o; }
       }
       if (best) {
-        if (ai.target !== best.id) { ai.target = best.id; ai.seeT = 0; ai.errY = (R() - 0.5) * 0.35; ai.errP = (R() - 0.5) * 0.18; }
+        if (ai.target !== best.id) { if (!best.isBot) ai.hFights = (ai.hFights || 0) + 1; ai.target = best.id; ai.seeT = 0; ai.errY = (R() - 0.5) * 0.35; ai.errP = (R() - 0.5) * 0.18; }
         ai.lostT = 0; ai.lastSeen = { x: best.x, z: best.z };
       } else if (ai.target != null) {
         ai.lostT += 0.2;
@@ -926,7 +926,8 @@ window.ISLE_SIM = (() => {
     const outNext = Math.hypot(f.x - z.tx, f.z - z.tz) > z.tr * 0.85 + 2;
     const outNow = Math.hypot(f.x - z.x, f.z - z.z) > z.r - 3;
     let mode;
-    if (visible && (hasGun || Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14)) mode = (f.hp < 30 && f.bandages > 0 && !outNow) ? "retreat" : "fight";
+    const fistSpare = !hasGun && tgt && !tgt.isBot && st.time < 70 && !(ai.threat === tgt.id && st.time - ai.threatT < 4) && !(tgt.idleA && st.time - tgt.idleA.t > 15);   // (15초 넘게 서 있기만 하면 예외)   // 판 초반 맨손 봇은 사람을 먼저 때리러 가지 않음(줍기 먼저)
+    if (visible && !fistSpare && (hasGun || Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14)) mode = (f.hp < 30 && f.bandages > 0 && !outNow) ? "retreat" : "fight";
     else if (outNow || (outNext && z.stage === "shrink") || (outNext && z.t < 18)) mode = "zone";
     else if (f.hp < 65 && f.bandages > 0 && st.time - f.hurtT > 2.5) mode = "heal";
     else mode = "loot";
@@ -939,8 +940,12 @@ window.ISLE_SIM = (() => {
       if (tgt.isBot && ai.seeT > 5 + ai.roamPref * 4 && st.time < 260) { (ai.ignore || (ai.ignore = {}))[tgt.id] = st.time + 12; ai.target = null; ai.goal = { x: f.x + (f.x - tgt.x), z: f.z + (f.z - tgt.z) }; ai.goalT = 6; }
       // 조준(사람처럼: 반응 시간 + 처음엔 흔들리다가 맞춰감)
       ai.errT -= dt;
-      const base = (0.03 + d * 0.0008) / ai.skill * (tgt.isBot ? 1.35 : (st.time < 60 ? 2.4 : 1.8));   // 사람 상대는 더 흔들림
-      if (ai.errT <= 0) { ai.errT = 0.35 + R() * 0.3; ai.errY = (R() - 0.5) * base * 4; ai.errP = (R() - 0.5) * base * 2.5; }
+      const base = (0.03 + d * 0.0008) / ai.skill * (tgt.isBot ? 1.35 : (st.time < 60 ? 2.4 : 1.25));   // 사람 상대는 더 흔들림
+      let base2 = ai.novice ? base * 1.8 : base;   // 시험용 초보 대역: 조준 오차 큼
+      const camper = !tgt.isBot && tgt.idleA && st.time - tgt.idleA.t > 25;
+      if (camper) base2 *= 0.6;
+      if (!tgt.isBot && !camper && (ai.hFights || 0) <= 1) base2 *= 1.5 + d * 0.07;   // 사람과의 첫 교전: 멀수록 크게 빗나감(25m 면 3.25배). 오래 숨어 있는 사람은 예외
+      if (ai.errT <= 0) { ai.errT = 0.35 + R() * 0.3; ai.errY = (R() - 0.5) * base2 * 4; ai.errP = (R() - 0.5) * base2 * 2.5; }
       // 사람이 착지한 뒤 첫 15초: 봇이 겨눠도 빗나감(무기 줍고 숨을 틈)
       if (!tgt.isBot) { if (tgt.landedAt == null && tgt.onGround && !(tgt.fallT > 0)) tgt.landedAt = st.time; if (tgt.landedAt == null || st.time - tgt.landedAt < 15) ai.errY = (ai.errY >= 0 ? 1 : -1) * Math.max(Math.abs(ai.errY), 0.32); }
       const settle = tgt.isBot ? Math.max(0.15, 1.6 - ai.seeT * 0.9) : Math.max(0.4, 1.7 - ai.seeT * 0.45);   // 사람 상대는 천천히 맞춰 가고 끝까지 조금 흔들림
@@ -973,7 +978,7 @@ window.ISLE_SIM = (() => {
         gx = f.x + ux * fwd * 4 + -uz * ai.strafe * 6; gz = f.z + uz * fwd * 4 + ux * ai.strafe * 6;
         // 가끔 엄폐물 쪽으로 옮김(사람 상대일 때 더 자주)
         ai.coverT -= dt;
-        if (ai.coverT <= 0) { ai.coverT = (tgt.isBot ? 8 : 5) + R() * 5; const cov = findCover(st, f, tgt); if (cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 12) { ai.covGo = cov; ai.covT = 1.6; } }
+        if (ai.coverT <= 0 && !ai.novice) { ai.coverT = (tgt.isBot ? 8 : 5) + R() * 5; const cov = findCover(st, f, tgt); if (cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 12) { ai.covGo = cov; ai.covT = 1.6; } }
         if (ai.covGo && ai.covT > 0) { ai.covT -= dt; gx = ai.covGo.x; gz = ai.covGo.z; inp.fire = false; }
         wantRun = false;
         // 콩알탄
@@ -998,6 +1003,12 @@ window.ISLE_SIM = (() => {
       // 줍기 / 돌아다니며 사냥
       const p = (!hasGun) ? nearestPickup(st, f, 70, q => q.kind === "weapon") : nearestPickup(st, f, 35, q => wants(f, q) && Math.hypot(q.x - z.tx, q.z - z.tz) < z.tr + 10);
       if (p) { gx = p.x; gz = p.z; if (Math.hypot(p.x - f.x, p.z - f.z) < 2.2) inp.use = true; }
+      // 30~40초 넘게 거의 안 움직인 사람은 가장 가까운 봇(총 있음)이 찾아감
+      if (hasGun) for (const h of st.fighters) {
+        if (h.isBot || !h.alive || !h.idleA || st.time - h.idleA.t < 25) continue;
+        let near = null, nd = 1e9; for (const o of st.fighters) if (o.isBot && o.alive && (o.slots[0] || o.slots[1])) { const dd = Math.hypot(o.x - h.x, o.z - h.z); if (dd < nd) { nd = dd; near = o; } }
+        if (near === f && nd < 160) { gx = h.x; gz = h.z; if (nd < 30) { ai.threat = h.id; ai.threatT = st.time; } }
+      }
       else {
         if (!ai.goal || ai.goalT <= 0 || Math.hypot(ai.goal.x - f.x, ai.goal.z - f.z) < 4) {
           ai.goalT = 8 + R() * 8;
@@ -1086,6 +1097,7 @@ window.ISLE_SIM = (() => {
     for (const f of st.fighters) {
       if (!f.alive) continue;
       f.bloom = Math.max(0, (f.bloom || 0) - dt * 0.12);
+      if (!f.isBot && f.alive && !(f.fallT > 0) && f.onGround) { if (!f.idleA || Math.hypot(f.x - f.idleA.x, f.z - f.idleA.z) > 4) f.idleA = { x: f.x, z: f.z, t: st.time }; }   // 거의 안 움직인 시간 재기
       if (f.isBot) { if (st.botsOn) botThink(st, f, dt); else { const i = f.input; i.mx = i.mz = 0; i.fire = false; i.yaw = f.yaw; i.pitch = f.pitch; i.jump = false; } }
       stepFighter(st, f, dt);
     }

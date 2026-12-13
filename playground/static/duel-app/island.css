@@ -284,7 +284,7 @@ body.mob #status { right: 300px; width: 170px; }
 /* ── 라운드 5 고침 ── */
 /* 이름표: 30m 넘으면 이름 대신 봇 색 점 */
 .tag.far span, .tag.far .hp { display: none !important; }
-.tag.far::before { content: ""; display: block; width: 9px; height: 9px; margin: 0 auto; border-radius: 50%; background: var(--c, #fff); box-shadow: 0 0 0 2px rgba(0, 0, 0, .55); }
+.tag.far::before { content: ""; display: block; width: 12px; height: 12px; margin: 0 auto; border-radius: 50%; background: var(--c, #fff); box-shadow: 0 0 0 2px rgba(0, 0, 0, .55); }
 /* 키 안내: 20초 뒤 사라짐 */
 #keys-hint.dim { display: none; }
 /* 첫 화면: 글 묶음을 왼쪽 1/3 로(섬 풍경이 오른쪽에 보이게), 안내 14px 이상 */
