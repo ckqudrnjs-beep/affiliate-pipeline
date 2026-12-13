@@ -9,7 +9,7 @@
   const core = () => window.__isleCore, SIM = () => window.ISLE_SIM;
   const NET = window.ISLE_NET = { active: false, role: null, guestStep, hostInputs, hostAfter };
   let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0;
-  let sendT = 0, snapT = 0, inSeq = 0, evQ = [], hist = [], corr = { x: 0, z: 0 }, srvMe = null, ackQ = -1, pend = null, acc = 0, pingT = 0, closedByMe = false;
+  let snapOff = null, sendT = 0, snapT = 0, inSeq = 0, evQ = [], hist = [], corr = { x: 0, z: 0 }, srvMe = null, ackQ = -1, pend = null, acc = 0, pingT = 0, closedByMe = false;
   const guests = new Map();   // 방장: 손님 id → { idx, inp, q, one }
   const GUNS = ["fist", "pistol", "smg", "rifle", "carbine", "shotgun", "sniper"];
   const r2 = (k, v) => typeof v === "number" ? Math.round(v * 100) / 100 : v;
@@ -133,7 +133,7 @@
     const me = Math.max(0, H.findIndex(h => h[0] === myId));
     NET.role = hostId === myId ? "host" : "guest"; NET.active = true;
     guests.clear(); H.forEach((h, i) => { if (i > 0) guests.set(h[0], { idx: i, inp: null, q: -1, one: {} }); });
-    evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0;
+    evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
     $("lobby").classList.add("hidden");
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = NET.role === "host" ? "한 판 더" : "다시 하기"; }
     c.newMatch(sd, { humans: H.map(h => h[1]), me });
@@ -219,7 +219,11 @@
     }
   }
   function onSnap(o) {
-    const c = core(), st = c.st(), me = c.me(), now = performance.now();
+    const c = core(), st = c.st(), me = c.me(), arr = performance.now();
+    // 받은 시각은 망 지연에 따라 들쭉날쭉 → 방장 계산 시각(o.t)을 내 시계로 옮겨 고르게 씀(가장 빨리 온 기준, 천천히 따라감)
+    const ht = (+o.t || 0) * 1000;
+    if (snapOff == null || Math.abs(arr - ht - snapOff) > 1500) snapOff = arr - ht; else snapOff = Math.min(arr - ht, snapOff + 0.6);
+    const now = ht + snapOff;
     st.time = o.t; st.aliveCount = o.n;
     const Z = o.Z, z = st.zone; if (Z) { z.x = Z[0]; z.z = Z[1]; z.r = Z[2]; z.tx = Z[3]; z.tz = Z[4]; z.tr = Z[5]; z.stage = Z[6] ? "shrink" : "wait"; z.t = Z[7]; z.phase = Z[8]; z.fx = Z[9]; z.fz = Z[10]; z.fr = Z[11]; z.dps = Z[12]; }
     st.grenades = (o.G || []).map(g => ({ id: g[0], x: g[1], y: g[2], z: g[3] }));
@@ -268,8 +272,8 @@
       for (const h of hist) { h.x += dx; h.z += dz; }
       if (Math.abs(corr.x) + Math.abs(corr.z) < 0.01) corr.x = corr.z = 0;
     }
-    // 다른 사람·봇: 130ms 늦게 두 상태 사이를 보간
-    const rt = now - 130;
+    // 다른 사람·봇: 170ms 늦게 두 상태 사이를 보간(망이 들쭉날쭉해도 끊기지 않게, 12/13 BK '같이 하기 렉')
+    const rt = now - 170;
     for (const f of st.fighters) {
       if (f === me || !f._buf || !f._buf.length) continue;
       const B = f._buf; let a = B[0], b = B[B.length - 1];
