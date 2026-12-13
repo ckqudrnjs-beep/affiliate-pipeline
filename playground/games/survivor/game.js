@@ -1,4 +1,5 @@
 (function(){
+Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.fullscreenElement||document.documentElement.classList.contains('lsm'))?true:4}); /* 사이트 알림: 전체 화면·가로 꽉 채우기는 오른쪽 위 작게, 그 밖에는 머리띠 위(4px) 한 줄 → 끝 화면 '나가기'·'미니 상점'을 안 가림(재검 1라운드) */
 const $=id=>document.getElementById(id);let game=null,loading=null;
 function load(){if(window.SurvivorGame)return Promise.resolve();if(loading)return loading;loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='/js/survivor.js';s.onload=ok;s.onerror=()=>{loading=null;no()};document.head.appendChild(s)});return loading}
 function boot(){if(game)return game;game=SurvivorGame.boot({day:KST,bonus:window.Bonus,rng:k=>seeded('survivor'+KST+'#'+k),
