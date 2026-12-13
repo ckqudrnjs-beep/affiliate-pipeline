@@ -183,17 +183,27 @@
 
   // 2R 비평: 숫자가 버튼 위에 세로로 쌓여 탭·막대를 덮었다 → 능력치는 제 막대 바로 위, 돈은 장면 안 큰 숫자.
   // 여럿이면 가로로 나란히, 0.12초씩 늦게. 글자 뒤 어두운 테두리.
+  // 3R 비평 1: 같은 자리에 0.3초 안에 숫자가 또 뜨면 두 번째는 아래로(최소 24px) 내려 뭉개지지 않게
+  const recent = [];
   function float(text, color, x, y, i, cls) {
     const el = document.createElement("div");
     el.className = "juice-float" + (cls ? " " + cls : "");
     el.textContent = text;
     el.style.color = color;
-    el.style.top = Math.round(Math.max(4, y)) + "px";
     el.style.left = "0px";
+    el.style.top = "0px";
     if (i) el.style.animationDelay = (i * 0.12) + "s";
     document.body.appendChild(el);
     const half = el.offsetWidth / 2 + 4;
-    el.style.left = Math.round(Math.max(half, Math.min(window.innerWidth - half, x))) + "px";
+    const lx = Math.round(Math.max(half, Math.min(window.innerWidth - half, x)));
+    const step = Math.max(24, el.offsetHeight + 2);
+    const t = performance.now();
+    while (recent.length && t - recent[0].t > 300) recent.shift();
+    let top = Math.round(Math.max(4, y));
+    for (let k = 0; k < 6 && recent.some((r) => Math.abs(r.x - lx) < (r.w + el.offsetWidth) / 2 && Math.abs(r.y - top) < step - 1); k++) top += step;
+    recent.push({ x: lx, y: top, w: el.offsetWidth, t });
+    el.style.top = top + "px";
+    el.style.left = lx + "px";
     setTimeout(() => el.remove(), 900 + (i || 0) * 120);
   }
   const shown = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 8 && r.height > 4 && r.bottom > 0 && r.top < window.innerHeight ? r : null; };
@@ -220,6 +230,16 @@
     setTimeout(() => el.classList.remove("juice-press"), 180);
   }
 
+  // 3R 비평 1: 결과로 사건 카드(모달)가 바로 떴으면 숫자를 카드 위에 띄우지 않고 기다렸다가, 카드를 닫은 뒤에 띄운다.
+  const pending = [];
+  const modalUp = () => { const mb = document.getElementById("modal-backdrop"); return !!mb && !mb.classList.contains("hidden"); };
+  function flushFloats() {
+    if (modalUp() || !pending.length) return;
+    const q = pending.splice(0);
+    let cur = null;
+    try { cur = typeof state === "undefined" ? null : state; } catch (_) {}
+    for (const p of q) if (p.a.ref === cur) show(p.b, p.a, p.rect, p.where);
+  }
   function after(b, rect, btn, where) {
     const a = snap();
     const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
@@ -228,6 +248,12 @@
     if (!nb) { const hit = document.elementFromPoint(cx, cy); nb = hit && hit.closest ? hit.closest("button") : null; }
     press(nb);
     if (!b || !a || a.ref !== b.ref) return;
+    if (modalUp()) { pending.push({ b, a, rect, where }); return; }
+    flushFloats();
+    show(b, a, rect, where);
+  }
+  function show(b, a, rect, where) {
+    const cx = rect.left + rect.width / 2;
     const k = ko();
     const money = [];
     const dc = a.cash - b.cash, dd = a.debt - b.debt;
@@ -236,16 +262,19 @@
     const stats = [["stamina", k ? "체력" : "STA"], ["hygiene", k ? "위생" : "HYG"], ["mental", k ? "정신" : "MEN"]];
     let n = 0;
     const loose = [];
-    // 결과로 새 카드가 바로 떴으면 막대·장면이 카드 뒤에 있다 → 카드 위쪽 빈 곳에 한 줄로
-    const mb = document.getElementById("modal-backdrop");
-    const mc = mb && !mb.classList.contains("hidden") ? shown(mb.querySelector(".modal-card")) : null;
+    // (카드가 떠 있으면 after 가 대기열에 넣으므로 여기선 늘 카드가 닫혀 있다)
+    const mc = null;
+    const pcPhone = window.innerWidth > 700;
     for (const [key, label] of stats) {
       const d = Math.round(a[key] - b[key]);
       if (!d) continue;
       const txt = `${d > 0 ? "+" : ""}${d}`;
       const r = mc ? null : statBar(key);
+      const onPhone = r && r.height < 30; // 휴대폰 판의 얇은 막대
       // 막대 바로 위에 숫자 하나(막대 너비 안). 막대가 안 보이면 아래 한 줄에 이름과 같이
-      if (r) float(txt, d > 0 ? C[key] : C.bad, r.left + r.width / 2, r.top - 20, n++, "jf-stat");
+      // PC 휴대폰 판: 위 줄이 시계라 막대 위에 겹쳐서 짧게만 뜬다(3R 비평 7)
+      if (r && pcPhone && onPhone) float(txt, d > 0 ? C[key] : C.bad, r.left + r.width / 2, r.top - 4, n++, "jf-stat jf-low");
+      else if (r) float(txt, d > 0 ? C[key] : C.bad, r.left + r.width / 2, r.top - 20, n++, "jf-stat");
       else loose.push([`${label} ${txt}`, d > 0 ? C[key] : C.bad]);
       // 바뀐 능력치 막대 번쩍 (왼쪽 판 + 휴대폰 판)
       const bar = document.getElementById("bar-" + key);
@@ -260,7 +289,12 @@
     if (row.length) {
       let cx0 = cx, y = rect.top - 26;
       if (mc) { cx0 = mc.left + mc.width / 2; y = Math.max(4, mc.top - 30); }
-      else if (sc) { cx0 = sc.left + sc.width / 2; y = sc.top + Math.max(8, sc.height * 0.22); }
+      else if (sc) {
+        cx0 = sc.left + sc.width / 2; y = sc.top + Math.max(8, sc.height * 0.22);
+        // 정산 영수증이 떠 있으면 그 위로 비켜 띄운다(휴대폰: 영수증이 장면 아래쪽에 있다)
+        const rc = shown(document.getElementById("receipt"));
+        if (rc && y + 30 > rc.top && y < rc.bottom) y = window.innerWidth > 700 ? rc.bottom + 30 : Math.max(4, rc.top - 32);
+      }
       else if (!(rect.width && rect.top > 30)) { const e = document.getElementById("btn-end-day").getBoundingClientRect(); y = e.top - 26; }
       const gap = 14, w = row.map(([t]) => t.length * (sc ? 15 : 12) + gap);
       let x = cx0 - w.reduce((p, q) => p + q, 0) / 2;
@@ -268,7 +302,7 @@
     }
     if (sc && loose.length) loose.forEach(([t, c], i) => float(t, c, sc.left + sc.width / 2 + (i - (loose.length - 1) / 2) * 90, sc.top + sc.height * 0.22 + 40, n + i));
     // 사건 선택: 장면 속 캐릭터도 돈을 받거나 잃는 짧은 동작
-    if (where === "choice" && dc) {
+    if (where === "choice" && dc && !document.querySelector("#big-moment.calm")) {
       window.FX_ownMoney = true;
       if (window.sceneCoins) window.sceneCoins(dc);
       window.FX_ownMoney = false;
@@ -284,7 +318,9 @@
     const b = snap();
     const rect = btn.getBoundingClientRect();
     window.FX_ownMoney = true; // 이 클릭의 돈 숫자는 fx 가 장면 안에 하나만 띄운다(장면 캔버스 숫자와 겹치지 않게)
-    setTimeout(() => { window.FX_ownMoney = false; after(b, rect, btn, where); }, 0);
+    // 50ms 뒤: setTimeout(0) 으로 바로 이어 뜨는 카드도 잡아서(카드가 떴으면 대기열) 숫자가 카드 위에 안 뜨게
+    setTimeout(() => { window.FX_ownMoney = false; }, 0);
+    setTimeout(() => after(b, rect, btn, where), 50);
   }, true);
 
   // ── 폰: 아래 휴대폰 판이 장면을 덮지 않게, 판 위쪽을 장면 아래 끝에 맞춘다 (비평 1라운드 지적 1a) ──
@@ -310,5 +346,5 @@
       if (hc) ro.observe(hc);
     }
   });
-  if (window.FX) window.FX.fitSheet = fitSheet;
+  if (window.FX) { window.FX.fitSheet = fitSheet; window.FX.flushFloats = flushFloats; }
 })();

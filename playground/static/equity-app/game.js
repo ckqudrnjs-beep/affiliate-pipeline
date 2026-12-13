@@ -2316,6 +2316,8 @@ function setModalCard(kind) {
 }
 
 function openModal(title, desc, buttons, kind) {
+  // 3R 비평 1: 바로 앞 행동의 숫자가 아직 떠 있으면 카드 그림 위에 남지 않게 지운다
+  document.querySelectorAll(".juice-float").forEach((e) => e.remove());
   setModalCard(kind);
   document.getElementById("modal-title").textContent = title;
   document.getElementById("modal-desc").textContent = desc;
@@ -2339,6 +2341,8 @@ function openModal(title, desc, buttons, kind) {
 
 function closeModal() {
   document.getElementById("modal-backdrop").classList.add("hidden");
+  // 카드가 떠 있는 동안 미뤄 둔 결과 숫자를 이제 띄운다(새 카드가 바로 이어지면 또 기다린다)
+  setTimeout(() => { if (window.FX && FX.flushFloats) FX.flushFloats(); }, 30);
 }
 
 function eventEligible(e) {
@@ -2498,6 +2502,8 @@ function bigMoment(title, sub, kind = "boom", ms = 1700) {
   document.body.classList.remove("shake");
   void document.body.offsetWidth;
   if (kind === "bust") document.body.classList.add("shake");
+  // calm(3R 비평 2): 부고·장례식처럼 슬픈 일 — 회색 작은 글씨, 소리·동전·흔들림 없음
+  if (kind === "calm") { setTimeout(() => el.remove(), ms); return; }
   playSfx(kind === "boom" ? "fanfare" : "warn");
   if (window.sceneBoom) window.sceneBoom(kind, 0);
   setTimeout(() => el.remove(), ms);
@@ -2515,7 +2521,7 @@ const CRISES = [
     choices: (s) => getHousing().tier <= 2 ? [
       { ko: `찜질방으로 피신 (${fmtKRW(Math.max(40000, Math.round(s.cash * 0.08)))})`, ok: s.cash >= 40000, run: () => { const c = Math.max(40000, Math.round(s.cash * 0.08)); s.cash -= c; return ["따뜻하게 버텼다", "boom", `-${fmtKRW(c)}`]; } },
       { ko: "이를 악물고 버틴다 (체력 -40, 정신 -25)", ok: true, run: () => { s.stamina = Math.max(0, s.stamina - 40); s.mental = Math.max(0, s.mental - 25); return ["얼어붙은 밤", "bust", "체력 -40 · 정신 -25"]; } },
-      { ko: "고시원 총무에게 부탁 (신뢰 30 필요 · 신뢰 -15 · 내일 AP -3으로 일 도와주기)", ok: ((s.trust || {}).npc_goshiwon_mgr || 0) >= 30, run: () => { s.trust.npc_goshiwon_mgr -= 15; s.owedAp = (s.owedAp || 0) + 3; return ["빚을 졌다", "boom", "신뢰 -15 · 내일 AP -3"]; } }
+      { ko: "고시원 총무에게 부탁 (신뢰 30 필요 · 신뢰 -15 · 내일 AP -3으로 일 도와주기)", ok: ((s.trust || {}).npc_goshiwon_mgr || 0) >= 30, run: () => { s.trust.npc_goshiwon_mgr -= 15; s.owedAp = (s.owedAp || 0) + 3; return ["빚을 졌다", "calm", "신뢰 -15 · 내일 AP -3"]; } }
     ] : [
       { ko: `난방 풀가동 (${fmtKRW(Math.max(getHousing().tier * 150000, Math.round(s.cash * 0.08)))})`, ok: s.cash >= getHousing().tier * 150000, run: () => { const c = Math.min(s.cash, Math.max(getHousing().tier * 150000, Math.round(s.cash * 0.08))); s.cash -= c; return ["따뜻한 집", "boom", `-${fmtKRW(c)}`]; } },
       { ko: "보일러 끄고 버틴다 (체력 -30, 정신 -15)", ok: true, run: () => { s.stamina = Math.max(0, s.stamina - 30); s.mental = Math.max(0, s.mental - 15); return ["추운 집", "bust", "체력 -30 · 정신 -15"]; } }
@@ -2611,7 +2617,7 @@ const nwNow = () => Math.max(0, calcNetWorth());
 const insured = () => !!state.insured;
 function lifeHit(amt) { payLoss(amt); }
 function shockResult(title, sub, kind, cardKind) {
-  addLog(`${title} (${sub})`, kind === "boom" ? "good" : "bad");
+  addLog(`${title} (${sub})`, kind === "boom" ? "good" : kind === "calm" ? "" : "bad");
   addChronicle(`${title} — ${sub}`);
   bigMoment(title, sub, kind);
   saveState();
@@ -2642,7 +2648,7 @@ const SHOCKS = [
       const win = Math.min(0.8, 0.3 + state.judgment / 150 + state.knowledge.economy / 300);
       const buy = Math.round(d * 0.6);
       const out = [];
-      if (insured()) out.push({ ko: "보험 처리 (70% 돌려받음 · 2주간 이사 금지)", ok: true, run: () => { state.deposit -= Math.round(d * 0.3); state.moveBanUntil = state.day + 14; return ["보험 처리 중", "boom", `보증금 -${fmtKRW(Math.round(d * 0.3))} · 2주 묶임`]; } });
+      if (insured()) out.push({ ko: "보험 처리 (70% 돌려받음 · 2주간 이사 금지)", ok: true, run: () => { state.deposit -= Math.round(d * 0.3); state.moveBanUntil = state.day + 14; return ["보험 처리 중", "calm", `보증금 -${fmtKRW(Math.round(d * 0.3))} · 2주 묶임`]; } });
       out.push({ ko: `소송한다 (변호사비 ${fmtKRW(fee)} · AP 4 · 3주간 이사 금지 · 이길 확률 ${Math.round(win * 100)}%)`, ok: state.ap >= 4 && state.cash >= fee, run: () => { state.ap -= 4; state.cash -= fee; state.moveBanUntil = state.day + 21; state.mental = Math.max(0, state.mental - 10); if (rand() < win) { const loss = Math.round(d * 0.15); state.deposit -= loss; return ["승소", "boom", `보증금 85% 지킴 · 3주 묶임`]; } state.deposit = Math.round(d * 0.1); return ["패소", "bust", `보증금 90% 잃음`]; } });
       out.push({ ko: "포기하고 최우선변제만 받는다 (20% 바로 회수)", ok: true, run: () => { state.cash += Math.round(d * 0.2); state.deposit = 0; const idx = HOUSINGS.findIndex((x) => x.id === state.housingId); state.housingId = HOUSINGS[Math.max(0, idx - 1)].id; state.deposit = 0; return ["빈손으로 이사", "bust", `${fmtKRW(Math.round(d * 0.2))}만 건짐 · 한 단계 아래 집`]; } });
       out.push({ ko: `경매로 이 집을 직접 산다 (현금 ${fmtKRW(buy)} 더 넣음 · 월세 0 · 현금 바닥)`, ok: state.cash >= buy, run: () => { state.cash -= buy; state.ownHome = state.housingId; state.deposit += buy; return ["내 집이 됐다", "boom", `-${fmtKRW(buy)} · 이 집 월세 0`]; } });
@@ -2659,18 +2665,18 @@ const SHOCKS = [
       const bill = Math.max(500000, Math.round(nwNow() * 0.15));
       const pay = insured() ? Math.round(bill * 0.2) : bill;
       return [
-        { ko: `수술받는다 (-${fmtKRW(pay)}, 체력 회복)`, ok: true, run: () => { lifeHit(pay); state.lastIll = state.day; state.stamina = Math.min(state.maxStamina || 100, 80); return ["수술 성공", insured() ? "boom" : "bust", `-${fmtKRW(pay)}`]; } },
+        { ko: `수술받는다 (-${fmtKRW(pay)}, 체력 회복)`, ok: true, run: () => { lifeHit(pay); state.lastIll = state.day; state.stamina = Math.min(state.maxStamina || 100, 80); return ["수술 성공", insured() ? "calm" : "bust", `-${fmtKRW(pay)}`]; } },
         { ko: "버틴다 (최대 체력 -20, 정신 -20)", ok: true, run: () => { state.lastIll = state.day; state.maxStamina = Math.max(50, (state.maxStamina || 100) - 20); state.stamina = Math.min(state.stamina, state.maxStamina); state.mental = Math.max(0, state.mental - 20); return ["골병이 들었다", "bust", "최대 체력 -20"]; } }
       ];
     }
   },
   {
-    id: "fire", kind: "crisis_crash", w: 2,
+    id: "fire", kind: "fire", w: 2,
     when: (s) => s.ownedAssets.length > 0,
     title: "가게에 불이 났다",
     desc: () => (state.firePrep === "ext" ? "그 멀티탭에서 결국 불이 붙었다. 계산대 옆 소화기로 바로 껐지만 벽 한쪽이 탔다. " : "그 차단기 쪽에서 누전으로 불이 났다. ") + (insured() ? "보험이 복구비를 댄다." : state.firePrep === "ext" ? "보험이 없어 수리비는 내 몫이다." : "보험이 없다. 사업 하나가 통째로 타 버렸다."),
     choices: () => { const ext = state.firePrep === "ext"; return insured() ? [
-      { ko: `보험 처리한다 (${ext ? 2 : 5}일 영업 중단)`, ok: true, run: () => { state.idleDays += ext ? 2 : 5; return ["보험 처리", "boom", "며칠 영업 중단"]; } }
+      { ko: `보험 처리한다 (${ext ? 2 : 5}일 영업 중단)`, ok: true, run: () => { state.idleDays += ext ? 2 : 5; return ["보험 처리", "calm", "며칠 영업 중단"]; } }
     ] : (() => {
       const id = state.ownedAssets[Math.floor(rand() * state.ownedAssets.length)];
       const a = ASSETS.find((x) => x.id === id) || { ko: "사업", cost: 0 };
@@ -2748,9 +2754,9 @@ const SHOCKS = [
           const r = (v) => (Math.round(v / 100000) * 10).toLocaleString("en-US") + "만";
           rel.hint = `가게 자리랑 통장 ${r(rel.gain * (1 - w))}~${r(rel.gain * (1 + w))} 원, ${rel.debt < 500000 ? "빚은 거의 없다" : `빚 ${r(rel.debt * (1 - w))}~${r(rel.debt * (1 + w))} 원`}`;
           addLog(`장례식장에서 작은아버지가 귓속말을 했다. "형님 남긴 거? 대충 ${rel.hint}. 나도 들은 얘기다."`, "warn");
-          return ["마지막 인사를 했다", "boom", "친척 어른한테 사정을 들었다"]; } },
-        { ko: "문자로만 조의를 전한다 (정신 -3)", ok: true, run: () => { state.mental = Math.max(0, state.mental - 3); state.relDied = rel; return ["문자를 보냈다", "bust", "사정은 모른다"]; } },
-        { ko: "안 간다 (친척들 눈총 · 평판 -2)", ok: true, run: () => { addRep(-2); state.relDied = rel; return ["모른 척했다", "bust", "평판 -2"]; } }
+          return ["마지막 인사를 했다", "calm", "친척 어른한테 사정을 들었다"]; } },
+        { ko: "문자로만 조의를 전한다 (정신 -3)", ok: true, run: () => { state.mental = Math.max(0, state.mental - 3); state.relDied = rel; return ["문자를 보냈다", "calm", "사정은 모른다"]; } },
+        { ko: "안 간다 (친척들 눈총 · 평판 -2)", ok: true, run: () => { addRep(-2); state.relDied = rel; return ["모른 척했다", "calm", "평판 -2"]; } }
       ];
     }
   },
@@ -2758,14 +2764,16 @@ const SHOCKS = [
     id: "inherit", kind: "money", w: 4,
     when: (s) => !!s.relDied && s.day >= s.relDied.day + 4,
     title: "큰아버지의 유산",
-    desc: () => `법무사 사무실에서 서류가 왔다. 지난번 부고의 큰아버지가 남긴 재산이 나한테도 온다. 그런데 빚도 같이 왔다.${state.relDied.went ? ` 장례식장에서 작은아버지가 한 말: "${state.relDied.hint}."` : " 얼마인지는 아무도 말해 주지 않았다."}`,
+    desc: () => `법무사 사무실에서 서류가 왔다. 지난번 부고의 큰아버지가 남긴 재산이 나한테도 온다. ${state.relDied.debt >= 500000 ? "그런데 빚도 같이 왔다." : "빚 얘기는 서류 맨 뒷장에 몇 줄 있다. 많은지 적은지는 읽어 봐도 모르겠다."}${state.relDied.went ? ` 장례식장에서 작은아버지가 한 말: "${state.relDied.hint}."` : " 얼마인지는 아무도 말해 주지 않았다."}`,
     choices: () => {
       const { gain, debt } = state.relDied;
       const fee = Math.round(300000 * (state.mode === "life" ? 0.4 : 1));
       return [
-        { ko: `물려받는다 (빚도 같이${state.relDied.went ? "" : ", 얼마인지 모름"})`, ok: true, run: () => { state.cash += gain; state.debt += debt; const net = gain - debt; return [net >= 0 ? "횡재!" : "빚까지 물려받았다", net >= 0 ? "boom" : "bust", `${net >= 0 ? "+" : "-"}${fmtKRW(Math.abs(net))}`]; } },
-        { ko: `한정승인 (법무사비 ${fmtKRW(fee)} · AP 3 · 재산만큼만 빚을 갚는다)`, ok: state.ap >= 3 && state.cash >= fee, run: () => { state.ap -= 3; state.cash -= fee; const net = Math.max(0, gain - debt); state.cash += net; return [net > 0 ? "빚 갚고 남은 몫" : "남은 건 없었다", net > fee ? "boom" : "bust", net > 0 ? `+${fmtKRW(net)} · 법무사비 -${fmtKRW(fee)}` : `법무사비 -${fmtKRW(fee)}`]; } },
-        { ko: "상속 포기 (법원 서류 AP 2 · 친척들 눈총 평판 -3)", ok: state.ap >= 2, run: () => { state.ap -= 2; addRep(-3); return ["깔끔하게 포기", "bust", "AP -2 · 평판 -3"]; } }
+        { ko: `물려받는다 (빚도 같이${state.relDied.went ? "" : ", 얼마인지 모름"})`, ok: true, run: () => { state.cash += gain; state.debt += debt; const net = gain - debt; return [net >= 0 ? "남겨 주신 몫" : "빚까지 물려받았다", net >= 0 ? "boom" : "bust", `${net >= 0 ? "+" : "-"}${fmtKRW(Math.abs(net))}`]; } },
+        // 3R 비평 8: 장례식에 안 갔으면 재산·빚을 법원이 다 셀 때까지 7일을 기다린다(남는 몫도 그 뒤에, 얼마일지 모름)
+        state.relDied.went ? { ko: `한정승인 (법무사비 ${fmtKRW(fee)} · AP 3 · 재산만큼만 빚을 갚는다)`, ok: state.ap >= 3 && state.cash >= fee, run: () => { state.ap -= 3; state.cash -= fee; const net = Math.max(0, gain - debt); state.cash += net; return [net > 0 ? "빚 갚고 남은 몫" : "남은 건 없었다", net > fee ? "boom" : "calm", net > 0 ? `+${fmtKRW(net)} · 법무사비 -${fmtKRW(fee)}` : `법무사비 -${fmtKRW(fee)}`]; } }
+        : { ko: `한정승인 (법무사비 ${fmtKRW(fee)} · AP 3 · 법원이 재산·빚을 다 셀 때까지 7일 · 남는 몫이 있으면 그 뒤에)`, ok: state.ap >= 3 && state.cash >= fee, run: () => { state.ap -= 3; state.cash -= fee; state.inheritDue = { day: state.day + 7, amt: Math.max(0, gain - debt) }; addLog("한정승인 서류를 냈다. 법원이 재산과 빚을 다 셀 때까지 7일, 그동안 남는 몫은 묶여 있다.", "warn"); return ["서류를 냈다", "calm", `법무사비 -${fmtKRW(fee)} · 7일 기다림`]; } },
+        { ko: "상속 포기 (법원 서류 AP 2 · 친척들 눈총 평판 -3)", ok: state.ap >= 2, run: () => { state.ap -= 2; addRep(-3); return ["깔끔하게 포기", "calm", "AP -2 · 평판 -3"]; } }
       ];
     }
   },
@@ -2863,7 +2871,7 @@ function fireOmenCard() {
     { label: `전기 기사를 부른다 (AP 2 · ${fmtKRW(fix)} · 배선을 갈면 대개 괜찮다)`, disabled: !(state.ap >= 2 && state.cash >= fix), onClick: () => { state.ap -= 2; state.cash -= fix; state.firePrep = rand() < 0.75 ? "fixed" : "ext"; res("전기 기사가 배선을 봤다", `-${fmtKRW(fix)}`, "boom"); } },
     { label: "소화기만 사 둔다 (₩30,000 · 불이 나도 크게 번지진 않는다)", disabled: state.cash < 30000, onClick: () => { state.cash -= 30000; state.firePrep = "ext"; res("소화기를 계산대 옆에 뒀다", "-₩30,000", "boom"); } },
     { label: "멀티탭만 뽑아 두고 넘어간다 (돈 0)", onClick: () => { state.firePrep = rand() < 0.25 ? "fixed" : null; res("멀티탭을 뽑았다", "냄새는 줄었다", "bust"); } }
-  ], "crisis_crash");
+  ], "fire_omen");
   return true;
 }
 
@@ -3062,6 +3070,11 @@ function saveLifeCard() {
 }
 
 function openOriginPicker(challengeId, cancelable, showLocked) {
+  // 3R 비평 4: 끝난 판에서 '새 인생'을 누르면 뒤 장면에 지난 판 순자산이 남았다 → 빈 새 판으로 바꿔 그린다(저장은 출신을 고를 때)
+  if (!cancelable && state && (state.runOver || state.rankDone || state.taDone || state.lifeDone)) {
+    state = createInitialState((document.getElementById("sel-challenge") || {}).value || "standard");
+    render();
+  }
   const meta = loadMeta();
   // 잠긴 출신은 한 줄로 접는다(2R 비평: 휴대폰 첫 화면 절반을 잠긴 칸이 차지). 누르면 펼친 목록으로 다시 연다.
   const locked = ORIGINS.filter((o) => !meta.unlocked.includes(o.id));
@@ -3132,7 +3145,29 @@ function showReceipt(lines, nwBefore) {
   const tick = () => {
     if (showReceipt.tok !== tok || (!el.isConnected && el.dataset.started)) return; // 다음 날 영수증이 대신 들어왔다
     if (modalOpen()) { el.style.display = "none"; waited += 150; if (waited < 120000) setTimeout(tick, 150); else el.remove(); return; }
-    if (!el.dataset.started) { el.dataset.started = "1"; document.body.appendChild(el); }
+    if (!el.dataset.started) {
+      el.dataset.started = "1"; el.style.display = ""; document.body.appendChild(el);
+      // 3R 비평 3: 휴대폰은 위쪽(순자산·현금)을 덮지 않게 아래 휴대폰 판 바로 위(장면 아래쪽)에 둔다
+      if (window.innerWidth <= 700) {
+        const ps = document.getElementById("phone-stats");
+        const pr = ps && ps.getBoundingClientRect();
+        if (pr && pr.top > 0) {
+          const hc = document.querySelector(".hero-card");
+          const minTop = hc ? Math.max(0, hc.getBoundingClientRect().bottom + 4) : 60;
+          el.style.top = Math.round(Math.max(minTop, pr.top - 40 - el.offsetHeight)) + "px";
+        }
+      }
+      // 첫 행동을 누르면 바로 닫는다(영수증을 본 채로 숫자 가린 채 행동하지 않게)
+      const shut = (e) => {
+        const b = e.target && e.target.closest ? e.target.closest("button") : null;
+        if (!b || !b.closest("#phone-body, .phone-footer, .town-ov")) return;
+        document.removeEventListener("click", shut, true);
+        if (showReceipt.tok === tok) showReceipt.tok = null;
+        el.classList.add("out"); setTimeout(() => el.remove(), 400);
+      };
+      document.addEventListener("click", shut, true);
+      setTimeout(() => document.removeEventListener("click", shut, true), 30000);
+    }
     el.style.display = "";
     left -= 150;
     if (left > 0) setTimeout(tick, 150);
@@ -3153,6 +3188,13 @@ function endDay() {
   receipt = [];
   if (state.dayEarn) receipt.push(["오늘 번 돈", state.dayEarn]);
   state.dayEarn = 0;
+  // 한정승인 서류(장례식 안 간 경우): 7일 뒤 법원이 센 몫이 들어온다(없을 수도)
+  if (state.inheritDue && state.day >= state.inheritDue.day) {
+    const amt = state.inheritDue.amt;
+    state.inheritDue = null;
+    if (amt > 0) { state.cash += amt; receipt.push(["한정승인 남은 몫", amt]); addLog(`법원 서류가 끝났다. 빚을 다 갚고 남은 몫 +${fmtKRW(amt)}.`, "good"); }
+    else addLog("법원 서류가 끝났다. 빚을 갚고 나니 남은 건 없었다. 그래도 내 빚이 되진 않았다.", "");
+  }
 
   settleStaff();
   const passive = calcDailyPassiveNet();

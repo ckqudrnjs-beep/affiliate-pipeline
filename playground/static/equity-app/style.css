@@ -679,3 +679,19 @@ body.shake { animation: shake .45s steps(6); }
   .btn-choice { min-height: 44px; }
   .first-hint { font-size: 12px; padding: 4px 6px; }
 }
+
+/* 3R 비평 2: 슬픈 일(부고·장례식·보험 처리)은 차분하게 — 회색, 작은 글씨, 흔들림·금화 없음 */
+.big-moment.calm { color: #c8c4d8; background: rgba(10, 8, 20, .45); }
+.big-moment.calm .bm-box { background: #24212f; box-shadow: 0 0 0 2px #6a6680, 6px 6px 0 2px #0b0f17; animation: bm-in .3s ease-out both; }
+.big-moment.calm .bm-title { font-size: clamp(26px, 5vw, 44px); text-shadow: 2px 2px 0 #0b0f17; letter-spacing: 0; }
+.big-moment.calm .bm-sub { font-size: clamp(15px, 2.2vw, 20px); color: #b8b4c8; }
+/* 3R 비평 7: PC 휴대폰 판 막대 숫자는 막대 위에서 짧게만 떠서 위 줄 시계를 덮지 않는다 */
+.juice-float.jf-low { animation-name: juiceUpLow; }
+@keyframes juiceUpLow { 0% { opacity: 1; transform: translate(-50%, 2px) scale(1.15); } 20% { transform: translate(-50%, -1px) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+/* 3R 비평 4: PC 1400px 이상은 출신 고르기·다시 하기 카드도 사건 카드처럼 620px·18px·버튼 17px/52px */
+@media (min-width: 1400px) {
+  #modal-backdrop .modal-card { max-width: 620px; max-height: 96vh; overflow-y: auto; }
+  #modal-backdrop .modal-card h2 { font-size: 25px; }
+  #modal-backdrop .modal-card p { font-size: 18px; line-height: 1.6; }
+  #modal-backdrop .btn-choice { font-size: 17px; min-height: 52px; }
+}

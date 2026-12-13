@@ -344,7 +344,7 @@
     saveState();
     render();
     if (!notes.length) {
-      const cal = (data().calendar || []).find((e) => e.day <= s.day && e.day >= s.day - 3 && !s.seenEvents.includes(e.id));
+      const cal = (data().calendar || []).find((e) => e.day <= s.day && e.day >= s.day - 3 && !s.seenEvents.includes(e.id) && (!e.when || e.when(s)));
       let ev = cal || relief;
       if (!ev && window.Nb) { if (!s.nb) Nb.init(s); ev = Nb.tick(s); if (ev) { fireEvent(ev); return true; } }
       if (ev) { s.seenEvents.push(ev.id); if (ev === relief) s.shockBoost = 0; fireEvent(ev); return true; }

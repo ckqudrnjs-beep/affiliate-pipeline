@@ -94,6 +94,11 @@
     jobcenter: function () { return pick(["일자리센터", "일자리센터 게시판 앞", "상담 대기석"]); },
     park: function () { return pick(["공원", "공원 벤치", "산책로"]); }
   };
+  var PLACE_NAME = { home: "잠자리", bank: "은행", office: "회사", market: "시장", scrapyard: "고물상", community: "주민센터", hospital: "병원", library: "도서관", cafe: "카페", jobcenter: "일자리센터", park: "공원" };
+  var WAY_KO = {
+    to: function (n) { return pick([n + " 가는 길이다.", n + "에 가려고 버스를 탔다.", n + " 쪽으로 가는 정류장."]); },
+    back: function (n) { return pick([n + "에서 늦게 나왔다.", n + "에서 나오니 밤이 깊었다.", n + " 일을 마치고 나오는 길."]); }
+  };
   var LOW = ["요즘은 이런 일 하나에도 기운이 빠진다.", "오늘따라 다 귀찮다.", "머릿속이 뿌옇다.", "한숨부터 나온다."];
   var HIGH = ["요즘은 이 정도는 웃어넘길 여유가 있다.", "기분이 나쁘지 않은 날이다.", "몸이 가볍다."];
 
@@ -869,7 +874,7 @@
     ]; } });
 
   // 37 교통카드 잔액
-  F({ id: "card_short", card: "money", roles: ["stranger", "young"], places: ["jobcenter", "market", "bank", "office", "hospital", "scrapyard", "library"],
+  F({ id: "card_short", card: "money", way: "to", roles: ["stranger", "young"], places: ["jobcenter", "market", "bank", "office", "hospital", "scrapyard", "library"],
     prep: function (c) { c.amt = rnd(Math.max(1500, Math.min(c.u, 10000))); c.who = "기사님"; },
     title: ["잔액이 부족합니다", "삑—", "버스 앞에서"],
     d: [
@@ -1335,6 +1340,8 @@
     var c = makeCtx(s, placeId, fr, wx);
     var title = typeof fr.title === "function" ? fr.title(c) : pick(fr.title);
     var desc = pick(fr.d)(c);
+    // 3R 비평 5: 길 위에서 생기는 일(버스·막차)은 그 장소에 오가는 길이라고 먼저 밝힌다(고물상에 왔는데 '버스 앞에서'가 뜬금없었다)
+    if (fr.way && placeId) desc = WAY_KO[fr.way](PLACE_NAME[placeId] || "동네") + " " + desc;
     if (fr.out && desc.indexOf(c.wxKo) < 0 && P(0.4)) desc = c.wxKo + " " + desc;
     var rv = (s.gramRel || {})[c.who];
     if (rv != null && rv <= -3 && P(0.6)) desc += " 지난번 일이 아직 좀 걸린다.";

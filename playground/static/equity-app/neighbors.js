@@ -578,9 +578,15 @@
   }
   function evRumor(s, i, R) {
     var n = person(s, i), r = rec(s, i), w = WORRIES[r[W]];
-    var who = (r[F] & MET) ? call(n) : PLACE_KO[n.home] + "에 자주 오는 " + n.job + (n.age >= 60 && !/어르신/.test(n.job) ? " 어르신" : "");
-    var desc = pick(R, ["시장 아주머니들이 수군거린다.", "엘리베이터에서 들은 얘기다.", "주민센터 대기 의자에서 옆 사람이 말한다."]) + "\n\"" + who + " 있잖아, " + w.ko + " 때문에 요즘 " + (r[ST] >= 2 ? "많이 힘들대." : "신경이 쓰이나 봐.") + "\"";
-    return mkEv(s, i, "rumor", "community", pick(R, ["동네 소문", "들은 얘기"]), desc, [
+    // 3R 비평 5: 소문은 그 사람이 자주 오는 곳에서 듣는다. 첫 문장은 장소 3곳 × 말투 4가지로 돌리고, 바로 전과 같으면 다시 고른다.
+    var who = (r[F] & MET) ? call(n) : "여기 자주 오는 " + n.job + (n.age >= 60 && !/어르신/.test(n.job) ? " 어르신" : "");
+    var spots = SCENE[n.home] || ["골목에서"];
+    var tails = ["옆 사람이 말한다.", "두 사람이 소곤거린다.", "누가 통화하는 소리가 들린다.", "아는 얼굴이 귀띔해 준다."];
+    var lead = pick(R, spots) + " " + pick(R, tails);
+    for (var k = 0; k < 4 && lead === s.nbRumorLast; k++) lead = pick(R, spots) + " " + pick(R, tails);
+    s.nbRumorLast = lead;
+    var desc = lead + "\n\"" + who + " 있잖아, " + w.ko + " 때문에 요즘 " + (r[ST] >= 2 ? "많이 힘들대." : "신경이 쓰이나 봐.") + "\"";
+    return mkEv(s, i, "rumor", "community", pick(R, ["동네 소문", "들은 얘기", PLACE_KO[n.home] + " 소문", "귀에 들어온 말"]), desc, [
       C("맞장구치며 더 듣는다 (AP 1)", { ap: 1 }, function (s) { setF(s, i, KNOW); if (rr() < 0.3) { rep(-1); return "남 얘기를 너무 했다. 누가 들었을까. 평판 -1"; } return "사정을 조금 더 알게 됐다. " + PLACE_KO[n.home] + "에 자주 있다고 한다."; }),
       C("직접 찾아가 본다 (AP 2, ₩3,000)", { ap: 2, reqCash: 3000, cash: -3000 }, function (s) { setF(s, i, MET | KNOW); var t = bump(s, i, 1); if (rr() < 0.3) return "\"소문 듣고 왔어요?\" 표정이 굳었다." + bump(s, i, -1) + t; return n.name + ". 음료수를 건네자 금방 마음을 열었다." + t; }),
       C("남 얘기는 흘려듣는다", {}, function (s) { if (rr() < 0.3) { judg(s, 1); return "소문은 반만 믿기로 했다. 판단 +1"; } return "들은 걸 잊으려 해도 자꾸 생각났다."; })

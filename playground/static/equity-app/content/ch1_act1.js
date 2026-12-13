@@ -5,7 +5,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
 CH1.events.push(
   // ───────── 첫 며칠: 잠자리·끼니·씻기 ─────────
-  { id: "ch1a1_first_night", act: 1, minDay: 1, card: "crisis_cold",
+  { id: "ch1a1_first_night", act: 1, minDay: 1, card: "crisis_cold", when: (s) => s.day <= 2, // 3R 비평 5: D4 에 '첫날 밤'이 나왔다
     titleKo: "첫날 밤",
     descKo: "가방 하나, 휴대폰 배터리 12%. 해가 지니까 바람이 달라졌다. 오늘 밤 어디서 잘지 정해야 한다.",
     choices: [
