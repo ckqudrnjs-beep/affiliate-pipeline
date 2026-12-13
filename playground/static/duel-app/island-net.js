@@ -289,6 +289,7 @@
       pend = { b: 0, sl: -1 };
     }
     pingT += dt; if (pingT > 5) { pingT = 0; send({ k: "ping", t: Date.now() }); }
+    return n;   // 이번 그림의 내 몸 계산 단계 수(0 이면 island.js 가 점프를 다음 그림으로 넘김)
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ui); else ui();

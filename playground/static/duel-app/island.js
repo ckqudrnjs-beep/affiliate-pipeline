@@ -120,13 +120,16 @@
     if (sun && sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     if (sun) sun.castShadow = Q.lv < 4;
     Q.noPost = Q.lv >= 3;
+    // 3단계부터 풀·덤불 거리와 먼 경치를 줄이고 안개를 조금 짙게(먼 칸이 덜 튀어 보이게)
+    if (vis && vis.setDist) vis.setDist([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55, [0, 0, 0, 260, 190][Q.lv] || 0);
+    if (vis && vis.fog) { vis.fogQ = [1, 1, 1, 1.25, 1.55][Q.lv] || 1; if (vis.fogBase && inMatch) scene.fog.density = vis.fogBase * vis.fogQ; }
   }
   function autoQuality(dt) {
     if (Q.mode !== "auto" || !inMatch || document.hidden) return;
     Q.acc += dt; Q.n++;
     if (Q.acc < 2) return;
     const fps = Q.n / Q.acc; Q.acc = 0; Q.n = 0;
-    if (fps < (MOBILE ? 32 : 45) && Q.lv < 4) { Q.lv++; Q.good = 0; applyQuality(); }
+    if (fps < (MOBILE ? 40 : 45) && Q.lv < 4) { Q.lv++; Q.good = 0; applyQuality(); }
     else if (fps > 57 && Q.lv > 0) { if (++Q.good >= 3) { Q.lv--; Q.good = 0; applyQuality(); } }
     else Q.good = 0;
   }
@@ -144,7 +147,7 @@
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
-    if (vis && vis.fogBase) scene.fog.density = vis.fogBase;
+    if (vis && vis.fogBase) scene.fog.density = vis.fogBase * (vis.fogQ || 1);
     // 섬으로 가는 중 막대: 첫 장면이 2초 넘게 안 그려지면 보임(CSS 지연이라 무거운 첫 그림 중에도 뜸)
     goFrames = 0; $("loading-go").classList.remove("hidden");
     st.paused = false;
@@ -171,6 +174,7 @@
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
     vis = window.ISLE_WORLD.build(st.world, { mobile: MOBILE });
+    applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
     sun.position.copy(vis.sunDir).multiplyScalar(120);
@@ -1509,9 +1513,9 @@
     inp.fire = mouseDown || touch.fire;
     inp.ads = rmb || touch.ads;
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
-    inp.crouch = crouchToggle;
     inp.jump = jumpPress; jumpPress = false;
     if (inp.jump) { crouchToggle = false; $("tb-crouch") && $("tb-crouch").classList.remove("on"); }
+    inp.crouch = crouchToggle;   // 앉은 채 점프 누르면 같은 순간에 일어나서 바로 뜀
     inp.use = usePress; usePress = false;
     inp.reload = reloadReq; reloadReq = false;
     inp.slot = slotReq; slotReq = -1;
@@ -2273,9 +2277,14 @@
       simAcc += realDt;
       let n = 0;
       const NETH = window.ISLE_NET && window.ISLE_NET.active ? window.ISLE_NET : null;   // 같이 하기(island-net.js)
-      if (NETH && NETH.role === "guest") { NETH.guestStep(realDt); simAcc = 0; }
-      else { while (simAcc >= 1 / 60 && n < 30) { if (NETH) NETH.hostInputs(); S.step(st, 1 / 60); simAcc -= 1 / 60; n++; } if (NETH) NETH.hostAfter(realDt); }
-      if (n >= 30) simAcc = 0;
+      if (NETH && NETH.role === "guest") { n = NETH.guestStep(realDt) || 0; simAcc = 0; }
+      else { while (simAcc >= 1 / 60 && n < 6) { if (NETH) NETH.hostInputs(); S.step(st, 1 / 60); simAcc -= 1 / 60; n++; } if (NETH) NETH.hostAfter(realDt); }
+      if (n >= 6) simAcc = 0;   // 느린 기기에서 따라잡기 계산이 쌓여 더 느려지지 않게(예전 30)
+      // 120Hz 화면 등: 이번 그림에서 계산 단계가 0번이면 한 번 누른 입력(점프·줍기·장전…)이 사라지지 않게 다음 그림으로 넘김(12/13 BK '움직이면서 점프가 안 된다')
+      if (n === 0 && player.alive && inMatch) {
+        const i = player.input; if (i.jump) jumpPress = true;
+        if (!(NETH && NETH.role === "guest")) { if (i.use) usePress = true; if (i.reload) reloadReq = true; if (i.heal) healReq = true; if (i.throw) fragReq = true; if (i.slot != null && i.slot >= 0 && slotReq < 0) slotReq = i.slot; }   // 손님은 이미 보낼 묶음(pend)에 담김
+      }
       processEvents();
       if (!player.alive && !resultShown && deathT > 3.2) showResult();
       if (selfRig && !player.alive) {
