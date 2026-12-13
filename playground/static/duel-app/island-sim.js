@@ -469,6 +469,8 @@ window.ISLE_SIM = (() => {
     const names = BOT_NAMES.slice().sort(() => R() - 0.5).slice(0, 7);
     st.fighters.push(newFighter(0, opts.playerName || "나", false));
     names.forEach((n, i) => { const f = newFighter(i + 1, n, true); f.ai = newAI(R); st.fighters.push(f); });
+    // 같이 하기 방(12/13): 사람 여럿이면 1..n-1 도 사람(이름은 방 별명). 난수 쓰는 순서는 혼자 할 때와 같게
+    if (opts.humans && opts.humans.length) opts.humans.slice(0, 8).forEach((n, i) => { const f = st.fighters[i]; f.name = String(n || f.name).slice(0, 12); if (i > 0) { f.isBot = false; f.ai = null; } });
     // 흩어진 물건
     scatterLoot(st, R);
     // 서로 떨어진 무작위 착지점 + 바로 옆 무기
@@ -667,13 +669,19 @@ window.ISLE_SIM = (() => {
   // ───────── 한 사람 움직이기(입력 → 상태) ─────────
   function curWeapon(f) { const s = f.slots[f.cur]; return s ? WEAPONS[s.w] : WEAPONS.fist; }
   function stepFighter(st, f, dt) {
-    const w = st.world, inp = f.input;
-    f.yaw = inp.yaw; f.pitch = clamp(inp.pitch, -1.45, 1.45);
+    const inp = f.input;
     // 무기 칸
     if (inp.slot >= 0 && inp.slot !== f.cur && (inp.slot === 2 ? f.frags > 0 : f.slots[inp.slot])) {
       if (inp.slot < 2) { f.cur = inp.slot; f.reloadT = 0; f.fireCd = Math.max(f.fireCd, 0.3); f.healT = 0; st.events.push({ type: "swap", f: f.id }); }
     }
     if (f.cur >= 0 && !f.slots[f.cur]) { const o = f.slots[1 - f.cur]; if (o) f.cur = 1 - f.cur; }
+    moveFighter(st, f, dt);
+    afterMove(st, f, dt);
+  }
+  // 이동만(같이 하기 손님 쪽 예측에도 씀)
+  function moveFighter(st, f, dt) {
+    const w = st.world, inp = f.input;
+    f.yaw = inp.yaw; f.pitch = clamp(inp.pitch, -1.45, 1.45);
     f.crouch = !!inp.crouch && f.onGround && f.fallT <= 0;
     f.ads = !!inp.ads && f.healT <= 0;
     const wpn = curWeapon(f);
@@ -718,6 +726,9 @@ window.ISLE_SIM = (() => {
     } else if (ny - g > 0.25 || f.vy > 0) f.onGround = false;
     else { ny = g; f.vy = 0; }   // 내리막에 붙어서
     f.y = ny;
+  }
+  function afterMove(st, f, dt) {
+    const inp = f.input, wpn = curWeapon(f);
     // 덤불 속?
     f.inBush = false;
     // 타이머
@@ -1108,7 +1119,7 @@ window.ISLE_SIM = (() => {
 
   return {
     WEAPONS, THROW, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
-    createMatch, step, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
+    createMatch, step, moveFighter, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
     pickUp, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };
