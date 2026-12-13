@@ -428,6 +428,28 @@ def _grid(games: list[dict]) -> str:
     return f'<div class="grid">{cards}</div>'
 
 
+# 서비스를 종료한 게임(BK 2026-12-13 "아예 오락실에서 삭제"): 게임·공략·그림 파일은 지웠다. 옛 주소 /games/<slug>(.html)·/guide/<slug> 가
+# 404 가 되지 않게 그 자리에 '서비스 종료' 공지 페이지만 만든다. noindex(= 광고 코드 없음, page() 규칙) → 사이트맵·RSS·IndexNow 에 안 들어간다.
+# 그 게임 스킨·업적 키(g:<slug>:…)는 브라우저에 남아도 어디서도 읽지 않는다. 서버는 score.js MAX 에 없어 점수 제출을 거절한다.
+RETIRED = {"bag": "봉투 꽉!", "hansang": "한 상 콤보", "pusher": "동전탑", "range": "네온 사격장"}
+RETIRED_TEXT = "더 좋은 게임에 집중하려고 이 게임은 내렸어요. 그동안 즐겨 주셔서 고맙습니다."
+
+
+def josa(word: str, a: str = "은", b: str = "는") -> str:
+    """마지막 한글 글자에 받침이 있으면 a, 없으면 b."""
+    for ch in reversed(word):
+        if "가" <= ch <= "힣":
+            return a if (ord(ch) - 0xAC00) % 28 else b
+    return b
+
+
+def notice_body(icon: str, h1: str, text: str) -> str:
+    """게임 대신 보여 주는 공지(서비스 종료·고치는 중). class gnotice = 게임 열림 집계(GAMEPLAY_JS)에서 빼는 표시."""
+    return (f'<div class="card gnotice" style="text-align:center;padding:30px 18px;margin-top:22px"><p style="font-size:46px;line-height:1;margin:0 0 6px" aria-hidden="true">{icon}</p>'
+            f'<h1 style="margin:8px 0 10px">{esc(h1)}</h1><p class="lead">{esc(text)}</p>'
+            '<p style="margin:18px 0 4px"><a class="btn" href="/">▶ 다른 게임 하러 가기</a></p></div>')
+
+
 # 자동 별명: 자유 입력이 없어서 욕설 관리가 필요 없다. functions/api/score.js 와 같은 목록.
 ADJ = ["빠른", "느긋한", "용감한", "졸린", "배고픈", "신난", "수줍은", "똑똑한", "엉뚱한", "반짝이는", "조용한", "씩씩한", "날쌘", "포근한", "명랑한", "꼼꼼한"]
 ANI = ["수달", "고양이", "강아지", "판다", "펭귄", "다람쥐", "여우", "너구리", "부엉이", "고래", "토끼", "햄스터", "거북이", "사슴", "오리", "곰"]
@@ -636,8 +658,8 @@ DESIGNS = [
     {"g": "starcandy", "id": "galaxy", "name": "은하수 별사탕", "icon": "🌌", "p": 50, "leg": 1},
 ]
 DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️"], "tongtong": ["통통 네온런", "통통이 기본", "🔵"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢"], "survivor": ["네온 생존자", "루미 기본", "🧿"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬"]}
-# 업적·공유 보너스 코인(각 1번만): sl5 별빛 5단계, tt500 통통 500m, rg4 사격장 4단계, share 결과 공유
-ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "rg4": ["네온 사격장 STAGE 4 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
+# 업적·공유 보너스 코인(각 1번만): sl5 별빛 5단계, tt500 통통 500m, share 결과 공유 (rg4 사격장 4단계는 12/13 게임 종료로 뺌. 이미 받은 코인은 그대로)
+ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
 ACH["np5"] = ["오늘의 숫자 퍼즐 5판 모두 힌트 없이 풀기", 3]  # 2026-11-14 숫자 퍼즐
 ACH["sc8"] = ["별사탕 합치기 무지개별 만들기", 3]  # 2026-11-14 별사탕 합치기
 # 코인 쓰임 1단계(BK 2026-11-14 "코인을 모아야 하는 이유"): 오늘의 미션·첫 플레이 보너스·아바타 30종·칭호·출석 보호권·통통 이어하기
@@ -704,12 +726,6 @@ QPROP_PRICE = 10
 # 게임별 미니 상점(BK 2026-11-14): 코인은 사이트 전체 하나, 각 게임 화면에는 그 게임 아이템만. 게임 성격에 맞는 꾸미기(점수·판정 영향 없음).
 # own 키 g:<게임>:<종류>:<id>, 고른 것은 nr_bonus.gi["<게임>:<종류>"]
 GAME_ITEMS = [
-    {"g": "range", "k": "xh", "kn": "조준점", "id": "gold", "name": "황금 조준점", "icon": "🟡", "p": 5},
-    {"g": "range", "k": "xh", "kn": "조준점", "id": "ring", "name": "링 조준경", "icon": "⭕", "p": 7},
-    {"g": "range", "k": "xh", "kn": "조준점", "id": "heart", "name": "하트 조준점", "icon": "💗", "p": 9},
-    {"g": "range", "k": "fx", "kn": "총알·총구 불꽃", "id": "plasma", "name": "플라즈마 탄", "icon": "🔵", "p": 8},
-    {"g": "range", "k": "fx", "kn": "총알·총구 불꽃", "id": "laser", "name": "핑크 레이저", "icon": "🩷", "p": 10},
-    {"g": "range", "k": "fx", "kn": "총알·총구 불꽃", "id": "gold", "name": "황금 탄환", "icon": "✨", "p": 14},
     # 네온 듀얼(BK 12/5): 겉모습만. duel-app/game.js 가 부모 페이지 Bonus.gitem('duel', k) 로 읽음
     {"g": "duel", "k": "xh", "kn": "조준점 색", "id": "gold", "name": "황금 조준점", "icon": "🟡", "p": 5},
     {"g": "duel", "k": "xh", "kn": "조준점 색", "id": "pink", "name": "네온 핑크 조준점", "icon": "🩷", "p": 7},
@@ -753,23 +769,6 @@ GAME_ITEMS = [
     {"g": "lasso", "k": "ln", "kn": "올가미 선", "id": "rainbow", "name": "무지개 올가미", "icon": "🌈", "p": 12},
     {"g": "lasso", "k": "fx", "kn": "잡을 때 효과", "id": "star", "name": "별 터짐", "icon": "⭐", "p": 6},
     {"g": "lasso", "k": "fx", "kn": "잡을 때 효과", "id": "heart", "name": "하트 뿅", "icon": "💗", "p": 9},
-    # 봉투 꽉!(2026-11-19 BK "하루에 하나씩"): 봉투 디자인 3종 + 담을 때 효과 2종. 겉모습만
-    {"g": "bag", "k": "bag", "kn": "봉투 디자인", "id": "eco", "name": "에코백", "icon": "👜", "p": 5},
-    {"g": "bag", "k": "bag", "kn": "봉투 디자인", "id": "ice", "name": "보냉 가방", "icon": "🧊", "p": 8},
-    {"g": "bag", "k": "bag", "kn": "봉투 디자인", "id": "gold", "name": "황금 장바구니", "icon": "🧺", "p": 12},
-    {"g": "bag", "k": "fx", "kn": "담을 때 효과", "id": "coin", "name": "동전 튀기기", "icon": "🪙", "p": 6},
-    {"g": "bag", "k": "fx", "kn": "담을 때 효과", "id": "heart", "name": "하트 뿅", "icon": "💗", "p": 9},
-    # 한 상 콤보(2026-11-19 BK "하루에 하나씩"): 상차림 3종 + 요리 완성 효과 2종. 겉모습만
-    {"g": "hansang", "k": "tb", "kn": "상차림", "id": "marble", "name": "대리석 식탁", "icon": "🤍", "p": 5},
-    {"g": "hansang", "k": "tb", "kn": "상차림", "id": "bojagi", "name": "조각보 식탁", "icon": "🧵", "p": 8},
-    {"g": "hansang", "k": "tb", "kn": "상차림", "id": "najeon", "name": "자개 상", "icon": "🐚", "p": 12},
-    {"g": "hansang", "k": "fx", "kn": "서빙 효과", "id": "heart", "name": "하트 뿅", "icon": "💗", "p": 6},
-    {"g": "hansang", "k": "fx", "kn": "서빙 효과", "id": "fire", "name": "불꽃 축하", "icon": "🎆", "p": 9},
-    {"g": "pusher", "k": "cn", "kn": "동전 디자인", "id": "heart", "name": "하트 동전", "icon": "💗", "p": 5},
-    {"g": "pusher", "k": "cn", "kn": "동전 디자인", "id": "star", "name": "별 동전", "icon": "⭐", "p": 8},
-    {"g": "pusher", "k": "cn", "kn": "동전 디자인", "id": "jade", "name": "옥 동전", "icon": "🟢", "p": 12},
-    {"g": "pusher", "k": "fx", "kn": "떨어질 때 효과", "id": "spark", "name": "반짝 불빛", "icon": "✨", "p": 6},
-    {"g": "pusher", "k": "fx", "kn": "떨어질 때 효과", "id": "confetti", "name": "색종이", "icon": "🎊", "p": 9},
     # 끊어진 하늘(2026-11-16 BK): 발밑 오라 3종 + 걸음 흔적 2종. 모든 직업 공통, 겉모습만(능력 영향 없음)
     {"g": "sky", "k": "au", "kn": "발밑 오라", "id": "wind", "name": "바람 고리", "icon": "🌀", "p": 6},
     {"g": "sky", "k": "au", "kn": "발밑 오라", "id": "bloom", "name": "꽃잎 고리", "icon": "🌸", "p": 9},
@@ -861,7 +860,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  sound(){ld();const d=SOUNDS.find(x=>x.id===s.snd);return d&&own('s:'+d.id,d.p)?d.id:''},
  ncolor(){ld();const d=NCOLORS.find(x=>x.id===s.nc);return d&&own('n:'+d.id,d.p)?d:null},
  month:()=>day().slice(0,7),
- // 게임별 아이템: gitem('range','xh') → 고른 id(산 것만) 또는 ''
+ // 게임별 아이템: gitem('dodge','ch') → 고른 id(산 것만) 또는 ''
  gitem(g,k){ld();const id=(s.gi||{})[g+':'+k],d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return d&&own('g:'+g+':'+k+':'+id,d.p)?id:''},
  setGitem(g,k,id){ld();if(id){const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);if(!d||!B.buy('g:'+g+':'+k+':'+id,d.p,d.name))return false}s.gi=s.gi||{};if(id)s.gi[g+':'+k]=id;else delete s.gi[g+':'+k];sv();B.render();return true},
  // 끝났을 때 축하(퀴즈형 게임): 화면 위에서 꽃가루·하트·별이 떨어짐. 3초
@@ -1002,7 +1001,7 @@ BONUS_BODY = f"""<h1>📅 출석체크 · 코인 상점</h1><p class="lead">출�
 <h2>🐉 디자인 스킨</h2><p class="muted">스킨은 게임 속 <b>내 캐릭터의 겉모습</b>만 바꾸는 꾸미기예요. 점수·능력·맞는 범위는 그대로예요. 화려할수록 코인이 더 들어요. 한 번 사면 계속 내 것이에요.</p><div class="designs"></div>
 <h2>🎨 내 네온 색</h2><p class="muted">고른 디자인에 입힐 색이에요.</p><div class="skins colors"></div>
 <h2>🏅 업적 보너스 코인</h2><p class="muted">한 번씩만 받아요.</p><ul class="list achs"></ul></div>
-<h2>코인은 어디에 쓰나요?</h2><ul class="list"><li><b>아바타 30종</b>: 일반 🪙 3 · 희귀 🪙 8 · 전설 🪙 20. 전설 셋(🪐⚡💎)은 업적 달성이 먼저예요.</li><li><b>칭호</b>: 🪙 5~30. '개근상'은 누적 출석 30일, '수집왕'은 아바타 30종 완성, '출제자'는 질문 채택으로 무료.</li><li><b>이달의 한정 아바타</b> 🪙 12 · <b>게임 배경 테마</b> 🪙 10~20 · <b>꼬리 효과</b> 🪙 4~10 · <b>사운드 팩</b> 🪙 6 · <b>별명 색</b> 🪙 15 · <b>질문 제안</b> 🪙 {QPROP_PRICE}.</li><li><b>스킨</b>: 디자인·색을 🪙 2~50개로 사요.</li><li><b>이어하기</b>: 별빛 요격대·네온 사격장은 🪙 1개, 통통 네온런은 🪙 3개로 죽은 곳 바로 앞에서 이어 달리기. 모두 한 판에 한 번만.</li><li><b>출석 보호권</b>: 🪙 {SHIELD_PRICE}개. 빼먹은 날 연속 출석을 지켜 줘요.</li><li>코인으로 사는 건 모두 <b>꾸미기와 편의</b>예요. 점수·능력·판정에는 아무 영향이 없어서 코인이 없어도 똑같이 1등 할 수 있어요.</li></ul>
+<h2>코인은 어디에 쓰나요?</h2><ul class="list"><li><b>아바타 30종</b>: 일반 🪙 3 · 희귀 🪙 8 · 전설 🪙 20. 전설 셋(🪐⚡💎)은 업적 달성이 먼저예요.</li><li><b>칭호</b>: 🪙 5~30. '개근상'은 누적 출석 30일, '수집왕'은 아바타 30종 완성, '출제자'는 질문 채택으로 무료.</li><li><b>이달의 한정 아바타</b> 🪙 12 · <b>게임 배경 테마</b> 🪙 10~20 · <b>꼬리 효과</b> 🪙 4~10 · <b>사운드 팩</b> 🪙 6 · <b>별명 색</b> 🪙 15 · <b>질문 제안</b> 🪙 {QPROP_PRICE}.</li><li><b>스킨</b>: 디자인·색을 🪙 2~50개로 사요.</li><li><b>이어하기</b>: 별빛 요격대는 🪙 1개, 통통 네온런은 🪙 3개로 죽은 곳 바로 앞에서 이어 달리기. 모두 한 판에 한 번만.</li><li><b>출석 보호권</b>: 🪙 {SHIELD_PRICE}개. 빼먹은 날 연속 출석을 지켜 줘요.</li><li>코인으로 사는 건 모두 <b>꾸미기와 편의</b>예요. 점수·능력·판정에는 아무 영향이 없어서 코인이 없어도 똑같이 1등 할 수 있어요.</li></ul>
 <h2>출석 규칙</h2><ul class="list"><li>한국 시간 0시가 지나면 다시 출석할 수 있어요. 하루 1번, 🪙 1개. <b>7일 연속</b>이면 그날은 🪙 2개.</li><li>코인은 최대 {BONUS_MAX_COINS}개까지 모여요. 하루 빠지면(보호권이 없으면) 연속 일수만 1일부터 다시 세요.</li><li>코인은 <b>돈으로 살 수 없고, 팔거나 현금·상품으로 바꾸거나 다른 사람에게 줄 수 없으며, 광고를 보거나 누르는 것과도 아무 관계가 없어요.</b> 출석·미션·업적·공유로만 생겨요.</li><li>기록(코인·산 물건)은 이 기기의 브라우저에 저장돼요. <a href="/profile">프로필 복구 코드</a>를 만들면 다른 폰·PC에서도 이어 써요. 코드 없이 브라우저 기록(사이트 데이터)을 지우면 처음부터예요.</li></ul>
 <p><a class="btn" href="/games">🕹️ 게임하러 가기</a></p>"""
 
@@ -1346,7 +1345,7 @@ GAMEPLAY_JS = r"""(function(){const ok=function(){try{return location.hostname==
 const send=function(g,k,b){fetch('/api/play?k='+k+'&g='+g,b?{method:'POST',keepalive:true,headers:{'content-type':'text/plain'},body:b}:{method:'POST',keepalive:true}).catch(function(){})},Q={};
 window.nrPlay=function(g,sc){try{g=String(g||'');if(!/^[a-z0-9]{2,11}$/.test(g)||!ok())return;sc=Math.max(0,Math.floor(+sc||0));if(Q[g]){if(sc>Q[g].s)Q[g].s=sc;return}
 const t=Date.now();if(L[g]&&t-L[g]<3000)return;Q[g]={s:sc};setTimeout(function(){try{L[g]=Date.now();const s=Q[g].s;delete Q[g];const c=window.Profile&&Profile.code&&Profile.code();send(g,'p',c?JSON.stringify({c:c,s:s}):null)}catch(e){}},500)}catch(e){}};
-try{const m=location.pathname.match(/^\/(?:games|en)\/([a-z0-9]{2,11})\/?$/);if(!m||!ok())return;const g=m[1],d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+try{const m=location.pathname.match(/^\/(?:games|en)\/([a-z0-9]{2,11})\/?$/);if(!m||!ok()||document.querySelector('.gnotice'))return;const g=m[1],d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 if(localStorage.getItem('nr_gday_'+g)===d)return;setTimeout(function(){try{if(document.visibilityState==='hidden')return;localStorage.setItem('nr_gday_'+g,d);send(g,'o')}catch(e){}},1500)}catch(e){}})();"""
 
 
@@ -1601,8 +1600,15 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
                       crumbs(cfg, [("게임", "games"), (g["name"], f"games/{g['slug']}")])], noindex=bool(g.get("hidden")),
               og=f"{g['og']}?v={static_ver(g['og'])}" if g.get("og") and (HERE / "static" / g["og"]).exists() else None)
 
+    (out / "guide").mkdir(exist_ok=True)
+    for slug, name in RETIRED.items():  # 서비스 종료 게임: 옛 게임·공략 주소에 공지만
+        if slug in games_by:
+            raise ValueError(f"{slug}: RETIRED(서비스 종료) 목록에 있는데 games/{slug} 폴더가 있음")
+        for path in (f"games/{slug}", f"guide/{slug}"):
+            write(path, f"{name} 서비스 종료 안내 | {cfg['siteName']}", f"{name}{josa(name)} 서비스를 종료했어요. 5락실의 다른 무료 게임을 즐겨 보세요.",
+                  notice_body("🕹️", f"{name}{josa(name)} 서비스를 종료했어요", RETIRED_TEXT), noindex=True)
+
     if guides:
-        (out / "guide").mkdir(exist_ok=True)
         base_u = cfg["baseUrl"].rstrip("/")
         hub = ('<h1>📖 공략·가이드</h1><p class="lead">5락실 게임을 직접 만든 사람이 게임 코드에 들어 있는 실제 규칙(점수 계산, 속도가 빨라지는 방식, 판정 범위)을 바탕으로 쓴 공략입니다. '
                '처음 하는 분은 각 글의 앞부분만 읽어도 충분하고, 순위를 노린다면 뒤쪽 요령과 숫자 표를 참고하세요.</p>')

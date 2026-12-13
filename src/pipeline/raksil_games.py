@@ -3,13 +3,13 @@
 - 게임 목록은 playground/games/*/meta.json 에서 자동으로 읽는다 → 새 게임 폴더가 생기면 따로 등록할 것 없음.
 - 새 게임(OLD_GAMES 에 없고 아직 소개 쇼츠를 안 올린 게임): 다음 실행 때 'NEW GAME' 소개 쇼츠, 20:00 KST 공개.
   하루 1편만, 여러 개면 meta.json 의 order 순서.
-- 목요일: 네온 사격장을 뺀 게임을 돌아가며 플레이 하이라이트 (가장 오래 안 나온 게임부터). 월요일은 네온 사격장 그대로.
+- 목요일: 게임을 돌아가며 플레이 하이라이트 (가장 오래 안 나온 게임부터). 월요일 네온 사격장 하이라이트는 2026-12-13 게임 서비스 종료로 없앰.
   소개 쇼츠가 있는 날은 그게 먼저(그날 하이라이트는 쉼).
 - 녹화: scripts/game_rec.js (가상 시계 30fps). 게임이 #demo 약속(window.__demo.bot)을 지원하면 자동 플레이, 아니면 시작만 눌러 첫 몇 초.
 - 기록: data/youtube/raksil_uploaded.json 의 키 "<날짜>-game-<slug>" (소개는 "-new" 꼬리).
 - 모든 그래픽·소리는 5락실이 만든 것. 다른 게임의 이름·캐릭터·화면은 쓰지 않는다.
 
-실행: PYTHONPATH=src python -m pipeline.raksil_games plan [YYYY-MM-DD]          → "range" / "game <slug> new|play" / "none"
+실행: PYTHONPATH=src python -m pipeline.raksil_games plan [YYYY-MM-DD]          → "game <slug> new|play|kling" / "none"
       PYTHONPATH=src python -m pipeline.raksil_games <녹화폴더> render|upload <slug> new|play [YYYY-MM-DD]
 """
 from __future__ import annotations
@@ -27,9 +27,9 @@ W, H, FPS, SR = rs.W, rs.H, rs.FPS, rs.SR
 HOUR = 20
 GAMES = pathlib.Path("playground/games")
 # 2026-11-14 이전부터 있던 게임: 소개 쇼츠 없이 목요일 로테이션에만 들어감.
-OLD_GAMES = {"chosung", "dodge", "majority", "range", "reaction", "spot", "starlight", "stop", "tongtong"}
+OLD_GAMES = {"chosung", "dodge", "majority", "reaction", "spot", "starlight", "stop", "tongtong"}
 # 새 게임 소개 쇼츠 잠시 멈춤 (BK 2026-11-14: 주말에 그래픽·캐릭터 전면 정리 → 끝나면 새 화면으로).
-# 파일에 {"hold_new": true} 이면 소개 쇼츠·월 네온 사격장·목 로테이션 모두 쉰다. 정리 끝나면 false 로.
+# 파일에 {"hold_new": true} 이면 소개 쇼츠·목 로테이션 모두 쉰다. 정리 끝나면 false 로.
 HOLD = pathlib.Path("config/raksil_games.json")
 
 
@@ -61,8 +61,6 @@ def history(log: dict) -> dict[str, str]:
         if "-game-" in k:
             d, slug = k.split("-game-", 1)
             slug = slug.removesuffix("-new")
-        elif k.endswith("-range"):
-            d, slug = k[:10], "range"
         else:
             continue
         last[slug] = max(last.get(slug, ""), d)
@@ -74,7 +72,7 @@ def intro_done(log: dict) -> set[str]:
 
 
 def rotation_on(path: pathlib.Path = HOLD) -> bool:
-    """월 네온 사격장·목 로테이션. 2026-11-20 1안(BK): 봇 플레이 쇼츠가 89~450회라 새 게임 소개만 남김 → 기본 꺼짐.
+    """목 로테이션(월 네온 사격장은 12/13 종료). 2026-11-20 1안(BK): 봇 플레이 쇼츠가 89~450회라 새 게임 소개만 남김 → 기본 꺼짐.
     config/raksil_games.json 에 {"rotation": true} 이면 다시 켠다."""
     try:
         return bool(json.loads(path.read_text(encoding="utf-8")).get("rotation"))
@@ -87,7 +85,7 @@ def plan(day: dt.date, games: list[dict], log: dict, hold: bool = False,
     """그날 20:00 슬롯에 무엇을 올릴지. hold 면 게임 화면 쇼츠는 모두 쉼(밸런스 쇼츠는 그대로)."""
     if hold:
         return ("none", None, None)
-    # BK 12/10: 목록에서 숨긴 게임(meta.json "unlisted")은 쇼츠에도 안 올린다. 월요일 사격장도 숨기면 쉼.
+    # BK 12/10: 목록에서 숨긴 게임(meta.json "unlisted")은 쇼츠에도 안 올린다.
     hid = {g["slug"] for g in games if g.get("unlisted")}
     games = [g for g in games if g["slug"] not in hid]
     done = intro_done(log)
@@ -100,11 +98,9 @@ def plan(day: dt.date, games: list[dict], log: dict, hold: bool = False,
         return ("game", kl["game"], "kling")
     if not rotation:
         return ("none", None, None)
-    if day.weekday() == 0:
-        return ("none", None, None) if "range" in hid else ("range", None, None)
     if day.weekday() == 3:
         last = history(log)
-        pool = [g for g in games if g["slug"] != "range"]
+        pool = games
         if pool:
             g = min(pool, key=lambda g: (last.get(g["slug"], ""), g["order"], g["slug"]))
             return ("game", g["slug"], "play")
@@ -178,7 +174,7 @@ SUB_Y = rs.BAND_H + 55  # 음성 자막 띠 (제목 띠와 게임 화면 사이,
 GAME_REPLAN_SYS = """너는 5락실 유튜브 쇼츠(무료 웹게임 자동 플레이 화면 약 10초) 기획자다. 편집장이 떨어뜨린 기획안을 지적대로 다시 짠다
 (BK 11/21: 스킵 말고 기획안을 바꿔라). 편집장 지적을 하나도 빠짐없이 반영하고, 지난 시도에서 지적된 점을 되풀이하지 않는다.
 - hook(화면 맨 위 흰 줄, 공백 포함 14자 이하): 보는 사람에게 거는 구체적인 도전·목표. 이 게임에서만 가능한 장면·목표를 쓴다
-  (예: '동전탑 5층 가능?', '우르르 연쇄 몇 배까지'). '이게 설치 없이 된다고?' '무료인데 이 퀄리티?' 같은 아무 게임에나 붙는 말,
+  (예: '하늘 탑 30층 가능?', '무지개별까지 몇 번'). '이게 설치 없이 된다고?' '무료인데 이 퀄리티?' 같은 아무 게임에나 붙는 말,
   '신작 게임' 같은 분류 말, 낚시·과장·가짜 통계·퍼센트·지능 비하 금지.
   지시어로 숨기기는 좋다(예: '이 게임, 그냥 퍼즐 아님'). 숫자는 이 게임의 실제 기록 점수나 시간만(지어낸 수치·돈 금액 금지).
   '~하지 마세요' '몰랐으면 손해' 같은 손실 회피·금기 경고는 쓰지 않는다.
