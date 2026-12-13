@@ -706,14 +706,131 @@
   // models/island/soldier.glb = Quaternius 'Modular Character Outfits - Fantasy'(Ranger 옷) + 'Universal Base Characters'(머리), CC0. 출처는 models/island/LICENSE.md
   // 마네킹과 같은 UAL 뼈대(이름만 다름 → 만들 때 마네킹 이름으로 바꿔 둠)지만 팔다리 길이가 몇 cm 달라서, 마네킹 뼈대는 안 보이게 그대로 움직이고
   // 매 프레임 뼈 회전만 새 몸에 옮긴다(동작·총 자세·쓰러짐을 그대로 씀). 불러오기 실패·?char=mannequin 이면 예전 마네킹+코드 옷으로 돌아감.
-  let SOLDIER = null;
+  // 12/13 Meshy 병사(models/island/soldier-m.glb, 우리가 Meshy 로 만든 모델): 군복·헬멧·멜빵·주머니·장화·장갑이 모델에 있어 코드 장비 없이 완장만 붙임.
+  // Mixamo 뼈대(손가락 뼈 없음) → 마네킹 동작을 '뼈 방향 맞춤' 재지정으로 옮김(dressMeshy). ?char=old 면 예전 soldier.glb, 새 파일을 못 불러와도 예전 것으로.
+  let SOLDIER = null, SOLDIER_MIX = false;
   function preloadSoldier() {
     return new Promise(res => {
       try {
         if (QS.get("char") === "mannequin" || !window.THREE_EXT || !window.THREE_EXT.GLTFLoader) return res(null);
-        new window.THREE_EXT.GLTFLoader().load("models/island/soldier.glb", g => { SOLDIER = g; res(g); }, undefined, () => res(null));
+        const L = new window.THREE_EXT.GLTFLoader();
+        const old = () => L.load("models/island/soldier.glb", g => { SOLDIER = g; res(g); }, undefined, () => res(null));
+        if (QS.get("char") === "old") return old();
+        L.load("models/island/soldier-m.glb?v=20261213_1", g => { SOLDIER = g; SOLDIER_MIX = true; res(g); }, undefined, old);
       } catch (e) { res(null); }
     });
+  }
+  // 마네킹(DEF-*) → Mixamo 뼈 이름 짝. 부모가 먼저 오게 순서대로
+  const MIX_PAIRS = [["Hips", "hips"], ["Spine", "spine001"], ["Spine1", "spine002"], ["Spine2", "spine003"], ["Neck", "neck"], ["Head", "head"]];
+  for (const [S, s] of [["Left", "L"], ["Right", "R"]]) MIX_PAIRS.push([S + "Shoulder", "shoulder" + s], [S + "Arm", "upper_arm" + s], [S + "ForeArm", "forearm" + s], [S + "Hand", "hand" + s], [S + "UpLeg", "thigh" + s], [S + "Leg", "shin" + s], [S + "Foot", "foot" + s], [S + "ToeBase", "toe" + s]);
+  const mixName = n => n.replace(/^mixamorig:?/, "");
+  function mixBones(root) { const B = {}; root.traverse(o => { if (o.isBone) B[mixName(o.name)] = o; }); return B; }
+  // obj 의 회전을 stop(제외)까지 위로 곱함 = stop 기준 회전
+  function upQ(o, stop, out) { out.identity(); for (let p = o; p && p !== stop; p = p.parent) out.premultiply(p.quaternion); return out; }
+  function upP(o, stop, out) { out.set(0, 0, 0); for (let p = o; p && p !== stop; p = p.parent) out.multiply(p.scale).applyQuaternion(p.quaternion).add(p.position); return out; }
+  // 피부 메시 꼭짓점(쉬는 자세) → 세계 좌표 행렬. 양자화된 파일은 뼈 역행렬에 좌표 복원이 들어 있어 matrixWorld 만으로는 안 됨
+  function restMat(o, bone) { const bi = o.skeleton.bones.indexOf(bone); return o.matrixWorld.clone().multiply(o.bindMatrixInverse).multiply(bone.matrixWorld).multiply(o.skeleton.boneInverses[bi]).multiply(o.bindMatrix); }
+  function dressMeshy(rig, id, bandHex, f) {
+    const model = rig.group.children[0], G = rig.group;
+    const src = {}; model.traverse(o => { if (o.isBone) src[o.name.replace(/\./g, "")] = o; });
+    if (!src["DEF-hips"] || !src["DEF-handR"]) return false;
+    const body = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
+    const T = mixBones(body);
+    G.add(body); G.updateMatrixWorld(true);
+    // 쉬는 자세에서 짝마다 off = Ws0⁻¹·A·Wt0 (A: 새 뼈의 길이 방향 +Y 를 마네킹 뼈 방향으로 돌림 → A자세·T자세 차이를 없앰)
+    const P = [], qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), ya = new THREE.Vector3(), yb = new THREE.Vector3();
+    for (const [tn, sn] of MIX_PAIRS) {
+      const t = T[tn], s = src["DEF-" + sn]; if (!t || !s) continue;
+      upQ(s, G, qa); upQ(t, G, qb);
+      ya.set(0, 1, 0).applyQuaternion(qa); yb.set(0, 1, 0).applyQuaternion(qb);
+      const off = qa.clone().invert().multiply(new THREE.Quaternion().setFromUnitVectors(yb, ya)).multiply(qb);
+      P.push({ t, s, off, pi: P.findIndex(p => p.t === t.parent), sp: P.findIndex(p => p.s === s.parent), ws: new THREE.Quaternion(), wt: new THREE.Quaternion() });
+    }
+    if (P.length < 20 || P[0].t !== T.Hips) { G.remove(body); return false; }
+    const hipT = T.Hips, hipS = src["DEF-hips"], arm = hipT.parent;
+    const hipT0 = upP(hipT, G, new THREE.Vector3()), hipS0 = upP(hipS, G, new THREE.Vector3()), hipK = hipT0.y / hipS0.y;
+    const baseQ = upQ(arm, G, new THREE.Quaternion()), invArmQ = arm.quaternion.clone().invert(), _hp = new THREE.Vector3(), _iq = new THREE.Quaternion();
+    const sync = () => {
+      for (let i = 0; i < P.length; i++) {
+        const p = P[i];
+        if (p.sp >= 0) p.ws.copy(P[p.sp].ws).multiply(p.s.quaternion); else upQ(p.s, G, p.ws);
+        p.wt.copy(p.ws).multiply(p.off);
+        p.t.quaternion.copy(_iq.copy(p.pi >= 0 ? P[p.pi].wt : baseQ).invert().multiply(p.wt));
+      }
+      // 엉덩이 위치: 마네킹이 쉬는 자세에서 움직인 만큼(키 비율로) 옮김 → 쪼그려 앉기·쓰러짐
+      upP(hipS, G, _hp).sub(hipS0).multiplyScalar(hipK).add(hipT0);
+      hipT.position.copy(_hp.sub(arm.position).applyQuaternion(invArmQ).divide(arm.scale));
+    };
+    const mats = [], rimU = { value: 1 }, liftU = { value: 0 };
+    let ref = null;
+    body.traverse(o => {
+      if (!o.isMesh) return;
+      const m = o.material.clone(); mats.push(m);   // 봇마다 재질(맞을 때 번쩍임·테두리 빛), 기하·그림은 공유
+      m.roughness = 0.8; m.metalness = 0;
+      m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.fragmentShader = "uniform float uRim; uniform float uLift;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim + diffuseColor.rgb * uLift;\n#include <opaque_fragment>"); };
+      m.customProgramCacheKey = () => "soldierRimM";
+      o.material = m; o.castShadow = true; o.frustumCulled = false;
+      if (o.isSkinnedMesh) ref = o;
+    });
+    if (!ref) { G.remove(body); return false; }
+    model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
+    rig.gear = addMeshyBand(body, ref, T, bandHex);
+    rig.skins = [ref];
+    const handR = T.RightHand, armL = T.LeftArm, armR = T.RightArm;
+    const mixU = rig.mixer.update.bind(rig.mixer); rig.mixer.update = dt => { const r = mixU(dt); sync(); return r; };
+    const post = rig.postAnimate, hit = rig.playHit, _v = new THREE.Vector3(); let hitT = 0;
+    rig.playHit = () => { hit(); hitT = 0.2; };
+    const die = rig.playDeath; rig.playDeath = () => { hitT = 0; for (const m of mats) m.emissiveIntensity = 0; return die(); };
+    const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _gq = new THREE.Quaternion(), _ax = new THREE.Vector3(); let ready = 1;
+    const lower = (bone, ang) => { bone.parent.getWorldQuaternion(_pq); _q.setFromAxisAngle(_ax, ang); bone.quaternion.premultiply(_pq).premultiply(_q).premultiply(_pq.invert()); };
+    rig.postAnimate = (dt, gunVisible, kick) => {
+      post(dt, gunVisible, kick); sync();
+      const fight = !f || !f.ai || f.ai.state === "fight";
+      ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
+      body.updateMatrixWorld(true);
+      G.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5));
+      G.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
+      lower(armR, MESHY_AIM.r * ready + MESHY_AIM.r0); lower(armL, MESHY_AIM.l * ready + MESHY_AIM.l0);
+      body.updateMatrixWorld(true);
+      // 총은 새 몸의 오른손에(손가락 뼈가 없어 손목에서 손바닥 쪽으로 조금)
+      handR.getWorldPosition(_v); G.worldToLocal(_v);
+      const A = MESHY_AIM;
+      rig.weaponAnchor.position.set(_v.x + A.gx + 0.03 * ready, _v.y + A.gy, _v.z + A.gz - (kick || 0) * 0.12);
+      rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready, Math.PI - 0.38 * ready, 0);
+      if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
+    };
+    sync();
+    rig.soldier = body;
+    return true;
+  }
+  // 총 든 팔 보정(라디안·m): 윗팔을 몸 가로축으로 내리는 각도, 총 위치 덧셈
+  const MESHY_AIM = { r: 0.62, r0: 0.1, l: 0.5, l0: 0.1, gx: 0, gy: 0.02, gz: 0.06 };
+  const MESHY_BAND = { at: 0.3, w: 0.04 };   // 윗팔 길이의 몇 % 자리, 띠 폭(m)
+  // 완장: 양 윗팔 소매 위 좁은 띠(봇 색). 소매 굵기는 그 높이의 윗팔 꼭짓점으로 잼. 뼈 하나에 묶인 피부 메시 하나(그리기 1번)
+  function addMeshyBand(body, ref, T, bandHex) {
+    const made = [], bandM = new THREE.MeshStandardMaterial({ color: new THREE.Color(bandHex), roughness: 0.7, metalness: 0, emissive: new THREE.Color(bandHex), emissiveIntensity: 0.35, side: THREE.DoubleSide });
+    body.updateMatrixWorld(true);
+    const g = ref.geometry, pa = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = ref.skeleton.bones, v = new THREE.Vector3();
+    const inv = body.matrixWorld.clone().invert(), toBody = inv.clone().multiply(restMat(ref, T.Hips));   // 몸(body) 좌표로 잼(봇 위치·방향과 무관)
+    for (const s of ["Left", "Right"]) {
+      const ua = T[s + "Arm"], fa = T[s + "ForeArm"]; if (!ua || !fa) continue;
+      const a = ua.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), b = fa.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), ax = b.clone().sub(a), len = ax.length(); ax.normalize();
+      const bi = bones.indexOf(ua), at = MESHY_BAND.at;
+      let r = 0;
+      for (let i = 0; i < pa.count; i++) {
+        let w = 0; for (let k = 0; k < 4; k++) if (si["get" + "XYZW"[k]](i) === bi) w += sw["get" + "XYZW"[k]](i);
+        if (w < 0.3) continue;
+        v.fromBufferAttribute(pa, i).applyMatrix4(toBody);
+        const tt = v.clone().sub(a).dot(ax) / len; if (Math.abs(tt - at) > 0.06) continue;
+        const rr = v.clone().sub(a).addScaledVector(ax, -tt * len).length(); if (rr < 0.12) r = Math.max(r, rr);   // 소매 겉면(몸통 꼭짓점은 뺌)
+      }
+      if (!r) r = 0.065;
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.04, r * 1.04, MESHY_BAND.w, 14, 1, true), bandM);
+      m.position.copy(a).addScaledVector(ax, at * len); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
+      body.add(m); m.updateMatrixWorld(true); ua.attach(m); made.push(m);
+    }
+    for (const m of made) m.castShadow = false;   // 뼈에 바로 붙임(양자화 파일에선 skinGear 합치기가 자리를 못 잡음) · 봇당 2번 그리기, 그림자 없음
+    return made;
   }
   // 가상의 평범한 전투복: 옷 그림은 회색 주름뿐이고 색은 여기서 조각마다 입힘(상의·바지·전투화·탄띠 톤을 나눠 멀리서도 사람 모양이 읽히게). [상의, 바지]
   // 12/13 포스터 병사: 올리브 전투복(상의가 바지보다 한 톤 밝고 따뜻하게 → 풀밭의 노란 초록과 갈림). 사람별 색은 완장 작은 띠로만
@@ -721,6 +838,7 @@
   const SKIN_TINT = ["#ffffff", "#f0d6bc", "#d6ae8c", "#fbe9da"];
   function dressSoldier(rig, id, bandHex, f) {
     if (!SOLDIER || !window.THREE_EXT.SkeletonUtils) return false;
+    if (SOLDIER_MIX) { try { return dressMeshy(rig, id, bandHex, f); } catch (e) { console.warn("soldier-m", e); return false; } }
     try {
       const model = rig.group.children[0];
       const src = {}; model.traverse(o => { if (o.isBone) src[o.name] = o; });
@@ -1073,6 +1191,7 @@
     fpRig = false;
     try {
       initIkTmp();
+      if (SOLDIER_MIX) { fpRig = buildMeshyFp() || false; return fpRig || null; }
       const root = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
       const B = {}; root.traverse(o => { if (o.isBone) B[o.name] = o; });
       const tone = new THREE.Color(UNIFORM_TONE[0][0]).multiplyScalar(1.45), glove = new THREE.Color("#3a2f25");   // 소매 = 봇 상의와 같은 올리브, 손 = 짙은 갈색 장갑
@@ -1120,6 +1239,76 @@
       placeFpRig();
       return fpRig;
     } catch (e) { console.warn("fp arms", e); fpRig = false; return null; }
+  }
+  // 손가락 뼈가 없으니 1인칭 복제본의 손 꼭짓점을 직접 굽혀 '쥔 손'으로 구워 둠: 손바닥 중간(관절)과 손가락 중간 두 곳에서 손바닥 쪽으로 접음
+  const FP_CURL = { k1: 0.48, a1: 1.25, k2: 0.74, a2: 1.0 };
+  function curlFpHand(meshes, hi, hp, along, palm) {
+    const n = new THREE.Vector3().crossVectors(along, palm).normalize(), q1 = new THREE.Quaternion().setFromAxisAngle(n, FP_CURL.a1), q2 = new THREE.Quaternion().setFromAxisAngle(n, FP_CURL.a2);
+    const v = new THREE.Vector3();
+    for (const o of meshes) {
+      const g = o.geometry, p0 = g.attributes.position, pa = new THREE.BufferAttribute(new Float32Array(p0.count * 3), 3), si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+      for (let i = 0; i < p0.count; i++) pa.setXYZ(i, p0.getX(i), p0.getY(i), p0.getZ(i));   // 양자화(정수) 좌표 → 실수(굽힌 손가락이 범위를 넘지 않게)
+      const toW = restMat(o, o.skeleton.bones[hi]), toL = toW.clone().invert(), list = []; let L = 0;
+      for (let i = 0; i < pa.count; i++) {
+        let w = 0; for (let k = 0; k < 4; k++) if (si["get" + "XYZW"[k]](i) === hi) w += sw["get" + "XYZW"[k]](i);
+        if (w < 0.5) continue;
+        v.fromBufferAttribute(pa, i).applyMatrix4(toW); const t = v.clone().sub(hp).dot(along); list.push([i, t]); L = Math.max(L, t);
+      }
+      const K1 = hp.clone().addScaledVector(along, L * FP_CURL.k1), K2 = hp.clone().addScaledVector(along, L * FP_CURL.k2);
+      for (const [i, t] of list) {
+        if (t <= L * FP_CURL.k1) continue;
+        v.fromBufferAttribute(pa, i).applyMatrix4(toW);
+        if (t > L * FP_CURL.k2) v.sub(K2).applyQuaternion(q2).add(K2);
+        v.sub(K1).applyQuaternion(q1).add(K1).applyMatrix4(toL);
+        pa.setXYZ(i, v.x, v.y, v.z);
+      }
+      g.setAttribute("position", pa);
+    }
+  }
+  // Meshy 병사 1인칭 팔: 윗팔·아래팔·손에 가장 크게 묶인 삼각형만 남김(반팔 소매 + 맨팔 + 장갑, 그림 그대로). 손가락 뼈가 없어 손 모양은 모델 그대로
+  function buildMeshyFp() {
+    const root = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene), B = mixBones(root), meshes = [];
+    root.traverse(o => {
+      if (!o.isSkinnedMesh) return;
+      const g = o.geometry.clone(), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = si.count, cls = new Uint8Array(n);
+      const names = o.skeleton.bones.map(b => mixName(b.name));
+      for (let i = 0; i < n; i++) {
+        let best = -1, bi = 0;
+        for (let k = 0; k < 4; k++) { const w = sw["get" + "XYZW"[k]](i); if (w > best) { best = w; bi = si["get" + "XYZW"[k]](i); } }
+        const nm = names[bi] || "";
+        cls[i] = /Hand$/.test(nm) ? 2 : /(Arm|ForeArm)$/.test(nm) ? 1 : 0;
+      }
+      const idx = g.index.array, keep = [];
+      for (let t = 0; t < idx.length; t += 3) if (cls[idx[t]] && cls[idx[t + 1]] && cls[idx[t + 2]]) keep.push(idx[t], idx[t + 1], idx[t + 2]);
+      g.setIndex(keep); o.geometry = g;
+      const m = o.material.clone(); m.roughness = 0.85; m.metalness = 0; m.side = THREE.DoubleSide; m.color.setScalar(0.74);   // 잘라낸 어깨 쪽 구멍으로 안쪽이 비치지 않게 · 카메라 옆 빛에 맨팔이 하얗게 뜨지 않게
+      if (envMap) { m.envMap = envMap; m.envMapIntensity = 0.35; }
+      o.material = m; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+      o.userData.cls = cls; meshes.push(o);
+    });
+    if (!meshes.length || !B.RightArm || !B.LeftHand) return null;
+    root.updateMatrixWorld(true);
+    const rq = new THREE.Quaternion(), ref = meshes[0], v = new THREE.Vector3();
+    const side = (S, sx) => {
+      const ua = B[S + "Arm"], fa = B[S + "ForeArm"], hd = B[S + "Hand"], hi = ref.skeleton.bones.indexOf(hd);
+      // 손 방향 = 손목 → 손 꼭짓점 가운데(쉬는 자세 = 팔 내린 A자세, 손바닥은 몸 쪽)
+      const hp = hd.getWorldPosition(new THREE.Vector3()), c = new THREE.Vector3(); let cn = 0;
+      const pa = ref.geometry.attributes.position, si = ref.geometry.attributes.skinIndex, sw = ref.geometry.attributes.skinWeight; const toW = restMat(ref, hd);
+      for (let i = 0; i < pa.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (si["get" + "XYZW"[k]](i) === hi) w += sw["get" + "XYZW"[k]](i); if (w > 0.6) { c.add(v.fromBufferAttribute(pa, i).applyMatrix4(toW)); cn++; } }
+      const along = cn ? c.divideScalar(cn).sub(hp).normalize() : new THREE.Vector3(0, -1, 0);
+      const palm = new THREE.Vector3(-sx, 0, 0).addScaledVector(along, sx * along.x).normalize();
+      curlFpHand(meshes, hi, hp, along, palm);
+      hd.scale.setScalar(0.88);   // 만화풍 큰 장갑이 화면을 덮지 않게 조금 작게
+      return { ua, fa, hd, fing: [], thumb: [], chain: [ua, fa, hd], rest: [ua, fa, hd].map(b => b.quaternion.clone()), uaPos: ua.position.clone(),
+        hq: hd.getWorldQuaternion(rq).clone(), along, palm, sh: ua.getWorldPosition(new THREE.Vector3()) };
+    };
+    const R = side("Right", -1), L = side("Left", 1);
+    root.rotation.y = Math.PI; root.scale.setScalar(FP_S);
+    root.userData.fp = true; root.visible = false;
+    camera.add(root);
+    const r = fpRig = { root, R, L, meshes };
+    placeFpRig();
+    return r;
   }
   function placeFpRig() {   // 오른 어깨를 카메라 기준 (x, y, z) 에(화면 밖 아래·뒤)
     const r = fpRig; if (!r) return;
@@ -2426,7 +2615,7 @@
     // 실제 입력(마우스·터치)을 그대로 읽으며 시간을 sec 만큼 1/60 씩 진행(사진용, 멈춤 상태 유지)
     stepInput(sec) { frozen = true; const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { buildPlayerInput(1 / 60); S.step(st, 1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return { time: st.time, shots: shotsFired }; },
     deathT() { return deathT; },
-    botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = m.getObjectByName('DEF-handR').getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
+    botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = (m.getObjectByName('DEF-handR') || m.getObjectByName('mixamorigRightHand')).getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, mode: Q.mode, pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
     setQuality(lv) { Q.mode = "fixed"; Q.lv = lv; applyQuality(); return Q.lv; },
