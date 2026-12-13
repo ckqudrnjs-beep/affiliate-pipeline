@@ -9,6 +9,10 @@
   const core = () => window.__isleCore, SIM = () => window.ISLE_SIM;
   const NET = window.ISLE_NET = { active: false, role: null, guestStep, hostInputs, hostAfter };
   let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0;
+  // 팀전(12/13): 방장이 방식(혼자/듀오/4대4)을 고름. 팀 = 방 목록 순서대로(친구끼리 앞자리부터 한 팀), 빈 자리는 봇
+  let mode = (() => { try { const m = localStorage.getItem("isleMode"); if (m === "duo" || m === "squad4") return m; } catch (e) {} return "ffa"; })(), lbOrder = null;
+  const TEAM_SZ = { ffa: 1, duo: 2, squad4: 4 }, MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4" }, MODE_DESC = { ffa: "8명 각자", duo: "2명씩 4팀", squad4: "4명씩 2팀" };
+  const TEAM_COL = ["#3fe0c5", "#ff8a6a", "#ffd36b", "#c9a2ff"];
   let snapOff = null, sendT = 0, snapT = 0, inSeq = 0, evQ = [], hist = [], corr = { x: 0, z: 0 }, srvMe = null, ackQ = -1, pend = null, acc = 0, pingT = 0, closedByMe = false;
   const guests = new Map();   // 방장: 손님 id → { idx, inp, q, one }
   const GUNS = ["fist", "pistol", "smg", "rifle", "carbine", "shotgun", "sniper"];
@@ -46,7 +50,14 @@
   #lobby .ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5)}
   #lobby input{font:800 28px ui-monospace,monospace;letter-spacing:5px;text-transform:uppercase;width:9ch;text-align:center;padding:6px;border-radius:10px;border:0;margin:6px 0}
   #lobby .msg{min-height:20px;font-size:14px;color:#ffb4a3;margin-top:6px}
-  body.mob #lobby .card{padding:10px 14px} body.mob #lobby .code{font-size:34px} body.mob #lobby ul{display:flex;flex-wrap:wrap;gap:4px} body.mob #lobby li{margin:0;flex:1 1 40%}`;
+  #lobby .seg{display:inline-flex;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.35);border-radius:24px;padding:3px;gap:2px;margin:4px 0}
+  #lobby .seg button{background:transparent;color:#fff;border-radius:20px;padding:6px 16px;min-height:38px;font-size:15px}
+  #lobby .seg button.on{background:#3fe0c5;color:#06302a}
+  #lobby .modeline{font-size:14px;margin:4px 0;font-weight:700}
+  #lobby li b.tm{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;margin-right:6px;color:#06302a}
+  #lobby li.bot{opacity:.55;font-weight:500}
+  body.mob #lobby .card{padding:10px 14px} body.mob #lobby .code{font-size:34px} body.mob #lobby ul{display:flex;flex-wrap:wrap;gap:4px} body.mob #lobby li{margin:0;flex:1 1 40%;padding:4px 8px} body.mob #lobby .code{margin:2px 0} body.mob #lobby h2{font-size:17px;margin:0} body.mob #lobby .hint{margin-bottom:2px} body.mob #lobby .seg button{min-height:34px;padding:4px 14px} body.mob #lobby .row{margin-top:6px}
+  @media (max-height:500px){#lobby .card{max-height:96vh;padding:8px 14px} #lobby .code{font-size:30px} #lobby li{padding:3px 8px;margin:2px 0} #lobby button{min-height:40px;padding:6px 18px}}`;
   function ui() {
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     const start = document.getElementById("start"), bs = document.getElementById("btn-start");
@@ -79,12 +90,27 @@
     $("lb-go").onclick = go; inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") go(); };
     $("lb-x").onclick = () => $("lobby").classList.add("hidden");
   }
+  // 방 사람 순서(= 자리·팀 순서): 방장 먼저, 그다음 들어온 순서. 손님은 방장이 보낸 순서(lb)를 그대로 씀
+  function roster() {
+    const all = [{ id: myId, name: nick }, ...peers];
+    if (hostId !== myId && lbOrder) { const o = lbOrder.map(id => all.find(p => p.id === id)).filter(Boolean); return o.concat(all.filter(p => !o.includes(p))).slice(0, 8); }
+    return all.sort((a, b) => (a.id === hostId ? -1 : b.id === hostId ? 1 : 0)).slice(0, 8);
+  }
+  function sendLobby() { if (hostId === myId && ws) send({ k: "lb", m: mode, L: roster().map(p => p.id) }); }
   function lobbyView() {
-    const isHost = hostId === myId, list = [{ id: myId, name: nick }, ...peers].sort((a, b) => (a.id === hostId ? -1 : b.id === hostId ? 1 : 0));
+    const isHost = hostId === myId, list = roster(), sz = TEAM_SZ[mode] || 1;
+    const teamOf = i => Math.floor(i / sz), myTeam = teamOf(Math.max(0, list.findIndex(p => p.id === myId)));
+    const tm = i => sz > 1 ? `<b class="tm" style="background:${TEAM_COL[teamOf(i) % 4]}">팀 ${teamOf(i) + 1}</b>` : "";
+    const bots = 8 - list.length;
+    const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div>` : "";
     show(`<div class="hint">이 코드를 친구에게 알려 주세요 · 최대 8명(빈 자리는 봇)</div><div class="code">${code}</div>
-      <ul>${list.map(p => `<li>${esc(p.name)}${p.id === hostId ? "<i>방장</i>" : ""}${p.id === myId ? "<i>나</i>" : ""}</li>`).join("")}</ul>
+      ${pick}<div class="modeline">방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]}${sz > 1 ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
+      <ul>${list.map((p, i) => `<li>${tm(i)}${esc(p.name)}${p.id === hostId ? "<i>방장</i>" : ""}${p.id === myId ? "<i>나</i>" : ""}</li>`).join("")}${bots > 0 ? `<li class="bot">${sz > 1 ? "남은 자리" : ""} 봇 ${bots}명${sz > 1 ? " (팀 빈자리를 채움)" : ""}</li>` : ""}</ul>
       <div class="row">${isHost ? '<button class="go" id="lb-start">시작</button>' : '<div class="hint">방장이 시작하면 바로 섬으로 갑니다</div>'}<button class="ghost" id="lb-leave">나가기</button></div>`);
-    if (isHost) $("lb-start").onclick = hostStart;
+    if (isHost) {
+      $("lb-start").onclick = hostStart;
+      $("lb-mode").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; try { localStorage.setItem("isleMode", mode); } catch (e) {} sendLobby(); lobbyView(); });
+    }
     $("lb-leave").onclick = () => { leaveRoom(); $("lobby").classList.add("hidden"); };
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -103,17 +129,18 @@
   function onMsg(data) {
     let o; try { o = JSON.parse(data); } catch (e) { return; }
     switch (o.k) {
-      case "hello": myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lobbyView(); break;
-      case "join": if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) lobbyView(); break;
+      case "hello": myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lobbyView(); break;
+      case "join": if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } break;
+      case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (Array.isArray(o.L)) lobbyView(lbOrder = o.L); } break;
       case "leave": {
         const wasHost = o.id === hostId; peers = peers.filter(p => p.id !== o.id); hostId = o.host;
         if (NET.active) {
           if (wasHost && NET.role === "guest") endByLeave("방장이 나가서 판이 끝났어요");
           else if (NET.role === "host") dropGuest(o.id);
-        } else { if (wasHost && hostId !== myId) msg("방장이 나갔어요"); lobbyView(); }
+        } else { if (wasHost && hostId !== myId) msg("방장이 나갔어요"); if (wasHost) lbOrder = null; sendLobby(); lobbyView(); }
         break;
       }
-      case "start": if (o.f === hostId && o.H) begin(o.seed, o.H); break;
+      case "start": if (o.f === hostId && o.H) begin(o.seed, o.H, o.m); break;
       case "i": if (NET.role === "host") onInput(o); break;
       case "s": if (NET.role === "guest") onSnap(o); break;
       case "e": if (NET.role === "guest") onEvents(o.E || []); break;
@@ -122,12 +149,13 @@
   }
   function hostStart() {
     if (hostId !== myId) return;
-    H = [{ id: myId, name: nick }, ...peers].slice(0, 8).map(p => [p.id, p.name]);
+    H = roster().map(p => [p.id, p.name]);
     seed = (Math.random() * 1e9) >>> 0;
-    send({ k: "start", seed, H });
-    begin(seed, H);
+    send({ k: "start", seed, H, m: mode });
+    begin(seed, H, mode);
   }
-  function begin(sd, list) {
+  function begin(sd, list, m) {
+    mode = TEAM_SZ[m] ? m : "ffa";
     const c = core(); if (!c || !c.ready()) return;
     H = list; seed = sd;
     const me = Math.max(0, H.findIndex(h => h[0] === myId));
@@ -136,10 +164,11 @@
     evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
     $("lobby").classList.add("hidden");
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = NET.role === "host" ? "한 판 더" : "다시 하기"; }
-    c.newMatch(sd, { humans: H.map(h => h[1]), me });
+    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode });
     if (NET.role === "guest") { const st = c.st(); st.fighters.forEach(f => { f._buf = []; }); }
     c.startPlay();
-    c.banner("같이 하기", `방 ${code} · 사람 ${H.length}명 + 봇 ${8 - H.length}`, 4);
+    const sz = TEAM_SZ[mode];
+    c.banner(sz > 1 ? `같이 하기 · ${MODE_NAME[mode]}` : "같이 하기", `방 ${code} · 사람 ${H.length}명 + 봇 ${8 - H.length}` + (sz > 1 ? ` · 나는 팀 ${Math.floor(me / sz) + 1} · 청록 = 우리 편` : ""), 4);
   }
   function endByLeave(t) {
     NET.active = false; NET.role = null;
@@ -152,7 +181,7 @@
   function onInput(o) {
     const g = guests.get(o.f); if (!g || !Array.isArray(o.a)) return;
     const b = o.b | 0;
-    g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: +o.a[2] || 0, pitch: +o.a[3] || 0, fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8) };
+    g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: +o.a[2] || 0, pitch: +o.a[3] || 0, fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512) };
     if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) g.one.throw = true;
     if (o.sl != null && o.sl >= 0) g.one.slot = o.sl | 0;
     g.q = o.q | 0;
@@ -162,9 +191,9 @@
     for (const g of guests.values()) {
       const f = st.fighters[g.idx]; if (!f || f.isBot || !f.alive) continue;
       const i = f.input, I = g.inp;
-      if (!I) { i.mx = i.mz = 0; i.fire = false; continue; }
+      if (!I) { i.mx = i.mz = 0; i.fire = false; i.revive = false; continue; }
       i.mx = Math.max(-1, Math.min(1, I.mx)); i.mz = Math.max(-1, Math.min(1, I.mz)); i.yaw = I.yaw; i.pitch = I.pitch;
-      i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch;
+      i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive;
       i.jump = !!g.one.jump; i.use = !!g.one.use; i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.slot = g.one.slot != null ? g.one.slot : -1;
       g.one = {};
     }
@@ -194,10 +223,12 @@
     }
     const F = st.fighters.map(f => {
       const sl = f.slots[f.cur];
-      return [f.x, f.y, f.z, f.yaw, f.pitch, (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.ads ? 4 : 0) | (f.sprint ? 8 : 0) | (f.onGround ? 16 : 0) | (f.fallT > 0 ? 32 : 0) | (f.healT > 0 ? 64 : 0) | (f.reloadT > 0 ? 128 : 0), Math.round(f.hp), Math.round(f.armor), sl ? GUNS.indexOf(sl.w) : -1, sl ? sl.tier || 0 : 0, f.moveSpd];
+      const a = [f.x, f.y, f.z, f.yaw, f.pitch, (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.ads ? 4 : 0) | (f.sprint ? 8 : 0) | (f.onGround ? 16 : 0) | (f.fallT > 0 ? 32 : 0) | (f.healT > 0 ? 64 : 0) | (f.reloadT > 0 ? 128 : 0) | (f.downed ? 256 : 0), Math.round(f.hp), Math.round(f.armor), sl ? GUNS.indexOf(sl.w) : -1, sl ? sl.tier || 0 : 0, f.moveSpd];
+      if (st.teamMode) a.push(f.team, f.downed ? Math.round(f.reviveT * 10) / 10 : 0, f.downed ? f.revBy : -1, Math.round(f.dmgDone));   // 팀·살리기 진행·준 피해(결과 화면 동료 칸)   // 팀·살리기 진행(손님 화면 막대)
+      return a;
     });
     const z = st.zone;
-    const snap = { k: "s", t: st.time, n: st.aliveCount, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => [g.id, g.x, g.y, g.z]) };
+    const snap = { k: "s", t: st.time, n: st.aliveCount, tn: st.teamsLeft, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => [g.id, g.x, g.y, g.z]) };
     let ss = J(snap); if (ss.length > 6000) { snap.G = []; ss = J(snap); }   // 8명 꽉 차도 ≈0.9천 자. 혹시 넘치면 수류탄 자리만 뺌
     send(ss);
     for (const [id, g] of guests) {
@@ -213,7 +244,9 @@
       if ((e.type === "jump" || e.type === "land" || e.type === "landed") && e.f === me) continue;   // 내 몸은 여기서 직접 움직임
       if (e.type === "pickupSpawn" && e.p) { if (!st.pickups.find(p => p.id === e.p.id)) st.pickups.push(e.p); else continue; }
       if (e.type === "pickup" && e.p) { const p = st.pickups.find(q => q.id === e.p.id); if (p) { p.taken = true; e.p = p; } }
-      if (e.type === "kill") { const f = st.fighters[e.tgt]; if (f) { f.alive = false; f.deathT = st.time; f.placement = e.place; if (e.att >= 0) { f.killedBy = e.att; const a = st.fighters[e.att]; if (a) a.kills = (a.kills || 0) + (e.att === me ? 0 : 1); } } }
+      if (e.type === "teamOut") { st.teamPlace[e.team] = e.place; st.fighters.forEach(f => { if (f.team === e.team) f.placement = e.place; }); }
+      if (e.type === "end" && e.team != null) { st.winTeam = e.team; st.teamPlace[e.team] = 1; st.fighters.forEach(f => { if (f.team === e.team) f.placement = 1; }); }
+      if (e.type === "kill") { const f = st.fighters[e.tgt]; if (f) { f.alive = false; f.downed = false; f.deathT = st.time; if (!st.teamMode) f.placement = e.place; if (e.att >= 0) { f.killedBy = e.att; const a = st.fighters[e.att]; if (a) a.kills = (a.kills || 0) + (e.att === me ? 0 : 1); } } }
       if (e.type === "end") { st.over = true; st.winner = e.winner; }
       st.events.push(e);
     }
@@ -224,7 +257,7 @@
     const ht = (+o.t || 0) * 1000;
     if (snapOff == null || Math.abs(arr - ht - snapOff) > 1500) snapOff = arr - ht; else snapOff = Math.min(arr - ht, snapOff + 0.6);
     const now = ht + snapOff;
-    st.time = o.t; st.aliveCount = o.n;
+    st.time = o.t; st.aliveCount = o.n; if (o.tn != null) st.teamsLeft = o.tn;
     const Z = o.Z, z = st.zone; if (Z) { z.x = Z[0]; z.z = Z[1]; z.r = Z[2]; z.tx = Z[3]; z.tz = Z[4]; z.tr = Z[5]; z.stage = Z[6] ? "shrink" : "wait"; z.t = Z[7]; z.phase = Z[8]; z.fx = Z[9]; z.fz = Z[10]; z.fr = Z[11]; z.dps = Z[12]; }
     st.grenades = (o.G || []).map(g => ({ id: g[0], x: g[1], y: g[2], z: g[3] }));
     (o.F || []).forEach((a, i) => {
@@ -232,6 +265,7 @@
       const fl = a[5];
       if (!(fl & 1) && f.alive) f.alive = false;
       f.hp = a[6]; f.armor = a[7];
+      f.downed = !!(fl & 256) && f.alive; if (a.length > 11) { f.team = a[11]; f.reviveT = a[12] || 0; f.revBy = a[13] == null ? -1 : a[13]; if (i !== me && a[14] != null) f.dmgDone = a[14]; }
       if (i === me) { srvMe = { x: a[0], y: a[1], z: a[2] }; return; }
       f.crouch = !!(fl & 2); f.ads = !!(fl & 4); f.sprint = !!(fl & 8); f.onGround = !!(fl & 16); f.fallT = fl & 32 ? 1 : 0; f.healT = fl & 64 ? 1 : 0; f.reloadT = fl & 128 ? 1 : 0;
       f.slots = a[8] >= 0 ? [{ w: GUNS[a[8]], tier: a[9], mag: 1 }, null] : [null, null]; f.cur = 0;
@@ -243,7 +277,7 @@
     const c = core(), f = c.player(), d = o.d; if (!d) return;
     f.slots = d[0]; f.cur = d[1]; f.ammo = d[2]; f.frags = d[3]; f.bandages = d[4]; f.reloadT = d[5]; f.healT = d[6];
     if (d[7] <= 0 && f.fallT > 0 && srvMe) f.fallT = 0;   // 방장 쪽에서 이미 내려섰음
-    f.kills = d[8]; f.dmgDone = d[9]; f.placement = d[10]; f.killedBy = d[11]; if (d[12]) f.killInfo = d[12]; f.fireCd = d[13];
+    f.kills = d[8]; f.dmgDone = d[9]; if (d[10] || !st_().teamMode) f.placement = d[10]; f.killedBy = d[11]; if (d[12]) f.killInfo = d[12]; f.fireCd = d[13];
     // 위치 맞추기: 방장이 마지막으로 받은 내 입력(q) 때 내가 있던 자리와 방장 자리의 차이만큼 천천히 옮김
     if (srvMe && o.q >= 0) {
       const h = hist.find(x => x.q === o.q); hist = hist.filter(x => x.q >= o.q);
@@ -255,6 +289,7 @@
       }
     }
   }
+  const st_ = () => core().st();
   const lerpA = (a, b, t) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * t; };
   function guestStep(dt) {
     const c = core(), st = c.st(), me = c.player(), S = SIM(), now = performance.now();
@@ -287,7 +322,7 @@
     sendT += dt;
     if (sendT >= 0.05) {
       sendT = 0; inSeq++;
-      const b = (i.fire ? 1 : 0) | (i.ads ? 2 : 0) | (i.sprint ? 4 : 0) | (i.crouch ? 8 : 0) | pend.b;
+      const b = (i.fire ? 1 : 0) | (i.ads ? 2 : 0) | (i.sprint ? 4 : 0) | (i.crouch ? 8 : 0) | (i.revive ? 512 : 0) | pend.b;
       send({ k: "i", to: hostId, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl });
       hist.push({ q: inSeq, x: me.x, z: me.z }); if (hist.length > 60) hist.shift();
       pend = { b: 0, sl: -1 };

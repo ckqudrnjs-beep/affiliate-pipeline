@@ -302,3 +302,34 @@ body.mob #banner { top: 40px; height: 28px; padding: 0 16px; display: flex; alig
 body.mob #banner .b1 { font-size: 14px; line-height: 28px; white-space: nowrap; }
 body.mob #banner .b2 { display: none; }
 body.mob #wname { max-width: 150px; }
+
+/* ───────── 팀전(12/13): 혼자/듀오/4대4 고르기 · 동료 이름표 · 쓰러짐/살리기 ───────── */
+#mode-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#mode-seg { display: inline-flex; background: rgba(6, 20, 26, .62); border: 2px solid rgba(255, 255, 255, .45); border-radius: 26px; padding: 3px; gap: 2px; }
+#mode-seg button { font: 800 17px inherit; font-family: inherit; color: #fff; background: transparent; border: 0; border-radius: 22px; padding: 8px 20px; min-height: 42px; min-width: 76px; cursor: pointer; }
+#mode-seg button.on { background: #3fe0c5; color: #06302a; }
+#mode-desc { font-size: 13px; opacity: .9; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+body:not(.mob) #mode-seg button { font-size: 19px; padding: 9px 26px; }
+body:not(.mob) #mode-desc { font-size: 15px; }
+.tag.mate span { color: #7ff5e0; }
+.tag.mate .hp { width: 54px; height: 5px; }
+.tag.mate .hp i { background: #3fe0c5; }
+.tag.mate.down span { color: #ffb4a3; }
+.tag.mate.down .hp i { background: #ffd36b; }
+#progress.down .bar i { background: #ff6a5a; }
+#tb-revive { right: 250px; bottom: 76px; width: 64px; height: 64px; background: rgba(63, 224, 197, .55); color: #06302a; font-weight: 900; }
+#tb-revive.on { background: rgba(63, 224, 197, .9); }
+#r-team { display: flex; flex-direction: column; gap: 4px; margin: 0 auto 10px; max-width: 420px; }
+#r-team.hidden { display: none; }
+#r-team div { display: flex; gap: 10px; justify-content: space-between; background: rgba(63, 224, 197, .1); border-radius: 8px; padding: 4px 12px; font-size: 14px; }
+#r-team div.me { background: rgba(63, 224, 197, .24); }
+#r-team b { flex: 1; text-align: left; color: #7ff5e0; }
+#r-team span { opacity: .85; min-width: 52px; text-align: right; }
+@media (max-height: 500px) {
+  #mode-seg button { font-size: 15px; padding: 5px 14px; min-height: 36px; min-width: 62px; }
+  #mode-desc { font-size: 12px; }
+  #r-team { gap: 2px; margin-bottom: 4px; }
+  #r-team div { font-size: 12px; padding: 2px 10px; }
+}
+#progress.team { width: 320px; white-space: nowrap; }
+@media (max-height: 500px) { #start > .tag, #mode-desc { display: none; } }   /* 폰 가로: 방식 고르기 자리를 위해 소개 한 줄은 숨김 */
