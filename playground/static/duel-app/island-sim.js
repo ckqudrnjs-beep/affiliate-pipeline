@@ -552,6 +552,12 @@ window.ISLE_SIM = (() => {
         if (r >= 0 && r < bestT) { bestT = r; hit = { kind: "collider", c }; }
       }
     }
+    if (st.vehicles) for (const v of st.vehicles) {   // 차 몸통(지프는 허리 높이까지만 가림, 위로는 탄 사람이 맞음)
+      if (ignoreId >= 0 && v.seats.includes(ignoreId)) continue;
+      if (Math.abs(v.x - ox) > bestT + 4 || Math.abs(v.z - oz) > bestT + 4) continue;
+      const r = rayCollider(vehBox(v), ox, oy, oz, dx, dy, dz, bestT);
+      if (r >= 0 && r < bestT) { bestT = r; hit = { kind: "veh", v }; }
+    }
     if (withBodies) for (const c of st.fighters) {
       if (!c.alive || c.id === ignoreId) continue;
       const r = rayBody(c, ox, oy, oz, dx, dy, dz, bestT);
@@ -559,7 +565,7 @@ window.ISLE_SIM = (() => {
     }
     return { t: bestT, hit, x: ox + dx * bestT, y: oy + dy * bestT, z: oz + dz * bestT };
   }
-  function eyeOf(c) { return c.y + (c.downed ? 0.55 : c.crouch ? 1.15 : 1.62); }
+  function eyeOf(c) { return c.y + (c.veh >= 0 ? (c.crouch ? 0.9 : 1.55) : c.downed ? 0.55 : c.crouch ? 1.15 : 1.62); }   // 차에 앉으면 자리 위 0.9m
   function canSee(st, a, b) {
     const ox = a.x, oy = eyeOf(a), oz = a.z;
     let dx = b.x - ox, dy = (b.y + (b.downed ? 0.45 : b.crouch ? 0.9 : 1.3)) - oy, dz = b.z - oz;
@@ -582,9 +588,10 @@ window.ISLE_SIM = (() => {
       placement: 0, killedBy: null, deathT: 0, hurtT: -9, moveSpd: 0, inBush: false, outT: 0, fallT: 0,
       input: blankInput(), ai: null,
       team: id, downed: false, reviveT: 0, revBy: -1, reviving: -1, downBy: null, downT: 0,
+      veh: -1, seat: -1, prevEnter: false,
     };
   }
-  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, reload: false, use: false, heal: false, throw: false, slot: -1, revive: false }; }
+  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, reload: false, use: false, heal: false, throw: false, slot: -1, revive: false, enter: false }; }
 
   function createMatch(seed, opts = {}) {
     seed = (seed >>> 0) || 1;
@@ -641,6 +648,7 @@ window.ISLE_SIM = (() => {
     const z0 = { x: 0, z: 0, r: ZONE_R0 };
     st.zone = { phase: 0, stage: "wait", t: ZONE_PHASES[0].wait, x: z0.x, z: z0.z, r: z0.r, fx: z0.x, fz: z0.z, fr: z0.r, tx: 0, tz: 0, tr: 0, dps: 1 };
     pickNextZone(st);
+    st.vehicles = opts.noVehicles ? [] : spawnVehicles(st);
     st.aliveCount = st.fighters.length;
     if (!st.teamMode) st.teamsLeft = st.aliveCount;
     return st;
@@ -736,6 +744,7 @@ window.ISLE_SIM = (() => {
       const absorb = Math.min(tgt.armor, dmg * 0.55);
       tgt.armor -= absorb; toHp = dmg - absorb;
     }
+    if (opt.noKill) toHp = Math.max(0, Math.min(toHp, tgt.hp - 1));   // 차가 부서져 튕겨 나갈 땐 바로 죽지 않음
     tgt.hp -= toHp;
     tgt.hurtT = st.time;
     if (att) att.dmgDone += dmg;
@@ -758,12 +767,14 @@ window.ISLE_SIM = (() => {
   }
   function downer(st, f) { return f.downBy != null ? st.fighters[f.downBy] : null; }
   function down(st, att, tgt, opt) {
+    if (tgt.veh >= 0) exitVehicle(st, tgt, true);
     tgt.downed = true; tgt.hp = 100; tgt.reviveT = 0; tgt.revBy = -1; tgt.downT = st.time;
     tgt.reloadT = 0; tgt.healT = 0; tgt.ads = false; tgt.sprint = false;
     tgt.downBy = att && att !== tgt && att.team !== tgt.team ? att.id : null;
     st.events.push({ type: "down", att: att ? att.id : -1, tgt: tgt.id, how: opt.zone ? "zone" : (opt.how || "gun"), w: opt.w || null, head: !!opt.head });
   }
   function kill(st, att, tgt, opt) {
+    if (tgt.veh >= 0) exitVehicle(st, tgt, true);
     tgt.hp = 0; tgt.alive = false; tgt.deathT = st.time;
     if (st.teamMode) { tgt.downed = false; tgt.reviveT = 0; tgt.revBy = -1; if (att && att.team === tgt.team && att !== tgt) att = null; }
     tgt.placement = st.teamMode ? 0 : st.aliveCount;   // 팀전: 팀이 다 탈락할 때 팀 순위로 정함
@@ -856,7 +867,13 @@ window.ISLE_SIM = (() => {
       if (inp.slot < 2) { f.cur = inp.slot; f.reloadT = 0; f.fireCd = Math.max(f.fireCd, 0.3); f.healT = 0; st.events.push({ type: "swap", f: f.id }); }
     }
     if (f.cur >= 0 && !f.slots[f.cur]) { const o = f.slots[1 - f.cur]; if (o) f.cur = 1 - f.cur; }
-    moveFighter(st, f, dt);
+    // 탈것 타기·내리기(E / '타기' 버튼). 가까이 줍는 총이 있으면 줍기가 먼저
+    if (inp.enter && !f.prevEnter && !f.downed && f.fallT <= 0) {
+      if (f.veh >= 0) { exitVehicle(st, f); inp.use = false; }
+      else if (!nearestPickup(st, f, 2.0, q => q.kind === "weapon")) { const v = vehicleNear(st, f); if (v && enterVehicle(st, f, v)) inp.use = false; }
+    }
+    f.prevEnter = !!inp.enter;
+    if (f.veh >= 0) seatedMove(st, f, dt); else moveFighter(st, f, dt);
     afterMove(st, f, dt);
   }
   // 이동만(같이 하기 손님 쪽 예측에도 씀)
@@ -898,6 +915,10 @@ window.ISLE_SIM = (() => {
       const p = pushOut(c, nx, nz, 0.38);
       if (p) { nx += p[0]; nz += p[1]; }
     }
+    if (st.vehicles) for (const v of st.vehicles) {   // 차·오토바이 몸통에 막힘(올라서지는 못함)
+      if (Math.abs(v.x - nx) > 4 || Math.abs(v.z - nz) > 4 || ny > v.y + VEH[v.kind].bodyH + 0.2 || ny + hgt < v.y) continue;
+      const p = pushOut(vehBox(v), nx, nz, 0.38); if (p) { nx += p[0]; nz += p[1]; }
+    }
     f.moveSpd = Math.hypot(nx - f.x, nz - f.z) / Math.max(dt, 1e-4);
     f.x = nx; f.z = nz;
     const g = groundAt(w, f.x, f.z, f.y);
@@ -935,6 +956,7 @@ window.ISLE_SIM = (() => {
     // 투척
     if (inp.throw && f.frags > 0 && f.throwCd <= 0 && f.healT <= 0 && f.fallT <= 0) throwFrag(st, f);
     // 쏘기
+    if (f.veh >= 0 && f.seat === 0) { inp.fire = false; inp.throw = false; }   // 운전 중엔 못 쏨(지프·오토바이 모두)
     const firing = inp.fire && f.fallT <= 0 && f.healT <= 0;
     if (firing && f.fireCd <= 0 && f.reloadT <= 0) {
       if (wpn.melee) { if (!f.prevFire || true) melee(st, f); }
@@ -948,14 +970,14 @@ window.ISLE_SIM = (() => {
     // 다 쏘면 저절로 장전
     if (slot && slot.mag === 0 && f.reloadT <= 0 && f.fireCd <= 0 && f.ammo[wpn.ammo] > 0 && !inp.fire) startReload(st, f);
     // 줍기: 총은 빈 칸이면 저절로, 바꾸기는 '줍기' 입력. 탄약·붕대·조끼·콩알탄은 닿으면 저절로
-    for (const p of st.pickups) {
+    if (f.veh < 0) for (const p of st.pickups) {
       if (p.taken) continue;
       const d = Math.hypot(p.x - f.x, p.z - f.z);
       if (d > 1.9 || Math.abs(p.y - f.y) > 2.2) continue;
       if (p.kind !== "weapon") { if (d < 1.5 && wants(f, p)) pickUp(st, f, p); }
       else if (wants(f, p) && d < 1.6) pickUp(st, f, p);
     }
-    if (inp.use && !f.prevUse) {
+    if (inp.use && !f.prevUse && f.veh < 0) {
       const p = nearestPickup(st, f, 2.6, q => q.kind === "weapon");
       if (p) pickUp(st, f, p);
     }
@@ -1037,6 +1059,7 @@ window.ISLE_SIM = (() => {
       const [dx, dy, dz] = aimDir(f, spread, st.R);
       const r = castRay(st, ox, oy, oz, dx, dy, dz, def.range, f.id);
       shots.push({ x: r.x, y: r.y, z: r.z, kind: r.hit ? r.hit.kind : "none", tgt: r.hit && r.hit.target ? r.hit.target.id : -1, head: !!(r.hit && r.hit.head) });
+      if (r.hit && r.hit.kind === "veh") { const fl = def.fall; let m = 1; if (fl) m = r.t <= fl[0] ? 1 : r.t >= fl[1] ? fl[2] : lerp(1, fl[2], (r.t - fl[0]) / (fl[1] - fl[0])); vehDamage(st, r.hit.v, def.dmg * tierMul * m, f, { x: r.x, y: r.y, z: r.z, w: def.id }); }
       if (r.hit && r.hit.kind === "fighter") {
         const fl = def.fall; let m = 1;
         if (fl) m = r.t <= fl[0] ? 1 : r.t >= fl[1] ? fl[2] : lerp(1, fl[2], (r.t - fl[0]) / (fl[1] - fl[0]));
@@ -1092,9 +1115,231 @@ window.ISLE_SIM = (() => {
           const r = castRay(st, g.x, g.y + 0.3, g.z, dx / dl, dy / dl, dz / dl, Math.max(0.1, dl - 0.4), -1, false);
           if (r.hit) continue;
           const k = 1 - d / THROW.radius;
-          applyDamage(st, by, f, THROW.dmg * (0.25 + 0.75 * k * k), { how: "frag", w: "frag", x: f.x, y: f.y + 1, z: f.z });
+          const inJeep = f.veh >= 0 && st.vehicles[f.veh].kind === "jeep";
+          applyDamage(st, by, f, THROW.dmg * (0.25 + 0.75 * k * k) * (inJeep ? 0.7 : 1), { how: "frag", w: "frag", x: f.x, y: f.y + 1, z: f.z });
         }
+        for (const v of st.vehicles || []) { if (!v.alive) continue; const d = Math.hypot(v.x - g.x, v.z - g.z); if (d < THROW.radius + 1) { const k = 1 - d / (THROW.radius + 1); vehDamage(st, v, THROW.dmg * 1.6 * (0.3 + 0.7 * k), by, { x: v.x, y: v.y + 1, z: v.z, w: "frag" }); } }
         for (const o of st.fighters) if (o.ai) o.ai.heard = { x: g.x, z: g.z, t: st.time, id: g.by };
+      }
+    }
+  }
+
+
+  // ───────── 탈것: 지프·오토바이(12/13 BK '1.7배 넓히고 차·오토바이'). 방장 쪽 시뮬레이션이 정함 ─────────
+  // 자리: 지프 4(운전 + 셋, 손님은 쏠 수 있음) · 오토바이 2(운전 + 뒷자리, 뒷자리만 쏨). 지붕·문 없음: 허리 위로는 탄 사람이 맞음.
+  // 물리는 오락실식: 땅을 따라 미끄러지듯, 뒤집힘 없음. 비탈은 느려지고 물은 멈추고 건물·나무·바위·사람에 막힘.
+  const VEH = {
+    jeep: { len: 3.6, hw: 0.92, hd: 1.8, bodyH: 1.05, maxV: 21, rev: 6, acc: 7.5, brake: 16, turn: 1.25, hp: 900, circ: [-1.0, 0, 1.0], cr: 0.95,
+      seats: [[-0.42, 0.95, -0.05], [0.42, 0.95, -0.05], [-0.42, 0.75, 1.0], [0.42, 0.75, 1.0]], exitR: 1.9 },   // 자리 높이 = 방석 윗면(m). 지프 뒤 둘은 짐칸 바닥에 서서 쏨(앉으면 뒤 철봉에 눈앞이 가림)
+    moto: { len: 2.1, hw: 0.36, hd: 1.0, bodyH: 0.78, maxV: 25, rev: 4, acc: 9.5, brake: 14, turn: 1.75, hp: 350, circ: [-0.55, 0.55], cr: 0.48,
+      seats: [[0, 0.85, 0.05], [0, 0.92, 0.55]], exitR: 1.2 },
+  };
+  const RUN_CD = 1.2;
+  function spawnVehicles(st) {
+    const w = st.world, R = rng(st.seed * 53 + 11), out = [];
+    const want = [["jeep", 6], ["moto", 8]];
+    for (const [kind, n] of want) for (let k = 0; k < n; k++) {
+      for (let t = 0; t < 80; t++) {
+        const rd = w.roads[Math.floor(R() * w.roads.length)], i = 2 + Math.floor(R() * Math.max(1, rd.pts.length - 5));
+        const a = rd.pts[i], b = rd.pts[i + 1]; if (!b) continue;
+        const side = (R() < 0.5 ? -1 : 1) * 3.4;
+        const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+        const x = a[0] - dz / L * side, z = a[1] + dx / L * side;   // 길 가장자리(가운데는 비워 둠)
+        if (heightAt(w, x, z) < 1.2 || slopeAt(w, x, z) > 0.3 || blockedAt(w, x, z, 2.2)) continue;
+        if (out.some(o => Math.hypot(o.x - x, o.z - z) < 30)) continue;
+        if (w.landmarks.some(l => Math.hypot(l.x - x, l.z - z) < l.r * 0.6)) continue;
+        const yaw = Math.atan2(-dx, -dz) + (R() < 0.5 ? Math.PI : 0);
+        const D = VEH[kind];
+        out.push({ id: out.length, kind, x, z, y: heightAt(w, x, z), yaw, v: 0, steer: 0, hp: D.hp, alive: true, seats: new Array(D.seats.length).fill(-1), runCd: {}, deadT: 0, lastBy: -1, spin: 0 });
+        break;
+      }
+    }
+    return out;
+  }
+  const _vb = { t: "box", x: 0, z: 0, hw: 0, hd: 0, rot: 0, cos: 1, sin: 0, y0: 0, y1: 0, br: 0 };
+  function vehBox(v) {   // 몸통 상자(충돌·총알), 회전은 yaw 그대로(z 가 앞뒤)
+    const D = VEH[v.kind];
+    _vb.x = v.x; _vb.z = v.z; _vb.hw = D.hw; _vb.hd = D.hd; _vb.rot = v.yaw; _vb.cos = Math.cos(v.yaw); _vb.sin = Math.sin(v.yaw);
+    _vb.y0 = v.y + 0.12; _vb.y1 = v.y + D.bodyH; _vb.br = Math.hypot(D.hw, D.hd);
+    return _vb;
+  }
+  function vehAt(st, x, z, r) {
+    for (const v of st.vehicles || []) { if (Math.abs(v.x - x) > 4 || Math.abs(v.z - z) > 4) continue; if (pushOut(vehBox(v), x, z, r)) return true; }
+    return false;
+  }
+  function vehTeam(st, v) { for (const id of v.seats) if (id >= 0) return st.fighters[id].team; return null; }
+  function vehicleNear(st, f, maxD = 2.6) {
+    let best = null, bd = 1e9;
+    for (const v of st.vehicles || []) {
+      if (!v.alive || !v.seats.includes(-1)) continue;
+      if (Math.abs(f.y - v.y) > 2.5) continue;
+      const D = VEH[v.kind], c = Math.cos(v.yaw), s = Math.sin(v.yaw), dx = f.x - v.x, dz = f.z - v.z;
+      const lx = dx * c - dz * s, lz = dx * s + dz * c;
+      const d = Math.hypot(Math.max(0, Math.abs(lx) - D.hw), Math.max(0, Math.abs(lz) - D.hd));
+      if (d < maxD && d < bd) { bd = d; best = v; }
+    }
+    return best;
+  }
+  function enterVehicle(st, f, v) {
+    if (!v.alive || f.veh >= 0) return false;
+    let seat = v.seats[0] < 0 ? 0 : v.seats.indexOf(-1);
+    if (seat < 0) return false;
+    const t = vehTeam(st, v); if (t != null && st.teamMode && t !== f.team) return false;   // 다른 팀이 탄 차엔 못 탐
+    if (t != null && !st.teamMode) return false;   // 혼자(각자): 남이 탄 차엔 못 탐
+    v.seats[seat] = f.id; f.veh = v.id; f.seat = seat; f.reloadT = 0; f.healT = 0; f.ads = false; f.sprint = false; f.vx = f.vz = f.vy = 0;
+    st.events.push({ type: "vEnter", f: f.id, v: v.id, seat });
+    placeOccupants(st, v);
+    return true;
+  }
+  function exitVehicle(st, f, forced) {
+    const v = st.vehicles[f.veh]; if (!v) { f.veh = -1; f.seat = -1; return; }
+    v.seats[f.seat] = -1;
+    const D = VEH[v.kind], c = Math.cos(v.yaw), s = Math.sin(v.yaw), w = st.world;
+    const side = D.seats[f.seat][0] >= 0 ? 1 : -1;
+    let px = f.x, pz = f.z;
+    for (const [lx, lz] of [[side * (D.hw + 0.9), 0], [-side * (D.hw + 0.9), 0], [0, D.hd + 1], [0, -D.hd - 1], [side * (D.hw + 1.8), 0.5], [-side * (D.hw + 1.8), -0.5]]) {
+      const x = v.x + lx * c + lz * s, z = v.z - lx * s + lz * c;
+      if (!blockedAt(w, x, z, 0.4) && heightAt(w, x, z) > -1.2) { px = x; pz = z; break; }
+    }
+    f.x = px; f.z = pz; f.y = Math.max(groundAt(w, px, pz, v.y + 2), v.y); f.vy = 0; f.onGround = false;
+    const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw); f.vx = fx * v.v * 0.4; f.vz = fz * v.v * 0.4;
+    st.events.push({ type: "vExit", f: f.id, v: v.id, seat: f.seat, forced: !!forced });
+    f.veh = -1; f.seat = -1; f.crouch = false;
+  }
+  // 앉은 사람: 몸은 차가 옮김(placeOccupants). 여기선 바라보는 방향만
+  function seatedMove(st, f, dt) {
+    const inp = f.input;
+    f.yaw = inp.yaw; f.pitch = clamp(inp.pitch, -1.2, 1.0);
+    const sv = st.vehicles[f.veh];
+    f.crouch = !(sv && sv.kind === "jeep" && f.seat >= 2); f.sprint = false; f.ads = !!inp.ads && f.seat > 0 && f.healT <= 0;
+    f.onGround = true; f.fallT = 0; f.vy = 0;
+    const v = st.vehicles[f.veh]; f.moveSpd = v ? Math.abs(v.v) : 0;
+  }
+  function placeOccupants(st, v) {
+    const D = VEH[v.kind], c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+    for (let i = 0; i < v.seats.length; i++) {
+      const id = v.seats[i]; if (id < 0) continue;
+      const f = st.fighters[id], [lx, ly, lz] = D.seats[i];
+      f.x = v.x + lx * c + lz * s; f.z = v.z - lx * s + lz * c; f.y = v.y + ly;
+      f.vx = -Math.sin(v.yaw) * v.v; f.vz = -Math.cos(v.yaw) * v.v;
+    }
+  }
+  function vehDamage(st, v, dmg, att, opt = {}) {
+    if (!v.alive || st.over || dmg <= 0) return;
+    const t = vehTeam(st, v);
+    if (att && t != null && (st.teamMode ? att.team === t : v.seats.includes(att.id))) return;   // 우리 편(혼자면 자기) 총알은 우리 차를 안 다치게
+    v.hp -= dmg; v.lastBy = att ? att.id : -1;
+    st.events.push({ type: "vHit", v: v.id, att: att ? att.id : -1, dmg: Math.round(dmg), x: opt.x, y: opt.y, z: opt.z });
+    if (att) att.dmgDone += dmg * 0.25;
+    if (v.hp <= 0) destroyVehicle(st, v, att);
+  }
+  // 부서짐: 연기 + 밝은 조각(island.js), 탄 사람은 튕겨 나가며 35 피해(조끼 적용, 바로 죽이지는 않음)
+  function destroyVehicle(st, v, att) {
+    v.alive = false; v.hp = 0; v.v = 0; v.deadT = st.time;
+    st.events.push({ type: "vBoom", v: v.id, att: att ? att.id : -1, x: v.x, y: v.y, z: v.z });
+    for (const id of v.seats.slice()) {
+      if (id < 0) continue; const f = st.fighters[id];
+      exitVehicle(st, f, true);
+      if (f.alive) applyDamage(st, att && att !== f ? att : null, f, 35, { how: "veh", w: v.kind, x: f.x, y: f.y + 1, z: f.z, blast: true, noKill: true });
+    }
+  }
+  // 운전: 한 차를 dt 만큼(방장·혼자 하기 + 같이 하기 손님의 내 차 미리 움직이기에서 같이 씀)
+  function driveVehicle(st, v, dt) {
+    const w = st.world, D = VEH[v.kind];
+    const drv = v.seats[0] >= 0 ? st.fighters[v.seats[0]] : null, inp = drv ? drv.input : null;
+    const thr = inp ? clamp(-inp.mz, -1, 1) : 0, str = inp ? clamp(-inp.mx, -1, 1) : 0, hand = inp ? !!inp.jump : false;
+    const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
+    const off = roadDist(w, v.x, v.z) > 3.2;
+    const hc = heightAt(w, v.x, v.z), inWater = hc < -0.25;
+    let maxV = D.maxV * (off ? (v.kind === "jeep" ? 0.78 : 0.72) : 1) * (inWater ? 0.15 : 1);
+    if (thr > 0.05) { if (v.v < -0.5) v.v += D.brake * dt; else v.v += D.acc * thr * (1 - Math.max(0, v.v) / (maxV + 0.01) * 0.55) * dt; }
+    else if (thr < -0.05) { if (v.v > 0.5) v.v -= D.brake * dt; else v.v -= D.acc * 0.6 * -thr * dt; }
+    else v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), 4.5 * dt);   // 굴러가다 섬
+    if (hand) v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), D.brake * 1.2 * dt);
+    if (!drv) v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), 5 * dt);
+    // 비탈: 오르막은 느려지고(너무 가파르면 못 오름) 내리막은 조금 빨라짐
+    const hf = heightAt(w, v.x + fx * D.hd, v.z + fz * D.hd), hb = heightAt(w, v.x - fx * D.hd, v.z - fz * D.hd);
+    const grade = (hf - hb) / D.len;
+    v.v -= 9.8 * grade * 0.5 * dt;
+    if (grade > 0.62 && v.v > 0) v.v *= Math.exp(-4 * dt);
+    if (grade < -0.62 && v.v < 0) v.v *= Math.exp(-4 * dt);
+    if (Math.abs(v.v) > maxV) v.v = Math.sign(v.v) * (Math.abs(v.v) - Math.min(Math.abs(v.v) - maxV, 12 * dt));
+    if (v.v < -D.rev) v.v = -D.rev;
+    // 꺾기: 빠를수록 덜 꺾이고, 서 있으면 안 돎
+    v.steer += (str - v.steer) * Math.min(1, dt * 6);
+    const sp = Math.abs(v.v);
+    v.yaw += v.steer * D.turn * Math.min(1, sp / 5) * (1 - Math.min(0.45, sp / D.maxV * 0.45)) * Math.sign(v.v) * dt * (hand ? 1.5 : 1);
+    let nx = v.x + fx * v.v * dt, nz = v.z + fz * v.v * dt;
+    // 깊은 바다·섬 끝
+    if (heightAt(w, nx, nz) < -1.1 || Math.hypot(nx, nz) > MAP / 2 - 12) { nx = v.x; nz = v.z; v.v *= -0.2; }
+    // 충돌(몸통 따라 원 몇 개): 낮은 것(0.5m 아래)은 넘어감
+    const nfx = -Math.sin(v.yaw), nfz = -Math.cos(v.yaw);
+    let hitV = 0;
+    for (let it = 0; it < 2; it++) for (const o of D.circ) {
+      const cx = nx + nfx * o, cz = nz + nfz * o;
+      for (const idx of collidersNear(w, cx, cz)) {
+        const c = w.colliders[idx];
+        if (c.y1 < v.y + 0.5 || c.y0 > v.y + 2.2) continue;
+        const p = pushOut(c, cx, cz, D.cr);
+        if (p) { nx += p[0]; nz += p[1]; const n = Math.hypot(p[0], p[1]) || 1; hitV = Math.max(hitV, Math.abs((nfx * p[0] + nfz * p[1]) / n * v.v)); }
+      }
+    }
+    // 다른 차
+    for (const o of st.vehicles) {
+      if (o === v) continue; const OD = VEH[o.kind];
+      if (Math.abs(o.x - nx) > 5 || Math.abs(o.z - nz) > 5) continue;
+      for (const a of D.circ) for (const b of OD.circ) {
+        const ax = nx + nfx * a, az = nz + nfz * a, bx = o.x - Math.sin(o.yaw) * b, bz = o.z - Math.cos(o.yaw) * b;
+        const dx = ax - bx, dz = az - bz, d = Math.hypot(dx, dz), m = D.cr + OD.cr;
+        if (d < m && d > 1e-4) { const k = (m - d) / d; nx += dx * k * 0.6; nz += dz * k * 0.6; if (o.alive) { o.x -= dx * k * 0.4; o.z -= dz * k * 0.4; o.v *= 0.9; } hitV = Math.max(hitV, Math.abs(v.v) * 0.5); }
+      }
+    }
+    if (hitV > 2) { v.v *= -0.25; if (hitV > 9 && !st.guest) vehDamage(st, v, (hitV - 9) * (v.kind === "jeep" ? 14 : 7), null, { x: nx, y: v.y + 0.8, z: nz }); st.events.push({ type: "vBump", v: v.id, s: Math.round(hitV) }); }
+    v.x = nx; v.z = nz;
+    // 높이: 바퀴 자리 넷의 바닥(부두 널빤지 위도 됨)
+    // 높이: 바퀴 자리 넷 바닥의 평균(비탈에선 기울여 그리므로 가운데 높이 = 평균). 부두 널빤지 위도 됨. 가운데가 더 높으면(둔덕) 그 높이
+    const c = Math.cos(v.yaw), s = Math.sin(v.yaw); let gy = 0;
+    for (const [lx, lz] of [[-D.hw, -D.hd * 0.75], [D.hw, -D.hd * 0.75], [-D.hw, D.hd * 0.75], [D.hw, D.hd * 0.75]]) gy += vGround(w, v.x + lx * c + lz * s, v.z - lx * s + lz * c, v.y + 0.6) / 4;
+    gy = Math.max(gy, vGround(w, v.x, v.z, v.y + 0.6) - 0.1, -0.6);
+    if (gy < v.y - 0.25) { v.vy = (v.vy || 0) - 20 * dt; v.y = Math.max(gy, v.y + v.vy * dt); } else { v.y = gy; v.vy = 0; }
+    v.spin += v.v * dt / 0.45;
+  }
+  // 차 바닥: 땅 + 넓은 판(부두 널빤지 등)만. 작은 바위·상자 위로는 올라타지 않음(넘거나 막힘)
+  function vGround(w, x, z, feetY) {
+    let g = heightAt(w, x, z);
+    for (const idx of collidersNear(w, x, z)) { const c = w.colliders[idx]; if (c.t === "box" && c.hw > 1.4 && c.hd > 1.4 && c.y1 > g && c.y1 <= feetY && insideXZ(c, x, z, 0.05)) g = c.y1; }
+    return g;
+  }
+  function stepVehicles(st, dt) {
+    if (!st.vehicles) return;
+    for (const v of st.vehicles) {
+      if (!v.alive) continue;
+      driveVehicle(st, v, dt);
+      placeOccupants(st, v);
+      // 엔진 소리: 봇이 60m 안에서 듣고 돌아봄(0.5초마다)
+      if (v.seats[0] >= 0 && Math.abs(v.v) > 3 && (v.noiseT = (v.noiseT || 0) - dt) <= 0) {
+        v.noiseT = 0.5; const id = v.seats[0];
+        for (const o of st.fighters) if (o.ai && o.alive && o.veh < 0 && Math.abs(o.x - v.x) < 60 && Math.abs(o.z - v.z) < 60 && Math.hypot(o.x - v.x, o.z - v.z) < 60 && !(st.teamMode && o.team === st.fighters[id].team)) o.ai.heard = { x: v.x, z: v.z, t: st.time, id };
+      }
+      // 치기: 빠를 때만 피해(최대 40, 같은 사람 1.2초에 한 번), 우리 편은 밀기만
+      const sp = Math.abs(v.v); if (sp < 1) continue;
+      const D = VEH[v.kind], fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), team = vehTeam(st, v), drv = v.seats[0] >= 0 ? st.fighters[v.seats[0]] : null;
+      for (const f of st.fighters) {
+        if (!f.alive || f.veh >= 0 || Math.abs(f.y - v.y) > 2) continue;
+        if (Math.abs(f.x - v.x) > 4 || Math.abs(f.z - v.z) > 4) continue;
+        let hit = false;
+        for (const o of D.circ) { const cx = v.x + fx * o, cz = v.z + fz * o; if (Math.hypot(f.x - cx, f.z - cz) < D.cr + 0.45) hit = true; }
+        if (!hit) continue;
+        const rel = (f.x - v.x) * fx + (f.z - v.z) * fz;   // 앞쪽이면 옆으로 밀어냄
+        const sx = -fz, sz = fx, side = ((f.x - v.x) * sx + (f.z - v.z) * sz) >= 0 ? 1 : -1;
+        f.vx = fx * v.v * 0.5 + sx * side * Math.min(9, sp * 0.6); f.vz = fz * v.v * 0.5 + sz * side * Math.min(9, sp * 0.6); f.vy = Math.min(5, sp * 0.25); f.onGround = false;
+        const friend = team != null && st.teamMode ? f.team === team : false;
+        if (sp > 5.5 && !friend && rel * Math.sign(v.v) > -0.5 && (v.runCd[f.id] || -9) + RUN_CD < st.time) {
+          v.runCd[f.id] = st.time;
+          applyDamage(st, drv, f, Math.min(40, sp * 2.1), { how: "veh", w: v.kind, x: f.x, y: f.y + 1, z: f.z });
+          st.events.push({ type: "vRun", v: v.id, tgt: f.id });
+          v.v *= 0.82;
+        }
       }
     }
   }
@@ -1288,7 +1533,7 @@ window.ISLE_SIM = (() => {
         else {
           for (const off of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]) {
             const yy = mvYaw + off, px = f.x - Math.sin(yy) * 2.2, pz = f.z - Math.cos(yy) * 2.2;
-            if (!blockedAt(w, px, pz, 0.45) && heightAt(w, px, pz) > -0.9) { if (off) { ai.detour = off; ai.detourT = 0.5; } mvYaw = yy; break; }
+            if (!blockedAt(w, px, pz, 0.45) && !vehAt(st, px, pz, 0.5) && heightAt(w, px, pz) > -0.9) { if (off) { ai.detour = off; ai.detourT = 0.5; } mvYaw = yy; break; }
           }
         }
       }
@@ -1299,6 +1544,13 @@ window.ISLE_SIM = (() => {
       const moved = Math.hypot(f.x - ai.lx, f.z - ai.lz);
       if (moving && moved < 0.8) { inp.jump = true; ai.detour = (R() < 0.5 ? 1 : -1) * (1 + R()); ai.detourT = 1.0; ai.goalT = 0; }
       ai.stuckT = 0; ai.lx = f.x; ai.lz = f.z;
+    }
+    // 달려오는 차: 옆으로 비켜섬(봇은 운전은 안 함, 차·탄 사람은 총으로 상대)
+    for (const v of st.vehicles || []) {
+      if (!v.alive || Math.abs(v.v) < 6 || v.seats.includes(f.id)) continue;
+      const dx = f.x - v.x, dz = f.z - v.z, d = Math.hypot(dx, dz); if (d > 16) continue;
+      const fx = -Math.sin(v.yaw) * Math.sign(v.v), fz = -Math.cos(v.yaw) * Math.sign(v.v), ahead = dx * fx + dz * fz, side = dx * fz - dz * fx;
+      if (ahead > 0 && Math.abs(side) < 2.6) { moving = true; mvYaw = Math.atan2(-fz * (side >= 0 ? 1 : -1), fx * (side >= 0 ? 1 : -1)); wantRun = true; break; }
     }
     // 바라볼 방향(돌리는 속도 제한)
     const want = faceYaw != null ? faceYaw : mvYaw;
@@ -1371,6 +1623,7 @@ window.ISLE_SIM = (() => {
       if (f.isBot) { if (st.botsOn) botThink(st, f, dt); else { const i = f.input; i.mx = i.mz = 0; i.fire = false; i.yaw = f.yaw; i.pitch = f.pitch; i.jump = false; } }
       stepFighter(st, f, dt);
     }
+    stepVehicles(st, dt);
     stepGrenades(st, dt);
     if (st.over && st.endT == null) st.endT = st.time;
     if (st.events.length > 800) st.events.splice(0, st.events.length - 800);
@@ -1381,6 +1634,7 @@ window.ISLE_SIM = (() => {
     MODES, MODE_NAME, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
     pickUp, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
+    VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };
 })();
