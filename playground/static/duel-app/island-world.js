@@ -1004,14 +1004,99 @@ window.ISLE_WORLD = (() => {
     }
     const ridge = new THREE.Mesh(new THREE.BoxGeometry(w + ov * 2 + 0.1, 0.2, 0.36), ridgeMat || mat); ridge.position.y = pk + 0.06; g.add(ridge);
   }
+  // ───────── 들어갈 수 있는 집(12/14): 벽 조각·창틀·방 안 살림 ─────────
+  // 벽 조각(상자)마다 무늬 좌표를 집 전체 기준으로 다시 매겨 통짜 벽과 같은 무늬가 이어지게
+  function roomWallGeo(p) {
+    const rm = p.room, { T, DW, DH, WW, SILL, WTOP, LF } = rm, w = p.w, d = p.d, h = p.h, list = [];
+    const box = (x0, x1, y0, y1, z0, z1) => {
+      if (x1 - x0 < 0.005 || y1 - y0 < 0.005 || z1 - z0 < 0.005) return;
+      const g = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0); g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+      const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+      for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); if (Math.abs(N.getZ(i)) > 0.5) U.setXY(i, (x + w / 2) / w, y / h); else if (Math.abs(N.getX(i)) > 0.5) U.setXY(i, (z + d / 2) / d, y / h); else U.setXY(i, (x + w / 2) / w * 0.2, (z + d / 2) / d * 0.2); }
+      list.push(g);
+    };
+    // ax 'x': 앞뒤 벽(x 로 a~b, z 는 z0~z1) / 'z': 옆 벽(z 로 a~b, x 는 z0~z1)
+    const wall = (ax, a, b, t0, t1, ws) => {
+      const put = (u0, u1, y0, y1) => ax === "x" ? box(u0, u1, y0, y1, t0, t1) : box(t0, t1, y0, y1, u0, u1);
+      let u = a;
+      for (const wn of ws.slice().sort((q, r) => q.u - r.u)) { const w0 = wn.u - WW / 2, w1 = wn.u + WW / 2; put(u, w0, 0, h); put(w0, w1, 0, LF + SILL); put(w0, w1, LF + WTOP, h); u = w1; }
+      put(u, b, 0, h);
+    };
+    const on = k => rm.wins.filter(x => x.s === k);
+    wall("x", -w / 2, w / 2, -d / 2, -d / 2 + T, on("b"));
+    wall("z", -d / 2 + T, d / 2 - T, w / 2 - T, w / 2, on("r"));
+    wall("z", -d / 2 + T, d / 2 - T, -w / 2, -w / 2 + T, on("l"));
+    wall("x", -w / 2, -DW / 2, d / 2 - T, d / 2, on("f").filter(x => x.u < 0));
+    wall("x", DW / 2, w / 2, d / 2 - T, d / 2, on("f").filter(x => x.u > 0));
+    box(-DW / 2, DW / 2, LF + DH, h, d / 2 - T, d / 2);   // 문 위
+    return join(list);
+  }
+  // 창틀(유리 없이 뚫림) + 덧문(벽 조각 안에 들어갈 때만) + 안쪽 창턱
+  function roomWindows(g, p, trim) {
+    const rm = p.room, { T, WW, SILL, WTOP, LF, DW } = rm, w = p.w, d = p.d, cy = LF + (SILL + WTOP) / 2, wh = WTOP - SILL;
+    const shM = M("shut" + p.roof, () => stdMat(p.roof || "#3d6f8a", 0.7));
+    for (const wn of rm.wins) {
+      const wg = new THREE.Group();
+      const bars = [[0, wh / 2 + 0.05, WW + 0.14, 0.1, 0.1], [0, -wh / 2 - 0.06, WW + 0.2, 0.12, 0.16], [-WW / 2 - 0.05, 0, 0.1, wh + 0.1, 0.1], [WW / 2 + 0.05, 0, 0.1, wh + 0.1, 0.1]];
+      for (const [x, y, ww, hh, dd] of bars) { const t = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, dd), trim); t.position.set(x, y, 0.02); wg.add(t); }
+      const sill = new THREE.Mesh(new THREE.BoxGeometry(WW + 0.1, 0.05, T + 0.12), trim); sill.position.set(0, -wh / 2 - 0.02, -T / 2); wg.add(sill);
+      // 덧문: 창 옆 벽이 0.5m 넘게 남을 때만(문 구멍·모서리를 넘지 않게)
+      const len = wn.s === "f" || wn.s === "b" ? w : d, lo = wn.s === "f" ? (wn.u < 0 ? -w / 2 : DW / 2) : -len / 2, hi = wn.s === "f" ? (wn.u < 0 ? -DW / 2 : w / 2) : len / 2;
+      const flip = wn.s === "b" || wn.s === "r" ? -1 : 1;   // 돌려 놓은 창틀(뒤·오른쪽 벽)은 틀의 왼쪽이 집 쪽 반대
+      for (const sd of [-1, 1]) { const uu = wn.u + sd * flip * (WW / 2 + 0.27); if (uu - 0.22 < lo + 0.05 || uu + 0.22 > hi - 0.05) continue; const sh2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, wh + 0.04, 0.05), shM); sh2.position.set(sd * (WW / 2 + 0.27), 0, 0.04); wg.add(sh2); }
+      const [x, z, ry] = wn.s === "f" ? [wn.u, d / 2 + 0.03, 0] : wn.s === "b" ? [wn.u, -d / 2 - 0.03, Math.PI] : wn.s === "r" ? [w / 2 + 0.03, wn.u, Math.PI / 2] : [-w / 2 - 0.03, wn.u, -Math.PI / 2];
+      wg.position.set(x, cy, z); wg.rotation.y = ry; g.add(wg);
+    }
+  }
+  // 방 안 살림(선반·탁자·의자·상자·깔개): 꼭짓점 색 한 덩어리. 장소마다 한 덩어리로 합쳐 가까울 때만 그림(build)
+  function roomInterior(p) {
+    const rm = p.room, list = [], R = ISLE_SIM.rng((Math.round(p.x * 31 + p.z * 17) >>> 0) + 9);
+    const wd = "#8a6a48", wd2 = "#a58460", wdD = "#5c4632", LF = rm.LF;
+    const B = (w, h, d, x, y, z, col, ry) => { const g = new THREE.BoxGeometry(w, h, d); if (ry) g.rotateY(ry); g.translate(x, y, z); list.push(cg(g, col)); };
+    const C = (r0, r1, h, x, y, z, col, seg = 8) => { const g = new THREE.CylinderGeometry(r0, r1, h, seg); g.translate(x, y, z); list.push(cg(g, col)); };
+    const T = rm.T, iw = p.w - 2 * T, id = p.d - 2 * T;
+    // 깔개(방 가운데, 문 쪽 길 위)
+    const rug = new THREE.Color(p.roof || "#8a3f3f").lerp(new THREE.Color("#e8dcc0"), 0.35);
+    B(Math.min(2.2, iw * 0.55), 0.012, Math.min(1.6, id * 0.5), 0, LF + 0.006, 0.05, rug);
+    B(Math.min(2.2, iw * 0.55) - 0.25, 0.014, Math.min(1.6, id * 0.5) - 0.25, 0, LF + 0.008, 0.05, rug.clone().multiplyScalar(0.75));
+    for (const f of rm.furn) {
+      const y = LF;
+      if (f.k === "shelf") {
+        for (const sx of [-1, 1]) B(0.06, f.h, f.hd * 2, f.x + sx * (f.hw - 0.03), y + f.h / 2, f.z, wdD);
+        B(f.hw * 2, f.h, 0.03, f.x, y + f.h / 2, f.z - f.hd + 0.015, wd);
+        for (let k = 0; k < 4; k++) B(f.hw * 2 - 0.08, 0.04, f.hd * 2, f.x, y + 0.08 + k * (f.h - 0.12) / 3, f.z, wd2);
+        for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) { if (R() < 0.3) continue; const xx = f.x - f.hw + 0.18 + j * (f.hw * 2 - 0.36) / 2, yb = y + 0.1 + k * (f.h - 0.12) / 3;
+          if (R() < 0.5) C(0.07, 0.08, 0.2, xx, yb + 0.1, f.z, ["#3f6f8a", "#b8743a", "#d9cfb8", "#6b8a4a"][Math.floor(R() * 4)], 7);
+          else B(0.22, 0.16, 0.2, xx, yb + 0.08, f.z, ["#c9b48a", "#a0522d", "#e8dcc0"][Math.floor(R() * 3)]); }
+      } else if (f.k === "table") {
+        B(f.hw * 2, 0.07, f.hd * 2, f.x, y + f.h - 0.035, f.z, wd2);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) B(0.07, f.h - 0.07, 0.07, f.x + sx * (f.hw - 0.08), y + (f.h - 0.07) / 2, f.z + sz * (f.hd - 0.08), wdD);
+        // 탁자 위: 그릇·병·지도
+        C(0.12, 0.08, 0.07, f.x - 0.2, y + f.h + 0.035, f.z + 0.05, "#e8dcc0", 9); C(0.04, 0.05, 0.24, f.x + 0.25, y + f.h + 0.12, f.z - 0.08, "#3f8a6f", 7); B(0.36, 0.005, 0.26, f.x + 0.05, y + f.h + 0.003, f.z + 0.1, "#efe3c6", 0.3);
+        // 의자 둘(탁자 양옆, 벽 쪽)
+        for (const sz of [-1, 1]) { const cx = f.x, cz = f.z + sz * (f.hd + 0.3); B(0.4, 0.05, 0.4, cx, y + 0.45, cz, wd); for (const a of [-1, 1]) for (const b of [-1, 1]) B(0.05, 0.45, 0.05, cx + a * 0.17, y + 0.225, cz + b * 0.17, wdD); B(0.4, 0.42, 0.05, cx, y + 0.68, cz + sz * 0.18, wd); }
+      } else if (f.k === "crate") {
+        const crate = (s, x, yy, z, ry) => { B(s, s, s, x, yy + s / 2, z, "#a07a4c", ry); for (const k of [-1, 1]) B(s + 0.02, 0.07, s + 0.02, x, yy + s / 2 + k * (s / 2 - 0.05), z, "#6e5238", ry); };
+        crate(f.hw * 2, f.x, y, f.z, 0);
+        if (f.stack) crate(f.hw * 2 - 0.15, f.x + 0.03, y + f.hw * 2, f.z - 0.02, 0.3);
+      }
+    }
+    // 벽에 기댄 자루 하나·바닥 통 하나(문 길·창 앞 피해서 선반 반대편 뒤 모서리)
+    const sx = rm.sx, bx = -sx * (iw / 2 - 0.35), bz = -id / 2 + 0.35;
+    if (!rm.furn.some(f => Math.abs(f.x - bx) < f.hw + 0.35 && Math.abs(f.z - bz) < f.hd + 0.35)) C(0.26, 0.24, 0.7, bx, LF + 0.35, bz, "#3f6f8a", 10);
+    const geo = join(list);
+    geo.applyMatrix4(new THREE.Matrix4().makeRotationY(p.rot).setPosition(p.x, p.y - 0.15, p.z));
+    return geo;
+  }
   function hut(p) {
     const g = new THREE.Group();
     const w = p.w, d = p.d, h = p.h;
     const R = ISLE_SIM.rng(Math.round(p.x * 13 + p.z * 7) >>> 0);
     const kind = R() < 0.55 ? "plank" : "plaster";
     const wallM = M("wallM" + (p.wall || "") + kind, () => lit(stdMat(0xffffff, 0.9, { map: wallTex(p.wall || "#d8d0bf", kind), side: THREE.DoubleSide }), 0.07, 0.15));
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallM);
-    wall.position.y = h / 2; g.add(wall);
+    const rm = p.room;   // 들어갈 수 있는 집(12/14): 두께 있는 벽 조각(문·창 구멍) + 바닥·천장. 수치는 island-sim.js addRoom 과 같음
+    const wall = new THREE.Mesh(rm ? roomWallGeo(p) : new THREE.BoxGeometry(w, h, d), wallM);
+    if (!rm) wall.position.y = h / 2; g.add(wall);
     // 지붕: 처마를 넉넉히(그늘이 벽에 지게) + 처마 판
     const ov = 0.6;
     const roofG = new THREE.Group(); roofG.position.y = h + 0.1; g.add(roofG);
@@ -1025,8 +1110,9 @@ window.ISLE_WORLD = (() => {
     add(new THREE.BoxGeometry(w + 0.24, 0.5, d + 0.24), stoneM, 0, 0.2, 0);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.BoxGeometry(0.2, h, 0.2), beam, sx * (w / 2 + 0.02), h / 2, sz * (d / 2 + 0.02));
     for (const sz of [-1, 1]) add(new THREE.BoxGeometry(w + 0.2, 0.2, 0.14), beam, 0, h - 0.1, sz * (d / 2 + 0.04));
-    add(new THREE.BoxGeometry(2.1, 0.08, 1.15), roofMat, 0, 2.42, d / 2 + 0.5, 0.3);
-    for (const sx of [-0.9, 0.9]) add(new THREE.BoxGeometry(0.07, 0.07, 1.0), beam, sx, 2.05, d / 2 + 0.36, -0.75);
+    const cy = rm ? Math.max(0, rm.LF + rm.DH + 0.2 - 2.42) : 0;   // 문이 높아진 만큼 차양도 위로
+    add(new THREE.BoxGeometry(2.1, 0.08, 1.15), roofMat, 0, 2.42 + cy, d / 2 + 0.5, 0.3);
+    for (const sx of [-0.9, 0.9]) add(new THREE.BoxGeometry(0.07, 0.07, 1.0), beam, sx, 2.05 + cy, d / 2 + 0.36, -0.75);
     if (R() < 0.6) { add(new THREE.BoxGeometry(0.55, 1.5, 0.55), stoneM, w * 0.28, h + h * 0.21 + 0.6, -d * 0.18); add(new THREE.BoxGeometry(0.7, 0.12, 0.7), stoneM, w * 0.28, h + h * 0.21 + 1.38, -d * 0.18); }
     const gable = new THREE.Shape(); gable.moveTo(-d / 2, 0); gable.lineTo(0, h * 0.42 + 0.3); gable.lineTo(d / 2, 0);
     const gg = new THREE.ShapeGeometry(gable);
@@ -1036,10 +1122,12 @@ window.ISLE_WORLD = (() => {
     const inside = M("inside", () => new THREE.MeshBasicMaterial({ color: "#14100c" }));
     const glass = M("glass", () => stdMat("#263c48", 0.15, { metalness: 0.6, emissive: "#0d2430", emissiveIntensity: 0.5 }));
     // 문 구멍(안이 어두운 실내) + 문틀 + 열린 문짝 + 디딤돌
-    const hole = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.0, 0.04), inside); hole.position.set(0, 1.0, d / 2 + 0.005); g.add(hole);
-    for (const [x, y, ww, hh] of [[-0.56, 1.02, 0.12, 2.12], [0.56, 1.02, 0.12, 2.12], [0, 2.1, 1.24, 0.14]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, 0.12), trim); t.position.set(x, y, d / 2 + 0.04); g.add(t); }
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.95, 0.06), M("door" + (p.roof || ""), () => stdMat(p.roof || "#5a3b28", 0.75)));
-    leaf.position.set(0.5 + 0.42 * Math.cos(1.1), 0.98, d / 2 + 0.42 * Math.sin(1.1)); leaf.rotation.y = -1.1; g.add(leaf);
+    if (!rm) { const hole = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.0, 0.04), inside); hole.position.set(0, 1.0, d / 2 + 0.005); g.add(hole); }
+    const dw = rm ? rm.DW : 1.0, dTop = rm ? rm.LF + rm.DH : 2.0, dBot = rm ? rm.LF - 0.05 : -0.1;
+    for (const [x, y, ww, hh] of [[-dw / 2 - 0.06, (dBot + dTop) / 2 + 0.01, 0.12, dTop - dBot + 0.12], [dw / 2 + 0.06, (dBot + dTop) / 2 + 0.01, 0.12, dTop - dBot + 0.12], [0, dTop + 0.1, dw + 0.24, 0.14]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, rm ? rm.T + 0.08 : 0.12), trim); t.position.set(x, y, rm ? d / 2 - rm.T / 2 : d / 2 + 0.04); g.add(t); }
+    const lw = dw - 0.04, lh = dTop - dBot - 0.05, la = rm ? 1.35 : 1.1;   // 문짝: 밖으로 활짝(창·문 길을 가리지 않게)
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(lw, lh, 0.06), M("door" + (p.roof || ""), () => stdMat(p.roof || "#5a3b28", 0.75)));
+    leaf.position.set(dw / 2 + 0.02 + lw / 2 * Math.cos(la), dBot + 0.03 + lh / 2, d / 2 + lw / 2 * Math.sin(la)); leaf.rotation.y = -la; g.add(leaf);
     const step = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.18, 0.6), M("stoneTexM", () => lit(stdMat("#ffffff", 0.95, { map: stoneTex() })))); step.position.set(0, 0.09, d / 2 + 0.35); g.add(step);
     // 창: 틀 + 십자 살 + 덧문
     const win = (x, z, ry) => {
@@ -1049,9 +1137,18 @@ window.ISLE_WORLD = (() => {
       for (const sx of [-1, 1]) { const sh2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.82, 0.05), M("shut" + p.roof, () => stdMat(p.roof || "#3d6f8a", 0.7))); sh2.position.set(sx * 0.72, 0, 0.04); wg.add(sh2); }
       wg.position.set(x, h * 0.58, z); wg.rotation.y = ry; g.add(wg);
     };
+    if (rm) roomWindows(g, p, trim);
+    else {
     if (w >= 3.8) { win(-w * 0.3, d / 2 + 0.03, 0); win(w * 0.3, d / 2 + 0.03, 0); } else win(-w * 0.28, d / 2 + 0.03, 0);
     win(0, -d / 2 - 0.03, Math.PI);
     win(w / 2 + 0.03, 0, Math.PI / 2);
+    }
+    if (rm) {   // 안: 널마루 + 천장 판 + 들보(바깥에서 문·창으로 보이는 정도만, 살림은 roomInterior 에서 가까울 때만)
+      const T = rm.T, iw = w - 2 * T, id = d - 2 * T;
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(iw, 0.06, id), M("floorM", () => lit(stdMat(0xffffff, 0.85, { map: plankTex() }), 0.08, 0.1))); floor.position.set(0, rm.LF - 0.03, 0); g.add(floor);
+      const ceil = new THREE.Mesh(new THREE.BoxGeometry(iw, 0.06, id), beam); ceil.position.set(0, h - 0.03, 0); g.add(ceil);
+      for (let i = 1; i < Math.max(2, Math.round(iw / 1.4)); i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, id), M("beamD", () => stdMat("#6e5238", 0.85))); b.position.set(-iw / 2 + i * iw / Math.max(2, Math.round(iw / 1.4)), h - 0.14, 0); g.add(b); }
+    }
     // 집 둘레 소품 3~5개: 상자 더미·통·빨랫줄·의자·그물 바구니
     const n = 3 + Math.floor(R() * 3);
     const crateMat = M("crateM", () => stdMat(0xffffff, 0.85, { map: crateTex() }));
@@ -1164,13 +1261,23 @@ window.ISLE_WORLD = (() => {
       for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(150,80,30,${Math.random() * 0.35})`; c.fillRect(Math.random() * s, Math.random() * s * 0.4 + s * 0.6, 4 + Math.random() * 10, 3 + Math.random() * 30); }
     }, 1);
     tin.repeat.set(3, 1);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, p.d), stdMat(0xffffff, 0.6, { map: tin, metalness: 0.3 }));
-    body.position.y = p.h / 2; g.add(body);
+    const rm = p.room;   // 12/14: 들어감. 벽 조각 + 열어 둔 미닫이문 + 바닥·천장
+    const body = new THREE.Mesh(rm ? roomWallGeo(p) : new THREE.BoxGeometry(p.w, p.h, p.d), stdMat(0xffffff, 0.6, { map: tin, metalness: 0.3, side: rm ? THREE.DoubleSide : THREE.FrontSide }));
+    if (!rm) body.position.y = p.h / 2; g.add(body);
+    if (rm) {
+      const trim = M("trim", () => stdMat("#f4efe4", 0.7)), beam = M("trimWood", () => stdMat("#8c6a48", 0.8)), T = rm.T, iw = p.w - 2 * T, id = p.d - 2 * T;
+      roomWindows(g, p, trim);
+      for (const [x, y, ww, hh] of [[-rm.DW / 2 - 0.06, (rm.LF + rm.LF + rm.DH) / 2, 0.12, rm.DH + 0.1], [rm.DW / 2 + 0.06, (rm.LF + rm.LF + rm.DH) / 2, 0.12, rm.DH + 0.1], [0, rm.LF + rm.DH + 0.07, rm.DW + 0.24, 0.14]]) { const t = new THREE.Mesh(new THREE.BoxGeometry(ww, hh, T + 0.08), M("whTrim", () => stdMat("#3d4a50", 0.6, { metalness: 0.3 }))); t.position.set(x, y, p.d / 2 - T / 2); g.add(t); }
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(iw, 0.06, id), M("floorM", () => lit(stdMat(0xffffff, 0.85, { map: plankTex() }), 0.08, 0.1))); floor.position.set(0, rm.LF - 0.03, 0); g.add(floor);
+      const ceil = new THREE.Mesh(new THREE.BoxGeometry(iw, 0.06, id), beam); ceil.position.set(0, p.h - 0.03, 0); g.add(ceil);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.2, 0.5, p.d + 0.2), M("stoneTexM", () => lit(stdMat("#ffffff", 0.95, { map: stoneTex() })))); base.position.y = 0.2; g.add(base);
+      const step = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 0.6), M("stoneTexM", () => lit(stdMat("#ffffff", 0.95, { map: stoneTex() })))); step.position.set(0, 0.09, p.d / 2 + 0.35); g.add(step);
+    }
     const roofG = new THREE.Group(); roofG.position.y = p.h; g.add(roofG);
     gableRoof(roofG, p.w, p.d, 0.5, 1.6, M("whRoof", () => lit(stdMat("#c98a66", 0.55, { metalness: 0.25, map: roofTex("tin") }), 0.06, 0.25)));
     const gsh = new THREE.Shape(); gsh.moveTo(-p.d / 2, 0); gsh.lineTo(0, 1.5); gsh.lineTo(p.d / 2, 0);
     for (const sx of [-1, 1]) { const gm = new THREE.Mesh(new THREE.ShapeGeometry(gsh), M("whGable", () => stdMat("#6f8790", 0.6, { metalness: 0.3, side: THREE.DoubleSide }))); gm.rotation.y = Math.PI / 2; gm.position.set(sx * p.w / 2, p.h, 0); g.add(gm); }
-    const door = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.2, 0.1), stdMat("#3d4a50", 0.6, { metalness: 0.3 })); door.position.set(0, 1.6, p.d / 2 + 0.05); g.add(door);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.2, 0.1), stdMat("#3d4a50", 0.6, { metalness: 0.3 })); door.position.set(rm ? -rm.DW / 2 - 1.75 : 0, 1.6 + (rm ? 0.05 : 0), p.d / 2 + 0.05 + (rm ? 0.06 : 0)); g.add(door);   // 들어가는 창고: 미닫이문을 왼쪽으로 열어 둠
     // 간판(우리 이름)
     const sign = canvasTex(256, (c, s) => { c.fillStyle = "#efe6cf"; c.fillRect(0, 0, s, s); c.fillStyle = "#2b4a5a"; c.font = "bold 64px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("소금창고", s / 2, s / 2); });
     sign.wrapS = sign.wrapT = THREE.ClampToEdgeWrapping;
@@ -1521,6 +1628,7 @@ window.ISLE_WORLD = (() => {
         if (!clear(x, z, r + (o.gap != null ? o.gap : 0.35))) return null;
         if (SOLID[type] && !o.onPath && plan.path(x, z) > 0.45) return null;
         if (plan.inHouse(x, z, 0.3)) return null;
+        if (SOLID[type] && (world.rooms || []).some(rm => Math.hypot(x - rm.out[0], z - rm.out[1]) < 1.9 + r)) return null;   // 들어가는 집 문 앞은 비워 둠
       }
       const y = o.y != null ? o.y : (o.water ? Math.max(h, -0.14) : h), rot = o.rot != null ? o.rot : R() * 6.283;
       const it = { x, y, z, rot, s, tint: o.tint || null, c: null };
@@ -1915,6 +2023,18 @@ window.ISLE_WORLD = (() => {
       if (m) groups.push(m);
     }
     bake(root, groups);
+    // 방 안 살림(12/14): 장소마다 한 덩어리, 가까울 때만 그림(폰 35m · PC 55m). 그림자는 안 드리움(지붕 그늘 안)
+    const inner = [];
+    { const IN = opts.mobile ? 35 : 55, byLm = new Map();
+      for (const p of P) if (p.room) { let lm = null, ld = 1e9; for (const l of world.landmarks) { const dd = Math.hypot(l.x - p.x, l.z - p.z); if (dd < ld) { ld = dd; lm = l; } } (byLm.get(lm) || byLm.set(lm, []).get(lm)).push(p); }
+      const im = M("innerM", () => lit(stdMat(0xffffff, 0.85, { vertexColors: true, map: grainTex() }), 0.1, 0.1));
+      for (const [lm, list] of byLm) {
+        const mesh = new THREE.Mesh(join(list.map(roomInterior)), im);
+        mesh.castShadow = false; mesh.receiveShadow = true; mesh.userData.cat = "interior"; mesh.visible = false;
+        mesh.geometry.computeBoundingSphere(); root.add(mesh);
+        inner.push({ mesh, hs: list.map(p => [p.x, p.z]), IN });
+      }
+    }
     // 귤나무·짚단·잘라 둔 돌(새 장소, 종류마다 한 번에)
     { const ct = by("citrus"); if (ct.length) root.add(instanced(citrusGeo(), propMat, ct, (o, p) => { o.position.set(p.x, p.y - 0.05, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }));
       for (const p of ct) blobs.push([p.x, p.z, 1.1 * p.s, 1.1 * p.s, 0, 1]);
@@ -1954,7 +2074,7 @@ window.ISLE_WORLD = (() => {
         }
       }
       if (opts.camera) { lodUpdate(opts.camera); camXZ.x = opts.camera.position.x; camXZ.z = opts.camera.position.z; }
-      if (t - camXZ.t > 0.25 || t < camXZ.t) { camXZ.t = t; cellsUpdate(camXZ.x, camXZ.z); terrain.userData.lod(camXZ.x, camXZ.z, Math.max(0.75, DQ.k)); }   // 칸 보이기·그림자·먼 모양 바꾸기는 0.25초마다
+      if (t - camXZ.t > 0.25 || t < camXZ.t) { camXZ.t = t; for (const q of inner) q.mesh.visible = q.hs.some(h => Math.hypot(h[0] - camXZ.x, h[1] - camXZ.z) < q.IN); cellsUpdate(camXZ.x, camXZ.z); terrain.userData.lod(camXZ.x, camXZ.z, Math.max(0.75, DQ.k)); }   // 칸 보이기·그림자·먼 모양 바꾸기는 0.25초마다
       if (!warmed) warmSun();
       SWAY_TIME.value = t;
       sky.material.uniforms.uTime.value = t;
