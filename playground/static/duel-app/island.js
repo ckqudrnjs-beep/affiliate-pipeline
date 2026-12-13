@@ -599,16 +599,16 @@
     }
   }
   // 몸 한 벌을 부위별로 칠함: 쉬는 자세(T자) 높이·옆 거리로 나눔. 몸마다 기하를 복제(7명뿐)
-  // 위: 봇 색을 채도 낮춘 재킷, 아래: 카키 바지, 장화·장갑: 어두운 청록, 머리: 두건 천. 관절은 같은 색을 조금 어둡게
+  // (병사 모델을 못 불러올 때) 위: 올리브 상의, 아래: 올리브 바지, 장화·장갑: 짙은 갈색, 머리: 두건 천. 관절은 같은 색을 조금 어둡게
   const HEADWRAP = ["#d8c9a4", "#5b7f78", "#9b6a4e"];
   let PANTS, SHOE, BELT;
   function jacketOf(hex) { const c = new THREE.Color(hex), h = {}; c.getHSL(h); return new THREE.Color().setHSL(h.h, Math.min(0.62, h.s * 0.72), Math.min(0.46, h.l * 0.78)); }   // 원색을 한 톤 낮춤(풀밭에서 구분은 되게)
   function paintBody(mesh, outfit, joint, id) {
-    if (!PANTS) { PANTS = new THREE.Color("#b5a47a"); SHOE = new THREE.Color("#1f4f4a"); BELT = new THREE.Color("#3a3328"); }
+    if (!PANTS) { PANTS = new THREE.Color(UNIFORM_TONE[0][1]); SHOE = new THREE.Color("#3a2c1f"); BELT = new THREE.Color("#35331f"); }
     const g = mesh.geometry.clone(); mesh.geometry = g;
     // 몸·관절 기하가 같은 쉬는 자세 공간을 쓰므로 몸 기준 범위(위아래 ±0.94, 옆 ±1)로 나눔
     const Y0 = -0.94, H = 1.88, XM = 1.0;
-    const jacket = jacketOf(outfit), wrap = new THREE.Color(HEADWRAP[(id || 0) % 3]);
+    const jacket = new THREE.Color(UNIFORM_TONE[(id || 0) % 3][0]), wrap = new THREE.Color(HEADWRAP[(id || 0) % 3]);
     const pa = g.attributes.position, col = new Float32Array(pa.count * 3), c = new THREE.Color();
     for (let i = 0; i < pa.count; i++) {
       const t = (pa.getY(i) - Y0) / H, ax = Math.abs(pa.getX(i)) / XM;
@@ -688,7 +688,8 @@
     });
   }
   // 가상의 평범한 전투복: 옷 그림은 회색 주름뿐이고 색은 여기서 조각마다 입힘(상의·바지·전투화·탄띠 톤을 나눠 멀리서도 사람 모양이 읽히게). [상의, 바지]
-  const UNIFORM_TONE = [["#b3aa78", "#8e8a5c"], ["#c2b384", "#978c62"], ["#a3ab7c", "#80875c"]];
+  // 12/13 포스터 병사: 올리브 전투복(상의가 바지보다 한 톤 밝고 따뜻하게 → 풀밭의 노란 초록과 갈림). 사람별 색은 완장 작은 띠로만
+  const UNIFORM_TONE = [["#747a40", "#62653a"], ["#7a7a42", "#66653b"], ["#6f7843", "#5d633a"]];
   const SKIN_TINT = ["#ffffff", "#f0d6bc", "#d6ae8c", "#fbe9da"];
   function dressSoldier(rig, id, bandHex, f) {
     if (!SOLDIER || !window.THREE_EXT.SkeletonUtils) return false;
@@ -715,8 +716,9 @@
           if (!own[k]) {
             const m = own[k] = o.material.clone(); mats.push(m);
             if (k === "top") m.color.set(tone[0]).multiplyScalar(LIFT);
-            else if (k === "legs" || k === "boot") m.color.set(tone[1]).multiplyScalar(LIFT);   // 전투화: 발목 아래는 점 색으로 짙게(모델에 들어 있음), 위는 바지 밑단
-            else if (k === "belt") { m.map = null; m.color.set("#59603c"); }                     // 올리브 탄띠
+            else if (k === "legs") m.color.set(tone[1]).multiplyScalar(LIFT);
+            else if (k === "boot") m.color.set("#3a2c1f").multiplyScalar(LIFT);                 // 짙은 갈색 전투화(정강이 중간까지)
+            else if (k === "belt") { m.map = null; m.color.set("#35331f"); }                     // 짙은 탄띠(올리브 옷과 대비)
             else if (k === "skin") m.color.set(SKIN_TINT[(id * 3 + 1) % 4]);
             // 15m 넘어서도 몸 윤곽이 읽히게 약한 테두리 빛(프레넬)
             if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.fragmentShader = "uniform float uRim; uniform float uLift;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim + diffuseColor.rgb * uLift;\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim3"; }
@@ -766,56 +768,53 @@
       return true;
     } catch (e) { console.warn("soldier model", e); return false; }
   }
-  // 전투 장비(코드 메시): 둥근 전투 헬멧(맨 헬멧/고글/위장 그물) + 턱끈 + 조끼 + 탄띠 주머니 + 작은 배낭. 구분용 색 띠(헬멧 띠·완장)는 봇 색. 실제 나라·부대 표지 없음
+  // 전투 장비(코드 메시, 12/13 포스터 병사 모양): 둥근 올리브 헬멧(맨 헬멧/고글/천 띠) + 턱끈 + 짙은 멜빵(앞 두 줄·등 Y) + 탄띠 앞 큰 주머니 둘·옆 주머니·수통 + 작은 배낭.
+  // 사람별 색은 윗팔 완장 좁은 띠뿐(예전 헬멧 굵은 색 띠는 없앰). 실제 나라·부대 표지 없음
   function addSoldierGear(body, B, id, bandHex) {
     const M = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
     const made = [];
     const put = (geo, mat, x, y, z, bone) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; body.add(m); m.updateMatrixWorld(true); bone.attach(m); made.push(m); return m; };
-    const bandM = M(new THREE.Color(bandHex), 0.7); bandM.emissive = new THREE.Color(bandHex); bandM.emissiveIntensity = 0.3; bandM.side = THREE.DoubleSide;
-    const helm = M(["#6b7446", "#74704a", "#5f6b44"][id % 3]), helmD = M("#4a5232"), vest = M("#3a4026"), vestD = M("#2a2f1b"), pouch = M("#5a5438"), strap = M("#2a2c24"), pack = M("#4a472e");   // 조끼·배낭 한 톤 어둡게
-    const look = id % 3;   // 0 맨 헬멧 / 1 고글 / 2 위장 그물
+    const bandM = M(new THREE.Color(bandHex), 0.7); bandM.emissive = new THREE.Color(bandHex); bandM.emissiveIntensity = 0.35; bandM.side = THREE.DoubleSide;
+    const helm = M(["#6c7340", "#737342", "#68713f"][id % 3]), helmD = M("#4f5531"), web = M("#3a3622"), webD = M("#2c2a1a"), pouch = M("#5e5c36"), strap = M("#2a2a1e"), pack = M("#53502f");   // 멜빵·탄띠는 옷보다 확실히 어둡게(풀밭에서 몸 윤곽)
+    const look = id % 3;   // 0 맨 헬멧 / 1 고글 / 2 천 띠
     const HY = 1.722, HZ = -0.012;
-    const dome = put(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), helm, 0, HY, HZ, B.head); dome.scale.set(0.13, 0.126, 0.152);
-    const rim = put(new THREE.TorusGeometry(1, 0.07, 6, 22), helmD, 0, HY - 0.036, HZ, B.head); rim.rotation.x = Math.PI / 2; rim.scale.set(0.125, 0.146, 0.16);
-    const band = put(new THREE.CylinderGeometry(1, 0.985, 1, 22, 1, true), bandM, 0, HY + 0.012, HZ, B.head); band.scale.set(0.1315, 0.058, 0.1535);
-    for (const sx of [-1, 1]) { const st = put(new THREE.BoxGeometry(0.008, 0.125, 0.016), strap, sx * 0.094, HY - 0.085, HZ + 0.045, B.head); st.rotation.x = 0.42; st.rotation.z = sx * 0.16; }   // 턱끈
-    put(new THREE.BoxGeometry(0.075, 0.016, 0.03), strap, 0, HY - 0.148, HZ + 0.082, B.head);
-    // 얼굴: 눈 그늘 둘 + 코 그늘(과하지 않게)
-    const faceM = new THREE.MeshStandardMaterial({ color: "#3b2c24", roughness: 0.9, transparent: true, opacity: 0.75 }), eyeG = new THREE.SphereGeometry(1, 10, 6);
-    for (const sx of [-0.031, 0.031]) put(eyeG, faceM, sx, HY - 0.068, HZ + 0.104, B.head).scale.set(0.017, 0.008, 0.006);
-    put(new THREE.BoxGeometry(0.012, 0.03, 0.012), new THREE.MeshStandardMaterial({ color: "#8a6a55", roughness: 0.9 }), 0, HY - 0.09, HZ + 0.108, B.head).rotation.x = -0.25;
+    const dome = put(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), helm, 0, HY + 0.004, HZ - 0.004, B.head); dome.scale.set(0.142, 0.134, 0.164);   // 머리(머리칼 그림)가 안 비져 나오게 넉넉히
+    const rim = put(new THREE.CylinderGeometry(1, 1.07, 1, 18, 1, true), helmD, 0, HY - 0.012, HZ, B.head); rim.scale.set(0.141, 0.032, 0.163); rim.material.side = THREE.DoubleSide;   // M1 같은 아래로 살짝 벌어진 테
+    for (const sx of [-1, 1]) { const st = put(new THREE.BoxGeometry(0.01, 0.13, 0.018), strap, sx * 0.096, HY - 0.085, HZ + 0.045, B.head); st.rotation.x = 0.42; st.rotation.z = sx * 0.16; }   // 턱끈
+    put(new THREE.BoxGeometry(0.075, 0.018, 0.03), strap, 0, HY - 0.15, HZ + 0.082, B.head);
+    // 얼굴은 모델의 눈·눈썹을 그대로 씀(덧댄 눈 그늘은 멀리서 선글라스처럼 보여 뺌)
     if (look === 1) {
       const gM = new THREE.MeshStandardMaterial({ color: "#20262a", roughness: 0.4, metalness: 0.2 }), lM = new THREE.MeshStandardMaterial({ color: "#7d9aa0", roughness: 0.15, metalness: 0.4 });
-      put(new THREE.BoxGeometry(0.16, 0.042, 0.03), gM, 0, HY + 0.07, HZ + 0.118, B.head).rotation.x = -0.5;
-      for (const sx of [-0.038, 0.038]) put(new THREE.BoxGeometry(0.06, 0.03, 0.012), lM, sx, HY + 0.076, HZ + 0.132, B.head).rotation.x = -0.5;
-    } else if (look === 2) {
-      const net = put(new THREE.SphereGeometry(1, 11, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshBasicMaterial({ color: "#2c3320", wireframe: true }), 0, HY + 0.03, HZ, B.head); net.scale.set(0.133, 0.1, 0.155); net.castShadow = false;
-      for (const [x, y, z] of [[0.06, 0.1, 0.07], [-0.08, 0.085, -0.03], [0.02, 0.12, -0.06]]) put(new THREE.BoxGeometry(0.05, 0.012, 0.035), pouch, x, HY + y, HZ + z, B.head).rotation.set(0.3, x * 9, 0.4);
+      put(new THREE.BoxGeometry(0.16, 0.042, 0.03), gM, 0, HY + 0.07, HZ + 0.122, B.head).rotation.x = -0.5;
+      for (const sx of [-0.038, 0.038]) put(new THREE.BoxGeometry(0.06, 0.03, 0.012), lM, sx, HY + 0.076, HZ + 0.136, B.head).rotation.x = -0.5;
+    } else if (look === 2) {   // 헬멧 둘레 천 띠(짙은 올리브)
+      const cb = put(new THREE.CylinderGeometry(1, 0.985, 1, 18, 1, true), webD, 0, HY + 0.018, HZ - 0.004, B.head); cb.scale.set(0.15, 0.03, 0.172); cb.material.side = THREE.DoubleSide;
     }
-    // 조끼(가슴 판 2겹 + 주머니 3 + 어깨끈): 상의 앞 장식을 덮음
+    // 멜빵: 앞 두 줄(어깨 → 허리, 아래로 갈수록 살짝 모임) + 어깨 위 + 등 Y 자
     const CY = 1.325, CZ = 0.0;
-    const cyl = new THREE.CylinderGeometry(1, 0.95, 1, 18);
-    put(cyl, vest, 0, CY, CZ, B.chest).scale.set(0.182, 0.3, 0.158);
-    put(cyl, vestD, 0, CY - 0.13, CZ, B.chest).scale.set(0.186, 0.05, 0.162);
-    const pk = new THREE.BoxGeometry(0.072, 0.09, 0.045);
-    for (const sx of [-0.088, 0, 0.088]) put(pk, pouch, sx, CY - 0.045, CZ + 0.158 - Math.abs(sx) * 0.14, B.chest);
-    for (const sx of [-0.1, 0.1]) put(new THREE.BoxGeometry(0.055, 0.03, 0.28), vestD, sx, CY + 0.158, CZ, B.chest);
-    // 작은 배낭
-    put(new THREE.BoxGeometry(0.24, 0.27, 0.11), pack, 0, CY, CZ - 0.2, B.chest);
-    put(new THREE.BoxGeometry(0.2, 0.09, 0.04), vestD, 0, CY - 0.08, CZ - 0.27, B.chest);
-    // 탄띠 주머니(허리 양옆·뒤)
-    if (B.waist) for (const [x, z] of [[0.15, 0.06], [-0.15, 0.06], [0.16, -0.05], [-0.16, -0.05]]) put(new THREE.BoxGeometry(0.05, 0.085, 0.075), pouch, x, 1.165, z, B.waist);
-    // 무릎·팔꿈치 보호대(가까이서 매끈한 원통 느낌 줄이기)
-    const padM = M("#33362a", 0.8), padG = new THREE.BoxGeometry(0.1, 0.11, 0.05), _w = new THREE.Vector3();
-    for (const s of ["L", "R"]) {
-      const shin = body.getObjectByName("DEF-shin" + s), fore = body.getObjectByName("DEF-forearm" + s);
-      if (shin) { shin.getWorldPosition(_w); body.worldToLocal(_w); put(padG, padM, _w.x, _w.y + 0.01, _w.z + 0.065, shin); }
-      if (fore) { fore.getWorldPosition(_w); body.worldToLocal(_w); const e = put(padG, padM, _w.x, _w.y, _w.z - 0.045, fore); e.scale.set(0.8, 0.75, 0.9); }
+    const sG = new THREE.BoxGeometry(0.042, 0.34, 0.022);
+    for (const sx of [-1, 1]) {
+      const f = put(sG, web, sx * 0.082, CY - 0.02, CZ + 0.138, B.chest); f.rotation.z = sx * -0.1; f.rotation.x = -0.12;
+      put(new THREE.BoxGeometry(0.046, 0.026, 0.27), web, sx * 0.095, CY + 0.162, CZ - 0.005, B.chest);
+      const k = put(sG, web, sx * 0.05, CY + 0.02, CZ - 0.142, B.chest); k.scale.y = 0.75; k.rotation.z = sx * 0.42; k.rotation.x = 0.1;
+      put(new THREE.BoxGeometry(0.03, 0.04, 0.03), webD, sx * 0.08, CY + 0.07, CZ + 0.154, B.chest);   // 멜빵 고리
     }
-    // 완장(윗팔, 봇 색)
-    for (const [bone, sx] of [[B.armL, 1], [B.armR, -1]]) if (bone) { const a = put(new THREE.CylinderGeometry(0.064, 0.06, 0.1, 14, 1, true), bandM, sx * 0.33, 1.455, -0.068, bone); a.rotation.z = Math.PI / 2; }
+    put(new THREE.BoxGeometry(0.044, 0.17, 0.022), web, 0, CY - 0.12, CZ - 0.148, B.chest);
+    // 작은 배낭(등 위쪽)
+    put(new THREE.BoxGeometry(0.22, 0.2, 0.095), pack, 0, CY + 0.02, CZ - 0.2, B.chest);
+    put(new THREE.BoxGeometry(0.18, 0.07, 0.035), webD, 0, CY - 0.05, CZ - 0.262, B.chest);
+    // 탄띠 주머니: 앞 큰 주머니 둘(뚜껑 따로) + 옆 둘 + 오른 엉덩이 수통
+    if (B.waist) {
+      const pG = new THREE.BoxGeometry(0.09, 0.1, 0.06), lG = new THREE.BoxGeometry(0.096, 0.03, 0.068);
+      for (const sx of [-1, 1]) { put(pG, pouch, sx * 0.1, 1.15, 0.13, B.waist).rotation.y = sx * -0.35; put(lG, webD, sx * 0.1, 1.205, 0.132, B.waist).rotation.y = sx * -0.35; }
+      for (const sx of [-1, 1]) put(new THREE.BoxGeometry(0.055, 0.09, 0.08), pouch, sx * 0.165, 1.15, 0.0, B.waist);
+      put(new THREE.CylinderGeometry(0.045, 0.045, 0.11, 10), webD, 0.13, 1.13, -0.11, B.waist);
+    }
+    // 완장(윗팔, 봇 색 좁은 띠): 멀리서도 누군지 가르는 유일한 색
+    const uaL = body.getObjectByName("DEF-upper_armL"), uaR = body.getObjectByName("DEF-upper_armR");   // (B.armL/R 은 굵기 바꾸는 분기에 걸려 늘 비어 있음 → 여기서 직접 찾음)
+    for (const [bone, sx] of [[uaL, 1], [uaR, -1]]) if (bone) { const a = put(new THREE.CylinderGeometry(0.086, 0.083, 0.06, 14, 1, true), bandM, sx * 0.25, 1.455, -0.06, bone); a.rotation.z = Math.PI / 2; }
     let ref = null; body.traverse(o => { if (o.isSkinnedMesh && /Ranger_Body$/.test(o.name)) ref = o; });
-    return (ref && skinGear(made, ref)) || mergeGear(made, new Set([helm, vest, pack]));
+    return (ref && skinGear(made, ref)) || mergeGear(made, new Set([helm, web, pack]));
   }
   // 렉 줄이기 2: 장비 조각 전부를 뼈 하나씩에 100% 묶인 '피부 메시' 하나로(색은 점 색). 봇당 장비 그리기 1번 + 그림자 1번
   function skinGear(made, ref) {
@@ -1048,7 +1047,7 @@
       initIkTmp();
       const root = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
       const B = {}; root.traverse(o => { if (o.isBone) B[o.name] = o; });
-      const tone = new THREE.Color(UNIFORM_TONE[0][1]).multiplyScalar(0.95), glove = new THREE.Color("#2c2a27");
+      const tone = new THREE.Color(UNIFORM_TONE[0][0]).multiplyScalar(1.45), glove = new THREE.Color("#3a2f25");   // 소매 = 봇 상의와 같은 올리브, 손 = 짙은 갈색 장갑
       const meshes = [];
       root.traverse(o => {
         if (!o.isMesh) return;
