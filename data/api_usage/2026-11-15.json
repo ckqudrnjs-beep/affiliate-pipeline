@@ -15857,5 +15857,25 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.004
+ },
+ {
+  "date": "2026-12-14",
+  "job": "raksilvoice",
+  "model": "claude-sonnet-5-5",
+  "in": 5353,
+  "out": 454,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0152
+ },
+ {
+  "date": "2026-12-14",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 888,
+  "out": 226,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.004
  }
 ]
