@@ -1,0 +1,1100 @@
+// 에잇섬(EIGHTSOME) 게임 상태(시뮬레이션). 렌더·DOM·three.js 에 기대지 않는다.
+// 나중에 8명 온라인(방 서버)에서도 같은 코드를 돌릴 수 있게: 사람·봇 = 같은 '전투원' 구조, 입력만 다름.
+// 무기 줍기·피해 계산은 한 곳(pickUp / applyDamage)에서만 한다.
+window.ISLE_SIM = (() => {
+  "use strict";
+
+  // ───────── 난수·잡음 ─────────
+  function rng(seed) {
+    let a = (seed >>> 0) || 1;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function makeNoise(seed) {
+    const R = rng(seed * 7 + 13);
+    const perm = new Uint8Array(512);
+    const p = Array.from({ length: 256 }, (_, i) => i);
+    for (let i = 255; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [p[i], p[j]] = [p[j], p[i]]; }
+    for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+    const grad = (h, x, y) => { const g = h & 7; const u = g < 4 ? x : y, v = g < 4 ? y : x; return ((g & 1) ? -u : u) + ((g & 2) ? -2 * v : 2 * v); };
+    const fade = t => t * t * t * (t * (t * 6 - 15) + 10);
+    function n2(x, y) {
+      const X = Math.floor(x) & 255, Y = Math.floor(y) & 255;
+      x -= Math.floor(x); y -= Math.floor(y);
+      const u = fade(x), v = fade(y);
+      const a = perm[X] + Y, b = perm[X + 1] + Y;
+      const l1 = grad(perm[a], x, y) + u * (grad(perm[b], x - 1, y) - grad(perm[a], x, y));
+      const l2 = grad(perm[a + 1], x, y - 1) + u * (grad(perm[b + 1], x - 1, y - 1) - grad(perm[a + 1], x, y - 1));
+      return (l1 + v * (l2 - l1)) * 0.25;   // 약 -1..1
+    }
+    function fbm(x, y, oct = 4) {
+      let s = 0, a = 1, f = 1, n = 0;
+      for (let i = 0; i < oct; i++) { s += n2(x * f, y * f) * a; n += a; a *= 0.5; f *= 2.03; }
+      return s / n;
+    }
+    return { n2, fbm };
+  }
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+
+  // ───────── 무기·물건(이름은 모두 우리가 지은 것) ─────────
+  // ammo: light(가벼운 탄)·heavy(무거운 탄)·shell(산탄). audio = FPS_AUDIO 총소리 표의 키. model = guns.glb 안 이름.
+  const WEAPONS = {
+    fist:    { id: "fist", name: "맨손", kind: "맨손", model: "fist", melee: true, dmg: 22, rpm: 140, range: 2.4 },
+    pistol:  { id: "pistol", name: "참새", kind: "권총", model: "pistol", audio: "pistol", ammo: "light", dmg: 21, head: 1.9, rpm: 340, mag: 12, reload: 1.25, spread: 0.014, adsSpread: 0.005, range: 80, fall: [22, 60, 0.6], recPitch: 0.020, recYaw: 0.006, recZ: 0.07, recRot: 0.16, botBurst: 1 },
+    smg:     { id: "smg", name: "벌떼", kind: "기관단총", model: "uzi", audio: "uzi", ammo: "light", dmg: 15, head: 1.6, rpm: 800, mag: 28, reload: 1.7, spread: 0.034, adsSpread: 0.016, range: 60, fall: [14, 45, 0.55], auto: true, recPitch: 0.008, recYaw: 0.010, recZ: 0.05, recRot: 0.07 },
+    rifle:   { id: "rifle", name: "파도", kind: "돌격소총", model: "pulse", audio: "ak47", ammo: "heavy", dmg: 23, head: 1.8, rpm: 560, mag: 30, reload: 2.2, spread: 0.026, adsSpread: 0.0045, range: 140, fall: [40, 110, 0.7], auto: true, recPitch: 0.013, recYaw: 0.012, recZ: 0.09, recRot: 0.1 },
+    carbine: { id: "carbine", name: "물총새", kind: "돌격소총", model: "m4", audio: "m4", ammo: "heavy", dmg: 19, head: 1.8, rpm: 690, mag: 30, reload: 1.95, spread: 0.022, adsSpread: 0.0035, range: 130, fall: [40, 110, 0.7], auto: true, recPitch: 0.010, recYaw: 0.009, recZ: 0.075, recRot: 0.08 },
+    shotgun: { id: "shotgun", name: "바위깨기", kind: "산탄총", model: "shotgun", audio: "shotgun", ammo: "shell", dmg: 11, pellets: 9, head: 1.4, rpm: 72, mag: 5, reload: 2.5, spread: 0.10, adsSpread: 0.075, range: 32, fall: [7, 28, 0.35], cycle: "pump", recPitch: 0.05, recYaw: 0.01, recZ: 0.16, recRot: 0.22 },
+    sniper:  { id: "sniper", name: "수평선", kind: "저격총", model: "sniper", audio: "sniper", ammo: "heavy", dmg: 78, head: 2.2, rpm: 44, mag: 5, reload: 2.8, spread: 0.07, adsSpread: 0.0004, range: 400, fall: [150, 400, 0.85], cycle: "bolt", scope: true, recPitch: 0.06, recYaw: 0.01, recZ: 0.2, recRot: 0.18 },
+  };
+  const THROW = { id: "frag", name: "콩알탄", kind: "투척", dmg: 85, radius: 6.5, fuse: 2.4 };
+  const GUN_IDS = ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper"];
+  // 등급: 바닷가에서 줍는 것 이름(우리 말) + 모래·바다 색 묶음
+  const TIERS = [
+    { name: "조약돌", color: "#cfc3a8", mul: 1.0 },
+    { name: "조개", color: "#f0a6b4", mul: 1.06 },
+    { name: "산호", color: "#ff8a5c", mul: 1.12 },
+    { name: "진주", color: "#eef6ff", mul: 1.18 },
+  ];
+  const AMMO_NAME = { light: "가벼운 탄", heavy: "무거운 탄", shell: "산탄" };
+  const AMMO_BOX = { light: 36, heavy: 30, shell: 10 };
+  const ITEM_NAME = { bandage: "붕대", vest: "방어 조끼", frag: THROW.name };
+  const BOT_NAMES = ["소라게", "갈치구이", "맹그로브", "바닷바람", "노을빛", "해파리", "모래성", "갈매기", "물보라", "조개껍데기", "야자열매", "썰물", "고둥", "파래김"];
+
+  // 밀물(안전 구역) 단계: 기다림 → 좁혀짐. 한 판 최대 약 4분 40초 + 마지막 버티기
+  const ZONE_PHASES = [
+    { wait: 45, shrink: 40, r: 92, dps: 2 },
+    { wait: 32, shrink: 30, r: 56, dps: 4 },
+    { wait: 24, shrink: 25, r: 30, dps: 7 },
+    { wait: 18, shrink: 20, r: 13, dps: 11 },
+    { wait: 10, shrink: 22, r: 0, dps: 16 },
+  ];
+
+  // ───────── 섬 만들기 ─────────
+  const ISLAND_R = 132;          // 바닷가까지 대략 반지름(지름 약 265m)
+  const MAP = 340;               // 높이 격자 한 변(m)
+  const RES = 1.5;               // 격자 간격
+  const N = Math.round(MAP / RES) + 1;
+
+  function buildWorld(seed) {
+    const R = rng(seed);
+    const nz = makeNoise(seed);
+    const H = new Float32Array(N * N);
+    const rot = R() * Math.PI * 2;
+    // 우리 장소 5곳(각도는 씨앗마다 돌아감)
+    const at = (ang, d) => ({ x: Math.cos(rot + ang) * d, z: Math.sin(rot + ang) * d });
+    const L = [
+      { id: "lighthouse", name: "빈등대", ...at(0.2, 104), r: 13, flat: 5.2 },
+      { id: "pier", name: "소금부두", ...at(2.25, 112), r: 16, flat: 1.7 },
+      { id: "village", name: "갈매기 마을", ...at(2.6, 62), r: 24, flat: 3.4 },
+      { id: "radio", name: "봉우리 무전탑", ...at(4.5, 34), r: 11, flat: null },
+      { id: "cave", name: "숨은굴", ...at(5.3, 86), r: 12, flat: null },
+    ];
+    const radio = L[3], cave = L[4];
+    function rawH(x, z) {
+      const d = Math.hypot(x, z) / ISLAND_R;
+      const coast = 1 + 0.16 * nz.fbm(x * 0.009 + 11, z * 0.009 - 7, 3) + 0.05 * nz.n2(x * 0.04, z * 0.04);
+      const dd = d / coast;
+      const land = 1 - smooth(0.5, 1.0, dd);
+      const hills = (nz.fbm(x * 0.013 + 3, z * 0.013 + 9, 4) * 0.5 + 0.5) * 9;
+      const rid = 1 - Math.abs(nz.n2(x * 0.011 - 4, z * 0.011 + 2));
+      const ridge = Math.pow(rid, 3) * 10 * smooth(0.55, 0.25, dd);
+      let h = -7 + land * (8.6 + hills * land + ridge);
+      // 무전탑 봉우리
+      const rb = Math.hypot(x - radio.x, z - radio.z);
+      h += 13 * Math.exp(-(rb * rb) / (2 * 22 * 22)) * land;
+      // 숨은굴 바위 둔덕
+      const cb = Math.hypot(x - cave.x, z - cave.z);
+      h += 7 * Math.exp(-(cb * cb) / (2 * 14 * 14)) * land;
+      h += nz.n2(x * 0.09, z * 0.09) * 0.35 * land;   // 잔 굴곡
+      return h;
+    }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = -MAP / 2 + i * RES, z = -MAP / 2 + j * RES;
+      H[j * N + i] = rawH(x, z);
+    }
+    const world = { seed, H, N, RES, MAP, ISLAND_R, landmarks: L, colliders: [], props: [], grid: null };
+    // 장소 자리 평평하게
+    for (const lm of L) {
+      if (lm.flat == null) { lm.y = heightAt(world, lm.x, lm.z); continue; }
+      const target = Math.max(lm.flat, lm.id === "pier" ? 1.7 : heightAt(world, lm.x, lm.z) * 0.3 + lm.flat * 0.7);
+      lm.y = target;
+      const rr = lm.r * 1.9;
+      const i0 = Math.floor((lm.x - rr + MAP / 2) / RES), i1 = Math.ceil((lm.x + rr + MAP / 2) / RES);
+      const j0 = Math.floor((lm.z - rr + MAP / 2) / RES), j1 = Math.ceil((lm.z + rr + MAP / 2) / RES);
+      for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) {
+        const x = -MAP / 2 + i * RES, z = -MAP / 2 + j * RES;
+        const k = smooth(rr, lm.r, Math.hypot(x - lm.x, z - lm.z));
+        H[j * N + i] = lerp(H[j * N + i], target, k);
+      }
+    }
+    buildLandmarks(world, R);
+    scatterProps(world, R, nz);
+    buildGrid(world);
+    return world;
+  }
+
+  function heightAt(world, x, z) {
+    const { H, N, RES, MAP } = world;
+    const fx = clamp((x + MAP / 2) / RES, 0, N - 1.001), fz = clamp((z + MAP / 2) / RES, 0, N - 1.001);
+    const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+    const a = H[j * N + i], b = H[j * N + i + 1], c = H[(j + 1) * N + i], d = H[(j + 1) * N + i + 1];
+    return lerp(lerp(a, b, u), lerp(c, d, u), v);
+  }
+  function slopeAt(world, x, z) {
+    const e = 1.2;
+    const dx = heightAt(world, x + e, z) - heightAt(world, x - e, z);
+    const dz = heightAt(world, x, z + e) - heightAt(world, x, z - e);
+    return Math.hypot(dx, dz) / (2 * e);
+  }
+
+  // 충돌체: box(회전 가능) / cyl. props 는 그리기용 목록(렌더가 읽음).
+  function addBox(world, x, z, hw, hd, rot, y0, y1, tag) {
+    const c = { t: "box", x, z, hw, hd, rot: rot || 0, cos: Math.cos(rot || 0), sin: Math.sin(rot || 0), y0, y1, tag, br: Math.hypot(hw, hd) };
+    world.colliders.push(c); return c;
+  }
+  function addCyl(world, x, z, r, y0, y1, tag) {
+    const c = { t: "cyl", x, z, r, y0, y1, tag, br: r };
+    world.colliders.push(c); return c;
+  }
+
+  function buildLandmarks(world, R) {
+    const P = world.props;
+    for (const lm of world.landmarks) {
+      const y = lm.y;
+      const face = Math.atan2(-lm.x, -lm.z);   // 섬 가운데를 바라보는 방향(yaw)
+      lm.face = face;
+      if (lm.id === "lighthouse") {
+        addCyl(world, lm.x, lm.z, 2.6, y - 1, y + 19, "lighthouse");
+        P.push({ k: "lighthouse", x: lm.x, y, z: lm.z, rot: face });
+        // 옆 관리인 집(무너진)
+        const hx = lm.x + Math.cos(face) * 7, hz = lm.z - Math.sin(face) * 7;
+        addBox(world, hx, hz, 2.8, 2.2, face, y - 1, y + 3.2, "house");
+        P.push({ k: "hut", x: hx, y, z: hz, rot: face, w: 5.6, d: 4.4, h: 3.2, roof: "#7b4a3a", wall: "#d8d0bf" });
+      } else if (lm.id === "pier") {
+        // 바다 쪽으로 뻗은 나무 부두(올라설 수 있음) + 창고
+        const out = Math.atan2(lm.z, lm.x);   // 바다 방향(밖)
+        const ox = Math.cos(out), oz = Math.sin(out);
+        const yaw = Math.atan2(-ox, -oz);
+        for (let s = -1; s < 9; s++) {
+          const px = lm.x + ox * (s * 4), pz = lm.z + oz * (s * 4);
+          addBox(world, px, pz, 1.6, 2.05, yaw, -6, 1.75, "pier");
+        }
+        P.push({ k: "pier", x: lm.x, y: 1.75, z: lm.z, ox, oz, len: 40, rot: yaw });
+        const wx = lm.x - ox * 9 + oz * 6, wz = lm.z - oz * 9 - ox * 6;
+        const wy = heightAt(world, wx, wz);
+        addBox(world, wx, wz, 5, 3.5, -yaw, wy - 1, wy + 4.6, "warehouse");
+        P.push({ k: "warehouse", x: wx, y: wy, z: wz, rot: -yaw, w: 10, d: 7, h: 4.6 });
+        // 상자 더미(엄폐)
+        for (let i = 0; i < 6; i++) {
+          const cx = lm.x - ox * (2 + R() * 6) + oz * (R() - 0.5) * 14, cz = lm.z - oz * (2 + R() * 6) - ox * (R() - 0.5) * 14;
+          const cy = heightAt(world, cx, cz), s = 0.6 + R() * 0.35;
+          addBox(world, cx, cz, s, s, R() * 3, cy - 0.5, cy + s * 2, "crate");
+          P.push({ k: "crate", x: cx, y: cy, z: cz, rot: 0, s });
+        }
+      } else if (lm.id === "village") {
+        const cols = ["#e9dcc3", "#cfe0e6", "#f0d9b5", "#d7e5c9", "#ead2cf", "#e4e1d6"];
+        const roofs = ["#3d6f8a", "#9b4f3c", "#2f6b5a", "#b8743a", "#5b5e7a", "#8a3f3f"];
+        const n = 6;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + R() * 0.3;
+          const d = 10 + R() * 9;
+          const hx = lm.x + Math.cos(a) * d, hz = lm.z + Math.sin(a) * d;
+          const hy = heightAt(world, hx, hz);
+          const w = 4.2 + R() * 2.2, dd = 3.6 + R() * 1.6, h = 2.8 + R() * 1.4;
+          const rot = -a + Math.PI / 2;
+          addBox(world, hx, hz, w / 2, dd / 2, rot, hy - 1, hy + h, "house");
+          P.push({ k: "hut", x: hx, y: hy, z: hz, rot, w, d: dd, h, wall: cols[i % 6], roof: roofs[(i + 2) % 6] });
+        }
+        // 마을 가운데 우물 + 그물 말리는 틀
+        addCyl(world, lm.x, lm.z, 1.1, lm.y - 1, lm.y + 1.0, "well");
+        P.push({ k: "well", x: lm.x, y: lm.y, z: lm.z });
+        for (let i = 0; i < 3; i++) {
+          const cx = lm.x + (R() - 0.5) * 16, cz = lm.z + (R() - 0.5) * 16, cy = heightAt(world, cx, cz);
+          if (Math.hypot(cx - lm.x, cz - lm.z) < 3) continue;
+          addBox(world, cx, cz, 1.4, 0.15, R() * 3, cy, cy + 1.5, "rack");
+          P.push({ k: "rack", x: cx, y: cy, z: cz, rot: world.colliders[world.colliders.length - 1].rot });
+        }
+      } else if (lm.id === "radio") {
+        addBox(world, lm.x, lm.z, 1.6, 1.6, 0.3, lm.y - 1, lm.y + 24, "tower");
+        P.push({ k: "radio", x: lm.x, y: lm.y, z: lm.z, rot: 0.3 });
+        const sx = lm.x + 5, sz = lm.z + 3, sy = heightAt(world, sx, sz);
+        addBox(world, sx, sz, 1.8, 1.4, 0.3, sy - 1, sy + 2.5, "shed");
+        P.push({ k: "hut", x: sx, y: sy, z: sz, rot: 0.3, w: 3.6, d: 2.8, h: 2.5, wall: "#b9c1c4", roof: "#4f5a60" });
+      } else if (lm.id === "cave") {
+        // 바위 문(아치) 두 기둥 + 위 덮개(덮개 아래로 지나감)
+        const fx = Math.cos(face), fz = -Math.sin(face);
+        for (const s of [-1, 1]) {
+          const px = lm.x + fx * s * 3.4, pz = lm.z + fz * s * 3.4, py = heightAt(world, px, pz);
+          addCyl(world, px, pz, 1.8, py - 2, py + 5.5, "rock");
+        }
+        P.push({ k: "cave", x: lm.x, y: heightAt(world, lm.x, lm.z), z: lm.z, rot: face });
+      }
+    }
+  }
+
+  function nearLandmark(world, x, z, pad) {
+    for (const lm of world.landmarks) {
+      const r = lm.id === "pier" ? 20 : lm.r + pad;
+      if (Math.hypot(x - lm.x, z - lm.z) < r) return lm;
+    }
+    return null;
+  }
+
+  function scatterProps(world, R, nz) {
+    const P = world.props;
+    const tryPlace = (n, test, make) => {
+      let placed = 0;
+      for (let k = 0; k < n * 6 && placed < n; k++) {
+        const a = R() * Math.PI * 2, d = Math.sqrt(R()) * ISLAND_R * 1.05;
+        const x = Math.cos(a) * d, z = Math.sin(a) * d;
+        const h = heightAt(world, x, z), s = slopeAt(world, x, z);
+        if (!test(x, z, h, s)) continue;
+        make(x, z, h, s); placed++;
+      }
+    };
+    // 야자수: 바닷가·풀밭(무리 지어)
+    tryPlace(260, (x, z, h, s) => h > 0.9 && h < 13 && s < 0.5 && !nearLandmark(world, x, z, 2) && (nz.n2(x * 0.03, z * 0.03) > -0.05 || h < 2.6), (x, z, h) => {
+      const sc = 0.8 + R() * 0.5;
+      addCyl(world, x, z, 0.32 * sc, h - 0.5, h + 7 * sc, "palm");
+      P.push({ k: "palm", x, y: h, z, s: sc, rot: R() * 6.28, lean: 0.15 + R() * 0.25 });
+    });
+    // 바위: 능선·경사·바닷가 끝
+    tryPlace(150, (x, z, h, s) => h > -0.6 && (s > 0.35 || h > 13 || h < 1.2 || R() < 0.25) && !nearLandmark(world, x, z, 1), (x, z, h, s) => {
+      const sc = 0.7 + R() * (s > 0.4 ? 2.4 : 1.6);
+      addCyl(world, x, z, sc * 0.95, h - 1, h + sc * 1.3, "rock");
+      P.push({ k: "rock", x, y: h, z, s: sc, rot: R() * 6.28, sq: 0.55 + R() * 0.35 });
+    });
+    // 덤불(총알은 지나가지만 몸을 가림)
+    tryPlace(420, (x, z, h, s) => h > 1.2 && s < 0.6 && !nearLandmark(world, x, z, 0), (x, z, h) => {
+      P.push({ k: "bush", x, y: h, z, s: 0.7 + R() * 0.9, rot: R() * 6.28 });
+    });
+    // 나무 상자·드럼통(흩어진 엄폐)
+    tryPlace(40, (x, z, h, s) => h > 1.5 && s < 0.25 && !nearLandmark(world, x, z, 3), (x, z, h) => {
+      const s = 0.55 + R() * 0.3;
+      if (R() < 0.6) {
+        const rot = R() * 3;
+        addBox(world, x, z, s, s, rot, h - 0.5, h + s * 2, "crate");
+        P.push({ k: "crate", x, y: h, z, rot, s });
+        if (R() < 0.5) { const x2 = x + s * 2.1 * Math.cos(rot), z2 = z - s * 2.1 * Math.sin(rot); addBox(world, x2, z2, s, s, rot, h - 0.5, h + s * 2, "crate"); P.push({ k: "crate", x: x2, y: heightAt(world, x2, z2), z: z2, rot, s }); }
+      } else {
+        addCyl(world, x, z, 0.42, h - 0.3, h + 1.15, "barrel");
+        P.push({ k: "barrel", x, y: h, z });
+      }
+    });
+  }
+
+  function buildGrid(world) {
+    const CS = 8, GN = Math.ceil(MAP / CS);
+    const cells = Array.from({ length: GN * GN }, () => []);
+    world.colliders.forEach((c, idx) => {
+      const r = c.br + 0.6;
+      const i0 = Math.floor((c.x - r + MAP / 2) / CS), i1 = Math.floor((c.x + r + MAP / 2) / CS);
+      const j0 = Math.floor((c.z - r + MAP / 2) / CS), j1 = Math.floor((c.z + r + MAP / 2) / CS);
+      for (let j = Math.max(0, j0); j <= Math.min(GN - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(GN - 1, i1); i++) cells[j * GN + i].push(idx);
+    });
+    world.grid = { CS, GN, cells };
+  }
+  function collidersNear(world, x, z) {
+    const { CS, GN, cells } = world.grid;
+    const i = Math.floor((x + MAP / 2) / CS), j = Math.floor((z + MAP / 2) / CS);
+    if (!(i >= 0 && j >= 0 && i < GN && j < GN)) return [];
+    return cells[j * GN + i];
+  }
+
+  // 점(x,z)이 충돌체 안(반지름 r 만큼 부풀림)이면 밀어낼 벡터
+  function pushOut(c, x, z, r) {
+    if (c.t === "cyl") {
+      const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz), m = c.r + r;
+      if (d >= m) return null;
+      if (d < 1e-4) return [m, 0];
+      return [dx / d * (m - d), dz / d * (m - d)];
+    }
+    const dx = x - c.x, dz = z - c.z;
+    const lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;   // 로컬
+    const qx = clamp(lx, -c.hw, c.hw), qz = clamp(lz, -c.hd, c.hd);
+    let ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez);
+    let px, pz;
+    if (d > 1e-5) { if (d >= r) return null; px = ex / d * (r - d); pz = ez / d * (r - d); }
+    else {   // 안쪽: 가장 가까운 면으로
+      const ox = c.hw - Math.abs(lx), oz = c.hd - Math.abs(lz);
+      if (ox < oz) { px = Math.sign(lx || 1) * (ox + r); pz = 0; } else { px = 0; pz = Math.sign(lz || 1) * (oz + r); }
+    }
+    // 월드로
+    return [px * c.cos + pz * c.sin, -px * c.sin + pz * c.cos];
+  }
+  function insideXZ(c, x, z, r) {
+    if (c.t === "cyl") return Math.hypot(x - c.x, z - c.z) < c.r + r;
+    const dx = x - c.x, dz = z - c.z;
+    const lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;
+    return Math.abs(lx) < c.hw + r && Math.abs(lz) < c.hd + r;
+  }
+  // 발 높이 feetY 기준 서 있을 바닥(지형 또는 올라선 충돌체 윗면)
+  function groundAt(world, x, z, feetY) {
+    let g = heightAt(world, x, z);
+    for (const idx of collidersNear(world, x, z)) {
+      const c = world.colliders[idx];
+      if (c.y1 > g && c.y1 <= feetY + 0.6 && insideXZ(c, x, z, 0.05)) g = c.y1;
+    }
+    return g;
+  }
+
+  // ───────── 광선(총알·시야) ─────────
+  function rayCollider(c, ox, oy, oz, dx, dy, dz, maxT) {
+    if (c.t === "cyl") {
+      const fx = ox - c.x, fz = oz - c.z;
+      const a = dx * dx + dz * dz; if (a < 1e-9) return -1;
+      const b = 2 * (fx * dx + fz * dz), cc = fx * fx + fz * fz - c.r * c.r;
+      const disc = b * b - 4 * a * cc; if (disc < 0) return -1;
+      const s = Math.sqrt(disc);
+      let t = (-b - s) / (2 * a);
+      if (t < 0) t = (-b + s) / (2 * a) < 0 ? -1 : 0;
+      if (t < 0 || t > maxT) return -1;
+      const y = oy + dy * t; if (y < c.y0 || y > c.y1) {
+        // 윗면
+        if (dy < 0 && oy > c.y1) { const tt = (c.y1 - oy) / dy; const hx = ox + dx * tt - c.x, hz = oz + dz * tt - c.z; if (tt <= maxT && hx * hx + hz * hz < c.r * c.r) return tt; }
+        return -1;
+      }
+      return t;
+    }
+    const rx = ox - c.x, rz = oz - c.z;
+    const lox = rx * c.cos - rz * c.sin, loz = rx * c.sin + rz * c.cos;
+    const ldx = dx * c.cos - dz * c.sin, ldz = dx * c.sin + dz * c.cos;
+    let t0 = 0, t1 = maxT;
+    const slab = (o, d, mn, mx) => {
+      if (Math.abs(d) < 1e-9) return o >= mn && o <= mx;
+      let a = (mn - o) / d, b = (mx - o) / d; if (a > b) { const t = a; a = b; b = t; }
+      if (a > t0) t0 = a; if (b < t1) t1 = b; return t0 <= t1;
+    };
+    if (!slab(lox, ldx, -c.hw, c.hw) || !slab(oy, dy, c.y0, c.y1) || !slab(loz, ldz, -c.hd, c.hd)) return -1;
+    return t0;
+  }
+  function rayTerrain(world, ox, oy, oz, dx, dy, dz, maxT) {
+    let prevT = 0, prevD = oy - heightAt(world, ox, oz);
+    if (prevD < 0) return 0;
+    const step = 0.9;
+    for (let t = step; t <= maxT + step; t += step) {
+      const tt = Math.min(t, maxT);
+      const d = (oy + dy * tt) - heightAt(world, ox + dx * tt, oz + dz * tt);
+      if (d < 0) {
+        let a = prevT, b = tt;
+        for (let k = 0; k < 6; k++) { const m = (a + b) / 2; if ((oy + dy * m) - heightAt(world, ox + dx * m, oz + dz * m) < 0) b = m; else a = m; }
+        return b;
+      }
+      prevT = tt; prevD = d;
+      if (tt >= maxT) break;
+      if (d > 30 && dy >= 0) break;   // 위로 날아감
+    }
+    return -1;
+  }
+  // 전투원 몸: 머리 구 + 몸통 원기둥
+  function rayBody(c, ox, oy, oz, dx, dy, dz, maxT) {
+    const hgt = c.crouch ? 1.2 : 1.8;
+    const hy = c.y + hgt - 0.18;
+    // 머리
+    const fx = ox - c.x, fy = oy - hy, fz = oz - c.z;
+    const b = fx * dx + fy * dy + fz * dz, cc = fx * fx + fy * fy + fz * fz - 0.04;
+    const disc = b * b - cc;
+    let best = -1, head = false;
+    if (disc >= 0) { const t = -b - Math.sqrt(disc); if (t > 0 && t < maxT) { best = t; head = true; } }
+    const body = { t: "cyl", x: c.x, z: c.z, r: 0.36, y0: c.y, y1: hgt - 0.38 + c.y };
+    const tb = rayCollider(body, ox, oy, oz, dx, dy, dz, maxT);
+    if (tb > 0 && (best < 0 || tb < best)) { best = tb; head = false; }
+    return best < 0 ? null : { t: best, head };
+  }
+  function castRay(st, ox, oy, oz, dx, dy, dz, maxT, ignoreId, withBodies = true) {
+    const w = st.world;
+    let bestT = maxT, hit = null;
+    const tt = rayTerrain(w, ox, oy, oz, dx, dy, dz, maxT);
+    if (tt >= 0 && tt < bestT) { bestT = tt; hit = { kind: "terrain" }; }
+    // 광선이 지나는 격자 칸만
+    const seen = st._raySeen || (st._raySeen = new Set()); seen.clear();
+    const stepL = 4, n = Math.ceil(bestT / stepL) + 1;
+    for (let k = 0; k <= n; k++) {
+      const t = Math.min(bestT, k * stepL);
+      for (const idx of collidersNear(w, ox + dx * t, oz + dz * t)) {
+        if (seen.has(idx)) continue; seen.add(idx);
+        const c = w.colliders[idx];
+        const r = rayCollider(c, ox, oy, oz, dx, dy, dz, bestT);
+        if (r >= 0 && r < bestT) { bestT = r; hit = { kind: "collider", c }; }
+      }
+    }
+    if (withBodies) for (const c of st.fighters) {
+      if (!c.alive || c.id === ignoreId) continue;
+      const r = rayBody(c, ox, oy, oz, dx, dy, dz, bestT);
+      if (r && r.t < bestT) { bestT = r.t; hit = { kind: "fighter", target: c, head: r.head }; }
+    }
+    return { t: bestT, hit, x: ox + dx * bestT, y: oy + dy * bestT, z: oz + dz * bestT };
+  }
+  function eyeOf(c) { return c.y + (c.crouch ? 1.15 : 1.62); }
+  function canSee(st, a, b) {
+    const ox = a.x, oy = eyeOf(a), oz = a.z;
+    let dx = b.x - ox, dy = (b.y + (b.crouch ? 0.9 : 1.3)) - oy, dz = b.z - oz;
+    const d = Math.hypot(dx, dy, dz); if (d < 0.01) return true;
+    dx /= d; dy /= d; dz /= d;
+    const r = castRay(st, ox, oy, oz, dx, dy, dz, d - 0.3, a.id, false);
+    if (r.hit) return false;
+    // 덤불 속에 앉아 있으면 멀리선 안 보임
+    if (b.inBush && b.crouch && d > 12) return false;
+    return true;
+  }
+
+  // ───────── 경기 ─────────
+  function newFighter(id, name, isBot) {
+    return {
+      id, name, isBot, x: 0, y: 30, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, onGround: false,
+      crouch: false, sprint: false, ads: false, hp: 100, armor: 0, alive: true, kills: 0, dmgDone: 0,
+      slots: [null, null], cur: 0, ammo: { light: 0, heavy: 0, shell: 0 }, frags: 0, bandages: 0,
+      reloadT: 0, fireCd: 0, healT: 0, throwCd: 0, prevFire: false, prevJump: false, prevUse: false,
+      placement: 0, killedBy: null, deathT: 0, hurtT: -9, moveSpd: 0, inBush: false, outT: 0, fallT: 0,
+      input: blankInput(), ai: null,
+    };
+  }
+  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, reload: false, use: false, heal: false, throw: false, slot: -1 }; }
+
+  function createMatch(seed, opts = {}) {
+    seed = (seed >>> 0) || 1;
+    const world = buildWorld(seed);
+    const R = rng(seed * 31 + 7);
+    const st = { seed, world, time: 0, fighters: [], pickups: [], grenades: [], events: [], R, over: false, winner: null, aliveCount: 8, zone: null, botsOn: opts.botsOn !== false, nextPickupId: 1 };
+    // 플레이어 0 = 사람(입력 밖에서), 1..7 = 봇
+    const names = BOT_NAMES.slice().sort(() => R() - 0.5).slice(0, 7);
+    st.fighters.push(newFighter(0, opts.playerName || "나", false));
+    names.forEach((n, i) => { const f = newFighter(i + 1, n, true); f.ai = newAI(R); st.fighters.push(f); });
+    // 흩어진 물건
+    scatterLoot(st, R);
+    // 서로 떨어진 무작위 착지점 + 바로 옆 무기
+    const spots = [];
+    for (const f of st.fighters) {
+      let best = null;
+      for (let k = 0; k < 200; k++) {
+        const a = R() * Math.PI * 2, d = 18 + Math.sqrt(R()) * 95;
+        const x = Math.cos(a) * d, z = Math.sin(a) * d;
+        const h = heightAt(world, x, z);
+        if (h < 1.4 || slopeAt(world, x, z) > 0.45 || blockedAt(world, x, z, 1.2)) continue;
+        const md = spots.reduce((m, s) => Math.min(m, Math.hypot(s.x - x, s.z - z)), 1e9);
+        if (md > 52) { best = { x, z }; break; }
+        if (!best || md > best.md) best = { x, z, md };
+      }
+      spots.push(best);
+      f.x = best.x; f.z = best.z;
+      f.y = heightAt(world, best.x, best.z) + (opts.noDrop ? 0 : 24);
+      f.fallT = opts.noDrop ? 0 : 1;
+      // 착지점 앞 7~10m 에 무기 하나 + 탄약 (첫 30초 안 교전)
+      const ga = R() * Math.PI * 2;
+      const gx = f.x + Math.cos(ga) * (6 + R() * 3), gz = f.z + Math.sin(ga) * (6 + R() * 3);
+      const gid = R() < 0.55 ? "pistol" : (R() < 0.5 ? "smg" : "shotgun");
+      spawnPickup(st, { kind: "weapon", w: gid, tier: 0 }, gx, gz);
+      spawnPickup(st, { kind: "ammo", ammo: WEAPONS[gid].ammo, n: AMMO_BOX[WEAPONS[gid].ammo] }, gx + 1.2, gz + 0.6);
+      f.yaw = Math.atan2(-(gx - f.x), -(gz - f.z));   // 무기를 바라보며 시작
+      f.pitch = -0.25;
+    }
+    // 밀물 시작: 섬 전체를 덮는 원
+    const z0 = { x: 0, z: 0, r: 150 };
+    st.zone = { phase: 0, stage: "wait", t: ZONE_PHASES[0].wait, x: z0.x, z: z0.z, r: z0.r, fx: z0.x, fz: z0.z, fr: z0.r, tx: 0, tz: 0, tr: 0, dps: 1 };
+    pickNextZone(st);
+    st.aliveCount = st.fighters.length;
+    return st;
+  }
+  function blockedAt(world, x, z, r) {
+    for (const idx of collidersNear(world, x, z)) if (insideXZ(world.colliders[idx], x, z, r)) return true;
+    return false;
+  }
+  function spawnPickup(st, item, x, z) {
+    const w = st.world;
+    for (let k = 0; k < 8 && blockedAt(w, x, z, 0.5); k++) { x += (st.R() - 0.5) * 3; z += (st.R() - 0.5) * 3; }
+    const p = { id: st.nextPickupId++, ...item, x, z, y: groundAt(w, x, z, 99), taken: false };
+    st.pickups.push(p);
+    st.events.push({ type: "pickupSpawn", p });
+    return p;
+  }
+  function randomGun(R) {
+    const r = R();
+    return r < 0.22 ? "pistol" : r < 0.42 ? "smg" : r < 0.6 ? "rifle" : r < 0.76 ? "carbine" : r < 0.9 ? "shotgun" : "sniper";
+  }
+  function randomTier(R) { const r = R(); return r < 0.45 ? 0 : r < 0.75 ? 1 : r < 0.93 ? 2 : 3; }
+  function scatterLoot(st, R) {
+    const w = st.world;
+    const put = (x, z) => {
+      const r = R();
+      if (r < 0.42) { const g = randomGun(R); spawnPickup(st, { kind: "weapon", w: g, tier: randomTier(R) }, x, z); spawnPickup(st, { kind: "ammo", ammo: WEAPONS[g].ammo, n: AMMO_BOX[WEAPONS[g].ammo] }, x + 0.9, z + 0.5); }
+      else if (r < 0.66) { const a = ["light", "heavy", "heavy", "shell"][Math.floor(R() * 4)]; spawnPickup(st, { kind: "ammo", ammo: a, n: AMMO_BOX[a] }, x, z); }
+      else if (r < 0.82) spawnPickup(st, { kind: "bandage", n: 2 }, x, z);
+      else if (r < 0.92) spawnPickup(st, { kind: "vest", n: 50 }, x, z);
+      else spawnPickup(st, { kind: "frag", n: 2 }, x, z);
+    };
+    // 장소마다 넉넉히(좋은 물건)
+    for (const lm of w.landmarks) {
+      for (let i = 0; i < 7; i++) {
+        const a = R() * 6.28, d = 3 + R() * (lm.r + 4);
+        const x = lm.x + Math.cos(a) * d, z = lm.z + Math.sin(a) * d;
+        if (heightAt(w, x, z) < 0.5 && lm.id !== "pier") continue;
+        put(x, z);
+      }
+      const a = R() * 6.28;
+      spawnPickup(st, { kind: "weapon", w: R() < 0.5 ? "rifle" : (R() < 0.5 ? "sniper" : "carbine"), tier: 2 + (R() < 0.3 ? 1 : 0) }, lm.x + Math.cos(a) * (lm.r * 0.6), lm.z + Math.sin(a) * (lm.r * 0.6));
+    }
+    // 섬 곳곳
+    for (let i = 0; i < 70; i++) {
+      const a = R() * 6.28, d = Math.sqrt(R()) * ISLAND_R * 0.92;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (heightAt(w, x, z) < 1.0) continue;
+      put(x, z);
+    }
+  }
+  function pickNextZone(st) {
+    const z = st.zone, ph = ZONE_PHASES[z.phase];
+    if (!ph) return;
+    const R = st.R, w = st.world;
+    let nx = z.x, nz = z.z;
+    for (let k = 0; k < 40; k++) {
+      const a = R() * Math.PI * 2, d = Math.sqrt(R()) * Math.max(0, z.r - ph.r) * 0.85;
+      const x = z.x + Math.cos(a) * d, y = z.z + Math.sin(a) * d;
+      if (z.phase === 0 && Math.hypot(x, y) > 55) continue;
+      if (heightAt(w, x, y) > 1.5 || k === 39) { nx = x; nz = y; break; }
+    }
+    z.tx = nx; z.tz = nz; z.tr = ph.r; z.dps = ph.dps;
+    z.fx = z.x; z.fz = z.z; z.fr = z.r;
+  }
+  function updateZone(st, dt) {
+    const z = st.zone, ph = ZONE_PHASES[z.phase];
+    if (!ph) return;
+    z.t -= dt;
+    if (z.stage === "wait") {
+      if (z.t <= 0) { z.stage = "shrink"; z.t = ph.shrink; st.events.push({ type: "zone", stage: "shrink", phase: z.phase, t: ph.shrink }); }
+    } else {
+      const k = 1 - Math.max(0, z.t) / ph.shrink;
+      z.x = lerp(z.fx, z.tx, k); z.z = lerp(z.fz, z.tz, k); z.r = lerp(z.fr, z.tr, k);
+      if (z.t <= 0) {
+        z.x = z.tx; z.z = z.tz; z.r = z.tr;
+        z.phase++;
+        const nx = ZONE_PHASES[z.phase];
+        if (nx) { z.stage = "wait"; z.t = nx.wait; pickNextZone(st); st.events.push({ type: "zone", stage: "wait", phase: z.phase, t: nx.wait }); }
+        else { z.stage = "done"; z.t = 0; z.dps = 20; }
+      }
+    }
+  }
+
+  // ───────── 피해 (사람·봇 모두 여기 하나) ─────────
+  function applyDamage(st, att, tgt, dmg, opt = {}) {
+    if (!tgt.alive || st.over) return 0;
+    if (att && att.isBot && !tgt.isBot) dmg *= 0.65;   // 봇 → 사람: 약하게(보통 사람이 첫 판 3~5위)
+    else if (att && att.isBot && tgt.isBot && !opt.zone) dmg *= st.time < 260 ? 0.08 : 0.18;   // 봇끼리: 판이 너무 빨리 끝나지 않게
+    let toHp = dmg;
+    if (tgt.armor > 0 && !opt.zone) {
+      const absorb = Math.min(tgt.armor, dmg * 0.55);
+      tgt.armor -= absorb; toHp = dmg - absorb;
+    }
+    tgt.hp -= toHp;
+    tgt.hurtT = st.time;
+    if (att) att.dmgDone += dmg;
+    if (tgt.healT > 0) tgt.healT = 0;   // 맞으면 붕대 끊김
+    st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, x: opt.x, y: opt.y, z: opt.z, armor: tgt.armor > 0, zone: !!opt.zone });
+    if (tgt.ai && att && att !== tgt) { tgt.ai.threat = att.id; tgt.ai.threatT = st.time; }
+    if (tgt.hp <= 0) kill(st, att, tgt, opt);
+    return dmg;
+  }
+  function kill(st, att, tgt, opt) {
+    tgt.hp = 0; tgt.alive = false; tgt.deathT = st.time;
+    tgt.placement = st.aliveCount;
+    st.aliveCount--;
+    tgt.killedBy = att ? att.id : null;
+    tgt.killInfo = { w: opt.zone ? 'zone' : (opt.w || null), dist: att ? Math.round(Math.hypot(att.x - tgt.x, att.z - tgt.z)) : 0 };
+    if (att && att !== tgt) att.kills++;
+    st.events.push({ type: "kill", att: att ? att.id : -1, tgt: tgt.id, how: opt.zone ? "zone" : (opt.how || "gun"), w: opt.w || null, head: !!opt.head, place: tgt.placement });
+    // 가진 물건을 그 자리에 떨굼
+    const drop = (item, dx, dz) => spawnPickup(st, item, tgt.x + dx, tgt.z + dz);
+    tgt.slots.forEach((s, i) => { if (s) drop({ kind: "weapon", w: s.w, tier: s.tier, mag: s.mag }, i ? 0.9 : -0.9, 0.3); });
+    for (const a in tgt.ammo) if (tgt.ammo[a] > 0) drop({ kind: "ammo", ammo: a, n: tgt.ammo[a] }, (st.R() - 0.5) * 2, (st.R() - 0.5) * 2);
+    if (tgt.bandages) drop({ kind: "bandage", n: tgt.bandages }, 0.4, -0.8);
+    if (st.aliveCount <= 1) {
+      const w = st.fighters.find(f => f.alive);
+      st.over = true; st.winner = w ? w.id : null;
+      if (w) w.placement = 1;
+      st.events.push({ type: "end", winner: st.winner });
+    }
+  }
+
+  // ───────── 줍기 (사람·봇 모두 여기 하나) ─────────
+  function pickUp(st, f, p) {
+    if (p.taken || !f.alive) return false;
+    if (p.kind === "weapon") {
+      const def = WEAPONS[p.w];
+      let slot = f.slots[0] ? (f.slots[1] ? f.cur : 1) : 0;
+      if (f.cur < 0 || f.cur > 1) slot = f.slots[0] ? (f.slots[1] ? 0 : 1) : 0;
+      const old = f.slots[slot];
+      f.slots[slot] = { w: p.w, tier: p.tier || 0, mag: p.mag != null ? p.mag : def.mag };
+      f.cur = slot; f.reloadT = 0; f.fireCd = 0.35;
+      if (old) spawnPickup(st, { kind: "weapon", w: old.w, tier: old.tier, mag: old.mag }, f.x + 0.6, f.z + 0.6);
+    } else if (p.kind === "ammo") f.ammo[p.ammo] = Math.min(f.ammo[p.ammo] + p.n, p.ammo === "shell" ? 40 : 240);
+    else if (p.kind === "bandage") { if (f.bandages >= 8) return false; f.bandages += p.n; }
+    else if (p.kind === "vest") { if (f.armor >= 50) return false; f.armor = 50; }
+    else if (p.kind === "frag") { if (f.frags >= 4) return false; f.frags = Math.min(4, f.frags + p.n); }
+    p.taken = true;
+    st.events.push({ type: "pickup", f: f.id, p });
+    return true;
+  }
+  function nearestPickup(st, f, maxD, filter) {
+    let best = null, bd = maxD;
+    for (const p of st.pickups) {
+      if (p.taken || (filter && !filter(p))) continue;
+      const d = Math.hypot(p.x - f.x, p.z - f.z);
+      if (d < bd && Math.abs(p.y - f.y) < 3) { bd = d; best = p; }
+    }
+    return best;
+  }
+  // 이 물건을 주우면 나아지는가(봇 판단·자동 줍기)
+  function wants(f, p) {
+    if (p.kind === "weapon") {
+      if (!f.slots[0] || !f.slots[1]) return !f.slots.some(s => s && s.w === p.w && s.tier >= p.tier);
+      return false;
+    }
+    if (p.kind === "ammo") return f.ammo[p.ammo] < (p.ammo === "shell" ? 40 : 240);
+    if (p.kind === "bandage") return f.bandages < 8;
+    if (p.kind === "vest") return f.armor < 50;
+    if (p.kind === "frag") return f.frags < 4;
+    return false;
+  }
+
+  // ───────── 한 사람 움직이기(입력 → 상태) ─────────
+  function curWeapon(f) { const s = f.slots[f.cur]; return s ? WEAPONS[s.w] : WEAPONS.fist; }
+  function stepFighter(st, f, dt) {
+    const w = st.world, inp = f.input;
+    f.yaw = inp.yaw; f.pitch = clamp(inp.pitch, -1.45, 1.45);
+    // 무기 칸
+    if (inp.slot >= 0 && inp.slot !== f.cur && (inp.slot === 2 ? f.frags > 0 : f.slots[inp.slot])) {
+      if (inp.slot < 2) { f.cur = inp.slot; f.reloadT = 0; f.fireCd = Math.max(f.fireCd, 0.3); f.healT = 0; st.events.push({ type: "swap", f: f.id }); }
+    }
+    if (f.cur >= 0 && !f.slots[f.cur]) { const o = f.slots[1 - f.cur]; if (o) f.cur = 1 - f.cur; }
+    f.crouch = !!inp.crouch && f.onGround && f.fallT <= 0;
+    f.ads = !!inp.ads && f.healT <= 0;
+    const wpn = curWeapon(f);
+    // 이동
+    let mx = inp.mx, mz = inp.mz;
+    const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+    const sprint = inp.sprint && mz < -0.3 && !f.ads && !f.crouch && f.healT <= 0;
+    f.sprint = sprint;
+    let spd = f.crouch ? 2.6 : sprint ? 7.4 : f.ads ? 3.4 : 5.2;
+    if (f.healT > 0) spd = 2.2;
+    const depth = -heightAt(w, f.x, f.z);
+    if (depth > 0.3) spd *= 0.6;
+    const sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
+    // mz<0 = 앞(-Z 기준 yaw)
+    const wx = (mx * cy + mz * sy) * spd, wz = (-mx * sy + mz * cy) * spd;
+    const acc = f.onGround ? 14 : 2.5;
+    const k = 1 - Math.exp(-acc * dt);
+    f.vx += (wx - f.vx) * k; f.vz += (wz - f.vz) * k;
+    if (f.fallT > 0) { f.vx = wx * 0.6; f.vz = wz * 0.6; }
+    if (inp.jump && !f.prevJump && f.onGround && !f.crouch) { f.vy = 6.4; f.onGround = false; st.events.push({ type: "jump", f: f.id }); }
+    f.prevJump = inp.jump;
+    f.vy -= (f.fallT > 0 ? 9 : 20) * dt;
+    if (f.fallT > 0) f.vy = Math.max(f.vy, -11);   // 하늘에서 내려올 땐 천천히
+    let nx = f.x + f.vx * dt, nz = f.z + f.vz * dt, ny = f.y + f.vy * dt;
+    // 깊은 바다 못 나감
+    const nr = Math.hypot(nx, nz);
+    if (heightAt(w, nx, nz) < -1.4 || nr > MAP / 2 - 10) { nx = f.x; nz = f.z; f.vx *= 0.2; f.vz *= 0.2; }
+    // 충돌체 밀어내기
+    const hgt = f.crouch ? 1.2 : 1.8;
+    for (let it = 0; it < 2; it++) for (const idx of collidersNear(w, nx, nz)) {
+      const c = w.colliders[idx];
+      if (ny >= c.y1 - 0.55 || ny + hgt <= c.y0) continue;
+      const p = pushOut(c, nx, nz, 0.38);
+      if (p) { nx += p[0]; nz += p[1]; }
+    }
+    f.moveSpd = Math.hypot(nx - f.x, nz - f.z) / Math.max(dt, 1e-4);
+    f.x = nx; f.z = nz;
+    const g = groundAt(w, f.x, f.z, f.y);
+    if (ny <= g) {
+      if (!f.onGround && f.vy < -7) st.events.push({ type: "land", f: f.id, v: -f.vy });
+      ny = g; f.vy = 0; f.onGround = true; if (f.fallT > 0) { f.fallT = 0; st.events.push({ type: "landed", f: f.id }); }
+    } else if (ny - g > 0.25 || f.vy > 0) f.onGround = false;
+    else { ny = g; f.vy = 0; }   // 내리막에 붙어서
+    f.y = ny;
+    // 덤불 속?
+    f.inBush = false;
+    // 타이머
+    f.fireCd = Math.max(0, f.fireCd - dt);
+    f.throwCd = Math.max(0, f.throwCd - dt);
+    // 장전
+    const slot = f.slots[f.cur];
+    if (f.reloadT > 0) {
+      f.reloadT -= dt;
+      if (f.reloadT <= 0 && slot) {
+        const def = WEAPONS[slot.w];
+        const need = def.mag - slot.mag, got = Math.min(need, f.ammo[def.ammo]);
+        slot.mag += got; f.ammo[def.ammo] -= got; f.reloadT = 0;
+        st.events.push({ type: "reloaded", f: f.id });
+      }
+    } else if (slot && inp.reload && slot.mag < WEAPONS[slot.w].mag && f.ammo[WEAPONS[slot.w].ammo] > 0 && f.healT <= 0) startReload(st, f);
+    // 붕대
+    if (f.healT > 0) {
+      f.healT -= dt;
+      if (f.healT <= 0) { f.hp = Math.min(100, f.hp + 30); f.bandages--; st.events.push({ type: "healed", f: f.id }); }
+    } else if (inp.heal && f.bandages > 0 && f.hp < 100 && f.reloadT <= 0 && f.fallT <= 0) { f.healT = 2.6; st.events.push({ type: "heal", f: f.id }); }
+    // 투척
+    if (inp.throw && f.frags > 0 && f.throwCd <= 0 && f.healT <= 0 && f.fallT <= 0) throwFrag(st, f);
+    // 쏘기
+    const firing = inp.fire && f.fallT <= 0 && f.healT <= 0;
+    if (firing && f.fireCd <= 0 && f.reloadT <= 0) {
+      if (wpn.melee) { if (!f.prevFire || true) melee(st, f); }
+      else if (wpn.auto || !f.prevFire) {
+        if (slot.mag > 0) fire(st, f, slot, wpn);
+        else if (f.ammo[wpn.ammo] > 0) startReload(st, f);
+        else if (!f.prevFire) { st.events.push({ type: "dry", f: f.id }); f.fireCd = 0.3; }
+      }
+    }
+    f.prevFire = inp.fire;
+    // 다 쏘면 저절로 장전
+    if (slot && slot.mag === 0 && f.reloadT <= 0 && f.fireCd <= 0 && f.ammo[wpn.ammo] > 0 && !inp.fire) startReload(st, f);
+    // 줍기: 총은 빈 칸이면 저절로, 바꾸기는 '줍기' 입력. 탄약·붕대·조끼·콩알탄은 닿으면 저절로
+    for (const p of st.pickups) {
+      if (p.taken) continue;
+      const d = Math.hypot(p.x - f.x, p.z - f.z);
+      if (d > 1.9 || Math.abs(p.y - f.y) > 2.2) continue;
+      if (p.kind !== "weapon") { if (d < 1.5 && wants(f, p)) pickUp(st, f, p); }
+      else if (wants(f, p) && d < 1.6) pickUp(st, f, p);
+    }
+    if (inp.use && !f.prevUse) {
+      const p = nearestPickup(st, f, 2.6, q => q.kind === "weapon");
+      if (p) pickUp(st, f, p);
+    }
+    f.prevUse = inp.use;
+    // 밀물 밖
+    const z = st.zone;
+    const outD = Math.hypot(f.x - z.x, f.z - z.z) - z.r;
+    if (outD > 0) {
+      f.outT += dt;
+      if (f.outT >= 1) { f.outT -= 1; applyDamage(st, null, f, z.dps, { zone: true }); }
+    } else f.outT = 0;
+  }
+  function startReload(st, f) {
+    const slot = f.slots[f.cur]; if (!slot) return;
+    const def = WEAPONS[slot.w];
+    f.reloadT = def.reload; f.healT = 0;
+    st.events.push({ type: "reload", f: f.id, w: slot.w, dur: def.reload });
+  }
+  function aimDir(f, spread, R) {
+    const ya = f.yaw + (R() - 0.5) * 2 * spread * (R() * 0.6 + 0.4), pa = f.pitch + (R() - 0.5) * 2 * spread * (R() * 0.6 + 0.4);
+    const cp = Math.cos(pa);
+    return [-Math.sin(ya) * cp, Math.sin(pa), -Math.cos(ya) * cp];
+  }
+  function currentSpread(f, def) {
+    let s = f.ads ? def.adsSpread : def.spread;
+    const mv = Math.min(1, f.moveSpd / 5);
+    s *= 1 + mv * (f.ads ? 1.2 : 0.7);
+    if (!f.onGround) s *= 1.8;
+    if (f.crouch) s *= 0.75;
+    if (def.scope && !f.ads) s = def.spread;
+    return s + (f.bloom || 0);
+  }
+  function fire(st, f, slot, def) {
+    slot.mag--;
+    f.fireCd = 60 / def.rpm;
+    const ox = f.x, oy = eyeOf(f), oz = f.z;
+    const spread = currentSpread(f, def);
+    f.bloom = Math.min(0.05, (f.bloom || 0) + (def.auto ? 0.006 : 0.012));
+    const shots = [];
+    const tierMul = TIERS[slot.tier || 0].mul;
+    const pel = def.pellets || 1;
+    const dmgBy = new Map();
+    for (let i = 0; i < pel; i++) {
+      const [dx, dy, dz] = aimDir(f, spread, st.R);
+      const r = castRay(st, ox, oy, oz, dx, dy, dz, def.range, f.id);
+      shots.push({ x: r.x, y: r.y, z: r.z, kind: r.hit ? r.hit.kind : "none", tgt: r.hit && r.hit.target ? r.hit.target.id : -1, head: !!(r.hit && r.hit.head) });
+      if (r.hit && r.hit.kind === "fighter") {
+        const fl = def.fall; let m = 1;
+        if (fl) m = r.t <= fl[0] ? 1 : r.t >= fl[1] ? fl[2] : lerp(1, fl[2], (r.t - fl[0]) / (fl[1] - fl[0]));
+        const d = def.dmg * tierMul * m * (r.hit.head ? def.head : 1);
+        const e = dmgBy.get(r.hit.target) || { d: 0, head: false, x: r.x, y: r.y, z: r.z };
+        e.d += d; e.head = e.head || r.hit.head; dmgBy.set(r.hit.target, e);
+      }
+    }
+    st.events.push({ type: "shot", f: f.id, w: def.id, ox, oy, oz, shots });
+    for (const [t, e] of dmgBy) applyDamage(st, f, t, e.d, { head: e.head, w: def.id, x: e.x, y: e.y, z: e.z });
+    // 총소리 듣기(봇)
+    for (const o of st.fighters) if (o.ai && o !== f && o.alive && Math.hypot(o.x - f.x, o.z - f.z) < 90) { o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id }; }
+  }
+  function melee(st, f) {
+    f.fireCd = 60 / WEAPONS.fist.rpm;
+    const [dx, dy, dz] = aimDir(f, 0, st.R);
+    const r = castRay(st, f.x, eyeOf(f), f.z, dx, dy, dz, WEAPONS.fist.range, f.id);
+    st.events.push({ type: "punch", f: f.id, hit: !!(r.hit && r.hit.kind === "fighter") });
+    if (r.hit && r.hit.kind === "fighter") applyDamage(st, f, r.hit.target, WEAPONS.fist.dmg, { how: "fist", w: "fist", x: r.x, y: r.y, z: r.z });
+  }
+  function throwFrag(st, f) {
+    f.frags--; f.throwCd = 1.0; f.fireCd = Math.max(f.fireCd, 0.5);
+    const cp = Math.cos(f.pitch + 0.18), sp = 17;
+    const g = { id: st.time + Math.random(), by: f.id, x: f.x, y: eyeOf(f) - 0.1, z: f.z, vx: -Math.sin(f.yaw) * cp * sp + f.vx * 0.5, vy: Math.sin(f.pitch + 0.18) * sp + 2, vz: -Math.cos(f.yaw) * cp * sp + f.vz * 0.5, t: THROW.fuse };
+    st.grenades.push(g);
+    st.events.push({ type: "throw", f: f.id, g });
+  }
+  function stepGrenades(st, dt) {
+    const w = st.world;
+    for (let i = st.grenades.length - 1; i >= 0; i--) {
+      const g = st.grenades[i];
+      g.vy -= 20 * dt;
+      let nx = g.x + g.vx * dt, ny = g.y + g.vy * dt, nz = g.z + g.vz * dt;
+      for (const idx of collidersNear(w, nx, nz)) {
+        const c = w.colliders[idx];
+        if (ny > c.y1 || ny < c.y0) continue;
+        if (pushOut(c, nx, nz, 0.1)) { nx = g.x; nz = g.z; g.vx *= -0.4; g.vz *= -0.4; break; }
+      }
+      const gh = groundAt(w, nx, nz, ny + 0.3);
+      if (ny < gh + 0.08) { ny = gh + 0.08; g.vy = Math.abs(g.vy) * 0.35; g.vx *= 0.6; g.vz *= 0.6; if (g.vy < 0.8) g.vy = 0; }
+      g.x = nx; g.y = ny; g.z = nz;
+      g.t -= dt;
+      if (g.t <= 0) {
+        st.grenades.splice(i, 1);
+        st.events.push({ type: "boom", x: g.x, y: g.y, z: g.z });
+        const by = st.fighters.find(f => f.id === g.by);
+        for (const f of st.fighters) {
+          if (!f.alive) continue;
+          const d = Math.hypot(f.x - g.x, f.y + 0.9 - g.y, f.z - g.z);
+          if (d > THROW.radius) continue;
+          // 벽 뒤는 안전
+          const dx = f.x - g.x, dy = f.y + 1 - (g.y + 0.3), dz = f.z - g.z, dl = Math.hypot(dx, dy, dz) || 1;
+          const r = castRay(st, g.x, g.y + 0.3, g.z, dx / dl, dy / dl, dz / dl, Math.max(0.1, dl - 0.4), -1, false);
+          if (r.hit) continue;
+          const k = 1 - d / THROW.radius;
+          applyDamage(st, by, f, THROW.dmg * (0.25 + 0.75 * k * k), { how: "frag", w: "frag", x: f.x, y: f.y + 1, z: f.z });
+        }
+        for (const o of st.fighters) if (o.ai) o.ai.heard = { x: g.x, z: g.z, t: st.time, id: g.by };
+      }
+    }
+  }
+
+  // ───────── 봇 ─────────
+  function newAI(R) {
+    return { state: "loot", goal: null, goalT: 0, target: null, seeT: 0, lostT: 0, react: 0.45 + R() * 0.35, reactH: 0.9 + R() * 0.5, coverT: 3 + R() * 4, errY: 0, errP: 0, errT: 0, burstT: 0, pauseT: 0, strafe: 1, strafeT: 0, thinkT: R() * 0.2, stuckT: 0, lx: 0, lz: 0, detour: 0, detourT: 0, heard: null, threat: null, threatT: -9, skill: 0.75 + R() * 0.5, yaw: 0, pitch: 0, jumpT: 0, crouchT: 0, wantHealT: 0, roamPref: R() };
+  }
+  function botThink(st, f, dt) {
+    const ai = f.ai, inp = f.input, w = st.world, R = st.R;
+    inp.fire = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.slot = -1;
+    if (f.fallT > 0) { inp.mx = 0; inp.mz = 0; inp.yaw = f.yaw; inp.pitch = 0; return; }
+    ai.thinkT -= dt;
+    const z = st.zone;
+    // ① 보기(0.2초마다)
+    if (ai.thinkT <= 0) {
+      ai.thinkT = 0.2;
+      let best = null, bd = 1e9;
+      for (const o of st.fighters) {
+        if (o === f || !o.alive || o.fallT > 0) continue;
+        const d = Math.hypot(o.x - f.x, o.z - f.z);
+        // 봇끼리는 판 초반엔 가까이 와야(또는 먼저 맞아야) 싸움 → 한 판 4~7분
+        const threat = ai.threat === o.id && st.time - ai.threatT < 4;
+        const maxView = o.isBot && !threat ? (st.time < 210 ? 14 : st.time < 320 ? 35 : 90) : (st.time < 120 ? 60 : 100);
+        if (d > maxView) continue;
+        if (o.isBot && ai.ignore && ai.ignore[o.id] > st.time && d > 6) continue;
+        if (!o.isBot && st.time < 13 && !threat) continue;   // 사람은 막 착지해 무기 줍는 중
+        const ang = Math.abs(angDiff(f.yaw, Math.atan2(-(o.x - f.x), -(o.z - f.z))));
+        const aware = ang < 1.25 || d < 10 || (ai.threat === o.id && st.time - ai.threatT < 4) || (ai.heard && ai.heard.id === o.id && st.time - ai.heard.t < 2.5);
+        if (!aware) continue;
+        if (!canSee(st, f, o)) continue;
+        const score = d * (o.isBot ? 1 : 1.15) - (ai.threat === o.id ? 25 : 0);
+        if (score < bd) { bd = score; best = o; }
+      }
+      if (best) {
+        if (ai.target !== best.id) { ai.target = best.id; ai.seeT = 0; ai.errY = (R() - 0.5) * 0.35; ai.errP = (R() - 0.5) * 0.18; }
+        ai.lostT = 0; ai.lastSeen = { x: best.x, z: best.z };
+      } else if (ai.target != null) {
+        ai.lostT += 0.2;
+        if (ai.lostT > 3.5) ai.target = null;
+      }
+    }
+    const tgt = ai.target != null ? st.fighters[ai.target] : null;
+    const visible = tgt && tgt.alive && ai.lostT === 0;
+    if (tgt && !tgt.alive) ai.target = null;
+    const slot = f.slots[f.cur];
+    const hasGun = f.slots[0] || f.slots[1];
+    // 더 좋은 총으로 바꾸기
+    if (f.slots[0] && f.slots[1]) {
+      const d = visible ? Math.hypot(tgt.x - f.x, tgt.z - f.z) : 40;
+      const score = s => { if (!s || (s.mag <= 0 && f.ammo[WEAPONS[s.w].ammo] <= 0)) return -1; const W = WEAPONS[s.w]; const opt = W.id === "shotgun" ? 6 : W.id === "smg" ? 12 : W.id === "sniper" ? 70 : W.id === "pistol" ? 15 : 30; return 100 - Math.abs(d - opt) + (W.id === "pistol" ? -15 : 0) + (s.mag > 0 ? 5 : 0); };
+      const want = score(f.slots[0]) >= score(f.slots[1]) ? 0 : 1;
+      if (want !== f.cur && f.fireCd <= 0) inp.slot = want;
+    }
+    // ② 할 일 고르기
+    const outNext = Math.hypot(f.x - z.tx, f.z - z.tz) > z.tr * 0.85 + 2;
+    const outNow = Math.hypot(f.x - z.x, f.z - z.z) > z.r - 3;
+    let mode;
+    if (visible && (hasGun || Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14)) mode = (f.hp < 30 && f.bandages > 0 && !outNow) ? "retreat" : "fight";
+    else if (outNow || (outNext && z.stage === "shrink") || (outNext && z.t < 18)) mode = "zone";
+    else if (f.hp < 65 && f.bandages > 0 && st.time - f.hurtT > 2.5) mode = "heal";
+    else mode = "loot";
+    ai.state = mode;
+    let gx = null, gz = null, faceYaw = null, facePitch = 0, wantRun = true;
+    if (mode === "fight") {
+      const dx = tgt.x - f.x, dz = tgt.z - f.z, d = Math.hypot(dx, dz);
+      ai.seeT += dt;
+      // 봇끼리 오래 끌면 서로 흩어짐(사람 상대는 끝까지)
+      if (tgt.isBot && ai.seeT > 5 + ai.roamPref * 4 && st.time < 260) { (ai.ignore || (ai.ignore = {}))[tgt.id] = st.time + 12; ai.target = null; ai.goal = { x: f.x + (f.x - tgt.x), z: f.z + (f.z - tgt.z) }; ai.goalT = 6; }
+      // 조준(사람처럼: 반응 시간 + 처음엔 흔들리다가 맞춰감)
+      ai.errT -= dt;
+      const base = (0.03 + d * 0.0008) / ai.skill * (tgt.isBot ? 1.35 : (st.time < 60 ? 2.4 : 1.8));   // 사람 상대는 더 흔들림
+      if (ai.errT <= 0) { ai.errT = 0.35 + R() * 0.3; ai.errY = (R() - 0.5) * base * 4; ai.errP = (R() - 0.5) * base * 2.5; }
+      const settle = tgt.isBot ? Math.max(0.15, 1.6 - ai.seeT * 0.9) : Math.max(0.4, 1.7 - ai.seeT * 0.45);   // 사람 상대는 천천히 맞춰 가고 끝까지 조금 흔들림
+      const ty = tgt.y + (tgt.crouch ? 0.85 : 1.25) - eyeOf(f);
+      faceYaw = Math.atan2(-dx, -dz) + ai.errY * settle + tgt.vx * 0.0 ;
+      facePitch = Math.atan2(ty, d) + ai.errP * settle;
+      const W = curWeapon(f);
+      const pref = W.id === "shotgun" ? 5 : W.id === "smg" ? 10 : W.id === "sniper" ? 55 : W.id === "fist" ? 1.2 : W.id === "pistol" ? 14 : 22;
+      // 쏘기: 반응 시간 뒤, 조준이 가까울 때, 끊어 쏘기
+      const yawOff = Math.abs(angDiff(f.yaw, Math.atan2(-dx, -dz)));
+      ai.burstT -= dt; ai.pauseT -= dt;
+      const inRange = d < (W.melee ? 2.4 : W.range * 0.95);
+      // 끊어 쏘기: 0.4~0.8초 쏘고 0.3~0.6초 쉼(연사·단발 모두)
+      if (ai.seeT > (tgt.isBot ? ai.react : ai.reactH) && yawOff < 0.25 && inRange && ai.pauseT <= 0) {
+        if (ai.burstT <= 0) ai.burstT = 0.4 + R() * 0.4;
+        inp.fire = W.auto ? true : (f.fireCd <= 0 && R() < 0.5);
+        if (ai.burstT - dt <= 0) { ai.pauseT = 0.3 + R() * 0.3; ai.burstT = 0; }
+      }
+      inp.ads = W.id === "sniper" || (W.id !== "shotgun" && d > 18 && R() < 0.9);
+      if (slot && slot.mag === 0) { inp.fire = false; inp.reload = true; }
+      if (!hasGun) { gx = tgt.x; gz = tgt.z; }
+      else {
+        // 거리 맞추기 + 좌우로 비틀기
+        ai.strafeT -= dt;
+        // 옆걸음: 한 번에 3~4m 를 걸어가고 방향을 바꿈(제자리 떨림 대신)
+        if (ai.strafeT <= 0) { ai.strafeT = 0.9 + R() * 0.8; ai.strafe = -ai.strafe || 1; ai.strafeLen = 3 + R(); ai.sx0 = f.x; ai.sz0 = f.z; if (R() < 0.12 && f.onGround) ai.jumpT = 0.1; ai.crouchT = R() < 0.15 ? 1.2 : 0; }
+        const ux = dx / (d || 1), uz = dz / (d || 1);
+        const fwd = d > pref * 1.3 ? 1 : d < pref * 0.6 ? -1 : 0;
+        if (Math.hypot(f.x - (ai.sx0 ?? f.x), f.z - (ai.sz0 ?? f.z)) > (ai.strafeLen || 3.5)) ai.strafeT = Math.min(ai.strafeT, 0.15);
+        gx = f.x + ux * fwd * 4 + -uz * ai.strafe * 6; gz = f.z + uz * fwd * 4 + ux * ai.strafe * 6;
+        // 가끔 엄폐물 쪽으로 옮김(사람 상대일 때 더 자주)
+        ai.coverT -= dt;
+        if (ai.coverT <= 0) { ai.coverT = (tgt.isBot ? 8 : 5) + R() * 5; const cov = findCover(st, f, tgt); if (cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 12) { ai.covGo = cov; ai.covT = 1.6; } }
+        if (ai.covGo && ai.covT > 0) { ai.covT -= dt; gx = ai.covGo.x; gz = ai.covGo.z; inp.fire = false; }
+        wantRun = false;
+        // 콩알탄
+        if (f.frags > 0 && d > 10 && d < 24 && R() < 0.004) inp.throw = true;
+      }
+      if (ai.jumpT > 0) { inp.jump = true; ai.jumpT = 0; }
+      inp.crouch = ai.crouchT > 0 && d > 15; ai.crouchT -= dt;
+    } else if (mode === "retreat") {
+      const dx = f.x - tgt.x, dz = f.z - tgt.z, d = Math.hypot(dx, dz) || 1;
+      // 가까운 바위·나무 뒤로
+      const cov = findCover(st, f, tgt);
+      if (cov) { gx = cov.x; gz = cov.z; } else { gx = f.x + dx / d * 8; gz = f.z + dz / d * 8; }
+      faceYaw = null;
+      if (st.time - f.hurtT > 1.5 && cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 1.5) inp.heal = true;
+    } else if (mode === "zone") {
+      const tx = z.stage === "shrink" || outNow ? z.tx : z.tx, tz = z.tz;
+      const dd = Math.hypot(f.x - tx, f.z - tz) || 1, keep = Math.min(dd, z.tr * 0.6);
+      gx = tx + (f.x - tx) / dd * keep; gz = tz + (f.z - tz) / dd * keep;
+    } else if (mode === "heal") {
+      inp.heal = true; gx = null;
+    } else {
+      // 줍기 / 돌아다니며 사냥
+      const p = (!hasGun) ? nearestPickup(st, f, 70, q => q.kind === "weapon") : nearestPickup(st, f, 35, q => wants(f, q) && Math.hypot(q.x - z.tx, q.z - z.tz) < z.tr + 10);
+      if (p) { gx = p.x; gz = p.z; if (Math.hypot(p.x - f.x, p.z - f.z) < 2.2) inp.use = true; }
+      else {
+        if (!ai.goal || ai.goalT <= 0 || Math.hypot(ai.goal.x - f.x, ai.goal.z - f.z) < 4) {
+          ai.goalT = 8 + R() * 8;
+          // 소리 난 곳 / 가장 가까운 상대 쪽 / 구역 안 아무 데
+          let g = null;
+          if (ai.heard && st.time - ai.heard.t < 6 && Math.hypot(ai.heard.x - f.x, ai.heard.z - f.z) < 60 && R() < 0.25 + 0.5 * clamp((st.time - 90) / 150, 0, 1)) g = { x: ai.heard.x + (R() - 0.5) * 10, z: ai.heard.z + (R() - 0.5) * 10 };
+          else if (ai.lastSeen && R() < 0.4) g = { x: ai.lastSeen.x, z: ai.lastSeen.z };
+          else if (R() < 0.05 + 0.6 * clamp((st.time - 60) / 200, 0, 1)) {
+            let nb = null, nd = 1e9;
+            for (const o of st.fighters) if (o !== f && o.alive) { const d = Math.hypot(o.x - f.x, o.z - f.z); if (d < nd) { nd = d; nb = o; } }
+            if (nb) g = { x: nb.x + (R() - 0.5) * 20, z: nb.z + (R() - 0.5) * 20 };
+          }
+          // 판 초반: 근처 사람 쪽으로 슬금슬금(첫 교전 30초 안)
+          const hu = st.fighters[0];
+          if (!g && hu.alive && st.time < 70 && Math.hypot(hu.x - f.x, hu.z - f.z) < 110 && R() < 0.25) g = { x: hu.x + (R() - 0.5) * 16, z: hu.z + (R() - 0.5) * 16 };
+          if (!g && st.time < 140) { const a = R() * 6.28, d = 10 + R() * 25; g = { x: f.x + Math.cos(a) * d, z: f.z + Math.sin(a) * d }; if (heightAt(w, g.x, g.z) < 0.8) g = null; }
+          if (!g) { const a = R() * 6.28, d = Math.sqrt(R()) * z.tr * 0.8; g = { x: z.tx + Math.cos(a) * d, z: z.tz + Math.sin(a) * d }; }
+          if (Math.hypot(g.x - z.tx, g.z - z.tz) > z.tr) { g.x = lerp(g.x, z.tx, 0.5); g.z = lerp(g.z, z.tz, 0.5); }
+          ai.goal = g;
+        }
+        ai.goalT -= dt;
+        gx = ai.goal.x; gz = ai.goal.z;
+        if (ai.heard && st.time - ai.heard.t < 1.5) faceYaw = Math.atan2(-(ai.heard.x - f.x), -(ai.heard.z - f.z));
+      }
+      wantRun = true;
+    }
+    // ③ 길 찾기(장애물 비켜 가기 + 바다 피하기 + 끼면 점프)
+    let mvYaw = f.yaw, moving = false;
+    if (gx != null) {
+      const dx = gx - f.x, dz = gz - f.z, d = Math.hypot(dx, dz);
+      if (d > 0.6) {
+        moving = true;
+        mvYaw = Math.atan2(-dx, -dz);
+        if (ai.detourT > 0) { mvYaw += ai.detour; ai.detourT -= dt; }
+        else {
+          for (const off of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]) {
+            const yy = mvYaw + off, px = f.x - Math.sin(yy) * 2.2, pz = f.z - Math.cos(yy) * 2.2;
+            if (!blockedAt(w, px, pz, 0.45) && heightAt(w, px, pz) > -0.9) { if (off) { ai.detour = off; ai.detourT = 0.5; } mvYaw = yy; break; }
+          }
+        }
+      }
+    }
+    // 끼임
+    ai.stuckT += dt;
+    if (ai.stuckT > 1.2) {
+      const moved = Math.hypot(f.x - ai.lx, f.z - ai.lz);
+      if (moving && moved < 0.8) { inp.jump = true; ai.detour = (R() < 0.5 ? 1 : -1) * (1 + R()); ai.detourT = 1.0; ai.goalT = 0; }
+      ai.stuckT = 0; ai.lx = f.x; ai.lz = f.z;
+    }
+    // 바라볼 방향(돌리는 속도 제한)
+    const want = faceYaw != null ? faceYaw : mvYaw;
+    const turn = (mode === "fight" ? 5.5 : 4) * dt;
+    ai.yaw = f.yaw + clamp(angDiff(f.yaw, want), -turn, turn);
+    ai.pitch = f.pitch + clamp(facePitch - f.pitch, -turn, turn);
+    inp.yaw = ai.yaw; inp.pitch = ai.pitch;
+    // 이동 방향을 바라보는 방향 기준으로
+    if (moving) {
+      const rel = angDiff(ai.yaw, mvYaw);
+      inp.mx = -Math.sin(rel); inp.mz = -Math.cos(rel);
+      inp.sprint = wantRun && Math.abs(rel) < 0.5;
+    } else { inp.mx = 0; inp.mz = 0; inp.sprint = false; }
+    if (mode !== "fight") inp.ads = false;
+    if (mode !== "fight") inp.crouch = false;
+    // 탄 없음 → 다른 칸
+    if (slot && slot.mag === 0 && f.ammo[WEAPONS[slot.w].ammo] === 0) { const o = f.slots[1 - f.cur]; if (o) inp.slot = 1 - f.cur; }
+  }
+  function findCover(st, f, tgt) {
+    let best = null, bd = 18;
+    const w = st.world;
+    for (const c of w.colliders) {
+      if (c.y1 - c.y0 < 1.4) continue;
+      const d = Math.hypot(c.x - f.x, c.z - f.z);
+      if (d > bd) continue;
+      const ux = c.x - tgt.x, uz = c.z - tgt.z, ul = Math.hypot(ux, uz) || 1;
+      const off = c.br + 0.9;
+      best = { x: c.x + ux / ul * off, z: c.z + uz / ul * off }; bd = d;
+    }
+    return best;
+  }
+
+  // ───────── 한 틱 ─────────
+  function step(st, dt) {
+    if (st.over && st.time - (st.endT || st.time) > 30) return;
+    st.time += dt;
+    if (!st.over) updateZone(st, dt);
+    for (const f of st.fighters) {
+      if (!f.alive) continue;
+      f.bloom = Math.max(0, (f.bloom || 0) - dt * 0.12);
+      if (f.isBot) { if (st.botsOn) botThink(st, f, dt); else { const i = f.input; i.mx = i.mz = 0; i.fire = false; i.yaw = f.yaw; i.pitch = f.pitch; i.jump = false; } }
+      stepFighter(st, f, dt);
+    }
+    stepGrenades(st, dt);
+    if (st.over && st.endT == null) st.endT = st.time;
+    if (st.events.length > 800) st.events.splice(0, st.events.length - 800);
+  }
+
+  return {
+    WEAPONS, THROW, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
+    createMatch, step, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
+    pickUp, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput,
+    _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
+  };
+})();
