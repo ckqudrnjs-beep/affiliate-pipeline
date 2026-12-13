@@ -232,3 +232,34 @@ body.mob #weapons { top: auto; left: 166px; bottom: 10px; transform: none; displ
 body.mob #ammo b { font-size: 22px; }
 body.mob #wname { font-size: 12px; max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.mob #status { left: auto; right: 250px; transform: none; width: 200px; }
+
+/* ── 라운드 3 고침 ── */
+/* 오른쪽 아래 무기 이름·탄약: 밝은 하늘 위에서도 읽히게 */
+#weapons { text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 10px rgba(0, 0, 0, .45); }
+#wname, #ammo span, #ammo b { text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 10px rgba(0, 0, 0, .45); }
+#ammo { background: linear-gradient(90deg, rgba(6, 20, 26, 0), rgba(6, 20, 26, .45)); border-radius: 10px; padding: 0 8px; }
+body.mob #ammo { background: none; padding: 0; }
+body.mob #zoneinfo { white-space: nowrap; flex-wrap: nowrap; }
+/* PC 첫 화면: 1920 에서도 크게 */
+body:not(.mob) #start .logo .ko { font-size: clamp(86px, 7.5vw, 150px); }
+body:not(.mob) #start .logo .en { font-size: clamp(20px, 1.5vw, 30px); }
+body:not(.mob) #start .tag { font-size: 22px; }
+body:not(.mob) #start .how { font-size: 16px; }
+body:not(.mob) #start .places { font-size: 16px; }
+body:not(.mob) #btn-start { min-width: 280px; min-height: 72px; font-size: 28px; border-radius: 40px; }
+/* PC 결과 카드: 큰 화면에서 1.5배 */
+@media (min-width: 1600px) { body:not(.mob) #result .card { zoom: 1.5; } }
+/* 낮은 화면(휴대폰 가로 등): 카드가 화면 안에 들어오게 */
+@media (max-height: 420px) {
+  #result .card { padding: 8px 18px 10px; max-height: 94vh; overflow-y: auto; border-radius: 14px; }
+  #result .game { font-size: 10px; letter-spacing: 2px; }
+  #r-title { font-size: 18px; margin-top: 2px; }
+  #r-place, #result.win #r-place { font-size: 34px; line-height: 1.05; }
+  #r-place small { font-size: 16px; }
+  #result .stats { margin: 6px 0; gap: 8px; }
+  #result .stats div { padding: 4px 10px; min-width: 64px; }
+  #result .stats b { font-size: 18px; }
+  #result .stats span { font-size: 11px; }
+  #r-by { font-size: 12px; margin-bottom: 6px; min-height: 0; }
+  #result .btns button { min-height: 40px; min-width: 140px; font-size: 16px; }
+}
