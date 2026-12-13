@@ -53,7 +53,7 @@ window.ISLE_SIM = (() => {
     rifle:   { id: "rifle", name: "파도", kind: "돌격소총", model: "pulse", audio: "ak47", ammo: "heavy", dmg: 23, head: 1.8, rpm: 560, mag: 30, reload: 2.2, spread: 0.026, adsSpread: 0.0045, range: 140, fall: [40, 110, 0.7], auto: true, recPitch: 0.013, recYaw: 0.012, recZ: 0.09, recRot: 0.1 },
     carbine: { id: "carbine", name: "물총새", kind: "돌격소총", model: "m4", audio: "m4", ammo: "heavy", dmg: 19, head: 1.8, rpm: 690, mag: 30, reload: 1.95, spread: 0.022, adsSpread: 0.0035, range: 130, fall: [40, 110, 0.7], auto: true, recPitch: 0.010, recYaw: 0.009, recZ: 0.075, recRot: 0.08 },
     shotgun: { id: "shotgun", name: "바위깨기", kind: "산탄총", model: "shotgun", audio: "shotgun", ammo: "shell", dmg: 11, pellets: 9, head: 1.4, rpm: 72, mag: 5, reload: 2.5, spread: 0.10, adsSpread: 0.075, range: 32, fall: [7, 28, 0.35], cycle: "pump", recPitch: 0.05, recYaw: 0.01, recZ: 0.16, recRot: 0.22 },
-    sniper:  { id: "sniper", name: "수평선", kind: "저격총", model: "sniper", audio: "sniper", ammo: "heavy", dmg: 78, head: 2.2, rpm: 44, mag: 5, reload: 2.8, spread: 0.07, adsSpread: 0.0004, range: 400, fall: [150, 400, 0.85], cycle: "bolt", scope: true, recPitch: 0.06, recYaw: 0.01, recZ: 0.2, recRot: 0.18 },
+    sniper:  { id: "sniper", name: "수평선", kind: "저격총", model: "sniper", audio: "sniper", ammo: "heavy", dmg: 105, head: 1.8, rpm: 44, mag: 5, reload: 2.8, spread: 0.07, adsSpread: 0.0004, range: 400, fall: [150, 400, 0.85], cycle: "bolt", scope: true, recPitch: 0.06, recYaw: 0.01, recZ: 0.2, recRot: 0.18 },
   };
   const THROW = { id: "frag", name: "콩알탄", kind: "투척", dmg: 85, radius: 6.5, fuse: 2.4 };
   const GUN_IDS = ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper"];
