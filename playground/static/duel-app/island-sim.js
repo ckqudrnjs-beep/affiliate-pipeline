@@ -75,19 +75,21 @@ window.ISLE_SIM = (() => {
   const MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4" };
   const BLEED = 30, REVIVE_T = 4, REVIVE_R = 2.3, REVIVE_HP = 30;   // 쓰러짐: 30초 버팀, 동료가 4초 붙잡으면 30 체력으로 일어남
 
-  // 밀물(안전 구역) 단계: 기다림 → 좁혀짐. 한 판 최대 약 4분 40초 + 마지막 버티기
+  // 밀물(안전 구역) 단계: 기다림 → 좁혀짐. 섬 1.7배(12/13 BK '1.7배 넓히고 차·오토바이') → 한 판 8~12분(봇 시험 평균)
   const ZONE_PHASES = [
-    { wait: 45, shrink: 40, r: 92, dps: 2 },
-    { wait: 32, shrink: 30, r: 56, dps: 4 },
-    { wait: 24, shrink: 25, r: 30, dps: 7 },
-    { wait: 18, shrink: 20, r: 13, dps: 11 },
-    { wait: 10, shrink: 22, r: 0, dps: 16 },
+    { wait: 100, shrink: 80, r: 150, dps: 2 },
+    { wait: 75, shrink: 65, r: 92, dps: 4 },
+    { wait: 55, shrink: 50, r: 52, dps: 7 },
+    { wait: 40, shrink: 40, r: 24, dps: 11 },
+    { wait: 30, shrink: 40, r: 0, dps: 16 },
   ];
+  const ZONE_R0 = 262;           // 첫 원: 섬 전체
+  const TS = 2.1;                // 봇 '판 흐름' 시각 배율(예전 4분 판 기준 숫자 × TS)
 
   // ───────── 섬 만들기 ─────────
-  const ISLAND_R = 132;          // 바닷가까지 대략 반지름(지름 약 265m)
-  const MAP = 340;               // 높이 격자 한 변(m)
-  const RES = 1.5;               // 격자 간격
+  const ISLAND_R = 225;          // 바닷가까지 대략 반지름(지름 약 450m, 예전 132의 1.7배)
+  const MAP = 580;               // 높이 격자 한 변(m)
+  const RES = 2.0;               // 격자 간격(넓어진 만큼 2m: 꼭짓점 수 ≈ 예전 1.6배)
   const N = Math.round(MAP / RES) + 1;
 
   function buildWorld(seed) {
@@ -95,31 +97,34 @@ window.ISLE_SIM = (() => {
     const nz = makeNoise(seed);
     const H = new Float32Array(N * N);
     const rot = R() * Math.PI * 2;
-    // 우리 장소 5곳(각도는 씨앗마다 돌아감)
+    // 우리 장소 8곳(각도는 씨앗마다 돌아감). 섬 1.7배(12/13): 예전 5곳은 거리 ×1.7, 새 3곳(귤밭 농가·돌깨는 골·구름재 관측소)은 우리가 지은 곳
     const at = (ang, d) => ({ x: Math.cos(rot + ang) * d, z: Math.sin(rot + ang) * d });
     const L = [
-      { id: "lighthouse", name: "빈등대", ...at(0.2, 104), r: 13, flat: 5.2 },
-      { id: "pier", name: "소금부두", ...at(2.25, 112), r: 16, flat: 1.7 },
-      { id: "village", name: "갈매기 마을", ...at(2.6, 62), r: 24, flat: 3.4 },
-      { id: "radio", name: "봉우리 무전탑", ...at(4.5, 34), r: 11, flat: null },
-      { id: "cave", name: "숨은굴", ...at(5.3, 86), r: 12, flat: null },
+      { id: "lighthouse", name: "빈등대", ...at(0.2, 177), r: 13, flat: 5.2 },
+      { id: "pier", name: "소금부두", ...at(2.25, 190), r: 16, flat: 1.7 },
+      { id: "village", name: "갈매기 마을", ...at(2.6, 106), r: 26, flat: 3.4 },
+      { id: "radio", name: "봉우리 무전탑", ...at(4.5, 58), r: 11, flat: null },
+      { id: "cave", name: "숨은굴", ...at(5.3, 146), r: 12, flat: null },
+      { id: "farm", name: "귤밭 농가", ...at(1.15, 118), r: 22, flat: 3.8 },
+      { id: "quarry", name: "돌깨는 골", ...at(3.72, 128), r: 17, flat: 3.2 },
+      { id: "obs", name: "구름재 관측소", ...at(5.95, 98), r: 10, flat: null },
     ];
-    const radio = L[3], cave = L[4];
+    const LM = id => L.find(l => l.id === id);
+    const radio = LM("radio"), cave = LM("cave"), quarry = LM("quarry"), obs = LM("obs");
     function rawH(x, z) {
       const d = Math.hypot(x, z) / ISLAND_R;
-      const coast = 1 + 0.16 * nz.fbm(x * 0.009 + 11, z * 0.009 - 7, 3) + 0.05 * nz.n2(x * 0.04, z * 0.04);
+      const coast = 1 + 0.15 * nz.fbm(x * 0.0065 + 11, z * 0.0065 - 7, 3) + 0.045 * nz.n2(x * 0.028, z * 0.028);
       const dd = d / coast;
-      const land = 1 - smooth(0.5, 1.0, dd);
-      const hills = (nz.fbm(x * 0.013 + 3, z * 0.013 + 9, 4) * 0.5 + 0.5) * 9;
-      const rid = 1 - Math.abs(nz.n2(x * 0.011 - 4, z * 0.011 + 2));
-      const ridge = Math.pow(rid, 3) * 10 * smooth(0.55, 0.25, dd);
+      const land = 1 - smooth(0.52, 1.0, dd);
+      const hills = (nz.fbm(x * 0.0105 + 3, z * 0.0105 + 9, 4) * 0.5 + 0.5) * 9.5;
+      const rid = 1 - Math.abs(nz.n2(x * 0.0085 - 4, z * 0.0085 + 2));
+      const ridge = Math.pow(rid, 3) * 11 * smooth(0.58, 0.25, dd);
       let h = -7 + land * (8.6 + hills * land + ridge);
-      // 무전탑 봉우리
-      const rb = Math.hypot(x - radio.x, z - radio.z);
-      h += 13 * Math.exp(-(rb * rb) / (2 * 22 * 22)) * land;
-      // 숨은굴 바위 둔덕
-      const cb = Math.hypot(x - cave.x, z - cave.z);
-      h += 7 * Math.exp(-(cb * cb) / (2 * 14 * 14)) * land;
+      const bump = (lm, a, s) => { const b = Math.hypot(x - lm.x, z - lm.z); return a * Math.exp(-(b * b) / (2 * s * s)); };
+      h += bump(radio, 14, 30) * land;    // 무전탑 봉우리
+      h += bump(cave, 7, 16) * land;      // 숨은굴 바위 둔덕
+      h += bump(quarry, 11, 30) * land;   // 돌깨는 골: 언덕을 파 들어간 자리(가운데는 아래서 깎음)
+      h += bump(obs, 9, 20) * land;       // 구름재 관측소 언덕
       h += nz.n2(x * 0.09, z * 0.09) * 0.35 * land;   // 잔 굴곡
       return h;
     }
@@ -127,25 +132,90 @@ window.ISLE_SIM = (() => {
       const x = -MAP / 2 + i * RES, z = -MAP / 2 + j * RES;
       H[j * N + i] = rawH(x, z);
     }
-    const world = { seed, H, N, RES, MAP, ISLAND_R, landmarks: L, colliders: [], props: [], grid: null };
-    // 장소 자리 평평하게
+    const world = { seed, H, N, RES, MAP, ISLAND_R, landmarks: L, colliders: [], props: [], grid: null, roads: [] };
+    // 장소 자리 평평하게(돌깨는 골은 둘레를 가파르게 깎아 '파인 자리')
     for (const lm of L) {
       if (lm.flat == null) { lm.y = heightAt(world, lm.x, lm.z); continue; }
-      const target = Math.max(lm.flat, lm.id === "pier" ? 1.7 : heightAt(world, lm.x, lm.z) * 0.3 + lm.flat * 0.7);
+      const target = lm.id === "quarry" ? lm.flat + 1.2 : Math.max(lm.flat, lm.id === "pier" ? 1.7 : heightAt(world, lm.x, lm.z) * 0.3 + lm.flat * 0.7);
       lm.y = target;
-      const rr = lm.r * 1.9;
-      const i0 = Math.floor((lm.x - rr + MAP / 2) / RES), i1 = Math.ceil((lm.x + rr + MAP / 2) / RES);
-      const j0 = Math.floor((lm.z - rr + MAP / 2) / RES), j1 = Math.ceil((lm.z + rr + MAP / 2) / RES);
-      for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) {
-        const x = -MAP / 2 + i * RES, z = -MAP / 2 + j * RES;
-        const k = smooth(rr, lm.r, Math.hypot(x - lm.x, z - lm.z));
-        H[j * N + i] = lerp(H[j * N + i], target, k);
-      }
+      const rr = lm.r * (lm.id === "quarry" ? 1.45 : 1.9);
+      eachCell(world, lm.x, lm.z, rr, (k0, x, z) => { const k = smooth(rr, lm.r, Math.hypot(x - lm.x, z - lm.z)); H[k0] = lerp(H[k0], target, k); });
     }
+    buildRoads(world, R, nz);
     buildLandmarks(world, R);
     scatterProps(world, R, nz);
     buildGrid(world);
     return world;
+  }
+  function eachCell(world, cx, cz, rr, fn) {
+    const { N, RES, MAP } = world;
+    const i0 = Math.floor((cx - rr + MAP / 2) / RES), i1 = Math.ceil((cx + rr + MAP / 2) / RES);
+    const j0 = Math.floor((cz - rr + MAP / 2) / RES), j1 = Math.ceil((cz + rr + MAP / 2) / RES);
+    for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) fn(j * N + i, -MAP / 2 + i * RES, -MAP / 2 + j * RES);
+  }
+
+  // ───────── 흙길(장소 사이, 차가 다닐 만큼 넓게) ─────────
+  // 길마다 점 목록(약 3m 간격) + 폭. 길 따라 높이를 고르게 다듬고(깎고 메움), 바닷물 위로는 둑처럼 1m 높임.
+  const ROAD_LINKS = [["pier", "village"], ["village", "radio"], ["radio", "lighthouse"], ["radio", "cave"], ["village", "farm"], ["farm", "lighthouse"], ["obs", "lighthouse"], ["obs", "cave"], ["quarry", "pier"], ["quarry", "cave"], ["radio", "quarry"], ["farm", "radio"]];
+  function buildRoads(world, R, nz) {
+    const H = world.H, LM = id => world.landmarks.find(l => l.id === id);
+    for (const [a, b] of ROAD_LINKS) {
+      const A = LM(a), B = LM(b);
+      const len = Math.hypot(B.x - A.x, B.z - A.z), n = Math.max(4, Math.round(len / 3));
+      const nx = -(B.z - A.z) / len, nzz = (B.x - A.x) / len, ph = R() * 50;
+      const pts = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n, bend = Math.sin(Math.PI * t) * (nz.n2(t * 2.2 + ph, ph * 0.3) * 26 + nz.n2(t * 6 + ph, 3.1) * 5);
+        let x = A.x + (B.x - A.x) * t + nx * bend, z = A.z + (B.z - A.z) * t + nzz * bend;
+        // 바다로 휘어 나가면 섬 안쪽으로 당김
+        for (let k = 0; k < 12 && heightAt(world, x, z) < 1.4 && i > 0 && i < n; k++) { x *= 0.96; z *= 0.96; }
+        pts.push([x, z]);
+      }
+      // 높이 줄: 지형을 따라가되 부드럽게(앞뒤 평균 두 번), 물 위는 둑(1.0m)
+      let prof = pts.map(p => heightAt(world, p[0], p[1]));
+      for (let pass = 0; pass < 3; pass++) prof = prof.map((h, i) => { let s = 0, c = 0; for (let k = -5; k <= 5; k++) { const v = prof[Math.min(prof.length - 1, Math.max(0, i + k))]; s += v; c++; } return s / c; });
+      prof = prof.map(h => Math.max(1.0, h));
+      world.roads.push({ a, b, pts, prof, w: 4.2 });
+    }
+    // 길 자리 땅 다듬기(장소 가운데는 그대로)
+    const touched = new Map();
+    for (const rd of world.roads) {
+      const half = rd.w / 2;
+      for (let i = 0; i < rd.pts.length - 1; i++) {
+        const [x0, z0] = rd.pts[i], [x1, z1] = rd.pts[i + 1];
+        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+        eachCell(world, cx, cz, half + 6, (k0, x, z) => {
+          const ex = x1 - x0, ez = z1 - z0, l2 = ex * ex + ez * ez || 1;
+          const t = clamp(((x - x0) * ex + (z - z0) * ez) / l2, 0, 1);
+          const d = Math.hypot(x - x0 - ex * t, z - z0 - ez * t);
+          if (d > half + 5) return;
+          let k = smooth(half + 5, half + 0.6, d);
+          for (const lm of world.landmarks) { const ld = Math.hypot(x - lm.x, z - lm.z); if (ld < lm.r) k *= smooth(lm.r * 0.55, lm.r, ld); }
+          const target = lerp(rd.prof[i], rd.prof[i + 1], t);
+          const prev = touched.get(k0);
+          if (!prev || k > prev.k) touched.set(k0, { k, target, h0: prev ? prev.h0 : H[k0] });
+        });
+      }
+    }
+    for (const [k0, o] of touched) H[k0] = lerp(o.h0, o.target, o.k);
+    // 길 근처 찾기용 칸(8m)
+    const CS = 8, GN = Math.ceil(MAP / CS), cells = Array.from({ length: GN * GN }, () => []);
+    world.roads.forEach((rd, ri) => rd.pts.forEach((p, i) => { if (i === rd.pts.length - 1) return; const ci = Math.floor((p[0] + MAP / 2) / CS), cj = Math.floor((p[1] + MAP / 2) / CS); for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const a = ci + di, b = cj + dj; if (a >= 0 && b >= 0 && a < GN && b < GN) cells[b * GN + a].push(ri * 10000 + i); } }));
+    world.roadGrid = { CS, GN, cells };
+  }
+  // (x,z) 에서 가장 가까운 길 가운데선까지 거리(길 없으면 큰 값)
+  function roadDist(world, x, z) {
+    const g = world.roadGrid; if (!g) return 1e9;
+    const ci = Math.floor((x + MAP / 2) / g.CS), cj = Math.floor((z + MAP / 2) / g.CS);
+    if (ci < 0 || cj < 0 || ci >= g.GN || cj >= g.GN) return 1e9;
+    let best = 1e9;
+    for (const code of g.cells[cj * g.GN + ci]) {
+      const rd = world.roads[Math.floor(code / 10000)], i = code % 10000;
+      const [x0, z0] = rd.pts[i], [x1, z1] = rd.pts[i + 1];
+      const ex = x1 - x0, ez = z1 - z0, l2 = ex * ex + ez * ez || 1, t = clamp(((x - x0) * ex + (z - z0) * ez) / l2, 0, 1);
+      const d = Math.hypot(x - x0 - ex * t, z - z0 - ez * t); if (d < best) best = d;
+    }
+    return best;
   }
 
   function heightAt(world, x, z) {
@@ -209,10 +279,10 @@ window.ISLE_SIM = (() => {
       } else if (lm.id === "village") {
         const cols = ["#e9dcc3", "#cfe0e6", "#f0d9b5", "#d7e5c9", "#ead2cf", "#e4e1d6"];
         const roofs = ["#3d6f8a", "#9b4f3c", "#2f6b5a", "#b8743a", "#5b5e7a", "#8a3f3f"];
-        const n = 6;
+        const n = 8;
         for (let i = 0; i < n; i++) {
-          const a = (i / n) * Math.PI * 2 + R() * 0.3;
-          const d = 10 + R() * 9;
+          const a = (i / n) * Math.PI * 2 + R() * 0.25;
+          const d = 11 + R() * 10;
           const hx = lm.x + Math.cos(a) * d, hz = lm.z + Math.sin(a) * d;
           const hy = heightAt(world, hx, hz);
           const w = 4.2 + R() * 2.2, dd = 3.6 + R() * 1.6, h = 2.8 + R() * 1.4;
@@ -243,6 +313,54 @@ window.ISLE_SIM = (() => {
           addCyl(world, px, pz, 1.8, py - 2, py + 5.5, "rock");
         }
         P.push({ k: "cave", x: lm.x, y: heightAt(world, lm.x, lm.z), z: lm.z, rot: face });
+      } else if (lm.id === "farm") {
+        // 귤밭 농가: 붉은 지붕 헛간 + 살림집 + 귤나무 줄(낮고 둥근 나무) + 짚단
+        const fx = Math.cos(face), fz = -Math.sin(face);   // 섬 가운데 쪽(오른쪽 축)
+        const ux = Math.sin(face), uz = Math.cos(face);    // 바라보는 방향 반대(뒤)
+        const bx = lm.x + ux * 9, bz = lm.z + uz * 9, by = heightAt(world, bx, bz);
+        addBox(world, bx, bz, 5.2, 3.6, face, by - 1, by + 5.0, "barn");
+        P.push({ k: "hut", x: bx, y: by, z: bz, rot: face, w: 10.4, d: 7.2, h: 5.0, wall: "#b4553f", roof: "#5b4a3e", barn: true });
+        const hx = lm.x + fx * 11 + ux * 2, hz = lm.z + fz * 11 + uz * 2, hy = heightAt(world, hx, hz);
+        addBox(world, hx, hz, 2.6, 2.1, face + Math.PI / 2, hy - 1, hy + 3.2, "house");
+        P.push({ k: "hut", x: hx, y: hy, z: hz, rot: face + Math.PI / 2, w: 5.2, d: 4.2, h: 3.2, wall: "#efe3c6", roof: "#c26a34" });
+        for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) {
+          const ox = -fx * (4 + c * 3.6) - ux * (3 + r * 4.2) + (R() - 0.5) * 0.6, oz = -fz * (4 + c * 3.6) - uz * (3 + r * 4.2) + (R() - 0.5) * 0.6;
+          const tx = lm.x + ox, tz = lm.z + oz, ty = heightAt(world, tx, tz), s = 0.85 + R() * 0.3;
+          addCyl(world, tx, tz, 0.22 * s, ty - 0.5, ty + 1.6 * s, "tree");
+          P.push({ k: "citrus", x: tx, y: ty, z: tz, s, rot: R() * 6.28 });
+        }
+        for (let i = 0; i < 5; i++) {
+          const a = R() * 6.28, d = 6 + R() * 8, x = lm.x + fx * 8 + Math.cos(a) * d * 0.5, z = lm.z + fz * 8 + Math.sin(a) * d * 0.5, y = heightAt(world, x, z);
+          if (blockedAt(world, x, z, 1.4)) continue;
+          addCyl(world, x, z, 0.75, y - 0.4, y + 1.2, "bale");
+          P.push({ k: "bale", x, y, z, rot: R() * 6.28 });
+        }
+      } else if (lm.id === "quarry") {
+        // 돌깨는 골: 깎인 바닥 + 잘라 둔 돌덩이 + 나무 기중기 틀 + 작업 막사
+        const ux = Math.sin(face), uz = Math.cos(face), fx = Math.cos(face), fz = -Math.sin(face);
+        const gx = lm.x + ux * 6, gz = lm.z + uz * 6, gy = heightAt(world, gx, gz);
+        for (const s of [-1, 1]) addBox(world, gx + fx * s * 3.4, gz + fz * s * 3.4, 0.25, 0.25, face, gy - 1, gy + 6.2, "post");
+        P.push({ k: "gantry", x: gx, y: gy, z: gz, rot: face });
+        const sx = lm.x - fx * 9 + ux * 4, sz = lm.z - fz * 9 + uz * 4, sy = heightAt(world, sx, sz);
+        addBox(world, sx, sz, 2.0, 1.6, face, sy - 1, sy + 2.6, "shed");
+        P.push({ k: "hut", x: sx, y: sy, z: sz, rot: face, w: 4.0, d: 3.2, h: 2.6, wall: "#c9c2b0", roof: "#6a6f5a" });
+        for (let i = 0; i < 9; i++) {
+          const a = R() * 6.28, d = 3 + R() * (lm.r - 4), x = lm.x + Math.cos(a) * d, z = lm.z + Math.sin(a) * d;
+          if (blockedAt(world, x, z, 1.6) || roadDist(world, x, z) < 3) continue;
+          const y = heightAt(world, x, z), w = 0.7 + R() * 0.6, dd = 0.6 + R() * 0.5, h = 0.8 + R() * 0.9, ro = R() * 3;
+          addBox(world, x, z, w, dd, ro, y - 0.5, y + h, "block");
+          P.push({ k: "block", x, y, z, rot: ro, w, d: dd, h });
+        }
+      } else if (lm.id === "obs") {
+        // 구름재 관측소: 둥근 지붕 관측동 + 바람개비 기둥 + 창고
+        addCyl(world, lm.x, lm.z, 3.3, lm.y - 1, lm.y + 5.6, "dome");
+        P.push({ k: "obsdome", x: lm.x, y: lm.y, z: lm.z, rot: face });
+        const mx = lm.x + Math.cos(face) * 6, mz = lm.z - Math.sin(face) * 6, my = heightAt(world, mx, mz);
+        addCyl(world, mx, mz, 0.2, my - 1, my + 9, "mast");
+        P.push({ k: "mast", x: mx, y: my, z: mz, rot: face });
+        const sx = lm.x - Math.cos(face) * 6.5, sz = lm.z + Math.sin(face) * 6.5, sy = heightAt(world, sx, sz);
+        addBox(world, sx, sz, 1.8, 1.4, face, sy - 1, sy + 2.5, "shed");
+        P.push({ k: "hut", x: sx, y: sy, z: sz, rot: face, w: 3.6, d: 2.8, h: 2.5, wall: "#dfe6ea", roof: "#3f6f8a" });
       }
     }
   }
@@ -267,24 +385,25 @@ window.ISLE_SIM = (() => {
         make(x, z, h, s); placed++;
       }
     };
-    // 야자수: 바닷가·풀밭(무리 지어)
-    tryPlace(260, (x, z, h, s) => h > 0.9 && h < 13 && s < 0.5 && !nearLandmark(world, x, z, 2) && (nz.n2(x * 0.03, z * 0.03) > -0.05 || h < 2.6), (x, z, h) => {
+    const offRoad = (x, z, pad) => roadDist(world, x, z) > 2.1 + pad;   // 길 위엔 단단한 것을 두지 않음(차가 다니게)
+    // 야자수: 바닷가·풀밭(무리 지어). 섬 1.7배 → 개수 ≈ 넓이 비(2.9배)
+    tryPlace(740, (x, z, h, s) => h > 0.9 && h < 13 && s < 0.5 && !nearLandmark(world, x, z, 2) && offRoad(x, z, 1) && (nz.n2(x * 0.03, z * 0.03) > -0.05 || h < 2.6), (x, z, h) => {
       const sc = 0.8 + R() * 0.5;
       addCyl(world, x, z, 0.32 * sc, h - 0.5, h + 7 * sc, "palm");
       P.push({ k: "palm", x, y: h, z, s: sc, rot: R() * 6.28, lean: 0.15 + R() * 0.25 });
     });
     // 바위: 능선·경사·바닷가 끝
-    tryPlace(150, (x, z, h, s) => h > -0.6 && (s > 0.35 || h > 13 || h < 1.2 || R() < 0.25) && !nearLandmark(world, x, z, 1), (x, z, h, s) => {
+    tryPlace(430, (x, z, h, s) => h > -0.6 && (s > 0.35 || h > 13 || h < 1.2 || R() < 0.25) && !nearLandmark(world, x, z, 1) && offRoad(x, z, 2.5), (x, z, h, s) => {
       const sc = 0.7 + R() * (s > 0.4 ? 2.4 : 1.6);
       addCyl(world, x, z, sc * 0.95, h - 1, h + sc * 1.3, "rock");
       P.push({ k: "rock", x, y: h, z, s: sc, rot: R() * 6.28, sq: 0.55 + R() * 0.35 });
     });
     // 덤불(총알은 지나가지만 몸을 가림)
-    tryPlace(420, (x, z, h, s) => h > 1.2 && s < 0.6 && !nearLandmark(world, x, z, 0), (x, z, h) => {
+    tryPlace(1200, (x, z, h, s) => h > 1.2 && s < 0.6 && !nearLandmark(world, x, z, 0) && offRoad(x, z, 0.5), (x, z, h) => {
       P.push({ k: "bush", x, y: h, z, s: 0.7 + R() * 0.9, rot: R() * 6.28 });
     });
     // 나무 상자·드럼통(흩어진 엄폐)
-    tryPlace(40, (x, z, h, s) => h > 1.5 && s < 0.25 && !nearLandmark(world, x, z, 3), (x, z, h) => {
+    tryPlace(115, (x, z, h, s) => h > 1.5 && s < 0.25 && !nearLandmark(world, x, z, 3) && offRoad(x, z, 1.5), (x, z, h) => {
       const s = 0.55 + R() * 0.3;
       if (R() < 0.6) {
         const rot = R() * 3;
@@ -310,6 +429,7 @@ window.ISLE_SIM = (() => {
     world.grid = { CS, GN, cells };
   }
   function collidersNear(world, x, z) {
+    if (!world.grid) return world.colliders.map((_, i) => i);   // 섬 만드는 중(칸 나누기 전)
     const { CS, GN, cells } = world.grid;
     const i = Math.floor((x + MAP / 2) / CS), j = Math.floor((z + MAP / 2) / CS);
     if (!(i >= 0 && j >= 0 && i < GN && j < GN)) return [];
@@ -433,6 +553,12 @@ window.ISLE_SIM = (() => {
         if (r >= 0 && r < bestT) { bestT = r; hit = { kind: "collider", c }; }
       }
     }
+    if (st.vehicles) for (const v of st.vehicles) {   // 차 몸통(지프는 허리 높이까지만 가림, 위로는 탄 사람이 맞음)
+      if (ignoreId >= 0 && v.seats.includes(ignoreId)) continue;
+      if (Math.abs(v.x - ox) > bestT + 4 || Math.abs(v.z - oz) > bestT + 4) continue;
+      const r = rayCollider(vehBox(v), ox, oy, oz, dx, dy, dz, bestT);
+      if (r >= 0 && r < bestT) { bestT = r; hit = { kind: "veh", v }; }
+    }
     if (withBodies) for (const c of st.fighters) {
       if (!c.alive || c.id === ignoreId) continue;
       const r = rayBody(c, ox, oy, oz, dx, dy, dz, bestT);
@@ -440,7 +566,7 @@ window.ISLE_SIM = (() => {
     }
     return { t: bestT, hit, x: ox + dx * bestT, y: oy + dy * bestT, z: oz + dz * bestT };
   }
-  function eyeOf(c) { return c.y + (c.downed ? 0.55 : c.crouch ? 1.15 : 1.62); }
+  function eyeOf(c) { return c.y + (c.veh >= 0 ? (c.crouch ? 0.9 : 1.55) : c.downed ? 0.55 : c.crouch ? 1.15 : 1.62); }   // 차에 앉으면 자리 위 0.9m
   function canSee(st, a, b) {
     const ox = a.x, oy = eyeOf(a), oz = a.z;
     let dx = b.x - ox, dy = (b.y + (b.downed ? 0.45 : b.crouch ? 0.9 : 1.3)) - oy, dz = b.z - oz;
@@ -463,9 +589,10 @@ window.ISLE_SIM = (() => {
       placement: 0, killedBy: null, deathT: 0, hurtT: -9, moveSpd: 0, inBush: false, outT: 0, fallT: 0,
       input: blankInput(), ai: null,
       team: id, downed: false, reviveT: 0, revBy: -1, reviving: -1, downBy: null, downT: 0,
+      veh: -1, seat: -1, prevEnter: false,
     };
   }
-  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, reload: false, use: false, heal: false, throw: false, slot: -1, revive: false }; }
+  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, reload: false, use: false, heal: false, throw: false, slot: -1, revive: false, enter: false }; }
 
   function createMatch(seed, opts = {}) {
     seed = (seed >>> 0) || 1;
@@ -497,12 +624,12 @@ window.ISLE_SIM = (() => {
         if (!best) best = { x: an.x + 2, z: an.z };
       }
       if (!best) for (let k = 0; k < 200; k++) {
-        const a = R() * Math.PI * 2, d = 18 + Math.sqrt(R()) * 95;
+        const a = R() * Math.PI * 2, d = 30 + Math.sqrt(R()) * 162;
         const x = Math.cos(a) * d, z = Math.sin(a) * d;
         const h = heightAt(world, x, z);
         if (h < 1.4 || slopeAt(world, x, z) > 0.45 || blockedAt(world, x, z, 1.2)) continue;
         const md = spots.reduce((m, s) => Math.min(m, Math.hypot(s.x - x, s.z - z)), 1e9);
-        if (md > 52) { best = { x, z }; break; }
+        if (md > 88) { best = { x, z }; break; }
         if (!best || md > best.md) best = { x, z, md };
       }
       if (!an) { spots.push(best); if (st.teamMode) anchor[f.team] = best; }
@@ -519,9 +646,10 @@ window.ISLE_SIM = (() => {
       f.pitch = -0.25;
     }
     // 밀물 시작: 섬 전체를 덮는 원
-    const z0 = { x: 0, z: 0, r: 150 };
+    const z0 = { x: 0, z: 0, r: ZONE_R0 };
     st.zone = { phase: 0, stage: "wait", t: ZONE_PHASES[0].wait, x: z0.x, z: z0.z, r: z0.r, fx: z0.x, fz: z0.z, fr: z0.r, tx: 0, tz: 0, tr: 0, dps: 1 };
     pickNextZone(st);
+    st.vehicles = opts.noVehicles ? [] : spawnVehicles(st);
     st.aliveCount = st.fighters.length;
     if (!st.teamMode) st.teamsLeft = st.aliveCount;
     return st;
@@ -564,8 +692,8 @@ window.ISLE_SIM = (() => {
       const a = R() * 6.28;
       spawnPickup(st, { kind: "weapon", w: R() < 0.5 ? "rifle" : (R() < 0.5 ? "sniper" : "carbine"), tier: 2 + (R() < 0.3 ? 1 : 0) }, lm.x + Math.cos(a) * (lm.r * 0.6), lm.z + Math.sin(a) * (lm.r * 0.6));
     }
-    // 섬 곳곳
-    for (let i = 0; i < 70; i++) {
+    // 섬 곳곳(넓이 비만큼: 예전 70 → 200)
+    for (let i = 0; i < 200; i++) {
       const a = R() * 6.28, d = Math.sqrt(R()) * ISLAND_R * 0.92;
       const x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (heightAt(w, x, z) < 1.0) continue;
@@ -580,7 +708,7 @@ window.ISLE_SIM = (() => {
     for (let k = 0; k < 40; k++) {
       const a = R() * Math.PI * 2, d = Math.sqrt(R()) * Math.max(0, z.r - ph.r) * 0.85;
       const x = z.x + Math.cos(a) * d, y = z.z + Math.sin(a) * d;
-      if (z.phase === 0 && Math.hypot(x, y) > 55) continue;
+      if (z.phase === 0 && Math.hypot(x, y) > 95) continue;
       if (heightAt(w, x, y) > 1.5 || k === 39) { nx = x; nz = y; break; }
     }
     z.tx = nx; z.tz = nz; z.tr = ph.r; z.dps = ph.dps;
@@ -611,12 +739,13 @@ window.ISLE_SIM = (() => {
     if (st.teamMode && att && att !== tgt && att.team === tgt.team) return 0;   // 같은 편은 안 다침(자기 수류탄은 다침)
     if (tgt.downed) return hurtDowned(st, att, tgt, dmg, opt);
     if (att && att.isBot && !tgt.isBot) dmg *= 0.65;   // 봇 → 사람: 약하게(보통 사람이 첫 판 3~5위)
-    else if (att && att.isBot && tgt.isBot && !opt.zone) dmg *= st.time < 260 ? 0.2 : 0.25;   // 봇끼리(12/13: 초반에도 봇끼리 쓰러지게 0.08→0.2): 판이 너무 빨리 끝나지 않게
+    else if (att && att.isBot && tgt.isBot && !opt.zone) dmg *= st.time < 260 * TS ? 0.2 : 0.25;   // 봇끼리(12/13: 초반에도 봇끼리 쓰러지게 0.08→0.2): 판이 너무 빨리 끝나지 않게
     let toHp = dmg;
     if (tgt.armor > 0 && !opt.zone) {
       const absorb = Math.min(tgt.armor, dmg * 0.55);
       tgt.armor -= absorb; toHp = dmg - absorb;
     }
+    if (opt.noKill) toHp = Math.max(0, Math.min(toHp, tgt.hp - 1));   // 차가 부서져 튕겨 나갈 땐 바로 죽지 않음
     tgt.hp -= toHp;
     tgt.hurtT = st.time;
     if (att) att.dmgDone += dmg;
@@ -639,12 +768,14 @@ window.ISLE_SIM = (() => {
   }
   function downer(st, f) { return f.downBy != null ? st.fighters[f.downBy] : null; }
   function down(st, att, tgt, opt) {
+    if (tgt.veh >= 0) exitVehicle(st, tgt, true);
     tgt.downed = true; tgt.hp = 100; tgt.reviveT = 0; tgt.revBy = -1; tgt.downT = st.time;
     tgt.reloadT = 0; tgt.healT = 0; tgt.ads = false; tgt.sprint = false;
     tgt.downBy = att && att !== tgt && att.team !== tgt.team ? att.id : null;
     st.events.push({ type: "down", att: att ? att.id : -1, tgt: tgt.id, how: opt.zone ? "zone" : (opt.how || "gun"), w: opt.w || null, head: !!opt.head });
   }
   function kill(st, att, tgt, opt) {
+    if (tgt.veh >= 0) exitVehicle(st, tgt, true);
     tgt.hp = 0; tgt.alive = false; tgt.deathT = st.time;
     if (st.teamMode) { tgt.downed = false; tgt.reviveT = 0; tgt.revBy = -1; if (att && att.team === tgt.team && att !== tgt) att = null; }
     tgt.placement = st.teamMode ? 0 : st.aliveCount;   // 팀전: 팀이 다 탈락할 때 팀 순위로 정함
@@ -737,7 +868,13 @@ window.ISLE_SIM = (() => {
       if (inp.slot < 2) { f.cur = inp.slot; f.reloadT = 0; f.fireCd = Math.max(f.fireCd, 0.3); f.healT = 0; st.events.push({ type: "swap", f: f.id }); }
     }
     if (f.cur >= 0 && !f.slots[f.cur]) { const o = f.slots[1 - f.cur]; if (o) f.cur = 1 - f.cur; }
-    moveFighter(st, f, dt);
+    // 탈것 타기·내리기(E / '타기' 버튼). 가까이 줍는 총이 있으면 줍기가 먼저
+    if (inp.enter && !f.prevEnter && !f.downed && f.fallT <= 0) {
+      if (f.veh >= 0) { exitVehicle(st, f); inp.use = false; }
+      else if (!nearestPickup(st, f, 2.0, q => q.kind === "weapon") && !downedMateNear(st, f)) { const v = vehicleNear(st, f); if (v && enterVehicle(st, f, v)) inp.use = false; }
+    }
+    f.prevEnter = !!inp.enter;
+    if (f.veh >= 0) seatedMove(st, f, dt); else moveFighter(st, f, dt);
     afterMove(st, f, dt);
   }
   // 이동만(같이 하기 손님 쪽 예측에도 씀)
@@ -779,6 +916,10 @@ window.ISLE_SIM = (() => {
       const p = pushOut(c, nx, nz, 0.38);
       if (p) { nx += p[0]; nz += p[1]; }
     }
+    if (st.vehicles) for (const v of st.vehicles) {   // 차·오토바이 몸통에 막힘(올라서지는 못함)
+      if (Math.abs(v.x - nx) > 4 || Math.abs(v.z - nz) > 4 || ny > v.y + VEH[v.kind].bodyH + 0.2 || ny + hgt < v.y) continue;
+      const p = pushOut(vehBox(v), nx, nz, 0.38); if (p) { nx += p[0]; nz += p[1]; }
+    }
     f.moveSpd = Math.hypot(nx - f.x, nz - f.z) / Math.max(dt, 1e-4);
     f.x = nx; f.z = nz;
     const g = groundAt(w, f.x, f.z, f.y);
@@ -816,6 +957,7 @@ window.ISLE_SIM = (() => {
     // 투척
     if (inp.throw && f.frags > 0 && f.throwCd <= 0 && f.healT <= 0 && f.fallT <= 0) throwFrag(st, f);
     // 쏘기
+    if (f.veh >= 0 && f.seat === 0) { inp.fire = false; inp.throw = false; }   // 운전 중엔 못 쏨(지프·오토바이 모두)
     const firing = inp.fire && f.fallT <= 0 && f.healT <= 0;
     if (firing && f.fireCd <= 0 && f.reloadT <= 0) {
       if (wpn.melee) { if (!f.prevFire || true) melee(st, f); }
@@ -829,14 +971,14 @@ window.ISLE_SIM = (() => {
     // 다 쏘면 저절로 장전
     if (slot && slot.mag === 0 && f.reloadT <= 0 && f.fireCd <= 0 && f.ammo[wpn.ammo] > 0 && !inp.fire) startReload(st, f);
     // 줍기: 총은 빈 칸이면 저절로, 바꾸기는 '줍기' 입력. 탄약·붕대·조끼·콩알탄은 닿으면 저절로
-    for (const p of st.pickups) {
+    if (f.veh < 0) for (const p of st.pickups) {
       if (p.taken) continue;
       const d = Math.hypot(p.x - f.x, p.z - f.z);
       if (d > 1.9 || Math.abs(p.y - f.y) > 2.2) continue;
       if (p.kind !== "weapon") { if (d < 1.5 && wants(f, p)) pickUp(st, f, p); }
       else if (wants(f, p) && d < 1.6) pickUp(st, f, p);
     }
-    if (inp.use && !f.prevUse) {
+    if (inp.use && !f.prevUse && f.veh < 0) {
       const p = nearestPickup(st, f, 2.6, q => q.kind === "weapon");
       if (p) pickUp(st, f, p);
     }
@@ -870,6 +1012,12 @@ window.ISLE_SIM = (() => {
       if (d < bd && Math.abs(o.y - f.y) < 2) { bd = d; best = o; }
     }
     return best;
+  }
+  // 쓰러진 동료가 살리기 거리 안에 있으면 E 는 살리기만(탈것 타기 안 함)
+  function downedMateNear(st, f) {
+    if (!st.teamMode) return false;
+    for (const o of st.fighters) if (o !== f && o.alive && o.downed && o.team === f.team && Math.hypot(o.x - f.x, o.z - f.z) < REVIVE_R) return true;
+    return false;
   }
   function reviveTick(st, f, dt) {
     if (f.fallT > 0) return false;
@@ -918,6 +1066,7 @@ window.ISLE_SIM = (() => {
       const [dx, dy, dz] = aimDir(f, spread, st.R);
       const r = castRay(st, ox, oy, oz, dx, dy, dz, def.range, f.id);
       shots.push({ x: r.x, y: r.y, z: r.z, kind: r.hit ? r.hit.kind : "none", tgt: r.hit && r.hit.target ? r.hit.target.id : -1, head: !!(r.hit && r.hit.head) });
+      if (r.hit && r.hit.kind === "veh") { const fl = def.fall; let m = 1; if (fl) m = r.t <= fl[0] ? 1 : r.t >= fl[1] ? fl[2] : lerp(1, fl[2], (r.t - fl[0]) / (fl[1] - fl[0])); vehDamage(st, r.hit.v, def.dmg * tierMul * m, f, { x: r.x, y: r.y, z: r.z, w: def.id }); }
       if (r.hit && r.hit.kind === "fighter") {
         const fl = def.fall; let m = 1;
         if (fl) m = r.t <= fl[0] ? 1 : r.t >= fl[1] ? fl[2] : lerp(1, fl[2], (r.t - fl[0]) / (fl[1] - fl[0]));
@@ -973,9 +1122,231 @@ window.ISLE_SIM = (() => {
           const r = castRay(st, g.x, g.y + 0.3, g.z, dx / dl, dy / dl, dz / dl, Math.max(0.1, dl - 0.4), -1, false);
           if (r.hit) continue;
           const k = 1 - d / THROW.radius;
-          applyDamage(st, by, f, THROW.dmg * (0.25 + 0.75 * k * k), { how: "frag", w: "frag", x: f.x, y: f.y + 1, z: f.z });
+          const inJeep = f.veh >= 0 && st.vehicles[f.veh].kind === "jeep";
+          applyDamage(st, by, f, THROW.dmg * (0.25 + 0.75 * k * k) * (inJeep ? 0.7 : 1), { how: "frag", w: "frag", x: f.x, y: f.y + 1, z: f.z });
         }
+        for (const v of st.vehicles || []) { if (!v.alive) continue; const d = Math.hypot(v.x - g.x, v.z - g.z); if (d < THROW.radius + 1) { const k = 1 - d / (THROW.radius + 1); vehDamage(st, v, THROW.dmg * 1.6 * (0.3 + 0.7 * k), by, { x: v.x, y: v.y + 1, z: v.z, w: "frag" }); } }
         for (const o of st.fighters) if (o.ai) o.ai.heard = { x: g.x, z: g.z, t: st.time, id: g.by };
+      }
+    }
+  }
+
+
+  // ───────── 탈것: 지프·오토바이(12/13 BK '1.7배 넓히고 차·오토바이'). 방장 쪽 시뮬레이션이 정함 ─────────
+  // 자리: 지프 4(운전 + 셋, 손님은 쏠 수 있음) · 오토바이 2(운전 + 뒷자리, 뒷자리만 쏨). 지붕·문 없음: 허리 위로는 탄 사람이 맞음.
+  // 물리는 오락실식: 땅을 따라 미끄러지듯, 뒤집힘 없음. 비탈은 느려지고 물은 멈추고 건물·나무·바위·사람에 막힘.
+  const VEH = {
+    jeep: { len: 3.6, hw: 0.92, hd: 1.8, bodyH: 1.05, maxV: 21, rev: 6, acc: 7.5, brake: 16, turn: 1.25, hp: 900, circ: [-1.0, 0, 1.0], cr: 0.95,
+      seats: [[-0.42, 0.95, -0.05], [0.42, 0.95, -0.05], [-0.42, 0.75, 1.0], [0.42, 0.75, 1.0]], exitR: 1.9 },   // 자리 높이 = 방석 윗면(m). 지프 뒤 둘은 짐칸 바닥에 서서 쏨(앉으면 뒤 철봉에 눈앞이 가림)
+    moto: { len: 2.1, hw: 0.36, hd: 1.0, bodyH: 0.78, maxV: 25, rev: 4, acc: 9.5, brake: 14, turn: 1.75, hp: 350, circ: [-0.55, 0.55], cr: 0.48,
+      seats: [[0, 0.85, 0.05], [0, 0.92, 0.55]], exitR: 1.2 },
+  };
+  const RUN_CD = 1.2;
+  function spawnVehicles(st) {
+    const w = st.world, R = rng(st.seed * 53 + 11), out = [];
+    const want = [["jeep", 6], ["moto", 8]];
+    for (const [kind, n] of want) for (let k = 0; k < n; k++) {
+      for (let t = 0; t < 80; t++) {
+        const rd = w.roads[Math.floor(R() * w.roads.length)], i = 2 + Math.floor(R() * Math.max(1, rd.pts.length - 5));
+        const a = rd.pts[i], b = rd.pts[i + 1]; if (!b) continue;
+        const side = (R() < 0.5 ? -1 : 1) * 3.4;
+        const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1;
+        const x = a[0] - dz / L * side, z = a[1] + dx / L * side;   // 길 가장자리(가운데는 비워 둠)
+        if (heightAt(w, x, z) < 1.2 || slopeAt(w, x, z) > 0.3 || blockedAt(w, x, z, 2.2)) continue;
+        if (out.some(o => Math.hypot(o.x - x, o.z - z) < 30)) continue;
+        if (w.landmarks.some(l => Math.hypot(l.x - x, l.z - z) < l.r * 0.6)) continue;
+        const yaw = Math.atan2(-dx, -dz) + (R() < 0.5 ? Math.PI : 0);
+        const D = VEH[kind];
+        out.push({ id: out.length, kind, x, z, y: heightAt(w, x, z), yaw, v: 0, steer: 0, hp: D.hp, alive: true, seats: new Array(D.seats.length).fill(-1), runCd: {}, deadT: 0, lastBy: -1, spin: 0 });
+        break;
+      }
+    }
+    return out;
+  }
+  const _vb = { t: "box", x: 0, z: 0, hw: 0, hd: 0, rot: 0, cos: 1, sin: 0, y0: 0, y1: 0, br: 0 };
+  function vehBox(v) {   // 몸통 상자(충돌·총알), 회전은 yaw 그대로(z 가 앞뒤)
+    const D = VEH[v.kind];
+    _vb.x = v.x; _vb.z = v.z; _vb.hw = D.hw; _vb.hd = D.hd; _vb.rot = v.yaw; _vb.cos = Math.cos(v.yaw); _vb.sin = Math.sin(v.yaw);
+    _vb.y0 = v.y + 0.12; _vb.y1 = v.y + D.bodyH; _vb.br = Math.hypot(D.hw, D.hd);
+    return _vb;
+  }
+  function vehAt(st, x, z, r) {
+    for (const v of st.vehicles || []) { if (Math.abs(v.x - x) > 4 || Math.abs(v.z - z) > 4) continue; if (pushOut(vehBox(v), x, z, r)) return true; }
+    return false;
+  }
+  function vehTeam(st, v) { for (const id of v.seats) if (id >= 0) return st.fighters[id].team; return null; }
+  function vehicleNear(st, f, maxD = 2.6) {
+    let best = null, bd = 1e9;
+    for (const v of st.vehicles || []) {
+      if (!v.alive || !v.seats.includes(-1)) continue;
+      if (Math.abs(f.y - v.y) > 2.5) continue;
+      const D = VEH[v.kind], c = Math.cos(v.yaw), s = Math.sin(v.yaw), dx = f.x - v.x, dz = f.z - v.z;
+      const lx = dx * c - dz * s, lz = dx * s + dz * c;
+      const d = Math.hypot(Math.max(0, Math.abs(lx) - D.hw), Math.max(0, Math.abs(lz) - D.hd));
+      if (d < maxD && d < bd) { bd = d; best = v; }
+    }
+    return best;
+  }
+  function enterVehicle(st, f, v) {
+    if (!v.alive || f.veh >= 0) return false;
+    let seat = v.seats[0] < 0 ? 0 : v.seats.indexOf(-1);
+    if (seat < 0) return false;
+    const t = vehTeam(st, v); if (t != null && st.teamMode && t !== f.team) return false;   // 다른 팀이 탄 차엔 못 탐
+    if (t != null && !st.teamMode) return false;   // 혼자(각자): 남이 탄 차엔 못 탐
+    v.seats[seat] = f.id; f.veh = v.id; f.seat = seat; f.reloadT = 0; f.healT = 0; f.ads = false; f.sprint = false; f.vx = f.vz = f.vy = 0;
+    st.events.push({ type: "vEnter", f: f.id, v: v.id, seat });
+    placeOccupants(st, v);
+    return true;
+  }
+  function exitVehicle(st, f, forced) {
+    const v = st.vehicles[f.veh]; if (!v) { f.veh = -1; f.seat = -1; return; }
+    v.seats[f.seat] = -1;
+    const D = VEH[v.kind], c = Math.cos(v.yaw), s = Math.sin(v.yaw), w = st.world;
+    const side = D.seats[f.seat][0] >= 0 ? 1 : -1;
+    let px = f.x, pz = f.z;
+    for (const [lx, lz] of [[side * (D.hw + 0.9), 0], [-side * (D.hw + 0.9), 0], [0, D.hd + 1], [0, -D.hd - 1], [side * (D.hw + 1.8), 0.5], [-side * (D.hw + 1.8), -0.5]]) {
+      const x = v.x + lx * c + lz * s, z = v.z - lx * s + lz * c;
+      if (!blockedAt(w, x, z, 0.4) && heightAt(w, x, z) > -1.2) { px = x; pz = z; break; }
+    }
+    f.x = px; f.z = pz; f.y = Math.max(groundAt(w, px, pz, v.y + 2), v.y); f.vy = 0; f.onGround = false;
+    const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw); f.vx = fx * v.v * 0.4; f.vz = fz * v.v * 0.4;
+    st.events.push({ type: "vExit", f: f.id, v: v.id, seat: f.seat, forced: !!forced });
+    f.veh = -1; f.seat = -1; f.crouch = false;
+  }
+  // 앉은 사람: 몸은 차가 옮김(placeOccupants). 여기선 바라보는 방향만
+  function seatedMove(st, f, dt) {
+    const inp = f.input;
+    f.yaw = inp.yaw; f.pitch = clamp(inp.pitch, -1.2, 1.0);
+    const sv = st.vehicles[f.veh];
+    f.crouch = !(sv && sv.kind === "jeep" && f.seat >= 2); f.sprint = false; f.ads = !!inp.ads && f.seat > 0 && f.healT <= 0;
+    f.onGround = true; f.fallT = 0; f.vy = 0;
+    const v = st.vehicles[f.veh]; f.moveSpd = v ? Math.abs(v.v) : 0;
+  }
+  function placeOccupants(st, v) {
+    const D = VEH[v.kind], c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+    for (let i = 0; i < v.seats.length; i++) {
+      const id = v.seats[i]; if (id < 0) continue;
+      const f = st.fighters[id], [lx, ly, lz] = D.seats[i];
+      f.x = v.x + lx * c + lz * s; f.z = v.z - lx * s + lz * c; f.y = v.y + ly;
+      f.vx = -Math.sin(v.yaw) * v.v; f.vz = -Math.cos(v.yaw) * v.v;
+    }
+  }
+  function vehDamage(st, v, dmg, att, opt = {}) {
+    if (!v.alive || st.over || dmg <= 0) return;
+    const t = vehTeam(st, v);
+    if (att && t != null && (st.teamMode ? att.team === t : v.seats.includes(att.id))) return;   // 우리 편(혼자면 자기) 총알은 우리 차를 안 다치게
+    v.hp -= dmg; v.lastBy = att ? att.id : -1;
+    st.events.push({ type: "vHit", v: v.id, att: att ? att.id : -1, dmg: Math.round(dmg), x: opt.x, y: opt.y, z: opt.z });
+    if (att) att.dmgDone += dmg * 0.25;
+    if (v.hp <= 0) destroyVehicle(st, v, att);
+  }
+  // 부서짐: 연기 + 밝은 조각(island.js), 탄 사람은 튕겨 나가며 35 피해(조끼 적용, 바로 죽이지는 않음)
+  function destroyVehicle(st, v, att) {
+    v.alive = false; v.hp = 0; v.v = 0; v.deadT = st.time;
+    st.events.push({ type: "vBoom", v: v.id, att: att ? att.id : -1, x: v.x, y: v.y, z: v.z });
+    for (const id of v.seats.slice()) {
+      if (id < 0) continue; const f = st.fighters[id];
+      exitVehicle(st, f, true);
+      if (f.alive) applyDamage(st, att && att !== f ? att : null, f, 35, { how: "veh", w: v.kind, x: f.x, y: f.y + 1, z: f.z, blast: true, noKill: true });
+    }
+  }
+  // 운전: 한 차를 dt 만큼(방장·혼자 하기 + 같이 하기 손님의 내 차 미리 움직이기에서 같이 씀)
+  function driveVehicle(st, v, dt) {
+    const w = st.world, D = VEH[v.kind];
+    const drv = v.seats[0] >= 0 ? st.fighters[v.seats[0]] : null, inp = drv ? drv.input : null;
+    const thr = inp ? clamp(-inp.mz, -1, 1) : 0, str = inp ? clamp(-inp.mx, -1, 1) : 0, hand = inp ? !!inp.jump : false;
+    const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
+    const off = roadDist(w, v.x, v.z) > 3.2;
+    const hc = heightAt(w, v.x, v.z), inWater = hc < -0.25;
+    let maxV = D.maxV * (off ? (v.kind === "jeep" ? 0.78 : 0.72) : 1) * (inWater ? 0.15 : 1);
+    if (thr > 0.05) { if (v.v < -0.5) v.v += D.brake * dt; else v.v += D.acc * thr * (1 - Math.max(0, v.v) / (maxV + 0.01) * 0.55) * dt; }
+    else if (thr < -0.05) { if (v.v > 0.5) v.v -= D.brake * dt; else v.v -= D.acc * 0.6 * -thr * dt; }
+    else v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), 4.5 * dt);   // 굴러가다 섬
+    if (hand) v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), D.brake * 1.2 * dt);
+    if (!drv) v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), 5 * dt);
+    // 비탈: 오르막은 느려지고(너무 가파르면 못 오름) 내리막은 조금 빨라짐
+    const hf = heightAt(w, v.x + fx * D.hd, v.z + fz * D.hd), hb = heightAt(w, v.x - fx * D.hd, v.z - fz * D.hd);
+    const grade = (hf - hb) / D.len;
+    v.v -= 9.8 * grade * 0.5 * dt;
+    if (grade > 0.62 && v.v > 0) v.v *= Math.exp(-4 * dt);
+    if (grade < -0.62 && v.v < 0) v.v *= Math.exp(-4 * dt);
+    if (Math.abs(v.v) > maxV) v.v = Math.sign(v.v) * (Math.abs(v.v) - Math.min(Math.abs(v.v) - maxV, 12 * dt));
+    if (v.v < -D.rev) v.v = -D.rev;
+    // 꺾기: 빠를수록 덜 꺾이고, 서 있으면 안 돎
+    v.steer += (str - v.steer) * Math.min(1, dt * 6);
+    const sp = Math.abs(v.v);
+    v.yaw += v.steer * D.turn * Math.min(1, sp / 5) * (1 - Math.min(0.45, sp / D.maxV * 0.45)) * Math.sign(v.v) * dt * (hand ? 1.5 : 1);
+    let nx = v.x + fx * v.v * dt, nz = v.z + fz * v.v * dt;
+    // 깊은 바다·섬 끝
+    if (heightAt(w, nx, nz) < -1.1 || Math.hypot(nx, nz) > MAP / 2 - 12) { nx = v.x; nz = v.z; v.v *= -0.2; }
+    // 충돌(몸통 따라 원 몇 개): 낮은 것(0.5m 아래)은 넘어감
+    const nfx = -Math.sin(v.yaw), nfz = -Math.cos(v.yaw);
+    let hitV = 0;
+    for (let it = 0; it < 2; it++) for (const o of D.circ) {
+      const cx = nx + nfx * o, cz = nz + nfz * o;
+      for (const idx of collidersNear(w, cx, cz)) {
+        const c = w.colliders[idx];
+        if (c.y1 < v.y + 0.5 || c.y0 > v.y + 2.2) continue;
+        const p = pushOut(c, cx, cz, D.cr);
+        if (p) { nx += p[0]; nz += p[1]; const n = Math.hypot(p[0], p[1]) || 1; hitV = Math.max(hitV, Math.abs((nfx * p[0] + nfz * p[1]) / n * v.v)); }
+      }
+    }
+    // 다른 차
+    for (const o of st.vehicles) {
+      if (o === v) continue; const OD = VEH[o.kind];
+      if (Math.abs(o.x - nx) > 5 || Math.abs(o.z - nz) > 5) continue;
+      for (const a of D.circ) for (const b of OD.circ) {
+        const ax = nx + nfx * a, az = nz + nfz * a, bx = o.x - Math.sin(o.yaw) * b, bz = o.z - Math.cos(o.yaw) * b;
+        const dx = ax - bx, dz = az - bz, d = Math.hypot(dx, dz), m = D.cr + OD.cr;
+        if (d < m && d > 1e-4) { const k = (m - d) / d; nx += dx * k * 0.6; nz += dz * k * 0.6; if (o.alive) { o.x -= dx * k * 0.4; o.z -= dz * k * 0.4; o.v *= 0.9; } hitV = Math.max(hitV, Math.abs(v.v) * 0.5); }
+      }
+    }
+    if (hitV > 2) { v.v *= -0.25; if (hitV > 9 && !st.guest) vehDamage(st, v, (hitV - 9) * (v.kind === "jeep" ? 14 : 7), null, { x: nx, y: v.y + 0.8, z: nz }); st.events.push({ type: "vBump", v: v.id, s: Math.round(hitV) }); }
+    v.x = nx; v.z = nz;
+    // 높이: 바퀴 자리 넷의 바닥(부두 널빤지 위도 됨)
+    // 높이: 바퀴 자리 넷 바닥의 평균(비탈에선 기울여 그리므로 가운데 높이 = 평균). 부두 널빤지 위도 됨. 가운데가 더 높으면(둔덕) 그 높이
+    const c = Math.cos(v.yaw), s = Math.sin(v.yaw); let gy = 0;
+    for (const [lx, lz] of [[-D.hw, -D.hd * 0.75], [D.hw, -D.hd * 0.75], [-D.hw, D.hd * 0.75], [D.hw, D.hd * 0.75]]) gy += vGround(w, v.x + lx * c + lz * s, v.z - lx * s + lz * c, v.y + 0.6) / 4;
+    gy = Math.max(gy, vGround(w, v.x, v.z, v.y + 0.6) - 0.1, -0.6);
+    if (gy < v.y - 0.25) { v.vy = (v.vy || 0) - 20 * dt; v.y = Math.max(gy, v.y + v.vy * dt); } else { v.y = gy; v.vy = 0; }
+    v.spin += v.v * dt / 0.45;
+  }
+  // 차 바닥: 땅 + 넓은 판(부두 널빤지 등)만. 작은 바위·상자 위로는 올라타지 않음(넘거나 막힘)
+  function vGround(w, x, z, feetY) {
+    let g = heightAt(w, x, z);
+    for (const idx of collidersNear(w, x, z)) { const c = w.colliders[idx]; if (c.t === "box" && c.hw > 1.4 && c.hd > 1.4 && c.y1 > g && c.y1 <= feetY && insideXZ(c, x, z, 0.05)) g = c.y1; }
+    return g;
+  }
+  function stepVehicles(st, dt) {
+    if (!st.vehicles) return;
+    for (const v of st.vehicles) {
+      if (!v.alive) continue;
+      driveVehicle(st, v, dt);
+      placeOccupants(st, v);
+      // 엔진 소리: 봇이 60m 안에서 듣고 돌아봄(0.5초마다)
+      if (v.seats[0] >= 0 && Math.abs(v.v) > 3 && (v.noiseT = (v.noiseT || 0) - dt) <= 0) {
+        v.noiseT = 0.5; const id = v.seats[0];
+        for (const o of st.fighters) if (o.ai && o.alive && o.veh < 0 && Math.abs(o.x - v.x) < 60 && Math.abs(o.z - v.z) < 60 && Math.hypot(o.x - v.x, o.z - v.z) < 60 && !(st.teamMode && o.team === st.fighters[id].team)) o.ai.heard = { x: v.x, z: v.z, t: st.time, id };
+      }
+      // 치기: 빠를 때만 피해(최대 40, 같은 사람 1.2초에 한 번), 우리 편은 밀기만
+      const sp = Math.abs(v.v); if (sp < 1) continue;
+      const D = VEH[v.kind], fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw), team = vehTeam(st, v), drv = v.seats[0] >= 0 ? st.fighters[v.seats[0]] : null;
+      for (const f of st.fighters) {
+        if (!f.alive || f.veh >= 0 || Math.abs(f.y - v.y) > 2) continue;
+        if (Math.abs(f.x - v.x) > 4 || Math.abs(f.z - v.z) > 4) continue;
+        let hit = false;
+        for (const o of D.circ) { const cx = v.x + fx * o, cz = v.z + fz * o; if (Math.hypot(f.x - cx, f.z - cz) < D.cr + 0.45) hit = true; }
+        if (!hit) continue;
+        const rel = (f.x - v.x) * fx + (f.z - v.z) * fz;   // 앞쪽이면 옆으로 밀어냄
+        const sx = -fz, sz = fx, side = ((f.x - v.x) * sx + (f.z - v.z) * sz) >= 0 ? 1 : -1;
+        f.vx = fx * v.v * 0.5 + sx * side * Math.min(9, sp * 0.6); f.vz = fz * v.v * 0.5 + sz * side * Math.min(9, sp * 0.6); f.vy = Math.min(5, sp * 0.25); f.onGround = false;
+        const friend = team != null && st.teamMode ? f.team === team : false;
+        if (sp > 5.5 && !friend && rel * Math.sign(v.v) > -0.5 && (v.runCd[f.id] || -9) + RUN_CD < st.time) {
+          v.runCd[f.id] = st.time;
+          applyDamage(st, drv, f, Math.min(40, sp * 2.1), { how: "veh", w: v.kind, x: f.x, y: f.y + 1, z: f.z });
+          st.events.push({ type: "vRun", v: v.id, tgt: f.id });
+          v.v *= 0.82;
+        }
       }
     }
   }
@@ -1003,7 +1374,7 @@ window.ISLE_SIM = (() => {
         // 봇끼리는 판 초반엔 가까이 와야(또는 먼저 맞아야) 싸움 → 한 판 4~7분
         const threat = ai.threat === o.id && st.time - ai.threatT < 4;
         // 12/13 검수: 사람만 먼저 노려지지 않게 — 초반엔 사람도 가까이 와야 보임, 봇끼리는 조금 더 멀리서 붙음
-        const maxView = o.isBot && !threat ? (st.time < 210 ? 22 : st.time < 320 ? 35 : 90) : threat ? 100 : (st.time < 60 ? 18 : st.time < 150 ? 40 : 100);
+        const maxView = o.isBot && !threat ? (st.time < 210 * TS ? 22 : st.time < 320 * TS ? 35 : 90) : threat ? 100 : (st.time < 60 ? 18 : st.time < 150 * TS ? 40 : 100);
         if (d > maxView) continue;
         if (o.isBot && ai.ignore && ai.ignore[o.id] > st.time && d > 6) continue;
         if (!o.isBot && st.time < 13 && !threat) continue;   // 사람은 막 착지해 무기 줍는 중
@@ -1039,7 +1410,7 @@ window.ISLE_SIM = (() => {
     const outNow = Math.hypot(f.x - z.x, f.z - z.z) > z.r - 3;
     let mode;
     const fistSpare = !hasGun && tgt && !tgt.isBot && st.time < 70 && !(ai.threat === tgt.id && st.time - ai.threatT < 4) && !(tgt.idleA && st.time - tgt.idleA.t > 15);   // (15초 넘게 서 있기만 하면 예외)   // 판 초반 맨손 봇은 사람을 먼저 때리러 가지 않음(줍기 먼저)
-    if (visible && !fistSpare && (hasGun || Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14)) mode = (f.hp < 30 && f.bandages > 0 && !outNow) ? "retreat" : "fight";
+    if (visible && !fistSpare && (hasGun || (Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14 && !(tgt.isBot && st.time < 260 * TS)))) mode = (f.hp < 30 && f.bandages > 0 && !outNow) ? "retreat" : "fight";
     else if (st.teamMode && (ai.mate = reviveTarget(st, f)) && !outNow) mode = "revive";
     else if (outNow || (outNext && z.stage === "shrink") || (outNext && z.t < 18)) mode = "zone";
     else if (f.hp < 65 && f.bandages > 0 && st.time - f.hurtT > 2.5) mode = "heal";
@@ -1050,7 +1421,7 @@ window.ISLE_SIM = (() => {
       const dx = tgt.x - f.x, dz = tgt.z - f.z, d = Math.hypot(dx, dz);
       ai.seeT += dt;
       // 봇끼리 오래 끌면 서로 흩어짐(사람 상대는 끝까지)
-      if (tgt.isBot && ai.seeT > 5 + ai.roamPref * 4 && st.time < 260) { (ai.ignore || (ai.ignore = {}))[tgt.id] = st.time + 12; ai.target = null; ai.goal = { x: f.x + (f.x - tgt.x), z: f.z + (f.z - tgt.z) }; ai.goalT = 6; }
+      if (tgt.isBot && ai.seeT > 5 + ai.roamPref * 4 && st.time < 260 * TS) { (ai.ignore || (ai.ignore = {}))[tgt.id] = st.time + 12; ai.target = null; ai.goal = { x: f.x + (f.x - tgt.x), z: f.z + (f.z - tgt.z) }; ai.goalT = 6; }
       // 조준(사람처럼: 반응 시간 + 처음엔 흔들리다가 맞춰감)
       ai.errT -= dt;
       const base = (0.03 + d * 0.0008) / ai.skill * (tgt.isBot ? 1.35 : (st.time < 60 ? 2.4 : 1.25));   // 사람 상대는 더 흔들림
@@ -1119,13 +1490,13 @@ window.ISLE_SIM = (() => {
       inp.heal = true; gx = null;
     } else {
       // 줍기 / 돌아다니며 사냥
-      const p = (!hasGun) ? nearestPickup(st, f, 70, q => q.kind === "weapon") : nearestPickup(st, f, 35, q => wants(f, q) && Math.hypot(q.x - z.tx, q.z - z.tz) < z.tr + 10);
+      const p = (!hasGun) ? nearestPickup(st, f, 90, q => q.kind === "weapon") : nearestPickup(st, f, 35, q => wants(f, q) && Math.hypot(q.x - z.tx, q.z - z.tz) < z.tr + 10);
       if (p) { gx = p.x; gz = p.z; if (Math.hypot(p.x - f.x, p.z - f.z) < 2.2) inp.use = true; }
       // 30~40초 넘게 거의 안 움직인 사람은 가장 가까운 봇(총 있음)이 찾아감
       if (hasGun) for (const h of st.fighters) {
         if (h.isBot || !h.alive || !h.idleA || st.time - h.idleA.t < 25 || sameTeam(st, h, f)) continue;
         let near = null, nd = 1e9; for (const o of st.fighters) if (o.isBot && o.alive && !o.downed && !sameTeam(st, o, h) && (o.slots[0] || o.slots[1])) { const dd = Math.hypot(o.x - h.x, o.z - h.z); if (dd < nd) { nd = dd; near = o; } }
-        if (near === f && nd < 160) { gx = h.x; gz = h.z; if (nd < 30) { ai.threat = h.id; ai.threatT = st.time; } }
+        if (near === f && nd < 260) { gx = h.x; gz = h.z; if (nd < 30) { ai.threat = h.id; ai.threatT = st.time; } }
       }
       else {
         // 팀전: 동료와 너무 멀어지면 동료 쪽으로(느슨하게, 28m 안)
@@ -1135,9 +1506,9 @@ window.ISLE_SIM = (() => {
           ai.goalT = 8 + R() * 8;
           // 소리 난 곳 / 가장 가까운 상대 쪽 / 구역 안 아무 데
           let g = null;
-          if (ai.heard && st.time - ai.heard.t < 6 && Math.hypot(ai.heard.x - f.x, ai.heard.z - f.z) < 60 && R() < 0.25 + 0.5 * clamp((st.time - 90) / 150, 0, 1)) g = { x: ai.heard.x + (R() - 0.5) * 10, z: ai.heard.z + (R() - 0.5) * 10 };
+          if (ai.heard && st.time - ai.heard.t < 6 && Math.hypot(ai.heard.x - f.x, ai.heard.z - f.z) < 60 && R() < 0.25 + 0.5 * clamp((st.time - 90 * TS) / (150 * TS), 0, 1)) g = { x: ai.heard.x + (R() - 0.5) * 10, z: ai.heard.z + (R() - 0.5) * 10 };
           else if (ai.lastSeen && R() < 0.4) g = { x: ai.lastSeen.x, z: ai.lastSeen.z };
-          else if (R() < 0.05 + 0.6 * clamp((st.time - 60) / 200, 0, 1)) {
+          else if (R() < 0.05 + 0.6 * clamp((st.time - 60 * TS) / (200 * TS), 0, 1)) {
             let nb = null, nd = 1e9;
             for (const o of st.fighters) if (o !== f && o.alive && !sameTeam(st, o, f)) { const d = Math.hypot(o.x - f.x, o.z - f.z); if (d < nd) { nd = d; nb = o; } }
             if (nb) g = { x: nb.x + (R() - 0.5) * 20, z: nb.z + (R() - 0.5) * 20 };
@@ -1145,7 +1516,7 @@ window.ISLE_SIM = (() => {
           // 판 초반: 근처 사람 쪽으로 슬금슬금(첫 교전 30초 안)
           const hu = st.fighters[0];
           if (!g && hu.alive && !sameTeam(st, hu, f) && st.time < 70 && Math.hypot(hu.x - f.x, hu.z - f.z) < 110 && R() < 0.25) g = { x: hu.x + (R() - 0.5) * 16, z: hu.z + (R() - 0.5) * 16 };
-          if (!g && st.time < 140) { const a = R() * 6.28, d = 10 + R() * 25; g = { x: f.x + Math.cos(a) * d, z: f.z + Math.sin(a) * d }; if (heightAt(w, g.x, g.z) < 0.8) g = null; }
+          if (!g && st.time < 140 * TS) { const a = R() * 6.28, d = 12 + R() * 35; g = { x: f.x + Math.cos(a) * d, z: f.z + Math.sin(a) * d }; if (heightAt(w, g.x, g.z) < 0.8) g = null; }
           if (!g) { const a = R() * 6.28, d = Math.sqrt(R()) * z.tr * 0.8; g = { x: z.tx + Math.cos(a) * d, z: z.tz + Math.sin(a) * d }; }
           if (Math.hypot(g.x - z.tx, g.z - z.tz) > z.tr) { g.x = lerp(g.x, z.tx, 0.5); g.z = lerp(g.z, z.tz, 0.5); }
           ai.goal = g;
@@ -1169,7 +1540,7 @@ window.ISLE_SIM = (() => {
         else {
           for (const off of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]) {
             const yy = mvYaw + off, px = f.x - Math.sin(yy) * 2.2, pz = f.z - Math.cos(yy) * 2.2;
-            if (!blockedAt(w, px, pz, 0.45) && heightAt(w, px, pz) > -0.9) { if (off) { ai.detour = off; ai.detourT = 0.5; } mvYaw = yy; break; }
+            if (!blockedAt(w, px, pz, 0.45) && !vehAt(st, px, pz, 0.5) && heightAt(w, px, pz) > -0.9) { if (off) { ai.detour = off; ai.detourT = 0.5; } mvYaw = yy; break; }
           }
         }
       }
@@ -1180,6 +1551,13 @@ window.ISLE_SIM = (() => {
       const moved = Math.hypot(f.x - ai.lx, f.z - ai.lz);
       if (moving && moved < 0.8) { inp.jump = true; ai.detour = (R() < 0.5 ? 1 : -1) * (1 + R()); ai.detourT = 1.0; ai.goalT = 0; }
       ai.stuckT = 0; ai.lx = f.x; ai.lz = f.z;
+    }
+    // 달려오는 차: 옆으로 비켜섬(봇은 운전은 안 함, 차·탄 사람은 총으로 상대)
+    for (const v of st.vehicles || []) {
+      if (!v.alive || Math.abs(v.v) < 6 || v.seats.includes(f.id)) continue;
+      const dx = f.x - v.x, dz = f.z - v.z, d = Math.hypot(dx, dz); if (d > 16) continue;
+      const fx = -Math.sin(v.yaw) * Math.sign(v.v), fz = -Math.cos(v.yaw) * Math.sign(v.v), ahead = dx * fx + dz * fz, side = dx * fz - dz * fx;
+      if (ahead > 0 && Math.abs(side) < 2.6) { moving = true; mvYaw = Math.atan2(-fz * (side >= 0 ? 1 : -1), fx * (side >= 0 ? 1 : -1)); wantRun = true; break; }
     }
     // 바라볼 방향(돌리는 속도 제한)
     const want = faceYaw != null ? faceYaw : mvYaw;
@@ -1252,6 +1630,7 @@ window.ISLE_SIM = (() => {
       if (f.isBot) { if (st.botsOn) botThink(st, f, dt); else { const i = f.input; i.mx = i.mz = 0; i.fire = false; i.yaw = f.yaw; i.pitch = f.pitch; i.jump = false; } }
       stepFighter(st, f, dt);
     }
+    stepVehicles(st, dt);
     stepGrenades(st, dt);
     if (st.over && st.endT == null) st.endT = st.time;
     if (st.events.length > 800) st.events.splice(0, st.events.length - 800);
@@ -1261,7 +1640,8 @@ window.ISLE_SIM = (() => {
     WEAPONS, THROW, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
     MODES, MODE_NAME, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
-    pickUp, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput,
+    pickUp, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
+    VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };
 })();
