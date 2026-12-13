@@ -1,7 +1,9 @@
-// 네온 레이드 협동 방 (2~4명). 서버는 메시지만 전달하고 게임 계산은 방장 브라우저가 한다.
+// 네온 레이드 협동 방 (2~4명) + 에잇섬 같이 하기 방 (c=isle, 2~8명, BK 12/13). 서버는 메시지만 전달하고 게임 계산은 방장 브라우저가 한다.
 // 사이트(Pages Function /api/coop)가 바인딩으로 이 Durable Object 에 웹소켓을 넘긴다. Worker 주소는 공개하지 않음(workers_dev=false).
 // 방 1개 = DO 1개(방 코드 이름). 웹소켓 휴면 API 를 써서 조용할 땐 비용이 거의 안 든다.
-const MAX = 4, MSG_MAX = 6000;
+const MAX = 4, MAX_ISLE = 8, MSG_MAX = 6000;
+// 방 인원 상한: 방을 처음 연 사람(방장)이 에잇섬(c=isle)이면 8명, 아니면 4명.
+const capOf = (firstCls) => (firstCls === "isle" ? MAX_ISLE : MAX);
 
 export class Room {
   constructor(ctx, env) { this.ctx = ctx; this.env = env; }
@@ -16,7 +18,8 @@ export class Room {
     const u = new URL(req.url), list = this.peers();
     const name = String(u.searchParams.get("n") || "").slice(0, 16) || "모험가", cls = String(u.searchParams.get("c") || "knight").slice(0, 12);
     const started = (await this.ctx.storage.get("started")) && list.length > 0;
-    if (list.length >= MAX) return new Response(JSON.stringify({ error: "full" }), { status: 409 });
+    const first = list.length ? list.slice().sort((x, y) => x.a.j - y.a.j)[0].a.cls : cls;
+    if (list.length >= capOf(first)) return new Response(JSON.stringify({ error: "full" }), { status: 409 });
     if (started) return new Response(JSON.stringify({ error: "started" }), { status: 409 });
     if (!list.length) await this.ctx.storage.delete("started");
     const pair = new WebSocketPair(), [client, server] = Object.values(pair);
