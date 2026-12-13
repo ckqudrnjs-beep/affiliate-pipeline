@@ -667,7 +667,7 @@
       const body = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
       const pairs = [], hips = [], mats = [], own = {};
       let handR = null, head = null, chest = null, armL = null, armR = null, waist = null;
-      const tone = UNIFORM_TONE[id % 3], LIFT = 1.75, rimU = { value: 1 };   // 테두리 빛 세기(15m 넘으면 1.5배)   // 회색 그림(평균 0.55)을 곱하므로 그만큼 올림
+      const tone = UNIFORM_TONE[id % 3], LIFT = 1.75, rimU = { value: 1 }, liftU = { value: 0 };   // liftU: 30m 넘으면 군복을 밝혀 몸이 보이게   // 테두리 빛 세기(15m 넘으면 1.5배)   // 회색 그림(평균 0.55)을 곱하므로 그만큼 올림
       body.traverse(o => {
         if (o.isBone) {
           const n = o.name.replace(/_\d+$/, ""), b = src[n];   // 몸통·머리 두 뼈대가 한 파일에 있어 뒤쪽은 이름 끝에 _1 이 붙음
@@ -687,7 +687,7 @@
             else if (k === "belt") { m.map = null; m.color.set("#59603c"); }                     // 올리브 탄띠
             else if (k === "skin") m.color.set(SKIN_TINT[(id * 3 + 1) % 4]);
             // 15m 넘어서도 몸 윤곽이 읽히게 약한 테두리 빛(프레넬)
-            if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.fragmentShader = "uniform float uRim;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim;\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim2"; }
+            if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.fragmentShader = "uniform float uRim; uniform float uLift;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim + diffuseColor.rgb * uLift;\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim3"; }
           }
           o.material = own[k]; o.castShadow = true; o.frustumCulled = false;
         }
@@ -715,7 +715,7 @@
         const fight = !f || !f.ai || f.ai.state === "fight";
         ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
         body.updateMatrixWorld(true);
-        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 15 ? 1.5 : 1 + 0.5 * Math.max(0, (cd - 10) / 5);
+        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5));
         if (armL && armR) {
           rig.group.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
           lower(armR, 0.62 * ready + 0.1); lower(armL, 0.5 * ready + 0.1);   // 겨눌 때도 총을 5cm쯤 낮춰 눈이 보이게
@@ -822,7 +822,12 @@
       const gm = window.GAME_ASSETS.cloneGunModel(def.model, len); if (!gm) return;
       const hold = new THREE.Group();
       gm.obj.position.set(-(gm.box.min.x + gm.box.max.x) / 2, -(gm.box.min.y + gm.box.max.y) / 2, -(gm.box.min.z + gm.box.max.z) / 2);
-      hold.add(gm.obj); styleGun(hold, p.w, gm); hold.scale.setScalar(1.15); it.add(hold);
+      hold.add(gm.obj); styleGun(hold, p.w, gm);
+      // 바닥 총: 세로로 서 있지 않게 눕히고 옆모습이 위로 보이게 기울임, 1.3배
+      const bx = new THREE.Box3().setFromObject(hold), sz = bx.getSize(new THREE.Vector3());
+      const tilt = new THREE.Group(); tilt.add(hold);
+      if (sz.y > sz.z && sz.y > sz.x) hold.rotation.x = Math.PI / 2; else if (sz.x > sz.z) hold.rotation.y = Math.PI / 2;
+      tilt.rotation.z = 0.5; tilt.position.y = 0.05; tilt.scale.setScalar(1.5); it.add(tilt);
       return;
     }
     const g = new THREE.Group(), P = pickMat;
@@ -1015,8 +1020,8 @@
   }
   function placeFpRig() {   // 오른 어깨를 카메라 기준 (x, y, z) 에(화면 밖 아래·뒤)
     const r = fpRig; if (!r) return;
-    const sx = MOBILE ? 0.17 : 0.2, s = r.R.sh;
-    r.root.position.set(sx + s.x * FP_S, -0.3 - s.y * FP_S, 0.1 + s.z * FP_S);
+    const sx = MOBILE ? 0.17 : 0.2, s = r.R.sh, k = adsAmt;   // 조준 중엔 어깨를 18cm 아래·조금 뒤로(팔뚝은 화면 밖, 손·손목만)
+    r.root.position.set(sx + s.x * FP_S, -0.3 - 0.18 * k - s.y * FP_S, 0.1 + 0.06 * k + s.z * FP_S);
   }
   function ikMark(g, side, pos, along, palm, pose, parent) {
     const o = new THREE.Object3D(); o.position.copy(pos); (parent || g).add(o);
@@ -1074,10 +1079,12 @@
     // 손가락: 손바닥 쪽으로 굽힘(오른 검지는 방아쇠에 살짝)
     const n = _v3.crossVectors(along, palm).normalize(), cv = CURL[mk.pose] || CURL.wrap;
     a.fing.forEach((ch, fi) => ch.forEach((b, j) => { b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(n, cv[fi][j])); setWQ(b, _q2); }));
-    const tk = mk.pose === "fist" ? [0.9, 0.7, 0.6] : [0.55, 0.45, 0.35];
+    const fist = mk.pose === "fist";
+    const tk = fist ? [1.0, 0.9, 0.7] : [0.55, 0.45, 0.35];
     a.thumb.forEach((b, j) => {
       const c = (a.thumb[j + 1] || null); const td = c ? c.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize() : along;
-      const ax = j === 0 ? new THREE.Vector3().crossVectors(td, palm).normalize() : n;
+      // 주먹: 엄지 첫 마디를 손 방향 축으로 돌려 검지 위로 접음(엄지 내림처럼 안 보이게)
+      const ax = j === 0 ? (fist ? along.clone().multiplyScalar(-1) : new THREE.Vector3().crossVectors(td, palm).normalize()) : n;
       b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(ax, tk[j])); setWQ(b, _q2);
     });
   }
@@ -1086,7 +1093,7 @@
     const ik = vm && vm.userData.ik;
     r.root.visible = !!(ik && vm.visible);
     if (!r.root.visible) return;
-    camera.updateMatrixWorld(true);
+    placeFpRig(); camera.updateMatrixWorld(true);
     solveArm(r.R, ik.R, POLE_R, !ik.R);
     solveArm(r.L, ik.L, POLE_L, !ik.L || false);
   }
@@ -1141,7 +1148,7 @@
       const fr = new THREE.Group(); g.add(fr); g.userData.fistR = fr;
       if (getFpRig()) {   // 뼈대 팔: 두 주먹 준비 자세(손등이 바깥, 주먹이 위로 살짝)
         ikMark(g, "R", new THREE.Vector3(0.0, 0.02, -0.08), [-0.15, 0.35, -1], [-1, 0.1, 0], "fist", fr);
-        ikMark(g, "L", new THREE.Vector3(-0.36, 0.0, -0.04), [0.15, 0.35, -1], [1, 0.1, 0], "fist");
+        ikMark(g, "L", new THREE.Vector3(-0.36, 0.0, -0.04), [0.15, 0.35, -1], [1, -0.22, 0], "fist");   // 안쪽으로 12도쯤 돌린 주먹
       } else {
         buildArm(fr, new THREE.Vector3(0.0, 0.0, -0.06), new THREE.Vector3(0.12, -0.2, 0.34), false, "fist");
         buildArm(g, new THREE.Vector3(-0.38, -0.02, -0.02), new THREE.Vector3(-0.52, -0.22, 0.36), true, "fist");
@@ -1876,9 +1883,11 @@
     }
     // 이름표 겹침: 가까운 사람 먼저, 이미 놓인 것과 60px 안이면 위로 16px씩 밀기
     tagList.sort((a, b) => a.d - b.d);
+    const bnR = bannerT > 0 ? $("banner").getBoundingClientRect() : null;
     for (let i = 0; i < tagList.length; i++) {
       const t = tagList[i];
       for (let n = 0; n < 4; n++) { let hit = false; for (let j = 0; j < i; j++) { const o = tagList[j]; if (Math.abs(o.x - t.x) < 60 && Math.abs(o.y - t.y) < 16) { t.y -= 16; hit = true; } } if (!hit) break; }
+      if (bnR && t.y > bnR.top - 4 && t.y - 34 < bnR.bottom + 4 && Math.abs(t.x - (bnR.left + bnR.right) / 2) < (bnR.right - bnR.left) / 2 + 40) t.y = bnR.bottom + 40;   // 알림 띠와 겹치면 이름표를 띠 아래로
       t.fv.tag.style.left = t.x.toFixed(0) + "px"; t.fv.tag.style.top = t.y.toFixed(0) + "px";
     }
     tagList.length = 0;
