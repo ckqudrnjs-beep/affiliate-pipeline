@@ -15,8 +15,16 @@ function go(){
  const ov=document.createElement('div');ov.id='dl-ov';
  const f=document.createElement('iframe');f.id='dl-frame';f.src=SRC;f.title='네온 듀얼';f.allow='fullscreen; autoplay';f.setAttribute('allowfullscreen','');
  const x=document.createElement('button');x.id='dl-x';x.type='button';x.textContent='✕ 5락실로 돌아가기';x.onclick=close;
+ // 게임 안(로비 머리띠·일시정지 화면)에 돌아가기 버튼이 뜨면 바깥 버튼은 숨김 → 경기 중 아래 가운데를 가리지 않음. 게임이 못 뜨면 바깥 버튼이 그대로 남음
+ window.__dlClose=close;window.__dlOwnExit=()=>{x.style.display='none'};
  ov.append(f,x);document.body.appendChild(ov);document.documentElement.style.overflow='hidden';
  full(ov);f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}});
 }
 $('dl-go').addEventListener('click',go);
+// 시작 전 스페이스·엔터 = 듀얼 시작(페이지가 굴러가던 문제). 게임 칸이 절반 이상 보일 때만 가로챔
+addEventListener('keydown',e=>{if(e.code!=='Space'&&e.code!=='Enter')return;if($('dl-ov')||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+ const t=e.target;if(t&&t.closest&&t.closest('input,textarea,select,button,a,[contenteditable],summary'))return;
+ const r=$('dl-cab').getBoundingClientRect(),vh=innerHeight;if(r.height<=0)return;
+ const seen=Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));if(seen<r.height*0.5)return;
+ e.preventDefault();go()});
 })();

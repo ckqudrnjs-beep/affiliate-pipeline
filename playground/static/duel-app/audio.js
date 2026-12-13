@@ -422,8 +422,10 @@ window.FPS_AUDIO = (() => {
       tone(c, masterGain, t + 0.79, 180, 90, 0.05, "triangle", 0.11);
     },
     // 12/11: 맞힘 = 몸은 '퍽+딱', 머리는 쇳소리 '팅' — 눈 감고도 구분되게
-    hit(crit) {
+    hit(crit, streak = 0) {
       const c = ensure(); if (!c || !noiseBuf) return; const t = c.currentTime;
+      // 3라운드: 연속 맞힘이면 짧은 '틱' 음이 한 발마다 반음씩 오름(둘째 인자 없으면 예전과 같음)
+      if (streak > 0) { const f = 880 * Math.pow(1.0595, Math.min(streak, 8)); tone(c, masterGain, t + 0.012, f, f * 1.02, 0.06, "triangle", 0.07); }
       if (crit) {
         [[2950, 0.32], [4150, 0.18], [6300, 0.09]].forEach(([f, v]) => tone(c, masterGain, t, f, f * 0.985, 0.28, "sine", v * 0.35));
         nb(c, masterGain, t, 0.025, 7000, "highpass", 0.7, 0.10);
@@ -459,6 +461,23 @@ window.FPS_AUDIO = (() => {
       noiseBurst(0.55, 420, "lowpass", 0.7, 0.35, 0, 110);
       punch(120, 24, 0.45, "sawtooth", 0.28, 0);
       noiseBurst(0.26, 1500, "bandpass", 1.1, 0.16, 0.03, 380);
+    },
+    // 3라운드(12/13) 추가: 무기 꺼내는 딸깍(0.08초) · 제자리 점프 발돋움 · 라운드 패배 내려가는 2음. 기존 소리는 그대로
+    weaponSwap() {
+      noiseBurst(0.03, 2600, "bandpass", 2.2, 0.13, 0, 1500);
+      punch(420, 230, 0.05, "triangle", 0.09, 0.006);
+      noiseBurst(0.035, 3800, "bandpass", 2.6, 0.12, 0.05);
+      punch(300, 170, 0.03, "triangle", 0.07, 0.05);
+    },
+    jump() {
+      punch(150, 82, 0.07, "sine", 0.15, 0);
+      noiseBurst(0.07, 900, "bandpass", 1.1, 0.08, 0, 2100);
+    },
+    roundLose() {
+      [[392.0, 0], [293.66, 0.16]].forEach(([f, d]) => {
+        punch(f, f * 0.97, 0.26, "triangle", 0.09, d);
+        punch(f / 2, f / 2 * 0.97, 0.3, "sine", 0.06, d);
+      });
     },
     roundWin() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
