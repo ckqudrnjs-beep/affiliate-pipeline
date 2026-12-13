@@ -263,3 +263,20 @@ body:not(.mob) #btn-start { min-width: 280px; min-height: 72px; font-size: 28px;
   #r-by { font-size: 12px; margin-bottom: 6px; min-height: 0; }
   #result .btns button { min-height: 40px; min-width: 140px; font-size: 16px; }
 }
+
+/* ── 라운드 4 고침 ── */
+/* 맞은 방향: 쏜 쪽을 가리키는 굵은 호(지름 340px, 0.8초) */
+.hurt { width: 340px; height: 340px; margin: -170px 0 0 -170px; border-width: 12px; border-top-color: rgba(255, 70, 45, .95); filter: drop-shadow(0 0 8px rgba(255, 60, 40, .9)); animation: hurtFade .8s ease-out forwards; }
+/* 휴대폰: 체력·방어 칸을 앉기 버튼에서 떼어 왼쪽으로, 폭 줄임 */
+body.mob #status { right: 300px; width: 170px; }
+/* 왼쪽 아래 키 안내: 20초 뒤 흐리게 */
+#keys-hint.dim { opacity: .18; transition: opacity 1.2s; }
+/* 시작 뒤 섬으로 가는 중 막대 */
+#loading-go { position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); width: min(420px, 70vw); text-align: center; font-weight: 800; color: #fff8e6; text-shadow: 0 1px 4px rgba(0, 0, 0, .7); z-index: 50; }
+#loading-go .bar { margin-top: 8px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .2); overflow: hidden; }
+#loading-go .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #5fe0c8, #ffd36b); transition: width .3s; }
+#loading-go { opacity: 0; animation: goIn .3s 2s forwards; }
+#loading-go.hidden { display: none; }
+#loading-go .bar i { width: 100%; transform-origin: left; animation: goBar 6s 2s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes goIn { to { opacity: 1; } }
+@keyframes goBar { from { transform: scaleX(0); } to { transform: scaleX(.95); } }

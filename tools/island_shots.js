@@ -1,7 +1,8 @@
 // 에잇섬(EIGHTSOME) 사진 찍기: PC 1920×1080 + 휴대폰 가로(iPhone 13) 같은 장면.
 // 쓰는 법: (cd playground/static/duel-app && python3 -m http.server 8790) 띄운 뒤
 //   node tools/island_shots.js [출력폴더=/tmp/island-shots] [seed=1] [pc|phone|all]
-// 장면: 01 첫 화면, 02 떨어진 직후, 03 무기 줍기, 04 교전 중 쏘는 순간, 05 밀물 경계, 06 탈락 결과, 07 1위 결과
+// 장면: 01 첫 화면, 02 떨어진 직후, 03 맨손 주먹(0.05/0.15/0.3초), 04 봇 5·15·40m, 05 조준, 06 쏘기(실제 입력), 07 맞은 방향, 08 탈락 직후, 09 탈락 카드
+// 사진은 JPEG 품질 80. Playwright 가 전역 설치면 NODE_PATH=$(npm root -g) node tools/island_shots.js …
 const { chromium, devices } = require("playwright");
 const fs = require("fs");
 const OUT = process.argv[2] || "/tmp/island-shots";
@@ -16,101 +17,99 @@ async function run(browser, tag, ctxOpts) {
   const errs = [];
   page.on("console", m => { if (m.type() === "error") errs.push(m.text()); });
   page.on("pageerror", e => errs.push("PAGEERR " + e.message));
-  const shot = async name => { await page.screenshot({ path: `${OUT}/${tag}-${name}.png` }); console.log(`${tag}-${name}.png`); };
+  // 저장 공간 아끼기: JPEG 품질 80
+  const shot = async name => { await page.screenshot({ path: `${OUT}/${tag}-${name}.jpg`, type: "jpeg", quality: 80 }); console.log(`${tag}-${name}.jpg`); };
   const ready = () => page.waitForFunction(() => window.__isle && document.getElementById("btn-start") && !document.getElementById("btn-start").disabled, null, { timeout: 120000 });
   // 컨테이너 크롬(소프트웨어 렌더)은 한 장 그리는 데 오래 걸림 → 시간 대신 '그려진 장 수'로 기다림
   const settle = async ms => { await page.waitForTimeout(ms); const f0 = await page.evaluate(() => window.__isle.frames()); await page.waitForFunction(f => window.__isle.frames() >= f + 3, f0, { timeout: 120000 }); };
   const I = (fn, ...a) => page.evaluate(fn, ...a);
+  const vp = page.viewportSize();
+  let cdp = null;
+  // 실제 입력: PC 는 마우스 왼쪽, 휴대폰은 쏘기 버튼 터치
+  const press = async () => {
+    if (tag === "phone") {
+      cdp = cdp || await page.context().newCDPSession(page);
+      const r = await I(() => { const b = document.getElementById("tb-fire").getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r.x, y: r.y, id: 7 }] });
+    } else { await page.mouse.move(vp.width / 2, vp.height / 2); await page.mouse.down(); }
+  };
+  const release = async () => { if (tag === "phone") await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); else await page.mouse.up(); };
 
   // 01 첫 화면
   await page.goto(`${BASE}?seed=${SEED}`);
   await ready(); await settle(2500); await shot("01-start");
 
-  // 02 떨어진 직후(하늘에서 내려와 막 닿은 순간: 근처 빛기둥 = 무기)
+  // 02 떨어진 직후(휴대폰: 앉기 버튼과 체력 칸이 안 겹치는지)
   await page.goto(`${BASE}?seed=${SEED}&autostart=1`);
   await ready();
-  await page.waitForFunction(() => { const s = window.__isle.state(); return s.time > 0.5; }, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.__isle.state().time > 0.5, null, { timeout: 60000 });
   await I(() => window.__isle.botsOff());
-  await page.waitForFunction(() => { const p = window.__isle.state().player; return p && window.__isle.state().time > 3; }, null, { timeout: 180000 });
+  await page.waitForFunction(() => window.__isle.state().time > 3, null, { timeout: 180000 });
   await settle(600); await shot("02-landed");
 
-  // 03 무기 줍기(받침대 앞, 줍기 안내)
-  await I(() => { const w = window.__isle.nearestWeapon(); window.__isle.teleport(w.x + 4.2, w.z + 2.4, w.x, w.z); });
-  await I(() => { const s = window.__isle.state(); window.__isle.look(s.player.yaw, -0.22); });
-  await settle(900); await shot("03-pickup-before");
-  await I(() => { const w = window.__isle.nearestWeapon(); window.__isle.teleport(w.x + 0.6, w.z + 0.4, w.x - 6, w.z - 3); window.__isle.look(window.__isle.state().player.yaw, -0.05); });
-  await settle(1200); await shot("03-pickup-after");
+  // 03 맨손 주먹: 실제 입력으로 한 번 치고 0.05 / 0.15 / 0.3초
+  await I(() => { window.__isle.freeze(true); window.__isle.stepInput(1 / 60); });
+  await press(); await I(() => window.__isle.stepInput(1 / 60)); await release();
+  await I(() => window.__isle.stepInput(2 / 60)); await settle(0); await shot("03-fist-005");
+  await I(() => window.__isle.stepInput(6 / 60)); await settle(0); await shot("03-fist-015");
+  await I(() => window.__isle.stepInput(9 / 60)); await settle(0); await shot("03-fist-030");
+  await I(() => window.__isle.freeze(false));
 
-  // 04 교전: 파도 소총, 봇 하나를 정면 12m 에 세우고 가슴에 조준을 고정한 뒤 '실제 입력'(마우스 누름/쏘기 버튼 터치)으로 쏜다.
-  //   시간은 멈춰 두고 1/60초씩 진행: 쏜 순간을 0 으로 0.03 / 0.05 / 0.15 / 0.3초 장면
+  // 04 봇 5m · 15m · 40m (마을 앞 빈 땅)
+  for (const d of [5, 15, 40]) {
+    await I(d => {
+      const s = window.__isle.state(), L = s.landmarks.find(l => l.id === "village");
+      const px = L.x + 4, pz = L.z + 4, a = 0.6, bx = px - Math.sin(a) * d, bz = pz - Math.cos(a) * d;
+      window.__isle.teleport(px, pz); window.__isle.give("rifle", 2);
+      for (let i = 1; i <= 7; i++) window.__isle.placeBot(i, px + 200 + i * 3, pz + 200, false);
+      window.__isle.placeBot(2, bx, bz, true); window.__isle.placeBot(5, bx + 1.6, bz + 0.6, true);
+      window.__isle.teleport(px, pz, bx, bz);
+      const p = window.__isle.state().player, b = window.__isle.botPos(2);
+      window.__isle.look(window.__isle.state().player.yaw, Math.atan2(b.y + 1.0 - p.y - 1.62, d));
+    }, d);
+    await settle(900); await shot(`04-bot-${String(d).padStart(2, "0")}m`);
+  }
+
+  // 05 조준 화면(가늠자·가늠쇠·점, 15m 봇)
   await I(() => {
     const s = window.__isle.state(), L = s.landmarks.find(l => l.id === "village");
-    window.__isle.botsOff();
-    const px = L.x + 4, pz = L.z + 4, a = 0.6;
-    window.__isle.teleport(px, pz);
-    window.__isle.give("rifle", 2);
-    const bx = px - Math.sin(a) * 12, bz = pz - Math.cos(a) * 12;
-    window.__isle.placeBot(1, bx, bz, true);
-    window.__isle.teleport(px, pz, bx, bz);
+    const px = L.x + 4, pz = L.z + 4, a = 0.6, bx = px - Math.sin(a) * 15, bz = pz - Math.cos(a) * 15;
+    window.__isle.placeBot(2, bx, bz, true); window.__isle.teleport(px, pz, bx, bz);
+    const p = window.__isle.state().player, b = window.__isle.botPos(2);
+    window.__isle.look(window.__isle.state().player.yaw, Math.atan2(b.y + 1.2 - p.y - 1.62, 15));
+    window.__isle.aim(true);
   });
-  await settle(1200);
+  await settle(1500); await shot("05-ads"); await I(() => window.__isle.aim(false));
+
+  // 06 쏘기(실제 입력, 정면 12m 봇): 0.03 / 0.15초
   await I(() => {
-    const p = window.__isle.state().player, b = window.__isle.botPos(1);
-    const by = b.y, dx = b.x - p.x, dz = b.z - p.z;
-    const pitch = Math.atan2((by + 1.25) - (p.y + 1.62), Math.hypot(dx, dz));
-    window.__isle.look(Math.atan2(-dx, -dz), pitch);
-    window.__isle.freeze(true);
-    window.__isle.stepInput(1 / 60);
+    const s = window.__isle.state(), L = s.landmarks.find(l => l.id === "village");
+    const px = L.x + 4, pz = L.z + 4, a = 0.6, bx = px - Math.sin(a) * 12, bz = pz - Math.cos(a) * 12;
+    window.__isle.placeBot(2, bx, bz, true); window.__isle.teleport(px, pz, bx, bz);
+    const p = window.__isle.state().player, b = window.__isle.botPos(2);
+    window.__isle.look(Math.atan2(-(b.x - p.x), -(b.z - p.z)), Math.atan2(b.y + 1.25 - p.y - 1.62, 12));
+    window.__isle.freeze(true); window.__isle.stepInput(1 / 60);
   });
-  const hp0 = await I(() => window.__isle.botHp(1));
-  const vp = page.viewportSize();
-  let cdp = null;
-  if (tag === "phone") {
-    cdp = await page.context().newCDPSession(page);
-    const r = await page.evaluate(() => { const b = document.getElementById("tb-fire").getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r.x, y: r.y, id: 7 }] });
-  } else {
-    await page.mouse.move(vp.width / 2, vp.height / 2); await page.mouse.down();
-  }
-  const fired = await I(() => window.__isle.stepInput(1 / 60));            // 이 걸음에서 한 발
-  if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); else await page.mouse.up();
-  await I(() => window.__isle.stepInput(2 / 60)); await settle(0); await shot("04-firing-003");
-  await I(() => window.__isle.stepInput(1 / 60)); await settle(0); await shot("04-firing-005");
-  await I(() => window.__isle.stepInput(6 / 60)); await settle(0); await shot("04-firing-015");
-  await I(() => window.__isle.stepInput(9 / 60)); await settle(0); await shot("04-firing-030");
-  const hp1 = await I(() => window.__isle.botHp(1));
+  const hp0 = await I(() => window.__isle.botHp(2));
+  await press(); const fired = await I(() => window.__isle.stepInput(1 / 60)); await release();
+  await I(() => window.__isle.stepInput(1 / 60)); await settle(0); await shot("06-firing-003");
+  await I(() => window.__isle.stepInput(7 / 60)); await settle(0); await shot("06-firing-015");
+  const hp1 = await I(() => window.__isle.botHp(2));
   console.log(`${tag}: 실제 입력 발사 shots=${fired.shots} 봇 체력 ${hp0} → ${hp1}`);
   await I(() => window.__isle.freeze(false));
-  // 봇 장비(조끼·배낭·머리띠) 가까이
-  await I(() => { const p = window.__isle.state().player, a = window.__isle.state().player.yaw; window.__isle.placeBot(2, p.x - Math.sin(a) * 3.2, p.z - Math.cos(a) * 3.2, true); window.__isle.placeBot(1, p.x - Math.sin(a + 0.5) * 4.5, p.z - Math.cos(a + 0.5) * 4.5, false); window.__isle.look(a, -0.12); });
-  await settle(800); await shot("04-bot-close");
-  await I(() => window.__isle.aim(true)); await settle(700); await shot("04-ads"); await I(() => window.__isle.aim(false));
 
-  // 05 밀물 경계(물빛 벽이 다가오는 모습)
-  await I(() => {
-    const z = window.__isle.state().zone;
-    window.__isle.zoneTo(45);
-    const a = 1.1, x = z.x + Math.cos(a) * 33, zz = z.z + Math.sin(a) * 33;
-    window.__isle.teleport(x, zz, z.x + Math.cos(a) * 80, z.z + Math.sin(a) * 80);
-    window.__isle.look(window.__isle.state().player.yaw, 0.05);
-  });
-  await settle(1200); await shot("05-tide-wall");
-  await I(() => { const z = window.__isle.state().zone, a = 1.1; window.__isle.teleport(z.x + Math.cos(a) * 52, z.z + Math.sin(a) * 52, z.x, z.z); });
-  await settle(1500); await shot("05-tide-outside");
+  // 07 맞은 방향 표시(오른쪽 앞 봇이 쏨)
+  await I(() => { const p = window.__isle.state().player, a = p.yaw - 1.0; window.__isle.placeBot(1, p.x - Math.sin(a) * 10, p.z - Math.cos(a) * 10, true); window.__isle.hurtMe(8); });
+  // 호는 0.8초짜리 화면 요소: 느린 소프트웨어 렌더에선 찍기 전에 사라지므로 복제해 0.15초 모습으로 멈춰 찍음
+  await page.waitForFunction(() => { const el = document.querySelector(".hurt:not(#hurt-snap)"); if (!el) return false; const c = el.cloneNode(); c.id = "hurt-snap"; el.after(c); c.getAnimations().forEach(a => { a.currentTime = 150; a.pause(); }); return true; }, null, { timeout: 30000, polling: 50 });
+  await shot("07-hurt-dir"); await I(() => { const c = document.getElementById("hurt-snap"); c && c.remove(); });
 
-  // 06 탈락 결과
-  await I(() => { window.__isle.zoneTo(150); window.__isle.placeBot(1, window.__isle.state().player.x + 9, window.__isle.state().player.z + 5, true); window.__isle.hurtMe(999); });
+  // 08 탈락 직후 카메라 / 09 탈락 카드
+  await I(() => { window.__isle.zoneTo(150); window.__isle.hurtMe(999); });
   await page.waitForFunction(() => window.__isle.deathT() > 1.3, null, { timeout: 120000 });
-  await I(() => window.__isle.freeze(true)); await settle(0); await shot("06-down"); await I(() => window.__isle.freeze(false));
+  await I(() => window.__isle.freeze(true)); await settle(0); await shot("08-down"); await I(() => window.__isle.freeze(false));
   await page.waitForFunction(() => !document.getElementById("result").classList.contains("hidden"), null, { timeout: 120000 });
-  await settle(300); await shot("06-eliminated");
-
-  // 07 1위 결과
-  await I(s => { window.__isle.restart(s); }, SEED + 1);
-  await page.waitForFunction(() => window.__isle.state().time > 0.3, null, { timeout: 60000 });
-  await I(() => window.__isle.killAllBut(1));
-  await page.waitForFunction(() => !document.getElementById("result").classList.contains("hidden"), null, { timeout: 120000 });
-  await settle(300); await shot("07-winner");
+  await settle(300); await shot("09-eliminated");
 
   const st = await I(() => window.__isle.state());
   console.log(`${tag}: fps≈${st.fps} errors=${errs.length}`);
