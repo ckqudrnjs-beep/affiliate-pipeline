@@ -61,9 +61,9 @@
  },
  {
   "q": "직구 제품 A/S와 반품 현실",
-  "done": false,
+  "done": true,
   "format": "정보",
-  "draft": "overseas-purchase-as-return-reality"
+  "slug": "overseas-purchase-as-return-reality"
  },
  {
   "q": "겨울 난방비 아끼는 생활 습관 10가지",
