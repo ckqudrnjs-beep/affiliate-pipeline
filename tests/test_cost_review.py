@@ -12,8 +12,16 @@ class CostReviewTest(unittest.TestCase):
     def test_credit_by_cycle(self):
         # 11/15 회차 = Max 100달러, 12/15 회차부터 울트라 200달러 (config/paid_services.json)
         self.assertEqual(C.credit_usd(dt.date(2026, 12, 13)), 100)
-        # 울트라 200달러는 BK 가 Console 에서 확인(confirmed)하기 전까지 상한에 안 씀
-        self.assertEqual(C.credit_usd(dt.date(2026, 12, 20)), 100)
+        # 12/13 BK Console: 12/15 회차 = Max 100(1/11 만료) + 울트라 105.05(1/13 만료), 쓸 기한은 이른 쪽
+        self.assertAlmostEqual(C.credit_usd(dt.date(2026, 12, 20)), 205.05)
+        self.assertEqual(C.spend_by(dt.date(2026, 12, 20)), dt.date(2027, 1, 11))
+        self.assertEqual(C.spend_by(dt.date(2026, 12, 13)), dt.date(2026, 12, 14))
+        # 확인 안 된(confirmed=false) 금액은 상한에 안 씀
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d) / "p.json"
+            f.write_text(json.dumps({"claude_api_credit": [{"from": "2026-11-15", "usd": 100}, {"from": "2026-12-15", "usd": 300, "confirmed": False}]}))
+            with mock.patch.object(C, "PAID", f):
+                self.assertEqual(C.credit_usd(dt.date(2026, 12, 20)), 100)
         self.assertEqual(C.cap_usd(dt.date(2026, 12, 13)), 95)
         paid = json.loads(R.PAID.read_text(encoding="utf-8"))
         self.assertEqual(paid["api_cycle_day"], C.CYCLE_DAY)  # 회차 시작일이 코드와 같아야 장부가 맞음
@@ -67,6 +75,18 @@ class CostReviewTest(unittest.TestCase):
     def test_job_names_korean(self):
         for job in C.JOB_CAP:
             self.assertIn(job, R.JOB_KO)
+
+    def test_claude_budget_cap_is_max(self):
+        # BK 12/13: Claude 구독은 Max(월 100달러)까지가 한도, 나머지는 5만원 규칙
+        base = {"krw_per_usd": 1450, "budget_krw_month": 50000, "claude_cap_usd_month": 100}
+        ultra = {**base, "subscriptions": [{"name": "Claude 울트라", "usd_month": 200}, {"name": "Meshy Pro", "krw_month": 31756}]}
+        lines = R.budget_lines(ultra)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Max", lines[0])
+        maxp = {**base, "subscriptions": [{"name": "Claude Max", "usd_month": 100}, {"name": "Meshy Pro", "krw_month": 31756}]}
+        self.assertEqual(R.budget_lines(maxp), [])
+        many = {**maxp, "subscriptions": maxp["subscriptions"] + [{"name": "X", "krw_month": 30000}]}
+        self.assertIn("Meshy", R.budget_lines(many)[0])
 
 
 if __name__ == "__main__":
