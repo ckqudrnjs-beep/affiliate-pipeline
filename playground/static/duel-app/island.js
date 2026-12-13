@@ -14,6 +14,16 @@
   const VM_MODEL = { fist: "fist", pistol: "pistol", smg: "uzi", rifle: "pulse", carbine: "m4", shotgun: "shotgun", sniper: "sniper", frag: "frag" };
   const BOT_LEN = { pistol: 0.3, smg: 0.5, rifle: 0.86, carbine: 0.76, shotgun: 0.82, sniper: 1.1 };
   const OUTFIT = ["#ff7a5c", "#ffc93c", "#4cc3ff", "#9be15d", "#ff5fa2", "#ff9a3c", "#5fe0c8"];   // 밝은 옷(풀·그늘에 안 묻히게)
+  // 팀전(12/13): 우리 편은 늘 청록, 다른 팀은 팀마다 한 색(완장·머리 위 표시·지도)
+  const MATE_COL = "#3fe0c5", ENEMY_TEAM_COL = ["#ff5a4a", "#ffb13c", "#c77dff"];
+  let soloMode = (() => { let m = QS.get("mode"); try { if (!m) m = localStorage.getItem("isleMode"); } catch (e) {} return S.MODES[m] ? m : "ffa"; })();
+  function teamCol(f) {
+    if (!st || !st.teamMode) return OUTFIT[(((f.id - 1) % 7) + 7) % 7];
+    if (f.team === player.team) return MATE_COL;
+    const others = []; for (const o of st.fighters) if (o.team !== player.team && !others.includes(o.team)) others.push(o.team);
+    return ENEMY_TEAM_COL[Math.max(0, others.indexOf(f.team)) % ENEMY_TEAM_COL.length];
+  }
+  const isMate = f => !!(st && st.teamMode && f !== player && f.team === player.team);
   const ACCENT = ["#fff1c2", "#2a3a8a", "#ffe04a", "#2f5a2a", "#ffffff", "#5a2a1a", "#173f5a"];
 
   let renderer, scene, camera, sun, hemi, vis, st, player, clock;
@@ -91,6 +101,7 @@
       if (QS.get("autostart") === "1") startPlay();
     });
     $("btn-start").addEventListener("click", startPlay);
+    buildModeSeg();
     $("btn-again").addEventListener("click", () => { $("loading-go").classList.remove("hidden"); setTimeout(() => { newMatch((Math.random() * 1e9) >>> 0); startPlay(); }, 30); });
     $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
     requestAnimationFrame(loop);
@@ -138,8 +149,20 @@
     return Math.max(52, Math.min(68, THREE.MathUtils.radToDeg(v)));
   }
 
+  // 시작 화면: 혼자 하기 방식 고르기(한 번 누름, 기억함)
+  const MODE_DESC = { ffa: "8명 각자 · 마지막 한 사람", duo: "2명씩 4팀 · 봇이 내 동료", squad4: "4명씩 2팀 · 봇 3명이 내 동료" };
+  function buildModeSeg() {
+    const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
+    const box = document.createElement("div"); box.id = "mode-box";
+    box.innerHTML = '<div id="mode-seg" role="radiogroup">' + ["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" role="radio">${S.MODE_NAME[m]}</button>`).join("") + '</div><div id="mode-desc"></div>';
+    bs.insertAdjacentElement("beforebegin", box);
+    const paint = () => { box.querySelectorAll("button").forEach(b => { const on = b.dataset.m === soloMode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); $("mode-desc").textContent = MODE_DESC[soloMode]; };
+    box.querySelectorAll("button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); soloMode = b.dataset.m; try { localStorage.setItem("isleMode", soloMode); } catch (er) {} paint(); }));
+    paint();
+  }
   function startPlay() {
     if (!assetsReady) return;
+    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && st.mode !== soloMode) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
@@ -165,7 +188,7 @@
     fighterVis.length = 0;
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
-    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans });
+    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode });
     st.paused = true;
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
@@ -185,7 +208,8 @@
     buildMinimapBase();
     setViewModel(null);
     lastHud = {};
-    showBanner("에잇섬", (QS.get("seed") ? `씨앗 ${seed} · ` : "") + "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기", 30, "start");
+    showBanner(st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬", (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${8 / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
+    st.fighters.forEach(f => { f._mate = isMate(f); });
     window.__isleSeed = seed;
   }
   // island-net.js 가 쓰는 최소 연결
@@ -234,9 +258,9 @@
         });
         if (rig.iceCage) rig.iceCage.visible = false;
         for (const c of rig.group.children) if (c.isMesh && /Sphere|Capsule/.test(c.geometry.type)) { c.visible = false; c.castShadow = false; }   // 맞음 판정용 상자는 그리지 않음(판정은 시뮬레이션)
-        if (!dressSoldier(rig, f.id, OUTFIT[(f.id - 1) % 7], f)) addBotGear(rig, f.id);
-        // 머리 위 작은 색 표시(멀리서도 '사람'으로 읽히게)
-        const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: OUTFIT[(f.id - 1) % 7] }));
+        if (!dressSoldier(rig, f.id, teamCol(f), f)) addBotGear(rig, f.id);
+        // 머리 위 작은 색 표시(멀리서도 '사람'으로 읽히게). 팀전이면 팀 색
+        const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: teamCol(f) }));
         mk.scale.y = 1.5; mk.position.y = 2.25; rig.group.add(mk); fv.marker = mk;
         if (rig.muzzleFlash) { rig.muzzleFlash.material = new THREE.SpriteMaterial({ map: flashTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); rig.muzzleFlash.scale.set(0.5, 0.5, 1); }
         // 발밑 접지 그림자 원
@@ -251,7 +275,7 @@
         fv.rig = { group: g, mixer: null, actions: null, postAnimate() {}, playHit() {}, playDeath() { return false; }, weaponAnchor: new THREE.Group(), muzzleFlash: null };
       }
       const tag = document.createElement("div");
-      tag.className = "tag"; tag.innerHTML = `<span>${f.name}</span><div class="hp"><i></i></div>`;
+      tag.className = "tag" + (isMate(f) ? " mate" : ""); tag.innerHTML = `<span>${f.name}</span><div class="hp"><i></i></div>`;
       tag.style.display = "none";
       $("tags").appendChild(tag);
       fv.tag = tag; fv.tagName = tag.firstChild; fv.tagHp = tag.querySelector(".hp i"); fv.tagHpBox = tag.querySelector(".hp");
@@ -1498,6 +1522,8 @@
     tap("tb-crouch", b => { crouchToggle = !crouchToggle; b.classList.toggle("on", crouchToggle); });
     tap("tb-reload", () => { reloadReq = true; });
     tap("tb-use", () => { usePress = true; });
+    const rv = $("tb-revive");
+    if (rv) { rv.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); touch.revive = true; rv.classList.add("on"); }, { passive: false }); const off = () => { touch.revive = false; rv.classList.remove("on"); }; rv.addEventListener("touchend", off); rv.addEventListener("touchcancel", off); }
     tap("tb-heal", () => { healReq = true; });
     tap("tb-frag", () => { fragReq = true; });
     tap("tb-swap", () => { if (player) slotReq = 1 - Math.max(0, player.cur); });
@@ -1521,15 +1547,16 @@
     inp.slot = slotReq; slotReq = -1;
     inp.heal = healReq; healReq = false;
     inp.throw = fragReq; fragReq = false;
+    inp.revive = !!keys.KeyE || !!touch.revive;   // 쓰러진 동료 옆에서 누르고 있기
   }
   // 휴대폰 조준 보정(스스로 시점을 돌릴 때만 살짝 끌림)
   function aimAssist(dt) {
-    if (!TOUCH || !player.alive || performance.now() - touch.lookAt > 180) return;
+    if (!TOUCH || !player.alive || player.downed || performance.now() - touch.lookAt > 180) return;
     let best = null, bestA = 0.09;
     const fx_ = -Math.sin(yaw) * Math.cos(pitch), fy = Math.sin(pitch), fz = -Math.cos(yaw) * Math.cos(pitch);
     const ex = player.x, ey = S.eyeOf(player), ez = player.z;
     for (const o of st.fighters) {
-      if (o === player || !o.alive) continue;
+      if (o === player || !o.alive || o._mate) continue;
       const fv = fighterVis[o.id]; if (!fv || !fv.visible) continue;
       let dx = o.x - ex, dy = o.y + 1.2 - ey, dz = o.z - ez; const d = Math.hypot(dx, dy, dz); if (d > 70) continue;
       dx /= d; dy /= d; dz /= d;
@@ -1656,10 +1683,11 @@
           const fv = fighterVis[e.tgt];
           if (fv && fv.rig) { fv.deadT = 0; const ok = fv.rig.playDeath(); fv.dieAnim = ok; }
           if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === ME ? "dead" : "");
+          else if (e.how === "bleed") feed(`<b>${nameOf(e.tgt)}</b> 탈락${e.att >= 0 ? ` <span class="w">${nameOf(e.att)}</span>` : ""}`, e.tgt === ME ? "dead" : e.att === ME ? "me" : "");
           else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
           if (e.att === ME && e.tgt !== ME) {
             A && A.kill(e.head); hitMarker("kill");
-            centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.aliveCount}명 남음</small>`, 2);
+            centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
           }
           if (e.tgt === ME) { selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
           break;
@@ -1697,6 +1725,23 @@
           break;
         }
         case "end": break;
+        case "down": {
+          const fv = fighterVis[e.tgt], tg = st.fighters[e.tgt];
+          if (tg) { tg.downed = true; if (fv && fv.rig) fv.rig.playHit(); }
+          feed(e.how === "zone" ? `<b>${nameOf(e.tgt)}</b> 밀물에 쓰러짐` : `<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}</span><b>${nameOf(e.tgt)}</b> 쓰러뜨림`, e.att === ME ? "me" : (e.tgt === ME || (tg && tg._mate)) ? "dead" : "");
+          if (e.att === ME) { A && A.hit(true); hitMarker("kill"); centerMsg(`쓰러뜨림! ${nameOf(e.tgt)}<small>동료가 살리기 전에 마무리</small>`, 2); }
+          if (e.tgt === ME) { centerMsg(`쓰러졌어요!<small>동료가 옆에서 살려 줄 때까지 ${S.BLEED}초 버티세요</small>`, 3); hurtFlash = 1; mouseDown = false; touch.fire = false; }
+          else if (tg && tg._mate) centerMsg(`${tg.name} 쓰러짐!<small>${MOBILE ? "옆에서 '살리기'를" : "옆에서 E 를"} ${S.REVIVE_T}초 누르고 있으면 일어나요</small>`, 2.5);
+          break;
+        }
+        case "revived": {
+          const tg = st.fighters[e.f]; if (tg) { tg.downed = false; tg.reviveT = 0; }
+          feed(`<b>${nameOf(e.f)}</b> 일어남 <span class="w">${nameOf(e.by)} 덕분</span>`, e.f === ME || e.by === ME ? "me" : "");
+          if (e.by === ME) { centerMsg(`살렸어요! ${nameOf(e.f)}`, 1.6); SFX.heal(); }
+          if (e.f === ME) { centerMsg("다시 일어났어요!", 1.6); SFX.heal(); }
+          break;
+        }
+        case "teamOut": if (st.teamMode && e.team !== player.team) feed(`팀 하나 탈락 · ${st.teamsLeft}팀 남음`); break;
       }
     }
     st.events.length = 0;
@@ -1764,7 +1809,13 @@
       if (x < -20 || y < -10 || x > W + 20 || y > W + 10) continue;
       g.strokeText(lm.name, x, y - 4); g.fillText(lm.name, x, y - 4);
     }
-    // 가까이에서 총을 쏜 사람(소리 표시)
+    // 팀전: 동료(청록 점, 쓰러지면 빨갛게 깜빡임)
+    if (st.teamMode) for (const o of st.fighters) {
+      if (!o._mate || !o.alive) continue;
+      const ox = toX(o.x), oy = toY(o.z), blink = o.downed && (performance.now() / 300 | 0) % 2;
+      g.fillStyle = o.downed ? (blink ? "#ff5a4a" : "#ffd0c8") : MATE_COL; g.strokeStyle = "#000"; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(Math.max(4, Math.min(W - 4, ox)), Math.max(4, Math.min(W - 4, oy)), mapBig ? 4.5 : 5, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
     // 나
     const px = toX(player.x), py = toY(player.z);
     g.save(); g.translate(px, py); g.rotate(-yaw);
@@ -1804,14 +1855,14 @@
   const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   function updateHud(dt) {
     const f = player;
-    setText("alive", `생존 ${st.aliveCount}`);
+    setText("alive", st.teamMode ? `팀 남음 ${st.teamsLeft}` : `생존 ${st.aliveCount}`);
     setText("kills", `처치 ${f.kills}`);
     const z = st.zone;
     const zi = $("zoneinfo");
     if (z.stage === "wait") { setText("zone-label", "밀물까지"); setText("zone-time", fmt(z.t)); zi.classList.remove("moving"); }
     else if (z.stage === "shrink") { setText("zone-label", "밀물 차오르는 중"); setText("zone-time", fmt(z.t)); zi.classList.add("moving"); }
     else { setText("zone-label", "마지막 밀물"); setText("zone-time", "-"); }
-    const hp = Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);
+    const hp = f.downed ? 0 : Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);   // 쓰러짐: 체력 0(버티는 막대는 가운데 진행 막대)
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
     if (lastHud.ar !== ar) { lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar; }
     setText("it-band", `붕대 ${f.bandages}`); setText("it-frag", `수류탄 ${f.frags}`);
@@ -1836,7 +1887,15 @@
     }
     // 진행 막대(장전·붕대)
     const pr = $("progress");
-    if (f.reloadT > 0 || f.healT > 0) {
+    const mateDown = st.teamMode && f.alive && !f.downed ? S.downedMateNear(st, f) : null;
+    if (st.teamMode && f.alive && (f.downed || (mateDown && f.input.revive))) {
+      pr.classList.remove("hidden");
+      const tg = f.downed ? f : mateDown, rv = tg.revBy >= 0 || (mateDown && f.input.revive && tg.reviveT > 0);
+      pr.querySelector(".lbl").textContent = f.downed ? (rv ? "동료가 살리는 중…" : `쓰러짐 · 동료 쪽으로 기어가세요 ${Math.ceil(f.hp * S.BLEED / 100)}초`) : `살리는 중 · ${tg.name}`;
+      pr.querySelector(".bar i").style.width = (rv ? Math.min(1, tg.reviveT / S.REVIVE_T) * 100 : f.downed ? f.hp : 0).toFixed(0) + "%";
+      pr.classList.toggle("down", f.downed && !rv); pr.classList.add("team");
+    } else if (f.reloadT > 0 || f.healT > 0) {
+      pr.classList.remove("down", "team");
       pr.classList.remove("hidden");
       const isHeal = f.healT > 0;
       const k = isHeal ? 1 - f.healT / 2.6 : 1 - f.reloadT / (S.WEAPONS[slot ? slot.w : "pistol"].reload);
@@ -1844,9 +1903,15 @@
       pr.querySelector(".bar i").style.width = (k * 100).toFixed(0) + "%";
     } else pr.classList.add("hidden");
     // 줍기 안내
-    const near = f.alive ? S.nearestPickup(st, f, 2.6, q => q.kind === "weapon") : null;
+    const near = f.alive && !f.downed ? S.nearestPickup(st, f, 2.6, q => q.kind === "weapon") : null;
     const pe = $("prompt");
-    if (near && f.fallT <= 0) {
+    if ($("tb-revive")) $("tb-revive").classList.toggle("hidden", !(MOBILE && mateDown));
+    if (mateDown && !f.input.revive) {
+      setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}${MOBILE ? "'살리기'" : ""} 누르고 있기 · <b style="color:#7ff5e0">${mateDown.name}</b> 살리기`);
+      pe.classList.remove("hidden");
+      if (MOBILE) $("tb-use").classList.add("hidden");
+    } else if (mateDown) { pe.classList.add("hidden"); if (MOBILE) $("tb-use").classList.add("hidden"); }
+    else if (near && f.fallT <= 0) {
       const W = S.WEAPONS[near.w], T = S.TIERS[near.tier || 0];
       const cur = f.slots[f.cur];
       const swap = f.slots[0] && f.slots[1] ? ` <span style="opacity:.7">(${cur ? S.WEAPONS[cur.w].kind : ""}와 바꾸기)</span>` : "";
@@ -1873,10 +1938,10 @@
     ch.children[2].style.left = (-gap - 9) + "px"; ch.children[3].style.left = gap + "px";
     ch.className = (adsAmt > 0.6 && W.scope) ? "ads" : W.melee ? "fist" : "";
     $("scope").classList.toggle("hidden", !(adsAmt > 0.85 && W.scope));
-    ch.style.display = (adsAmt > 0.85 && W.scope) || !f.alive ? "none" : "";
+    ch.style.display = (adsAmt > 0.85 && W.scope) || !f.alive || f.downed ? "none" : "";
     ch.style.opacity = W.scope || W.melee ? 1 : Math.max(0, 1 - adsAmt * 2.2);   // 조준 중엔 가늠쇠로 겨눔
     // 다침 테두리
-    $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80}px ${hurtFlash * 40}px rgba(255,60,40,${(hurtFlash * 0.55 + (f.hp < 30 && f.alive ? 0.18 : 0)).toFixed(2)})`;
+    $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80 + (f.downed ? 60 : 0)}px ${hurtFlash * 40 + (f.downed ? 30 : 0)}px rgba(255,60,40,${(hurtFlash * 0.55 + (f.hp < 30 && f.alive ? 0.18 : 0) + (f.downed ? 0.2 : 0)).toFixed(2)})`;
     if (centerT > 0 && (centerT -= dt) <= 0) $("center-msg").classList.remove("on");
     if (bannerT > 0 && (bannerT -= dt) <= 0) $("banner").classList.add("hidden");
     if (hitT > 0) { hitT -= dt; if (hitT <= 0) $("hitmark").style.opacity = 0; }
@@ -1933,12 +1998,14 @@
       }
       rig.group.visible = true; rig.group.scale.set(1, 1, 1);
       rig.group.position.set(f.x, f.y, f.z);
-      rig.group.rotation.y = f.yaw + Math.PI;
+      rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0;   // 쓰러짐: 앞으로 숙여 웅크림(피 없음)
       const W = S.curWeapon(f);
-      setBotGun(fv, f.slots[f.cur] ? f.slots[f.cur].w : null);
+      setBotGun(fv, f.slots[f.cur] && !f.downed ? f.slots[f.cur].w : null);
+      if (fv.marker) { const dn = f.downed; if (fv._dn !== dn) { fv._dn = dn; fv.marker.material.color.set(dn ? "#ff5a4a" : teamCol(f)); } fv.marker.scale.setScalar(dn ? 1.6 + Math.sin(performance.now() / 160) * 0.4 : 1); if (!dn) fv.marker.scale.y = 1.5; fv.marker.position.y = dn ? 1.5 : 2.25; }
       const spd = f.moveSpd;
       let anim = "idle";
-      if (!f.onGround && f.fallT <= 0) anim = "jump";
+      if (f.downed) anim = spd > 0.3 ? "crouchWalk" : "crouch";
+      else if (!f.onGround && f.fallT <= 0) anim = "jump";
       else if (f.fallT > 0) anim = "jump";
       else if (f.crouch) anim = spd > 0.5 ? "crouchWalk" : "crouch";
       else if (spd > 5.8) anim = "run";
@@ -1961,16 +2028,28 @@
         if (fv.stepT <= 0) { fv.stepT = 0.42; const pan = Math.sin(Math.atan2(-(f.x - player.x), -(f.z - player.z)) - yaw); AUD() && AUD().stepAt && AUD().stepAt(dist, -pan); }
       }
       // 이름표: 보이는(가리지 않은) 상대만
-      if (doLos) fv.visible = dist < 90 && (spectate ? true : S.canSee(st, spectate || player, f));
-      if (fv.tag) {
-        const p = project(f.x, f.y + (f.crouch ? 1.45 : 2.05), f.z);
+      if (doLos) fv.visible = f._mate || (dist < 90 && (spectate ? true : S.canSee(st, spectate || player, f)));
+      if (fv.tag && f._mate) {   // 동료 이름표: 늘 보임(청록) + 체력 막대, 쓰러지면 '쓰러짐'과 살리기 막대
+        const p = project(f.x, f.y + (f.downed ? 1.2 : f.crouch ? 1.45 : 2.05), f.z);
+        const hudZone = p.x > innerWidth - (MOBILE ? 300 : 360) && p.y < (MOBILE ? 230 : 450);
+        const show = p.ok && !hudZone && dist < 400;
+        fv.tag.style.display = show ? "" : "none";
+        if (show) {
+          tagList.push({ fv, x: p.x, y: p.y, d: dist });
+          const key = f.downed ? "d" + Math.round(f.reviveT * 10) + (f.revBy >= 0) : "u";
+          if (fv.tagKey !== key) { fv.tagKey = key; fv.tag.classList.toggle("down", f.downed); fv.tagName.textContent = f.downed ? (f.revBy >= 0 ? `${f.name} · 살리는 중` : `${f.name} · 쓰러짐`) : f.name; }
+          fv.tag.style.opacity = 1; fv.tagHpBox.style.display = "";
+          fv.tagHp.style.width = (f.downed && f.revBy >= 0 ? Math.min(100, f.reviveT / S.REVIVE_T * 100) : Math.max(0, f.hp)) + "%";
+        }
+      } else if (fv.tag) {
+        const p = project(f.x, f.y + (f.downed ? 1.2 : f.crouch ? 1.45 : 2.05), f.z);
         // 오른쪽 위 HUD(지도·생존 수) 영역에선 숨김, 30m 넘으면 이름 대신 색 점
         const hudZone = p.x > innerWidth - (MOBILE ? 300 : 360) && p.y < (MOBILE ? 230 : 450);
         const show = p.ok && fv.visible && dist < 70 && !hudZone;
         fv.tag.style.display = show ? "" : "none";
         if (show) {
           tagList.push({ fv, x: p.x, y: p.y, d: dist });
-          if (!fv.tagCol) { fv.tagCol = true; fv.tag.style.setProperty("--c", OUTFIT[(f.id - 1) % 7]); }
+          if (!fv.tagCol) { fv.tagCol = true; fv.tag.style.setProperty("--c", teamCol(f)); }
           fv.tag.classList.toggle("far", dist > 30);
           fv.tag.style.opacity = dist < 45 ? 1 : Math.max(0, 1 - (dist - 45) / 25);
           fv.hpShowT -= dt;
@@ -2045,7 +2124,7 @@
       const lx = D.x - Math.sin(ty) * 4 * Math.min(1, Math.max(0, deathT - 1.2) / 3), lz = D.z - Math.cos(ty) * 4 * Math.min(1, Math.max(0, deathT - 1.2) / 3);
       camera.lookAt(lx, D.y + 0.7, lz);
     } else if (f.alive) {
-      const wantEye = f.crouch ? 1.15 : 1.62;
+      const wantEye = f.downed ? 0.55 : f.crouch ? 1.15 : 1.62;
       eyeH += (wantEye - eyeH) * Math.min(1, dt * 12);
       landDip = Math.max(0, landDip - dt * 1.2);
       // 걷는 흔들림
@@ -2066,7 +2145,7 @@
       }
     } else if (spectate) {
       const o = spectate;
-      if (!o.alive) spectate = st.fighters.find(x => x.alive) || null;
+      if (!o.alive) spectate = st.fighters.find(x => x.alive && x._mate) || st.fighters.find(x => x.alive) || null;
       if (spectate) {
         const back = 4.5, hx = spectate.x + Math.sin(spectate.yaw) * back, hz = spectate.z + Math.cos(spectate.yaw) * back;
         const gy = S.heightAt(st.world, hx, hz);
@@ -2088,7 +2167,7 @@
     const wid = f.slots[f.cur] ? f.slots[f.cur].w : "fist";
     setViewModel(wid);
     if (vm) {
-      vm.visible = f.alive && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0;
+      vm.visible = f.alive && !f.downed && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0;
       const k = dt;
       for (const [p, v, s, d] of [["z", "vz", 140, 14], ["rx", "vrx", 160, 15], ["ry", "vry", 120, 12], ["rz", "vrz", 120, 12]]) {
         vmSpring[v] += (-vmSpring[p] * s - vmSpring[v] * d) * k; vmSpring[p] += vmSpring[v] * k;
@@ -2200,10 +2279,14 @@
   let resultTimer = 0, winOrbitT = 0;
   function showResult() {
     resultShown = true;
-    const f = player, win = st.over && st.winner === ME;
-    $("r-title").textContent = win ? "마지막 한 사람!" : f.alive ? "아직 경기 중" : "탈락";
+    const f = player, TM = st.teamMode, win = st.over && (TM ? st.winTeam === f.team : st.winner === ME);
+    const tp = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : 0;
+    $("r-title").textContent = TM ? (win ? "우리 팀 승리!" : st.teamPlace[f.team] != null ? `우리 팀 ${tp}위` : f.alive ? "아직 경기 중" : "나는 탈락 · 동료는 싸우는 중") : win ? "마지막 한 사람!" : f.alive ? "아직 경기 중" : "탈락";
     const place = f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;
-    $("r-place").innerHTML = `${place}위 <small>/ 8</small>`;
+    $("r-place").innerHTML = TM ? `${tp}위 <small>/ ${8 / st.teamSize}팀</small>` : `${place}위 <small>/ 8</small>`;
+    let rt = $("r-team"); if (!rt) { rt = document.createElement("div"); rt.id = "r-team"; $("r-by").insertAdjacentElement("beforebegin", rt); }
+    rt.innerHTML = TM ? st.fighters.filter(o => o.team === f.team).map(o => `<div class="${o === f ? "me" : ""}"><b>${o === f ? "나" : o.name}</b><span>처치 ${o.kills}</span><span>피해 ${Math.round(o.dmgDone)}</span><span>${o.alive ? (o.downed ? "쓰러짐" : "생존") : "탈락"}</span></div>`).join("") : "";
+    rt.classList.toggle("hidden", !TM);
     $("r-kills").textContent = f.kills;
     $("r-dmg").textContent = Math.round(f.dmgDone);
     $("r-time").textContent = fmt(f.alive ? st.time : f.deathT);
@@ -2212,13 +2295,14 @@
       const ki = f.killInfo || {};
       by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ") + " 에서 당했습니다";
     }
-    if (st.over && st.winner != null && st.winner !== ME) by += ` · 1위 ${nameOf(st.winner)}`;
+    if (st.over && st.winner != null && st.winner !== ME && !TM) by += ` · 1위 ${nameOf(st.winner)}`;
+    if (TM && st.over && !win) by += (by ? " · " : "") + `1위 팀 ${st.fighters.filter(o => o.team === st.winTeam).map(o => nameOf(o.id)).join(", ")}`;
     $("r-by").textContent = by;
     $("btn-watch").classList.toggle("hidden", st.over || f.alive);
     $("result").classList.remove("hidden");
     $("result").classList.toggle("win", !!win);
     document.body.classList.add("result");
-    if (win) { winOrbitT = 1; makeWinRig(); }
+    if (win && f.alive) { winOrbitT = 1; makeWinRig(); }
     $("touch").classList.add("hidden");
     if (win) AUD() && AUD().roundWin && AUD().roundWin();
   }
@@ -2242,15 +2326,15 @@
     if (rig.iceCage) rig.iceCage.visible = false;
     rig.group.position.set(player.x, player.y, player.z); rig.group.rotation.y = yaw + Math.PI;
     if (rig.actions && rig.actions.idle) rig.actions.idle.play();
-    if (!dressSoldier(rig, 0, "#3fe0c5")) addBotGear(rig, 7);
+    if (!dressSoldier(rig, 0, MATE_COL)) addBotGear(rig, 7);
     scene.add(rig.group);
     if (vm) vm.visible = false;
     return rig;
   }
   function spectating(on) {
     if (!on) { spectate = null; return; }
-    const k = st.fighters[player.killedBy];
-    spectate = (k && k.alive) ? k : st.fighters.find(x => x.alive) || null;
+    const k = st.fighters[player.killedBy], mate = st.fighters.find(x => x.alive && x._mate);
+    spectate = mate || ((k && k.alive) ? k : st.fighters.find(x => x.alive) || null);
     _tmpV = _tmpV || new THREE.Vector3();
     if (spectate) camera.position.set(spectate.x, spectate.y + 3, spectate.z + 4);
   }
@@ -2286,7 +2370,11 @@
         if (!(NETH && NETH.role === "guest")) { if (i.use) usePress = true; if (i.reload) reloadReq = true; if (i.heal) healReq = true; if (i.throw) fragReq = true; if (i.slot != null && i.slot >= 0 && slotReq < 0) slotReq = i.slot; }   // 손님은 이미 보낼 묶음(pend)에 담김
       }
       processEvents();
-      if (!player.alive && !resultShown && deathT > 3.2) showResult();
+      if (!player.alive && !resultShown && deathT > 3.2) {
+        // 팀전: 동료가 살아 있으면 결과 대신 동료를 따라 봄(팀이 다 탈락하거나 판이 끝나면 결과)
+        if (st.teamMode && !st.over && st.fighters.some(o => o._mate && o.alive)) { if (!spectate) { spectating(true); showBanner("동료 관전 중", "우리 팀이 남아 있어요 · 끝까지 응원", 3); } }
+        else showResult();
+      }
       if (selfRig && !player.alive) {
         selfRig.mixer && selfRig.mixer.update(realDt);
         if (deathT > 1.1 && !selfBurst) { selfBurst = true; spark(player.x, player.y + 0.7, player.z, "#3fe0c5", 30, 2.4, 0.17, 1.3, 1.5); spark(player.x, player.y + 0.9, player.z, "#fff6d8", 18, 1.8, 0.12, 1.1, 2); }
@@ -2324,6 +2412,11 @@
 
   // ───────── 비평가·시험용 훅 ─────────
   window.__isle = {
+    setMode(m) { if (S.MODES[m]) soloMode = m; return soloMode; },
+    teams() { return { mode: st.mode, teamsLeft: st.teamsLeft, winTeam: st.winTeam, me: ME, F: st.fighters.map(f => ({ id: f.id, name: f.name, team: f.team, alive: f.alive, downed: f.downed, hp: Math.round(f.hp), rv: +f.reviveT.toFixed(2), place: f.placement, bot: f.isBot, x: +f.x.toFixed(1), z: +f.z.toFixed(1) })) }; },
+    downMe() { const e = st.fighters.find(o => o.team !== player.team && o.alive) || null; player.armor = 0; S.applyDamage(st, e, player, 9999, { w: "rifle" }); processEvents(); return player.downed; },
+    downBot(i) { const b = st.fighters[i], e = st.fighters.find(o => o.team !== b.team && o.alive); b.armor = 0; S.applyDamage(st, e, b, 9999, { w: "rifle" }); processEvents(); return b.downed; },
+    revive(on) { keys.KeyE = !!on; },
     restart(seed) { newMatch(seed == null ? (Math.random() * 1e9) >>> 0 : seed >>> 0); if (started) { st.paused = false; inMatch = true; $("result").classList.add("hidden"); document.body.classList.remove("result"); $("hud").classList.remove("hidden"); if (MOBILE) $("touch").classList.remove("hidden"); } return window.__isleSeed; },
     start() { startPlay(); },
     frames() { return frameNo; },
