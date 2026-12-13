@@ -14,6 +14,16 @@
   const VM_MODEL = { fist: "fist", pistol: "pistol", smg: "uzi", rifle: "pulse", carbine: "m4", shotgun: "shotgun", sniper: "sniper", frag: "frag" };
   const BOT_LEN = { pistol: 0.3, smg: 0.5, rifle: 0.86, carbine: 0.76, shotgun: 0.82, sniper: 1.1 };
   const OUTFIT = ["#ff7a5c", "#ffc93c", "#4cc3ff", "#9be15d", "#ff5fa2", "#ff9a3c", "#5fe0c8"];   // 밝은 옷(풀·그늘에 안 묻히게)
+  // 팀전(12/13): 우리 편은 늘 청록, 다른 팀은 팀마다 한 색(완장·머리 위 표시·지도)
+  const MATE_COL = "#3fe0c5", ENEMY_TEAM_COL = ["#ff5a4a", "#ffb13c", "#c77dff"];
+  let soloMode = (() => { let m = QS.get("mode"); try { if (!m) m = localStorage.getItem("isleMode"); } catch (e) {} return S.MODES[m] ? m : "ffa"; })();
+  function teamCol(f) {
+    if (!st || !st.teamMode) return OUTFIT[(((f.id - 1) % 7) + 7) % 7];
+    if (f.team === player.team) return MATE_COL;
+    const others = []; for (const o of st.fighters) if (o.team !== player.team && !others.includes(o.team)) others.push(o.team);
+    return ENEMY_TEAM_COL[Math.max(0, others.indexOf(f.team)) % ENEMY_TEAM_COL.length];
+  }
+  const isMate = f => !!(st && st.teamMode && f !== player && f.team === player.team);
   const ACCENT = ["#fff1c2", "#2a3a8a", "#ffe04a", "#2f5a2a", "#ffffff", "#5a2a1a", "#173f5a"];
 
   let renderer, scene, camera, sun, hemi, vis, st, player, clock;
@@ -64,7 +74,7 @@
   function boot() {
     THREE = window.THREE;
     renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !MOBILE, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MOBILE ? 1.5 : 1.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 2)]));   // 폰 시작 1.0(자동 화질이 오르내림)
     renderer.setSize(innerWidth, innerHeight, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
@@ -91,6 +101,7 @@
       if (QS.get("autostart") === "1") startPlay();
     });
     $("btn-start").addEventListener("click", startPlay);
+    buildModeSeg();
     $("btn-again").addEventListener("click", () => { $("loading-go").classList.remove("hidden"); setTimeout(() => { newMatch((Math.random() * 1e9) >>> 0); startPlay(); }, 30); });
     $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
     requestAnimationFrame(loop);
@@ -107,13 +118,51 @@
   // 조준 당김 배율(시야 tan 기준). 저격은 렌즈 따로
   const ADS_ZOOM = { pistol: 1.4, smg: 1.4, rifle: 1.6, carbine: 1.6, shotgun: 1.3, fist: 1.1 };   // 예전(모두 55도 ≈ 1.29배)보다 더 당김
   function adsZoom() { return ADS_ZOOM[vmId] || 1.3; }
+  // ───────── 자동 화질(12/13 실기기 렉) ─────────
+  // 2초마다 실제 fps 를 재서 낮으면 한 단계씩 내림: 해상도 배율 → 그림자 맵 512·후처리 끔 → 그림자 끔. 올릴 땐 6초 넘게 넉넉할 때만.
+  // ?q=low|high|auto 또는 localStorage 'isleQ'. 자동 시험 브라우저(webdriver)는 사진이 바뀌지 않게 '높음' 고정(?q=auto 면 자동).
+  const Q_PR = MOBILE ? [1.25, 1.0, 0.75] : [1.25, 1.0, 0.8];
+  const Q = { mode: "auto", lv: MOBILE ? 1 : 0, acc: 0, n: 0, good: 0, noPost: false };
+  (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; Q.mode = m === "low" || m === "high" ? m : "auto"; if (Q.mode === "low") Q.lv = 3; if (Q.mode === "high") Q.lv = 0; })();
+  function applyQuality() {
+    if (!renderer) return;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 2)]));
+    const sm = Q.lv >= 3 ? 512 : (MOBILE ? 1024 : 2048);
+    if (sun && sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    if (sun) sun.castShadow = Q.lv < 4;
+    Q.noPost = Q.lv >= 3;
+    // 3단계부터 풀·덤불 거리와 먼 경치를 줄이고 안개를 조금 짙게(먼 칸이 덜 튀어 보이게)
+    if (vis && vis.setDist) vis.setDist([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55, [0, 0, 0, 260, 190][Q.lv] || 0);
+    if (vis && vis.fog) { vis.fogQ = [1, 1, 1, 1.25, 1.55][Q.lv] || 1; if (vis.fogBase && inMatch) scene.fog.density = vis.fogBase * vis.fogQ; }
+  }
+  function autoQuality(dt) {
+    if (Q.mode !== "auto" || !inMatch || document.hidden) return;
+    Q.acc += dt; Q.n++;
+    if (Q.acc < 2) return;
+    const fps = Q.n / Q.acc; Q.acc = 0; Q.n = 0;
+    if (fps < (MOBILE ? 40 : 45) && Q.lv < 4) { Q.lv++; Q.good = 0; applyQuality(); }
+    else if (fps > 57 && Q.lv > 0) { if (++Q.good >= 3) { Q.lv--; Q.good = 0; applyQuality(); } }
+    else Q.good = 0;
+  }
   function baseFov() {
     const HF = 100, v = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(HF / 2)) / Math.max(0.3, camera.aspect));
     return Math.max(52, Math.min(68, THREE.MathUtils.radToDeg(v)));
   }
 
+  // 시작 화면: 혼자 하기 방식 고르기(한 번 누름, 기억함)
+  const MODE_DESC = { ffa: "8명 각자 · 마지막 한 사람", duo: "2명씩 4팀 · 봇이 내 동료", squad4: "4명씩 2팀 · 봇 3명이 내 동료" };
+  function buildModeSeg() {
+    const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
+    const box = document.createElement("div"); box.id = "mode-box";
+    box.innerHTML = '<div id="mode-seg" role="radiogroup">' + ["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" role="radio">${S.MODE_NAME[m]}</button>`).join("") + '</div><div id="mode-desc"></div>';
+    bs.insertAdjacentElement("beforebegin", box);
+    const paint = () => { box.querySelectorAll("button").forEach(b => { const on = b.dataset.m === soloMode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); $("mode-desc").textContent = MODE_DESC[soloMode]; };
+    box.querySelectorAll("button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); soloMode = b.dataset.m; try { localStorage.setItem("isleMode", soloMode); } catch (er) {} paint(); }));
+    paint();
+  }
   function startPlay() {
     if (!assetsReady) return;
+    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && st.mode !== soloMode) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
@@ -121,7 +170,7 @@
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
-    if (vis && vis.fogBase) scene.fog.density = vis.fogBase;
+    if (vis && vis.fogBase) scene.fog.density = vis.fogBase * (vis.fogQ || 1);
     // 섬으로 가는 중 막대: 첫 장면이 2초 넘게 안 그려지면 보임(CSS 지연이라 무거운 첫 그림 중에도 뜸)
     goFrames = 0; $("loading-go").classList.remove("hidden");
     st.paused = false;
@@ -131,21 +180,24 @@
   function requestLock() { if (!MOBILE && QS.get("autostart") !== "1") $("c").requestPointerLock && $("c").requestPointerLock(); }
 
   // ───────── 경기 만들기 ─────────
-  function newMatch(seed) {
+  let ME = 0;   // 내 사람 번호(같이 하기 손님이면 1..3)
+  function newMatch(seed, net) {
     winOrbitT = 0; if (winRig) { scene.remove(winRig.group); winRig = null; }
     if (vis) { scene.remove(vis.root); disposeTree(vis.root); }
     for (const fv of fighterVis) { scene && fv.rig && scene.remove(fv.rig.group); fv.tag && fv.tag.remove(); }
     fighterVis.length = 0;
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
-    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn });
+    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode });
     st.paused = true;
-    player = st.fighters[0];
+    ME = net ? net.me || 0 : 0;
+    player = st.fighters[ME];
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null;
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
     vis = window.ISLE_WORLD.build(st.world, { mobile: MOBILE });
+    applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
     sun.position.copy(vis.sunDir).multiplyScalar(120);
@@ -156,9 +208,16 @@
     buildMinimapBase();
     setViewModel(null);
     lastHud = {};
-    showBanner("에잇섬", (QS.get("seed") ? `씨앗 ${seed} · ` : "") + "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기", 30, "start");
+    showBanner(st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬", (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${8 / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
+    st.fighters.forEach(f => { f._mate = isMate(f); });
     window.__isleSeed = seed;
   }
+  // island-net.js 가 쓰는 최소 연결
+  window.__isleCore = {
+    st: () => st, player: () => player, me: () => ME, ready: () => assetsReady, mobile: MOBILE,
+    newMatch: (seed, net) => newMatch(seed, net), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
+    toStart: () => { inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
+  };
   function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }
 
   function buildScene() {
@@ -184,8 +243,8 @@
 
   // ───────── 사람 모양(봇) ─────────
   function addFighterVis(f) {
-    const fv = { f, rig: null, tag: null, gunW: null, anim: "idle", deadT: -1, fade: 1, stepT: 0, seeT: 0, visible: false, flashT: 0, hpShowT: 0, idx: f.id };
-    if (f.isBot) {
+    const fv = { f, rig: null, tag: null, gunW: undefined, anim: "idle", deadT: -1, fade: 1, stepT: 0, seeT: 0, visible: false, flashT: 0, hpShowT: 0, idx: f.id };
+    if (f.id !== ME) {   // 봇 + (같이 하기) 다른 사람
       const rig = window.GAME_ASSETS.createRiggedSoldierMesh("enemy", "bot");
       if (rig) {
         const outfit = new THREE.Color(OUTFIT[(f.id - 1) % 7]), acc = new THREE.Color(ACCENT[(f.id - 1) % 7]);
@@ -198,9 +257,10 @@
           o.castShadow = true;
         });
         if (rig.iceCage) rig.iceCage.visible = false;
-        if (!dressSoldier(rig, f.id, OUTFIT[(f.id - 1) % 7], f)) addBotGear(rig, f.id);
-        // 머리 위 작은 색 표시(멀리서도 '사람'으로 읽히게)
-        const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: OUTFIT[(f.id - 1) % 7] }));
+        for (const c of rig.group.children) if (c.isMesh && /Sphere|Capsule/.test(c.geometry.type)) { c.visible = false; c.castShadow = false; }   // 맞음 판정용 상자는 그리지 않음(판정은 시뮬레이션)
+        if (!dressSoldier(rig, f.id, teamCol(f), f)) addBotGear(rig, f.id);
+        // 머리 위 작은 색 표시(멀리서도 '사람'으로 읽히게). 팀전이면 팀 색
+        const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: teamCol(f) }));
         mk.scale.y = 1.5; mk.position.y = 2.25; rig.group.add(mk); fv.marker = mk;
         if (rig.muzzleFlash) { rig.muzzleFlash.material = new THREE.SpriteMaterial({ map: flashTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); rig.muzzleFlash.scale.set(0.5, 0.5, 1); }
         // 발밑 접지 그림자 원
@@ -215,7 +275,7 @@
         fv.rig = { group: g, mixer: null, actions: null, postAnimate() {}, playHit() {}, playDeath() { return false; }, weaponAnchor: new THREE.Group(), muzzleFlash: null };
       }
       const tag = document.createElement("div");
-      tag.className = "tag"; tag.innerHTML = `<span>${f.name}</span><div class="hp"><i></i></div>`;
+      tag.className = "tag" + (isMate(f) ? " mate" : ""); tag.innerHTML = `<span>${f.name}</span><div class="hp"><i></i></div>`;
       tag.style.display = "none";
       $("tags").appendChild(tag);
       fv.tag = tag; fv.tagName = tag.firstChild; fv.tagHp = tag.querySelector(".hp i"); fv.tagHpBox = tag.querySelector(".hp");
@@ -567,16 +627,16 @@
     }
   }
   // 몸 한 벌을 부위별로 칠함: 쉬는 자세(T자) 높이·옆 거리로 나눔. 몸마다 기하를 복제(7명뿐)
-  // 위: 봇 색을 채도 낮춘 재킷, 아래: 카키 바지, 장화·장갑: 어두운 청록, 머리: 두건 천. 관절은 같은 색을 조금 어둡게
+  // (병사 모델을 못 불러올 때) 위: 올리브 상의, 아래: 올리브 바지, 장화·장갑: 짙은 갈색, 머리: 두건 천. 관절은 같은 색을 조금 어둡게
   const HEADWRAP = ["#d8c9a4", "#5b7f78", "#9b6a4e"];
   let PANTS, SHOE, BELT;
   function jacketOf(hex) { const c = new THREE.Color(hex), h = {}; c.getHSL(h); return new THREE.Color().setHSL(h.h, Math.min(0.62, h.s * 0.72), Math.min(0.46, h.l * 0.78)); }   // 원색을 한 톤 낮춤(풀밭에서 구분은 되게)
   function paintBody(mesh, outfit, joint, id) {
-    if (!PANTS) { PANTS = new THREE.Color("#b5a47a"); SHOE = new THREE.Color("#1f4f4a"); BELT = new THREE.Color("#3a3328"); }
+    if (!PANTS) { PANTS = new THREE.Color(UNIFORM_TONE[0][1]); SHOE = new THREE.Color("#3a2c1f"); BELT = new THREE.Color("#35331f"); }
     const g = mesh.geometry.clone(); mesh.geometry = g;
     // 몸·관절 기하가 같은 쉬는 자세 공간을 쓰므로 몸 기준 범위(위아래 ±0.94, 옆 ±1)로 나눔
     const Y0 = -0.94, H = 1.88, XM = 1.0;
-    const jacket = jacketOf(outfit), wrap = new THREE.Color(HEADWRAP[(id || 0) % 3]);
+    const jacket = new THREE.Color(UNIFORM_TONE[(id || 0) % 3][0]), wrap = new THREE.Color(HEADWRAP[(id || 0) % 3]);
     const pa = g.attributes.position, col = new Float32Array(pa.count * 3), c = new THREE.Color();
     for (let i = 0; i < pa.count; i++) {
       const t = (pa.getY(i) - Y0) / H, ax = Math.abs(pa.getX(i)) / XM;
@@ -656,7 +716,8 @@
     });
   }
   // 가상의 평범한 전투복: 옷 그림은 회색 주름뿐이고 색은 여기서 조각마다 입힘(상의·바지·전투화·탄띠 톤을 나눠 멀리서도 사람 모양이 읽히게). [상의, 바지]
-  const UNIFORM_TONE = [["#b3aa78", "#8e8a5c"], ["#c2b384", "#978c62"], ["#a3ab7c", "#80875c"]];
+  // 12/13 포스터 병사: 올리브 전투복(상의가 바지보다 한 톤 밝고 따뜻하게 → 풀밭의 노란 초록과 갈림). 사람별 색은 완장 작은 띠로만
+  const UNIFORM_TONE = [["#747a40", "#62653a"], ["#7a7a42", "#66653b"], ["#6f7843", "#5d633a"]];
   const SKIN_TINT = ["#ffffff", "#f0d6bc", "#d6ae8c", "#fbe9da"];
   function dressSoldier(rig, id, bandHex, f) {
     if (!SOLDIER || !window.THREE_EXT.SkeletonUtils) return false;
@@ -667,7 +728,7 @@
       const body = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
       const pairs = [], hips = [], mats = [], own = {};
       let handR = null, head = null, chest = null, armL = null, armR = null, waist = null;
-      const tone = UNIFORM_TONE[id % 3], LIFT = 1.75, rimU = { value: 1 };   // 테두리 빛 세기(15m 넘으면 1.5배)   // 회색 그림(평균 0.55)을 곱하므로 그만큼 올림
+      const tone = UNIFORM_TONE[id % 3], LIFT = 1.75, rimU = { value: 1 }, liftU = { value: 0 };   // liftU: 30m 넘으면 군복을 밝혀 몸이 보이게   // 테두리 빛 세기(15m 넘으면 1.5배)   // 회색 그림(평균 0.55)을 곱하므로 그만큼 올림
       body.traverse(o => {
         if (o.isBone) {
           const n = o.name.replace(/_\d+$/, ""), b = src[n];   // 몸통·머리 두 뼈대가 한 파일에 있어 뒤쪽은 이름 끝에 _1 이 붙음
@@ -683,11 +744,12 @@
           if (!own[k]) {
             const m = own[k] = o.material.clone(); mats.push(m);
             if (k === "top") m.color.set(tone[0]).multiplyScalar(LIFT);
-            else if (k === "legs" || k === "boot") m.color.set(tone[1]).multiplyScalar(LIFT);   // 전투화: 발목 아래는 점 색으로 짙게(모델에 들어 있음), 위는 바지 밑단
-            else if (k === "belt") { m.map = null; m.color.set("#59603c"); }                     // 올리브 탄띠
+            else if (k === "legs") m.color.set(tone[1]).multiplyScalar(LIFT);
+            else if (k === "boot") m.color.set("#3a2c1f").multiplyScalar(LIFT);                 // 짙은 갈색 전투화(정강이 중간까지)
+            else if (k === "belt") { m.map = null; m.color.set("#35331f"); }                     // 짙은 탄띠(올리브 옷과 대비)
             else if (k === "skin") m.color.set(SKIN_TINT[(id * 3 + 1) % 4]);
             // 15m 넘어서도 몸 윤곽이 읽히게 약한 테두리 빛(프레넬)
-            if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.fragmentShader = "uniform float uRim;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim;\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim2"; }
+            if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.fragmentShader = "uniform float uRim; uniform float uLift;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim + diffuseColor.rgb * uLift;\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim3"; }
           }
           o.material = own[k]; o.castShadow = true; o.frustumCulled = false;
         }
@@ -695,7 +757,8 @@
       if (!handR || !head || !chest) return false;
       model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
       rig.group.add(body); rig.group.updateMatrixWorld(true);
-      addSoldierGear(body, { head, chest, armL, armR, waist }, id, bandHex);
+      rig.gear = addSoldierGear(body, { head, chest, armL, armR, waist }, id, bandHex);
+      rig.skins = []; body.traverse(o => { if (o.isSkinnedMesh) { rig.skins.push(o); if (/Eye|Belt/.test(o.name)) o.castShadow = false; } });   // 눈·눈썹·탄띠는 그림자 안 드리움
       const sync = () => {
         for (let i = 0; i < pairs.length; i++) pairs[i][0].quaternion.copy(pairs[i][1].quaternion);
         for (const h of hips) h[0].position.copy(h[1].position).add(h[2]);
@@ -715,7 +778,7 @@
         const fight = !f || !f.ai || f.ai.state === "fight";
         ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
         body.updateMatrixWorld(true);
-        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 15 ? 1.5 : 1 + 0.5 * Math.max(0, (cd - 10) / 5);
+        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5));
         if (armL && armR) {
           rig.group.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
           lower(armR, 0.62 * ready + 0.1); lower(armL, 0.5 * ready + 0.1);   // 겨눌 때도 총을 5cm쯤 낮춰 눈이 보이게
@@ -733,53 +796,93 @@
       return true;
     } catch (e) { console.warn("soldier model", e); return false; }
   }
-  // 전투 장비(코드 메시): 둥근 전투 헬멧(맨 헬멧/고글/위장 그물) + 턱끈 + 조끼 + 탄띠 주머니 + 작은 배낭. 구분용 색 띠(헬멧 띠·완장)는 봇 색. 실제 나라·부대 표지 없음
+  // 전투 장비(코드 메시, 12/13 포스터 병사 모양): 둥근 올리브 헬멧(맨 헬멧/고글/천 띠) + 턱끈 + 짙은 멜빵(앞 두 줄·등 Y) + 탄띠 앞 큰 주머니 둘·옆 주머니·수통 + 작은 배낭.
+  // 사람별 색은 윗팔 완장 좁은 띠뿐(예전 헬멧 굵은 색 띠는 없앰). 실제 나라·부대 표지 없음
   function addSoldierGear(body, B, id, bandHex) {
     const M = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
-    const put = (geo, mat, x, y, z, bone) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; body.add(m); m.updateMatrixWorld(true); bone.attach(m); return m; };
-    const bandM = M(new THREE.Color(bandHex), 0.7); bandM.emissive = new THREE.Color(bandHex); bandM.emissiveIntensity = 0.3; bandM.side = THREE.DoubleSide;
-    const helm = M(["#6b7446", "#74704a", "#5f6b44"][id % 3]), helmD = M("#4a5232"), vest = M("#3a4026"), vestD = M("#2a2f1b"), pouch = M("#5a5438"), strap = M("#2a2c24"), pack = M("#4a472e");   // 조끼·배낭 한 톤 어둡게
-    const look = id % 3;   // 0 맨 헬멧 / 1 고글 / 2 위장 그물
+    const made = [];
+    const put = (geo, mat, x, y, z, bone) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; body.add(m); m.updateMatrixWorld(true); bone.attach(m); made.push(m); return m; };
+    const bandM = M(new THREE.Color(bandHex), 0.7); bandM.emissive = new THREE.Color(bandHex); bandM.emissiveIntensity = 0.35; bandM.side = THREE.DoubleSide;
+    const helm = M(["#6c7340", "#737342", "#68713f"][id % 3]), helmD = M("#4f5531"), web = M("#3a3622"), webD = M("#2c2a1a"), pouch = M("#5e5c36"), strap = M("#2a2a1e"), pack = M("#53502f");   // 멜빵·탄띠는 옷보다 확실히 어둡게(풀밭에서 몸 윤곽)
+    const look = id % 3;   // 0 맨 헬멧 / 1 고글 / 2 천 띠
     const HY = 1.722, HZ = -0.012;
-    const dome = put(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), helm, 0, HY, HZ, B.head); dome.scale.set(0.13, 0.126, 0.152);
-    const rim = put(new THREE.TorusGeometry(1, 0.07, 6, 22), helmD, 0, HY - 0.036, HZ, B.head); rim.rotation.x = Math.PI / 2; rim.scale.set(0.125, 0.146, 0.16);
-    const band = put(new THREE.CylinderGeometry(1, 0.985, 1, 22, 1, true), bandM, 0, HY + 0.012, HZ, B.head); band.scale.set(0.1315, 0.058, 0.1535);
-    for (const sx of [-1, 1]) { const st = put(new THREE.BoxGeometry(0.008, 0.125, 0.016), strap, sx * 0.094, HY - 0.085, HZ + 0.045, B.head); st.rotation.x = 0.42; st.rotation.z = sx * 0.16; }   // 턱끈
-    put(new THREE.BoxGeometry(0.075, 0.016, 0.03), strap, 0, HY - 0.148, HZ + 0.082, B.head);
-    // 얼굴: 눈 그늘 둘 + 코 그늘(과하지 않게)
-    const faceM = new THREE.MeshStandardMaterial({ color: "#3b2c24", roughness: 0.9, transparent: true, opacity: 0.75 }), eyeG = new THREE.SphereGeometry(1, 10, 6);
-    for (const sx of [-0.031, 0.031]) put(eyeG, faceM, sx, HY - 0.068, HZ + 0.104, B.head).scale.set(0.017, 0.008, 0.006);
-    put(new THREE.BoxGeometry(0.012, 0.03, 0.012), new THREE.MeshStandardMaterial({ color: "#8a6a55", roughness: 0.9 }), 0, HY - 0.09, HZ + 0.108, B.head).rotation.x = -0.25;
+    const dome = put(new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.62), helm, 0, HY + 0.004, HZ - 0.004, B.head); dome.scale.set(0.142, 0.134, 0.164);   // 머리(머리칼 그림)가 안 비져 나오게 넉넉히
+    const rim = put(new THREE.CylinderGeometry(1, 1.07, 1, 18, 1, true), helmD, 0, HY - 0.012, HZ, B.head); rim.scale.set(0.141, 0.032, 0.163); rim.material.side = THREE.DoubleSide;   // M1 같은 아래로 살짝 벌어진 테
+    for (const sx of [-1, 1]) { const st = put(new THREE.BoxGeometry(0.01, 0.13, 0.018), strap, sx * 0.096, HY - 0.085, HZ + 0.045, B.head); st.rotation.x = 0.42; st.rotation.z = sx * 0.16; }   // 턱끈
+    put(new THREE.BoxGeometry(0.075, 0.018, 0.03), strap, 0, HY - 0.15, HZ + 0.082, B.head);
+    // 얼굴은 모델의 눈·눈썹을 그대로 씀(덧댄 눈 그늘은 멀리서 선글라스처럼 보여 뺌)
     if (look === 1) {
       const gM = new THREE.MeshStandardMaterial({ color: "#20262a", roughness: 0.4, metalness: 0.2 }), lM = new THREE.MeshStandardMaterial({ color: "#7d9aa0", roughness: 0.15, metalness: 0.4 });
-      put(new THREE.BoxGeometry(0.16, 0.042, 0.03), gM, 0, HY + 0.07, HZ + 0.118, B.head).rotation.x = -0.5;
-      for (const sx of [-0.038, 0.038]) put(new THREE.BoxGeometry(0.06, 0.03, 0.012), lM, sx, HY + 0.076, HZ + 0.132, B.head).rotation.x = -0.5;
-    } else if (look === 2) {
-      const net = put(new THREE.SphereGeometry(1, 11, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), new THREE.MeshBasicMaterial({ color: "#2c3320", wireframe: true }), 0, HY + 0.03, HZ, B.head); net.scale.set(0.133, 0.1, 0.155); net.castShadow = false;
-      for (const [x, y, z] of [[0.06, 0.1, 0.07], [-0.08, 0.085, -0.03], [0.02, 0.12, -0.06]]) put(new THREE.BoxGeometry(0.05, 0.012, 0.035), pouch, x, HY + y, HZ + z, B.head).rotation.set(0.3, x * 9, 0.4);
+      put(new THREE.BoxGeometry(0.16, 0.042, 0.03), gM, 0, HY + 0.07, HZ + 0.122, B.head).rotation.x = -0.5;
+      for (const sx of [-0.038, 0.038]) put(new THREE.BoxGeometry(0.06, 0.03, 0.012), lM, sx, HY + 0.076, HZ + 0.136, B.head).rotation.x = -0.5;
+    } else if (look === 2) {   // 헬멧 둘레 천 띠(짙은 올리브)
+      const cb = put(new THREE.CylinderGeometry(1, 0.985, 1, 18, 1, true), webD, 0, HY + 0.018, HZ - 0.004, B.head); cb.scale.set(0.15, 0.03, 0.172); cb.material.side = THREE.DoubleSide;
     }
-    // 조끼(가슴 판 2겹 + 주머니 3 + 어깨끈): 상의 앞 장식을 덮음
+    // 멜빵: 앞 두 줄(어깨 → 허리, 아래로 갈수록 살짝 모임) + 어깨 위 + 등 Y 자
     const CY = 1.325, CZ = 0.0;
-    const cyl = new THREE.CylinderGeometry(1, 0.95, 1, 18);
-    put(cyl, vest, 0, CY, CZ, B.chest).scale.set(0.182, 0.3, 0.158);
-    put(cyl, vestD, 0, CY - 0.13, CZ, B.chest).scale.set(0.186, 0.05, 0.162);
-    const pk = new THREE.BoxGeometry(0.072, 0.09, 0.045);
-    for (const sx of [-0.088, 0, 0.088]) put(pk, pouch, sx, CY - 0.045, CZ + 0.158 - Math.abs(sx) * 0.14, B.chest);
-    for (const sx of [-0.1, 0.1]) put(new THREE.BoxGeometry(0.055, 0.03, 0.28), vestD, sx, CY + 0.158, CZ, B.chest);
-    // 작은 배낭
-    put(new THREE.BoxGeometry(0.24, 0.27, 0.11), pack, 0, CY, CZ - 0.2, B.chest);
-    put(new THREE.BoxGeometry(0.2, 0.09, 0.04), vestD, 0, CY - 0.08, CZ - 0.27, B.chest);
-    // 탄띠 주머니(허리 양옆·뒤)
-    if (B.waist) for (const [x, z] of [[0.15, 0.06], [-0.15, 0.06], [0.16, -0.05], [-0.16, -0.05]]) put(new THREE.BoxGeometry(0.05, 0.085, 0.075), pouch, x, 1.165, z, B.waist);
-    // 무릎·팔꿈치 보호대(가까이서 매끈한 원통 느낌 줄이기)
-    const padM = M("#33362a", 0.8), padG = new THREE.BoxGeometry(0.1, 0.11, 0.05), _w = new THREE.Vector3();
-    for (const s of ["L", "R"]) {
-      const shin = body.getObjectByName("DEF-shin" + s), fore = body.getObjectByName("DEF-forearm" + s);
-      if (shin) { shin.getWorldPosition(_w); body.worldToLocal(_w); put(padG, padM, _w.x, _w.y + 0.01, _w.z + 0.065, shin); }
-      if (fore) { fore.getWorldPosition(_w); body.worldToLocal(_w); const e = put(padG, padM, _w.x, _w.y, _w.z - 0.045, fore); e.scale.set(0.8, 0.75, 0.9); }
+    const sG = new THREE.BoxGeometry(0.042, 0.34, 0.022);
+    for (const sx of [-1, 1]) {
+      const f = put(sG, web, sx * 0.082, CY - 0.02, CZ + 0.138, B.chest); f.rotation.z = sx * -0.1; f.rotation.x = -0.12;
+      put(new THREE.BoxGeometry(0.046, 0.026, 0.27), web, sx * 0.095, CY + 0.162, CZ - 0.005, B.chest);
+      const k = put(sG, web, sx * 0.05, CY + 0.02, CZ - 0.142, B.chest); k.scale.y = 0.75; k.rotation.z = sx * 0.42; k.rotation.x = 0.1;
+      put(new THREE.BoxGeometry(0.03, 0.04, 0.03), webD, sx * 0.08, CY + 0.07, CZ + 0.154, B.chest);   // 멜빵 고리
     }
-    // 완장(윗팔, 봇 색)
-    for (const [bone, sx] of [[B.armL, 1], [B.armR, -1]]) if (bone) { const a = put(new THREE.CylinderGeometry(0.064, 0.06, 0.1, 14, 1, true), bandM, sx * 0.33, 1.455, -0.068, bone); a.rotation.z = Math.PI / 2; }
+    put(new THREE.BoxGeometry(0.044, 0.17, 0.022), web, 0, CY - 0.12, CZ - 0.148, B.chest);
+    // 작은 배낭(등 위쪽)
+    put(new THREE.BoxGeometry(0.22, 0.2, 0.095), pack, 0, CY + 0.02, CZ - 0.2, B.chest);
+    put(new THREE.BoxGeometry(0.18, 0.07, 0.035), webD, 0, CY - 0.05, CZ - 0.262, B.chest);
+    // 탄띠 주머니: 앞 큰 주머니 둘(뚜껑 따로) + 옆 둘 + 오른 엉덩이 수통
+    if (B.waist) {
+      const pG = new THREE.BoxGeometry(0.09, 0.1, 0.06), lG = new THREE.BoxGeometry(0.096, 0.03, 0.068);
+      for (const sx of [-1, 1]) { put(pG, pouch, sx * 0.1, 1.15, 0.13, B.waist).rotation.y = sx * -0.35; put(lG, webD, sx * 0.1, 1.205, 0.132, B.waist).rotation.y = sx * -0.35; }
+      for (const sx of [-1, 1]) put(new THREE.BoxGeometry(0.055, 0.09, 0.08), pouch, sx * 0.165, 1.15, 0.0, B.waist);
+      put(new THREE.CylinderGeometry(0.045, 0.045, 0.11, 10), webD, 0.13, 1.13, -0.11, B.waist);
+    }
+    // 완장(윗팔, 봇 색 좁은 띠): 멀리서도 누군지 가르는 유일한 색
+    const uaL = body.getObjectByName("DEF-upper_armL"), uaR = body.getObjectByName("DEF-upper_armR");   // (B.armL/R 은 굵기 바꾸는 분기에 걸려 늘 비어 있음 → 여기서 직접 찾음)
+    for (const [bone, sx] of [[uaL, 1], [uaR, -1]]) if (bone) { const a = put(new THREE.CylinderGeometry(0.086, 0.083, 0.06, 14, 1, true), bandM, sx * 0.25, 1.455, -0.06, bone); a.rotation.z = Math.PI / 2; }
+    let ref = null; body.traverse(o => { if (o.isSkinnedMesh && /Ranger_Body$/.test(o.name)) ref = o; });
+    return (ref && skinGear(made, ref)) || mergeGear(made, new Set([helm, web, pack]));
+  }
+  // 렉 줄이기 2: 장비 조각 전부를 뼈 하나씩에 100% 묶인 '피부 메시' 하나로(색은 점 색). 봇당 장비 그리기 1번 + 그림자 1번
+  function skinGear(made, ref) {
+    const U = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils; if (!U) return null;
+    const bones = ref.skeleton.bones, geos = [], keep = [], mm = new THREE.Matrix4(), c = new THREE.Color();
+    for (const m of made) {
+      const mat = m.material, bi = bones.indexOf(m.parent);
+      if (mat.wireframe || bi < 0) { m.castShadow = false; keep.push(m); continue; }
+      let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
+      m.updateMatrix();
+      g.applyMatrix4(mm.copy(ref.bindMatrixInverse).multiply(new THREE.Matrix4().copy(ref.skeleton.boneInverses[bi]).invert()).multiply(m.matrix));
+      const n = g.attributes.position.count, col = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+      c.copy(mat.color); if (mat.emissive && mat.emissiveIntensity) c.add(mat.emissive.clone().multiplyScalar(mat.emissiveIntensity)); if (mat.transparent) c.multiplyScalar(0.8);
+      for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; si[i * 4] = bi; sw[i * 4] = 1; }
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
+      geos.push(g);
+    }
+    const mg = geos.length && U.mergeGeometries(geos); if (!mg) return null;
+    for (const m of made) if (!keep.includes(m)) m.parent.remove(m);
+    const sm = new THREE.SkinnedMesh(mg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }));
+    ref.parent.add(sm); sm.position.copy(ref.position); sm.quaternion.copy(ref.quaternion); sm.scale.copy(ref.scale); sm.updateMatrixWorld(true);
+    sm.bind(ref.skeleton, ref.bindMatrix); sm.castShadow = true; sm.frustumCulled = false; sm.name = "gear";
+    return [sm, ...keep];
+  }
+  // 렉 줄이기(12/13): 뼈에 붙인 장비 조각을 '같은 뼈 + 같은 재질'끼리 한 메시로 합침(봇당 메시 ~53 → ~20). 그림자는 큰 것(헬멧·조끼·배낭)만
+  function mergeGear(made, shadowMats) {
+    const U = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils, groups = new Map(), out = [];
+    if (!U) { for (const m of made) { m.castShadow = shadowMats.has(m.material); out.push(m); } return out; }
+    for (const m of made) { const k = m.parent.uuid + "|" + m.material.uuid; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+    for (const list of groups.values()) {
+      const bone = list[0].parent, mat = list[0].material;
+      if (list.length === 1) { list[0].castShadow = shadowMats.has(mat); out.push(list[0]); continue; }
+      const geos = list.map(m => { m.updateMatrix(); let g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(); for (const a of Object.keys(g.attributes)) if (a !== "position" && a !== "normal") g.deleteAttribute(a); g.morphAttributes = {}; return g.applyMatrix4(m.matrix); });
+      const mg = U.mergeGeometries(geos);
+      if (!mg) { for (const m of list) { m.castShadow = shadowMats.has(mat); out.push(m); } continue; }
+      for (const m of list) bone.remove(m);
+      const mm = new THREE.Mesh(mg, mat); mm.castShadow = shadowMats.has(mat); bone.add(mm); out.push(mm);
+    }
+    return out;
   }
   function playAnim(fv, name) {
     const a = fv.rig.actions; if (!a || fv.anim === name || !a[name]) return;
@@ -822,7 +925,12 @@
       const gm = window.GAME_ASSETS.cloneGunModel(def.model, len); if (!gm) return;
       const hold = new THREE.Group();
       gm.obj.position.set(-(gm.box.min.x + gm.box.max.x) / 2, -(gm.box.min.y + gm.box.max.y) / 2, -(gm.box.min.z + gm.box.max.z) / 2);
-      hold.add(gm.obj); styleGun(hold, p.w, gm); hold.scale.setScalar(1.15); it.add(hold);
+      hold.add(gm.obj); styleGun(hold, p.w, gm);
+      // 바닥 총: 세로로 서 있지 않게 눕히고 옆모습이 위로 보이게 기울임, 1.3배
+      const bx = new THREE.Box3().setFromObject(hold), sz = bx.getSize(new THREE.Vector3());
+      const tilt = new THREE.Group(); tilt.add(hold);
+      if (sz.y > sz.z && sz.y > sz.x) hold.rotation.x = Math.PI / 2; else if (sz.x > sz.z) hold.rotation.y = Math.PI / 2;
+      tilt.rotation.set(-0.7, 0, 0.25); tilt.scale.setScalar(1.5); it.add(tilt);   // 총구 쪽을 40도 들어 돌면서도 늘 옆 길이가 보이게
       return;
     }
     const g = new THREE.Group(), P = pickMat;
@@ -967,7 +1075,7 @@
       initIkTmp();
       const root = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
       const B = {}; root.traverse(o => { if (o.isBone) B[o.name] = o; });
-      const tone = new THREE.Color(UNIFORM_TONE[0][1]).multiplyScalar(0.95), glove = new THREE.Color("#2c2a27");
+      const tone = new THREE.Color(UNIFORM_TONE[0][0]).multiplyScalar(1.45), glove = new THREE.Color("#3a2f25");   // 소매 = 봇 상의와 같은 올리브, 손 = 짙은 갈색 장갑
       const meshes = [];
       root.traverse(o => {
         if (!o.isMesh) return;
@@ -1015,8 +1123,8 @@
   }
   function placeFpRig() {   // 오른 어깨를 카메라 기준 (x, y, z) 에(화면 밖 아래·뒤)
     const r = fpRig; if (!r) return;
-    const sx = MOBILE ? 0.17 : 0.2, s = r.R.sh;
-    r.root.position.set(sx + s.x * FP_S, -0.3 - s.y * FP_S, 0.1 + s.z * FP_S);
+    const sx = MOBILE ? 0.17 : 0.2, s = r.R.sh, k = adsAmt;   // 조준 중엔 어깨를 18cm 아래·조금 뒤로(팔뚝은 화면 밖, 손·손목만)
+    r.root.position.set(sx + 0.06 * k + s.x * FP_S, -0.3 - 0.3 * k - s.y * FP_S, 0.1 + 0.1 * k + s.z * FP_S);
   }
   function ikMark(g, side, pos, along, palm, pose, parent) {
     const o = new THREE.Object3D(); o.position.copy(pos); (parent || g).add(o);
@@ -1074,10 +1182,12 @@
     // 손가락: 손바닥 쪽으로 굽힘(오른 검지는 방아쇠에 살짝)
     const n = _v3.crossVectors(along, palm).normalize(), cv = CURL[mk.pose] || CURL.wrap;
     a.fing.forEach((ch, fi) => ch.forEach((b, j) => { b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(n, cv[fi][j])); setWQ(b, _q2); }));
-    const tk = mk.pose === "fist" ? [0.9, 0.7, 0.6] : [0.55, 0.45, 0.35];
+    const fist = mk.pose === "fist";
+    const tk = fist ? [1.0, 0.9, 0.7] : [0.55, 0.45, 0.35];
     a.thumb.forEach((b, j) => {
       const c = (a.thumb[j + 1] || null); const td = c ? c.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize() : along;
-      const ax = j === 0 ? new THREE.Vector3().crossVectors(td, palm).normalize() : n;
+      // 주먹: 엄지 첫 마디를 손 방향 축으로 돌려 검지 위로 접음(엄지 내림처럼 안 보이게)
+      const ax = j === 0 ? (fist ? along.clone().multiplyScalar(-1) : new THREE.Vector3().crossVectors(td, palm).normalize()) : n;
       b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(ax, tk[j])); setWQ(b, _q2);
     });
   }
@@ -1086,7 +1196,7 @@
     const ik = vm && vm.userData.ik;
     r.root.visible = !!(ik && vm.visible);
     if (!r.root.visible) return;
-    camera.updateMatrixWorld(true);
+    placeFpRig(); camera.updateMatrixWorld(true);
     solveArm(r.R, ik.R, POLE_R, !ik.R);
     solveArm(r.L, ik.L, POLE_L, !ik.L || false);
   }
@@ -1141,7 +1251,7 @@
       const fr = new THREE.Group(); g.add(fr); g.userData.fistR = fr;
       if (getFpRig()) {   // 뼈대 팔: 두 주먹 준비 자세(손등이 바깥, 주먹이 위로 살짝)
         ikMark(g, "R", new THREE.Vector3(0.0, 0.02, -0.08), [-0.15, 0.35, -1], [-1, 0.1, 0], "fist", fr);
-        ikMark(g, "L", new THREE.Vector3(-0.36, 0.0, -0.04), [0.15, 0.35, -1], [1, 0.1, 0], "fist");
+        ikMark(g, "L", new THREE.Vector3(-0.36, 0.0, -0.04), [0.15, 0.35, -1], [1, -0.22, 0], "fist");   // 안쪽으로 12도쯤 돌린 주먹
       } else {
         buildArm(fr, new THREE.Vector3(0.0, 0.0, -0.06), new THREE.Vector3(0.12, -0.2, 0.34), false, "fist");
         buildArm(g, new THREE.Vector3(-0.38, -0.02, -0.02), new THREE.Vector3(-0.52, -0.22, 0.36), true, "fist");
@@ -1412,6 +1522,8 @@
     tap("tb-crouch", b => { crouchToggle = !crouchToggle; b.classList.toggle("on", crouchToggle); });
     tap("tb-reload", () => { reloadReq = true; });
     tap("tb-use", () => { usePress = true; });
+    const rv = $("tb-revive");
+    if (rv) { rv.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); touch.revive = true; rv.classList.add("on"); }, { passive: false }); const off = () => { touch.revive = false; rv.classList.remove("on"); }; rv.addEventListener("touchend", off); rv.addEventListener("touchcancel", off); }
     tap("tb-heal", () => { healReq = true; });
     tap("tb-frag", () => { fragReq = true; });
     tap("tb-swap", () => { if (player) slotReq = 1 - Math.max(0, player.cur); });
@@ -1427,23 +1539,24 @@
     inp.fire = mouseDown || touch.fire;
     inp.ads = rmb || touch.ads;
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
-    inp.crouch = crouchToggle;
     inp.jump = jumpPress; jumpPress = false;
     if (inp.jump) { crouchToggle = false; $("tb-crouch") && $("tb-crouch").classList.remove("on"); }
+    inp.crouch = crouchToggle;   // 앉은 채 점프 누르면 같은 순간에 일어나서 바로 뜀
     inp.use = usePress; usePress = false;
     inp.reload = reloadReq; reloadReq = false;
     inp.slot = slotReq; slotReq = -1;
     inp.heal = healReq; healReq = false;
     inp.throw = fragReq; fragReq = false;
+    inp.revive = !!keys.KeyE || !!touch.revive;   // 쓰러진 동료 옆에서 누르고 있기
   }
   // 휴대폰 조준 보정(스스로 시점을 돌릴 때만 살짝 끌림)
   function aimAssist(dt) {
-    if (!TOUCH || !player.alive || performance.now() - touch.lookAt > 180) return;
+    if (!TOUCH || !player.alive || player.downed || performance.now() - touch.lookAt > 180) return;
     let best = null, bestA = 0.09;
     const fx_ = -Math.sin(yaw) * Math.cos(pitch), fy = Math.sin(pitch), fz = -Math.cos(yaw) * Math.cos(pitch);
     const ex = player.x, ey = S.eyeOf(player), ez = player.z;
     for (const o of st.fighters) {
-      if (o === player || !o.alive) continue;
+      if (o === player || !o.alive || o._mate) continue;
       const fv = fighterVis[o.id]; if (!fv || !fv.visible) continue;
       let dx = o.x - ex, dy = o.y + 1.2 - ey, dz = o.z - ez; const d = Math.hypot(dx, dy, dz); if (d > 70) continue;
       dx /= d; dy /= d; dz /= d;
@@ -1459,7 +1572,7 @@
   // ───────── 사건 처리 ─────────
   const feedEl = $("feed");
   function nameOf(id) { const f = st.fighters[id]; return f ? (f === player ? "나" : f.name) : "?"; }
-  function wName(w) { return w === "fist" ? "맨손" : w === "frag" ? S.THROW.name : (S.WEAPONS[w] ? S.WEAPONS[w].name : ""); }
+  function wName(w) { return w === "fist" ? "맨손" : w === "frag" ? "수류탄" : (S.WEAPONS[w] ? S.WEAPONS[w].kind : ""); }   // 12/13 BK: 총 종류로 부름(별명은 작게)
   function feed(html, cls) {
     const d = document.createElement("div"); d.innerHTML = html; if (cls) d.className = cls;
     feedEl.appendChild(d);
@@ -1531,7 +1644,7 @@
             for (const s of e.shots) {
               if (dist < 160) tracer(mx, my, mz, s.x, s.y, s.z, "#ffd38a");
               // 옆을 스친 총알
-              if (player.alive && s.tgt !== 0) {
+              if (player.alive && s.tgt !== ME) {
                 const dx = s.x - e.ox, dy = s.y - e.oy, dz = s.z - e.oz, L = Math.hypot(dx, dy, dz) || 1;
                 const t = ((ex - e.ox) * dx + (ey - e.oy) * dy + (ez - e.oz) * dz) / (L * L);
                 if (t > 0 && t < 1) {
@@ -1550,16 +1663,16 @@
           }
           break;
         }
-        case "punch": if (e.f === 0) { reloadAnim = 0; punchT = 0.24; vmSpring.vz -= 1.2; pitchKick = Math.min(0.35, pitchKick + 0.012); yawKick += 0.01; camShake = Math.min(0.5, camShake + 0.08); if (!e.hit) SFX.swish(); } break;
+        case "punch": if (e.f === ME) { reloadAnim = 0; punchT = 0.24; vmSpring.vz -= 1.2; pitchKick = Math.min(0.35, pitchKick + 0.012); yawKick += 0.01; camShake = Math.min(0.5, camShake + 0.08); if (!e.hit) SFX.swish(); } break;
         case "hit": {
           const fv = fighterVis[e.tgt];
-          if (fv && fv.rig && e.tgt !== 0) { fv.rig.playHit(); fv.hpShowT = 3; }
-          if (e.att === 0 && e.tgt !== 0) {
+          if (fv && fv.rig && e.tgt !== ME) { fv.rig.playHit(); fv.hpShowT = 3; }
+          if (e.att === ME && e.tgt !== ME) {
             A && A.hit(e.head);
             hitMarker(e.head ? "head" : "");
             if (e.x != null) dmgNumber(e.x, e.y + 0.3, e.z, e.dmg, e.head ? "head" : e.armor ? "ar" : "");
           }
-          if (e.tgt === 0) {
+          if (e.tgt === ME) {
             hurtFlash = Math.min(1, hurtFlash + e.dmg / 40);
             if (e.zone) { const hb = document.querySelector("#status .bar.hp"); hb.classList.remove("flash"); void hb.offsetWidth; hb.classList.add("flash"); }
             if (!e.zone) { const a = st.fighters[e.att]; if (a) hurtArc(a.x, a.z); SFX.hurt(); camShake = Math.min(0.5, camShake + 0.12); }
@@ -1569,17 +1682,18 @@
         case "kill": {
           const fv = fighterVis[e.tgt];
           if (fv && fv.rig) { fv.deadT = 0; const ok = fv.rig.playDeath(); fv.dieAnim = ok; }
-          if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === 0 ? "dead" : "");
-          else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === 0 ? "me" : e.tgt === 0 ? "dead" : "");
-          if (e.att === 0 && e.tgt !== 0) {
+          if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === ME ? "dead" : "");
+          else if (e.how === "bleed") feed(`<b>${nameOf(e.tgt)}</b> 탈락${e.att >= 0 ? ` <span class="w">${nameOf(e.att)}</span>` : ""}`, e.tgt === ME ? "dead" : e.att === ME ? "me" : "");
+          else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
+          if (e.att === ME && e.tgt !== ME) {
             A && A.kill(e.head); hitMarker("kill");
-            centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.aliveCount}명 남음</small>`, 2);
+            centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
           }
-          if (e.tgt === 0) { selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
+          if (e.tgt === ME) { selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
           break;
         }
         case "pickup": {
-          if (e.f === 0) {
+          if (e.f === ME) {
             const p = e.p;
             SFX.pickup();
             const txt = p.kind === "weapon" ? `${S.WEAPONS[p.w].name} <span style="color:${S.TIERS[p.tier || 0].color}">${S.TIERS[p.tier || 0].name}</span>` : p.kind === "ammo" ? `${S.AMMO_NAME[p.ammo]} +${p.n}` : p.kind === "vest" ? "방어 조끼 50" : `${S.ITEM_NAME[p.kind]} +${p.n}`;
@@ -1588,14 +1702,14 @@
           removePickupVis(e.p);
           break;
         }
-        case "reload": if (e.f === 0) { A && A.reload(); reloadAnim = 1; reloadDur = e.dur; } break;
-        case "dry": if (e.f === 0) A && A.dryFire && A.dryFire(); break;
-        case "land": if (e.f === 0) { A && A.land && A.land(); landDip = 0.25; } break;
-        case "landed": if (e.f === 0) { A && A.land && A.land(); landDip = 0.35; } break;
-        case "heal": if (e.f === 0) SFX.tick(); break;
-        case "healed": if (e.f === 0) SFX.heal(); break;
-        case "swap": if (e.f === 0) equipT = 1; break;
-        case "throw": if (e.f === 0) { vmSpring.vz -= 3; vmSpring.vrx += 4; } break;
+        case "reload": if (e.f === ME) { A && A.reload(); reloadAnim = 1; reloadDur = e.dur; } break;
+        case "dry": if (e.f === ME) A && A.dryFire && A.dryFire(); break;
+        case "land": if (e.f === ME) { A && A.land && A.land(); landDip = 0.25; } break;
+        case "landed": if (e.f === ME) { A && A.land && A.land(); landDip = 0.35; } break;
+        case "heal": if (e.f === ME) SFX.tick(); break;
+        case "healed": if (e.f === ME) SFX.heal(); break;
+        case "swap": if (e.f === ME) equipT = 1; break;
+        case "throw": if (e.f === ME) { vmSpring.vz -= 3; vmSpring.vrx += 4; } break;
         case "boom": {
           A && A.explode && A.explode();
           spark(e.x, e.y + 0.3, e.z, "#ffd080", 30, 9, 0.35, 0.5, -8);
@@ -1611,6 +1725,23 @@
           break;
         }
         case "end": break;
+        case "down": {
+          const fv = fighterVis[e.tgt], tg = st.fighters[e.tgt];
+          if (tg) { tg.downed = true; if (fv && fv.rig) fv.rig.playHit(); }
+          feed(e.how === "zone" ? `<b>${nameOf(e.tgt)}</b> 밀물에 쓰러짐` : `<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}</span><b>${nameOf(e.tgt)}</b> 쓰러뜨림`, e.att === ME ? "me" : (e.tgt === ME || (tg && tg._mate)) ? "dead" : "");
+          if (e.att === ME) { A && A.hit(true); hitMarker("kill"); centerMsg(`쓰러뜨림! ${nameOf(e.tgt)}<small>동료가 살리기 전에 마무리</small>`, 2); }
+          if (e.tgt === ME) { centerMsg(`쓰러졌어요!<small>동료가 옆에서 살려 줄 때까지 ${S.BLEED}초 버티세요</small>`, 3); hurtFlash = 1; mouseDown = false; touch.fire = false; }
+          else if (tg && tg._mate) centerMsg(`${tg.name} 쓰러짐!<small>${MOBILE ? "옆에서 '살리기'를" : "옆에서 E 를"} ${S.REVIVE_T}초 누르고 있으면 일어나요</small>`, 2.5);
+          break;
+        }
+        case "revived": {
+          const tg = st.fighters[e.f]; if (tg) { tg.downed = false; tg.reviveT = 0; }
+          feed(`<b>${nameOf(e.f)}</b> 일어남 <span class="w">${nameOf(e.by)} 덕분</span>`, e.f === ME || e.by === ME ? "me" : "");
+          if (e.by === ME) { centerMsg(`살렸어요! ${nameOf(e.f)}`, 1.6); SFX.heal(); }
+          if (e.f === ME) { centerMsg("다시 일어났어요!", 1.6); SFX.heal(); }
+          break;
+        }
+        case "teamOut": if (st.teamMode && e.team !== player.team) feed(`팀 하나 탈락 · ${st.teamsLeft}팀 남음`); break;
       }
     }
     st.events.length = 0;
@@ -1678,7 +1809,13 @@
       if (x < -20 || y < -10 || x > W + 20 || y > W + 10) continue;
       g.strokeText(lm.name, x, y - 4); g.fillText(lm.name, x, y - 4);
     }
-    // 가까이에서 총을 쏜 사람(소리 표시)
+    // 팀전: 동료(청록 점, 쓰러지면 빨갛게 깜빡임)
+    if (st.teamMode) for (const o of st.fighters) {
+      if (!o._mate || !o.alive) continue;
+      const ox = toX(o.x), oy = toY(o.z), blink = o.downed && (performance.now() / 300 | 0) % 2;
+      g.fillStyle = o.downed ? (blink ? "#ff5a4a" : "#ffd0c8") : MATE_COL; g.strokeStyle = "#000"; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(Math.max(4, Math.min(W - 4, ox)), Math.max(4, Math.min(W - 4, oy)), mapBig ? 4.5 : 5, 0, Math.PI * 2); g.fill(); g.stroke();
+    }
     // 나
     const px = toX(player.x), py = toY(player.z);
     g.save(); g.translate(px, py); g.rotate(-yaw);
@@ -1718,24 +1855,24 @@
   const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   function updateHud(dt) {
     const f = player;
-    setText("alive", `생존 ${st.aliveCount}`);
+    setText("alive", st.teamMode ? `팀 남음 ${st.teamsLeft}` : `생존 ${st.aliveCount}`);
     setText("kills", `처치 ${f.kills}`);
     const z = st.zone;
     const zi = $("zoneinfo");
     if (z.stage === "wait") { setText("zone-label", "밀물까지"); setText("zone-time", fmt(z.t)); zi.classList.remove("moving"); }
     else if (z.stage === "shrink") { setText("zone-label", "밀물 차오르는 중"); setText("zone-time", fmt(z.t)); zi.classList.add("moving"); }
     else { setText("zone-label", "마지막 밀물"); setText("zone-time", "-"); }
-    const hp = Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);
+    const hp = f.downed ? 0 : Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);   // 쓰러짐: 체력 0(버티는 막대는 가운데 진행 막대)
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
     if (lastHud.ar !== ar) { lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar; }
-    setText("it-band", `붕대 ${f.bandages}`); setText("it-frag", `콩알탄 ${f.frags}`);
+    setText("it-band", `붕대 ${f.bandages}`); setText("it-frag", `수류탄 ${f.frags}`);
     const slot = f.slots[f.cur];
     if (slot) {
       const W = S.WEAPONS[slot.w];
       setText("ammo-mag", String(slot.mag)); setText("ammo-res", `/ ${f.ammo[W.ammo]}`);
       $("ammo-mag").classList.toggle("low", slot.mag <= Math.ceil(W.mag * 0.25));
-      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.name} <span style="opacity:.7">· ${KIND2[W.kind] || W.kind}</span>`);   // 폰: 등급은 색 점
-      else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.name} <span style="opacity:.6;font-weight:600">${W.kind}</span>`);
+      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);   // 폰: 등급은 색 점, 종류 먼저 별명 작게
+      else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);
     } else { setText("ammo-mag", "-"); setText("ammo-res", ""); setHTML("wname", "맨손 <span style=\"opacity:.75;font-weight:700\">· 빛기둥 = 무기</span>"); }
     const slotKey = f.slots.map(s => s ? s.w + s.tier + s.mag : "-").join() + f.cur + f.frags;
     if (lastHud.slots !== slotKey) {
@@ -1744,13 +1881,21 @@
         if (i < 2) {
           const s = f.slots[i];
           el.className = "slot" + (s ? "" : " empty") + (f.cur === i ? " on" : "");
-          el.innerHTML = s ? `<span class="k">${i + 1}</span><div class="n" style="color:${S.TIERS[s.tier].color}">${S.WEAPONS[s.w].name}</div>${S.WEAPONS[s.w].kind}` : `<span class="k">${i + 1}</span><div class="n">빈 칸</div>`;
-        } else { el.className = "slot frag" + (f.frags ? "" : " empty"); el.innerHTML = `<span class="k">G</span><div class="n">${S.THROW.name}</div>${f.frags}개`; }
+          el.innerHTML = s ? `<span class="k">${i + 1}</span><div class="n" style="color:${S.TIERS[s.tier].color}">${S.WEAPONS[s.w].kind}</div>${S.WEAPONS[s.w].name}` : `<span class="k">${i + 1}</span><div class="n">빈 칸</div>`;
+        } else { el.className = "slot frag" + (f.frags ? "" : " empty"); el.innerHTML = `<span class="k">G</span><div class="n">수류탄</div>${f.frags}개`; }
       });
     }
     // 진행 막대(장전·붕대)
     const pr = $("progress");
-    if (f.reloadT > 0 || f.healT > 0) {
+    const mateDown = st.teamMode && f.alive && !f.downed ? S.downedMateNear(st, f) : null;
+    if (st.teamMode && f.alive && (f.downed || (mateDown && f.input.revive))) {
+      pr.classList.remove("hidden");
+      const tg = f.downed ? f : mateDown, rv = tg.revBy >= 0 || (mateDown && f.input.revive && tg.reviveT > 0);
+      pr.querySelector(".lbl").textContent = f.downed ? (rv ? "동료가 살리는 중…" : `쓰러짐 · 동료 쪽으로 기어가세요 ${Math.ceil(f.hp * S.BLEED / 100)}초`) : `살리는 중 · ${tg.name}`;
+      pr.querySelector(".bar i").style.width = (rv ? Math.min(1, tg.reviveT / S.REVIVE_T) * 100 : f.downed ? f.hp : 0).toFixed(0) + "%";
+      pr.classList.toggle("down", f.downed && !rv); pr.classList.add("team");
+    } else if (f.reloadT > 0 || f.healT > 0) {
+      pr.classList.remove("down", "team");
       pr.classList.remove("hidden");
       const isHeal = f.healT > 0;
       const k = isHeal ? 1 - f.healT / 2.6 : 1 - f.reloadT / (S.WEAPONS[slot ? slot.w : "pistol"].reload);
@@ -1758,13 +1903,19 @@
       pr.querySelector(".bar i").style.width = (k * 100).toFixed(0) + "%";
     } else pr.classList.add("hidden");
     // 줍기 안내
-    const near = f.alive ? S.nearestPickup(st, f, 2.6, q => q.kind === "weapon") : null;
+    const near = f.alive && !f.downed ? S.nearestPickup(st, f, 2.6, q => q.kind === "weapon") : null;
     const pe = $("prompt");
-    if (near && f.fallT <= 0) {
+    if ($("tb-revive")) $("tb-revive").classList.toggle("hidden", !(MOBILE && mateDown));
+    if (mateDown && !f.input.revive) {
+      setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}${MOBILE ? "'살리기'" : ""} 누르고 있기 · <b style="color:#7ff5e0">${mateDown.name}</b> 살리기`);
+      pe.classList.remove("hidden");
+      if (MOBILE) $("tb-use").classList.add("hidden");
+    } else if (mateDown) { pe.classList.add("hidden"); if (MOBILE) $("tb-use").classList.add("hidden"); }
+    else if (near && f.fallT <= 0) {
       const W = S.WEAPONS[near.w], T = S.TIERS[near.tier || 0];
       const cur = f.slots[f.cur];
-      const swap = f.slots[0] && f.slots[1] ? ` <span style="opacity:.7">(${cur ? S.WEAPONS[cur.w].name : ""}와 바꾸기)</span>` : "";
-      setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}줍기 · <span class="tier" style="color:${T.color}">${T.name}</span> ${W.name} ${W.kind}${swap}`);
+      const swap = f.slots[0] && f.slots[1] ? ` <span style="opacity:.7">(${cur ? S.WEAPONS[cur.w].kind : ""}와 바꾸기)</span>` : "";
+      setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}줍기 · <span class="tier" style="color:${T.color}">${T.name}</span> ${W.kind} <span style="opacity:.65;font-size:.85em">${W.name}</span>${swap}`);
       pe.classList.remove("hidden");
       if (MOBILE) $("tb-use").classList.remove("hidden");
     } else { pe.classList.add("hidden"); if (MOBILE) $("tb-use").classList.add("hidden"); }
@@ -1787,10 +1938,10 @@
     ch.children[2].style.left = (-gap - 9) + "px"; ch.children[3].style.left = gap + "px";
     ch.className = (adsAmt > 0.6 && W.scope) ? "ads" : W.melee ? "fist" : "";
     $("scope").classList.toggle("hidden", !(adsAmt > 0.85 && W.scope));
-    ch.style.display = (adsAmt > 0.85 && W.scope) || !f.alive ? "none" : "";
+    ch.style.display = (adsAmt > 0.85 && W.scope) || !f.alive || f.downed ? "none" : "";
     ch.style.opacity = W.scope || W.melee ? 1 : Math.max(0, 1 - adsAmt * 2.2);   // 조준 중엔 가늠쇠로 겨눔
     // 다침 테두리
-    $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80}px ${hurtFlash * 40}px rgba(255,60,40,${(hurtFlash * 0.55 + (f.hp < 30 && f.alive ? 0.18 : 0)).toFixed(2)})`;
+    $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80 + (f.downed ? 60 : 0)}px ${hurtFlash * 40 + (f.downed ? 30 : 0)}px rgba(255,60,40,${(hurtFlash * 0.55 + (f.hp < 30 && f.alive ? 0.18 : 0) + (f.downed ? 0.2 : 0)).toFixed(2)})`;
     if (centerT > 0 && (centerT -= dt) <= 0) $("center-msg").classList.remove("on");
     if (bannerT > 0 && (bannerT -= dt) <= 0) $("banner").classList.add("hidden");
     if (hitT > 0) { hitT -= dt; if (hitT <= 0) $("hitmark").style.opacity = 0; }
@@ -1798,6 +1949,18 @@
 
   // ───────── 봇 그리기·이름표 ─────────
   let losT = 0;
+  let _bf = null, _bfFrame = -1, _bs = null, _bsC = null, _bm = null;
+  function botFrustum() {
+    if (!_bf) { _bf = new THREE.Frustum(); _bs = new THREE.Sphere(); _bsC = new THREE.Vector3(); _bm = new THREE.Matrix4(); }
+    if (_bfFrame !== frameNo) { _bfFrame = frameNo; camera.updateMatrixWorld(); _bf.setFromProjectionMatrix(_bm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
+    return _bf;
+  }
+  function botLod(rig, far) {
+    if (rig.lodFar === far) return; rig.lodFar = far;
+    if (rig.gear) for (const m of rig.gear) m.visible = !far;
+    if (rig.skins) for (const m of rig.skins) m.castShadow = !far && !/Eye|Belt/.test(m.name);
+    if (rig.weaponAnchor) rig.weaponAnchor.traverse(o => { if (o.isMesh) o.castShadow = !far; });
+  }
   function updateFighters(dt) {
     losT -= dt;
     const doLos = losT <= 0; if (doLos) losT = 0.2;
@@ -1835,20 +1998,29 @@
       }
       rig.group.visible = true; rig.group.scale.set(1, 1, 1);
       rig.group.position.set(f.x, f.y, f.z);
-      rig.group.rotation.y = f.yaw + Math.PI;
+      rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0;   // 쓰러짐: 앞으로 숙여 웅크림(피 없음)
       const W = S.curWeapon(f);
-      setBotGun(fv, f.slots[f.cur] ? f.slots[f.cur].w : null);
+      setBotGun(fv, f.slots[f.cur] && !f.downed ? f.slots[f.cur].w : null);
+      if (fv.marker) { const dn = f.downed; if (fv._dn !== dn) { fv._dn = dn; fv.marker.material.color.set(dn ? "#ff5a4a" : teamCol(f)); } fv.marker.scale.setScalar(dn ? 1.6 + Math.sin(performance.now() / 160) * 0.4 : 1); if (!dn) fv.marker.scale.y = 1.5; fv.marker.position.y = dn ? 1.5 : 2.25; }
       const spd = f.moveSpd;
       let anim = "idle";
-      if (!f.onGround && f.fallT <= 0) anim = "jump";
+      if (f.downed) anim = spd > 0.3 ? "crouchWalk" : "crouch";
+      else if (!f.onGround && f.fallT <= 0) anim = "jump";
       else if (f.fallT > 0) anim = "jump";
       else if (f.crouch) anim = spd > 0.5 ? "crouchWalk" : "crouch";
       else if (spd > 5.8) anim = "run";
       else if (spd > 0.5) anim = "walk";
       playAnim(fv, anim);
       const dist = Math.hypot(f.x - camPos.x, f.z - camPos.z);
-      if (rig.mixer && (dist < 80 || Math.random() < 0.3)) rig.mixer.update(dist < 80 ? dt : dt / 0.3);
-      rig.postAnimate(dt, !W.melee, 0);
+      // 렉 줄이기: 화면 밖(가까운 8m 제외) 봇은 그리지 않고, 35m 넘으면 장비 조각·그림자 끔
+      const inView = dist < 8 || botFrustum().intersectsSphere(_bs.set(_bsC.set(f.x, f.y + 1, f.z), 1.6));
+      rig.group.visible = inView;
+      botLod(rig, dist > 35);
+      if (!inView) { if (rig.mixer && Math.random() < 0.25) rig.mixer.update(dt * 4); }   // 화면 밖: 동작은 가끔만
+      else {
+        if (rig.mixer && (dist < 80 || Math.random() < 0.3)) rig.mixer.update(dist < 80 ? dt : dt / 0.3);
+        rig.postAnimate(dt, !W.melee, 0);
+      }
       if (fv.flashT > 0 && (fv.flashT -= dt) <= 0 && rig.muzzleFlash) rig.muzzleFlash.visible = false;
       // 발소리
       if (f.onGround && spd > 1 && dist < 28 && player.alive) {
@@ -1856,16 +2028,28 @@
         if (fv.stepT <= 0) { fv.stepT = 0.42; const pan = Math.sin(Math.atan2(-(f.x - player.x), -(f.z - player.z)) - yaw); AUD() && AUD().stepAt && AUD().stepAt(dist, -pan); }
       }
       // 이름표: 보이는(가리지 않은) 상대만
-      if (doLos) fv.visible = dist < 90 && (spectate ? true : S.canSee(st, spectate || player, f));
-      if (fv.tag) {
-        const p = project(f.x, f.y + (f.crouch ? 1.45 : 2.05), f.z);
+      if (doLos) fv.visible = f._mate || (dist < 90 && (spectate ? true : S.canSee(st, spectate || player, f)));
+      if (fv.tag && f._mate) {   // 동료 이름표: 늘 보임(청록) + 체력 막대, 쓰러지면 '쓰러짐'과 살리기 막대
+        const p = project(f.x, f.y + (f.downed ? 1.2 : f.crouch ? 1.45 : 2.05), f.z);
+        const hudZone = p.x > innerWidth - (MOBILE ? 300 : 360) && p.y < (MOBILE ? 230 : 450);
+        const show = p.ok && !hudZone && dist < 400;
+        fv.tag.style.display = show ? "" : "none";
+        if (show) {
+          tagList.push({ fv, x: p.x, y: p.y, d: dist });
+          const key = f.downed ? "d" + Math.round(f.reviveT * 10) + (f.revBy >= 0) : "u";
+          if (fv.tagKey !== key) { fv.tagKey = key; fv.tag.classList.toggle("down", f.downed); fv.tagName.textContent = f.downed ? (f.revBy >= 0 ? `${f.name} · 살리는 중` : `${f.name} · 쓰러짐`) : f.name; }
+          fv.tag.style.opacity = 1; fv.tagHpBox.style.display = "";
+          fv.tagHp.style.width = (f.downed && f.revBy >= 0 ? Math.min(100, f.reviveT / S.REVIVE_T * 100) : Math.max(0, f.hp)) + "%";
+        }
+      } else if (fv.tag) {
+        const p = project(f.x, f.y + (f.downed ? 1.2 : f.crouch ? 1.45 : 2.05), f.z);
         // 오른쪽 위 HUD(지도·생존 수) 영역에선 숨김, 30m 넘으면 이름 대신 색 점
         const hudZone = p.x > innerWidth - (MOBILE ? 300 : 360) && p.y < (MOBILE ? 230 : 450);
         const show = p.ok && fv.visible && dist < 70 && !hudZone;
         fv.tag.style.display = show ? "" : "none";
         if (show) {
           tagList.push({ fv, x: p.x, y: p.y, d: dist });
-          if (!fv.tagCol) { fv.tagCol = true; fv.tag.style.setProperty("--c", OUTFIT[(f.id - 1) % 7]); }
+          if (!fv.tagCol) { fv.tagCol = true; fv.tag.style.setProperty("--c", teamCol(f)); }
           fv.tag.classList.toggle("far", dist > 30);
           fv.tag.style.opacity = dist < 45 ? 1 : Math.max(0, 1 - (dist - 45) / 25);
           fv.hpShowT -= dt;
@@ -1876,9 +2060,11 @@
     }
     // 이름표 겹침: 가까운 사람 먼저, 이미 놓인 것과 60px 안이면 위로 16px씩 밀기
     tagList.sort((a, b) => a.d - b.d);
+    const bnR = bannerT > 0 ? $("banner").getBoundingClientRect() : null;
     for (let i = 0; i < tagList.length; i++) {
       const t = tagList[i];
       for (let n = 0; n < 4; n++) { let hit = false; for (let j = 0; j < i; j++) { const o = tagList[j]; if (Math.abs(o.x - t.x) < 60 && Math.abs(o.y - t.y) < 16) { t.y -= 16; hit = true; } } if (!hit) break; }
+      if (bnR && t.y > bnR.top - 4 && t.y - 34 < bnR.bottom + 4 && Math.abs(t.x - (bnR.left + bnR.right) / 2) < (bnR.right - bnR.left) / 2 + 40) t.y = bnR.bottom + 40;   // 알림 띠와 겹치면 이름표를 띠 아래로
       t.fv.tag.style.left = t.x.toFixed(0) + "px"; t.fv.tag.style.top = t.y.toFixed(0) + "px";
     }
     tagList.length = 0;
@@ -1890,6 +2076,10 @@
       const u = m.userData, d = m.position.distanceTo(cp);
       m.visible = d < 140;
       if (!m.visible) return;
+      // 렉 줄이기(12/13): 멀리 있는 물건은 빛기둥만(물건·받침 고리는 가까이서만 그림 → 그리기 호출·그림자 크게 줄임)
+      const near = d < (MOBILE ? 38 : 55);
+      u.item.visible = near; if (u.ring) u.ring.visible = near;
+      if (!near) { u.beam.material.opacity = u.beam.scale.y > 2 ? 0.45 : 0.2; return; }
       u.item.rotation.y = t * 0.6 + u.phase;
       u.item.position.y = 1.1 + Math.sin(t * 2 + u.phase) * 0.06;
       u.beam.material.opacity = (u.beam.scale.y > 2 ? 0.45 : 0.2) * Math.min(1, d / 10 + 0.15);
@@ -1934,7 +2124,7 @@
       const lx = D.x - Math.sin(ty) * 4 * Math.min(1, Math.max(0, deathT - 1.2) / 3), lz = D.z - Math.cos(ty) * 4 * Math.min(1, Math.max(0, deathT - 1.2) / 3);
       camera.lookAt(lx, D.y + 0.7, lz);
     } else if (f.alive) {
-      const wantEye = f.crouch ? 1.15 : 1.62;
+      const wantEye = f.downed ? 0.55 : f.crouch ? 1.15 : 1.62;
       eyeH += (wantEye - eyeH) * Math.min(1, dt * 12);
       landDip = Math.max(0, landDip - dt * 1.2);
       // 걷는 흔들림
@@ -1955,7 +2145,7 @@
       }
     } else if (spectate) {
       const o = spectate;
-      if (!o.alive) spectate = st.fighters.find(x => x.alive) || null;
+      if (!o.alive) spectate = st.fighters.find(x => x.alive && x._mate) || st.fighters.find(x => x.alive) || null;
       if (spectate) {
         const back = 4.5, hx = spectate.x + Math.sin(spectate.yaw) * back, hz = spectate.z + Math.cos(spectate.yaw) * back;
         const gy = S.heightAt(st.world, hx, hz);
@@ -1977,7 +2167,7 @@
     const wid = f.slots[f.cur] ? f.slots[f.cur].w : "fist";
     setViewModel(wid);
     if (vm) {
-      vm.visible = f.alive && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0;
+      vm.visible = f.alive && !f.downed && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0;
       const k = dt;
       for (const [p, v, s, d] of [["z", "vz", 140, 14], ["rx", "vrx", 160, 15], ["ry", "vry", 120, 12], ["rz", "vrz", 120, 12]]) {
         vmSpring[v] += (-vmSpring[p] * s - vmSpring[v] * d) * k; vmSpring[p] += vmSpring[v] * k;
@@ -1990,7 +2180,7 @@
       const by = Math.abs(Math.sin(bobT * 0.5)) * 0.012 * Math.min(1, spd / 5) * (1 - adsAmt);
       const sprintK = f.sprint ? 1 : 0;
       const vmX = MOBILE ? (vmId === "pistol" ? 0.1 : 0.19) : 0.24;   // 폰: 오른쪽 버튼에 가리지 않게 안쪽으로
-      vm.position.set(vmX * (1 - adsAmt) + bx, -0.23 - (1 - adsAmt) * 0.0 + adsAmt * 0.06 - 0.17 * (1 - adsAmt) * 0 + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03, -0.44 - adsAmt * (0.74 * adsZoom() / 1.23 - 0.44) + vmSpring.z * 1.2);   /* 당김 배율만큼 총을 더 멀리(화면 속 총 크기는 그대로) */   // 조준 땐 총을 더 앞으로(화면에서 총 몸통이 작게)
+      vm.position.set(vmX * (1 - adsAmt) + bx, -0.23 - (1 - adsAmt) * 0.0 + adsAmt * 0.06 - 0.17 * (1 - adsAmt) * 0 + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03, -0.44 - adsAmt * 0.16 + vmSpring.z * 1.2);   /* 7판: 조준 땐 총을 가까이(화면에 조금 크게, 팔뚝은 총 뒤로 가림) */   /* 당김 배율만큼 총을 더 멀리(화면 속 총 크기는 그대로) */   // 조준 땐 총을 더 앞으로(화면에서 총 몸통이 작게)
       const sy = vm.userData.sightY != null ? -vm.userData.sightY * vm.scale.x : -0.17;
       vm.position.x = vm.position.x * (1 - adsAmt) + 0 * adsAmt;
       vm.position.y = (-0.2 + (sy + 0.2) * adsAmt) + ((MOBILE ? (vmId === "pistol" ? 0.075 : vmId === "fist" ? 0.05 : 0.02) : 0) + (vmId === "sniper" || vmId === "carbine" ? 0.035 : 0)) * (1 - adsAmt) + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03;
@@ -2067,7 +2257,8 @@
   }
   const _ps = { x: 0, y: 0 };
   function render() {
-    if (!ensurePost()) { renderer.render(scene, camera); return; }
+    renderer.info.autoReset = false; renderer.info.reset();   // 한 프레임(본 장면+후처리) 합계를 perf() 로 보게
+    if (Q.noPost || !ensurePost()) { renderer.render(scene, camera); return; }
     const size = renderer.getDrawingBufferSize(_psV || (_psV = new THREE.Vector2()));
     if (size.x !== post.w || size.y !== post.h) { post.rt.setSize(size.x, size.y); post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
     const u = post.mat.uniforms;
@@ -2088,10 +2279,14 @@
   let resultTimer = 0, winOrbitT = 0;
   function showResult() {
     resultShown = true;
-    const f = player, win = st.over && st.winner === 0;
-    $("r-title").textContent = win ? "마지막 한 사람!" : f.alive ? "아직 경기 중" : "탈락";
+    const f = player, TM = st.teamMode, win = st.over && (TM ? st.winTeam === f.team : st.winner === ME);
+    const tp = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : 0;
+    $("r-title").textContent = TM ? (win ? "우리 팀 승리!" : st.teamPlace[f.team] != null ? `우리 팀 ${tp}위` : f.alive ? "아직 경기 중" : "나는 탈락 · 동료는 싸우는 중") : win ? "마지막 한 사람!" : f.alive ? "아직 경기 중" : "탈락";
     const place = f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;
-    $("r-place").innerHTML = `${place}위 <small>/ 8</small>`;
+    $("r-place").innerHTML = TM ? `${tp}위 <small>/ ${8 / st.teamSize}팀</small>` : `${place}위 <small>/ 8</small>`;
+    let rt = $("r-team"); if (!rt) { rt = document.createElement("div"); rt.id = "r-team"; $("r-by").insertAdjacentElement("beforebegin", rt); }
+    rt.innerHTML = TM ? st.fighters.filter(o => o.team === f.team).map(o => `<div class="${o === f ? "me" : ""}"><b>${o === f ? "나" : o.name}</b><span>처치 ${o.kills}</span><span>피해 ${Math.round(o.dmgDone)}</span><span>${o.alive ? (o.downed ? "쓰러짐" : "생존") : "탈락"}</span></div>`).join("") : "";
+    rt.classList.toggle("hidden", !TM);
     $("r-kills").textContent = f.kills;
     $("r-dmg").textContent = Math.round(f.dmgDone);
     $("r-time").textContent = fmt(f.alive ? st.time : f.deathT);
@@ -2100,13 +2295,14 @@
       const ki = f.killInfo || {};
       by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ") + " 에서 당했습니다";
     }
-    if (st.over && st.winner != null && st.winner !== 0) by += ` · 1위 ${nameOf(st.winner)}`;
+    if (st.over && st.winner != null && st.winner !== ME && !TM) by += ` · 1위 ${nameOf(st.winner)}`;
+    if (TM && st.over && !win) by += (by ? " · " : "") + `1위 팀 ${st.fighters.filter(o => o.team === st.winTeam).map(o => nameOf(o.id)).join(", ")}`;
     $("r-by").textContent = by;
     $("btn-watch").classList.toggle("hidden", st.over || f.alive);
     $("result").classList.remove("hidden");
     $("result").classList.toggle("win", !!win);
     document.body.classList.add("result");
-    if (win) { winOrbitT = 1; makeWinRig(); }
+    if (win && f.alive) { winOrbitT = 1; makeWinRig(); }
     $("touch").classList.add("hidden");
     if (win) AUD() && AUD().roundWin && AUD().roundWin();
   }
@@ -2130,15 +2326,15 @@
     if (rig.iceCage) rig.iceCage.visible = false;
     rig.group.position.set(player.x, player.y, player.z); rig.group.rotation.y = yaw + Math.PI;
     if (rig.actions && rig.actions.idle) rig.actions.idle.play();
-    if (!dressSoldier(rig, 0, "#3fe0c5")) addBotGear(rig, 7);
+    if (!dressSoldier(rig, 0, MATE_COL)) addBotGear(rig, 7);
     scene.add(rig.group);
     if (vm) vm.visible = false;
     return rig;
   }
   function spectating(on) {
     if (!on) { spectate = null; return; }
-    const k = st.fighters[player.killedBy];
-    spectate = (k && k.alive) ? k : st.fighters.find(x => x.alive) || null;
+    const k = st.fighters[player.killedBy], mate = st.fighters.find(x => x.alive && x._mate);
+    spectate = mate || ((k && k.alive) ? k : st.fighters.find(x => x.alive) || null);
     _tmpV = _tmpV || new THREE.Vector3();
     if (spectate) camera.position.set(spectate.x, spectate.y + 3, spectate.z + 4);
   }
@@ -2152,6 +2348,7 @@
     if (goFrames < 99 && ++goFrames === 3) $("loading-go").classList.add("hidden");
     // 느린 기기에서도 게임 시간은 실제 시간대로(고정 1/60초 간격을 여러 번), 그림 쪽 흔들림만 0.05초로 자름
     const realDt = Math.min(0.5, clock.getDelta());
+    autoQuality(realDt);
     const rawDt = Math.min(0.05, realDt);
     const t = clock.elapsedTime;
     if (frozen) { if (started) { updateHud(0); drawMinimap(1); } render(); return; }
@@ -2163,10 +2360,21 @@
       if (!player.alive) deathT += realDt;
       simAcc += realDt;
       let n = 0;
-      while (simAcc >= 1 / 60 && n < 30) { S.step(st, 1 / 60); simAcc -= 1 / 60; n++; }
-      if (n >= 30) simAcc = 0;
+      const NETH = window.ISLE_NET && window.ISLE_NET.active ? window.ISLE_NET : null;   // 같이 하기(island-net.js)
+      if (NETH && NETH.role === "guest") { n = NETH.guestStep(realDt) || 0; simAcc = 0; }
+      else { while (simAcc >= 1 / 60 && n < 10) { if (NETH) NETH.hostInputs(); S.step(st, 1 / 60); simAcc -= 1 / 60; n++; } if (NETH) NETH.hostAfter(realDt); }
+      if (n >= 10) simAcc = 0;   // 느린 기기에서 따라잡기 계산이 쌓여 더 느려지지 않게(예전 30, 6fps 까지는 제 속도)
+      // 120Hz 화면 등: 이번 그림에서 계산 단계가 0번이면 한 번 누른 입력(점프·줍기·장전…)이 사라지지 않게 다음 그림으로 넘김(12/13 BK '움직이면서 점프가 안 된다')
+      if (n === 0 && player.alive && inMatch) {
+        const i = player.input; if (i.jump) jumpPress = true;
+        if (!(NETH && NETH.role === "guest")) { if (i.use) usePress = true; if (i.reload) reloadReq = true; if (i.heal) healReq = true; if (i.throw) fragReq = true; if (i.slot != null && i.slot >= 0 && slotReq < 0) slotReq = i.slot; }   // 손님은 이미 보낼 묶음(pend)에 담김
+      }
       processEvents();
-      if (!player.alive && !resultShown && deathT > 3.2) showResult();
+      if (!player.alive && !resultShown && deathT > 3.2) {
+        // 팀전: 동료가 살아 있으면 결과 대신 동료를 따라 봄(팀이 다 탈락하거나 판이 끝나면 결과)
+        if (st.teamMode && !st.over && st.fighters.some(o => o._mate && o.alive)) { if (!spectate) { spectating(true); showBanner("동료 관전 중", "우리 팀이 남아 있어요 · 끝까지 응원", 3); } }
+        else showResult();
+      }
       if (selfRig && !player.alive) {
         selfRig.mixer && selfRig.mixer.update(realDt);
         if (deathT > 1.1 && !selfBurst) { selfBurst = true; spark(player.x, player.y + 0.7, player.z, "#3fe0c5", 30, 2.4, 0.17, 1.3, 1.5); spark(player.x, player.y + 0.9, player.z, "#fff6d8", 18, 1.8, 0.12, 1.1, 2); }
@@ -2204,6 +2412,11 @@
 
   // ───────── 비평가·시험용 훅 ─────────
   window.__isle = {
+    setMode(m) { if (S.MODES[m]) soloMode = m; return soloMode; },
+    teams() { return { mode: st.mode, teamsLeft: st.teamsLeft, winTeam: st.winTeam, me: ME, F: st.fighters.map(f => ({ id: f.id, name: f.name, team: f.team, alive: f.alive, downed: f.downed, hp: Math.round(f.hp), rv: +f.reviveT.toFixed(2), place: f.placement, bot: f.isBot, x: +f.x.toFixed(1), z: +f.z.toFixed(1) })) }; },
+    downMe() { const e = st.fighters.find(o => o.team !== player.team && o.alive) || null; player.armor = 0; S.applyDamage(st, e, player, 9999, { w: "rifle" }); processEvents(); return player.downed; },
+    downBot(i) { const b = st.fighters[i], e = st.fighters.find(o => o.team !== b.team && o.alive); b.armor = 0; S.applyDamage(st, e, b, 9999, { w: "rifle" }); processEvents(); return b.downed; },
+    revive(on) { keys.KeyE = !!on; },
     restart(seed) { newMatch(seed == null ? (Math.random() * 1e9) >>> 0 : seed >>> 0); if (started) { st.paused = false; inMatch = true; $("result").classList.add("hidden"); document.body.classList.remove("result"); $("hud").classList.remove("hidden"); if (MOBILE) $("touch").classList.remove("hidden"); } return window.__isleSeed; },
     start() { startPlay(); },
     frames() { return frameNo; },
@@ -2215,6 +2428,8 @@
     deathT() { return deathT; },
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = m.getObjectByName('DEF-handR').getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
+    perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, mode: Q.mode, pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
+    setQuality(lv) { Q.mode = "fixed"; Q.lv = lv; applyQuality(); return Q.lv; },
     drawCount() {   // 총 그리기 호출 수(메시·선·스프라이트, 팔 제외)
       const cnt = (root, skipArm) => { let n = 0; if (root) root.traverse(o => { if (!(o.isMesh || o.isLine || o.isSprite)) return; for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return; if (skipArm && armMat && Object.values(armMat).includes(o.material)) return; if (o === vmFlash) return; n++; }); return n; };
       const out = { vm: cnt(vm, true), arms: fpRig && fpRig.root.visible ? fpRig.meshes.length : 0, bots: [], pickups: [] };
