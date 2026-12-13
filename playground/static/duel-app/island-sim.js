@@ -273,7 +273,7 @@ window.ISLE_SIM = (() => {
         for (let i = 0; i < 6; i++) {
           const cx = lm.x - ox * (2 + R() * 6) + oz * (R() - 0.5) * 14, cz = lm.z - oz * (2 + R() * 6) - ox * (R() - 0.5) * 14;
           const cy = heightAt(world, cx, cz), s = 0.6 + R() * 0.35;
-          addBox(world, cx, cz, s, s, R() * 3, cy - 0.5, cy + s * 2, "crate");
+          const cc = addBox(world, cx, cz, s, s, R() * 3, cy - 0.5, cy + s * 2, "crate"); cc.sh = crateShape(cc, cy, s);
           P.push({ k: "crate", x: cx, y: cy, z: cz, rot: 0, s });
         }
       } else if (lm.id === "village") {
@@ -296,11 +296,13 @@ window.ISLE_SIM = (() => {
         for (let i = 0; i < 3; i++) {
           const cx = lm.x + (R() - 0.5) * 16, cz = lm.z + (R() - 0.5) * 16, cy = heightAt(world, cx, cz);
           if (Math.hypot(cx - lm.x, cz - lm.z) < 3) continue;
-          addBox(world, cx, cz, 1.4, 0.15, R() * 3, cy, cy + 1.5, "rack");
+          const rk = addBox(world, cx, cz, 1.4, 0.15, R() * 3, cy, cy + 1.5, "rack");
+          rk.sh = [-1, 1].map(sd => shapeBox(cx + sd * 1.4 * rk.cos, cz - sd * 1.4 * rk.sin, 0.06, 0.06, rk.rot, cy - 0.5, cy + 1.7));   // 그물 틀: 기둥 둘만(그물은 비쳐 보임)
           P.push({ k: "rack", x: cx, y: cy, z: cz, rot: world.colliders[world.colliders.length - 1].rot });
         }
       } else if (lm.id === "radio") {
-        addBox(world, lm.x, lm.z, 1.6, 1.6, 0.3, lm.y - 1, lm.y + 24, "tower");
+        const tw = addBox(world, lm.x, lm.z, 1.6, 1.6, 0.3, lm.y - 1, lm.y + 24, "tower");
+        tw.sh = [0, 1, 2, 3].map(k => { const a = k * Math.PI / 2 + Math.PI / 4, cr = Math.cos(0.3), sr = Math.sin(0.3), q = (w, y) => { const lx = Math.cos(a) * w * 1.41, lz = Math.sin(a) * w * 1.41; return [lm.x + lx * cr + lz * sr, y, lm.z - lx * sr + lz * cr]; }; const A = q(1.6, lm.y - 1.3), B = q(0.45, lm.y + 23.7); return shapeSeg(A[0], A[1], A[2], B[0], B[1], B[2], 0.1); });   // 철탑: 다리 넷만(사이는 뚫려 보임)
         P.push({ k: "radio", x: lm.x, y: lm.y, z: lm.z, rot: 0.3 });
         const sx = lm.x + 5, sz = lm.z + 3, sy = heightAt(world, sx, sz);
         addBox(world, sx, sz, 1.8, 1.4, 0.3, sy - 1, sy + 2.5, "shed");
@@ -326,14 +328,15 @@ window.ISLE_SIM = (() => {
         for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) {
           const ox = -fx * (4 + c * 3.6) - ux * (3 + r * 4.2) + (R() - 0.5) * 0.6, oz = -fz * (4 + c * 3.6) - uz * (3 + r * 4.2) + (R() - 0.5) * 0.6;
           const tx = lm.x + ox, tz = lm.z + oz, ty = heightAt(world, tx, tz), s = 0.85 + R() * 0.3;
-          addCyl(world, tx, tz, 0.22 * s, ty - 0.5, ty + 1.6 * s, "tree");
+          addCyl(world, tx, tz, 0.22 * s, ty - 0.5, ty + 1.6 * s, "tree").sh = [{ t: "cyl", x: tx, z: tz, r: 0.14 * s, y0: ty - 0.5, y1: ty + 0.9 * s }];   // 총알: 줄기만(둥근 잎은 덤불처럼 지나감)
           P.push({ k: "citrus", x: tx, y: ty, z: tz, s, rot: R() * 6.28 });
         }
         for (let i = 0; i < 5; i++) {
           const a = R() * 6.28, d = 6 + R() * 8, x = lm.x + fx * 8 + Math.cos(a) * d * 0.5, z = lm.z + fz * 8 + Math.sin(a) * d * 0.5, y = heightAt(world, x, z);
           if (blockedAt(world, x, z, 1.4)) continue;
-          addCyl(world, x, z, 0.75, y - 0.4, y + 1.2, "bale");
-          P.push({ k: "bale", x, y, z, rot: R() * 6.28 });
+          const rot = R() * 6.28;
+          addCyl(world, x, z, 0.75, y - 0.4, y + 1.2, "bale").sh = [{ t: "hcy", x, y: y + 0.62, z, r: 0.75, hl: 0.6, c: Math.cos(rot), s: Math.sin(rot) }];   // 총알: 그린 대로 누운 원통
+          P.push({ k: "bale", x, y, z, rot });
         }
       } else if (lm.id === "quarry") {
         // 돌깨는 골: 깎인 바닥 + 잘라 둔 돌덩이 + 나무 기중기 틀 + 작업 막사
@@ -389,14 +392,16 @@ window.ISLE_SIM = (() => {
     // 야자수: 바닷가·풀밭(무리 지어). 섬 1.7배 → 개수 ≈ 넓이 비(2.9배)
     tryPlace(740, (x, z, h, s) => h > 0.9 && h < 13 && s < 0.5 && !nearLandmark(world, x, z, 2) && offRoad(x, z, 1) && (nz.n2(x * 0.03, z * 0.03) > -0.05 || h < 2.6), (x, z, h) => {
       const sc = 0.8 + R() * 0.5;
-      addCyl(world, x, z, 0.32 * sc, h - 0.5, h + 7 * sc, "palm");
-      P.push({ k: "palm", x, y: h, z, s: sc, rot: R() * 6.28, lean: 0.15 + R() * 0.25 });
+      const c = addCyl(world, x, z, 0.32 * sc, h - 0.5, h + 7 * sc, "palm");
+      const pp = { k: "palm", x, y: h, z, s: sc, rot: R() * 6.28, lean: 0.15 + R() * 0.25 };
+      P.push(pp); c.sh = palmShape(x, h, z, sc, pp.rot, pp.lean); c.gr = pp.lean * 7 * sc + 0.5;
     });
     // 바위: 능선·경사·바닷가 끝
     tryPlace(430, (x, z, h, s) => h > -0.6 && (s > 0.35 || h > 13 || h < 1.2 || R() < 0.25) && !nearLandmark(world, x, z, 1) && offRoad(x, z, 2.5), (x, z, h, s) => {
       const sc = 0.7 + R() * (s > 0.4 ? 2.4 : 1.6);
-      addCyl(world, x, z, sc * 0.95, h - 1, h + sc * 1.3, "rock");
-      P.push({ k: "rock", x, y: h, z, s: sc, rot: R() * 6.28, sq: 0.55 + R() * 0.35 });
+      const c = addCyl(world, x, z, sc * 0.95, h - 1, h + sc * 1.3, "rock");
+      const pr = { k: "rock", x, y: h, z, s: sc, rot: R() * 6.28, sq: 0.55 + R() * 0.35 };
+      P.push(pr); c.sh = rockShape(x, h, z, sc, pr.sq); c.y1 = h + sc * (1.5 * pr.sq - 0.3);   // 올라서는 높이도 그린 바위 꼭대기 쯤
     });
     // 덤불(총알은 지나가지만 몸을 가림)
     tryPlace(1200, (x, z, h, s) => h > 1.2 && s < 0.6 && !nearLandmark(world, x, z, 0) && offRoad(x, z, 0.5), (x, z, h) => {
@@ -407,11 +412,11 @@ window.ISLE_SIM = (() => {
       const s = 0.55 + R() * 0.3;
       if (R() < 0.6) {
         const rot = R() * 3;
-        addBox(world, x, z, s, s, rot, h - 0.5, h + s * 2, "crate");
+        const cc = addBox(world, x, z, s, s, rot, h - 0.5, h + s * 2, "crate"); cc.sh = crateShape(cc, h, s);
         P.push({ k: "crate", x, y: h, z, rot, s });
-        if (R() < 0.5) { const x2 = x + s * 2.1 * Math.cos(rot), z2 = z - s * 2.1 * Math.sin(rot); addBox(world, x2, z2, s, s, rot, h - 0.5, h + s * 2, "crate"); P.push({ k: "crate", x: x2, y: heightAt(world, x2, z2), z: z2, rot, s }); }
+        if (R() < 0.5) { const x2 = x + s * 2.1 * Math.cos(rot), z2 = z - s * 2.1 * Math.sin(rot); const c2 = addBox(world, x2, z2, s, s, rot, h - 0.5, h + s * 2, "crate"); c2.sh = crateShape(c2, h, s); P.push({ k: "crate", x: x2, y: heightAt(world, x2, z2), z: z2, rot, s }); }
       } else {
-        addCyl(world, x, z, 0.42, h - 0.3, h + 1.15, "barrel");
+        addCyl(world, x, z, 0.42, h - 0.3, h + 1.07, "barrel");
         P.push({ k: "barrel", x, y: h, z });
       }
     });
@@ -421,7 +426,7 @@ window.ISLE_SIM = (() => {
     const CS = 8, GN = Math.ceil(MAP / CS);
     const cells = Array.from({ length: GN * GN }, () => []);
     world.colliders.forEach((c, idx) => {
-      const r = c.br + 0.6;
+      const r = (c.gr || c.br) + 0.6;
       const i0 = Math.floor((c.x - r + MAP / 2) / CS), i1 = Math.floor((c.x + r + MAP / 2) / CS);
       const j0 = Math.floor((c.z - r + MAP / 2) / CS), j1 = Math.floor((c.z + r + MAP / 2) / CS);
       for (let j = Math.max(0, j0); j <= Math.min(GN - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(GN - 1, i1); i++) cells[j * GN + i].push(idx);
@@ -503,6 +508,69 @@ window.ISLE_SIM = (() => {
     if (!slab(lox, ldx, -c.hw, c.hw) || !slab(oy, dy, c.y0, c.y1) || !slab(loz, ldz, -c.hd, c.hd)) return -1;
     return t0;
   }
+  // ───────── 총알 모양(12/13 BK '살짝 보이는 적을 쏴도 안 맞음'): 움직임용 충돌체(원기둥·상자)는 그대로 두고,
+  // 총알·시야 광선만 그려진 모양을 따라감(둥근 바위 = 타원체, 기운 야자 줄기 = 굽은 막대, 실패 = 두 원판 + 심, 철탑 = 다리 넷 …).
+  // c.sh = [작은 모양…] 이 있으면 광선은 그것만 봄. 모양: cyl/box(충돌체와 같은 꼴) · ell(타원체) · seg(둥근 막대: a→b, 반지름 r)
+  function shapeBox(x, z, hw, hd, rot, y0, y1) { return { t: "box", x, z, hw, hd, rot, cos: Math.cos(rot), sin: Math.sin(rot), y0, y1 }; }
+  function shapeSeg(ax, ay, az, bx, by, bz, r) { return { t: "seg", ax, ay, az, bx, by, bz, r }; }
+  function rayEll(e, ox, oy, oz, dx, dy, dz, maxT) {   // e.c·e.s 가 있으면 y 축으로 돌린 타원체(배 등)
+    let lx = ox - e.x, lz = oz - e.z, ldx = dx, ldz = dz;
+    if (e.c != null) { const a0 = lx * e.c - lz * e.s, b0 = lx * e.s + lz * e.c, a1 = dx * e.c - dz * e.s, b1 = dx * e.s + dz * e.c; lx = a0; lz = b0; ldx = a1; ldz = b1; }
+    const px = lx / e.rx, py = (oy - e.y) / e.ry, pz = lz / e.rz, qx = ldx / e.rx, qy = dy / e.ry, qz = ldz / e.rz;
+    const a = qx * qx + qy * qy + qz * qz, b = px * qx + py * qy + pz * qz, c = px * px + py * py + pz * pz - 1;
+    const h = b * b - a * c; if (h < 0) return -1;
+    let t = (-b - Math.sqrt(h)) / a; if (t < 0) t = c < 0 ? 0 : -1;
+    return t >= 0 && t <= maxT ? t : -1;
+  }
+  function rayHcy(e, ox, oy, oz, dx, dy, dz, maxT) {   // 누운 원통(짚단): 축 = 돌린 x, 반지름 r, 반 길이 hl
+    const rx = ox - e.x, rz = oz - e.z, lx = rx * e.c - rz * e.s, lz = rx * e.s + rz * e.c, ldx = dx * e.c - dz * e.s, ldz = dx * e.s + dz * e.c, ly = oy - e.y;
+    const a = dy * dy + ldz * ldz, b = ly * dy + lz * ldz, c = ly * ly + lz * lz - e.r * e.r;
+    let t0, t1;
+    if (a < 1e-9) { if (c > 0) return -1; t0 = -1e9; t1 = 1e9; }
+    else { const h = b * b - a * c; if (h < 0) return -1; const q = Math.sqrt(h); t0 = (-b - q) / a; t1 = (-b + q) / a; }
+    if (Math.abs(ldx) < 1e-9) { if (Math.abs(lx) > e.hl) return -1; }
+    else { let u0 = (-e.hl - lx) / ldx, u1 = (e.hl - lx) / ldx; if (u0 > u1) { const k = u0; u0 = u1; u1 = k; } t0 = Math.max(t0, u0); t1 = Math.min(t1, u1); }
+    if (t0 > t1 || t1 < 0) return -1;
+    const t = Math.max(0, t0); return t <= maxT ? t : -1;
+  }
+  function raySeg(g, ox, oy, oz, dx, dy, dz, maxT) {   // 둥근 막대(캡슐), d 는 단위 벡터
+    const bax = g.bx - g.ax, bay = g.by - g.ay, baz = g.bz - g.az, oax = ox - g.ax, oay = oy - g.ay, oaz = oz - g.az;
+    const baba = bax * bax + bay * bay + baz * baz, bard = bax * dx + bay * dy + baz * dz, baoa = bax * oax + bay * oay + baz * oaz;
+    const rdoa = dx * oax + dy * oay + dz * oaz, oaoa = oax * oax + oay * oay + oaz * oaz, r2 = g.r * g.r;
+    const a = baba - bard * bard, b = baba * rdoa - baoa * bard, c = baba * oaoa - baoa * baoa - r2 * baba;
+    let h = b * b - a * c, t = -1;
+    if (h >= 0 && a > 1e-9) {
+      t = (-b - Math.sqrt(h)) / a; const y = baoa + t * bard;
+      if (!(y > 0 && y < baba)) {
+        const cx = y <= 0 ? oax : ox - g.bx, cy = y <= 0 ? oay : oy - g.by, cz = y <= 0 ? oaz : oz - g.bz;
+        const b2 = dx * cx + dy * cy + dz * cz, c2 = cx * cx + cy * cy + cz * cz - r2; h = b2 * b2 - c2;
+        t = h > 0 ? -b2 - Math.sqrt(h) : -1;
+      }
+    }
+    return t >= 0 && t <= maxT ? t : -1;
+  }
+  function rayShot(c, ox, oy, oz, dx, dy, dz, maxT) {
+    if (!c.sh) return rayCollider(c, ox, oy, oz, dx, dy, dz, maxT);
+    let best = -1;
+    for (const s of c.sh) {
+      const t = s.t === "ell" ? rayEll(s, ox, oy, oz, dx, dy, dz, maxT) : s.t === "seg" ? raySeg(s, ox, oy, oz, dx, dy, dz, maxT) : s.t === "hcy" ? rayHcy(s, ox, oy, oz, dx, dy, dz, maxT) : rayCollider(s, ox, oy, oz, dx, dy, dz, maxT);
+      if (t >= 0 && (best < 0 || t < best)) { best = t; maxT = t; }
+    }
+    return best;
+  }
+  // 그려진 모양 만들기(섬 그림 island-world.js 와 같은 수치)
+  function rockShape(x, y, z, s, sq) {   // 바위: 그림 = 둥근 돌(가로 ±0.95s, 세로 s·sq·1.2 배), 바닥은 땅에 묻힘
+    const sy = s * sq * 1.2;
+    return [{ t: "ell", x, y: y - 0.35 * s + 0.42 * sy, z, rx: 0.86 * s, ry: 0.86 * sy, rz: 0.86 * s }];
+  }
+  function crateShape(c, y, s) { return [shapeBox(c.x, c.z, s * 0.96, s * 0.96, c.rot, y - 0.5, y + s * 2 - 0.1)]; }   // 상자: 그림은 땅 기울기만큼 눕고 6cm 묻힘
+  function palmShape(x, y, z, sc, rot, lean) {   // 야자: 줄기가 x 쪽으로 휘어 올라감(palmGeo: x = lean·7·t², y = 7t)
+    const out = [], H = 7 * sc, cr = Math.cos(rot), sr = Math.sin(rot), y0 = y - 0.2;
+    const P = t => { const lx = lean * H * t * t; return [x + lx * cr, y0 + H * t, z - lx * sr]; };
+    const T = [0, 0.12, 0.3, 0.55, 0.8, 1], R = [0.34, 0.27, 0.23, 0.21, 0.19];
+    for (let i = 0; i < 5; i++) { const a = P(T[i]), b = P(T[i + 1]); out.push(shapeSeg(a[0], a[1], a[2], b[0], b[1], b[2], R[i] * sc)); }
+    return out;
+  }
   function rayTerrain(world, ox, oy, oz, dx, dy, dz, maxT) {
     let prevT = 0, prevD = oy - heightAt(world, ox, oz);
     if (prevD < 0) return 0;
@@ -549,7 +617,7 @@ window.ISLE_SIM = (() => {
       for (const idx of collidersNear(w, ox + dx * t, oz + dz * t)) {
         if (seen.has(idx)) continue; seen.add(idx);
         const c = w.colliders[idx];
-        const r = rayCollider(c, ox, oy, oz, dx, dy, dz, bestT);
+        const r = rayShot(c, ox, oy, oz, dx, dy, dz, bestT);
         if (r >= 0 && r < bestT) { bestT = r; hit = { kind: "collider", c }; }
       }
     }
@@ -1046,6 +1114,14 @@ window.ISLE_SIM = (() => {
     if (def.scope && !f.ads) s = def.spread;
     return s + (f.bloom || 0);
   }
+  // 거리별 피해 배율: fall = [줄기 시작, 끝, 끝 배율]. 사거리(range) 뒤 0.6배 구간은 끝 배율에서 절반까지 더 줄어듦
+  const RANGE_X = 1.6;
+  function fallMul(def, t) {
+    const fl = def.fall; if (!fl) return 1;
+    let m = t <= fl[0] ? 1 : t >= fl[1] ? fl[2] : lerp(1, fl[2], (t - fl[0]) / (fl[1] - fl[0]));
+    if (t > def.range) m *= 1 - 0.5 * Math.min(1, (t - def.range) / (def.range * (RANGE_X - 1)));
+    return m;
+  }
   function fire(st, f, slot, def) {
     slot.mag--;
     f.fireCd = 60 / def.rpm;
@@ -1058,12 +1134,11 @@ window.ISLE_SIM = (() => {
     const dmgBy = new Map();
     for (let i = 0; i < pel; i++) {
       const [dx, dy, dz] = aimDir(f, spread, st.R);
-      const r = castRay(st, ox, oy, oz, dx, dy, dz, def.range, f.id);
-      shots.push({ x: r.x, y: r.y, z: r.z, kind: r.hit ? r.hit.kind : "none", tgt: r.hit && r.hit.target ? r.hit.target.id : -1, head: !!(r.hit && r.hit.head) });
-      if (r.hit && r.hit.kind === "veh") { const fl = def.fall; let m = 1; if (fl) m = r.t <= fl[0] ? 1 : r.t >= fl[1] ? fl[2] : lerp(1, fl[2], (r.t - fl[0]) / (fl[1] - fl[0])); vehDamage(st, r.hit.v, def.dmg * tierMul * m, f, { x: r.x, y: r.y, z: r.z, w: def.id }); }
+      const r = castRay(st, ox, oy, oz, dx, dy, dz, def.range * RANGE_X, f.id);   // 사거리 뒤로도 조금 더 날아감(12/13 BK '가만히 있는 적을 쐈는데 반응 없음': 사거리 끝에서 총알이 허공에 사라졌음)
+      shots.push({ x: r.x, y: r.y, z: r.z, kind: r.hit ? r.hit.kind : "none", tgt: r.hit && r.hit.target ? r.hit.target.id : -1, head: !!(r.hit && r.hit.head), tag: r.hit && r.hit.c ? r.hit.c.tag : undefined });
+      if (r.hit && r.hit.kind === "veh") { const m = fallMul(def, r.t); vehDamage(st, r.hit.v, def.dmg * tierMul * m, f, { x: r.x, y: r.y, z: r.z, w: def.id }); }
       if (r.hit && r.hit.kind === "fighter") {
-        const fl = def.fall; let m = 1;
-        if (fl) m = r.t <= fl[0] ? 1 : r.t >= fl[1] ? fl[2] : lerp(1, fl[2], (r.t - fl[0]) / (fl[1] - fl[0]));
+        const m = fallMul(def, r.t);
         const d = def.dmg * tierMul * m * (r.hit.head ? def.head : 1);
         const e = dmgBy.get(r.hit.target) || { d: 0, head: false, x: r.x, y: r.y, z: r.z };
         e.d += d; e.head = e.head || r.hit.head; dmgBy.set(r.hit.target, e);
@@ -1634,7 +1709,7 @@ window.ISLE_SIM = (() => {
   return {
     WEAPONS, THROW, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
     MODES, MODE_NAME, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
-    createMatch, step, moveFighter, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
+    createMatch, step, moveFighter, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
     pickUp, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)

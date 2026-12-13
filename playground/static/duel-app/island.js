@@ -237,6 +237,7 @@
   }
   // island-net.js 가 쓰는 최소 연결
   window.__isleCore = {
+    preStep() { riSnap(true); },   // 손님: 내 몸·내가 모는 차를 한 단계 계산하기 직전(그림 보간)
     st: () => st, player: () => player, me: () => ME, ready: () => assetsReady, mobile: MOBILE,
     newMatch: (seed, net) => newMatch(seed, net), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
     toStart: () => { inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
@@ -753,6 +754,28 @@
   function upP(o, stop, out) { out.set(0, 0, 0); for (let p = o; p && p !== stop; p = p.parent) out.multiply(p.scale).applyQuaternion(p.quaternion).add(p.position); return out; }
   // 피부 메시 꼭짓점(쉬는 자세) → 세계 좌표 행렬. 양자화된 파일은 뼈 역행렬에 좌표 복원이 들어 있어 matrixWorld 만으로는 안 됨
   function restMat(o, bone) { const bi = o.skeleton.bones.indexOf(bone); return o.matrixWorld.clone().multiply(o.bindMatrixInverse).multiply(bone.matrixWorld).multiply(o.skeleton.boneInverses[bi]).multiply(o.bindMatrix); }
+  // 앉은 자세(12/13 BK '지프에 타 있는 모습이 불안'): 쪼그려 앉기 대신 뼈 방향을 몸(G) 기준으로 정함. +Z = 앞, +X = 왼쪽
+  let _sq1, _sq2, _sq3, _sa, _sd;
+  function pointBone(bone, G, x, y, z) {
+    if (!bone) return;
+    if (!_sq1) { _sq1 = new THREE.Quaternion(); _sq2 = new THREE.Quaternion(); _sq3 = new THREE.Quaternion(); _sa = new THREE.Vector3(); _sd = new THREE.Vector3(); }
+    upQ(bone.parent, G, _sq1); _sq2.copy(_sq1).multiply(bone.quaternion);
+    _sa.set(0, 1, 0).applyQuaternion(_sq2); _sd.set(x, y, z).normalize();
+    _sq2.premultiply(_sq3.setFromUnitVectors(_sa, _sd));
+    bone.quaternion.copy(_sq1.invert().multiply(_sq2));
+  }
+  function sitBones(G, T, mode) {   // mode: "seat"(손님) · "drive"(지프 운전) · "moto"(오토바이 운전)
+    for (const [sd, sx] of [["Left", 1], ["Right", -1]]) {
+      pointBone(T[sd + "UpLeg"], G, 0.16 * sx, -0.1, 1);
+      pointBone(T[sd + "Leg"], G, 0.03 * sx, -1, mode === "moto" ? -0.25 : 0.12);
+      pointBone(T[sd + "Foot"], G, 0, -0.35, 1);
+      if (mode === "drive" || mode === "moto") {
+        const w = mode === "moto" ? 0.42 : 0.22;
+        pointBone(T[sd + "Arm"], G, w * sx, -0.5, 0.82);
+        pointBone(T[sd + "ForeArm"], G, (mode === "moto" ? 0.08 : -0.12) * sx, -0.12, 1);
+      }
+    }
+  }
   function dressMeshy(rig, id, bandHex, f) {
     const model = rig.group.children[0], G = rig.group;
     const src = {}; model.traverse(o => { if (o.isBone) src[o.name.replace(/\./g, "")] = o; });
@@ -772,6 +795,7 @@
     if (P.length < 20 || P[0].t !== T.Hips) { G.remove(body); return false; }
     const hipT = T.Hips, hipS = src["DEF-hips"], arm = hipT.parent;
     const hipT0 = upP(hipT, G, new THREE.Vector3()), hipS0 = upP(hipS, G, new THREE.Vector3()), hipK = hipT0.y / hipS0.y;
+    rig.hipRestY = hipT0.y; rig.canSit = true;
     const baseQ = upQ(arm, G, new THREE.Quaternion()), invArmQ = arm.quaternion.clone().invert(), _hp = new THREE.Vector3(), _iq = new THREE.Quaternion();
     const sync = () => {
       for (let i = 0; i < P.length; i++) {
@@ -820,6 +844,7 @@
       const A = MESHY_AIM;
       rig.weaponAnchor.position.set(_v.x + A.gx + 0.03 * ready, _v.y + A.gy, _v.z + A.gz - (kick || 0) * 0.12);
       rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready, Math.PI - 0.38 * ready, 0);
+      if (rig.sit) sitBones(G, T, rig.sit);   // 차에 앉음: 다리를 앞으로 접고(허벅지 수평·종아리 아래) 운전하면 두 손을 앞으로
       if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
     };
     sync();
@@ -1853,10 +1878,9 @@
             const dist = Math.hypot(f.x - ex, f.z - ez);
             A && A.shootAt(W.audio, dist);
             if (fv && fv.rig && fv.rig.muzzleFlash) { fv.rig.muzzleFlash.visible = true; fv.flashT = 0.05; }
-            let mx = e.ox, my = e.oy - 0.25, mz = e.oz;
-            if (fv && fv.rig && fv.rig.muzzleFlash) { const p = fv.rig.muzzleFlash.getWorldPosition(new THREE.Vector3()); mx = p.x; my = p.y; mz = p.z; }
+            // 총알 줄 시작점: 이번 그림에서 그 사람이 그려진 총구(차가 달리는 중이면 한 그림 전 자리와 0.3~0.7m 차이) → updateFighters 끝에서 그음
+            if (dist < 160) pendTr.push({ fv, ox: e.ox, oy: e.oy - 0.25, oz: e.oz, shots: e.shots });
             for (const s of e.shots) {
-              if (dist < 160) tracer(mx, my, mz, s.x, s.y, s.z, "#ffd38a");
               // 옆을 스친 총알
               if (player.alive && s.tgt !== ME) {
                 const dx = s.x - e.ox, dy = s.y - e.oy, dz = s.z - e.oz, L = Math.hypot(dx, dy, dz) || 1;
@@ -2283,8 +2307,8 @@
       }
       rig.group.visible = true; rig.group.scale.set(1, 1, 1);
       rig.group.position.set(f.x, f.y, f.z);
-      rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0;   // 쓰러짐: 앞으로 숙여 웅크림(피 없음)
-      if (f.veh >= 0) seatPose(rig.group, f);
+      rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0; rig.group.rotation.z = 0;   // 쓰러짐: 앞으로 숙여 웅크림(피 없음)
+      if (f.veh >= 0) seatPose(rig.group, f, rig); else rig.sit = false;
       const W = S.curWeapon(f);
       setBotGun(fv, f.slots[f.cur] && !f.downed ? f.slots[f.cur].w : null);
       if (fv.marker) { const dn = f.downed; if (fv._dn !== dn) { fv._dn = dn; fv.marker.material.color.set(dn ? "#ff5a4a" : teamCol(f)); } fv.marker.scale.setScalar(dn ? 1.6 + Math.sin(performance.now() / 160) * 0.4 : 1); if (!dn) fv.marker.scale.y = 1.5; fv.marker.position.y = dn ? 1.5 : 2.25; }
@@ -2293,7 +2317,7 @@
       if (f.downed) anim = spd > 0.3 ? "crouchWalk" : "crouch";
       else if (!f.onGround && f.fallT <= 0) anim = "jump";
       else if (f.fallT > 0) anim = "jump";
-      else if (f.veh >= 0) anim = f.crouch ? "crouch" : "idle";   // 차에 앉음(지프 뒤는 서 있음)
+      else if (f.veh >= 0) anim = f.crouch && !rig.canSit ? "crouch" : "idle";   // 차에 앉음: 앉은 자세는 sitBones(지프 뒤는 서 있음)
       else if (f.crouch) anim = spd > 0.5 ? "crouchWalk" : "crouch";
       else if (spd > 5.8) anim = "run";
       else if (spd > 0.5) anim = "walk";
@@ -2355,8 +2379,14 @@
       t.fv.tag.style.left = t.x.toFixed(0) + "px"; t.fv.tag.style.top = t.y.toFixed(0) + "px";
     }
     tagList.length = 0;
+    for (const q of pendTr) {
+      let mx = q.ox, my = q.oy, mz = q.oz; const mf = q.fv && q.fv.rig && q.fv.rig.group.visible && q.fv.rig.muzzleFlash;
+      if (mf) { mf.updateWorldMatrix(true, false); (_trP || (_trP = new THREE.Vector3())).setFromMatrixPosition(mf.matrixWorld); mx = _trP.x; my = _trP.y; mz = _trP.z; }
+      for (const s of q.shots) tracer(mx, my, mz, s.x, s.y, s.z, "#ffd38a");
+    }
+    pendTr.length = 0;
   }
-  const tagList = [];
+  const tagList = [], pendTr = []; let _trP = null;
   // 먼 빛기둥은 한 번에(인스턴스 하나): 섬 1.7배로 물건이 약 2.9배 → 물건마다 그리면 호출이 수백 개(12/13)
   let farBeams = null, _fbMat = null, _fbCol = null;
   function farBeamMesh() {
@@ -2467,12 +2497,14 @@
       let cx = v.x + Math.sin(yaw) * bk * Math.cos(pk), cz = v.z + Math.cos(yaw) * bk * Math.cos(pk), cy = v.y + up + (1 - driveKs) * 1.6 + Math.sin(pk) * bk * 0.6;
       cy = Math.max(cy, S.heightAt(st.world, cx, cz) + 1.0);
       _tmpV = _tmpV || new THREE.Vector3();
-      if (!driveCam) driveCam = new THREE.Vector3(cx, cy, cz);
-      driveCam.lerp(_tmpV.set(cx, cy, cz), Math.min(1, dt * 10));
+      if (!driveCam) { driveCam = new THREE.Vector3(cx, cy, cz); driveLook = new THREE.Vector3(v.x, v.y + 1.3, v.z); }
+      // 땅 굴곡에 따른 높이 흔들림은 위아래만 더 느리게 따라감(옆·앞뒤는 차를 바로 따라감)
+      driveCam.x += (cx - driveCam.x) * Math.min(1, dt * 10); driveCam.z += (cz - driveCam.z) * Math.min(1, dt * 10); driveCam.y += (cy - driveCam.y) * Math.min(1, dt * (riOff ? 10 : 6)); driveCam.y = Math.max(driveCam.y, S.heightAt(st.world, driveCam.x, driveCam.z) + 0.8);
+      driveLook.x = v.x; driveLook.z = v.z; driveLook.y = riOff ? v.y + 1.3 : driveLook.y + (v.y + 1.3 - driveLook.y) * Math.min(1, dt * 8);
       camera.position.copy(driveCam);
-      camera.lookAt(v.x, v.y + 1.3, v.z);
+      camera.lookAt(driveLook);
       if (!driveRig) driveRig = makeSelfRig();
-      if (driveRig) { driveRig.group.visible = true; driveRig.group.position.set(f.x, f.y, f.z); driveRig.group.rotation.order = "YXZ"; driveRig.group.rotation.y = v.yaw + Math.PI; seatPose(driveRig.group, f); if (driveRig.actions && driveRig.actions.crouch && !driveRig._cr) { driveRig._cr = true; driveRig.actions.idle && driveRig.actions.idle.stop(); driveRig.actions.crouch.play(); } driveRig.mixer && driveRig.mixer.update(dt); driveRig.postAnimate && driveRig.postAnimate(dt, false, 0); }
+      if (driveRig) { driveRig.group.visible = true; seatPose(driveRig.group, f, driveRig); if (!driveRig.canSit && driveRig.actions && driveRig.actions.crouch && !driveRig._cr) { driveRig._cr = true; driveRig.actions.idle && driveRig.actions.idle.stop(); driveRig.actions.crouch.play(); } driveRig.mixer && driveRig.mixer.update(dt); driveRig.postAnimate && driveRig.postAnimate(dt, false, 0); }
       camShake = Math.max(0, camShake - dt * 2.2);
     } else if (f.alive) {
       if (driveRig) { scene.remove(driveRig.group); driveRig = null; }
@@ -2487,7 +2519,9 @@
       camShake = Math.max(0, camShake - dt * 2.2);
       const sh = camShake * camShake;
       const dy = 0;
-      camera.position.set(f.x, f.y + eyeH - landDip * 0.5 + bob + dy, f.z);
+      let camY = f.y + eyeH - landDip * 0.5 + bob + dy;
+      if (f.veh >= 0 && !riOff) { seatCamY = seatCamY == null ? camY : seatCamY + (camY - seatCamY) * Math.min(1, dt * 7); camY = seatCamY; } else seatCamY = null;   // 차 뒷자리: 땅 굴곡 덜컹임을 눈높이에서 부드럽게
+      camera.position.set(f.x, camY, f.z);
       camera.rotation.set(pitch + pitchKick + (Math.random() - 0.5) * sh * 0.05, yaw + yawKick + (Math.random() - 0.5) * sh * 0.05, Math.sin(bobT * 0.5) * 0.004);
       // 발소리
       if (f.onGround && spd > 1.2 && f.alive) {
@@ -2562,12 +2596,23 @@
   }
   let stepAcc = 0;
   let _tmpV = null;
-  let driveRig = null, driveCam = null, driveChkT = 0, driveK = 1, driveKs = 1;
+  let driveRig = null, driveCam = null, driveLook = null, seatCamY = null, driveChkT = 0, driveK = 1, driveKs = 1;
   // 차에 앉은 몸: 웅크린 동작을 엉덩이가 자리에 닿게 내림, 운전석은 차 앞을 봄
-  function seatPose(g, f) {
+  // 탈것에 탄 몸: 그려진 차(기울기 포함)의 자리 위에 붙임. 앉는 자리는 앉은 자세(엉덩이 = 방석 위), 지프 뒤 짐칸은 서 있음
+  let _se, _sqv, _sv;
+  function seatPose(g, f, rig) {
+    if (!_se) { _se = new THREE.Euler(); _sqv = new THREE.Quaternion(); _sv = new THREE.Vector3(); }
     const v = st.vehicles[f.veh]; if (!v) return;
-    g.position.y = f.y - (!f.crouch ? 0 : v.kind === "moto" ? 0.4 : 0.3);
-    if (f.seat === 0) g.rotation.y = v.yaw + Math.PI;
+    const P = window.ISLE_VEH && window.ISLE_VEH.pose ? window.ISLE_VEH.pose(v.id) : null, pt = P ? P.pitch : 0, rl = P ? P.roll : 0;
+    const D = S.VEH[v.kind], sl = D.seats[f.seat] || D.seats[0], stand = v.kind === "jeep" && f.seat >= 2;
+    _se.set(pt, v.yaw, rl, "YXZ"); _sqv.setFromEuler(_se);
+    const sit = !stand && rig && rig.canSit;
+    _sv.set(sl[0], sl[1] + (sit ? 0.1 - rig.hipRestY : stand ? 0 : -(v.kind === "moto" ? 0.4 : 0.3)), sl[2]).applyQuaternion(_sqv);   // 몸 높이 맞춤도 차 기준(비탈에서 엉덩이가 자리에서 미끄러지지 않게)
+    g.position.set(v.x + _sv.x, v.y + _sv.y, v.z + _sv.z);
+    g.rotation.order = "YXZ";
+    if (f.seat === 0 || v.kind === "moto") g.rotation.set(-pt, v.yaw + Math.PI, -rl);
+    else g.rotation.set(0, f.yaw + Math.PI, 0);
+    if (rig) rig.sit = sit ? (f.seat === 0 ? (v.kind === "moto" ? "moto" : "drive") : "seat") : false;
   }
 
   // ───────── 후처리(빛·색 손질) ─────────
@@ -2720,8 +2765,9 @@
       let n = 0;
       const NETH = window.ISLE_NET && window.ISLE_NET.active ? window.ISLE_NET : null;   // 같이 하기(island-net.js)
       if (NETH && NETH.role === "guest") { n = NETH.guestStep(realDt) || 0; simAcc = 0; }
-      else { while (simAcc >= 1 / 60 && n < 10) { if (NETH) NETH.hostInputs(); S.step(st, 1 / 60); simAcc -= 1 / 60; n++; } if (NETH) NETH.hostAfter(realDt); }
+      else { while (simAcc >= 1 / 60 && n < 10) { if (NETH) NETH.hostInputs(); riSnap(false); S.step(st, 1 / 60); simAcc -= 1 / 60; n++; } if (NETH) NETH.hostAfter(realDt); }
       for (let k = 0; k < n; k++) kickRecover(1 / 60);   // 반동 되돌림은 계산 단계마다(fps 와 무관하게 같은 속도, 12/13 공정)
+      riAlpha = NETH && NETH.role === "guest" ? (NETH.alpha ? NETH.alpha() : 1) : simAcc * 60;
       if (n >= 10) simAcc = 0;   // 느린 기기에서 따라잡기 계산이 쌓여 더 느려지지 않게(예전 30, 6fps 까지는 제 속도)
       // 120Hz 화면 등: 이번 그림에서 계산 단계가 0번이면 한 번 누른 입력(점프·줍기·장전…)이 사라지지 않게 다음 그림으로 넘김(12/13 BK '움직이면서 점프가 안 된다')
       if (n === 0 && player.alive && inMatch) {
@@ -2760,14 +2806,46 @@
       camera.lookAt(0, 4, 0);
     }
     hurtFlash = Math.max(0, hurtFlash - rawDt * 1.4);
+    if (started && !st.paused) riApply(); else riCount = 0;
+    if (window.ISLE_VEH) window.ISLE_VEH.update(st, rawDt, camera.position, puff, MOBILE);   // 차 기울기를 먼저 정해야 탄 사람·카메라가 같은 그림의 차에 붙음
     if (started && winOrbitT <= 0) updateCamera(rawDt, t);
     vis.update(t, st);
     updateFighters(rawDt);
-    if (window.ISLE_VEH) { window.ISLE_VEH.update(st, rawDt, camera.position, puff, MOBILE); if (started && inMatch) window.ISLE_VEH.engine(st, player.alive ? player : null, camera.position, yaw, rawDt); else window.ISLE_VEH.stopEngine(); }
+    if (window.ISLE_VEH) { if (started && inMatch) window.ISLE_VEH.engine(st, player.alive ? player : null, camera.position, yaw, rawDt); else window.ISLE_VEH.stopEngine(); }
     updatePickups(t);
     updateFx(rawDt);
     if (started) { updateHud(rawDt); drawMinimap(rawDt); updateCompass(); }
     render();
+    riRestore();
+  }
+  // ───────── 그림 보간(12/13 BK '차·오토바이가 움직일 때 화면이 흔들린다') ─────────
+  // 계산은 1/60초 고정 간격인데 화면은 그 사이 아무 때나 그려짐 → 한 그림에 0번·2번 계산이 끼면 21m/s 차가 0 ↔ 0.7m 씩 튐(카메라·차·사람 모두).
+  // 계산 단계마다 직전 자리를 적어 두고, 그릴 때만 '직전 + (지금 - 직전) × 남은 시간 비율' 자리로 잠깐 옮겼다가 그린 뒤 되돌림(계산 결과는 그대로)
+  const riPrev = new WeakMap(), riList = []; let riStep = 0, riAlpha = 1, riCount = 0;
+  function riSnap(guest) {
+    riStep++;
+    const put = (o, veh) => { let p = riPrev.get(o); if (!p) riPrev.set(o, p = { x: 0, y: 0, z: 0, yaw: 0, n: 0 }); p.x = o.x; p.y = o.y; p.z = o.z; if (veh) p.yaw = o.yaw; p.n = riStep; };
+    if (guest) { if (!(player.veh >= 0 && player.seat > 0)) put(player); const v = player.veh >= 0 && st.vehicles ? st.vehicles[player.veh] : null; if (v && player.seat === 0) { put(v, true); for (const id of v.seats) if (id >= 0 && id !== ME) put(st.fighters[id]); } return; }
+    for (const f of st.fighters) if (f.alive) put(f);
+    if (st.vehicles) for (const v of st.vehicles) if (v.alive) put(v, true);
+  }
+  let riOff = false;
+  function riApply() {
+    riCount = 0; if (riOff) return; const a = Math.max(0, Math.min(1, riAlpha));
+    const one = (o, veh) => {
+      const p = riPrev.get(o); if (!p || p.n !== riStep) return;
+      if (Math.abs(o.x - p.x) + Math.abs(o.z - p.z) > 4 || Math.abs(o.y - p.y) > 3) return;   // 순간이동(태어남·타기 등)은 그대로
+      const k = riList[riCount] || (riList[riCount] = { o: null, x: 0, y: 0, z: 0, yaw: 0, veh: false }); riCount++;
+      k.o = o; k.x = o.x; k.y = o.y; k.z = o.z; k.veh = !!veh;
+      o.x = p.x + (o.x - p.x) * a; o.y = p.y + (o.y - p.y) * a; o.z = p.z + (o.z - p.z) * a;
+      if (veh) { k.yaw = o.yaw; let d = o.yaw - p.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; o.yaw = p.yaw + d * a; }
+    };
+    for (const f of st.fighters) one(f, false);
+    if (st.vehicles) for (const v of st.vehicles) one(v, true);
+  }
+  function riRestore() {
+    for (let i = 0; i < riCount; i++) { const k = riList[i], o = k.o; o.x = k.x; o.y = k.y; o.z = k.z; if (k.veh) o.yaw = k.yaw; k.o = null; }
+    riCount = 0;
   }
 
   // ───────── 비평가·시험용 훅 ─────────
@@ -2846,6 +2924,7 @@
     },
     giveBot(id, w, tier = 1) { const b = st.fighters[id]; if (!b) return null; S.pickUp(st, b, { id: -1, kind: "weapon", w, tier, x: b.x, z: b.z, y: b.y, taken: false }); return b.slots; },   // 사진용: 봇 손에 총
     get mobile() { return MOBILE; },
+    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
     // 탈것 시험·사진용
     vehicles() { return (st.vehicles || []).map(v => ({ id: v.id, kind: v.kind, x: +v.x.toFixed(1), y: +v.y.toFixed(2), z: +v.z.toFixed(1), yaw: +v.yaw.toFixed(2), v: +v.v.toFixed(1), hp: Math.round(v.hp), alive: v.alive, seats: v.seats.slice() })); },
     toVehicle(i, seat = 0) { const v = st.vehicles[i]; if (!v) return null; if (player.veh >= 0) S.exitVehicle(st, player); player.fallT = 0; player.onGround = true; player.x = v.x; player.z = v.z; let ok = S.enterVehicle(st, player, v); if (ok && seat > 0 && player.seat !== seat && v.seats[seat] < 0) { v.seats[player.seat] = -1; v.seats[seat] = player.id; player.seat = seat; S.placeOccupants(st, v); } yaw = v.yaw; pitch = -0.12; processEvents(); return ok && { veh: player.veh, seat: player.seat }; },
@@ -2853,6 +2932,10 @@
     drive(sec, mz = -1, mx = 0) { frozen = true; const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { buildPlayerInput(1 / 60); player.input.mz = mz; player.input.mx = mx; S.step(st, 1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); window.ISLE_VEH && window.ISLE_VEH.update(st, 1 / 60, camera.position, puff, MOBILE); } updateHud(1 / 60); const v = st.vehicles[player.veh]; return v ? { x: v.x, z: v.z, v: v.v, hp: v.hp } : null; },
     rigInfo() { return driveRig ? { vis: driveRig.group.visible, pos: driveRig.group.position.toArray().map(x => +x.toFixed(2)), inScene: !!driveRig.group.parent, kids: driveRig.group.children.length, meshes: (() => { const o = []; driveRig.group.traverseVisible(m => { if (m.isMesh) o.push(m.name + (m.isSkinnedMesh ? "S" : "")); }); return o.join(","); })(), hips: (() => { let h = null; driveRig.group.traverse(o => { if (o.isBone && /hips|Hips/.test(o.name) && !h) h = o; }); return h ? h.getWorldPosition(new THREE.Vector3()).toArray().map(x => +x.toFixed(2)) : null; })(), scl: driveRig.group.scale.toArray(), p: [player.x, player.y, player.z].map(x => +x.toFixed(2)) } : "none"; },
     hitVehicle(i, dmg) { const v = st.vehicles[i]; S.vehDamage(st, v, dmg, st.fighters.find(o => o !== player && o.alive && !v.seats.includes(o.id)) || null, { x: v.x, y: v.y + 1, z: v.z }); processEvents(); return v.hp; },
+    // 시험용: 주어진 그림 간격(dt 목록)대로 실제 고리처럼 계산·보간·사진기를 돌리고 사진기 자리를 돌려줌(흔들림 재기). interp=false 면 보간 끔(예전)
+    frameSim(dts, interp = true, mz = -1, mx = 0) { frozen = true; riOff = !interp; const out = []; let acc = 0;
+      for (const dt of dts) { buildPlayerInput(dt); player.input.mz = mz; player.input.mx = mx; acc += dt; let n = 0; while (acc >= 1 / 60 && n < 10) { riSnap(false); S.step(st, 1 / 60); acc -= 1 / 60; n++; } riAlpha = acc * 60; processEvents(); riApply(); updateCamera(dt, 0); updateFighters(dt); window.ISLE_VEH && window.ISLE_VEH.update(st, dt, camera.position, puff, MOBILE); camera.updateMatrixWorld(); const d = new THREE.Vector3(); camera.getWorldDirection(d); out.push([camera.position.x, camera.position.y, camera.position.z, d.x, d.y, d.z, dt]); riRestore(); }
+      riOff = false; return out; },
     vehInfo() { return window.ISLE_VEH && window.ISLE_VEH.info && window.ISLE_VEH.info(); },
   };
   whenReady(boot);

@@ -1477,6 +1477,31 @@ window.ISLE_WORLD = (() => {
   // ───────── 장소 소품 배치(씨앗마다 같은 자리). 큰 것은 충돌 등록 ─────────
   const SPEC = { crate: 1.5, barrel: 0.5, fence: 0.3, lamp: 0.3, boat: 1.7, salt: 1.3, sack: 0.8, planks: 1.1, net: 0.8, buoy: 0.4, drift: 0.9, line: 1.3, slab: 0.5, bench: 0.8, fish: 1.1, drum: 0.8, panel: 1.1, rock: 1.0, bush: 0.8 };
   const BLOB = { crate: [1.7, 1.7], barrel: [0.75, 0.75], boat: [2.5, 1.2], salt: [1.6, 1.6], sack: [1.0, 1.0], planks: [1.5, 0.8], lamp: [0.4, 0.4], drum: [1.0, 1.0], panel: [1.3, 0.9], bench: [0.9, 0.5], fish: [1.5, 0.4], net: [0.9, 0.9], rock: [1.3, 1.3], bush: [1.1, 1.1], fence: [1.4, 0.3], line: [1.7, 0.3] };
+  // 총알 모양: 그린 소품 모양을 따라감(island-sim.js rayShot). 움직임 충돌체는 그대로
+  function shotShape(type, it) {
+    const S = ISLE_SIM, c = it.c, { x, y, z, rot, s } = it, cr = Math.cos(rot), sr = Math.sin(rot);
+    const L = (lx, lz) => [x + lx * cr + lz * sr, z - lx * sr + lz * cr];
+    const ell = (lx, ly, lz, rh, ry) => { const p = L(lx, lz); return { t: "ell", x: p[0], y: y + ly, z: p[1], rx: rh, ry, rz: rh }; };
+    const box = (lx, lz, hw, hd, y0, y1) => { const p = L(lx, lz); return S.shapeBox(p[0], p[1], hw, hd, rot, y + y0, y + y1); };
+    const cyl = (r, y0, y1) => ({ t: "cyl", x, z, r, y0: y + y0, y1: y + y1 });
+    if (type === "rock") { c.sh = S.rockShape(x, y, z, s, it.sq); c.y1 = y + s * (1.5 * it.sq - 0.3); }
+    else if (type === "barrel") c.y1 = y + 1.07;
+    else if (type === "crate") c.sh = S.crateShape(c, y, s);
+    else if (type === "boat") c.sh = [{ t: "ell", x, y: y - 0.12, z, rx: 2.15, ry: 0.86, rz: 0.8, c: cr, s: sr }];   // 엎어 둔 배: 반 원통(반지름 0.8)이 양 끝으로 좁아짐
+    else if (type === "fish") c.sh = [box(-1.2, 0, 0.06, 0.06, -0.5, 1.7), box(1.2, 0, 0.06, 0.06, -0.5, 1.7), box(0, 0, 1.25, 0.04, 1.61, 1.69)];   // 생선 말리는 틀: 기둥·윗막대(매단 생선 사이는 비침)
+    else if (type === "sack") c.sh = [ell(-0.3, 0.22, 0, 0.4, 0.27), ell(0.38, 0.22, 0.12, 0.4, 0.27), ell(0.02, 0.59, 0.06, 0.36, 0.25), ell(0.1, 0.21, -0.5, 0.36, 0.25)];
+    else if (type === "planks") c.sh = [box(0, 0, 1.2, 0.42, -0.5, 0.33)];
+    else if (type === "fence") c.sh = [box(-1.15, 0, 0.06, 0.06, -0.5, 1.03), box(1.15, 0, 0.06, 0.06, -0.5, 1.03), box(0, -0.03, 1.2, 0.035, 0.24, 0.32), box(0, -0.03, 1.2, 0.035, 0.7, 0.78)];
+    else if (type === "lamp") c.sh = [cyl(0.09, -0.5, 3.1), box(0.62, 0, 0.13, 0.13, 2.62, 3.0)];
+    else if (type === "drum") c.sh = [cyl(0.7, -0.5, 0.08), cyl(0.39, -0.5, 1.1), cyl(0.7, 0.98, 1.08)];
+    else if (type === "salt") c.sh = [cyl(1.15 * s, -0.5, 0.33 * s), cyl(0.78 * s, -0.5, 0.66 * s), cyl(0.4 * s, -0.5, 0.98 * s)];
+    else if (type === "panel") c.sh = [box(0, -0.35, 1.0, 0.18, 0.56, 0.76), box(0, 0, 1.0, 0.18, 0.74, 0.96), box(0, 0.35, 1.0, 0.18, 0.94, 1.14), box(-0.85, 0.45, 0.05, 0.05, -0.5, 0.56), box(0.85, 0.45, 0.05, 0.05, -0.5, 0.56), box(-0.85, -0.45, 0.05, 0.05, -0.5, 1.12), box(0.85, -0.45, 0.05, 0.05, -0.5, 1.12)];
+    else if (type === "tree") {   // 넓은잎 나무: 줄기(treeGeo limb 둘), 잎 덩어리는 덤불처럼 지나감
+      const q = (lx, ly, lz) => { const p = L(lx * s, lz * s); return [p[0], y + ly * s, p[1]]; };
+      const a = q(0, -0.3, 0), b = q(0.15, 1.6, 0.05), d = q(0.05, 3.2, -0.1);
+      c.sh = [S.shapeSeg(a[0], a[1], a[2], b[0], b[1], b[2], 0.3 * s), S.shapeSeg(b[0], b[1], b[2], d[0], d[1], d[2], 0.22 * s)];
+    }
+  }
   function planDecor(world) {
     if (world.__decor) return world.__decor;
     const S = ISLE_SIM, R = S.rng(world.seed + 777), plan = sitePlan(world);
@@ -1511,6 +1536,7 @@ window.ISLE_WORLD = (() => {
       else if (type === "drum") it.c = colCyl(world, x, z, 0.7, y - 0.5, y + 1.1, "drum");
       else if (type === "panel") it.c = colBox(world, x, z, 1.0, 0.6, rot, y - 0.5, y + 1.15, "panel");
       else if (type === "rock") { it.sq = 0.55 + R() * 0.35; it.c = colCyl(world, x, z, s * 0.95, y - 1, y + s * 1.3, "rock"); }
+      if (it.c) shotShape(type, it);
       taken.push([x, z, r]);
       const list = D[type] && Array.isArray(D[type]) ? D[type] : (D.inst[type] || (D.inst[type] = []));
       list.push(it);
@@ -1610,7 +1636,7 @@ window.ISLE_WORLD = (() => {
         const sc = 0.8 + TR() * 0.6;
         if (nearLm || !clear(x, z, 1.6)) continue;
         const it = { x, y: h, z, rot: TR() * 6.283, s: sc, tint: TINT[Math.floor(TR() * TINT.length)], c: colCyl(world, x, z, 0.34 * sc, h - 0.5, h + 3.6 * sc, "tree") };
-        (D.inst.tree || (D.inst.tree = [])).push(it); taken.push([x, z, 1.2]); D.solid.push({ type: "tree", it, r: 0.4 }); D.blobs.push([x, z, 2.3 * sc, 2.3 * sc, 0, 1]); nt++;
+        shotShape("tree", it); (D.inst.tree || (D.inst.tree = [])).push(it); taken.push([x, z, 1.2]); D.solid.push({ type: "tree", it, r: 0.4 }); D.blobs.push([x, z, 2.3 * sc, 2.3 * sc, 0, 1]); nt++;
       }
       // 장소 가장자리에도 넓은잎 나무 몇 그루(집 옆에 긴 그림자를 드리움). 길·집·받침은 피함
       const LR = S.rng(world.seed + 791), AUT = [9, 10, 11];
@@ -1618,7 +1644,7 @@ window.ISLE_WORLD = (() => {
         for (let t = 0; t < 60 && k < (lm.id === "village" ? 6 : 3); t++) { const a = LR() * 6.283, d = lm.r * (0.45 + LR() * 0.6), x = lm.x + Math.cos(a) * d, z = lm.z + Math.sin(a) * d, h = S.heightAt(world, x, z), sc = 0.95 + LR() * 0.5, ti = k === 0 ? AUT[Math.floor(LR() * 3)] : Math.floor(LR() * TINT.length), ro = LR() * 6.283;
           if (h < 1.6 || S.slopeAt(world, x, z) > 0.4 || plan.path(x, z) > 0.15 || plan.inHouse(x, z, 2.2) || !clear(x, z, 2.0)) continue;
           const it = { x, y: h, z, rot: ro, s: sc, tint: TINT[ti], c: colCyl(world, x, z, 0.34 * sc, h - 0.5, h + 3.6 * sc, "tree") };
-          D.inst.tree.push(it); taken.push([x, z, 1.2]); D.solid.push({ type: "tree", it, r: 0.4 }); D.blobs.push([x, z, 2.3 * sc, 2.3 * sc, 0, 1]); k++; } }
+          shotShape("tree", it); D.inst.tree.push(it); taken.push([x, z, 1.2]); D.solid.push({ type: "tree", it, r: 0.4 }); D.blobs.push([x, z, 2.3 * sc, 2.3 * sc, 0, 1]); k++; } }
     }
     // 섬 둘레 바닷가: 떠밀려온 나무·부표
     let nd = 0;
@@ -1923,7 +1949,7 @@ window.ISLE_WORLD = (() => {
         for (const h of hide) for (const p of st.pickups) {
           if (Math.hypot(p.x - h.it.x, p.z - h.it.z) > h.r + 0.9) continue;
           h.mesh.setMatrixAt(h.i, zero); h.mesh.instanceMatrix.needsUpdate = true; if (h.far) { h.far.setMatrixAt(h.i, zero); h.far.instanceMatrix.needsUpdate = true; }
-          const c = h.it.c; if (c) { c.y0 = c.y1 = -999; c.hw = c.hd = c.r = c.br = 0; }
+          const c = h.it.c; if (c) { c.y0 = c.y1 = -999; c.hw = c.hd = c.r = c.br = 0; c.sh = null; c.gr = 0; }
           break;
         }
       }
