@@ -12,7 +12,7 @@ Broken Sky is an isometric action RPG that runs in your browser. You mend the br
 
 There are five classes. The **Shieldkeeper** blocks and shoves, the **Wandering Blade** cuts fast and parries, the **Windcaller** throws wind and lightning, the **Trapper** keeps distance with a crossbow and traps, and the **Bellringer** rings a bell for shockwaves and echo clones. If this is your first run, the Shieldkeeper is the most forgiving. If you'd rather fight from range, try the Trapper or the Windcaller.
 
-When you fall, the screen slows for a moment and turns grey, and the middle shows **You fell**, who defeated you and the gold you lost (10% of what you carry). You get up in town a few seconds later, or press **Space** (tap the screen on a phone) to get up right away. The Wind Tower and Dark Hollow don't take gold.
+When you fall, the screen slows for a moment and turns grey, and the middle shows **You fell**, who defeated you and the gold you lost (10% of what you carry). You get up in town 4 seconds later, or from 1 second on press **Space** (tap the screen on a phone) to get up right away. For 2 seconds after getting up you can't be hurt, and nearby foes are pushed 4 tiles away. The Wind Tower and Dark Hollow don't take gold.
 
 ### Help that keeps you on track
 - Talking to villagers brings up a large portrait on the left, a name plate, and one or two lines at a time in a box at the bottom. Click, tap, Space or Enter for the next line; Skip (Esc) jumps to the last line with the task and buttons. The game pauses while people talk. On a new character, Storyteller Solbaram sets the scene in three lines, and chapter bosses say a line when they appear and when they fall. In fights it's a small bubble that doesn't pause.
