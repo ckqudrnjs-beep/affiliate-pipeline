@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 몽글숲 아지트 — 5락실 느긋한 육성 게임 (BK 11/14 정식 릴리즈)
 // 숲 정령 몽글이를 돌보고, 산책 보내고, 요리하고, 아지트를 꾸미는 느긋한 육성 게임. 전투 없음.
 // 그림은 모두 /js/mongle-art.js 에서 코드로 그림. 저장은 이 기기(localStorage 'mg_save_v1').

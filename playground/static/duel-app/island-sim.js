@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 에잇섬(EIGHTSOME) 게임 상태(시뮬레이션). 렌더·DOM·three.js 에 기대지 않는다.
 // 나중에 8명 온라인(방 서버)에서도 같은 코드를 돌릴 수 있게: 사람·봇 = 같은 '전투원' 구조, 입력만 다름.
 // 무기 줍기·피해 계산은 한 곳(pickUp / applyDamage)에서만 한다.

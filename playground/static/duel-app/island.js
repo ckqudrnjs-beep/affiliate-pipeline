@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 에잇섬(EIGHTSOME) 화면·입력·HUD. 게임 규칙은 island-sim.js(ISLE_SIM), 섬 그림은 island-world.js(ISLE_WORLD).
 // 사람 입력 → player.input, 봇은 시뮬레이션 안에서 같은 input 을 채움. 여기선 결과(events)를 보고 그림·소리만 낸다.
 (() => {

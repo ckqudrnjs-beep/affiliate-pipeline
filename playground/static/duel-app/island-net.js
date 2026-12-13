@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 에잇섬 '같이 하기 방' (BK 12/13). 서버(/api/coop, 레이드 협동 방 그대로)는 메시지만 전달한다.
 // 방장 브라우저가 island-sim 을 돌리고(사람 최대 8, 빈 자리는 봇으로 채워 모두 8), 손님은 입력만 20번/초 보낸다.
 // 방장은 상태(자리·체력·밀물·콩알탄) 13번/초 + 그 사이 사건(쏨·맞음·줍기…)을 보내고, 손님은 다른 사람을 보간해 그린다.

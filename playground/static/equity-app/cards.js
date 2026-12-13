@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // ZERO TO EQUITY 사건 카드 그림: 128×80 작은 캔버스에 점 단위로 그리고 CSS 로 크게 늘려 보여 준다.
 // window.drawCard(canvas, kind, t) / window.CARD_KINDS[kind] = { ko, color }
 // 외부 그림 파일 없이 코드로만 그림(저작권 걱정 없음). 고정 배경은 종류별로 한 번만 그려 저장하고, 움직이는 부분만 매번 그린다.
