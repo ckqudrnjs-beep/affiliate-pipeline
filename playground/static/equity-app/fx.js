@@ -165,3 +165,117 @@
 
   window.FX = { coin, step, boom, bust, click, bgm, get bgmOn() { return !!bgmTimer; } };
 })();
+
+// ── 손맛 (비평 1라운드 지적 2): 버튼을 누르면 바로 무엇이 바뀌었는지 보이게 ──
+// 누르기 직전 상태를 적어 두고, 행동 처리(그리기 포함)가 끝난 직후 달라진 것을
+// 누른 버튼 위에 떠오르는 숫자(돈·체력·위생·정신)로 보여 주고, 바뀐 막대를 0.2초 번쩍인다.
+// 버튼은 80ms 동안 살짝 눌린다. 하루 마감·사건 선택도 같은 길로 지나간다.
+(function () {
+  const C = { gain: "#ffcf4a", loss: "#ff6b6b", stamina: "#6be08a", hygiene: "#6fd3ff", mental: "#c3a8ff", bad: "#ff8a8a" };
+  function snap() {
+    try {
+      if (typeof state === "undefined" || !state) return null;
+      return { ref: state, cash: +state.cash || 0, debt: +state.debt || 0, stamina: +state.stamina || 0, hygiene: +state.hygiene || 0, mental: +state.mental || 0 };
+    } catch (_) { return null; }
+  }
+  const won = (n) => "₩" + Math.round(Math.abs(n)).toLocaleString("en-US");
+  const ko = () => { try { return typeof lang === "undefined" || lang === "ko"; } catch (_) { return true; } };
+
+  function float(text, color, x, y, i) {
+    const el = document.createElement("div");
+    el.className = "juice-float";
+    el.textContent = text;
+    el.style.color = color;
+    el.style.top = Math.round(Math.max(4, y - 22 - i * 21)) + "px";
+    el.style.left = "0px";
+    document.body.appendChild(el);
+    const half = el.offsetWidth / 2 + 6;
+    el.style.left = Math.round(Math.max(half, Math.min(window.innerWidth - half, x))) + "px";
+    setTimeout(() => el.remove(), 650);
+  }
+  function flash(el) {
+    if (!el) return;
+    el.classList.remove("juice-flash");
+    void el.offsetWidth;
+    el.classList.add("juice-flash");
+    setTimeout(() => el.classList.remove("juice-flash"), 220);
+  }
+  function press(el) {
+    if (!el || !el.classList) return;
+    el.classList.remove("juice-press");
+    void el.offsetWidth;
+    el.classList.add("juice-press");
+    setTimeout(() => el.classList.remove("juice-press"), 180);
+  }
+
+  function after(b, rect, btn, where) {
+    const a = snap();
+    const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+    // 그리기로 버튼이 새로 만들어졌으면 같은 자리의 새 버튼을 누른다
+    let nb = btn && btn.isConnected ? btn : null;
+    if (!nb) { const hit = document.elementFromPoint(cx, cy); nb = hit && hit.closest ? hit.closest("button") : null; }
+    press(nb);
+    if (!b || !a || a.ref !== b.ref) return;
+    const k = ko();
+    const out = [];
+    const dc = a.cash - b.cash, dd = a.debt - b.debt;
+    if (dc) out.push([(dc > 0 ? "+" : "-") + won(dc), dc > 0 ? C.gain : C.loss]);
+    if (dd) out.push([(k ? "빚 " : "Debt ") + (dd > 0 ? "+" : "-") + won(dd), dd > 0 ? C.loss : C.gain]);
+    const stats = [["stamina", k ? "체력" : "STA"], ["hygiene", k ? "위생" : "HYG"], ["mental", k ? "정신" : "MEN"]];
+    for (const [key, label] of stats) {
+      const d = Math.round(a[key] - b[key]);
+      if (!d) continue;
+      out.push([`${label} ${d > 0 ? "+" : ""}${d}`, d > 0 ? C[key] : C.bad]);
+      // 바뀐 능력치 막대 번쩍 (왼쪽 판 + 휴대폰 판)
+      const bar = document.getElementById("bar-" + key);
+      flash(bar && bar.closest(".axis-card"));
+      const idx = { stamina: 0, hygiene: 1, mental: 2 }[key];
+      flash(document.querySelectorAll("#phone-stats .ps")[idx]);
+    }
+    if (dc) { flash(document.getElementById("hud-cash")); flash(document.querySelector("#phone-stats .ps.cash")); }
+    // 버튼 위가 화면 밖이면(모달 닫힘 등) 하루 마감 버튼 자리 위로
+    let y = rect.top;
+    if (!(rect.width && rect.top > 30)) { const e = document.getElementById("btn-end-day").getBoundingClientRect(); y = e.top; }
+    out.slice(0, 5).forEach(([t, c], i) => float(t, c, cx, y, i));
+    // 사건 선택: 장면 속 캐릭터도 돈을 받거나 잃는 짧은 동작
+    if (where === "choice" && dc) {
+      if (window.sceneCoins) window.sceneCoins(dc);
+      try { if (typeof sfxEnabled === "undefined" || sfxEnabled) window.FX.coin(dc); } catch (_) {}
+    }
+  }
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if (!btn || btn.disabled) return;
+    const where = btn.closest("#modal-actions") ? "choice" : btn.closest("#phone-body, .phone-footer, .town-ov, .modal-card") ? "act" : null;
+    if (!where) return;
+    const b = snap();
+    const rect = btn.getBoundingClientRect();
+    setTimeout(() => after(b, rect, btn, where), 0);
+  }, true);
+
+  // ── 폰: 아래 휴대폰 판이 장면을 덮지 않게, 판 위쪽을 장면 아래 끝에 맞춘다 (비평 1라운드 지적 1a) ──
+  function fitSheet() {
+    const root = document.documentElement;
+    if (window.innerWidth > 700) { root.style.removeProperty("--sheet-top"); return; }
+    const sc = document.getElementById("scene");
+    if (!sc) return;
+    const sy = window.scrollY || 0;
+    const bottom = sc.getBoundingClientRect().bottom + sy;
+    const top = Math.round(Math.min(bottom + 6, window.innerHeight - 250));
+    root.style.setProperty("--sheet-top", Math.max(120, top) + "px");
+  }
+  window.addEventListener("resize", fitSheet);
+  window.addEventListener("load", fitSheet);
+  document.addEventListener("DOMContentLoaded", () => {
+    fitSheet();
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => fitSheet());
+      for (const id of ["scene"]) { const el = document.getElementById(id); if (el) ro.observe(el); }
+      const tb = document.querySelector(".topbar"), hc = document.querySelector(".hero-card");
+      if (tb) ro.observe(tb);
+      if (hc) ro.observe(hc);
+    }
+  });
+  if (window.FX) window.FX.fitSheet = fitSheet;
+})();

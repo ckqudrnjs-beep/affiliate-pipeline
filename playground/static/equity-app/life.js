@@ -275,7 +275,7 @@
   function pickEnding() {
     const list = (data().endings || []).slice().sort((a, b) => (b.priority || 0) - (a.priority || 0));
     for (const e of list) { try { if (!e.when || e.when(S())) return e; } catch (_) {} }
-    return { id: "c1end_default", titleKo: "그래도, 스물다섯", epiKo: "바닥에서 넉 달을 버텼다. 많이 가진 건 없지만, 처음보다 덜 무섭다." };
+    return { id: "c1end_default", titleKo: "그래도, 스물다섯", card: "park", epiKo: "바닥에서 넉 달을 버텼다. 많이 가진 건 없지만, 처음보다 덜 무섭다." };
   }
   function finish() {
     const s = S();
@@ -396,3 +396,12 @@
   window.Life = { actOf, pool, dayStart, afterChoice, isOver: () => S().day >= DAYS, finish, hud, renderUi, pickerOption, start, openTown, openQuestLog, enterPlace, goals: GOALS };
 })();
 if (typeof state !== "undefined" && state.mode === "life") render();
+
+// 첫 방문: game.js 가 life.js 보다 먼저 모드 목록을 그려 인생 모드가 빠졌다 → 목록이 떠 있으면 다시 그린다 (비평 1라운드 지적 1).
+(function () {
+  try {
+    const bd = document.getElementById("modal-backdrop");
+    const t = document.getElementById("modal-title");
+    if (bd && !bd.classList.contains("hidden") && t && /어떤 인생으로|Choose your start/.test(t.textContent) && typeof openOriginPicker === "function") openOriginPicker();
+  } catch (e) {}
+})();

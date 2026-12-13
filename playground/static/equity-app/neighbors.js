@@ -454,7 +454,7 @@
 
   function evMeet(s, i, pid, R) {
     var n = person(s, i), r = rec(s, i);
-    var title = pick(R, ["처음 보는 얼굴", "낯선 이웃", n.job + jo(n.job, "이라고 했다", "라고 했다")]);
+    var title = pick(R, ["처음 보는 얼굴", "낯선 이웃", jo(n.job, "이라고 했다", "라고 했다")]);
     var desc = sceneOf(R, pid) + " " + jo(ageKo(n.age) + " " + n.job, "이", "가") + " 말을 건다.\n\"" + pick(R, VOICE[n.trait].hi) + "\"";
     return mkEv(s, i, "meet", "people", title, desc, [
       C("먼저 이름을 말하고 인사한다 (AP 1)", { ap: 1 }, function (s) { setF(s, i, MET); var t = bump(s, i, 1);
@@ -526,7 +526,7 @@
       "\n" + ageKo(n.age) + " " + n.job + ". \"" + pick(R, VOICE[n.trait].hi) + "\"";
     return mkEv(s, i, "arrive", "moving", pick(R, ["새 이웃", "이삿짐 트럭", "옆집에 누가 왔다"]), desc, [
       C("귤 한 봉지 들고 인사한다 (₩5,000, AP 1)", { reqCash: 5000, cash: -5000, ap: 1 }, function (s) { setF(s, i, MET); var t = bump(s, i, 1); if (rr() < 0.35) { setF(s, i, KNOW); return n.name + ". 금방 말이 통했다. 사정 얘기도 조금 들었다." + bump(s, i, 1) + t; } return n.name + ". \"자주 봐요.\"" + t; }),
-      C("짐 나르는 걸 거든다 (AP 2, 체력 -8)", { ap: 2, stam: -8 }, function (s) { setF(s, i, MET); var t = bump(s, i, 1); if (rr() < 0.25) { stam(s, -5); return "상자 모서리에 손가락을 찧었다. 체력 -5. " + n.name + jo(n.name, "이", "가") + " 연신 미안해했다." + t; } return n.name + ". 물 한 병을 건네며 웃었다." + t; }),
+      C("짐 나르는 걸 거든다 (AP 2, 체력 -8)", { ap: 2, stam: -8 }, function (s) { setF(s, i, MET); var t = bump(s, i, 1); if (rr() < 0.25) { stam(s, -5); return "상자 모서리에 손가락을 찧었다. 체력 -5. " + jo(n.name, "이", "가") + " 연신 미안해했다." + t; } return n.name + ". 물 한 병을 건네며 웃었다." + t; }),
       C("멀리서 눈인사만 한다", {}, function (s) { if (rr() < 0.5) { setF(s, i, MET); return "눈인사가 돌아왔다. 얼굴은 익혔다."; } return "못 본 것 같다. 아직은 모르는 사람이다."; })
     ]);
   }

@@ -1342,6 +1342,15 @@
     if (c.low && P(0.35)) desc += " " + pick(LOW);
     else if (c.high && P(0.25)) desc += " " + pick(HIGH);
     var choices = fr.ch(c);
+    // 돈이 없어 고를 게 하나뿐이면, 돈 대신 사정을 말하는 길을 하나 더 준다(첫 며칠 빈손 대비)
+    var freeN = choices.filter(function (ch) { return !(ch.reqCash && (s.cash || 0) < ch.reqCash) && !(ch.req && !ch.req(s)); }).length;
+    if (freeN < 2) {
+      choices = choices.concat([{ labelKo: "지금은 빈손이라고 솔직히 말한다",
+        fx: function (st) {
+          if (rand() < 0.5) { st.mental = Math.min(100, (st.mental || 0) + 2); return "\"그럴 때도 있지.\" 생각보다 아무렇지 않게 넘어갔다."; }
+          st.mental = Math.max(0, (st.mental || 0) - 3); return "말하고 나니 얼굴이 화끈거렸다. 정신 -3";
+        } }]);
+    }
 
     s.gramUsed = s.gramUsed || {};
     s.gramUsed[fr.id] = day;

@@ -909,7 +909,7 @@
   .town-close{font-family:inherit;font-size:13px;font-weight:700;background:#c94b4b;color:#fff;border:2px solid #1a1424;padding:5px 10px;cursor:pointer;box-shadow:inset -2px -2px 0 #8e2a30,inset 2px 2px 0 #ef7a6e,0 2px 0 #0a0814;white-space:nowrap}
   .town-close:hover{background:#dd5a5a}.town-close:active{transform:translateY(2px);box-shadow:inset -2px -2px 0 #8e2a30}
   .town-foot{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:none;padding:5px 10px;font-size:11px;color:#f4ecd8;background:rgba(22,18,36,.85);border:2px solid #3a2f52;white-space:nowrap;pointer-events:none}
-  @media (max-width:640px){.town-hint{display:none}.town-foot{display:block}.town-tod{display:none}.town-place{font-size:14px;min-width:0;flex:1}}
+  @media (max-width:640px){.town-hint{display:none}.town-foot{display:block;font-size:13px}.town-tod{display:none}.town-place{font-size:14px;min-width:0;flex:1}.town-place small{font-size:12px}.town-close{min-height:44px;min-width:56px}}
   `;
   function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
 
@@ -938,7 +938,10 @@
     const hint = el("div", "town-hint", "클릭해서 이동 · 문 앞에 서면 들어가기");
     const tod = el("div", "town-tod");
     const btn = el("button", "town-close", "닫기 ✕"); btn.type = "button";
-    const foot = el("div", "town-foot", "클릭해서 이동 · 문 앞에 서면 들어가기");
+    // 휴대폰(손가락)에는 '눌러서', 마우스에는 '클릭해서' (비평 1라운드 지적 5)
+    const touch = (window.matchMedia && matchMedia("(pointer: coarse)").matches) || window.innerWidth <= 640;
+    const foot = el("div", "town-foot", touch ? "눌러서 이동 · 문 앞에 서면 들어가기" : "클릭해서 이동 · 문 앞에 서면 들어가기");
+    if (touch) hint.textContent = "눌러서 이동 · 문 앞에 서면 들어가기";
     top.append(place, hint, tod, btn); ov.append(cv, top, foot);
     document.body.appendChild(ov);
 

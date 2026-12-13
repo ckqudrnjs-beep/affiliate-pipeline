@@ -112,737 +112,950 @@ const MARKET_ASSETS = [
   { id: "reit_unit", ko: "소형 리츠 (REIT)", en: "Commercial REIT", base: 1000000, sigma: 0.03, kappa: 0.15, fee: 0.02, yieldRate: 0.0035, minTier: 3 }
 ];
 
+// 사건 선택지의 운: p 확률로 a 효과, 아니면 b 효과를 적용하고 그 결과 문장을 돌려준다
+function evRoll(p, a, ma, b, mb) { if (rand() < p) { applyChoice(a); return ma; } applyChoice(b); return mb; }
+// 배당·급매 같은 사건에서 우량 ETF 를 금액만큼 산다
+function evBuyEtf(won) { const p = state.marketPrices.bluechip_etf || 100000; const n = Math.floor(won / p); state.marketHoldings.bluechip_etf = (state.marketHoldings.bluechip_etf || 0) + n; return n; }
+
 const EVENTS = [
   {
     id: "evt_goshiwon_manager",
     minDay: 2,
-    titleKo: "고시원 총무의 귀띔",
+    titleKo: "총무의 빈 방 열쇠",
     titleEn: "Goshiwon Manager's Tip",
-    descKo: "인근 고시원 총무가 '단정히 씻고 오면 입주 우선권을 주겠다'고 말한다.",
+    descKo: "고시원 총무가 빈 방 열쇠를 손가락에 걸고 돌린다. \"씻고 단정하게 오면 자리 날 때 먼저 불러 줄게.\" 내 소매엔 어제 박스 먼지가 그대로다.",
     descEn: "A local Goshiwon manager offers priority rooming if you show up clean.",
     choices: [
-      { labelKo: "세면 후 정중히 인사한다 (AP 3)", labelEn: "Wash up & greet (3 AP)", ap: 3, hyg: 20, rep: 5, men: 5, setFlags: ["helped_goshiwon_mgr"], msgKo: "위생+20, 평판+5 (인연 기록됨)", msgEn: "+20 Hygiene, +5 Rep (Flagged)" },
-      { labelKo: "당장 폐지를 줍는다 (+₩5,000)", labelEn: "Collect scrap instead (+₩5,000)", ap: 0, cash: 5000, hyg: -5, msgKo: "빈 병 수거 +₩5,000", msgEn: "Scrap +₩5,000" }
+      { labelKo: "공중화장실에서 씻고 다시 간다 (AP 3)", labelEn: "Wash up & greet (3 AP)", ap: 3, hyg: 20, rep: 5, men: 5, setFlags: ["helped_goshiwon_mgr"], msgKo: "총무가 내 이름을 수첩에 적었다. 위생 +20, 평판 +5" },
+      { labelKo: "지금 모습 그대로 인사만 한다 (AP 1)", labelEn: "Greet as you are (1 AP)", ap: 1,
+        fx: () => evRoll(0.45, { rep: 2, setFlags: ["helped_goshiwon_mgr"] }, "총무가 피식 웃었다. \"솔직해서 좋네.\" 수첩에 내 이름이 들어갔다.", { rep: -2, men: -4 }, "총무가 코를 살짝 찡그렸다. 대답이 짧았다. 평판 -2") },
+      { labelKo: "그 시간에 빈 병을 줍는다 (+₩5,000)", labelEn: "Collect scrap instead (+₩5,000)", ap: 0, cash: 5000, hyg: -5, msgKo: "빈 병 한 봉지, ₩5,000. 총무 얼굴은 금방 잊었다." }
     ]
   },
   {
     id: "evt_used_laptop",
     minDay: 3,
-    titleKo: "고물상 앞 고장난 노트북",
+    titleKo: "₩30,000짜리 노트북",
     titleEn: "Broken Laptop at Scrapyard",
-    descKo: "전원만 안 들어오는 노트북이 ₩30,000에 나왔다. IT 지식이 높으면 부품을 감별할 수 있다.",
+    descKo: "고물상 구석, 전원 안 켜지는 노트북에 매직으로 '₩30,000'. 뒤판 나사가 하나 없다. 아는 눈이면 부품 값이 보일 텐데.",
     descEn: "A broken laptop costs ₩30,000. Higher IT knowledge helps spot working parts.",
     choices: [
-      { labelKo: "부품 감별 후 매입 (AP 2, ₩30,000)", labelEn: "Inspect & buy (2 AP, ₩30,000)", ap: 2, reqCash: 30000, cash: -30000, itCheck: 10, bonusCash: 95000, rep: 3, msgKo: "부품 감별 성공! +₩95,000", msgEn: "Parts resold! +₩95,000", failMsgKo: "침수품이었다 (-₩30,000)", failMsgEn: "Water damaged (-₩30,000)" },
-      { labelKo: "불확실한 거래는 거른다 (+판단력 1)", labelEn: "Pass & save risk (+1 Judg)", ap: 0, judg: 1, msgKo: "판단력+1", msgEn: "+1 Judgment" }
+      { labelKo: "뒤판을 열어 보고 산다 (₩30,000)", labelEn: "Inspect & buy (2 AP, ₩30,000)", ap: 2, reqCash: 30000, cash: -30000, itCheck: 10, bonusCash: 95000, rep: 3, msgKo: "메모리와 SSD가 살아 있었다. 따로 팔아 +₩95,000", msgEn: "Parts resold! +₩95,000", failMsgKo: "안쪽에 물 자국. 침수품이었다. -₩30,000", failMsgEn: "Water damaged (-₩30,000)" },
+      { labelKo: "김 사장에게 어디서 왔는지 묻는다 (AP 1)", labelEn: "Ask where it came from (1 AP)", ap: 1,
+        fx: () => evRoll(0.5, { judg: 2, trust: { npc_scrap_boss: 3 } }, "\"사무실 정리하고 나온 거야.\" 김 사장이 다른 상자도 보여 줬다. 판단 +2", { judg: 1 }, "\"몰라, 트럭에 섞여 왔어.\" 그 말에 손이 멈췄다. 판단 +1") },
+      { labelKo: "모르는 물건엔 돈을 안 쓴다", labelEn: "Pass", ap: 0, judg: 1, msgKo: "지나쳤다. 다음 날 누가 사 갔다는 얘기만 들었다. 판단 +1" }
     ]
   },
   {
     id: "evt_loan_shark",
     minDay: 4,
-    titleKo: "무심사 급전 전단지",
+    titleKo: "전봇대의 노란 전단지",
     titleEn: "No-Check Instant Loan Flyer",
-    descKo: "'신용불량 OK, 당일 ₩500,000 입금' 전단지가 눈에 띈다.",
+    descKo: "전봇대에 노란 전단지. '신용불량 OK, 당일 ₩500,000 입금.' 아래쪽 이자 글씨는 너무 작아서 안 읽힌다. 주머니엔 동전 몇 개뿐이다.",
     descEn: "'Bad credit OK, ₩500,000 cash today' flyer catches your eye.",
     choices: [
-      { labelKo: "유혹을 뿌리친다 (+판단력 2)", labelEn: "Resist predatory loan (+2 Judg)", ap: 0, judg: 2, men: 5, msgKo: "판단력+2, 정신력+5", msgEn: "+2 Judgment, +5 Mental" },
-      { labelKo: "급전을 빌린다 (+₩500,000 / 부채 +₩700,000)", labelEn: "Borrow (+₩500,000 / Debt +₩700,000)", ap: 0, cash: 500000, debt: 700000, cred: -40, judg: -3, setFlags: ["took_loan_shark"], msgKo: "현금 +₩500,000 / 부채 +₩700,000", msgEn: "Cash +₩500,000 / Debt +₩700,000" }
+      { labelKo: "전단지를 떼어 버린다", labelEn: "Tear it down", ap: 0, judg: 2, men: -3, msgKo: "떼어 낸 자리에 테이프 자국만 남았다. 주머니는 여전히 비었다. 판단 +2" },
+      { labelKo: "전화해서 조건만 물어본다 (AP 1)", labelEn: "Call and ask terms (1 AP)", ap: 1,
+        fx: () => evRoll(0.5, { judg: 3 }, "\"일주일 이자 20%요.\" 받아 적다가 펜이 멈췄다. 판단 +3", { men: -6, judg: 1 }, "조건은 끝내 말 안 해 주고, 그날부터 대출 문자가 하루 열 통씩 온다. 정신 -6") },
+      { labelKo: "빌린다 (+₩500,000)", labelEn: "Borrow (+₩500,000 / Debt +₩700,000)", ap: 0, cash: 500000, debt: 700000, cred: -40, judg: -3, setFlags: ["took_loan_shark"], msgKo: "현금 ₩500,000. 갚을 돈은 ₩700,000이라고 했다. 신용 -40" }
     ]
   },
   {
     id: "evt_viral_clip",
     minDay: 5,
-    titleKo: "거리 인터뷰 카메라 포착",
+    titleKo: "골목의 짐벌 카메라",
     titleEn: "Street Interview Camera",
-    descKo: "숏폼 크리에이터가 현대 사회 생존법에 대해 짧은 인터뷰를 요청했다.",
+    descKo: "휴대폰 짐벌을 든 사람이 다가온다. \"바닥에서 사는 법, 30초만 얘기해 주실래요?\" 렌즈에 내 얼굴이 비친다. 머리를 며칠 못 감았다.",
     descEn: "A short-form creator asks for a quick street interview on survival.",
     choices: [
-      { labelKo: "재치 있게 응한다 (AP 2, 평판+12, 미디어+5)", labelEn: "Join interview (2 AP, +12 Rep, +5 Media)", ap: 2, rep: 12, media: 5, men: 5, setFlags: ["viral_interview"], msgKo: "클립 확산! 평판+12, 미디어+5", msgEn: "Clip trended! +12 Rep, +5 Media" },
-      { labelKo: "조용히 피한다 (+정신력 3)", labelEn: "Decline politely (+3 Mental)", ap: 0, men: 3, msgKo: "정신력+3", msgEn: "+3 Mental" }
+      { labelKo: "카메라 앞에 선다 (AP 2)", labelEn: "Join interview (2 AP)", ap: 2, setFlags: ["viral_interview"],
+        fx: () => evRoll(0.65, { rep: 12, media: 5, men: 5 }, "영상이 퍼졌다. 댓글 1위 '이 형 말 맞음'. 평판 +12, 미디어 +5", { rep: -4, media: 3, men: -8 }, "제목이 '거지 체험 현장'으로 바뀌어 올라갔다. 그래도 사람들이 날 알아본다. 평판 -4") },
+      { labelKo: "얼굴은 빼고 목소리만 (AP 1)", labelEn: "Voice only (1 AP)", ap: 1, media: 2, rep: 3, msgKo: "손만 나오는 영상. 아무도 날 못 알아본다. 미디어 +2, 평판 +3" },
+      { labelKo: "고개를 젓고 지나간다", labelEn: "Decline politely", ap: 0, men: 3, msgKo: "뒤에서 다른 사람에게 말을 거는 소리가 들렸다. 정신 +3" }
     ]
   },
   {
     id: "evt_fake_coin_group",
     minDay: 7,
-    titleKo: "메신저 '원금 3배 보장' 리딩방",
+    titleKo: "'원금 3배' 초대 링크",
     titleEn: "'3x Guaranteed' Signal Group",
-    descKo: "오늘만 입장 가능하다는 익명 투자방 초대가 왔다.",
+    descKo: "메신저 방 초대. '원금 3배 보장, 오늘 자정 마감.' 방장 프로필은 외제차 사진이고, 수익 인증 캡처가 1분마다 올라온다. 인원은 이미 400명.",
     descEn: "An anonymous chat promises 3x guaranteed crypto returns today only.",
     choices: [
-      { labelKo: "사기 패턴을 간파하고 차단 (+판단력 3)", labelEn: "Spot scam & block (+3 Judg)", ap: 0, judg: 3, msgKo: "사기 차단! 판단력+3", msgEn: "Blocked scam! +3 Judg" },
-      { labelKo: "₩100,000만 시험 삼아 넣어본다", labelEn: "Risk ₩100,000", ap: 1, reqCash: 100000, cash: -100000, men: -15, msgKo: "전형적 피싱 사기였다 (-₩100,000)", msgEn: "Scam vanished (-₩100,000)" }
+      { labelKo: "바로 나가고 차단한다", labelEn: "Leave & block", ap: 0, judg: 1, msgKo: "방을 나왔다. 400명 중 몇 명이 남았을지는 모르겠다. 판단 +1" },
+      { labelKo: "며칠 눈으로만 지켜본다 (AP 1)", labelEn: "Lurk a few days (1 AP)", ap: 1,
+        fx: () => evRoll(0.7, { judg: 4 }, "인증 캡처 날짜가 전부 같은 날이었다. 셋째 날 방이 통째로 사라졌다. 판단 +4", { men: -8, judg: 1 }, "보다 보니 나도 넣고 싶어졌다. 그 기분이 제일 무서웠다. 정신 -8") },
+      { labelKo: "캡처를 모아 신고한다 (AP 2)", labelEn: "Collect evidence & report (2 AP)", ap: 2,
+        fx: () => evRoll(0.5, { rep: 6, judg: 2 }, "며칠 뒤 피해자 모임에서 고맙다는 쪽지가 왔다. 평판 +6", { men: -4, judg: 2 }, "'증거 불충분' 답장 한 줄. 그래도 신고 번호는 남았다. 판단 +2") },
+      { labelKo: "₩100,000만 넣어 본다", labelEn: "Risk ₩100,000", ap: 1, reqCash: 100000, cash: -100000, men: -15, msgKo: "입금 10분 뒤 방에서 강퇴당했다. -₩100,000, 정신 -15" }
     ]
   },
   {
     id: "evt_goshiwon_followup", chance: 0.7,
     minDay: 6,
     reqFlags: ["helped_goshiwon_mgr"],
-    titleKo: "[나비효과] 고시원 총무의 건물주 소개",
+    titleKo: "건물주의 사다리",
     titleEn: "[Butterfly Effect] Landlord Introduction",
-    descKo: "과거 총무에게 남긴 좋은 인상 덕분에 건물주가 관리 보조 일감을 제안합니다.",
+    descKo: "총무가 날 건물주에게 데려간다. 건물주 발밑에 형광등 한 상자와 접이식 사다리. \"계단 전등이랑 분리수거, 오늘 해 줄 수 있어?\"",
     descEn: "Your earlier good impression led the landlord to offer a paid helper gig.",
     choices: [
-      { labelKo: "관리 보조를 수락한다 (AP 3, +₩120,000, 평판+10)", labelEn: "Accept gig (3 AP, +₩120,000, +10 Rep)", ap: 3, cash: 120000, rep: 10, msgKo: "신뢰가 돈이 되었다! +₩120,000", msgEn: "Trust paid off! +₩120,000" }
+      { labelKo: "일당을 받고 한다 (AP 3, +₩120,000)", labelEn: "Take the gig (3 AP, +₩120,000)", ap: 3, cash: 120000, stam: -12, rep: 8, msgKo: "4층까지 전등을 갈았다. 봉투에 ₩120,000. 다리가 후들거린다." },
+      { labelKo: "돈 대신 월세 사정을 봐 달라고 한다 (AP 3)", labelEn: "Ask for rent goodwill (3 AP)", ap: 3, stam: -12, rep: 5, trust: { npc_goshiwon_mgr: 15 }, msgKo: "건물주가 총무를 보며 고개를 끄덕였다. \"총무 말 잘 들어.\" 총무 신뢰 +15" },
+      { labelKo: "오늘은 선약이 있다고 한다", labelEn: "Say you're busy", ap: 0,
+        fx: () => evRoll(0.5, { men: 3 }, "\"그럼 다음에.\" 건물주가 명함을 줬다.", { rep: -3 }, "그 일은 옆방 사람이 가져갔다. 총무가 아쉬운 얼굴을 했다. 평판 -3") }
     ]
   },
   {
     id: "evt_viral_scout", chance: 0.7,
     minDay: 8,
     reqFlags: ["viral_interview"],
-    titleKo: "[나비효과] 1인 미디어 스카우트 DM",
+    titleKo: "12쪽짜리 계약서",
     titleEn: "[Butterfly Effect] Creator Scout DM",
-    descKo: "거리 인터뷰 클립을 본 소형 MCN이 채널 제작비 지원을 제안했습니다.",
+    descKo: "DM 하나. '거리 인터뷰 봤어요. 채널 같이 키워 봐요. 제작비 ₩100,000 지원.' 첨부한 계약서 PDF가 12쪽이다.",
     descEn: "A boutique MCN saw your interview clip and offers seed channel support.",
     choices: [
-      { labelKo: "채널 기획을 시작한다 (AP 3, +₩100,000, 미디어+15)", labelEn: "Start channel (3 AP, +₩100,000, +15 Media)", ap: 3, cash: 100000, media: 15, rep: 10, msgKo: "미디어 레버리지 발판 확보!", msgEn: "Media leverage unlocked!" }
+      { labelKo: "바로 사인한다 (AP 3, +₩100,000)", labelEn: "Sign now (3 AP, +₩100,000)", ap: 3, cash: 100000, media: 12,
+        fx: () => evRoll(0.7, { rep: 8 }, "촬영 장비가 왔다. 첫 영상부터 반응이 있다. 미디어 +12, 평판 +8", { men: -6 }, "9쪽 수익 배분이 7:3. 내가 3이었다. 미디어 +12, 정신 -6") },
+      { labelKo: "하루 꼼꼼히 읽고 고친다 (AP 2)", labelEn: "Read it overnight (2 AP)", ap: 2,
+        fx: () => evRoll(0.5, { cash: 150000, media: 10, rep: 5 }, "배분 조항을 고쳐 보냈더니 받아들였다. +₩150,000, 미디어 +10", { judg: 3 }, "\"고민되시면 다음에요.\" 그새 다른 사람을 뽑았다. 판단 +3") },
+      { labelKo: "혼자 찍겠다고 거절한다", labelEn: "Go solo", ap: 0, media: 4, men: 3, msgKo: "휴대폰 하나로 찍기로 했다. 느리지만 다 내 거다. 미디어 +4" }
     ]
   },
   {
     id: "evt_loan_collector",
     minDay: 7,
     reqFlags: ["took_loan_shark"],
-    titleKo: "[나비효과] 사채 추심 경고장",
+    titleKo: "문틈의 빨간 봉투",
     titleEn: "[Butterfly Effect] Debt Collector Warning",
-    descKo: "빌린 급전의 이자가 불어나며 추심 압박이 들어왔습니다.",
+    descKo: "문틈에 빨간 봉투가 꽂혀 있다. '이자 ₩150,000, 금요일까지.' 봉투 뒷면에 내가 자는 곳이 볼펜으로 적혀 있다.",
     descEn: "Interest on the instant loan is compounding fast.",
     choices: [
-      { labelKo: "이자 ₩150,000을 막는다", labelEn: "Pay ₩150,000", ap: 0, reqCash: 150000, cash: -150000, men: -5, msgKo: "급한 불을 껐다 (-₩150,000)", msgEn: "Paid interest (-₩150,000)" },
-      { labelKo: "무료 법률구조 상담으로 감면받는다 (AP 3)", labelEn: "Free legal aid (3 AP)", ap: 3, debt: -200000, judg: 3, men: -10, msgKo: "불법 고금리 조정! 부채 -₩200,000", msgEn: "Illegal debt cut by ₩200,000!" }
+      { labelKo: "이자를 막는다 (₩150,000)", labelEn: "Pay ₩150,000", ap: 0, reqCash: 150000, cash: -150000, men: -5, msgKo: "봉투에 돈을 넣어 돌려보냈다. 이번 주는 조용하겠지. -₩150,000" },
+      { labelKo: "법률구조공단에 상담한다 (AP 3)", labelEn: "Free legal aid (3 AP)", ap: 3, judg: 3, men: -10,
+        fx: () => evRoll(0.7, { debt: -200000 }, "\"이 이자율은 법 위반이에요.\" 상담사가 서류를 써 줬다. 부채 -₩200,000", { debt: 100000 }, "서류가 늦었다. 그 사이 연체 이자가 붙었다. 부채 +₩100,000") },
+      { labelKo: "못 본 척 버틴다", labelEn: "Ignore it", ap: 0, debt: 150000, cred: -20, men: -15, msgKo: "밤마다 문 두드리는 소리에 깼다. 부채 +₩150,000, 정신 -15" }
     ]
   },
   {
     id: "evt_subway_wallet",
     minDay: 2,
-    titleKo: "지하철 역사 앞 떨어진 지갑",
+    titleKo: "3번 출구의 갈색 지갑",
     titleEn: "Dropped Wallet at Subway",
-    descKo: "현금 ₩80,000과 신분증이 든 지갑이 떨어져 있습니다.",
+    descKo: "지하철 3번 출구 계단에 갈색 지갑. 만 원짜리 여덟 장, 신분증 사진 속 남자는 넥타이를 맸다. 오늘 내 밥값은 0원이다.",
     descEn: "A wallet with ₩80,000 and an ID lies near the exit.",
     choices: [
-      { labelKo: "역무실에 신고한다 (AP 1, 평판+8, 신용+10)", labelEn: "Turn in (1 AP, +8 Rep, +10 Cred)", ap: 1, rep: 8, cred: 10, judg: 1, setFlags: ["returned_wallet"], msgKo: "정직한 선택! 평판+8, 신용+10", msgEn: "Honest choice! +8 Rep, +10 Credit" },
-      { labelKo: "현금만 챙긴다 (+₩80,000, 평판-5)", labelEn: "Pocket cash (+₩80,000, -5 Rep)", ap: 0, cash: 80000, men: -10, rep: -5, msgKo: "현금 +₩80,000 (찜찜함)", msgEn: "Took ₩80,000" }
+      { labelKo: "역무실에 맡긴다 (AP 1)", labelEn: "Turn in (1 AP)", ap: 1, rep: 8, cred: 10, judg: 1, integ: 1, setFlags: ["returned_wallet"], msgKo: "역무원이 내 연락처를 적어 갔다. 배에서 꼬르륵 소리가 났다. 평판 +8" },
+      { labelKo: "현금만 빼고 우체통에 넣는다 (+₩80,000)", labelEn: "Pocket cash (+₩80,000)", ap: 0, cash: 80000, men: -10, rep: -5, integ: -1, msgKo: "국밥을 두 그릇 먹었다. 맛이 잘 안 났다. +₩80,000, 정신 -10" }
     ]
   },
   {
     id: "evt_wallet_owner_reunion", chance: 0.6,
     minDay: 9,
     reqFlags: ["returned_wallet"],
-    titleKo: "[나비효과] 지갑 주인의 IT 외주 제안",
+    titleKo: "지갑 주인의 명함",
     titleEn: "[Butterfly Effect] Wallet Owner's Gig",
-    descKo: "과거 지갑을 찾아준 직장인이 중견 IT기업 인사 담당자였습니다.",
+    descKo: "지갑 주인이 연락해 왔다. 명함에 'IT 회사 인사팀'. 커피 두 잔을 사이에 두고 말한다. \"마침 엑셀 정리할 사람이 급한데.\"",
     descEn: "The wallet owner is an HR lead at an IT firm.",
     choices: [
-      { labelKo: "단기 데이터 외주 수락 (AP 3, +₩180,000, IT+5)", labelEn: "Take gig (3 AP, +₩180,000, +5 IT)", ap: 3, cash: 180000, rep: 8, msgKo: "정직의 보답! +₩180,000", msgEn: "Honesty paid off! +₩180,000" }
+      { labelKo: "단기 외주를 받는다 (AP 3, +₩180,000)", labelEn: "Take gig (3 AP, +₩180,000)", ap: 3, cash: 180000, stam: -10, it: 3, rep: 5, msgKo: "사흘 밤 엑셀 칸을 채웠다. +₩180,000, IT +3" },
+      { labelKo: "일 대신 채용 자리를 묻는다 (AP 2)", labelEn: "Ask about jobs (2 AP)", ap: 2,
+        fx: () => evRoll(0.5, { it: 5, cred: 20, rep: 6 }, "\"다음 달 공고 나면 먼저 알려 줄게요.\" 지원서 쓰는 법까지 봐 줬다. IT +5, 신용 +20", { rep: 3 }, "\"지금은 채용이 없어서요.\" 명함만 한 장 더 받았다. 평판 +3") },
+      { labelKo: "사례는 됐다고 한다", labelEn: "Decline the reward", ap: 0, rep: 6, men: 8, integ: 1, msgKo: "남자가 한참 고개를 숙였다. 그 장면이 하루 종일 기분 좋았다. 정신 +8" }
     ]
   },
   {
     id: "evt_hackathon_invite",
     minDay: 10,
-    titleKo: "주말 인디 해커톤 참가",
+    titleKo: "컵라면 무제한 48시간",
     titleEn: "Weekend Indie Hackathon",
-    descKo: "48시간 프로토타입 경진대회가 열립니다.",
+    descKo: "창업센터 유리문에 포스터. '48시간 해커톤, 상금 ₩250,000, 컵라면 무제한.' 접수 마감이 오늘 저녁 6시다.",
     descEn: "A 48-hour prototype hackathon is open.",
     choices: [
-      { labelKo: "밤새 도전한다 (AP 6, 체력-30, +₩250,000)", labelEn: "Code all night (6 AP, +₩250,000)", ap: 6, stam: -30, cash: 250000, rep: 10, setFlags: ["hackathon_finisher"], msgKo: "입상 상금 +₩250,000!", msgEn: "Hackathon prize +₩250,000!" },
-      { labelKo: "참관만 한다 (AP 2, 평판+4)", labelEn: "Spectate (2 AP, +4 Rep)", ap: 2, rep: 4, msgKo: "인맥 확장 +4 평판", msgEn: "Networked (+4 Rep)" }
+      { labelKo: "밤새 만든다 (AP 6, 체력 -30)", labelEn: "Code all night (6 AP)", ap: 6, stam: -30, setFlags: ["hackathon_finisher"],
+        fx: () => evRoll(0.55, { cash: 250000, rep: 10 }, "새벽 5시에 돌아갔다. 상금 +₩250,000, 평판 +10", { rep: 4, it: 3 }, "4등. 상금은 3등까지였다. 대신 옆 팀이랑 번호를 주고받았다. IT +3") },
+      { labelKo: "다른 팀 잡일을 맡는다 (AP 3)", labelEn: "Help another team (3 AP)", ap: 3, stam: -10,
+        fx: () => evRoll(0.4, { cash: 80000, rep: 5 }, "그 팀이 2등을 했다. 상금을 나눠 줬다. +₩80,000", { rep: 4, it: 1 }, "그 팀은 떨어졌다. 컵라면은 원 없이 먹었다. 평판 +4") },
+      { labelKo: "구경만 한다 (AP 2)", labelEn: "Spectate (2 AP)", ap: 2, rep: 3, msgKo: "명함 세 장을 받았다. 평판 +3" }
     ]
   },
   {
     id: "evt_hidden_sponsorship",
     minDay: 12,
     reqFlags: ["viral_interview"],
-    titleKo: "[나비효과] 고액 '뒷광고' 협찬 제의",
+    titleKo: "광고 표기 없는 ₩1,200,000",
     titleEn: "[Butterfly Effect] Undisclosed Promo Offer",
-    descKo: "미검증 코인이 표기 없는 홍보 영상에 ₩1,200,000을 제안합니다.",
+    descKo: "DM: '코인 하나 영상에 슬쩍 노출만. 광고 표기는 빼 주세요. ₩1,200,000.' 그 코인 이름을 검색하니 결과가 세 개뿐이다.",
     descEn: "Unverified token offers ₩1,200,000 for undisclosed promo.",
     choices: [
-      { labelKo: "거절하고 폭로한다 (AP 2, 평판+18, 판단력+4)", labelEn: "Reject & warn (+18 Rep, +4 Judg)", ap: 2, rep: 18, judg: 4, setFlags: ["integrity_creator"], msgKo: "두터운 신뢰 확보!", msgEn: "Earned deep trust!" },
-      { labelKo: "협찬비를 받는다 (+₩1,200,000, 평판-25)", labelEn: "Take cash (+₩1,200,000, -25 Rep)", ap: 1, cash: 1200000, rep: -25, cred: -30, setFlags: ["sold_out_promo"], msgKo: "현금 +₩1,200,000 / 평판 추락", msgEn: "Cash gained, reputation dropped" }
+      { labelKo: "거절하고 제안 내용을 공개한다 (AP 2)", labelEn: "Reject & warn (2 AP)", ap: 2, judg: 4, setFlags: ["integrity_creator"],
+        fx: () => evRoll(0.75, { rep: 18 }, "'이런 제안 받았습니다' 영상이 퍼졌다. 평판 +18", { rep: 6, men: -8 }, "'관심 끌려고 지어낸 거 아니냐'는 댓글이 더 많았다. 평판 +6") },
+      { labelKo: "광고 표기를 넣자고 역제안 (AP 1)", labelEn: "Counter: disclose it (1 AP)", ap: 1,
+        fx: () => evRoll(0.3, { cash: 300000, rep: 2 }, "\"…그럼 ₩300,000.\" 표기 넣고 짧게 찍었다. +₩300,000", { judg: 2 }, "답장이 끊겼다. 판단 +2") },
+      { labelKo: "돈을 받는다 (+₩1,200,000)", labelEn: "Take cash (+₩1,200,000)", ap: 1, cash: 1200000, rep: -25, cred: -30, integ: -2, setFlags: ["sold_out_promo"], msgKo: "통장에 ₩1,200,000. 그 영상 댓글은 안 읽기로 했다. 평판 -25" }
     ]
   },
   {
     id: "evt_burnout_warning", when: (s) => s.stamina < 30 || s.mental < 30,
     minDay: 11,
-    titleKo: "만성 피로와 번아웃 신호",
+    titleKo: "떨리는 손가락",
     titleEn: "Burnout Warning",
-    descKo: "연일 무리한 노동으로 몸이 한계를 호소합니다.",
+    descKo: "아침에 일어나는데 손가락이 덜덜 떨린다. 거울 속 눈 밑이 검다. 어제 먹은 건 삼각김밥 하나였다.",
     descEn: "Relentless hustle is taking a toll on your health.",
     choices: [
-      { labelKo: "쉬며 회복한다 (AP 3, ₩30,000)", labelEn: "Rest (3 AP, ₩30,000)", ap: 3, reqCash: 30000, cash: -30000, stam: 35, men: 25, msgKo: "컨디션 회복!", msgEn: "Recovered!" },
-      { labelKo: "버티고 계속 달린다 (체력-20, 정신-15)", labelEn: "Push through (-20 Stam, -15 Men)", ap: 0, stam: -20, men: -15, msgKo: "건강이 깎였다.", msgEn: "Lost health." }
+      { labelKo: "하루 쉬며 제대로 먹는다 (AP 3, ₩30,000)", labelEn: "Rest (3 AP, ₩30,000)", ap: 3, reqCash: 30000, cash: -30000, stam: 35, men: 25, msgKo: "국밥 한 그릇, 낮잠 세 시간. 손 떨림이 멎었다. 체력 +35" },
+      { labelKo: "약국 쌍화탕 하나로 버틴다 (₩3,000)", labelEn: "Herbal tonic (₩3,000)", ap: 0, reqCash: 3000, cash: -3000, stam: 10, men: -5, msgKo: "따뜻한 게 들어가니 조금 낫다. 조금만. 체력 +10" },
+      { labelKo: "이를 악물고 계속 달린다", labelEn: "Push through", ap: 0, stam: -20, men: -15, msgKo: "오후에 계단에서 다리가 풀렸다. 체력 -20, 정신 -15" }
     ]
   },
   {
     id: "evt_foreman_scout",
     minDay: 6,
-    titleKo: "일용직 반장의 팀원 스카우트",
+    titleKo: "남의 땀 냄새 나는 안전모",
     titleEn: "Foreman's Crew Offer",
-    descKo: "현장 반장이 고정 인력 팀 합류를 제안합니다.",
+    descKo: "인력사무소 앞, 반장이 안전모를 툭 던져 준다. \"내일부터 고정으로 나와. 일당은 세게 줄게.\" 안전모 안쪽에서 남의 땀 냄새가 난다.",
     descEn: "Site foreman offers a steady crew spot.",
     choices: [
-      { labelKo: "고정 팀원으로 합류 (AP 6, +₩180,000, 체력-35)", labelEn: "Join crew (6 AP, +₩180,000)", ap: 6, cash: 180000, stam: -35, rep: 5, setFlags: ["joined_labor_crew"], msgKo: "고된 하루! +₩180,000", msgEn: "Tough shift! +₩180,000" },
-      { labelKo: "체력을 아낀다", labelEn: "Save energy", ap: 0, men: 5, msgKo: "장기전을 위해 휴식", msgEn: "Saved energy" }
+      { labelKo: "고정 팀에 들어간다 (AP 6, +₩180,000)", labelEn: "Join crew (6 AP, +₩180,000)", ap: 6, cash: 180000, rep: 5, setFlags: ["joined_labor_crew"],
+        fx: () => evRoll(0.85, { stam: -35 }, "시멘트 포대를 날랐다. 일당 +₩180,000, 체력 -35", { stam: -50, men: -5 }, "허리를 삐끗했다. 일당은 받았다. 체력 -50") },
+      { labelKo: "하루만 해 보고 정한다 (AP 3, +₩70,000)", labelEn: "Try one day (3 AP, +₩70,000)", ap: 3, cash: 70000, stam: -18, msgKo: "반장이 \"반쪽짜리네\" 했다. +₩70,000" },
+      { labelKo: "몸을 아낀다", labelEn: "Save energy", ap: 0, men: 5, msgKo: "안전모를 돌려줬다. 반장이 어깨를 으쓱했다. 정신 +5" }
     ]
   },
   {
     id: "evt_labor_crew_lead",
     minDay: 17,
     reqFlags: ["joined_labor_crew"],
-    titleKo: "[나비효과] 소규모 철거 도급 제안",
+    titleKo: "빈칸 하나 있는 도면",
     titleEn: "[Butterfly Effect] Subcontract Lead",
-    descKo: "성실함을 인정받아 도급 팀장 역할을 제안받았습니다.",
+    descKo: "반장이 철거 현장 도면을 펼친다. \"작은 건 하나 네가 팀장 해. 사람 셋 붙여 줄게.\" 도면 귀퉁이 '안전 관리 책임자' 칸이 비어 있다.",
     descEn: "Offered a small subcontract lead role.",
     choices: [
-      { labelKo: "도급 계약을 맡는다 (AP 6, +₩650,000, 평판+12)", labelEn: "Lead subcontract (+₩650,000)", ap: 6, cash: 650000, stam: -30, rep: 12, msgKo: "도급 수익 +₩650,000!", msgEn: "Subcontract +₩650,000!" }
+      { labelKo: "팀장을 맡는다 (AP 6, +₩650,000)", labelEn: "Lead subcontract (6 AP, +₩650,000)", ap: 6, stam: -30,
+        fx: () => evRoll(0.75, { cash: 650000, rep: 12 }, "무사히 끝냈다. 도급비 +₩650,000, 평판 +12", { cash: 400000, men: -12, rep: 4 }, "팀원 하나가 손을 다쳤다. 치료비를 내가 댔다. +₩400,000, 정신 -12") },
+      { labelKo: "팀원으로 남아 일당만 받는다 (AP 6, +₩200,000)", labelEn: "Stay crew (6 AP, +₩200,000)", ap: 6, cash: 200000, stam: -30, rep: 2, msgKo: "책임은 남의 몫, 일당은 내 몫. +₩200,000" },
+      { labelKo: "다른 형을 팀장으로 추천한다", labelEn: "Recommend someone else", ap: 0, rep: 6, men: 4, msgKo: "추천한 형이 나중에 순댓국을 샀다. 평판 +6" }
     ]
   },
   {
     id: "evt_saas_server_spike", when: (s) => s.ownedAssets.includes("micro_saas"),
     minDay: 14,
     reqFlags: ["hackathon_finisher"],
-    titleKo: "[나비효과] 해커톤 동기의 B2B 연결",
+    titleKo: "요구사항 두 장",
     titleEn: "[Butterfly Effect] B2B Client Referral",
-    descKo: "해커톤 동료가 기업 고객에게 당신의 툴을 추천했습니다.",
+    descKo: "해커톤 때 옆자리던 동기가 메일을 전달해 왔다. '물류 회사인데 네 툴 연간으로 쓰고 싶대.' 첨부된 요구사항 목록이 두 장이다.",
     descEn: "Hackathon peer referred a B2B client.",
     choices: [
-      { labelKo: "B2B 연간 계약 (AP 3, +₩900,000, 평판+12)", labelEn: "Close B2B deal (+₩900,000)", ap: 3, cash: 900000, rep: 12, judg: 3, msgKo: "첫 B2B 계약 +₩900,000!", msgEn: "Closed B2B +₩900,000!" }
+      { labelKo: "요구사항까지 다 받는다 (AP 6, +₩900,000)", labelEn: "Full custom deal (6 AP, +₩900,000)", ap: 6, cash: 900000, stam: -25, men: -10, rep: 12, judg: 3, msgKo: "밤새 기능 세 개를 붙였다. 연간 계약 +₩900,000" },
+      { labelKo: "표준 요금으로만 판다 (AP 2)", labelEn: "Standard plan only (2 AP)", ap: 2,
+        fx: () => evRoll(0.5, { cash: 400000, rep: 6 }, "\"그냥 쓰죠.\" +₩400,000", { judg: 3 }, "그쪽은 다른 서비스로 갔다. 판단 +3") },
+      { labelKo: "동기와 반씩 나눠 맡는다 (AP 3, +₩450,000)", labelEn: "Split with peer (3 AP, +₩450,000)", ap: 3, cash: 450000, rep: 10, men: 5, msgKo: "동기가 백엔드를 맡았다. 밤샘은 없었다. +₩450,000" }
     ]
   },
   {
     id: "evt_integrity_brand_deal", chance: 0.5,
     minDay: 19,
     reqFlags: ["integrity_creator"],
-    titleKo: "[나비효과] 핀테크 공식 앰배서더 제안",
+    titleKo: "금박 'Ambassador'",
     titleEn: "[Butterfly Effect] Fintech Ambassador",
-    descKo: "정직한 평판 덕분에 대형 핀테크 기업이 공식 캠페인을 제안했습니다.",
+    descKo: "핀테크 회사 마케팅 팀장이 계약서를 밀어 준다. 'Ambassador' 글자가 금박이다. 7조: '경쟁사 언급 금지, 계약 기간 1년.'",
     descEn: "Major fintech offers official campaign.",
     choices: [
-      { labelKo: "공식 계약 체결 (AP 3, +₩2,500,000, 평판+20)", labelEn: "Sign deal (+₩2,500,000)", ap: 3, cash: 2500000, rep: 20, msgKo: "평판 복리 +₩2,500,000!", msgEn: "Campaign +₩2,500,000!" }
+      { labelKo: "그대로 계약한다 (AP 3, +₩2,500,000)", labelEn: "Sign deal (3 AP, +₩2,500,000)", ap: 3, cash: 2500000,
+        fx: () => evRoll(0.7, { rep: 15 }, "캠페인 영상이 지하철 화면에 걸렸다. 평판 +15", { rep: -6, men: -10 }, "'결국 너도 광고냐' 댓글이 맨 위로 올라왔다. 평판 -6") },
+      { labelKo: "7조를 빼면 하겠다고 한다 (AP 4)", labelEn: "Strike clause 7 (4 AP)", ap: 4,
+        fx: () => evRoll(0.5, { cash: 1500000, rep: 20 }, "조항이 빠졌다. 금액도 줄었다. +₩1,500,000, 평판 +20", { judg: 3, rep: 5 }, "\"그건 어렵습니다.\" 계약은 없던 일이 됐다. 판단 +3") },
+      { labelKo: "광고는 안 찍는다", labelEn: "Stay independent", ap: 0, rep: 8, men: 5, msgKo: "구독자 하나가 '이래서 믿는다'고 썼다. 평판 +8" }
     ]
   },
   {
     id: "evt_sold_out_lawsuit", chance: 0.6,
     minDay: 19,
     reqFlags: ["sold_out_promo"],
-    titleKo: "[나비효과] 홍보 코인 러그풀 과징금",
+    titleKo: "공문 첫 줄의 내 이름",
     titleEn: "[Butterfly Effect] Promo Rug-Pull Fine",
-    descKo: "과거 뒷광고 코인이 먹튀를 일으켜 과징금 압박을 받습니다.",
+    descKo: "등기 우편이 왔다. 내가 영상에 띄웠던 그 코인, 운영진이 사라졌다. 피해자 단체 공문 첫 줄에 내 이름이 있다.",
     descEn: "Promoted token vanished; fine demanded.",
     choices: [
-      { labelKo: "합의금 납부 (-₩1,500,000, 평판-15)", labelEn: "Pay fine (-₩1,500,000)", ap: 3, cash: -1500000, rep: -15, cred: -40, msgKo: "과징금 -₩1,500,000", msgEn: "Paid fine -₩1,500,000" }
+      { labelKo: "합의금을 낸다 (₩1,500,000)", labelEn: "Pay settlement (₩1.5M)", ap: 2, reqCash: 1500000, cash: -1500000, rep: -8, cred: -15, msgKo: "받은 돈보다 더 나갔다. -₩1,500,000" },
+      { labelKo: "사과 영상을 올리고 나눠 갚는다 (AP 2)", labelEn: "Apologize & pay in installments (2 AP)", ap: 2, debt: 1200000, rep: -5, cred: -20, men: -10, msgKo: "카메라 앞에서 고개를 숙였다. 부채 +₩1,200,000" },
+      { labelKo: "변호사를 산다 (₩400,000)", labelEn: "Hire a lawyer (₩400k)", ap: 3, reqCash: 400000, cash: -400000,
+        fx: () => evRoll(0.5, { rep: -5 }, "\"광고 표기 의무 위반만 인정합시다.\" 거기서 끝났다. 평판 -5", { debt: 1500000, rep: -18, cred: -40 }, "졌다. 변호사비까지 날렸다. 부채 +₩1,500,000") },
+      { labelKo: "버틴다", labelEn: "Stonewall", ap: 0, debt: 1500000, rep: -18, cred: -60, men: -10, msgKo: "압류 통지서가 왔다. 부채 +₩1,500,000, 신용 -60" }
     ]
   },
   {
     id: "evt_tax_audit_shock",
     minDay: 15,
-    titleKo: "[돌발] 급작스러운 세무 소명 요청",
+    titleKo: "갈색 세무서 봉투",
     titleEn: "[Black Swan] Tax Audit Notice",
-    descKo: "늘어난 부업·투자 수익에 대해 세무 소명 자료를 요청받았습니다.",
+    descKo: "우편함에 세무서 갈색 봉투. '부업·투자 소득 소명 자료 제출, 14일 이내.' 영수증은 대부분 버렸다.",
     descEn: "Tax office requested income documentation.",
     choices: [
-      { labelKo: "세무 지식으로 정식 소명 (AP 3, 판단력+2)", labelEn: "Formal response (3 AP, +2 Judg)", ap: 3, judg: 2, rep: 5, msgKo: "가산세 없이 소명 완료!", msgEn: "Cleared audit cleanly!" },
-      { labelKo: "지연 가산세 납부 (-₩300,000)", labelEn: "Pay penalty (-₩300,000)", ap: 0, reqCash: 300000, cash: -300000, cred: -20, msgKo: "가산세 -₩300,000", msgEn: "Paid ₩300,000 penalty" }
+      { labelKo: "직접 자료를 모아 소명한다 (AP 3)", labelEn: "Respond yourself (3 AP)", ap: 3,
+        fx: (s) => evRoll(Math.min(0.85, 0.4 + s.knowledge.economy / 100), { judg: 2, rep: 5 }, "통장 내역으로 다 맞췄다. 가산세 없이 끝. 판단 +2", { cash: -300000, cred: -10 }, "빠진 서류가 있었다. 가산세 -₩300,000") },
+      { labelKo: "세무사에게 맡긴다 (₩100,000)", labelEn: "Hire tax advisor (₩100k)", ap: 1, reqCash: 100000, cash: -100000, judg: 1, trust: { npc_tax_jung: 10 }, msgKo: "정 실장이 서류를 한 장씩 넘겼다. \"이건 제가 할게요.\" 세무사 신뢰 +10" },
+      { labelKo: "가산세를 그냥 낸다 (₩300,000)", labelEn: "Pay penalty (₩300k)", ap: 0, reqCash: 300000, cash: -300000, cred: -20, msgKo: "시간은 아꼈다. 돈은 못 아꼈다. -₩300,000" }
     ]
   },
   {
     id: "evt_art_auction_networking",
     minDay: 16,
-    titleKo: "신진 작가 자선 경매 & 문화 살롱",
+    titleKo: "드레스 코드: 단정",
     titleEn: "Charity Art Auction & Salon",
-    descKo: "상류층 커뮤니티의 자선 경매 초대장이 도착했습니다.",
+    descKo: "두꺼운 종이 초대장. '신진 작가 자선 경매, 드레스 코드: 단정.' 참가비 ₩200,000. 하나뿐인 셔츠는 소매가 해졌다.",
     descEn: "Invitation to a charity art auction arrived.",
     choices: [
-      { labelKo: "참석해 교양을 쌓는다 (AP 3, ₩200,000)", labelEn: "Attend (3 AP, ₩200,000)", ap: 3, reqCash: 200000, cash: -200000, rep: 15, judg: 3, setFlags: ["salon_insider"], msgKo: "살롱 인맥 확보!", msgEn: "Joined salon insiders!" },
-      { labelKo: "시장 분석에 집중한다 (+판단력 2)", labelEn: "Analyze markets (+2 Judg)", ap: 0, judg: 2, msgKo: "판단력+2", msgEn: "+2 Judgment" }
+      { labelKo: "참가비를 내고 간다 (AP 3, ₩200,000)", labelEn: "Attend (3 AP, ₩200,000)", ap: 3, reqCash: 200000, cash: -200000, rep: 12, judg: 3, setFlags: ["salon_insider"], msgKo: "애널리스트 한 명이 명함을 줬다. 평판 +12" },
+      { labelKo: "자원봉사 안내원으로 들어간다 (AP 4)", labelEn: "Volunteer as usher (4 AP)", ap: 4, stam: -10,
+        fx: () => evRoll(0.5, { rep: 6, setFlags: ["salon_insider"] }, "커피를 나르다 애널리스트와 말이 텄다. 평판 +6", { men: -4, judg: 1 }, "다들 날 직원으로만 봤다. 정신 -4") },
+      { labelKo: "가지 않고 시장 공부를 한다", labelEn: "Study markets instead", ap: 0, judg: 1, econ: 1, msgKo: "도서관에서 신문 세 부를 읽었다. 판단 +1, 경제 +1" }
     ]
   },
   {
     id: "evt_macro_insider_brief",
     minDay: 22,
     reqFlags: ["salon_insider"],
-    titleKo: "[나비효과] 살롱 인맥의 거시 브리핑",
+    titleKo: "냅킨 위의 화살표",
     titleEn: "[Butterfly Effect] Salon Macro Briefing",
-    descKo: "경매에서 만난 애널리스트가 유동성 흐름 인사이트를 나눕니다.",
+    descKo: "경매장에서 명함을 준 애널리스트가 냅킨에 그래프를 그린다. 화살표 세 개, 금리 하나. \"이거 알면 6개월은 편해.\"",
     descEn: "Salon analyst shares macro liquidity briefing.",
     choices: [
-      { labelKo: "인사이트 학습 (AP 3, 판단력+8)", labelEn: "Study briefing (3 AP, +8 Judg)", ap: 3, judg: 8, msgKo: "판단력+8 상승!", msgEn: "+8 Judgment!" }
+      { labelKo: "밤새 받아 적고 공부한다 (AP 3)", labelEn: "Study it (3 AP)", ap: 3, stam: -10, judg: 6, econ: 4, msgKo: "냅킨이 노트 열 장이 됐다. 판단 +6, 경제 +4" },
+      { labelKo: "들은 대로 바로 넣어 본다 (₩300,000)", labelEn: "Act on it (₩300k)", ap: 1, reqCash: 300000, cash: -300000,
+        fx: () => evRoll(0.55, { cash: 520000, judg: 2 }, "흐름이 맞았다. +₩220,000 남았다.", { cash: 150000, men: -5 }, "다들 아는 얘기였다. -₩150,000") },
+      { labelKo: "냅킨만 챙겨 온다", labelEn: "Keep the napkin", ap: 0, judg: 2, msgKo: "지갑에 냅킨을 접어 넣었다. 판단 +2" }
     ]
   },
   {
     id: "evt_free_clinic_checkup", when: (s) => s.stamina < 60,
     minDay: 13,
-    titleKo: "보건소 무료 건강검진",
+    titleKo: "대기표 47번",
     titleEn: "Free Public Health Checkup",
-    descKo: "지역 보건소에서 무료 기초 검진과 영양제를 지원합니다.",
+    descKo: "보건소 앞 현수막: '무료 기초 검진, 영양제 증정.' 내 대기표는 47번, 전광판은 12번이다.",
     descEn: "Public clinic offers free checkup and vitamins.",
     choices: [
-      { labelKo: "검진을 받는다 (AP 2, 체력+30, 정신+10)", labelEn: "Get checkup (+30 Stam, +10 Men)", ap: 2, stam: 30, men: 10, msgKo: "체력+30, 정신+10 회복", msgEn: "+30 Stam, +10 Men" }
+      { labelKo: "끝까지 기다려 검진받는다 (AP 3)", labelEn: "Wait for checkup (3 AP)", ap: 3, stam: 22,
+        fx: () => evRoll(0.75, { men: 8 }, "\"큰 문제는 없어요. 잘 드세요.\" 영양제 한 통. 체력 +22", { men: -8 }, "\"혈압이 좀 높네요. 재검 오세요.\" 하루 종일 그 말이 맴돌았다. 체력 +22, 정신 -8") },
+      { labelKo: "영양제만 받아 온다 (AP 1)", labelEn: "Just grab vitamins (1 AP)", ap: 1, stam: 8, msgKo: "창구에서 영양제만 받았다. 체력 +8" },
+      { labelKo: "줄이 길다, 일하러 간다 (+₩15,000)", labelEn: "Skip and work (+₩15k)", ap: 0, cash: 15000, stam: -5, msgKo: "전단지 돌리기 두 시간. +₩15,000" }
     ]
   },
   {
     id: "evt_family_remittance",
     minDay: 20,
-    titleKo: "옛 지인의 급한 병원비 부탁",
+    titleKo: "3년 만의 문자",
     titleEn: "Old Friend's Hospital Plea",
-    descKo: "과거 도움을 주었던 지인이 ₩300,000을 급히 부탁합니다.",
+    descKo: "모르는 번호로 문자. '나 민석이. 입원했는데 보증금 ₩300,000이 모자라.' 마지막으로 본 게 3년 전 장례식장이다.",
     descEn: "An old friend asks for ₩300,000 for hospital bills.",
     choices: [
-      { labelKo: "조건 없이 돕는다 (-₩300,000, 평판+10)", labelEn: "Help (-₩300,000, +10 Rep)", ap: 0, reqCash: 300000, cash: -300000, rep: 10, men: 15, setFlags: ["helped_old_friend"], msgKo: "인간적 품위를 지켰다.", msgEn: "Helped old friend." },
-      { labelKo: "자본을 지키기 위해 거절한다", labelEn: "Decline", ap: 0, men: -10, judg: 1, msgKo: "자본 방어", msgEn: "Protected cash" }
+      { labelKo: "다 보내 준다 (₩300,000)", labelEn: "Help (₩300,000)", ap: 0, reqCash: 300000, cash: -300000, rep: 8, men: 12, setFlags: ["helped_old_friend"], msgKo: "'고마워. 꼭 갚을게.' 답장이 바로 왔다. -₩300,000" },
+      { labelKo: "₩100,000만 보낸다", labelEn: "Send ₩100,000", ap: 0, reqCash: 100000, cash: -100000, rep: 3, men: 4,
+        fx: () => evRoll(0.4, { setFlags: ["helped_old_friend"] }, "'이것도 큰 힘이야.' 민석이 사진을 보냈다. 링거를 꽂고 웃고 있다.", { men: -3 }, "'응.' 답장은 그게 다였다.") },
+      { labelKo: "병원에 직접 가 본다 (AP 3)", labelEn: "Visit the hospital (3 AP)", ap: 3,
+        fx: () => evRoll(0.6, { men: 10, rep: 4, setFlags: ["helped_old_friend"] }, "진짜 입원해 있었다. 귤 한 봉지 들고 두 시간 얘기했다. 정신 +10", { judg: 4, men: -6 }, "그 병원에 민석이라는 환자는 없었다. 판단 +4") },
+      { labelKo: "거절한다", labelEn: "Decline", ap: 0, men: -10, judg: 1, msgKo: "'미안, 나도 지금…' 보내고 한참 화면을 봤다. 정신 -10" }
     ]
   },
   {
     id: "evt_friend_gratitude", chance: 0.6,
     minDay: 26,
     reqFlags: ["helped_old_friend"],
-    titleKo: "[나비효과] 지인의 진심 어린 보답",
+    titleKo: "흰 봉투와 접은 종이",
     titleEn: "[Butterfly Effect] Friend's Gratitude",
-    descKo: "회복한 지인이 원금과 사례금, 상가 매물 정보를 전합니다.",
+    descKo: "퇴원한 민석이 찾아왔다. 흰 봉투 하나와 접은 종이 한 장. \"원금에 조금 얹었어. 이건 우리 삼촌 상가 매물인데, 너라면 볼 줄 알 것 같아서.\"",
     descEn: "Recovered friend repays with gratitude and tips.",
     choices: [
-      { labelKo: "보답을 받는다 (+₩500,000, 판단력+5)", labelEn: "Accept (+₩500,000, +5 Judg)", ap: 0, cash: 500000, judg: 5, rep: 10, msgKo: "신뢰의 보답 +₩500,000!", msgEn: "Repaid +₩500,000!" }
+      { labelKo: "봉투를 받는다 (+₩500,000)", labelEn: "Accept (+₩500,000)", ap: 0, cash: 500000, judg: 1, msgKo: "봉투가 두꺼웠다. 민석이 웃었다. +₩500,000" },
+      { labelKo: "원금만 받고 나머진 돌려준다 (+₩300,000)", labelEn: "Take only principal (+₩300,000)", ap: 0, cash: 300000, rep: 10, men: 8, integ: 1, msgKo: "\"너 진짜 그대로다.\" 민석이 고개를 저었다. +₩300,000, 평판 +10" },
+      { labelKo: "원금 받고 매물을 같이 보러 간다 (AP 3, +₩300,000)", labelEn: "Principal + view the listing (3 AP)", ap: 3, cash: 300000,
+        fx: () => evRoll(0.5, { judg: 6, econ: 6 }, "권리금, 관리비, 유동 인구. 삼촌이 하나씩 짚어 줬다. 판단 +6, 경제 +6", { judg: 2 }, "매물은 어제 나갔다. 오는 길에 국밥은 먹었다. 판단 +2") }
     ]
   },
   {
     id: "evt_library_mentor",
     minDay: 4,
-    titleKo: "도서관 옆자리 은퇴 교수의 메모",
+    titleKo: "연필로 쓴 책 목록",
     titleEn: "Retired Professor's Note",
-    descKo: "도서관 노교수가 추천 도서 목록과 복리 조언을 건넵니다.",
+    descKo: "도서관 창가 자리, 옆의 할아버지가 연필 메모를 밀어 준다. 책 제목 다섯 줄, 맨 아래에 '복리는 시간이 이자를 낳는 것.'",
     descEn: "A retired professor hands you a reading list.",
     choices: [
-      { labelKo: "정독하고 복리 원리 정리 (AP 3, 경제+6, 판단+3)", labelEn: "Read deeply (+6 Econ, +3 Judg)", ap: 3, econ: 6, judg: 3, setFlags: ["met_library_mentor"], msgKo: "복리 원리 체득!", msgEn: "Learned compounding!" },
-      { labelKo: "인사만 하고 일하러 간다 (+평판 2)", labelEn: "Greet (+2 Rep)", ap: 0, rep: 2, msgKo: "가볍게 인사", msgEn: "Polite greeting" }
+      { labelKo: "그 자리에서 첫 권을 편다 (AP 3)", labelEn: "Read deeply (3 AP)", ap: 3, econ: 6, judg: 3, setFlags: ["met_library_mentor"], msgKo: "할아버지가 가끔 내 노트를 들여다봤다. 경제 +6, 판단 +3" },
+      { labelKo: "메모만 받고 일하러 간다", labelEn: "Thank & leave", ap: 0, rep: 2, msgKo: "메모를 주머니에 넣었다. 언젠가 읽겠지. 평판 +2" }
     ]
   },
   {
     id: "evt_mentor_book_club",
     minDay: 15,
     reqFlags: ["met_library_mentor"],
-    titleKo: "[나비효과] 은퇴 교수의 비공개 투자 스터디",
+    titleKo: "목요일 저녁 7시",
     titleEn: "[Butterfly Effect] Professor's Study Group",
-    descKo: "도서관 노교수가 실전 투자자 스터디에 초대했습니다.",
+    descKo: "교수님이 쪽지를 건넨다. '목요일 저녁 7시, 3층 세미나실. 실전 투자자 여섯 명.' 지난번 메모와 같은 연필 글씨다.",
     descEn: "Professor invites you to an investor study group.",
     choices: [
-      { labelKo: "참석해 토론한다 (AP 3, 판단+6, 경제+8)", labelEn: "Join (+6 Judg, +8 Econ)", ap: 3, judg: 6, econ: 8, rep: 8, msgKo: "고급 투자 안목 획득!", msgEn: "Gained sharp judgment!" }
+      { labelKo: "발표까지 맡는다 (AP 4, 체력 -8)", labelEn: "Join & present (4 AP)", ap: 4, stam: -8,
+        fx: () => evRoll(0.7, { judg: 6, econ: 8, rep: 8 }, "발표가 끝나자 한 명이 질문을 했다. 진짜 질문이었다. 판단 +6, 경제 +8", { judg: 3, econ: 5, men: -6 }, "숫자 하나를 틀렸다. 다들 조용히 넘어갔다. 그게 더 아팠다. 경제 +5") },
+      { labelKo: "뒷자리에서 듣기만 한다 (AP 2)", labelEn: "Just listen (2 AP)", ap: 2, judg: 2, econ: 4, msgKo: "노트 두 장을 채웠다. 경제 +4" },
+      { labelKo: "자료만 받아 온다", labelEn: "Just take the handouts", ap: 0, econ: 2, rep: -2, msgKo: "교수님이 서운한 눈치였다. 경제 +2" }
     ]
   },
   {
     id: "evt_kiosk_franchise_offer", when: (s) => s.ownedAssets.includes("kiosk"),
     minDay: 24,
-    titleKo: "무인 매장 가맹 문의 쇄도",
+    titleKo: "계산대 옆 명함 여덟 장",
     titleEn: "Unmanned Shop Franchise Inquiries",
-    descKo: "예비 창업자들이 가맹 모델 오픈을 요청합니다.",
+    descKo: "무인 계산대 옆에 명함이 쌓인다. '가맹 문의합니다' 여덟 장. 그중 한 명은 벌써 인테리어 업체까지 데려왔다.",
     descEn: "Aspiring owners ask to franchise your model.",
     choices: [
-      { labelKo: "가맹비를 받는다 (AP 6, +₩3,000,000)", labelEn: "Franchise (+₩3,000,000)", ap: 6, cash: 3000000, rep: 15, setFlags: ["franchise_owner"], msgKo: "가맹 레버리지 +₩3,000,000!", msgEn: "Franchise +₩3,000,000!" },
-      { labelKo: "직영 원칙 고수 (+판단 4)", labelEn: "Direct ops (+4 Judg)", ap: 0, judg: 4, rep: 5, msgKo: "품질 원칙 유지", msgEn: "Protected quality" }
+      { labelKo: "가맹비를 받는다 (AP 6, +₩3,000,000)", labelEn: "Franchise (+₩3,000,000)", ap: 6, cash: 3000000, rep: 10, setFlags: ["franchise_owner"], msgKo: "가맹 계약 여덟 건. +₩3,000,000. 관리할 매장도 여덟 개." },
+      { labelKo: "딱 한 곳만 시범으로 (AP 3, +₩600,000)", labelEn: "One pilot store (3 AP)", ap: 3, cash: 600000, judg: 2, rep: 4, msgKo: "제일 꼼꼼해 보이는 사람 하나만 골랐다. +₩600,000" },
+      { labelKo: "직영 원칙을 지킨다", labelEn: "Direct ops only", ap: 0, judg: 3, rep: 3, msgKo: "명함을 서랍에 넣었다. 판단 +3" }
     ]
   },
   {
     id: "evt_franchise_recall",
     minDay: 32,
     reqFlags: ["franchise_owner"],
-    titleKo: "[나비효과] 가맹점 위생·AS 클레임",
+    titleKo: "별점 2점대",
     titleEn: "[Butterfly Effect] Franchise Claim",
-    descKo: "일부 가맹점 관리 소홀로 브랜드 타격이 옵니다.",
+    descKo: "가맹점 하나에서 사진이 올라왔다. 키오스크 화면 위에 '고장' 종이, 바닥에 쏟아진 음료. 별점이 하루 만에 2점대다.",
     descEn: "Neglect at a branch hurts your brand.",
     choices: [
-      { labelKo: "본사 비용으로 긴급 보수 (-₩1,200,000, 평판+10)", labelEn: "Fix (-₩1,200,000, +10 Rep)", ap: 3, reqCash: 1200000, cash: -1200000, rep: 10, msgKo: "책임감 있는 수습!", msgEn: "Crisis resolved!" },
-      { labelKo: "점주 책임으로 돌린다 (평판-20)", labelEn: "Blame branch (-20 Rep)", ap: 0, rep: -20, men: -10, msgKo: "여론 악화", msgEn: "Backlash" }
+      { labelKo: "본사 돈으로 다 고친다 (₩1,200,000)", labelEn: "Fix (₩1,200,000)", ap: 3, reqCash: 1200000, cash: -1200000, rep: 10, msgKo: "사흘 만에 별점이 돌아왔다. -₩1,200,000, 평판 +10" },
+      { labelKo: "점주와 반씩 부담한다 (₩600,000)", labelEn: "Split costs (₩600k)", ap: 2, reqCash: 600000, cash: -600000,
+        fx: () => evRoll(0.5, { rep: 5 }, "점주가 고맙다며 매장 사진을 새로 찍어 보냈다. 평판 +5", { rep: -3, men: -8 }, "점주가 계약 해지 얘기를 꺼냈다. 정신 -8") },
+      { labelKo: "점주 책임이라고 공지한다", labelEn: "Blame branch", ap: 0, rep: -20, men: -10, msgKo: "'본사가 책임 회피' 기사가 났다. 평판 -20" }
     ]
   },
   {
     id: "evt_opensource_bounty",
     minDay: 12,
-    titleKo: "오픈소스 보안 버그 바운티",
+    titleKo: "댓글 140개짜리 버그",
     titleEn: "Open-Source Bug Bounty",
-    descKo: "유명 라이브러리의 치명적 버그에 현상금이 걸렸습니다.",
+    descKo: "개발자 게시판 공지: '로그인 라이브러리 치명적 버그, 현상금 ₩800,000.' 댓글이 벌써 140개. 다들 같은 걸 노린다.",
     descEn: "Critical bug bounty is open.",
     choices: [
-      { labelKo: "패치 제출 (AP 6, +₩800,000)", labelEn: "Submit patch (+₩800,000)", ap: 6, cash: 800000, stam: -25, rep: 12, msgKo: "바운티 +₩800,000!", msgEn: "Bounty +₩800,000!" },
-      { labelKo: "건강 우선 패스 (+체력 10)", labelEn: "Rest (+10 Stam)", ap: 0, stam: 10, msgKo: "컨디션 보호", msgEn: "Saved stamina" }
+      { labelKo: "밤새 패치를 만든다 (AP 6, 체력 -25)", labelEn: "Submit patch (6 AP)", ap: 6, stam: -25,
+        fx: (s) => evRoll(Math.min(0.85, 0.3 + s.knowledge.it / 100), { cash: 800000, rep: 12 }, "내 패치가 채택됐다. +₩800,000, 평판 +12", { it: 4, rep: 3 }, "30분 먼저 낸 사람이 있었다. 코드 보는 눈은 늘었다. IT +4") },
+      { labelKo: "남이 낸 패치를 검토만 한다 (AP 2)", labelEn: "Review others' patches (2 AP)", ap: 2, it: 2, rep: 3, msgKo: "버그 하나를 더 찾아 댓글로 남겼다. IT +2" },
+      { labelKo: "몸부터 챙긴다", labelEn: "Rest", ap: 0, stam: 10, msgKo: "일찍 잤다. 체력 +10" }
     ]
   },
   {
     id: "evt_shortform_copyright", when: (s) => s.ownedAssets.includes("vlog"),
     minDay: 16,
-    titleKo: "채널 성장통: 저작권 클레임",
+    titleKo: "노란 삼각형",
     titleEn: "Copyright Claim Warning",
-    descKo: "과거 영상 배경음에 저작권 클레임이 들어왔습니다.",
+    descKo: "채널 관리 화면에 노란 삼각형. '저작권 클레임: 배경음 0:12~0:48.' 그 노래, 무료 음원 사이트에서 받은 거였다.",
     descEn: "Older video audio triggered a copyright claim.",
     choices: [
-      { labelKo: "정식 라이선스 교체 (AP 2, ₩100,000)", labelEn: "Replace (-₩100,000)", ap: 2, reqCash: 100000, cash: -100000, judg: 3, msgKo: "저작권 리스크 해소", msgEn: "Cleared copyright" }
+      { labelKo: "정식 음원으로 바꾼다 (AP 2, ₩100,000)", labelEn: "License music (₩100,000)", ap: 2, reqCash: 100000, cash: -100000, judg: 3, msgKo: "노란 삼각형이 사라졌다. -₩100,000" },
+      { labelKo: "음악을 빼고 다시 편집한다 (AP 4)", labelEn: "Re-edit without music (4 AP)", ap: 4, media: 2,
+        fx: () => evRoll(0.5, { rep: 2 }, "무음 버전이 오히려 낫다는 댓글. 미디어 +2", { rep: -3 }, "조회수가 반토막 났다. 평판 -3") },
+      { labelKo: "이의 제기를 넣는다", labelEn: "File a dispute", ap: 0,
+        fx: () => evRoll(0.4, { judg: 3 }, "클레임이 풀렸다. 판단 +3", { rep: -5, men: -8 }, "채널 경고 1회. 정신 -8") }
     ]
   },
   {
     id: "evt_angel_syndicate_pitch",
     minDay: 28,
-    titleKo: "유망 AI 스타트업 시드 라운드",
+    titleKo: "지우다 만 화이트보드",
     titleEn: "Startup Seed Round Invite",
-    descKo: "검증된 초기 팀이 지분 2%를 ₩5,000,000에 제안합니다.",
+    descKo: "공유 오피스 회의실, 대표 셋이 노트북을 돌려 보여 준다. '지분 2%, ₩5,000,000.' 화이트보드엔 지우다 만 매출 그래프가 남아 있다.",
     descEn: "Early team offers 2% equity for ₩5,000,000.",
     choices: [
-      { labelKo: "시드 투자 참여 (-₩5,000,000)", labelEn: "Invest (-₩5,000,000)", ap: 3, reqCash: 5000000, cash: -5000000, rep: 15, setFlags: ["seed_angel_investor"], msgKo: "스타트업 지분 확보!", msgEn: "Acquired equity!" },
-      { labelKo: "유동성 보류 (+판단 2)", labelEn: "Hold (+2 Judg)", ap: 0, judg: 2, msgKo: "현금 방어", msgEn: "Held cash" }
+      { labelKo: "투자한다 (₩5,000,000)", labelEn: "Invest (₩5,000,000)", ap: 3, reqCash: 5000000, cash: -5000000, rep: 15, setFlags: ["seed_angel_investor"], msgKo: "주주명부 맨 아래에 내 이름이 들어갔다. -₩5,000,000" },
+      { labelKo: "지워진 그래프를 물어본다 (AP 2)", labelEn: "Ask about the erased chart (2 AP)", ap: 2, judg: 3, msgKo: "\"지난달 거예요. 좀 빠졌죠.\" 대답이 솔직했다. 판단 +3" },
+      { labelKo: "현금을 지킨다", labelEn: "Hold", ap: 0, judg: 1, msgKo: "명함만 받았다. 판단 +1" }
     ]
   },
   {
     id: "evt_seed_exit_dividend",
     minDay: 40,
     reqFlags: ["seed_angel_investor"],
-    titleKo: "[나비효과] 시드 스타트업 시리즈 A 엑시트!",
+    titleKo: "구주 ₩16,000,000",
     titleEn: "[Butterfly Effect] Series A Exit!",
-    descKo: "투자했던 스타트업의 구주 매각 기회가 왔습니다.",
+    descKo: "투자한 회사 대표에게서 전화. \"구주 사겠다는 데가 있어. 네 지분 ₩16,000,000.\" 그런데 지난달 핵심 개발자 둘이 나갔다는 기사를 봤다.",
     descEn: "Secondary exit opportunity arrived.",
     choices: [
-      { labelKo: "지분 매각 (+₩18,000,000)", labelEn: "Exit (+₩18,000,000)", ap: 2, cash: 18000000, rep: 20, msgKo: "지분 복리 +₩18,000,000!", msgEn: "Exit +₩18,000,000!" }
+      { labelKo: "지금 다 판다 (+₩16,000,000)", labelEn: "Sell all now (+₩16M)", ap: 2, cash: 16000000, rep: 10, msgKo: "계약서 세 장. 통장에 ₩16,000,000. 손이 떨렸다." },
+      { labelKo: "반만 판다 (+₩8,000,000)", labelEn: "Sell half (+₩8M)", ap: 2, cash: 8000000,
+        fx: () => evRoll(0.5, { cash: 12000000, rep: 10 }, "남은 반은 시리즈 B에서 값이 뛰었다. +₩12,000,000 더", { cash: 2000000, men: -5 }, "남은 반은 개발자 공백으로 값이 꺾였다. +₩2,000,000") },
+      { labelKo: "시리즈 B까지 들고 간다", labelEn: "Hold for Series B", ap: 0,
+        fx: () => evRoll(0.4, { cash: 34000000, rep: 20 }, "새 개발팀이 제품을 살렸다. +₩34,000,000", { cash: 3000000, men: -15 }, "투자가 무산됐다. 헐값에 넘겼다. +₩3,000,000, 정신 -15") }
     ]
   },
   {
     id: "evt_charity_scholarship",
     minDay: 35,
-    titleKo: "취약계층 청년 장학금 기부",
+    titleKo: "손편지 복사본",
     titleEn: "Youth Scholarship Donation",
-    descKo: "바닥에서 시작하는 청년들을 위한 장학 기금에 초대받았습니다.",
+    descKo: "장학재단 봉투 안에 아이들 손편지 복사본. '저도 언젠가 누군가를 돕고 싶어요.' 맨 아래에 후원 계좌 번호.",
     descEn: "Invited to fund youth scholarships.",
     choices: [
-      { labelKo: "₩2,000,000 기부 (평판+25, 정신+20)", labelEn: "Donate ₩2M (+25 Rep)", ap: 1, reqCash: 2000000, cash: -2000000, rep: 25, men: 20, msgKo: "선순환의 시작!", msgEn: "Virtuous cycle!" },
-      { labelKo: "다음 기회로 미룬다", labelEn: "Defer", ap: 0, msgKo: "기부 보류", msgEn: "Deferred" }
+      { labelKo: "기부한다 (₩2,000,000)", labelEn: "Donate ₩2M", ap: 1, reqCash: 2000000, cash: -2000000, rep: 25, men: 20, msgKo: "답장으로 손편지 원본이 왔다. 평판 +25" },
+      { labelKo: "한 달에 한 번 멘토로 간다 (AP 3)", labelEn: "Mentor monthly (3 AP)", ap: 3, stam: -5, rep: 8, men: 10, msgKo: "아이 하나가 내 번호를 저장했다. 평판 +8" },
+      { labelKo: "다음으로 미룬다", labelEn: "Defer", ap: 0, men: -3, msgKo: "봉투를 서랍에 넣었다. 정신 -3" }
     ]
   },
   {
     id: "evt_magazine_cover", when: (s) => calcNetWorth() >= 30000000,
     minDay: 42,
-    titleKo: "경제지 '자수성가 인물' 표지 인터뷰",
+    titleKo: "조명 우산",
     titleEn: "Business Magazine Cover",
-    descKo: "경제지가 당신의 여정을 표지로 실으려 합니다.",
+    descKo: "경제지 기자가 사진 기자를 데리고 왔다. 조명 우산이 펼쳐지고, 기자가 묻는다. \"박스에서 자던 시절 사진, 혹시 있으세요?\"",
     descEn: "Business magazine features your journey.",
     choices: [
-      { labelKo: "인터뷰 응함 (AP 3, 평판+30)", labelEn: "Accept (+30 Rep)", ap: 3, rep: 30, men: 15, msgKo: "표지 모델 등극!", msgEn: "Featured on cover!" }
+      { labelKo: "표지 촬영까지 한다 (AP 3)", labelEn: "Full cover shoot (3 AP)", ap: 3,
+        fx: () => evRoll(0.7, { rep: 25, men: 10 }, "표지에 내 얼굴. 편의점에서 한 권 샀다. 평판 +25", { rep: 10, men: -10 }, "제목이 '흙수저 신화'. 옛 동네 사람들 얘기가 허락 없이 실렸다. 정신 -10") },
+      { labelKo: "서면 인터뷰만 한다 (AP 1)", labelEn: "Written Q&A only (1 AP)", ap: 1, rep: 10, msgKo: "뒤쪽 두 쪽짜리 기사. 평판 +10" },
+      { labelKo: "사양한다", labelEn: "Decline", ap: 0, men: 5, judg: 2, msgKo: "기자가 \"아깝네요\" 했다. 판단 +2" }
     ]
   },
   {
     id: "evt_realestate_crash_test",
     minDay: 30,
-    titleKo: "[돌발] 금리 급등 및 시장 조정",
+    titleKo: "빨간 자막",
     titleEn: "[Black Swan] Rate Hike Shock",
-    descKo: "갑작스러운 금리 인상으로 유동성이 얼어붙습니다.",
+    descKo: "아침 뉴스 자막이 빨갛다. '기준금리 0.75%p 기습 인상.' 은행 앱을 여니 대출 이자 알림이 먼저 떠 있다.",
     descEn: "Sudden rate hikes freeze liquidity.",
     choices: [
-      { labelKo: "현금으로 방어 (-₩1,000,000, 판단+4)", labelEn: "Defend (-₩1M, +4 Judg)", ap: 2, reqCash: 1000000, cash: -1000000, judg: 4, msgKo: "유동성 방어 성공", msgEn: "Defended liquidity" },
-      { labelKo: "신용으로 버틴다 (신용-40, 정신-15)", labelEn: "Absorb (-40 Cred)", ap: 0, cred: -40, men: -15, msgKo: "신용 하락", msgEn: "Credit dropped" }
+      { labelKo: "현금으로 미리 갚아 둔다 (₩1,000,000)", labelEn: "Prepay (₩1M)", ap: 2, reqCash: 1000000, cash: -1000000, judg: 4, msgKo: "이자 알림이 하나 줄었다. -₩1,000,000" },
+      { labelKo: "지출을 줄여 버틴다 (AP 2, 정신 -8)", labelEn: "Cut spending (2 AP)", ap: 2, men: -8,
+        fx: () => evRoll(0.6, { judg: 2 }, "한 달 가계부를 다시 짰다. 버텨진다. 판단 +2", { cred: -20 }, "결제일 하나를 놓쳤다. 신용 -20") },
+      { labelKo: "신용으로 버틴다", labelEn: "Absorb with credit", ap: 0, cred: -40, men: -15, msgKo: "카드 한도로 메웠다. 신용 -40" }
     ]
   },
   {
     id: "evt_sleep_deprivation", when: (s) => s.stamina < 35,
     minDay: 25,
-    titleKo: "수면 부족과 판단력 저하 경고",
+    titleKo: "에너지 드링크 네 캔",
     titleEn: "Sleep Deprivation Warning",
-    descKo: "연속 야간 작업으로 집중력이 떨어지고 있습니다.",
+    descKo: "모니터 글자가 두 줄로 겹쳐 보인다. 책상에 에너지 드링크 캔이 네 개. 방금 보낸 문자를 다시 읽으니 오타가 세 개다.",
     descEn: "Late-night grinds are hurting focus.",
     choices: [
-      { labelKo: "하루 푹 잔다 (AP 6, 체력+40, 정신+20)", labelEn: "Sleep well (+40 Stam)", ap: 6, stam: 40, men: 20, msgKo: "맑은 정신 회복!", msgEn: "Restored focus!" },
-      { labelKo: "카페인으로 버틴다 (판단-2)", labelEn: "Caffeine (-2 Judg)", ap: 0, judg: -2, men: -8, msgKo: "판단력 저하", msgEn: "Judgment dulled" }
+      { labelKo: "하루를 통째로 잔다 (AP 6)", labelEn: "Sleep well (6 AP)", ap: 6, stam: 40, men: 20, msgKo: "열네 시간을 잤다. 글자가 한 줄로 보인다. 체력 +40" },
+      { labelKo: "낮잠 두 시간만 (AP 2)", labelEn: "Power nap (2 AP)", ap: 2, stam: 15, men: 5, msgKo: "알람 세 개를 맞추고 잤다. 체력 +15" },
+      { labelKo: "한 캔 더 딴다", labelEn: "Another can", ap: 0, judg: -2, men: -8, msgKo: "손이 떨리는데 머리는 안 돈다. 판단 -2" }
     ]
   },
   {
     id: "evt_convenience_vip",
     minDay: 6,
-    titleKo: "편의점 점주의 긴급 대타 요청",
+    titleKo: "깜빡이는 형광등",
     titleEn: "Urgent Store Shift Request",
-    descKo: "근처 편의점 야간 알바가 펑크가 났습니다. 단정한 상태면 보너스를 받습니다.",
+    descKo: "편의점 점주가 유리문을 두드린다. \"야간 애가 펑크 냈어. 오늘 밤만! 깔끔하게만 하고 와.\" 계산대 위 형광등이 깜빡인다.",
     descEn: "Nearby store needs an urgent night shift.",
     choices: [
-      { labelKo: "긴급 대타 (AP 3, 위생≥35, +₩55,000)", labelEn: "Take shift (3 AP, +₩55,000)", ap: 3, cash: 55000, stam: -20, rep: 6, msgKo: "보너스 +₩55,000!", msgEn: "Bonus +₩55,000!" },
-      { labelKo: "체력을 아낀다 (+체력 10)", labelEn: "Save stamina (+10 Stam)", ap: 0, stam: 10, msgKo: "휴식 선택", msgEn: "Rested" }
+      { labelKo: "대타를 선다 (AP 3, +₩55,000, 위생 35 필요)", labelEn: "Take shift (3 AP, +₩55,000)", ap: 3, req: (s) => s.hygiene >= 35, cash: 55000, stam: -20,
+        fx: () => evRoll(0.8, { rep: 6 }, "새벽 4시에 폐기 도시락까지 챙겨 줬다. +₩55,000, 평판 +6", { men: -8 }, "진상 손님이 컵라면을 던지고 갔다. 그래도 +₩55,000") },
+      { labelKo: "세수부터 하고 간다 (AP 4, +₩55,000)", labelEn: "Wash up first (4 AP)", ap: 4, hyg: 15, cash: 55000, stam: -22, rep: 3, msgKo: "늦게 갔더니 점주 표정이 굳어 있었다. 그래도 +₩55,000" },
+      { labelKo: "오늘은 쉰다", labelEn: "Rest", ap: 0, stam: 10, msgKo: "점주가 다른 번호를 눌렀다. 체력 +10" }
     ]
   },
   {
     id: "evt_tax_seminar",
     minDay: 8,
-    titleKo: "구청 무료 창업·세무 특강",
+    titleKo: "신청자 스물여섯 줄",
     titleEn: "Free Startup & Tax Seminar",
-    descKo: "지역 센터에서 무료 세무·사업자 특강을 엽니다.",
+    descKo: "구청 게시판에 A4 한 장. '무료 창업·세무 특강, 선착순 30명, 사업자등록 실습.' 볼펜으로 쓴 신청자 이름이 벌써 스물여섯 줄이다.",
     descEn: "Free local seminar covers taxes and business.",
     choices: [
-      { labelKo: "수강한다 (AP 3, 경제+8, 판단+4, 신용+15)", labelEn: "Attend (3 AP, +8 Econ, +4 Judg)", ap: 3, econ: 8, judg: 4, cred: 15, msgKo: "절세/사업 이해 +신용15", msgEn: "Learned tax basics!" },
-      { labelKo: "건너뛴다", labelEn: "Skip", ap: 0, msgKo: "특강 스킵", msgEn: "Skipped" }
+      { labelKo: "이름을 적고 듣는다 (AP 3)", labelEn: "Attend (3 AP)", ap: 3, econ: 6, judg: 3, cred: 10, msgKo: "사업자등록 서류를 직접 써 봤다. 경제 +6, 신용 +10" },
+      { labelKo: "자료집만 받아 간다 (AP 1)", labelEn: "Take the handout (1 AP)", ap: 1, econ: 2, msgKo: "자료집이 생각보다 두꺼웠다. 경제 +2" },
+      { labelKo: "그 시간에 폐지를 줍는다 (+₩12,000)", labelEn: "Work instead (+₩12k)", ap: 0, cash: 12000, stam: -8, msgKo: "상자 두 리어카. +₩12,000" }
     ]
   },
   {
     id: "evt_angel_coffee",
     minDay: 10,
-    titleKo: "초기 투자자의 커피 챗 제안",
+    titleKo: "10분짜리 아메리카노",
     titleEn: "Early Investor Coffee Chat",
-    descKo: "엔젤 투자자가 당신의 성실함을 보고 커피 챗을 제안했습니다.",
+    descKo: "카페 창가, 엔젤 투자자가 아메리카노 두 잔을 시켜 놓고 기다린다. \"10분 줄게요. 뭘 만들고 싶어요?\" 내 손엔 구겨진 메모 한 장.",
     descEn: "An angel investor asks for a coffee chat.",
     choices: [
-      { labelKo: "미팅에 나간다 (AP 3, +₩300,000, 평판+15)", labelEn: "Pitch (3 AP, +₩300,000, +15 Rep)", ap: 3, cash: 300000, rep: 15, judg: 2, msgKo: "파일럿 지원금 +₩300,000!", msgEn: "Secured ₩300,000 grant!" },
-      { labelKo: "정중히 미룬다 (+평판 3)", labelEn: "Defer (+3 Rep)", ap: 0, rep: 3, msgKo: "좋은 인상 유지", msgEn: "Left humble impression" }
+      { labelKo: "메모대로 밀어붙인다 (AP 3)", labelEn: "Pitch (3 AP)", ap: 3,
+        fx: () => evRoll(0.55, { cash: 300000, rep: 12, judg: 2 }, "\"작게 시작해 봐요.\" 파일럿 지원금 +₩300,000", { judg: 3, rep: 4, men: -5 }, "\"아직 숫자가 없네요.\" 커피는 그분이 샀다. 판단 +3") },
+      { labelKo: "질문만 잔뜩 한다 (AP 2)", labelEn: "Ask questions (2 AP)", ap: 2, judg: 3, econ: 2, rep: 3, msgKo: "투자자가 웃었다. \"보통은 반대인데.\" 판단 +3" },
+      { labelKo: "다음에 준비해서 오겠다고 한다", labelEn: "Defer", ap: 0, rep: 2, msgKo: "명함을 받았다. 다음은 없을지도 모른다. 평판 +2" }
     ]
   },
   {
     id: "evt_partner_dispute", when: (s) => s.ownedAssets.length > 0,
     minDay: 18,
-    titleKo: "[돌발] 동업자 지분 배분 갈등",
+    titleKo: "0이 하나 더 붙은 엑셀",
     titleEn: "[Black Swan] Partner Equity Dispute",
-    descKo: "초기 인력이 예상보다 큰 지분 정산을 요구합니다.",
+    descKo: "같이 시작했던 사람이 엑셀 파일을 보냈다. '내 몫 계산해 봤어.' 맨 아래 숫자에 0이 하나 더 붙은 것 같다.",
     descEn: "Early collaborator demands larger equity.",
     choices: [
-      { labelKo: "원칙대로 합의금 지급 (-₩500,000, 평판+15)", labelEn: "Settle (-₩500,000, +15 Rep)", ap: 2, reqCash: 500000, cash: -500000, rep: 15, judg: 3, msgKo: "깔끔한 정산!", msgEn: "Clean settlement!" },
-      { labelKo: "결렬 후 독자 노선 (평판-15)", labelEn: "Walk away (-15 Rep)", ap: 0, rep: -15, men: -10, msgKo: "평판 하락", msgEn: "Lost reputation" }
+      { labelKo: "원칙대로 정산한다 (₩500,000)", labelEn: "Settle (₩500,000)", ap: 2, reqCash: 500000, cash: -500000, rep: 12, judg: 3, msgKo: "서명 두 줄. 끝났다. -₩500,000" },
+      { labelKo: "구청 분쟁 조정을 신청한다 (AP 3)", labelEn: "Mediation (3 AP)", ap: 3,
+        fx: () => evRoll(0.5, { cash: -200000, rep: 5 }, "조정위원이 숫자를 반으로 깎았다. -₩200,000", { rep: -5, men: -8 }, "조정이 결렬됐다. 서로 얼굴만 붉혔다. 정신 -8") },
+      { labelKo: "결별하고 혼자 간다", labelEn: "Walk away", ap: 0, rep: -15, men: -10, msgKo: "그 사람이 여기저기 내 얘기를 하고 다닌다. 평판 -15" }
     ]
   },
   {
     id: "evt_podcast_guest",
     minDay: 21,
-    titleKo: "경제 팟캐스트 게스트 출연",
+    titleKo: "출연료 '추후 협의'",
     titleEn: "Finance Podcast Guest",
-    descKo: "중소형 경제 팟캐스트에서 생존 경제 주제의 게스트를 요청합니다.",
+    descKo: "팟캐스트 PD가 마이크 사진과 섭외 메일을 보냈다. '바닥에서 버티는 법, 40분.' 출연료 칸은 '추후 협의'다.",
     descEn: "Finance podcast invites you to speak.",
     choices: [
-      { labelKo: "출연 (AP 3, 평판+15, 미디어+8)", labelEn: "Appear (+15 Rep, +8 Media)", ap: 3, rep: 15, media: 8, msgKo: "호응 획득!", msgEn: "Resonated!" },
-      { labelKo: "거절 (+정신 4)", labelEn: "Decline (+4 Men)", ap: 0, men: 4, msgKo: "휴식", msgEn: "Saved energy" }
+      { labelKo: "출연한다 (AP 3)", labelEn: "Appear (3 AP)", ap: 3,
+        fx: () => evRoll(0.65, { rep: 15, media: 8 }, "댓글 '이 편 세 번 들음'. 평판 +15, 미디어 +8", { rep: -3, media: 4, men: -8 }, "편집에 말이 잘렸다. '노력 안 한 사람' 댓글이 달렸다. 정신 -8") },
+      { labelKo: "녹음본 확인 조건으로 (AP 4)", labelEn: "Appear with review rights (4 AP)", ap: 4, rep: 9, media: 6, msgKo: "편집본을 미리 받아 봤다. 무난했다. 평판 +9" },
+      { labelKo: "거절한다", labelEn: "Decline", ap: 0, men: 4, msgKo: "PD가 '다음에 꼭'이라고 했다. 정신 +4" }
     ]
   },
   {
     id: "evt_emergency_hospital", when: (s) => s.stamina < 25 || s.hygiene < 20,
     minDay: 14,
-    titleKo: "갑작스러운 고열과 응급실",
+    titleKo: "체온계 39.2",
     titleEn: "Sudden Fever & ER",
-    descKo: "피로 누적으로 고열이 발생했습니다.",
+    descKo: "새벽에 이불이 땀에 젖었다. 체온계가 39.2를 가리킨다. 침을 삼킬 때마다 목이 칼로 긁는 것 같다.",
     descEn: "Accumulated fatigue triggered a fever.",
     choices: [
-      { labelKo: "진료 (-₩50,000, 체력+35)", labelEn: "Treat (-₩50,000, +35 Stam)", ap: 3, reqCash: 50000, cash: -50000, stam: 35, msgKo: "빠른 회복", msgEn: "Recovered" },
-      { labelKo: "무료 보건소 (AP 6, 체력+20)", labelEn: "Free clinic (6 AP, +20 Stam)", ap: 6, stam: 20, msgKo: "무료 회복", msgEn: "Free recovery" }
+      { labelKo: "응급실에 간다 (₩50,000)", labelEn: "ER (₩50,000)", ap: 3, reqCash: 50000, cash: -50000, stam: 35, msgKo: "수액 한 병. 아침엔 열이 내렸다. 체력 +35" },
+      { labelKo: "보건소 문 열 때까지 기다린다 (AP 6)", labelEn: "Wait for free clinic (6 AP)", ap: 6, stam: 20, msgKo: "아홉 시까지 버텼다. 공짜 약 사흘치. 체력 +20" },
+      { labelKo: "물 마시고 참는다", labelEn: "Tough it out", ap: 0,
+        fx: () => evRoll(0.5, { stam: 5 }, "새벽 다섯 시쯤 열이 꺾였다. 운이 좋았다.", { stam: -15, men: -10 }, "하루 종일 누워 있었다. 체력 -15, 정신 -10") }
     ]
   },
   {
     id: "evt_angel_co_invest",
     minDay: 34,
-    titleKo: "한 대표의 공동 인수 제안",
+    titleKo: "먼지 앉은 컨베이어",
     titleEn: "Co-Acquisition Deal",
-    descKo: "저평가된 물류 자동화 업체를 함께 인수하자고 제안합니다.",
+    descKo: "한 대표가 물류 창고 사진을 넘긴다. 컨베이어 벨트에 먼지가 앉았다. \"기계는 멀쩡해. 사람이 문제였지. 같이 사자, 반반.\"",
     descEn: "Proposes co-acquiring an undervalued firm.",
     choices: [
-      { labelKo: "참여 (AP 6, -₩10,000,000)", labelEn: "Join (-₩10M)", ap: 6, reqCash: 10000000, cash: -10000000, rep: 25, setFlags: ["co_acquired_firm"], msgKo: "기업 지분 확보!", msgEn: "Co-acquired firm!" },
-      { labelKo: "사양 (+판단 2)", labelEn: "Decline (+2 Judg)", ap: 0, judg: 2, msgKo: "리스크 관리", msgEn: "Conservative" }
+      { labelKo: "반을 댄다 (AP 6, ₩10,000,000)", labelEn: "Join (₩10M)", ap: 6, reqCash: 10000000, cash: -10000000, rep: 20, setFlags: ["co_acquired_firm"], msgKo: "창고 열쇠 하나가 내 몫이 됐다. -₩10,000,000" },
+      { labelKo: "창고부터 직접 가 본다 (AP 3)", labelEn: "Visit the warehouse (3 AP)", ap: 3, judg: 4, econ: 2, msgKo: "직원 셋이 남아 있었다. 다들 지쳐 보였다. 판단 +4" },
+      { labelKo: "사양한다", labelEn: "Decline", ap: 0, judg: 1, msgKo: "한 대표가 \"그래, 무리할 거 없어\" 했다. 판단 +1" }
     ]
   },
   {
     id: "evt_acquisition_ipo",
     minDay: 50,
     reqFlags: ["co_acquired_firm"],
-    titleKo: "[나비효과] 공동 인수 기업 M&A 엑시트!",
+    titleKo: "서류 첫 장 '인수가'",
     titleEn: "[Butterfly Effect] M&A Exit!",
-    descKo: "인수했던 업체가 대형 유통사의 M&A 제안을 받아들였습니다.",
+    descKo: "대형 유통사 인수팀이 회의실에 들어온다. 서류 첫 장에 '인수가'. 한 대표가 귓속말을 한다. \"1년만 더 버티면 두 배야. 근데 1년이 길어.\"",
     descEn: "Your firm accepted a major M&A buyout!",
     choices: [
-      { labelKo: "지분 매각 (+₩35,000,000)", labelEn: "Exit (+₩35M)", ap: 3, cash: 35000000, rep: 30, msgKo: "M&A 엑시트 +₩35,000,000!", msgEn: "M&A +₩35,000,000!" }
+      { labelKo: "지금 판다 (+₩30,000,000)", labelEn: "Sell now (+₩30M)", ap: 3, cash: 30000000, rep: 15, msgKo: "도장 두 개. 통장에 ₩30,000,000." },
+      { labelKo: "일부는 남긴다 (+₩18,000,000)", labelEn: "Keep some (+₩18M)", ap: 3, cash: 18000000,
+        fx: () => evRoll(0.5, { cash: 16000000, rep: 15 }, "남긴 지분이 1년 만에 두 배가 됐다. 정산은 장부로. +₩16,000,000", { cash: 6000000, men: -8 }, "인수 후 구조조정에 값이 깎였다. +₩6,000,000") },
+      { labelKo: "매각에 반대하고 더 키운다", labelEn: "Refuse and grow", ap: 0,
+        fx: () => evRoll(0.35, { cash: 66000000, rep: 25 }, "1년을 버텼다. 두 배가 넘었다. +₩66,000,000", { cash: 10000000, men: -15 }, "다른 인수자는 안 나타났다. 헐값에 넘겼다. +₩10,000,000") }
     ]
   },
   {
     id: "evt_ai_hype_bubble",
     minDay: 27,
-    titleKo: "테마주 광풍과 FOMO 유혹",
+    titleKo: "버스 옆자리의 종목 얘기",
     titleEn: "Market Mania & FOMO",
-    descKo: "모두가 단기 급등주에 영끌하고 있습니다.",
+    descKo: "버스 옆자리 사람도, 편의점 사장도 같은 종목 얘기를 한다. 'AI' 두 글자 붙은 회사 주가가 2주 만에 세 배. 단톡방에 '아직 안 늦었다'가 하루에 열 번 올라온다.",
     descEn: "Everyone is chasing hype assets.",
     choices: [
-      { labelKo: "현금을 지킨다 (+판단 5)", labelEn: "Resist FOMO (+5 Judg)", ap: 0, judg: 5, men: 5, msgKo: "냉정한 판단력!", msgEn: "Cool judgment!" },
-      { labelKo: "₩1,000,000 추격 매수", labelEn: "Chase ₩1M", ap: 1, reqCash: 1000000, cash: -600000, men: -10, msgKo: "고점 손절 -₩600,000", msgEn: "Lost ₩600,000" }
+      { labelKo: "손대지 않는다 (정신 -5)", labelEn: "Stay out (-5 Men)", ap: 0, judg: 3, men: -5, msgKo: "다음 날 또 올랐다. 배가 아팠다. 판단 +3" },
+      { labelKo: "조금만 탄다 (₩300,000)", labelEn: "Small bet (₩300k)", ap: 1, reqCash: 300000, cash: -300000,
+        fx: () => evRoll(0.4, { cash: 420000 }, "사흘 만에 팔았다. +₩120,000 남았다.", { cash: 180000, men: -5 }, "산 날이 꼭대기였다. -₩120,000") },
+      { labelKo: "크게 탄다 (₩1,000,000)", labelEn: "Chase ₩1M", ap: 1, reqCash: 1000000, cash: -1000000,
+        fx: () => evRoll(0.3, { cash: 1600000 }, "한 번 더 올랐다. 겁나서 팔았다. +₩600,000", { cash: 400000, men: -12 }, "실적 발표 날 반토막. 고점에 물렸다. -₩600,000") },
+      { labelKo: "그 회사 실적부터 찾아본다 (AP 2)", labelEn: "Read the filings (2 AP)", ap: 2, econ: 4, judg: 3, msgKo: "매출은 작년 그대로였다. 주가만 세 배였다. 경제 +4" }
     ]
   },
   {
     id: "evt_volunteer_soup_kitchen",
     minDay: 23,
-    titleKo: "무료 급식소 봉사 요청",
+    titleKo: "앞치마의 할머니",
     titleEn: "Soup Kitchen Volunteer",
-    descKo: "과거 신세 진 무료 급식소에서 일손을 구합니다.",
+    descKo: "처음 밥을 얻어먹던 무료 급식소. 앞치마 두른 할머니가 날 알아본다. \"그때 그 청년? 이번 주말 일손이 모자라.\"",
     descEn: "Soup kitchen needs weekend help.",
     choices: [
-      { labelKo: "봉사 참여 (AP 3, 평판+12, 정신+20)", labelEn: "Volunteer (+12 Rep)", ap: 3, rep: 12, men: 20, msgKo: "초심 회복", msgEn: "Grounded" },
-      { labelKo: "₩100,000 후원", labelEn: "Sponsor ₩100k", ap: 0, reqCash: 100000, cash: -100000, rep: 10, msgKo: "조용한 후원", msgEn: "Sponsored" }
+      { labelKo: "주말에 국자를 든다 (AP 3)", labelEn: "Volunteer (3 AP)", ap: 3, stam: -8, rep: 12, men: 20, msgKo: "배식 줄 끝에 예전의 나 같은 사람이 서 있었다. 정신 +20" },
+      { labelKo: "쌀값을 보탠다 (₩100,000)", labelEn: "Sponsor ₩100k", ap: 0, reqCash: 100000, cash: -100000, rep: 8, men: 5, msgKo: "할머니가 영수증을 손글씨로 써 줬다. 평판 +8" },
+      { labelKo: "요즘 바쁘다고 한다", labelEn: "Too busy", ap: 0, men: -4, msgKo: "할머니가 \"그래, 잘된 거지\" 했다. 정신 -4" }
     ]
   },
   {
     id: "evt_cyber_phishing_saas", when: (s) => s.ownedAssets.includes("micro_saas"),
     minDay: 29,
-    titleKo: "[돌발] SaaS 관리자 피싱 공격",
+    titleKo: ".c0 로 끝나는 메일",
     titleEn: "[Black Swan] Phishing Attack",
-    descKo: "결제 모듈 사칭 피싱 메일이 도착했습니다.",
+    descKo: "메일함에 '[결제 모듈] 긴급 보안 점검, 관리자 로그인 필요.' 로고는 진짜와 똑같다. 보낸 주소 끝이 '.co'가 아니라 '.c0'다.",
     descEn: "Phishing email targets your SaaS admin.",
     choices: [
-      { labelKo: "2차 인증 차단 (AP 2, 판단+4)", labelEn: "Block (+4 Judg)", ap: 2, judg: 4, msgKo: "보안 방어 성공", msgEn: "Blocked breach" }
+      { labelKo: "2차 인증부터 건다 (AP 2)", labelEn: "Enable 2FA (2 AP)", ap: 2, judg: 3, msgKo: "로그인할 때마다 귀찮아졌다. 그래서 안전하다. 판단 +3" },
+      { labelKo: "고객 전체에 경고 메일을 보낸다 (AP 3)", labelEn: "Warn all customers (3 AP)", ap: 3, judg: 2,
+        fx: () => evRoll(0.7, { rep: 8 }, "'알려 줘서 고맙다'는 답장이 여러 통. 평판 +8", { rep: 2, men: -5 }, "'보안 사고 났냐'며 해지한 고객이 둘. 정신 -5") },
+      { labelKo: "지우고 하던 일을 한다", labelEn: "Delete and move on", ap: 0,
+        fx: () => evRoll(0.7, { judg: 1 }, "아무 일도 없었다. 이번엔.", { cash: -300000, rep: -8 }, "고객 몇이 같은 메일에 당했다. 환불 -₩300,000, 평판 -8") }
     ]
   },
   {
     id: "evt_global_conference", when: (s) => s.reputation >= 120,
     minDay: 38,
-    titleKo: "글로벌 테크 컨퍼런스 패널",
+    titleKo: "통역 없음",
     titleEn: "Global Tech Panel Invite",
-    descKo: "해외 연사들과 함께하는 패널에 초청받았습니다.",
+    descKo: "초청 메일에 비행기표 사진이 붙어 있다. '패널 토론 40분, 통역 없음.' 다른 패널 넷의 이력이 한 장씩이다.",
     descEn: "Invited to international speaker panel.",
     choices: [
-      { labelKo: "무대 연설 (AP 6, 평판+25)", labelEn: "Speak (+25 Rep)", ap: 6, rep: 25, men: 10, msgKo: "글로벌 평판 상승!", msgEn: "Global rep!" }
+      { labelKo: "무대에 선다 (AP 6, 체력 -15)", labelEn: "Speak on stage (6 AP)", ap: 6, stam: -15,
+        fx: () => evRoll(0.7, { rep: 25, men: 8 }, "더듬었지만 박수를 받았다. 평판 +25", { rep: 10, men: -10 }, "질문 하나에 말이 막혔다. 사회자가 넘겨 줬다. 평판 +10") },
+      { labelKo: "영상으로만 참여한다 (AP 2)", labelEn: "Join by video (2 AP)", ap: 2, rep: 9, msgKo: "화면 속 작은 칸 하나. 평판 +9" },
+      { labelKo: "사양한다", labelEn: "Decline", ap: 0, men: 5, msgKo: "비행기표 사진을 한참 봤다. 정신 +5" }
     ]
   },
   {
     id: "evt_labor_union_fairness",
     minDay: 31,
-    titleKo: "팀 성과급 배분 결정",
+    titleKo: "휴게실의 정산표",
     titleEn: "Team Profit-Sharing",
-    descKo: "초과 이익을 어떻게 나눌지 결정합니다.",
+    descKo: "월말 정산표. 예상보다 ₩2,000,000이 더 남았다. 알바생 둘이 휴게실에서 정산표를 힐끔거린다.",
     descEn: "Decide how to share surge profits.",
     choices: [
-      { labelKo: "성과급 지급 (-₩800,000, 평판+20)", labelEn: "Share (-₩800k, +20 Rep)", ap: 1, reqCash: 800000, cash: -800000, rep: 20, men: 10, msgKo: "팀 충성도 상승", msgEn: "Loyalty surged" },
-      { labelKo: "사내 유보 (평판-8)", labelEn: "Retain (-8 Rep)", ap: 0, rep: -8, judg: 1, msgKo: "현금 유보", msgEn: "Retained cash" }
+      { labelKo: "성과급을 넉넉히 준다 (₩800,000)", labelEn: "Share (₩800k)", ap: 1, reqCash: 800000, cash: -800000, rep: 20, men: 10, msgKo: "알바생이 봉투를 두 손으로 받았다. 평판 +20" },
+      { labelKo: "절반만 나눈다 (₩400,000)", labelEn: "Share half (₩400k)", ap: 1, reqCash: 400000, cash: -400000, rep: 8, msgKo: "\"감사합니다.\" 목소리가 조금 작았다. 평판 +8" },
+      { labelKo: "다 회사에 남긴다", labelEn: "Retain all", ap: 0, rep: -8, judg: 1, msgKo: "다음 주 알바생 하나가 그만두겠다고 했다. 평판 -8" }
     ]
   },
   {
     id: "evt_legacy_foundation",
     minDay: 48,
-    titleKo: "자립 청년 주거 재단 설립",
+    titleKo: "곰팡이 핀 벽 사진",
     titleEn: "Youth Housing Foundation",
-    descKo: "도시 주거 빈곤 해결을 위한 재단 설립 제안이 옵니다.",
+    descKo: "청년 주거 단체 대표가 반지하 사진을 책상에 펼친다. \"재단 이름은 원하시는 걸로. 출연금 ₩10,000,000.\" 사진 속 곰팡이 벽이 낯익다.",
     descEn: "Invited to launch a housing foundation.",
     choices: [
-      { labelKo: "재단 설립 (-₩10,000,000, 평판+40)", labelEn: "Launch (-₩10M, +40 Rep)", ap: 3, reqCash: 10000000, cash: -10000000, rep: 40, men: 30, setFlags: ["founded_charity"], msgKo: "새로운 사다리를 놓았다!", msgEn: "Built a new ladder!" }
+      { labelKo: "재단을 세운다 (₩10,000,000)", labelEn: "Launch (₩10M)", ap: 3, reqCash: 10000000, cash: -10000000, rep: 40, men: 30, setFlags: ["founded_charity"], msgKo: "현판에 내 이름 대신 동네 이름을 넣었다. 평판 +40" },
+      { labelKo: "기존 단체에 보탠다 (₩3,000,000)", labelEn: "Donate ₩3M", ap: 1, reqCash: 3000000, cash: -3000000, rep: 12, men: 10, msgKo: "반지하 세 집의 곰팡이 제거비가 됐다. 평판 +12" },
+      { labelKo: "아직은 아니라고 한다", labelEn: "Not yet", ap: 0, judg: 2, men: -5, msgKo: "사진을 돌려줬다. 그 벽이 자꾸 생각났다. 정신 -5" }
     ]
   },
   {
     id: "evt_fx_dollar_surge",
     minDay: 28,
-    titleKo: "글로벌 환율 급등 기회",
+    titleKo: "세 번 바뀐 전광판",
     titleEn: "FX Dollar Surge",
-    descKo: "환율 급등으로 해외 결제 비중을 늘릴 기회입니다.",
+    descKo: "환전소 전광판 숫자가 오늘만 세 번 바뀌었다. 해외 고객이 메일을 보냈다. '달러로 결제해도 될까요?'",
     descEn: "FX spikes favor USD billing.",
     choices: [
-      { labelKo: "해외 결제 확대 (AP 2, +₩450,000)", labelEn: "Expand USD (+₩450,000)", ap: 2, cash: 450000, judg: 2, msgKo: "환차익 +₩450,000!", msgEn: "FX +₩450,000!" }
+      { labelKo: "해외 결제를 늘린다 (AP 2)", labelEn: "Expand USD billing (2 AP)", ap: 2,
+        fx: () => evRoll(0.6, { cash: 500000, judg: 2 }, "환율이 더 올랐다. +₩500,000", { cash: 150000 }, "결제 날 환율이 꺾였다. +₩150,000") },
+      { labelKo: "원화로만 받는다 (+₩250,000)", labelEn: "Bill in KRW only (+₩250k)", ap: 0, cash: 250000, judg: 1, msgKo: "환율 걱정 없이 +₩250,000" },
+      { labelKo: "환율 공부부터 한다 (AP 2)", labelEn: "Study FX (2 AP)", ap: 2, econ: 4, judg: 2, msgKo: "환율이 왜 움직이는지 처음 알았다. 경제 +4" }
     ]
   },
   {
     id: "evt_civic_policy_forum",
     minDay: 36,
-    titleKo: "청년 주거 정책 공청회 패널",
+    titleKo: "연필로 적힌 내 이름",
     titleEn: "Civic Housing Forum",
-    descKo: "시의회에서 주거 개선 공청회 패널을 요청했습니다.",
+    descKo: "시의회 공청회 안내문. 패널 명단 맨 끝에 내 이름이 연필로 적혀 있다. '청년 주거 당사자 발언 5분.'",
     descEn: "City council invites you to a policy forum.",
     choices: [
-      { labelKo: "제언 참여 (AP 3, 평판+20)", labelEn: "Speak (+20 Rep)", ap: 3, rep: 20, men: 10, msgKo: "정책 제언 공감!", msgEn: "Earned support!" }
+      { labelKo: "마이크 앞에 선다 (AP 3)", labelEn: "Speak (3 AP)", ap: 3,
+        fx: () => evRoll(0.65, { rep: 20, men: 5 }, "5분이 끝나자 뒷줄에서 박수가 나왔다. 평판 +20", { rep: 8, men: -8 }, "의원 하나가 '본인 노력 부족'이라고 했다. 정신 -8") },
+      { labelKo: "서면 의견서만 낸다 (AP 1)", labelEn: "Written statement (1 AP)", ap: 1, rep: 6, judg: 2, msgKo: "회의록 부록에 실렸다. 평판 +6" },
+      { labelKo: "사양한다", labelEn: "Decline", ap: 0, men: 3, msgKo: "연필 이름이 지워졌다. 정신 +3" }
     ]
   },
   {
     id: "evt_family_marriage_talk",
     minDay: 44,
-    titleKo: "인생의 동반자와의 미래 설계",
+    titleKo: "식탁 위 부동산 전단지",
     titleEn: "Planning a Future Together",
-    descKo: "소중한 인연과 함께 가정을 꾸릴지 고민합니다.",
+    descKo: "같이 저녁 먹던 사람이 숟가락을 내려놓는다. \"우리, 앞으로 어떻게 할 거야?\" 식탁 위에 부동산 전단지가 한 장 놓여 있다.",
     descEn: "Consider building a future together.",
     choices: [
-      { labelKo: "신뢰 약속 (-₩2,000,000, 정신+30)", labelEn: "Commit (-₩2M, +30 Men)", ap: 3, reqCash: 2000000, cash: -2000000, men: 30, rep: 15, setFlags: ["family_committed"], msgKo: "든든한 동반자!", msgEn: "Lifelong partner!" },
-      { labelKo: "커리어 집중 (+판단 2)", labelEn: "Focus (+2 Judg)", ap: 0, judg: 2, msgKo: "목표 집중", msgEn: "Focused" }
+      { labelKo: "함께 살 준비를 한다 (₩2,000,000)", labelEn: "Commit (₩2M)", ap: 3, reqCash: 2000000, cash: -2000000, men: 30, rep: 10, setFlags: ["family_committed"], msgKo: "전단지에 동그라미 두 개를 쳤다. 정신 +30" },
+      { labelKo: "1년만 기다려 달라고 한다", labelEn: "Ask for a year", ap: 0,
+        fx: () => evRoll(0.5, { men: 5, judg: 2 }, "\"알았어. 대신 약속해.\" 손가락을 걸었다.", { men: -15 }, "대답이 없었다. 숟가락 소리만 났다. 정신 -15") },
+      { labelKo: "지금은 일이 먼저다", labelEn: "Focus on work", ap: 0, judg: 2, men: -8, msgKo: "전단지가 쓰레기통으로 갔다. 판단 +2, 정신 -8" }
     ]
   },
   {
     id: "evt_patent_troll_lawsuit",
     minDay: 33,
-    titleKo: "[돌발] 상표권 이의제기",
+    titleKo: "제품 사진 없는 회사",
     titleEn: "[Black Swan] IP Challenge",
-    descKo: "경쟁사가 유사 상표권으로 내용증명을 보냈습니다.",
+    descKo: "내용증명 봉투. '귀사의 상호가 당사 상표와 유사하여…' 그 회사 홈페이지는 작년에 만들어졌고 제품 사진이 하나도 없다.",
     descEn: "Competitor sent a trademark challenge.",
     choices: [
-      { labelKo: "정면 대응 (-₩600,000, 판단+4)", labelEn: "Defend (-₩600k, +4 Judg)", ap: 2, reqCash: 600000, cash: -600000, judg: 4, rep: 8, msgKo: "분쟁 종결!", msgEn: "Won IP dispute!" }
+      { labelKo: "변리사와 맞선다 (₩600,000)", labelEn: "Defend (₩600k)", ap: 2, reqCash: 600000, cash: -600000,
+        fx: () => evRoll(0.75, { judg: 4, rep: 8 }, "상대가 소를 취하했다. 판단 +4, 평판 +8", { rep: -5, men: -10 }, "1심에서 졌다. 항소는 접었다. 정신 -10") },
+      { labelKo: "이름을 바꾼다 (AP 4)", labelEn: "Rebrand (4 AP)", ap: 4, rep: -8, judg: 2, msgKo: "간판도 명함도 새로 했다. 손님 몇은 헷갈려했다. 평판 -8" },
+      { labelKo: "답하지 않는다", labelEn: "Ignore", ap: 0,
+        fx: () => evRoll(0.5, { judg: 1 }, "편지가 더 오지 않았다. 찔러본 거였다.", { cash: -1000000, rep: -5 }, "소장이 날아왔다. 합의금 -₩1,000,000") }
     ]
   },
   {
     id: "evt_algorithm_shadowban", when: (s) => s.ownedAssets.includes("vlog") || s.ownedAssets.includes("ebook_course"),
     minDay: 26,
-    titleKo: "[돌발] 알고리즘 노출 급감",
+    titleKo: "절벽 그래프",
     titleEn: "[Black Swan] Reach Drop",
-    descKo: "플랫폼 정책 변경으로 노출이 절반 이하로 줄었습니다.",
+    descKo: "조회수 그래프가 절벽처럼 꺾였다. 어제 3,000, 오늘 900. 플랫폼 공지 한 줄: '추천 알고리즘이 개선되었습니다.'",
     descEn: "Policy shift cut reach in half.",
     choices: [
-      { labelKo: "직접 채널 분산 (AP 3, 미디어+10)", labelEn: "Direct channel (+10 Media)", ap: 3, media: 10, judg: 3, msgKo: "종속 리스크 완화", msgEn: "Reduced dependency" }
+      { labelKo: "구독자를 뉴스레터로 옮긴다 (AP 3)", labelEn: "Move to newsletter (3 AP)", ap: 3, media: 6, judg: 3,
+        fx: () => evRoll(0.5, { rep: 4 }, "구독자 300명이 따라왔다. 적어도 다 내 사람이다.", { men: -3 }, "옮겨 온 사람은 40명. 그래도 0은 아니다.") },
+      { labelKo: "유행하는 형식으로 갈아탄다 (AP 2)", labelEn: "Chase the trend (2 AP)", ap: 2,
+        fx: () => evRoll(0.5, { media: 8, rep: 8 }, "새 형식이 터졌다. 미디어 +8", { rep: -6, men: -5 }, "'변했다'는 댓글이 달렸다. 평판 -6") },
+      { labelKo: "기다린다 (정신 -8)", labelEn: "Wait it out", ap: 0, men: -8,
+        fx: () => evRoll(0.5, { media: 2 }, "2주 뒤 노출이 돌아왔다.", { rep: -3 }, "돌아오지 않았다. 평판 -3") }
     ]
   },
   {
     id: "evt_mentor_retirement_gift",
     minDay: 45,
     reqFlags: ["met_library_mentor"],
-    titleKo: "[나비효과] 은퇴 교수의 장서 기증",
+    titleKo: "노끈으로 묶은 책 열두 더미",
     titleEn: "[Butterfly Effect] Professor's Library",
-    descKo: "도서관 노교수가 평생 모은 고전 서적을 물려줍니다.",
+    descKo: "교수님 댁 거실에 노끈으로 묶은 책 더미가 열두 개. \"이사 가. 버리긴 아깝고, 다 가져가.\" 내 방엔 책장 놓을 자리가 없다.",
     descEn: "Professor gifts his lifelong library.",
     choices: [
-      { labelKo: "감사히 받는다 (경제+10, 판단+5)", labelEn: "Accept (+10 Econ, +5 Judg)", ap: 1, econ: 10, judg: 5, msgKo: "지적 복리 계승!", msgEn: "Inherited wisdom!" }
+      { labelKo: "다 실어 온다 (AP 3, 체력 -10)", labelEn: "Take them all (3 AP)", ap: 3, stam: -10, econ: 8, judg: 4, msgKo: "방 한쪽이 책으로 막혔다. 경제 +8, 판단 +4" },
+      { labelKo: "책 대신 이삿짐을 도와드린다 (AP 3)", labelEn: "Help him move instead (3 AP)", ap: 3, stam: -8, judg: 5, men: 12, econ: 2, msgKo: "트럭 안에서 교수님이 옛날 얘기를 했다. 책보다 그게 남았다. 판단 +5" },
+      { labelKo: "세 권만 고른다 (AP 1)", labelEn: "Pick three (1 AP)", ap: 1, econ: 3, judg: 2, msgKo: "교수님이 고른 세 권을 보고 웃었다. 경제 +3" }
     ]
   },
   {
     id: "evt_vip_art_collection", when: (s) => getHousing().tier >= 3,
     minDay: 46,
-    titleKo: "현대 미술 블루칩 경매",
+    titleKo: "패들 27번",
     titleEn: "Bluechip Art Auction",
-    descKo: "희귀 판화 작품이 경매에 나왔습니다.",
+    descKo: "경매사가 판화 한 점을 든다. 액자 모서리에 작가 연필 사인. 패들 27번이 내 손에 있다. 시작가 ₩3,000,000.",
     descEn: "Rare modern print up for auction.",
     choices: [
-      { labelKo: "낙찰 (-₩3,000,000, 평판+15)", labelEn: "Bid (-₩3M, +15 Rep)", ap: 2, reqCash: 3000000, cash: -3000000, rep: 15, men: 15, msgKo: "문화 자본 상승!", msgEn: "Culture elevated!" },
-      { labelKo: "관람만 (+정신 5)", labelEn: "Admire (+5 Men)", ap: 0, men: 5, msgKo: "눈호강", msgEn: "Admired" }
+      { labelKo: "패들을 든다 (₩3,000,000)", labelEn: "Bid (₩3M)", ap: 2, reqCash: 3000000, cash: -3000000, rep: 15, men: 15, msgKo: "낙찰. 거실 벽이 갑자기 비싸 보인다. 평판 +15" },
+      { labelKo: "작가에게 소품을 직접 산다 (₩500,000)", labelEn: "Buy a small piece (₩500k)", ap: 1, reqCash: 500000, cash: -500000, rep: 4, men: 8, msgKo: "작가가 뒷면에 내 이름을 써 줬다. 정신 +8" },
+      { labelKo: "구경만 한다", labelEn: "Just look", ap: 0, men: 5, msgKo: "판화 앞에 한참 서 있었다. 정신 +5" }
     ]
   },
   {
     id: "evt_credit_rating_upgrade",
     minDay: 22,
-    titleKo: "신용평가사 성실 상환 가점",
+    titleKo: "▲35 알림과 배너",
     titleEn: "Credit Positive Review",
-    descKo: "연체 없는 이력이 신용등급에 반영됩니다.",
+    descKo: "은행 앱 알림. '신용점수가 올랐습니다 ▲35.' 바로 아래 배너: '지금 한도 상향 신청하면 즉시 ₩1,000,000.'",
     descEn: "Clean history boosted credit.",
     choices: [
-      { labelKo: "리포트 확인 (+신용 35)", labelEn: "Check (+35 Credit)", ap: 0, cred: 35, judg: 2, msgKo: "신용 +35!", msgEn: "Credit +35!" }
+      { labelKo: "알림만 확인하고 닫는다", labelEn: "Just close it", ap: 0, cred: 35, msgKo: "점수만 올랐다. 그걸로 됐다. 신용 +35" },
+      { labelKo: "은행에 금리 인하를 요구한다 (AP 2)", labelEn: "Request lower rate (2 AP)", ap: 2, cred: 30,
+        fx: (s) => { if (s.debt > 0) { const cut = Math.min(s.debt, 150000); s.debt -= cut; return `창구 직원이 서류를 찍어 줬다. 이자가 줄었다. 부채 -${fmtKRW(cut)}`; } s.judgment += 2; return "갚을 빚이 없다고 하니 직원이 웃었다. 판단 +2"; } },
+      { labelKo: "한도를 올려 쓴다 (+₩1,000,000)", labelEn: "Raise limit (+₩1M)", ap: 0, cash: 1000000, debt: 1050000, cred: 15, msgKo: "통장이 갑자기 두꺼워졌다. 내 돈은 아니다. 부채 +₩1,050,000" }
     ]
   },
   {
     id: "evt_health_marathon",
     minDay: 30,
-    titleKo: "도시 하프 마라톤 완주",
+    titleKo: "반쯤 닳은 밑창",
     titleEn: "City Half-Marathon",
-    descKo: "체력과 멘탈을 시험하는 마라톤 대회입니다.",
+    descKo: "현관 앞에 번호표 봉투가 와 있다. '하프 21.1km, 출발 오전 7시.' 운동화 밑창이 반쯤 닳았다.",
     descEn: "City half-marathon tests endurance.",
     choices: [
-      { labelKo: "완주 도전 (AP 3, 체력-15, 정신+25)", labelEn: "Run (+25 Men)", ap: 3, stam: -15, men: 25, rep: 5, msgKo: "완주 성공!", msgEn: "Finished!" }
+      { labelKo: "완주에 도전한다 (AP 3)", labelEn: "Run the half (3 AP)", ap: 3,
+        fx: () => evRoll(0.7, { stam: -15, men: 25, rep: 5 }, "결승선에서 메달을 받았다. 정신 +25", { stam: -25, men: 5 }, "17km에서 쥐가 났다. 걸어서 들어왔다. 체력 -25") },
+      { labelKo: "10km만 뛴다 (AP 2)", labelEn: "10K only (2 AP)", ap: 2, stam: -8, men: 12, msgKo: "반환점에서 돌아왔다. 기분은 좋다. 정신 +12" },
+      { labelKo: "물 나눠 주는 봉사를 한다 (AP 2)", labelEn: "Hand out water (2 AP)", ap: 2, rep: 6, men: 8, msgKo: "종이컵 천 개를 건넸다. 평판 +6" }
     ]
   },
   {
     id: "evt_documentary_offer", when: (s) => calcNetWorth() >= 50000000,
     minDay: 55,
-    titleKo: "OTT 다큐멘터리 출연 제안",
+    titleKo: "그 골목, 다시",
     titleEn: "OTT Documentary Offer",
-    descKo: "당신의 인생 역전 서사를 다큐로 제작하려 합니다.",
+    descKo: "다큐 제작사 PD가 카메라 두 대를 들고 왔다. \"박스집 자리부터 다시 찍고 싶어요. 출연료 ₩5,000,000.\" 그 골목엔 지금 다른 사람이 산다.",
     descEn: "OTT wants to film your story.",
     choices: [
-      { labelKo: "출연 (+₩5,000,000, 평판+35)", labelEn: "Feature (+₩5M, +35 Rep)", ap: 3, cash: 5000000, rep: 35, men: 20, msgKo: "다큐 방영 대박!", msgEn: "Global feature!" }
+      { labelKo: "출연한다 (AP 3, +₩5,000,000)", labelEn: "Feature (3 AP, +₩5M)", ap: 3, cash: 5000000,
+        fx: () => evRoll(0.7, { rep: 30, men: 10 }, "방영 다음 날 동네 사람들이 날 알아봤다. 평판 +30", { rep: 8, men: -15 }, "편집이 날 냉정한 사람으로 만들었다. 정신 -15") },
+      { labelKo: "목소리 출연만 (AP 1, +₩1,500,000)", labelEn: "Narration only (+₩1.5M)", ap: 1, cash: 1500000, rep: 8, msgKo: "얼굴 없는 내레이션. +₩1,500,000" },
+      { labelKo: "그 골목 사람을 위해 거절한다", labelEn: "Decline", ap: 0, men: 8, judg: 2, integ: 1, msgKo: "PD가 카메라를 내렸다. 정신 +8" }
     ]
   },
-  { id: "evt_night_school_diploma", minDay: 15, titleKo: "야간 평생교육원 수료", titleEn: "Night Diploma", descKo: "퇴근 후 야간 과정을 수료합니다.", descEn: "Complete a night course.", choices: [{ labelKo: "수강 (AP 3, -₩80,000, 판단+3)", labelEn: "Enroll (-₩80k)", ap: 3, reqCash: 80000, cash: -80000, judg: 3, econ: 5, msgKo: "수료증 취득!", msgEn: "Earned diploma!" }] },
-  { id: "evt_street_busking_friend", minDay: 7, titleKo: "지하도 거리 악사", titleEn: "Subway Busker", descKo: "추운 밤 버스커와 이야기를 나눕니다.", descEn: "Busker shares a warm chat.", choices: [{ labelKo: "캔커피 나눔 (-₩3,000, 정신+12)", labelEn: "Coffee (-₩3k)", ap: 0, reqCash: 3000, cash: -3000, men: 12, rep: 2, msgKo: "작은 온기", msgEn: "Warmth" }, { labelKo: "지나간다", labelEn: "Walk past", ap: 0, msgKo: "이동", msgEn: "Walked" }] },
-  { id: "evt_used_camera_find", minDay: 9, titleKo: "중고 미러리스 카메라", titleEn: "Used Camera Deal", descKo: "입문용 카메라가 ₩120,000에 나왔습니다.", descEn: "Clean camera listed for ₩120,000.", choices: [{ labelKo: "구매 (-₩120,000, 미디어+10)", labelEn: "Buy (-₩120k)", ap: 2, reqCash: 120000, cash: -120000, media: 10, rep: 4, msgKo: "영상 퀄리티 상승!", msgEn: "Quality jumped!" }, { labelKo: "패스", labelEn: "Pass", ap: 0, msgKo: "예산 절약", msgEn: "Saved" }] },
-  { id: "evt_saas_competitor_clone", when: (s) => s.ownedAssets.includes("micro_saas"), minDay: 24, titleKo: "[돌발] 카피캣 등장", titleEn: "[Black Swan] Copycat", descKo: "경쟁 서비스가 저가로 치고 들어옵니다.", descEn: "Copycat undercuts your SaaS.", choices: [{ labelKo: "고도화 대응 (AP 6, 판단+4)", labelEn: "Upgrade (+4 Judg)", ap: 6, judg: 4, rep: 8, msgKo: "격차 유지!", msgEn: "Kept lead!" }] },
-  { id: "evt_dividend_reinvest_day", when: (s) => getMarketPortfolioValue() >= 2000000, minDay: 30, titleKo: "분기 배당금 재투자", titleEn: "Dividend Reinvestment", descKo: "배당금을 다시 지분에 재투자합니다.", descEn: "Reinvest quarterly dividends.", choices: [{ labelKo: "전액 재투자 (+₩400,000, 판단+3)", labelEn: "Reinvest (+₩400k)", ap: 1, cash: 400000, judg: 3, msgKo: "복리 가속!", msgEn: "Snowball grew!" }] },
-  { id: "evt_neighborhood_cleanup", minDay: 11, titleKo: "동네 골목 환경 봉사", titleEn: "Neighborhood Cleanup", descKo: "인근 상인회가 청소 봉사자를 모읍니다.", descEn: "Local shopkeepers organize cleanup.", choices: [{ labelKo: "참여 (AP 3, 평판+8, 위생+5)", labelEn: "Join (+8 Rep)", ap: 3, rep: 8, hyg: 5, msgKo: "상인회 친분!", msgEn: "Met locals!" }] },
-  { id: "evt_mentor_tax_workshop", minDay: 25, titleKo: "법인 전환·절세 워크숍", titleEn: "Tax Workshop", descKo: "법인 전환 시기를 검토합니다.", descEn: "Evaluate incorporating.", choices: [{ labelKo: "검토 (-₩150,000, 판단+5)", labelEn: "Consult (-₩150k)", ap: 3, reqCash: 150000, cash: -150000, judg: 5, econ: 6, msgKo: "세무 구조 설계!", msgEn: "Tax planned!" }] },
-  { id: "evt_university_guest_lecture", when: (s) => s.reputation >= 100, minDay: 39, titleKo: "대학 청년 특강 초청", titleEn: "University Lecture", descKo: "창업동아리 특강 연사로 초청받았습니다.", descEn: "University club invites you.", choices: [{ labelKo: "강연 (AP 3, 평판+18, 정신+15)", labelEn: "Speak (+18 Rep)", ap: 3, rep: 18, men: 15, msgKo: "뜨거운 박수!", msgEn: "Applause!" }] },
-  { id: "evt_supply_chain_delay", when: (s) => s.ownedAssets.includes("kiosk"), minDay: 29, titleKo: "[돌발] 부품 수급 지연", titleEn: "[Black Swan] Supply Delay", descKo: "장비 유지보수 비용이 급등했습니다.", descEn: "Hardware upkeep spiked.", choices: [{ labelKo: "긴급 수리 (-₩400,000)", labelEn: "Repair (-₩400k)", ap: 2, reqCash: 400000, cash: -400000, judg: 2, msgKo: "가동 유지!", msgEn: "Kept running!" }] },
-  { id: "evt_angel_alumni_dinner", when: (s) => getHousing().tier >= 3, minDay: 43, titleKo: "상위 1% 창업가 만찬", titleEn: "Founders Dinner", descKo: "자수성가 창업가 만찬에 초대받았습니다.", descEn: "Invited to founders dinner.", choices: [{ labelKo: "참석 (-₩500,000, 평판+20)", labelEn: "Attend (-₩500k)", ap: 3, reqCash: 500000, cash: -500000, rep: 20, judg: 5, msgKo: "최상위 네트워크!", msgEn: "Top network!" }] },
-  { id: "evt_book_publishing_deal", minDay: 47, titleKo: "경제서 출간 계약 제의", titleEn: "Book Publishing Deal", descKo: "대형 출판사가 출간을 제안합니다.", descEn: "Publisher offers a book deal.", choices: [{ labelKo: "집필 (AP 6, +₩3,000,000)", labelEn: "Write (+₩3M)", ap: 6, cash: 3000000, rep: 20, media: 10, msgKo: "베스트셀러 저자!", msgEn: "Published author!" }] },
-  { id: "evt_zen_temple_stay", minDay: 37, titleKo: "주말 템플스테이 휴식", titleEn: "Temple Stay Retreat", descKo: "차트에서 벗어나 내면을 정돈합니다.", descEn: "Reset your mind at a temple.", choices: [{ labelKo: "명상 (AP 6, -₩100,000, 정신+40)", labelEn: "Meditate (-₩100k)", ap: 6, reqCash: 100000, cash: -100000, men: 40, judg: 3, msgKo: "명료함 회복!", msgEn: "Restored calm!" }] },
-  { id: "evt_neighborhood_bakery", minDay: 5, titleKo: "동네 빵집 마감 일손", titleEn: "Bakery Closing Help", descKo: "빵집 사장님이 박스 정리를 부탁합니다.", descEn: "Bakery needs quick box help.", choices: [{ labelKo: "도와준다 (AP 1, +₩8,000, 체력+10)", labelEn: "Help (+₩8k, +10 Stam)", ap: 1, cash: 8000, stam: 10, msgKo: "일당+빵 획득!", msgEn: "Got cash & bread!" }] },
-  { id: "evt_secondhand_book_flip", minDay: 8, titleKo: "헌책방 절판 희귀본", titleEn: "Rare Book Find", descKo: "절판된 고전 경제 서적을 발견했습니다.", descEn: "Found an out-of-print classic.", choices: [{ labelKo: "구입 후 리셀 (+₩35,000)", labelEn: "Flip (+₩35k)", ap: 2, reqCash: 10000, cash: 35000, judg: 2, msgKo: "리셀 +₩35,000!", msgEn: "Flipped +₩35k!" }] },
-  { id: "evt_freelance_retainer", minDay: 22, titleKo: "클라이언트 월정액 자문", titleEn: "Monthly Retainer", descKo: "고정 자문 계약을 제안받았습니다.", descEn: "Offered a recurring retainer.", choices: [{ labelKo: "계약 (AP 3, +₩600,000, 평판+10)", labelEn: "Sign (+₩600k)", ap: 3, cash: 600000, rep: 10, msgKo: "고정 수익 +₩600,000!", msgEn: "Retainer +₩600k!" }] },
-  { id: "evt_media_collab_live", minDay: 26, titleKo: "유튜버 합동 라이브", titleEn: "Creator Collab", descKo: "10만 경제 유튜버가 합방을 제안합니다.", descEn: "100k creator invites collab.", choices: [{ labelKo: "출연 (AP 3, 평판+15, 미디어+10)", labelEn: "Join (+15 Rep)", ap: 3, rep: 15, media: 10, msgKo: "구독자 급증!", msgEn: "Audience surged!" }] },
-  { id: "evt_cloud_cost_spike", when: (s) => s.ownedAssets.includes("micro_saas"), minDay: 31, titleKo: "[돌발] 클라우드 비용 급등", titleEn: "[Black Swan] Cloud Spike", descKo: "트래픽 증가로 서버 요금이 폭증했습니다.", descEn: "Server bills spiked.", choices: [{ labelKo: "코드 최적화 (AP 3, -₩150,000)", labelEn: "Optimize (-₩150k)", ap: 3, reqCash: 150000, cash: -150000, judg: 3, msgKo: "비용 방어 성공!", msgEn: "Optimized!" }] },
-  { id: "evt_angel_mentee_help", minDay: 41, titleKo: "후배 창업가 멘토링", titleEn: "Junior Mentorship", descKo: "초기 시절과 닮은 창업가가 조언을 구합니다.", descEn: "Young founder asks advice.", choices: [{ labelKo: "멘토링 (AP 2, 평판+15, 정신+15)", labelEn: "Mentor (+15 Rep)", ap: 2, rep: 15, men: 15, msgKo: "보람찬 멘토링!", msgEn: "Mentored!" }] },
-  { id: "evt_macro_deflation_opportunity", when: (s) => s.cash >= 3000000, minDay: 52, titleKo: "공포 투매 급매물 출현", titleEn: "Panic Selloff Dip", descKo: "우량 자산이 내재가치 이하로 쏟아집니다.", descEn: "Quality assets below value.", choices: [{ labelKo: "저평가 매입 (+₩4,500,000 순익)", labelEn: "Buy dip (+₩4.5M)", ap: 3, reqCash: 3000000, cash: 4500000, judg: 5, msgKo: "공포 매수 대성공!", msgEn: "Bought fear +₩4.5M!" }, { labelKo: "관망", labelEn: "Hold", ap: 0, msgKo: "현금 유지", msgEn: "Held cash" }] },
-  { id: "evt_city_hall_award", when: (s) => calcNetWorth() >= 30000000, minDay: 60, titleKo: "모범 납세자·혁신 기업인 표창", titleEn: "Model Taxpayer Award", descKo: "투명한 납세 공로로 표창 후보에 올랐습니다.", descEn: "Nominated for clean taxes.", choices: [{ labelKo: "시상식 참석 (평판+35, 신용+50)", labelEn: "Attend (+35 Rep)", ap: 3, rep: 35, cred: 50, men: 20, msgKo: "신뢰의 아이콘!", msgEn: "Icon of trust!" }] }
+  { id: "evt_night_school_diploma", minDay: 15, titleKo: "6시 50분 퇴근, 7시 수업", titleEn: "Night Diploma", descKo: "평생교육원 전단지. '야간 경영 과정 8주, 수료증 발급, ₩80,000.' 수업은 밤 7시, 내 퇴근은 6시 50분이다.", descEn: "Complete a night course.", choices: [
+    { labelKo: "등록한다 (AP 3, ₩80,000)", labelEn: "Enroll (₩80k)", ap: 3, reqCash: 80000, cash: -80000, judg: 3, econ: 5, msgKo: "뛰어서 맨 뒷자리에 앉았다. 경제 +5, 판단 +3" },
+    { labelKo: "무료 온라인 강의로 대신한다 (AP 3)", labelEn: "Free online course (3 AP)", ap: 3, fx: () => evRoll(0.6, { econ: 3, judg: 1 }, "8강까지 다 들었다. 경제 +3", { men: -3 }, "3강에서 멈췄다. 정신 -3") },
+    { labelKo: "그 시간에 일을 더 한다 (+₩20,000)", labelEn: "Work instead (+₩20k)", ap: 0, cash: 20000, stam: -10, msgKo: "전단지가 쓰레기통으로 갔다. +₩20,000" }] },
+  { id: "evt_street_busking_friend", minDay: 7, titleKo: "동전 몇 개 든 기타 케이스", titleEn: "Subway Busker", descKo: "지하도 계단 밑, 기타 케이스에 동전 몇 개. 버스커가 손을 호호 불며 '하나만 더 하고 갈게요' 한다. 노래가 생각보다 좋다.", descEn: "Busker shares a warm chat.", choices: [
+    { labelKo: "캔커피를 건넨다 (₩3,000)", labelEn: "Coffee (₩3k)", ap: 0, reqCash: 3000, cash: -3000, men: 12, rep: 2, msgKo: "버스커가 내 이름으로 한 곡을 더 불렀다. 정신 +12" },
+    { labelKo: "같이 영상으로 찍어 올린다 (AP 2)", labelEn: "Film together (2 AP)", ap: 2, fx: () => evRoll(0.4, { rep: 6, media: 3 }, "영상이 동네 커뮤니티에 돌았다. 평판 +6", { men: 4 }, "조회수 37. 그래도 노래는 좋았다. 정신 +4") },
+    { labelKo: "지나간다", labelEn: "Walk past", ap: 0, msgKo: "노래가 계단 위까지 따라왔다." }] },
+  { id: "evt_used_camera_find", minDay: 9, titleKo: "렌즈에 기스 하나", titleEn: "Used Camera Deal", descKo: "중고 거래 앱, 동네 직거래. 판매자가 카메라를 꺼낸다. 렌즈에 기스 하나, 박스는 없다. '₩120,000, 네고 안 돼요.'", descEn: "Clean camera listed for ₩120,000.", choices: [
+    { labelKo: "산다 (₩120,000)", labelEn: "Buy (₩120k)", ap: 2, reqCash: 120000, cash: -120000, rep: 4, fx: () => evRoll(0.8, { media: 10 }, "화면이 확 달라졌다. 미디어 +10", { media: 4, men: -5 }, "셔터가 가끔 안 눌린다. 미디어 +4") },
+    { labelKo: "몇 장 찍어 보고 정한다 (AP 1)", labelEn: "Test shots (1 AP)", ap: 1, judg: 2, msgKo: "판매자가 귀찮아하며 기다렸다. 결국 안 샀다. 판단 +2" },
+    { labelKo: "패스", labelEn: "Pass", ap: 0, msgKo: "휴대폰 카메라도 아직 쓸 만하다." }] },
+  { id: "evt_saas_competitor_clone", when: (s) => s.ownedAssets.includes("micro_saas"), minDay: 24, titleKo: "버튼 색까지 같은", titleEn: "[Black Swan] Copycat", descKo: "고객이 링크를 보냈다. '이거 님 서비스랑 똑같은데 반값이네요?' 들어가 보니 버튼 색까지 같다.", descEn: "Copycat undercuts your SaaS.", choices: [
+    { labelKo: "밤새 새 기능을 올린다 (AP 6, 체력 -20)", labelEn: "Ship features (6 AP)", ap: 6, stam: -20, judg: 4, rep: 8, msgKo: "따라 하기 어려운 기능 하나. 평판 +8" },
+    { labelKo: "기존 고객에게 한 달을 무료로 (₩150,000)", labelEn: "Give a free month (₩150k)", ap: 1, reqCash: 150000, cash: -150000, rep: 10, msgKo: "'의리'라는 답장이 왔다. 평판 +10" },
+    { labelKo: "내버려 둔다", labelEn: "Ignore", ap: 0, fx: () => evRoll(0.5, { judg: 3 }, "베낀 쪽이 석 달 만에 문을 닫았다. 판단 +3", { rep: -8, men: -8 }, "고객 셋이 떠났다. 평판 -8") }] },
+  { id: "evt_dividend_reinvest_day", when: (s) => getMarketPortfolioValue() >= 2000000, minDay: 30, titleKo: "'출금'과 '재투자'", titleEn: "Dividend Reinvestment", descKo: "증권 앱에 '배당금 입금' 알림. 숫자 옆에 파란 버튼 두 개: '출금', 그리고 '재투자'.", descEn: "Reinvest quarterly dividends.", choices: [
+    { labelKo: "출금한다 (+₩400,000)", labelEn: "Withdraw (+₩400k)", ap: 0, cash: 400000, msgKo: "통장으로 ₩400,000. 오늘 저녁은 좀 좋은 걸 먹었다." },
+    { labelKo: "전부 재투자한다 (₩450,000어치 ETF)", labelEn: "Reinvest all", ap: 1, judg: 3, fx: () => `재투자 우대로 우량 ETF ${evBuyEtf(450000)}주를 샀다. 판단 +3` },
+    { labelKo: "반반 나눈다 (+₩200,000)", labelEn: "Half and half", ap: 1, cash: 200000, men: 3, fx: () => `+₩200,000, 우량 ETF ${evBuyEtf(220000)}주` }] },
+  { id: "evt_neighborhood_cleanup", minDay: 11, titleKo: "철물점 아저씨의 장갑", titleEn: "Neighborhood Cleanup", descKo: "골목 입구에 집게와 마대 자루가 쌓여 있다. 철물점 아저씨가 목장갑 한 켤레를 흔든다. \"토요일 아침 9시, 한 시간만!\"", descEn: "Local shopkeepers organize cleanup.", choices: [
+    { labelKo: "집게를 든다 (AP 3, 체력 -8)", labelEn: "Join (3 AP)", ap: 3, stam: -8, hyg: -5, rep: 8, men: 5, msgKo: "끝나고 상인회가 김밥을 돌렸다. 평판 +8" },
+    { labelKo: "음료수 한 상자를 보낸다 (₩15,000)", labelEn: "Send drinks (₩15k)", ap: 0, reqCash: 15000, cash: -15000, rep: 4, msgKo: "아저씨가 '고마워!' 하고 소리쳤다. 평판 +4" },
+    { labelKo: "못 본 척 지나간다", labelEn: "Walk past", ap: 0, rep: -2, msgKo: "아저씨와 눈이 마주쳤다. 평판 -2" }] },
+  { id: "evt_mentor_tax_workshop", minDay: 25, titleKo: "계산기 두드리는 소리", titleEn: "Tax Workshop", descKo: "세무사 사무실 유리문에 '법인 전환 워크숍, 소규모 6명, ₩150,000.' 안에서 계산기 두드리는 소리가 들린다.", descEn: "Evaluate incorporating.", choices: [
+    { labelKo: "워크숍을 듣는다 (AP 3, ₩150,000)", labelEn: "Attend (₩150k)", ap: 3, reqCash: 150000, cash: -150000, judg: 5, econ: 6, trust: { npc_tax_jung: 5 }, msgKo: "내 장부로 직접 계산해 봤다. 경제 +6, 판단 +5" },
+    { labelKo: "무료 영상으로 혼자 공부한다 (AP 4)", labelEn: "Self-study online (4 AP)", ap: 4, fx: () => evRoll(0.5, { econ: 4, judg: 2 }, "제법 정리가 됐다. 경제 +4", { econ: 1, judg: -1 }, "틀린 정보가 섞여 있었다. 판단 -1") },
+    { labelKo: "나중으로 미룬다", labelEn: "Later", ap: 0, fx: () => evRoll(0.7, { men: 3 }, "아직은 괜찮겠지.", { cash: -200000, cred: -10 }, "그 사이 신고 기한을 넘겼다. 가산세 -₩200,000") }] },
+  { id: "evt_university_guest_lecture", when: (s) => s.reputation >= 100, minDay: 39, titleKo: "200석 강의실", titleEn: "University Lecture", descKo: "대학 창업동아리 공지에 내 이름이 올라갔다. '특강: 박스에서 사무실까지.' 강의실은 200석이다.", descEn: "University club invites you.", choices: [
+    { labelKo: "강단에 선다 (AP 3)", labelEn: "Give the lecture (3 AP)", ap: 3, fx: () => evRoll(0.75, { rep: 18, men: 12 }, "질문이 끝나지 않았다. 평판 +18", { rep: 8, men: -5 }, "앞줄 반이 졸았다. 평판 +8") },
+    { labelKo: "질의응답만 한다 (AP 1)", labelEn: "Q&A only (1 AP)", ap: 1, rep: 6, men: 5, msgKo: "질문 다섯 개에 답했다. 평판 +6" },
+    { labelKo: "사양한다", labelEn: "Decline", ap: 0, men: 3, msgKo: "동아리 회장이 아쉬워했다. 정신 +3" }] },
+  { id: "evt_supply_chain_delay", when: (s) => s.ownedAssets.includes("kiosk"), minDay: 29, titleKo: "E-204", titleEn: "[Black Swan] Supply Delay", descKo: "키오스크 화면에 'E-204 카드 리더 오류'. 업체 전화: '부품이 배로 와서 3주요. 급하면 ₩400,000.'", descEn: "Hardware upkeep spiked.", choices: [
+    { labelKo: "급행으로 고친다 (₩400,000)", labelEn: "Rush repair (₩400k)", ap: 2, reqCash: 400000, cash: -400000, judg: 2, msgKo: "다음 날 화면이 돌아왔다. -₩400,000" },
+    { labelKo: "중고 부품으로 땜질한다 (₩120,000)", labelEn: "Used part (₩120k)", ap: 2, reqCash: 120000, cash: -120000, fx: () => evRoll(0.6, { judg: 2 }, "잘 돌아간다. 판단 +2", { cash: -200000, rep: -5 }, "일주일 만에 또 멈췄다. -₩200,000") },
+    { labelKo: "현금만 받으며 3주 버틴다", labelEn: "Cash-only for 3 weeks", ap: 0, rep: -6, men: -5, cash: -150000, msgKo: "'카드 안 돼요' 종이를 붙였다. 매출이 줄었다. -₩150,000" }] },
+  { id: "evt_angel_alumni_dinner", when: (s) => getHousing().tier >= 3, minDay: 43, titleKo: "손글씨 계좌 번호", titleEn: "Founders Dinner", descKo: "한정식집 별실 초대장. 참석자 명단에 기사에서만 보던 이름이 여섯. 회비 ₩500,000, 계좌 번호가 손글씨다.", descEn: "Invited to founders dinner.", choices: [
+    { labelKo: "참석한다 (₩500,000)", labelEn: "Attend (₩500k)", ap: 3, reqCash: 500000, cash: -500000, fx: () => evRoll(0.7, { rep: 20, judg: 5 }, "옆자리 사람이 다음 모임에도 불렀다. 평판 +20", { rep: 6, men: -5 }, "구석에서 명함만 돌렸다. 평판 +6") },
+    { labelKo: "후식 시간에만 들른다 (AP 1)", labelEn: "Drop by for dessert (1 AP)", ap: 1, rep: 5, msgKo: "커피 한 잔, 명함 두 장. 평판 +5" },
+    { labelKo: "사양한다", labelEn: "Decline", ap: 0, men: 4, msgKo: "그날 저녁은 집에서 라면을 끓였다. 정신 +4" }] },
+  { id: "evt_book_publishing_deal", minDay: 47, titleKo: "비어 있는 '공동 저자' 칸", titleEn: "Book Publishing Deal", descKo: "출판사 편집자가 원고지 한 묶음과 계약서를 내민다. '선인세 ₩3,000,000, 마감 6주.' 계약서에 '공동 저자' 칸이 비어 있다.", descEn: "Publisher offers a book deal.", choices: [
+    { labelKo: "직접 쓴다 (AP 6, +₩3,000,000)", labelEn: "Write it yourself (6 AP, +₩3M)", ap: 6, stam: -20, cash: 3000000, fx: () => evRoll(0.6, { rep: 20, media: 10 }, "서점 매대 맨 앞에 깔렸다. 평판 +20", { rep: 5, media: 5 }, "평이 미지근했다. 2쇄는 없었다. 평판 +5") },
+    { labelKo: "대필 작가를 붙인다 (+₩1,500,000)", labelEn: "Use a ghostwriter (+₩1.5M)", ap: 1, cash: 1500000, integ: -1, fx: () => evRoll(0.7, { rep: 5 }, "책이 나왔다. 내 문장은 없다. 평판 +5", { rep: -15 }, "대필 사실이 기사로 났다. 평판 -15") },
+    { labelKo: "거절한다", labelEn: "Decline", ap: 0, judg: 2, msgKo: "원고지를 돌려줬다. 판단 +2" }] },
+  { id: "evt_zen_temple_stay", minDay: 37, titleKo: "휴대폰 바구니", titleEn: "Temple Stay Retreat", descKo: "절 홈페이지 사진: 새벽 4시 예불, 휴대폰은 입구 바구니에. 1박 2일 ₩100,000. 화면 속 바구니가 이상하게 부럽다.", descEn: "Reset your mind at a temple.", choices: [
+    { labelKo: "1박 2일 다녀온다 (AP 6, ₩100,000)", labelEn: "Go (6 AP, ₩100k)", ap: 6, reqCash: 100000, cash: -100000, men: 35, judg: 3, msgKo: "이틀 동안 알림을 한 번도 안 봤다. 정신 +35" },
+    { labelKo: "동네 뒷산에 오른다 (AP 3)", labelEn: "Hike the local hill (3 AP)", ap: 3, stam: -5, men: 15, msgKo: "정상 벤치에서 도시락을 먹었다. 정신 +15" },
+    { labelKo: "그 시간에 일한다 (+₩30,000)", labelEn: "Work instead (+₩30k)", ap: 0, cash: 30000, stam: -10, men: -5, msgKo: "바구니 사진을 닫았다. +₩30,000, 정신 -5" }] },
+  { id: "evt_neighborhood_bakery", minDay: 5, titleKo: "남은 단팥빵 여섯 개", titleEn: "Bakery Closing Help", descKo: "빵집 셔터가 반쯤 내려왔다. 사장님이 빈 상자 더미를 가리킨다. \"이거 접어 주면 수고비 줄게.\" 진열대에 단팥빵이 여섯 개 남았다.", descEn: "Bakery needs quick box help.", choices: [
+    { labelKo: "접어 주고 수고비를 받는다 (AP 1, +₩8,000)", labelEn: "Help for cash (1 AP, +₩8k)", ap: 1, cash: 8000, stam: 5, msgKo: "오천 원 한 장, 천 원 세 장. +₩8,000" },
+    { labelKo: "돈 대신 남은 빵을 받는다 (AP 1)", labelEn: "Take bread instead (1 AP)", ap: 1, stam: 20, men: 5, msgKo: "단팥빵 여섯 개. 이틀은 든든하다. 체력 +20" },
+    { labelKo: "매일 마감을 맡겠다고 한다 (AP 2)", labelEn: "Offer daily help (2 AP)", ap: 2, cash: 8000, stam: 5, fx: () => evRoll(0.5, { rep: 5, men: 5 }, "\"그럼 내일도 와.\" 사장님이 웃었다. 평판 +5", { men: -3 }, "\"매일은 필요 없어.\" 머쓱했다.") }] },
+  { id: "evt_secondhand_book_flip", minDay: 8, titleKo: "초판 1쇄", titleEn: "Rare Book Find", descKo: "헌책방 맨 아래 칸, 누렇게 바랜 경제학 책. 판권면에 '초판 1쇄'. 연필로 쓴 가격표 ₩10,000.", descEn: "Found an out-of-print classic.", choices: [
+    { labelKo: "사서 되판다 (AP 2, ₩10,000)", labelEn: "Buy & flip (2 AP, ₩10k)", ap: 2, reqCash: 10000, cash: -10000, fx: () => evRoll(0.65, { cash: 45000, judg: 2 }, "수집가가 바로 샀다. +₩35,000 남았다.", { cash: 8000 }, "생각보다 흔한 판이었다. -₩2,000") },
+    { labelKo: "사서 읽는다 (₩10,000)", labelEn: "Buy & read (₩10k)", ap: 0, reqCash: 10000, cash: -10000, econ: 4, judg: 2, msgKo: "여백에 옛 주인의 메모가 빼곡하다. 경제 +4" },
+    { labelKo: "주인에게 귀한 책이라고 알려 준다", labelEn: "Tell the owner", ap: 0, rep: 3, men: 5, integ: 1, msgKo: "주인이 책을 계산대 뒤로 옮겼다. \"고마워, 학생.\" 정신 +5" }] },
+  { id: "evt_freelance_retainer", minDay: 22, titleKo: "쉬지 않는 알림", titleEn: "Monthly Retainer", descKo: "단골 클라이언트가 커피를 사며 말한다. \"매달 ₩600,000 줄게. 대신 언제든 연락되는 걸로.\" 그 사람 휴대폰은 알림이 쉬지 않는다.", descEn: "Offered a recurring retainer.", choices: [
+    { labelKo: "월정액으로 계약한다 (AP 3, +₩600,000)", labelEn: "Sign retainer (3 AP, +₩600k)", ap: 3, cash: 600000, fx: () => evRoll(0.7, { rep: 10 }, "일이 일정하게 들어온다. 평판 +10", { men: -15, stam: -10 }, "새벽 2시에도 카톡이 왔다. 정신 -15") },
+    { labelKo: "건당 계약으로 바꾸자고 한다 (AP 2, +₩300,000)", labelEn: "Per-project instead (2 AP, +₩300k)", ap: 2, cash: 300000, judg: 2, msgKo: "\"그래, 그게 편하겠다.\" +₩300,000" },
+    { labelKo: "거절한다", labelEn: "Decline", ap: 0, men: 3, msgKo: "내 저녁 시간은 지켰다. 정신 +3" }] },
+  { id: "evt_media_collab_live", minDay: 26, titleKo: "편집 안 되는 채팅창", titleEn: "Creator Collab", descKo: "구독자 10만 경제 유튜버가 DM을 보냈다. '내일 밤 10시 라이브 합방? 주제: 진짜 바닥에서 사는 법.' 생방송 채팅창은 편집이 안 된다.", descEn: "100k creator invites collab.", choices: [
+    { labelKo: "생방송에 나간다 (AP 3)", labelEn: "Go live (3 AP)", ap: 3, fx: () => evRoll(0.6, { rep: 15, media: 10 }, "구독자가 하룻밤에 두 배. 평판 +15", { rep: 3, media: 5, men: -10 }, "채팅창이 날 조롱했다. 끝까지 웃었다. 정신 -10") },
+    { labelKo: "사전 녹화로 하자고 한다 (AP 4)", labelEn: "Pre-record (4 AP)", ap: 4, rep: 8, media: 8, msgKo: "말실수는 잘려 나갔다. 평판 +8" },
+    { labelKo: "거절한다", labelEn: "Decline", ap: 0, men: 3, msgKo: "그날 밤 그 방송을 시청자로 봤다. 정신 +3" }] },
+  { id: "evt_cloud_cost_spike", when: (s) => s.ownedAssets.includes("micro_saas"), minDay: 31, titleKo: "새벽 3시의 뾰족한 산", titleEn: "[Black Swan] Cloud Spike", descKo: "클라우드 청구서 메일. 이번 달 ₩300,000, 지난달의 다섯 배. 그래프 한가운데 새벽 3시마다 뾰족한 산이 솟아 있다.", descEn: "Server bills spiked.", choices: [
+    { labelKo: "청구서를 그냥 낸다 (₩300,000)", labelEn: "Pay the bill (₩300k)", ap: 0, reqCash: 300000, cash: -300000, judg: 1, msgKo: "산은 다음 달에도 솟을 것이다. -₩300,000" },
+    { labelKo: "새벽 3시 원인을 찾는다 (AP 3, ₩100,000)", labelEn: "Hunt the 3am spike (3 AP, ₩100k)", ap: 3, reqCash: 100000, cash: -100000, fx: (s) => evRoll(Math.min(0.85, 0.35 + s.knowledge.it / 100), { judg: 3, it: 3 }, "누가 크롤러를 돌리고 있었다. 막았다. IT +3", { cash: -200000, it: 1 }, "못 찾았다. 결국 요금도 냈다. -₩200,000") },
+    { labelKo: "무료 요금제로 내리고 기능을 끈다", labelEn: "Downgrade & cut features", ap: 0, rep: -8, men: -5, msgKo: "'기능이 없어졌어요' 문의가 쌓였다. 평판 -8" }] },
+  { id: "evt_angel_mentee_help", minDay: 41, titleKo: "형광펜 세 겹", titleEn: "Junior Mentorship", descKo: "카페 구석, 사업계획서를 든 스물셋 창업자. 첫 장 '시장 규모 1조'에 형광펜이 세 겹이다. 꼭 옛날 나 같다.", descEn: "Young founder asks advice.", choices: [
+    { labelKo: "한 시간 같이 고친다 (AP 2)", labelEn: "Mentor (2 AP)", ap: 2, rep: 12, men: 12, msgKo: "'1조'를 지우고 '우리 동네 300명'으로 고쳤다. 정신 +12" },
+    { labelKo: "₩1,000,000을 넣어 준다", labelEn: "Invest ₩1M", ap: 1, reqCash: 1000000, cash: -1000000, rep: 8, fx: () => evRoll(0.3, { cash: 3000000 }, "1년 뒤 지분을 사 가겠다는 곳이 나왔다. +₩3,000,000", { men: -3 }, "석 달 뒤 문을 닫았다는 문자가 왔다. 미안하다고.") },
+    { labelKo: "바쁘다고 거절한다", labelEn: "Too busy", ap: 0, men: -3, msgKo: "창업자가 고개를 꾸벅하고 나갔다. 정신 -3" }] },
+  { id: "evt_macro_deflation_opportunity", when: (s) => s.cash >= 3000000, minDay: 52, titleKo: "반값 가격표", titleEn: "Panic Selloff Dip", descKo: "뉴스 헤드라인이 전부 '공포'. 우량주 가격표가 1년 전 반값이다. 여기가 바닥인지, 바닥 밑에 지하가 있는지는 아무도 모른다.", descEn: "Quality assets below value.", choices: [
+    { labelKo: "크게 산다 (₩3,000,000)", labelEn: "Buy big (₩3M)", ap: 3, reqCash: 3000000, cash: -3000000, fx: () => evRoll(0.7, { cash: 8000000, judg: 5 }, "공포가 지나가자 값이 돌아왔다. +₩5,000,000 남았다.", { cash: 2200000, men: -10 }, "지하가 있었다. 더 빠진 데서 팔았다. -₩800,000") },
+    { labelKo: "조금만 산다 (₩1,000,000)", labelEn: "Buy small (₩1M)", ap: 1, reqCash: 1000000, cash: -1000000, fx: () => evRoll(0.7, { cash: 2600000, judg: 3 }, "+₩1,600,000 남았다.", { cash: 750000 }, "더 빠졌다. -₩250,000") },
+    { labelKo: "지켜본다", labelEn: "Hold cash", ap: 0, judg: 2, msgKo: "현금을 쥐고 뉴스만 봤다. 판단 +2" }] },
+  { id: "evt_city_hall_award", when: (s) => calcNetWorth() >= 30000000, minDay: 60, titleKo: "같은 시각의 두 약속", titleEn: "Model Taxpayer Award", descKo: "구청에서 금박 봉투가 왔다. '모범 납세자 표창, 시상식 오전 10시.' 같은 날 오전 10시에 거래처 미팅이 잡혀 있다.", descEn: "Nominated for clean taxes.", choices: [
+    { labelKo: "시상식에 간다 (AP 3)", labelEn: "Attend ceremony (3 AP)", ap: 3, rep: 30, cred: 40, men: 10, msgKo: "구청장이 내 이름을 두 번 틀리게 불렀다. 그래도 좋았다. 평판 +30" },
+    { labelKo: "미팅에 간다 (AP 3)", labelEn: "Go to the meeting (3 AP)", ap: 3, cred: 20, fx: () => evRoll(0.6, { cash: 800000 }, "계약서에 도장. +₩800,000. 표창장은 우편으로 왔다.", { cash: 150000, men: -5 }, "상대가 조건을 다시 보자고 했다. +₩150,000") },
+    { labelKo: "대리 수상을 부탁하고 쉰다", labelEn: "Send a proxy and rest", ap: 0, rep: 10, cred: 25, stam: 10, msgKo: "사진 속 대리인이 나보다 더 웃고 있다. 신용 +25" }] }
 ];
 
 // ── 이야기: 동기 · 다섯 인물(박씨·김 사장·형·동수·지훈) · 출신 사건 · 결말 ──
@@ -1321,17 +1534,17 @@ const STORY_ENDINGS = [
     epi: () => "박스에서 시작해 꼭대기까지 왔다. 이상한 건, 올라오는 동안 아무도 밀어내지 않았다는 거다.\n동네에선 아직도 네 얘기를 한다. 조금씩 부풀려서." },
   { id: "scammer", card: "scam", ko: "사기꾼이 된 부자", test: (k) => k.rank >= 2 && k.integ <= -6,
     epi: () => "통장은 두껍고 이름은 더럽다. 네 이름을 검색하면 '피해자 모임'이 먼저 뜬다.\n돈은 남았다. 같이 밥 먹을 사람은 안 남았다." },
-  { id: "bro", card: "people", ko: "형과 함께 일어섰다", test: (k) => k.flags.includes("ally_bro") && k.rank >= 2,
+  { id: "bro", card: "holiday", ko: "형과 함께 일어섰다", test: (k) => k.flags.includes("ally_bro") && k.rank >= 2,
     epi: () => "형이랑 엄마 생신상을 같이 차렸다. 미역국이 짰다. 둘 다 아무 말 안 했다.\n빚도 상처도 남았지만, 이번엔 둘이서 갚는다." },
   { id: "rival", card: "invest", ko: "라이벌을 이겼지만…", test: (k) => k.flags.includes("jihun_beaten") && k.rank >= 3,
     epi: () => "지훈을 이겼다. 기사도 났다. 축하 문자가 서른 통 왔다.\n그런데 제일 먼저 자랑하고 싶었던 사람이 지훈이었다는 걸, 그날 밤에야 알았다." },
-  { id: "alone", card: "housing", ko: "부자인데 혼자", test: (k) => k.rank >= 3 && k.allies <= 1,
+  { id: "alone", card: "bank", ko: "부자인데 혼자", test: (k) => k.rank >= 3 && k.allies <= 1,
     epi: () => "창밖 야경은 근사하다. 보여 줄 사람이 없을 뿐.\n올해 생일 축하는 은행 앱에서만 왔다." },
   { id: "hero", card: "community", ko: "가난하지만 동네 영웅", test: (k) => k.rank <= 2 && k.allies >= 2,
     epi: (k) => "통장은 여전히 얇다. 그래도 골목을 지나가면 다들 이름을 부른다.\n" + (k.flags.includes("ally_dongsu") ? "동수네 포장마차엔 네 자리가 늘 비어 있다." : "누가 아프면 다들 너한테 먼저 전화한다.") },
-  { id: "ordinary", card: "luck", ko: "평범한 행복", test: (k) => k.rank >= 2,
+  { id: "ordinary", card: "food", ko: "평범한 행복", test: (k) => k.rank >= 2,
     epi: () => "월세 내고, 적금 넣고, 금요일엔 치킨을 시킨다.\n박스에서 자던 때를 생각하면, 이 지루함이 사치다." },
-  { id: "bottom", card: "crisis_cold", ko: "바닥에서 다시", test: () => true,
+  { id: "bottom", card: "street", ko: "바닥에서 다시", test: () => true,
     epi: () => "60일이 지났고, 다시 박스 위다. 그래도 이번엔 어디가 바닥인지 안다.\n바닥을 아는 사람은 덜 무섭다." }
 ];
 function evaluateStoryEnding(grade) {
@@ -1418,7 +1631,10 @@ function showEndingAndAchievements() {
     ? unlocked.map((a) => `✓ ${lang === "ko" ? a.ko : a.en}`).join(" | ")
     : (lang === "ko" ? "아직 달성한 업적이 없습니다." : "No achievements unlocked yet.");
   openModal(
-    lang === "ko" ? `현재 인생 결산: ${ending.ko}` : `Life Summary: ${ending.en}`,
+    // 판 중간엔 '결산'이 아니라 지금까지 기록 (비평 1라운드 지적 6)
+    state.runOver
+      ? (lang === "ko" ? `인생 결산: ${ending.ko}` : `Life Summary: ${ending.en}`)
+      : (lang === "ko" ? `지금까지 기록 · 이대로 가면 「${ending.ko}」` : `Record so far · heading for: ${ending.en}`),
     lang === "ko"
       ? `Day ${state.day} | 순자산 ${fmtKRW(net)} (현금 ${fmtKRW(state.cash)} + 시장자산 ${fmtKRW(mktVal)} - 부채 ${fmtKRW(state.debt)}) | 주거: ${getHousing().ko} | 업적(${unlocked.length}/${ACHIEVEMENTS.length}): ${achText}`
       : `Day ${state.day} | Net Worth ${fmtKRW(net)} (Cash ${fmtKRW(state.cash)} + Market ${fmtKRW(mktVal)} - Debt ${fmtKRW(state.debt)}) | Housing: ${getHousing().en} | Achievements(${unlocked.length}/${ACHIEVEMENTS.length}): ${achText}`,
@@ -2255,7 +2471,16 @@ function fireEvent(candidate) {
 
 
 // ── 대박·폭망 순간: 화면 전체를 덮는 큰 글씨 ──
-function bigMoment(title, sub, kind = "boom") {
+// 번아웃 회복 방법 한 줄: 지금 집에서 실제로 누를 수 있는 행동 이름으로
+function burnoutFixKo() {
+  const meal = survivalOpt("meal"), wash = survivalOpt("wash");
+  const lib = CULTURE_ACTIVITIES.find((c) => c.id === "library");
+  const menParts = [`'${meal.ko}'(정신 +${meal.men || 0})`, lib ? `'${lib.ko.replace(/\s*\(.*\)/, "")}'(정신 +${lib.men})` : ""].filter(Boolean).join("·");
+  const hyg = wash ? ` / 위생은 '${wash.ko}'(+${wash.hyg})` : "";
+  return `정신력은 ${menParts}${hyg}`;
+}
+
+function bigMoment(title, sub, kind = "boom", ms = 1700) {
   const old = document.getElementById("big-moment");
   if (old) old.remove();
   const el = document.createElement("div");
@@ -2271,7 +2496,7 @@ function bigMoment(title, sub, kind = "boom") {
   if (kind === "bust") document.body.classList.add("shake");
   playSfx(kind === "boom" ? "fanfare" : "warn");
   if (window.sceneBoom) window.sceneBoom(kind, 0);
-  setTimeout(() => el.remove(), 1700);
+  setTimeout(() => el.remove(), ms);
 }
 
 // ── 위기 보스: 15일 한파, 30일 경기 침체, 45일 사기·소송. 피할 수 없고, 어떻게 넘기느냐가 판을 가른다 ──
@@ -2832,7 +3057,7 @@ function startRun(originId, challengeId, seed) {
 .receipt b{display:block;text-align:center;margin-bottom:8px;letter-spacing:2px;border-bottom:2px dashed #8f88b5;padding-bottom:6px}
 .receipt div{display:flex;justify-content:space-between;gap:24px;padding:2px 0;opacity:0;animation:rc-line .2s steps(2) forwards}
 .receipt .tot{border-top:2px dashed #8f88b5;margin-top:6px;padding-top:6px;font-weight:700;font-size:17px}
-.receipt .pos{color:#1f8a4c}.receipt .neg{color:#c2334a}
+.receipt .pos{color:#1f8a4c}.receipt .neg{color:#c2334a}.receipt span{white-space:nowrap}
 .receipt.out{transition:opacity .4s;opacity:0}
 @keyframes rc-in{from{transform:translate(-50%,-20px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 @keyframes rc-line{to{opacity:1}}
@@ -3018,10 +3243,14 @@ function endDay() {
   if (burnout) {
     state.burnoutDay = state.day;
     state.mental = 15;
+    state.burnoutCount = (state.burnoutCount || 0) + 1;
     playSfx("warn");
-    addLog(lang === "ko" ? "번아웃! 몸이 안 움직인다. 오늘은 AP 6만 쓸 수 있다." : "Burnout! Only 6 AP today.", "bad");
-    addChronicle("번아웃으로 하루를 반쯤 날림");
-    bigMoment(lang === "ko" ? "번아웃" : "BURNOUT", lang === "ko" ? "오늘은 AP 6" : "6 AP today", "bust");
+    // 큰 알림은 처음 한 번만(회복 방법 한 줄과 함께). 두 번째부터는 기록 한 줄 + 위쪽 AP 알약 표시.
+    addLog(lang === "ko" ? `번아웃! 오늘은 AP 6만 쓸 수 있다. ${burnoutFixKo()}` : "Burnout! Only 6 AP today. Eat/wash/library to recover.", "bad");
+    if (state.burnoutCount === 1) {
+      addChronicle("번아웃으로 하루를 반쯤 날림");
+      bigMoment(lang === "ko" ? "번아웃" : "BURNOUT", lang === "ko" ? `오늘은 AP 6\n${burnoutFixKo()}` : "6 AP today\nEat, wash, read at the library", "bust", 4200);
+    }
   }
   state.ap = Math.max(1, apMax() - (state.owedAp || 0));
   state.owedAp = 0;
@@ -3079,10 +3308,14 @@ function drawWorldCanvas() {
       void nwEl.offsetWidth;
       nwEl.classList.add("bump");
       const t0 = performance.now();
+      // 큰 돈이 움직이면 숫자가 더 오래 굴러간다
+      const dur = Math.abs(target - from) >= 100000 ? 900 : 450;
+      nwEl.classList.add("roll");
       const step = (t) => {
-        const k = Math.min(1, (t - t0) / 450);
+        const k = Math.min(1, (t - t0) / dur);
         nwEl.textContent = fmtKRW(from + (target - from) * (1 - Math.pow(1 - k, 3)));
         if (k < 1 && drawWorldCanvas.shown === target) requestAnimationFrame(step);
+        else if (k >= 1) nwEl.classList.remove("roll");
       };
       requestAnimationFrame(step);
     } else nwEl.textContent = fmtKRW(target);
@@ -3095,6 +3328,8 @@ function drawWorldCanvas() {
   if (sceneEl && window.renderScene) window.renderScene(state, state.housingId);
   if (mktEl) mktEl.textContent = fmtKRW(getMarketPortfolioValue());
   if (debtTopEl) debtTopEl.textContent = fmtKRW(state.debt);
+  // 폰에선 0원인 칸(시장자산·보증금·부채)을 숨겨 순자산 줄을 짧게
+  [[mktEl, getMarketPortfolioValue()], [depEl, state.deposit || 0], [debtTopEl, state.debt]].forEach(([el, v]) => { if (el && el.parentElement) el.parentElement.classList.toggle("zero", !v); });
   if (seedEl) seedEl.textContent = `#${state.seed || 0}`;
   if (knowEl) knowEl.textContent = `지식 IT${state.knowledge.it}·M${state.knowledge.media}·E${state.knowledge.economy}`;
   if (badgeEl) {
@@ -3153,6 +3388,7 @@ function renderPhoneBody() {
         () => doJob(j.id)
       ));
     }
+    if (state.day <= 3) markFirstHint(body);
   } else if (currentTab === "luck") {
     const maxK = Math.max(state.knowledge.it, state.knowledge.media, state.knowledge.economy);
     const bossBonus = ((state.trust || {}).npc_scrap_boss || 0) >= 25 ? 0.05 : 0;
@@ -3326,7 +3562,7 @@ function renderPhoneBody() {
     body.appendChild(makeCard(
       lang === "ko" ? "인생 연대기 (최근 기록)" : "Life Chronicle",
       chronText || "-",
-      lang === "ko" ? "결산" : "View",
+      state.runOver ? (lang === "ko" ? "결산" : "Summary") : (lang === "ko" ? "기록 보기" : "Record"),
       false,
       showEndingAndAchievements
     ));
@@ -3340,6 +3576,35 @@ function renderPhoneBody() {
       ));
     }
   }
+}
+
+// 첫 3일: 지금 하기 좋은 행동 하나에 반짝 테두리, 첫날엔 위에 한 줄 안내 (비평 1라운드 지적 3)
+function markFirstHint(body) {
+  const cards = [...body.querySelectorAll(".card")];
+  const ok = (c) => c && c.querySelector(".btn-act:not(:disabled)");
+  const title = (c) => ((c && c.querySelector("strong")) || {}).textContent || "";
+  // 그날의 추천 일감(그날 처음 그릴 때 가장 잘 버는 일)은 하루 동안 목록 맨 위에 고정 → 폰에서도 스크롤 없이 보이고, 목록이 들썩이지 않는다
+  if (!markFirstHint.job || markFirstHint.job.day !== state.day || markFirstHint.job.seed !== state.seed) {
+    const best = cards.slice(2).filter(ok).pop();
+    markFirstHint.job = { day: state.day, seed: state.seed, name: best ? title(best) : "" };
+  }
+  const jobCard = markFirstHint.job.name ? cards.slice(2).find((c) => title(c) === markFirstHint.job.name) : null;
+  if (jobCard) body.prepend(jobCard);
+  let pick = null;
+  if (state.stamina < 35 || state.mental < 25) pick = ok(cards[0]) ? cards[0] : null;
+  else if (state.hygiene < 20) pick = ok(cards[1]) ? cards[1] : null;
+  if (!pick) pick = ok(jobCard) ? jobCard : cards.slice(2).filter(ok).pop() || cards.find(ok) || null;
+  if (!pick) return;
+  pick.querySelector(".btn-act").classList.add("hint-glow");
+  if (state.day !== 1) return;
+  const name = (pick.querySelector("strong") || {}).textContent || "";
+  const hint = document.createElement("div");
+  hint.className = "first-hint";
+  hint.innerHTML = lang === "ko"
+    ? `👉 추천: 반짝이는 <b></b> · AP를 다 쓰면 하루 마감`
+    : `👉 Try the glowing <b></b> · out of AP? End day`;
+  hint.querySelector("b").textContent = name;
+  body.prepend(hint);
 }
 
 function makeCard(title, sub, btnText, disabled, onClick) {
@@ -3360,16 +3625,24 @@ function render() {
   const h = getHousing();
   if (window.Life) Life.renderUi();
   document.getElementById("hud-day").textContent = state.mode === "ta" ? `⏱ ${fmtClock(state.taMs || 0)} · D${state.day}` : state.mode === "rank" ? `🏆 Day ${Math.min(state.day, RANK_DAYS)} / ${RANK_DAYS}` : state.mode === "life" && window.Life ? Life.hud() : state.demoMode ? `Day ${state.day} / ${RUN_DAYS}` : `Day ${state.day}`;
-  document.getElementById("hud-ap").textContent = `AP ${state.ap}/${apMax()}`;
+  {
+    // 번아웃 날은 큰 알림 대신(두 번째부터) 위쪽 AP 알약에 표시가 남는다
+    const burn = state.burnoutDay === state.day, apEl = document.getElementById("hud-ap");
+    apEl.textContent = `AP ${state.ap}/${apMax()}${burn ? (lang === "ko" ? " · 번아웃" : " · burnout") : ""}`;
+    apEl.classList.toggle("burn", burn);
+    // 첫 3일은 위쪽 버튼을 ☰ 메뉴로 접어 둔다 (PC). 폰은 원래 접혀 있다.
+    document.body.classList.toggle("early", state.day <= 3 && !state.runOver);
+  }
   document.getElementById("hud-cash").textContent = fmtKRW(state.cash);
   const pv = calcDailyPassiveNet();
   document.getElementById("hud-passive").textContent = `${pv < 0 ? "-" : "+"}${fmtKRW(Math.abs(pv))}/${lang === "ko" ? "일" : "day"}`;
   document.getElementById("hud-passive").style.color = pv < 0 ? "var(--danger)" : "";
-  document.getElementById("hud-macro").textContent = `${lang === "ko" ? "경기" : "Macro"}: ${lang === "ko" ? getMacro().ko : getMacro().en}`;
+  document.getElementById("hud-macro").innerHTML = `<span class="pfx">${lang === "ko" ? "경기" : "Macro"}: </span>${lang === "ko" ? getMacro().ko : getMacro().en}`;
   document.getElementById("ui-housing-name").textContent = lang === "ko" ? h.ko : h.en;
   const ko = lang === "ko";
   document.getElementById("btn-mode").textContent = state.demoMode ? (ko ? `${RUN_DAYS}일 한 판` : `${RUN_DAYS}-day run`) : (ko ? "끝없이 모드" : "Endless mode");
   document.getElementById("btn-bgm").textContent = bgmEnabled ? (ko ? "음악 켬" : "Music on") : (ko ? "음악 끔" : "Music off");
+  document.getElementById("btn-ending").textContent = state.runOver ? (ko ? "결산·업적" : "Summary") : (ko ? "기록·업적" : "Record");
   document.getElementById("btn-sfx").textContent = sfxEnabled ? (ko ? "효과음 켬" : "SFX on") : (ko ? "효과음 끔" : "SFX off");
 
   document.getElementById("bar-stamina").style.width = `${state.stamina}%`;
@@ -3414,7 +3687,7 @@ function render() {
       msgKo = `오늘 밤 월세 ${fmtKRW(getHousing().weeklyRent)}! 못 내면 퇴거돼요. (지금 현금 ${fmtKRW(state.cash)})`;
       msgEn = `Rent ${fmtKRW(getHousing().weeklyRent)} due tonight!`;
     } else if (state.burnoutDay === state.day) {
-      msgKo = "번아웃 중: 오늘은 무리하지 말고 급식소·도서관으로 정신력을 채우세요.";
+      msgKo = `번아웃 중(AP 6): ${burnoutFixKo()}`;
       msgEn = "Burnout: rest today, refill Mental.";
     } else if (state.mental < 20) {
       msgKo = "정신력이 바닥이에요. 0이 되면 다음 날 번아웃(AP 절반)이 옵니다.";
