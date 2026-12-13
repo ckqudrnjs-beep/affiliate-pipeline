@@ -35,7 +35,7 @@
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let adsAmt = 0, fovNow = 75, hurtFlash = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false;
   const keys = {};
-  let mouseDown = false, rmb = false, usePress = false, jumpPress = false, crouchToggle = false, slotReq = -1, healReq = false, fragReq = false, reloadReq = false;
+  let mouseDown = false, firePress = false, rmb = false, usePress = false, jumpPress = false, crouchToggle = false, slotReq = -1, healReq = false, fragReq = false, reloadReq = false;
 
   // ───────── 소리(우리 것 몇 개 더: 줍기·밀물·다침) ─────────
   const SFX = (() => {
@@ -1651,7 +1651,7 @@
     cv.addEventListener("mousedown", e => {
       if (!inMatch) return;
       if (document.pointerLockElement !== cv && QS.get("autostart") !== "1") { requestLock(); return; }
-      if (e.button === 0) mouseDown = true;
+      if (e.button === 0) { mouseDown = true; firePress = true; }   // firePress: 그림 한 장보다 짧은 클릭도 한 발은 나가게(느린 기기 공정, 12/13)
       if (e.button === 2) rmb = true;
     });
     addEventListener("mouseup", e => { if (e.button === 0) mouseDown = false; if (e.button === 2) rmb = false; });
@@ -1705,7 +1705,7 @@
     // 쏘기 버튼은 누른 채 끌면 보기도 됨
     for (const id of ["tb-fire", "tb-fire2"]) {
       const b = $(id);
-      b.addEventListener("touchstart", e => { e.preventDefault(); touch.fire = true; const t = e.changedTouches[0]; if (touch.lookId == null) { touch.lookId = t.identifier; touch.lx = t.clientX; touch.ly = t.clientY; } b.classList.add("on"); }, { passive: false });
+      b.addEventListener("touchstart", e => { e.preventDefault(); touch.fire = true; firePress = true; const t = e.changedTouches[0]; if (touch.lookId == null) { touch.lookId = t.identifier; touch.lx = t.clientX; touch.ly = t.clientY; } b.classList.add("on"); }, { passive: false });
       b.addEventListener("touchend", e => { touch.fire = false; b.classList.remove("on"); });
     }
     const tap = (id, fn) => $(id).addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); fn($(id)); }, { passive: false });
@@ -1728,7 +1728,7 @@
     inp.mx = mx; inp.mz = mz;
     // 반동이 조준에 들어감(쏠 때 위로 튐 → 천천히 돌아옴)
     inp.yaw = yaw + yawKick; inp.pitch = pitch + pitchKick;
-    inp.fire = mouseDown || touch.fire;
+    inp.fire = mouseDown || touch.fire || firePress; firePress = false;
     inp.ads = rmb || touch.ads;
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
     inp.jump = jumpPress; jumpPress = false;
@@ -1962,6 +1962,7 @@
     else v.set(player.x, S.eyeOf(player) - 0.1, player.z);
     return v;
   }
+  function kickRecover(dt) { pitchKick = Math.max(0, pitchKick - dt * (0.9 + pitchKick * 3)); yawKick *= Math.max(0, 1 - dt * 6); }
   function recoil(W) {
     const rz = W.recZ || 0.1, rr = W.recRot || 0.1, side = Math.random() - 0.5;
     vmSpring.z = Math.min(rz * 1.9, vmSpring.z + rz * 0.85); vmSpring.vz += rz * 9;
@@ -2417,8 +2418,6 @@
       const spd = f.onGround && f.veh < 0 ? f.moveSpd : 0;
       bobT += dt * (spd > 5.8 ? 11 : 8) * Math.min(1, spd / 3);
       const bob = Math.sin(bobT) * 0.035 * Math.min(1, spd / 5) * (1 - adsAmt * 0.8);
-      pitchKick = Math.max(0, pitchKick - dt * (0.9 + pitchKick * 3));
-      yawKick *= Math.max(0, 1 - dt * 6);
       camShake = Math.max(0, camShake - dt * 2.2);
       const sh = camShake * camShake;
       const dy = 0;
@@ -2648,7 +2647,7 @@
     fpsAcc += realDt; fpsN++; if (fpsAcc > 1) { fpsNow = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
     _tmpV = _tmpV || new THREE.Vector3();
     if (started && !st.paused) {
-      if (player.alive && inMatch) { buildPlayerInput(rawDt); aimAssist(rawDt); }
+      if (player.alive && inMatch) { buildPlayerInput(rawDt); aimAssist(Math.min(0.1, realDt)); }   // 조준 보정 세기는 실제 시간 기준(느린 기기에서 약해지지 않게)
       else { const i = player.input; i.fire = false; i.mx = i.mz = 0; i.jump = false; }
       if (!player.alive) deathT += realDt;
       simAcc += realDt;
@@ -2656,10 +2655,11 @@
       const NETH = window.ISLE_NET && window.ISLE_NET.active ? window.ISLE_NET : null;   // 같이 하기(island-net.js)
       if (NETH && NETH.role === "guest") { n = NETH.guestStep(realDt) || 0; simAcc = 0; }
       else { while (simAcc >= 1 / 60 && n < 10) { if (NETH) NETH.hostInputs(); S.step(st, 1 / 60); simAcc -= 1 / 60; n++; } if (NETH) NETH.hostAfter(realDt); }
+      for (let k = 0; k < n; k++) kickRecover(1 / 60);   // 반동 되돌림은 계산 단계마다(fps 와 무관하게 같은 속도, 12/13 공정)
       if (n >= 10) simAcc = 0;   // 느린 기기에서 따라잡기 계산이 쌓여 더 느려지지 않게(예전 30, 6fps 까지는 제 속도)
       // 120Hz 화면 등: 이번 그림에서 계산 단계가 0번이면 한 번 누른 입력(점프·줍기·장전…)이 사라지지 않게 다음 그림으로 넘김(12/13 BK '움직이면서 점프가 안 된다')
       if (n === 0 && player.alive && inMatch) {
-        const i = player.input; if (i.jump) jumpPress = true;
+        const i = player.input; if (i.jump) jumpPress = true; if (i.fire && !mouseDown && !touch.fire) firePress = true;
         if (!(NETH && NETH.role === "guest")) { if (i.use) usePress = true; if (i.reload) reloadReq = true; if (i.heal) healReq = true; if (i.throw) fragReq = true; if (i.slot != null && i.slot >= 0 && slotReq < 0) slotReq = i.slot; }   // 손님은 이미 보낼 묶음(pend)에 담김
       }
       processEvents();
@@ -2718,7 +2718,7 @@
     // 멈춘 채 한 발 쏘고 dt 초만큼 효과를 진행(사진용: 불꽃·자국·불티가 정확한 시점에 찍힘)
     snapShot(dt = 0.05) { frozen = true; player.fireCd = 0; player.prevFire = false; player.input.fire = true; player.input.yaw = yaw; player.input.pitch = pitch; S.step(st, 1 / 60); player.input.fire = false; processEvents(); this.advance(dt); return shotsFired; },
     // 실제 입력(마우스·터치)을 그대로 읽으며 시간을 sec 만큼 1/60 씩 진행(사진용, 멈춤 상태 유지)
-    stepInput(sec) { frozen = true; const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { buildPlayerInput(1 / 60); S.step(st, 1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return { time: st.time, shots: shotsFired }; },
+    stepInput(sec) { frozen = true; const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { buildPlayerInput(1 / 60); S.step(st, 1 / 60); kickRecover(1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return { time: st.time, shots: shotsFired }; },
     deathT() { return deathT; },
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = (m.getObjectByName('DEF-handR') || m.getObjectByName('mixamorigRightHand')).getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
@@ -2751,7 +2751,7 @@
     botPx(i) { const b = st.fighters[i]; if (!b) return null; const H = innerHeight; const t = new THREE.Vector3(b.x, b.y + 1.8, b.z).project(camera), f0 = new THREE.Vector3(b.x, b.y, b.z).project(camera); return Math.round(Math.abs(t.y - f0.y) / 2 * H); },
     botPos(i) { const b = st.fighters[i]; return b ? { x: b.x, y: b.y, z: b.z } : null; },
     botHp(i) { const b = st.fighters[i]; return b ? b.hp : null; },
-    advance(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { S.step(st, 1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return st.time; },
+    advance(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { S.step(st, 1 / 60); kickRecover(1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return st.time; },
     shots() { return shotsFired; },
     state() { if (!st || !st.world || !player) return { ready: false, started, seed: window.__isleSeed == null ? null : window.__isleSeed }; return { ready: true, seed: st.seed, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
     teleport(x, z, faceX, faceZ) { player.x = x; player.z = z; player.y = S.groundAt(st.world, x, z, 99); player.vy = 0; player.fallT = 0; player.onGround = true; if (faceX != null) yaw = Math.atan2(-(faceX - x), -(faceZ - z)); return [player.x, player.y, player.z]; },
