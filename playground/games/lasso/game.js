@@ -1575,7 +1575,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
 
     // 기뢰: 구운 가시 몸(돌아감) + 흐린 경고 고리 + 깜박이는 빨간 불
     const blinkOn = (nowMs % 600) < 300;
-    for (let i = 0; i < mines.length; i++) {
+    const drawMines = () => { for (let i = 0; i < mines.length; i++) {
       const m = mines[i];
       let mx = m.x, my = m.y;
       if (frz && m._fx != null) { mx += (m._fx - m.x) * frz; my += (m._fy - m.y) * frz; }
@@ -1585,7 +1585,8 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       if (blinkOn) { ctx.globalCompositeOperation = 'lighter'; blit(SPR.gRed, mx, my); ctx.globalCompositeOperation = 'source-over'; }
       ctx.fillStyle = blinkOn ? '#ff3a3a' : '#4a0d0d';
       ctx.beginPath(); ctx.arc(mx, my, 4.2, 0, Math.PI * 2); ctx.fill();
-    }
+    } };
+    drawMines();
 
     // 앞쪽 층: 흐린 큰 빛망울이 코어 앞을 천천히 지나감(깊이)
     if (quality > 0) {
@@ -1697,6 +1698,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       const y = banner.y - (k > 0.72 ? (k - 0.72) * 60 : 0);
       ctx.drawImage(b.c, W / 2 - b.w * sc / 2, y - b.h * sc / 2, b.w * sc, b.h * sc);
       ctx.globalAlpha = 1;
+      drawMines();  // 기뢰는 단계 글씨에 가려지지 않게 위에 한 번 더(그림만)
     }
 
     // 기뢰: 가장자리 빨간 비네트
