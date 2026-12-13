@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import re
 import tempfile
 import unittest
 from datetime import date
@@ -119,8 +120,15 @@ class PlaygroundTest(unittest.TestCase):
         d = self._build()
         sm = (d / "sitemap.xml").read_text(encoding="utf-8")
         gdir = ROOT / "playground" / "guides"
+        down = set() if pg.show_down() else {g["slug"] for g in pg.load_games() if g.get("down")}
         for f in gdir.glob("*.md"):
             page = (d / "guide" / f"{f.stem}.html").read_text(encoding="utf-8")
+            game = (re.search(r"^game:\s*(\S+)", f.read_text(encoding="utf-8"), re.M) or [None, None])[1]
+            if game in down:  # 잠시 내린 게임(meta.json "down", BK 12/13)의 공략은 '고치는 중' 공지만(noindex, 사이트맵 제외)
+                self.assertIn(pg.DOWN_TEXT, page)
+                self.assertIn("noindex", page)
+                self.assertNotIn(f"/guide/{f.stem}</loc>", sm)
+                continue
             self.assertNotIn("noindex", page)
             self.assertIn(f"/guide/{f.stem}</loc>", sm)
             self.assertIn('"@type": "Article"', page)

@@ -29,7 +29,9 @@ class PlanTest(unittest.TestCase):
 
     def test_real_config_has_enough_games(self):
         rec = json.loads(pathlib.Path("config/raksil_rec.json").read_text(encoding="utf-8"))
-        self.assertGreaterEqual(len(lf.eligible(rec)), lf.ROUNDS + 1)
+        # 12/13 게임 3개(봉투 꽉!·한 상 콤보·동전탑) 서비스 종료로 기록 읽기(final)가 되는 게임이 7 → 4종. 본편 4라운드는 되지만 예비가 없다.
+        # 예비(ROUNDS + 1)를 되찾으려면 다른 게임에 config/raksil_rec.json "final" 을 넣는다.
+        self.assertGreaterEqual(len(lf.eligible(rec)), lf.ROUNDS)
 
     def test_overlap_with_last_ep_at_most_one(self):
         log = {}

@@ -130,7 +130,7 @@ def main(argv: list[str]) -> int:
         base = a.base
         if not base:
             site = tmp / "site"
-            env = dict(os.environ, PG_NO_STATS="1")
+            env = dict(os.environ, PG_NO_STATS="1", PG_SHOW_DOWN="1")  # 잠시 내린(down) 게임도 포스터는 게임 화면으로 찍는다(공지 화면이 찍히지 않게)
             subprocess.run([sys.executable, str(HERE / "build.py"), str(site)], cwd=HERE, env=env, check=True, stdout=subprocess.DEVNULL)
             srv, base = serve(site)
         shots = tmp / "shots"

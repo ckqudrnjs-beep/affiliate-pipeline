@@ -8,7 +8,7 @@ import unittest
 from pipeline import raksil_games as rg
 
 G = [{"slug": "spot", "name": "틀린그림", "short": "", "order": 1},
-     {"slug": "range", "name": "네온 사격장", "short": "", "order": 2},
+     {"slug": "stop", "name": "딱 멈춰!", "short": "", "order": 2},
      {"slug": "dodge", "name": "별똥별 피하기", "short": "", "order": 3}]
 MON, THU, SAT = dt.date(2026, 11, 16), dt.date(2026, 11, 19), dt.date(2026, 11, 21)
 
@@ -43,6 +43,11 @@ class T(unittest.TestCase):
             (p / "x").mkdir()
             (p / "x" / "meta.json").write_text("{bad", encoding="utf-8")
             self.assertEqual([g["slug"] for g in rg.discover(p)], ["a", "b"])
+            # 테스터 전용(hidden)·잠시 내린 게임(down, BK 12/13)은 쇼츠 대상이 아니다
+            for slug, flag in (("h", "hidden"), ("d", "down")):
+                (p / slug).mkdir()
+                (p / slug / "meta.json").write_text(json.dumps({"name": slug, "order": 0, flag: True}), encoding="utf-8")
+            self.assertEqual([g["slug"] for g in rg.discover(p)], ["a", "b"])
 
     def test_rotation_off_only_new_games(self):
         games = G + [{"slug": "tower", "name": "하늘 탑 쌓기", "short": "", "order": 9}]
@@ -59,18 +64,18 @@ class T(unittest.TestCase):
 
     def test_old_games_no_intro(self):
         self.assertEqual(rg.plan(SAT, G, {}), ("none", None, None))
-        self.assertEqual(rg.plan(MON, G, {}), ("range", None, None))
+        self.assertEqual(rg.plan(MON, G, {}), ("none", None, None))  # 월 네온 사격장은 12/13 게임 종료로 없앰
 
     def test_new_game_intro_first_any_day(self):
         games = G + [{"slug": "tower", "name": "하늘 탑 쌓기", "short": "", "order": 9}]
         self.assertEqual(rg.plan(SAT, games, {}), ("game", "tower", "new"))
         self.assertEqual(rg.plan(MON, games, {}), ("game", "tower", "new"))
         log = {"2026-11-21-game-tower-new": {"qid": "x"}}
-        self.assertEqual(rg.plan(MON, games, log), ("range", None, None))
+        self.assertEqual(rg.plan(MON, games, log), ("none", None, None))
 
     def test_thursday_rotation_least_recent(self):
         self.assertEqual(rg.plan(THU, G, {}), ("game", "spot", "play"))
-        log = {"2026-11-12-game-spot": {}, "2026-11-05-game-dodge": {}}
+        log = {"2026-11-12-game-spot": {}, "2026-11-05-game-dodge": {}, "2026-11-14-game-stop": {}}
         self.assertEqual(rg.plan(THU, G, log), ("game", "dodge", "play"))
         log["2026-11-13-game-dodge"] = {}
         self.assertEqual(rg.plan(THU, G, log), ("game", "spot", "play"))
@@ -86,9 +91,10 @@ class T(unittest.TestCase):
             p.write_text('{"hold_new": true}', encoding="utf-8")
             self.assertTrue(rg.hold_new(p))
 
-    def test_history_includes_range(self):
+    def test_history_ignores_old_range_keys(self):
+        """옛 사격장 쇼츠 기록("<날짜>-range")은 역사 기록으로 남아 있지만 로테이션 계산에는 안 쓴다(12/13 게임 종료)."""
         h = rg.history({"2026-11-16-range": {}, "2026-11-13": {}, "2026-11-20-game-tower-new": {}})
-        self.assertEqual(h, {"range": "2026-11-16", "tower": "2026-11-20"})
+        self.assertEqual(h, {"tower": "2026-11-20"})
 
     def test_texts(self):
         g = {"slug": "tower", "name": "하늘 탑 쌓기", "short": "블록 쌓기", "order": 1}
@@ -152,14 +158,14 @@ class T(unittest.TestCase):
     def test_quality_gate_hooks_batch(self):
         """다시 짜기가 낸 여러 안을 차례로 모두 채점하고, 묶음이 끝나야 다시 짠다."""
         from pipeline import raksil_games as rg, raksil_shorts as rs
-        g = {"slug": "x", "name": "동전탑", "short": "동전 밀기"}
+        g = {"slug": "x", "name": "하늘 탑 쌓기", "short": "블록 쌓기"}
         good = {"fresh": 9, "insight": 3, "afterglow": 3, "joy": 8, "addictive": 8, "copy": 8, "layout": 8, "note": ""}
         low = {**good, "copy": 4, "note": "막연"}
         old = (rs.judge, rg.replan_hook)
         try:
             seen, asked = [], []
             rs.judge = lambda kind, brief: (seen.append(brief), good if len(seen) == 4 else low)[1]
-            rg.replan_hook = lambda g, kind, sc, hist, fresh: (asked.append(1), [(f"후킹{k}", f"동전탑 대사{k}") for k in range(3)])[1]
+            rg.replan_hook = lambda g, kind, sc, hist, fresh: (asked.append(1), [(f"후킹{k}", f"탑 대사{k}") for k in range(3)])[1]
             hook, say, why, sc = rg.gate(g, "new", dt.date(2026, 11, 22), "처음", ["a", "b"])
             self.assertEqual((hook, why), ("후킹2", ""))
             self.assertEqual(len(asked), 1)

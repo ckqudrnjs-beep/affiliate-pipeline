@@ -33,17 +33,17 @@ class IndexNowTest(unittest.TestCase):
         self.assertEqual(ix.read_seen(ix.write_seen(live)), live)
 
     def test_changed_files_to_urls(self):
-        u = ix.urls_for_changed(["playground/guides/dodge.md", "playground/games/bag/game.js",
+        u = ix.urls_for_changed(["playground/guides/dodge.md", "playground/games/tower/game.js",
                                  "playground/guides/en/sky.md", "playground/build.py"])
-        self.assertEqual(u, {"https://5raksil.com/guide/dodge", "https://5raksil.com/games/bag",
+        self.assertEqual(u, {"https://5raksil.com/guide/dodge", "https://5raksil.com/games/tower",
                              "https://5raksil.com/en/guide/sky"})
 
     def test_pick_only_sitemap_urls(self):
-        live = ["https://5raksil.com/", "https://5raksil.com/games/bag", "https://5raksil.com/guide/new"]
-        seen = {"https://5raksil.com/", "https://5raksil.com/games/bag"}
-        changed = {"https://5raksil.com/games/bag", "https://5raksil.com/q/123"}  # q 는 사이트맵에 없음 → 안 보냄
+        live = ["https://5raksil.com/", "https://5raksil.com/games/tower", "https://5raksil.com/guide/new"]
+        seen = {"https://5raksil.com/", "https://5raksil.com/games/tower"}
+        changed = {"https://5raksil.com/games/tower", "https://5raksil.com/q/123"}  # q 는 사이트맵에 없음 → 안 보냄
         self.assertEqual(ix.pick(live, seen, changed, False),
-                         ["https://5raksil.com/games/bag", "https://5raksil.com/guide/new"])
+                         ["https://5raksil.com/games/tower", "https://5raksil.com/guide/new"])
         self.assertEqual(ix.pick(live, seen, set(), True), live)
 
     def test_sitemap_parse(self):

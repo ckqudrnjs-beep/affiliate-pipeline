@@ -1,10 +1,7 @@
 {
   "name": "5raksil-3d",
   "private": true,
-  "description": "5락실 3D 게임 원본. 빌드 결과(static/js/*.js)는 저장소에 커밋한다(Cloudflare 빌드는 파이썬만 실행).",
-  "scripts": {
-    "build": "esbuild range/main.js --bundle --minify --format=esm --target=es2020 --legal-comments=none --outfile=../static/js/range.js"
-  },
+  "description": "5락실 3D 작업 도구(캐릭터 스프라이트 chars/, 끊어진 하늘 sky/). 빌드 결과(static/js/*.js)는 저장소에 커밋한다(Cloudflare 빌드는 파이썬만 실행). 네온 사격장(range/)은 2026-12-13 서비스 종료로 지움.",
   "devDependencies": {
     "esbuild": "0.24.0",
     "three": "0.170.0"
