@@ -42,12 +42,14 @@ PRICES = {
 OPUS, SONNET, HAIKU = "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"
 
 CYCLE_DAY = 15          # 크레딧 회차 시작일(이번 회차 12/14 만료 → 15일 시작으로 본다)
-CAP_USD = 95.0          # 회차 전체 상한 (100달러 중 5달러 여유)
+CAP_USD = 95.0          # 회차 전체 상한 기본값 (Max 100달러 중 5달러 여유). 회차별 실제 상한은 cap_usd(d)
+CAP_MARGIN = 5.0        # 크레딧에서 남겨 두는 여유
+PAID = ROOT / "config/paid_services.json"   # 회차별 크레딧 금액 (12/13 울트라 → 12/15 회차부터 200달러)
 # 작업별 회차 상한. 합계가 CAP 보다 작고, 남는 돈은 polish 가 회차 끝에 쓴다.
 # 11/28 BK '남은 크레딧 최대한, 12/1 전에': toon 15→25(12월 빈 편 후보 미리), 묶음 작업(credit_burn) 상한 추가
 # 12/5 BK 두 번째 묶음(남은 45달러): fix·raksilrev·faq 추가, drafts 10→16(1월분)
 JOB_CAP = {"fix": 14.0, "raksilrev": 9.0, "faq": 2.0, "toon": 25.0, "boost": 15.0, "drafts": 16.0, "review": 6.0, "thin": 6.0, "raksilq": 5.0,
-           "titles": 8.0, "adsense": 12.0, "shorts": 6.0, "naver": 8.0, "check": 3.0, "raksil": 12.0, "early": 1.0, "english": 2.0, "raksilvoice": 3.0, "polish": 95.0}
+           "titles": 8.0, "adsense": 12.0, "shorts": 6.0, "naver": 8.0, "check": 3.0, "raksil": 12.0, "early": 1.0, "english": 2.0, "raksilvoice": 3.0, "polish": 1000.0}  # polish 는 회차 전체 상한(cap_usd)이 막는다
 # 12/5 raksilvoice: 5락실 해설 음성 대본 (pipeline.raksil_voice, Sonnet + 장면 사진, 한 편 약 2~3센트)
 # 11/29 english: 5락실·BEEKAY SONGS 영어 제목·설명 (pipeline.yt_english, Sonnet 한 편 약 0.005달러)
 # 작업별 하루 상한 (11/27: raksil 회차 5달러가 11/22·11/24 다시 만들기 몇 번에 거의 다 써져 12일 만에 바닥 → 그날 편이 채점 못 해 쉼).
@@ -83,6 +85,31 @@ def cycle_end(d: dt.date) -> dt.date:
     s = cycle_start(d)
     nxt = (s.replace(day=1) + dt.timedelta(days=40)).replace(day=CYCLE_DAY)
     return nxt - dt.timedelta(days=1)
+
+
+def credit_usd(d: dt.date) -> float:
+    """이 회차 API 크레딧(달러). 환경 변수 CLAUDE_CYCLE_CREDIT > config/paid_services.json 의 회차 시작일 기준 마지막 확인된(confirmed) 값 > 100."""
+    env = os.environ.get("CLAUDE_CYCLE_CREDIT", "").strip()
+    if env:
+        try:
+            return float(env)
+        except ValueError:
+            pass
+    usd = 100.0
+    try:
+        rows = json.loads(PAID.read_text(encoding="utf-8")).get("claude_api_credit", [])
+    except (OSError, ValueError):
+        rows = []
+    start = cycle_start(d).isoformat()
+    for r in sorted(rows, key=lambda r: r["from"]):
+        if r["from"] <= start and r.get("confirmed", True):  # 확인 안 된 금액(예: 울트라 200달러)은 상한에 안 씀
+            usd = float(r["usd"])
+    return usd
+
+
+def cap_usd(d: dt.date) -> float:
+    """회차 전체 상한 = 크레딧 - 여유 5달러. 넘으면 카드 없이 API 가 막히니 돈이 더 나가지는 않는다."""
+    return max(credit_usd(d) - CAP_MARGIN, 0.0)
 
 
 def ledger_path(d: dt.date) -> pathlib.Path:
@@ -136,8 +163,8 @@ def day_cap(job: str) -> float | None:
 def check_budget(d: dt.date, job: str, need: float, reserve: float = 0.0) -> None:
     """need 를 쓰고도 각 상한 안이어야 한다. reserve: 이 호출 뒤에도 남겨 둘 돈(다시 짜기가 채점 몫까지 써 버리지 않게)."""
     need = need + reserve
-    if spent(d) + need > CAP_USD:
-        raise BudgetError(f"회차 상한 {CAP_USD}달러에 닿아 {job} 건너뜀 (사용 {spent(d)}달러)")
+    if spent(d) + need > cap_usd(d):
+        raise BudgetError(f"회차 상한 {cap_usd(d)}달러에 닿아 {job} 건너뜀 (사용 {spent(d)}달러)")
     if spent(d, job) + need > JOB_CAP[job]:
         raise BudgetError(f"{job} 회차 상한 {JOB_CAP[job]}달러에 닿아 건너뜀 (사용 {spent(d, job)}달러)")
     cap = day_cap(job)
@@ -955,7 +982,7 @@ def polish(today: dt.date | None = None, max_articles: int = 6) -> int:
     from . import articles, calcs
     today = today or today_kst()
     left_days = (cycle_end(today) - today).days
-    remaining = CAP_USD - spent(today)
+    remaining = cap_usd(today) - spent(today)
     if left_days >= POLISH_DAYS or remaining < 3:
         print(f"polish 안 함 (회차 끝까지 {left_days}일, 남은 {remaining:.2f}달러)")
         return 0
@@ -966,7 +993,7 @@ def polish(today: dt.date | None = None, max_articles: int = 6) -> int:
     rules = (ROOT / "docs/ARTICLES_AUTO.md").read_text(encoding="utf-8")
     changed, notes = [], []
     for f in files[:max_articles]:
-        if CAP_USD - spent(today) < 3:
+        if cap_usd(today) - spent(today) < 3:
             break
         a = json.loads(f.read_text(encoding="utf-8"))
         if a.get("updated", "") >= (today - dt.timedelta(days=30)).isoformat():
@@ -1007,7 +1034,7 @@ def usage(today: dt.date | None = None) -> int:
     for r in rows:
         by[r["job"]] = round(by.get(r["job"], 0) + r["usd"], 4)
     print(json.dumps({"cycle": [cycle_start(today).isoformat(), cycle_end(today).isoformat()], "spent": spent(today),
-                      "cap": CAP_USD, "by_job": by}, ensure_ascii=False, indent=1))
+                      "cap": cap_usd(today), "by_job": by}, ensure_ascii=False, indent=1))
     return 0
 
 
