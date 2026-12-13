@@ -15969,5 +15969,15 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0043
+ },
+ {
+  "date": "2026-12-14",
+  "job": "raksil",
+  "model": "claude-sonnet-5-5",
+  "in": 2861,
+  "out": 265,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0084
  }
 ]
