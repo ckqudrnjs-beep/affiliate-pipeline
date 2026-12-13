@@ -58,13 +58,27 @@
   },
   {
    "name": "Higgsfield",
-   "state": "거의 소진(12/11). 기본은 코드 그림 0원",
-   "check": "Higgsfield balance 도구"
+   "state": "12/13 잔액 11.35. BK: 추가 구매 안 함, 에잇섬 캐릭터는 0원 코드 그림",
+   "check": "Higgsfield balance 도구",
+   "plan": "starter (구독, 월 금액 확인 필요)",
+   "balance": "11.35 (12/13)",
+   "keep_check": "다음 갱신 전 유지 여부 BK 결정(쓸 곳 없으면 해지)"
   },
   {
    "name": "Kling",
-   "state": "11/22 기준 142 남음. 쓰기 전 BK 확인",
-   "check": "kling query_membership_and_credits 도구"
+   "state": "12/13 잔액 2. 쓰기 전 BK 확인. 사실상 쓸 곳 없음",
+   "check": "kling query_membership_and_credits 도구",
+   "plan": "Standard VIP (구독, 월 금액 확인 필요)",
+   "balance": "2 (12/13)",
+   "keep_check": "다음 갱신 전 해지 검토"
+  },
+  {
+   "name": "Google Flow",
+   "balance": "908 (12/13 BK)",
+   "plan": "Google AI 구독 크레딧(금액·초기화 주기 확인 필요)",
+   "state": "이미지·영상만 가능. 삼촌 AI 영상 제작은 12/5 중단, 새 Veo 클립은 금화 금지 등 규칙. 지금 쓰는 곳 없음",
+   "uses": "쓸 수 있는 곳 후보: 5락실 롱폼·쇼츠 짧은 인트로 컷(글자 없는 장면), 사이트 글 대표 그림. 게임 그림은 0원 코드 그림이 기본(BK 12/13)",
+   "keep_check": "매달 사라지는지 확인 → 쓸 곳이 없으면 구독 등급을 낮추는 쪽"
   }
  ],
  "api_cycle_day": 15,
