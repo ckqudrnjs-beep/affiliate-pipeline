@@ -362,7 +362,7 @@ window.ISLE_WORLD = (() => {
     const col = new Float32Array(pos.count * 3);
     const nz = ISLE_SIM.makeNoise(world.seed + 99);
     const sand = new THREE.Color("#ead8a8"), wet = new THREE.Color("#b29a6c"), sea = new THREE.Color("#9fb59a"), shell = new THREE.Color("#f3ead2");
-    const grassA = new THREE.Color("#7a9a3a"), grassB = new THREE.Color("#4c7a2c"), dry = new THREE.Color("#b3a55c"), lush = new THREE.Color("#3f7032");
+    const grassA = new THREE.Color("#9aad4e"), grassB = new THREE.Color("#72943c"), dry = new THREE.Color("#cdbd6e"), lush = new THREE.Color("#5c873c");
     const rock = new THREE.Color("#a0968a"), rockD = new THREE.Color("#766d63"), dirt = new THREE.Color("#9a7850"), dirtD = new THREE.Color("#7a5c3c"), moss = new THREE.Color("#66793a");
     const tmp = new THREE.Color(), t2 = new THREE.Color();
     for (let i = 0; i < pos.count; i++) {
@@ -376,7 +376,7 @@ window.ISLE_WORLD = (() => {
       else if (h < 1.9 + n1 * 0.8) { tmp.copy(sand).lerp(wet, Math.max(0, 0.75 - h) * 0.9); tmp.lerp(shell, Math.max(0, n3) * 0.35); }
       else {
         tmp.copy(grassA).lerp(grassB, Math.min(1, Math.max(0, n1 * 1.6 + 0.5)));
-        tmp.lerp(dry, Math.max(0, n2) * 0.30 + Math.max(0, n3 - 0.25) * 0.5);
+        tmp.lerp(dry, 0.12 + Math.max(0, n2) * 0.34 + Math.max(0, n3 - 0.15) * 0.6);
         tmp.lerp(lush, Math.max(0, -n3 - 0.2) * 0.7);
         if (h < 2.6) tmp.lerp(sand, (2.6 - h) / 1.2 * 0.6);
         tmp.lerp(dirtD, smooth(0.28, 0.45, s) * 0.5);          // 비탈은 흙이 드러남
@@ -630,7 +630,7 @@ window.ISLE_WORLD = (() => {
   function grassGeo(nBlade = 7, hMul = 1) {
     // 잎 하나를 앞·뒤 두 장으로(뒷면이 검게 보이지 않게, 법선은 위)
     const pos = [], cols = [];
-    const cA = new THREE.Color("#4f7a2e"), cB = new THREE.Color("#b9c46c"), cM = new THREE.Color("#7fa043");
+    const cA = new THREE.Color("#72913c"), cB = new THREE.Color("#dcd486"), cM = new THREE.Color("#a6b454");
     for (let i = 0; i < nBlade; i++) {
       const a = i * 0.9 + (i % 2) * 0.4, r = 0.06 + (i % 3) * 0.05, h = (0.22 + (i % 3) * 0.1) * hMul;
       const bx = Math.cos(a) * r, bz = Math.sin(a) * r, sx = -Math.sin(a) * 0.03, sz = Math.cos(a) * 0.03;
@@ -691,7 +691,7 @@ window.ISLE_WORLD = (() => {
     for (let i = 0; i < n; i++) {
       mx.makeTranslation(R() * S, 0, R() * S); m.setMatrixAt(i, mx);
       if (o.colors) { col.set(o.colors[Math.floor(R() * o.colors.length)]); m.setColorAt(i, col); }
-      else if (o.vary) { const k = 0.8 + R() * 0.4; col.setRGB(k * (0.9 + R() * 0.25), k, k * (0.8 + R() * 0.3)); m.setColorAt(i, col); }
+      else if (o.vary) { const k = 0.85 + R() * 0.35; col.setRGB(k * (0.95 + R() * 0.3), k, k * (0.7 + R() * 0.3)); m.setColorAt(i, col); }
     }
     m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
     return m;
@@ -1281,7 +1281,8 @@ window.ISLE_WORLD = (() => {
     const G = {};
     G.fence = join([B(0.1, 1.15, 0.1, -1.15, 0.57, 0, wdD), B(0.1, 1.15, 0.1, 1.15, 0.57, 0, wdD), B(2.4, 0.08, 0.05, 0, 0.4, -0.03, wd), B(2.4, 0.08, 0.05, 0, 0.86, -0.03, wd),
       ...[0, 1, 2, 3, 4, 5, 6].map(i => B(0.15, 0.98 + (i * 7 % 3) * 0.05, 0.03, -0.99 + i * 0.33, 0.52, 0.02, ["#d9d2c0", "#c9c0aa", "#e2dccb"][i % 3], 0, 0, (i % 2 ? 0.03 : -0.02)))]);
-    G.lamp = join([C(0.05, 0.08, 3.2, 0, 1.6, 0, iron), C(0.16, 0.2, 0.25, 0, 0.12, 0, "#55585a"), B(0.7, 0.05, 0.05, 0.33, 3.12, 0, iron), B(0.24, 0.3, 0.24, 0.62, 2.92, 0, "#fff0b8"), B(0.32, 0.05, 0.32, 0.62, 3.09, 0, iron), B(0.3, 0.04, 0.3, 0.62, 2.76, 0, iron)]);
+    const post = (c, x, y) => c.set(Math.floor(y / 0.4) % 2 ? "#a58460" : "#8f7252").multiplyScalar(y < 0.5 ? 0.75 : 1);
+    G.lamp = join([C(0.06, 0.09, 3.2, 0, 1.6, 0, post), C(0.16, 0.2, 0.25, 0, 0.12, 0, "#8a8378"), C(0.1, 0.1, 0.06, 0, 1.2, 0, "#3fa8a0"), B(0.7, 0.06, 0.06, 0.33, 3.12, 0, wd), B(0.24, 0.3, 0.24, 0.62, 2.92, 0, "#fff0b8"), B(0.32, 0.05, 0.32, 0.62, 3.09, 0, iron), B(0.3, 0.04, 0.3, 0.62, 2.76, 0, iron)]);
     { const g = new THREE.CylinderGeometry(0.8, 0.8, 4.2, 10, 8, false, 0, Math.PI); g.rotateZ(Math.PI / 2);
       const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 - Math.pow(Math.min(1, Math.abs(p.getX(i)) / 2.1), 2.2) * 0.82; p.setY(i, p.getY(i) * k); p.setZ(i, p.getZ(i) * k); }
       g.computeVertexNormals();
@@ -1370,7 +1371,7 @@ window.ISLE_WORLD = (() => {
     const by = k => P.filter(p => p.k === k);
     const blobs = D.blobs.slice();
     // 야자수 3가지 기울기
-    const palmMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, map: palmTex(), alphaTest: 0.35 }), 0.0012), 0.08, 0.3);
+    const palmMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, map: palmTex(), alphaTest: 0.35 }), 0.0012), 0.14, 0.3);
     const palms = by("palm");
     [0.1, 0.25, 0.4].forEach((lean, vi) => {
       const list = palms.filter(p => (p.lean < 0.22 ? 0 : p.lean < 0.32 ? 1 : 2) === vi);
@@ -1394,14 +1395,14 @@ window.ISLE_WORLD = (() => {
       const a = R() * 6.28, d = Math.sqrt(R()) * world.ISLAND_R;
       const x = Math.cos(a) * d, z = Math.sin(a) * d, h = S.heightAt(world, x, z);
       if (h < 2.0 || S.slopeAt(world, x, z) > 0.5 || plan.path(x, z) > 0.3 || plan.inHouse(x, z, 0.6)) continue;
-      grassList.push({ x, y: h, z, r: R() * 6.28, s: 1.0 + R() * 1.2 });
+      grassList.push({ x, y: h, z, r: R() * 6.28, s: 0.8 + R() * 0.9 });   // 가장 큰 것도 0.7m(허리 아래)
     }
     const grassMat = addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 0.6);
     const grass = instanced(grassGeo(), grassMat, grassList, (o, p) => { o.position.set(p.x, p.y - 0.05, p.z); o.rotation.set(0, p.r, 0); o.scale.setScalar(p.s); }, false);
     grass.receiveShadow = false;
     root.add(grass);
     const field = fieldTexture(world);
-    root.add(nearPatch(world, field, grassGeo(5, 1.25), opts.mobile ? 4500 : 14000, opts.mobile ? 40 : 58, { ch: "g", s0: 0.7, s1: 0.9, sway: 0.5, vary: true }));
+    root.add(nearPatch(world, field, grassGeo(5, 0.9), opts.mobile ? 4500 : 14000, opts.mobile ? 40 : 58, { ch: "g", s0: 0.7, s1: 0.55, sway: 0.5, vary: true }));
     root.add(nearPatch(world, field, flowerGeo(), opts.mobile ? 350 : 1100, opts.mobile ? 40 : 58, { ch: "g", s0: 0.7, s1: 0.5, sway: 0.3, cut: 2.5, colors: ["#ffb3c7", "#ffe07a", "#ff9fb5", "#ffd24a", "#ffc0d8", "#ffb070"] }));
     root.add(nearPatch(world, field, pebbleGeo(), opts.mobile ? 500 : 1500, opts.mobile ? 36 : 50, { ch: "b", s0: 0.45, s1: 0.7, sway: 0, vary: true }));
     // 나무 상자·드럼통(흩어진 것 + 장소에 더 놓은 것)
