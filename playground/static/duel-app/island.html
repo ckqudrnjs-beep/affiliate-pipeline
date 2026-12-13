@@ -14,7 +14,7 @@
   -->
   <!-- 테스터 전용 체험판(BK 12/13): 이 주소를 직접 열어도 테스터·관리자 기기가 아니면 게임 소개 페이지로 돌려보낸다. localhost 는 통과(개발용). -->
   <script>(function(){if(/^(localhost|127\.)/.test(location.hostname))return;var s=document.createElement('script');s.src='/js/tester.js';s.onload=function(){window.nrTester().then(function(ok){if(!ok)(window.top||window).location.replace('/games/eightsome')})};document.head.appendChild(s)})()</script>
-  <link rel="stylesheet" href="island.css?v=20261213_9" />
+  <link rel="stylesheet" href="island.css?v=20261213_10" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -35,11 +35,14 @@
     <div id="tags"></div>
     <div id="dmg-layer"></div>
     <div id="hurt-layer"></div>
+    <div id="fragaim" class="hidden"><b>0m</b><span class="pc">떼면 던짐 · 위아래로 거리 · 오른쪽 클릭 취소</span><span class="mob">손 떼면 던짐 · 위아래로 거리 · 취소</span></div>
     <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
     <div id="hitmark"><i></i><i></i><i></i><i></i></div>
     <div id="scope" class="hidden"><div class="ring"></div></div>
     <div id="prompt" class="hidden"></div>
     <div id="progress" class="hidden"><div class="lbl"></div><div class="bar"><i></i></div></div>
+    <div id="downbig" class="hidden"><div class="ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52"/></svg><b id="downsec">30</b></div><div id="downt1">쓰러짐</div><div id="downt2">동료가 E를 4초 누르면 살아나요</div></div>
+    <div id="revring" class="hidden"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" cx="60" cy="60" r="52"/></svg><span id="revname">살리는 중</span></div>
     <div id="out-warn" class="hidden">밀물 밖! 체력이 깎입니다 — 안쪽으로</div>
     <div id="drop-msg" class="hidden">착지 중… 가까운 빛기둥이 무기입니다</div>
     <div id="status">
@@ -68,6 +71,7 @@
     <button class="tb hidden" id="tb-revive">살리기</button>
     <button class="tb" id="tb-heal">붕대</button>
     <button class="tb" id="tb-frag">던지기</button>
+    <button class="tb" id="tb-fragx">취소</button>
     <button class="tb" id="tb-swap">무기</button>
   </div>
 
@@ -108,10 +112,10 @@
   </script>
   <script defer src="assets.js?v=20261211_4"></script>
   <script defer src="audio.js?v=20261211_4"></script>
-  <script defer src="island-sim.js?v=20261213_21"></script>
-  <script defer src="island-world.js?v=20261213_perf1_es1"></script>
-  <script defer src="island-veh.js?v=20261213_2"></script>
-  <script defer src="island.js?v=20261213_perf1_es1"></script>
-  <script defer src="island-net.js?v=20261213_8"></script>
+  <script defer src="island-sim.js?v=20261214_23bld"></script>
+  <script defer src="island-world.js?v=20261214_bld1"></script>
+  <script defer src="island-veh.js?v=20261213_3"></script>
+  <script defer src="island.js?v=20261214_perf1_es3bld"></script>
+  <script defer src="island-net.js?v=20261213_8_net1"></script>
 </body>
 </html>

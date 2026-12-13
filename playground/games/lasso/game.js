@@ -6,12 +6,24 @@
 // 2026-12-13 재검 2라운드: 판 그림(잔결 성운·반짝이는 먼 별·앞쪽 빛망울·판 테두리 빛·코어 바닥 반사와 숨쉬기)·
 //   큰 고리 때 판 전체 반응(물결·흔들림·그림만 멈춤·단계 글씨)·프레임 시간(배치 그리기, 레이아웃 강제 없앰).
 //   새 연출도 게임 상태(점수·시간·코어 위치·hitStop·screenShake)를 건드리지 않음. 움직임 줄이기 설정이면 흔들림·당김·물결 밀림을 끔.
+// 2026-12-13 재검 3라운드: 그림 전용 먼 층(흐린 코어 무리·빛 먼지 줄기, 전용 난수, 잡히지 않음)·코어 그림만 키움(판정 그대로)·판 시작 쏟아짐(그림만)·
+//   휴대폰 판 중 스크롤 막기·단계 글씨 위 기뢰·레티나 상한 2.4·판 도중 다시 굽기 미루기. 게임 난수·판정·점수·시간은 그대로.
+// 2026-12-13 재검 4라운드: 캔버스 배율 = 필요 배율까지(저장 픽셀 상한 PX_MAX)·먼 무리 밝기·점 수·넓은 PC 빛 띠·잡힌 자리 빈자리 고리(모두 그림만)·
+//   판 중 document 전체 끌기 막기(단추·링크는 탭만)·판 테두리 빛을 미리 칠한 둘레 조각의 불투명도로(판 box-shadow 를 바꾸면 매 프레임 판 전체 다시 칠함)·
+//   5개 이상 판 빛을 늘려 찍던 큰 그림 대신 방사형 채우기 한 번. 게임 난수·판정·점수·시간은 그대로.
+// 2026-12-13 재검 5라운드: 큰 캔버스(앞 배율이 뒤의 1.35배 넘고 220만 px 넘을 때)는 배경 층을 뒤 캔버스(nlBg, 배율 1)에 따로 그리고 앞은 투명하게 비워
+//   코어·선·기뢰·글씨만 고해상도로·글씨와 겹친 기뢰는 다시 그리지 않고 기뢰 자리만 글씨 반투명+기뢰 테두리·빈자리 고리 3개·0.25초·
+//   휴대폰 판 중 touchmove 는 단추 위에서도 막고 단추는 10px 안 탭만·판 중 문서 스크롤 잠금(스크롤 막대 끌기). 게임 난수·판정·점수·시간은 그대로.
 Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (document.fullscreenElement || document.documentElement.classList.contains('lsm')) ? true : 4 }); /* 사이트 알림: 머리띠 위 한 줄(가로 꽉 채우기는 오른쪽 위 작게) → 결과창 버튼을 안 가림(build.py Bonus.toast) */
 (function(){
   const G = 'lasso';
   const canvas = document.getElementById('nlCanvas');
   if (!canvas) return;
-  const ctx = canvas.getContext('2d', { alpha: false });
+  // 재검 5라운드: 배경 층(성운·먼 별·먼 무리·빛 띠·줄기·먼지·판 물결·판 빛·빛살·빈자리 고리·퍼지는 고리·빛 조각)은 뒤 캔버스(nlBg)에 배율 1(800×600)로,
+  //   코어·선·기뢰·글씨만 앞 캔버스(nlCanvas, 투명)에 고해상도로. 앞 캔버스 배율이 뒤보다 충분히 클 때만 나눔(split).
+  const bgEl = document.getElementById('nlBg');
+  const mctx = canvas.getContext('2d'), bctx = bgEl ? bgEl.getContext('2d', { alpha: false }) : null;
+  let ctx = mctx;
   const $ = id => document.getElementById(id);
   const stageEl = $('nlStage'), hudEl = document.querySelector('.nl-hud');
 
@@ -169,6 +181,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   let freezeUntil = 0, freezeEnd = 0;           // 그림 멈춤(performance.now 기준). 코어·기뢰 그림만 멈추고 게임은 그대로 흐름
   let waves = [];                                // 판 전체로 퍼지는 물결(빛 띠 + 별·먼지·코어 그림이 밀림)
   let banner = null;                             // 5·8·12개 단계 글씨
+  let introT0 = 0, introOrbs = []; const INTRO_GAP = 0.022, INTRO_FLY = 0.38;  // 판 시작 쏟아짐(그림만): 코어마다 0.022초 차이, 0.38초 비행 → 0.6초
   function kick(a, dur) {
     if (calm()) return;
     const left = fxShake.dur > 0 ? fxShake.a * Math.max(0, 1 - fxShake.t / fxShake.dur) : 0;
@@ -275,6 +288,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
 
   // 떠오르는 글: 큰 숫자 한 줄(big) + 작은 꼬리표(tag). 코어를 덮지 않는 자리를 고름.
   let viewSc = 1;  // 화면 px / 게임 좌표 1 (fitCanvas 가 갱신)
+  const FLOAT_KILL = 0.15;  // 새 띄움에 덮이는 앞 띄움이 사라지는 시간(초)
   function addFloat(x, y, big, tag, col, size, box) {
     const tsize = Math.max(15, Math.ceil(13 / viewSc));
     size = big ? Math.max(size || 26, Math.ceil(20 / viewSc)) : 0;
@@ -294,15 +308,38 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       y = bestY;
     }
     y = Math.max(34 + size, Math.min(H - 16 - (tag ? tsize * 1.9 : 0), y));
-    for (let k = 0; k < 6; k++) {  // 살아 있는 글과 겹치면 위로 밀기
-      if (!floatTexts.some(f => Math.abs(f.y - y) < hgt - 2 && Math.abs(f.x - x) < 240)) break;
-      y += (y < H * 0.45 ? hgt : -hgt);  // 위쪽 절반에서는 아래로, 아래쪽에서는 위로 비켜 줌
+    // 살아 있는 글과 겹치면 비켜 줌: 위쪽 절반에서는 아래로, 아래쪽에서는 위로. 재검 6라운드: 방향을 처음에 한 번만 정함
+    //   (예전엔 매번 다시 정해서 판 가운데 높이(0.45H) 근처에선 위·아래로 오가다 제자리로 돌아와 앞 글 위에 겹쳤음), 판 끝에 닿으면 반대쪽으로 한 번 뒤집음.
+    const y0 = y, lo = 34 + size, hi = H - 16 - (tag ? tsize * 1.9 : 0);
+    let dir = y < H * 0.45 ? 1 : -1;
+    for (let k = 0; k < 8; k++) {
+      if (!floatTexts.some(f => !f.fast && Math.abs(f.y - y) < hgt - 2 && Math.abs(f.x - x) < 240)) break;
+      const ny = y + dir * hgt;
+      if (ny < lo || ny > hi) { if (dir === (y0 < H * 0.45 ? 1 : -1)) { dir = -dir; y = y0 + dir * hgt; continue; } break; }
+      y = ny;
     }
     y = Math.max(34 + size, Math.min(H - 16 - (tag ? tsize * 1.9 : 0), y));
     const key = (big || '') + '|' + (tag || '');
     if (floatTexts.some(f => f.key === key && f.life > f.max - 0.45)) return; // 같은 글 두 줄 막기
-    floatTexts.push({ x, y, big: big || '', tag: tag || '', key, col: col || '#ffd23f', size, tsize, life: 1.3, max: 1.3 });
+    // 재검 6라운드: 새 띄움이 사라지는 앞 띄움 위에 겹쳐 그려졌음(+7,150 밑의 +2,70x) → 상자가 겹치는 앞 띄움은 0.15초 안에 지움
+    floatTexts.forEach(f => { if (!f.fast && Math.abs(f.y - y) < Math.min(hgt, f.hgt || hgt) - 8 && Math.abs(f.x - x) < wEst + (f.wEst || 120) - 8) { f.fast = Math.min(1, f.life * 2.2); f.life = Math.min(f.life, FLOAT_KILL); } });
+    floatTexts.push({ x, y, big: big || '', tag: tag || '', key, col: col || '#ffd23f', size, tsize, hgt, wEst, life: 1.3, max: 1.3 });
     if (floatTexts.length > 8) floatTexts.shift();
+  }
+
+  // 판이 화면 안에 들어오게 스크롤(판 시작·가로 꽉 채우기를 끈 직후)
+  function playIntoView() {
+    const play = $('nlPlay') || hudEl;
+    if (!(play && stageEl && hudEl)) return;
+    const hdr = document.querySelector('header');
+    const hh = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0;  // 머리띠 높이(좁은 화면은 두 줄)
+    const sr = stageEl.getBoundingClientRect(), hr = hudEl.getBoundingClientRect();
+    // 옆 배치면 놀이 자리 전체. 위 배치(휴대폰 세로)도 단추 줄부터 판 아래까지 머리띠 밑에 들어가면 놀이 자리 전체(재검 6라운드:
+    //   점수 칸부터 맞추면 단추 줄(오늘의 판·연습·소리·공략)이 머리띠 밑에 깔려, 판 중 스크롤 잠금 때문에 손으로 못 누르던 것), 안 들어가면 점수 칸부터.
+    const pr = play.getBoundingClientRect();
+    const tgt = hr.left < sr.left - 10 || hh + 6 + (sr.bottom - pr.top) <= innerHeight ? play : hudEl;
+    const tr = tgt.getBoundingClientRect();
+    if (tr.top < hh || sr.bottom > innerHeight) window.scrollTo(0, Math.max(0, window.scrollY + tr.top - hh - 6));
   }
 
   function startGame() {
@@ -344,18 +381,14 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     $('overOverlay').hidden = true;
     updateHud();
     // 점수·시간 칸과 판이 한 화면에 보이게(사이트 머리띠는 scroll-margin-top 으로 피함)
-    const play = $('nlPlay') || hudEl;
-    if (play && stageEl && hudEl) {
-      const hdr = document.querySelector('header');
-      const hh = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0;  // 머리띠 높이(좁은 화면은 두 줄)
-      const sr = stageEl.getBoundingClientRect(), hr = hudEl.getBoundingClientRect();
-      const tgt = hr.left < sr.left - 10 ? play : hudEl;  // 옆 배치면 놀이 자리 전체, 위 배치면 점수 칸부터
-      const tr = tgt.getBoundingClientRect();
-      if (tr.top < hh || sr.bottom > innerHeight) window.scrollTo(0, Math.max(0, window.scrollY + tr.top - hh - 6));
-    }
-    fitCanvas();
+    playIntoView();
+    fitCanvas(pendingFit, true);  // 판 시작 직전: 미뤄 둔 다시 굽기가 있으면 여기서(판 도중엔 안 함)
     measureRects();
     document.documentElement.classList.add('nl-on');  // 판 중: 페이지 글 선택 막기(CSS)
+    // 그림만(굽기 뒤에 시계를 잡음): 판 시작 0.6초 동안 코어가 판 밖에서 소용돌이치며 쏟아져 들어와 자리에 앉음(실제 위치·게임 시간은 그대로)
+    introT0 = calm() ? 0 : performance.now();
+    introOrbs = introT0 ? orbs.slice() : [];  // 코어 객체에 새 속성을 달지 않음(모양이 갈리면 매 프레임 코어 반복이 느려짐)
+    introOrbs.forEach((o, i) => { o.born = introT0 + (i * INTRO_GAP + INTRO_FLY) * 1000; });
   }
 
   function endGame() {
@@ -402,6 +435,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     btn.disabled = true;  // 끌던 손가락 오탭 방지
     overShownAt = performance.now();
     setTimeout(() => { btn.disabled = false; }, 600);
+    if (pendingFit) setTimeout(() => { if (!running) fitCanvas(true); }, 650);  // 판 도중 미뤄 둔 다시 굽기(점수 차오름 뒤)
     $('overOverlay').hidden = false;
     document.documentElement.classList.remove('nl-on');
     overCount = { t0: performance.now(), to: score, newBest: score > prevBest && score > 0, done: false };  // 점수가 0.7초 동안 차오름
@@ -604,7 +638,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     cinches.push({ poly: poly.slice(), cx, cy, t: 0, kind: 'catch', col: fxCol, ghosts, n: count, tier, gain, tied: false, rad });
     sfx('stair', count);
     buzz(tier === 3 ? [30, 30, 30, 30, 120] : tier === 2 ? [25, 30, 90] : tier === 1 ? [20, 30, 60] : Math.min(48, 10 + count * 9));
-    const head = `${count}개` + (isPure ? ' · 같은 색 2배' : '') + (tier === 3 ? ' · 초대형 슈퍼노바 +3초' : tier === 2 ? ' · 대형 슈퍼노바 +3초' : tier === 1 ? ' · 슈퍼노바 +3초' : '');
+    const head = `${count}개` + (isPure ? ' · 같은 색 2배' : '') + (tier ? ' · +3초' : '');  // 단계 이름은 큰 글씨가 말하므로 알약은 개수·보너스만
     addFloat(cx, cy, '+' + gain.toLocaleString(), [head].concat(tags).join(' · '), tier ? '#ffd23f' : isPure ? '#5ff0a0' : '#ffffff', Math.min(46, 24 + count * 2), polyBox(poly));
     scoreHoldUntil = performance.now() + 430;  // 빛 실이 점수 칸에 닿을 때 숫자가 튐
 
@@ -627,6 +661,10 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     if (lv === tension) return;
     tension = lv;
     stageEl.classList.toggle('t10', lv === 1); stageEl.classList.toggle('t5', lv === 2);
+    // 테두리 박동: 미리 칠한 둘레 빛 조각의 불투명도만(판 box-shadow 를 바꾸면 매 프레임 판 전체를 다시 칠함)
+    rimTimers.forEach(clearTimeout); rimTimers = [];
+    if (lv) rimSet(lv === 2 ? '#ff4d4d' : '#ffb020', lv === 2 ? 44 : 34);
+    glowEl.classList.toggle('t10', lv === 1); glowEl.classList.toggle('t5', lv === 2);
     const tc = $('hudTimeCard'); if (tc) { tc.classList.toggle('t10', lv === 1); tc.classList.toggle('t5', lv === 2); }
   }
   function updateHud() {
@@ -658,9 +696,16 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   // 빛 실: 매듭에서 점수 칸으로 날아가고, 닿으면 숫자가 튐
   // 캔버스·점수 칸 위치는 스크롤·크기 바뀔 때만 다시 잼(프레임 안에서 getBoundingClientRect 를 부르면 레이아웃을 강제해 프레임이 튐)
   let rectC = null, rectS = null;
-  function measureRects() { const t = $('hudScore'); rectC = canvas.getBoundingClientRect(); rectS = t ? t.getBoundingClientRect() : null; }
+  function measureRects() { const t = $('hudScore'); rectC = canvas.getBoundingClientRect(); rectS = t ? t.getBoundingClientRect() : null; placeGlow(); }
   let rectT = 0;
   window.addEventListener('scroll', () => { clearTimeout(rectT); rectT = setTimeout(measureRects, 80); }, { passive: true });
+  const flyBox = document.createElement('div'); flyBox.className = 'nl-flybox'; flyBox.setAttribute('aria-hidden', 'true');
+  const flyPool = []; let flyIx = 0;
+  for (let i = 0; i < 6; i++) { const el = document.createElement('i'); el.className = 'nl-fly'; flyBox.appendChild(el); flyPool.push(el); }
+  document.body.appendChild(flyBox);
+  // 점수 칸 빛(테·안쪽 빛)을 미리 칠해 두고 불투명도만 바꿈(칸 box-shadow·filter 애니메이션은 매 프레임 다시 칠함)
+  document.querySelectorAll('.nl-hcard').forEach(c => { const g = document.createElement('i'); g.className = 'nl-hglow'; g.setAttribute('aria-hidden', 'true'); c.appendChild(g); });
+  function hudGlow(card, peak, dur) { const g = card && card.querySelector('.nl-hglow'); if (g && g.animate) g.animate([{ opacity: peak }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }); }
   function flyThread(x, y, col, n) {
     const tgt = $('hudScore'); if (!tgt) return;
     if (!rectC || !rectS) measureRects();
@@ -671,36 +716,62 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     const can = typeof document.body.animate === 'function';
     if (!can) return;
     for (let i = 0; i < n; i++) {
-      const el = document.createElement('i');
-      el.className = 'nl-fly';
+      // 재검 4라운드(프레임): 날 때마다 body 에 새 요소를 붙였다 떼면 문서 전체 스타일·배치를 다시 계산 → 미리 만든 6개를 돌려 씀
+      const el = flyPool[flyIx++ % flyPool.length]; if (el.__an) el.__an.cancel();
       const L = Math.max(40, Math.min(150, len * 0.3));
       el.style.cssText = `background:linear-gradient(90deg,transparent,${col} 55%,#fff);box-shadow:0 0 10px ${col};width:${L}px`;
-      document.body.appendChild(el);
       const side = (i - (n - 1) / 2) * 26;  // 여러 가닥은 살짝 벌어져 날아감
       const mx = (x0 + x1) / 2 - Math.sin(ang) * side, my = (y0 + y1) / 2 + Math.cos(ang) * side;
       const kf = (px, py, sx, o) => ({ transform: `translate(${px - L}px,${py - 3}px) rotate(${ang}rad) scaleX(${sx})`, opacity: o });
       const an = el.animate([kf(x0, y0, 0.2, 0.9), kf(mx, my, 1, 1), kf(x1, y1, 0.35, 1)], { duration: 250, delay: i * 45, easing: 'cubic-bezier(.45,0,.75,.5)', fill: 'both' });
-      an.onfinish = () => el.remove();
-      setTimeout(() => { if (el.parentNode) el.remove(); }, 900);
+      el.__an = an; an.onfinish = () => { el.__an = null; an.cancel(); };  // 끝나면 원래(보이지 않음)로
     }
     setTimeout(() => {
       sfx('land');
       const card = tgt.closest('.nl-hcard') || tgt;
-      if (card.animate) card.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.13)', filter: 'brightness(1.7)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 300, easing: 'ease-out' });
+      // 재검 4라운드(프레임): filter(밝기) 애니메이션은 칸을 매 프레임 다시 칠함 → 크기 튐(transform) + 미리 칠한 빛 칸의 불투명도
+      if (card.animate) card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.13)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+      hudGlow(card, 0.9, 300);
     }, 250);
   }
-  // 판 테두리 번쩍(5·8·12개): 클래스 껐다 켜기(offsetWidth 로 레이아웃 강제) 대신 Web Animations 로 바로 틂
-  const SH0 = '0 8px 0 #00000088,0 0 26px #22d3ee44,inset 0 0 36px #000', BC0 = getComputedStyle(stageEl).borderTopColor || '#22d3ee';
-  const STAGE_KF = {
-    1: [{ borderColor: '#ffd23f', boxShadow: '0 8px 0 #00000088,0 0 60px #ffd23fdd,inset 0 0 36px #000' }, { borderColor: BC0, boxShadow: SH0 }],
-    2: [{ borderColor: '#fff3b0', boxShadow: '0 8px 0 #00000088,0 0 110px #ffd23f,0 0 30px #fff,inset 0 0 36px #000' }, { borderColor: '#ffd23f', offset: 0.6 }, { borderColor: BC0, boxShadow: SH0 }],
-    3: [{ borderColor: '#fff', boxShadow: '0 8px 0 #00000088,0 0 160px #fff3b0,0 0 60px #fff,inset 0 0 36px #000' }, { borderColor: '#ff3d7f', boxShadow: '0 8px 0 #00000088,0 0 120px #ff3d7fcc,inset 0 0 36px #000' }, { borderColor: '#ffd23f', boxShadow: '0 8px 0 #00000088,0 0 120px #ffd23fcc,inset 0 0 36px #000' }, { borderColor: '#3ddc84', boxShadow: '0 8px 0 #00000088,0 0 90px #3ddc84aa,inset 0 0 36px #000' }, { borderColor: BC0, boxShadow: SH0 }]
+  // 판 테두리 번쩍(5·8·12개)·마지막 10초 테두리 박동
+  // 재검 4라운드(프레임): 판(1322×990)의 box-shadow(번짐 60~160px)를 Web Animations·CSS 로 바꾸면 그동안 매 프레임 판 전체를 다시 칠해
+  //   봇 판 50ms 넘는 간격의 주원인이었음(디버그 연출 12번: 간격 20ms 넘음 261 → 59). → 판 둘레에 같은 크기의 빛 테 여러 장을
+  //   미리 칠해 두고(판 위, 누르기 통과, transform 없음) 불투명도만 바꿈 = 다시 칠하지 않음.
+  // 빛 테 = 판 둘레 여덟 조각(네 변 띠 + 네 귀퉁이). 조각마다 미리 칠해 두고 불투명도만 바꿈.
+  //   (판 크기 한 장짜리 빛 테는 속이 비어도 판 전체 넓이를 매 프레임 겹쳐 그려야 해서 소프트웨어 합성에서 여전히 비쌌음 → 둘레 띠만)
+  const glowEl = document.createElement('div'), rimP = [];
+  glowEl.className = 'nl-glow'; glowEl.setAttribute('aria-hidden', 'true');
+  ['t', 'b', 'l', 'r', 'tl', 'tr', 'bl', 'br'].forEach(k => { const i = document.createElement('i'); i.className = 'nl-r' + k; glowEl.appendChild(i); rimP.push(i); });
+  stageEl.parentNode.appendChild(glowEl);
+  function placeGlow() {  // 판과 같은 자리·크기(판이 움직이거나 커질 때만)
+    const cs = getComputedStyle(stageEl);
+    glowEl.style.left = stageEl.offsetLeft + 'px'; glowEl.style.top = stageEl.offsetTop + 'px';
+    glowEl.style.width = stageEl.offsetWidth + 'px'; glowEl.style.height = stageEl.offsetHeight + 'px';
+    glowEl.style.setProperty('--bw', cs.borderTopWidth); glowEl.style.setProperty('--gr', cs.borderTopLeftRadius);
+  }
+  let rimLook = '';
+  function rimSet(col, h) {  // 색·빛 길이 바꾸기(조각 다시 칠하기는 바뀔 때 한 번)
+    const k = col + h; if (k === rimLook) return; rimLook = k;
+    glowEl.style.setProperty('--gc', col); glowEl.style.setProperty('--gh', h + 'px');
+  }
+  // [테 색, 빛 길이(px), 켜짐 시점(0~1)] — 예전 판 box-shadow 번짐(60·110·160·120·90px)과 같은 색·비슷한 길이
+  const STAGE_FX = {
+    1: [['#ffd23f', 54, 0]],
+    2: [['#ffe680', 96, 0], ['#ffd23f', 70, 0.6]],
+    3: [['#fff6cc', 130, 0], ['#ff3d7f', 104, 0.25], ['#ffd23f', 104, 0.5], ['#3ddc84', 80, 0.75]]
   };
-  const HUD_KF = [{ borderColor: '#fff3b0', boxShadow: '0 4px 0 #00000066,0 0 22px #ffd23fcc' }, { borderColor: getComputedStyle(document.querySelector('.nl-hcard') || stageEl).borderTopColor, boxShadow: '0 4px 0 #00000066,0 0 0 #ffd23f00' }];
+  let rimTimers = [];
+  function rimPulse(steps, dur) {
+    rimTimers.forEach(clearTimeout); rimTimers = [];
+    steps.forEach(([col, h, at]) => { if (at) rimTimers.push(setTimeout(() => { if (!tension) rimSet(col, h); }, at * dur)); else rimSet(col, h); });
+    const kf = [{ opacity: 1 }, { opacity: 0.85, offset: 0.25 }, { opacity: 0 }];
+    rimP.forEach(i => i.animate(kf, { duration: dur, easing: 'ease-out' }));
+  }
   function stageFx(tier, n) {
-    if (!stageEl.animate) return;
-    if (!tension) stageEl.animate(STAGE_KF[tier], { duration: tier === 3 ? 1200 : 700, easing: 'ease-out' });  // 마지막 10초 테두리 박동은 그대로 둠
-    if (tier >= 2 && hudEl) hudEl.querySelectorAll('.nl-hcard').forEach(c => c.animate(HUD_KF, { duration: 600, easing: 'ease-out' }));
+    if (!glowEl.animate) return;
+    if (!tension) rimPulse(STAGE_FX[tier], tier === 3 ? 1200 : 700);  // 마지막 10초 테두리 박동은 그대로 둠
+    if (tier >= 2 && hudEl) hudEl.querySelectorAll('.nl-hcard').forEach(c => hudGlow(c, 1, 600));
   }
   // 매듭이 묶이는 순간(닫힘 0.18초 뒤). 그림·소리만. 잡은 개수(n)·고리 크기(rad)에 맞춰 판 전체가 반응.
   function knotTied(c) {
@@ -729,8 +800,14 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       const nr = tier === 3 ? 18 : tier === 2 ? 12 : 8, a0 = Math.random() * 6.28;
       for (let i = 0; i < nr; i++) rays.push({ x: c.cx, y: c.cy, a: a0 + i * 6.283 / nr, len: tier === 3 ? 760 : tier === 2 ? 300 : 150, t: 0, dur: 0.38 + tier * 0.12, spin: tier === 3 ? 0.7 : 0, col: i % 2 && tier === 3 ? '#ffffff' : '#ffd23f' });
       stageFx(tier, n);
-      const ft = floatTexts.length ? floatTexts[floatTexts.length - 1] : null, fy = ft ? ft.y : c.cy;  // 점수 글(고리 위·아래)과 반대쪽
-      banner = { tier, t: 0, dur: 0.75 + tier * 0.2, y: fy < H * 0.5 ? Math.min(H - 60, Math.max(fy + 150, c.cy + (c.rad || 60) + 50)) : Math.max(60, Math.min(fy - 130, c.cy - (c.rad || 60) - 50)) };
+      // 단계 글씨 자리: 점수 글(고리 위·아래)과 반대쪽, 그 쪽 안에서 기뢰를 가장 덜 덮는 높이. 시간은 0.74~0.98초(기뢰는 글씨 위에 한 번 더 그림)
+      const ft = floatTexts.length ? floatTexts[floatTexts.length - 1] : null, fy = ft ? ft.y : c.cy, rr = (c.rad || 60) + (tier === 1 ? 84 : 56);
+      const down = fy < H * 0.5, bh = SPR.ban ? SPR.ban[tier].h * 0.42 : 40, cands = [];
+      for (let q = 0; q < 5; q++) { const y = down ? Math.max(fy + 150, c.cy + rr) + q * 34 : Math.min(fy - 130, c.cy - rr) - q * 34; if (y > 56 && y < H - 56) cands.push(y); }
+      if (!cands.length) cands.push(down ? H - 60 : 60);
+      let by = cands[0], bad = 1e9;
+      cands.forEach((y, q) => { let hit = q * 0.3; mines.forEach(m => { if (Math.abs(m.y - y) < bh + m.r + 10) hit += 3; }); if (hit < bad) { bad = hit; by = y; } });
+      banner = { tier, t: 0, dur: 0.62 + tier * 0.12, y: by };
     }
     if (tier >= 2) {  // 8개 이상: 물결이 판 끝까지 퍼지며 코어·먼지가 밀림 + 판이 살짝 당겨짐
       ripples.push({ x: c.cx, y: c.cy, t: 0, amp: still ? 0 : tier === 3 ? 10 : 6 });
@@ -875,9 +952,9 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     for (let i = rays.length - 1; i >= 0; i--) { rays[i].t += dt; if (rays[i].t >= rays[i].dur) rays.splice(i, 1); }
     for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].t += dt; if (ripples[i].t > 1.1) ripples.splice(i, 1); }
     for (let i = waves.length - 1; i >= 0; i--) { waves[i].t += dt; if (waves[i].t > waves[i].life) waves.splice(i, 1); }
-    if (banner && (banner.t += dt) >= banner.dur) banner = null;
+    if (banner && !banner.hold && (banner.t += dt) >= banner.dur) banner = null;  // hold = 디버그 미리보기(__nl.banner)만
     if (fxShake.dur > 0 && (fxShake.t += dt) >= fxShake.dur) fxShake.dur = 0;
-    stepStars(dt);
+    stepStars(dt); stepFar(dt);
     if (boardFlash && (boardFlash.t += dt) >= boardFlash.dur) boardFlash = null;
     if (zoomK > 0) zoomK = Math.max(0, zoomK - dt * 0.22);
     if (brokenTrail) { brokenTrail.life -= dt; brokenTrail.dy += 140 * dt; if (brokenTrail.life <= 0) brokenTrail = null; }
@@ -901,28 +978,31 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     // 느린 기기: 프레임이 계속 30장 아래면 그림 배율을 한 단계 낮춤(게임 속도·판정은 그대로)
     if (rawDt > 0 && rawDt < 0.5) { fAcc += rawDt; fN++; }
     if (fN >= 90) {
-      if (fAcc / fN > 0.031) { if (++slowRuns >= 2 && quality > 0) { quality--; slowRuns = 0; fitCanvas(true); } } else slowRuns = 0;
+      if (fAcc / fN > 0.031) { if (++slowRuns >= 2 && quality > 0) { quality--; slowRuns = 0; fitCanvas(true); } } else slowRuns = 0;  // 판 도중이면 먼지·별 수만 바로 줄고 다시 굽기는 판 끝에
       fAcc = 0; fN = 0;
     }
     requestAnimationFrame(gameLoop);
   }
 
   // ───────── 그림: 미리 구운 그림(sprite) ─────────
-  let S = 1, quality = 2;            // S = 캔버스 배율(기기 배율 × 보이는 크기, 최대 2). quality 2 → 0 으로 낮아지면 배율·먼지를 줄임
-  let SPR = {}, bgCanvas = null;
+  let S = 1, quality = 2;            // S = 캔버스 배율(기기 배율 × 보이는 크기, 저장 픽셀 PX_MAX 이하). quality 2 → 0 으로 낮아지면 배율·먼지를 줄임
+  // 재검 3라운드: 코어 그림만 키움(판정은 o.r·중심점 그대로). 몸통 1.15배, 넓은 화면(판이 화면에서 1.2배 넘게 보일 때)은 바깥 빛을 1.13배 더(합쳐 약 1.3배)
+  const VB = 1.15; let HK = 1;
+  let SPR = {}, bgCanvas = null, SB = 1, split = false;  // SB = 뒤 층 캔버스 배율, split = 뒤 층을 따로 그림
   function mk(w, h, sc) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * sc)); c.height = Math.max(1, Math.round(h * sc)); const g = c.getContext('2d'); g.scale(sc, sc); return [c, g]; }
   function hex(c) { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
   function mix(a, b, t) { const A = hex(a), B = hex(b); return `rgb(${Math.round(A[0] + (B[0] - A[0]) * t)},${Math.round(A[1] + (B[1] - A[1]) * t)},${Math.round(A[2] + (B[2] - A[2]) * t)})`; }
   function rgba(c, a) { const A = hex(c); return `rgba(${A[0]},${A[1]},${A[2]},${a})`; }
 
   // 유리구슬: 바닥 번짐 → 바깥 빛 → 어두운 속 + 밝은 가장자리 → 속 불씨 → 위 반사광 → 아래 굴절 빛
-  function bakeOrb(r, col, deco, plain) {
-    const half = r * (plain ? 2.1 : 2.4), [c, g] = mk(half * 2, half * 2, S);
+  function bakeOrb(r, col, deco, plain, hk) {
+    hk = hk || 1;  // 바깥 빛만 더 키우는 배율(몸통은 r 그대로)
+    const half = r * (plain ? 2.1 : 2.4 * hk), [c, g] = mk(half * 2, half * 2, S);
     g.translate(half, half);
     if (!plain) {  // 넓은 바깥 빛(존재감). 숨쉬기는 속 불씨가 맡음
-      const hg = g.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 2.35);
-      hg.addColorStop(0, rgba(col, 0.22)); hg.addColorStop(0.35, rgba(col, 0.09)); hg.addColorStop(1, rgba(col, 0));
-      g.fillStyle = hg; g.beginPath(); g.arc(0, 0, r * 2.35, 0, 6.3); g.fill();
+      const hg = g.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 2.35 * hk);
+      hg.addColorStop(0, rgba(col, 0.24)); hg.addColorStop(0.35, rgba(col, 0.1)); hg.addColorStop(1, rgba(col, 0));
+      g.fillStyle = hg; g.beginPath(); g.arc(0, 0, r * 2.35 * hk, 0, 6.3); g.fill();
     }
     // 부드러운 그림자(바닥에 떨어지는 어둠) → 그 위에 바닥 번짐 → 바닥 반사(거꾸로 비친 흐린 구슬). 안내창 그림(plain)은 빼고 구움
     let gr;
@@ -944,9 +1024,10 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r * 1.7, 0, 6.3); g.fill(); g.restore();
     }
     // 바깥 빛
-    gr = g.createRadialGradient(0, 0, r * 0.7, 0, 0, r * 1.9);
+    const og = r * 1.9 * (plain ? 1 : Math.sqrt(hk));
+    gr = g.createRadialGradient(0, 0, r * 0.7, 0, 0, og);
     gr.addColorStop(0, rgba(col, 0.5)); gr.addColorStop(0.45, rgba(col, 0.14)); gr.addColorStop(1, rgba(col, 0));
-    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r * 1.9, 0, 6.3); g.fill();
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, og, 0, 6.3); g.fill();
     // 유리 몸: 속은 어둡고 가장자리가 밝음
     gr = g.createRadialGradient(0, r * 0.18, r * 0.1, 0, 0, r);
     gr.addColorStop(0, mix(col, '#0a0420', 0.62)); gr.addColorStop(0.62, mix(col, '#0a0420', 0.38));
@@ -998,9 +1079,9 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r * 0.3, 0, 6.3); g.fill();
     g.fillStyle = '#1a0630'; g.beginPath(); g.ellipse(0, 0, r * 0.05, r * 0.15, 0, 0, 6.3); g.fill();
   }
-  function bakeMine(r) {  // 기뢰: 쇠 가시 몸 + 주황 가장자리 빛 + 흐린 경고 고리
+  function bakeMine(r, rot) {  // 기뢰: 쇠 가시 몸 + 주황 가장자리 빛 + 흐린 경고 고리
     const half = r + 16, [c, g] = mk(half * 2, half * 2, S);
-    g.translate(half, half);
+    g.translate(half, half); if (rot) g.rotate(rot);
     let gr = g.createRadialGradient(0, 0, r * 0.5, 0, 0, half);
     gr.addColorStop(0, 'rgba(255,138,26,0.38)'); gr.addColorStop(1, 'rgba(255,138,26,0)');
     g.fillStyle = gr; g.beginPath(); g.arc(0, 0, half, 0, 6.3); g.fill();
@@ -1096,6 +1177,14 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       if (s > 0.96) { b.fillRect(x - 4, y - 0.3, 8, 0.6); b.fillRect(x - 0.3, y - 4, 0.6, 8); }
     }
     b.globalCompositeOperation = 'source-over';
+    // 빛 먼지 줄기의 흐린 길(알갱이는 프레임마다 이 길을 따라 흐름)
+    b.save(); b.translate(8, 8); b.globalCompositeOperation = 'lighter'; b.lineCap = 'round'; b.lineJoin = 'round';
+    STREAMS.forEach(st => {
+      b.beginPath(); for (let i = 0; i <= 64; i++) { const q = streamPt(st, i / 64); if (i) b.lineTo(q[0], q[1]); else b.moveTo(q[0], q[1]); }
+      b.strokeStyle = rgba(st.col, 0.022); b.lineWidth = st.w * 2.6; b.stroke();
+      b.strokeStyle = rgba(st.col, 0.035); b.lineWidth = st.w * 0.9; b.stroke();
+    });
+    b.restore(); b.globalCompositeOperation = 'source-over';
     // 올가미 판 바닥: 아주 흐린 고리 무늬(밧줄을 던지는 마당)
     b.strokeStyle = 'rgba(140,120,255,0.07)'; b.lineWidth = 1.5;
     for (let i = 1; i <= 4; i++) { b.beginPath(); b.ellipse(w / 2, h / 2, w * 0.14 * i, h * 0.14 * i, 0, 0, 6.3); b.stroke(); }
@@ -1127,9 +1216,14 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     return c;
   }
   // 반짝 별, 앞쪽 빛망울, 기뢰 경고 고리, 단계 글씨
-  function bakeTwinkle() {
-    const R = 9, [c, g] = mk(R * 2, R * 2, S);
+  // 크기 단계 표: min × step^i (i < n). qPick 은 가장 가까운 단계
+  function qTable(fn, min, step, n) { const a = []; for (let i = 0; i < n; i++) a.push(fn(min * Math.pow(step, i))); a.min = min; a.ls = Math.log(step); return a; }
+  function qPick(a, k) { const i = Math.round(Math.log(Math.max(1e-3, k) / a.min) / a.ls); return a[i < 0 ? 0 : i >= a.length ? a.length - 1 : i]; }
+  function bakeTwinkle(sc) {
+    sc = sc || 1;
+    const R = 9 * sc, [c, g] = mk(R * 2, R * 2, S);
     g.translate(R, R); g.globalCompositeOperation = 'lighter';
+    g.scale(sc, sc); const R0 = R; { const R = R0 / sc;
     let gr = g.createRadialGradient(0, 0, 0, 0, 0, R * 0.55);
     gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(200,225,255,0.55)'); gr.addColorStop(1, 'rgba(160,190,255,0)');
     g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * 0.55, 0, 6.3); g.fill();
@@ -1137,15 +1231,44 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       g.save(); g.rotate(k * Math.PI / 2); gr = g.createLinearGradient(-R, 0, R, 0);
       gr.addColorStop(0, 'rgba(220,235,255,0)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.95)'); gr.addColorStop(1, 'rgba(220,235,255,0)');
       g.fillStyle = gr; g.fillRect(-R, -0.55, R * 2, 1.1); g.restore();
-    }
+    } }
     return { c, half: R };
   }
-  function bakeBokeh(col) {
-    const R = 26, [c, g] = mk(R * 2, R * 2, S);
+  function bakeBokeh(col, k) {
+    const R = 26 * (k || 1), [c, g] = mk(R * 2, R * 2, S);
     const gr = g.createRadialGradient(R, R, 0, R, R, R);
     gr.addColorStop(0, rgba(col, 0.55)); gr.addColorStop(0.72, rgba(col, 0.42)); gr.addColorStop(0.86, rgba(mixHex(col, '#ffffff', 0.4), 0.5)); gr.addColorStop(1, rgba(col, 0));
     g.fillStyle = gr; g.fillRect(0, 0, R * 2, R * 2);
     return { c, half: R };
+  }
+  // 먼 층 흐린 코어(그림 전용, 잡히지 않음): 초점이 나간 작은 빛 덩이. 진짜 코어와 달리 테두리·반사광·그림자 없음, 채도 낮춤, 크기 1/3
+  function bakeGhost(col, R) {
+    const [c, g] = mk(R * 2, R * 2, S), dc = mixHex(col, '#7a82a6', 0.5);
+    const gr = g.createRadialGradient(R, R, 0, R, R, R);
+    gr.addColorStop(0, rgba(mixHex(dc, '#ffffff', 0.35), 0.9)); gr.addColorStop(0.22, rgba(dc, 0.7)); gr.addColorStop(0.5, rgba(dc, 0.22)); gr.addColorStop(1, rgba(dc, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, R * 2, R * 2);
+    return { c, half: R };
+  }
+  // 재검 4라운드 (나): 넓은 PC 판에서만 성운 앞을 느리게 흐르는 반투명 빛 띠 한 겹(미리 구운 한 장, 프레임마다 1:1 로 한 번 찍음)
+  function bakeBand() {
+    const bw = W + 220, bh = 300, [c, g] = mk(bw, bh, S);
+    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    let sd = 4242; const rnd = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; };  // 띠 전용 난수
+    const path = (off, amp) => { g.beginPath(); for (let i = 0; i <= 48; i++) { const u = i / 48, x = 30 + u * (bw - 60), y = bh * (0.7 - 0.4 * u) + off + amp * Math.sin(u * 7.1 + off * 0.05); if (i) g.lineTo(x, y); else g.moveTo(x, y); } };
+    const lg = g.createLinearGradient(0, 0, bw, 0);
+    lg.addColorStop(0, 'rgba(60,200,255,0)'); lg.addColorStop(0.12, 'rgba(60,200,255,1)'); lg.addColorStop(0.5, 'rgba(150,110,255,1)'); lg.addColorStop(0.88, 'rgba(255,90,190,1)'); lg.addColorStop(1, 'rgba(255,90,190,0)');
+    g.strokeStyle = lg;
+    [[120, 0.045], [76, 0.06], [42, 0.08], [18, 0.1]].forEach(([w, a]) => { g.globalAlpha = a; g.lineWidth = w; path(0, 18); g.stroke(); });
+    for (let i = 0; i < 9; i++) { g.globalAlpha = 0.05 + rnd() * 0.07; g.lineWidth = 0.8 + rnd() * 1.6; path((rnd() - 0.5) * 70, 14 + rnd() * 18); g.stroke(); }  // 가는 빛 실
+    g.globalAlpha = 1;
+    return { c, bw, bh };
+  }
+  function drawBand(tnow) {
+    const b = SPR.band; if (!b) return;
+    const x = W / 2 - 100 + Math.sin(tnow * 0.045) * 90 - shx * 0.5, y = H * 0.44 + Math.sin(tnow * 0.031 + 1) * 46 - shy * 0.5;
+    ctx.globalAlpha = 0.8 + 0.2 * Math.sin(tnow * 0.21);
+    if (flat) ctx.drawImage(b.c, Math.round(x * S + baseX - b.c.width / 2), Math.round(y * S + baseY - b.c.height / 2));
+    else ctx.drawImage(b.c, x - b.bw / 2, y - b.bh / 2, b.bw, b.bh);
   }
   const BANNER_TXT = { 1: '슈퍼노바!', 2: '대형 슈퍼노바!', 3: '초대형 슈퍼노바!' };
   function bakeBanners() {
@@ -1155,6 +1278,10 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       ctx.font = `400 ${size}px ${FONT_BIG}`;
       const tw = ctx.measureText(txt).width, w = tw + size * 1.2, h = size * 1.8;
       const [c, g] = mk(w, h, S);
+      g.save(); g.translate(w / 2, h / 2); g.scale(w / h, 1);  // 글씨 뒤 흐린 어둠(지나가는 고리 빛·빛살이 글자를 가르지 않게)
+      const bg = g.createRadialGradient(0, 0, 0, 0, 0, h / 2);
+      bg.addColorStop(0, 'rgba(8,3,24,0.62)'); bg.addColorStop(0.6, 'rgba(8,3,24,0.4)'); bg.addColorStop(1, 'rgba(8,3,24,0)');
+      g.fillStyle = bg; g.beginPath(); g.arc(0, 0, h / 2, 0, 6.3); g.fill(); g.restore();
       g.font = `400 ${size}px ${FONT_BIG}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       const gr = g.createLinearGradient(0, h / 2 - size / 2, 0, h / 2 + size / 2);
       if (tier === 3) { gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.45, '#fff3b0'); gr.addColorStop(1, '#ff9adb'); }
@@ -1168,25 +1295,38 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   }
   function bakeAll() {
     SPR = {
-      cyan: bakeOrb(15, '#22d3ee'), pink: bakeOrb(15, '#ff3d7f'), gold: bakeOrb(17, '#ffd23f'),
-      clock: bakeOrb(17, '#3ddc84', decoClock), magnet: bakeOrb(17, '#c9d4ff', decoMagnet), boss: bakeOrb(34, '#b06bff', decoBoss),
+      cyan: bakeOrb(15 * VB, '#22d3ee', null, 0, HK), pink: bakeOrb(15 * VB, '#ff3d7f', null, 0, HK), gold: bakeOrb(17 * VB, '#ffd23f', null, 0, HK),
+      clock: bakeOrb(17 * VB, '#3ddc84', decoClock, 0, HK), magnet: bakeOrb(17 * VB, '#c9d4ff', decoMagnet, 0, HK), boss: bakeOrb(34 * VB, '#b06bff', decoBoss, 0, HK),
       mine: bakeMine(16),
+      mineR: [0, 1, 2, 3, 4, 5].map(i => bakeMine(16, i * Math.PI / 24)),  // 8겹 대칭이라 45° 안 6단계(7.5°)면 돎 → 돌려 늘려 찍지 않고 1:1
       gCyan: bakeGlow(20, '#22d3ee', 0.9), gPink: bakeGlow(20, '#ff3d7f', 0.9), gGold: bakeGlow(20, '#ffd23f', 0.9), gGreen: bakeGlow(20, '#3ddc84', 0.9),
       gWhite: bakeGlow(20, '#ffffff', 0.9), gRed: bakeGlow(14, '#ff2a2a', 1), gViolet: bakeGlow(20, '#b06bff', 0.9), gOrange: bakeGlow(20, '#ff8a1a', 0.9),
-      big: bakeGlow(64, '#ffd98a', 0.8), dust: bakeGlow(3, '#dfe6ff', 0.9),
+      dust: bakeGlow(3, '#dfe6ff', 0.9),
       tw: bakeTwinkle(),
-      bk: [bakeBokeh('#22d3ee'), bakeBokeh('#ff3d9a'), bakeBokeh('#9a6bff')]
+      gh: [bakeGhost('#22d3ee', 15), bakeGhost('#ff3d7f', 15), bakeGhost('#ffd23f', 15), bakeGhost('#9a7bff', 15)],
+      ghs: [bakeGhost('#22d3ee', 10), bakeGhost('#ff3d7f', 10), bakeGhost('#ffd23f', 10), bakeGhost('#9a7bff', 10)]
     };
+    SPR.bkI = bokeh.map(b => bakeBokeh(['#22d3ee', '#ff3d9a', '#9a6bff'][b.c], b.k));  // 빛망울마다 제 크기로 구워 1:1 로 찍음
+    // 크기가 프레임마다 바뀌는 작은 빛(별 반짝·코어 불씨·가장자리 반짝)은 크기 단계별로 미리 구워 늘리지 않고 1:1 로 찍음(늘려 찍기가 가장 비쌈)
+    SPR.twQ = qTable(k => bakeTwinkle(k), 0.3, 1.15, 16);
+    // 재검 5라운드: 뒤 층 그림(성운 한 장·먼 무리·빛 띠·반짝 별)은 뒤 캔버스 배율 SB 로 구움(나눌 때). 굽는 시간도 줄어듦
+    const S0 = S; if (split) S = SB;
+    bakeSwarms();
+    SPR.band = HK > 1 ? bakeBand() : null;
+    SPR.twB = split ? qTable(k => bakeTwinkle(k), 0.3, 1.15, 16) : SPR.twQ;
+    bgCanvas = bakeBg();
+    S = S0;
+    SPR.glQ = {}; ['gCyan', 'gPink', 'gGold', 'gGreen', 'gWhite', 'gViolet'].forEach(n => { const col = { gCyan: '#22d3ee', gPink: '#ff3d7f', gGold: '#ffd23f', gGreen: '#3ddc84', gWhite: '#ffffff', gViolet: '#b06bff' }[n]; SPR.glQ[n] = qTable(k => bakeGlow(20 * k, col, 0.9), 0.55, 1.12, 13); });
     SPR.lg = { cyan: bakeOrb(15, '#22d3ee', null, 1), pink: bakeOrb(15, '#ff3d7f', null, 1), gold: bakeOrb(17, '#ffd23f', null, 1), clock: bakeOrb(17, '#3ddc84', decoClock, 1), magnet: bakeOrb(17, '#c9d4ff', decoMagnet, 1) };
     bakeBanners();
-    bgCanvas = bakeBg();
     warmUp();
   }
   // 처음 쓰는 그림·글꼴은 첫 사용 프레임에서 준비 비용이 들어 프레임이 튐 → 구울 때 한 번씩 미리 찍어 둠(다음 프레임 배경이 덮음)
   function warmUp() {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     const each = v => { if (!v) return; if (v.c) ctx.drawImage(v.c, 0, 0, 4, 4); else if (Array.isArray(v)) v.forEach(each); else if (typeof v === 'object') Object.values(v).forEach(each); };
-    each(SPR); ctx.drawImage(bgCanvas, 0, 0, 4, 4);
+    each(SPR); (split ? bctx : ctx).drawImage(bgCanvas, 0, 0, 4, 4);
+    if (split) { bctx.setTransform(1, 0, 0, 1, 0, 0); SWARM.forEach(sw => sw.spr && bctx.drawImage(sw.spr.c, 0, 0, 4, 4)); if (SPR.band) bctx.drawImage(SPR.band.c, 0, 0, 4, 4); SPR.twB.forEach(v => bctx.drawImage(v.c, 0, 0, 4, 4)); }
     const ts = Math.max(15, Math.ceil(13 / viewSc)), b0 = Math.ceil(20 / viewSc), seen = {};  // 떠오르는 글이 실제로 쓰는 글자 크기들(addFloat 와 같은 식)
     [22, 26, 28, 30, 34, 38, 42, 46].forEach(sz => {
       const size = Math.max(sz, b0); if (seen[size]) return; seen[size] = 1;
@@ -1222,20 +1362,39 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   }
 
   // 화면 크기·기기 배율에 맞춰 캔버스 픽셀 수를 정함(게임 좌표 W×H 는 그대로)
-  function fitCanvas(force) {
+  // 재검 3라운드(봇 판 118ms 한 번): 다시 굽기(bakeAll)는 한 번에 0.2초 넘게 걸림 → 판 도중(그리고 '시간 끝!')엔 하지 않고 미뤘다가 결과창·다음 판 시작 때.
+  //   휴대폰 가로는 주소창이 접히면 100dvh 가 바뀌어 판 폭이 달라지므로, 판 도중 크기 변화로 굽기가 끼어들 수 있었음.
+  let pendingFit = false;
+  // 캔버스 저장 픽셀 상한(재검 4라운드 측정): 1920×1080@2 봇 판에서 400만(2309×1732)까지는 rAF 콜백 p95 0.8ms 그대로,
+  //   460만·520만은 콜백 p95 12ms·간격 100ms 넘음 6~8번(큰 캔버스는 그리기가 주 스레드로 넘어가는 듯) → 400만
+  const PX_MAX = 4e6;
+  function fitCanvas(force, now) {
     const cw = canvas.getBoundingClientRect().width || W;
     viewSc = cw / W;
-    // 화면에 보이는 크기 × 기기 배율에 맞춰(1/8 단위, 모자라도 4% 안) 최대 2배. 느린 기기는 quality 가 낮아지며 1.25 → 1 로 줄임.
-    const cap = quality === 2 ? 2 : quality === 1 ? 1.25 : 1;
-    const want = Math.max(1, Math.min(cap, Math.ceil(viewSc * (window.devicePixelRatio || 1) * 8 - 0.5) / 8));
-    if (!force && Math.abs(want - S) < 0.01 && bgCanvas) return;
-    S = want;
+    if (!now && (running || timeUpT > 0) && bgCanvas) { pendingFit = true; return; }
+    pendingFit = false;
+    // 화면에 보이는 크기 × 기기 배율에 맞춰(1/8 단위, 모자라도 4% 안) 저장 픽셀 상한까지. 느린 기기는 quality 가 낮아지며 1.25 → 1 로 줄임.
+    // 재검 3라운드: 레티나 노트북(배율 2 이하, 판 폭 1000px 안팎)은 2 에서 막혀 또렷함 0.84 → 배율 2 이하 기기는 2.4(저장 폭 1920)까지
+    const dpr = window.devicePixelRatio || 1;
+    // 재검 4라운드: 상한 2.4 → '필요 배율까지, 단 저장 픽셀 PX_MAX 이하'(1440×900@2 → 필요 배율 그대로, 1920×1080@2 → 2.88·저장 2309×1732)
+    //   느린 기기(quality 1)는 필요 배율의 0.75배(1920@1 → 1.22, 1920@2 → 2.4 = 예전 수준), quality 0 은 1.
+    const capPx = Math.sqrt(PX_MAX / (W * H));
+    const cap = quality === 2 ? capPx : quality === 1 ? Math.max(1, Math.min(capPx, viewSc * dpr) * 0.75) : 1;
+    const want = Math.max(1, Math.min(cap, Math.ceil(viewSc * dpr * 8 - 0.5) / 8));
+    const hk = viewSc >= 1.2 ? 1.13 : 1;
+    // 재검 5라운드: 뒤 층 배율 SB = 1(게임 좌표 800×600 = 48만 px, 성운·별·먼 무리는 흐려도 티 안 남). 앞 캔버스가 크고(220만 px 넘음) 배율이 뒤의 1.35배 넘을 때만 나눔
+    //   (1920×1080@2 → 앞 2.88·뒤 1, 1440×900@2 → 앞 2.75·뒤 1. 1920@1·휴대폰은 지금처럼 한 장)
+    //   잰 값(1920@2 봇 판 45초, 50ms 넘음): 안 나눔 17~53 · 뒤 1.625 로 나눔 13~27 · 뒤 1 로 나눔 4~5(공개판 3~16). 뒤 층 픽셀 수가 컸음
+    const sb = 1, sp = !!bctx && want >= sb * 1.35 && W * H * want * want > 2.2e6;
+    if (!force && Math.abs(want - S) < 0.01 && hk === HK && sp === split && Math.abs(sb - SB) < 0.01 && bgCanvas) return;
+    S = want; HK = hk; SB = sb; split = sp;
     canvas.width = Math.round(W * S); canvas.height = Math.round(H * S);
+    if (bgEl) { if (split) { bgEl.width = Math.round(W * SB); bgEl.height = Math.round(H * SB); } else { bgEl.width = 1; bgEl.height = 1; } bgEl.hidden = !split; }
     bakeAll();
     drawLegend();
   }
   let fitT = 0;
-  window.addEventListener('resize', () => { rectC = null; clearTimeout(fitT); fitT = setTimeout(fitCanvas, 120); });
+  window.addEventListener('resize', () => { rectC = null; clearTimeout(fitT); fitT = setTimeout(() => { placeGlow(); fitCanvas(); }, 120); });
 
   // 안내창 그림(이모지 대신 게임 속 그림 그대로)
   function drawLegend() {
@@ -1256,14 +1415,74 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
 
   // 먼지 2겹: 먼 것(작고 느림)·가까운 것(크고 조금 빠름). 연출 전용 난수.
   let dust = [];
-  for (let i = 0; i < 60; i++) {
-    const near = i >= 48;
+  for (let i = 0; i < 38; i++) {  // 재검 3라운드: 먼 층(흐린 코어 무리·빛 먼지 줄기)이 더해져 먼지 60 → 38, 반짝 별 30 → 20 (프레임 시간 유지)
+    const near = i >= 28;
     dust.push({ x: Math.random() * W, y: Math.random() * H, near, r: near ? 1.6 + Math.random() * 1.6 : 0.7 + Math.random() * 0.7, a: near ? 0.16 + Math.random() * 0.2 : 0.22 + Math.random() * 0.3, vx: (near ? 13 : 5) * (0.6 + Math.random() * 0.8), vy: -(near ? 7 : 3) * (0.5 + Math.random()), ph: Math.random() * 6.3, kx: 0, ky: 0 });
   }
   // 반짝이는 먼 별(배경 위, 깜박임) · 앞쪽 빛망울(코어 앞을 천천히 지나가는 흐린 큰 빛, 판에 깊이). 연출 전용 난수.
   const stars = [], bokeh = [];
-  for (let i = 0; i < 30; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, ph: Math.random() * 6.3, sp: 0.7 + Math.random() * 2.2, k: 0.45 + Math.random() * 0.7, ox: 0, oy: 0 });
-  for (let i = 0; i < 7; i++) bokeh.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 10), vy: -3 - Math.random() * 6, k: 0.8 + Math.random() * 1.1, a: 0.07 + Math.random() * 0.07, c: i % 3, ph: Math.random() * 6.3 });
+  for (let i = 0; i < 20; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, ph: Math.random() * 6.3, sp: 0.7 + Math.random() * 2.2, k: 0.45 + Math.random() * 0.7, ox: 0, oy: 0 });
+  for (let i = 0; i < 5; i++) bokeh.push({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() < 0.5 ? -1 : 1) * (6 + Math.random() * 10), vy: -3 - Math.random() * 6, k: 0.8 + Math.random() * 1.1, a: 0.07 + Math.random() * 0.07, c: i % 3, ph: Math.random() * 6.3 });
+  // 재검 3라운드 그림 전용 먼 층(잡히지 않음·점수와 무관, 전용 난수): 멀리 떠도는 흐린 코어 무리 + 빛 먼지 줄기. 시차로 천천히 움직임.
+  let fsd = 90813; const frnd = () => { fsd = (Math.imul(fsd, 1664525) + 1013904223) >>> 0; return fsd / 4294967296; };
+  const STREAMS = [
+    { y0: 0.95, y1: 0.1, amp: 44, ph: 0.4, f: 1.1, w: 22, col: '#bfe6ff', n: 20, v: 0.02 },
+    { y0: 1.08, y1: 0.42, amp: 32, ph: 2.2, f: 1.6, w: 15, col: '#e2c8ff', n: 13, v: 0.015 },
+    { y0: 0.58, y1: -0.1, amp: 38, ph: 4.1, f: 0.85, w: 17, col: '#ffd3ee', n: 13, v: 0.012 }
+  ];
+  const sp2 = [0, 0];
+  function streamPt(st, u) { sp2[0] = -40 + u * (W + 80); sp2[1] = H * (st.y0 + (st.y1 - st.y0) * u) + st.amp * Math.sin(u * 6.283 * st.f + st.ph); return sp2; }
+  STREAMS.forEach(st => { st.lut = new Float32Array(130); for (let i = 0; i <= 64; i++) { const q = streamPt(st, i / 64); st.lut[i * 2] = q[0]; st.lut[i * 2 + 1] = q[1]; } st.p = []; for (let i = 0; i < st.n; i++) st.p.push({ u: frnd(), off: (frnd() + frnd() - 1) * st.w, sz: 1 + frnd() * 1.3, sp: 0.6 + frnd() * 0.8, hi: i % 5 === 0 }); });
+  const SWARM = [];
+  for (let j = 0; j < 10; j++) {  // 재검 4라운드: 6 → 10무리(뒤 4무리는 넓은 PC 판에서만 그림)
+    const d = j < 4 || j >= 8 ? 0 : 1, sw = { wide: j >= 6, x: frnd() * (W + 120) - 60, y: frnd() * (H + 120) - 60, d, vx: (d ? 8 : 3.5) * (0.7 + frnd() * 0.6), vy: -(d ? 4.5 : 2) * (0.5 + frnd()), m: [] };
+    const nm = 2 * (d ? 6 + (j & 1) : 7 + (j & 1));  // 재검 4라운드: 무리당 점 수 2배·밝기 1.6배(PC 판이 비어 보임). 테두리·반사·그림자 없는 흐린 덩이 그대로
+    for (let i = 0; i < nm; i++) sw.m.push({ rr: 6 + frnd() * (d ? 46 : 36), an: frnd() * 6.3, w: (frnd() < 0.5 ? -1 : 1) * (0.12 + frnd() * 0.3), c: (j + i) % 4, a: Math.min(0.9, 1.6 * (d ? 0.5 + frnd() * 0.3 : 0.36 + frnd() * 0.24)), ph: frnd() * 6.3 });
+    SWARM.push(sw);
+  }
+  // 무리 하나 = 미리 구운 그림 한 장(코어마다 찍으면 drawImage 가 45번 → 9번으로 줄여 프레임 시간 지킴)
+  function bakeSwarms() {
+    for (let j = 0; j < SWARM.length; j++) {
+      const sw = SWARM[j], set = sw.d ? SPR.gh : SPR.ghs, R = set[0].half;
+      let ext = 0; sw.m.forEach(m => { ext = Math.max(ext, m.rr); });
+      const half = Math.ceil(ext + R + 2), [c, g] = mk(half * 2, half * 2, S);
+      g.globalCompositeOperation = 'lighter';
+      sw.m.forEach(m => { g.globalAlpha = m.a; const sp = set[m.c]; g.drawImage(sp.c, half + Math.cos(m.an) * m.rr - R, half + Math.sin(m.an) * m.rr * 0.7 - R, R * 2, R * 2); });
+      sw.spr = { c, half };
+    }
+  }
+  function stepFar(dt) {
+    for (let j = 0; j < SWARM.length; j++) {
+      const sw = SWARM[j]; sw.x += sw.vx * dt; sw.y += sw.vy * dt;
+      if (sw.x > W + 90) sw.x = -90; if (sw.y < -90) sw.y = H + 90;
+      sw.ph = (sw.ph || j) + dt * 0.7;
+    }
+    for (let j = 0; j < STREAMS.length; j++) { const st = STREAMS[j]; for (let i = 0; i < st.p.length; i++) { const q = st.p[i]; q.u += st.v * q.sp * dt; if (q.u >= 1) q.u -= 1; } }
+  }
+  // depth 0 = 먼 무리(작고 느림), 1 = 가까운 무리. 화면이 천천히 흔들리는 듯한 시차(cx,cy) + 판 흔들림의 일부만 따라감(멀수록 덜)
+  function drawSwarm(depth, tnow) {
+    const cx = Math.sin(tnow * 0.11) * 16 * (depth ? 0.75 : 0.35) - shx * (depth ? 0.3 : 0.6), cy = Math.cos(tnow * 0.083) * 10 * (depth ? 0.75 : 0.35) - shy * (depth ? 0.3 : 0.6);
+    for (let j = 0; j < SWARM.length; j++) {
+      const sw = SWARM[j]; if (sw.d !== depth || !sw.spr || (quality === 0 && (j & 1)) || (sw.wide && HK <= 1)) continue;
+      ctx.globalAlpha = 0.82 + 0.18 * Math.sin(sw.ph || 0);
+      put(sw.spr, sw.x + cx, sw.y + cy, 1);
+    }
+  }
+  function drawStreams() {  // 흐린 알갱이 한 번 + 밝은 알갱이 한 번 = 채우기 2번(줄기 색은 미리 구운 길이 맡음)
+    for (let pass = 0; pass < 2; pass++) {
+      ctx.fillStyle = pass ? '#ffffff' : '#dfe4ff'; ctx.globalAlpha = pass ? 0.75 : 0.42; ctx.beginPath();
+      for (let j = 0; j < STREAMS.length; j++) {
+        const st = STREAMS[j];
+        for (let i = 0; i < st.p.length; i++) {
+          const q = st.p[i]; if (q.hi !== !!pass) continue;
+          const e = Math.min(1, q.u * 8, (1 - q.u) * 8), z = q.sz * (pass ? 1.4 : 1) * (0.4 + 0.6 * e), L = st.lut;
+          const f = q.u * 64, i0 = f | 0, t = f - i0, a = i0 * 2;  // 미리 잰 길(65점)에서 선형 보간
+          ctx.rect(L[a] + (L[a + 2] - L[a]) * t - z / 2, L[a + 1] + (L[a + 3] - L[a + 1]) * t + q.off - z / 2, z, z);
+        }
+      }
+      ctx.fill();
+    }
+  }
   function stepStars(dt) {
     for (let i = 0; i < stars.length; i++) stars[i].ph += stars[i].sp * dt;
     for (let i = 0; i < bokeh.length; i++) {
@@ -1378,6 +1597,108 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     if (k === 1) { ctx.drawImage(s.c, Math.round(x * S + baseX - s.c.width / 2), Math.round(y * S + baseY - s.c.height / 2)); return; }
     const d = s.half * 2 * k * S; ctx.drawImage(s.c, x * S + baseX - d / 2, y * S + baseY - d / 2, d, d);
   }
+  // 판 시작 쏟아짐 경로: 판 가운데를 축으로 바깥(판 밖)에서 1.25바퀴 덜 돈 자리부터 감기며 들어와 실제 자리에 앉음
+  const ip2 = [0, 0];
+  function introPos(o, u, n) {
+    const e = 1 - Math.pow(1 - u, 3), cx = W / 2, cy = H / 2, dx = o.x - cx, dy = o.y - cy;
+    const r1 = Math.hypot(dx, dy), a1 = Math.atan2(dy, dx), r0 = Math.hypot(W, H) * 0.62 + (n % 3) * 30;
+    const a = a1 - (1 - e) * (1.25 + (n % 2) * 0.35), r = r0 + (r1 - r0) * e;
+    ip2[0] = cx + Math.cos(a) * r; ip2[1] = cy + Math.sin(a) * r * 0.86;
+    return ip2;
+  }
+  function drawIntro(nowMs) {
+    const t = (nowMs - introT0) / 1000;
+    if (t > INTRO_GAP * 12 + INTRO_FLY + 0.4) { introT0 = 0; introOrbs = []; return; }
+    ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+    for (let i = 0; i < introOrbs.length; i++) {
+      const o = introOrbs[i]; if (orbs.indexOf(o) < 0) continue;  // 그새 잡힌 코어는 건너뜀
+      const u = (t - i * INTRO_GAP) / INTRO_FLY;
+      if (u > 0 && u < 1) {  // 빛 꼬리: 조금 전 자리 → 지금 자리
+        // 소용돌이 길을 따라 휘는 빛 꼬리(6점), 머리 쪽이 굵고 밝음
+        for (let pass = 0; pass < 2; pass++) {
+          ctx.beginPath();
+          for (let q = 0; q <= 6; q++) { const p = introPos(o, Math.max(0, u - 0.16 * (1 - q / 6)), i); if (q) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); }
+          ctx.globalAlpha = (pass ? 0.75 : 0.4) * (1 - u * 0.6); ctx.strokeStyle = pass ? '#ffffff' : o.col; ctx.lineWidth = pass ? 1.8 : 8 * (1 - u * 0.5);
+          ctx.stroke();
+        }
+      } else if (u >= 1 && u < 1.32 && !(i & 1)) {  // 앉는 순간 작은 빛 고리. 재검 6라운드: 0.8 → 0.32(0.12초)·두 코어에 하나만 → 한꺼번에 최대 9개 → 3개
+        const k = (u - 1) / 0.32;
+        ctx.globalAlpha = 0.7 * (1 - k); ctx.strokeStyle = o.col; ctx.lineWidth = 3 * (1 - k) + 1;
+        ctx.beginPath(); ctx.arc(o.x, o.y, o.r * VB * (1.1 + 1.4 * easeOut(k)), 0, 6.2832); ctx.stroke();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  function drawMines(frz, nowMs) {
+    const blinkOn = (nowMs % 600) < 300;
+    for (let i = 0; i < mines.length; i++) {
+      const m = mines[i];
+      let mx = m.x, my = m.y;
+      if (frz && m._fx != null) { mx += (m._fx - m.x) * frz; my += (m._fy - m.y) * frz; }
+      const ph = (m.rot % (Math.PI / 4) + Math.PI / 4) % (Math.PI / 4);
+      blit(SPR.mineR[Math.min(5, Math.floor(ph / (Math.PI / 24)))], mx, my);
+      if (blinkOn) { ctx.globalCompositeOperation = 'lighter'; blit(SPR.gRed, mx, my); ctx.globalCompositeOperation = 'source-over'; }
+      ctx.fillStyle = blinkOn ? '#ff3a3a' : '#4a0d0d';
+      ctx.beginPath(); ctx.arc(mx, my, 4.2, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // 재검 5라운드: 글씨(가운데 cx,cy · 반폭 hw · 반높이 hh)와 겹치는 기뢰 자리만 둥글게 반투명으로 찍음. draw(m) 은 불투명도 배수 m 으로 글씨를 찍음
+  const MINE_HOLE = 25;
+  function withMineHoles(cx, cy, hw, hh, frz, acc, draw) {
+    let hit = null;
+    for (let i = 0; i < mines.length; i++) {
+      const m = mines[i]; let mx = m.x, my = m.y;
+      if (frz && m._fx != null) { mx += (m._fx - m.x) * frz; my += (m._fy - m.y) * frz; }
+      if (Math.abs(mx - cx) < hw + MINE_HOLE && Math.abs(my - cy) < hh + MINE_HOLE) { (hit || (hit = [])).push([mx, my]); if (acc.every(q => q[0] !== mx || q[1] !== my)) acc.push([mx, my]); }
+    }
+    if (!hit) { draw(1); return; }
+    const holes = () => { for (let i = 0; i < hit.length; i++) { ctx.moveTo(hit[i][0] + MINE_HOLE, hit[i][1]); ctx.arc(hit[i][0], hit[i][1], MINE_HOLE, 0, 6.2832); } };
+    ctx.save(); ctx.beginPath(); ctx.rect(-40, -40, W + 80, H + 80); holes(); ctx.clip('evenodd'); draw(1); ctx.restore();
+    ctx.save(); ctx.beginPath(); holes(); ctx.clip(); draw(0.68); ctx.restore();  // 기뢰 자리: 글씨 0.68(기뢰 몸이 비쳐 보이고 글자 획은 이어짐)
+  }
+  // 글씨 뒤 기뢰: 외곽선(주황 가시 테)과 깜박이는 빨간 불만 글씨 위에
+  function drawMineRims(list, nowMs) {
+    const blinkOn = (nowMs % 600) < 300;
+    ctx.globalAlpha = 1; ctx.lineWidth = 2.2; ctx.strokeStyle = '#ff7a3a'; ctx.beginPath();
+    for (let i = 0; i < list.length; i++) { const [x, y] = list[i]; ctx.moveTo(x + 18, y); ctx.arc(x, y, 18, 0, 6.2832); }
+    ctx.stroke();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,60,40,0.55)'; ctx.setLineDash([4, 4]); ctx.beginPath();
+    for (let i = 0; i < list.length; i++) { const [x, y] = list[i]; ctx.moveTo(x + 23, y); ctx.arc(x, y, 23, 0, 6.2832); }
+    ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = blinkOn ? '#ff3a3a' : '#4a0d0d'; ctx.beginPath();
+    for (let i = 0; i < list.length; i++) { const [x, y] = list[i]; ctx.moveTo(x + 4.2, y); ctx.arc(x, y, 4.2, 0, 6.2832); }
+    ctx.fill();
+  }
+  function drawParticles() {
+    // 빛 조각(밝게 덧그리기)
+    ctx.globalCompositeOperation = 'lighter';
+    particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.col;
+      ctx.beginPath();
+      if (p.shape === 'star') {  // 별 터짐: 5각 별 + 흰 테두리
+        const R = p.r * 1.9, r2 = R * 0.45;
+        for (let k = 0; k < 10; k++) { const rr = k % 2 ? r2 : R, a = p.rot + k * Math.PI / 5; ctx.lineTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr); }
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 1; ctx.stroke();
+      } else if (p.shape === 'heart') {  // 하트 뿅: 분홍 하트 + 하이라이트
+        const s = p.r * 0.75;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.rot) * 0.4);
+        ctx.fillStyle = '#ff5fa8';
+        ctx.moveTo(0, s * 1.4);
+        ctx.bezierCurveTo(-s * 2.2, 0, -s * 1.3, -s * 1.9, 0, -s * 0.7);
+        ctx.bezierCurveTo(s * 1.3, -s * 1.9, s * 2.2, 0, 0, s * 1.4);
+        ctx.fill();
+        ctx.fillStyle = '#ffffffcc'; ctx.beginPath(); ctx.arc(-s * 0.6, -s * 0.6, s * 0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else {
+        ctx.arc(p.x, p.y, p.r * Math.max(0.3, p.life / p.maxLife), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
   function drawArena(ts) {
     const tnow = (ts || performance.now()) / 1000;
     const nowMs = performance.now();
@@ -1388,27 +1709,37 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       shx = Math.max(-7.5, Math.min(7.5, ca * a * s1 - sa * a * 0.35 * s2));
       shy = Math.max(-7.5, Math.min(7.5, sa * a * s1 + ca * a * 0.35 * s2));
     }
-    baseX = Math.round(shx * S); baseY = Math.round(shy * S);
     flat = !(zoomK > 0);
-    ctx.setTransform(S, 0, 0, S, baseX, baseY);
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-    ctx.save();
-    if (!flat) { const z = 1 + zoomK; ctx.translate(zoomX, zoomY); ctx.scale(z, z); ctx.translate(-zoomX, -zoomY); }
+    const S0 = S;
+    const layer = () => {  // 지금 ctx·S 로 변환·당김을 맞춤
+      baseX = Math.round(shx * S); baseY = Math.round(shy * S);
+      ctx.setTransform(S, 0, 0, S, baseX, baseY);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      ctx.save();
+      if (!flat) { const z = 1 + zoomK; ctx.translate(zoomX, zoomY); ctx.scale(z, z); ctx.translate(-zoomX, -zoomY); }
+    };
+    if (split) { ctx = bctx; S = SB; }  // 재검 5라운드: 뒤 층은 낮은 배율 뒤 캔버스에
+    layer();
 
     // 배경(잔결 성운·먼 별·테두리 빛을 미리 구운 한 장, 늘리지 않고 찍음) → 반짝 별 → 먼지 2겹
     devOn();
     if (flat) ctx.drawImage(bgCanvas, baseX - Math.round(8 * S), baseY - Math.round(8 * S));
     else ctx.drawImage(bgCanvas, -8, -8, W + 16, H + 16);
     ctx.globalCompositeOperation = 'lighter';
-    const nst = quality === 0 ? 15 : stars.length;
+    const nst = quality === 0 ? 10 : stars.length;
     for (let i = 0; i < nst; i++) {
       const st = stars[i], tw = Math.sin(st.ph), a = tw > 0 ? tw * tw * tw : 0;
       if (a < 0.04) continue;
       let x = st.x, y = st.y; if (waves.length) { const d = waveAt(x, y); x += d[0] * 0.6; y += d[1] * 0.6; }
-      ctx.globalAlpha = a * 0.9; put(SPR.tw, x, y, st.k * (0.7 + 0.3 * a));
+      ctx.globalAlpha = a * 0.9; put(qPick(SPR.twB, st.k * (0.7 + 0.3 * a)), x, y, 1);
     }
+    drawSwarm(0, tnow);                       // 먼 흐린 코어 무리
+    if (quality > 0) drawBand(tnow);          // 넓은 PC 판: 느리게 흐르는 빛 띠
     ctx.globalCompositeOperation = 'source-over';
     devOff();
+    ctx.globalCompositeOperation = 'lighter'; drawStreams();   // 빛 먼지 줄기
+    devOn(); drawSwarm(1, tnow); devOff();    // 가까운 흐린 코어 무리
+    ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#dfe6ff'; ctx.globalAlpha = 0.36;  // 먼 먼지: 한 번에 채움(점마다 fillRect 하던 것을 하나로)
     ctx.beginPath();
     for (let i = 0; i < dust.length; i++) { const d = dust[i]; if (!(quality === 0 && (i & 1))) ctx.rect(d.x, d.y, d.r, d.r); }
@@ -1449,9 +1780,15 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     if (boardFlash) {
       const k = boardFlash.t / boardFlash.dur, a = (1 - k) * (1 - k);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = a * (boardFlash.tier === 1 ? 0.6 : 0.8);
-      spr(SPR.big, boardFlash.x, boardFlash.y, (boardFlash.tier === 1 ? 3.2 : boardFlash.tier === 2 ? 6 : 9) * (0.5 + 0.5 * easeOut(k)));
-      if (boardFlash.tier >= 2) { ctx.globalAlpha = a * (boardFlash.tier === 3 ? 0.3 : 0.13); ctx.fillStyle = '#ffe9a8'; ctx.fillRect(-8, -8, W + 16, H + 16); }
+      // 재검 4라운드(프레임): 판보다 큰 빛 그림을 9배까지 늘려 찍고(가장 비쌈) 그 위에 판 전체 채우기를 또 하던 것을
+      //   같은 모양의 방사형 채우기 한 번으로 합침(덧그리기라 두 겹의 합 = 한 겹). 8개 이상은 판 전체, 5개는 빛 둘레 상자만.
+      const bf = boardFlash, gA = a * (bf.tier === 1 ? 0.6 : 0.8) * 0.8, fA = bf.tier >= 2 ? a * (bf.tier === 3 ? 0.3 : 0.13) : 0;
+      const R = 64 * (bf.tier === 1 ? 3.2 : bf.tier === 2 ? 6 : 9) * (0.5 + 0.5 * easeOut(k));
+      const gr = ctx.createRadialGradient(bf.x, bf.y, 0, bf.x, bf.y, R);
+      gr.addColorStop(0, `rgba(255,222,146,${Math.min(1, gA + fA).toFixed(3)})`); gr.addColorStop(0.35, `rgba(255,222,146,${(gA * 0.45 + fA).toFixed(3)})`); gr.addColorStop(1, `rgba(255,233,168,${fA.toFixed(3)})`);
+      ctx.globalAlpha = 1; ctx.fillStyle = gr;
+      if (fA > 0) ctx.fillRect(-8, -8, W + 16, H + 16);
+      else { const x0 = Math.max(-8, bf.x - R), y0 = Math.max(-8, bf.y - R); ctx.fillRect(x0, y0, Math.min(W + 8, bf.x + R) - x0, Math.min(H + 8, bf.y + R) - y0); }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
     // 빛살
@@ -1465,6 +1802,41 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
 
+    // 재검 4라운드: 잡힌 코어 자리에 '빈자리 빛 고리'(판이 갑자기 비어 보이는 순간을 가림, 그림만)
+    // 재검 5라운드: 6~8개가 겹치면 속 빈 방울처럼 어수선 → 0.25초, 판 전체에서 동시에 3개까지(새 고리 먼저, 한 고리 안에선 고르게 3자리)
+    let ringLeft = 3;
+    for (let ci = cinches.length - 1; ci >= 0 && ringLeft > 0; ci--) {
+      const c = cinches[ci]; if (c.kind !== 'catch' || c.t >= 0.25 || !c.ghosts.length) continue;
+      const k = c.t / 0.25, e = 1 - (1 - k) * (1 - k), n = c.ghosts.length, take = Math.min(ringLeft, n);
+      ringLeft -= take;
+      ctx.globalCompositeOperation = 'lighter';
+      for (let q = 0; q < take; q++) {
+        const g = c.ghosts[Math.floor(q * n / take)], rr = g.r * VB * (0.75 + 0.55 * e);
+        ctx.strokeStyle = g.col; ctx.globalAlpha = 0.5 * (1 - k); ctx.lineWidth = 5 * (1 - k) + 1.5;
+        ctx.beginPath(); ctx.arc(g.x, g.y, rr, 0, 6.2832); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.55 * (1 - k) * (1 - k); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(g.x, g.y, rr * 0.7, 0, 6.2832); ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    }
+
+    // 퍼지는 고리 빛
+    shockwaves.forEach(sw => {
+      ctx.strokeStyle = sw.col;
+      ctx.globalAlpha = Math.max(0, Math.min(1, sw.life * 2));
+      ctx.lineWidth = sw.w || 4;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+
+    if (split) drawParticles();  // 재검 5라운드: 나눌 때 빛 조각은 뒤 층(낮은 배율, 코어 밑)에
+    if (split) {  // 앞 층: 투명하게 비우고 코어·선·기뢰·글씨만 고해상도로
+      ctx.restore(); ctx = mctx; S = S0;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+      layer();
+    }
     // 닫힌 고리: 0.18초 동안 조여들며 코어를 끌고 가 매듭으로 묶임 / 빈 고리는 회색으로 풀림 / 기뢰는 빨갛게 끊김
     cinches.forEach(c => {
       if (c.kind === 'catch') {
@@ -1494,17 +1866,6 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       }
     });
 
-    // 퍼지는 고리 빛
-    shockwaves.forEach(sw => {
-      ctx.strokeStyle = sw.col;
-      ctx.globalAlpha = Math.max(0, Math.min(1, sw.life * 2));
-      ctx.lineWidth = sw.w || 4;
-      ctx.beginPath();
-      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
-      ctx.stroke();
-    });
-    ctx.globalAlpha = 1;
-
     // 코어(유리구슬). 그림은 미리 구운 것(그림자·바닥 반사 포함), 숨쉬는 빛·불씨·가장자리 반짝만 프레임마다.
     // 그림 멈춤(큰 고리 순간): 멈춘 자리에 그렸다가 0.11초 동안 진짜 자리로 따라붙음. 게임 속 위치는 그대로 움직임.
     const frz = nowMs < freezeUntil ? 1 : nowMs < freezeEnd ? (freezeEnd - nowMs) / (freezeEnd - freezeUntil) : 0;
@@ -1523,6 +1884,15 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       if (waves.length) { const d = waveAt(o.x, o.y); ox += d[0]; oy += d[1]; }
       o._dx = ox; o._dy = oy; o._k = k;
     }
+    if (introT0) {  // 판 시작 쏟아짐: 판 밖 소용돌이 → 제자리(그림만)
+      for (let i = 0; i < introOrbs.length; i++) {
+        const o = introOrbs[i], u = ((nowMs - introT0) / 1000 - i * INTRO_GAP) / INTRO_FLY;
+        if (u >= 1) continue;
+        if (u <= 0) { o._dx = -9999; o._dy = -9999; }
+        else { introPos(o, u, i); o._dx = ip2[0]; o._dy = ip2[1]; o._k = 0.6 + 0.4 * u; }
+      }
+      drawIntro(nowMs);
+    }
     devOn();
     for (let i = 0; i < orbs.length; i++) { const o = orbs[i]; put(SPR[o.kind] || SPR.cyan, o._dx, o._dy, o._k); }
     devOff();
@@ -1531,8 +1901,9 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       if (o.kind === 'clock') {  // 시곗바늘
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
         const a1 = o.pulse * 0.9, a2 = o.pulse * 0.075;
-        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a1) * o.r * 0.44 * k, oy + Math.sin(a1) * o.r * 0.44 * k);
-        ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a2) * o.r * 0.3 * k, oy + Math.sin(a2) * o.r * 0.3 * k); ctx.stroke();
+        const hr = o.r * VB * k;
+        ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a1) * hr * 0.44, oy + Math.sin(a1) * hr * 0.44);
+        ctx.moveTo(ox, oy); ctx.lineTo(ox + Math.cos(a2) * hr * 0.3, oy + Math.sin(a2) * hr * 0.3); ctx.stroke();
       } else if (o.kind === 'boss') {  // 보호막 조각 = 남은 횟수(이모지·숫자 대신)
         const hitK = o.hitT ? Math.max(0, 1 - (nowMs - o.hitT) / 300) : 0;
         ctx.lineCap = 'round';
@@ -1540,7 +1911,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
           const a0 = o.pulse * 0.35 + s * (Math.PI * 2 / o.maxHp) + 0.22, a1 = a0 + Math.PI * 2 / o.maxHp - 0.44, on = s < o.hp;
           ctx.strokeStyle = on ? (hitK > 0 ? '#ffffff' : '#e9d5ff') : 'rgba(176,107,255,0.25)';
           ctx.lineWidth = on ? 4.5 : 2;
-          ctx.beginPath(); ctx.arc(ox, oy, o.r * k + 9 + hitK * 6, a0, a1); ctx.stroke();
+          ctx.beginPath(); ctx.arc(ox, oy, o.r * VB * k + 9 + hitK * 6, a0, a1); ctx.stroke();
         }
       }
     }
@@ -1549,11 +1920,11 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     for (let i = 0; i < orbs.length; i++) {  // 속 불씨 깜박임 + 가장자리를 도는 반짝(가끔 번쩍)
       const o = orbs[i];
       ctx.globalAlpha = 0.36 + 0.32 * Math.sin(o.pulse);  // 숨쉬기: 불씨 빛이 커졌다 작아짐
-      put(SPR[GLOW[o.kind]] || SPR.gCyan, o._dx + o.r * 0.06, o._dy + o.r * 0.16, o.r / 20 * (0.8 + 0.3 * Math.sin(o.pulse)) * o._k);
+      put(qPick(SPR.glQ[GLOW[o.kind]] || SPR.glQ.gCyan, o.r * VB / 20 * (0.8 + 0.3 * Math.sin(o.pulse)) * o._k), o._dx + o.r * 0.07, o._dy + o.r * 0.18, 1);
       const sp = Math.sin(o.pulse * 0.62 + i * 1.7);
       if (sp > 0.55) {
         const a = (sp - 0.55) / 0.45, ga = -2.2 + Math.sin(o.pulse * 0.31 + i) * 0.5;
-        ctx.globalAlpha = a; put(SPR.tw, o._dx + Math.cos(ga) * o.r * 0.82, o._dy + Math.sin(ga) * o.r * 0.82, (0.55 + 0.6 * a) * (o.r / 15));
+        const rv = o.r * VB * 0.82 * o._k; ctx.globalAlpha = a; put(qPick(SPR.twQ, (0.55 + 0.6 * a) * (o.r * VB / 15)), o._dx + Math.cos(ga) * rv, o._dy + Math.sin(ga) * rv, 1);
       }
     }
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -1567,31 +1938,19 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
         const x = c.cx + (g.x - c.cx) * s, y = c.cy + (g.y - c.cy) * s;
         ctx.globalAlpha = 1; spr(SPR[g.kind] || SPR.cyan, x, y, 1.12 - 0.55 * k);
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.5 * k;
-        spr(SPR[GLOW[g.kind]] || SPR.gCyan, x, y, g.r / 20 * (1 + k));
+        spr(SPR[GLOW[g.kind]] || SPR.gCyan, x, y, g.r * VB / 20 * (1 + k));
         ctx.globalCompositeOperation = 'source-over';
       });
       ctx.globalAlpha = 1;
     });
 
     // 기뢰: 구운 가시 몸(돌아감) + 흐린 경고 고리 + 깜박이는 빨간 불
-    const blinkOn = (nowMs % 600) < 300;
-    const drawMines = () => { for (let i = 0; i < mines.length; i++) {
-      const m = mines[i];
-      let mx = m.x, my = m.y;
-      if (frz && m._fx != null) { mx += (m._fx - m.x) * frz; my += (m._fy - m.y) * frz; }
-      ctx.save(); ctx.translate(mx, my); ctx.rotate(m.rot);
-      spr(SPR.mine, 0, 0, 1);
-      ctx.restore();
-      if (blinkOn) { ctx.globalCompositeOperation = 'lighter'; blit(SPR.gRed, mx, my); ctx.globalCompositeOperation = 'source-over'; }
-      ctx.fillStyle = blinkOn ? '#ff3a3a' : '#4a0d0d';
-      ctx.beginPath(); ctx.arc(mx, my, 4.2, 0, Math.PI * 2); ctx.fill();
-    } };
-    drawMines();
+    drawMines(frz, nowMs);
 
     // 앞쪽 층: 흐린 큰 빛망울이 코어 앞을 천천히 지나감(깊이)
     if (quality > 0) {
       devOn(); ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < bokeh.length; i++) { const b = bokeh[i]; ctx.globalAlpha = b.a * (0.75 + 0.25 * Math.sin(b.ph)); put(SPR.bk[b.c], b.x, b.y, b.k); }
+      for (let i = 0; i < bokeh.length; i++) { const b = bokeh[i]; ctx.globalAlpha = b.a * (0.75 + 0.25 * Math.sin(b.ph)); put(SPR.bkI[i], b.x, b.y, 1); }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; devOff();
     }
 
@@ -1649,44 +2008,22 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       drawKnot(c.cx, c.cy, z, c.col, Math.max(0, 1 - u * u), u * 1.4 + c.n);
     });
 
-    // 빛 조각(밝게 덧그리기)
-    ctx.globalCompositeOperation = 'lighter';
-    particles.forEach(p => {
-      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-      ctx.fillStyle = p.col;
-      ctx.beginPath();
-      if (p.shape === 'star') {  // 별 터짐: 5각 별 + 흰 테두리
-        const R = p.r * 1.9, r2 = R * 0.45;
-        for (let k = 0; k < 10; k++) { const rr = k % 2 ? r2 : R, a = p.rot + k * Math.PI / 5; ctx.lineTo(p.x + Math.cos(a) * rr, p.y + Math.sin(a) * rr); }
-        ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 1; ctx.stroke();
-      } else if (p.shape === 'heart') {  // 하트 뿅: 분홍 하트 + 하이라이트
-        const s = p.r * 0.75;
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.rot) * 0.4);
-        ctx.fillStyle = '#ff5fa8';
-        ctx.moveTo(0, s * 1.4);
-        ctx.bezierCurveTo(-s * 2.2, 0, -s * 1.3, -s * 1.9, 0, -s * 0.7);
-        ctx.bezierCurveTo(s * 1.3, -s * 1.9, s * 2.2, 0, 0, s * 1.4);
-        ctx.fill();
-        ctx.fillStyle = '#ffffffcc'; ctx.beginPath(); ctx.arc(-s * 0.6, -s * 0.6, s * 0.35, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      } else {
-        ctx.arc(p.x, p.y, p.r * Math.max(0.3, p.life / p.maxLife), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    });
-    ctx.globalAlpha = 1;
-    ctx.globalCompositeOperation = 'source-over';
-
+    if (!split) drawParticles();
     // 떠오르는 글: 큰 숫자 한 줄 + 작은 꼬리표. 글자는 처음 한 번만 그려 두고(구운 그림) 프레임마다 찍기만 함.
+    // 재검 5라운드: 글씨와 기뢰가 겹치면 기뢰를 글씨 위에 다시 그리지 않음(글자가 '슈[기뢰]노바'로 깨졌음).
+    //   글씨는 기뢰 위에 그리되 기뢰 자리(둥근 구멍)만 반투명(0.68), 그 위에 기뢰 외곽선만 → 기뢰도 보이고 글자도 읽힘.
+    const holeMines = [];
     floatTexts.forEach(ft => {
       if (!ft.spr || ft.sprS !== S) bakeFloat(ft);
-      const age = ft.max - ft.life;
-      ctx.globalAlpha = Math.min(1, ft.life * 2.2);
+      const age = ft.max - ft.life, a0 = ft.fast ? ft.fast * Math.max(0, ft.life) / FLOAT_KILL : Math.min(1, ft.life * 2.2);
       const cx = Math.max(ft.spr.w / 2 + 4, Math.min(W - ft.spr.w / 2 - 4, ft.x)), cy = ft.y + ft.spr.oy;
-      if (age < 0.14 && ft.big) { const pop = 1.45 - 0.45 * (age / 0.14); ctx.drawImage(ft.spr.c, cx - ft.spr.w * pop / 2, cy - ft.spr.h * pop / 2, ft.spr.w * pop, ft.spr.h * pop); }
-      else if (flat) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ft.spr.c, Math.round(cx * S + baseX - ft.spr.c.width / 2), Math.round(cy * S + baseY - ft.spr.c.height / 2)); ctx.setTransform(S, 0, 0, S, baseX, baseY); }
-      else ctx.drawImage(ft.spr.c, cx - ft.spr.w / 2, cy - ft.spr.h / 2, ft.spr.w, ft.spr.h);
+      const pop = age < 0.14 && ft.big ? 1.45 - 0.45 * (age / 0.14) : 1;
+      withMineHoles(cx, cy, ft.spr.w * pop / 2, ft.spr.h * pop / 2, frz, holeMines, m => {
+        ctx.globalAlpha = a0 * m;
+        if (pop !== 1) ctx.drawImage(ft.spr.c, cx - ft.spr.w * pop / 2, cy - ft.spr.h * pop / 2, ft.spr.w * pop, ft.spr.h * pop);
+        else if (flat) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(ft.spr.c, Math.round(cx * S + baseX - ft.spr.c.width / 2), Math.round(cy * S + baseY - ft.spr.c.height / 2)); ctx.setTransform(S, 0, 0, S, baseX, baseY); }
+        else ctx.drawImage(ft.spr.c, cx - ft.spr.w / 2, cy - ft.spr.h / 2, ft.spr.w, ft.spr.h);
+      });
     });
     ctx.globalAlpha = 1;
 
@@ -1694,19 +2031,22 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     if (banner && SPR.ban) {
       const b = SPR.ban[banner.tier], k = banner.t / banner.dur;
       const sc = k < 0.12 ? 1.6 - 0.6 * easeOut(k / 0.12) : 1 + 0.04 * (k - 0.12);
-      ctx.globalAlpha = k > 0.72 ? Math.max(0, 1 - (k - 0.72) / 0.28) : Math.min(1, k / 0.06);
+      const a0 = k > 0.72 ? Math.max(0, 1 - (k - 0.72) / 0.28) : Math.min(1, k / 0.06);
       const y = banner.y - (k > 0.72 ? (k - 0.72) * 60 : 0);
-      ctx.drawImage(b.c, W / 2 - b.w * sc / 2, y - b.h * sc / 2, b.w * sc, b.h * sc);
+      const one = flat && Math.abs(sc - 1) < 0.04;  // 재검 5라운드: 자리 잡은 뒤(1.00~1.03배)는 늘리지 않고 1:1 로(큰 그림 늘려 찍기가 비쌈)
+      withMineHoles(W / 2, y, b.w * sc / 2, b.h * sc / 2, frz, holeMines, m => { ctx.globalAlpha = a0 * m;
+        if (one) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(b.c, Math.round(W / 2 * S + baseX - b.c.width / 2), Math.round(y * S + baseY - b.c.height / 2)); ctx.setTransform(S, 0, 0, S, baseX, baseY); }
+        else ctx.drawImage(b.c, W / 2 - b.w * sc / 2, y - b.h * sc / 2, b.w * sc, b.h * sc); });
       ctx.globalAlpha = 1;
-      drawMines();  // 기뢰는 단계 글씨에 가려지지 않게 위에 한 번 더(그림만)
     }
+    if (holeMines.length) drawMineRims(holeMines, nowMs);
 
     // 기뢰: 가장자리 빨간 비네트
     if (redFlash > 0) edgeGlow('255,30,30', 0.8 * redFlash / 0.35, 110);
 
     // 12개 이상: 판 전체가 하얗게 번쩍
     if (boardFlash && boardFlash.tier === 3 && boardFlash.t < 0.22) {
-      ctx.globalAlpha = (calm() ? 0.22 : 0.6) * (1 - boardFlash.t / 0.22); ctx.fillStyle = '#fff8e0';  // 움직임 줄이기: 번쩍임도 약하게
+      ctx.globalAlpha = (calm() ? 0.22 : 0.6) * (1 - boardFlash.t / 0.22); ctx.fillStyle = '#fff8e0';  /* 움직임 줄이기: 번쩍임도 약하게 */
       ctx.fillRect(-8, -8, W + 16, H + 16); ctx.globalAlpha = 1;
     }
 
@@ -1766,6 +2106,35 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   document.addEventListener('selectstart', e => { if (live() && !keepTarget(e.target)) e.preventDefault(); });
   document.addEventListener('dragstart', e => { if (live()) e.preventDefault(); });
   canvas.addEventListener('contextmenu', e => { if (live()) e.preventDefault(); });
+  // 재검 3라운드: 휴대폰 판 중 판 밖(점수 칸·여백)에서 시작한 손가락 끌기가 페이지를 스크롤해 판 아래가 잘림 → 판 도중엔 페이지 어디서 끌어도 스크롤 안 함.
+  // 단추·링크·입력칸은 그대로. 판이 끝나면(결과창) 원래대로. CSS 쪽은 html.nl-on .nl-wrap{touch-action:none}.
+  // 재검 4라운드: 화면 맨 위 사이트 머리띠(링크)에서 시작한 끌기는 위 규칙의 '링크 제외'에 걸려 페이지가 올라감(판 아래 63px 잘림)
+  //   → 판 도중엔 document 전체 끌기를 막고, 단추·링크는 '탭'(손가락이 10px 안에서 뗌)만 그대로 둠.
+  // 재검 5라운드: iPhone 13 가로에서 오른쪽 끝(스크롤 막대 자리)·단추 옆에서 시작한 끌기가 페이지를 136px 밀었음.
+  //   ① touchmove 는 판 도중 어디서든(단추 위에서도) 막음 ② 단추·링크 예외는 '단추 상자 안에서 10px 이하로 움직이고 뗀 탭'만:
+  //   그보다 많이 움직였거나 상자 밖에서 떼면 touchend 를 막아 눌림(click)도 없앰 ③ 판 도중엔 스크롤 막대를 숨겨(휴대폰) 막대 끌기 스크롤도 없앰(CSS).
+  //   판이 끝나면(nl-on 해제) 모두 풀림.
+  // 감독관: 실행 중 오류·페이지 떠남 때도 잠금을 꼭 풂(휴대폰 페이지가 영영 안 움직이는 일 막기).
+  const nlUnlock = () => document.documentElement.classList.remove('nl-on');
+  window.addEventListener('error', nlUnlock);
+  window.addEventListener('unhandledrejection', nlUnlock);
+  window.addEventListener('pagehide', nlUnlock);
+  let tsX = 0, tsY = 0, tsKeep = null, tsFar = false;
+  document.addEventListener('touchstart', e => { const t = e.touches && e.touches[0]; if (t && e.touches.length === 1) { tsX = t.clientX; tsY = t.clientY; tsKeep = keepTarget(e.target); tsFar = false; } else tsFar = true; }, { passive: true, capture: true });
+  document.addEventListener('touchmove', e => {
+    if (!live()) return;
+    const t = e.touches && e.touches[0];
+    if (t && Math.hypot(t.clientX - tsX, t.clientY - tsY) > 10) tsFar = true;
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false, capture: true });
+  document.addEventListener('touchend', e => {
+    if (!live() || !tsKeep) return;
+    const t = e.changedTouches && e.changedTouches[0], r = tsKeep.getBoundingClientRect();
+    const inBox = t && t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom;
+    const far = tsFar || !t || Math.hypot(t.clientX - tsX, t.clientY - tsY) > 10;  // 브라우저는 15px 안쪽 움직임을 touchmove 로 안 보낼 수 있어 뗀 자리로도 잼
+    if ((far || !inBox) && e.cancelable) e.preventDefault();  // 끌기였으면 단추를 누르지 않음
+    tsKeep = null;
+  }, { passive: false, capture: true });
 
   canvas.addEventListener('touchstart', e => {
     if (!running) return;
@@ -1847,7 +2216,28 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   if (location.hash === '#nldebug') {
     window.__nlDebug = true;
     window.__nl = { start: startGame, loop: pts => resolveLoop(pts), orbs: () => orbs, mines: () => mines, state: () => ({ score, timeLeft, combo, running }), end: () => { timeLeft = 0; },
-      fx: () => ({ S, quality, cinches: cinches.length, W, H, waves: waves.length, shake: fxShake.dur > 0 ? +fxShake.a.toFixed(1) : 0, freeze: performance.now() < freezeUntil, banner: banner ? banner.tier : 0, calm: calm(), canvas: canvas.width + 'x' + canvas.height }),
+      fx: () => ({ S, quality, cinches: cinches.length, W, H, waves: waves.length, shake: fxShake.dur > 0 ? +fxShake.a.toFixed(1) : 0, freeze: performance.now() < freezeUntil, banner: banner ? banner.tier : 0, bannerY: banner ? Math.round(banner.y) : null, split, SB, calm: calm(), canvas: canvas.width + 'x' + canvas.height, zoom: +zoomK.toFixed(3), intro: !!introT0, rip: ripples.length, rays: rays.length, parts: particles.length, sw: shockwaves.length, flash: boardFlash ? boardFlash.tier : 0, ft: floatTexts.map(f => [f.big, Math.round(f.x), Math.round(f.y), +f.life.toFixed(2), f.fast ? 1 : 0, Math.round(f.wEst), Math.round(f.hgt)]) }),
+      // 재검 6라운드: 단계 글씨와 기뢰 겹침 확인용(디버그 판만). __nl.banner('슈퍼노바!' | 1~3, { y, k, hold }) 로 글씨를 띄워 멈춰 두고,
+      //   __nl.bannerMines() 로 기뢰를 글씨 자리(글자 위 왼쪽·가운데·오른쪽)에 세움(움직이지 않게. 기존 __nl.mines() 는 기뢰 목록 그대로). __nl.banner(0) = 끔.
+      banner: (t, opt) => {
+        opt = opt || {};
+        if (!t) { banner = null; return null; }
+        const tier = typeof t === 'number' ? Math.max(1, Math.min(3, t | 0)) : (+Object.keys(BANNER_TXT).find(k => BANNER_TXT[k] === t) || (/초대형/.test(t) ? 3 : /대형/.test(t) ? 2 : 1));
+        if (!running) startGame();
+        if (!SPR.ban) bakeBanners();
+        const dur = 0.62 + tier * 0.12;
+        banner = { tier, t: dur * (opt.k != null ? opt.k : 0.4), dur, y: opt.y != null ? opt.y : Math.round(H * 0.42), hold: opt.hold !== false };
+        return { tier, text: BANNER_TXT[tier], y: banner.y, w: Math.round(SPR.ban[tier].w), h: Math.round(SPR.ban[tier].h) };
+      },
+      float: (x, y, big, tag) => { addFloat(x, y, big, tag || '', null, 30); return floatTexts.length; },  // 점수 띄움 겹침 확인용
+      bannerMines: (opt) => {
+        opt = opt || {};
+        if (!banner) return null;
+        const b = SPR.ban[banner.tier], y = opt.y != null ? opt.y : banner.y, xs = opt.xs || [W / 2 - b.w * 0.3, W / 2, W / 2 + b.w * 0.3];
+        while (mines.length < xs.length) mines.push({ x: W / 2, y, r: 16, vx: 0, vy: 0, rot: 0 });
+        xs.forEach((x, i) => { const m = mines[i]; m.x = x; m.y = y + (i === 1 ? 0 : (i ? 10 : -10)); m.vx = 0; m.vy = 0; m._fx = m._fy = null; });
+        return mines.slice(0, xs.length).map(m => [Math.round(m.x), Math.round(m.y)]);
+      },
       // 연출 미리보기(비평·확인용, 디버그 판만): 판 가운데에 코어 n개를 모아 놓고 실제 고리로 한 번에 잡음 → 5·8·12개 단계 연출이 그대로 나옴.
       // 예: __nl.preview(8), __nl.preview(12), __nl.preview(5, { x: 200, y: 150, pure: true }). 판이 안 돌고 있으면 연습 판처럼 시작함(디버그 판은 순위에 안 올림).
       preview: (n, opt) => {
@@ -1868,10 +2258,22 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       } };
   }
 
+  // 재검 6라운드: 휴대폰 가로 꽉 채우기(html.lsm)의 '⛶ 전체 화면·✕ 원래 화면' 줄(build.py LAND_JS 가 판 아래에 붙임)이
+  //   판 중 스크롤 잠금 때문에 화면 밖(844×390 에서 y=472)에 남아 손이 닿지 않았음 → 오른쪽 단추 줄(공략 아래)로 옮김. 세로·PC 에선 원래대로 숨김.
+  //   '원래 화면'을 판 도중 누르면 머리띠가 다시 생기므로 판이 화면 안에 오게 스크롤(잠금은 그대로).
+  function placeLandBar() {
+    const bar = document.querySelector('main .lsbar'), box = document.querySelector('.nl-topbtns');
+    if (!bar || !box || bar.parentNode === box) return;
+    box.appendChild(bar);
+    bar.addEventListener('click', e => { if (e.target.dataset && e.target.dataset.k === 'x') setTimeout(() => { if (running) playIntoView(); }, 90); });
+  }
+  setTimeout(placeLandBar, 0);  // LAND_JS 는 이 스크립트 뒤에 붙어 돎
+
   // Seed some background preview orbs before game starts
   fitCanvas(true);
   for (let i = 0; i < 9; i++) spawnOrb();
   requestAnimationFrame(gameLoop);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitCanvas(); if (SPR.ban) { bakeBanners(); warmUp(); } });
-  if (stageEl.animate) stageEl.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1 });  // Web Animations 첫 사용 준비
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (running || timeUpT > 0) { pendingFit = true; return; } fitCanvas(); if (SPR.ban) { bakeBanners(); warmUp(); } });
+  placeGlow();
+  if (glowEl.animate) rimP[0].animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1 });  // Web Animations 첫 사용 준비
 })();

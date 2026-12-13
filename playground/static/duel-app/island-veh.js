@@ -173,39 +173,85 @@
     addEventListener("pointerdown", unlock); addEventListener("keydown", unlock); addEventListener("touchstart", unlock);
     return AC;
   }
-  function voice(c) {
-    const o1 = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null;
-    o1.type = "sawtooth"; o2.type = "square"; f.type = "lowpass"; f.frequency.value = 420; f.Q.value = 2.5; g.gain.value = 0;
-    o1.connect(f); o2.connect(f); f.connect(g); if (pan) { g.connect(pan); pan.connect(c.destination); } else g.connect(c.destination);
-    o1.start(); o2.start();
-    return { o1, o2, f, g, pan, rpm: 0 };
+  // ── 엔진 소리(12/13 BK '자동차와 오토바이 소리는 다른가?'): 네온듀얼 audio.js 처럼 합성(파일 없음) ──
+  // 지프 = 낮고 묵직한 여러 기통 '부르릉'(어긋난 톱니파 셋 + 낮은 폭발 떨림 + 약한 잡음, 가속하면 단 바뀔 때 잠깐 꺼짐)
+  // 오토바이 = 높고 가는 단기통 '탕탕탕'(펄스로 끊는 소리, 공회전은 툭툭, 가속하면 날카롭게 우는 소리 + 밟는 순간 '부앙')
+  // 둘 다: 속도에 따라 바퀴·자갈 잡음, 브레이크·손브레이크 미끄러짐, 먼 차는 작게 + 좌우
+  let nbuf = null;
+  function noiseSrc(c) { if (!nbuf) { const n = c.sampleRate * 2; nbuf = c.createBuffer(1, n, c.sampleRate); const d = nbuf.getChannelData(0); let b = 0; for (let i = 0; i < n; i++) { b = b * 0.6 + (Math.random() * 2 - 1) * 0.4; d[i] = b * 1.6; } } const s = c.createBufferSource(); s.buffer = nbuf; s.loop = true; s.start(); return s; }
+  function voice(c, kind) {
+    const out = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : null; out.gain.value = 0;
+    if (pan) { out.connect(pan); pan.connect(c.destination); } else out.connect(c.destination);
+    const am = c.createGain(), lfo = c.createOscillator(), lfoG = c.createGain(), f = c.createBiquadFilter();
+    lfo.connect(lfoG); lfoG.connect(am.gain); am.connect(f); f.connect(out);
+    const vc = { kind, out, pan, am, lfo, lfoG, f, osc: [], rpm: 0, gear: 0, dip: 0, blip: 0, thr0: 0 };
+    if (kind === "jeep") {
+      for (const [t, k] of [["sawtooth", 1], ["sawtooth", 1.012], ["square", 0.5]]) { const o = c.createOscillator(); o.type = t; o.k = k; o.connect(am); o.start(); vc.osc.push(o); }
+      lfo.type = "sine"; f.type = "lowpass"; f.Q.value = 3; am.gain.value = 0.7; lfoG.gain.value = 0.3;
+      const n = noiseSrc(c), nf = c.createBiquadFilter(), ng = c.createGain(); nf.type = "bandpass"; nf.frequency.value = 260; nf.Q.value = 0.8; ng.gain.value = 0.25; n.connect(nf); nf.connect(ng); ng.connect(am);
+    } else {
+      for (const [t, k] of [["sawtooth", 1], ["square", 2.01]]) { const o = c.createOscillator(); o.type = t; o.k = k; o.connect(am); o.start(); vc.osc.push(o); }
+      lfo.type = "square"; f.type = "bandpass"; f.Q.value = 1.4; am.gain.value = 0.5; lfoG.gain.value = 0.5;   // 펄스 열(단기통 '탕탕')
+    }
+    lfo.start();
+    // 바퀴·자갈(속도) + 미끄러짐(브레이크)
+    const tn = noiseSrc(c), tf = c.createBiquadFilter(), tg = c.createGain(); tf.type = "bandpass"; tf.frequency.value = 700; tf.Q.value = 0.7; tg.gain.value = 0; tn.connect(tf); tf.connect(tg); tg.connect(out);
+    const sn = noiseSrc(c), sf = c.createBiquadFilter(), sg = c.createGain(); sf.type = "bandpass"; sf.frequency.value = 2600; sf.Q.value = 2.5; sg.gain.value = 0; sn.connect(sf); sf.connect(sg); sg.connect(out);
+    Object.assign(vc, { tg, tf, sg });
+    return vc;
   }
+  function silence(t) { if (voices) for (const k in voices) for (const vc of Object.values(voices[k])) vc.out.gain.setTargetAtTime(0, t, 0.1); }
   // 내 차(가장 크게) + 가장 가까운 다른 움직이는 차 하나
   function engine(st, me, cam, camYaw, dt) {
     const A = window.FPS_AUDIO; if (A && A.isEnabled && !A.isEnabled()) { stopEngine(); return; }
     if (!st || !st.vehicles) return;
     const mine = me && me.veh >= 0 ? st.vehicles[me.veh] : null;
-    let other = null, od = 70;
+    let other = null, od = 80;
     for (const v of st.vehicles) { if (v === mine || !v.alive || v.seats[0] < 0) continue; const d = Math.hypot(v.x - cam.x, v.z - cam.z); if (d < od) { od = d; other = v; } }
-    if (!mine && !other) { if (voices) for (const vc of voices) vc.g.gain.setTargetAtTime(0, AC.currentTime, 0.1); return; }
+    if (!mine && !other) { if (AC) silence(AC.currentTime); return; }
     const c = ctx(); if (!c || c.state !== "running") return;
-    if (!voices) voices = [voice(c), voice(c)];
-    const set = (vc, v, vol, pan) => {
-      const t = c.currentTime;
-      if (!v) { vc.g.gain.setTargetAtTime(0, t, 0.1); return; }
-      const D = window.ISLE_SIM.VEH[v.kind], thr = v.seats[0] >= 0 ? Math.abs(st.fighters[v.seats[0]].input.mz || 0) : 0;
-      const sp = Math.abs(v.v) / D.maxV, target = 0.18 + sp * 0.7 + thr * 0.12;
-      vc.rpm += (target - vc.rpm) * Math.min(1, dt * 4);
-      const base = v.kind === "moto" ? 68 : 42;
-      vc.o1.frequency.setTargetAtTime(base * (1 + vc.rpm * 2.2), t, 0.05);
-      vc.o2.frequency.setTargetAtTime(base * 0.5 * (1 + vc.rpm * 2.2), t, 0.05);
-      vc.f.frequency.setTargetAtTime(260 + vc.rpm * 900, t, 0.05);
-      vc.g.gain.setTargetAtTime(vol * (0.5 + vc.rpm * 0.6), t, 0.08);
+    if (!voices) voices = { mine: { jeep: voice(c, "jeep"), moto: voice(c, "moto") }, other: { jeep: voice(c, "jeep"), moto: voice(c, "moto") } };
+    const t = c.currentTime;
+    const set = (slot, v, vol, pan) => {
+      for (const k in voices[slot]) if (!v || k !== v.kind || !v.alive) voices[slot][k].out.gain.setTargetAtTime(0, t, 0.1);
+      if (!v || !v.alive) return;
+      const vc = voices[slot][v.kind], D = window.ISLE_SIM.VEH[v.kind], drv = v.seats[0] >= 0 ? st.fighters[v.seats[0]] : null, inp = drv ? drv.input : null;
+      const thr = inp ? Math.max(0, Math.abs(inp.mz || 0)) : 0, sp = Math.abs(v.v) / D.maxV;
+      const braking = inp && ((inp.mz || 0) * -Math.sign(v.v || 0) < -0.3 || inp.jump) && Math.abs(v.v) > 5;
+      if (thr > 0.5 && vc.thr0 <= 0.5) vc.blip = 1; vc.thr0 = thr; vc.blip = Math.max(0, vc.blip - dt * 3);
+      let pitch, fire, cut, g;
+      if (v.kind === "jeep") {
+        // 4단: 단 안에서 회전수가 올라가다 다음 단에서 뚝 떨어짐(가속 중 단 바뀜 = 0.15초 힘 빠짐)
+        const gear = Math.min(3, Math.floor(sp * 4.2)), inG = Math.min(1, sp * 4.2 - gear);
+        if (gear > vc.gear && thr > 0.3) vc.dip = 0.16; vc.gear = gear; vc.dip = Math.max(0, vc.dip - dt);
+        const target = sp < 0.03 ? 0.05 + thr * 0.25 : 0.25 + inG * 0.6 + gear * 0.06 + thr * 0.08;
+        vc.rpm += (target - vc.rpm) * Math.min(1, dt * (vc.dip > 0 ? 9 : 4));
+        pitch = 34 * (1 + vc.rpm * 1.9); fire = pitch * 0.5; cut = 220 + vc.rpm * 700 + thr * 150;
+        g = vol * (0.65 + vc.rpm * 0.45 + thr * 0.15) * (vc.dip > 0 ? 0.55 : 1);
+        vc.lfoG.gain.setTargetAtTime(0.32 - vc.rpm * 0.15, t, 0.05);
+      } else {
+        const target = sp < 0.03 ? 0.04 + thr * 0.35 : 0.2 + sp * 0.8 + thr * 0.12;
+        vc.rpm += (target - vc.rpm) * Math.min(1, dt * 6);
+        const r = Math.min(1.3, vc.rpm + vc.blip * 0.35);
+        pitch = 70 * (1 + r * 2.8); fire = 9 + r * 50; cut = 600 + r * 2600;
+        g = vol * (0.55 + r * 0.5);
+        vc.lfoG.gain.setTargetAtTime(r < 0.3 ? 0.5 : 0.5 - (r - 0.3) * 0.35, t, 0.05);   // 공회전은 또렷이 툭툭, 높으면 이어짐
+      }
+      for (const o of vc.osc) o.frequency.setTargetAtTime(pitch * o.k, t, 0.04);
+      vc.lfo.frequency.setTargetAtTime(fire, t, 0.04);
+      vc.f.frequency.setTargetAtTime(cut, t, 0.05);
+      vc.out.gain.setTargetAtTime(g, t, 0.08);
+      vc.tg.gain.setTargetAtTime(Math.min(1, sp * 1.3) * 0.9 * (v.kind === "moto" ? 0.6 : 1), t, 0.1); vc.tf.frequency.setTargetAtTime(400 + sp * 900, t, 0.1);
+      vc.sg.gain.setTargetAtTime(braking ? Math.min(1, Math.abs(v.v) / 14) * 0.8 : 0, t, 0.05);
       if (vc.pan) vc.pan.pan.setTargetAtTime(pan, t, 0.1);
     };
-    set(voices[0], mine, 0.05, 0);
-    if (other) { const a = Math.atan2(-(other.x - cam.x), -(other.z - cam.z)) - camYaw; set(voices[1], other, 0.045 * Math.max(0, 1 - od / 70), -Math.sin(a) * 0.8); } else set(voices[1], null);
+    set("mine", mine, 0.055, 0);
+    if (other) { const a = Math.atan2(-(other.x - cam.x), -(other.z - cam.z)) - camYaw; set("other", other, 0.05 / (1 + od / 12), -Math.sin(a) * 0.8); } else set("other", null);
   }
-  function stopEngine() { if (voices && AC) for (const vc of voices) vc.g.gain.setTargetAtTime(0, AC.currentTime, 0.05); }
+  // 타고 내릴 때 '덜컥'(문·자리)
+  V.clunk = (kind, dist = 0) => { const c = ctx(); if (!c || c.state !== "running" || dist > 40) return; const t = c.currentTime, v = 0.22 / (1 + dist / 5);
+    const o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(kind === "moto" ? 260 : 150, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.09); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12); o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.15);
+    const s = noiseSrc(c), f = c.createBiquadFilter(), g2 = c.createGain(); f.type = "bandpass"; f.frequency.value = kind === "moto" ? 1800 : 900; f.Q.value = 2; g2.gain.setValueAtTime(v * 0.9, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.07); s.connect(f); f.connect(g2); g2.connect(c.destination); s.stop(t + 0.1); };
+  function stopEngine() { if (AC) silence(AC.currentTime); }
   V.info = () => T && { jeep: T.jeep && T.jeep.tri, moto: T.moto && T.moto.tri, wheelAt: T.jeep && T.jeep.wheelAt.map(p => p.toArray().map(x => +x.toFixed(2))) };
 })();

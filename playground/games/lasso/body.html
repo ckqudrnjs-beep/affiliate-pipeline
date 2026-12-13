@@ -56,15 +56,39 @@ h1{margin:12px 0 2px}.lead{margin:0 0 6px}.preshare{margin:2px 0 8px}
   box-shadow:0 8px 0 #00000088,0 0 26px #22d3ee44,inset 0 0 36px #000;
   touch-action:none;user-select:none;-webkit-user-select:none
 }
-.nl-stage.t10{border-color:#ffb020;animation:nledge10 1s ease-in-out infinite}
-.nl-stage.t5{border-color:#ff4d4d;animation:nledge5 .5s ease-in-out infinite}
-@keyframes nledge10{0%,100%{box-shadow:0 8px 0 #00000088,0 0 18px #ffb02055,inset 0 0 36px #000}50%{box-shadow:0 8px 0 #00000088,0 0 42px #ffb020cc,inset 0 0 36px #000}}
-@keyframes nledge5{0%,100%{box-shadow:0 8px 0 #00000088,0 0 20px #ff4d4d66,inset 0 0 36px #000}50%{box-shadow:0 8px 0 #00000088,0 0 54px #ff4d4dee,inset 0 0 36px #000}}
+.nl-stage.t10{border-color:#ffb020}
+.nl-stage.t5{border-color:#ff4d4d}
+/* 테두리 빛(5·8·12개 번쩍·마지막 10초 박동): 판의 box-shadow 를 바꾸면 매 프레임 판 전체를 다시 칠함 →
+   판 위에 같은 크기의 빛 테를 미리 칠해 두고 불투명도만 바꿈(game.js 가 자리·크기를 맞춤, 누르기는 통과) */
+.nl-play{position:relative;overflow-x:clip}  /* 빛 테가 화면 옆으로 넘쳐 휴대폰이 축소되지 않게 */
+@supports not (overflow-x:clip){.nl-glow .nl-rl,.nl-glow .nl-rr,.nl-glow .nl-rtl,.nl-glow .nl-rtr,.nl-glow .nl-rbl,.nl-glow .nl-rbr{display:none}}
+.nl-glow{position:absolute;pointer-events:none;z-index:3;--gc:#ffd23f;--gh:54px;--bw:3px;--gr:18px}
+.nl-glow i{position:absolute;opacity:0;will-change:opacity;pointer-events:none}
+.nl-glow .nl-rt,.nl-glow .nl-rb{left:var(--gr);right:var(--gr);height:calc(var(--gh) + var(--bw))}
+.nl-glow .nl-rl,.nl-glow .nl-rr{top:var(--gr);bottom:var(--gr);width:calc(var(--gh) + var(--bw))}
+.nl-glow .nl-rt{bottom:calc(100% - var(--bw));background:linear-gradient(to top,var(--gc) var(--bw),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--bw) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) 40%,transparent)}
+.nl-glow .nl-rb{top:calc(100% - var(--bw));background:linear-gradient(to bottom,var(--gc) var(--bw),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--bw) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) 40%,transparent)}
+.nl-glow .nl-rl{right:calc(100% - var(--bw));background:linear-gradient(to left,var(--gc) var(--bw),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--bw) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) 40%,transparent)}
+.nl-glow .nl-rr{left:calc(100% - var(--bw));background:linear-gradient(to right,var(--gc) var(--bw),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--bw) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) 40%,transparent)}
+.nl-glow .nl-rtl,.nl-glow .nl-rtr,.nl-glow .nl-rbl,.nl-glow .nl-rbr{width:calc(var(--gh) + var(--gr));height:calc(var(--gh) + var(--gr))}
+.nl-glow .nl-rtl{right:calc(100% - var(--gr));bottom:calc(100% - var(--gr));background:radial-gradient(circle at 100% 100%,transparent calc(var(--gr) - var(--bw)),var(--gc) calc(var(--gr) - var(--bw)),var(--gc) var(--gr),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--gr) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) calc(var(--gr) + var(--gh) * .4),transparent calc(var(--gr) + var(--gh)))}
+.nl-glow .nl-rtr{left:calc(100% - var(--gr));bottom:calc(100% - var(--gr));background:radial-gradient(circle at 0 100%,transparent calc(var(--gr) - var(--bw)),var(--gc) calc(var(--gr) - var(--bw)),var(--gc) var(--gr),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--gr) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) calc(var(--gr) + var(--gh) * .4),transparent calc(var(--gr) + var(--gh)))}
+.nl-glow .nl-rbl{right:calc(100% - var(--gr));top:calc(100% - var(--gr));background:radial-gradient(circle at 100% 0,transparent calc(var(--gr) - var(--bw)),var(--gc) calc(var(--gr) - var(--bw)),var(--gc) var(--gr),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--gr) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) calc(var(--gr) + var(--gh) * .4),transparent calc(var(--gr) + var(--gh)))}
+.nl-glow .nl-rbr{left:calc(100% - var(--gr));top:calc(100% - var(--gr));background:radial-gradient(circle at 0 0,transparent calc(var(--gr) - var(--bw)),var(--gc) calc(var(--gr) - var(--bw)),var(--gc) var(--gr),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--gr) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) calc(var(--gr) + var(--gh) * .4),transparent calc(var(--gr) + var(--gh)))}
+.nl-glow.t10 i{animation:nlrim 1s ease-in-out infinite}
+.nl-glow.t5 i{animation:nlrim .5s ease-in-out infinite}
+@keyframes nlrim{0%,100%{opacity:.25}50%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.nl-glow.t10 i,.nl-glow.t5 i{animation:none;opacity:.6}}
 /* 5·8·12개 테두리 번쩍·'쿵'은 game.js 가 Web Animations 로 틂(클래스 껐다 켜기의 레이아웃 강제 없앰) */
-#nlCanvas{width:100%;height:100%;display:block;cursor:crosshair;box-shadow:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#nlBg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}#nlBg[hidden]{display:none}
+#nlCanvas{position:relative;width:100%;height:100%;display:block;cursor:crosshair;box-shadow:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .nl-play{user-select:none;-webkit-user-select:none}
 html.nl-on body{user-select:none;-webkit-user-select:none}
-.nl-fly{position:fixed;left:0;top:0;height:6px;border-radius:3px;pointer-events:none;z-index:60;transform-origin:100% 50%;will-change:transform}
+html.nl-on .nl-wrap{touch-action:none}
+@media (pointer:coarse){html.nl-on{overflow:hidden;scrollbar-width:none;overscroll-behavior:none}}  /* 재검 5라운드: 판 중 휴대폰 화면 오른쪽 끝(스크롤 막대 자리) 끌기는 touchmove 를 막을 수 없음(cancelable=false) → 판 중엔 문서 스크롤 자체를 잠금(자리는 그대로, 판 끝나면 풀림) */
+.nl-flybox{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:60}
+.nl-fly{position:absolute;left:0;top:0;height:6px;border-radius:3px;pointer-events:none;transform-origin:100% 50%;will-change:transform;opacity:0}
+.nl-hglow{position:absolute;inset:0;border-radius:inherit;border:2px solid #fff3b0;box-shadow:inset 0 0 18px #ffd23fcc;opacity:0;will-change:opacity;pointer-events:none}
 
 /* 좁은 세로(휴대폰): 판 640×750, 화면 높이를 넘지 않게 */
 @media (min-width:561px){.nl-stage{width:min(100%,calc((100vh - 200px)*4/3));width:min(100%,calc((100dvh - 200px)*4/3))}}
@@ -103,9 +127,14 @@ html.nl-on body{user-select:none;-webkit-user-select:none}
   html.lsm .nl-play{--sh:calc(100vh - 14px);--sh:calc(100dvh - 14px);scroll-margin-top:6px}
 }
 
+/* 재검 6라운드: 꽉 채우기 줄('⛶ 전체 화면·✕ 원래 화면')은 game.js 가 오른쪽 단추 줄 안(공략 아래)으로 옮김 → 판 중에도 화면 안·손 닿는 44px */
+html.lsm .nl-topbtns .lsbar{display:flex;flex-direction:column;gap:5px;margin:0;justify-content:flex-start}
+html.lsm .nl-topbtns .lsbar button{font:inherit;font-size:12px;font-weight:700;line-height:1.25;min-height:44px;width:100%;padding:4px 3px;border-radius:9px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}
+html.lsm .nl-topbtns .lsbar button[hidden]{display:none}
+
 /* 판 위 안내창·결과창 */
 .nl-overlay{
-  position:absolute;inset:0;background:rgba(10,5,24,0.86);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  position:absolute;inset:0;background:rgba(10,5,24,0.9);  /* 재검 4라운드: 흐림(backdrop-filter) 뺌 — 움직이는 판 위 흐림은 매 프레임 다시 계산돼 결과창 간격 50ms 넘음의 원인. 대신 어둠 0.86 → 0.9 */
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:22px;text-align:center;z-index:10;overflow:auto
 }
@@ -219,6 +248,7 @@ html.nl-on body{user-select:none;-webkit-user-select:none}
     </div>
 
     <div class="nl-stage" id="nlStage">
+      <canvas id="nlBg" width="1" height="1" aria-hidden="true" hidden></canvas>
       <canvas id="nlCanvas" width="800" height="600"></canvas>
 
       <div class="nl-overlay" id="startOverlay">
