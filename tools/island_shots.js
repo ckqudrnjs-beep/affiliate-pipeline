@@ -2,7 +2,8 @@
 // 쓰는 법: (cd playground/static/duel-app && python3 -m http.server 8790) 띄운 뒤
 //   node tools/island_shots.js [출력폴더=/tmp/island-shots] [seed=1] [pc|phone|all]
 // 장면: 01 첫 화면, 02 떨어진 직후, 03 맨손 주먹(0.05/0.15/0.3초), 04 봇 5·15·40m, 05 조준, 06 쏘기(실제 입력), 07 맞은 방향, 08 탈락 직후, 09 탈락 카드
-//       10 총 6종 1인칭 이어 붙임, 11 조준(파도), 12 총 든 봇 5m(빛·그림자·이름표), 13 줍는 물건 3m, 14 밀물, 15 1위 화면
+//       10 총 6종 1인칭 이어 붙임, 11 조준(파도), 16 바닥에 놓인 총 6종, 12 총 든 봇 5m(빛·그림자·이름표), 13 줍는 물건 3m, 14 밀물, 15 1위 화면
+// SCENES=guns 면 01·10·11·16·12 만
 // SCENES=new 면 10~15 만(01 첫 화면 포함), SCENES=old 면 01~09 만
 // 사진은 JPEG 품질 80. Playwright 가 전역 설치면 NODE_PATH=$(npm root -g) node tools/island_shots.js …
 const { chromium, devices } = require("playwright");
@@ -42,7 +43,7 @@ async function run(browser, tag, ctxOpts) {
   await page.goto(`${BASE}?seed=${SEED}`);
   await ready(); await settle(2500); await shot("01-start");
   if (ONLY !== "old") await newScenes(page, tag, shot, settle, ready, I);
-  if (ONLY === "new") { console.log(`${tag}: errors=${errs.length}`); if (errs.length) console.log(errs.slice(0, 10).join("\n")); await ctx.close(); return; }
+  if (ONLY === "new" || ONLY === "guns") { console.log(`${tag}: errors=${errs.length}`); if (errs.length) console.log(errs.slice(0, 10).join("\n")); await ctx.close(); return; }
 
   // 02 떨어진 직후(휴대폰: 앉기 버튼과 체력 칸이 안 겹치는지)
   await page.goto(`${BASE}?seed=${SEED}&autostart=1`);
@@ -150,10 +151,15 @@ async function newScenes(page, tag, shot, settle, ready, I) {
   // 11 조준(파도, 15m 봇)
   await I(V => { const a = 0.6, bx = V.px - Math.sin(a) * 15, bz = V.pz - Math.cos(a) * 15; window.__isle.give("rifle", 2); window.__isle.placeBot(2, bx, bz, true); window.__isle.teleport(V.px, V.pz, bx, bz); const p = window.__isle.state().player, b = window.__isle.botPos(2); window.__isle.look(p.yaw, Math.atan2(b.y + 1.2 - p.y - 1.62, 15)); window.__isle.aim(true); }, V);
   await settle(1500); await shot("11-ads"); await I(() => window.__isle.aim(false));
+  // 16 바닥에 놓인 총 6종(옆모습)
+  await I(V => { const gx = V.px - 6, gz = V.pz + 3; const gy = window.__isle.gunRow(gx, gz); window.__isle.teleport(gx, gz + 2.6, gx, gz); const p = window.__isle.state().player; window.__isle.look(p.yaw, Math.atan2(gy + 0.55 - p.y - 1.62, 2.8)); window.__isle.give("pistol", 2); }, V);
+  await settle(1200); await shot("16-guns-floor");
+  if (process.env.SCENES === "guns") { await I(V => window.__isle.teleport(V.px, V.pz), V); }
   // 12 총 든 봇 5m 셋(빛·그림자·접지 원·이름표 겹침)
   await I(V => { const a = 0.6, bx = V.px - Math.sin(a) * 5, bz = V.pz - Math.cos(a) * 5; window.__isle.placeBot(2, bx, bz, true); window.__isle.placeBot(5, bx + 1.4, bz + 0.5, true); window.__isle.placeBot(3, bx - 0.9, bz - 3, true); window.__isle.giveBot(2, "rifle"); window.__isle.giveBot(5, "shotgun"); window.__isle.giveBot(3, "sniper"); window.__isle.teleport(V.px, V.pz, bx, bz); const p = window.__isle.state().player, b = window.__isle.botPos(2); window.__isle.look(p.yaw, Math.atan2(b.y + 0.9 - p.y - 1.62, 5)); }, V);
   await settle(1500); await shot("12-bots-5m");
   for (const i of [2, 3, 5]) await I(i => window.__isle.placeBot(i, 999, 999, false), i);
+  if (process.env.SCENES === "guns") return;
   // 13 줍는 물건 3m(가장 가까운 물건 앞)
   const near = await I(() => { const s = window.__isle.state(), ps = window.__isle.pickups ? window.__isle.pickups() : []; return ps; });
   if (near && near.length) {
