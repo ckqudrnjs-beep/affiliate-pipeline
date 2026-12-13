@@ -695,3 +695,7 @@ body.shake { animation: shake .45s steps(6); }
   #modal-backdrop .modal-card p { font-size: 18px; line-height: 1.6; }
   #modal-backdrop .btn-choice { font-size: 17px; min-height: 52px; }
 }
+
+/* 감독관 2회 2번: 큰 도장 제목이 '다' 한 글자만 줄바꿈 → 낱말 단위로 끊고 휴대폰은 작게 */
+.big-moment .bm-title { word-break: keep-all; }
+@media (max-width: 700px) { .big-moment .bm-title { font-size: clamp(30px, 8.5vw, 44px); } }

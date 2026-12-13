@@ -2497,6 +2497,7 @@ function burnoutFixKo() {
 function bigMoment(title, sub, kind = "boom", ms = 1700) {
   const old = document.getElementById("big-moment");
   if (old) old.remove();
+  if (window.FX && FX.dropFloats) FX.dropFloats(); // 감독관 2회 참고: 도장 위에 남은 숫자 지움
   const el = document.createElement("div");
   el.id = "big-moment";
   el.className = `big-moment ${kind}`;
@@ -2546,7 +2547,7 @@ const CRISES = [
     },
     choices: (s) => [
       { ko: "패닉 매도: 전부 판다", ok: true, run: () => { let got = 0; for (const m of MARKET_ASSETS) { got += (s.marketHoldings[m.id] || 0) * s.marketPrices[m.id]; s.marketHoldings[m.id] = 0; } s.cash += got; s.mental = Math.min(100, s.mental + 5); return ["손절", "bust", `${fmtKRW(got)} 회수 (손해 확정)`]; } },
-      { ko: "버틴다 (정신 -15 · 더 빠질 수도 있다)", ok: true, run: () => { s.mental = Math.max(0, s.mental - 15); return ["존버", "bust", "정신 -15 · 다음 7일이 갈림길"]; } },
+      { ko: "버틴다 (정신 -15 · 더 빠질 수도 있다)", ok: true, run: () => { s.mental = Math.max(0, s.mental - 15); return ["버틴다", "bust", "정신 -15 · 다음 7일이 갈림길"]; } },
       { ko: "바닥이라고 믿고 산다: 현금 40%로 우량 ETF (경제 지식 30 · 바닥이 아닐 수도)", ok: s.knowledge.economy >= 30 && s.cash >= 100000, run: () => { const m = MARKET_ASSETS.find((x) => x.id === "bluechip_etf"); const n = Math.floor(s.cash * 0.4 / s.marketPrices[m.id]); s.cash -= n * s.marketPrices[m.id]; s.marketHoldings[m.id] = (s.marketHoldings[m.id] || 0) + n; return ["공포에 샀다", "boom", `우량 ETF ${n}주`]; } }
     ]
   },

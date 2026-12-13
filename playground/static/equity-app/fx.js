@@ -270,6 +270,8 @@
       }, rw);
       return;
     }
+    // 감독관 2회 1번: 행동을 빨리 이어 누르면 앞 숫자와 새 숫자가 포개졌다 → 새 결과가 뜨면 앞 숫자는 바로 지운다
+    document.querySelectorAll(".juice-float").forEach((e) => e.remove()); recent.length = 0;
     const cx = rect.left + rect.width / 2;
     const k = ko();
     const money = [];

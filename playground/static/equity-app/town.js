@@ -930,6 +930,8 @@
 
   function open(opts = {}) {
     if (S) close();
+    // 감독관 2회 3번: 하루 정산 영수증·떠 있는 숫자가 지도 위에 남지 않게 치운다
+    { const rc = document.getElementById("receipt"); if (rc) rc.remove(); if (window.FX && FX.dropFloats) FX.dropFloats(); }
     const ov = el("div", "town-ov");
     ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "동네 지도");
     if (!document.getElementById("town-style")) { const st = el("style"); st.id = "town-style"; st.textContent = CSS; document.head.appendChild(st); }
