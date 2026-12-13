@@ -3,7 +3,7 @@
 window.ISLE_WORLD = (() => {
   "use strict";
   let THREE;
-  const SUN_DIR_ARR = [-0.72, 0.30, 0.38];   // 늦은 오후: 서쪽에서 낮게
+  const SUN_DIR_ARR = [-0.76, 0.21, 0.40];   // 늦은 오후: 서쪽에서 낮게
 
   // ───────── 작은 도움 ─────────
   function colorGeo(geo, col) {
@@ -148,7 +148,8 @@ window.ISLE_WORLD = (() => {
       g.fillStyle = "#c8c8c8"; g.fillRect(0, 0, s, s);
       if (kind === "tin") {
         for (let x = 0; x < s; x += 16) { const gr = g.createLinearGradient(x, 0, x + 16, 0); gr.addColorStop(0, "rgba(0,0,0,0.35)"); gr.addColorStop(0.5, "rgba(255,255,255,0.3)"); gr.addColorStop(1, "rgba(0,0,0,0.35)"); g.fillStyle = gr; g.fillRect(x, 0, 16, s); }
-        for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(120,60,25,${R() * 0.4})`; g.fillRect(R() * s, R() * s, 3 + R() * 8, 8 + R() * 40); }
+        for (let i = 0; i < 150; i++) { g.fillStyle = `rgba(${120 + R() * 40},${50 + R() * 25},20,${R() * 0.5})`; g.fillRect(R() * s, R() * s, 3 + R() * 10, 8 + R() * 50); }
+        for (let i = 0; i < 9; i++) { const x = R() * s, y = R() * s, r = 10 + R() * 24, gg = g.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, "rgba(110,48,18,0.7)"); gg.addColorStop(1, "rgba(110,48,18,0)"); g.fillStyle = gg; g.fillRect(x - r, y - r, r * 2, r * 2); }   // 녹 번진 자리
       } else {
         const rows = 8, rh = s / rows, cw = s / 8;
         for (let r = 0; r < rows; r++) for (let c = -1; c < 9; c++) {
@@ -189,6 +190,18 @@ window.ISLE_WORLD = (() => {
       for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${R() < 0.55 ? "0,0,0" : "255,255,255"},${0.04 + R() * 0.13})`; g.fillRect(R() * s, R() * s, 6 + R() * 26, 1 + R() * 1.5); }
     }); });
   }
+  function litterTex() {   // 낙엽·잔돌·잔가지: 투명 바탕에 드문드문
+    return M("litterTex", () => { const R = ISLE_SIM.rng(111); return canvasTex(TS(512), (g, s) => {
+      g.clearRect(0, 0, s, s);
+      const wrap = f => { for (const ox of [0, s, -s]) for (const oy of [0, s, -s]) f(ox, oy); };
+      for (let i = 0; i < 420; i++) {
+        const x = R() * s, y = R() * s, k = R(), a = R() * 3.14, r = (2 + R() * 3.5) * s / 512;
+        if (k < 0.55) { const col = ["#b8862e", "#a35a22", "#c9a23c", "#8a4a22", "#d0b050"][Math.floor(R() * 5)]; wrap((ox, oy) => { g.fillStyle = col; g.beginPath(); g.ellipse(x + ox, y + oy, r * 1.5, r * 0.7, a, 0, 6.28); g.fill(); g.strokeStyle = "rgba(60,30,10,0.5)"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(x + ox - Math.cos(a) * r * 1.4, y + oy - Math.sin(a) * r * 1.4); g.lineTo(x + ox + Math.cos(a) * r * 1.4, y + oy + Math.sin(a) * r * 1.4); g.stroke(); }); }
+        else if (k < 0.85) { const v = 110 + Math.floor(R() * 90); wrap((ox, oy) => { g.fillStyle = "rgba(20,16,10,0.45)"; g.beginPath(); g.ellipse(x + ox + 1, y + oy + 1.2, r, r * 0.8, a, 0, 6.28); g.fill(); g.fillStyle = `rgb(${v},${v - 4},${v - 12})`; g.beginPath(); g.ellipse(x + ox, y + oy, r, r * 0.75, a, 0, 6.28); g.fill(); }); }
+        else wrap((ox, oy) => { g.strokeStyle = "#5c4630"; g.lineWidth = 1.2 * s / 512; g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * r * 4, y + oy + Math.sin(a) * r * 4); g.stroke(); });
+      }
+    }); });
+  }
   function stoneTex() {   // 돌 쌓은 줄눈
     return M("stoneTex", () => { const R = ISLE_SIM.rng(103); const t = canvasTex(128, (g, s) => {
       g.fillStyle = "#6f675c"; g.fillRect(0, 0, s, s);
@@ -217,7 +230,7 @@ window.ISLE_WORLD = (() => {
   function lit(mat, lift = 0.07, rim = 0.22) {
     return patch(mat, "lit" + lift + "_" + rim, sh => {
       sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * ${lift.toFixed(3)};
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(0.72, 0.92, 1.30) * ${lift.toFixed(3)};   // 그늘은 차가운 색
         #if NUM_DIR_LIGHTS > 0
           float rimV = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
           totalEmissiveRadiance += vec3(1.0, 0.78, 0.5) * diffuseColor.rgb * rimV * clamp(dot(normal, directionalLights[0].direction) * 0.5 + 0.5, 0.0, 1.0) * ${rim.toFixed(3)};
@@ -271,8 +284,8 @@ window.ISLE_WORLD = (() => {
           float y = d.y;
           float sd = max(dot(d, normalize(uSun)), 0.0);
           vec3 zen = vec3(0.24, 0.45, 0.72);
-          vec3 hor = vec3(0.86, 0.80, 0.70);
-          vec3 warm = vec3(1.0, 0.70, 0.40);
+          vec3 hor = vec3(0.92, 0.80, 0.64);
+          vec3 warm = vec3(1.0, 0.64, 0.34);
           vec3 c = mix(hor, zen, pow(clamp(y + (n(d.xz * 9.0 + d.y * 5.0) - 0.5) * 0.03, 0.0, 1.0), 0.55));
           c = mix(c, warm, pow(sd, 6.0) * 0.55 * (1.0 - clamp(y * 1.5, 0.0, 1.0)));
           c += vec3(1.0, 0.85, 0.6) * pow(sd, 60.0) * 0.6;
@@ -364,7 +377,7 @@ window.ISLE_WORLD = (() => {
     const sand = new THREE.Color("#ead8a8"), wet = new THREE.Color("#b29a6c"), sea = new THREE.Color("#9fb59a"), shell = new THREE.Color("#f3ead2");
     const grassA = new THREE.Color("#9aad4e"), grassB = new THREE.Color("#72943c"), dry = new THREE.Color("#cdbd6e"), lush = new THREE.Color("#5c873c");
     const rock = new THREE.Color("#a0968a"), rockD = new THREE.Color("#766d63"), dirt = new THREE.Color("#9a7850"), dirtD = new THREE.Color("#7a5c3c"), moss = new THREE.Color("#66793a");
-    const tmp = new THREE.Color(), t2 = new THREE.Color();
+    const tmp = new THREE.Color(), t2 = new THREE.Color(), ochre = new THREE.Color("#c2ab58"), rust = new THREE.Color("#a8824a"), bare = new THREE.Color("#8f7450");
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       const h = H[i];
@@ -378,6 +391,8 @@ window.ISLE_WORLD = (() => {
         tmp.copy(grassA).lerp(grassB, Math.min(1, Math.max(0, n1 * 1.6 + 0.5)));
         tmp.lerp(dry, 0.12 + Math.max(0, n2) * 0.34 + Math.max(0, n3 - 0.15) * 0.6);
         tmp.lerp(lush, Math.max(0, -n3 - 0.2) * 0.7);
+        const pt = Math.sin(x * 0.11) * Math.sin(z * 0.13 + 1.0) * 0.5 + 0.5, pt2 = Math.sin(x * 0.07 + 2.0) * Math.sin(z * 0.05 - 1.0) * 0.5 + 0.5;
+        tmp.lerp(ochre, smooth(0.55, 0.9, pt) * 0.55); tmp.lerp(rust, smooth(0.7, 0.95, pt2) * 0.35); tmp.lerp(bare, smooth(0.80, 1.0, (n2 * 0.5 + 0.5) * (0.6 + pt2 * 0.5)) * 0.5);   // 누런 풀 · 붉은 기 · 맨흙 얼룩
         if (h < 2.6) tmp.lerp(sand, (2.6 - h) / 1.2 * 0.6);
         tmp.lerp(dirtD, smooth(0.28, 0.45, s) * 0.5);          // 비탈은 흙이 드러남
       }
@@ -407,8 +422,11 @@ window.ISLE_WORLD = (() => {
           float tA = texture2D(map, vMapUv).r, tB = texture2D(map, vMapUv * 0.137 + 0.31).r, tC = texture2D(map, vMapUv * 0.031 + 0.7).r;
           diffuseColor.rgb *= mix(1.0, (tA * 0.55 + tB * 0.45) / 0.30, 0.85) * (0.78 + 0.22 * tC / 0.30) * 0.72;
         #endif
+        vec4 lt = texture2D(uLitter, vZp.xz * 0.16);                                     // 낙엽·잔돌·잔가지(땅 위에만)
+        diffuseColor.rgb = mix(diffuseColor.rgb, lt.rgb, lt.a * 0.9 * smoothstep(0.6, 1.2, vZp.y));
         float zOut = smoothstep(0.0, 0.6, length(vZp.xz - uZone.xy) - uZone.z);          // 밀물 경계 밖 = 물에 잠긴 색
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);`).replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone;");
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);`).replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter;");
+      sh.uniforms.uLitter = { value: litterTex() };
       sh.uniforms.uZone = ZONE_U;
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vZp;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vZp = position;");
     });
@@ -682,6 +700,7 @@ window.ISLE_WORLD = (() => {
           float sc = (${o.s0.toFixed(2)} + hs * ${o.s1.toFixed(2)}) * smoothstep(0.4, 0.8, fm.${o.ch}) * (1.0 - smoothstep(0.72, 0.98, dC))${o.cut ? ` * smoothstep(${o.cut.toFixed(1)}, ${(o.cut + 1.5).toFixed(1)}, dC * uS * 0.5)` : ""};
           float ang = hs * 6.2831, ca = cos(ang), sa = sin(ang);
           vec3 transformed = vec3(position.x * ca + position.z * sa, position.y, -position.x * sa + position.z * ca) * sc;
+          vColor.rgb *= mix(vec3(1.0), vec3(1.30, 1.02, 0.55), smoothstep(0.55, 0.9, sin(wp.x * 0.11) * sin(wp.y * 0.13 + 1.0) * 0.5 + 0.5) * 0.8);   // 누런 풀밭 얼룩(땅 색과 같은 자리)
           float ph = wp.x * 0.13 + wp.y * 0.17, hy = max(0.0, transformed.y);
           float sw = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 1.7) * 0.3;
           transformed.x += sw * ${o.sway.toFixed(3)} * hy * hy; transformed.z += cos(uTime * 1.1 + ph) * ${(o.sway * 0.6).toFixed(3)} * hy * hy;
@@ -748,6 +767,16 @@ window.ISLE_WORLD = (() => {
           for (let x = (r % 2) * 32; x < s; x += 64) { g.beginPath(); g.moveTo(x, r * rh); g.lineTo(x, (r + 1) * rh); g.stroke(); }
         }
       }
+      // 벗겨진 페인트(밑의 낡은 나무·회색이 드러남)
+      { const Wp = ISLE_SIM.rng(7 + kind.length * 3 + Math.round(c.r * 255));
+        for (let i = 0; i < (kind === "plank" ? 34 : 12); i++) {
+          const x = Wp() * s, y = s * (0.25 + Wp() * 0.75), ww = 6 + Wp() * 30, hh = 3 + Wp() * (kind === "plank" ? 9 : 16);
+          g.fillStyle = kind === "plank" ? `rgba(${118 + Wp() * 30},${98 + Wp() * 24},${74 + Wp() * 20},0.85)` : `rgba(150,146,138,0.7)`;
+          g.beginPath(); g.ellipse(x, y, ww / 2, hh / 2, (Wp() - 0.5) * 0.3, 0, 6.28); g.fill();
+          g.fillStyle = "rgba(255,255,255,0.25)"; g.fillRect(x - ww / 2, y - hh / 2 - 1, ww, 1);
+        }
+        for (let i = 0; i < 18; i++) { const x = Wp() * s, y0 = Wp() * s * 0.5, l = s * (0.15 + Wp() * 0.4), gg = g.createLinearGradient(0, y0, 0, y0 + l); gg.addColorStop(0, "rgba(96,58,30,0.38)"); gg.addColorStop(1, "rgba(96,58,30,0)"); g.fillStyle = gg; g.fillRect(x, y0, 2 + Wp() * 5, l); }   // 녹물·빗물 줄
+      }
       // 아래쪽 때(흙 튄 자국) · 처마 밑 빗물 자국 · 모서리 닳음 · 얼룩
       const gr = g.createLinearGradient(0, s, 0, s * 0.62); gr.addColorStop(0, "rgba(70,52,34,0.62)"); gr.addColorStop(0.4, "rgba(80,60,40,0.22)"); gr.addColorStop(1, "rgba(80,60,40,0)");
       g.fillStyle = gr; g.fillRect(0, 0, s, s);
@@ -786,7 +815,19 @@ window.ISLE_WORLD = (() => {
     // 지붕: 처마를 넉넉히(그늘이 벽에 지게) + 처마 판
     const ov = 0.6;
     const roofG = new THREE.Group(); roofG.position.y = h + 0.1; g.add(roofG);
-    gableRoof(roofG, w, d, ov, h * 0.42 + 0.45, M("roofM" + (p.roof || ""), () => lit(stdMat(new THREE.Color(p.roof || "#7b4a3a").multiplyScalar(1.9), 0.8, { map: roofTex("tile") }), 0.06, 0.25)));
+    const tin = R() < 0.5;   // 절반은 녹슨 골함석 지붕
+    const roofMat = tin ? M("roofTinM" + (p.roof || ""), () => lit(stdMat(new THREE.Color(p.roof || "#7b4a3a").lerp(new THREE.Color("#8a8f8c"), 0.45).multiplyScalar(1.5), 0.6, { metalness: 0.25, map: roofTex("tin") }), 0.06, 0.25)) : M("roofM" + (p.roof || ""), () => lit(stdMat(new THREE.Color(p.roof || "#7b4a3a").multiplyScalar(1.9), 0.8, { map: roofTex("tile") }), 0.06, 0.25));
+    gableRoof(roofG, w, d, ov, h * 0.42 + 0.45, roofMat);
+    // 윤곽 단차: 돌 기단 · 모서리 기둥 · 처마 밑 띠 · 문 위 차양(버팀목) · 굴뚝
+    const beam = M("trimWood", () => stdMat("#6a4a30", 0.8));   // 문틀 나무와 같은 재질(그리는 횟수 안 늘게)
+    const stoneM = M("stoneTexM", () => lit(stdMat("#ffffff", 0.95, { map: stoneTex() })));
+    const add = (geo, mat, x, y, z, rx) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (rx) m.rotation.x = rx; g.add(m); return m; };
+    add(new THREE.BoxGeometry(w + 0.24, 0.5, d + 0.24), stoneM, 0, 0.2, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(new THREE.BoxGeometry(0.2, h, 0.2), beam, sx * (w / 2 + 0.02), h / 2, sz * (d / 2 + 0.02));
+    for (const sz of [-1, 1]) add(new THREE.BoxGeometry(w + 0.2, 0.2, 0.14), beam, 0, h - 0.1, sz * (d / 2 + 0.04));
+    add(new THREE.BoxGeometry(2.1, 0.08, 1.15), roofMat, 0, 2.42, d / 2 + 0.5, 0.3);
+    for (const sx of [-0.9, 0.9]) add(new THREE.BoxGeometry(0.07, 0.07, 1.0), beam, sx, 2.05, d / 2 + 0.36, -0.75);
+    if (R() < 0.6) { add(new THREE.BoxGeometry(0.55, 1.5, 0.55), stoneM, w * 0.28, h + h * 0.21 + 0.6, -d * 0.18); add(new THREE.BoxGeometry(0.7, 0.12, 0.7), stoneM, w * 0.28, h + h * 0.21 + 1.38, -d * 0.18); }
     const gable = new THREE.Shape(); gable.moveTo(-d / 2, 0); gable.lineTo(0, h * 0.42 + 0.3); gable.lineTo(d / 2, 0);
     const gg = new THREE.ShapeGeometry(gable);
     for (const sx of [-1, 1]) { const gm = new THREE.Mesh(gg, wallM); gm.rotation.y = Math.PI / 2; gm.position.set(sx * w / 2, h, 0); g.add(gm); }
@@ -1267,10 +1308,34 @@ window.ISLE_WORLD = (() => {
         around(lm.x, lm.z, "net", 1, 4, 11, o6); around(lm.x, lm.z, "boat", 1, 6, 14, { slope: 0.5 }); around(lm.x, lm.z, "bush", 6, 6, 15, () => ({ s: 0.6 + R() * 0.7, slope: 0.9 })); around(lm.x, lm.z, "slab", 5, 2, 7, { slope: 0.8, gap: -0.2 });
       }
     }
+    // 넓은잎 나무(초록·누런·붉은 기): 안쪽 풀밭에 무리 지어. 줄기만 충돌
+    { const TR = S.rng(world.seed + 781), tz = S.makeNoise(world.seed + 782), TINT = ["#ffffff", "#ffffff", "#f6e070", "#ffc24a", "#f08a4a", "#d8f0a0"]; let nt = 0;
+      for (let t = 0; t < 1400 && nt < 80; t++) {
+        const a = TR() * 6.283, d = Math.sqrt(TR()) * world.ISLAND_R * 0.86, x = Math.cos(a) * d, z = Math.sin(a) * d, h = S.heightAt(world, x, z);
+        if (h < 3.0 || h > 15 || S.slopeAt(world, x, z) > 0.4 || tz.n2(x * 0.035, z * 0.035) < 0.05 || plan.path(x, z) > 0.2) continue;
+        let nearLm = false; for (const lm of world.landmarks) if (Math.hypot(x - lm.x, z - lm.z) < lm.r + 3) nearLm = true;
+        const sc = 0.8 + TR() * 0.6;
+        if (nearLm || !clear(x, z, 1.6)) continue;
+        const it = { x, y: h, z, rot: TR() * 6.283, s: sc, tint: TINT[Math.floor(TR() * TINT.length)], c: colCyl(world, x, z, 0.34 * sc, h - 0.5, h + 3.6 * sc, "tree") };
+        (D.inst.tree || (D.inst.tree = [])).push(it); taken.push([x, z, 1.2]); D.solid.push({ type: "tree", it, r: 0.4 }); D.blobs.push([x, z, 2.3 * sc, 2.3 * sc, 0, 1]); nt++;
+      } }
     // 섬 둘레 바닷가: 떠밀려온 나무·부표
     let nd = 0;
     for (let t = 0; t < 900 && nd < 90; t++) { const a = R() * 6.283, d = world.ISLAND_R * (0.8 + R() * 0.3), x = Math.cos(a) * d, z = Math.sin(a) * d, h = S.heightAt(world, x, z); if (h < 0.15 || h > 1.5) continue; if (put(nd % 9 === 8 ? "buoy" : "drift", x, z, { water: true, s: 0.7 + R() * 0.8, tint: BUOY[nd % 3] })) nd++; }
     return (world.__decor = D);
+  }
+  // 넓은잎 나무: 굽은 줄기 + 가지 셋 + 잎 덩어리(잎은 밝게 두고 개체 색으로 초록·누런·붉은 기를 입힘)
+  function treeGeo() {
+    const R = ISLE_SIM.rng(61), parts = [], bark = (c, x, y) => c.set("#6b5038").multiplyScalar(0.75 + 0.35 * Math.abs(Math.sin(y * 7 + x * 5)));
+    const limb = (ax, ay, az, bx, by, bz, r0, r1) => { const A = new THREE.Vector3(ax, ay, az), B = new THREE.Vector3(bx, by, bz), g = new THREE.CylinderGeometry(r1, r0, A.distanceTo(B), 7, 1); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize())); g.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); parts.push(cg(g, bark, (u, v) => [u * 0.2, v * 0.2])); };
+    limb(0, -0.3, 0, 0.15, 1.6, 0.05, 0.36, 0.26); limb(0.15, 1.6, 0.05, 0.05, 3.2, -0.1, 0.26, 0.2);
+    const tips = [[1.5, 4.6, 0.3], [-1.3, 4.9, 0.8], [-0.2, 4.7, -1.5], [0.3, 5.6, 0.2]];
+    for (const [x, y, z] of tips) limb(0.05, 3.2, -0.1, x, y, z, 0.17, 0.07);
+    limb(0.12, 1.9, 0.05, 1.3, 2.9, -0.6, 0.11, 0.05);
+    const blobs = [[1.6, 4.9, 0.3, 1.5], [-1.4, 5.2, 0.9, 1.5], [-0.2, 5.0, -1.6, 1.45], [0.3, 6.1, 0.2, 1.6], [0.2, 4.6, 1.5, 1.2], [1.4, 3.3, -0.7, 0.85], [-1.0, 4.3, -0.5, 1.1], [0.9, 5.7, -0.9, 1.1]];
+    blobs.forEach(([x, y, z, r], i) => { let g = new THREE.IcosahedronGeometry(r, LOW ? 1 : 2); jitter(g, r * 0.28, 600 + i); g.scale(1, 0.78, 1); g.translate(x, y, z); g.deleteAttribute("normal"); g = window.THREE_EXT.BufferGeometryUtils.mergeVertices(g, 1e-4); g.computeVertexNormals();
+      const k = 0.85 + R() * 0.3; parts.push(cg(g, (c, vx, vy) => c.set("#86b040").multiplyScalar(k * (0.55 + 0.6 * smooth(y - r * 0.8, y + r * 0.7, vy))), (u, v) => [0.3 + u * 3, 0.3 + v * 2])); });
+    return join(parts);
   }
   // 소품 모양(꼭짓점 색 + 결 무늬 하나를 같이 씀)
   function propGeos() {
@@ -1381,11 +1446,13 @@ window.ISLE_WORLD = (() => {
     const bushMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: leafTex(), color: "#ffffff" }), 0.01), 0.08, 0.3);
     patch(bushMat, "bushbright", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= 2.3;"); });
     const bushes = by("bush").concat(D.bush);
-    [0, 1].forEach(v => root.add(instanced(bushGeo(21 + v), bushMat, bushes.filter((_, i) => i % 2 === v), (o, p) => { o.position.set(p.x, p.y - 0.15, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); })));
+    root.add(instanced(bushGeo(21), bushMat, bushes, (o, p) => { o.position.set(p.x, p.y - 0.15, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * (0.8 + (p.rot % 1) * 0.5), p.s); }));
+    const treeMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: leafTex() }), 0.0012), 0.09, 0.35);
+    patch(treeMat, "bushbright", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= 2.3;"); });
     for (const p of by("bush")) blobs.push([p.x, p.z, 1.1 * p.s, 1.1 * p.s, 0, 0.5]);
     const rockMat = rockMaterial();
     const rocks = by("rock").concat(D.rock);
-    [0, 1, 2].forEach(v => root.add(instanced(rockGeo(31 + v), rockMat, rocks.filter((_, i) => i % 3 === v), (o, p) => { o.position.set(p.x, p.y - p.s * 0.35, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * p.sq * 1.2, p.s); })));
+    [0, 1].forEach(v => root.add(instanced(rockGeo(31 + v), rockMat, rocks.filter((_, i) => i % 2 === v), (o, p) => { o.position.set(p.x, p.y - p.s * 0.35, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * p.sq * 1.2, p.s); })));
     for (const p of by("rock")) if (p.y > 0.2) blobs.push([p.x, p.z, 1.3 * p.s, 1.3 * p.s, 0, 1]);
     // 풀: 섬 전체에 듬성듬성 + 발밑 30m 는 빽빽하게(따라다님), 꽃·조약돌
     const grassList = [];
@@ -1431,8 +1498,8 @@ window.ISLE_WORLD = (() => {
     for (const type of Object.keys(D.inst)) {
       const list = D.inst[type];
       const lay = !UPRIGHT[type];
-      const m = instanced(PG[type], propMat, list, (o, p) => { o.position.set(p.x, p.y - (lay ? 0.03 : 0.12), p.z); if (lay && p.y === S.heightAt(world, p.x, p.z)) tilt(o, p.x, p.z, p.rot); else o.rotation.set(0, p.rot, 0); o.scale.setScalar(type === "salt" || type === "drift" || type === "slab" ? p.s : 1); }, !!CAST[type]);
-      list.forEach((p, i) => { const k = 0.88 + VR() * 0.24; m.setColorAt(i, p.tint ? tc.set(p.tint) : tc.setRGB(k, k, k)); idxOf.set(p, i); });
+      const m = type === "tree" ? instanced(treeGeo(), treeMat, list, (o, p) => { o.position.set(p.x, p.y, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }, true) : instanced(PG[type], propMat, list, (o, p) => { o.position.set(p.x, p.y - (lay ? 0.03 : 0.12), p.z); if (lay && p.y === S.heightAt(world, p.x, p.z)) tilt(o, p.x, p.z, p.rot); else o.rotation.set(0, p.rot, 0); o.scale.setScalar(type === "salt" || type === "drift" || type === "slab" ? p.s : 1); }, !!CAST[type]);
+      list.forEach((p, i) => { const k = 0.88 + VR() * 0.24; m.setColorAt(i, p.tint ? tc.set(p.tint).multiplyScalar(type === "tree" ? k : 1) : tc.setRGB(k, k, k)); idxOf.set(p, i); });
       meshOf[type] = m; root.add(m);
     }
     for (const sd of D.solid) if (meshOf[sd.type]) hide.push({ mesh: meshOf[sd.type], i: idxOf.get(sd.it), it: sd.it, r: sd.r });
@@ -1467,7 +1534,11 @@ window.ISLE_WORLD = (() => {
       root.add(bm);
     }
     const zone = makeZoneWall(world); root.add(zone.wall, zone.band);
-    let hidden = false;
+    let hidden = false, warmed = false;
+    const warmSun = () => {   // 해 빛을 노을 쪽 따뜻한 색으로(세기는 island.js 것 그대로)
+      warmed = true;
+      if (root.parent) root.parent.traverse(o => { if (o.isDirectionalLight && o.castShadow) o.color.set("#ffc88c"); });
+    };
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     function update(t, st) {
       if (!hidden && st.pickups) {
@@ -1479,6 +1550,7 @@ window.ISLE_WORLD = (() => {
           break;
         }
       }
+      if (!warmed) warmSun();
       SWAY_TIME.value = t;
       sky.material.uniforms.uTime.value = t;
       water.material.uniforms.uTime.value = t;
