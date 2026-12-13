@@ -1955,7 +1955,7 @@
   // ───────── 미니맵 ─────────
   let mapBase = null;
   function buildMinimapBase() {
-    const w = st.world, SZ = 256;
+    const w = st.world, SZ = 384;
     const c = document.createElement("canvas"); c.width = c.height = SZ;
     const g = c.getContext("2d"), img = g.createImageData(SZ, SZ);
     for (let j = 0; j < SZ; j++) for (let i = 0; i < SZ; i++) {
@@ -1968,14 +1968,18 @@
     }
     g.putImageData(img, 0, 0);
     g.fillStyle = "rgba(50,30,20,.6)";
-    for (const p of w.props) if (p.k === "hut" || p.k === "warehouse" || p.k === "lighthouse" || p.k === "radio") { const px = (p.x + w.MAP / 2) / w.MAP * SZ, pz = (p.z + w.MAP / 2) / w.MAP * SZ; g.fillRect(px - 2, pz - 2, 4, 4); }
+    // 흙길(차 다니는 길)
+    g.strokeStyle = "rgba(150,112,70,.85)"; g.lineWidth = 1.6; g.lineCap = "round"; g.lineJoin = "round";
+    for (const rd of (w.roads || [])) { g.beginPath(); rd.pts.forEach((p, i) => { const px = (p[0] + w.MAP / 2) / w.MAP * SZ, pz = (p[1] + w.MAP / 2) / w.MAP * SZ; if (i) g.lineTo(px, pz); else g.moveTo(px, pz); }); g.stroke(); }
+    g.fillStyle = "rgba(50,30,20,.6)";
+    for (const p of w.props) if (p.k === "hut" || p.k === "warehouse" || p.k === "lighthouse" || p.k === "radio" || p.k === "obsdome") { const px = (p.x + w.MAP / 2) / w.MAP * SZ, pz = (p.z + w.MAP / 2) / w.MAP * SZ; g.fillRect(px - 2, pz - 2, 4, 4); }
     mapBase = c;
   }
   let mapT = 0;
   function drawMinimap(dt) {
     mapT -= dt; if (mapT > 0) return; mapT = 0.08;
     const cv = $("minimap"), g = cv.getContext("2d"), W = cv.width, w = st.world;
-    const viewR = mapBig ? 170 : 75;
+    const viewR = mapBig ? 285 : 90;
     const cx = mapBig ? 0 : (player.alive ? player.x : (spectate ? spectate.x : player.x)), cz = mapBig ? 0 : (player.alive ? player.z : (spectate ? spectate.z : player.z));
     const sc = W / (viewR * 2);
     const toX = x => (x - cx) * sc + W / 2, toY = z => (z - cz) * sc + W / 2;
@@ -2259,20 +2263,36 @@
     tagList.length = 0;
   }
   const tagList = [];
+  // 먼 빛기둥은 한 번에(인스턴스 하나): 섬 1.7배로 물건이 약 2.9배 → 물건마다 그리면 호출이 수백 개(12/13)
+  let farBeams = null, _fbMat = null, _fbCol = null;
+  function farBeamMesh() {
+    if (farBeams || !pickGeo) return farBeams;
+    const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", map: pickGeo.fade, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true });
+    farBeams = new THREE.InstancedMesh(pickGeo.beam, mat, 900); farBeams.count = 0; farBeams.frustumCulled = false; farBeams.renderOrder = 3;
+    farBeams.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(900 * 3), 3);
+    scene.add(farBeams); return farBeams;
+  }
   function updatePickups(t) {
-    const cp = camera.position;
+    const cp = camera.position, fb = farBeamMesh(), mt = _fbMat || (_fbMat = new THREE.Matrix4()), cc = _fbCol || (_fbCol = new THREE.Color());
+    let nFar = 0;
     pickupVis.forEach(m => {
       const u = m.userData, d = m.position.distanceTo(cp);
-      m.visible = d < 140;
-      if (!m.visible) return;
-      // 렉 줄이기(12/13): 멀리 있는 물건은 빛기둥만(물건·받침 고리는 가까이서만 그림 → 그리기 호출·그림자 크게 줄임)
-      const near = d < (MOBILE ? 38 : 55);
-      u.item.visible = near; if (u.ring) u.ring.visible = near;
-      if (!near) { u.beam.material.opacity = u.beam.scale.y > 2 ? 0.45 : 0.2; return; }
+      // 렉 줄이기(12/13): 멀리 있는 물건은 빛기둥만(물건·받침은 가까이서만) — 먼 빛기둥은 모아서 한 번에 그림
+      const near = d < (MOBILE ? 24 : 32);   // 섬 1.7배(물건 2.9배): 물건 모양은 더 가까이서만, 그 밖은 모은 빛기둥
+      m.visible = d < 140 && (near || !fb);
+      const sh = d < 12; if (u.sh !== sh) { u.sh = sh; u.item.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
+      if (d >= 140) return;
+      if (!near) {
+        if (fb && nFar < 900) { m.updateMatrix(); u.beam.updateMatrix(); mt.multiplyMatrices(m.matrix, u.beam.matrix); fb.setMatrixAt(nFar, mt); cc.copy(u.beam.material.color).multiplyScalar(u.beam.scale.y > 2 ? 0.45 : 0.2); fb.setColorAt(nFar, cc); nFar++; }
+        else { u.item.visible = false; if (u.ring) u.ring.visible = false; u.beam.material.opacity = u.beam.scale.y > 2 ? 0.45 : 0.2; }
+        return;
+      }
+      u.item.visible = true; if (u.ring) u.ring.visible = true;
       u.item.rotation.y = t * 0.6 + u.phase;
       u.item.position.y = 1.1 + Math.sin(t * 2 + u.phase) * 0.06;
       u.beam.material.opacity = (u.beam.scale.y > 2 ? 0.45 : 0.2) * Math.min(1, d / 10 + 0.15);
     });
+    if (fb) { fb.count = nFar; fb.instanceMatrix.needsUpdate = true; if (fb.instanceColor) fb.instanceColor.needsUpdate = true; fb.visible = nFar > 0; }
   }
 
   // ───────── 카메라·1인칭 ─────────
@@ -2586,7 +2606,7 @@
       // 시작 화면 뒤: 섬 위를 천천히 도는 사진기
       if (vm) vm.visible = false;
       const a = t * 0.04;
-      camera.position.set(Math.cos(a) * 150, 46, Math.sin(a) * 150);
+      camera.position.set(Math.cos(a) * 265, 82, Math.sin(a) * 265);
       camera.lookAt(0, 4, 0);
     }
     hurtFlash = Math.max(0, hurtFlash - rawDt * 1.4);
@@ -2618,6 +2638,22 @@
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = (m.getObjectByName('DEF-handR') || m.getObjectByName('mixamorigRightHand')).getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, mode: Q.mode, pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
+    // 한 장면 그리기 호출을 종류별로(성능 점검용): S: = 그림자 그리기
+    perfBreak() {
+      const out = {}, orig = renderer.renderBufferDirect.bind(renderer);
+      for (const fv of fighterVis) if (fv && fv.rig) fv.rig.group.userData.cat = "fighter";
+      pickupVis.forEach(m => { m.userData.cat = "pickup"; });
+      renderer.renderBufferDirect = function (cam, scn, geo, mat, obj, grp) {
+        const sh = mat && (mat.isMeshDepthMaterial || mat.isMeshDistanceMaterial) ? "S:" : "";
+        let cat = null; for (let o = obj; o && !cat; o = o.parent) cat = o.userData && o.userData.cat;
+        if (!cat) { cat = obj.isInstancedMesh ? "inst:" + geo.type : obj.isSkinnedMesh ? "skin" : obj.isSprite ? "sprite" : obj.type + ":" + (geo.type || "") ; }
+        const k = sh + cat; out[k] = (out[k] || 0) + 1;
+        const tri = Math.round(((geo.index ? geo.index.count : geo.attributes.position.count) / 3) * (obj.isInstancedMesh ? obj.count : 1) / 1000); out["k" + k] = (out["k" + k] || 0) + tri;
+        return orig(cam, scn, geo, mat, obj, grp);
+      };
+      render(); renderer.renderBufferDirect = orig;
+      return Object.entries(out).sort((a, b) => b[1] - a[1]);
+    },
     setQuality(lv) { Q.mode = "fixed"; Q.lv = lv; applyQuality(); return Q.lv; },
     drawCount() {   // 총 그리기 호출 수(메시·선·스프라이트, 팔 제외)
       const cnt = (root, skipArm) => { let n = 0; if (root) root.traverse(o => { if (!(o.isMesh || o.isLine || o.isSprite)) return; for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return; if (skipArm && armMat && Object.values(armMat).includes(o.material)) return; if (o === vmFlash) return; n++; }); return n; };
