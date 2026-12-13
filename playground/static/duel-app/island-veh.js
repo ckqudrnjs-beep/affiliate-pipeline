@@ -4,6 +4,8 @@
 (function () {
   "use strict";
   const V = window.ISLE_VEH = { ready: false, load, build, update, clear, engine, stopEngine, partsFor: () => null };
+  V.root = () => R && R.root;
+  V.pose = i => (R && R.pose && R.pose[i]) || null;   // 그려진 기울기(탄 사람 자리를 차에 붙일 때 씀)
   const SPEC = {
     // 바퀴(내보낸 파일 좌표, 길이 1 기준): 지프는 x 축으로 도는 바퀴 4개(같은 모양 하나를 네 자리에), 오토바이는 z 축으로 도는 바퀴 2개
     jeep: { file: "models/island/jeep.glb?v=20261213_1", len: 3.6, rotY: Math.PI, axis: "x",

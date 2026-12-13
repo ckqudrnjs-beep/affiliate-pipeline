@@ -9,12 +9,13 @@
   const QS = new URLSearchParams(location.search);
   const core = () => window.__isleCore, SIM = () => window.ISLE_SIM;
   const NET = window.ISLE_NET = { active: false, role: null, guestStep, hostInputs, hostAfter };
+  NET.alpha = () => Math.max(0, Math.min(1, acc * 60));   // 그림 보간: 다음 계산까지 남은 비율(island.js riApply)
   let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0;
   // 팀전(12/13): 방장이 방식(혼자/듀오/4대4)을 고름. 팀 = 방 목록 순서대로(친구끼리 앞자리부터 한 팀), 빈 자리는 봇
   let mode = (() => { try { const m = localStorage.getItem("isleMode"); if (m === "duo" || m === "squad4") return m; } catch (e) {} return "ffa"; })(), lbOrder = null;
   const TEAM_SZ = { ffa: 1, duo: 2, squad4: 4 }, MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4" }, MODE_DESC = { ffa: "8명 각자", duo: "2명씩 4팀", squad4: "4명씩 2팀" };
   const TEAM_COL = ["#3fe0c5", "#ff8a6a", "#ffd36b", "#c9a2ff"];
-  let snapOff = null, sendT = 0, snapT = 0, inSeq = 0, evQ = [], hist = [], corr = { x: 0, z: 0 }, srvMe = null, ackQ = -1, pend = null, acc = 0, pingT = 0, closedByMe = false;
+  let fireWas = false, snapOff = null, sendT = 0, snapT = 0, inSeq = 0, evQ = [], hist = [], corr = { x: 0, z: 0 }, srvMe = null, ackQ = -1, pend = null, acc = 0, pingT = 0, closedByMe = false;
   const guests = new Map();   // 방장: 손님 id → { idx, inp, q, one }
   const GUNS = ["fist", "pistol", "smg", "rifle", "carbine", "shotgun", "sniper"];
   const r2 = (k, v) => typeof v === "number" ? Math.round(v * 100) / 100 : v;
@@ -328,11 +329,13 @@
     st.time += dt;
     // 한 번만 눌리는 입력은 다음 보낼 때까지 모아 둠
     const i = me.input; pend = pend || { b: 0, sl: -1 };
+    if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } fireWas = !!i.fire;   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄
     if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) pend.b |= 256; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
     // 내 몸: 같은 물리로 미리 움직임
     acc += dt; let n = 0;
     const myV = me.veh >= 0 && st.vehicles ? st.vehicles[me.veh] : null;
     while (acc >= 1 / 60 && n < 8) {
+      if (c.preStep) c.preStep();
       if (me.alive) {
         if (myV && me.seat === 0 && myV.alive) { S.driveVehicle(st, myV, 1 / 60); S.placeOccupants(st, myV); me.yaw = i.yaw; me.pitch = i.pitch; me.crouch = true; me.moveSpd = Math.abs(myV.v); }
         else if (myV) { me.yaw = i.yaw; me.pitch = i.pitch; me.crouch = !(myV.kind === "jeep" && me.seat >= 2); me.onGround = true; }
