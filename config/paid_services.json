@@ -3,7 +3,7 @@
  "krw_per_usd": 1450,
  "budget_krw_month": 50000,
  "claude_cap_usd_month": 100,
- "budget_note": "11/7 BK 예산 '월 5만원 이하'(Claude 밖 구독). 12/13 BK: Claude 구독은 'Max 수준(월 100달러)까지'를 한도로 본다 → 울트라는 이번 한 달만, 1/11까지 Max 로.",
+ "budget_note": "11/7 BK 예산 '월 5만원 이하'(Claude 밖 구독). 12/13 BK: Claude 구독은 'Max 수준(월 100달러)까지'가 한도 → 12/13 밤 Max 로 변경 완료.",
  "claude_api_credit": [
   {
    "from": "2026-11-15",
@@ -18,26 +18,25 @@
    "confirmed": true,
    "expires": "2027-01-11",
    "note": "12/13 BK Console 화면: Max 100달러(만료 1/11 오후) + 울트라 105.05달러(일할, 만료 1/13 오전). 1/11 전에 100달러 몫부터 써야 함 → spend_by 는 이른 쪽 1/11"
+  },
+  {
+   "from": "2027-01-15",
+   "usd": 100,
+   "confirmed": true,
+   "note": "BK 12/13 밤 울트라→Max 변경 → 1/15 회차부터 Max 크레딧 100달러(만료일은 Console 에서 확인)"
   }
  ],
  "subscriptions": [
   {
-   "name": "Claude 울트라",
-   "usd_month": 200,
+   "name": "Claude Max",
+   "usd_month": 100,
    "since": "2026-12-13",
    "renews_day": 13,
-   "why": "작업이 주간 사용량 한도에 걸려 멈춤 → 업그레이드 (BK 12/13)",
+   "why": "12/13 울트라(작업 멈춤으로 업그레이드) 한 달 → BK 결정으로 Max (Claude 구독 한도 = Max 수준)",
    "check": "https://claude.ai/settings/usage",
-   "decide_by": "2027-01-11",
-   "downgrade_to": {
-    "name": "Max",
-    "usd_month": 100,
-    "api_credit_usd": 100
-   },
    "next_charge": "2027-01-13",
-   "note": "옛 Max 20x 가 울트라로 이름이 바뀜(support.claude.com 17728952). 5시간 한도 없음은 인증된 계정만",
-   "decide_note": "BK 12/13: 이번만 쓰고 Max 로 낮출 가능성 높음 → 기본 하향. 1/13 결제 전(1/11까지) https://claude.ai/settings/billing 에서 Max 로. 그 전까지 울트라 한도·Duet 크레딧(1/9까지)·API 크레딧 205달러를 다 쓴다. 주간 %가 50% 넘는 주가 나오면 유지 재검토",
-   "default_verdict": "하향(Max)"
+   "note": "울트라 = 옛 Max 20x(support.claude.com 17728952). Max 는 주간 한도가 울트라의 절반, 5시간 한도 있음",
+   "changed": "12/13 BK 가 울트라 → Max 로 결제 변경 완료. 보통 다음 결제일(1/13)부터 적용이라 그 전까지는 울트라 한도를 쓸 수 있음(https://claude.ai/settings/billing 에 적힌 날짜가 기준). Max 가 주간 한도에 걸리면 Fable 많이 쓰는 스레드부터 Opus 로."
   },
   {
    "name": "Meshy Pro",

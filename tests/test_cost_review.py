@@ -65,7 +65,8 @@ class CostReviewTest(unittest.TestCase):
         self.assertIn("⚠️", out)  # 회차 끝 5일 전, 거의 안 써서 남는 돈 경고
         self.assertIn("동전이 대본", out)  # 한국어 이름
         self.assertNotIn("⚠️", out_early)  # 회차 초반엔 경고로 BK 시간을 잡아먹지 않음
-        self.assertIn("실질 추가 비용", out)
+        self.assertIn("Max 로 결제 변경 완료", out)  # 12/13 BK 가 Max 로 바꿈 → 울트라 판정 대신 변경 안내
+        self.assertNotIn("울트라 유지 판단", out)
 
     def test_fable_warn(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(R, "USAGE_LOG", pathlib.Path(d) / "u.json"):
