@@ -80,6 +80,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b22; fon
 #prompt { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; font-size: 15px; }
 #prompt kbd { display: inline-block; min-width: 24px; padding: 1px 6px; margin-right: 6px; border-radius: 4px; background: var(--sand); color: var(--ink); font-weight: 900; font-family: inherit; text-align: center; }
 #prompt .tier { font-weight: 800; }
+body.driving #tb-fire, body.driving #tb-fire2, body.driving #tb-ads, body.driving #tb-reload, body.driving #tb-crouch, body.driving #tb-frag, body.driving #tb-heal, body.driving #tb-swap { display: none; }
+#prompt.drv { top: auto; bottom: 108px; font-size: 13px; opacity: .9; }
+body.mob #prompt.drv { bottom: auto; top: 54px; left: 50%; font-size: 12px; padding: 4px 10px; }
+#prompt .vhp { display: inline-block; width: 54px; height: 6px; margin-left: 8px; border-radius: 3px; background: rgba(0,0,0,.35); vertical-align: middle; overflow: hidden; }
+#prompt .vhp i { display: block; height: 100%; background: #9be36b; }
 #progress { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); width: 180px; text-align: center; font-size: 13px; }
 #progress .bar { height: 5px; background: rgba(0, 0, 0, .45); border-radius: 3px; overflow: hidden; margin-top: 3px; }
 #progress .bar i { display: block; height: 100%; width: 0; background: var(--sea); }

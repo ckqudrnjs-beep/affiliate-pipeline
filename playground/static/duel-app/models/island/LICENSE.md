@@ -37,3 +37,10 @@ https://www.patreon.com/quaternius
 - 옷 그림은 색을 빼고 밝은 회색 주름만 남긴 512 JPEG(천 색은 island.js 가 상의·바지·전투화·탄띠마다 입힘). 장화 조각에는 높이별 점 색(발목 아래 짙게)을 넣음. 노멀·ORM 그림은 뺌.
 - 삼각형을 60% 로 줄이고 좌표를 양자화(KHR_mesh_quantization). 파일 약 0.62MB. 만드는 스크립트: tools/island_char_build.mjs
 - 헬멧·전투모·조끼·배낭·색 띠는 파일에 없고 island.js 가 코드로 붙인다(실제 나라·부대 표지 없음).
+
+## jeep.glb · moto.glb (에잇섬 탈것: 지프 · 오토바이, 2026-12-13)
+
+- 만든 사람: 운영자(BK)가 **Meshy**(유료 요금제)로 직접 만든 모델. Meshy 유료 요금제 결과물은 상업적 사용 가능(요금제 약관). 외부에서 받아 온 남의 모델이 아님.
+- 원본: Meshy 내보내기 FBX(Low Poly Military Jeep / Military Offroad Motorcycle, 각 약 5천 삼각형, 2K PBR 그림 4장) → glb 변환.
+- 우리가 바꾼 것: 노멀·금속·거칠기 그림은 빼고(거칠기 0.82·금속 0 숫자로) 바탕색 그림만 1024 JPEG(품질 80)로, 좌표 양자화(KHR_mesh_quantization). 파일 지프 약 0.35MB · 오토바이 약 0.40MB. 바퀴는 island.js 가 불러올 때 위치로 잘라 따로 돌림(파일은 그대로 한 덩어리).
+- 실제 나라·부대 표지·상표 없음(민무늬 올리브색).
