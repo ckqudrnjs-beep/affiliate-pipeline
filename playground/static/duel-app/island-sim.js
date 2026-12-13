@@ -871,7 +871,7 @@ window.ISLE_SIM = (() => {
     // 탈것 타기·내리기(E / '타기' 버튼). 가까이 줍는 총이 있으면 줍기가 먼저
     if (inp.enter && !f.prevEnter && !f.downed && f.fallT <= 0) {
       if (f.veh >= 0) { exitVehicle(st, f); inp.use = false; }
-      else if (!nearestPickup(st, f, 2.0, q => q.kind === "weapon") && !downedMateNear(st, f)) { const v = vehicleNear(st, f); if (v && enterVehicle(st, f, v)) inp.use = false; }
+      else if (!nearestPickup(st, f, 2.0, q => q.kind === "weapon") && !(st.teamMode && downedMateNear(st, f))) { const v = vehicleNear(st, f); if (v && enterVehicle(st, f, v)) inp.use = false; }
     }
     f.prevEnter = !!inp.enter;
     if (f.veh >= 0) seatedMove(st, f, dt); else moveFighter(st, f, dt);
@@ -1012,12 +1012,6 @@ window.ISLE_SIM = (() => {
       if (d < bd && Math.abs(o.y - f.y) < 2) { bd = d; best = o; }
     }
     return best;
-  }
-  // 쓰러진 동료가 살리기 거리 안에 있으면 E 는 살리기만(탈것 타기 안 함)
-  function downedMateNear(st, f) {
-    if (!st.teamMode) return false;
-    for (const o of st.fighters) if (o !== f && o.alive && o.downed && o.team === f.team && Math.hypot(o.x - f.x, o.z - f.z) < REVIVE_R) return true;
-    return false;
   }
   function reviveTick(st, f, dt) {
     if (f.fallT > 0) return false;
@@ -1493,12 +1487,13 @@ window.ISLE_SIM = (() => {
       const p = (!hasGun) ? nearestPickup(st, f, 90, q => q.kind === "weapon") : nearestPickup(st, f, 35, q => wants(f, q) && Math.hypot(q.x - z.tx, q.z - z.tz) < z.tr + 10);
       if (p) { gx = p.x; gz = p.z; if (Math.hypot(p.x - f.x, p.z - f.z) < 2.2) inp.use = true; }
       // 30~40초 넘게 거의 안 움직인 사람은 가장 가까운 봇(총 있음)이 찾아감
-      if (hasGun) for (const h of st.fighters) {
+      if (hasGun) { for (const h of st.fighters) {
         if (h.isBot || !h.alive || !h.idleA || st.time - h.idleA.t < 25 || sameTeam(st, h, f)) continue;
         let near = null, nd = 1e9; for (const o of st.fighters) if (o.isBot && o.alive && !o.downed && !sameTeam(st, o, h) && (o.slots[0] || o.slots[1])) { const dd = Math.hypot(o.x - h.x, o.z - h.z); if (dd < nd) { nd = dd; near = o; } }
         if (near === f && nd < 260) { gx = h.x; gz = h.z; if (nd < 30) { ai.threat = h.id; ai.threatT = st.time; } }
-      }
-      else {
+      } }
+      // 12/14 고침: 예전엔 이 else 가 'if (hasGun)' 에 붙어서 총 든 봇은 주울 것이 없으면 그 자리에 서 있었고, 맨손 봇은 총 대신 아무 데나 걸어갔음
+      if (gx == null) {
         // 팀전: 동료와 너무 멀어지면 동료 쪽으로(느슨하게, 28m 안)
         const mate = st.teamMode ? nearMate(st, f) : null;
         if (mate && mate.d > 28 && (!ai.goal || !ai.goal.mate || ai.goalT <= 0)) { ai.goal = { x: mate.o.x + (R() - 0.5) * 10, z: mate.o.z + (R() - 0.5) * 10, mate: true }; ai.goalT = 5; }
