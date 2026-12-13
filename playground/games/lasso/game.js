@@ -1706,7 +1706,8 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
 
     // 12개 이상: 판 전체가 하얗게 번쩍
     if (boardFlash && boardFlash.tier === 3 && boardFlash.t < 0.22) {
-      ctx.globalAlpha = (calm() ? 0.22 : 0.6) * (1 - boardFlash.t / 0.22); ctx.fillStyle = '#fff8e0';  // 움직임 줄이기: 번쩍임도 약하게 ctx.fillRect(-8, -8, W + 16, H + 16); ctx.globalAlpha = 1;
+      ctx.globalAlpha = (calm() ? 0.22 : 0.6) * (1 - boardFlash.t / 0.22); ctx.fillStyle = '#fff8e0';  // 움직임 줄이기: 번쩍임도 약하게
+      ctx.fillRect(-8, -8, W + 16, H + 16); ctx.globalAlpha = 1;
     }
 
     // 게임 끝: 시간 끝!
