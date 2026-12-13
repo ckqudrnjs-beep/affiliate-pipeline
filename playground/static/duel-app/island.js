@@ -507,11 +507,13 @@
       dot.userData.adsHide = true; halo.userData.adsHide = true;
       // 조준 전용 가늠(3차 방식 바꿈): 눈높이를 총 윗면보다 훨씬 높게 잡아 총 몸통은 화면 아래로 내려가고,
       // 화면 가운데 위로는 가늠쇠 기둥 하나만. 가늠자는 가운데가 뚫린 고리. 조준할 때만 보임
-      const adsY = lineY + (wid === "pistol" ? 0.05 : 0.09) * Math.max(0.7, s), sm = new THREE.MeshStandardMaterial({ color: "#2f3336", roughness: 0.55, metalness: 0.5 });
+      const adsY = lineY + 0.09 * Math.max(0.7, s), sm = new THREE.MeshStandardMaterial({ color: "#2f3336", roughness: 0.55, metalness: 0.5 });
       const ag = new THREE.Group(); ag.userData.adsShow = true; ag.visible = false; parent.add(ag);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.0095, 0.0026, 8, 20), sm); ring.position.set(0, adsY, sightZ.r); ag.add(ring);
-      const rp = adsY - 0.0095 - tp; const rpost = new THREE.Mesh(new THREE.BoxGeometry(0.005, rp, 0.006), sm); rpost.position.set(0, tp + rp / 2, sightZ.r); ag.add(rpost);
-      const tip = adsY - 0.007, fh = tip - fy0; const fpost = new THREE.Mesh(new THREE.BoxGeometry(0.0032, fh, 0.004), sm); fpost.position.set(0, fy0 + fh / 2, sightZ.f); ag.add(fpost);
+      // 고리 + 두 기둥을 한 덩어리로 병합(그리기 호출 1)
+      const rp = adsY - 0.0095 - tp, tip = adsY - 0.007, fh = tip - fy0;
+      const gs = [new THREE.TorusGeometry(0.0095, 0.0026, 8, 20).translate(0, adsY, sightZ.r), new THREE.BoxGeometry(0.005, rp, 0.006).translate(0, tp + rp / 2, sightZ.r), new THREE.BoxGeometry(0.0032, fh, 0.004).translate(0, fy0 + fh / 2, sightZ.f)].map(g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k); return g; });
+      const U = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils;
+      if (U) ag.add(new THREE.Mesh(U.mergeGeometries(gs), sm)); else gs.forEach(g => ag.add(new THREE.Mesh(g, sm)));
       const adot = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 8, 6), gunMats().dot); adot.position.set(0, tip, sightZ.f); ag.add(adot);
       parent.userData.sightY = adsY;
     }
@@ -668,6 +670,7 @@
           pairs.push([o, b]);
           if (n === "DEF-hips") hips.push([o, b, o.position.clone().sub(b.position)]);
           if (o.name === "DEF-handR") handR = o; else if (o.name === "DEF-head") head = o; else if (o.name === "DEF-spine003") chest = o;
+          if (/^DEF-(upper_arm|thigh)[LR]$/.test(o.name)) o.scale.set(1.15, 1, 1.15);   // 팔다리 굵기 1.15배(뼈 길이 축 Y 는 그대로)
           else if (o.name === "DEF-upper_armL") armL = o; else if (o.name === "DEF-upper_armR") armR = o; else if (o.name === "DEF-spine001") waist = o;
         } else if (o.isMesh) {
           const nm = o.name + "|" + (o.parent ? o.parent.name : "");
@@ -678,6 +681,8 @@
             else if (k === "legs" || k === "boot") m.color.set(tone[1]).multiplyScalar(LIFT);   // 전투화: 발목 아래는 점 색으로 짙게(모델에 들어 있음), 위는 바지 밑단
             else if (k === "belt") { m.map = null; m.color.set("#59603c"); }                     // 올리브 탄띠
             else if (k === "skin") m.color.set(SKIN_TINT[(id * 3 + 1) % 4]);
+            // 15m 넘어서도 몸 윤곽이 읽히게 약한 테두리 빛(프레넬)
+            if (k !== "skin") { m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32;\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim"; }
           }
           o.material = own[k]; o.castShadow = true; o.frustumCulled = false;
         }
@@ -727,7 +732,7 @@
     const M = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
     const put = (geo, mat, x, y, z, bone) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; body.add(m); m.updateMatrixWorld(true); bone.attach(m); return m; };
     const bandM = M(new THREE.Color(bandHex), 0.7); bandM.emissive = new THREE.Color(bandHex); bandM.emissiveIntensity = 0.3; bandM.side = THREE.DoubleSide;
-    const helm = M(["#6b7446", "#74704a", "#5f6b44"][id % 3]), helmD = M("#4a5232"), vest = M("#5a6238"), vestD = M("#474e2c"), pouch = M("#8a8256"), strap = M("#3a3d2a"), pack = M("#7d7850");
+    const helm = M(["#6b7446", "#74704a", "#5f6b44"][id % 3]), helmD = M("#4a5232"), vest = M("#495030"), vestD = M("#383e24"), pouch = M("#716a45"), strap = M("#30332a"), pack = M("#635f3e");   // 조끼·배낭 한 톤 어둡게
     const look = id % 3;   // 0 맨 헬멧 / 1 고글 / 2 위장 그물
     const HY = 1.722, HZ = -0.012;
     const dome = put(new THREE.SphereGeometry(1, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), helm, 0, HY, HZ, B.head); dome.scale.set(0.13, 0.126, 0.152);
@@ -735,6 +740,10 @@
     const band = put(new THREE.CylinderGeometry(1, 0.985, 1, 22, 1, true), bandM, 0, HY + 0.012, HZ, B.head); band.scale.set(0.1315, 0.058, 0.1535);
     for (const sx of [-1, 1]) { const st = put(new THREE.BoxGeometry(0.008, 0.125, 0.016), strap, sx * 0.094, HY - 0.085, HZ + 0.045, B.head); st.rotation.x = 0.42; st.rotation.z = sx * 0.16; }   // 턱끈
     put(new THREE.BoxGeometry(0.075, 0.016, 0.03), strap, 0, HY - 0.148, HZ + 0.082, B.head);
+    // 얼굴: 눈 그늘 둘 + 코 그늘(과하지 않게)
+    const faceM = new THREE.MeshStandardMaterial({ color: "#3b2c24", roughness: 0.9, transparent: true, opacity: 0.75 }), eyeG = new THREE.SphereGeometry(1, 10, 6);
+    for (const sx of [-0.031, 0.031]) put(eyeG, faceM, sx, HY - 0.068, HZ + 0.104, B.head).scale.set(0.017, 0.008, 0.006);
+    put(new THREE.BoxGeometry(0.012, 0.03, 0.012), new THREE.MeshStandardMaterial({ color: "#8a6a55", roughness: 0.9 }), 0, HY - 0.09, HZ + 0.108, B.head).rotation.x = -0.25;
     if (look === 1) {
       const gM = new THREE.MeshStandardMaterial({ color: "#20262a", roughness: 0.4, metalness: 0.2 }), lM = new THREE.MeshStandardMaterial({ color: "#7d9aa0", roughness: 0.15, metalness: 0.4 });
       put(new THREE.BoxGeometry(0.16, 0.042, 0.03), gM, 0, HY + 0.07, HZ + 0.118, B.head).rotation.x = -0.5;
@@ -862,6 +871,8 @@
     const fold = new THREE.Mesh(aGeo("fold", () => { const g = new THREE.TorusGeometry(0.028, 0.009, 8, 18); return g; }), M.cuff); fold.position.z = sl - 0.012;
     const wrist = new THREE.Mesh(aGeo("wrist", () => { const g = new THREE.CylinderGeometry(0.027, 0.03, 0.05, 12); g.rotateX(Math.PI / 2); return g; }), M.glove); wrist.position.z = sl + 0.018;
     const band = new THREE.Mesh(aGeo("band", () => { const g = new THREE.CylinderGeometry(0.0295, 0.0295, 0.012, 12); g.rotateX(Math.PI / 2); return g; }), M.band); band.position.z = sl + 0.03;
+    // 소매 끝 단면은 어둡게 막음(올리브 원반으로 안 보이게)
+    const capG = aGeo("slcap", () => new THREE.CircleGeometry(0.034, 14)), cap = new THREE.Mesh(capG, M.capDark || (M.capDark = new THREE.MeshBasicMaterial({ color: "#14150f", side: THREE.DoubleSide }))); cap.position.z = 0.0008; sleeve.add(cap);
     root.add(sleeve, fold, wrist, band);
     root.userData.sleeve = sleeve; root.userData.fold = fold; root.userData.sl = sl;
     // 손: 손바닥 + 손등 덧댐 + 손가락 4개(두 마디) + 엄지
@@ -2041,7 +2052,7 @@
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = m.getObjectByName('DEF-handR').getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     drawCount() {   // 총 그리기 호출 수(메시·선·스프라이트, 팔 제외)
-      const cnt = (root, skipArm) => { let n = 0; if (root) root.traverse(o => { if (!(o.isMesh || o.isLine || o.isSprite) || !o.visible) return; if (skipArm && armMat && Object.values(armMat).includes(o.material)) return; if (o === vmFlash) return; n++; }); return n; };
+      const cnt = (root, skipArm) => { let n = 0; if (root) root.traverse(o => { if (!(o.isMesh || o.isLine || o.isSprite)) return; for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return; if (skipArm && armMat && Object.values(armMat).includes(o.material)) return; if (o === vmFlash) return; n++; }); return n; };
       const out = { vm: cnt(vm, true), bots: [], pickups: [] };
       for (const fv of fighterVis) if (fv && fv.rig && fv.rig.weaponAnchor && fv.gunW) out.bots.push(fv.gunW + ":" + cnt(fv.rig.weaponAnchor) );
       pickupVis.forEach(m => { const p = st.pickups.find(q => pickupVis.get(q.id) === m); if (p && p.kind === "weapon") out.pickups.push(p.w + ":" + cnt(m.userData.item)); });

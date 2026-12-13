@@ -941,6 +941,8 @@ window.ISLE_SIM = (() => {
       ai.errT -= dt;
       const base = (0.03 + d * 0.0008) / ai.skill * (tgt.isBot ? 1.35 : (st.time < 60 ? 2.4 : 1.8));   // 사람 상대는 더 흔들림
       if (ai.errT <= 0) { ai.errT = 0.35 + R() * 0.3; ai.errY = (R() - 0.5) * base * 4; ai.errP = (R() - 0.5) * base * 2.5; }
+      // 사람이 착지한 뒤 첫 15초: 봇이 겨눠도 빗나감(무기 줍고 숨을 틈)
+      if (!tgt.isBot) { if (tgt.landedAt == null && tgt.onGround && !(tgt.fallT > 0)) tgt.landedAt = st.time; if (tgt.landedAt == null || st.time - tgt.landedAt < 15) ai.errY = (ai.errY >= 0 ? 1 : -1) * Math.max(Math.abs(ai.errY), 0.32); }
       const settle = tgt.isBot ? Math.max(0.15, 1.6 - ai.seeT * 0.9) : Math.max(0.4, 1.7 - ai.seeT * 0.45);   // 사람 상대는 천천히 맞춰 가고 끝까지 조금 흔들림
       const ty = tgt.y + (tgt.crouch ? 0.85 : 1.25) - eyeOf(f);
       faceYaw = Math.atan2(-dx, -dz) + ai.errY * settle + tgt.vx * 0.0 ;
