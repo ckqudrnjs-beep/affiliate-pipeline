@@ -28,6 +28,7 @@ class CycleBudgetTest(unittest.TestCase):
         fixed = sum(v for k, v in C.JOB_CAP.items() if k != "polish" and k not in once)
         self.assertLess(fixed, C.CAP_USD)  # 남는 돈은 polish 가 회차 끝에 쓴다
         self.assertLessEqual(C.CAP_USD, 100)
+        self.assertLessEqual(C.cap_usd(dt.date(2027, 1, 1)), C.credit_usd(dt.date(2027, 1, 1)))
 
     def test_budget_guard(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(C, "USAGE_DIR", pathlib.Path(d)):

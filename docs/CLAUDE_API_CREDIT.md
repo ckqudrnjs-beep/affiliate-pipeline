@@ -1,5 +1,7 @@
 # Claude API 크레딧 활용 계획 (Max 구독 혜택, 매달 100달러)
 
+> **12/13 바뀜:** BK 가 울트라로 올려 **12/15 회차부터 크레딧 200달러**(공식 요금표). 금액은 `config/paid_services.json`, 회차 상한은 `claude_jobs.cap_usd()`(크레딧-5달러). 사용·소멸 점검과 울트라 유지 판단은 docs/COST_OVERSIGHT.md(총괄 에이전트 cost-overseer).
+
 작성 2026-11-19. BK의 개인 API 조직(Max 플랜에 연결)에 **100달러** API 크레딧 지급(안내 메일 확인).
 - **매달 지급 (BK 확인 2026-11-20, 공식 안내 https://platform.claude.com/docs/ko/about-claude/api-credits-for-subscribers):** Max 구독이 살아 있고 가입 후 7일이 지나면 결제 주기마다 100달러. **안 쓴 잔액은 이월 없이 만료.** 이번 회차 만료 2026-12-14 → 그 무렵 다음 100달러.
 - 콘솔에 카드를 등록하지 않아도 받고 쓸 수 있다 → 카드를 안 넣으면 크레딧 이상으로는 결제될 일이 없다.
