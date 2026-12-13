@@ -587,7 +587,7 @@ window.ISLE_SIM = (() => {
   function applyDamage(st, att, tgt, dmg, opt = {}) {
     if (!tgt.alive || st.over) return 0;
     if (att && att.isBot && !tgt.isBot) dmg *= 0.65;   // 봇 → 사람: 약하게(보통 사람이 첫 판 3~5위)
-    else if (att && att.isBot && tgt.isBot && !opt.zone) dmg *= st.time < 260 ? 0.08 : 0.18;   // 봇끼리: 판이 너무 빨리 끝나지 않게
+    else if (att && att.isBot && tgt.isBot && !opt.zone) dmg *= st.time < 260 ? 0.2 : 0.25;   // 봇끼리(12/13: 초반에도 봇끼리 쓰러지게 0.08→0.2): 판이 너무 빨리 끝나지 않게
     let toHp = dmg;
     if (tgt.armor > 0 && !opt.zone) {
       const absorb = Math.min(tgt.armor, dmg * 0.55);
@@ -890,7 +890,8 @@ window.ISLE_SIM = (() => {
         const d = Math.hypot(o.x - f.x, o.z - f.z);
         // 봇끼리는 판 초반엔 가까이 와야(또는 먼저 맞아야) 싸움 → 한 판 4~7분
         const threat = ai.threat === o.id && st.time - ai.threatT < 4;
-        const maxView = o.isBot && !threat ? (st.time < 210 ? 14 : st.time < 320 ? 35 : 90) : (st.time < 120 ? 60 : 100);
+        // 12/13 검수: 사람만 먼저 노려지지 않게 — 초반엔 사람도 가까이 와야 보임, 봇끼리는 조금 더 멀리서 붙음
+        const maxView = o.isBot && !threat ? (st.time < 210 ? 22 : st.time < 320 ? 35 : 90) : threat ? 100 : (st.time < 60 ? 18 : st.time < 150 ? 40 : 100);
         if (d > maxView) continue;
         if (o.isBot && ai.ignore && ai.ignore[o.id] > st.time && d > 6) continue;
         if (!o.isBot && st.time < 13 && !threat) continue;   // 사람은 막 착지해 무기 줍는 중
@@ -898,7 +899,7 @@ window.ISLE_SIM = (() => {
         const aware = ang < 1.25 || d < 10 || (ai.threat === o.id && st.time - ai.threatT < 4) || (ai.heard && ai.heard.id === o.id && st.time - ai.heard.t < 2.5);
         if (!aware) continue;
         if (!canSee(st, f, o)) continue;
-        const score = d * (o.isBot ? 1 : 1.15) - (ai.threat === o.id ? 25 : 0);
+        const score = d * (o.isBot ? 1 : st.time < 90 ? 1.6 : 1.15) - (ai.threat === o.id ? 25 : 0);
         if (score < bd) { bd = score; best = o; }
       }
       if (best) {

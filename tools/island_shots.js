@@ -127,7 +127,7 @@ async function run(browser, tag, ctxOpts) {
 async function newScenes(page, tag, shot, settle, ready, I) {
   const fresh = async () => {
     await page.goto(`${BASE}?seed=${SEED}&autostart=1`); await ready();
-    await page.waitForFunction(() => window.__isle.state().ready && window.__isle.state().time > 0.5, null, { timeout: 60000 });
+    await page.waitForFunction(() => { try { const s = window.__isle.state(); return s.ready !== false && s.time > 0.5; } catch (e) { return false; } }, null, { timeout: 60000 });   // 옛 빌드(ready 없음)에서도
     await I(() => window.__isle.botsOff());
     await page.waitForFunction(() => window.__isle.state().time > 3, null, { timeout: 180000 });
   };

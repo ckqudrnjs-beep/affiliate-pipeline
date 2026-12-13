@@ -295,3 +295,10 @@ body.mob #status { right: 300px; width: 170px; }
 #start .how > div { margin: 2px 0; }
 @media (max-height: 500px) { #start .how, #start .places { font-size: 14px; } #start { padding-left: 4vw; } #start > *, #start .tag, #start .how, #start .places { max-width: 46vw; } }
 @media (max-height: 500px) { #start { gap: 6px; padding-top: 8px; padding-bottom: 8px; } #start .places { display: none; } #start .logo .ko { font-size: 44px; } #btn-start { min-height: 48px; } }
+/* ── 라운드 6 고침 ── */
+body.mob .btns button, body.mob #btn-again { min-height: 48px; }
+/* 폰: 알림 띠는 나침반 바로 아래 한 줄(28px), 이름표·조준선을 덮지 않게 */
+body.mob #banner { top: 40px; height: 28px; padding: 0 16px; display: flex; align-items: center; background: rgba(12, 70, 86, .6); border-radius: 14px; pointer-events: none; }
+body.mob #banner .b1 { font-size: 14px; line-height: 28px; white-space: nowrap; }
+body.mob #banner .b2 { display: none; }
+body.mob #wname { max-width: 150px; }
