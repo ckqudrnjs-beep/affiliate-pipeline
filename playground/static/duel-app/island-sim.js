@@ -870,7 +870,7 @@ window.ISLE_SIM = (() => {
     // 탈것 타기·내리기(E / '타기' 버튼). 가까이 줍는 총이 있으면 줍기가 먼저
     if (inp.enter && !f.prevEnter && !f.downed && f.fallT <= 0) {
       if (f.veh >= 0) { exitVehicle(st, f); inp.use = false; }
-      else if (!nearestPickup(st, f, 2.0, q => q.kind === "weapon")) { const v = vehicleNear(st, f); if (v && enterVehicle(st, f, v)) inp.use = false; }
+      else if (!nearestPickup(st, f, 2.0, q => q.kind === "weapon") && !downedMateNear(st, f)) { const v = vehicleNear(st, f); if (v && enterVehicle(st, f, v)) inp.use = false; }
     }
     f.prevEnter = !!inp.enter;
     if (f.veh >= 0) seatedMove(st, f, dt); else moveFighter(st, f, dt);
@@ -1011,6 +1011,12 @@ window.ISLE_SIM = (() => {
       if (d < bd && Math.abs(o.y - f.y) < 2) { bd = d; best = o; }
     }
     return best;
+  }
+  // 쓰러진 동료가 살리기 거리 안에 있으면 E 는 살리기만(탈것 타기 안 함)
+  function downedMateNear(st, f) {
+    if (!st.teamMode) return false;
+    for (const o of st.fighters) if (o !== f && o.alive && o.downed && o.team === f.team && Math.hypot(o.x - f.x, o.z - f.z) < REVIVE_R) return true;
+    return false;
   }
   function reviveTick(st, f, dt) {
     if (f.fallT > 0) return false;
