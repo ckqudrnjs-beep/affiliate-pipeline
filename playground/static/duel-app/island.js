@@ -927,12 +927,155 @@
       }
       // 3차(방법 바꿈): 팔뚝 원통은 그리지 않고 장갑 + 손목·소매 끝 5cm 정도만. 팔 방향은 아래·뒤(잘린 끝이 화면 쪽을 안 보게)
       if (hd.left && HANDGUN[id]) { const rh = hands.find(o => !o.left); if (rh) { h.copy(rh.hand).add(new THREE.Vector3(-0.026, -0.03, 0.004)); e.copy(h).add(new THREE.Vector3(-0.12, -0.2, 0.2)); } }   // 권총: 왼손이 오른손 아래를 받치는 두 손 자세
+      if (getFpRig()) {   // 뼈대 팔: 손 자리에 표식만 두고, 매 프레임 진짜 팔이 이 표식을 잡음
+        const pg = hd.left && HANDGUN[id];
+        ikMark(g, hd.left ? "L" : "R", h, hd.left ? (pg ? [0.55, 0.3, -0.8] : [0.25, 0.12, -1]) : [-0.12, 0.12, -1], hd.left ? (pg ? [0.75, 0.6, 0] : [0.12, 1, 0]) : [-1, 0, -0.12], hd.left ? (pg ? "wrap" : "fore") : "trig");
+        continue;
+      }
       const dir = new THREE.Vector3().subVectors(e, h); dir.y = Math.min(dir.y, -0.12); dir.z = Math.max(dir.z, 0.12); dir.normalize();
       e.copy(h).addScaledVector(dir, 0.17);
       const arm = buildArm(g, h, e, hd.left, hd.left ? (HANDGUN[id] ? "grip" : "fore") : "grip");
       if (hd.left) g.userData.leftArm = arm; else g.userData.rightArm = arm;
     }
     return hands.length;
+  }
+  // ───────── 1인칭 뼈대 팔(12/13 BK '팔모양이 왜이래?' → 병사 모델의 진짜 팔·손) ─────────
+  // soldier.glb 를 복제해 팔·손 삼각형만 남기고(어깨·몸통·머리·다리는 버림) 카메라에 붙임. 어깨는 화면 아래 바깥.
+  // 매 프레임 두 뼈 IK(위팔·아래팔)로 손목을 총 안의 표식(오른손 손잡이·왼손 총열 덮개)으로 보내고, 손 방향·손가락 굽힘을 줌.
+  // 총 그룹 안의 표식을 따르므로 반동·조준·장전·달리기 흔들림을 그대로 탐. ?arms=code 면 예전 코드 팔.
+  const ARMS = QS.get("arms") === "code" ? "code" : "rig";
+  let fpRig = null;
+  const FP_S = 1.0;   // 팔 크기(사람 1.0 기준)
+  function getFpRig() {
+    if (fpRig !== null) return fpRig || null;
+    if (ARMS !== "rig" || !SOLDIER || !window.THREE_EXT || !window.THREE_EXT.SkeletonUtils || !camera) return null;
+    fpRig = false;
+    try {
+      initIkTmp();
+      const root = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
+      const B = {}; root.traverse(o => { if (o.isBone) B[o.name] = o; });
+      const tone = new THREE.Color(UNIFORM_TONE[0][1]).multiplyScalar(0.95), glove = new THREE.Color("#2c2a27");
+      const meshes = [];
+      root.traverse(o => {
+        if (!o.isMesh) return;
+        if (!/Arms_[12]$/.test(o.name)) { o.visible = false; return; }
+        const g = o.geometry.clone(), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = si.count, cls = new Uint8Array(n), col = new Float32Array(n * 3);
+        const names = o.skeleton.bones.map(b => b.name);
+        for (let i = 0; i < n; i++) {
+          let best = -1, bi = 0;
+          for (let k = 0; k < 4; k++) { const w = sw["get" + "XYZW"[k]](i); if (w > best) { best = w; bi = si["get" + "XYZW"[k]](i); } }
+          const nm = names[bi] || "";
+          cls[i] = /hand|f_|thumb|leaf/.test(nm) ? 2 : /upper_arm|forearm/.test(nm) ? 1 : 0;
+          const c = cls[i] === 2 ? glove : tone; col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        }
+        const idx = g.index.array, keep = [];
+        for (let t = 0; t < idx.length; t += 3) if (cls[idx[t]] && cls[idx[t + 1]] && cls[idx[t + 2]]) keep.push(idx[t], idx[t + 1], idx[t + 2]);
+        g.setIndex(keep); g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+        o.geometry = g;
+        const m = o.material.clone(); m.color.set("#ffffff"); m.vertexColors = true; m.roughness = 0.88; m.metalness = 0;
+        if (/Arms_2$/.test(o.name)) m.map = null;   // 손가락 끝(맨살 → 장갑)
+        if (envMap) { m.envMap = envMap; m.envMapIntensity = 0.35; }
+        o.material = m; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+        meshes.push(o);
+      });
+      if (meshes.length < 1 || !B["DEF-upper_armR"] || !B["DEF-handL"]) return null;
+      root.updateMatrixWorld(true);
+      const rq = new THREE.Quaternion();
+      const side = s => {
+        const ua = B["DEF-upper_arm" + s], fa = B["DEF-forearm" + s], hd = B["DEF-hand" + s];
+        const fing = ["index", "middle", "ring", "pinky"].map(f => [1, 2, 3].map(j => B[`DEF-f_${f}0${j}${s}`]).filter(Boolean));
+        const thumb = [1, 2, 3].map(j => B[`DEF-thumb0${j}${s}`]).filter(Boolean);
+        const chain = [ua, fa, hd, ...fing.flat(), ...thumb];
+        const hp = hd.getWorldPosition(new THREE.Vector3()), mp = B["DEF-f_middle01" + s].getWorldPosition(new THREE.Vector3());
+        return { ua, fa, hd, fing, thumb, chain, rest: chain.map(b => b.quaternion.clone()), uaPos: ua.position.clone(),
+          hq: hd.getWorldQuaternion(rq).clone(), along: mp.sub(hp).normalize(), palm: new THREE.Vector3(0, 1, 0),   // 이 모델의 손 뼈 기준 손바닥 쪽(+y, 사진으로 확인)
+          sh: ua.getWorldPosition(new THREE.Vector3()) };
+      };
+      const R = side("R"), L = side("L");
+      root.rotation.y = Math.PI; root.scale.setScalar(FP_S);
+      root.userData.fp = true; root.visible = false;
+      camera.add(root);
+      fpRig = { root, R, L, meshes };
+      placeFpRig();
+      return fpRig;
+    } catch (e) { console.warn("fp arms", e); fpRig = false; return null; }
+  }
+  function placeFpRig() {   // 오른 어깨를 카메라 기준 (x, y, z) 에(화면 밖 아래·뒤)
+    const r = fpRig; if (!r) return;
+    const sx = MOBILE ? 0.17 : 0.2, s = r.R.sh;
+    r.root.position.set(sx + s.x * FP_S, -0.3 - s.y * FP_S, 0.1 + s.z * FP_S);
+  }
+  function ikMark(g, side, pos, along, palm, pose, parent) {
+    const o = new THREE.Object3D(); o.position.copy(pos); (parent || g).add(o);
+    g.userData.ik = g.userData.ik || {};
+    g.userData.ik[side] = { o, along: new THREE.Vector3(...along).normalize(), palm: new THREE.Vector3(...palm).normalize(), pose };
+  }
+  let _q1, _q2, _q3, _m1, _m2, _v1, _v2, _v3, _v4, _v5, _v6, POLE_R, POLE_L;   // THREE 가 늦게 들어오므로 처음 만들 때 채움
+  function initIkTmp() {
+    _q1 = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _q3 = new THREE.Quaternion(); _m1 = new THREE.Matrix4(); _m2 = new THREE.Matrix4();
+    _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _v5 = new THREE.Vector3(); _v6 = new THREE.Vector3();
+    POLE_R = new THREE.Vector3(0.55, -1, 0.25); POLE_L = new THREE.Vector3(-0.55, -1, 0.25);
+  }
+  function setWQ(b, wq) { b.parent.getWorldQuaternion(_q3).invert(); b.quaternion.copy(_q3.multiply(wq)); b.updateMatrixWorld(true); }
+  function aimBone(b, child, target) {
+    const bp = b.getWorldPosition(_v1), cp = child.getWorldPosition(_v2).sub(bp).normalize(), tp = _v3.copy(target).sub(bp).normalize();
+    _q1.setFromUnitVectors(cp, tp); b.getWorldQuaternion(_q2).premultiply(_q1); setWQ(b, _q2);
+  }
+  const CURL = { trig: [[0.35, 0.3, 0.2], [1.25, 1.35, 0.9], [1.3, 1.4, 0.9], [1.35, 1.45, 0.9]], fore: [[0.9, 0.9, 0.6], [1.0, 1.0, 0.7], [1.05, 1.05, 0.7], [1.1, 1.1, 0.7]], wrap: [[1.1, 1.2, 0.8], [1.2, 1.3, 0.8], [1.25, 1.3, 0.8], [1.3, 1.35, 0.8]], fist: [[1.5, 1.65, 1.1], [1.55, 1.7, 1.1], [1.6, 1.7, 1.1], [1.6, 1.75, 1.1]] };
+  function solveArm(a, mk, pole, hide) {
+    const r = fpRig;
+    for (let i = 0; i < a.chain.length; i++) a.chain[i].quaternion.copy(a.rest[i]);
+    a.ua.position.copy(a.uaPos); a.ua.scale.setScalar(hide ? 1e-4 : 1);
+    a.ua.updateMatrixWorld(true);
+    if (hide || !mk) return;
+    const rootQ = r.root.getWorldQuaternion(_q2).clone();
+    const along = _v4.copy(mk.along).transformDirection(mk.o.matrixWorld), palm = _v5.copy(mk.palm).transformDirection(mk.o.matrixWorld);
+    palm.addScaledVector(along, -palm.dot(along)).normalize();
+    // 손목 목표 = 쥐는 점에서 손 방향 뒤로 6cm, 손바닥 반대쪽으로 3cm
+    const T = mk.o.getWorldPosition(_v6).addScaledVector(along, -0.062 * FP_S).addScaledVector(palm, -(mk.pose === "fist" ? 0.0 : 0.03) * FP_S);
+    const S = a.ua.getWorldPosition(new THREE.Vector3());
+    const l1 = a.fa.getWorldPosition(new THREE.Vector3()).distanceTo(S), l2 = a.hd.getWorldPosition(new THREE.Vector3()).distanceTo(a.fa.getWorldPosition(new THREE.Vector3()));
+    let d = T.distanceTo(S); const reach = (l1 + l2) * 0.97;
+    if (d > reach) { const nS = T.clone().sub(S).normalize().multiplyScalar(-reach).add(T); a.ua.position.copy(a.ua.parent.worldToLocal(nS.clone())); a.ua.updateMatrixWorld(true); S.copy(nS); d = reach; }
+    d = Math.max(Math.abs(l1 - l2) + 1e-3, d);
+    const dir = T.clone().sub(S).normalize();
+    const pw = pole.clone().applyQuaternion(camera.getWorldQuaternion(_q1)); pw.addScaledVector(dir, -pw.dot(dir)).normalize();
+    const ca = (l1 * l1 + d * d - l2 * l2) / (2 * d), hh = Math.sqrt(Math.max(0, l1 * l1 - ca * ca));
+    const E = S.clone().addScaledVector(dir, ca).addScaledVector(pw, hh);
+    aimBone(a.ua, a.fa, E); aimBone(a.fa, a.hd, T);
+    // 손 방향: 쉰 자세(손가락 방향·손바닥 아래)를 목표 방향으로 돌림
+    const a0 = a.along.clone().applyQuaternion(rootQ), p0 = a.palm.clone().applyQuaternion(rootQ);
+    _m1.makeBasis(a0, p0, _v1.crossVectors(a0, p0).normalize());
+    _m2.makeBasis(along, palm, _v2.crossVectors(along, palm).normalize());
+    _q1.setFromRotationMatrix(_m2.multiply(_m1.transpose()));
+    const hq = rootQ.clone().multiply(a.hq).premultiply(_q1);
+    // 아래팔 비틀림 절반을 아래팔에 나눠 손목이 꼬이지 않게
+    const fq = a.fa.getWorldQuaternion(new THREE.Quaternion());
+    const axis = a.hd.getWorldPosition(new THREE.Vector3()).sub(a.fa.getWorldPosition(new THREE.Vector3())).normalize();
+    const rel = fq.clone().invert().multiply(hq), relW = fq.clone().multiply(rel).multiply(fq.clone().invert());
+    const proj = new THREE.Vector3(relW.x, relW.y, relW.z).projectOnVector(axis);
+    const tw = new THREE.Quaternion(proj.x, proj.y, proj.z, relW.w).normalize();
+    const half = new THREE.Quaternion().slerp(tw, 0.5);
+    setWQ(a.fa, fq.premultiply(half));
+    setWQ(a.hd, hq);
+    // 손가락: 손바닥 쪽으로 굽힘(오른 검지는 방아쇠에 살짝)
+    const n = _v3.crossVectors(along, palm).normalize(), cv = CURL[mk.pose] || CURL.wrap;
+    a.fing.forEach((ch, fi) => ch.forEach((b, j) => { b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(n, cv[fi][j])); setWQ(b, _q2); }));
+    const tk = mk.pose === "fist" ? [0.9, 0.7, 0.6] : [0.55, 0.45, 0.35];
+    a.thumb.forEach((b, j) => {
+      const c = (a.thumb[j + 1] || null); const td = c ? c.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize() : along;
+      const ax = j === 0 ? new THREE.Vector3().crossVectors(td, palm).normalize() : n;
+      b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(ax, tk[j])); setWQ(b, _q2);
+    });
+  }
+  function updateFpRig() {
+    const r = fpRig; if (!r) return;
+    const ik = vm && vm.userData.ik;
+    r.root.visible = !!(ik && vm.visible);
+    if (!r.root.visible) return;
+    camera.updateMatrixWorld(true);
+    solveArm(r.R, ik.R, POLE_R, !ik.R);
+    solveArm(r.L, ik.L, POLE_L, !ik.L || false);
   }
   const HANDGUN = { pistol: 1 };
   const LEFT_AHEAD = { rifle: 0.2, carbine: 0.2, sniper: 0.26, shotgun: 0.3, smg: 0.13 };
@@ -983,8 +1126,13 @@
       // 맨손: 두 주먹이 화면 아래에 보이게
       const g = new THREE.Group();
       const fr = new THREE.Group(); g.add(fr); g.userData.fistR = fr;
-      buildArm(fr, new THREE.Vector3(0.0, 0.0, -0.06), new THREE.Vector3(0.12, -0.2, 0.34), false, "fist");
-      buildArm(g, new THREE.Vector3(-0.38, -0.02, -0.02), new THREE.Vector3(-0.52, -0.22, 0.36), true, "fist");
+      if (getFpRig()) {   // 뼈대 팔: 두 주먹 준비 자세(손등이 바깥, 주먹이 위로 살짝)
+        ikMark(g, "R", new THREE.Vector3(0.0, 0.02, -0.08), [-0.15, 0.35, -1], [-1, 0.1, 0], "fist", fr);
+        ikMark(g, "L", new THREE.Vector3(-0.36, 0.0, -0.04), [0.15, 0.35, -1], [1, 0.1, 0], "fist");
+      } else {
+        buildArm(fr, new THREE.Vector3(0.0, 0.0, -0.06), new THREE.Vector3(0.12, -0.2, 0.34), false, "fist");
+        buildArm(g, new THREE.Vector3(-0.38, -0.02, -0.02), new THREE.Vector3(-0.52, -0.22, 0.36), true, "fist");
+      }
       built = { group: g, muzzlePos: new THREE.Vector3(0, 0, -0.12) };
     } else {
       built = window.GAME_ASSETS.createWeaponModel(VM_MODEL[id] || "fist", 0x3fd0c4);
@@ -1847,6 +1995,7 @@
         const k = tt < 0.06 ? tt / 0.06 : Math.max(0, 1 - (tt - 0.06) / 0.18);
         const fr = vm.userData.fistR; if (fr) { fr.position.z = -0.35 / 0.8 * k * (1 - 0.15 * (1 - k)); fr.position.x = -0.06 * k; fr.position.y = 0.05 * k; }
       }
+      updateFpRig();
       if (vmFlashFresh) vmFlashFresh = false; else if (vmFlashT > 0 && (vmFlashT -= dt) <= 0) vmFlash.visible = false;
     }
     // 해 그림자: 나를 따라다님(픽셀 단위로 맞춰 떨림 방지)
@@ -2053,12 +2202,12 @@
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     drawCount() {   // 총 그리기 호출 수(메시·선·스프라이트, 팔 제외)
       const cnt = (root, skipArm) => { let n = 0; if (root) root.traverse(o => { if (!(o.isMesh || o.isLine || o.isSprite)) return; for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return; if (skipArm && armMat && Object.values(armMat).includes(o.material)) return; if (o === vmFlash) return; n++; }); return n; };
-      const out = { vm: cnt(vm, true), bots: [], pickups: [] };
+      const out = { vm: cnt(vm, true), arms: fpRig && fpRig.root.visible ? fpRig.meshes.length : 0, bots: [], pickups: [] };
       for (const fv of fighterVis) if (fv && fv.rig && fv.rig.weaponAnchor && fv.gunW) out.bots.push(fv.gunW + ":" + cnt(fv.rig.weaponAnchor) );
       pickupVis.forEach(m => { const p = st.pickups.find(q => pickupVis.get(q.id) === m); if (p && p.kind === "weapon") out.pickups.push(p.w + ":" + cnt(m.userData.item)); });
       return out;
     },
-    vmInfo() { if (!vm) return null; vm.updateMatrixWorld(true); const out = []; vm.traverse(o => { if (o.isMesh && armMat && o.userData.palm) { const v = o.getWorldPosition(new THREE.Vector3()).project(camera); out.push([+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(3)]); } }); return { id: vmId, palms: out }; },
+    vmInfo() { if (!vm) return null; vm.updateMatrixWorld(true); const out = []; vm.traverse(o => { if (o.isMesh && armMat && o.userData.palm) { const v = o.getWorldPosition(new THREE.Vector3()).project(camera); out.push([+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(3)]); } }); if (fpRig && fpRig.root.visible) for (const a of [fpRig.R, fpRig.L]) { const v = a.hd.getWorldPosition(new THREE.Vector3()).project(camera); out.push([+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(3)]); } return { id: vmId, palms: out, rig: !!(fpRig && fpRig.root.visible) }; },
     botPos(i) { const b = st.fighters[i]; return b ? { x: b.x, y: b.y, z: b.z } : null; },
     botHp(i) { const b = st.fighters[i]; return b ? b.hp : null; },
     advance(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { S.step(st, 1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return st.time; },
