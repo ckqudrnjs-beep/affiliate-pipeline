@@ -2,6 +2,8 @@
 // 쓰는 법: (cd playground/static/duel-app && python3 -m http.server 8790) 띄운 뒤
 //   node tools/island_shots.js [출력폴더=/tmp/island-shots] [seed=1] [pc|phone|all]
 // 장면: 01 첫 화면, 02 떨어진 직후, 03 맨손 주먹(0.05/0.15/0.3초), 04 봇 5·15·40m, 05 조준, 06 쏘기(실제 입력), 07 맞은 방향, 08 탈락 직후, 09 탈락 카드
+//       10 총 6종 1인칭 이어 붙임, 11 조준(파도), 12 총 든 봇 5m(빛·그림자·이름표), 13 줍는 물건 3m, 14 밀물, 15 1위 화면
+// SCENES=new 면 10~15 만(01 첫 화면 포함), SCENES=old 면 01~09 만
 // 사진은 JPEG 품질 80. Playwright 가 전역 설치면 NODE_PATH=$(npm root -g) node tools/island_shots.js …
 const { chromium, devices } = require("playwright");
 const fs = require("fs");
@@ -35,9 +37,12 @@ async function run(browser, tag, ctxOpts) {
   };
   const release = async () => { if (tag === "phone") await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); else await page.mouse.up(); };
 
+  const ONLY = process.env.SCENES || "all";
   // 01 첫 화면
   await page.goto(`${BASE}?seed=${SEED}`);
   await ready(); await settle(2500); await shot("01-start");
+  if (ONLY !== "old") await newScenes(page, tag, shot, settle, ready, I);
+  if (ONLY === "new") { console.log(`${tag}: errors=${errs.length}`); if (errs.length) console.log(errs.slice(0, 10).join("\n")); await ctx.close(); return; }
 
   // 02 떨어진 직후(휴대폰: 앉기 버튼과 체력 칸이 안 겹치는지)
   await page.goto(`${BASE}?seed=${SEED}&autostart=1`);
@@ -115,6 +120,56 @@ async function run(browser, tag, ctxOpts) {
   console.log(`${tag}: fps≈${st.fps} errors=${errs.length}`);
   if (errs.length) console.log(errs.slice(0, 10).join("\n"));
   await ctx.close();
+}
+
+// 10~15: 새 장면들
+async function newScenes(page, tag, shot, settle, ready, I) {
+  const fresh = async () => {
+    await page.goto(`${BASE}?seed=${SEED}&autostart=1`); await ready();
+    await page.waitForFunction(() => window.__isle.state().ready && window.__isle.state().time > 0.5, null, { timeout: 60000 });
+    await I(() => window.__isle.botsOff());
+    await page.waitForFunction(() => window.__isle.state().time > 3, null, { timeout: 180000 });
+  };
+  const village = () => I(() => { const s = window.__isle.state(), L = s.landmarks.find(l => l.id === "village"); for (let i = 1; i <= 7; i++) window.__isle.placeBot(i, L.x + 200 + i * 3, L.z + 200, false); return { px: L.x + 4, pz: L.z + 4 }; });
+  await fresh();
+  const V = await village();
+  // 10 총 6종 1인칭(오른쪽 아래 절반을 잘라 3×2 로 이어 붙임)
+  const vp = page.viewportSize(), parts = [];
+  const clip = { x: Math.round(vp.width * 0.3), y: Math.round(vp.height * 0.35), width: Math.round(vp.width * 0.7), height: Math.round(vp.height * 0.65) };
+  for (const w of ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper"]) {
+    await I(({ V, w }) => { window.__isle.teleport(V.px, V.pz, V.px - 10, V.pz - 14); window.__isle.look(null, -0.05); window.__isle.give(w, 2); }, { V, w });
+    await settle(1200);
+    parts.push({ w, b64: (await page.screenshot({ clip, type: "jpeg", quality: 85 })).toString("base64") });
+  }
+  {
+    const p2 = await page.context().newPage(); await p2.setViewportSize({ width: 1500, height: 720 });
+    await p2.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(3,500px);gap:0">${parts.map(p => `<div style="position:relative;width:500px;height:360px;overflow:hidden"><img src="data:image/jpeg;base64,${p.b64}" style="width:500px;height:360px;object-fit:cover"><b style="position:absolute;left:8px;top:6px;color:#fff;font:700 18px sans-serif;text-shadow:0 1px 3px #000">${p.w}</b></div>`).join("")}</body>`);
+    await p2.waitForTimeout(300);
+    await p2.screenshot({ path: `${OUT}/${tag}-10-guns.jpg`, type: "jpeg", quality: 80 }); console.log(`${tag}-10-guns.jpg`); await p2.close();
+  }
+  // 11 조준(파도, 15m 봇)
+  await I(V => { const a = 0.6, bx = V.px - Math.sin(a) * 15, bz = V.pz - Math.cos(a) * 15; window.__isle.give("rifle", 2); window.__isle.placeBot(2, bx, bz, true); window.__isle.teleport(V.px, V.pz, bx, bz); const p = window.__isle.state().player, b = window.__isle.botPos(2); window.__isle.look(p.yaw, Math.atan2(b.y + 1.2 - p.y - 1.62, 15)); window.__isle.aim(true); }, V);
+  await settle(1500); await shot("11-ads"); await I(() => window.__isle.aim(false));
+  // 12 총 든 봇 5m 셋(빛·그림자·접지 원·이름표 겹침)
+  await I(V => { const a = 0.6, bx = V.px - Math.sin(a) * 5, bz = V.pz - Math.cos(a) * 5; window.__isle.placeBot(2, bx, bz, true); window.__isle.placeBot(5, bx + 1.4, bz + 0.5, true); window.__isle.placeBot(3, bx - 0.9, bz - 3, true); window.__isle.giveBot(2, "rifle"); window.__isle.giveBot(5, "shotgun"); window.__isle.giveBot(3, "sniper"); window.__isle.teleport(V.px, V.pz, bx, bz); const p = window.__isle.state().player, b = window.__isle.botPos(2); window.__isle.look(p.yaw, Math.atan2(b.y + 0.9 - p.y - 1.62, 5)); }, V);
+  await settle(1500); await shot("12-bots-5m");
+  for (const i of [2, 3, 5]) await I(i => window.__isle.placeBot(i, 999, 999, false), i);
+  // 13 줍는 물건 3m(가장 가까운 물건 앞)
+  const near = await I(() => { const s = window.__isle.state(), ps = window.__isle.pickups ? window.__isle.pickups() : []; return ps; });
+  if (near && near.length) {
+    const kinds = ["vest", "ammo", "bandage", "weapon"]; let pk = null;
+    for (const k of kinds) { pk = near.find(p => p.kind === k); if (pk) break; }
+    await I(pk => { window.__isle.teleport(pk.x + 2.4, pk.z + 1.6, pk.x, pk.z); const p = window.__isle.state().player; window.__isle.look(p.yaw, -0.25); }, pk);
+    await settle(1200); await shot("13-pickup");
+  }
+  // 14 밀물(물 막 앞)
+  await I(() => window.__isle.zoneTo(45)); await settle(300);
+  await I(() => { const z = window.__isle.state().zone, a = 0.3, d = Math.max(4, z.r - 7); window.__isle.zoneTo(z.r); window.__isle.teleport(z.x + Math.sin(a) * d, z.z + Math.cos(a) * d, z.x + Math.sin(a) * (d + 50), z.z + Math.cos(a) * (d + 50)); window.__isle.look(null, 0.0); });
+  await settle(1500); await shot("14-tide");
+  // 15 1위 화면
+  await I(() => { window.__isle.zoneTo(400); window.__isle.killAllBut(1); });
+  await page.waitForFunction(() => !document.getElementById("result").classList.contains("hidden"), null, { timeout: 120000 });
+  await settle(800); await shot("15-win");
 }
 
 (async () => {
