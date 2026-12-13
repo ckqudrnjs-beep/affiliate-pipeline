@@ -51,7 +51,7 @@ window.ISLE_SIM = (() => {
     pistol:  { id: "pistol", name: "참새", kind: "권총", model: "pistol", audio: "pistol", ammo: "light", dmg: 21, head: 2.0, rpm: 340, mag: 12, reload: 1.25, spread: 0.014, adsSpread: 0.005, range: 80, fall: [22, 60, 0.6], recPitch: 0.020, recYaw: 0.006, recZ: 0.07, recRot: 0.16, botBurst: 1 },
     smg:     { id: "smg", name: "벌떼", kind: "기관단총", model: "uzi", audio: "uzi", ammo: "light", dmg: 17, head: 1.6, rpm: 800, mag: 28, reload: 1.7, spread: 0.034, adsSpread: 0.016, range: 60, fall: [14, 45, 0.55], auto: true, recPitch: 0.008, recYaw: 0.010, recZ: 0.05, recRot: 0.07 },
     rifle:   { id: "rifle", name: "파도", kind: "돌격소총", model: "pulse", audio: "ak47", ammo: "heavy", dmg: 23, head: 1.8, rpm: 560, mag: 30, reload: 2.2, spread: 0.026, adsSpread: 0.0045, range: 140, fall: [40, 110, 0.7], auto: true, recPitch: 0.013, recYaw: 0.012, recZ: 0.09, recRot: 0.1 },
-    carbine: { id: "carbine", name: "물총새", kind: "돌격소총", model: "m4", audio: "m4", ammo: "heavy", dmg: 19, head: 1.8, rpm: 600, mag: 30, reload: 1.95, spread: 0.022, adsSpread: 0.0035, range: 130, fall: [60, 130, 0.8], auto: true, recPitch: 0.010, recYaw: 0.009, recZ: 0.075, recRot: 0.08 },
+    carbine: { id: "carbine", name: "물총새", kind: "카빈", model: "m4", audio: "m4", ammo: "heavy", dmg: 19, head: 1.8, rpm: 600, mag: 30, reload: 1.95, spread: 0.022, adsSpread: 0.0035, range: 130, fall: [60, 130, 0.8], auto: true, recPitch: 0.010, recYaw: 0.009, recZ: 0.075, recRot: 0.08 },
     shotgun: { id: "shotgun", name: "바위깨기", kind: "산탄총", model: "shotgun", audio: "shotgun", ammo: "shell", dmg: 14, pellets: 9, head: 1.4, rpm: 72, mag: 5, reload: 2.5, spread: 0.06, adsSpread: 0.045, range: 32, fall: [8, 30, 0.35], cycle: "pump", recPitch: 0.05, recYaw: 0.01, recZ: 0.16, recRot: 0.22 },
     sniper:  { id: "sniper", name: "수평선", kind: "저격총", model: "sniper", audio: "sniper", ammo: "heavy", dmg: 80, head: 2.5, rpm: 44, mag: 5, reload: 2.8, spread: 0.07, adsSpread: 0.0004, range: 400, fall: [150, 400, 0.85], cycle: "bolt", scope: true, recPitch: 0.06, recYaw: 0.01, recZ: 0.2, recRot: 0.18 },
   };
@@ -66,7 +66,7 @@ window.ISLE_SIM = (() => {
   ];
   const AMMO_NAME = { light: "가벼운 탄", heavy: "무거운 탄", shell: "산탄" };
   const AMMO_BOX = { light: 36, heavy: 30, shell: 10 };
-  const ITEM_NAME = { bandage: "붕대", vest: "방어 조끼", frag: THROW.name };
+  const ITEM_NAME = { bandage: "붕대", vest: "방어 조끼", frag: "수류탄" };
   const BOT_NAMES = ["소라게", "갈치구이", "맹그로브", "바닷바람", "노을빛", "해파리", "모래성", "갈매기", "물보라", "조개껍데기", "야자열매", "썰물", "고둥", "파래김"];
 
   // 밀물(안전 구역) 단계: 기다림 → 좁혀짐. 한 판 최대 약 4분 40초 + 마지막 버티기

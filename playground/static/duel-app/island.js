@@ -1534,7 +1534,7 @@
   // ───────── 사건 처리 ─────────
   const feedEl = $("feed");
   function nameOf(id) { const f = st.fighters[id]; return f ? (f === player ? "나" : f.name) : "?"; }
-  function wName(w) { return w === "fist" ? "맨손" : w === "frag" ? S.THROW.name : (S.WEAPONS[w] ? S.WEAPONS[w].name : ""); }
+  function wName(w) { return w === "fist" ? "맨손" : w === "frag" ? "수류탄" : (S.WEAPONS[w] ? S.WEAPONS[w].kind : ""); }   // 12/13 BK: 총 종류로 부름(별명은 작게)
   function feed(html, cls) {
     const d = document.createElement("div"); d.innerHTML = html; if (cls) d.className = cls;
     feedEl.appendChild(d);
@@ -1803,14 +1803,14 @@
     const hp = Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
     if (lastHud.ar !== ar) { lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar; }
-    setText("it-band", `붕대 ${f.bandages}`); setText("it-frag", `콩알탄 ${f.frags}`);
+    setText("it-band", `붕대 ${f.bandages}`); setText("it-frag", `수류탄 ${f.frags}`);
     const slot = f.slots[f.cur];
     if (slot) {
       const W = S.WEAPONS[slot.w];
       setText("ammo-mag", String(slot.mag)); setText("ammo-res", `/ ${f.ammo[W.ammo]}`);
       $("ammo-mag").classList.toggle("low", slot.mag <= Math.ceil(W.mag * 0.25));
-      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.name} <span style="opacity:.7">· ${KIND2[W.kind] || W.kind}</span>`);   // 폰: 등급은 색 점
-      else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.name} <span style="opacity:.6;font-weight:600">${W.kind}</span>`);
+      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);   // 폰: 등급은 색 점, 종류 먼저 별명 작게
+      else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);
     } else { setText("ammo-mag", "-"); setText("ammo-res", ""); setHTML("wname", "맨손 <span style=\"opacity:.75;font-weight:700\">· 빛기둥 = 무기</span>"); }
     const slotKey = f.slots.map(s => s ? s.w + s.tier + s.mag : "-").join() + f.cur + f.frags;
     if (lastHud.slots !== slotKey) {
@@ -1819,8 +1819,8 @@
         if (i < 2) {
           const s = f.slots[i];
           el.className = "slot" + (s ? "" : " empty") + (f.cur === i ? " on" : "");
-          el.innerHTML = s ? `<span class="k">${i + 1}</span><div class="n" style="color:${S.TIERS[s.tier].color}">${S.WEAPONS[s.w].name}</div>${S.WEAPONS[s.w].kind}` : `<span class="k">${i + 1}</span><div class="n">빈 칸</div>`;
-        } else { el.className = "slot frag" + (f.frags ? "" : " empty"); el.innerHTML = `<span class="k">G</span><div class="n">${S.THROW.name}</div>${f.frags}개`; }
+          el.innerHTML = s ? `<span class="k">${i + 1}</span><div class="n" style="color:${S.TIERS[s.tier].color}">${S.WEAPONS[s.w].kind}</div>${S.WEAPONS[s.w].name}` : `<span class="k">${i + 1}</span><div class="n">빈 칸</div>`;
+        } else { el.className = "slot frag" + (f.frags ? "" : " empty"); el.innerHTML = `<span class="k">G</span><div class="n">수류탄</div>${f.frags}개`; }
       });
     }
     // 진행 막대(장전·붕대)
@@ -1838,8 +1838,8 @@
     if (near && f.fallT <= 0) {
       const W = S.WEAPONS[near.w], T = S.TIERS[near.tier || 0];
       const cur = f.slots[f.cur];
-      const swap = f.slots[0] && f.slots[1] ? ` <span style="opacity:.7">(${cur ? S.WEAPONS[cur.w].name : ""}와 바꾸기)</span>` : "";
-      setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}줍기 · <span class="tier" style="color:${T.color}">${T.name}</span> ${W.name} ${W.kind}${swap}`);
+      const swap = f.slots[0] && f.slots[1] ? ` <span style="opacity:.7">(${cur ? S.WEAPONS[cur.w].kind : ""}와 바꾸기)</span>` : "";
+      setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}줍기 · <span class="tier" style="color:${T.color}">${T.name}</span> ${W.kind} <span style="opacity:.65;font-size:.85em">${W.name}</span>${swap}`);
       pe.classList.remove("hidden");
       if (MOBILE) $("tb-use").classList.remove("hidden");
     } else { pe.classList.add("hidden"); if (MOBILE) $("tb-use").classList.add("hidden"); }
