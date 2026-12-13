@@ -82,7 +82,7 @@
     // 모델 불러오기(실패해도 진행)
     const A = window.GAME_ASSETS;
     Promise.race([
-      Promise.all([A.preloadGunModels(), A.preloadSoldierModel()]),
+      Promise.all([A.preloadGunModels(), A.preloadSoldierModel(), preloadSoldier()]),
       new Promise(r => setTimeout(r, 12000)),
     ]).then(() => {
       assetsReady = true;
@@ -190,7 +190,7 @@
           o.castShadow = true;
         });
         if (rig.iceCage) rig.iceCage.visible = false;
-        addBotGear(rig, f.id);
+        if (!dressSoldier(rig, f.id, OUTFIT[(f.id - 1) % 7])) addBotGear(rig, f.id);
         // 머리 위 작은 색 표시(멀리서도 '사람'으로 읽히게)
         const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: OUTFIT[(f.id - 1) % 7] }));
         mk.scale.y = 1.5; mk.position.y = 2.25; rig.group.add(mk); fv.marker = mk;
@@ -339,6 +339,108 @@
       const sc = put(new THREE.CylinderGeometry(1, 1.08, 1, 18), scarfM, HX, 1.6, HZ + 0.012, head); sc.scale.set(0.1, 0.11, 0.13);
       const tail = put(new THREE.BoxGeometry(0.06, 0.13, 0.02), scarfM, 0.03, 1.5, HZ - 0.13, head); tail.rotation.z = 0.2;
     }
+  }
+
+  // ───────── 옷 입은 병사 모델(12/13 BK '기본 복장은 군복') ─────────
+  // models/island/soldier.glb = Quaternius 'Modular Character Outfits - Fantasy'(Ranger 옷) + 'Universal Base Characters'(머리), CC0. 출처는 models/island/LICENSE.md
+  // 마네킹과 같은 UAL 뼈대(이름만 다름 → 만들 때 마네킹 이름으로 바꿔 둠)지만 팔다리 길이가 몇 cm 달라서, 마네킹 뼈대는 안 보이게 그대로 움직이고
+  // 매 프레임 뼈 회전만 새 몸에 옮긴다(동작·총 자세·쓰러짐을 그대로 씀). 불러오기 실패·?char=mannequin 이면 예전 마네킹+코드 옷으로 돌아감.
+  let SOLDIER = null;
+  function preloadSoldier() {
+    return new Promise(res => {
+      try {
+        if (QS.get("char") === "mannequin" || !window.THREE_EXT || !window.THREE_EXT.GLTFLoader) return res(null);
+        new window.THREE_EXT.GLTFLoader().load("models/island/soldier.glb", g => { SOLDIER = g; res(g); }, undefined, () => res(null));
+      } catch (e) { res(null); }
+    });
+  }
+  const UNIFORM_TINT = ["#ffffff", "#e6dcae", "#c4cdb4"];   // 풀빛 전투복 / 카키 / 짙은 올리브(가상의 평범한 전투복)
+  const SKIN_TINT = ["#ffffff", "#f0d6bc", "#d6ae8c", "#fbe9da"];
+  function dressSoldier(rig, id, bandHex) {
+    if (!SOLDIER || !window.THREE_EXT.SkeletonUtils) return false;
+    try {
+      const model = rig.group.children[0];
+      const src = {}; model.traverse(o => { if (o.isBone) src[o.name] = o; });
+      if (!src["DEF-hips"] || !src["DEF-handR"]) return false;
+      const body = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
+      const pairs = [], hips = [], mats = [], own = {};
+      let handR = null, head = null, chest = null, armL = null, armR = null;
+      body.traverse(o => {
+        if (o.isBone) {
+          const n = o.name.replace(/_\d+$/, ""), b = src[n];   // 몸통·머리 두 뼈대가 한 파일에 있어 뒤쪽은 이름 끝에 _1 이 붙음
+          if (!b) return;
+          pairs.push([o, b]);
+          if (n === "DEF-hips") hips.push([o, b, o.position.clone().sub(b.position)]);
+          if (o.name === "DEF-handR") handR = o; else if (o.name === "DEF-head") head = o; else if (o.name === "DEF-spine003") chest = o;
+          else if (o.name === "DEF-upper_armL") armL = o; else if (o.name === "DEF-upper_armR") armR = o;
+        } else if (o.isMesh) {
+          const k = o.material.name;
+          if (!own[k]) {
+            const m = own[k] = o.material.clone(); mats.push(m);
+            if (k === "outfit") m.color.set(UNIFORM_TINT[id % 3]); else if (k === "skin") m.color.set(SKIN_TINT[(id * 3 + 1) % 4]);
+          }
+          o.material = own[k]; o.castShadow = true; o.frustumCulled = false;
+        }
+      });
+      if (!handR || !head || !chest) return false;
+      model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
+      rig.group.add(body); rig.group.updateMatrixWorld(true);
+      addSoldierGear(body, { head, chest, armL, armR }, id, bandHex);
+      const sync = () => {
+        for (let i = 0; i < pairs.length; i++) pairs[i][0].quaternion.copy(pairs[i][1].quaternion);
+        for (const h of hips) h[0].position.copy(h[1].position).add(h[2]);
+      };
+      const mixU = rig.mixer.update.bind(rig.mixer); rig.mixer.update = dt => { const r = mixU(dt); sync(); return r; };
+      const post = rig.postAnimate, hit = rig.playHit, _v = new THREE.Vector3(); let hitT = 0;
+      rig.playHit = () => { hit(); hitT = 0.2; };
+      const die = rig.playDeath; rig.playDeath = () => { hitT = 0; for (const m of mats) m.emissiveIntensity = 0; return die(); };
+      rig.postAnimate = (dt, gunVisible, kick) => {
+        post(dt, gunVisible, kick); sync();
+        // 총은 새 몸의 오른손에(팔 길이가 마네킹과 달라 다시 맞춤)
+        body.updateMatrixWorld(true); handR.getWorldPosition(_v); rig.group.worldToLocal(_v);
+        rig.weaponAnchor.position.set(_v.x, _v.y + 0.02, _v.z + 0.06 - (kick || 0) * 0.12);
+        if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.6; for (const m of mats) { m.emissive.setHex(0xff4466); m.emissiveIntensity = k; } }
+      };
+      sync();
+      rig.soldier = body;
+      return true;
+    } catch (e) { console.warn("soldier model", e); return false; }
+  }
+  // 전투 장비(코드 메시): 헬멧 또는 전투모 + 조끼 + 작은 배낭. 구분용 색 띠(헬멧 띠·완장)는 봇 색
+  function addSoldierGear(body, B, id, bandHex) {
+    const M = (c, r = 0.9) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0 });
+    const put = (geo, mat, x, y, z, bone) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; body.add(m); m.updateMatrixWorld(true); bone.attach(m); return m; };
+    const bandM = M(new THREE.Color(bandHex), 0.7); bandM.emissive = new THREE.Color(bandHex); bandM.emissiveIntensity = 0.25;
+    const olive = M("#4f5a36"), oliveD = M("#3b4429"), khaki = M("#7a7350"), web = M("#2f3524");
+    const look = id % 3;   // 0 헬멧 / 1 헬멧+고글 / 2 전투모
+    const HY = 1.725, HZ = -0.012;
+    if (look !== 2) {
+      const dome = put(new THREE.SphereGeometry(1, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), olive, 0, HY, HZ, B.head); dome.scale.set(0.122, 0.118, 0.146);
+      const rim = put(new THREE.CylinderGeometry(1, 1, 1, 20), oliveD, 0, HY - 0.018, HZ, B.head); rim.scale.set(0.126, 0.014, 0.15);
+      const band = put(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), bandM, 0, HY + 0.016, HZ, B.head); band.scale.set(0.1235, 0.03, 0.1475);
+      if (look === 1) {
+        const gM = new THREE.MeshStandardMaterial({ color: "#20262a", roughness: 0.4, metalness: 0.2 }), lM = new THREE.MeshStandardMaterial({ color: "#6f8f94", roughness: 0.15, metalness: 0.4 });
+        put(new THREE.BoxGeometry(0.15, 0.04, 0.03), gM, 0, HY + 0.062, HZ + 0.118, B.head).rotation.x = -0.45;
+        for (const sx of [-0.036, 0.036]) put(new THREE.BoxGeometry(0.058, 0.03, 0.012), lM, sx, HY + 0.066, HZ + 0.132, B.head).rotation.x = -0.45;
+      }
+    } else {
+      const cap = put(new THREE.CylinderGeometry(0.94, 1, 1, 18), olive, 0, HY + 0.062, HZ, B.head); cap.scale.set(0.112, 0.075, 0.135);
+      put(new THREE.BoxGeometry(0.17, 0.012, 0.085), oliveD, 0, HY + 0.03, HZ + 0.16, B.head).rotation.x = 0.12;
+      const band = put(new THREE.CylinderGeometry(1, 1, 1, 18, 1, true), bandM, 0, HY + 0.04, HZ, B.head); band.scale.set(0.114, 0.026, 0.137);
+    }
+    // 조끼(가슴 판 + 주머니 + 어깨끈)
+    const CY = 1.33, CZ = 0.0;
+    const cyl = new THREE.CylinderGeometry(1, 0.94, 1, 18);
+    put(cyl, web, 0, CY, CZ, B.chest).scale.set(0.178, 0.25, 0.152);
+    const pk = new THREE.BoxGeometry(0.07, 0.085, 0.04);
+    for (const sx of [-0.085, 0, 0.085]) put(pk, khaki, sx, CY - 0.06, CZ + 0.15 - Math.abs(sx) * 0.12, B.chest);
+    for (const sx of [-0.095, 0.095]) put(new THREE.BoxGeometry(0.05, 0.03, 0.27), web, sx, CY + 0.135, CZ, B.chest);
+    // 작은 배낭
+    put(new THREE.BoxGeometry(0.24, 0.26, 0.11), khaki, 0, CY - 0.01, CZ - 0.2, B.chest);
+    put(new THREE.BoxGeometry(0.2, 0.09, 0.04), olive, 0, CY - 0.08, CZ - 0.27, B.chest);
+    // 완장(윗팔, 봇 색)
+    for (const [bone, sx] of [[B.armL, 1], [B.armR, -1]]) if (bone) { const a = put(new THREE.CylinderGeometry(0.06, 0.057, 0.05, 14, 1, true), bandM, sx * 0.335, 1.455, -0.068, bone); a.rotation.z = Math.PI / 2; }
+    bandM.side = THREE.DoubleSide;
   }
   function playAnim(fv, name) {
     const a = fv.rig.actions; if (!a || fv.anim === name || !a[name]) return;
@@ -1450,7 +1552,7 @@
     if (rig.iceCage) rig.iceCage.visible = false;
     rig.group.position.set(player.x, player.y, player.z); rig.group.rotation.y = yaw + Math.PI;
     if (rig.actions && rig.actions.idle) rig.actions.idle.play();
-    addBotGear(rig, 7);
+    if (!dressSoldier(rig, 0, "#3fe0c5")) addBotGear(rig, 7);
     scene.add(rig.group);
     if (vm) vm.visible = false;
     return rig;
@@ -1533,7 +1635,7 @@
     // 실제 입력(마우스·터치)을 그대로 읽으며 시간을 sec 만큼 1/60 씩 진행(사진용, 멈춤 상태 유지)
     stepInput(sec) { frozen = true; const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { buildPlayerInput(1 / 60); S.step(st, 1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return { time: st.time, shots: shotsFired }; },
     deathT() { return deathT; },
-    botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = m.getObjectByName('DEF-handR').getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
+    botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = m.getObjectByName('DEF-handR').getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     vmInfo() { if (!vm) return null; vm.updateMatrixWorld(true); const out = []; vm.traverse(o => { if (o.isMesh && armMat && o.material === armMat.glove && o.geometry.type === 'BoxGeometry') { const v = o.getWorldPosition(new THREE.Vector3()).project(camera); out.push([+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(3)]); } }); return { id: vmId, palms: out }; },
     botPos(i) { const b = st.fighters[i]; return b ? { x: b.x, y: b.y, z: b.z } : null; },
@@ -1556,6 +1658,7 @@
     result() { showResult(); },
     pickups(kind) { return st.pickups.filter(p => !p.taken && (!kind || p.kind === kind)).map(p => ({ id: p.id, kind: p.kind, w: p.w, tier: p.tier, x: p.x, y: p.y, z: p.z })); },
     nearestWeapon() { let b = null, bd = 1e9; for (const p of st.pickups) if (!p.taken && p.kind === "weapon") { const d = Math.hypot(p.x - player.x, p.z - player.z); if (d < bd) { bd = d; b = p; } } return b && { x: b.x, z: b.z, w: b.w, d: bd }; },
+    giveBot(id, w, tier = 1) { const b = st.fighters[id]; if (!b) return null; S.pickUp(st, b, { id: -1, kind: "weapon", w, tier, x: b.x, z: b.z, y: b.y, taken: false }); return b.slots; },   // 사진용: 봇 손에 총
     get mobile() { return MOBILE; },
   };
   whenReady(boot);
