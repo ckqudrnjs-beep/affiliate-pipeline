@@ -251,7 +251,8 @@
  {
   "q": "USB 담요 전기요금",
   "done": false,
-  "format": "정보"
+  "format": "정보",
+  "draft": "usb-heated-blanket-electric-bill"
  },
  {
   "q": "독자 질문: 가습기 대신 빨래 널면 습도 얼마나 오를까요?",
@@ -286,7 +287,8 @@
  {
   "q": "전동칫솔 칫솔모 교체 비용 1년",
   "done": false,
-  "format": "정보"
+  "format": "정보",
+  "draft": "electric-toothbrush-head-replacement-cost-year"
  },
  {
   "q": "연말 정리: 올해 우리 집 전기요금 돌아보는 법",
@@ -297,7 +299,8 @@
  {
   "q": "자취 첫 살림 필수템 체크리스트",
   "done": false,
-  "format": "체크리스트"
+  "format": "체크리스트",
+  "draft": "first-studio-essentials-checklist-three-homes"
  },
  {
   "q": "캠핑 초보 겨울 캠핑 준비물",
@@ -308,7 +311,8 @@
  {
   "q": "차박 겨울 난방 안전하게 하는 법",
   "done": false,
-  "format": "정보"
+  "format": "정보",
+  "draft": "winter-car-camping-heating-safety-steps"
  },
  {
   "q": "장거리 운전 전 자동차 점검 리스트",
@@ -318,7 +322,8 @@
  {
   "q": "출장 가방 싸는 법 (충전기·보조배터리)",
   "done": false,
-  "format": "정보"
+  "format": "정보",
+  "draft": "business-trip-packing-charger-powerbank"
  },
  {
   "q": "재택근무 책상 세팅 (조명·스피커·허브)",
@@ -328,17 +333,20 @@
  {
   "q": "핸드드립 커피 입문 도구와 비용",
   "done": false,
-  "format": "정보"
+  "format": "정보",
+  "draft": "hand-drip-coffee-starter-tools-cost"
  },
  {
   "q": "집에서 셀프 이발 하는 법과 도구",
   "done": false,
-  "format": "정보"
+  "format": "정보",
+  "draft": "self-haircut-at-home-tools-three-homes"
  },
  {
   "q": "옷 주름 빨리 펴는 법 (스티머 vs 다리미)",
   "done": false,
-  "format": "비교"
+  "format": "비교",
+  "draft": "clothes-wrinkle-steamer-vs-iron"
  },
  {
   "q": "수납 정리 라벨링 하는 법",
@@ -348,7 +356,8 @@
  {
   "q": "겨울철 정전기 줄이는 법",
   "done": false,
-  "format": "정보"
+  "format": "정보",
+  "draft": "winter-static-electricity-humidity-tips"
  },
  {
   "q": "창문 청소 쉽게 하는 법",
