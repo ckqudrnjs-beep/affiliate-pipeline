@@ -132,9 +132,11 @@ window.ISLE_WORLD = (() => {
         }
       }
       g.restore();
-      // 잎 뭉치: 가운데에서 사방으로 뻗은 뾰족한 잎
-      const cx = h * 1.5, cy = s * 0.5, leaf = (x, y, a, L, W, v) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = `rgb(${v},${v + 4},${v - 14})`; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(L * 0.45, -W, L, 0); g.quadraticCurveTo(L * 0.45, W, 0, 0); g.fill(); g.strokeStyle = `rgba(70,80,56,0.35)`; g.lineWidth = Math.max(1, s / 256); g.beginPath(); g.moveTo(L * 0.1, 0); g.lineTo(L * 0.9, 0); g.stroke(); g.restore(); };
-      for (let i = 0; i < 64; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * 0.3 * s, L = (0.09 + R() * 0.07) * s; leaf(cx + Math.cos(a) * d * 0.5, cy + Math.sin(a) * d, a + (R() - 0.5) * 1.2, L, L * (0.32 + R() * 0.13), 128 + R() * 46); }
+      // 잎 무리: 둥근 잎 여러 장이 겹친 덩이(가로는 카드에서 2배로 늘어나므로 반으로 그림)
+      const cx = h * 1.5, cy = s * 0.5;
+      for (let i = 0; i < 30; i++) { const a = R() * 6.283, d = Math.pow(R(), 0.7) * 0.3 * s, r = (0.085 + R() * 0.06) * s, x = cx + Math.cos(a) * d * 0.5, y = cy + Math.sin(a) * d, v = 118 + R() * 60, ro = R() * 3.14;
+        g.fillStyle = `rgb(${v * 0.62},${v * 0.66},${v * 0.55})`; g.beginPath(); g.ellipse(x, y + r * 0.16, r * 0.5, r * 0.72, 0, 0, 6.28); g.fill();
+        g.fillStyle = `rgb(${v},${v + 4},${v - 12})`; g.beginPath(); g.ellipse(x, y, r * (0.4 + (ro % 1) * 0.1), r * (0.6 + (ro % 0.7) * 0.25), 0, 0, 6.28); g.fill(); }
     }); });
   }
   // 야자: 왼쪽 반 = 줄기 껍질(고리), 오른쪽 반 = 잎(갈라진 잎살, 틈은 뚫림)
@@ -1327,7 +1329,7 @@ window.ISLE_WORLD = (() => {
       }
     }
     // 넓은잎 나무(초록·누런·붉은 기): 안쪽 풀밭에 무리 지어. 줄기만 충돌
-    { const TR = S.rng(world.seed + 781), tz = S.makeNoise(world.seed + 782), TINT = ["#86b040", "#7eaa3e", "#b9ac40", "#c4953e", "#b26a3c", "#9cbc52"]; let nt = 0;
+    { const TR = S.rng(world.seed + 781), tz = S.makeNoise(world.seed + 782), TINT = ["#5e8a36", "#6c9438", "#557a3a", "#7c8a3c", "#648c34", "#6f8f40", "#5a8238", "#788e3a", "#68903a", "#b09a58", "#a07850", "#a4a254"]; let nt = 0;   // 가을 색(탁한 황토·녹슨 갈색·올리브 누런)은 4그루에 1그루
       for (let t = 0; t < 1400 && nt < 80; t++) {
         const a = TR() * 6.283, d = Math.sqrt(TR()) * world.ISLAND_R * 0.86, x = Math.cos(a) * d, z = Math.sin(a) * d, h = S.heightAt(world, x, z);
         if (h < 3.0 || h > 15 || S.slopeAt(world, x, z) > 0.4 || tz.n2(x * 0.035, z * 0.035) < 0.05 || plan.path(x, z) > 0.2) continue;
@@ -1350,18 +1352,17 @@ window.ISLE_WORLD = (() => {
     limb(0, -0.3, 0, 0.15, 1.6, 0.05, 0.36, 0.26); limb(0.15, 1.6, 0.05, 0.05, 3.2, -0.1, 0.26, 0.2);
     const blobs = [[1.7, 4.7, 0.5, 1.3], [-1.6, 5.0, 0.9, 1.28], [-0.3, 4.8, -1.8, 1.25], [0.2, 6.2, 0.1, 1.4], [1.5, 3.1, -0.8, 0.8]];
     blobs.forEach(([x, y, z, r], i) => i < 4 ? limb(0.05, 3.2, -0.1, x * 0.9, y - r * 0.3, z * 0.9, 0.17, 0.07) : limb(0.12, 1.9, 0.05, x * 0.9, y - 0.2, z * 0.9, 0.11, 0.05));
-    const tri = t => { t = ((t % 2) + 2) % 2; return t > 1 ? 2 - t : t; }, under = new THREE.Color(0.5, 0.52, 0.5);
-    blobs.forEach(([x, y, z, r], i) => { let g = new THREE.IcosahedronGeometry(r, LOW ? 1 : 2); jitter(g, r * 0.2, 600 + i); g.scale(1, 0.74, 1); g.translate(x, y, z); g.deleteAttribute("normal"); g = window.THREE_EXT.BufferGeometryUtils.mergeVertices(g, 1e-4); g.computeVertexNormals();
-      const k = 0.92 + R() * 0.16; g = cg(g, (c, vx, vy) => { const t = smooth(y - r * 0.5, y + r * 0.1, vy); c.setRGB(1, 1, 1).multiplyScalar(k * (0.72 + 0.4 * smooth(y - r * 0.1, y + r * 0.7, vy))).lerp(under, 1 - t); });
-      const P = g.attributes.position, U = g.attributes.uv; for (let j = 0; j < P.count; j++) U.setXY(j, 0.03 + 0.44 * tri(P.getX(j) * 0.4 + P.getZ(j) * 0.3 + P.getY(j) * 0.15), 20 + P.getY(j) * 0.5 + P.getZ(j) * 0.3 - P.getX(j) * 0.2);   // v 는 늘 양수(음수 = 줄기 표시)
+        blobs.forEach(([x, y, z, r], i) => { let g = new THREE.IcosahedronGeometry(r * 0.75, 1); jitter(g, r * 0.3, 600 + i); g.scale(1, 0.74, 1); g.translate(x, y, z); g = g.toNonIndexed(); g.deleteAttribute("normal"); g.computeVertexNormals();   // 속심: 작고 어둡고 면마다 각짐
+      const k = 0.92 + R() * 0.16; let fk = 1; g = cg(g, (c, vx, vy) => { c.setRGB(1, 1, 1).multiplyScalar(k * fk * (0.5 + 0.2 * smooth(y - r * 0.3, y + r * 0.6, vy))); });
+      const P = g.attributes.position, U = g.attributes.uv, Cc = g.attributes.color; for (let j = 0; j < P.count; j += 3) { fk = 0.86 + R() * 0.28; const u0 = 0.1 + R() * 0.3, v0 = 20 + R(); for (let q = 0; q < 3; q++) { U.setXY(j + q, u0 + P.getX(j + q) * 0.02, v0 + P.getY(j + q) * 0.02); Cc.setXYZ(j + q, Cc.getX(j + q) * fk, Cc.getY(j + q) * fk, Cc.getZ(j + q) * fk); } }   // 무늬는 거의 단색(v 는 늘 양수: 음수 = 줄기 표시)
       parts.push(g);
-      // 잎 카드: 덩어리 겉에서 비스듬히 삐져나와 둥근 윤곽을 깸(양면을 따로 넣고 법선은 바깥쪽 → 앞면만 그려도 됨)
-      const n = Math.round((LOW ? 7 : 12) * (r > 1 ? 1 : 0.6)), pos = [], nor = [], uv = [], col = [], d = new V(), t = new V(), a = new V(), b = new V(), c0 = new V(), q = new V(), nn = new V();
+      // 잎 무리 카드: 덩어리 겉 전체를 바깥을 보며 덮고(속심은 틈으로만), 조금씩 기울어 윤곽을 깸. 양면을 따로 넣어 앞면만 그려도 됨
+      const n = Math.round((LOW ? 10 : 30) * (r > 1 ? 1 : 0.55)), pos = [], nor = [], uv = [], col = [], d = new V(), t = new V(), a = new V(), b = new V(), c0 = new V(), q = new V(), nn = new V();
       for (let j = 0; j < n; j++) {
-        const yy = -0.3 + 1.3 * (j + R()) / n, ang = j * 2.4 + R(), rr = Math.sqrt(Math.max(0, 1 - yy * yy)); d.set(Math.cos(ang) * rr, yy, Math.sin(ang) * rr);
-        t.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(d).normalize(); a.copy(d).addScaledVector(t, 0.8).normalize(); b.crossVectors(d, t).normalize();
-        const hs = r * (0.5 + R() * 0.2); c0.set(x + d.x * r * 0.86, y + d.y * r * 0.86 * 0.74, z + d.z * r * 0.86).addScaledVector(a, hs * 0.55); nn.copy(d).multiplyScalar(0.8); nn.y += 0.3; nn.normalize();
-        const kk = k * (0.82 + 0.34 * smooth(-0.3, 0.8, yy)), cs = [[-1, -1, 0.53, 0.03], [1, -1, 0.97, 0.03], [1, 1, 0.97, 0.97], [-1, 1, 0.53, 0.97]];
+        const yy = 1 - 1.85 * (j + 0.5) / n, ang = j * 2.39996 + R() * 0.5, rr = Math.sqrt(Math.max(0, 1 - yy * yy)); d.set(Math.cos(ang) * rr, yy, Math.sin(ang) * rr);
+        t.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(d).normalize(); nn.copy(d).addScaledVector(t, 0.25 + R() * 0.5).normalize(); a.crossVectors(nn, t).normalize(); b.crossVectors(nn, a).normalize();
+        const hs = r * (LOW ? 0.5 + R() * 0.15 : 0.34 + R() * 0.14), rad = r * (0.9 + R() * 0.14); c0.set(x + d.x * rad, y + d.y * rad * 0.78, z + d.z * rad); nn.copy(d).multiplyScalar(0.8); nn.y += 0.3; nn.normalize();
+        const kk = k * (j % 3 === 0 ? 1.18 : 0.9) * (0.72 + 0.36 * smooth(-0.5, 0.7, yy)), cs = [[-1, -1, 0.53, 0.03], [1, -1, 0.97, 0.03], [1, 1, 0.97, 0.97], [-1, 1, 0.53, 0.97]];
         for (const idx of [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]) { const [sa, sb, u, v] = cs[idx]; q.copy(c0).addScaledVector(a, sa * hs).addScaledVector(b, sb * hs); pos.push(q.x, q.y, q.z); nor.push(nn.x, nn.y, nn.z); uv.push(u, v); col.push(kk, kk, kk); }
       }
       const cgeo = new THREE.BufferGeometry(); cgeo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); cgeo.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); cgeo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); cgeo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); parts.push(cgeo);
