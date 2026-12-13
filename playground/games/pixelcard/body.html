@@ -1,62 +1,154 @@
-<h1>🪪 게이머 면허증·도트 프사 만들기</h1><p class="lead">내 사진이나 프로필 아바타를 8비트 도트로 바꾸고, 게이머 면허증·전투력 영수증·정사각형 프사 카드로 저장하세요. 사진은 서버로 보내지 않고 이 기기 안에서만 처리돼요.</p>
-<style>.pxc .studio-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
-@media (max-width:820px){.pxc .studio-grid{grid-template-columns:minmax(0,1fr)}}
-.pxc .preview-box{background:linear-gradient(180deg,var(--card2),var(--card)); border:3px solid var(--b);border-radius:18px;padding:16px; box-shadow:0 8px 0 #00000088,0 0 24px #22d3ee33; position:static}
-@media (max-width:820px){.pxc .preview-box{position:static}}
-.pxc .tpl-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
-.pxc .tpl-tabs button{font:inherit;font-family:var(--hd);font-size:15px;padding:10px 6px;border-radius:10px; border:2px solid var(--line);background:var(--bg2);color:var(--muted);cursor:pointer;transition:all .12s}
+<h1>🪪 게이머 면허증·도트 프사 만들기</h1><p class="lead">사진이나 아바타를 도트로 바꿔 면허증·영수증·프사 카드로 저장해요.<span class="pxc-more"> 사진은 서버로 보내지 않고 이 기기 안에서만 처리돼요.</span></p>
+<style>.pxc .studio-grid{display:block}
+.pxc .preview-box{background:linear-gradient(180deg,var(--card2),var(--card)); border:3px solid var(--b);border-radius:18px;padding:12px; box-shadow:0 8px 0 #00000088,0 0 24px #22d3ee33; position:sticky;top:var(--pxc-top,62px);z-index:5;margin:0 -16px 14px;border-radius:0 0 16px 16px;border-top:0;padding:8px 10px 10px}
+.pxc .tpl-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.pxc .tpl-tabs button{font:inherit;font-family:var(--hd);font-size:14px;min-height:44px;padding:6px 4px;border-radius:10px; border:2px solid var(--line);background:var(--bg2);color:var(--muted);cursor:pointer;transition:all .12s;min-width:0;white-space:normal;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}
+/* 좁은 탭: 이모지를 숨기고, 그래도 좁으면 낱말 단위로 두 줄(카드 상자 밖으로 안 나가게) */
+@media (max-width:359px),(min-width:560px) and (max-width:779px) and (orientation:landscape){.pxc .tpl-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}.pxc .tpl-tabs button{min-width:0;white-space:normal;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}.pxc .tpl-tabs .em{display:none}}
 .pxc .tpl-tabs button.active{border-color:var(--y);color:#1a0f00;background:var(--y); box-shadow:0 4px 0 #b8860b,0 0 14px #ffd23f66}
-.pxc .canvas-stage{background:#070312;border:2px solid #000;border-radius:12px;padding:12px; display:grid;place-items:center;min-height:320px; box-shadow:inset 0 0 28px #000}
-.pxc #cardCanvas{max-width:100%;max-height:60vh;width:auto;height:auto;border-radius:8px;box-shadow:0 0 22px rgba(34,211,238,.25)}
-.pxc .act-row{display:grid;grid-template-columns:1.3fr 1fr;gap:10px;margin-top:14px}
-@media (max-width:460px){.pxc .act-row{grid-template-columns:1fr}}
-.pxc .btn-neon{font:inherit;font-family:var(--hd);font-size:18px;border:0;border-radius:12px; padding:13px 16px 11px;background:var(--btn);color:var(--btn-ink);cursor:pointer; box-shadow:0 5px 0 #b8860b,0 0 18px #ffd23f55;transition:transform .08s,box-shadow .08s; display:flex;align-items:center;justify-content:center;gap:6px}
+.pxc .pv-main{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:8px;align-items:stretch}
+.pxc .canvas-stage{position:relative;background:#070312;border:2px solid #000;border-radius:12px;padding:6px; display:grid;place-items:center;align-content:center;gap:4px;min-height:0; box-shadow:inset 0 0 28px #000;overflow:hidden;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.pxc .canvas-stage:focus-visible{outline:3px solid var(--y);outline-offset:-3px}
+.pxc .zoom-hint{font-size:12px;line-height:1.2;font-weight:700;color:var(--b);white-space:nowrap;pointer-events:none}
+.pxc #cardCanvas{display:block;max-width:100%;max-height:min(27vh,210px);width:auto;height:auto;border-radius:6px;box-shadow:0 0 22px rgba(34,211,238,.25)}
+/* 크게 보기: 같은 캔버스를 화면 가득(body 바로 아래로 옮겨 붙인다) */
+.pxcz{position:fixed;inset:0;z-index:2147483000;background:#05020ef2;touch-action:none;overscroll-behavior:contain;cursor:zoom-out}
+.pxcz[hidden]{display:none}
+.pxcz-in{position:absolute;left:0;right:0;top:56px;bottom:40px;display:flex;align-items:center;justify-content:center}
+.pxcz-in canvas{display:block;flex:none;max-width:100%;max-height:100%;width:auto;height:auto;min-width:0;min-height:0;box-shadow:0 0 30px rgba(34,211,238,.35)}
+.pxcz-x{position:absolute;top:6px;right:8px;min-width:44px;min-height:44px;padding:6px 14px;font:inherit;font-weight:800;font-size:15px;border-radius:12px;border:2px solid var(--b);background:#0c0620;color:#fff;cursor:pointer}
+.pxcz-tip{position:absolute;left:0;right:0;bottom:10px;margin:0;text-align:center;font-size:13px;font-weight:700;color:#dcd3ff}
+.pxcz-tip .t-rot,.pxcz-tip .t-scr,.pxcz.rot .pxcz-tip .t-fit,.pxcz.scr .pxcz-tip .t-fit{display:none}
+@media (max-height:420px){.pxcz-in{top:4px;bottom:4px;right:108px}.pxcz-tip{display:none}}
+/* 돌려 보기(세로 화면·가로형 카드): 캔버스만 90도. 닫기·안내 글은 윗줄에 바로 선 채로 */
+.pxcz.rot .pxcz-in{top:44px;bottom:4px;right:0;overflow:hidden}
+.pxcz.rot .pxcz-x{top:0}
+.pxcz.rot .pxcz-in canvas{position:absolute;left:50%;top:50%;max-width:none;max-height:none;transform:translate(-50%,-50%) rotate(90deg)}
+.pxcz.rot .pxcz-tip{display:block;top:3px;bottom:auto;left:10px;right:104px;text-align:left;line-height:1.45}
+.pxcz.rot .pxcz-tip .t-rot{display:inline}
+/* 밀어 보기(세로형 카드가 판에 맞추면 글씨가 작을 때): 폭에 맞추고 판 안에서 세로로. pt = 세로 화면 */
+.pxcz.scr .pxcz-in{align-items:flex-start;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pxcz.scr .pxcz-in canvas{max-width:none;max-height:none}
+.pxcz.scr .pxcz-tip{display:block}
+.pxcz.scr:not(.pt) .pxcz-tip{top:60px;bottom:auto;left:auto;right:8px;width:92px;line-height:1.45}
+.pxcz.scr.pt .pxcz-in{top:44px;bottom:34px}.pxcz.scr.pt .pxcz-x{top:0}.pxcz.scr.pt .pxcz-tip{bottom:8px}
+.pxcz-more{display:none;position:absolute;margin:0;text-align:center;pointer-events:none;font-size:14px;font-weight:800;line-height:1;color:#1a0f00}
+.pxcz-more b{display:inline-block;padding:7px 14px;border-radius:999px;background:var(--y);border:2px solid #000;box-shadow:0 0 14px #ffd23f88}
+.pxcz.scr .pxcz-more{display:block}.pxcz.scr.end .pxcz-more{display:none}
+.pxcz.scr .pxcz-tip .t-scr{display:inline}
+.pxc .btn-snd{font:inherit;font-weight:700;font-size:12px;line-height:1.15;min-width:44px;min-height:44px;padding:4px 2px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap}
+.pxc .btn-snd .ic{font-size:18px}.pxc .btn-snd.off{color:var(--muted);border-style:dashed}
+.pxc .act-row{display:grid;grid-template-columns:1fr;gap:8px}
+.pxc .btn-neon{font:inherit;font-family:var(--hd);font-size:15px;border:0;border-radius:12px;min-height:44px; padding:8px 4px;background:var(--btn);color:var(--btn-ink);cursor:pointer; box-shadow:0 5px 0 #b8860b,0 0 18px #ffd23f55;transition:transform .08s,box-shadow .08s; display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.15}
+.pxc .btn-neon .ic{font-size:22px}.pxc .btn-neon .lb-long{display:none}
 .pxc .btn-neon:active{transform:translateY(4px);box-shadow:0 1px 0 #b8860b}
 .pxc .btn-neon.cyan{background:transparent;color:var(--b);border:2px solid var(--b); box-shadow:0 4px 0 #0e7490,0 0 14px #22d3ee44}
-.pxc .ctrl-box{background:linear-gradient(180deg,var(--card2),var(--card)); border:2px solid var(--line);border-radius:18px;padding:18px; box-shadow:0 6px 0 #00000066;display:grid;gap:16px}
-.pxc .sec-title{font-family:var(--hd);font-size:18px;color:var(--y);margin:0 0 8px; display:flex;justify-content:space-between;align-items:center; border-bottom:1px dashed var(--line);padding-bottom:6px}
-.pxc .sec-title small{font-family:"Noto Sans KR",sans-serif;font-size:12px;color:var(--muted)}
-.pxc .f-row{display:grid;gap:6px;font-size:14px}
-.pxc .f-row label{color:var(--muted);font-weight:700;font-size:13px;display:flex;justify-content:space-between}
-.pxc .f-row input[type="text"],.pxc .f-row select{font:inherit;font-size:15px;padding:10px 12px;border-radius:10px; border:2px solid var(--line);background:#0a0518;color:var(--ink);width:100%}
+.pxc .btn-neon.done{filter:brightness(1.25)}
+.pxc .ctrl-box{background:linear-gradient(180deg,var(--card2),var(--card)); border:2px solid var(--line);border-radius:18px;padding:12px; box-shadow:0 6px 0 #00000066;display:grid;gap:16px}
+.pxc .sec-title{font-family:var(--hd);font-size:18px;color:var(--y);margin:0 0 8px; display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 8px; border-bottom:1px dashed var(--line);padding-bottom:6px}
+.pxc .sec-title>span{white-space:nowrap}
+.pxc small{font-size:12px}
+.pxc .sec-title small{font-family:"Noto Sans KR",sans-serif;font-size:12px;color:var(--muted);text-align:right;margin-left:auto}
+.pxc #cpPreview{white-space:nowrap}
+.pxc .f-row{display:grid;gap:6px;font-size:14px;align-content:start}
+.pxc .f-row label{color:var(--muted);font-weight:700;font-size:13px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.pxc .f-row input[type="text"],.pxc .f-row select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px; border:2px solid var(--line);background:#0a0518;color:var(--ink);width:100%}
+/* Tab·scrollIntoView 로 옮겨 갈 때 위에 붙은 카드 상자 밑으로 들어가지 않게(--pxc-smt 는 game.js 가 상자 아래 끝으로 맞춤) */
+.pxc .ctrl-box :is(button,input,select,[tabindex]){scroll-margin-top:var(--pxc-smt,330px);scroll-margin-bottom:12px}
+.pxc .f-row select{padding:8px 4px 8px 8px;text-overflow:ellipsis}
 .pxc .f-row input[type="text"]:focus,.pxc .f-row select:focus{outline:none;border-color:var(--b);box-shadow:0 0 10px #22d3ee44}
-.pxc .f-row input[type="range"]{width:100%;accent-color:var(--a);cursor:pointer}
+.pxc input[type="range"]{width:100%;height:44px;margin:0;accent-color:var(--a);cursor:pointer;touch-action:pan-y}
+.pxc .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin-top:8px}
 .pxc .upload-zone{display:flex;gap:8px;align-items:center;flex-wrap:wrap; background:#0a0518;border:2px dashed var(--b);border-radius:12px;padding:10px 12px}
-.pxc .btn-sm{font:inherit;font-weight:700;font-size:13px;padding:8px 12px;border-radius:8px; border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
+.pxc .btn-sm{font:inherit;font-weight:700;font-size:13px;min-height:44px;min-width:44px;padding:8px 12px;border-radius:8px; border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
 .pxc .btn-sm:hover,.pxc .btn-sm.on{border-color:var(--y);color:var(--y);background:#ffd23f1a}
 .pxc .btn-sm.pink{border-color:var(--a);background:#ff3d7f22;color:#fff}
 .pxc .av-strip{display:flex;gap:6px;overflow-x:auto;padding:4px 0;scrollbar-width:thin}
-.pxc .av-strip button{flex:none;width:42px;height:42px;font-size:22px;border-radius:10px; border:2px solid var(--line);background:#0a0518;cursor:pointer;padding:0}
+.pxc .av-strip button{flex:none;width:46px;height:46px;font-size:22px;border-radius:10px; border:2px solid var(--line);background:#0a0518;cursor:pointer;padding:0}
 .pxc .av-strip button.sel{border-color:var(--y);box-shadow:0 0 10px #ffd23f88;background:#ffd23f22}
 .pxc .frame-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.pxc .frame-btn{font:inherit;text-align:left;padding:9px 10px;border-radius:10px; border:2px solid var(--line);background:#0a0518;color:var(--ink);cursor:pointer; display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.pxc .frame-btn{font:inherit;text-align:left;min-height:46px;padding:9px 10px;border-radius:10px; border:2px solid var(--line);background:#0a0518;color:var(--ink);cursor:pointer; display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:13px}
 .pxc .frame-btn.sel{border-color:var(--y);box-shadow:0 0 12px #ffd23f55;background:#ffd23f15}
-.pxc .frame-btn .cost{color:var(--y);font-weight:800;font-size:12px}
-.pxc .stat-sliders{display:grid;gap:8px;background:#0a0518;padding:12px;border-radius:12px;border:1px solid var(--line)}
-.pxc .stat-item{display:grid;grid-template-columns:76px 1fr 38px;gap:8px;align-items:center;font-size:13px}
-.pxc .stat-item b{color:var(--b)}
-.pxc .stat-item span{font-family:var(--px);font-size:10px;color:var(--y);text-align:right}
-.pxc .reflex-pad{margin-top:6px;padding:12px;border-radius:12px;border:2px solid var(--g); background:#0a0518;text-align:center;cursor:pointer;user-select:none; font-family:var(--hd);font-size:16px;color:var(--g);transition:all .1s}
+.pxc .frame-btn .cost{color:var(--y);font-weight:800;font-size:12px;white-space:nowrap}
+.pxc .stat-sliders{display:grid;gap:4px;background:#0a0518;padding:8px;border-radius:12px;border:1px solid var(--line)}
+.pxc .stat-item{display:grid;grid-template-columns:62px 44px minmax(0,1fr) 44px 28px;gap:6px;align-items:center;font-size:13px;min-height:44px}
+.pxc .stat-item b{color:var(--b);white-space:nowrap;display:flex;align-items:center;gap:4px}
+.pxc .stat-item b canvas{flex:none;width:16px;height:16px;image-rendering:pixelated}
+.pxc .stat-item span{font-family:var(--px);font-size:12px;color:var(--y);text-align:right}
+.pxc .pm{font:inherit;font-weight:800;font-size:20px;line-height:1;width:44px;height:44px;padding:0;border-radius:10px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;touch-action:manipulation}
+.pxc .pm:active{border-color:var(--y);color:var(--y);transform:scale(.94)}
+.pxc .reflex-pad{margin-top:6px;padding:12px;min-height:52px;border-radius:12px;border:2px solid var(--g); background:#0a0518;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation; font-family:var(--hd);font-size:16px;color:var(--g);transition:all .1s;display:grid;place-items:center}
 .pxc .reflex-pad.wait{border-color:var(--a);background:#3a0ca333;color:var(--a)}
 .pxc .reflex-pad.go{border-color:var(--y);background:#ffd23f33;color:var(--y);box-shadow:0 0 20px #ffd23f66}
-.pxc .note{font-size:13px;color:var(--muted);margin:6px 0 0}</style>
+.pxc .note{font-size:13px;color:var(--muted);margin:6px 0 0}
+.pxc #cardCanvas.pop{animation:pxcPop .2s ease-out}
+@keyframes pxcPop{0%{transform:scale(.93) rotate(-1.2deg);filter:brightness(1.5)}60%{transform:scale(1.025)}100%{transform:none;filter:none}}
+.pxc .fx{position:absolute;pointer-events:none;overflow:hidden;border-radius:6px}
+.pxc .fx.shine::after{content:"";position:absolute;top:-20%;bottom:-20%;left:-60%;width:45%;background:linear-gradient(100deg,transparent,#ffffffcc 45%,#ffd23f88 55%,transparent);transform:skewX(-18deg);animation:pxcShine .45s ease-out forwards}
+@keyframes pxcShine{to{left:120%}}
+.pxc .fx.stamp{display:grid;place-items:center;overflow:visible}
+.pxc .fx.stamp b{font-family:var(--hd);font-size:20px;color:#07140d;background:#3ddc84;border:3px solid #07140d;border-radius:10px;padding:6px 12px;white-space:nowrap;box-shadow:0 0 24px #3ddc84aa;animation:pxcStamp .7s ease-out forwards}
+@keyframes pxcStamp{0%{transform:scale(2.4) rotate(-14deg);opacity:0}28%{transform:scale(.94) rotate(-6deg);opacity:1}40%{transform:scale(1) rotate(-6deg)}80%{opacity:1}100%{transform:scale(1) rotate(-6deg);opacity:0}}
+.pxc .cp-flash{animation:pxcFlash .3s ease-out}
+@keyframes pxcFlash{0%{color:#fff;text-shadow:0 0 10px #ffd23f}100%{}}
+@media (max-width:340px){.pxc .stat-item{gap:4px}}
+@media (max-width:600px){main.wrap>h1{font-size:22px;margin-bottom:4px}main.wrap>.lead{font-size:14px;margin-bottom:8px}.pxc-more{display:none}}
+/* 글자판이 올라온 동안(휴대폰 세로 폭): 저장·공유를 접고 상자를 카드 높이에 맞춘다. --pxc-vh = 실제로 보이는 높이(game.js) */
+@media (max-width:559px){html.lsm .pxc .preview-box{margin:0 -10px 14px}
+.pxc .preview-box[data-tpl="receipt"] #cardCanvas,.pxc .preview-box[data-tpl="avatar"] #cardCanvas{max-height:min(34vh,300px)}
+.pxc .preview-box.kb .act-row,.pxc .preview-box.kb .zoom-hint{display:none}
+.pxc .preview-box.kb .pv-main{grid-template-columns:minmax(0,1fr)}
+.pxc .preview-box.kb #cardCanvas{max-height:clamp(96px,calc(var(--pxc-vh,100vh) - 266px),210px)}
+.pxc .preview-box.kb.kb-low .tpl-tabs{display:none}
+.pxc .preview-box.kb.kb-low #cardCanvas{max-height:clamp(96px,calc(var(--pxc-vh,100vh) - 214px),210px)}}
+@media (max-width:899px) and (orientation:landscape) and (min-width:560px){.pxc .studio-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.pxc .preview-box{top:70px;margin:0;border-radius:16px;border-top:3px solid var(--b)}html.lsm .pxc .preview-box{top:6px}
+.pxc #cardCanvas{max-height:max(120px,calc(100vh - 196px))}html.lsm .pxc #cardCanvas{max-height:max(120px,calc(100vh - 132px))}.pxc .preview-box.kb #cardCanvas{max-height:max(120px,calc(100vh - 196px))}}
+@media (min-width:900px){.pxc{width:min(1180px,100vw - 48px);margin-left:calc((100% - min(1180px,100vw - 48px))/2)}
+.pxc .studio-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:start}
+.pxc .preview-box{top:72px;margin:0;border-radius:18px;border-top:3px solid var(--b);padding:14px}html.lsm .pxc .preview-box{top:6px}
+.pxc .tpl-tabs{margin-bottom:12px}.pxc .tpl-tabs button{font-size:16px}
+.pxc .pv-main{display:block}.pxc .canvas-stage{padding:10px}
+.pxc #cardCanvas,.pxc .preview-box.kb #cardCanvas{max-height:max(200px,calc(100vh - 490px))}
+.pxc .act-row{grid-template-columns:1.3fr 1fr auto;gap:10px;margin-top:12px}.pxc .btn-snd{min-width:64px}
+.pxc .btn-neon{flex-direction:row;font-size:18px;gap:6px;padding:10px 14px}.pxc .btn-neon .ic{font-size:18px}.pxc .btn-neon .lb-long{display:inline}.pxc .btn-neon .lb-short{display:none}
+.pxc .ctrl-box{padding:18px}.pxc .stat-sliders{padding:10px 12px}.pxc .stat-item{grid-template-columns:76px 44px minmax(0,1fr) 44px 34px;gap:8px}}
+/* 낮은 화면(PC 1366×657, 휴대폰 가로 932×430 등): 첫 화면에 카드 전체와 저장·공유가 들어오게. 설명 한 줄.
+   탭은 한 줄을 다 쓰고 저장·공유·소리는 카드 오른쪽에 세로로(휴대폰 세로와 같은 모양) */
+@media (min-width:900px) and (max-height:760px){main.wrap>h1{margin-bottom:4px}main.wrap>.lead{margin-bottom:8px}.pxc-more{display:none}
+.pxc .preview-box{padding:12px}
+.pxc .tpl-tabs{margin:0 0 10px;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}.pxc .tpl-tabs button{font-size:14px;padding:6px 2px;min-width:0;white-space:normal;line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}
+.pxc .pv-main{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:stretch}.pxc .canvas-stage{padding:8px}
+.pxc .act-row{grid-template-columns:1fr;gap:8px;margin:0}
+.pxc .btn-neon{flex-direction:column;font-size:15px;gap:2px;padding:6px 4px;box-shadow:0 4px 0 #b8860b,0 0 14px #ffd23f55}.pxc .btn-neon.cyan{box-shadow:0 4px 0 #0e7490,0 0 14px #22d3ee44}.pxc .btn-neon .ic{font-size:20px}.pxc .btn-neon .lb-long{display:none}.pxc .btn-neon .lb-short{display:inline}
+.pxc #cardCanvas,.pxc .preview-box.kb #cardCanvas{max-height:max(200px,calc(100vh - 342px))}
+html.lsm .pxc #cardCanvas,html.lsm .pxc .preview-box.kb #cardCanvas{max-height:max(120px,calc(100vh - 140px))}}
+/* 카드 상자가 넉넉할 때(약 600px 이상)만 저장·공유를 탭 줄 오른쪽에 */
+@media (min-width:1190px) and (max-height:760px){.pxc .preview-box{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 8px}
+.pxc .tpl-tabs{margin:0}
+.pxc .pv-main{display:contents}.pxc .canvas-stage{grid-column:1/-1;grid-row:2}
+.pxc .act-row{grid-column:2;grid-row:1;grid-template-columns:auto auto auto}.pxc .btn-snd{min-width:52px}
+.pxc .btn-neon{flex-direction:row;gap:6px;padding:6px 10px;min-width:94px}.pxc .btn-neon .ic{font-size:18px}}</style>
 <div class="pxc" id="pxc">
 <div class="studio-grid">
     <!-- Left: Live Canvas Preview & Download -->
-    <div class="preview-box">
+    <div class="preview-box" data-tpl="license">
       <div class="tpl-tabs" role="tablist" aria-label="카드 템플릿 고르기">
-        <button type="button" class="active" data-tpl="license">🪪 게이머 면허증</button>
-        <button type="button" data-tpl="receipt">🧾 전투력 영수증</button>
-        <button type="button" data-tpl="avatar">👾 1:1 도트 프사</button>
+        <button type="button" class="active" data-tpl="license"><span class="em" aria-hidden="true">🪪 </span>게이머 면허증</button>
+        <button type="button" data-tpl="receipt"><span class="em" aria-hidden="true">🧾 </span>전투력 영수증</button>
+        <button type="button" data-tpl="avatar"><span class="em" aria-hidden="true">👾 </span>1:1 도트 프사</button>
       </div>
 
-      <div class="canvas-stage">
-        <canvas id="cardCanvas" width="800" height="500"></canvas>
-      </div>
-
-      <div class="act-row">
-        <button type="button" class="btn-neon" id="btnDownload">💾 PNG 이미지 저장</button>
-        <button type="button" class="btn-neon cyan" id="btnShare">📤 카드 공유</button>
+      <div class="pv-main">
+        <div class="canvas-stage" id="cardStage" role="button" tabindex="0" aria-label="카드 크게 보기">
+          <canvas id="cardCanvas" width="1600" height="1000" role="img" aria-label="카드 미리보기"></canvas>
+          <span class="zoom-hint" aria-hidden="true">🔍 눌러서 크게 보기</span>
+        </div>
+        <div class="act-row">
+          <button type="button" class="btn-neon" id="btnDownload" aria-label="PNG 이미지 저장"><span class="ic">💾</span><span class="lb-long">PNG 이미지 저장</span><span class="lb-short">저장</span></button>
+          <button type="button" class="btn-neon cyan" id="btnShare" aria-label="카드 공유"><span class="ic">📤</span><span class="lb-long">카드 공유</span><span class="lb-short">공유</span></button>
+          <button type="button" class="btn-snd" id="btnSnd" aria-label="소리" aria-pressed="true"><span class="ic" aria-hidden="true">🔊</span><span class="lb">소리 켬</span></button>
+        </div>
       </div>
     </div>
 
@@ -65,35 +157,35 @@
       <!-- Section 1: Photo / Avatar & 8-bit Pixel Filter -->
       <div>
         <div class="sec-title">
-          <span>1. 내 사진 8비트 도트 변환 / 아바타</span>
-          <small>셀카·반려동물·캐릭터 사진 환영</small>
+          <span>1. 사진·아바타를 도트로</span>
+          <small>셀카·반려동물 사진 환영</small>
         </div>
 
         <div class="upload-zone">
           <input type="file" id="photoInput" accept="image/*" hidden>
           <button type="button" class="btn-sm pink" id="btnUploadPhoto">📸 내 사진 도트로 변환하기</button>
           <button type="button" class="btn-sm" id="btnUseAvatar">👾 아바타로 돌아가기</button>
-          <small class="note" style="flex-basis:100%">사진을 올리면 즉석에서 레트로 8비트 도트 아트로 바꿔 줍니다.</small>
+          <small class="note" style="flex-basis:100%">사진은 이 기기 안에서만 도트로 바뀌어요. 서버로 보내지 않아요.</small>
         </div>
 
         <div class="f-row" style="margin-top:10px">
-          <label>빠른 아바타 선택 <small>프로필 아바타가 먼저 골라져 있어요</small></label>
+          <label>아바타 고르기 <small>프로필 아바타가 먼저 골라져 있어요</small></label>
           <div class="av-strip" id="avStrip"></div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+        <div class="two">
           <div class="f-row">
-            <label for="pixelRes">도트 입자 해상도 <span id="pixelResLabel">48×48 BIT</span></label>
+            <label for="pixelRes">도트 굵기 <span id="pixelResLabel">48×48칸</span></label>
             <input type="range" id="pixelRes" min="20" max="96" step="4" value="48">
           </div>
           <div class="f-row">
-            <label for="paletteSel">레트로 컬러 팔레트</label>
+            <label for="paletteSel">색 팔레트</label>
             <select id="paletteSel">
-              <option value="cyber">🌃 사이버 네온 (5락실 시그니처)</option>
-              <option value="orig">🎨 오리지널 컬러 도트</option>
-              <option value="gameboy">🟩 1989 게임보이 그린</option>
-              <option value="sunset">🌅 아케이드 신스웨이브</option>
-              <option value="gold">👑 황금 전설 팔레트</option>
+              <option value="cyber">🌃 5락실 네온 8색</option>
+              <option value="orig">🎨 원래 색 그대로</option>
+              <option value="lcd4">🟩 초록 액정 4색</option>
+              <option value="sunset">🌅 노을 네온 6색</option>
+              <option value="gold">👑 황금 6색</option>
             </select>
           </div>
         </div>
@@ -106,7 +198,7 @@
           <small>면허증·영수증에 인쇄될 정보</small>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="two" style="margin-top:0">
           <div class="f-row">
             <label for="nickInput">닉네임</label>
             <input type="text" id="nickInput" maxlength="14" value="" placeholder="별명">
@@ -123,7 +215,7 @@
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+        <div class="two">
           <div class="f-row">
             <label for="classSel">주력 클래스 (전공)</label>
             <select id="classSel">
@@ -135,7 +227,7 @@
             </select>
           </div>
           <div class="f-row">
-            <label for="favGameSel">최애 기계 (주 종목)</label>
+            <label for="favGameSel">최애 게임 (주 종목)</label>
             <select id="favGameSel">
               <option value="네온 생존자">🧿 네온 생존자</option>
               <option value="별빛 요격대">🚀 별빛 요격대</option>
@@ -157,9 +249,9 @@
         </div>
 
         <div class="f-row" style="margin-top:8px">
-          <label for="quoteInput">도발 문구 / 스탬프 대사 <small>빠른 버튼 클릭 또는 직접 입력</small></label>
+          <label for="quoteInput">도발 문구 / 스탬프 대사 <small>버튼을 누르거나 직접 적기</small></label>
           <input type="text" id="quoteInput" maxlength="28" value="내 기록 깰 수 있으면 덤벼라 🔥">
-          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:4px" id="quotePresets">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px" id="quotePresets">
             <button type="button" class="btn-sm" data-q="내 기록 깰 수 있으면 덤벼라 🔥">덤벼라🔥</button>
             <button type="button" class="btn-sm" data-q="지면 오늘 커피 쏘기 ☕">커피 내기☕</button>
             <button type="button" class="btn-sm" data-q="1코인만 더... 막판 간다!">1코인만 더!</button>
@@ -178,35 +270,43 @@
 
         <div class="stat-sliders">
           <div class="stat-item">
-            <b>⚡ 순발력</b>
-            <input type="range" data-stat="spd" min="40" max="99" value="92">
+            <b><canvas data-ico="spd" width="8" height="8" aria-hidden="true"></canvas>순발력</b>
+            <button type="button" class="pm" data-pm="spd" data-d="-1" aria-label="순발력 1 내리기">−</button>
+            <input type="range" aria-label="순발력" data-stat="spd" min="40" max="99" value="92">
+            <button type="button" class="pm" data-pm="spd" data-d="1" aria-label="순발력 1 올리기">＋</button>
             <span id="val-spd">92</span>
           </div>
           <div class="stat-item">
-            <b>🎯 정확도</b>
-            <input type="range" data-stat="acc" min="40" max="99" value="88">
+            <b><canvas data-ico="acc" width="8" height="8" aria-hidden="true"></canvas>정확도</b>
+            <button type="button" class="pm" data-pm="acc" data-d="-1" aria-label="정확도 1 내리기">−</button>
+            <input type="range" aria-label="정확도" data-stat="acc" min="40" max="99" value="88">
+            <button type="button" class="pm" data-pm="acc" data-d="1" aria-label="정확도 1 올리기">＋</button>
             <span id="val-acc">88</span>
           </div>
           <div class="stat-item">
-            <b>🧠 두뇌력</b>
-            <input type="range" data-stat="brn" min="40" max="99" value="90">
+            <b><canvas data-ico="brn" width="8" height="8" aria-hidden="true"></canvas>두뇌력</b>
+            <button type="button" class="pm" data-pm="brn" data-d="-1" aria-label="두뇌력 1 내리기">−</button>
+            <input type="range" aria-label="두뇌력" data-stat="brn" min="40" max="99" value="90">
+            <button type="button" class="pm" data-pm="brn" data-d="1" aria-label="두뇌력 1 올리기">＋</button>
             <span id="val-brn">90</span>
           </div>
           <div class="stat-item">
-            <b>🍀 운빨</b>
-            <input type="range" data-stat="lck" min="40" max="99" value="85">
+            <b><canvas data-ico="lck" width="8" height="8" aria-hidden="true"></canvas>운빨</b>
+            <button type="button" class="pm" data-pm="lck" data-d="-1" aria-label="운빨 1 내리기">−</button>
+            <input type="range" aria-label="운빨" data-stat="lck" min="40" max="99" value="85">
+            <button type="button" class="pm" data-pm="lck" data-d="1" aria-label="운빨 1 올리기">＋</button>
             <span id="val-lck">85</span>
           </div>
           <div class="stat-item">
-            <b>🔥 승부욕</b>
-            <input type="range" data-stat="grt" min="40" max="99" value="96">
+            <b><canvas data-ico="grt" width="8" height="8" aria-hidden="true"></canvas>승부욕</b>
+            <button type="button" class="pm" data-pm="grt" data-d="-1" aria-label="승부욕 1 내리기">−</button>
+            <input type="range" aria-label="승부욕" data-stat="grt" min="40" max="99" value="96">
+            <button type="button" class="pm" data-pm="grt" data-d="1" aria-label="승부욕 1 올리기">＋</button>
             <span id="val-grt">96</span>
           </div>
         </div>
 
-        <div class="reflex-pad" id="reflexPad">
-          ⚡ 여기를 눌러 순발력(ms) 한 번 재기 → 카드에 실측 배지
-        </div>
+        <div class="reflex-pad" id="reflexPad" role="button" tabindex="0">⚡ 눌러서 순발력 재기 → 카드에 실측 배지</div>
       </div>
 
       <!-- Section 4: Neon Frame & Coin Unlocks -->
@@ -220,13 +320,19 @@
     </div>
   </div>
 </div>
+<div class="pxcz" id="pxcZoom" role="dialog" aria-modal="true" aria-label="카드 크게 보기" hidden>
+  <div class="pxcz-in" id="pxcZoomIn"></div>
+  <button type="button" class="pxcz-x" id="pxcZoomX" aria-label="크게 보기 닫기">✕ 닫기</button>
+  <p class="pxcz-more" id="pxcZoomMore" aria-hidden="true"><b>▼ 아래로 더 있어요</b></p>
+  <p class="pxcz-tip"><span class="t-fit">카드를 다시 누르면 닫혀요</span><span class="t-rot">옆으로 눕혀 크게 보여 줘요<br>카드를 누르면 닫혀요</span><span class="t-scr">위아래로 밀어 보세요. 누르면 닫혀요</span></p>
+</div>
 <h2>이렇게 만들어요</h2>
 <ol class="list">
-<li><b>카드 고르기</b>: 위 탭에서 가로형 '게이머 면허증'(800×500), 세로형 '전투력 영수증'(600×820), 프로필용 '1:1 도트 프사'(640×640) 중 하나를 고릅니다. 바꿔도 적은 내용은 그대로예요.</li>
-<li><b>얼굴 정하기</b>: 프로필이 있으면 내 아바타가 먼저 골라져 있어요. '내 사진 도트로 변환하기'로 셀카·반려동물 사진을 올리면 가운데를 정사각형으로 잘라 도트로 바꿉니다. 도트 해상도는 20×20(굵은 픽셀)부터 96×96(세밀함)까지, 색은 5가지 팔레트 중에서 고를 수 있어요.</li>
+<li><b>카드 고르기</b>: 위 탭에서 가로형 '게이머 면허증'(1600×1000), 세로형 '전투력 영수증'(1200×1720), 프로필용 '1:1 도트 프사'(1280×1280) 중 하나를 고릅니다. 바꿔도 적은 내용은 그대로예요. PC와 휴대폰 가로 화면은 카드가 옆에, 휴대폰 세로 화면은 카드가 위에 붙어 있어서 고치는 대로 바로 보여요. 카드를 누르면 화면 가득 크게 볼 수 있고, 다시 누르면 닫혀요.</li>
+<li><b>얼굴 정하기</b>: 프로필이 있으면 내 아바타가 먼저 골라져 있어요. '내 사진 도트로 변환하기'로 셀카·반려동물 사진을 올리면 가운데를 정사각형으로 잘라 도트로 바꿉니다. 사진이 없으면 고른 아바타를 같은 방법으로 도트로 그려요. 도트 굵기는 20×20칸(굵은 픽셀)부터 96×96칸(세밀함)까지, 색은 5가지 팔레트 중에서 고를 수 있어요.</li>
 <li><b>내용 적기</b>: 별명, 칭호, 주력 장르, 최애 게임, 한 줄 도발 문구를 적습니다. 상점에서 산 칭호가 있으면 칭호 목록에 함께 나와요.</li>
-<li><b>스탯 정하기</b>: 순발력·정확도·두뇌력·운빨·승부욕을 40~99 사이로 직접 정해요. 순발력 칸 아래 버튼으로 반응속도를 한 번 재면 순발력이 그 기록으로 바뀌고 카드에 '실측 ○○ms' 배지가 찍혀요.</li>
-<li><b>저장·공유</b>: 'PNG 이미지 저장'으로 내려받거나 '카드 공유'로 바로 보냅니다.</li>
+<li><b>스탯 정하기</b>: 순발력·정확도·두뇌력·운빨·승부욕을 40~99 사이로 직접 정해요. 줄을 끌거나 양옆 −/＋ 버튼으로 1씩 맞출 수 있어요. 스탯 아래 칸으로 반응속도를 한 번 재면 순발력이 그 기록으로 바뀌고 카드에 '실측 ○○ms' 배지가 찍혀요.</li>
+<li><b>저장·공유</b>: 'PNG 이미지 저장'으로 내려받거나 '카드 공유'로 바로 보냅니다. 적어 둔 별명·스탯·팔레트는 이 기기에 남아서 새로 고쳐도 그대로예요(사진은 남기지 않아요).</li>
 </ol>
 <h2>사진은 어디로도 가지 않아요</h2>
 <p>올린 사진은 지금 보고 있는 브라우저의 캔버스 안에서만 도트로 다시 그려집니다. 5락실 서버로 보내지 않고, 저장하지도 않아요. 페이지를 닫으면 사진은 사라지고, 내려받은 카드 그림만 내 기기에 남습니다. 친구 얼굴 사진은 친구에게 먼저 물어보고 쓰세요.</p>
