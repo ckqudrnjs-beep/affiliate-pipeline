@@ -1,5 +1,8 @@
 """5락실 해설 음성 (pipeline.raksil_voice): 사건 뽑기·대본 검사·규칙 대본. 음성·영상 만들기는 검사하지 않는다."""
 import unittest
+import json
+import os
+from unittest import mock
 
 from pipeline import raksil_voice as v
 
@@ -214,3 +217,63 @@ class SearchTitle(unittest.TestCase):
     def test_search_fallback_from_meta(self):
         self.assertEqual(v.search_kw("x", {"title": "이름 - 무료 고리 잡기 게임 (PC)"}), "고리 잡기 게임")
         self.assertEqual(v.search_kw("x", {"title": "이름만"}), "웹게임")
+
+
+class ElevenLabsVoiceTest(unittest.TestCase):
+    """BK 12/14 'BK 음성으로': 일레븐랩스 복제 목소리 — 남의 목소리·크레딧 초과·목소리 섞임을 막는지."""
+
+    def setUp(self):
+        from pipeline import raksil_voice as rv
+        self.rv = rv
+        rv._EL.clear()
+
+    def test_provider_switch(self):
+        rv = self.rv
+        with mock.patch.dict(os.environ, {"RAKSIL_TTS": ""}):
+            self.assertEqual(rv.tts_provider({"tts": "elevenlabs"}), "elevenlabs")
+            self.assertEqual(rv.tts_provider({}), "supertonic")
+        with mock.patch.dict(os.environ, {"RAKSIL_TTS": "elevenlabs"}):
+            self.assertEqual(rv.tts_provider({}), "elevenlabs")
+
+    def test_no_key_raises(self):
+        with mock.patch.dict(os.environ, {"ELEVENLABS_API_KEY": ""}):
+            with self.assertRaises(RuntimeError):
+                self.rv.el_voice_id()
+
+    def test_rejects_non_cloned_voice(self):
+        rv = self.rv
+        with mock.patch.object(rv, "_el_req", return_value=json.dumps({"category": "premade", "name": "BK"}).encode()):
+            with self.assertRaises(RuntimeError):
+                rv.el_voice_id()
+
+    def test_pinned_bk_voice(self):
+        rv = self.rv
+        calls = []
+        def fake(method, path, body=None, accept=""):
+            calls.append(path)
+            return json.dumps({"category": "cloned", "name": "BK 음성"}).encode()
+        with mock.patch.object(rv, "_el_req", side_effect=fake):
+            self.assertEqual(rv.el_voice_id(), "c4Zy6P9rjUunLZzqHlFD")
+        self.assertEqual(calls, ["/voices/c4Zy6P9rjUunLZzqHlFD"])
+
+    def test_credit_check(self):
+        rv = self.rv
+        rv._EL["voice"] = "x"
+        sub = json.dumps({"character_limit": 30000, "character_count": 29000}).encode()
+        with mock.patch.object(rv, "_el_req", return_value=sub):
+            with self.assertRaises(RuntimeError):   # 남은 1000 < 예비 2000
+                rv.el_check(200)
+        sub = json.dumps({"character_limit": 30000, "character_count": 1000}).encode()
+        with mock.patch.object(rv, "_el_req", return_value=sub):
+            rv.el_check(200)
+        self.assertEqual(rv._EL["budget"], 29000 - rv.EL_RESERVE)
+
+    def test_maker_prompt_used_and_disclosure(self):
+        rv = self.rv
+        self.assertIn("만든 사람", rv.SYSTEM_MAKER)
+        self.assertIn("숫자 읽기", rv.SYSTEM_MAKER)
+        g = {"slug": "tower", "name": "하늘 탑 쌓기", "search": "탑 쌓기 게임"}
+        import datetime as dt
+        with mock.patch.dict(os.environ, {"RAKSIL_TTS": "elevenlabs"}):
+            d = rv.short_meta(g, dt.date(2026, 12, 14), "", 13)["description"]
+        self.assertIn("BK의 목소리를 AI로 복제", d)

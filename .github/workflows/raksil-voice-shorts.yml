@@ -3,6 +3,7 @@ name: raksil-voice-shorts
 # 5락실 해설 음성 쇼츠 (BK 2026-12-05): 봇 실제 녹화 + '이 게임이 왜 재밌는지' AI 분석 해설(Supertonic 음성, 받아쓰기 검사).
 # 월·수·금 12:30 KST 공개 (config/raksil_voice.json). visibility=private 인 동안은 비공개로 올려 BK 확인 → BK '올려' 뒤 schedule.
 # 그날 게임 팀 특별편(20:00)이 올린 게임은 건너뜀. 코드 pipeline.raksil_voice.
+# BK 12/14: tts=elevenlabs 면 BK 복제 목소리(비밀값 ELEVENLABS_API_KEY), sample=true 는 BK 확인용 비공개 샘플.
 on:
   schedule:
     - cron: "0 0 * * 1-5"   # 월~금 09:00 KST (BK 12/10 모든 게임 루틴) (녹화가 40분 넘게 걸리고 예약이 늦게 도는 날도 12:30 전에 끝나게)
@@ -14,6 +15,18 @@ on:
         default: ""
       publish:
         description: "비공개 편을 공개로만 바꿀 영상 id (BK '올려' 뒤, 채우면 녹화 안 함)"
+        required: false
+        default: ""
+      tts:
+        description: "목소리: 비우면 설정대로, elevenlabs = BK 복제 목소리 (BK 12/14)"
+        required: false
+        default: ""
+      sample:
+        description: "true = BK 확인용 샘플 (늘 비공개, 일정·7일 간격에 안 섞임)"
+        required: false
+        default: "false"
+      game:
+        description: "샘플 게임 slug (비우면 그날 순서대로)"
         required: false
         default: ""
 
@@ -69,9 +82,14 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ADMIN_CHAT_ID: ${{ vars.TELEGRAM_ADMIN_CHAT_ID }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          RAKSIL_TTS: ${{ inputs.tts }}
+          RAKSIL_VOICE_SAMPLE: ${{ inputs.sample == 'true' && '1' || '' }}
+          SAMPLE_GAME: ${{ inputs.game }}
         run: |
           D="${{ inputs.date }}"; D="${D:-$(TZ=Asia/Seoul date +%F)}"
-          PLAN=$(PYTHONPATH=src python -m pipeline.raksil_voice plan "$D")
+          if [ -n "$RAKSIL_VOICE_SAMPLE" ] && [ -n "$SAMPLE_GAME" ]; then PLAN="game: $SAMPLE_GAME"; else
+          PLAN=$(PYTHONPATH=src python -m pipeline.raksil_voice plan "$D"); fi
           echo "해설 쇼츠: $PLAN"
           case "$PLAN" in game:*) ;; *) exit 0 ;; esac
           G="${PLAN#game: }"
@@ -104,6 +122,7 @@ jobs:
         if: always()
         run: |
           F=data/youtube/raksil_voice.json
+          [ "${{ inputs.sample }}" = "true" ] && F=data/youtube/raksil_voice_samples.json
           [ -f "$F" ] || exit 0
           git diff --quiet -- "$F" 2>/dev/null && git ls-files --error-unmatch "$F" >/dev/null 2>&1 && exit 0
           git config user.name "raksil-bot"
