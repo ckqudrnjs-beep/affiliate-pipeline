@@ -123,6 +123,7 @@ jobs:
           PYTHONPATH: src
         run: |
           F=data/youtube/raksil_voice.json
+          [ "${{ inputs.sample }}" = "true" ] && F=data/youtube/raksil_voice_samples.json   # 샘플 기록도 장부 푸시(main 리셋)에 안 지워지게
           [ -f "$F" ] && cp "$F" /tmp/voice-keep.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
