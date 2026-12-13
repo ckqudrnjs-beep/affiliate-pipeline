@@ -8,6 +8,9 @@
 //   새 연출도 게임 상태(점수·시간·코어 위치·hitStop·screenShake)를 건드리지 않음. 움직임 줄이기 설정이면 흔들림·당김·물결 밀림을 끔.
 // 2026-12-13 재검 3라운드: 그림 전용 먼 층(흐린 코어 무리·빛 먼지 줄기, 전용 난수, 잡히지 않음)·코어 그림만 키움(판정 그대로)·판 시작 쏟아짐(그림만)·
 //   휴대폰 판 중 스크롤 막기·단계 글씨 위 기뢰·레티나 상한 2.4·판 도중 다시 굽기 미루기. 게임 난수·판정·점수·시간은 그대로.
+// 2026-12-13 재검 4라운드: 캔버스 배율 = 필요 배율까지(저장 픽셀 상한 PX_MAX)·먼 무리 밝기·점 수·넓은 PC 빛 띠·잡힌 자리 빈자리 고리(모두 그림만)·
+//   판 중 document 전체 끌기 막기(단추·링크는 탭만)·판 테두리 빛을 미리 칠한 둘레 조각의 불투명도로(판 box-shadow 를 바꾸면 매 프레임 판 전체 다시 칠함)·
+//   5개 이상 판 빛을 늘려 찍던 큰 그림 대신 방사형 채우기 한 번. 게임 난수·판정·점수·시간은 그대로.
 Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (document.fullscreenElement || document.documentElement.classList.contains('lsm')) ? true : 4 }); /* 사이트 알림: 머리띠 위 한 줄(가로 꽉 채우기는 오른쪽 위 작게) → 결과창 버튼을 안 가림(build.py Bonus.toast) */
 (function(){
   const G = 'lasso';
@@ -635,6 +638,10 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     if (lv === tension) return;
     tension = lv;
     stageEl.classList.toggle('t10', lv === 1); stageEl.classList.toggle('t5', lv === 2);
+    // 테두리 박동: 미리 칠한 둘레 빛 조각의 불투명도만(판 box-shadow 를 바꾸면 매 프레임 판 전체를 다시 칠함)
+    rimTimers.forEach(clearTimeout); rimTimers = [];
+    if (lv) rimSet(lv === 2 ? '#ff4d4d' : '#ffb020', lv === 2 ? 44 : 34);
+    glowEl.classList.toggle('t10', lv === 1); glowEl.classList.toggle('t5', lv === 2);
     const tc = $('hudTimeCard'); if (tc) { tc.classList.toggle('t10', lv === 1); tc.classList.toggle('t5', lv === 2); }
   }
   function updateHud() {
@@ -666,9 +673,16 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   // 빛 실: 매듭에서 점수 칸으로 날아가고, 닿으면 숫자가 튐
   // 캔버스·점수 칸 위치는 스크롤·크기 바뀔 때만 다시 잼(프레임 안에서 getBoundingClientRect 를 부르면 레이아웃을 강제해 프레임이 튐)
   let rectC = null, rectS = null;
-  function measureRects() { const t = $('hudScore'); rectC = canvas.getBoundingClientRect(); rectS = t ? t.getBoundingClientRect() : null; }
+  function measureRects() { const t = $('hudScore'); rectC = canvas.getBoundingClientRect(); rectS = t ? t.getBoundingClientRect() : null; placeGlow(); }
   let rectT = 0;
   window.addEventListener('scroll', () => { clearTimeout(rectT); rectT = setTimeout(measureRects, 80); }, { passive: true });
+  const flyBox = document.createElement('div'); flyBox.className = 'nl-flybox'; flyBox.setAttribute('aria-hidden', 'true');
+  const flyPool = []; let flyIx = 0;
+  for (let i = 0; i < 6; i++) { const el = document.createElement('i'); el.className = 'nl-fly'; flyBox.appendChild(el); flyPool.push(el); }
+  document.body.appendChild(flyBox);
+  // 점수 칸 빛(테·안쪽 빛)을 미리 칠해 두고 불투명도만 바꿈(칸 box-shadow·filter 애니메이션은 매 프레임 다시 칠함)
+  document.querySelectorAll('.nl-hcard').forEach(c => { const g = document.createElement('i'); g.className = 'nl-hglow'; g.setAttribute('aria-hidden', 'true'); c.appendChild(g); });
+  function hudGlow(card, peak, dur) { const g = card && card.querySelector('.nl-hglow'); if (g && g.animate) g.animate([{ opacity: peak }, { opacity: 0 }], { duration: dur, easing: 'ease-out' }); }
   function flyThread(x, y, col, n) {
     const tgt = $('hudScore'); if (!tgt) return;
     if (!rectC || !rectS) measureRects();
@@ -679,36 +693,62 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     const can = typeof document.body.animate === 'function';
     if (!can) return;
     for (let i = 0; i < n; i++) {
-      const el = document.createElement('i');
-      el.className = 'nl-fly';
+      // 재검 4라운드(프레임): 날 때마다 body 에 새 요소를 붙였다 떼면 문서 전체 스타일·배치를 다시 계산 → 미리 만든 6개를 돌려 씀
+      const el = flyPool[flyIx++ % flyPool.length]; if (el.__an) el.__an.cancel();
       const L = Math.max(40, Math.min(150, len * 0.3));
       el.style.cssText = `background:linear-gradient(90deg,transparent,${col} 55%,#fff);box-shadow:0 0 10px ${col};width:${L}px`;
-      document.body.appendChild(el);
       const side = (i - (n - 1) / 2) * 26;  // 여러 가닥은 살짝 벌어져 날아감
       const mx = (x0 + x1) / 2 - Math.sin(ang) * side, my = (y0 + y1) / 2 + Math.cos(ang) * side;
       const kf = (px, py, sx, o) => ({ transform: `translate(${px - L}px,${py - 3}px) rotate(${ang}rad) scaleX(${sx})`, opacity: o });
       const an = el.animate([kf(x0, y0, 0.2, 0.9), kf(mx, my, 1, 1), kf(x1, y1, 0.35, 1)], { duration: 250, delay: i * 45, easing: 'cubic-bezier(.45,0,.75,.5)', fill: 'both' });
-      an.onfinish = () => el.remove();
-      setTimeout(() => { if (el.parentNode) el.remove(); }, 900);
+      el.__an = an; an.onfinish = () => { el.__an = null; an.cancel(); };  // 끝나면 원래(보이지 않음)로
     }
     setTimeout(() => {
       sfx('land');
       const card = tgt.closest('.nl-hcard') || tgt;
-      if (card.animate) card.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.13)', filter: 'brightness(1.7)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 300, easing: 'ease-out' });
+      // 재검 4라운드(프레임): filter(밝기) 애니메이션은 칸을 매 프레임 다시 칠함 → 크기 튐(transform) + 미리 칠한 빛 칸의 불투명도
+      if (card.animate) card.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.13)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
+      hudGlow(card, 0.9, 300);
     }, 250);
   }
-  // 판 테두리 번쩍(5·8·12개): 클래스 껐다 켜기(offsetWidth 로 레이아웃 강제) 대신 Web Animations 로 바로 틂
-  const SH0 = '0 8px 0 #00000088,0 0 26px #22d3ee44,inset 0 0 36px #000', BC0 = getComputedStyle(stageEl).borderTopColor || '#22d3ee';
-  const STAGE_KF = {
-    1: [{ borderColor: '#ffd23f', boxShadow: '0 8px 0 #00000088,0 0 60px #ffd23fdd,inset 0 0 36px #000' }, { borderColor: BC0, boxShadow: SH0 }],
-    2: [{ borderColor: '#fff3b0', boxShadow: '0 8px 0 #00000088,0 0 110px #ffd23f,0 0 30px #fff,inset 0 0 36px #000' }, { borderColor: '#ffd23f', offset: 0.6 }, { borderColor: BC0, boxShadow: SH0 }],
-    3: [{ borderColor: '#fff', boxShadow: '0 8px 0 #00000088,0 0 160px #fff3b0,0 0 60px #fff,inset 0 0 36px #000' }, { borderColor: '#ff3d7f', boxShadow: '0 8px 0 #00000088,0 0 120px #ff3d7fcc,inset 0 0 36px #000' }, { borderColor: '#ffd23f', boxShadow: '0 8px 0 #00000088,0 0 120px #ffd23fcc,inset 0 0 36px #000' }, { borderColor: '#3ddc84', boxShadow: '0 8px 0 #00000088,0 0 90px #3ddc84aa,inset 0 0 36px #000' }, { borderColor: BC0, boxShadow: SH0 }]
+  // 판 테두리 번쩍(5·8·12개)·마지막 10초 테두리 박동
+  // 재검 4라운드(프레임): 판(1322×990)의 box-shadow(번짐 60~160px)를 Web Animations·CSS 로 바꾸면 그동안 매 프레임 판 전체를 다시 칠해
+  //   봇 판 50ms 넘는 간격의 주원인이었음(디버그 연출 12번: 간격 20ms 넘음 261 → 59). → 판 둘레에 같은 크기의 빛 테 여러 장을
+  //   미리 칠해 두고(판 위, 누르기 통과, transform 없음) 불투명도만 바꿈 = 다시 칠하지 않음.
+  // 빛 테 = 판 둘레 여덟 조각(네 변 띠 + 네 귀퉁이). 조각마다 미리 칠해 두고 불투명도만 바꿈.
+  //   (판 크기 한 장짜리 빛 테는 속이 비어도 판 전체 넓이를 매 프레임 겹쳐 그려야 해서 소프트웨어 합성에서 여전히 비쌌음 → 둘레 띠만)
+  const glowEl = document.createElement('div'), rimP = [];
+  glowEl.className = 'nl-glow'; glowEl.setAttribute('aria-hidden', 'true');
+  ['t', 'b', 'l', 'r', 'tl', 'tr', 'bl', 'br'].forEach(k => { const i = document.createElement('i'); i.className = 'nl-r' + k; glowEl.appendChild(i); rimP.push(i); });
+  stageEl.parentNode.appendChild(glowEl);
+  function placeGlow() {  // 판과 같은 자리·크기(판이 움직이거나 커질 때만)
+    const cs = getComputedStyle(stageEl);
+    glowEl.style.left = stageEl.offsetLeft + 'px'; glowEl.style.top = stageEl.offsetTop + 'px';
+    glowEl.style.width = stageEl.offsetWidth + 'px'; glowEl.style.height = stageEl.offsetHeight + 'px';
+    glowEl.style.setProperty('--bw', cs.borderTopWidth); glowEl.style.setProperty('--gr', cs.borderTopLeftRadius);
+  }
+  let rimLook = '';
+  function rimSet(col, h) {  // 색·빛 길이 바꾸기(조각 다시 칠하기는 바뀔 때 한 번)
+    const k = col + h; if (k === rimLook) return; rimLook = k;
+    glowEl.style.setProperty('--gc', col); glowEl.style.setProperty('--gh', h + 'px');
+  }
+  // [테 색, 빛 길이(px), 켜짐 시점(0~1)] — 예전 판 box-shadow 번짐(60·110·160·120·90px)과 같은 색·비슷한 길이
+  const STAGE_FX = {
+    1: [['#ffd23f', 54, 0]],
+    2: [['#ffe680', 96, 0], ['#ffd23f', 70, 0.6]],
+    3: [['#fff6cc', 130, 0], ['#ff3d7f', 104, 0.25], ['#ffd23f', 104, 0.5], ['#3ddc84', 80, 0.75]]
   };
-  const HUD_KF = [{ borderColor: '#fff3b0', boxShadow: '0 4px 0 #00000066,0 0 22px #ffd23fcc' }, { borderColor: getComputedStyle(document.querySelector('.nl-hcard') || stageEl).borderTopColor, boxShadow: '0 4px 0 #00000066,0 0 0 #ffd23f00' }];
+  let rimTimers = [];
+  function rimPulse(steps, dur) {
+    rimTimers.forEach(clearTimeout); rimTimers = [];
+    steps.forEach(([col, h, at]) => { if (at) rimTimers.push(setTimeout(() => { if (!tension) rimSet(col, h); }, at * dur)); else rimSet(col, h); });
+    const kf = [{ opacity: 1 }, { opacity: 0.85, offset: 0.25 }, { opacity: 0 }];
+    rimP.forEach(i => i.animate(kf, { duration: dur, easing: 'ease-out' }));
+  }
   function stageFx(tier, n) {
-    if (!stageEl.animate) return;
-    if (!tension) stageEl.animate(STAGE_KF[tier], { duration: tier === 3 ? 1200 : 700, easing: 'ease-out' });  // 마지막 10초 테두리 박동은 그대로 둠
-    if (tier >= 2 && hudEl) hudEl.querySelectorAll('.nl-hcard').forEach(c => c.animate(HUD_KF, { duration: 600, easing: 'ease-out' }));
+    if (!glowEl.animate) return;
+    if (!tension) rimPulse(STAGE_FX[tier], tier === 3 ? 1200 : 700);  // 마지막 10초 테두리 박동은 그대로 둠
+    if (tier >= 2 && hudEl) hudEl.querySelectorAll('.nl-hcard').forEach(c => hudGlow(c, 1, 600));
   }
   // 매듭이 묶이는 순간(닫힘 0.18초 뒤). 그림·소리만. 잡은 개수(n)·고리 크기(rad)에 맞춰 판 전체가 반응.
   function knotTied(c) {
@@ -922,7 +962,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   }
 
   // ───────── 그림: 미리 구운 그림(sprite) ─────────
-  let S = 1, quality = 2;            // S = 캔버스 배율(기기 배율 × 보이는 크기, 최대 2.4). quality 2 → 0 으로 낮아지면 배율·먼지를 줄임
+  let S = 1, quality = 2;            // S = 캔버스 배율(기기 배율 × 보이는 크기, 저장 픽셀 PX_MAX 이하). quality 2 → 0 으로 낮아지면 배율·먼지를 줄임
   // 재검 3라운드: 코어 그림만 키움(판정은 o.r·중심점 그대로). 몸통 1.15배, 넓은 화면(판이 화면에서 1.2배 넘게 보일 때)은 바깥 빛을 1.13배 더(합쳐 약 1.3배)
   const VB = 1.15; let HK = 1;
   let SPR = {}, bgCanvas = null;
@@ -1186,6 +1226,27 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     g.fillStyle = gr; g.fillRect(0, 0, R * 2, R * 2);
     return { c, half: R };
   }
+  // 재검 4라운드 (나): 넓은 PC 판에서만 성운 앞을 느리게 흐르는 반투명 빛 띠 한 겹(미리 구운 한 장, 프레임마다 1:1 로 한 번 찍음)
+  function bakeBand() {
+    const bw = W + 220, bh = 300, [c, g] = mk(bw, bh, S);
+    g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+    let sd = 4242; const rnd = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; };  // 띠 전용 난수
+    const path = (off, amp) => { g.beginPath(); for (let i = 0; i <= 48; i++) { const u = i / 48, x = 30 + u * (bw - 60), y = bh * (0.7 - 0.4 * u) + off + amp * Math.sin(u * 7.1 + off * 0.05); if (i) g.lineTo(x, y); else g.moveTo(x, y); } };
+    const lg = g.createLinearGradient(0, 0, bw, 0);
+    lg.addColorStop(0, 'rgba(60,200,255,0)'); lg.addColorStop(0.12, 'rgba(60,200,255,1)'); lg.addColorStop(0.5, 'rgba(150,110,255,1)'); lg.addColorStop(0.88, 'rgba(255,90,190,1)'); lg.addColorStop(1, 'rgba(255,90,190,0)');
+    g.strokeStyle = lg;
+    [[120, 0.045], [76, 0.06], [42, 0.08], [18, 0.1]].forEach(([w, a]) => { g.globalAlpha = a; g.lineWidth = w; path(0, 18); g.stroke(); });
+    for (let i = 0; i < 9; i++) { g.globalAlpha = 0.05 + rnd() * 0.07; g.lineWidth = 0.8 + rnd() * 1.6; path((rnd() - 0.5) * 70, 14 + rnd() * 18); g.stroke(); }  // 가는 빛 실
+    g.globalAlpha = 1;
+    return { c, bw, bh };
+  }
+  function drawBand(tnow) {
+    const b = SPR.band; if (!b) return;
+    const x = W / 2 - 100 + Math.sin(tnow * 0.045) * 90 - shx * 0.5, y = H * 0.44 + Math.sin(tnow * 0.031 + 1) * 46 - shy * 0.5;
+    ctx.globalAlpha = 0.8 + 0.2 * Math.sin(tnow * 0.21);
+    if (flat) ctx.drawImage(b.c, Math.round(x * S + baseX - b.c.width / 2), Math.round(y * S + baseY - b.c.height / 2));
+    else ctx.drawImage(b.c, x - b.bw / 2, y - b.bh / 2, b.bw, b.bh);
+  }
   const BANNER_TXT = { 1: '슈퍼노바!', 2: '대형 슈퍼노바!', 3: '초대형 슈퍼노바!' };
   function bakeBanners() {
     SPR.ban = {};
@@ -1217,12 +1278,13 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       mineR: [0, 1, 2, 3, 4, 5].map(i => bakeMine(16, i * Math.PI / 24)),  // 8겹 대칭이라 45° 안 6단계(7.5°)면 돎 → 돌려 늘려 찍지 않고 1:1
       gCyan: bakeGlow(20, '#22d3ee', 0.9), gPink: bakeGlow(20, '#ff3d7f', 0.9), gGold: bakeGlow(20, '#ffd23f', 0.9), gGreen: bakeGlow(20, '#3ddc84', 0.9),
       gWhite: bakeGlow(20, '#ffffff', 0.9), gRed: bakeGlow(14, '#ff2a2a', 1), gViolet: bakeGlow(20, '#b06bff', 0.9), gOrange: bakeGlow(20, '#ff8a1a', 0.9),
-      big: bakeGlow(64, '#ffd98a', 0.8), dust: bakeGlow(3, '#dfe6ff', 0.9),
+      dust: bakeGlow(3, '#dfe6ff', 0.9),
       tw: bakeTwinkle(),
       gh: [bakeGhost('#22d3ee', 15), bakeGhost('#ff3d7f', 15), bakeGhost('#ffd23f', 15), bakeGhost('#9a7bff', 15)],
       ghs: [bakeGhost('#22d3ee', 10), bakeGhost('#ff3d7f', 10), bakeGhost('#ffd23f', 10), bakeGhost('#9a7bff', 10)]
     };
     bakeSwarms();
+    SPR.band = HK > 1 ? bakeBand() : null;
     SPR.bkI = bokeh.map(b => bakeBokeh(['#22d3ee', '#ff3d9a', '#9a6bff'][b.c], b.k));  // 빛망울마다 제 크기로 구워 1:1 로 찍음
     // 크기가 프레임마다 바뀌는 작은 빛(별 반짝·코어 불씨·가장자리 반짝)은 크기 단계별로 미리 구워 늘리지 않고 1:1 로 찍음(늘려 찍기가 가장 비쌈)
     SPR.twQ = qTable(k => bakeTwinkle(k), 0.3, 1.15, 16);
@@ -1275,15 +1337,21 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   // 재검 3라운드(봇 판 118ms 한 번): 다시 굽기(bakeAll)는 한 번에 0.2초 넘게 걸림 → 판 도중(그리고 '시간 끝!')엔 하지 않고 미뤘다가 결과창·다음 판 시작 때.
   //   휴대폰 가로는 주소창이 접히면 100dvh 가 바뀌어 판 폭이 달라지므로, 판 도중 크기 변화로 굽기가 끼어들 수 있었음.
   let pendingFit = false;
+  // 캔버스 저장 픽셀 상한(재검 4라운드 측정): 1920×1080@2 봇 판에서 400만(2309×1732)까지는 rAF 콜백 p95 0.8ms 그대로,
+  //   460만·520만은 콜백 p95 12ms·간격 100ms 넘음 6~8번(큰 캔버스는 그리기가 주 스레드로 넘어가는 듯) → 400만
+  const PX_MAX = 4e6;
   function fitCanvas(force, now) {
     const cw = canvas.getBoundingClientRect().width || W;
     viewSc = cw / W;
     if (!now && (running || timeUpT > 0) && bgCanvas) { pendingFit = true; return; }
     pendingFit = false;
-    // 화면에 보이는 크기 × 기기 배율에 맞춰(1/8 단위, 모자라도 4% 안) 최대 2배. 느린 기기는 quality 가 낮아지며 1.25 → 1 로 줄임.
+    // 화면에 보이는 크기 × 기기 배율에 맞춰(1/8 단위, 모자라도 4% 안) 저장 픽셀 상한까지. 느린 기기는 quality 가 낮아지며 1.25 → 1 로 줄임.
     // 재검 3라운드: 레티나 노트북(배율 2 이하, 판 폭 1000px 안팎)은 2 에서 막혀 또렷함 0.84 → 배율 2 이하 기기는 2.4(저장 폭 1920)까지
     const dpr = window.devicePixelRatio || 1;
-    const cap = quality === 2 ? (dpr <= 2 ? 2.4 : 2) : quality === 1 ? 1.25 : 1;
+    // 재검 4라운드: 상한 2.4 → '필요 배율까지, 단 저장 픽셀 PX_MAX 이하'(1440×900@2 → 필요 배율 그대로, 1920×1080@2 → 2.88·저장 2309×1732)
+    //   느린 기기(quality 1)는 필요 배율의 0.75배(1920@1 → 1.22, 1920@2 → 2.4 = 예전 수준), quality 0 은 1.
+    const capPx = Math.sqrt(PX_MAX / (W * H));
+    const cap = quality === 2 ? capPx : quality === 1 ? Math.max(1, Math.min(capPx, viewSc * dpr) * 0.75) : 1;
     const want = Math.max(1, Math.min(cap, Math.ceil(viewSc * dpr * 8 - 0.5) / 8));
     const hk = viewSc >= 1.2 ? 1.13 : 1;
     if (!force && Math.abs(want - S) < 0.01 && hk === HK && bgCanvas) return;
@@ -1293,7 +1361,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     drawLegend();
   }
   let fitT = 0;
-  window.addEventListener('resize', () => { rectC = null; clearTimeout(fitT); fitT = setTimeout(fitCanvas, 120); });
+  window.addEventListener('resize', () => { rectC = null; clearTimeout(fitT); fitT = setTimeout(() => { placeGlow(); fitCanvas(); }, 120); });
 
   // 안내창 그림(이모지 대신 게임 속 그림 그대로)
   function drawLegend() {
@@ -1333,10 +1401,10 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   function streamPt(st, u) { sp2[0] = -40 + u * (W + 80); sp2[1] = H * (st.y0 + (st.y1 - st.y0) * u) + st.amp * Math.sin(u * 6.283 * st.f + st.ph); return sp2; }
   STREAMS.forEach(st => { st.lut = new Float32Array(130); for (let i = 0; i <= 64; i++) { const q = streamPt(st, i / 64); st.lut[i * 2] = q[0]; st.lut[i * 2 + 1] = q[1]; } st.p = []; for (let i = 0; i < st.n; i++) st.p.push({ u: frnd(), off: (frnd() + frnd() - 1) * st.w, sz: 1 + frnd() * 1.3, sp: 0.6 + frnd() * 0.8, hi: i % 5 === 0 }); });
   const SWARM = [];
-  for (let j = 0; j < 6; j++) {
-    const d = j < 4 ? 0 : 1, sw = { x: frnd() * (W + 120) - 60, y: frnd() * (H + 120) - 60, d, vx: (d ? 8 : 3.5) * (0.7 + frnd() * 0.6), vy: -(d ? 4.5 : 2) * (0.5 + frnd()), m: [] };
-    const nm = d ? 6 + (j & 1) : 7 + (j & 1);
-    for (let i = 0; i < nm; i++) sw.m.push({ rr: 6 + frnd() * (d ? 40 : 30), an: frnd() * 6.3, w: (frnd() < 0.5 ? -1 : 1) * (0.12 + frnd() * 0.3), c: (j + i) % 4, a: d ? 0.5 + frnd() * 0.3 : 0.36 + frnd() * 0.24, ph: frnd() * 6.3 });
+  for (let j = 0; j < 10; j++) {  // 재검 4라운드: 6 → 10무리(뒤 4무리는 넓은 PC 판에서만 그림)
+    const d = j < 4 || j >= 8 ? 0 : 1, sw = { wide: j >= 6, x: frnd() * (W + 120) - 60, y: frnd() * (H + 120) - 60, d, vx: (d ? 8 : 3.5) * (0.7 + frnd() * 0.6), vy: -(d ? 4.5 : 2) * (0.5 + frnd()), m: [] };
+    const nm = 2 * (d ? 6 + (j & 1) : 7 + (j & 1));  // 재검 4라운드: 무리당 점 수 2배·밝기 1.6배(PC 판이 비어 보임). 테두리·반사·그림자 없는 흐린 덩이 그대로
+    for (let i = 0; i < nm; i++) sw.m.push({ rr: 6 + frnd() * (d ? 46 : 36), an: frnd() * 6.3, w: (frnd() < 0.5 ? -1 : 1) * (0.12 + frnd() * 0.3), c: (j + i) % 4, a: Math.min(0.9, 1.6 * (d ? 0.5 + frnd() * 0.3 : 0.36 + frnd() * 0.24)), ph: frnd() * 6.3 });
     SWARM.push(sw);
   }
   // 무리 하나 = 미리 구운 그림 한 장(코어마다 찍으면 drawImage 가 45번 → 9번으로 줄여 프레임 시간 지킴)
@@ -1362,7 +1430,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   function drawSwarm(depth, tnow) {
     const cx = Math.sin(tnow * 0.11) * 16 * (depth ? 0.75 : 0.35) - shx * (depth ? 0.3 : 0.6), cy = Math.cos(tnow * 0.083) * 10 * (depth ? 0.75 : 0.35) - shy * (depth ? 0.3 : 0.6);
     for (let j = 0; j < SWARM.length; j++) {
-      const sw = SWARM[j]; if (sw.d !== depth || !sw.spr || (quality === 0 && (j & 1))) continue;
+      const sw = SWARM[j]; if (sw.d !== depth || !sw.spr || (quality === 0 && (j & 1)) || (sw.wide && HK <= 1)) continue;
       ctx.globalAlpha = 0.82 + 0.18 * Math.sin(sw.ph || 0);
       put(sw.spr, sw.x + cx, sw.y + cy, 1);
     }
@@ -1571,6 +1639,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       ctx.globalAlpha = a * 0.9; put(qPick(SPR.twQ, st.k * (0.7 + 0.3 * a)), x, y, 1);
     }
     drawSwarm(0, tnow);                       // 먼 흐린 코어 무리
+    if (quality > 0) drawBand(tnow);          // 넓은 PC 판: 느리게 흐르는 빛 띠
     ctx.globalCompositeOperation = 'source-over';
     devOff();
     ctx.globalCompositeOperation = 'lighter'; drawStreams();   // 빛 먼지 줄기
@@ -1616,9 +1685,15 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     if (boardFlash) {
       const k = boardFlash.t / boardFlash.dur, a = (1 - k) * (1 - k);
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = a * (boardFlash.tier === 1 ? 0.6 : 0.8);
-      spr(SPR.big, boardFlash.x, boardFlash.y, (boardFlash.tier === 1 ? 3.2 : boardFlash.tier === 2 ? 6 : 9) * (0.5 + 0.5 * easeOut(k)));
-      if (boardFlash.tier >= 2) { ctx.globalAlpha = a * (boardFlash.tier === 3 ? 0.3 : 0.13); ctx.fillStyle = '#ffe9a8'; ctx.fillRect(-8, -8, W + 16, H + 16); }
+      // 재검 4라운드(프레임): 판보다 큰 빛 그림을 9배까지 늘려 찍고(가장 비쌈) 그 위에 판 전체 채우기를 또 하던 것을
+      //   같은 모양의 방사형 채우기 한 번으로 합침(덧그리기라 두 겹의 합 = 한 겹). 8개 이상은 판 전체, 5개는 빛 둘레 상자만.
+      const bf = boardFlash, gA = a * (bf.tier === 1 ? 0.6 : 0.8) * 0.8, fA = bf.tier >= 2 ? a * (bf.tier === 3 ? 0.3 : 0.13) : 0;
+      const R = 64 * (bf.tier === 1 ? 3.2 : bf.tier === 2 ? 6 : 9) * (0.5 + 0.5 * easeOut(k));
+      const gr = ctx.createRadialGradient(bf.x, bf.y, 0, bf.x, bf.y, R);
+      gr.addColorStop(0, `rgba(255,222,146,${Math.min(1, gA + fA).toFixed(3)})`); gr.addColorStop(0.35, `rgba(255,222,146,${(gA * 0.45 + fA).toFixed(3)})`); gr.addColorStop(1, `rgba(255,233,168,${fA.toFixed(3)})`);
+      ctx.globalAlpha = 1; ctx.fillStyle = gr;
+      if (fA > 0) ctx.fillRect(-8, -8, W + 16, H + 16);
+      else { const x0 = Math.max(-8, bf.x - R), y0 = Math.max(-8, bf.y - R); ctx.fillRect(x0, y0, Math.min(W + 8, bf.x + R) - x0, Math.min(H + 8, bf.y + R) - y0); }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
     // 빛살
@@ -1660,6 +1735,21 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
         tracePath(c.poly, true); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); ctx.globalAlpha = 1;
       }
     });
+
+    // 재검 4라운드: 잡힌 코어 자리에 0.4초 '빈자리 빛 고리'(판이 갑자기 비어 보이는 순간을 가림, 그림만)
+    for (let ci = 0; ci < cinches.length; ci++) {
+      const c = cinches[ci]; if (c.kind !== 'catch' || c.t >= 0.4) continue;
+      const k = c.t / 0.4, e = 1 - (1 - k) * (1 - k);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let gi = 0; gi < c.ghosts.length; gi++) {
+        const g = c.ghosts[gi], rr = g.r * VB * (0.75 + 0.55 * e);
+        ctx.strokeStyle = g.col; ctx.globalAlpha = 0.5 * (1 - k); ctx.lineWidth = 5 * (1 - k) + 1.5;
+        ctx.beginPath(); ctx.arc(g.x, g.y, rr, 0, 6.2832); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = 0.55 * (1 - k) * (1 - k); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(g.x, g.y, rr * 0.7, 0, 6.2832); ctx.stroke();
+      }
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    }
 
     // 퍼지는 고리 빛
     shockwaves.forEach(sw => {
@@ -1937,7 +2027,16 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   canvas.addEventListener('contextmenu', e => { if (live()) e.preventDefault(); });
   // 재검 3라운드: 휴대폰 판 중 판 밖(점수 칸·여백)에서 시작한 손가락 끌기가 페이지를 스크롤해 판 아래가 잘림 → 판 도중엔 페이지 어디서 끌어도 스크롤 안 함.
   // 단추·링크·입력칸은 그대로. 판이 끝나면(결과창) 원래대로. CSS 쪽은 html.nl-on .nl-wrap{touch-action:none}.
-  document.addEventListener('touchmove', e => { if (live() && e.cancelable && !keepTarget(e.target)) e.preventDefault(); }, { passive: false });
+  // 재검 4라운드: 화면 맨 위 사이트 머리띠(링크)에서 시작한 끌기는 위 규칙의 '링크 제외'에 걸려 페이지가 올라감(판 아래 63px 잘림)
+  //   → 판 도중엔 document 전체 끌기를 막고, 단추·링크는 '탭'(손가락이 10px 안에서 뗌)만 그대로 둠.
+  let tsX = 0, tsY = 0;
+  document.addEventListener('touchstart', e => { const t = e.touches && e.touches[0]; if (t) { tsX = t.clientX; tsY = t.clientY; } }, { passive: true, capture: true });
+  document.addEventListener('touchmove', e => {
+    if (!live() || !e.cancelable) return;
+    const t = e.touches && e.touches[0];
+    if (keepTarget(e.target) && t && Math.hypot(t.clientX - tsX, t.clientY - tsY) < 10 && e.touches.length === 1) return;  // 단추·링크 탭 흔들림은 그대로(탭이 눌리게)
+    e.preventDefault();
+  }, { passive: false, capture: true });
 
   canvas.addEventListener('touchstart', e => {
     if (!running) return;
@@ -2019,7 +2118,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   if (location.hash === '#nldebug') {
     window.__nlDebug = true;
     window.__nl = { start: startGame, loop: pts => resolveLoop(pts), orbs: () => orbs, mines: () => mines, state: () => ({ score, timeLeft, combo, running }), end: () => { timeLeft = 0; },
-      fx: () => ({ S, quality, cinches: cinches.length, W, H, waves: waves.length, shake: fxShake.dur > 0 ? +fxShake.a.toFixed(1) : 0, freeze: performance.now() < freezeUntil, banner: banner ? banner.tier : 0, calm: calm(), canvas: canvas.width + 'x' + canvas.height }),
+      fx: () => ({ S, quality, cinches: cinches.length, W, H, waves: waves.length, shake: fxShake.dur > 0 ? +fxShake.a.toFixed(1) : 0, freeze: performance.now() < freezeUntil, banner: banner ? banner.tier : 0, calm: calm(), canvas: canvas.width + 'x' + canvas.height, zoom: +zoomK.toFixed(3), intro: !!introT0, rip: ripples.length, rays: rays.length, parts: particles.length, sw: shockwaves.length, flash: boardFlash ? boardFlash.tier : 0 }),
       // 연출 미리보기(비평·확인용, 디버그 판만): 판 가운데에 코어 n개를 모아 놓고 실제 고리로 한 번에 잡음 → 5·8·12개 단계 연출이 그대로 나옴.
       // 예: __nl.preview(8), __nl.preview(12), __nl.preview(5, { x: 200, y: 150, pure: true }). 판이 안 돌고 있으면 연습 판처럼 시작함(디버그 판은 순위에 안 올림).
       preview: (n, opt) => {
@@ -2045,5 +2144,6 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   for (let i = 0; i < 9; i++) spawnOrb();
   requestAnimationFrame(gameLoop);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (running || timeUpT > 0) { pendingFit = true; return; } fitCanvas(); if (SPR.ban) { bakeBanners(); warmUp(); } });
-  if (stageEl.animate) stageEl.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 1 });  // Web Animations 첫 사용 준비
+  placeGlow();
+  if (glowEl.animate) rimP[0].animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1 });  // Web Animations 첫 사용 준비
 })();
