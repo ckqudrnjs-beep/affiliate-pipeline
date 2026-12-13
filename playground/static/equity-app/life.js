@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 인생 모드 1장 「스물다섯, 바닥」 — 120일, 4막, 장 목표 3개, 퀘스트, 동네 장소 사건, 도감, 장 결말
 // game.js 뒤에 읽는다. 사건·퀘스트 데이터는 content/ch1_act*.js (window.CH1).
 (function () {

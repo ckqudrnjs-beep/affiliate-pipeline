@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // ZERO TO EQUITY 소리: 파일 없이 WebAudio 로 만드는 8비트 효과음과 칩튠 배경음.
 // window.FX = { coin(amount), step(), boom(), bust(), click(), bgm(on) }
 // - AudioContext 는 하나만, 첫 사용자 입력(누르기·키) 뒤에 처음 쓸 때 만든다. 그 전 호출은 소리 없이 넘어간다.

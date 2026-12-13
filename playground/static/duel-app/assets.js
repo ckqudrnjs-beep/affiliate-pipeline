@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // Steam-Grade PBR Arena Textures, Procedural IBL Environment Map,
 // 8 Detailed 3D Weapons with 1st-Person Tactical Forearms, & 3 Sculpted 3D Operator Skins
 window.GAME_ASSETS = (() => {

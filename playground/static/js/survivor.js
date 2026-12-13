@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 /* 네온 생존자 — 5락실 오리지널 생존 로그라이트 (2026-11-14)
    자동 공격 + 레벨업 때 카드 3장 중 1장 선택, 3분 버티면 클리어(이후 무한 모드).
    그림·소리·음악 모두 코드로 생성. 특정 기존 게임의 이름·캐릭터·그림·음악을 쓰지 않는다. */

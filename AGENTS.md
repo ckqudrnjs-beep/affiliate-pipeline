@@ -23,6 +23,7 @@
 17. **게임은 만드는 동안 항목마다 서브에이전트 검수, 모든 결과물은 BK 앞에서 감독관 검수 (BK 2026-12-12 '서브에이전트를 둬서 감독관 검수를 한다고 해 꼼꼼하게' → '게임을 제작할때 서브에이전트로 꼼꼼히 체크해야 된다는건데').** ① 게임 제작: 작업을 항목으로 쪼개 만드는 서브에이전트에 맡기고, 항목마다 만든 쪽과 다른 **새** 비평 서브에이전트(`.claude/agents/game-critic.md`)가 실제 플레이 + PC 1920×1080·휴대폰 세로 스크린샷 + 모든 모드 + 인기 게임과 블라인드 비교로 판정, 불합격이면 고치고 새 비평가로 다시 — 기준을 넘을 때까지 끝까지 고친다(횟수 한도 없음, BK 12/12 15:06 '원하는 기준의 결과물이 나올때까지 검토하고 고치게'). 같은 지적이 3라운드 연속 안 줄면 멈추지 말고 방법을 바꾼다(다른 구현·다른 만드는 에이전트·항목을 더 잘게). 멈추는 것은 돈 드는 도구·법적 문제·BK 만 정할 수 있는 방향 문제일 때뿐이고, 그때만 20:00 저녁 정리에 묻는다. 방법 docs/GAME_QUALITY.md 8장, 첫 지시문·비평가 틀은 docs/EXPERT_PROMPTS.md(맷 슈머 등 고수 프롬프트 검토, BK 12/12 15:14 '향후 제작 시 참고'). ② BK 앞 마지막 관문: 쇼츠·롱폼·썸네일·게임·사이트·블로그 글은 감독관(`.claude/agents/supervisor.md`)이 프레임(`python tools/supervisor_frames.py 영상 --out 폴더`)·스크린샷으로 검수, 통과할 때까지 같은 방식으로 고침. 비평가·감독관은 파일을 고치지 않고 돈 드는 도구를 쓰지 않는다. 기준 docs/DIRECTION.md 0장 10.
 18. **돈 드는 것은 혜택을 남김없이 쓴다 (BK 2026-12-13).** 구독·크레딧(Claude 구독(12/13부터 Max), API 크레딧, Meshy, Higgsfield, Kling)을 새로 쓰거나 바꾸면 `config/paid_services.json` 을 고친다. 비용 총괄(`.claude/agents/cost-overseer.md`, 숫자 `python -m pipeline.cost_review`)이 월·목 저녁에 크레딧 소멸 예상·Claude 구독 상태·다가오는 결제를 BK 저녁 정리에 넣는다. API 크레딧 회차 상한은 `claude_jobs.cap_usd()`(크레딧-5달러)라 따로 숫자를 박지 않는다. 기준 docs/COST_OVERSIGHT.md.
 19. **5락실 게임은 기준에 못 미쳐도 내리지 않고 품질을 올린다(BK 2026-12-13 13:06). BK 가 따로 지시할 때만 내리며, 그때는 `playground/games/<slug>/meta.json` 에 `"down": true` 한 줄 (BK 2026-12-13).** 파일은 지우지 않는다. build.py 가 홈·목록·순위·공략·사이트맵에서 빼고 그 주소에는 '고치는 중' 공지만 보여 주며, 쇼츠 녹화도 건너뛴다. 표시를 지우면 원래대로(다시 열기 전 BK 확인). 고치는 동안 확인은 `PG_SHOW_DOWN=1` 로컬 빌드로만 하고 주소 우회는 만들지 않는다. 아예 없앨 때는 파일을 지우고 build.py `RETIRED` 에 넣어 옛 주소에 종료 공지가 남게 한다. 방법 playground/README.md '게임 내리기'.
+20. **저작권 표시 (BK 2026-12-13): 저장소는 공개지만 오픈소스가 아니다(루트 [LICENSE](LICENSE), 모든 권리 보유).** 새로 만드는 게임·사이트 JS 파일(브라우저로 내려가는 `playground/static/**.js`)은 맨 위에 `/*! © 2026 5락실 … Terms: https://5raksil.com/terms */` 머리말 한 줄을 둔다(끊어진 하늘은 `src3d/sky/build.mjs`·`i18n/build-en.mjs` 가 자동으로 붙임). 남이 만든 자료(CC0 모델·음악, OFL 글꼴, MIT 라이브러리 등)를 넣으면 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 표와 그 파일 옆 출처 파일을 같이 고치고, 그 파일에는 우리 머리말을 붙이지 않는다(원래 라이선스 유지). 저장소 비공개 전환은 Actions 무료 시간(월 2,000분) 문제로 보류 — 숫자는 docs/REPO_VISIBILITY.md.
 
 ## 0-1. SNS 운영 규칙
 - [docs/OPERATIONS.md](docs/OPERATIONS.md)를 따른다: 정보형 50% 이상, 하루 발행량 제한, 상호작용 자동화 금지.
@@ -63,6 +64,7 @@
 - 2026-11-19: AI 영상 제작 지침 규칙(0-12) 추가 — docs/AI_CLIPS.md.
 - 2026-11-20: 규칙 0 추가 — 모든 작업의 기준 docs/DIRECTION.md. docs/AGENTS.md 는 이 파일을 가리키는 안내로 바꿈(두 벌이 달라지던 문제).
 - 2026-11-20: 쇼츠 BGM 규칙(0-13) 추가 — docs/BGM.md.
+- 2026-12-13: 규칙 0-20 추가 — 저작권 표시(LICENSE·THIRD_PARTY_NOTICES·게임 JS 머리말·5락실 이용약관 6조 강화).
 - 2026-12-13: 규칙 0-19 추가 — 5락실 게임 내리기(meta.json `down`)·서비스 종료(build.py `RETIRED`). 게임 4개 삭제. 같은 날 BK 가 내리지 말고 품질을 올리라고 해 down 은 지금 쓰는 게임 없음.
 - 2026-12-12: 규칙 0-17 — 게임 제작 중 항목마다 game-critic 서브에이전트 루프 + BK 앞 감독관 검수(supervisor.md, tools/supervisor_frames.py).
 - 2026-12-11: 규칙 0-15 추가 — 영상은 재미 먼저, 화면 주소 없음, 첫 3초 훅·트렌드·섬네일.

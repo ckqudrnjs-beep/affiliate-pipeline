@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 바닥부터 60일 — 동네 지도(위에서 내려다본 16px 타일 마을).
 // 외부 그림 파일 없이 코드로만 그린다. 공개 API: window.Town.open(opts) / Town.close() / Town.set(opts) / Town.isOpen()
 // opts: { housingId, timeOfDay(0 아침 ~ 1 밤), outfitTier(0~4), onEnter(placeId), onClose(), onStep(), places }

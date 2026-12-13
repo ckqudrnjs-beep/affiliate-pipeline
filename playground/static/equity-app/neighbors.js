@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 엔진 2 · 이웃 시뮬레이션 — 동네 사람 스무 명이 각자 걱정을 안고 하루하루 산다.
 // 사람(시드로 생성) × 성격 말투 × 걱정 × 걱정 단계 × 장소 = 같은 틀도 매번 다르게 읽힌다.
 // game.js·life.js 뒤에 읽는다. 전역: state, rand(), mulberry(), addRep(), fmtKRW()

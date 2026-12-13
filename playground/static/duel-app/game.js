@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 (() => {
   const CAREER_KEY = "neon_duel_career_v1";
   // 5락실 게임 아이템(사이트 코인 상점, 겉모습만): 게임 페이지 안 창(iframe)이면 부모 페이지 Bonus 에서 읽는다.
