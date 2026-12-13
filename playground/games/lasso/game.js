@@ -2114,6 +2114,11 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   //   ① touchmove 는 판 도중 어디서든(단추 위에서도) 막음 ② 단추·링크 예외는 '단추 상자 안에서 10px 이하로 움직이고 뗀 탭'만:
   //   그보다 많이 움직였거나 상자 밖에서 떼면 touchend 를 막아 눌림(click)도 없앰 ③ 판 도중엔 스크롤 막대를 숨겨(휴대폰) 막대 끌기 스크롤도 없앰(CSS).
   //   판이 끝나면(nl-on 해제) 모두 풀림.
+  // 감독관: 실행 중 오류·페이지 떠남 때도 잠금을 꼭 풂(휴대폰 페이지가 영영 안 움직이는 일 막기).
+  const nlUnlock = () => document.documentElement.classList.remove('nl-on');
+  window.addEventListener('error', nlUnlock);
+  window.addEventListener('unhandledrejection', nlUnlock);
+  window.addEventListener('pagehide', nlUnlock);
   let tsX = 0, tsY = 0, tsKeep = null, tsFar = false;
   document.addEventListener('touchstart', e => { const t = e.touches && e.touches[0]; if (t && e.touches.length === 1) { tsX = t.clientX; tsY = t.clientY; tsKeep = keepTarget(e.target); tsFar = false; } else tsFar = true; }, { passive: true, capture: true });
   document.addEventListener('touchmove', e => {
