@@ -168,7 +168,8 @@ async function newScenes(page, tag, shot, settle, ready, I) {
     await I(pk => { window.__isle.teleport(pk.x + 2.4, pk.z + 1.6, pk.x, pk.z); const p = window.__isle.state().player; window.__isle.look(p.yaw, -0.25); }, pk);
     await settle(1200); await shot("13-pickup");
   }
-  // 14 밀물(물 막 앞)
+  // 14 밀물(물 막 앞) — 앞 장면이 길면(폰) 멀리 둔 봇이 물에 빠져 판이 끝나므로 새 판에서 찍음
+  if (await I(() => !document.getElementById("result").classList.contains("hidden") || window.__isle.state().time > 40)) { await fresh(); await village(); }
   await I(() => window.__isle.zoneTo(45)); await settle(300);
   await I(() => { const z = window.__isle.state().zone, a = 0.3, d = Math.max(4, z.r - 7); window.__isle.zoneTo(z.r); window.__isle.teleport(z.x + Math.sin(a) * d, z.z + Math.cos(a) * d, z.x + Math.sin(a) * (d + 50), z.z + Math.cos(a) * (d + 50)); window.__isle.look(null, 0.0); });
   await settle(1500); await shot("14-tide");
