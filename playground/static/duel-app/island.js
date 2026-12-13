@@ -1089,7 +1089,7 @@
   function placeFpRig() {   // 오른 어깨를 카메라 기준 (x, y, z) 에(화면 밖 아래·뒤)
     const r = fpRig; if (!r) return;
     const sx = MOBILE ? 0.17 : 0.2, s = r.R.sh, k = adsAmt;   // 조준 중엔 어깨를 18cm 아래·조금 뒤로(팔뚝은 화면 밖, 손·손목만)
-    r.root.position.set(sx + s.x * FP_S, -0.3 - 0.18 * k - s.y * FP_S, 0.1 + 0.06 * k + s.z * FP_S);
+    r.root.position.set(sx + 0.06 * k + s.x * FP_S, -0.3 - 0.3 * k - s.y * FP_S, 0.1 + 0.1 * k + s.z * FP_S);
   }
   function ikMark(g, side, pos, along, palm, pose, parent) {
     const o = new THREE.Object3D(); o.position.copy(pos); (parent || g).add(o);
@@ -2086,7 +2086,7 @@
       const by = Math.abs(Math.sin(bobT * 0.5)) * 0.012 * Math.min(1, spd / 5) * (1 - adsAmt);
       const sprintK = f.sprint ? 1 : 0;
       const vmX = MOBILE ? (vmId === "pistol" ? 0.1 : 0.19) : 0.24;   // 폰: 오른쪽 버튼에 가리지 않게 안쪽으로
-      vm.position.set(vmX * (1 - adsAmt) + bx, -0.23 - (1 - adsAmt) * 0.0 + adsAmt * 0.06 - 0.17 * (1 - adsAmt) * 0 + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03, -0.44 - adsAmt * (0.74 * adsZoom() / 1.23 - 0.44) + vmSpring.z * 1.2);   /* 당김 배율만큼 총을 더 멀리(화면 속 총 크기는 그대로) */   // 조준 땐 총을 더 앞으로(화면에서 총 몸통이 작게)
+      vm.position.set(vmX * (1 - adsAmt) + bx, -0.23 - (1 - adsAmt) * 0.0 + adsAmt * 0.06 - 0.17 * (1 - adsAmt) * 0 + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03, -0.44 - adsAmt * 0.16 + vmSpring.z * 1.2);   /* 7판: 조준 땐 총을 가까이(화면에 조금 크게, 팔뚝은 총 뒤로 가림) */   /* 당김 배율만큼 총을 더 멀리(화면 속 총 크기는 그대로) */   // 조준 땐 총을 더 앞으로(화면에서 총 몸통이 작게)
       const sy = vm.userData.sightY != null ? -vm.userData.sightY * vm.scale.x : -0.17;
       vm.position.x = vm.position.x * (1 - adsAmt) + 0 * adsAmt;
       vm.position.y = (-0.2 + (sy + 0.2) * adsAmt) + ((MOBILE ? (vmId === "pistol" ? 0.075 : vmId === "fist" ? 0.05 : 0.02) : 0) + (vmId === "sniper" || vmId === "carbine" ? 0.035 : 0)) * (1 - adsAmt) + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03;
