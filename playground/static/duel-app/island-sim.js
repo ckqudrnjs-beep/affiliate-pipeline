@@ -66,7 +66,7 @@ window.ISLE_SIM = (() => {
   ];
   const AMMO_NAME = { light: "가벼운 탄", heavy: "무거운 탄", shell: "산탄" };
   const AMMO_BOX = { light: 36, heavy: 30, shell: 10 };
-  const ITEM_NAME = { bandage: "붕대", vest: "방어 조끼", frag: THROW.name };
+  const ITEM_NAME = { bandage: "붕대", vest: "방어 조끼", frag: "수류탄" };
   const BOT_NAMES = ["소라게", "갈치구이", "맹그로브", "바닷바람", "노을빛", "해파리", "모래성", "갈매기", "물보라", "조개껍데기", "야자열매", "썰물", "고둥", "파래김"];
 
   // 밀물(안전 구역) 단계: 기다림 → 좁혀짐. 한 판 최대 약 4분 40초 + 마지막 버티기

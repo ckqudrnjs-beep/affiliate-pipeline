@@ -1803,7 +1803,7 @@
     const hp = Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
     if (lastHud.ar !== ar) { lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar; }
-    setText("it-band", `붕대 ${f.bandages}`); setText("it-frag", `콩알탄 ${f.frags}`);
+    setText("it-band", `붕대 ${f.bandages}`); setText("it-frag", `수류탄 ${f.frags}`);
     const slot = f.slots[f.cur];
     if (slot) {
       const W = S.WEAPONS[slot.w];
