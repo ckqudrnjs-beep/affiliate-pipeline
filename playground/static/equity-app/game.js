@@ -3150,6 +3150,7 @@ function endQuiet() { showReceipt.tok = null; const r = document.getElementById(
 function showReceipt(lines, nwBefore) {
   const old = document.getElementById("receipt");
   if (old) old.remove();
+  document.querySelectorAll(".juice-float").forEach((e) => e.remove()); // 감독관 3회 참고 2: 앞 행동 숫자가 영수증과 겹치지 않게
   const el = document.createElement("div");
   el.id = "receipt";
   el.className = "receipt";
