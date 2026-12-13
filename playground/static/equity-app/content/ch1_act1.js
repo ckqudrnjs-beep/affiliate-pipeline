@@ -6,8 +6,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 CH1.events.push(
   // ───────── 첫 며칠: 잠자리·끼니·씻기 ─────────
   { id: "ch1a1_first_night", act: 1, minDay: 1, card: "crisis_cold", when: (s) => s.day <= 2, // 3R 비평 5: D4 에 '첫날 밤'이 나왔다
-    titleKo: "첫날 밤",
-    descKo: "가방 하나, 휴대폰 배터리 12%. 해가 지니까 바람이 달라졌다. 오늘 밤 어디서 잘지 정해야 한다.",
+    titleKo: "첫 밤을 어디서", // 4R 비평 7: 아침 카드인데 '해가 지니까'였다 → 아침 시점
+    descKo: "가방 하나, 휴대폰 배터리 12%. 어젯밤은 어디서 눈을 붙였는지도 흐릿하다. 오늘 밤 잘 곳은 해 지기 전에 정해야 한다.",
     choices: [
       { labelKo: "지하철역 지하도로 간다 (체력 -10)", stam: -10, setFlags: ["c1_slept_underpass"],
         fx: (s) => { if (rand() < 0.4) { s.mental = Math.max(0, s.mental - 8); return "새벽 1시, 역무원이 셔터를 내렸다. 계단참에서 쪼그려 잤다. 정신 -8"; } return "박스 두 장을 깔았다. 옆자리 아저씨가 신문지를 한 장 더 줬다."; } },

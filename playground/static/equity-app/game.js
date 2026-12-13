@@ -1839,7 +1839,8 @@ function spawnFloatText(text, color = "#fbbf24") {
 }
 
 function fmtKRW(n) {
-  return "₩" + Math.round(n).toLocaleString("en-US");
+  const v = Math.round(n);
+  return (v < 0 ? "-₩" : "₩") + Math.abs(v).toLocaleString("en-US");
 }
 
 function addLog(msg, tone = "") {
@@ -2318,6 +2319,11 @@ function setModalCard(kind) {
 function openModal(title, desc, buttons, kind) {
   // 3R 비평 1: 바로 앞 행동의 숫자가 아직 떠 있으면 카드 그림 위에 남지 않게 지운다
   document.querySelectorAll(".juice-float").forEach((e) => e.remove());
+  // 4R 비평 8: 번아웃 같은 큰 도장이 카드 제목을 가렸다 → 카드가 뜨면 도장은 0.8초 뒤 닫는다
+  const bm = document.getElementById("big-moment");
+  if (bm) setTimeout(() => bm.remove(), 800);
+  // 4R 비평 4: 잃어버림·손해 카드에 '기회'(네잎클로버) 그림이 붙었다 → 비 오는 일은 비, 나머지는 골목
+  if (kind === "luck" && /뒀더라|없어졌|비었|잃어|분실|도둑|손해|떠났|택시비|우산|갑자기 비|젖은/.test(title)) kind = /우산|갑자기 비|젖은/.test(title) ? "rain" : "street";
   setModalCard(kind);
   document.getElementById("modal-title").textContent = title;
   document.getElementById("modal-desc").textContent = desc;
@@ -2761,7 +2767,8 @@ const SHOCKS = [
     }
   },
   {
-    id: "inherit", kind: "money", w: 4,
+    id: "inherit", kind: "inherit", w: 4, // 4R 비평 4: 돈다발 대신 서류봉투+도장 그림
+
     when: (s) => !!s.relDied && s.day >= s.relDied.day + 4,
     title: "큰아버지의 유산",
     desc: () => `법무사 사무실에서 서류가 왔다. 지난번 부고의 큰아버지가 남긴 재산이 나한테도 온다. ${state.relDied.debt >= 500000 ? "그런데 빚도 같이 왔다." : "빚 얘기는 서류 맨 뒷장에 몇 줄 있다. 많은지 적은지는 읽어 봐도 모르겠다."}${state.relDied.went ? ` 장례식장에서 작은아버지가 한 말: "${state.relDied.hint}."` : " 얼마인지는 아무도 말해 주지 않았다."}`,
@@ -2934,7 +2941,7 @@ function checkRank() {
   return true;
 }
 function startRank(challengeId) {
-  startRun("plain", challengeId, todaySeed());
+  startRun("plain", challengeId, todaySeed(), "rank");
   state.mode = "rank";
   state.rankDay = kstDay();
   state.chronicle.unshift(`[D1] 오늘의 랭킹전 (${state.rankDay})`);
@@ -3090,10 +3097,10 @@ function openOriginPicker(challengeId, cancelable, showLocked) {
         disabled: !open,
         onClick: () => startRun(o.id, challengeId)
       };
-    }).concat(fold ? [{ label: lang === "ko" ? `🔒 출신 ${locked.length}개 더 — 등급 달성 시 열림 ▾` : `🔒 ${locked.length} more origins ▾`, onClick: () => openOriginPicker(challengeId, cancelable, true) }] : []).concat(window.Life ? [Life.pickerOption()] : []).concat([{ label: lang === "ko" ? `🏆 오늘의 랭킹전: 30일에 얼마 벌까? (모두 같은 판${(meta.rank || {})[kstDay()] ? ` · 오늘 최고 ${meta.rank[kstDay()].toLocaleString()}점` : ""})` : "🏆 Daily ranked: 30 days", onClick: () => startRank(challengeId) }, { label: lang === "ko" ? `⏱ 타임어택: 5천만 원까지 며칠? (흙수저${meta.ta ? ` · 최고 ${meta.ta.day}일 ${fmtClock(meta.ta.ms)}` : ""})` : "⏱ Time attack: ₩50M", onClick: () => { startRun("plain", challengeId); state.mode = "ta"; state.taMs = 0; state.chronicle.unshift("[D1] 타임어택 시작: 5천만 원까지"); saveState(); render(); } }, { label: lang === "ko" ? `📅 오늘의 판 (시드 #${todaySeed()}, 모두 같은 판 · 흙수저)` : `📅 Daily run (#${todaySeed()})`, onClick: () => startRun("plain", challengeId, todaySeed()) }]).concat(cancel)
+    }).concat(fold ? [{ label: lang === "ko" ? `🔒 출신 ${locked.length}개 더 — 등급 달성 시 열림 ▾` : `🔒 ${locked.length} more origins ▾`, onClick: () => openOriginPicker(challengeId, cancelable, true) }] : []).concat(window.Life ? [Life.pickerOption()] : []).concat([{ label: lang === "ko" ? `🏆 오늘의 랭킹전: 30일에 얼마 벌까? (모두 같은 판${(meta.rank || {})[kstDay()] ? ` · 오늘 최고 ${meta.rank[kstDay()].toLocaleString()}점` : ""})` : "🏆 Daily ranked: 30 days", onClick: () => startRank(challengeId) }, { label: lang === "ko" ? `⏱ 타임어택: 5천만 원까지 며칠? (흙수저${meta.ta ? ` · 최고 ${meta.ta.day}일 ${fmtClock(meta.ta.ms)}` : ""})` : "⏱ Time attack: ₩50M", onClick: () => { startRun("plain", challengeId, undefined, "ta"); state.mode = "ta"; state.taMs = 0; state.chronicle.unshift("[D1] 타임어택 시작: 5천만 원까지"); saveState(); render(); } }, { label: lang === "ko" ? `📅 오늘의 판 (시드 #${todaySeed()}, 모두 같은 판 · 흙수저)` : `📅 Daily run (#${todaySeed()})`, onClick: () => startRun("plain", challengeId, todaySeed()) }]).concat(cancel)
   );
 }
-function startRun(originId, challengeId, seed) {
+function startRun(originId, challengeId, seed, mode) {
   const ch = challengeId || (document.getElementById("sel-challenge") || {}).value || "standard";
   state = createInitialState(ch, seed);
   const o = ORIGINS.find((x) => x.id === originId) || ORIGINS[0];
@@ -3107,9 +3114,14 @@ function startRun(originId, challengeId, seed) {
   const mv = ms[state.seed % ms.length];
   state.motive = mv.id;
   state.chronicle.unshift(`[D1] 다짐: ${mv.goal}`);
+  if (mode) state.mode = mode;
+  // 4R 비평 3: 랭킹전(30일)·타임어택(5천만 원까지)인데 다짐이 '두 달·60일'이었다
+  let intro = mv.intro;
+  if (state.mode === "rank") intro = intro.replace("두 달 뒤", "한 달 뒤").replace(/60일/g, "30일");
+  else if (state.mode === "ta") intro = intro.replace("재계약은 두 달 뒤다.\n60일. 그 안에 메운다.", "재계약 날짜가 다가온다.\n하루라도 빨리 메운다.").replace("결혼식은 60일 뒤.", "결혼식 날짜가 다가온다.");
   saveState();
   render();
-  openModal(`${o.ko}의 첫날 밤`, mv.intro, [{ label: lang === "ko" ? `다짐한다: ${mv.goal}` : "Begin", onClick: () => {} }], "crisis_cold");
+  openModal(`${o.ko}의 첫날 밤`, intro, [{ label: lang === "ko" ? `다짐한다: ${mv.goal}` : "Begin", onClick: () => {} }], "crisis_cold");
 }
 
 
@@ -3142,11 +3154,17 @@ function showReceipt(lines, nwBefore) {
   const modalOpen = () => !document.getElementById("modal-backdrop").classList.contains("hidden") || !!document.getElementById("big-moment");
   let left = 2300, waited = 0;
   const tok = (showReceipt.tok = {});
+  // 4R 비평 1: fx 가 돈 숫자를 띄우기 전에 묻는다 — 영수증이 곧 뜨거나 줄이 나오는 중이면 남은 ms(그 뒤에 띄움)
+  const reveal = (lines.length + 1) * 120 + 300;
+  window.FX_receiptWait = () => {
+    if (showReceipt.tok !== tok || (el.dataset.started && !el.isConnected) || waited >= 120000) return 0;
+    return tok.at ? Math.max(0, tok.at + reveal - performance.now()) : reveal + 200;
+  };
   const tick = () => {
     if (showReceipt.tok !== tok || (!el.isConnected && el.dataset.started)) return; // 다음 날 영수증이 대신 들어왔다
     if (modalOpen()) { el.style.display = "none"; waited += 150; if (waited < 120000) setTimeout(tick, 150); else el.remove(); return; }
     if (!el.dataset.started) {
-      el.dataset.started = "1"; el.style.display = ""; document.body.appendChild(el);
+      el.dataset.started = "1"; tok.at = performance.now(); el.style.display = ""; document.body.appendChild(el);
       // 3R 비평 3: 휴대폰은 위쪽(순자산·현금)을 덮지 않게 아래 휴대폰 판 바로 위(장면 아래쪽)에 둔다
       if (window.innerWidth <= 700) {
         const ps = document.getElementById("phone-stats");

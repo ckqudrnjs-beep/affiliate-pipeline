@@ -253,6 +253,9 @@
     show(b, a, rect, where);
   }
   function show(b, a, rect, where) {
+    // 4R 비평 1: 카드를 닫는 순간 영수증이 뜨면 돈 숫자가 'D1 정산' 제목을 덮었다 → 영수증 줄이 다 나온 뒤에 띄운다(그때는 영수증을 피해 자리를 잡는다)
+    const rw = typeof window.FX_receiptWait === "function" ? window.FX_receiptWait() : 0;
+    if (rw > 0) { setTimeout(() => { let cur = null; try { cur = state; } catch (_) {} if (a.ref === cur) show(b, a, rect, where); }, rw); return; }
     const cx = rect.left + rect.width / 2;
     const k = ko();
     const money = [];
@@ -273,7 +276,8 @@
       const onPhone = r && r.height < 30; // 휴대폰 판의 얇은 막대
       // 막대 바로 위에 숫자 하나(막대 너비 안). 막대가 안 보이면 아래 한 줄에 이름과 같이
       // PC 휴대폰 판: 위 줄이 시계라 막대 위에 겹쳐서 짧게만 뜬다(3R 비평 7)
-      if (r && pcPhone && onPhone) float(txt, d > 0 ? C[key] : C.bad, r.left + r.width / 2, r.top - 4, n++, "jf-stat jf-low");
+      // 4R 비평 6: 막대 가운데에 띄우면 '체력'·'정신' 라벨을 덮었다 → 오른쪽 값 바로 왼쪽(막대 빈 칸)에서 띄운다
+      if (r && pcPhone && onPhone) { const em = document.querySelectorAll("#phone-stats .ps")[{ stamina: 0, hygiene: 1, mental: 2 }[key]]?.querySelector("em"); const er = em && em.getBoundingClientRect(); float(txt, d > 0 ? C[key] : C.bad, er && er.width ? er.left - txt.length * 5.5 - 3 : r.right - 30, r.top - 4, n++, "jf-stat jf-low"); }
       else if (r) float(txt, d > 0 ? C[key] : C.bad, r.left + r.width / 2, r.top - 20, n++, "jf-stat");
       else loose.push([`${label} ${txt}`, d > 0 ? C[key] : C.bad]);
       // 바뀐 능력치 막대 번쩍 (왼쪽 판 + 휴대폰 판)

@@ -1704,6 +1704,27 @@
   }
   S.family = S.parents; // 형·동생 사건: 그림은 같고 꼬리표만 '가족'
   S.obit = S.rain; // 부고 문자: 밥상 그림(하트) 대신 비 오는 골목
+  // 4R 비평 4: 유산(빚이 더 클 수도 있는 서류) — 돈다발 대신 법무사 서류봉투와 빨간 도장
+  S.inherit = {
+    bg() {
+      grad(0, 0, W, H, ["#0e0a14", "#1a1424", "#2a2030"]);
+      glow(60, 30, 50, 30, "#5a4630", 0.7);
+      R(0, 60, W, 20, OL); R(0, 61, W, 19, "#4a2c18"); R(0, 61, W, 1, "#7a4c2c"); dith(0, 63, W, 17, "#2c180c", 0.3);
+      // 누런 서류봉투(접힌 덮개 선, 겉면 글줄)
+      box(18, 22, 58, 38, "#c8a46a"); R(20, 24, 54, 34, "#d8b47a");
+      line(19, 23, 47, 42, "#a8844a"); line(75, 23, 47, 42, "#a8844a");
+      R(26, 49, 28, 1, "#7a5a30"); R(26, 52, 18, 1, "#7a5a30");
+      // 봉투에서 꺼낸 서류 한 장
+      box(84, 26, 26, 34, "#f4eedc");
+      for (let k = 0; k < 6; k++) R(87, 30 + k * 4, 19 - (k % 2) * 6, 1, "#8a8070");
+      R(95, 48, 9, 7, "#c0202a"); R(96, 49, 7, 5, "#e04a4a"); R(98, 50, 3, 3, "#c0202a");
+    },
+    fg(t) {
+      const ph = ((t / 125) | 0) % 16;
+      const lift = [0, 0, 0, 0, 0, 1, 3, 6, 9, 11, 11, 9, 6, 3, 1, 0][ph];
+      spr(["..HH..", ".HHHH.", "..HD..", "..HD..", ".HHHD.", "HHHHDD", "RRRRRR"], { H: "#9a6a3a", D: "#5a3a1a", R: "#c0202a" }, 96, 41 - lift);
+    }
+  };
   const cache = {};
   function bgOf(kind) {
     if (cache[kind]) return cache[kind];
@@ -1738,6 +1759,7 @@
     parents: { ko: "부모님", color: "#f0a8a0" },
     family: { ko: "가족", color: "#f0a8a0" },
     obit: { ko: "부고", color: "#b8b8c8" },
+    inherit: { ko: "유산", color: "#d8b47a" },
     date: { ko: "연애", color: "#ff8ab0" },
     wedding: { ko: "결혼", color: "#fff0c8" },
     phone_scam: { ko: "전화", color: "#ff4f8a" },

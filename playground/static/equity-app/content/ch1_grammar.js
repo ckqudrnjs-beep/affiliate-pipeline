@@ -1311,6 +1311,8 @@
   var DAYS_GAP = 10;
   function eligible(fr, s, c, placeId) {
     if (placeId && fr.places.indexOf(placeId) < 0) return false;
+    // 4R 비평 5: 문자·전화로 오는 일(가족 사칭·대출 문자·택배 문자·엄마·형 연락)은 장소와 상관없다 → 아침 카드로만
+    if (placeId && placeId !== "home" && /^(sms_|spam_flood$|mom_call$|bro_call$|guarantee_call$)/.test(fr.id)) return false;
     var used = (s.gramUsed || {})[fr.id];
     if (used != null && s.day - used < DAYS_GAP && s.day >= used) return false;
     try { if (fr.when && !fr.when(s, c)) return false; } catch (e) { return false; }
