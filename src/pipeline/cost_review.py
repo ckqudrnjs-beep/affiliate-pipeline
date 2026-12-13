@@ -29,6 +29,8 @@ DOWN_PCT = 40      # 2주 연속 이 % 이하(+5시간 한도에 걸릴 만큼 �
 WASTE_WARN = 0.10  # 회차 끝에 크레딧의 10% 넘게 남을 것 같으면 알림
 WARN_DAYS = 14     # 이 날수 안으로 회차 끝이 오면 ⚠️ (그 전에는 남은 금액만)
 URGENT_DAYS = 7    # 이 안이면 '오늘 저녁 쓸 곳 고르기'
+JUDGE_WEEKDAYS = (0, 1)  # 주간 % 는 초기화(화 15:00 KST) 직전인 월·화에 본 것만 판정에 쓴다(초기화 직후 값은 0 에 가까움)
+DUET_UNTIL = "2027-01-09"  # Duet 크레딧이 주간 사용량을 대신 내는 기간(1/8 23:59 PT = 1/9 16:59 KST): 이 기간 주는 판정에 안 씀
 FABLE_WARN = 60    # Fable 칸(주간 한도의 최대 50%)이 이 % 넘으면 어느 스레드를 Opus 로 바꿀지 알림 (12/13 코디네이터·BK 합의)
 
 # BK 가 읽는 이름 (영어 작업 이름 대신)
@@ -71,7 +73,11 @@ def credit_status(today: dt.date) -> dict:
 
 def ultra_verdict(log: list[dict], api_used_usd: float, today: dt.date) -> dict:
     """주간 사용량 기록 + API 크레딧 사용으로 울트라 유지/하향을 숫자로 판단한다. judge=false 기록은 참고만."""
-    recent = sorted((r for r in log if r.get("judge", True)), key=lambda r: r["week_of"])[-4:]
+    def ok(r: dict) -> bool:
+        seen = r.get("seen", r["week_of"])
+        return (r.get("judge", True) and seen > DUET_UNTIL
+                and dt.date.fromisoformat(seen).weekday() in JUDGE_WEEKDAYS)
+    recent = sorted((r for r in log if ok(r)), key=lambda r: r["week_of"])[-4:]
     pcts = [r["weekly_pct"] for r in recent if r.get("weekly_pct") is not None]
     hit = any(r.get("hit_limit") for r in recent)
     hit_5h = any(r.get("hit_5h") for r in recent)
@@ -79,7 +85,9 @@ def ultra_verdict(log: list[dict], api_used_usd: float, today: dt.date) -> dict:
     credit_back = round(min(max(api_used_usd - 100, 0), 100), 2)
     extra = round(100 - credit_back, 2)
     if len(pcts) < 2:
-        v, why = "판단 보류", f"판정에 쓸 주간 기록이 {len(pcts)}주뿐(2주 필요)"
+        v = "판단 보류 → 기본은 유지"
+        why = (f"판정에 쓸 주간 기록이 {len(pcts)}주뿐(2주 필요). 1/9 까지는 Duet 크레딧이 사용량을 대신 내서 주간 %가 낮게 나와 판정에 안 씀"
+               if today.isoformat() <= "2027-01-26" else f"판정에 쓸 주간 기록이 {len(pcts)}주뿐(2주 필요, 월·화에 본 화면만)")
     elif hit or max(pcts) >= KEEP_PCT:
         v, why = "유지", f"최근 최고 {max(pcts)}% (기준 {KEEP_PCT}%↑ 또는 한도 걸림) → Max 였으면 그 주에 멈춤"
     elif hit_5h:
@@ -118,13 +126,13 @@ def report(today: dt.date | None = None) -> str:
     log = _load(USAGE_LOG, [])
     c = credit_status(today)
     lines = [f"## 비용 총괄 점검 {today.month}/{today.day}", "",
-             f"**API 크레딧** {md(c['start'])}~{md(c['end'])} 회차: {c['credit']:.0f}달러 중 {c['used']}달러 사용, "
-             f"{c['left']}달러 남음 (최근 7일 하루 {c['per_day']}달러, {md(c['end'])} 지나면 소멸)."]
+             f"**API 크레딧** {md(c['start'])}~{md(c['end'])} 회차: {c['credit']:.0f}달러 중 {c['used']:.2f}달러 사용, "
+             f"{c['left']:.2f}달러 남음 (최근 7일 하루 {c['per_day']:.2f}달러, {md(c['end'])} 지나면 소멸)."]
     top = ", ".join(f"{JOB_KO.get(k, k)} {v}" for k, v in list(c["by_job"].items())[:4])
     if top:
         lines.append(f"많이 쓴 곳: {top}.")
     if c["waste"] > c["credit"] * WASTE_WARN and c["days_left"] <= WARN_DAYS:
-        msg = f"⚠️ 이 속도면 약 {c['waste']}달러가 쓰이지 않고 사라짐."
+        msg = f"⚠️ 이 속도면 약 {c['waste']:.2f}달러가 쓰이지 않고 사라짐."
         if c["days_left"] <= URGENT_DAYS:
             msg += " 남은 크레딧 묶음 작업 중 쓸 곳을 오늘 저녁에 고르셔야 함."
         else:
@@ -142,10 +150,11 @@ def report(today: dt.date | None = None) -> str:
         lines.append(f"**Duet 크레딧** 주 {duet['usd_week']}달러, {duet['resets']} 사라짐, {md(duet['until'])}까지 ({seen}).")
     if last and last.get("fable_pct") is not None:
         f = last["fable_pct"]
+        when = md(last.get("seen", last["week_of"]))
         if f > FABLE_WARN:
-            lines.append(f"⚠️ **Fable 칸 {f}%** (기준 {FABLE_WARN}%) → 화요일 초기화 전에 멈출 수 있음. 바꿀 순서: 나머지 5락실 게임 → 게임 6개 재검수 스레드를 Opus 로(에잇섬은 Fable 유지). 스레드 화면에서 BK 가 모델을 바꿈.")
+            lines.append(f"⚠️ **Fable 칸 {f}%** ({when} 기록, 기준 {FABLE_WARN}%) → 화요일 초기화 전에 멈출 수 있음. 바꿀 순서: 나머지 5락실 게임 → 게임 6개 재검수 스레드를 Opus 로(에잇섬은 Fable 유지). 스레드 화면에서 BK 가 모델을 바꿈.")
         else:
-            lines.append(f"Fable 칸 {f}% (기준 {FABLE_WARN}% 아래).")
+            lines.append(f"Fable 칸 {f}% ({when} 기록, 기준 {FABLE_WARN}% 아래).")
     lines.append("")
     if c["credit"] >= 200:
         u = ultra_verdict(log, c["used"], today)
@@ -154,7 +163,7 @@ def report(today: dt.date | None = None) -> str:
     else:
         u = ultra_verdict(log, 0, today)
         lines.append(f"**울트라 유지 판단: {u['verdict']}** — {u['why']}.")
-    if not last or last.get("seen", last["week_of"]) < (today - dt.timedelta(days=7)).isoformat():
+    if not last or last.get("seen", last["week_of"]) <= (today - dt.timedelta(days=7)).isoformat():
         lines.append("BK 1분: https://claude.ai/settings/usage 화면 한 장(주간 %, Duet 크레딧, 5시간 한도에 걸린 적 있는지).")
     soon = upcoming(paid, today)
     if soon:

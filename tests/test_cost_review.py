@@ -30,15 +30,18 @@ class CostReviewTest(unittest.TestCase):
                 C.check_budget(day, "polish", 96)
 
     def test_ultra_verdict(self):
-        w = lambda d, p, hit=False: {"week_of": d, "weekly_pct": p, "hit_limit": hit}
-        self.assertEqual(R.ultra_verdict([w("2026-12-14", 30)], 0, dt.date(2026, 12, 20))["verdict"], "판단 보류")
-        self.assertEqual(R.ultra_verdict([w("2026-12-14", 30), w("2026-12-21", 70)], 0, dt.date(2026, 12, 28))["verdict"], "유지")
-        self.assertEqual(R.ultra_verdict([w("2026-12-14", 35), w("2026-12-21", 38)], 0, dt.date(2026, 12, 28))["verdict"], "하향 추천(Max)")
-        self.assertEqual(R.ultra_verdict([w("2026-12-14", 20), w("2026-12-21", 30, True)], 0, dt.date(2026, 12, 28))["verdict"], "유지")
-        five = [w("2026-12-14", 20), {**w("2026-12-21", 30), "hit_5h": True}]
-        self.assertEqual(R.ultra_verdict(five, 0, dt.date(2026, 12, 28))["verdict"], "유지")  # Max 는 5시간 한도가 있음
-        self.assertEqual(R.ultra_verdict([{**w("2026-12-08", 3), "judge": False}, w("2026-12-14", 30)], 0, dt.date(2026, 12, 20))["verdict"], "판단 보류")
-        v = R.ultra_verdict([], 180, dt.date(2026, 12, 28))
+        w = lambda d, p, hit=False: {"week_of": d, "seen": d, "weekly_pct": p, "hit_limit": hit}
+        self.assertEqual(R.ultra_verdict([w("2027-01-18", 30)], 0, dt.date(2027, 1, 19))["verdict"], "판단 보류 → 기본은 유지")
+        self.assertEqual(R.ultra_verdict([w("2027-01-18", 30), w("2027-01-25", 70)], 0, dt.date(2027, 1, 26))["verdict"], "유지")
+        self.assertEqual(R.ultra_verdict([w("2027-01-18", 35), w("2027-01-25", 38)], 0, dt.date(2027, 1, 26))["verdict"], "하향 추천(Max)")
+        self.assertEqual(R.ultra_verdict([w("2027-01-18", 20), w("2027-01-25", 30, True)], 0, dt.date(2027, 1, 26))["verdict"], "유지")
+        five = [w("2027-01-18", 20), {**w("2027-01-25", 30), "hit_5h": True}]
+        self.assertEqual(R.ultra_verdict(five, 0, dt.date(2027, 1, 26))["verdict"], "유지")  # Max 는 5시간 한도가 있음
+        self.assertEqual(R.ultra_verdict([{**w("2027-01-11", 3), "judge": False}, w("2027-01-18", 30)], 0, dt.date(2027, 1, 19))["verdict"], "판단 보류 → 기본은 유지")
+        # Duet 기간(1/9 까지)·초기화 직후(수요일) 화면은 판정에 안 씀
+        self.assertTrue(R.ultra_verdict([w("2026-12-21", 10), w("2026-12-28", 10)], 0, dt.date(2027, 1, 5))["verdict"].startswith("판단 보류"))
+        self.assertTrue(R.ultra_verdict([w("2027-01-20", 10), w("2027-01-27", 10)], 0, dt.date(2027, 1, 28))["verdict"].startswith("판단 보류"))
+        v = R.ultra_verdict([], 180, dt.date(2027, 1, 26))
         self.assertEqual((v["credit_back"], v["extra_usd"]), (80, 20))
 
     def test_report_runs(self):
