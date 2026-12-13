@@ -78,24 +78,33 @@ async function shoot(browser, arg) {
   }
   await page.waitForTimeout(150);
   const file = path.join(OUT, slug + (lang ? '-' + lang : '') + (PHONE ? '-phone' : '') + '.png');
-  await page.screenshot({ path: file, type: 'png' });
+  // 무거운 3D 게임(끊어진 하늘)은 CI 의 소프트웨어 그래픽에서 그림 한 장 뽑는 데 30초를 넘기기도 한다(12/13 3번 실패) → 90초까지 기다림
+  await page.screenshot({ path: file, type: 'png', timeout: 90000 });
   await ctx.close();
   if (errs.length) console.log(slug, '페이지 오류:', errs.slice(0, 3).join(' | '));
   console.log('찍음', arg, file);
 }
+
+const LAUNCH_ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio'];
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   let bad = 0;
   for (const s of SLUGS) {
     // 게임마다 새 브라우저(앞 게임의 오디오·웹GL 상태가 다음 게임을 멈추게 하지 않게)
-    const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
-    let to;
-    try {
-      await Promise.race([shoot(browser, s), new Promise((_, no) => { to = setTimeout(() => no(new Error('3분 넘게 걸림')), 180000); })]);
-    } catch (e) { bad++; console.error('실패', s, e.message); }
-    clearTimeout(to);
-    await browser.close().catch(() => {});
+    const browser0 = await chromium.launch({ args: LAUNCH_ARGS });
+    let to, ok = false;
+    // 가끔 CI 가 느려 시간 초과가 나므로 새 브라우저로 한 번 더 찍어 본다(12/13: sky 가 번갈아 실패·성공)
+    for (let tryNo = 1; tryNo <= 2 && !ok; tryNo++) {
+      const browser = tryNo === 1 ? browser0 : await chromium.launch({ args: LAUNCH_ARGS });
+      try {
+        await Promise.race([shoot(browser, s), new Promise((_, no) => { to = setTimeout(() => no(new Error('4분 넘게 걸림')), 240000); })]);
+        ok = true;
+      } catch (e) { console.error((tryNo === 1 ? '다시 시도' : '실패'), s, e.message); }
+      clearTimeout(to);
+      await browser.close().catch(() => {});
+    }
+    if (!ok) bad++;
   }
   process.exit(bad ? 1 : 0);
 })();
