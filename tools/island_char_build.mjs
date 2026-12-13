@@ -42,16 +42,20 @@ for (const n of base.getRoot().listNodes()) { const mesh = n.getMesh(); if (!mes
     if (!out.length) prim.dispose(); else idx.setArray(new Uint32Array(out)); } }
 // 옷 안 살(팔 조각의 MI_Regular_Male)은 남김. 안 쓰는 속성 지움
 for (const doc of [outfit, base]) for (const m of doc.getRoot().listMeshes()) for (const p of m.listPrimitives()) for (const s of ['TEXCOORD_1', 'TEXCOORD_2', 'COLOR_0', 'COLOR_1', 'TANGENT']) if (p.getAttribute(s)) p.setAttribute(s, null);
+// 장화: 발목 아래는 짙은 전투화, 위(정강이)는 바지 밑단처럼 — 높이로 점 색을 넣음(버클 색이 사라짐)
+for (const n of outfit.getRoot().listNodes()) if (n.getMesh() && /Feet/.test(n.getName())) for (const pr of n.getMesh().listPrimitives()) { const P = pr.getAttribute('POSITION'), c = new Float32Array(P.getCount() * 3), e = [];
+  for (let i = 0; i < P.getCount(); i++) { const y = P.getElement(i, e)[1]; const v = y < 0.2 ? 0.22 : y < 0.235 ? 0.22 + (y - 0.2) / 0.035 * 0.78 : 1; c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = v; }
+  pr.setAttribute('COLOR_0', outfit.createAccessor().setType('VEC3').setArray(c).setBuffer(outfit.getRoot().listBuffers()[0])); }
 const doc = outfit; mergeDocuments(doc, base);
 const root = doc.getRoot(); const sc = root.listScenes(); for (const n of sc[1].listChildren()) { sc[1].removeChild(n); sc[0].addChild(n); } sc[1].dispose();
 // 재질·그림
 const buf = root.listBuffers()[0]; for (const a of root.listAccessors()) a.setBuffer(buf); root.listBuffers().slice(1).forEach(b => b.dispose());
 const tex = async (p, size, name, q = 82, a = 1, b = 0) => doc.createTexture(name).setMimeType('image/jpeg').setImage(new Uint8Array(await sharp(p).resize(size, size).removeAlpha().linear(a, b).jpeg({ quality: q, mozjpeg: true }).toBuffer()));
-// 옷 그림: 밝히고, 풀빛 천을 올리브(전투복 색)로 — 초록이 센 점만 빨강을 올리고 채도를 낮춤
-const oliveTex = async (p, size) => { const { data, info } = await sharp(p).resize(size, size).removeAlpha().linear(1.45, 22).raw().toBuffer({ resolveWithObject: true });
-  for (let i = 0; i < data.length; i += 3) { const r = data[i], g = data[i + 1], b = data[i + 2]; if (g > r * 1.08 && g > b * 1.08) { const k = Math.min(1, (g - Math.max(r, b)) / 40); const nr = r + (g * 0.86 - r) * k, nb = b + (g * 0.52 - b) * k * 0.6, l = (nr + g + nb) / 3; data[i] = nr + (l - nr) * 0.25; data[i + 1] = g + (l - g) * 0.25 * k; data[i + 2] = nb + (l - nb) * 0.1; } }
-  return doc.createTexture('outfit').setMimeType('image/jpeg').setImage(new Uint8Array(await sharp(data, { raw: info }).jpeg({ quality: 82, mozjpeg: true }).toBuffer())); };
-const tOut = await oliveTex(outfitTexP, 1024), tSkin = await tex(skinTexP, 512, 'skin', 82, 1.12, 6);
+// 옷 그림: 색을 빼고 밝은 회색 주름만 남김(천 색은 island.js 가 조각마다 입힘 → 상의·바지·전투화 톤을 따로, 판타지 장식 색은 사라짐)
+const greyTex = async (p, size) => { const { data, info } = await sharp(p).resize(size, size).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  for (let i = 0; i < data.length; i += 3) { const l = 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]; const v = Math.max(120, Math.min(245, 190 + (l - 60) * 0.6)); data[i] = data[i + 1] = data[i + 2] = v; }
+  return doc.createTexture('outfit').setMimeType('image/jpeg').setImage(new Uint8Array(await sharp(data, { raw: info }).jpeg({ quality: 80, mozjpeg: true }).toBuffer())); };
+const tOut = await greyTex(outfitTexP, 512), tSkin = await tex(skinTexP, 512, 'skin', 82, 1.12, 6);
 const tEye = eyeTexP ? await tex(eyeTexP, 128, 'eye', 85) : null;
 const byName = {};
 for (const m of root.listMaterials()) { const n = m.getName(); let keep = byName[n];
@@ -63,6 +67,6 @@ for (const m of root.listMaterials()) { const n = m.getName(); let keep = byName
 console.log('materials', root.listMaterials().map(m => m.getName()).join(','));
 for (const n of root.listNodes()) if (n.getMesh()) for (const pr of n.getMesh().listPrimitives()) { const P = pr.getAttribute('POSITION'), ix = pr.getIndices().getArray(); const mn=[9,9,9], mx=[-9,-9,-9]; for (const i of ix) { const e = P.getElement(i, []); for (let k=0;k<3;k++){ mn[k]=Math.min(mn[k],e[k]); mx[k]=Math.max(mx[k],e[k]); } } console.log(' bbox', n.getName(), pr.getMaterial().getName(), mn.map(x=>x.toFixed(3)).join(' '), '..', mx.map(x=>x.toFixed(3)).join(' ')); }
 const ratio = +(ratioS || 1);
-await doc.transform(dedup(), unpartition(), weld(), ...(ratio < 1 ? [simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.002 })] : []), prune({ keepAttributes: false }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12 }));
+await doc.transform(dedup(), unpartition(), weld(), ...(ratio < 1 ? [simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.002 })] : []), prune({ keepAttributes: true }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12 }));
 for (const n of root.listNodes()) if (n.getMesh()) console.log(' out', n.getName(), n.getMesh().listPrimitives().map(p => p.getMaterial().getName() + ':' + p.getAttribute('POSITION').getCount() + 'v/' + p.getIndices().getCount() / 3 + 't').join(' '));
 const glb = await io.writeBinary(doc); fs.writeFileSync(outP, glb); console.log('wrote', outP, glb.length);

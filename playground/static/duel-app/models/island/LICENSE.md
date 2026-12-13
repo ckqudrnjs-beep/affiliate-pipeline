@@ -30,6 +30,6 @@ https://www.patreon.com/quaternius
 
 - 옷 팩에서 두건(Head_Hood)·어깨 가죽(Acc_Pauldron)·팔 보호대(Arms_Bracer)를 뺌. 몸 팩에서는 머리·목만 남김.
 - 뼈 이름을 마네킹(UAL) 이름으로 바꿈(pelvis → DEF-hips 등). 뼈대 구조·방향은 같고 길이만 몇 cm 다름.
-- 옷 그림을 1024 JPEG 로 줄이고 밝히고, 풀빛 천을 올리브색(가상의 평범한 전투복)으로 바꿈. 노멀·ORM 그림은 뺌.
-- 삼각형을 60% 로 줄이고 좌표를 양자화(KHR_mesh_quantization). 파일 약 0.67MB.
+- 옷 그림은 색을 빼고 밝은 회색 주름만 남긴 512 JPEG(천 색은 island.js 가 상의·바지·전투화·탄띠마다 입힘). 장화 조각에는 높이별 점 색(발목 아래 짙게)을 넣음. 노멀·ORM 그림은 뺌.
+- 삼각형을 60% 로 줄이고 좌표를 양자화(KHR_mesh_quantization). 파일 약 0.62MB. 만드는 스크립트: tools/island_char_build.mjs
 - 헬멧·전투모·조끼·배낭·색 띠는 파일에 없고 island.js 가 코드로 붙인다(실제 나라·부대 표지 없음).
