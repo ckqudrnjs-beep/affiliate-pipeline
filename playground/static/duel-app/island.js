@@ -154,16 +154,18 @@
   function requestLock() { if (!MOBILE && QS.get("autostart") !== "1") $("c").requestPointerLock && $("c").requestPointerLock(); }
 
   // ───────── 경기 만들기 ─────────
-  function newMatch(seed) {
+  let ME = 0;   // 내 사람 번호(같이 하기 손님이면 1..3)
+  function newMatch(seed, net) {
     winOrbitT = 0; if (winRig) { scene.remove(winRig.group); winRig = null; }
     if (vis) { scene.remove(vis.root); disposeTree(vis.root); }
     for (const fv of fighterVis) { scene && fv.rig && scene.remove(fv.rig.group); fv.tag && fv.tag.remove(); }
     fighterVis.length = 0;
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
-    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn });
+    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans });
     st.paused = true;
-    player = st.fighters[0];
+    ME = net ? net.me || 0 : 0;
+    player = st.fighters[ME];
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null;
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
@@ -182,6 +184,12 @@
     showBanner("에잇섬", (QS.get("seed") ? `씨앗 ${seed} · ` : "") + "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기", 30, "start");
     window.__isleSeed = seed;
   }
+  // island-net.js 가 쓰는 최소 연결
+  window.__isleCore = {
+    st: () => st, player: () => player, me: () => ME, ready: () => assetsReady, mobile: MOBILE,
+    newMatch: (seed, net) => newMatch(seed, net), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
+    toStart: () => { inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
+  };
   function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }
 
   function buildScene() {
@@ -208,7 +216,7 @@
   // ───────── 사람 모양(봇) ─────────
   function addFighterVis(f) {
     const fv = { f, rig: null, tag: null, gunW: undefined, anim: "idle", deadT: -1, fade: 1, stepT: 0, seeT: 0, visible: false, flashT: 0, hpShowT: 0, idx: f.id };
-    if (f.isBot) {
+    if (f.id !== ME) {   // 봇 + (같이 하기) 다른 사람
       const rig = window.GAME_ASSETS.createRiggedSoldierMesh("enemy", "bot");
       if (rig) {
         const outfit = new THREE.Color(OUTFIT[(f.id - 1) % 7]), acc = new THREE.Color(ACCENT[(f.id - 1) % 7]);
@@ -1606,7 +1614,7 @@
             for (const s of e.shots) {
               if (dist < 160) tracer(mx, my, mz, s.x, s.y, s.z, "#ffd38a");
               // 옆을 스친 총알
-              if (player.alive && s.tgt !== 0) {
+              if (player.alive && s.tgt !== ME) {
                 const dx = s.x - e.ox, dy = s.y - e.oy, dz = s.z - e.oz, L = Math.hypot(dx, dy, dz) || 1;
                 const t = ((ex - e.ox) * dx + (ey - e.oy) * dy + (ez - e.oz) * dz) / (L * L);
                 if (t > 0 && t < 1) {
@@ -1625,16 +1633,16 @@
           }
           break;
         }
-        case "punch": if (e.f === 0) { reloadAnim = 0; punchT = 0.24; vmSpring.vz -= 1.2; pitchKick = Math.min(0.35, pitchKick + 0.012); yawKick += 0.01; camShake = Math.min(0.5, camShake + 0.08); if (!e.hit) SFX.swish(); } break;
+        case "punch": if (e.f === ME) { reloadAnim = 0; punchT = 0.24; vmSpring.vz -= 1.2; pitchKick = Math.min(0.35, pitchKick + 0.012); yawKick += 0.01; camShake = Math.min(0.5, camShake + 0.08); if (!e.hit) SFX.swish(); } break;
         case "hit": {
           const fv = fighterVis[e.tgt];
-          if (fv && fv.rig && e.tgt !== 0) { fv.rig.playHit(); fv.hpShowT = 3; }
-          if (e.att === 0 && e.tgt !== 0) {
+          if (fv && fv.rig && e.tgt !== ME) { fv.rig.playHit(); fv.hpShowT = 3; }
+          if (e.att === ME && e.tgt !== ME) {
             A && A.hit(e.head);
             hitMarker(e.head ? "head" : "");
             if (e.x != null) dmgNumber(e.x, e.y + 0.3, e.z, e.dmg, e.head ? "head" : e.armor ? "ar" : "");
           }
-          if (e.tgt === 0) {
+          if (e.tgt === ME) {
             hurtFlash = Math.min(1, hurtFlash + e.dmg / 40);
             if (e.zone) { const hb = document.querySelector("#status .bar.hp"); hb.classList.remove("flash"); void hb.offsetWidth; hb.classList.add("flash"); }
             if (!e.zone) { const a = st.fighters[e.att]; if (a) hurtArc(a.x, a.z); SFX.hurt(); camShake = Math.min(0.5, camShake + 0.12); }
@@ -1644,17 +1652,17 @@
         case "kill": {
           const fv = fighterVis[e.tgt];
           if (fv && fv.rig) { fv.deadT = 0; const ok = fv.rig.playDeath(); fv.dieAnim = ok; }
-          if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === 0 ? "dead" : "");
-          else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === 0 ? "me" : e.tgt === 0 ? "dead" : "");
-          if (e.att === 0 && e.tgt !== 0) {
+          if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === ME ? "dead" : "");
+          else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
+          if (e.att === ME && e.tgt !== ME) {
             A && A.kill(e.head); hitMarker("kill");
             centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.aliveCount}명 남음</small>`, 2);
           }
-          if (e.tgt === 0) { selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
+          if (e.tgt === ME) { selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
           break;
         }
         case "pickup": {
-          if (e.f === 0) {
+          if (e.f === ME) {
             const p = e.p;
             SFX.pickup();
             const txt = p.kind === "weapon" ? `${S.WEAPONS[p.w].name} <span style="color:${S.TIERS[p.tier || 0].color}">${S.TIERS[p.tier || 0].name}</span>` : p.kind === "ammo" ? `${S.AMMO_NAME[p.ammo]} +${p.n}` : p.kind === "vest" ? "방어 조끼 50" : `${S.ITEM_NAME[p.kind]} +${p.n}`;
@@ -1663,14 +1671,14 @@
           removePickupVis(e.p);
           break;
         }
-        case "reload": if (e.f === 0) { A && A.reload(); reloadAnim = 1; reloadDur = e.dur; } break;
-        case "dry": if (e.f === 0) A && A.dryFire && A.dryFire(); break;
-        case "land": if (e.f === 0) { A && A.land && A.land(); landDip = 0.25; } break;
-        case "landed": if (e.f === 0) { A && A.land && A.land(); landDip = 0.35; } break;
-        case "heal": if (e.f === 0) SFX.tick(); break;
-        case "healed": if (e.f === 0) SFX.heal(); break;
-        case "swap": if (e.f === 0) equipT = 1; break;
-        case "throw": if (e.f === 0) { vmSpring.vz -= 3; vmSpring.vrx += 4; } break;
+        case "reload": if (e.f === ME) { A && A.reload(); reloadAnim = 1; reloadDur = e.dur; } break;
+        case "dry": if (e.f === ME) A && A.dryFire && A.dryFire(); break;
+        case "land": if (e.f === ME) { A && A.land && A.land(); landDip = 0.25; } break;
+        case "landed": if (e.f === ME) { A && A.land && A.land(); landDip = 0.35; } break;
+        case "heal": if (e.f === ME) SFX.tick(); break;
+        case "healed": if (e.f === ME) SFX.heal(); break;
+        case "swap": if (e.f === ME) equipT = 1; break;
+        case "throw": if (e.f === ME) { vmSpring.vz -= 3; vmSpring.vrx += 4; } break;
         case "boom": {
           A && A.explode && A.explode();
           spark(e.x, e.y + 0.3, e.z, "#ffd080", 30, 9, 0.35, 0.5, -8);
@@ -2189,7 +2197,7 @@
   let resultTimer = 0, winOrbitT = 0;
   function showResult() {
     resultShown = true;
-    const f = player, win = st.over && st.winner === 0;
+    const f = player, win = st.over && st.winner === ME;
     $("r-title").textContent = win ? "마지막 한 사람!" : f.alive ? "아직 경기 중" : "탈락";
     const place = f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;
     $("r-place").innerHTML = `${place}위 <small>/ 8</small>`;
@@ -2201,7 +2209,7 @@
       const ki = f.killInfo || {};
       by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ") + " 에서 당했습니다";
     }
-    if (st.over && st.winner != null && st.winner !== 0) by += ` · 1위 ${nameOf(st.winner)}`;
+    if (st.over && st.winner != null && st.winner !== ME) by += ` · 1위 ${nameOf(st.winner)}`;
     $("r-by").textContent = by;
     $("btn-watch").classList.toggle("hidden", st.over || f.alive);
     $("result").classList.remove("hidden");
@@ -2265,7 +2273,9 @@
       if (!player.alive) deathT += realDt;
       simAcc += realDt;
       let n = 0;
-      while (simAcc >= 1 / 60 && n < 30) { S.step(st, 1 / 60); simAcc -= 1 / 60; n++; }
+      const NETH = window.ISLE_NET && window.ISLE_NET.active ? window.ISLE_NET : null;   // 같이 하기(island-net.js)
+      if (NETH && NETH.role === "guest") { NETH.guestStep(realDt); simAcc = 0; }
+      else { while (simAcc >= 1 / 60 && n < 30) { if (NETH) NETH.hostInputs(); S.step(st, 1 / 60); simAcc -= 1 / 60; n++; } if (NETH) NETH.hostAfter(realDt); }
       if (n >= 30) simAcc = 0;
       processEvents();
       if (!player.alive && !resultShown && deathT > 3.2) showResult();
