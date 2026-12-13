@@ -1156,27 +1156,63 @@ window.ISLE_SIM = (() => {
     st.events.push({ type: "punch", f: f.id, hit: !!(r.hit && r.hit.kind === "fighter") });
     if (r.hit && r.hit.kind === "fighter") applyDamage(st, f, r.hit.target, WEAPONS.fist.dmg, { how: "fist", w: "fist", x: r.x, y: r.y, z: r.z });
   }
+  // 콩알탄 던지기(12/13 BK '누르고 거리를 정하고 던지는 방식'): 누르는 동안 궤적을 보여 주고 놓으면 던짐.
+  // 거리는 보는 높낮이(pitch)로 정함 → 입력에 이미 있는 값이라 같이 하기에서도 따로 보낼 것이 없음. 궤적 미리보기도 같은 계산(fragMove)
+  const FRAG_V = 21, FRAG_UP = 0.2;
+  function fragLaunch(f, out) {
+    const a = clamp(f.pitch + FRAG_UP, -1.2, 1.35), cp = Math.cos(a);
+    out.x = f.x; out.y = eyeOf(f) - 0.1; out.z = f.z;
+    out.vx = -Math.sin(f.yaw) * cp * FRAG_V + f.vx * 0.5; out.vy = Math.sin(a) * FRAG_V + 1; out.vz = -Math.cos(f.yaw) * cp * FRAG_V + f.vz * 0.5;
+    return out;
+  }
   function throwFrag(st, f) {
     f.frags--; f.throwCd = 1.0; f.fireCd = Math.max(f.fireCd, 0.5);
-    const cp = Math.cos(f.pitch + 0.18), sp = 17;
-    const g = { id: st.time + Math.random(), by: f.id, x: f.x, y: eyeOf(f) - 0.1, z: f.z, vx: -Math.sin(f.yaw) * cp * sp + f.vx * 0.5, vy: Math.sin(f.pitch + 0.18) * sp + 2, vz: -Math.cos(f.yaw) * cp * sp + f.vz * 0.5, t: THROW.fuse };
+    const g = fragLaunch(f, { id: st.time + f.id * 0.001, by: f.id, t: THROW.fuse });
     st.grenades.push(g);
     st.events.push({ type: "throw", f: f.id, g });
+  }
+  // 한 단계 움직임(벽에 튕김·땅에 통통). 반환: 이번에 땅·벽에 닿았는지
+  function fragMove(w, g, dt) {
+    g.vy -= 20 * dt;
+    let nx = g.x + g.vx * dt, ny = g.y + g.vy * dt, nz = g.z + g.vz * dt, bump = false;
+    for (const idx of collidersNear(w, nx, nz)) {
+      const c = w.colliders[idx];
+      if (ny > c.y1 || ny < c.y0) continue;
+      if (pushOut(c, nx, nz, 0.1)) { nx = g.x; nz = g.z; g.vx *= -0.4; g.vz *= -0.4; bump = true; break; }
+    }
+    const gh = groundAt(w, nx, nz, ny + 0.3);
+    if (ny < gh + 0.08) { if (g.vy < -2) bump = true; ny = gh + 0.08; g.vy = Math.abs(g.vy) * 0.35; g.vx *= 0.6; g.vz *= 0.6; if (g.vy < 0.8) g.vy = 0; }
+    g.x = nx; g.y = ny; g.z = nz;
+    return bump;
+  }
+  // 미리보기: 손을 떠나 터질 때까지 자리 목록(첫 땅 닿는 곳 = land)
+  function fragPath(st, f, out, step = 1 / 30) {
+    const g = fragLaunch(f, {}); out.length = 0; let land = null;
+    for (let t = 0; t <= THROW.fuse + 1e-6; t += step) {
+      out.push(g.x, g.y, g.z);
+      const n = Math.max(1, Math.round(step * 60)); let b = false;
+      for (let k = 0; k < n; k++) b = fragMove(st.world, g, 1 / 60) || b;
+      if (b && !land) land = { x: g.x, y: g.y, z: g.z, t };
+    }
+    out.push(g.x, g.y, g.z);
+    return { land, end: { x: g.x, y: g.y, z: g.z } };
+  }
+  // 봇: 이 거리·높이 차에 떨어지려면 얼마나 위를 보고 던질지(평지 근사, 가장 낮은 궤적)
+  function fragPitchFor(d, dh) {
+    let best = 0, be = 1e9;
+    for (let p = -0.6; p <= 0.9; p += 0.02) {
+      const a = p + FRAG_UP, vx = Math.cos(a) * FRAG_V, vy = Math.sin(a) * FRAG_V + 1;
+      const disc = vy * vy + 2 * 20 * (1.5 - dh); if (disc < 0) continue;
+      const t = (vy + Math.sqrt(disc)) / 20, e = Math.abs(vx * t - d);
+      if (e < be) { be = e; best = p; }
+    }
+    return best;
   }
   function stepGrenades(st, dt) {
     const w = st.world;
     for (let i = st.grenades.length - 1; i >= 0; i--) {
       const g = st.grenades[i];
-      g.vy -= 20 * dt;
-      let nx = g.x + g.vx * dt, ny = g.y + g.vy * dt, nz = g.z + g.vz * dt;
-      for (const idx of collidersNear(w, nx, nz)) {
-        const c = w.colliders[idx];
-        if (ny > c.y1 || ny < c.y0) continue;
-        if (pushOut(c, nx, nz, 0.1)) { nx = g.x; nz = g.z; g.vx *= -0.4; g.vz *= -0.4; break; }
-      }
-      const gh = groundAt(w, nx, nz, ny + 0.3);
-      if (ny < gh + 0.08) { ny = gh + 0.08; g.vy = Math.abs(g.vy) * 0.35; g.vx *= 0.6; g.vz *= 0.6; if (g.vy < 0.8) g.vy = 0; }
-      g.x = nx; g.y = ny; g.z = nz;
+      if (fragMove(w, g, dt) && !g.quiet) st.events.push({ type: "fragBounce", x: g.x, y: g.y, z: g.z });
       g.t -= dt;
       if (g.t <= 0) {
         st.grenades.splice(i, 1);
@@ -1535,7 +1571,7 @@ window.ISLE_SIM = (() => {
         if (ai.covGo && ai.covT > 0) { ai.covT -= dt; gx = ai.covGo.x; gz = ai.covGo.z; inp.fire = false; }
         wantRun = false;
         // 콩알탄
-        if (f.frags > 0 && d > 10 && d < 24 && R() < 0.004) inp.throw = true;
+        if (f.frags > 0 && d > 10 && d < 24 && R() < 0.004) { inp.throw = true; inp.fire = false; ai.throwP = fragPitchFor(d, tgt.y - f.y); }   // 거리에 맞춘 높이로 던짐(사람과 같은 계산)
       }
       if (ai.jumpT > 0) { inp.jump = true; ai.jumpT = 0; }
       inp.crouch = ai.crouchT > 0 && d > 15; ai.crouchT -= dt;
@@ -1635,6 +1671,7 @@ window.ISLE_SIM = (() => {
     ai.yaw = f.yaw + clamp(angDiff(f.yaw, want), -turn, turn);
     ai.pitch = f.pitch + clamp(facePitch - f.pitch, -turn, turn);
     inp.yaw = ai.yaw; inp.pitch = ai.pitch;
+    if (ai.throwP != null) { if (inp.throw) inp.pitch = ai.throwP; ai.throwP = null; }
     // 이동 방향을 바라보는 방향 기준으로
     if (moving) {
       const rel = angDiff(ai.yaw, mvYaw);
@@ -1709,7 +1746,7 @@ window.ISLE_SIM = (() => {
   return {
     WEAPONS, THROW, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
     MODES, MODE_NAME, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
-    createMatch, step, moveFighter, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
+    createMatch, step, moveFighter, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
     pickUp, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)

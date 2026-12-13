@@ -338,3 +338,45 @@ body:not(.mob) #mode-desc { font-size: 15px; }
 }
 #progress.team { width: 320px; white-space: nowrap; }
 @media (max-height: 500px) { #start > .tag, #mode-desc { display: none; } }   /* 폰 가로: 방식 고르기 자리를 위해 소개 한 줄은 숨김 */
+
+/* 콩알탄 겨누기 */
+#fragaim { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; text-shadow: 0 1px 4px rgba(0, 0, 0, .8); }
+#fragaim b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -100%); font-size: 24px; font-weight: 900; color: #ffe27a; white-space: nowrap; }   /* 떨어질 곳 바로 위(JS가 옮김) */
+#fragaim span { position: absolute; left: 50%; top: 74%; transform: translateX(-50%); white-space: nowrap; background: rgba(0, 0, 0, .35); padding: 3px 10px; border-radius: 10px; }
+#fragaim span { font-size: 13px; opacity: .9; }
+#fragaim .mob { display: none; }
+body.mob #fragaim .pc { display: none; }
+body.mob #fragaim .mob { display: inline; }
+body.mob #fragaim span { top: 13%; font-size: 12px; }
+#tb-fragx { display: none; left: 186px; top: 108px; width: 52px; height: 48px; border-radius: 14px; background: rgba(200, 60, 50, .55); }
+body.fragaim #tb-fragx { display: block; }
+body.fragaim #tb-frag { background: rgba(255, 211, 107, .55); }
+
+/* 쓰러짐 잘 보이게(12/13 BK): 내가 쓰러짐 = 가운데 큰 알림 + 버틸 시간 고리 / 동료 살리기 고리 / 쓰러진 동료 표시·가장자리 화살표 */
+#downbig { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); text-align: center; pointer-events: none; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+#downbig .ring { position: relative; width: 112px; height: 112px; margin: 0 auto 6px; }
+#downbig svg, #revring svg, .downmate svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+#downbig circle, #revring circle, .downmate circle { fill: none; stroke-width: 9; }
+#downbig .bg, #revring .bg, .downmate .bg { stroke: rgba(0,0,0,.5); }
+#downbig .fg, #revring .fg, .downmate .fg { stroke: #ff6a55; stroke-dasharray: 326.7; stroke-dashoffset: 0; stroke-linecap: round; transition: stroke-dashoffset .15s linear; }
+#downbig.rv .fg, #revring .fg, .downmate.rv .fg { stroke: var(--sea, #3fe0c5); }
+#downbig b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 900; color: #fff; }
+#downbig.low b { color: #ff8a78; animation: downpulse .6s ease-in-out infinite alternate; }
+#downt1 { font-size: 34px; font-weight: 900; color: #ff8a78; letter-spacing: 2px; }
+#downbig.rv #downt1 { color: var(--sea, #3fe0c5); }
+#downt2 { margin-top: 4px; font-size: 18px; font-weight: 800; color: #fff; background: rgba(0,0,0,.45); border-radius: 8px; padding: 5px 12px; display: inline-block; }
+@keyframes downpulse { from { transform: scale(1); } to { transform: scale(1.15); } }
+#revring { position: absolute; left: 50%; top: 50%; width: 74px; height: 74px; margin: -37px 0 0 -37px; pointer-events: none; }
+#revring span { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 800; color: var(--sea, #3fe0c5); text-shadow: 0 1px 4px #000; margin-top: 2px; }
+.downmate { position: absolute; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; z-index: 3; }
+.downmate i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 20px; color: #fff; text-shadow: 0 0 6px var(--sea, #3fe0c5), 0 1px 3px #000; animation: downpulse .7s ease-in-out infinite alternate; }
+.downmate b { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 12px; font-weight: 800; color: var(--sea, #3fe0c5); text-shadow: 0 1px 3px #000; }
+.downmate .arw { display: none; position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: -9px 0 0 -7px; border-top: 9px solid transparent; border-bottom: 9px solid transparent; border-left: 14px solid var(--sea, #3fe0c5); transform-origin: 7px 9px; filter: drop-shadow(0 0 3px #000); }
+.downmate.edge .arw { display: block; }
+body.mob #downbig { top: 22%; }
+body.mob #downbig .ring { width: 84px; height: 84px; }
+body.mob #downbig b { font-size: 30px; }
+body.mob #downt1 { font-size: 26px; }
+body.mob #downt2 { font-size: 15px; }
+body.mob .downmate { width: 54px; height: 54px; margin: -27px 0 0 -27px; }
+body.mob .downmate b { font-size: 13px; }
