@@ -808,11 +808,25 @@ def load_grant_items(gdir: Path) -> list[dict]:
     return out
 GSHOP_SHARED = ["starlight", "tongtong", "survivor"]  # 디자인·배경 테마·꼬리·사운드·네온 색을 쓰는 게임
 
-BONUS_JS = (
-    f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(DESIGNS, ensure_ascii=False)},DGAMES={json.dumps(DESIGN_GAMES, ensure_ascii=False)},ACH={json.dumps(ACH, ensure_ascii=False)},"
-    f"MIS={json.dumps(MISSIONS, ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
-    f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(THEMES, ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
-    f"GITEMS={json.dumps(GAME_ITEMS, ensure_ascii=False)},GSHARED={json.dumps(GSHOP_SHARED)};"
+# 업적 → 그 업적을 따는 게임. 잠시 내린(down) 게임의 업적은 내려가 있는 동안 출석 화면 목록에서 뺀다(이미 받은 코인·기록은 그대로).
+ACH_GAME = {"sl5": "starlight", "tt500": "tongtong", "tw30": "tower", "sv3": "survivor", "np5": "numpuzzle", "sc8": "starcandy"}
+
+
+def bonus_data(skip=frozenset()) -> str:
+    """상점·출석 자료(JS 상수). skip = 잠시 내린 게임 slug: 그 게임 스킨·테마·아이템·업적을 목록에서만 뺀다.
+    브라우저에 저장된 보유 키(nr_bonus.own)·고른 스킨은 건드리지 않으므로 게임을 다시 올리면 그대로 돌아온다."""
+    def keep(rows):
+        return [d for d in rows if d["g"] not in skip]
+    dgames = {g: v for g, v in DESIGN_GAMES.items() if g not in skip}
+    ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
+    return (
+        f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(keep(DESIGNS), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
+        f"MIS={json.dumps(MISSIONS, ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
+        f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(keep(THEMES), ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
+        f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])};")
+
+
+BONUS_CODE = (
     r"""
 window.Bonus=(function(){const K='nr_bonus',day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);let s={};
 function ld(){try{s=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){s={}}s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=s.ach||{};s.des=s.des||{};s.own=s.own||{};s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
@@ -843,7 +857,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   B.mis().p[g]=1;sv();B.mission('p');B.cheer(g)},
  buyShield(){ld();if(s.shield>=SHIELD[1]){B.toast('보호권은 '+SHIELD[1]+'개까지 가질 수 있어요');return false}if(s.coins<SHIELD[0]){B.toast('🪙 코인이 '+(SHIELD[0]-s.coins)+'개 모자라요');return false}
   s.coins-=SHIELD[0];s.shield++;sv();B.toast('🛡️ 출석 보호권 획득! (🪙 -'+SHIELD[0]+')');B.render();return true},
- buyAv(id){ld();const a=AVSHOP.find(x=>x[1]===id);if(!a)return false;if(a[3]&&!s.ach[a[3]]){B.toast('🔒 먼저 업적을 달성해야 살 수 있어요: '+ACH[a[3]][0]);return false}
+ buyAv(id){ld();const a=AVSHOP.find(x=>x[1]===id);if(!a)return false;if(a[3]&&!s.ach[a[3]]){B.toast('🔒 먼저 업적을 달성해야 살 수 있어요'+(ACH[a[3]]?': '+ACH[a[3]][0]:''));return false}
   const ok=B.buy('a:'+id,a[2],'아바타 '+a[0]);if(ok)B.render();return ok},
  useAv(e){const P=window.Profile,n=P&&P.nick();if(n){P.setNick(e,n.slice(n.indexOf(' ')+1));B.toast('✅ 아바타를 '+e+' 로 바꿨어요');B.render()}else location.href='/profile'},
  title(){ld();const t=TITLES.find(x=>x.id===s.title);return t&&B.hasTitle(t)?t:null},
@@ -920,7 +934,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const myAv=(window.Profile&&Profile.nick()||'').split(' ')[0],na=AVSHOP.filter(a=>s.own['a:'+a[1]]).length;
   pg.querySelector('.avn').textContent=na+' / '+AVSHOP.length;
   pg.querySelector('.avshop').innerHTML=AVTIER.map(([p,tn])=>`<h3>${tn} <small>🪙 ${p}</small></h3><div class="avg">`+AVSHOP.filter(a=>a[2]===p).map(a=>{const ok=!!s.own['a:'+a[1]],lk=a[3]&&!s.ach[a[3]];
-   return `<button type="button" data-av="${a[1]}" class="${ok?'own':'lock'}${p>=20?' leg':''}${a[0]===myAv?' sel':''}" title="${lk?'업적: '+ACH[a[3]][0]:''}"><span>${a[0]}</span><small>${a[0]===myAv?'사용 중':ok?'쓰기':lk?'🔒 업적':'🪙 '+p}</small></button>`}).join('')+'</div>').join('');
+   return `<button type="button" data-av="${a[1]}" class="${ok?'own':'lock'}${p>=20?' leg':''}${a[0]===myAv?' sel':''}" title="${lk&&ACH[a[3]]?'업적: '+ACH[a[3]][0]:''}"><span>${a[0]}</span><small>${a[0]===myAv?'사용 중':ok?'쓰기':lk?'🔒 업적':'🪙 '+p}</small></button>`}).join('')+'</div>').join('');
   pg.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{const a=AVSHOP.find(x=>x[1]===b.dataset.av);if(s.own['a:'+a[1]])B.useAv(a[0]);else B.buyAv(a[1])});
   const ct=B.title();pg.querySelector('.titles').innerHTML=`<button type="button" data-ti="" class="${ct?'':'sel'}"><b>칭호 없음</b><small>${ct?'고르기':'사용 중'}</small></button>`+TITLES.map(t=>{const ok=B.hasTitle(t),sel=ct&&ct.id===t.id;
    return `<button type="button" data-ti="${t.id}" class="${sel?'sel':''}${ok?'':' lock'}"><b>「${t.name}」</b><small>${sel?'사용 중':ok?'고르기':t.days?'누적 출석 '+t.days+'일 (지금 '+s.days+'일)':tag(false,false,t.p)}</small></button>`}).join('');
@@ -935,7 +949,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   pg.querySelector('.trails').innerHTML=opt(TRAILS,'r:',B.trail(),'tr','💨');pg.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{if(B.pick(TRAILS,'r:','trail',b.dataset.tr))B.toast(b.dataset.tr?'꼬리 효과를 달았어요! 별빛·통통에 보여요':'꼬리 효과를 껐어요')});
   pg.querySelector('.sounds').innerHTML=opt(SOUNDS,'s:',B.sound(),'sd','🔊');pg.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{if(B.pick(SOUNDS,'s:','snd',b.dataset.sd))B.toast(b.dataset.sd?'사운드 팩을 켰어요! 별빛·통통 소리가 바뀌어요':'기본 소리로 돌렸어요')});
   const nc=B.ncolor();pg.querySelector('.ncols').innerHTML=opt(NCOLORS,'n:',nc&&nc.id,'nc','⚪');pg.querySelectorAll('[data-nc]').forEach(b=>b.onclick=()=>{if(B.pick(NCOLORS,'n:','nc',b.dataset.nc))B.toast(b.dataset.nc?'별명 색을 바꿨어요! 최근 7일 순위에 보여요':'별명 색을 껐어요')});
-  const gsx=pg.querySelector('.gshops');if(gsx&&!gsx.dataset.init){gsx.dataset.init=1;const GN=window.FPG||{};gsx.innerHTML=[...new Set(GITEMS.map(d=>d.g))].map(g=>`<details class="gshop" data-g="${g}"><summary>${GN[g]?GN[g][1]+' '+GN[g][0]:g} <small>🪙 <b></b></small></summary><div class="gsb"></div></details>`).join('');gsx.querySelectorAll('.gshop').forEach(el=>B.gshop(el))}
+  const gsx=pg.querySelector('.gshops');if(gsx&&!gsx.dataset.init){gsx.dataset.init=1;const GN=window.FPG||{};gsx.innerHTML=[...new Set(GITEMS.map(d=>d.g))].filter(g=>GN[g]).map(g=>`<details class="gshop" data-g="${g}"><summary>${GN[g]?GN[g][1]+' '+GN[g][0]:g} <small>🪙 <b></b></small></summary><div class="gsb"></div></details>`).join('');gsx.querySelectorAll('.gshop').forEach(el=>B.gshop(el))}
   const qp=pg.querySelector('.qprop');if(qp&&!qp.dataset.init){qp.dataset.init=1;qp.querySelector('button').onclick=async()=>{const a=qp.querySelector('[name=qa]').value.trim(),b2=qp.querySelector('[name=qb]').value.trim(),m=qp.querySelector('.qmsg');
    const code=window.Profile&&Profile.code();if(!code){m.textContent='질문 제안은 프로필(복구 코드)이 있어야 해요.';return}if(a.length<2||b2.length<2){m.textContent='A·B 둘 다 2자 이상 써 주세요.';return}
    if(!B.spend(QPROP)){m.textContent='🪙 코인이 '+QPROP+'개 있어야 해요.';return}m.textContent='보내는 중…';let j={};
@@ -948,6 +962,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 return B})();
 """
 )
+BONUS_JS = bonus_data() + BONUS_CODE
 
 BONUS_CSS = """
 .leg{border-color:#ffd23f!important;background:linear-gradient(135deg,#2a1a5a,#123a5a)!important;box-shadow:0 0 12px #ffd23f55}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
@@ -1349,6 +1364,18 @@ try{const m=location.pathname.match(/^\/(?:games|en)\/([a-z0-9]{2,11})\/?$/);if(
 if(localStorage.getItem('nr_gday_'+g)===d)return;setTimeout(function(){try{if(document.visibilityState==='hidden')return;localStorage.setItem('nr_gday_'+g,d);send(g,'o')}catch(e){}},1500)}catch(e){}})();"""
 
 
+# 잠시 내린 게임(BK 2026-12-13 "수준 미달 게임은 내려주세요"): meta.json "down": true.
+# 파일은 그대로 두고, 홈·게임 목록·순위·공략·추천·사이트맵에서 빼고 /games/<slug>·/guide/<slug> 에는 '고치는 중' 공지만 보여 준다(noindex, 광고 없음).
+# 표시를 지우면 원래대로 돌아온다. hidden(테스터 전용)·unlisted(목록에서만 뺌)와는 별개. 주소에 붙이는 우회(?preview 등)는 없다.
+# 로컬 검수: 환경변수 PG_SHOW_DOWN=1 로 빌드하면 down 을 무시하고 정상 게임으로 만든다(배포 빌드에는 쓰지 않는다).
+DOWN_NOW: set[str] = set()  # build() 가 이번 빌드에서 내려가 있는 게임 slug 를 채운다 → page() 가 상점 자료에서 뺀다
+DOWN_TEXT = "더 좋게 고치는 중이에요. 곧 다시 열어요."
+
+
+def show_down() -> bool:
+    return os.environ.get("PG_SHOW_DOWN", "").strip() == "1"
+
+
 # 영어판 짝(2026-11-16 BK: 레딧 영어권 유입). 한국어 경로 → 영어 경로. build() 가 실제로 만든 것만 채운다.
 EN_ALT: dict[str, str] = {}
 
@@ -1457,7 +1484,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
 <header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략</a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">⚖️</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">🏆</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>👤</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>🪙<b>0</b></a></nav></div></header>
 <main class="wrap">{body}</main>
 <footer><div class="wrap"><p class="gameover">GAME OVER? CONTINUE ▶</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
-<script>{SHARE_JS}{BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
+<script>{SHARE_JS}{bonus_data(DOWN_NOW) + BONUS_CODE if DOWN_NOW else BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
 
 
 def yt_url(cfg: dict) -> str:
@@ -1510,14 +1537,21 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     cards = "".join(qcard(q, f"오늘의 질문 {i + 1}") for i, q in enumerate(todays))
     if short_q:  # 쇼츠 보고 주소 치고 들어온 사람이 바로 찾게 맨 위에
         cards = qcard(short_q, "📺 쇼츠에 나온 질문") + cards
-    allgames = load_games()
+    everygame = load_games()
+    # meta.json "down": true = 잠시 내린 게임(BK 12/13). 아래에서 공지 페이지만 만들고 나머지 모든 목록에서 뺀다. PG_SHOW_DOWN=1 이면 무시.
+    downs = [] if show_down() else [g for g in everygame if g.get("down")]
+    DOWN_NOW.clear()
+    DOWN_NOW.update(g["slug"] for g in downs)
+    allgames = [g for g in everygame if g["slug"] not in DOWN_NOW]
     # meta.json "hidden": true = 테스터 전용 체험판(BK 11/14 네온 레이드). 목록·순위 탭·사이트맵에서 빼고 페이지만 noindex로 만든다.
     games = [g for g in allgames if not g.get("hidden")]
     # meta.json "unlisted": true = 홈·게임 목록 칸에서만 뺀다(BK 12/10 인기 없는 게임 정리). 페이지·주소·사이트맵·검색은 그대로.
     listed = [g for g in games if not g.get("unlisted")]
     grid = game_grid(listed)
     trial = trial_box([g for g in allgames if g.get("hidden")])
-    guides = load_guides(allgames)
+    guides = load_guides(everygame)  # 내린 게임 공략도 글 검사(길이·겹침)는 그대로 한다
+    down_guides = [x for x in guides if x.get("game") in DOWN_NOW]
+    guides = [x for x in guides if x.get("game") not in DOWN_NOW]
     en_guides = load_en_guides()
     EN_ALT.clear()
     if (HERE / "games/sky/en.html").exists() and (HERE / "static/js/sky-en.js").exists():
@@ -1601,8 +1635,12 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
               og=f"{g['og']}?v={static_ver(g['og'])}" if g.get("og") and (HERE / "static" / g["og"]).exists() else None)
 
     (out / "guide").mkdir(exist_ok=True)
+    for g in downs:  # 잠시 내린 게임: 게임·공략 주소에 '고치는 중' 공지만
+        for path in [f"games/{g['slug']}"] + [f"guide/{x['slug']}" for x in down_guides if x["game"] == g["slug"]]:
+            write(path, f"{g['name']} 고치는 중 | {cfg['siteName']}", f"{g['name']}{josa(g['name'])} 더 좋게 고치는 중이에요. 곧 다시 열어요.",
+                  notice_body("🛠️", f"{g['name']}{josa(g['name'])} 잠시 쉬어요", DOWN_TEXT), noindex=True)
     for slug, name in RETIRED.items():  # 서비스 종료 게임: 옛 게임·공략 주소에 공지만
-        if slug in games_by:
+        if any(g["slug"] == slug for g in everygame):
             raise ValueError(f"{slug}: RETIRED(서비스 종료) 목록에 있는데 games/{slug} 폴더가 있음")
         for path in (f"games/{slug}", f"guide/{slug}"):
             write(path, f"{name} 서비스 종료 안내 | {cfg['siteName']}", f"{name}{josa(name)} 서비스를 종료했어요. 5락실의 다른 무료 게임을 즐겨 보세요.",
@@ -1664,9 +1702,12 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     gnames = json.dumps({g["slug"]: g["name"] for g in ranked}, ensure_ascii=False)
     write("profile", f"내 프로필 | {cfg['siteName']}", "5락실 프로필. 가입 없이 별명·아바타를 정하고 복구 코드로 다른 기기에서도 코인·스킨을 이어 써요.",
           PROFILE_BODY + MYREC_BODY, COMMON_JS + PROFILE_PAGE_JS + f"const GN={gnames};" + MYREC_JS, noindex=True)
+    bonus_body = BONUS_BODY
+    if "survivor" in DOWN_NOW:  # 상점 안내 문구에서도 내려가 있는 동안만 뺀다(꼬리·사운드는 별빛·통통에서 그대로 쓴다)
+        bonus_body = bonus_body.replace("별빛 요격대 우주선, 통통이, 네온 생존자 루미 뒤에", "별빛 요격대 우주선과 통통이 뒤에").replace("별빛 요격대·통통 네온런·네온 생존자의 효과음", "별빛 요격대·통통 네온런의 효과음")
     write("bonus", f"출석체크·코인 상점 | {cfg['siteName']}", "5락실 출석체크·오늘의 미션. 코인을 모아 아바타·칭호·스킨을 모으고 이어하기에 써요. 게임은 모두 무료.",
-          BONUS_BODY, "window.FPG=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮")] for g in games}, ensure_ascii=False) + ";", noindex=True)
-    write("admin", f"관리자 | {cfg['siteName']}", "관리자 전용", ADMIN_BODY + ADMIN_SKYFB + ADMIN_Q + ADMIN_BOARD, "window.AGN=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮"), i] for i, g in enumerate(games)}, ensure_ascii=False) + ";" + "window.AGI=" + json.dumps(load_grant_items(HERE / "games"), ensure_ascii=False) + ";" + ADMIN_JS + ADMIN_SKYFB_JS + ADMIN_Q_JS + ADMIN_BOARD_JS, noindex=True)
+          bonus_body, "window.FPG=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮")] for g in games}, ensure_ascii=False) + ";", noindex=True)
+    write("admin", f"관리자 | {cfg['siteName']}", "관리자 전용", ADMIN_BODY + ADMIN_SKYFB + ADMIN_Q + ADMIN_BOARD, "window.AGN=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮"), i] for i, g in enumerate([g for g in everygame if not g.get("hidden")])}, ensure_ascii=False) + ";" + "window.AGI=" + json.dumps(load_grant_items(HERE / "games"), ensure_ascii=False) + ";" + ADMIN_JS + ADMIN_SKYFB_JS + ADMIN_Q_JS + ADMIN_BOARD_JS, noindex=True)
     write("board", f"게시판 | {cfg['siteName']}", "5락실 게시판. 게임 이야기, 건의, 오류 제보, 프로필 문의.", BOARD_BODY, BOARD_JS, noindex=True)
     write("board-rules", f"게시판 이용 지침 | {cfg['siteName']}", "5락실 게시판 이용 지침과 제재 기준.", BOARD_RULES, noindex=True)
 

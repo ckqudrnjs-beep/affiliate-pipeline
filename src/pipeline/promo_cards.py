@@ -169,6 +169,8 @@ def new_games(out: pathlib.Path = PROMO_DIR) -> list[str]:
         if not f.exists():
             continue
         m = json.loads(f.read_text(encoding="utf-8"))
+        if m.get("down"):  # 잠시 내린 게임(BK 12/13)은 홍보 썸네일을 만들지 않는다
+            continue
         if m.get("poster") and str(m.get("added", ""))[:10] >= PROMO_FROM and not (out / f"{d.name}.jpg").exists():
             todo.append(d.name)
     return todo

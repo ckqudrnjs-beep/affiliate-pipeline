@@ -60,7 +60,7 @@ def eligible(rec_cfg: dict, games_root: pathlib.Path = GAMES) -> list[dict]:
         if slug.startswith("_") or not isinstance(r, dict) or not r.get("final"):
             continue
         meta = load(games_root / slug / "meta.json", {})
-        if meta.get("hidden") or not meta.get("name"):
+        if meta.get("hidden") or meta.get("down") or not meta.get("name"):  # down = 잠시 내린 게임(BK 12/13)
             continue
         out.append({"slug": slug, "name": meta["name"], "unit": r.get("final_unit", "점")})
     return out

@@ -43,6 +43,11 @@ class T(unittest.TestCase):
             (p / "x").mkdir()
             (p / "x" / "meta.json").write_text("{bad", encoding="utf-8")
             self.assertEqual([g["slug"] for g in rg.discover(p)], ["a", "b"])
+            # 테스터 전용(hidden)·잠시 내린 게임(down, BK 12/13)은 쇼츠 대상이 아니다
+            for slug, flag in (("h", "hidden"), ("d", "down")):
+                (p / slug).mkdir()
+                (p / slug / "meta.json").write_text(json.dumps({"name": slug, "order": 0, flag: True}), encoding="utf-8")
+            self.assertEqual([g["slug"] for g in rg.discover(p)], ["a", "b"])
 
     def test_rotation_off_only_new_games(self):
         games = G + [{"slug": "tower", "name": "하늘 탑 쌓기", "short": "", "order": 9}]

@@ -1,6 +1,7 @@
 """5락실 게임 쇼츠: 새 게임은 항상 쇼츠로 (BK 2026-11-14 "새 게임이 제작되면 쇼츠 소재에 당연히 넣어주세요").
 
 - 게임 목록은 playground/games/*/meta.json 에서 자동으로 읽는다 → 새 게임 폴더가 생기면 따로 등록할 것 없음.
+  테스터 전용(hidden)·잠시 내린 게임(down, BK 12/13)은 건너뛴다. down 표시를 지우면 다시 대상이 된다.
 - 새 게임(OLD_GAMES 에 없고 아직 소개 쇼츠를 안 올린 게임): 다음 실행 때 'NEW GAME' 소개 쇼츠, 20:00 KST 공개.
   하루 1편만, 여러 개면 meta.json 의 order 순서.
 - 목요일: 게임을 돌아가며 플레이 하이라이트 (가장 오래 안 나온 게임부터). 월요일 네온 사격장 하이라이트는 2026-12-13 게임 서비스 종료로 없앰.
@@ -47,7 +48,7 @@ def discover(root: pathlib.Path = GAMES) -> list[dict]:
             m = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
-        if m.get("hidden") or not m.get("name"):
+        if m.get("hidden") or m.get("down") or not m.get("name"):  # down = 잠시 내린 게임(BK 12/13): 주소에 공지만 나오니 녹화·쇼츠 대상에서 뺀다
             continue
         out.append({"slug": p.parent.name, "name": m["name"], "short": m.get("short", ""),
                     "order": m.get("order", 999), "genre": m.get("genre", "")})
