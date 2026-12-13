@@ -45,7 +45,7 @@ function mobFrame(m) {
 const hsh = (a, b) => { let h = a * 374761393 + b * 668265263; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 // 컷인 창: 화면을 가로지르는 비스듬한 띠 + 큰 모습 + 이름 (보스는 오른쪽에서, 내 캐릭터는 왼쪽에서)
 function drawCutIn(cw, ch) { const C = G.ci, k = C.t / C.dur, hero = C.who === 'hero', inn = Math.min(1, C.t / .16), out = clamp((k - .86) / .14, 0, 1), sl = 1 - Math.pow(1 - inn, 3);
-  const bh = Math.min(ch * .44, 200), cy = ch * .5, sk = bh * .35, dir = hero ? -1 : 1, off = dir * (1 - sl) * cw + dir * out * cw * -1, A = 1 - out;
+  const bh = Math.min(ch * (ch < 520 ? .3 : .44), 200) /* r1fix: 휴대폰 가로는 띠를 낮게 */, cy = ch * .5, sk = bh * .35, dir = hero ? -1 : 1, off = dir * (1 - sl) * cw + dir * out * cw * -1, A = 1 - out;
   x.save(); x.fillStyle = 'rgba(12,8,22,' + .5 * A * sl + ')'; x.fillRect(0, 0, cw, ch);
   const y0 = cy - bh / 2, y1 = cy + bh / 2; x.translate(off, 0);
   x.beginPath(); x.moveTo(-20, y0 + sk * .5); x.lineTo(cw + 20, y0 - sk * .5); x.lineTo(cw + 20, y1 - sk * .5); x.lineTo(-20, y1 + sk * .5); x.closePath();
@@ -63,7 +63,7 @@ function drawCutIn(cw, ch) { const C = G.ci, k = C.t / C.dur, hero = C.who === '
   // 이름
   const tx = hero ? cw * .62 : cw * .36, fs = Math.min(bh * .26, 46, cw / Math.max(6, C.title.length) * 1.05);
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 ' + Math.round(fs * .42) + 'px system-ui'; x.fillStyle = '#fff'; x.globalAlpha = A; x.fillText(C.sub, tx, cy - fs * .78);
-  x.font = '900 ' + Math.round(fs) + 'px system-ui'; x.lineWidth = Math.max(4, fs * .14); x.strokeStyle = 'rgba(20,12,24,.95)'; x.lineJoin = 'round'; x.strokeText(C.title, tx, cy + fs * .22); x.fillStyle = hero ? '#fff4d0' : '#ffe0d6'; x.fillText(C.title, tx, cy + fs * .22);
+  x.font = '900 ' + Math.round(fs) + 'px system-ui'; { const tw0 = x.measureText(C.title).width, lim = Math.min(cw * .5, (hero ? cw - tx : tx) * 1.7); if (tw0 > lim) x.font = '900 ' + Math.floor(fs * lim / tw0) + 'px system-ui'; } /* r1fix: 이름이 띠 밖으로 넘치지 않게 */ x.lineWidth = Math.max(4, fs * .14); x.strokeStyle = 'rgba(20,12,24,.95)'; x.lineJoin = 'round'; x.strokeText(C.title, tx, cy + fs * .22); x.fillStyle = hero ? '#fff4d0' : '#ffe0d6'; x.fillText(C.title, tx, cy + fs * .22);
   x.restore(); if (C.t < .1) { x.fillStyle = 'rgba(255,255,255,' + (1 - C.t / .1) * .5 + ')'; x.fillRect(0, 0, cw, ch); } x.textBaseline = 'alphabetic'; }
 // 장 넘어갈 때: 구름에 덮인 채 시작해서 구름이 양옆으로 걷힌다 (1.2초, 2026-12-06)
 function drawTrans(cw, ch) { const k = clamp(G.trans.t / 1.2, 0, 1), e = 1 - Math.pow(1 - k, 3), R = Math.max(cw, ch);
@@ -213,7 +213,7 @@ function draw() {
   if (G.flash > 0) { x.fillStyle = `rgba(255,252,240,${Math.min(.3, G.flash * 1.5)})`; /* r16: 화면 전체 흰 번쩍임 .55→.3(흔들림·멈춤이 손맛을 맡음) */ x.fillRect(0, 0, cw, ch); }
   if (G.trans) drawTrans(cw, ch);
   if (G.ci) (G.ci.who === 'bi' ? drawBossCard : drawCutIn)(cw, ch);
-  else if (G.cut && !r27Up()) { const k = G.cut.t, inn = clamp(k * 6, 0, 1), out = Math.max(0, (k - 1) * 4), a = inn * (1 - out), yy = Math.max(ch * .19, 8 + (TOUCH.on ? 40 : 32) * hudS0(cw, ch) * hudK(cw, ch) + 6 + 84); x.globalAlpha = a; const BW = cw - SAFE_R() - 112 * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) - 24; const QW = G.cut.q ? Math.min(BW, 560) : BW, QX = (BW - QW) / 2; /* r53 '연속 처치 띠가 피해 숫자를 가림': 작은 알림은 가운데 짧은 띠 */ /* 오른쪽 작은 지도·할 일 글씨를 덮지 않게 */ const gr = x.createLinearGradient(QX, 0, QX + QW, 0); gr.addColorStop(0, 'rgba(30,24,18,0)'); gr.addColorStop(.25, 'rgba(30,24,18,.75)'); gr.addColorStop(.75, 'rgba(30,24,18,.75)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); x.fillStyle = gr; x.fillRect(QX, yy - 30, QW, 60);
+  else if (G.cut && !r27Up()) { const k = G.cut.t, inn = clamp(k * 6, 0, 1), out = Math.max(0, (k - 1) * 4), a = inn * (1 - out), yy = Math.max(ch * .19, 8 + zhMB(hudS0(cw, ch) * hudK(cw, ch)) + 6 + 84); x.globalAlpha = a; const BW = cw - SAFE_R() - 112 * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) - 24; const QW = G.cut.q ? Math.min(BW, 560) : BW, QX = (BW - QW) / 2; /* r53 '연속 처치 띠가 피해 숫자를 가림': 작은 알림은 가운데 짧은 띠 */ /* 오른쪽 작은 지도·할 일 글씨를 덮지 않게 */ const gr = x.createLinearGradient(QX, 0, QX + QW, 0); gr.addColorStop(0, 'rgba(30,24,18,0)'); gr.addColorStop(.25, 'rgba(30,24,18,.75)'); gr.addColorStop(.75, 'rgba(30,24,18,.75)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); x.fillStyle = gr; x.fillRect(QX, yy - 30, QW, 60);
     if (/^#[0-9a-f]{6}$/i.test(G.cut.c)) { const g2 = x.createLinearGradient(QX, 0, QX + QW, 0); g2.addColorStop(0, G.cut.c + '00'); g2.addColorStop(.2, G.cut.c); g2.addColorStop(.8, G.cut.c); g2.addColorStop(1, G.cut.c + '00'); x.fillStyle = g2; } else x.fillStyle = G.cut.c; x.fillRect(QX, yy - 30, QW, 2); x.fillRect(QX, yy + 28, QW, 2); x.font = `900 ${Math.min(30, BW / Math.max(8, G.cut.s.length) * 1.1)}px system-ui`; x.textAlign = 'center'; x.lineWidth = 5; x.strokeStyle = 'rgba(20,14,8,.9)'; const sx = BW / 2 + (1 - inn) * 120 - out * 60; x.strokeText(G.cut.s, sx, yy + 11); x.fillStyle = G.cut.c; x.fillText(G.cut.s, sx, yy + 11); x.globalAlpha = 1; }
   hud(); funHud(cw, ch); if (!G.ci) tossHud(cw, ch); if (!G.ci) tutDraw(cw, ch);
 }
@@ -585,7 +585,7 @@ function hud() {
   if (!touch) pcPlank(cw, ch, s); const bandL0 = hudStat(cw, ch, s, touch);
   // 보스 체력
   const boss = r27Up() || G.ci && G.ci.who === 'bi' /* r28 보스 이름 두 번(위 띠 + 등장 카드): 카드 동안은 카드만 */ ? null : G.mobs.find(m => m.D.boss && !m.dead && m.st !== 'idle') || G.mobs.find(m => m.D.mini && !m.dead && m.st !== 'idle' && hyp(m.x - G.P.x, m.y - G.P.y) < 10); // 위쪽 가운데 띠(왼쪽 상태창과 오른쪽 메뉴·작은 지도 사이, 메뉴 줄 아래): 보스 체력·알림이 버튼을 가리지 않게 (2026-12-05)
-  const bandL = bandL0 + 16, bandR = cw - SAFE_R() - 10 - 112 * s - 10, bandC = (bandL + bandR) / 2, bandW = Math.max(160, bandR - bandL); let bandY = 8 + (touch ? 40 : 32) * s + 6;
+  const bandL = bandL0 + 16, bandR = cw - SAFE_R() - 10 - 112 * s - 10, bandC = (bandL + bandR) / 2, bandW = Math.max(160, bandR - bandL); let bandY = 8 + zhMB(s) + 6;
   if (boss) { const w = Math.min(420 * k, bandW - 12); G.bossBandR = [bandC - w / 2 - 60 * k, bandY + 34 * k, bandC + w / 2 + 12 * k]; /* r16: 보스·날아가는 적 그림은 이 띠 칸에 안 그림(drawMob) */ x.fillStyle = 'rgba(30,24,18,.7)'; rr(bandC - w / 2 - 6 * k, bandY, w + 12 * k, 30 * k, 8 * k); x.fill(); x.font = `800 ${12 * k}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#ffe4c8'; x.fillText(boss.D.n, bandC, bandY + 13 * k); x.fillStyle = '#3a2a20'; x.fillRect(bandC - w / 2, bandY + 18 * k, w, 7 * k); x.fillStyle = boss.D.mini ? '#b06ae8' : '#e8604e'; x.fillRect(bandC - w / 2, bandY + 18 * k, w * boss.hp / boss.mhp, 7 * k);
     { const fi = ciImg(boss.D.spr); if (fi) { const r = 21 * k, fx = bandC - w / 2 - 6 * k - r - 4 * k, fy = bandY + 15 * k; x.save(); x.beginPath(); x.arc(fx, fy, r, 0, TAU); x.fillStyle = 'rgba(30,24,18,.75)'; x.fill(); x.clip(); const fb = ciFace(fi, boss.D.spr); x.drawImage(fi, fb[0], fb[1], fb[2], fb[2], fx - r, fy - r, r * 2, r * 2); x.restore(); x.strokeStyle = boss.D.mini ? '#b06ae8' : '#e8604e'; x.lineWidth = 2.5; x.beginPath(); x.arc(fx, fy, r, 0, TAU); x.stroke(); } } // 보스 얼굴(컷인 일러스트) (2026-12-06)
     bandY += 36 * k; } else G.bossBandR = null;
@@ -598,24 +598,24 @@ function hud() {
   // 퀘스트 알림
   questTracker(cw - 22 - SAFE_R(), 10 + 112 * s + 8, s); /* 12/9 r44 "하루 의뢰 1/3"이 화면 끝에서 잘림 */
   // 아래: 기술·물약·피하기·메뉴
-  const bsz = (touch ? 54 : 44) * s, gap = 6 * s;
+  const bsz = touch ? Math.max(48, 54 * s) : 44 * s, gap = 6 * s; /* r1fix: 휴대폰 기술 48px 이상 */
   if (touch) {
-    const A0 = bsz * 1.6, cx = cw - SAFE_R() - 16 - A0 / 2, cy = ch - 14 - A0 / 2, rho = A0 / 2 + bsz * 1.2;
+    const A0 = bsz * 1.6, cx = cw - SAFE_R() - 16 - A0 / 2, cy = ch - 14 - A0 / 2, rho = A0 / 2 + bsz * 1.4; /* r1fix: 48px 기술 칸끼리 안 겹치게 둘레·간격을 조금 넓힘 */
     btn('atk', cx - A0 / 2, cy - A0 / 2, A0, '', '공격');
-    [180, 213, 246, 279].forEach((deg, i) => { const a = deg * Math.PI / 180, z = P.slots[i] === 'ult' ? bsz * 1.12 : bsz; skillBtn(i, P.slots[i], cx + Math.cos(a) * (rho + (z - bsz) * .5) - z / 2, cy + Math.sin(a) * (rho + (z - bsz) * .5) - z / 2, z); });
-    const sm = bsz * .86, lx = cx - rho - bsz * .6 - sm - 14;
-    btn('dodge', lx, ch - 14 - sm, sm, '', '돛'); btn('pot', lx - sm - 10, ch - 14 - sm, sm, '', '차 ' + count('pot')); btn('wpot', lx - (sm + 10) * 2, ch - 14 - sm, sm, '', '사탕 ' + count('wpot'));
+    [180, 215, 250, 284].forEach((deg, i) => { const a = deg * Math.PI / 180, z = P.slots[i] === 'ult' ? bsz * 1.12 : bsz; skillBtn(i, P.slots[i], cx + Math.cos(a) * (rho + (z - bsz) * .5) - z / 2, cy + Math.sin(a) * (rho + (z - bsz) * .5) - z / 2, z); });
+    const sm = Math.max(44, bsz * .86), sd = Math.max(56, sm), lx = cx - rho - bsz * .6 - sd - 14; /* r1fix: 구르기(돛) 56px · 물약 44px 이상 */
+    btn('dodge', lx, ch - 14 - sd, sd, '', '돛'); btn('pot', lx - sm - 10, ch - 14 - sm, sm, '', '차 ' + count('pot')); btn('wpot', lx - sm * 2 - 20, ch - 14 - sm, sm, '', '사탕 ' + count('wpot'));
     // 왼쪽 막대(가상 패드): 안 누를 때도 자리를 흐리게 보여 줌
     const p = TOUCH.pad, px0 = p ? p.x0 : SAFE_L() + 96, py0 = p ? p.y0 : ch - 96; x.globalAlpha = p ? 1 : .55; x.fillStyle = 'rgba(30,24,18,.25)'; x.beginPath(); x.arc(px0, py0, 52, 0, TAU); x.fill(); x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 2; x.stroke();
     x.fillStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(px0 + (p ? p.dx * 44 : 0), py0 + (p ? p.dy * 44 : 0), 22, 0, TAU); x.fill(); if (!p) { x.font = `700 ${11 * s}px system-ui`; x.textAlign = 'center'; x.fillStyle = '#fff'; x.fillText('이동', px0, py0 + 70); } x.globalAlpha = 1;
   } else pcBar(cw, ch, s); /* r23a PC 기술 줄: 네모 칸·키캡·설명 칸(4zv-pc.js) */
   // 메뉴 버튼(위 오른쪽, 지도 왼쪽)
-  const mb = (touch ? 40 : 32) * s, mw = mb * (touch ? 1.35 : 1.6), my = 8, MN = [['inv', '가방', 'I'], ['char', '캐릭터', 'C'], ['skill', '기술', 'S'], ['map', '지도', 'M'], ['menu', '≡', '']], mx = cw - SAFE_R() - 10 - 112 * s - 8 - (mw + 4) * 4 - mb - 4;
+  const mb = zhMB(s), mw = mb * (touch ? 1.35 : 1.6), my = 8, MN = [['inv', '가방', 'I'], ['char', '캐릭터', 'C'], ['skill', '기술', 'S'], ['map', '지도', 'M'], ['menu', '≡', '']], mx = cw - SAFE_R() - 10 - 112 * s - 8 - (mw + 4) * 4 - mb - 4;
   let X = mx; MN.forEach(([k, l, key]) => { const w = k === 'menu' ? mb : mw; rpgPlate(X, my, w, mb, 7, PANEL === k); x.fillStyle = (k === 'char' && P.pts && !SHOT) || (k === 'skill' && !SHOT && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV)) ? '#ffd166' : '#fff'; const fz = (l.length > 1 ? (touch ? 11.5 : 10.5) : 16) * s; x.font = `700 ${fz}px system-ui`; { const tw = x.measureText(l).width, lim = w - 9 * s; if (tw > lim) x.font = `700 ${fz * lim / tw}px system-ui`; } /* r22: 영어 'Character'가 단추 테 밖으로 넘쳐 잘려 보임 → 단추 폭에 맞춰 줄임 */ x.textAlign = 'center'; x.fillText(l, X + w / 2, my + mb / 2 + (key && !touch ? 1 : 4) * s);
     if (key && !touch) { x.font = `800 ${8.5 * s}px system-ui`; x.fillStyle = '#ffd166'; x.fillText(keyName(optKeyOf(k)), X + w / 2, my + mb - 4 * s); } /* r23a: 설정에서 바꾼 키 */ if ((k === 'char' && P.pts && !SHOT) || (k === 'skill' && !SHOT && (P.skp || P.shd && P.shd.length && P.board.includes(null) && P.lv >= BOARD_LV))) { x.fillStyle = '#ff6a5a'; x.beginPath(); x.arc(X + w - 3, my + 3, 4, 0, TAU); x.fill(); }
     BTN.push({ k, x: X, y: my, w, h: mb }); X += w + 4; });
   // 상호작용
-  if (G.near) { x.font = `800 ${(touch ? 14 : 12.5) * s}px system-ui`; const t = (touch ? '' : 'F  ') + G.near.label, hh = (touch ? 38 : 28) * s, w = x.measureText(t).width + 30, X2 = cw / 2 - w / 2, Y = ch - (touch ? 64 : 116) * s - hh / 2; x.globalAlpha = TOSS.hud ? 0 : 1; /* r15: 날리기 큰 글씨 동안 숨김 */ x.fillStyle = 'rgba(255,240,200,.95)'; rr(X2, Y, w, hh, hh / 2); x.fill(); x.strokeStyle = '#c8a06a'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#3a2a10'; x.textAlign = 'center'; x.fillText(t, cw / 2, Y + hh * .66); x.globalAlpha = 1; BTN.push({ k: 'use', x: X2, y: Y, w, h: hh }); }
+  if (G.near) { x.font = `800 ${(touch ? 14 : 12.5) * s}px system-ui`; const t = (touch ? '' : 'F  ') + G.near.label, hh = touch ? Math.max(44, 38 * s) : 28 * s, w = x.measureText(t).width + 30, X2 = cw / 2 - w / 2, Y = touch ? ch - 14 - Math.max(56, 54 * s * .86) - 10 - hh : ch - 116 * s - hh / 2; /* r1fix: 휴대폰은 44px, 아래 물약·돛 줄 위로 */ x.globalAlpha = TOSS.hud ? 0 : 1; /* r15: 날리기 큰 글씨 동안 숨김 */ x.fillStyle = 'rgba(255,240,200,.95)'; rr(X2, Y, w, hh, hh / 2); x.fill(); x.strokeStyle = '#c8a06a'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#3a2a10'; x.textAlign = 'center'; x.fillText(t, cw / 2, Y + hh * .66); x.globalAlpha = 1; BTN.push({ k: 'use', x: X2, y: Y, w, h: hh }); }
 }
 const SAFE_L = () => 0, SAFE_R = () => 0;
 function bar(X, Y, w, h, f, c1, c2, label, s) { x.fillStyle = 'rgba(0,0,0,.4)'; rr(X, Y, w, h, h / 2); x.fill(); const g = x.createLinearGradient(0, Y, 0, Y + h); g.addColorStop(0, c2); g.addColorStop(1, c1); x.fillStyle = g; if (f > 0) { rr(X, Y, Math.max(h, w * clamp(f, 0, 1)), h, h / 2); x.fill(); } x.font = `800 ${Math.max(9.5, h * .86)}px system-ui`; x.textAlign = 'center'; x.lineJoin = 'round'; x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 2.5; x.strokeText(label, X + w / 2, Y + h * .82); x.fillStyle = '#fff'; x.fillText(label, X + w / 2, Y + h * .82); }

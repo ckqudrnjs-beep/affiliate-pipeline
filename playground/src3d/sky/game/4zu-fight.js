@@ -22,7 +22,7 @@ function zuRoles(LBR) { if (TOSS.hud) return; ZU.role(); const k = r26RoleK(); x
 /* ---------- 2) 알림 ---------- */
 const TIPN = (() => { try { return JSON.parse(localStorage.getItem('sky_tipn') || '{}') || {}; } catch (e) { return {}; } })();
 function tipCount(m) { if (m.zn == null) { const k = seenKey(m.s); m.zn = TIPN[k] = Math.min(99, (TIPN[k] || 0) + 1); try { localStorage.setItem('sky_tipn', JSON.stringify(TIPN)); } catch (e) {} } return m.zn; }
-{ const f = msgDraw; msgDraw = function (m, cx, y, mw, s) { const band = y > 8 + (TOUCH.on ? 40 : 32) * s + 12; /* 위에 보스 띠·적 깃발이 있음 */
+{ const f = msgDraw; msgDraw = function (m, cx, y, mw, s) { const band = y > 8 + zhMB(s) + 12; /* 위에 보스 띠·적 깃발이 있음 */
     if (m.tip == null) m.tip = !!msgSplit(m.s)[1]; if (m.tip && tipCount(m) > 3) { if (band) return 0; if (m.t < 2.6) m.t = 2.6; } /* 여러 번 본 안내: 싸움 띠가 있으면 안 띄우고, 아니면 2초만 */
     const g = band ? 10 * s : 0, h = f.call(this, m, cx, y + g, mw, s); return h ? h + g : 0; }; }
 /* ---------- 3) 굴 어둠 뒤 주인공 ---------- */
