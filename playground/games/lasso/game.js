@@ -288,6 +288,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
 
   // 떠오르는 글: 큰 숫자 한 줄(big) + 작은 꼬리표(tag). 코어를 덮지 않는 자리를 고름.
   let viewSc = 1;  // 화면 px / 게임 좌표 1 (fitCanvas 가 갱신)
+  const FLOAT_KILL = 0.15;  // 새 띄움에 덮이는 앞 띄움이 사라지는 시간(초)
   function addFloat(x, y, big, tag, col, size, box) {
     const tsize = Math.max(15, Math.ceil(13 / viewSc));
     size = big ? Math.max(size || 26, Math.ceil(20 / viewSc)) : 0;
@@ -307,15 +308,38 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       y = bestY;
     }
     y = Math.max(34 + size, Math.min(H - 16 - (tag ? tsize * 1.9 : 0), y));
-    for (let k = 0; k < 6; k++) {  // 살아 있는 글과 겹치면 위로 밀기
-      if (!floatTexts.some(f => Math.abs(f.y - y) < hgt - 2 && Math.abs(f.x - x) < 240)) break;
-      y += (y < H * 0.45 ? hgt : -hgt);  // 위쪽 절반에서는 아래로, 아래쪽에서는 위로 비켜 줌
+    // 살아 있는 글과 겹치면 비켜 줌: 위쪽 절반에서는 아래로, 아래쪽에서는 위로. 재검 6라운드: 방향을 처음에 한 번만 정함
+    //   (예전엔 매번 다시 정해서 판 가운데 높이(0.45H) 근처에선 위·아래로 오가다 제자리로 돌아와 앞 글 위에 겹쳤음), 판 끝에 닿으면 반대쪽으로 한 번 뒤집음.
+    const y0 = y, lo = 34 + size, hi = H - 16 - (tag ? tsize * 1.9 : 0);
+    let dir = y < H * 0.45 ? 1 : -1;
+    for (let k = 0; k < 8; k++) {
+      if (!floatTexts.some(f => !f.fast && Math.abs(f.y - y) < hgt - 2 && Math.abs(f.x - x) < 240)) break;
+      const ny = y + dir * hgt;
+      if (ny < lo || ny > hi) { if (dir === (y0 < H * 0.45 ? 1 : -1)) { dir = -dir; y = y0 + dir * hgt; continue; } break; }
+      y = ny;
     }
     y = Math.max(34 + size, Math.min(H - 16 - (tag ? tsize * 1.9 : 0), y));
     const key = (big || '') + '|' + (tag || '');
     if (floatTexts.some(f => f.key === key && f.life > f.max - 0.45)) return; // 같은 글 두 줄 막기
-    floatTexts.push({ x, y, big: big || '', tag: tag || '', key, col: col || '#ffd23f', size, tsize, life: 1.3, max: 1.3 });
+    // 재검 6라운드: 새 띄움이 사라지는 앞 띄움 위에 겹쳐 그려졌음(+7,150 밑의 +2,70x) → 상자가 겹치는 앞 띄움은 0.15초 안에 지움
+    floatTexts.forEach(f => { if (!f.fast && Math.abs(f.y - y) < Math.min(hgt, f.hgt || hgt) - 8 && Math.abs(f.x - x) < wEst + (f.wEst || 120) - 8) { f.fast = Math.min(1, f.life * 2.2); f.life = Math.min(f.life, FLOAT_KILL); } });
+    floatTexts.push({ x, y, big: big || '', tag: tag || '', key, col: col || '#ffd23f', size, tsize, hgt, wEst, life: 1.3, max: 1.3 });
     if (floatTexts.length > 8) floatTexts.shift();
+  }
+
+  // 판이 화면 안에 들어오게 스크롤(판 시작·가로 꽉 채우기를 끈 직후)
+  function playIntoView() {
+    const play = $('nlPlay') || hudEl;
+    if (!(play && stageEl && hudEl)) return;
+    const hdr = document.querySelector('header');
+    const hh = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0;  // 머리띠 높이(좁은 화면은 두 줄)
+    const sr = stageEl.getBoundingClientRect(), hr = hudEl.getBoundingClientRect();
+    // 옆 배치면 놀이 자리 전체. 위 배치(휴대폰 세로)도 단추 줄부터 판 아래까지 머리띠 밑에 들어가면 놀이 자리 전체(재검 6라운드:
+    //   점수 칸부터 맞추면 단추 줄(오늘의 판·연습·소리·공략)이 머리띠 밑에 깔려, 판 중 스크롤 잠금 때문에 손으로 못 누르던 것), 안 들어가면 점수 칸부터.
+    const pr = play.getBoundingClientRect();
+    const tgt = hr.left < sr.left - 10 || hh + 6 + (sr.bottom - pr.top) <= innerHeight ? play : hudEl;
+    const tr = tgt.getBoundingClientRect();
+    if (tr.top < hh || sr.bottom > innerHeight) window.scrollTo(0, Math.max(0, window.scrollY + tr.top - hh - 6));
   }
 
   function startGame() {
@@ -357,15 +381,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     $('overOverlay').hidden = true;
     updateHud();
     // 점수·시간 칸과 판이 한 화면에 보이게(사이트 머리띠는 scroll-margin-top 으로 피함)
-    const play = $('nlPlay') || hudEl;
-    if (play && stageEl && hudEl) {
-      const hdr = document.querySelector('header');
-      const hh = hdr && getComputedStyle(hdr).position === 'sticky' ? hdr.offsetHeight : 0;  // 머리띠 높이(좁은 화면은 두 줄)
-      const sr = stageEl.getBoundingClientRect(), hr = hudEl.getBoundingClientRect();
-      const tgt = hr.left < sr.left - 10 ? play : hudEl;  // 옆 배치면 놀이 자리 전체, 위 배치면 점수 칸부터
-      const tr = tgt.getBoundingClientRect();
-      if (tr.top < hh || sr.bottom > innerHeight) window.scrollTo(0, Math.max(0, window.scrollY + tr.top - hh - 6));
-    }
+    playIntoView();
     fitCanvas(pendingFit, true);  // 판 시작 직전: 미뤄 둔 다시 굽기가 있으면 여기서(판 도중엔 안 함)
     measureRects();
     document.documentElement.classList.add('nl-on');  // 판 중: 페이지 글 선택 막기(CSS)
@@ -936,7 +952,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     for (let i = rays.length - 1; i >= 0; i--) { rays[i].t += dt; if (rays[i].t >= rays[i].dur) rays.splice(i, 1); }
     for (let i = ripples.length - 1; i >= 0; i--) { ripples[i].t += dt; if (ripples[i].t > 1.1) ripples.splice(i, 1); }
     for (let i = waves.length - 1; i >= 0; i--) { waves[i].t += dt; if (waves[i].t > waves[i].life) waves.splice(i, 1); }
-    if (banner && (banner.t += dt) >= banner.dur) banner = null;
+    if (banner && !banner.hold && (banner.t += dt) >= banner.dur) banner = null;  // hold = 디버그 미리보기(__nl.banner)만
     if (fxShake.dur > 0 && (fxShake.t += dt) >= fxShake.dur) fxShake.dur = 0;
     stepStars(dt); stepFar(dt);
     if (boardFlash && (boardFlash.t += dt) >= boardFlash.dur) boardFlash = null;
@@ -1605,8 +1621,8 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
           ctx.globalAlpha = (pass ? 0.75 : 0.4) * (1 - u * 0.6); ctx.strokeStyle = pass ? '#ffffff' : o.col; ctx.lineWidth = pass ? 1.8 : 8 * (1 - u * 0.5);
           ctx.stroke();
         }
-      } else if (u >= 1 && u < 1.8) {  // 앉는 순간 작은 빛 고리
-        const k = (u - 1) / 0.8;
+      } else if (u >= 1 && u < 1.32 && !(i & 1)) {  // 앉는 순간 작은 빛 고리. 재검 6라운드: 0.8 → 0.32(0.12초)·두 코어에 하나만 → 한꺼번에 최대 9개 → 3개
+        const k = (u - 1) / 0.32;
         ctx.globalAlpha = 0.7 * (1 - k); ctx.strokeStyle = o.col; ctx.lineWidth = 3 * (1 - k) + 1;
         ctx.beginPath(); ctx.arc(o.x, o.y, o.r * VB * (1.1 + 1.4 * easeOut(k)), 0, 6.2832); ctx.stroke();
       }
@@ -1999,7 +2015,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     const holeMines = [];
     floatTexts.forEach(ft => {
       if (!ft.spr || ft.sprS !== S) bakeFloat(ft);
-      const age = ft.max - ft.life, a0 = Math.min(1, ft.life * 2.2);
+      const age = ft.max - ft.life, a0 = ft.fast ? ft.fast * Math.max(0, ft.life) / FLOAT_KILL : Math.min(1, ft.life * 2.2);
       const cx = Math.max(ft.spr.w / 2 + 4, Math.min(W - ft.spr.w / 2 - 4, ft.x)), cy = ft.y + ft.spr.oy;
       const pop = age < 0.14 && ft.big ? 1.45 - 0.45 * (age / 0.14) : 1;
       withMineHoles(cx, cy, ft.spr.w * pop / 2, ft.spr.h * pop / 2, frz, holeMines, m => {
@@ -2195,7 +2211,28 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   if (location.hash === '#nldebug') {
     window.__nlDebug = true;
     window.__nl = { start: startGame, loop: pts => resolveLoop(pts), orbs: () => orbs, mines: () => mines, state: () => ({ score, timeLeft, combo, running }), end: () => { timeLeft = 0; },
-      fx: () => ({ S, quality, cinches: cinches.length, W, H, waves: waves.length, shake: fxShake.dur > 0 ? +fxShake.a.toFixed(1) : 0, freeze: performance.now() < freezeUntil, banner: banner ? banner.tier : 0, bannerY: banner ? Math.round(banner.y) : null, split, SB, calm: calm(), canvas: canvas.width + 'x' + canvas.height, zoom: +zoomK.toFixed(3), intro: !!introT0, rip: ripples.length, rays: rays.length, parts: particles.length, sw: shockwaves.length, flash: boardFlash ? boardFlash.tier : 0 }),
+      fx: () => ({ S, quality, cinches: cinches.length, W, H, waves: waves.length, shake: fxShake.dur > 0 ? +fxShake.a.toFixed(1) : 0, freeze: performance.now() < freezeUntil, banner: banner ? banner.tier : 0, bannerY: banner ? Math.round(banner.y) : null, split, SB, calm: calm(), canvas: canvas.width + 'x' + canvas.height, zoom: +zoomK.toFixed(3), intro: !!introT0, rip: ripples.length, rays: rays.length, parts: particles.length, sw: shockwaves.length, flash: boardFlash ? boardFlash.tier : 0, ft: floatTexts.map(f => [f.big, Math.round(f.x), Math.round(f.y), +f.life.toFixed(2), f.fast ? 1 : 0, Math.round(f.wEst), Math.round(f.hgt)]) }),
+      // 재검 6라운드: 단계 글씨와 기뢰 겹침 확인용(디버그 판만). __nl.banner('슈퍼노바!' | 1~3, { y, k, hold }) 로 글씨를 띄워 멈춰 두고,
+      //   __nl.bannerMines() 로 기뢰를 글씨 자리(글자 위 왼쪽·가운데·오른쪽)에 세움(움직이지 않게. 기존 __nl.mines() 는 기뢰 목록 그대로). __nl.banner(0) = 끔.
+      banner: (t, opt) => {
+        opt = opt || {};
+        if (!t) { banner = null; return null; }
+        const tier = typeof t === 'number' ? Math.max(1, Math.min(3, t | 0)) : (+Object.keys(BANNER_TXT).find(k => BANNER_TXT[k] === t) || (/초대형/.test(t) ? 3 : /대형/.test(t) ? 2 : 1));
+        if (!running) startGame();
+        if (!SPR.ban) bakeBanners();
+        const dur = 0.62 + tier * 0.12;
+        banner = { tier, t: dur * (opt.k != null ? opt.k : 0.4), dur, y: opt.y != null ? opt.y : Math.round(H * 0.42), hold: opt.hold !== false };
+        return { tier, text: BANNER_TXT[tier], y: banner.y, w: Math.round(SPR.ban[tier].w), h: Math.round(SPR.ban[tier].h) };
+      },
+      float: (x, y, big, tag) => { addFloat(x, y, big, tag || '', null, 30); return floatTexts.length; },  // 점수 띄움 겹침 확인용
+      bannerMines: (opt) => {
+        opt = opt || {};
+        if (!banner) return null;
+        const b = SPR.ban[banner.tier], y = opt.y != null ? opt.y : banner.y, xs = opt.xs || [W / 2 - b.w * 0.3, W / 2, W / 2 + b.w * 0.3];
+        while (mines.length < xs.length) mines.push({ x: W / 2, y, r: 16, vx: 0, vy: 0, rot: 0 });
+        xs.forEach((x, i) => { const m = mines[i]; m.x = x; m.y = y + (i === 1 ? 0 : (i ? 10 : -10)); m.vx = 0; m.vy = 0; m._fx = m._fy = null; });
+        return mines.slice(0, xs.length).map(m => [Math.round(m.x), Math.round(m.y)]);
+      },
       // 연출 미리보기(비평·확인용, 디버그 판만): 판 가운데에 코어 n개를 모아 놓고 실제 고리로 한 번에 잡음 → 5·8·12개 단계 연출이 그대로 나옴.
       // 예: __nl.preview(8), __nl.preview(12), __nl.preview(5, { x: 200, y: 150, pure: true }). 판이 안 돌고 있으면 연습 판처럼 시작함(디버그 판은 순위에 안 올림).
       preview: (n, opt) => {
@@ -2215,6 +2252,17 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
         return { n, cx, cy, R };
       } };
   }
+
+  // 재검 6라운드: 휴대폰 가로 꽉 채우기(html.lsm)의 '⛶ 전체 화면·✕ 원래 화면' 줄(build.py LAND_JS 가 판 아래에 붙임)이
+  //   판 중 스크롤 잠금 때문에 화면 밖(844×390 에서 y=472)에 남아 손이 닿지 않았음 → 오른쪽 단추 줄(공략 아래)로 옮김. 세로·PC 에선 원래대로 숨김.
+  //   '원래 화면'을 판 도중 누르면 머리띠가 다시 생기므로 판이 화면 안에 오게 스크롤(잠금은 그대로).
+  function placeLandBar() {
+    const bar = document.querySelector('main .lsbar'), box = document.querySelector('.nl-topbtns');
+    if (!bar || !box || bar.parentNode === box) return;
+    box.appendChild(bar);
+    bar.addEventListener('click', e => { if (e.target.dataset && e.target.dataset.k === 'x') setTimeout(() => { if (running) playIntoView(); }, 90); });
+  }
+  setTimeout(placeLandBar, 0);  // LAND_JS 는 이 스크립트 뒤에 붙어 돎
 
   // Seed some background preview orbs before game starts
   fitCanvas(true);

@@ -127,6 +127,11 @@ html.nl-on .nl-wrap{touch-action:none}
   html.lsm .nl-play{--sh:calc(100vh - 14px);--sh:calc(100dvh - 14px);scroll-margin-top:6px}
 }
 
+/* 재검 6라운드: 꽉 채우기 줄('⛶ 전체 화면·✕ 원래 화면')은 game.js 가 오른쪽 단추 줄 안(공략 아래)으로 옮김 → 판 중에도 화면 안·손 닿는 44px */
+html.lsm .nl-topbtns .lsbar{display:flex;flex-direction:column;gap:5px;margin:0;justify-content:flex-start}
+html.lsm .nl-topbtns .lsbar button{font:inherit;font-size:12px;font-weight:700;line-height:1.25;min-height:44px;width:100%;padding:4px 3px;border-radius:9px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}
+html.lsm .nl-topbtns .lsbar button[hidden]{display:none}
+
 /* 판 위 안내창·결과창 */
 .nl-overlay{
   position:absolute;inset:0;background:rgba(10,5,24,0.9);  /* 재검 4라운드: 흐림(backdrop-filter) 뺌 — 움직이는 판 위 흐림은 매 프레임 다시 계산돼 결과창 간격 50ms 넘음의 원인. 대신 어둠 0.86 → 0.9 */
