@@ -2931,6 +2931,7 @@ function checkRank() {
   saveState();
   let sent = false;
   try { const P = window.parent; if (P !== window && score > 0 && typeof P.submitScore === "function" && state.rankDay === kstDay()) { P.submitScore(score); sent = true; } } catch (_) {}
+  endQuiet();
   bigMoment(`${score.toLocaleString()}점`, `30일 순자산 ${fmtKRW(nw)}`, score > prev ? "boom" : "bust");
   setTimeout(() => openModal("🏆 오늘의 랭킹전 끝", `30일 동안 순자산 ${fmtKRW(nw)} → ${score.toLocaleString()}점 (만 원 = 1점)\n오늘 내 최고: ${Math.max(score, prev).toLocaleString()}점` + (sent ? "\n순위에 올렸어요." : "\n5락실에서 하면 전체 순위에 올라가요.") + "\n모두 같은 판(같은 사건·같은 시장)이라 실력 차이만 남습니다.",
     [
@@ -2963,6 +2964,7 @@ function checkTimeAttack() {
     saveMeta(meta);
     addChronicle(win ? `타임어택 5천만 달성 — D${state.day}, ${fmtClock(state.taMs)}` : "타임어택 실패 — 100일 안에 5천만 못 함");
     saveState();
+    endQuiet();
     bigMoment(win ? "5천만 달성!" : "시간 초과", win ? `D${state.day} · ${fmtClock(state.taMs)}` : `순자산 ${fmtKRW(nw)}`, win ? "boom" : "bust");
     setTimeout(() => openModal(win ? `⏱ 5천만까지 ${state.day}일 (${fmtClock(state.taMs)})` : "⏱ 타임어택 실패",
       (better ? "새 최고 기록!\n" : "") + (meta.ta ? `최고 기록: ${meta.ta.day}일 · ${fmtClock(meta.ta.ms)} (시드 #${meta.ta.seed})` : "아직 기록 없음"),
@@ -3013,6 +3015,7 @@ function finishRun() {
   addChronicle(`결말: ${end.ko}`);
   addChronicle(`${RUN_DAYS}일 끝 — ${g}등급, 순자산 ${fmtKRW(nw)}`);
   saveState();
+  endQuiet();
   bigMoment(`${g} 등급`, `순자산 ${fmtKRW(nw)}`, ORIGIN_RANK.indexOf(g) >= 3 ? "boom" : "bust");
   const next = GRADES.slice().reverse().find(([, v]) => v > nw);
   setTimeout(() => openModal(
@@ -3141,6 +3144,8 @@ function startRun(originId, challengeId, seed, mode) {
   document.head.appendChild(st);
 })();
 let receipt = null;
+// 감독관 1회 2번: 판이 끝나는 순간엔 영수증·떠오르는 숫자 없이 끝 도장만
+function endQuiet() { showReceipt.tok = null; const r = document.getElementById("receipt"); if (r) r.remove(); if (window.FX && FX.dropFloats) FX.dropFloats(); }
 function showReceipt(lines, nwBefore) {
   const old = document.getElementById("receipt");
   if (old) old.remove();
@@ -3181,7 +3186,7 @@ function showReceipt(lines, nwBefore) {
         if (!b || !b.closest("#phone-body, .phone-footer, .town-ov")) return;
         document.removeEventListener("click", shut, true);
         if (showReceipt.tok === tok) showReceipt.tok = null;
-        el.classList.add("out"); setTimeout(() => el.remove(), 400);
+        el.remove(); // 감독관 1회 1번: 행동 숫자가 지는 영수증과 겹치지 않게 바로 치운다
       };
       document.addEventListener("click", shut, true);
       setTimeout(() => document.removeEventListener("click", shut, true), 30000);

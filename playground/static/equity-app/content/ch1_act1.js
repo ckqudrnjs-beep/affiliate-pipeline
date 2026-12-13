@@ -380,8 +380,8 @@ CH1.events.push(
     choices: [
       { labelKo: "개설한다 (AP 2)", ap: 2, req: (s) => s.storyFlags.includes("c1_id_done"),
         fx: (s) => { if (rand() < 0.3) { s.mental = Math.max(0, s.mental - 4); return "\"주소지 확인 서류가 더 있어야 해요.\" 번호표 한 시간 기다린 끝에 들은 말이다. 다음에 다시."; } s.credit = (s.credit || 0) + 10; s.storyFlags.push("c1_bankbook"); addChronicle("내 이름으로 통장을 만들었다"); return "통장 첫 줄에 0원. 이상하게 마음이 놓였다. 신용 +10"; } },
-      { labelKo: "동수 통장으로 받기로 한다 (정신 +2)", men: 2, req: (s) => s.storyFlags.includes("c1_met_dongsu"), setFlags: ["c1_dongsu_account"],
-        msgKo: "\"형 돈 들어오면 바로 뽑아 줄게요.\" 편했다. 편해서 조금 불안했다." },
+      { labelKo: "동수 통장으로 받기로 한다 (정신 +1, 신용 -5)", men: 1, cred: -5, req: (s) => s.storyFlags.includes("c1_met_dongsu"), setFlags: ["c1_dongsu_account"],
+        msgKo: "\"형 돈 들어오면 바로 뽑아 줄게요.\" 편했다. 그런데 창구 직원이 한마디 했다. \"남의 통장으로 받으면 그 돈은 법으로는 그 사람 돈이에요. 그 통장에 무슨 일 생기면 같이 묶여요.\" 내 이름으로 남는 기록도 없다. 신용 -5" },
       { labelKo: "현금만 쓰기로 한다 (판단 +1)", judg: 1, cred: -5,
         msgKo: "신발 깔창 밑이 내 은행이었다." }
     ] },

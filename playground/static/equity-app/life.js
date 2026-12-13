@@ -264,7 +264,11 @@
       // 상태를 앞에(☐/✔), 진행 정도는 같은 줄 끝에 — '아직'이 혼자 떨어지지 않게
       const p = goalProgress(q.goal);
       const ok = p === "됨" || goalMet(q.goal);
-      lines.push(`${ok ? "✔" : "☐"} ${q.type === "main" ? "★ " : ""}${q.titleKo}${q.npc && q.npc !== "없음" ? ` (${q.npc})` : ""} · 남은 ${Math.max(0, q.deadline - s.day)}일${p && p !== "됨" && p !== "아직" ? ` · ${p}` : ""}`);
+      // 감독관 1회 6번: 끝난 퀘스트는 '완료 D○', 오늘이 기한이면 '오늘 마감'
+      const qst = qs()[q.id], left = Math.max(0, q.deadline - s.day);
+      if (ok && !qst.okD) qst.okD = s.day;
+      const when = ok ? `완료 D${qst.okD}` : left === 0 ? "오늘 마감" : `남은 ${left}일`;
+      lines.push(`${ok ? "✔" : "☐"} ${q.type === "main" ? "★ " : ""}${q.titleKo}${q.npc && q.npc !== "없음" ? ` (${q.npc})` : ""} · ${when}${p && p !== "됨" && p !== "아직" ? ` · ${p}` : ""}`);
     }
     const done = data().quests.filter((q) => (qs()[q.id] || {}).st === "done").length;
     const fail = data().quests.filter((q) => (qs()[q.id] || {}).st === "fail").length;
@@ -300,6 +304,7 @@
     addChronicle(`1장 결말: ${end.titleKo}`);
     saveState();
     render();
+    if (typeof endQuiet === "function") endQuiet();
     bigMoment("1장 끝", end.titleKo, goalsOk >= 2 ? "boom" : "bust");
     setTimeout(() => openModal(`1장 「스물다섯, 바닥」 — ${end.titleKo}`,
       `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${data().events.length}\n\n2장은 아직 만드는 중이다. 다르게 고르면 다른 결말이 나온다.`,
@@ -394,7 +399,7 @@
   function pickerOption() {
     const meta = loadMeta();
     const n = (meta.ch1End || []).length;
-    return { label: `📖 인생 모드 1장 「스물다섯, 바닥」 — 120일 이야기${n ? ` · 결말 ${n}개 봄` : " (새로움)"}`, onClick: () => start() };
+    return { label: `📖 인생 모드 1장 「스물다섯, 바닥」 — 120\u2060일 이야기${n ? ` · 결말 ${n}개 봄` : " (새로움)"}`, onClick: () => start() };
   }
   window.Life = { actOf, pool, dayStart, afterChoice, isOver: () => S().day >= DAYS, finish, hud, renderUi, pickerOption, start, openTown, openQuestLog, enterPlace, goals: GOALS };
 })();

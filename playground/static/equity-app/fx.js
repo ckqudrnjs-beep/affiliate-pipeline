@@ -232,6 +232,9 @@
 
   // 3R 비평 1: 결과로 사건 카드(모달)가 바로 떴으면 숫자를 카드 위에 띄우지 않고 기다렸다가, 카드를 닫은 뒤에 띄운다.
   const pending = [];
+  // 감독관 1회 2번: 판이 끝나면 기다리던 숫자를 모두 버린다(끝 도장 위에 안 뜨게)
+  let epoch = 0;
+  function dropFloats() { epoch++; pending.length = 0; document.querySelectorAll(".juice-float").forEach((e) => e.remove()); }
   const modalUp = () => { const mb = document.getElementById("modal-backdrop"); return !!mb && !mb.classList.contains("hidden"); };
   function flushFloats() {
     if (modalUp() || !pending.length) return;
@@ -254,14 +257,27 @@
   }
   function show(b, a, rect, where) {
     // 4R 비평 1: 카드를 닫는 순간 영수증이 뜨면 돈 숫자가 'D1 정산' 제목을 덮었다 → 영수증 줄이 다 나온 뒤에 띄운다(그때는 영수증을 피해 자리를 잡는다)
-    const rw = typeof window.FX_receiptWait === "function" ? window.FX_receiptWait() : 0;
-    if (rw > 0) { setTimeout(() => { let cur = null; try { cur = state; } catch (_) {} if (a.ref === cur) show(b, a, rect, where); }, rw); return; }
+    // 감독관 1회 1번: 휴대폰은 영수증이 장면을 거의 다 채운다 → 영수증이 곧 뜨거나 떠 있으면 사라진 뒤에 띄운다(자리 맞추기 대신 겹칠 일을 없앰)
+    const rw0 = typeof window.FX_receiptWait === "function" ? window.FX_receiptWait() : 0;
+    const rw = window.innerWidth <= 700 && (rw0 > 0 || document.getElementById("receipt")) ? 150 : rw0;
+    const ep = epoch;
+    if (rw > 0) {
+      setTimeout(() => {
+        // 감독관 1회 3번: 기다리는 사이 카드가 열렸으면 카드 위에 띄우지 않고 다시 대기열로
+        if (ep !== epoch) return;
+        if (modalUp()) { pending.push({ b, a, rect, where }); return; }
+        let cur = null; try { cur = state; } catch (_) {} if (a.ref === cur) show(b, a, rect, where);
+      }, rw);
+      return;
+    }
     const cx = rect.left + rect.width / 2;
     const k = ko();
     const money = [];
     const dc = a.cash - b.cash, dd = a.debt - b.debt;
     if (dc) money.push([(dc > 0 ? "+" : "-") + won(dc), dc > 0 ? C.gain : C.loss]);
     if (dd) money.push([(k ? "빚 " : "Debt ") + (dd > 0 ? "+" : "-") + won(dd), dd > 0 ? C.loss : C.gain]);
+    // 감독관 1회 1번: 같은 클릭의 돈 숫자는 한 줄(현금·빚을 한 덩어리로)
+    if (money.length > 1) money.splice(0, money.length, [money.map(([t]) => t).join(" · "), money[0][1]]);
     const stats = [["stamina", k ? "체력" : "STA"], ["hygiene", k ? "위생" : "HYG"], ["mental", k ? "정신" : "MEN"]];
     let n = 0;
     const loose = [];
@@ -319,6 +335,8 @@
     if (!btn || btn.disabled) return;
     const where = btn.closest("#modal-actions") ? "choice" : btn.closest("#phone-body, .phone-footer, .town-ov, .modal-card") ? "act" : null;
     if (!where) return;
+    // 감독관 1회 1번: 하루 마감 변화(생활비·이자·회복)는 영수증이 보여 준다 → 떠오르는 숫자 없음(버튼 눌림만)
+    if (btn.id === "btn-end-day") { setTimeout(() => press(btn), 50); return; }
     const b = snap();
     const rect = btn.getBoundingClientRect();
     window.FX_ownMoney = true; // 이 클릭의 돈 숫자는 fx 가 장면 안에 하나만 띄운다(장면 캔버스 숫자와 겹치지 않게)
@@ -350,5 +368,5 @@
       if (hc) ro.observe(hc);
     }
   });
-  if (window.FX) { window.FX.fitSheet = fitSheet; window.FX.flushFloats = flushFloats; }
+  if (window.FX) { window.FX.fitSheet = fitSheet; window.FX.flushFloats = flushFloats; window.FX.dropFloats = dropFloats; }
 })();

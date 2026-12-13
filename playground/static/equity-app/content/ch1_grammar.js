@@ -1036,7 +1036,7 @@
 
   // 46 무료 강의 vs 유료 강의
   F({ id: "free_lecture", card: "study", roles: ["counsel"], places: ["jobcenter", "library", "community"], amt: 5,
-    prep: function (c) { c.topic = pick(["엑셀 실무", "영상 편집", "용접 기초", "바리스타", "사무 회계"]); c.amt = rnd(Math.max(50000, Math.min(c.amt, 400000))); },
+    prep: function (c) { c.topic = pick(["엑셀 실무", "영상 편집", "엑셀·코딩 기초", "컴퓨터 활용", "웹 코딩 기초"]); /* 감독관 1회 5번: 보상이 IT 라 강의도 컴퓨터 쪽만 */ c.amt = rnd(Math.max(50000, Math.min(c.amt, 400000))); },
     title: ["배우면 달라질까", "강의 안내", "공부할 시간"],
     d: [
       function (c) { return c.topic + " 무료 강의, 8주 과정. 평일 낮 매일. " + c.ga + " \"수료하면 연계 취업\"이라는데 일을 쉬어야 한다."; },

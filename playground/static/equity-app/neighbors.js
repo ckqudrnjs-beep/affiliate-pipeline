@@ -471,7 +471,13 @@
   function evMeet(s, i, pid, R) {
     var n = person(s, i), r = rec(s, i);
     var title = pick(R, ["처음 보는 얼굴", "낯선 이웃", jo(n.job, "이라고 했다", "라고 했다")]);
-    var desc = sceneOf(R, pid) + " " + jo(ageKo(n.age) + " " + n.job, "이", "가") + " 말을 건다.\n\"" + pick(R, VOICE[n.trait].short || R() < 0.5 ? (HI[pid] || HI.home) : VOICE[n.trait].hi) + "\"";
+    // 감독관 1회 4번: 성격 대사·장소 대사 반반(무뚝뚝도). 집 밖에선 '몇 호'·'동네' 같은 집 근처 대사 빼기.
+    // 장소 대사 둘째 줄은 혼잣말 → 앞말을 '중얼거린다'로
+    var hiP = HI[pid] || HI.home;
+    var hiT = VOICE[n.trait].hi.filter(function (l) { return pid === "home" || !/몇 호|동네|새로 왔|새로 온|문 앞|골목/.test(l); });
+    var line = (hiT.length && R() < 0.5) ? pick(R, hiT) : pick(R, hiP);
+    var solo = line === hiP[1];
+    var desc = sceneOf(R, pid) + " " + jo(ageKo(n.age) + " " + n.job, "이", "가") + (solo ? " 혼자 중얼거린다." : " 말을 건다.") + "\n\"" + line + "\"";
     return mkEv(s, i, "meet", "people", title, desc, [
       C("먼저 이름을 말하고 인사한다 (AP 1)", { ap: 1 }, function (s) { setF(s, i, MET); var t = bump(s, i, 1);
         if (rr() < 0.35) { setF(s, i, KNOW); return n.name + ". " + n.job + ". 묻지도 않았는데 " + WORRIES[r[W]].ko + " 얘기까지 꺼냈다." + t; } return n.name + ". 이름을 기억해 두었다." + t; }),

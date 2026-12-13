@@ -903,12 +903,13 @@
   .town-ov canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
   .town-top{position:absolute;left:8px;right:8px;top:8px;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px;background:rgba(22,18,36,.92);border:2px solid #e9d8a6;box-shadow:0 3px 0 #0a0814,inset 0 0 0 2px #3a2f52;color:#f4ecd8;pointer-events:auto}
   .town-place{font-weight:700;font-size:15px;color:#ffd86a;text-shadow:1px 1px 0 #000;white-space:nowrap;min-width:6em}
-  .town-place small{font-weight:400;font-size:11px;color:#cfc4e6;margin-left:6px}
-  .town-hint{flex:1;font-size:11px;color:#b9b0d0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .town-tod{font-size:11px;color:#9fd0f5;white-space:nowrap}
+  .town-place small{font-weight:400;font-size:13px;color:#cfc4e6;margin-left:6px}
+  .town-hint{flex:1;font-size:13px;color:#b9b0d0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .town-tod{font-size:13px;color:#9fd0f5;white-space:nowrap}
   .town-close{font-family:inherit;font-size:13px;font-weight:700;background:#c94b4b;color:#fff;border:2px solid #1a1424;padding:5px 10px;cursor:pointer;box-shadow:inset -2px -2px 0 #8e2a30,inset 2px 2px 0 #ef7a6e,0 2px 0 #0a0814;white-space:nowrap}
   .town-close:hover{background:#dd5a5a}.town-close:active{transform:translateY(2px);box-shadow:inset -2px -2px 0 #8e2a30}
   .town-foot{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:none;padding:5px 10px;font-size:11px;color:#f4ecd8;background:rgba(22,18,36,.85);border:2px solid #3a2f52;white-space:nowrap;pointer-events:none}
+  .town-foot{font-size:13px}
   @media (max-width:640px){.town-hint{display:none}.town-foot{display:block;font-size:13px}.town-tod{display:none}.town-place{font-size:14px;min-width:0;flex:1}.town-place small{font-size:12px}.town-close{min-height:44px;min-width:56px}}
   `;
   function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
