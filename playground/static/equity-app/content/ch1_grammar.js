@@ -413,7 +413,7 @@
     prep: function (c) { c.amt = rnd(Math.max(5000, Math.min(c.amt, 40000))); },
     title: ["체인이 빠졌다", "빌린 자전거", "삐걱"],
     d: [
-      function (c) { return c.who + "한테 빌린 자전거 체인이 " + c.at + " 근처에서 빠졌다. 손에 기름이 묻는다."; },
+      function (c) { return c.who + "한테 빌린 자전거 체인이 " + c.at + "에서 빠졌다. 손에 기름이 묻는다."; },
       function (c) { return "얻어 탄 중고 자전거 뒷바퀴가 주저앉았다. 수리점 가면 " + c.A + " 정도. " + c.wxKo; },
       function (c) { return "페달이 헛돈다. 일하러 가는 길인데 자전거가 멈췄다."; }
     ],
@@ -904,12 +904,12 @@
     ]; } });
 
   // 39 형 연락
-  F({ id: "bro_call", card: "parents", roles: ["bro"], places: ["home", "cafe", "bank", "hospital", "scrapyard"], amt: 2,
+  F({ id: "bro_call", card: "family", roles: ["bro"], places: ["home", "cafe", "bank", "hospital", "scrapyard"], amt: 2,
     title: ["형한테서", "오랜만의 메시지", "\"잘 지내냐\""],
     d: [
       function (c) { return "형한테 메시지. \"잘 지내냐.\" 몇 달 만이다. 뭔가 부탁할 게 있는 말투다."; },
       function (c) { return "형 전화. \"엄마 생신 선물 같이 하자. " + c.A + "씩.\" 지금 " + c.A + "이 어떤 돈인지 형은 모른다."; },
-      function (c) { return "형이 " + c.at + " 근처라며 잠깐 보자고 한다. 얼굴이 많이 상했다고 엄마가 그랬다."; }
+      function (c) { return "형이 " + c.at + "에 와 있다며 잠깐 보자고 한다. 얼굴이 많이 상했다고 엄마가 그랬다."; }
     ],
     ch: function (c) { return [
       o("만나러 간다", { ap: 2, stam: -2 }, function (s) {
@@ -963,7 +963,7 @@
     prep: function (c) { c.who = "그 사람"; c.amt = rnd(Math.max(10000, Math.min(c.amt, 60000))); },
     title: ["두 번째 만남", "\"이번 주말에 시간 돼요?\"", "다시 연락"],
     d: [
-      function (c) { return "소개팅에서 만난 그 사람이 연락했다. \"" + c.at + " 근처 산책할래요?\""; },
+      function (c) { return "소개팅에서 만난 그 사람이 연락했다. \"" + c.at + "에서 잠깐 걸을래요?\""; },
       function (c) { return "\"지난번에 얘기한 전시, 같이 갈래요?\" 입장료가 " + c.A + "."; },
       function (c) { return "그 사람이 내 얘기를 기억하고 있었다. \"요즘 일은 좀 괜찮아요?\" 답장을 고민한다."; }
     ],

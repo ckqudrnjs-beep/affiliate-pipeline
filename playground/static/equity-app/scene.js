@@ -1447,7 +1447,7 @@
       else addPart({ type: "coin", x: hx, y: hy, vx: (Math.random() - 0.5) * 110, vy: -70 - Math.random() * 70, g: 240, life: 1100 + Math.random() * 300, floor: GROUND - 3, seed: i });
     }
     const stack = floats.filter((f) => now() - f.born < 600).length;
-    floats.push({ s: fmt(a), x: PX + 7, y: GROUND - 30 - stack * 7 - (neg ? 6 : 0), neg, born: now() });
+    if (!window.FX_ownMoney) floats.push({ s: fmt(a), x: PX + 7, y: GROUND - 30 - stack * 7 - (neg ? 6 : 0), neg, born: now() });
   };
 
   window.sceneMove = function (fromId, toId, nameKo) {

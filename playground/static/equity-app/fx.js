@@ -181,17 +181,29 @@
   const won = (n) => "₩" + Math.round(Math.abs(n)).toLocaleString("en-US");
   const ko = () => { try { return typeof lang === "undefined" || lang === "ko"; } catch (_) { return true; } };
 
-  function float(text, color, x, y, i) {
+  // 2R 비평: 숫자가 버튼 위에 세로로 쌓여 탭·막대를 덮었다 → 능력치는 제 막대 바로 위, 돈은 장면 안 큰 숫자.
+  // 여럿이면 가로로 나란히, 0.12초씩 늦게. 글자 뒤 어두운 테두리.
+  function float(text, color, x, y, i, cls) {
     const el = document.createElement("div");
-    el.className = "juice-float";
+    el.className = "juice-float" + (cls ? " " + cls : "");
     el.textContent = text;
     el.style.color = color;
-    el.style.top = Math.round(Math.max(4, y - 22 - i * 21)) + "px";
+    el.style.top = Math.round(Math.max(4, y)) + "px";
     el.style.left = "0px";
+    if (i) el.style.animationDelay = (i * 0.12) + "s";
     document.body.appendChild(el);
-    const half = el.offsetWidth / 2 + 6;
+    const half = el.offsetWidth / 2 + 4;
     el.style.left = Math.round(Math.max(half, Math.min(window.innerWidth - half, x))) + "px";
-    setTimeout(() => el.remove(), 650);
+    setTimeout(() => el.remove(), 900 + (i || 0) * 120);
+  }
+  const shown = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 8 && r.height > 4 && r.bottom > 0 && r.top < window.innerHeight ? r : null; };
+  // 능력치 막대: 휴대폰 판(#phone-stats)의 막대가 보이면 그것, 아니면 왼쪽 판 막대
+  function statBar(key) {
+    const idx = { stamina: 0, hygiene: 1, mental: 2 }[key];
+    const ps = shown(document.querySelectorAll("#phone-stats .ps")[idx]);
+    if (ps) return ps;
+    const b = document.getElementById("bar-" + key);
+    return shown(b && b.closest(".axis-card"));
   }
   function flash(el) {
     if (!el) return;
@@ -217,15 +229,24 @@
     press(nb);
     if (!b || !a || a.ref !== b.ref) return;
     const k = ko();
-    const out = [];
+    const money = [];
     const dc = a.cash - b.cash, dd = a.debt - b.debt;
-    if (dc) out.push([(dc > 0 ? "+" : "-") + won(dc), dc > 0 ? C.gain : C.loss]);
-    if (dd) out.push([(k ? "빚 " : "Debt ") + (dd > 0 ? "+" : "-") + won(dd), dd > 0 ? C.loss : C.gain]);
+    if (dc) money.push([(dc > 0 ? "+" : "-") + won(dc), dc > 0 ? C.gain : C.loss]);
+    if (dd) money.push([(k ? "빚 " : "Debt ") + (dd > 0 ? "+" : "-") + won(dd), dd > 0 ? C.loss : C.gain]);
     const stats = [["stamina", k ? "체력" : "STA"], ["hygiene", k ? "위생" : "HYG"], ["mental", k ? "정신" : "MEN"]];
+    let n = 0;
+    const loose = [];
+    // 결과로 새 카드가 바로 떴으면 막대·장면이 카드 뒤에 있다 → 카드 위쪽 빈 곳에 한 줄로
+    const mb = document.getElementById("modal-backdrop");
+    const mc = mb && !mb.classList.contains("hidden") ? shown(mb.querySelector(".modal-card")) : null;
     for (const [key, label] of stats) {
       const d = Math.round(a[key] - b[key]);
       if (!d) continue;
-      out.push([`${label} ${d > 0 ? "+" : ""}${d}`, d > 0 ? C[key] : C.bad]);
+      const txt = `${d > 0 ? "+" : ""}${d}`;
+      const r = mc ? null : statBar(key);
+      // 막대 바로 위에 숫자 하나(막대 너비 안). 막대가 안 보이면 아래 한 줄에 이름과 같이
+      if (r) float(txt, d > 0 ? C[key] : C.bad, r.left + r.width / 2, r.top - 20, n++, "jf-stat");
+      else loose.push([`${label} ${txt}`, d > 0 ? C[key] : C.bad]);
       // 바뀐 능력치 막대 번쩍 (왼쪽 판 + 휴대폰 판)
       const bar = document.getElementById("bar-" + key);
       flash(bar && bar.closest(".axis-card"));
@@ -233,13 +254,24 @@
       flash(document.querySelectorAll("#phone-stats .ps")[idx]);
     }
     if (dc) { flash(document.getElementById("hud-cash")); flash(document.querySelector("#phone-stats .ps.cash")); }
-    // 버튼 위가 화면 밖이면(모달 닫힘 등) 하루 마감 버튼 자리 위로
-    let y = rect.top;
-    if (!(rect.width && rect.top > 30)) { const e = document.getElementById("btn-end-day").getBoundingClientRect(); y = e.top; }
-    out.slice(0, 5).forEach(([t, c], i) => float(t, c, cx, y, i));
+    // 돈: 장면 안 가운데 큰 숫자(빚까지 있으면 가로로 나란히). 장면이 안 보이면 하루 마감 버튼 위
+    const sc = mc ? null : shown(document.getElementById("scene"));
+    const row = money.concat(sc ? [] : loose);
+    if (row.length) {
+      let cx0 = cx, y = rect.top - 26;
+      if (mc) { cx0 = mc.left + mc.width / 2; y = Math.max(4, mc.top - 30); }
+      else if (sc) { cx0 = sc.left + sc.width / 2; y = sc.top + Math.max(8, sc.height * 0.22); }
+      else if (!(rect.width && rect.top > 30)) { const e = document.getElementById("btn-end-day").getBoundingClientRect(); y = e.top - 26; }
+      const gap = 14, w = row.map(([t]) => t.length * (sc ? 15 : 12) + gap);
+      let x = cx0 - w.reduce((p, q) => p + q, 0) / 2;
+      row.forEach(([t, c], i) => { float(t, c, x + w[i] / 2, y, n + i, sc && i < money.length ? "jf-money" : ""); x += w[i]; });
+    }
+    if (sc && loose.length) loose.forEach(([t, c], i) => float(t, c, sc.left + sc.width / 2 + (i - (loose.length - 1) / 2) * 90, sc.top + sc.height * 0.22 + 40, n + i));
     // 사건 선택: 장면 속 캐릭터도 돈을 받거나 잃는 짧은 동작
     if (where === "choice" && dc) {
+      window.FX_ownMoney = true;
       if (window.sceneCoins) window.sceneCoins(dc);
+      window.FX_ownMoney = false;
       try { if (typeof sfxEnabled === "undefined" || sfxEnabled) window.FX.coin(dc); } catch (_) {}
     }
   }
@@ -251,7 +283,8 @@
     if (!where) return;
     const b = snap();
     const rect = btn.getBoundingClientRect();
-    setTimeout(() => after(b, rect, btn, where), 0);
+    window.FX_ownMoney = true; // 이 클릭의 돈 숫자는 fx 가 장면 안에 하나만 띄운다(장면 캔버스 숫자와 겹치지 않게)
+    setTimeout(() => { window.FX_ownMoney = false; after(b, rect, btn, where); }, 0);
   }, true);
 
   // ── 폰: 아래 휴대폰 판이 장면을 덮지 않게, 판 위쪽을 장면 아래 끝에 맞춘다 (비평 1라운드 지적 1a) ──

@@ -2273,10 +2273,13 @@ function cardKindFor(id) {
 .card-tag{position:absolute;left:8px;top:8px;padding:2px 8px;background:var(--card-accent);color:#14121f;font-family:Galmuri11,monospace;font-weight:700;font-size:12px;border:2px solid #0b0f17}
 .event-card h2{text-align:center;font-size:20px}
 .event-card p{text-align:center}
+.event-card p.list-left{text-align:left}
 .event-card .btn-choice{border:2px solid #0b0f17;box-shadow:3px 3px 0 #0b0f17;border-radius:6px;background:#332b52;text-align:center}
 .event-card .btn-choice:hover:not(:disabled){background:#3f3566;border-color:var(--card-accent);transform:translateY(-2px)}
 @keyframes card-deal{0%{transform:translateY(60px) rotate(-8deg) scale(.7);opacity:0}100%{transform:none;opacity:1}}
 @media (max-width:700px){.modal-card.event-card{max-width:94vw;padding:10px}.event-card h2{font-size:17px}}
+@media (min-width:1400px){.modal-card.event-card{max-width:620px;max-height:96vh;overflow-y:auto;padding:16px 20px 18px;gap:12px}.event-card h2{font-size:25px}.event-card #modal-desc{font-size:18px;line-height:1.6}.event-card .btn-choice{font-size:17px;min-height:52px}.card-tag{font-size:15px}}
+@media (min-width:1400px) and (max-height:900px){.card-art canvas{max-height:34vh;width:auto;margin:0 auto}}
 @media (prefers-reduced-motion: reduce){.modal-card.event-card.deal{animation:none}}`;
   document.head.appendChild(st);
 })();
@@ -2316,6 +2319,7 @@ function openModal(title, desc, buttons, kind) {
   setModalCard(kind);
   document.getElementById("modal-title").textContent = title;
   document.getElementById("modal-desc").textContent = desc;
+  document.getElementById("modal-desc").classList.remove("list-left");
   const actions = document.getElementById("modal-actions");
   actions.innerHTML = "";
   for (const b of buttons) {
@@ -2664,18 +2668,18 @@ const SHOCKS = [
     id: "fire", kind: "crisis_crash", w: 2,
     when: (s) => s.ownedAssets.length > 0,
     title: "가게에 불이 났다",
-    desc: () => insured() ? "누전으로 불이 났다. 보험이 복구비를 댄다." : "누전으로 불이 났다. 보험이 없다. 사업 하나가 통째로 타 버렸다.",
-    choices: () => insured() ? [
-      { ko: "보험 처리한다 (5일 영업 중단)", ok: true, run: () => { state.idleDays += 5; return ["보험 처리", "boom", "며칠 영업 중단"]; } }
+    desc: () => (state.firePrep === "ext" ? "그 멀티탭에서 결국 불이 붙었다. 계산대 옆 소화기로 바로 껐지만 벽 한쪽이 탔다. " : "그 차단기 쪽에서 누전으로 불이 났다. ") + (insured() ? "보험이 복구비를 댄다." : state.firePrep === "ext" ? "보험이 없어 수리비는 내 몫이다." : "보험이 없다. 사업 하나가 통째로 타 버렸다."),
+    choices: () => { const ext = state.firePrep === "ext"; return insured() ? [
+      { ko: `보험 처리한다 (${ext ? 2 : 5}일 영업 중단)`, ok: true, run: () => { state.idleDays += ext ? 2 : 5; return ["보험 처리", "boom", "며칠 영업 중단"]; } }
     ] : (() => {
       const id = state.ownedAssets[Math.floor(rand() * state.ownedAssets.length)];
       const a = ASSETS.find((x) => x.id === id) || { ko: "사업", cost: 0 };
-      const fix = Math.round(a.cost * 0.6);
+      const fix = Math.round(a.cost * (ext ? 0.25 : 0.6));
       return [
-        { ko: `빚을 내서 복구한다 (부채 +${fmtKRW(fix)} · 신용 -30)`, ok: true, run: () => { state.debt += fix; state.credit = Math.max(0, state.credit - 30); state.idleDays += 7; return ["빚으로 다시 세웠다", "bust", `부채 +${fmtKRW(fix)}`]; } },
+        { ko: `빚을 내서 복구한다 (부채 +${fmtKRW(fix)} · 신용 -${ext ? 10 : 30})`, ok: true, run: () => { state.debt += fix; state.credit = Math.max(0, state.credit - (ext ? 10 : 30)); state.idleDays += ext ? 3 : 7; return ["빚으로 다시 세웠다", "bust", `부채 +${fmtKRW(fix)}`]; } },
         { ko: `접는다 (${a.ko} 잃음)`, ok: true, run: () => { state.ownedAssets = state.ownedAssets.filter((x) => x !== id); return ["잿더미", "bust", `${a.ko} 잃음`]; } }
       ];
-    })()
+    })(); }
   },
   {
     id: "hot_tip", kind: "scam", w: 3,
@@ -2727,16 +2731,40 @@ const SHOCKS = [
     ]
   },
   {
-    id: "inherit", kind: "money", w: 1,
-    when: (s) => s.day >= 10,
-    title: "먼 친척의 유산",
-    desc: () => "얼굴도 모르는 큰아버지가 유산을 남겼다. 그런데 빚도 같이 왔다.",
+    // 유산의 전조(2R 비평 5점): 부고 문자가 먼저 온다. 유산·빚 크기는 이때 정해지고, 장례식장에 가면 범위를 들을 수 있다.
+    id: "obit", kind: "obit", w: 2,
+    when: (s) => s.day >= 6 && !s.relDied,
+    title: "부고 문자",
+    desc: () => "[부고] 큰아버지께서 별세하셨습니다. 얼굴도 가물가물한 아버지 쪽 큰아버지다. 장례식장은 버스로 한 시간 반. 가게를 하다가 접었다는 얘기만 들었다.",
     choices: () => {
       const k = state.mode === "life" ? 0.25 : 1; // 인생 모드는 스물다섯 바닥이라 규모를 줄인다
-      const gain = Math.round((1000000 + Math.floor(rand() * 9000000)) * k);
-      const debt = Math.round(Math.floor(rand() * 12000000) * k);
+      const rel = { day: state.day, went: false, gain: Math.round((1000000 + Math.floor(rand() * 9000000)) * k), debt: Math.round(Math.floor(rand() * 12000000) * k) };
+      const fee = Math.round(50000 * (state.mode === "life" ? 0.6 : 1));
       return [
-        { ko: "물려받는다 (빚도 같이, 얼마인지 모름)", ok: true, run: () => { state.cash += gain; state.debt += debt; const net = gain - debt; return [net >= 0 ? "횡재!" : "빚까지 물려받았다", net >= 0 ? "boom" : "bust", `${net >= 0 ? "+" : "-"}${fmtKRW(Math.abs(net))}`]; } },
+        { ko: `장례식장에 간다 (AP 3 · 조의금 ${fmtKRW(fee)} · 체력 -10)`, ok: state.ap >= 3 && state.cash >= fee, run: () => {
+          state.ap -= 3; state.cash -= fee; state.stamina = Math.max(0, state.stamina - 10); rel.went = true; state.relDied = rel;
+          // 판단력이 높을수록 친척 어른 말에서 범위를 좁게 짐작한다
+          const w = Math.max(0.15, 0.6 - state.judgment / 150);
+          const r = (v) => (Math.round(v / 100000) * 10).toLocaleString("en-US") + "만";
+          rel.hint = `가게 자리랑 통장 ${r(rel.gain * (1 - w))}~${r(rel.gain * (1 + w))} 원, ${rel.debt < 500000 ? "빚은 거의 없다" : `빚 ${r(rel.debt * (1 - w))}~${r(rel.debt * (1 + w))} 원`}`;
+          addLog(`장례식장에서 작은아버지가 귓속말을 했다. "형님 남긴 거? 대충 ${rel.hint}. 나도 들은 얘기다."`, "warn");
+          return ["마지막 인사를 했다", "boom", "친척 어른한테 사정을 들었다"]; } },
+        { ko: "문자로만 조의를 전한다 (정신 -3)", ok: true, run: () => { state.mental = Math.max(0, state.mental - 3); state.relDied = rel; return ["문자를 보냈다", "bust", "사정은 모른다"]; } },
+        { ko: "안 간다 (친척들 눈총 · 평판 -2)", ok: true, run: () => { addRep(-2); state.relDied = rel; return ["모른 척했다", "bust", "평판 -2"]; } }
+      ];
+    }
+  },
+  {
+    id: "inherit", kind: "money", w: 4,
+    when: (s) => !!s.relDied && s.day >= s.relDied.day + 4,
+    title: "큰아버지의 유산",
+    desc: () => `법무사 사무실에서 서류가 왔다. 지난번 부고의 큰아버지가 남긴 재산이 나한테도 온다. 그런데 빚도 같이 왔다.${state.relDied.went ? ` 장례식장에서 작은아버지가 한 말: "${state.relDied.hint}."` : " 얼마인지는 아무도 말해 주지 않았다."}`,
+    choices: () => {
+      const { gain, debt } = state.relDied;
+      const fee = Math.round(300000 * (state.mode === "life" ? 0.4 : 1));
+      return [
+        { ko: `물려받는다 (빚도 같이${state.relDied.went ? "" : ", 얼마인지 모름"})`, ok: true, run: () => { state.cash += gain; state.debt += debt; const net = gain - debt; return [net >= 0 ? "횡재!" : "빚까지 물려받았다", net >= 0 ? "boom" : "bust", `${net >= 0 ? "+" : "-"}${fmtKRW(Math.abs(net))}`]; } },
+        { ko: `한정승인 (법무사비 ${fmtKRW(fee)} · AP 3 · 재산만큼만 빚을 갚는다)`, ok: state.ap >= 3 && state.cash >= fee, run: () => { state.ap -= 3; state.cash -= fee; const net = Math.max(0, gain - debt); state.cash += net; return [net > 0 ? "빚 갚고 남은 몫" : "남은 건 없었다", net > fee ? "boom" : "bust", net > 0 ? `+${fmtKRW(net)} · 법무사비 -${fmtKRW(fee)}` : `법무사비 -${fmtKRW(fee)}`]; } },
         { ko: "상속 포기 (법원 서류 AP 2 · 친척들 눈총 평판 -3)", ok: state.ap >= 2, run: () => { state.ap -= 2; addRep(-3); return ["깔끔하게 포기", "bust", "AP -2 · 평판 -3"]; } }
       ];
     }
@@ -2802,6 +2830,7 @@ function triggerShock() {
     state.omen = { id: sh.id, day: state.day + 2 };
     state.lastShock = state.day;
     addLog("❓ " + SHOCK_OMEN[sh.id], "warn");
+    if (sh.id === "fire") return fireOmenCard();
     return false;
   }
   return fireShock(sh);
@@ -2826,7 +2855,25 @@ const SHOCK_OMEN_PASS = {
   guarantee: "형 전화가 뜸해졌다. 알아서 해결한 모양이다."
 };
 
+// 화재 전조는 로그 한 줄이 아니라 고를 수 있는 작은 사건이다. 대비하면 불이 안 나거나 피해가 준다.
+function fireOmenCard() {
+  const fix = state.mode === "life" ? 60000 : 150000;
+  const res = (t, sub, kind) => { addLog(`${t} (${sub})`, kind === "boom" ? "good" : "bad"); saveState(); render(); };
+  openModal("가게에서 타는 냄새", "가게 차단기가 오늘만 세 번 내려갔다. 계산대 뒤 멀티탭이 손대기 어려울 만큼 뜨겁고, 플라스틱 타는 냄새가 희미하게 난다. 건물은 30년이 넘었다.", [
+    { label: `전기 기사를 부른다 (AP 2 · ${fmtKRW(fix)} · 배선을 갈면 대개 괜찮다)`, disabled: !(state.ap >= 2 && state.cash >= fix), onClick: () => { state.ap -= 2; state.cash -= fix; state.firePrep = rand() < 0.75 ? "fixed" : "ext"; res("전기 기사가 배선을 봤다", `-${fmtKRW(fix)}`, "boom"); } },
+    { label: "소화기만 사 둔다 (₩30,000 · 불이 나도 크게 번지진 않는다)", disabled: state.cash < 30000, onClick: () => { state.cash -= 30000; state.firePrep = "ext"; res("소화기를 계산대 옆에 뒀다", "-₩30,000", "boom"); } },
+    { label: "멀티탭만 뽑아 두고 넘어간다 (돈 0)", onClick: () => { state.firePrep = rand() < 0.25 ? "fixed" : null; res("멀티탭을 뽑았다", "냄새는 줄었다", "bust"); } }
+  ], "crisis_crash");
+  return true;
+}
+
 function fireShock(sh) {
+  // 화재 전조에 대비했으면: 배선 교체 = 불이 안 난다, 소화기 = 피해 절반·영업 중단 짧게
+  if (sh.id === "fire" && state.firePrep === "fixed") {
+    state.firePrep = null; state.lastShock = state.day; state.seenEvents.push("shock_fire");
+    addLog(SHOCK_OMEN_PASS.fire, "good");
+    return false;
+  }
   if (sh.id === "hot_tip") state.lastTip = state.day;
   state.seenEvents.push(`shock_${sh.id}`);
   state.lastShock = state.day;
@@ -2837,6 +2884,7 @@ function fireShock(sh) {
     disabled: !x.ok,
     onClick: () => { const [t, kind, sub] = x.run(); shockResult(t, sub, kind); }
   })), sh.kind);
+  if (sh.id === "fire") state.firePrep = null;
   return true;
 }
 
@@ -3013,20 +3061,23 @@ function saveLifeCard() {
   a.click();
 }
 
-function openOriginPicker(challengeId, cancelable) {
+function openOriginPicker(challengeId, cancelable, showLocked) {
   const meta = loadMeta();
+  // 잠긴 출신은 한 줄로 접는다(2R 비평: 휴대폰 첫 화면 절반을 잠긴 칸이 차지). 누르면 펼친 목록으로 다시 연다.
+  const locked = ORIGINS.filter((o) => !meta.unlocked.includes(o.id));
+  const fold = !showLocked && locked.length > 1;
   const cancel = cancelable ? [{ label: lang === "ko" ? "취소 (지금 인생 계속)" : "Cancel", onClick: () => {} }] : [];
   openModal(
     lang === "ko" ? "어떤 인생으로 시작할까?" : "Choose your start",
     lang === "ko" ? `${RUN_DAYS}일 안에 최대한 부자가 되는 것이 목표. 15·30·45일에 피할 수 없는 위기가 온다.` : `Get as rich as you can in ${RUN_DAYS} days. Crises hit on days 15, 30, 45.`,
-    ORIGINS.map((o) => {
+    ORIGINS.filter((o) => !fold || meta.unlocked.includes(o.id)).map((o) => {
       const open = meta.unlocked.includes(o.id);
       return {
         label: open ? `${o.ko} — ${o.descKo}` : `🔒 ${o.ko} (${o.unlock}등급 이상 달성 시 열림)`,
         disabled: !open,
         onClick: () => startRun(o.id, challengeId)
       };
-    }).concat(window.Life ? [Life.pickerOption()] : []).concat([{ label: lang === "ko" ? `🏆 오늘의 랭킹전: 30일에 얼마 벌까? (모두 같은 판${(meta.rank || {})[kstDay()] ? ` · 오늘 최고 ${meta.rank[kstDay()].toLocaleString()}점` : ""})` : "🏆 Daily ranked: 30 days", onClick: () => startRank(challengeId) }, { label: lang === "ko" ? `⏱ 타임어택: 5천만 원까지 며칠? (흙수저${meta.ta ? ` · 최고 ${meta.ta.day}일 ${fmtClock(meta.ta.ms)}` : ""})` : "⏱ Time attack: ₩50M", onClick: () => { startRun("plain", challengeId); state.mode = "ta"; state.taMs = 0; state.chronicle.unshift("[D1] 타임어택 시작: 5천만 원까지"); saveState(); render(); } }, { label: lang === "ko" ? `📅 오늘의 판 (시드 #${todaySeed()}, 모두 같은 판 · 흙수저)` : `📅 Daily run (#${todaySeed()})`, onClick: () => startRun("plain", challengeId, todaySeed()) }]).concat(cancel)
+    }).concat(fold ? [{ label: lang === "ko" ? `🔒 출신 ${locked.length}개 더 — 등급 달성 시 열림 ▾` : `🔒 ${locked.length} more origins ▾`, onClick: () => openOriginPicker(challengeId, cancelable, true) }] : []).concat(window.Life ? [Life.pickerOption()] : []).concat([{ label: lang === "ko" ? `🏆 오늘의 랭킹전: 30일에 얼마 벌까? (모두 같은 판${(meta.rank || {})[kstDay()] ? ` · 오늘 최고 ${meta.rank[kstDay()].toLocaleString()}점` : ""})` : "🏆 Daily ranked: 30 days", onClick: () => startRank(challengeId) }, { label: lang === "ko" ? `⏱ 타임어택: 5천만 원까지 며칠? (흙수저${meta.ta ? ` · 최고 ${meta.ta.day}일 ${fmtClock(meta.ta.ms)}` : ""})` : "⏱ Time attack: ₩50M", onClick: () => { startRun("plain", challengeId); state.mode = "ta"; state.taMs = 0; state.chronicle.unshift("[D1] 타임어택 시작: 5천만 원까지"); saveState(); render(); } }, { label: lang === "ko" ? `📅 오늘의 판 (시드 #${todaySeed()}, 모두 같은 판 · 흙수저)` : `📅 Daily run (#${todaySeed()})`, onClick: () => startRun("plain", challengeId, todaySeed()) }]).concat(cancel)
   );
 }
 function startRun(originId, challengeId, seed) {
@@ -3074,9 +3125,20 @@ function showReceipt(lines, nwBefore) {
   const d = calcNetWorth() - nwBefore;
   el.innerHTML = `<b>D${state.day - 1} 정산</b>` + lines.map(([k, v], i) => `<div style="animation-delay:${i * 0.12}s"><span>${k}</span><span class="${v < 0 ? "neg" : "pos"}">${v < 0 ? "-" : "+"}${fmtKRW(Math.abs(v))}</span></div>`).join("") +
     `<div class="tot" style="animation-delay:${lines.length * 0.12}s"><span>순자산</span><span class="${d < 0 ? "neg" : "pos"}">${d < 0 ? "▼" : "▲"} ${fmtKRW(Math.abs(d))}</span></div>`;
-  document.body.appendChild(el);
-  setTimeout(() => el.classList.add("out"), 2300);
-  setTimeout(() => el.remove(), 2700);
+  // 2R 비평 4점: 영수증이 사건 카드 그림을 덮었다(휴대폰, PC 는 카드가 커지며 같은 문제) → 카드(모달)가 떠 있는 동안은 숨기고, 닫힌 뒤 마저 보여 준다.
+  const modalOpen = () => !document.getElementById("modal-backdrop").classList.contains("hidden") || !!document.getElementById("big-moment");
+  let left = 2300, waited = 0;
+  const tok = (showReceipt.tok = {});
+  const tick = () => {
+    if (showReceipt.tok !== tok || (!el.isConnected && el.dataset.started)) return; // 다음 날 영수증이 대신 들어왔다
+    if (modalOpen()) { el.style.display = "none"; waited += 150; if (waited < 120000) setTimeout(tick, 150); else el.remove(); return; }
+    if (!el.dataset.started) { el.dataset.started = "1"; document.body.appendChild(el); }
+    el.style.display = "";
+    left -= 150;
+    if (left > 0) setTimeout(tick, 150);
+    else { el.classList.add("out"); setTimeout(() => el.remove(), 400); }
+  };
+  setTimeout(tick, 80);
 }
 
 function endDay() {
@@ -3684,23 +3746,23 @@ function render() {
     let msgKo, msgEn;
     const rentDue = state.day % 7 === 0 && getHousing().weeklyRent > 0;
     if (rentDue && state.cash < getHousing().weeklyRent) {
-      msgKo = `오늘 밤 월세 ${fmtKRW(getHousing().weeklyRent)}! 못 내면 퇴거돼요. (지금 현금 ${fmtKRW(state.cash)})`;
+      msgKo = `오늘 밤 월세 ${fmtKRW(getHousing().weeklyRent)}! 못 내면 쫓겨난다. (지금 현금 ${fmtKRW(state.cash)})`;
       msgEn = `Rent ${fmtKRW(getHousing().weeklyRent)} due tonight!`;
     } else if (state.burnoutDay === state.day) {
       msgKo = `번아웃 중(AP 6): ${burnoutFixKo()}`;
       msgEn = "Burnout: rest today, refill Mental.";
     } else if (state.mental < 20) {
-      msgKo = "정신력이 바닥이에요. 0이 되면 다음 날 번아웃(AP 절반)이 옵니다.";
+      msgKo = "정신력이 바닥이다. 0이 되면 내일은 번아웃(AP 절반)이다.";
       msgEn = "Mental is low. At 0 you burn out tomorrow (half AP).";
     } else if (!state.ownedAssets.length && state.housingId !== "street_box") {
-      msgKo = "다음 목표: 미디어 20(거지→부자 채널) 또는 IT 30(1인 SaaS)으로 '자는 동안 버는 돈'을 여세요.";
+      msgKo = "다음 목표: 미디어 20(거지→부자 채널) 또는 IT 30(1인 SaaS)으로 '자는 동안 버는 돈'을 열자.";
       msgEn = "Next: Media 20 or IT 30 to unlock passive income.";
     } else if (nextH) {
       const need = Math.max(0, nextH.deposit - state.cash - (state.deposit || 0));
-      msgKo = need > 0 ? `다음 목표: '${nextH.ko}' 보증금까지 ${fmtKRW(need)} 남음.` : `'${nextH.ko}'(으)로 이사할 수 있어요! 생활 탭에서 이사하세요.`;
+      msgKo = need > 0 ? `다음 목표: '${nextH.ko}' 보증금까지 ${fmtKRW(need)} 남음.` : `'${nextH.ko}'(으)로 이사할 수 있다! 생활 탭에서 이사하자.`;
       msgEn = need > 0 ? `Next: ${fmtKRW(need)} more for ${nextH.en}.` : `You can move to ${nextH.en}!`;
     } else {
-      msgKo = "펜트하우스 도착. 이제 남은 건 어떤 부자로 끝낼지입니다(결산·업적).";
+      msgKo = "펜트하우스 도착. 이제 남은 건 어떤 부자로 끝낼지다(결산·업적).";
       msgEn = "Penthouse reached. Choose what kind of rich you become.";
     }
     teaserEl.textContent = lang === "ko" ? msgKo : msgEn;

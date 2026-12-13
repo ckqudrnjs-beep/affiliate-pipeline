@@ -248,6 +248,7 @@
     const L = Nb.list(s) || [];
     const text = L.length ? L.map((n) => `${"♥".repeat(Math.max(0, Math.min(5, Math.round(n.bond || 0))))  || "·"} ${n.name} (${n.job}, ${n.trait}) — ${n.where || ""}${n.worryKo ? `\n   요즘: ${n.worryKo}` : ""}`).join("\n") : "아직 아는 이웃이 없다. 동네를 돌아다녀 보자.";
     openModal(`🏘 아는 이웃 ${L.length}명`, text, [{ label: "닫기", onClick: () => {} }, { label: "📜 퀘스트", onClick: () => openQuestLog() }], "neighbor");
+    document.getElementById("modal-desc").classList.add("list-left");
   }
   function openQuestLog() {
     const s = S();
@@ -260,9 +261,10 @@
     const on = data().quests.filter((q) => (qs()[q.id] || {}).st === "on");
     lines.push("", `【진행 중 퀘스트 ${on.length}】`);
     for (const q of on.sort((a, b) => (a.type === "main" ? -1 : 1) - (b.type === "main" ? -1 : 1) || a.deadline - b.deadline)) {
-      lines.push(`${q.type === "main" ? "★" : "·"} ${q.titleKo}${q.npc && q.npc !== "없음" ? ` (${q.npc})` : ""} — D${q.deadline}까지, 남은 ${Math.max(0, q.deadline - s.day)}일`);
+      // 상태를 앞에(☐/✔), 진행 정도는 같은 줄 끝에 — '아직'이 혼자 떨어지지 않게
       const p = goalProgress(q.goal);
-      if (p) lines.push(`   ${p}`);
+      const ok = p === "됨" || goalMet(q.goal);
+      lines.push(`${ok ? "✔" : "☐"} ${q.type === "main" ? "★ " : ""}${q.titleKo}${q.npc && q.npc !== "없음" ? ` (${q.npc})` : ""} · 남은 ${Math.max(0, q.deadline - s.day)}일${p && p !== "됨" && p !== "아직" ? ` · ${p}` : ""}`);
     }
     const done = data().quests.filter((q) => (qs()[q.id] || {}).st === "done").length;
     const fail = data().quests.filter((q) => (qs()[q.id] || {}).st === "fail").length;
@@ -270,6 +272,7 @@
     const total = data().events.length;
     lines.push("", `끝낸 퀘스트 ${done} · 놓친 퀘스트 ${fail}`, `📇 사건 카드 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${total}`);
     openModal(`📜 ${actOf(s.day)}막 「${ACTS[actOf(s.day)].ko}」 · D${s.day}/${DAYS}`, lines.join("\n"), [{ label: "닫기", onClick: () => {} }].concat(window.Nb ? [{ label: "🏘 아는 이웃", onClick: () => openNeighbors() }] : []), "study");
+    document.getElementById("modal-desc").classList.add("list-left"); // 목록은 왼쪽 정렬(가운데면 '아직'이 혼자 떨어진다)
   }
 
   function pickEnding() {
@@ -299,7 +302,7 @@
     render();
     bigMoment("1장 끝", end.titleKo, goalsOk >= 2 ? "boom" : "bust");
     setTimeout(() => openModal(`1장 「스물다섯, 바닥」 — ${end.titleKo}`,
-      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${data().events.length}\n\n2장은 아직 만드는 중이에요. 다른 선택으로 다른 결말을 볼 수 있어요.`,
+      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${data().events.length}\n\n2장은 아직 만드는 중이다. 다르게 고르면 다른 결말이 나온다.`,
       [
         { label: "인생 요약 카드 저장", onClick: () => saveLifeCard() },
         { label: "1장 다시 (다른 선택)", onClick: () => start() },

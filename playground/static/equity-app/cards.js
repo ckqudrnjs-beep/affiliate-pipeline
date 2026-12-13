@@ -1645,6 +1645,8 @@
     R(0, 0, W, 1, OL); R(0, H - 1, W, 1, OL); R(0, 0, 1, H, OL); R(W - 1, 0, 1, H, OL);
     g = sv;
   }
+  S.family = S.parents; // 형·동생 사건: 그림은 같고 꼬리표만 '가족'
+  S.obit = S.rain; // 부고 문자: 밥상 그림(하트) 대신 비 오는 골목
   const cache = {};
   function bgOf(kind) {
     if (cache[kind]) return cache[kind];
@@ -1675,6 +1677,8 @@
     interview: { ko: "면접", color: "#7fb0ff" },
     office: { ko: "회사", color: "#6fa8dc" },
     parents: { ko: "부모님", color: "#f0a8a0" },
+    family: { ko: "가족", color: "#f0a8a0" },
+    obit: { ko: "부고", color: "#b8b8c8" },
     date: { ko: "연애", color: "#ff8ab0" },
     wedding: { ko: "결혼", color: "#fff0c8" },
     phone_scam: { ko: "전화", color: "#ff4f8a" },

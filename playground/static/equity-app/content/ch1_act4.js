@@ -432,7 +432,7 @@
       ]
     },
     {
-      id: "ch1a4_bro_visit", act: 4, minDay: 104, place: "home", card: "parents",
+      id: "ch1a4_bro_visit", act: 4, minDay: 104, place: "home", card: "family",
       when: (s) => !has(s, "c1_a4_bro_cut"),
       titleKo: "형이 왔다",
       descKo: (s) => (broGuar(s) ? "형이 귤 한 봉지를 들고 왔다. 독촉장 얘기는 서로 안 꺼낸다." : broRefused(s) ? "그때 보증 거절한 뒤로 처음이다. 형이 문 앞에 어색하게 서 있다." : "형이 연락도 없이 왔다.") + (has(s, "c1_a4_bro_room_ask") ? " '방 얘기 들었다. 우리 집 작은방 비어.'" : ""),

@@ -230,6 +230,8 @@
   }
   // 부르는 말: 나이·직업에 따라
   function call(n) {
+    // 사장·원장은 가게 이름을 붙인다(고물상 김 사장과 안 겹치게: '꽃집 김 사장님')
+    if (n.title === "사장" || n.title === "원장") return n.job.slice(0, n.job.length - n.title.length) + n.sur + " " + n.title + "님";
     if (n.title) return n.sur + " " + n.title + (n.title === "선생님" ? "" : "님");
     if (n.age >= 60) return n.sur + (n.g === "f" ? " 할머니" : " 할아버지");
     if (n.age >= 40) return n.g === "f" ? n.sur + "씨 아주머니" : n.sur + "씨 아저씨";

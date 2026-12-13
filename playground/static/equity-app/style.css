@@ -591,6 +591,10 @@ body.shake { animation: shake .45s steps(6); }
 /* ── 5차 (비평 1라운드): 손맛 · 첫 판 안내 · 폰 읽힘 ── */
 /* 손맛: 누른 버튼 위로 결과 숫자, 버튼 눌림, 바뀐 막대 번쩍 (fx.js 가 붙인다) */
 .juice-float { position: fixed; z-index: 10001; pointer-events: none; font-family: Galmuri11, monospace; font-weight: 800; font-size: 18px; line-height: 1; white-space: nowrap; text-shadow: 2px 2px 0 #0a0814, -1px -1px 0 #0a0814; transform: translate(-50%, 0); animation: juiceUp .6s ease-out forwards; }
+.juice-float { text-shadow: 0 0 3px #000, 0 0 6px #000, 2px 2px 0 #0a0814; animation-fill-mode: both; animation-duration: .8s; }
+.juice-float.jf-stat { font-size: 17px; }
+.juice-float.jf-money { font-size: 30px; }
+@media (max-width: 700px) { .juice-float.jf-money { font-size: 24px; } .juice-float.jf-stat { font-size: 15px; } }
 @keyframes juiceUp { 0% { opacity: 1; transform: translate(-50%, 4px) scale(1.25); } 20% { transform: translate(-50%, -4px) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -24px); } }
 .juice-press { animation: juicePress .16s linear; }
 @keyframes juicePress { 0%, 50% { transform: scale(.94); } 100% { transform: scale(1); } }
@@ -610,9 +614,13 @@ body.shake { animation: shake .45s steps(6); }
 /* PC 첫 3일: 위쪽 버튼(저장·불러오기·한/EN·도전 선택…)은 ☰ 메뉴로 접는다 */
 .topbar { position: relative; }
 @media (min-width: 701px) {
-  body.early .menu-toggle { display: inline-block; margin-left: auto; }
-  body.early .controls-area { display: none; }
-  body.early .controls-area.open { display: flex; position: absolute; right: 12px; top: calc(100% + 6px); z-index: 30; max-width: 660px; justify-content: flex-end; background: var(--surface); border: 2px solid var(--border); box-shadow: 0 4px 0 #0a0814; padding: 8px; }
+  /* 2R 비평: 4일째부터 11개가 다시 펼쳐졌다 → 늘 접어 두고 음악·효과음만 밖에 둔다 */
+  .menu-toggle { display: inline-block; margin-left: auto; }
+  .controls-area:not(.open) { flex: 0 0 auto; }
+  .controls-area:not(.open) > :not(#btn-bgm):not(#btn-sfx) { display: none; }
+  .controls-area.open { display: flex; position: absolute; right: 12px; top: calc(100% + 6px); z-index: 30; max-width: 660px; justify-content: flex-end; background: var(--surface); border: 2px solid var(--border); box-shadow: 0 4px 0 #0a0814; padding: 8px; }
+  .phone-stats { font-size: 12px; }
+  .axis-card.compact, .axis-head { font-size: 12px; }
 }
 /* PC 넓은 화면: 장면을 키우고 빈 로그 칸을 줄인다 */
 @media (min-width: 1700px) {
