@@ -5,7 +5,8 @@
 ## 구조
 - `build.py` → `dist/` 정적 페이지. 게임은 `games/<slug>/` (meta.json, body.html 규칙·설명 300자 이상, game.js). `ranked: true` 면 매일 같은 판 + 순위.
 - 게임 순서(BK 11/14): meta.json `"added": "YYYY-MM-DDTHH:MM"`(KST, 공개 시각) 최신순으로 새 게임이 맨 위. 새 게임엔 `added`와 `"genre"`(action·brain·timing) 를 꼭 넣는다. 그리고 **게임 전용 스킨**(DESIGNS·THEMES·GAME_ITEMS 또는 items.json)을 같은 PR 에 넣는다 — 개수·가격은 docs/GAME_QUALITY.md 5장, `tests/test_raksil_skins.py` 가 검사(BK 11/16). 보이는 게임이 15개(`GENRE_MIN`) 이상이면 홈·게임 목록이 장르별 칸으로 나뉜다.
-- 가로 화면(휴대폰): 게임 페이지는 가로로 돌리면 머리글·설명·규칙을 숨기고 게임만 꽉 채움(build.py `LAND_JS`), 가로 상태 첫 터치에 전체 화면 요청(안드로이드). 아이폰은 화면 채우기만. 자체 전체 화면이 있는 게임은 meta.json `"ownfs": true` 로 제외(range·starlight·survivor·tongtong·tower).
+- 가로 화면(휴대폰): 게임 페이지는 가로로 돌리면 머리글·설명·규칙을 숨기고 게임만 꽉 채움(build.py `LAND_JS`), 가로 상태 첫 터치에 전체 화면 요청(안드로이드). 아이폰은 화면 채우기만. 자체 전체 화면이 있는 게임은 meta.json `"ownfs": true` 로 제외(starlight·survivor·tongtong·tower 등).
+- **게임 내리기·종료(BK 12/13)**: 잠시 내리려면 meta.json 에 `"down": true` 한 줄(지우면 원래대로), 아예 없앨 때는 파일을 지우고 build.py `RETIRED` 에 이름을 넣는다. 자세한 것은 아래 '게임 내리기'.
 - `build.py` 질문은 `data/questions.json`(date가 오늘(KST) 이하인 것만 공개).
 - 쇼츠에 나온 질문: `data/shorts_questions.json` (5락실 쇼츠 업로드가 자동으로 덧붙임, id `YYYYMMDD-9`(-8…), 하루 3개 상한과 따로, 틀리거나 중복이면 빌드는 건너뜀). 질문 예약 작업은 이 파일을 건드리지 않는다. 홈 맨 위 "📺 쇼츠에 나온 질문"(오늘·어제 것), 페이지 제목은 상황 문장.
 - `functions/api/vote.js` 투표·이모지 반응 집계, `functions/api/score.js` 오늘의 도전 순위(자동 별명만)(D1 바인딩 `DB`, 비밀값 `VOTE_SALT`).
@@ -45,12 +46,16 @@
 ## 공략·가이드 글 (2026-11-16)
 - `guides/<slug>.md` → `/guide/<slug>`, 허브 `/guide`, 게임 페이지·홈에 자동 연결, 사이트맵 포함. 규칙·형식·검사 기준은 docs/RAKSIL_GUIDES.md.
 
-## 3D 게임 (네온 사격장, 2026-11-13)
-- `games/range/` 는 다른 게임과 같은 구조(meta/body/game.js)지만, 3D 본체는 `static/js/range.js`(three.js 포함 번들, gzip 약 160KB)를 **시작 버튼을 누를 때** 불러온다.
-- 원본 코드: `src3d/range/*.js` (무기 모델 weapons.js, 맵·표적 world.js, 효과음 audio.js, 게임 main.js). 외부 모델·이미지·음원 없음(전부 코드로 생성).
-- 고친 뒤 빌드: `cd src3d && npm install && npm run build` → `static/js/range.js` 를 함께 커밋(Cloudflare 빌드는 파이썬만 돌리므로 번들을 저장소에 둔다).
-- 점수 상한은 `functions/api/score.js` MAX.range. 매일 같은 판 = `seeded('range'+KST)`.
-- 테스트용: 주소 끝에 `#rgdebug` 를 붙이면 `window.__rg` 로 조작 가능.
+## 게임 내리기 (down) · 서비스 종료 (RETIRED) (2026-12-13 BK)
+- **잠시 내리기**: `games/<slug>/meta.json` 에 `"down": true` 를 넣는다. 파일은 지우지 않는다. build.py 가 그 게임을
+  홈·게임 목록·순위 탭·공략 허브·추천·소개·사이트맵·RSS·출석 화면(첫 플레이 목록, 게임별 상점, 스킨·테마·업적 목록)에서 빼고,
+  `/games/<slug>` 와 그 게임 공략 `/guide/<slug>` 에는 게임 대신 "더 좋게 고치는 중이에요. 곧 다시 열어요." 공지 + '다른 게임 하러 가기' 버튼만 만든다(noindex, 광고 없음).
+  표시를 지우면 전부 원래대로 돌아온다. 브라우저에 저장된 코인·보유 스킨은 건드리지 않는다. 쇼츠 자동 녹화(raksil_games·raksil_longform·raksil_voice)와 홍보 썸네일도 down 게임을 건너뛴다.
+- `hidden`(테스터 전용: 페이지는 그대로, 테스터 칸에만 보임)·`unlisted`(홈·목록 칸에서만 뺌)와는 다른 표시다. down 은 누구에게도 게임을 보여 주지 않는다. 주소에 붙이는 우회(`?preview` 등)는 만들지 않는다.
+- **고치는 동안 확인**: `PG_SHOW_DOWN=1 PG_NO_STATS=1 python build.py /tmp/site` 로 빌드하면 down 을 무시하고 정상 게임으로 나온다(로컬 검수용, Cloudflare 빌드 설정에는 넣지 않는다). `posters.py` 는 이 값으로 빌드해 내린 게임도 포스터를 게임 화면으로 찍는다.
+- 내릴 때 같이 볼 것: 손으로 쓴 다른 공략·본문에 그 게임 추천·링크가 남아 있지 않은지(`tests/test_playground_notice.py` 가 링크를 검사), 게시판 공지(`BOARD_BODY` '📌 공지').
+- **서비스 종료(삭제)**: 게임 폴더·공략·그림·스킨(DESIGNS·THEMES·GAME_ITEMS)·`functions/api/score.js` MAX·`static/img/posters.json`·`config/raksil_*.json` 항목을 지우고 build.py `RETIRED` 에 `slug: 이름` 을 넣는다. 옛 주소 `/games/<slug>`·`/guide/<slug>` 에 "<이름>은(는) 서비스를 종료했어요" 공지가 만들어져 404 가 되지 않는다(noindex, 광고 없음, 사이트맵 제외). MAX 에서 빠지면 서버가 그 게임 점수 제출을 400 으로 거절한다. D1 `scores` 의 옛 기록은 지우지 않아도 화면 어디에도 안 나온다.
+- 2026-12-13 종료: 봉투 꽉!(bag)·한 상 콤보(hansang)·동전탑(pusher)·네온 사격장(range, 3D 원본 `src3d/range`·번들 `static/js/range.js`·쇼츠 녹화 `scripts/range_rec.js`·`pipeline/raksil_range.py` 포함). 내린 게임 없음(BK 12/13 13:06 '내리는게 아니라 품질을 올려야해').
 
 ## 리듬 점프 러너 (통통 네온런, 2026-11-13)
 - `games/tongtong/` 2D 캔버스 게임(번들 없음, game.js 하나). 그림·음악(웹오디오 합성)·코스 모두 코드로 생성, 외부 파일 없음. 특정 기존 게임의 이름·캐릭터·레벨·음악을 따라 하지 않는다.
@@ -69,14 +74,14 @@
 
 ## 출석체크 보너스·스킨 상점 (/bonus, 2026-11-13 BK)
 - 원칙: **모든 게임은 코인 없이 끝까지 무료**. 코인은 출석·업적·공유로만 생기고 광고 클릭·시청과 무관, 돈으로 판매·현금 교환 없음(애드센스 정책·게임산업법). 직접 수익화는 유입이 늘면 검토(BK).
-- 출석: 하루 1번(KST) 🪙1, 7일 연속째 날 🪙2, 최대 199개. 업적 보너스(각 1번): 별빛 5단계 +3, 통통 500m +3, 사격장 4단계 +3, 결과 공유 +2. 기록은 localStorage `nr_bonus` 만.
+- 출석: 하루 1번(KST) 🪙1, 7일 연속째 날 🪙2, 최대 199개. 업적 보너스(각 1번): 별빛 5단계 +3, 통통 500m +3, 결과 공유 +2 (사격장 4단계는 12/13 게임 종료로 뺌). 기록은 localStorage `nr_bonus` 만.
 - 전설 디자인(🪙50, 상점에 '전설' 표시): 별빛 '오로라 세라프'(날개 색 순환 12장 미리 그림 + 무지개 꼬리), 통통 '별고래'(별자리 몸·점프 중 별 분수·은하수 꼬리). 코인 최대 199개(build.py `BONUS_MAX_COINS`, functions/api/profile.js `clean()` 과 같이 맞출 것).
 - 디자인 스킨별 연출(겉모습만, 위력·범위·시간 동일): 별빛 필살기 `drawNova`(기본 고리 / 냥냥 발자국·하트 / UFO 블랙홀 / 드래곤 불길 / 오로라 무지개 날개), 통통 점프·착지 `skinFx`(냥이 하트·발자국 / 개구리 물결 / 우주인 로켓 연기 / 별고래 별 분수).
 - 기록 7일 보관(2026-11-14 BK): 점수 POST에 복구 코드가 같이 오고 별명이 그 프로필 별명이면 D1 `pscores`(h, game, day)에 저장, 7일 지나면 삭제. `/api/score?week=1` 최근 7일 TOP 10(프로필만), `{a:"mine", code}` 내 기록. 순위 상자·/rank에 오늘/최근 7일 탭, /profile에 '내 최근 7일 기록', 게시판 공지. 자동 별명 기록은 그날만.
 - 게시판(/board, 지침 /board-rules, noindex, `functions/api/board.js`): 글쓰기는 프로필(복구 코드) 필요, 욕설·링크·오픈채팅·전화·이메일·긴 숫자 자동 차단, 프로필 하루 5개·IP 10개, 서로 다른 3명 신고 시 자동 숨김(hidden=2), 비밀글은 작성자·관리자만. 관리자에서 답변·숨김·삭제·7일/영구 제한. D1 posts, preports, bans 자동 생성. 복구 코드 분실 → 새 프로필로 비밀글 → 관리자 새 코드 발급 후 답변.
 - 관리자(/admin, 링크 없음·noindex, `functions/api/admin.js`): Cloudflare Pages 비밀 변수 `ADMIN_KEY`(10자 이상) 없으면 꺼짐. 틀린 비밀번호 IP당 하루 5번. 별명 일부·복구 코드로 프로필 찾기 → 코인 설정, 스킨 열기·적용, 테스터 지정(순위에 '테스터' 표시), '순위 제외'(BK 요청 때만), 별명 목록, 새 복구 코드 발급(옛 코드 즉시 무효, 원본 저장 안 함). 2026-11-14 개편: 첫 화면 요약(`a:"stats"`), '🧪 테스터 모두 보기'(`a:"testers"`), 아이템을 '사이트 공통 상점'과 게임별 상점(디자인·배경 테마·GAME_ITEMS 종류별)으로 묶어 상점/묶음마다 '전부' 체크, '장착 중' 선택(des·th·gi·skin·title·trail·snd·nc), 💾 한 번에 저장(장착한 것은 자동 지급, 체크 해제 = 회수). 새 게임·아이템은 DESIGNS/THEMES/GAME_ITEMS 에 넣으면 자동 표시. 게임 안 화폐(골드·도토리 등)로 사는 꾸미기는 `games/<slug>/items.json` (`{"items":[{k,kn,id,name,icon}]}`, id 영문 소문자·숫자)만 두면 '🎁 (게임 안 상점)' 묶음으로 자동 표시되고, own 키 `g:<slug>:<k>:<id>` 로 지급된다. **새 게임에 살 수 있는 아이템이 있으면 items.json 을 꼭 만들고, 게임 코드에서 `Bonus.state().own` 의 그 키도 가진 것으로 쳐야 한다**(예: raid.js `skOwn`, mongle.js `gOwn`). 빌드가 id 가 게임 코드에 있는지 검사. own/unown 한 번에 500개(예전 40개 제한으로 '전부 체크'가 잘렸음), 프로필 own 500개·16KB. D1 `testers`, `admin_log` 자동 생성. 바꾸면 rev+1 → 그 기기가 사이트를 새로 열 때 받아 감.
 - 시작 전 공유: 모든 게임 제목 아래와 홈 첫 화면에 선택형 `📤 친구에게 공유` 버튼(`data-pre`, 공통 `shareLink`). 공유를 강제하지 않음. 실제 공유·복사가 끝났을 때만 첫 공유 🪙+2(카카오 버튼은 코인 없음).
-- 코인 사용: 이어하기(별빛 요격대 그 자리 목숨 3 / 네온 사격장 탈락 스테이지 재도전, 한 판 1번, 이어한 점수도 순위 반영) + 스킨 사기(BK: 화려할수록 비싸게).
+- 코인 사용: 이어하기(별빛 요격대 그 자리 목숨 3, 한 판 1번, 이어한 점수도 순위 반영) + 스킨 사기(BK: 화려할수록 비싸게).
 - 코인 쓰임 1단계(2026-11-14, BK "코인을 모아야 하는 이유"): 하루 ≈🪙5 벌이.
   - 오늘의 미션(`Bonus.mission`, KST 매일 초기화): 게임 2가지(`Bonus.played`) · 밸런스 투표 1개 · 순위 기록 1번, 하나에 🪙1 + 셋 다 🪙1.
   - 첫 플레이 보너스: 게임마다 첫 판 🪙1(ach 키 `f<slug>`). 순위 게임은 `submitScore`, 초성·다수결·반응속도는 결과 화면, 통통은 죽을 때 `Bonus.played`.
@@ -93,7 +98,7 @@
   - 수집왕: 상점 아바타 30종 모두 → 칭호 「수집왕」 무료 + 프로필 금테.
   - 질문 제안 🪙10(`functions/api/qprop.js`, D1 `qprops`): 프로필 필요, 하루 1번, badText 검사. 관리자 /admin '질문 제안'에서 채택 → 칭호 「출제자」(own `t:author`) + 🪙10, 반려. 채택 질문은 질문 데이터에 따로 넣어야 함.
 - 게임별 미니 상점(2026-11-14 BK): 코인은 하나, 게임 화면마다 `<details class="gshop" data-g>`(build.py 가 아이템 있는 게임에 자동으로 넣음, `Bonus.gshop`). /bonus 에도 '게임별 꾸미기'.
-  - `GAME_ITEMS`(own `g:<게임>:<종류>:<id>`, 고른 것 `nr_bonus.gi`): 사격장 조준점·총알/총구 불꽃(src3d/range/main.js `applyLook`, `npm run build` 후 static/js/range.js 커밋), 별똥별 캐릭터·별똥별 모양, 딱 멈춰 막대·성공 효과, 반응속도 신호 색, 퀴즈형(틀린그림·초성·다수결·반응속도) 끝났을 때 축하(`Bonus.cheer`, played 에서 호출).
+  - `GAME_ITEMS`(own `g:<게임>:<종류>:<id>`, 고른 것 `nr_bonus.gi`): 별똥별 캐릭터·별똥별 모양, 딱 멈춰 막대·성공 효과, 반응속도 신호 색, 퀴즈형(틀린그림·초성·다수결·반응속도) 끝났을 때 축하(`Bonus.cheer`, played 에서 호출).
   - 별빛·통통 미니 상점은 기존 디자인·배경 테마·꼬리·사운드·네온 색을 그 게임 것만 보여 줌. 새 게임은 `GAME_ITEMS` 에 그 게임 항목을 넣으면 상점이 자동으로 생김.
 - 스킨(겉모습만, 판정 동일): build.py `DESIGNS`(별빛: 냥냥 요격기 6·원반 UFO 8·드래곤 파이터 12 / 통통: 냥이 5·개구리 7·우주인 10) + `SKINS` 색(0~5). 그림은 starlight.js `shipSprite`, tongtong game.js 그리기 코드.
 - 코드: build.py `BONUS_JS`(window.Bonus: checkin/spend/ach/buy/skin/design), `BONUS_CSS`, `BONUS_BODY`. 게임 boot 옵션 `bonus`, `skin`, `design`.

@@ -23,7 +23,7 @@ from . import raksil_shorts as rs
 
 W, H, FPS, SR = rs.W, rs.H, rs.FPS, rs.SR
 HOUR = 20
-DAYS = (1, 5)  # 화·토 (월 네온 사격장, 목 게임 로테이션과 겹치지 않음)
+DAYS = (1, 5)  # 화·토 (목 게임 로테이션과 겹치지 않음)
 ATLAS = pathlib.Path("playground/static/img/mongle/mongle3d.webp")
 PALS = ["mint", "peach", "sky", "lilac"]
 BPM = 120

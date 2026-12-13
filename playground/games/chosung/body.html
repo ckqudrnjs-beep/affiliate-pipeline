@@ -1,24 +1,111 @@
 <h1>오늘의 초성 퀴즈</h1><p class="lead" id="day"></p>
 <style>
-.qz{position:relative;overflow:hidden;border-radius:18px;padding:16px 14px 18px;background:radial-gradient(120% 80% at 50% 0%,#3a0c5f 0%,#140734 55%,#0a0420 100%);border:2px solid #b06bff;box-shadow:0 0 26px #b06bff55,inset 0 0 40px #22d3ee14}
-.qz:before{content:"";position:absolute;inset:auto -20% -40% -20%;height:60%;background:repeating-linear-gradient(90deg,#b06bff22 0 1px,transparent 1px 40px),repeating-linear-gradient(0deg,#b06bff22 0 1px,transparent 1px 24px);transform:perspective(300px) rotateX(60deg);pointer-events:none}
-.qz-top{display:flex;justify-content:space-between;align-items:center;gap:8px;position:relative}.qz-dots{display:flex;gap:6px}.qz-dots i{width:14px;height:14px;border-radius:50%;background:#ffffff1a;border:2px solid #ffffff33}.qz-dots i.on{border-color:#ffd23f;box-shadow:0 0 10px #ffd23f}.qz-dots i.ok{background:#3ddc84;border-color:#3ddc84;box-shadow:0 0 10px #3ddc84}.qz-dots i.no{background:#ff4d4d;border-color:#ff4d4d}
-.qz-n{font-family:var(--px);font-size:11px;color:#cfc8ff}.qz-topic{display:inline-block;margin:14px 0 4px;padding:5px 12px;border-radius:999px;background:#22d3ee22;border:1px solid #22d3ee;color:#bff6ff;font-weight:800;font-size:14px;position:relative}
-.qz-tiles{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:16px 0 18px;position:relative;min-height:72px;perspective:400px}
-.qz-t{width:58px;height:68px;display:flex;align-items:center;justify-content:center;font-family:var(--hd);font-size:38px;color:#fff;border-radius:12px;background:linear-gradient(180deg,#ffd23f,#ff8a3d);color:#2a0b00;box-shadow:0 5px 0 #a3480b,0 0 18px #ffd23f66;animation:qzin .45s cubic-bezier(.3,1.6,.5,1) both;transition:transform .35s,background .2s}
-.qz-t.flip{transform:rotateY(360deg)}.qz-t.ok{background:linear-gradient(180deg,#9dffc7,#3ddc84);box-shadow:0 5px 0 #1a7a45,0 0 22px #3ddc84}.qz-t.no{background:linear-gradient(180deg,#ffb3b3,#ff4d4d);box-shadow:0 5px 0 #8a1a1a}
-@keyframes qzin{from{transform:translateY(-30px) scale(.4) rotate(-12deg);opacity:0}}@media (max-width:380px){.qz-t{width:48px;height:58px;font-size:32px}}
-.qz .ans{width:100%;font-size:20px;text-align:center;border:2px solid #22d3ee;background:#07031acc;color:#fff;border-radius:12px;padding:12px;box-shadow:0 0 14px #22d3ee44;position:relative}
-.qz-row{display:flex;gap:8px;margin-top:10px;position:relative}.qz-row .big{flex:2}.qz-row .share{flex:1}
-.qz-msg{min-height:26px;margin:12px 0 0;text-align:center;font-weight:800;position:relative}.qz-msg.ok{color:#3ddc84;text-shadow:0 0 10px #3ddc84}.qz-msg.no{color:#ff8a8a}
-.qz.shake{animation:qzsh .4s}@keyframes qzsh{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
-.qz-cf{position:absolute;width:8px;height:12px;top:40%;left:50%;pointer-events:none;animation:qzcf 1s ease-out forwards}@keyframes qzcf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
-.qz-end{text-align:center}.qz-end h2{font-family:var(--hd);color:#ffd23f;text-shadow:0 0 14px #ffd23f;margin:4px 0 6px}.qz-sc{font-family:var(--px);font-size:30px;color:#22d3ee;text-shadow:0 0 14px #22d3ee;margin:8px 0}.qz-em{display:flex;justify-content:center;gap:8px;margin:10px 0}.qz-em span{font-size:34px;animation:qzin .5s cubic-bezier(.3,1.6,.5,1) both}.qz-tier{font-weight:800;color:#e9e4ff;margin:6px 0 12px}
-</style><div class="qz" id="qz"><div class="qz-top"><div class="qz-dots" id="dots"><i></i><i></i><i></i><i></i><i></i></div><span class="qz-n" id="prog"></span></div>
-<span class="qz-topic" id="hint"></span><div class="qz-tiles" id="cho"></div>
-<input class="ans" id="ans" placeholder="정답 입력 후 Enter" autocomplete="off"><div class="qz-row"><button class="big" id="ok" type="button">확인</button><button class="share" id="skip" type="button">모르겠어요</button></div>
-<p class="qz-msg" id="msg"></p></div>
-<div class="qz qz-end" id="end" hidden><h2>오늘의 결과</h2><div class="qz-em" id="em"></div><div class="qz-sc" id="sc"></div><p class="qz-tier" id="tier"></p><p id="res" hidden></p><button class="big" id="sh" type="button">결과 공유</button><p class="muted">내일 0시(한국 시간)에 새 문제가 나와요.</p></div>
-<h2>규칙</h2><ul class="list"><li>하루 5문제가 나오고, 모든 사람에게 같은 문제가 나옵니다.</li><li>주제 힌트와 초성(첫 자음)을 보고 단어를 맞힙니다. 띄어쓰기는 무시합니다.</li><li>문제마다 기회는 한 번입니다. 모르면 넘어가도 돼요.</li><li>결과는 🟩(정답) 🟥(오답) 이모지로 공유됩니다. 정답은 공유되지 않아요.</li></ul>
+/* 2026-12-13 비평 1라운드: 네온 오락실 키캡 판. 판 = 위쪽 조명 + 바닥 격자 + 타일 받침(3겹), 타일 = 윗면 빛·옆면 두께·바닥 그림자.
+   세로 휴대폰은 주제+타일+입력+확인이 판 위 230px 안, PC 는 화면 높이에 맞춰 크게, 가로(html.lsm)는 좌우 두 칸. */
+.qz{--tmax:58px;--gap:8px;--ts:var(--tmax);position:relative;overflow:hidden;box-sizing:border-box;border-radius:20px;padding:10px 12px 8px;border:2px solid #b06bff;color:#f4f0ff;
+ background:radial-gradient(90% 52% at 50% -8%,#8a4dff70 0%,#8a4dff00 72%),radial-gradient(120% 90% at 50% 0%,#3a0c5f 0%,#170838 55%,#0a0420 100%);
+ box-shadow:0 0 0 4px #0a0420,0 0 0 5px #b06bff66,0 0 30px #b06bff66,0 16px 28px #000000aa,inset 0 0 44px #22d3ee14,inset 0 2px 0 #ffffff2e;touch-action:manipulation}
+.qz[hidden]{display:none!important}
+.qz:before{content:"";position:absolute;left:-30%;right:-30%;bottom:-6%;height:62%;background:linear-gradient(#22d3ee3d 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,#b06bff4d 1px,transparent 1px) 0 0/44px 100%;transform:perspective(320px) rotateX(62deg);transform-origin:50% 100%;-webkit-mask-image:linear-gradient(transparent,#000 70%);mask-image:linear-gradient(transparent,#000 70%);pointer-events:none}
+.qz:after{content:"";position:absolute;left:16%;right:16%;top:0;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,transparent,#e9d5ff,#fff,#e9d5ff,transparent);box-shadow:0 0 14px 2px #c79bff,0 0 42px 10px #b06bff55;pointer-events:none}
+.qz>*{position:relative}
+.qz-top{display:flex;justify-content:space-between;align-items:center;gap:8px;height:22px}
+.qz-dots{display:flex;gap:6px}.qz-dots i{width:18px;height:18px;box-sizing:border-box;border-radius:6px;border:2px solid #6f5cc9;background:linear-gradient(180deg,#2b1f66,#1a1145);box-shadow:inset 0 1px 0 #ffffff33,0 3px 0 #0d0730;transition:background .15s,border-color .15s,box-shadow .15s}
+.qz-dots i.on{border-color:#22d3ee;box-shadow:inset 0 1px 0 #ffffff55,0 3px 0 #0b5566,0 0 10px #22d3ee;animation:qzblink 1.2s ease-in-out infinite}
+.qz-dots i.ok{border-color:#fff3c4;background:linear-gradient(180deg,#fff1a8,#ffb52e);box-shadow:inset 0 1px 0 #ffffffaa,0 3px 0 #9a5a06,0 0 10px #ffd23f}
+.qz-dots i.no{border-color:#ff3d9a;background:linear-gradient(180deg,#2a1238,#180a26);box-shadow:inset 0 2px 4px #000000aa;transform:translateY(2px)}
+.qz-dots i.pop{animation:qzdot .4s}@keyframes qzdot{0%{transform:scale(.4)}55%{transform:scale(1.6)}}@keyframes qzblink{50%{box-shadow:inset 0 1px 0 #ffffff55,0 3px 0 #0b5566,0 0 3px #22d3ee}}
+.qz-n{font-size:14px;font-weight:800;letter-spacing:.04em;color:#d9d2ff;font-variant-numeric:tabular-nums}
+/* 타일 받침(판 안에 한 겹 파인 자리) */
+.qz-q{margin-top:8px;padding:8px 10px 16px;border-radius:16px;text-align:center;background:linear-gradient(180deg,#05021399,#0a04208c);border:1px solid #b06bff55;box-shadow:inset 0 7px 16px #000000b8,inset 0 -1px 0 #ffffff14,0 1px 0 #ffffff1f}
+.qz-topic{display:inline-block;height:26px;box-sizing:border-box;line-height:24px;padding:0 12px;border-radius:999px;background:#22d3ee22;border:1px solid #22d3ee;color:#bff6ff;font-weight:800;font-size:14px;box-shadow:0 0 10px #22d3ee44}
+.qz-tiles{display:flex;justify-content:center;flex-wrap:wrap;gap:var(--gap);margin-top:8px;min-height:calc(var(--tmax)*1.12);container-type:inline-size}
+@supports (width:1cqw){.qz-tiles{flex-wrap:nowrap;--ts:min(var(--tmax),calc((100cqw - (var(--n,3) - 1)*var(--gap))/var(--n,3)))}}
+.qz-t{flex:0 0 var(--ts);width:var(--ts);height:calc(var(--ts)*1.12);box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding-bottom:calc(var(--ts)*.07);font-family:var(--hd);font-size:calc(var(--ts)*.6);line-height:1;color:#f4f0ff;text-shadow:0 2px 0 #00000080;border-radius:calc(var(--ts)*.2);border:2px solid #8f7bff;
+ background:linear-gradient(180deg,#ffffff33,#ffffff00 46%,#00000040),linear-gradient(180deg,#3d2c96,#22145e);
+ box-shadow:inset 0 2px 0 #ffffff59,inset 0 -5px 0 #00000052,0 6px 0 #150a42,0 12px 14px #000000a6,0 0 14px #8f7bff55;
+ transition:transform .09s,box-shadow .14s,background .14s,border-color .14s,opacity .14s,color .14s;animation:qzin .3s cubic-bezier(.3,1.5,.5,1) both;animation-delay:calc(var(--k)*.055s)}
+@keyframes qzin{from{transform:translateY(16px) scale(.82);opacity:0}}
+/* 친 글자의 초성이 맞는 자리 = 청록 불, 다른 자리 = 흐리게 */
+.qz-t.hit{color:#04222b;text-shadow:0 1px 0 #ffffff80;border-color:#d4fcff;background:linear-gradient(180deg,#ffffff73,#ffffff00 46%,#00000026),linear-gradient(180deg,#8df3ff,#19b8d6);box-shadow:inset 0 2px 0 #ffffffa6,inset 0 -5px 0 #0000003d,0 6px 0 #0b6a80,0 12px 14px #000000a6,0 0 24px #22d3eecc;animation:qzhit .16s}
+@keyframes qzhit{40%{transform:translateY(4px)}}
+.qz-t.miss{opacity:.42;border-color:#ff3d9a99;animation:none}
+/* 공개: 타일이 하나씩 눌렸다(dn) 올라오며 글자가 채워지고 불이 켜짐(ok) / 꺼진 채 가라앉음(no) */
+.qz-t.dn{transform:translateY(6px);box-shadow:inset 0 2px 0 #ffffff40,inset 0 -2px 0 #00000052,0 1px 0 #150a42,0 3px 6px #000000a6;animation:none}
+.qz-t.ok{color:#2a1200;text-shadow:0 1px 0 #ffffff8c;border-color:#fff3c4;background:linear-gradient(180deg,#ffffff80,#ffffff00 46%,#00000024),linear-gradient(180deg,#fff1a8,#ffb52e);box-shadow:inset 0 2px 0 #ffffffb3,inset 0 -5px 0 #0000003d,0 6px 0 #9a5a06,0 12px 14px #000000a6,0 0 28px #ffd23fd9;animation:qzpop .3s cubic-bezier(.3,1.6,.5,1)}
+@keyframes qzpop{0%{transform:translateY(6px)}55%{transform:translateY(-7px) scale(1.1)}}
+.qz-t.no{color:#ffb3d6;text-shadow:none;border-color:#ff3d9a;background:linear-gradient(180deg,#ffffff14,#ffffff00 46%,#00000040),linear-gradient(180deg,#2a1238,#180a26);box-shadow:inset 0 3px 8px #000000b3,0 2px 0 #0d0518,0 5px 8px #000000a6;transform:translateY(4px);animation:none}
+/* 입력 줄: 판에 파인 입력 홈 + 확인 키캡 */
+.qz-row{display:flex;gap:8px;margin-top:10px;align-items:stretch}
+.qz .ans{flex:1;min-width:0;width:auto;height:52px;box-sizing:border-box;margin:0;font:inherit;font-size:20px;font-weight:800;text-align:center;color:#fff;caret-color:#22d3ee;border:2px solid #22d3ee;border-radius:14px;padding:0 10px;background:linear-gradient(180deg,#03010f,#0b0524);box-shadow:inset 0 5px 12px #000000d9,inset 0 -1px 0 #22d3ee55,0 0 14px #22d3ee55;outline:0;transition:box-shadow .15s,border-color .15s}
+.qz .ans::placeholder{color:#8f86bd;font-weight:700;font-size:16px}.qz .ans:focus{border-color:#8df3ff;box-shadow:inset 0 5px 12px #000000d9,inset 0 -1px 0 #22d3ee88,0 0 0 3px #22d3ee33,0 0 22px #22d3ee99}
+.qz .ans.lock{border-color:#6f5cc9;color:#cfc8ff;box-shadow:inset 0 5px 12px #000000d9}
+.qz-row .big{flex:0 0 auto;min-width:92px;min-height:52px;padding:10px 16px 8px;border-radius:14px;box-shadow:inset 0 2px 0 #ffffff99,0 5px 0 #b8860b,0 9px 12px #00000080,0 0 18px #ffd23f55}
+.qz-row .big:active,.qz-row .big.dn{transform:translateY(4px);box-shadow:inset 0 2px 0 #ffffff99,0 1px 0 #b8860b}
+.qz-row.bad{animation:qzsh .34s}@keyframes qzsh{20%{transform:translateX(-7px)}50%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+.qz-foot{display:flex;align-items:center;gap:8px;margin-top:4px;min-height:44px}
+.qz-msg{flex:1;margin:0;font-size:15px;font-weight:800;line-height:1.3;text-align:left;word-break:keep-all}.qz-msg.ok{color:#ffd23f;text-shadow:0 0 10px #ffd23f}.qz-msg.no{color:#ffb3d6}.qz-msg.no b{color:#fff}.qz-msg.tip{color:#8df3ff;font-size:13px}
+.qz-m2{display:none;margin:0;font-weight:800;line-height:1.2;text-align:center;word-break:keep-all}.qz-m2.ok{color:#ffd23f;text-shadow:0 0 14px #ffd23f;animation:qzm2 .3s cubic-bezier(.3,1.6,.5,1)}.qz-m2.no{color:#ffb3d6}.qz-m2.no b{color:#fff}.qz-m2.tip{color:#8df3ff}@keyframes qzm2{from{transform:scale(.6);opacity:0}}
+.qz-skip{flex:0 0 auto;min-height:44px;min-width:84px;font:inherit;font-size:13px;font-weight:700;color:#cfc8ff;background:#ffffff0f;border:1px solid #8f7bff88;border-radius:12px;padding:4px 12px;cursor:pointer}.qz-skip:active,.qz-skip.dn{background:#8f7bff33}
+.qz.shake{animation:qzbd .36s}@keyframes qzbd{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.qz-cf{position:absolute!important;width:9px;height:9px;border-radius:3px;pointer-events:none;animation:qzcf .9s cubic-bezier(.1,.7,.3,1) forwards}@keyframes qzcf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+@media (max-width:380px){.qz{--tmax:50px}}
+/* 결과: 오늘 낱말 5개를 키캡 줄로(맞힘 = 켜진 타일, 놓침 = 꺼진 타일 + 정답 낱말) */
+.qz-end{text-align:center;padding-bottom:12px}#end h2{display:flex;justify-content:center;grid-column:1/-1;font-family:var(--hd);font-weight:400;font-size:22px;text-align:center;color:#ffd23f;text-shadow:0 0 14px #ffd23f;margin:2px 0 8px}
+/* 2라운드: 결과 타일은 44px 이상·글자 22px 이상, 획이 뭉개지는 제목체 대신 본문체 700(낱말을 한 글자씩 읽게). 긴 낱말은 줄 폭에 맞춰 줄어듦 */
+.qz-wl{--ms:44px;--mg:4px;list-style:none;margin:0 auto;padding:8px 10px;max-width:420px;border-radius:16px;background:linear-gradient(180deg,#05021399,#0a04208c);border:1px solid #b06bff55;box-shadow:inset 0 7px 16px #000000b8,0 1px 0 #ffffff1f;display:grid;gap:6px}
+.qz-wl li{display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;gap:8px;text-align:left;font-size:13px;font-weight:800;color:#cfc8ff}
+.qz-wl .n{display:none;width:20px;height:20px;line-height:20px;text-align:center;border-radius:6px;background:#ffffff14;font-size:12px}.qz-wl .c{line-height:1.2;word-break:keep-all}.qz-wl .c small{display:block;font-size:12px;font-weight:700;color:#ff9dc6}
+.qz-wl .w{display:flex;gap:var(--mg);min-width:0;container-type:inline-size}.qz-wl .w i{--t:var(--ms);flex:0 0 var(--t);width:var(--t);height:calc(var(--t) + 2px);box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding-bottom:2px;font-style:normal;font-family:inherit;font-weight:700;font-size:calc(var(--t)*.54);line-height:1;letter-spacing:0;border-radius:calc(var(--t)*.2);border:2px solid;-webkit-font-smoothing:antialiased}
+@supports (width:1cqw){.qz-wl .w i{--t:min(var(--ms),calc((100cqw - (var(--n,3) - 1)*var(--mg))/var(--n,3)))}}
+.qz-wl li.ok .w i{color:#241000;border-color:#fff3c4;background:linear-gradient(180deg,#fff6c9,#ffc64a);box-shadow:inset 0 1px 0 #ffffffb3,0 3px 0 #9a5a06,0 5px 7px #00000099,0 0 12px #ffd23f99}
+.qz-wl li.no .w i{color:#ffe3f0;border-color:#ff3d9a;background:linear-gradient(180deg,#2a1238,#180a26);box-shadow:inset 0 3px 6px #000000b3;transform:translateY(2px)}
+.qz-wl li.no .c{color:#ffb3d6}
+.qz-sc{font-family:var(--hd);font-size:44px;line-height:1.1;color:#22d3ee;text-shadow:0 0 14px #22d3ee;margin:10px 0 2px;transition:opacity .18s}.qz-sc.pre{opacity:0}.qz-sc small{font-size:22px;color:#bff6ff;margin-left:4px}.qz-sc b{font-weight:400;display:inline-block}.qz-sc b.tick{animation:qztick .14s}@keyframes qztick{50%{transform:scale(1.35)}}
+.qz-tier{font-weight:800;font-size:16px;color:#f4f0ff;margin:2px 0 10px;min-height:22px}.qz-end .big{min-height:48px}
+.qz-nx{margin:10px 0 0;font-size:13px;color:#a99fc9}.qz-new{min-height:44px;font:inherit;font-size:14px;font-weight:800;color:#04222b;background:linear-gradient(180deg,#8df3ff,#19b8d6);border:0;border-radius:12px;padding:6px 14px;cursor:pointer;box-shadow:0 4px 0 #0b6a80,0 0 16px #22d3ee88}
+.qz-end.an .qz-wl li{animation:qzrow .3s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(.15s + var(--k)*.26s)}@keyframes qzrow{from{transform:translateX(-22px);opacity:0}}
+.qz-end.an .late{animation:qzlate .35s both;animation-delay:var(--d,1.6s)}@keyframes qzlate{from{transform:translateY(8px);opacity:0}}
+/* PC: 화면 높이에 맞춰 판·타일·입력 칸을 키움(문서 속 위젯처럼 안 보이게) */
+@media (min-width:900px) and (min-height:500px){
+html:not(.lsm) .qz{--tmax:clamp(80px,11vh,110px);--gap:14px;--pw:min(1040px,calc(100vw - 64px));width:var(--pw);margin-left:calc((100% - var(--pw))/2);min-height:clamp(372px,calc(100vh - 250px),640px);display:flex;flex-direction:column;padding:16px 24px 16px}
+html:not(.lsm) .qz-stage{flex:1;display:flex;flex-direction:column;justify-content:center}
+html:not(.lsm) .qz-top{height:26px}html:not(.lsm) .qz-dots i{width:22px;height:22px;border-radius:7px}html:not(.lsm) .qz-n{font-size:17px}
+html:not(.lsm) .qz-q{padding:clamp(14px,3vh,34px) 20px clamp(8px,1.6vh,18px)}html:not(.lsm) .qz-m2{display:block;height:clamp(38px,5.4vh,56px);line-height:clamp(38px,5.4vh,56px);margin-top:clamp(4px,calc(1.6vh - 4px),16px);font-size:clamp(28px,3.6vh,38px);white-space:nowrap}html:not(.lsm) .qz-m2.tip{font-size:clamp(18px,2.3vh,22px)}html:not(.lsm) .qz-msg{visibility:hidden}html:not(.lsm) .qz-topic{height:auto;line-height:1.5;font-size:clamp(16px,2.2vh,22px);padding:2px 18px}html:not(.lsm) .qz-tiles{margin-top:clamp(12px,2.6vh,28px)}
+html:not(.lsm) .qz-in{width:min(660px,100%);margin:clamp(8px,calc(3vh - 8px),30px) auto 0}html:not(.lsm) .qz-row{margin-top:0;gap:12px}
+html:not(.lsm) .qz .ans{height:clamp(58px,7.4vh,78px);font-size:clamp(24px,3.2vh,32px);border-radius:16px}html:not(.lsm) .qz .ans::placeholder{font-size:clamp(17px,2.2vh,22px)}
+html:not(.lsm) .qz-row .big{min-width:150px;font-size:clamp(20px,2.6vh,26px);border-radius:16px}
+html:not(.lsm) .qz-foot{margin-top:10px}html:not(.lsm) .qz-msg{font-size:clamp(16px,2.1vh,20px)}html:not(.lsm) .qz-msg.tip{font-size:15px}html:not(.lsm) .qz-skip{font-size:15px;padding:4px 18px}
+html:not(.lsm) .qz-end{display:grid;grid-template-rows:auto auto;align-content:center;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(10px,2.4vh,26px) 32px;align-items:center;padding:16px 44px}html:not(.lsm) .qz-e1{justify-self:end;width:100%;max-width:560px}html:not(.lsm) .qz-e2{justify-self:start;width:100%;max-width:340px}html:not(.lsm) #end h2{font-size:clamp(24px,3.4vh,34px);margin:0;align-self:end}html:not(.lsm) .qz-end .qz-e1,html:not(.lsm) .qz-end .qz-e2{align-self:start}html:not(.lsm) .qz-end .qz-e2{align-self:center}
+html:not(.lsm) .qz-wl{--ms:clamp(44px,6.3vh,68px);--mg:clamp(6px,.9vh,10px);max-width:560px;width:100%;box-sizing:border-box;padding:clamp(10px,2vh,22px) clamp(16px,2vh,24px);gap:clamp(6px,1.5vh,16px)}html:not(.lsm) .qz-wl li{grid-template-columns:clamp(26px,3vh,32px) 104px minmax(0,1fr);font-size:clamp(16px,1.9vh,19px);gap:12px}html:not(.lsm) .qz-wl .n{display:block;width:clamp(26px,3vh,32px);height:clamp(26px,3vh,32px);line-height:clamp(26px,3vh,32px);font-size:14px}html:not(.lsm) .qz-wl .c small{font-size:13px}
+html:not(.lsm) .qz-sc{font-size:clamp(48px,7vh,72px)}html:not(.lsm) .qz-tier{font-size:clamp(17px,2.3vh,22px)}html:not(.lsm) .qz-nx{font-size:14px}
+}
+/* 휴대폰 가로(가로 꽉 채우기): 왼쪽 타일, 오른쪽 입력+버튼. 화면 높이 안에 전부 */
+@media (min-width:560px){
+html.lsm #day{display:none}
+html.lsm .qz{--tmax:clamp(42px,16vh,60px);height:calc(100dvh - 14px);min-height:236px;display:flex;flex-direction:column;padding:8px 14px 8px}
+html.lsm .qz-stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;align-items:center;margin-top:6px}
+/* 2라운드: 왼쪽 = 주제/타일/정답 글, 오른쪽 = 빈칸/입력 줄/모르겠어요 — 둘 다 1fr auto 1fr 이라 타일 줄과 입력 줄의 가운데 높이가 같다 */
+html.lsm .qz-stage{align-items:stretch}
+html.lsm .qz-q{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);justify-items:center;padding:6px 10px}html.lsm .qz-topic{align-self:end;margin-bottom:10px}html.lsm .qz-tiles{justify-self:stretch;margin-top:0}
+html.lsm .qz-m2{display:block;align-self:start;margin-top:12px;font-size:clamp(17px,6vh,22px)}html.lsm .qz-m2.tip{font-size:13px}html.lsm .qz-msg{visibility:hidden}
+html.lsm .qz-in{margin:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);grid-template-columns:minmax(0,1fr)}html.lsm .qz-row{margin-top:0;grid-row:2}html.lsm .qz-foot{margin-top:8px;grid-row:3;align-self:start}
+html.lsm .qz-end{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:center;padding:6px 14px}html.lsm #end h2{font-size:clamp(17px,5.6vh,20px);line-height:1.2;margin:0}html.lsm .qz-end{grid-template-rows:auto 1fr;row-gap:2px}
+html.lsm .qz-wl{--ms:clamp(44px,13.6vh,48px);gap:clamp(2px,1vh,6px);padding:3px 10px;max-width:none}html.lsm .qz-wl li{grid-template-columns:62px minmax(0,1fr)}html.lsm .qz-sc{margin:0;font-size:clamp(34px,12vh,44px)}html.lsm .qz-tier{margin:2px 0 8px}html.lsm .qz-nx{margin-top:8px}
+}
+/* 2라운드: 낮은 세로 화면에서 끝난 뒤(html.qzd) — 날짜 안내를 숨기고 제목·공유 줄 간격과 결과 줄 간격을 줄여 판이 화면 안에 들어오게(자동 스크롤 없음) */
+@media (max-width:559px){.qz-end{padding:8px 12px 10px}
+html.qzd:not(.lsm) #day{display:none}html.qzd:not(.lsm) main.wrap{padding-top:10px}html.qzd:not(.lsm) main.wrap>h1{margin:0 0 4px}html.qzd:not(.lsm) main.wrap>.preshare{margin:0 0 8px}
+#end h2{font-size:20px;line-height:1.2;margin:0 0 6px}.qz-e2{display:grid;grid-template-columns:1fr auto auto 1fr;align-items:center;column-gap:12px}.qz-e2>*{grid-column:1/-1;justify-self:center}.qz-e2>.qz-sc{grid-column:2;margin:6px 0 4px;font-size:38px;white-space:nowrap}.qz-e2>.qz-tier{grid-column:3;margin:0;text-align:left;font-size:15px}.qz-nx{margin-top:8px}}
+@media (max-width:559px) and (max-height:600px){.qz-wl{gap:4px;padding:5px 8px}.qz-wl .w i{height:var(--t);padding-bottom:1px}#end h2{font-size:18px;margin:0 0 4px}.qz-e2>.qz-sc{font-size:34px;margin:3px 0 2px}}
+@media (max-width:340px){.qz-end{padding:8px 8px 10px}.qz-wl{padding-left:6px;padding-right:6px}.qz-wl li{grid-template-columns:50px minmax(0,1fr);gap:6px;font-size:12px}.qz-wl .c small{font-size:12px}}
+@media (prefers-reduced-motion:reduce){.qz *,.qz{animation:none!important;transition:none!important}}
+</style><div class="qz" id="qz"><div class="qz-top"><div class="qz-dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><span class="qz-n" id="prog"></span></div>
+<div class="qz-stage"><div class="qz-q"><span class="qz-topic" id="hint"></span><div class="qz-tiles" id="cho" aria-live="polite"></div><p class="qz-m2" id="msg2" aria-hidden="true"></p></div>
+<div class="qz-in"><div class="qz-row" id="row"><input class="ans" id="ans" type="text" lang="ko" placeholder="정답 입력" aria-label="정답 입력" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="big" id="ok" type="button">확인</button></div>
+<div class="qz-foot"><p class="qz-msg" id="msg" role="status"></p><button class="qz-skip" id="skip" type="button">모르겠어요</button></div></div></div></div>
+<div class="qz qz-end" id="end" hidden><h2>오늘의 결과</h2><div class="qz-e1"><ol class="qz-wl" id="wl"></ol></div>
+<div class="qz-e2"><div class="qz-sc" id="scb" aria-live="polite"><b id="sc">0</b><small>/ 5</small></div><p class="qz-tier late" id="tier" style="--d:1.9s"></p><p id="res" hidden></p><button class="big late" id="sh" type="button" style="--d:2.15s">결과 공유</button><p class="qz-nx late" id="nx" style="--d:2.3s"></p></div></div>
+<h2>규칙</h2><ul class="list"><li>하루 5문제가 나오고, 모든 사람에게 같은 문제가 나옵니다.</li><li>주제 힌트와 초성(첫 자음)을 보고 단어를 맞힙니다. 띄어쓰기는 무시합니다.</li><li>글자를 치면 초성이 맞는 자리의 타일에 불이 켜집니다. 답을 내기 전에 자리마다 맞는지 볼 수 있어요.</li><li>문제마다 기회는 한 번입니다. 빈 칸에서 확인을 누르면 채점되지 않고, 모르면 '모르겠어요'로 넘어갑니다.</li><li>다 풀면 오늘 낱말 5개가 타일로 정리됩니다. 공유 글에는 날짜와 맞힌 개수만 들어가고, 낱말과 정답은 들어가지 않아요.</li></ul>
 <h2>초성 퀴즈 잘 푸는 법</h2><p>먼저 주제 힌트에서 떠오르는 단어를 글자 수에 맞춰 떠올려 보세요. 초성이 'ㄱㅊ'처럼 짧으면 받침 없는 두 글자 단어부터, 'ㄴㅇㄱㅇ'처럼 길면 장소·복합어를 먼저 생각하면 빨라집니다. 쌍자음(ㄲ, ㄸ)이 보이면 후보가 크게 줄어듭니다.</p>
-<!-- 2026-11-16 --><h2>더 재미있게 즐기는 법</h2><p>문제는 하루에 한 번 바뀌고 모두에게 같으니, 친구나 가족과 같은 날 풀고 이모지 결과를 나란히 비교해 보세요. 정답은 공유되지 않아서 아직 안 푼 사람에게 스포일러가 되지 않습니다. 막히는 문제는 바로 넘기고 나머지를 먼저 푼 뒤, 힌트 주제를 다시 떠올려 보면 생각이 잘 납니다.</p>
+<!-- 2026-11-16 --><h2>더 재미있게 즐기는 법</h2><p>문제는 하루에 한 번 바뀌고 모두에게 같으니, 친구나 가족과 같은 날 풀고 맞힌 개수를 나란히 비교해 보세요. 정답은 공유되지 않아서 아직 안 푼 사람에게 스포일러가 되지 않습니다. 막히는 문제는 바로 넘기고 나머지를 먼저 푼 뒤, 힌트 주제를 다시 떠올려 보면 생각이 잘 납니다.</p>

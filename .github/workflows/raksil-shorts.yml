@@ -13,10 +13,6 @@ on:
         description: "날짜 YYYY-MM-DD (비우면 오늘)"
         required: false
         default: ""
-      range:
-        description: "true 면 20시 슬롯을 네온 사격장 하이라이트로 (요일 무관)"
-        required: false
-        default: "false"
       qid:
         description: "추가 1편: 질문 id (예 20261113-2). 넣으면 그 질문으로 바로 공개, 매일 분과 따로 기록"
         required: false
@@ -54,7 +50,7 @@ jobs:
           path: ~/.cache/supertonic3
           key: supertonic-3-v1
       - name: 검사
-        run: PYTHONPATH=src python -m unittest tests.test_raksil_shorts tests.test_raksil_range tests.test_raksil_games tests.test_raksil_meme tests.test_raksil_kling tests.test_raksil_shorts_legacy tests.test_shorts_lock
+        run: PYTHONPATH=src python -m unittest tests.test_raksil_shorts tests.test_raksil_games tests.test_raksil_meme tests.test_raksil_kling tests.test_raksil_shorts_legacy tests.test_shorts_lock
       - name: 만들기 + 올리기
         env:
           RAKSIL_YT_ENABLED: ${{ vars.RAKSIL_YT_ENABLED }}
@@ -80,37 +76,29 @@ jobs:
           else
             PYTHONPATH=src python -m pipeline.raksil_shorts upload ${{ inputs.date }}
           fi
-      - name: 20:00 게임 쇼츠 (새 게임 소개 > 월 네온 사격장 > 목 게임 로테이션)
+      - name: 20:00 게임 쇼츠 (새 게임 소개 > Kling > 목 게임 로테이션)
         if: ${{ inputs.qid == '' || inputs.qid == null }}
         env:
           RAKSIL_YT_ENABLED: ${{ vars.RAKSIL_YT_ENABLED }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           RAKSIL_YT_REFRESH_TOKEN: ${{ secrets.RAKSIL_YT_REFRESH_TOKEN }}
-          FORCE: ${{ inputs.range }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # 게임 쇼츠 품질 게이트 채점 (raksil_games.gate)
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_ADMIN_CHAT_ID: ${{ vars.TELEGRAM_ADMIN_CHAT_ID }}
         run: |
           D="${{ inputs.date }}"; D="${D:-$(TZ=Asia/Seoul date +%F)}"
           PLAN=$(PYTHONPATH=src python -m pipeline.raksil_games plan "$D")
-          if [ "$FORCE" = "true" ]; then PLAN=range; fi
           echo "오늘 20시: $PLAN"
           set -- $PLAN
           [ "$1" = none ] && exit 0
-          if grep -q "\"$D-range\"\|\"$D-game-" data/youtube/raksil_uploaded.json 2>/dev/null; then echo "이미 올림"; exit 0; fi
+          if grep -q "\"$D-game-" data/youtube/raksil_uploaded.json 2>/dev/null; then echo "이미 올림"; exit 0; fi
           export RAKSIL_FONT="$HOME/fonts/BlackHanSans-Regular.ttf"
           (cd playground && PG_NO_STATS=1 python build.py /tmp/site >/dev/null)
           (cd /tmp/site && python -m http.server 8765 >/dev/null 2>&1 &)
           npm i --no-save --silent playwright@1.63.0 && npx playwright install --with-deps chromium >/dev/null
-          if [ "$1" = range ]; then
-            STAGE=$(PYTHONPATH=src python -c "import datetime as d;from pipeline.raksil_range import stage_for;print(stage_for(d.date.fromisoformat('$D')))")
-            node scripts/range_rec.js http://localhost:8765 /tmp/rec "$STAGE" 21
-            PYTHONPATH=src python -m pipeline.raksil_range /tmp/rec upload "$D"
-          else
-            node scripts/game_rec.js http://localhost:8765 "$2" /tmp/rec 16
-            PYTHONPATH=src python -m pipeline.raksil_games /tmp/rec upload "$2" "$3" "$D"
-          fi
+          node scripts/game_rec.js http://localhost:8765 "$2" /tmp/rec 16
+          PYTHONPATH=src python -m pipeline.raksil_games /tmp/rec upload "$2" "$3" "$D"
       - name: 20:00 몽글이 공감극장 밈 쇼츠 (화·토, 게임 쇼츠가 없는 날만)
         if: ${{ inputs.qid == '' || inputs.qid == null }}
         env:

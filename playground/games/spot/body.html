@@ -1,9 +1,65 @@
-<style>.sp-shake{animation:spsh .35s}@keyframes spsh{25%{transform:translateX(-7px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}.sp-cf{position:absolute;left:50%;top:40%;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:5;animation:spcf 1.1s ease-out forwards}@keyframes spcf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}.sp-win{display:inline-block;padding:8px 14px;border-radius:12px;background:#ffd23f22;border:2px solid #ffd23f;color:#fff;box-shadow:0 0 18px #ffd23f55;animation:spwin .5s cubic-bezier(.3,1.6,.5,1)}.sp-win b{color:#ffd23f}@keyframes spwin{from{transform:scale(.5);opacity:0}}</style>
-<h1>오늘의 틀린그림찾기</h1><p class="lead" id="sp-day">두 그림에서 다른 곳 5개를 찾아 아래 그림을 눌러 주세요.</p>
-<div class="card"><div style="display:flex;justify-content:space-between;font-weight:800"><span id="sp-found">찾은 개수 0 / 5</span><span id="sp-time">0초</span></div>
-<div class="spot"><div><small class="muted">원래 그림</small><div id="sp-a"></div></div><div><small class="muted">여기를 눌러 찾기</small><div id="sp-b"></div></div></div>
-<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="share" type="button" id="sp-hint">힌트 (30초 추가)</button><button class="big" type="button" id="sp-share" hidden>결과 공유</button></div><p id="sp-msg" class="muted"></p></div>
+<style>
+h1{margin:14px 0 4px}.lead{margin:0 0 8px}.preshare{margin:2px 0 6px}
+.sp-card{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"pips timer" "stage stage" "bot bot";gap:6px;align-items:center;padding:8px;margin:8px 0 14px;max-width:none;position:relative}
+.sp-card.sp-cols{grid-template-columns:auto 1fr auto auto;grid-template-areas:"pips msg hint timer" "stage stage stage stage";gap:8px 12px;padding:12px}
+.sp-bot{grid-area:bot;display:flex;align-items:center;gap:8px;min-width:0}.sp-bot .sp-msg{flex:1}.sp-cols .sp-bot{display:contents}html.lsm #sp-day{display:none}
+.sp-pips{grid-area:pips;display:flex;align-items:center;gap:5px;min-height:36px}
+.sp-pips i{width:24px;height:24px;border-radius:50%;border:2px solid #ffffff55;background:#0006;display:inline-block;position:relative;box-shadow:inset 0 2px 3px #0008}
+.sp-pips i.on{border-color:#fff3b0;background:radial-gradient(circle at 35% 30%,#fffbe0,#ffd23f 45%,#f59e0b);box-shadow:0 0 12px #ffd23faa,inset 0 -2px 3px #b8860b88;animation:sppip .45s cubic-bezier(.3,1.8,.5,1)}
+.sp-pips i.on::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;font-size:14px;font-weight:900;color:#5a3a00;font-style:normal}
+@keyframes sppip{0%{transform:scale(.2)}55%{transform:scale(1.55)}100%{transform:scale(1)}}
+.sp-pips b{font-size:15px;margin-left:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sp-timer{grid-area:timer;position:relative;z-index:7;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;text-align:right;min-width:64px;white-space:nowrap}
+.sp-timer.bad #sp-time{color:#ff6b6b;animation:spbad .4s}
+@keyframes spbad{30%{transform:scale(1.25)}}#sp-time{display:inline-block}
+.sp-pen{position:absolute;right:0;top:100%;margin-top:4px;background:#1a0a2ecc;border-radius:8px;padding:1px 7px;transform-origin:100% 0;color:#ff5c5c;font-size:18px;font-weight:900;white-space:nowrap;pointer-events:none;text-shadow:0 0 8px #000,0 1px 0 #000;animation:sppen 1.3s ease-out forwards}
+@keyframes sppen{0%{opacity:0;transform:translateY(-60%) scale(.6)}15%{opacity:1;transform:translateY(0) scale(1.3)}30%{transform:translateY(0) scale(1)}75%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(70%)}}
+.sp-msg{grid-area:msg;margin:0;font-size:14px;line-height:1.3;color:var(--muted);min-width:0}
+.sp-msg{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.sp-cols .sp-msg{display:block;text-align:center;white-space:nowrap;text-overflow:ellipsis}.sp-msg.bad{color:#ff8a8a;font-weight:700}
+.sp-hintbox{grid-area:hint;display:flex;gap:6px;justify-content:flex-end}
+.sp-hintbox button{min-height:44px;padding:8px 14px;font-size:14px;font-weight:700;white-space:nowrap}
+.sp-stage{grid-area:stage;position:relative;justify-self:center}
+.sp-card .sp-pics{display:flex;flex-direction:column;gap:6px;margin:0}
+.sp-card.sp-cols .sp-pics{flex-direction:row;gap:10px}
+.sp-pic{position:relative;border-radius:12px;overflow:hidden;border:2px solid #000;background:#1a1038;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;box-shadow:0 4px 14px #0008}
+.sp-pic canvas,.sp-pic>svg{position:absolute;inset:0;width:100%;height:100%;display:block;border:0!important;border-radius:0!important}
+.sp-pic .sp-ov{pointer-events:none;overflow:visible}
+.sp-fr{position:absolute;inset:0;border-radius:10px;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 4px #ffd23f,inset 0 0 22px #ffd23f}.sp-fr.no{box-shadow:inset 0 0 0 4px #ff4d4d,inset 0 0 14px #ff4d4d99}
+.sp-fr.ok{animation:spfr .5s ease-out}.sp-fr.no{animation:spfr .4s ease-out}@keyframes spfr{from{opacity:1}to{opacity:0}}
+.sp-fl,.sp-rg,.sp-rg2,.sp-pt,.sp-x,.sp-hr{transform-box:fill-box;transform-origin:center}
+.sp-fl{animation:spfl .32s ease-out forwards}@keyframes spfl{from{opacity:.95;transform:scale(.3)}to{opacity:0;transform:scale(1.7)}}
+.sp-rg{animation:sprg .6s ease-out forwards}.sp-rg2{animation:sprg .75s .08s ease-out both}@keyframes sprg{from{opacity:1;transform:scale(.35)}to{opacity:0;transform:scale(2.4)}}
+.sp-pt{animation:sppt .6s cubic-bezier(.1,.7,.3,1) forwards}@keyframes sppt{from{opacity:1}70%{opacity:1}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3) rotate(140deg)}}
+.sp-mk{stroke-dasharray:100;animation:spmk .35s ease-out both}@keyframes spmk{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.sp-x{animation:spx .75s ease-out forwards}@keyframes spx{0%{transform:translateX(0) scale(.4)}10%{transform:translateX(-5px) scale(1.15)}22%{transform:translateX(5px) scale(1)}34%{transform:translateX(-4px)}46%{transform:translateX(3px)}58%{transform:none;opacity:1}100%{opacity:0}}
+.sp-hr{animation:sphr 1s ease-in-out 3 both}@keyframes sphr{0%,100%{opacity:0;transform:scale(1.25)}35%,65%{opacity:1;transform:scale(1)}}
+.sp-cf{position:absolute;left:50%;top:45%;width:8px;height:12px;border-radius:2px;pointer-events:none;z-index:5;animation:spcf 1.2s ease-out forwards}@keyframes spcf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.sp-res{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:#0a0420b0;border-radius:12px;animation:spfade .35s both;padding:6px}
+.sp-res[hidden]{display:none}@keyframes spfade{from{opacity:0}}
+.sp-rc{width:min(100%,420px);max-height:100%;background:linear-gradient(180deg,#2a1a5a,#170d38);border:2px solid #ffd23f;border-radius:18px;box-shadow:0 0 34px #ffd23f66,0 10px 0 #0006;padding:14px 16px;text-align:center;color:#fff;animation:sprc .5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes sprc{from{transform:scale(.6) translateY(20px);opacity:0}}
+.sp-rt{font-family:var(--hd);font-size:22px;color:#ffd23f;text-shadow:0 0 12px #ffd23f88}
+.sp-rbig{font-size:54px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums;margin-top:2px}.sp-rbig small{font-size:20px;margin-left:2px}
+.sp-rscore{font-size:20px;font-weight:800;color:#7ee8fa;font-variant-numeric:tabular-nums}
+.sp-rsub{font-size:14px;color:#cfc6ee;margin:4px 0 2px}
+.sp-rnew{font-size:14px;color:#ffe9a8;margin:6px 0 0;line-height:1.4}.sp-rnew button{min-height:44px;margin-left:4px}
+.sp-rbtn{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px;transition:opacity .35s,transform .35s}
+.sp-rbtn.wait{opacity:0;transform:translateY(8px);pointer-events:none}
+.sp-rbtn button{min-height:48px;white-space:nowrap}.sp-rbtn .share{font-size:15px;font-weight:700;padding:8px 14px}
+@media (max-height:480px){.sp-rc{width:min(100%,560px);display:grid;grid-template-columns:1fr auto;grid-template-areas:"t b" "big b" "sc b" "sub b" "new new";column-gap:14px;align-items:center;padding:8px 14px}.sp-rt{grid-area:t;font-size:18px}.sp-rbig{grid-area:big;font-size:40px}.sp-rscore{grid-area:sc;font-size:17px}.sp-rsub{grid-area:sub;font-size:13px;margin:2px 0 0}.sp-rnew{grid-area:new;margin-top:2px;font-size:13px}.sp-rbtn{grid-area:b;flex-direction:column;gap:5px;margin:0}.sp-rbtn button{min-height:44px;padding-top:6px;padding-bottom:6px}.sp-rbtn .big{font-size:16px}}
+@media (min-width:900px) and (min-height:600px){.sp-rc{width:min(100%,540px);padding:22px 24px}.sp-rt{font-size:28px}.sp-rbig{font-size:84px}.sp-rbig small{font-size:28px}.sp-rscore{font-size:28px}.sp-rsub{font-size:16px;margin:8px 0 4px}.sp-rbtn{margin-top:16px;gap:10px}.sp-rbtn button{min-height:52px}.sp-rbtn .share{font-size:16px;padding:10px 18px}.sp-msg{font-size:16px}.sp-pips i{width:28px;height:28px}.sp-pips b{font-size:17px}.sp-timer{font-size:24px}}
+@media (min-width:900px){h1,.lead,.preshare{text-align:center}}
+@media (max-width:380px){.sp-pips i{width:21px;height:21px}.sp-pips b{font-size:14px}.sp-rbig{font-size:46px}}
+@media (prefers-reduced-motion:reduce){.sp-pt,.sp-cf{display:none}}
+</style>
+<h1>오늘의 틀린그림찾기</h1><p class="lead" id="sp-day">두 그림에서 다른 곳 5개를 찾아 어느 그림이든 눌러 주세요.</p>
+<div class="card sp-card" id="sp-card"><div class="sp-pips" id="sp-found" role="status" aria-label="찾은 개수 0 / 5"><i></i><i></i><i></i><i></i><i></i><b id="sp-cnt">0 / 5</b></div>
+<div class="sp-timer" id="sp-timer" aria-label="걸린 시간"><span id="sp-time">0초</span></div>
+<div class="sp-stage" id="sp-stage"><div class="spot sp-pics" id="sp-pics"><div class="sp-pic" id="sp-a" aria-label="그림 1"></div><div class="sp-pic" id="sp-b" aria-label="그림 2"></div></div>
+<div class="sp-res" id="sp-res" hidden><div class="sp-rc"><div class="sp-rt">🎉 다 찾았어요!</div><div class="sp-rbig"><span id="sp-rsec">0.0</span><small>초</small></div><div class="sp-rscore"><span id="sp-rscore">0</span>점</div><div class="sp-rsub" id="sp-rsub"></div><div class="sp-rbtn wait" id="sp-rbtn"><button class="big" type="button" id="sp-share">결과 공유</button><button class="share" type="button" id="sp-rank">🏆 순위 보기</button><button class="share" type="button" id="sp-see">🖼 그림 보기</button></div><div class="sp-rnew" id="sp-rnew" hidden>🌙 자정이 지나 새 그림이 나왔어요. <button class="share" type="button" id="sp-reload">새로 고침</button></div></div></div></div>
+<div class="sp-bot"><p id="sp-msg" class="sp-msg"></p>
+<div class="sp-hintbox"><button class="share" type="button" id="sp-hint">💡 힌트 (30초 추가)</button><button class="share" type="button" id="sp-back" hidden>🏁 결과 보기</button></div></div></div>
 <!--RANK-->
-<h2>규칙</h2><ul class="list"><li>위 그림과 아래 그림은 다섯 군데가 다릅니다. 색, 크기, 위치가 바뀌거나, 좌우가 뒤집히거나, 무늬·모양이 달라지거나, 아예 없어진 것도 있어요.</li><li>아래 그림에서 다른 곳을 누르면 동그라미로 표시됩니다.</li><li>힌트를 쓰면 남은 한 곳이 깜빡이고 기록에 30초가 더해집니다.</li><li>그림은 매일 0시(한국 시간)에 바뀌고, 오늘은 모두 같은 그림을 풉니다. 다섯 개를 다 찾으면 걸린 시간으로 점수가 매겨져 순위에 올라갑니다.</li></ul>
+<h2>규칙</h2><ul class="list"><li>두 그림은 다섯 군데가 다릅니다. 색, 크기, 위치가 바뀌거나, 좌우가 뒤집히거나, 무늬·모양이 달라지거나, 아예 없어진 것도 있어요.</li><li>다른 곳을 찾으면 두 그림 중 어느 쪽이든 누르세요. 두 그림 모두에 동그라미로 표시됩니다. 다른 곳이 아닌 데를 누르면 3초가 더해집니다.</li><li>힌트를 쓰면 남은 한 곳이 깜빡이고 기록에 30초가 더해집니다.</li><li>그림은 매일 0시(한국 시간)에 바뀌고, 오늘은 모두 같은 그림을 풉니다. 다섯 개를 다 찾으면 걸린 시간으로 점수가 매겨져 순위에 올라갑니다.</li></ul>
 <h2>틀린그림찾기 잘하는 법</h2><p>그림을 위에서 아래로, 왼쪽에서 오른쪽으로 구역을 나눠 차례로 비교하세요. 한눈에 전체를 보면 큰 차이만 보이고 작은 차이는 놓치기 쉽습니다. 장면은 거실, 바닷가, 골목 거리 중 하나가 낮·노을·밤 분위기로 나옵니다. 시계 바늘, 쿠션 무늬, 간판 그림, 창문 커튼처럼 작은 곳이 바뀌기도 하고, 구름·새·조개처럼 배경 소품이 사라지기도 해요.</p>
 <p>틀린그림찾기는 주의력과 시각 기억을 쓰는 놀이라서 짧게 매일 하기 좋습니다. 5락실의 그림은 모두 이 사이트가 직접 만든 그림입니다.</p>

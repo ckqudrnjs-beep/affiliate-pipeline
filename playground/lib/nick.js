@@ -4,7 +4,7 @@
 export const AV_SHOP = [
   ["🐨", "koala", 3], ["🐹", "hamster", 3], ["🐮", "cow", 3], ["🐷", "pig", 3], ["🐵", "monkey", 3], ["🦁", "lion", 3], ["🐔", "chick", 3], ["🦆", "duck", 3], ["🐢", "turtle", 3], ["🐳", "whale", 3],
   ["🦄", "unicorn", 8], ["🦉", "owl", 8], ["🦋", "butterfly", 8], ["🐬", "dolphin", 8], ["🦖", "trex", 8], ["🦕", "dino", 8], ["👻", "ghost", 8], ["🎃", "pumpkin", 8], ["🤠", "cowboy", 8], ["🥷", "ninja", 8],
-  ["👑", "crown", 20], ["🔥", "fire", 20], ["🌈", "rainbow", 20], ["🌙", "moon", 20], ["🧞", "genie", 20], ["🦸", "hero", 20], ["🐲", "dragon", 20], ["🪐", "planet", 20, "sl5"], ["⚡", "bolt", 20, "tt500"], ["💎", "gem", 20, "rg4"],
+  ["👑", "crown", 20], ["🔥", "fire", 20], ["🌈", "rainbow", 20], ["🌙", "moon", 20], ["🧞", "genie", 20], ["🦸", "hero", 20], ["🐲", "dragon", 20], ["🪐", "planet", 20, "sl5"], ["⚡", "bolt", 20, "tt500"], ["💎", "gem", 20],
 ];
 // 이달의 한정 아바타(BK 2026-11-14 2단계): 그 달(KST)에만 살 수 있고, 산 건 계속 내 것. [이모지, id, 가격, "YYYY-MM"]
 export const AV_LIMITED = [["🍁", "maple", 12, "2026-11"], ["🎄", "xmas", 12, "2026-12"], ["🎍", "newyear", 12, "2027-01"], ["💝", "valentine", 12, "2027-02"], ["🌸", "blossom", 12, "2027-03"]];

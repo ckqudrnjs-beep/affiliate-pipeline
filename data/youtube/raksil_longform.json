@@ -1,0 +1,23 @@
+{
+ "2026-12-12": {
+  "id": "PPwcBPzPH6s",
+  "no": 1,
+  "title": "5락실 주간 챌린지 #1 | 전자레인지 돌리는 동안 4게임 연속 도전 (별똥별 피하기 · 하늘 탑 쌓기 · 별사탕 합치기 · 봉투 꽉!)",
+  "games": [
+   "dodge",
+   "tower",
+   "starcandy",
+   "bag"
+  ],
+  "results": [
+   "5,075점",
+   "42층",
+   "358점",
+   "4,965점"
+  ],
+  "situ": "s-microwave",
+  "react": "rp-kick",
+  "hook": "rh-gasp",
+  "visibility": "private"
+ }
+}
