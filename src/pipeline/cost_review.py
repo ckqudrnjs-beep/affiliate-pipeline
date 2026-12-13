@@ -56,7 +56,7 @@ def _load(p: pathlib.Path, default):
 
 def credit_status(today: dt.date) -> dict:
     rows = cj.load_ledger(today)
-    start, end = cj.cycle_start(today), cj.cycle_end(today)
+    start, end = cj.cycle_start(today), cj.spend_by(today)
     credit = cj.credit_usd(today)
     used = round(sum(r["usd"] for r in rows), 2)
     week = [r for r in rows if r.get("date", "") > (today - dt.timedelta(days=7)).isoformat()]
@@ -72,7 +72,7 @@ def credit_status(today: dt.date) -> dict:
             "waste": round(max(credit - forecast, 0), 2), "by_job": by_job}
 
 
-def ultra_verdict(log: list[dict], api_used_usd: float, today: dt.date) -> dict:
+def ultra_verdict(log: list[dict], api_used_usd: float, today: dt.date, default: str = "유지") -> dict:
     """주간 사용량 기록 + API 크레딧 사용으로 울트라 유지/하향을 숫자로 판단한다. judge=false 기록은 참고만."""
     def ok(r: dict) -> bool:
         seen = r.get("seen", r["week_of"])
@@ -85,8 +85,10 @@ def ultra_verdict(log: list[dict], api_used_usd: float, today: dt.date) -> dict:
     # 울트라가 Max 보다 더 내는 100달러 중, 늘어난 API 크레딧(100달러)을 실제로 쓴 만큼은 돌려받은 셈
     credit_back = round(min(max(api_used_usd - 100, 0), 100), 2)
     extra = round(100 - credit_back, 2)
-    if len(pcts) < 2:
-        v = "판단 보류 → 기본은 유지"
+    if len(pcts) < 2 and default.startswith("하향"):
+        v, why = f"기본은 {default}", "BK 12/13 '이번만 쓰고 Max 로 낮출 가능성이 높아'. 주간 %가 50% 넘는 주가 나오면 다시 봄"
+    elif len(pcts) < 2:
+        v = f"판단 보류 → 기본은 {default}"
         why = (f"판정에 쓸 주간 기록이 {len(pcts)}주뿐(2주 필요). {md(DUET_UNTIL)} 까지는 Duet 크레딧이 사용량을 대신 내서 주간 %가 낮게 나오므로 {md(FIRST_JUDGE)}(월) 화면부터 판정"
                if today.isoformat() < FIRST_JUDGE else f"판정에 쓸 주간 기록이 {len(pcts)}주뿐(2주 필요, 월요일 저녁에 본 화면만)")
     elif hit or max(pcts) >= KEEP_PCT:
@@ -124,6 +126,10 @@ def monthly_krw(paid: dict) -> int:
     return int(sum(s.get("krw_month") or s.get("usd_month", 0) * rate for s in paid.get("subscriptions", [])))
 
 
+def _default(paid: dict) -> str:
+    return next((s.get("default_verdict") for s in paid.get("subscriptions", []) if s.get("default_verdict")), "유지")
+
+
 def report(today: dt.date | None = None) -> str:
     today = today or cj.today_kst()
     paid = _load(PAID, {})
@@ -155,21 +161,23 @@ def report(today: dt.date | None = None) -> str:
     if last and last.get("fable_pct") is not None:
         f = last["fable_pct"]
         seen_d = last.get("seen", last["week_of"])
-        when = md(seen_d) + (", 기록 오래됨" if seen_d <= (today - dt.timedelta(days=7)).isoformat() else "")
+        when = md(seen_d) + (" 기록, 오래됨" if seen_d <= (today - dt.timedelta(days=7)).isoformat() else " 기록")
         if f > FABLE_WARN:
-            lines.append(f"⚠️ **Fable 칸 {f}%** ({when} 기록, 기준 {FABLE_WARN}%) → 화요일 초기화 전에 멈출 수 있음. 바꿀 순서: 나머지 5락실 게임 → 게임 6개 재검수 스레드를 Opus 로(에잇섬은 Fable 유지). 스레드 화면에서 BK 가 모델을 바꿈.")
+            lines.append(f"⚠️ **Fable 칸 {f}%** ({when}, 기준 {FABLE_WARN}%) → 화요일 초기화 전에 멈출 수 있음. 바꿀 순서: 나머지 5락실 게임 → 게임 6개 재검수 스레드를 Opus 로(에잇섬은 Fable 유지). 스레드 화면에서 BK 가 모델을 바꿈.")
         else:
-            lines.append(f"Fable 칸 {f}% ({when} 기록, 기준 {FABLE_WARN}% 아래).")
+            lines.append(f"Fable 칸 {f}% ({when}, 기준 {FABLE_WARN}% 아래).")
     lines.append("")
     if c["credit"] >= 200:
-        u = ultra_verdict(log, c["used"], today)
+        u = ultra_verdict(log, c["used"], today, _default(paid))
         lines += [f"**울트라 유지 판단: {u['verdict']}** — {u['why']}.",
                   f"울트라가 Max 보다 더 내는 100달러 중 이번 회차 API 로 돌려받은 몫 {u['credit_back']}달러 → 실질 추가 비용 {u['extra_usd']}달러."]
     else:
-        u = ultra_verdict(log, 0, today)
+        u = ultra_verdict(log, 0, today, _default(paid))
         lines.append(f"**울트라 유지 판단: {u['verdict']}** — {u['why']}.")
-    deadline = next((s.get("decide_by") for s in paid.get("subscriptions", []) if s.get("decide_by")), None)
-    need = max(2 - len(u["weeks"]), 0)
+    sub = next((s for s in paid.get("subscriptions", []) if s.get("decide_by")), {})
+    deadline = sub.get("decide_by")
+    down = _default(paid).startswith("하향")
+    need = 0 if down else max(2 - len(u["weeks"]), 0)
     mondays = None
     if deadline and today.isoformat() <= deadline:
         have = {r.get("seen") for r in u["weeks"]}
@@ -179,8 +187,10 @@ def report(today: dt.date | None = None) -> str:
         if need:
             lines.append(f"울트라 결정 마감 {md(deadline)}까지 판정에 쓸 월요일 화면 {mondays}번 남음({need}번 더 필요).")
     stale = not last or last.get("seen", last["week_of"]) <= (today - dt.timedelta(days=7)).isoformat()
-    if need and mondays == 0:
-        lines.append("판정 기록이 모자란 채 마감이 옴 → 기본값대로 울트라 유지로 결정(다음 달 다시 봄).")
+    if down and deadline and today.isoformat() <= deadline:
+        lines.append(f"할 일: {md(deadline)}까지 https://claude.ai/settings/billing 에서 Max 로 낮추기. 그 전까지 울트라 한도·Duet 크레딧·API 크레딧을 다 쓰자.")
+    elif need and mondays == 0:
+        lines.append(f"판정 기록이 모자란 채 마감이 옴 → 기본값({sub.get('default_verdict', '유지')})대로. {sub.get('decide_note', '')}".strip())
     elif stale:
         lines.append("BK 1분: **월요일 저녁** https://claude.ai/settings/usage 화면 한 장(주간 %, Fable 칸, Duet 크레딧, 5시간 한도에 걸린 적 있는지). 월요일 화면만 울트라 판정에 쓰임.")
     soon = upcoming(paid, today)
@@ -189,7 +199,7 @@ def report(today: dt.date | None = None) -> str:
     total = monthly_krw(paid)
     budget = paid.get("budget_krw_month", 50000)
     if total > budget:
-        lines += ["", f"**예산:** 구독 합계 월 약 {round(total / 10000)}만원 → 'BK 월 5만원' 규칙보다 큼. Claude 구독을 예산 밖으로 볼지 BK 결정 필요."]
+        lines += ["", f"**예산:** 구독 합계 월 약 {round(total / 10000)}만원 → 월 {budget // 10000}만원 예산을 넘음(BK 12/13: Claude 구독도 예산 안). 줄이는 순서: Meshy 해지, 울트라 → Max."]
     return "\n".join(lines)
 
 

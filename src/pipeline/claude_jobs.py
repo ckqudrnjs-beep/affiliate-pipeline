@@ -112,6 +112,23 @@ def cap_usd(d: dt.date) -> float:
     return max(credit_usd(d) - CAP_MARGIN, 0.0)
 
 
+def spend_by(d: dt.date) -> dt.date:
+    """이 회차 크레딧을 다 써야 하는 날: 회차 끝과 Console 만료일(paid_services.json expires) 중 이른 쪽.
+    12/13 BK 화면: 12/15 회차 크레딧 중 100달러가 1/11 에 먼저 만료 → polish 등 '회차 끝' 기준이 1/11 로 당겨진다."""
+    end = cycle_end(d)
+    try:
+        rows = json.loads(PAID.read_text(encoding="utf-8")).get("claude_api_credit", [])
+    except (OSError, ValueError):
+        rows = []
+    start = cycle_start(d).isoformat()
+    exp = [r["expires"] for r in rows if r.get("expires") and r["from"] <= start and r.get("confirmed", True)]
+    if exp:
+        last = sorted((r for r in rows if r["from"] <= start and r.get("confirmed", True)), key=lambda r: r["from"])[-1]
+        if last.get("expires"):
+            end = min(end, dt.date.fromisoformat(last["expires"]))
+    return end
+
+
 def ledger_path(d: dt.date) -> pathlib.Path:
     return USAGE_DIR / f"{cycle_start(d).isoformat()}.json"
 
@@ -981,7 +998,7 @@ POLISH = obj({"title": S, "desc": S, "body": S, "summary": S})
 def polish(today: dt.date | None = None, max_articles: int = 6) -> int:
     from . import articles, calcs
     today = today or today_kst()
-    left_days = (cycle_end(today) - today).days
+    left_days = (spend_by(today) - today).days
     remaining = cap_usd(today) - spent(today)
     if left_days >= POLISH_DAYS or remaining < 3:
         print(f"polish 안 함 (회차 끝까지 {left_days}일, 남은 {remaining:.2f}달러)")
