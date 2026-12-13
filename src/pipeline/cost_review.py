@@ -2,8 +2,8 @@
 
 돈 안 드는 계산만 한다(API 호출 없음). 읽는 것:
   - data/api_usage/<회차 시작일>.json  API 크레딧 장부 (claude_jobs·credit_burn 이 적음)
-  - config/paid_services.json         구독·크레딧 목록, 회차별 크레딧 금액
-  - data/cost/claude_usage.json        BK 가 본 Claude 주간 사용량(%) 기록 (Settings > Usage, 1분)
+  - config/paid_services.json         구독·크레딧 목록, 회차별 크레딧 금액(확인된 것만 상한에 씀)
+  - data/cost/claude_usage.json        BK 가 본 Settings > Usage 기록 (주간 %, 5시간 한도 걸림, Duet 크레딧)
 출력: 한국어 짧은 보고(마크다운). 총괄 에이전트(.claude/agents/cost-overseer.md)가 이걸로 저녁 정리 한 묶음을 쓴다.
 기준: docs/COST_OVERSIGHT.md
 
@@ -25,9 +25,23 @@ USAGE_LOG = ROOT / "data/cost/claude_usage.json"
 
 # 울트라 유지/하향 기준 (docs/COST_OVERSIGHT.md §2). Max 주간 한도 = 울트라의 절반(Pro 5배 vs 10배).
 KEEP_PCT = 50      # 울트라 주간 사용량이 이 % 이상인 주가 있으면 Max 로는 그 주에 멈춘다 → 유지
-DOWN_PCT = 40      # 2주 연속 이 % 이하면 Max 로도 20% 여유 → 하향 후보
+DOWN_PCT = 40      # 2주 연속 이 % 이하(+5시간 한도에 걸릴 만큼 몰아 쓴 날 없음)면 Max 로도 20% 여유 → 하향 후보
 WASTE_WARN = 0.10  # 회차 끝에 크레딧의 10% 넘게 남을 것 같으면 알림
-WARN_DAYS = 14     # 회차 끝 14일 전부터 남는 돈이 크면 묶음 작업 후보를 고르자고 알림 (D-14·D-7)
+WARN_DAYS = 14     # 이 날수 안으로 회차 끝이 오면 ⚠️ (그 전에는 남은 금액만)
+URGENT_DAYS = 7    # 이 안이면 '오늘 저녁 쓸 곳 고르기'
+FABLE_WARN = 60    # Fable 칸(주간 한도의 최대 50%)이 이 % 넘으면 어느 스레드를 Opus 로 바꿀지 알림 (12/13 코디네이터·BK 합의)
+
+# BK 가 읽는 이름 (영어 작업 이름 대신)
+JOB_KO = {"toon": "동전이 대본", "raksil": "5락실 밸런스 채점", "drafts": "새 글 초안", "fix": "글 고치기", "boost": "글 보강",
+          "raksilrev": "5락실 공략 점검", "raksilq": "5락실 밸런스 질문", "polish": "글 손질", "review": "사이트 점검",
+          "thin": "얇은 쪽 보강", "english": "영어 제목", "adsense": "애드센스 점검", "early": "쇼츠 2시간 반응",
+          "shorts": "쇼츠 분석", "naver": "네이버 초안", "faq": "자주 묻는 질문", "raksilvoice": "5락실 해설 대본",
+          "titles": "검색 제목", "check": "정책 검사"}
+
+
+def md(iso: str) -> str:
+    d = dt.date.fromisoformat(iso)
+    return f"{d.month}/{d.day}"
 
 
 def _load(p: pathlib.Path, default):
@@ -45,29 +59,33 @@ def credit_status(today: dt.date) -> dict:
     week = [r for r in rows if r.get("date", "") > (today - dt.timedelta(days=7)).isoformat()]
     per_day = round(sum(r["usd"] for r in week) / 7, 2)
     days_left = (end - today).days + 1  # 오늘 포함(만료는 다음 날 아침)
-    forecast = round(used + per_day * days_left, 2)
-    by_job: dict[str, float] = {}
+    forecast = used + per_day * days_left
+    raw: dict[str, float] = {}
     for r in rows:
-        by_job[r["job"]] = round(by_job.get(r["job"], 0) + r["usd"], 2)
+        raw[r["job"]] = raw.get(r["job"], 0) + r["usd"]
+    by_job = {k: round(v, 2) for k, v in sorted(raw.items(), key=lambda x: -x[1])}  # 합친 뒤 한 번만 반올림
     return {"start": start.isoformat(), "end": end.isoformat(), "credit": credit, "used": used,
             "left": round(credit - used, 2), "per_day": per_day, "days_left": days_left,
-            "waste": round(max(credit - forecast, 0), 2), "by_job": dict(sorted(by_job.items(), key=lambda x: -x[1]))}
+            "waste": round(max(credit - forecast, 0), 2), "by_job": by_job}
 
 
 def ultra_verdict(log: list[dict], api_used_usd: float, today: dt.date) -> dict:
-    """주간 사용량 기록 + API 크레딧 사용으로 울트라 유지/하향을 숫자로 판단한다."""
-    recent = sorted(log, key=lambda r: r["week_of"])[-4:]
+    """주간 사용량 기록 + API 크레딧 사용으로 울트라 유지/하향을 숫자로 판단한다. judge=false 기록은 참고만."""
+    recent = sorted((r for r in log if r.get("judge", True)), key=lambda r: r["week_of"])[-4:]
     pcts = [r["weekly_pct"] for r in recent if r.get("weekly_pct") is not None]
     hit = any(r.get("hit_limit") for r in recent)
+    hit_5h = any(r.get("hit_5h") for r in recent)
     # 울트라가 Max 보다 더 내는 100달러 중, 늘어난 API 크레딧(100달러)을 실제로 쓴 만큼은 돌려받은 셈
     credit_back = round(min(max(api_used_usd - 100, 0), 100), 2)
     extra = round(100 - credit_back, 2)
     if len(pcts) < 2:
-        v, why = "판단 보류", f"주간 사용량 기록이 {len(pcts)}주뿐(2주 필요)"
+        v, why = "판단 보류", f"판정에 쓸 주간 기록이 {len(pcts)}주뿐(2주 필요)"
     elif hit or max(pcts) >= KEEP_PCT:
         v, why = "유지", f"최근 최고 {max(pcts)}% (기준 {KEEP_PCT}%↑ 또는 한도 걸림) → Max 였으면 그 주에 멈춤"
+    elif hit_5h:
+        v, why = "유지", "주간은 낮지만 몰아 쓴 날 5시간 한도 수준까지 감 → Max 는 5시간 한도가 있어 멈춤"
     elif all(p <= DOWN_PCT for p in pcts[-2:]):
-        v, why = "하향 추천(Max)", f"최근 2주 {pcts[-2]}%·{pcts[-1]}% (기준 {DOWN_PCT}%↓) → Max 로도 여유"
+        v, why = "하향 추천(Max)", f"최근 2주 {pcts[-2]}%·{pcts[-1]}% (기준 {DOWN_PCT}%↓), 5시간 한도 걸린 날 없음 → Max 로도 여유"
     else:
         v, why = "유지(경계)", f"최근 {pcts[-1]}%, {DOWN_PCT}~{KEEP_PCT}% 사이 → 한 주 더 봄"
     return {"verdict": v, "why": why, "weeks": recent, "extra_usd": extra, "credit_back": credit_back}
@@ -81,6 +99,11 @@ def upcoming(paid: dict, today: dt.date, days: int = 14) -> list[str]:
                 d = dt.date.fromisoformat(s[key])
                 if 0 <= (d - today).days <= days:
                     out.append(f"{s['name']} {label} {d.month}/{d.day} (D-{(d - today).days})")
+    for c in paid.get("credits", []):
+        if c.get("until"):
+            d = dt.date.fromisoformat(c["until"])
+            if 0 <= (d - today).days <= days:
+                out.append(f"{c['name']} 끝 {d.month}/{d.day} (D-{(d - today).days})")
     return out
 
 
@@ -94,29 +117,52 @@ def report(today: dt.date | None = None) -> str:
     paid = _load(PAID, {})
     log = _load(USAGE_LOG, [])
     c = credit_status(today)
-    u = ultra_verdict(log, c["used"], today)
     lines = [f"## 비용 총괄 점검 {today.month}/{today.day}", "",
-             f"**API 크레딧** {c['start'][5:]}~{c['end'][5:]} 회차: {c['credit']:.0f}달러 중 {c['used']}달러 사용, "
-             f"{c['left']}달러 남음 (최근 7일 하루 {c['per_day']}달러, {c['end'][5:].replace('-', '/')} 지나면 소멸)."]
-    top = ", ".join(f"{k} {v}" for k, v in list(c["by_job"].items())[:4])
+             f"**API 크레딧** {md(c['start'])}~{md(c['end'])} 회차: {c['credit']:.0f}달러 중 {c['used']}달러 사용, "
+             f"{c['left']}달러 남음 (최근 7일 하루 {c['per_day']}달러, {md(c['end'])} 지나면 소멸)."]
+    top = ", ".join(f"{JOB_KO.get(k, k)} {v}" for k, v in list(c["by_job"].items())[:4])
     if top:
         lines.append(f"많이 쓴 곳: {top}.")
-    if c["waste"] > c["credit"] * WASTE_WARN:
+    if c["waste"] > c["credit"] * WASTE_WARN and c["days_left"] <= WARN_DAYS:
         msg = f"⚠️ 이 속도면 약 {c['waste']}달러가 쓰이지 않고 사라짐."
-        if c["days_left"] <= WARN_DAYS:
-            msg += " 묶음 작업(credit-burn) 후보를 오늘 저녁에 고르셔야 함."
+        if c["days_left"] <= URGENT_DAYS:
+            msg += " 남은 크레딧 묶음 작업 중 쓸 곳을 오늘 저녁에 고르셔야 함."
+        else:
+            msg += " 회차 끝 1주 전에 쓸 곳 후보를 올림."
         lines.append(msg)
-    lines += ["", f"**울트라 유지 판단: {u['verdict']}** — {u['why']}.",
-              f"울트라가 Max 보다 더 내는 100달러 중 이번 회차 API 로 돌려받은 몫 {u['credit_back']}달러 → 실질 추가 비용 {u['extra_usd']}달러."]
-    if not log or log[-1]["week_of"] < (today - dt.timedelta(days=7)).isoformat():
-        lines.append("BK 1분: https://claude.ai/settings/usage 의 '주간' 막대 % 를 숫자로 알려 주세요(한도에 걸렸는지도).")
+    pend = [r for r in paid.get("claude_api_credit", []) if not r.get("confirmed", True)]
+    for r in pend:
+        lines.append(f"확인 필요: {md(r['from'])} 회차부터 크레딧 {r['usd']}달러인지(지금 상한은 확인된 {c['credit']:.0f}달러 기준). "
+                     "https://console.anthropic.com/settings/billing 의 Credits 금액·만료일.")
+    # Duet 크레딧 (매주 사라짐)
+    duet = next((x for x in paid.get("credits", []) if x.get("usd_week")), None)
+    last = sorted(log, key=lambda r: r.get("seen", r["week_of"]))[-1] if log else None
+    if duet and today.isoformat() <= duet["until"]:
+        seen = f"마지막 기록 {md(last['seen'])} {last['duet_used_usd']}/{duet['usd_week']}달러" if last and last.get("duet_used_usd") is not None else "기록 없음"
+        lines.append(f"**Duet 크레딧** 주 {duet['usd_week']}달러, {duet['resets']} 사라짐, {md(duet['until'])}까지 ({seen}).")
+    if last and last.get("fable_pct") is not None:
+        f = last["fable_pct"]
+        if f > FABLE_WARN:
+            lines.append(f"⚠️ **Fable 칸 {f}%** (기준 {FABLE_WARN}%) → 화요일 초기화 전에 멈출 수 있음. 바꿀 순서: 나머지 5락실 게임 → 게임 6개 재검수 스레드를 Opus 로(에잇섬은 Fable 유지). 스레드 화면에서 BK 가 모델을 바꿈.")
+        else:
+            lines.append(f"Fable 칸 {f}% (기준 {FABLE_WARN}% 아래).")
+    lines.append("")
+    if c["credit"] >= 200:
+        u = ultra_verdict(log, c["used"], today)
+        lines += [f"**울트라 유지 판단: {u['verdict']}** — {u['why']}.",
+                  f"울트라가 Max 보다 더 내는 100달러 중 이번 회차 API 로 돌려받은 몫 {u['credit_back']}달러 → 실질 추가 비용 {u['extra_usd']}달러."]
+    else:
+        u = ultra_verdict(log, 0, today)
+        lines.append(f"**울트라 유지 판단: {u['verdict']}** — {u['why']}.")
+    if not last or last.get("seen", last["week_of"]) < (today - dt.timedelta(days=7)).isoformat():
+        lines.append("BK 1분: https://claude.ai/settings/usage 화면 한 장(주간 %, Duet 크레딧, 5시간 한도에 걸린 적 있는지).")
     soon = upcoming(paid, today)
     if soon:
         lines += ["", "**다가오는 결제·결정:** " + " / ".join(soon)]
     total = monthly_krw(paid)
     budget = paid.get("budget_krw_month", 50000)
     if total > budget:
-        lines += ["", f"**예산:** 구독 합계 월 약 {total // 10000}만원 → 'BK 월 5만원' 규칙보다 큼. Claude 구독을 예산 밖으로 볼지 BK 결정 필요."]
+        lines += ["", f"**예산:** 구독 합계 월 약 {round(total / 10000)}만원 → 'BK 월 5만원' 규칙보다 큼. Claude 구독을 예산 밖으로 볼지 BK 결정 필요."]
     return "\n".join(lines)
 
 

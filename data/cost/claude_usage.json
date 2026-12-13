@@ -1,1 +1,14 @@
-[]
+[
+ {
+  "week_of": "2026-12-08",
+  "seen": "2026-12-13",
+  "weekly_pct": 3,
+  "fable_pct": 5,
+  "hit_limit": false,
+  "hit_5h": false,
+  "duet_used_usd": 48.3,
+  "duet_week_usd": 500,
+  "src": "BK 화면 12/13 (울트라 올린 날이라 주간 %가 새로 시작됐을 수 있음 → 판정에는 안 씀)",
+  "judge": false
+ }
+]

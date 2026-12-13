@@ -12,13 +12,17 @@ class CostReviewTest(unittest.TestCase):
     def test_credit_by_cycle(self):
         # 11/15 회차 = Max 100달러, 12/15 회차부터 울트라 200달러 (config/paid_services.json)
         self.assertEqual(C.credit_usd(dt.date(2026, 12, 13)), 100)
-        self.assertEqual(C.credit_usd(dt.date(2026, 12, 20)), 200)
+        # 울트라 200달러는 BK 가 Console 에서 확인(confirmed)하기 전까지 상한에 안 씀
+        self.assertEqual(C.credit_usd(dt.date(2026, 12, 20)), 100)
         self.assertEqual(C.cap_usd(dt.date(2026, 12, 13)), 95)
+        paid = json.loads(R.PAID.read_text(encoding="utf-8"))
+        self.assertEqual(paid["api_cycle_day"], C.CYCLE_DAY)  # 회차 시작일이 코드와 같아야 장부가 맞음
         with mock.patch.dict("os.environ", {"CLAUDE_CYCLE_CREDIT": "150"}):
             self.assertEqual(C.cap_usd(dt.date(2026, 12, 20)), 145)
 
     def test_budget_uses_cycle_cap(self):
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(C, "USAGE_DIR", pathlib.Path(d)):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(C, "USAGE_DIR", pathlib.Path(d)), \
+                mock.patch.dict("os.environ", {"CLAUDE_CYCLE_CREDIT": "200"}):
             day = dt.date(2026, 12, 20)
             C.record(day, "fix", C.OPUS, {"input_tokens": 0, "output_tokens": 5_000_000})  # 100달러
             C.check_budget(day, "polish", 50)  # 200달러 회차라 아직 됨
@@ -31,17 +35,33 @@ class CostReviewTest(unittest.TestCase):
         self.assertEqual(R.ultra_verdict([w("2026-12-14", 30), w("2026-12-21", 70)], 0, dt.date(2026, 12, 28))["verdict"], "유지")
         self.assertEqual(R.ultra_verdict([w("2026-12-14", 35), w("2026-12-21", 38)], 0, dt.date(2026, 12, 28))["verdict"], "하향 추천(Max)")
         self.assertEqual(R.ultra_verdict([w("2026-12-14", 20), w("2026-12-21", 30, True)], 0, dt.date(2026, 12, 28))["verdict"], "유지")
+        five = [w("2026-12-14", 20), {**w("2026-12-21", 30), "hit_5h": True}]
+        self.assertEqual(R.ultra_verdict(five, 0, dt.date(2026, 12, 28))["verdict"], "유지")  # Max 는 5시간 한도가 있음
+        self.assertEqual(R.ultra_verdict([{**w("2026-12-08", 3), "judge": False}, w("2026-12-14", 30)], 0, dt.date(2026, 12, 20))["verdict"], "판단 보류")
         v = R.ultra_verdict([], 180, dt.date(2026, 12, 28))
         self.assertEqual((v["credit_back"], v["extra_usd"]), (80, 20))
 
     def test_report_runs(self):
-        with tempfile.TemporaryDirectory() as d, mock.patch.object(C, "USAGE_DIR", pathlib.Path(d)):
-            day = dt.date(2027, 1, 10)
-            C.record(day, "toon", C.OPUS, {"input_tokens": 0, "output_tokens": 100_000})
-            out = R.report(day)
-        self.assertIn("API 크레딧", out)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(C, "USAGE_DIR", pathlib.Path(d)), \
+                mock.patch.dict("os.environ", {"CLAUDE_CYCLE_CREDIT": "200"}):
+            early = dt.date(2026, 12, 20)
+            C.record(early, "toon", C.OPUS, {"input_tokens": 0, "output_tokens": 100_000})
+            out_early = R.report(early)
+            out = R.report(dt.date(2027, 1, 10))
         self.assertIn("200달러 중", out)
-        self.assertIn("사라짐", out)  # 거의 안 써서 남는 돈 경고
+        self.assertIn("⚠️", out)  # 회차 끝 5일 전, 거의 안 써서 남는 돈 경고
+        self.assertIn("동전이 대본", out)  # 한국어 이름
+        self.assertNotIn("⚠️", out_early)  # 회차 초반엔 경고로 BK 시간을 잡아먹지 않음
+        self.assertIn("실질 추가 비용", out)
+
+    def test_fable_warn(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(R, "USAGE_LOG", pathlib.Path(d) / "u.json"):
+            (pathlib.Path(d) / "u.json").write_text(json.dumps([{"week_of": "2026-12-15", "seen": "2026-12-18", "fable_pct": 72}]))
+            self.assertIn("Fable 칸 72%", R.report(dt.date(2026, 12, 18)))
+
+    def test_job_names_korean(self):
+        for job in C.JOB_CAP:
+            self.assertIn(job, R.JOB_KO)
 
 
 if __name__ == "__main__":

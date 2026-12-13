@@ -88,7 +88,7 @@ def cycle_end(d: dt.date) -> dt.date:
 
 
 def credit_usd(d: dt.date) -> float:
-    """이 회차 API 크레딧(달러). 환경 변수 CLAUDE_CYCLE_CREDIT > config/paid_services.json 의 회차 시작일 기준 마지막 값 > 100."""
+    """이 회차 API 크레딧(달러). 환경 변수 CLAUDE_CYCLE_CREDIT > config/paid_services.json 의 회차 시작일 기준 마지막 확인된(confirmed) 값 > 100."""
     env = os.environ.get("CLAUDE_CYCLE_CREDIT", "").strip()
     if env:
         try:
@@ -102,7 +102,7 @@ def credit_usd(d: dt.date) -> float:
         rows = []
     start = cycle_start(d).isoformat()
     for r in sorted(rows, key=lambda r: r["from"]):
-        if r["from"] <= start:
+        if r["from"] <= start and r.get("confirmed", True):  # 확인 안 된 금액(예: 울트라 200달러)은 상한에 안 씀
             usd = float(r["usd"])
     return usd
 
