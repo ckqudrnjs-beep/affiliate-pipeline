@@ -1986,6 +1986,10 @@
       const u = m.userData, d = m.position.distanceTo(cp);
       m.visible = d < 140;
       if (!m.visible) return;
+      // 렉 줄이기(12/13): 멀리 있는 물건은 빛기둥만(물건·받침 고리는 가까이서만 그림 → 그리기 호출·그림자 크게 줄임)
+      const near = d < (MOBILE ? 38 : 55);
+      u.item.visible = near; if (u.ring) u.ring.visible = near;
+      if (!near) { u.beam.material.opacity = u.beam.scale.y > 2 ? 0.45 : 0.2; return; }
       u.item.rotation.y = t * 0.6 + u.phase;
       u.item.position.y = 1.1 + Math.sin(t * 2 + u.phase) * 0.06;
       u.beam.material.opacity = (u.beam.scale.y > 2 ? 0.45 : 0.2) * Math.min(1, d / 10 + 0.15);
