@@ -185,32 +185,38 @@ def report(today: dt.date | None = None) -> str:
         else:
             lines.append(f"Fable 칸 {f}% ({when}, 기준 {FABLE_WARN}% 아래).")
     lines.append("")
-    if c["credit"] >= 200:
-        u = ultra_verdict(log, c["used"], today, _default(paid))
-        lines += [f"**울트라 유지 판단: {u['verdict']}** — {u['why']}.",
-                  f"울트라가 Max 보다 더 내는 100달러 중 이번 회차 API 로 돌려받은 몫 {u['credit_back']}달러 → 실질 추가 비용 {u['extra_usd']}달러."]
-    else:
-        u = ultra_verdict(log, 0, today, _default(paid))
-        lines.append(f"**울트라 유지 판단: {u['verdict']}** — {u['why']}.")
-    sub = next((s for s in paid.get("subscriptions", []) if s.get("decide_by")), {})
-    deadline = sub.get("decide_by")
-    down = _default(paid).startswith("하향")
-    need = 0 if down else max(2 - len(u["weeks"]), 0)
-    mondays = None
-    if deadline and today.isoformat() <= deadline:
-        have = {r.get("seen") for r in u["weeks"]}
-        first = max(today, dt.date.fromisoformat(FIRST_JUDGE))
-        mondays = sum(1 for i in range((dt.date.fromisoformat(deadline) - first).days + 1)
-                      if (first + dt.timedelta(days=i)).weekday() == 0 and (first + dt.timedelta(days=i)).isoformat() not in have)
-        if need:
-            lines.append(f"울트라 결정 마감 {md(deadline)}까지 판정에 쓸 월요일 화면 {mondays}번 남음({need}번 더 필요).")
-    stale = not last or last.get("seen", last["week_of"]) <= (today - dt.timedelta(days=7)).isoformat()
-    if down and deadline and today.isoformat() <= deadline:
-        lines.append(f"할 일: {md(deadline)}까지 https://claude.ai/settings/billing 에서 Max 로 낮추기. 그 전까지 울트라 한도·Duet 크레딧·API 크레딧을 다 쓰자.")
-    elif need and mondays == 0:
-        lines.append(f"판정 기록이 모자란 채 마감이 옴 → 기본값({sub.get('default_verdict', '유지')})대로. {sub.get('decide_note', '')}".strip())
-    elif stale:
-        lines.append("BK 1분: **월요일 저녁** https://claude.ai/settings/usage 화면 한 장(주간 %, Fable 칸, Duet 크레딧, 5시간 한도에 걸린 적 있는지). 월요일 화면만 울트라 판정에 쓰임.")
+    changed = next((x for x in paid.get("subscriptions", []) if x.get("changed")), None)
+    sub = next((x for x in paid.get("subscriptions", []) if x.get("decide_by")), None)
+    if changed:
+        lines.append(f"**Claude 구독:** {changed['changed']}")
+    if sub:
+        if c["credit"] >= 200:
+            u = ultra_verdict(log, c["used"], today, _default(paid))
+            lines += [f"**울트라 유지 판단: {u['verdict']}** — {u['why']}.",
+                      f"울트라가 Max 보다 더 내는 100달러 중 이번 회차 API 로 돌려받은 몫 {u['credit_back']}달러 → 실질 추가 비용 {u['extra_usd']}달러."]
+        else:
+            u = ultra_verdict(log, 0, today, _default(paid))
+            lines.append(f"**울트라 유지 판단: {u['verdict']}** — {u['why']}.")
+            deadline = sub.get("decide_by")
+        down = _default(paid).startswith("하향")
+        need = 0 if down else max(2 - len(u["weeks"]), 0)
+        mondays = None
+        if deadline and today.isoformat() <= deadline:
+            have = {r.get("seen") for r in u["weeks"]}
+            first = max(today, dt.date.fromisoformat(FIRST_JUDGE))
+            mondays = sum(1 for i in range((dt.date.fromisoformat(deadline) - first).days + 1)
+                          if (first + dt.timedelta(days=i)).weekday() == 0 and (first + dt.timedelta(days=i)).isoformat() not in have)
+            if need:
+                lines.append(f"울트라 결정 마감 {md(deadline)}까지 판정에 쓸 월요일 화면 {mondays}번 남음({need}번 더 필요).")
+        stale = not last or last.get("seen", last["week_of"]) <= (today - dt.timedelta(days=7)).isoformat()
+        if down and deadline and today.isoformat() <= deadline:
+            lines.append(f"할 일: {md(deadline)}까지 https://claude.ai/settings/billing 에서 Max 로 낮추기. 그 전까지 울트라 한도·Duet 크레딧·API 크레딧을 다 쓰자.")
+        elif need and mondays == 0:
+            lines.append(f"판정 기록이 모자란 채 마감이 옴 → 기본값({sub.get('default_verdict', '유지')})대로. {sub.get('decide_note', '')}".strip())
+        elif stale:
+            lines.append("BK 1분: **월요일 저녁** https://claude.ai/settings/usage 화면 한 장(주간 %, Fable 칸, Duet 크레딧, 5시간 한도에 걸린 적 있는지). 월요일 화면만 울트라 판정에 쓰임.")
+    elif last is None or last.get("seen", last["week_of"]) <= (today - dt.timedelta(days=7)).isoformat():
+        lines.append("BK 1분: 저녁에 https://claude.ai/settings/usage 화면 한 장(주간 %, Fable 칸, Duet 크레딧). 한도에 걸리는지 보려고 씀.")
     soon = upcoming(paid, today)
     if soon:
         lines += ["", "**다가오는 결제·결정:** " + " / ".join(soon)]
