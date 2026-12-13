@@ -724,7 +724,7 @@ window.ISLE_SIM = (() => {
       if (!f.onGround && f.vy < -7) st.events.push({ type: "land", f: f.id, v: -f.vy });
       ny = g; f.vy = 0; f.onGround = true; if (f.fallT > 0) { f.fallT = 0; st.events.push({ type: "landed", f: f.id }); }
     } else if (ny - g > 0.25 || f.vy > 0) f.onGround = false;
-    else { ny = g; f.vy = 0; }   // 내리막에 붙어서
+    else { ny = g; f.vy = 0; f.onGround = true; }   // 내리막에 붙어서(땅 위로 인정해야 달리며 내리막에서도 점프됨, 12/13 BK)
     f.y = ny;
   }
   function afterMove(st, f, dt) {

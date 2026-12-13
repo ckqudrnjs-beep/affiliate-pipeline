@@ -778,10 +778,13 @@ window.ISLE_WORLD = (() => {
     }
     return where;
   }
+  // 화질 단계별 거리 배율(12/13 BK '렉이 심하다'): DQ.k = 숨김·먼 모양·그림자 거리 배율, DQ.max = 이보다 먼 칸은 아예 안 그림(0 = 끝없음)
+  const DQ = { k: 1, max: 0 };
   function cellsUpdate(cx, cz) {
     for (const c of CELLS) { const d = Math.hypot(c.x - cx, c.z - cz) - c.r;
-      if (c.far) { const near = d < c.lod; c.m.visible = near; c.far.visible = !near; } else if (c.hide) c.m.visible = d < c.hide;
-      if (c.shadow) c.m.castShadow = d < c.sd; }
+      const out = DQ.max > 0 && d > DQ.max;
+      if (c.far) { const near = d < c.lod * DQ.k; c.m.visible = near && !out; c.far.visible = !near && !out; } else if (c.hide) c.m.visible = d < c.hide * DQ.k; else c.m.visible = !out;
+      if (c.shadow) c.m.castShadow = d < c.sd * DQ.k; }
   }
 
   // ───────── 건물들 ─────────
@@ -1660,7 +1663,8 @@ window.ISLE_WORLD = (() => {
       zone.update(t, st.zone);
       for (const b of blinkers) if (b) b.visible = (t % 1.6) < 0.8;
     }
-    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain };
+    function setDist(k, max) { DQ.k = k; DQ.max = max || 0; camXZ.t = -1; }   // 다음 update 에서 바로 다시 계산
+    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist };
   }
 
   return { build, pickupMesh, paintGun, addRifleParts };
