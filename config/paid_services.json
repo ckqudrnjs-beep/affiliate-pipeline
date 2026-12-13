@@ -2,7 +2,8 @@
  "_doc": "돈 드는 것 전부(구독·크레딧). 총괄 점검(pipeline.cost_review, docs/COST_OVERSIGHT.md)이 읽는다. 금액·날짜가 바뀌면 이 파일만 고친다. 키·비밀번호는 절대 넣지 않는다(공개 저장소).",
  "krw_per_usd": 1450,
  "budget_krw_month": 50000,
- "budget_note": "11/7 BK 예산 '월 5만원 이하'. 12/13 BK: Claude 구독도 예산 '안'으로 본다 → 울트라는 이번 한 달만, Max 로 낮출 가능성 높음. (Max 도 월 약 14.5만원이라 5만원보다 큼 — 규칙 숫자는 BK 가 다시 정함)",
+ "claude_cap_usd_month": 100,
+ "budget_note": "11/7 BK 예산 '월 5만원 이하'(Claude 밖 구독). 12/13 BK: Claude 구독은 'Max 수준(월 100달러)까지'를 한도로 본다 → 울트라는 이번 한 달만, 1/11까지 Max 로.",
  "claude_api_credit": [
   {
    "from": "2026-11-15",

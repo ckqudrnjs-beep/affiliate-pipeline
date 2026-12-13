@@ -76,6 +76,18 @@ class CostReviewTest(unittest.TestCase):
         for job in C.JOB_CAP:
             self.assertIn(job, R.JOB_KO)
 
+    def test_claude_budget_cap_is_max(self):
+        # BK 12/13: Claude 구독은 Max(월 100달러)까지가 한도, 나머지는 5만원 규칙
+        base = {"krw_per_usd": 1450, "budget_krw_month": 50000, "claude_cap_usd_month": 100}
+        ultra = {**base, "subscriptions": [{"name": "Claude 울트라", "usd_month": 200}, {"name": "Meshy Pro", "krw_month": 31756}]}
+        lines = R.budget_lines(ultra)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("Max", lines[0])
+        maxp = {**base, "subscriptions": [{"name": "Claude Max", "usd_month": 100}, {"name": "Meshy Pro", "krw_month": 31756}]}
+        self.assertEqual(R.budget_lines(maxp), [])
+        many = {**maxp, "subscriptions": maxp["subscriptions"] + [{"name": "X", "krw_month": 30000}]}
+        self.assertIn("Meshy", R.budget_lines(many)[0])
+
 
 if __name__ == "__main__":
     unittest.main()

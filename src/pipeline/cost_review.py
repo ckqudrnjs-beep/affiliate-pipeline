@@ -121,9 +121,27 @@ def upcoming(paid: dict, today: dt.date, days: int = 14) -> list[str]:
     return out
 
 
-def monthly_krw(paid: dict) -> int:
+def monthly_krw(paid: dict, claude: bool | None = None) -> int:
+    """구독 월 합계(원). claude=True 면 Claude 구독만, False 면 나머지만."""
     rate = paid.get("krw_per_usd", 1450)
-    return int(sum(s.get("krw_month") or s.get("usd_month", 0) * rate for s in paid.get("subscriptions", [])))
+    subs = [s for s in paid.get("subscriptions", [])
+            if claude is None or s["name"].startswith("Claude") == claude]
+    return int(sum(s.get("krw_month") or s.get("usd_month", 0) * rate for s in subs))
+
+
+def budget_lines(paid: dict) -> list[str]:
+    """BK 12/13: Claude 구독은 Max 금액까지가 한도, 나머지 구독은 월 5만원 규칙."""
+    rate = paid.get("krw_per_usd", 1450)
+    out = []
+    cap_usd = paid.get("claude_cap_usd_month", 100)
+    claude = monthly_krw(paid, True)
+    if claude > cap_usd * rate:
+        out.append(f"Claude 구독 월 약 {round(claude / 10000)}만원 → 한도(Max, 월 {cap_usd}달러 약 {round(cap_usd * rate / 10000)}만원)를 넘음. 1/13 결제 전 Max 로.")
+    other = monthly_krw(paid, False)
+    budget = paid.get("budget_krw_month", 50000)
+    if other > budget:
+        out.append(f"Claude 밖 구독 월 약 {round(other / 10000)}만원 → 월 {budget // 10000}만원 예산을 넘음. 먼저 Meshy 해지.")
+    return out
 
 
 def _default(paid: dict) -> str:
@@ -196,10 +214,9 @@ def report(today: dt.date | None = None) -> str:
     soon = upcoming(paid, today)
     if soon:
         lines += ["", "**다가오는 결제·결정:** " + " / ".join(soon)]
-    total = monthly_krw(paid)
-    budget = paid.get("budget_krw_month", 50000)
-    if total > budget:
-        lines += ["", f"**예산:** 구독 합계 월 약 {round(total / 10000)}만원 → 월 {budget // 10000}만원 예산을 넘음(BK 12/13: Claude 구독도 예산 안). 줄이는 순서: Meshy 해지, 울트라 → Max."]
+    over = budget_lines(paid)
+    if over:
+        lines += ["", "**예산:** " + " / ".join(over)]
     return "\n".join(lines)
 
 
