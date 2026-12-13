@@ -273,7 +273,7 @@ window.ISLE_WORLD = (() => {
           vec3 zen = vec3(0.24, 0.45, 0.72);
           vec3 hor = vec3(0.86, 0.80, 0.70);
           vec3 warm = vec3(1.0, 0.70, 0.40);
-          vec3 c = mix(hor, zen, pow(clamp(y, 0.0, 1.0), 0.55));
+          vec3 c = mix(hor, zen, pow(clamp(y + (n(d.xz * 9.0 + d.y * 5.0) - 0.5) * 0.03, 0.0, 1.0), 0.55));
           c = mix(c, warm, pow(sd, 6.0) * 0.55 * (1.0 - clamp(y * 1.5, 0.0, 1.0)));
           c += vec3(1.0, 0.85, 0.6) * pow(sd, 60.0) * 0.6;
           c += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9997, sd) * 4.0;   // 해 원반
@@ -296,7 +296,7 @@ window.ISLE_WORLD = (() => {
           c = mix(c, vec3(0.86, 0.84, 0.78), smoothstep(0.10, 0.0, y) * 0.55);
           // 수평선 아래(바다 너머) = 안개색
           c = mix(c, vec3(0.70, 0.76, 0.78), smoothstep(0.02, -0.08, y));
-          c += (h(gl_FragCoord.xy + 3.7) - 0.5) / 160.0;   // 색 띠 방지
+          c += (h(gl_FragCoord.xy + 3.7) + h(gl_FragCoord.yx * 1.31 + 9.1) - 1.0) * 0.012;   // 색 띠 방지
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -406,7 +406,11 @@ window.ISLE_WORLD = (() => {
         #ifdef USE_MAP
           float tA = texture2D(map, vMapUv).r, tB = texture2D(map, vMapUv * 0.137 + 0.31).r, tC = texture2D(map, vMapUv * 0.031 + 0.7).r;
           diffuseColor.rgb *= mix(1.0, (tA * 0.55 + tB * 0.45) / 0.30, 0.85) * (0.78 + 0.22 * tC / 0.30) * 0.72;
-        #endif`);
+        #endif
+        float zOut = smoothstep(0.0, 0.6, length(vZp.xz - uZone.xy) - uZone.z);          // 밀물 경계 밖 = 물에 잠긴 색
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);`).replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone;");
+      sh.uniforms.uZone = ZONE_U;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vZp;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vZp = position;");
     });
     lit(mat, 0.09, 0.10);
     const m = new THREE.Mesh(geo, mat);
@@ -606,8 +610,22 @@ window.ISLE_WORLD = (() => {
     g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     return g;
   }
-  function rockMaterial() {
-    return M("rockMat3", () => { const t = rockTex(); const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map: t, color: "#f2f2f2" }); if (!LOW) { m.bumpMap = t; m.bumpScale = 1.2; } patch(m, "rockbright", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= 1.9;"); }); return lit(m, 0.08, 0.3); });
+  function rockMaterial() {   // 무늬를 세 방향에서 입혀(월드 좌표) 큰 바위에서도 늘어나지 않게
+    return M("rockMat4", () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map: rockTex(), color: "#f2f2f2" });
+      patch(m, "rocktri", sh => {
+        sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vTp; varying vec3 vTn;").replace("#include <begin_vertex>", `#include <begin_vertex>
+          #ifdef USE_INSTANCING
+            mat4 tm = modelMatrix * instanceMatrix;
+          #else
+            mat4 tm = modelMatrix;
+          #endif
+          vTp = (tm * vec4(transformed, 1.0)).xyz; vTn = normalize(mat3(tm) * objectNormal);`);
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vTp; varying vec3 vTn;").replace("#include <map_fragment>", `
+          vec3 bw = pow(abs(normalize(vTn)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
+          vec3 tp = vTp * 0.33;
+          diffuseColor.rgb *= (texture2D(map, tp.zy).rgb * bw.x + texture2D(map, tp.xz).rgb * bw.y + texture2D(map, tp.xy).rgb * bw.z) * 1.9;`);
+      });
+      return lit(m, 0.08, 0.3); });
   }
   function grassGeo(nBlade = 7, hMul = 1) {
     // 잎 하나를 앞·뒤 두 장으로(뒷면이 검게 보이지 않게, 법선은 위)
@@ -648,7 +666,7 @@ window.ISLE_WORLD = (() => {
   // 발밑 30m 안쪽을 따라다니는 빽빽한 풀·꽃·조약돌: 개체 자리를 카메라 둘레로 되감아 쓰고, 높이는 지도에서 읽음
   function nearPatch(world, field, geo, n, S, o) {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
-    patch(mat, "near" + o.ch + o.sway + S, sh => {
+    patch(mat, "near" + o.ch + o.sway + S + (o.cut || 0), sh => {
       Object.assign(sh.uniforms, { uTime: SWAY_TIME, uF: { value: field }, uS: { value: S }, uMap: { value: world.MAP }, uN: { value: world.N } });
       sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
         uniform float uTime, uS, uMap, uN; uniform sampler2D uF;
@@ -661,7 +679,7 @@ window.ISLE_WORLD = (() => {
           vec3 fm = fAt(wp);
           float hs = fract(sin(dot(ip, vec2(12.9898, 78.233))) * 43758.5453);
           float dC = length(wp - cameraPosition.xz) / (uS * 0.5);
-          float sc = (${o.s0.toFixed(2)} + hs * ${o.s1.toFixed(2)}) * smoothstep(0.4, 0.8, fm.${o.ch}) * (1.0 - smoothstep(0.72, 0.98, dC));
+          float sc = (${o.s0.toFixed(2)} + hs * ${o.s1.toFixed(2)}) * smoothstep(0.4, 0.8, fm.${o.ch}) * (1.0 - smoothstep(0.72, 0.98, dC))${o.cut ? ` * smoothstep(${o.cut.toFixed(1)}, ${(o.cut + 1.5).toFixed(1)}, dC * uS * 0.5)` : ""};
           float ang = hs * 6.2831, ca = cos(ang), sa = sin(ang);
           vec3 transformed = vec3(position.x * ca + position.z * sa, position.y, -position.x * sa + position.z * ca) * sc;
           float ph = wp.x * 0.13 + wp.y * 0.17, hy = max(0.0, transformed.y);
@@ -1040,95 +1058,63 @@ window.ISLE_WORLD = (() => {
     return g;
   }
 
-  // ───────── 밀물 벽: 뿌연 막이 아니라 위로 흐르는 물결 줄 ─────────
-  function makeZoneWall() {
-    const mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
-      uniforms: { uTime: { value: 0 }, uR: { value: 100 } },
-      vertexShader: "varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-      fragmentShader: `
-        varying vec2 vUv; varying vec3 vW; uniform float uTime, uR;
-        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-        float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
-        void main(){
-          float y = vW.y;
-          float around = vUv.x * uR * 6.2831;                       // 둘레 길이(m)
-          float wob = n(vec2(around * 0.12, y * 0.18 - uTime * 0.35));
-          float ph = y * 1.7 - uTime * 2.8 + sin(around * 0.42 + y * 0.25) * 1.3 + wob * 4.5;
-          float line = smoothstep(0.78, 0.96, sin(ph) * 0.5 + 0.5);                       // 굵은 물결 줄(위로 올라감)
-          float thin = smoothstep(0.90, 0.99, sin(ph * 2.3 + 1.7) * 0.5 + 0.5) * 0.55;    // 사이사이 가는 줄
-          float streak = smoothstep(0.60, 0.92, n(vec2(around * 1.2, y * 0.10 - uTime * 0.8)));   // 세로 물줄기
-          float fadeUp = 1.0 - smoothstep(4.0, 40.0, y);
-          float low = 1.0 - smoothstep(0.0, 6.0, y);
-          vec3 c = mix(vec3(0.04, 0.52, 0.66), vec3(0.70, 1.0, 0.97), clamp(line + thin, 0.0, 1.0));
-          float foam = smoothstep(1.6, 0.0, abs(y - (1.0 + sin(around * 0.7 + uTime * 2.0) * 0.4)));
-          c = mix(c, vec3(0.92, 1.0, 0.98), foam * 0.6);
-          // 가까이서만 물결 줄이 높이 보이고, 멀리서는 발치의 낮은 띠만(하늘을 줄무늬로 덮지 않게)
-          float near = 1.0 - smoothstep(7.0, 34.0, length(vW.xz - cameraPosition.xz));
-          float lowBand = 1.0 - smoothstep(2.0, 9.0, y);
-          float vis = mix(lowBand * 0.28, 1.0, near);
-          float a = (0.03 * near + low * 0.10 + (line * 0.62 + thin * 0.40 + streak * 0.14) * vis) * fadeUp + foam * 0.35;
-          gl_FragColor = vec4(c, clamp(a, 0.0, 0.88));
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`
-    });
-    const geo = new THREE.CylinderGeometry(1, 1, 1, 128, 1, true);
-    geo.translate(0, 0.5, 0);
-    const m = new THREE.Mesh(geo, mat);
-    m.renderOrder = 5; m.frustumCulled = false;
-    return m;
-  }
-
-  // 밀물 경계 땅 위: 0.6m 폭 청록 빛 띠(가운데) + 양옆 번지는 빛, 띠 안은 흐르는 물결 무늬. 지형 높이를 따라감
-  function makeZoneFoam(world) {
-    const SEG = 384, HALF = 1.3;
-    const pos = new Float32Array((SEG + 1) * 2 * 3), uv = new Float32Array((SEG + 1) * 2 * 2), idx = [];
-    for (let i = 0; i <= SEG; i++) { uv.set([i / SEG, 0, i / SEG, 1], i * 4); if (i < SEG) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-    geo.setIndex(idx);
-    const mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
-      polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
-      uniforms: { uTime: { value: 0 }, uR: { value: 100 } },
-      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-      fragmentShader: `varying vec2 vUv; uniform float uTime, uR;
-        void main(){
-          float dv = abs(vUv.y - 0.5) * ${(HALF * 2).toFixed(2)};            // 가운데에서 떨어진 거리(m)
-          float core = smoothstep(0.34, 0.26, dv);                          // 0.6m 폭 띠
-          float glow = pow(max(0.0, 1.0 - dv / ${HALF.toFixed(2)}), 2.0);
-          float xm = vUv.x * uR * 6.2831;
-          float flow = sin(xm * 2.4 - uTime * 5.0 + sin(dv * 14.0 + uTime * 2.0) * 1.2) * 0.5 + 0.5;
-          float chev = smoothstep(0.55, 0.9, sin(xm * 0.9 + dv * 6.0 - uTime * 3.0) * 0.5 + 0.5);
-          vec3 c = mix(vec3(0.05, 0.80, 0.78), vec3(0.80, 1.0, 0.97), core * (flow * 0.6 + chev * 0.4));
-          float a = core * (0.82 + 0.16 * flow) + (1.0 - core) * glow * (0.40 + 0.25 * chev);
-          gl_FragColor = vec4(c * 1.15, clamp(a, 0.0, 0.96));
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-    });
-    const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.renderOrder = 4;
+  // ───────── 밀물 벽: 땅을 따라 선 반투명 청록 막(높이 12m, 위로 갈수록 투명) + 발치 빛 선·거품 한 줄 ─────────
+  const ZONE_U = { value: null };   // 지형이 읽음: 경계 밖 땅을 물색으로 덮기
+  function makeZoneWall(world) {
+    const SEG = 384, HGT = 12, HALF = 1.1;
+    const mk = (vs, fs) => {
+      const pos = new Float32Array((SEG + 1) * 2 * 3), uv = new Float32Array((SEG + 1) * 2 * 2), idx = [];
+      for (let i = 0; i <= SEG; i++) { uv.set([i / SEG, 0, i / SEG, 1], i * 4); if (i < SEG) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
+      const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { uTime: { value: 0 }, uR: { value: 100 } },
+        vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }", fragmentShader: fs });
+      const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; return m;
+    };
+    const wall = mk(null, `varying vec2 vUv; uniform float uTime, uR;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+      void main(){
+        float y = vUv.y, xm = vUv.x * uR * 6.2831;
+        float rip = n(vec2(xm * 0.35, y * 5.0 - uTime * 0.5));                  // 아주 옅은 물결 무늬
+        float a = pow(1.0 - y, 1.6) * 0.46 + (rip - 0.5) * 0.06 * (1.0 - y);
+        vec3 c = mix(vec3(0.03, 0.58, 0.66), vec3(0.45, 0.92, 0.90), y * 0.5 + rip * 0.2);
+        gl_FragColor = vec4(c, clamp(a, 0.0, 0.6));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`);
+    wall.renderOrder = 5;
+    const band = mk(null, `varying vec2 vUv; uniform float uTime, uR;
+      void main(){
+        float d = (vUv.y - 0.5) * ${(HALF * 2).toFixed(2)};                     // 안쪽(-) ~ 바깥(+) 거리(m)
+        float xm = vUv.x * uR * 6.2831;
+        float core = smoothstep(0.32, 0.26, abs(d));                            // 0.6m 굵은 청록 선
+        float foam = smoothstep(0.16, 0.08, abs(d + 0.46 + sin(xm * 1.7 + uTime * 2.0) * 0.05)) * (0.7 + 0.3 * sin(xm * 6.0 - uTime * 3.0));   // 안쪽 흰 거품 한 줄
+        float glow = pow(max(0.0, 1.0 - abs(d) / ${HALF.toFixed(2)}), 2.0) * 0.35;
+        vec3 c = mix(vec3(0.10, 0.95, 0.90), vec3(1.0), clamp(foam, 0.0, 1.0));
+        float a = max(max(core * 0.95, foam * 0.9), glow);
+        gl_FragColor = vec4(c * 1.2, clamp(a, 0.0, 0.97));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`);
+    band.material.polygonOffset = true; band.material.polygonOffsetFactor = -3; band.material.polygonOffsetUnits = -3; band.renderOrder = 4;
     let lastR = -1, lastX = 1e9, lastZ = 1e9;
-    m.userData.update = z => {
-      mat.uniforms.uR.value = z.r;
+    const update = (t, z) => {
+      wall.material.uniforms.uTime.value = band.material.uniforms.uTime.value = t;
+      wall.material.uniforms.uR.value = band.material.uniforms.uR.value = z.r;
+      if (ZONE_U.value) ZONE_U.value.set(z.x, z.z, z.r);
       if (Math.abs(z.r - lastR) < 0.05 && Math.abs(z.x - lastX) < 0.05 && Math.abs(z.z - lastZ) < 0.05) return;
       lastR = z.r; lastX = z.x; lastZ = z.z;
-      const p = geo.attributes.position.array;
+      const pw = wall.geometry.attributes.position.array, pb = band.geometry.attributes.position.array;
       for (let i = 0; i <= SEG; i++) {
-        const a = i / SEG * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a);
-        for (let k = 0; k < 2; k++) {
-          const r = Math.max(0.1, z.r + (k ? HALF : -HALF));
-          const x = z.x + c * r, zz = z.z + s2 * r;
-          const h = Math.max(0.05, ISLE_SIM.heightAt(world, x, zz) + 0.16);
-          p.set([x, h, zz], (i * 2 + k) * 3);
-        }
+        const a = i / SEG * Math.PI * 2, c = Math.cos(a), s2 = Math.sin(a), r = Math.max(0.1, z.r);
+        const g0 = Math.max(0.02, ISLE_SIM.heightAt(world, z.x + c * r, z.z + s2 * r));
+        pw.set([z.x + c * r, g0 - 0.3, z.z + s2 * r, z.x + c * r, g0 + HGT, z.z + s2 * r], i * 6);
+        for (let k = 0; k < 2; k++) { const rr = Math.max(0.1, z.r + (k ? HALF : -HALF)), x = z.x + c * rr, zz = z.z + s2 * rr; pb.set([x, Math.max(0.05, ISLE_SIM.heightAt(world, x, zz) + 0.16), zz], (i * 2 + k) * 3); }
       }
-      geo.attributes.position.needsUpdate = true;
-      geo.computeBoundingSphere();
+      wall.geometry.attributes.position.needsUpdate = band.geometry.attributes.position.needsUpdate = true;
     };
-    return m;
+    return { wall, band, update };
   }
 
   // ───────── 먼 섬 윤곽 두 겹 + 수평선 안개 두 겹(거리감) ─────────
@@ -1374,6 +1360,7 @@ window.ISLE_WORLD = (() => {
     const S = ISLE_SIM, root = new THREE.Group();
     const sunDir = new THREE.Vector3(...SUN_DIR_ARR).normalize();
     const fog = new THREE.FogExp2("#c7cfc9", 0.0042);
+    ZONE_U.value = new THREE.Vector3(0, 0, 9999);
     const sky = makeSky(sunDir); root.add(sky);
     root.add(farScene(world));
     const plan = sitePlan(world);
@@ -1415,15 +1402,18 @@ window.ISLE_WORLD = (() => {
     root.add(grass);
     const field = fieldTexture(world);
     root.add(nearPatch(world, field, grassGeo(5, 1.25), opts.mobile ? 4500 : 14000, opts.mobile ? 40 : 58, { ch: "g", s0: 0.7, s1: 0.9, sway: 0.5, vary: true }));
-    root.add(nearPatch(world, field, flowerGeo(), opts.mobile ? 350 : 1100, opts.mobile ? 40 : 58, { ch: "g", s0: 0.9, s1: 0.8, sway: 0.3, colors: ["#ffffff", "#ffe07a", "#ff9fb5", "#c9a8ff", "#ffffff", "#ffb070"] }));
+    root.add(nearPatch(world, field, flowerGeo(), opts.mobile ? 350 : 1100, opts.mobile ? 40 : 58, { ch: "g", s0: 0.7, s1: 0.5, sway: 0.3, cut: 2.5, colors: ["#ffb3c7", "#ffe07a", "#ff9fb5", "#ffd24a", "#ffc0d8", "#ffb070"] }));
     root.add(nearPatch(world, field, pebbleGeo(), opts.mobile ? 500 : 1500, opts.mobile ? 36 : 50, { ch: "b", s0: 0.45, s1: 0.7, sway: 0, vary: true }));
     // 나무 상자·드럼통(흩어진 것 + 장소에 더 놓은 것)
     const crateMat = lit(new THREE.MeshStandardMaterial({ map: crateTex(), roughness: 0.85 }), 0.06, 0.2);
     const crates = by("crate").concat(D.crate), barrels = by("barrel").concat(D.barrel);
-    const crateMesh = instanced(new THREE.BoxGeometry(2, 2, 2), crateMat, crates, (o, p) => { o.position.set(p.x, p.y + p.s - 0.02, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); });
+    // 비탈에서는 지형 기울기에 맞춰 눕힘(밑이 뜨거나 묻히지 않게)
+    const tUp = new THREE.Vector3(0, 1, 0), tN = new THREE.Vector3(), tQ = new THREE.Quaternion(), tQy = new THREE.Quaternion();
+    const tilt = (o, x, z, rot) => { const e = 0.7, hx = S.heightAt(world, x + e, z) - S.heightAt(world, x - e, z), hz = S.heightAt(world, x, z + e) - S.heightAt(world, x, z - e); tN.set(-hx, 2 * e, -hz).normalize(); tQ.setFromUnitVectors(tUp, tN); tQy.setFromAxisAngle(tUp, rot || 0); o.quaternion.copy(tQ).multiply(tQy); return tN; };
+    const crateMesh = instanced(new THREE.BoxGeometry(2, 2, 2), crateMat, crates, (o, p) => { const onG = Math.abs(p.y - S.heightAt(world, p.x, p.z)) < 0.01; if (onG) { const n = tilt(o, p.x, p.z, p.rot); o.position.set(p.x + n.x * p.s, p.y + n.y * p.s - 0.06, p.z + n.z * p.s); } else { o.rotation.set(0, p.rot, 0); o.position.set(p.x, p.y + p.s - 0.02, p.z); } o.scale.setScalar(p.s); });
     root.add(crateMesh);
     const barrelMat = lit(new THREE.MeshStandardMaterial({ color: "#c7624a", roughness: 0.6, metalness: 0.3, map: barrelTex() }), 0.06, 0.2);
-    const barrelMesh = instanced(new THREE.CylinderGeometry(0.42, 0.42, 1.15, 12), barrelMat, barrels, (o, p) => { o.position.set(p.x, p.y + 0.55, p.z); o.rotation.set(0, p.rot || 0, 0); o.scale.setScalar(1); });
+    const barrelMesh = instanced(new THREE.CylinderGeometry(0.42, 0.42, 1.15, 12), barrelMat, barrels, (o, p) => { o.position.set(p.x, p.y + 0.5, p.z); o.rotation.set(0, p.rot || 0, 0); o.scale.setScalar(1); });
     const bc = new THREE.Color(), BC = ["#ffffff", "#7fb0d8", "#ffffff", "#e8d07a", "#9fd0a0"];
     barrels.forEach((p, i) => barrelMesh.setColorAt(i, bc.set(BC[i % BC.length])));
     root.add(barrelMesh);
@@ -1433,12 +1423,14 @@ window.ISLE_WORLD = (() => {
     const hide = [];   // 물건 받침과 겹친 큰 소품은 첫 장에서 치움
     const meshOf = { crate: crateMesh, barrel: barrelMesh }, idxOf = new Map();
     D.crate.forEach((it, i) => idxOf.set(it, by("crate").length + i)); D.barrel.forEach((it, i) => idxOf.set(it, by("barrel").length + i));
+    const UPRIGHT = { fence: 1, lamp: 1, line: 1, fish: 1, buoy: 1 };
     const PG = propGeos(), propMat = lit(stdMat(0xffffff, 0.85, { vertexColors: true, map: grainTex() }), 0.07, 0.2);
     const CAST = opts.mobile ? { boat: 1, salt: 1 } : { boat: 1, salt: 1, sack: 1, planks: 1, fence: 1, lamp: 1, line: 1, bench: 1, fish: 1, drum: 1, panel: 1 };
     const tc = new THREE.Color(), VR = S.rng(world.seed + 778);
     for (const type of Object.keys(D.inst)) {
       const list = D.inst[type];
-      const m = instanced(PG[type], propMat, list, (o, p) => { o.position.set(p.x, p.y - 0.03, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(type === "salt" || type === "drift" || type === "slab" ? p.s : 1); }, !!CAST[type]);
+      const lay = !UPRIGHT[type];
+      const m = instanced(PG[type], propMat, list, (o, p) => { o.position.set(p.x, p.y - (lay ? 0.03 : 0.12), p.z); if (lay && p.y === S.heightAt(world, p.x, p.z)) tilt(o, p.x, p.z, p.rot); else o.rotation.set(0, p.rot, 0); o.scale.setScalar(type === "salt" || type === "drift" || type === "slab" ? p.s : 1); }, !!CAST[type]);
       list.forEach((p, i) => { const k = 0.88 + VR() * 0.24; m.setColorAt(i, p.tint ? tc.set(p.tint) : tc.setRGB(k, k, k)); idxOf.set(p, i); });
       meshOf[type] = m; root.add(m);
     }
@@ -1473,8 +1465,7 @@ window.ISLE_WORLD = (() => {
       bm.receiveShadow = false; bm.renderOrder = 0;
       root.add(bm);
     }
-    const zoneWall = makeZoneWall(); root.add(zoneWall);
-    const zoneFoam = makeZoneFoam(world); root.add(zoneFoam);
+    const zone = makeZoneWall(world); root.add(zone.wall, zone.band);
     let hidden = false;
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     function update(t, st) {
@@ -1490,12 +1481,7 @@ window.ISLE_WORLD = (() => {
       SWAY_TIME.value = t;
       sky.material.uniforms.uTime.value = t;
       water.material.uniforms.uTime.value = t;
-      zoneWall.material.uniforms.uTime.value = t;
-      const z = st.zone;
-      zoneWall.position.set(z.x, -6, z.z);
-      zoneWall.scale.set(Math.max(0.5, z.r), 70, Math.max(0.5, z.r));
-      zoneWall.material.uniforms.uR.value = z.r;
-      zoneFoam.material.uniforms.uTime.value = t; zoneFoam.userData.update(z);
+      zone.update(t, st.zone);
       for (const b of blinkers) if (b) b.visible = (t % 1.6) < 0.8;
     }
     return { root, sunDir, fog, update, pickupMesh, sky, water, terrain };
