@@ -69,7 +69,7 @@
     lb.innerHTML = '<div class="card"><h2>같이 하기 방</h2><div id="lb-body"></div><div class="msg" id="lb-msg"></div></div>';
     document.body.appendChild(lb);
     // 모델을 다 불러오면 '시작' → '혼자 하기', 방 버튼 켬
-    const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); bs.textContent = "혼자 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; } }, 300);
+    const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); bs.textContent = "봇과 바로 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; } }, 300);
     document.getElementById("net-make").onclick = () => connect(newCode(), true);
     document.getElementById("net-join").onclick = joinForm;
     // 결과 화면 '다시 하기' → 같은 방에서 한 판 더
