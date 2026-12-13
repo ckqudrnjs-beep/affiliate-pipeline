@@ -1,0 +1,109 @@
+# Third-party material / 외부 자료
+
+The repository [LICENSE](LICENSE) (all rights reserved) covers only the owner's own work.
+The files below were made by other people and keep their **own** licences. Nothing in
+LICENSE changes or restricts those licences.
+
+저장소 [LICENSE](LICENSE)(모든 권리 보유)는 소유자가 직접 만든 부분에만 적용됩니다.
+아래 자료는 다른 사람이 만든 것으로 **각자의 라이선스**를 그대로 따릅니다.
+
+새 외부 자료를 넣으면 이 표와 그 파일 옆 출처 파일을 함께 고친다(라이선스 원문이 표기를
+요구하면 원문도 이 파일이나 옆 파일에 넣는다).
+
+## Code / 코드
+
+| What | Where | Licence |
+|---|---|---|
+| three.js r160 (+ addons GLTFLoader, DRACOLoader, BufferGeometryUtils, SkeletonUtils) | `playground/static/duel-app/vendor/three.module.js`, `playground/static/duel-app/vendor/jsm/` | MIT (text below) |
+| three.js 0.170 (dev tool only, npm) | `playground/src3d/package.json` | MIT (text below) |
+| PeerJS 1.5.x | `playground/static/duel-app/vendor/peerjs.min.js` | MIT (text below) |
+| esbuild (dev tool only, npm) | `playground/src3d/package.json` | MIT |
+| Agent skills | `.claude/skills/*/` | see the `LICENSE` file in each folder |
+
+## Fonts / 글꼴 (SIL Open Font License 1.1)
+
+| Font | Where | Licence file |
+|---|---|---|
+| Galmuri11 (Lee Minseo) | `playground/static/equity-app/fonts/` | `OFL-Galmuri.md` |
+| Jua (Woowahan Brothers), subset | `playground/static/fonts/sky-jua.woff2` | `OFL-Jua.txt` |
+| Jua, Black Han Sans, Gowun Batang (Google Fonts) | `config/fonts/` | SIL OFL 1.1, https://openfontlicense.org |
+
+## 3D models / 3D 모델 (CC0 1.0)
+
+| What | Where | Credits |
+|---|---|---|
+| KayKit packs (Kay Lousberg) | `playground/src3d/chars/` | `LICENSE-KayKit*.txt` |
+| Quaternius: Universal Animation Library (`Mannequin.glb`), Ultimate Gun Pack (`guns.glb`), Universal Base Characters + Modular Character Outfits (`island/soldier.glb`) | `playground/static/duel-app/models/` | `models/island/LICENSE.md` |
+
+## Music and sound / 음악·소리 (CC0 1.0)
+
+| What | Where | Credits |
+|---|---|---|
+| 끊어진 하늘 music, sound effects, ambience (OpenGameArt.org) | `playground/static/img/skymus/` | `CREDITS.txt` |
+
+## Photos / 사진
+
+| What | Where | Credits |
+|---|---|---|
+| Pexels photos (Pexels License) | `static/photos/` | `CREDITS.md` |
+
+## Our own work made with paid tools / 유료 도구로 만든 우리 자료
+
+Art and 3D models generated with paid plans of AI tools (e.g. Higgsfield, Meshy) and music made
+with Suno for our videos are **not** third-party open licences: they belong to the owner under each
+tool's terms and are covered by [LICENSE](LICENSE).
+
+---
+
+## MIT License — three.js
+
+```
+The MIT License
+
+Copyright © 2010-2024 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+```
+
+## MIT License — PeerJS
+
+```
+Copyright (c) 2015 Michelle Bu and Eric Zhang, http://peerjs.com
+
+(The MIT License)
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```

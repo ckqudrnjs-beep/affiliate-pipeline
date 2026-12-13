@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // ZERO TO EQUITY 도트 장면 (5차): 내부 해상도를 두 배(384×120, PC 는 위로 늘려 384×156)로 올려 다시 그림.
 // - 사람·고양이는 새 해상도로 직접 찍은 스프라이트(얼굴·머리·손, 3단 명암, 색 테두리).
 // - 집 5단계 방은 벽 질감·원근 바닥·가구 그림자·창문 빛줄기·밤 조명이 있는 정적 층(캐시) + 움직이는 층.

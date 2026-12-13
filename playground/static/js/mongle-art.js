@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 몽글숲 아지트 — 그림 모음. 몽글이 몸은 3D 렌더 아틀라스(/img/mongle/mongle3d.webp), 나머지는 코드로 그림
 // 모든 함수는 (ctx, x, y, s, opt) 형태. s = 배율(1 = 기본 크기 약 100px)
 (function (W) {

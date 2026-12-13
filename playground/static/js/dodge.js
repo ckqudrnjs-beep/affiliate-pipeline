@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 /* 별똥별 피하기 v2 — 5락실 오리지널 (2026-11-14 디자인 개편)
    규칙·점수는 1판과 같다: 별똥별에 닿으면 끝, 0.1초마다 1점, 노란 별 +50점, 매일 같은 판(seeded('dodge'+KST)).
    바뀐 것은 겉모습: 전체 화면, 고정 폭 경기장(기기마다 같은 넓이), 미리 그린 스프라이트, 불꽃 꼬리·입자·흔들림, 효과음·배경음, 결과 화면.

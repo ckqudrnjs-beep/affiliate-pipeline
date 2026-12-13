@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // Steam-Grade FPS Audio Synthesizer (Master Dynamics Compressor + Precision Scheduling + Tactical Foley)
 window.FPS_AUDIO = (() => {
   let ctx = null;

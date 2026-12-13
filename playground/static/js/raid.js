@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 /* 네온 레이드 — 5락실 오리지널 횡스크롤 액션 RPG (2026-11-14, 정식 11/14)
    직업 5종(기사·요정·마법사·아처·부두술사), 4장 20스테이지(장마다 4방 + 보스)·이야기 대화, 꼬마 동료·모험단 레벨·도감.
    그림·소리·음악 모두 코드로 생성. 특정 기존 게임의 이름·캐릭터·그림·스킬·UI·음악을 쓰지 않는다. */

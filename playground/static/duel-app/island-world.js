@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 에잇섬: 섬 그리기(하늘·바다·지형·야자수·바위·풀·우리 장소·물건 받침대·밀물 벽). 그림 파일 없이 전부 코드로.
 // 게임 상태는 ISLE_SIM, 여기선 보이는 것만.
 window.ISLE_WORLD = (() => {
