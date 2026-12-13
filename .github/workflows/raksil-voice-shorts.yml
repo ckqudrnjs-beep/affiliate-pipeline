@@ -29,6 +29,14 @@ on:
         description: "샘플 게임 slug (비우면 그날 순서대로)"
         required: false
         default: ""
+      style:
+        description: "대본: 비우면 설정대로, intro = 유튜버 소개형 30~40초 (BK 12/14)"
+        required: false
+        default: ""
+      voice_preset:
+        description: "BK 목소리 설정: calm / lively / v3 (비우면 기본)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -86,6 +94,8 @@ jobs:
           RAKSIL_TTS: ${{ inputs.tts }}
           RAKSIL_VOICE_SAMPLE: ${{ inputs.sample == 'true' && '1' || '' }}
           SAMPLE_GAME: ${{ inputs.game }}
+          RAKSIL_STYLE: ${{ inputs.style }}
+          ELEVENLABS_PRESET: ${{ inputs.voice_preset }}
         run: |
           D="${{ inputs.date }}"; D="${D:-$(TZ=Asia/Seoul date +%F)}"
           if [ -n "$RAKSIL_VOICE_SAMPLE" ] && [ -n "$SAMPLE_GAME" ]; then PLAN="game: $SAMPLE_GAME"; else

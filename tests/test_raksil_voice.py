@@ -277,3 +277,21 @@ class ElevenLabsVoiceTest(unittest.TestCase):
         with mock.patch.dict(os.environ, {"RAKSIL_TTS": "elevenlabs"}):
             d = rv.short_meta(g, dt.date(2026, 12, 14), "", 13)["description"]
         self.assertIn("BK의 목소리를 AI로 복제", d)
+
+
+class IntroStyleTest(unittest.TestCase):
+    """BK 12/14 01:13 유튜버 소개형 + 생생한 목소리 설정."""
+
+    def test_intro_prompt_and_presets(self):
+        from pipeline import raksil_voice as rv
+        self.assertIn("오늘은", rv.SYSTEM_INTRO)
+        with mock.patch.dict(os.environ, {"RAKSIL_STYLE": "intro"}):
+            self.assertEqual(rv.script_style({}), "intro")
+        with mock.patch.dict(os.environ, {"ELEVENLABS_PRESET": "v3"}):
+            self.assertEqual(rv.el_preset()[0], "eleven_v3")
+        with mock.patch.dict(os.environ, {"ELEVENLABS_PRESET": "lively"}):
+            self.assertLess(rv.el_preset()[1]["stability"], rv.EL_SETTINGS["stability"])
+
+    def test_tags_stripped_from_captions(self):
+        from pipeline import raksil_voice as rv
+        self.assertEqual(rv.TAG.sub("", "[excited] 자, 오늘은 탑 쌓기!").strip(), "자, 오늘은 탑 쌓기!")

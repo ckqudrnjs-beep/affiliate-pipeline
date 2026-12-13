@@ -187,6 +187,20 @@ SYSTEM_MAKER = """너는 무료 웹게임 사이트 '5락실'의 게임들을 �
 - 자동 플레이(봇)를 속이지 않는다: '제가 지금 하는' 금지, '봇이', '얘가' 는 괜찮다.
 - 숫자는 꼭 필요할 때만, 사건 목록의 실제 값 중 화면에 보이는 것만. 영어 대신 한글, 기호(·, →, ~) 금지.
 - 금지: 구독·좋아요 조건 보상, 사이트 권유·주소, 판매·제휴·가격 문구, 욕설, 비하. 같은 표현 되풀이 금지."""
+# BK 12/14 01:13 '자 오늘은 무슨무슨 게임을 해 보겠습니다 … 재미있게 게임 소개를 하는 유튜버처럼'. 반복형(인사 금지)보다 이 말을 우선.
+SYSTEM_INTRO = """너는 한국 게임 유튜버이자 무료 웹게임 사이트 '5락실' 게임들을 직접 만든 사람(BK)이다. 쇼츠 한 편에서 오늘의 게임 하나를 신나게 소개하며 봇이 자동 플레이한 실제 녹화를 같이 본다. 네 목소리로 녹음된다.
+- 말투: 에너지 있는 게임 유튜버. 밝고 리듬감 있게, 하지만 과장된 고함·억지 텐션은 금지. 입말 '~요/~죠'체.
+- 구성(이 순서):
+  hook: 맨 앞 절정 장면 위 첫마디, 12자 이내 (예: '이거 몇 층까지 갈까요?').
+  1) 인사+오늘의 게임 (t=0.8 무렵): '자, 오늘은 ○○ 해 볼게요!'처럼 게임 이름을 또렷하게.
+  2) 이 게임이 뭔지 한 줄: 무엇을 하는 게임인지 아주 쉽게(화면에 보이는 대로).
+  3) 플레이 중 반응 2~4줄: 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 맞춰(그 t 또는 0.3초 전). 숫자 읽기 중계 금지, 상황과 감정으로.
+  4) 만든 사람 한마디 1줄: 이 장면을 왜 이렇게 만들었는지(화면 근거만, 지어낸 일화·숫자 금지).
+  5) 끝(end) 뒤 마무리 1줄: 결과에 대한 반응 + '여러분은 몇 층까지 갈 것 같아요?' 같은 댓글 질문.
+- 한 줄은 한 문장, 줄 사이 2.3초 이상. 자동 플레이(봇)를 속이지 않는다('제가 지금 하는' 금지, '봇이'는 괜찮다).
+- 숫자는 꼭 필요할 때만, 사건 목록의 실제 값 중 화면에 보이는 것만. 영어 대신 한글(감정 태그 제외), 기호(·, →, ~) 금지.
+- 금지: 구독·좋아요 조건 보상, 사이트 권유·주소, 판매·제휴·가격 문구, 욕설, 비하. 같은 표현 되풀이 금지."""
+V3_TAGS = "\n- 이 음성 모델은 줄 맨 앞의 영어 감정 태그를 연기로 읽는다. 필요한 줄에만 하나씩: [excited] [laughs] [surprised] [curious] [sighs]. 태그는 자막에 안 나온다."
 FACES = False     # BK 12/10 리액션 얼굴(몽글이). BK 12/10 14:32 "몽글이는 나중에 활용하자" → 지금은 끔, 쓸 때 True
 FACE_DIR = pathlib.Path("media/mongle_faces")   # shock/tense/idle.png — BK 가 고른 표정 그림(5락실 스레드)을 두면 그걸 씀
 FACE_LEFT, FACE_BOTTOM, FACE_MAX_W = 24, 1370, 360   # 왼쪽 아래(오른쪽은 유튜브 버튼), 자막(y 1420) 위, 폭 1/3 — 게임 쇼츠와 같이 씀
@@ -247,7 +261,9 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
     try:
         system = SYSTEM_LOOP if kind == "loop" else SYSTEM_SHORT if kind == "short" else SYSTEM
         if kind in ("loop", "short") and tts_provider() == "elevenlabs":
-            system = SYSTEM_MAKER
+            system = SYSTEM_INTRO if script_style() == "intro" else SYSTEM_MAKER
+            if el_preset()[0] == "eleven_v3":
+                system += V3_TAGS
         out = cj.ask("raksilvoice", system, content, model=cj.SONNET, effort="low", schema=SCHEMA, max_tokens=3000, need=0.05)
         LAST.clear(); LAST["title"] = str(out.get("title", "")).strip(); LAST["hook"] = str(out.get("hook", "")).strip()
         return out.get("lines") or None
@@ -275,7 +291,7 @@ def check_script(lines: list[dict], secs: float, allowed: set[int]) -> list[dict
     keep = []
     for i, ln in enumerate(out):  # 다음 줄 전에 다 못 읽을 만큼 길면 뺀다 (마지막 줄은 남은 시간 기준)
         room = (out[i + 1]["t"] if i + 1 < len(out) else secs) - ln["t"]
-        if len(speakable(ln["text"]).replace(" ", "")) <= room * CPS + 6 or i == len(out) - 1:
+        if len(speakable(TAG.sub("", ln["text"])).replace(" ", "")) <= room * CPS + 6 or i == len(out) - 1:
             keep.append(ln)
     return keep
 
@@ -384,12 +400,31 @@ EL_VOICE_NAME = "BK 음성"
 EL_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")   # 복제 목소리가 가장 안정적인 모델 (v3 는 시험용)
 EL_RESERVE = 2000      # 이번 달 남은 크레딧이 이보다 적으면 쓰지 않는다 (Starter 월 3만 크레딧, 글자 1개 ≈ 1크레딧)
 EL_SETTINGS = {"stability": 0.45, "similarity_boost": 0.85, "style": 0.25, "use_speaker_boost": True}
+# BK 12/14 01:13 '내 목소리 집중 안 된다' → 더 생생한 설정 두 가지를 비교한다 (ELEVENLABS_PRESET).
+EL_PRESETS = {
+    "calm": ("eleven_multilingual_v2", EL_SETTINGS),
+    "lively": ("eleven_multilingual_v2", {"stability": 0.28, "similarity_boost": 0.8, "style": 0.65, "use_speaker_boost": True, "speed": 1.1}),
+    "v3": ("eleven_v3", {"stability": 0.0, "similarity_boost": 0.8, "use_speaker_boost": True}),   # v3 는 감정 태그([excited] 등)를 읽어 표현
+}
+TAG = re.compile(r"\[[a-zA-Z ]{2,20}\]\s*")   # v3 감정 태그: 소리로만 쓰고 자막·받아쓰기 비교에서는 뺀다
+
+
+def el_preset() -> tuple[str, dict]:
+    name = os.environ.get("ELEVENLABS_PRESET", "").strip().lower()
+    if name in EL_PRESETS:
+        return EL_PRESETS[name]
+    return EL_MODEL, EL_SETTINGS
 _EL: dict = {}
 
 
 def tts_provider(cfg: dict | None = None) -> str:
     v = os.environ.get("RAKSIL_TTS") or (cfg if cfg is not None else _load(CFG, {})).get("tts") or "supertonic"
     return "elevenlabs" if str(v).lower().startswith("eleven") else "supertonic"
+
+
+def script_style(cfg: dict | None = None) -> str:
+    """intro = 유튜버 소개형(BK 12/14 01:13, 30~40초, 반복형 아님) / 그 밖 = 설정 그대로."""
+    return (os.environ.get("RAKSIL_STYLE") or (cfg if cfg is not None else _load(CFG, {})).get("style") or "").strip().lower()
 
 
 def _el_req(method: str, path: str, body: dict | None = None, accept: str = "application/json") -> bytes:
@@ -437,7 +472,7 @@ def el_synth(text: str):
     if "budget" in _EL and spent > _EL["budget"]:
         raise RuntimeError("일레븐랩스 이번 편 예산 넘음")
     mp3 = _el_req("POST", f"/text-to-speech/{el_voice_id()}?output_format=mp3_44100_128",
-                  {"text": text, "model_id": EL_MODEL, "voice_settings": EL_SETTINGS}, accept="audio/mpeg")
+                  {"text": text, "model_id": el_preset()[0], "voice_settings": el_preset()[1]}, accept="audio/mpeg")
     _EL["spent"] = spent
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-f", "f32le", "-ac", "1", "-ar", str(SR), "pipe:1"],
                          input=mp3, capture_output=True, check=True).stdout
@@ -461,15 +496,17 @@ def say(text: str):
     """한 줄 → float32(44.1kHz) 또는 None(받아쓰기가 대본과 달라 뺌). 속도는 고정, 세 번까지 만들어 본다(같은 글도 매번 조금 다르게 나옴)."""
     import numpy as np
     from .uncle import resample
-    spoken = speakable(text)
     if tts_provider() == "elevenlabs":   # BK 목소리: 크레딧이 드니 두 번까지만, 실패해도 다른 목소리로 바꾸지 않는다
+        plain = TAG.sub("", text).strip()
+        spoken = speakable(text if el_preset()[0] == "eleven_v3" else plain)
         for _ in range(2):
             clip = el_synth(spoken)
-            ok, heard = heard_ok(clip, text)
+            ok, heard = heard_ok(clip, plain)
             if ok:
                 return clip
             print(f"발음 검사 탈락(일레븐랩스): '{text}' → '{heard}'", file=sys.stderr)
         return None
+    spoken = speakable(TAG.sub("", text))
     t, style = _tts()
     for steps in (32, 48, 32):
         wav, _ = t.synthesize(spoken, voice_style=style, lang="ko", total_steps=steps, speed=SPEED)
@@ -501,7 +538,7 @@ def voice_track(lines: list[dict], total: float):
         i0 = int(at * SR); j = min(len(buf), i0 + len(clip))
         buf[i0:j] += clip[: j - i0]
         cur = at + len(clip) / SR
-        placed.append({"t": round(at, 2), "end": round(min(cur, total), 2), "text": ln["text"]})
+        placed.append({"t": round(at, 2), "end": round(min(cur, total), 2), "text": TAG.sub("", ln["text"]).strip()})
     return buf[: int(total * SR)], placed
 
 
@@ -1043,6 +1080,8 @@ def main(argv: list[str]) -> int:
         day = dt.date.fromisoformat(argv[4]) if len(argv) > 4 and argv[4] else today
         game = game_info(slug)
         loop = bool(_load(CFG, {}).get("loop"))   # BK 12/10: 반복형(시청률 200%)
+        if script_style() == "intro":   # BK 12/14 유튜버 소개형은 반복형이 아님(인사·소개가 들어감)
+            loop = False
         start, secs = loop_window(rec) if loop else window(rec)   # 반복형: 가장 센 순간 + 2.5초(마지막 한마디 자리)
         if loop:
             game["short_sub"] = LOOP_SUB_MAKER if tts_provider() == "elevenlabs" else LOOP_SUB
