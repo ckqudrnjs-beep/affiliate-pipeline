@@ -278,6 +278,8 @@ After the ending (the Chapter 7 boss), climb it from 「Endless Wind Tower」 at
 
 Pick a class on the title screen and press **Sky Run** to start a fresh run that has nothing to do with your story character. The run saves separately, so your story character stays as it is.
 
+On a phone in landscape, the map shows island pictures without text labels. Tap an island to see its name, goal and reward in the card under the map; tap the same island again or press **Go here** to travel there.
+
 The Sky Run is a path the caged Great Wind opens for a while as it leaks out. At encounter nodes Peddler Eolle, the Storyteller, the Menders' Guildmaster or the Head of the Anchorfolk has a word, and beating a floor boss lets you hear one line in Hanui's voice.
 
 - **Map**: 3 floors with 8 to 10 stops each. Pick your path from the bottom up: circle Fight, diamond Elite, ringed circle Wind Well (heal), square Market, triangle Event, crown Floor Boss.
