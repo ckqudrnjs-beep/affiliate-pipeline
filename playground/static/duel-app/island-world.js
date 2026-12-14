@@ -1378,6 +1378,8 @@ window.ISLE_WORLD = (() => {
     carbine: { wood: "#c8b48a", metal: "#3b4a3e" },
     shotgun: { wood: "#8a3b2e", metal: "#e6e0d0" },
     sniper: { wood: "#3c5a78", metal: "#b9bfc4" },
+    revolver: { wood: "#9b6a4e", metal: "#d8d2c4" },
+    battle: { wood: "#5b7f78", metal: "#3a3f43" },
   };
   function paintGun(root, wid) {
     const P = PAINT[wid]; if (!P) return;
@@ -1418,7 +1420,7 @@ window.ISLE_WORLD = (() => {
     const item = new THREE.Group(); item.position.y = 1.1; g.add(item);
     if (p.kind === "weapon") {
       const def = S.WEAPONS[p.w];
-      const len = { pistol: 0.32, smg: 0.55, rifle: 0.95, carbine: 0.85, shotgun: 0.95, sniper: 1.25 }[p.w] || 0.8;
+      const len = { pistol: 0.32, smg: 0.55, rifle: 0.95, carbine: 0.85, shotgun: 0.95, sniper: 1.25, revolver: 0.37, battle: 1.0 }[p.w] || 0.8;
       const gm = window.GAME_ASSETS.cloneGunModel(def.model, len);
       if (gm) { gm.obj.position.set(-(gm.box.min.x + gm.box.max.x) / 2, -(gm.box.min.y + gm.box.max.y) / 2, -(gm.box.min.z + gm.box.max.z) / 2); paintGun(gm.obj, p.w); const hold = new THREE.Group(); hold.add(gm.obj); if (p.w === "rifle") addRifleParts(hold, len); hold.scale.setScalar(1.3); item.add(hold); }
       else item.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, len), stdMat("#333")));

@@ -137,7 +137,7 @@ async function newScenes(page, tag, shot, settle, ready, I) {
   // 10 총 6종 1인칭(오른쪽 아래 절반을 잘라 3×2 로 이어 붙임)
   const vp = page.viewportSize(), parts = [];
   const clip = { x: Math.round(vp.width * 0.3), y: Math.round(vp.height * 0.35), width: Math.round(vp.width * 0.7), height: Math.round(vp.height * 0.65) };
-  for (const w of ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper"]) {
+  for (const w of ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper", "revolver", "battle"]) {
     await I(({ V, w }) => { window.__isle.teleport(V.px, V.pz, V.px - 10, V.pz - 14); window.__isle.look(null, -0.05); window.__isle.give(w, 2); }, { V, w });
     await settle(1200);
     parts.push({ w, b64: (await page.screenshot({ clip, type: "jpeg", quality: 85 })).toString("base64") });
