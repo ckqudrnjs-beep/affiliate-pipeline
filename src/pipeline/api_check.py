@@ -203,9 +203,10 @@ def checks(today: dt.date) -> list[tuple[str, str, object]]:
         out.append(("ecos", "생활 시세·환율(ECOS)", lambda: check_ecos(today)))
     if has("KAMIS_KEY", "KAMIS_ID"):
         out.append(("kamis", "생활 시세·장바구니(KAMIS)", check_kamis))
-    if has("ALI_APP_KEY", "ALI_APP_SECRET"):
+    from . import affil as AF  # 제휴를 접으면(affiliate=false) 제휴 API 는 점검하지 않는다(탈퇴한 키로 매번 인증 오류 알림이 가지 않게)
+    if AF.ON and has("ALI_APP_KEY", "ALI_APP_SECRET"):
         out.append(("ali", "알리익스프레스 제휴 API", check_ali))
-    if has("COUPANG_ACCESS_KEY", "COUPANG_SECRET_KEY"):
+    if AF.ON and has("COUPANG_ACCESS_KEY", "COUPANG_SECRET_KEY"):
         out.append(("coupang", "쿠팡 파트너스 API", check_coupang))
     if has("YT_CLIENT_ID", "YT_CLIENT_SECRET"):
         for sec, name in GOOGLE_TOKENS:
