@@ -33,6 +33,9 @@ DOC = pathlib.Path("docs/KEYWORD_RADAR.md")
 AD_API = "https://api.searchad.naver.com"
 KST = dt.timezone(dt.timedelta(hours=9))
 TOP = 15
+VOL_CAP = 30000   # 한 달 3만 회가 넘는 말은 국세청·큰 매체가 차지해 새 블로그 몫이 거의 없다: 그 위는 더 쳐주지 않음
+COMP_WEIGHT = {"높음": 0.7, "중간": 0.9}  # 검색광고 API 의 경쟁 정도(compIdx)
+COMP: dict[str, str] = {}
 
 
 def today_kst() -> dt.date:
@@ -47,11 +50,14 @@ def season_score(peak: list[int], today: dt.date) -> float:
 
 
 def covered(q: str, arts: list[dict]) -> str:
-    """이미 이 검색어로 쓴 글이 있으면 그 slug (검색어 낱말이 모두 제목·키워드에 들어 있으면)."""
-    words = q.split()
+    """이미 이 검색어로 쓴 글이 있으면 그 slug. 글의 search 칸이 같거나, 제목에 검색어 낱말이 모두 들어 있을 때만
+    (keywords 칸까지 보면 귀성길 글의 '타이어' 같은 곁가지 낱말 때문에 제철 검색어가 빠진다)."""
+    words = [w for w in q.split()]
     for a in arts:
-        hay = (a.get("title", "") + " " + " ".join(a.get("keywords", []))).replace(" ", "")
-        if all(w.replace(" ", "") in hay for w in words):
+        if a.get("search") == q:
+            return a.get("slug", "")
+        title = a.get("title", "").replace(" ", "")
+        if all(w in title for w in words):
             return a.get("slug", "")
     return ""
 
@@ -72,7 +78,7 @@ def _count(v) -> int:
 
 def volumes(kws: list[str], key: str, secret: str, customer: str) -> tuple[dict[str, int], list[dict]]:
     """검색어별 최근 한 달 검색 수(PC+모바일)와 연관 검색어. 한 번에 힌트 5개, 띄어쓰기는 빼고 보낸다."""
-    vol, related = {}, {}
+    vol, related, comp = {}, {}, {}
     for i in range(0, len(kws), 5):
         chunk = kws[i:i + 5]
         q = urllib.parse.urlencode({"hintKeywords": ",".join(k.replace(" ", "") for k in chunk), "showDetail": "1"})
@@ -80,8 +86,10 @@ def volumes(kws: list[str], key: str, secret: str, customer: str) -> tuple[dict[
         for r in res.get("keywordList", []):
             n = _count(r.get("monthlyPcQcCnt")) + _count(r.get("monthlyMobileQcCnt"))
             related[r["relKeyword"]] = max(n, related.get(r["relKeyword"], 0))
+            comp[r["relKeyword"]] = r.get("compIdx", "")
         for k in chunk:
             vol[k] = related.get(k.replace(" ", ""), 0)
+            COMP[k] = comp.get(k.replace(" ", ""), "")
         time.sleep(0.3)
     ours = {k.replace(" ", "") for k in kws}
     rel = sorted(({"q": k, "volume": n} for k, n in related.items() if k not in ours), key=lambda r: -r["volume"])
@@ -89,14 +97,18 @@ def volumes(kws: list[str], key: str, secret: str, customer: str) -> tuple[dict[
 
 
 def rank(cfg: dict, arts: list[dict], today: dt.date, vol: dict[str, int] | None) -> list[dict]:
-    """점수 = 검색 수 크기(로그, 1만 회 = 1.0) × (1 + 0.5 × 계절: 곧 몰릴 달이면 조금 더). 검색 수가 없으면 계절 달력만."""
+    """점수 = 검색 수 크기(로그, 1만 회 = 1.0, 3만 회에서 멈춤) × (1 + 0.5 × 계절) × 경쟁(높음 0.7·중간 0.9). 검색 수가 없으면 계절 달력만."""
     rows = []
     for order, k in enumerate(cfg["keywords"]):
         q = k["q"]
         r = {"q": q, "order": order, "season": season_score(k.get("peak", []), today), "covered": covered(q, arts)}
+        if k.get("source"):
+            r["source"] = k["source"]
         if vol is not None:
             r["volume"] = vol.get(q, 0)
-            r["score"] = round(math.log10(max(r["volume"], 1)) / 4 * (1 + 0.5 * r["season"]), 3)
+            r["comp"] = COMP.get(q, "")
+            r["score"] = round(math.log10(min(max(r["volume"], 1), VOL_CAP)) / 4 * (1 + 0.5 * r["season"])
+                               * COMP_WEIGHT.get(r["comp"], 1.0), 3)
         else:
             r["score"] = r["season"]
         rows.append(r)
@@ -109,14 +121,15 @@ def render(rows: list[dict], today: dt.date, source: str, related: list[dict] | 
              "자동 생성: python -m pipeline.keyword_radar (매주 월 06:55 KST). 자동 글은 1단계에서 위쪽부터 아직 글이 없는 검색어를 고르고, "
              "제목 앞부분·desc 첫 문장에 검색어를 그대로 넣는다(ARTICLES_AUTO.md '검색어 고르기').", "",
              f"순위 근거: {source}", "",
-             "| 순위 | 검색어 | 점수 | 한 달 검색 수 | 계절 | 이미 쓴 글 |", "|---|---|---|---|---|---|"]
+             "검색 수는 지난 30일 값이라 계절보다 한발 늦다. 그래서 계절 달력을 같이 본다. '세금' 표시는 해마다 숫자가 바뀌는 검색어라 그 해 공식 안내로 확인해야 쓸 수 있다.", "",
+             "| 순위 | 검색어 | 점수 | 한 달 검색 수 | 경쟁 | 계절 | 이미 쓴 글 |", "|---|---|---|---|---|---|---|"]
     shown = 0
     for i, r in enumerate(rows, 1):
         if not r["covered"]:
             shown += 1
             if shown > TOP:
                 continue
-        lines.append(f"| {i} | {r['q']} | {r['score']} | {r.get('volume', '-')} | {r['season']} | {r['covered'] or ''} |")
+        lines.append(f"| {i} | {r['q']}{' (세금)' if r.get('source') else ''} | {r['score']} | {r.get('volume', '-')} | {r.get('comp') or '-'} | {r['season']} | {r['covered'] or ''} |")
     if related:
         lines += ["", "## 연관 검색어 (참고, 검색 수 많은 순)", "",
                   "범위(살림·돈) 안이고 기존 글과 겹치지 않을 때만 config/search_keywords.json 에 더한다.", ""]
@@ -133,16 +146,17 @@ def promote_topics(rows: list[dict], topics: list[dict], n: int = PROMOTE) -> li
     '안 쓴 첫 주제'를 고르므로, 이렇게 해 두면 그 지시문을 못 바꿔도 검색어 순서대로 쓴다. 맞는 질문이 없으면 새로 만든다."""
     picks = [r["q"] for r in rows if not r["covered"]][:n]
     done = [t for t in topics if t.get("done")]
-    todo = [t for t in topics if not t.get("done")]
+    # 지난주 레이더가 만든 주제가 이번 주 5개에서 빠졌으면 지운다(철 지난 낱말 주제가 쌓이지 않게). 순위 표시는 모두 새로.
+    todo = [t for t in topics if not t.get("done") and not (t.get("from") == "radar" and t.get("search") not in picks)]
     for t in todo:
-        if t.get("from") == "radar" and t.get("search") not in picks:
-            t.pop("rank", None)
+        t.pop("rank", None)
     front = []
     for i, q in enumerate(picks, 1):
         words = q.split()
         hit = next((t for t in todo if t.get("search") == q or all(w in t.get("q", "") for w in words)), None)
         if hit is None:
-            hit = {"q": q, "done": False, "format": "정보", "from": "radar"}
+            hit = {"q": f"{q}: 독자가 이 검색어로 실제로 알고 싶은 것(언제·얼마·어떻게) 하나에 답하기", "done": False,
+                   "format": "정보", "from": "radar"}
         else:
             todo.remove(hit)
         hit["search"], hit["rank"] = q, i

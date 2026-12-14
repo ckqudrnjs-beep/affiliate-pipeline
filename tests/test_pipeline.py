@@ -316,7 +316,11 @@ class ArticleDataTest(unittest.TestCase):
         self.assertEqual(articles.validate({**base, "date": "2026-12-14", "products": ["p1"]}, {"p1"}, set(), set()), [])  # 옛 글은 그대로
         s18 = {**base, "date": "2026-12-18", "title": "자동차세 연납, 1월에 내면 얼마나 덜 낼까", "desc": "자동차세 연납 신청 시기"}
         self.assertTrue(articles.validate(s18, set(), set(), set()))  # search 칸 없음
-        self.assertEqual(articles.validate({**s18, "search": "자동차세 연납"}, set(), set(), set()), [])
+        self.assertTrue(articles.validate({**s18, "search": "자동차세 연납"}, set(), set(), set()))  # 세금 검색어: 'YYYY년 기준' 없음
+        s18y = {**s18, "body": good + "\n2026년 기준(위택스 안내 확인)으로 계산했어요."}
+        self.assertEqual(articles.validate({**s18y, "search": "자동차세 연납"}, set(), set(), set()), [])
+        self.assertTrue(articles.similarity_problems([{**s18y, "search": "자동차세 연납"}, {**s18y, "slug": "y", "search": "자동차세 연납",
+                                                                                         "body": "전혀 다른 본문 " * 50}]))  # 같은 검색어 두 편
         self.assertTrue(articles.validate({**s18, "search": "자동차세 연납", "title": "1월에 미리 내면 덜 내는 세금, 자동차세 연납 정리"}, set(), set(), set()))
         old_ai = {**base, "date": "2026-12-01", "body": "## a\n## b\n결론적으로 " + "가" * 700}
         self.assertEqual(articles.validate(old_ai, set(), set(), set()), [])

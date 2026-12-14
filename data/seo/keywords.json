@@ -3,15 +3,38 @@
  "source": "계절 달력만 (네이버 검색광고 API 키 없음)",
  "rows": [
   {
-   "q": "자동차세",
+   "q": "자동차세 납부 기간",
    "order": 5,
+   "season": 1.0,
+   "covered": "",
+   "source": "위택스(지방세) 자동차세 안내",
+   "score": 1.0
+  },
+  {
+   "q": "근로장려금 지급일",
+   "order": 8,
+   "season": 1.0,
+   "covered": "",
+   "source": "국세청 근로·자녀장려금 안내",
+   "score": 1.0
+  },
+  {
+   "q": "가계부 쓰는 법",
+   "order": 21,
    "season": 1.0,
    "covered": "",
    "score": 1.0
   },
   {
-   "q": "가계부",
-   "order": 21,
+   "q": "겨울 전기요금",
+   "order": 30,
+   "season": 1.0,
+   "covered": "",
+   "score": 1.0
+  },
+  {
+   "q": "난방비 아끼는 법",
+   "order": 31,
    "season": 1.0,
    "covered": "",
    "score": 1.0
@@ -19,6 +42,27 @@
   {
    "q": "가스비 아끼기",
    "order": 32,
+   "season": 1.0,
+   "covered": "",
+   "score": 1.0
+  },
+  {
+   "q": "전기장판 전기세",
+   "order": 34,
+   "season": 1.0,
+   "covered": "",
+   "score": 1.0
+  },
+  {
+   "q": "온풍기 전기세",
+   "order": 35,
+   "season": 1.0,
+   "covered": "",
+   "score": 1.0
+  },
+  {
+   "q": "결로 없애는 법",
+   "order": 38,
    "season": 1.0,
    "covered": "",
    "score": 1.0
@@ -38,17 +82,47 @@
    "score": 1.0
   },
   {
-   "q": "숨은 돈 찾기",
-   "order": 59,
+   "q": "겨울 타이어 공기압",
+   "order": 46,
    "season": 1.0,
    "covered": "",
    "score": 1.0
+  },
+  {
+   "q": "자동차 배터리 방전",
+   "order": 47,
+   "season": 1.0,
+   "covered": "",
+   "score": 1.0
+  },
+  {
+   "q": "보조배터리 기내 반입",
+   "order": 52,
+   "season": 1.0,
+   "covered": "",
+   "score": 1.0
+  },
+  {
+   "q": "숨은 돈 찾기",
+   "order": 57,
+   "season": 1.0,
+   "covered": "",
+   "score": 1.0
+  },
+  {
+   "q": "연말정산 기간",
+   "order": 0,
+   "season": 0.8,
+   "covered": "",
+   "source": "홈택스·국세청 연말정산 안내",
+   "score": 0.8
   },
   {
    "q": "연말정산 간소화",
    "order": 1,
    "season": 0.8,
    "covered": "",
+   "source": "홈택스·국세청 연말정산 안내",
    "score": 0.8
   },
   {
@@ -56,6 +130,7 @@
    "order": 4,
    "season": 0.8,
    "covered": "",
+   "source": "위택스(지방세) 자동차세 안내",
    "score": 0.8
   },
   {
@@ -73,8 +148,22 @@
    "score": 0.8
   },
   {
+   "q": "세뱃돈 얼마",
+   "order": 13,
+   "season": 0.8,
+   "covered": "",
+   "score": 0.8
+  },
+  {
    "q": "입학 준비 비용",
    "order": 15,
+   "season": 0.8,
+   "covered": "",
+   "score": 0.8
+  },
+  {
+   "q": "구독료 정리",
+   "order": 23,
    "season": 0.8,
    "covered": "",
    "score": 0.8
@@ -87,8 +176,22 @@
    "score": 0.8
   },
   {
+   "q": "기름값 계산",
+   "order": 49,
+   "season": 0.8,
+   "covered": "",
+   "score": 0.8
+  },
+  {
    "q": "해외여행 전압 플러그",
-   "order": 55,
+   "order": 53,
+   "season": 0.8,
+   "covered": "",
+   "score": 0.8
+  },
+  {
+   "q": "대기전력 줄이기",
+   "order": 54,
    "season": 0.8,
    "covered": "",
    "score": 0.8
@@ -98,6 +201,7 @@
    "order": 2,
    "season": 0.4,
    "covered": "",
+   "source": "홈택스·국세청 연말정산 안내",
    "score": 0.4
   },
   {
@@ -115,24 +219,19 @@
    "score": 0.4
   },
   {
-   "q": "재산세",
+   "q": "재산세 납부 기간",
    "order": 6,
    "season": 0.0,
    "covered": "",
+   "source": "위택스 재산세 안내",
    "score": 0.0
   },
   {
-   "q": "종합소득세",
+   "q": "종합소득세 신고 방법",
    "order": 7,
    "season": 0.0,
    "covered": "",
-   "score": 0.0
-  },
-  {
-   "q": "근로장려금",
-   "order": 8,
-   "season": 0.0,
-   "covered": "",
+   "source": "홈택스·국세청 종합소득세 안내",
    "score": 0.0
   },
   {
@@ -140,6 +239,7 @@
    "order": 9,
    "season": 0.0,
    "covered": "",
+   "source": "국민건강보험공단 안내",
    "score": 0.0
   },
   {
@@ -220,22 +320,22 @@
    "score": 0.0
   },
   {
-   "q": "광군제 알리",
-   "order": 51,
+   "q": "차박 준비물",
+   "order": 45,
    "season": 0.0,
    "covered": "",
    "score": 0.0
   },
   {
    "q": "로봇청소기 전기세",
-   "order": 57,
+   "order": 55,
    "season": 0.0,
    "covered": "",
    "score": 0.0
   },
   {
    "q": "건조기 전기세",
-   "order": 58,
+   "order": 56,
    "season": 0.0,
    "covered": "",
    "score": 0.0
@@ -245,6 +345,7 @@
    "order": 3,
    "season": 1.0,
    "covered": "year-end-tax-card-25-percent-december",
+   "source": "홈택스·국세청 연말정산 안내",
    "score": 1.0
   },
   {
@@ -262,38 +363,10 @@
    "score": 1.0
   },
   {
-   "q": "겨울 전기요금",
-   "order": 30,
-   "season": 1.0,
-   "covered": "dehumidifier-electric-bill-month",
-   "score": 1.0
-  },
-  {
-   "q": "난방비",
-   "order": 31,
-   "season": 1.0,
-   "covered": "winter-heating-bill-saving-habits",
-   "score": 1.0
-  },
-  {
    "q": "보일러 외출모드",
    "order": 33,
    "season": 1.0,
    "covered": "boiler-away-mode-vs-off",
-   "score": 1.0
-  },
-  {
-   "q": "전기장판 전기세",
-   "order": 34,
-   "season": 1.0,
-   "covered": "electric-blanket-vs-mat-bill",
-   "score": 1.0
-  },
-  {
-   "q": "온풍기 전기세",
-   "order": 35,
-   "season": 1.0,
-   "covered": "heater-electric-bill",
    "score": 1.0
   },
   {
@@ -311,87 +384,24 @@
    "score": 1.0
   },
   {
-   "q": "결로",
-   "order": 38,
-   "season": 1.0,
-   "covered": "winter-car-camping-prep-memo",
-   "score": 1.0
-  },
-  {
-   "q": "겨울 타이어 공기압",
-   "order": 46,
-   "season": 1.0,
-   "covered": "long-drive-holiday-prep-night-before",
-   "score": 1.0
-  },
-  {
-   "q": "자동차 배터리 방전",
-   "order": 47,
-   "season": 1.0,
-   "covered": "winter-morning-car-wont-start-diary",
-   "score": 1.0
-  },
-  {
    "q": "해외직구 관세",
-   "order": 52,
+   "order": 50,
    "season": 1.0,
-   "covered": "ali-customs-150-dollar-limit",
+   "covered": "overseas-direct-purchase-vat-calculation",
    "score": 1.0
   },
   {
    "q": "직구 반품",
-   "order": 53,
+   "order": 51,
    "season": 1.0,
-   "covered": "overseas-purchase-broken-what-to-do",
+   "covered": "overseas-purchase-as-return-reality",
    "score": 1.0
-  },
-  {
-   "q": "보조배터리 기내 반입",
-   "order": 54,
-   "season": 1.0,
-   "covered": "powerbank-how-many-charges-diary",
-   "score": 1.0
-  },
-  {
-   "q": "연말정산",
-   "order": 0,
-   "season": 0.8,
-   "covered": "year-end-tax-card-25-percent-december",
-   "score": 0.8
-  },
-  {
-   "q": "세뱃돈",
-   "order": 13,
-   "season": 0.8,
-   "covered": "lunar-new-year-budget-2027-questions",
-   "score": 0.8
-  },
-  {
-   "q": "구독료 정리",
-   "order": 23,
-   "season": 0.8,
-   "covered": "find-monthly-subscriptions-card-app",
-   "score": 0.8
   },
   {
    "q": "귀성길 준비",
    "order": 48,
    "season": 0.8,
    "covered": "long-drive-holiday-prep-night-before",
-   "score": 0.8
-  },
-  {
-   "q": "기름값 계산",
-   "order": 49,
-   "season": 0.8,
-   "covered": "car-fuel-cost-mileage-three-homes",
-   "score": 0.8
-  },
-  {
-   "q": "대기전력",
-   "order": 56,
-   "season": 0.8,
-   "covered": "december-winter-home-checklist",
    "score": 0.8
   },
   {
@@ -406,20 +416,6 @@
    "order": 20,
    "season": 0.0,
    "covered": "kids-allowance-book-how-to-start",
-   "score": 0.0
-  },
-  {
-   "q": "차박 준비물",
-   "order": 45,
-   "season": 0.0,
-   "covered": "winter-car-camping-prep-memo",
-   "score": 0.0
-  },
-  {
-   "q": "블랙프라이데이 직구",
-   "order": 50,
-   "season": 0.0,
-   "covered": "ali-black-friday-checklist",
    "score": 0.0
   }
  ],

@@ -57,3 +57,29 @@ class KeywordRadarTest(unittest.TestCase):
         self.assertEqual(todo[0]["draft"], "x")                 # 있던 질문을 그대로 올림
         self.assertEqual(todo[1]["from"], "radar")              # 없으면 새로 만듦
         self.assertEqual(len(out), 4)
+        # 다음 주: 순위에서 빠진 레이더 주제는 지우고, 남은 주제의 순위 표시도 지운다
+        out2 = K.promote_topics([{"q": "자동차세 연납", "covered": ""}], out, n=1)
+        self.assertNotIn("가계부", [t.get("search") for t in out2])
+        self.assertEqual([t.get("rank") for t in out2 if not t["done"]], [1, None])
+
+    def test_covered_uses_title_or_search_only(self):
+        arts = [{"slug": "g", "title": "귀성길 준비, 4시간 운전이면", "keywords": ["겨울 타이어 공기압"]},
+                {"slug": "s", "title": "다른 제목", "search": "수도 동파", "keywords": []}]
+        self.assertEqual(K.covered("겨울 타이어 공기압", arts), "")
+        self.assertEqual(K.covered("수도 동파", arts), "s")
+        self.assertEqual(K.covered("귀성길 준비", arts), "g")
+
+    def test_volume_cap_and_competition(self):
+        cfg = {"keywords": [{"q": "큰말", "peak": [12]}, {"q": "중간말", "peak": [12]}]}
+        K.COMP.update({"큰말": "높음", "중간말": "낮음"})
+        rows = K.rank(cfg, [], dt.date(2026, 12, 14), {"큰말": 500000, "중간말": 20000})
+        self.assertEqual(rows[0]["q"], "중간말")  # 50만 회라도 3만에서 멈추고 경쟁 높음은 깎임
+        K.COMP.clear()
+
+    def test_tax_keywords_have_source(self):
+        cfg = json.loads(pathlib.Path(__file__).resolve().parent.parent.joinpath("config/search_keywords.json").read_text(encoding="utf-8"))
+        src = {k["q"] for k in cfg["keywords"] if k.get("source")}
+        for k in cfg["keywords"]:
+            if any(w in k["q"] for w in ("연말정산", "자동차세", "재산세", "소득세", "장려금", "건강보험")):
+                self.assertIn(k["q"], src)
+            self.assertNotIn("광군제", k["q"])

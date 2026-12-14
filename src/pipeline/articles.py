@@ -186,6 +186,9 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
             err.append("search 칸(고른 검색어) 없음: docs/KEYWORD_RADAR.md 에서 고르기")
         elif not 0 <= a.get("title", "").find(q) <= 10 or q not in a.get("desc", ""):
             err.append(f"검색어 '{q}'를 제목 맨 앞쪽(10자 안에서 시작)과 desc 에 그대로 넣기")
+        src = source_keywords().get(q)
+        if src and not re.search(r"20\d\d년 기준", body):
+            err.append(f"세금·지원금 검색어 '{q}': 해마다 바뀌는 숫자라 {src}로 확인하고 본문에 'YYYY년 기준'을 적기 (확인 못 하면 숫자 빼기)")
     if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")) and not ASSUME_MARK.search(a.get("title", "")):
         err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'처럼 조건을 적거나 제목에서 숫자를 빼기")
     return err
@@ -204,6 +207,32 @@ AI_TELL_LIMITS = {"통해": 1, "에 대해": 1, "또한": 1, "따라서": 1, "�
 MAX_BOLD, MAX_LIST, MAX_TABLE, MIN_FIRST_PERSON = 4, 8, 2, 3
 # 앞 글자가 한글이면 세지 않는다(문제가·공제가·요금제가 안의 "제가"를 1인칭으로 세던 오탐, 12/14 감독관)
 FIRST_PERSON = re.compile(r"(?<![가-힣])(?:저는|제가|저라면|저도|제 생각|제 경우|삼촌[은이])")
+
+
+_SOURCES: dict[str, str] | None = None
+
+
+def source_keywords(path: pathlib.Path = pathlib.Path(__file__).resolve().parents[2] / "config/search_keywords.json") -> dict[str, str]:
+    """세금·지원금처럼 해마다 숫자가 바뀌는 검색어 → 확인할 공식 안내 (config 의 source 칸)."""
+    global _SOURCES
+    if _SOURCES is None:
+        try:
+            _SOURCES = {k["q"]: k["source"] for k in json.loads(path.read_text(encoding="utf-8"))["keywords"] if k.get("source")}
+        except (OSError, ValueError, KeyError):
+            _SOURCES = {}
+    return _SOURCES
+
+
+def search_dup_problems(arts: list[dict]) -> list[str]:
+    """같은 검색어로 글이 두 편이면 서로 검색 순위를 깎는다. 레이더 표는 월요일에만 바뀌므로 여기서 막는다."""
+    seen, err = {}, []
+    for a in arts:
+        q = a.get("search")
+        if q and q in seen:
+            err.append(f"{a.get('slug')}: 검색어 '{q}'는 이미 {seen[q]} 글이 씀, 다른 검색어 고르기")
+        elif q:
+            seen[q] = a.get("slug")
+    return err
 
 
 def human_problems(body: str) -> list[str]:
@@ -306,6 +335,7 @@ def similarity_problems(arts: list[dict]) -> list[str]:
     """글끼리 너무 닮았는지 검사한다. 빈 목록이면 통과."""
     err = []
     arts = sorted(arts, key=lambda a: (a.get("date", ""), a.get("slug", "")))
+    err += search_dup_problems(arts)
     grams = [_grams(a.get("body", "")) for a in arts]
     sents = [_sentences(a.get("body", "")) for a in arts]
     for i in range(len(arts)):
