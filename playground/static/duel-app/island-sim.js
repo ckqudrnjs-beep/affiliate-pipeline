@@ -305,6 +305,7 @@ window.ISLE_SIM = (() => {
     const fu = (k, lx, lz, hw, hd, ht, o = {}) => {
       furn.push({ k, x: lx, z: lz, hw, hd, h: ht, ...o });
       const b = mk(lx, lz, hw, hd, p.y - 1, fy + ht, "furn"); b.fu = 1;
+      if (fy + ht + 1.8 > top - 0.22) b.nc = 1;   // 올라서면 머리가 천장에 닿는 살림: 못 올라섬(벽처럼 막음)
       if (k === "table") { const q = L(lx, lz); b.sh = [shapeBox(q[0], q[1], hw, hd, p.rot, fy + ht - 0.07, fy + ht)]; }   // 탁자: 판만(밑으로는 총알이 지나감)
     };
     fu("shelf", sx * (hx - 0.58), -hz + 0.22, 0.5, 0.2, 1.7);
@@ -313,14 +314,14 @@ window.ISLE_SIM = (() => {
     fu("crate", sx * (hx - 0.45), hz - 0.45, 0.4, 0.4, stack ? 1.45 : 0.8, { stack });
     if (p.barn || p.store) { fu("crate", -sx * (hx - 0.5), hz - 0.5, 0.45, 0.45, 0.9); fu("crate", sx * (hx - 0.5), -0.6, 0.45, 0.45, 0.9); fu("crate", sx * (hx - 1.45), -hz + 0.5, 0.4, 0.4, 0.8); }
     loot.push([0, -0.3]);
-    if (big) loot.push([sx * (hx - 0.6), -0.25]);
+    if (big) loot.push([sx * (hx - 0.6), p.barn || p.store ? 0.55 : -0.25]);   // 헛간·창고는 옆 상자(z -0.6)를 피해 앞쪽에
     p.room = { fy, sx, wins, furn, loot, DW, DH, T, WW, SILL, WTOP, LF };
     // 봇 길 찾기용: 안쪽 사각형 + 문 안팎 점 + 창 앞 설 자리(바깥 방향 nx,nz)
     const wl = wins.map(wn => {
       const [lx, lz, nx, nz] = wn.s === "f" ? [wn.u, hz - 0.5, 0, 1] : wn.s === "b" ? [wn.u, -hz + 0.5, 0, -1] : wn.s === "r" ? [hx - 0.5, wn.u, 1, 0] : [-hx + 0.5, wn.u, -1, 0];
       const q = L(lx, lz); return { x: q[0], z: q[1], nx: nx * c + nz * s, nz: -nx * s + nz * c };
     });
-    world.rooms.push({ i: idx, x: p.x, z: p.z, cos: c, sin: s, hw: hx, hd: hz, fy, out: L(0, d / 2 + 1.3), inn: L(0, hz - 0.75), wins: wl, loot: loot.map(q => L(q[0], q[1])), lm: lm && lm.id });
+    world.rooms.push({ i: idx, x: p.x, z: p.z, cos: c, sin: s, hw: hx, hd: hz, fy, ceil: top - 0.22, lintel: fy + DH, out: L(0, d / 2 + 1.3), inn: L(0, hz - 0.75), wins: wl, loot: loot.map(q => L(q[0], q[1])), lm: lm && lm.id });
   }
   // 점이 어느 방 안인가(벽 안쪽 사각형 + pad). 없으면 -1
   function roomAt(world, x, z, pad = 0) {
@@ -507,6 +508,17 @@ window.ISLE_SIM = (() => {
   }
 
   function buildGrid(world) {
+    // 12/14 지형 통과 점검: 비탈에 놓인 바위·야자 등은 아래쪽 땅이 충돌체 바닥(y0)보다 낮아 비탈 아래에서 '밑으로' 걸어 들어가던 것 →
+    // 땅에 놓인 충돌체는 바닥을 둘레 땅의 가장 낮은 곳까지 내림. vh = 제 땅 위로 솟은 높이(차가 넘을지 판단)
+    for (const c of world.colliders) {
+      const g0 = heightAt(world, c.x, c.z);
+      c.vh = c.y1 - g0;
+      if (c.y0 > g0 + 0.1) continue;   // 지붕·문틀 위 등 떠 있는 것은 그대로
+      const rr = c.t === "cyl" ? c.r : Math.max(c.hw, c.hd);
+      let lo = g0;
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; lo = Math.min(lo, heightAt(world, c.x + Math.cos(a) * rr, c.z + Math.sin(a) * rr)); }
+      c.y0 = Math.min(c.y0, lo - 0.5);
+    }
     const CS = 8, GN = Math.ceil(MAP / CS);
     const cells = Array.from({ length: GN * GN }, () => []);
     world.colliders.forEach((c, idx) => {
@@ -813,7 +825,10 @@ window.ISLE_SIM = (() => {
   }
   function spawnPickup(st, item, x, z) {
     const w = st.world;
-    for (let k = 0; k < 8 && blockedAt(w, x, z, 0.5); k++) { x += (st.R() - 0.5) * 3; z += (st.R() - 0.5) * 3; }
+    // 못 줍는 자리(벽·바위 속, 등대·바위·벽 꼭대기, 깊은 물)면 옮김. 난수로 8번, 그래도 안 되면 둘레를 차례로 찾음(12/14 점검)
+    const bad = (x, z) => { const g = heightAt(w, x, z); return blockedAt(w, x, z, 0.5) || g < -1.2 || groundAt(w, x, z, 99) > g + 0.6; };
+    for (let k = 0; k < 8 && bad(x, z); k++) { x += (st.R() - 0.5) * 3; z += (st.R() - 0.5) * 3; }
+    if (bad(x, z)) for (let d = 1, done = false; d <= 14 && !done; d++) for (let a = 0; a < 8; a++) { const qx = x + Math.cos(a * Math.PI / 4) * d, qz = z + Math.sin(a * Math.PI / 4) * d; if (!bad(qx, qz)) { x = qx; z = qz; done = true; break; } }
     const p = { id: st.nextPickupId++, ...item, x, z, y: groundAt(w, x, z, 99), taken: false };
     st.pickups.push(p);
     st.events.push({ type: "pickupSpawn", p });
@@ -852,7 +867,7 @@ window.ISLE_SIM = (() => {
         const k = RR(), item = k < 0.5 ? { kind: "weapon", w: randomGun(RR), tier: Math.min(3, randomTier(RR) + 1) } : k < 0.68 ? { kind: "vest", n: 50 } : k < 0.84 ? { kind: "bandage", n: 2 } : { kind: "frag", n: 2 };
         const p = { id: st.nextPickupId++, ...item, x, z, y: r.fy, taken: false, room: r.i };
         st.pickups.push(p); st.events.push({ type: "pickupSpawn", p });
-        if (item.kind === "weapon") { const a = WEAPONS[item.w].ammo, q = { id: st.nextPickupId++, kind: "ammo", ammo: a, n: AMMO_BOX[a], x: x + (r.cos * 0.5), z: z - r.sin * 0.5, y: r.fy, taken: false, room: r.i }; st.pickups.push(q); st.events.push({ type: "pickupSpawn", p: q }); }
+        if (item.kind === "weapon") { const a = WEAPONS[item.w].ammo, lx = roomLocal(r, x, z)[0], ox = Math.abs(lx) > 0.3 ? -Math.sign(lx) * 0.5 : 0, oz = ox ? 0 : 0.5, q = { id: st.nextPickupId++, kind: "ammo", ammo: a, n: AMMO_BOX[a], x: x + ox * r.cos + oz * r.sin, z: z - ox * r.sin + oz * r.cos, y: r.fy, taken: false, room: r.i };   /* 탄약은 방 가운데 쪽·문 쪽(벽·탁자 속에 묻히지 않게) */ st.pickups.push(q); st.events.push({ type: "pickupSpawn", p: q }); }
       }); }
     // 섬 곳곳(넓이 비만큼: 예전 70 → 200)
     for (let i = 0; i < 200; i++) {
@@ -1074,7 +1089,7 @@ window.ISLE_SIM = (() => {
     const hgt = f.downed ? 0.8 : f.crouch ? 1.2 : 1.8;
     for (let it = 0; it < 2; it++) for (const idx of collidersNear(w, nx, nz)) {
       const c = w.colliders[idx];
-      if (c.nm || c.vo || ny >= c.y1 - 0.55 || ny + hgt <= c.y0) continue;
+      if (c.nm || c.vo || ny >= c.y1 - (c.nc ? 0.02 : 0.55) || ny + hgt <= c.y0) continue;
       const p = pushOut(c, nx, nz, 0.38);
       if (p) { nx += p[0]; nz += p[1]; }
     }
@@ -1082,6 +1097,10 @@ window.ISLE_SIM = (() => {
       if (Math.abs(v.x - nx) > 4 || Math.abs(v.z - nz) > 4 || ny > v.y + VEH[v.kind].bodyH + 0.2 || ny + hgt < v.y) continue;
       const p = pushOut(vehBox(v), nx, nz, 0.38); if (p) { nx += p[0]; nz += p[1]; }
     }
+    // 집 안 천장(12/14 지형 통과 점검): 상자 위에서 뛰면 벽 위로 올라 지붕 속을 지나 밖으로 나가고, 작은 집에서 뛰면 눈이 천장 속에 들어가던 것.
+    // 머리(키 hgt)가 천장 들보 밑(문 구멍에선 문 위 벽 밑)을 넘지 않게. 지붕 위에 선 사람은 해당 없음
+    { const ri = roomAt(w, nx, nz, ROOM.T + 0.05);
+      if (ri >= 0) { const r = w.rooms[ri], cl = roomLocal(r, nx, nz)[1] > r.hd ? r.lintel : r.ceil; if (f.y + 0.3 < cl && ny + hgt > cl) { ny = cl - hgt; if (f.vy > 0) f.vy = 0; } } }
     f.moveSpd = Math.hypot(nx - f.x, nz - f.z) / Math.max(dt, 1e-4);
     f.x = nx; f.z = nz;
     const g = groundAt(w, f.x, f.z, f.y);
@@ -1269,8 +1288,11 @@ window.ISLE_SIM = (() => {
   function fragMove(w, g, dt) {
     g.vy -= 20 * dt;
     let nx = g.x + g.vx * dt, ny = g.y + g.vy * dt, nz = g.z + g.vz * dt, bump = false;
+    { const ri = roomAt(w, nx, nz, 0);   // 집 안: 천장에 튕김(지붕 속으로 들어가 사라지거나 지붕 위로 빠져나가던 것, 12/14)
+      if (ri >= 0) { const r = w.rooms[ri]; if (g.y < r.ceil && ny > r.ceil - 0.1) { ny = r.ceil - 0.1; if (g.vy > 0) g.vy = -g.vy * 0.35; bump = true; } } }
     for (const idx of collidersNear(w, nx, nz)) {
       const c = w.colliders[idx];
+      if (c.rf && g.y < c.y0 && ny >= c.y0 && pushOut(c, nx, nz, 0.1)) { ny = c.y0 - 0.1; if (g.vy > 0) g.vy = -g.vy * 0.35; bump = true; continue; }   // 처마 밑에서 위로: 지붕 밑면에 튕김
       if (ny > c.y1 || ny < c.y0 || c.vo || (c.win && winGap(c, nx, ny, nz))) continue;   // 차 문턱 막대는 무시, 창문 구멍은 지나감
       if (pushOut(c, nx, nz, 0.1)) { nx = g.x; nz = g.z; g.vx *= -0.4; g.vz *= -0.4; bump = true; break; }
     }
@@ -1405,7 +1427,7 @@ window.ISLE_SIM = (() => {
     let px = f.x, pz = f.z;
     for (const [lx, lz] of [[side * (D.hw + 0.9), 0], [-side * (D.hw + 0.9), 0], [0, D.hd + 1], [0, -D.hd - 1], [side * (D.hw + 1.8), 0.5], [-side * (D.hw + 1.8), -0.5]]) {
       const x = v.x + lx * c + lz * s, z = v.z - lx * s + lz * c;
-      if (!blockedAt(w, x, z, 0.4) && heightAt(w, x, z) > -1.2) { px = x; pz = z; break; }
+      if (!blockedAt(w, x, z, 0.4) && !vehAt(st, x, z, 0.4) && heightAt(w, x, z) > -1.2) { px = x; pz = z; break; }   // 옆에 선 다른 차 속에 내리지 않게
     }
     f.x = px; f.z = pz; f.y = Math.max(groundAt(w, px, pz, v.y + 2), v.y); f.vy = 0; f.onGround = false;
     const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw); f.vx = fx * v.v * 0.4; f.vz = fz * v.v * 0.4;
@@ -1485,7 +1507,8 @@ window.ISLE_SIM = (() => {
       const cx = nx + nfx * o, cz = nz + nfz * o;
       for (const idx of collidersNear(w, cx, cz)) {
         const c = w.colliders[idx];
-        if (c.y1 < v.y + 0.5 || c.y0 > v.y + 2.2) continue;
+        // 낮은 것(제 땅 위 0.5m 아래·널빤지)만 넘어감. 비탈 위에서 내려오며 바위·돌덩이를 '낮다'고 보고 파고들던 것(12/14)
+        if ((c.y1 < v.y + 0.5 && (c.vh < 0.5 || (c.t === "box" && c.hw > 1.4 && c.hd > 1.4))) || c.y1 < v.y + 0.1 || c.y0 > v.y + 2.2) continue;
         const p = pushOut(c, cx, cz, D.cr);
         if (p) { nx += p[0]; nz += p[1]; const n = Math.hypot(p[0], p[1]) || 1; hitV = Math.max(hitV, Math.abs((nfx * p[0] + nfz * p[1]) / n * v.v)); }
       }
@@ -1926,7 +1949,7 @@ window.ISLE_SIM = (() => {
   return {
     WEAPONS, THROW, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
     MODES, MODE_NAME, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
-    createMatch, step, moveFighter, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
+    createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
     pickUp, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)

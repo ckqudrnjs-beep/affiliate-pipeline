@@ -2758,6 +2758,15 @@
   }
 
   // ───────── 카메라·1인칭 ─────────
+  // 3인칭 사진기(죽은 뒤·운전 V·관전)가 벽·지붕·바위 속에 들어가지 않게(12/14 지형 통과 점검): 보는 대상(ax,ay,az)에서 사진기까지 총알 광선을 쏴
+  // 막히면 그 앞 0.4m 로 당김. 같은 집 안이면 천장 밑으로. 그리기만 바꿈(시뮬레이션·공정성 무관), 한 장면에 광선 하나
+  function camClamp(ax, ay, az, P, id) {
+    let dx = P.x - ax, dy = P.y - ay, dz = P.z - az; const L = Math.hypot(dx, dy, dz); if (L < 0.05) return;
+    dx /= L; dy /= L; dz /= L;
+    const r = S.castRay(st, ax, ay, az, dx, dy, dz, L, id, false);
+    if (r.hit && r.t < L) { const k = Math.max(0.15, r.t - 0.4); P.x = ax + dx * k; P.y = ay + dy * k; P.z = az + dz * k; }
+    const ri = S.roomAt(st.world, P.x, P.z, 0); if (ri >= 0 && ri === S.roomAt(st.world, ax, az, 0)) P.y = Math.min(P.y, st.world.rooms[ri].ceil - 0.25);
+  }
   function updateCamera(dt, t) {
     if (window.ISLE_VEH) window.ISLE_VEH.cut = null;   // 1인칭 운전 칸에서만 다시 켬
     const f = player;
@@ -2792,6 +2801,7 @@
       if (zd > zz.r - 2 && zd < zz.r + 4) { const k = (zz.r - 2.5) / zd; bx = zz.x + (bx - zz.x) * k; bz = zz.z + (bz - zz.z) * k; }
       const by = Math.max(D.y + 3 + 1.0 + D.lift, S.heightAt(st.world, bx, bz) + 1.6);
       camera.position.set(D.from.x + (bx - D.from.x) * e, D.from.y + (by - D.from.y) * e, D.from.z + (bz - D.from.z) * e);
+      camClamp(D.x, D.y + 1.0, D.z, camera.position, -1);   // 집 안·벽 옆에서 쓰러지면 사진기가 벽·지붕 속에 들던 것
       // 처음엔 쓰러진 자리, 돌면서 처치한 쪽을 함께 봄
       const lx = D.x - Math.sin(ty) * 4 * Math.min(1, Math.max(0, deathT - 1.2) / 3), lz = D.z - Math.cos(ty) * 4 * Math.min(1, Math.max(0, deathT - 1.2) / 3);
       camera.lookAt(lx, D.y + 0.7, lz);
@@ -2836,6 +2846,7 @@
       // 땅 굴곡에 따른 높이 흔들림은 위아래만 더 느리게 따라감(옆·앞뒤는 차를 바로 따라감)
       driveCam.x += (cx - driveCam.x) * Math.min(1, dt * 10); driveCam.z += (cz - driveCam.z) * Math.min(1, dt * 10); driveCam.y += (cy - driveCam.y) * Math.min(1, dt * (riOff ? 10 : 6)); driveCam.y = Math.max(driveCam.y, S.heightAt(st.world, driveCam.x, driveCam.z) + 0.8);
       driveLook.x = v.x; driveLook.z = v.z; driveLook.y = riOff ? v.y + 1.3 : driveLook.y + (v.y + 1.3 - driveLook.y) * Math.min(1, dt * 8);
+      camClamp(v.x, v.y + 1.3, v.z, driveCam, f.id);   // 집·바위 옆에서 사진기가 벽·지붕 속에 들지 않게
       camera.position.copy(driveCam);
       camera.lookAt(driveLook);
       if (!driveRig) driveRig = makeSelfRig();
@@ -2871,6 +2882,7 @@
         const gy = S.heightAt(st.world, hx, hz);
         const ty = Math.max(gy + 1.2, spectate.y + 2.4);
         camera.position.lerp(_tmpV.set(hx, ty, hz), Math.min(1, dt * 4));
+        camClamp(spectate.x, spectate.y + 1.4, spectate.z, camera.position, spectate.id);
         camera.lookAt(spectate.x, spectate.y + 1.4, spectate.z);
       }
     }
