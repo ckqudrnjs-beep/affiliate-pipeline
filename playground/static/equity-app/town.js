@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 바닥부터 60일 — 동네 지도(위에서 내려다본 16px 타일 마을).
 // 외부 그림 파일 없이 코드로만 그린다. 공개 API: window.Town.open(opts) / Town.close() / Town.set(opts) / Town.isOpen()
 // opts: { housingId, timeOfDay(0 아침 ~ 1 밤), outfitTier(0~4), onEnter(placeId), onClose(), onStep(), places }
@@ -903,13 +904,14 @@
   .town-ov canvas{position:absolute;left:0;top:0;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
   .town-top{position:absolute;left:8px;right:8px;top:8px;display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px;background:rgba(22,18,36,.92);border:2px solid #e9d8a6;box-shadow:0 3px 0 #0a0814,inset 0 0 0 2px #3a2f52;color:#f4ecd8;pointer-events:auto}
   .town-place{font-weight:700;font-size:15px;color:#ffd86a;text-shadow:1px 1px 0 #000;white-space:nowrap;min-width:6em}
-  .town-place small{font-weight:400;font-size:11px;color:#cfc4e6;margin-left:6px}
-  .town-hint{flex:1;font-size:11px;color:#b9b0d0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .town-tod{font-size:11px;color:#9fd0f5;white-space:nowrap}
+  .town-place small{font-weight:400;font-size:13px;color:#cfc4e6;margin-left:6px}
+  .town-hint{flex:1;font-size:13px;color:#b9b0d0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .town-tod{font-size:13px;color:#9fd0f5;white-space:nowrap}
   .town-close{font-family:inherit;font-size:13px;font-weight:700;background:#c94b4b;color:#fff;border:2px solid #1a1424;padding:5px 10px;cursor:pointer;box-shadow:inset -2px -2px 0 #8e2a30,inset 2px 2px 0 #ef7a6e,0 2px 0 #0a0814;white-space:nowrap}
   .town-close:hover{background:#dd5a5a}.town-close:active{transform:translateY(2px);box-shadow:inset -2px -2px 0 #8e2a30}
   .town-foot{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:none;padding:5px 10px;font-size:11px;color:#f4ecd8;background:rgba(22,18,36,.85);border:2px solid #3a2f52;white-space:nowrap;pointer-events:none}
-  @media (max-width:640px){.town-hint{display:none}.town-foot{display:block}.town-tod{display:none}.town-place{font-size:14px;min-width:0;flex:1}}
+  .town-foot{font-size:13px}
+  @media (max-width:640px){.town-hint{display:none}.town-foot{display:block;font-size:13px}.town-tod{display:none}.town-place{font-size:14px;min-width:0;flex:1}.town-place small{font-size:12px}.town-close{min-height:44px;min-width:56px}}
   `;
   function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
 
@@ -929,6 +931,8 @@
 
   function open(opts = {}) {
     if (S) close();
+    // 감독관 2회 3번: 하루 정산 영수증·떠 있는 숫자가 지도 위에 남지 않게 치운다
+    { const rc = document.getElementById("receipt"); if (rc) rc.remove(); if (window.FX && FX.dropFloats) FX.dropFloats(); }
     const ov = el("div", "town-ov");
     ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "동네 지도");
     if (!document.getElementById("town-style")) { const st = el("style"); st.id = "town-style"; st.textContent = CSS; document.head.appendChild(st); }
@@ -938,7 +942,10 @@
     const hint = el("div", "town-hint", "클릭해서 이동 · 문 앞에 서면 들어가기");
     const tod = el("div", "town-tod");
     const btn = el("button", "town-close", "닫기 ✕"); btn.type = "button";
-    const foot = el("div", "town-foot", "클릭해서 이동 · 문 앞에 서면 들어가기");
+    // 휴대폰(손가락)에는 '눌러서', 마우스에는 '클릭해서' (비평 1라운드 지적 5)
+    const touch = (window.matchMedia && matchMedia("(pointer: coarse)").matches) || window.innerWidth <= 640;
+    const foot = el("div", "town-foot", touch ? "눌러서 이동 · 문 앞에 서면 들어가기" : "클릭해서 이동 · 문 앞에 서면 들어가기");
+    if (touch) hint.textContent = "눌러서 이동 · 문 앞에 서면 들어가기";
     top.append(place, hint, tod, btn); ov.append(cv, top, foot);
     document.body.appendChild(ov);
 

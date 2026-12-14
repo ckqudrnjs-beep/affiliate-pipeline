@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // ZERO TO EQUITY 사건 카드 그림: 128×80 작은 캔버스에 점 단위로 그리고 CSS 로 크게 늘려 보여 준다.
 // window.drawCard(canvas, kind, t) / window.CARD_KINDS[kind] = { ko, color }
 // 외부 그림 파일 없이 코드로만 그림(저작권 걱정 없음). 고정 배경은 종류별로 한 번만 그려 저장하고, 움직이는 부분만 매번 그린다.
@@ -1633,6 +1634,63 @@
     }
   };
 
+  // ---------- 화재(3R 비평 6): 가게 안, 벽 콘센트에 꽂힌 멀티탭에서 연기·불꽃 ----------
+  // fire_omen = 전조(연기·불똥만), fire = 실제 화재(불길이 벽을 타고 오름)
+  S.fire = {
+    bg() {
+      grad(0, 0, W, H, ["#120a0c", "#22141a", "#2e1a1e"]);
+      for (let x = 0; x < W; x += 10) R(x, 0, 1, 60, "#1a1014");
+      // 차단기 함
+      box(8, 10, 14, 18, "#6a6a74"); R(10, 13, 10, 12, "#3a3a44");
+      for (let i = 0; i < 4; i++) R(11 + i * 2, 15, 1, 4, i === 1 ? "#d84040" : "#c8c8d0");
+      // 선반과 상자
+      R(30, 18, 40, 2, OL); R(30, 17, 40, 1, "#5a3e2a");
+      box(33, 9, 9, 8, "#b08a5a"); box(45, 11, 11, 6, "#8a6a42"); box(59, 8, 8, 9, "#c8a070");
+      floorBand(62, "#3a2a2a");
+      // 계산대
+      box(22, 40, 54, 22, "#7a4a2a"); R(22, 40, 54, 2, "#a8703e"); R(26, 46, 46, 1, "#5a3218");
+      box(30, 33, 14, 7, "#2a2a34"); R(32, 35, 10, 3, "#6ad0a0");
+      // 벽 콘센트
+      box(92, 40, 10, 12, "#e8e4d8"); R(95, 43, 1, 2, OL); R(98, 43, 1, 2, OL); R(95, 48, 1, 2, OL); R(98, 48, 1, 2, OL);
+      // 멀티탭과 꼬인 전선
+      line(97, 52, 97, 60, "#1a1a1a"); line(97, 60, 88, 63, "#1a1a1a");
+      box(70, 62, 20, 5, "#f0ece0"); for (let i = 0; i < 4; i++) R(73 + i * 4, 63, 2, 2, "#3a3a3a");
+      R(74, 61, 2, 1, "#ff3a2a");
+      line(74, 67, 60, 72, "#1a1a1a"); line(80, 67, 84, 74, "#2a2a2a"); line(86, 67, 104, 73, "#1a1a1a");
+      // 그을음
+      dith(84, 30, 26, 22, "#0a0608", 0.18);
+    },
+    fg(t) { fireFg(t, true); }
+  };
+  S.fire_omen = { bg: S.fire.bg, fg(t) { fireFg(t, false); } };
+  function fireFg(t, big) {
+    const f = (t / 125) | 0;
+    // 연기: 멀티탭·콘센트에서 위로 퍼지는 회색 덩어리
+    const r = rng(31);
+    const n = big ? 16 : 9;
+    for (let i = 0; i < n; i++) {
+      const ph = ((t / (big ? 1400 : 2000)) + r()) % 1, bx = (i % 2 ? 97 : 80) + (r() - 0.5) * 8;
+      const x = bx + Math.sin(ph * 6 + i) * 4 - ph * 10, y = (i % 2 ? 40 : 60) - ph * (big ? 52 : 40);
+      const rad = 2 + ph * (big ? 7 : 5);
+      glow(x, y, rad, rad * 0.8, ph < 0.5 ? "#6a6070" : "#4a4250", 0.9 - ph * 0.6);
+    }
+    // 불똥(전조) / 불꽃(화재)
+    if (!big) {
+      if (f % 5 < 2) { sparkle(75, 60, 2, "#fff0a0"); P(77, 58, "#ffb040"); }
+      if (f % 7 === 3) sparkle(96, 46, 2, "#fff0a0");
+      glow(80, 62, 10, 4, "#ff6a20", 0.25 + (f % 2) * 0.1);
+    } else {
+      glow(86, 52, 26, 20, "#ff5a10", 0.35 + (f % 3) * 0.05);
+      for (let i = 0; i < 9; i++) {
+        const x = 70 + i * 4 + (hash(i, f) < 0.5 ? 0 : 1), hgt = 8 + ((hash(i, f >> 1) * 14) | 0) + (i > 4 ? 10 : 0);
+        R(x, 66 - hgt, 3, hgt, "#e83a10"); R(x, 66 - hgt * 0.7, 2, hgt * 0.7, "#ff9a20"); R(x + 1, 66 - hgt * 0.35, 1, hgt * 0.35, "#ffe060");
+      }
+      for (let i = 0; i < 5; i++) { const y = 46 - i * 4 - (f % 3); R(92 + (i % 2), y, 3, 4, i % 2 ? "#ff9a20" : "#e83a10"); }
+    }
+    // 주인공: 놀라서 손을 든다(전조는 코를 막고 바라봄)
+    at2(6, 32, (x, y) => person(x, y, big ? { mood: 0, mouth: "open", eyes: "wide", armL: "up", armR: "up" } : { mood: 1, blink: t % 3400 < 150, armR: "front" }));
+  }
+
   // ---------- 공통 마감(비네트·테두리) ----------
   let vig = null;
   function makeVig() {
@@ -1645,6 +1703,29 @@
     R(0, 0, W, 1, OL); R(0, H - 1, W, 1, OL); R(0, 0, 1, H, OL); R(W - 1, 0, 1, H, OL);
     g = sv;
   }
+  S.family = S.parents; // 형·동생 사건: 그림은 같고 꼬리표만 '가족'
+  S.obit = S.rain; // 부고 문자: 밥상 그림(하트) 대신 비 오는 골목
+  // 4R 비평 4: 유산(빚이 더 클 수도 있는 서류) — 돈다발 대신 법무사 서류봉투와 빨간 도장
+  S.inherit = {
+    bg() {
+      grad(0, 0, W, H, ["#0e0a14", "#1a1424", "#2a2030"]);
+      glow(60, 30, 50, 30, "#5a4630", 0.7);
+      R(0, 60, W, 20, OL); R(0, 61, W, 19, "#4a2c18"); R(0, 61, W, 1, "#7a4c2c"); dith(0, 63, W, 17, "#2c180c", 0.3);
+      // 누런 서류봉투(접힌 덮개 선, 겉면 글줄)
+      box(18, 22, 58, 38, "#c8a46a"); R(20, 24, 54, 34, "#d8b47a");
+      line(19, 23, 47, 42, "#a8844a"); line(75, 23, 47, 42, "#a8844a");
+      R(26, 49, 28, 1, "#7a5a30"); R(26, 52, 18, 1, "#7a5a30");
+      // 봉투에서 꺼낸 서류 한 장
+      box(84, 26, 26, 34, "#f4eedc");
+      for (let k = 0; k < 6; k++) R(87, 30 + k * 4, 19 - (k % 2) * 6, 1, "#8a8070");
+      R(95, 48, 9, 7, "#c0202a"); R(96, 49, 7, 5, "#e04a4a"); R(98, 50, 3, 3, "#c0202a");
+    },
+    fg(t) {
+      const ph = ((t / 125) | 0) % 16;
+      const lift = [0, 0, 0, 0, 0, 1, 3, 6, 9, 11, 11, 9, 6, 3, 1, 0][ph];
+      spr(["..HH..", ".HHHH.", "..HD..", "..HD..", ".HHHD.", "HHHHDD", "RRRRRR"], { H: "#9a6a3a", D: "#5a3a1a", R: "#c0202a" }, 96, 41 - lift);
+    }
+  };
   const cache = {};
   function bgOf(kind) {
     if (cache[kind]) return cache[kind];
@@ -1672,9 +1753,14 @@
     crisis_cold: { ko: "한파", color: "#9fd8ff" },
     crisis_crash: { ko: "폭락", color: "#ff4d4d" },
     crisis_lawsuit: { ko: "소송", color: "#ff7a45" },
+    fire: { ko: "화재", color: "#ff6a20" },
+    fire_omen: { ko: "전조", color: "#ffa040" },
     interview: { ko: "면접", color: "#7fb0ff" },
     office: { ko: "회사", color: "#6fa8dc" },
     parents: { ko: "부모님", color: "#f0a8a0" },
+    family: { ko: "가족", color: "#f0a8a0" },
+    obit: { ko: "부고", color: "#b8b8c8" },
+    inherit: { ko: "유산", color: "#d8b47a" },
     date: { ko: "연애", color: "#ff8ab0" },
     wedding: { ko: "결혼", color: "#fff0c8" },
     phone_scam: { ko: "전화", color: "#ff4f8a" },

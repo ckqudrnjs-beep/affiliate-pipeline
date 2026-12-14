@@ -135,7 +135,7 @@ function u9Orb(cx, cy, R, f, s, label, c, c2) { x.save(); x.beginPath(); x.arc(c
 { const f = hudStat; hudStat = function () { const r = f.apply(this, arguments); UI9.bandL0 = r; return r; }; }
 function u9Boss() { if (!G || !G.P || r27Up() || G.ci && G.ci.who === 'bi') return null; return G.mobs.find(m => m.D.boss && !m.dead && m.st !== 'idle') || G.mobs.find(m => m.D.mini && !m.dead && m.st !== 'idle' && hyp(m.x - G.P.x, m.y - G.P.y) < 10) || null; }
 function u9BossBar() { const boss = u9Boss(); UI9.boss = boss; if (!boss || !G.bossBandR) return; const { cw, ch } = lay, s = hudS(cw, ch), k = hudK(cw, ch), touch = TOUCH.on;
-  const L = UI9.bandL0 + 16, Rr = cw - SAFE_R() - 10 - 112 * s - 10, Y = 8 + (touch ? 40 : 32) * s + 6, H = 34 * k, w = Rr - L; if (w < 120) return;
+  const L = UI9.bandL0 + 16, Rr = cw - SAFE_R() - 10 - 112 * s - 10, Y = 8 + zhMB(s) + 6, H = 34 * k, w = Rr - L; if (w < 120) return;
   x.save(); x.fillStyle = U9C.bg; rr(L, Y, w, H, 6 * k); x.fill(); x.strokeStyle = 'rgba(255,240,220,.18)'; x.lineWidth = 1; rr(L + .5, Y + .5, w - 1, H - 1, 6 * k); x.stroke();
   const pad = 10 * k, fz = 13 * k, col = boss.D.mini ? '#a06ad8' : '#d9483b', f = clamp(boss.hp / boss.mhp, 0, 1);
   x.font = `800 ${fz}px system-ui`; x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = U9C.tx; x.fillText(boss.D.n + '  ' + lvT(boss.lv), L + pad, Y + 14 * k);
@@ -145,7 +145,7 @@ function u9BossBar() { const boss = u9Boss(); UI9.boss = boss; if (!boss || !G.b
   x.restore(); G.bossBandR = [L, Y + H, L + w]; }
 { const f = hud; hud = function () { const r = f.apply(this, arguments); if (!UI9.off && G && G.P && !G.noHud) { try { u9BossBar(); } catch (e) {} } return r; }; }
 /* 하늘길 정보 알약: 맨 위 줄로(예전엔 보스 띠·적 깃발 자리에 겹쳐 그려 가렸음). 휴대폰은 그릇과 메뉴 단추 사이 가운데 */
-{ const f = rnHud; rnHud = function () { if (UI9.off || !G || !G.P) return f.apply(this, arguments); const { cw, ch } = lay, s = hudS(cw, ch), k = hudK(cw, ch), touch = TOUCH.on, mb = (touch ? 40 : 32) * s, mw = mb * (touch ? 1.35 : 1.6), mx = cw - SAFE_R() - 10 - 112 * s - 8 - (mw + 4) * 4 - mb - 4;
+{ const f = rnHud; rnHud = function () { if (UI9.off || !G || !G.P) return f.apply(this, arguments); const { cw, ch } = lay, s = hudS(cw, ch), k = hudK(cw, ch), touch = TOUCH.on, mb = zhMB(s), mw = mb * (touch ? 1.35 : 1.6), mx = cw - SAFE_R() - 10 - 112 * s - 8 - (mw + 4) * 4 - mb - 4;
     const L = touch ? UI9.bandL0 : 0, cx = touch ? (L + mx) / 2 : Math.min(cw / 2, mx / 2 + 20), dy = 8 - (touch ? 50 : 44) * k; x.save(); x.translate(cx - cw / 2, dy); try { return f.apply(this, arguments); } finally { x.restore(); } }; }
 /* 안내는 한 번에 하나: 처음 안내(tutDraw)가 뜨면 PC 조작 안내 줄(3레벨까지)은 숨김. 큰 띠·보스·위 알림 동안 처음 안내 숨김 */
 const u9MsgOn = () => !!(G && G.msg && G.msg.some(m => m.t < 4.5));

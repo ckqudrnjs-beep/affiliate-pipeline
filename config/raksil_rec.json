@@ -48,31 +48,6 @@
    "probe": "(s => ({score: s.score, merges: s.merges, mode: s.over ? 'over' : 'play'}))(__sc.state())",
   "about": "같은 별사탕끼리 떨어뜨려 합치면 더 큰 별사탕이 되는 합치기 게임. 통이 넘치면 끝. merges=합친 횟수."
  },
- "bag": {
-  "hash": "bgdebug",
-  "once": "__bg.bot(true)",
-  "final": "__bg.state().total",
-  "final_unit": "점",
-   "probe": "(s => ({score: s.total, bag: s.bag, mode: s.phase}))(__bg.state())",
-  "about": "계산대 물건을 봉투에 빈틈없이 담아 점수를 내는 게임. 봉투마다 목표 점수가 있다. bag=몇 번째 봉투."
- },
- "pusher": {
-  "hash": "cpdebug",
-  "once": "__cp.bot(true)",
-  "final": "__cp.state().score",
-  "final_unit": "점",
-   "probe": "(s => ({score: s.score, floor: s.floor, coins: s.coins, mode: s.phase}))(__cp.state())",
-  "about": "코인을 떨어뜨려 밀어내 점수를 쌓는 코인 푸셔 게임. floor=몇 번째 층(스테이지), coins=남은 코인."
- },
- "hansang": {
-  "hash": "hsdebug",
-  "once": "__hs.bot(true)",
-  "final": "__hs.state().cash",
-  "final_unit": "원",
-   "probe": "(s => ({score: s.cash, day: s.day, hearts: s.hearts, mode: s.phase}))(__hs.state())",
-  "score_unit": "원",
-  "about": "손님 주문에 맞춰 한 상을 차려 돈을 버는 게임. score=번 돈(원), day=며칠째, hearts=손님 만족 하트."
- },
  "sky": {
   "hash": "skydebug",
   "view": [

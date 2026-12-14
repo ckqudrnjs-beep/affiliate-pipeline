@@ -13,7 +13,7 @@ function r25Frame() { if (!G || !G.P || R25.fn === G.drawN) return; R25.fn = G.d
   /* 주인공 몸 칸을 먼저 차지(흔들림 없는 view) */ const Z = lay.Z * camZ(), [cx, cy] = iso(G.cam[0], G.cam[1]), [hx, hy] = iso(G.P.x, G.P.y), X = lay.cw / 2 + (hx - cx) * Z, Y = lay.ch / 2 + (hy - cy) * Z - 30 * Z, k = HERO_SC / R25_HSC * Z;
   R25.R.push([X - 15 * k, Y - 64 * k, 30 * k, 62 * k]);
   /* 위 가운데 띠(G.cut '5연속 처치!' 등)는 이번 프레임에 그 자리에 그려짐 → 숫자·이름표가 띠 밑에 반쯤 깔리지 않게 칸을 미리 차지 */
-  if (G.cut && !G.ci) { const { cw, ch } = lay, yy = Math.max(ch * .19, 8 + (TOUCH.on ? 40 : 32) * hudS0(cw, ch) * hudK(cw, ch) + 6 + 84), BW = cw - SAFE_R() - 112 * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) - 24; R25.hud.push([0, yy - 31, BW, 62]); }
+  if (G.cut && !G.ci) { const { cw, ch } = lay, yy = Math.max(ch * .19, 8 + zhMB(hudS0(cw, ch) * hudK(cw, ch)) + 6 + 84), BW = cw - SAFE_R() - 112 * clamp(Math.min(cw, ch * 1.8) / 900, .8, 1.25) - 24; R25.hud.push([0, yy - 31, BW, 62]); }
   let n = 0; for (const m of G.mobs) if (!m.dead && !m.toss && m.st !== 'idle' && hyp(m.x - G.P.x, m.y - G.P.y) < 6) n++; R25.crowd = n; }
 function r25Hit(L, T, W, H) { for (const A of [R25.R, R25.hud]) for (const r of A) if (L < r[0] + r[2] && L + W > r[0] && T < r[1] + r[3] && T + H > r[1]) return r; return null; }
 /* 화면 px로 놓기: X 가운데, Y 글씨 바닥, W 너비, H 높이 → 놓인 Y 또는 null */
@@ -37,7 +37,7 @@ function mobShadow(sx, sy, r) { x.fillStyle = 'rgba(16,12,30,.42)'; x.beginPath(
 /* HUD 칸 적기: 알림 상자 · 깃발 · 보스 띠 · 메뉴 줄 · 작은 지도와 할 일 */
 { const f = msgDraw; msgDraw = function (m, cx, y, mw, s) { const h = f.apply(this, arguments); try { const fo = x.font; x.font = `700 ${13.5 * s}px system-ui`; let w = x.measureText(m.h || '').width; x.font = `500 ${10.5 * s}px system-ui`; w = Math.max(w, x.measureText(m.r || '').width); x.font = fo; w = Math.min(mw, w) + 22; r25Hud(cx - w / 2, y - 2, w, h + 4); } catch (e) {} return h; }; }
 { const f = pennant; pennant = function (cx, Y, w, m, k) { r25Hud(cx - w / 2 - 10 * (k || 1), Y, w + 20 * (k || 1), 32 * (k || 1)); return f.apply(this, arguments); }; }
-{ const f = hud; hud = function () { const r = f.apply(this, arguments); if (G && G.P && !G.noHud) { const { cw, ch } = lay, s = hudS(cw, ch), touch = TOUCH.on, mb = (touch ? 40 : 32) * s, mw = mb * (touch ? 1.35 : 1.6), mx = cw - SAFE_R() - 10 - 112 * s - 8 - (mw + 4) * 4 - mb - 4;
+{ const f = hud; hud = function () { const r = f.apply(this, arguments); if (G && G.P && !G.noHud) { const { cw, ch } = lay, s = hudS(cw, ch), touch = TOUCH.on, mb = zhMB(s), mw = mb * (touch ? 1.35 : 1.6), mx = cw - SAFE_R() - 10 - 112 * s - 8 - (mw + 4) * 4 - mb - 4;
       r25Hud(mx - 4, 0, cw - mx + 4, 8 + mb + 6); r25Hud(cw - SAFE_R() - 18 - 112 * s, 0, 112 * s + 18, 10 + 112 * s + 8 + 46 * s); const B = G.bossBandR; if (B) r25Hud(B[0], 0, B[2] - B[0], B[1]); const Bb = ZV.bar; if (Bb && !touch) r25Hud(Bb.L - 30 * s, Bb.top - 26 * s, Bb.R - Bb.L + 60 * s, ch - Bb.top + 26 * s); /* PC 아래 판자(이름·점수 알약 줄 포함) */ } return r; }; }
 /* 4) 큰 날리기 300m↑: 이미 있는 큰 장면(새 기록·100m·×3 → 0.25초 멈춤 → 0.3배 느림 → 카메라가 주인공·적을 한 화면에, 4zp-tossmo·4zs-toss3) 위에
    ① 큰 장면이 켜지면 주인공 무적 0.5초(느린 동안 적도 같이 느리지만 그 사이 맞지 않게), 300m↑ 따라가기 동안은 그 끝까지

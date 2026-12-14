@@ -428,6 +428,28 @@ def _grid(games: list[dict]) -> str:
     return f'<div class="grid">{cards}</div>'
 
 
+# 서비스를 종료한 게임(BK 2026-12-13 "아예 오락실에서 삭제"): 게임·공략·그림 파일은 지웠다. 옛 주소 /games/<slug>(.html)·/guide/<slug> 가
+# 404 가 되지 않게 그 자리에 '서비스 종료' 공지 페이지만 만든다. noindex(= 광고 코드 없음, page() 규칙) → 사이트맵·RSS·IndexNow 에 안 들어간다.
+# 그 게임 스킨·업적 키(g:<slug>:…)는 브라우저에 남아도 어디서도 읽지 않는다. 서버는 score.js MAX 에 없어 점수 제출을 거절한다.
+RETIRED = {"bag": "봉투 꽉!", "hansang": "한 상 콤보", "pusher": "동전탑", "range": "네온 사격장"}
+RETIRED_TEXT = "더 좋은 게임에 집중하려고 이 게임은 내렸어요. 그동안 즐겨 주셔서 고마워요."
+
+
+def josa(word: str, a: str = "은", b: str = "는") -> str:
+    """마지막 한글 글자에 받침이 있으면 a, 없으면 b."""
+    for ch in reversed(word):
+        if "가" <= ch <= "힣":
+            return a if (ord(ch) - 0xAC00) % 28 else b
+    return b
+
+
+def notice_body(icon: str, h1: str, text: str) -> str:
+    """게임 대신 보여 주는 공지(서비스 종료·고치는 중). class gnotice = 게임 열림 집계(GAMEPLAY_JS)에서 빼는 표시."""
+    return (f'<div class="card gnotice" style="text-align:center;padding:30px 18px;margin-top:22px"><p style="font-size:46px;line-height:1;margin:0 0 6px" aria-hidden="true">{icon}</p>'
+            f'<h1 style="margin:8px 0 10px">{esc(h1)}</h1><p class="lead">{esc(text)}</p>'
+            '<p style="margin:18px 0 4px"><a class="btn" href="/">▶ 다른 게임 하러 가기</a></p></div>')
+
+
 # 자동 별명: 자유 입력이 없어서 욕설 관리가 필요 없다. functions/api/score.js 와 같은 목록.
 ADJ = ["빠른", "느긋한", "용감한", "졸린", "배고픈", "신난", "수줍은", "똑똑한", "엉뚱한", "반짝이는", "조용한", "씩씩한", "날쌘", "포근한", "명랑한", "꼼꼼한"]
 ANI = ["수달", "고양이", "강아지", "판다", "펭귄", "다람쥐", "여우", "너구리", "부엉이", "고래", "토끼", "햄스터", "거북이", "사슴", "오리", "곰"]
@@ -636,8 +658,8 @@ DESIGNS = [
     {"g": "starcandy", "id": "galaxy", "name": "은하수 별사탕", "icon": "🌌", "p": 50, "leg": 1},
 ]
 DESIGN_GAMES = {"starlight": ["별빛 요격대", "NX-7 기본", "✈️"], "tongtong": ["통통 네온런", "통통이 기본", "🔵"], "tower": ["하늘 탑 쌓기", "네온 빌딩 기본", "🏢"], "survivor": ["네온 생존자", "루미 기본", "🧿"], "starcandy": ["별사탕 합치기", "네온 별사탕", "🍬"]}
-# 업적·공유 보너스 코인(각 1번만): sl5 별빛 5단계, tt500 통통 500m, rg4 사격장 4단계, share 결과 공유
-ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "rg4": ["네온 사격장 STAGE 4 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
+# 업적·공유 보너스 코인(각 1번만): sl5 별빛 5단계, tt500 통통 500m, share 결과 공유 (rg4 사격장 4단계는 12/13 게임 종료로 뺌. 이미 받은 코인은 그대로)
+ACH = {"sl5": ["별빛 요격대 STAGE 5 도달", 3], "tt500": ["통통 네온런 500m 도달", 3], "tw30": ["하늘 탑 쌓기 30층 도달", 3], "sv3": ["네온 생존자 3분 생존", 3], "share": ["게임 결과 친구에게 공유하기", 2]}
 ACH["np5"] = ["오늘의 숫자 퍼즐 5판 모두 힌트 없이 풀기", 3]  # 2026-11-14 숫자 퍼즐
 ACH["sc8"] = ["별사탕 합치기 무지개별 만들기", 3]  # 2026-11-14 별사탕 합치기
 # 코인 쓰임 1단계(BK 2026-11-14 "코인을 모아야 하는 이유"): 오늘의 미션·첫 플레이 보너스·아바타 30종·칭호·출석 보호권·통통 이어하기
@@ -704,12 +726,6 @@ QPROP_PRICE = 10
 # 게임별 미니 상점(BK 2026-11-14): 코인은 사이트 전체 하나, 각 게임 화면에는 그 게임 아이템만. 게임 성격에 맞는 꾸미기(점수·판정 영향 없음).
 # own 키 g:<게임>:<종류>:<id>, 고른 것은 nr_bonus.gi["<게임>:<종류>"]
 GAME_ITEMS = [
-    {"g": "range", "k": "xh", "kn": "조준점", "id": "gold", "name": "황금 조준점", "icon": "🟡", "p": 5},
-    {"g": "range", "k": "xh", "kn": "조준점", "id": "ring", "name": "링 조준경", "icon": "⭕", "p": 7},
-    {"g": "range", "k": "xh", "kn": "조준점", "id": "heart", "name": "하트 조준점", "icon": "💗", "p": 9},
-    {"g": "range", "k": "fx", "kn": "총알·총구 불꽃", "id": "plasma", "name": "플라즈마 탄", "icon": "🔵", "p": 8},
-    {"g": "range", "k": "fx", "kn": "총알·총구 불꽃", "id": "laser", "name": "핑크 레이저", "icon": "🩷", "p": 10},
-    {"g": "range", "k": "fx", "kn": "총알·총구 불꽃", "id": "gold", "name": "황금 탄환", "icon": "✨", "p": 14},
     # 네온 듀얼(BK 12/5): 겉모습만. duel-app/game.js 가 부모 페이지 Bonus.gitem('duel', k) 로 읽음
     {"g": "duel", "k": "xh", "kn": "조준점 색", "id": "gold", "name": "황금 조준점", "icon": "🟡", "p": 5},
     {"g": "duel", "k": "xh", "kn": "조준점 색", "id": "pink", "name": "네온 핑크 조준점", "icon": "🩷", "p": 7},
@@ -753,23 +769,6 @@ GAME_ITEMS = [
     {"g": "lasso", "k": "ln", "kn": "올가미 선", "id": "rainbow", "name": "무지개 올가미", "icon": "🌈", "p": 12},
     {"g": "lasso", "k": "fx", "kn": "잡을 때 효과", "id": "star", "name": "별 터짐", "icon": "⭐", "p": 6},
     {"g": "lasso", "k": "fx", "kn": "잡을 때 효과", "id": "heart", "name": "하트 뿅", "icon": "💗", "p": 9},
-    # 봉투 꽉!(2026-11-19 BK "하루에 하나씩"): 봉투 디자인 3종 + 담을 때 효과 2종. 겉모습만
-    {"g": "bag", "k": "bag", "kn": "봉투 디자인", "id": "eco", "name": "에코백", "icon": "👜", "p": 5},
-    {"g": "bag", "k": "bag", "kn": "봉투 디자인", "id": "ice", "name": "보냉 가방", "icon": "🧊", "p": 8},
-    {"g": "bag", "k": "bag", "kn": "봉투 디자인", "id": "gold", "name": "황금 장바구니", "icon": "🧺", "p": 12},
-    {"g": "bag", "k": "fx", "kn": "담을 때 효과", "id": "coin", "name": "동전 튀기기", "icon": "🪙", "p": 6},
-    {"g": "bag", "k": "fx", "kn": "담을 때 효과", "id": "heart", "name": "하트 뿅", "icon": "💗", "p": 9},
-    # 한 상 콤보(2026-11-19 BK "하루에 하나씩"): 상차림 3종 + 요리 완성 효과 2종. 겉모습만
-    {"g": "hansang", "k": "tb", "kn": "상차림", "id": "marble", "name": "대리석 식탁", "icon": "🤍", "p": 5},
-    {"g": "hansang", "k": "tb", "kn": "상차림", "id": "bojagi", "name": "조각보 식탁", "icon": "🧵", "p": 8},
-    {"g": "hansang", "k": "tb", "kn": "상차림", "id": "najeon", "name": "자개 상", "icon": "🐚", "p": 12},
-    {"g": "hansang", "k": "fx", "kn": "서빙 효과", "id": "heart", "name": "하트 뿅", "icon": "💗", "p": 6},
-    {"g": "hansang", "k": "fx", "kn": "서빙 효과", "id": "fire", "name": "불꽃 축하", "icon": "🎆", "p": 9},
-    {"g": "pusher", "k": "cn", "kn": "동전 디자인", "id": "heart", "name": "하트 동전", "icon": "💗", "p": 5},
-    {"g": "pusher", "k": "cn", "kn": "동전 디자인", "id": "star", "name": "별 동전", "icon": "⭐", "p": 8},
-    {"g": "pusher", "k": "cn", "kn": "동전 디자인", "id": "jade", "name": "옥 동전", "icon": "🟢", "p": 12},
-    {"g": "pusher", "k": "fx", "kn": "떨어질 때 효과", "id": "spark", "name": "반짝 불빛", "icon": "✨", "p": 6},
-    {"g": "pusher", "k": "fx", "kn": "떨어질 때 효과", "id": "confetti", "name": "색종이", "icon": "🎊", "p": 9},
     # 끊어진 하늘(2026-11-16 BK): 발밑 오라 3종 + 걸음 흔적 2종. 모든 직업 공통, 겉모습만(능력 영향 없음)
     {"g": "sky", "k": "au", "kn": "발밑 오라", "id": "wind", "name": "바람 고리", "icon": "🌀", "p": 6},
     {"g": "sky", "k": "au", "kn": "발밑 오라", "id": "bloom", "name": "꽃잎 고리", "icon": "🌸", "p": 9},
@@ -809,11 +808,25 @@ def load_grant_items(gdir: Path) -> list[dict]:
     return out
 GSHOP_SHARED = ["starlight", "tongtong", "survivor"]  # 디자인·배경 테마·꼬리·사운드·네온 색을 쓰는 게임
 
-BONUS_JS = (
-    f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(DESIGNS, ensure_ascii=False)},DGAMES={json.dumps(DESIGN_GAMES, ensure_ascii=False)},ACH={json.dumps(ACH, ensure_ascii=False)},"
-    f"MIS={json.dumps(MISSIONS, ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
-    f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(THEMES, ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
-    f"GITEMS={json.dumps(GAME_ITEMS, ensure_ascii=False)},GSHARED={json.dumps(GSHOP_SHARED)};"
+# 업적 → 그 업적을 따는 게임. 잠시 내린(down) 게임의 업적은 내려가 있는 동안 출석 화면 목록에서 뺀다(이미 받은 코인·기록은 그대로).
+ACH_GAME = {"sl5": "starlight", "tt500": "tongtong", "tw30": "tower", "sv3": "survivor", "np5": "numpuzzle", "sc8": "starcandy"}
+
+
+def bonus_data(skip=frozenset()) -> str:
+    """상점·출석 자료(JS 상수). skip = 잠시 내린 게임 slug: 그 게임 스킨·테마·아이템·업적을 목록에서만 뺀다.
+    브라우저에 저장된 보유 키(nr_bonus.own)·고른 스킨은 건드리지 않으므로 게임을 다시 올리면 그대로 돌아온다."""
+    def keep(rows):
+        return [d for d in rows if d["g"] not in skip]
+    dgames = {g: v for g, v in DESIGN_GAMES.items() if g not in skip}
+    ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
+    return (
+        f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(keep(DESIGNS), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
+        f"MIS={json.dumps(MISSIONS, ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
+        f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(keep(THEMES), ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
+        f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])};")
+
+
+BONUS_CODE = (
     r"""
 window.Bonus=(function(){const K='nr_bonus',day=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);let s={};
 function ld(){try{s=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){s={}}s.coins=Math.max(0,Math.min(BONUS_MAX,+s.coins||0));s.days=+s.days||0;s.streak=+s.streak||0;s.ach=s.ach||{};s.des=s.des||{};s.own=s.own||{};s.shield=Math.max(0,Math.min(SHIELD[1],+s.shield||0));return s}
@@ -844,7 +857,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   B.mis().p[g]=1;sv();B.mission('p');B.cheer(g)},
  buyShield(){ld();if(s.shield>=SHIELD[1]){B.toast('보호권은 '+SHIELD[1]+'개까지 가질 수 있어요');return false}if(s.coins<SHIELD[0]){B.toast('🪙 코인이 '+(SHIELD[0]-s.coins)+'개 모자라요');return false}
   s.coins-=SHIELD[0];s.shield++;sv();B.toast('🛡️ 출석 보호권 획득! (🪙 -'+SHIELD[0]+')');B.render();return true},
- buyAv(id){ld();const a=AVSHOP.find(x=>x[1]===id);if(!a)return false;if(a[3]&&!s.ach[a[3]]){B.toast('🔒 먼저 업적을 달성해야 살 수 있어요: '+ACH[a[3]][0]);return false}
+ buyAv(id){ld();const a=AVSHOP.find(x=>x[1]===id);if(!a)return false;if(a[3]&&!s.ach[a[3]]){B.toast('🔒 먼저 업적을 달성해야 살 수 있어요'+(ACH[a[3]]?': '+ACH[a[3]][0]:''));return false}
   const ok=B.buy('a:'+id,a[2],'아바타 '+a[0]);if(ok)B.render();return ok},
  useAv(e){const P=window.Profile,n=P&&P.nick();if(n){P.setNick(e,n.slice(n.indexOf(' ')+1));B.toast('✅ 아바타를 '+e+' 로 바꿨어요');B.render()}else location.href='/profile'},
  title(){ld();const t=TITLES.find(x=>x.id===s.title);return t&&B.hasTitle(t)?t:null},
@@ -861,7 +874,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  sound(){ld();const d=SOUNDS.find(x=>x.id===s.snd);return d&&own('s:'+d.id,d.p)?d.id:''},
  ncolor(){ld();const d=NCOLORS.find(x=>x.id===s.nc);return d&&own('n:'+d.id,d.p)?d:null},
  month:()=>day().slice(0,7),
- // 게임별 아이템: gitem('range','xh') → 고른 id(산 것만) 또는 ''
+ // 게임별 아이템: gitem('dodge','ch') → 고른 id(산 것만) 또는 ''
  gitem(g,k){ld();const id=(s.gi||{})[g+':'+k],d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return d&&own('g:'+g+':'+k+':'+id,d.p)?id:''},
  setGitem(g,k,id){ld();if(id){const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);if(!d||!B.buy('g:'+g+':'+k+':'+id,d.p,d.name))return false}s.gi=s.gi||{};if(id)s.gi[g+':'+k]=id;else delete s.gi[g+':'+k];sv();B.render();return true},
  // 끝났을 때 축하(퀴즈형 게임): 화면 위에서 꽃가루·하트·별이 떨어짐. 3초
@@ -921,7 +934,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const myAv=(window.Profile&&Profile.nick()||'').split(' ')[0],na=AVSHOP.filter(a=>s.own['a:'+a[1]]).length;
   pg.querySelector('.avn').textContent=na+' / '+AVSHOP.length;
   pg.querySelector('.avshop').innerHTML=AVTIER.map(([p,tn])=>`<h3>${tn} <small>🪙 ${p}</small></h3><div class="avg">`+AVSHOP.filter(a=>a[2]===p).map(a=>{const ok=!!s.own['a:'+a[1]],lk=a[3]&&!s.ach[a[3]];
-   return `<button type="button" data-av="${a[1]}" class="${ok?'own':'lock'}${p>=20?' leg':''}${a[0]===myAv?' sel':''}" title="${lk?'업적: '+ACH[a[3]][0]:''}"><span>${a[0]}</span><small>${a[0]===myAv?'사용 중':ok?'쓰기':lk?'🔒 업적':'🪙 '+p}</small></button>`}).join('')+'</div>').join('');
+   return `<button type="button" data-av="${a[1]}" class="${ok?'own':'lock'}${p>=20?' leg':''}${a[0]===myAv?' sel':''}" title="${lk&&ACH[a[3]]?'업적: '+ACH[a[3]][0]:''}"><span>${a[0]}</span><small>${a[0]===myAv?'사용 중':ok?'쓰기':lk?'🔒 업적':'🪙 '+p}</small></button>`}).join('')+'</div>').join('');
   pg.querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{const a=AVSHOP.find(x=>x[1]===b.dataset.av);if(s.own['a:'+a[1]])B.useAv(a[0]);else B.buyAv(a[1])});
   const ct=B.title();pg.querySelector('.titles').innerHTML=`<button type="button" data-ti="" class="${ct?'':'sel'}"><b>칭호 없음</b><small>${ct?'고르기':'사용 중'}</small></button>`+TITLES.map(t=>{const ok=B.hasTitle(t),sel=ct&&ct.id===t.id;
    return `<button type="button" data-ti="${t.id}" class="${sel?'sel':''}${ok?'':' lock'}"><b>「${t.name}」</b><small>${sel?'사용 중':ok?'고르기':t.days?'누적 출석 '+t.days+'일 (지금 '+s.days+'일)':tag(false,false,t.p)}</small></button>`}).join('');
@@ -936,7 +949,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   pg.querySelector('.trails').innerHTML=opt(TRAILS,'r:',B.trail(),'tr','💨');pg.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{if(B.pick(TRAILS,'r:','trail',b.dataset.tr))B.toast(b.dataset.tr?'꼬리 효과를 달았어요! 별빛·통통에 보여요':'꼬리 효과를 껐어요')});
   pg.querySelector('.sounds').innerHTML=opt(SOUNDS,'s:',B.sound(),'sd','🔊');pg.querySelectorAll('[data-sd]').forEach(b=>b.onclick=()=>{if(B.pick(SOUNDS,'s:','snd',b.dataset.sd))B.toast(b.dataset.sd?'사운드 팩을 켰어요! 별빛·통통 소리가 바뀌어요':'기본 소리로 돌렸어요')});
   const nc=B.ncolor();pg.querySelector('.ncols').innerHTML=opt(NCOLORS,'n:',nc&&nc.id,'nc','⚪');pg.querySelectorAll('[data-nc]').forEach(b=>b.onclick=()=>{if(B.pick(NCOLORS,'n:','nc',b.dataset.nc))B.toast(b.dataset.nc?'별명 색을 바꿨어요! 최근 7일 순위에 보여요':'별명 색을 껐어요')});
-  const gsx=pg.querySelector('.gshops');if(gsx&&!gsx.dataset.init){gsx.dataset.init=1;const GN=window.FPG||{};gsx.innerHTML=[...new Set(GITEMS.map(d=>d.g))].map(g=>`<details class="gshop" data-g="${g}"><summary>${GN[g]?GN[g][1]+' '+GN[g][0]:g} <small>🪙 <b></b></small></summary><div class="gsb"></div></details>`).join('');gsx.querySelectorAll('.gshop').forEach(el=>B.gshop(el))}
+  const gsx=pg.querySelector('.gshops');if(gsx&&!gsx.dataset.init){gsx.dataset.init=1;const GN=window.FPG||{};gsx.innerHTML=[...new Set(GITEMS.map(d=>d.g))].filter(g=>GN[g]).map(g=>`<details class="gshop" data-g="${g}"><summary>${GN[g]?GN[g][1]+' '+GN[g][0]:g} <small>🪙 <b></b></small></summary><div class="gsb"></div></details>`).join('');gsx.querySelectorAll('.gshop').forEach(el=>B.gshop(el))}
   const qp=pg.querySelector('.qprop');if(qp&&!qp.dataset.init){qp.dataset.init=1;qp.querySelector('button').onclick=async()=>{const a=qp.querySelector('[name=qa]').value.trim(),b2=qp.querySelector('[name=qb]').value.trim(),m=qp.querySelector('.qmsg');
    const code=window.Profile&&Profile.code();if(!code){m.textContent='질문 제안은 프로필(복구 코드)이 있어야 해요.';return}if(a.length<2||b2.length<2){m.textContent='A·B 둘 다 2자 이상 써 주세요.';return}
    if(!B.spend(QPROP)){m.textContent='🪙 코인이 '+QPROP+'개 있어야 해요.';return}m.textContent='보내는 중…';let j={};
@@ -949,10 +962,11 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 return B})();
 """
 )
+BONUS_JS = bonus_data() + BONUS_CODE
 
 BONUS_CSS = """
 .leg{border-color:#ffd23f!important;background:linear-gradient(135deg,#2a1a5a,#123a5a)!important;box-shadow:0 0 12px #ffd23f55}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
-nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;align-items:center;gap:4px;background:#ffd23f14}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:560px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}@media (max-width:380px){nav a.att em::after{font-size:11px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
+nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;align-items:center;gap:4px;background:#ffd23f14}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}@media (max-width:380px){nav a.att em::after{font-size:11px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
 .bonus-mini{margin:10px 0;padding:10px 12px;border:2px dashed #ffd23f66;border-radius:12px;background:#ffd23f0d;font-size:14px;line-height:1.6}.bonus-mini:empty{display:none}.bonus-mini small{color:var(--muted)}
 .bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:5px 12px;border-radius:9px;border:0;background:var(--y);color:#1a0f00;cursor:pointer;box-shadow:0 3px 0 #b8860b}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);vertical-align:-2px}
@@ -977,7 +991,7 @@ nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;a
 .gshop{margin:12px 0;border:2px solid #ffd23f66;border-radius:14px;background:#ffd23f0a;padding:0 12px}.gshop summary{cursor:pointer;padding:11px 0;font-weight:800;color:var(--y);list-style:none}.gshop summary::-webkit-details-marker{display:none}.gshop summary small{color:var(--muted);font-weight:400}
 .gshop h4{margin:10px 0 6px;font-size:14px;color:var(--ink)}.gshop .gsi{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 .gshop .gsi button{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:center}
-.gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button .sw{width:22px;height:22px}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:11px;color:var(--muted)}.gshop .gsi button .pr{color:var(--y);font-weight:800}
+.gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button .sw{width:22px;height:22px}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:12px;color:var(--muted)}.gshop .gsi button .pr{color:var(--y);font-weight:800}
 .gshop .gsi button.lock{border-style:dashed}.gshop .gsi button.sel{border-color:var(--y);box-shadow:0 0 10px #ffd23f55}.gshop>.gsb>p{font-size:12.5px}
 .cheer{position:fixed;inset:0;pointer-events:none;z-index:2147483646;overflow:hidden}.cheer i{position:absolute;top:-30px;font-style:normal;animation:cheerfall 2.2s ease-in forwards}@keyframes cheerfall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
 #bonuspage .coll{margin:10px 0;padding:10px 12px;border:2px dashed #ffd23f66;border-radius:12px;font-size:14px}#bonuspage .avlim{margin-top:6px}
@@ -988,7 +1002,7 @@ BONUS_BODY = f"""<h1>📅 출석체크 · 코인 상점</h1><p class="lead">출�
 <p><a href="/profile">👤 내 프로필·복구 코드 (다른 기기에서 이어 하기) →</a></p><div class="card" id="bonuspage"><p class="bst"></p><ol class="stamps"></ol><button type="button" class="bigck">📅 오늘 출석하기</button>
 <h2>🎯 오늘의 미션</h2><p class="muted">매일 0시(한국 시간)에 새로 시작해요. 하나 깰 때마다 🪙 1개, 셋 다 깨면 🪙 1개 더.</p><ul class="miss"></ul>
 <h2>🎮 첫 플레이 보너스</h2><p class="muted">아직 안 해 본 게임을 한 판 끝까지 하면 게임마다 🪙 1개(한 번씩).</p><div class="fps"></div>
-<h2>🧑 아바타 수집 <small class="avn"></small></h2><p class="muted">순위·게시판에서 별명 앞에 보이는 아바타예요. 사면 계속 내 것이고, 누르면 바로 바꿔 써요(프로필 별명이 있어야 해요). 🪐⚡💎 는 업적을 먼저 달성해야 살 수 있어요.</p><div class="avshop"></div>
+<h2>🧑 아바타 수집 <small class="avn"></small></h2><p class="muted">순위·게시판에서 별명 앞에 보이는 아바타예요. 사면 계속 내 것이고, 누르면 바로 바꿔 써요(프로필 별명이 있어야 해요). 🪐⚡ 는 업적을 먼저 달성해야 살 수 있어요.</p><div class="avshop"></div>
 <h2>🗓️ 이달의 한정 아바타</h2><p class="muted">그 달에만 살 수 있어요. 한 번 사면 달이 바뀌어도 계속 내 것이에요.</p><div class="avg avlim"></div><p class="coll"></p>
 <h2>🏷️ 칭호</h2><p class="muted">프로필과 '최근 7일' 순위에서 별명 옆에 보여요. 하나만 달 수 있고 언제든 바꿀 수 있어요.</p><div class="skins titles"></div>
 <h2>🎮 게임별 꾸미기</h2><p class="muted">게임마다 어울리는 꾸미기예요. 각 게임 화면의 '🛒 이 게임 상점'에서도 사고 바꿀 수 있어요.</p><div class="gshops"></div>
@@ -1002,7 +1016,7 @@ BONUS_BODY = f"""<h1>📅 출석체크 · 코인 상점</h1><p class="lead">출�
 <h2>🐉 디자인 스킨</h2><p class="muted">스킨은 게임 속 <b>내 캐릭터의 겉모습</b>만 바꾸는 꾸미기예요. 점수·능력·맞는 범위는 그대로예요. 화려할수록 코인이 더 들어요. 한 번 사면 계속 내 것이에요.</p><div class="designs"></div>
 <h2>🎨 내 네온 색</h2><p class="muted">고른 디자인에 입힐 색이에요.</p><div class="skins colors"></div>
 <h2>🏅 업적 보너스 코인</h2><p class="muted">한 번씩만 받아요.</p><ul class="list achs"></ul></div>
-<h2>코인은 어디에 쓰나요?</h2><ul class="list"><li><b>아바타 30종</b>: 일반 🪙 3 · 희귀 🪙 8 · 전설 🪙 20. 전설 셋(🪐⚡💎)은 업적 달성이 먼저예요.</li><li><b>칭호</b>: 🪙 5~30. '개근상'은 누적 출석 30일, '수집왕'은 아바타 30종 완성, '출제자'는 질문 채택으로 무료.</li><li><b>이달의 한정 아바타</b> 🪙 12 · <b>게임 배경 테마</b> 🪙 10~20 · <b>꼬리 효과</b> 🪙 4~10 · <b>사운드 팩</b> 🪙 6 · <b>별명 색</b> 🪙 15 · <b>질문 제안</b> 🪙 {QPROP_PRICE}.</li><li><b>스킨</b>: 디자인·색을 🪙 2~50개로 사요.</li><li><b>이어하기</b>: 별빛 요격대·네온 사격장은 🪙 1개, 통통 네온런은 🪙 3개로 죽은 곳 바로 앞에서 이어 달리기. 모두 한 판에 한 번만.</li><li><b>출석 보호권</b>: 🪙 {SHIELD_PRICE}개. 빼먹은 날 연속 출석을 지켜 줘요.</li><li>코인으로 사는 건 모두 <b>꾸미기와 편의</b>예요. 점수·능력·판정에는 아무 영향이 없어서 코인이 없어도 똑같이 1등 할 수 있어요.</li></ul>
+<h2>코인은 어디에 쓰나요?</h2><ul class="list"><li><b>아바타 30종</b>: 일반 🪙 3 · 희귀 🪙 8 · 전설 🪙 20. 전설 둘(🪐⚡)은 업적 달성이 먼저예요.</li><li><b>칭호</b>: 🪙 5~30. '개근상'은 누적 출석 30일, '수집왕'은 아바타 30종 완성, '출제자'는 질문 채택으로 무료.</li><li><b>이달의 한정 아바타</b> 🪙 12 · <b>게임 배경 테마</b> 🪙 10~20 · <b>꼬리 효과</b> 🪙 4~10 · <b>사운드 팩</b> 🪙 6 · <b>별명 색</b> 🪙 15 · <b>질문 제안</b> 🪙 {QPROP_PRICE}.</li><li><b>스킨</b>: 디자인·색을 🪙 2~50개로 사요.</li><li><b>이어하기</b>: 별빛 요격대는 🪙 1개, 통통 네온런은 🪙 3개로 죽은 곳 바로 앞에서 이어 달리기. 모두 한 판에 한 번만.</li><li><b>출석 보호권</b>: 🪙 {SHIELD_PRICE}개. 빼먹은 날 연속 출석을 지켜 줘요.</li><li>코인으로 사는 건 모두 <b>꾸미기와 편의</b>예요. 점수·능력·판정에는 아무 영향이 없어서 코인이 없어도 똑같이 1등 할 수 있어요.</li></ul>
 <h2>출석 규칙</h2><ul class="list"><li>한국 시간 0시가 지나면 다시 출석할 수 있어요. 하루 1번, 🪙 1개. <b>7일 연속</b>이면 그날은 🪙 2개.</li><li>코인은 최대 {BONUS_MAX_COINS}개까지 모여요. 하루 빠지면(보호권이 없으면) 연속 일수만 1일부터 다시 세요.</li><li>코인은 <b>돈으로 살 수 없고, 팔거나 현금·상품으로 바꾸거나 다른 사람에게 줄 수 없으며, 광고를 보거나 누르는 것과도 아무 관계가 없어요.</b> 출석·미션·업적·공유로만 생겨요.</li><li>기록(코인·산 물건)은 이 기기의 브라우저에 저장돼요. <a href="/profile">프로필 복구 코드</a>를 만들면 다른 폰·PC에서도 이어 써요. 코드 없이 브라우저 기록(사이트 데이터)을 지우면 처음부터예요.</li></ul>
 <p><a class="btn" href="/games">🕹️ 게임하러 가기</a></p>"""
 
@@ -1200,7 +1214,7 @@ BOARD_RULES = """<h1>📜 게시판 이용 지침</h1><p class="lead">5락실 �
 <li>비밀글은 쓴 사람(그 프로필)과 관리자만 볼 수 있어요.</li></ul></div>
 <div class="card"><h2>권리 침해 신고·삭제 요청</h2><p>내 권리를 침해하는 글은 글의 [신고] 버튼이나 <a href="/contact">문의</a> 메일로 알려 주세요. 확인 후 바로 숨기고 처리해요(정보통신망법상 임시조치).</p></div>"""
 BOARD_BODY = """<h1>💬 게시판</h1><p class="lead">공략 나누기·기록 뽐내기·게임 만들기 팁·건의와 문의. 글을 쓰기 전에 <a href="/board-rules"><b>이용 지침</b></a>을 꼭 읽어 주세요. 지침을 어기면 글이 숨겨지고 글쓰기가 제한돼요.</p>
-<div class="card"><h2>📌 공지</h2><ul class="list"><li><b>순위 기록 보관:</b> 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>되고, <a href="/rank">순위</a>의 '최근 7일' 탭과 <a href="/profile">내 프로필</a>에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</li><li>프로필을 만들기 전의 기록은 보관되지 않아요. 기록을 남기고 싶다면 먼저 프로필을 만들어 주세요.</li></ul></div>
+<div class="card"><h2>📌 공지</h2><ul class="list"><li><b>12월 13일 게임 정리:</b> 봉투 꽉!·한 상 콤보·동전탑·네온 사격장은 서비스를 종료했어요. 남은 게임은 하나씩 더 좋게 고쳐 가고 있어요. 모아 둔 코인과 다른 게임 스킨은 그대로예요.</li><li><b>순위 기록 보관:</b> 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>되고, <a href="/rank">순위</a>의 '최근 7일' 탭과 <a href="/profile">내 프로필</a>에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</li><li>프로필을 만들기 전의 기록은 보관되지 않아요. 기록을 남기고 싶다면 먼저 프로필을 만들어 주세요.</li></ul></div>
 <div class="card" id="bv" hidden></div>
 <div class="card" id="bw"><h2>✏️ 글쓰기</h2><div id="bwf"></div></div>
 <div class="btabs" id="btabs"></div><div class="card"><h2>글 목록</h2><ol id="bl" class="list blist"></ol><button class="share" type="button" id="bmore" hidden>더 보기</button></div>"""
@@ -1271,7 +1285,7 @@ MYREC_BODY = """<div class="card" id="myrec"><h2>📅 내 최근 7일 기록</h2
 MYREC_JS = r"""(async function(){const el=document.getElementById('mrl');const c=window.Profile&&Profile.code();if(!c){el.innerHTML='프로필을 만들면 이때부터 기록이 7일 동안 보관돼요.';return}
 try{const r=await fetch('/api/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'mine',code:c})});const j=await r.json();const L=j.list||[];
 if(!L.length){el.innerHTML='아직 보관된 기록이 없어요. 순위 게임을 해 보세요!';return}const by={};L.forEach(x=>(by[x.game]=by[x.game]||[]).push(x));
-el.innerHTML=Object.keys(by).map(g=>{const a=by[g],best=Math.max(...a.map(x=>x.score));return '<p style="margin:10px 0 4px;color:var(--ink)"><b>'+(GN[g]||g)+'</b> · 7일 최고 <b>'+best.toLocaleString()+'점</b></p><small>'+a.map(x=>x.day.slice(5)+' '+x.score.toLocaleString()+'점').join(' · ')+'</small>'}).join('')}catch(e){el.textContent='기록을 불러오지 못했어요.'}})();"""
+el.innerHTML=Object.keys(by).filter(g=>GN[g]).map(g=>{const a=by[g],best=Math.max(...a.map(x=>x.score));return '<p style="margin:10px 0 4px;color:var(--ink)"><b>'+(GN[g]||g)+'</b> · 7일 최고 <b>'+best.toLocaleString()+'점</b></p><small>'+a.map(x=>x.day.slice(5)+' '+x.score.toLocaleString()+'점').join(' · ')+'</small>'}).join('')}catch(e){el.textContent='기록을 불러오지 못했어요.'}})();"""
 
 PROFILE_PAGE_JS = r"""
 Profile.page=function(pg){if(pg._busy)return;const own=(window.Bonus&&Bonus.state().own)||{},n=Profile.nick(),code=Profile.code();
@@ -1313,7 +1327,7 @@ PROFILE_BODY = """<h1>👤 내 프로필</h1><p class="lead">가입 없이 별�
 
 PROFILE_CSS = """
 nav a.me{display:flex;align-items:center;gap:4px;max-width:150px;border-color:#ff3d7f88}nav a.me i{font-style:normal}nav a.me b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav a.me.new{color:#fff;background:#ff3d7f33;border-color:var(--a);box-shadow:0 0 10px #ff3d7f66}
-@media (max-width:560px){nav a.me b{display:none}nav a.me.new b{display:inline}nav a.me.new b{font-size:0}nav a.me.new b::after{content:'프로필';font-size:12px}}@media (max-width:420px){nav .hs{display:none}nav{gap:4px}}nav a{white-space:nowrap}@media (max-width:380px){nav a{padding:5px 5px!important;font-size:11.5px!important}.logo{font-size:21px!important}.logo span{font-size:16px!important}header .wrap{gap:6px}nav{gap:3px}}
+@media (max-width:620px){nav a.me b{display:none}nav a.me.new b{display:inline}nav a.me.new b{font-size:0}nav a.me.new b::after{content:'프로필';font-size:12px}}@media (max-width:420px){nav .hs{display:none}nav{gap:4px}}nav a{white-space:nowrap}@media (min-width:421px) and (max-width:540px){.rk-i{display:inline}.rk-t{display:none}nav{gap:4px!important}nav a{padding:5px 7px!important;font-size:12px}nav a.att{gap:2px;padding:5px 6px!important}}@media (max-width:380px){nav a{padding:5px 5px!important;font-size:11.5px!important}.logo{font-size:21px!important}.logo span{font-size:16px!important}header .wrap{gap:6px}nav{gap:3px}}
 .preshare{margin:4px 0 14px}.preshare small{margin-left:4px}
 .mkp{margin:6px 0 0}.mkp .btn{display:inline-block}
 #profpage .pv{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 0}#profpage .pav{font-size:56px;line-height:1.1}#profpage .pav.gold{border:3px solid #ffd23f;border-radius:50%;padding:4px 10px;box-shadow:0 0 18px #ffd23f99,inset 0 0 12px #ffd23f55}#profpage .pv b{font-size:22px}#profpage .pv small{color:var(--muted)}
@@ -1346,8 +1360,20 @@ GAMEPLAY_JS = r"""(function(){const ok=function(){try{return location.hostname==
 const send=function(g,k,b){fetch('/api/play?k='+k+'&g='+g,b?{method:'POST',keepalive:true,headers:{'content-type':'text/plain'},body:b}:{method:'POST',keepalive:true}).catch(function(){})},Q={};
 window.nrPlay=function(g,sc){try{g=String(g||'');if(!/^[a-z0-9]{2,11}$/.test(g)||!ok())return;sc=Math.max(0,Math.floor(+sc||0));if(Q[g]){if(sc>Q[g].s)Q[g].s=sc;return}
 const t=Date.now();if(L[g]&&t-L[g]<3000)return;Q[g]={s:sc};setTimeout(function(){try{L[g]=Date.now();const s=Q[g].s;delete Q[g];const c=window.Profile&&Profile.code&&Profile.code();send(g,'p',c?JSON.stringify({c:c,s:s}):null)}catch(e){}},500)}catch(e){}};
-try{const m=location.pathname.match(/^\/(?:games|en)\/([a-z0-9]{2,11})\/?$/);if(!m||!ok())return;const g=m[1],d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+try{const m=location.pathname.match(/^\/(?:games|en)\/([a-z0-9]{2,11})\/?$/);if(!m||!ok()||document.querySelector('.gnotice'))return;const g=m[1],d=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 if(localStorage.getItem('nr_gday_'+g)===d)return;setTimeout(function(){try{if(document.visibilityState==='hidden')return;localStorage.setItem('nr_gday_'+g,d);send(g,'o')}catch(e){}},1500)}catch(e){}})();"""
+
+
+# 잠시 내린 게임(BK 2026-12-13 "수준 미달 게임은 내려주세요"): meta.json "down": true.
+# 파일은 그대로 두고, 홈·게임 목록·순위·공략·추천·사이트맵에서 빼고 /games/<slug>·/guide/<slug> 에는 '고치는 중' 공지만 보여 준다(noindex, 광고 없음).
+# 표시를 지우면 원래대로 돌아온다. hidden(테스터 전용)·unlisted(목록에서만 뺌)와는 별개. 주소에 붙이는 우회(?preview 등)는 없다.
+# 로컬 검수: 환경변수 PG_SHOW_DOWN=1 로 빌드하면 down 을 무시하고 정상 게임으로 만든다(배포 빌드에는 쓰지 않는다).
+DOWN_NOW: set[str] = set()  # build() 가 이번 빌드에서 내려가 있는 게임 slug 를 채운다 → page() 가 상점 자료에서 뺀다
+DOWN_TEXT = "더 좋게 고치는 중이에요. 곧 다시 열어요."
+
+
+def show_down() -> bool:
+    return os.environ.get("PG_SHOW_DOWN", "").strip() == "1"
 
 
 # 영어판 짝(2026-11-16 BK: 레딧 영어권 유입). 한국어 경로 → 영어 경로. build() 가 실제로 만든 것만 채운다.
@@ -1387,7 +1413,7 @@ B.render();return B})();
 SKY_EN_SHOP_CSS = (".gshop{margin:14px 0;border:2px solid #e8b05a;border-radius:14px;background:var(--card);padding:0 12px}.gshop summary{cursor:pointer;padding:11px 0;font-weight:800;list-style:none}.gshop summary::-webkit-details-marker{display:none}.gshop summary small{color:var(--mute);font-weight:400}"
                    ".gshop h4{margin:10px 0 6px;font-size:14px}.gshop .gsi{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-bottom:10px}"
                    ".gshop .gsi button,.gsb-b{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-align:center}"
-                   ".gsb-b{display:inline-block;padding:8px 14px;font-weight:700;border-color:#e8b05a}.gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:11px;color:var(--mute)}.gshop .gsi button .pr{color:#b0702a;font-weight:800}"
+                   ".gsb-b{display:inline-block;padding:8px 14px;font-weight:700;border-color:#e8b05a}.gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:12px;color:var(--mute)}.gshop .gsi button .pr{color:#b0702a;font-weight:800}"
                    ".gshop .gsi button.lock{border-style:dashed}.gshop .gsi button.sel{border-color:#e8b05a;box-shadow:0 0 10px #e8b05a66}"
                    ".btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3a2e22;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:99999;box-shadow:0 4px 16px #0006;max-width:90vw;text-align:center}"
                    ".gcard{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--acc);border-radius:12px;padding:12px 14px;margin:14px 0}.gcard b{color:var(--acc)}"
@@ -1458,7 +1484,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
 <header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략</a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">⚖️</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">🏆</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>👤</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>🪙<b>0</b></a></nav></div></header>
 <main class="wrap">{body}</main>
 <footer><div class="wrap"><p class="gameover">GAME OVER? CONTINUE ▶</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
-<script>{SHARE_JS}{BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
+<script>{SHARE_JS}{bonus_data(DOWN_NOW) + BONUS_CODE if DOWN_NOW else BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
 
 
 def yt_url(cfg: dict) -> str:
@@ -1511,14 +1537,21 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     cards = "".join(qcard(q, f"오늘의 질문 {i + 1}") for i, q in enumerate(todays))
     if short_q:  # 쇼츠 보고 주소 치고 들어온 사람이 바로 찾게 맨 위에
         cards = qcard(short_q, "📺 쇼츠에 나온 질문") + cards
-    allgames = load_games()
+    everygame = load_games()
+    # meta.json "down": true = 잠시 내린 게임(BK 12/13). 아래에서 공지 페이지만 만들고 나머지 모든 목록에서 뺀다. PG_SHOW_DOWN=1 이면 무시.
+    downs = [] if show_down() else [g for g in everygame if g.get("down")]
+    DOWN_NOW.clear()
+    DOWN_NOW.update(g["slug"] for g in downs)
+    allgames = [g for g in everygame if g["slug"] not in DOWN_NOW]
     # meta.json "hidden": true = 테스터 전용 체험판(BK 11/14 네온 레이드). 목록·순위 탭·사이트맵에서 빼고 페이지만 noindex로 만든다.
     games = [g for g in allgames if not g.get("hidden")]
     # meta.json "unlisted": true = 홈·게임 목록 칸에서만 뺀다(BK 12/10 인기 없는 게임 정리). 페이지·주소·사이트맵·검색은 그대로.
     listed = [g for g in games if not g.get("unlisted")]
     grid = game_grid(listed)
     trial = trial_box([g for g in allgames if g.get("hidden")])
-    guides = load_guides(allgames)
+    guides = load_guides(everygame)  # 내린 게임 공략도 글 검사(길이·겹침)는 그대로 한다
+    down_guides = [x for x in guides if x.get("game") in DOWN_NOW]
+    guides = [x for x in guides if x.get("game") not in DOWN_NOW]
     en_guides = load_en_guides()
     EN_ALT.clear()
     if (HERE / "games/sky/en.html").exists() and (HERE / "static/js/sky-en.js").exists():
@@ -1601,8 +1634,19 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
                       crumbs(cfg, [("게임", "games"), (g["name"], f"games/{g['slug']}")])], noindex=bool(g.get("hidden")),
               og=f"{g['og']}?v={static_ver(g['og'])}" if g.get("og") and (HERE / "static" / g["og"]).exists() else None)
 
+    (out / "guide").mkdir(exist_ok=True)
+    for g in downs:  # 잠시 내린 게임: 게임·공략 주소에 '고치는 중' 공지만
+        for path in [f"games/{g['slug']}"] + [f"guide/{x['slug']}" for x in down_guides if x["game"] == g["slug"]]:
+            write(path, f"{g['name']} 고치는 중 | {cfg['siteName']}", f"{g['name']}{josa(g['name'])} 더 좋게 고치는 중이에요. 곧 다시 열어요.",
+                  notice_body("🛠️", f"{g['name']}{josa(g['name'])} 잠시 쉬어요", DOWN_TEXT), noindex=True)
+    for slug, name in RETIRED.items():  # 서비스 종료 게임: 옛 게임·공략 주소에 공지만
+        if any(g["slug"] == slug for g in everygame):
+            raise ValueError(f"{slug}: RETIRED(서비스 종료) 목록에 있는데 games/{slug} 폴더가 있음")
+        for path in (f"games/{slug}", f"guide/{slug}"):
+            write(path, f"{name} 서비스 종료 안내 | {cfg['siteName']}", f"{name}{josa(name)} 서비스를 종료했어요. 5락실의 다른 무료 게임을 즐겨 보세요.",
+                  notice_body("🕹️", f"{name}{josa(name)} 서비스를 종료했어요", RETIRED_TEXT), noindex=True)
+
     if guides:
-        (out / "guide").mkdir(exist_ok=True)
         base_u = cfg["baseUrl"].rstrip("/")
         hub = ('<h1>📖 공략·가이드</h1><p class="lead">5락실 게임을 직접 만든 사람이 게임 코드에 들어 있는 실제 규칙(점수 계산, 속도가 빨라지는 방식, 판정 범위)을 바탕으로 쓴 공략입니다. '
                '처음 하는 분은 각 글의 앞부분만 읽어도 충분하고, 순위를 노린다면 뒤쪽 요령과 숫자 표를 참고하세요.</p>')
@@ -1658,9 +1702,12 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     gnames = json.dumps({g["slug"]: g["name"] for g in ranked}, ensure_ascii=False)
     write("profile", f"내 프로필 | {cfg['siteName']}", "5락실 프로필. 가입 없이 별명·아바타를 정하고 복구 코드로 다른 기기에서도 코인·스킨을 이어 써요.",
           PROFILE_BODY + MYREC_BODY, COMMON_JS + PROFILE_PAGE_JS + f"const GN={gnames};" + MYREC_JS, noindex=True)
+    bonus_body = BONUS_BODY
+    if "survivor" in DOWN_NOW:  # 상점 안내 문구에서도 내려가 있는 동안만 뺀다(꼬리·사운드는 별빛·통통에서 그대로 쓴다)
+        bonus_body = bonus_body.replace("별빛 요격대 우주선, 통통이, 네온 생존자 루미 뒤에", "별빛 요격대 우주선과 통통이 뒤에").replace("별빛 요격대·통통 네온런·네온 생존자의 효과음", "별빛 요격대·통통 네온런의 효과음")
     write("bonus", f"출석체크·코인 상점 | {cfg['siteName']}", "5락실 출석체크·오늘의 미션. 코인을 모아 아바타·칭호·스킨을 모으고 이어하기에 써요. 게임은 모두 무료.",
-          BONUS_BODY, "window.FPG=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮")] for g in games}, ensure_ascii=False) + ";", noindex=True)
-    write("admin", f"관리자 | {cfg['siteName']}", "관리자 전용", ADMIN_BODY + ADMIN_SKYFB + ADMIN_Q + ADMIN_BOARD, "window.AGN=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮"), i] for i, g in enumerate(games)}, ensure_ascii=False) + ";" + "window.AGI=" + json.dumps(load_grant_items(HERE / "games"), ensure_ascii=False) + ";" + ADMIN_JS + ADMIN_SKYFB_JS + ADMIN_Q_JS + ADMIN_BOARD_JS, noindex=True)
+          bonus_body, "window.FPG=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮")] for g in games}, ensure_ascii=False) + ";", noindex=True)
+    write("admin", f"관리자 | {cfg['siteName']}", "관리자 전용", ADMIN_BODY + ADMIN_SKYFB + ADMIN_Q + ADMIN_BOARD, "window.AGN=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮"), i] for i, g in enumerate([g for g in everygame if not g.get("hidden")])}, ensure_ascii=False) + ";" + "window.AGI=" + json.dumps(load_grant_items(HERE / "games"), ensure_ascii=False) + ";" + ADMIN_JS + ADMIN_SKYFB_JS + ADMIN_Q_JS + ADMIN_BOARD_JS, noindex=True)
     write("board", f"게시판 | {cfg['siteName']}", "5락실 게시판. 게임 이야기, 건의, 오류 제보, 프로필 문의.", BOARD_BODY, BOARD_JS, noindex=True)
     write("board-rules", f"게시판 이용 지침 | {cfg['siteName']}", "5락실 게시판 이용 지침과 제재 기준.", BOARD_RULES, noindex=True)
 
@@ -1717,7 +1764,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
           "<p>위 행위가 확인되면 해당 기록·게시물을 알리지 않고 지우거나 이용을 제한할 수 있습니다.</p>"
           "<h2>4. 게시물</h2><p>게시판 글의 책임은 작성자에게 있습니다. 운영 원칙이나 법에 어긋나는 글, 신고가 쌓인 글은 숨기거나 삭제할 수 있습니다.</p>"
           "<h2>5. 광고</h2><p>사이트에는 제3자 광고가 표시될 수 있으며 ‘광고’라고 구분해 표시합니다. 광고 속 상품·서비스에 대한 책임은 해당 광고주에게 있습니다.</p>"
-          "<h2>6. 저작권</h2><p>사이트의 게임, 그림, 글은 운영자가 직접 만든 것으로 무단 복제·배포를 금지합니다. 결과 화면 공유와 링크 공유는 자유롭게 하셔도 됩니다.</p>"
+          "<h2>6. 저작권</h2><p>사이트의 게임(프로그램 코드 포함), 캐릭터, 그림, 글은 운영자의 저작물입니다. 운영자의 허락 없이 복제·수정·재배포하거나, 다른 사이트·앱·게임 포털에 올리거나, 판매·상업적으로 이용하는 것을 금지합니다. 소스 코드가 GitHub 등에 공개되어 있어도 같습니다. 일부 음악·효과음·3D 모델·글꼴·라이브러리는 각 원작자의 라이선스(CC0·SIL OFL·MIT 등)를 따르며, 이 조항은 그 라이선스를 바꾸지 않습니다. 결과 화면·플레이 영상 공유와 링크 공유는 자유롭게 하셔도 됩니다. 허락 문의는 <a href=\"/contact\">문의 페이지</a>로 받습니다.</p>"
           "<h2>7. 책임의 한계</h2><p>무료 서비스 특성상 기록 유실이나 일시 중단이 생길 수 있으며, 고의나 중대한 과실이 없는 한 이에 대한 책임을 지지 않습니다.</p>"
           f"<h2>8. 문의</h2><p><a href=\"mailto:{esc(email)}\">{esc(email)}</a> · <a href=\"/contact\">문의 페이지</a></p>")
     write("privacy", f"개인정보처리방침 | {cfg['siteName']}", f"{cfg['siteName']} 개인정보처리방침",

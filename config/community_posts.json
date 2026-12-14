@@ -1,6 +1,6 @@
 {
- "_doc": "채널 '게시물' 예고 글을 영상 공개 예약 직후 텔레그램으로 보낼지 (BK 11/23 '구독할 이유'). pipeline.community_posts. 웹소설은 config/webnovel.json preview.",
+ "_doc": "채널 '게시물' 예고 글을 영상 공개 예약 직후 텔레그램으로 보낼지 (BK 11/23 '구독할 이유'). pipeline.community_posts. 웹소설은 config/webnovel.json preview. 12/13 BK '밸런스게임 댓글은 텔레그램으로 주지마' → raksil(밸런스 '댓글로 A/B' 예고 글) 끔.",
  "uncle": true,
- "raksil": true,
+ "raksil": false,
  "music": true
 }

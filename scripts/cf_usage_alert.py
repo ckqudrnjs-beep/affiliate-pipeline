@@ -30,6 +30,10 @@ LIMITS = {  # Workers Free 하루 한도(계정 전체)
     "req": ("Functions 요청", 100_000),
     "read": ("D1 읽기(행)", 5_000_000),
     "write": ("D1 쓰기(행)", 100_000),
+    # 같이 하기 방 서버(Durable Objects, raid-coop). 12/14 추가: 에잇섬 8명 방이 메시지를 많이 보냄.
+    # 웹소켓으로 받은 메시지 20개 = 요청 1회로 센다(Cloudflare 요금 규칙). 지표는 실제 개수라 20으로 나눈 값으로 본다.
+    "do_req": ("방 서버 요청(메시지÷20)", 100_000),
+    "do_gbs": ("방 서버 시간(GB-초)", 13_000),
 }
 LEVELS = (90, 70)
 SITE = "https://5raksil.com"
@@ -68,7 +72,7 @@ def usage(token: str, account: str, now: dt.datetime) -> dict[str, int | None]:
     """오늘(UTC) 사용량. 읽지 못한 항목은 None."""
     start = now.strftime("%Y-%m-%dT00:00:00Z")
     day = now.strftime("%Y-%m-%d")
-    out: dict[str, int | None] = {"req": None, "read": None, "write": None}
+    out: dict[str, int | None] = {"req": None, "read": None, "write": None, "do_req": None, "do_gbs": None}
     acc = '{ viewer { accounts(filter: {accountTag: $a}) { %s } } }'
     req = 0
     ok = False
@@ -89,6 +93,22 @@ def usage(token: str, account: str, now: dt.datetime) -> dict[str, int | None]:
         out["read"] = sum(int(r["sum"]["rowsRead"]) for r in rows)
         out["write"] = sum(int(r["sum"]["rowsWritten"]) for r in rows)
     except (TypeError, KeyError, IndexError):
+        pass
+    # 방 서버(Durable Objects). 휴면 웹소켓이라 받은 메시지가 invocations 의 requests 에 들어간다.
+    q = "query($a: string!, $d: Date!) " + acc % "x: durableObjectsInvocationsAdaptiveGroups(limit: 100, filter: {date_geq: $d, date_leq: $d}) { sum { requests } }"
+    d = gql(token, q, {"a": account, "d": day})
+    try:
+        rows = d["viewer"]["accounts"][0]["x"]
+        out["do_req"] = -(-sum(int(r["sum"]["requests"]) for r in rows) // 20)
+    except (TypeError, KeyError, IndexError, ValueError):
+        pass
+    # 실행 시간: activeTime(마이크로초) × 128MB. 조용할 땐 휴면이라 거의 0.
+    q = "query($a: string!, $d: Date!) " + acc % "x: durableObjectsPeriodicGroups(limit: 100, filter: {date_geq: $d, date_leq: $d}) { sum { activeTime } }"
+    d = gql(token, q, {"a": account, "d": day})
+    try:
+        rows = d["viewer"]["accounts"][0]["x"]
+        out["do_gbs"] = round(sum(int(r["sum"]["activeTime"]) for r in rows) / 1e6 * 0.128)
+    except (TypeError, KeyError, IndexError, ValueError):
         pass
     return out
 

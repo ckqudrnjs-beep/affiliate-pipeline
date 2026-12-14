@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // Steam-Grade FPS Audio Synthesizer (Master Dynamics Compressor + Precision Scheduling + Tactical Foley)
 window.FPS_AUDIO = (() => {
   let ctx = null;
@@ -104,6 +105,8 @@ window.FPS_AUDIO = (() => {
     shotgun:  { crack: 0,    crackMs: 0,   blast: 1.2,  bTau: 0.04, bFc: 1150, thump: 1.0, f0: 82, f1: 30, tTau: 0.07, ring: [[420, 0.1, 0.05]], mech: [], cyc: [[0.24, "slide", 1.0], [0.36, "clunk", 0.8], [0.48, "slide", 0.9], [0.58, "clunk", 1.0]], tail: 0.42, tlTau: 0.3, tlFc: 620, len: 0.8, vol: 0.85 },
     pistol:   { crack: 0,    crackMs: 0,   blast: 0.8,  bTau: 0.012, bFc: 3000, thump: 0.45, f0: 225, f1: 80, tTau: 0.018, ring: [[2700, 0.04, 0.03]], mech: [[0.03, 3200, 0.16, 0.004]], tail: 0.17, tlTau: 0.09, tlFc: 1100, len: 0.35 },
     revolver: { crack: 0.35, crackMs: 0.6, blast: 1.1,  bTau: 0.03, bFc: 2000, thump: 0.8, f0: 140, f1: 40, tTau: 0.05, ring: [[2400, 0.08, 0.08], [3700, 0.04, 0.05]], mech: [], cyc: [[0.26, "cock", 0.8]], tail: 0.36, tlTau: 0.26, tlFc: 760, len: 0.75, vol: 0.8 },
+    // 에잇섬 전투소총 '너울'(12/14): 파도보다 낮고 묵직하게(저음 쿵·짧은 금속 울림·긴 낮은 꼬리)
+    heavy:    { crack: 0.7, crackMs: 0.8, blast: 1.15, bTau: 0.036, bFc: 1150, thump: 1.05, f0: 98, f1: 30, tTau: 0.062, ring: [[780, 0.08, 0.05]], mech: [[0.06, 1200, 0.24, 0.009], [0.088, 1750, 0.10, 0.006]], tail: 0.46, tlTau: 0.24, tlFc: 520, len: 0.85, vol: 0.7 },
   };
   const gunBufs = {};
   let reverb = null, reverbIn = null, lastOwn = null;
@@ -422,8 +425,10 @@ window.FPS_AUDIO = (() => {
       tone(c, masterGain, t + 0.79, 180, 90, 0.05, "triangle", 0.11);
     },
     // 12/11: 맞힘 = 몸은 '퍽+딱', 머리는 쇳소리 '팅' — 눈 감고도 구분되게
-    hit(crit) {
+    hit(crit, streak = 0) {
       const c = ensure(); if (!c || !noiseBuf) return; const t = c.currentTime;
+      // 3라운드: 연속 맞힘이면 짧은 '틱' 음이 한 발마다 반음씩 오름(둘째 인자 없으면 예전과 같음)
+      if (streak > 0) { const f = 880 * Math.pow(1.0595, Math.min(streak, 8)); tone(c, masterGain, t + 0.012, f, f * 1.02, 0.06, "triangle", 0.07); }
       if (crit) {
         [[2950, 0.32], [4150, 0.18], [6300, 0.09]].forEach(([f, v]) => tone(c, masterGain, t, f, f * 0.985, 0.28, "sine", v * 0.35));
         nb(c, masterGain, t, 0.025, 7000, "highpass", 0.7, 0.10);
@@ -459,6 +464,23 @@ window.FPS_AUDIO = (() => {
       noiseBurst(0.55, 420, "lowpass", 0.7, 0.35, 0, 110);
       punch(120, 24, 0.45, "sawtooth", 0.28, 0);
       noiseBurst(0.26, 1500, "bandpass", 1.1, 0.16, 0.03, 380);
+    },
+    // 3라운드(12/13) 추가: 무기 꺼내는 딸깍(0.08초) · 제자리 점프 발돋움 · 라운드 패배 내려가는 2음. 기존 소리는 그대로
+    weaponSwap() {
+      noiseBurst(0.03, 2600, "bandpass", 2.2, 0.13, 0, 1500);
+      punch(420, 230, 0.05, "triangle", 0.09, 0.006);
+      noiseBurst(0.035, 3800, "bandpass", 2.6, 0.12, 0.05);
+      punch(300, 170, 0.03, "triangle", 0.07, 0.05);
+    },
+    jump() {
+      punch(150, 82, 0.07, "sine", 0.15, 0);
+      noiseBurst(0.07, 900, "bandpass", 1.1, 0.08, 0, 2100);
+    },
+    roundLose() {
+      [[392.0, 0], [293.66, 0.16]].forEach(([f, d]) => {
+        punch(f, f * 0.97, 0.26, "triangle", 0.09, d);
+        punch(f / 2, f / 2 * 0.97, 0.3, "sine", 0.06, d);
+      });
     },
     roundWin() {
       [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {

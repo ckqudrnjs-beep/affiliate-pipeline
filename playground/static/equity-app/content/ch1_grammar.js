@@ -94,6 +94,11 @@
     jobcenter: function () { return pick(["일자리센터", "일자리센터 게시판 앞", "상담 대기석"]); },
     park: function () { return pick(["공원", "공원 벤치", "산책로"]); }
   };
+  var PLACE_NAME = { home: "잠자리", bank: "은행", office: "회사", market: "시장", scrapyard: "고물상", community: "주민센터", hospital: "병원", library: "도서관", cafe: "카페", jobcenter: "일자리센터", park: "공원" };
+  var WAY_KO = {
+    to: function (n) { return pick([n + " 가는 길이다.", n + "에 가려고 버스를 탔다.", n + " 쪽으로 가는 정류장."]); },
+    back: function (n) { return pick([n + "에서 늦게 나왔다.", n + "에서 나오니 밤이 깊었다.", n + " 일을 마치고 나오는 길."]); }
+  };
   var LOW = ["요즘은 이런 일 하나에도 기운이 빠진다.", "오늘따라 다 귀찮다.", "머릿속이 뿌옇다.", "한숨부터 나온다."];
   var HIGH = ["요즘은 이 정도는 웃어넘길 여유가 있다.", "기분이 나쁘지 않은 날이다.", "몸이 가볍다."];
 
@@ -413,7 +418,7 @@
     prep: function (c) { c.amt = rnd(Math.max(5000, Math.min(c.amt, 40000))); },
     title: ["체인이 빠졌다", "빌린 자전거", "삐걱"],
     d: [
-      function (c) { return c.who + "한테 빌린 자전거 체인이 " + c.at + " 근처에서 빠졌다. 손에 기름이 묻는다."; },
+      function (c) { return c.who + "한테 빌린 자전거 체인이 " + c.at + "에서 빠졌다. 손에 기름이 묻는다."; },
       function (c) { return "얻어 탄 중고 자전거 뒷바퀴가 주저앉았다. 수리점 가면 " + c.A + " 정도. " + c.wxKo; },
       function (c) { return "페달이 헛돈다. 일하러 가는 길인데 자전거가 멈췄다."; }
     ],
@@ -869,7 +874,7 @@
     ]; } });
 
   // 37 교통카드 잔액
-  F({ id: "card_short", card: "money", roles: ["stranger", "young"], places: ["jobcenter", "market", "bank", "office", "hospital", "scrapyard", "library"],
+  F({ id: "card_short", card: "money", way: "to", roles: ["stranger", "young"], places: ["jobcenter", "market", "bank", "office", "hospital", "scrapyard", "library"],
     prep: function (c) { c.amt = rnd(Math.max(1500, Math.min(c.u, 10000))); c.who = "기사님"; },
     title: ["잔액이 부족합니다", "삑—", "버스 앞에서"],
     d: [
@@ -904,12 +909,12 @@
     ]; } });
 
   // 39 형 연락
-  F({ id: "bro_call", card: "parents", roles: ["bro"], places: ["home", "cafe", "bank", "hospital", "scrapyard"], amt: 2,
+  F({ id: "bro_call", card: "family", roles: ["bro"], places: ["home", "cafe", "bank", "hospital", "scrapyard"], amt: 2,
     title: ["형한테서", "오랜만의 메시지", "\"잘 지내냐\""],
     d: [
       function (c) { return "형한테 메시지. \"잘 지내냐.\" 몇 달 만이다. 뭔가 부탁할 게 있는 말투다."; },
       function (c) { return "형 전화. \"엄마 생신 선물 같이 하자. " + c.A + "씩.\" 지금 " + c.A + "이 어떤 돈인지 형은 모른다."; },
-      function (c) { return "형이 " + c.at + " 근처라며 잠깐 보자고 한다. 얼굴이 많이 상했다고 엄마가 그랬다."; }
+      function (c) { return "형이 " + c.at + "에 와 있다며 잠깐 보자고 한다. 얼굴이 많이 상했다고 엄마가 그랬다."; }
     ],
     ch: function (c) { return [
       o("만나러 간다", { ap: 2, stam: -2 }, function (s) {
@@ -963,7 +968,7 @@
     prep: function (c) { c.who = "그 사람"; c.amt = rnd(Math.max(10000, Math.min(c.amt, 60000))); },
     title: ["두 번째 만남", "\"이번 주말에 시간 돼요?\"", "다시 연락"],
     d: [
-      function (c) { return "소개팅에서 만난 그 사람이 연락했다. \"" + c.at + " 근처 산책할래요?\""; },
+      function (c) { return "소개팅에서 만난 그 사람이 연락했다. \"" + c.at + "에서 잠깐 걸을래요?\""; },
       function (c) { return "\"지난번에 얘기한 전시, 같이 갈래요?\" 입장료가 " + c.A + "."; },
       function (c) { return "그 사람이 내 얘기를 기억하고 있었다. \"요즘 일은 좀 괜찮아요?\" 답장을 고민한다."; }
     ],
@@ -1031,7 +1036,7 @@
 
   // 46 무료 강의 vs 유료 강의
   F({ id: "free_lecture", card: "study", roles: ["counsel"], places: ["jobcenter", "library", "community"], amt: 5,
-    prep: function (c) { c.topic = pick(["엑셀 실무", "영상 편집", "용접 기초", "바리스타", "사무 회계"]); c.amt = rnd(Math.max(50000, Math.min(c.amt, 400000))); },
+    prep: function (c) { c.topic = pick(["엑셀 실무", "영상 편집", "엑셀·코딩 기초", "컴퓨터 활용", "웹 코딩 기초"]); /* 감독관 1회 5번: 보상이 IT 라 강의도 컴퓨터 쪽만 */ c.amt = rnd(Math.max(50000, Math.min(c.amt, 400000))); },
     title: ["배우면 달라질까", "강의 안내", "공부할 시간"],
     d: [
       function (c) { return c.topic + " 무료 강의, 8주 과정. 평일 낮 매일. " + c.ga + " \"수료하면 연계 취업\"이라는데 일을 쉬어야 한다."; },
@@ -1306,6 +1311,8 @@
   var DAYS_GAP = 10;
   function eligible(fr, s, c, placeId) {
     if (placeId && fr.places.indexOf(placeId) < 0) return false;
+    // 4R 비평 5: 문자·전화로 오는 일(가족 사칭·대출 문자·택배 문자·엄마·형 연락)은 장소와 상관없다 → 아침 카드로만
+    if (placeId && placeId !== "home" && /^(sms_|spam_flood$|mom_call$|bro_call$|guarantee_call$)/.test(fr.id)) return false;
     var used = (s.gramUsed || {})[fr.id];
     if (used != null && s.day - used < DAYS_GAP && s.day >= used) return false;
     try { if (fr.when && !fr.when(s, c)) return false; } catch (e) { return false; }
@@ -1335,6 +1342,8 @@
     var c = makeCtx(s, placeId, fr, wx);
     var title = typeof fr.title === "function" ? fr.title(c) : pick(fr.title);
     var desc = pick(fr.d)(c);
+    // 3R 비평 5: 길 위에서 생기는 일(버스·막차)은 그 장소에 오가는 길이라고 먼저 밝힌다(고물상에 왔는데 '버스 앞에서'가 뜬금없었다)
+    if (fr.way && placeId) desc = WAY_KO[fr.way](PLACE_NAME[placeId] || "동네") + " " + desc;
     if (fr.out && desc.indexOf(c.wxKo) < 0 && P(0.4)) desc = c.wxKo + " " + desc;
     var rv = (s.gramRel || {})[c.who];
     if (rv != null && rv <= -3 && P(0.6)) desc += " 지난번 일이 아직 좀 걸린다.";
@@ -1342,6 +1351,15 @@
     if (c.low && P(0.35)) desc += " " + pick(LOW);
     else if (c.high && P(0.25)) desc += " " + pick(HIGH);
     var choices = fr.ch(c);
+    // 돈이 없어 고를 게 하나뿐이면, 돈 대신 사정을 말하는 길을 하나 더 준다(첫 며칠 빈손 대비)
+    var freeN = choices.filter(function (ch) { return !(ch.reqCash && (s.cash || 0) < ch.reqCash) && !(ch.req && !ch.req(s)); }).length;
+    if (freeN < 2) {
+      choices = choices.concat([{ labelKo: "지금은 빈손이라고 솔직히 말한다",
+        fx: function (st) {
+          if (rand() < 0.5) { st.mental = Math.min(100, (st.mental || 0) + 2); return "\"그럴 때도 있지.\" 생각보다 아무렇지 않게 넘어갔다."; }
+          st.mental = Math.max(0, (st.mental || 0) - 3); return "말하고 나니 얼굴이 화끈거렸다. 정신 -3";
+        } }]);
+    }
 
     s.gramUsed = s.gramUsed || {};
     s.gramUsed[fr.id] = day;

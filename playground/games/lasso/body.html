@@ -1,5 +1,8 @@
-<h1>🧲 네온 올가미</h1><p class="lead">손가락이나 마우스로 빛의 선을 그어 고리를 닫으면, 고리 안의 네온 코어를 한꺼번에 잡아요. 한 번에 많이 묶을수록 점수가 크게 뛰고, 기뢰는 피해야 해요. 90초에서 시작해 잘하면 시간이 늘어나요.</p>
-<style>.nl-wrap *{box-sizing:border-box}
+<h1>🧲 네온 올가미</h1><p class="lead">빛의 선을 그어 고리를 닫으면 고리 안의 네온 코어를 한꺼번에 잡아요. 한 번에 많이 묶을수록 점수가 크게 뛰고, 기뢰는 피해야 해요. 90초에서 시작해 잘하면 시간이 늘어나요.</p>
+<style>
+h1{margin:12px 0 2px}.lead{margin:0 0 6px}.preshare{margin:2px 0 8px}
+@media (max-width:560px){h1{font-size:24px;margin:8px 0 2px}.lead{font-size:13px;line-height:1.45;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.preshare{margin:0 0 6px}}
+.nl-wrap *{box-sizing:border-box}
 .nl-wrap{
   margin:0;padding:0;color:var(--ink);
   font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
@@ -7,111 +10,155 @@
 }
 .nl-wrap [hidden]{display:none!important}
 
-/* Top Title & Controls */
-.nl-head{
-  display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:8px 0 12px
-}
-.nl-head h1{
-  font-family:var(--hd);font-weight:400;font-size:clamp(26px,4.5vw,34px);line-height:1.2;
-  margin:0;color:#fff;text-shadow:0 0 14px #ff3d7f88
-}
-.nl-head .sub{color:var(--muted);font-size:14px;margin:4px 0 0}
-.nl-tag{
-  font-family:var(--px);font-size:12px;letter-spacing:1px;color:var(--y);
-  border:2px solid var(--y);padding:4px 7px 3px;border-radius:4px;
-  text-shadow:0 0 6px #ffd23f88;display:inline-block;margin-bottom:6px
-}
-.nl-topbtns{display:flex;gap:6px;flex-wrap:wrap}
+/* 놀이 자리: 기본(세로·좁은 화면)은 버튼 → 점수 칸 → 판 순서 */
+.nl-play{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"btns" "hud" "stage";gap:8px;scroll-margin-top:66px}
+.nl-topbtns{grid-area:btns;display:flex;gap:6px;flex-wrap:wrap}
 .nl-sbtn{
-  font:inherit;font-size:13px;font-weight:700;padding:7px 11px;border-radius:9px;
-  border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer
+  font:inherit;font-size:13px;font-weight:700;padding:6px 11px;border-radius:9px;min-height:44px;
+  display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.25;
+  border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-decoration:none
 }
 .nl-sbtn:hover,.nl-sbtn.on{border-color:var(--y);color:var(--y)}
 
-/* HUD Bar */
-.nl-hud{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px
-}
+/* 점수 칸 */
+.nl-hud{grid-area:hud;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .nl-hcard{
+  position:relative;overflow:hidden;
   background:linear-gradient(180deg,var(--card2),var(--card));
   border:2px solid var(--line);border-radius:12px;padding:8px 12px;
   box-shadow:0 4px 0 #00000066
 }
-.nl-hcard small{display:block;font-size:12px;color:var(--muted)}
+.nl-hcard small{display:block;font-size:12px;color:var(--muted);line-height:1.3}
 .nl-hcard b{
-  font-family:var(--px);font-size:clamp(13px,2.2vw,16px);color:#fff;
-  display:block;margin-top:3px;white-space:nowrap
+  font-family:var(--hd);font-weight:400;font-size:22px;line-height:1.15;color:#fff;letter-spacing:.3px;
+  display:block;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums
 }
+.nl-hcard b .cc{font-size:13px;color:var(--muted)}
 .nl-hcard b.cy{color:var(--b)}
 .nl-hcard b.yl{color:var(--y)}
 .nl-hcard b.pk{color:var(--a)}
 .nl-hcard b.gr{color:var(--g)}
+/* 콤보가 끊기기까지 남은 시간 막대 */
+.nl-cbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:#00000055}
+.nl-cbar u{display:block;height:100%;background:var(--a);transform-origin:0 50%;transform:scaleX(0);text-decoration:none}
+.nl-cbar u.low{background:#ffb020}
+/* 마지막 10초·5초: 시간 칸 박동 */
+.nl-hcard.t10{border-color:#ffb020;animation:nlbeat 1s ease-in-out infinite}
+.nl-hcard.t10 b{color:#ffcf6b}
+.nl-hcard.t5{border-color:#ff4d4d;animation:nlbeat .5s ease-in-out infinite;background:linear-gradient(180deg,#4a1220,#2a0a16)}
+.nl-hcard.t5 b{color:#ff8a8a}
+@keyframes nlbeat{0%,100%{transform:scale(1)}40%{transform:scale(1.07)}}
 
-
-.nl-hud{scroll-margin-top:66px}
-@media (max-width:560px){
-  .nl-hud{gap:5px;margin-bottom:8px}
-  .nl-hcard{padding:5px 6px;border-radius:10px;text-align:center}
-  .nl-hcard small{font-size:12px;line-height:1.3}
-  .nl-hcard small .en{display:none}
-  .nl-hcard b{font-family:var(--hd);font-size:18px;margin-top:1px;letter-spacing:.3px}
-  .nl-hcard b .cc{font-size:12px}
-}
-@media (orientation:landscape) and (max-height:500px){
-  .nl-hud{gap:6px;margin-bottom:6px;scroll-margin-top:6px}
-  .nl-hcard{padding:4px 10px;display:flex;align-items:baseline;gap:8px}
-  .nl-hcard small{font-size:12px}.nl-hcard small .en{display:none}
-  .nl-hcard b{margin-top:0;font-size:14px}
-}
-
-/* Game Stage */
+/* 판 */
 .nl-stage{
-  position:relative;width:100%;aspect-ratio:4/3;max-height:72vh;
+  grid-area:stage;position:relative;width:100%;aspect-ratio:4/3;justify-self:center;
   background:#070314;border:3px solid var(--b);border-radius:18px;overflow:hidden;
   box-shadow:0 8px 0 #00000088,0 0 26px #22d3ee44,inset 0 0 36px #000;
-  touch-action:none;user-select:none
+  touch-action:none;user-select:none;-webkit-user-select:none
 }
-@media (min-width:561px){.nl-stage{width:min(100%,calc(72vh*4/3));margin:0 auto}}
-@media (max-width:560px){.nl-stage{aspect-ratio:640/750;max-height:none}}
-@media (orientation:landscape) and (max-height:500px){
-  .nl-stage{width:min(100%,calc((100dvh - 58px)*4/3));max-height:none;border-width:2px;border-radius:12px}
-  #overOverlay{padding:6px;justify-content:center}
-  #overOverlay h2{font-size:20px;margin:0 0 2px}
-  #overOverlay .nl-score-big{font-size:18px;margin:2px 0 4px}
-  #overOverlay>.nl-tag,#overComment{display:none}
-  #overOverlay .nl-stats-row{font-size:12px;gap:2px 10px;margin-bottom:6px}
-  #overOverlay .nl-btn{font-size:15px;padding:8px 14px 6px}
-  .nl-newbest{font-size:13px!important;margin:0 0 2px!important;padding:2px 8px!important}
-  #startOverlay{padding:8px}#startOverlay h2{font-size:20px}#startOverlay>p,#startOverlay>.nl-tag{display:none}
-  .nl-legend{font-size:12px;gap:4px;padding:6px;margin-bottom:8px}
-}
-.nl-overlay{overflow:auto}
-@media (max-width:560px){.nl-overlay{padding:10px;justify-content:flex-start}.nl-overlay h2{font-size:20px;margin-bottom:6px}.nl-overlay p{font-size:13.5px;margin-bottom:10px}.nl-legend{font-size:12px;line-height:1.4;padding:8px;margin-bottom:8px}#startOverlay>p,.nl-overlay>.nl-tag,#overComment{display:none}.nl-legend{gap:4px}.nl-stats-row{gap:6px 12px;margin-bottom:12px}.nl-btn{font-size:18px;padding:11px 20px 9px}}
-#nlCanvas{width:100%;height:100%;display:block;cursor:crosshair}
+.nl-stage.t10{border-color:#ffb020}
+.nl-stage.t5{border-color:#ff4d4d}
+/* 테두리 빛(5·8·12개 번쩍·마지막 10초 박동): 판의 box-shadow 를 바꾸면 매 프레임 판 전체를 다시 칠함 →
+   판 위에 같은 크기의 빛 테를 미리 칠해 두고 불투명도만 바꿈(game.js 가 자리·크기를 맞춤, 누르기는 통과) */
+.nl-play{position:relative;overflow-x:clip}  /* 빛 테가 화면 옆으로 넘쳐 휴대폰이 축소되지 않게 */
+@supports not (overflow-x:clip){.nl-glow .nl-rl,.nl-glow .nl-rr,.nl-glow .nl-rtl,.nl-glow .nl-rtr,.nl-glow .nl-rbl,.nl-glow .nl-rbr{display:none}}
+.nl-glow{position:absolute;pointer-events:none;z-index:3;--gc:#ffd23f;--gh:54px;--bw:3px;--gr:18px}
+.nl-glow i{position:absolute;opacity:0;will-change:opacity;pointer-events:none}
+.nl-glow .nl-rt,.nl-glow .nl-rb{left:var(--gr);right:var(--gr);height:calc(var(--gh) + var(--bw))}
+.nl-glow .nl-rl,.nl-glow .nl-rr{top:var(--gr);bottom:var(--gr);width:calc(var(--gh) + var(--bw))}
+.nl-glow .nl-rt{bottom:calc(100% - var(--bw));background:linear-gradient(to top,var(--gc) var(--bw),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--bw) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) 40%,transparent)}
+.nl-glow .nl-rb{top:calc(100% - var(--bw));background:linear-gradient(to bottom,var(--gc) var(--bw),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--bw) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) 40%,transparent)}
+.nl-glow .nl-rl{right:calc(100% - var(--bw));background:linear-gradient(to left,var(--gc) var(--bw),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--bw) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) 40%,transparent)}
+.nl-glow .nl-rr{left:calc(100% - var(--bw));background:linear-gradient(to right,var(--gc) var(--bw),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--bw) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) 40%,transparent)}
+.nl-glow .nl-rtl,.nl-glow .nl-rtr,.nl-glow .nl-rbl,.nl-glow .nl-rbr{width:calc(var(--gh) + var(--gr));height:calc(var(--gh) + var(--gr))}
+.nl-glow .nl-rtl{right:calc(100% - var(--gr));bottom:calc(100% - var(--gr));background:radial-gradient(circle at 100% 100%,transparent calc(var(--gr) - var(--bw)),var(--gc) calc(var(--gr) - var(--bw)),var(--gc) var(--gr),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--gr) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) calc(var(--gr) + var(--gh) * .4),transparent calc(var(--gr) + var(--gh)))}
+.nl-glow .nl-rtr{left:calc(100% - var(--gr));bottom:calc(100% - var(--gr));background:radial-gradient(circle at 0 100%,transparent calc(var(--gr) - var(--bw)),var(--gc) calc(var(--gr) - var(--bw)),var(--gc) var(--gr),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--gr) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) calc(var(--gr) + var(--gh) * .4),transparent calc(var(--gr) + var(--gh)))}
+.nl-glow .nl-rbl{right:calc(100% - var(--gr));top:calc(100% - var(--gr));background:radial-gradient(circle at 100% 0,transparent calc(var(--gr) - var(--bw)),var(--gc) calc(var(--gr) - var(--bw)),var(--gc) var(--gr),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--gr) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) calc(var(--gr) + var(--gh) * .4),transparent calc(var(--gr) + var(--gh)))}
+.nl-glow .nl-rbr{left:calc(100% - var(--gr));top:calc(100% - var(--gr));background:radial-gradient(circle at 0 0,transparent calc(var(--gr) - var(--bw)),var(--gc) calc(var(--gr) - var(--bw)),var(--gc) var(--gr),color-mix(in srgb,var(--gc) 45%,transparent) calc(var(--gr) + 2px),color-mix(in srgb,var(--gc) 18%,transparent) calc(var(--gr) + var(--gh) * .4),transparent calc(var(--gr) + var(--gh)))}
+.nl-glow.t10 i{animation:nlrim 1s ease-in-out infinite}
+.nl-glow.t5 i{animation:nlrim .5s ease-in-out infinite}
+@keyframes nlrim{0%,100%{opacity:.25}50%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.nl-glow.t10 i,.nl-glow.t5 i{animation:none;opacity:.6}}
+/* 5·8·12개 테두리 번쩍·'쿵'은 game.js 가 Web Animations 로 틂(클래스 껐다 켜기의 레이아웃 강제 없앰) */
+#nlBg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}#nlBg[hidden]{display:none}
+#nlCanvas{position:relative;width:100%;height:100%;display:block;cursor:crosshair;box-shadow:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.nl-play{user-select:none;-webkit-user-select:none}
+html.nl-on body{user-select:none;-webkit-user-select:none}
+html.nl-on .nl-wrap{touch-action:none}
+@media (pointer:coarse){html.nl-on{overflow:hidden;scrollbar-width:none;overscroll-behavior:none}}  /* 재검 5라운드: 판 중 휴대폰 화면 오른쪽 끝(스크롤 막대 자리) 끌기는 touchmove 를 막을 수 없음(cancelable=false) → 판 중엔 문서 스크롤 자체를 잠금(자리는 그대로, 판 끝나면 풀림) */
+.nl-flybox{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:60}
+.nl-fly{position:absolute;left:0;top:0;height:6px;border-radius:3px;pointer-events:none;transform-origin:100% 50%;will-change:transform;opacity:0}
+.nl-hglow{position:absolute;inset:0;border-radius:inherit;border:2px solid #fff3b0;box-shadow:inset 0 0 18px #ffd23fcc;opacity:0;will-change:opacity;pointer-events:none}
 
-/* Stage Overlay Screens (Start / Game Over) */
+/* 좁은 세로(휴대폰): 판 640×750, 화면 높이를 넘지 않게 */
+@media (min-width:561px){.nl-stage{width:min(100%,calc((100vh - 200px)*4/3));width:min(100%,calc((100dvh - 200px)*4/3))}}
+@media (max-width:560px){
+  .nl-play{gap:6px}
+  .nl-stage{aspect-ratio:640/750;width:min(100%,calc((100vh - 205px)*640/750));width:min(100%,calc((100dvh - 205px)*640/750))}
+  .nl-hud{gap:5px}
+  .nl-hcard{padding:5px 6px 7px;border-radius:10px;text-align:center}
+  .nl-hcard b{font-size:18px;margin-top:1px}
+  .nl-hcard b .cc{font-size:12px;display:block;line-height:1.2}
+  .nl-sbtn{flex:1 1 auto;padding:6px 8px}
+}
+@media (max-width:360px){.nl-sbtn{font-size:12px;padding:6px 5px}.nl-topbtns{gap:4px}}
+
+/* 넓은 화면·가로 휴대폰: 점수 칸은 왼쪽, 버튼은 오른쪽, 판은 화면 높이에 맞춰 크게 */
+@media (min-width:900px) and (min-aspect-ratio:5/4),(orientation:landscape) and (max-height:500px){
+  .nl-wrap{--gw:min(1760px,calc(100vw - 48px));width:var(--gw);margin-left:calc(50% - var(--gw)/2)}
+  .nl-play{--sh:calc(100vh - 84px);--sh:calc(100dvh - 84px);--cmin:104px;--sw:min(calc(var(--sh)*4/3),calc(var(--gw) - var(--cmin)*2 - 24px));
+    grid-template-columns:minmax(var(--cmin),170px) var(--sw) minmax(var(--cmin),170px);grid-template-areas:"hud stage btns";justify-content:center;align-items:start;gap:12px}
+  .nl-stage{width:var(--sw)}
+  .nl-hud{grid-template-columns:minmax(0,1fr);gap:8px}
+  .nl-hcard b{font-size:clamp(18px,1.6vw,26px)}
+  .nl-topbtns{flex-direction:column;flex-wrap:nowrap}
+  .nl-sbtn{width:100%}
+}
+@media (orientation:landscape) and (max-height:500px){
+  .nl-play{--sh:calc(100vh - 76px);--sh:calc(100dvh - 76px);--cmin:60px;gap:8px;scroll-margin-top:64px}
+  .nl-stage{border-width:2px;border-radius:12px}
+  .nl-hud{gap:5px}
+  .nl-hcard{padding:4px 5px 7px;border-radius:9px;text-align:center}
+  .nl-hcard b{font-size:16px;margin-top:0;white-space:normal}
+  .nl-hcard b .cc{display:block;font-size:12px}
+  .nl-sbtn{font-size:12px;padding:4px 3px}
+  .nl-topbtns{gap:5px}
+  html.lsm .nl-wrap{--gw:calc(100vw - 20px)}
+  html.lsm .nl-play{--sh:calc(100vh - 14px);--sh:calc(100dvh - 14px);scroll-margin-top:6px}
+}
+
+/* 재검 6라운드: 꽉 채우기 줄('⛶ 전체 화면·✕ 원래 화면')은 game.js 가 오른쪽 단추 줄 안(공략 아래)으로 옮김 → 판 중에도 화면 안·손 닿는 44px */
+html.lsm .nl-topbtns .lsbar{display:flex;flex-direction:column;gap:5px;margin:0;justify-content:flex-start}
+html.lsm .nl-topbtns .lsbar button{font:inherit;font-size:12px;font-weight:700;line-height:1.25;min-height:44px;width:100%;padding:4px 3px;border-radius:9px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}
+html.lsm .nl-topbtns .lsbar button[hidden]{display:none}
+
+/* 판 위 안내창·결과창 */
 .nl-overlay{
-  position:absolute;inset:0;background:rgba(10,5,24,0.88);backdrop-filter:blur(5px);
+  position:absolute;inset:0;background:rgba(10,5,24,0.9);  /* 재검 4라운드: 흐림(backdrop-filter) 뺌 — 움직이는 판 위 흐림은 매 프레임 다시 계산돼 결과창 간격 50ms 넘음의 원인. 대신 어둠 0.86 → 0.9 */
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  padding:22px;text-align:center;z-index:10
+  padding:22px;text-align:center;z-index:10;overflow:auto
+}
+.nl-tag{
+  font-size:13px;font-weight:800;letter-spacing:1px;color:var(--y);
+  border:2px solid var(--y);padding:2px 9px;border-radius:6px;
+  text-shadow:0 0 6px #ffd23f88;display:inline-block;margin-bottom:6px
 }
 .nl-overlay h2{
-  font-family:var(--hd);font-size:clamp(28px,5vw,42px);font-weight:400;margin:0 0 8px;
+  font-family:var(--hd);font-size:clamp(28px,3.4vw,44px);font-weight:400;margin:0 0 8px;line-height:1.2;
   color:#fff;text-shadow:0 0 14px var(--a),3px 3px 0 #22d3ee88
 }
-.nl-overlay p{max-width:440px;color:#dcd3ff;font-size:15px;margin:0 0 16px;line-height:1.55}
+.nl-overlay p{max-width:480px;color:#dcd3ff;font-size:15px;margin:0 0 14px;line-height:1.55}
 .nl-legend{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:440px;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;width:100%;max-width:500px;
   background:#140a2e;border:2px solid var(--line);border-radius:14px;padding:12px;
-  margin-bottom:18px;text-align:left;font-size:13px
+  margin-bottom:16px;text-align:left;font-size:13px;line-height:1.4
 }
-@media (max-width:420px){.nl-legend{grid-template-columns:1fr;gap:6px}}
 .nl-legend div{display:flex;align-items:center;gap:8px}
-.nl-legend i{font-style:normal;font-size:18px;min-width:3.2em;flex:none;text-align:center;white-space:nowrap}
-
+.nl-legend i{font-style:normal;flex:none;display:flex;align-items:center;justify-content:center;min-width:52px}
+.nl-legend canvas{display:block;box-shadow:none}
 .nl-btn{
   font:inherit;font-family:var(--hd);font-size:20px;font-weight:400;
-  border:0;border-radius:12px;padding:13px 28px 11px;
+  border:0;border-radius:12px;padding:13px 28px 11px;min-height:48px;
   background:var(--btn);color:var(--btn-ink);cursor:pointer;
   box-shadow:0 5px 0 #b8860b,0 0 22px #ffd23f66;transition:transform .08s,box-shadow .08s
 }
@@ -120,22 +167,63 @@
   background:transparent;color:var(--b);border:2px solid var(--b);
   box-shadow:0 4px 0 #0e7490,0 0 14px #22d3ee44;font-size:17px;padding:11px 20px 9px
 }
+.nl-btn:disabled{opacity:.55;cursor:default}
 .nl-cta-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-
 .nl-score-big{
-  font-family:var(--px);font-size:clamp(24px,4.5vw,36px);color:var(--y);
-  margin:6px 0 10px;text-shadow:0 0 16px #ffd23f88
+  font-family:var(--hd);font-size:clamp(30px,4.4vw,54px);line-height:1.1;color:var(--y);
+  margin:2px 0 8px;text-shadow:0 0 16px #ffd23f88;font-variant-numeric:tabular-nums
 }
 .nl-stats-row{
-  display:flex;gap:14px;flex-wrap:wrap;justify-content:center;
-  font-size:13.5px;color:var(--muted);margin-bottom:16px
+  display:flex;gap:6px 14px;flex-wrap:wrap;justify-content:center;
+  font-size:13.5px;color:var(--muted);margin-bottom:8px
 }
 .nl-stats-row b{color:#fff}
-.nl-newbest{display:inline-block;font-weight:800;font-size:16px;color:#1a0f00;background:var(--y);border-radius:999px;padding:3px 12px;margin:0 0 8px;box-shadow:0 0 16px #ffd23f88}
-.nl-btn:disabled{opacity:.55;cursor:default}
+.nl-bestloop{font-size:14px;color:#dcd3ff;margin:0 0 12px}
+.nl-bestloop b{color:var(--y)}
+.nl-newbest{display:inline-block;font-weight:800;font-size:16px;color:#1a0f00;background:var(--y);border-radius:999px;padding:3px 12px;margin:0 0 8px;box-shadow:0 0 16px #ffd23f88;animation:nlnb .4s cubic-bezier(.3,1.8,.5,1)}
+@keyframes nlnb{0%{transform:scale(.3)}100%{transform:scale(1)}}
 .gshop .gsi button small{font-size:12px}
+/* 넓은 판: 안내창 글을 조금 키움 */
+@media (min-width:900px) and (min-height:760px){.nl-overlay p{font-size:17px;max-width:560px}.nl-legend{font-size:15px;max-width:600px;padding:16px}.nl-btn{font-size:24px;padding:16px 36px 13px}.nl-btn.ghost{font-size:20px}.nl-stats-row{font-size:16px}.nl-bestloop{font-size:17px}}
+/* 낮은 판(노트북·가로 휴대폰): 안내창을 줄여 시작 버튼이 잘리지 않게 */
+@media (max-height:700px) and (min-width:561px){.nl-overlay{padding:12px}.nl-overlay h2{font-size:26px;margin-bottom:4px}.nl-overlay p{font-size:14px;margin-bottom:8px}.nl-legend{padding:8px 10px;margin-bottom:10px;gap:5px 12px}#overComment{display:none}}
+@media (max-height:860px) and (min-width:900px) and (orientation:landscape){#startOverlay{justify-content:flex-start;padding-top:max(14px,5vh)}}
+/* 중간 폭(561~899) × 낮은 화면(예: 580~700 × 700): 머리말을 두 줄로 줄이고, 시작 안내창은 제목 → 시작 버튼 → 범례 순으로 위에서부터(스크롤 없이 버튼이 보이게) */
+@media (min-width:561px) and (max-width:899px) and (max-height:820px){
+  h1{font-size:26px;margin:8px 0 2px}.lead{font-size:14px;line-height:1.45;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.preshare{margin:0 0 6px}
+  #startOverlay{justify-content:flex-start;padding-top:14px}
+  #startOverlay>p,#startOverlay>.nl-tag{display:none}
+  #startOverlay h2{order:1}#startOverlay .nl-cta-row{order:2;margin-bottom:12px}#startOverlay .nl-legend{order:3;margin-bottom:0}
+}
+@media (max-width:560px){
+  .nl-overlay{padding:10px;justify-content:flex-start}
+  .nl-overlay h2{font-size:21px;margin-bottom:8px}
+  #startOverlay>p,.nl-overlay>.nl-tag,#overComment{display:none}
+  #startOverlay .nl-cta-row{order:2;margin-bottom:10px}#startOverlay h2{order:1}#startOverlay .nl-legend{order:3}
+  .nl-legend{grid-template-columns:1fr;font-size:12.5px;line-height:1.35;padding:8px;margin-bottom:0;gap:5px}
+  .nl-stats-row{gap:4px 12px;font-size:13px}
+  .nl-btn{font-size:18px;padding:11px 20px 9px}
+  .nl-btn.ghost{font-size:16px}
+  .nl-score-big{font-size:34px}
+}
+@media (min-width:400px) and (max-width:560px){.nl-legend{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (orientation:landscape) and (max-height:500px){
+  .nl-overlay{padding:6px 8px;justify-content:center}
+  .nl-overlay h2{font-size:19px;margin:0 0 4px}
+  .nl-overlay>p,.nl-overlay>.nl-tag,#overComment{display:none}
+  #startOverlay .nl-cta-row{order:2;margin-bottom:6px}#startOverlay h2{order:1}#startOverlay .nl-legend{order:3}
+  .nl-legend{font-size:12px;line-height:1.3;gap:3px 8px;padding:5px 6px;margin-bottom:0}
+  .nl-legend i{min-width:0}.nl-legend div{gap:5px}
+  .nl-score-big{font-size:26px;margin:0 0 2px}
+  .nl-stats-row{font-size:12px;gap:1px 10px;margin-bottom:3px}
+  .nl-bestloop{font-size:12px;margin:0 0 5px}
+  .nl-btn,.nl-btn.ghost{font-size:15px;padding:8px 12px 6px;min-height:44px}
+  .nl-cta-row{gap:8px;flex-wrap:nowrap}
+  .nl-newbest{font-size:12px;margin:0 0 2px;padding:1px 8px}
+}
+@media (orientation:landscape) and (max-height:340px){#startOverlay .nl-legend div:nth-child(n+3){display:none}}
 
-/* Quick Status Bar below Canvas */
+/* 판 아래 한 줄 안내 */
 .nl-footbar{
   display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;
   background:#0a0518;border:2px dashed var(--line);border-radius:12px;
@@ -144,77 +232,64 @@
 .nl-footbar b{color:var(--y)}
 </style>
 <section class="nl-wrap">
+  <div class="nl-play" id="nlPlay">
     <div class="nl-topbtns">
-      <button type="button" class="nl-sbtn on" id="btnDailySeed" title="오늘 접속한 모든 사람이 같은 시작 배치로 겨루고 순위에 올라갑니다">📅 오늘의 판(순위)</button>
-      <button type="button" class="nl-sbtn" id="btnFreeSeed" title="매 판 새로운 배치로 연습합니다. 순위에는 안 올라가요">🎲 연습</button>
-      <button type="button" class="nl-sbtn" id="btnMute" aria-pressed="false">🔊 소리 켜짐</button>
-      <a class="nl-sbtn" href="/guide/lasso" style="text-decoration:none">📖 공략</a>
+      <button type="button" class="nl-sbtn on" id="btnDailySeed" title="오늘 접속한 모든 사람이 같은 시작 배치로 겨루고 순위에 올라갑니다">오늘의 판(순위)</button>
+      <button type="button" class="nl-sbtn" id="btnFreeSeed" title="매 판 새로운 배치로 연습합니다. 순위에는 안 올라가요">연습</button>
+      <button type="button" class="nl-sbtn" id="btnMute" aria-pressed="false">소리 켜짐</button>
+      <a class="nl-sbtn" href="/guide/lasso">공략</a>
     </div>
-  </div>
 
-  <!-- HUD -->
-  <div class="nl-hud">
-    <div class="nl-hcard">
-      <small>점수<span class="en"> (SCORE)</span></small>
-      <b class="yl" id="hudScore">0</b>
+    <div class="nl-hud">
+      <div class="nl-hcard"><small>점수</small><b class="yl" id="hudScore">0</b></div>
+      <div class="nl-hcard" id="hudTimeCard"><small>남은 시간</small><b class="cy" id="hudTime">90.0초</b></div>
+      <div class="nl-hcard"><small>콤보</small><b class="pk" id="hudCombo">x1.00<span class="cc"> (0)</span></b><i class="nl-cbar" title="콤보가 끊기기까지 남은 시간"><u id="hudComboBar"></u></i></div>
+      <div class="nl-hcard"><small>최고</small><b class="gr" id="hudBest">0</b></div>
     </div>
-    <div class="nl-hcard">
-      <small>남은 시간<span class="en"> (TIME)</span></small>
-      <b class="cy" id="hudTime">90.0s</b>
-    </div>
-    <div class="nl-hcard">
-      <small>콤보<span class="en"> (COMBO)</span></small>
-      <b class="pk" id="hudCombo">x1.00<span class="cc"> (0)</span></b>
-    </div>
-    <div class="nl-hcard">
-      <small>최고<span class="en"> 기록 (BEST)</span></small>
-      <b class="gr" id="hudBest">0</b>
-    </div>
-  </div>
 
-  <!-- Canvas Stage -->
-  <div class="nl-stage" id="nlStage">
-    <canvas id="nlCanvas" width="800" height="600"></canvas>
+    <div class="nl-stage" id="nlStage">
+      <canvas id="nlBg" width="1" height="1" aria-hidden="true" hidden></canvas>
+      <canvas id="nlCanvas" width="800" height="600"></canvas>
 
-    <!-- Start Overlay -->
-    <div class="nl-overlay" id="startOverlay">
-      <span class="nl-tag">HOW TO PLAY</span>
-      <h2>고리를 그려 한 번에 잡기!</h2>
-      <p>화면을 <b>드래그(터치 또는 마우스)</b>해 선이 서로 교차하도록 <b>닫힌 고리(⭕)</b>를 만들면, 그 안의 모든 네온 코어를 한 번에 포획합니다.</p>
-      <div class="nl-legend">
-        <div><i>🔵🔴🟡</i><span><b>코어</b> 한 고리에 많이 묶을수록 점수 폭발</span></div>
-        <div><i>✨</i><span><b>같은 색만</b> 2개 이상 묶으면 2배</span></div>
-        <div><i>💣</i><span><b>주황 가시 기뢰</b> 선에 닿거나 가두면 시간 감소</span></div>
-        <div><i>⏳🧲</i><span><b>시계</b> +4초 · <b>자석</b> 코어 모으기</span></div>
+      <div class="nl-overlay" id="startOverlay">
+        <span class="nl-tag">놀이 방법</span>
+        <h2>고리를 그려 한 번에 잡기!</h2>
+        <p>판을 <b>누른 채 선을 그어</b> 선이 서로 만나게 <b>닫힌 고리</b>를 만들면, 그 안의 네온 코어를 모두 잡아요.</p>
+        <div class="nl-legend">
+          <div><i><canvas data-ic="cyan,pink,gold" width="78" height="26"></canvas></i><span><b>코어</b> 한 고리에 많이 묶을수록 점수가 크게 올라요</span></div>
+          <div><i><canvas data-ic="cyan,cyan" width="52" height="26"></canvas></i><span><b>같은 색만</b> 2개 이상 묶으면 2배</span></div>
+          <div><i><canvas data-ic="mine" width="26" height="26"></canvas></i><span><b>주황 가시 기뢰</b> 선에 닿거나 가두면 시간이 줄어요</span></div>
+          <div><i><canvas data-ic="clock,magnet" width="52" height="26"></canvas></i><span><b>시계</b> +4초 · <b>자석</b> 코어 모으기</span></div>
+        </div>
+        <div class="nl-cta-row">
+          <button type="button" class="nl-btn" id="btnStartGame">게임 시작</button>
+        </div>
       </div>
-      <div class="nl-cta-row">
-        <button type="button" class="nl-btn" id="btnStartGame">▶ 게임 시작</button>
-      </div>
-    </div>
 
-    <!-- Game Over Overlay -->
-    <div class="nl-overlay" id="overOverlay" hidden>
-      <span class="nl-tag" id="overBadge">STAGE CLEAR</span>
-      <h2 id="overTitle">TIME OVER!</h2>
-      <div class="nl-score-big" id="overScore">0 PTS</div>
-      <div class="nl-newbest" id="overNewBest" hidden>🏆 최고 기록 갱신!</div>
-      <div class="nl-stats-row">
-        <span>최대 콤보 <b id="overMaxCombo">0</b></span>
-        <span>한 방 최다 포획 <b id="overMaxCatch">0개</b></span>
-        <span>순수 공명(x2) <b id="overPureCount">0회</b></span>
-        <span>보스 격파 <b id="overBossCount">0회</b></span>
-      </div>
-      <p id="overComment">한 번에 4개 이상 묶는 빅 루프(Big Loop)를 노리면 점수가 2배 이상 뜁니다!</p>
-      <div class="nl-cta-row">
-        <button type="button" class="nl-btn" id="btnRetry">🔄 다시 도전하기</button>
-        <button type="button" class="nl-btn ghost" id="btnShareResult">📤 내 기록 공유하기</button>
+      <div class="nl-overlay" id="overOverlay" hidden>
+        <span class="nl-tag" id="overBadge">오늘의 판</span>
+        <h2 id="overTitle">시간 끝!</h2>
+        <div class="nl-score-big" id="overScore">0점</div>
+        <div class="nl-newbest" id="overNewBest" hidden>최고 기록 갱신!</div>
+        <div class="nl-stats-row">
+          <span>최대 콤보 <b id="overMaxCombo">0</b></span>
+          <span>한 번에 최다 <b id="overMaxCatch">0개</b></span>
+          <span>같은 색 2배 <b id="overPureCount">0회</b></span>
+          <span>보스 격파 <b id="overBossCount">0회</b></span>
+        </div>
+        <div class="nl-bestloop" id="overBestLoop" hidden></div>
+        <p id="overComment">한 번에 5개 이상 묶는 슈퍼노바를 노리면 기록이 크게 올라요!</p>
+        <div class="nl-cta-row">
+          <button type="button" class="nl-btn" id="btnRetry">다시 도전</button>
+          <button type="button" class="nl-btn ghost" id="btnShareResult">기록 공유</button>
+        </div>
       </div>
     </div>
   </div>
 
   <div class="nl-footbar">
-    <span>📱 <b>모바일:</b> 손가락 하나로 원을 그리듯 쓱 포위 · 💻 <b>PC:</b> 마우스 드래그 또는 <b>방향키/WASD</b> 이동</span>
-    <span>⚡ <b>5마리 이상</b> 한 번에 묶으면 <b>SUPERNOVA (+3초 보너스)</b> 발동!</span>
+    <span><b>휴대폰:</b> 손가락 하나로 원을 그리듯 쓱 · <b>PC:</b> 마우스로 끌기 또는 <b>방향키/WASD</b></span>
+    <span><b>5개 이상</b> 한 번에 묶으면 <b>슈퍼노바(+3초)</b></span>
   </div>
 </section>
 <!--RANK-->
@@ -223,8 +298,8 @@
 <li>화면을 누른 채 선을 긋다가, 선이 이미 그은 선과 <b>교차</b>하거나 출발점 가까이 돌아오면 고리가 닫혀요. 그 안에 들어온 코어를 모두 잡습니다. 손을 떼면 그리던 선은 사라져요.</li>
 <li>한 고리 점수 = 잡은 코어 기본 점수의 합 × 잡은 개수 × 콤보 배율. 시안·핑크 100점, 황금 250점이라 같은 코어 4개를 한 번에 잡으면 4개를 따로 잡을 때의 4배예요.</li>
 <li>같은 색 코어만 2개 이상 묶으면 <b>순수 공명</b>으로 2배. 한 번에 5개 이상이면 <b>슈퍼노바</b>로 시간 +3초.</li>
-<li>💣 주황색 가시 기뢰(가운데 빨간 불이 깜박)가 그리는 선에 닿으면 선이 끊기고 시간 -2초, 기뢰를 고리 안에 가두면 그 고리는 실패하고 시간 -4초. 둘 다 콤보가 0이 돼요.</li>
-<li>⏳ 초록 시계는 시간 +4초, 🧲 흰 자석은 3.8초 동안 코어를 자석을 잡은 고리 자리로 모아요. 45초·95초에 보스가 나오고, 고리로 3번 감싸면 +3,000점·+5초.</li>
+<li>주황색 가시 기뢰(가운데 빨간 불이 깜박)가 그리는 선에 닿으면 선이 끊기고 시간 -2초, 기뢰를 고리 안에 가두면 그 고리는 실패하고 시간 -4초. 둘 다 콤보가 0이 돼요.</li>
+<li>초록 시계는 시간 +4초, 흰 자석은 3.8초 동안 코어를 자석을 잡은 고리 자리로 모아요. 45초·95초에 보스가 나오고, 고리로 3번 감싸면 +3,000점·+5초.</li>
 <li>PC는 마우스 대신 방향키·WASD로 선을 그릴 수 있고, 스페이스나 Shift를 누르면 빨라져요.</li>
 </ul>
 <h2>오늘의 판과 연습</h2>

@@ -7,8 +7,8 @@
 그리는 일은 scripts/promo_cards.js, 게임 폰 화면은 scripts/game_posters.js(POSTER_PHONE=1)가 한다.
 
 사용(저장소 루트, PYTHONPATH=src):
-  python -m pipeline.promo_cards raksil bag hansang pusher --out OUT   # 게임 화면을 새로 찍어서
-  python -m pipeline.promo_cards raksil bag --shots DIR --out OUT       # 이미 찍은 <slug>-phone.png 로
+  python -m pipeline.promo_cards raksil tower dodge duel --out OUT   # 게임 화면을 새로 찍어서
+  python -m pipeline.promo_cards raksil tower --shots DIR --out OUT       # 이미 찍은 <slug>-phone.png 로
   python -m pipeline.promo_cards calc --name 전기난로 --watts 1000 --hours 4 --out OUT
   python -m pipeline.promo_cards new                                    # 새 게임만 세로 썸네일(media/promo/raksil/)
 자동: Actions posters.yml 이 main 에 게임이 들어오면 `new` 를 돌려 커밋 → drive-backup 이 드라이브 "홍보이미지"로 올림.
@@ -169,6 +169,8 @@ def new_games(out: pathlib.Path = PROMO_DIR) -> list[str]:
         if not f.exists():
             continue
         m = json.loads(f.read_text(encoding="utf-8"))
+        if m.get("down"):  # 잠시 내린 게임(BK 12/13)은 홍보 썸네일을 만들지 않는다
+            continue
         if m.get("poster") and str(m.get("added", ""))[:10] >= PROMO_FROM and not (out / f"{d.name}.jpg").exists():
             todo.append(d.name)
     return todo

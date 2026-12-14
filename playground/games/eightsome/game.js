@@ -1,0 +1,22 @@
+(function(){
+// 에잇섬: 본체는 /duel-app/island.html(three.js, 네온 듀얼과 엔진·모델 같이 씀)을 같은 사이트 안 창(iframe)으로 연다.
+// 테스터 전용 체험판(BK 12/13 '관리자 테스터만'): /js/tester.js 로 테스터 프로필이나 관리자 로그인 기기만 연다.
+const $=id=>document.getElementById(id);const SRC='/duel-app/island.html';
+const COARSE=matchMedia('(pointer: coarse)').matches;
+function webgl(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
+function full(el){if(!COARSE)return;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
+function close(){const ov=$('es-ov');if(!ov)return;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.remove();document.documentElement.style.overflow='';$('es-go').textContent='▶ 다시 들어가기'}
+function open(){if($('es-ov'))return;
+ if(!webgl()){$('es-msg').textContent='이 브라우저는 3D 그래픽(WebGL)을 지원하지 않아요. 크롬·사파리 최신 버전에서 열어 주세요.';return}
+ const ov=document.createElement('div');ov.id='es-ov';
+ const f=document.createElement('iframe');f.id='es-frame';f.src=SRC;f.title='에잇섬';f.allow='fullscreen; autoplay';f.setAttribute('allowfullscreen','');
+ const x=document.createElement('button');x.id='es-x';x.type='button';x.textContent='✕ 5락실로 돌아가기';x.onclick=close;
+ ov.append(f,x);document.body.appendChild(ov);document.documentElement.style.overflow='hidden';
+ full(ov);f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}});watch(f)}
+// 판 수 기록: 본체(__isle.state)를 2초마다 보고, 판이 끝난 순간 한 번만 Bonus.played 를 부른다(다시 시작하면 다음 판도 잡힘).
+function watch(f){let was=false;const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}
+ try{const I=f.contentWindow.__isle,s=I&&I.state();const over=!!(s&&s.ready&&s.over);if(over&&!was&&window.Bonus)Bonus.played('eightsome');was=over}catch(e){}},2000)}
+function gate(cb){const m=$('es-msg');const run=()=>window.nrTester().then(ok=>{if(ok)cb();else m.textContent='아직 테스터 전용이에요. 테스터 프로필이나 관리자 기기에서만 열려요.'});
+ if(window.nrTester)return run();const s=document.createElement('script');s.src='/js/tester.js';s.onload=run;s.onerror=()=>{m.textContent='확인 중 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요.'};document.head.appendChild(s)}
+$('es-go').addEventListener('click',()=>{$('es-msg').textContent='확인 중…';gate(()=>{$('es-msg').textContent='테스터·관리자 기기에서만 열려요. PC는 키보드·마우스, 휴대폰은 가로 화면 터치로 해요.';open()})});
+})();

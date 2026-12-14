@@ -140,15 +140,40 @@ class RaksilShortsTest(unittest.TestCase):
         sent = []
         try:
             os.environ.pop("RAKSIL_YT_ENABLED", None)
-            with mock.patch.object(cj, "notify", side_effect=sent.append):
+            import contextlib, io
+            out = io.StringIO()
+            with mock.patch.object(cj, "notify", side_effect=sent.append), contextlib.redirect_stdout(out):
                 r.upload_meta({"date": "2026-11-27", "qid": "20261127-1", "key": "2026-11-27", "skip": "채점 예산이 막혀", "budget": True})
                 self.assertFalse(r.LOG.exists())
                 r.upload_meta({"date": "2026-11-28", "qid": "20261128-1", "key": "2026-11-28", "skip": "최고 20/40"})
-            self.assertIn("점수 때문이 아님", sent[0])
-            self.assertIn("최후 기준", sent[1])
+            self.assertEqual(sent, [])  # BK 12/13: 밸런스 쇼츠 알림은 텔레그램 대신 로그에만
+            self.assertIn("점수 때문이 아님", out.getvalue())
+            self.assertIn("최후 기준", out.getvalue())
             self.assertEqual(list(json.loads(r.LOG.read_text())), ["2026-11-28"])
         finally:
             r.LOG = old
+
+    def test_bk_notify_balance_silent_game_sent(self):
+        """BK 12/13: 밸런스 쇼츠 알림은 텔레그램으로 안 보내고, 게임 쇼츠 알림은 그대로 보낸다."""
+        from unittest import mock
+        from pipeline import claude_jobs as cj
+        sent = []
+        with mock.patch.object(cj, "notify", side_effect=sent.append):
+            r.bk_notify({}, "밸런스")
+            r.bk_notify({"kind": "밸런스"}, "밸런스2")
+            r.bk_notify({"kind": "게임"}, "게임")
+        self.assertEqual(sent, ["게임"])
+
+    def test_gate_lessons_reads_soft_notes(self):
+        """BK 12/13: 경고 알림 대신 최후 기준으로 올린 편의 지적을 다음 기획 프롬프트에 넣는다."""
+        import json, pathlib, tempfile
+        f = pathlib.Path(tempfile.mkdtemp()) / "log.json"
+        f.write_text(json.dumps({"2026-12-12": {"gate": {"score": 30, "soft": False, "note": "통과"}},
+                                 "2026-12-13": {"gate": {"score": 27, "soft": True, "note": "광장 vs 집은 밋밋"}}}), encoding="utf-8")
+        t = r.gate_lessons(log=f)
+        self.assertIn("광장 vs 집은 밋밋", t)
+        self.assertNotIn("통과\n", t)
+        self.assertEqual(r.gate_lessons(log=f.parent / "none.json"), "")
 
     def test_replan_keeps_judge_reserve(self):
         """회차에 채점 몫(JUDGE_RESERVE)만 남으면 다시 짜기(Opus)는 안 하고 채점만."""

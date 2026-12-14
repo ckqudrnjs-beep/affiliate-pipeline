@@ -108,7 +108,7 @@ RN3.mOff = 0; RN3.mY = null;
 /* run3c: 화면 한 벌(4zzh-ui9) 말투 — 평평한 석판 판 · 1px 테 · 납작한 빨강 · 강조색 단계 글씨. 위 단추 줄 바로 밑, 화면 너비 90%.
    하늘길 정보 알약이 맨 위 줄로 올라갔으니(ui9) 띠도 그 바로 밑으로. UI9.off면 예전 자리(알약 밑). */
 function rn3BarGeo() { const { cw, ch } = lay, s = hudK(cw, ch), touch = TOUCH.on, u9 = typeof UI9 !== 'undefined' && !UI9.off;
-  const top = u9 ? 8 + (touch ? 40 : 32) * hudS(cw, ch) + 8 : (touch ? 50 : 44) * s + 28 * s + 8 * s, h = Math.round((u9 ? 36 : 24) * s), X0 = Math.round(cw * .05), W0 = Math.round(cw * .9);
+  const top = u9 ? 8 + zhMB(hudS(cw, ch)) + 8 : (touch ? 50 : 44) * s + 28 * s + 8 * s, h = Math.round((u9 ? 36 : 24) * s), X0 = Math.round(cw * .05), W0 = Math.round(cw * .9);
   /* 휴대폰은 왼쪽 위에 생명·바람 그릇 묶음이 띠 높이까지 내려오니 그 오른쪽부터 */
   const X = u9 && touch ? Math.round(Math.max(X0, UI9.bandL0 + 10)) : X0, W = u9 && touch ? Math.round(cw - SAFE_R() - 10 - X) : W0;
   return { X, Y: Math.round(top), W, h, s, b: top + h + (u9 ? 10 : 22) * s }; }

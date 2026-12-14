@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 /* 5락실 테스터 전용 체험판 공통 확인 (BK 11/14)
    사용: <script src="/js/tester.js"></script> 후 await window.nrTester() → true/false
    통과: ① 관리자 페이지에서 테스터로 지정한 프로필(nr_pcode)  ② 개발자 = 이 기기에서 /admin 에 로그인한 적 있음(nr_dev 토큰)

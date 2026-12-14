@@ -238,6 +238,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
               fx: function (s) { if (rand() < 0.7) { men(s, 4); stam(s, 3); return "따뜻한 걸 손에 쥐니 마음도 풀렸다. 정신 +4"; } return "다음 골목에서 같은 걸 ₩6,000에 팔고 있었다."; } },
             { labelKo: "깎아 달라고 한다 (₩6,000, 정신 -3)", reqCash: 8000, cash: -6000, men: -3,
               fx: function (s) { if (rand() < 0.5) { men(s, 6); return "\"야무지네.\" 하나를 덤으로 얹어 줬다. 정신 +6"; } cash(s, -2000); return "\"안 팔아.\" 결국 제값에 샀다. -₩2,000 더"; } },
+            { labelKo: "가게 상자 나르는 걸 거들고 하나 얻는다 (AP 2, 체력 -6)", ap: 2, stam: -6,
+              fx: function (s) { if (rand() < 0.5) { men(s, 4); stam(s, 3); return "\"하나 가져가.\" 손이 금방 따뜻해졌다. 정신 +4"; } men(s, -2); return "상자만 날랐다. \"다음에 와.\" 사장님은 바빴다."; } },
             { labelKo: "안 산다 (체력 -4)", stam: -4,
               fx: function (s) { if (rand() < 0.4) { stam(s, -4); return "그날 밤 유독 추웠다. 체력 -4 더"; } return "있는 걸로 버티기로 했다."; } }
           ] },
@@ -257,7 +259,9 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "앉아서 말동무를 한다 (AP 2)", ap: 2,
               fx: function (s) { if (rand() < 0.6) { men(s, 7); stam(s, 4); return "옛날 시장 얘기를 들었다. 나물 한 줌을 싸 줬다. 정신 +7"; } men(s, 2); return "같은 얘기를 세 번 들었다. 그래도 싫지 않았다."; } },
             { labelKo: "나물을 조금 산다 (₩2,000)", reqCash: 2000, cash: -2000,
-              fx: function (s) { if (rand() < 0.5) { stam(s, 8); return "덤이 산만큼이었다. 체력 +8"; } stam(s, 4); return "무쳐 먹을 곳이 마땅찮았다. 체력 +4"; } }
+              fx: function (s) { if (rand() < 0.5) { stam(s, 8); return "덤이 산만큼이었다. 체력 +8"; } stam(s, 4); return "무쳐 먹을 곳이 마땅찮았다. 체력 +4"; } },
+            { labelKo: "고개만 꾸벅하고 지나간다", men: -1,
+              fx: function (s) { return rand() < 0.5 ? "할머니가 \"밥은 먹고 다녀\" 하고 등 뒤에 말했다." : "할머니는 벌써 다른 손님과 얘기 중이었다."; } }
           ] }
       ]
     },
@@ -293,6 +297,9 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
               fx: function (s) { if (rand() < 0.6) { men(s, 6); stam(s, 4); return "제대로 작동했다. 살림이 하나 늘었다. 정신 +6"; } men(s, -3); return "써 보니 고장이었다. 김 사장은 \"고물상이잖아\" 했다. 정신 -3"; } },
             { labelKo: "고쳐서 팔아 본다 (AP 3, ₩5,000)", reqCash: 5000, cash: -5000, ap: 3,
               fx: function (s) { if (rand() < 0.45) { cash(s, 16000); know(s, "it", 1); return "영상 보고 선 하나 갈았더니 됐다. 중고로 팔았다. +₩16,000, IT +1"; } cash(s, -3000); return "부품값만 날렸다. -₩3,000"; } },
+            // 돈이 없을 때도 고를 수 있는 길: 물건값만큼 몸으로 갚는다
+            { labelKo: "물건값만큼 일해 주겠다고 한다 (AP 2, 체력 -8)", ap: 2, stam: -8, hyg: -4,
+              fx: function (s) { if (rand() < 0.55) { men(s, 5); s.trust = s.trust || {}; s.trust.npc_scrap_boss = Math.min(100, (s.trust.npc_scrap_boss || 0) + 2); return "캔 더미를 한 시간 눌러 담았다. 김 사장이 턱짓으로 가져가라 했다. 정신 +5"; } men(s, -2); return "\"그건 벌써 누가 찜했어.\" 일만 하고 빈손. 김 사장이 보리차는 줬다."; } },
             { labelKo: "그냥 둔다 (정신 -1)", men: -1,
               fx: function (s) { if (rand() < 0.4) return "다음 날 보니 누가 가져갔다. 조금 아까웠다."; return "없어도 산다."; } }
           ] },
@@ -373,6 +380,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
               fx: function (s) { if (rand() < 0.7) return "주사 한 대에 약 사흘치. 금방 나을 거란다."; men(s, -3); return "약 먹고 하루 종일 몽롱했다. 정신 -3"; } },
             { labelKo: "약국 약만 산다 (₩3,000, 체력 +5)", reqCash: 3000, cash: -3000, stam: 5,
               fx: function (s) { if (rand() < 0.4) { stam(s, -8); return "안 들었다. 이틀을 앓았다. 체력 -8"; } return "자고 나니 좀 나았다."; } },
+            { labelKo: "보건소 무료 진료 줄을 선다 (AP 4)", ap: 4,
+              fx: function (s) { if (rand() < 0.6) { stam(s, 6); return "두 시간 기다려 약 이틀치를 받았다. 체력 +6"; } men(s, -3); return "내 앞에서 오전 접수가 끝났다. 정신 -3"; } },
             { labelKo: "물 많이 마시고 버틴다 (AP 1)", ap: 1,
               fx: function (s) { if (rand() < 0.5) { stam(s, -12); return "밤새 열이 올랐다. 체력 -12"; } return "하룻밤 자고 나니 괜찮아졌다. 운이 좋았다."; } }
           ] },
@@ -383,6 +392,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
               fx: function (s) { if (rand() < 0.6) { men(s, 4); setF(s, "c1d_tooth_ok"); return "작은 충치 하나. 금방 끝났다. 정신 +4"; } cash(s, -15000); return "\"다음 주에 한 번 더 오세요.\" 추가 -₩15,000"; } },
             { labelKo: "진통제로 버틴다 (₩3,000, 정신 -3)", reqCash: 3000, cash: -3000, men: -3,
               fx: function (s) { if (rand() < 0.4) { stam(s, -6); setF(s, "c1d_tooth_bad"); return "약 기운이 떨어지자 더 아팠다. 체력 -6"; } return "일단은 가라앉았다."; } },
+            { labelKo: "보건소 구강 검진을 받는다 (AP 3)", ap: 3,
+              fx: function (s) { if (rand() < 0.5) { men(s, 3); return "\"아직 초기예요. 단 거 줄이세요.\" 칫솔 하나를 받았다. 정신 +3"; } men(s, -3); setF(s, "c1d_tooth_bad"); return "\"치과 가셔야 해요.\" 종이 한 장만 받아 왔다. 정신 -3"; } },
             { labelKo: "소금물로 헹구고 참는다 (AP 1)", ap: 1,
               fx: function (s) { if (rand() < 0.5) { men(s, -4); return "밤에 욱신거려서 잠을 설쳤다. 정신 -4"; } return "신기하게 좀 덜했다. 오래가진 않을 것 같다."; } }
           ] },
@@ -392,7 +403,9 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             { labelKo: "말벗이 되어 드린다 (AP 2)", ap: 2,
               fx: function (s) { if (rand() < 0.6) { men(s, 6); return "젊을 때 얘기를 들었다. 묘하게 힘이 났다. 정신 +6"; } men(s, -3); return "할아버지 걱정이 나한테 옮아왔다. 정신 -3"; } },
             { labelKo: "자판기 차를 뽑아 드린다 (₩1,000)", reqCash: 1000, cash: -1000,
-              fx: function (s) { if (rand() < 0.5) { rep(1); men(s, 4); return "\"고맙네.\" 두 손으로 받으셨다. 평판 +1"; } men(s, 2); return "말없이 같이 마셨다."; } }
+              fx: function (s) { if (rand() < 0.5) { rep(1); men(s, 4); return "\"고맙네.\" 두 손으로 받으셨다. 평판 +1"; } men(s, 2); return "말없이 같이 마셨다."; } },
+            { labelKo: "이어폰을 꽂고 순서를 기다린다",
+              fx: function (s) { if (rand() < 0.5) { men(s, 2); return "노래 두 곡 만에 이름이 불렸다."; } men(s, -2); return "할아버지가 몇 번 더 말을 걸다 말았다. 괜히 마음에 걸렸다. 정신 -2"; } }
           ] },
         { id: "ch1d_hospital_4", card: "health", cooldown: 14, titleKo: "헌혈 버스",
           descKo: function (s) { return "병원 앞에 헌혈 버스가 섰다. '" + by(s, ["혈액이 부족합니다", "겨울철 혈액 수급 비상", "연말 나눔 헌혈", "새해 첫 헌혈"]) + "' 현수막이 펄럭인다."; },

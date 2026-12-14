@@ -432,7 +432,7 @@
       ]
     },
     {
-      id: "ch1a4_bro_visit", act: 4, minDay: 104, place: "home", card: "parents",
+      id: "ch1a4_bro_visit", act: 4, minDay: 104, place: "home", card: "family",
       when: (s) => !has(s, "c1_a4_bro_cut"),
       titleKo: "형이 왔다",
       descKo: (s) => (broGuar(s) ? "형이 귤 한 봉지를 들고 왔다. 독촉장 얘기는 서로 안 꺼낸다." : broRefused(s) ? "그때 보증 거절한 뒤로 처음이다. 형이 문 앞에 어색하게 서 있다." : "형이 연락도 없이 왔다.") + (has(s, "c1_a4_bro_room_ask") ? " '방 얘기 들었다. 우리 집 작은방 비어.'" : ""),
@@ -756,34 +756,35 @@
     has(s, "c1_a4_jihun_friend")
   ].filter(Boolean).length;
 
+  // 결말 그림(card)은 내용과 맞춘다: 거리=박스 골목, 빚=서류, 동수=새벽 시장, 혼자=빈 방, 내 방=이삿짐, 얹혀사는 봄=남의 집 문간
   CH1.endings = (CH1.endings || []).concat([
     {
-      id: "c1end_street", priority: 100, titleKo: "다시 거리",
+      id: "c1end_street", priority: 100, titleKo: "다시 거리", card: "street",
       when: (s) => s.housingId === "street_box",
       epiKo: "120일째 밤, 다시 박스를 편다. 첫날보다 박스 고르는 눈은 좋아졌다. 아는 얼굴도 몇 생겼다. 2장은 거리에서, 하지만 처음보다는 덜 혼자서 시작한다."
     },
     {
-      id: "c1end_debt", priority: 90, titleKo: "빚과 함께 2장으로",
+      id: "c1end_debt", priority: 90, titleKo: "빚과 함께 2장으로", card: "legal",
       when: (s) => calcNetWorth() < -2000000 || (has(s, "c1_a4_scam_victim") && calcNetWorth() < 3000000),
       epiKo: "계약서도, 독촉장도 내 이름이다. 서류 묶음은 두껍고 갚을 날은 길다. 그래도 이제 등기부 읽는 법은 안다. 2장은 빚을 안고 시작한다."
     },
     {
-      id: "c1end_dongsu", priority: 75, titleKo: "동수와 포장마차",
+      id: "c1end_dongsu", priority: 75, titleKo: "동수와 포장마차", card: "market",
       when: (s) => has(s, "c1_a4_dongsu_partner") && !has(s, "c1_a4_dongsu_apart"),
       epiKo: "새벽 네 시 시장, 동수가 어묵 상자를 들고 기다린다. 벌이는 반이지만 버티는 힘은 두 배다. 2장은 작은 수레 하나와 동업자 하나로 시작한다."
     },
     {
-      id: "c1end_alone", priority: 70, titleKo: "혼자 우뚝",
+      id: "c1end_alone", priority: 70, titleKo: "혼자 우뚝", card: "housing",
       when: (s) => has(s, "c1_lease_signed") && allies(s) === 0,
       epiKo: "방도 있고 통장도 있다. 열쇠는 하나, 칫솔도 하나. 조용한 방에서 밥을 먹다 문득 휴대폰을 본다. 2장은 혼자 선 자리에서, 누군가를 다시 찾는 데서 시작한다."
     },
     {
-      id: "c1end_my_room", priority: 60, titleKo: "내 이름의 방",
+      id: "c1end_my_room", priority: 60, titleKo: "내 이름의 방", card: "moving",
       when: (s) => has(s, "c1_lease_signed"),
       epiKo: "문패는 없지만 계약서 맨 아래에 내 이름이 있다. 엄마 김치가 냉장고에 있고, 저녁에 올 사람이 있다. 2장은 내 방에서 시작한다."
     },
     {
-      id: "c1end_bro_spring", priority: 10, titleKo: "얹혀사는 봄",
+      id: "c1end_bro_spring", priority: 10, titleKo: "얹혀사는 봄", card: "neighbor",
       when: (s) => !has(s, "c1_lease_signed"),
       epiKo: "내 방은 아직 없다. 형네 작은방이든 고시원 304호든, 남의 지붕 아래서 봄을 맞는다. 눈치는 보이지만 굶진 않는다. 2장은 '이번엔 꼭'이라는 말로 시작한다."
     }

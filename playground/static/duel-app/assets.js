@@ -1,3 +1,4 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // Steam-Grade PBR Arena Textures, Procedural IBL Environment Map,
 // 8 Detailed 3D Weapons with 1st-Person Tactical Forearms, & 3 Sculpted 3D Operator Skins
 window.GAME_ASSETS = (() => {
@@ -1326,6 +1327,248 @@ window.GAME_ASSETS = (() => {
     return mesh;
   }
 
+  // 장르 1위 기준 1라운드(12/13): 저녁·네온 장면용 추가 함수들(기존 createSkyDome·createArenaSkyline 은 그대로 둠).
+  // 전장마다 색 한 벌: 하늘 꼭대기·중간·지평선 빛, 안개, 바닥 곱셈 색, 먼 건물 창 색
+  const DUSK = {
+    dock:   { top: "#060a1e", mid: "#1b1f55", hor: "#ff5fa2", hor2: "#ffb36b", fog: 0x161c40, floor: 0x5a6178, win: ["#38bdf8", "#ff5fa2", "#ffd166"] },
+    court:  { top: "#080620", mid: "#2b1b66", hor: "#8f6bff", hor2: "#ff7bd5", fog: 0x1c1746, floor: 0x5c5a7c, win: ["#a78bfa", "#38bdf8", "#ff7bd5"] },
+    sky:    { top: "#031024", mid: "#0c3566", hor: "#3fe0ff", hor2: "#b6f3ff", fog: 0x112c50, floor: 0x55647c, win: ["#3fe0ff", "#e0f2fe", "#a78bfa"] },
+    forest: { top: "#031316", mid: "#0c3a3a", hor: "#5dffb0", hor2: "#d6ff8a", fog: 0x0f2c2e, floor: 0x526a66, win: ["#5dffb0", "#ffd166", "#38bdf8"] },
+    desert: { top: "#170a2a", mid: "#5c1f52", hor: "#ff8a3d", hor2: "#ffd27a", fog: 0x3b1d3c, floor: 0x7a5c66, win: ["#ff8a3d", "#ffd27a", "#ff5fa2"] }
+  };
+  function duskPalette(mapId) { return DUSK[mapId] || DUSK.dock; }
+  // 2라운드(12/13 BK '중간 밝기로 해줘'): 저녁판과 옛 낮 장면 사이의 노을 색 한 벌. 하늘은 노을 그라데이션(위 남보라 → 지평선 분홍·주황),
+  // 바닥은 밝게, 먼 건물은 창문 켜진 실루엣 그대로. duskPalette 와 같은 모양에 bldg(건물 몸 색)·stars(별 수)만 더함.
+  const SUNSET = {
+    dock:   { top: "#2c2f7c", mid: "#8a4fae", hor: "#ff6fa8", hor2: "#ffc98a", fog: 0x9a7fb4, floor: 0xcfc6d6, bldg: "#1d1a44", stars: 110, win: ["#38bdf8", "#ff5fa2", "#ffd166"] },
+    court:  { top: "#2b2a86", mid: "#7455cc", hor: "#c48dff", hor2: "#ffb0de", fog: 0x9484c8, floor: 0xc8c6dc, bldg: "#1c1a4c", stars: 110, win: ["#a78bfa", "#38bdf8", "#ff7bd5"] },
+    sky:    { top: "#1f4c92", mid: "#4a86cc", hor: "#86e4ff", hor2: "#ffe0b4", fog: 0x8fb4d6, floor: 0xc6d0dc, bldg: "#17274e", stars: 60, win: ["#3fe0ff", "#e0f2fe", "#a78bfa"] },
+    forest: { top: "#17505e", mid: "#3a8f8a", hor: "#93f7c2", hor2: "#ffe296", fog: 0x86b4a8, floor: 0xc4d2c8, bldg: "#12303a", stars: 60, win: ["#5dffb0", "#ffd166", "#38bdf8"] },
+    desert: { top: "#4a2c7c", mid: "#b54c80", hor: "#ff9a55", hor2: "#ffe092", fog: 0xc08a8c, floor: 0xd8c4b8, bldg: "#2a173c", stars: 80, win: ["#ff8a3d", "#ffd27a", "#ff5fa2"] }
+  };
+  function sunsetPalette(mapId) { return SUNSET[mapId] || SUNSET.dock; }
+
+  // 12/13 BK '세가지 모드를 변경해서 선택할 수 없나?': 장면 밝기 3가지(낮·노을·밤)를 플레이어가 설정에서 고름. 기본 = 노을(BK 가 정한 중간 밝기).
+  // 장면 색 묶음은 여기 한 곳: 하늘 종류·빛(하늘빛/해/테두리 빛)·안개 짙기·엄폐물 옆면 색 규칙·윗면 뚜껑·바닥 그림자. 전장별 하늘·바닥·안개 색은 DAY·SUNSET·DUSK 표.
+  // 색·하늘·안개·빛만 다르고 경기 규칙·무기·통신과는 무관(각자 자기 화면만 바뀜).
+  //  - day    = 12/6 낮 장면(옛 DUSK_SCENE=false 모습). 바닥만 살짝 눌러 흰 바닥이 날아가지 않게 함.
+  //  - sunset = 12/13 2라운드 중간 밝기(기본값). 값 그대로.
+  //  - night  = 12/13 1라운드 저녁·네온. 값 그대로.
+  const DAY = {
+    dock:   { fog: 0x93c5fd, floor: 0xe9edf3 },
+    court:  { fog: 0x93c5fd, floor: 0xe9edf3 },
+    sky:    { fog: 0xbae6fd, floor: 0xe9edf3 },
+    forest: { fog: 0xbbf7d0, floor: 0xcfeeda },
+    desert: { fog: 0xfde68a, floor: 0xf0e6be }
+  };
+  const SCENE_NAMES = ["day", "sunset", "night"];
+  const SCENE_LOOK = {
+    day: {
+      label: "낮", sky: "day", bg: 0x1e3a5f,
+      hemi: [0xe0f2fe, 0x334155, 1.15], sun: [0xfffbeb, 1.4], rim: [0x38bdf8, 0.38],
+      fogDensity: 0.0030, fogDensitySky: 0.0026,
+      box: { sMax: 0.24, lMul: 1.0, lMin: 0.24, lMax: 0.58 },
+      caps: "dark", groundFx: null, edgeLines: false
+    },
+    sunset: {
+      label: "노을", sky: "dusk", bg: "mid",
+      hemi: [0xe6dcff, 0x6a5a84, 1.15], sun: [0xffd2a8, 1.25], rim: ["hor", 0.6],
+      fogDensity: 0.0042, fogDensitySky: 0.0036,
+      box: { sMax: 0.34, lMul: 0.78, lMin: 0.25, lMax: 0.44 },
+      caps: "bright", groundFx: { shadow: 0x1a1030, shadowA: 0.5, glowA: 0.16 }, edgeLines: true
+    },
+    night: {
+      label: "밤", sky: "dusk", bg: "top",
+      hemi: [0xaab4dc, 0x24223a, 1.2], sun: [0xb9c6ff, 0.95], rim: ["hor", 0.75],
+      fogDensity: 0.0075, fogDensitySky: 0.0062,
+      box: { sMax: 0.26, lMul: 0.62, lMin: 0.17, lMax: 0.38 },
+      caps: "dark", groundFx: { shadow: 0x000000, shadowA: 0.62, glowA: 0.2 }, edgeLines: true
+    }
+  };
+  // 장면 이름 + 전장 → 그 장면을 그리는 데 필요한 값 한 벌. 모르는 이름은 노을.
+  function scenePalette(sceneName, mapId) {
+    const name = SCENE_LOOK[sceneName] ? sceneName : "sunset";
+    const L = SCENE_LOOK[name];
+    const P = name === "day" ? (DAY[mapId] || DAY.dock) : (name === "night" ? duskPalette(mapId) : sunsetPalette(mapId));
+    const pick = v => (typeof v === "string" ? P[v] : v);
+    return {
+      name, label: L.label, sky: L.sky,
+      pal: P,                                    // 전장별 색(하늘 그라데이션·건물 창 등). 낮은 fog·floor 만
+      skyPal: name === "sunset" ? P : null,      // createDuskSkyDome/Skyline 둘째 인자(밤은 null = 옛 저녁 하늘)
+      bg: pick(L.bg), floor: P.floor, fog: P.fog,
+      fogDensity: mapId === "sky" ? L.fogDensitySky : L.fogDensity,
+      hemi: { sky: L.hemi[0], ground: L.hemi[1], intensity: L.hemi[2] },
+      sun: { color: L.sun[0], intensity: L.sun[1] },
+      rim: { color: pick(L.rim[0]), intensity: L.rim[1] },
+      box: L.box, caps: L.caps, groundFx: L.groundFx, edgeLines: L.edgeLines
+    };
+  }
+
+  // 저녁 하늘: 위는 짙은 남색, 지평선으로 갈수록 네온 빛 번짐 + 별 + 얇은 구름 띠
+  function createDuskSkyDome(mapId = "dock", pal = null) {
+    const P = pal || duskPalette(mapId);
+    const key = (pal ? "sunset_" : "") + mapId;
+    const tex = getTex("duskSky_" + key, () => {
+      const w = 1024, h = 512, c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      if (pal) {   // 노을: 색 띠를 넓게(지평선 위 1/3 이 분홍·주황)
+        g.addColorStop(0.0, P.top); g.addColorStop(0.2, P.top); g.addColorStop(0.36, P.mid); g.addColorStop(0.455, P.hor); g.addColorStop(0.497, P.hor2);
+        g.addColorStop(0.505, P.hor); g.addColorStop(0.6, P.mid); g.addColorStop(1.0, P.top);
+      } else {
+        g.addColorStop(0.0, P.top); g.addColorStop(0.3, P.mid); g.addColorStop(0.455, P.hor); g.addColorStop(0.497, P.hor2);
+        g.addColorStop(0.503, P.mid); g.addColorStop(0.56, P.top); g.addColorStop(1.0, "#020308");
+      }
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      let sd = 7 + mapId.length * 131;
+      const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let k = 0, nS = P.stars || 420; k < nS; k++) {   // 별(위쪽일수록 많이)
+        const y = rnd() * rnd() * h * 0.42, x = rnd() * w, r = rnd() < 0.08 ? 1.5 : 0.8;
+        ctx.fillStyle = `rgba(255,255,255,${0.25 + rnd() * 0.7})`; ctx.fillRect(x, y, r, r);
+      }
+      ctx.globalCompositeOperation = "lighter";
+      for (let k = 0; k < 9; k++) {   // 지평선 위 얇은 빛 구름 띠
+        const cx = rnd() * w, cy = h * (0.36 + rnd() * 0.1), rx = 70 + rnd() * 120, ry = 5 + rnd() * 8;
+        const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+        rg.addColorStop(0, "rgba(255,255,255,0.16)"); rg.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); ctx.translate(-cx, -cy);
+        ctx.fillStyle = rg; ctx.fillRect(cx - rx, cy - rx, rx * 2, rx * 2); ctx.restore();
+      }
+      ctx.globalCompositeOperation = "source-over";
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+      return t;
+    });
+    const geo = getGeo("skyDomeSphereHi", () => new THREE.SphereGeometry(200, 32, 20));
+    const mat = getMat("duskSkyMat_" + key, () => new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = "SkyDome"; mesh.frustumCulled = false; mesh.renderOrder = -10;
+    return mesh;
+  }
+
+  // 먼 건물 실루엣: 담 밖에 둥글게 선 어두운 건물(창에 불) + 옥상 네온 줄. 그리기 호출 2번(InstancedMesh)
+  function createDuskSkyline(mapId = "dock", pal = null) {
+    const P = pal || duskPalette(mapId);
+    const key = (pal ? "sunset_" : "") + mapId;
+    const group = new THREE.Group();
+    group.name = "DuskSkyline";
+    const winTex = getTex("duskWin_" + key, () => {
+      const w = 64, h = 128, c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = P.bldg || "#0a0d1c"; ctx.fillRect(0, 0, w, h);
+      let sd = 99 + mapId.length * 17;
+      const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let y = 6; y < h - 4; y += 8) for (let x = 5; x < w - 6; x += 9) {
+        const r = rnd();
+        if (r < 0.30) { ctx.fillStyle = P.win[Math.floor(rnd() * P.win.length)]; ctx.globalAlpha = 0.55 + rnd() * 0.45; ctx.fillRect(x, y, 5, 4); }
+        else if (r < 0.5) { ctx.fillStyle = "#1a2140"; ctx.globalAlpha = 1; ctx.fillRect(x, y, 5, 4); }
+      }
+      ctx.globalAlpha = 1;
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
+      return t;
+    });
+    const unitBox = getGeo("unitBox", () => new THREE.BoxGeometry(1, 1, 1));
+    const N = 46;
+    const bodyMat = getMat("duskBldg_" + key, () => new THREE.MeshBasicMaterial({ map: winTex, color: 0xffffff }));
+    const neonMat = getMat("duskRoof_" + key, () => new THREE.MeshBasicMaterial({ color: new THREE.Color(P.hor) }));
+    const body = new THREE.InstancedMesh(unitBox, bodyMat, N);
+    const roof = new THREE.InstancedMesh(unitBox, neonMat, N);
+    const dummy = new THREE.Object3D();
+    let sd = 4242 + mapId.length * 7;
+    const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 + rnd() * 0.08;
+      const R = 78 + rnd() * 30, hgt = 30 + rnd() * rnd() * 70, wd = 9 + rnd() * 10, dp = 9 + rnd() * 8;
+      dummy.position.set(Math.sin(a) * R, hgt / 2 - 2, Math.cos(a) * R);
+      dummy.rotation.set(0, a, 0);
+      dummy.scale.set(wd, hgt, dp);
+      dummy.updateMatrix(); body.setMatrixAt(i, dummy.matrix);
+      dummy.position.y = hgt - 2 + 0.3;
+      dummy.scale.set(wd * (rnd() < 0.5 ? 1.02 : 0.4), 0.6, dp * 1.02);
+      dummy.updateMatrix(); roof.setMatrixAt(i, dummy.matrix);
+    }
+    body.instanceMatrix.needsUpdate = true; roof.instanceMatrix.needsUpdate = true;
+    body.frustumCulled = false; roof.frustumCulled = false;
+    group.add(body, roof);
+    return group;
+  }
+
+  // 바닥에 까는 부드러운 얼룩 한 장(접지 그림자·네온 빛 번짐 공용). kind: "shadow" | "glow"
+  function createGroundBlob(kind, w, d, colorHex = 0x000000, opacity = 0.5) {
+    const tex = getTex("groundBlob", () => {
+      const S = 64, c = document.createElement("canvas");
+      c.width = c.height = S;
+      const ctx = c.getContext("2d");
+      const img = ctx.createImageData(S, S);
+      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+        const dx = Math.abs(x - 31.5) / 31.5, dy = Math.abs(y - 31.5) / 31.5;
+        const e = Math.max(dx, dy), k = Math.max(0, Math.min(1, (1 - e) / 0.42));   // 네모 가장자리에서 부드럽게 사라짐
+        const a = k * k * (3 - 2 * k), q = (y * S + x) * 4;
+        img.data[q] = img.data[q + 1] = img.data[q + 2] = 255; img.data[q + 3] = Math.round(a * 255);
+      }
+      ctx.putImageData(img, 0, 0);
+      return new THREE.CanvasTexture(c);
+    });
+    const glow = kind === "glow";
+    const mat = getMat(`groundBlob_${kind}_${colorHex}_${opacity}`, () => new THREE.MeshBasicMaterial({
+      map: tex, color: colorHex, transparent: true, opacity, depthWrite: false,
+      blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+    }));
+    const mesh = new THREE.Mesh(getGeo("unitPlaneXZ", () => { const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); return g; }), mat);
+    mesh.scale.set(w, 1, d);
+    mesh.renderOrder = glow ? 2 : 1;
+    return mesh;
+  }
+
+  // 적 테두리 빛: 팀색 부드러운 빛 고리(몸 뒤에 서는 빌보드). 크기는 게임 쪽에서 거리에 맞춰 키움
+  function createTeamAura(colorHex = 0xfb4966) {
+    const tex = getTex("teamAura", () => {
+      const W = 64, H = 128, c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const ctx = c.getContext("2d");
+      ctx.translate(W / 2, H / 2); ctx.scale(1, H / W);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, W / 2);
+      g.addColorStop(0, "rgba(255,255,255,0.95)"); g.addColorStop(0.55, "rgba(255,255,255,0.6)"); g.addColorStop(0.8, "rgba(255,255,255,0.18)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(-W / 2, -W / 2, W, W);
+      return new THREE.CanvasTexture(c);
+    });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: colorHex, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    sp.name = "TeamAura";
+    return sp;
+  }
+
+  // 2라운드(12/13): 몸 윤곽을 따르는 팀색 빛(머리·어깨·몸통·팔·다리 모양이 번짐). createTeamAura(타원)는 그대로 둠.
+  // solid=true 는 맞힘 번쩍임용(속이 찬 몸 모양, 벽에 가려지지 않게 깊이 검사 끔)
+  function createBodyAura(colorHex = 0xfb4966, solid = false) {
+    const tex = getTex(solid ? "bodyAuraSolid" : "bodyAura", () => {
+      const W = 96, H = 160, c = document.createElement("canvas");
+      c.width = W; c.height = H;
+      const ctx = c.getContext("2d");
+      const body = () => {
+        ctx.beginPath(); ctx.arc(48, 30, 12, 0, Math.PI * 2); ctx.fill();                 // 머리
+        const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill(); };
+        rr(30, 44, 36, 52, 9);                                                              // 몸통
+        rr(20, 46, 11, 46, 5); rr(65, 46, 11, 46, 5);                                       // 팔
+        rr(31, 92, 15, 54, 6); rr(50, 92, 15, 54, 6);                                       // 다리
+      };
+      ctx.fillStyle = "#fff";
+      if (solid) { ctx.shadowColor = "#fff"; ctx.shadowBlur = 4; ctx.globalAlpha = 0.9; body(); }
+      else {
+        ctx.shadowColor = "#fff";
+        ctx.shadowBlur = 20; ctx.globalAlpha = 0.55; body();
+        ctx.shadowBlur = 9; ctx.globalAlpha = 0.9; body();
+        ctx.shadowBlur = 0; ctx.globalCompositeOperation = "destination-out"; ctx.globalAlpha = 0.45; body();   // 속은 조금 비워 테두리가 더 밝게
+      }
+      return new THREE.CanvasTexture(c);
+    });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: colorHex, transparent: true, opacity: solid ? 0.6 : 0.75, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: !solid, fog: false }));
+    sp.name = solid ? "HitFlash" : "TeamAura";
+    return sp;
+  }
+
   // 2. Ultra-Low-Draw-Call Stadium Perimeter & Futuristic City Skyline (InstancedMesh)
   function createArenaSkyline() {
     const group = new THREE.Group();
@@ -1391,6 +1634,60 @@ window.GAME_ASSETS = (() => {
   }
 
   // 3. Crisp Tactical Arena Floor Markings (Z-fight proof via polygonOffset)
+  // 3라운드(12/13): 넓은 민무늬 바닥에 옅은 판 줄눈·차선 조각·마모 자국을 한 겹 얹음(평면 2장 = 그리기 2번, 빛 계산 없음).
+  // 어두운 선 + 옆에 밝은 선을 같이 그려 낮·노을·밤 어느 바닥 색에서도 보임. strength 로 장면마다 진하기 조절.
+  function createFloorWear(strength = 1) {
+    const group = new THREE.Group();
+    group.name = "FloorWear";
+    const mk = (key, size, draw, repeat, y, alpha) => {
+      const tex = getTex(key, () => {
+        const c = document.createElement("canvas"); c.width = c.height = size;
+        const ctx = c.getContext("2d"); draw(ctx, size);
+        const t = new THREE.CanvasTexture(c);
+        t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); t.anisotropy = 4;
+        return t;
+      });
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: Math.min(1, alpha * strength), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      const m = new THREE.Mesh(getGeo("floorWearPlane", () => new THREE.PlaneGeometry(110, 110)), mat);
+      m.rotation.x = -Math.PI / 2; m.position.y = y; m.renderOrder = -1;
+      return m;
+    };
+    // ① 줄눈: 10m 판을 4칸(2.5m)으로 나눈 가는 선 + 모서리 볼트 + 짧은 차선 조각
+    group.add(mk("floorWearSeam", 512, (ctx, S) => {
+      const q = S / 4;
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = "rgba(10,14,28,0.55)"; ctx.fillRect(i * q, 0, 2, S); ctx.fillRect(0, i * q, S, 2);
+        ctx.fillStyle = "rgba(255,255,255,0.30)"; ctx.fillRect(i * q + 2, 0, 1, S); ctx.fillRect(0, i * q + 2, S, 1);
+      }
+      ctx.fillStyle = "rgba(10,14,28,0.5)";
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { ctx.beginPath(); ctx.arc(i * q + 12, j * q + 12, 2.2, 0, 6.3); ctx.fill(); ctx.beginPath(); ctx.arc(i * q + q - 10, j * q + q - 10, 2.2, 0, 6.3); ctx.fill(); }
+      ctx.fillStyle = "rgba(255,255,255,0.34)";   // 차선 조각(끊긴 흰 선)
+      for (let k = 0; k < 3; k++) ctx.fillRect(q * 2 - 30 + 1, 40 + k * 150, 5, 70);
+      ctx.fillStyle = "rgba(250,204,21,0.30)";    // 노란 빗금 한 칸
+      ctx.save(); ctx.beginPath(); ctx.rect(q * 3 + 14, q + 14, q - 28, 20); ctx.clip();
+      for (let x = -20; x < q; x += 18) { ctx.beginPath(); ctx.moveTo(q * 3 + 14 + x, q + 34); ctx.lineTo(q * 3 + 24 + x, q + 34); ctx.lineTo(q * 3 + 44 + x, q + 14); ctx.lineTo(q * 3 + 34 + x, q + 14); ctx.fill(); }
+      ctx.restore();
+    }, 11, 0.012, 0.36));
+    // ② 마모: 크게 한 번 반복(3×3)되는 얼룩·긁힌 자국 → 줄눈의 되풀이가 덜 보임
+    group.add(mk("floorWearScuff", 512, (ctx, S) => {
+      let sd = 20261213;
+      const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let k = 0; k < 26; k++) {
+        const x = rnd() * S, y = rnd() * S, r = 18 + rnd() * 60, dark = rnd() < 0.6;
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, dark ? "rgba(8,10,24,0.34)" : "rgba(255,255,255,0.20)"); g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      ctx.lineCap = "round";
+      for (let k = 0; k < 70; k++) {
+        const x = rnd() * S, y = rnd() * S, a = rnd() * 6.3, L = 6 + rnd() * 26;
+        ctx.strokeStyle = rnd() < 0.5 ? "rgba(8,10,24,0.38)" : "rgba(255,255,255,0.26)"; ctx.lineWidth = 0.6 + rnd() * 1.2;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.stroke();
+      }
+    }, 3, 0.014, 0.6));
+    return group;
+  }
+
   function createArenaFloorDetails(mapId = "dock") {
     const group = new THREE.Group();
     group.name = "ArenaFloorDetails";
@@ -2573,7 +2870,17 @@ window.GAME_ASSETS = (() => {
     loadCompressedGLB,
     createSkyDome,
     createArenaSkyline,
+    duskPalette,
+    sunsetPalette,
+    SCENE_NAMES,
+    scenePalette,
+    createDuskSkyDome,
+    createDuskSkyline,
+    createGroundBlob,
+    createTeamAura,
+    createBodyAura,
     createArenaFloorDetails,
+    createFloorWear,
     createTacticalCrate,
     createEnergyBarrel,
     createNeonArch,

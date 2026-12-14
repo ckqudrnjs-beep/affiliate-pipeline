@@ -32,7 +32,7 @@ from .copy_rules import SPOKEN_RULE, plan_issues
 KST = dt.timezone(dt.timedelta(hours=9))
 W, H, FPS, SR = 1080, 1920, 30, 44100
 # BK 12/11 '재미·감동·공감 먼저, 사이트 유입은 따라오는 결과' → 5락실 쇼츠 화면에 사이트 주소·'설치 없이 무료' 같은 권유 글씨 없음.
-# 주소는 설명란·고정 댓글에만. 엔딩(raksil_ending)·게임 쇼츠(raksil_games·raksil_range) 끝 카드가 이 값을 본다. 다시 켜기 전 DIRECTION.md 먼저.
+# 주소는 설명란·고정 댓글에만. 엔딩(raksil_ending)·게임 쇼츠(raksil_games) 끝 카드가 이 값을 본다. 다시 켜기 전 DIRECTION.md 먼저.
 SITE_ON_SCREEN = False
 QUESTIONS = pathlib.Path("playground/data/questions.json")
 # 쇼츠에 나온(다시 짠) 질문 → 사이트 /q/<날짜>-9 투표 페이지 (BK 11/29 '밸런스 투표를 사이트로'). playground/build.py 가 읽는다.
@@ -199,6 +199,37 @@ def mongle_memory(n: int = 5, log: pathlib.Path | None = None) -> str:
             + "\n".join(rows) + "\n\n")
 
 
+def gate_lessons(n: int = 3, log: pathlib.Path | None = None) -> str:
+    """최근 '최후 기준'으로 올린 편의 편집장 지적 n개 (BK 12/13: 텔레그램 대신 다음 기획에 반영). 업로드 기록의 gate 칸."""
+    try:
+        up = json.loads((log or LOG).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    rows = []
+    for k in sorted(up, reverse=True):
+        g = up[k].get("gate") if isinstance(up[k], dict) else None
+        if isinstance(g, dict) and g.get("soft") and g.get("note"):
+            rows.append(f"{k[:10]} ({g.get('score', '?')}/40): {str(g['note'])[:300]}")
+        if len(rows) >= n:
+            break
+    if not rows:
+        return ""
+    return "[지난 편 편집장 지적 — 통과선을 못 넘은 이유. 같은 약점을 되풀이하지 말 것]\n" + "\n".join(rows) + "\n\n"
+
+
+def bk_notify(meta: dict, msg: str) -> None:
+    """밸런스 쇼츠 알림은 텔레그램으로 안 보낸다 (BK 12/13 '밸런스게임 댓글은 텔레그램으로 주지마' + '⚠ 같은 글도 오지 않게,
+    자체적으로 판단해서 올려줘'). Actions 요약·로그에만 남긴다. 게임 쇼츠(kind '게임')는 그대로 텔레그램."""
+    if meta.get("kind", "밸런스") != "게임":
+        print(f"(텔레그램 안 보냄 — 밸런스 쇼츠) {msg}")
+        return
+    try:
+        from .claude_jobs import notify
+        notify(msg)
+    except Exception as e:  # noqa: BLE001
+        print(f"텔레그램 알림 실패: {e}", file=sys.stderr)
+
+
 def mongle_plan(q: dict, feedback: str = "") -> tuple[dict | None, dict | None]:
     """Claude API 한 번으로 (몽글이의 선택, 제목 띠). 키가 없거나 실패면 (None, None) → 띠는 문구 은행에서."""
     if not os.environ.get("ANTHROPIC_API_KEY"):
@@ -208,6 +239,7 @@ def mongle_plan(q: dict, feedback: str = "") -> tuple[dict | None, dict | None]:
         from .yt_early import lessons_prompt
         rules = lessons_prompt("5락실 밸런스")  # 공개 2시간 반응 → 다음 편 규칙 (PR #283)
         rules += mongle_memory()
+        rules += gate_lessons()  # BK 12/13: 경고 알림 대신 지난 지적을 다음 기획에
         recent = recent_bands()
         if recent:  # 반복 양산 막기: 직전 3편 띠와 같은 말·같은 틀 금지 (BK 11/20)
             rules += "직전 3편 제목 띠(같은 말·같은 문장 틀 금지, 완전히 다른 각도로): " + " / ".join(recent) + "\n\n"
@@ -1838,11 +1870,7 @@ def upload_meta(meta: dict) -> int:
                if meta.get("budget") else
                f"⏸ 5락실 {meta.get('kind', '밸런스')} 쇼츠 {key} 는 기획안을 여러 번 다시 짜도 최후 기준 아래라 쉬었어요.\n{meta['skip']}")
         summary(msg)
-        try:
-            from .claude_jobs import notify
-            notify(msg)
-        except Exception as e:
-            print(f"텔레그램 알림 실패: {e}", file=sys.stderr)
+        bk_notify(meta, msg)
         # 게임·예산으로 쉰 날은 기록하지 않음 → 예비 실행·다음 차례가 다시 시도 (11/27: 예산 쉼이 기록돼 그날 다시 못 만듦)
         if meta.get("kind") != "게임" and not meta.get("budget"):
             log[key] = {"skipped": True, "qid": meta["qid"], "format": "skip", "reason": meta["skip"][:300]}
@@ -1868,6 +1896,9 @@ def upload_meta(meta: dict) -> int:
                 "format": meta.get("format", "classic")}  # 몽글이 기억 (mongle_memory)
     if isinstance(meta.get("band"), dict):  # 11/26: 제목에 띠가 안 들어가는 편도 있어 띠 겹침 검사는 이 칸을 읽음 (recent_bands)
         log[key]["band"] = {k: meta["band"].get(k, "") for k in ("top", "accent")}
+    if isinstance(meta.get("gate"), dict):  # BK 12/13: 편집장 지적을 기록 → 다음 기획(gate_lessons)이 읽음
+        log[key]["gate"] = {"score": gate_total(meta["gate"])[0], "soft": bool(meta["gate"].get("soft")),
+                            "note": str(meta["gate"].get("note", ""))[:400]}
     if meta.get("kling"):  # Kling 게임 쇼츠: 직전 3편 클립 겹침 금지 (raksil_kling.recent_ids)
         log[key]["kling"] = meta["kling"]
     if meta.get("site_id"):  # 11/29: 쇼츠 질문 사이트 투표 페이지 (다음 날 결과·첫 댓글 링크가 이 id 를 씀)
@@ -1882,12 +1913,11 @@ def upload_meta(meta: dict) -> int:
     try:  # 쇼츠 '관련 동영상' = 최근 토요일 주간 롱폼 (API 로 못 정함 → BK 가 스튜디오에서, BK 11/23)
         from .yt_extras import latest, related_line
         from .yt_extras import pin_line
-        from .claude_jobs import notify
         rel = related_line(*latest(pathlib.Path("data/youtube/raksil_longform.json")))
         vu = vote_url({**meta, "id": meta.get("qid", "")}) if meta.get("a") and meta.get("format") != "quick" else None
         pin = ("A / B 중 너는? 댓글로 남기면 내일 쇼츠 결과에 같이 세요 🙌" if meta.get("a") else "직접 해 보면 더 재밌어요 🎮") \
             + (f"\n실시간 투표 결과: {vu}" if vu else f"\n설치 없이 바로: {SITE}")
-        notify(f"🎮 5락실 쇼츠 {key} 업로드: https://youtu.be/{r['id']}{rel}{pin_line(pin)}")
+        bk_notify(meta, f"🎮 5락실 쇼츠 {key} 업로드: https://youtu.be/{r['id']}{rel}{pin_line(pin)}")
     except Exception as e:  # noqa: BLE001
         print(f"관련 동영상 알림 실패: {e}", file=sys.stderr)
     if at:  # 게시물 '먼저 보기' 글, 댓글로 A/B (BK 11/23 '구독할 이유'): 텔레그램으로 → BK 붙여넣기
@@ -1896,12 +1926,10 @@ def upload_meta(meta: dict) -> int:
         if sent is not None:
             summary("📣 게시물 먼저 보기 글 " + ("텔레그램 전송" if sent else "전송 실패"))
     if isinstance(meta.get("gate"), dict) and meta["gate"].get("soft"):  # 최후 기준으로 올린 편 → BK 가 알 수 있게
-        try:
-            from .claude_jobs import notify
-            notify(f"⚠️ 5락실 {meta.get('kind', '밸런스')} 쇼츠 {key}: 기획안을 여러 번 다시 짜도 통과선({GATE_FLOOR}/40)을 못 넘어 "
-                   f"최고안({gate_total(meta['gate'])[0]}/40)으로 올렸어요. 지적: {meta['gate'].get('note', '')[:200]}\nhttps://youtu.be/{r['id']}")
-        except Exception as e:
-            print(f"텔레그램 알림 실패: {e}", file=sys.stderr)
+        msg = (f"⚠️ 5락실 {meta.get('kind', '밸런스')} 쇼츠 {key}: 기획안을 여러 번 다시 짜도 통과선({GATE_FLOOR}/40)을 못 넘어 "
+               f"최고안({gate_total(meta['gate'])[0]}/40)으로 올렸어요. 지적: {meta['gate'].get('note', '')[:200]}\nhttps://youtu.be/{r['id']}")
+        summary(msg)
+        bk_notify(meta, msg)
     return 0
 
 
