@@ -74,6 +74,8 @@ BASE = CFG.get("baseUrl", "https://don3chon.com").rstrip("/")  # 판단 글이 �
 
 def low_label(p: dict) -> str:
     n = int(p.get("lowDays") or 30)
+    if not AF.ON:  # 기록을 멈춘 뒤라 '최근'이 오늘 기준으로 읽히지 않게
+        return "알리 12/13까지 30일 중 최저가" if n >= 30 else f"알리 기록 {n}일 중 최저가"
     return "알리 최근 30일 최저가" if n >= 30 else f"알리 기록 {n}일 중 최저가"
 
 
@@ -518,7 +520,7 @@ def product_page(p: dict) -> str:
 <div class="receipt">
 <div><span>쿠팡{f' · {e(p["coupangName"])}' if p.get("coupangName") else ''}</span><span>{won(int(p['coupangPrice']))}</span></div>
 <div><span>알리 (배송 약 {p['shipDays']}일)</span><span>{won(int(p['aliPrice']))}</span></div>
-<div class="sum"><span>차액</span><span>{'알리가' if p['diff'] >= 0 else '쿠팡이'} {won(abs(p['diff']))} 쌈 ({abs(p['ratio'])}%)</span></div>
+<div class="sum"><span>차액</span><span>{'같음' if p['diff'] == 0 else ('알리가' if p['diff'] > 0 else '쿠팡이') + ' ' + won(abs(p['diff'])) + ' 쌈 (' + str(abs(p['ratio'])) + '%)'}</span></div>
 {f'<div><span>{low_label(p)}</span><span>{won(int(p["low30"]))}</span></div>' if p.get("low30") else ''}
 {'' if not AF.ON else (f'<div><span>하루 더 기다릴 때마다 (쿠팡 하루 배송 가정)</span><span>{won(p["perDay"])} 절약</span></div>' if p['diff'] > 0 else '<div><span>기다릴 이유</span><span>없음 (쿠팡이 더 쌈)</span></div>')}
 <div><span>{p['lifeMonths']}개월 쓰면 한 달에</span><span>알리 {won(p['monthAli'])} / 쿠팡 {won(p['monthCp'])}</span></div>
