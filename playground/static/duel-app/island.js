@@ -35,7 +35,9 @@
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let adsAmt = 0, fovNow = 75, hurtFlash = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false;
   const keys = {};
-  let fragAim = null;   // 콩알탄 겨누기 { key | tid }
+  let fragAim = null;   // 콩알탄 겨누기 { key | tid | mouse }
+  let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄. 수류탄을 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐
+  let driveTP = false, drvYawPrev = null;   // 12/14 BK: 운전은 1인칭(V 로 3인칭 전환)
   let mouseDown = false, firePress = false, rmb = false, usePress = false, jumpPress = false, crouchToggle = false, slotReq = -1, healReq = false, fragReq = false, reloadReq = false;
 
   // ───────── 소리(우리 것 몇 개 더: 줍기·밀물·다침) ─────────
@@ -1828,8 +1830,9 @@
       if (e.code === "KeyE") usePress = true;
       if (e.code === "Space") jumpPress = true;
       if (e.code === "KeyR") reloadReq = true;
-      if (e.code === "Digit1") slotReq = 0;
-      if (e.code === "Digit2") slotReq = 1;
+      if (e.code === "Digit1") { slotReq = 0; fragHeld = false; }
+      if (e.code === "Digit2") { slotReq = 1; fragHeld = false; }
+      if (e.code === "KeyV") { driveTP = !driveTP; drvYawPrev = null; }
       if (e.code === "Digit3" || e.code === "KeyG") fragAimStart();   // 누르는 동안 궤적, 떼면 던짐
       if (e.code === "KeyH" || e.code === "Digit4") healReq = true;
       if (e.code === "KeyM") mapBig = !mapBig;
@@ -1840,10 +1843,10 @@
     cv.addEventListener("mousedown", e => {
       if (!inMatch) return;
       if (document.pointerLockElement !== cv && QS.get("autostart") !== "1") { requestLock(); return; }
-      if (e.button === 0) { mouseDown = true; firePress = true; }   // firePress: 그림 한 장보다 짧은 클릭도 한 발은 나가게(느린 기기 공정, 12/13)
+      if (e.button === 0) { if (fragHeld) { if (!fragAim) fragAimStart("mouse"); return; } mouseDown = true; firePress = true; }   // firePress: 그림 한 장보다 짧은 클릭도 한 발은 나가게(느린 기기 공정, 12/13)
       if (e.button === 2) { if (fragAim) { fragAimEnd(false); return; } rmb = true; }   // 던지기 겨누는 중 오른쪽 클릭 = 취소
     });
-    addEventListener("mouseup", e => { if (e.button === 0) mouseDown = false; if (e.button === 2) rmb = false; });
+    addEventListener("mouseup", e => { if (e.button === 0) { mouseDown = false; if (fragAim && fragAim.mouse) { fragAimEnd(true); fragHeld = false; } } if (e.button === 2) rmb = false; });
     addEventListener("contextmenu", e => e.preventDefault());
     addEventListener("mousemove", e => {
       if (document.pointerLockElement !== cv || !inMatch) return;
@@ -1851,7 +1854,16 @@
       yaw -= e.movementX * sens; pitch -= e.movementY * sens;
       pitch = Math.max(-1.45, Math.min(1.45, pitch));
     });
-    addEventListener("wheel", e => { if (inMatch && player) slotReq = 1 - Math.max(0, player.cur); });
+    addEventListener("wheel", e => {
+      if (!inMatch || !player || fragAim) return;
+      const now = performance.now(); if (now - wheelT < 150) return; wheelT = now;   // 터치패드 한 번 굴림에 여러 번 오는 것 막기
+      // 차례: 주무기(1) → 보조무기(2) → 수류탄 → 다시 주무기. 빈 칸·수류탄 0개는 건너뜀. 아래로 굴리면 앞으로, 위로 굴리면 뒤로
+      const opts = []; if (player.slots[0]) opts.push(0); if (player.slots[1]) opts.push(1); if (player.frags > 0 && !(player.veh >= 0 && player.seat === 0)) opts.push(2);
+      if (opts.length < 1) return;
+      const curI = Math.max(0, opts.indexOf(fragHeld ? 2 : player.cur)), next = opts[(curI + (e.deltaY < 0 ? -1 : 1) + opts.length) % opts.length];
+      if (next === 2) { if (!fragHeld) { fragHeld = true; mouseDown = false; centerMsg("수류탄<small>왼쪽 클릭 누르고 겨눔 · 떼면 던짐 · 오른쪽 클릭 취소</small>", 1.4); } }
+      else { fragHeld = false; slotReq = next; }
+    });
     $("minimap").addEventListener("click", () => { mapBig = !mapBig; });
     if (TOUCH) setupTouch();
   }
@@ -1918,7 +1930,7 @@
   // 떼면 그 길대로 던짐(시뮬레이션이 같은 계산 fragPath 로 던짐). PC: G·3 누름/뗌, 오른쪽 클릭 취소. 폰: '던지기' 누름/뗌, '취소'.
   function fragAimStart(tid) {
     if (!player || !player.alive || player.downed || !inMatch || player.frags <= 0 || (player.veh >= 0 && player.seat === 0)) { if (player && player.frags <= 0 && inMatch) showBanner("콩알탄 없음", "", 0.9); return; }
-    fragAim = tid == null ? { key: true } : { tid }; document.body.classList.add("fragaim"); SFX.pin();
+    fragAim = tid == null ? { key: true } : tid === "mouse" ? { mouse: true } : { tid }; document.body.classList.add("fragaim"); SFX.pin();
   }
   function fragAimEnd(doThrow) {
     if (!fragAim) return;
@@ -2415,15 +2427,16 @@
       if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);   // 폰: 등급은 색 점, 종류 먼저 별명 작게
       else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);
     } else { setText("ammo-mag", "-"); setText("ammo-res", ""); setHTML("wname", "맨손 <span style=\"opacity:.75;font-weight:700\">· 빛기둥 = 무기</span>"); }
-    const slotKey = f.slots.map(s => s ? s.w + s.tier + s.mag : "-").join() + f.cur + f.frags;
+    if (fragHeld && (f.frags <= 0 || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0))) fragHeld = false;
+    const slotKey = f.slots.map(s => s ? s.w + s.tier + s.mag : "-").join() + f.cur + f.frags + fragHeld;
     if (lastHud.slots !== slotKey) {
       lastHud.slots = slotKey;
       document.querySelectorAll("#slots .slot").forEach((el, i) => {
         if (i < 2) {
           const s = f.slots[i];
-          el.className = "slot" + (s ? "" : " empty") + (f.cur === i ? " on" : "");
+          el.className = "slot" + (s ? "" : " empty") + (f.cur === i && !fragHeld ? " on" : "");
           el.innerHTML = s ? `<span class="k">${i + 1}</span><div class="n" style="color:${S.TIERS[s.tier].color}">${S.WEAPONS[s.w].kind}</div>${S.WEAPONS[s.w].name}` : `<span class="k">${i + 1}</span><div class="n">빈 칸</div>`;
-        } else { el.className = "slot frag" + (f.frags ? "" : " empty"); el.innerHTML = `<span class="k">G</span><div class="n">수류탄</div>${f.frags}개`; }
+        } else { el.className = "slot frag" + (f.frags ? "" : " empty") + (fragHeld ? " on" : ""); el.innerHTML = `<span class="k">G</span><div class="n">수류탄</div>${f.frags}개`; }
       });
     }
     // 진행 막대(장전·붕대)
@@ -2462,7 +2475,7 @@
       const v = inV || vNear, nm = v.kind === "jeep" ? "지프" : "오토바이", D = S.VEH[v.kind];
       const hp = `<span class="vhp"><i style="width:${Math.max(0, v.hp / D.hp * 100).toFixed(0)}%"></i></span>`;
       const free = v.seats.filter(x => x < 0).length;
-      const html = inV ? `${MOBILE ? "" : "<kbd>E</kbd>"}내리기 · ${nm} ${f.seat === 0 ? (MOBILE ? "운전 중 · 왼쪽 막대로 몰기" : "운전 중 · <kbd>W</kbd><kbd>S</kbd> 가고 서기 · <kbd>A</kbd><kbd>D</kbd> 꺾기 · <kbd>Space</kbd> 멈춤") : "뒷자리 · 쏠 수 있음"} ${hp}`
+      const html = inV ? `${MOBILE ? "" : "<kbd>E</kbd>"}내리기 · ${nm} ${f.seat === 0 ? (MOBILE ? "운전 중 · 왼쪽 막대로 몰기" : "운전 중 · <kbd>W</kbd><kbd>S</kbd> 가고 서기 · <kbd>A</kbd><kbd>D</kbd> 꺾기 · <kbd>Space</kbd> 멈춤 · <kbd>V</kbd> " + (driveTP ? "1인칭" : "3인칭")) : "뒷자리 · 쏠 수 있음"} ${hp}`
         : `${MOBILE ? "" : "<kbd>E</kbd>"}타기 · ${nm} <span style="opacity:.7">(${v.seats[0] < 0 ? "운전석" : "빈 자리 " + free})</span> ${hp}`;
       setHTML("prompt", html);
       pe.classList.remove("hidden"); pe.classList.toggle("drv", !!inV);
@@ -2759,8 +2772,25 @@
       // 처음엔 쓰러진 자리, 돌면서 처치한 쪽을 함께 봄
       const lx = D.x - Math.sin(ty) * 4 * Math.min(1, Math.max(0, deathT - 1.2) / 3), lz = D.z - Math.cos(ty) * 4 * Math.min(1, Math.max(0, deathT - 1.2) / 3);
       camera.lookAt(lx, D.y + 0.7, lz);
+    } else if (f.alive && f.veh >= 0 && f.seat === 0 && st.vehicles[f.veh] && !driveTP) {
+      // 12/14 BK: 운전 = 1인칭. 눈은 운전석 위(그려진 차의 기울기를 따름), 차가 돌면 보는 방향도 같이 돎, 마우스로 고개만 돌림(앞 ±110°)
+      const v = st.vehicles[f.veh], D = S.VEH[v.kind], sl = D.seats[0];
+      const P = window.ISLE_VEH && window.ISLE_VEH.pose ? window.ISLE_VEH.pose(v.id) : null, pt = P ? P.pitch : 0, rl = P ? P.roll : 0;
+      const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+      if (drvYawPrev == null) { yaw = v.yaw; pitch = v.kind === "moto" ? -0.24 : -0.06; } else yaw += wrap(v.yaw - drvYawPrev);
+      drvYawPrev = v.yaw;
+      const rel = Math.max(-1.9, Math.min(1.9, wrap(yaw - v.yaw))); yaw = v.yaw + rel; pitch = Math.max(-0.7, Math.min(0.55, pitch));
+      if (!_se) { _se = new THREE.Euler(); _sqv = new THREE.Quaternion(); _sv = new THREE.Vector3(); }
+      _se.set(pt, v.yaw, rl, "YXZ"); _sqv.setFromEuler(_se);
+      _sv.set(sl[0], sl[1] + (v.kind === "moto" ? 0.86 : 0.92), sl[2] + (v.kind === "moto" ? 0.34 : 0.34)).applyQuaternion(_sqv);
+      camera.position.set(v.x + _sv.x, v.y + _sv.y, v.z + _sv.z);
+      camShake = Math.max(0, camShake - dt * 2.2);
+      camera.rotation.set(pitch + pt * 0.6, yaw, rl * 0.5);   // 차 기울기는 일부만(어지럼 줄임)
+      if (driveRig) driveRig.group.visible = false;
+      driveCam = null;
     } else if (f.alive && f.veh >= 0 && f.seat === 0 && st.vehicles[f.veh]) {
-      // 운전: 3인칭(마우스·오른쪽 화면으로 둘러봄), 몸은 앉은 병사
+      drvYawPrev = null;
+      // 운전: 3인칭(V)(마우스·오른쪽 화면으로 둘러봄), 몸은 앉은 병사
       const v = st.vehicles[f.veh], back = v.kind === "jeep" ? 7.2 : 5.2, up = v.kind === "jeep" ? 2.9 : 2.3;
       const pk = Math.max(-0.35, Math.min(0.9, -pitch * 0.8 + 0.18));
       // 사진기가 덤불·야자 속에 들어가면 가까이·조금 위로(0.2초마다 다시 봄)
@@ -2789,7 +2819,7 @@
       camShake = Math.max(0, camShake - dt * 2.2);
     } else if (f.alive) {
       if (driveRig) { scene.remove(driveRig.group); driveRig = null; }
-      driveCam = null;
+      driveCam = null; drvYawPrev = null;
       const wantEye = f.veh >= 0 ? (f.crouch ? 0.9 : 1.55) : f.downed ? 0.55 : f.crouch ? 1.15 : 1.62;   // 차 뒷자리: 앉은 눈높이
       eyeH += (wantEye - eyeH) * Math.min(1, dt * 12);
       landDip = Math.max(0, landDip - dt * 1.2);
@@ -2830,7 +2860,7 @@
     if (Math.abs(target - fovNow) > 0.05) { fovNow += (target - fovNow) * Math.min(1, dt * 30); camera.fov = fovNow; camera.updateProjectionMatrix(); }
     if (vmLightRef) vmLightRef.intensity = 1.6 * (1 - 0.8 * adsAmt);   // 조준 중엔 총 윗면이 밝게 뜨지 않게
     // 1인칭 총
-    const wid = f.slots[f.cur] ? f.slots[f.cur].w : "fist";
+    const wid = fragHeld ? "fist" : f.slots[f.cur] ? f.slots[f.cur].w : "fist";   // 수류탄을 든 동안은 빈손(던지는 손)
     setViewModel(wid);
     if (vm) {
       vm.visible = f.alive && !f.downed && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0 && !(f.veh >= 0 && f.seat === 0);
@@ -3194,6 +3224,7 @@
     aim(on) { rmb = !!on; },
     placeBot(id, x, z, faceMe) { const b = st.fighters[id]; if (!b) return; b.x = x; b.z = z; b.y = S.groundAt(st.world, x, z, 99); b.fallT = 0; b.onGround = true; if (faceMe) b.yaw = Math.atan2(-(player.x - x), -(player.z - z)); },
     killAllBut(n) { for (const f of st.fighters) if (f !== player && f.alive && st.aliveCount > n) S.applyDamage(st, null, f, 999, { zone: true }); processEvents(); },
+    giveFrags(n = 2) { player.frags = Math.min(4, player.frags + n); return player.frags; },   // 시험용
     hurtMe(n) { S.applyDamage(st, st.fighters[1], player, n, { w: "rifle" }); },
     zoneTo(r) { const z = st.zone; z.r = r; z.fr = r; },
     result() { showResult(); },
