@@ -600,3 +600,19 @@ class FrozenPriceVerdictTest(unittest.TestCase):
                 t = f.read_text(encoding="utf-8")
                 for w in ("사도 좋아요", "기다려 보세요", "급하면 사도", "사도 되는지", "쿠팡이 낫다", "급하지 않으면 알리", "지금 살까"):
                     self.assertNotIn(w, t, f"{f.name}: {w}")
+                for w in ("하루 더 기다릴 때마다", "% 비쌈", ">소개 때보다 "):
+                    self.assertNotIn(w, t, f"{f.name}: {w}")
+
+    def test_frozen_verdict_matches_cheaper_side(self):
+        """결론 문구의 '더 낮았음' 쪽이 실제 차액이 가리키는 싼 쪽과 같아야 한다."""
+        from pipeline import affil as AF
+        from pipeline import site
+        if AF.ON:
+            self.skipTest("affiliate=true")
+        for ali, cp in ((10000, 66200), (50000, 52000), (30000, 20000), (15000, 15000)):
+            r = site.calc({"aliPrice": ali, "coupangPrice": cp, "shipDays": 10, "lifeMonths": 12})
+            want = "알리" if ali < cp else "쿠팡" if cp < ali else "같았음"
+            self.assertIn(want, r["verdict"], (ali, cp, r["verdict"]))
+            if ali != cp:
+                other = "쿠팡" if want == "알리" else "알리"
+                self.assertNotIn(other + "가 더 낮", r["verdict"])

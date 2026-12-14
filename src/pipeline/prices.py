@@ -65,7 +65,8 @@ def verdict(points: list[tuple[str, int]]) -> tuple[str, bool]:
     pct = round((now - lo) / lo * 100)
     if pct <= NEAR_PCT:
         return "최저가 근처", True
-    return f"최저보다 {pct}% 비쌈", True
+    from . import affil as AF
+    return (f"최저보다 {pct}% 비쌈" if AF.ON else f"마지막 기록이 최저보다 {pct}% 높았음"), True
 
 
 ACT_LABEL = {"buy": "지금 사도 좋아요", "ok": "급하면 사도 돼요", "wait": "기다려 보세요"}
@@ -131,7 +132,7 @@ def table(products: list[dict], hist: dict, root: str = "", judge: bool = True) 
     if not rows:
         return '<p class="note">가격 기록을 모으는 중입니다.</p>'
     rows.sort(key=lambda r: (r[0], r[1]))
-    return ('<table class="ptable"><thead><tr><th>상품</th><th class="hide-s">흐름</th><th style="text-align:right">오늘</th>'
+    return ('<table class="ptable"><thead><tr><th>상품</th><th class="hide-s">흐름</th><th style="text-align:right">' + ('오늘' if judge else '마지막 기록(12/13)') + '</th>'
             '<th class="hide-s" style="text-align:right">기록 최저 ~ 최고</th>' + ('<th>판정</th>' if judge else '') + '</tr></thead><tbody>'
             + "".join(r[2] for r in rows) + "</tbody></table>")
 

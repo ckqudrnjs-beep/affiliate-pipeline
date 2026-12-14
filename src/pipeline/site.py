@@ -194,7 +194,16 @@ def calc(r: dict) -> dict:
     ali_wins = diff >= 5000 and ratio >= 25
     return {"diff": diff, "ratio": ratio, "perDay": per_day, "wait": wait,
             "monthAli": ali // life, "monthCp": cp // life, "aliWins": ali_wins,
-            "verdict": (("급하지 않으면 알리" if ali_wins else "쿠팡이 낫다") if AF.ON else ("기록일 기준 알리가 더 낮았음" if ali_wins else "기록일 기준 쿠팡이 더 낮았음")), "solo": False}
+            "verdict": (("급하지 않으면 알리" if ali_wins else "쿠팡이 낫다") if AF.ON else frozen_verdict(diff)), "solo": False}
+
+
+def frozen_verdict(diff: int) -> str:
+    """제휴를 접은 뒤의 결론: 권유 없이 차액 부호 그대로 기록일 사실만 적는다."""
+    if diff > 0:
+        return "기록일 기준 알리가 더 낮았음"
+    if diff < 0:
+        return "기록일 기준 쿠팡이 더 낮았음"
+    return "기록일 기준 두 곳 가격이 같았음"
 
 
 CSS = """
@@ -423,6 +432,9 @@ def change_badge(p: dict) -> str:
     if not p.get("change"):
         return ""
     c = int(p["change"])
+    if not AF.ON:  # 기록을 멈춘 뒤라 과거형으로만 적는다
+        return (f'<span class="chg down">12/13 기록이 소개 때보다 {-c}% 낮았음</span>' if c < 0
+                else f'<span class="chg up">12/13 기록이 소개 때보다 {c}% 높았음</span>')
     return (f'<span class="chg down">소개 때보다 {-c}% 내렸어요</span>' if c < 0
             else f'<span class="chg up">소개 때보다 {c}% 올랐어요</span>')
 
@@ -508,7 +520,7 @@ def product_page(p: dict) -> str:
 <div><span>알리 (배송 약 {p['shipDays']}일)</span><span>{won(int(p['aliPrice']))}</span></div>
 <div class="sum"><span>차액</span><span>{'알리가' if p['diff'] >= 0 else '쿠팡이'} {won(abs(p['diff']))} 쌈 ({abs(p['ratio'])}%)</span></div>
 {f'<div><span>{low_label(p)}</span><span>{won(int(p["low30"]))}</span></div>' if p.get("low30") else ''}
-{f'<div><span>하루 더 기다릴 때마다 (쿠팡 하루 배송 가정)</span><span>{won(p["perDay"])} 절약</span></div>' if p['diff'] > 0 else '<div><span>기다릴 이유</span><span>없음 (쿠팡이 더 쌈)</span></div>'}
+{'' if not AF.ON else (f'<div><span>하루 더 기다릴 때마다 (쿠팡 하루 배송 가정)</span><span>{won(p["perDay"])} 절약</span></div>' if p['diff'] > 0 else '<div><span>기다릴 이유</span><span>없음 (쿠팡이 더 쌈)</span></div>')}
 <div><span>{p['lifeMonths']}개월 쓰면 한 달에</span><span>알리 {won(p['monthAli'])} / 쿠팡 {won(p['monthCp'])}</span></div>
 </div>
 <p class="verdict">결론: <span>{p['verdict']}</span></p>

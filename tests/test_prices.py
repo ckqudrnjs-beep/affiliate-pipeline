@@ -10,7 +10,9 @@ class PricesTest(unittest.TestCase):
         self.assertEqual(PR.verdict(self.h([100, 90])), ("기록 중 (2일째)", False))
         self.assertEqual(PR.verdict(self.h([100] * 6 + [90]))[0], "기록상 최저가")
         self.assertEqual(PR.verdict(self.h([100] * 6 + [102]))[0], "최저가 근처")
-        self.assertEqual(PR.verdict(self.h([100] * 6 + [120]))[0], "최저보다 20% 비쌈")
+        from pipeline import affil as AF
+        self.assertEqual(PR.verdict(self.h([100] * 6 + [120]))[0],
+                         "최저보다 20% 비쌈" if AF.ON else "마지막 기록이 최저보다 20% 높았음")
 
     def test_action(self):
         self.assertIsNone(PR.action(self.h([100] * 6)))
