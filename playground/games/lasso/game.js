@@ -2181,7 +2181,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   $('btnRetry').onclick = startGame;
 
   // 판 도중 '오늘의 판'·'연습'·'공략'은 두 번 탭(BK 12/14 '네온올가미 고쳐야지'): 한 번 누르면 판이 바로 바뀌거나 공략으로 넘어가 진행 중인 판·기록이 날아갔음.
-  //   첫 탭은 안내만 2초(판은 계속), 2초 안에 다시 누르면 동작. 판 시작 전·끝난 뒤('시간 끝!'·결과창)에는 지금처럼 한 번에. 소리·'⛶ 전체 화면·✕ 원래 화면'은 판을 안 망치니 그대로.
+  //   판 시작 전·끝난 뒤('시간 끝!'·결과창)에는 지금처럼 한 번에. 소리·'⛶ 전체 화면·✕ 원래 화면'은 판을 안 망치니 그대로.
   /* 판 도중 판을 버리는 단추는 두 번 탭(BK 12/14, AGENTS 0장 21): 첫 탭은 누른 단추 글자만 2초간 '한 번 더!'로 바꾸고(판은 계속), 2초 안에 다시 누르면 true.
      안내를 단추 안에 넣어 점수·시간 칸을 가리지 않음. 단추 크기는 그대로 고정(줄 밀림 없음), 글자 12px 이상. 판이 끝나거나 새 판이 시작되면 twoTapClear() 로 원래대로. */
   const TT_ON = new Set();
@@ -2193,7 +2193,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
     el._tt = { html: el.innerHTML, css: el.style.cssText, ti: el.getAttribute('title') };
     el.style.boxSizing = 'border-box'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px'; el.style.minWidth = el.style.maxWidth = r.width + 'px';  // flex 는 건드리지 않음(세로 줄 flex 에선 flex-basis 가 높이가 됨)
-    el.style.overflow = 'hidden'; el.style.whiteSpace = 'normal'; el.style.wordBreak = 'keep-all'; el.style.color = '#ffd23f'; el.style.borderColor = '#ffd23f';
+    el.style.overflow = 'hidden'; el.style.whiteSpace = 'normal'; el.style.wordBreak = 'keep-all'; el.style.color = '#ffb36b'; el.style.borderColor = '#ff4fa3';  /* 경고색(분홍 테·주황 글자): 고른 단추(on)의 노랑과 다르게 */
     el.setAttribute('title', msg);  // aria-label(예: '나가기')은 그대로 둠
     const small = r.width < 64;  // 작은 ✕ 단추: 두 줄로 '한 번 / 더!'
     el.innerHTML = small ? '한 번<br>더!' : '한 번 더!';

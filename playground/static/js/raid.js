@@ -2573,7 +2573,7 @@ function mkDom() {
   document.body.appendChild(ov);
   const mb = btnBar.querySelector('[data-k=m]'); mb.textContent = A.muted ? '🔇' : '🔊';
   btnBar.addEventListener('pointerdown', e => e.stopPropagation());
-  btnBar.onclick = e => { const k = e.target.dataset.k; if (k === 'm') { A.muted = !A.muted; mb.textContent = A.muted ? '🔇' : '🔊'; try { localStorage.setItem('raid_mute', A.muted ? '1' : '0'); } catch (er) {} if (A.master) A.master.gain.value = A.muted ? 0 : .5; } if (k === 'p') pause(!paused); if (k === 'x') { if (G && G.mode === 'play') { if (!twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; twoTapClear(); G = null; lobby(); } else { if (G && G.mode === 'dying') finish(false); close(); } } };  /* 쓰러짐 연출 중 ✕: 결과(점수 제출)를 먼저 끝내고 닫음 */
+  btnBar.onclick = e => { const k = e.target.dataset.k; if (k === 'm') { A.muted = !A.muted; mb.textContent = A.muted ? '🔇' : '🔊'; try { localStorage.setItem('raid_mute', A.muted ? '1' : '0'); } catch (er) {} if (A.master) A.master.gain.value = A.muted ? 0 : .5; } if (k === 'p') pause(!paused); if (k === 'x') { if (G && G.mode === 'play' && (G.bossDead || G.ending)) { finish(true); close(); return; } /* 보스 처치 뒤 클리어 장면(대화·엔딩 크레딧 포함, mode 는 아직 'play'): 판은 이미 이김 → 기록(클리어·점수 제출)을 마감하고 닫음 */ if (G && G.mode === 'play') { if (!twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; twoTapClear(); G = null; lobby(); } else { if (G && G.mode === 'dying') finish(false); close(); } } };  /* 쓰러짐 연출 중 ✕: 결과(점수 제출)를 먼저 끝내고 닫음 */
   addEventListener('resize', () => { if (!ov.hidden) layout(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
   addEventListener('blur', () => { if (!ov.hidden && G && G.mode === 'play' && !paused && !DEBUG) pause(true, true); });
@@ -2815,7 +2815,7 @@ function twoTap(el, msg) {
   const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
   el._tt = { html: el.innerHTML, css: el.style.cssText, ti: el.getAttribute('title') };
   el.style.boxSizing = 'border-box'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px'; el.style.minWidth = el.style.maxWidth = r.width + 'px';  // flex 는 건드리지 않음(세로 줄 flex 에선 flex-basis 가 높이가 됨)
-  el.style.overflow = 'hidden'; el.style.whiteSpace = 'normal'; el.style.wordBreak = 'keep-all'; el.style.color = '#ffd23f'; el.style.borderColor = '#ffd23f';
+  el.style.overflow = 'hidden'; el.style.whiteSpace = 'normal'; el.style.wordBreak = 'keep-all'; el.style.color = '#ffb36b'; el.style.borderColor = '#ff4fa3';  /* 경고색(분홍 테·주황 글자): 고른 단추(on)의 노랑과 다르게 */
   el.setAttribute('title', msg);  // aria-label(예: '나가기')은 그대로 둠
   const small = r.width < 64;  // 작은 ✕ 단추: 두 줄로 '한 번 / 더!'
   el.innerHTML = small ? '한 번<br>더!' : '한 번 더!';

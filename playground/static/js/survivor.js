@@ -219,7 +219,7 @@ function mkDom() {
     const k = e.target.dataset.k;
     if (k === 'm') { A.muted = !A.muted; mb.textContent = A.muted ? '🔇' : '🔊'; try { localStorage.setItem('sv_mute', A.muted ? '1' : '0'); } catch (er) {} if (A.master) A.master.gain.value = A.muted ? 0 : .45; }
     if (k === 'p') pause(!paused);
-    if (k === 'x') { if (G && (G.mode === 'play' || G.mode === 'lvl') && !twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; if (G && G.mode === 'dying') finish(false); else if (G && G.mode === 'clear') finish(true); close(); }  // 죽는 연출·3분 클리어 중 ✕: 결과(점수 제출)를 먼저 끝내고 닫음
+    if (k === 'x') { if (G && (G.mode === 'play' || G.mode === 'lvl') && !twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; if (G && G.endless && (G.mode === 'play' || G.mode === 'lvl')) finish(true); /* 무한 모드: 3분 생존은 이미 성공 → 두 번째 탭에 기록 마감 */ else if (G && G.mode === 'dying') finish(false); else if (G && G.mode === 'clear') finish(true); close(); }  // 죽는 연출·3분 클리어 중 ✕: 결과(점수 제출)를 먼저 끝내고 닫음
   };
   panel.addEventListener('pointerdown', e => e.stopPropagation());
   addEventListener('resize', () => { if (!ov.hidden) layout(); });
@@ -1056,7 +1056,7 @@ function twoTap(el, msg) {
   const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
   el._tt = { html: el.innerHTML, css: el.style.cssText, ti: el.getAttribute('title') };
   el.style.boxSizing = 'border-box'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px'; el.style.minWidth = el.style.maxWidth = r.width + 'px';  // flex 는 건드리지 않음(세로 줄 flex 에선 flex-basis 가 높이가 됨)
-  el.style.overflow = 'hidden'; el.style.whiteSpace = 'normal'; el.style.wordBreak = 'keep-all'; el.style.color = '#ffd23f'; el.style.borderColor = '#ffd23f';
+  el.style.overflow = 'hidden'; el.style.whiteSpace = 'normal'; el.style.wordBreak = 'keep-all'; el.style.color = '#ffb36b'; el.style.borderColor = '#ff4fa3';  /* 경고색(분홍 테·주황 글자): 고른 단추(on)의 노랑과 다르게 */
   el.setAttribute('title', msg);  // aria-label(예: '나가기')은 그대로 둠
   const small = r.width < 64;  // 작은 ✕ 단추: 두 줄로 '한 번 / 더!'
   el.innerHTML = small ? '한 번<br>더!' : '한 번 더!';
