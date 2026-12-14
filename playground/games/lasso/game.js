@@ -343,6 +343,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   }
 
   function startGame() {
+    twoTapClear();  // 첫 탭 뒤 새 판이면 단추 글자 원래대로
     loadSkins();
     const seed = isDaily ? ('nl-daily-' + getKstDay()) : ('nl-free-' + Date.now() + '-' + Math.random());
     rng = createRng(seed);
@@ -392,6 +393,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   }
 
   function endGame() {
+    twoTapClear();  // 첫 탭 뒤 판이 끝나면 단추 글자 원래대로(끝난 뒤엔 한 번에)
     running = false;
     isDrawing = false;
     trail = [];
@@ -2180,25 +2182,24 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
 
   // 판 도중 '오늘의 판'·'연습'·'공략'은 두 번 탭(BK 12/14 '네온올가미 고쳐야지'): 한 번 누르면 판이 바로 바뀌거나 공략으로 넘어가 진행 중인 판·기록이 날아갔음.
   //   첫 탭은 안내만 2초(판은 계속), 2초 안에 다시 누르면 동작. 판 시작 전·끝난 뒤('시간 끝!'·결과창)에는 지금처럼 한 번에. 소리·'⛶ 전체 화면·✕ 원래 화면'은 판을 안 망치니 그대로.
-  /* 판 도중 판을 버리는 단추는 두 번 탭(BK 12/14, AGENTS 0장 21): 첫 탭은 단추 옆에 안내만 2초, 2초 안에 다시 누르면 true.
-     안내는 화면에 고정(position:fixed)·누르기 통과(pointer-events:none)·화면 안으로 맞춤(가로 밀림 없음), 다른 단추·링크와 겹치지 않는 쪽(아래→위→왼쪽→오른쪽)에 띄움. */
+  /* 판 도중 판을 버리는 단추는 두 번 탭(BK 12/14, AGENTS 0장 21): 첫 탭은 누른 단추 글자만 2초간 '한 번 더!'로 바꾸고(판은 계속), 2초 안에 다시 누르면 true.
+     안내를 단추 안에 넣어 점수·시간 칸을 가리지 않음. 단추 크기는 그대로 고정(줄 밀림 없음), 글자 12px 이상. 판이 끝나거나 새 판이 시작되면 twoTapClear() 로 원래대로. */
+  const TT_ON = new Set();
+  function twoTapOff(el) { if (!el._tt) return; clearTimeout(el._tt.tm); el.innerHTML = el._tt.html; el.style.cssText = el._tt.css; if (el._tt.ti == null) el.removeAttribute('title'); else el.setAttribute('title', el._tt.ti); el._tt = null; TT_ON.delete(el); }
+  function twoTapClear() { TT_ON.forEach(twoTapOff); }
   function twoTap(el, msg) {
-    const d = document, now = Date.now();
-    if (el._ttA && now - el._ttA < 2000) { el._ttA = 0; clearTimeout(el._ttT); if (el._ttE) el._ttE.remove(); el._ttE = null; return true; }
-    el._ttA = now;
-    const fe = d.fullscreenElement || d.webkitFullscreenElement, host = fe && fe !== d.documentElement ? fe : d.body;
-    const t = el._ttE || d.createElement('div'); el._ttE = t;
-    t.setAttribute('role', 'status'); t.textContent = msg;
-    t.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483600;pointer-events:none;box-sizing:border-box;width:max-content;max-width:min(240px,calc(100vw - 12px));padding:6px 10px;border-radius:9px;background:#140a2ef5;border:2px solid #ffd23f;color:#fff;font:700 13px/1.35 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;text-align:center;box-shadow:0 4px 14px #000a;visibility:hidden';
-    host.appendChild(t);
-    const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, W = d.documentElement.clientWidth || innerWidth, H = innerHeight, g = 6;
-    const cl = (v, a, b) => Math.max(a, Math.min(b, v)), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const hit = [...d.querySelectorAll('button,a,[role=button]')].filter(b => b !== el && !el.contains(b) && !b.contains(el)).map(b => [b, b.getBoundingClientRect()]).filter(([b, q]) => { if (!(q.width > 0 && q.height > 0 && q.bottom > 0 && q.top < H && q.right > 0 && q.left < W)) return false; const e = d.elementFromPoint(cl(q.left + q.width / 2, 0, W - 1), cl(q.top + q.height / 2, 0, H - 1)); return e && (e === b || b.contains(e)); }).map(([, q]) => q);  // 화면에 실제로 보이는(맨 위) 단추만
-    const cand = [[cx - w / 2, r.bottom + g], [cx - w / 2, r.top - g - h], [r.left - g - w, cy - h / 2], [r.right + g, cy - h / 2]].map(([x, y], i) => [i < 2 ? cl(x, g, W - w - g) : x, i < 2 ? y : cl(y, g, H - h - g)]);
-    const ok = ([x, y]) => x >= 0 && y >= 0 && x + w <= W && y + h <= H && !hit.some(q => x < q.right && x + w > q.left && y < q.bottom && y + h > q.top);
-    const p = cand.find(ok) || cand[0];
-    t.style.left = Math.round(cl(p[0], g, W - w - g)) + 'px'; t.style.top = Math.round(cl(p[1], g, H - h - g)) + 'px'; t.style.visibility = 'visible';
-    clearTimeout(el._ttT); el._ttT = setTimeout(() => { el._ttA = 0; t.remove(); el._ttE = null; }, 2000);
+    if (el._tt) { twoTapOff(el); return true; }
+    twoTapClear();
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    el._tt = { html: el.innerHTML, css: el.style.cssText, ti: el.getAttribute('title') };
+    el.style.boxSizing = 'border-box'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px'; el.style.minWidth = el.style.maxWidth = r.width + 'px';  // flex 는 건드리지 않음(세로 줄 flex 에선 flex-basis 가 높이가 됨)
+    el.style.overflow = 'hidden'; el.style.whiteSpace = 'normal'; el.style.wordBreak = 'keep-all'; el.style.color = '#ffd23f'; el.style.borderColor = '#ffd23f';
+    el.setAttribute('title', msg);  // aria-label(예: '나가기')은 그대로 둠
+    const small = r.width < 64;  // 작은 ✕ 단추: 두 줄로 '한 번 / 더!'
+    el.innerHTML = small ? '한 번<br>더!' : '한 번 더!';
+    el.style.fontSize = Math.max(12, Math.min(parseFloat(cs.fontSize) || 13, small ? 12 : 14)) + 'px'; el.style.lineHeight = small ? '1.05' : cs.lineHeight; if (small) el.style.padding = '0';
+    if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) { el.style.fontSize = '12px'; el.style.paddingLeft = el.style.paddingRight = '2px'; }
+    TT_ON.add(el); el._tt.tm = setTimeout(() => twoTapOff(el), 2000);
     return false;
   }
   $('btnDailySeed').onclick = function() {

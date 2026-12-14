@@ -343,7 +343,7 @@ function burst(){const x=px(),y=P.y+R,gp=(900/T)/20,a1=hsl2rgbHex(SKC[1]),a2=hsl
  parts.push({sh:'boom',x,y,vx:0,vy:0,g:0,l:1,s:1,c:'#ffffff'},{sh:'glow',x,y,vx:0,vy:0,g:0,l:0.4,l0:0.4,s:1,c:`rgba(${a1.join(',')},0.9)`},{sh:'ring2',x,y,vx:0,vy:0,g:0,l:0.7,l0:0.7,s:1,c:SKC[1]});
  const gl=`rgba(${a1.join(',')},0.55)`;for(let k=0;k<40;k++){const a=Math.random()*Math.PI*2,v=4+Math.random()*11,t=Math.random()*0.6;parts.push({sh:'shard',x,y,vx:Math.cos(a)*v,vy:Math.abs(Math.sin(a))*v*0.9+3,l:0.75+Math.random()*0.2,s:6+Math.random()*9,g:gp,bo:k%3===0?1:0,r:Math.random()*7,vr:(Math.random()-0.5)*20,c:k%7===6?'#ffffff':mixc(a1,a2,t),gl:gl})}}
 const hsl2rgbHex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-function die(){state='dead';deadT=0.85;stopT=0.07;flash=1;sfx.die();const x=px(),dist=Math.floor(x);if(dist>=500&&!DEBUG&&window.Bonus)Bonus.ach('tt500');
+function die(){twoTapClear();state='dead';deadT=0.85;stopT=0.07;flash=1;sfx.die();const x=px(),dist=Math.floor(x);if(dist>=500&&!DEBUG&&window.Bonus)Bonus.ach('tt500');
  // 맞는 순간 70ms 멈춤(히트스톱: 하얗게 된 통통이 + 흰 섬광 α0.5) → 터짐(burst)
  dsh=0.3;wfl=0.16;hit=0;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
  lastDist=dist;newBest=dist>best&&best>0;if(dist>best){best=dist;try{localStorage.setItem('tt_best_'+KST,best)}catch(e){}}
@@ -359,7 +359,7 @@ function cont(){if(state!=='over'||contUsed)return;if(!Bonus.spend(3)){Bonus.toa
  $('tt-go').hidden=true;$('tt-ov').style.display='none';state='count';readyT=3;padUI()}
 function shareBest(){shareText('5락실 통통 네온런 '+KST.slice(5)+'\n🎵 오늘 코스 '+best+'m 달렸어요. 이겨 볼래?\n'+challengeUrl(best))}
 function submit(){if(DEBUG||best<=subBest||!window.submitScore)return;subBest=best;lastSub=performance.now();submitScore(best)}
-function restart(){reset();attempts++;shownBest=best;pauseUsed=false;contUsed=false;padUI();state='run'}
+function restart(){twoTapClear();reset();attempts++;shownBest=best;pauseUsed=false;contUsed=false;padUI();state='run'}
 // 일시정지: 한 번 달릴 때(시도마다) 직접 멈춤 1회. 탭 전환·전화 같은 자동 멈춤은 횟수에 안 셈. 멈춘 동안 코스를 가리고, 이어 달릴 때 3-2-1.
 function pause(auto){if(state!=='run'&&state!=='ready'&&state!=='count')return;if(!auto){if(pauseUsed||state!=='run')return;pauseUsed=true}state='paused';held=false;$('tt-go').hidden=false;$('tt-go').textContent='▶ 이어 달리기';padUI();draw()}
 function padUI(){const b=$('tt-pa');if(!b)return;b.disabled=pauseUsed;b.style.opacity=pauseUsed?0.35:1;b.title=pauseUsed?'이번 판 일시정지를 이미 썼어요':'일시정지(한 판에 1번)'}
@@ -383,28 +383,27 @@ function go(){audio();full();document.querySelectorAll('.btoast').forEach(d=>{if
  if(state==='title'){reset();attempts++;pauseUsed=false;contUsed=false;state='ready';readyT=0.7}else if(state==='paused'){state='count';readyT=3}else if(state==='over'){restart();state='ready';readyT=0.5}
  padUI()
  cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)}
-/* 판 도중 판을 버리는 단추는 두 번 탭(BK 12/14, AGENTS 0장 21): 첫 탭은 단추 옆에 안내만 2초, 2초 안에 다시 누르면 true.
-   안내는 화면에 고정(position:fixed)·누르기 통과(pointer-events:none)·화면 안으로 맞춤(가로 밀림 없음), 다른 단추·링크와 겹치지 않는 쪽(아래→위→왼쪽→오른쪽)에 띄움. */
+/* 판 도중 판을 버리는 단추는 두 번 탭(BK 12/14, AGENTS 0장 21): 첫 탭은 누른 단추 글자만 2초간 '한 번 더!'로 바꾸고(판은 계속), 2초 안에 다시 누르면 true.
+   안내를 단추 안에 넣어 점수·시간 칸을 가리지 않음. 단추 크기는 그대로 고정(줄 밀림 없음), 글자 12px 이상. 판이 끝나거나 새 판이 시작되면 twoTapClear() 로 원래대로. */
+const TT_ON = new Set();
+function twoTapOff(el) { if (!el._tt) return; clearTimeout(el._tt.tm); el.innerHTML = el._tt.html; el.style.cssText = el._tt.css; if (el._tt.ti == null) el.removeAttribute('title'); else el.setAttribute('title', el._tt.ti); el._tt = null; TT_ON.delete(el); }
+function twoTapClear() { TT_ON.forEach(twoTapOff); }
 function twoTap(el, msg) {
-  const d = document, now = Date.now();
-  if (el._ttA && now - el._ttA < 2000) { el._ttA = 0; clearTimeout(el._ttT); if (el._ttE) el._ttE.remove(); el._ttE = null; return true; }
-  el._ttA = now;
-  const fe = d.fullscreenElement || d.webkitFullscreenElement, host = fe && fe !== d.documentElement ? fe : d.body;
-  const t = el._ttE || d.createElement('div'); el._ttE = t;
-  t.setAttribute('role', 'status'); t.textContent = msg;
-  t.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483600;pointer-events:none;box-sizing:border-box;width:max-content;max-width:min(240px,calc(100vw - 12px));padding:6px 10px;border-radius:9px;background:#140a2ef5;border:2px solid #ffd23f;color:#fff;font:700 13px/1.35 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;text-align:center;box-shadow:0 4px 14px #000a;visibility:hidden';
-  host.appendChild(t);
-  const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, W = d.documentElement.clientWidth || innerWidth, H = innerHeight, g = 6;
-  const cl = (v, a, b) => Math.max(a, Math.min(b, v)), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-  const hit = [...d.querySelectorAll('button,a,[role=button]')].filter(b => b !== el && !el.contains(b) && !b.contains(el)).map(b => [b, b.getBoundingClientRect()]).filter(([b, q]) => { if (!(q.width > 0 && q.height > 0 && q.bottom > 0 && q.top < H && q.right > 0 && q.left < W)) return false; const e = d.elementFromPoint(cl(q.left + q.width / 2, 0, W - 1), cl(q.top + q.height / 2, 0, H - 1)); return e && (e === b || b.contains(e)); }).map(([, q]) => q);  // 화면에 실제로 보이는(맨 위) 단추만
-  const cand = [[cx - w / 2, r.bottom + g], [cx - w / 2, r.top - g - h], [r.left - g - w, cy - h / 2], [r.right + g, cy - h / 2]].map(([x, y], i) => [i < 2 ? cl(x, g, W - w - g) : x, i < 2 ? y : cl(y, g, H - h - g)]);
-  const ok = ([x, y]) => x >= 0 && y >= 0 && x + w <= W && y + h <= H && !hit.some(q => x < q.right && x + w > q.left && y < q.bottom && y + h > q.top);
-  const p = cand.find(ok) || cand[0];
-  t.style.left = Math.round(cl(p[0], g, W - w - g)) + 'px'; t.style.top = Math.round(cl(p[1], g, H - h - g)) + 'px'; t.style.visibility = 'visible';
-  clearTimeout(el._ttT); el._ttT = setTimeout(() => { el._ttA = 0; t.remove(); el._ttE = null; }, 2000);
+  if (el._tt) { twoTapOff(el); return true; }
+  twoTapClear();
+  const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  el._tt = { html: el.innerHTML, css: el.style.cssText, ti: el.getAttribute('title') };
+  el.style.boxSizing = 'border-box'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px'; el.style.minWidth = el.style.maxWidth = r.width + 'px';  // flex 는 건드리지 않음(세로 줄 flex 에선 flex-basis 가 높이가 됨)
+  el.style.overflow = 'hidden'; el.style.whiteSpace = 'normal'; el.style.wordBreak = 'keep-all'; el.style.color = '#ffd23f'; el.style.borderColor = '#ffd23f';
+  el.setAttribute('title', msg);  // aria-label(예: '나가기')은 그대로 둠
+  const small = r.width < 64;  // 작은 ✕ 단추: 두 줄로 '한 번 / 더!'
+  el.innerHTML = small ? '한 번<br>더!' : '한 번 더!';
+  el.style.fontSize = Math.max(12, Math.min(parseFloat(cs.fontSize) || 13, small ? 12 : 14)) + 'px'; el.style.lineHeight = small ? '1.05' : cs.lineHeight; if (small) el.style.padding = '0';
+  if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) { el.style.fontSize = '12px'; el.style.paddingLeft = el.style.paddingRight = '2px'; }
+  TT_ON.add(el); el._tt.tm = setTimeout(() => twoTapOff(el), 2000);
   return false;
 }
-function exit(){cancelAnimationFrame(raf);window.__toastHold=false;window.__toastBottom=0;submit();state='title';$('tt-ov').style.display='none';reset();cab.classList.remove('on');document.documentElement.style.overflow='';$('tt-go').hidden=false;$('tt-go').textContent='▶ 다시 달리기';
+function exit(){twoTapClear();cancelAnimationFrame(raf);window.__toastHold=false;window.__toastBottom=0;submit();state='title';$('tt-ov').style.display='none';reset();cab.classList.remove('on');document.documentElement.style.overflow='';$('tt-go').hidden=false;$('tt-go').textContent='▶ 다시 달리기';
  try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
  $('tt-msg').textContent=best?`오늘 최고 ${best}m (시도 ${attempts}번) `:'';if(best){const b=document.createElement('button');b.className='share';b.type='button';b.textContent='결과 공유';
   b.onclick=()=>shareText('5락실 통통 네온런 '+KST.slice(5)+'\n🎵 오늘 코스 '+best+'m 달렸어요. 이겨 볼래?\n'+challengeUrl(best));$('tt-msg').appendChild(b)}
