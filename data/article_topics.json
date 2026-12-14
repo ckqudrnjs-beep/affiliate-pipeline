@@ -134,12 +134,6 @@
   "slug": "winter-car-camping-prep-memo"
  },
  {
-  "q": "대기전력 한 달 전기요금",
-  "done": false,
-  "format": "정보",
-  "draft": "standby-power-monthly-electric-bill"
- },
- {
   "q": "공기청정기 전기요금 24시간",
   "done": true,
   "format": "정보",
@@ -152,22 +146,10 @@
   "slug": "winter-trip-packing-one-charger"
  },
  {
-  "q": "로봇청소기 전기요금과 소모품 비용",
-  "done": false,
-  "format": "정보",
-  "draft": "robot-vacuum-electric-bill-consumables-cost"
- },
- {
   "q": "무선청소기 배터리 수명과 교체 비용",
   "done": true,
   "format": "정보",
   "slug": "cordless-vacuum-battery-life-replacement"
- },
- {
-  "q": "해외여행 전 챙길 전자기기와 전압·플러그 체크",
-  "done": false,
-  "format": "여행",
-  "draft": "overseas-trip-electronics-voltage-plug-check"
  },
  {
   "q": "보조배터리 용량 표기와 실제 충전 횟수",
@@ -175,6 +157,89 @@
   "format": "정보",
   "slug": "powerbank-how-many-charges-diary",
   "note": "기존 글과 겹쳐 따로 쓰지 않음 (2026-11-20)"
+ },
+ {
+  "q": "장거리 귀성길 운전 전날 준비 메모",
+  "done": true,
+  "format": "여행",
+  "slug": "long-drive-holiday-prep-night-before"
+ },
+ {
+  "q": "독자 질문: 직구로 산 제품 고장 나면 어떡하죠?",
+  "done": true,
+  "format": "질문 답장",
+  "slug": "overseas-purchase-broken-what-to-do"
+ },
+ {
+  "q": "12월에 미리 할 겨울 살림 점검 체크리스트",
+  "done": true,
+  "format": "체크리스트",
+  "slug": "december-winter-home-checklist"
+ },
+ {
+  "q": "결로 생기는 습도와 막는 법",
+  "done": true,
+  "format": "정보",
+  "slug": "veranda-condensation-diary",
+  "note": "기존 글과 겹쳐 따로 쓰지 않음 (2026-11-20)"
+ },
+ {
+  "q": "자동차세",
+  "done": false,
+  "format": "정보",
+  "from": "radar",
+  "search": "자동차세",
+  "rank": 1
+ },
+ {
+  "q": "가계부",
+  "done": false,
+  "format": "정보",
+  "from": "radar",
+  "search": "가계부",
+  "rank": 2
+ },
+ {
+  "q": "가스비 아끼기",
+  "done": false,
+  "format": "정보",
+  "from": "radar",
+  "search": "가스비 아끼기",
+  "rank": 3
+ },
+ {
+  "q": "창문 단열 뽁뽁이 효과",
+  "done": false,
+  "format": "정보",
+  "draft": "window-bubble-wrap-insulation-how-to",
+  "search": "뽁뽁이 단열",
+  "rank": 4
+ },
+ {
+  "q": "수도 동파",
+  "done": false,
+  "format": "정보",
+  "from": "radar",
+  "search": "수도 동파",
+  "rank": 5
+ },
+ {
+  "q": "대기전력 한 달 전기요금",
+  "done": false,
+  "format": "정보",
+  "draft": "standby-power-monthly-electric-bill"
+ },
+ {
+  "q": "로봇청소기 전기요금과 소모품 비용",
+  "done": false,
+  "format": "정보",
+  "draft": "robot-vacuum-electric-bill-consumables-cost"
+ },
+ {
+  "q": "해외여행 전 챙길 전자기기와 전압·플러그 체크",
+  "done": false,
+  "format": "여행",
+  "draft": "overseas-trip-electronics-voltage-plug-check"
  },
  {
   "q": "보조배터리 비행기 반입 기준 (Wh 계산)",
@@ -199,12 +264,6 @@
   "done": false,
   "format": "정보",
   "draft": "winter-tire-pressure-how-much"
- },
- {
-  "q": "장거리 귀성길 운전 전날 준비 메모",
-  "done": true,
-  "format": "여행",
-  "slug": "long-drive-holiday-prep-night-before"
  },
  {
   "q": "자동차 배터리 방전 점프스타터 사용법",
@@ -237,12 +296,6 @@
   "format": "정보"
  },
  {
-  "q": "독자 질문: 직구로 산 제품 고장 나면 어떡하죠?",
-  "done": true,
-  "format": "질문 답장",
-  "slug": "overseas-purchase-broken-what-to-do"
- },
- {
   "q": "무선 이어폰 노이즈캔슬링 필요할까",
   "done": false,
   "format": "정보",
@@ -263,25 +316,6 @@
   "q": "외풍 막는 법과 난방비",
   "done": false,
   "format": "정보"
- },
- {
-  "q": "창문 단열 뽁뽁이 효과",
-  "done": false,
-  "format": "정보",
-  "draft": "window-bubble-wrap-insulation-how-to"
- },
- {
-  "q": "12월에 미리 할 겨울 살림 점검 체크리스트",
-  "done": true,
-  "format": "체크리스트",
-  "slug": "december-winter-home-checklist"
- },
- {
-  "q": "결로 생기는 습도와 막는 법",
-  "done": true,
-  "format": "정보",
-  "slug": "veranda-condensation-diary",
-  "note": "기존 글과 겹쳐 따로 쓰지 않음 (2026-11-20)"
  },
  {
   "q": "전동칫솔 칫솔모 교체 비용 1년",

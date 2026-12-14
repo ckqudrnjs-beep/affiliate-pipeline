@@ -1,0 +1,39 @@
+name: keyword-radar
+
+# 삼촌 글 검색어 레이더 (2026-12-14, BK '가장 핫한 키워드를 추려서 검색어에 노출'). 매주 월 06:55 KST,
+# 네이버 검색광고 키워드 도구(공식 API, 무료)로 우리 범위 검색어의 한 달 검색 수를 재서 docs/KEYWORD_RADAR.md 를 만든다.
+# 키(NAVER_AD_*)가 없으면 계절 달력만으로 순위를 낸다. 사이트는 바꾸지 않는다.
+on:
+  schedule:
+    - cron: "55 21 * * 0"   # 월 06:55 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: main-writer
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 검색어 순위
+        env:
+          NAVER_AD_API_KEY: ${{ secrets.NAVER_AD_API_KEY }}
+          NAVER_AD_SECRET: ${{ secrets.NAVER_AD_SECRET }}
+          NAVER_AD_CUSTOMER_ID: ${{ secrets.NAVER_AD_CUSTOMER_ID }}
+        run: PYTHONPATH=src python -m pipeline.keyword_radar >> "$GITHUB_STEP_SUMMARY"
+      - name: 저장
+        run: |
+          git config user.name "keyword-radar-bot"
+          git config user.email "keyword-radar-bot@users.noreply.github.com"
+          git add docs/KEYWORD_RADAR.md data/seo/keywords.json data/article_topics.json
+          git commit -m "검색어 레이더 $(TZ=Asia/Seoul date +%F)" || exit 0
+          git pull --rebase -q origin main
+          git push origin HEAD:main

@@ -180,6 +180,12 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
         err.append("2026-12-15 이후 글은 제휴 없음: products·naver 비우고 본문 상품 링크(p/) 빼기")
     if max(a.get("date", ""), a.get("updated", "")) >= HUMAN_RULES_FROM:
         err += human_problems(body)
+    if a.get("date", "") >= SEARCH_RULES_FROM:
+        q = a.get("search", "")
+        if not q:
+            err.append("search 칸(고른 검색어) 없음: docs/KEYWORD_RADAR.md 에서 고르기")
+        elif not 0 <= a.get("title", "").find(q) <= 10 or q not in a.get("desc", ""):
+            err.append(f"검색어 '{q}'를 제목 맨 앞쪽(10자 안에서 시작)과 desc 에 그대로 넣기")
     if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")) and not ASSUME_MARK.search(a.get("title", "")):
         err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'처럼 조건을 적거나 제목에서 숫자를 빼기")
     return err
@@ -189,6 +195,7 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
 # AI 티 표현 목록은 epoko77-ai/im-not-ai · NomaDamas/k-skill korean-humanizer(둘 다 MIT)의 분류(S1 결정적 패턴)에서 우리 글에 맞는 것만 골랐다.
 # 12/14까지 글을 재 보니 문구보다 겉모습이 문제였다: 굵은 글씨 평균 12번(최대 35), 목록·표가 거의 매 글, 1인칭(저는·제가)이 0~1번.
 HUMAN_RULES_FROM = "2026-12-15"
+SEARCH_RULES_FROM = "2026-12-18"  # 검색어 레이더로 주제 고르기 (BK 12/14 '가장 핫한 키워드를 추려서 검색어에 노출')
 AI_TELLS = ("—", "–", "결론적으로", "요약하면", "정리하자면", "시사하는 바", "주목할 만", "본질적으로", "핵심적으로", "에 있어서",
             "되어지", "보여지", "도움이 되셨", "도움이 되었으면", "알아보겠습니다", "알아볼게요", "살펴보겠습니다", "살펴볼게요",
             "총정리", "꿀팁", "완벽 가이드", "완벽 정리", "다양한", "것이 중요합니다", "것이 좋습니다", "지금이야말로", "할 때입니다",
