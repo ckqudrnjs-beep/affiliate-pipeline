@@ -16,6 +16,7 @@ import sys
 
 from .calcs import CALC_CSS, CALCS, COMMON_JS
 from . import ali_codes as AC
+from . import affil as AF
 from . import photo_studio as PS
 from . import fixed_cost as FC
 from . import free_sheets as FS
@@ -89,7 +90,10 @@ def yt_box() -> str:
 
 
 def tg_box() -> str:
-    """텔레그램 가격 알림 구독 버튼 (BK OK 2026-11-13). 채널 글에는 제휴 링크가 있으므로 그 사실을 함께 적는다."""
+    """텔레그램 가격 알림 구독 버튼 (BK OK 2026-11-13). 채널 글에는 제휴 링크가 있으므로 그 사실을 함께 적는다.
+    2026-12-14 제휴 접음: 알림(제휴 링크 글)을 멈췄으므로 버튼도 내보내지 않는다."""
+    if not AF.ON:
+        return ""
     return (f'<aside class="tgbox"><p><b>가격 내려가면 알려 드릴까요?</b><br>'
             f'삼촌이 소개한 물건이 최근 기록 중 최저가로 내려가면 텔레그램으로 하루 최대 3개만 보내 드려요.</p>'
             f'<a class="btn" href="{TELEGRAM_URL}" target="_blank" rel="noopener">텔레그램으로 알림 받기</a>'
@@ -165,6 +169,9 @@ def load(path="config/site_products.csv", allow_examples: bool = False, data_dir
         if len((r.get("note") or "").strip()) < MIN_NOTE:
             print(f"건너뜀(판단 글 부족): {r['slug']}", file=sys.stderr)
             continue
+        if not AF.ON:  # 2026-12-14 제휴 접음: 구매 링크·할인코드를 아예 싣지 않는다 (가격 계산 기록만 남김)
+            r["aliUrl"] = r["coupangUrl"] = ""
+            r.pop("aliCode", None)
         for k in ("aliUrl", "coupangUrl"):
             host = urlparse(r.get(k) or "").hostname or ""
             if r.get(k) and host not in ALLOWED_LINK_HOSTS:
@@ -371,8 +378,10 @@ def page(title: str, desc: str, body: str, root: str = "", path: str = "", ld: d
     lds = [ld] + ([S.crumbs(BASE, crumbs)] if crumbs else [])
     # 대가성 문구 띠: 제휴 링크(rel=sponsored)가 있는 페이지와 상품 페이지에만 (홈은 2026-11-16 BK 확인 후 상품 칸 옆 한 줄로 대체) (2026-11-16, 애드센스 심사 대비 — 계산기·소개처럼 링크 없는 페이지가 광고 페이지처럼 보이지 않게)
     # affiliate=True: 상품 카드·상품 페이지 링크가 있는 글 (2026-11-21: 네이버 상자가 없는 글은 [광고]가 글 끝에만 있었음 → 맨 위에도)
+    if not AF.ON:  # 2026-12-14 제휴 접음: 남은 rel=sponsored 링크는 글자만 남기고, [광고] 띠도 붙이지 않는다
+        body = AF.strip(body)
     adbar = (f'<div class="adbar"><div class="wrap">[광고] {disclosure_for(body)}</div></div>'
-             if (affiliate or "sponsored" in body or path.startswith("p/")) else "")
+             if AF.ON and (affiliate or "sponsored" in body or path.startswith("p/")) else "")
     # 바닥글의 가격·제휴 안내도 대가성 띠와 같은 조건일 때만 (2026-11-16: 계산기·퀴즈까지 제휴 사이트처럼 보이지 않게)
     foot_note = ("가격은 표시한 날짜 기준이며 바뀔 수 있습니다. 구매 전 판매 페이지에서 최종 가격·배송일을 확인하세요."
                  f"<br>{BRAND} · 제휴 링크로 구매하셔도 가격은 같습니다." if adbar else f"{BRAND} · 생활비를 숫자로 계산해 보는 개인 사이트")
@@ -495,9 +504,15 @@ def product_page(p: dict) -> str:
 </div>
 <p class="verdict">결론: <span>{p['verdict']}</span></p>
 """
+    if not btns:  # 2026-12-14 제휴 접음: 구매 링크 없음
+        ad_line = '<p class="small">이 페이지는 가격 계산 기록이에요. 구매 링크는 넣지 않습니다. 최신 가격은 판매처에서 확인하세요.</p>'
+    else:
+        cb = AC.box(p.get("aliCode")) if p.get("aliUrl") else ""
+        ad_line = (f'<p class="ad">[광고] 아래 할인코드와 버튼은 제휴용입니다. 코드나 버튼으로 구매 시 {BRAND}이 일정액의 수수료를 받습니다.</p>' + cb
+                   if cb else f'<p class="ad">[광고] 아래 버튼은 제휴 링크입니다. 구매 시 {BRAND}이 일정액의 수수료를 받습니다.</p>')
     body = top + PR.product_block(HIST.get(p["slug"])) + f"""<p class="note">{e(p['note'])}</p>
 <p class="small">구매 전 확인: {e(p['check'])}</p>
-{(lambda cb: f'<p class="ad">[광고] 아래 할인코드와 버튼은 제휴용입니다. 코드나 버튼으로 구매 시 {BRAND}이 일정액의 수수료를 받습니다.</p>' + cb if cb else f'<p class="ad">[광고] 아래 버튼은 제휴 링크입니다. 구매 시 {BRAND}이 일정액의 수수료를 받습니다.</p>')(AC.box(p.get("aliCode")) if p.get("aliUrl") else "")}
+{ad_line}
 <div class="btns">{btns}</div>
 {tg_box()}
 <p><button type="button" class="zzim" id="zzimbtn" aria-pressed="false" data-item="{e(json.dumps({"slug": p["slug"], "name": p["name"], "price": int(p["aliPrice"]), "date": p["priceDate"]}, ensure_ascii=False))}">찜하기</button></p>
@@ -578,7 +593,7 @@ def items_page(products: list[dict]) -> str:
     prices = json.dumps({p["slug"]: int(p["aliPrice"]) for p in products})
     body = f"""<p class="small"><a href="index.html">← 홈</a></p>
 <section id="all"><div class="sechead"><h1>모든 물건</h1><span>{len(products)}개 · 분야별</span></div>
-<p class="small">[광고] 상품을 누르면 쿠팡 파트너스·알리익스프레스 제휴 링크가 있는 페이지로 이동하며, 구매 시 돈 줍는 삼촌이 일정액의 수수료를 받습니다.</p>
+{'<p class="small">[광고] 상품을 누르면 쿠팡 파트너스·알리익스프레스 제휴 링크가 있는 페이지로 이동하며, 구매 시 돈 줍는 삼촌이 일정액의 수수료를 받습니다.</p>' if AF.ON else '<p class="small">가격을 계산해 본 기록이에요. 구매 링크는 없습니다.</p>'}
 <nav class="chips" aria-label="분야">{chips}</nav>{groups}</section>
 <script>window.PRICES={prices};{N.HOME_JS}</script>
 <script>{ALL_JS}</script>"""
@@ -689,7 +704,7 @@ PRIVACY = """<h1>개인정보처리방침</h1>
 <p class="note">이 사이트는 카카오 애드핏 광고도 게재할 수 있으며, 카카오도 광고 제공을 위해 쿠키 등 행태정보를 사용할 수 있습니다. 카카오의 맞춤형 광고는 <a href="https://info.ad.daum.net/optout.html" rel="noopener" target="_blank">카카오 광고 설정</a>에서 끌 수 있습니다.</p>
 <p class="note">맞춤 광고는 <a href="https://adssettings.google.com" rel="noopener" target="_blank">Google 광고 설정</a>에서 끌 수 있고, 제3자 사업자의 맞춤 광고 쿠키는 <a href="https://www.aboutads.info/choices/" rel="noopener" target="_blank">aboutads.info</a>에서 끌 수 있습니다. Google이 데이터를 사용하는 방식은 <a href="https://policies.google.com/technologies/partner-sites?hl=ko" rel="noopener" target="_blank">Google 파트너 사이트 정책</a>에서 볼 수 있습니다. 브라우저 설정에서 쿠키를 차단할 수도 있습니다.</p>
 <h2>3. 제휴 링크</h2>
-<p class="note">사이트에는 쿠팡 파트너스, 알리익스프레스 어필리에이트, 네이버 쇼핑 커넥트 제휴 링크가 있습니다. 링크를 누르면 해당 쇼핑몰이 쿠키로 구매 여부를 확인하며, 구매가 일어나면 사이트 운영자가 수수료를 받습니다. 이용자가 내는 가격은 같습니다.</p>
+<p class="note">사이트에는 쇼핑몰 제휴 링크가 없습니다(2026년 12월 14일부터). 판매처 링크를 눌러도 운영자가 받는 수수료는 없습니다.</p>
 <h2>4. 방문 통계</h2>
 <p class="note">사이트는 Cloudflare Web Analytics로 방문 수를 집계합니다. 이 도구는 쿠키를 쓰지 않고 개인을 식별하지 않는 형태로 페이지 조회 수만 셉니다.</p>
 <p class="note">하루 방문자 수를 알기 위해 브라우저마다 하루 한 번 운영자의 집계 서버(5raksil.com)에 빈 신호를 보냅니다. 서버는 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않습니다. 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p>
@@ -721,7 +736,7 @@ ABOUT = """<h1>돈 줍는 삼촌 소개</h1>
 <li>의약품·건강 효능처럼 전문 판단이 필요한 내용은 다루지 않습니다.</li>
 </ul>
 <h2>광고와 제휴</h2>
-<p class="note">사이트 운영비는 광고와 제휴 수수료로 충당합니다. 상품 링크는 쿠팡 파트너스·알리익스프레스 어필리에이트·네이버 쇼핑 커넥트 제휴 링크이며, 링크가 있는 곳에는 [광고] 표시를 붙입니다. 수수료를 받는다고 추천 순서나 계산 결과를 바꾸지 않습니다.</p>
+<p class="note">사이트 운영비는 광고로 충당합니다. 쇼핑몰 제휴 링크는 넣지 않으며, 물건 이름이 나와도 판매처와 대가 관계가 없습니다.</p>
 <h2>운영자</h2>
 <p class="note">돈 줍는 삼촌은 한 사람이 혼자 운영하는 사이트입니다. 고지서와 영수증을 들여다보며 "이거 사면 한 달에 얼마 더 나가지?"를 따져 보는 습관을 글과 계산기로 옮기고 있어요. 유튜브·인스타그램에서도 같은 이름으로 활동합니다.</p>
 <h2>계산과 수정 원칙</h2>
@@ -733,7 +748,7 @@ TERMS = """<h1>이용약관</h1>
 <h2>1. 목적</h2><p class="note">이 약관은 돈 줍는 삼촌(https://don3chon.com, 이하 '사이트')이 제공하는 계산기, 글, 물가 리포트, 퀴즈, 가격 기록 서비스의 이용 조건을 정합니다.</p>
 <h2>2. 서비스</h2><p class="note">모든 서비스는 무료이며 회원 가입 없이 이용합니다. 계산기와 글의 숫자는 공개된 요금표·공공 자료·판매 페이지 가격을 기준 날짜와 함께 정리한 참고 정보입니다. 서비스 내용은 예고 없이 바뀌거나 중단될 수 있습니다.</p>
 <h2>3. 정보의 한계</h2><p class="note">요금 체계, 세율, 상품 가격은 수시로 바뀝니다. 계산 결과는 입력값과 기준 날짜에 따른 추정치이므로, 실제 청구액·세금·결제 금액은 해당 기관이나 판매처에서 최종 확인해 주세요. 사이트는 이 정보를 근거로 한 결정의 결과에 대해 고의나 중대한 과실이 없는 한 책임지지 않습니다.</p>
-<h2>4. 광고와 제휴 링크</h2><p class="note">사이트에는 제3자 광고와 쿠팡 파트너스·알리익스프레스 어필리에이트·네이버 쇼핑 커넥트 제휴 링크가 있으며, 제휴 링크가 있는 곳에는 [광고] 표시를 붙입니다. 사이트는 물건을 직접 팔지 않으므로 주문·배송·환불은 해당 쇼핑몰의 약관과 고객센터를 따릅니다.</p>
+<h2>4. 광고</h2><p class="note">사이트에는 제3자 광고가 있으며, 쇼핑몰 제휴 링크는 넣지 않습니다. 사이트는 물건을 직접 팔지 않으므로 주문·배송·환불은 해당 쇼핑몰의 약관과 고객센터를 따릅니다.</p>
 <h2>5. 금지 행위</h2><ul class="note"><li>자동 프로그램으로 페이지를 대량 수집하거나 서버에 부담을 주는 행위</li><li>광고나 제휴 링크를 반복해서 누르는 등 부정한 클릭</li><li>사이트의 글·표·이미지를 출처 없이 복제·배포하는 행위</li></ul>
 <h2>6. 저작권</h2><p class="note">사이트의 글, 계산 방식, 표, 이미지는 운영자에게 저작권이 있습니다. 출처(링크)를 밝힌 짧은 인용과 공유는 자유롭게 하셔도 됩니다.</p>
 <h2>7. 문의</h2><p class="note">약관에 관한 문의는 <a href="contact.html">문의 페이지</a>로 보내 주세요. 약관이 바뀌면 이 페이지에 시행일과 함께 알립니다.</p>"""
@@ -857,8 +872,8 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
         BL.guide_list(arts), path="guide.html"), encoding="utf-8")
     naver = A.load_naver()
     for a in arts:
-        cards = "".join(card(by_slug[s], "../") for s in a.get("products", [])[:2] if s in by_slug)
-        nv = A.naver_box(A.naver_for(a, naver))
+        cards = "".join(card(by_slug[s], "../") for s in a.get("products", [])[:2] if s in by_slug) if AF.ON else ""
+        nv = A.naver_box(A.naver_for(a, naver)) if AF.ON else ""
         cl = S.article_cluster(a)
         more = ""
         if cl:
@@ -872,7 +887,7 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
                           + [(f"../q/{q['slug']}.html", q["h1"], q["title"]) for q in qs if cl and Q.cluster(q) == cl][:2])
         (o / "guide" / f"{a['slug']}.html").write_text(page(f"{a['title']} | {BRAND}", a["desc"], A.page_body(a, cards, nv) + tg_box() + more + yt_box(), root="../",
             path=f"guide/{a['slug']}.html", ld=A.ld(a, BASE), og=S.og_path("guide", a["slug"]),
-            crumbs=[("삼촌의 글", "guide.html"), (a["title"], f"guide/{a['slug']}.html")], affiliate=A.has_affiliate(a)), encoding="utf-8")
+            crumbs=[("삼촌의 글", "guide.html"), (a["title"], f"guide/{a['slug']}.html")], affiliate=AF.ON and A.has_affiliate(a)), encoding="utf-8")
     reps = R.load_all()
     (o / "report").mkdir(exist_ok=True)
     (o / "report.html").write_text(page(f"주간 생활물가 리포트 | {BRAND}", "휘발유·경유 가격, 장바구니 농산물 물가, 달러 환율을 공공 데이터로 매주 월요일 정리하고 지난주와 비교합니다.",

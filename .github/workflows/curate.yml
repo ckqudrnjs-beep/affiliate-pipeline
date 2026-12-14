@@ -1,8 +1,9 @@
 name: curate
 
 on:
-  schedule:
-    - cron: "30 21 * * *"   # 매일 06:30 KST
+  # 2026-12-14 제휴 접음: 알리 제휴 API 가격 수집·텔레그램 제휴 알림을 멈춘다(손 실행만 남김).
+  # schedule:
+  #   - cron: "30 21 * * *"   # 매일 06:30 KST
   workflow_dispatch:
     inputs:
       keywords:

@@ -184,10 +184,15 @@ class SiteTest(unittest.TestCase):
             for k in ('id="guide"', 'id="calcs"', 'href="free"', 'class="bloghead"'):
                 self.assertIn(k, body)
             # 상품 카드·상품 링크가 있는 글은 맨 위 [광고] 띠가 본문보다 먼저 (2026-11-21)
+            # 2026-12-14 제휴 접음(affiliate=false): 어느 글에도 [광고] 띠·제휴 링크가 없다
             from pipeline import articles as A
+            from pipeline import affil as AF
             for a in A.load():
                 g = (pathlib.Path(d) / "guide" / f"{a['slug']}.html").read_text(encoding="utf-8").split("<body>", 1)[1]
-                if A.has_affiliate(a):
+                if not AF.ON:
+                    self.assertNotIn('class="adbar"', g, a["slug"])
+                    self.assertNotIn("sponsored", g, a["slug"])
+                elif A.has_affiliate(a):
                     self.assertIn('class="adbar"', g, a["slug"])
                     self.assertLess(g.index('class="adbar"'), g.index('class="article"'), a["slug"])
                 else:
@@ -558,3 +563,23 @@ class BlogHomeTest(unittest.TestCase):
             if a.get("photo"):
                 self.assertIn(a["photo"]["src"], files | {"photos/author.jpg"}, a["slug"])
                 self.assertIn("/ Pexels", a["photo"].get("caption", ""), a["slug"])
+
+
+class AffiliateOffTest(unittest.TestCase):
+    """2026-12-14 제휴 접음: 빌드 결과 어디에도 제휴 링크·[광고] 대가성 문구가 없어야 한다."""
+
+    def test_built_site_has_no_affiliate(self):
+        import re
+        import tempfile
+        from pipeline import affil as AF
+        from pipeline import site
+        if AF.ON:
+            self.skipTest("affiliate=true")
+        with tempfile.TemporaryDirectory() as d:
+            site.build(d)
+            bad = re.compile(r'href="[^"]*(link\.coupang\.com|coupa\.ng|s\.click\.aliexpress|naver\.me|smartstore\.naver|linkprice)')
+            for f in pathlib.Path(d).rglob("*.html"):
+                t = f.read_text(encoding="utf-8")
+                self.assertIsNone(bad.search(t), f.name)
+                self.assertNotIn("sponsored", t, f.name)
+                self.assertNotIn("[광고]", t, f.name)
