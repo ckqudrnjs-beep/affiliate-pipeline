@@ -183,7 +183,7 @@
   // ?q=low|high|auto 또는 localStorage 'isleQ'. 자동 시험 브라우저(webdriver)는 사진이 바뀌지 않게 '높음' 고정(?q=auto 면 자동).
   const Q_PR = MOBILE ? [1.25, 1.0, 0.9, 0.8, 0.8] : [1.25, 1.0, 0.85, 0.8, 0.8];   // 12/14 BK '폰 렉 심함': 폰 가장 낮음도 0.8(12/14 BK: 0.5·0.65 는 화면이 뭉개짐 → 해상도는 안 내리고 다른 걸 줄임)
   const Q = { mode: "auto", cap: 0, capBad: 0, lastDraw: 0, lv: MOBILE ? 2 : 0, qStart: 0, drs: 1, ft: [], good: 0, bad: 0, block: -1, blockT: 0, noPost: false };
-  (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; Q.mode = m === "low" || m === "high" || m === "min" ? m : "auto"; if (Q.mode === "low") Q.lv = 3; if (Q.mode === "min") { Q.lv = 4; Q.cap = 30; } if (Q.mode === "high") Q.lv = 0;
+  (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; Q.mode = m === "low" || m === "high" || m === "min" ? m : "auto"; if (Q.mode === "low") Q.lv = 3; if (Q.mode === "min") { Q.lv = 3; Q.cap = 30; } if (Q.mode === "high") Q.lv = 0;
     // 12/14 BK '폰 렉 심함': 지난 판에 느렸던 폰(isleWeak)·메모리 적은 폰은 낮은 단계에서 시작, 30fps 로 묶였던 폰은 다시 묶고 시작
     if (MOBILE && Q.mode === "auto") { let w = 0, c = 0; try { w = localStorage.getItem("isleWeak") === "1"; c = localStorage.getItem("isleCap") === "1"; } catch (e) {} const dm = navigator.deviceMemory || 8; if (c || dm <= 2) { Q.lv = 4; Q.cap = 30; } else if (w || dm <= 4) Q.lv = 3; }
     Q.qStart = Q.lv; })();
@@ -198,8 +198,8 @@
     return (navigator.hardwareConcurrency || 8) <= 4;
   })();
   if (LIGHT && !MOBILE && Q.mode === "auto") { Q.lv = 2; Q.qStart = 2; }
-  const KIDS = Q.mode === "min";   // 아주 낮음: 가장 약한 폰용 추가 감량
-  function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 0.8 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
+  const KIDS = Q.mode === "min";   // 아주 낮음(12/14 BK 두 번 '화질 너무 안 좋음'): 그림은 낮음과 같고 해상도는 1.0, 가벼움은 30fps 고정으로만
+  function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
   function applyQuality() {
     if (!renderer) return;
     applyPR();
@@ -214,8 +214,8 @@
     // 2단계부터 풀·덤불 거리와 먼 경치를 줄이고 안개를 조금 짙게(먼 칸이 덜 튀어 보이게)
     const low4 = MOBILE && Q.lv >= 4;   // 폰 가장 낮음: 풀·덤불·먼 칸을 더 줄이고 안개로 가림
     // '아주 낮음'(KIDS, 12/14 BK: 테스터 폰이 보급형 키즈폰): 풀·덤불은 가까이만, 해상도는 그대로 0.8(멀리 보이는 거리·안개는 가장 낮음과 같게: 먼 적을 못 보는 불공정 없게)
-    if (vis && vis.setDist) vis.setDist(KIDS ? 0.3 : low4 ? 0.42 : ([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55), KIDS ? 150 : low4 ? 150 : ([0, 0, 0, 260, 190][Q.lv] || 0));
-    if (vis && vis.fog) { vis.fogQ = KIDS ? 1.9 : low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = vis.fogBase * vis.fogQ; }
+    if (vis && vis.setDist) vis.setDist(low4 ? 0.42 : ([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55), low4 ? 150 : ([0, 0, 0, 260, 190][Q.lv] || 0));
+    if (vis && vis.fog) { vis.fogQ = low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = vis.fogBase * vis.fogQ; }
   }
   function setLv(lv) { Q.lv = lv; Q.good = Q.bad = 0; applyQuality(); }   // 내릴 때는 지금 해상도 배율을 그대로 둠(단계를 내렸는데 화면이 오히려 선명해지지 않게)
   function autoQuality(dt) {
