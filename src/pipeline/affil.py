@@ -9,7 +9,7 @@ import json
 import pathlib
 import re
 
-_cfg = pathlib.Path("config/site.json")
+_cfg = pathlib.Path(__file__).resolve().parents[2] / "config" / "site.json"
 ON: bool = bool((json.loads(_cfg.read_text(encoding="utf-8")) if _cfg.exists() else {}).get("affiliate", True))
 
 AFFILIATE_HOSTS = ("coupang.com", "coupa.ng", "aliexpress", "naver.me", "smartstore.naver.com",

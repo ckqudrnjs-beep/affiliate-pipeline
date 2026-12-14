@@ -411,7 +411,8 @@ def media(p: dict, root: str = "") -> str:
     """10초 이내 사용 영상(videoUrl)이 있으면 마우스를 올린(모바일: 화면 가운데) 카드만 소리 없이 재생, 없으면 사진, 둘 다 없으면 이름."""
     e = html.escape
     img = e(p.get("imageUrl") or "")
-    if p.get("videoUrl"):
+    # 2026-12-14 제휴 접음: 상품 영상에는 '광고 · 알리익스프레스 제휴 링크' 글자가 박혀 있어 사진만 쓴다
+    if p.get("videoUrl") and AF.ON:
         v = p["videoUrl"] if p["videoUrl"].startswith("http") else root + p["videoUrl"]
         return (f'<video src="{e(v)}" data-poster="{img}" muted loop playsinline preload="none" '
                 f'aria-label="{e(p["name"])} 사용 영상"></video>')
@@ -444,18 +445,26 @@ def pick(p: dict, lead: bool = False) -> str:
     e = html.escape
     d = dt.date.fromisoformat(p["priceDate"])
     return f"""<a class="pick{' lead' if lead else ''}" href="p/{p['slug']}.html"><div class="ph">{media(p)}</div><div style="display:flex;flex-direction:column;gap:10px">
-<span class="cat">{'<b class="newtag">NEW</b> ' if is_new(p) else ''}{e(CATEGORIES.get(p['category'], ''))}</span>{PR.badge(HIST.get(p['slug']))}<span class="nm">{e(p['name'])}</span><p class="why">{e(p['note'])}</p>
+<span class="cat">{'<b class="newtag">NEW</b> ' if is_new(p) else ''}{e(CATEGORIES.get(p['category'], ''))}</span>{_badge(p)}<span class="nm">{e(p['name'])}</span><p class="why">{e(p['note'])}</p>
 {price_line(p)}
 <span class="small">{d.month}월 {d.day}일 기준{'' if p.get('solo') else ' · 기능이 비슷한 제품 비교'}</span><span class="more">{'자세히 보기' if p.get('solo') else '계산 보기'}</span></div></a>"""
+
+
+# 2026-12-14 제휴 접음: 알리 가격 기록(제휴 API)도 12/13 에서 멈춰서 '지금 살까?' 판정·배지를 내보내지 않는다
+STOP_NOTE = '<p class="small">알리 가격 기록은 2026년 12월 13일까지 했어요. 아래 숫자는 그날까지의 기록이에요.</p>'
+
+
+def _badge(p: dict) -> str:
+    return PR.badge(HIST.get(p["slug"])) if AF.ON else ""
 
 
 def card(p: dict, root: str = "") -> str:
     e = html.escape
     if p.get("solo"):
-        return f"""<a class="item" href="{root}p/{p['slug']}.html">{PR.badge(HIST.get(p['slug']))}<span class="nm">{e(p['name'])}</span>
+        return f"""<a class="item" href="{root}p/{p['slug']}.html">{_badge(p)}<span class="nm">{e(p['name'])}</span>
 <span class="row"><span>알리 {won(int(p['aliPrice']))}</span><span>해외 배송</span></span></a>"""
     pill = '<span class="pill">급하지 않으면 알리</span>' if p["aliWins"] else '<span class="pill cp">쿠팡이 낫다</span>'
-    return f"""<a class="item" href="{root}p/{p['slug']}.html">{pill}{PR.badge(HIST.get(p['slug']))}<span class="nm">{e(p['name'])}</span>
+    return f"""<a class="item" href="{root}p/{p['slug']}.html">{pill}{_badge(p)}<span class="nm">{e(p['name'])}</span>
 <span class="row"><span>알리 {won(int(p['aliPrice']))}</span><span>쿠팡 {won(int(p['coupangPrice']))}</span></span>
 <span class="bar"><span style="width:{max(0, min(p['ratio'], 100))}%"></span></span>
 <span class="save">{'알리' if p['diff'] >= 0 else '쿠팡'} 쪽이 {won(abs(p['diff']))} 낮음 ({abs(p['ratio'])}%)</span></a>"""
@@ -475,7 +484,7 @@ def product_page(p: dict) -> str:
         head = f"""<h1>{e(p['name'])}</h1>
 <p class="lede">{when} 알리익스프레스 가격입니다.</p>
 <div class="ph" style="max-width:560px;margin-top:24px">{media(p, "../")}</div>
-{PR.buy_box(HIST.get(p["slug"]))}
+{PR.buy_box(HIST.get(p["slug"])) if AF.ON else STOP_NOTE}
 <h2 style="margin-top:32px">삼촌의 계산</h2>
 <div class="receipt">
 <div><span>알리 (해외 배송)</span><span>{won(int(p['aliPrice']))}</span></div>
@@ -492,7 +501,7 @@ def product_page(p: dict) -> str:
 <h1>{e(p['name'])}, 알리 vs 쿠팡 얼마 차이?</h1>
 <p class="lede">알리 {when}, 쿠팡 {cpwhen}. 기능이 비슷한 제품의 알리익스프레스 가격과 쿠팡 가격을 나란히 두고 계산했습니다. 같은 제품이 아니므로 사양·구성은 판매 페이지에서 확인하세요.</p>
 <div class="ph" style="max-width:560px;margin-top:24px">{media(p, "../")}</div>
-{PR.buy_box(HIST.get(p["slug"]))}
+{PR.buy_box(HIST.get(p["slug"])) if AF.ON else STOP_NOTE}
 <h2 style="margin-top:32px">삼촌의 계산</h2>
 <div class="receipt">
 <div><span>쿠팡{f' · {e(p["coupangName"])}' if p.get("coupangName") else ''}</span><span>{won(int(p['coupangPrice']))}</span></div>
@@ -696,7 +705,7 @@ $('aout').onclick=function(){ak.value='';try{sessionStorage.removeItem('d3_admk'
 load()})();"""
 
 PRIVACY = """<h1>개인정보처리방침</h1>
-<p class="small">시행일: 2026년 11월 22일 (텔레그램 가격 알림 항목 추가)</p>
+<p class="small">시행일: 2026년 12월 14일 (쇼핑몰 제휴 링크와 텔레그램 가격 알림 중단 반영)</p>
 <h2>1. 수집하는 개인정보</h2>
 <p class="note">돈 줍는 삼촌(don3chon.com, 이하 '사이트')은 회원가입·댓글·결제 기능이 없으며 이름·전화번호 같은 개인정보를 직접 수집하지 않습니다. 계산기에 넣은 값과 '찜하기' 목록은 이용자의 브라우저(localStorage)에만 저장되고 서버로 전송되지 않습니다.</p>
 <h2>2. 쿠키와 광고</h2>
@@ -709,7 +718,7 @@ PRIVACY = """<h1>개인정보처리방침</h1>
 <p class="note">사이트는 Cloudflare Web Analytics로 방문 수를 집계합니다. 이 도구는 쿠키를 쓰지 않고 개인을 식별하지 않는 형태로 페이지 조회 수만 셉니다.</p>
 <p class="note">하루 방문자 수를 알기 위해 브라우저마다 하루 한 번 운영자의 집계 서버(5raksil.com)에 빈 신호를 보냅니다. 서버는 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않습니다. 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p>
 <h2>5. 텔레그램 가격 알림</h2>
-<p class="note">가격 알림은 누구나 볼 수 있는 텔레그램 공개 채널(t.me/don3chon_deal)로 보냅니다. 구독(채널 참여)과 해지(채널 나가기)는 텔레그램 앱에서 이용자가 직접 하며, 운영자는 구독자의 이름·전화번호·텔레그램 계정 정보를 따로 받거나 저장하지 않습니다. 채널 이용에는 <a href="https://telegram.org/privacy" rel="noopener" target="_blank">텔레그램 개인정보처리방침</a>이 적용됩니다.</p>
+<p class="note">가격 알림은 2026년 12월 14일부터 보내지 않습니다. 그전에는 누구나 볼 수 있는 텔레그램 공개 채널(t.me/don3chon_deal)로 보냈습니다. 구독(채널 참여)과 해지(채널 나가기)는 텔레그램 앱에서 이용자가 직접 하며, 운영자는 구독자의 이름·전화번호·텔레그램 계정 정보를 따로 받거나 저장하지 않습니다. 채널 이용에는 <a href="https://telegram.org/privacy" rel="noopener" target="_blank">텔레그램 개인정보처리방침</a>이 적용됩니다.</p>
 <h2>6. 문의</h2>
 <p class="note">개인정보 관련 문의는 <a href="contact.html">문의 페이지</a>의 연락처로 보내 주세요. 이 방침이 바뀌면 이 페이지에 시행일과 함께 알립니다.</p>"""
 
@@ -723,7 +732,7 @@ ABOUT = """<h1>돈 줍는 삼촌 소개</h1>
 <li><a href="guide.html">삼촌의 글</a>: 생활비·가전·직구에 관한 계산 글</li>
 <li><a href="quiz.html">오늘의 얼마게</a>: 하루 한 문제, 생활 물가 숫자 맞히기</li>
 <li><a href="report.html">물가 리포트</a>: 기름값·환율·장바구니 시세를 공공 자료로 정리</li>
-<li><a href="prices.html">알리 가격 기록</a>: 소개한 물건의 가격을 매일 기록하고, 지금이 싼 편인지 판정</li>
+<li><a href="prices.html">알리 가격 기록</a>: 소개한 물건의 가격을 2026년 12월 13일까지 매일 기록한 그래프</li>
 <li><a href="news.html">삼촌 소식</a>: 날짜별 살림 소식</li>
 <li><a href="items.html">삼촌의 선택</a>: 가격을 계산해 보고 고른 물건</li>
 </ul>
@@ -744,12 +753,12 @@ ABOUT = """<h1>돈 줍는 삼촌 소개</h1>
 
 
 TERMS = """<h1>이용약관</h1>
-<p class="lede">시행일: 2026-11-15</p>
+<p class="lede">시행일: 2026-12-14 (쇼핑몰 제휴 링크 중단 반영)</p>
 <h2>1. 목적</h2><p class="note">이 약관은 돈 줍는 삼촌(https://don3chon.com, 이하 '사이트')이 제공하는 계산기, 글, 물가 리포트, 퀴즈, 가격 기록 서비스의 이용 조건을 정합니다.</p>
 <h2>2. 서비스</h2><p class="note">모든 서비스는 무료이며 회원 가입 없이 이용합니다. 계산기와 글의 숫자는 공개된 요금표·공공 자료·판매 페이지 가격을 기준 날짜와 함께 정리한 참고 정보입니다. 서비스 내용은 예고 없이 바뀌거나 중단될 수 있습니다.</p>
 <h2>3. 정보의 한계</h2><p class="note">요금 체계, 세율, 상품 가격은 수시로 바뀝니다. 계산 결과는 입력값과 기준 날짜에 따른 추정치이므로, 실제 청구액·세금·결제 금액은 해당 기관이나 판매처에서 최종 확인해 주세요. 사이트는 이 정보를 근거로 한 결정의 결과에 대해 고의나 중대한 과실이 없는 한 책임지지 않습니다.</p>
 <h2>4. 광고</h2><p class="note">사이트에는 제3자 광고가 있으며, 쇼핑몰 제휴 링크는 넣지 않습니다. 사이트는 물건을 직접 팔지 않으므로 주문·배송·환불은 해당 쇼핑몰의 약관과 고객센터를 따릅니다.</p>
-<h2>5. 금지 행위</h2><ul class="note"><li>자동 프로그램으로 페이지를 대량 수집하거나 서버에 부담을 주는 행위</li><li>광고나 제휴 링크를 반복해서 누르는 등 부정한 클릭</li><li>사이트의 글·표·이미지를 출처 없이 복제·배포하는 행위</li></ul>
+<h2>5. 금지 행위</h2><ul class="note"><li>자동 프로그램으로 페이지를 대량 수집하거나 서버에 부담을 주는 행위</li><li>광고를 반복해서 누르는 등 부정한 클릭</li><li>사이트의 글·표·이미지를 출처 없이 복제·배포하는 행위</li></ul>
 <h2>6. 저작권</h2><p class="note">사이트의 글, 계산 방식, 표, 이미지는 운영자에게 저작권이 있습니다. 출처(링크)를 밝힌 짧은 인용과 공유는 자유롭게 하셔도 됩니다.</p>
 <h2>7. 문의</h2><p class="note">약관에 관한 문의는 <a href="contact.html">문의 페이지</a>로 보내 주세요. 약관이 바뀌면 이 페이지에 시행일과 함께 알립니다.</p>"""
 
@@ -835,12 +844,12 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
             Q.body(q, c, calc_widget(c, Q.preset(q)), rel), root="../", path=f"q/{q['slug']}.html", ld=Q.faq_ld(q),
             og=S.og_path("q", q["slug"]), crumbs=[("계산기", "index.html#calcs"), (c["title"], f"calc/{c['slug']}.html"), (q["h1"], f"q/{q['slug']}.html")]),
             encoding="utf-8")
-    (o / "privacy.html").write_text(page(f"개인정보처리방침 | {BRAND}", "돈 줍는 삼촌이 수집하는 정보(방문 통계·광고 쿠키·제휴 쿠키), 맞춤 광고 끄는 법과 문의처를 안내합니다.", PRIVACY, path="privacy.html"), encoding="utf-8")
+    (o / "privacy.html").write_text(page(f"개인정보처리방침 | {BRAND}", "돈 줍는 삼촌이 수집하는 정보(방문 통계·광고 쿠키), 맞춤 광고 끄는 법과 문의처를 안내합니다.", PRIVACY, path="privacy.html"), encoding="utf-8")
     (o / "prices.html").write_text(page(f"알리 가격 기록 | {BRAND}", "삼촌이 소개한 물건의 알리익스프레스 가격을 매일 기록해 최저가·최고가 그래프로 보여 주고, 지금 사도 되는지 판정합니다.",
         PR.page_body(products, HIST) + tg_box(), path="prices.html"), encoding="utf-8")
     (o / "admin.html").write_text(page(f"관리자 | {BRAND}", "관리자 전용", f"<style>{ADMIN_CSS}</style>{ADMIN_BODY}<script>{ADMIN_JS}</script>", path="admin.html", ads=False, noindex=True), encoding="utf-8")
-    (o / "about.html").write_text(page(f"소개 | {BRAND}", "돈 줍는 삼촌은 사기 전에 한 번 계산해 보는 살림 사이트입니다. 운영 원칙과 광고·제휴 안내.", ABOUT, path="about.html"), encoding="utf-8")
-    (o / "terms.html").write_text(page(f"이용약관 | {BRAND}", "돈 줍는 삼촌 이용약관: 서비스 범위, 정보의 한계, 광고·제휴 링크, 금지 행위, 저작권.", TERMS, path="terms.html"), encoding="utf-8")
+    (o / "about.html").write_text(page(f"소개 | {BRAND}", "돈 줍는 삼촌은 사기 전에 한 번 계산해 보는 살림 사이트입니다. 운영 원칙과 광고 안내.", ABOUT, path="about.html"), encoding="utf-8")
+    (o / "terms.html").write_text(page(f"이용약관 | {BRAND}", "돈 줍는 삼촌 이용약관: 서비스 범위, 정보의 한계, 광고, 금지 행위, 저작권.", TERMS, path="terms.html"), encoding="utf-8")
     (o / "contact.html").write_text(page(f"문의 | {BRAND}", "돈 줍는 삼촌에 글 오류, 계산기 숫자 문제, 제안·제휴 문의를 보내는 방법을 안내합니다.", contact_body(), path="contact.html"), encoding="utf-8")
     client = adsense_client()
     if client:  # ads.txt: 게시자 ID 가 있을 때만
@@ -899,7 +908,7 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
             "datePublished": r["date"], "inLanguage": "ko", "author": {"@type": "Organization", "name": BRAND}},
             crumbs=[("물가 리포트", "report.html"), (R.title(r), f"report/{r['date']}.html")]), encoding="utf-8")
     faq = N.load_json("data/faq.json")
-    (o / "faq.html").write_text(page(f"자주 묻는 질문 | {BRAND}", "제휴 링크와 가격 기준, 알리 직구 관세·부가세, 가전 전기요금 누진제 계산에 대해 자주 묻는 질문과 답을 모았습니다.",
+    (o / "faq.html").write_text(page(f"자주 묻는 질문 | {BRAND}", "가격 기준, 알리 직구 관세·부가세, 가전 전기요금 누진제 계산에 대해 자주 묻는 질문과 답을 모았습니다.",
         N.faq_body(faq), path="faq.html", ld=N.faq_ld(faq)), encoding="utf-8")
     pantry = RC.load_pantry()
     recs = RC.load(pantry=pantry)
