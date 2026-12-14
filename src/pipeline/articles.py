@@ -192,10 +192,11 @@ HUMAN_RULES_FROM = "2026-12-15"
 AI_TELLS = ("—", "–", "결론적으로", "요약하면", "정리하자면", "시사하는 바", "주목할 만", "본질적으로", "핵심적으로", "에 있어서",
             "되어지", "보여지", "도움이 되셨", "도움이 되었으면", "알아보겠습니다", "알아볼게요", "살펴보겠습니다", "살펴볼게요",
             "총정리", "꿀팁", "완벽 가이드", "완벽 정리", "다양한", "것이 중요합니다", "것이 좋습니다", "지금이야말로", "할 때입니다",
-            "좋은 질문", "반은 맞아요", "에 대해 알아", "이 글에서는")
-AI_TELL_LIMITS = {"통해": 1, "에 대해": 1, "또한": 1, "따라서": 1, "즉,": 1}
+            "좋은 질문", "반은 맞아요", "에 대해 알아", "이 글에서는", "바랍니다", "많은 분들", "필수적", "효과적인")
+AI_TELL_LIMITS = {"통해": 1, "에 대해": 1, "또한": 1, "따라서": 1, "즉,": 1, "습니다": 3}  # 삼촌은 ~해요체, 합쇼체는 거의 안 씀
 MAX_BOLD, MAX_LIST, MAX_TABLE, MIN_FIRST_PERSON = 4, 8, 2, 3
-FIRST_PERSON = re.compile(r"저는|제가|저라면|저도|제 생각|제 경우|삼촌은|삼촌이")
+# 앞 글자가 한글이면 세지 않는다(문제가·공제가·요금제가 안의 "제가"를 1인칭으로 세던 오탐, 12/14 감독관)
+FIRST_PERSON = re.compile(r"(?<![가-힣])(?:저는|제가|저라면|저도|제 생각|제 경우|삼촌[은이])")
 
 
 def human_problems(body: str) -> list[str]:
@@ -204,12 +205,13 @@ def human_problems(body: str) -> list[str]:
     err += [f"'{w}' {body.count(w)}번 (최대 {n})" for w, n in AI_TELL_LIMITS.items() if body.count(w) > n]
     if body.count("**") // 2 > MAX_BOLD:
         err.append(f"굵은 글씨 {body.count('**') // 2}곳 (최대 {MAX_BOLD})")
-    if len(re.findall(r"^- ", body, re.M)) > MAX_LIST:
-        err.append(f"목록 줄 {len(re.findall(r'^- ', body, re.M))}개 (최대 {MAX_LIST}, 나머지는 문장으로)")
-    tables = len(re.findall(r"^\|[-| ]+\|$", body, re.M))
+    bullets = len(re.findall(r"^\s*[-*+] ", body, re.M))
+    if bullets > MAX_LIST:
+        err.append(f"목록 줄 {bullets}개 (최대 {MAX_LIST}, 나머지는 문장으로)")
+    tables = len(re.findall(r"^\|[-:| ]+\|$", body, re.M))
     if tables > MAX_TABLE:
         err.append(f"표 {tables}개 (최대 {MAX_TABLE})")
-    if any(":" in h for h in re.findall(r"^## (.+)$", body, re.M)):
+    if any(re.search(r"(?<!\d):(?!\d)", h) for h in re.findall(r"^## (.+)$", body, re.M)):
         err.append("소제목에 'A: B' 꼴 금지")
     if len(FIRST_PERSON.findall(body)) < MIN_FIRST_PERSON:
         err.append(f"1인칭(저는·제가·저라면 등) {len(FIRST_PERSON.findall(body))}번 (최소 {MIN_FIRST_PERSON}): 삼촌이 직접 계산·확인·판단한 대목을 쓰기")
@@ -237,7 +239,8 @@ ASSUME_MARK = re.compile(r"가정|기준|[면]\s|[면][)·,]|[면]$")
 SIMILAR_MAX = 0.18          # 두 글 본문의 4글자 조각 겹침 비율(자카드) 상한. 11/20 손질 후 최대 0.14
 SAME_SENTENCE_MIN = 25      # 이 길이 이상 똑같은 문장이 두 글에 있으면 안 된다
 STYLE_RULES_FROM = "2026-11-21"  # 아래 도입·말버릇 규칙은 이 날짜 이후 글부터
-CATCHPHRASES = ("저도 처음엔", "결론부터", "먼저 답부터", "먼저 결론", "요금만 보면")
+CATCHPHRASES = ("저도 처음엔", "결론부터", "먼저 답부터", "먼저 결론", "요금만 보면",
+                "솔직히", "처음 헷갈린", "저도 단정", "줄은 몰랐", "제가 보기엔", "손이 멈춘")  # 12/14: 1인칭 말버릇도 최근 3편에 한 번
 
 # 글 모양 돌려 쓰기 (2026-11-28 BK "동일한 틀의 글 양식 때문에 애드센스가… 다양한 조합으로"). 24편이 모두 소제목 5~9개·목록·표·
 # "오늘 할 일 하나" 끝맺음으로 굳어 있었다. 이 날짜 이후 글은 shape 를 적고, 최근 3편과 다른 모양을 쓴다.

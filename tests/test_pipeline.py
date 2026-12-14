@@ -302,6 +302,13 @@ class ArticleDataTest(unittest.TestCase):
         bad = articles.human_problems("## 정리: 총정리\n결론적으로 **a** **b** **c** **d** **e** 다양한 방법을 통해 또한 통해\n" + "- x\n" * 9)
         for part in ("결론적으로", "다양한", "굵은 글씨", "목록 줄", "A: B", "1인칭", "'통해'"):
             self.assertTrue(any(part in e for e in bad), part)
+        fake = ("## 알아 둘 점\n많은 분들이 궁금해하십니다. 문제가 생기면 결제가 늦고 공제가 줄며 요금제가 바뀝니다. 세제가 필요합니다. "
+                "첫째 확인하십시오. 둘째 정리됩니다. 누리시길 바랍니다.\n## 끝\n" + "가" * 300)
+        errs = articles.human_problems(fake)
+        self.assertTrue(any("1인칭" in e for e in errs), errs)  # '문제가·공제가' 안의 '제가'는 1인칭이 아님
+        self.assertTrue(any("습니다" in e or "바랍니다" in e for e in errs))
+        self.assertFalse(any("A: B" in e for e in articles.human_problems(good.replace("## 저라면 이렇게", "## 아침 7:30에 켜면"))))
+        self.assertTrue(any("목록 줄" in e for e in articles.human_problems(good + "\n" + "* x\n" * 9)))
         base = {"slug": "x", "title": "t", "desc": "d", "body": good}
         self.assertEqual(articles.validate({**base, "date": "2026-12-16"}, {"p1"}, set(), set()), [])
         self.assertTrue(articles.validate({**base, "date": "2026-12-16", "products": ["p1"]}, {"p1"}, set(), set()))
