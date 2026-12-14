@@ -12,8 +12,8 @@
   let THREE;
 
   // 무기 id → 총 모델/소리
-  const VM_MODEL = { fist: "fist", pistol: "pistol", smg: "uzi", rifle: "pulse", carbine: "m4", shotgun: "shotgun", sniper: "sniper", frag: "frag" };
-  const BOT_LEN = { pistol: 0.3, smg: 0.5, rifle: 0.86, carbine: 0.76, shotgun: 0.82, sniper: 1.1 };
+  const VM_MODEL = { fist: "fist", pistol: "pistol", smg: "uzi", rifle: "pulse", carbine: "m4", shotgun: "shotgun", sniper: "sniper", revolver: "revolver", battle: "ak47", frag: "frag" };
+  const BOT_LEN = { pistol: 0.3, smg: 0.5, rifle: 0.86, carbine: 0.76, shotgun: 0.82, sniper: 1.1, revolver: 0.34, battle: 0.9 };
   const OUTFIT = ["#ff7a5c", "#ffc93c", "#4cc3ff", "#9be15d", "#ff5fa2", "#ff9a3c", "#5fe0c8"];   // 밝은 옷(풀·그늘에 안 묻히게)
   // 팀전(12/13): 우리 편은 늘 청록, 다른 팀은 팀마다 한 색(완장·머리 위 표시·지도)
   const MATE_COL = "#3fe0c5", ENEMY_TEAM_COL = ["#ff5a4a", "#ffb13c", "#c77dff"];
@@ -174,7 +174,7 @@
   let vmLightRef = null;
   const KIND2 = { 돌격소총: "소총", 기관단총: "기관", 저격총: "저격", 산탄총: "산탄", 권총: "권총" };   // 폰 무기 이름 옆 종류 두 글자
   // 조준 당김 배율(시야 tan 기준). 저격은 렌즈 따로
-  const ADS_ZOOM = { pistol: 1.4, smg: 1.4, rifle: 1.6, carbine: 1.6, shotgun: 1.3, fist: 1.1 };   // 예전(모두 55도 ≈ 1.29배)보다 더 당김
+  const ADS_ZOOM = { pistol: 1.4, smg: 1.4, rifle: 1.6, carbine: 1.6, shotgun: 1.3, fist: 1.1, revolver: 1.5, battle: 1.6 };   // 예전(모두 55도 ≈ 1.29배)보다 더 당김
   function adsZoom() { return ADS_ZOOM[vmId] || 1.3; }
   // ───────── 자동 화질(12/13 실기기 렉) ─────────
   // 단계(0 높음 … 4 가장 낮음): 해상도 배율 → 후처리 끔·거리 줄임 → 그림자 맵 512 → 그림자 끔. 폰은 2단계에서 시작해 넉넉하면 올림.
@@ -408,10 +408,10 @@
   // 1인칭: 금속·폴리머·(유리)·모서리 선·가늠쇠 점·빛 + 개머리 1 = 6 이하 / 적 손·바닥: 금속·폴리머·(유리) 3 이하.
   // 1인칭·적 손·바닥 물건 모두 styleGun 하나. ?skin=tide 면 예전 청록·크림(나중에 스킨으로)
   const GUN_SKIN = QS.get("skin") === "tide" ? "tide" : "field";
-  const GUN_GRIP_FR = { pistol: 0.18, smg: 0.48, rifle: 0.5, carbine: 0.4, shotgun: 0.12, sniper: 0.34 };
-  const GUN_POLY = { pistol: "olive", smg: "olive", rifle: "sand", carbine: "olive", shotgun: "sand", sniper: "olive" };
-  const VM_LEN = { pistol: 0.25, smg: 0.46, rifle: 0.78, carbine: 0.72, shotgun: 0.8, sniper: 1.12 };
-  const CODE_ONLY = { pistol: 1, smg: 1 };   // 바탕 모델 없이 코드 부품만
+  const GUN_GRIP_FR = { pistol: 0.18, smg: 0.48, rifle: 0.5, carbine: 0.4, shotgun: 0.12, sniper: 0.34, revolver: 0.2, battle: 0.36 };
+  const GUN_POLY = { pistol: "olive", smg: "olive", rifle: "sand", carbine: "olive", shotgun: "sand", sniper: "olive", revolver: "sand", battle: "olive" };
+  const VM_LEN = { pistol: 0.25, smg: 0.46, rifle: 0.78, carbine: 0.72, shotgun: 0.8, sniper: 1.12, revolver: 0.3, battle: 0.86 };
+  const CODE_ONLY = { pistol: 1, smg: 1, revolver: 1 };   // 바탕 모델 없이 코드 부품만
   const TONE = { dark: "#2a2d2f", mid: "#3f4347", top: "#585d61", pin: "#9a9fa3", hole: "#0b0c0d", olive: "#4f5440", olive2: "#41452f", sand: "#6e6650", sand2: "#5a5342", poly: "#2b2d2f", poly2: "#222426", glass: "#1f4448" };
   let GM = null;
   function patTex(draw, rep, size = 64) {
@@ -632,6 +632,103 @@
       r.side([[z1 - 0.004, top - H * 0.08], [z1 + 0.016 * s, top - H * 0.08], [z1 + 0.016 * s, bot + H * 0.04], [z1 - 0.004, bot]], W * 1.36, "poly", "dark", 0, 0.004 * s);
       fore = { z: pz, y: ty - 0.026 * s };
       sightZ = { r: z1 - 0.32 * L, f: z0 + 0.02 * s, rise: 0.01 * s };
+    } else if (wid === "revolver") {
+      // 소라(12/14): 굵은 총열 + 위 띠(통풍 홈) + 아래 밀대 덮개, 창 뚫린 몸통 + 홈 6줄 실린더, 뒤로 휜 공이치기, 많이 기운 손잡이(모래색 판)
+      const by = top - 0.019 * s, br = 0.0092 * s, zb1 = z0 + 0.142 * s;
+      const zc0 = zb1 + 0.004 * s, zc1 = zc0 + 0.062 * s, cyY = top - 0.03 * s, cr = Math.min(W / 2, 0.0215 * s), yF = top - 0.066 * s, Wf = 0.026 * s;
+      a.tube(br, br, zb1 - z0, "metal", "mid", 0, by, (z0 + zb1) / 2, 16);
+      a.oct(0.0095 * s, 0.006 * s, zb1 - z0 - 0.003 * s, "metal", "dark", 0, by + br + 0.0005 * s, (z0 + zb1) / 2 + 0.0015 * s, 0.3);   // 위 띠
+      for (let i = 0; i < 7; i++) a.box(0.0068 * s, 0.0012 * s, 0.0065 * s, "metal", "hole", 0, by + br + 0.003 * s, z0 + 0.022 * s + i * 0.016 * s);   // 띠 위 통풍 홈
+      a.side([[z0 + 0.003 * s, by - br * 0.4], [zb1, by - br * 0.4], [zb1, by - br - 0.012 * s], [z0 + 0.014 * s, by - br - 0.012 * s], [z0 + 0.003 * s, by - br - 0.005 * s]], 0.0145 * s, "metal", "mid", 0, 0.0018 * s);   // 밀대 덮개
+      a.tube(br * 0.98, br * 0.98, 0.003 * s, "metal", "dark", 0, by, z0 - 0.0005 * s, 16);
+      a.tube(br * 0.42, br * 0.42, 0.002, "metal", "hole", 0, by, z0 - 0.0022 * s, 12);   // 총구 구멍
+      // 몸통: 실린더 창(구멍) + 위 띠 + 아래 틀 + 뒤 공이치기 자리
+      a.side([[zb1 - 0.012 * s, top - 0.006 * s], [zc1 + 0.012 * s, top - 0.001 * s], [zc1 + 0.022 * s, top - 0.012 * s], [zc1 + 0.036 * s, top - 0.03 * s], [zc1 + 0.038 * s, top - 0.05 * s], [zc1 + 0.03 * s, yF], [zc0 - 0.006 * s, yF], [zb1 - 0.012 * s, by - br - 0.014 * s]], Wf, "metal", "mid", 0, 0.0022 * s,
+        [[[zc0, top - 0.008 * s], [zc1, top - 0.008 * s], [zc1, top - 0.054 * s], [zc0, top - 0.054 * s]]]);
+      // 실린더: 몸 + 앞뒤 모따기 + 홈 6줄 + 앞면 약실 구멍 + 가운데 축
+      a.tube(cr, cr, zc1 - zc0 - 0.006 * s, "metal", "top", 0, cyY, (zc0 + zc1) / 2, 18);
+      a.tube(cr, cr * 0.9, 0.003 * s, "metal", "mid", 0, cyY, zc0 + 0.0015 * s, 18);
+      a.tube(cr * 0.9, cr, 0.003 * s, "metal", "mid", 0, cyY, zc1 - 0.0015 * s, 18);
+      for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3 + Math.PI / 6; a.push(new THREE.BoxGeometry(0.0056 * s, 0.003 * s, (zc1 - zc0) * 0.58), "metal", "hole", Math.cos(an) * cr * 0.94, cyY + Math.sin(an) * cr * 0.94, zc0 + (zc1 - zc0) * 0.6, 0, 0, an + Math.PI / 2, 0); }
+      for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3 + Math.PI / 2; a.tube(0.0042 * s, 0.0042 * s, 0.0015 * s, "metal", "hole", Math.cos(an) * cr * 0.6, cyY + Math.sin(an) * cr * 0.6, zc0 - 0.0002, 10); }
+      a.tube(0.0034 * s, 0.0034 * s, 0.004 * s, "metal", "pin", 0, cyY, zc0 - 0.0015 * s, 10);
+      // 공이치기(뒤로 휜 꼬리 + 미끄럼 홈)
+      const zh = zc1 + 0.012 * s;
+      a.side([[zh, top - 0.022 * s], [zh + 0.01 * s, top - 0.022 * s], [zh + 0.02 * s, top - 0.007 * s], [zh + 0.03 * s, top + 0.002 * s], [zh + 0.027 * s, top + 0.006 * s], [zh + 0.016 * s, top + 0.001 * s], [zh + 0.002 * s, top - 0.006 * s]], 0.0072 * s, "metal", "dark", 0, 0.0012 * s);
+      for (let i = 0; i < 3; i++) a.box(0.0076 * s, 0.0012 * s, 0.0016 * s, "metal", "hole", 0, top + 0.0045 * s - i * 0.0018 * s, zh + 0.0275 * s - i * 0.0028 * s);
+      // 방아쇠울·방아쇠
+      a.guard(0.0125 * s, 0.0024 * s, yF + 0.001 * s, zc1 - 0.004 * s);
+      a.side([[zc1 - 0.008 * s, yF], [zc1 - 0.003 * s, yF], [zc1 - 0.001 * s, yF - 0.009 * s], [zc1 - 0.004 * s, yF - 0.012 * s], [zc1 - 0.007 * s, yF - 0.008 * s]], 0.003 * s, "metal", "dark", 0, 0.0008 * s);
+      // 손잡이: 휜 바나나 모양(앞 손가락 홈·뒤 혹) 짙은 몸 + 양옆 모래색 판(가운데 나사) + 아래 금속 테
+      const g0 = zc1 + 0.01 * s, gyT = yF + 0.002 * s, gk = (gyT - bot) / 0.079, G = (dz, dy) => [g0 + dz * s, gyT + dy * gk * s];
+      a.side([G(0, 0), G(0.006, -0.02), G(0.012, -0.045), G(0.022, -0.07), G(0.029, -0.079), G(0.058, -0.079), G(0.062, -0.073), G(0.05, -0.045), G(0.04, -0.02), G(0.034, -0.004), G(0.03, 0.008)], 0.026 * s, "poly", P, 0, 0.003 * s);
+      for (const [dz, dy] of [[0.0085, -0.031], [0.016, -0.055]]) { const q = G(dz, dy); a.box(0.0268 * s, 0.0022 * s, 0.006 * s, "poly", P2, 0, q[1], q[0], -0.45); }   // 앞 손가락 홈
+      both(sg => {
+        a.side([G(0.009, -0.009), G(0.013, -0.03), G(0.02, -0.058), G(0.027, -0.07), G(0.052, -0.07), G(0.046, -0.045), G(0.037, -0.02), G(0.031, -0.009)], 0.004 * s, "poly", ACC, sg * (0.013 * s + 0.0012 * s), 0.0012 * s);
+        const c = G(0.031, -0.04); a.pin(sg * (0.013 * s + 0.0034 * s), c[1], c[0], 0.0028 * s);
+        a.pin(sg * (Wf / 2 + 0.0006), top - 0.044 * s, zc1 + 0.018 * s, 0.002 * s);   // 몸통 옆 나사
+        a.pin(sg * (Wf / 2 + 0.0006), by - br - 0.006 * s, zb1 - 0.004 * s, 0.0018 * s);
+      });
+      { const q = G(0.044, -0.079); a.oct(0.028 * s, 0.004 * s, 0.03 * s, "metal", "dark", 0, q[1] + 0.0012 * s, q[0], 0.3); }   // 손잡이 아래 테
+      a.box(0.003 * s, 0.006 * s, 0.01 * s, "metal", "pin", -(Wf / 2 + 0.0012 * s), top - 0.026 * s, zc1 + 0.01 * s);   // 실린더 여는 걸쇠(왼쪽)
+      if (!vm) {   // 바닥·적 손: 가늠쇠 칼날 + 가늠자 홈(1인칭은 아래 공통 가늠)
+        a.side([[z0 + 0.004 * s, by + br + 0.003 * s], [z0 + 0.02 * s, by + br + 0.003 * s], [z0 + 0.012 * s, by + br + 0.011 * s], [z0 + 0.006 * s, by + br + 0.011 * s]], 0.003 * s, "metal", "dark", 0, 0.0006 * s);
+        both(sg => a.box(0.004 * s, 0.004 * s, 0.006 * s, "metal", "dark", sg * 0.004 * s, top + 0.001 * s, zc1 + 0.006 * s));
+      }
+      sightZ = { r: zc1 + 0.005 * s, f: z0 + 0.009 * s, rise: 0.004 * s, fy: by + br + 0.003 * s };
+    } else if (wid === "battle") {
+      // 너울(12/14): 리브 감은 올리브 덮개 + 위로 드러난 가스관·가스 받침 + 굵은 각진 제동기(옆 구멍) + 골 진 위 덮개·긴 조정간 + 크게 휜 탄창 + 볼받침 달린 통 개머리
+      const f = t => z0 + t * L, hy = top - 0.14 * H;
+      const hA = f(0.24), hB = f(0.45), hw = W * 1.75, hh = H * 0.24, hy2 = hy - 0.004 * s;
+      a.oct(hw, hh, hB - hA, "poly", ACC, 0, hy2, (hA + hB) / 2, 0.34);
+      for (let i = 0; i < 5; i++) a.oct(hw * 1.05, hh * 1.05, 0.007 * s, "poly", P2, 0, hy2, hA + 0.022 * s + i * (hB - hA - 0.044 * s) / 4, 0.34);   // 손 미끄럼 막는 띠
+      slots(3, hw / 2 + 0.0003, hy2 - hh * 0.12, hA + 0.03 * s, (hB - hA - 0.06 * s) / 3 + 0.004 * s, hh * 0.18, 0.026 * s);
+      a.oct(hw * 0.82, hh * 0.82, 0.012 * s, "metal", "dark", 0, hy2, hA - 0.005 * s);   // 덮개 앞 테
+      a.oct(hw * 0.86, hh * 0.86, 0.01 * s, "metal", "dark", 0, hy2, hB + 0.004 * s);
+      a.tube(0.0095 * s, 0.0095 * s, hA - z0 + 0.01 * s, "metal", "dark", 0, hy, (z0 + hA) / 2, 14);   // 총열
+      // 가스 받침 + 위 가스관(덮개 위까지)
+      const gzB = f(0.13), gTop = hy2 + hh / 2 + 0.004 * s, gtY = gTop - 0.007 * s;
+      a.side([[gzB - 0.014 * s, gTop], [gzB + 0.014 * s, gTop], [gzB + 0.016 * s, hy - 0.006 * s], [gzB + 0.01 * s, hy - 0.013 * s], [gzB - 0.012 * s, hy - 0.013 * s], [gzB - 0.016 * s, hy - 0.004 * s]], 0.026 * s, "metal", "dark", 0, 0.002 * s);
+      a.tube(0.0068 * s, 0.0068 * s, hA - gzB + 0.004 * s, "metal", "mid", 0, gtY, (gzB + hA) / 2 + 0.002 * s, 12);
+      a.rail(0.12 * L, hy2 + hh / 2 + 0.0025, (hA + hB) / 2 + 0.02 * L, 0.014 * s);
+      if (!vm) a.side([[gzB - 0.006 * s, gTop], [gzB + 0.006 * s, gTop], [gzB + 0.002 * s, gTop + 0.03 * s], [gzB - 0.002 * s, gTop + 0.03 * s]], 0.006 * s, "metal", "dark", 0, 0.001 * s);   // 가늠쇠 기둥
+      // 각진 제동기: 옆 구멍 3쌍 + 앞 구멍
+      a.oct(0.03 * s, 0.027 * s, 0.062 * s, "metal", "dark", 0, hy, z0 + 0.027 * s, 0.32);
+      both(sg => { for (let i = 0; i < 3; i++) a.box(0.002, 0.015 * s, 0.009 * s, "metal", "hole", sg * 0.0151 * s, hy, z0 + 0.006 * s + i * 0.017 * s); });
+      a.box(0.016 * s, 0.002, 0.03 * s, "metal", "hole", 0, hy + 0.0136 * s, z0 + 0.018 * s);
+      a.tube(0.0055 * s, 0.0055 * s, 0.002, "metal", "hole", 0, hy, z0 - 0.0045 * s, 10);
+      // 몸통: 위 덮개(골) + 아래 몸(탄창 구멍) + 조정간 + 장전 손잡이
+      const rE = f(0.74), tw = W * 1.3, tt = top + 0.002 * s, tb = top - H * 0.28, yR = top - H * 0.42;
+      a.sect([[-tw / 2, tb], [tw / 2, tb], [tw / 2, tt - 0.012 * s], [tw * 0.32, tt], [-tw * 0.32, tt], [-tw / 2, tt - 0.012 * s]], rE - hB - 0.012 * s, "metal", "mid", (hB + rE) / 2 + 0.002 * s);
+      for (let i = 0; i < 4; i++) a.box(tw * 0.66, 0.003 * s, 0.006 * s, "metal", "dark", 0, tt + 0.0008 * s, rE - 0.04 * s - i * 0.014 * s);
+      a.side([[hB, tb + 0.002 * s], [rE, tb + 0.002 * s], [rE, yR + 0.012 * s], [rE - 0.02 * s, yR], [hB + 0.03 * s, yR], [hB, yR + 0.018 * s]], W * 1.16, "metal", "dark", 0, 0.002 * s);
+      const xR = W * 0.58 + 0.0016 * s;
+      a.side([[hB + 0.07 * s, tb + 0.007 * s], [rE - 0.035 * s, tb + 0.007 * s], [rE - 0.022 * s, tb - 0.004 * s], [rE - 0.038 * s, tb - 0.014 * s], [rE - 0.05 * s, tb - 0.004 * s], [hB + 0.07 * s, tb - 0.001 * s]], 0.003 * s, "metal", "mid", xR, 0.0007 * s);   // 긴 조정간(오른쪽)
+      a.tube(0.0042 * s, 0.0042 * s, 0.018 * s, "metal", "dark", tw / 2 + 0.008 * s, tt - 0.014 * s, hB + 0.035 * s, 8, 0, Math.PI / 2);
+      a.push(new THREE.SphereGeometry(0.0062 * s, 10, 8), "metal", "mid", tw / 2 + 0.018 * s, tt - 0.014 * s, hB + 0.035 * s);
+      both(sg => { a.pin(sg * (W * 0.58 + 0.0006), tb - 0.012 * s, rE - 0.03 * s); a.pin(sg * (W * 0.58 + 0.0006), tb - 0.012 * s, hB + 0.03 * s); a.pin(sg * (hw / 2 + 0.0005), hy2 + hh * 0.3, hB - 0.012 * s); });
+      a.box(0.002, 0.013 * s, 0.052 * s, "metal", "hole", tw / 2 + 0.0003, tb + 0.013 * s, hB + 0.1 * s);   // 탄피 나가는 창(오른쪽)
+      both(sg => {
+        a.oct(0.0016, 0.0024 * s, rE - hB - 0.03 * s, "metal", "hole", sg * (tw / 2 + 0.0002), tb + 0.003 * s, (hB + rE) / 2, 0.45);   // 위 덮개·아래 몸 이음 홈
+        for (const [zz, yy] of [[hB + 0.05 * s, yR + 0.014 * s], [hB + 0.075 * s, yR + 0.014 * s], [rE - 0.05 * s, yR + 0.016 * s], [rE - 0.012 * s, tb - 0.03 * s]]) a.pin(sg * (W * 0.58 + 0.0006), yy, zz, 0.0026 * s);   // 리벳
+      });
+      if (!vm) both(sg => a.box(0.004 * s, 0.008 * s, 0.01 * s, "metal", "dark", sg * 0.005 * s, tt + 0.004 * s, hB + 0.02 * s));   // 가늠자 홈
+      // 크게 휜 탄창(옆 골 3줄)
+      const mz = f(0.56), mlen = H * 0.62, mcur = 0.07 * s;
+      mag(mz, yR + 0.004 * s, mlen, 0.05 * s, 0.027 * s, mcur);
+      both(sg => { for (let i = 0; i < 3; i++) { const t = 0.25 + i * 0.22; a.oct(0.002, 0.006 * s, 0.034 * s, "metal", "mid", sg * 0.0142 * s, yR + 0.004 * s - mlen * t, mz - mcur * t * t - 0.003 * s, 0.3); } });
+      // 손잡이·방아쇠울
+      grip(gz, yR + 0.004 * s, bot + H * 0.08, 0.034 * s, 0.03 * s, "poly", ACC, 0.32);
+      a.guard(0.017 * s, 0.003 * s, yR + 0.001 * s, gz - 0.046 * s);
+      // 통 개머리 + 모래색 볼받침 + 옆 파인 판 + 패드
+      const sTop = top - H * 0.11, sBot = bot + H * 0.27;
+      r.side([[rE - 0.006 * s, tb + 0.004 * s], [rE + 0.05 * L, sTop], [z1 - 0.01 * L, sTop], [z1, sTop - 0.006 * s], [z1, sBot], [z1 - 0.06 * L, sBot - H * 0.015], [rE + 0.05 * L, yR - 0.004 * s], [rE - 0.006 * s, yR + 0.008 * s]], W * 1.38, "poly", P, 0, 0.004 * s);
+      r.side([[rE + 0.09 * L, sTop - 0.002 * s], [z1 - 0.07 * L, sTop - 0.002 * s], [z1 - 0.08 * L, sTop + 0.014 * s], [rE + 0.11 * L, sTop + 0.014 * s]], W * 1.1, "poly", ACC, 0, 0.003 * s);
+      both(sg => r.side([[rE + 0.08 * L, sTop - H * 0.08], [z1 - 0.06 * L, sTop - H * 0.07], [z1 - 0.06 * L, sBot + H * 0.08], [rE + 0.1 * L, yR + H * 0.02]], 0.004, "poly", P2, sg * (W * 0.69 + 0.002), 0.001));
+      r.side([[z1 - 0.004, sTop - 0.004 * s], [z1 + 0.014 * s, sTop - 0.004 * s], [z1 + 0.014 * s, sBot + 0.003 * s], [z1 - 0.004, sBot]], W * 1.44, "poly", "dark", 0, 0.003 * s);
+      { const lg = new THREE.TorusGeometry(0.009 * s, 0.0022 * s, 5, 12, Math.PI); lg.rotateZ(Math.PI); lg.rotateY(-Math.PI / 2); a.push(lg, "metal", "dark", 0, sBot - 0.004 * s, z1 - 0.1 * L, 0, 0, 0, 0); }   // 멜빵 고리
+      fore = { z: (hA + hB) / 2, y: hy2 - hh / 2 };
+      sightZ = { r: hB + 0.02 * s, f: gzB, rise: 0.02 * s, fy: gTop };
     } else if (wid === "sniper") {
       // 수평선: 큰 조준경(앞뒤 나팔·렌즈·조절 손잡이) + 모따기 총구 제동기(구멍 홈) + 테이퍼 앞총몸 + 두발 받침 + 엄지 구멍 개머리 + 노리쇠 손잡이
       const sy = top + 0.045 * s, sz = z0 + L * 0.58;
@@ -1144,7 +1241,7 @@
     pickupVis.set(p.id, m);
   }
   // 줍는 물건: 총은 1인칭과 같은 모델, 나머지는 물건 모양(조끼·탄약통·구급낭)으로 작게. 빛기둥은 넓게 + 위로 갈수록 투명 + 등급 색
-  const PICK_LEN = { pistol: 0.32, smg: 0.55, rifle: 0.95, carbine: 0.85, shotgun: 0.95, sniper: 1.25 };
+  const PICK_LEN = { pistol: 0.32, smg: 0.55, rifle: 0.95, carbine: 0.85, shotgun: 0.95, sniper: 1.25, revolver: 0.37, battle: 1.0 };
   let pickGeo = null, pickMat = null;
   function restylePickup(m, p) {
     const u = m.userData; if (!u || !u.item) return;
@@ -1275,6 +1372,7 @@
       return { hand, elbow: r.position.clone(), left: hand.x < -0.004 || r.position.x < -0.1 };
     });
     old.forEach(r => g.remove(r));
+    const go = GRIP_OFF[id]; if (go) for (const hd of hands) if (!hd.left) hd.hand.add(new THREE.Vector3(go[0], go[1], go[2]));   // 리볼버: 손을 실린더 아래 손잡이로 내림(실린더가 보이게)
     for (const hd of hands) {
       // 팔꿈치를 화면 아래 바깥쪽으로 조금 더 빼서 팔뚝이 보이게
       const e = hd.elbow.clone(); e.x += 0.12; e.y -= 0.16; e.z += 0.12;
@@ -1514,8 +1612,9 @@
     solveArm(r.R, ik.R, POLE_R, !ik.R);
     solveArm(r.L, ik.L, POLE_L, !ik.L || false);
   }
-  const HANDGUN = { pistol: 1 };
-  const LEFT_AHEAD = { rifle: 0.2, carbine: 0.2, sniper: 0.26, shotgun: 0.3, smg: 0.13 };
+  const HANDGUN = { pistol: 1, revolver: 1 };
+  const GRIP_OFF = { revolver: [0, -0.012, 0.004] };
+  const LEFT_AHEAD = { rifle: 0.2, carbine: 0.2, sniper: 0.26, shotgun: 0.3, smg: 0.13, battle: 0.22 };
   // 뒤 가늠자(ㄷ 모양 상자 3개) + 앞 가늠쇠 기둥 + 청록 빛나는 점. 조준하면 이 선이 화면 가운데에 옴
   let sightMat = null;
   function addIronSights(g) {
@@ -1578,7 +1677,7 @@
       const tip = muzzleTip(built.group); if (tip) built.muzzlePos = tip;
     }
     vm = built.group; vmMuzzle = built.muzzlePos;
-    vm.scale.setScalar(id === "pistol" ? (MOBILE ? 0.94 : 0.74) : 0.8);   // 권총은 손에 비해 작아 보이지 않게 1.15배   // 권총은 화면 차지 폭을 줄임
+    vm.scale.setScalar(id === "revolver" ? (MOBILE ? 1.0 : 0.8) : HANDGUN[id] ? (MOBILE ? 0.94 : 0.74) : 0.8);   // 권총은 손에 비해 작아 보이지 않게 1.15배   // 권총은 화면 차지 폭을 줄임
     vm.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = false; o.receiveShadow = false;
@@ -2103,7 +2202,7 @@
               vmFlash.material.rotation = sa - Math.PI / 2 + (Math.random() - 0.5) * 0.7;
               const k = 0.7 + Math.random() * 0.5; vmFlash.scale.set(0.24 / 0.8 * k, 0.24 / 0.8 * k, 1);
             }
-            if (!W.cycle) ejectCasing(); else setTimeout(ejectCasing, 280);
+            if (W.noEject) {} else if (!W.cycle) ejectCasing(); else setTimeout(ejectCasing, 280);   // 리볼버는 탄피를 안 뱉음
             const mw = muzzleWorld();
             fx.flashLight.position.copy(mw); fx.flashT = 0.02; fx.flashFresh = true; fx.flashLight.intensity = 9; fx.flashLight.distance = 14;   // 쏠 때 주변을 한 프레임 밝힘
             for (const s of e.shots) { if (W.pellets && Math.random() < 0.5) continue; tracer(mw.x, mw.y, mw.z, s.x, s.y, s.z); }
@@ -2911,11 +3010,11 @@
       const bx = Math.cos(bobT * 0.5) * 0.012 * Math.min(1, spd / 5) * (1 - adsAmt);
       const by = Math.abs(Math.sin(bobT * 0.5)) * 0.012 * Math.min(1, spd / 5) * (1 - adsAmt);
       const sprintK = f.sprint ? 1 : 0;
-      const vmX = MOBILE ? (vmId === "pistol" ? 0.1 : 0.19) : 0.24;   // 폰: 오른쪽 버튼에 가리지 않게 안쪽으로
+      const vmX = MOBILE ? (HANDGUN[vmId] ? 0.1 : 0.19) : 0.24;   // 폰: 오른쪽 버튼에 가리지 않게 안쪽으로
       vm.position.set(vmX * (1 - adsAmt) + bx, -0.23 - (1 - adsAmt) * 0.0 + adsAmt * 0.06 - 0.17 * (1 - adsAmt) * 0 + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03, -0.44 - adsAmt * 0.16 + vmSpring.z * 1.2);   /* 7판: 조준 땐 총을 가까이(화면에 조금 크게, 팔뚝은 총 뒤로 가림) */   /* 당김 배율만큼 총을 더 멀리(화면 속 총 크기는 그대로) */   // 조준 땐 총을 더 앞으로(화면에서 총 몸통이 작게)
       const sy = vm.userData.sightY != null ? -vm.userData.sightY * vm.scale.x : -0.17;
       vm.position.x = vm.position.x * (1 - adsAmt) + 0 * adsAmt;
-      vm.position.y = (-0.2 + (sy + 0.2) * adsAmt) + ((MOBILE ? (vmId === "pistol" ? 0.075 : vmId === "fist" ? 0.05 : 0.02) : 0) + (vmId === "sniper" || vmId === "carbine" ? 0.035 : 0)) * (1 - adsAmt) + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03;
+      vm.position.y = (-0.2 + (sy + 0.2) * adsAmt) + ((MOBILE ? (HANDGUN[vmId] ? 0.075 : vmId === "fist" ? 0.05 : 0.02) : 0) + (vmId === "sniper" || vmId === "carbine" ? 0.035 : 0)) * (1 - adsAmt) + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03;
       vm.rotation.set(vmSpring.rx + reloadAnim * 0.5 + equipT * -0.6 + sprintK * -0.15, vmSpring.ry + sprintK * 0.5, vmSpring.rz + reloadAnim * 0.35 + sprintK * 0.25);
       // 벽에 붙으면 총을 세워 당김(12/14 들어가는 집: 총구가 벽 속에 묻혀 안 보이던 것). 눈앞 1m 를 광선 하나로 봄
       { const cpp = Math.cos(pitch), r = f.alive && !f.downed ? S.castRay(st, f.x, camera.position.y, f.z, -Math.sin(yaw) * cpp, Math.sin(pitch), -Math.cos(yaw) * cpp, 1.0, f.id, false) : null;
@@ -3272,12 +3371,12 @@
     result() { showResult(); },
     pickups(kind) { return st.pickups.filter(p => !p.taken && (!kind || p.kind === kind)).map(p => ({ id: p.id, kind: p.kind, w: p.w, tier: p.tier, x: p.x, y: p.y, z: p.z })); },
     nearestWeapon() { let b = null, bd = 1e9; for (const p of st.pickups) if (!p.taken && p.kind === "weapon") { const d = Math.hypot(p.x - player.x, p.z - player.z); if (d < bd) { bd = d; b = p; } } return b && { x: b.x, z: b.z, w: b.w, d: bd }; },
-    gunRow(x, z) {   // 사진용: 총 6종을 옆모습으로 2줄 세워 둠
-      const g = new THREE.Group(), y = S.groundAt(st.world, x, z, 99);
-      ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper"].forEach((w, i) => {
+    gunRow(x, z, ids, h = 0.35, gap = 1.35) {   // 사진용: 총 8종(또는 ids)을 옆모습으로 2줄 세워 둠(h: 땅 위 높이, gap: 옆 간격)
+      const g = new THREE.Group(), y = S.groundAt(st.world, x, z, 99), list = ids || S.GUN_IDS, cols = Math.min(4, list.length);
+      list.forEach((w, i) => {
         const gm = window.GAME_ASSETS.cloneGunModel(S.WEAPONS[w].model, PICK_LEN[w]); if (!gm) return;
         const hold = new THREE.Group(); gm.obj.position.set(-(gm.box.min.x + gm.box.max.x) / 2, -(gm.box.min.y + gm.box.max.y) / 2, -(gm.box.min.z + gm.box.max.z) / 2); hold.add(gm.obj); styleGun(hold, w, gm);
-        hold.rotation.y = Math.PI / 2; hold.position.set(x + ((i % 3) - 1) * 1.45, y + 0.35 + (i < 3 ? 0.45 : 0), z - (i < 3 ? 0.5 : 0)); g.add(hold);
+        hold.rotation.y = Math.PI / 2; hold.position.set(x + ((i % cols) - (cols - 1) / 2) * gap, y + h + (i < cols ? 0.45 : 0), z - (i < cols ? 0.5 : 0)); g.add(hold);
       });
       scene.add(g); return y;
     },

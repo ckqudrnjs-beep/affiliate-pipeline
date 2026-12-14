@@ -54,10 +54,12 @@ window.ISLE_SIM = (() => {
     rifle:   { id: "rifle", name: "파도", kind: "돌격소총", model: "pulse", audio: "ak47", ammo: "heavy", dmg: 23, head: 1.8, rpm: 560, mag: 30, reload: 2.2, spread: 0.026, adsSpread: 0.0045, range: 140, fall: [40, 110, 0.7], auto: true, recPitch: 0.013, recYaw: 0.012, recZ: 0.09, recRot: 0.1 },
     carbine: { id: "carbine", name: "물총새", kind: "카빈", model: "m4", audio: "m4", ammo: "heavy", dmg: 19, head: 1.8, rpm: 600, mag: 30, reload: 1.95, spread: 0.022, adsSpread: 0.0035, range: 130, fall: [60, 130, 0.8], auto: true, recPitch: 0.010, recYaw: 0.009, recZ: 0.075, recRot: 0.08 },
     shotgun: { id: "shotgun", name: "바위깨기", kind: "산탄총", model: "shotgun", audio: "shotgun", ammo: "shell", dmg: 14, pellets: 9, head: 1.4, rpm: 72, mag: 5, reload: 2.5, spread: 0.06, adsSpread: 0.045, range: 32, fall: [8, 30, 0.35], cycle: "pump", recPitch: 0.05, recYaw: 0.01, recZ: 0.16, recRot: 0.22 },
+    revolver: { id: "revolver", name: "소라", kind: "리볼버", model: "revolver", audio: "revolver", ammo: "light", dmg: 40, head: 2.0, rpm: 160, mag: 6, reload: 2.4, spread: 0.016, adsSpread: 0.0035, range: 75, fall: [30, 70, 0.62], recPitch: 0.042, recYaw: 0.009, recZ: 0.12, recRot: 0.3, noEject: true },
+    battle:  { id: "battle", name: "너울", kind: "전투소총", model: "ak47", audio: "ak47", ammo: "heavy", dmg: 26, head: 1.8, rpm: 450, mag: 25, reload: 2.4, spread: 0.032, adsSpread: 0.0055, range: 130, fall: [30, 100, 0.65], auto: true, recPitch: 0.019, recYaw: 0.017, recZ: 0.11, recRot: 0.14 },
     sniper:  { id: "sniper", name: "수평선", kind: "저격총", model: "sniper", audio: "sniper", ammo: "heavy", dmg: 80, head: 2.5, rpm: 44, mag: 5, reload: 2.8, spread: 0.07, adsSpread: 0.0004, range: 400, fall: [150, 400, 0.85], cycle: "bolt", scope: true, recPitch: 0.06, recYaw: 0.01, recZ: 0.2, recRot: 0.18 },
   };
   const THROW = { id: "frag", name: "콩알탄", kind: "투척", dmg: 85, radius: 6.5, fuse: 2.4 };
-  const GUN_IDS = ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper"];
+  const GUN_IDS = ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper", "revolver", "battle"];
   // 등급: 바닷가에서 줍는 것 이름(우리 말) + 모래·바다 색 묶음
   const TIERS = [
     { name: "조약돌", color: "#cfc3a8", mul: 1.0 },
@@ -804,7 +806,7 @@ window.ISLE_SIM = (() => {
       // 착지점 앞 7~10m 에 무기 하나 + 탄약 (첫 30초 안 교전)
       const ga = R() * Math.PI * 2;
       const gx = f.x + Math.cos(ga) * (6 + R() * 3), gz = f.z + Math.sin(ga) * (6 + R() * 3);
-      const gid = R() < 0.55 ? "pistol" : (R() < 0.5 ? "smg" : "shotgun");
+      const gr = R(), gid = gr < 0.42 ? "pistol" : gr < 0.55 ? "revolver" : (R() < 0.5 ? "smg" : "shotgun");
       spawnPickup(st, { kind: "weapon", w: gid, tier: 0 }, gx, gz);
       spawnPickup(st, { kind: "ammo", ammo: WEAPONS[gid].ammo, n: AMMO_BOX[WEAPONS[gid].ammo] }, gx + 1.2, gz + 0.6);
       f.yaw = Math.atan2(-(gx - f.x), -(gz - f.z));   // 무기를 바라보며 시작
@@ -836,7 +838,8 @@ window.ISLE_SIM = (() => {
   }
   function randomGun(R) {
     const r = R();
-    return r < 0.22 ? "pistol" : r < 0.42 ? "smg" : r < 0.6 ? "rifle" : r < 0.76 ? "carbine" : r < 0.9 ? "shotgun" : "sniper";
+    // 12/14: 리볼버·전투소총 더함(전체 총 개수는 그대로, 뽑는 난수 수도 그대로). 권총 14·리볼버 8·기관단총 16·돌격소총 14·전투소총 12·카빈 13·산탄총 13·저격총 10 %
+    return r < 0.14 ? "pistol" : r < 0.22 ? "revolver" : r < 0.38 ? "smg" : r < 0.52 ? "rifle" : r < 0.64 ? "battle" : r < 0.77 ? "carbine" : r < 0.9 ? "shotgun" : "sniper";
   }
   function randomTier(R) { const r = R(); return r < 0.45 ? 0 : r < 0.75 ? 1 : r < 0.93 ? 2 : 3; }
   function scatterLoot(st, R) {
@@ -857,8 +860,8 @@ window.ISLE_SIM = (() => {
         if (heightAt(w, x, z) < 0.5 && lm.id !== "pier") continue;
         put(x, z);
       }
-      const a = R() * 6.28;
-      spawnPickup(st, { kind: "weapon", w: R() < 0.5 ? "rifle" : (R() < 0.5 ? "sniper" : "carbine"), tier: 2 + (R() < 0.3 ? 1 : 0) }, lm.x + Math.cos(a) * (lm.r * 0.6), lm.z + Math.sin(a) * (lm.r * 0.6));
+      const a = R() * 6.28; let lr;
+      spawnPickup(st, { kind: "weapon", w: (lr = R()) < 0.33 ? "rifle" : lr < 0.5 ? "battle" : (R() < 0.5 ? "sniper" : "carbine"), tier: 2 + (R() < 0.3 ? 1 : 0) }, lm.x + Math.cos(a) * (lm.r * 0.6), lm.z + Math.sin(a) * (lm.r * 0.6));
     }
     // 집 안(12/14): 방마다 1~2개(따로 정한 난수라 다른 물건 자리는 그대로). 집 안은 좋은 물건이 조금 더 잘 나옴
     { const RR = rng(st.seed * 97 + 5);
@@ -1623,7 +1626,7 @@ window.ISLE_SIM = (() => {
     // 더 좋은 총으로 바꾸기
     if (f.slots[0] && f.slots[1]) {
       const d = visible ? Math.hypot(tgt.x - f.x, tgt.z - f.z) : 40;
-      const score = s => { if (!s || (s.mag <= 0 && f.ammo[WEAPONS[s.w].ammo] <= 0)) return -1; const W = WEAPONS[s.w]; const opt = W.id === "shotgun" ? 6 : W.id === "smg" ? 12 : W.id === "sniper" ? 70 : W.id === "pistol" ? 15 : 30; return 100 - Math.abs(d - opt) + (W.id === "pistol" ? -15 : 0) + (s.mag > 0 ? 5 : 0); };
+      const score = s => { if (!s || (s.mag <= 0 && f.ammo[WEAPONS[s.w].ammo] <= 0)) return -1; const W = WEAPONS[s.w]; const opt = W.id === "shotgun" ? 6 : W.id === "smg" ? 12 : W.id === "sniper" ? 70 : W.id === "pistol" ? 15 : W.id === "revolver" ? 20 : W.id === "battle" ? 24 : 30; return 100 - Math.abs(d - opt) + (W.id === "pistol" ? -15 : W.id === "revolver" ? -10 : 0) + (s.mag > 0 ? 5 : 0); };
       const want = score(f.slots[0]) >= score(f.slots[1]) ? 0 : 1;
       if (want !== f.cur && f.fireCd <= 0) inp.slot = want;
     }
@@ -1660,7 +1663,7 @@ window.ISLE_SIM = (() => {
       faceYaw = Math.atan2(-dx, -dz) + ai.errY * settle + tgt.vx * 0.0 ;
       facePitch = Math.atan2(ty, d) + ai.errP * settle;
       const W = curWeapon(f);
-      const pref = W.id === "shotgun" ? 5 : W.id === "smg" ? 10 : W.id === "sniper" ? 55 : W.id === "fist" ? 1.2 : W.id === "pistol" ? 14 : 22;
+      const pref = W.id === "shotgun" ? 5 : W.id === "smg" ? 10 : W.id === "sniper" ? 55 : W.id === "fist" ? 1.2 : W.id === "pistol" ? 14 : W.id === "revolver" ? 16 : W.id === "battle" ? 20 : 22;
       // 쏘기: 반응 시간 뒤, 조준이 가까울 때, 끊어 쏘기
       const yawOff = Math.abs(angDiff(f.yaw, Math.atan2(-dx, -dz)));
       ai.burstT -= dt; ai.pauseT -= dt;

@@ -19,7 +19,7 @@
   let fireWas = false, snapOff = null, sendT = 0, snapT = 0, inSeq = 0, evQ = [], hist = [], corr = { x: 0, z: 0 }, srvMe = null, ackQ = -1, pend = null, acc = 0, pingT = 0, closedByMe = false;
   const guests = new Map();   // 방장: 손님 id → { idx, inp, q, one, mk(마지막 보낸 m 내용), mT(그 뒤 지난 초), shots(그 뒤 쏜 발 수) }
   const M_SYNC = 2, MSG_FIT = 5800;   // m 다시 맞추기 간격(초) · 한 통 안전 길이(서버 6000자, 서버가 붙이는 f 자리 남김)
-  const GUNS = ["fist", "pistol", "smg", "rifle", "carbine", "shotgun", "sniper"];
+  const GUNS = ["fist", "pistol", "smg", "rifle", "carbine", "shotgun", "sniper", "revolver", "battle"];   // 새 총은 끝에만 더함(번호로 주고받음)
   const r2 = (k, v) => typeof v === "number" ? Math.round(v * 100) / 100 : v;
   const J = o => JSON.stringify(o, r2);
 
