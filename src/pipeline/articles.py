@@ -186,9 +186,7 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
             err.append("search 칸(고른 검색어) 없음: docs/KEYWORD_RADAR.md 에서 고르기")
         elif not 0 <= a.get("title", "").find(q) <= 10 or q not in a.get("desc", ""):
             err.append(f"검색어 '{q}'를 제목 맨 앞쪽(10자 안에서 시작)과 desc 에 그대로 넣기")
-        src = source_keywords().get(q)
-        if src and not re.search(r"20\d\d년 기준", body):
-            err.append(f"세금·지원금 검색어 '{q}': 해마다 바뀌는 숫자라 {src}로 확인하고 본문에 'YYYY년 기준'을 적기 (확인 못 하면 숫자 빼기)")
+        err += tax_problems(a, q)
     if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")) and not ASSUME_MARK.search(a.get("title", "")):
         err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'처럼 조건을 적거나 제목에서 숫자를 빼기")
     return err
@@ -221,6 +219,27 @@ def source_keywords(path: pathlib.Path = pathlib.Path(__file__).resolve().parent
         except (OSError, ValueError, KeyError):
             _SOURCES = {}
     return _SOURCES
+
+
+TAX_WORDS = ("연말정산", "자동차세", "재산세", "소득세", "장려금", "건강보험")
+TAX_ORG = re.compile(r"국세청|홈택스|위택스|건강보험공단|복지로|행정안전부")
+
+
+def tax_problems(a: dict, q: str) -> list[str]:
+    """세금·지원금 글: 해마다 바뀌는 숫자라 그 해 공식 안내를 확인했다는 표기가 있어야 한다(config 에 없는 검색어도 낱말로 잡음)."""
+    srcs = source_keywords()
+    if not srcs:
+        return ["config/search_keywords.json 을 못 읽어 세금 검사를 할 수 없음"]
+    if not (q in srcs or any(w in q or w in a.get("title", "") for w in TAX_WORDS)):
+        return []
+    y = int(a.get("date", "2026")[:4])
+    years = {int(m) for m in re.findall(r"(20\d\d)년(?:\s*\d{1,2}월)?\s*기준", a.get("body", ""))}
+    body = a.get("body", "")
+    if not years & {y, y - 1} or not TAX_ORG.search(body) or "확인" not in body:
+        src = srcs.get(q, "국세청·홈택스·위택스 공식 안내")
+        return [f"세금·지원금 글 '{q}': 해마다 바뀌는 숫자라 {src}를 열어 확인하고 본문에 '{y}년 기준(○월 ○일 ○○ 안내 확인)'처럼 적기. "
+                "확인 못 하면 숫자를 빼거나 다른 검색어로"]
+    return []
 
 
 def search_dup_problems(arts: list[dict]) -> list[str]:

@@ -26,43 +26,8 @@
    "score": 1.0
   },
   {
-   "q": "겨울 전기요금",
-   "order": 30,
-   "season": 1.0,
-   "covered": "",
-   "score": 1.0
-  },
-  {
-   "q": "난방비 아끼는 법",
-   "order": 31,
-   "season": 1.0,
-   "covered": "",
-   "score": 1.0
-  },
-  {
    "q": "가스비 아끼기",
    "order": 32,
-   "season": 1.0,
-   "covered": "",
-   "score": 1.0
-  },
-  {
-   "q": "전기장판 전기세",
-   "order": 34,
-   "season": 1.0,
-   "covered": "",
-   "score": 1.0
-  },
-  {
-   "q": "온풍기 전기세",
-   "order": 35,
-   "season": 1.0,
-   "covered": "",
-   "score": 1.0
-  },
-  {
-   "q": "결로 없애는 법",
-   "order": 38,
    "season": 1.0,
    "covered": "",
    "score": 1.0
@@ -285,13 +250,6 @@
    "score": 0.0
   },
   {
-   "q": "제습기 전기세",
-   "order": 29,
-   "season": 0.0,
-   "covered": "",
-   "score": 0.0
-  },
-  {
    "q": "김장 비용",
    "order": 41,
    "season": 0.0,
@@ -363,10 +321,38 @@
    "score": 1.0
   },
   {
+   "q": "겨울 전기요금",
+   "order": 30,
+   "season": 1.0,
+   "covered": "electric-bill-over-400kwh-monthly-simulation",
+   "score": 1.0
+  },
+  {
+   "q": "난방비 아끼는 법",
+   "order": 31,
+   "season": 1.0,
+   "covered": "winter-heating-bill-saving-habits",
+   "score": 1.0
+  },
+  {
    "q": "보일러 외출모드",
    "order": 33,
    "season": 1.0,
    "covered": "boiler-away-mode-vs-off",
+   "score": 1.0
+  },
+  {
+   "q": "전기장판 전기세",
+   "order": 34,
+   "season": 1.0,
+   "covered": "hot-water-mat-vs-electric-mat-bill",
+   "score": 1.0
+  },
+  {
+   "q": "온풍기 전기세",
+   "order": 35,
+   "season": 1.0,
+   "covered": "heater-electric-bill",
    "score": 1.0
   },
   {
@@ -381,6 +367,13 @@
    "order": 37,
    "season": 1.0,
    "covered": "winter-humidity-humidifier-types",
+   "score": 1.0
+  },
+  {
+   "q": "결로 없애는 법",
+   "order": 38,
+   "season": 1.0,
+   "covered": "veranda-condensation-diary",
    "score": 1.0
   },
   {
@@ -416,6 +409,13 @@
    "order": 20,
    "season": 0.0,
    "covered": "kids-allowance-book-how-to-start",
+   "score": 0.0
+  },
+  {
+   "q": "제습기 전기세",
+   "order": 29,
+   "season": 0.0,
+   "covered": "dehumidifier-electric-bill-month",
    "score": 0.0
   }
  ],

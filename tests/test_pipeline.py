@@ -319,6 +319,10 @@ class ArticleDataTest(unittest.TestCase):
         self.assertTrue(articles.validate({**s18, "search": "자동차세 연납"}, set(), set(), set()))  # 세금 검색어: 'YYYY년 기준' 없음
         s18y = {**s18, "body": good + "\n2026년 기준(위택스 안내 확인)으로 계산했어요."}
         self.assertEqual(articles.validate({**s18y, "search": "자동차세 연납"}, set(), set(), set()), [])
+        self.assertEqual(articles.validate({**s18y, "search": "자동차세 연납", "body": good + "\n2026년 12월 기준(위택스 안내 확인)."}, set(), set(), set()), [])
+        self.assertTrue(articles.validate({**s18y, "search": "자동차세 연납", "body": good + "\n2019년 기준(위택스 안내 확인)."}, set(), set(), set()))  # 옛 해
+        self.assertTrue(articles.validate({**s18y, "search": "자동차세 연납", "body": good + "\n2026년 기준이에요."}, set(), set(), set()))  # 기관·확인 없음
+        self.assertTrue(articles.validate({**s18, "search": "자동차세 연납 할인", "title": "자동차세 연납 할인, 1월에 내면"}, set(), set(), set()))  # config 밖 세금 낱말
         self.assertTrue(articles.similarity_problems([{**s18y, "search": "자동차세 연납"}, {**s18y, "slug": "y", "search": "자동차세 연납",
                                                                                          "body": "전혀 다른 본문 " * 50}]))  # 같은 검색어 두 편
         self.assertTrue(articles.validate({**s18, "search": "자동차세 연납", "title": "1월에 미리 내면 덜 내는 세금, 자동차세 연납 정리"}, set(), set(), set()))

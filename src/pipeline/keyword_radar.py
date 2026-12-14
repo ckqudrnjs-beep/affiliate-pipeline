@@ -49,14 +49,29 @@ def season_score(peak: list[int], today: dt.date) -> float:
     return max([w for mm, w in zip(nxt, (1.0, 0.8, 0.4)) if mm in peak] or [0.0])
 
 
-def covered(q: str, arts: list[dict]) -> str:
-    """이미 이 검색어로 쓴 글이 있으면 그 slug. 글의 search 칸이 같거나, 제목에 검색어 낱말이 모두 들어 있을 때만
-    (keywords 칸까지 보면 귀성길 글의 '타이어' 같은 곁가지 낱말 때문에 제철 검색어가 빠진다)."""
-    words = [w for w in q.split()]
+SYN = (("전기세", "전기요금"), ("아끼기", "아끼"), ("아끼는", "아끼"), ("절약", "아끼"), ("줄이기", "줄이"), ("줄이는", "줄이"))
+FILLER = {"법", "방법", "하는", "하기"}
+
+
+def _norm(t: str) -> str:
+    t = t.replace(" ", "")
+    for a, b in SYN:
+        t = t.replace(a, b)
+    return t
+
+
+def covered(q: str, arts: list[dict], by: str = "") -> str:
+    """이미 이 검색어로 쓴 글이 있으면 그 slug. config 의 covered_by(사람이 적은 짝) → 글의 search 칸 →
+    첫 키워드(그 글의 주 검색어)가 검색어와 같음(전기세=전기요금 같은 말 맞춤) → 제목에 꾸밈 낱말(법·방법) 뺀 낱말이 모두 들어 있음.
+    keywords 칸을 통째로 이어 붙여 보지는 않는다(귀성길 글의 '타이어' 같은 곁가지 낱말로 제철 검색어가 빠짐)."""
+    if by:
+        return by
+    nq = _norm(q)
+    words = [_norm(w) for w in q.split() if w not in FILLER] or [nq]
     for a in arts:
-        if a.get("search") == q:
+        if a.get("search") == q or _norm((a.get("keywords") or [""])[0]) == nq:
             return a.get("slug", "")
-        title = a.get("title", "").replace(" ", "")
+        title = _norm(a.get("title", ""))
         if all(w in title for w in words):
             return a.get("slug", "")
     return ""
@@ -101,7 +116,7 @@ def rank(cfg: dict, arts: list[dict], today: dt.date, vol: dict[str, int] | None
     rows = []
     for order, k in enumerate(cfg["keywords"]):
         q = k["q"]
-        r = {"q": q, "order": order, "season": season_score(k.get("peak", []), today), "covered": covered(q, arts)}
+        r = {"q": q, "order": order, "season": season_score(k.get("peak", []), today), "covered": covered(q, arts, k.get("covered_by", ""))}
         if k.get("source"):
             r["source"] = k["source"]
         if vol is not None:
@@ -144,7 +159,9 @@ PROMOTE = 5
 def promote_topics(rows: list[dict], topics: list[dict], n: int = PROMOTE) -> list[dict]:
     """아직 글이 없는 위쪽 검색어 n개를 주제 목록 맨 앞(안 쓴 주제 중)으로 올린다. 매일 글 예약 작업은
     '안 쓴 첫 주제'를 고르므로, 이렇게 해 두면 그 지시문을 못 바꿔도 검색어 순서대로 쓴다. 맞는 질문이 없으면 새로 만든다."""
-    picks = [r["q"] for r in rows if not r["covered"]][:n]
+    # 세금·지원금(source) 검색어는 자동 글 앞으로 올리지 않는다: 예약 작업이 그 해 공식 안내를 실제로 열어 볼 수 있는지
+    # 확인되기 전까지(감독관 12/14). 표에는 '(세금)'으로 남아 사람이 쓰거나 확인된 날 고를 수 있다.
+    picks = [r["q"] for r in rows if not r["covered"] and not r.get("source")][:n]
     done = [t for t in topics if t.get("done")]
     # 지난주 레이더가 만든 주제가 이번 주 5개에서 빠졌으면 지운다(철 지난 낱말 주제가 쌓이지 않게). 순위 표시는 모두 새로.
     todo = [t for t in topics if not t.get("done") and not (t.get("from") == "radar" and t.get("search") not in picks)]
@@ -155,10 +172,12 @@ def promote_topics(rows: list[dict], topics: list[dict], n: int = PROMOTE) -> li
         words = q.split()
         hit = next((t for t in todo if t.get("search") == q or all(w in t.get("q", "") for w in words)), None)
         if hit is None:
-            hit = {"q": f"{q}: 독자가 이 검색어로 실제로 알고 싶은 것(언제·얼마·어떻게) 하나에 답하기", "done": False,
+            hit = {"q": f"{q}, 언제·얼마·어떻게 하면 되나요?", "done": False,
                    "format": "정보", "from": "radar"}
         else:
             todo.remove(hit)
+            if hit.get("from") == "radar":
+                hit["q"] = f"{q}, 언제·얼마·어떻게 하면 되나요?"
         hit["search"], hit["rank"] = q, i
         front.append(hit)
     return done + front + todo

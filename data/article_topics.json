@@ -184,51 +184,44 @@
   "note": "기존 글과 겹쳐 따로 쓰지 않음 (2026-11-20)"
  },
  {
-  "q": "자동차세 납부 기간: 독자가 이 검색어로 실제로 알고 싶은 것(언제·얼마·어떻게) 하나에 답하기",
-  "done": false,
-  "format": "정보",
-  "from": "radar",
-  "search": "자동차세 납부 기간",
-  "rank": 1
- },
- {
-  "q": "근로장려금 지급일: 독자가 이 검색어로 실제로 알고 싶은 것(언제·얼마·어떻게) 하나에 답하기",
-  "done": false,
-  "format": "정보",
-  "from": "radar",
-  "search": "근로장려금 지급일",
-  "rank": 2
- },
- {
-  "q": "가계부 쓰는 법: 독자가 이 검색어로 실제로 알고 싶은 것(언제·얼마·어떻게) 하나에 답하기",
+  "q": "가계부 쓰는 법, 언제·얼마·어떻게 하면 되나요?",
   "done": false,
   "format": "정보",
   "from": "radar",
   "search": "가계부 쓰는 법",
-  "rank": 3
+  "rank": 1
  },
  {
-  "q": "겨울 전기요금: 독자가 이 검색어로 실제로 알고 싶은 것(언제·얼마·어떻게) 하나에 답하기",
+  "q": "가스비 아끼기, 언제·얼마·어떻게 하면 되나요?",
   "done": false,
   "format": "정보",
   "from": "radar",
-  "search": "겨울 전기요금",
-  "rank": 4
- },
- {
-  "q": "난방비 아끼는 법: 독자가 이 검색어로 실제로 알고 싶은 것(언제·얼마·어떻게) 하나에 답하기",
-  "done": false,
-  "format": "정보",
-  "from": "radar",
-  "search": "난방비 아끼는 법",
-  "rank": 5
+  "search": "가스비 아끼기",
+  "rank": 2
  },
  {
   "q": "창문 단열 뽁뽁이 효과",
   "done": false,
   "format": "정보",
   "draft": "window-bubble-wrap-insulation-how-to",
-  "search": "뽁뽁이 단열"
+  "search": "뽁뽁이 단열",
+  "rank": 3
+ },
+ {
+  "q": "수도 동파, 언제·얼마·어떻게 하면 되나요?",
+  "done": false,
+  "format": "정보",
+  "from": "radar",
+  "search": "수도 동파",
+  "rank": 4
+ },
+ {
+  "q": "겨울 타이어 공기압 얼마로 맞추나",
+  "done": false,
+  "format": "정보",
+  "draft": "winter-tire-pressure-how-much",
+  "search": "겨울 타이어 공기압",
+  "rank": 5
  },
  {
   "q": "대기전력 한 달 전기요금",
@@ -265,12 +258,6 @@
   "done": false,
   "format": "정보",
   "draft": "dashcam-parking-mode-battery-drain"
- },
- {
-  "q": "겨울 타이어 공기압 얼마로 맞추나",
-  "done": false,
-  "format": "정보",
-  "draft": "winter-tire-pressure-how-much"
  },
  {
   "q": "자동차 배터리 방전 점프스타터 사용법",

@@ -63,11 +63,23 @@ class KeywordRadarTest(unittest.TestCase):
         self.assertEqual([t.get("rank") for t in out2 if not t["done"]], [1, None])
 
     def test_covered_uses_title_or_search_only(self):
-        arts = [{"slug": "g", "title": "귀성길 준비, 4시간 운전이면", "keywords": ["겨울 타이어 공기압"]},
+        arts = [{"slug": "g", "title": "귀성길 준비, 4시간 운전이면", "keywords": ["귀성길 운전 준비", "겨울 타이어 공기압"]},
                 {"slug": "s", "title": "다른 제목", "search": "수도 동파", "keywords": []}]
         self.assertEqual(K.covered("겨울 타이어 공기압", arts), "")
         self.assertEqual(K.covered("수도 동파", arts), "s")
         self.assertEqual(K.covered("귀성길 준비", arts), "g")
+        real = K.load_articles()
+        for q, slug in (("난방비 아끼는 법", "winter-heating-bill-saving-habits"), ("온풍기 전기세", "heater-electric-bill"),
+                        ("겨울 타이어 공기압", None), ("보조배터리 기내 반입", None)):
+            got = K.covered(q, real)
+            self.assertEqual(got, slug or "", (q, got))  # None = 곁가지 키워드로만 나온 글은 '이미 씀' 아님
+        self.assertEqual(K.covered("결로 없애는 법", [], "veranda-condensation-diary"), "veranda-condensation-diary")
+
+    def test_tax_keywords_not_promoted(self):
+        rows = [{"q": "자동차세 납부 기간", "covered": "", "source": "위택스"}, {"q": "가계부 쓰는 법", "covered": ""}]
+        out = K.promote_topics(rows, [])
+        self.assertEqual([t["search"] for t in out], ["가계부 쓰는 법"])
+        self.assertTrue(out[0]["q"].endswith("?"))
 
     def test_volume_cap_and_competition(self):
         cfg = {"keywords": [{"q": "큰말", "peak": [12]}, {"q": "중간말", "peak": [12]}]}
