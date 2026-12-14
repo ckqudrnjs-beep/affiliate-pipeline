@@ -383,13 +383,34 @@ function go(){audio();full();document.querySelectorAll('.btoast').forEach(d=>{if
  if(state==='title'){reset();attempts++;pauseUsed=false;contUsed=false;state='ready';readyT=0.7}else if(state==='paused'){state='count';readyT=3}else if(state==='over'){restart();state='ready';readyT=0.5}
  padUI()
  cancelAnimationFrame(raf);last=performance.now();raf=requestAnimationFrame(frame)}
+/* 판 도중 판을 버리는 단추는 두 번 탭(BK 12/14, AGENTS 0장 21): 첫 탭은 단추 옆에 안내만 2초, 2초 안에 다시 누르면 true.
+   안내는 화면에 고정(position:fixed)·누르기 통과(pointer-events:none)·화면 안으로 맞춤(가로 밀림 없음), 다른 단추·링크와 겹치지 않는 쪽(아래→위→왼쪽→오른쪽)에 띄움. */
+function twoTap(el, msg) {
+  const d = document, now = Date.now();
+  if (el._ttA && now - el._ttA < 2000) { el._ttA = 0; clearTimeout(el._ttT); if (el._ttE) el._ttE.remove(); el._ttE = null; return true; }
+  el._ttA = now;
+  const fe = d.fullscreenElement || d.webkitFullscreenElement, host = fe && fe !== d.documentElement ? fe : d.body;
+  const t = el._ttE || d.createElement('div'); el._ttE = t;
+  t.setAttribute('role', 'status'); t.textContent = msg;
+  t.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483600;pointer-events:none;box-sizing:border-box;width:max-content;max-width:min(240px,calc(100vw - 12px));padding:6px 10px;border-radius:9px;background:#140a2ef5;border:2px solid #ffd23f;color:#fff;font:700 13px/1.35 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;text-align:center;box-shadow:0 4px 14px #000a;visibility:hidden';
+  host.appendChild(t);
+  const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, W = d.documentElement.clientWidth || innerWidth, H = innerHeight, g = 6;
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v)), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const hit = [...d.querySelectorAll('button,a,[role=button]')].filter(b => b !== el && !el.contains(b) && !b.contains(el)).map(b => [b, b.getBoundingClientRect()]).filter(([b, q]) => { if (!(q.width > 0 && q.height > 0 && q.bottom > 0 && q.top < H && q.right > 0 && q.left < W)) return false; const e = d.elementFromPoint(cl(q.left + q.width / 2, 0, W - 1), cl(q.top + q.height / 2, 0, H - 1)); return e && (e === b || b.contains(e)); }).map(([, q]) => q);  // 화면에 실제로 보이는(맨 위) 단추만
+  const cand = [[cx - w / 2, r.bottom + g], [cx - w / 2, r.top - g - h], [r.left - g - w, cy - h / 2], [r.right + g, cy - h / 2]].map(([x, y], i) => [i < 2 ? cl(x, g, W - w - g) : x, i < 2 ? y : cl(y, g, H - h - g)]);
+  const ok = ([x, y]) => x >= 0 && y >= 0 && x + w <= W && y + h <= H && !hit.some(q => x < q.right && x + w > q.left && y < q.bottom && y + h > q.top);
+  const p = cand.find(ok) || cand[0];
+  t.style.left = Math.round(cl(p[0], g, W - w - g)) + 'px'; t.style.top = Math.round(cl(p[1], g, H - h - g)) + 'px'; t.style.visibility = 'visible';
+  clearTimeout(el._ttT); el._ttT = setTimeout(() => { el._ttA = 0; t.remove(); el._ttE = null; }, 2000);
+  return false;
+}
 function exit(){cancelAnimationFrame(raf);window.__toastHold=false;window.__toastBottom=0;submit();state='title';$('tt-ov').style.display='none';reset();cab.classList.remove('on');document.documentElement.style.overflow='';$('tt-go').hidden=false;$('tt-go').textContent='▶ 다시 달리기';
  try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}
  $('tt-msg').textContent=best?`오늘 최고 ${best}m (시도 ${attempts}번) `:'';if(best){const b=document.createElement('button');b.className='share';b.type='button';b.textContent='결과 공유';
   b.onclick=()=>shareText('5락실 통통 네온런 '+KST.slice(5)+'\n🎵 오늘 코스 '+best+'m 달렸어요. 이겨 볼래?\n'+challengeUrl(best));$('tt-msg').appendChild(b)}
  setTimeout(()=>{size();const rb=document.getElementById('rankbox');if(rb&&best)rb.scrollIntoView({behavior:'smooth',block:'center'})},60)}
 $('tt-go').onclick=e=>{e.stopPropagation();go()};
-$('tt-x').onclick=e=>{e.stopPropagation();exit()};
+$('tt-x').onclick=e=>{e.stopPropagation();if((state==='run'||state==='paused'||state==='count')&&!twoTap($('tt-x'),'한 번 더 누르면 나가기 (지금 판은 끝나요)'))return;exit()};
 {const ix=$('tt-iosx');if(ix)ix.onclick=e=>{e.stopPropagation();$('tt-ios').style.display='none'}}
 $('tt-sh').onclick=e=>{e.stopPropagation();shareBest()};
 $('tt-co').onclick=e=>{e.stopPropagation();cont()};

@@ -2178,18 +2178,47 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   $('btnStartGame').onclick = startGame;
   $('btnRetry').onclick = startGame;
 
+  // 판 도중 '오늘의 판'·'연습'·'공략'은 두 번 탭(BK 12/14 '네온올가미 고쳐야지'): 한 번 누르면 판이 바로 바뀌거나 공략으로 넘어가 진행 중인 판·기록이 날아갔음.
+  //   첫 탭은 안내만 2초(판은 계속), 2초 안에 다시 누르면 동작. 판 시작 전·끝난 뒤('시간 끝!'·결과창)에는 지금처럼 한 번에. 소리·'⛶ 전체 화면·✕ 원래 화면'은 판을 안 망치니 그대로.
+  /* 판 도중 판을 버리는 단추는 두 번 탭(BK 12/14, AGENTS 0장 21): 첫 탭은 단추 옆에 안내만 2초, 2초 안에 다시 누르면 true.
+     안내는 화면에 고정(position:fixed)·누르기 통과(pointer-events:none)·화면 안으로 맞춤(가로 밀림 없음), 다른 단추·링크와 겹치지 않는 쪽(아래→위→왼쪽→오른쪽)에 띄움. */
+  function twoTap(el, msg) {
+    const d = document, now = Date.now();
+    if (el._ttA && now - el._ttA < 2000) { el._ttA = 0; clearTimeout(el._ttT); if (el._ttE) el._ttE.remove(); el._ttE = null; return true; }
+    el._ttA = now;
+    const fe = d.fullscreenElement || d.webkitFullscreenElement, host = fe && fe !== d.documentElement ? fe : d.body;
+    const t = el._ttE || d.createElement('div'); el._ttE = t;
+    t.setAttribute('role', 'status'); t.textContent = msg;
+    t.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483600;pointer-events:none;box-sizing:border-box;width:max-content;max-width:min(240px,calc(100vw - 12px));padding:6px 10px;border-radius:9px;background:#140a2ef5;border:2px solid #ffd23f;color:#fff;font:700 13px/1.35 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;text-align:center;box-shadow:0 4px 14px #000a;visibility:hidden';
+    host.appendChild(t);
+    const r = el.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, W = d.documentElement.clientWidth || innerWidth, H = innerHeight, g = 6;
+    const cl = (v, a, b) => Math.max(a, Math.min(b, v)), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const hit = [...d.querySelectorAll('button,a,[role=button]')].filter(b => b !== el && !el.contains(b) && !b.contains(el)).map(b => [b, b.getBoundingClientRect()]).filter(([b, q]) => { if (!(q.width > 0 && q.height > 0 && q.bottom > 0 && q.top < H && q.right > 0 && q.left < W)) return false; const e = d.elementFromPoint(cl(q.left + q.width / 2, 0, W - 1), cl(q.top + q.height / 2, 0, H - 1)); return e && (e === b || b.contains(e)); }).map(([, q]) => q);  // 화면에 실제로 보이는(맨 위) 단추만
+    const cand = [[cx - w / 2, r.bottom + g], [cx - w / 2, r.top - g - h], [r.left - g - w, cy - h / 2], [r.right + g, cy - h / 2]].map(([x, y], i) => [i < 2 ? cl(x, g, W - w - g) : x, i < 2 ? y : cl(y, g, H - h - g)]);
+    const ok = ([x, y]) => x >= 0 && y >= 0 && x + w <= W && y + h <= H && !hit.some(q => x < q.right && x + w > q.left && y < q.bottom && y + h > q.top);
+    const p = cand.find(ok) || cand[0];
+    t.style.left = Math.round(cl(p[0], g, W - w - g)) + 'px'; t.style.top = Math.round(cl(p[1], g, H - h - g)) + 'px'; t.style.visibility = 'visible';
+    clearTimeout(el._ttT); el._ttT = setTimeout(() => { el._ttA = 0; t.remove(); el._ttE = null; }, 2000);
+    return false;
+  }
   $('btnDailySeed').onclick = function() {
+    if (running && !twoTap(this, '한 번 더 누르면 새 판 (지금 판은 끝나요)')) return;
     isDaily = true;
     this.classList.add('on');
     $('btnFreeSeed').classList.remove('on');
     if (running) startGame();
   };
   $('btnFreeSeed').onclick = function() {
+    if (running && !twoTap(this, '한 번 더 누르면 새 판 (지금 판은 끝나요)')) return;
     isDaily = false;
     this.classList.add('on');
     $('btnDailySeed').classList.remove('on');
     if (running) startGame();
   };
+  // 공략 링크: 새 탭 대신 두 번 탭(새 탭은 휴대폰에서 판이 뒤에서 멈추거나(탭 전환) 메모리 때문에 페이지가 버려질 수 있고, 앱 안 브라우저는 새 탭을 못 열기도 함).
+  //   Ctrl·⌘·Shift 누른 클릭(직접 새 탭·새 창)은 판을 안 떠나니 그대로.
+  { const gl = document.querySelector('.nl-topbtns a[href^="/guide/"]');
+    if (gl) gl.addEventListener('click', e => { if (!running || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; if (!twoTap(gl, '한 번 더 누르면 공략으로 이동 (지금 판은 끝나요)')) e.preventDefault(); }); }
   $('btnMute').onclick = function() {
     muted = !muted;
     this.setAttribute('aria-pressed', muted);
