@@ -181,14 +181,17 @@
   // 단계 안에서는 '움직이는 해상도'(Q.drs 1 → 0.75)로 먼저 버팀: 1초마다 그림 간격(가운데값)을 재서 느리면 해상도부터 조금 내리고,
   // 그래도 느리면 한 단계 내림. 올릴 땐 4초 넘게 넉넉할 때만, 방금 내려온 단계로는 20초 동안 다시 안 올라감(오르내림 반복 방지).
   // ?q=low|high|auto 또는 localStorage 'isleQ'. 자동 시험 브라우저(webdriver)는 사진이 바뀌지 않게 '높음' 고정(?q=auto 면 자동).
-  const Q_PR = MOBILE ? [1.25, 1.0, 0.9, 0.8, 0.75] : [1.25, 1.0, 0.85, 0.8, 0.8];
-  const Q = { mode: "auto", lv: MOBILE ? 2 : 0, qStart: 0, drs: 1, ft: [], good: 0, bad: 0, block: -1, blockT: 0, noPost: false };
-  (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; Q.mode = m === "low" || m === "high" ? m : "auto"; if (Q.mode === "low") Q.lv = 3; if (Q.mode === "high") Q.lv = 0; Q.qStart = Q.lv; })();
+  const Q_PR = MOBILE ? [1.25, 1.0, 0.9, 0.8, 0.65] : [1.25, 1.0, 0.85, 0.8, 0.8];   // 12/14 BK '폰 렉 심함': 폰 가장 낮음은 0.65
+  const Q = { mode: "auto", cap: 0, capBad: 0, lastDraw: 0, lv: MOBILE ? 2 : 0, qStart: 0, drs: 1, ft: [], good: 0, bad: 0, block: -1, blockT: 0, noPost: false };
+  (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; Q.mode = m === "low" || m === "high" || m === "min" ? m : "auto"; if (Q.mode === "low") Q.lv = 3; if (Q.mode === "min") { Q.lv = 4; Q.cap = 30; } if (Q.mode === "high") Q.lv = 0;
+    // 12/14 BK '폰 렉 심함': 지난 판에 느렸던 폰(isleWeak)·메모리 적은 폰은 낮은 단계에서 시작, 30fps 로 묶였던 폰은 다시 묶고 시작
+    if (MOBILE && Q.mode === "auto") { let w = 0, c = 0; try { w = localStorage.getItem("isleWeak") === "1"; c = localStorage.getItem("isleCap") === "1"; } catch (e) {} const dm = navigator.deviceMemory || 8; if (c || dm <= 2) { Q.lv = 4; Q.cap = 30; } else if (w || dm <= 4) Q.lv = 3; }
+    Q.qStart = Q.lv; })();
   // 12/14 BK '다른 PC에서 렉이 엄청 심함': 약한 PC 는 폰처럼 가벼운 섬(풀·덤불 수, 그림자, 안티에일리어싱 끔)으로 그림.
   // 가벼움 = 폰 · 화질 '낮음' · 지난 판에 자동 화질이 3단계 아래로 내려간 PC(isleWeak) · 내장/소프트웨어 그래픽(Intel·SwiftShader 등).
   // 자동 시험 브라우저는 사진이 바뀌지 않게 감지 안 함. 화질 '높음'을 고르면 항상 무거운 그림.
   const LIGHT = (function () {
-    if (MOBILE || Q.mode === "low") return true;
+    if (MOBILE || Q.mode === "low" || Q.mode === "min") return true;
     if (Q.mode === "high" || navigator.webdriver) return false;
     try { if (localStorage.getItem("isleWeak") === "1") return true; } catch (e) {}
     try { const g = document.createElement("canvas").getContext("webgl"), ext = g && g.getExtension("WEBGL_debug_renderer_info"), r = ext ? String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ""; Q.gpu = r; if (/swiftshader|llvmpipe|software|basic render|intel|mali|adreno|powervr/i.test(r)) return true; } catch (e) {}
@@ -208,12 +211,13 @@
     }
     Q.noPost = MOBILE ? Q.lv >= 2 : Q.lv >= 3;   // 폰은 2단계부터 후처리(화면 한 번 더 그리기) 끔
     // 2단계부터 풀·덤불 거리와 먼 경치를 줄이고 안개를 조금 짙게(먼 칸이 덜 튀어 보이게)
-    if (vis && vis.setDist) vis.setDist([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55, [0, 0, 0, 260, 190][Q.lv] || 0);
-    if (vis && vis.fog) { vis.fogQ = [1, 1, 1, 1.25, 1.55][Q.lv] || 1; if (vis.fogBase && inMatch) scene.fog.density = vis.fogBase * vis.fogQ; }
+    const low4 = MOBILE && Q.lv >= 4;   // 폰 가장 낮음: 풀·덤불·먼 칸을 더 줄이고 안개로 가림
+    if (vis && vis.setDist) vis.setDist(low4 ? 0.42 : ([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55), low4 ? 150 : ([0, 0, 0, 260, 190][Q.lv] || 0));
+    if (vis && vis.fog) { vis.fogQ = low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = vis.fogBase * vis.fogQ; }
   }
   function setLv(lv) { Q.lv = lv; Q.good = Q.bad = 0; applyQuality(); }   // 내릴 때는 지금 해상도 배율을 그대로 둠(단계를 내렸는데 화면이 오히려 선명해지지 않게)
   function autoQuality(dt) {
-    if (Q.mode !== "auto" || !inMatch || document.hidden) { Q.ft.length = 0; return; }
+    if (Q.mode !== "auto" || !inMatch || document.hidden || Q.cap) { Q.ft.length = 0; return; }
     if (Q.blockT > 0 && (Q.blockT -= dt) <= 0) Q.block = -1;
     Q.ft.push(dt);
     let sum = 0; for (const x of Q.ft) sum += x;
@@ -224,8 +228,10 @@
       Q.good = 0;
       if (Q.drs > 0.76 && fps > 30) { Q.drs = Math.max(0.75, Q.drs - 0.125); applyPR(); return; }   // 조금 느림: 해상도만 살짝
       if (++Q.bad >= (fps < 30 ? 1 : 2) && Q.lv < 4) { Q.block = Q.lv; Q.blockT = 20; setLv(Q.lv + 1); }
+      // 폰이 가장 낮은 단계에서도 45fps 를 못 지키면(3초 연속) 30fps 로 고정: 들쭉날쭉한 끊김·발열이 줄어듦(게임 계산은 1/60초 그대로라 공정)
+      else if (MOBILE && Q.lv >= 4 && fps < 45 && ++Q.capBad >= 3) { Q.cap = 30; try { localStorage.setItem("isleCap", "1"); } catch (e) {} }
     } else if (fps > 57) {
-      Q.bad = 0;
+      Q.bad = 0; Q.capBad = 0;
       if (++Q.good >= 4) {
         Q.good = 0;
         if (Q.drs < 1) { Q.drs = Math.min(1, Q.drs + 0.125); applyPR(); }
@@ -241,12 +247,19 @@
   // 시작 화면: 혼자 하기 방식 고르기(한 번 누름, 기억함)
   const MODE_DESC = { ffa: "8명 각자 · 마지막 한 사람", duo: "2명씩 4팀 · 봇이 내 동료", squad4: "4명씩 2팀 · 봇 3명이 내 동료" };
   // 시작 화면: 화질 고르기(자동·높음·낮음). 바꾸면 다시 불러옴(안티에일리어싱·섬 무게는 처음에 정해짐)
+  // 12/14 폰 렉: 총소리 파형은 처음 쏠 때 만들어져 첫 발마다 잠깐 멈췄음(폰에서 수십 ms) → 판 시작 뒤 한 종류씩 미리 만듦(들리지 않을 만큼 먼 소리로)
+  let gunAudioWarm = false;
+  function prewarmGunAudio() {
+    if (gunAudioWarm) return; gunAudioWarm = true;
+    const ids = [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))];
+    ids.forEach((a, i) => setTimeout(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); }, 600 + i * 350));
+  }
   function buildQualitySeg() {
     const bs = $("btn-start"); if (!bs || $("q-seg")) return;
     const box = document.createElement("div"); box.id = "q-seg";
-    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ["low", "낮음(약한 기기)"]].map(([m, t]) => `<button data-q="${m}" class="${Q.mode === m ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? "" : '<small>F 키: FPS 보기</small>');
+    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${Q.mode === m ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>');
     bs.insertAdjacentElement("afterend", box);
-    box.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.q === Q.mode) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") localStorage.removeItem("isleWeak"); } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
+    box.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; } if (!b || (b.dataset.q === Q.mode && !(Q.cap && Q.mode === "auto"))) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
   }
   function buildModeSeg() {
     const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
@@ -267,6 +280,7 @@
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
+    prewarmGunAudio();
     if (vis && vis.fogBase) scene.fog.density = vis.fogBase * (vis.fogQ || 1);
     // 섬으로 가는 중 막대: 첫 장면이 2초 넘게 안 그려지면 보임(CSS 지연이라 무거운 첫 그림 중에도 뜸)
     goFrames = 0; $("loading-go").classList.remove("hidden");
@@ -3199,15 +3213,16 @@
 
   // ───────── 메인 루프 ─────────
   let fpsAcc = 0, fpsN = 0, fpsNow = 60, frameNo = 0, simAcc = 0;
-  function loop() {
+  function loop(now) {
     requestAnimationFrame(loop);
     if (!st || !vis) return;
+    if (Q.cap && now) { if (now - Q.lastDraw < 1000 / Q.cap - 4) return; Q.lastDraw = now; }   // 30fps 고정: 이번 장은 건너뜀(시간은 다음 장에 한꺼번에 셈)
     frameNo++;
     if (goFrames < 99 && ++goFrames === 3) $("loading-go").classList.add("hidden");
     // 느린 기기에서도 게임 시간은 실제 시간대로(고정 1/60초 간격을 여러 번), 그림 쪽 흔들림만 0.05초로 자름
     const realDt = Math.min(0.5, clock.getDelta());
     autoQuality(realDt);
-    if (fpsShow) { fpsSA += realDt; fpsSN++; if (fpsSA >= 0.5) { const el = $("fps-show"); if (el) { el.textContent = `FPS ${Math.round(fpsSN / fpsSA)} · 화질 ${["높음", "높음2", "보통", "낮음", "가장 낮음"][Q.lv]}${LIGHT ? " · 가벼운 섬" : ""}`; el.classList.remove("hidden"); } fpsSA = 0; fpsSN = 0; } }
+    if (fpsShow) { fpsSA += realDt; fpsSN++; if (fpsSA >= 0.5) { const el = $("fps-show"); if (el) { el.textContent = `FPS ${Math.round(fpsSN / fpsSA)} · 화질 ${["높음", "높음2", "보통", "낮음", "가장 낮음"][Q.lv]}${Q.cap ? " · 30 고정" : ""}${LIGHT ? " · 가벼운 섬" : ""}`; el.classList.remove("hidden"); } fpsSA = 0; fpsSN = 0; } }
     const rawDt = Math.min(0.05, realDt);
     const t = clock.elapsedTime;
     if (frozen) { if (started) { updateHud(0); drawMinimap(1); } render(); return; }
@@ -3340,6 +3355,7 @@
       render(); renderer.renderBufferDirect = orig;
       return Object.entries(out).sort((a, b) => b[1] - a[1]);
     },
+    triTop(n = 15) { const m = new Map(); scene.traverseVisible(o => { if (!o.isMesh || !o.geometry) return; const g = o.geometry, t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); let k = o.name || (o.parent && o.parent.name) || g.type; k += o.isInstancedMesh ? "[" + Math.round(t / Math.max(1, o.count)) + "x" + o.count + (o.frustumCulled ? "" : " nocull") + "]" : ""; m.set(k, (m.get(k) || 0) + t); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => k + " " + Math.round(t / 1000) + "k"); },   // 디버그: 보이는 삼각형 많은 순(시야 밖 포함)
     setQuality(lv) { Q.mode = "fixed"; Q.lv = lv; Q.drs = 1; applyQuality(); return Q.lv; },
     drawCount() {   // 총 그리기 호출 수(메시·선·스프라이트, 팔 제외)
       const cnt = (root, skipArm) => { let n = 0; if (root) root.traverse(o => { if (!(o.isMesh || o.isLine || o.isSprite)) return; for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return; if (skipArm && armMat && Object.values(armMat).includes(o.material)) return; if (o === vmFlash) return; n++; }); return n; };
