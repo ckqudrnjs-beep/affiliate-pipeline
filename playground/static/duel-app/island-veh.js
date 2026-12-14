@@ -3,7 +3,7 @@
 // 그리기 호출을 아끼려고 종류마다 몸통 1 + 바퀴 1~2 개를 InstancedMesh 로(차 14대 = 5번). 200m 밖·부서진 뒤 오래된 것은 안 그림.
 (function () {
   "use strict";
-  const V = window.ISLE_VEH = { ready: false, load, build, update, clear, engine, stopEngine, partsFor: () => null };
+  const V = window.ISLE_VEH = { cut: null, ready: false, load, build, update, clear, engine, stopEngine, partsFor: () => null };
   V.root = () => R && R.root;
   V.pose = i => (R && R.pose && R.pose[i]) || null;   // 그려진 기울기(탄 사람 자리를 차에 붙일 때 씀)
   const SPEC = {
@@ -102,7 +102,10 @@
       const shapes = kind === "jeep" ? [0] : [0, 1];
       const per = kind === "jeep" ? 4 : 1;
       const wheels = shapes.map(j => { const w = new THREE.InstancedMesh(t.wheelGeos[j], t.mat, n * per); w.castShadow = false; w.frustumCulled = false; w.count = 0; w.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(w); return w; });
-      kinds[kind] = { t, body, wheels };
+      // 12/14 BK: 1인칭 운전 때 내 지프는 앞유리 틀·거울·철봉(높이 h 위)을 잘라 그림(시야를 안 가리게). 다른 차는 그대로
+      const cutMat = t.mat.clone(); cutMat.clippingPlanes = [new THREE.Plane()];
+      const cutMesh = new THREE.Mesh(t.body, cutMat); cutMesh.matrixAutoUpdate = false; cutMesh.visible = false; cutMesh.frustumCulled = false; root.add(cutMesh);
+      kinds[kind] = { t, body, wheels, cutMesh };
     }
     scene.add(root);
     R = { root, kinds, st, pose: st.vehicles.map(v => ({ pitch: 0, roll: 0, steer: 0, smokeT: 0 })) };
@@ -113,7 +116,7 @@
   function update(st, dt, cam, puff, mobile) {
     if (!R || R.st !== st || !st.vehicles) return;
     const S = window.ISLE_SIM, w = st.world, maxD = mobile ? 110 : 170;
-    for (const k in R.kinds) { const K = R.kinds[k]; K.body.count = 0; K.wheels.forEach(m => { m.count = 0; }); K.n = 0; }
+    for (const k in R.kinds) { const K = R.kinds[k]; K.body.count = 0; K.wheels.forEach(m => { m.count = 0; }); K.n = 0; K.cutMesh.visible = false; }
     st.vehicles.forEach((v, i) => {
       const K = R.kinds[v.kind]; if (!K) return;
       const D = S.VEH[v.kind], P = R.pose[i];
@@ -140,11 +143,16 @@
         P.smokeT -= dt; if (P.smokeT <= 0) { P.smokeT = 0.35; puff(v.x + fx * D.hd * 0.6, v.y + D.bodyH, v.z + fz * D.hd * 0.6, "#8a8a8a", 1, 0.7, 1.2); }
       }
       if (d > maxD) return;
-      const n = K.n++;
       _e.set(P.pitch, v.yaw, P.roll, "YXZ"); _q.setFromEuler(_e);
       _m.compose(_p.set(v.x, v.y, v.z), _q, _s);
-      K.body.setMatrixAt(n, _m);
-      K.body.setColorAt(n, v.alive ? _c.setRGB(1, 1, 1) : _c.setRGB(0.22, 0.2, 0.19));
+      if (V.cut && V.cut.id === v.id && v.alive) {
+        K.cutMesh.matrix.copy(_m); K.cutMesh.matrixWorldNeedsUpdate = true; K.cutMesh.visible = true;
+        K.cutMesh.material.clippingPlanes[0].set(_p.set(0, -1, 0), V.cut.h).applyMatrix4(_m);   // 차 기준 높이 h 아래만 남김
+      } else {
+        const n = K.n++;
+        K.body.setMatrixAt(n, _m);
+        K.body.setColorAt(n, v.alive ? _c.setRGB(1, 1, 1) : _c.setRGB(0.22, 0.2, 0.19));
+      }
       // 바퀴
       const t = K.t, map = WHEEL_MAP[v.kind];
       map.forEach((shape, j) => {

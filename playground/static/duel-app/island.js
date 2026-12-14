@@ -37,7 +37,8 @@
   const keys = {};
   let fragAim = null;   // 콩알탄 겨누기 { key | tid | mouse }
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄. 수류탄을 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐
-  let driveTP = false, drvYawPrev = null;   // 12/14 BK: 운전은 1인칭(V 로 3인칭 전환)
+  let driveTP = false, drvYawPrev = null;
+  let fpsShow = (function () { try { return QS.get("fps") === "1" || localStorage.getItem("isleFps") === "1"; } catch (e) { return false; } })(), fpsSA = 0, fpsSN = 0;   // F 키: 화면 왼쪽 위에 FPS·화질 단계   // 12/14 BK: 운전은 1인칭(V 로 3인칭 전환)
   let mouseDown = false, firePress = false, rmb = false, usePress = false, jumpPress = false, crouchToggle = false, slotReq = -1, healReq = false, fragReq = false, reloadReq = false;
 
   // ───────── 소리(우리 것 몇 개 더: 줍기·밀물·다침) ─────────
@@ -129,9 +130,10 @@
   function whenReady(fn) { if (window.THREE && window.GAME_ASSETS) fn(); else window.addEventListener("three-ready", () => setTimeout(fn, 0), { once: true }); }
   function boot() {
     THREE = window.THREE;
-    renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !MOBILE, powerPreference: "high-performance" });
+    renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
     renderer.setSize(innerWidth, innerHeight, false);
+    renderer.localClippingEnabled = true;   // 내 지프 위쪽 자르기(island-veh cut)
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
@@ -157,7 +159,7 @@
       if (QS.get("autostart") === "1") startPlay();
     });
     $("btn-start").addEventListener("click", startPlay);
-    buildModeSeg();
+    buildModeSeg(); buildQualitySeg();
     $("btn-again").addEventListener("click", () => { $("loading-go").classList.remove("hidden"); setTimeout(() => { newMatch((Math.random() * 1e9) >>> 0); startPlay(); }, 30); });
     $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
     requestAnimationFrame(loop);
@@ -182,11 +184,22 @@
   const Q_PR = MOBILE ? [1.25, 1.0, 0.9, 0.8, 0.75] : [1.25, 1.0, 0.85, 0.8, 0.8];
   const Q = { mode: "auto", lv: MOBILE ? 2 : 0, qStart: 0, drs: 1, ft: [], good: 0, bad: 0, block: -1, blockT: 0, noPost: false };
   (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; Q.mode = m === "low" || m === "high" ? m : "auto"; if (Q.mode === "low") Q.lv = 3; if (Q.mode === "high") Q.lv = 0; Q.qStart = Q.lv; })();
+  // 12/14 BK '다른 PC에서 렉이 엄청 심함': 약한 PC 는 폰처럼 가벼운 섬(풀·덤불 수, 그림자, 안티에일리어싱 끔)으로 그림.
+  // 가벼움 = 폰 · 화질 '낮음' · 지난 판에 자동 화질이 3단계 아래로 내려간 PC(isleWeak) · 내장/소프트웨어 그래픽(Intel·SwiftShader 등).
+  // 자동 시험 브라우저는 사진이 바뀌지 않게 감지 안 함. 화질 '높음'을 고르면 항상 무거운 그림.
+  const LIGHT = (function () {
+    if (MOBILE || Q.mode === "low") return true;
+    if (Q.mode === "high" || navigator.webdriver) return false;
+    try { if (localStorage.getItem("isleWeak") === "1") return true; } catch (e) {}
+    try { const g = document.createElement("canvas").getContext("webgl"), ext = g && g.getExtension("WEBGL_debug_renderer_info"), r = ext ? String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ""; Q.gpu = r; if (/swiftshader|llvmpipe|software|basic render|intel|mali|adreno|powervr/i.test(r)) return true; } catch (e) {}
+    return (navigator.hardwareConcurrency || 8) <= 4;
+  })();
+  if (LIGHT && !MOBILE && Q.mode === "auto") { Q.lv = 2; Q.qStart = 2; }
   function applyPR() { const pr = Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]) * Q.drs; if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
   function applyQuality() {
     if (!renderer) return;
     applyPR();
-    const sm = Q.lv >= 3 ? 512 : (MOBILE ? 1024 : 2048);
+    const sm = Q.lv >= 3 ? 512 : (LIGHT ? 1024 : 2048);
     if (sun && sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     if (sun) {
       sun.castShadow = Q.lv < 4;
@@ -227,6 +240,14 @@
 
   // 시작 화면: 혼자 하기 방식 고르기(한 번 누름, 기억함)
   const MODE_DESC = { ffa: "8명 각자 · 마지막 한 사람", duo: "2명씩 4팀 · 봇이 내 동료", squad4: "4명씩 2팀 · 봇 3명이 내 동료" };
+  // 시작 화면: 화질 고르기(자동·높음·낮음). 바꾸면 다시 불러옴(안티에일리어싱·섬 무게는 처음에 정해짐)
+  function buildQualitySeg() {
+    const bs = $("btn-start"); if (!bs || $("q-seg")) return;
+    const box = document.createElement("div"); box.id = "q-seg";
+    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ["low", "낮음(약한 기기)"]].map(([m, t]) => `<button data-q="${m}" class="${Q.mode === m ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? "" : '<small>F 키: FPS 보기</small>');
+    bs.insertAdjacentElement("afterend", box);
+    box.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || b.dataset.q === Q.mode) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") localStorage.removeItem("isleWeak"); } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
+  }
   function buildModeSeg() {
     const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
     const box = document.createElement("div"); box.id = "mode-box";
@@ -272,14 +293,14 @@
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null;
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
-    vis = window.ISLE_WORLD.build(st.world, { mobile: MOBILE, camera });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
+    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, camera });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
     sun.position.copy(vis.sunDir).multiplyScalar(120);
     for (const f of st.fighters) addFighterVis(f);
     for (const p of st.pickups) addPickupVis(p);
-    if (window.ISLE_VEH) window.ISLE_VEH.build(st, scene, { mobile: MOBILE });   // 지프·오토바이(island-veh.js)
+    if (window.ISLE_VEH) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(island-veh.js)
     if (driveRig) { scene.remove(driveRig.group); driveRig = null; }
     st.events.length = 0;
     feedEl.innerHTML = "";
@@ -1674,7 +1695,7 @@
   }
   // kind: 0 콩알탄, 1 차 부서짐(연기 많고 불 적게)
   function blastAt(x, y, z, kind = 0) {
-    const B = blastInit(), lo = MOBILE || (Q && Q.lv >= 2) ? 0.5 : 1, R = Math.random, gy = S.heightAt(st.world, x, z);
+    const B = blastInit(), lo = LIGHT || (Q && Q.lv >= 2) ? 0.5 : 1, R = Math.random, gy = S.heightAt(st.world, x, z);
     const sandy = gy < 2.2, dc = sandy ? [0.83, 0.74, 0.55] : [0.42, 0.33, 0.22];
     // 연기 기둥: 검게 시작해 회색으로 밝아지며 올라가 퍼짐(바람에 조금 흘러감), 4~7초
     for (let i = 0; i < Math.round((kind ? 16 : 13) * lo); i++) { const a = R() * 6.28, rr = R() * 0.9, up = 1.4 + R() * 2.2; bPart({ k: 2, life: 3.5 + R() * 3.5, x: x + Math.cos(a) * rr, y: y + 0.3 + R() * 1.2, z: z + Math.sin(a) * rr, vx: Math.cos(a) * 0.8 + 0.5, vy: up, vz: Math.sin(a) * 0.8 + 0.25, s0: 0.6 + R() * 0.4, s1: 2.2 + R() * 1.8, g: 0, drag: 0.55 }); }
@@ -1833,6 +1854,7 @@
       if (e.code === "Digit1") { slotReq = 0; fragHeld = false; }
       if (e.code === "Digit2") { slotReq = 1; fragHeld = false; }
       if (e.code === "KeyV") { driveTP = !driveTP; drvYawPrev = null; }
+      if (e.code === "KeyF") { fpsShow = !fpsShow; try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (e) {} const el = $("fps-show"); if (el) el.classList.toggle("hidden", !fpsShow); }
       if (e.code === "Digit3" || e.code === "KeyG") fragAimStart();   // 누르는 동안 궤적, 떼면 던짐
       if (e.code === "KeyH" || e.code === "Digit4") healReq = true;
       if (e.code === "KeyM") mapBig = !mapBig;
@@ -2620,7 +2642,7 @@
       // 렉 줄이기: 화면 밖(가까운 8m 제외) 봇은 그리지 않고, 35m 넘으면 장비 조각·그림자 끔
       const inView = dist < 8 || botFrustum().intersectsSphere(_bs.set(_bsC.set(f.x, f.y + 1, f.z), 1.6));
       rig.group.visible = inView;
-      botLod(rig, dist > (MOBILE ? 25 : 35));   // 먼 병사: 가벼운 몸·그림자 없음(폰은 25m 부터)
+      botLod(rig, dist > (LIGHT ? 25 : 35));   // 먼 병사: 가벼운 몸·그림자 없음(폰은 25m 부터)
       if (!inView) { if (rig.mixer && Math.random() < 0.25) rig.mixer.update(dt * 4); }   // 화면 밖: 동작은 가끔만
       else {
         if (rig.mixer && (dist < 80 || Math.random() < 0.3)) rig.mixer.update(dist < 80 ? dt : dt / 0.3);
@@ -2737,6 +2759,7 @@
 
   // ───────── 카메라·1인칭 ─────────
   function updateCamera(dt, t) {
+    if (window.ISLE_VEH) window.ISLE_VEH.cut = null;   // 1인칭 운전 칸에서만 다시 켬
     const f = player;
     if (!f.alive && !spectate) {
       if (!deathCam) {
@@ -2782,12 +2805,13 @@
       const rel = Math.max(-1.9, Math.min(1.9, wrap(yaw - v.yaw))); yaw = v.yaw + rel; pitch = Math.max(-0.7, Math.min(0.55, pitch));
       if (!_se) { _se = new THREE.Euler(); _sqv = new THREE.Quaternion(); _sv = new THREE.Vector3(); }
       _se.set(pt, v.yaw, rl, "YXZ"); _sqv.setFromEuler(_se);
-      _sv.set(sl[0], sl[1] + (v.kind === "moto" ? 0.86 : 0.92), sl[2] + (v.kind === "moto" ? 0.34 : 0.34)).applyQuaternion(_sqv);
+      _sv.set(sl[0], sl[1] + (v.kind === "moto" ? 0.86 : 0.92), sl[2] + 0.34).applyQuaternion(_sqv);
       camera.position.set(v.x + _sv.x, v.y + _sv.y, v.z + _sv.z);
       camShake = Math.max(0, camShake - dt * 2.2);
       camera.rotation.set(pitch + pt * 0.6, yaw, rl * 0.5);   // 차 기울기는 일부만(어지럼 줄임)
       if (driveRig) driveRig.group.visible = false;
       driveCam = null;
+      if (window.ISLE_VEH) window.ISLE_VEH.cut = v.kind === "jeep" ? { id: v.id, h: 1.5 } : null;   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림
     } else if (f.alive && f.veh >= 0 && f.seat === 0 && st.vehicles[f.veh]) {
       drvYawPrev = null;
       // 운전: 3인칭(V)(마우스·오른쪽 화면으로 둘러봄), 몸은 앉은 병사
@@ -2995,7 +3019,12 @@
 
   // ───────── 결과 ─────────
   let resultTimer = 0, winOrbitT = 0;
+  function rememberWeak() {   // 다음 판 그림 무게: 자동 화질이 3단계 아래로 내려갔으면 가볍게, 가벼운데도 0단계에서 넉넉했으면 다시 무겁게
+    if (MOBILE || Q.mode !== "auto") return;
+    try { if (Q.lv >= 3) localStorage.setItem("isleWeak", "1"); else if (LIGHT && Q.lv === 0 && Q.drs >= 1) localStorage.removeItem("isleWeak"); } catch (e) {}
+  }
   function showResult() {
+    rememberWeak();
     resultShown = true;
     const f = player, TM = st.teamMode, win = st.over && (TM ? st.winTeam === f.team : st.winner === ME);
     const tp = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : 0;
@@ -3067,6 +3096,7 @@
     // 느린 기기에서도 게임 시간은 실제 시간대로(고정 1/60초 간격을 여러 번), 그림 쪽 흔들림만 0.05초로 자름
     const realDt = Math.min(0.5, clock.getDelta());
     autoQuality(realDt);
+    if (fpsShow) { fpsSA += realDt; fpsSN++; if (fpsSA >= 0.5) { const el = $("fps-show"); if (el) { el.textContent = `FPS ${Math.round(fpsSN / fpsSA)} · 화질 ${["높음", "높음2", "보통", "낮음", "가장 낮음"][Q.lv]}${LIGHT ? " · 가벼운 섬" : ""}`; el.classList.remove("hidden"); } fpsSA = 0; fpsSN = 0; } }
     const rawDt = Math.min(0.05, realDt);
     const t = clock.elapsedTime;
     if (frozen) { if (started) { updateHud(0); drawMinimap(1); } render(); return; }
@@ -3122,7 +3152,7 @@
     }
     hurtFlash = Math.max(0, hurtFlash - rawDt * 1.4);
     if (started && !st.paused) riApply(); else riCount = 0;
-    if (window.ISLE_VEH) window.ISLE_VEH.update(st, rawDt, camera.position, puff, MOBILE);   // 차 기울기를 먼저 정해야 탄 사람·카메라가 같은 그림의 차에 붙음
+    if (window.ISLE_VEH) window.ISLE_VEH.update(st, rawDt, camera.position, puff, LIGHT);   // 차 기울기를 먼저 정해야 탄 사람·카메라가 같은 그림의 차에 붙음
     if (started && winOrbitT <= 0) updateCamera(rawDt, t);
     if (started) updateFragAim();
     vis.update(t, st);
