@@ -194,7 +194,7 @@ def calc(r: dict) -> dict:
     ali_wins = diff >= 5000 and ratio >= 25
     return {"diff": diff, "ratio": ratio, "perDay": per_day, "wait": wait,
             "monthAli": ali // life, "monthCp": cp // life, "aliWins": ali_wins,
-            "verdict": ("급하지 않으면 알리" if ali_wins else "쿠팡이 낫다"), "solo": False}
+            "verdict": (("급하지 않으면 알리" if ali_wins else "쿠팡이 낫다") if AF.ON else ("기록일 기준 알리가 더 낮았음" if ali_wins else "기록일 기준 쿠팡이 더 낮았음")), "solo": False}
 
 
 CSS = """
@@ -463,7 +463,7 @@ def card(p: dict, root: str = "") -> str:
     if p.get("solo"):
         return f"""<a class="item" href="{root}p/{p['slug']}.html">{_badge(p)}<span class="nm">{e(p['name'])}</span>
 <span class="row"><span>알리 {won(int(p['aliPrice']))}</span><span>해외 배송</span></span></a>"""
-    pill = '<span class="pill">급하지 않으면 알리</span>' if p["aliWins"] else '<span class="pill cp">쿠팡이 낫다</span>'
+    pill = ('<span class="pill">급하지 않으면 알리</span>' if p["aliWins"] else '<span class="pill cp">쿠팡이 낫다</span>') if AF.ON else ''
     return f"""<a class="item" href="{root}p/{p['slug']}.html">{pill}{_badge(p)}<span class="nm">{e(p['name'])}</span>
 <span class="row"><span>알리 {won(int(p['aliPrice']))}</span><span>쿠팡 {won(int(p['coupangPrice']))}</span></span>
 <span class="bar"><span style="width:{max(0, min(p['ratio'], 100))}%"></span></span>
@@ -845,7 +845,7 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
             og=S.og_path("q", q["slug"]), crumbs=[("계산기", "index.html#calcs"), (c["title"], f"calc/{c['slug']}.html"), (q["h1"], f"q/{q['slug']}.html")]),
             encoding="utf-8")
     (o / "privacy.html").write_text(page(f"개인정보처리방침 | {BRAND}", "돈 줍는 삼촌이 수집하는 정보(방문 통계·광고 쿠키), 맞춤 광고 끄는 법과 문의처를 안내합니다.", PRIVACY, path="privacy.html"), encoding="utf-8")
-    (o / "prices.html").write_text(page(f"알리 가격 기록 | {BRAND}", "삼촌이 소개한 물건의 알리익스프레스 가격을 매일 기록해 최저가·최고가 그래프로 보여 주고, 지금 사도 되는지 판정합니다.",
+    (o / "prices.html").write_text(page(f"알리 가격 기록 | {BRAND}", ("삼촌이 소개한 물건의 알리익스프레스 가격을 매일 기록해 최저가·최고가 그래프로 보여 주고, 지금 사도 되는지 판정합니다." if AF.ON else "삼촌이 소개한 물건의 알리익스프레스 가격을 2026년 12월 13일까지 매일 기록한 그래프예요."),
         PR.page_body(products, HIST) + tg_box(), path="prices.html"), encoding="utf-8")
     (o / "admin.html").write_text(page(f"관리자 | {BRAND}", "관리자 전용", f"<style>{ADMIN_CSS}</style>{ADMIN_BODY}<script>{ADMIN_JS}</script>", path="admin.html", ads=False, noindex=True), encoding="utf-8")
     (o / "about.html").write_text(page(f"소개 | {BRAND}", "돈 줍는 삼촌은 사기 전에 한 번 계산해 보는 살림 사이트입니다. 운영 원칙과 광고 안내.", ABOUT, path="about.html"), encoding="utf-8")

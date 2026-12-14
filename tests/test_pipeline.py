@@ -583,3 +583,20 @@ class AffiliateOffTest(unittest.TestCase):
                 self.assertIsNone(bad.search(t), f.name)
                 self.assertNotIn("sponsored", t, f.name)
                 self.assertNotIn("[광고]", t, f.name)
+
+
+class FrozenPriceVerdictTest(unittest.TestCase):
+    """2026-12-14: 가격 기록이 멈춘 뒤에는 '지금 사라/기다려라' 같은 구매 권유 판정을 내보내지 않는다."""
+
+    def test_no_buy_advice_when_affiliate_off(self):
+        import tempfile
+        from pipeline import affil as AF
+        from pipeline import site
+        if AF.ON:
+            self.skipTest("affiliate=true")
+        with tempfile.TemporaryDirectory() as d:
+            site.build(d)
+            for f in pathlib.Path(d).rglob("*.html"):
+                t = f.read_text(encoding="utf-8")
+                for w in ("사도 좋아요", "기다려 보세요", "급하면 사도", "사도 되는지", "쿠팡이 낫다", "급하지 않으면 알리", "지금 살까"):
+                    self.assertNotIn(w, t, f"{f.name}: {w}")

@@ -112,7 +112,8 @@ def buy_box(points: list[tuple[str, int]] | None) -> str:
             f'<p>매일 아침 가격을 적고 있어요 ({days}일째). {left}일 더 쌓이면 지금 사도 되는지 판정해 드릴게요.</p></div>')
 
 
-def table(products: list[dict], hist: dict, root: str = "") -> str:
+def table(products: list[dict], hist: dict, root: str = "", judge: bool = True) -> str:
+    """judge=False: 판정 칸 없이 기록만 (2026-12-14 기록 멈춤 뒤)."""
     e = html.escape
     rows = []
     for p in products:
@@ -126,16 +127,23 @@ def table(products: list[dict], hist: dict, root: str = "") -> str:
 <td class="hide-s">{spark(h)}</td>
 <td class="num">{won(ps[-1])}</td>
 <td class="num hide-s">{won(min(ps))} ~ {won(max(ps))}</td>
-<td><span class="tag{'' if ok else ' wait'}">{e(v)}</span>{(' ' + badge(h)) if ok else ''}</td></tr>"""))
+{'' if not judge else f"""<td><span class="tag{'' if ok else ' wait'}">{e(v)}</span>{(' ' + badge(h)) if ok else ''}</td>"""}</tr>"""))
     if not rows:
         return '<p class="note">가격 기록을 모으는 중입니다.</p>'
     rows.sort(key=lambda r: (r[0], r[1]))
     return ('<table class="ptable"><thead><tr><th>상품</th><th class="hide-s">흐름</th><th style="text-align:right">오늘</th>'
-            '<th class="hide-s" style="text-align:right">기록 최저 ~ 최고</th><th>판정</th></tr></thead><tbody>'
+            '<th class="hide-s" style="text-align:right">기록 최저 ~ 최고</th>' + ('<th>판정</th>' if judge else '') + '</tr></thead><tbody>'
             + "".join(r[2] for r in rows) + "</tbody></table>")
 
 
 def page_body(products: list[dict], hist: dict) -> str:
+    from . import affil as AF
+    if not AF.ON:  # 2026-12-14 제휴 접음: 가격 수집도 멈춰서 '지금 사라/기다려라' 판정은 내보내지 않는다
+        return ("<h1>알리 가격 기록</h1>"
+                '<p class="lede">삼촌이 소개한 물건의 알리익스프레스 가격을 2026년 12월 13일까지 매일 아침 한 번씩 적어 둔 기록이에요. 지금은 기록을 멈췄어요.</p>'
+                '<p class="note">아래 숫자는 12월 13일까지의 기록이라 지금 가격과 다를 수 있어요. 쿠폰·카드 할인·환율은 반영하지 않은 상품 페이지 표시 가격이 기준이에요.</p>'
+                + table(products, hist, judge=False)
+                + '<p class="small">가격은 알리익스프레스 공식 API로 받은 표시 가격이에요(2026년 12월 13일까지).</p>')
     starts = [h[0][0] for h in hist.values() if h]
     since = min(starts) if starts else dt.date.today().isoformat()
     d = dt.date.fromisoformat(since)
