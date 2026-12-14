@@ -211,7 +211,7 @@ def human_problems(body: str) -> list[str]:
     tables = len(re.findall(r"^\|[-:| ]+\|$", body, re.M))
     if tables > MAX_TABLE:
         err.append(f"표 {tables}개 (최대 {MAX_TABLE})")
-    if any(re.search(r"(?<!\d):(?!\d)", h) for h in re.findall(r"^## (.+)$", body, re.M)):
+    if any(re.search(r"：|:(?!\d)", h) for h in re.findall(r"^## (.+)$", body, re.M)):
         err.append("소제목에 'A: B' 꼴 금지")
     if len(FIRST_PERSON.findall(body)) < MIN_FIRST_PERSON:
         err.append(f"1인칭(저는·제가·저라면 등) {len(FIRST_PERSON.findall(body))}번 (최소 {MIN_FIRST_PERSON}): 삼촌이 직접 계산·확인·판단한 대목을 쓰기")
@@ -277,8 +277,8 @@ def shape_problems(a: dict) -> list[str]:
     """shape 에 맞는 겉모습인지(표·목록·소제목 수·길이). 빈 목록이면 통과."""
     b, sh = a.get("body", ""), a.get("shape", "")
     hs = re.findall(r"^## (.+)$", b, re.M)
-    tables = len(re.findall(r"^\|[-| ]+\|$", b, re.M))
-    lists = len(re.findall(r"^- ", b, re.M))
+    tables = len(re.findall(r"^\|[-:| ]+\|$", b, re.M))
+    lists = len(re.findall(r"^\s*[-*+] ", b, re.M))
     steps = len(re.findall(r"^\d+\. ", b, re.M))
     bad = {
         "짧은답": (not (1300 if a.get("date", "") >= HUMAN_RULES_FROM else 800) <= len(b) <= 2200 or tables > 0 or len(hs) > 3, "1,300~2,200자(12/14까지 글은 800자부터), 표 없음, 소제목 3개 이하"),
@@ -288,6 +288,8 @@ def shape_problems(a: dict) -> list[str]:
         "세집비교": (tables < 1 or not all(x in b for x in ("A집", "B집", "C집")), "A집·B집·C집 사례 + 표 1개 이상"),
         "따라하기": (steps < 4, "번호 단계(1. 2. …) 4개 이상"),
     }
+    if a.get("date", "") >= HUMAN_RULES_FROM and sh != "짧은답" and len(b) < 1500:
+        return [f"본문 {len(b)}자: 짧은답 말고는 1,500자부터 (12/15~)"]
     if sh not in bad:
         return [f"shape '{sh}' 없음 (가능: {', '.join(SHAPES)})"]
     return [f"shape '{sh}' 조건 안 맞음: {bad[sh][1]}"] if bad[sh][0] else []
