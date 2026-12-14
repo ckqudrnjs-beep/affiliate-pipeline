@@ -99,3 +99,14 @@ class ChecksTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AffiliateOffSkipTest(unittest.TestCase):
+    def test_no_affiliate_api_checks_when_off(self):
+        import datetime as dt
+        from unittest import mock
+        from pipeline import affil as AF
+        with mock.patch.object(AF, "ON", False), mock.patch.object(A, "env", return_value="x"):
+            keys = [k for k, _, _ in A.checks(dt.date(2026, 12, 14))]
+        self.assertNotIn("ali", keys)
+        self.assertNotIn("coupang", keys)

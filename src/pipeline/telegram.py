@@ -135,6 +135,10 @@ def send(token: str, chat_id: str, text: str) -> None:
 
 
 def main() -> int:
+    from . import affil as AF
+    if not AF.ON:  # 2026-12-14 제휴 접음: 제휴 링크가 든 가격 알림은 보내지 않는다
+        print("제휴 꺼짐(config/site.json affiliate=false) → 텔레그램 가격 알림 건너뜀")
+        return 0
     root = pathlib.Path("data")
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
     posts = pick(root, today)

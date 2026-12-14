@@ -184,10 +184,15 @@ class SiteTest(unittest.TestCase):
             for k in ('id="guide"', 'id="calcs"', 'href="free"', 'class="bloghead"'):
                 self.assertIn(k, body)
             # 상품 카드·상품 링크가 있는 글은 맨 위 [광고] 띠가 본문보다 먼저 (2026-11-21)
+            # 2026-12-14 제휴 접음(affiliate=false): 어느 글에도 [광고] 띠·제휴 링크가 없다
             from pipeline import articles as A
+            from pipeline import affil as AF
             for a in A.load():
                 g = (pathlib.Path(d) / "guide" / f"{a['slug']}.html").read_text(encoding="utf-8").split("<body>", 1)[1]
-                if A.has_affiliate(a):
+                if not AF.ON:
+                    self.assertNotIn('class="adbar"', g, a["slug"])
+                    self.assertNotIn("sponsored", g, a["slug"])
+                elif A.has_affiliate(a):
                     self.assertIn('class="adbar"', g, a["slug"])
                     self.assertLess(g.index('class="adbar"'), g.index('class="article"'), a["slug"])
                 else:
@@ -558,3 +563,56 @@ class BlogHomeTest(unittest.TestCase):
             if a.get("photo"):
                 self.assertIn(a["photo"]["src"], files | {"photos/author.jpg"}, a["slug"])
                 self.assertIn("/ Pexels", a["photo"].get("caption", ""), a["slug"])
+
+
+class AffiliateOffTest(unittest.TestCase):
+    """2026-12-14 제휴 접음: 빌드 결과 어디에도 제휴 링크·[광고] 대가성 문구가 없어야 한다."""
+
+    def test_built_site_has_no_affiliate(self):
+        import re
+        import tempfile
+        from pipeline import affil as AF
+        from pipeline import site
+        if AF.ON:
+            self.skipTest("affiliate=true")
+        with tempfile.TemporaryDirectory() as d:
+            site.build(d)
+            bad = re.compile(r'href="[^"]*(link\.coupang\.com|coupa\.ng|s\.click\.aliexpress|naver\.me|smartstore\.naver|linkprice)')
+            for f in pathlib.Path(d).rglob("*.html"):
+                t = f.read_text(encoding="utf-8")
+                self.assertIsNone(bad.search(t), f.name)
+                self.assertNotIn("sponsored", t, f.name)
+                self.assertNotIn("[광고]", t, f.name)
+
+
+class FrozenPriceVerdictTest(unittest.TestCase):
+    """2026-12-14: 가격 기록이 멈춘 뒤에는 '지금 사라/기다려라' 같은 구매 권유 판정을 내보내지 않는다."""
+
+    def test_no_buy_advice_when_affiliate_off(self):
+        import tempfile
+        from pipeline import affil as AF
+        from pipeline import site
+        if AF.ON:
+            self.skipTest("affiliate=true")
+        with tempfile.TemporaryDirectory() as d:
+            site.build(d)
+            for f in pathlib.Path(d).rglob("*.html"):
+                t = f.read_text(encoding="utf-8")
+                for w in ("사도 좋아요", "기다려 보세요", "급하면 사도", "사도 되는지", "쿠팡이 낫다", "급하지 않으면 알리", "지금 살까"):
+                    self.assertNotIn(w, t, f"{f.name}: {w}")
+                for w in ("하루 더 기다릴 때마다", "% 비쌈", ">소개 때보다 "):
+                    self.assertNotIn(w, t, f"{f.name}: {w}")
+
+    def test_frozen_verdict_matches_cheaper_side(self):
+        """결론 문구의 '더 낮았음' 쪽이 실제 차액이 가리키는 싼 쪽과 같아야 한다."""
+        from pipeline import affil as AF
+        from pipeline import site
+        if AF.ON:
+            self.skipTest("affiliate=true")
+        for ali, cp in ((10000, 66200), (50000, 52000), (30000, 20000), (15000, 15000)):
+            r = site.calc({"aliPrice": ali, "coupangPrice": cp, "shipDays": 10, "lifeMonths": 12})
+            want = "알리" if ali < cp else "쿠팡" if cp < ali else "같았음"
+            self.assertIn(want, r["verdict"], (ali, cp, r["verdict"]))
+            if ali != cp:
+                other = "쿠팡" if want == "알리" else "알리"
+                self.assertNotIn(other + "가 더 낮", r["verdict"])

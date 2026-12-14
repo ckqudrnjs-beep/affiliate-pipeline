@@ -173,8 +173,9 @@ def desc(r: dict) -> str:
 def shop_box(rows: list[dict]) -> str:
     """쿠팡 재료 링크 칸. BK님이 만든 링크가 있는 재료만, 하나도 없으면 칸 자체를 숨긴다. 가격은 판매처에서 확인."""
     # 2026-11-24 애드센스 거절 후: 페이지당 링크 5~8개가 제휴 페이지처럼 보여 재료비가 가장 큰 재료 1개만 남긴다.
+    from . import affil as AF
     linked = sorted((x for x in rows if x["pantry"]["coupangUrl"]), key=lambda x: -x.get("won", 0))[:1]
-    if not linked:
+    if not linked or not AF.ON:  # 2026-12-14 제휴 접음
         return ""
     e = html.escape
     li = "".join(f'<li><a href="{e(x["pantry"]["coupangUrl"])}" target="_blank" rel="sponsored nofollow noopener">{e(x["pantry"]["name"])}</a><span>쿠팡에서 보기</span></li>' for x in linked)

@@ -27,10 +27,15 @@ class RecipeTest(unittest.TestCase):
         row = {"pantry": {"name": "김치", "pack": "5kg", "coupangUrl": ""}}
         self.assertEqual(RC.shop_box([row]), "")
         row["pantry"]["coupangUrl"] = "https://link.coupang.com/a/x"
-        box = RC.shop_box([row])
+        from unittest import mock
+        from pipeline import affil as AF
+        with mock.patch.object(AF, "ON", True):
+            box = RC.shop_box([row])
         self.assertIn(RC.COUPANG_DISCLOSURE, box)
         self.assertIn('rel="sponsored nofollow noopener"', box)
         self.assertNotIn("<img", box)
+        with mock.patch.object(AF, "ON", False):  # 2026-12-14 제휴 접음: 링크가 있어도 칸을 숨김
+            self.assertEqual(RC.shop_box([row]), "")
 
     def test_bad_link_host_rejected(self):
         with tempfile.TemporaryDirectory() as d:
