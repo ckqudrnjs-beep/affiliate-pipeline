@@ -176,8 +176,43 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
     for s in a.get("products", []):
         if s not in product_slugs:
             err.append(f"없는 상품: {s}")
+    if a.get("date", "") >= HUMAN_RULES_FROM and (a.get("products") or a.get("naver") or "](p/" in body):
+        err.append("2026-12-15 이후 글은 제휴 없음: products·naver 비우고 본문 상품 링크(p/) 빼기")
+    if max(a.get("date", ""), a.get("updated", "")) >= HUMAN_RULES_FROM:
+        err += human_problems(body)
     if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")) and not ASSUME_MARK.search(a.get("title", "")):
         err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'처럼 조건을 적거나 제목에서 숫자를 빼기")
+    return err
+
+
+# 사람 냄새 나는 글 (BK 2026-12-14 '삼촌은 어필리에이트 상관없이 애드센스를 위해 글을 올려, AI 글이 아닌 사람 냄새가 나는 것으로').
+# AI 티 표현 목록은 epoko77-ai/im-not-ai · NomaDamas/k-skill korean-humanizer(둘 다 MIT)의 분류(S1 결정적 패턴)에서 우리 글에 맞는 것만 골랐다.
+# 12/14까지 글을 재 보니 문구보다 겉모습이 문제였다: 굵은 글씨 평균 12번(최대 35), 목록·표가 거의 매 글, 1인칭(저는·제가)이 0~1번.
+HUMAN_RULES_FROM = "2026-12-15"
+AI_TELLS = ("—", "–", "결론적으로", "요약하면", "정리하자면", "시사하는 바", "주목할 만", "본질적으로", "핵심적으로", "에 있어서",
+            "되어지", "보여지", "도움이 되셨", "도움이 되었으면", "알아보겠습니다", "알아볼게요", "살펴보겠습니다", "살펴볼게요",
+            "총정리", "꿀팁", "완벽 가이드", "완벽 정리", "다양한", "것이 중요합니다", "것이 좋습니다", "지금이야말로", "할 때입니다",
+            "좋은 질문", "반은 맞아요", "에 대해 알아", "이 글에서는")
+AI_TELL_LIMITS = {"통해": 1, "에 대해": 1, "또한": 1, "따라서": 1, "즉,": 1}
+MAX_BOLD, MAX_LIST, MAX_TABLE, MIN_FIRST_PERSON = 4, 8, 2, 3
+FIRST_PERSON = re.compile(r"저는|제가|저라면|저도|제 생각|제 경우|삼촌은|삼촌이")
+
+
+def human_problems(body: str) -> list[str]:
+    """AI 티(정해진 표현·굵은 글씨·목록 범벅·1인칭 없음)를 찾는다. 빈 목록이면 통과."""
+    err = [f"AI 티 표현: '{w}'" for w in AI_TELLS if w in body]
+    err += [f"'{w}' {body.count(w)}번 (최대 {n})" for w, n in AI_TELL_LIMITS.items() if body.count(w) > n]
+    if body.count("**") // 2 > MAX_BOLD:
+        err.append(f"굵은 글씨 {body.count('**') // 2}곳 (최대 {MAX_BOLD})")
+    if len(re.findall(r"^- ", body, re.M)) > MAX_LIST:
+        err.append(f"목록 줄 {len(re.findall(r'^- ', body, re.M))}개 (최대 {MAX_LIST}, 나머지는 문장으로)")
+    tables = len(re.findall(r"^\|[-| ]+\|$", body, re.M))
+    if tables > MAX_TABLE:
+        err.append(f"표 {tables}개 (최대 {MAX_TABLE})")
+    if any(":" in h for h in re.findall(r"^## (.+)$", body, re.M)):
+        err.append("소제목에 'A: B' 꼴 금지")
+    if len(FIRST_PERSON.findall(body)) < MIN_FIRST_PERSON:
+        err.append(f"1인칭(저는·제가·저라면 등) {len(FIRST_PERSON.findall(body))}번 (최소 {MIN_FIRST_PERSON}): 삼촌이 직접 계산·확인·판단한 대목을 쓰기")
     return err
 
 
@@ -243,8 +278,8 @@ def shape_problems(a: dict) -> list[str]:
     lists = len(re.findall(r"^- ", b, re.M))
     steps = len(re.findall(r"^\d+\. ", b, re.M))
     bad = {
-        "짧은답": (not 800 <= len(b) <= 1700 or tables > 0 or len(hs) > 3, "800~1,700자, 표 없음, 소제목 3개 이하"),
-        "긴가이드": (len(b) < 3000 or tables < 2, "3,000자 이상, 표 2개 이상"),
+        "짧은답": (not (1300 if a.get("date", "") >= HUMAN_RULES_FROM else 800) <= len(b) <= 2200 or tables > 0 or len(hs) > 3, "1,300~2,200자(12/14까지 글은 800자부터), 표 없음, 소제목 3개 이하"),
+        "긴가이드": (len(b) < 3000 or tables < 1, "3,000자 이상, 표 1개 이상"),
         "질문모음": (len(hs) < 5 or sum(h.endswith("?") for h in hs) < len(hs) - 1, "소제목 5개 이상, (마지막 하나 빼고) 모두 질문형"),
         "에세이": (len(hs) > 2 or lists > 0 or tables > 0, "소제목 2개 이하, 목록·표 없음"),
         "세집비교": (tables < 1 or not all(x in b for x in ("A집", "B집", "C집")), "A집·B집·C집 사례 + 표 1개 이상"),

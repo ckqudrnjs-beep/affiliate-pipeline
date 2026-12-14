@@ -294,6 +294,23 @@ class ArticleDataTest(unittest.TestCase):
         for t in ("운전 전날 점검", "강풍 4시간·수면 20시간이면 약 2,160원", "효율 85% 가정 시 약 22원"):
             self.assertEqual(articles.validate({**base, "title": t}, set(), set(), set()), [], t)
 
+    def test_human_voice_rules(self):  # BK 12/14 '어필리에이트 상관없이 애드센스를 위해, AI 글이 아닌 사람 냄새' (12/15 글부터)
+        from pipeline import articles
+        good = ("## 고지서 보고 놀란 날\n저는 요금표를 다시 찾아 계산해 봤어요. 제가 놓친 건 기후환경요금이었죠.\n"
+                "## 저라면 이렇게\n" + "가나다라마바사. " * 80)
+        self.assertEqual(articles.human_problems(good), [])
+        bad = articles.human_problems("## 정리: 총정리\n결론적으로 **a** **b** **c** **d** **e** 다양한 방법을 통해 또한 통해\n" + "- x\n" * 9)
+        for part in ("결론적으로", "다양한", "굵은 글씨", "목록 줄", "A: B", "1인칭", "'통해'"):
+            self.assertTrue(any(part in e for e in bad), part)
+        base = {"slug": "x", "title": "t", "desc": "d", "body": good}
+        self.assertEqual(articles.validate({**base, "date": "2026-12-16"}, {"p1"}, set(), set()), [])
+        self.assertTrue(articles.validate({**base, "date": "2026-12-16", "products": ["p1"]}, {"p1"}, set(), set()))
+        self.assertTrue(articles.validate({**base, "date": "2026-12-16", "body": good + "[물건](p/p1.html)"}, {"p1"}, set(), set()))
+        self.assertEqual(articles.validate({**base, "date": "2026-12-14", "products": ["p1"]}, {"p1"}, set(), set()), [])  # 옛 글은 그대로
+        old_ai = {**base, "date": "2026-12-01", "body": "## a\n## b\n결론적으로 " + "가" * 700}
+        self.assertEqual(articles.validate(old_ai, set(), set(), set()), [])
+        self.assertTrue(articles.validate({**old_ai, "updated": "2026-12-20"}, set(), set(), set()))  # 손질하면 새 규칙
+
     def test_articles_not_too_similar(self):  # 자동 글끼리 비슷해 보이면 올리지 않는다 (2026-11-20)
         import json
         from pipeline import articles

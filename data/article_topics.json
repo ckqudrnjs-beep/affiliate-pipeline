@@ -122,10 +122,10 @@
  },
  {
   "q": "전기요금 누진제 400kWh 넘으면 얼마",
-  "done": false,
+  "done": true,
   "format": "정보",
   "angle": "first-winter-bill-power-hogs-diary와 겹치지 않게: 구간표 반복 말고 400kWh 넘기 직전 집의 달별 시뮬레이션 위주",
-  "draft": "electric-bill-over-400kwh-monthly-simulation"
+  "slug": "electric-bill-over-400kwh-monthly-simulation"
  },
  {
   "q": "겨울 차박 여행 준비 메모 (난방·전기·안전)",
