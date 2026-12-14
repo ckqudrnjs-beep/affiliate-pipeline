@@ -343,6 +343,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   }
 
   function startGame() {
+    twoTapClear();  // 첫 탭 뒤 새 판이면 단추 글자 원래대로
     loadSkins();
     const seed = isDaily ? ('nl-daily-' + getKstDay()) : ('nl-free-' + Date.now() + '-' + Math.random());
     rng = createRng(seed);
@@ -392,6 +393,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   }
 
   function endGame() {
+    twoTapClear();  // 첫 탭 뒤 판이 끝나면 단추 글자 원래대로(끝난 뒤엔 한 번에)
     running = false;
     isDrawing = false;
     trail = [];
@@ -2178,18 +2180,46 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   $('btnStartGame').onclick = startGame;
   $('btnRetry').onclick = startGame;
 
+  // 판 도중 '오늘의 판'·'연습'·'공략'은 두 번 탭(BK 12/14 '네온올가미 고쳐야지'): 한 번 누르면 판이 바로 바뀌거나 공략으로 넘어가 진행 중인 판·기록이 날아갔음.
+  //   판 시작 전·끝난 뒤('시간 끝!'·결과창)에는 지금처럼 한 번에. 소리·'⛶ 전체 화면·✕ 원래 화면'은 판을 안 망치니 그대로.
+  /* 판 도중 판을 버리는 단추는 두 번 탭(BK 12/14, AGENTS 0장 21): 첫 탭은 누른 단추 글자만 2초간 '한 번 더!'로 바꾸고(판은 계속), 2초 안에 다시 누르면 true.
+     안내를 단추 안에 넣어 점수·시간 칸을 가리지 않음. 단추 크기는 그대로 고정(줄 밀림 없음), 글자 12px 이상. 판이 끝나거나 새 판이 시작되면 twoTapClear() 로 원래대로. */
+  const TT_ON = new Set();
+  function twoTapOff(el) { if (!el._tt) return; clearTimeout(el._tt.tm); el.innerHTML = el._tt.html; el.style.cssText = el._tt.css; if (el._tt.ti == null) el.removeAttribute('title'); else el.setAttribute('title', el._tt.ti); el._tt = null; TT_ON.delete(el); }
+  function twoTapClear() { TT_ON.forEach(twoTapOff); }
+  function twoTap(el, msg) {
+    if (el._tt) { twoTapOff(el); return true; }
+    twoTapClear();
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    el._tt = { html: el.innerHTML, css: el.style.cssText, ti: el.getAttribute('title') };
+    el.style.boxSizing = 'border-box'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px'; el.style.minWidth = el.style.maxWidth = r.width + 'px';  // flex 는 건드리지 않음(세로 줄 flex 에선 flex-basis 가 높이가 됨)
+    el.style.overflow = 'hidden'; el.style.whiteSpace = 'normal'; el.style.wordBreak = 'keep-all'; el.style.color = '#ffb36b'; el.style.borderColor = '#ff4fa3';  /* 경고색(분홍 테·주황 글자): 고른 단추(on)의 노랑과 다르게 */
+    el.setAttribute('title', msg);  // aria-label(예: '나가기')은 그대로 둠
+    const small = r.width < 64;  // 작은 ✕ 단추: 두 줄로 '한 번 / 더!'
+    el.innerHTML = small ? '한 번<br>더!' : '한 번 더!';
+    el.style.fontSize = Math.max(12, Math.min(parseFloat(cs.fontSize) || 13, small ? 12 : 14)) + 'px'; el.style.lineHeight = small ? '1.05' : cs.lineHeight; if (small) el.style.padding = '0';
+    if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) { el.style.fontSize = '12px'; el.style.paddingLeft = el.style.paddingRight = '2px'; }
+    TT_ON.add(el); el._tt.tm = setTimeout(() => twoTapOff(el), 2000);
+    return false;
+  }
   $('btnDailySeed').onclick = function() {
+    if (running && !twoTap(this, '한 번 더 누르면 새 판 (지금 판은 끝나요)')) return;
     isDaily = true;
     this.classList.add('on');
     $('btnFreeSeed').classList.remove('on');
     if (running) startGame();
   };
   $('btnFreeSeed').onclick = function() {
+    if (running && !twoTap(this, '한 번 더 누르면 새 판 (지금 판은 끝나요)')) return;
     isDaily = false;
     this.classList.add('on');
     $('btnDailySeed').classList.remove('on');
     if (running) startGame();
   };
+  // 공략 링크: 새 탭 대신 두 번 탭(새 탭은 휴대폰에서 판이 뒤에서 멈추거나(탭 전환) 메모리 때문에 페이지가 버려질 수 있고, 앱 안 브라우저는 새 탭을 못 열기도 함).
+  //   Ctrl·⌘·Shift 누른 클릭(직접 새 탭·새 창)은 판을 안 떠나니 그대로.
+  { const gl = document.querySelector('.nl-topbtns a[href^="/guide/"]');
+    if (gl) gl.addEventListener('click', e => { if (!running || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; if (!twoTap(gl, '한 번 더 누르면 공략으로 이동 (지금 판은 끝나요)')) e.preventDefault(); }); }
   $('btnMute').onclick = function() {
     muted = !muted;
     this.setAttribute('aria-pressed', muted);

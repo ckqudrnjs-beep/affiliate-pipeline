@@ -496,7 +496,7 @@ function mkDom() {
     const k = e.target.dataset.k;
     if (k === 'm') { A.muted = !A.muted; mb.textContent = A.muted ? '🔇' : '🔊'; try { localStorage.setItem('sl_mute', A.muted ? '1' : '0'); } catch (er) {} if (A.master) A.master.gain.value = A.muted ? 0 : .5; }
     if (k === 'p') pause(!paused);
-    if (k === 'x') close();
+    if (k === 'x') { if (G && G.mode === 'play' && G.lives <= 0) { gameOver(); close(); return; } if (G && G.mode === 'play' && !twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; close(); }  // 마지막 격추 연출 중 ✕: 판은 이미 끝 → 결과(점수 제출)를 먼저 끝내고 닫음
   };
   panel.addEventListener('pointerdown', e => e.stopPropagation());
   addEventListener('resize', () => { if (!ov.hidden) layout(); });
@@ -613,6 +613,7 @@ function diff(n) {
   };
 }
 function newGame() {
+  twoTapClear();
   window.__toastHold = true; // 판 진행 중 사이트 알림은 쌓아 뒀다가 결과·멈춤 때 띄움(build.py Bonus.toast)
   G = { mode: 'play', stage: 0, score: 0, disp: 0, lives: 3, power: 1, wpn: 'P', pods: 0, bombs: 2, charge: 0, shield: false, px: W / 2, py: H - 70, inv: 0, fireT: 0, dead: 0,
     en: [], pb: [], eb: [], beams: [], parts: [], caps: [], texts: [], q: [], t: 0, shake: 0, flash: 0, nova: null, nextLife: 80000, combo: 0, comboT: 0, cmul: 1, gems: [], hs: 0, ev: '', shots: 0, hits: 0, kills: 0, boss: null, debug: DEBUG, god: false,
@@ -1348,7 +1349,7 @@ function pause(p, auto) {
   last = performance.now();
 }
 function gameOver() {
-  G.mode = 'over'; G.overAt = performance.now(); window.__toastHold = false; const acc = G.shots ? Math.min(100, Math.round(G.hits / G.shots * 100)) : 0, s = G.score;
+  twoTapClear(); G.mode = 'over'; G.overAt = performance.now(); window.__toastHold = false; const acc = G.shots ? Math.min(100, Math.round(G.hits / G.shots * 100)) : 0, s = G.score;
   const res = { score: s, stage: G.stage, acc }; G.result = res;
   if (!G.debug && s > 0) { opts.submit(s); }
   if (s > G.best) G.best = s;
@@ -1383,7 +1384,28 @@ function open() {
   fs(); layout(); audioInit(); paused = false; panel.hidden = true; newGame();
   last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
 }
+/* 판 도중 판을 버리는 단추는 두 번 탭(BK 12/14, AGENTS 0장 21): 첫 탭은 누른 단추 글자만 2초간 '한 번 더!'로 바꾸고(판은 계속), 2초 안에 다시 누르면 true.
+   안내를 단추 안에 넣어 점수·시간 칸을 가리지 않음. 단추 크기는 그대로 고정(줄 밀림 없음), 글자 12px 이상. 판이 끝나거나 새 판이 시작되면 twoTapClear() 로 원래대로. */
+const TT_ON = new Set();
+function twoTapOff(el) { if (!el._tt) return; clearTimeout(el._tt.tm); el.innerHTML = el._tt.html; el.style.cssText = el._tt.css; if (el._tt.ti == null) el.removeAttribute('title'); else el.setAttribute('title', el._tt.ti); el._tt = null; TT_ON.delete(el); }
+function twoTapClear() { TT_ON.forEach(twoTapOff); }
+function twoTap(el, msg) {
+  if (el._tt) { twoTapOff(el); return true; }
+  twoTapClear();
+  const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  el._tt = { html: el.innerHTML, css: el.style.cssText, ti: el.getAttribute('title') };
+  el.style.boxSizing = 'border-box'; el.style.width = r.width + 'px'; el.style.height = r.height + 'px'; el.style.minWidth = el.style.maxWidth = r.width + 'px';  // flex 는 건드리지 않음(세로 줄 flex 에선 flex-basis 가 높이가 됨)
+  el.style.overflow = 'hidden'; el.style.whiteSpace = 'normal'; el.style.wordBreak = 'keep-all'; el.style.color = '#ffb36b'; el.style.borderColor = '#ff4fa3';  /* 경고색(분홍 테·주황 글자): 고른 단추(on)의 노랑과 다르게 */
+  el.setAttribute('title', msg);  // aria-label(예: '나가기')은 그대로 둠
+  const small = r.width < 64;  // 작은 ✕ 단추: 두 줄로 '한 번 / 더!'
+  el.innerHTML = small ? '한 번<br>더!' : '한 번 더!';
+  el.style.fontSize = Math.max(12, Math.min(parseFloat(cs.fontSize) || 13, small ? 12 : 14)) + 'px'; el.style.lineHeight = small ? '1.05' : cs.lineHeight; if (small) el.style.padding = '0';
+  if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) { el.style.fontSize = '12px'; el.style.paddingLeft = el.style.paddingRight = '2px'; }
+  TT_ON.add(el); el._tt.tm = setTimeout(() => twoTapOff(el), 2000);
+  return false;
+}
 function close() {
+  twoTapClear();
   cancelAnimationFrame(raf); ov.hidden = true; window.__toastHold = false; document.documentElement.style.overflow = ''; panel.hidden = true;
   if (A.ctx) A.ctx.suspend();
   const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} }
