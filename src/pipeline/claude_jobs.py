@@ -125,7 +125,8 @@ def spend_by(d: dt.date) -> dt.date:
     if exp:
         last = sorted((r for r in rows if r["from"] <= start and r.get("confirmed", True)), key=lambda r: r["from"])[-1]
         if last.get("expires"):
-            end = min(end, dt.date.fromisoformat(last["expires"]))
+            # Console 만료는 그날 오전(12/14 09:00)·오후(1/11) → 마지막으로 다 쓸 수 있는 날은 전날
+            end = min(end, dt.date.fromisoformat(last["expires"]) - dt.timedelta(days=1))
     return end
 
 
