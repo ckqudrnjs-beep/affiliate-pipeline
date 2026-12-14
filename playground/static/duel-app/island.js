@@ -198,7 +198,8 @@
     return (navigator.hardwareConcurrency || 8) <= 4;
   })();
   if (LIGHT && !MOBILE && Q.mode === "auto") { Q.lv = 2; Q.qStart = 2; }
-  function applyPR() { const pr = Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]) * Q.drs; if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
+  const KIDS = Q.mode === "min";   // 아주 낮음: 가장 약한 폰용 추가 감량
+  function applyPR() { const pr = Math.min(window.devicePixelRatio || 1, KIDS ? 0.5 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
   function applyQuality() {
     if (!renderer) return;
     applyPR();
@@ -212,8 +213,9 @@
     Q.noPost = MOBILE ? Q.lv >= 2 : Q.lv >= 3;   // 폰은 2단계부터 후처리(화면 한 번 더 그리기) 끔
     // 2단계부터 풀·덤불 거리와 먼 경치를 줄이고 안개를 조금 짙게(먼 칸이 덜 튀어 보이게)
     const low4 = MOBILE && Q.lv >= 4;   // 폰 가장 낮음: 풀·덤불·먼 칸을 더 줄이고 안개로 가림
-    if (vis && vis.setDist) vis.setDist(low4 ? 0.42 : ([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55), low4 ? 150 : ([0, 0, 0, 260, 190][Q.lv] || 0));
-    if (vis && vis.fog) { vis.fogQ = low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = vis.fogBase * vis.fogQ; }
+    // '아주 낮음'(KIDS, 12/14 BK: 테스터 폰이 보급형 키즈폰): 해상도 0.5, 풀·덤불은 가까이만(멀리 보이는 거리·안개는 가장 낮음과 같게: 먼 적을 못 보는 불공정 없게)
+    if (vis && vis.setDist) vis.setDist(KIDS ? 0.3 : low4 ? 0.42 : ([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55), KIDS ? 150 : low4 ? 150 : ([0, 0, 0, 260, 190][Q.lv] || 0));
+    if (vis && vis.fog) { vis.fogQ = KIDS ? 1.9 : low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = vis.fogBase * vis.fogQ; }
   }
   function setLv(lv) { Q.lv = lv; Q.good = Q.bad = 0; applyQuality(); }   // 내릴 때는 지금 해상도 배율을 그대로 둠(단계를 내렸는데 화면이 오히려 선명해지지 않게)
   function autoQuality(dt) {
@@ -3125,6 +3127,7 @@
   const _ps = { x: 0, y: 0 };
   function render() {
     renderer.info.autoReset = false; renderer.info.reset();   // 한 프레임(본 장면+후처리) 합계를 perf() 로 보게
+    for (const fv of fighterVis) if (fv && fv.rig) fv.rig.group.matrixWorldAutoUpdate = fv.rig.group.visible;   // 안 보이는 병사(뼈 약 100개)는 행렬 계산 건너뜀(약한 폰 CPU)
     if (Q.noPost || !ensurePost()) { renderer.render(scene, camera); return; }
     const size = renderer.getDrawingBufferSize(_psV || (_psV = new THREE.Vector2()));
     if (size.x !== post.w || size.y !== post.h) { post.rt.setSize(size.x, size.y); post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
@@ -3355,6 +3358,8 @@
       render(); renderer.renderBufferDirect = orig;
       return Object.entries(out).sort((a, b) => b[1] - a[1]);
     },
+    callTop() { const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const m = new Map(); scene.traverseVisible(o => { if (!o.isMesh && !o.isSprite) return; if (o.frustumCulled && o.geometry && !o.isInstancedMesh) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const sp = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld); if (!fr.intersectsSphere(sp)) return; } let p = o, path = []; while (p && p !== scene && path.length < 3) { path.unshift(p.name || p.type); p = p.parent; } const k = path.join("/"); m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, n]) => n + " " + k); },   // 디버그: 그리기 호출 많은 순(대략)
+    objTop() { const r = []; for (const c of scene.children) { let n = 0, a = 0; c.traverse(o => { n++; if (o.matrixWorldAutoUpdate !== false && o.matrixAutoUpdate) a++; }); r.push([(c.name || c.type) + (c.matrixWorldAutoUpdate === false ? "(frozen)" : "") + (c.visible ? "" : "(hid)"), n, a]); } return r.sort((x, y) => y[1] - x[1]).slice(0, 15).map(x => x.join(" ")); },   // 디버그: 장면 물건 수
     triTop(n = 15) { const m = new Map(); scene.traverseVisible(o => { if (!o.isMesh || !o.geometry) return; const g = o.geometry, t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); let k = o.name || (o.parent && o.parent.name) || g.type; k += o.isInstancedMesh ? "[" + Math.round(t / Math.max(1, o.count)) + "x" + o.count + (o.frustumCulled ? "" : " nocull") + "]" : ""; m.set(k, (m.get(k) || 0) + t); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => k + " " + Math.round(t / 1000) + "k"); },   // 디버그: 보이는 삼각형 많은 순(시야 밖 포함)
     setQuality(lv) { Q.mode = "fixed"; Q.lv = lv; Q.drs = 1; applyQuality(); return Q.lv; },
     drawCount() {   // 총 그리기 호출 수(메시·선·스프라이트, 팔 제외)
