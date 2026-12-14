@@ -184,36 +184,20 @@
   "note": "기존 글과 겹쳐 따로 쓰지 않음 (2026-11-20)"
  },
  {
-  "q": "가계부 쓰는 법, 언제·얼마·어떻게 하면 되나요?",
+  "q": "숨은 돈 찾기, 언제·얼마·어떻게 하면 되나요?",
   "done": false,
   "format": "정보",
   "from": "radar",
-  "search": "가계부 쓰는 법",
+  "search": "숨은 돈 찾기",
   "rank": 1
  },
  {
-  "q": "가스비 아끼기, 언제·얼마·어떻게 하면 되나요?",
+  "q": "보조배터리 기내 반입, 언제·얼마·어떻게 하면 되나요?",
   "done": false,
   "format": "정보",
   "from": "radar",
-  "search": "가스비 아끼기",
+  "search": "보조배터리 기내 반입",
   "rank": 2
- },
- {
-  "q": "창문 단열 뽁뽁이 효과",
-  "done": false,
-  "format": "정보",
-  "draft": "window-bubble-wrap-insulation-how-to",
-  "search": "뽁뽁이 단열",
-  "rank": 3
- },
- {
-  "q": "수도 동파, 언제·얼마·어떻게 하면 되나요?",
-  "done": false,
-  "format": "정보",
-  "from": "radar",
-  "search": "수도 동파",
-  "rank": 4
  },
  {
   "q": "겨울 타이어 공기압 얼마로 맞추나",
@@ -221,7 +205,30 @@
   "format": "정보",
   "draft": "winter-tire-pressure-how-much",
   "search": "겨울 타이어 공기압",
+  "rank": 3
+ },
+ {
+  "q": "기름값 계산, 언제·얼마·어떻게 하면 되나요?",
+  "done": false,
+  "format": "정보",
+  "from": "radar",
+  "search": "기름값 계산",
+  "rank": 4
+ },
+ {
+  "q": "자동차 배터리 방전 점프스타터 사용법",
+  "done": false,
+  "format": "정보",
+  "draft": "car-battery-jump-starter-how-to-use",
+  "search": "자동차 배터리 방전",
   "rank": 5
+ },
+ {
+  "q": "창문 단열 뽁뽁이 효과",
+  "done": false,
+  "format": "정보",
+  "draft": "window-bubble-wrap-insulation-how-to",
+  "search": "뽁뽁이 단열"
  },
  {
   "q": "대기전력 한 달 전기요금",
@@ -258,12 +265,6 @@
   "done": false,
   "format": "정보",
   "draft": "dashcam-parking-mode-battery-drain"
- },
- {
-  "q": "자동차 배터리 방전 점프스타터 사용법",
-  "done": false,
-  "format": "정보",
-  "draft": "car-battery-jump-starter-how-to-use"
  },
  {
   "q": "LED 조명 전기요금 vs 형광등",
