@@ -105,6 +105,8 @@ window.FPS_AUDIO = (() => {
     shotgun:  { crack: 0,    crackMs: 0,   blast: 1.2,  bTau: 0.04, bFc: 1150, thump: 1.0, f0: 82, f1: 30, tTau: 0.07, ring: [[420, 0.1, 0.05]], mech: [], cyc: [[0.24, "slide", 1.0], [0.36, "clunk", 0.8], [0.48, "slide", 0.9], [0.58, "clunk", 1.0]], tail: 0.42, tlTau: 0.3, tlFc: 620, len: 0.8, vol: 0.85 },
     pistol:   { crack: 0,    crackMs: 0,   blast: 0.8,  bTau: 0.012, bFc: 3000, thump: 0.45, f0: 225, f1: 80, tTau: 0.018, ring: [[2700, 0.04, 0.03]], mech: [[0.03, 3200, 0.16, 0.004]], tail: 0.17, tlTau: 0.09, tlFc: 1100, len: 0.35 },
     revolver: { crack: 0.35, crackMs: 0.6, blast: 1.1,  bTau: 0.03, bFc: 2000, thump: 0.8, f0: 140, f1: 40, tTau: 0.05, ring: [[2400, 0.08, 0.08], [3700, 0.04, 0.05]], mech: [], cyc: [[0.26, "cock", 0.8]], tail: 0.36, tlTau: 0.26, tlFc: 760, len: 0.75, vol: 0.8 },
+    // 에잇섬 전투소총 '너울'(12/14): 파도보다 낮고 묵직하게(저음 쿵·짧은 금속 울림·긴 낮은 꼬리)
+    heavy:    { crack: 0.7, crackMs: 0.8, blast: 1.15, bTau: 0.036, bFc: 1150, thump: 1.05, f0: 98, f1: 30, tTau: 0.062, ring: [[780, 0.08, 0.05]], mech: [[0.06, 1200, 0.24, 0.009], [0.088, 1750, 0.10, 0.006]], tail: 0.46, tlTau: 0.24, tlFc: 520, len: 0.85, vol: 0.7 },
   };
   const gunBufs = {};
   let reverb = null, reverbIn = null, lastOwn = null;
