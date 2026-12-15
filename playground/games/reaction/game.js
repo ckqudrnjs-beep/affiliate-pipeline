@@ -84,4 +84,6 @@ size();requestAnimationFrame(draw);try{cab.focus({preventScroll:true})}catch(e){
 try{document.fonts&&document.fonts.load('10px "Press Start 2P"')}catch(e){}
 // 첫 입력 멈칫 없애기: 소리 장치·입자 그리기를 미리 준비(첫 pointerdown 에서는 resume 만)
 setTimeout(()=>{mkA();if(A){const g=A.createGain();g.gain.value=0;g.connect(A.destination);const o=A.createOscillator();o.connect(g);o.start();o.stop(A.currentTime+.01)}burst('#000',8,.1);fx.forEach(p=>p.l=.02)},400);
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>{try{return st==='wait'||st==='go'||(st==='idle'&&rs.length>0)}catch(e){return false}};
 })();

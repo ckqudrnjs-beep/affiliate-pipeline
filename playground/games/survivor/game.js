@@ -9,7 +9,7 @@ function boot(){if(game)return game;game=SurvivorGame.boot({day:KST,bonus:window
   if(r){const t=Math.floor(r.time/60)+':'+String(Math.floor(r.time%60)).padStart(2,'0');$('sv-msg').textContent='방금 기록: '+t+' 버팀 · Lv.'+r.lv+' · '+r.score.toLocaleString()+'점'+(r.clear?' · 🎉 3분 생존 성공':'')}
   const gs=$('gshop');if(why==='shop'&&gs)gs.open=true;const b=why==='shop'?(gs||$('sv-shop')):r&&$('rankbox');if(b)b.scrollIntoView({behavior:'smooth',block:'center'})}});return game}
 const pre=()=>load().then(boot).catch(()=>{});if('requestIdleCallback' in window)requestIdleCallback(pre,{timeout:2500});else setTimeout(pre,1200);
-async function go(){if(!game){$('sv-go').textContent='불러오는 중…';try{await load()}catch(e){$('sv-msg').textContent='게임을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.';$('sv-go').textContent='▶ 생존 시작';return}boot()}game.open()}
+async function go(){const o=document.querySelector('.sv-ov');if(o&&!o.hidden)return; /* 판이 열려 있으면(전체 화면이 안 된 브라우저에서 시작 버튼에 남은 포커스 + Enter) 새 판을 시작하지 않음 */if(!game){$('sv-go').textContent='불러오는 중…';try{await load()}catch(e){$('sv-msg').textContent='게임을 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.';$('sv-go').textContent='▶ 생존 시작';return}boot()}game.open();try{$('sv-go').blur()}catch(e){}}
 // 화면 어디를 눌러도 시작(작은 아이폰에서 버튼이 가려져도 됨)
 $('sv-cab').onclick=go;
 })();

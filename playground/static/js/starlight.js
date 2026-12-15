@@ -3,7 +3,8 @@
 window.__toastTop = 1; // 기체가 화면 아래라 게임 중 사이트 알림은 위쪽에(build.py Bonus.toast)
 (function () {
 'use strict';
-const W = 360, H = 640, TAU = Math.PI * 2;
+let W = 360, H = 640; const TAU = Math.PI * 2; // W·H 는 판 크기(고정). 큰 화면(가로)일 때 HUD 를 그리는 동안만 잠깐 640·360 으로 바꿔 씀(hudLand)
+const HB = 40; // 큰 화면(가로): 게임판 위 HUD 띠 높이(판 밖이라 적·총알을 가리지 않음)
 const C = { cy: '#22d3ee', pk: '#ff3d9a', ye: '#ffd23f', gr: '#3ddc84', or: '#ff8a3d', pu: '#b06bff', wh: '#ffffff', rd: '#ff4d5e' };
 const FONT_N = "'Press Start 2P',monospace", FONT_K = "'Black Han Sans',system-ui,sans-serif";
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -471,11 +472,12 @@ let stars = [], dust = [], junk = []; const JR = 12; // f5: 먼 잔해는 회전
 function css() {
   const st = document.createElement('style');
   st.textContent = '.sl-ov{position:fixed;inset:0;z-index:9999;background:#02010a;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}.sl-ov canvas{position:absolute;inset:0;width:100%;height:100%;display:block}'
-    + '.sl-btns{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;z-index:2}.sl-btns button{width:34px;height:34px;opacity:.72;border-radius:10px;border:1px solid #ffffff44;background:#0c0620cc;color:#fff;font-size:16px;cursor:pointer}'
+    + '.sl-btns{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;z-index:2}.sl-btns button{width:34px;height:34px;opacity:.72;border-radius:10px;border:1px solid #ffffff44;background:#0c0620cc;color:#fff;font-size:16px;cursor:pointer}.sl-btns .sl-z{width:auto;padding:0 9px;font:700 12px/1 system-ui,sans-serif;white-space:nowrap}.sl-btns [hidden]{display:none}'
     + '.sl-bomb{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;width:50px;height:50px;opacity:.62;transition:opacity .15s;border-radius:50%;border:2px solid #ff8a3d;background:#2a1203aa;color:#fff;font:800 13px/1.15 system-ui,sans-serif;box-shadow:0 0 16px #ff8a3d88;cursor:pointer;touch-action:none}.sl-bomb b{display:block;font-size:17px}.sl-bomb[disabled]{opacity:.35;box-shadow:none}'
-    + '.sl-pn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;background:#02010acc}.sl-pn>div{width:min(320px,86vw);text-align:center;color:#fff;background:#0c0620;border:2px solid #ff3d9a;border-radius:16px;padding:20px 16px;box-shadow:0 0 30px #ff3d9a66}'
+    + '.sl-pn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;background:#02010acc}.sl-pn>div{max-height:calc(100% - 12px);overflow-y:auto;box-sizing:border-box;width:min(320px,86vw);text-align:center;color:#fff;background:#0c0620;border:2px solid #ff3d9a;border-radius:16px;padding:20px 16px;box-shadow:0 0 30px #ff3d9a66}'
     + '.sl-pn h3{font-family:' + FONT_N + ';font-size:18px;color:#ffd23f;margin:4px 0 14px;text-shadow:0 0 12px #ffd23f}.sl-pn .sc{font-family:' + FONT_N + ';font-size:22px;color:#22d3ee;margin:6px 0;text-shadow:0 0 10px #22d3ee}.sl-pn p{margin:6px 0;font-size:14px;color:#cfc8ff}'
     + '.sl-pn button{display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:12px;border:0;font-size:16px;font-weight:800;cursor:pointer}.sl-pn .p1{background:#ffd23f;color:#1a0f00;box-shadow:0 4px 0 #b8860b}.sl-pn .p2{background:#ff3d9a;color:#fff}.sl-pn .p3{background:#ffffff1a;color:#fff}.sl-pn .p4{background:#3ddc84;color:#04220f;box-shadow:0 4px 0 #15803d}.sl-pn .p5{font-size:12px;color:#ffd23f;margin:10px 0 0}';
+  st.textContent += '@media (max-height:440px){.sl-pn>div{padding:10px 14px}.sl-pn h3{margin:2px 0 6px;font-size:16px}.sl-pn .sc{margin:2px 0;font-size:19px}.sl-pn p{margin:3px 0;font-size:13px}.sl-pn button{margin:5px 0 0;padding:8px;font-size:15px}.sl-pn .p5{margin:6px 0 0}}'; // 휴대폰 가로(높이 320~)에서도 결과 창 제목·단추가 다 보이게
   document.head.appendChild(st);
 }
 function mkDom() {
@@ -483,7 +485,7 @@ function mkDom() {
   ov = document.createElement('div'); ov.className = 'sl-ov'; ov.hidden = true;
   cv = document.createElement('canvas'); x = cv.getContext('2d', { alpha: false }); ov.appendChild(cv);
   hudBtns = document.createElement('div'); hudBtns.className = 'sl-btns';
-  hudBtns.innerHTML = '<button type="button" data-k="m" aria-label="소리"></button><button type="button" data-k="p" aria-label="일시정지">Ⅱ</button><button type="button" data-k="x" aria-label="나가기">✕</button>';
+  hudBtns.innerHTML = '<button type="button" data-k="z" class="sl-z"></button><button type="button" data-k="m" aria-label="소리"></button><button type="button" data-k="p" aria-label="일시정지">Ⅱ</button><button type="button" data-k="x" aria-label="나가기">✕</button>';
   ov.appendChild(hudBtns);
   bombBtn = document.createElement('button'); bombBtn.type = 'button'; bombBtn.className = 'sl-bomb'; bombBtn.setAttribute('aria-label', '필살기');
   ov.appendChild(bombBtn);
@@ -495,11 +497,14 @@ function mkDom() {
   hudBtns.onclick = e => {
     const k = e.target.dataset.k;
     if (k === 'm') { A.muted = !A.muted; mb.textContent = A.muted ? '🔇' : '🔊'; try { localStorage.setItem('sl_mute', A.muted ? '1' : '0'); } catch (er) {} if (A.master) A.master.gain.value = A.muted ? 0 : .5; }
+    if (k === 'z') { // 화면 크기 바꾸기: 판 도중이면 저절로 멈춤(횟수에 안 들어감) → 누르면 3초 뒤 계속. 방향이 바뀌는 순간 억울하게 맞지 않게
+      BIGV = !lay.rot; try { localStorage.setItem('sl_big', BIGV ? '1' : '0'); } catch (er) {}
+      holdForTurn(); layout(); orient(); ptr = null; e.target.blur(); }
     if (k === 'p') pause(!paused);
     if (k === 'x') { if (G && G.mode === 'play' && G.lives <= 0) { gameOver(); close(); return; } if (G && G.mode === 'play' && !twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; close(); }  // 마지막 격추 연출 중 ✕: 판은 이미 끝 → 결과(점수 제출)를 먼저 끝내고 닫음
   };
   panel.addEventListener('pointerdown', e => e.stopPropagation());
-  addEventListener('resize', () => { if (!ov.hidden) layout(); });
+  addEventListener('resize', () => { if (ov.hidden) return; const was = lay.rot; layout(); if (lay.rot !== was) holdForTurn(); }); // 창 크기·기기 돌리기로 판 방향이 바뀌면 멈춤(횟수 제외)
   document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
   addEventListener('blur', () => { if (!ov.hidden && G && G.mode === 'play' && !paused && !DEBUG) pause(true, true); });
   input();
@@ -507,19 +512,42 @@ function mkDom() {
   for (let i = 0; i < 24; i++) junk.push({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .7, k: i % 4, r: Math.random() * TAU, vr: (Math.random() - .5) * 1.2 }); // r4: 먼 잔해 24개
   for (let i = 0; i < 14; i++) dust.push({ x: Math.random(), y: Math.random(), v: .45 + Math.random() * .4, l: 10 + Math.random() * 16, a: .12 + Math.random() * .16 });
 }
+function dprFor(cw, ch) { let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 3.6e6) dpr = Math.sqrt(3.6e6 / (cw * ch)); return dpr; } // 픽셀 수 상한(고해상도 노트북 렉 방지)
+/* 화면 크기 → 판 모양·배율. 큰 화면(rot): 가로로 넓은 화면(PC·휴대폰 가로)에서 판을 눕혀(적은 오른쪽, 기체는 왼쪽) 꽉 채움. 판·규칙·순위는 그대로.
+   눕힌 판 위 HUD 띠(hb)는 화면에서 50px 이상(휴대폰 가로에서 글씨가 겹치지 않게) */
+function fitBox(cw, ch) {
+  const rot = bigOn() && cw > ch * 1.15; let s, hb = HB;
+  if (rot) { s = Math.min(cw / H, ch / (W + hb)); hb = Math.max(HB, 50 / s); s = Math.min(cw / H, ch / (W + hb)); }
+  else s = Math.min(cw / W, ch / H);
+  return { rot, s, hb };
+}
+function applySkins() { if (!SP) return; const c = skinCol(), d = skinDes(); if (c !== SP.shipCol || d !== SP.shipDes) setShip(SP, c, d); const th = skinTheme(); if (th !== SP.theme) setTheme(SP, th); SP.trail = skinTrail(); }
 function layout() {
-  const cw = ov.clientWidth || innerWidth, ch = ov.clientHeight || innerHeight;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 3.6e6) dpr = Math.sqrt(3.6e6 / (cw * ch)); // 픽셀 수 상한(고해상도 노트북 렉 방지)
-  const s = Math.min(cw / W, ch / H);
-  lay = { s, dpr, cw, ch, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2 };
+  const cw = ov.clientWidth || innerWidth, ch = ov.clientHeight || innerHeight, dpr = dprFor(cw, ch);
+  const { rot, s, hb } = fitBox(cw, ch), ox = (cw - (rot ? H : W) * s) / 2, oy = (ch - (rot ? W + hb : H) * s) / 2;
+  lay = { s, dpr, cw, ch, ox, oy, rot, hb, fe: ox + H * s, ff: oy + hb * s,
+    tiny: !rot && s < .8 && ox > 150 }; // tiny: 가로로 넓은 화면에서 작은 화면(세로 판)을 골라 판이 아주 작을 때 → 점수판 글씨를 왼쪽 빈 곳으로(hudSide)
+  zoomBtn(); lay.btnW = hudBtns.offsetWidth;
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  const r = clamp(Math.ceil(s * dpr), 2, 4); if (r !== RES || !SP) { RES = r; SP = buildSprites(); }
+  const r = clamp(Math.ceil(s * dpr), 2, 4); if (r !== RES || !SP) { RES = r; SP = buildSprites(); applySkins(); } // 다시 만든 그림에도 고른 배경 테마·꼬리 효과를 입힘
   bombBtn.style.display = matchMedia('(pointer:coarse)').matches ? '' : 'none';
 }
 
 /* ---------- 입력 ---------- */
 const keys = {}; let ptr = null;
-function toField(e) { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left - lay.ox) / lay.s, (e.clientY - b.top - lay.oy) / lay.s]; }
+function toField(e) { const b = cv.getBoundingClientRect(), X = e.clientX - b.left, Y = e.clientY - b.top; return lay.rot ? [(Y - lay.ff) / lay.s, (lay.fe - X) / lay.s] : [(X - lay.ox) / lay.s, (Y - lay.oy) / lay.s]; }
+/* 화면 크기(BK 12/15 '화면이 너무 작다'): 큰 화면(기본) = 가로 화면에서 판을 눕혀 꽉 채움, 작은 화면 = 예전처럼 세로 판. 고른 값은 이 기기에 저장(sl_big) */
+let BIGV = null; // 이번 방문에서 단추로 고른 값(저장이 막힌 브라우저에서도 단추가 듣게)
+/* 판 방향이 바뀔 때(단추·창 크기·돌리기): 판 중이면 자동 멈춤(횟수 제외), 카운트다운 중이면 다시 멈춤 → 화면을 누르면 3초 뒤 계속 */
+function holdForTurn() { if (!G || G.mode !== 'play' || G.lives <= 0 || G.dead > 0) return; if (G.cd > 0) { G.cd = 0; paused = false; } pause(true, true); }
+/* 전체 화면일 때 방향 고정: 큰 화면 = 가로 고정, 작은 화면 = 고정 풀기(세워서도 볼 수 있게) */
+function orient() { const d = document; if (!(d.fullscreenElement || d.webkitFullscreenElement)) return; try { if (bigOn() && innerWidth > innerHeight) screen.orientation.lock('landscape').catch(() => {}); else screen.orientation.unlock(); } catch (e) {} }
+function bigOn() { if (BIGV !== null) return BIGV; try { return localStorage.getItem('sl_big') !== '0'; } catch (e) { return true; } }
+function zoomBtn() {
+  const zb = hudBtns && hudBtns.querySelector('[data-k=z]'); if (!zb) return;
+  const wide = lay.cw > lay.ch * 1.15; zb.hidden = !wide; // 세로 화면(휴대폰 세로)은 이미 꽉 차서 단추가 필요 없음
+  const big = lay.rot; zb.textContent = big ? '작은 화면' : '큰 화면'; zb.setAttribute('aria-label', big ? '작은 화면(세로 판)으로' : '큰 화면(가로로 꽉 채움)으로'); zb.title = zb.getAttribute('aria-label');
+}
 function input() {
   addEventListener('keydown', e => {
     if (ov.hidden) return; const k = e.key;
@@ -752,11 +780,12 @@ function addScore(p) {
 // 같은 숫자가 0.2초 안 가까운 자리에 또 뜨면 새로 띄우지 않고 기존 것을 다시 튀게(겹쳐 두 번 보임 방지)
 // r4: 연쇄 격추 점수는 0.3초 안 가까운 것끼리 위로 18px씩 쌓고, 3개가 넘으면 가장 최근 것에 합계로 합침
 function popText(o) {
-  if (o.v === undefined) { for (const t of G.texts) if (t.s === o.s && t.t < .2 && Math.abs(t.x - o.x) < 60 && Math.abs(t.y - o.y) < 40) { t.t = 0; return; } }
-  o.y0 = o.y; let near = 0, last = null;
-  for (const t of G.texts) if (t.y0 !== undefined && t.t < .3 && Math.abs(t.x - o.x) < 56 && Math.abs(t.y0 - o.y) < 34) { near++; if (t.v !== undefined && !t.k && (!last || t.t < last.t)) last = t; }
+  const rot = lay.rot, nx = rot ? 34 : 56, ny = rot ? 56 : 34; // 눕힌 판: 글씨가 화면 가로(판 세로)로 놓이므로 가까움 기준과 쌓는 방향을 바꿈
+  if (o.v === undefined) { for (const t of G.texts) if (t.s === o.s && t.t < .2 && Math.abs(t.x - o.x) < (rot ? 40 : 60) && Math.abs(t.y - o.y) < (rot ? 60 : 40)) { t.t = 0; return; } }
+  o.y0 = o.y; o.x0 = o.x; let near = 0, last = null;
+  for (const t of G.texts) if (t.y0 !== undefined && t.t < .3 && Math.abs((rot ? t.x0 : t.x) - o.x) < nx && Math.abs(t.y0 - o.y) < ny) { near++; if (t.v !== undefined && !t.k && (!last || t.t < last.t)) last = t; }
   if (near >= 3 && last && o.v !== undefined && !o.k) { last.v += o.v; last.s = String(last.v); last.t = 0; return; }
-  o.y -= 18 * near; G.texts.push(o);
+  if (rot) o.x -= 18 * near; else o.y -= 18 * near; G.texts.push(o);
 }
 function kill(e, quiet) {
   const T = TYPES[e.type], diving = e.st === 'dive' || e.st === 'hover', base = T.pts * (diving && !quiet ? 2 : 1) * (e.lead ? 3 : 1);
@@ -934,6 +963,7 @@ function update(dt) {
     if (G.dead <= 0) { if (G.lives <= 0) return gameOver(); G.px = W / 2; G.py = H - 70; G.inv = 2.2; G.bombs = Math.max(G.bombs, 2); if (ptr && !ptr.mouse) { ptr.sx = ptr.tx; ptr.sy = ptr.ty; ptr.px = G.px; ptr.py = G.py; } }
   } else {
     const sp = 260; let mx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), my = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+    if (lay.rot) { const t = mx; mx = my; my = -t; } // 큰 화면(눕힌 판): 화면 오른쪽 = 판 위쪽, 화면 아래 = 판 오른쪽
     if (mx || my) { G.px += mx * sp * dt; G.py += my * sp * dt; if (ptr && ptr.mouse) ptr.active = false; }
     else if (ptr && ptr.mouse && ptr.active) { const dx = ptr.tx - G.px, dy = ptr.ty - G.py, d = Math.hypot(dx, dy), mv = Math.min(d, 620 * dt); if (d > .5) { G.px += dx / d * mv; G.py += dy / d * mv; } }
     else if (ptr && !ptr.mouse) { G.px = ptr.px + (ptr.tx - ptr.sx) * 1.15; G.py = ptr.py + (ptr.ty - ptr.sy) * 1.15; }
@@ -1141,9 +1171,10 @@ function draw() {
     const o = Math.ceil(ox * dpr); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(lay.side.c, 0, 0, o, h, 0, 0, o, h); x.drawImage(lay.side.c, c - o, 0, o, h, c - o, 0, o, h); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const st of stars) { const px = st.x * cw; if (px > ox - 4 && px < cw - ox + 4) continue; x.fillStyle = ['#ffffff44', '#ffffff88', '#ffffffcc'][st.l]; x.fillRect(px, st.y * ch, st.l + 1, st.l + 1); }
   }
-  if (ox > 160) sidePanels();
+  if (lay.tiny) hudSide(); else if (lay.rot) { if (ox >= 120 && ch >= 430) sideBig(); } else if (ox > 160) sidePanels();
   const sh = G.shake > 0 ? G.shake * 8 : 0, kx = sh ? (Math.random() - .5) * sh : 0, ky = sh ? (Math.random() - .5) * sh : 0;
-  x.setTransform(s * dpr, 0, 0, s * dpr, (ox + kx * s) * dpr, (oy + ky * s) * dpr);
+  if (lay.rot) x.setTransform(0, s * dpr, -s * dpr, 0, (lay.fe + kx * s) * dpr, (lay.ff + ky * s) * dpr); // 눕힌 판: 판 (x,y) → 화면 (fe - y·s, ff + x·s)
+  else x.setTransform(s * dpr, 0, 0, s * dpr, (ox + kx * s) * dpr, (oy + ky * s) * dpr);
   x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
   const nl = SP.tnebs || SP.nebs, neb = nl[(Math.max(1, G.stage) - 1) % nl.length], ny = (G.t * 12) % H, nx = -30 - (G.px - W / 2) * .15; x.drawImage(neb, nx, ny - H, W + 60, H); x.drawImage(neb, nx, ny, W + 60, H); bgDraw(); // r4: 성운은 기체 좌우 이동의 0.15배로 시차
   { const busy = G.en.length + (G.boss ? 12 : 0), ja = busy > 10 ? .45 : busy > 0 ? .7 : 1, jx = (G.px - W / 2); // 먼 잔해: 적이 적을 때(웨이브 사이) 더 진하게
@@ -1156,7 +1187,7 @@ function draw() {
     if (b.t < b.warn) { x.globalAlpha = .35 + .35 * Math.sin(b.t * 30); x.fillStyle = C.rd; x.fillRect(b.x - 1, b.y0, 2, H); x.globalAlpha = 1; }
     else { const f = 1 - (b.t - b.warn) / b.dur; x.globalAlpha = .5 + .5 * f; x.fillStyle = C.cy; x.fillRect(b.x - b.w / 2, b.y0, b.w, H); x.fillStyle = '#fff'; x.fillRect(b.x - b.w / 5, b.y0, b.w / 2.5, H); x.globalAlpha = 1; }
   }
-  for (const c of G.caps) { spr(x, SP.dot[{ P: 'ye', L: 'pk', M: 'gr', S: 'cy', B: 'or', O: 'pu' }[c.k]], c.x, c.y, 0, 2.2, .45); spr(x, SP.cap[c.k], c.x, c.y, 0, 1.1 + .1 * Math.sin(c.t * 12)); }
+  for (const c of G.caps) { spr(x, SP.dot[{ P: 'ye', L: 'pk', M: 'gr', S: 'cy', B: 'or', O: 'pu' }[c.k]], c.x, c.y, 0, 2.2, .45); spr(x, SP.cap[c.k], c.x, c.y, lay.rot ? -Math.PI / 2 : 0, 1.1 + .1 * Math.sin(c.t * 12)); }
   const fr = (G.t * 2.5 | 0) % 2;
   for (const e of G.en) {
     if (e.st === 'rock') { spr(x, SP[e.type][e.v || 0], e.x, e.y, e.rot); if (e.hitT > 0) { x.globalCompositeOperation = 'lighter'; spr(x, SP[e.type][e.v || 0], e.x, e.y, e.rot, 1, .7); x.globalCompositeOperation = 'source-over'; } continue; }
@@ -1175,7 +1206,7 @@ function draw() {
     if (e.cap && (G.t * 4 | 0) % 2) spr(x, SP.dot[{ P: 'ye', L: 'pk', M: 'gr', S: 'cy', B: 'or', O: 'pu' }[e.cap]], e.x, e.y - 18, 0, .7);
   }
   const B = G.boss;
-  if (B && !B.enter) hudBack(true); // r4: 보스전 HUD 판은 보스 뒤에(보스가 왼쪽 끝에 와도 안테나·윗테두리가 가려지지 않음), 글씨만 hud()에서 위에
+  if (B && !B.enter && !lay.rot && !lay.tiny) hudBack(true); // 눕힌 판은 HUD 가 판 밖 띠라 필요 없음. r4: 보스전 HUD 판은 보스 뒤에(보스가 왼쪽 끝에 와도 안테나·윗테두리가 가려지지 않음), 글씨만 hud()에서 위에
   if (B) {
     const bs = (B.tier ? SP.bossT[B.kind][(B.tier - 1) % 3] : SP['boss' + B.kind])[B.rage ? 1 : 0], al = B.hitT > 0 ? .55 : undefined;
     const fl = (fx, fy, k) => { const f = .8 + Math.random() * .4; spr(x, SP.flame, fx, fy, 0, k * f); spr(x, SP.dot.wh, fx, fy + 2, 0, k * .45 * f); };
@@ -1231,15 +1262,17 @@ function draw() {
   if (G.flash > 0) { x.globalAlpha = Math.min(.6, G.flash * 5); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } // 하얀 번쩍(배경은 비쳐 보이게)
   for (const t of G.texts) { x.globalAlpha = t.lb ? (t.t < .6 ? 1 : Math.max(0, 1 - (t.t - .6) / .5)) : 1 - t.t / 1.1; x.fillStyle = t.col; x.font = t.lb ? fz(20) + 'px ' + FONT_K : t.k ? fz(t.big ? 20 : 15) + 'px ' + FONT_K : fz(t.big ? 14 : 10) + 'px ' + FONT_N; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = '#000'; x.lineJoin = 'round'; const pop = t.t < .12 ? 1.4 - t.t / .12 * .4 : 1;
     const u = Math.min(1, t.t / .15), ty = t.y - 14 * (1 - (1 - u) * (1 - u)) - t.t * 30; // f5: 검은 외곽 3px + 처음 0.15초 위로 14 튀어 섬광 중심을 벗어남
+    if (lay.rot) { const hw = x.measureText(t.s).width * pop / 2 + 8; x.save(); x.translate(clamp(t.x - (t.y - ty), 14, W - 14), hw * 2 >= H ? H / 2 : clamp(t.y, hw, H - hw)); x.rotate(-Math.PI / 2); x.scale(pop, pop); x.strokeText(t.s, 0, 0); x.fillText(t.s, 0, 0); x.restore(); continue; } // 눕힌 판: 글씨는 똑바로, 떠오르는 방향도 화면 위쪽(판에서는 왼쪽)
     { const hw = x.measureText(t.s).width * pop / 2 + 8; t.x = hw * 2 >= W ? W / 2 : clamp(t.x, hw, W - hw); } /* 글씨가 필드 밖으로 잘리지 않게 가둠 */
     if (pop !== 1) { x.save(); x.translate(t.x, ty); x.scale(pop, pop); x.strokeText(t.s, 0, 0); x.fillText(t.s, 0, 0); x.restore(); } else { x.strokeText(t.s, t.x, ty); x.fillText(t.s, t.x, ty); } }
   x.globalAlpha = 1;
+  if (lay.rot) { x.restore(); hudLand(); } else {
   if (G.ldT !== undefined && G.ldT < 1.6) lastDeath(G.ldT);
   hud();
   x.restore();
-  x.strokeStyle = '#ff3d9a55'; x.lineWidth = 1.5 / s; if (ox > 2) { x.beginPath(); x.moveTo(0, 0); x.lineTo(0, H); x.moveTo(W, 0); x.lineTo(W, H); x.stroke(); }
-  { const pb = hudBtns.children[1], o = G.pauseLeft > 0 || paused ? '1' : '.35'; if (pb.style.opacity !== o) pb.style.opacity = o; }
-  if (bombBtn.style.display !== 'none') { const near = G.px > W - 70 && G.py > H - 80, o = near ? '.22' : ''; if (bombBtn.style.opacity !== o) bombBtn.style.opacity = o; const t = '<b>💥</b>필살기 ' + G.bombs; if (bombBtn._t !== t) { bombBtn._t = t; bombBtn.innerHTML = t; } bombBtn.disabled = G.bombs <= 0; }
+  x.strokeStyle = '#ff3d9a55'; x.lineWidth = 1.5 / s; if (ox > 2) { x.beginPath(); x.moveTo(0, 0); x.lineTo(0, H); x.moveTo(W, 0); x.lineTo(W, H); x.stroke(); } }
+  { const pb = hudBtns.querySelector('[data-k=p]'), o = G.pauseLeft > 0 || paused ? '1' : '.35'; if (pb.style.opacity !== o) pb.style.opacity = o; }
+  if (bombBtn.style.display !== 'none') { const near = !lay.rot && G.px > W - 70 && G.py > H - 80, o = near ? '.22' : ''; if (bombBtn.style.opacity !== o) bombBtn.style.opacity = o; const t = '<b>💥</b>필살기 ' + G.bombs; if (bombBtn._t !== t) { bombBtn._t = t; bombBtn.innerHTML = t; } bombBtn.disabled = G.bombs <= 0; }
 }
 // 마지막 사망(r3 비평 4): 느린 화면 동안 가장자리 붉은 비네트 α.3, '격추!' 40px+검은 외곽 4px, 1.2초까지 그대로 → 0.4초 흐려짐
 function lastDeath(t) {
@@ -1261,14 +1294,15 @@ function hudBack(bon) { // HUD 뒤 어둠 띠 + 보스전 판(r3: α.85, 글씨�
   if (bon) { x.fillStyle = '#02010ad9'; x.beginPath(); x.roundRect ? x.roundRect(2, 0, 240, 112, 6) : x.rect(2, 0, 240, 112); x.fill(); x.strokeStyle = '#b06bff55'; x.lineWidth = 1; x.stroke(); }
 }
 function hud() {
-  const B = G.boss, bon = B && !B.enter;
-  if (!bon) hudBack(false);
+  const B = G.boss, bon = B && !B.enter, tiny = lay.tiny;
+  if (!bon && !tiny) hudBack(false);
   if (bon) { // 보스 체력 막대: 폭 220·높이 10, 단계 글씨는 숨김
     const bx = 10, bw = 220, by = 8, f = Math.max(0, B.hp) / B.max; x.fillStyle = '#000000aa'; x.fillRect(bx - 2, by - 2, bw + 4, 14); x.fillStyle = '#ffffff22'; x.fillRect(bx, by, bw, 10);
     x.fillStyle = B.rage ? C.rd : BOSSES[B.kind].col; x.fillRect(bx, by, bw * f, 10); x.fillStyle = '#ffffff66'; x.fillRect(bx, by, bw * f, 3);
     x.strokeStyle = '#ffffffaa'; x.lineWidth = 1; x.strokeRect(bx - .5, by - .5, bw + 1, 11);
-    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.font = fz(13) + 'px ' + FONT_K; x.lineWidth = 3; x.strokeStyle = '#000'; const nm = BOSSES[B.kind].name + (B.tier ? ' Mk.' + (B.tier + 1) : ''); x.strokeText(nm, bx, by + 27); x.fillText(nm, bx, by + 27);
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.font = fz(13) + 'px ' + FONT_K; x.lineWidth = 3; x.strokeStyle = '#000'; const nm = BOSSES[B.kind].name + (B.tier ? ' Mk.' + (B.tier + 1) : ''), ny = tiny ? by + 16 + fz(13) * .8 : by + 27; x.strokeText(nm, bx, ny); x.fillText(nm, bx, ny);
   }
+  if (!tiny) { // 판이 아주 작을 때(tiny)는 점수·무기·단계·콤보를 판 밖 왼쪽(hudSide)에 그림
   if (bon) { const a = clamp((230 - B.x) / 40, 0, 1) * clamp((215 - B.y) / 40, 0, 1); // 보스 몸이 점수 글씨 밑으로 들어오면(왼쪽 위) 글씨 뒤에만 작은 어둠 판 → 숫자가 몸 무늬와 안 섞임
     if (a > 0) { x.fillStyle = 'rgba(2,1,10,' + (.78 * a).toFixed(2) + ')'; x.beginPath(); x.roundRect ? x.roundRect(5, 43, 132, 64, 5) : x.rect(5, 43, 132, 64); x.fill(); } }
   x.save(); if (bon) x.translate(0, 34);
@@ -1292,7 +1326,11 @@ function hud() {
     x.font = fz(9) + 'px ' + FONT_N; x.fillStyle = C.cy; x.strokeText(' COMBO', rx, cy); x.fillText(' COMBO', rx, cy); const lw = x.measureText(' COMBO').width;
     x.fillStyle = '#fff'; x.font = fz(14) + 'px ' + FONT_N; x.strokeText(G.comboEnd.n + '', rx - lw, cy); x.fillText(G.comboEnd.n + '', rx - lw, cy); x.globalAlpha = 1;
   }
-  for (let i = 0; i < Math.min(G.lives - (G.dead > 0 ? 0 : 1), 5); i++) spr(x, SP.ship, 16 + i * 20, H - 16, 0, .55);
+  }
+  hudMid();
+}
+function hudMid() { // 목숨·필살기·가운데 큰 글씨·멈춤 가림막(세로 판·눕힌 판 공통)
+  for (let i = 0; i < Math.min(G.lives - (G.dead > 0 ? 0 : 1), 5); i++) spr(x, SP.ship, 16 + i * 20, H - 16, lay.rot ? Math.PI / 2 : 0, .55);
   x.fillStyle = C.or; x.font = fz(9) + 'px ' + FONT_N; x.textAlign = 'left'; x.fillText('B×' + G.bombs, 18 + Math.min(Math.max(G.lives - 1, 0), 5) * 20 + 4, H - 11);
   x.fillStyle = '#ffffff22'; x.fillRect(10, H - 5, 70, 3); x.fillStyle = C.or; x.fillRect(10, H - 5, 70 * G.charge / 60, 3);
   const bT = G.stage === 1 ? 3 : 1.8;
@@ -1313,6 +1351,78 @@ function hud() {
     x.fillText('화면을 누르면 3초 뒤 계속', W / 2, H * .42 + 34); x.fillStyle = '#ffffff88'; x.font = '13px ' + FONT_K;
     x.fillText(G.autoP ? '자동 멈춤은 횟수에 들어가지 않아요' : '남은 멈춤 ' + G.pauseLeft + '회 (한 판에 1번)', W / 2, H * .42 + 60);
   } else if (G.cd > 0) { x.fillStyle = '#02010a66'; x.fillRect(0, 0, W, H); neon('' + Math.ceil(G.cd), W / 2, H * .45, 40, C.ye); x.fillStyle = '#fff'; x.font = '14px ' + FONT_K; x.fillText('준비!', W / 2, H * .45 + 34); }
+}
+/* 큰 화면(눕힌 판) HUD: 판 위 HB 높이 띠에 점수·무기·단계·콤보(판을 가리지 않음), 판 안 공통 글씨는 W·H 를 잠깐 640·360 으로 바꿔 hudMid() 로 그림 */
+function hudLand() {
+  const { s, dpr, ox, oy } = lay, HB = lay.hb, L1 = HB * .46, L2 = HB * .86, BW = H, B = G.boss, bon = B && !B.enter;
+  x.setTransform(s * dpr, 0, 0, s * dpr, ox * dpr, oy * dpr);
+  x.fillStyle = '#02010a'; x.fillRect(0, 0, BW, HB); x.fillStyle = '#ff3d9a55'; x.fillRect(0, HB - 1, BW, 1);
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.lineJoin = 'round';
+  x.fillStyle = '#fff'; x.font = fz(13) + 'px ' + FONT_N; const sc = Math.round(G.disp).toLocaleString(); x.fillText(sc, 10, L1); let lw = x.measureText(sc).width;
+  x.fillStyle = '#ffd23f'; x.font = fz(8) + 'px ' + FONT_N; const hi = 'HI ' + Math.max(G.best, G.score).toLocaleString(); x.fillText(hi, 10, L2); lw = Math.max(lw, x.measureText(hi).width);
+  const wx = 10 + lw + 16, wc = { P: C.ye, L: C.pk, M: C.gr }[G.wpn];
+  x.fillStyle = wc; x.font = fz(12) + 'px ' + FONT_K; x.fillText(WNAME[G.wpn], wx, L1);
+  for (let i = 0; i < 4; i++) { x.fillStyle = i < G.power ? wc : '#ffffff26'; x.fillRect(wx + i * 9, L2 - 7, 7, 7); }
+  // 가운데 칸(단계·사건 또는 보스 체력 막대): 띠 가운데가 기본. 왼쪽 점수·무기 칸(lend)이 길어지면(휴대폰 가로 + 높은 점수) 그만큼 오른쪽으로 비키고, 막대는 남은 폭에 맞춰 줄임
+  const lend = wx + Math.max(x.measureText(WNAME[G.wpn]).width, 34) + 12, over = Math.max(0, (lay.btnW + 16) - ox) / s, rlim = BW - 10 - over; // rlim: 화면 오른쪽 위 단추 왼쪽 끝
+  let mh, bw = 0, nm = '', evt = '';
+  if (bon) { nm = BOSSES[B.kind].name + (B.tier ? ' Mk.' + (B.tier + 1) : ''); x.font = fz(12) + 'px ' + FONT_K; bw = clamp(rlim - lend, 90, 220); mh = Math.max(bw, x.measureText(nm).width) / 2; }
+  else { x.font = fz(9) + 'px ' + FONT_N; mh = x.measureText('STAGE ' + G.stage).width / 2; if (G.ev && !G.boss) { const E = EVN[G.ev]; evt = G.bon ? E[0] + ' ' + G.bon.hit + '/' + G.bon.tot : E[0]; x.font = fz(12) + 'px ' + FONT_K; mh = Math.max(mh, x.measureText(evt).width / 2); } }
+  const mcx = Math.max(lend + mh, Math.min(BW / 2, rlim - mh));
+  if (bon) { // 보스 체력 막대
+    const bx = mcx - bw / 2, by = 6, f = Math.max(0, B.hp) / B.max; x.fillStyle = '#ffffff22'; x.fillRect(bx, by, bw, 10);
+    x.fillStyle = B.rage ? C.rd : BOSSES[B.kind].col; x.fillRect(bx, by, bw * f, 10); x.fillStyle = '#ffffff66'; x.fillRect(bx, by, bw * f, 3);
+    x.strokeStyle = '#ffffffaa'; x.lineWidth = 1; x.strokeRect(bx - .5, by - .5, bw + 1, 11);
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = fz(12) + 'px ' + FONT_K; x.fillText(nm, mcx, L2);
+  } else {
+    x.textAlign = 'center'; x.fillStyle = C.pk; x.font = fz(9) + 'px ' + FONT_N; x.fillText('STAGE ' + G.stage, mcx, evt ? L1 : HB * .62);
+    if (evt) { x.fillStyle = EVN[G.ev][2]; x.font = fz(12) + 'px ' + FONT_K; x.fillText(evt, mcx, L2); }
+  }
+  // 콤보: 오른쪽(화면 오른쪽 위 단추와 겹치면 그만큼 왼쪽으로)
+  x.font = fz(9) + 'px ' + FONT_N; const cw2 = x.measureText(' COMBO ×1.5').width; x.font = fz(16) + 'px ' + FONT_N; const cw3 = cw2 + x.measureText('88').width; // 콤보 칸 최대 폭
+  let rx = rlim, cy = L1 + 3, inField = false;
+  if (rx - cw3 < mcx + mh + 10) { rx = BW - 10; cy = HB + 24; inField = true; } // 띠에 자리가 없으면(휴대폰 가로) 판 오른쪽 위, 검은 외곽선으로
+  const cb = G.combo >= 3 ? { n: G.combo, a: Math.min(1, G.comboT * 2), m: G.cmul } : G.comboEnd ? { n: G.comboEnd.n, a: Math.min(1, G.comboEnd.t / .5), m: 1, end: 1 } : null;
+  if (cb) {
+    x.globalAlpha = cb.a; x.textAlign = 'right'; x.lineWidth = 5; x.strokeStyle = '#000';
+    const tx = (t, px) => { if (inField) x.strokeText(t, px, cy); x.fillText(t, px, cy); };
+    x.font = fz(9) + 'px ' + FONT_N; x.fillStyle = C.cy; const lab = ' COMBO' + (cb.m > 1 ? ' ×' + cb.m.toFixed(1) : ''); tx(lab, rx); const w2 = x.measureText(lab).width;
+    x.fillStyle = cb.m > 1 ? C.ye : '#fff'; x.font = fz(cb.n >= 16 ? 16 : 14) + 'px ' + FONT_N; tx(cb.n + '', rx - w2);
+    if (!cb.end) { x.fillStyle = '#ffffff22'; x.fillRect(rx - 70, cy + 6, 70, 3); x.fillStyle = cb.m > 1 ? C.ye : C.cy; x.fillRect(rx - 70, cy + 6, 70 * G.comboT / 1.6, 3); }
+    x.globalAlpha = 1;
+  }
+  if (ox > 2) { x.fillStyle = '#ff3d9a55'; x.fillRect(-1 / s, HB, 1.5 / s, W); x.fillRect(BW, HB, 1.5 / s, W); }
+  // 판 안 공통 글씨(가운데 STAGE·CLEAR·멈춤·카운트다운·마지막 격추·목숨): 눕힌 판 모양(640×360) 그대로
+  x.save(); x.translate(0, HB); x.beginPath(); x.rect(0, 0, BW, W); x.clip();
+  const w0 = W, h0 = H; W = h0; H = w0;
+  try { if (G.ldT !== undefined && G.ldT < 1.6) lastDeath(G.ldT); hudMid(); } finally { W = w0; H = h0; }
+  x.restore();
+}
+/* 큰 화면(눕힌 판)에서 양옆이 120px 넘게 남을 때(노트북 등): 왼쪽 조작법·캡슐, 오른쪽 오늘 최고점·모선까지. 세로 판 옆 정보판(sidePanels)의 좁은 판. 글씨는 빈 곳 폭(mw)을 넘지 않게 */
+function sideBig() {
+  const { ox, ch, cw } = lay, lx = ox / 2, mw = ox - 20, y0 = Math.max(lay.ff + 30, ch * .2);
+  const put = (t, px, py, size, col, font, glow) => { x.font = size + 'px ' + (font || FONT_K); x.textAlign = 'center'; x.fillStyle = col; if (glow) { x.shadowColor = col; x.shadowBlur = 10; } x.fillText(t, px, py, mw); x.shadowBlur = 0; };
+  put('별빛 요격대', lx, y0, Math.min(30, mw / 4.6), C.pk, FONT_K); put('STARLIGHT', lx, y0 + 24, 10, C.cy, FONT_N);
+  ['마우스·방향키: 이동', '자동 발사', '스페이스·우클릭:', '필살기', 'P·Esc: 일시정지'].forEach((t, i) => put(t, lx, y0 + 62 + i * 21, 14, '#ffffffcc'));
+  [['P', '화력 강화'], ['L', '관통 레이저'], ['M', '유도 미사일'], ['S', '보호막 1회'], ['B', '필살기 +1'], ['O', '보조기']].forEach(([k, t], i) => { const yy = y0 + 196 + i * 25; spr(x, SP.cap[k], lx - 44, yy - 5, 0, 1); x.textAlign = 'left'; x.font = '14px ' + FONT_K; x.fillStyle = '#ffffffdd'; x.fillText(t, lx - 26, yy, mw / 2 + 24); });
+  const rx = cw - ox / 2, r0 = Math.max(lay.ff + 30, ch * .3);
+  put('TODAY', rx, r0, 12, C.ye, FONT_N); put(Math.max(G.best, G.score).toLocaleString(), rx, r0 + 30, 13, '#fff', FONT_N);
+  put('오늘 내 최고 점수', rx, r0 + 56, 14, '#ffffffcc'); put('매일 0시 새 판', rx, r0 + 78, 14, '#ffffffcc');
+  const nb = 5 - (G.stage % 5 || 5); put(G.boss ? '모선전!' : nb ? '모선까지 ' + nb + '단계' : '다음 단계 모선', rx, r0 + 130, 18, G.boss ? C.rd : C.pu, FONT_K);
+}
+/* 가로로 넓은 화면에서 작은 화면(세로 판)을 골라 판이 아주 작을 때(lay.tiny, 휴대폰 가로 등): 판 안 글씨는 12px 을 지키려다 서로 겹치므로, 점수·무기·단계·콤보를 왼쪽 빈 곳에 화면 글씨 크기로 */
+function hudSide() {
+  const { ox, ch } = lay, lx = ox / 2, mw = ox - 24; let y = Math.max(20, ch * .1);
+  const put = (t, size, col, font, glow) => { x.font = size + 'px ' + (font || FONT_N); x.textAlign = 'center'; x.fillStyle = col; if (glow) { x.shadowColor = col; x.shadowBlur = 10; } x.fillText(t, lx, y, mw); x.shadowBlur = 0; };
+  y += 18; put(Math.round(G.disp).toLocaleString(), 17, '#fff');
+  y += 24; put('HI ' + Math.max(G.best, G.score).toLocaleString(), 12, '#ffd23f');
+  const wc = { P: C.ye, L: C.pk, M: C.gr }[G.wpn]; y += 32; x.font = '15px ' + FONT_K; const ww = x.measureText(WNAME[G.wpn]).width, tw = ww + 8 + 4 * 10 - 2;
+  x.textAlign = 'left'; x.fillStyle = wc; x.fillText(WNAME[G.wpn], lx - tw / 2, y); for (let i = 0; i < 4; i++) { x.fillStyle = i < G.power ? wc : '#ffffff26'; x.fillRect(lx - tw / 2 + ww + 8 + i * 10, y - 11, 8, 11); }
+  y += 36; put('STAGE ' + G.stage, 12, C.pk, FONT_N, 1);
+  if (G.ev && !G.boss) { const E = EVN[G.ev]; y += 24; put(G.bon ? E[0] + ' ' + G.bon.hit + '/' + G.bon.tot : E[0], 15, E[2], FONT_K); }
+  else if (G.boss) { y += 24; put('모선전!', 16, C.rd, FONT_K, 1); }
+  const cb = G.combo >= 3 ? { n: G.combo, a: Math.min(1, G.comboT * 2), m: G.cmul } : G.comboEnd ? { n: G.comboEnd.n, a: Math.min(1, G.comboEnd.t / .5), m: 1 } : null;
+  if (cb) { x.globalAlpha = cb.a; y += 36; put(cb.n + ' COMBO', 13, C.cy); if (cb.m > 1) { y += 24; put('점수 ×' + cb.m.toFixed(1), 16, C.ye, FONT_K); } x.globalAlpha = 1; }
 }
 function sidePanels() {
   const { ox, ch, cw } = lay, lx = ox / 2;
@@ -1376,11 +1486,11 @@ function cont() {
 function fs() {
   const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) return;
   const r = ov.requestFullscreen || ov.webkitRequestFullscreen; if (!r) return;
-  try { const p = r.call(ov, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) {} layout(); }).catch(() => {}); } catch (e) {}
+  try { const p = r.call(ov, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { const wide = innerWidth > innerHeight * 1.15; if (!wide || bigOn()) { try { screen.orientation.lock(wide ? 'landscape' : 'portrait').catch(() => {}); } catch (e) {} } layout(); }).catch(() => {}); } catch (e) {} // 지금 방향으로 고정(작은 화면을 고른 가로면 고정 안 함 → 단추로 다시 큰 화면을 고를 수 있게)
 }
 function open() {
   ov.hidden = false; document.documentElement.style.overflow = 'hidden';
-  if (SP) { const c = skinCol(), d = skinDes(); if (c !== SP.shipCol || d !== SP.shipDes) setShip(SP, c, d); const th = skinTheme(); if (th !== SP.theme) setTheme(SP, th); SP.trail = skinTrail(); }
+  applySkins();
   fs(); layout(); audioInit(); paused = false; panel.hidden = true; newGame();
   last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
 }
@@ -1412,7 +1522,7 @@ function close() {
   const r = G && G.result; opts.onExit(r || null); G = null; paused = false;
 }
 function warm() { // 시작 전에 글꼴·스프라이트·경로를 미리 준비 → 첫 프레임 끊김 방지
-  RES = clamp(Math.ceil(Math.min(innerWidth / W, innerHeight / H) * Math.min(window.devicePixelRatio || 1, 2)), 2, 4); SP = buildSprites();
+  RES = clamp(Math.ceil(fitBox(innerWidth, innerHeight).s * dprFor(innerWidth, innerHeight)), 2, 4); SP = buildSprites(); // layout() 과 같은 식(큰 화면이면 눕힌 판 배율) → 첫 판에서 그림을 다시 만들지 않음
   try { document.fonts && document.fonts.load('10px "Press Start 2P"'); document.fonts && document.fonts.load('16px "Black Han Sans"', '별빛'); } catch (e) {}
   ENTRY.forEach(f => f(1)); try { BG = buildBg(); } catch (e) { BG = null; }
 }
@@ -1424,4 +1534,6 @@ window.StarlightGame = {
     return api;
   },
 };
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy = () => { try { return !!(G && G.mode === 'play' && G.lives > 0); } catch (e) { return false; } };
 })();

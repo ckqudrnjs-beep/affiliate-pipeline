@@ -16,11 +16,13 @@
 // POST /api/admin {a:"games"}                     → 게임별 이용자·플레이한 사람·판 수(오늘 실시간 + 날짜별 누적 전부, play.js 2026-12-05)
 // POST /api/admin {a:"pgames", game?, days?, ph?}   → 아이디(프로필 별명)별 판 수·최고 점수·처음/마지막 날, ph 를 주면 그 사람 날짜별(play.js pgame)
 // 끊어진 하늘 베타 의견: {a:"skyfb", page, ch?, tag?} 목록 + 장별 요약 / {a:"fbhide", id, on} / {a:"fbban", id, days(0=해제, 7, 9999=영구)} (게시판과 같은 bans 표)
+// 문의·복구(2026-12-15): {a:"help", page} 문의·복구 칸 글(답변 안 한 것 먼저) + 주장한 별명과 같은 이름의 프로필 요약(본인 확인용)
+//   {a:"helpissue", id, h} 그 프로필에 새 복구 코드 발급(reissue 와 같음) → 새 코드를 그 글의 비밀 답변에만 넣는다(admin_log 엔 코드 없음)
 // POST /api/admin {a:"log"}                          → 최근 관리자 작업 30개
 // 틀린 키는 IP당 하루 5번까지만. 모든 변경은 admin_log 에 남긴다.
 // Pages 변수 ACCESS_TEAM·ACCESS_AUD 가 있으면 Cloudflare Access 로그인 증표도 확인(lib/access.js, 2026-11-15)
-import { clean, normCode, devToken } from "./profile.js";
-import { ensureBoard } from "./board.js";
+import { clean, normCode, devToken, nameKey } from "./profile.js";
+import { ensureBoard, isReq } from "./board.js";
 import { ensureQ } from "./qprop.js";
 import { visitStats } from "./visit.js";
 import { srcStats } from "./src.js";
@@ -51,6 +53,35 @@ async function ensure(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS admin_log (id INTEGER PRIMARY KEY AUTOINCREMENT, t TEXT NOT NULL, act TEXT NOT NULL, nick TEXT, detail TEXT)"),
   ]);
   ready = true;
+}
+// 새 복구 코드 발급: 옛 코드 즉시 무효, 프로필·테스터·글·제한·순위·게임 기록의 h 를 옮긴다. 새 코드(XXXX-XXXX-XXXX)를 돌려줄 뿐 어디에도 저장하지 않는다.
+async function reissueCode(env, h) {
+  await ensureBoard(env.DB);
+  const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", day = kst();
+  for (let i = 0; i < 3; i++) {
+    const r = crypto.getRandomValues(new Uint8Array(12)), code = [...r].map((x) => ABC[x & 31]).join(""), nh = await sha(`${code}|${env.VOTE_SALT || ""}`);
+    if (await env.DB.prepare("SELECT 1 FROM profiles WHERE h = ?").bind(nh).first()) continue;
+    await env.DB.batch([
+      env.DB.prepare("UPDATE profiles SET h = ?, rev = rev + 1, updated = ? WHERE h = ?").bind(nh, day, h),
+      env.DB.prepare("UPDATE testers SET h = ? WHERE h = ?").bind(nh, h),
+      env.DB.prepare("UPDATE posts SET h = ? WHERE h = ?").bind(nh, h),
+      env.DB.prepare("UPDATE bans SET h = ? WHERE h = ?").bind(nh, h),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS pscores (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT NOT NULL, nick TEXT NOT NULL, score INTEGER NOT NULL, PRIMARY KEY (h, game, day))"),
+      env.DB.prepare("UPDATE pscores SET h = ? WHERE h = ?").bind(nh, h),
+    ]);
+    try { await ensurePlays(env.DB); await env.DB.prepare("UPDATE pgame SET h = ? WHERE h = ?").bind(nh, h).run(); } catch { /* 게임 기록 표 문제는 재발급을 막지 않음 */ }
+    return { code: code.slice(0, 4) + "-" + code.slice(4, 8) + "-" + code.slice(8), h: nh };
+  }
+  return null;
+}
+// 본인 확인용 프로필 요약(코드·해시 원문 대신 필요한 숫자만). 에잇섬 경험치는 프로필에 isle.xp 가 생기면 같이 보여 준다(없으면 null)
+async function brief(env, r) {
+  let d = {}; try { d = JSON.parse(r.data); } catch {}
+  let games = [];
+  try { games = (await env.DB.prepare("SELECT game, SUM(n) AS n, MIN(day) AS first, MAX(day) AS last FROM pgame WHERE h = ? GROUP BY game ORDER BY n DESC LIMIT 8").bind(r.h).all()).results || []; } catch { /* 표 없음 */ }
+  const own = Object.keys(d.own || {});
+  return { h: r.h, nick: r.nick, updated: r.updated, last: d.last || null, days: d.days || 0, streak: d.streak || 0, coins: d.coins || 0, skins: own.filter((k) => k.startsWith("d:")).length, items: own.length,
+    isle: d.isle && typeof d.isle === "object" && d.isle.xp != null ? { xp: +d.isle.xp || 0, lv: +d.isle.lv || null } : null, games };
 }
 const log = (env, act, nick, detail) => env.DB.prepare("INSERT INTO admin_log (t, act, nick, detail) VALUES (?, ?, ?, ?)").bind(now(), act, nick || "", JSON.stringify(detail || {}).slice(0, 500)).run();
 
@@ -156,6 +187,34 @@ export async function onRequestPost({ request, env }) {
     await log(env, a, f.nick, { id, on: b.on, days: b.days });
     return json({ ok: true });
   }
+  if (a === "help" || a === "helpissue") {
+    await ensureBoard(env.DB);
+    if (a === "help") {
+      const pg = Math.max(0, Math.min(200, Math.floor(+b.page || 0)));
+      const { results } = await env.DB.prepare("SELECT * FROM posts WHERE cat = 'help' ORDER BY (reply IS NULL) DESC, id DESC LIMIT 31 OFFSET ?").bind(pg * 30).all();
+      const open = await env.DB.prepare("SELECT COUNT(*) AS n FROM posts WHERE cat = 'help' AND reply IS NULL").first();
+      const list = [];
+      for (const p of (results || []).slice(0, 30)) {
+        const req = isReq(p), claim = req ? p.nick.replace(/^\(복구요청\)\s*/, "") : p.nick;
+        // 주장한 이름(아바타 뺀 이름, 대소문자 무시)과 같은 프로필. 프로필로 쓴 글이면 쓴 사람 프로필도
+        const { results: cand } = await env.DB.prepare("SELECT * FROM profiles WHERE lower(substr(nick, instr(nick, ' ') + 1)) = ? OR h = ? ORDER BY updated DESC LIMIT 5").bind(nameKey(req ? "x " + claim.trim().split(/\s+/).pop() : claim), req ? "" : p.h).all();
+        list.push({ id: p.id, req, nick: p.nick, claim, title: p.title, body: p.body, created: p.created, hidden: p.hidden, reply: p.reply, replied: p.replied, cand: await Promise.all((cand || []).map((r) => brief(env, r))) });
+      }
+      return json({ open: open ? open.n : 0, list, more: (results || []).length > 30 });
+    }
+    const id = Math.floor(+b.id || 0), ph = /^[0-9a-f]{64}$/.test(b.h || "") ? b.h : null;
+    const p = await env.DB.prepare("SELECT * FROM posts WHERE id = ? AND cat = 'help'").bind(id).first();
+    if (!p) return json({ error: "none", msg: "문의·복구 글이 없어요." }, 404);
+    const pr = ph && (await env.DB.prepare("SELECT * FROM profiles WHERE h = ?").bind(ph).first());
+    if (!pr) return json({ error: "noprofile", msg: "프로필을 찾을 수 없어요." }, 404);
+    const r = await reissueCode(env, ph);
+    if (!r) return json({ error: "retry" }, 500);
+    const note = String(b.text || "").trim().slice(0, 600);
+    const reply = `${note ? note + "\n\n" : ""}확인했어요. '${pr.nick}' 프로필의 새 복구 코드예요:\n${r.code}\n\n1) /profile 의 '다른 기기 기록 불러오기'에 이 코드를 넣으세요.\n2) 코드를 종이에 적거나 사진으로 남겨 두세요. 예전 코드는 이제 쓸 수 없어요.\n3) 받아 적었으면 아래 '코드 받아 적었어요'를 눌러 이 답변에서 코드를 지워 주세요.`;
+    await env.DB.prepare("UPDATE posts SET reply = ?, replied = ? WHERE id = ?").bind(reply, now(), id).run();
+    await log(env, "helpissue", pr.nick, { id }); // 코드는 남기지 않는다
+    return json({ ok: true, msg: `'${pr.nick}' 새 코드를 글 #${id} 비밀 답변에 넣었어요. 옛 코드는 이제 무효예요.` });
+  }
   if (a === "find") {
     const q = String(b.q || "").trim().slice(0, 20);
     if (!q) return json({ error: "bad" }, 400);
@@ -186,7 +245,9 @@ export async function onRequestPost({ request, env }) {
     return json({
       profiles: await one("SELECT COUNT(*) AS n FROM profiles"), today: await one("SELECT COUNT(*) AS n FROM profiles WHERE updated = ?", day),
       testers: await one("SELECT COUNT(*) AS n FROM testers"), autohid: await one("SELECT COUNT(*) AS n FROM posts WHERE hidden = 2"),
-      secret: await one("SELECT COUNT(*) AS n FROM posts WHERE secret = 1 AND reply IS NULL"), qprops: await one("SELECT COUNT(*) AS n FROM qprops WHERE st = 0"),
+      secret: await one("SELECT COUNT(*) AS n FROM posts WHERE secret = 1 AND reply IS NULL AND cat != 'help'"), qprops: await one("SELECT COUNT(*) AS n FROM qprops WHERE st = 0"),
+      help: await one("SELECT COUNT(*) AS n FROM posts WHERE cat = 'help' AND reply IS NULL"),
+      help: await one("SELECT COUNT(*) AS n FROM posts WHERE cat = 'help' AND reply IS NULL"),
       bans: await one("SELECT COUNT(*) AS n FROM bans WHERE until >= ?", day),
     });
   }
@@ -211,25 +272,11 @@ export async function onRequestPost({ request, env }) {
   }
   if (a === "get") return json({ item: await view(row) });
   if (a === "reissue") {
-    await ensureBoard(env.DB);
-    const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    for (let i = 0; i < 3; i++) {
-      const r = crypto.getRandomValues(new Uint8Array(12)), code = [...r].map((x) => ABC[x & 31]).join(""), nh = await sha(`${code}|${env.VOTE_SALT || ""}`);
-      if (await env.DB.prepare("SELECT 1 FROM profiles WHERE h = ?").bind(nh).first()) continue;
-      await env.DB.batch([
-        env.DB.prepare("UPDATE profiles SET h = ?, rev = rev + 1, updated = ? WHERE h = ?").bind(nh, day, h),
-        env.DB.prepare("UPDATE testers SET h = ? WHERE h = ?").bind(nh, h),
-        env.DB.prepare("UPDATE posts SET h = ? WHERE h = ?").bind(nh, h),
-        env.DB.prepare("UPDATE bans SET h = ? WHERE h = ?").bind(nh, h),
-        env.DB.prepare("CREATE TABLE IF NOT EXISTS pscores (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT NOT NULL, nick TEXT NOT NULL, score INTEGER NOT NULL, PRIMARY KEY (h, game, day))"),
-        env.DB.prepare("UPDATE pscores SET h = ? WHERE h = ?").bind(nh, h),
-      ]);
-      try { await ensurePlays(env.DB); await env.DB.prepare("UPDATE pgame SET h = ? WHERE h = ?").bind(nh, h).run(); } catch { /* 게임 기록 표 문제는 재발급을 막지 않음 */ }
-      await log(env, "reissue", row.nick);
-      const row2 = await env.DB.prepare("SELECT * FROM profiles WHERE h = ?").bind(nh).first();
-      return json({ ok: true, code: code.slice(0, 4) + "-" + code.slice(4, 8) + "-" + code.slice(8), item: await view(row2) });
-    }
-    return json({ error: "retry" }, 500);
+    const r = await reissueCode(env, h);
+    if (!r) return json({ error: "retry" }, 500);
+    await log(env, "reissue", row.nick);
+    const row2 = await env.DB.prepare("SELECT * FROM profiles WHERE h = ?").bind(r.h).first();
+    return json({ ok: true, code: r.code, item: await view(row2) });
   }
   if (a === "set") {
     const d = JSON.parse(row.data), ch = {}, KEY = /^[cdathrsng]:[a-z0-9:_]{1,30}$/, ID = /^[a-z0-9]{1,12}$/;

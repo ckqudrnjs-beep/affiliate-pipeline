@@ -69,7 +69,7 @@ function pick(o){if(busy||i>=qs.length||performance.now()<lockT)return;busy=true
  i++;setTimeout(()=>{$('vs').classList.add('out')},1520);setTimeout(show,1700)}
 function finish(){if(window.Bonus)Bonus.played('majority');const n=qs.length,e=$('end'),r=score/n;$('box').hidden=true;e.hidden=false;e.classList.remove('open','slam','top');$('res').textContent=score+' / '+n+' 정답';
  const tierTxt=r>=.9?'🏆 민심 읽는 달인':r>=.7?'눈치 백단':r>=.5?'반반 무난':'나만의 길을 가는 편',tn=r>=.9?3:r>=.7?2:r>=.5?1:0;
- const st=$('tier');st.textContent=tierTxt;st.className='mj-st t'+tn;$('ls').hidden=true;$('rv').setAttribute('aria-expanded','false');$('rvt').textContent='문제별 결과 보기 ▾';$('bs').style.opacity=.35;
+ const st=$('tier');st.textContent=tierTxt;st.className='mj-st t'+tn;$('ls').hidden=true;$('rv2').hidden=true;$('rv').setAttribute('aria-expanded','false');$('rvt').textContent='문제별 결과 보기 ▾';$('bs').style.opacity=.35;
  dots($('edots'),n);const big=$('big'),set=v=>{big.innerHTML='<b>'+v+'</b> / '+n};set(0);endT.forEach(clearTimeout);endT=[];const at=(f,ms)=>endT.push(setTimeout(f,ms));
  // 0~0.8초: 점수가 차오르고 점이 하나씩 켜진다
  const gap=score?Math.min(90,700/score):0;for(let k=1;k<=score;k++)at(()=>{set(k);again(big.firstChild,'t');tone(440*Math.pow(1.0905,k),.07,.07,'square')},120+k*gap);
@@ -79,11 +79,13 @@ function finish(){if(window.Bonus)Bonus.played('majority');const n=qs.length,e=$
   const S=[[392,330,392,523],[523,659,784],[523,659,784,1047],[523,659,784,1047,1319,1568]][tn];S.forEach((f,k)=>tone(f,tn===3&&k>3?.4:.22,.12,'triangle',.06+k*.085));if(tn===3)tone(2093,.5,.05,'sine',.6)},Math.max(420,120+score*gap+240))}
 function review(){const l=$('ls'),open=l.hidden;if(open&&!l.innerHTML)l.innerHTML=qs.map((q,k)=>{const g=log[k];if(!g)return'';const pb=100-g.pa,wa=g.tie||q.na>q.nb,wb=g.tie||q.nb>q.na,row=(txt,p,w,me)=>'<span'+(w?' class="m"':'')+'><u>'+esc(txt)+'</u>'+(me?'<s>내 선택</s>':'')+'<em>'+p+'%</em></span>';
   return'<li class="'+(g.ok?'ok':'no')+'"><b>'+(k+1)+'<small>'+(g.tie?'반반':g.ok?'정답':'땡')+'</small></b><div>'+row(q.a,g.pa,wa,g.o==='a')+row(q.b,pb,wb,g.o==='b')+'</div></li>'}).join('');
- l.hidden=!open;$('end').classList.toggle('open',open);$('rv').setAttribute('aria-expanded',open?'true':'false');$('rvt').textContent=open?'문제별 결과 접기 ▴':'문제별 결과 보기 ▾';if(open)l.scrollIntoView({block:'nearest',behavior:'smooth'})}
-$('ba').onclick=()=>pick('a');$('bb').onclick=()=>pick('b');$('rv').onclick=review;
+ l.hidden=!open;$('rv2').hidden=!open;$('end').classList.toggle('open',open);$('rv').setAttribute('aria-expanded',open?'true':'false');$('rvt').textContent=open?'문제별 결과 접기 ▴':'문제별 결과 보기 ▾';if(open)l.scrollIntoView({block:'nearest',behavior:'smooth'})}
+$('ba').onclick=()=>pick('a');$('bb').onclick=()=>pick('b');$('rv').onclick=review;$('rv2').onclick=()=>{review();$('end').scrollIntoView({block:'center'});$('rv').focus({preventScroll:true})};
 $('again').onclick=()=>{ac();fresh=1;endT.forEach(clearTimeout);endT=[];$('ls').innerHTML='';$('end').hidden=true;$('box').hidden=false;$('vs').hidden=true;$('prog').textContent='';$('scr').textContent='';dots($('dots'),0);init();$('box').scrollIntoView({block:'nearest'})};
 // PC 키: ←/→ 또는 1/2. 게임 칸이 화면에 절반 이상 보일 때만, 입력 칸·링크에 초점이 있으면 건드리지 않는다
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const k=e.key,o=(k==='ArrowLeft'||k==='1')?'a':(k==='ArrowRight'||k==='2')?'b':null;if(!o)return;
  const t=e.target;if(t&&t.tagName&&(/^(INPUT|TEXTAREA|SELECT|A)$/.test(t.tagName)||t.isContentEditable))return;const bx=$('box');if(bx.hidden||$('vs').hidden)return;
  const r=bx.getBoundingClientRect(),vis=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);if(vis<r.height/2)return;e.preventDefault();pick(o)});
 $('sh').onclick=()=>{const t='5락실 다수결 맞히기 '+$('res').textContent+'\n'+location.href;shareText(t)};init();
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>{try{return i>0&&$('end').hidden&&!$('vs').hidden}catch(e){return false}};
