@@ -351,6 +351,8 @@
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
     prewarmGunAudio();
+    // 적 손 총 틀을 판 초반(착지 전)에 무기 하나씩 미리 만들어 둠 → 싸움 중에 처음 줍는 순간 멈추지 않게
+    { const ids = Object.keys(S.WEAPONS).filter(w => w !== "fist" && S.WEAPONS[w].model); let k = 0; const next = () => { if (k >= ids.length) return; try { botGunTpl(ids[k++]); } catch (e) {} setTimeout(next, 120); }; setTimeout(next, 400); }
     if (vis && vis.fogBase) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * (vis.fogQ || 1));
     // 섬으로 가는 중 막대: 첫 장면이 2초 넘게 안 그려지면 보임(CSS 지연이라 무거운 첫 그림 중에도 뜸)
     goFrames = 0; $("loading-go").classList.remove("hidden");
@@ -479,6 +481,14 @@
     }
     const m = new THREE.Mesh(_csGeo, _csMat); m.position.y = 0.03; m.renderOrder = 1; m.raycast = () => {}; return m;
   }
+  const BOT_GUN_TPL = new Map();
+  function botGunTpl(wid) {   // 무기마다 한 번만 만드는 적 손 총 틀(병합·밀어내기까지 끝난 것)
+    if (BOT_GUN_TPL.has(wid)) return BOT_GUN_TPL.get(wid);
+    const len = BOT_LEN[wid] || 0.8, wa = new THREE.Group();
+    const gm = window.GAME_ASSETS.cloneGunModel(S.WEAPONS[wid].model, len);
+    if (gm) { gm.obj.position.set(0, 0.05 - gm.box.max.y, len * (0.5 - 0.36)); gm.obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); wa.add(gm.obj); styleGun(wa, wid, gm); }
+    const T = gm ? wa : null; BOT_GUN_TPL.set(wid, T); return T;
+  }
   function setBotGun(fv, wid) {
     if (fv.gunW === wid || !fv.rig || !fv.rig.weaponAnchor) return;
     fv.gunW = wid;
@@ -486,8 +496,10 @@
     for (const c of wa.children.slice()) if (!c.isSprite) wa.remove(c);
     if (!wid || wid === "fist") return;
     const len = BOT_LEN[wid] || 0.8;
-    const gm = window.GAME_ASSETS.cloneGunModel(S.WEAPONS[wid].model, len);
-    if (gm) { gm.obj.position.set(0, 0.05 - gm.box.max.y, len * (0.5 - 0.36)); gm.obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); wa.add(gm.obj); styleGun(wa, wid, gm); applyGunFinish(wa, cosOf[fv.f.id] && cosOf[fv.f.id].gun); if (fv.rig.lodFar) gunLod(wa, true); }
+    // 12/15 밤 BK '키즈폰 듀오 렉': 적이 총을 줍거나 바꿀 때마다 총 모양을 처음부터 다시 만들었다(병합·밀어내기, 약한 폰에서 한 번에 0.1초 넘게 멈춤)
+    //  → 무기마다 처음 한 번 만든 모양을 틀로 두고 다음부터는 복사(기하·재질 공유, 모양·색은 똑같음)
+    const T = botGunTpl(wid);
+    if (T) { const c = T.clone(true); while (c.children.length) wa.add(c.children[0]); applyGunFinish(wa, cosOf[fv.f.id] && cosOf[fv.f.id].gun); if (fv.rig.lodFar) gunLod(wa, true); }
     if (fv.rig.muzzleFlash) fv.rig.muzzleFlash.position.z = -len * 0.7;
   }
 
@@ -1393,13 +1405,15 @@ vec3 isleSkin(vec3 c) {
     if (pickupVis.has(p.id) || p.taken) return;
     const m = vis.pickupMesh(p);
     try { restylePickup(m, p); } catch (e) { console.warn(e); }
-    try { window.ISLE_WORLD.mergeByMat(m.userData.item); } catch (e) { console.warn(e); }   // 총 조각을 재질마다 하나로(그리기 호출 줄이기)
+    const u = m.userData;
+    if (!u._tpl) { try { window.ISLE_WORLD.mergeByMat(u.item); } catch (e) { console.warn(e); }   // 총 조각을 재질마다 하나로(그리기 호출 줄이기)
+      if (p.kind === "weapon" && u.item && !PICK_TPL.has(p.w)) { const g = new THREE.Group(); for (const ch of u.item.children) g.add(ch.clone(true)); PICK_TPL.set(p.w, g); } }
     scene.add(m);
     pickupVis.set(p.id, m);
   }
   // 줍는 물건: 총은 1인칭과 같은 모델, 나머지는 물건 모양(조끼·탄약통·구급낭)으로 작게. 빛기둥은 넓게 + 위로 갈수록 투명 + 등급 색
   const PICK_LEN = { pistol: 0.32, smg: 0.55, rifle: 0.95, carbine: 0.85, shotgun: 0.95, sniper: 1.25, revolver: 0.37, battle: 1.0 };
-  let pickGeo = null, pickMat = null;
+  let pickGeo = null, pickMat = null; const PICK_TPL = new Map();
   function restylePickup(m, p) {
     const u = m.userData; if (!u || !u.item) return;
     if (!pickGeo) {
@@ -1418,6 +1432,8 @@ vec3 isleSkin(vec3 c) {
     if (p.kind === "frag") return;
     it.clear();
     if (p.kind === "weapon") {
+      // 12/15 밤: 바닥 총도 무기마다 처음 한 번 만든 모양(병합까지 끝난 것)을 복사(쓰러진 사람 총이 떨어질 때 약한 폰 멈춤 방지)
+      const T = PICK_TPL.get(p.w); if (T) { const c = T.clone(true); while (c.children.length) it.add(c.children[0]); u._tpl = true; return; }
       const def = S.WEAPONS[p.w], len = PICK_LEN[p.w] || 0.8;
       const gm = window.GAME_ASSETS.cloneGunModel(def.model, len); if (!gm) return;
       const hold = new THREE.Group();
@@ -3445,8 +3461,11 @@ vec3 isleSkin(vec3 c) {
     return post;
   }
   const _ps = { x: 0, y: 0 };
+  let _shN = 0;
   function render() {
     renderer.info.autoReset = false; renderer.info.reset();   // 한 프레임(본 장면+후처리) 합계를 perf() 로 보게
+    // 12/15 밤 BK '키즈폰 렉': 30fps 고정(가장 약한 폰)일 때만 그림자 지도는 두 장에 한 번 다시 그림(해는 안 움직여 땅·나무 그림자는 그대로, 움직이는 사람 그림자만 1/15초 늦음)
+    if (Q.cap) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (_shN = (_shN + 1) & 1) === 0; } else renderer.shadowMap.autoUpdate = true;
     for (const fv of fighterVis) if (fv && fv.rig) fv.rig.group.matrixWorldAutoUpdate = fv.rig.group.visible;
     for (const c of scene.children) if (c.isSprite || c.isMesh) c.matrixWorldAutoUpdate = c.visible;   // 숨은 연기·불꽃·탄 자국 풀(수백 개)도 행렬 계산 건너뜀   // 안 보이는 병사(뼈 약 100개)는 행렬 계산 건너뜀(약한 폰 CPU)
     if (Q.noPost || !ensurePost()) { renderer.render(scene, camera); return; }
