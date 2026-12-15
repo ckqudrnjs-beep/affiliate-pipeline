@@ -752,18 +752,48 @@ function bgCell(i, j) {
 const FARC = new Map();
 function farCell(i, j) { const k = i + ',' + j; let c = FARC.get(k); if (c !== undefined) return c; const r = hrand(i * 11 + 7, j * 17 + 1); c = r() < .55 ? [r() * 300, r() * 300, 70 + r() * 90, r() < .45 ? 1 : 0, [3, 4, 6][Math.floor(r() * 3)], r() * 6.28] : null; if (FARC.size > 300) FARC.clear(); FARC.set(k, c); return c; }
 function poolSprite(col, n) { const cv2 = mkc(n, n), c = cv2.getContext('2d'), g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, hexA(col, .55)); g.addColorStop(.35, hexA(col, .3)); g.addColorStop(.7, hexA(col, .1)); g.addColorStop(1, hexA(col, 0)); c.fillStyle = g; c.fillRect(0, 0, n, n); return cv2; }
+// 바닥 타일 한 장(세계 512칸, 이음매 없이 반복)을 화면 배율 그대로 미리 구움: 판 이음매 홈·판마다 밝기 차·점 노이즈·긁힌 결·드문 네온 회로선과 표지 무늬(육각·꺾쇠·점선) + 젖은 바닥에 비친 세로 빛 번짐.
+// 난수는 좌표 해시(hrand)만 → 매번 같은 그림, 판 시드·Math.random 과 무관. 불투명 캔버스라 그대로 찍기만 한다.
+function floorTile(TP, vr) { // vr = 1: 좌우로 뒤집은 둘째 장(바둑판으로 번갈아 깔아 같은 무늬가 바로 옆에 반복되지 않게)
+  const cv2 = mkc(TP, TP), c = cv2.getContext('2d', { alpha: false }), k = TP / 512, r = hrand(91 + vr * 40, 17), px = 1 / k;
+  c.scale(k, k); if (vr) { c.translate(512, 0); c.scale(-1, 1); } c.fillStyle = TH.bg; c.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = r(); c.globalAlpha = .012 + r() * .034; c.fillStyle = v < .55 ? '#9fb4ff' : '#000'; c.fillRect(i * 64, j * 64, 64, 64); } // 판마다 밝기 2~4% 차이
+  for (let n = 0; n < 2600; n++) { c.globalAlpha = .035 + r() * .06; c.fillStyle = r() < .5 ? '#fff' : '#000'; const z = (1 + r() * .8) * px; c.fillRect(r() * 512, r() * 512, z, z); } // 점 노이즈
+  c.lineCap = 'round'; c.strokeStyle = '#fff';
+  for (let n = 0; n < 70; n++) { const X = 12 + r() * 488, Y = 12 + r() * 488, a = (r() - .5) * .9 + (r() < .25 ? 1.57 : 0), l = 5 + r() * 18; c.globalAlpha = .03 + r() * .045; c.lineWidth = (.6 + r() * .5) * px; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); c.stroke(); } // 긁힌 결
+  // 젖은 바닥에 비친 빛: 네온 무늬 아래로 길게 번짐(세로)
+  const smear = (X, Y, w, col, h) => { c.save(); c.translate(X + w / 2, Y); c.scale(w / 60, h / 40); const g = c.createRadialGradient(0, 0, 0, 0, 0, 40); g.addColorStop(0, hexA(col, .16)); g.addColorStop(.5, hexA(col, .06)); g.addColorStop(1, hexA(col, 0)); c.globalAlpha = 1; c.fillStyle = g; c.beginPath(); c.arc(0, 0, 40, 0, Math.PI); c.fill(); c.restore(); }; // 무늬 바로 아래로 부드럽게 번지는 반달 빛
+  smear(96, 200, 96, TH.g1, 84); smear(330, 76, 60, TH.g2, 70); smear(262, 330, 120, TH.g1, 64); smear(404, 268, 40, TH.g2, 90); smear(40, 396, 50, TH.g2, 60);
+  // 판 이음매: 어두운 홈 + 바로 옆 밝은 선
+  for (let g = 0; g <= 512; g += 64) { c.globalAlpha = .6; c.strokeStyle = '#000'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(g, 0); c.lineTo(g, 512); c.moveTo(0, g); c.lineTo(512, g); c.stroke();
+    c.globalAlpha = g % 512 ? .17 : .3; c.strokeStyle = g % 512 ? TH.g1 : TH.g2; c.lineWidth = .9; c.beginPath(); c.moveTo(g + 1.5, 0); c.lineTo(g + 1.5, 512); c.moveTo(0, g + 1.5); c.lineTo(512, g + 1.5); c.stroke(); }
+  // 켜진 네온 회로선(이음매를 따라) — 넓고 흐린 빛 + 가는 심
+  const neon = (pts, col, a) => { for (const [w, al] of [[7, .1], [2.2, .42], [.7, .32]]) { c.globalAlpha = al * a; c.strokeStyle = w < 1 ? '#fff' : col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); } };
+  neon([[96, 200], [160, 200], [192, 232], [192, 296]], TH.g1, 1); neon([[330, 76], [390, 76]], TH.g2, 1); neon([[262, 330], [320, 330], [352, 362], [382, 362]], TH.g1, .8); neon([[40, 396], [90, 396]], TH.g2, .8);
+  // 표지 무늬(우리 모양, 적·보석·예고 꺾쇠와 닮지 않게): 착지 칸 모서리 괄호·눈금 줄·점선·점 격자
+  const brk = (X, Y, z, col, a) => { for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) neon([[X + sx * z, Y + sy * (z - 9)], [X + sx * z, Y + sy * z], [X + sx * (z - 9), Y + sy * z]], col, a); };
+  brk(416, 224, 24, TH.g2, .5); brk(96, 96, 22, TH.g1, .4);
+  for (let i = 0; i < 6; i++) neon([[214 + i * 9, 146], [214 + i * 9, i % 3 ? 154 : 160]], TH.g1, .45);
+  c.setLineDash([7, 7]); neon([[288, 456], [432, 456]], TH.g1, .5); c.setLineDash([]);
+  c.globalAlpha = .35; c.fillStyle = TH.g2; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) c.fillRect(148 + i * 9, 428 + j * 9, 2.4, 2.4);
+  return cv2;
+}
 function drawBg(S) {
   const W = cv.width, H = cv.height;
   if (!BGT || BGT.res !== RES || BGT.th !== THK) {
     BGT = { res: RES, th: THK, bl: [blobSprite(TH.g1, 64), blobSprite(TH.g2, 64), blobSprite(C.pu, 64)] };
     STARS = []; for (let i = 0; i < 110; i++) STARS.push([Math.random(), Math.random(), .6 + Math.random() * 1.4, 0, 0, Math.floor(Math.random() * 3) + (Math.random() < .12 ? 3 : 0)]);
   }
-  x.fillStyle = TH.bg; x.fillRect(0, 0, W, H);
-  // 먼 층: 별(0.35배)
+  { // 바닥 타일: 화면 배율로 구운 한 장을 정수 자리에 그대로 반복(처치 순간 확대 중에만 늘려 찍음)
+    const TP = Math.ceil(512 * lay.s * lay.dpr); if (!BGT.tile || BGT.tp !== TP) { BGT.tile = [floorTile(TP, 0), floorTile(TP, 1)]; BGT.tp = TP; }
+    const hw = W / 2 / S, hh = H / 2 / S, z = Math.ceil(512 * S) + 1;
+    for (let i = Math.floor((G.cx - hw) / 512); i * 512 < G.cx + hw; i++) for (let j = Math.floor((G.cy - hh) / 512); j * 512 < G.cy + hh; j++) { const X = Math.round((i * 512 - G.cx) * S + W / 2), Y = Math.round((j * 512 - G.cy) * S + H / 2); const tl = BGT.tile[(i + j) & 1]; if (ZM === 1) x.drawImage(tl, X, Y); else x.drawImage(tl, X, Y, z, z); }
+  }
+  const PX = V && V.rm ? 0 : .35; // 움직임 줄이기: 시차 층 고정
   // 먼 층: 별(0.35배) — 밝기 3단계·색 2가지로 묶어 경로 6번만 채움(별마다 스타일 바꾸면 느림)
-  for (let k = 0; k < 6; k++) { x.globalAlpha = [.25, .45, .7][k % 3]; x.fillStyle = k < 3 ? '#cfe9ff' : TH.g1; x.beginPath(); for (const st of STARS) { if (st[5] !== k) continue; const sx = ((st[0] * W - G.cx * .35 * S) % W + W) % W, sy = ((st[1] * H - G.cy * .35 * S) % H + H) % H, z = st[2] * S * .8; x.rect(sx, sy, z, z); } x.fill(); }
+  for (let k = 0; k < 6; k++) { x.globalAlpha = [.25, .45, .7][k % 3]; x.fillStyle = k < 3 ? '#cfe9ff' : TH.g1; x.beginPath(); for (const st of STARS) { if (st[5] !== k) continue; const sx = ((st[0] * W - G.cx * PX * S) % W + W) % W, sy = ((st[1] * H - G.cy * PX * S) % H + H) % H, z = st[2] * S * .8; x.rect(sx, sy, z, z); } x.fill(); }
   { // 먼 층 2: 큰 윤곽 도형(0.6배) — 색마다 경로 한 번
-    const P = .6, cs = 380, ox = G.cx * P, oy = G.cy * P, hw = lay.vw / 2 + 160, hh = lay.vh / 2 + 160; x.lineWidth = Math.max(1, 1.1 * S);
+    const P = V && V.rm ? 0 : .6, cs = 380, ox = G.cx * P, oy = G.cy * P, hw = lay.vw / 2 + 160, hh = lay.vh / 2 + 160; x.lineWidth = Math.max(1, 1.1 * S);
     for (let k = 0; k < 2; k++) { x.strokeStyle = k ? TH.g2 : TH.g1; x.globalAlpha = k ? .2 : .22; x.beginPath();
       for (let i = Math.floor((ox - hw) / cs); i <= Math.floor((ox + hw) / cs); i++) for (let j = Math.floor((oy - hh) / cs); j <= Math.floor((oy + hh) / cs); j++) {
         const c = farCell(i, j); if (!c || c[3] !== k) continue; const X = (i * cs + c[0] - ox) * S + W / 2, Y = (j * cs + c[1] - oy) * S + H / 2;
@@ -775,7 +805,7 @@ function drawBg(S) {
   // 루미 주변 빛 웅덩이(미리 그린 그림 1장, 스킨 색)
   // 화면 크기 그대로 미리 그려 1:1 로 찍는다(늘려 찍으면 소프트웨어 그리기에서 3배 느림)
   { const pn = Math.round(150 * S) * 2; if (!BGT.pool || BGT.poolC !== SKC[1] || BGT.pool.width !== pn) { BGT.pool = poolSprite(SKC[1], pn); BGT.poolC = SKC[1]; }
-    if (G.mode !== 'dying' || G.dead > .9) x.drawImage(BGT.pool, Math.round((G.px - G.cx) * S + W / 2 - pn / 2), Math.round((G.py - G.cy) * S + H / 2 - pn / 2)); }
+    if (G.mode !== 'dying' || G.dead > .9) x.drawImage(BGT.pool, Math.round((G.px - G.cx) * S + W / 2 - pn / 2), Math.round((G.py - G.cy) * S + H / 2 - pn / 2)); } // 더하기('lighter') 합성은 세로폰에서 프레임 +0.7ms 라 보통 합성 유지(반투명이라 바닥 결·이음매는 빛 속에서도 보임)
   const x0 = G.cx - lay.vw / 2, y0 = G.cy - lay.vh / 2, x1 = x0 + lay.vw, y1 = y0 + lay.vh, T = 512;
   const i0 = Math.floor((x0 - 130) / T), i1 = Math.floor((x1 + 130) / T), j0 = Math.floor((y0 - 130) / T), j1 = Math.floor((y1 + 130) / T);
   const SX = wx => (wx - G.cx) * S + W / 2, SY = wy => (wy - G.cy) * S + H / 2;
@@ -788,15 +818,7 @@ function drawBg(S) {
     x.globalAlpha = .22; x.fillStyle = '#fff';
     for (const q of c.nut) for (const [ax, ay] of [[7, 7], [55, 7], [7, 55], [55, 55]]) { const X = SX(bx + q[0] + ax), Y = SY(by + q[1] + ay); x.fillRect(X, Y, 2 * S, 2 * S); }
   }
-  // 판 64 격자(흐리게) + 512 굵은 선
-  x.lineWidth = Math.max(1, S * .7);
-  for (let k = 0; k < 2; k++) {
-    const st = k ? T : 64; x.strokeStyle = k ? TH.g2 : TH.g1; x.globalAlpha = k ? .16 : .1; x.beginPath();
-    for (let gx = Math.floor(x0 / st) * st; gx < x1 + st; gx += st) { const X = SX(gx); x.moveTo(X, 0); x.lineTo(X, H); }
-    for (let gy = Math.floor(y0 / st) * st; gy < y1 + st; gy += st) { const Y = SY(gy); x.moveTo(0, Y); x.lineTo(W, Y); }
-    x.stroke();
-    if (k) { x.globalAlpha = .24; x.lineWidth = Math.max(1, S * .5); x.stroke(); } // 판 가장자리: 가는 밝은 선(HUD·보스 체력 막대를 지나도 깨진 선처럼 안 보이게 옅게)
-  }
+  // 판 64 격자·512 선은 바닥 타일에 구워 넣음(3라운드) — 프레임마다 긋지 않는다
   // 빛 웅덩이 안의 격자는 밝게(짧은 선 몇 개)
   if (G.mode !== 'dying') { const R = 128; x.strokeStyle = SKC[1]; x.lineWidth = Math.max(1, S * .8); x.globalAlpha = .2; x.beginPath();
     for (let gx = Math.ceil((G.px - R) / 64) * 64; gx <= G.px + R; gx += 64) { const h = Math.sqrt(R * R - (gx - G.px) ** 2), X = SX(gx); x.moveTo(X, SY(G.py - h)); x.lineTo(X, SY(G.py + h)); }
