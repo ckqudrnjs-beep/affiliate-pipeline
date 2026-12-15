@@ -503,3 +503,16 @@ body.mob #items { justify-content: flex-start; }
   #r-xp .xprow span { padding: 1px 6px; }
   #r-xp .xpbar .pb { width: 140px; }
 }
+#prog-keep { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px dashed rgba(255, 255, 255, .45); background: rgba(8, 30, 38, .55); color: #fff; font: 700 13px/1.2 inherit; cursor: pointer; max-width: 92vw; }
+#prog-keep.ok { border-style: solid; border-color: rgba(63, 224, 197, .6); color: #bff6ea; }
+#keep { position: fixed; inset: 0; z-index: 61; display: flex; align-items: center; justify-content: center; background: rgba(3, 14, 18, .72); }
+#keep.hidden { display: none; }
+#keep .kc { width: min(480px, 92vw); background: linear-gradient(160deg, rgba(14, 52, 62, .98), rgba(10, 30, 38, .98)); border: 1px solid rgba(255, 255, 255, .2); border-radius: 16px; padding: 14px 18px; color: #fff; text-align: left; }
+#keep .kc > b { font-size: 18px; }
+#keep p { font-size: 14px; line-height: 1.5; margin: 8px 0 12px; }
+#keep .kr { display: flex; gap: 8px; justify-content: flex-end; }
+#keep button { min-height: 44px; padding: 6px 16px; border-radius: 12px; font: 700 15px inherit; cursor: pointer; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; }
+#keep .kgo { background: #ffd36b; color: #2a2010; border-color: #ffd36b; }
+#start #prog-badge + #prog-keep { margin-top: -8px; }
+@media (max-height: 500px) { #prog-keep { min-height: 44px; padding: 4px 12px; font-size: 12px; } #start #prog-badge + #prog-keep { margin-top: -2px; } }
+@media (max-height: 500px) { #start #prog-keep { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); margin: 0; max-width: 40vw; } }

@@ -59,19 +59,49 @@
   // ───────── 저장(망가져도 버팀) ─────────
   const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo);
-  function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0 }; }
+  function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0, w: 0, t: 0 }; }
+  // 기록 지키기(BK 12/15 '데이터가 날아가면 게임과 사이트는 망하는겁니다'): 세 곳에 둠
+  //  ① isleProg(게임 쪽 저장) ② nr_bonus.isle(5락실 프로필 꾸러미 → 프로필이 있으면 서버로 동기화) ③ isleProgBak(최근 3개 사본)
+  //  읽을 때는 셋을 합치고(경험치·1위·판 수는 큰 쪽, 꾸미기는 나중 것), 쓸 때도 경험치는 절대 줄이지 않음. 서버 profile.js mergeIsle 과 같은 규칙.
+  const BAK = "isleProgBak", NR = "nr_bonus";
   let P = null;
-  function load() {
-    let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { o = null; }
-    const p = fresh();
-    if (o && typeof o === "object") {
-      p.xp = num(o.xp, 0, CUM[MAX_LV] * 20); p.streak = num(o.streak, 0, 999); p.top3 = num(o.top3, 0, 999); p.day = num(o.day, 0, 99999999); p.dayWin = num(o.dayWin, 0, 1); p.n = num(o.n, 0, 1e7);
-      const lv = levelOf(p.xp);
-      if (o.eq && typeof o.eq === "object") for (const [s] of SLOTS) { const it = BY_ID[o.eq[s]]; if (it && it.slot === s && it.lv <= lv) p.eq[s] = it.id; }
-    }
-    return (P = p);
+  function sane(o) {   // 아무 값 → 깨끗한 P(모르는 것은 0)
+    const p = fresh(); if (!o || typeof o !== "object") return p;
+    p.xp = num(o.xp, 0, 5000000); p.streak = num(o.streak, 0, 9999); p.top3 = num(o.top3, 0, 9999); p.day = num(o.day, 0, 99991231); p.dayWin = num(o.dayWin, 0, 1); p.n = num(o.n, 0, 1e6); p.w = num(o.w, 0, 1e6); p.t = num(o.t, 0, 9e12);
+    const lv = levelOf(p.xp);
+    if (o.eq && typeof o.eq === "object") for (const [s] of SLOTS) { const it = BY_ID[o.eq[s]]; if (it && it.slot === s && it.lv <= lv) p.eq[s] = it.id; }
+    return p;
   }
-  function save() { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); } catch (e) {} }
+  const toIsle = p => ({ v: VERSION, xp: p.xp, lv: levelOf(p.xp), st: p.streak, t3: p.top3, w: p.w, m: p.n, eq: Object.fromEntries(SLOTS.map(([s]) => [s, p.eq[s]]).filter(e => e[1])), d: p.day, dw: p.dayWin, t: p.t });
+  const fromIsle = i => (i && typeof i === "object" ? sane({ xp: i.xp, streak: i.st, top3: i.t3, w: i.w, n: i.m, eq: i.eq, day: i.d, dayWin: i.dw, t: i.t }) : null);
+  function merge(a, b) {   // 둘 다 P 모양
+    if (!a) return b; if (!b) return a;
+    const hi = b.xp > a.xp || (b.xp === a.xp && b.t >= a.t) ? b : a, nw = b.t >= a.t ? b : a;
+    const o = sane({ ...hi, xp: Math.max(a.xp, b.xp), w: Math.max(a.w, b.w), n: Math.max(a.n, b.n), t: Math.max(a.t, b.t), eq: nw.eq });
+    return o;
+  }
+  const rd = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  function load() {
+    let p = null;
+    const main = rd(KEY); if (main && typeof main === "object") p = sane(main);
+    const nr = rd(NR); if (nr && nr.isle) p = merge(p, fromIsle(nr.isle));
+    const bak = rd(BAK); if (Array.isArray(bak)) for (const b of bak.slice(-3)) p = merge(p, sane(b));
+    P = p || fresh();
+    // 다른 곳(프로필 꾸러미·사본)에서 더 큰 기록을 찾았으면 게임 쪽 저장·사본에도 바로 적어 둠(다음에 그 칸이 바뀌어도 안 잃게)
+    const m0 = main && typeof main === "object" ? sane(main) : null;
+    if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w)) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
+    return P;
+  }
+  function save(snap) {
+    P.t = Date.now();
+    // 다른 창(사이트·다른 탭)이 그새 더 많이 쌓았으면 그것과 합침 → 절대 줄지 않음
+    const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.xp > P.xp) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
+    const lv = levelOf(P.xp);
+    try { localStorage.setItem(KEY, JSON.stringify({ ...P, lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); } catch (e) {}
+    // 5락실 프로필 꾸러미: isle 칸만 고쳐 씀(코인 등 다른 칸은 그대로). 꾸러미가 깨져 읽히지 않으면 건드리지 않음
+    try { const raw = localStorage.getItem(NR); let o = raw ? JSON.parse(raw) : {}; if (o && typeof o === "object" && !Array.isArray(o)) { o.isle = toIsle(P); localStorage.setItem(NR, JSON.stringify(o)); } } catch (e) {}
+    if (snap) { try { let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
+  }
   function get() { return P || load(); }
   function equip(slot, id) { const p = get(), it = id && BY_ID[id]; if (id && (!it || it.slot !== slot || it.lv > levelOf(p.xp))) return false; p.eq[slot] = id || null; save(); fire(); return true; }
   // 같이 하기: 내 꾸미기를 'suit.helmet.gun.tag' 짧은 글로. 받은 글은 아는 id 만 남김(레벨은 남의 기기라 못 봄 · 겉모습뿐이라 괜찮음)
@@ -82,7 +112,7 @@
 
   // ───────── 판 끝 정산 ─────────
   function award(m0) {
-    const p = get(), d = today();
+    const p = load(), d = today();   // 다른 창에서 바뀐 것까지 다시 읽고 시작
     if (p.day !== d) { p.day = d; p.dayWin = 0; }
     const m = Object.assign({ surv: 0, place: 8, places: 8, win: false, kills: 0, assists: 0, revives: 0, dmg: 0 }, m0);
     m.surv = Math.max(0, Math.min(3600, +m.surv || 0)); m.place = Math.max(1, Math.min(m.places, m.place | 0 || m.places));
@@ -101,12 +131,12 @@
     for (const l of lines) if (l.pct) l.v = Math.round(base * l.pct / 100);
     total += bonus;
     const before = p.xp, lv0 = levelOf(before);
-    p.xp = before + total; p.streak = m.streak; p.top3 = m.top3; p.n++; if (m.firstWinToday) p.dayWin = 1;
+    p.xp = before + total; p.streak = m.streak; p.top3 = m.top3; p.n++; if (m.win) p.w++; if (m.firstWinToday) p.dayWin = 1;
     const lv1 = levelOf(p.xp);
-    save();
+    save(true);
     return { lines, total, capped, before, after: p.xp, lv0, lv1, streak: m.streak, unlocked: ITEMS.filter(i => i.lv > lv0 && i.lv <= lv1) };
   }
-  function addXp(n) { const p = get(), lv0 = levelOf(p.xp); p.xp = Math.max(0, p.xp + (n | 0)); save(); badge(); return { xp: p.xp, lv0, lv: levelOf(p.xp) }; }
+  function addXp(n) { const p = load(), lv0 = levelOf(p.xp); p.xp = Math.max(0, p.xp + Math.max(0, n | 0)); save(true); badge(); return { xp: p.xp, lv0, lv: levelOf(p.xp) }; }   // 시험용: 더하기만(빼기 없음)
 
   // ───────── 화면: 시작 화면 배지 ─────────
   function badge() {
@@ -117,8 +147,29 @@
       const tag = st.querySelector(".tag"); (tag || st.firstChild).insertAdjacentElement("afterend", b);
       b.addEventListener("click", e => { e.stopPropagation(); openEquip(); });
     }
+    keepBtn(b);
     const p = get(), I = lvInfo(p.xp), t = p.eq.tag && BY_ID[p.eq.tag];
     b.innerHTML = `<span class="lv">Lv ${I.lv}</span><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? "최고 레벨" : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb">꾸미기</span>`;
+  }
+
+  // ───────── 화면: 별명·기록 지키기(5락실 프로필 = 별명 + 복구 코드. 두 번째 프로필 체계는 만들지 않음) ─────────
+  const LSg = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  function keepBtn(after) {
+    let k = $("prog-keep");
+    if (!k) { k = document.createElement("button"); k.id = "prog-keep"; k.type = "button"; after.insertAdjacentElement("afterend", k); k.addEventListener("click", e => { e.stopPropagation(); openKeep(); }); }
+    const nick = LSg("nr_nick"), code = LSg("nr_pcode");
+    k.classList.toggle("ok", !!(nick && code));
+    k.textContent = nick && code ? `${nick.slice(0, 14)} · 기록이 서버에 저장돼요` : "별명·기록 지키기";
+  }
+  function openKeep() {
+    let ov = $("keep"); const nick = LSg("nr_nick"), code = LSg("nr_pcode");
+    if (!ov) { ov = document.createElement("div"); ov.id = "keep"; document.body.appendChild(ov); ov.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (e.target === ov || (b && b.dataset.x)) ov.classList.add("hidden"); if (b && b.dataset.go) { try { (window.top || window).location.href = "/profile"; } catch (er) { location.href = "/profile"; } } }); }
+    ov.classList.remove("hidden");
+    const I = lvInfo(get().xp);
+    ov.innerHTML = `<div class="kc"><b>별명·기록 지키기</b>${nick && code
+      ? `<p>별명 <b>${esc(nick)}</b> · 5락실 프로필에 연결돼 있어요. 레벨(Lv ${I.lv})·꾸미기는 판이 끝날 때마다 이 기기와 서버에 같이 저장돼요. 다른 기기에서는 프로필의 <b>복구 코드</b>로 불러오면 그대로 이어져요.</p>`
+      : `<p>지금 레벨(Lv ${I.lv})·꾸미기는 <b>이 기기에만</b> 저장돼 있어요. 5락실 프로필에서 별명을 정하고 <b>복구 코드</b>를 받으면 서버에 같이 저장돼서, 기기를 바꾸거나 브라우저를 지워도 이어서 할 수 있어요. 방에서 보이는 이름도 그 별명이 돼요.</p>`}
+      <div class="kr">${nick && code ? "" : '<button data-go="1" class="kgo">5락실 프로필 만들기</button>'}<button data-x="1" class="kx">닫기</button></div></div>`;
   }
 
   // ───────── 화면: 꾸미기 ─────────
@@ -210,7 +261,9 @@
     badge();
   }
 
-  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, get, load, equip, cosCode, parseCos, myCos, award, addXp, badge, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
+  // 다른 창(5락실 페이지가 서버에서 받아 합친 기록 등)이 저장소를 바꾸면 다시 읽음
+  addEventListener("storage", e => { if (e.key === KEY || e.key === NR || e.key === null) { load(); badge(); fire(); } });
+  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, get, load, equip, merge, toIsle, fromIsle, cosCode, parseCos, myCos, award, addXp, badge, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
   load();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", badge); else badge();
 })();
