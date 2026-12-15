@@ -1,5 +1,5 @@
 {
- "_note": "삼촌 글 검색어 후보 (BK 12/14 '가장 핫한 키워드를 추려서 검색어에 노출 시키고 유입 인원을 늘려 꾸준하게'). 사이트 범위(살림·돈) 안의 말만. peak = 검색이 몰리는 달(계절 달력, 키 없을 때 순서). 실제 검색 수는 네이버 검색광고 키워드 도구로 매주 잰다(pipeline.keyword_radar). 새 분류를 만들지 않는다(DIRECTION 2-1). source 가 있는 세금·지원금 검색어는 해마다 숫자가 바뀌므로, 글에 그 해 공식 안내로 확인한 'YYYY년 기준'을 적어야 통과한다(articles.validate). 한 낱말 검색어는 큰 기관·매체가 차지하므로 두세 낱말로 쓴다. covered_by = 낱말 맞춤으로 못 잡는 '이미 쓴 글'을 사람이 적어 둔 것.",
+ "_note": "삼촌 글 검색어 후보 (BK 12/14 '가장 핫한 키워드를 추려서 검색어에 노출 시키고 유입 인원을 늘려 꾸준하게'). 사이트 범위(살림·돈) 안의 말만. peak = 검색이 몰리는 달(계절 달력, 키 없을 때 순서). 실제 검색 수는 네이버 검색광고 키워드 도구로 매주 잰다(pipeline.keyword_radar). 새 분류를 만들지 않는다(DIRECTION 2-1). source 가 있는 세금·지원금 검색어는 해마다 숫자가 바뀌므로, 글에 그 해 공식 안내로 확인한 'YYYY년 기준'을 적어야 통과한다(articles.validate). 한 낱말 검색어는 큰 기관·매체가 차지하므로 두세 낱말로 쓴다. covered_by = 낱말 맞춤으로 못 잡는 '이미 쓴 글'을 사람이 적어 둔 것. en = 논문 검색(OpenAlex)용 영어 질의, tag = 공식 자료 묶음(config/official_sources.json).",
  "keywords": [
   {
    "q": "연말정산 기간",
@@ -7,14 +7,18 @@
     1,
     2
    ],
-   "source": "홈택스·국세청 연말정산 안내"
+   "source": "홈택스·국세청 연말정산 안내",
+   "en": "year-end tax settlement employees tax refund behavior",
+   "tag": "tax"
   },
   {
    "q": "연말정산 간소화",
    "peak": [
     1
    ],
-   "source": "홈택스·국세청 연말정산 안내"
+   "source": "홈택스·국세청 연말정산 안내",
+   "en": "pre-filled tax return simplification compliance",
+   "tag": "tax"
   },
   {
    "q": "연말정산 환급",
@@ -22,7 +26,9 @@
     2,
     3
    ],
-   "source": "홈택스·국세청 연말정산 안내"
+   "source": "홈택스·국세청 연말정산 안내",
+   "en": "tax refund anticipation household spending",
+   "tag": "tax"
   },
   {
    "q": "연말정산 카드 공제",
@@ -30,14 +36,18 @@
     11,
     12
    ],
-   "source": "홈택스·국세청 연말정산 안내"
+   "source": "홈택스·국세청 연말정산 안내",
+   "en": "credit card income tax deduction consumption Korea",
+   "tag": "tax"
   },
   {
    "q": "자동차세 연납",
    "peak": [
     1
    ],
-   "source": "위택스(지방세) 자동차세 안내"
+   "source": "위택스(지방세) 자동차세 안내",
+   "en": "prepayment discount tax compliance behavior",
+   "tag": "tax"
   },
   {
    "q": "자동차세 납부 기간",
@@ -45,7 +55,9 @@
     6,
     12
    ],
-   "source": "위택스(지방세) 자동차세 안내"
+   "source": "위택스(지방세) 자동차세 안내",
+   "en": "vehicle tax payment deadline compliance reminder",
+   "tag": "tax"
   },
   {
    "q": "재산세 납부 기간",
@@ -53,14 +65,18 @@
     7,
     9
    ],
-   "source": "위택스 재산세 안내"
+   "source": "위택스 재산세 안내",
+   "en": "property tax payment timing household liquidity",
+   "tag": "tax"
   },
   {
    "q": "종합소득세 신고 방법",
    "peak": [
     5
    ],
-   "source": "홈택스·국세청 종합소득세 안내"
+   "source": "홈택스·국세청 종합소득세 안내",
+   "en": "self-employed income tax filing compliance complexity",
+   "tag": "tax"
   },
   {
    "q": "근로장려금 지급일",
@@ -71,21 +87,27 @@
     9,
     12
    ],
-   "source": "국세청 근로·자녀장려금 안내"
+   "source": "국세청 근로·자녀장려금 안내",
+   "en": "earned income tax credit payment timing household spending",
+   "tag": "tax"
   },
   {
    "q": "건강보험료 정산",
    "peak": [
     4
    ],
-   "source": "국민건강보험공단 안내"
+   "source": "국민건강보험공단 안내",
+   "en": "health insurance premium income-based adjustment",
+   "tag": "tax"
   },
   {
    "q": "설 선물 예산",
    "peak": [
     1,
     2
-   ]
+   ],
+   "en": "holiday gift spending budgeting",
+   "tag": "money"
   },
   {
    "q": "명절 용돈",
@@ -93,34 +115,44 @@
     1,
     2,
     9
-   ]
+   ],
+   "en": "holiday cash gifts family transfers",
+   "tag": "money"
   },
   {
    "q": "추석 예산",
    "peak": [
     9
-   ]
+   ],
+   "en": "holiday spending household budget seasonal",
+   "tag": "money"
   },
   {
    "q": "세뱃돈 얼마",
    "peak": [
     1,
     2
-   ]
+   ],
+   "en": "cash gifts children money socialization",
+   "tag": "money"
   },
   {
    "q": "신학기 준비물",
    "peak": [
     2,
     3
-   ]
+   ],
+   "en": "back-to-school spending household",
+   "tag": "money"
   },
   {
    "q": "입학 준비 비용",
    "peak": [
     1,
     2
-   ]
+   ],
+   "en": "school entry costs household expenditure children",
+   "tag": "money"
   },
   {
    "q": "이사 비용",
@@ -128,60 +160,78 @@
     2,
     3,
     9
-   ]
+   ],
+   "en": "residential moving costs household relocation",
+   "tag": "home"
   },
   {
    "q": "전입신고",
    "peak": [
     2,
     3
-   ]
+   ],
+   "en": "residential registration moving administrative burden",
+   "tag": "home"
   },
   {
    "q": "어린이날 선물",
    "peak": [
     4,
     5
-   ]
+   ],
+   "en": "children gift spending parents",
+   "tag": "money"
   },
   {
    "q": "가정의 달 용돈",
    "peak": [
     5
-   ]
+   ],
+   "en": "intergenerational transfers adult children parents",
+   "tag": "money"
   },
   {
    "q": "아이 용돈",
    "peak": [
     3
-   ]
+   ],
+   "en": "children allowance pocket money financial literacy",
+   "tag": "money"
   },
   {
    "q": "가계부 쓰는 법",
    "peak": [
     1,
     12
-   ]
+   ],
+   "en": "expense tracking budgeting household financial behavior",
+   "tag": "money"
   },
   {
    "q": "52주 저금",
    "peak": [
     1,
     12
-   ]
+   ],
+   "en": "savings challenge commitment device saving behavior",
+   "tag": "money"
   },
   {
    "q": "구독료 정리",
    "peak": [
     1
-   ]
+   ],
+   "en": "subscription inertia consumer forgotten subscriptions",
+   "tag": "money"
   },
   {
    "q": "통신비 줄이기",
    "peak": [
     1,
     3
-   ]
+   ],
+   "en": "mobile phone plan switching consumer inertia overpayment",
+   "tag": "money"
   },
   {
    "q": "전기요금 누진제",
@@ -190,14 +240,18 @@
     8,
     12,
     1
-   ]
+   ],
+   "en": "increasing block electricity tariff residential consumption",
+   "tag": "energy"
   },
   {
    "q": "여름 전기요금",
    "peak": [
     7,
     8
-   ]
+   ],
+   "en": "summer residential electricity demand cooling cost",
+   "tag": "energy"
   },
   {
    "q": "에어컨 전기요금",
@@ -205,21 +259,27 @@
     6,
     7,
     8
-   ]
+   ],
+   "en": "air conditioner energy consumption household setpoint",
+   "tag": "energy"
   },
   {
    "q": "선풍기 전기세",
    "peak": [
     6,
     7
-   ]
+   ],
+   "en": "electric fan thermal comfort energy saving air conditioning",
+   "tag": "energy"
   },
   {
    "q": "제습기 전기세",
    "peak": [
     6,
     7
-   ]
+   ],
+   "en": "dehumidifier energy use indoor humidity",
+   "tag": "energy"
   },
   {
    "q": "겨울 전기요금",
@@ -228,7 +288,9 @@
     1,
     2
    ],
-   "covered_by": "electric-bill-over-400kwh-monthly-simulation"
+   "covered_by": "electric-bill-over-400kwh-monthly-simulation",
+   "en": "winter residential electricity consumption heating",
+   "tag": "energy"
   },
   {
    "q": "난방비 아끼는 법",
@@ -236,14 +298,18 @@
     12,
     1,
     2
-   ]
+   ],
+   "en": "household heating energy saving behavior thermostat",
+   "tag": "energy"
   },
   {
    "q": "가스비 아끼기",
    "peak": [
     12,
     1
-   ]
+   ],
+   "en": "residential natural gas consumption heating behavior",
+   "tag": "energy"
   },
   {
    "q": "보일러 외출모드",
@@ -251,7 +317,9 @@
     11,
     12,
     1
-   ]
+   ],
+   "en": "thermostat setback heating schedule energy savings",
+   "tag": "energy"
   },
   {
    "q": "전기장판 전기세",
@@ -260,7 +328,9 @@
     12,
     1
    ],
-   "covered_by": "hot-water-mat-vs-electric-mat-bill"
+   "covered_by": "hot-water-mat-vs-electric-mat-bill",
+   "en": "personal heating electric blanket energy thermal comfort",
+   "tag": "energy"
   },
   {
    "q": "온풍기 전기세",
@@ -268,7 +338,9 @@
     11,
     12,
     1
-   ]
+   ],
+   "en": "portable electric space heater energy use",
+   "tag": "energy"
   },
   {
    "q": "라디에이터 전기세",
@@ -276,14 +348,18 @@
     11,
     12,
     1
-   ]
+   ],
+   "en": "electric radiator space heating energy consumption",
+   "tag": "energy"
   },
   {
    "q": "가습기 고르는 법",
    "peak": [
     11,
     12
-   ]
+   ],
+   "en": "indoor humidity humidifier winter health",
+   "tag": "home"
   },
   {
    "q": "결로 없애는 법",
@@ -291,95 +367,123 @@
     12,
     1
    ],
-   "covered_by": "veranda-condensation-diary"
+   "covered_by": "veranda-condensation-diary",
+   "en": "window condensation indoor humidity ventilation mold",
+   "tag": "home"
   },
   {
    "q": "뽁뽁이 단열",
    "peak": [
     11,
     12
-   ]
+   ],
+   "en": "window insulation film heat loss residential",
+   "tag": "energy"
   },
   {
    "q": "수도 동파",
    "peak": [
     12,
     1
-   ]
+   ],
+   "en": "frozen water pipes cold weather residential",
+   "tag": "home"
   },
   {
    "q": "김장 비용",
    "peak": [
     11
-   ]
+   ],
+   "en": "kimchi preparation household food cost",
+   "tag": "money"
   },
   {
    "q": "장마 습기",
    "peak": [
     6,
     7
-   ]
+   ],
+   "en": "indoor humidity monsoon mold dehumidification",
+   "tag": "home"
   },
   {
    "q": "여름휴가 경비",
    "peak": [
     7
-   ]
+   ],
+   "en": "vacation spending budgeting tourism household",
+   "tag": "money"
   },
   {
    "q": "캠핑 전기",
    "peak": [
     5,
     10
-   ]
+   ],
+   "en": "camping portable power electricity consumption",
+   "tag": "travel"
   },
   {
    "q": "차박 준비물",
    "peak": [
     10,
     11
-   ]
+   ],
+   "en": "car camping carbon monoxide safety",
+   "tag": "car"
   },
   {
    "q": "겨울 타이어 공기압",
    "peak": [
     12,
     1
-   ]
+   ],
+   "en": "tire pressure cold temperature fuel economy safety",
+   "tag": "car"
   },
   {
    "q": "자동차 배터리 방전",
    "peak": [
     12,
     1
-   ]
+   ],
+   "en": "car battery failure cold weather",
+   "tag": "car"
   },
   {
    "q": "귀성길 준비",
    "peak": [
     1,
     9
-   ]
+   ],
+   "en": "long-distance driving fatigue holiday travel safety",
+   "tag": "car"
   },
   {
    "q": "기름값 계산",
    "peak": [
     1,
     9
-   ]
+   ],
+   "en": "fuel economy driving behavior fuel cost",
+   "tag": "car"
   },
   {
    "q": "해외직구 관세",
    "peak": [
     11,
     12
-   ]
+   ],
+   "en": "cross-border e-commerce de minimis customs",
+   "tag": "shopping"
   },
   {
    "q": "직구 반품",
    "peak": [
     12
-   ]
+   ],
+   "en": "cross-border online shopping product returns consumer",
+   "tag": "shopping"
   },
   {
    "q": "보조배터리 기내 반입",
@@ -387,40 +491,52 @@
     1,
     7,
     12
-   ]
+   ],
+   "en": "lithium battery power bank aviation safety",
+   "tag": "travel"
   },
   {
    "q": "해외여행 전압 플러그",
    "peak": [
     1,
     7
-   ]
+   ],
+   "en": "travel adapter voltage electrical safety",
+   "tag": "travel"
   },
   {
    "q": "대기전력 줄이기",
    "peak": [
     1
-   ]
+   ],
+   "en": "standby power consumption household appliances",
+   "tag": "energy"
   },
   {
    "q": "로봇청소기 전기세",
    "peak": [
     3
-   ]
+   ],
+   "en": "robot vacuum cleaner energy consumption",
+   "tag": "energy"
   },
   {
    "q": "건조기 전기세",
    "peak": [
     3,
     7
-   ]
+   ],
+   "en": "clothes dryer energy consumption household",
+   "tag": "energy"
   },
   {
    "q": "숨은 돈 찾기",
    "peak": [
     1,
     12
-   ]
+   ],
+   "en": "unclaimed financial assets dormant accounts",
+   "tag": "money"
   }
  ]
 }

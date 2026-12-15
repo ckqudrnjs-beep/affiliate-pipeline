@@ -1,0 +1,80 @@
+import datetime as dt
+import json
+import pathlib
+import unittest
+
+from pipeline import articles, sources as S
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def work(title, venue="PLoS ONE", host="Public Library of Science", cited=50, doi="https://doi.org/10.1/x", abstract="thermostat heating energy savings"):
+    return {"title": title, "doi": doi, "publication_year": 2019, "cited_by_count": cited,
+            "primary_location": {"source": {"display_name": venue, "host_organization_name": host, "is_in_doaj": True}},
+            "abstract_inverted_index": {w: [i] for i, w in enumerate(abstract.split())},
+            "authorships": [{"author": {"display_name": n}} for n in ("A Kim", "B Lee", "C Park")]}
+
+
+class SourcesTest(unittest.TestCase):
+    def test_config_has_en_and_tag(self):
+        kws = json.loads((ROOT / "config/search_keywords.json").read_text(encoding="utf-8"))["keywords"]
+        tags = json.loads((ROOT / "config/official_sources.json").read_text(encoding="utf-8"))["tags"]
+        for k in kws:
+            self.assertTrue(k.get("en"), k["q"])
+            self.assertIn(k.get("tag"), tags, k["q"])
+        for lst in tags.values():
+            for o in lst:
+                self.assertTrue(o["url"].startswith("https://"), o)
+
+    def test_abstract_and_quality(self):
+        self.assertEqual(S.abstract({"b": [1], "a": [0]}), "a b")
+        self.assertTrue(S.quality_ok(work("Thermostat heating")))
+        self.assertFalse(S.quality_ok(work("x", venue="International Journal of Research in X", host="")))  # 막는 저널
+        self.assertFalse(S.quality_ok(work("x", host="Unknown Press", cited=20)))                            # 모르는 곳은 30회부터
+        self.assertFalse(S.quality_ok({**work("x"), "doi": None}))
+
+    def test_relevance_drops_off_topic(self):
+        en = "tire pressure cold temperature fuel economy safety"
+        self.assertEqual(S.relevance(work("Recycling waste tires into rubber", abstract="rubber recycling"), en), 0.0)
+        self.assertGreaterEqual(S.relevance(work("Tire pressure and fuel economy in cold temperature",
+                                                 abstract="tire pressure cold temperature fuel economy safety"), en), 0.5)
+
+    def test_find_papers_checks_doi(self):
+        data = {"results": [work("Programmable thermostat heating energy savings", doi="https://doi.org/10.1/a"),
+                            work("Thermostat heating energy savings study", doi="https://doi.org/10.1/b")]}
+        got = S.find_papers("thermostat heating energy savings", fetch=lambda u: data, check=lambda d: d.endswith("/a"))
+        self.assertEqual([p["url"] for p in got], ["https://doi.org/10.1/a"])  # DOI 없는 것은 뺌
+        self.assertEqual(got[0]["authors"][:2], ["A Kim", "B Lee"])
+        pack = S.build_pack({"q": "난방비 아끼는 법", "en": "thermostat heating energy savings", "tag": "energy"},
+                            {"energy": [{"name": "한국에너지공단", "url": "https://ok"}, {"name": "죽은 곳", "url": "https://dead"}]},
+                            dt.date(2026, 12, 15), check=lambda d: True, ok=lambda u: u == "https://ok", fetch=lambda u: data)
+        self.assertEqual([o["name"] for o in pack["official"]], ["한국에너지공단"])  # 안 열리는 주소는 뺌
+        self.assertEqual(len(S.pack_urls(pack)), 3)
+
+    def test_validate_sources_only_from_pack(self):
+        pack = {"search": "가계부 쓰는 법", "papers": [{"kind": "paper", "url": "https://doi.org/10.1/a", "title": "T", "venue": "V",
+                                                     "year": 2019, "authors": ["A", "B", "C"]}],
+                "official": [{"kind": "official", "name": "통계청 KOSIS", "url": "https://kosis.kr/"}]}
+        orig = articles._PACKS
+        articles._PACKS = {"가계부 쓰는 법": pack}
+        try:
+            body = "PLOS ONE 2019년 논문을 읽어 보니 … 통계청 KOSIS 에서 확인해 보니 …"
+            a = {"date": "2026-12-18", "search": "가계부 쓰는 법", "body": body,
+                 "sources": [{"url": "https://doi.org/10.1/a", "cite": "PLOS ONE 2019년 논문"}, {"url": "https://kosis.kr/", "cite": "통계청 KOSIS"}]}
+            self.assertEqual(articles.source_problems(a), [])
+            self.assertTrue(articles.source_problems({**a, "sources": a["sources"][:1]}))                      # 2개 이상
+            fake = {**a, "sources": a["sources"] + [{"url": "https://doi.org/10.9/fake", "cite": "통계청 KOSIS"}]}
+            self.assertTrue(any("꾸러미에 없는" in e for e in articles.source_problems(fake)))                   # 가짜 인용
+            self.assertTrue(articles.source_problems({**a, "body": "출처 이름 없음"}))                           # 본문에서 불러야
+            only_off = {**a, "sources": [a["sources"][1], {"url": "https://kosis.kr/", "cite": "통계청 KOSIS"}]}
+            self.assertTrue(any("논문" in e for e in articles.source_problems(only_off)))
+            self.assertEqual(articles.source_problems({**only_off, "no_paper_reason": "맞는 논문 없음"}), [])
+            self.assertEqual(articles.source_problems({**a, "date": "2026-12-17", "sources": []}), [])          # 옛 글
+            self.assertEqual(articles.source_problems({**a, "search": "꾸러미 없는 말", "sources": []}), [])     # 꾸러미 없으면 예전대로
+            h = articles.refs_html(a)
+            self.assertIn("삼촌이 참고한 자료", h)
+            self.assertIn("A, B 외 (2019). T. <i>V</i>", h)
+            self.assertIn('href="https://kosis.kr/"', h)
+            self.assertIn("citation", articles.ld(a | {"slug": "s", "title": "t", "desc": "d"}, "https://x"))
+        finally:
+            articles._PACKS = orig

@@ -121,7 +121,29 @@ def page_body(a: dict, cards: str, naver: str = "") -> str:
           f'<div class="grid">{cards}</div>') if cards else ""
     return (f'<article class="article"><p class="small"><a href="../guide.html">삼촌의 글</a></p><h1>{e(a["title"])}</h1>'
             f'<p class="meta">{d.year}년 {d.month}월 {d.day}일 · <a href="../about.html">돈 줍는 삼촌</a></p><p class="lede">{e(a["desc"])}</p>'
-            f'{BL.photo_block(a)}{render(a["body"])}{ad}{naver}{BL.author_box()}</article>')
+            f'{BL.photo_block(a)}{render(a["body"])}{refs_html(a)}{ad}{naver}{BL.author_box()}</article>')
+
+
+def refs_html(a: dict) -> str:
+    """글 끝 '삼촌이 참고한 자료'. 표시 내용은 근거 꾸러미(확인된 자료)에서 가져온다: 글이 제목·저널을 바꿔 적어도 원래대로 나온다."""
+    srcs = a.get("sources") or []
+    if not srcs:
+        return ""
+    e = html.escape
+    by_url = {s["url"]: s for s in pack_for(a.get("search", "")).get("papers", []) + pack_for(a.get("search", "")).get("official", [])}
+    items = []
+    for s in srcs:
+        r = by_url.get(s.get("url", ""), {})
+        if r.get("kind") == "paper":
+            who = ", ".join(r.get("authors", [])[:2]) + (" 외" if len(r.get("authors", [])) > 2 else "")
+            text = f'{e(who)} ({r.get("year")}). {e(r.get("title", ""))}. <i>{e(r.get("venue", ""))}</i>'
+        elif r:
+            text = e(r.get("name", ""))
+        else:
+            continue
+        note = f' · {e(s["note"])}' if s.get("note") else ""
+        items.append(f'<li><a href="{e(s["url"])}" rel="noopener" target="_blank">{text}</a>{note}</li>')
+    return f'<section class="refs"><h2>삼촌이 참고한 자료</h2><ol>{"".join(items)}</ol></section>' if items else ""
 
 
 def list_body(arts: list[dict]) -> str:
@@ -142,7 +164,8 @@ def home_block(arts: list[dict], n: int = 3) -> str:
 def ld(a: dict, base: str) -> dict:
     return {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["desc"],
             "datePublished": a["date"], "dateModified": a.get("updated", a["date"]), "inLanguage": "ko",
-            "author": {"@type": "Organization", "name": "돈 줍는 삼촌"}, "mainEntityOfPage": f"{base}/guide/{a['slug']}.html"}
+            "author": {"@type": "Organization", "name": "돈 줍는 삼촌"}, "mainEntityOfPage": f"{base}/guide/{a['slug']}.html",
+            **({"citation": [s["url"] for s in a["sources"] if s.get("url")]} if a.get("sources") else {})}
 
 
 BANNED = ("직접 써 봤", "직접 사용해 보니", "써 보니 효과", "실사용 후기", "내돈내산", "최저가 보장", "무조건", "100% 효과", "완치", "치료", "부작용 없", "역대급 할인", "지금 안 사면")
@@ -187,6 +210,7 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
         elif not 0 <= a.get("title", "").find(q) <= 10 or q not in a.get("desc", ""):
             err.append(f"검색어 '{q}'를 제목 맨 앞쪽(10자 안에서 시작)과 desc 에 그대로 넣기")
         err += tax_problems(a, q)
+        err += source_problems(a)
     if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")) and not ASSUME_MARK.search(a.get("title", "")):
         err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'처럼 조건을 적거나 제목에서 숫자를 빼기")
     return err
@@ -240,6 +264,41 @@ def tax_problems(a: dict, q: str) -> list[str]:
         return [f"세금·지원금 글 '{q}': 해마다 바뀌는 숫자라 {src}를 열어 확인하고 본문에 '{y}년 기준(○월 ○일 ○○ 안내 확인)'처럼 적기. "
                 "확인 못 하면 숫자를 빼거나 다른 검색어로"]
     return []
+
+
+SOURCES_RULES_FROM = "2026-12-18"  # 근거 꾸러미 출처 (BK 12/15 '유명한 잡지나 저널이나 학술지 … 출처는 넣어야 되고')
+_PACKS: dict | None = None
+
+
+def pack_for(q: str, path: pathlib.Path = pathlib.Path(__file__).resolve().parents[2] / "data/sources/packs.json") -> dict:
+    global _PACKS
+    if _PACKS is None:
+        try:
+            _PACKS = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _PACKS = {}
+    return _PACKS.get(q, {}) if q else {}
+
+
+def source_problems(a: dict) -> list[str]:
+    """꾸러미(data/sources/packs.json)가 있는 검색어의 글은 그 안의 확인된 자료만, 2~5개, 본문에서 이름을 불러 쓴다."""
+    pack = pack_for(a.get("search", ""))
+    if a.get("date", "") < SOURCES_RULES_FROM or not (pack.get("papers") or pack.get("official")):
+        return []
+    srcs, err = a.get("sources") or [], []
+    allowed = {s["url"]: s for s in pack.get("papers", []) + pack.get("official", [])}
+    if not 2 <= len(srcs) <= 5:
+        err.append(f"sources 2~5개 필요 (지금 {len(srcs)}개): data/sources/packs.json 의 '{a['search']}' 꾸러미에서 고르기")
+    for s in srcs:
+        u = s.get("url", "")
+        if u not in allowed:
+            err.append(f"꾸러미에 없는 출처(가짜 인용 방지): {u or '(주소 없음)'}")
+        elif not s.get("cite") or s["cite"] not in a.get("body", ""):
+            err.append(f"출처 {u}: cite(본문에서 부르는 이름, 예 'PLOS ONE 2019년 논문')를 적고 본문에서 그 이름 그대로 한 번 쓰기")
+    if pack.get("papers") and not any(allowed.get(s.get("url"), {}).get("kind") == "paper" for s in srcs):
+        if not a.get("no_paper_reason"):
+            err.append("꾸러미에 논문이 있으면 1편 이상 쓰거나, 주제와 맞는 논문이 없으면 no_paper_reason 에 이유 한 줄")
+    return err
 
 
 def search_dup_problems(arts: list[dict]) -> list[str]:
