@@ -221,19 +221,25 @@ function shape(c, sh, r) {
 }
 // 적 몸: 어두운 바탕 + 색 채움(가운데 진하게) + 구워 넣은 빛 테두리 + 안쪽 선 + 밝은 코어(모두 미리 그림, 프레임 비용 0)
 function enemySprite(t, flash) {
-  const e = ET[t], pad = 16, sz = (e.r * 2 + pad * 2) * RES, cv = mkc(sz, sz), c = cv.getContext('2d'), boss = t === 'boss';
+  const e = ET[t], tw = t === 'twin' || t === 'mini', vr = e.r * (tw ? 1.3 : 1), pad = 16, sz = Math.ceil((vr * 2 + pad * 2) * RES), cv = mkc(sz, sz), c = cv.getContext('2d'), boss = t === 'boss'; // tw: 쌍둥이 방울·작은 방울은 그림만 1.3배(판정 반지름 e.r 그대로) — 보석·줍는 것으로 안 보이게
   c.translate(sz / 2, sz / 2); c.scale(RES, RES);
-  c.shadowColor = e.col; c.shadowBlur = 16; c.fillStyle = flash ? '#ffffff' : '#0b0620'; shape(c, e.sh, e.r); c.fill(); c.shadowBlur = 0;
+  c.shadowColor = e.col; c.shadowBlur = 16; c.fillStyle = flash ? '#ffffff' : '#0b0620'; shape(c, e.sh, vr); c.fill(); c.shadowBlur = 0;
   if (!flash) {
-    const g = c.createRadialGradient(0, 0, 0, 0, 0, e.r); g.addColorStop(0, hexA(boss ? '#d0142a' : e.col, boss ? .6 : .55)); g.addColorStop(1, hexA(boss ? '#a00c1e' : e.col, boss ? .4 : .28));
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, vr); g.addColorStop(0, hexA(boss ? '#d0142a' : e.col, boss ? .6 : .55)); g.addColorStop(1, hexA(boss ? '#a00c1e' : e.col, boss ? .4 : .28));
     c.fillStyle = g; c.fill();
   }
   c.lineWidth = 2.6; c.strokeStyle = flash ? '#fff' : e.col; c.shadowColor = e.col; c.shadowBlur = 12; c.stroke(); c.stroke(); c.shadowBlur = 0;
   c.lineWidth = 1; c.strokeStyle = '#ffffffa0'; c.stroke();
-  const cs = t === 'twin' ? [[-e.r * .46, 0], [e.r * .46, 0]] : t === 'ram' ? [[-e.r * .52, 0]] : t === 'mort' ? [[0, e.r * .42]] : [[0, 0]]; // 코어 자리
-  if (!flash) { c.save(); c.globalAlpha = .55; c.lineWidth = 1.3; c.strokeStyle = e.col; if (t === 'twin' || t === 'ram' || t === 'mort') { c.beginPath(); for (const q of cs) { c.moveTo(q[0] + e.r * .36, q[1]); c.arc(q[0], q[1], e.r * .36, 0, 6.2832); } } else shape(c, e.sh, e.r * .55); c.stroke(); c.restore(); }
+  if (tw) { c.lineWidth = 1.5; c.strokeStyle = flash ? '#fff' : '#ff3b5c'; shape(c, e.sh, vr + 2.2); c.stroke(); } // 쌍둥이 방울: 다른 적처럼 얇은 붉은 테(적이라는 표시)
+  const cs = t === 'twin' ? [[-vr * .46, 0], [vr * .46, 0]] : t === 'ram' ? [[-e.r * .52, 0]] : t === 'mort' ? [[0, e.r * .42]] : [[0, 0]]; // 코어 자리
+  if (!flash && !tw) { c.save(); c.globalAlpha = .55; c.lineWidth = 1.3; c.strokeStyle = e.col; if (t === 'twin' || t === 'ram' || t === 'mort') { c.beginPath(); for (const q of cs) { c.moveTo(q[0] + e.r * .36, q[1]); c.arc(q[0], q[1], e.r * .36, 0, 6.2832); } } else shape(c, e.sh, e.r * .55); c.stroke(); c.restore(); }
   c.fillStyle = flash ? '#fff' : e.col; c.globalAlpha = .9;
   if (boss) { shape(c, 'hex', e.r * .45); c.fill(); c.fillStyle = '#0b0620'; c.beginPath(); c.arc(0, 0, e.r * .2, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, e.r * .08, 0, 7); c.fill(); }
+  else if (tw) for (const q of cs) { const lr = vr * (t === 'mini' ? .92 : .64), ink = flash ? '#fff' : '#12051c'; /* 밝은 코어 대신 화난 얼굴: 흰 눈 두 개 + 찌푸린 눈썹 + 톱니 이빨 */
+    c.fillStyle = flash ? '#fff' : '#ffffff'; c.beginPath(); for (const sx of [-1, 1]) { c.moveTo(q[0] + sx * lr * .34 + lr * .2, q[1] - lr * .08); c.arc(q[0] + sx * lr * .34, q[1] - lr * .08, lr * .2, 0, 6.2832); } c.fill();
+    c.fillStyle = flash ? '#fff' : '#ff3b5c'; c.beginPath(); for (const sx of [-1, 1]) { c.moveTo(q[0] + sx * lr * .3 + lr * .09, q[1] - lr * .02); c.arc(q[0] + sx * lr * .3, q[1] - lr * .02, lr * .09, 0, 6.2832); } c.fill();
+    c.strokeStyle = ink; c.lineCap = 'round'; c.lineWidth = Math.max(1.4, lr * .14); c.beginPath(); for (const sx of [-1, 1]) { c.moveTo(q[0] + sx * lr * .62, q[1] - lr * .42); c.lineTo(q[0] + sx * lr * .14, q[1] - lr * .22); } c.stroke();
+    c.fillStyle = flash ? '#fff' : '#fff6e0'; c.beginPath(); const mw = lr * .46, my = q[1] + lr * .34; c.moveTo(q[0] - mw, my); for (let i = 0; i <= 4; i++) c.lineTo(q[0] - mw + i * mw / 2, my + (i % 2 ? lr * .26 : 0)); c.closePath(); c.fill(); c.strokeStyle = ink; c.lineWidth = 1; c.stroke(); }
   else for (const q of cs) { const cr = e.r * (t === 'mini' ? .42 : .3), g = c.createRadialGradient(q[0], q[1], 0, q[0], q[1], cr); g.addColorStop(0, '#ffffff'); g.addColorStop(.45, flash ? '#fff' : e.col); g.addColorStop(1, hexA(flash ? '#ffffff' : e.col, 0)); c.globalAlpha = 1; c.fillStyle = g; c.beginPath(); c.arc(q[0], q[1], cr, 0, 7); c.fill(); }
   c.globalAlpha = 1;
   if (t === 'bat') { c.strokeStyle = flash ? '#fff' : '#f0d9ff'; c.lineWidth = 1.2; c.lineCap = 'round'; c.beginPath(); c.moveTo(-1.5, -e.r * .5); c.quadraticCurveTo(-e.r * .3, -e.r * 1.25, -e.r * .55, -e.r * 1.35); c.moveTo(1.5, -e.r * .5); c.quadraticCurveTo(e.r * .3, -e.r * 1.25, e.r * .55, -e.r * 1.35); c.stroke(); c.fillStyle = flash ? '#fff' : '#ff9ad5'; for (const sd of [-1, 1]) { c.beginPath(); c.arc(sd * e.r * .68, -e.r * .45, 1.7, 0, 7); c.fill(); } }
@@ -309,7 +315,7 @@ function css() {
     + '.sv-pn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;background:#03010acc;overflow:auto;padding:12px}.sv-pn>div{width:min(clamp(340px,26vw,520px),94vw);margin:auto;text-align:center;color:#fff;background:#0c0620;border:2px solid #22d3ee;border-radius:16px;padding:1.1em 1em;box-shadow:0 0 30px #22d3ee55;font-size:clamp(14px,1vw,18px);animation:svPop .22s cubic-bezier(.2,1.5,.4,1) both}'
     + '@keyframes svPop{from{opacity:0;transform:scale(.82) translateY(12px)}to{opacity:1;transform:none}}@keyframes svFl{from{background-color:#ffffff14}to{background-color:#03010acc}}.sv-pn.fl{animation:svFl .12s ease-out}'
     + '.sv-pn>div.gold{border-color:#ffd23f;box-shadow:0 0 34px #ffd23f88,inset 0 0 22px #ffd23f22}.sv-pn h3{font-family:' + FONT_K + ';font-weight:400;font-size:1.6em;color:#ffd23f;margin:2px 0 .45em;text-shadow:0 0 12px #ffd23f}.sv-pn .sc{font-family:' + FONT_N + ';font-size:1.45em;color:#22d3ee;margin:.3em 0;text-shadow:0 0 10px #22d3ee}.sv-pn p{margin:.4em 0;font-size:1em;color:#cfc8ff;line-height:1.5}'
-    + '.sv-pn button{display:block;width:100%;min-height:44px;margin:.55em 0 0;padding:.75em;border-radius:12px;border:0;font:inherit;font-size:1.1em;font-weight:800;cursor:pointer}.sv-pn .p1{background:#ffd23f;color:#1a0f00;box-shadow:0 4px 0 #b8860b}.sv-pn .p2{background:#ff3d9a;color:#fff}.sv-pn .p3{background:#ffffff1a;color:#fff}.sv-pn .p4{background:#3ddc84;color:#04220f;box-shadow:0 4px 0 #15803d}.sv-pn .p5{font-size:max(12px,.85em);color:#a99fd6}'
+    + '.sv-pn button{display:block;width:100%;min-height:44px;margin:.55em 0 0;padding:.75em;border-radius:12px;border:0;font:inherit;font-size:1.1em;font-weight:800;cursor:pointer}.sv-pn .p1{background:#ffd23f;color:#1a0f00;box-shadow:0 4px 0 #b8860b}.sv-pn .p2{background:#ff3d9a;color:#fff}.sv-pn .p3{background:#ffffff1a;color:#fff}.sv-pn .p4{background:#3ddc84;color:#04220f;box-shadow:0 4px 0 #15803d}.sv-pn .p5{font-size:max(13px,.85em);color:#a99fd6}'
     + '.sv-cards{display:grid;gap:.55em;margin:.55em 0}.sv-pn .sv-card{display:grid;grid-template-columns:3em 1fr;gap:2px .7em;align-items:center;text-align:left;margin:0;padding:.7em .85em;background:#150c33;color:#fff;border:2px solid var(--c);box-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent);font-weight:400;font-size:1em;animation:svPop .22s cubic-bezier(.2,1.6,.4,1) both}.sv-card:nth-child(1){animation-delay:.06s!important}.sv-card:nth-child(2){animation-delay:.12s!important}.sv-card:nth-child(3){animation-delay:.18s!important}'
     + '.sv-card .ic{grid-row:span 2;font-size:2.1em;text-align:center}.sv-card b{font-size:1.07em}.sv-card b i{font-style:normal;font-size:max(12px,.75em);color:#1a0f00;background:var(--c);border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:2px}.sv-card b em{font-style:normal;font-weight:800;font-size:max(12px,.75em);color:#1a0f00;background:#ffd23f;border-radius:6px;padding:1px 6px;margin-left:4px;vertical-align:2px;box-shadow:0 0 8px #ffd23f}.sv-pn .ng{display:block;color:#ffe98a;font-size:max(12px,.95em)}.sv-card small{color:#cfc8ff;font-size:max(12px,.9em);line-height:1.35}'
     // 진화 카드: 금색 테 + 금빛 바탕(다른 카드는 무기 색 테). 무기 카드 아래 '진화 짝' 한 줄
@@ -324,7 +330,7 @@ function css() {
     + '@media (min-width:900px) and (min-height:501px){.sv-pn>div{width:min(clamp(460px,36vw,660px),94vw);font-size:clamp(15px,min(1.2vw,2.3vh),21px)}}'
     // 휴대폰 가로(높이 500 이하): 위 ~116px 사이트 알림 자리를 비우고, 글씨 12px·카드 3장 가로·버튼 2열로 짧게
     + '@media (max-height:500px) and (orientation:landscape){.sv-pn{padding:108px 10px 4px;align-items:flex-start}.sv-pn>div{width:min(800px,96vw);font-size:12px;padding:.6em .8em;margin:0 auto}.sv-pn h3{font-size:1.45em;margin:0 0 .2em}.sv-pn .sc{margin:.1em 0}.sv-pn p{margin:.2em 0;line-height:1.35}'
-    + '.sv-cards{grid-template-columns:repeat(3,1fr);margin:.4em 0}.sv-pn .sv-card{grid-template-columns:2.2em 1fr;padding:.45em .55em}.sv-card .ic{font-size:1.6em}.sv-pn button{margin-top:.35em;padding:.5em}.sv-pn>div>button:not(.rr){display:inline-block;width:calc(33.3% - 4px);margin-left:2px;margin-right:2px;vertical-align:top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.sv-own{margin-top:2px;font-size:12px}.sv-pn button{min-height:44px}.sv-pn{padding-top:112px}.sv-pn .ng{display:inline;margin-left:.5em}.sv-card small,.sv-card b i,.sv-card b em,.sv-pn .ng,.sv-pn .rr,.sv-pn .p5,.sv-pn .k{font-size:12px}}'
+    + '.sv-cards{grid-template-columns:repeat(3,1fr);margin:.4em 0}.sv-pn .sv-card{grid-template-columns:2.2em 1fr;padding:.45em .55em}.sv-card .ic{font-size:1.6em}.sv-pn button{margin-top:.35em;padding:.5em}.sv-pn>div>button:not(.rr){display:inline-block;width:calc(33.3% - 4px);margin-left:2px;margin-right:2px;vertical-align:top;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.sv-own{margin-top:2px;font-size:12px}.sv-pn button{min-height:44px}.sv-pn{padding-top:112px}.sv-pn .ng{display:inline;margin-left:.5em}.sv-card small,.sv-card b i,.sv-card b em,.sv-pn .ng,.sv-pn .rr,.sv-pn .k{font-size:12px}.sv-pn .p5{font-size:13px}}'
     + '@media (max-height:370px) and (orientation:landscape){.sv-pn{padding:46px 8px 2px}.sv-pn>div{padding:.35em .7em}.sv-pn h3{font-size:1.3em;margin:0}.sv-pn .sc{font-size:1.25em;margin:0}.sv-pn p{margin:.08em 0;line-height:1.25}.sv-cards{margin:.25em 0}.sv-pn button{margin-top:.25em}.sv-own{margin-top:1px}}'
     + '@media (max-height:380px) and (min-height:371px) and (orientation:landscape){.sv-pn{padding-top:104px;padding-bottom:0}}'
     + '@media (prefers-reduced-motion:reduce){.sv-pn>div,.sv-pn .sv-card,.sv-pn .sv-card.evo,.sv-pn.fl{animation:none}}';
@@ -810,7 +816,7 @@ function pick(o, n) { // n = 올릴 단계 수(보급 캡슐 2, 그 밖에는 1)
 }
 
 // 진화하는 순간(그림·소리만): 금빛 고리가 모였다 터지는 0.9초 연출 + 큰 글자. 판정·점수와 무관
-function evoFx(k) { const E = EVO[k]; if (V) V.ev = { k, t: 0, a: Math.random() * 6.28 }; text(0, -80, '진화! ' + E.name, C.ye, 1); sfx('cap'); sfx('nova'); if (V && !V.rm) { G.flash = Math.max(G.flash, .16); for (let i = 0; i < 4; i++) burst(G.px, G.py, i % 2 ? E.col : C.ye, 1); } }
+function evoFx(k) { const E = EVO[k]; if (V) V.ev = { k, t: 0, a: Math.random() * 6.28 }; text(0, -80, '진화! ' + E.name, C.ye, 1); sfx('cap'); sfx('nova'); if (V && !V.rm) { G.flash = Math.max(G.flash, .24); for (let i = 0; i < 4; i++) burst(G.px, G.py, i % 2 ? E.col : C.ye, 1); } }
 
 /* ---------- 클리어·게임오버 ---------- */
 function clear() {
@@ -1115,8 +1121,9 @@ function hud(S) {
   if (stick && !stick.mouse) { const r = lay.dpr, sx = stick.sx * r, sy = stick.sy * r; x.strokeStyle = '#ffffff44'; x.lineWidth = 2 * r; x.beginPath(); x.arc(sx, sy, 46 * r, 0, 7); x.stroke(); const dx = stick.x - stick.sx, dy = stick.y - stick.sy, l = Math.hypot(dx, dy), m = Math.min(46, l); x.fillStyle = '#ffffff55'; x.beginPath(); x.arc(sx + (l ? dx / l * m : 0) * r, sy + (l ? dy / l * m : 0) * r, 18 * r, 0, 7); x.fill(); }
   void top;
 }
+const DNL = [], DN_CMP = (a, b) => b.v - a.v; // 피해 숫자 목록을 매 프레임 새로 만들지 않음(그림만)
 function draw() {
-  VZ_B = lay.cw >= 1400 ? 1 : .78; /* 넓은 PC 화면은 줄이지 않음: 줄여 그리면 스프라이트를 늘려 찍느라 보스전 프레임이 59→40(12/15 측정). 대신 카메라를 보스 쪽으로 당김(CAM_K) */ const RM = V.rm; ZM = (V.punch > 0 && !RM ? 1 + .04 * Math.min(1, V.punch / .1) : 1) * V.vz;
+  VZ_B = lay.cw >= 1400 ? 1 : .78; /* 넓은 PC 화면은 줄이지 않음: 줄여 그리면 스프라이트를 늘려 찍느라 보스전 프레임이 59→40(12/15 측정). 대신 카메라를 보스 쪽으로 당김(CAM_K) */ const RM = V.rm; ZM = (V.punch > 0 && !RM ? 1 + .04 * Math.min(1, V.punch / .1) : 1) * (V.ev && !RM && V.ev.t < .3 ? 1 + .07 * Math.sin(V.ev.t / .3 * Math.PI) : 1) * V.vz; /* 진화 순간: 0.3초 확대 맥박(그림만) */
   const S = lay.s * lay.dpr * ZM; let shx = 0, shy = 0;
   if (V.shk > 0 && !RM) { const a = 1.5 * lay.dpr / S; shx += (Math.random() - .5) * 2 * a; shy += (Math.random() - .5) * 2 * a; } // 한꺼번에 5마리 이상 처치: 1.5px 흔들림(그림만)
   if (G.shake > 0) { shx = (Math.random() - .5) * 10 * G.shake; shy = (Math.random() - .5) * 10 * G.shake; }
@@ -1156,10 +1163,8 @@ function draw() {
     let n = 0; x.beginPath(); for (const e of G.en) { if (e.st !== 2 || e.type !== 'ram') continue; const [X, Y] = W2S(e.x, e.y); x.moveTo(X - e.dx * 12 * S, Y - e.dy * 12 * S); x.lineTo(X - e.dx * 70 * S, Y - e.dy * 70 * S); n++; }
     if (n) { x.lineCap = 'round'; x.strokeStyle = C.cr; x.globalAlpha = .45; x.lineWidth = 12 * S; x.stroke(); x.strokeStyle = '#fff'; x.globalAlpha = .8; x.lineWidth = 2.5 * S; x.stroke(); x.globalAlpha = 1; }
     for (const e of G.en) { if (e.type === 'mort' && e.st && e.cd < .6) { x.globalAlpha = .9; spr(SP.cg, e.x, e.y - e.r * .6, S, .5 + (1 - e.cd / .6) * .9); x.globalAlpha = 1; }
-      if (!e.tag) continue; const [X, Y] = W2S(e.x, e.y), d = lay.dpr; if (e.tg === undefined) { if (X < 36 * d || X > cv.width - 36 * d || Y < 96 * d || Y > cv.height - 30 * d) continue; e.tg = V.t; } // 이름표: 처음 화면 안에 들어온 순간부터 4.5초
-      const q = V.t - e.tg; if (q > 4.5) { e.tag = 0; continue; } const nm = ET[e.type].name, ty = Y - (e.r + 15) * S, fz = Math.round(Math.max(14 * S, 13 * d));
-      x.globalAlpha = Math.min(1, q / .2, (4.5 - q) / .5); x.font = `${fz}px ${FONT_K}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4 * d; x.strokeStyle = '#000'; x.strokeText(nm, X, ty); x.fillStyle = '#fff'; x.fillText(nm, X, ty);
-      x.fillStyle = ET[e.type].col; x.beginPath(); x.moveTo(X, ty + fz * .62 + 6 * S); x.lineTo(X - 5 * S, ty + fz * .62); x.lineTo(X + 5 * S, ty + fz * .62); x.closePath(); x.fill(); x.globalAlpha = 1; } }
+    }
+  }
   // 처치 순간: 0.08초 하얗게 부풀다 터짐
   let pn = 0; for (const p of V.pop) { const q = p.big ? Math.max(0, (p.t - .034) / (p.life - .034)) : p.t / p.life; // 큰 적은 첫 2프레임 그대로 멈춘 듯
     if (p.fl) { x.globalAlpha = 1 - q * .8; spr(SP.wf, p.x, p.y, S, p.r / 11 * (1 + q * .9)); x.globalAlpha = 1; }
@@ -1185,6 +1190,7 @@ function draw() {
       x.globalAlpha = .3; x.lineWidth = w * 3 * S; x.stroke(); x.globalAlpha = 1; x.lineWidth = w * S; x.stroke();
     }
     x.setLineDash([]); x.lineDashOffset = 0; }
+  if (V.ev && !RM && V.ev.t < .35 && G.mode === 'play') { x.globalAlpha = .42 * (1 - V.ev.t / .35); x.fillStyle = '#05020f'; x.fillRect(0, 0, cv.width, cv.height); } // 진화 순간: 0.35초 세상이 멎은 듯 어두워지고 루미·진화 빛만 도드라짐(그림만, 시뮬 시간 그대로)
   // 주인공
   x.globalAlpha = 1;
   if (G.mode !== 'dying') drawHero(S);
@@ -1209,6 +1215,7 @@ function draw() {
     x.globalAlpha = al * .8; spr(SP.spark, G.px, G.py, S, 2.5 + q * 2); x.globalAlpha = 1; }
   if (V.ev && G.mode === 'play') { // 진화 연출(그림만, 0.9초): 금빛 고리와 빛살이 0.3초 모였다가, 진화 무기 색 고리 두 겹 + 빛살 12줄로 터져 나감. 움직임 줄이기 설정이면 옅은 고리 하나만
     const c = V.ev, [X, Y] = W2S(G.px, G.py), col = EVO[c.k].col; x.lineCap = 'round';
+    if (!RM && c.t < .28) { const q = c.t / .28, e2 = 1 - (1 - q) * (1 - q), R = (20 + e2 * Math.min(cv.width, cv.height) * .48 / S) * S; x.strokeStyle = '#fff'; x.globalAlpha = (1 - q) * .9; x.lineWidth = (7 - 5 * q) * lay.dpr; x.beginPath(); x.arc(X, Y, R, 0, 7); x.stroke(); } // 흰 충격 고리(화면 절반까지 0.28초)
     if (RM) { x.globalAlpha = (1 - c.t / .9) * .8; x.strokeStyle = C.ye; x.lineWidth = 3 * S; x.beginPath(); x.arc(X, Y, 60 * S, 0, 7); x.stroke(); }
     else if (c.t < .3) { const q = c.t / .3, R = (170 - 146 * q * q) * S; x.globalAlpha = .35 + q * .6; x.strokeStyle = C.ye; x.lineWidth = (2 + q * 3) * S; x.beginPath(); x.arc(X, Y, R, 0, 7); for (let i = 0; i < 8; i++) { const a = c.a + i * .7854; x.moveTo(X + Math.cos(a) * (R + 46 * S), Y + Math.sin(a) * (R + 46 * S)); x.lineTo(X + Math.cos(a) * (R + 8 * S), Y + Math.sin(a) * (R + 8 * S)); } x.stroke(); }
     else { const q = (c.t - .3) / .6, e2 = 1 - (1 - q) * (1 - q), al = 1 - q * q;
@@ -1241,7 +1248,14 @@ function draw() {
     x.strokeStyle = C.cr; x.lineWidth = 2.6 * S; x.setLineDash([9 * S, 6 * S]); x.lineDashOffset = -T * 40 * S; x.beginPath(); for (const s of G.shells) { const [X, Y] = W2S(s.x, s.y); x.moveTo(X + MORT.RAD * S, Y); x.arc(X, Y, MORT.RAD * S, 0, 6.2832); } x.stroke(); x.setLineDash([]); x.lineDashOffset = 0;
     for (const s of G.shells) { const q = s.t / MORT.T, up = Math.sin(q * 3.1416); spr(SP.shell, s.x0 + (s.x - s.x0) * q, s.y0 + (s.y - s.y0) * q - up * 95, S, .85 + up * .55); } }
   // 레이저
-  for (const b of G.beams) { const [X, Y] = W2S(b.x, b.y), a = Math.max(0, 1 - b.t / (b.e ? .36 : .22)), wd = b.wd * (b.e && b.h2 ? 1 + .4 * Math.max(0, 1 - (b.t - .17) / .09) : 1); /* 태양 광선: 금빛, 0.17초에 한 번 더 굵어지며 태움 */ x.save(); x.globalAlpha = a; x.strokeStyle = b.e ? '#ff9d1a' : C.pk; x.lineCap = 'round'; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + b.ux * b.len * S, Y + b.uy * b.len * S); x.globalAlpha = a * .3; x.lineWidth = wd * (b.e ? 1.45 : 2.2) * S; x.stroke(); x.globalAlpha = b.e ? Math.min(1, a * 1.5) : a; if (b.e) x.strokeStyle = EVO.laser.col; x.lineWidth = wd * (b.e ? .8 : 1) * S; x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = wd * .35 * S; x.stroke(); x.restore(); }
+  for (const b of G.beams) { const [X, Y] = W2S(b.x, b.y), a = Math.max(0, 1 - b.t / (b.e ? .36 : .22)), wd = b.wd * (b.e && b.h2 ? 1 + .4 * Math.max(0, 1 - (b.t - .17) / .09) : 1), X2 = X + b.ux * b.len * S, Y2 = Y + b.uy * b.len * S; /* 태양 광선: 금빛, 0.17초에 한 번 더 굵어지며 태움 */ x.save(); x.lineCap = 'round';
+    if (b.e) { /* 태양 광선 그림(판정 굵기 b.wd 그대로): 가운데는 옅게(0.35) 비우고 밝은 테두리 두 줄 + 가는 심 — 밑의 적·보석이 비쳐 보이게. 좁은 화면(<700)은 0.55배, PC 0.8배 굵기 */
+      const w2 = wd * (lay.cw < 700 ? .55 : .8) * S, nx = -b.uy * w2 * .5, ny = b.ux * w2 * .5;
+      x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.strokeStyle = '#ff9d1a'; x.globalAlpha = a * .16; x.lineWidth = w2 * 1.5; x.stroke(); x.strokeStyle = EVO.laser.col; x.globalAlpha = a * .35; x.lineWidth = w2; x.stroke();
+      x.beginPath(); x.moveTo(X + nx, Y + ny); x.lineTo(X2 + nx, Y2 + ny); x.moveTo(X - nx, Y - ny); x.lineTo(X2 - nx, Y2 - ny); x.globalAlpha = Math.min(1, a * 1.5); x.strokeStyle = '#ffc93a'; x.lineWidth = Math.max(1.6 * lay.dpr, 2.6 * S); x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = Math.max(lay.dpr, 1.1 * S); x.stroke();
+      x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.globalAlpha = a * .6; x.lineWidth = Math.max(lay.dpr, 1.3 * S); x.stroke(); }
+    else { x.strokeStyle = C.pk; x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.globalAlpha = a * .3; x.lineWidth = wd * 2.2 * S; x.stroke(); x.globalAlpha = a; x.lineWidth = wd * S; x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = wd * .35 * S; x.stroke(); }
+    x.restore(); }
   // 번개
   for (const b of G.bolts) { const al = 1 - b.t / .18; x.strokeStyle = b.e ? EVO.chain.col : C.ye; x.beginPath(); b.pts.forEach((p, i) => { const [X, Y] = W2S(p[0] + (i ? (Math.random() - .5) * 8 : 0), p[1] + (i ? (Math.random() - .5) * 8 : 0)); if (i) { x.lineTo(X, Y); if (b.e) { x.lineTo(X + (Math.random() - .5) * 44 * S, Y + (Math.random() - .5) * 44 * S); x.moveTo(X, Y); } } else x.moveTo(X, Y); }); /* 폭풍 사슬: 보랏빛 굵은 줄기 + 마디마다 곁가지 + 흰 심 */ x.globalAlpha = al * .3; x.lineWidth = (b.e ? 9 : 8) * S; x.stroke(); x.globalAlpha = al; x.lineWidth = (b.e ? 3.6 : 2.5) * S; x.stroke(); if (b.e) { x.strokeStyle = '#fff'; x.lineWidth = 1.3 * S; x.stroke(); } x.globalAlpha = 1; }
   // 파편
@@ -1258,7 +1272,7 @@ function draw() {
   // 피해 숫자(최대 40개 돌려 씀)
   x.shadowBlur = 0; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = '#000';
   // 큰 숫자부터 그리고, 이미 그린 숫자와 겹치면 건너뜀(최대 10개), 루미 얼굴 위는 비킴 — 겹쳐 '3333' 되는 것 막기
-  const live = G.dn.filter(n => n.t < .5).sort((a, b) => b.v - a.v), boxes = [], [HX, HY] = W2S(G.px, G.py);
+  DNL.length = 0; for (const n of G.dn) if (n.t < .5) DNL.push(n); DNL.sort(DN_CMP); const live = DNL, boxes = [], [HX, HY] = W2S(G.px, G.py);
   const hz = G.boss && !G.boss.dead ? (lay.cw > lay.ch && lay.ch <= 400 ? 106 : Math.max(140, 100 * clamp(Math.min(lay.cw, lay.ch) / 700, 1, 1.5) + 8)) * lay.dpr : 0; // 보스가 살아 있는 동안 위쪽 HUD 글자(시간·보스 체력·이름) 자리에는 피해 숫자를 안 그림
   for (const n of live) {
     if (boxes.length >= 10) break; let [X, Y] = W2S(n.x, n.y - n.t * 44); const q = n.t / .5;
@@ -1270,6 +1284,11 @@ function draw() {
     x.lineWidth = (n.big ? 4 : 3) * S; x.strokeText(n.v, X, Y); x.fillStyle = n.big ? C.ye : '#fff'; x.fillText(n.v, X, Y);
   }
   x.globalAlpha = 1;
+  if (G.mode === 'play' || G.mode === 'lvl') for (const e of G.en) { // 첫 등장 이름표: 피해 숫자 위에 그림(12/15 비평: 숫자에 가려짐), 몸에서 12 더 위
+      if (!e.tag) continue; const [X, Y] = W2S(e.x, e.y), d = lay.dpr; if (e.tg === undefined) { if (X < 36 * d || X > cv.width - 36 * d || Y < 96 * d || Y > cv.height - 30 * d) continue; e.tg = V.t; } // 이름표: 처음 화면 안에 들어온 순간부터 4.5초
+      const q = V.t - e.tg; if (q > 4.5) { e.tag = 0; continue; } const nm = ET[e.type].name, ty = Y - (e.r * (e.type === 'twin' || e.type === 'mini' ? 1.3 : 1) + 27) * S, fz = Math.round(Math.max(14 * S, 13 * d));
+      x.globalAlpha = Math.min(1, q / .2, (4.5 - q) / .5); x.font = `${fz}px ${FONT_K}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4 * d; x.strokeStyle = '#000'; x.strokeText(nm, X, ty); x.fillStyle = '#fff'; x.fillText(nm, X, ty);
+      x.fillStyle = ET[e.type].col; x.beginPath(); x.moveTo(X, ty + fz * .62 + 6 * S); x.lineTo(X - 5 * S, ty + fz * .62); x.lineTo(X + 5 * S, ty + fz * .62); x.closePath(); x.fill(); x.globalAlpha = 1; }
   // 가장자리 어둡게
   if (!VIG || VIG.w !== cv.width || VIG.h !== cv.height) { const g = x.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * .22, cv.width / 2, cv.height / 2, Math.hypot(cv.width, cv.height) / 2); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.55, 'rgba(0,0,0,.2)'); g.addColorStop(1, 'rgba(0,0,0,.62)'); VIG = { w: cv.width, h: cv.height, g }; }
   if (!VIG.cv) { VIG.cv = mkc(cv.width, cv.height); const vc = VIG.cv.getContext('2d'); vc.fillStyle = VIG.g; vc.fillRect(0, 0, cv.width, cv.height); } x.drawImage(VIG.cv, 0, 0); // 미리 그린 그림을 그대로 찍음(매 프레임 방사형 채우기는 5~7ms)
@@ -1290,14 +1309,20 @@ function draw() {
   if (G.bossFx > 0 && !V.cel) { if (VIG.r === undefined) { const g = x.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * .3, cv.width / 2, cv.height / 2, Math.hypot(cv.width, cv.height) / 2); g.addColorStop(0, 'rgba(255,30,50,0)'); g.addColorStop(1, 'rgba(255,30,50,1)'); VIG.r = g; } x.globalAlpha = (G.bossFx / 1.5) * (.55 + .45 * Math.sin(G.bossFx * 12)); x.fillStyle = VIG.r; x.fillRect(0, 0, cv.width, cv.height); x.globalAlpha = 1; }
   // 글자
   for (const t of G.texts) {
-    if (V.cel && t.ui) continue; // 3분 성공 연출 글자와 안 겹치게
     const a = Math.min(1, (t.big ? 2.2 : .9) - t.t); x.globalAlpha = Math.max(0, a); x.textAlign = 'center'; x.textBaseline = 'middle';
-    if (t.ui) { const bk = lay.cw >= 900 && lay.ch > 500 ? 1.6 : 1, ty = Math.max(cv.height * .28, G.boss && !G.boss.dead ? (bossY() + 36) * lay.dpr * clamp(Math.min(lay.cw, lay.ch) / 700, 1, 1.5) + (10 + 12 * bk) * lay.dpr : 0) + (G.texts.indexOf(t) % 3) * 30 * bk * lay.dpr; x.font = `${Math.round(22 * bk * lay.dpr)}px ${FONT_K}`; x.lineJoin = 'round'; x.strokeStyle = '#000000b0'; x.lineWidth = 5 * bk * lay.dpr; /* 넓은 화면(PC): 큰 알림 글씨 1.6배(HUD 보다 작던 것) */ x.strokeText(t.s, cv.width / 2, ty); x.fillStyle = t.col; x.fillText(t.s, cv.width / 2, ty); }
+    if (t.ui) continue; // 큰 알림 글자는 아래 UI 층에서(무기 그림 위)
     else { const [X, Y] = W2S(t.x, t.y - t.t * 30); x.font = `${Math.max(13 * S, 12 * lay.dpr)}px ${FONT_K}`; x.fillStyle = t.col; x.fillText(t.s, X, Y); }
   }
   x.globalAlpha = 1;
   if (G.hurtT > 0) { if (!VIG.hc) { const w = cv.width, h = cv.height, hc = VIG.hc = mkc(w, h), c2 = hc.getContext('2d'), g = c2.createRadialGradient(1, 1, .72, 1, 1, 1.42); g.addColorStop(0, 'rgba(255,40,60,0)'); g.addColorStop(.45, 'rgba(255,40,60,.4)'); g.addColorStop(1, 'rgba(255,40,60,.95)'); c2.scale(w / 2, h / 2); c2.fillStyle = g; c2.fillRect(0, 0, 2, 2); } /* 화면 비율에 맞춘 타원: 세로 화면에서도 가장자리만 */ x.globalAlpha = Math.min(1, G.hurtT * 4); x.drawImage(VIG.hc, 0, 0); x.globalAlpha = 1; } // 맞을 때: 화면 전체가 아니라 가장자리만 붉게(가운데 알파 0, 미리 그린 한 장)
   if (G.flash > 0) { x.fillStyle = `rgba(255,255,255,${G.flash})`; x.fillRect(0, 0, cv.width, cv.height); }
+  if (!V.cel) { let ui = 0; const d = lay.dpr, bk = lay.cw >= 900 && lay.ch > 500 ? 1.6 : 1, u = d * clamp(Math.min(lay.cw, lay.ch) / 700, 1, 1.5), ty0 = lay.cw < 350 ? 58 * u : 16 * u; // 큰 알림(진화·새 적·엘리트): 무기·번쩍임 위 UI 층, 타이머 바로 아래 띠 + 어두운 바탕(12/15 비평: 진화 무기 그림에 가려짐)
+    const y0 = Math.max(ty0 + 46 * u + 11 * bk * d, G.boss && !G.boss.dead ? (bossY() + 36) * d * clamp(Math.min(lay.cw, lay.ch) / 700, 1, 1.5) + (10 + 12 * bk) * d : 0);
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = `${Math.round(22 * bk * d)}px ${FONT_K}`;
+    for (const t of G.texts) { if (!t.ui) continue; const a = Math.max(0, Math.min(1, 2.2 - t.t)), ty = y0 + (ui++ % 3) * 32 * bk * d, tw = x.measureText(t.s).width, ph = 30 * bk * d;
+      x.globalAlpha = a * .62; x.fillStyle = '#05020f'; x.beginPath(); if (x.roundRect) x.roundRect(cv.width / 2 - tw / 2 - 12 * d, ty - ph / 2, tw + 24 * d, ph, 9 * d); else x.rect(cv.width / 2 - tw / 2 - 12 * d, ty - ph / 2, tw + 24 * d, ph); x.fill();
+      x.globalAlpha = a; x.strokeStyle = '#000000b0'; x.lineWidth = 5 * bk * d; x.strokeText(t.s, cv.width / 2, ty); x.fillStyle = t.col; x.fillText(t.s, cv.width / 2, ty); }
+    x.globalAlpha = 1; }
   hud(S);
   if (paused) {
     x.fillStyle = TH.bg; x.globalAlpha = .96; x.fillRect(0, 0, cv.width, cv.height); x.globalAlpha = 1; x.textAlign = 'center'; x.textBaseline = 'middle';
