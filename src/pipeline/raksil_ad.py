@@ -59,7 +59,7 @@ def episode(log: dict, cfg: dict | None = None) -> tuple[int, dict]:
     """다음 편 번호와 (카피, 마지막 줄). 설정 ad_series 가 있으면 그걸 씀."""
     cfg = cfg if cfg is not None else v._load(v.CFG, {})
     series = cfg.get("ad_series") or SERIES
-    n = 1 + sum(1 for e in log.values() if isinstance(e, dict) and e.get("series"))
+    n = 1 + sum(1 for e in log.values() if isinstance(e, dict) and isinstance(e.get("series"), int))   # 병맛(series 'toon')은 '동전 아재 #N' 따로
     return n, series[(n - 1) % len(series)]
 
 

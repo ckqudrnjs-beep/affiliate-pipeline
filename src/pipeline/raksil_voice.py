@@ -1022,7 +1022,8 @@ def pick_game(day, cfg: dict, log: dict, uploaded: dict) -> str | None:
     if day.weekday() not in cfg.get("days", [0, 2, 4]) or day.isoformat() in log:
         return None
     recent = recent_games(day, log, uploaded)   # BK 12/10 '한 게임은 7일 이상 간격' (특별편 포함)
-    for d, g in (cfg.get("reserve") or {}).items():   # 특별편으로 잡아 둔 날 앞뒤 7일은 그 게임을 자동으로 안 고름
+    hold = {**(cfg.get("reserve") or {}), **{d: q.get("slug") for d, q in (cfg.get("queue") or {}).items() if isinstance(q, dict)}}
+    for d, g in hold.items():   # 특별편·병맛 예약일 앞뒤 7일은 그 게임을 자동으로 안 고름
         try:
             if abs((day - dt.date.fromisoformat(d)).days) < GAP_DAYS:
                 recent.add(g)
@@ -1193,12 +1194,97 @@ def publish_now(vid: str) -> int:
     return 0 if ok else 1
 
 
+def _yt_token():
+    from .youtube import access_token
+    need = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "RAKSIL_YT_REFRESH_TOKEN")
+    if not all(os.environ.get(k) for k in need):
+        return None
+    return access_token(*(os.environ[k] for k in need))
+
+
+def publish_queued(day) -> int:
+    """config queue[날짜] = {id, slug, title}: 미리 비공개로 올린 편(병맛 동전 아재)을 그날 time 에 공개 예약하고 장부에 남긴다
+    (7일 간격·고정 댓글이 다른 편과 똑같이 적용). BK 12/16 07:35 카드 '둘 다 번갈아 공개'."""
+    import datetime as dt
+    from .youtube import VIDEOS_URL, api, summary
+    cfg = _load(CFG, {})
+    q = (cfg.get("queue") or {}).get(day.isoformat())
+    log = _load(LOG, {})
+    if not q or day.isoformat() in log:
+        summary(f"병맛 예약 {day}: 없음 또는 이미 올림"); return 0
+    if os.environ.get("RAKSIL_YT_ENABLED", "").lower() != "true":
+        summary(f"병맛 예약 dry-run: {q}"); return 0
+    tok = _yt_token()
+    if not tok:
+        summary("5락실 유튜브 비밀값 없음 → 병맛 예약 안 함"); return 1
+    vid = q["id"]
+    cur = (api(tok, "GET", f"{VIDEOS_URL}?part=snippet,status&id={vid}").get("items") or [{}])[0]
+    sn, st = cur.get("snippet") or {}, cur.get("status") or {}
+    if q.get("title") and sn:
+        api(tok, "PUT", f"{VIDEOS_URL}?part=snippet", {"id": vid, "snippet": {
+            "title": q["title"], "description": sn.get("description", ""), "tags": sn.get("tags", []),
+            "categoryId": sn.get("categoryId", "20"), "defaultLanguage": sn.get("defaultLanguage", "ko"),
+            "defaultAudioLanguage": sn.get("defaultAudioLanguage", "ko")}})
+    at = publish_at(day, cfg)
+    keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+                               "containsSyntheticMedia") if k in st}
+    if at > dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=10):
+        status = {**keep, "privacyStatus": "private", "publishAt": at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    else:
+        status = {**keep, "privacyStatus": "public"}
+    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": status})
+    from . import raksil_toon
+    log[day.isoformat()] = {"id": vid, "slug": q.get("slug"), "title": q.get("title") or sn.get("title", ""),
+                            "visibility": "schedule", "lines": [], "tts": "elevenlabs", "series": q.get("series", "toon"),
+                            "comment": raksil_toon.PIN}
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    when = f"{at:%m/%d %H:%M} 공개 예약" if "publishAt" in status else "바로 공개"
+    msg = f"🎙 5락실 병맛 쇼츠 ({when}): https://youtu.be/{vid} ({log[day.isoformat()]['title']})"
+    summary(msg)
+    try:
+        from .claude_jobs import notify
+        notify(msg)
+    except Exception as e:  # noqa: BLE001
+        print(f"텔레그램 알림 실패: {e}", file=sys.stderr)
+    return 0
+
+
+def hold_video(vid: str) -> int:
+    """공개 예약된 편을 비공개로 되돌리고(예약 취소) 장부에서 뺀다 → 그날 다시 계획됨. 지우지 않음(되돌릴 수 있음)."""
+    from .youtube import VIDEOS_URL, api, get_video, summary
+    tok = _yt_token()
+    if not tok:
+        summary("5락실 유튜브 비밀값 없음 → 보류 안 함"); return 1
+    st = get_video(tok, vid)["status"]
+    keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+                               "containsSyntheticMedia") if k in st}
+    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private"}})
+    st = get_video(tok, vid)["status"]
+    ok = st.get("privacyStatus") == "private" and not st.get("publishAt")
+    log = _load(LOG, {})
+    held = {k: v for k, v in log.items() if isinstance(v, dict) and v.get("id") == vid}
+    for k in held:
+        log.pop(k)
+    HELD.write_text(json.dumps(sorted(held), ensure_ascii=False), encoding="utf-8")   # 워크플로 '업로드 기록 저장'이 main 장부에서도 뺌
+    print(f"보류한 장부 칸: {held}")
+    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    summary(f"해설 쇼츠 https://youtu.be/{vid} " + ("비공개로 보류(예약 취소)" if ok else "보류 실패"))
+    return 0 if ok else 1
+
+
+HELD = pathlib.Path("/tmp/raksil_held_keys.json")
+
+
 def main(argv: list[str]) -> int:
     import datetime as dt
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=KST_H))).date()
     if len(argv) >= 2 and argv[1] == "plan":   # → 'game: <slug>' 또는 'none'
         day = dt.date.fromisoformat(argv[2]) if len(argv) > 2 and argv[2] else today
         cfg = _load(CFG, {})
+        q = (cfg.get("queue") or {}).get(day.isoformat())
+        if cfg.get("on") and q and day.isoformat() not in _load(LOG, {}):   # BK 12/16 07:35 카드 '둘 다 번갈아': 병맛 편은 미리 올린 비공개를 그날 공개
+            print(f"queued: {q['id']}"); return 0
         g = pick_game(day, cfg, _load(LOG, {}), _load(UPLOADED, {})) if cfg.get("on") else None
         print(f"game: {g}" if g else "none")
         return 0
@@ -1241,8 +1327,12 @@ def main(argv: list[str]) -> int:
         meta = short_meta(game, day, LAST.get("title", ""), secs)
         (out.with_suffix(".json")).write_text(json.dumps({**meta, **m}, ensure_ascii=False, indent=1), encoding="utf-8")
         return upload_short(day, slug, out, meta, m["lines"], _load(CFG, {}))
-    if len(argv) >= 3 and argv[1] == "publish":  # publish <영상 id>
-        return publish_now(argv[2].strip())
+    if len(argv) >= 3 and argv[1] == "publish":  # publish <영상 id> / hold:<영상 id>
+        a = argv[2].strip()
+        return hold_video(a[5:]) if a.startswith("hold:") else publish_now(a)
+    if len(argv) >= 2 and argv[1] == "queued":  # queued [날짜] — 그날 예약된 병맛 편 공개 예약
+        day = dt.date.fromisoformat(argv[2]) if len(argv) > 2 and argv[2] else today
+        return publish_queued(day)
     if len(argv) >= 4 and argv[1] == "short":
         rec, slug = pathlib.Path(argv[2]), argv[3]
         out = pathlib.Path(argv[4]) if len(argv) > 4 else pathlib.Path(f"media/raksil_voice/{slug}-short.mp4")

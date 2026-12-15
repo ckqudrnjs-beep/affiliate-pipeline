@@ -16,7 +16,7 @@ on:
         required: false
         default: ""
       publish:
-        description: "비공개 편을 공개로만 바꿀 영상 id (BK '올려' 뒤, 채우면 녹화 안 함)"
+        description: "비공개 편을 공개로만 바꿀 영상 id (BK '올려' 뒤, 채우면 녹화 안 함). hold:<id> = 공개 예약 취소(비공개로 보류, 장부에서 뺌)"
         required: false
         default: ""
       tts:
@@ -106,6 +106,7 @@ jobs:
           if [ -n "$RAKSIL_VOICE_SAMPLE" ] && [ -n "$SAMPLE_GAME" ]; then PLAN="game: $SAMPLE_GAME"; else
           PLAN=$(PYTHONPATH=src python -m pipeline.raksil_voice plan "$D"); fi
           echo "해설 쇼츠: $PLAN"
+          case "$PLAN" in queued:*) PYTHONPATH=src python -m pipeline.raksil_voice queued "$D"; exit $? ;; esac   # BK 12/16 병맛↔광고형 번갈아
           case "$PLAN" in game:*) ;; *) exit 0 ;; esac
           G="${PLAN#game: }"
           export RAKSIL_FONT="$PWD/config/fonts/BlackHanSans-Regular.ttf"
@@ -147,7 +148,7 @@ jobs:
           for i in 1 2 3; do
             git fetch -q origin main && git reset -q --hard FETCH_HEAD
             mkdir -p "$(dirname "$F")"
-            python -c "import json,os,sys;f=sys.argv[1];a=json.load(open(f)) if os.path.exists(f) else {};b=json.load(open('/tmp/mine.json'));[a.setdefault(k,v) for k,v in b.items()];json.dump(a,open(f,'w'),ensure_ascii=False,indent=1)" "$F"
+            python -c "import json,os,sys;f=sys.argv[1];a=json.load(open(f)) if os.path.exists(f) else {};b=json.load(open('/tmp/mine.json'));[a.setdefault(k,v) for k,v in b.items()];h='/tmp/raksil_held_keys.json';[a.pop(k,None) for k in (json.load(open(h)) if os.path.exists(h) else [])];json.dump(a,open(f,'w'),ensure_ascii=False,indent=1)" "$F"
             git add "$F"
             git commit -q -m "5락실 해설 쇼츠 업로드 기록 $(TZ=Asia/Seoul date '+%F')" || exit 0
             git push -q origin HEAD:main && exit 0
