@@ -200,7 +200,7 @@ def bubble(im, text: str, x: int, y: int, tail: tuple[int, int] | None = None, s
     tw = d.textlength(text, font=f)
     rx, ry = tw / 2 + 44, size * 0.9
     if tail:
-        d.polygon([(x - 26, y + ry * 0.4), tail, (x + 26, y + ry * 0.5)], fill=(255, 255, 255), outline=(20, 20, 20))
+        d.polygon([(x - 45, y + ry * 0.4), tail, (x + 45, y + ry * 0.5)], fill=(255, 255, 255), outline=(20, 20, 20), width=6)
     d.ellipse([x - rx, y - ry, x + rx, y + ry], fill=(255, 255, 255), outline=(20, 20, 20), width=6)
     d.text((x, y), text, font=f, fill=(20, 20, 20), anchor="mm")
 
@@ -221,9 +221,9 @@ def coin(im, x, y, r, spin: float = 0.0, sparkle: bool = False):
             d.polygon([(sx - s, sy), (sx, sy - s * 0.25), (sx + s, sy), (sx, sy + s * 0.25)], fill=(255, 250, 200))
 
 
-def end_card(im, t: float, empty: bool = False, face: str = "cheer"):
+def end_card(im, t: float, empty: bool = False, face: str = "cheer", drop: int = 0):
     """끝 외침: 환호 컷 + 두 줄 자막 (끝 0.3초는 render 가 첫 프레임 구도로 섞음)."""
-    put_ajae(im, face, 960, bottom=H + 30, dy=-abs(math.sin(t * 9)) * 30, shake=4, empty=empty)
+    put_ajae(im, face, 960, bottom=H + 30 + drop, dy=-abs(math.sin(t * 9)) * 30, shake=4, empty=empty)
     from PIL import ImageDraw
     d = ImageDraw.Draw(im)
     big_text(im, SHOUT_CAP[0], 1130, color=(255, 255, 255), width=900, max_size=130)
@@ -424,7 +424,7 @@ def ep3(t: float, R: dict):
         z = 0.0 if t < 0.7 else min(1.0, (t - 0.7) / 0.2)   # 0.7초: 아재 얼굴로 확 당김
         put_ajae(im, "focus", int(920 + 260 * z), x=470, bottom=H + 40 + int(160 * z), shake=3 * z)
         candy(im, t, up=0.0 if t < 0.1 else min(1.0, (t - 0.1) / 0.2))
-        bubble(im, "아저씨, 그거 쉬워요", 470, 1080, (900, 1160), size=80)
+        bubble(im, "그거 쉬운데요?", 470, 1080, (900, 1160), size=92)
         big_text(im, "초딩한테 털림", 780, width=900)
     elif t < 3.0:
         put_screen(im, screen_img("game", 0, {**g, "frame": 30}))
@@ -459,13 +459,13 @@ def ep3(t: float, R: dict):
     elif t < 8.8:
         put_screen(im, screen_img("game", 0, over))
         from PIL import Image
-        dim = Image.new("RGBA", (W, H), (0, 0, 0, 120)); im.paste(dim, (0, 0), dim)
+        dim = Image.new("RGBA", (W, H), (8, 4, 16, 235)); im.paste(dim, (0, 0), dim)   # 뒤 간판·카드 글자가 비치지 않게
         put_ajae(im, "cry", 1830, x=560, bottom=H - 10, shake=5)    # 반전: 오열 높이 1500px, 머리 y≈400, 2초
         candy(im, t, wobble=True)
         big_text(im, "동생 5살", 290, color=(255, 255, 255), max_size=250, width=900)
     else:
         put_screen(im, screen_img("game", 0, over))
-        end_card(im, t - 8.8)
+        end_card(im, t - 8.8, drop=180)   # 자막이 얼굴을 덮지 않게 아재를 내림
     return im
 
 
@@ -547,7 +547,7 @@ LINES = {
         (4.02, "arcade", "[shouting] 뉴 레코드!!", 0.95),
         (5.55, "wife", "[cold] 회의 중에 신기록?", 1.6), (7.25, "uncle", "[excited] 50층이야, 여보!", 1.3),
         (9.35, "uncle", "[shouting] " + SHOUT, 1.6)],
-    3: [(0.12, "kid", "아저씨, 그거 쉬워요", 1.3), (1.5, "uncle", "[smug] 꼬마야. 잘 봐라.", 1.45),
+    3: [(0.12, "kid", "그거 쉬운데요?", 1.3), (1.5, "uncle", "[smug] 꼬마야. 잘 봐라.", 1.45),
         (5.25, "kid", "제 동생 30층 가요.", 1.15), (6.85, "kid", "다섯 살.", 1.0),
         (8.85, "uncle", "[shouting] " + SHOUT, 1.55)],
 }
