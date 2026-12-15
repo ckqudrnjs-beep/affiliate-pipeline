@@ -3227,7 +3227,7 @@
 
     const squadEl = document.getElementById("squad-status");
     const allyBots = bots.filter(b => b.team === "ally");
-    squadEl.innerHTML = allyBots.map(b => `<div class="squad-chip"><span>${b.name} (아군 AI)</span><span>${b.alive ? `HP ${b.hp}` : "전사"}</span></div>`).join("");
+    squadEl.innerHTML = allyBots.map(b => `<div class="squad-chip"><span>${b.name} (아군 AI)</span><span>${b.alive ? `체력 ${b.hp}` : "전사"}</span></div>`).join("");
   }
 
   function updateAimAssist(dt) {
