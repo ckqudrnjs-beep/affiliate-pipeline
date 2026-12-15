@@ -54,7 +54,7 @@ function rn3Meta() { let M = null; try { M = JSON.parse(localStorage.getItem(RN3
 function rn3MetaSave(M) { try { localStorage.setItem(RN3M.K, JSON.stringify(M)); } catch (e) {} }
 const rn3Un = (M, id) => M.un.includes(id);
 const rn3Next = M => RN3UN.find(u => !rn3Un(M, u.id));
-function rn3Feathers(S) { const fl = S.win ? 3 : S.f, base = fl * 12 + (S.win ? 25 : 0) + (S.eliteN || 0) * 2 + (S.bossN || 0) * 6 + Math.floor(S.score / 1500); return Math.round(base * (1 + (S.asc || 0) * .2)); }
+function rn3Feathers(S) { const fl = S.win ? 3 : S.f, base = fl * 12 + (S.win ? 25 : 0) + (S.eliteN || 0) * 2 + (S.bossN || 0) * 6 + Math.floor(S.score / 1500) + 3 + Math.min(5, Math.floor((S.path || []).reduce((a, b) => a + b.length, 0) / 2)); /* 12/15 r5: 1층에서 져도 3~8개(전 1.4개) */ return Math.round(base * (1 + (S.asc || 0) * .2)); }
 /* 판이 끝날 때 한 번: 깃털 받고 해금 */
 { const f = rnEnd; rnEnd = function (win) { const S = RN.S, done0 = S && S.done; if (S && !done0 && win) rn3Sb(S).win += 1500; const r = f.apply(this, arguments);
   if (!RN3.off && S && !done0 && S.done && !RN.sim) { const M = rn3Meta(), got = rn3Feathers(S); M.fe += got; M.tot += got; M.runs++; if (S.win) { M.wins++; if ((S.asc || 0) >= M.asc && M.asc < 5) { M.asc = (S.asc || 0) + 1; S.ascUp = M.asc; } }
