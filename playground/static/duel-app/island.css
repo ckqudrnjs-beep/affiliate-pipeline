@@ -82,7 +82,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b22; fon
 #prompt .tier { font-weight: 800; }
 body.driving #tb-fire, body.driving #tb-fire2, body.driving #tb-ads, body.driving #tb-reload, body.driving #tb-crouch, body.driving #tb-frag, body.driving #tb-heal, body.driving #tb-swap { display: none; }
 #prompt.drv { top: auto; bottom: 108px; font-size: 13px; opacity: .9; }
-body.mob #prompt.drv { bottom: auto; top: 54px; left: 50%; font-size: 12px; padding: 4px 10px; }
+body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; max-width: 44vw; font-size: 12px; padding: 4px 10px; }
 #prompt .vhp { display: inline-block; width: 54px; height: 6px; margin-left: 8px; border-radius: 3px; background: rgba(0,0,0,.35); vertical-align: middle; overflow: hidden; }
 #prompt .vhp i { display: block; height: 100%; background: #9be36b; }
 #progress { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); width: 180px; text-align: center; font-size: 13px; }
@@ -137,6 +137,12 @@ body.mob #prompt.drv { bottom: auto; top: 54px; left: 50%; font-size: 12px; padd
 #tb-reload { right: 186px; bottom: 112px; width: 50px; height: 50px; }
 #tb-crouch { right: 186px; bottom: 40px; width: 50px; height: 50px; }
 #tb-use { right: 250px; bottom: 76px; width: 60px; height: 60px; background: rgba(243, 226, 184, .55); color: var(--ink); }
+/* 12/15 운전(폰): 오른쪽 아래 '가속'(누르고 있기)·'멈춤'(누르고 있기), '내리기'는 엄지 자리에서 떨어진 오른쪽 위(잘못 눌러 내리지 않게) */
+#tb-gas { display: none; }
+body.driving #tb-gas { display: block; right: 92px; bottom: 30px; width: 88px; height: 88px; font-size: 17px; background: rgba(120, 220, 110, .45); }
+body.driving #tb-gas.on { background: rgba(120, 220, 110, .8); }
+body.driving #tb-jump { right: 12px; bottom: 30px; width: 70px; height: 70px; font-size: 15px; background: rgba(255, 110, 90, .4); }
+body.driving #tb-use { right: 14px; bottom: auto; top: 156px; width: 72px; height: 72px; font-size: 16px; border-color: rgba(255, 255, 255, .7); }
 body.mob #feed div:nth-last-child(n+4) { display: none; }
 body.mob #keys-hint { display: none; }
 body.mob #topright { width: 124px; top: 6px; right: 8px; gap: 4px; }
@@ -388,3 +394,37 @@ body.mob .downmate b { font-size: 13px; }
 #q-seg button.on { background: rgba(255, 211, 107, .85); color: #2a2110; border-color: transparent; font-weight: 800; }
 #q-seg small { opacity: .6; margin-left: 4px; }
 #fps-show { position: absolute; left: 8px; top: 6px; font: 700 12px/1.2 system-ui, sans-serif; color: #fff; background: rgba(0,0,0,.45); padding: 3px 8px; border-radius: 8px; pointer-events: none; z-index: 30; }
+
+/* ── 12/15 HUD 고침 ── */
+/* 폰 가로: 체력·방어 막대를 오른쪽 버튼 무리(앉기·장전·줍기·살리기)에서 떼어 왼쪽 아래 탄약 위로. 막대 폭은 화면 폭에 맞춰 버튼 무리와 안 겹치게 */
+body.mob #status { left: 166px; right: auto; bottom: 56px; transform: none; width: clamp(130px, calc(100vw - 166px - 340px), 190px); max-width: none; }
+body.mob #status b { font-size: 14px; width: 30px; }
+body.mob #items { justify-content: flex-start; }
+/* 첫 화면: 화면보다 길면 위가 잘리지 않고 아래로 넘김(가운데 맞춤은 남는 자리가 있을 때만) */
+#start { justify-content: flex-start; overflow-y: auto; overflow-x: hidden; max-height: 100vh; max-height: 100dvh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+#start::before { content: ""; margin-top: auto; }
+#start::after { content: ""; margin-bottom: auto; flex: none; height: 1px; }
+#start .sky-glow { display: none; }
+/* PC 낮은 창(1280×720 등): 로고·사이 간격을 화면 높이에 맞춰 줄이고 안내는 넓혀 줄 수를 줄임 */
+@media (max-height: 820px) {
+  body:not(.mob) #start { gap: 10px; padding-top: 14px; padding-bottom: 14px; }
+  body:not(.mob) #start .logo .ko { font-size: clamp(60px, 11vh, 150px); }
+  body:not(.mob) #start .tag { font-size: 19px; }
+  body:not(.mob) #start .how { font-size: 15px; line-height: 1.55; max-width: max(36vw, 460px); padding: 8px 14px; }
+  body:not(.mob) #btn-start { min-height: 64px; }
+  body:not(.mob) #q-seg { max-width: 560px; margin-top: 4px; }   /* 화질·음악 한 줄 */
+}
+@media (max-height: 760px) { body:not(.mob) #start .places { display: none; } }   /* 1280×720 등: 장소 줄은 빼서 한 화면에 */
+/* 폰 가로(낮은 화면): 로고를 줄이고 줄 간격을 좁혀 한 화면에 담음 */
+@media (max-height: 500px) {
+  #start { gap: 6px; }
+  #start .logo .en { font-size: 13px; letter-spacing: 8px; margin-top: 3px; }
+  #start .how { padding: 6px 12px; line-height: 1.5; }
+  #q-seg { margin: 2px 0 0; max-width: 92vw; flex-wrap: nowrap; white-space: nowrap; }
+  #q-seg button { padding: 4px 10px; min-height: 32px; }
+}
+@media (max-height: 400px) {
+  #start .logo .ko { font-size: 36px; letter-spacing: 3px; }
+  #start .logo .en { font-size: 12px; letter-spacing: 6px; }
+  #start > .how { max-width: 80vw; }   /* 안내 한 줄로 */
+}

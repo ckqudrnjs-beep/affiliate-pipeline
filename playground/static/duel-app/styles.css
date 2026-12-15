@@ -1301,3 +1301,11 @@ body.nd-mobile .dmg-pop { font-size: 1.15rem; } body.nd-mobile .dmg-pop.crit { f
 @media (min-width: 901px) and (min-height: 501px) { .audio-toggle-wrap .btn-ghost { min-width: 150px; } .sens-wrap input { min-width: 180px; } }
 /* PC 큰 화면(1600px 이상): 승패 카드 1.3배 */
 @media (min-width: 1600px) and (min-height: 760px) { #end-overlay .pause-card { zoom: 1.3; } }
+/* 2026-12-15 감독관 '작음' 다듬기: 한국어 낱말 중간 줄바꿈('전투로 돌/아갑니다'·'(크라이/오)') 막기 — 띄어쓰기에서만 줄바꿈, 너무 긴 낱말만 쪼갬 */
+body { word-break: keep-all; overflow-wrap: break-word; }
+/* 낮 장면에서 휴대폰 단추 글자('앉기'·'슬라이드') 대비: 짙은 바탕 띠 */
+body.nd-mobile .m-btn .m-lbl { color: #fff; background: rgba(4, 8, 16, 0.72); padding: 1px 6px; border-radius: 6px; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+/* PC 큰 화면(1600px 이상)에서 체력·탄 칸이 작게 보이던 것: 1.25배 */
+@media (min-width: 1600px) and (min-height: 860px) {
+  body:not(.nd-mobile) .hud-bottom-left, body:not(.nd-mobile) .hud-bottom-right { zoom: 1.25; }
+}
