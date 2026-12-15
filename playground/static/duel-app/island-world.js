@@ -512,8 +512,9 @@ window.ISLE_WORLD = (() => {
         // 12/15 물가 젖은 모래 띠: 물 닿는 곳에서 위로 갈수록 마름(가장자리는 무늬로 들쭉날쭉) + 젖은 곳은 반들
         float wetE = texture2D(uLitter, vZp.xz * 0.05 + 0.13).a * 0.5 + 0.25 * sin(vZp.x * 0.21 + vZp.z * 0.17);
         float wetB = smoothstep(1.75 + wetE * 0.6, 0.55, vZp.y) * smoothstep(-1.2, -0.1, vZp.y) * (1.0 - zOut);
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.63, 0.58), wetB);
-        diffuseColor.rgb *= 1.0 + 0.12 * smoothstep(0.3, 0.0, abs(vZp.y - 1.95 - wetE * 0.6)) * smoothstep(-0.5, 0.5, vZp.y);   // 마른 쪽 경계에 밀려온 소금·흰 모래 선
+        float wetPx = 1.0 - smoothstep(0.35, 1.1, fwidth(vZp.y));                         // 12/15 멀리서 띠가 1~2픽셀로 줄면 어두운 선이 깜빡임 → 그땐 옅게
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.63, 0.58), wetB * mix(0.45, 1.0, wetPx));
+        diffuseColor.rgb *= 1.0 + 0.12 * wetPx * smoothstep(0.3, 0.0, abs(vZp.y - 1.95 - wetE * 0.6)) * smoothstep(-0.5, 0.5, vZp.y);   // 마른 쪽 경계에 밀려온 소금·흰 모래 선
         float wetR = uWet * (1.0 - zOut);                                                 // 12/15 비안개: 온 땅이 젖어 어둡고 반들(흙길·모래가 더 진하게)
         diffuseColor.rgb *= 1.0 - wetR * (0.20 + 0.10 * (1.0 - dot(diffuseColor.rgb, vec3(0.5))));`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, max(wetB, wetR * 0.55));").replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter; uniform float uWet;");
@@ -695,14 +696,19 @@ window.ISLE_WORLD = (() => {
           // 거품은 바닷가 가까이(약 20m 안) 두 줄만: 물가 선 + 밀려왔다 나가는 선
           float far = 1.0 - smoothstep(60.0, 220.0, vFogDepth);
           float brk = n(vW.xz * 0.22 + vec2(uTime * 0.05, 0.0));
-          float l1 = smoothstep(0.30, 0.0, depth);
+          // 12/15 BK '시작 화면 섬 외곽선이 흔들려요': 멀리서는 물가 선이 1픽셀보다 가늘어져 사진기가 조금만 움직여도 깜빡임
+          //  → 선 폭을 화면에서 최소 약 2픽셀(fwidth)로 넓히고, 잔물결 무늬는 멀수록 평균값으로(가까이는 그대로)
+          float pw = fwidth(depth);
+          float l1 = smoothstep(max(0.30, pw * 2.2), 0.0, depth);
           float run = 0.85 + sin(uTime * 0.7 + brk * 5.0) * 0.35;        // 둘째 줄이 오가는 깊이
           float l2 = smoothstep(0.22, 0.0, abs(depth - run)) * smoothstep(0.35, 0.6, brk + 0.25) * step(depth, 1.6);
           float fn = n(vW.xz * 2.2 + uTime * 0.5) * 0.6 + n(vW.xz * 5.3 - uTime * 0.7) * 0.4;
+          fn = mix(fn, 0.55, smoothstep(30.0, 110.0, vFogDepth));
           float foam = (l1 * 0.85 * smoothstep(0.18, 0.55, fn + l1 * 0.3) + l2 * 0.7 * far * smoothstep(0.25, 0.6, fn)) * (0.65 + 0.35 * fn);   // 12/15 거품을 성긴 레이스처럼(딱딱한 흰 줄 → 부드럽게)
           c = mix(c, vec3(0.97, 0.98, 0.96), clamp(foam, 0.0, 1.0));
           float a = mix(0.62, 0.97, smoothstep(0.0, 1.6, depth));
           a = max(a, foam);
+          a *= smoothstep(0.0, max(0.06, pw * 1.6), depth);   // 12/15 물과 땅이 만나는 선을 1~2픽셀 걸쳐 부드럽게(계단·깜빡임 줄임, 휴대폰은 계단 다듬기(AA)가 꺼져 있음)
           float fogF = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
           c = mix(c, uFogColor, fogF);
           gl_FragColor = vec4(c, a);
@@ -2206,7 +2212,7 @@ window.ISLE_WORLD = (() => {
         }
       }
       if (opts.camera) { lodUpdate(opts.camera); camXZ.x = opts.camera.position.x; camXZ.z = opts.camera.position.z; }
-      if (t - camXZ.t > 0.25 || t < camXZ.t) { camXZ.t = t; for (const q of inner) q.mesh.visible = q.hs.some(h => Math.hypot(h[0] - camXZ.x, h[1] - camXZ.z) < q.IN); cellsUpdate(camXZ.x, camXZ.z); terrain.userData.lod(camXZ.x, camXZ.z, Math.max(0.75, DQ.k)); }   // 칸 보이기·그림자·먼 모양 바꾸기는 0.25초마다
+      if (t - camXZ.t > 0.25 || t < camXZ.t) { camXZ.t = t; for (const q of inner) q.mesh.visible = q.hs.some(h => Math.hypot(h[0] - camXZ.x, h[1] - camXZ.z) < q.IN); cellsUpdate(camXZ.x, camXZ.z); if (MENU.on) terrain.userData.lod(0, 0, 1.6); else terrain.userData.lod(camXZ.x, camXZ.z, Math.max(0.75, DQ.k)); }   // 칸 보이기·그림자·먼 모양 바꾸기는 0.25초마다
       if (!warmed) warmSun();
       SWAY_TIME.value = t;
       sky.material.uniforms.uTime.value = t;
@@ -2219,6 +2225,10 @@ window.ISLE_WORLD = (() => {
     root.updateMatrixWorld(true);
     root.traverse(o => { o.matrixAutoUpdate = false; });
     root.matrixWorldAutoUpdate = false;
+    // 12/15 BK '시작 화면 섬 외곽선이 흔들려요': 첫 화면 사진기가 섬을 돌면 땅 칸의 먼 모양 단계가 0.25초마다 바뀌어 물가 윤곽이 튐
+    //  → 첫 화면에서는 섬 가운데 기준으로 한 번 정한 단계를 그대로 씀(돌아도 안 바뀜). 판이 시작되면 원래대로.
+    const MENU = { on: false };
+    function setMenu(b) { b = !!b; if (b !== MENU.on) { MENU.on = b; camXZ.t = -1; } }
     function setDist(k, max) { DQ.k = k; DQ.max = max || 0; camXZ.t = -1; }   // 다음 update 에서 바로 다시 계산
     // 12/15 잎 덩어리(타원체) 목록: 3인칭 운전 사진기가 야자·나무 잎 속에 들지 않게 island.js 가 앞으로 당김. 16m 칸으로 나눔
     const crowns = (() => {
@@ -2232,7 +2242,7 @@ window.ISLE_WORLD = (() => {
     })();
     // 12/15: 차 ↔ 사진기 사이 덤불·풀 낮추기(island.js 가 3인칭 운전 때만 켬, r=0 끔)
     function setClear(ax, az, bx, bz, r) { (CLEAR.value || (CLEAR.value = new THREE.Vector4())).set(ax, az, bx, bz); CLEAR_R.value = r || 0; }
-    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, crowns, setClear, variant: vid, look: V.light, rain };
+    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, setMenu, crowns, setClear, variant: vid, look: V.light, rain };
   }
   // 12/15 비안개 빗줄기: 선 한 묶음(그리기 1회). 위치는 꼭짓점 셰이더가 시간·사진기로 계산(매 장면 CPU 0, 새로 만드는 것 없음).
   // 사진기 둘레 36m 상자 안에서 떨어지며 돌고 돎. 폰 520줄 · PC 1400줄. 가까울수록 진하고 멀면 옅게(앞을 가리지 않게 아주 가늘고 흐림)

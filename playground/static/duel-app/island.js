@@ -3617,6 +3617,7 @@ vec3 isleSkin(vec3 c) {
       if (scene.fog && vis && vis.fog) scene.fog.density = (vis.fogBase || (vis.fogBase = vis.fog.density)) * 0.3;   // 첫 화면은 안개 30%
       // 시작 화면 뒤: 섬 위를 천천히 도는 사진기
       if (vm) vm.visible = false;
+      if (vis && vis.setMenu) vis.setMenu(true);
       const a = t * 0.04;
       camera.position.set(Math.cos(a) * 265, 82, Math.sin(a) * 265);
       camera.lookAt(0, 4, 0);
@@ -3624,6 +3625,7 @@ vec3 isleSkin(vec3 c) {
     hurtFlash = Math.max(0, hurtFlash - rawDt * 1.4);
     if (started && !st.paused) riApply(); else riCount = 0;
     if (window.ISLE_VEH) window.ISLE_VEH.update(st, rawDt, camera.position, puff, LIGHT);   // 차 기울기를 먼저 정해야 탄 사람·카메라가 같은 그림의 차에 붙음
+    if (started && vis && vis.setMenu) vis.setMenu(false);
     if (started && winOrbitT <= 0) updateCamera(rawDt, t);
     if (started) updateFragAim();
     vis.update(t, st);
