@@ -382,6 +382,29 @@ def guide_cards(gs: list[dict], games_by: dict) -> str:
         f'<li><a href="/guide/{g["slug"]}"><b>{(games_by[g["game"]].get("icon", "🎮") + " ") if g.get("game") in games_by else "📖 "}{esc(g["title"])}</b><small>{esc(g["description"])}</small></a></li>' for g in gs) + "</ul>"
 
 
+def games_pick(listed: list[dict]) -> str:
+    """/games 목록 아래 '장르별로 고르는 법' 글(2026-12-15 검색 노출). games_pick.json 문장마다 게임 하나.
+    목록에 없는 게임(내린·숨긴·unlisted)의 문장은 빼서, 사라진 게임 이름·링크가 남지 않게 한다."""
+    f = HERE / "games_pick.json"
+    if not f.exists():
+        return ""
+    d = json.loads(f.read_text(encoding="utf-8"))
+    by = {g["slug"]: g for g in listed}
+    out = f'<section class="gabout" id="pick"><h2>{esc(d["title"])}</h2><p>{esc(d["intro"])}</p>'
+    for sec in d["sections"]:
+        lines = []
+        for slug, t in sec["items"]:
+            g = by.get(slug)
+            if not g:
+                continue
+            nm = g["name"]
+            t = esc(t).replace("{a}{는}", "{a}" + josa(nm)).replace("{a}{가}", "{a}" + josa(nm, "이", "가"))
+            lines.append(t.replace("{a}", f'<a href="/games/{slug}">{esc(nm)}</a>'))
+        if lines:
+            out += f'<h3>{esc(sec["h"])}</h3><p>{esc(sec["lead"])} {" ".join(lines)}</p>'
+    return out + f'<p>{esc(d["outro"])}</p></section>'
+
+
 # 게임이 GENRE_MIN개 이상이면 홈·게임 목록을 장르별로 나눈다(BK 11/14). meta.json "genre" 값.
 GENRE_MIN = 15
 GENRES = [("action", "⚔️ 액션·슈팅"), ("brain", "🧩 퍼즐·두뇌"), ("timing", "🎵 타이밍·리듬")]
@@ -415,9 +438,8 @@ def _guide_list(games: list[dict], gguide: dict) -> str:
                  for g in games if g["slug"] in gguide)
     if not li:
         return ""
-    return ('<section class="gabout"><h2>어떤 게임부터 해 볼까요?</h2>'
-            '<p>짧게 머리를 식히고 싶다면 반응속도나 딱 멈춰!처럼 1분이면 끝나는 게임이, 출퇴근길처럼 조금 긴 시간이 있다면 틀린그림찾기나 초성 퀴즈가 잘 맞아요. '
-            '🏆 표시가 있는 게임은 그날 모두 같은 판이 나오니 가족·친구와 같은 날 해 보고 기록을 비교해 보세요. 느긋하게 매일 조금씩 하는 게임을 찾는다면 몽글숲 아지트처럼 돌보는 게임도 있어요.</p>'
+    # 2026-12-15: '어떤 게임부터' 고르는 글은 games_pick() 이 맡는다(같은 주제 두 번 방지). 여기는 공략 목록만.
+    return ('<section class="gabout"><h2>게임별 공략 글</h2>'
             '<p>게임마다 규칙, 점수 계산, 잘하는 요령을 정리한 공략 글이 있어요. 처음 하는 게임이라면 한 번 읽고 시작하면 훨씬 덜 헤매요.</p>'
             f'<ul class="list">{li}</ul></section>')
 
@@ -967,7 +989,7 @@ BONUS_JS = bonus_data() + BONUS_CODE
 
 BONUS_CSS = """
 .leg{border-color:#ffd23f!important;background:linear-gradient(135deg,#2a1a5a,#123a5a)!important;box-shadow:0 0 12px #ffd23f55}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
-nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;align-items:center;gap:4px;background:#ffd23f14}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}@media (max-width:380px){nav a.att em::after{font-size:11px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
+nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;align-items:center;gap:4px;background:#ffd23f14}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
 .bonus-mini{margin:10px 0;padding:10px 12px;border:2px dashed #ffd23f66;border-radius:12px;background:#ffd23f0d;font-size:14px;line-height:1.6}.bonus-mini:empty{display:none}.bonus-mini small{color:var(--muted)}
 .bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:5px 12px;border-radius:9px;border:0;background:var(--y);color:#1a0f00;cursor:pointer;box-shadow:0 3px 0 #b8860b}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);vertical-align:-2px}
@@ -1328,7 +1350,10 @@ PROFILE_BODY = """<h1>👤 내 프로필</h1><p class="lead">가입 없이 별�
 
 PROFILE_CSS = """
 nav a.me{display:flex;align-items:center;gap:4px;max-width:150px;border-color:#ff3d7f88}nav a.me i{font-style:normal}nav a.me b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav a.me.new{color:#fff;background:#ff3d7f33;border-color:var(--a);box-shadow:0 0 10px #ff3d7f66}
-@media (max-width:620px){nav a.me b{display:none}nav a.me.new b{display:inline}nav a.me.new b{font-size:0}nav a.me.new b::after{content:'프로필';font-size:12px}}@media (max-width:420px){nav .hs{display:none}nav{gap:4px}}nav a{white-space:nowrap}@media (min-width:421px) and (max-width:540px){.rk-i{display:inline}.rk-t{display:none}nav{gap:4px!important}nav a{padding:5px 7px!important;font-size:12px}nav a.att{gap:2px;padding:5px 6px!important}}@media (max-width:380px){nav a{padding:5px 5px!important;font-size:11.5px!important}.logo{font-size:21px!important}.logo span{font-size:16px!important}header .wrap{gap:6px}nav{gap:3px}}
+@media (max-width:620px){nav a.me b{display:none}nav a.me.new b{display:inline}nav a.me.new b{font-size:0}nav a.me.new b::after{content:'프로필';font-size:12px}}@media (max-width:420px){nav .hs{display:none}nav{gap:4px}}nav a{white-space:nowrap}@media (min-width:421px) and (max-width:540px){.rk-i{display:inline}.rk-t{display:none}nav{gap:4px!important}nav a{padding:5px 7px!important;font-size:12px}nav a.att{gap:2px;padding:5px 6px!important}}@media (max-width:380px){nav a{padding:5px 5px!important;font-size:12px!important}.logo{font-size:21px!important}.logo span{font-size:16px!important}header .wrap{gap:6px}nav{gap:3px}}
+/* 머리띠 누름 영역(12/15): 보이는 알약은 그대로 두고 ::before 로 높이 44px, 알약 폭은 44px 이상. 좁은 폭은 '상점'·'프로필' 글자를 빼서 한 줄에(뜻은 aria-label·🪙·👤 로) */
+header .logo,nav a{position:relative}header .logo::before,nav a::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;margin-top:-22px}header .logo{display:inline-block;min-width:44px}nav a{min-width:44px;text-align:center;justify-content:center}
+@media (max-width:420px){nav a.att em{display:none}}@media (max-width:420px){nav a.me.new b{display:none}nav{gap:3px!important}}@media (max-width:360px){header .wrap{padding:8px;gap:4px!important}nav{gap:16px 2px!important}nav a{display:flex;align-items:center;height:28px}}
 .preshare{margin:4px 0 14px}.preshare small{margin-left:4px}
 .mkp{margin:6px 0 0}.mkp .btn{display:inline-block}
 #profpage .pv{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 0}#profpage .pav{font-size:56px;line-height:1.1}#profpage .pav.gold{border:3px solid #ffd23f;border-radius:50%;padding:4px 10px;box-shadow:0 0 18px #ffd23f99,inset 0 0 12px #ffd23f55}#profpage .pv b{font-size:22px}#profpage .pv small{color:var(--muted)}
@@ -1562,7 +1587,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
                 EN_ALT[f"guide/{eg['ko']}"] = f"en/guide/{eg['slug']}"
     games_by = {g["slug"]: g for g in allgames}
     gguide = {x["game"]: x for x in guides if x.get("game")}
-    write("", f"{cfg['siteName']} | 오늘의 밸런스게임·틀린그림찾기·미니게임", cfg["description"],
+    write("", f"{cfg['siteName']} | 설치 없는 무료 웹게임·미니게임·밸런스게임", cfg["description"],
           f"<div class=\"hero\"><p class=\"coin\">INSERT COIN ▶ PRESS START</p><h1><b>5</b>락실</h1><p>{esc(cfg['tagline'])}</p>"
           f"<div class=\"cta\"><a class=\"btn\" href=\"#games\">▶ 게임 고르기</a><a class=\"btn ghost\" href=\"#vs\">⚖️ 밸런스게임 투표</a><a class=\"btn ghost\" href=\"#\" data-pre=\"1\" data-u=\"/\" data-t=\"5락실 - 가입 없는 무료 오락실\" data-d=\"매일 새 판 미니게임·밸런스게임, 같이 해 볼래?\">📤 친구에게 공유</a></div>"
           f"<div class=\"ticker\" aria-hidden=\"true\"><div>" + "".join(f"{g.get('icon', '🎮')} {esc(g['name'])}<i>★</i>" for g in listed) + "매일 0시 새 판<i>★</i>가입 없이 바로 플레이</div></div></div>"
@@ -1596,8 +1621,10 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     write("archive", f"밸런스게임 질문 모음 | {cfg['siteName']}", "5락실에 올라온 밸런스게임 질문 전체. 지금 투표해도 결과에 반영됩니다.",
           f"<h1>밸런스게임 모음</h1><p class=\"lead\">하나만 고르면 사람들의 선택 비율이 보여요. 총 {len(qs)}개.</p>{'<p><a href="/report">📊 밸런스게임 결과 리포트 보기 →</a></p>' if has_report else ''}<ul class=\"list\">{rows}</ul><!--AD-->", noindex=True)  # 질문 목록뿐이고 각 질문 페이지도 noindex(2026-11-16)
 
-    write("games", f"무료 미니게임 | {cfg['siteName']}", "5락실의 무료 미니게임. 틀린그림찾기, 별똥별 피하기, 딱 멈춰, 초성 퀴즈, 반응속도. 가입 없이 바로 하고 매일 도전 순위에 이름을 올려 보세요.",
-          f"<h1>오락실 게임</h1><p class=\"lead\">가입 없이 바로. 🏆 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{_guide_list(games, gguide)}")
+    # 2026-12-15 검색 노출: 게임 목록 제목을 사람들이 치는 말('무료 웹게임', '브라우저 게임')로, 목록 아래에 장르별 고르는 법 글(GAMES_PICK_HTML)
+    write("games", f"무료 웹게임 모음 - 설치 없이 바로 하는 브라우저 미니게임 | {cfg['siteName']}",
+          "설치·가입 없이 브라우저에서 바로 하는 무료 웹게임 모음. 3D 총싸움(FPS), 액션 RPG, 우주 슈팅, 자동 공격 생존 게임부터 탑쌓기·틀린그림찾기·초성 퀴즈·숫자 퍼즐·반응속도 테스트까지 PC와 휴대폰에서 모두 됩니다.",
+          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. 🏆 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{games_pick(listed)}{_guide_list(games, gguide)}")
 
     inject = {
         "WORDS": json.loads((HERE / "data" / "chosung_words.json").read_text(encoding="utf-8")),

@@ -246,6 +246,7 @@ h2{font:500 28px/1.3 var(--display);margin:0;letter-spacing:-.02em;text-wrap:bal
 nav.menu a{padding:10px 0}
 footer a{display:inline-block;padding:8px 0}
 .lede{color:var(--muted);max-width:62ch;margin:0}
+.refs{margin-top:28px;font-size:.88rem;color:var(--muted)}.article .refs h2{font-size:1rem;margin:0 0 6px}.refs ol{padding-left:1.2em}.refs li{margin:4px 0;word-break:break-word}
 .picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 28px}
 @media (max-width:860px){.picks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:520px){.picks{grid-template-columns:minmax(0,1fr)}}

@@ -33,11 +33,12 @@
   let pickupVis = new Map();
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
+  let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
   let adsAmt = 0, fovNow = 75, hurtFlash = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false;
   const keys = {};
   let fragAim = null;   // 콩알탄 겨누기 { key | tid | mouse }
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄. 수류탄을 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐
-  let driveTP = false, drvYawPrev = null;
+  let driveTP = false, drvYawPrev = null, lookT = 0;
   let fpsShow = (function () { try { return QS.get("fps") === "1" || localStorage.getItem("isleFps") === "1"; } catch (e) { return false; } })(), fpsSA = 0, fpsSN = 0;   // F 키: 화면 왼쪽 위에 FPS·화질 단계   // 12/14 BK: 운전은 1인칭(V 로 3인칭 전환)
   let mouseDown = false, firePress = false, rmb = false, usePress = false, jumpPress = false, crouchToggle = false, slotReq = -1, healReq = false, fragReq = false, reloadReq = false;
 
@@ -352,7 +353,7 @@
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
-    deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null;
+    deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = "";
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
     vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, camera });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
@@ -1067,6 +1068,10 @@
     const lower = (bone, ang) => { bone.parent.getWorldQuaternion(_pq); _q.setFromAxisAngle(_ax, ang); bone.quaternion.premultiply(_pq).premultiply(_q).premultiply(_pq.invert()); };
     rig.postAnimate = (dt, gunVisible, kick) => {
       post(dt, gunVisible, kick); sync();
+      if (rig.sit) {   // 12/15 앉은 자세(쪼그려 앉기처럼 보이던 것): 웅크린 동작이 내린 엉덩이를 쉬는 높이(= 방석 위)로 되돌리고, 몰 때는 허리를 세움
+        hipT.position.copy(_hp.copy(hipT0).sub(arm.position).applyQuaternion(invArmQ).divide(arm.scale));
+        if (rig.sit !== "seat") { const lean = rig.sit === "moto" ? 0.42 : 0.1; pointBone(T.Spine, G, 0, 1, lean + 0.06); pointBone(T.Spine1, G, 0, 1, lean); pointBone(T.Spine2, G, 0, 1, lean - 0.04); pointBone(T.Neck, G, 0, 1, 0.12); pointBone(T.Head, G, 0, 1, rig.sit === "moto" ? -0.1 : 0.02); }
+      }
       const fight = !f || !f.ai || f.ai.state === "fight";
       ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
       body.updateMatrixWorld(true);
@@ -2035,6 +2040,7 @@
       if (document.pointerLockElement !== cv || !inMatch) return;
       const sens = 0.0022 * (adsAmt > 0.5 ? (vmId === "sniper" ? 0.3 : 0.95 / adsZoom()) : 1);
       yaw -= e.movementX * sens; pitch -= e.movementY * sens;
+      if (e.movementX || e.movementY) lookT = performance.now();   // 운전 중 둘러보기: 손을 놓으면 앞으로 돌아옴
       pitch = Math.max(-1.45, Math.min(1.45, pitch));
     });
     addEventListener("wheel", e => {
@@ -2044,13 +2050,13 @@
       const opts = []; if (player.slots[0]) opts.push(0); if (player.slots[1]) opts.push(1); if (player.frags > 0 && !(player.veh >= 0 && player.seat === 0)) opts.push(2);
       if (opts.length < 1) return;
       const curI = Math.max(0, opts.indexOf(fragHeld ? 2 : player.cur)), next = opts[(curI + (e.deltaY < 0 ? -1 : 1) + opts.length) % opts.length];
-      if (next === 2) { if (!fragHeld) { fragHeld = true; mouseDown = false; centerMsg("수류탄<small>왼쪽 클릭 누르고 겨눔 · 떼면 던짐 · 오른쪽 클릭 취소</small>", 1.4); } }
+      if (next === 2) { if (!fragHeld) { fragHeld = true; mouseDown = false; centerMsg("수류탄<small>왼쪽 클릭 누르고 겨눔 · 떼면 던짐 · 오른쪽 클릭 취소</small>", 1.4, "hint", 1); } }
       else { fragHeld = false; slotReq = next; }
     });
     $("minimap").addEventListener("click", () => { mapBig = !mapBig; });
     if (TOUCH) setupTouch();
   }
-  const touch = { mx: 0, mz: 0, moveId: null, lookId: null, lx: 0, ly: 0, fire: false, ads: false, crouch: false, lookAt: 0 };
+  const touch = { mx: 0, mz: 0, moveId: null, lookId: null, lx: 0, ly: 0, fire: false, ads: false, crouch: false, lookAt: 0, gas: false, brake: false };
   function setupTouch() {
     const base = $("t-stick-base"), knob = $("t-stick"), mv = $("t-move"), lk = $("t-look");
     let ox = 0, oy = 0;
@@ -2073,7 +2079,7 @@
           touch.lx = t.clientX; touch.ly = t.clientY;
           const sens = 0.0062 * (adsAmt > 0.5 ? (vmId === "sniper" ? 0.3 : 0.85 / adsZoom()) : 1);
           yaw -= dx * sens; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * sens));
-          touch.lookAt = performance.now();
+          touch.lookAt = lookT = performance.now();
         }
       }
     };
@@ -2094,7 +2100,11 @@
     }
     const tap = (id, fn) => $(id).addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); fn($(id)); }, { passive: false });
     tap("tb-ads", b => { touch.ads = !touch.ads; b.classList.toggle("on", touch.ads); });
-    tap("tb-jump", () => { jumpPress = true; });
+    tap("tb-jump", () => { jumpPress = true; touch.brake = true; });
+    { const jb = $("tb-jump"), off = () => { touch.brake = false; }; jb.addEventListener("touchend", off); jb.addEventListener("touchcancel", off); }
+    { let gb = $("tb-gas"); if (!gb) { gb = document.createElement("button"); gb.className = "tb"; gb.id = "tb-gas"; gb.textContent = "가속"; $("tb-jump").parentNode.appendChild(gb); }   // 운전할 때만 보임(island.css)
+      gb.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); touch.gas = true; gb.classList.add("on"); }, { passive: false });
+      const off = () => { touch.gas = false; gb.classList.remove("on"); }; gb.addEventListener("touchend", off); gb.addEventListener("touchcancel", off); }
     tap("tb-crouch", b => { crouchToggle = !crouchToggle; b.classList.toggle("on", crouchToggle); });
     tap("tb-reload", () => { reloadReq = true; });
     tap("tb-use", () => { usePress = true; });
@@ -2112,7 +2122,7 @@
   // 누르는 동안: 날아갈 길(점)과 터질 자리(고리 + 터지는 범위)를 보여 줌. 거리는 위아래로 보는 각도(위로 볼수록 멀리, 약 45°에서 가장 멀리 ≈ 23m).
   // 떼면 그 길대로 던짐(시뮬레이션이 같은 계산 fragPath 로 던짐). PC: G·3 누름/뗌, 오른쪽 클릭 취소. 폰: '던지기' 누름/뗌, '취소'.
   function fragAimStart(tid) {
-    if (!player || !player.alive || player.downed || !inMatch || player.frags <= 0 || (player.veh >= 0 && player.seat === 0)) { if (player && player.frags <= 0 && inMatch) showBanner("콩알탄 없음", "", 0.9); return; }
+    if (!player || !player.alive || player.downed || !inMatch || player.frags <= 0 || (player.veh >= 0 && player.seat === 0)) { if (player && player.frags <= 0 && inMatch) showBanner("콩알탄 없음", "", 0.9, "", 1); return; }
     fragAim = tid == null ? { key: true } : tid === "mouse" ? { mouse: true } : { tid }; document.body.classList.add("fragaim"); SFX.pin();
   }
   function fragAimEnd(doThrow) {
@@ -2166,6 +2176,17 @@
     let mx = 0, mz = 0;
     if (keys.KeyW) mz -= 1; if (keys.KeyS) mz += 1; if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1;
     if (TOUCH && touch.moveId != null) { mx = touch.mx; mz = touch.mz; }
+    const driving = player.veh >= 0 && player.seat === 0;
+    if (driving && TOUCH) {
+      // 12/15 BK '차·오토바이 조작이 쉽지 않다'(폰): 왼쪽 막대 = 밀면 감·좌우 꺾기·아래로 당기면 서고 뒤로. 가운데 18% 는 안 먹음(엄지 흔들림),
+      // 꺾기는 가운데 근처를 부드럽게(제곱에 가깝게). 옆으로만 밀어도 앞으로 가며 돎(옆으로 밀면 차가 서 버리던 것). '가속' 누르고 있으면 막대는 꺾기만
+      const m = Math.hypot(mx, mz), dz = 0.18;
+      if (m < dz) { mx = 0; mz = 0; } else { const k = Math.min(1, (m - dz) / (1 - dz)) / m; mx *= k; mz *= k; }
+      const sx = mx, sy = mz;
+      mx = Math.sign(sx) * Math.pow(Math.abs(sx), 1.5);
+      mz = sy > 0.3 ? sy : -Math.min(1, Math.max(-sy, Math.abs(sx) * 0.9));
+      if (touch.gas && sy <= 0.3) mz = -1;
+    }
     inp.mx = mx; inp.mz = mz;
     // 반동이 조준에 들어감(쏠 때 위로 튐 → 천천히 돌아옴)
     inp.yaw = yaw + yawKick; inp.pitch = pitch + pitchKick;
@@ -2173,6 +2194,7 @@
     inp.ads = rmb || touch.ads;
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
     inp.jump = jumpPress; jumpPress = false;
+    if (driving && (keys.Space || touch.brake)) inp.jump = true;   // 운전 중 Space·'멈춤'은 누르고 있는 동안 계속 멈춤(한 번 눌림 → 1/60초만 걸리던 것)
     if (inp.jump) { crouchToggle = false; $("tb-crouch") && $("tb-crouch").classList.remove("on"); }
     inp.crouch = crouchToggle;   // 앉은 채 점프 누르면 같은 순간에 일어나서 바로 뜀
     inp.use = usePress; usePress = false;
@@ -2213,10 +2235,20 @@
     while (feedEl.children.length > 5) feedEl.removeChild(feedEl.firstChild);
     setTimeout(() => d.remove(), 7000);
   }
-  let centerT = 0;
-  function centerMsg(html, t = 1.6) { const e = $("center-msg"); e.innerHTML = html; e.classList.add("on"); centerT = t; }
+  // 위 알림 자리는 하나(12/15): 가운데 알림(#center-msg)과 위 알림판(#banner)이 겹치지 않게, 새 알림이 앞 알림을 닫음.
+  // 단 '도움말'(prio 1: 운전석 안내·수류탄 안내·콩알탄 없음)은 처치·밀물 같은 중요한 알림(prio 2)을 밀어내지 못함
+  let centerT = 0, centerKind = "", centerPrio = 0, bannerPrio = 0;
+  function msgPrioNow() { return Math.max(centerT > 0 ? centerPrio : 0, bannerT > 0 ? bannerPrio : 0); }
+  function clearCenter() { if (centerT > 0 || centerKind) { centerT = 0; centerKind = ""; const e = $("center-msg"); e.classList.remove("on"); } }
+  function clearBanner() { if (bannerT > 0) { bannerT = 0; $("banner").classList.add("hidden"); } }
+  function centerMsg(html, t = 1.6, kind = "", prio = 2) {
+    if (prio < msgPrioNow()) return;
+    clearBanner();
+    const e = $("center-msg"); e.innerHTML = html; e.classList.add("on"); centerT = t; centerKind = kind; centerPrio = prio; }
   let bannerT = 0, bannerKind = "";
-  function showBanner(a, b, t = 3.5, kind = "") {
+  function showBanner(a, b, t = 3.5, kind = "", prio = 2) {
+    if (prio < msgPrioNow()) return;
+    clearCenter(); bannerPrio = prio;
     bannerKind = kind; const e = $("banner"); e.querySelector(".b1").textContent = a; e.querySelector(".b2").textContent = b; e.classList.remove("hidden"); e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; bannerT = MOBILE && kind !== "start" ? Math.min(t, 2) : t; }   // 폰: 나침반 아래 한 줄, 2초
   let hitT = 0;
   function hitMarker(kind) { const h = $("hitmark"); h.className = ""; void h.offsetWidth; h.className = (kind || "") + " pop"; h.style.opacity = 1; hitT = kind === "kill" ? 0.4 : 0.22; }
@@ -2331,7 +2363,7 @@
             A && A.kill(e.head); hitMarker("kill");
             centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
           }
-          if (e.tgt === ME) { selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
+          if (e.tgt === ME) { myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
           break;
         }
         case "pickup": {
@@ -2376,8 +2408,8 @@
           if (v) feed(`${e.att >= 0 ? `<b>${nameOf(e.att)}</b> ` : ""}<span class="w">${v.kind === "jeep" ? "지프" : "오토바이"} 부서짐</span>`, e.att === ME ? "me" : "");
           break;
         }
-        case "vEnter": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { centerMsg(e.seat === 0 ? "운전석<small>운전 중엔 못 쏨 · 뒷자리는 쏠 수 있음</small>" : "뒷자리<small>쏠 수 있음</small>", 1.6); } break;
-        case "vExit": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { if (e.forced) camShake = Math.min(0.6, camShake + 0.3); } break;
+        case "vEnter": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { centerMsg(e.seat === 0 ? "운전석<small>운전 중엔 못 쏨 · 뒷자리는 쏠 수 있음</small>" : "뒷자리<small>쏠 수 있음</small>", 1.6, "veh", 1); } break;
+        case "vExit": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { if (centerKind === "veh") clearCenter(); if (e.forced) camShake = Math.min(0.6, camShake + 0.3); } break;
         case "vRun": if (e.tgt === ME) camShake = Math.min(0.6, camShake + 0.3); break;
         case "zone": {
           if (e.stage === "shrink") { showBanner("밀물이 들어옵니다", `물이 ${Math.round(e.t)}초 동안 차오릅니다 · 하얀 원 안으로`, 4); SFX.zone(); }
@@ -2390,7 +2422,7 @@
           if (tg) { tg.downed = true; if (fv && fv.rig) fv.rig.playHit(); }
           feed(e.how === "zone" ? `<b>${nameOf(e.tgt)}</b> 밀물에 쓰러짐` : `<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}</span><b>${nameOf(e.tgt)}</b> 쓰러뜨림`, e.att === ME ? "me" : (e.tgt === ME || (tg && tg._mate)) ? "dead" : "");
           if (e.att === ME) { A && A.hit(true); hitMarker("kill"); centerMsg(`쓰러뜨림! ${nameOf(e.tgt)}<small>동료가 살리기 전에 마무리</small>`, 2); }
-          if (e.tgt === ME) { hurtFlash = 1; mouseDown = false; touch.fire = false; }   // 안내는 가운데 큰 알림(#downbig)이 맡음
+          if (e.tgt === ME) { myDown = { att: e.att, w: e.w, how: e.how }; hurtFlash = 1; mouseDown = false; touch.fire = false; }   // 안내는 가운데 큰 알림(#downbig)이 맡음
           else if (tg && tg._mate && !(player && player.downed)) centerMsg(`${tg.name} 쓰러짐!<small>${MOBILE ? "옆에서 '살리기'를" : "옆에서 E 를"} ${S.REVIVE_T}초 누르고 있으면 일어나요</small>`, 2.5);
           break;
         }
@@ -2607,7 +2639,7 @@
       const W = S.WEAPONS[slot.w];
       setText("ammo-mag", String(slot.mag)); setText("ammo-res", `/ ${f.ammo[W.ammo]}`);
       $("ammo-mag").classList.toggle("low", slot.mag <= Math.ceil(W.mag * 0.25));
-      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);   // 폰: 등급은 색 점, 종류 먼저 별명 작게
+      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.kind} <span style="opacity:.72;font-weight:500">${W.name}</span>`);   // 폰(12px 아래로 줄이지 않음): 등급은 색 점, 종류 먼저 별명 작게
       else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);
     } else { setText("ammo-mag", "-"); setText("ammo-res", ""); setHTML("wname", "맨손 <span style=\"opacity:.75;font-weight:700\">· 빛기둥 = 무기</span>"); }
     if (fragHeld && (f.frags <= 0 || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0))) fragHeld = false;
@@ -2658,7 +2690,7 @@
       const v = inV || vNear, nm = v.kind === "jeep" ? "지프" : "오토바이", D = S.VEH[v.kind];
       const hp = `<span class="vhp"><i style="width:${Math.max(0, v.hp / D.hp * 100).toFixed(0)}%"></i></span>`;
       const free = v.seats.filter(x => x < 0).length;
-      const html = inV ? `${MOBILE ? "" : "<kbd>E</kbd>"}내리기 · ${nm} ${f.seat === 0 ? (MOBILE ? "운전 중 · 왼쪽 막대로 몰기" : "운전 중 · <kbd>W</kbd><kbd>S</kbd> 가고 서기 · <kbd>A</kbd><kbd>D</kbd> 꺾기 · <kbd>Space</kbd> 멈춤 · <kbd>V</kbd> " + (driveTP ? "1인칭" : "3인칭")) : "뒷자리 · 쏠 수 있음"} ${hp}`
+      const html = inV ? `${MOBILE ? "" : "<kbd>E</kbd>"}내리기 · ${nm} ${f.seat === 0 ? (MOBILE ? "운전 · 막대 민 쪽으로 감 · 당기면 섬·뒤로" : "운전 · <kbd>W</kbd> 가기 <kbd>S</kbd> 서기·뒤로 · <kbd>A</kbd><kbd>D</kbd> 꺾기 · <kbd>Space</kbd> 멈춤 · 마우스 둘러보기(놓으면 앞) · <kbd>V</kbd> " + (driveTP ? "1인칭" : "3인칭")) : "뒷자리 · 쏠 수 있음"} ${hp}`
         : `${MOBILE ? "" : "<kbd>E</kbd>"}타기 · ${nm} <span style="opacity:.7">(${v.seats[0] < 0 ? "운전석" : "빈 자리 " + free})</span> ${hp}`;
       setHTML("prompt", html);
       pe.classList.remove("hidden"); pe.classList.toggle("drv", !!inV);
@@ -2697,7 +2729,7 @@
     ch.style.opacity = W.scope || W.melee ? 1 : Math.max(0, 1 - adsAmt * 2.2);   // 조준 중엔 가늠쇠로 겨눔
     // 다침 테두리
     $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80 + (f.downed ? 60 : 0)}px ${hurtFlash * 40 + (f.downed ? 30 : 0)}px rgba(255,60,40,${(hurtFlash * 0.55 + (f.hp < 30 && f.alive ? 0.18 : 0) + (f.downed ? 0.2 : 0)).toFixed(2)})`;
-    if (centerT > 0 && (centerT -= dt) <= 0) $("center-msg").classList.remove("on");
+    if (centerT > 0 && (centerT -= dt) <= 0) { centerKind = ""; $("center-msg").classList.remove("on"); }
     if (bannerT > 0 && (bannerT -= dt) <= 0) $("banner").classList.add("hidden");
     if (hitT > 0) { hitT -= dt; if (hitT <= 0) $("hitmark").style.opacity = 0; }
   }
@@ -2921,6 +2953,18 @@
   // ───────── 카메라·1인칭 ─────────
   // 3인칭 사진기(죽은 뒤·운전 V·관전)가 벽·지붕·바위 속에 들어가지 않게(12/14 지형 통과 점검): 보는 대상(ax,ay,az)에서 사진기까지 총알 광선을 쏴
   // 막히면 그 앞 0.4m 로 당김. 같은 집 안이면 천장 밑으로. 그리기만 바꿈(시뮬레이션·공정성 무관), 한 장면에 광선 하나
+  // 3인칭 운전 사진기가 잎 덩어리(island-world crowns) 속·뒤에 들면 차 쪽으로 당김(들 때는 빨리, 나올 때는 천천히). 최소 2.4m
+  let leafKs = 1;
+  function leafPull(ax, ay, az, P, dt) {
+    const C = vis && vis.crowns; if (!C) return;
+    const dx = P.x - ax, dy = P.y - ay, dz = P.z - az, L = Math.hypot(dx, dy, dz); if (L < 2.5) return;
+    const list = C.near((P.x + ax) / 2, (P.z + az) / 2);
+    const inside = (x, y, z) => { for (const q of list) { const ex = (x - q.x) / (q.rx + 0.6), ey = (y - q.y) / (q.ry + 0.6), ez = (z - q.z) / (q.rx + 0.6); if (ex * ex + ey * ey + ez * ez < 1) return true; } return false; };
+    let k = 1;
+    if (list.length && !inside(ax, ay, az)) { const n = Math.ceil(L / 0.3); for (let i = 1; i <= n; i++) { const t = i / n; if (inside(ax + dx * t, ay + dy * t, az + dz * t)) { k = Math.max(2.4 / L, (i - 1) / n); break; } } }
+    leafKs += (k - leafKs) * Math.min(1, dt * (k < leafKs ? 14 : 2.5));
+    if (leafKs < 0.999) P.set(ax + dx * leafKs, ay + dy * leafKs, az + dz * leafKs);
+  }
   function camClamp(ax, ay, az, P, id) {
     let dx = P.x - ax, dy = P.y - ay, dz = P.z - az; const L = Math.hypot(dx, dy, dz); if (L < 0.05) return;
     dx /= L; dy /= L; dz /= L;
@@ -2974,6 +3018,7 @@
       if (drvYawPrev == null) { yaw = v.yaw; pitch = v.kind === "moto" ? -0.24 : -0.06; } else yaw += wrap(v.yaw - drvYawPrev);
       drvYawPrev = v.yaw;
       const rel = Math.max(-1.9, Math.min(1.9, wrap(yaw - v.yaw))); yaw = v.yaw + rel; pitch = Math.max(-0.7, Math.min(0.55, pitch));
+      drvRecenter(v, dt, v.kind === "moto" ? -0.24 : -0.06);
       if (!_se) { _se = new THREE.Euler(); _sqv = new THREE.Quaternion(); _sv = new THREE.Vector3(); }
       _se.set(pt, v.yaw, rl, "YXZ"); _sqv.setFromEuler(_se);
       _sv.set(sl[0], sl[1] + (v.kind === "moto" ? 0.86 : 0.92), sl[2] + 0.34).applyQuaternion(_sqv);
@@ -2982,9 +3027,10 @@
       camera.rotation.set(pitch + pt * 0.6, yaw, rl * 0.5);   // 차 기울기는 일부만(어지럼 줄임)
       if (driveRig) driveRig.group.visible = false;
       driveCam = null;
-      if (window.ISLE_VEH) window.ISLE_VEH.cut = v.kind === "jeep" ? { id: v.id, h: 1.5 } : null;   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림
+      if (window.ISLE_VEH) window.ISLE_VEH.cut = v.kind === "jeep" ? { id: v.id, h: 1.68 } : null;   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림. 12/15: 1.5 → 1.68(운전대 윗반이 잘려 안 보이던 것, 앞유리 윗틀 1.8 은 그대로 잘림)
     } else if (f.alive && f.veh >= 0 && f.seat === 0 && st.vehicles[f.veh]) {
-      drvYawPrev = null;
+      // 12/15 BK '조작이 쉽지 않다': 3인칭도 차가 돌면 사진기가 같이 돎(전엔 그대로 있어 1.5초 꺾으면 차를 옆에서 보게 됨, 오토바이 94°), 둘러본 건 놓으면 뒤로 돌아옴
+      { const v = st.vehicles[f.veh], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); if (drvYawPrev == null) { yaw = v.yaw; pitch = -0.1; } else yaw += wrap(v.yaw - drvYawPrev); drvYawPrev = v.yaw; drvRecenter(v, dt, -0.1); }
       // 운전: 3인칭(V)(마우스·오른쪽 화면으로 둘러봄), 몸은 앉은 병사
       const v = st.vehicles[f.veh], back = v.kind === "jeep" ? 7.2 : 5.2, up = v.kind === "jeep" ? 2.9 : 2.3;
       const pk = Math.max(-0.35, Math.min(0.9, -pitch * 0.8 + 0.18));
@@ -3009,6 +3055,7 @@
       driveLook.x = v.x; driveLook.z = v.z; driveLook.y = riOff ? v.y + 1.3 : driveLook.y + (v.y + 1.3 - driveLook.y) * Math.min(1, dt * 8);
       camClamp(v.x, v.y + 1.3, v.z, driveCam, f.id);   // 집·바위 옆에서 사진기가 벽·지붕 속에 들지 않게
       camera.position.copy(driveCam);
+      leafPull(v.x, v.y + 1.3, v.z, camera.position, dt);   // 12/15: 야자·나무 잎 속이면 잎 앞으로 당김
       camera.lookAt(driveLook);
       if (!driveRig) driveRig = makeSelfRig();
       if (driveRig) { driveRig.group.visible = true; seatPose(driveRig.group, f, driveRig); if (!driveRig.canSit && driveRig.actions && driveRig.actions.crouch && !driveRig._cr) { driveRig._cr = true; driveRig.actions.idle && driveRig.actions.idle.stop(); driveRig.actions.crouch.play(); } driveRig.mixer && driveRig.mixer.update(dt); driveRig.postAnimate && driveRig.postAnimate(dt, false, 0); }
@@ -3060,7 +3107,7 @@
     const wid = fragHeld ? "fist" : f.slots[f.cur] ? f.slots[f.cur].w : "fist";   // 수류탄을 든 동안은 빈손(던지는 손)
     setViewModel(wid);
     if (vm) {
-      vm.visible = f.alive && !f.downed && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0 && !(f.veh >= 0 && f.seat === 0);
+      vm.visible = f.alive && !f.downed && !(f.fallT > 0) && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0 && !(f.veh >= 0 && f.seat === 0);   // 하늘에서 내려오는 동안은 팔·총을 숨김(착지하면 landDip 으로 올라옴)
       const k = dt;
       for (const [p, v, s, d] of [["z", "vz", 140, 14], ["rx", "vrx", 160, 15], ["ry", "vry", 120, 12], ["rz", "vrz", 120, 12]]) {
         vmSpring[v] += (-vmSpring[p] * s - vmSpring[v] * d) * k; vmSpring[p] += vmSpring[v] * k;
@@ -3108,6 +3155,12 @@
   }
   let stepAcc = 0, wallTuck = 0;
   let _tmpV = null;
+  // 운전 중 둘러보기: 마우스·오른쪽 화면을 0.7초 놓고 움직이는 중이면 앞(3인칭은 차 뒤)으로 부드럽게 돌아옴. 그림 쪽만(시뮬레이션과 무관)
+  function drvRecenter(v, dt, p0) {
+    if (performance.now() - lookT < 700 || Math.abs(v.v) < 1.5) return;
+    const k = Math.min(1, dt * 2.4); let d = yaw - v.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    yaw -= d * k; pitch += (p0 - pitch) * k;
+  }
   let driveRig = null, driveCam = null, driveLook = null, seatCamY = null, driveChkT = 0, driveK = 1, driveKs = 1;
   // 차에 앉은 몸: 웅크린 동작을 엉덩이가 자리에 닿게 내림, 운전석은 차 앞을 봄
   // 탈것에 탄 몸: 그려진 차(기울기 포함)의 자리 위에 붙임. 앉는 자리는 앉은 자세(엉덩이 = 방석 위), 지프 뒤 짐칸은 서 있음
@@ -3215,7 +3268,11 @@
     let by = "";
     if (!f.alive) {
       const ki = f.killInfo || {};
-      by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ") + " 에서 당했습니다";
+      if (myDeathHow === "bleed") {   // 쓰러진 채 버티는 막대가 다 닳음: 총·거리 대신 '출혈'과 나를 쓰러뜨린 사람
+        const d = myDown, who = d && d.att >= 0 && d.att !== ME ? d.att : f.killedBy;
+        by = d && d.how === "zone" ? "밀물에 쓰러진 뒤 출혈로 탈락했습니다"
+          : who != null ? `출혈로 탈락 · ${nameOf(who)}${d && d.w ? ` (${wName(d.w)})` : ""}에게 쓰러졌습니다` : "출혈로 탈락했습니다";
+      } else by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ") + " 에서 당했습니다";
     }
     if (st.over && st.winner != null && st.winner !== ME && !TM) by += ` · 1위 ${nameOf(st.winner)}`;
     if (TM && st.over && !win) by += (by ? " · " : "") + `1위 팀 ${st.fighters.filter(o => o.team === st.winTeam).map(o => nameOf(o.id)).join(", ")}`;

@@ -149,5 +149,22 @@ class PlaygroundTest(unittest.TestCase):
             pg.guide_check([a, b])
 
 
+
+class GamesPickTest(unittest.TestCase):
+    """/games '장르별로 고르는 법' 글(2026-12-15): 목록에 없는 게임 문장은 빠지고, 조사는 이름에 맞게."""
+
+    def test_drops_missing_games_and_fixes_josa(self):
+        games = [g for g in pg.load_games() if not g.get("hidden") and not g.get("unlisted") and g["slug"] != "tower"]
+        html = pg.games_pick(games)
+        self.assertIn('id="pick"', html)
+        self.assertNotIn("/games/tower", html)
+        self.assertNotIn("하늘 탑 쌓기", html)
+        self.assertNotIn("{", html)
+        self.assertIn('반응속도 측정</a>은', html)
+        self.assertIn('딱 멈춰!</a>는', html)
+        for g in games:
+            self.assertIn(f'href="/games/{g["slug"]}"', html, g["slug"])  # 보이는 게임은 모두 한 번씩 소개
+
+
 if __name__ == "__main__":
     unittest.main()

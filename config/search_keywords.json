@@ -1,5 +1,5 @@
 {
- "_note": "삼촌 글 검색어 후보 (BK 12/14 '가장 핫한 키워드를 추려서 검색어에 노출 시키고 유입 인원을 늘려 꾸준하게'). 사이트 범위(살림·돈) 안의 말만. peak = 검색이 몰리는 달(계절 달력, 키 없을 때 순서). 실제 검색 수는 네이버 검색광고 키워드 도구로 매주 잰다(pipeline.keyword_radar). 새 분류를 만들지 않는다(DIRECTION 2-1). source 가 있는 세금·지원금 검색어는 해마다 숫자가 바뀌므로, 글에 그 해 공식 안내로 확인한 'YYYY년 기준'을 적어야 통과한다(articles.validate). 한 낱말 검색어는 큰 기관·매체가 차지하므로 두세 낱말로 쓴다. covered_by = 낱말 맞춤으로 못 잡는 '이미 쓴 글'을 사람이 적어 둔 것.",
+ "_note": "삼촌 글 검색어 후보 (BK 12/14 '가장 핫한 키워드를 추려서 검색어에 노출 시키고 유입 인원을 늘려 꾸준하게'). 사이트 범위(살림·돈) 안의 말만. peak = 검색이 몰리는 달(계절 달력, 키 없을 때 순서). 실제 검색 수는 네이버 검색광고 키워드 도구로 매주 잰다(pipeline.keyword_radar). 새 분류를 만들지 않는다(DIRECTION 2-1). source 가 있는 세금·지원금 검색어는 해마다 숫자가 바뀌므로, 글에 그 해 공식 안내로 확인한 'YYYY년 기준'을 적어야 통과한다(articles.validate). 한 낱말 검색어는 큰 기관·매체가 차지하므로 두세 낱말로 쓴다. covered_by = 낱말 맞춤으로 못 잡는 '이미 쓴 글'을 사람이 적어 둔 것. en = 논문 검색(OpenAlex)용 영어 질의, tag = 공식 자료 묶음(config/official_sources.json). must = 논문에 반드시 있어야 하는 낱말 묶음: 첫 묶음은 제목에, 나머지는 제목·초록에, 묶음마다 하나 이상. 낱말 경계로 맞추고 끝에 * 면 앞부분 맞춤.",
  "keywords": [
   {
    "q": "연말정산 기간",
@@ -7,14 +7,39 @@
     1,
     2
    ],
-   "source": "홈택스·국세청 연말정산 안내"
+   "source": "홈택스·국세청 연말정산 안내",
+   "en": "year-end tax settlement employees tax refund behavior",
+   "tag": "tax",
+   "must": [
+    [
+     "tax"
+    ],
+    [
+     "refund",
+     "withholding",
+     "filing"
+    ]
+   ]
   },
   {
    "q": "연말정산 간소화",
    "peak": [
     1
    ],
-   "source": "홈택스·국세청 연말정산 안내"
+   "source": "홈택스·국세청 연말정산 안내",
+   "en": "pre-filled tax return simplification compliance",
+   "tag": "tax",
+   "must": [
+    [
+     "tax"
+    ],
+    [
+     "pre-fill*",
+     "prefill",
+     "pre-populated",
+     "withholding"
+    ]
+   ]
   },
   {
    "q": "연말정산 환급",
@@ -22,7 +47,18 @@
     2,
     3
    ],
-   "source": "홈택스·국세청 연말정산 안내"
+   "source": "홈택스·국세청 연말정산 안내",
+   "en": "tax refund anticipation household spending",
+   "tag": "tax",
+   "must": [
+    [
+     "tax refund",
+     "refund"
+    ],
+    [
+     "tax"
+    ]
+   ]
   },
   {
    "q": "연말정산 카드 공제",
@@ -30,14 +66,41 @@
     11,
     12
    ],
-   "source": "홈택스·국세청 연말정산 안내"
+   "source": "홈택스·국세청 연말정산 안내",
+   "en": "credit card income tax deduction consumption Korea",
+   "tag": "tax",
+   "must": [
+    [
+     "credit card",
+     "card"
+    ],
+    [
+     "tax"
+    ],
+    [
+     "deduction",
+     "incentive"
+    ]
+   ]
   },
   {
    "q": "자동차세 연납",
    "peak": [
     1
    ],
-   "source": "위택스(지방세) 자동차세 안내"
+   "source": "위택스(지방세) 자동차세 안내",
+   "en": "prepayment discount tax compliance behavior",
+   "tag": "tax",
+   "must": [
+    [
+     "tax"
+    ],
+    [
+     "prepay*",
+     "early payment",
+     "discount"
+    ]
+   ]
   },
   {
    "q": "자동차세 납부 기간",
@@ -45,7 +108,25 @@
     6,
     12
    ],
-   "source": "위택스(지방세) 자동차세 안내"
+   "source": "위택스(지방세) 자동차세 안내",
+   "en": "vehicle tax payment deadline compliance reminder",
+   "tag": "tax",
+   "must": [
+    [
+     "tax"
+    ],
+    [
+     "vehicle",
+     "car",
+     "motor"
+    ],
+    [
+     "deadline",
+     "payment",
+     "due",
+     "compliance"
+    ]
+   ]
   },
   {
    "q": "재산세 납부 기간",
@@ -53,14 +134,41 @@
     7,
     9
    ],
-   "source": "위택스 재산세 안내"
+   "source": "위택스 재산세 안내",
+   "en": "property tax payment timing household liquidity",
+   "tag": "tax",
+   "must": [
+    [
+     "property tax"
+    ],
+    [
+     "payment",
+     "deadline",
+     "due",
+     "installment"
+    ]
+   ]
   },
   {
    "q": "종합소득세 신고 방법",
    "peak": [
     5
    ],
-   "source": "홈택스·국세청 종합소득세 안내"
+   "source": "홈택스·국세청 종합소득세 안내",
+   "en": "self-employed income tax filing compliance complexity",
+   "tag": "tax",
+   "must": [
+    [
+     "tax"
+    ],
+    [
+     "self-employ*",
+     "filing"
+    ],
+    [
+     "income tax"
+    ]
+   ]
   },
   {
    "q": "근로장려금 지급일",
@@ -71,20 +179,64 @@
     9,
     12
    ],
-   "source": "국세청 근로·자녀장려금 안내"
+   "source": "국세청 근로·자녀장려금 안내",
+   "en": "earned income tax credit payment timing household spending",
+   "tag": "tax",
+   "must": [
+    [
+     "earned income tax credit",
+     "eitc"
+    ],
+    [
+     "timing",
+     "lump-sum",
+     "lump sum",
+     "periodic",
+     "advance payment",
+     "spending"
+    ]
+   ]
   },
   {
    "q": "건강보험료 정산",
    "peak": [
     4
    ],
-   "source": "국민건강보험공단 안내"
+   "source": "국민건강보험공단 안내",
+   "en": "health insurance premium income-based adjustment",
+   "tag": "tax",
+   "must": [
+    [
+     "premium*"
+    ],
+    [
+     "health insurance"
+    ],
+    [
+     "income",
+     "wage",
+     "adjust*"
+    ]
+   ]
   },
   {
    "q": "설 선물 예산",
    "peak": [
     1,
     2
+   ],
+   "en": "holiday gift spending budgeting",
+   "tag": "money",
+   "must": [
+    [
+     "gift"
+    ],
+    [
+     "holiday",
+     "festival",
+     "new year",
+     "christmas"
+    ]
    ]
   },
   {
@@ -93,12 +245,42 @@
     1,
     2,
     9
+   ],
+   "en": "holiday cash gifts family transfers",
+   "tag": "money",
+   "must": [
+    [
+     "gift",
+     "red envelope",
+     "hongbao",
+     "lucky money"
+    ],
+    [
+     "holiday",
+     "festival",
+     "new year",
+     "lunar"
+    ]
    ]
   },
   {
    "q": "추석 예산",
    "peak": [
     9
+   ],
+   "en": "holiday spending household budget seasonal",
+   "tag": "money",
+   "must": [
+    [
+     "holiday",
+     "festival",
+     "christmas"
+    ],
+    [
+     "spending",
+     "expenditure",
+     "budget"
+    ]
    ]
   },
   {
@@ -106,6 +288,17 @@
    "peak": [
     1,
     2
+   ],
+   "en": "cash gifts children money socialization",
+   "tag": "money",
+   "must": [
+    [
+     "lucky money",
+     "red envelope",
+     "hongbao",
+     "gift money",
+     "cash gift"
+    ]
    ]
   },
   {
@@ -113,6 +306,25 @@
    "peak": [
     2,
     3
+   ],
+   "en": "back-to-school spending household",
+   "tag": "money",
+   "must": [
+    [
+     "back-to-school",
+     "school supplies",
+     "school"
+    ],
+    [
+     "spending",
+     "expenditure",
+     "cost"
+    ],
+    [
+     "parent",
+     "household",
+     "family"
+    ]
    ]
   },
   {
@@ -120,6 +332,23 @@
    "peak": [
     1,
     2
+   ],
+   "en": "school entry costs household expenditure children",
+   "tag": "money",
+   "must": [
+    [
+     "school"
+    ],
+    [
+     "cost",
+     "expenditure",
+     "spending"
+    ],
+    [
+     "parent",
+     "household",
+     "family"
+    ]
    ]
   },
   {
@@ -128,6 +357,15 @@
     2,
     3,
     9
+   ],
+   "en": "residential moving costs household relocation",
+   "tag": "home",
+   "must": [
+    [
+     "moving cost",
+     "relocation cost",
+     "moving expense"
+    ]
    ]
   },
   {
@@ -135,6 +373,19 @@
    "peak": [
     2,
     3
+   ],
+   "en": "residential registration moving administrative burden",
+   "tag": "home",
+   "must": [
+    [
+     "registration",
+     "residential mobility"
+    ],
+    [
+     "moving",
+     "address",
+     "migration"
+    ]
    ]
   },
   {
@@ -142,18 +393,57 @@
    "peak": [
     4,
     5
+   ],
+   "en": "children gift spending parents",
+   "tag": "money",
+   "must": [
+    [
+     "gift",
+     "toy"
+    ],
+    [
+     "child",
+     "children"
+    ]
    ]
   },
   {
    "q": "가정의 달 용돈",
    "peak": [
     5
+   ],
+   "en": "intergenerational transfers adult children parents",
+   "tag": "money",
+   "must": [
+    [
+     "intergenerational",
+     "transfer"
+    ],
+    [
+     "parent",
+     "elderly",
+     "adult children"
+    ]
    ]
   },
   {
    "q": "아이 용돈",
    "peak": [
     3
+   ],
+   "en": "children allowance pocket money financial literacy",
+   "tag": "money",
+   "must": [
+    [
+     "pocket money",
+     "allowance"
+    ],
+    [
+     "child",
+     "children",
+     "kid",
+     "adolescent"
+    ]
    ]
   },
   {
@@ -161,6 +451,21 @@
    "peak": [
     1,
     12
+   ],
+   "en": "expense tracking budgeting household financial behavior",
+   "tag": "money",
+   "must": [
+    [
+     "budget",
+     "expense tracking",
+     "spending"
+    ],
+    [
+     "household",
+     "personal",
+     "individual",
+     "consumer"
+    ]
    ]
   },
   {
@@ -168,12 +473,46 @@
    "peak": [
     1,
     12
+   ],
+   "en": "savings challenge commitment device saving behavior",
+   "tag": "money",
+   "must": [
+    [
+     "savings",
+     "saver"
+    ],
+    [
+     "commitment",
+     "challenge",
+     "goal"
+    ],
+    [
+     "individual",
+     "household",
+     "personal",
+     "participant"
+    ]
    ]
   },
   {
    "q": "구독료 정리",
    "peak": [
     1
+   ],
+   "en": "subscription inertia consumer forgotten subscriptions",
+   "tag": "money",
+   "must": [
+    [
+     "subscription"
+    ],
+    [
+     "inertia",
+     "cancel",
+     "forgot*",
+     "auto-renew",
+     "automatic renewal",
+     "default"
+    ]
    ]
   },
   {
@@ -181,6 +520,22 @@
    "peak": [
     1,
     3
+   ],
+   "en": "mobile phone plan switching consumer inertia overpayment",
+   "tag": "money",
+   "must": [
+    [
+     "mobile",
+     "phone",
+     "telecom",
+     "cellular"
+    ],
+    [
+     "switch",
+     "plan",
+     "tariff",
+     "price"
+    ]
    ]
   },
   {
@@ -190,6 +545,28 @@
     8,
     12,
     1
+   ],
+   "en": "increasing block electricity tariff residential consumption",
+   "tag": "energy",
+   "must": [
+    [
+     "tariff",
+     "pricing",
+     "price",
+     "block"
+    ],
+    [
+     "increasing block",
+     "tiered",
+     "progressive",
+     "block pricing",
+     "inclining"
+    ],
+    [
+     "electricity",
+     "electric",
+     "power"
+    ]
    ]
   },
   {
@@ -197,6 +574,19 @@
    "peak": [
     7,
     8
+   ],
+   "en": "summer residential electricity demand cooling cost",
+   "tag": "energy",
+   "must": [
+    [
+     "electricity",
+     "cooling"
+    ],
+    [
+     "summer",
+     "heat wave",
+     "hot"
+    ]
    ]
   },
   {
@@ -205,6 +595,19 @@
     6,
     7,
     8
+   ],
+   "en": "air conditioner energy consumption household setpoint",
+   "tag": "energy",
+   "must": [
+    [
+     "air condition*",
+     "air-condition*"
+    ],
+    [
+     "energy",
+     "electricity",
+     "consumption"
+    ]
    ]
   },
   {
@@ -212,6 +615,18 @@
    "peak": [
     6,
     7
+   ],
+   "en": "electric fan thermal comfort energy saving air conditioning",
+   "tag": "energy",
+   "must": [
+    [
+     "fan"
+    ],
+    [
+     "air condition*",
+     "cooling",
+     "thermal comfort"
+    ]
    ]
   },
   {
@@ -219,6 +634,18 @@
    "peak": [
     6,
     7
+   ],
+   "en": "dehumidifier energy use indoor humidity",
+   "tag": "energy",
+   "must": [
+    [
+     "dehumidif*",
+     "humidity control"
+    ],
+    [
+     "energy",
+     "electricity"
+    ]
    ]
   },
   {
@@ -228,7 +655,19 @@
     1,
     2
    ],
-   "covered_by": "electric-bill-over-400kwh-monthly-simulation"
+   "covered_by": "electric-bill-over-400kwh-monthly-simulation",
+   "en": "winter residential electricity consumption heating",
+   "tag": "energy",
+   "must": [
+    [
+     "electricity",
+     "electrification"
+    ],
+    [
+     "winter",
+     "heating"
+    ]
+   ]
   },
   {
    "q": "난방비 아끼는 법",
@@ -236,6 +675,25 @@
     12,
     1,
     2
+   ],
+   "en": "household heating energy saving behavior thermostat",
+   "tag": "energy",
+   "must": [
+    [
+     "heating",
+     "thermostat"
+    ],
+    [
+     "household",
+     "home",
+     "residential",
+     "dwelling"
+    ],
+    [
+     "saving",
+     "savings",
+     "reduc*"
+    ]
    ]
   },
   {
@@ -243,6 +701,25 @@
    "peak": [
     12,
     1
+   ],
+   "en": "residential natural gas consumption heating behavior",
+   "tag": "energy",
+   "must": [
+    [
+     "gas"
+    ],
+    [
+     "residential",
+     "household",
+     "home"
+    ],
+    [
+     "saving",
+     "savings",
+     "reduc*",
+     "conservation",
+     "efficien*"
+    ]
    ]
   },
   {
@@ -251,6 +728,21 @@
     11,
     12,
     1
+   ],
+   "en": "thermostat setback heating schedule energy savings",
+   "tag": "energy",
+   "must": [
+    [
+     "thermostat",
+     "setback",
+     "setpoint",
+     "intermittent",
+     "heating schedule"
+    ],
+    [
+     "energy",
+     "saving"
+    ]
    ]
   },
   {
@@ -260,7 +752,23 @@
     12,
     1
    ],
-   "covered_by": "hot-water-mat-vs-electric-mat-bill"
+   "covered_by": "hot-water-mat-vs-electric-mat-bill",
+   "en": "personal heating electric blanket energy thermal comfort",
+   "tag": "energy",
+   "must": [
+    [
+     "personal comfort",
+     "personal heating",
+     "local heating",
+     "heated",
+     "electric blanket",
+     "thermal comfort"
+    ],
+    [
+     "energy",
+     "electricity"
+    ]
+   ]
   },
   {
    "q": "온풍기 전기세",
@@ -268,6 +776,16 @@
     11,
     12,
     1
+   ],
+   "en": "portable electric space heater energy use",
+   "tag": "energy",
+   "must": [
+    [
+     "space heater",
+     "electric heater",
+     "portable heater",
+     "fan heater"
+    ]
    ]
   },
   {
@@ -276,6 +794,16 @@
     11,
     12,
     1
+   ],
+   "en": "electric radiator space heating energy consumption",
+   "tag": "energy",
+   "must": [
+    [
+     "radiator"
+    ],
+    [
+     "heating"
+    ]
    ]
   },
   {
@@ -283,6 +811,21 @@
    "peak": [
     11,
     12
+   ],
+   "en": "indoor humidity humidifier winter health",
+   "tag": "home",
+   "must": [
+    [
+     "humidif*",
+     "humidity"
+    ],
+    [
+     "indoor",
+     "home",
+     "dwelling",
+     "residential",
+     "building"
+    ]
    ]
   },
   {
@@ -291,13 +834,43 @@
     12,
     1
    ],
-   "covered_by": "veranda-condensation-diary"
+   "covered_by": "veranda-condensation-diary",
+   "en": "window condensation indoor humidity ventilation mold",
+   "tag": "home",
+   "must": [
+    [
+     "condensation",
+     "mold",
+     "mould",
+     "damp"
+    ],
+    [
+     "window",
+     "indoor",
+     "dwelling",
+     "home"
+    ]
+   ]
   },
   {
    "q": "뽁뽁이 단열",
    "peak": [
     11,
     12
+   ],
+   "en": "window insulation film heat loss residential",
+   "tag": "energy",
+   "must": [
+    [
+     "window",
+     "glazing"
+    ],
+    [
+     "film",
+     "bubble",
+     "plastic",
+     "retrofit"
+    ]
    ]
   },
   {
@@ -305,12 +878,36 @@
    "peak": [
     12,
     1
+   ],
+   "en": "frozen water pipes cold weather residential",
+   "tag": "home",
+   "must": [
+    [
+     "pipe"
+    ],
+    [
+     "freez*",
+     "frozen"
+    ]
    ]
   },
   {
    "q": "김장 비용",
    "peak": [
     11
+   ],
+   "en": "kimchi preparation household food cost",
+   "tag": "money",
+   "must": [
+    [
+     "kimchi"
+    ],
+    [
+     "cost",
+     "price",
+     "household",
+     "consum*"
+    ]
    ]
   },
   {
@@ -318,12 +915,43 @@
    "peak": [
     6,
     7
+   ],
+   "en": "indoor humidity monsoon mold dehumidification",
+   "tag": "home",
+   "must": [
+    [
+     "humidity",
+     "mold",
+     "mould",
+     "damp"
+    ],
+    [
+     "indoor",
+     "home",
+     "dwelling"
+    ]
    ]
   },
   {
    "q": "여름휴가 경비",
    "peak": [
     7
+   ],
+   "en": "vacation spending budgeting tourism household",
+   "tag": "money",
+   "must": [
+    [
+     "vacation",
+     "holiday",
+     "tourism",
+     "tourist",
+     "travel*"
+    ],
+    [
+     "spending",
+     "expenditure",
+     "budget"
+    ]
    ]
   },
   {
@@ -331,6 +959,19 @@
    "peak": [
     5,
     10
+   ],
+   "en": "camping portable power electricity consumption",
+   "tag": "travel",
+   "must": [
+    [
+     "camping",
+     "campsite"
+    ],
+    [
+     "electric",
+     "energy",
+     "power"
+    ]
    ]
   },
   {
@@ -338,6 +979,19 @@
    "peak": [
     10,
     11
+   ],
+   "en": "car camping carbon monoxide safety",
+   "tag": "car",
+   "must": [
+    [
+     "car",
+     "vehicle",
+     "camping",
+     "automobile"
+    ],
+    [
+     "carbon monoxide"
+    ]
    ]
   },
   {
@@ -345,6 +999,18 @@
    "peak": [
     12,
     1
+   ],
+   "en": "tire pressure cold temperature fuel economy safety",
+   "tag": "car",
+   "must": [
+    [
+     "tire",
+     "tyre"
+    ],
+    [
+     "pressure",
+     "inflation"
+    ]
    ]
   },
   {
@@ -352,6 +1018,18 @@
    "peak": [
     12,
     1
+   ],
+   "en": "car battery failure cold weather",
+   "tag": "car",
+   "must": [
+    [
+     "lead-acid",
+     "lead acid",
+     "starter battery",
+     "automotive battery",
+     "12 v",
+     "12v"
+    ]
    ]
   },
   {
@@ -359,6 +1037,19 @@
    "peak": [
     1,
     9
+   ],
+   "en": "long-distance driving fatigue holiday travel safety",
+   "tag": "car",
+   "must": [
+    [
+     "driv*"
+    ],
+    [
+     "fatigue",
+     "long-distance",
+     "holiday",
+     "drowsy"
+    ]
    ]
   },
   {
@@ -366,6 +1057,21 @@
    "peak": [
     1,
     9
+   ],
+   "en": "fuel economy driving behavior fuel cost",
+   "tag": "car",
+   "covered_by": "car-fuel-cost-mileage-three-homes",
+   "must": [
+    [
+     "fuel",
+     "gasoline"
+    ],
+    [
+     "economy",
+     "consumption",
+     "cost",
+     "price"
+    ]
    ]
   },
   {
@@ -373,12 +1079,40 @@
    "peak": [
     11,
     12
+   ],
+   "en": "cross-border e-commerce de minimis customs",
+   "tag": "shopping",
+   "must": [
+    [
+     "customs",
+     "tariff",
+     "de minimis",
+     "duty"
+    ],
+    [
+     "e-commerce",
+     "online",
+     "parcel",
+     "cross-border"
+    ]
    ]
   },
   {
    "q": "직구 반품",
    "peak": [
     12
+   ],
+   "en": "cross-border online shopping product returns consumer",
+   "tag": "shopping",
+   "must": [
+    [
+     "return"
+    ],
+    [
+     "online",
+     "e-commerce",
+     "retail"
+    ]
    ]
   },
   {
@@ -387,6 +1121,23 @@
     1,
     7,
     12
+   ],
+   "en": "lithium battery power bank aviation safety",
+   "tag": "travel",
+   "must": [
+    [
+     "power bank",
+     "portable battery",
+     "lithium",
+     "battery"
+    ],
+    [
+     "aircraft",
+     "cabin",
+     "flight",
+     "aviation",
+     "airline"
+    ]
    ]
   },
   {
@@ -394,18 +1145,61 @@
    "peak": [
     1,
     7
+   ],
+   "en": "travel adapter voltage electrical safety",
+   "tag": "travel",
+   "must": [
+    [
+     "plug",
+     "adapter",
+     "voltage",
+     "socket"
+    ],
+    [
+     "travel*",
+     "tourist",
+     "traveller",
+     "traveler"
+    ]
    ]
   },
   {
    "q": "대기전력 줄이기",
    "peak": [
     1
+   ],
+   "en": "standby power consumption household appliances",
+   "tag": "energy",
+   "must": [
+    [
+     "standby"
+    ],
+    [
+     "power",
+     "energy"
+    ]
    ]
   },
   {
    "q": "로봇청소기 전기세",
    "peak": [
     3
+   ],
+   "en": "robot vacuum cleaner energy consumption",
+   "tag": "energy",
+   "must": [
+    [
+     "robot*"
+    ],
+    [
+     "vacuum",
+     "cleaning"
+    ],
+    [
+     "energy",
+     "electricity",
+     "power consumption"
+    ]
    ]
   },
   {
@@ -413,6 +1207,23 @@
    "peak": [
     3,
     7
+   ],
+   "en": "clothes dryer energy consumption household",
+   "tag": "energy",
+   "must": [
+    [
+     "dryer",
+     "drying"
+    ],
+    [
+     "cloth",
+     "laundry",
+     "tumble"
+    ],
+    [
+     "energy",
+     "electricity"
+    ]
    ]
   },
   {
@@ -420,6 +1231,20 @@
    "peak": [
     1,
     12
+   ],
+   "en": "unclaimed financial assets dormant accounts",
+   "tag": "money",
+   "must": [
+    [
+     "unclaimed",
+     "dormant"
+    ],
+    [
+     "account",
+     "asset",
+     "property",
+     "fund"
+    ]
    ]
   }
  ]

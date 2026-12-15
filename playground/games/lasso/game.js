@@ -296,16 +296,26 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     const wEst = Math.max(big ? big.length * size * 0.62 : 0, tag ? tag.length * tsize * 0.95 : 0) / 2 + 12;
     x = Math.max(wEst, Math.min(W - wEst, x));
     if (box) {  // 고리 결과: 고리 위 → 아래 → 가운데 순으로, 살아 있는 코어를 가장 덜 덮는 자리
-      const cands = [box.top - 14 - (tag ? tsize * 1.9 : 0), box.bottom + size + 12, y];
-      let bestY = cands[0], bestHit = 1e9;
-      cands.forEach((cy, i) => {
-        if (cy - size < 30 || cy + (tag ? tsize * 1.9 : 0) > H - 12) return;
-        let hit = i === 2 ? 5 : i * 0.5;  // 가운데(매듭 자리)는 마지막 수단
-        orbs.forEach(o => { if (Math.abs(o.x - x) < wEst + o.r && o.y > cy - size - o.r && o.y < cy + tsize * 1.9 + o.r) hit += 2; });
-        mines.forEach(m => { if (Math.abs(m.x - x) < wEst + m.r && m.y > cy - size - m.r && m.y < cy + tsize * 1.9 + m.r) hit += 2; });
-        if (hit < bestHit) { bestHit = hit; bestY = cy; }
+      // 재검 7라운드: iPhone 가로(판이 낮고 글이 커서 위·아래 자리가 판 밖으로 잘 나감)에서 '-4초 · 기뢰를 가뒀어요' 알약이 코어를 덮었음
+      //   → 판 밖으로 나가는 자리는 버리지 않고 판 안으로 당겨 넣고, 옆으로 비킨 자리(알약 너비 0.7배)와 판 높이를 반 줄씩 훑은 자리도 후보(멀수록 손해).
+      //   코어는 지금·0.4초·0.8초 뒤 자리를 셈(글이 떠 있는 동안 코어가 들어오는 것까지). 연출만 바뀌고 판정·난수는 그대로.
+      const th = tag ? tsize * 1.9 : 0, lo = 34 + size, hi = H - 16 - th, xs = [x, x - wEst * 1.4, x + wEst * 1.4].map(v => Math.max(wEst, Math.min(W - wEst, v)));
+      const cands = [[box.top - 14 - th, 0], [box.bottom + size + 12, 0.5], [y, 5]];  // [자리, 기본 손해]: 가운데(매듭 자리)는 마지막 수단
+      const near = Math.min(Math.abs(cands[0][0] - y), Math.abs(cands[1][0] - y));
+      for (let gy = lo; gy <= hi; gy += hgt * 0.5) cands.push([gy, 1.2 + Math.max(0, Math.min(Math.abs(gy - cands[0][0]), Math.abs(gy - cands[1][0]))) / 90 + (Math.abs(gy - y) < near * 0.5 ? 3 : 0)]);
+      let bestY = Math.max(lo, Math.min(hi, cands[0][0])), bestX = x, bestHit = 1e9;
+      cands.forEach(([c0, pen]) => {
+        const cy = Math.max(lo, Math.min(hi, c0));
+        xs.forEach((cx, j) => {
+          if (j && Math.abs(cx - x) < 4) return;
+          let hit = pen + (j ? 0.8 : 0) + Math.abs(cy - c0) / 40;  // 옆으로 비킴·당겨 넣음은 조금 손해
+          for (let i = 0; i < orbs.length; i++) { const o = orbs[i], rr = o.r * VB;
+            for (let k = 0; k < 3; k++) { const ox = o.x + o.vx * k * 0.4, oy = o.y + o.vy * k * 0.4; if (Math.abs(ox - cx) < wEst + rr && oy > cy - size - rr && oy < cy + th + rr) { hit += 2; break; } } }
+          mines.forEach(m => { if (Math.abs(m.x - cx) < wEst + m.r && m.y > cy - size - m.r && m.y < cy + th + m.r) hit += 2; });
+          if (hit < bestHit) { bestHit = hit; bestY = cy; bestX = cx; }
+        });
       });
-      y = bestY;
+      y = bestY; x = bestX;
     }
     y = Math.max(34 + size, Math.min(H - 16 - (tag ? tsize * 1.9 : 0), y));
     // 살아 있는 글과 겹치면 비켜 줌: 위쪽 절반에서는 아래로, 아래쪽에서는 위로. 재검 6라운드: 방향을 처음에 한 번만 정함
@@ -808,7 +818,11 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       for (let q = 0; q < 5; q++) { const y = down ? Math.max(fy + 150, c.cy + rr) + q * 34 : Math.min(fy - 130, c.cy - rr) - q * 34; if (y > 56 && y < H - 56) cands.push(y); }
       if (!cands.length) cands.push(down ? H - 60 : 60);
       let by = cands[0], bad = 1e9;
-      cands.forEach((y, q) => { let hit = q * 0.3; mines.forEach(m => { if (Math.abs(m.y - y) < bh + m.r + 10) hit += 3; }); if (hit < bad) { bad = hit; by = y; } });
+      // 재검 7라운드: 기뢰만 피하니 큰 글씨(초대형)가 코어 2~3개를 1초 가까이 덮었음 → 코어도 가볍게(1개 0.5, 기뢰 3) 셈. 글씨 너비 안·지금과 0.5초 뒤 자리
+      const bw = SPR.ban ? SPR.ban[tier].w / 2 : W * 0.4;
+      cands.forEach((y, q) => { let hit = q * 0.3; mines.forEach(m => { if (Math.abs(m.y - y) < bh + m.r + 10) hit += 3; });
+        orbs.forEach(o => { const rr = o.r * VB; for (let s = 0; s < 2; s++) { const ox = o.x + o.vx * s * 0.5, oy = o.y + o.vy * s * 0.5; if (Math.abs(oy - y) < bh + rr && Math.abs(ox - W / 2) < bw + rr) { hit += 0.5; break; } } });
+        if (hit < bad) { bad = hit; by = y; } });
       banner = { tier, t: 0, dur: 0.62 + tier * 0.12, y: by };
     }
     if (tier >= 2) {  // 8개 이상: 물결이 판 끝까지 퍼지며 코어·먼지가 밀림 + 판이 살짝 당겨짐
@@ -1304,7 +1318,6 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
       gCyan: bakeGlow(20, '#22d3ee', 0.9), gPink: bakeGlow(20, '#ff3d7f', 0.9), gGold: bakeGlow(20, '#ffd23f', 0.9), gGreen: bakeGlow(20, '#3ddc84', 0.9),
       gWhite: bakeGlow(20, '#ffffff', 0.9), gRed: bakeGlow(14, '#ff2a2a', 1), gViolet: bakeGlow(20, '#b06bff', 0.9), gOrange: bakeGlow(20, '#ff8a1a', 0.9),
       dust: bakeGlow(3, '#dfe6ff', 0.9),
-      tw: bakeTwinkle(),
       gh: [bakeGhost('#22d3ee', 15), bakeGhost('#ff3d7f', 15), bakeGhost('#ffd23f', 15), bakeGhost('#9a7bff', 15)],
       ghs: [bakeGhost('#22d3ee', 10), bakeGhost('#ff3d7f', 10), bakeGhost('#ffd23f', 10), bakeGhost('#9a7bff', 10)]
     };
@@ -1659,14 +1672,15 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     ctx.save(); ctx.beginPath(); holes(); ctx.clip(); draw(0.68); ctx.restore();  // 기뢰 자리: 글씨 0.68(기뢰 몸이 비쳐 보이고 글자 획은 이어짐)
   }
   // 글씨 뒤 기뢰: 외곽선(주황 가시 테)과 깜박이는 빨간 불만 글씨 위에
+  // 재검 7라운드: 1920@2 에서 기뢰가 글자 한가운데('슈')에 오면 가시 테가 글자를 거의 덮었음 → 글씨 상자 안 테두리(주황 테·점선)는 0.5 투명. 빨간 불은 그대로
   function drawMineRims(list, nowMs) {
     const blinkOn = (nowMs % 600) < 300;
-    ctx.globalAlpha = 1; ctx.lineWidth = 2.2; ctx.strokeStyle = '#ff7a3a'; ctx.beginPath();
+    ctx.globalAlpha = 0.5; ctx.lineWidth = 2.2; ctx.strokeStyle = '#ff7a3a'; ctx.beginPath();
     for (let i = 0; i < list.length; i++) { const [x, y] = list[i]; ctx.moveTo(x + 18, y); ctx.arc(x, y, 18, 0, 6.2832); }
     ctx.stroke();
     ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,60,40,0.55)'; ctx.setLineDash([4, 4]); ctx.beginPath();
     for (let i = 0; i < list.length; i++) { const [x, y] = list[i]; ctx.moveTo(x + 23, y); ctx.arc(x, y, 23, 0, 6.2832); }
-    ctx.stroke(); ctx.setLineDash([]);
+    ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     ctx.fillStyle = blinkOn ? '#ff3a3a' : '#4a0d0d'; ctx.beginPath();
     for (let i = 0; i < list.length; i++) { const [x, y] = list[i]; ctx.moveTo(x + 4.2, y); ctx.arc(x, y, 4.2, 0, 6.2832); }
     ctx.fill();
@@ -2298,6 +2312,21 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
     bar.addEventListener('click', e => { if (e.target.dataset && e.target.dataset.k === 'x') setTimeout(() => { if (running) playIntoView(); }, 90); });
   }
   setTimeout(placeLandBar, 0);  // LAND_JS 는 이 스크립트 뒤에 붙어 돎
+  // 재검 7라운드: '✕ 원래 화면'을 누른 뒤엔 같은 판 안에서 꽉 채우기로 돌아갈 단추가 없었음(LAND_JS 는 화면을 다시 돌려야 켬).
+  //   build.py 공용 코드는 그대로 두고, 터치·가로인데 꽉 채우기(html.lsm)가 꺼져 있을 때만 오른쪽 단추 줄에 '⛶ 꽉 채우기'를 보임.
+  //   누르면 LAND_JS apply() 가 켤 때와 같은 일(html.lsm 붙이고 맨 위로·resize)을 함. 판을 안 망치니 한 번 탭(두 번 탭 대상 아님).
+  //   다시 '원래 화면'을 누르면 LAND_JS 가 그대로 끔(off=true → lsm 떼기), 화면을 돌리면 LAND_JS 가 원래대로 정함.
+  { const back = $('btnLsmBack'), HE = document.documentElement, mT = matchMedia('(pointer: coarse)'), mL = matchMedia('(orientation: landscape)');
+    const sync = () => { const bar = document.querySelector('main .lsbar'); back.hidden = !(bar && mT.matches && mL.matches && !HE.classList.contains('lsm')); };
+    back.onclick = () => {
+      if (HE.classList.contains('lsm')) return;
+      HE.classList.add('lsm'); window.scrollTo(0, 0); back.hidden = true;
+      setTimeout(() => { dispatchEvent(new Event('resize')); if (running) setTimeout(playIntoView, 30); }, 60);
+    };
+    window.addEventListener('resize', sync);
+    const onL = () => setTimeout(sync, 0); mL.addEventListener ? mL.addEventListener('change', onL) : mL.addListener(onL);
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.lsbar')) setTimeout(sync, 0); });
+    setTimeout(sync, 0); }
 
   // Seed some background preview orbs before game starts
   fitCanvas(true);

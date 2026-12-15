@@ -20,6 +20,10 @@ CSS = """
 .article table{border-collapse:collapse;width:100%;margin:16px 0;font-size:15px;font-variant-numeric:tabular-nums}
 .article th,.article td{word-break:keep-all;border-bottom:1px solid var(--line);padding:10px 8px;text-align:left}.article th{font-weight:600}
 .article .meta{color:var(--muted);font-size:14px}
+.article .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}.article .tw table{margin:0}
+.article .tw table.wide{min-width:600px}.article .tw td,.article .tw th{overflow-wrap:normal}
+.article .tw table.wide{border-collapse:separate;border-spacing:0}
+.article .tw table.wide th:first-child,.article .tw table.wide td:first-child{position:sticky;left:0;background:var(--bg);z-index:1;max-width:140px;box-shadow:1px 0 0 var(--line)}
 .alist{list-style:none;padding:0;margin:0}.alist li{border-bottom:1px solid var(--line);padding:22px 0}
 .naverbox ul{list-style:none;padding:0}.naverbox li{border-bottom:1px solid var(--line);padding:14px 0}
 .naverbox li a{font-weight:600}.naverbox li span{display:block;color:var(--muted);font-size:15px;margin-top:4px}
@@ -63,8 +67,10 @@ def render(body: str, root: str = "../") -> str:
             out.append("<ul>" + "".join(f"<li>{x}</li>" for x in lst) + "</ul>"); lst.clear()
         if tbl:
             head, *rows = tbl
-            out.append("<table><thead><tr>" + "".join(f"<th>{c}</th>" for c in head) + "</tr></thead><tbody>"
-                       + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table>"); tbl.clear()
+            # 휴대폰에서 칸이 많은 표가 글자 단위로 쪼개지지 않게: 감싸서 가로로 밀어 보게 한다
+            wide = f' class="wide" style="min-width:{len(head) * 110}px"' if len(head) >= 5 else ""
+            out.append(f'<div class="tw"><table{wide}><thead><tr>' + "".join(f"<th>{c}</th>" for c in head) + "</tr></thead><tbody>"
+                       + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table></div>"); tbl.clear()
     for line in body.splitlines():
         s = line.strip()
         if s.startswith("|"):
@@ -121,7 +127,30 @@ def page_body(a: dict, cards: str, naver: str = "") -> str:
           f'<div class="grid">{cards}</div>') if cards else ""
     return (f'<article class="article"><p class="small"><a href="../guide.html">삼촌의 글</a></p><h1>{e(a["title"])}</h1>'
             f'<p class="meta">{d.year}년 {d.month}월 {d.day}일 · <a href="../about.html">돈 줍는 삼촌</a></p><p class="lede">{e(a["desc"])}</p>'
-            f'{BL.photo_block(a)}{render(a["body"])}{ad}{naver}{BL.author_box()}</article>')
+            f'{BL.photo_block(a)}{render(a["body"])}{refs_html(a)}{ad}{naver}{BL.author_box()}</article>')
+
+
+def refs_html(a: dict) -> str:
+    """글 끝 '삼촌이 참고한 자료'. 표시 내용은 근거 꾸러미(확인된 자료)에서 가져온다: 글이 제목·저널을 바꿔 적어도 원래대로 나온다."""
+    srcs = allowed_sources(a)
+    if not srcs:
+        return ""
+    e = html.escape
+    p = pack_for(a.get("search", ""))
+    by_url = {s["url"]: s for s in p.get("papers", []) + p.get("official", [])}
+    items = []
+    for s in srcs:
+        r = by_url.get(s.get("url", ""), {})
+        if r.get("kind") == "paper":
+            who = ", ".join(r.get("authors", [])[:2]) + (" 외" if len(r.get("authors", [])) > 2 else "")
+            text = f'{e(who)} ({r.get("year")}). {e(r.get("title", ""))}. <i>{e(r.get("venue", ""))}</i>'
+        elif r:
+            text = e(r.get("name", ""))
+        else:
+            continue
+        note = f' · {e(s["note"])}' if s.get("note") else ""
+        items.append(f'<li><a href="{e(s["url"])}" rel="noopener" target="_blank">{text}</a>{note}</li>')
+    return f'<section class="refs"><h2>삼촌이 참고한 자료</h2><ol>{"".join(items)}</ol></section>' if items else ""
 
 
 def list_body(arts: list[dict]) -> str:
@@ -142,7 +171,8 @@ def home_block(arts: list[dict], n: int = 3) -> str:
 def ld(a: dict, base: str) -> dict:
     return {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["desc"],
             "datePublished": a["date"], "dateModified": a.get("updated", a["date"]), "inLanguage": "ko",
-            "author": {"@type": "Organization", "name": "돈 줍는 삼촌"}, "mainEntityOfPage": f"{base}/guide/{a['slug']}.html"}
+            "author": {"@type": "Organization", "name": "돈 줍는 삼촌"}, "mainEntityOfPage": f"{base}/guide/{a['slug']}.html",
+            **({"citation": [s["url"] for s in allowed_sources(a)]} if allowed_sources(a) else {})}
 
 
 BANNED = ("직접 써 봤", "직접 사용해 보니", "써 보니 효과", "실사용 후기", "내돈내산", "최저가 보장", "무조건", "100% 효과", "완치", "치료", "부작용 없", "역대급 할인", "지금 안 사면")
@@ -187,6 +217,7 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
         elif not 0 <= a.get("title", "").find(q) <= 10 or q not in a.get("desc", ""):
             err.append(f"검색어 '{q}'를 제목 맨 앞쪽(10자 안에서 시작)과 desc 에 그대로 넣기")
         err += tax_problems(a, q)
+    err += source_problems(a)  # sources 를 적었으면 날짜와 상관없이 꾸러미 안이어야
     if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")) and not ASSUME_MARK.search(a.get("title", "")):
         err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'처럼 조건을 적거나 제목에서 숫자를 빼기")
     return err
@@ -240,6 +271,58 @@ def tax_problems(a: dict, q: str) -> list[str]:
         return [f"세금·지원금 글 '{q}': 해마다 바뀌는 숫자라 {src}를 열어 확인하고 본문에 '{y}년 기준(○월 ○일 ○○ 안내 확인)'처럼 적기. "
                 "확인 못 하면 숫자를 빼거나 다른 검색어로"]
     return []
+
+
+SOURCES_RULES_FROM = "2026-12-18"  # 근거 꾸러미 출처 (BK 12/15 '유명한 잡지나 저널이나 학술지 … 출처는 넣어야 되고')
+_PACKS: dict | None = None
+
+
+def pack_for(q: str, path: pathlib.Path = pathlib.Path(__file__).resolve().parents[2] / "data/sources/packs.json") -> dict:
+    global _PACKS
+    if _PACKS is None:
+        try:
+            _PACKS = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            _PACKS = {}
+    return _PACKS.get(q, {}) if q else {}
+
+
+def _flat(t: str) -> str:
+    return re.sub(r"\s+", " ", t).strip().lower()
+
+
+def allowed_sources(a: dict) -> list[dict]:
+    """글의 sources 중 꾸러미에서 확인된 것만 (참고 목록·JSON-LD 에 쓰는 것)."""
+    p = pack_for(a.get("search", ""))
+    ok = {s["url"] for s in p.get("papers", []) + p.get("official", [])}
+    return [s for s in a.get("sources") or [] if s.get("url") in ok]
+
+
+def source_problems(a: dict) -> list[str]:
+    """꾸러미(data/sources/packs.json)의 확인된 자료만 인용한다. 논문은 초록 안 구절(evidence)을 그대로 적어 초록 밖 주장을 막는다.
+    다시 모을 때도 글이 인용한 주소는 남기므로(pipeline.sources.merge) 이미 올린 글도 계속 통과한다."""
+    srcs, err = a.get("sources") or [], []
+    pack = pack_for(a.get("search", ""))
+    allowed = {s["url"]: s for s in pack.get("papers", []) + pack.get("official", [])}
+    for s in srcs:  # sources 를 적었으면 날짜와 상관없이 꾸러미 안이어야 한다
+        u = s.get("url", "")
+        r = allowed.get(u)
+        if r is None:
+            err.append(f"꾸러미에 없는 출처(가짜 인용 방지): {u or '(주소 없음)'}")
+            continue
+        if not s.get("cite") or len(s["cite"]) < 4 or s["cite"] not in a.get("body", ""):
+            err.append(f"출처 {u}: cite(본문에서 부르는 이름, 4자 이상, 예 'PLOS ONE 2019년 논문')를 적고 본문에서 그 이름 그대로 쓰기")
+        if r.get("kind") == "paper":
+            ev = _flat(s.get("evidence", ""))
+            if len(ev) < 20 or ev not in _flat(r.get("abstract", "")):
+                err.append(f"논문 {u}: evidence 에 글이 기댄 초록 영어 구절(20자 이상)을 그대로 옮겨 적기 (초록 밖 주장 막기)")
+    if a.get("date", "") < SOURCES_RULES_FROM or not allowed:
+        return err
+    if not srcs and not a.get("no_source_reason"):
+        err.append(f"sources 1~5개 필요: data/sources/packs.json 의 '{a['search']}' 꾸러미에서 글에 실제로 맞는 것만. 맞는 게 없으면 no_source_reason 에 이유 한 줄")
+    if len(srcs) > 5:
+        err.append("sources 는 5개까지")
+    return err
 
 
 def search_dup_problems(arts: list[dict]) -> list[str]:

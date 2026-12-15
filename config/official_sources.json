@@ -1,0 +1,12 @@
+{
+ "_note": "삼촌 글 공식 자료 묶음 (BK 12/15 '출처는 넣어야 되고'). tag 는 config/search_keywords.json 의 tag. 수집 때 실제로 열려야(HTTP 400 미만) 꾸러미에 들어간다. 첫 화면 주소만 두고, 글에는 그 기관에서 무엇을 확인했는지 적는다.",
+ "tags": {
+  "energy": [{"name": "한국전력공사", "url": "https://home.kepco.co.kr/"}, {"name": "한국에너지공단", "url": "https://www.energy.or.kr/"}, {"name": "국가에너지통계 KESIS", "url": "https://www.kesis.net/"}],
+  "tax": [{"name": "국세청", "url": "https://www.nts.go.kr/"}, {"name": "홈택스", "url": "https://www.hometax.go.kr/"}, {"name": "위택스", "url": "https://www.wetax.go.kr/"}, {"name": "국민건강보험공단", "url": "https://www.nhis.or.kr/"}],
+  "car": [{"name": "오피넷(한국석유공사)", "url": "https://www.opinet.co.kr/"}, {"name": "한국교통안전공단", "url": "https://www.kotsa.or.kr/"}, {"name": "도로교통공단", "url": "https://www.koroad.or.kr/"}],
+  "money": [{"name": "통계청 KOSIS", "url": "https://kosis.kr/"}, {"name": "한국은행", "url": "https://www.bok.or.kr/"}, {"name": "금융감독원 파인", "url": "https://fine.fss.or.kr/"}],
+  "home": [{"name": "정부24", "url": "https://www.gov.kr/"}, {"name": "통계청 KOSIS", "url": "https://kosis.kr/"}],
+  "travel": [{"name": "인천국제공항공사", "url": "https://www.airport.kr/"}, {"name": "외교부 해외안전여행", "url": "https://www.0404.go.kr/"}],
+  "shopping": [{"name": "관세청", "url": "https://www.customs.go.kr/"}, {"name": "한국소비자원", "url": "https://www.kca.go.kr/"}]
+ }
+}
