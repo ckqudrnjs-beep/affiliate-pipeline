@@ -1,5 +1,5 @@
 // 인생 모드 1장 추가 사건 · 돈과 제도 (통장·카드·연체·통신비·중고 거래·수상한 제안·지원 서류·보험료·적금·강좌)
-// 새 플래그: c1x_money_card, c1x_money_class, c1x_money_review, c1x_money_youth, c1x_money_cert, c1x_money_oldbook, c1x_money_rentacct (모두 이 파일의 뒤따르는 사건이 읽는다)
+// 새 플래그: c1x_money_card, c1x_money_class, c1x_money_review, c1x_money_youth, c1x_money_cert, c1x_money_oldbook, c1x_money_rentacct, c1x_money_nameloan (모두 이 파일의 뒤따르는 사건이 읽는다)
 var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 (function () {
   var has = function (s, f) { return (s.storyFlags || []).indexOf(f) >= 0; };
@@ -15,6 +15,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
   var p = function (base, bonus) { return Math.max(0.1, Math.min(0.9, base + bonus)); }; // 확률은 10~90% 안
   var kn = function (s, k) { return (s.knowledge && s.knowledge[k]) || 0; };
   var addKn = function (s, k, n) { s.knowledge = s.knowledge || {}; s.knowledge[k] = (s.knowledge[k] || 0) + n; };
+  // 갚을 돈 n: 가진 현금에서 먼저 빼고 모자라면 빚으로 남긴다. 결과 글귀("-₩a, 빚 +₩d")를 돌려준다.
+  var debtOrPay = function (s, n) { var a = Math.min(s.cash || 0, n), d = n - a; cash(s, -a); if (d > 0) s.debt = (s.debt || 0) + d; return a > 0 ? ("-" + fmtKRW(a) + (d > 0 ? ", 빚 +" + fmtKRW(d) : "")) : ("빚 +" + fmtKRW(d)); };
   void hyg; void tr;
 
   CH1.events.push(
@@ -147,7 +149,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "단톡방 이름을 검색해 본다 (AP 1)", ap: 1,
           fx: function (s) { if (rand() < p(0.4, (s.judgment || 0) * 0.03)) { judg(s, 2); return "같은 이름으로 '선입금 미션' 글이 여럿 나왔다. 옆자리 사람은 어느새 자리를 떴다. 판단 +2"; } men(s, -2); return "검색해도 아무것도 안 나왔다. 옆자리 사람은 그사이 링크를 두 번 더 보냈다. 정신 -2"; } },
         { labelKo: "됐다고 하고 설문 앱이나 한다 (AP 2)", ap: 2,
-          fx: function (s) { if (rand() < p(0.5, kn(s, "it") * 0.04)) { cash(s, 3000); return "옆자리 사람이 혀를 찼다. 설문 열 개. +₩3,000"; } cash(s, 900); men(s, -2); return "설문은 자꾸 탈락했다. 옆자리 사람 말이 귀에 남았다. +₩900, 정신 -2"; } }
+          fx: function (s) { if (rand() < p(0.5, kn(s, "it") * 0.04)) { cash(s, 3000); return "옆자리 사람이 피식 웃었다. 설문 열 개. +₩3,000"; } cash(s, 900); men(s, -2); return "설문은 자꾸 탈락했다. 옆자리 사람 말이 귀에 남았다. +₩900, 정신 -2"; } }
       ] },
 
     { id: "ch1x_money_review_second", extra: true, act: 2, minDay: 47, card: "money", reqFlags: ["c1x_money_review"],
@@ -174,7 +176,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     // ───────── 3막 ─────────
     { id: "ch1x_money_rentacct", extra: true, act: 3, minDay: 63, place: "bank", card: "money",
-      titleKo: "통장 빌려주면 30만",
+      titleKo: "통장 빌려주면 월 20만",
       descKo: "ATM 줄에서 뒷사람이 말을 건다. \"안 쓰는 통장 있으면 한 달만 빌려줘요. 사업 정산 때문에 그래요. 월 20만 원, 반은 오늘 먼저 줄게요.\" 내민 명함엔 회사 이름 없이 전화번호만 있다.",
       choices: [
         { labelKo: "한 달만이라니 빌려준다 (정신 -8)", integ: -1, men: -8, cash: 100000, setFlags: ["c1x_money_rentacct"],
@@ -190,11 +192,11 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "아침에 문자 세 통. '고객님 명의 계좌 전부 지급 정지.' 오후엔 경찰서에서 출석해 달라는 전화가 왔다. 빌려준 통장으로 모르는 사람들 돈이 오갔단다. 받은 10만 원도, 일당 통장도 함께 묶였다.",
       choices: [
         { labelKo: "출석해서 전부 사실대로 말한다 (AP 4, 정신 -8)", ap: 4, men: -8,
-          fx: function (s) { var a = Math.min(s.cash || 0, 100000); cash(s, -a); cred(s, -40); return "받은 돈 " + fmtKRW(a) + "은 돌려줘야 할 돈이 됐다(-" + fmtKRW(a) + "). 조서를 세 시간 썼다. 몰랐다는 말은 반만 믿어 줬다. 계좌가 풀리기까지 몇 달이 걸린단다. 신용 -40"; } },
+          fx: function (s) { var r1 = debtOrPay(s, 100000); cred(s, -40); var r2 = debtOrPay(s, 110000); rep(-1); return "받은 십만 원은 갚을 돈이 됐다(" + r1 + "). 조서를 세 시간 썼다. 몰랐다는 말은 반만 믿어 줬다. 계좌가 풀리기까지 몇 달이 걸린단다. 그동안 일당을 계좌로 주는 현장은 다 막혀서 이틀 치를 놓쳤고 밀린 방값이 쌓였다(" + r2 + "). 신용 -40, 평판 -1"; } },
         { labelKo: "번호를 넘기고 선처를 빈다 (AP 3, 정신 -10)", ap: 3, men: -10,
-          fx: function (s) { var a = Math.min(s.cash || 0, 100000); cash(s, -a); if (rand() < p(0.3, (s.judgment || 0) * 0.02)) { cred(s, -30); judg(s, 1); return "명함 번호는 이미 끊겨 있었지만 은행 앞 시각과 인상착의를 적었다. 형사가 \"이런 게 도움 돼요\" 했다. 받은 돈은 묶였다(-" + fmtKRW(a) + "). 신용 -30, 판단 +1"; } cred(s, -50); return "그 번호는 없는 번호였다. 남은 건 내 이름뿐이었다. 받은 돈은 묶였다(-" + fmtKRW(a) + "). 신용 -50"; } },
+          fx: function (s) { var r1 = debtOrPay(s, 100000); var r2 = debtOrPay(s, 120000); rep(-1); if (rand() < p(0.3, (s.judgment || 0) * 0.02)) { cred(s, -30); judg(s, 1); return "명함 번호는 이미 끊겨 있었지만 은행 앞 시각과 인상착의를 적었다. 형사가 \"이런 게 도움 돼요\" 했다. 받은 십만 원은 갚을 돈이 됐다(" + r1 + "). 경찰서를 세 번 오가는 사이 현장 사흘을 비웠다(" + r2 + "). 신용 -30, 판단 +1, 평판 -1"; } cred(s, -50); return "그 번호는 없는 번호였다. 남은 건 내 이름뿐이었다. 받은 십만 원은 갚을 돈이 됐다(" + r1 + "). 경찰서를 세 번 오가는 사이 현장 사흘을 비웠다(" + r2 + "). 신용 -50, 평판 -1"; } },
         { labelKo: "모른 척 출석을 미룬다 (정신 -6)", men: -6,
-          fx: function (s) { var a = Math.min(s.cash || 0, 100000); cash(s, -a); cred(s, -80); rep(-3); return "전화를 두 번 더 안 받았다. 그사이 일당이 들어올 통장까지 다 막혔다. 반장이 \"통장 안 되는 사람은 못 써\" 했다. 손에 있던 돈은 갚을 돈으로 빠졌다(-" + fmtKRW(a) + "). 신용 -80, 평판 -3"; } }
+          fx: function (s) { var r1 = debtOrPay(s, 100000); var r2 = debtOrPay(s, 150000); cred(s, -80); rep(-3); return "전화를 두 번 더 안 받았다. 그사이 일당이 들어올 통장까지 다 막혔다. 반장이 \"통장 안 되는 사람은 못 써\" 했다. 받은 십만 원은 갚을 돈이 됐고(" + r1 + "), 일주일 치 일자리가 날아갔다(" + r2 + "). 신용 -80, 평판 -3"; } }
       ] },
 
     { id: "ch1x_money_youthaid", extra: true, act: 3, minDay: 65, place: "community", card: "community",
@@ -204,8 +206,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       choices: [
         { labelKo: "줄 서서 상담을 받는다 (AP 4, 체력 -6)", ap: 4, stam: -6,
           fx: function (s) { if (rand() < p(0.4, (has(s, "c1_id_done") ? 0.15 : 0) + (s.housingId === "oneroom" ? 0.1 : 0) + kn(s, "economy") * 0.03)) { setF(s, "c1x_money_youth"); men(s, 5); return "상담사가 서류 목록에 동그라미 다섯 개를 쳐 줬다. 접수는 됐다. 나머지는 다음 주까지. 정신 +5"; } men(s, -5); return "내 두 명 앞에서 상담이 마감됐다. 다음 상담일이 적힌 쪽지만 받았다. 정신 -5"; } },
-        { labelKo: "앞사람에게 목록을 묻고 서류부터 (AP 3)", ap: 3,
-          fx: function (s) { cash(s, -2000); if (rand() < p(0.45, (s.judgment || 0) * 0.01)) { setF(s, "c1x_money_youth"); judg(s, 1); return "앞사람이 목록을 사진으로 보내 줬다. 1층 발급기에서 세 장을 떼 접수까지 했다. -₩2,000, 판단 +1"; } men(s, -3); return "뗀 서류 하나는 필요 없는 거였다. 돌아오니 번호가 지나 있었다. -₩2,000, 정신 -3"; } },
+        { labelKo: "앞사람에게 묻고 서류부터 (₩2,000, AP 3)", ap: 3, reqCash: 2000, cash: -2000,
+          fx: function (s) { if (rand() < p(0.45, (s.judgment || 0) * 0.01)) { setF(s, "c1x_money_youth"); judg(s, 1); return "앞사람이 목록을 사진으로 보내 줬다. 1층 발급기에서 세 장을 떼 접수까지 했다. 발급비 -₩2,000, 판단 +1"; } men(s, -3); return "뗀 서류 하나는 필요 없는 거였다. 돌아오니 번호가 지나 있었다. -₩2,000, 정신 -3"; } },
         { labelKo: "집에서 온라인으로 신청한다 (AP 1)", ap: 1,
           fx: function (s) { if (rand() < p(0.25, kn(s, "it") * 0.05)) { setF(s, "c1x_money_youth"); return "인증을 세 번 다시 했다. 밤 열한 시에 접수 완료 화면이 떴다."; } men(s, -4); return "첨부 파일 형식이 안 맞는다는 오류가 계속 났다. 정신 -4"; } }
       ] },
@@ -226,14 +228,26 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "고시원 2층 끝방 형이 커피를 샀다. \"내가 신용이 막혀서 그래. 네 이름으로 휴대폰 한 대만 개통해 줘. 요금은 내가 내고, 고맙다고 한 달에 5만 원 줄게.\" 형은 지난달 내 라면을 두 번 채워 줬다.",
       choices: [
         { labelKo: "\"그래요, 한 대만\" 해 준다", integ: -1,
-          fx: function (s) { cash(s, 50000); if (rand() < 0.35) { return "석 달 동안 요금도 그 형이 냈고 5만 원도 왔다. 불안했던 게 이상할 만큼 조용했다. +₩50,000"; } cred(s, -40); men(s, -8); return "첫 달 5만 원은 왔다(+₩50,000). 둘째 달 고지서는 내 이름으로 16만 원. 그 형 방은 비어 있었다. 신용 -40, 정신 -8"; } },
-        { labelKo: "\"저도 연체가 있어서요\" 둘러댄다",
+          fx: function (s) { cash(s, 50000); if (rand() < 0.35) { setF(s, "c1x_money_nameloan"); return "첫 달 요금은 그 형이 냈고 5만 원도 왔다. 불안했던 게 이상할 만큼 조용했다. 아직은. +₩50,000"; } s.debt = (s.debt || 0) + 160000; cred(s, -40); men(s, -6); return "첫 달 5만 원은 왔다(+₩50,000). 둘째 달 고지서는 내 이름으로 16만 원. 그 형 방은 비어 있었다. 기계값과 요금이 고스란히 내 몫이 됐다. 빚 +₩160,000, 신용 -40, 정신 -6"; } },
+        { labelKo: "\"저도 연체가 있어서요\" 둘러댄다 (정신 -3)", men: -3,
           fx: function (s) { if (rand() < p(0.55, ((s.credit || 0) < 500 ? 0.2 : 0))) { men(s, -2); return "\"아, 너도?\" 형이 오히려 내 어깨를 두드렸다. 거짓말이 너무 쉽게 넘어가서 커피가 썼다. 정신 -2"; } rep(-1); men(s, -5); return "\"그래? 은행 앱 한번 보여 줘 봐. 내가 봐 줄게.\" 말이 막혔다. 형은 웃으면서 일어났다. 그 뒤로 복도에서 인사를 안 받았다. 평판 -1, 정신 -5"; } },
-        { labelKo: "다른 방법을 같이 찾아 준다 (AP 2)", ap: 2,
+        { labelKo: "다른 방법을 같이 찾아 준다 (AP 3)", ap: 3,
           fx: function (s) { if (rand() < p(0.35, kn(s, "economy") * 0.04)) { men(s, 5); rep(1); return "선불 요금제 파는 매장을 찾아 줬다. 형이 \"이런 게 있었네\" 했다. 평판 +1, 정신 +5"; } men(s, -3); return "형은 듣는 둥 마는 둥 했다. \"됐어, 딴 사람한테 부탁할게.\" 정신 -3"; } }
       ] },
 
     // ───────── 4막 ─────────
+    { id: "ch1x_money_nameloan_bill", extra: true, must: true, act: 3, actTo: 4, minDay: 84, card: "money", reqFlags: ["c1x_money_nameloan"],
+      titleKo: "내 이름으로 온 독촉",
+      descKo: "통신사 독촉장이 우편함에 꽂혀 있다. '미납 요금과 단말기 할부금 합계 238,000원. 기한 내 미납 시 이용 정지 및 채권 추심.' 2층 끝방은 한 달째 비어 있다. 그 형 번호로 걸면 없는 번호라고 나온다.",
+      choices: [
+        { labelKo: "통신사에서 분납을 신청한다 (AP 3, 신용 -20)", ap: 3, cred: -20,
+          fx: function (s) { var r = debtOrPay(s, 238000); men(s, -6); return "창구 직원이 계약서 사본을 보여 줬다. 서명란에 내 글씨가 또박또박 있었다. 238,000원은 가진 돈으로 먼저 막고 나머지는 열 달 분납으로 묶었다(" + r + "). 회선은 해지했다. 정신 -6"; } },
+        { labelKo: "명의 도용으로 신고해 본다 (AP 4, 정신 -10)", ap: 4, men: -10,
+          fx: function (s) { if (rand() < p(0.15, (s.judgment || 0) * 0.01)) { var r1 = debtOrPay(s, 160000); cred(s, -15); judg(s, 1); return "그 형이 다른 사람 이름으로도 같은 짓을 한 게 나왔다. 할부금 일부는 빠졌지만 내가 직접 서명한 몫은 남았다(" + r1 + "). 신용 -15, 판단 +1"; } var r2 = debtOrPay(s, 238000); cred(s, -30); return "\"직접 가서 서명하셨잖아요.\" 도용이 아니었다. 접수는 반려됐고 238,000원은 그대로 내 몫이다(" + r2 + "). 신용 -30"; } },
+        { labelKo: "기한까지 그냥 둔다 (정신 -5)", men: -5,
+          fx: function (s) { s.debt = (s.debt || 0) + 238000; cred(s, -70); rep(-2); return "기한이 지나자 내 휴대폰까지 발신이 막혔다. 추심 회사 문자가 하루 두 번 왔다. 인력사무소 반장이 \"전화 안 되는 사람은 곤란해\" 했다. 빚 +₩238,000, 신용 -70, 평판 -2"; } }
+      ] },
+
     { id: "ch1x_money_overdue", extra: true, act: 4, minDay: 92, place: "bank", card: "bank",
       titleKo: "결제일 사흘 지남",
       descKo: "아침 문자. '카드 대금 86,000원 연체 3일째. 연체가 길어지면 신용 정보에 반영될 수 있습니다.' 들어올 돈은 모레다. 은행 앱의 숫자는 그보다 작다.",
@@ -273,8 +287,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] },
 
     { id: "ch1x_money_certeve", extra: true, act: 4, minDay: 106, place: "library", card: "exam", reqFlags: ["c1x_money_cert"],
-      titleKo: "실기 시험 전날",
-      descKo: "설 연휴가 끝난 첫 주, 필기를 붙은 사무 자격증 실기가 내일이다. 도서관 PC실은 저녁 여섯 시에 닫고 나한테는 컴퓨터가 없다. PC실 앞 대기 명단에 내 이름은 네 번째다.",
+      titleKo: "자격증 시험 전날",
+      descKo: "설 연휴가 끝난 첫 주, 가을부터 붙들고 있던 사무 자격증 시험이 내일이다. 도서관 PC실은 저녁 여섯 시에 닫고 나한테는 컴퓨터가 없다. PC실 앞 대기 명단에 내 이름은 네 번째다.",
       choices: [
         { labelKo: "자리 날 때까지 기다린다 (AP 3)", ap: 3,
           fx: function (s) { if (has(s, "c1x_money_oldbook") && rand() < 0.5) { men(s, -6); return "기출을 풀다 보니 작년 판에 없던 함수가 두 문제나 나왔다. 연필 자국 난 책을 덮었다. 정신 -6"; } if (rand() < p(0.4, kn(s, "it") * 0.05)) { addKn(s, "it", 1); men(s, 4); return "40분 만에 기출 한 회를 다 풀었다. 시간 안에 끝낸 건 처음이다. 컴퓨터 지식 +1, 정신 +4"; } men(s, -5); return "자리가 났을 땐 25분 남았다. 함수 하나에 막힌 채 불이 꺼졌다. 정신 -5"; } },

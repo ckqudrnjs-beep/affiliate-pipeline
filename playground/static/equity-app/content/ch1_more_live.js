@@ -35,7 +35,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "휴대폰을 켜자 같은 번호로 부재중 세 통. 인력사무소다. 문자도 하나 와 있다. '내일 새벽 현장 가능하면 회신 바람.' 보낸 시각은 어제 오후 네 시.",
       choices: [
         { labelKo: "배터리가 나갔었다고 그대로 말한다 (AP 1)", ap: 1,
-          fx: function (s) { if (rand() < p(0.35, (s.reputation || 0) * 0.02)) { men(s, 5); return "실장이 혀를 한 번 찼다. \"그럼 모레 와요. 전화 좀 켜 두고.\" 정신 +5"; } men(s, -5); return "\"전화 안 되는 사람은 못 써요.\" 3초 만에 끊겼다. 정신 -5"; } },
+          fx: function (s) { if (rand() < p(0.35, (s.reputation || 0) * 0.02)) { men(s, 5); return "실장이 한숨을 쉬었다. \"그럼 모레 와요. 전화 좀 켜 두고.\" 정신 +5"; } men(s, -5); return "\"전화 안 되는 사람은 못 써요.\" 3초 만에 끊겼다. 정신 -5"; } },
         { labelKo: "다른 현장에 있었다고 둘러댄다 (AP 1)", ap: 1, integ: -1,
           fx: function (s) { if (rand() < p(0.4, -(s.reputation || 0) * 0.01)) { rep(-2); men(s, -5); return "\"어느 현장? 그 동네 사무소는 다 우리랑 통하는데.\" 할 말이 없었다. 평판 -2, 정신 -5"; } cash(s, 45000); stam(s, -8); return "\"바쁜 사람이네.\" 다음 날 새벽 자재 정리 자리가 나왔다. 반나절 일하고 +₩45,000, 체력 -8"; } },
         { labelKo: "다음 자리는 언제 나는지 묻는다 (AP 1)", ap: 1, judg: 1,
@@ -55,15 +55,16 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] },
 
     { id: "ch1x_live_foot", extra: true, act: 1, minDay: 9, card: "health", reqFlags: ["c1x_live_foot_sore"],
-      titleKo: "갈라진 발가락",
-      descKo: "발가락 사이가 갈라져 걸을 때마다 쓰라리다. 양말에 누런 자국이 묻어난다. 약국 연고는 ₩8,000. 보건소 무료 진료는 오후 두 시부터 선착순이다.",
+      when: function (s) { return s.housingId === "street_box"; },
+      titleKo: "마지막 번호표",
+      descKo: "발가락 사이가 갈라져 걸을 때마다 쓰라리다. 보건소 무료 진료 마지막 번호표가 내 손에 있다. 의자 끝에 옆 박스 자리 최씨 아저씨가 앉아 있다. 한발 늦었다. 양말 위로 본 아저씨 발등은 내 것보다 두 배는 부었다.",
       choices: [
-        { labelKo: "약국 연고를 산다 (₩8,000)", reqCash: 8000, cash: -8000,
-          fx: function (s) { if (rand() < 0.7) { stam(s, 5); return "사흘 바르니 진물이 멎었다. 체력 +5"; } men(s, -3); return "바르는 동안에도 신발이 젖어 있었다. 나을 듯 말 듯. 정신 -3"; } },
-        { labelKo: "보건소 오후 진료를 기다린다 (AP 4)", ap: 4,
-          fx: function (s) { if (rand() < 0.75) { stam(s, 6); hyg(s, 5); return "의사가 연고 샘플이랑 양말 두 켤레를 챙겨 줬다. \"발은 말려야 나아요.\" 체력 +6, 위생 +5"; } stam(s, -3); return "번호표가 내 앞에서 끊겼다. 내일 다시 오란다. 체력 -3"; } },
-        { labelKo: "볕에 말리며 버틴다 (AP 1, 체력 -4)", ap: 1, stam: -4,
-          fx: function (s) { if (s.housingId === "street_box" && rand() < 0.5) { stam(s, -6); men(s, -3); return "박스 자리엔 해가 안 들었다. 다음 날 더 부었다. 체력 -6, 정신 -3"; } return "벤치에 맨발을 내놓고 두 시간. 진물이 꾸덕하게 말랐다."; } }
+        { labelKo: "번호대로 내가 진료받는다 (AP 3, 정신 -3)", ap: 3, men: -3, stam: 6, hyg: 5,
+          msgKo: "의사가 연고 샘플과 양말 두 켤레를 챙겨 줬다. \"발은 말려야 나아요.\" 나와 보니 의자 끝이 비어 있었다. 체력 +6, 위생 +5, 정신 -3" },
+        { labelKo: "아저씨에게 번호표를 준다 (AP 1, 체력 -5)", ap: 1, stam: -5, setFlags: ["c1x_live_foot_gave"],
+          fx: function (s) { if (rand() < 0.5) { men(s, 4); return "나온 아저씨가 받은 연고를 반 짜서 내 손바닥에 덜어 줬다. \"신세 졌네.\" 정신 +4"; } return "아저씨는 고개만 까딱하고 들어갔다. 내 발은 그날 밤에도 쓰라렸다."; } },
+        { labelKo: "둘 다 봐 달라고 조른다 (AP 4)", ap: 4,
+          fx: function (s) { if (rand() < p(0.35, ((s.hygiene || 0) - 40) * 0.01 + (s.reputation || 0) * 0.01)) { stam(s, 5); hyg(s, 3); setF(s, "c1x_live_foot_gave"); return "간호사가 한숨을 쉬더니 마감 뒤에 둘을 한꺼번에 불렀다. 아저씨가 나가면서 내 어깨를 두 번 두드렸다. 체력 +5, 위생 +3"; } men(s, -5); rep(-1); return "\"다른 분들도 다 기다렸어요.\" 뒷줄 눈총 속에 둘 다 내일 다시 오라는 말만 들었다. 정신 -5, 평판 -1"; } }
       ] },
 
     { id: "ch1x_live_bag", extra: true, act: 1, minDay: 6, place: "park", card: "park",
@@ -97,7 +98,10 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "은박 돗자리를 산다 (₩6,000)", reqCash: 6000, cash: -6000, stam: 6, men: -1,
           msgKo: "바닥에서 올라오던 냉기가 반은 줄었다. 체력 +6. 뒤척일 때마다 바스락 소리에 옆자리 아저씨가 투덜대서 정신 -1" },
         { labelKo: "스티로폼을 주워 온다 (AP 2, 위생 -5)", ap: 2, hyg: -5,
-          fx: function (s) { if (rand() < p(0.45, (s.judgment || 0) * 0.02)) { stam(s, 10); return "냄새 덜 나는 놈으로 골라 두 겹 깔았다. 바닥이 꽤 따뜻했다. 체력 +10"; } men(s, -4); stam(s, -3); return "비린내가 박스에 배었다. 밤새 고양이가 기웃거렸고 바닥은 여전히 찼다. 정신 -4, 체력 -3"; } }
+          fx: function (s) { if (rand() < p(0.45, (s.judgment || 0) * 0.02)) { stam(s, 10); return "냄새 덜 나는 놈으로 골라 두 겹 깔았다. 바닥이 꽤 따뜻했다. 체력 +10"; } men(s, -4); stam(s, -3); return "비린내가 박스에 배었다. 밤새 고양이가 기웃거렸고 바닥은 여전히 찼다. 정신 -4, 체력 -3"; } },
+        { labelKo: "최씨 단열재 (AP 1, 위생 -3, 번호표 준 사이)", ap: 1, hyg: -3, stam: 8,
+          req: function (s) { return has(s, "c1x_live_foot_gave"); },
+          msgKo: "보건소 일을 기억한 아저씨가 자기 박스 뒤에서 은박 단열재를 반 장 잘라 줬다. 먼지가 풀풀 났지만 바닥 냉기가 확 줄었다. 체력 +8, 위생 -3" }
       ] },
 
     // ───────── 2막: 고시원 살림 ─────────
@@ -116,14 +120,12 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     { id: "ch1x_live_scaling", extra: true, act: 2, minDay: 36, place: "hospital", card: "health",
       titleKo: "잇몸에서 피",
-      descKo: "양치할 때마다 세면대가 분홍색이다. 말할 때 입냄새도 신경 쓰인다. 동네 치과 안내문에 '스케일링 연 1회 건강보험 ₩16,000'. 보건소 구강 검진은 무료지만 예약제다.",
+      descKo: "양치할 때마다 세면대가 분홍색이다. 동네 치과 스케일링은 건강보험으로 ₩16,000. 보건소 게시판엔 '치위생과 실습 환자 모집. 무료. 오전 9시~오후 1시. 학생들이 둘러서서 봅니다.'",
       choices: [
-        { labelKo: "스케일링을 받는다 (₩16,000, AP 2)", reqCash: 16000, cash: -16000, ap: 2, hyg: 8,
-          fx: function (s) { if (rand() < 0.3) { men(s, -5); return "의사가 사진을 보여 줬다. \"안쪽 어금니 하나 썩었어요. 치료하면 ₩80,000.\" 일단 미뤘다. 위생 +8, 정신 -5"; } men(s, 4); return "이가 한참 시렸다. 거울 속 이가 한 톤 밝아졌다. 위생 +8, 정신 +4"; } },
-        { labelKo: "보건소 검진을 예약한다 (AP 3)", ap: 3,
-          fx: function (s) { if (rand() < p(0.45, (s.judgment || 0) * 0.02)) { hyg(s, 6); return "치위생사가 칫솔질부터 다시 알려 줬다. 불소 도포도 무료였다. 위생 +6"; } men(s, -3); return "예약이 3주 뒤로 잡혔다. 그사이 피는 계속 났다. 정신 -3"; } },
-        { labelKo: "잇몸 치약으로 바꾼다 (₩6,000)", reqCash: 6000, cash: -6000,
-          fx: function (s) { if (rand() < 0.4) { men(s, 3); return "일주일 뒤 피가 확 줄었다. 돈도 아꼈다. 정신 +3"; } men(s, -4); hyg(s, -3); return "광고만큼 듣지 않았다. 사과를 베어 물자 피가 묻어났다. 정신 -4, 위생 -3"; } }
+        { labelKo: "치과에서 받는다 (₩16,000, AP 2)", reqCash: 16000, cash: -16000, ap: 2, hyg: 8, men: 2,
+          msgKo: "십오 분 만에 끝났다. 이가 시렸지만 거울 속 잇몸이 덜 붉었다. 위생 +8, 정신 +2" },
+        { labelKo: "실습 환자로 앉는다 (AP 4, 정신 -3)", ap: 4, men: -3, hyg: 10,
+          fx: function (s) { if (rand() < p(0.45, -((s.hygiene || 0) - 40) * 0.01)) { men(s, -4); return "교수가 내 어금니 사진을 화면에 띄웠다. \"관리 안 된 잇몸은 이렇습니다.\" 학생 열 명이 고개를 끄덕이며 받아 적었다. 입을 벌린 채라 웃을 수도 없었다. 위생 +10, 정신 -7"; } stam(s, 2); return "학생 둘이 네 시간 동안 조심조심 긁었다. 끝나고 칫솔 세트와 불소 도포까지 받았다. 위생 +10, 체력 +2, 정신 -3"; } }
       ] },
 
     { id: "ch1x_live_phone_bill", extra: true, act: 2, minDay: 40, place: "community", card: "money",
@@ -154,13 +156,13 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     { id: "ch1x_live_spring", extra: true, act: 2, minDay: 48, place: "park", card: "park",
       when: function (s) { return s.housingId === "goshiwon"; },
-      titleKo: "약수터 물통",
-      descKo: "고시원 정수기 필터를 반년째 안 갈았다는 말이 돈다. 물에서 쇠 맛이 난다. 공원 뒷산 약수터엔 아침마다 물통 든 어르신들이 줄을 선다. 생수 2리터 여섯 병 묶음은 ₩5,000.",
+      titleKo: "약수터 계단",
+      descKo: "고시원 정수기 물에서 쇠 맛이 난다. 필터를 반년째 안 갈았다는 말이 돈다. 공원 뒷산 약수터 줄에서 내 앞 어르신이 20리터 통 두 개를 놓고 허리를 짚는다. \"총각, 위까지 하나만 들어 줄래?\" 위는 계단 이백 개다.",
       choices: [
-        { labelKo: "물통 들고 약수터에 간다 (AP 2, 체력 -4)", ap: 2, stam: -4,
-          fx: function (s) { if (rand() < 0.3) { men(s, -3); return "표지판에 '수질 검사 부적합, 마시지 마세요'. 빈 통만 들고 내려왔다. 정신 -3"; } stam(s, 6); men(s, 2); return "어르신이 \"끓여 먹어요\" 하며 자리를 내줬다. 물이 달았다. 체력 +6, 정신 +2"; } },
-        { labelKo: "생수 한 달 치를 사 둔다 (₩20,000)", reqCash: 20000, cash: -20000, stam: 3,
-          msgKo: "묶음 네 개를 처음부터 침대 밑에 밀어 넣었다. 한 달 물 걱정은 끝났고, 쇠 맛 안 나는 물에 체력이 조금 붙었다(체력 +3)." },
+        { labelKo: "두 통 다 들어 드린다 (AP 2, 체력 -10)", ap: 2, stam: -10, men: 4, setFlags: ["c1x_live_spring_elder"],
+          msgKo: "계단 중간에 두 번 쉬었다. 꼭대기에서 어르신이 이름을 묻고 수첩에 적었다. 내 통엔 어르신이 먼저 물을 받아 줬다. 정신 +4" },
+        { labelKo: "내 통만 채우고 내려온다 (AP 1)", ap: 1,
+          fx: function (s) { if (rand() < 0.3) { men(s, -4); return "내 차례에 보니 표지판에 '수질 검사 부적합'. 빈 통으로 내려오다 통 하나를 끌고 한 칸씩 오르는 어르신과 눈이 마주쳤다. 정신 -4"; } stam(s, 4); men(s, -2); return "물은 달았다. 계단 중간쯤 돌아보니 어르신이 통 하나를 끌고 한 칸씩 올라오고 있었다. 체력 +4, 정신 -2"; } },
         { labelKo: "박씨에게 필터 얘기를 한다 (AP 1)", ap: 1,
           fx: function (s) { if (rand() < p(0.3, mgr(s) * 0.01)) { tr(s, "npc_goshiwon_mgr", 2); men(s, 3); return "\"내가 갈려고 했어.\" 그날 저녁 필터가 바뀌었다. 정신 +3, 총무 신뢰 +2"; } tr(s, "npc_goshiwon_mgr", -3); return "\"물맛은 원래 그래.\" 박씨 얼굴이 굳었다. 총무 신뢰 -3"; } }
       ] },
@@ -172,7 +174,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "공용 세탁기는 다 돌았는데 40분째 아무도 안 꺼내 간다. 내 빨랫감은 일주일 치. 오늘 안 빨면 내일 입을 셔츠가 없다. 세탁기는 층에 한 대뿐이다.",
       choices: [
         { labelKo: "꺼내 두고 내 걸 돌린다 (AP 1, 정신 -3)", ap: 1, men: -3, hyg: 10, setFlags: ["c1x_live_washer_pulled"],
-          fx: function (s) { if (rand() < 0.5) { return "꺼내다 양말 한 짝이 바닥 물기에 젖었다. 303호 빨래였다. 위생 +10"; } return "바구니에 반듯하게 개어 뒀다. 남의 속옷을 만진 손이 한참 어색했다. 위생 +10"; } },
+          fx: function (s) { if (rand() < 0.5) { return "꺼내다 양말 한 짝이 바닥 물기에 젖었다. 303호 빨래였다. 위생 +10"; } return "바구니에 반듯하게 개어 뒀다. 남의 속옷을 만진 손이 저녁까지 어색했다. 위생 +10"; } },
         { labelKo: "주인이 올 때까지 기다린다 (AP 3)", ap: 3, hyg: 10,
           fx: function (s) { if (rand() < p(0.4, mgr(s) * 0.01)) { men(s, 4); return "한 시간 반 만에 주인이 왔다. 미안하다며 섬유유연제를 한 컵 부어 줬다. 위생 +10, 정신 +4"; } men(s, -4); return "결국 밤 11시에 돌렸다. 탈수 소리에 누가 벽을 쳤다. 위생 +10, 정신 -4"; } }
       ] },
@@ -204,15 +206,18 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] },
 
     { id: "ch1x_live_flu", extra: true, act: 3, minDay: 70, place: "hospital", card: "health",
-      titleKo: "독감이 돈다",
-      descKo: "독감 유행 주의보. 고시원 복도에서 기침 소리가 끊이지 않는다. 동네 의원 예방접종은 ₩35,000. 보건소 무료 접종은 어르신과 어린이만이라고 한다.",
+      when: function (s) { return s.housingId === "goshiwon"; },
+      titleKo: "301호의 기침",
+      descKo: "독감 주의보. 의원 대기실 구석에 고시원 301호 학생이 패딩을 뒤집어쓰고 앉아 있다. 접수대에서 \"진료비 만이천 원이요\" 소리를 듣고 지갑을 뒤적이더니 그냥 일어선다. 나는 예방접종 ₩35,000을 맞으러 온 참이다.",
       choices: [
-        { labelKo: "접종을 맞는다 (₩35,000, AP 1)", reqCash: 35000, cash: -35000, ap: 1, stam: -2, men: 5,
-          msgKo: "주사 맞고 나오는데 대기실 절반이 기침 중이었다. 팔은 이틀 욱신거렸지만(체력 -2) 복도 기침 소리가 덜 무서웠다(정신 +5)." },
-        { labelKo: "마스크 한 상자를 산다 (₩6,000)", reqCash: 6000, cash: -6000,
-          fx: function (s) { if (rand() < p(0.3, (50 - (s.stamina || 0)) * 0.005)) { stam(s, -15); men(s, -5); return "사흘 뒤 열이 39도까지 올랐다. 이틀을 누워만 있었다. 체력 -15, 정신 -5"; } return "마스크 안이 갑갑했지만 끝까지 버텼다."; } },
-        { labelKo: "몸을 믿고 그냥 지낸다",
-          fx: function (s) { if (rand() < p(0.45, (50 - (s.stamina || 0)) * 0.006)) { if (s.cash < 14000) { stam(s, -24); men(s, -7); return "열이 올랐다. 진료비 만사천 원이 없어 해열제 두 알로 사흘을 누워 버텼다. 체력 -24, 정신 -7"; } cash(s, -14000); stam(s, -18); men(s, -5); return "열이 올랐다. 진료비와 약값이 나갔다. -₩14,000, 체력 -18, 정신 -5"; } men(s, 3); return "기침 소리 속에서 끝까지 멀쩡했다. 정신 +3"; } }
+        { labelKo: "내 접종만 맞고 나온다 (₩35,000, AP 1)", reqCash: 35000, cash: -35000, ap: 1, stam: -2, men: -2,
+          msgKo: "주사 맞고 나오니 학생은 의원 앞 계단에 앉아 있었다. 못 본 척 지나쳤다. 팔은 이틀 욱신거렸고 기침 소리는 덜 무서웠는데, 계단 쪽은 자꾸 생각났다. 체력 -2, 정신 -2" },
+        { labelKo: "학생 진료비를 대신 낸다 (₩12,000)", reqCash: 12000, cash: -12000, setFlags: ["c1x_live_flu_301"],
+          fx: function (s) { if (rand() < p(0.3, (50 - (s.stamina || 0)) * 0.005)) { stam(s, -14); men(s, -2); return "학생이 영수증 뒤에 '갚을게요 301'이라고 적어 줬다. 그 옆에서 순서를 기다린 탓인지 사흘 뒤 나도 열이 났다. 체력 -14, 정신 -2"; } men(s, 4); return "학생이 영수증 뒤에 '갚을게요 301'이라고 적어 줬다. 그 종이를 지갑에 넣었다. 정신 +4"; } },
+        { labelKo: "둘 다 낸다 (₩47,000, AP 1)", reqCash: 47000, cash: -47000, ap: 1, stam: -2, men: 5, setFlags: ["c1x_live_flu_301"],
+          msgKo: "접수대에 둘 몫을 같이 냈다. 학생이 영수증 뒤에 '갚을게요 301'이라고 적어 줬다. 이번 주는 라면이지만 복도 기침 소리가 덜 무서웠다. 체력 -2, 정신 +5" },
+        { labelKo: "둘 다 접고 마스크만 산다 (₩3,000)", reqCash: 3000, cash: -3000,
+          fx: function (s) { if (rand() < p(0.4, (50 - (s.stamina || 0)) * 0.006)) { if (s.cash < 14000) { stam(s, -24); men(s, -7); return "열이 올랐다. 진료비 만사천 원이 없어 해열제 두 알로 사흘을 누워 버텼다. 체력 -24, 정신 -7"; } cash(s, -14000); stam(s, -18); men(s, -5); return "열이 올랐다. 결국 그 의원에 다시 갔다. -₩14,000, 체력 -18, 정신 -5"; } men(s, 2); return "마스크 안이 갑갑했지만 기침 소리 속에서 끝까지 멀쩡했다. 정신 +2"; } }
       ] },
 
     { id: "ch1x_live_blanket", extra: true, act: 3, minDay: 74, place: "park", card: "park",
@@ -222,7 +227,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "들고 간다 (AP 1, 위생 -3)", ap: 1, hyg: -3,
           fx: function (s) { stam(s, 10); if (rand() < p(0.35, -(s.judgment || 0) * 0.02)) { setF(s, "c1x_live_blanket_bugs"); return "볕에 하루 털어 말렸다. 솜 사이에서 까만 부스러기가 좀 떨어졌다. 밤이 달라졌다. 체력 +10"; } return "볕에 하루 털어 말렸다. 밤이 달라졌다. 체력 +10"; } },
         { labelKo: "관리소에 주인부터 묻는다 (AP 2)", ap: 2, integ: 1,
-          fx: function (s) { if (rand() < 0.4) { stam(s, 8); return "관리 아저씨가 \"이사 간 집이 내놓은 거\"라며 끈으로 묶어 줬다. 체력 +8"; } men(s, -2); return "\"버린 거면 폐기물 스티커 붙여야 해요.\" 이불은 관리소 창고로 갔다. 정신 -2"; } },
+          fx: function (s) { if (has(s, "c1x_live_spring_elder")) { stam(s, 8); men(s, 3); return "관리소 난로 옆에 약수터 어르신이 앉아 있었다. 공원 관리 반장이었다. \"물통 총각이네.\" 이불을 털어 끈으로 묶어 주고, 이사 간 집이 내놓은 거라 깨끗하다고 했다. 체력 +8, 정신 +3"; } if (rand() < 0.4) { stam(s, 8); return "관리 아저씨가 \"이사 간 집이 내놓은 거\"라며 끈으로 묶어 줬다. 체력 +8"; } men(s, -2); return "\"버린 거면 폐기물 스티커 붙여야 해요.\" 이불은 관리소 창고로 갔다. 정신 -2"; } },
         { labelKo: "시장에서 새 담요를 산다 (₩15,000)", reqCash: 15000, cash: -15000,
           fx: function (s) { if (rand() < 0.3) { stam(s, 2); hyg(s, -3); return "싼 극세사라 털이 날렸다. 아침마다 콧속이 간질거렸고, 따뜻함은 생각의 반이었다. 체력 +2, 위생 -3"; } stam(s, 6); return "극세사 담요. 이불만큼은 아니어도 발끝까지 덮였다. 체력 +6"; } }
       ] },
@@ -233,7 +238,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "복도에 쪽지가 붙었다. '내일 오전 소방 점검, 방문 열어 둘 것.' 침대 밑엔 전기장판 선이 콘센트까지 이어져 있다. 박씨는 점검 날이면 방마다 고개를 들이민다.",
       choices: [
         { labelKo: "박씨에게 먼저 털어놓는다 (정신 -3)", men: -3,
-          fx: function (s) { if (rand() < p(0.35, mgr(s) * 0.012)) { if (s.cash >= 5000) { cash(s, -5000); tr(s, "npc_goshiwon_mgr", 2); return "박씨가 장판을 한참 뒤집어 봤다. \"타이머는 달렸네. 전기세 오천 원 더 내.\" 장판은 남았다. -₩5,000, 총무 신뢰 +2"; } tr(s, "npc_goshiwon_mgr", -2); stam(s, -6); return "\"전기세 낼 돈은 있고?\" 대답을 못 했다. 장판은 사무실 캐비닛으로 들어갔다. 총무 신뢰 -2, 체력 -6"; } tr(s, "npc_goshiwon_mgr", 1); stam(s, -6); return "\"말한 건 고마운데 규정은 규정이야.\" 장판은 압수됐다. 경고장은 안 썼다. 총무 신뢰 +1, 체력 -6"; } },
+          fx: function (s) { if (rand() < p(0.35, mgr(s) * 0.012)) { if (s.cash >= 5000) { cash(s, -5000); tr(s, "npc_goshiwon_mgr", 2); return "박씨가 장판을 이리저리 뒤집어 봤다. \"타이머는 달렸네. 전기세 오천 원 더 내.\" 장판은 남았다. -₩5,000, 총무 신뢰 +2"; } tr(s, "npc_goshiwon_mgr", -2); stam(s, -6); return "\"전기세 낼 돈은 있고?\" 대답을 못 했다. 장판은 사무실 캐비닛으로 들어갔다. 총무 신뢰 -2, 체력 -6"; } tr(s, "npc_goshiwon_mgr", 1); stam(s, -6); return "\"말한 건 고마운데 규정은 규정이야.\" 장판은 압수됐다. 경고장은 안 썼다. 총무 신뢰 +1, 체력 -6"; } },
         { labelKo: "점검 동안 가방에 숨겨 둔다 (AP 1)", ap: 1,
           fx: function (s) { if (rand() < p(0.4, -(s.judgment || 0) * 0.015)) { tr(s, "npc_goshiwon_mgr", -6); men(s, -6); stam(s, -6); return "박씨 눈이 가방보다 콘센트 옆 그을음에 먼저 갔다. 장판은 압수, 경고장 한 장. 총무 신뢰 -6, 정신 -6, 체력 -6"; } men(s, -2); return "점검은 오 분 만에 끝났다. 가방 속 장판이 아직 뜨끈했다. 그날 밤 다시 꽂으면서도 손이 떨렸다. 정신 -2"; } },
         { labelKo: "시장 가게에 되판다 (+₩12,000, 체력 -6)", cash: 12000, stam: -6,
@@ -261,19 +266,23 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "박씨에게 넘긴다 (AP 1)", ap: 1,
           fx: function (s) { if (rand() < p(0.35, mgr(s) * 0.01)) { hyg(s, 8); tr(s, "npc_goshiwon_mgr", 2); return "박씨가 단열 벽지를 들고 와 직접 붙였다. \"이 방이 원래 그래.\" 위생 +8, 총무 신뢰 +2"; } men(s, -4); return "\"환기를 자주 해.\" 창문 없는 방이다. 정신 -4"; } },
         { labelKo: "봄에 방 뺄 때로 미루고 가린다 (정신 -2)", men: -2, setFlags: ["c1x_live_mold_hidden"],
-          fx: function (s) { if (rand() < 0.5) { return "어차피 봄이면 나갈 방이다. 옷장을 밀어 붙였다. 안 보이니 마음은 편했다."; } men(s, -2); return "옷장을 미니 뒤에서 더 큰 얼룩이 나왔다. 그냥 다시 밀었다. 정신 -2"; } }
+          fx: function (s) { if (rand() < 0.5) { return "어차피 봄이면 나갈 방이다. 옷장을 밀어 붙였다. 안 보이니 마음은 편했다."; } men(s, -2); return "옷장을 미니 뒤에서 더 큰 얼룩이 나왔다. 그냥 다시 밀었다. 정신 -2"; } },
+        { labelKo: "301호 부르기 (AP 1, 체력 -3, 독감 도움)", ap: 1, stam: -3, hyg: 6, cash: 12000,
+          req: function (s) { return has(s, "c1x_live_flu_301"); },
+          msgKo: "301호 학생이 '갚을게요' 봉투에 만이천 원을 넣어 들고 왔다. 둘이 옷장을 밀고 벽을 닦았다. 학생 방에 굴러다니던 제습제 한 통도 얻었다. +₩12,000, 위생 +6, 체력 -3" }
       ] },
 
-    { id: "ch1x_live_mold_after", extra: true, act: 4, minDay: 100, card: "health", reqFlags: ["c1x_live_mold_hidden"],
-      titleKo: "코트에 핀 점",
-      descKo: "옷장에서 꺼낸 겨울 코트 등판에 회색 점이 피었다. 옷장 뒤 벽이 숨을 못 쉰 모양이다. 아침부터 코가 막히고 목이 칼칼하다. 오후엔 사람 만날 약속이 있다.",
+    { id: "ch1x_live_mold_after", extra: true, act: 4, minDay: 100, card: "neighbor", reqFlags: ["c1x_live_mold_hidden"],
+      when: function (s) { return s.housingId === "goshiwon"; },
+      titleKo: "303호 벽까지",
+      descKo: "303호가 문을 두드렸다. \"우리 방 벽에 곰팡이가 번졌어요. 딱 그쪽 옷장 붙은 자리요.\" 옷장 뒤 벽이 숨을 못 쉰 탓이다. 꺼내 본 내 겨울 코트 등판에도 회색 점이 피어 있다.",
       choices: [
-        { labelKo: "세탁소에 맡긴다 (₩12,000)", reqCash: 12000, cash: -12000, hyg: 5,
-          fx: function (s) { if (rand() < 0.3) { men(s, -3); return "\"얼룩은 안 빠질 수도 있어요.\" 정말 연하게 남았다. 위생 +5, 정신 -3"; } men(s, 3); return "사흘 뒤 찾은 코트에서 비누 냄새가 났다. 위생 +5, 정신 +3"; } },
-        { labelKo: "옷장을 빼고 벽을 다 닦는다 (AP 3, 체력 -8)", ap: 3, stam: -8, hyg: 10,
-          fx: function (s) { if (mgr(s) >= 25 && rand() < 0.6) { tr(s, "npc_goshiwon_mgr", 2); men(s, 3); return "박씨가 지나가다 제습제 두 통을 던져 주고 갔다. 위생 +10, 정신 +3, 총무 신뢰 +2"; } men(s, -2); return "닦을수록 번지는 것 같았다. 그래도 벽이 보이니 덜 찝찝했다. 위생 +10, 정신 -2"; } },
-        { labelKo: "털어 내고 그냥 입는다 (위생 -6)", hyg: -6,
-          fx: function (s) { if (rand() < p(0.4, (40 - (s.hygiene || 0)) * 0.01)) { rep(-2); men(s, -4); return "마주 앉은 사람이 코를 살짝 찡그렸다. 평판 -2, 정신 -4"; } return "아무도 모르는 눈치였다. 내 코만 알았다."; } }
+        { labelKo: "내 탓이라 하고 같이 닦는다 (AP 3, 체력 -8)", ap: 3, stam: -8, hyg: 10, men: 3,
+          msgKo: "303호가 락스를, 내가 고무장갑을 댔다. 옷장을 빼니 벽이 거뭇하게 드러났다. 둘이 말없이 한 시간을 닦았다. 다 닦고 나서야 303호가 \"원래 이 층이 습해요\" 했다. 위생 +10, 정신 +3" },
+        { labelKo: "박씨에게 건물 탓이라 넘긴다 (AP 1)", ap: 1,
+          fx: function (s) { if (rand() < p(0.3, mgr(s) * 0.01)) { hyg(s, 6); tr(s, "npc_goshiwon_mgr", 1); return "박씨가 두 방 벽에 단열 벽지를 덧댔다. \"이 라인이 원래 그래.\" 303호도 더는 말이 없었다. 위생 +6, 총무 신뢰 +1"; } tr(s, "npc_goshiwon_mgr", -4); men(s, -4); rep(-1); return "박씨가 옷장부터 밀어 보더니 입맛을 다셨다. \"가려 놨구먼.\" 303호가 복도에서 그 말을 다 들었다. 총무 신뢰 -4, 정신 -4, 평판 -1"; } },
+        { labelKo: "모르는 일이라고 문을 닫는다 (정신 -4)", men: -4, integ: -1,
+          fx: function (s) { if (rand() < 0.5) { rep(-2); return "다음 날 복도 게시판에 '곰팡이 번지게 한 방은 책임지시오' 쪽지가 붙었다. 오가는 사람마다 내 방 문을 한 번씩 봤다. 평판 -2"; } hyg(s, -4); return "303호는 더 두드리지 않았다. 코트에선 계속 쿰쿰한 냄새가 났다. 위생 -4"; } }
       ] },
 
     { id: "ch1x_live_sole", extra: true, act: 4, minDay: 95, place: "market", card: "market",
@@ -292,15 +301,15 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] },
 
     { id: "ch1x_live_stye", extra: true, act: 4, minDay: 100, place: "hospital", card: "health",
-      titleKo: "다래끼",
-      descKo: "왼쪽 눈꺼풀이 붓고 깜빡일 때마다 욱신거린다. 거울을 보면 한쪽 눈이 작다. 안과에서 째면 ₩15,000쯤, 약국 안약은 ₩4,000. 며칠 뒤 사람 만날 일이 있다.",
+      titleKo: "다래끼와 첫인사",
+      descKo: "왼쪽 눈꺼풀이 부어 한쪽 눈이 작다. 오늘 오후 세 시, 인력사무소 실장이 소개한 창고 반장과 첫인사 자리가 잡혀 있다. 안과는 대기만 두 시간이고, 째면 ₩15,000쯤이다.",
       choices: [
-        { labelKo: "안과에서 짼다 (₩15,000, AP 2)", reqCash: 15000, cash: -15000, ap: 2, men: 4,
-          msgKo: "따끔하고 끝. 안대를 하루 하고 나니 거울 속 눈이 양쪽 크기가 같아졌다. 정신 +4" },
-        { labelKo: "안약 사고 온찜질한다 (₩4,000)", reqCash: 4000, cash: -4000,
-          fx: function (s) { if (rand() < p(0.45, ((s.hygiene || 0) - 40) * 0.01)) { men(s, 2); return "사흘 만에 가라앉았다. 정신 +2"; } rep(-2); men(s, -4); return "일주일 넘게 부어 있었다. 만나는 사람마다 \"눈 왜 그래?\" 평판 -2, 정신 -4"; } },
-        { labelKo: "손만 잘 씻고 둔다 (정신 -2)", men: -2,
-          fx: function (s) { if (rand() < p(0.35, ((s.hygiene || 0) - 40) * 0.01)) { return "닷새 만에 저절로 가라앉았다. 안과 갈 만오천 원이 굳었다."; } if (s.cash < 15000) { men(s, -8); rep(-2); return "눈꺼풀이 더 커졌다. 안과 갈 돈이 없어 수건 찜질로 버텼다. 일주일 내내 사람들이 내 눈부터 봤다. 정신 -8, 평판 -2"; } cash(s, -15000); men(s, -4); return "눈꺼풀이 더 커졌다. 결국 안과에 갔다. -₩15,000, 정신 -4"; } }
+        { labelKo: "약속 미루고 안과에서 짼다 (₩15,000, AP 2)", reqCash: 15000, cash: -15000, ap: 2, men: 4, rep: -1,
+          msgKo: "따끔하고 끝. 반장은 전화로 \"그럼 내일 아침 일곱 시\" 했다. 목소리가 반 톤 식어 있었다. 정신 +4, 평판 -1" },
+        { labelKo: "안대를 하고 그대로 나간다 (₩2,000)", reqCash: 2000, cash: -2000, hyg: -3,
+          fx: function (s) { if (rand() < p(0.4, (s.reputation || 0) * 0.02)) { rep(2); men(s, 3); return "반장이 \"나도 작년에 그거 했어\" 하며 웃었다. 다래끼 얘기로 십 분을 떠들었다. 위생 -3, 평판 +2, 정신 +3"; } rep(-2); men(s, -4); return "반장은 내 안대만 보며 말했다. \"우리 일은 눈 쓰는 일인데.\" 위생 -3, 평판 -2, 정신 -4"; } },
+        { labelKo: "앞머리로 가리고 아무 말 않는다 (정신 -3)", men: -3, hyg: -3,
+          fx: function (s) { if (rand() < p(0.35, ((s.hygiene || 0) - 40) * 0.01)) { return "반장은 서류만 봤다. 아무도 눈치 못 챘다. 집에 와서 거울 보고 혼자 웃었다. 위생 -3"; } rep(-3); return "반장이 고개를 갸웃했다. \"눈 다래끼 옮는다던데.\" 의자가 한 뼘 뒤로 갔다. 위생 -3, 평판 -3"; } }
       ] },
 
     { id: "ch1x_live_share_fridge", extra: true, act: 4, minDay: 104, place: "community", card: "community",

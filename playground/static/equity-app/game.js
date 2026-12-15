@@ -2342,6 +2342,7 @@ function openModal(title, desc, buttons, kind) {
     btn.className = "btn-choice";
     btn.type = "button";
     btn.textContent = b.label;
+    if (b.note) { const n = document.createElement("span"); n.className = "choice-note"; n.textContent = b.note; btn.appendChild(n); } // 막힌 이유는 아랫줄에 따로(휴대폰에서 낱말 중간 줄바꿈 방지)
     btn.disabled = !!b.disabled;
     btn.addEventListener("click", () => {
       if (tok.used) return; // 같은 카드에서 선택은 한 번만(연타로 효과 두 번 막기). 카드마다 새 표식이라 옛 버튼은 다시 안 먹는다.
@@ -2465,7 +2466,8 @@ function fireEvent(candidate) {
     lang === "ko" ? descKo : (candidate.descEn || descKo),
     (list.length > 1 && !list.every(dis) ? list : [...list, passC]).map((c) => ({
       // 비평 2회 8번: 왜 못 누르는지 안 보였다 → 막힌 이유를 라벨 끝에 붙인다
-      label: (lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo)) + (c.ap && state.ap < c.ap ? (lang === "ko" ? " · AP 부족" : " · no AP") : c.reqCash && state.cash < c.reqCash ? (lang === "ko" ? " · 돈 부족" : " · not enough cash") : c.req && !c.req(state) ? (lang === "ko" ? " · 조건 안 됨" : " · locked") : ""),
+      label: lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo),
+      note: c.ap && state.ap < c.ap ? (lang === "ko" ? "AP 부족" : "no AP") : c.reqCash && state.cash < c.reqCash ? (lang === "ko" ? "돈 부족" : "not enough cash") : c.req && !c.req(state) ? (lang === "ko" ? "조건 안 됨" : "locked") : "",
       disabled: dis(c),
       onClick: () => {
         applyChoice(c, candidate);

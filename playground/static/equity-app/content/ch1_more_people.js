@@ -1,5 +1,6 @@
 // 인생 모드 1장 「스물다섯, 바닥」 추가 사건: 사람과 동네
 // 동수와의 자잘한 일, 엄마, 옛 동창, 고시원 옆방, 동네 할머니·아이·길고양이, 주운 물건, 겨울 동네, 품앗이, 서윤과의 소소한 돈 고민
+// 다른 파일이 읽는 플래그: "c1x_ppl_padding_got" (ch1_more_live.js 의 패딩 사건이 when 으로 읽는다)
 // 새 플래그는 c1x_ppl_ 로 시작하고 이 파일의 뒤따르는 사건이 읽는다.
 var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 (function () {
@@ -38,7 +39,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "엄마가 영상통화를 건다. 벌써 세 번째다. 화면을 켜면 뒤로 박스 벽이랑 지하도 형광등이 다 보인다. 엄마는 내가 원룸에서 회사 다니는 줄 안다.",
       choices: [
         { labelKo: "그대로 받는다 (정신 -8)", men: -8,
-          fx: function (s) { if (rand() < 0.5) { cash(s, 30000); return "엄마가 한참 말이 없었다. \"밥은?\" 그것만 물었다. 다음 날 3만 원이 들어왔다. +₩30,000"; } men(s, -5); return "엄마가 화면을 손으로 가렸다. 우는 소리만 들렸다. 끊고 나서 오래 앉아 있었다. 정신 -5"; } },
+          fx: function (s) { if (rand() < 0.5) { cash(s, 30000); return "엄마가 수화기 너머에서 말이 없었다. \"밥은?\" 그것만 물었다. 다음 날 3만 원이 들어왔다. +₩30,000"; } men(s, -5); return "엄마가 화면을 손으로 가렸다. 우는 소리만 들렸다. 끊고 나서 오래 앉아 있었다. 정신 -5"; } },
         { labelKo: "편의점 앞 밝은 데서 받는다 (AP 1)", ap: 1,
           fx: function (s) { if (rand() < p(0.25, (s.hygiene || 0) < 35 ? 0.35 : 0)) { men(s, -10); return "\"얼굴이 왜 그래. 어디 아프니?\" 머리를 못 감은 지 나흘째였다. 대답이 꼬였다. 정신 -10"; } setF(s, "c1x_ppl_mom_cover"); men(s, 4); return "간판 불빛 덕에 얼굴이 멀쩡해 보였다. 엄마는 \"살 빠졌네\" 하고 웃었다. 정신 +4"; } },
         { labelKo: "카메라가 고장 났다며 음성만 받는다", integ: -1, setFlags: ["c1x_ppl_mom_cover"],
@@ -62,7 +63,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "옆에 앉아 차근차근 알려 준다 (AP 2)", ap: 2,
           fx: function (s) { if ((s.hygiene || 0) >= 60 && rand() < 0.7) { cash(s, 20000); men(s, 6); return "풀이가 끝나자 아이 엄마가 다가왔다. \"혹시 주말에 한 시간씩 숙제 좀 봐 줄 수 있어요? 한 번에 만 원.\" 그 주 토요일, 일요일 이틀을 갔다. +₩20,000, 정신 +6"; } if (rand() < p(0.3, (s.hygiene || 0) < 35 ? 0.3 : 0)) { men(s, -8); rep(-1); return "아이 엄마가 와서 아이 손을 잡아끌었다. \"모르는 사람이랑 얘기하지 말랬지.\" 정신 -8, 평판 -1"; } men(s, 8); stam(s, 3); return "\"뒤집어서 곱하면 돼?\" 아이 눈이 커졌다. 아이 엄마가 귤 두 개를 놓고 갔다. 정신 +8, 체력 +3"; } },
         { labelKo: "종이에 풀이만 적어 준다 (AP 1, 판단 +1)", ap: 1, judg: 1,
-          fx: function (s) { if (rand() < 0.45) { men(s, -2); return "아이가 종이를 한참 보더니 \"이게 뭐예요\" 했다. 설명할 틈 없이 엄마가 불렀다. 정신 -2"; } men(s, 3); return "아이가 공책에 그대로 따라 적었다. 나가면서 고개를 꾸벅했다. 정신 +3"; } },
+          fx: function (s) { if (rand() < 0.45) { men(s, -2); return "아이가 종이를 뒤집어 보더니 \"이게 뭐예요\" 했다. 설명할 틈 없이 엄마가 불렀다. 정신 -2"; } men(s, 3); return "아이가 공책에 그대로 따라 적었다. 나가면서 고개를 꾸벅했다. 정신 +3"; } },
         { labelKo: "잘 모르겠다고 웃는다 (정신 -3)", men: -3,
           fx: function (s) { if (rand() < 0.4) { men(s, -3); return "아이는 \"삼촌도 몰라요?\" 하고 다른 데로 갔다. 사실 아는 문제였다. 정신 -3"; } return "아이 엄마가 고개를 끄덕이고 아이를 데려갔다. 괜히 내가 안심했다."; } }
       ] },
@@ -86,7 +87,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "카페 창가에서 누가 내 이름을 부른다. 고등학교 같은 반 민재다. 정장에 사원증 줄. \"야, 진짜 오랜만이다. 요즘 뭐 해?\" 내 운동화 앞코가 눈에 들어온다.",
       choices: [
         { labelKo: "사실대로 근황을 말한다 (정신 -6)", men: -6, setFlags: ["c1x_ppl_classmate"],
-          fx: function (s) { if (rand() < p(0.45, (s.reputation || 0) * 0.006)) { men(s, 7); return "민재는 한참 듣더니 \"너 원래 버티는 거 잘했잖아\" 했다. 동창 단톡방에 나를 넣었다. 정신 +7"; } men(s, -3); return "민재가 고개를 끄덕이다 시계를 봤다. \"힘내라.\" 커피값은 민재가 냈다. 정신 -3"; } },
+          fx: function (s) { if (rand() < p(0.45, (s.reputation || 0) * 0.006)) { men(s, 7); return "민재는 끝까지 듣더니 \"너 원래 버티는 거 잘했잖아\" 했다. 동창 단톡방에 나를 넣었다. 정신 +7"; } men(s, -3); return "민재가 고개를 끄덕이다 시계를 봤다. \"힘내라.\" 커피값은 민재가 냈다. 정신 -3"; } },
         { labelKo: "잘 지낸다고 둘러댄다", integ: -1, setFlags: ["c1x_ppl_classmate", "c1x_ppl_bluffed"],
           fx: function (s) { if ((s.hygiene || 0) < 40 && rand() < 0.6) { men(s, -6); return "\"회사 다니지\" 하는데 민재 눈이 내 소매 끝에 머물렀다. 둘 다 못 본 척했다. 정신 -6"; } men(s, 3); return "민재는 \"역시\" 하고 웃었다. 단톡방에 초대한다며 번호를 찍어 갔다. 정신 +3"; } },
         { labelKo: "대답 대신 민재 근황부터 묻는다 (AP 1)", ap: 1, setFlags: ["c1x_ppl_classmate"],
@@ -257,7 +258,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "엄마 문자. '반찬 보내려는데 주소를 몰라서. 원룸 주소 찍어 줘.' 김치에 멸치볶음, 내복까지 싸 놨단다. 엄마가 아는 그 원룸은 나한테 없다.",
       choices: [
         { labelKo: "지금 사는 곳 주소를 보낸다 (정신 -5)", men: -5,
-          fx: function (s) { var where = s.housingId === "goshiwon" ? "고시원이" : "주민센터가"; if (rand() < 0.5) { men(s, -5); stam(s, 10); return "엄마한테 바로 전화가 왔다. \"" + where + " 뭐야.\" 한참 듣고만 있었다. 상자는 사흘 뒤 왔다. 정신 -5, 체력 +10"; } stam(s, 10); if (s.housingId === "goshiwon") { tr(s, "npc_goshiwon_mgr", 2); return "엄마는 아무것도 묻지 않았다. 상자는 박씨가 받아 사무실에 들여놨다. \"어머니가 김치를 잘 담그시네.\" 체력 +10, 총무 신뢰 +2"; } return "엄마는 아무것도 묻지 않았다. 상자 안 쪽지에 '방 좁아도 밥은 해 먹어'. 체력 +10"; } },
+          fx: function (s) { var ask = s.housingId === "goshiwon" ? "\"고시원이 뭐야. 원룸이라며.\"" : s.housingId === "oneroom" ? "\"여기 동네가 왜 이래. 처음 말한 데가 아니잖아.\"" : "\"주민센터로 보내라는 게 무슨 소리야.\""; if (rand() < 0.5) { men(s, -5); stam(s, 10); return "엄마한테 바로 전화가 왔다. " + ask + " 나는 듣고만 있었다. 상자는 사흘 뒤 왔다. 정신 -5, 체력 +10"; } stam(s, 10); if (s.housingId === "goshiwon") { tr(s, "npc_goshiwon_mgr", 2); return "엄마는 아무것도 묻지 않았다. 상자는 박씨가 받아 사무실에 들여놨다. \"어머니가 김치를 잘 담그시네.\" 체력 +10, 총무 신뢰 +2"; } return "엄마는 아무것도 묻지 않았다. 상자 안 쪽지에 '방 좁아도 밥은 해 먹어'. 체력 +10"; } },
         { labelKo: "편의점 택배로 받는다 (₩3,000, AP 2)", reqCash: 3000, cash: -3000, ap: 2, integ: -1, stam: 10, men: -2,
           msgKo: "편의점 이름으로 받았다. 김치 국물이 새서 점원이 코를 막았다. 반찬은 무사했다(체력 +10). 엄마는 원룸 앞 편의점인 줄 안다. 그 생각에 정신 -2" },
         { labelKo: "보내지 말라고, 잘 먹는다고 한다 (정신 -4)", men: -4,
