@@ -217,8 +217,15 @@ def _shout_frame(t: float):
     if len(rows) > 1 or len(rows[0]) > 10:
         f = v._font(88 if len(rows) > 1 else 96)
     for k, row in enumerate(rows):
-        dr.text((540 + shake, 1560 - (len(rows) - 1) * 60 + k * 122), row, font=f, fill=(255, 255, 255), anchor="mm",
-                stroke_width=12, stroke_fill=(20, 10, 0))
+        y = 1560 - (len(rows) - 1) * 60 + k * 122
+        tri = row.rstrip().endswith("▶")   # 글꼴에 ▶ 가 없어 직접 그림
+        row = row.rstrip().rstrip("▶").rstrip()
+        w = dr.textlength(row, font=f) + (90 if tri else 0)
+        x0 = 540 + shake - w / 2
+        dr.text((x0, y), row, font=f, fill=(255, 255, 255), anchor="lm", stroke_width=12, stroke_fill=(20, 10, 0))
+        if tri:
+            tx = x0 + w - 62
+            dr.polygon([(tx, y - 36), (tx + 62, y), (tx, y + 36)], fill=(255, 60, 60), outline=(20, 10, 0), width=8)
     return im
 
 
