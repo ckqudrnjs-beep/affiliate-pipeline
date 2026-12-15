@@ -2834,5 +2834,5 @@ window.RaidGame = {
   },
 };
 /* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
-window.__pgBusy = () => { try { return !!(G && (G.mode === 'play' || G.mode === 'dying')); } catch (e) { return false; } };
+window.__pgBusy = () => { try { return !!(G && G.mode === 'play' && !G.bossDead && !G.ending); } catch (e) { return false; } };
 })();
