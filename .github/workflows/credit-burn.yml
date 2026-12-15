@@ -7,11 +7,15 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "all 또는 하나만: fix / raksilrev / drafts / raksilq / faq"
+        description: "all 또는 하나만: review / raksilrev / drafts / raksilq / fix / faq (fix 는 review 결과 보고서 병합 뒤 report 입력과 함께)"
         required: true
         default: all
       reuse:
         description: "(선택) only 로 고른 작업이 이미 돈을 낸 배치 id 들, 쉼표로 (다시 읽기만)"
+        required: false
+        default: ""
+      report:
+        description: "(선택) fix 가 쓸 점검 보고서 경로, 예: docs/reviews/site-quality-2026-12-15.md"
         required: false
         default: ""
       reuse_drafts:
@@ -32,7 +36,8 @@ jobs:
       max-parallel: 5
       matrix:
         # 12/5 두 번째 묶음(BK '12월 14일 이전에 활용'): 11/28 작업(boost·review·thin·toon)은 끝나서 목록에서 뺌(코드는 남김, only 로는 안 돎)
-        task: [fix, raksilrev, drafts, raksilq, faq]
+        # 12/15 세 번째 묶음(BK '울트라로 늘어난 크레딧을 최대한 활용해 데이터를 쌓아놔'): 새 점검 보고서(review)·5락실 점검·2월 질문·2월 초안
+        task: [review, raksilrev, drafts, raksilq, fix, faq]
     concurrency:
       group: credit-burn-${{ matrix.task }}
       cancel-in-progress: false
@@ -60,10 +65,11 @@ jobs:
           REUSE_DRAFTS: ${{ inputs.reuse_drafts }}
           REUSE: ${{ inputs.reuse }}
           DRAFT_N: "15"
-          DRAFT_LABEL: "1월"
-          RAKSIL_FROM: "2027-01-01"
-          RAKSIL_TO: "2027-01-31"
-          RAKSIL_SEASON: "1월 새해·새해 다짐·설 연휴 준비·겨울방학·한파·눈"
+          DRAFT_LABEL: "2월"
+          RAKSIL_FROM: "2027-02-01"
+          RAKSIL_TO: "2027-02-28"
+          RAKSIL_SEASON: "2월 설 연휴·밸런타인데이·졸업·봄방학·늦겨울 추위"
+          REVIEW_REPORT: ${{ inputs.report }}
         run: |
           if [ "${{ inputs.only }}" != "all" ] && [ "${{ inputs.only }}" != "$TASK" ]; then echo "건너뜀"; exit 0; fi
           case "$TASK" in toon-*) ;; *) if [ -n "$REUSE" ]; then export "REUSE_${TASK^^}=$REUSE"; fi ;; esac
