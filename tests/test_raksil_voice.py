@@ -391,3 +391,34 @@ class Test2Weeks(unittest.TestCase):
             self.assertGreaterEqual(secs, 7.0)
             self.assertLessEqual(secs, 10.0)
             self.assertLessEqual(start + int(secs * v.FPS), n)
+
+
+class TestAdSeries(unittest.TestCase):
+    """BK 12/15 22:12~22:16 '그 시절 오락실 #N': 추억 카피 → 실제 플레이 → 대충이 '당장 오락실로 와!'."""
+
+    def test_episode_numbers_follow_log(self):
+        from pipeline import raksil_ad as a
+        n, ep = a.episode({}, {})
+        self.assertEqual((n, ep["copy"]), (1, "100원이 전부였던 시절"))
+        n, ep = a.episode({"2026-12-16": {"series": 1}, "2026-12-14": {"id": "x"}}, {})
+        self.assertEqual((n, ep["copy"]), (2, "형들 뒤에서 구경만 했지"))
+
+    def test_meta_title_search_number_series_no_promo_on_screen(self):
+        from pipeline import raksil_ad as a
+        m = a.ad_meta({"slug": "tower", "name": "하늘 탑 쌓기", "search": "탑쌓기 게임"}, 1, "38층")
+        self.assertTrue(m["title"].startswith("옛날 오락실 감성 탑쌓기 게임 38층"))
+        self.assertIn("그 시절 오락실 #1", m["title"])
+        self.assertIn(a.PIN, m["description"])
+        self.assertEqual(a.SHOUT_CAP, "당장 5락실로 와!")
+        self.assertNotIn("무료", a.SHOUT + a.SHOUT_CAP + a.SLOGAN)
+
+    def test_ad_mode_from_config(self):
+        from pipeline import raksil_ad as a
+        with mock.patch.dict(os.environ, {"RAKSIL_STYLE": ""}):
+            self.assertTrue(a.ad_mode({"style": "ad"}))
+            self.assertFalse(a.ad_mode({"style": "guess"}))
+
+    def test_copy_splits_to_two_lines(self):
+        from pipeline import raksil_ad as a
+        self.assertEqual(a._split("100원이 전부였던 시절"), ["100원이", "전부였던 시절"])
+        self.assertEqual(a._split("엄마 몰래"), ["엄마 몰래"])

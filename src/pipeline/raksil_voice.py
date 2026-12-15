@@ -1156,7 +1156,8 @@ def upload_short(day, slug: str, video: pathlib.Path, meta: dict, lines: list, c
         print(f"영어 제목 실패: {e}", file=sys.stderr)
     key = f"{day.isoformat()}-{slug}-{r['id']}" if sample else day.isoformat()
     log[key] = {"id": r["id"], "slug": slug, "title": meta["title"], "visibility": vis, "lines": [c["text"] for c in lines],
-                "tts": tts_provider(), **({"comment": LAST["pin"]} if LAST.get("pin") else {})}
+                "tts": tts_provider(), **({"comment": LAST["pin"]} if LAST.get("pin") else {}),
+                **({"series": LAST["series"]} if LAST.get("series") else {})}
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     when = f"{at:%m/%d %H:%M} 공개 예약" if "publishAt" in status else ("바로 공개" if status["privacyStatus"] == "public" else "비공개(BK 확인용)")
@@ -1208,6 +1209,23 @@ def main(argv: list[str]) -> int:
         if script_style() == "intro":   # BK 12/14 유튜버 소개형은 반복형이 아님(인사·소개가 들어감)
             loop = False
         start, secs = (crisis_window(rec) if guess_mode() else loop_window(rec)) if loop else window(rec)   # 반복형: 가장 센 순간 + 2.5초(마지막 한마디 자리)
+        from . import raksil_ad
+        if raksil_ad.ad_mode():   # BK 12/15 22:12~22:16 '그 시절 오락실 #N' 광고식 + 대충이 "당장 오락실로 와!"
+            start, secs = crisis_window(rec)
+            n, ep = raksil_ad.episode(_load(LOG, {}))
+            out = pathlib.Path(f"media/raksil_voice/{day}-{slug}.mp4"); out.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                m = raksil_ad.render_ad(rec, game, out, start, secs, ep)
+            except RuntimeError as e:
+                print(f"해설 쇼츠 쉼: {e}")
+                return 0
+            if m.get("check") and not m["check"].get("ok"):
+                print(f"해설 쇼츠 쉼: 점검표 필수 항목 미달 {m['check'].get('fails')}")
+                return 0
+            meta = raksil_ad.ad_meta(game, n, f"{int(m['final'])}{game.get('unit', '')}" if _num(m.get("final")) else "")
+            LAST["pin"] = raksil_ad.PIN; LAST["series"] = n
+            (out.with_suffix(".json")).write_text(json.dumps({**meta, **m}, ensure_ascii=False, indent=1), encoding="utf-8")
+            return upload_short(day, slug, out, meta, m["lines"], _load(CFG, {}))
         if loop:
             game["short_sub"] = LOOP_SUB_MAKER if tts_provider() == "elevenlabs" and el_is_bk() else LOOP_SUB
         out = pathlib.Path(f"media/raksil_voice/{day}-{slug}.mp4"); out.parent.mkdir(parents=True, exist_ok=True)

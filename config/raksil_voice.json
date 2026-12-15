@@ -5,7 +5,7 @@
  "days": [0, 1, 2, 3, 4],
  "time": [12, 30],
  "visibility": "private",
- "style": "guess",
+ "style": "ad",
  "tts": "elevenlabs",
  "el_voice": "mgugV8tLa3KQE4mfYTw5",
  "el_voice_backup": "bhH6z2isuapS6ely1oMG",
