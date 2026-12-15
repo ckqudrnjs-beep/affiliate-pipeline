@@ -45,52 +45,133 @@ const ET = {
 };
 
 /* ---------- 소리(웹오디오 합성) ---------- */
-const A = { ctx: null, master: null, muted: false, next: 0, step: 0, last: {} };
+// 길: 효과음(A.fx)·배경음(A.mus → 낮은 통과 A.mlp) → A.master(소리 끔이면 0) → A.lim(한계기: 떼가 몰려도 안 찢어지게) → A.out → 스피커.
+// 소리 한 줄기(오실레이터·잡음 하나)는 종류별 상한 VCAP(같은 순간 울리는 수)·전체 상한 VMAX(예약만 된 것까지) 안에서만 만든다(넘으면 그 줄기만 생략).
+// 소리는 게임 상태를 읽기만 한다. 난수는 Math.random 만(판 시드 rngS·rngD 안 씀) → 점수·판정·적 순서 그대로. 소리 파일 없음(전부 합성).
+const A = { ctx: null, master: null, muted: false, next: 0, step: 0, last: {}, v: {}, nv: 0, pk: 0 };
+const VCAP = { m: 16, w: 9, k: 8, g: 5, h: 6, u: 10, b: 12, p: 5 }, VMAX = 62, VLOW = 48; // m 배경음 · w 무기 · k 처치 · g 보석 · h 맞힘 · u 작은 알림(레벨업·캡슐·카드·똑딱) · b 큰 알림(등장·격파·성공·죽음) · p 루미(맞음·심장). 잦은 소리(w·k·g·h)는 전체 48 까지만 → 배경음·알림 자리는 늘 남음
 try { A.muted = localStorage.getItem('sv_mute') === '1'; } catch (e) {}
 let CHIP = false;
+function aErr(k, e) { if (DEBUG) console.error('[sv 소리] ' + k, e); } // 소리 오류로 판이 멈추지 않게 삼키되, 시험 주소(#svdebug)에서는 콘솔에 남김
+function aRun(on) { if (!A.ctx) return; try { const p = on ? A.ctx.resume() : A.ctx.suspend(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } // 멈춤·탭 숨김·나가기 = 소리 시계를 세움
 function audioInit() {
-  if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-  try { A.ctx = new AC(); A.master = A.ctx.createGain(); A.master.gain.value = A.muted ? 0 : .45; A.master.connect(A.ctx.destination); A.mus = A.ctx.createGain(); A.mus.gain.value = .32; A.mus.connect(A.master); } catch (e) { A.ctx = null; }
+  if (A.ctx) { if (A.ctx.state !== 'running') aRun(1); return; } // 멈춰 있으면(전화·다른 앱으로 끊긴 경우 포함) 다시 돌림
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC || A.bad) return;
+  let c = null;
+  try {
+    c = new AC(); const m = c.createGain(), o = c.createGain(), fx = c.createGain(), mu = c.createGain(); m.gain.value = A.muted ? 0 : .45; mu.gain.value = .32; o.connect(c.destination);
+    let lim = null; try { lim = c.createDynamicsCompressor(); lim.threshold.value = -16; lim.knee.value = 10; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .18; lim.connect(o); o.gain.value = .6; } catch (e) { lim = null; o.gain.value = 1; } // 한계기는 작은 소리를 약 2배로 키워 내보내므로(자동 보정) 뒤에서 0.6 으로 되돌림 → 한산할 때 크기는 옛 판과 비슷, 몰릴 때만 눌림
+    m.connect(lim || o); fx.connect(m);
+    let lp = null; try { lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 16000; lp.Q.value = .5; lp.connect(m); mu.connect(lp); } catch (e) { lp = null; mu.connect(m); }
+    const n = Math.floor(c.sampleRate), mk = hold => { const b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); let h = 0; for (let i = 0; i < n; i++) { if (i % hold === 0) h = Math.random() * 2 - 1; d[i] = h; } return b; };
+    A.nz = mk(1); A.nzc = mk(14); // 잡음 1초 두 장(보통 · 칩 소리 팩용 거친 것): 처치 '톡'·하이햇·폭발에 돌려 씀
+    A.master = m; A.out = o; A.lim = lim; A.fx = fx; A.mus = mu; A.mlp = lp; A.mg = .32; A.mf = 16000; A.ctx = c;
+    if (c.state === 'suspended') aRun(1);
+  } catch (e) { A.ctx = null; A.bad = 1; try { if (c && c.close) c.close(); } catch (er) {} aErr('init', e); }
 }
-function tone(type, f, t, a, dur, f2, dest) {
+// 한 줄기 자리 잡기. 장부 A.v[종류] = [시작, 끝, 시작, 끝, …]. 끝난 줄기를 지우고, ① 예약된 것까지 전체 수가 상한이거나 ② 그 줄기가 시작하는 순간 같은 종류가 상한만큼 울리고 있으면 false
+function vox(c, ts, end) {
+  const t = A.ctx.currentTime; let n = 0, m = 0;
+  for (const k in VCAP) { const a = A.v[k] || (A.v[k] = []); let j = 0; for (let i = 0; i < a.length; i += 2) if (a[i + 1] > t) { if (k === c && a[i] <= ts && a[i + 1] > ts) m++; a[j++] = a[i]; a[j++] = a[i + 1]; } a.length = j; n += j >> 1; }
+  const a = A.v[c]; if (!a || m >= VCAP[c] || n >= (c === 'w' || c === 'k' || c === 'g' || c === 'h' ? VLOW : VMAX)) return false;
+  a.push(ts, end); A.nv++; if (++n > A.pk) A.pk = n; return true;
+}
+function room(c, n) { const a = A.v[c], t = A.ctx.currentTime; let j = 0; if (a) for (let i = 0; i < a.length; i += 2) if (a[i] <= t && a[i + 1] > t) j++; return j + n <= VCAP[c]; } // 종류 c 에 지금 n 줄기 더 울릴 자리가 있나
+// 음 한 줄기: f → f2 로 미끄러지고, at 초에 a 까지 올랐다가(hd 초 머문 뒤) dur 에 사라짐. c = 종류(VCAP)
+function tone(type, f, t, a, dur, f2, dest, c, at, hd) {
   if (!A.ctx) return; if (CHIP) { type = type === 'sine' && f < 200 ? 'triangle' : 'square'; a *= .5; }
+  if (!vox(c || 'u', t, t + dur + .02)) return;
   const o = A.ctx.createOscillator(), g = A.ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur * .8);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .006); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
-  o.connect(g); g.connect(dest || A.master); o.start(t); o.stop(t + dur + .02);
+  at = at || .006; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + at); if (hd) g.gain.setValueAtTime(a, t + at + hd); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+  o.connect(g); g.connect(dest || A.fx); o.start(t); o.stop(t + dur + .02);
 }
-function sfx(k, gap) { // 같은 소리는 gap 초 안에 한 번만
-  if (!A.ctx || A.muted) return; const t = A.ctx.currentTime; if (A.last[k] && t - A.last[k] < (gap || .045)) return; A.last[k] = t;
-  if (k === 'shot') tone('triangle', 880, t, .05, .06, 620);
-  else if (k === 'hit') tone('square', 220, t, .04, .05, 120);
-  else if (k === 'gem') { const n = (A.gemN = ((A.gemN || 0) + 1) % 12); tone('sine', 660 * Math.pow(2, n / 24), t, .07, .08); }
-  else if (k === 'kill') { const n = t - (A.kT || 0) < .7 ? Math.min(12, (A.kN || 0) + 1) : 0; A.kN = n; A.kT = t; const f = 392 * Math.pow(2, [0, 2, 4, 7, 9][n % 5] / 12 + Math.floor(n / 5)); tone('triangle', f, t, .075, .1); tone('sine', f * 2, t, .03, .06); } // 연속 처치: 0.7초 안에 이어지면 5음 음계로 한 칸씩 올라감
-  else if (k === 'zap') tone('sawtooth', 1400, t, .06, .12, 300);
-  else if (k === 'nova') tone('sine', 180, t, .18, .35, 60);
-  else if (k === 'laser') tone('sawtooth', 300, t, .08, .25, 1200);
-  else if (k === 'hurt') tone('square', 160, t, .16, .2, 70);
-  else if (k === 'lvl') [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, t + i * .07, .13, .18));
-  else if (k === 'pick') [784, 1175].forEach((f, i) => tone('sine', f, t + i * .06, .15, .16));
-  else if (k === 'boss') [110, 104, 98].forEach((f, i) => tone('sawtooth', f, t + i * .25, .2, .4));
-  else if (k === 'clear') [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone('triangle', f, t + i * .09, .16, .3));
-  else if (k === 'die') tone('sawtooth', 400, t, .2, .9, 40);
-  else if (k === 'chest') [659, 880, 1109, 1319].forEach((f, i) => tone('sine', f, t + i * .05, .14, .25));
-  else if (k === 'heal') tone('sine', 520, t, .14, .3, 1040);
+// 잡음 한 줄기: ft 거르개(f → f2 로 훑음). 처치 '톡'·하이햇·폭발·휙 소리
+function noise(t, a, dur, ft, f, f2, q, dest, c) {
+  if (!A.ctx || !A.nz) return; if (CHIP) a *= .6;
+  if (!vox(c || 'u', t, t + dur + .02)) return;
+  const s = A.ctx.createBufferSource(), g = A.ctx.createGain(); s.buffer = CHIP ? A.nzc : A.nz; s.loop = true; let n = s;
+  if (ft) { const b = A.ctx.createBiquadFilter(); b.type = ft; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + dur * .9); b.Q.value = q || .7; s.connect(b); n = b; }
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + .004); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+  n.connect(g); g.connect(dest || A.fx); s.start(t, Math.random() * .9); s.stop(t + dur + .02);
 }
-// 배경음: 128BPM 마이너 베이스 + 아르페지오, 시간이 갈수록 박자가 촘촘해짐
+function lpf(f, q) { const b = A.ctx.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = f; b.Q.value = q || .7; b.connect(A.fx); return b; } // 금관처럼 둥근 소리용 거르개(그 소리가 끝나면 같이 사라짐)
+const PENT = [0, 2, 4, 7, 9], pent = n => Math.pow(2, PENT[n % 5] / 12 + Math.floor(n / 5)), rv = k => 1 + (Math.random() - .5) * k; // pent = 5음 음계 n 번째 음(배수), rv = 음 높이를 조금 흔듦(같은 소리가 기계처럼 안 들리게)
+// 효과음 표. t = 지금 소리 시각, v = 덧붙이는 값(적 종류·보석 크기 등: 소리를 고르는 데만 씀)
+const SFX = {
+  // 무기: 짧고 작게, 무기마다 다른 결
+  shot(t) { const p = rv(.07); tone('square', 1250 * p, t, .02, .05, 480 * p, 0, 'w'); tone('triangle', 640 * p, t, .045, .07, 300 * p, 0, 'w'); }, // 펄스 샷: 핑
+  orb(t) { const p = rv(.08); tone('sine', 1245 * p, t, .028, .1, 0, 0, 'w'); tone('triangle', 622 * p, t, .018, .05, 0, 0, 'w'); }, // 오비트 구슬이 닿음: 유리 '팅'
+  zap(t) { for (let i = 0; i < 2; i++) noise(t + i * .03, .05, .04, 'highpass', 3000 + Math.random() * 2600, 0, 1, 0, 'w'); tone('sawtooth', 1700 * rv(.2), t, .032, .11, 230, 0, 'w'); tone('square', 98, t, .03, .09, 60, 0, 'w'); }, // 체인 번개: 지직
+  nova(t) { tone('sine', 190, t, .15, .3, 55, 0, 'w'); noise(t, .07, .28, 'lowpass', 320, 2600, .8, 0, 'w'); tone('triangle', 380, t, .04, .2, 110, 0, 'w'); }, // 네온 파동: 훙 퍼지는 소리
+  disc(t) { noise(t, .075, .17, 'bandpass', 700, 2900, 3, 0, 'w'); tone('triangle', 430 * rv(.06), t, .05, .13, 800, 0, 'w'); }, // 부메랑 디스크: 휙
+  laser(t) { tone('sawtooth', 230, t, .045, .22, 1500, 0, 'w'); tone('square', 462, t, .018, .18, 2900, 0, 'w'); noise(t, .03, .2, 'highpass', 5200, 0, .8, 0, 'w'); }, // 프리즘 레이저: 지잉
+  // 맞힘: 보통 적은 '틱', 정예는 둔한 '턱', 오버로드는 '쿵'(낮은 몸 + 둔한 잡음 + 짧은 쇳소리)
+  hit(t) { const q = t - (A.hT || 0) < .09; A.hT = t; noise(t, .035, .03, 'bandpass', 1900 * rv(.3), 0, 1.2, 0, 'h'); if (!q) tone('square', 205 * rv(.15), t, .02, .045, 115, 0, 'h'); }, // 잇달아 맞힐 때는 잡음 한 줄기만
+  ehit(t) { tone('square', 150 * rv(.1), t, .05, .07, 82, 0, 'h'); noise(t, .045, .05, 'lowpass', 1100, 0, .8, 0, 'h'); },
+  bhit(t) { tone('sine', 104 * rv(.08), t, .14, .15, 46, 0, 'h'); noise(t, .1, .09, 'lowpass', 520, 170, .9, 0, 'h'); tone('square', 208 * rv(.08), t, .022, .05, 120, 0, 'h'); },
+  // 처치 '뽁': 몸(연속 처치마다 5음 음계로 한 칸씩 오름, 0.7초 안에 이어질 때) + 빠르게 떨어지는 음 + '톡'(큰 적은 묵직한 쿵). 떼로 터질 때는 몸 소리만
+  kill(t, v) { const fast = t - (A.kT || 0) < .05, n = t - (A.kT || 0) < .7 ? Math.min(12, (A.kN || 0) + 1) : 0; A.kN = n; A.kT = t; const f = 392 * pent(n);
+    tone('triangle', f, t, .065, .1, 0, 0, 'k'); if (fast || !room('k', 2)) return;
+    tone('sine', f * 2, t, .045, .06, f * .6, 0, 'k'); if (v === 'tank') tone('sine', 150, t, .1, .13, 58, 0, 'k'); else noise(t, .04, .025, 'highpass', 2600 + n * 160, 0, .8, 0, 'k'); },
+  ekill(t) { tone('sine', 140, t, .2, .42, 40, 0, 'b'); noise(t, .12, .36, 'lowpass', 2600, 200, .8, 0, 'b'); [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, t + .05 + i * .045, .07, .3, 0, 0, 'b')); }, // 정예 격파: 쾅 + 올라가는 4음
+  bkill(t) { tone('sine', 120, t, .26, .75, 30, 0, 'b'); noise(t, .17, .65, 'lowpass', 3200, 120, .8, 0, 'b'); noise(t, .07, .22, 'highpass', 4200, 0, .8, 0, 'b'); [392, 523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, t + .1 + i * .08, .11, .3, 0, 0, 'b')); [523, 659, 784].forEach(f => tone('sine', f, t + .5, .07, .85, 0, 0, 'b', .03, .25)); }, // 오버로드 격파: 큰 폭발 + 올라가는 가락 + 밝은 화음
+  // 보석: 이어 주우면(0.45초 안) 5음 음계로 올라가고 꼭대기에선 두 음이 번갈아 반짝. 큰 보석(마름모·프리즘)은 5도 위 음이 한 겹 더
+  gem(t, v) { const n = t - (A.gT || 0) < .45 ? Math.min(20, (A.gN || 0) + 1) : 0; A.gN = n; A.gT = t; const f = 523 * pent(n > 8 ? 7 + (n & 1) : n);
+    tone('sine', f, t, .05, .09, 0, 0, 'g'); if (v) tone('triangle', f * 1.5, t + .03, v > 1 ? .05 : .03, v > 1 ? .24 : .12, 0, 0, 'g'); },
+  lvl(t) { [523, 659, 784, 1047].forEach((f, i) => { tone('triangle', f, t + i * .065, .11, .24, 0, 0, 'u'); if (i > 1) tone('sine', f * 2, t + i * .065, .04, .34, 0, 0, 'u'); }); tone('sine', 1568, t + .27, .05, .5, 0, 0, 'u'); noise(t + .26, .025, .32, 'highpass', 6500, 0, .7, 0, 'u'); }, // 레벨업: 종소리처럼 올라가는 4음 + 반짝임
+  cap(t) { tone('square', 660, t, .045, .1, 1320, 0, 'u'); tone('sine', 1319, t + .05, .08, .16, 0, 0, 'u'); tone('sine', 1976, t + .1, .06, .22, 0, 0, 'u'); }, // 보급 캡슐 줍기: 띠링
+  chest(t) { t += .07; [659, 831, 988, 1319].forEach((f, i) => tone('triangle', f, t + i * .055, .1, .3, 0, 0, 'u')); tone('sine', 1661, t + .24, .06, .55, 0, 0, 'u'); tone('sine', 2637, t + .3, .035, .5, 0, 0, 'u'); noise(t + .2, .03, .45, 'highpass', 7000, 0, .7, 0, 'u'); }, // 캡슐 여는 순간: 금빛 화음 + 긴 반짝임
+  card(t, v) { tone('triangle', 784, t, .08, .08, 0, 0, 'u'); tone('triangle', v > 1 ? 1568 : 1175, t + .055, .08, .14, 0, 0, 'u'); }, // 카드 고름: 딩동(캡슐 2단계는 한 옥타브 위)
+  swap(t) { noise(t, .05, .13, 'bandpass', 600, 2600, 2, 0, 'u'); tone('triangle', 520, t, .04, .1, 800, 0, 'u'); }, // 카드 바꾸기: 슥
+  // 등장 알림: 포위 = 삑삑, 엘리트 = 낮은 경고 두 번(셋온음) + 가라앉는 저음, 오버로드 = 반음씩 내려가는 낮은 경고 3번 + 밀려오는 잡음 + 올라가는 사이렌 + 마지막 쿵
+  warn(t) { for (let i = 0; i < 2; i++) tone('square', 932, t + i * .11, .07, .08, 0, 0, 'u'); },
+  elite(t) { const d = lpf(1800); for (let i = 0; i < 2; i++) { tone('sawtooth', 233, t + i * .17, .1, .15, 0, d, 'b'); tone('square', 330, t + i * .17, .05, .15, 0, d, 'b'); } tone('sine', 110, t, .13, .42, 68, 0, 'b'); },
+  boss(t) { const d = lpf(1300, 2); [110, 104, 98].forEach((f, i) => { tone('sawtooth', f, t + i * .25, .2, .42, 0, d, 'b'); tone('sine', f / 2, t + i * .25, .2, .42, 0, 0, 'b'); }); noise(t, .1, .6, 'lowpass', 180, 3200, .8, 0, 'b'); tone('square', 392, t, .035, .7, 784, d, 'b'); tone('sine', 196, t + .75, .16, .7, 49, 0, 'b'); },
+  hurt(t) { tone('square', 170, t, .13, .2, 66, 0, 'p'); noise(t, .12, .12, 'lowpass', 1400, 300, .8, 0, 'p'); tone('sine', 92, t, .13, .16, 44, 0, 'p'); }, // 루미가 맞음: 찌그러지는 음 + 둔한 충격
+  die(t) { tone('sawtooth', 420, t, .16, .9, 38, 0, 'b'); tone('sine', 200, t, .18, 1, 30, 0, 'b'); noise(t, .12, .26, 'highpass', 3000, 0, .8, 0, 'b'); [1568, 1319, 1047, 784].forEach((f, i) => tone('sine', f * rv(.04), t + .07 + i * .085, .05, .26, 0, 0, 'b')); }, // 죽는 순간: 깨지는 소리 + 꺼져 내려가는 음 + 흩어지는 조각 4음
+  heal(t) { tone('sine', 523, t, .11, .28, 1047, 0, 'u'); tone('triangle', 784, t + .08, .06, .2, 0, 0, 'u'); tone('sine', 1047, t + .16, .05, .32, 0, 0, 'u'); }, // 회복: 부드럽게 올라감
+  pick(t) { tone('sine', 300, t, .1, .26, 1200, 0, 'u'); [784, 1175].forEach((f, i) => tone('sine', f, t + .08 + i * .06, .1, .16, 0, 0, 'u')); }, // 자석: 빨려 드는 소리
+  bomb(t) { tone('sine', 160, t, .25, .6, 34, 0, 'b'); noise(t, .2, .55, 'lowpass', 4200, 150, .8, 0, 'b'); noise(t, .08, .12, 'highpass', 5000, 0, .8, 0, 'b'); }, // 폭탄: 쾅
+  clear(t) { const d = lpf(2400); [0, .13, .26].forEach(o => tone('sawtooth', 392, t + o, .1, .11, 0, d, 'b')); [523, 659, 784].forEach(f => tone('sawtooth', f, t + .39, .085, 1.15, 0, d, 'b', .02, .45)); tone('sine', 131, t + .39, .2, 1.1, 0, 0, 'b', .01, .4); tone('sine', 98, t + .39, .2, .3, 62, 0, 'b'); tone('sine', 1047, t + .55, .06, .9, 0, 0, 'b'); tone('sine', 1568, t + .68, .045, .8, 0, 0, 'b'); noise(t + .39, .05, .9, 'highpass', 6000, 0, .7, 0, 'b'); }, // 3분 성공 팡파르: 따-따-따 딴~(금관 같은 화음 + 낮은 북 + 반짝임)
+  tick(t, v) { tone('square', 880 * Math.pow(2, v || 0), t, .028, .035, 0, 0, 'u'); }, // 점수가 올라가는 동안 똑딱(점점 높게)
+  ding(t) { tone('sine', 1568, t, .09, .5, 0, 0, 'u'); tone('sine', 2093, t, .05, .6, 0, 0, 'u'); }, // 점수 다 올라감
+};
+function sfx(k, gap, v) { // 같은 소리는 gap 초 안에 한 번만
+  if (!A.ctx || A.muted || A.ctx.state !== 'running' || !SFX[k]) return; const t = A.ctx.currentTime; if (A.last[k] && t - A.last[k] < (gap || .045)) return; A.last[k] = t;
+  try { SFX[k](t, v); } catch (e) { aErr(k, e); }
+}
+// 배경음: 16분음표 순서기(마이너 4화음 돌림). 층 0 = 킥 두 박·베이스·아르페지오·긴 화음(가볍게) / 층 1(1:00 뒤) = + 네 박 킥·하이햇·스네어·엇박 베이스 / 층 2(오버로드가 살아 있는 동안) = + 16분 리드·굵은 베이스, 빠르기도 124 → 130 → 138. 층이 올라가는 순간 심벌 한 번
 const PROG = [[45, 57, 60, 64], [41, 53, 57, 60], [43, 55, 59, 62], [40, 52, 55, 59]];
-function music(intense) {
-  if (!A.ctx || A.muted) return; const st = 60 / 128 / 4; const now = A.ctx.currentTime;
+function music(L) {
+  if (!A.ctx || A.muted || A.ctx.state !== 'running') return; const now = A.ctx.currentTime, st = 60 / (L > 1 ? 138 : L ? 130 : 124) / 4, M = A.mus, mf = n => 440 * Math.pow(2, (n - 69) / 12);
   if (A.next < now) A.next = now + .05;
   while (A.next < now + .2) {
-    const s = A.step % 16, ch = PROG[Math.floor(A.step / 16) % 4], t = A.next, mf = n => 440 * Math.pow(2, (n - 69) / 12);
-    if (s % 4 === 0) tone('sine', mf(ch[0] - 12), t, .5, .3, null, A.mus);
-    if (s % 4 === 2 && intense > 0) tone('triangle', mf(ch[0]), t, .2, .15, null, A.mus);
-    if (s % 2 === 0 || intense > 1) tone(intense > 1 ? 'square' : 'triangle', mf(ch[1 + (s >> 1) % 3] + 12), t, intense > 1 ? .07 : .09, .12, null, A.mus);
-    if (s === 0 || s === 8) tone('sine', 120, t, .5, .12, 45, A.mus);
+    const s = A.step % 16, bar = Math.floor(A.step / 16), ch = PROG[bar % 4], t = A.next, ai = (s >> 1) % 3;
+    if (L !== A.mL) { if (L > (A.mL || 0)) { noise(t, .2, 1, 'highpass', 5000, 0, .6, M, 'm'); tone('sine', 160, t, .5, .3, 40, M, 'm'); } A.mL = L; } // 층이 올라가는 순간(1:00 · 오버로드 출현): 심벌 + 쿵 한 번
+    if (s % 8 === 0 || (L && s % 4 === 0)) { tone('sine', 125, t, .5, .13, 44, M, 'm'); tone('triangle', 250, t, .09, .03, 90, M, 'm'); } // 킥
+    if (s % 4 === 0) tone('sine', mf(ch[0] - 12 + (s === 12 ? 7 : 0)), t, .5, .3, 0, M, 'm'); // 베이스(넷째 박은 5도)
+    if (s === 0 && !CHIP) for (let i = 1; i < 4; i++) tone('sine', mf(ch[i]), t, .055, st * 16, 0, M, 'm', .3, st * 8); // 긴 화음: 마디마다 부드럽게 부풀었다 사라짐
+    if (L > 1) { tone('square', mf(s & 1 ? 76 : ch[1 + ai] + 12), t, s & 1 ? .04 : .065, .1, 0, M, 'm'); if (s % 2 === 0) tone('sawtooth', mf(ch[0] - 12), t, .13, .12, 0, M, 'm'); } // 층 2: 화음 음 사이사이 높은 '미'가 계속 울리는 16분 리드 + 굵은 8분 베이스
+    else if (s % 2 === 0) tone('triangle', mf(ch[1 + (bar & 1 ? 2 - ai : ai)] + 12), t, .09, .12, 0, M, 'm'); // 아르페지오(마디마다 오르내림을 번갈아)
+    if (L) { if (s % 4 === 2) { noise(t, .09, .045, 'highpass', 7200, 0, .7, M, 'm'); tone('triangle', mf(ch[0]), t, .2, .15, 0, M, 'm'); } else if (s % 4 === 3) noise(t, .03, .025, 'highpass', 8000, 0, .7, M, 'm'); // 엇박 하이햇 + 엇박 베이스
+      if (s === 4 || s === 12) { noise(t, .16, .12, 'bandpass', 1700, 0, .7, M, 'm'); tone('triangle', 196, t, .1, .08, 110, M, 'm'); } } // 스네어(2·4박)
     A.next += st; A.step++;
   }
+}
+function aNew() { A.step = 0; A.next = 0; A.mL = undefined; A.kN = A.gN = A.kT = A.gT = A.hT = A.hbT = A.cn = 0; A.cdS = -1; A.last = {}; } // 새 판: 배경음을 첫 마디부터, 연속 처치·보석 음 높이도 처음부터
+// 프레임마다 한 번(소리만): 배경음 잇기·먹먹하게 하기, 체력 30% 아래 심장 소리, 끝 10초 똑딱, 멈춤 뒤 3·2·1 삑
+function aTick() {
+  if (!A.ctx || !G || A.muted || A.ctx.state !== 'running') return;
+  try {
+    const t = A.ctx.currentTime, lvl = G.mode === 'lvl', play = G.mode === 'play' && !paused && !(G.cnt > 0), low = play && G.hp > 0 && G.hp / G.maxHp < .3;
+    const mg = lvl ? .2 : G.mode === 'play' ? .32 : 0, mf = lvl ? 520 : low ? 2600 : 16000; // 카드 창: 배경음을 끊지 않고 먹먹하고 작게 / 체력 30% 아래: 살짝 먹먹(심장 소리가 들리게) / 죽는 중·성공 연출·결과: 꺼짐
+    if (mg !== A.mg || mf !== A.mf) { A.mg = mg; A.mf = mf; A.mus.gain.setTargetAtTime(mg, t, .06); if (A.mlp) A.mlp.frequency.setTargetAtTime(mf, t, .06); }
+    if (play || lvl) music(G.boss && !G.boss.dead ? 2 : G.t > 60 ? 1 : 0);
+    if (low && t >= (A.hbT || 0)) { const q = G.hp / G.maxHp / .3; A.hbT = t + .5 + q * .42; tone('sine', 62, t, .22, .13, 42, 0, 'p'); tone('triangle', 160, t, .06, .08, 92, 0, 'p'); tone('triangle', 140, t + .15, .09, .11, 78, 0, 'p'); } // 심장: 쿵-쿵, 체력이 줄수록 빨라짐(0.92초 → 0.5초)
+    if (play && !G.endless && G.t >= CLEAR_T - 10 && G.t < CLEAR_T) { const s = Math.floor(G.t); if (s !== A.cdS) { A.cdS = s; const l3 = s >= CLEAR_T - 3; tone('square', l3 ? 1568 : 1047, t, l3 ? .05 : .028, .05, 0, 0, 'u'); } } // 3분까지 끝 10초: 1초마다 똑, 끝 3초는 높게
+    if (!paused && G.cnt > 0) { const c = Math.ceil(G.cnt); if (c !== A.cn) { A.cn = c; tone('square', 660, t, .05, .09, 0, 0, 'u'); } } else if (A.cn) { A.cn = 0; if (!paused && G.mode === 'play') tone('square', 1320, t, .06, .16, 0, 0, 'u'); }
+  } catch (e) { aErr('tick', e); }
 }
 
 /* ---------- 스프라이트 ---------- */
@@ -227,7 +308,7 @@ function mkDom() {
   };
   panel.addEventListener('pointerdown', e => e.stopPropagation());
   addEventListener('resize', () => { if (!ov.hidden) layout(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); if (A.ctx && !ov.hidden) aRun(!document.hidden && !paused); }); // 탭을 숨기면 카드 창·결과 화면에서도 소리 시계를 세우고, 돌아오면 다시 돌림(멈춤 중이면 그대로)
   addEventListener('blur', () => { for (const k in keys) keys[k] = 0; if (!ov.hidden && G && G.mode === 'play' && !paused && !DEBUG) pause(true, true); });
   input();
 }
@@ -248,7 +329,7 @@ function layout() {
 const keys = {}; let stick = null, pBtnT = 0, pnT = 0, PLOCK = 300; // pnT = 패널을 띄운 시각: PLOCK(0.3초) 안의 클릭·키는 무시(연타가 새 패널까지 누르는 것 막기)
 function input() {
   addEventListener('keydown', e => {
-    if (ov.hidden) return; const k = e.key;
+    if (ov.hidden) return; const k = e.key; if (!paused && A.ctx && A.ctx.state !== 'running') aRun(1); // 키보드만 쓰는 사람: 브라우저가 소리를 막아 둔 채 시작했으면 첫 키에서 소리 시계를 돌림(멈춤 중에는 그대로)
     if (/^Arrow|^[wasdWASD ]$/.test(k)) e.preventDefault();
     if (e.repeat) { if (!paused && /^Arrow|^[wasdWASD]$/.test(k)) keys[k.length === 1 ? k.toLowerCase() : k] = 1; return; } // 길게 눌러 반복되는 키: 이동 기록만(멈춤 풀기·P 토글·카드 고르기는 안 함)
     if (G && G.mode === 'lvl' && panel.hidden && /^[123rR]$/.test(k)) return; // 캡슐 여는 0.25초 동안 카드·카드 바꾸기 키만 안 받음(이동 키는 기록해 연출 뒤 바로 움직임)
@@ -309,7 +390,7 @@ function newGame() {
     cont: 0, endless: false, clearT: 0, reroll: 1, pend: 0, chest: 0, boss: null, bossN: 0, debug: DEBUG, shake: 0, flash: 0, dead: 0, regenAcc: 0, best: 0, hurtT: 0, gemN: 0,
   };
   try { G.best = +localStorage.getItem('sv_best_' + opts.day) || 0; } catch (e) {}
-  for (const k in keys) keys[k] = 0; stick = null; parts = []; vNew();
+  for (const k in keys) keys[k] = 0; stick = null; parts = []; vNew(); aNew();
 }
 const NEED_K = 3, LV_GAP = 1.5; // Lv.6 뒤부터 더 가파르게(3분에 레벨업 29~30번 → 카드 창 22~25번(캡슐 포함): 6초마다 판이 멈추던 것)
 function need(lv) { return Math.round(3 + lv * 2.2 + Math.max(0, lv - 6) * NEED_K + Math.max(0, lv - 12) * 3.5 + Math.max(0, lv - 30) * 10); }
@@ -363,8 +444,8 @@ function spawner(dt) {
     }
   } else { G.spawnAcc = 0; r(); }
 }
-function circle(type, n) { const a0 = G.rngS() * 6.28; for (let i = 0; i < n; i++) { const p = ringPos(a0 + i / n * 6.283, -20); spawnAt(type, p[0], p[1], { ring: 1 }); } text(0, -80, '포위 경보!', C.or, 1); }
-function elite(n) { const p = ringPos(G.rngS() * 6.283); spawnAt('elite', p[0], p[1]); if (n !== 0) text(0, -80, n > 1 ? '⭐ 엘리트 ' + n + ' 등장' : '⭐ 엘리트 등장', C.ye, 1); }
+function circle(type, n) { const a0 = G.rngS() * 6.28; for (let i = 0; i < n; i++) { const p = ringPos(a0 + i / n * 6.283, -20); spawnAt(type, p[0], p[1], { ring: 1 }); } text(0, -80, '포위 경보!', C.or, 1); sfx('warn', .4); }
+function elite(n) { const p = ringPos(G.rngS() * 6.283); spawnAt('elite', p[0], p[1]); if (n !== 0) text(0, -80, n > 1 ? '⭐ 엘리트 ' + n + ' 등장' : '⭐ 엘리트 등장', C.ye, 1); sfx('elite', .5); }
 function boss() { const p = ringPos(G.rngS() * 6.283); G.boss = spawnAt('boss', p[0], p[1]); G.bossN++; text(0, -90, '오버로드 ' + (G.bossN > 1 ? 'Mk.' + G.bossN : '') + ' 출현!', C.rd, 1); sfx('boss'); G.shake = .8; G.bossFx = 1.5; }
 function text(dx, dy, s, col, big) { G.texts.push({ x: G.px + dx, y: G.py + dy, s, col, big: !!big, t: 0, ui: !!big }); }
 
@@ -409,7 +490,7 @@ function hurtEnemy(e, d, kx, ky, kb) {
   }
   if (d >= 30 && d < 9000 && (e.type === 'boss' || e.type === 'elite') && V) e.bh = V.t + .034; // 큰 피해: 그 적만 2프레임 하얗게 + 살짝 크게(그림만)
   if (kb && e.type !== 'boss') { const l = Math.hypot(kx, ky) || 1; e.kx = kx / l * kb; e.ky = ky / l * kb; e.kb = .12 * (e.type === 'elite' ? .3 : 1); }
-  if (e.hp <= 0) kill(e); else { sfx('hit', .06); if (G.en.length < 90 && G.fx.length < 160 && d < 9000) for (let i = 0; i < 2; i++) { const a = Math.atan2(-e.jy, -e.jx) + (Math.random() - .5) * 1.6, sp = 90 + Math.random() * 120; G.fx.push({ x: e.x - e.jx * e.r * .7, y: e.y - e.jy * e.r * .7, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: .16 + Math.random() * .1, col: '#ffffff', a, l: 3 + Math.random() * 2, w: 0 }); } } // 맞은 자리 흰 불티(그림만)
+  if (e.hp <= 0) kill(e); else { sfx(e.type === 'boss' ? 'bhit' : e.type === 'elite' ? 'ehit' : 'hit', e.type === 'boss' ? .1 : .06); if (G.en.length < 90 && G.fx.length < 160 && d < 9000) for (let i = 0; i < 2; i++) { const a = Math.atan2(-e.jy, -e.jx) + (Math.random() - .5) * 1.6, sp = 90 + Math.random() * 120; G.fx.push({ x: e.x - e.jx * e.r * .7, y: e.y - e.jy * e.r * .7, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: .16 + Math.random() * .1, col: '#ffffff', a, l: 3 + Math.random() * 2, w: 0 }); } } // 맞은 자리 흰 불티(그림만)
 }
 function kill(e) {
   if (e.free) { e.dead = true; popFx(e); sfx('kill', .035); burst(e.x, e.y, ET[e.type].col, 0, .08); if (G.kr.length >= 30) G.kr.shift(); G.kr.push({ x: e.x, y: e.y, r: e.r, t: 0 }); return; } // 시작 0.5초 연출용 드론: 점수·보석·아이템 뽑기 없음(오늘 순위 점수 그대로)
@@ -418,9 +499,9 @@ function kill(e) {
   const gv = T.gem; dropGem(e.x, e.y, gv);
   if (e.type === 'elite' || e.type === 'boss') { G.items.push({ k: 'chest', x: e.x, y: e.y, t: 0 }); { let n = 0; for (const it of G.items) if (it.k === 'chest') n++; if (n > 60) G.items.splice(G.items.findIndex(it => it.k === 'chest'), 1); } /* 안 주운 캡슐은 60개까지(가장 오래된 것부터 지움) */ G.shake = .3; { const fp = e.type === 'boss' ? vin(e.x, e.y) : [e.x, e.y]; for (let i = 0; i < 18; i++) burst(fp[0], fp[1], T.col, 1); } }
   if (e.type === 'elite') text(0, -80, '⭐ 엘리트 격파! 보급 캡슐', C.ye, 1);
-  if (e.type === 'boss') { if (G.boss === e) G.boss = null; for (const b of G.eb) if (b.bo) b.life = 0; G.inv = Math.max(G.inv, .6); /* 격파 순간: 보스가 쏜 탄을 지우고 0.6초 무적 */ G.pts += Math.round(3000 * mul); text(0, -90, '오버로드 격파! +' + Math.round(3000 * mul).toLocaleString(), C.ye, 1); sfx('clear'); }
+  if (e.type === 'boss') { if (G.boss === e) G.boss = null; for (const b of G.eb) if (b.bo) b.life = 0; G.inv = Math.max(G.inv, .6); /* 격파 순간: 보스가 쏜 탄을 지우고 0.6초 무적 */ G.pts += Math.round(3000 * mul); text(0, -90, '오버로드 격파! +' + Math.round(3000 * mul).toLocaleString(), C.ye, 1); }
   else { const r = G.rngD(); if (r < .012) G.items.push({ k: 'heal', x: e.x, y: e.y, t: 0 }); else if (r < .016) G.items.push({ k: 'mag', x: e.x, y: e.y, t: 0 }); else if (r < .019) G.items.push({ k: 'bomb', x: e.x, y: e.y, t: 0 }); }
-  popFx(e); sfx('kill', .035); burst(e.x, e.y, T.col, 0, .08);
+  popFx(e); sfx(e.type === 'boss' ? 'bkill' : e.type === 'elite' ? 'ekill' : 'kill', .035, e.type); burst(e.x, e.y, T.col, 0, .08);
   if (G.kr.length >= 30) G.kr.shift(); G.kr.push({ x: e.x, y: e.y, r: e.r, t: 0 });
 }
 function dropGem(x0, y0, v) {
@@ -473,7 +554,7 @@ function fireWeapons(dt) {
   if (w.disc && G.cd.disc <= 0) {
     const L = w.disc, n = 1 + (L >= 2) + (L >= 4), d = 13 * (L >= 3 ? 1.3 : 1) * dm, tg = aim(G.px, G.py, 600), a0 = tg ? Math.atan2(tg.y - G.py, tg.x - G.px) : Math.atan2(G.hy, G.hx), rng = L >= 5 ? 300 : 230; // 레이저와 같은 규칙: 가장 가까운 적 쪽, 없으면 움직이는 쪽
     for (let i = 0; i < n; i++) { const a = a0 + (i - (n - 1) / 2) * .5; G.bul.push({ k: 'disc', x: G.px, y: G.py, a, sp: 420, t: 0, out: rng / 420, d, r: L >= 3 ? 16 : 13, hitT: new Map(), life: 3 }); }
-    G.cd.disc = (L >= 5 ? 1.25 : 1.75) * cm;
+    sfx('disc', .2); G.cd.disc = (L >= 5 ? 1.25 : 1.75) * cm;
   }
   // 프리즘 레이저
   if (w.laser && G.cd.laser <= 0) {
@@ -493,7 +574,7 @@ function orbitStep(dt) {
   G.orbA += sp * dt; G.orbs = [];
   for (let i = 0; i < n; i++) {
     const a = G.orbA + i / n * 6.283, ox = G.px + Math.cos(a) * R, oy = G.py + Math.sin(a) * R; G.orbs.push([ox, oy]);
-    near(ox, oy, 30, e => { if ((e.x - ox) ** 2 + (e.y - oy) ** 2 < (e.r + 12) ** 2) { const k = 'o' + i, t = e.oh[k] || 0; if (G.t - t > .45) { e.oh[k] = G.t; hurtEnemy(e, d, e.x - G.px, e.y - G.py, 120); } } });
+    near(ox, oy, 30, e => { if ((e.x - ox) ** 2 + (e.y - oy) ** 2 < (e.r + 12) ** 2) { const k = 'o' + i, t = e.oh[k] || 0; if (G.t - t > .45) { e.oh[k] = G.t; hurtEnemy(e, d, e.x - G.px, e.y - G.py, 120); sfx('orb', .09); } } });
   }
 }
 function bulletsStep(dt) {
@@ -568,7 +649,7 @@ function update(dt) {
   for (const g of G.gems) {
     const dx = G.px - g.x, dy = G.py - g.y, d = Math.hypot(dx, dy);
     if (g.pull || d < mag) { g.pull = Math.min(900, (g.pull || 200) + 1400 * dt); g.x += dx / (d || 1) * g.pull * dt; g.y += dy / (d || 1) * g.pull * dt; }
-    if (d < 16) { g.got = 1; G.xp += g.v; sfx('gem', .03); if (V.pk.length < 24) V.pk.push({ x: -dx, y: -dy, k: g.k, t: 0 }); V.ring = .18; V.xpFl = .25; }
+    if (d < 16) { g.got = 1; G.xp += g.v; sfx('gem', .03, g.k); if (V.pk.length < 24) V.pk.push({ x: -dx, y: -dy, k: g.k, t: 0 }); V.ring = .18; V.xpFl = .25; }
   }
   G.gems = G.gems.filter(g => !g.got);
   for (const it of G.items) {
@@ -577,8 +658,8 @@ function update(dt) {
       it.got = 1;
       if (it.k === 'heal') { G.hp = Math.min(G.maxHp, G.hp + 30); text(0, -30, '+30 ❤', C.gr); sfx('heal'); }
       else if (it.k === 'mag') { for (const g of G.gems) g.pull = 300; text(0, -30, '자석!', C.bl); sfx('pick'); }
-      else if (it.k === 'bomb') { G.flash = .35; for (const e of G.en) if (e.type !== 'boss' && e.type !== 'elite' && Math.hypot(e.x - G.px, e.y - G.py) < 420) hurtEnemy(e, 9999); G.en = G.en.filter(e => !e.dead); sfx('nova'); }
-      else if (it.k === 'chest') { G.chest++; sfx('chest'); }
+      else if (it.k === 'bomb') { G.flash = .35; for (const e of G.en) if (e.type !== 'boss' && e.type !== 'elite' && Math.hypot(e.x - G.px, e.y - G.py) < 420) hurtEnemy(e, 9999); G.en = G.en.filter(e => !e.dead); sfx('bomb'); }
+      else if (it.k === 'chest') { G.chest++; sfx('cap'); }
     }
   }
   G.items = G.items.filter(i => !i.got);
@@ -620,7 +701,7 @@ function ownedHtml() {
 // 보급 캡슐 제목 그림: 바닥에 떨어지는 육각 캡슐과 같은 모양(글자 이모지 대신 선 그림)
 const CAPI = '<svg viewBox="-12 -12 24 24" width="1em" height="1em" style="vertical-align:-.14em" aria-hidden="true"><path d="M9.5 5.5 0 11-9.5 5.5v-11L0-11l9.5 5.5z" fill="#2a1c00" stroke="#ffd23f" stroke-width="2"/><path d="M-9.5-1h19" stroke="#fff3b0" stroke-width="1"/><path d="M0-5 3.4-1 0 3-3.4-1z" fill="#fff" stroke="#ff3d9a" stroke-width="1"/></svg>';
 function levelUp(chest, again) {
-  G.mode = 'lvl'; sfx(chest ? 'chest' : 'lvl');
+  G.mode = 'lvl'; sfx(again ? 'swap' : chest ? 'chest' : 'lvl');
   const rng = opts.rng('c' + G.lv + (chest ? 'x' + G.ev.chestN : '') + 'r' + (1 - G.reroll)); if (chest) G.ev.chestN = (G.ev.chestN || 0) + 1;
   const list = offers(3, rng);
   if (!chest && !again) { if (G.lq) G.lq.i++; else { let n = 1, xp = G.xp, lv = G.lv; while (n < 9 && xp >= need(lv)) { xp -= need(lv); lv++; n++; } G.lq = n > 1 ? { i: 1, n } : null; } }
@@ -640,7 +721,7 @@ function levelUp(chest, again) {
 }
 function levelUpRe(chest) { G.lv++; if (chest) G.ev.chestN--; levelUp(chest, true); }
 function pick(o, n) { // n = 올릴 단계 수(보급 캡슐 2, 그 밖에는 1). 최대 레벨을 넘지 않는다
-  n = n || 1;
+  n = n || 1; sfx('card', .05, n);
   if (o.t === 'w') G.w[o.k] = Math.min(MAXLV, (G.w[o.k] || 0) + n), G.cd[o.k] = G.cd[o.k] || .2;
   else if (o.t === 'p') { for (let i = 0; i < n && (G.p[o.k] || 0) < MAXLV; i++) { G.p[o.k] = (G.p[o.k] || 0) + 1; if (o.k === 'heart') { G.maxHp += 20; G.hp = Math.min(G.maxHp, G.hp + 20); } } }
   else if (o.k === 'heal') G.hp = Math.min(G.maxHp, G.hp + 40); else G.pts += 1000;
@@ -667,6 +748,7 @@ function celStep(dt) {
   const c = V.cel; c.t += dt; vStep(dt); fxStep(dt); G.flash = Math.max(0, G.flash - dt); G.shake = Math.max(0, G.shake - dt);
   let n = 0; for (const e of G.en) if (!e.cpop && e.cv <= c.t) { e.cpop = 1; popFx(e); if (n++ < 10) burst(e.x, e.y, ET[e.type].col, 0, .08); }
   if (n) sfx('kill', .05);
+  if (c.t >= .95 && c.t < 1.55) sfx('tick', .05, (c.t - .95) / .6); else if (c.t >= 1.55 && !c.dg) { c.dg = 1; sfx('ding'); } // 점수가 올라가는 0.6초 동안 똑딱(점점 높게) → 다 올라가면 딩(소리만)
   if (c.boss && !c.boss.cpop && !V.rm && G.fx.length < 480) { const b = c.boss, a = Math.random() * 6.28, sp = 120 + Math.random() * 200; G.fx.push({ x: b.x + Math.cos(a) * 40, y: b.y + Math.sin(a) * 40, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, t: 0, life: .3 + Math.random() * .2, col: C.or, a, l: 5, w: 9 }); } // 과열 불티
   if (!c.shown && c.t >= 1.75) { c.shown = true; clearPanel(); }
 }
@@ -675,7 +757,7 @@ function clearPanel() {
     + '<p>계속 버티면 <b>무한 모드</b>: 적이 점점 세지고, 처치 점수가 1.5배예요. 1분마다 오버로드가 다시 나와요.</p>'
     + '<button type="button" class="p4" data-k="go">▶ 계속 버티기 (무한 모드)</button><button type="button" class="p1" data-k="end">여기서 끝내고 기록 올리기</button></div>';
   panel.classList.remove('fl'); panel.hidden = false; panel.scrollTop = 0; pnT = performance.now();
-  panel.onclick = e => { if (performance.now() - pnT < PLOCK) return; const k = e.target.dataset.k; if (k === 'go') { G.endless = true; G.mode = 'play'; G.inv = 1.5; panel.hidden = true; panel.onclick = null; last = performance.now(); for (const en of G.en) en.cpop = 0; V.cel = null; V.rej = .8; text(0, -80, '무한 모드! 적이 다시 모여든다', C.pk, 1); } else if (k === 'end') finish(true); };
+  panel.onclick = e => { if (performance.now() - pnT < PLOCK) return; const k = e.target.dataset.k; if (k === 'go') { G.endless = true; G.mode = 'play'; G.inv = 1.5; panel.hidden = true; panel.onclick = null; last = performance.now(); for (const en of G.en) en.cpop = 0; V.cel = null; V.rej = .8; text(0, -80, '무한 모드! 적이 다시 모여든다', C.pk, 1); sfx('warn'); } else if (k === 'end') finish(true); };
 }
 function die() { twoTapClear(); G.mode = 'dying'; G.dead = 1.1; for (const n of G.dn) n.t = 9; sfx('die'); G.shake = .6; G.flash = .22; for (let i = 0; i < 30; i++) burst(G.px, G.py, SKC[1], 1);
   V.die = []; for (let i = 0; i < 16; i++) V.die.push([i / 16 * 6.283 + Math.random() * .3, .55 + Math.random() * .6, Math.random() * 6.28, Math.random() < .5 ? 1 : -1]); } // 죽는 순간(그림): 하얗게 부풀다 16개 선 조각으로 깨짐
@@ -714,8 +796,8 @@ function pause(p, auto) {
   if (p) {
     if (paused || (G.cnt > 0 && !auto)) return; // 자동 멈춤(탭 숨김·전화)은 3초 카운트다운 중에도 걸림
     if (!auto) { if (G.pauseLeft <= 0) { text(0, -70, '멈춤은 한 판에 1번!', C.rd, 1); return; } G.pauseLeft--; }
-    paused = true; G.autoP = !!auto; if (A.ctx) A.ctx.suspend();
-  } else { if (!paused) return; paused = false; G.cnt = 3; if (A.ctx) A.ctx.resume(); }
+    paused = true; G.autoP = !!auto; aRun(0);
+  } else { if (!paused) return; paused = false; G.cnt = 3; aRun(1); }
   stick = null; for (const k in keys) keys[k] = 0; last = performance.now(); // 멈춤·복귀 때 눌린 키 기록을 지움(탭을 숨긴 사이 keyup 을 못 받아 혼자 가던 것)
 }
 
@@ -1115,11 +1197,11 @@ function loop(now) {
     acc += dt * sp; let n = 0; const maxN = 6 * sp;
     while (acc >= STEP && n < maxN) { update(STEP); acc -= STEP; n++; if (G.mode !== 'play') { acc = 0; break; } }
     if (n >= maxN) acc = 0;
-    if (A.ctx) music(G.boss ? 2 : G.t > 90 ? 1 : 0);
   } else if (G.mode === 'dying') { G.dead -= dt; fxStep(dt); vStep(dt); G.flash = Math.max(0, G.flash - dt); G.hurtT = Math.max(0, G.hurtT - dt); G.shake = Math.max(0, G.shake - dt * .8); if (G.dead <= 0) finish(false); }
   else if (G.mode === 'clear' && V.cel && !V.cel.shown) { acc = 0; celStep(dt); }
   else if (G.mode === 'lvl' && V.cap) { acc = 0; V.cap.t += dt; fxStep(dt); vStep(dt); }
   else acc = 0;
+  aTick(); // 배경음·심장 소리·똑딱(소리만, 게임 상태는 읽기만)
   // 카드·결과 패널이 떠 있는 동안은 뒤 화면이 멈춰 있으니 한 번만 그림(패널 연출·배터리 아끼기)
   const still = (G.mode === 'lvl' || G.mode === 'clear' || G.mode === 'over') && !panel.hidden;
   if (still && G.still) return; G.still = still;
@@ -1158,7 +1240,8 @@ function twoTap(el, msg) {
 function close(why) {
   twoTapClear();
   cancelAnimationFrame(raf); ov.hidden = true; document.documentElement.style.overflow = ''; panel.hidden = true; toastHold(false);
-  if (A.ctx) A.ctx.suspend();
+  if (A.ctx && A.mus) { try { A.mus.gain.cancelScheduledValues(0); A.mus.gain.setValueAtTime(0, A.ctx.currentTime); A.mg = 0; } catch (e) {} } // 나갈 때 배경음 꼬리를 끔(다음에 열 때 옛 꼬리가 이어 울리지 않게, 새 판에서 0.2초에 다시 켜짐)
+  aRun(0);
   const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) { try { (d.exitFullscreen || d.webkitExitFullscreen).call(d); } catch (e) {} }
   const r = G && G.result; opts.onExit(r || null, why); G = null; paused = false;
 }
@@ -1167,7 +1250,7 @@ window.SurvivorGame = {
   boot(o) {
     opts = o; if (!ov) { mkDom(); warm(); }
     const api = { open };
-    if (DEBUG) window.__sv = { open, close, G: () => G, pause, draw: () => draw(), bot(b) { G.bot = b; }, fast(n) { G.fast = n; }, god(b) { G.god = b; }, lock(ms) { PLOCK = ms; }, time(t) { G.t = t; }, give(k, n) { if (!WEAP[k] && !PASS[k]) return; for (let i = 0; i < (n || 1); i++) pick(WEAP[k] ? { t: 'w', k, l: G.w[k] || 0 } : { t: 'p', k, l: G.p[k] || 0 }); }, step(n, dt) { for (let i = 0; i < n && G && G.mode !== 'over'; i++) { if (G.mode === 'play') update(dt || STEP); else if (G.mode === 'dying') { G.dead = 0; finish(false); } } }, layout };
+    if (DEBUG) window.__sv = { open, close, G: () => G, pause, draw: () => draw(), audio() { const t = A.ctx ? A.ctx.currentTime : 0, cat = {}; let live = 0; for (const k in VCAP) { let n = 0; const a = A.v[k] || []; for (let i = 0; i < a.length; i += 2) if (a[i + 1] > t) n++; cat[k] = n; live += n; } return { ok: !!A.ctx, state: A.ctx ? A.ctx.state : '', live, peak: A.pk, made: A.nv, cat, max: VMAX, muted: A.muted, lim: !!A.lim, layer: A.mL, step: A.step, mg: A.mg, mf: A.mf }; }, sfx(k, v) { A.last[k] = 0; const n = A.nv; sfx(k, 0, v); return A.nv - n; }, bot(b) { G.bot = b; }, fast(n) { G.fast = n; }, god(b) { G.god = b; }, lock(ms) { PLOCK = ms; }, time(t) { G.t = t; }, give(k, n) { if (!WEAP[k] && !PASS[k]) return; for (let i = 0; i < (n || 1); i++) pick(WEAP[k] ? { t: 'w', k, l: G.w[k] || 0 } : { t: 'p', k, l: G.p[k] || 0 }); }, step(n, dt) { for (let i = 0; i < n && G && G.mode !== 'over'; i++) { if (G.mode === 'play') update(dt || STEP); else if (G.mode === 'dying') { G.dead = 0; finish(false); } } }, layout };
     return api;
   },
 };
