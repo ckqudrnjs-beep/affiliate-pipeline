@@ -241,10 +241,20 @@ class ElevenLabsVoiceTest(unittest.TestCase):
                 self.rv.el_voice_id()
 
     def test_rejects_non_cloned_voice(self):
+        """복제 목소리 id 인데 계정 목소리가 복제가 아니면 거부."""
         rv = self.rv
-        with mock.patch.object(rv, "_el_req", return_value=json.dumps({"category": "premade", "name": "BK"}).encode()):
+        with mock.patch.dict(os.environ, {"ELEVENLABS_VOICE_ID": rv.EL_BK_CLONE}), \
+                mock.patch.object(rv, "_el_req", return_value=json.dumps({"category": "premade", "name": "BK"}).encode()):
             with self.assertRaises(RuntimeError):
                 rv.el_voice_id()
+
+    def test_blocked_other_bk_voice(self):
+        """BK 12/15: 라이브러리의 남의 'BK' 목소리는 쓰지 않는다."""
+        rv = self.rv
+        with mock.patch.dict(os.environ, {"ELEVENLABS_VOICE_ID": "SFInKhIIY31K73WTFBOX"}), mock.patch.object(rv, "_el_req") as req:
+            with self.assertRaises(RuntimeError):
+                rv.el_voice_id()
+            req.assert_not_called()
 
     def test_pinned_bk_voice(self):
         rv = self.rv
@@ -252,9 +262,18 @@ class ElevenLabsVoiceTest(unittest.TestCase):
         def fake(method, path, body=None, accept=""):
             calls.append(path)
             return json.dumps({"category": "cloned", "name": "BK 음성"}).encode()
-        with mock.patch.object(rv, "_el_req", side_effect=fake):
+        with mock.patch.dict(os.environ, {"ELEVENLABS_VOICE_ID": rv.EL_BK_CLONE}), mock.patch.object(rv, "_el_req", side_effect=fake):
             self.assertEqual(rv.el_voice_id(), "c4Zy6P9rjUunLZzqHlFD")
         self.assertEqual(calls, ["/voices/c4Zy6P9rjUunLZzqHlFD"])
+
+    def test_library_voice_from_config(self):
+        """BK 12/15 '일레븐랩스 음성 몇 개를 가져오자': 설정 el_voice(라이브러리 목소리)를 쓴다. BK 1인칭 대본·설명은 안 씀."""
+        rv = self.rv
+        with mock.patch.dict(os.environ, {"ELEVENLABS_VOICE_ID": ""}), \
+                mock.patch.object(rv, "_load", return_value={"el_voice": "mgugV8tLa3KQE4mfYTw5", "tts": "elevenlabs"}), \
+                mock.patch.object(rv, "_el_req", return_value=json.dumps({"category": "professional", "name": "Mike"}).encode()):
+            self.assertEqual(rv.el_voice_id(), "mgugV8tLa3KQE4mfYTw5")
+            self.assertFalse(rv.el_is_bk())
 
     def test_credit_check(self):
         rv = self.rv
@@ -274,9 +293,13 @@ class ElevenLabsVoiceTest(unittest.TestCase):
         self.assertIn("숫자 읽기", rv.SYSTEM_MAKER)
         g = {"slug": "tower", "name": "하늘 탑 쌓기", "search": "탑 쌓기 게임"}
         import datetime as dt
-        with mock.patch.dict(os.environ, {"RAKSIL_TTS": "elevenlabs"}):
+        with mock.patch.dict(os.environ, {"RAKSIL_TTS": "elevenlabs", "ELEVENLABS_VOICE_ID": rv.EL_BK_CLONE}):
             d = rv.short_meta(g, dt.date(2026, 12, 14), "", 13)["description"]
         self.assertIn("BK의 목소리를 AI로 복제", d)
+        with mock.patch.dict(os.environ, {"RAKSIL_TTS": "elevenlabs", "ELEVENLABS_VOICE_ID": "mgugV8tLa3KQE4mfYTw5"}):
+            d = rv.short_meta(g, dt.date(2026, 12, 14), "", 13)["description"]
+        self.assertNotIn("BK의 목소리", d)
+        self.assertIn("AI 음성", d)
 
 
 class IntroStyleTest(unittest.TestCase):
@@ -295,3 +318,43 @@ class IntroStyleTest(unittest.TestCase):
     def test_tags_stripped_from_captions(self):
         from pipeline import raksil_voice as rv
         self.assertEqual(rv.TAG.sub("", "[excited] 자, 오늘은 탑 쌓기!").strip(), "자, 오늘은 탑 쌓기!")
+
+
+class Test2Weeks(unittest.TestCase):
+    """BK 12/15 '계획대로 만들어서 올리자' 2주 시험: 위기 7~10초·맞히기 한 줄·같은 소리."""
+
+    def test_guess_prompt_rules(self):
+        self.assertIn("맞히기", v.SYSTEM_GUESS)
+        self.assertIn("7~10초", v.SYSTEM_GUESS)
+        self.assertIn("pin", v.SCHEMA["properties"])
+        for bad in ("구독 부탁", "주소"):
+            self.assertIn(bad, v.SYSTEM_GUESS)   # 금지 목록에 있음
+
+    def test_guess_mode_switch(self):
+        self.assertTrue(v.guess_mode({"style": "guess"}))
+        self.assertFalse(v.guess_mode({}))
+
+    @unittest.skipUnless(__import__('importlib').util.find_spec('numpy'), 'numpy 없음 (가벼운 CI)')
+    def test_coin_and_outro_sounds(self):
+        import numpy as np
+        a = np.zeros(int(9 * v.SR), dtype=np.float32)
+        b = v.add_outro(v.add_coin(a), 9 - 0.62)
+        self.assertGreater(np.abs(b[: int(0.3 * v.SR)]).max(), 0.05)          # 0초에 동전 소리
+        self.assertGreater(np.abs(b[int(8.5 * v.SR):]).max(), 0.02)           # 끝에 같은 끝 소리
+        self.assertLess(np.abs(b[int(3 * v.SR): int(6 * v.SR)]).max(), 1e-6)  # 가운데는 그대로
+        self.assertEqual(len(b), len(a))
+        self.assertTrue(np.array_equal(v.add_coin(a), v.add_coin(a)))         # 매번 같은 소리
+
+    def test_crisis_window_7_to_10s(self):
+        import tempfile, pathlib
+        with tempfile.TemporaryDirectory() as d:
+            d = pathlib.Path(d)
+            n = 900
+            for i in range(n):
+                (d / f"f{i:05d}.jpg").write_bytes(b"")
+            tl = [{"f": f, "lives": 3 if f < 600 else 1, "mode": "play" if f < 750 else "over"} for f in range(0, n, 15)]
+            (d / "info.json").write_text(json.dumps({"timeline": tl}), encoding="utf-8")
+            start, secs = v.crisis_window(d)
+            self.assertGreaterEqual(secs, 7.0)
+            self.assertLessEqual(secs, 10.0)
+            self.assertLessEqual(start + int(secs * v.FPS), n)

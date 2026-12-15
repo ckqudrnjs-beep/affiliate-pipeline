@@ -51,6 +51,7 @@ jobs:
           git add data/youtube/stats.json docs/SHORTS_WEEKLY.md
           git add data/youtube/analytics.json 2>/dev/null || true
           git add data/youtube/audience.json 2>/dev/null || true
+          git add data/youtube/traffic.json 2>/dev/null || true
           git add data/youtube/channels.json 2>/dev/null || true
           git add data/youtube/first_comments.json 2>/dev/null || true
           git commit -m "쇼츠 조회수 $(TZ=Asia/Seoul date +%F)" || exit 0
