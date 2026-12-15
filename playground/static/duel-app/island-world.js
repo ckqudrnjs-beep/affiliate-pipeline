@@ -586,15 +586,19 @@ window.ISLE_WORLD = (() => {
   // 12/15 건물 낡음(BK '건물·자연이 확 좋아 보이게, 프레임은 그대로'): 합친 건물 재질에 셰이더만 덧붙임(그리기 호출·삼각형 0).
   // ① 땅에 닿은 아랫부분 어둡게(접지 그늘) + 흙 튄 때 ② 벽에 세로 빗물 줄 ③ 큰 얼룩(같은 색 벽이 한 판처럼 안 보이게) ④ 위를 보는 지붕 면에 이끼·바랜 빛
   const WEATHER_U = { uHt: { value: null }, uHtMap: { value: 1 } };
-  const NOISE_GLSL = `float wHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  const NOISE_GLSL = `#ifndef W_NOISE
+    #define W_NOISE
+    uniform sampler2D uHt; uniform float uHtMap;
+    float wHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float wNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y); }
-    float wGround(vec3 p){ vec2 u = (p.xz + uHtMap * 0.5) / uHtMap; return texture2D(uHt, u).r * 40.0 - 10.0; }`;
+    float wGround(vec3 p){ vec2 u = (p.xz + uHtMap * 0.5) / uHtMap; return texture2D(uHt, u).r * 40.0 - 10.0; }
+    #endif`;
   function weather(mat) {
     return patch(mat, "weather1", sh => {
       Object.assign(sh.uniforms, WEATHER_U);
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp; varying vec3 vWn;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp; varying vec3 vWn; uniform sampler2D uHt; uniform float uHtMap;\n" + NOISE_GLSL)
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp; varying vec3 vWn;\n" + NOISE_GLSL)
         .replace("#include <roughnessmap_fragment>", `{
           vec3 wn = normalize(vWn); float vert = 1.0 - abs(wn.y);
           float hg = vWp.y - wGround(vWp);
@@ -789,7 +793,7 @@ window.ISLE_WORLD = (() => {
   }
   function rockMaterial() {   // 무늬를 세 방향에서 입혀(월드 좌표) 큰 바위에서도 늘어나지 않게
     return M("rockMat4", () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map: rockTex(), color: "#f2f2f2" });
-      patch(m, "rocktri", sh => {
+      patch(m, "rocktri2", sh => {
         sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vTp; varying vec3 vTn;").replace("#include <begin_vertex>", `#include <begin_vertex>
           #ifdef USE_INSTANCING
             mat4 tm = modelMatrix * instanceMatrix;
@@ -797,10 +801,17 @@ window.ISLE_WORLD = (() => {
             mat4 tm = modelMatrix;
           #endif
           vTp = (tm * vec4(transformed, 1.0)).xyz; vTn = normalize(mat3(tm) * objectNormal);`);
-        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vTp; varying vec3 vTn;").replace("#include <map_fragment>", `
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vTp; varying vec3 vTn;\n" + NOISE_GLSL).replace("#include <map_fragment>", `
           vec3 bw = pow(abs(normalize(vTn)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
           vec3 tp = vTp * 0.33;
-          diffuseColor.rgb *= (texture2D(map, tp.zy).rgb * bw.x + texture2D(map, tp.xz).rgb * bw.y + texture2D(map, tp.xy).rgb * bw.z) * 1.9;`);
+          diffuseColor.rgb *= (texture2D(map, tp.zy).rgb * bw.x + texture2D(map, tp.xz).rgb * bw.y + texture2D(map, tp.xy).rgb * bw.z) * 1.9;
+          {   // 12/15 결(지층 띠: 따뜻한·차가운 켜가 번갈아, 무늬로 일렁임) + 땅에 묻힌 밑동 그늘
+            float sw = wNoise(vTp.xz * 0.35) * 2.2 + wNoise(vTp.xz * 1.3) * 0.5;
+            float sb = sin(vTp.y * 3.4 + sw * 2.0), sb2 = sin(vTp.y * 9.0 + sw * 3.0);
+            diffuseColor.rgb *= mix(vec3(0.86, 0.88, 0.93), vec3(1.07, 1.02, 0.95), smoothstep(-0.6, 0.6, sb)) * (0.95 + 0.05 * sb2) * (1.0 - 0.18 * smoothstep(0.8, 0.98, sb2) * (1.0 - bw.y));
+            diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(-0.2, 0.8, vTp.y - wGround(vTp)));
+          }`);
+        Object.assign(sh.uniforms, WEATHER_U);
       });
       return lit(m, 0.08, 0.3); });
   }
