@@ -2355,7 +2355,7 @@
     if (prio < msgPrioNow()) return;
     clearCenter(); bannerPrio = prio;
     bannerKind = kind; const e = $("banner"); e.querySelector(".b1").textContent = a; e.querySelector(".b2").textContent = b; e.classList.remove("hidden"); e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; bannerT = MOBILE && kind !== "start" ? Math.min(t, 2) : t; }   // 폰: 나침반 아래 한 줄, 2초
-  let hitT = 0;
+  let hitT = 0, hitStreak = 0, hitLastT = 0; const arSeen = [];   // arSeen: 지난 그림의 조끼 값(깨짐 알아보기)
   function hitMarker(kind) { const h = $("hitmark"); h.className = ""; void h.offsetWidth; h.className = (kind || "") + " pop"; h.style.opacity = 1; hitT = kind === "kill" ? 0.4 : 0.22; }
   const _proj = { x: 0, y: 0, ok: false };
   let _pv = null;
@@ -2391,6 +2391,7 @@
           if (f === player) {
             A && A.shoot(W.audio);
             recoil(W);
+            { const sl = f.slots[f.cur], low = Math.max(2, Math.round(W.mag * 0.25)); if (sl && sl.mag > 0 && sl.mag <= low && A && A.lowAmmo) A.lowAmmo(sl.mag); }   // 탄창 끝 무렵 '틱'(곧 장전)
             shotsFired++;
             const FL = FEEL[W.id] || FEEL0;
             if (vmFlash) {
@@ -2405,7 +2406,7 @@
             if (W.noEject) {} else if (!W.cycle) ejectCasing(); else setTimeout(ejectCasing, 280);   // 리볼버는 탄피를 안 뱉음
             const mw = muzzleWorld();
             fx.flashLight.position.copy(mw); fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = FL.li; fx.flashLight.distance = 14;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
-            if (FL.smoke && adsAmt < 0.5) puff(mw.x, mw.y, mw.z, "#e9e4da", FL.smoke, 0.16, 0.35);   // 큰 총은 총구에서 옅은 연기 한 줌(스프라이트 1~2개, 잠깐)
+            if (FL.smoke && adsAmt < 0.5) { const cp = Math.cos(pitch) * 0.25; puff(mw.x - Math.sin(yaw) * cp, mw.y + Math.sin(pitch) * 0.25, mw.z - Math.cos(yaw) * cp, "#d9d5cc", FL.smoke, 0.09, 0.3); }   // 큰 총은 총구에서 옅은 연기 한 줌(스프라이트 1~2개, 잠깐)
             for (const s of e.shots) { if (W.pellets && Math.random() < 0.5) continue; tracer(mw.x, mw.y, mw.z, s.x, s.y, s.z); }
             if (W.cycle) setTimeout(() => A && A.casing && A.casing(W.cycle === "pump" ? "shell" : "brass", 0.05), 300);
           } else {
@@ -2449,9 +2450,15 @@
           const fv = fighterVis[e.tgt];
           if (fv && fv.rig && e.tgt !== ME) { fv.rig.playHit(); fv.hpShowT = 3; }
           if (e.att === ME && e.tgt !== ME) {
-            A && A.hit(e.head);
-            hitMarker(e.head ? "head" : "");
-            if (e.x != null) dmgNumber(e.x, e.y + 0.3, e.z, e.dmg, e.head ? "head" : e.armor ? "ar" : "");
+            // 12/15 손맛: 연속 맞힘은 '틱'이 반음씩 오름, 조끼 맞힘 '톡' + 파란 표시, 조끼가 깨지면 '차랑' + 밝은 파란 조각
+            const now = performance.now(); hitStreak = now - hitLastT < 450 ? hitStreak + 1 : 0; hitLastT = now;
+            const tg = st.fighters[e.tgt], brk = !e.zone && (arSeen[e.tgt] || 0) > 0 && tg && tg.armor <= 0;
+            if (brk) arSeen[e.tgt] = 0;
+            A && A.hit(e.head, hitStreak);
+            if (brk) { A && A.armorBreak && A.armorBreak(); if (e.x != null) spark(e.x, e.y, e.z, "#bfe6ff", MOBILE ? 8 : 12, 3.2, 0.07, 0.5, -8); }
+            else if (e.armor && !e.head) A && A.armorHit && A.armorHit();
+            hitMarker(e.head ? "head" : brk ? "brk" : e.armor ? "ar" : "");
+            if (e.x != null) dmgNumber(e.x, e.y + 0.3, e.z, e.dmg, e.head ? "head" : e.armor || brk ? "ar" : "");
           }
           if (e.tgt === ME) {
             hurtFlash = Math.min(1, hurtFlash + e.dmg / 40);
@@ -2544,6 +2551,7 @@
       }
     }
     st.events.length = 0;
+    for (const f of st.fighters) arSeen[f.id] = f.armor;
   }
   function muzzleWorld() {
     const v = new THREE.Vector3();
