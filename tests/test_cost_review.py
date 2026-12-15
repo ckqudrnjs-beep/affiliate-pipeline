@@ -14,8 +14,8 @@ class CostReviewTest(unittest.TestCase):
         self.assertEqual(C.credit_usd(dt.date(2026, 12, 13)), 100)
         # 12/13 BK Console: 12/15 회차 = Max 100(1/11 만료) + 울트라 105.05(1/13 만료), 쓸 기한은 이른 쪽
         self.assertAlmostEqual(C.credit_usd(dt.date(2026, 12, 20)), 205.05)
-        self.assertEqual(C.spend_by(dt.date(2026, 12, 20)), dt.date(2027, 1, 11))
-        self.assertEqual(C.spend_by(dt.date(2026, 12, 13)), dt.date(2026, 12, 14))
+        self.assertEqual(C.spend_by(dt.date(2026, 12, 20)), dt.date(2027, 1, 10))  # 1/11 오후 만료 → 전날까지
+        self.assertEqual(C.spend_by(dt.date(2026, 12, 13)), dt.date(2026, 12, 13))  # 12/14 09:00 만료
         # 확인 안 된(confirmed=false) 금액은 상한에 안 씀
         with tempfile.TemporaryDirectory() as d:
             f = pathlib.Path(d) / "p.json"

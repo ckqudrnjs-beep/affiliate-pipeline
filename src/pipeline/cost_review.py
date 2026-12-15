@@ -159,7 +159,9 @@ def report(today: dt.date | None = None) -> str:
     top = ", ".join(f"{JOB_KO.get(k, k)} {v:.2f}" for k, v in list(c["by_job"].items())[:4])
     if top:
         lines.append(f"많이 쓴 곳: {top}.")
-    if c["waste"] > c["credit"] * WASTE_WARN and c["days_left"] <= WARN_DAYS:
+    if c["days_left"] <= 0:
+        lines.append(f"이 회차 남은 {c['left']:.2f}달러는 이미 소멸(Console 만료). 다음 회차부터 다시 셈.")
+    elif c["waste"] > c["credit"] * WASTE_WARN and c["days_left"] <= WARN_DAYS:
         msg = f"⚠️ 이 속도면 약 {c['waste']:.2f}달러가 쓰이지 않고 사라짐."
         if c["days_left"] <= URGENT_DAYS:
             msg += " 남은 크레딧 묶음 작업 중 쓸 곳을 오늘 저녁에 고르셔야 함."

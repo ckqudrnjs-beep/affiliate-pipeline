@@ -69,11 +69,12 @@
   },
   {
    "name": "Kling",
-   "state": "12/13 잔액 2. 쓰기 전 BK 확인. 사실상 쓸 곳 없음",
+   "state": "12/13 BK 구독 해지 완료. 남은 2 크레딧은 기간 끝나면 사라짐, 새로 쓰지 않음",
    "check": "kling query_membership_and_credits 도구",
-   "plan": "Standard VIP (구독, 월 금액 확인 필요)",
+   "plan": "Standard VIP → 12/13 해지",
    "balance": "2 (12/13)",
-   "keep_check": "다음 갱신 전 해지 검토"
+   "keep_check": "해지 완료 (BK 12/13)",
+   "daily_free": "BK 12/14~15: 유료 기간 중에만 매일 약 20 크레딧, 당일 안 쓰면 사라지는 듯. 쓸지 말지는 BK 가 상황 보고 정함 → 총괄은 먼저 제안하지 않음"
   },
   {
    "name": "Google Flow",
