@@ -9,25 +9,32 @@ canvas{display:block;width:100vw;height:100vh}
 'use strict';
 /* ---------- 규칙 ---------- */
 /* RULE: 판·말·밀기 방식(시험용으로 바꿀 수 있음) */
-const RULE = { board: 7, set: 'WDCR', form: 'spread2', bump: 99, side: 1, ring2: 1, guard: 1, lives: 2, rail: 0, komi: 0, gturns: 1, far: 1, lsoft: 0, anchor: 0, alt: 0, heavy: 2, pawn: 1, pf: 'c', wind: 1, wp: 3, wk: 2, upc: 6, tiles: 1, td: 2, tv: 12, clash: 1, q0: 14, qn: 2, bw0: 29, bwk: 1, trail: 1, gl: 1, fn: 2, fk: 3 };
+const RULE = { board: 9, set: 'WDCR', form: 'spread2', bump: 99, side: 1, ring2: 1, guard: 1, lives: 1, rail: 0, komi: 0, gturns: 1, far: 1, lsoft: 0, anchor: 0, alt: 0, heavy: 2, pawn: 1, pf: 'c', wind: 1, wp: 3, wk: 2, upc: 6, tiles: 1, td: 2, tv: 12, clash: 1, q0: 14, qn: 2, bw0: 29, bwk: 1, trail: 1, gl: 1, fn: 2, fk: 3 };
 /* 섬 규칙(섬 건너기): 상대 편만 다른 한 가지. 시험용으로 바꿀 수 있음 */
 let MOD = {};
 const BOARDS = {
-  9: { mask: ['.#######.','#########','#########','##.######','#########','######.##','#########','#########','.#######.'],
+  /* 9×9: 섬마다 모양이 다름(가운데 구멍·좁은 다리·가장자리 홈으로 떨어질 곳을 많이 둠). 모두 180° 돌려도 같은 모양(두 편 공평) */
+  9: { mask: ["..#####..", "##.###.##", "#########", "###.#.###", "###.#.###", "###.#.###", "#########", "##.###.##", "..#####.."],
+    maps: { moss: [".#######.", "###.#.###", "###.#.###", "###.#.###", "###.#.###", "#########", "#########", "#########", ".#######."],
+    thorn: ["..#####..", ".#######.", "#########", "#.#####.#", "##.###.##", "#.#####.#", "#########", ".#######.", "..#####.."],
+    trap: ["..#####..", "##.###.##", "#########", "#.#####.#", "#.#####.#", "#.#####.#", "#########", "##.###.##", "..#####.."],
+    ring: ["..#####..", "##.###.##", "#########", "###.#.###", "###.#.###", "###.#.###", "#########", "##.###.##", "..#####.."],
+    stone: ["#.#####.#", "##.###.##", "#########", "#.#####.#", ".###.###.", "#.#####.#", "#########", "##.###.##", "#.#####.#"],
+    wind: ["..#####..", ".#######.", "###.#.###", "#########", "###...###", "#########", "###.#.###", ".#######.", "..#####.."] },
     altar: { b: c => c.y >= 7 && c.x >= 3 && c.x <= 5, r: c => c.y <= 1 && c.x >= 3 && c.x <= 5 },
-    form: { block: [['D',2,7],['T',3,7],['L',4,7],['R',5,7],['D',6,7],['C',3,6],['W',4,6]],
-            spread: [['L',4,7],['T',2,7],['R',6,7],['D',1,6],['C',3,5],['W',5,5],['D',7,6]] } },
+    pawns: [[0, 5], [2, 5], [4, 5], [6, 5], [8, 5]],
+    form: { spread2: [['L',4,8],['W',4,7],['R',6,6],['C',1,7],['D',6,8]] } },
   7: { mask: ['.#####.','######.','#.#####','#######','#####.#','.######','.#####.'],
     altar: { b: c => c.y >= 5 && c.x >= 2 && c.x <= 4, r: c => c.y <= 1 && c.x >= 2 && c.x <= 4 },
     altarIn: { b: c => c.y >= 4 && c.y <= 5 && c.x >= 2 && c.x <= 4, r: c => c.y >= 1 && c.y <= 2 && c.x >= 2 && c.x <= 4 },
     form: { inner: [['L',3,5],['W',1,5],['R',5,5],['C',2,6],['D',4,6]], spread2: [['L',3,6],['W',3,5],['R',5,5],['C',1,6],['D',5,6]], spread: [['L',3,6],['W',2,5],['R',4,5],['C',1,6],['D',5,6],['T',5,6]], wide: [['L',3,6],['C',1,6],['D',5,6],['W',1,5],['R',5,5],['T',3,5]], close: [['L',3,6],['C',1,5],['R',5,5],['W',2,4],['D',4,4],['T',3,5]],
             block: [['L',3,6],['C',2,6],['R',4,6],['W',2,5],['D',4,5],['T',3,5]] } } };
 let N, MASK, ALTAR, MID;
-function applyBoard() { BUMP = RULE.bump; const b = BOARDS[RULE.board]; MASK = b.mask; N = MASK.length; ALTAR = RULE.alt && b.altarIn ? b.altarIn : b.altar; MID = (N - 1) / 2; }
+function applyBoard() { BUMP = RULE.bump; const b = BOARDS[RULE.board]; MASK = (MOD.map && b.maps && b.maps[MOD.map]) || b.mask; N = MASK.length; ALTAR = RULE.alt && b.altarIn ? b.altarIn : b.altar; MID = (N - 1) / 2; }
 const isAltar = c => ALTAR.b(c) || ALTAR.r(c);
 const nearAltar = c => D8.some(([dx, dy]) => { const q = { x: c.x + dx, y: c.y + dy }; return ALTAR.b(q) || ALTAR.r(q); });
 const KIND = {
-  L: { n: '바람지기', img: 'sage', d: '제단(밝은 모래 칸) 안에서만 한 칸 움직여요. 곁에 우리 편이 있으면 한 수에 두 번 밀려야 움직여요. 세 번째로 떨어지면 져요.', s: '제단 안 한 칸 · 막이 2', pw: 0, v: 100 },
+  L: { n: '바람지기', img: 'sage', d: '제단(밝은 모래 칸) 안에서만 한 칸 움직여요. 곁에 우리 편이 있으면 한 수에 두 번 밀려야 움직여요. 두 번째로 떨어지면 져요.', s: '제단 안 한 칸 · 막이 1', pw: 0, v: 100 },
   W: { n: '방패지기', img: 'warden', d: '여덟 방향으로 한 칸 가요. 부딪힌 상대를 두 칸 밀어요.', s: '한 칸 · 두 칸 밀기', pw: 2, v: 7 },
   D: { n: '검객', img: 'drifter', d: '대각선으로 두 칸까지 가요. 부딪힌 상대를 한 칸 밀어요.', s: '대각 두 칸 · 한 칸 밀기', pw: 1, v: 6 },
   C: { n: '바람술사', img: 'windcaller', d: '곧게 두 칸까지 가요. 멈춰서 곧은 줄 세 칸 안의 상대를 바람으로 밀 수도 있어요.', s: '곧게 두 칸 · 바람 밀기', pw: 1, v: 8 },
@@ -86,7 +93,7 @@ function botClash(s, m, role, rnd) { const I = clashInfo(s, m), me = role === 'a
   for (const c of mine) { let sum = 0, mn = Infinity; for (const o of theirs) { const s1 = clone(f), mm = { ...m, ca: role === 'a' ? c : o, cd: role === 'a' ? o : c }; act(s1, mm); const e = evalS(s1, t); sum += e; mn = Math.min(mn, e); }
     const v = sum / theirs.length * .6 + mn * .4 + Math.random() * 6; if (v > bv) { bv = v; best = c; } }
   return best; }
-const MAXT = 24; /* 한 편 24수 */
+const MAXT = 24; /* 한 편 24수(9×9에서도 평균 한 편 22~23수, 그대로 둠) */
 const CFG = { s0: 99, sk: 3, sn: 2 }; /* (예전 주기 금: 끔) 지금은 '조용한 차례' 금(RULE.q0·qn)과 큰바람(RULE.bw0)을 씀 */
 const COMBO = n => n >= 3 ? 6 : n >= 2 ? 3 : 0; /* 한 수에 상대 말 여러 개를 떨어뜨리면 보너스 */
 const LBACK = 8; /* 바람지기 버팀: 처음 떨어지면 제단으로 돌아오고 8점을 잃음 */
@@ -99,7 +106,7 @@ function newGame() {
   const put = (k, x, y, t) => P.push({ id: id++, k, x, y, t });
   const B = BOARDS[RULE.board].form[RULE.form].filter(([k]) => k === 'L' || RULE.set.includes(k));
   for (const [k, x, y] of B) { put(k, x, y, 'b'); put(k, N - 1 - x, N - 1 - y, 'r'); }
-  if (RULE.pawn && RULE.board === 7) for (const [x, y] of PAWNF[RULE.pf] || PAWNF.a) { put('P', x, y, 'b'); put('P', N - 1 - x, N - 1 - y, 'r'); }
+  if (RULE.pawn) for (const [x, y] of BOARDS[RULE.board].pawns || PAWNF[RULE.pf] || PAWNF.a) { put('P', x, y, 'b'); put('P', N - 1 - x, N - 1 - y, 'r'); }
   if (MOD.pawnR) put('P', 2, 2, 'r');
   /* 바람돌: 같은 묶음(받는 돌 합이 같음)을 편마다 다른 순서로 */
   const seed = (RULE.seed != null ? RULE.seed : Math.random() * 1e9) | 0, rn = rng32(seed), sb = []; for (let i = 0; i < 40; i++) sb.push(Math.floor(rn() * RULE.tv));
@@ -159,7 +166,7 @@ function fall(s, p, ev, tx, ty) {
   if (p.k === 'L' && s.lf[p.t] < (RULE.lives || 1)) { const h = altarSpot(s, p.t); if (h) { s.lf[p.t]++; s.bonus[p.t] -= s._gale === 2 ? LBACK / 2 : LBACK; fe.back = 1; ev.push(fe); p.x = h.x; p.y = h.y; p._back = 1; if (RULE.guard) p.gd = 2 * ((p.t === 'r' && MOD.gdR) || RULE.gturns || 1) + 1; ev.push({ e: 'back', id: p.id, x: h.x, y: h.y, t: p.t }); return; } }
   ev.push(fe);
   s.P.splice(s.P.indexOf(p), 1); s.lost[p.t].push(p.k);
-  if (p.k === 'L' && !s.over) s.over = { win: foe(p.t), why: '바람지기가 세 번째로 떨어졌어요' };
+  if (p.k === 'L' && !s.over) s.over = { win: foe(p.t), why: '바람지기가 두 번째로 떨어졌어요' };
 }
 const CRK = 3; let BUMP = 2; applyBoard();
 /* 어깨 밀기: 밀린 말과 옆으로 나란히 붙어 선 같은 편 말(밀리는 방향에 직각인 한 줄)은 같이 밀린다 */
@@ -310,8 +317,8 @@ function leaderRisk(s1, t) { if (s1.over) return s1.over.win !== t && s1.over.wi
   for (const r of allLegal(s1, s1.turn)) { const s2 = clone(s1); if (act(s2, r).some(e => e.e === 'fall' && e.k === 'L' && e.t === t)) return 1; } return 0; }
 /* 봇 수준: 0 쉬움 · 1 조금 쉬움(한 수만 봄, 대장은 지킴) · 2 보통(두 수 앞, 열 번에 한 번 차선) · 3 어려움(두 수 앞 끝까지) */
 const LV = { 0: { rnd: .9, top: 12 }, 1: { d: 2, mix: .4, lim: 500, blind: 1, noise: 300 }, 2: { d: 2, mix: .2, lim: 600, blind: 1, noise: 120 }, 3: { d: 2, mix: .15, lim: 2500, blind: 1, noise: 60 },
-  /* 섬마다 고른 봇(난이도 곡선 68/50/40/32/26/20 맞춤) */
-  i1: { rnd: .9, top: 14 }, i2: { d: 2, mix: .38, lim: 500, blind: 1, noise: 270 }, i3: { d: 2, mix: .15, lim: 600, blind: 1, noise: 110 }, i4: { d: 2, mix: .06, lim: 2000, blind: 1, noise: 35 }, i5: { d: 2, mix: 0, lim: 3000, blind: 1, noise: 10 }, i6: { d: 2, mix: 0, lim: 4000, blind: 1, noise: 4 } };
+  /* 섬마다 고른 봇(난이도 곡선 70/50/40/32/26/20 맞춤, 9×9 판에서 다시 맞춤) */
+  i1: { rnd: .9, top: 14 }, i2: { d: 2, mix: .38, lim: 500, blind: 1, noise: 270 }, i3: { d: 2, mix: .15, lim: 600, blind: 1, noise: 110 }, i4: { d: 2, mix: .06, lim: 2000, blind: 1, noise: 35 }, i5: { d: 2, mix: 0, lim: 4000, blind: 0, noise: 2 }, i6: { d: 2, mix: 0, lim: 4000, blind: 1, noise: 4 } };
 function botPick(s, lv) {
   const P0 = LV[lv] || LV[Math.min(3, lv)] || LV[0]; if (P0.rnd == null) { const P = P0; COH = P.coh || 0; try { return botMove(s, 2, P.lim, P.mix, P.blind, P.noise); } finally { COH = 0; } }
   s = fairView(s, s.turn); const t = s.turn, c = allLegal(s, t).filter(m => !(s.hist && repeats(s, m))).map(m => { const s1 = clone(s); act(s1, m); return { m, e: evalS(s1, t), risk: leaderRisk(s1, t) }; });
@@ -419,7 +426,7 @@ function layout() {
       L.bandR = 54; L.bandB = H - 40; L.boxY = H - 74;
     } else {
     /* 판(땅 칸)이 위 띠(58)~아래 글 칸(H-74) 사이 높이의 87%를 채움. 옆 칸은 접힌 탭(열 때만 판 위에 겹침) */
-    const avail = H - 74 - 58, tw = Math.floor(Math.min(W * .86 / sA, avail * .87 / (sB * .6))), th = Math.round(tw * .6);
+    const avail = H - 74 - 58, tw = Math.floor(Math.min((W - 2 * Math.min(320, W * .2)) / sA, avail * .87 / (sB * .6))) /* 9×9: 판이 옆 칸(왼쪽 말 판·오른쪽 규칙 판) 사이에 들어가게 */, th = Math.round(tw * .6);
     const ex = Math.max(0, avail - sB * th) / 2;
     const oy = Math.round(58 + ex - b0 * th / 2);
     L = { tw, th, ox: oxF(tw), oy, port, boxH: 66, fs: 17, side };
@@ -1096,18 +1103,18 @@ function bossCi(key, src) { loadI('e_' + key, src, im => { BOSS[key] = { im: tea
 bossSheet('moss', '/img/sky/mossfluff.webp', 12, 8); bossSheet('thorn', '/img/sky/thornpod.webp', 12, 8); bossSheet('stone', '/img/sky/stoneguard.webp', 12, 8);
 bossCi('trap', '/img/sky/ci_trapper.webp'); bossCi('ring', '/img/sky/ci_ringer.webp'); bossCi('wind', '/img/sky/ci_windcaller.webp');
 const ISL = [
-  { id: 'moss', bl: 'i1', n: '이끼솜 언덕', who: '이끼솜 몽이', lv: 0, mod: { pawnR: 1 }, rule: '상대가 바람톨 하나를 더 데려와요.', tint: 'rgba(150,225,110,.16)', sky: 'rgba(200,255,200,.10)', props: ['c1_0', 'c4_1', 'c1_7', 'c4_5'],
+  { id: 'moss', bl: 'i1', n: '이끼솜 언덕', who: '이끼솜 몽이', lv: 0, mod: { map: 'moss', pawnR: 1 }, rule: '상대가 바람톨 하나를 더 데려와요.', tint: 'rgba(150,225,110,.16)', sky: 'rgba(200,255,200,.10)', props: ['c1_0', 'c4_1', 'c1_7', 'c4_5'],
     pre: ['어서 와, 바람 건너온 손님.', '우리 언덕은 폭신해서 떨어져도 안 아파… 아마도.', '나는 바람톨 하나를 더 데려왔어. 괜찮지?'], win: ['으앗, 다 굴러가 버렸네.', '다음 섬으로 가는 바람길, 열어 둘게!'], lose: ['헤헤, 오늘은 내가 더 폭신했어.', '숨 고르고 또 와. 언덕은 늘 여기 있어.'] },
-  { id: 'thorn', bl: 'i2', n: '가시꼬투리 덤불', who: '가시꼬투리 톡', lv: 1, mod: { q0: 6 }, rule: '조용한 차례 금이 일찍(4수부터) 가요.', tint: 'rgba(110,130,30,.20)', sky: 'rgba(220,240,160,.10)', props: ['c4_0', 'c4_4', 'c4_8', 'c4_3'],
+  { id: 'thorn', bl: 'i2', n: '가시꼬투리 덤불', who: '가시꼬투리 톡', lv: 1, mod: { map: 'thorn', q0: 6 }, rule: '조용한 차례 금이 일찍(4수부터) 가요.', tint: 'rgba(110,130,30,.20)', sky: 'rgba(220,240,160,.10)', props: ['c4_0', 'c4_4', 'c4_8', 'c4_3'],
     pre: ['쉿, 덤불 가장자리는 금방 갈라져.', '가만히 서 있으면 발밑부터 무너진다구.', '움직이는 쪽이 살아남는 섬이야.'], win: ['톡… 내 가시가 바람에 꺾였네.', '넌 멈추지 않더라. 그게 맞아.'], lose: ['가장자리가 먼저 너를 데려갔어.', '다음엔 한 발 먼저 움직여 봐.'] },
-  { id: 'trap', bl: 'i3', n: '갈대 나루', who: '나루 덫꾼', lv: 1, mod: { wdR: 4 }, rule: '상대가 바람 4를 들고 시작해요.', tint: 'rgba(215,190,110,.22)', sky: 'rgba(255,230,180,.10)', props: ['c3_6', 'c3_4', 'c3_1', 'c3_3'],
-    pre: ['바람 냄새를 미리 모아 뒀지.', '시작부터 바람 넷. 숨은 기술이 금방 깨어날 거야.', '어느 말 발밑이 숨쉬는지 잘 봐 둬.'], win: ['내 덫보다 네 눈이 빨랐군.', '나루 건너는 배, 내어 주지.'], lose: ['숨쉬는 고리를 놓쳤지?', '다음엔 발밑부터 살펴봐.'] },
-  { id: 'ring', bl: 'i4', n: '종소리 벼랑', who: '벼랑 종지기', lv: 2, mod: { upR: 'R' }, rule: '상대 종지기는 처음부터 두 칸 둘레를 울려요(드러나 있음).', tint: 'rgba(170,190,225,.22)', sky: 'rgba(200,215,255,.12)', props: ['c6_0', 'c7_2', 'c6_1', 'c7_1'],
+  { id: 'trap', bl: 'i3', n: '갈대 나루', who: '나루 덫꾼', lv: 1, mod: { map: 'trap', wdR: 6 }, rule: '상대가 바람 6을 들고 시작해요.', tint: 'rgba(215,190,110,.22)', sky: 'rgba(255,230,180,.10)', props: ['c3_6', 'c3_4', 'c3_1', 'c3_3'],
+    pre: ['바람 냄새를 미리 모아 뒀지.', '시작부터 바람 여섯. 숨은 기술이 금방 깨어날 거야.', '어느 말 발밑이 숨쉬는지 잘 봐 둬.'], win: ['내 덫보다 네 눈이 빨랐군.', '나루 건너는 배, 내어 주지.'], lose: ['숨쉬는 고리를 놓쳤지?', '다음엔 발밑부터 살펴봐.'] },
+  { id: 'ring', bl: 'i4', n: '종소리 벼랑', who: '벼랑 종지기', lv: 2, mod: { map: 'ring', upR: 'R' }, rule: '상대 종지기는 처음부터 두 칸 둘레를 울려요(드러나 있음).', tint: 'rgba(170,190,225,.22)', sky: 'rgba(200,215,255,.12)', props: ['c6_0', 'c7_2', 'c6_1', 'c7_1'],
     pre: ['이 종은 숨기지 않아. 처음부터 두 칸까지 울리지.', '소리가 닿는 곳엔 서 있지 마.', '들리면 이미 늦었을 테니까.'], win: ['종소리 사이로 잘도 빠져나가네.', '벼랑 끝 다리, 너에게 내어 줄게.'], lose: ['댕— 오늘 종은 내 편이었어.', '소리 둘레를 세어 보고 다시 와.'] },
-  { id: 'stone', bl: 'i5', n: '돌지기 성채', who: '돌지기 바위몸', lv: 2, mod: { gdR: 2 }, rule: '상대 대장이 돌아오면 빛 막이 두 차례 가요.', tint: 'rgba(200,165,120,.26)', sky: 'rgba(255,225,190,.10)', props: ['c6_4', 'c6_8', 'c6_2', 'c5_2'],
+  { id: 'stone', bl: 'i5', n: '돌지기 성채', who: '돌지기 바위몸', lv: 2, mod: { map: 'stone', gdR: 2 }, rule: '상대 대장이 돌아오면 빛 막이 두 차례 가요.', tint: 'rgba(200,165,120,.26)', sky: 'rgba(255,225,190,.10)', props: ['c6_4', 'c6_8', 'c6_2', 'c5_2'],
     pre: ['…천천히 말하겠다.', '내 대장은 떨어져도 두 차례 빛 막을 두른다.', '밀려면, 막이 걷힐 때를 기다려라.'], win: ['…돌도, 바람엔 깎이는군.', '성문을 연다. 지나가라.'], lose: ['…성채는 오늘도 서 있다.', '막이 걷히는 차례를 세어라.'] },
-  { id: 'wind', bl: 'i6', n: '바람술사의 탑', who: '탑의 바람술사', lv: 3, mod: { bw0: 25 }, rule: '큰바람이 일찍(14수부터) 불어요.', tint: 'rgba(150,170,255,.18)', sky: 'rgba(190,200,255,.14)', props: ['c7_5', 'c7_0', 'c7_6', 'c7_4'],
-    pre: ['여기까지 건너왔구나. 반가워.', '내 탑에선 큰바람이 일찍 불어. 14수부터야.', '화살표를 읽는 쪽이 이긴단다.'], win: ['바람이 네 쪽으로 기울었구나.', '모든 섬을 건넜어. 하늘이 너를 기억할 거야.'], lose: ['바람은 아직 나를 따르네.', '화살표를 한 번 더 보고 오렴.'] },
+  { id: 'wind', bl: 'i6', n: '바람술사의 탑', who: '탑의 바람술사', lv: 3, mod: { map: 'wind', bw0: 19 }, rule: '큰바람이 일찍(11수부터) 불어요.', tint: 'rgba(150,170,255,.18)', sky: 'rgba(190,200,255,.14)', props: ['c7_5', 'c7_0', 'c7_6', 'c7_4'],
+    pre: ['여기까지 건너왔구나. 반가워.', '내 탑에선 큰바람이 일찍 불어. 11수부터야.', '화살표를 읽는 쪽이 이긴단다.'], win: ['바람이 네 쪽으로 기울었구나.', '모든 섬을 건넜어. 하늘이 너를 기억할 거야.'], lose: ['바람은 아직 나를 따르네.', '화살표를 한 번 더 보고 오렴.'] },
 ];
 /* 그린 초상(img/portraits): 섬마다 마을 촌장이 안내, 이야기꾼이 큰바람, 성문지기가 빠른 대전 상대 */
 const HOSTS = { 'chief1-deulme': '들메 촌장', 'chief2-daedeulbo': '대들보 촌장', 'chief3-datjul': '닻줄 촌장', 'chief4-gyeousari': '겨우살이 촌장', 'chief5-ure': '우레 촌장', 'chief6-dolsoe': '돌쇠 촌장', 'chief7-haneul': '하늘 촌장', storyteller: '이야기꾼', 'boss6-gatekeeper': '성문지기' };
@@ -1239,14 +1246,14 @@ function drawPop(now) { const P = POP; if (!P) return; const k = (now - P.t0) / 
   const cx2 = X + 34, cy2 = Y + hh / 2; x.save(); x.beginPath(); x.arc(cx2, cy2, R0, 0, 7); x.fillStyle = P.who.boss ? '#ffd9c4' : '#d9ecff'; x.fill(); x.clip(); if (P.who.boss) portrait(P.who.boss, cx2, cy2 + R0 * 1.48, R0 * 2.5, 1); else drawCi(P.who.ci, cx2, cy2 - R0 * 1.15 + R0 * 3.3, R0 * 3.3); x.restore();
   x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '800 12px system-ui'; x.fillStyle = P.who.boss ? '#ffb27a' : '#9cc9ff'; x.fillText(P.who.n, X + 66, Y + 18); x.font = '700 14px system-ui'; x.fillStyle = '#fff'; x.fillText(wrap(P.text, w - 78)[0], X + 66, Y + 38); x.restore(); }
 const bwMove = () => Math.round(((MOD.bw0 || RULE.bw0) + 1) / 2) + 1;
-const rulesShort = () => ['상대 말을 섬 밖으로 밀어 떨어뜨려요.', '바람 6이면 말 하나를 몰래 올려요. 지고 있으면 차례마다 바람 +1(최대 12).', `${bwMove()}수부터 큰바람: 화살표 줄이 다음 차례 끝에 한 칸 밀려요. 줄 순서는 정해져 있고 그다음 줄도 점선으로 보여요.`, `큰바람 예고 중엔 바람 ${WSH}로 줄을 한 칸 옮기거나, 바람 ${WBR}으로 내 말 하나를 버티게 해요.`, '바람지기가 세 번 떨어지면 져요.', `${MAXT}수 뒤엔 점수가 높은 쪽이 이겨요.`];
-const rulesAll = () => rulesShort().concat(['남은 말(대장 빼고)이 둘 이하면 큰바람이 멈추고 3수 뒤 점수로 판정해요. 대장만 남으면 바로 판정해요.', '바람지기 곁에 우리 편이 있으면 한 수에 두 번 밀어야 움직여요.', '바람톨은 앞(앞 대각선)으로 한 칸 가요. 바람톨을 잃으면 그 편이 바람 3을 얻어요.', '상대 말을 떨어뜨리면 바람 2, 새 칸 세 개를 칠하면 바람 1을 얻어요. 기술 올리기는 한 판 한 번.', '바람돌: 편마다 다른 순서로 받아요(받는 돌은 같은 묶음). 같은 방향 셋, 또는 깃털 1·2·3이면 돌풍 한 번: 고른 상대 말과 양옆 세 칸이 뒤로 한 칸. 돌풍에 떨어진 말은 값의 반만 잃어요.', '맞부딪힘: 붙어 선 말을 밀면 둘 다 몰래 밀기·버티기·비키기를 골라요. 버티기는 바람 1을 쓰고, 비키기는 뒤 칸이 낭떠러지면 못 해요. 밀기끼리는 등받이(바로 뒤 우리 편)가 있는 쪽이 이겨요.', '떨굼 없이 두 차례가 지나면 차례마다 가장자리 한 칸에 금이 가요.', '옆으로 나란히 붙은 말은 같이 밀려요. 앞에 말이 있으면 줄 끝까지 밀려요.', '한 수에 2개를 떨어뜨리면 +3점, 3개면 +6점이에요.', '사방이 상대 색인 칸은 금이 가요. 금 간 칸으로 밀린 말은 바로 떨어져요. 제단엔 금이 가지 않아요.', '바람지기가 떨어지면 적에게서 먼 제단 칸으로 돌아오고 8점을 잃어요. 그 뒤 상대 한 차례는 빛 막으로 밀리지 않아요.', '종지기 종소리는 바람지기를 한 칸만 밀어요.']);
+const rulesShort = () => ['9×9 섬, 편마다 말 다섯과 바람톨 다섯. 상대 말을 섬 밖(구멍 포함)으로 밀어 떨어뜨려요.', '바람 6이면 말 하나를 몰래 올려요. 지고 있으면 차례마다 바람 +1(최대 12).', `${bwMove()}수부터 큰바람: 화살표 줄이 다음 차례 끝에 한 칸 밀려요. 줄 순서는 정해져 있고 그다음 줄도 점선으로 보여요.`, `큰바람 예고 중엔 바람 ${WSH}로 줄을 한 칸 옮기거나, 바람 ${WBR}으로 내 말 하나를 버티게 해요.`, '바람지기가 두 번 떨어지면 져요.', `${MAXT}수 뒤엔 점수가 높은 쪽이 이겨요.`];
+const rulesAll = () => rulesShort().concat(['남은 말(대장 빼고)이 둘 이하면 큰바람이 멈추고 3수 뒤 점수로 판정해요. 대장만 남으면 바로 판정해요.', '바람지기 곁에 우리 편이 있으면 한 수에 두 번 밀어야 움직여요.', '바람톨은 앞(앞 대각선)으로 한 칸 가요. 바람톨을 잃으면 그 편이 바람 3을 얻어요.', '상대 말을 떨어뜨리면 바람 2, 새 칸 세 개를 칠하면 바람 1을 얻어요. 기술 올리기는 한 판 한 번.', '바람돌: 편마다 다른 순서로 받아요(받는 돌은 같은 묶음). 같은 방향 셋, 또는 깃털 1·2·3이면 돌풍 한 번: 고른 상대 말과 양옆 세 칸이 뒤로 한 칸. 돌풍에 떨어진 말은 값의 반만 잃어요.', '맞부딪힘: 붙어 선 말을 밀면 둘 다 몰래 밀기·버티기·비키기를 골라요. 버티기는 바람 1을 쓰고, 비키기는 뒤 칸이 낭떠러지면 못 해요. 밀기끼리는 등받이(바로 뒤 우리 편)가 있는 쪽이 이겨요.', '떨굼 없이 두 차례가 지나면 차례마다 가장자리 한 칸에 금이 가요.', '옆으로 나란히 붙은 말은 같이 밀려요. 앞에 말이 있으면 줄 끝까지 밀려요.', '한 수에 2개를 떨어뜨리면 +3점, 3개면 +6점이에요.', '사방이 상대 색인 칸은 금이 가요. 금 간 칸으로 밀린 말은 바로 떨어져요. 제단엔 금이 가지 않아요.', '바람지기가 처음 떨어지면 적에게서 먼 제단 칸으로 돌아오고 8점을 잃어요. 그 뒤 상대 한 차례는 빛 막으로 밀리지 않아요.', '종지기 종소리는 바람지기를 한 칸만 밀어요.']);
 function botTurn() { if (S.over || S.turn !== 'r') return; BUSY = 1; DANGER = new Set(); const g = GEN;
   setTimeout(() => { if (g !== GEN || S.over || S.turn !== 'r') { BUSY = 0; return; } const t0 = performance.now(); S._wn = null; const up = botUpgrade(S, 'r'); if (up) NOTE = { text: '상대 말 하나가 은은하게 빛나기 시작했어요. 숨은 기술일지 몰라요.', t0: performance.now() };
     if (S._wn) { NOTE = { text: S._wn.a === 'shift' ? `상대가 바람 ${WSH}을 써서 큰바람 줄을 한 칸 옮겼어요.` : `상대 ${josa(KIND[S._wn.k].n, '이', '가')} 바람 ${WBR}을 써서 이번 큰바람을 버텨요.`, t0: performance.now() }; SND.gust(); } const m = botPick(S, botLv()); THINK.push(performance.now() - t0);
     if (m && clashable(S, m)) { CLASH = { m: { ...m }, role: 'd', opp: botClash(S, m, 'a'), pick: -1, t0: performance.now(), g }; return; } botExec(m, g); }, 300); }
 function botExec(m, g) { const d = m ? doMove(m) : 0; setTimeout(() => { if (g !== GEN) return; BUSY = 0; calcDanger(); if (!S.over) SND.chime(); }, d); }
-function restart() { BRACEM = 0; POP = null; GEN++; GAINED = null; HINTS = 3; CLASH = null; UPD = null; GALE = 0; NOTE = null; REV = null; FLASH = null; LFALL = null; LTHREAT = null; S = newGame(); SEL = null; MOVES = []; PEND = null; LAST = null; BEST = null; CARDAT = 0; REPLAY = 0; BUSY = 0; ANIM = []; BIG = null; HINT = null; TQ.length = 0; for (const k in GHOST) delete GHOST[k]; calcDanger(); }
+function restart() { applyBoard(); if (W) layout(); BRACEM = 0; POP = null; GEN++; GAINED = null; HINTS = 3; CLASH = null; UPD = null; GALE = 0; NOTE = null; REV = null; FLASH = null; LFALL = null; LTHREAT = null; S = newGame(); SEL = null; MOVES = []; PEND = null; LAST = null; BEST = null; CARDAT = 0; REPLAY = 0; BUSY = 0; ANIM = []; BIG = null; HINT = null; TQ.length = 0; for (const k in GHOST) delete GHOST[k]; calcDanger(); }
 function replayBest() { if (!BEST || REPLAY) return; const saved = S, savedLast = LAST, g = GEN; REPLAY = 1; S = clone(BEST.s); ANIM = [];
   setTimeout(() => { if (g !== GEN) return; const d = doMove(BEST.m); setTimeout(() => { if (g !== GEN) return; S = saved; LAST = savedLast; REPLAY = 0; ANIM = []; for (const k in GHOST) delete GHOST[k]; CARDAT = performance.now(); }, d + 900); }, 500); }
 function selectPiece(p) { GALE = 0; if (SEL !== p.id) SELN++; SEL = p.id; MOVES = legalR(S, p); for (const m of MOVES) m.thr = threats(S, m); }
