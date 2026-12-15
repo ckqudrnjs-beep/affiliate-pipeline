@@ -342,6 +342,7 @@
   // ───────── 경기 만들기 ─────────
   let ME = 0;   // 내 사람 번호(같이 하기 손님이면 1..3)
   function newMatch(seed, net) {
+    if (st && resultShown && !st._xpDone) tryAward(true);   // 결과를 보다가 바로 다음 판: 아직 못 준 경험치(팀 결과 대기)를 지금 정보로
     winOrbitT = 0; if (winRig) { scene.remove(winRig.group); winRig = null; }
     if (vis) { scene.remove(vis.root); disposeTree(vis.root); }
     for (const fv of fighterVis) { scene && fv.rig && scene.remove(fv.rig.group); fv.tag && fv.tag.remove(); if (fv.glint) scene.remove(fv.glint); }
@@ -352,6 +353,8 @@
     st.paused = true;
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
+    { const PG = window.ISLE_PROG; cosOf = st.fighters.map((f, i) => i === ME ? (PG ? PG.myCos() : {}) : (PG && net && net.cos && net.cos[i] ? PG.parseCos(net.cos[i]) : {})); }
+    xpLastHit = {}; xpAssists = 0; xpRevives = 0;
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = "";
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
@@ -438,7 +441,7 @@
         fv.rig = { group: g, mixer: null, actions: null, postAnimate() {}, playHit() {}, playDeath() { return false; }, weaponAnchor: new THREE.Group(), muzzleFlash: null };
       }
       const tag = document.createElement("div");
-      tag.className = "tag" + (isMate(f) ? " mate" : ""); tag.innerHTML = `<span>${f.name}</span><div class="hp"><i></i></div>`;
+      tag.className = "tag" + (isMate(f) ? " mate" : ""); const ttl = cosOf[f.id] && cosOf[f.id].tag; tag.innerHTML = `<span>${ttl ? `<em style="color:${ttl.col}">${ttl.name}</em>` : ""}${f.name}</span><div class="hp"><i></i></div>`;
       tag.style.display = "none";
       $("tags").appendChild(tag);
       fv.tag = tag; fv.tagName = tag.firstChild; fv.tagHp = tag.querySelector(".hp i"); fv.tagHpBox = tag.querySelector(".hp");
@@ -461,7 +464,7 @@
     if (!wid || wid === "fist") return;
     const len = BOT_LEN[wid] || 0.8;
     const gm = window.GAME_ASSETS.cloneGunModel(S.WEAPONS[wid].model, len);
-    if (gm) { gm.obj.position.set(0, 0.05 - gm.box.max.y, len * (0.5 - 0.36)); gm.obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); wa.add(gm.obj); styleGun(wa, wid, gm); if (fv.rig.lodFar) gunLod(wa, true); }
+    if (gm) { gm.obj.position.set(0, 0.05 - gm.box.max.y, len * (0.5 - 0.36)); gm.obj.traverse(o => { if (o.isMesh) o.castShadow = true; }); wa.add(gm.obj); styleGun(wa, wid, gm); applyGunFinish(wa, cosOf[fv.f.id] && cosOf[fv.f.id].gun); if (fv.rig.lodFar) gunLod(wa, true); }
     if (fv.rig.muzzleFlash) fv.rig.muzzleFlash.position.z = -len * 0.7;
   }
 
@@ -1012,6 +1015,70 @@
       }
     }
   }
+  // ───────── 꾸미기(12/15 BK '오래 한 사람에게 메리트, 플레이 메리트는 안 됨') ─────────
+  // 군복 그림에서 올리브(초록 쪽) 부분만 골라 새 색·얼룩무늬로 바꿈(밝기는 원래 그림에서 → 주름·그늘 유지). 얼굴·장화·장갑·완장은 그대로.
+  // 헬멧 = 몸 높이 위쪽 끝의 올리브 부분. 모두 같은 셰이더 하나(uniform 만 다름) → 새 프로그램·그리기 호출 없음.
+  let cosOf = [];   // 사람 번호 → { suit, helmet, gun, tag } (ISLE_PROG 항목). 판(island-sim)에는 안 넘김
+  const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uHel, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel;
+float skH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float skN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(skH(i), skH(i + vec3(1, 0, 0)), f.x), mix(skH(i + vec3(0, 1, 0)), skH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(skH(i + vec3(0, 0, 1)), skH(i + vec3(1, 0, 1)), f.x), mix(skH(i + vec3(0, 1, 1)), skH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+vec3 isleSkin(vec3 c) {
+  if (uSkOn + uHelOn < 0.5) return c;
+  float w = smoothstep(0.0, 0.015, c.g - c.r * 0.92) * smoothstep(0.0, 0.015, c.g - c.b * 1.15) * step(0.004, c.g);
+  if (w <= 0.0) return c;
+  float k = clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)) / uSkRef, 0.45, 1.7);
+  float h = (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y;
+  vec3 o = c;
+  if (uHelOn > 0.5 && h > uSkHel) o = uHel * k;
+  else if (uSkOn > 0.5) { vec3 q = vSkP * uSkS; float n = skN(q) * 0.65 + skN(q * 2.3 + 7.1) * 0.35; o = (n < 0.4 ? uSkB : n > 0.63 ? uSkC : uSkA) * k; }
+  return mix(c, o, w);
+}
+`;
+  function skinShader(sh, U) {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = "varying vec3 vSkP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position;");
+    sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = isleSkin(diffuseColor.rgb);");
+  }
+  // 몸 기하(쉬는 자세 좌표)에서 위 방향·키를 재서 얼룩 크기(약 20cm)와 헬멧 높이를 정함. 한 번 재서 기하에 기억
+  function skinUniforms(root, ref, cos) {
+    let geo = null; root.traverse(o => { if (!geo && o.isSkinnedMesh) geo = o.geometry; });
+    let B = geo && geo.userData.skBox;
+    if (geo && !B) {
+      geo.computeBoundingBox(); const bb = geo.boundingBox, e = bb.getSize(new THREE.Vector3()), ax = e.y >= e.x && e.y >= e.z ? "y" : e.z >= e.x ? "z" : "x";
+      B = geo.userData.skBox = { up: new THREE.Vector3(ax === "x" ? 1 : 0, ax === "y" ? 1 : 0, ax === "z" ? 1 : 0), min: bb.min[ax], len: e[ax] };
+    }
+    if (!B) B = { up: new THREE.Vector3(0, 1, 0), min: 0, len: 1.8 };
+    const U = { uSkA: { value: new THREE.Color() }, uSkB: { value: new THREE.Color() }, uSkC: { value: new THREE.Color() }, uHel: { value: new THREE.Color() }, uSkOn: { value: 0 }, uHelOn: { value: 0 },
+      uSkRef: { value: ref }, uSkS: { value: 9 / B.len }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) } };
+    setSkin(U, cos);
+    return U;
+  }
+  const SKIN_HELMET_H = 0.885;   // 몸 높이의 몇 % 위가 헬멧
+  function setSkin(U, cos) {
+    const s = cos && cos.suit, h = cos && cos.helmet;
+    U.uSkOn.value = s ? 1 : 0; U.uHelOn.value = h ? 1 : 0;
+    if (s) { U.uSkA.value.set(s.a); U.uSkB.value.set(s.b); U.uSkC.value.set(s.c); }
+    if (h) U.uHel.value.set(h.col);
+  }
+  // 총 마감: 총 재질(공유 GM)의 마감별 복제본을 한 번만 만들어 바꿔 끼움(그리기 호출 그대로)
+  const finCache = {};
+  function finMats(it) {
+    if (finCache[it.id]) return finCache[it.id];
+    const G = gunMats(), mk = (base, amt) => {
+      const m = base.clone(), U = { uFin: { value: new THREE.Color(it.col) }, uFinAmt: { value: amt } };
+      if (it.metal) { m.metalness = 0.75; m.roughness = 0.32; }
+      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.fragmentShader = "uniform vec3 uFin; uniform float uFinAmt;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, uFin * clamp(l / 0.03, 0.55, 1.8), uFinAmt); }"); };
+      m.customProgramCacheKey = () => "gunFin";
+      return m;
+    };
+    return (finCache[it.id] = { poly: mk(G.poly, it.amt || 0.85), metal: mk(G.metal, it.metal ? 0.9 : (it.amt || 0.85) * 0.3) });
+  }
+  function applyGunFinish(root, it) {
+    if (!it || !GM) return;
+    const F = finMats(it);
+    root.traverse(o => { if (!o.isMesh) return; if (o.material === GM.poly) o.material = F.poly; else if (o.material === GM.metal) o.material = F.metal; });
+  }
   function dressMeshy(rig, id, bandHex, f) {
     const model = rig.group.children[0], G = rig.group;
     const src = {}; model.traverse(o => { if (o.isBone) src[o.name.replace(/\./g, "")] = o; });
@@ -1045,13 +1112,13 @@
       hipT.position.copy(_hp.sub(arm.position).applyQuaternion(invArmQ).divide(arm.scale));
     };
     const mats = [], rimU = { value: 1 }, liftU = { value: 0 };
-    let ref = null;
+    let ref = null; const skU = skinUniforms(body, 0.09, f ? cosOf[f.id] : cosOf[ME]);   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
     body.traverse(o => {
       if (!o.isMesh) return;
       const m = o.material.clone(); mats.push(m);   // 봇마다 재질(맞을 때 번쩍임·테두리 빛), 기하·그림은 공유
       m.roughness = 0.8; m.metalness = 0;
-      m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.fragmentShader = "uniform float uRim; uniform float uLift;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim + diffuseColor.rgb * uLift;\n#include <opaque_fragment>"); };
-      m.customProgramCacheKey = () => "soldierRimM";
+      m.onBeforeCompile = sh => { skinShader(sh, skU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.fragmentShader = "uniform float uRim; uniform float uLift;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim + diffuseColor.rgb * uLift;\n#include <opaque_fragment>"); };
+      m.customProgramCacheKey = () => "soldierRimMsk";
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -1490,7 +1557,7 @@
   // 매 프레임 두 뼈 IK(위팔·아래팔)로 손목을 총 안의 표식(오른손 손잡이·왼손 총열 덮개)으로 보내고, 손 방향·손가락 굽힘을 줌.
   // 총 그룹 안의 표식을 따르므로 반동·조준·장전·달리기 흔들림을 그대로 탐. ?arms=code 면 예전 코드 팔.
   const ARMS = QS.get("arms") === "code" ? "code" : "rig";
-  let fpRig = null;
+  let fpRig = null, fpSkinU = null;
   const FP_S = 1.0;   // 팔 크기(사람 1.0 기준)
   function getFpRig() {
     if (fpRig !== null) return fpRig || null;
@@ -1611,6 +1678,8 @@
     };
     const R = side("Right", -1), L = side("Left", 1);
     dressFpArms(meshes, R, L);
+    fpSkinU = skinUniforms(root, 0.06, cosOf[ME]); fpSkinU.uHelOn.value = 0;
+    for (const o of meshes) { o.material.onBeforeCompile = sh => skinShader(sh, fpSkinU); o.material.customProgramCacheKey = () => "fpArmSk"; o.material.needsUpdate = true; }
     root.rotation.y = Math.PI; root.scale.setScalar(FP_S);
     root.userData.fp = true; root.visible = false;
     camera.add(root);
@@ -1815,6 +1884,7 @@
     } else {
       built = window.GAME_ASSETS.createWeaponModel(VM_MODEL[id] || "fist", 0x3fd0c4);
       styleGun(built.group, id, null, built.group.children[0], true);
+      applyGunFinish(built.group, cosOf[ME] && cosOf[ME].gun);
       rebuildArms(built.group, id);
       const tip = muzzleTip(built.group); if (tip) built.muzzlePos = tip;
     }
@@ -2451,6 +2521,7 @@
           if (fv && fv.rig && e.tgt !== ME) { fv.rig.playHit(); fv.hpShowT = 3; }
           if (e.att === ME && e.tgt !== ME) {
             // 12/15 손맛: 연속 맞힘은 '틱'이 반음씩 오름, 조끼 맞힘 '톡' + 파란 표시, 조끼가 깨지면 '차랑' + 밝은 파란 조각
+            xpLastHit[e.tgt] = st.time;
             const now = performance.now(); hitStreak = now - hitLastT < 450 ? hitStreak + 1 : 0; hitLastT = now;
             const tg = st.fighters[e.tgt], brk = !e.zone && (arSeen[e.tgt] || 0) > 0 && tg && tg.armor <= 0;
             if (brk) arSeen[e.tgt] = 0;
@@ -2468,6 +2539,7 @@
           break;
         }
         case "kill": {
+          if (e.att !== ME && e.tgt !== ME && xpLastHit[e.tgt] != null && st.time - xpLastHit[e.tgt] <= 15 && !(st.teamMode && st.fighters[e.tgt] && st.fighters[e.tgt].team === player.team)) xpAssists++;
           const fv = fighterVis[e.tgt];
           if (fv && fv.rig) { fv.deadT = 0; const ok = fv.rig.playDeath(); fv.dieAnim = ok; }
           if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === ME ? "dead" : "");
@@ -2543,7 +2615,7 @@
         case "revived": {
           const tg = st.fighters[e.f]; if (tg) { tg.downed = false; tg.reviveT = 0; }
           feed(`<b>${nameOf(e.f)}</b> 일어남 <span class="w">${nameOf(e.by)} 덕분</span>`, e.f === ME || e.by === ME ? "me" : "");
-          if (e.by === ME) { centerMsg(`살렸어요! ${nameOf(e.f)}`, 1.6); SFX.heal(); }
+          if (e.by === ME) { centerMsg(`살렸어요! ${nameOf(e.f)}`, 1.6); SFX.heal(); xpRevives++; }
           if (e.f === ME) { centerMsg("다시 일어났어요!", 1.6); SFX.heal(); }
           break;
         }
@@ -3404,6 +3476,7 @@
     if (TM && st.over && !win) by += (by ? " · " : "") + `1위 팀 ${st.fighters.filter(o => o.team === st.winTeam).map(o => nameOf(o.id)).join(", ")}`;
     $("r-by").textContent = by;
     $("btn-watch").classList.toggle("hidden", st.over || f.alive);
+    if (window.ISLE_PROG) { tryAward(false); window.ISLE_PROG.showResult(st._xpRes || null, $("r-by")); }
     $("result").classList.remove("hidden");
     $("result").classList.toggle("win", !!win);
     document.body.classList.add("result");
@@ -3411,6 +3484,20 @@
     $("touch").classList.add("hidden");
     if (win) AUD() && AUD().roundWin && AUD().roundWin();
   }
+  // ───────── 경험치 정산(island-prog.js) ─────────
+  let xpLastHit = {}, xpAssists = 0, xpRevives = 0;
+  function xpReady() { const f = player; return st.over || (st.teamMode ? st.teamPlace[f.team] != null : !f.alive); }
+  function tryAward(force) {
+    const PG = window.ISLE_PROG; if (!PG || !st || st._xpDone || !started) return null;
+    if (!force && !xpReady()) return null;
+    const f = player, TM = st.teamMode, nTeams = TM ? 8 / st.teamSize : 8;
+    const win = !!(st.over && (TM ? st.winTeam === f.team : st.winner === ME));
+    const place = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;
+    st._xpDone = true;
+    st._xpRes = PG.award({ surv: f.alive ? st.time : f.deathT, place: win ? 1 : Math.max(win ? 1 : 2, place || nTeams), places: nTeams, win, kills: f.kills | 0, assists: xpAssists, revives: xpRevives, dmg: f.dmgDone || 0 });
+    return st._xpRes;
+  }
+  function xpTick() { if (resultShown && st && !st._xpDone && xpReady() && tryAward(false) && !$("result").classList.contains("hidden")) window.ISLE_PROG.showResult(st._xpRes, $("r-by")); }
   // 1위 장면: 1인칭이라 몸이 없으니, 이길 때만 내 몸(청록 옷)을 세워 사진기가 돈다
   let winRig = null;
   function makeWinRig() {
@@ -3491,6 +3578,7 @@
         if (deathT > 1.1) { const k = Math.max(0, 1 - (deathT - 1.1) / 0.7); selfRig.group.scale.set(1, Math.max(0.02, k), 1); if (k <= 0) selfRig.group.visible = false; }
       }
       if (st.over && !resultShown && player.alive) { resultTimer += realDt; if (resultTimer > 1.2) { inMatch = false; if (document.exitPointerLock) document.exitPointerLock(); showResult(); } }
+      xpTick();
       if (st.over && resultShown && spectate && !st._shownEnd) { st._shownEnd = true; setTimeout(showResult, 1500); }
       if (winOrbitT > 0) {
         winOrbitT += realDt; // 결과 화면 동안 계속 천천히 돈다(반짝이는 처음 3초)
@@ -3555,7 +3643,15 @@
   }
 
   // ───────── 비평가·시험용 훅 ─────────
+  if (window.ISLE_PROG) window.ISLE_PROG.onChange(c => {   // 꾸미기를 바꾸면 내 1인칭 팔·총에 바로
+    cosOf[ME] = c; if (fpSkinU) setSkin(fpSkinU, c), fpSkinU.uHelOn.value = 0;
+    if (vm && vmId !== "fist") { const id = vmId; vmId = null; setViewModel(id); }
+  });
   window.__isle = {
+    prog() { const PG = window.ISLE_PROG; if (!PG) return null; const p = PG.get(); return { ...JSON.parse(JSON.stringify(p)), ...PG.lvInfo(p.xp), last: st && st._xpRes || null, cos: Object.fromEntries(Object.entries(cosOf[ME] || {}).map(([k, v]) => [k, v.id])) }; },
+    addXp(n) { return window.ISLE_PROG ? window.ISLE_PROG.addXp(n) : null; },
+    equip(slot, id) { return window.ISLE_PROG ? window.ISLE_PROG.equip(slot, id) : false; },
+    setCos(i, code) { cosOf[i] = window.ISLE_PROG.parseCos(code); const fv = fighterVis[i]; if (fv && fv.rig) { scene.remove(fv.rig.group); fv.tag && fv.tag.remove(); addFighterVis(st.fighters[i]); } return Object.keys(cosOf[i]); },
     setMode(m) { if (S.MODES[m]) soloMode = m; return soloMode; },
     teams() { return { mode: st.mode, teamsLeft: st.teamsLeft, winTeam: st.winTeam, me: ME, F: st.fighters.map(f => ({ id: f.id, name: f.name, team: f.team, alive: f.alive, downed: f.downed, hp: Math.round(f.hp), rv: +f.reviveT.toFixed(2), place: f.placement, bot: f.isBot, x: +f.x.toFixed(1), z: +f.z.toFixed(1) })) }; },
     downMe() { const e = st.fighters.find(o => o.team !== player.team && o.alive) || null; player.armor = 0; S.applyDamage(st, e, player, 9999, { w: "rifle" }); processEvents(); return player.downed; },

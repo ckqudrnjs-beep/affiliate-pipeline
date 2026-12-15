@@ -34,6 +34,9 @@
   const serverOf = c => { const n = +String(c || "")[0]; return n >= 1 && n <= 5 ? n : 0; };
   const API = QS.get("coopapi") || "/api/coop/isle";
   function wsUrl(r) { const base = QS.get("coopws") || ((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/coop"); return base + "?r=" + r + "&n=" + encodeURIComponent(nick) + "&c=isle"; }
+  const cosMap = {};   // 사람 id → 꾸미기 글(island-prog parseCos 가 아는 id 만 남김)
+  function sendCos() { const P = window.ISLE_PROG; if (P) send({ k: "cos", c: P.cosCode() }); }
+  if (window.ISLE_PROG) window.ISLE_PROG.onChange(() => { if (ws && !NET.active) sendCos(); });
   function send(o) { if (ws && ws.readyState === 1) { const s = typeof o === "string" ? o : J(o); if (s.length <= 6000) ws.send(s); } }
 
   // ───────── 화면 ─────────
@@ -221,8 +224,9 @@
   function onMsg(data) {
     let o; try { o = JSON.parse(data); } catch (e) { return; }
     switch (o.k) {
-      case "hello": myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lbWait = false; lobbyView(); break;
-      case "join": if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (NET.role === "host" && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
+      case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag'
+      case "hello": sendCos(); myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lbWait = false; lobbyView(); break;
+      case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (NET.role === "host" && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
       case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; lbWait = !!o.w; if (Array.isArray(o.L)) lobbyView(lbOrder = o.L); } break;
       case "leave": {
         const wasHost = o.id === hostId; peers = peers.filter(p => p.id !== o.id); hostId = o.host;
@@ -256,7 +260,7 @@
     evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
     hideLobby();
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = NET.role === "host" ? "한 판 더" : "다시 하기"; }
-    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode });
+    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, cos: H.map(h => cosMap[h[0]] || "") });
     if (NET.role === "guest") { const st = c.st(); st.guest = true; st.fighters.forEach(f => { f._buf = []; }); }
     c.startPlay();
     const sz = TEAM_SZ[mode];
