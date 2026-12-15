@@ -9,25 +9,32 @@ canvas{display:block;width:100vw;height:100vh}
 'use strict';
 /* ---------- 규칙 ---------- */
 /* RULE: 판·말·밀기 방식(시험용으로 바꿀 수 있음) */
-const RULE = { board: 7, set: 'WDCR', form: 'spread2', bump: 99, side: 1, ring2: 1, guard: 1, lives: 2, rail: 0, komi: 0, gturns: 1, far: 1, lsoft: 0, anchor: 0, alt: 0, heavy: 2, pawn: 1, pf: 'c', wind: 1, wp: 3, wk: 2, upc: 6, tiles: 1, td: 2, tv: 12, clash: 1, q0: 14, qn: 2, bw0: 29, bwk: 1, trail: 1, gl: 1, fn: 2, fk: 3 };
+const RULE = { board: 9, set: 'WDCR', form: 'spread2', bump: 99, side: 1, ring2: 1, guard: 1, lives: 1, rail: 0, komi: 0, gturns: 1, far: 1, lsoft: 0, anchor: 0, alt: 0, heavy: 2, pawn: 1, pf: 'c', wind: 1, wp: 3, wk: 2, upc: 6, tiles: 1, td: 2, tv: 12, clash: 1, q0: 14, qn: 2, bw0: 29, bwk: 1, trail: 1, gl: 1, fn: 2, fk: 3 };
 /* 섬 규칙(섬 건너기): 상대 편만 다른 한 가지. 시험용으로 바꿀 수 있음 */
 let MOD = {};
 const BOARDS = {
-  9: { mask: ['.#######.','#########','#########','##.######','#########','######.##','#########','#########','.#######.'],
+  /* 9×9: 섬마다 모양이 다름(가운데 구멍·좁은 다리·가장자리 홈으로 떨어질 곳을 많이 둠). 모두 180° 돌려도 같은 모양(두 편 공평) */
+  9: { mask: ["..#####..", "##.###.##", "#########", "###.#.###", "###.#.###", "###.#.###", "#########", "##.###.##", "..#####.."],
+    maps: { moss: [".#######.", "###.#.###", "###.#.###", "###.#.###", "###.#.###", "#########", "#########", "#########", ".#######."],
+    thorn: ["..#####..", ".#######.", "#########", "#.#####.#", "##.###.##", "#.#####.#", "#########", ".#######.", "..#####.."],
+    trap: ["..#####..", "##.###.##", "#########", "#.#####.#", "#.#####.#", "#.#####.#", "#########", "##.###.##", "..#####.."],
+    ring: ["..#####..", "##.###.##", "#########", "###.#.###", "###.#.###", "###.#.###", "#########", "##.###.##", "..#####.."],
+    stone: ["#.#####.#", "##.###.##", "#########", "#.#####.#", ".###.###.", "#.#####.#", "#########", "##.###.##", "#.#####.#"],
+    wind: ["..#####..", ".#######.", "###.#.###", "#########", "###...###", "#########", "###.#.###", ".#######.", "..#####.."] },
     altar: { b: c => c.y >= 7 && c.x >= 3 && c.x <= 5, r: c => c.y <= 1 && c.x >= 3 && c.x <= 5 },
-    form: { block: [['D',2,7],['T',3,7],['L',4,7],['R',5,7],['D',6,7],['C',3,6],['W',4,6]],
-            spread: [['L',4,7],['T',2,7],['R',6,7],['D',1,6],['C',3,5],['W',5,5],['D',7,6]] } },
+    pawns: [[0, 5], [2, 5], [4, 5], [6, 5], [8, 5]],
+    form: { spread2: [['L',4,8],['W',4,7],['R',6,6],['C',1,7],['D',6,8]] } },
   7: { mask: ['.#####.','######.','#.#####','#######','#####.#','.######','.#####.'],
     altar: { b: c => c.y >= 5 && c.x >= 2 && c.x <= 4, r: c => c.y <= 1 && c.x >= 2 && c.x <= 4 },
     altarIn: { b: c => c.y >= 4 && c.y <= 5 && c.x >= 2 && c.x <= 4, r: c => c.y >= 1 && c.y <= 2 && c.x >= 2 && c.x <= 4 },
     form: { inner: [['L',3,5],['W',1,5],['R',5,5],['C',2,6],['D',4,6]], spread2: [['L',3,6],['W',3,5],['R',5,5],['C',1,6],['D',5,6]], spread: [['L',3,6],['W',2,5],['R',4,5],['C',1,6],['D',5,6],['T',5,6]], wide: [['L',3,6],['C',1,6],['D',5,6],['W',1,5],['R',5,5],['T',3,5]], close: [['L',3,6],['C',1,5],['R',5,5],['W',2,4],['D',4,4],['T',3,5]],
             block: [['L',3,6],['C',2,6],['R',4,6],['W',2,5],['D',4,5],['T',3,5]] } } };
 let N, MASK, ALTAR, MID;
-function applyBoard() { BUMP = RULE.bump; const b = BOARDS[RULE.board]; MASK = b.mask; N = MASK.length; ALTAR = RULE.alt && b.altarIn ? b.altarIn : b.altar; MID = (N - 1) / 2; }
+function applyBoard() { BUMP = RULE.bump; const b = BOARDS[RULE.board]; MASK = (MOD.map && b.maps && b.maps[MOD.map]) || b.mask; N = MASK.length; ALTAR = RULE.alt && b.altarIn ? b.altarIn : b.altar; MID = (N - 1) / 2; }
 const isAltar = c => ALTAR.b(c) || ALTAR.r(c);
 const nearAltar = c => D8.some(([dx, dy]) => { const q = { x: c.x + dx, y: c.y + dy }; return ALTAR.b(q) || ALTAR.r(q); });
 const KIND = {
-  L: { n: '바람지기', img: 'sage', d: '제단(밝은 모래 칸) 안에서만 한 칸 움직여요. 곁에 우리 편이 있으면 한 수에 두 번 밀려야 움직여요. 세 번째로 떨어지면 져요.', s: '제단 안 한 칸 · 막이 2', pw: 0, v: 100 },
+  L: { n: '바람지기', img: 'sage', d: '제단(밝은 모래 칸) 안에서만 한 칸 움직여요. 곁에 우리 편이 있으면 한 수에 두 번 밀려야 움직여요. 두 번째로 떨어지면 져요.', s: '제단 안 한 칸 · 막이 1', pw: 0, v: 100 },
   W: { n: '방패지기', img: 'warden', d: '여덟 방향으로 한 칸 가요. 부딪힌 상대를 두 칸 밀어요.', s: '한 칸 · 두 칸 밀기', pw: 2, v: 7 },
   D: { n: '검객', img: 'drifter', d: '대각선으로 두 칸까지 가요. 부딪힌 상대를 한 칸 밀어요.', s: '대각 두 칸 · 한 칸 밀기', pw: 1, v: 6 },
   C: { n: '바람술사', img: 'windcaller', d: '곧게 두 칸까지 가요. 멈춰서 곧은 줄 세 칸 안의 상대를 바람으로 밀 수도 있어요.', s: '곧게 두 칸 · 바람 밀기', pw: 1, v: 8 },
@@ -86,7 +93,7 @@ function botClash(s, m, role, rnd) { const I = clashInfo(s, m), me = role === 'a
   for (const c of mine) { let sum = 0, mn = Infinity; for (const o of theirs) { const s1 = clone(f), mm = { ...m, ca: role === 'a' ? c : o, cd: role === 'a' ? o : c }; act(s1, mm); const e = evalS(s1, t); sum += e; mn = Math.min(mn, e); }
     const v = sum / theirs.length * .6 + mn * .4 + Math.random() * 6; if (v > bv) { bv = v; best = c; } }
   return best; }
-const MAXT = 24; /* 한 편 24수 */
+const MAXT = 24; /* 한 편 24수(9×9에서도 평균 한 편 22~23수, 그대로 둠) */
 const CFG = { s0: 99, sk: 3, sn: 2 }; /* (예전 주기 금: 끔) 지금은 '조용한 차례' 금(RULE.q0·qn)과 큰바람(RULE.bw0)을 씀 */
 const COMBO = n => n >= 3 ? 6 : n >= 2 ? 3 : 0; /* 한 수에 상대 말 여러 개를 떨어뜨리면 보너스 */
 const LBACK = 8; /* 바람지기 버팀: 처음 떨어지면 제단으로 돌아오고 8점을 잃음 */
@@ -99,7 +106,7 @@ function newGame() {
   const put = (k, x, y, t) => P.push({ id: id++, k, x, y, t });
   const B = BOARDS[RULE.board].form[RULE.form].filter(([k]) => k === 'L' || RULE.set.includes(k));
   for (const [k, x, y] of B) { put(k, x, y, 'b'); put(k, N - 1 - x, N - 1 - y, 'r'); }
-  if (RULE.pawn && RULE.board === 7) for (const [x, y] of PAWNF[RULE.pf] || PAWNF.a) { put('P', x, y, 'b'); put('P', N - 1 - x, N - 1 - y, 'r'); }
+  if (RULE.pawn) for (const [x, y] of BOARDS[RULE.board].pawns || PAWNF[RULE.pf] || PAWNF.a) { put('P', x, y, 'b'); put('P', N - 1 - x, N - 1 - y, 'r'); }
   if (MOD.pawnR) put('P', 2, 2, 'r');
   /* 바람돌: 같은 묶음(받는 돌 합이 같음)을 편마다 다른 순서로 */
   const seed = (RULE.seed != null ? RULE.seed : Math.random() * 1e9) | 0, rn = rng32(seed), sb = []; for (let i = 0; i < 40; i++) sb.push(Math.floor(rn() * RULE.tv));
@@ -159,7 +166,7 @@ function fall(s, p, ev, tx, ty) {
   if (p.k === 'L' && s.lf[p.t] < (RULE.lives || 1)) { const h = altarSpot(s, p.t); if (h) { s.lf[p.t]++; s.bonus[p.t] -= s._gale === 2 ? LBACK / 2 : LBACK; fe.back = 1; ev.push(fe); p.x = h.x; p.y = h.y; p._back = 1; if (RULE.guard) p.gd = 2 * ((p.t === 'r' && MOD.gdR) || RULE.gturns || 1) + 1; ev.push({ e: 'back', id: p.id, x: h.x, y: h.y, t: p.t }); return; } }
   ev.push(fe);
   s.P.splice(s.P.indexOf(p), 1); s.lost[p.t].push(p.k);
-  if (p.k === 'L' && !s.over) s.over = { win: foe(p.t), why: '바람지기가 세 번째로 떨어졌어요' };
+  if (p.k === 'L' && !s.over) s.over = { win: foe(p.t), why: '바람지기가 두 번째로 떨어졌어요' };
 }
 const CRK = 3; let BUMP = 2; applyBoard();
 /* 어깨 밀기: 밀린 말과 옆으로 나란히 붙어 선 같은 편 말(밀리는 방향에 직각인 한 줄)은 같이 밀린다 */
@@ -310,8 +317,8 @@ function leaderRisk(s1, t) { if (s1.over) return s1.over.win !== t && s1.over.wi
   for (const r of allLegal(s1, s1.turn)) { const s2 = clone(s1); if (act(s2, r).some(e => e.e === 'fall' && e.k === 'L' && e.t === t)) return 1; } return 0; }
 /* 봇 수준: 0 쉬움 · 1 조금 쉬움(한 수만 봄, 대장은 지킴) · 2 보통(두 수 앞, 열 번에 한 번 차선) · 3 어려움(두 수 앞 끝까지) */
 const LV = { 0: { rnd: .9, top: 12 }, 1: { d: 2, mix: .4, lim: 500, blind: 1, noise: 300 }, 2: { d: 2, mix: .2, lim: 600, blind: 1, noise: 120 }, 3: { d: 2, mix: .15, lim: 2500, blind: 1, noise: 60 },
-  /* 섬마다 고른 봇(난이도 곡선 68/50/40/32/26/20 맞춤) */
-  i1: { rnd: .9, top: 14 }, i2: { d: 2, mix: .38, lim: 500, blind: 1, noise: 270 }, i3: { d: 2, mix: .15, lim: 600, blind: 1, noise: 110 }, i4: { d: 2, mix: .06, lim: 2000, blind: 1, noise: 35 }, i5: { d: 2, mix: 0, lim: 3000, blind: 1, noise: 10 }, i6: { d: 2, mix: 0, lim: 4000, blind: 1, noise: 4 } };
+  /* 섬마다 고른 봇(난이도 곡선 70/50/40/32/26/20 맞춤, 9×9 판에서 다시 맞춤) */
+  i1: { rnd: .9, top: 14 }, i2: { d: 2, mix: .38, lim: 500, blind: 1, noise: 270 }, i3: { d: 2, mix: .15, lim: 600, blind: 1, noise: 110 }, i4: { d: 2, mix: .06, lim: 2000, blind: 1, noise: 35 }, i5: { d: 2, mix: 0, lim: 4000, blind: 0, noise: 2 }, i6: { d: 2, mix: 0, lim: 4000, blind: 1, noise: 4 } };
 function botPick(s, lv) {
   const P0 = LV[lv] || LV[Math.min(3, lv)] || LV[0]; if (P0.rnd == null) { const P = P0; COH = P.coh || 0; try { return botMove(s, 2, P.lim, P.mix, P.blind, P.noise); } finally { COH = 0; } }
   s = fairView(s, s.turn); const t = s.turn, c = allLegal(s, t).filter(m => !(s.hist && repeats(s, m))).map(m => { const s1 = clone(s); act(s1, m); return { m, e: evalS(s1, t), risk: leaderRisk(s1, t) }; });
@@ -413,26 +420,48 @@ function layout() {
     const side = W >= 1100 ? 1 : 0;
     if (!side) { /* 낮은 가로 화면: 왼쪽 칸 lc 에 돌·글·단추, 판은 오른쪽(겹침 없음) */
       const lc = Math.round(Math.min(270, Math.max(180, W * .3))), top = 96, bot = 46, cxm = lc + (W - lc) / 2;
-      const tw = Math.floor(Math.min((W - lc - 16) / sA, (H - top - bot) / (sB * .6))), th = Math.round(tw * .6); /* 땅 칸이 위 띠~아래 띠 높이를 다 씀 */
-      const ex = Math.max(0, (H - bot - top) - sB * th) / 2, oy = Math.round(top + ex - b0 * th / 2);
-      L = { tw, th, ox: Math.round(cxm - (a0 + a1) / 4 * tw), oy, port, boxH: 66, fs: 15, side, lc, cmp: 1 };
+      const tw0 = Math.floor(Math.min((W - lc - 16) / sA, (H - top - bot) / (sB * .6))); /* 땅 칸이 위 띠~아래 띠 높이를 다 씀 */
+      /* 맨 뒤 말 머리가 상대 띠(54~88)에 안 들어가게: 칸·말 머리가 띠·단추와 겹치면 판을 내리거나 줄임(qa9 2번) */
+      const tbw = Math.min(380, W - 116 - lc - 6), fx = [{ x: 0, y: 0, w: lc, h: H }, { x: lc + 6, y: 10, w: tbw, h: 40 }, { x: W - 110, y: 4, w: 106, h: 52 }, { x: lc + 6, y: 54, w: W - lc - 12, h: 34 }, { x: lc + 6, y: H - 40, w: W - lc - 12, h: 34 }];
+      const f = fitBoard(tw0, .6, 90, H - 42, cxm, fx, sB, a0, a1, b0, 1.5);
+      L = { tw: f.tw, th: f.th, ox: f.ox, oy: f.oy, port, boxH: 66, fs: 15, side, lc, cmp: 1 };
       L.bandR = 54; L.bandB = H - 40; L.boxY = H - 74;
     } else {
     /* 판(땅 칸)이 위 띠(58)~아래 글 칸(H-74) 사이 높이의 87%를 채움. 옆 칸은 접힌 탭(열 때만 판 위에 겹침) */
-    const avail = H - 74 - 58, tw = Math.floor(Math.min(W * .86 / sA, avail * .87 / (sB * .6))), th = Math.round(tw * .6);
-    const ex = Math.max(0, avail - sB * th) / 2;
-    const oy = Math.round(58 + ex - b0 * th / 2);
-    L = { tw, th, ox: oxF(tw), oy, port, boxH: 66, fs: 17, side };
-    L.bandR = 58; L.bandB = H - 124; L.boxY = H - 74; }
+    const avail = H - 74 - 58, tw0 = Math.floor(Math.min((W - 2 * Math.min(320, W * .2)) / sA, avail * .87 / (sB * .6))) /* 9×9: 판이 옆 칸(왼쪽 말 판·오른쪽 규칙 판) 사이에 들어가게 */;
+    /* 늘 있는 판(차례 띠·소리 단추·두 점수 띠·아래 글 칸·왼쪽 접힌 말 표·섬 판·바람 모으기·규칙 탭)과 칸·말 머리가 안 겹치게 판 자리·크기를 고름(qa9 1·4번) */
+    const bandB = H - 124, kw = 12 + KS.length * 40 + 44, ibw = Math.min(W - 12, 700);
+    const fx = [{ x: Math.max(8, (W - Math.min(W - 70, 380)) / 2), y: 10, w: Math.min(W - 70, 380), h: 40 }, { x: W - 110, y: 4, w: 106, h: 52 }, { x: W - 396, y: 58, w: 380, h: 60 }, { x: 16, y: bandB, w: 380, h: 34 }, { x: (W - ibw) / 2, y: H - 74, w: ibw, h: 66 },
+      { x: 16, y: 58, w: kw, h: 50 }, { x: 16, y: 118, w: 270, h: 106 }, { x: 16, y: bandB - 136, w: 300, h: 124 }, { x: W - 216, y: 126, w: 200, h: 48 }];
+    const f = fitBoard(tw0, .6, 58, H - 76, W / 2, fx, sB, a0, a1, b0, 1.5);
+    L = { tw: f.tw, th: f.th, ox: f.ox, oy: f.oy, port, boxH: 66, fs: 17, side };
+    L.bandR = 58; L.bandB = bandB; L.boxY = H - 74; }
   }
   L.bw = Math.round(sA * L.tw); L.bh = Math.round(sB * L.th);
   L.D = L.th * (port ? .7 : .9); L.figH = L.th * (port ? 1.2 : 1.5); L.sc = L.figH / 106;
   if (PAT) PAT.setTransform(new DOMMatrix().scale(L.tw * 3.2 / 1024));
 }
+/* 칸(윗면 마름모)과 그 위에 설 말 그림(머리·왕관까지, 키 1.2×figH)이 판들 rs 중 하나와 겹치나 */
+function cellsHit(rs, tw, th, ox, oy, fk) { const hw = tw / 2, hh = th / 2, fh = th * fk * 1.2, mg = 3;
+  for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) { if (MASK[gy][gx] !== '#') continue; const cx = ox + (gx - gy) * hw, cy = oy + (gx + gy + 1) * hh;
+    for (const r of rs) { const px = Math.max(r.x - mg, Math.min(cx, r.x + r.w + mg)), py = Math.max(r.y - mg, Math.min(cy, r.y + r.h + mg)); if (Math.abs(px - cx) / hw + Math.abs(py - cy) / hh < 1) return true;
+      if (r.x - mg < cx + tw * .27 && r.x + r.w + mg > cx - tw * .27 && r.y - mg < cy + th * .25 && r.y + r.h + mg > cy - fh) return true; } } return false; }
+/* 판 크기·자리 고르기: tw0 부터 조금씩 줄이며, 위 top~아래 bot 안에서 가운데부터 위아래로 옮겨 보며 rs 와 안 겹치는 첫 자리 */
+function fitBoard(tw0, k, top, bot, cxm, rs, sB, a0, a1, b0, fk) { let best = null;
+  for (let i = 0; i < 30; i++) { const tw = Math.max(16, Math.floor(tw0 * (1 - i * .02))), th = Math.round(tw * k), ox = Math.round(cxm - (a0 + a1) / 4 * tw), ex = Math.max(0, (bot - top) - sB * th), o0 = top - b0 * th / 2, c = ex / 2;
+    if (!best) best = { tw, th, ox, oy: Math.round(o0 + c) };
+    const tries = [c]; for (let d = 3; d <= c; d += 3) tries.push(c + d, c - d);
+    for (const e of tries) { const oy = Math.round(o0 + e); if (!cellsHit(rs, tw, th, ox, oy, fk)) return { tw, th, ox, oy }; } }
+  return best; }
 /* 격자 → 화면 */
 const PX = (gx, gy) => L.ox + (gx - gy) * L.tw / 2, PY = (gx, gy) => L.oy + (gx + gy) * L.th / 2;
 const CX = (gx, gy) => PX(gx + .5, gy + .5), CY = (gx, gy) => PY(gx + .5, gy + .5);
 function dpath(gx, gy, ins) { const i = ins || 0; x.beginPath(); x.moveTo(PX(gx + i, gy + i), PY(gx + i, gy + i)); x.lineTo(PX(gx + 1 - i, gy + i), PY(gx + 1 - i, gy + i)); x.lineTo(PX(gx + 1 - i, gy + 1 - i), PY(gx + 1 - i, gy + 1 - i)); x.lineTo(PX(gx + i, gy + 1 - i), PY(gx + i, gy + 1 - i)); x.closePath(); }
+/* 판 칸(말 머리 높이 포함)이 가로 띠 y0~y1에서 차지하는 x 범위 */
+function boardSpan(y0, y1) { let a = 1e9, b = -1e9; const hw = L.tw / 2, hh = L.th / 2, fh = L.figH * .8, bw = L.tw * .36;
+  for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) { if (MASK[gy][gx] !== '#') continue; const cx = CX(gx, gy), cy = CY(gx, gy); let e = -1;
+    if (y1 >= cy - hh && y0 <= cy + hh) { const yy = Math.max(y0, Math.min(y1, cy)); e = hw * (1 - Math.abs(yy - cy) / hh); }
+    if (y1 >= cy - hh - fh && y0 <= cy) e = Math.max(e, bw); if (e >= 0) { a = Math.min(a, cx - e); b = Math.max(b, cx + e); } } return [a, b]; }
 function gridAt(px, py) { const a = (px - L.ox) / (L.tw / 2), b = (py - L.oy) / (L.th / 2); return [Math.floor((a + b) / 2), Math.floor((b - a) / 2)]; }
 function rr(X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); }
 const hash = rh;
@@ -446,11 +475,12 @@ function softCloud(X, Y, w, a, sd) { for (let k = 0; k < 6; k++) { const px = X 
 let SKYC = 1, SKYP = 1, SKYT = 0, QSKY = 1;
 function skyIm(n) { const im = IMG['sky' + n]; return im && im.naturalWidth ? im : (IMG.sky && IMG.sky.naturalWidth ? IMG.sky : null); }
 function drawSky(now) {
-  const want = SCR === 'map' ? (SELI >= 0 && SELI < ISL.length ? ISKY[SELI] : 1) : ISLE() ? ISKY[CUR] : QSKY; if (want !== SKYC) { SKYP = SKYC; SKYC = want; SKYT = now; }
+  const want = SCR === 'map' ? MAPSKY : ISLE() ? ISKY[CUR] : QSKY; if (want !== SKYC) { SKYP = SKYC; SKYC = want; SKYT = now; }
   const cover = (im, al) => { const s = Math.max(W / im.naturalWidth, H / im.naturalHeight); const w = im.naturalWidth * s, h = im.naturalHeight * s; x.globalAlpha = al; x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); x.globalAlpha = 1; };
   const im = skyIm(SKYC), ip = skyIm(SKYP), fk = Math.min(1, (now - SKYT) / 700);
   if (im) { if (ip && fk < 1) cover(ip, 1); cover(im, fk < 1 && ip ? fk : 1); }
   else { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#6fb9ea'); g.addColorStop(1, '#e6f5fc'); x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  if (SCR === 'map') return;
   const g2 = x.createLinearGradient(0, H * .55, 0, H); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(1, 'rgba(235,246,255,.55)'); x.fillStyle = g2; x.fillRect(0, H * .55, W, H * .45);
   for (let i = 0; i < 5; i++) { const big = i % 2 === 0, w = (big ? 1.9 : 1.2) * L.tw * (1 + hash(i, 5)), X = ((hash(i, 3) * (W + w) + now * .004 * (1 + i % 3)) % (W + w)) - w, Y = H * (.12 + .8 * hash(i, 9));
     softCloud(X + w / 2, Y, w, big ? .42 : .32, i); }
@@ -774,25 +804,32 @@ function hud(now) {
   if (PENDT && L.side) { const t = PENDT; x.font = '800 15px system-ui'; const w = x.measureText(t).width + 28;
     x.globalAlpha = .93; x.fillStyle = '#2a1c10'; rr((W - w) / 2, L.bandB - 3, w, 40, 12); x.fill(); x.globalAlpha = 1; x.strokeStyle = '#ffd166'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#ffd166'; x.textAlign = 'center'; x.fillText(t, W / 2, L.bandB + 17); }
   /* PC: 왼쪽 위 말 표, 오른쪽 위 짧은 규칙(더 보기) — 판의 빈 모서리에 겹쳐 둠 */
-  let lvY = 0;
-  if (L.side && KINDHIDE) { const px0 = 16, py0 = 58, gs = 34, pw = 12 + KS.length * (gs + 6) + 44, ph = gs + 16; /* 접힌 말 표: 작은 그림 줄, 누르면 펼침 */
+  let lvY = 0, kindModal = false;
+  /* 펼친 말 표가 들어갈 자리가 있나: 판 칸·말 머리, 아래 섬 판, 바람 모으기 판과 안 겹칠 때만 펼쳐 둠. 없으면 접힌 탭(누르면 가운데 창) — qa9 1번 */
+  const kRowH = 48, kPH = 36 + kRowH * KS.length, kLvTop = 58 + kPH + 4, kBot = RULE.tiles ? L.bandB - 136 : L.bandB;
+  const kFit = L.side && kLvTop + 106 + 8 <= kBot && !cellsHit([{ x: 16, y: 58, w: 270, h: kPH }, { x: 16, y: kLvTop, w: 270, h: 106 }], L.tw, L.th, L.ox, L.oy, L.figH / L.th);
+  if (L.side && (KINDHIDE || !kFit)) { const px0 = 16, py0 = 58, gs = 34, pw = 12 + KS.length * (gs + 6) + 44, ph = gs + 16; /* 접힌 말 표: 작은 그림 줄, 누르면 펼침 */
     x.fillStyle = 'rgba(30,22,14,.82)'; rr(px0, py0, pw, ph, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
     KS.forEach((k, i) => glyph(k, px0 + 8 + i * (gs + 6), py0 + 8, gs, 'b')); x.font = '800 18px system-ui'; x.fillStyle = '#ffd166'; x.textAlign = 'center'; x.fillText('▸', px0 + pw - 22, py0 + ph / 2);
-    PANELS.push({ x: px0, y: py0, w: pw, h: ph, label: 'kinds' }); BTN.push({ x: px0, y: py0, w: pw, h: ph, fn: () => { KINDHIDE = false; }, label: 'kinds-open' }); lvY = py0 + ph + 16; }
-  if (L.side && !KINDHIDE) { const pw = 270, px0 = 16, py0 = 58, gs = 40, rowH = gs + 8;
-    x.fillStyle = 'rgba(30,22,14,.82)'; rr(px0, py0, pw, 36 + rowH * KS.length, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
-    x.font = `800 ${fs - 2}px system-ui`; x.fillStyle = '#ffd166'; x.textAlign = 'left'; x.fillText('말 움직임', px0 + 12, py0 + 17); button(px0 + pw - 62, py0 + 4, 54, 26, '접기', 0, () => { KINDHIDE = true; }, 12);
-    KS.forEach((k, i) => { const Y = py0 + 30 + i * rowH; glyph(k, px0 + 8, Y, gs, 'b'); badge(k, 'b', px0 + gs + 24, Y + gs * .3, 20);
-      x.font = `800 ${fs - 3}px system-ui`; x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(KIND[k].n, px0 + gs + 40, Y + gs * .3); x.font = `600 ${fs - 5}px system-ui`; x.fillStyle = '#cfe6ff'; x.fillText(KIND[k].s, px0 + gs + 18, Y + gs * .78); });
-    PANELS.push({ x: px0, y: py0, w: pw, h: 36 + rowH * KS.length, label: 'kinds' }); lvY = py0 + 36 + rowH * KS.length + 10; }
-  if (L.side) { const rw = 380, rx = W - 16 - rw, ry = L.bandR + 68, lines = RULEHIDE ? [] : RULEMORE ? rulesAll() : rulesShort();
-    x.font = `600 ${fs - 3}px system-ui`; const wr = lines.map(t => wrap(t, rw - 24)); let hh = 0; wr.forEach(w => hh += w.length * (fs + 1) + 5);
-    if (RULEHIDE) { x.fillStyle = 'rgba(30,22,14,.86)'; rr(rx + rw - 200, ry, 200, 48, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke(); PANELS.push({ x: rx + rw - 200, y: ry, w: 200, h: 48, label: 'rules' }); x.textAlign = 'left'; x.font = `800 ${fs - 2}px system-ui`; x.fillStyle = '#ffd166'; x.fillText('규칙', rx + rw - 188, ry + 24); button(rx + rw - 120, ry + 7, 108, 34, '펼치기', 0, () => { RULEHIDE = false; }, 14); } else {
-    PANELS.push({ x: rx, y: ry, w: rw, h: hh + 84, label: 'rules' });
-    x.fillStyle = 'rgba(30,22,14,.86)'; rr(rx, ry, rw, hh + 84, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
-    x.textAlign = 'left'; x.font = `800 ${fs - 2}px system-ui`; x.fillStyle = '#ffd166'; x.fillText('규칙', rx + 12, ry + 18); let Y = ry + 40; x.font = `600 ${fs - 3}px system-ui`; x.fillStyle = '#f3ead8';
-    for (const w of wr) { for (const ln of w) { x.fillText(ln, rx + 12, Y); Y += fs + 1; } Y += 5; }
-    button(rx + 12, Y - 4, 110, 34, RULEMORE ? '줄이기' : '더 보기', 0, () => { RULEMORE = !RULEMORE; }, 14); button(rx + 130, Y - 4, 110, 34, '접기', 0, () => { RULEHIDE = true; RULEMORE = false; }, 14); } }
+    PANELS.push({ x: px0, y: py0, w: pw, h: ph, label: 'kinds' }); BTN.push({ x: px0, y: py0, w: pw, h: ph, fn: () => { KINDHIDE = false; KINDASK = true; }, label: 'kinds-open' }); lvY = py0 + ph + 16;
+    kindModal = !KINDHIDE && KINDASK; }
+  if (L.side && !KINDHIDE && kFit) { const pw = 270, px0 = 16, py0 = 58, gs = 40, rowH = kRowH;
+    x.fillStyle = 'rgba(30,22,14,.82)'; rr(px0, py0, pw, kPH, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
+    kindRows(px0, py0, pw, gs, rowH, fs); button(px0 + pw - 62, py0 + 4, 54, 26, '접기', 0, () => { KINDHIDE = true; KINDASK = false; }, 12);
+    PANELS.push({ x: px0, y: py0, w: pw, h: kPH, label: 'kinds' }); lvY = kLvTop + 6; }
+  if (L.side) { const lines = RULEHIDE ? [] : RULEMORE ? rulesAll() : rulesShort(), top0 = L.bandR + 68, ibR = W / 2 + Math.min(W - 12, 700) / 2;
+    /* 규칙 판: 판 칸(말 머리 포함)을 가리지 않는 자리·폭·글 크기를 고름(오른쪽 위 → 오른쪽 아래). 안 맞으면 접힌 탭, 더 보기는 가운데 창 */
+    const fitR = (rw, ph) => { const rx = W - 16 - rw; for (const ry of [top0, Math.min(H - 16, rx < ibR + 8 ? H - 190 : H - 16) - ph]) if (ry >= top0 && rx >= boardSpan(ry, ry + ph)[1] + 10) return [rx, ry]; return null; };
+    let pk = null;
+    if (!RULEHIDE) for (const f of [fs - 3, fs - 4]) { for (const rw of [380, 350, 320, 290, 260]) { x.font = `600 ${f}px system-ui`; const wr = lines.map(t => wrap(t, rw - 48)); let hh = 0; wr.forEach(w => hh += w.length * (f + 4) + 5); const at = fitR(rw, hh + 90); if (at) { pk = { f, rw, wr, hh, rx: at[0], ry: at[1], modal: 0 }; break; } } if (pk) break; }
+    if (!RULEHIDE && !pk && (RULEMORE || RULEASK)) { const f = fs - 3, rw = Math.min(W - 40, 560); x.font = `600 ${f}px system-ui`; const wr = lines.map(t => wrap(t, rw - 48)); let hh = 0; wr.forEach(w => hh += w.length * (f + 4) + 5); pk = { f, rw, wr, hh, rx: (W - rw) / 2, ry: Math.max(12, (H - hh - 110) / 2), modal: 1 }; }
+    if (RULEHIDE || !pk) { const tw0 = 200, at = fitR(tw0, 48) || [W - 16 - tw0, top0], tx = at[0], ty = at[1]; panelBox(tx, ty, tw0, 48, 18); PANELS.push({ x: tx, y: ty, w: tw0, h: 48, label: 'rules' }); x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = `${fs}px ${JUA}`; x.fillStyle = '#ffd98a'; x.fillText('규칙', tx + 16, ty + 25); pbutton(tx + tw0 - 118, ty + 7, 106, 34, '펼치기', 0, () => { RULEHIDE = false; RULEASK = true; }, 15); } else {
+    const { f, rw, wr, hh, rx, ry, modal } = pk, pad = 24, ph = hh + 90 + (modal ? 14 : 0); const b0 = BTN.length; if (modal) { x.fillStyle = 'rgba(10,16,24,.38)'; x.fillRect(0, 0, W, H); }
+    PANELS.push({ x: rx, y: ry, w: rw, h: ph, label: 'rules' }); panelBox(rx, ry, rw, ph, 30);
+    x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = `${fs}px ${JUA}`; x.fillStyle = '#ffd98a'; x.fillText('규칙', rx + pad + 8, ry + 27 + (modal ? 4 : 0)); let Y = ry + 50 + (modal ? 4 : 0); x.font = `600 ${f}px system-ui`; x.fillStyle = '#f3ead8';
+    for (const w of wr) { for (const ln of w) { x.fillText(ln, rx + pad, Y); Y += f + 4; } Y += 5; }
+    pbutton(rx + pad, Y - 2, 110, 36, RULEMORE ? '줄이기' : '더 보기', 0, () => { RULEMORE = !RULEMORE; }, 15); pbutton(rx + pad + 118, Y - 2, 110, 36, '접기', 0, () => { RULEHIDE = true; RULEMORE = false; RULEASK = false; }, 15);
+    if (modal) { const mine = BTN.splice(b0); BTN.unshift(...mine, { x: 0, y: 0, w: W, h: H, fn: () => {}, label: '' }); } } }
   /* 아래 글 칸(줄 수만큼 높이) */
   const p = SEL && S.P.find(q => q.id === SEL), lines = [];
   if (LAST && !S.over && !p) lines.push([LAST.who === 'r' ? '#ffb27a' : '#9cc9ff', LAST.text, 800]);
@@ -825,22 +862,31 @@ function hud(now) {
   if (RULE.tiles) { if (port) rack(ibx + 10, by + bh - 56 - RKH, ibw - 20, 0); else rack(16, L.bandB - 136, 300, 1); }
   if (port) button(ibx + 10, by + bh - 56, 150, 48, lvL ? '섬 지도' : `상대: ${LVN[LEVEL]}`, 0, lvFn, 15); else { const ly = lvY || 100; x.fillStyle = 'rgba(30,22,14,.88)'; rr(16, ly - 6, 270, 106, 12); x.fill(); PANELS.push({ x: 16, y: ly - 6, w: 270, h: 106, label: 'lvpanel' }); if (lvL) { x.font = '800 14px system-ui'; x.fillStyle = '#ffd166'; x.textAlign = 'left'; x.fillText(`${lvL} · ${LVN[ISLE().lv]}`, 26, ly + 20); } else button(22, ly, 258, 44, `상대 수준: ${LVN[LEVEL]}`, 0, lvFn, 15); button(22, ly + 50, 258, 44, '섬 지도', 0, toMap, 15); }
   if (S.turn === 'b' && !BUSY && !S.over && !REPLAY) { const hl = HINTS > 0 ? `추천 수 ${HINTS}번` : '추천 다 썼어요', hf = HINTS > 0 ? showHint : () => {}; if (port) button(ibx + ibw - 150, by + bh - 56, 140, 48, hl, 0, hf, 15); else button(ibx + ibw - hintW - 10, by + (bh - 44) / 2, hintW, 44, hl, 0, hf, 14); }
+  if (kindModal) { /* 자리가 없을 때 탭을 누르면: 가운데 창으로 말 표(바깥을 누르거나 접기로 닫음) */
+    const pw = 300, gs = 40, rowH = 48, ph = 36 + rowH * KS.length + 8, px0 = Math.round((W - pw) / 2), py0 = Math.round(Math.max(8, (H - ph) / 2)), b0 = BTN.length, close = () => { KINDHIDE = true; KINDASK = false; };
+    x.fillStyle = 'rgba(10,16,24,.38)'; x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(30,22,14,.95)'; rr(px0, py0, pw, ph, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
+    kindRows(px0, py0, pw, gs, rowH, fs); button(px0 + pw - 62, py0 + 4, 54, 26, '접기', 0, close, 12);
+    const mine = BTN.splice(b0); BTN.unshift(...mine, { x: px0, y: py0, w: pw, h: ph, fn: () => {}, label: '' }, { x: 0, y: 0, w: W, h: H, fn: close, label: '' }); }
 }
+/* 말 표 줄들(PC 왼쪽 판·가운데 창 같이 씀) */
+function kindRows(px0, py0, pw, gs, rowH, fs) { x.font = `800 ${fs - 2}px system-ui`; x.fillStyle = '#ffd166'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('말 움직임', px0 + 12, py0 + 17);
+  KS.forEach((k, i) => { const Y = py0 + 30 + i * rowH; glyph(k, px0 + 8, Y, gs, 'b'); badge(k, 'b', px0 + gs + 24, Y + gs * .3, 20);
+    x.font = `800 ${fs - 3}px system-ui`; x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(KIND[k].n, px0 + gs + 40, Y + gs * .3); x.font = `600 ${fs - 5}px system-ui`; x.fillStyle = '#cfe6ff'; x.fillText(KIND[k].s, px0 + gs + 18, Y + gs * .78); }); }
 function card(now) {
   const k = Math.min(1, (now - CARDAT) / 250); x.fillStyle = `rgba(10,20,30,${.45 * k})`; x.fillRect(0, 0, W, H);
   award(); const isl = ISLE(), nx = !isl && S.over.win === 'b' && LEVEL < 3, cw = Math.min(W - 24, 420), ch = nx ? 472 : 420, X = (W - cw) / 2, Y = (H - ch) / 2 + (1 - k) * 30; x.globalAlpha = k;
-  x.fillStyle = '#2a1e13'; rr(X, Y, cw, ch, 18); x.fill(); x.strokeStyle = '#ffd166'; x.lineWidth = 3; x.stroke();
+  panelBox(X, Y, cw, ch);
   const win = S.over.win, title = win === 'b' ? '내가 이겼어요!' : win === 'r' ? '상대가 이겼어요' : '비겼어요';
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 30px system-ui'; x.fillStyle = win === 'b' ? '#ffd166' : win === 'r' ? '#ffb27a' : '#fff'; x.fillText(title, W / 2, Y + 40);
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `30px ${JUA}`; x.fillStyle = win === 'b' ? '#ffd98a' : win === 'r' ? '#ffc29a' : '#fff4dc'; x.fillText(title, W / 2, Y + 44);
   const sc = score(S); x.font = '600 15px system-ui'; x.fillStyle = '#e8dcc8'; x.fillText(S.over.why, W / 2, Y + 72); x.fillText(/점수/.test(S.over.why) ? `내가 둔 수 ${S.n.b}수` : `점수 ${sc.b} : ${sc.r} · 내가 둔 수 ${S.n.b}수`, W / 2, Y + 94);
-  const row = (lbl, arr, t, YY) => { x.textAlign = 'left'; x.font = '700 14px system-ui'; x.fillStyle = '#cfe6ff'; x.fillText(lbl, X + 18, YY); const fx0 = X + 18 + x.measureText(lbl).width + 22, gap = Math.min(28, (X + cw - 20 - fx0) / Math.max(1, arr.length)); arr.forEach((kk, i) => { const kk2 = Math.max(0, Math.min(1, (now - CARDAT - 250 - i * 120) / 220)); if (kk2 > 0) faceDot(kk, t, fx0 + i * gap, YY, 11 * back(kk2)); }); if (!arr.length) { x.fillStyle = '#a99'; x.fillText('없어요', fx0 - 10, YY); } };
+  const row = (lbl, arr, t, YY) => { x.textAlign = 'left'; x.font = '700 14px system-ui'; x.fillStyle = '#cfe6ff'; x.fillText(lbl, X + 26, YY); const fx0 = X + 26 + x.measureText(lbl).width + 22, gap = Math.min(28, (X + cw - 20 - fx0) / Math.max(1, arr.length)); arr.forEach((kk, i) => { const kk2 = Math.max(0, Math.min(1, (now - CARDAT - 250 - i * 120) / 220)); if (kk2 > 0) faceDot(kk, t, fx0 + i * gap, YY, 11 * back(kk2)); }); if (!arr.length) { x.fillStyle = '#a99'; x.fillText('없어요', fx0 - 10, YY); } };
   row(`떨어뜨린 말 ${S.lost.r.length}개`, S.lost.r, 'r', Y + 140); row(`잃은 말 ${S.lost.b.length}개`, S.lost.b, 'b', Y + 172);
-  x.textAlign = 'left'; x.font = '800 15px system-ui'; x.fillStyle = '#ffd166'; x.fillText('이 판 최고의 수', X + 18, Y + 208);
-  x.font = '600 14px system-ui'; x.fillStyle = '#fff'; let yy = Y + 230; for (const ln of wrap(BEST ? BEST.text : '큰 수가 없었어요.', cw - 36).slice(0, 3)) { x.fillText(ln, X + 18, yy); yy += 20; }
-  if (nx) button(X + 18, Y + ch - 180, cw - 36, 44, `다음엔 '${LVN[LEVEL + 1]}'에 도전해 볼래요?`, 0, () => { setLevel(LEVEL + 1); restart(); }, 15);
-  if (BEST) button(X + 18, Y + ch - 128, cw - 36, 44, '최고의 수 다시 보기', 0, replayBest);
-  if (isl) { button(X + 18, Y + ch - 72, (cw - 48) / 2, 54, '다시 하기', 0, restart, 16); button(X + 30 + (cw - 48) / 2, Y + ch - 72, (cw - 48) / 2, 54, '이야기 듣기', 1, () => { TALK = { i: CUR, kind: S.over.win === 'b' ? 'win' : 'lose', n: 0, t0: performance.now() }; }, 16); }
-  else { button(X + 18, Y + ch - 72, (cw - 48) / 2, 54, '다시 하기', 1, restart, 16); button(X + 30 + (cw - 48) / 2, Y + ch - 72, (cw - 48) / 2, 54, '섬 지도', 0, toMap, 16); }
+  x.textAlign = 'left'; x.font = '800 15px system-ui'; x.fillStyle = '#ffd98a'; x.fillText('이 판 최고의 수', X + 26, Y + 208);
+  x.font = '600 14px system-ui'; x.fillStyle = '#fff'; let yy = Y + 230; for (const ln of wrap(BEST ? BEST.text : '큰 수가 없었어요.', cw - 52).slice(0, 3)) { x.fillText(ln, X + 26, yy); yy += 20; }
+  if (nx) pbutton(X + 26, Y + ch - 180, cw - 52, 44, `다음엔 '${LVN[LEVEL + 1]}'에 도전해 볼래요?`, 0, () => { setLevel(LEVEL + 1); restart(); }, 15);
+  if (BEST) pbutton(X + 26, Y + ch - 128, cw - 52, 44, '최고의 수 다시 보기', 0, replayBest);
+  if (isl) { pbutton(X + 26, Y + ch - 76, (cw - 60) / 2, 54, '다시 하기', 0, restart, 16); pbutton(X + 34 + (cw - 60) / 2, Y + ch - 76, (cw - 60) / 2, 54, '이야기 듣기', 1, () => { TALK = { i: CUR, kind: S.over.win === 'b' ? 'win' : 'lose', n: 0, t0: performance.now() }; }, 16); }
+  else { pbutton(X + 26, Y + ch - 76, (cw - 60) / 2, 54, '다시 하기', 1, restart, 16); pbutton(X + 34 + (cw - 60) / 2, Y + ch - 76, (cw - 60) / 2, 54, '섬 지도', 0, toMap, 16); }
   if (GAINED) { x.textAlign = 'center'; x.font = '700 13px system-ui'; x.fillStyle = '#8fd0ff'; x.fillText(`경험치 +${GAINED.g} · 레벨 ${lvOf(PROG.xp)}${GAINED.up ? ' (올랐어요!)' : ''}`, W / 2, Y + 116); }
   x.globalAlpha = 1;
 }
@@ -968,7 +1014,7 @@ const LVN = ['쉬움', '조금 쉬움', '보통', '어려움'];
 function setLevel(v) { LEVEL = v; try { localStorage.setItem('bt_lv4', v); } catch (e) {} }
 let PANELS = []; const scrSig = () => `${SCR}|${TALK ? TALK.kind + TALK.i : ''}|${GEN}|${S && S.over && CARDAT && performance.now() >= CARDAT ? 'c' : ''}`;
 let GAMES = 0; try { const v = +localStorage.getItem('bt_games'); if (Number.isFinite(v) && v > 0) GAMES = Math.min(1e6, Math.floor(v)); } catch (e) {}
-let RULEHIDE = GAMES >= 1, KINDHIDE = GAMES >= 1, BRACEM = 0, WXY = null, WLBL = null, GUARD = 0, LASTSIG = '';
+let RULEASK = false, RULEHIDE = GAMES >= 1, KINDHIDE = GAMES >= 1, KINDASK = false, BRACEM = 0, WXY = null, WLBL = null, GUARD = 0, LASTSIG = '';
 let HINTS = 3, RULEMORE = false, LTHREAT = null, LFALL = null, CLASH = null, UPD = null, GALE = 0, NOTE = null, REV = null, FLASH = null, OVB = 0;
 /* ---------- 배경 음악(CC0 두 곡, audio/LICENSE.md): 효과음과 따로 켜고 끔, 작게, 후반·대장 위험이면 긴장 곡으로 천천히 바뀜 ---------- */
 const MUS = { on: true, vol: .14, g: {}, mg: null, cur: '', tt: 0, loading: 0, ok: 0 }; try { MUS.on = localStorage.getItem('bt_music') !== '0'; } catch (e) {}
@@ -1047,17 +1093,17 @@ function galeMode() { if (S.turn !== 'b' || BUSY || S.over || !galeOK(S, 'b')) r
 function doUpgrade(id) { if (!upgrade(S, 'b', id)) return false; const p = S.P.find(q => q.id === id); UPD = { st: 'done', k: p.k, t0: performance.now() }; SND.chime(); return true; }
 /* 낮은 화면: 창을 통째로 줄여 그리고 단추 자리도 같이 줄임 */
 function fitDraw(need, f) { const sc = Math.min(1, (H - 4) / need); if (sc >= 1) return f(); const W0 = W, H0 = H, b0 = BTN.length; x.save(); x.scale(sc, sc); W = W0 / sc; H = H0 / sc; try { f(); } finally { W = W0; H = H0; x.restore(); for (let i = b0; i < BTN.length; i++) { const b = BTN[i]; b.x *= sc; b.y *= sc; b.w *= sc; b.h *= sc; } } }
-function panelBox(X, Y, w, h) { x.fillStyle = '#2b2016'; rr(X, Y, w, h, 16); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 4; x.stroke(); x.strokeStyle = 'rgba(255,209,102,.35)'; x.lineWidth = 1.5; rr(X + 5, Y + 5, w - 10, h - 10, 12); x.stroke(); }
+function panelBox(X, Y, w, h, dd) { /* 지도와 같은 그린 가죽 판(ui_panel, 9칸 늘이기). 그림이 없으면 칠한 판 */ if (nine(IMG.uiPanel, X, Y, w, h, 120, dd || Math.max(18, Math.min(56, h * .26, w * .16)))) return; x.fillStyle = '#2b2016'; rr(X, Y, w, h, 16); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 4; x.stroke(); x.strokeStyle = 'rgba(255,209,102,.35)'; x.lineWidth = 1.5; rr(X + 5, Y + 5, w - 10, h - 10, 12); x.stroke(); }
 function drawUpd(now) { x.fillStyle = 'rgba(10,16,24,.35)'; x.fillRect(0, 0, W, H);
   if (UPD.st === 'pick') { const c = S.P.filter(q => q.t === 'b' && UP[q.k]), w = Math.min(W - 24, 420), rh2 = 58, h = 92 + c.length * rh2 + 56, X = (W - w) / 2, Y = Math.max(H < 520 ? 8 : 60, (H - h) / 2);
     panelBox(X, Y, w, h); x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '900 18px system-ui'; x.fillStyle = '#ffd166'; x.fillText('누구를 몰래 올릴까요?', X + 18, Y + 28); x.font = '600 13px system-ui'; x.fillStyle = '#d8ccb6'; x.fillText(`바람 ${RULE.upc}을 써요. 상대는 그 말의 은은한 빛만 봐요.`, X + 18, Y + 54);
     c.forEach((q, i) => { const ry2 = Y + 76 + i * rh2; x.fillStyle = 'rgba(255,255,255,.06)'; rr(X + 12, ry2, w - 24, rh2 - 6, 10); x.fill(); faceDot(q.k, 'b', X + 40, ry2 + (rh2 - 6) / 2, 21); x.textAlign = 'left'; x.font = '800 15px system-ui'; x.fillStyle = '#fff'; x.fillText(KIND[q.k].n, X + 70, ry2 + 16); x.font = '600 13px system-ui'; x.fillStyle = '#cfe6ff'; x.fillText(UP[q.k].t, X + 70, ry2 + 36);
       BTN.push({ x: X + 12, y: ry2, w: w - 24, h: rh2 - 6, fn: () => doUpgrade(q.id), ov: 1 }); });
-    button(X + w - 132, Y + h - 50, 116, 38, '그만두기', 0, () => { UPD = null; }, 14); }
+    pbutton(X + w - 136, Y + h - 54, 116, 38, '그만두기', 0, () => { UPD = null; }, 14); }
   else { const w = Math.min(W - 24, 380), h = 200, X = (W - w) / 2, Y = Math.max(H < 520 ? 8 : 60, (H - h) / 2), k = Math.max(0, Math.min(1, (now - UPD.t0) / 300)); panelBox(X, Y, w, h);
     faceDot(UPD.k, 'b', X + 62, Y + 78, 40 * back(k)); x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '900 17px system-ui'; x.fillStyle = '#ffd166'; x.fillText(`${KIND[UPD.k].n}`, X + 118, Y + 50);
     x.font = '700 14px system-ui'; x.fillStyle = '#fff'; let yy = Y + 76; for (const ln of wrap(`"${UP[UPD.k].t} 아무도 몰라요."`, w - 136)) { x.fillText(ln, X + 118, yy); yy += 20; }
-    button(X + 18, Y + h - 56, w - 36, 42, '알겠어요', 1, () => { UPD = null; }, 15); } }
+    pbutton(X + 24, Y + h - 60, w - 48, 42, '알겠어요', 1, () => { UPD = null; }, 15); } }
 function drawReveal(now) { const k = (now - REV.t0) / REV.d; if (k > 1) { REV = null; return; } if (k < 0) return; const a = k < .12 ? k / .12 : k > .8 ? (1 - k) / .2 : 1, bw = Math.min(W - 16, 560), bh = 92, X = (W - bw) / 2, Y = PY(MID, MID) - L.th * 2.2;
   x.globalAlpha = a; x.fillStyle = 'rgba(20,14,8,.9)'; rr(X, Y, bw, bh, 18); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 4; x.stroke(); x.strokeStyle = '#ffd166'; x.lineWidth = 2; rr(X + 5, Y + 5, bw - 10, bh - 10, 14); x.stroke();
   faceDot(REV.k, REV.t, X + 52, Y + bh / 2, 34 * (k < .15 ? back(k / .15) : 1)); x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = `900 ${L.port ? 20 : 26}px system-ui`; x.fillStyle = '#ffd166'; x.fillText(`${REV.t === 'b' ? '내' : '상대'} 숨은 기술!`, X + 100, Y + 30);
@@ -1096,18 +1142,18 @@ function bossCi(key, src) { loadI('e_' + key, src, im => { BOSS[key] = { im: tea
 bossSheet('moss', '/img/sky/mossfluff.webp', 12, 8); bossSheet('thorn', '/img/sky/thornpod.webp', 12, 8); bossSheet('stone', '/img/sky/stoneguard.webp', 12, 8);
 bossCi('trap', '/img/sky/ci_trapper.webp'); bossCi('ring', '/img/sky/ci_ringer.webp'); bossCi('wind', '/img/sky/ci_windcaller.webp');
 const ISL = [
-  { id: 'moss', bl: 'i1', n: '이끼솜 언덕', who: '이끼솜 몽이', lv: 0, mod: { pawnR: 1 }, rule: '상대가 바람톨 하나를 더 데려와요.', tint: 'rgba(150,225,110,.16)', sky: 'rgba(200,255,200,.10)', props: ['c1_0', 'c4_1', 'c1_7', 'c4_5'],
+  { id: 'moss', bl: 'i1', n: '이끼솜 언덕', who: '이끼솜 몽이', lv: 0, mod: { map: 'moss', pawnR: 1 }, rule: '상대가 바람톨 하나를 더 데려와요.', tint: 'rgba(150,225,110,.16)', sky: 'rgba(200,255,200,.10)', props: ['c1_0', 'c4_1', 'c1_7', 'c4_5'],
     pre: ['어서 와, 바람 건너온 손님.', '우리 언덕은 폭신해서 떨어져도 안 아파… 아마도.', '나는 바람톨 하나를 더 데려왔어. 괜찮지?'], win: ['으앗, 다 굴러가 버렸네.', '다음 섬으로 가는 바람길, 열어 둘게!'], lose: ['헤헤, 오늘은 내가 더 폭신했어.', '숨 고르고 또 와. 언덕은 늘 여기 있어.'] },
-  { id: 'thorn', bl: 'i2', n: '가시꼬투리 덤불', who: '가시꼬투리 톡', lv: 1, mod: { q0: 6 }, rule: '조용한 차례 금이 일찍(4수부터) 가요.', tint: 'rgba(110,130,30,.20)', sky: 'rgba(220,240,160,.10)', props: ['c4_0', 'c4_4', 'c4_8', 'c4_3'],
+  { id: 'thorn', bl: 'i2', n: '가시꼬투리 덤불', who: '가시꼬투리 톡', lv: 1, mod: { map: 'thorn', q0: 6 }, rule: '조용한 차례 금이 일찍(4수부터) 가요.', tint: 'rgba(110,130,30,.20)', sky: 'rgba(220,240,160,.10)', props: ['c4_0', 'c4_4', 'c4_8', 'c4_3'],
     pre: ['쉿, 덤불 가장자리는 금방 갈라져.', '가만히 서 있으면 발밑부터 무너진다구.', '움직이는 쪽이 살아남는 섬이야.'], win: ['톡… 내 가시가 바람에 꺾였네.', '넌 멈추지 않더라. 그게 맞아.'], lose: ['가장자리가 먼저 너를 데려갔어.', '다음엔 한 발 먼저 움직여 봐.'] },
-  { id: 'trap', bl: 'i3', n: '갈대 나루', who: '나루 덫꾼', lv: 1, mod: { wdR: 4 }, rule: '상대가 바람 4를 들고 시작해요.', tint: 'rgba(215,190,110,.22)', sky: 'rgba(255,230,180,.10)', props: ['c3_6', 'c3_4', 'c3_1', 'c3_3'],
-    pre: ['바람 냄새를 미리 모아 뒀지.', '시작부터 바람 넷. 숨은 기술이 금방 깨어날 거야.', '어느 말 발밑이 숨쉬는지 잘 봐 둬.'], win: ['내 덫보다 네 눈이 빨랐군.', '나루 건너는 배, 내어 주지.'], lose: ['숨쉬는 고리를 놓쳤지?', '다음엔 발밑부터 살펴봐.'] },
-  { id: 'ring', bl: 'i4', n: '종소리 벼랑', who: '벼랑 종지기', lv: 2, mod: { upR: 'R' }, rule: '상대 종지기는 처음부터 두 칸 둘레를 울려요(드러나 있음).', tint: 'rgba(170,190,225,.22)', sky: 'rgba(200,215,255,.12)', props: ['c6_0', 'c7_2', 'c6_1', 'c7_1'],
+  { id: 'trap', bl: 'i3', n: '갈대 나루', who: '나루 덫꾼', lv: 1, mod: { map: 'trap', wdR: 6 }, rule: '상대가 바람 6을 들고 시작해요.', tint: 'rgba(215,190,110,.22)', sky: 'rgba(255,230,180,.10)', props: ['c3_6', 'c3_4', 'c3_1', 'c3_3'],
+    pre: ['바람 냄새를 미리 모아 뒀지.', '시작부터 바람 여섯. 숨은 기술이 금방 깨어날 거야.', '어느 말 발밑이 숨쉬는지 잘 봐 둬.'], win: ['내 덫보다 네 눈이 빨랐군.', '나루 건너는 배, 내어 주지.'], lose: ['숨쉬는 고리를 놓쳤지?', '다음엔 발밑부터 살펴봐.'] },
+  { id: 'ring', bl: 'i4', n: '종소리 벼랑', who: '벼랑 종지기', lv: 2, mod: { map: 'ring', upR: 'R' }, rule: '상대 종지기는 처음부터 두 칸 둘레를 울려요(드러나 있음).', tint: 'rgba(170,190,225,.22)', sky: 'rgba(200,215,255,.12)', props: ['c6_0', 'c7_2', 'c6_1', 'c7_1'],
     pre: ['이 종은 숨기지 않아. 처음부터 두 칸까지 울리지.', '소리가 닿는 곳엔 서 있지 마.', '들리면 이미 늦었을 테니까.'], win: ['종소리 사이로 잘도 빠져나가네.', '벼랑 끝 다리, 너에게 내어 줄게.'], lose: ['댕— 오늘 종은 내 편이었어.', '소리 둘레를 세어 보고 다시 와.'] },
-  { id: 'stone', bl: 'i5', n: '돌지기 성채', who: '돌지기 바위몸', lv: 2, mod: { gdR: 2 }, rule: '상대 대장이 돌아오면 빛 막이 두 차례 가요.', tint: 'rgba(200,165,120,.26)', sky: 'rgba(255,225,190,.10)', props: ['c6_4', 'c6_8', 'c6_2', 'c5_2'],
+  { id: 'stone', bl: 'i5', n: '돌지기 성채', who: '돌지기 바위몸', lv: 2, mod: { map: 'stone', gdR: 2 }, rule: '상대 대장이 돌아오면 빛 막이 두 차례 가요.', tint: 'rgba(200,165,120,.26)', sky: 'rgba(255,225,190,.10)', props: ['c6_4', 'c6_8', 'c6_2', 'c5_2'],
     pre: ['…천천히 말하겠다.', '내 대장은 떨어져도 두 차례 빛 막을 두른다.', '밀려면, 막이 걷힐 때를 기다려라.'], win: ['…돌도, 바람엔 깎이는군.', '성문을 연다. 지나가라.'], lose: ['…성채는 오늘도 서 있다.', '막이 걷히는 차례를 세어라.'] },
-  { id: 'wind', bl: 'i6', n: '바람술사의 탑', who: '탑의 바람술사', lv: 3, mod: { bw0: 25 }, rule: '큰바람이 일찍(14수부터) 불어요.', tint: 'rgba(150,170,255,.18)', sky: 'rgba(190,200,255,.14)', props: ['c7_5', 'c7_0', 'c7_6', 'c7_4'],
-    pre: ['여기까지 건너왔구나. 반가워.', '내 탑에선 큰바람이 일찍 불어. 14수부터야.', '화살표를 읽는 쪽이 이긴단다.'], win: ['바람이 네 쪽으로 기울었구나.', '모든 섬을 건넜어. 하늘이 너를 기억할 거야.'], lose: ['바람은 아직 나를 따르네.', '화살표를 한 번 더 보고 오렴.'] },
+  { id: 'wind', bl: 'i6', n: '바람술사의 탑', who: '탑의 바람술사', lv: 3, mod: { map: 'wind', bw0: 19 }, rule: '큰바람이 일찍(11수부터) 불어요.', tint: 'rgba(150,170,255,.18)', sky: 'rgba(190,200,255,.14)', props: ['c7_5', 'c7_0', 'c7_6', 'c7_4'],
+    pre: ['여기까지 건너왔구나. 반가워.', '내 탑에선 큰바람이 일찍 불어. 11수부터야.', '화살표를 읽는 쪽이 이긴단다.'], win: ['바람이 네 쪽으로 기울었구나.', '모든 섬을 건넜어. 하늘이 너를 기억할 거야.'], lose: ['바람은 아직 나를 따르네.', '화살표를 한 번 더 보고 오렴.'] },
 ];
 /* 그린 초상(img/portraits): 섬마다 마을 촌장이 안내, 이야기꾼이 큰바람, 성문지기가 빠른 대전 상대 */
 const HOSTS = { 'chief1-deulme': '들메 촌장', 'chief2-daedeulbo': '대들보 촌장', 'chief3-datjul': '닻줄 촌장', 'chief4-gyeousari': '겨우살이 촌장', 'chief5-ure': '우레 촌장', 'chief6-dolsoe': '돌쇠 촌장', 'chief7-haneul': '하늘 촌장', storyteller: '이야기꾼', 'boss6-gatekeeper': '성문지기' };
@@ -1145,62 +1191,175 @@ function portrait(id, X, Y, h, raw) { const B = BOSS[id]; if (!B) return; const 
   if (B.n > 1) { const f = raw ? 0 : 0; const w = B.fw * h / B.fh; x.drawImage(im, f * B.fw, 0, B.fw, B.fh, X - w / 2, Y - h, w, h); } else { const w0 = im.width || im.naturalWidth, h0 = im.height || im.naturalHeight, w = w0 * h / h0; x.drawImage(im, X - w / 2, Y - h, w, h); } }
 function bossSprite(X, Y, sc) { const I = ISLE(); const B = I && BOSS[I.id]; if (!B) return false; const h = L.figH * (B.n > 1 ? .95 : 1.12) * sc;
   if (B.n > 1) { const f = Math.floor(NOW / 160) % B.n, w = B.fw * h / B.fh; x.drawImage(B.im, f * B.fw, 0, B.fw, B.fh, X - w / 2, Y - h * .92, w, h); } else { const w = B.im.width * h / B.im.height; x.drawImage(B.im, X - w / 2, Y - h - L.th * .02, w, h); } return true; }
-/* 섬 하나(지도용): 윗면 + 절벽 + 소품 */
-function mapIsle(I, X, Y, r, st, now) { const w = r * 2, h = r * 1.15, bob = Math.sin(now * .001 + X * .01) * 4; Y += bob;
-  x.save(); if (st === 'lock') x.globalAlpha = .55;
-  x.beginPath(); x.moveTo(X - w / 2, Y); x.lineTo(X - w * .12, Y + h * 2); x.lineTo(X + w * .1, Y + h * 1.6); x.lineTo(X + w / 2, Y); x.closePath(); x.fillStyle = PAT || '#7a4a2a'; x.fill(); x.fillStyle = 'rgba(30,14,4,.3)'; x.fill(); x.strokeStyle = '#3b2716'; x.lineWidth = 2.5; x.stroke();
-  x.beginPath(); x.moveTo(X, Y - h / 2); x.lineTo(X + w / 2, Y); x.lineTo(X, Y + h / 2); x.lineTo(X - w / 2, Y); x.closePath(); x.fillStyle = '#6fa63a'; x.fill();
-  if (IMG.ground.naturalWidth) { x.save(); x.clip(); x.drawImage(IMG.ground, 20, 20, 200, 200, X - w / 2, Y - h / 2, w, h); x.fillStyle = I.tint; x.fillRect(X - w / 2, Y - h / 2, w, h); x.restore(); } x.strokeStyle = '#3b2716'; x.lineWidth = 3; x.stroke();
-  { const i = ISL.indexOf(I), ch = CHAP[i]; if (CHJ && ch) { chapProp(ch[0], ch[1][0], X - w * .2, Y + h * .2, w * .34); chapProp(ch[0], ch[1][1], X + w * .22, Y + h * .26, w * .26); } else { cprop(I.props[0], X - w * .22, Y + h * .02, w * .36); cprop(I.props[1], X + w * .24, Y + h * .08, w * .3); } }
-  x.restore(); return Y; }
-let MAPA = null; /* 지도 섬 자리: 머리 판과 섬 카드 사이 */
-function mapPos(i) { const port = H > W * 1.1, n = ISL.length, A = MAPA;
-  if (A && A.side) { const t = i / (n - 1); return [A.x0 + (A.x1 - A.x0) * t, i % 2 ? A.y1 : A.y0]; }
-  if (port && A) { const t = i / (n - 1); return [W * (.3 + .4 * (i % 2)), A.y0 + t * (A.y1 - A.y0)]; }
-  if (port) { const t = i / (n - 1); return [W * (.3 + .4 * (i % 2)), 190 + t * (H - 470)]; }
-  const t = i / (n - 1); return [W * (.1 + .8 * t), H * (.5 + .14 * Math.sin(i * 1.7))]; }
-function drawMap(now) { const port = H > W * 1.1, side = !port && H < 520, r = port ? Math.min(66, W * .17) : side ? Math.min(40, W * .05, H * .1) : Math.min(84, W * .055);
-  /* 배치: 머리 판(글 줄 수만큼) · 섬 카드(낮은 가로 = 오른쪽 칸) */
-  const lv = lvOf(PROG.xp), cw = side ? Math.round(W < 620 ? 200 : Math.min(270, W * .4)) : 0, tw = side ? Math.min(W - cw - 24, 520) : Math.min(W - 16, 520), tx = side ? 8 : (W - tw) / 2, nx = FLAGS.find(f => f.lv > lv);
-  x.font = '600 12px system-ui'; const hl = wrap(nx ? `레벨 ${nx.lv}에 '${nx.n}' 열림 · 레벨은 섬·꾸미기만 열어요. 힘은 그대로.` : '깃발을 모두 열었어요.', tw - 32).slice(0, 2), thh = 96 + (hl.length - 1) * 17;
-  const pw = side ? cw : Math.min(W - 16, 560), ph = side ? H - 20 : port ? 172 : 178, px = side ? W - cw - 8 : (W - pw) / 2, py = side ? 10 : H - ph - 10;
-  MAPA = side ? { side: 1, x0: tx + r + 6, x1: px - 8 - 58, y0: 10 + thh + r * 1.2 + 4, y1: H - r * .62 - 30 } : port ? { y0: 10 + thh + r * 1.25 + 6, y1: py - r * .62 - 34 } : null;
-
-  /* 길 */
-  x.lineCap = 'round'; for (let i = 0; i < ISL.length - 1; i++) { const [a, b] = mapPos(i), [c, d] = mapPos(i + 1); x.strokeStyle = i < PROG.clr ? 'rgba(255,214,90,.95)' : 'rgba(255,255,255,.7)'; x.lineWidth = 5; x.setLineDash(i < PROG.clr ? [] : [4, 12]); x.beginPath(); x.moveTo(a, b + 10); x.quadraticCurveTo((a + c) / 2, Math.min(b, d) - 30, c, d + 10); x.stroke(); } x.setLineDash([]);
-  ISL.forEach((I, i) => { const [X, Y0] = mapPos(i), st = i < PROG.clr ? 'done' : i === PROG.clr ? 'next' : 'lock'; const Y = mapIsle(I, X, Y0, r, st, now);
-    if (i === SELI) { x.strokeStyle = `rgba(255,214,90,${.6 + .4 * Math.sin(now * .006)})`; x.lineWidth = 4; x.beginPath(); x.ellipse(X, Y, r * 1.15, r * .68, 0, 0, 7); x.stroke(); }
-    if (st !== 'lock') { x.save(); x.beginPath(); x.arc(X, Y - r * .7, r * .42, 0, 7); x.fillStyle = '#ffd9c4'; x.fill(); x.clip(); portrait(I.id, X, Y - r * .7 + r * .62, r * 1.05, 1); x.restore(); x.strokeStyle = st === 'done' ? '#ffd166' : '#e2672e'; x.lineWidth = 4; x.beginPath(); x.arc(X, Y - r * .7, r * .42, 0, 7); x.stroke(); }
-    else { x.fillStyle = 'rgba(30,22,14,.85)'; x.beginPath(); x.arc(X, Y - r * .55, 16, 0, 7); x.fill(); x.strokeStyle = '#d8ccb6'; x.lineWidth = 3; x.beginPath(); x.arc(X, Y - r * .55 - 4, 6, Math.PI, 0); x.stroke(); x.fillStyle = '#d8ccb6'; x.fillRect(X - 8, Y - r * .55 - 3, 16, 11); }
-    { const fz = port || side ? (side ? (W < 620 ? 11 : 12) : 13) : 14; x.font = `900 ${fz}px system-ui`; const lw = x.measureText(`${i + 1}. ${I.n}`).width / 2 + 10, lx = side ? Math.max(lw, Math.min(px - 6 - lw, X)) : X; pill(`${i + 1}. ${I.n}`, lx, Y + r * .62 + 14, st === 'lock' ? '#4a3524' : '#2a1c10', st === 'done' ? '#ffd166' : '#fff', fz); }
-    if (st === 'done') pill('건넘', X + r * .6, Y - r * 1.05, '#ffd166', '#2a1c10', 12);
-    BTN.push({ x: X - r, y: Y - r * 1.2, w: r * 2, h: r * 2.1, fn: () => { if (st !== 'lock') SELI = i; }, label: 'isle' + i }); });
-  /* 위: 제목·레벨 */
-  x.fillStyle = 'rgba(30,22,14,.9)'; rr(tx, 10, tw, thh, 14); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
-  x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '900 20px system-ui'; x.fillStyle = '#ffd166'; x.fillText('섬 건너기', tx + 16, 32); x.font = '700 13px system-ui'; x.fillStyle = '#e8dcc8'; x.fillText(`건넌 섬 ${PROG.clr} / ${ISL.length}`, tx + 16, 60);
-  x.textAlign = 'right'; x.font = '800 15px system-ui'; x.fillStyle = '#fff'; x.fillText(`레벨 ${lv}`, tx + tw - 16, 30); const bw = 140, bx = tx + tw - 16 - bw; x.fillStyle = 'rgba(255,255,255,.14)'; rr(bx, 50, bw, 12, 6); x.fill(); x.fillStyle = '#8fd0ff'; rr(bx, 50, bw * (PROG.xp % 100) / 100, 12, 6); x.fill();
-  x.font = '600 12px system-ui'; x.fillStyle = '#c9bba6'; x.textAlign = 'right'; x.fillText(`${PROG.xp % 100}/100`, bx - 6, 56);
-  /* 아래: 고른 섬 */
-  panelBox(px, py, pw, ph); PANELS.push({ x: px, y: py, w: pw, h: ph, label: 'islecard' });
-  const fl = FLAGS[PROG.flag] || FLAGS[0], lvOk = FLAGS.filter(f => lv >= f.lv).length, flagFn = () => { PROG.flag = (PROG.flag + 1) % lvOk; saveProg(); };
-  if (side) { /* 오른쪽 칸: 얼굴·이름 / 규칙 / 단추 셋(건너기 맨 아래) */
-    const bw2 = (pw - 36) / 2, b2 = py + ph - 54, b1 = b2 - 52;
-    if (SELI >= 0 && SELI <= PROG.clr && SELI < ISL.length) { const I = ISL[SELI], R = 30, cx0 = px + 18 + R, cy0 = py + 18 + R; x.save(); x.beginPath(); x.arc(cx0, cy0, R, 0, 7); x.fillStyle = '#ffd9c4'; x.fill(); x.clip(); portrait(I.id, cx0, cy0 + R * 1.43, R * 2.4, 1); x.restore(); x.strokeStyle = '#e2672e'; x.lineWidth = 3; x.beginPath(); x.arc(cx0, cy0, R, 0, 7); x.stroke();
-      const nx0 = cx0 + R + 10, nw = px + pw - 14 - nx0; x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '900 16px system-ui'; let nl = wrap(I.n, nw); if (nl.length > 1) { x.font = '900 14px system-ui'; nl = wrap(I.n, nw).slice(0, 2); } x.fillStyle = '#ffd166'; nl.forEach((ln, k) => x.fillText(ln, nx0, py + 28 + k * 17)); let yy = py + 30 + nl.length * 18; x.font = '700 12px system-ui'; x.fillStyle = '#ffd9c4'; wrap(`대장 ${I.who} · ${LVN[I.lv]}`, nw).slice(0, 2).forEach(ln => { x.fillText(ln, nx0, yy); yy += 16; });
-      const ry0 = Math.max(py + 98, yy + 8); x.font = '600 13px system-ui'; x.fillStyle = '#fff'; const rl = wrap(`섬 규칙: ${I.rule}`, pw - 30), mx = Math.max(1, Math.floor((b1 - 8 - ry0) / 17) + 1); rl.slice(0, mx).forEach((ln, k) => x.fillText(ln, px + 15, ry0 + k * 17));
-      button(px + 12, b2, pw - 24, 44, SELI < PROG.clr ? '다시 건너기' : '건너기', 1, () => startIsle(SELI), 17); }
-    else { x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '800 15px system-ui'; x.fillStyle = '#ffd166'; x.fillText('모든 섬을 건넜어요!', px + 15, py + 30); x.font = '600 13px system-ui'; x.fillStyle = '#fff'; wrap('섬을 눌러 다시 건너 보거나 빠른 대전을 해요.', pw - 30).forEach((ln, k) => x.fillText(ln, px + 15, py + 56 + k * 17)); }
-    button(px + 12, b1, bw2, 44, '빠른 대전', 0, startQuick, 14); button(px + 24 + bw2, b1, bw2, 44, fl.n, 0, flagFn, 13);
-  } else {
-  if (SELI >= 0 && SELI <= PROG.clr && SELI < ISL.length) { const I = ISL[SELI]; x.save(); x.beginPath(); x.arc(px + 58, py + 62, 42, 0, 7); x.fillStyle = '#ffd9c4'; x.fill(); x.clip(); portrait(I.id, px + 58, py + 62 + 60, 100, 1); x.restore(); x.strokeStyle = '#e2672e'; x.lineWidth = 4; x.beginPath(); x.arc(px + 58, py + 62, 42, 0, 7); x.stroke();
-    x.textAlign = 'left'; x.font = '900 17px system-ui'; x.fillStyle = '#ffd166'; x.fillText(I.n, px + 112, py + 30); x.font = '700 13px system-ui'; x.fillStyle = '#ffd9c4'; x.fillText(`대장 ${I.who} · 상대 수준 ${LVN[I.lv]}`, px + 112, py + 54);
-    x.font = '600 13px system-ui'; x.fillStyle = '#fff'; wrap(`섬 규칙: ${I.rule}`, pw - 130).slice(0, 2).forEach((ln, k) => x.fillText(ln, px + 112, py + 78 + k * 18));
-    if (port) { const g = 8, q = (pw - 32 - 2 * g) / 3; button(px + 16 + 2 * (q + g), py + ph - 60, q, 46, SELI < PROG.clr ? '다시 건너기' : '건너기', 1, () => startIsle(SELI), SELI < PROG.clr ? 14 : 17); } else
-    button(px + pw - 172, py + ph - 60, 156, 46, SELI < PROG.clr ? '다시 건너기' : '건너기', 1, () => startIsle(SELI), 17); }
-  else { x.textAlign = 'left'; x.font = '800 16px system-ui'; x.fillStyle = '#ffd166'; x.fillText('모든 섬을 건넜어요!', px + 18, py + 34); x.font = '600 13px system-ui'; x.fillStyle = '#fff'; x.fillText('섬을 눌러 다시 건너 보거나 빠른 대전을 해요.', px + 18, py + 60); }
-  if (port) { const g = 8, q = (pw - 32 - 2 * g) / 3; button(px + 16, py + ph - 60, q, 46, '빠른 대전', 0, startQuick, 15); button(px + 16 + q + g, py + ph - 60, q, 46, fl.n, 0, flagFn, 13); }
-  else { button(px + 16, py + ph - 60, 140, 46, '빠른 대전', 0, startQuick, 15); button(px + 166, py + ph - 60, 130, 46, `깃발: ${fl.n}`, 0, flagFn, 14); } }
-  x.font = '600 12px system-ui'; x.fillStyle = '#f3e6c8'; x.textAlign = 'left'; x.textBaseline = 'middle'; hl.forEach((ln, k) => x.fillText(ln, tx + 16, 88 + k * 17)); }
+/* ---------- 섬 지도(견본): 그린 하늘 하나 + 모양이 다른 떠 있는 섬 + 바람길 + 가죽 판 ---------- */
+loadI('uiPanel', '/img/sky/ui_panel.webp'); loadI('uiBtn', '/img/sky/ui_btn.webp'); loadI('uiGem', '/img/sky/ui_gem.webp'); loadI('uiSlot', '/img/sky/ui_slot.webp');
+let JUA = 'system-ui'; try { const ff = new FontFace('SkyJua', 'url(/fonts/sky-jua.woff2)'); ff.load().then(f => { document.fonts.add(f); JUA = "'SkyJua', system-ui"; ICACHE = {}; }).catch(() => {}); } catch (e) {}
+const MAPSKY = 3; /* 지도는 잔잔한 하늘 한 장 */
+/* 그림 판 9칸 늘이기: 모서리는 그대로, 가운데만 늘림 */
+function nine(im, X, Y, w, h, s, d) { if (!im || !im.naturalWidth) return false; const iw = im.naturalWidth, ih = im.naturalHeight; d = Math.min(d, w / 2, h / 2);
+  const sx = [0, s, iw - s, iw], sy = [0, s, ih - s, ih], dx = [X, X + d, X + w - d, X + w], dy = [Y, Y + d, Y + h - d, Y + h];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const a = sx[i + 1] - sx[i], b = sy[j + 1] - sy[j], c = dx[i + 1] - dx[i], e = dy[j + 1] - dy[j]; if (a > 0 && b > 0 && c > 0 && e > 0) x.drawImage(im, sx[i], sy[j], a, b, dx[i], dy[j], c + .6, e + .6); } return true; }
+/* 섬 모양: 섬마다 윗면 둘레와 아래 바위 끝이 다름(고정 씨앗) */
+const ISHAPE = ISL.map((I, i) => { const rn = k => hash(i * 13 + 5, k * 7 + 1), n = 16, asp = [.42, .46, .38, .44, .4, .36][i], top = [];
+  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2, r0 = .9 + .14 * rn(k); top.push([Math.cos(a) * r0, Math.sin(a) * r0 * asp]); }
+  const tips = [[-.18, 1.55], [.22, 1.05], [-.05, 1.25], [.3, 1.6], [-.25, 1.15], [.05, 1.75]][i], tip2 = [[.45, .7], null, [-.5, .75], [-.35, .6], [.4, .8], null][i], m = 12, bot = [];
+  for (let k = 0; k <= m; k++) { const t = k / m, xx = -.97 + 1.94 * t; const f = (tx, dep, sp) => { const u = Math.abs(xx - tx) / sp; return u >= 1 ? 0 : dep * Math.pow(1 - u * u, 1.6); };
+    let d = Math.max(f(tips[0], tips[1], 1.05), tip2 ? f(tip2[0], tip2[1], .45) : 0); d = .1 + d * (k % 2 ? .84 + .1 * rn(30 + k) : 1); bot.push([xx * (1 - .1 * Math.min(1, d)), asp * .25 + d]); }
+  return { top, und: top.slice(0, n / 2 + 1).concat(bot), asp }; });
+const GTILE = [0, 1, 2, 4, 7, 6]; /* 섬 땅 그림 칸(ground.webp 4×2) */
+function sPath(g, pts) { const n = pts.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], m0 = mid(pts[n - 1], pts[0]); g.beginPath(); g.moveTo(m0[0], m0[1]); for (let k = 0; k < n; k++) { const p = pts[k], m = mid(p, pts[(k + 1) % n]); g.quadraticCurveTo(p[0], p[1], m[0], m[1]); } g.closePath(); }
+function gProp(g, n, c, X, Yb, w) { const im = IMG['chap' + n], b = CHJ && CHJ[n] && CHJ[n][c]; if (!im || !im.naturalWidth || !b) return; const h = b[3] * w / b[2]; g.drawImage(im, b[0], b[1], b[2], b[3], X - w / 2, Yb - h, w, h); }
+function gFlag(g, X, Y, s) { g.lineJoin = 'round'; g.strokeStyle = '#3b2716'; g.lineWidth = Math.max(1.5, s * .09); g.fillStyle = '#8a5a2e'; g.fillRect(X - s * .05, Y - s * 1.1, s * .1, s * 1.1); g.strokeRect(X - s * .05, Y - s * 1.1, s * .1, s * 1.1);
+  g.beginPath(); g.moveTo(X + s * .05, Y - s * 1.05); g.quadraticCurveTo(X + s * .45, Y - s * 1.15, X + s * .8, Y - s * .9); g.quadraticCurveTo(X + s * .45, Y - s * .8, X + s * .05, Y - s * .62); g.closePath(); g.fillStyle = '#3f8ee8'; g.fill(); g.stroke(); }
+/* 섬 한 장을 따로 그려 두기(크기·상태가 바뀔 때만) */
+let ICACHE = {};
+function isleCanvas(i, R, st, hz) { const key = i + '|' + Math.round(R) + '|' + st + '|' + hz + '|' + READY + '|' + (CHJ ? 1 : 0) + '|' + DPR; const hit = ICACHE[i]; if (hit && hit.key === key) return hit;
+  const sh = ISHAPE[i] || ISHAPE[[5, 2, 4, 1][i - 7]], ox = R * 1.35, oy = R * 1.25, cw = R * 2.7, ch = R * 3.35, c = document.createElement('canvas'); c.width = Math.ceil(cw * DPR); c.height = Math.ceil(ch * DPR); const g = c.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const T = p => [ox + p[0] * R, oy + p[1] * R], top = sh.top.map(T), und = sh.und.map(T), lw = Math.max(1.6, R * .034); g.lineJoin = 'round';
+  /* 아래 바위: 그린 절벽 무늬 + 위는 밝게, 끝은 어둡게 */
+  sPath(g, und); g.save(); g.clip(); const rk = IMG.rock; if (rk && rk.naturalWidth) g.drawImage(rk, (i * 160) % 400, 0, 620, 620, ox - R * 1.05, oy - R * .2, R * 2.1, R * 2.1); else { g.fillStyle = '#9a6a40'; g.fillRect(0, 0, cw, ch); }
+  let gr = g.createLinearGradient(0, oy, 0, oy + R * 1.8); gr.addColorStop(0, 'rgba(255,225,170,.08)'); gr.addColorStop(.55, 'rgba(70,35,15,.22)'); gr.addColorStop(1, 'rgba(40,18,8,.62)'); g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+  gr = g.createLinearGradient(ox - R, 0, ox + R, 0); gr.addColorStop(0, 'rgba(255,240,200,.12)'); gr.addColorStop(1, 'rgba(40,20,10,.32)'); g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+  sPath(g, top); g.strokeStyle = 'rgba(45,25,8,.55)'; g.lineWidth = R * .2; g.stroke(); g.restore(); sPath(g, und); g.strokeStyle = '#3b2716'; g.lineWidth = lw; g.stroke();
+  for (let k = 0; k < 3; k++) { const dx = -.55 + .5 * k + .12 * hash(i, k + 60), x0 = ox + dx * R, y0 = oy + sh.asp * R * Math.sqrt(Math.max(0, 1 - dx * dx)) * .92, L0 = R * (.22 + .22 * hash(i, k + 70)), cv = (hash(i, k + 80) - .5) * R * .25;
+    g.beginPath(); g.moveTo(x0, y0); g.bezierCurveTo(x0 + cv, y0 + L0 * .4, x0 - cv, y0 + L0 * .7, x0 + cv * .5, y0 + L0); g.strokeStyle = '#3b2716'; g.lineWidth = Math.max(2, R * .035); g.lineCap = 'round'; g.stroke(); g.strokeStyle = k % 2 ? '#7a9a3a' : '#8a6a3a'; g.lineWidth = Math.max(1, R * .018); g.stroke();
+    if (k % 2 === 0) { g.fillStyle = '#6f9a34'; g.strokeStyle = '#3b2716'; g.lineWidth = 1; g.beginPath(); g.ellipse(x0 + cv * .3, y0 + L0 * .55, R * .035, R * .02, .6, 0, 7); g.fill(); g.stroke(); } }
+  /* 윗면: 섬마다 다른 땅 그림 */
+  sPath(g, top); g.save(); g.clip(); const gi = IMG.ground, t = i < 6 ? GTILE[i] : [6, 0, 2, 4][i - 7]; if (gi && gi.naturalWidth) g.drawImage(gi, (t % 4) * 320 + 30, Math.floor(t / 4) * 320 + 30, 260, 260 * sh.asp * 1.2, ox - R, oy - R * sh.asp, R * 2, R * sh.asp * 2.1); else { g.fillStyle = '#7fb24a'; g.fillRect(0, 0, cw, ch); }
+  gr = g.createLinearGradient(0, oy - R * sh.asp, 0, oy + R * sh.asp); gr.addColorStop(0, 'rgba(255,250,210,.18)'); gr.addColorStop(1, 'rgba(30,45,10,.22)'); g.fillStyle = gr; g.fillRect(0, 0, cw, ch);
+  sPath(g, top); g.strokeStyle = 'rgba(40,55,15,.35)'; g.lineWidth = R * .09; g.stroke(); g.restore(); sPath(g, top); g.strokeStyle = '#3b2716'; g.lineWidth = lw; g.stroke();
+  /* 섬 소품(뒤에서 앞으로) */
+  const cp = i < 6 ? CHAP[i] : [7, [6, 5, 0]], A = sh.asp; if (cp && i < 8) { const here = i === Math.min(PROG.clr, ISL.length - 1); gProp(g, cp[0], cp[1][2], ox + R * .08, oy - R * A * .45, R * .42); gProp(g, cp[0], cp[1][0], ox - R * .48, oy + R * A * .05, R * .62); if (!here) gProp(g, cp[0], cp[1][1], ox + R * .45, oy + R * A * .25, R * .5); else gProp(g, cp[0], cp[1][1], ox + R * .62, oy - R * A * .05, R * .38); }
+  if (st === 'done') gFlag(g, ox + R * .8, oy + R * A * .15, R * .3);
+  /* 잠긴 섬: 빛이 빠지고 옅은 하늘 안개 */
+  const ha = hz + (st === 'lock' ? .1 : 0); if (ha > 0) { const c2 = document.createElement('canvas'); c2.width = c.width; c2.height = c.height; const g2 = c2.getContext('2d'); if (st === 'lock') try { g2.filter = 'saturate(.7)'; } catch (e) {} if (st === 'far') try { g2.filter = 'saturate(.55) contrast(.92)'; } catch (e) {} g2.drawImage(c, 0, 0); g2.filter = 'none'; g2.globalCompositeOperation = 'source-atop'; g2.fillStyle = st === 'far' ? `rgba(128,184,204,${ha})` : `rgba(200,232,242,${ha})`; g2.fillRect(0, 0, c2.width, c2.height); return ICACHE[i] = { key, c: c2, ox, oy, cw, ch }; }
+  return ICACHE[i] = { key, c, ox, oy, cw, ch }; }
+/* 작은 사슬 + 자물쇠(그린 선) */
+function chainLock(X, Y, s) { x.save(); x.lineJoin = 'round'; x.strokeStyle = '#3b2716'; x.lineWidth = Math.max(1.4, s * .12);
+  for (let k = 0; k < 3; k++) { x.beginPath(); x.ellipse(X, Y + k * s * .32, s * (k % 2 ? .07 : .13), s * .2, 0, 0, 7); x.fillStyle = '#b9a58a'; if (k % 2) { x.fillStyle = '#8c7a62'; } x.stroke(); }
+  const by = Y + s * 1.05; x.beginPath(); x.arc(X, by, s * .26, Math.PI, 0); x.strokeStyle = '#3b2716'; x.lineWidth = s * .2; x.stroke(); x.strokeStyle = '#b8b0a0'; x.lineWidth = s * .09; x.stroke();
+  const g = x.createLinearGradient(0, by, 0, by + s * .62); g.addColorStop(0, '#d9a957'); g.addColorStop(1, '#8a5a24'); x.fillStyle = g; rr(X - s * .38, by - s * .02, s * .76, s * .62, s * .14); x.fill(); x.strokeStyle = '#3b2716'; x.lineWidth = Math.max(1.4, s * .1); x.stroke();
+  x.fillStyle = '#3b2716'; x.beginPath(); x.arc(X, by + s * .24, s * .08, 0, 7); x.fill(); x.fillRect(X - s * .03, by + s * .26, s * .06, s * .18); x.restore(); }
+/* 바람길: 점선 대신 흐르는 바람 띠 */
+function windPath(a, b, ra, rb, k, now) { const [X0, Y0] = a, [X1, Y1] = b, mx = (X0 + X1) / 2, my = (Y0 + Y1) / 2 - Math.abs(X1 - X0) * .18 - 20, P = t => { const u = 1 - t; return [u * u * X0 + 2 * u * t * mx + t * t * X1, u * u * Y0 + 2 * u * t * my + t * t * Y1]; };
+  const done = k < PROG.clr, nx = k === PROG.clr, w = Math.max(5, (ra + rb) * .07), seg = (t0, t1) => { x.beginPath(); for (let j = 0; j <= 24; j++) { const p = P(t0 + (t1 - t0) * j / 24); j ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); } };
+  x.save(); x.lineCap = 'round'; seg(0, 1); const col = done ? '255,236,170' : '255,255,255';
+  if (done || nx) { x.strokeStyle = `rgba(${col},.22)`; x.lineWidth = w * 2.2; x.stroke(); x.strokeStyle = `rgba(${col},.55)`; x.lineWidth = w; x.stroke(); x.strokeStyle = `rgba(${col},.9)`; x.lineWidth = w * .28; x.stroke();
+    if (nx) { const s = (now * .00022) % 1.3 - .15; seg(Math.max(0, s), Math.min(1, s + .18)); x.strokeStyle = 'rgba(255,255,255,.85)'; x.lineWidth = w * .7; x.stroke(); } }
+  else { x.strokeStyle = 'rgba(255,255,255,.16)'; x.lineWidth = w * 1.4; x.stroke(); x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = w * .3; x.stroke(); }
+  x.restore(); }
+/* 우리 편 말: 판에서 쓰는 그림 그대로(파랑 편) */
+function mapHero(k, X, Y, s, now, ph) { const im = BLUE[k]; if (!im || !im.width) return; const fr = Math.floor(now / 150 + ph) % 8; x.drawImage(im, fr * HW, 0, HW, HH, X - HAX * s, Y - HAY * s, HW * s, HH * s); }
+/* 글: 둥근 제목 글꼴 + 진한 밤색 테 */
+function inkText(t, X, Y, f, fill, al, lw) { x.save(); x.font = f; x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.strokeStyle = '#3a220e'; x.lineWidth = lw || 4; x.strokeText(t, X, Y); x.fillStyle = fill; x.fillText(t, X, Y); x.restore(); }
+function logo(X, Y, f, al) { x.save(); x.textAlign = al || 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = `${f}px ${JUA}`; x.strokeStyle = '#3a220e'; x.lineWidth = Math.max(5, f * .16); x.strokeText(GAME_NAME, X, Y);
+  const g = x.createLinearGradient(0, Y - f / 2, 0, Y + f / 2); g.addColorStop(0, '#fff6d8'); g.addColorStop(1, '#ffc94a'); x.fillStyle = g; x.fillText(GAME_NAME, X, Y); const w = x.measureText(GAME_NAME).width; x.restore(); return w; }
+/* 단추: 그린 나무 판(ui_btn), 주 단추는 금빛 속판 */
+function pbutton(X, Y, w, h, label, main, fn, fsz) { if (!nine(IMG.uiBtn, X, Y, w, h, 34, Math.min(h * .32, 18))) { x.fillStyle = '#4a3524'; rr(X, Y, w, h, 10); x.fill(); }
+  if (main) { const ix = X + h * .16, iy = Y + h * .17, iw = w - h * .32, ih = h * .66, g = x.createLinearGradient(0, iy, 0, iy + ih); g.addColorStop(0, '#ffe7a0'); g.addColorStop(.5, '#ffc95a'); g.addColorStop(1, '#e79a34'); x.fillStyle = g; rr(ix, iy, iw, ih, ih * .22); x.fill(); x.strokeStyle = 'rgba(90,50,10,.55)'; x.lineWidth = 1.5; x.stroke(); x.fillStyle = 'rgba(255,255,255,.35)'; rr(ix + 4, iy + 3, iw - 8, ih * .3, ih * .15); x.fill(); }
+  x.save(); x.font = `${fsz || 18}px ${JUA}`; x.textAlign = 'center'; x.textBaseline = 'middle'; if (main) { x.fillStyle = '#3a220e'; x.fillText(label, X + w / 2, Y + h / 2 + 1); } else { x.lineJoin = 'round'; x.strokeStyle = '#1e120a'; x.lineWidth = 3; x.strokeText(label, X + w / 2, Y + h / 2 + 1); x.fillStyle = '#ffe3a3'; x.fillText(label, X + w / 2, Y + h / 2 + 1); } x.restore();
+  BTN.push({ x: X, y: Y, w, h, fn, ov: OVB, label }); }
+/* 깃발 고르기: 작은 칸 단추(깃발 그림) */
+const FLAGC = ['#3f8ee8', '#f2c14e', '#4fb8c9', '#e07aa8'];
+function flagSlot(X, Y, s, fn, T, mid) { if (!nine(IMG.uiSlot, X, Y, s, s, 30, s * .2)) { x.fillStyle = '#4a3a2c'; rr(X, Y, s, s, 8); x.fill(); } const f = PROG.flag || 0;
+  x.save(); x.lineJoin = 'round'; x.strokeStyle = '#3b2716'; x.lineWidth = 2; const px = X + s * .34, py = Y + s * .8; x.fillStyle = '#8a5a2e'; x.fillRect(px - 1.5, Y + s * .2, 3, s * .6);
+  x.beginPath(); x.moveTo(px + 1.5, Y + s * .22); x.quadraticCurveTo(px + s * .3, Y + s * .17, px + s * .44, Y + s * .32); x.quadraticCurveTo(px + s * .3, Y + s * .42, px + 1.5, Y + s * .5); x.closePath(); x.fillStyle = FLAGC[f]; x.fill(); x.stroke();
+  if (f) { x.fillStyle = '#fff'; x.font = `${Math.round(s * .2)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(['', '★', '≈', '✿'][f], px + s * .2, Y + s * .35); } x.restore();
+  if (T) { const x0 = Math.min(X, mid), w = Math.max(T, X + s - x0); BTN.push({ x: x0, y: Y + s / 2 - Math.max(T, s) / 2, w, h: Math.max(T, s), fn, label: 'flag' }); } else BTN.push({ x: X, y: Y, w: s, h: s, fn, label: 'flag' }); }
+/* ---------- 지도 살림: 먼 섬·구름·고래·새·민들레 씨·폭포 ---------- */
+loadI('whale', '/img/sky/whale.webp'); loadI('gull', '/img/sky/gull.webp'); loadI('npc', '/img/sky/npc.webp');
+let TUFT = null; /* 하늘 그림의 구름을 떼어 부드럽게 오린 구름 조각 */
+function tuft() { if (TUFT) return TUFT; const im = skyIm(MAPSKY); if (!im || !im.naturalWidth) return null; const c = document.createElement('canvas'); c.width = 520; c.height = 300; const g = c.getContext('2d');
+  g.drawImage(im, 1060, 590, 520, 300, 0, 0, 520, 300); g.globalCompositeOperation = 'destination-in'; g.save(); g.translate(260, 170); g.scale(1, .55); const rg = g.createRadialGradient(0, 0, 60, 0, 0, 250); rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(.62, 'rgba(0,0,0,.95)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = rg; g.fillRect(-260, -320, 520, 640); g.restore(); return TUFT = c; }
+function drawTuft(X, Y, w, al, flip) { const t = tuft(); if (!t) return; x.save(); x.globalAlpha = al; x.translate(X, Y); if (flip) x.scale(-1, 1); x.drawImage(t, -w / 2, -w * .29, w, w * .577); x.restore(); }
+/* 먼 섬 실루엣(하늘빛) */
+function farSil(i, X, Y, R, hz) { const C = isleCanvas(i, R, 'far', hz); x.drawImage(C.c, X - C.ox, Y - C.oy, C.cw, C.ch); }
+/* 그림 칸을 실루엣으로(잠긴 섬의 상대 대장) */
+const SIL = {};
+function silOf(id) { if (SIL[id]) return SIL[id]; const B = BOSS[id]; if (!B || !B.raw) return null; const im = B.raw, fw = B.n > 1 ? B.fw : (im.width || im.naturalWidth), fh = B.n > 1 ? B.fh : (im.height || im.naturalHeight), c = document.createElement('canvas'); c.width = fw; c.height = fh; const g = c.getContext('2d'); g.drawImage(im, 0, 0, fw, fh, 0, 0, fw, fh); g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(58,70,92,.6)'; g.fillRect(0, 0, fw, fh); const [sx, sy, sw, sh] = cbox('s_' + id, c, 0, 0, fw, fh); return SIL[id] = { c, sx, sy, sw, sh }; }
+function drawSil(id, X, Yb, h) { const s = silOf(id); if (!s) return; const w = s.sw * h / s.sh; x.drawImage(s.c, s.sx, s.sy, s.sw, s.sh, X - w / 2, Yb - h, w, h); }
+function drawBossSmall(id, X, Yb, h) { const s0 = talkSrc({ boss: id }); if (!s0) return; const [k, im] = s0, [sx, sy, sw, sh] = cbox(k, ...s0.slice(1)), w = sw * h / sh; x.drawImage(im, sx, sy, sw, sh, X - w / 2, Yb - h, w, h); }
+function drawChief(X, Yb, h, now, row) { const im = IMG.npc; if (!im || !im.naturalWidth) return; const f = Math.floor(now / 260) % 4, w = 112 * h / 110; x.drawImage(im, f * 112, (row || 0) * 120, 112, 120, X - w / 2, Yb - h * 1.04, w, h * 120 / 110); }
+/* 첫 섬 폭포 */
+function waterfall(X, Y, w, len, now) { x.save(); const g = x.createLinearGradient(0, Y, 0, Y + len); g.addColorStop(0, 'rgba(225,245,255,.95)'); g.addColorStop(.75, 'rgba(210,238,250,.7)'); g.addColorStop(1, 'rgba(210,238,250,0)'); x.fillStyle = g;
+  x.beginPath(); x.moveTo(X - w / 2, Y); x.quadraticCurveTo(X - w * .7, Y + len * .5, X - w * .9, Y + len); x.lineTo(X + w * .9, Y + len); x.quadraticCurveTo(X + w * .7, Y + len * .5, X + w / 2, Y); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(120,175,205,.55)'; x.lineWidth = 1.2; for (let k = 0; k < 4; k++) { const t = ((now * .0011 + k * .27) % 1), yy = Y + t * len * .85; x.beginPath(); x.moveTo(X - w * (.3 + t * .4), yy); x.lineTo(X - w * (.3 + t * .4), yy + len * .12); x.stroke(); x.beginPath(); x.moveTo(X + w * (.15 + t * .3), yy + len * .05); x.lineTo(X + w * (.15 + t * .3), yy + len * .15); x.stroke(); }
+  x.strokeStyle = '#3b2716'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(X - w / 2, Y); x.quadraticCurveTo(X - w * .7, Y + len * .5, X - w * .9, Y + len * .8); x.moveTo(X + w / 2, Y); x.quadraticCurveTo(X + w * .7, Y + len * .5, X + w * .9, Y + len * .8); x.globalAlpha = .45; x.stroke(); x.restore(); }
+function mapBack(now) { const A = MAPA, port = A.port, aw = A.x1 - A.x0, ah = A.y1 - A.y0;
+  /* 먼 섬들(하늘빛 실루엣) */
+  const fc = 'rgba(150,196,214,.5)', fc2 = 'rgba(170,210,224,.42)';
+  if (port) { farSil(9, W * .9, A.y0 + ah * .5, W * .065, .42); farSil(10, W * .08, A.y0 + ah * .3, W * .055, .46); }
+  else { farSil(9, A.x0 + aw * .04, H * .5, A.R * .32, .42); farSil(10, A.x0 + aw * .93, H * .33, A.R * .28, .44); farSil(8, A.x0 + aw * .8, H * .1, A.R * .22, .48); }
+  /* 고래: 아주 멀리 천천히(오른→왼) */
+  const wh = IMG.whale; if (wh && wh.naturalWidth) { const ww = port ? W * .34 : Math.min(320, aw * .25), per = 140000, t = ((now + per * .45) % per) / per, X = (port ? W : A.x1) + ww - t * ((port ? W : A.x1) + ww * 2), Y = (port ? A.y0 + ah * .2 : H * .27) + Math.sin(now * .0006) * 6, f = Math.floor(now / 180) % 12;
+    x.save(); x.globalAlpha = .72; x.drawImage(wh, f * 340, 0, 340, 380, X - ww / 2, Y - ww * .56, ww, ww * 1.12); x.restore(); }
+  /* 목표 섬: 저 멀리 바람 정상(PC 위 가운데) */
+  if (!port) { const X = A.x0 + aw * .38, Y = A.y0 + ah * .05, R = A.R * .55, C = isleCanvas(7, R, 'far', .4); x.drawImage(C.c, X - C.ox, Y - C.oy, C.cw, C.ch); }
+  /* 섬 뒤 구름(천천히 흐름) */
+  for (let k = 0; k < (port ? 2 : 3); k++) { const w = (port ? W * .7 : aw * .32) * (1 + .2 * k), sp = 0.004 + k * .002, span = (port ? W : A.x1) + w, X = ((k * 0.37 * span + now * sp) % span) - w / 2, Y = port ? A.y0 + ah * (.35 + .3 * k) : A.y0 + ah * (.3 + .28 * k); drawTuft(X, Y, w, .55, k % 2); } }
+function mapFront(now) { const A = MAPA, port = A.port, aw = A.x1 - A.x0;
+  /* 앞 구름: 아래 모서리 */
+  if (port) { drawTuft(W * .05, MAPA.y1 + 36, W * .75, .95, 0); }
+  else { drawTuft(A.x0 + aw * .02, H - 20, aw * .42, .97, 0); drawTuft(A.x0 + aw * .62, H + 10, aw * .5, .9, 1); }
+  /* 새 떼: 가끔 가로질러 감 */
+  const gl = IMG.gull; if (gl && gl.naturalWidth) { const per = 26000, t = (now % per) / per; if (t < .45) { const u = t / .45, s = port ? 22 : 30; for (let k = 0; k < 3; k++) { const X = -60 + u * ((port ? W : A.x1) + 120) - k * s * 1.3, Y = (port ? H * .2 : H * .16) + k * s * .55 - u * 40 + Math.sin(now * .004 + k) * 3, f = (Math.floor(now / 110) + k * 2) % 6;
+      x.save(); x.globalAlpha = .9; x.drawImage(gl, f * 104, 0, 104, 132, X - s / 2, Y - s * .63, s, s * 1.27); x.restore(); } } }
+  /* 민들레 씨(바람 티) */
+  x.save(); for (let k = 0; k < 9; k++) { const sp = 18 + 14 * hash(k, 3), X = (hash(k, 5) * W + now * .001 * sp) % (W + 40) - 20, Y = H * (.15 + .7 * hash(k, 9)) + Math.sin(now * .0012 + k) * 14, r = 2.2 + hash(k, 2) * 1.6;
+    x.globalAlpha = .5; x.strokeStyle = '#fffaf0'; x.lineWidth = .9; for (let j = 0; j < 6; j++) { const an = j / 6 * Math.PI * 2 + now * .0005; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(an) * r * 1.6, Y + Math.sin(an) * r * 1.6); x.stroke(); } x.fillStyle = '#fff'; x.beginPath(); x.arc(X, Y, r * .45, 0, 7); x.fill(); } x.restore(); }
+let MAPA = null;
+/* 섬 자리(지도 칸 안 비율 x, y, 크기) — 앞(크게)에서 뒤(작게)로 굽이침 */
+const MP_L = [[.2, .76, 1], [.5, .8, .84], [.8, .6, .68], [.55, .42, .56], [.24, .36, .47], [.6, .17, .39]], MP_P = [[.3, .87, 1], [.72, .7, .84], [.3, .53, .7], [.7, .38, .58], [.33, .22, .48], [.66, .07, .4]];
+function mapPos(i) { const A = MAPA; if (!A) return [W / 2, H / 2, 40]; const p = (A.port ? MP_P : MP_L)[i]; return [A.x0 + (A.x1 - A.x0) * p[0], A.y0 + (A.y1 - A.y0) * p[1], A.R * p[2]]; }
+function drawMap(now) { const port = H > W * 1.1, side = !port && H < 520, lv = lvOf(PROG.xp), n = ISL.length, cur = Math.min(PROG.clr, n - 1);
+  const cw = port ? W - 16 : side ? Math.round(W < 620 ? 206 : Math.min(260, W * .36)) : Math.round(Math.max(330, Math.min(400, W * .24))), chh = port ? 206 : side ? H - 16 : Math.min(H - 60, 600);
+  const px = port ? 8 : W - cw - (side ? 8 : 28), py = port ? H - chh - 10 : side ? 8 : Math.max(20, (H - chh) / 2 + 20);
+  const fT = port ? Math.min(44, W * .11) : side ? 30 : Math.min(64, Math.max(40, W * .036)), lgX = port ? 16 : side ? 12 : 34, lgY = (port ? 16 : side ? 8 : 26) + fT * .55;
+  MAPA = port ? { port: 1, x0: 0, x1: W, y0: lgY + fT * .6 + 30, y1: py - 56, R: Math.min(W * .19, (py - lgY) * .15) } : { x0: 10, x1: px - 10, y0: side ? lgY + 14 : lgY + 30, y1: H - (side ? 26 : 70), R: side ? Math.min((px - 20) * .11, H * .15) : Math.min((px - 20) * .125, H * .15) };
+  const pos = ISL.map((I, i) => mapPos(i)), stOf = i => i < PROG.clr ? 'done' : i === PROG.clr ? 'next' : 'lock';
+  mapBack(now);
+  /* 바람길(먼 것부터) */
+  for (let i = n - 2; i >= 0; i--) { const a = pos[i], b = pos[i + 1]; windPath([a[0], a[1] + a[2] * .1], [b[0], b[1] + b[2] * .1], a[2], b[2], i, now); }
+  /* 섬: 작은(먼) 섬부터 */
+  const ord = ISL.map((I, i) => i).sort((a, b) => pos[a][2] - pos[b][2]), hits = [], labs = [];
+  for (const i of ord) { const [X, Y0, R] = pos[i], st = stOf(i), bob = Math.sin(now * .0009 + i * 1.3) * R * .04, Y = Y0 + bob, C = isleCanvas(i, R, st, Math.round((1 - (MAPA.port ? MP_P : MP_L)[i][2]) * 35) / 100);
+    if (i === SELI) { x.save(); sPath(x, ISHAPE[i].top.map(p => [X + p[0] * R, Y + p[1] * R])); x.lineJoin = 'round'; x.strokeStyle = `rgba(255,214,102,${.75 + .25 * Math.sin(now * .004)})`; x.lineWidth = Math.max(5, R * .09); x.stroke(); x.restore(); }
+    x.drawImage(C.c, X - C.ox, Y - C.oy, C.cw, C.ch);
+    if (i === 0) waterfall(X - R * .55, Y + R * ISHAPE[0].asp * .76, R * .13, R * 1.15, now);
+    if (st === 'done' && i !== cur) drawChief(X - R * .08, Y + R * ISHAPE[i].asp * .45, Math.max(20, R * .3), now + i * 300, 0);
+    if (st === 'lock') drawSil(ISL[i].id, X - R * .05, Y + R * ISHAPE[i].asp * .3, R * .4);
+    if (i === cur) { const s = Math.max(.3, R * .42 / 92), A = ISHAPE[i].asp; mapHero('C', X - R * .3, Y + R * A * .42, s, now, 0); mapHero('W', X + R * .02, Y + R * A * .6, s, now, 3); mapHero('D', X + R * .32, Y + R * A * .38, s, now, 5); }
+    if (st === 'lock') chainLock(X + R * .52, Y + R * ISHAPE[i].asp * .55, Math.max(9, Math.min(18, R * .2)));
+    const nm = ISL[i].n, fz = Math.round(Math.max(port || side ? 12 : 14, Math.min(port || side ? 15 : 19, R * .2)));
+    labs.push(() => { x.save(); x.globalAlpha = st === 'lock' ? .8 : 1; inkText(nm, X, Y + R * ISHAPE[i].asp + fz * 1.15, `${fz}px ${JUA}`, i === SELI ? '#ffe08a' : '#fff4dc', 'center', Math.max(3, fz * .26)); x.restore(); });
+    { const hw = Math.max(R * 2, 44), hh = Math.max(R * 1.9, 44), hcy = Y - R * .75 + R * .95; /* 손가락 칸은 그림이 작아도 44px 이상(qa9 3번) */
+      hits.push({ x: X - hw / 2, y: hcy - hh / 2, w: hw, h: hh, fn: () => { if (st !== 'lock') SELI = i; }, label: 'isle' + i }); } }
+  for (let k = hits.length - 1; k >= 0; k--) BTN.push(hits[k]);
+  mapFront(now); labs.forEach(f => f());
+  /* 왼쪽 위: 게임 이름 + 작은 레벨 보석 + 깃발 칸 */
+  const lw0 = logo(lgX, lgY, fT); const fl = FLAGS[PROG.flag] || FLAGS[0], lvOk = FLAGS.filter(f => lv >= f.lv).length, flagFn = () => { PROG.flag = (PROG.flag + 1) % lvOk; saveProg(); ICACHE = {}; };
+  { const gs = port ? 30 : side ? 26 : 36, gx = lgX + lw0 + (side ? 10 : 16), gy = lgY - gs / 2; if (IMG.uiGem && IMG.uiGem.naturalWidth) x.drawImage(IMG.uiGem, gx, gy, gs, gs); inkText('' + lv, gx + gs / 2, gy + gs / 2 + 1, `${Math.round(gs * .5)}px ${JUA}`, '#fff', 'center', 3);
+    const T = 44, mid = gx + gs + 4; /* 보석·깃발: 그림은 그대로, 누르는 칸은 44px(둘 사이 틈 가운데서 나눔) */
+    BTN.push({ x: Math.min(gx, mid - T), y: gy + gs / 2 - T / 2, w: Math.max(T, mid - gx), h: T, fn: () => {}, label: 'level' }); flagSlot(gx + gs + 8, gy - 2, gs + 4, flagFn, T, mid); }
+  /* 섬 판: 가죽 판 + 큰 대장 그림 */
+  const ok = SELI >= 0 && SELI <= PROG.clr && SELI < n, I = ok ? ISL[SELI] : null, again = ok && SELI < PROG.clr;
+  if (!nine(IMG.uiPanel, px, py, cw, chh, 120, port ? 44 : side ? 40 : 64)) panelBox(px, py, cw, chh); PANELS.push({ x: px, y: py, w: cw, h: chh, label: 'islecard' });
+  const pad = port ? 22 : side ? 20 : 46;
+  if (port) { const fx = px + 74, bh = 50, by = py + chh - bh - 18, tx0 = px + 150, tw = cw - 150 - pad;
+    if (I) { x.save(); x.beginPath(); x.ellipse(fx, py + 96, 46, 12, 0, 0, 7); x.fillStyle = 'rgba(20,10,4,.35)'; x.fill(); x.restore(); talkFig({ boss: I.id }, fx, py + 100, 128, 120);
+      inkText(I.n, tx0, py + 34, `22px ${JUA}`, '#ffe08a', 'left', 4); x.font = `15px ${JUA}`; x.fillStyle = '#e7c9a4'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(`대장 ${I.who}`, tx0, py + 62);
+      x.font = '600 13px system-ui'; x.fillStyle = '#f3e6cf'; wrap(I.rule, tw).slice(0, 2).forEach((ln, k) => x.fillText(ln, tx0, py + 88 + k * 18)); }
+    else { inkText('모든 섬을 건넜어요', px + pad, py + 40, `20px ${JUA}`, '#ffe08a', 'left', 4); }
+    const q = (cw - pad * 2 - 10) * .4; pbutton(px + pad, by, q, bh, '빠른 대전', 0, startQuick, 17); if (I) pbutton(px + pad + q + 10, by, cw - pad * 2 - q - 10, bh, again ? '다시 건너기' : '건너기', 1, () => startIsle(SELI), 21); }
+  else { const fh = side ? Math.min(96, chh * .28) : Math.min(230, chh * .4), fy = py + pad + fh + (side ? 4 : 14), cx = px + cw / 2, tw = cw - pad * 2;
+    if (I) { x.save(); x.beginPath(); x.ellipse(cx, fy - 4, fh * .34, fh * .08, 0, 0, 7); x.fillStyle = 'rgba(20,10,4,.35)'; x.fill(); x.restore(); talkFig({ boss: I.id }, cx, fy, fh, tw);
+      const f1 = side ? 18 : 30; let yy = fy + f1 * .9 + (side ? 2 : 10); inkText(I.n, cx, yy, `${f1}px ${JUA}`, '#ffe08a', 'center', side ? 3 : 5); yy += f1 * .95;
+      x.font = `${side ? 13 : 17}px ${JUA}`; x.fillStyle = '#e7c9a4'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(`대장 ${I.who}`, cx, yy); yy += side ? 14 : 26;
+      if (!side) { x.strokeStyle = 'rgba(214,170,98,.55)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(cx - tw * .32, yy); x.lineTo(cx + tw * .32, yy); x.stroke(); x.fillStyle = '#d6aa62'; x.save(); x.translate(cx, yy); x.rotate(Math.PI / 4); x.fillRect(-4, -4, 8, 8); x.restore(); yy += 24; }
+      x.font = `600 ${side ? 12 : 15}px system-ui`; x.fillStyle = '#f3e6cf'; wrap(I.rule, tw).slice(0, side ? 2 : 3).forEach((ln, k) => x.fillText(ln, cx, yy + k * (side ? 15 : 21))); }
+    else { inkText('모든 섬을 건넜어요', cx, py + chh * .35, `${side ? 17 : 26}px ${JUA}`, '#ffe08a', 'center', 4); }
+    const b1h = side ? 42 : 60, b2h = side ? 36 : 48, b1y = py + chh - pad - b1h - (side ? 0 : 0), b2y = b1y - b2h - (side ? 6 : 10);
+    if (I) pbutton(px + pad, b1y, tw, b1h, again ? '다시 건너기' : '건너기', 1, () => startIsle(SELI), side ? 19 : 25); pbutton(px + pad + (side ? 0 : tw * .15), I ? b2y : b1y, side ? tw : tw * .7, I ? b2h : b1h, '빠른 대전', 0, startQuick, side ? 15 : 18); } }
 /* 대사 창: 큰 얼굴 + 두세 줄, 눌러서 넘김 */
 function ciIm(id) { const im = IMG['h_' + id]; return im && im.naturalWidth ? im : null; }
 function drawCi(id, X, Yb, h) { const im = ciIm(id); if (!im) return; const w = im.naturalWidth * h / im.naturalHeight; x.drawImage(im, X - w / 2, Yb - h, w, h); }
@@ -1219,14 +1378,14 @@ function drawTalk(now) { const T = TALK, I = ISL[T.i], lines = I[T.kind], port =
   const lt = now - (T.lt || T.t0), key = /[!?]$/.test((lines[T.n] || '').trim()), bo = key && lt < 520 ? 1 + .05 * Math.sin(lt / 520 * Math.PI * 3) * (1 - lt / 520) : 1;
   const avail = Y + 40, face = !port && (H < 500 || avail * .9 < 190), fh = Math.min(port ? 210 : 330, avail * .9), px = host ? X + (port ? w * .26 : w - 120) : X + (port ? w * .76 : 120), slide = (1 - e) * 60 * dir, who = host ? { ci: I.host } : { boss: I.id };
   if (!face) { x.save(); x.globalAlpha = e; x.translate(px + slide, Y + 40); x.scale(bo, bo); const fgh = talkFig(who, 0, 0, fh, fh * 1.1); x.restore(); TALKFIG = { top: Y + 40 - fgh, h: fgh, host }; } else TALKFIG = null;
-  panelBox(X, Y + 30, w, h - 30); const fz = face ? Math.min(128, h - 30 - 96) : 0;
-  if (face) { x.save(); x.globalAlpha = e; const fcx = host ? X + w - 18 - fz / 2 : X + 18 + fz / 2, fcy = Y + 30 + 20 + fz / 2; x.translate(fcx + slide * .3, fcy); x.scale(bo, bo); talkFace(who, 0, 0, fz, !host); x.restore(); TALKFACE = { x: (host ? X + w - 18 - fz : X + 18), y: Y + 50, w: fz, h: fz }; } else TALKFACE = null;
-  const tx = face ? (host ? X + 18 : X + 18 + fz + 16) : X + (port || host ? 18 : 230), tr = face ? (host ? X + w - 18 - fz - 16 : X + w - 18) : (host && !port ? X + w - 230 : X + w - 18);
+  panelBox(X, Y + 30, w, h - 30, 34); const fz = face ? Math.min(128, h - 30 - 96) : 0;
+  if (face) { x.save(); x.globalAlpha = e; const fcx = host ? X + w - 24 - fz / 2 : X + 24 + fz / 2, fcy = Y + 30 + 20 + fz / 2; x.translate(fcx + slide * .3, fcy); x.scale(bo, bo); talkFace(who, 0, 0, fz, !host); x.restore(); TALKFACE = { x: (host ? X + w - 24 - fz : X + 24), y: Y + 50, w: fz, h: fz }; } else TALKFACE = null;
+  const tx = face ? (host ? X + 24 : X + 24 + fz + 16) : X + (port || host ? 18 : 230), tr = face ? (host ? X + w - 24 - fz - 16 : X + w - 24) : (host && !port ? X + w - 230 : X + w - 24);
   const nm = host ? HOSTS[I.host] : I.who; x.font = '900 15px system-ui'; const nw = x.measureText(nm).width + 12; pill(nm, tx + nw / 2, Y + 30, host ? '#2f7fd6' : '#e2672e', '#fff', 15); x.textAlign = 'left'; x.textBaseline = 'middle';
   x.font = '700 16px system-ui'; let yy = Y + 74; for (let i = a0; i <= T.n && i < lines.length; i++) { const full = lines[i].replace(/^@/, ''), cur = i < T.n ? full : full.slice(0, Math.floor((now - (T.lt || T.t0)) / 28) + 1); x.fillStyle = i === T.n ? '#fff' : '#d8ccb6'; for (const ln of wrap(cur, tr - tx)) { x.fillText(ln, tx, yy); yy += 24; } yy += 4; }
-  if (T.kind === 'pre') { x.font = '700 13px system-ui'; x.fillStyle = '#ffd166'; const rl = wrap(`섬 규칙: ${I.rule}`, (face ? Math.min(tr, X + w - 190) : port ? X + w - 18 : X + w - 190) - tx).slice(0, 3), y0 = Math.max(yy + 4, Y + h - 76 - (rl.length - 1) * 18); rl.forEach((ln, k2) => x.fillText(ln, tx, y0 + k2 * 18)); }
+  if (T.kind === 'pre') { x.font = '700 13px system-ui'; x.fillStyle = '#ffd98a'; const rl = wrap(`섬 규칙: ${I.rule}`, (face ? Math.min(tr, X + w - 190) : port ? X + w - 24 : X + w - 190) - tx).slice(0, 3), y0 = Math.max(yy + 4, Y + h - 76 - (rl.length - 1) * 18); rl.forEach((ln, k2) => x.fillText(ln, tx, y0 + k2 * 18)); }
   if (T.kind !== 'pre' && GAINED) { x.font = '800 13px system-ui'; x.fillStyle = '#8fd0ff'; x.fillText(`경험치 +${GAINED.g}${GAINED.up ? ' · 레벨 올랐어요!' : ''}`, tx, Y + h - 76); }
-  const last = T.n >= lines.length - 1; button(X + w - 170, Y + h - 58, 154, 46, last ? (T.kind === 'pre' ? '시작해요' : '섬 지도로') : '다음', 1, () => { if (!last) { T.n++; T.lt = performance.now(); return; } if (T.kind === 'pre') TALK = null; else toMap(); }, 16);
+  const last = T.n >= lines.length - 1; pbutton(X + w - 178, Y + h - 62, 154, 46, last ? (T.kind === 'pre' ? '시작해요' : '섬 지도로') : '다음', 1, () => { if (!last) { T.n++; T.lt = performance.now(); return; } if (T.kind === 'pre') TALK = null; else toMap(); }, 18);
   BTN.push({ x: 0, y: 0, w: W, h: H, fn: () => { if (!last) { T.n++; T.lt = performance.now(); } }, ov: 1, label: '' }); }
 /* 판 중 짧은 얼굴 알림: 한 번에 하나, 2초, 누름 안 막음 */
 let POP = null, POPT = 0;
@@ -1239,14 +1398,14 @@ function drawPop(now) { const P = POP; if (!P) return; const k = (now - P.t0) / 
   const cx2 = X + 34, cy2 = Y + hh / 2; x.save(); x.beginPath(); x.arc(cx2, cy2, R0, 0, 7); x.fillStyle = P.who.boss ? '#ffd9c4' : '#d9ecff'; x.fill(); x.clip(); if (P.who.boss) portrait(P.who.boss, cx2, cy2 + R0 * 1.48, R0 * 2.5, 1); else drawCi(P.who.ci, cx2, cy2 - R0 * 1.15 + R0 * 3.3, R0 * 3.3); x.restore();
   x.textAlign = 'left'; x.textBaseline = 'middle'; x.font = '800 12px system-ui'; x.fillStyle = P.who.boss ? '#ffb27a' : '#9cc9ff'; x.fillText(P.who.n, X + 66, Y + 18); x.font = '700 14px system-ui'; x.fillStyle = '#fff'; x.fillText(wrap(P.text, w - 78)[0], X + 66, Y + 38); x.restore(); }
 const bwMove = () => Math.round(((MOD.bw0 || RULE.bw0) + 1) / 2) + 1;
-const rulesShort = () => ['상대 말을 섬 밖으로 밀어 떨어뜨려요.', '바람 6이면 말 하나를 몰래 올려요. 지고 있으면 차례마다 바람 +1(최대 12).', `${bwMove()}수부터 큰바람: 화살표 줄이 다음 차례 끝에 한 칸 밀려요. 줄 순서는 정해져 있고 그다음 줄도 점선으로 보여요.`, `큰바람 예고 중엔 바람 ${WSH}로 줄을 한 칸 옮기거나, 바람 ${WBR}으로 내 말 하나를 버티게 해요.`, '바람지기가 세 번 떨어지면 져요.', `${MAXT}수 뒤엔 점수가 높은 쪽이 이겨요.`];
-const rulesAll = () => rulesShort().concat(['남은 말(대장 빼고)이 둘 이하면 큰바람이 멈추고 3수 뒤 점수로 판정해요. 대장만 남으면 바로 판정해요.', '바람지기 곁에 우리 편이 있으면 한 수에 두 번 밀어야 움직여요.', '바람톨은 앞(앞 대각선)으로 한 칸 가요. 바람톨을 잃으면 그 편이 바람 3을 얻어요.', '상대 말을 떨어뜨리면 바람 2, 새 칸 세 개를 칠하면 바람 1을 얻어요. 기술 올리기는 한 판 한 번.', '바람돌: 편마다 다른 순서로 받아요(받는 돌은 같은 묶음). 같은 방향 셋, 또는 깃털 1·2·3이면 돌풍 한 번: 고른 상대 말과 양옆 세 칸이 뒤로 한 칸. 돌풍에 떨어진 말은 값의 반만 잃어요.', '맞부딪힘: 붙어 선 말을 밀면 둘 다 몰래 밀기·버티기·비키기를 골라요. 버티기는 바람 1을 쓰고, 비키기는 뒤 칸이 낭떠러지면 못 해요. 밀기끼리는 등받이(바로 뒤 우리 편)가 있는 쪽이 이겨요.', '떨굼 없이 두 차례가 지나면 차례마다 가장자리 한 칸에 금이 가요.', '옆으로 나란히 붙은 말은 같이 밀려요. 앞에 말이 있으면 줄 끝까지 밀려요.', '한 수에 2개를 떨어뜨리면 +3점, 3개면 +6점이에요.', '사방이 상대 색인 칸은 금이 가요. 금 간 칸으로 밀린 말은 바로 떨어져요. 제단엔 금이 가지 않아요.', '바람지기가 떨어지면 적에게서 먼 제단 칸으로 돌아오고 8점을 잃어요. 그 뒤 상대 한 차례는 빛 막으로 밀리지 않아요.', '종지기 종소리는 바람지기를 한 칸만 밀어요.']);
+const rulesShort = () => ['9×9 섬, 편마다 말 다섯과 바람톨 다섯. 상대 말을 섬 밖(구멍 포함)으로 밀어 떨어뜨려요.', '바람 6이면 말 하나를 몰래 올려요. 지고 있으면 차례마다 바람 +1(최대 12).', `${bwMove()}수부터 큰바람: 화살표 줄이 다음 차례 끝에 한 칸 밀려요. 줄 순서는 정해져 있고 그다음 줄도 점선으로 보여요.`, `큰바람 예고 중엔 바람 ${WSH}로 줄을 한 칸 옮기거나, 바람 ${WBR}으로 내 말 하나를 버티게 해요.`, '바람지기가 두 번 떨어지면 져요.', `${MAXT}수 뒤엔 점수가 높은 쪽이 이겨요.`];
+const rulesAll = () => rulesShort().concat(['남은 말(대장 빼고)이 둘 이하면 큰바람이 멈추고 3수 뒤 점수로 판정해요. 대장만 남으면 바로 판정해요.', '바람지기 곁에 우리 편이 있으면 한 수에 두 번 밀어야 움직여요.', '바람톨은 앞(앞 대각선)으로 한 칸 가요. 바람톨을 잃으면 그 편이 바람 3을 얻어요.', '상대 말을 떨어뜨리면 바람 2, 새 칸 세 개를 칠하면 바람 1을 얻어요. 기술 올리기는 한 판 한 번.', '바람돌: 편마다 다른 순서로 받아요(받는 돌은 같은 묶음). 같은 방향 셋, 또는 깃털 1·2·3이면 돌풍 한 번: 고른 상대 말과 양옆 세 칸이 뒤로 한 칸. 돌풍에 떨어진 말은 값의 반만 잃어요.', '맞부딪힘: 붙어 선 말을 밀면 둘 다 몰래 밀기·버티기·비키기를 골라요. 버티기는 바람 1을 쓰고, 비키기는 뒤 칸이 낭떠러지면 못 해요. 밀기끼리는 등받이(바로 뒤 우리 편)가 있는 쪽이 이겨요.', '떨굼 없이 두 차례가 지나면 차례마다 가장자리 한 칸에 금이 가요.', '옆으로 나란히 붙은 말은 같이 밀려요. 앞에 말이 있으면 줄 끝까지 밀려요.', '한 수에 2개를 떨어뜨리면 +3점, 3개면 +6점이에요.', '사방이 상대 색인 칸은 금이 가요. 금 간 칸으로 밀린 말은 바로 떨어져요. 제단엔 금이 가지 않아요.', '바람지기가 처음 떨어지면 적에게서 먼 제단 칸으로 돌아오고 8점을 잃어요. 그 뒤 상대 한 차례는 빛 막으로 밀리지 않아요.', '종지기 종소리는 바람지기를 한 칸만 밀어요.']);
 function botTurn() { if (S.over || S.turn !== 'r') return; BUSY = 1; DANGER = new Set(); const g = GEN;
   setTimeout(() => { if (g !== GEN || S.over || S.turn !== 'r') { BUSY = 0; return; } const t0 = performance.now(); S._wn = null; const up = botUpgrade(S, 'r'); if (up) NOTE = { text: '상대 말 하나가 은은하게 빛나기 시작했어요. 숨은 기술일지 몰라요.', t0: performance.now() };
     if (S._wn) { NOTE = { text: S._wn.a === 'shift' ? `상대가 바람 ${WSH}을 써서 큰바람 줄을 한 칸 옮겼어요.` : `상대 ${josa(KIND[S._wn.k].n, '이', '가')} 바람 ${WBR}을 써서 이번 큰바람을 버텨요.`, t0: performance.now() }; SND.gust(); } const m = botPick(S, botLv()); THINK.push(performance.now() - t0);
     if (m && clashable(S, m)) { CLASH = { m: { ...m }, role: 'd', opp: botClash(S, m, 'a'), pick: -1, t0: performance.now(), g }; return; } botExec(m, g); }, 300); }
 function botExec(m, g) { const d = m ? doMove(m) : 0; setTimeout(() => { if (g !== GEN) return; BUSY = 0; calcDanger(); if (!S.over) SND.chime(); }, d); }
-function restart() { BRACEM = 0; POP = null; GEN++; GAINED = null; HINTS = 3; CLASH = null; UPD = null; GALE = 0; NOTE = null; REV = null; FLASH = null; LFALL = null; LTHREAT = null; S = newGame(); SEL = null; MOVES = []; PEND = null; LAST = null; BEST = null; CARDAT = 0; REPLAY = 0; BUSY = 0; ANIM = []; BIG = null; HINT = null; TQ.length = 0; for (const k in GHOST) delete GHOST[k]; calcDanger(); }
+function restart() { applyBoard(); if (W) layout(); BRACEM = 0; POP = null; GEN++; GAINED = null; HINTS = 3; CLASH = null; UPD = null; GALE = 0; NOTE = null; REV = null; FLASH = null; LFALL = null; LTHREAT = null; S = newGame(); SEL = null; MOVES = []; PEND = null; LAST = null; BEST = null; CARDAT = 0; REPLAY = 0; BUSY = 0; ANIM = []; BIG = null; HINT = null; TQ.length = 0; for (const k in GHOST) delete GHOST[k]; calcDanger(); }
 function replayBest() { if (!BEST || REPLAY) return; const saved = S, savedLast = LAST, g = GEN; REPLAY = 1; S = clone(BEST.s); ANIM = [];
   setTimeout(() => { if (g !== GEN) return; const d = doMove(BEST.m); setTimeout(() => { if (g !== GEN) return; S = saved; LAST = savedLast; REPLAY = 0; ANIM = []; for (const k in GHOST) delete GHOST[k]; CARDAT = performance.now(); }, d + 900); }, 500); }
 function selectPiece(p) { GALE = 0; if (SEL !== p.id) SELN++; SEL = p.id; MOVES = legalR(S, p); for (const m of MOVES) m.thr = threats(S, m); }
