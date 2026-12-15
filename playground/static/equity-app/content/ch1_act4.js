@@ -765,7 +765,8 @@
     },
     {
       id: "c1end_debt", priority: 90, titleKo: "빚과 함께 2장으로", card: "legal",
-      when: (s) => calcNetWorth() < -2000000 || (has(s, "c1_a4_scam_victim") && calcNetWorth() < 3000000),
+      // 길에서 이기거나 자리를 지킨 판은 길 결말이 먼저다(빚은 그 결말 글 끝에 한 줄)
+      when: (s) => !(s.storyFlags || []).some((f) => /^c1r_(labor|skill|trade|study|core)_(win|steady)$/.test(f)) && (calcNetWorth() < -2000000 || (has(s, "c1_a4_scam_victim") && calcNetWorth() < 3000000)),
       epiKo: "계약서도, 독촉장도 내 이름이다. 서류 묶음은 두껍고 갚을 날은 길다. 그래도 이제 등기부 읽는 법은 안다. 2장은 빚을 안고 시작한다."
     },
     {

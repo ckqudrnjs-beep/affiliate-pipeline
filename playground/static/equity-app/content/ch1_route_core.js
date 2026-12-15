@@ -58,11 +58,11 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         var r = inLane(s) ? routeOf(s) : "";
         var mid = r === "labor" ? "현장에서는 이제 내 이름을 부른다." : r === "skill" ? "칼질한 벽지 모서리가 이제 맞는다." : r === "trade" ? "단골이 내 좌판 앞에서 걸음을 늦춘다." : r === "study" ? "문제집 세 권의 모서리가 까매졌다." : "11월의 나라면 못 알아볼 하루를 산다.";
         var left = Math.max(1, 100 - (s.day || 80));
-        return "버스 터미널 앞을 지나다 고향 가는 시간표를 봤다. " + mid + " 설이 " + left + "일 남았다. " + (calcNetWorth() < 300000 ? "없는 살림에 무리해서라도 한 칸 올라갈지" : "모은 걸 다 넣어 한 칸 올라갈지") + ", 지금 자리를 다질지, 아니면 여기서 접고 내려갈지.";
+        return "버스 터미널 앞을 지나다 고향 가는 시간표를 봤다. " + mid + " 설이 " + left + "일 남았다. " + (calcNetWorth() < 300000 ? "없는 살림에 무리해서라도 한 칸 올라갈지" : "모은 돈으로 일을 넓혀 한 칸 올라갈지") + ", 지금 자리를 다질지, 아니면 여기서 접고 내려갈지.";
       },
       choices: [
-        { labelKo: "모은 것을 넣어 일을 키운다 (정신 -4)", men: -4, lean: { s: -2 }, hintKo: "설 무렵 크게 오르거나 크게 잃는다", stampKo: "일을 키우기로 했다", setFlags: ["c1r_allin"], chron: "여든 날째, 일을 키우기로 했다",
-          fx: function (s) { return calcNetWorth() < 300000 ? "넣을 만큼 모은 것도 없다. 그래서 더 무리해야 한다고 생각했다. 시간표 사진은 지웠다. 정신 -4" : "통장 잔액을 한 번 더 봤다. 여든 날 치 겨울이 거기 있다. 시간표 사진은 지웠다. 정신 -4"; } },
+        { labelKo: "모은 돈으로 일을 키운다 (정신 -4)", men: -4, lean: { s: -2 }, hintKo: "설 무렵 벌이가 크게 늘 수도, 빚을 떠안을 수도 있다", stampKo: "일을 키우기로 했다", setFlags: ["c1r_allin"], chron: "여든 날째, 일을 키우기로 했다",
+          fx: function (s) { return calcNetWorth() < 300000 ? "쓸 만큼 모은 것도 없다. 그래서 더 무리해야 한다고 생각했다. 시간표 사진은 지웠다. 정신 -4" : "통장 잔액을 한 번 더 봤다. 여든 날 치 겨울이 거기 있다. 시간표 사진은 지웠다. 정신 -4"; } },
         { labelKo: "지금 자리를 지킨다", lean: { s: 2 }, hintKo: "크게 잃지 않는다. 천천히 쌓인다", stampKo: "자리를 지키기로 했다", setFlags: ["c1r_keep"], chron: "여든 날째, 지금 자리를 지키기로 했다",
           fx: function (s) { if (L("s", s) <= -3) { men(s, -3); return "지키기로 했다. 그런데 밤에 자꾸 계산기를 두드렸다. 그때 일을 키웠으면 지금쯤 어땠을까. 정신 -3"; } men(s, 3); return "지키기로 했다. 올라가는 것만 사는 게 아니라고, 버스가 떠나는 걸 보면서 생각했다. 정신 +3"; } },
         { labelKo: "고향 가는 버스표를 끊는다 (1장이 끝남)", lean: { t: 1 }, hintKo: "오늘 하루를 마치면 바로 결말", stampKo: "고향 가는 표를 끊었다", setFlags: ["c1r_home"], chron: "여든 날째, 고향 가는 버스표를 끊었다",
@@ -81,15 +81,15 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           : "인력사무소 소장이 조용히 불렀다. \"지방 현장 한 달짜리가 있어. 일당 세게. 대신 가면 한 달은 못 올라와.\" 안전화와 작업복, 차비, 비워 둘 방값 선납까지 사십만 원은 들고 가야 한다. 보름만 다녀오는 자리는 십오만 원이면 된다.");
       },
       choices: [
-        { labelKo: "모은 돈을 다 넣는다 (₩400,000, 체력 -15)", hintKo: "잃으면 ₩300,000을 더 메워야 한다", reqCash: 400000, cash: -400000, stam: -15, lean: { s: -2 },
+        { labelKo: "크게 넓힌다 (₩400,000, 체력 -15)", hintKo: "잃으면 ₩300,000을 더 메워야 한다", reqCash: 400000, cash: -400000, stam: -15, lean: { s: -2 },
           fx: function (s) { var b = Math.min(0.24, (s.judgment || 0) * 0.012) + Math.min(0.12, (s.reputation || 0) * 0.004) + ((s.mental || 0) >= 50 ? 0.08 : -0.05) + (has(s, "c1_contract_signed") ? 0.08 : 0) + (has(s, "c1r_core_trusted") ? 0.08 : 0) + (L("t", s) >= 3 ? 0.06 : 0);
             var why = coreWhy(s);
             if (rand() < p(0.2, b)) { cash(s, 1900000); setF(s, "c1r_core_win"); rep(3); if (typeof addChronicle === "function") addChronicle("키운 일이 자리를 잡았다"); var k = pathKo(s); return (k === "office" ? "자격증이 전환 심사에서 통했다. 정규직 첫 월급과 자격 수당, 밀린 수습 차액이 한꺼번에 들어왔다." : k === "stall" ? "수레 두 대가 설 대목을 탔다. 넣은 사십만 원이 몇 배로 돌아왔다." : k === "scrap" ? "고철값이 올랐다. 김 사장은 약속대로 반을 갈랐다." : "지방 현장 한 달을 채웠다. 방값도 밥값도 안 드니 일당이 그대로 모였다.") + " 그보다 큰 건 사람들이 나를 부르는 말이 바뀐 것이다. 넉 달 전엔 '거기'였다. 손이 좀 떨렸다. +₩1,900,000, 평판 +3" + why; }
             setF(s, "c1r_core_fall"); men(s, -12); var r = debtOrPay(s, 300000); if (typeof addChronicle === "function") addChronicle("키운 일이 엎어졌다"); var k2 = pathKo(s); return (k2 === "office" ? "심사 명단에 내 이름은 없었다. 수습 계약은 그달로 끝났다." : k2 === "stall" ? "설 전날 눈이 쏟아졌다. 수레 둘 다 재료가 그대로 남았다." : k2 === "scrap" ? "고철값이 일주일 만에 꺾였다. 받아 둔 고철은 산 값도 안 나왔다." : "현장이 보름 만에 멈췄다. 밀린 일당은 받지 못했다.") + " 넣은 사십만 원은 사라졌고, 메워야 할 돈이 더 남았다(" + r + "). 밤에 천장을 보며 여든 날째의 버스 시간표를 생각했다. 정신 -12" + why; } },
-        { labelKo: "작게 넣는다 (₩150,000, 체력 -8)", reqCash: 150000, cash: -150000, stam: -8, lean: { s: -1 },
+        { labelKo: "작게 시작한다 (₩150,000, 체력 -8)", reqCash: 150000, cash: -150000, stam: -8, lean: { s: -1 },
           fx: function (s) { var b = (s.judgment || 0) * 0.012 + (s.reputation || 0) * 0.004;
-            if (rand() < p(0.4, b)) { cash(s, 520000); setF(s, "c1r_core_win"); return "작게 넣은 만큼만 돌아왔다. 십오만 원이 오십이만 원. 다 넣었으면 하는 생각을 사흘쯤 했다. 그래도 올라선 건 올라선 거다. +₩520,000"; }
-            setF(s, "c1r_core_fall"); men(s, -6); return "작게 넣어서 작게 잃었다. 십오만 원. 잃은 돈보다, 넣을 때 확신이 없었다는 게 더 쓰렸다. 정신 -6"; } },
+            if (rand() < p(0.4, b)) { cash(s, 520000); setF(s, "c1r_core_win"); return "작게 시작한 만큼만 돌아왔다. 십오만 원이 오십이만 원. 크게 넓혔으면 하는 생각을 사흘쯤 했다. 그래도 올라선 건 올라선 거다. +₩520,000"; }
+            setF(s, "c1r_core_fall"); men(s, -6); return "작게 시작해서 작게 잃었다. 십오만 원. 잃은 돈보다, 넣을 때 확신이 없었다는 게 더 쓰렸다. 정신 -6"; } },
         { labelKo: "마지막에 발을 뺀다 (정신 -6, 평판 -2)", men: -6, rep: -2, lean: { s: 1 }, setFlags: ["c1r_keep", "c1r_core_steady"],
           fx: function (s) { s.storyFlags = (s.storyFlags || []).filter(function (f) { return f !== "c1r_allin"; }); return "하겠다고 해 놓고 못 하겠다고 했다. 상대는 \"그럴 수 있지\" 했지만 다음부터 나를 먼저 부르지는 않을 것이다. 돈은 그대로 있다. 정신 -6, 평판 -2"; } }
       ] },
@@ -208,11 +208,14 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
   var momOk = function (s) { return any(s, ["c1_told_mom", "c1_mom_visited", "c1_mom_cared", "c1_a4_mom_visit", "c1_mom_home_with_me"]); };
   // 길 결말의 제목·글은 길 파일이 갈래(a/b)에 맞춰 준다(CH1.routeEpi.<길>.<win|fall|steady>(s) → { titleKo, epiKo }). 없으면 아래 기본 글.
   var repi = function (r, k, s) { try { var x = (CH1.routeEpi || {})[r]; x = x && x[k] && x[k](s); return x || null; } catch (_) { return null; } };
+  // 길 결말이 빚 결말보다 먼저 고르게 됐으니, 큰 빚은 결말 글 끝에 한 줄로 말한다(비평 4회 1·3번)
+  var debtLine = function (s, t) { var d = s.debt || 0; if (d < 300000 || (t && t.indexOf(fmtKRW(d)) >= 0)) return ""; return " 다만 남은 빚 " + fmtKRW(d) + (nw() < 0 ? "이 모은 것보다 크다. 2장은 그 숫자를 줄이는 데서 시작한다." : "은 달력 맨 아래 칸에 적어 두었다. 갚을 날짜부터 다시 센다."); };
   var withEpi = function (e) {
+    if (/^c1end_(core_win|core_fall|steady)$/.test(e.id)) { var b0 = e.epiKo; e.epiKo = function (s) { var t = typeof b0 === "function" ? b0(s) : b0; return t + debtLine(s, t); }; return e; }
     var m = /^c1end_(labor|skill|trade|study)_(win|fall|steady)$/.exec(e.id); if (!m) return e;
     var base = e.epiKo, title = e.titleKo;
     e.titleFn = function (s) { var x = repi(m[1], m[2], s); return (x && x.titleKo) || title; };
-    e.epiKo = function (s) { var x = repi(m[1], m[2], s); return (x && x.epiKo) || (typeof base === "function" ? base(s) : base); };
+    e.epiKo = function (s) { var x = repi(m[1], m[2], s); var t = (x && x.epiKo) || (typeof base === "function" ? base(s) : base); return t + debtLine(s, t); };
     return e;
   };
 

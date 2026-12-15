@@ -716,3 +716,6 @@ body.shake { animation: shake .45s steps(6); }
 .fork-banner { align-self: center; padding: 3px 12px; font-size: 13px; font-weight: 700; letter-spacing: .04em; color: #1d1930; background: var(--gold); border-radius: 3px; }
 .modal-card.fork .btn-choice .choice-note { white-space: normal; word-break: keep-all; color: var(--gold); opacity: 1; }
 .modal-card.fork .btn-choice:disabled .choice-note { color: inherit; }
+
+/* 결말·사건 제목이 단어 중간에서 끊기지 않게 */
+#modal-title { word-break: keep-all; overflow-wrap: anywhere; }

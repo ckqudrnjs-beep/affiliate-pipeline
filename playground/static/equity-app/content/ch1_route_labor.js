@@ -391,7 +391,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       choices: [
         { labelKo: "석 달 생활비를 따로 묶는다 (AP 2)", ap: 2, cred: 10, lean: { s: 2 }, setFlags: ["c1r_labor_reserve"],
           fx: function (s) { return has(s, "c1r_allin") ? "넣을 수 있는 돈이 줄었다. 대신 바닥이 생겼다. 잘되면 덜 벌고, 잘못되면 덜 잃는다. 신용 +10" : "자유적금 통장 하나. 달마다 일당 이틀 치를 넣기로 했다. 신용 +10"; } },
-        { labelKo: "전부 굴린다 (정신 -2)", men: -2, lean: { s: -2 },
+        { labelKo: "떼어 두지 않고 다 쓴다 (정신 -2)", men: -2, lean: { s: -2 },
           fx: function (s) { if (rand() < p(0.3, (s.credit || 0) < 500 ? 0.2 : 0)) { cred(s, -10); return "통장을 비운 날 휴대폰 요금 자동이체가 빠지지 못했다. 연체 문자. 신용 -10, 정신 -2"; } return "통장엔 숫자 하나만 남았다. 다 거기 있다. 정신 -2"; } },
         { labelKo: "직원에게 계산을 부탁한다 (AP 3)", ap: 3, lean: { h: 1, s: 1 },
           fx: function (s) { judg(s, 1); if (rand() < p(0.5, (s.judgment || 0) * 0.02)) { setF(s, "c1r_labor_reserve"); return "직원이 계산기를 두드려 석 달 방값과 밥값을 적어 줬다. 그만큼을 따로 묶었다. 판단 +1"; } return "대기 번호가 밀려 상담 마감에 걸렸다. 안내지만 들고 나왔다. 판단 +1"; } }
