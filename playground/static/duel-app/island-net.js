@@ -29,7 +29,10 @@
     if (!k) { k = "병사" + (100 + Math.floor(Math.random() * 900)); try { localStorage.setItem("isle_nick", k); } catch (e) {} }
     return k;
   }
-  function newCode() { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; for (let i = 0; i < 5; i++) s += A[Math.floor(Math.random() * A.length)]; return s; }
+  // 방 코드: 서버 방은 첫 글자가 서버 번호(1~5) + 4자(12/15 서버 1~5). 서버 없이 만들면 예전처럼 5자
+  function newCode(sv) { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ6789"; let s = sv >= 1 && sv <= 5 ? String(sv) : ""; while (s.length < 5) s += A[Math.floor(Math.random() * A.length)]; return s; }
+  const serverOf = c => { const n = +String(c || "")[0]; return n >= 1 && n <= 5 ? n : 0; };
+  const API = QS.get("coopapi") || "/api/coop/isle";
   function wsUrl(r) { const base = QS.get("coopws") || ((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/coop"); return base + "?r=" + r + "&n=" + encodeURIComponent(nick) + "&c=isle"; }
   function send(o) { if (ws && ws.readyState === 1) { const s = typeof o === "string" ? o : J(o); if (s.length <= 6000) ws.send(s); } }
 
@@ -61,21 +64,34 @@
   #lobby li b.tm{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;margin-right:6px;color:#06302a}
   #lobby li.bot{opacity:.55;font-weight:500}
   body.mob #lobby .card{padding:10px 14px} body.mob #lobby .code{font-size:34px} body.mob #lobby ul{display:flex;flex-wrap:wrap;gap:4px} body.mob #lobby li{margin:0;flex:1 1 40%;padding:4px 8px} body.mob #lobby .code{margin:2px 0} body.mob #lobby h2{font-size:17px;margin:0} body.mob #lobby .hint{margin-bottom:2px} body.mob #lobby .seg button{min-height:34px;padding:4px 14px} body.mob #lobby .row{margin-top:6px}
+  #lobby .card.wide{width:min(600px,94vw)} #lobby .card.wide>h2{display:none}
+  #lobby .srv{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:8px 0}
+  #lobby .srv button,#lobby .rooms button{display:flex;align-items:center;gap:8px;justify-content:space-between;background:rgba(255,255,255,.09);color:#fff;border:2px solid rgba(255,255,255,.16);text-align:left;min-height:48px;padding:6px 12px;font-size:15px}
+  #lobby .srv button:disabled,#lobby .rooms button:disabled{opacity:.55}
+  #lobby .dot{display:inline-block;width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(0,0,0,.35)}
+  #lobby .lv{font-size:13px;font-weight:800;padding:2px 8px;border-radius:9px;color:#1a1a1a;flex:none}
+  #lobby .cnt{font-size:13px;opacity:.85;flex:none}
+  #lobby .rooms{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:34vh;overflow:auto}
+  #lobby .rooms .rc{font:800 18px ui-monospace,monospace;letter-spacing:2px;color:#ffe08a}
+  #lobby .rooms .wait{color:#7ff0d8;font-size:13px} #lobby .rooms .play{color:#ffb4a3;font-size:13px}
+  #lobby .row.wrap{flex-wrap:wrap} #lobby .row.wrap button{flex:1 1 auto;min-width:120px}
+  #lobby .empty{font-size:14px;opacity:.7;padding:8px}
+  @media (max-height:500px){#lobby .srv{grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0} #lobby .srv button{min-height:46px;padding:4px 8px;font-size:14px} #lobby .rooms{max-height:30vh} #lobby .row.wrap button{min-width:96px;padding:6px 10px;font-size:15px}}
   @media (max-height:500px){#lobby .card{max-height:96vh;padding:8px 14px} #lobby .code{font-size:30px} #lobby li{padding:3px 8px;margin:2px 0} #lobby button{min-height:40px;padding:6px 18px}}`;
   function ui() {
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     const start = document.getElementById("start"), bs = document.getElementById("btn-start");
     if (!start || !bs) return;
     const box = document.createElement("div"); box.id = "net-btns";
-    box.innerHTML = '<button id="net-make" disabled>방 만들기</button><button id="net-join" disabled>코드로 들어가기</button>';
+    box.innerHTML = '<button id="net-make" disabled>같이 하기</button><button id="net-join" disabled>코드로 들어가기</button>';
     bs.insertAdjacentElement("afterend", box);
     const lb = document.createElement("div"); lb.id = "lobby"; lb.className = "hidden";
     lb.innerHTML = '<div class="card"><h2>같이 하기 방</h2><div id="lb-body"></div><div class="msg" id="lb-msg"></div></div>';
     document.body.appendChild(lb);
     // 모델을 다 불러오면 '시작' → '혼자 하기', 방 버튼 켬
     const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); bs.textContent = "봇과 바로 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; } }, 300);
-    document.getElementById("net-make").onclick = () => connect(newCode(), true);
-    document.getElementById("net-join").onclick = joinForm;
+    document.getElementById("net-make").onclick = serverList;   // 같이 하기 → 서버 1~5 → 방 목록(12/15)
+    document.getElementById("net-join").onclick = () => joinForm(null);
     // 결과 화면 '다시 하기' → 같은 방에서 한 판 더
     const again = document.getElementById("btn-again");
     again && again.addEventListener("click", ev => {
@@ -85,14 +101,68 @@
     }, true);
   }
   const $ = id => document.getElementById(id);
-  function show(html) { $("lobby").classList.remove("hidden"); $("lb-body").innerHTML = html; $("lb-msg").textContent = ""; }
+  function show(html, wide) { $("lobby").classList.remove("hidden"); $("lb-body").innerHTML = html; $("lb-msg").textContent = ""; $("lobby").querySelector(".card").classList.toggle("wide", !!wide); }
+  function hideLobby() { stopPoll(); view = null; $("lobby").classList.add("hidden"); }
+
+  // ───────── 서버 1~5 · 방 목록 (12/15 BK) ─────────
+  // 목록은 이 화면이 열려 있는 동안만 5초마다 받음(서버 쪽도 5초 캐시). 혼잡: 50% 아래 쾌적(초록) · 85% 까지 보통(노랑) · 그 위 붐빔(빨강) · 다 차면 꽉 참
+  let view = null, list = null, listErr = false, pollT = null;
+  function level(h, cap) {
+    const r = cap ? h / cap : 0;
+    if (r >= 1) return { c: "#9b1c2c", t: "꽉 참", full: true };
+    if (r > 0.85) return { c: "#ff4d5e", t: "붐빔" };
+    if (r >= 0.5) return { c: "#ffd23f", t: "보통" };
+    return { c: "#3fe07a", t: "쾌적" };
+  }
+  function stopPoll() { if (pollT) { clearInterval(pollT); pollT = null; } }
+  function startPoll() { stopPoll(); pollT = setInterval(() => { if (!view || $("lobby").classList.contains("hidden") || document.hidden) return; refresh(); }, 5000); }
+  async function refresh() {
+    try { const r = await fetch(API + "/servers", { cache: "no-store" }); if (!r.ok) throw 0; const j = await r.json(); if (!Array.isArray(j)) throw 0; list = j; listErr = false; }
+    catch (e) { listErr = true; }
+    if (view === "servers") drawServers(); else if (typeof view === "number") drawServer(view);
+  }
+  function serverList() { leaveRoom(); view = "servers"; drawServers(); refresh(); startPoll(); }
+  function srvInfo(id) { const s = list && list.find(x => x.id === id); return s || { id, humans: 0, cap: 64, rooms: [], unknown: true }; }
+  function drawServers() {
+    const S = [1, 2, 3, 4, 5].map(srvInfo), allFull = !!list && S.every(s => level(s.humans, s.cap).full);
+    show(`<h2 style="margin-bottom:2px">서버 고르기</h2><div class="hint">${list ? "서버 안에서 방을 만들거나 친구 방에 들어가요" : listErr ? "사람 수를 못 불러왔어요 · 그래도 들어갈 수 있어요" : "사람 수를 불러오는 중…"}</div>
+      <div class="srv">${S.map(s => { const L = level(s.humans, s.cap); return `<button data-s="${s.id}" ${L.full ? "disabled" : ""} aria-label="서버 ${s.id} ${L.t}"><span class="dot" style="background:${list ? L.c : "#888"}"></span><b>서버 ${s.id}</b>${list ? `<span class="lv" style="background:${L.c};color:${L.full ? "#fff" : "#1a1a1a"}">${L.t}</span><span class="cnt">${s.humans}/${s.cap}</span>` : ""}</button>`; }).join("")}</div>
+      ${allFull ? '<div class="msg" style="color:#ffd36b">지금은 모든 서버가 꽉 찼어요. 조금 뒤에 다시 와 주세요!</div>' : ""}
+      <div class="row wrap">${allFull ? '<button class="go" id="lb-bot">봇과 바로 하기</button>' : ""}<button class="ghost" id="lb-code-in">코드로 들어가기</button><button class="ghost" id="lb-x">닫기</button></div>`, true);
+    $("lb-body").querySelectorAll(".srv button").forEach(b => b.onclick = () => { view = +b.dataset.s; drawServer(view); });
+    $("lb-code-in").onclick = () => joinForm("servers");
+    $("lb-x").onclick = hideLobby;
+    if (allFull) $("lb-bot").onclick = () => { hideLobby(); const bs = $("btn-start"); bs && bs.click(); };
+  }
+  function drawServer(id) {
+    const s = srvInfo(id), L = level(s.humans, s.cap), rooms = s.rooms || [];
+    show(`<h2><span class="dot" style="background:${list ? L.c : "#888"};margin-right:6px"></span>서버 ${id}${list ? ` <span class="cnt">${L.t} · ${s.humans}/${s.cap}명</span>` : ""}</h2>
+      <div class="rooms">${rooms.length ? rooms.map(r => `<button data-c="${esc(r.code)}" ${r.open ? "" : "disabled"}><span class="rc">${esc(r.code)}</span><span class="cnt">${r.humans}/8</span><span class="${r.open ? "wait" : "play"}">${r.open ? "대기 중" : "게임 중"}</span></button>`).join("") : `<div class="empty">${list ? "아직 방이 없어요 · 빠른 입장이나 방 만들기로 첫 방을 열어 보세요" : listErr ? "방 목록을 못 불러왔어요" : "불러오는 중…"}</div>`}</div>
+      ${L.full ? '<div class="msg" style="color:#ffd36b">이 서버는 꽉 찼어요. 다른 서버를 골라 주세요</div>' : ""}
+      <div class="row wrap"><button class="go" id="lb-quick" ${L.full ? "disabled" : ""}>빠른 입장</button><button class="go" id="lb-make" ${L.full ? "disabled" : ""}>방 만들기</button><button class="ghost" id="lb-code-in">코드로 들어가기</button><button class="ghost" id="lb-back">뒤로</button></div>`, true);
+    $("lb-body").querySelectorAll(".rooms button").forEach(b => b.onclick = () => connect(b.dataset.c, false));
+    $("lb-quick").onclick = () => quickJoin(id);
+    $("lb-make").onclick = () => connect(newCode(id), true);
+    $("lb-code-in").onclick = () => joinForm(id);
+    $("lb-back").onclick = () => { view = "servers"; drawServers(); };
+  }
+  // 빠른 입장: 시작 안 한 방 중 8명 아래로 가장 많이 찬 방, 없으면 새 방
+  async function quickJoin(id) {
+    msg("빈자리를 찾는 중…");
+    let c = null, full = false;
+    try { const r = await fetch(API + "/quick?s=" + id, { cache: "no-store" }); const j = await r.json(); c = j.code || null; full = j.error === "server_full"; }
+    catch (e) { const s = srvInfo(id); const best = (s.rooms || []).filter(r => r.open && r.humans < 8).sort((a, b) => b.humans - a.humans)[0]; c = best ? best.code : null; }
+    if (full) { msg("이 서버는 꽉 찼어요. 다른 서버를 골라 주세요"); return; }
+    if (c && serverOf(c) === id) connect(c, false, id); else connect(newCode(id), true);
+  }
   function msg(t) { $("lb-msg").textContent = t; }
-  function joinForm() {
+  function joinForm(back) {
+    stopPoll();
     show('<div class="hint">친구가 알려 준 방 코드(4~6자)</div><input id="lb-code" maxlength="6" autocomplete="off"><div class="row"><button class="go" id="lb-go">들어가기</button><button class="ghost" id="lb-x">닫기</button></div>');
     const inp = $("lb-code"); inp.focus();
     const go = () => { const c = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!/^[A-Z0-9]{4,6}$/.test(c)) { msg("코드는 영문·숫자 4~6자예요"); return; } connect(c, false); };
     $("lb-go").onclick = go; inp.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") go(); };
-    $("lb-x").onclick = () => $("lobby").classList.add("hidden");
+    $("lb-x").onclick = () => { if (back === "servers") serverList(); else if (back) { view = back; drawServer(back); startPoll(); } else hideLobby(); };
   }
   // 방 사람 순서(= 자리·팀 순서): 방장 먼저, 그다음 들어온 순서. 손님은 방장이 보낸 순서(lb)를 그대로 씀
   function roster() {
@@ -115,19 +185,32 @@
       $("lb-start").onclick = hostStart;
       $("lb-mode").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; try { localStorage.setItem("isleMode", mode); } catch (e) {} sendLobby(); lobbyView(); });
     }
-    $("lb-leave").onclick = () => { leaveRoom(); $("lobby").classList.add("hidden"); };
+    $("lb-leave").onclick = () => { const sv = serverOf(code); leaveRoom(); if (sv) { view = sv; drawServer(sv); refresh(); startPoll(); } else hideLobby(); };
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   // ───────── 연결 ─────────
-  function connect(c, make) {
-    leaveRoom(); nick = getNick(); code = c; closedByMe = false;
+  function connect(c, make, quickSv) {
+    leaveRoom(); stopPoll(); view = null; nick = getNick(); code = c; closedByMe = false;
     show(`<div class="hint">${make ? "방을 만드는 중…" : "들어가는 중…"}</div><div class="code">${c}</div>`);
     try { ws = new WebSocket(wsUrl(c)); } catch (e) { msg("연결할 수 없어요"); return; }
     const me = ws;
     ws.onmessage = ev => { if (me === ws) onMsg(ev.data); };
-    ws.onerror = () => { if (me === ws && !myId) msg("방에 들어갈 수 없어요(가득 찼거나 이미 시작했거나 서버가 꺼져 있음)"); };
-    ws.onclose = () => { if (me !== ws) return; ws = null; if (closedByMe) return; if (NET.active) endByLeave("연결이 끊겼어요"); else if (myId) { msg("연결이 끊겼어요"); } else msg("방에 들어갈 수 없어요(가득 찼거나 이미 시작했거나 서버가 꺼져 있음)"); myId = null; };
+    ws.onerror = () => { if (me === ws && !myId && !quickSv) msg(FAIL); };
+    ws.onclose = () => {
+      if (me !== ws) return; ws = null; if (closedByMe) return;
+      if (NET.active) endByLeave("연결이 끊겼어요"); else if (myId) { msg("연결이 끊겼어요"); }
+      else if (quickSv) { quickSv = 0; connect(newCode(code[0] | 0), true); return; }   // 빠른 입장한 방이 그새 찼거나 시작함 → 새 방 한 번
+      else failView();
+      myId = null;
+    };
+  }
+  const FAIL = "방에 들어갈 수 없어요(방이나 서버가 꽉 찼거나, 이미 시작했거나, 서버가 꺼져 있음)";
+  function failView() {   // 못 들어감 → 서버 방이면 그 서버 방 목록으로 돌아가는 단추
+    const sv = serverOf(code);
+    show(`<div class="hint" style="font-size:16px;opacity:1">${FAIL}</div><div class="row wrap">${sv ? '<button class="go" id="lb-back">서버 ' + sv + ' 방 목록</button>' : ""}<button class="ghost" id="lb-x">닫기</button></div>`);
+    if (sv) $("lb-back").onclick = () => { view = sv; drawServer(sv); refresh(); startPoll(); };
+    $("lb-x").onclick = hideLobby;
   }
   function leaveRoom() { closedByMe = true; if (ws) { try { ws.close(); } catch (e) {} } ws = null; myId = null; peers = []; NET.active = false; NET.role = null; guests.clear(); }
   function onMsg(data) {
@@ -166,7 +249,7 @@
     NET.role = hostId === myId ? "host" : "guest"; NET.active = true;
     guests.clear(); H.forEach((h, i) => { if (i > 0) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 }); });
     evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
-    $("lobby").classList.add("hidden");
+    hideLobby();
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = NET.role === "host" ? "한 판 더" : "다시 하기"; }
     c.newMatch(sd, { humans: H.map(h => h[1]), me, mode });
     if (NET.role === "guest") { const st = c.st(); st.guest = true; st.fighters.forEach(f => { f._buf = []; }); }
