@@ -2745,7 +2745,7 @@ vec3 isleSkin(vec3 c) {
     g.strokeStyle = "rgba(150,112,70,.85)"; g.lineWidth = 1.6; g.lineCap = "round"; g.lineJoin = "round";
     for (const rd of (w.roads || [])) { g.beginPath(); rd.pts.forEach((p, i) => { const px = (p[0] + w.MAP / 2) / w.MAP * SZ, pz = (p[1] + w.MAP / 2) / w.MAP * SZ; if (i) g.lineTo(px, pz); else g.moveTo(px, pz); }); g.stroke(); }
     g.fillStyle = "rgba(50,30,20,.6)";
-    for (const p of w.props) if (p.k === "hut" || p.k === "warehouse" || p.k === "lighthouse" || p.k === "radio" || p.k === "obsdome") { const px = (p.x + w.MAP / 2) / w.MAP * SZ, pz = (p.z + w.MAP / 2) / w.MAP * SZ; g.fillRect(px - 2, pz - 2, 4, 4); }
+    for (const p of w.props) if (p.k === "hut" || p.k === "warehouse" || p.k === "lighthouse" || p.k === "radio" || p.k === "obsdome") { const px = (p.x + w.MAP / 2) / w.MAP * SZ, pz = (p.z + w.MAP / 2) / w.MAP * SZ; g.beginPath(); g.arc(px, pz, 2.4, 0, Math.PI * 2); g.fill(); }
     mapBase = c;
   }
   let mapT = 0;
@@ -2780,8 +2780,8 @@ vec3 isleSkin(vec3 c) {
       if (Math.hypot(v.x - player.x, v.z - player.z) > 150) continue;
       const vx = toX(v.x), vy = toY(v.z); if (vx < 0 || vy < 0 || vx > W || vy > W) continue;
       g.save(); g.translate(vx, vy); g.rotate(-v.yaw);
-      g.fillStyle = !v.alive ? "#7a7a7a" : v.seats[0] >= 0 || v.seats.some(x => x >= 0) ? "#ffb347" : "#e8e2c8"; g.strokeStyle = "#000"; g.lineWidth = 1.2;
-      const hw = v.kind === "jeep" ? 3.2 : 2, hh = v.kind === "jeep" ? 5 : 4.2; g.fillRect(-hw, -hh, hw * 2, hh * 2); g.strokeRect(-hw, -hh, hw * 2, hh * 2);
+      g.fillStyle = !v.alive ? "#7a7a7a" : v.seats[0] >= 0 || v.seats.some(x => x >= 0) ? "#ffb347" : "#e8e2c8"; g.strokeStyle = "rgba(10,30,36,.85)"; g.lineWidth = 1.2;
+      const hw = v.kind === "jeep" ? 3.2 : 2, hh = v.kind === "jeep" ? 5 : 4.2; g.beginPath(); if (g.roundRect) g.roundRect(-hw, -hh, hw * 2, hh * 2, Math.min(hw, 2)); else g.rect(-hw, -hh, hw * 2, hh * 2); g.fill(); g.stroke();   // 둥근 차 표시(12/15 부드럽게)
       g.restore();
     }
     // 팀전: 동료(청록 점, 쓰러지면 빨갛게 깜빡임)
