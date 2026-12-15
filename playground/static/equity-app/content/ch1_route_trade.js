@@ -45,6 +45,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     if (!g.length && !b.length) return " 쌓아 둔 것이 없었다. 뭐가 팔릴지 모르고 뗀 셈이었다.";
     return (g.length ? " 도운 것: " + g.join(", ") + "." : " 도운 것이 없었다.") + (b.length ? " 발목 잡은 것: " + b.join(", ") + "." : ""); };
 
+  // 마지막 판 날짜 말: 설(D100)까지 남은 날을 글로. 하루 늦게 떠도 글이 날짜와 어긋나지 않게
+  var seolKo = function (s) { var n = 100 - (s.day || 96); return n >= 1 ? "설 " + (["", "하루", "이틀", "사흘", "나흘", "닷새"][Math.min(5, n)]) + " 전" : "설 연휴 끝자락"; };
   var FINALS = ["ch1r_trade_a_final_allin", "ch1r_trade_b_final_allin", "ch1r_trade_a_final_keep", "ch1r_trade_b_final_keep"];
   var seenFinal = function (s) { var v = s.seenEvents || []; return FINALS.some(function (id) { return v.indexOf(id) >= 0; }); };
   var resolved = function (s) { return has(s, "c1r_trade_win") || has(s, "c1r_trade_fall") || has(s, "c1r_trade_steady"); };
@@ -406,11 +408,11 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] },
 
     // 마지막 판: a(시장 안 한 평 좌판)와 b(보따리·역 앞·앱)를 나눈다. 숫자 구조는 같고 장면과 물건이 다르다.
-    { id: "ch1r_trade_a_final_allin", act: 4, minDay: 98, card: "holiday", must: true, reqFlags: ["c1r_lane", "c1r_trade_a"],
+    { id: "ch1r_trade_a_final_allin", act: 4, minDay: 96, card: "holiday", must: true, reqFlags: ["c1r_lane", "c1r_trade_a"],
       when: function (s) { return lane(s) && has(s, "c1r_allin") && !resolved(s); },
       pass: { labelKo: "남은 재고만 들고 장에 선다", hintKo: "뗄 돈도 외상도 모자라다", lean: { s: 1 }, fx: function (s) { return keepBroke(s, "지난달 팔다 남은 내복 한 상자를 좌판에 깔았다. 옆 좌판들이 상자를 천막 높이까지 쌓을 때 내 자리는 반이 비어 있었다."); } },
       titleKo: "설 대목, 내복 물량",
-      descKo: function (s) { return "설 사흘 전 새벽, 문 상회 앞. 내 한 평 좌판에 얼마나 쌓을지 정해야 한다. 못 팔면 설 다음 날부터 반값이다. 잃을 수 있는 돈: 70벌 최대 ₩700,000, 35벌 ₩350,000, 외상 30벌 빚 ₩300,000" + (has(s, "c1r_trade_loan") ? ", 대출 트럭분 ₩800,000." : "."); },
+      descKo: function (s) { return seolKo(s) + " 새벽, 문 상회 앞. 내 한 평 좌판에 얼마나 쌓을지 정해야 한다. 못 팔면 설 다음 날부터 반값이다. 잃을 수 있는 돈: 70벌 최대 ₩700,000, 35벌 ₩350,000, 외상 30벌 빚 ₩300,000" + (has(s, "c1r_trade_loan") ? ", 대출 트럭분 ₩800,000." : "."); },
       choices: [
         { labelKo: "내복 70벌 (내 돈 30만 원+외상 40만)", reqCash: 300000, cash: -300000, stam: -15, lean: { s: -2 }, chron: "설 대목에 내복 70벌을 모은 돈과 외상으로 뗐다",
           fx: function (s) { if (rand() < p(0.17, edge(s) + (s.judgment || 0) * 0.005)) { cash(s, 2400000); setF(s, "c1r_trade_win"); chron("설 대목에 내복을 다 팔고 점포 보증금을 모았다"); return "설 전날 밤 열한 시, 좌판의 마지막 내복 세트가 나갔다. 빈 상자를 접는 손이 떨렸다. 외상 사십만 원을 먼저 갚고 이백사십만 원이 남았다. 넣은 삼십만 원을 빼도 +₩2,100,000. 문 여사가 시장 안 두 평 반 점포 번호를 줬다." + why(s); }
@@ -430,11 +432,11 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             return "외상으로 받은 상자 열다섯 개가 설 다음 날까지 남았다. 문 여사는 반품 대신 다음 달까지 기다려 준단다. 외상 삼십만 원(" + r + "). 신용 -15, 정신 -10." + why(s); } }
       ] },
 
-    { id: "ch1r_trade_b_final_allin", act: 4, minDay: 98, card: "holiday", must: true, reqFlags: ["c1r_lane", "c1r_trade_b"],
+    { id: "ch1r_trade_b_final_allin", act: 4, minDay: 96, card: "holiday", must: true, reqFlags: ["c1r_lane", "c1r_trade_b"],
       when: function (s) { return lane(s) && has(s, "c1r_allin") && !resolved(s); },
       pass: { labelKo: "남은 재고만 싣고 돈다", hintKo: "뗄 돈도 외상도 모자라다", lean: { s: 1 }, fx: function (s) { return keepBroke(s, "팔다 남은 양말 한 상자를 카트에 실었다. 장터마다 선물 세트가 쌓여 있었고 내 카트는 반이 비어 있었다."); } },
       titleKo: "설 대목, 카트 물량",
-      descKo: function (s) { return "설 사흘 전 새벽. 사흘 동안 역 앞 장터, 병원 앞, 앱 주문을 돌며 팔 양말 선물 세트를 뗀다. 카트 한 대로는 모자라다. 잃을 수 있는 돈: 100세트 최대 ₩700,000, 50세트 ₩350,000, 외상 40세트 빚 ₩300,000" + (has(s, "c1r_trade_loan") ? ", 대출 트럭분 ₩800,000." : "."); },
+      descKo: function (s) { return seolKo(s) + " 새벽. 사흘 동안 역 앞 장터, 병원 앞, 앱 주문을 돌며 팔 양말 선물 세트를 뗀다. 카트 한 대로는 모자라다. 잃을 수 있는 돈: 100세트 최대 ₩700,000, 50세트 ₩350,000, 외상 40세트 빚 ₩300,000" + (has(s, "c1r_trade_loan") ? ", 대출 트럭분 ₩800,000." : "."); },
       choices: [
         { labelKo: "양말 세트 100개 (30만 원+외상 40만)", reqCash: 300000, cash: -300000, stam: -15, lean: { s: -2 }, chron: "설 대목에 양말 세트 100개를 모은 돈과 외상으로 뗐다",
           fx: function (s) { if (rand() < p(0.17, edge(s) + (s.judgment || 0) * 0.005)) { cash(s, 2400000); setF(s, "c1r_trade_win"); chron("설 대목에 양말 세트를 다 팔고 가게 보증금을 모았다"); return "사흘 동안 카트를 세 번 비웠다. 앱 주문은 석 씨 좌판 옆에서 직접 건넸다. 외상 사십만 원을 갚고 이백사십만 원이 남았다. 넣은 삼십만 원을 빼도 +₩2,100,000. 역 지하상가 빈 칸 전화번호를 받아 적었다." + why(s); }
@@ -454,10 +456,10 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
             return "외상으로 받은 세트 스무 개가 카트에 남았다. 문 여사는 반품 대신 다음 달까지 기다려 준단다. 외상 삼십만 원(" + r + "). 신용 -15, 정신 -10." + why(s); } }
       ] },
 
-    { id: "ch1r_trade_a_final_keep", act: 4, minDay: 98, card: "holiday", must: true, reqFlags: ["c1r_lane", "c1r_trade_a"],
+    { id: "ch1r_trade_a_final_keep", act: 4, minDay: 96, card: "holiday", must: true, reqFlags: ["c1r_lane", "c1r_trade_a"],
       when: function (s) { return lane(s) && has(s, "c1r_keep") && !resolved(s); },
       titleKo: "설 대목, 한 평만큼",
-      descKo: function (s) { return "설 이틀 전. 시장 입구엔 트럭이 줄지어 섰다. 나는 한 평 좌판에 들어갈 만큼만 뗀다. " + (has(s, "c1r_trade_regular") ? "월요일 병동 주문, " : "") + (has(s, "c1r_trade_a_book") ? "공책 속 경로당 할머니들 몫, " : "") + "예약 쪽지 몇 장. 저 트럭들이 다 팔면 나는 뭘 놓친 걸까." + ((s.debt || 0) > 0 ? " 갚을 돈도 아직 남았다." : ""); },
+      descKo: function (s) { return seolKo(s) + ". 시장 입구엔 트럭이 줄지어 섰다. 나는 한 평 좌판에 들어갈 만큼만 뗀다. " + (has(s, "c1r_trade_regular") ? "월요일 병동 주문, " : "") + (has(s, "c1r_trade_a_book") ? "공책 속 경로당 할머니들 몫, " : "") + "예약 쪽지 몇 장. 저 트럭들이 다 팔면 나는 뭘 놓친 걸까." + ((s.debt || 0) > 0 ? " 갚을 돈도 아직 남았다." : ""); },
       choices: [
         { labelKo: "단골 예약분만 뗀다 (₩100,000)", reqCash: 100000, cash: -100000, lean: { s: 2, t: 1 },
           fx: function (s) { return keepSmall(s, "설 전날 저녁 여섯 시, 좌판 앞 마지막 봉지를 건넸다. 천막 밑에 남은 상자는 없다."); } },
@@ -467,10 +469,10 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { return keepRest(s, "설날엔 천막을 내리고 해 뜰 때까지 잤다."); } }
       ] },
 
-    { id: "ch1r_trade_b_final_keep", act: 4, minDay: 98, card: "market", must: true, reqFlags: ["c1r_lane", "c1r_trade_b"],
+    { id: "ch1r_trade_b_final_keep", act: 4, minDay: 96, card: "market", must: true, reqFlags: ["c1r_lane", "c1r_trade_b"],
       when: function (s) { return lane(s) && has(s, "c1r_keep") && !resolved(s); },
       titleKo: "설 대목, 카트 한 대",
-      descKo: function (s) { return "설 이틀 전. 장터마다 트럭이 섰다. 나는 카트 한 대에 실리는 만큼만 뗀다. " + (has(s, "c1r_trade_regular") ? "월요일 병동 주문, " : "") + (has(s, "c1r_trade_b_honest") ? "후기 보고 온 앱 예약, " : "") + "쪽지 몇 장. 저 트럭들이 다 팔면 나는 뭘 놓친 걸까." + ((s.debt || 0) > 0 ? " 갚을 돈도 아직 남았다." : ""); },
+      descKo: function (s) { return seolKo(s) + ". 장터마다 트럭이 섰다. 나는 카트 한 대에 실리는 만큼만 뗀다. " + (has(s, "c1r_trade_regular") ? "월요일 병동 주문, " : "") + (has(s, "c1r_trade_b_honest") ? "후기 보고 온 앱 예약, " : "") + "쪽지 몇 장. 저 트럭들이 다 팔면 나는 뭘 놓친 걸까." + ((s.debt || 0) > 0 ? " 갚을 돈도 아직 남았다." : ""); },
       choices: [
         { labelKo: "예약분만 뗀다 (₩100,000)", reqCash: 100000, cash: -100000, lean: { s: 2, t: 1 },
           fx: function (s) { return keepSmall(s, "설 전날 저녁 여섯 시, 역 앞에서 마지막 앱 예약 봉지를 건넸다. 카트가 비었다."); } },
