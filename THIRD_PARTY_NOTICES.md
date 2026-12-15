@@ -42,6 +42,7 @@ LICENSE changes or restricts those licences.
 | What | Where | Credits |
 |---|---|---|
 | 끊어진 하늘 music, sound effects, ambience (OpenGameArt.org) | `playground/static/img/skymus/` | `CREDITS.txt` |
+| 에잇섬 music: "War on Water" menu by yd, "Determined Pursuit (Epic Orchestra Loop)" by Emma_MA (OpenGameArt.org) | `playground/static/duel-app/music/` | `CREDITS.md` |
 
 ## Photos / 사진
 
