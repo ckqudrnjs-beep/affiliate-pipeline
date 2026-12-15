@@ -7,7 +7,6 @@ BK: '광고를 보면 처음부터 제품을 홍보하지 않고 스토리나 �
   0~1초   추억 카피 한 줄(목소리 Mike) + 동전 넣는 소리 + 동전 투입구 클로즈업 (코드 그림)
   1~2.4초 브라운관 오락실 화면(코드 그림, 픽셀 탑이 흔들림) 으로 다가감
   2.4초~  같은 브라운관 효과를 입힌 실제 5락실 플레이 위기 장면 (그때 → 지금)
-  결과    슬로건 띠(결과 카드 아래)
   끝 1.2초 대충이(12/11 병맛 만화 캐릭터)가 얼굴 들이밀며 "당장 오락실로 와!", 자막 "당장 5락실로 와!" (BK 12/15 22:16
           '얄코·오인용·병맛 만화 같은 것들로 브랜딩, 마지막 코멘트 당장 오락실로 와') → 동전 소리로 처음
 목소리는 첫 줄과 마지막 외침만(가운데는 게임 소리·BGM). 주소·'무료' 같은 홍보 말은 화면에 없음(마지막 외침은 캐치프레이즈로 허용).
@@ -23,10 +22,11 @@ import sys
 
 from . import raksil_voice as v
 
-SLOGAN = "한 판만 더, 그때처럼"   # 기획안 슬로건 A (BK 답 전 추천안)
+SLOGAN = "당장 오락실로 와!"   # 12/15: 슬로건 띠는 빼고 마지막 외침 하나로 통일 (1천 벽 스레드가 BK께 말씀, 반대 없음)
 PIN = "여러분의 오락실 추억 한 줄 남겨 주세요"
 INTRO = 2.4
 OUTRO = 1.2
+COPY_NOW = [""]   # 이번 편 카피 (끝→처음 이음 그림용)
 SHOUT, SHOUT_CAP = "당장 오락실로 와!", "당장 5락실로 와!"
 SERIES = [   # 기획안 4장 10편 (첫 줄 카피, 마지막 줄)
     {"copy": "100원이 전부였던 시절", "end": "손이 아직 기억해"},
@@ -94,9 +94,9 @@ def _coin_frame(t: float):
     dr.rounded_rectangle([cx - 230, cy - 330, cx + 230, cy + 330], 40, fill=(52, 40, 46), outline=(120, 96, 92), width=8)
     for sx, sy in ((cx - 190, cy - 290), (cx + 190, cy - 290), (cx - 190, cy + 290), (cx + 190, cy + 290)):
         dr.ellipse([sx - 14, sy - 14, sx + 14, sy + 14], fill=(150, 140, 130))
-    glow_on = 0.3 <= t <= 0.75
+    glow_on = 0.5 <= t <= 0.95
     g = Image.new("RGBA", (W, H), (0, 0, 0, 0)); gd = ImageDraw.Draw(g)
-    amp = (1.0 - abs(t - 0.45) / 0.3) if glow_on else 0.35
+    amp = (1.0 - abs(t - 0.65) / 0.3) if glow_on else 0.35
     gd.rounded_rectangle([cx - 40, cy - 200, cx + 40, cy + 120], 30, fill=(255, 140, 30, int(200 * max(0.3, amp))))
     g = g.filter(ImageFilter.GaussianBlur(38))
     im.paste(g, (0, 0), g)
@@ -105,8 +105,8 @@ def _coin_frame(t: float):
     dr.text((cx, cy + 210), "100", font=v._font(76), fill=(255, 190, 80), anchor="mm")
     dr.text((cx, cy + 280), "COIN", font=v._font(40), fill=(200, 150, 90), anchor="mm")
     # 동전: 오른쪽 위에서 투입구로 (0~0.3초), 들어가며 얇아짐
-    if t < 0.34:
-        p = min(1.0, t / 0.3)
+    if t < 0.58:
+        p = min(1.0, (t + 0.08) / 0.55)
         e = 1 - (1 - p) ** 3
         x = cx + (260 - 260 * e); y = cy - 400 + (320 * e)
         rx = 120 * (1 - 0.82 * e); ry = 120
@@ -119,7 +119,13 @@ def _coin_frame(t: float):
             mask = Image.new("L", (W, H), 255); ImageDraw.Draw(mask).rectangle([0, cy - 170, W, H], fill=0)
             coin.putalpha(Image.composite(coin.getchannel("A"), Image.new("L", (W, H), 0), mask))
         im.paste(coin, (0, 0), coin)
-    return im
+    if 0.55 <= t < 0.75:   # 철컥: 번쩍 + 한 번 흔들림
+        from PIL import ImageEnhance
+        im = ImageEnhance.Brightness(im).enhance(1.35 - (t - 0.55))
+        im = im.transform(im.size, Image.AFFINE, (1, 0, 14 if int(t * 30) % 2 else -14, 0, 1, 0))
+    z = 1.0 + 0.12 * t                      # 천천히 다가감(멈춘 그림 없게)
+    cw, ch = W / z, H / z
+    return im.crop((int(540 - cw / 2), int(1000 - ch / 2), int(540 + cw / 2), int(1000 + ch / 2))).resize((W, H))
 
 
 def _crt_frame(t: float):
@@ -142,16 +148,19 @@ def _crt_frame(t: float):
     for _ in range(22):   # 별 픽셀
         x = rng.randrange(0, sx1 - sx0, px); y = rng.randrange(0, 260, px)
         sd.rectangle([x, y, x + px // 3, y + px // 3], fill=(120, 140, 220))
-    cols = [(60, 220, 255), (255, 90, 190), (255, 214, 64), (120, 255, 140)]
     base_y = sy1 - sy0 - px
-    widths = [17, 16, 15, 15, 14, 13, 12, 12, 11, 10]
-    for k, w in enumerate(widths):
+    widths = [17, 16, 15, 15, 14, 13, 12, 12, 11, 10, 9, 9, 8]
+    shown = min(len(widths), 6 + int(t / 0.2))            # 0.2초마다 한 칸씩 쌓임 (실제 게임처럼 분홍 블록)
+    for k, w in enumerate(widths[:shown]):
         x = (sx1 - sx0) // 2 - w * px // 2 + (k % 2) * px // 2
         y = base_y - k * px
-        sd.rectangle([x, y, x + w * px - 2, y + px - 2], fill=cols[k % 4])
-    sway = math.sin(t * 7.5) * 5 * px                    # 마지막 블록 흔들림
-    w = 10; x = (sx1 - sx0) // 2 - w * px // 2 + sway; y = base_y - len(widths) * px - px * 2
-    sd.rectangle([x, y, x + w * px - 2, y + px - 2], fill=(255, 255, 255))
+        c = (255 - k * 6, 120 + k * 4, 180 + k * 3)
+        sd.rectangle([x, y, x + w * px - 2, y + px - 2], fill=c)
+        sd.rectangle([x, y, x + w * px - 2, y + 5], fill=(255, 200, 230))      # 윗면 밝게(입체 느낌)
+        sd.rectangle([x + w * px - 10, y, x + w * px - 2, y + px - 2], fill=(170, 70, 130))
+    sway = math.sin(t * 7.5) * 5 * px                    # 다음 블록 흔들림
+    w = widths[min(shown, len(widths) - 1)]; x = (sx1 - sx0) // 2 - w * px // 2 + sway; y = base_y - shown * px - px * 2
+    sd.rectangle([x, y, x + w * px - 2, y + px - 2], fill=(255, 150, 200))
     for yy in range(0, sy1 - sy0, 4):                     # 주사선
         sd.line([0, yy, sx1 - sx0, yy], fill=(0, 0, 0), width=1)
     scr = scr.filter(ImageFilter.GaussianBlur(0.8))
@@ -171,7 +180,9 @@ def _crt_frame(t: float):
     box = (cx - cw / 2, cy - ch / 2, cx + cw / 2, cy + ch / 2)
     im = im.crop(tuple(int(b) for b in box)).resize((W, H))
     from .daechung import Pen, daechung   # 대충이: 기계 앞에서 버튼 누르며 진땀 (뒤쪽 아래)
-    daechung(Pen(im, int(t * 10)), 250, 1380, 1.05, eyes="wide", mouth="o", arms="place", legs="stand", sweat=True)
+    bob = math.sin(t * 14) * 8                           # 손 떨며 앞으로 숙임
+    daechung(Pen(im, int(t * 10)), 250, 1380 + bob, 1.05, eyes="wide", mouth="o" if int(t * 6) % 2 else "flat",
+             arms="place", legs="stand", lean=0.15 + 0.1 * math.sin(t * 9), sweat=True)
     return im
 
 
@@ -200,8 +211,15 @@ def _shout_frame(t: float):
 
 def outro_video(out: pathlib.Path, secs: float = OUTRO) -> pathlib.Path:
     tmp = out.parent / (out.stem + "-f"); tmp.mkdir(parents=True, exist_ok=True)
+    from PIL import Image
+    first = _grain(_coin_frame(0.0), 0).convert("RGBA"); first.alpha_composite(_copy_layer(COPY_NOW[0]))
+    first = first.convert("RGB")
     for i in range(int(secs * v.FPS)):
-        _grain(_shout_frame(i / v.FPS), 100 + i).save(tmp / f"o{i:04d}.jpg", quality=92)
+        t = i / v.FPS
+        im = _grain(_shout_frame(t), 100 + i)
+        if t > secs - 0.3:   # 반복 이음: 첫 장면(동전 투입구+카피)으로 녹아듦 (감독관 12/15)
+            im = Image.blend(im, first, min(1.0, (t - (secs - 0.3)) / 0.27))
+        im.save(tmp / f"o{i:04d}.jpg", quality=92)
     v._ff("-framerate", v.FPS, "-i", tmp / "o%04d.jpg", *v.ENC, out)
     return out
 
@@ -276,7 +294,9 @@ def _shout_clip():
     keep = v._EL.get("voice")
     v._EL["voice"] = char
     try:
-        return v.say("[excited] " + SHOUT if v.el_preset()[0] == "eleven_v3" else SHOUT)
+        text = "[excited] " + SHOUT if v.el_preset()[0] == "eleven_v3" else SHOUT
+        clip = v.say(text)
+        return clip if clip is not None else v.el_synth(v.speakable(text))   # 과장된 만화 목소리는 받아쓰기 검사에 자주 걸림 → 한 번 더 그대로
     finally:
         if keep:
             v._EL["voice"] = keep
@@ -289,6 +309,11 @@ def render_ad(rec: pathlib.Path, game: dict, out: pathlib.Path, start: int, secs
     from PIL import Image
     info = json.loads((rec / "info.json").read_text(encoding="utf-8"))
     tmp = out.parent / (out.stem + "-parts"); tmp.mkdir(parents=True, exist_ok=True)
+    COPY_NOW[0] = ep["copy"]
+    over = next((r["f"] for r in info.get("timeline") or [] if r.get("mode") in ("dying", "over", "clear", "win", "lose")
+                 and start <= r["f"] < start + secs * v.FPS), None)
+    if over is not None:   # 결과 카드(판 끝 약 1초 뒤)를 0.8초만 보이고 바로 외침 (감독관 12/15: 외침 전 빈 구간)
+        secs = min(secs, round((over - start) / v.FPS + 1.8, 2))
     total = INTRO + secs + OUTRO
     lines = [{"t": 0.12, "text": ep["copy"]}]
     if v.tts_provider() == "elevenlabs":
@@ -299,29 +324,30 @@ def render_ad(rec: pathlib.Path, game: dict, out: pathlib.Path, start: int, secs
         raise RuntimeError("광고식 쇼츠: 첫 줄·마지막 외침 목소리를 못 만듦")
     import numpy as np
     shout = shout / max(1e-6, float(np.abs(shout).max())) * 0.95
-    i0 = int((INTRO + secs + 0.06) * v.SR); j = min(len(voice), i0 + len(shout)); voice[i0:j] += shout[: j - i0]
-    cues.append({"t": round(INTRO + secs + 0.06, 2), "end": round(min(total, (i0 + len(shout)) / v.SR), 2), "text": SHOUT_CAP})
+    i0 = int((INTRO + secs + 0.02) * v.SR); j = min(len(voice), i0 + len(shout)); voice[i0:j] += shout[: j - i0]
+    cues.append({"t": round(INTRO + secs + 0.02, 2), "end": round(min(total, (i0 + len(shout)) / v.SR), 2), "text": SHOUT_CAP})
     voice = v.add_outro(v.add_coin(voice), max(0.0, INTRO + secs - 0.62))
     v.write_wav(voice, tmp / "voice.wav")
     intro = intro_video(ep["copy"], tmp / "intro.mp4")
     # 실제 플레이: 브라운관 효과 + 'AI 음성' 표시 + 마지막 줄 자막 + 슬로건 띠(결과 카드 아래)
     scan = scanlines_png(tmp / "scan.png")
     foot = tmp / "foot.png"; v.short_foot("", 1390).save(foot)
-    band = tmp / "band.png"; v.short_top(SLOGAN, "").save(band)
-    drop = v.band_drop(info, start, secs)
     flt = ("[0:v]trim=0:{s},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=decrease,"
-           "pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x0c0620,setsar=1,eq=saturation=0.9:gamma_r=1.05:gamma_b=0.92[v0];"
-           "[v0][1:v]overlay=0:0[v1];[v1][2:v]overlay=0:0[v2];"
-           f"[v2][3:v]overlay=x=0:y=230:enable='gte(t,{drop:.2f})'[o]").format(s=secs)
+           "pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x0c0620,setsar=1,eq=saturation=0.9:gamma_r=1.05:gamma_b=0.92,split=3[g][gl][gr];"
+           "[gl]crop=300:150:0:0,boxblur=18:2[bl];[gr]crop=200:150:880:0,boxblur=18:2[br];"   # 게임 X·소리·일시정지 버튼 흐리게 (감독관 12/15)
+           "[g][bl]overlay=0:0[g1];[g1][br]overlay=880:0[v0];"
+           "[v0]null[v1];[v1][2:v]overlay=0:0[v2];"
+           "[v2]null[o]").format(s=secs)
     play = tmp / "play.mp4"
     v._ff("-framerate", v.FPS, "-start_number", start, "-i", rec / "f%05d.jpg", "-loop", "1", "-i", scan,
-          "-loop", "1", "-i", foot, "-loop", "1", "-i", band,
+          "-loop", "1", "-i", foot, 
           "-filter_complex", flt, "-map", "[o]", "-t", secs, *v.ENC, play)
     video = tmp / "video.mp4"
     outro = outro_video(tmp / "outro.mp4")
-    v._ff("-i", intro, "-i", play, "-i", outro, "-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1:a=0[o]", "-map", "[o]", *v.ENC, video)
+    v._ff("-i", intro, "-i", play, "-i", outro, "-loop", "1", "-i", scan, "-filter_complex",
+          "[0:v][1:v][2:v]concat=n=3:v=1:a=0[c];[c][3:v]overlay=0:0:shortest=1[o]", "-map", "[o]", *v.ENC, video)   # 세 구간 같은 주사선으로 이음
     audio = tmp / "audio.wav"
-    v.mix_audio(tmp / "voice.wav", total, audio, chiptune(tmp / "bgm.wav"), bgm_vol=0.3)
+    v.mix_audio(tmp / "voice.wav", total, audio, chiptune(tmp / "bgm.wav"), bgm_vol=0.3, fade=False)
     v._ff("-i", video, "-i", audio, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", out)
     last = (info.get("timeline") or [{}])[-1]
     res = int(last["score"]) if v._num(last.get("score")) else None
@@ -346,7 +372,7 @@ def ad_meta(game: dict, n: int, num: str) -> dict:
     return {
         "title": title[:100],
         "description": "\n".join([
-            f"그 시절 오락실 #{n}. {SLOGAN}.", "",
+            f"그 시절 오락실 #{n}. 당장 오락실로 와!", "",
             f"영상 속 게임: 5락실 '{game['name']}' (설치·가입 없이 PC와 휴대폰에서 바로)", f"▶ {url}", "",
             "앞부분 오락실 장면과 배경음은 코드로 직접 그리고 만든 것이고, 게임 화면은 자동 플레이(봇) 실제 녹화예요. 목소리는 AI 음성이에요.", "",
             f"💬 {PIN}", "",

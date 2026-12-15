@@ -8,6 +8,7 @@
  "style": "ad",
  "tts": "elevenlabs",
  "el_voice": "mgugV8tLa3KQE4mfYTw5",
+ "el_voice_char": "wMrz30qBeYiSkAtnZGtn",
  "el_voice_backup": "bhH6z2isuapS6ely1oMG",
  "el_model": "eleven_v3",
  "el_settings": {"stability": 0.5, "similarity_boost": 0.8, "use_speaker_boost": true},

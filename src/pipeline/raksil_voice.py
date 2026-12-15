@@ -810,13 +810,14 @@ def pick_bgm(seed: str) -> pathlib.Path | None:
     return tracks[sum(map(ord, seed)) % len(tracks)]
 
 
-def mix_audio(voice_wav: pathlib.Path, total: float, out: pathlib.Path, bgm: pathlib.Path | None, bgm_vol: float = 0.16) -> None:
+def mix_audio(voice_wav: pathlib.Path, total: float, out: pathlib.Path, bgm: pathlib.Path | None, bgm_vol: float = 0.16,
+              fade: bool = True) -> None:
     """음성 + 작게 깔리는 BGM(음성이 나올 때 더 줄어듦)."""
     if bgm is None:
         _ff("-i", voice_wav, "-af", f"apad,atrim=0:{total}", "-ar", SR, out)
         return
     _ff("-i", voice_wav, "-stream_loop", "-1", "-i", bgm, "-filter_complex",
-        f"[1:a]atrim=0:{total},volume={bgm_vol},afade=t=out:st={max(0, total - 2)}:d=2,aformat=channel_layouts=stereo[b];"
+        f"[1:a]atrim=0:{total},volume={bgm_vol}" + (f",afade=t=out:st={max(0, total - 2)}:d=2" if fade else "") + ",aformat=channel_layouts=stereo[b];"
         f"[0:a]apad,atrim=0:{total},aformat=channel_layouts=stereo,asplit[v][sc];"
         "[b][sc]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[bd];"
         "[v][bd]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]",
