@@ -101,7 +101,7 @@
       // 지프: 바퀴 모양 하나(첫 바퀴)를 네 자리에. 오토바이: 앞·뒤 다른 모양
       const shapes = kind === "jeep" ? [0] : [0, 1];
       const per = kind === "jeep" ? 4 : 1;
-      const wheels = shapes.map(j => { const w = new THREE.InstancedMesh(t.wheelGeos[j], t.mat, n * per); w.castShadow = false; w.frustumCulled = false; w.count = 0; w.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(w); return w; });
+      const wheels = shapes.map(j => { const w = new THREE.InstancedMesh(t.wheelGeos[j], t.mat, n * per); w.castShadow = false; w.frustumCulled = false; w.count = 0; w.instanceMatrix.setUsage(THREE.DynamicDrawUsage); w.setColorAt(0, _c.set(1, 1, 1)); root.add(w); return w; });   // 바퀴도 색(부서지면 몸통처럼 검게)
       // 12/14 BK: 1인칭 운전 때 내 지프는 앞유리 틀·거울·철봉(높이 h 위)을 잘라 그림(시야를 안 가리게). 다른 차는 그대로
       const cutMat = t.mat.clone(); cutMat.clippingPlanes = [new THREE.Plane()];
       const cutMesh = new THREE.Mesh(t.body, cutMat); cutMesh.matrixAutoUpdate = false; cutMesh.visible = false; cutMesh.frustumCulled = false; root.add(cutMesh);
@@ -164,11 +164,12 @@
         _e.set(flip ? -rx : rx, (t.front[j] ? P.steer * 0.42 : 0) + flip, 0, "YXZ"); _q.setFromEuler(_e);
         _w.compose(_p.copy(at), _q, _s);
         m.setMatrixAt(wi, _w.premultiply(_m));
+        m.setColorAt(wi, v.alive ? _c.setRGB(1, 1, 1) : _c.setRGB(0.16, 0.15, 0.14));   // 12/15: 부서진 차 바퀴도 검게(타이어는 몸통보다 조금 더)
       });
     });
     for (const k in R.kinds) {
       const K = R.kinds[k]; K.body.count = K.n; K.body.instanceMatrix.needsUpdate = true; if (K.body.instanceColor) K.body.instanceColor.needsUpdate = true;
-      K.wheels.forEach(m => { m.instanceMatrix.needsUpdate = true; });
+      K.wheels.forEach(m => { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
     }
   }
   function SPEC_HP(v) { return window.ISLE_SIM.VEH[v.kind].hp; }

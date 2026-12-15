@@ -1516,7 +1516,10 @@ window.ISLE_SIM = (() => {
       for (const idx of collidersNear(w, cx, cz)) {
         const c = w.colliders[idx];
         // 낮은 것(제 땅 위 0.5m 아래·널빤지)만 넘어감. 비탈 위에서 내려오며 바위·돌덩이를 '낮다'고 보고 파고들던 것(12/14)
-        if ((c.y1 < v.y + 0.5 && (c.vh < 0.5 || (c.t === "box" && c.hw > 1.4 && c.hd > 1.4))) || c.y1 < v.y + 0.1 || c.y0 > v.y + 2.2) continue;
+        // 12/15: 집(벽·지붕·바닥)은 낮다고 넘거나 위로 올라타지 않음(비탈·벼랑에서 떨어지며 지붕 위에 얹히던 것). 지붕은 차 높이에 걸칠 때만 막음.
+        // 작은 바위(0.5m 아래)도 막음(지나가며 바위 속을 뚫던 것). 넓은 판(부두)만 넘어감
+        if (c.y0 > v.y + 2.2 || (c.rf && c.y0 > v.y + 1.2)) continue;
+        if (c.room == null && ((c.y1 < v.y + 0.5 && ((c.vh < 0.5 && c.tag !== "rock") || c.tag === "pier")) || c.y1 < v.y + 0.1)) continue;
         const p = pushOut(c, cx, cz, D.cr);
         if (p) { nx += p[0]; nz += p[1]; const n = Math.hypot(p[0], p[1]) || 1; hitV = Math.max(hitV, Math.abs((nfx * p[0] + nfz * p[1]) / n * v.v)); }
       }
@@ -1541,10 +1544,10 @@ window.ISLE_SIM = (() => {
     if (gy < v.y - 0.25) { v.vy = (v.vy || 0) - 20 * dt; v.y = Math.max(gy, v.y + v.vy * dt); } else { v.y = gy; v.vy = 0; }
     v.spin += v.v * dt / 0.45;
   }
-  // 차 바닥: 땅 + 넓은 판(부두 널빤지 등)만. 작은 바위·상자 위로는 올라타지 않음(넘거나 막힘)
+  // 차 바닥: 땅 + 부두 널빤지만. 작은 바위·상자 위로는 올라타지 않음(넘거나 막힘)
   function vGround(w, x, z, feetY) {
     let g = heightAt(w, x, z);
-    for (const idx of collidersNear(w, x, z)) { const c = w.colliders[idx]; if (c.t === "box" && c.hw > 1.4 && c.hd > 1.4 && c.y1 > g && c.y1 <= feetY && insideXZ(c, x, z, 0.05)) g = c.y1; }
+    for (const idx of collidersNear(w, x, z)) { const c = w.colliders[idx]; if (c.tag === "pier" && c.y1 > g && c.y1 <= feetY && insideXZ(c, x, z, 0.05)) g = c.y1; }   // 12/15: 부두 널빤지만(지붕·탑 위에 얹히지 않게)
     return g;
   }
   function stepVehicles(st, dt) {

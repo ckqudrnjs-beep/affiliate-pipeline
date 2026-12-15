@@ -1979,7 +1979,7 @@ window.ISLE_WORLD = (() => {
     const crateMesh = instanced(new THREE.BoxGeometry(2, 2, 2), crateMat, crates, (o, p) => { const onG = Math.abs(p.y - S.heightAt(world, p.x, p.z)) < 0.01; if (onG) { const n = tilt(o, p.x, p.z, p.rot); o.position.set(p.x + n.x * p.s, p.y + n.y * p.s - 0.06, p.z + n.z * p.s); } else { o.rotation.set(0, p.rot, 0); o.position.set(p.x, p.y + p.s - 0.02, p.z); } o.scale.setScalar(p.s); });
     root.add(crateMesh);
     const barrelMat = lit(new THREE.MeshStandardMaterial({ color: "#c7624a", roughness: 0.6, metalness: 0.3, map: barrelTex() }), 0.06, 0.2);
-    const barrelMesh = instanced(new THREE.CylinderGeometry(0.42, 0.42, 1.15, 12), barrelMat, barrels, (o, p) => { o.position.set(p.x, p.y + 0.5, p.z); o.rotation.set(0, p.rot || 0, 0); o.scale.setScalar(1); });
+    const barrelMesh = instanced(new THREE.CylinderGeometry(0.42, 0.42, 1.15, 12), barrelMat, barrels, (o, p) => { const sk = Math.abs(p.y - S.heightAt(world, p.x, p.z)) < 0.01 ? Math.min(0.25, S.slopeAt(world, p.x, p.z) * 0.42) : 0; o.position.set(p.x, p.y + 0.5 - sk, p.z); o.rotation.set(0, p.rot || 0, 0); o.scale.setScalar(1); });   // 12/15: 비탈 드럼통은 아래쪽 가장자리가 뜨지 않게 기울기만큼 묻음
     const bc = new THREE.Color(), BC = ["#ffffff", "#7fb0d8", "#ffffff", "#e8d07a", "#9fd0a0"];
     barrels.forEach((p, i) => barrelMesh.setColorAt(i, bc.set(BC[i % BC.length])));
     root.add(barrelMesh);
@@ -2089,7 +2089,17 @@ window.ISLE_WORLD = (() => {
     root.traverse(o => { o.matrixAutoUpdate = false; });
     root.matrixWorldAutoUpdate = false;
     function setDist(k, max) { DQ.k = k; DQ.max = max || 0; camXZ.t = -1; }   // 다음 update 에서 바로 다시 계산
-    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist };
+    // 12/15 잎 덩어리(타원체) 목록: 3인칭 운전 사진기가 야자·나무 잎 속에 들지 않게 island.js 가 앞으로 당김. 16m 칸으로 나눔
+    const crowns = (() => {
+      const CS = 16, cells = new Map(), add = (x, y, z, rx, ry) => { const k = Math.floor(x / CS) + "," + Math.floor(z / CS); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push({ x, y, z, rx, ry }); };
+      for (const p of P) {
+        if (p.k === "palm") { const L = p.lean * 7 * p.s; add(p.x + Math.cos(p.rot) * L, p.y - 0.2 + 6.6 * p.s, p.z - Math.sin(p.rot) * L, 4.1 * p.s, 1.9 * p.s); }   // palmGeo: 줄기 끝(lean·7)에서 잎 3~4.2m, 위 1.3·아래 ~2.5 처짐
+        else if (p.k === "citrus") add(p.x, p.y - 0.05 + 1.45 * p.s, p.z, 1.05 * p.s, 0.85 * p.s);
+      }
+      for (const it of D.inst.tree || []) { const c = Math.cos(it.rot), s = Math.sin(it.rot); add(it.x + (0.1 * c) * it.s, it.y + 5.0 * it.s, it.z - (0.1 * s) * it.s, 2.7 * it.s, 2.0 * it.s); }   // treeGeo 잎 덩어리 다섯(높이 3.1~6.2, 둘레 ~2.3)
+      return { CS, near(x, z) { const out = [], i = Math.floor(x / CS), j = Math.floor(z / CS); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const c = cells.get(a + "," + b); if (c) for (const q of c) out.push(q); } return out; } };
+    })();
+    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, crowns };
   }
 
   return { build, pickupMesh, paintGun, addRifleParts, mergeByMat };
