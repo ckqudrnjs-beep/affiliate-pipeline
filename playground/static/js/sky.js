@@ -11214,7 +11214,7 @@ function r5Css() { if (document.getElementById('r5-css')) return; const st = doc
 .sk-pn .rn .r5-help span{display:block}.sk-pn .rn .r5-help span.no{color:#a6998a}
 @media (min-width:1500px){.sk-pn .rn .rg-st{font-size:16px}.sk-pn .rn .rg-st small{font-size:13px}}
 @media (max-height:460px){.sk-pn .rn .r5-fin{font-size:12px;margin:0 0 5px;padding:3px 8px}.sk-pn .rn .r5-fin i{font-size:12px}
-html.r5t .sk-pn.rnp .rn button{min-height:44px;min-width:64px}}`; document.head.appendChild(st); }
+html.r5t .sk-pn.rnp .rn button{min-height:44px;min-width:64px}html.r5t .sk-pn .rn .rn-hd{flex-wrap:nowrap}html.r5t .sk-pn .rn .rn-hd h2{white-space:nowrap;flex:none}html.r5t .sk-pn .rn .rn-hd .r5-carry{display:block;flex:1 1 0;min-width:0;margin:0 0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html.r5t .sk-pn .rn .rn-hd .r5-carry b{margin-right:8px}}`; document.head.appendChild(st); }
 /* ③ 휴대폰 위 상태 줄(직접 그림): 진행 숫자 · 시계 · 금화만, 글씨 12px 바닥. 구슬과 단추 사이에 들어가면 맨 위 줄, 안 들어가면(667·640) 단추 줄 아래. 목표 이름은 그 밑 둘째 줄 */
 function r5Pill(t, cx, y, fz, col, lo, hi) { x.font = `${fz}px SkyJua,system-ui`; const w = x.measureText(t).width + 18, X = clamp(cx - w / 2, lo, Math.max(lo, hi - w)); x.fillStyle = 'rgba(22,18,15,.86)'; rr(X, y, w, fz + 9, 6); x.fill(); x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, X + w / 2, y + (fz + 9) / 2 + .5); return y + fz + 9; }
 { const f = rnHud; rnHud = function () { const R = RN.room, S = RN.S; if (R5.off || !TOUCH.on || !G || !G.P || !S || !R || typeof UI9 === 'undefined' || UI9.off) return f.apply(this, arguments);
@@ -11223,10 +11223,10 @@ function r5Pill(t, cx, y, fz, col, lo, hi) { x.font = `${fz}px SkyJua,system-ui`
     let main = ''; try { main = O && live ? (R.obj.k === 'pillar' && R.obj.pl && R.obj.pl.down ? (R.obj.st ? RGL.pillarDownS : RGL.pillarDown) : objProg(R)[1]) || '' : ''; } catch (e) {}
     const tl = live && !boss ? (over ? `${RNL.left} ${G.mobs.filter(m => !m.dead).length}` : `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`) : '';
     let parts = [main, tl, `${RNL.gold} ${S.gold}`].filter(Boolean); x.save(); x.font = `${fz}px SkyJua,system-ui`; const wOf = L => x.measureText(L.join('  ·  ')).width + 18;
-    let lo = orbR, hi = btnL, y = 10, lc = 0; if (wOf(parts) > hi - lo) { if (boss) { x.restore(); return; } /* 우두머리는 띠가 있으니 안 그림 */ lc = 1; lo = 10 + SAFE_L(); hi = lo + Math.max(210, cw * .34); y = 10 + 35 * Math.max(s, 1.1) * 2.2 + 8; /* 작은 휴대폰: 가운데는 주인공 자리라 왼쪽 구슬 아래 기둥에(조이스틱 위) */ while (parts.length > 1 && wOf(parts) > hi - lo) parts.pop(); }
+    let lo = orbR, hi = btnL, y = 10, lc = 0; if (wOf(parts) > hi - lo) { if (boss) { x.restore(); return; } /* 우두머리는 띠가 있으니 안 그림 */ lc = 1; lo = 10 + SAFE_L(); hi = lo + Math.max(210, cw * .34); y = 10 + 35 * Math.max(s, 1.1) * 2.2 + 3; /* 작은 휴대폰: 가운데는 주인공 자리라 왼쪽 구슬 아래 기둥에(조이스틱 위) */ while (parts.length > 1 && wOf(parts) > hi - lo) parts.pop(); }
     let yb = r5Pill(parts.join('  ·  '), lc ? lo : (lo + hi) / 2, y, fz, over && live ? RNA : '#ece3d3', lo, hi);
     const nm = O && live ? R.obj.n || O.n : ''; if (nm && !G.cut && !TOSS.hud && !PANEL) /* 큰 띠가 떠 있는 동안은 같은 이름을 두 번 안 그림 */ { let t = nm; x.font = `${fz}px SkyJua,system-ui`; while (t.length > 4 && x.measureText(t).width > hi - lo - 20) t = t.slice(0, -2) + '\u2026'; yb = r5Pill(t, lc ? lo : (lo + hi) / 2, yb + 3, fz, R.obj.st ? '#8fd0ff' : '#ffb547', lo, hi); }
-    x.restore(); R5.colW = Math.max(210, cw * .34); R5.colY = lc ? yb + 8 : 10 + 35 * Math.max(s, 1.1) * 2.2 + 8; if (!lc) G.hudBandY = Math.max(G.hudBandY || 0, yb + 6); }; }
+    x.restore(); R5.colW = Math.max(210, cw * .34); R5.colY = lc ? yb + 4 : 10 + 35 * Math.max(s, 1.1) * 2.2 + 8; if (!lc) G.hudBandY = Math.max(G.hudBandY || 0, yb + 6); }; }
 /* 지도: 들고 있는 부탁 표시(미리 붙이기 + PC 한 줄) */
 { const f = rnRender; rnRender = function () { const U = RN.ui; try { if (!R5.off && !STY.off && U && U.k === 'map') styHint(); } catch (e) { console.warn(e); } const r = f.apply(this, arguments);
     try { const S = RN.S, Q = S && styQ(); if (!R5.off && U && U.k === 'map' && Q && Q.length && !panel.querySelector('.r5-carry')) { const p = Q[0], e = RGE.find(q => q.id === p.id), t = e && STY.T[p.id][p.i], box = panel.querySelector('.rn'); if (t && box) { const h2 = box.querySelector('h2') || box.firstElementChild;
