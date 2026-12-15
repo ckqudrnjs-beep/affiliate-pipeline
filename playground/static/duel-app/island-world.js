@@ -481,7 +481,13 @@ window.ISLE_WORLD = (() => {
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.98, 0.70), lush * 0.55);
         #endif
         float zOut = smoothstep(0.0, 0.6, length(vZp.xz - uZone.xy) - uZone.z);          // 밀물 경계 밖 = 물에 잠긴 색
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);`).replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter;");
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);
+        // 12/15 물가 젖은 모래 띠: 물 닿는 곳에서 위로 갈수록 마름(가장자리는 무늬로 들쭉날쭉) + 젖은 곳은 반들
+        float wetE = texture2D(uLitter, vZp.xz * 0.05 + 0.13).a * 0.5 + 0.25 * sin(vZp.x * 0.21 + vZp.z * 0.17);
+        float wetB = smoothstep(1.75 + wetE * 0.6, 0.55, vZp.y) * smoothstep(-1.2, -0.1, vZp.y) * (1.0 - zOut);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.63, 0.58), wetB);
+        diffuseColor.rgb *= 1.0 + 0.12 * smoothstep(0.3, 0.0, abs(vZp.y - 1.95 - wetE * 0.6)) * smoothstep(-0.5, 0.5, vZp.y);   // 마른 쪽 경계에 밀려온 소금·흰 모래 선`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, wetB);").replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter;");
       sh.uniforms.uLitter = { value: litterTex() };
       sh.uniforms.uZone = ZONE_U;
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vZp;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vZp = position;");
@@ -641,6 +647,7 @@ window.ISLE_WORLD = (() => {
           vec3 c = mix(shallow, mid, smoothstep(0.0, 2.2, depth));
           c = mix(c, deep, smoothstep(2.0, 8.0, depth));
           c *= 0.94 + 0.12 * (n(vW.xz * 0.021 + uTime * 0.01) * 0.6 + n(vW.xz * 0.008 - 3.0) * 0.4);            // 깊은 곳 얼룩(평평한 한 색 방지)
+          c = mix(c, vec3(0.58, 0.80, 0.70), smoothstep(0.7, 0.0, depth) * 0.45);                                  // 12/15 아주 얕은 곳: 모래가 비쳐 밝은 옥빛
           vec3 sky = mix(vec3(0.62, 0.76, 0.84), vec3(0.34, 0.54, 0.78), clamp(reflect(-V, N).y * 2.0, 0.0, 1.0));
           c = mix(c, sky, fres * 0.55);
           vec3 Hh = normalize(L + V);
@@ -652,7 +659,8 @@ window.ISLE_WORLD = (() => {
           float l1 = smoothstep(0.30, 0.0, depth);
           float run = 0.85 + sin(uTime * 0.7 + brk * 5.0) * 0.35;        // 둘째 줄이 오가는 깊이
           float l2 = smoothstep(0.22, 0.0, abs(depth - run)) * smoothstep(0.35, 0.6, brk + 0.25) * step(depth, 1.6);
-          float foam = (l1 * 0.95 + l2 * 0.75 * far) * (0.6 + 0.4 * n(vW.xz * 2.2 + uTime * 0.5));
+          float fn = n(vW.xz * 2.2 + uTime * 0.5) * 0.6 + n(vW.xz * 5.3 - uTime * 0.7) * 0.4;
+          float foam = (l1 * 0.85 * smoothstep(0.18, 0.55, fn + l1 * 0.3) + l2 * 0.7 * far * smoothstep(0.25, 0.6, fn)) * (0.65 + 0.35 * fn);   // 12/15 거품을 성긴 레이스처럼(딱딱한 흰 줄 → 부드럽게)
           c = mix(c, vec3(0.97, 0.98, 0.96), clamp(foam, 0.0, 1.0));
           float a = mix(0.62, 0.97, smoothstep(0.0, 1.6, depth));
           a = max(a, foam);
