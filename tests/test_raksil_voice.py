@@ -275,6 +275,33 @@ class ElevenLabsVoiceTest(unittest.TestCase):
             self.assertEqual(rv.el_voice_id(), "mgugV8tLa3KQE4mfYTw5")
             self.assertFalse(rv.el_is_bk())
 
+    def test_backup_voice_when_main_down(self):
+        """BK 12/15: 대표 Mike 가 내려가거나 실패하면 예비 Joon."""
+        rv = self.rv
+        rv._EL.pop("voice", None)
+        cfg = {"el_voice": "mgugV8tLa3KQE4mfYTw5", "el_voice_backup": "bhH6z2isuapS6ely1oMG", "tts": "elevenlabs"}
+
+        def req(method, path, *a, **k):
+            if "mgugV8" in path:
+                raise OSError("404 voice_not_found")
+            return json.dumps({"category": "professional", "name": "Joon"}).encode()
+        with mock.patch.dict(os.environ, {"ELEVENLABS_VOICE_ID": ""}), \
+                mock.patch.object(rv, "_load", return_value=cfg), mock.patch.object(rv, "_el_req", side_effect=req):
+            self.assertEqual(rv.el_voice_id(), "bhH6z2isuapS6ely1oMG")
+        rv._EL.pop("voice", None)
+        with mock.patch.dict(os.environ, {"ELEVENLABS_VOICE_ID": ""}), mock.patch.object(rv, "_load", return_value=cfg), \
+                mock.patch.object(rv, "_el_req", side_effect=OSError("down")):
+            with self.assertRaises(RuntimeError):
+                rv.el_voice_id()
+        rv._EL.pop("voice", None)
+
+    def test_fixed_settings_from_config(self):
+        """BK 12/15 '설정값을 config 에 고정': el_model·el_settings 가 있으면 그대로."""
+        rv = self.rv
+        cfg = {"el_model": "eleven_v3", "el_settings": {"stability": 0.5, "similarity_boost": 0.8}}
+        with mock.patch.dict(os.environ, {"ELEVENLABS_PRESET": ""}), mock.patch.object(rv, "_load", return_value=cfg):
+            self.assertEqual(rv.el_preset(), ("eleven_v3", {"stability": 0.5, "similarity_boost": 0.8}))
+
     def test_credit_check(self):
         rv = self.rv
         rv._EL["voice"] = "x"
@@ -322,6 +349,12 @@ class IntroStyleTest(unittest.TestCase):
 
 class Test2Weeks(unittest.TestCase):
     """BK 12/15 '계획대로 만들어서 올리자' 2주 시험: 위기 7~10초·맞히기 한 줄·같은 소리."""
+
+    def test_band_drops_before_result_card(self):
+        """감독관 12/15 3회: 결과 카드(판 끝 약 1초 뒤)를 띠가 가리지 않게 판 끝 0.5초 뒤 내림."""
+        info = {"timeline": [{"f": 800, "mode": "play"}, {"f": 930, "mode": "over"}]}
+        self.assertAlmostEqual(v.band_drop(info, 789, 7.0), (930 - 789) / v.FPS + 0.5, places=2)
+        self.assertEqual(v.band_drop({"timeline": []}, 0, 7.0), 5.5)
 
     def test_guess_prompt_rules(self):
         self.assertIn("맞히기", v.SYSTEM_GUESS)

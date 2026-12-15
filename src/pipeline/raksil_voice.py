@@ -439,7 +439,11 @@ def el_is_bk() -> bool:
 
 
 def el_preset() -> tuple[str, dict]:
-    name = (os.environ.get("ELEVENLABS_PRESET", "") or str(_load(CFG, {}).get("el_preset") or "")).strip().lower()
+    """(모델, 설정). 설정 el_model·el_settings 가 있으면 그대로 고정(BK 12/15 '편마다 같은 사람처럼'), 없으면 이름 붙은 설정."""
+    cfg = _load(CFG, {})
+    name = (os.environ.get("ELEVENLABS_PRESET", "") or str(cfg.get("el_preset") or "")).strip().lower()
+    if not os.environ.get("ELEVENLABS_PRESET") and cfg.get("el_model") and isinstance(cfg.get("el_settings"), dict):
+        return str(cfg["el_model"]), dict(cfg["el_settings"])
     if name in EL_PRESETS:
         return EL_PRESETS[name]
     return EL_MODEL, EL_SETTINGS
@@ -471,14 +475,27 @@ def _el_req(method: str, path: str, body: dict | None = None, accept: str = "app
 def el_voice_id() -> str:
     """BK 복제 목소리 id. 처음 한 번 계정에 있는지·복제 목소리인지 확인한다(남의 목소리로 읽으면 안 됨)."""
     if "voice" not in _EL:
-        vid = el_cfg_voice()
-        if vid in EL_BLOCKED:
-            raise RuntimeError(f"목소리 {vid} 는 쓰지 않기로 한 목소리 (BK 12/15)")
-        v = json.loads(_el_req("GET", f"/voices/{vid}"))
-        if vid == EL_BK_CLONE and v.get("category") not in ("cloned", "professional"):
-            raise RuntimeError(f"목소리 {vid} 가 BK 복제 목소리가 아님 (category={v.get('category')}, name={v.get('name')})")
-        print(f"일레븐랩스 목소리: {v.get('name')} ({v.get('category')})")
-        _EL["voice"] = vid
+        main = el_cfg_voice()
+        backup = "" if os.environ.get("ELEVENLABS_VOICE_ID") else str(_load(CFG, {}).get("el_voice_backup") or "")
+        err = None
+        for vid in [x for x in (main, backup) if x]:   # BK 12/15: 대표 목소리가 내려가거나 실패할 때만 예비 (한 편 안에서는 안 섞음)
+            if vid in EL_BLOCKED:
+                raise RuntimeError(f"목소리 {vid} 는 쓰지 않기로 한 목소리 (BK 12/15)")
+            try:
+                v = json.loads(_el_req("GET", f"/voices/{vid}"))
+            except RuntimeError:
+                raise
+            except Exception as e:  # noqa: BLE001  목소리가 라이브러리에서 내려감·접근 불가
+                err = e
+                print(f"일레븐랩스 목소리 {vid[:6]}… 못 씀({type(e).__name__}) → 예비로", file=sys.stderr)
+                continue
+            if vid == EL_BK_CLONE and v.get("category") not in ("cloned", "professional"):
+                raise RuntimeError(f"목소리 {vid} 가 BK 복제 목소리가 아님 (category={v.get('category')}, name={v.get('name')})")
+            print(f"일레븐랩스 목소리: {v.get('name')} ({v.get('category')}){' — 예비' if vid != main else ''}")
+            _EL["voice"] = vid
+            break
+        else:
+            raise RuntimeError(f"일레븐랩스 목소리를 못 씀: {err}")
     return _EL["voice"]
 
 
@@ -742,6 +759,8 @@ def short_foot(site: str = "", label_y: int = 1880):
         w = dr.textlength(site, font=f) + 56
         dr.rounded_rectangle([540 - w / 2, 1530, 540 + w / 2, 1600], 35, fill=(12, 6, 32, 210), outline=(255, 210, 70, 255), width=3)
         dr.text((540, 1565), site, font=f, fill=(255, 220, 90), anchor="mm")
+    if label_y < 1800:   # 게임 화면 위에 놓일 때는 반투명 바탕 (감독관 12/15: 대비 약함)
+        dr.rounded_rectangle([300, label_y - 24, 780, label_y + 24], 22, fill=(10, 6, 30, 150))
     dr.text((540, label_y), "자동 플레이 실제 화면  |  AI 음성", font=_font(30, True), fill=(200, 200, 230), anchor="mm",
             stroke_width=2, stroke_fill=(0, 0, 0))
     return im
@@ -890,7 +909,7 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     else:
         src += "[m0]null[m1];"
     flt = (src + "[m1]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x0c0620,setsar=1[v0];"
-           + (f"[v0][1:v]overlay=0:0:enable='lt(t,{max(0.5, secs - 0.8):.2f})'[v1];" if loop and guess_mode() else "[v0][1:v]overlay=0:0[v1];" if wide else f"[v0][1:v]overlay=0:0:enable='between(t,{tease:.2f},{tease + 3.0:.2f})'[v1];")
+           + (f"[v0][1:v]overlay=x=0:y='if(lt(t,{band_drop(info, start, secs):.2f}),0,230)'[v1];" if loop and guess_mode() else "[v0][1:v]overlay=0:0[v1];" if wide else f"[v0][1:v]overlay=0:0:enable='between(t,{tease:.2f},{tease + 3.0:.2f})'[v1];")
            + "[v1][2:v]overlay=0:0[v2]"
            + (";" + chain if chain else ""))
     play = tmp / "play.mp4"
@@ -1013,6 +1032,15 @@ def pick_game(day, cfg: dict, log: dict, uploaded: dict) -> str | None:
     if not games:
         return None
     return sorted(games, key=lambda g: (max((i for i, u in enumerate(used) if u == g), default=-1), order.index(g)))[0]
+
+
+def band_drop(info: dict, start: int, secs: float) -> float:
+    """맞히기 띠를 아래로 내릴 시각(초). 감독관 12/15 3회: 결과 카드는 판 끝(mode) 약 1초 뒤 뜸 → 판 끝 0.5초 뒤에 내림.
+    판 끝이 구간에 없으면 끝 1.5초 전."""
+    over = next((r["f"] for r in info.get("timeline") or []
+                 if r.get("mode") in ("dying", "over", "clear", "win", "lose") and start <= r["f"] < start + secs * FPS), None)
+    t = (over - start) / FPS + 0.5 if over is not None else secs - 1.5
+    return round(min(max(0.5, t), secs - 0.3), 2)
 
 
 def crisis_window(rec: pathlib.Path, lo: float = 7.0, hi: float = 10.0, tail: float = 2.3) -> tuple[int, float]:
