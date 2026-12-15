@@ -101,7 +101,7 @@ CH1.events.push(
   },
   {
     id: "ch1a2_crossroads", act: 2, minDay: 38, card: "work",
-    when: (s) => (storyHas("c1_oh_offer") || storyHas("c1_stall_offer")) && !storyHas("c1_path_office") && !storyHas("c1_path_stall"),
+    when: (s) => (storyHas("c1_oh_offer") || storyHas("c1_stall_offer")) && !storyHas("c1_path_office") && !storyHas("c1_path_stall") && !storyHas("c1r_lane"),
     titleKo: "갈림길",
     descKo: (s) => [
       storyHas("c1_oh_offer") ? "오 팀장 문자: '월요일까지 답 주세요.'" : "",
@@ -118,7 +118,7 @@ CH1.events.push(
   },
   {
     id: "ch1a2_crossroads_late", act: 2, minDay: 45, card: "work",
-    when: (s) => !storyHas("c1_path_office") && !storyHas("c1_path_stall") && !storyHas("c1_path_scrap"),
+    when: (s) => !storyHas("c1_path_office") && !storyHas("c1_path_stall") && !storyHas("c1_path_scrap") && !storyHas("c1r_lane"),
     titleKo: "남은 자리",
     descKo: "한 달의 절반이 갔다. 고용센터 게시판에 종이 두 장이 남았다. 고물상 경리 보조, 그리고 시장 노점 자리 임대.",
     choices: [

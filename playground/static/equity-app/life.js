@@ -22,7 +22,7 @@
   };
   const GOALS = [
     { id: "g1", ko: "거리 탈출", due: 30, ok: (s) => s.housingId !== "street_box", failKo: "거리를 못 벗어났다. 쉼터와 지인 집을 떠도는 길로 간다.", failFlag: "c1_goal1_fail", okFlag: "c1_goal1_ok" },
-    { id: "g2", ko: "첫 정식 일자리 또는 첫 사업", due: 70, ok: (s) => ["c1_contract_signed", "c1_job_office", "c1_stall_owner"].some((f) => (s.storyFlags || []).includes(f)) || (s.ownedAssets || []).length > 0, failKo: "아직 그날 벌어 그날 산다. 일용직 인생이 이어진다.", failFlag: "c1_goal2_fail", okFlag: "c1_goal2_ok" },
+    { id: "g2", ko: "첫 정식 일자리 또는 첫 사업", due: 70, ok: (s) => ["c1_contract_signed", "c1_job_office", "c1_stall_owner"].some((f) => (s.storyFlags || []).includes(f)) || (s.storyFlags || []).includes("c1r_job") || (s.ownedAssets || []).length > 0, failKo: "아직 그날 벌어 그날 산다. 일용직 인생이 이어진다.", failFlag: "c1_goal2_fail", okFlag: "c1_goal2_ok" },
     { id: "g3", ko: "내 이름으로 계약한 방", due: 120, ok: (s) => (s.storyFlags || []).includes("c1_lease_signed") || s.day >= 91 && (["oneroom", "officetel", "penthouse"].includes(s.housingId) || !!s.ownHome), failKo: "내 이름의 방은 다음으로 미뤘다.", failFlag: "c1_goal3_fail", okFlag: "c1_goal3_ok" }
   ];
   const data = () => window.CH1 || { events: [], quests: [], endings: [] };
@@ -167,7 +167,9 @@
     const rnd = mulberry(((s.seed || 1) * 31 + s.day * 7 + s.placeVisits[pid] * 131 + pid.length) >>> 0);
     let ev = null;
     if (pool.length) {
-      pool.sort((a, b) => (b.reqFlags ? 1 : 0) - (a.reqFlags ? 1 : 0) || a.minDay - b.minDay);
+      // 내가 고른 길의 사건이 공통 줄기보다 먼저(같은 장소에 둘 다 기다릴 때)
+      const mine = (e) => (/^ch1r_(labor|skill|trade|study)_/.test(e.id) ? 1 : 0);
+      pool.sort((a, b) => mine(b) - mine(a) || (b.reqFlags ? 1 : 0) - (a.reqFlags ? 1 : 0) || a.minDay - b.minDay);
       ev = pool[0];
       if (ev.chance && rnd() > ev.chance) { s.seenEvents.push(ev.id); ev = null; }
     }
@@ -177,8 +179,10 @@
       const canPick = (c) => !((c.ap && s.ap < c.ap) || (c.reqCash && s.cash < c.reqCash) || (c.req && !c.req(s)));
       const ex = here.filter((e) => e.extra && (typeof e.choices === "function" ? e.choices(s) : e.choices).some(canPick));
       if (s.exDay !== s.day) { s.exDay = s.day; s.exN = 0; }
-      if (ex.length && s.exN < 3 && rnd() < 0.7) {
-        const w = ex.map((e) => (e.reqFlags ? 3 : 1));
+      // 인생 길을 고른 뒤에는 곁가지를 줄인다(내 길 이야기가 묻히지 않게): 길 첫 20일은 35%, 그 뒤 55%, '일자리' 곁가지는 1/3
+      const onRoute = (s.storyFlags || []).includes("c1r_chosen");
+      if (ex.length && s.exN < 3 && rnd() < (onRoute ? (s.day <= 30 ? 0.35 : 0.55) : 0.7)) {
+        const w = ex.map((e) => (e.reqFlags ? 3 : 1) * (onRoute && /^ch1x_work_/.test(e.id) ? 0.34 : 1));
         let r = rnd() * w.reduce((x, y) => x + y, 0);
         for (let i = 0; i < ex.length; i++) { r -= w[i]; if (r <= 0) { ev = ex[i]; break; } }
         if (ev) s.exN += 1;
@@ -290,7 +294,7 @@
     const fail = data().quests.filter((q) => (qs()[q.id] || {}).st === "fail").length;
     const meta = loadMeta();
     const total = data().events.length;
-    lines.push("", `끝낸 퀘스트 ${done} · 놓친 퀘스트 ${fail}`, `📇 사건 카드 도감 ${(meta.dex || []).filter((id) => /^ch1[ax]/.test(id)).length}/${total}`);
+    lines.push("", `끝낸 퀘스트 ${done} · 놓친 퀘스트 ${fail}`, `📇 사건 카드 도감 ${(meta.dex || []).filter((id) => /^ch1[axr]/.test(id)).length}/${total}`);
     openModal(`📜 ${actOf(s.day)}막 「${ACTS[actOf(s.day)].ko}」 · D${s.day}/${DAYS}`, lines.join("\n"), [{ label: "닫기", onClick: () => {} }].concat(window.Nb ? [{ label: "🏘 아는 이웃", onClick: () => openNeighbors() }] : []), "study");
     document.getElementById("modal-desc").classList.add("list-left"); // 목록은 왼쪽 정렬(가운데면 '아직'이 혼자 떨어진다)
   }
@@ -306,7 +310,9 @@
     s.lifeDone = true;
     if (typeof reportPlay === "function") reportPlay();
     settleQuests(); settleGoals();
-    const end = pickEnding();
+    const end0 = pickEnding();
+    // 결말 글이 함수면 지금 상태로 읽고, 고른 인생 길 한 줄을 끝에 붙인다
+    const end = Object.assign({}, end0, { epiKo: (typeof end0.epiKo === "function" ? end0.epiKo(s) : end0.epiKo) + (data().routeTailKo ? data().routeTailKo(s, end0) : "") });
     const meta = loadMeta();
     meta.ch1End = meta.ch1End || [];
     const first = !meta.ch1End.includes(end.id);
@@ -323,7 +329,7 @@
     if (typeof endQuiet === "function") endQuiet();
     bigMoment("1장 끝", end.titleKo, goalsOk >= 2 ? "boom" : "bust");
     setTimeout(() => openModal(`1장 「스물다섯, 바닥」 — ${end.titleKo}`,
-      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1[ax]/.test(id)).length}/${data().events.length}\n\n2장은 아직 만드는 중이다. 다르게 고르면 다른 결말이 나온다.`,
+      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1[axr]/.test(id)).length}/${data().events.length}\n\n다르게 고르면 다른 인생이 나온다.\n(2장은 준비 중)`,
       [
         { label: "인생 요약 카드 저장", onClick: () => saveLifeCard() },
         { label: "1장 다시 (다른 선택)", onClick: () => start() },
@@ -376,7 +382,7 @@
     return true;
   }
   function afterChoice(ev) {
-    if (/^ch1[acx]/.test(ev.id)) seen(ev.id);
+    if (/^ch1[acxr]/.test(ev.id)) seen(ev.id);
     const notes = [];
     startQuests(notes);
     if (notes.length) spawnFloatText("📜 새 퀘스트", "#ffd45a");
@@ -417,7 +423,7 @@
     const n = (meta.ch1End || []).length;
     return { label: `📖 인생 모드 1장 「스물다섯, 바닥」 — 120\u2060일 이야기${n ? ` · 결말 ${n}개 봄` : " (새로움)"}`, onClick: () => start() };
   }
-  window.Life = { actOf, pool, dayStart, afterChoice, isOver: () => S().day >= DAYS, finish, hud, renderUi, pickerOption, start, openTown, openQuestLog, enterPlace, goals: GOALS };
+  window.Life = { actOf, pool, dayStart, afterChoice, isOver: () => S().day >= DAYS || !!S().c1EndNow, finish, hud, renderUi, pickerOption, start, openTown, openQuestLog, enterPlace, goals: GOALS };
 })();
 if (typeof state !== "undefined" && state.mode === "life") render();
 

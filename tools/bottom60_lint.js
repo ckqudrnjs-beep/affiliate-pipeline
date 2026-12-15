@@ -9,7 +9,7 @@ const DIR = path.join(__dirname, "..", "playground", "static", "equity-app");
 const CDIR = path.join(DIR, "content");
 const BASE = ["ch1_act1.js", "ch1_act2.js", "ch1_act3.js", "ch1_act4.js", "ch1_daily.js", "ch1_calendar.js"];
 const args = process.argv.slice(2);
-const targets = args.length ? args.map((a) => path.basename(a)) : fs.readdirSync(CDIR).filter((f) => /^ch1_more_.*\.js$/.test(f)).sort();
+const targets = args.length ? args.map((a) => path.basename(a)) : fs.readdirSync(CDIR).filter((f) => /^ch1_(more|route)_.*\.js$/.test(f)).sort();
 
 let seed = 12345;
 global.window = global;
@@ -19,6 +19,7 @@ let ST = null;
 global.addRep = (n) => { if (ST) ST.reputation = Math.max(0, ST.reputation + n); };
 global.addChronicle = () => {};
 global.addLog = () => {};
+global.leanOf = (k, s) => (((s || ST || {}).lean || {})[k] || 0);
 global.calcNetWorth = () => (ST ? ST.cash - ST.debt : 0);
 global.evRoll = (p, a, am, b, bm) => (rand() < p ? am : bm);
 const cardsSrc = fs.readFileSync(path.join(DIR, "cards.js"), "utf8");
@@ -84,14 +85,14 @@ const ids = new Set(baseIds);
 const titles = new Map();
 for (const e of news) {
   const id = e.id || "(id 없음)";
-  if (!/^ch1x_[a-z0-9_]+$/.test(id)) E(id, "id 는 ch1x_ 로 시작하는 영문 소문자·숫자·_");
+  if (!/^ch1[xr]_[a-z0-9_]+$/.test(id)) E(id, "id 는 ch1x_(곁가지)·ch1r_(길) 로 시작하는 영문 소문자·숫자·_");
   if (ids.has(id)) E(id, "id 겹침"); ids.add(id);
-  if (!e.extra) E(id, "extra: true 빠짐");
+  if (!e.extra && !/^ch1r_/.test(id)) E(id, "extra: true 빠짐"); // 길(ch1r_) 사건은 줄기라 extra 가 아니다
   if (![1, 2, 3, 4].includes(e.act)) { E(id, "act 는 1~4"); continue; }
   const [lo, hi] = ACT_RANGE[e.act];
   if (!(e.minDay >= lo && e.minDay <= hi - 4)) E(id, `minDay ${e.minDay} 가 ${e.act}막 범위(${lo}~${hi - 4}) 밖`);
   if (e.place && !PLACES.has(e.place)) E(id, "모르는 장소 " + e.place);
-  if (!e.place && !e.reqFlags) E(id, "장소 없는 사건은 뒤따르는 사건(reqFlags)만 된다");
+  if (!e.place && !e.reqFlags && !/^ch1r_/.test(id)) E(id, "장소 없는 사건은 뒤따르는 사건(reqFlags)만 된다");
   if (!KINDS.has(e.card)) E(id, "모르는 카드 그림 " + e.card);
   if (e.card === "scam" || e.card === "phone_scam") W(id, "카드 그림이 답을 알려 줌(scam) — 다른 그림 권장");
   const title = e.titleKo || "";
@@ -103,6 +104,7 @@ for (const e of news) {
   for (const k of ["when"]) if (e[k]) { try { ST = mkState(lo + 3, 0); e[k](ST); ST = mkState(lo + 3, 1); e[k](ST); } catch (err) { E(id, `${k} 오류 ${err.message}`); } }
   for (const fl of e.reqFlags || []) if (!baseFlags.has(fl) && !newFlags.has(fl)) E(id, `reqFlags '${fl}' 를 세우는 곳이 없다`);
   const ch = e.choices;
+  const isFork = /^ch1r_.*_fork\d$/.test(id); // 갈림길 카드: 대가는 '고른 길' 자체라 공짜·뻔한 답 검사를 건너뛴다
   if (!Array.isArray(ch) || ch.length < 2 || ch.length > 4) { E(id, `선택지는 2~4개 (지금 ${Array.isArray(ch) ? ch.length : "함수"})`); continue; }
   const all = [title, desc].concat(ch.map((c) => `${c.labelKo} ${c.msgKo || ""} ${String(c.fx || "")}`)).join(" ");
   const bad = all.match(BANNED); if (bad) E(id, `금지어 '${bad[0]}'`);
@@ -115,7 +117,7 @@ for (const e of news) {
     if (!c.fx && !c.msgKo) E(id, `선택지 ${i + 1} 결과 문장 없음`);
     const fixedCost = (c.ap > 0) || (c.cash < 0) || (c.stam < 0) || (c.men < 0) || (c.hyg < 0) || (c.rep < 0) || (c.cred < 0) || (c.debt > 0) || (c.integ < 0);
     const anyDown = DIMS.some((d) => r.worst[d] < -0.5);
-    if (!fixedCost && !anyDown) E(id, `선택지 ${i + 1} '${c.labelKo}' 는 대가도 나쁜 결과도 없다(공짜)`);
+    if (!fixedCost && !anyDown && !isFork) E(id, `선택지 ${i + 1} '${c.labelKo}' 는 대가도 나쁜 결과도 없다(공짜)`);
     if (c.reqCash && !(c.cash < 0) && !/cash/.test(String(c.fx || ""))) W(id, `선택지 ${i + 1} reqCash 는 있는데 돈이 안 빠짐`);
     if (c.reqCash && !/₩|원/.test(c.labelKo)) E(id, `선택지 ${i + 1} reqCash 가 있는데 라벨에 금액이 없다(이유 없이 잠겨 보임)`);
     if (c.req && !/\(|이상|만|있어야/.test(c.labelKo)) W(id, `선택지 ${i + 1} req 로 잠기는데 라벨에 조건이 안 보인다`);
@@ -131,16 +133,16 @@ for (const e of news) {
       const jFlags = (ch[j].setFlags || []).length > 0 && !(ch[i].setFlags || []).length;
       if (!(ge && gt) || jFlags) domAll = false;
     }
-    if (domAll) E(id, `선택지 ${i + 1} '${ch[i].labelKo}' 가 뻔한 답(모든 수치에서 나머지를 이김)`);
+    if (domAll && !isFork) E(id, `선택지 ${i + 1} '${ch[i].labelKo}' 가 뻔한 답(모든 수치에서 나머지를 이김)`);
   }
   const tot = res.map((r) => DIMS.reduce((a, d) => a + r.mean[d], 0));
   if (Math.max(...tot) - Math.min(...tot) > 28) W(id, `선택지 기대값 차이가 큼 (${tot.map((x) => x.toFixed(0)).join(" / ")})`);
-  if (res.filter((r) => r.texts >= 2).length < 1 && !ch.some((c) => (c.setFlags || []).some((f) => /^c1x_/.test(f)))) W(id, "운으로 갈리는 선택도, 나중에 돌아오는 결과(플래그)도 없다");
+  if (res.filter((r) => r.texts >= 2).length < 1 && !ch.some((c) => (c.setFlags || []).some((f) => /^c1[xr]_/.test(f)))) W(id, "운으로 갈리는 선택도, 나중에 돌아오는 결과(플래그)도 없다");
   if (!/s\.(judgment|hygiene|reputation|credit|mental|stamina|knowledge|trust|cash|integ|housingId|storyFlags|debt)/.test(ch.map((c) => String(c.fx || "") + String(c.req || "")).join(" ") + String(e.when || "") + String(e.descKo))) W(id, "지금 수치·플래그를 읽는 곳이 없다(수치 연결 약함)");
 }
 // 플래그: 새로 세운 것 중 아무도 안 읽는 것
 const allSrc = targets.map((f) => fs.readFileSync(path.join(CDIR, f), "utf8")).join("\n");
-for (const fl of newFlags) { if (baseFlags.has(fl)) continue; const n = allSrc.split(`"${fl}"`).length - 1; if (n < 2) W("flag", `'${fl}' 는 세우기만 하고 읽는 곳이 없다`); if (!/^c1x_/.test(fl)) E("flag", `새 플래그 '${fl}' 는 c1x_ 로 시작`); }
+for (const fl of newFlags) { if (baseFlags.has(fl)) continue; const n = allSrc.split(`"${fl}"`).length - 1; if (n < 2) W("flag", `'${fl}' 는 세우기만 하고 읽는 곳이 없다`); if (!/^c1[xr]_/.test(fl)) E("flag", `새 플래그 '${fl}' 는 c1x_ 로 시작`); }
 
 const nCh = {}, det = news.reduce((n, e) => n + e.choices.filter((c) => !/rand\(/.test(String(c.fx || ""))).length, 0);
 for (const e of news) nCh[e.choices.length] = (nCh[e.choices.length] || 0) + 1;

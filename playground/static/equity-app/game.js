@@ -1062,6 +1062,9 @@ const EVENTS = [
 // ── 이야기: 동기 · 다섯 인물(박씨·김 사장·형·동수·지훈) · 출신 사건 · 결말 ──
 // 아크 사건은 { arc, beat } 를 가진다. 앞 비트가 지나야 다음 비트가 열리고, bond(관계)·integ(양심)·flag 로 갈라진다.
 const storyHas = (f) => (state.storyFlags || []).includes(f);
+// 숨은 성향(인생 모드): h 정직(+)/요령(-), t 같이(+)/혼자(-), s 안전(+)/한 방(-). 선택이 쌓여 기울고, 기운 쪽에만 뜨는 사건·결말이 있다.
+function leanAdd(s, o) { s.lean = s.lean || { h: 0, t: 0, s: 0 }; for (const k in o) s.lean[k] = (s.lean[k] || 0) + o[k]; }
+const leanOf = (k, s) => (((s || state).lean || {})[k] || 0);
 const storyFlag = (f) => { state.storyFlags = state.storyFlags || []; if (!state.storyFlags.includes(f)) state.storyFlags.push(f); };
 const bondOf = (a) => ((state.bond || {})[a] || 0);
 const addBond = (a, n) => { state.bond = state.bond || {}; state.bond[a] = (state.bond[a] || 0) + n; };
@@ -2322,7 +2325,7 @@ function setModalCard(kind) {
   if (window.FX && FX.click && sfxEnabled) FX.click();
 }
 
-function openModal(title, desc, buttons, kind) {
+function openModal(title, desc, buttons, kind, opts) {
   // 3R 비평 1: 바로 앞 행동의 숫자가 아직 떠 있으면 카드 그림 위에 남지 않게 지운다
   document.querySelectorAll(".juice-float").forEach((e) => e.remove());
   // 4R 비평 8: 번아웃 같은 큰 도장이 카드 제목을 가렸다 → 카드가 뜨면 도장은 0.8초 뒤 닫는다
@@ -2331,7 +2334,16 @@ function openModal(title, desc, buttons, kind) {
   // 4R 비평 4: 잃어버림·손해 카드에 '기회'(네잎클로버) 그림이 붙었다 → 비 오는 일은 비, 나머지는 골목
   if (kind === "luck" && /뒀더라|없어졌|비었|잃어|분실|도둑|손해|떠났|택시비|우산|갑자기 비|젖은/.test(title)) kind = /우산|갑자기 비|젖은/.test(title) ? "rain" : "street";
   setModalCard(kind);
-  document.getElementById("modal-title").textContent = title;
+  const titleEl = document.getElementById("modal-title");
+  titleEl.textContent = title;
+  // 인생 갈림길 카드는 보통 사건과 다르게 보인다(띠 + 테두리 + 선택지마다 앞날 한 줄)
+  const isFork = !!(opts && opts.fork);
+  titleEl.parentNode.classList.toggle("fork", isFork);
+  let fb = document.getElementById("modal-fork");
+  if (isFork) {
+    if (!fb) { fb = document.createElement("div"); fb.id = "modal-fork"; fb.className = "fork-banner"; titleEl.parentNode.insertBefore(fb, titleEl); }
+    fb.textContent = opts.banner || (lang === "ko" ? "인생 갈림길 · 고르면 되돌릴 수 없다" : "Life fork · no way back");
+  } else if (fb) fb.remove();
   document.getElementById("modal-desc").textContent = desc;
   document.getElementById("modal-desc").classList.remove("list-left");
   const actions = document.getElementById("modal-actions");
@@ -2382,6 +2394,7 @@ function eventWeight(e) {
     return Math.min(6, 1 + e.beat * 0.3 + Math.max(0, since) * 0.4);
   }
   if (e.when && /^evt_org_/.test(e.id)) return 3;
+  if (/^ch1r_/.test(e.id) && !e.must) return 4; // 고른 인생 길의 사건은 공통 사건보다 자주 온다(비평 갈림 1회 1번)
   if (e.must) return 12; // 반드시 돌아와야 하는 결과(예: 통장을 빌려준 뒤)
   if (e.extra) return 1; // 곁가지 뒤따름 사건은 이야기 줄기 사건을 밀지 않게 가볍게
   return (e.reqFlags ? 3 : 1) * (state.day - e.minDay > 10 ? 0.5 : 1);
@@ -2389,13 +2402,19 @@ function eventWeight(e) {
 
 // 하루에 사건은 0~1개. 시드마다 순서가 달라지고, 지난 선택의 결과(나비효과)는 먼저 나올 확률이 높다.
 // 결과가 늘 오는 건 아니다: chance 가 있는 후속 사건은 한 번 굴려서 실패하면 조용히 지나간다.
+const isForkEvent = (e) => /^ch1r_.*_fork\d$/.test(e.id);
+const isForcedEvent = (e) => !!e.force || isForkEvent(e) || /^ch1r_.*_final_(allin|keep)$/.test(e.id) || /^ch1r_(labor_bongo|skill_first|trade_first_dawn|study_vest)$/.test(e.id);
 function pickEvent() {
   const rnd = mulberry((state.seed || 1) * 7919 + state.day * 104729);
   const pool = (state.mode === "life" && window.Life ? Life.pool() : EVENTS).filter(eventEligible);
   if (!pool.length) return null;
   const urgent = pool.filter((e) => e.when && /burnout|sleep|hospital/.test(e.id));
   if (urgent.length) return urgent[0];
-  if (rnd() > 0.7) return null;
+  // 인생 갈림길·길의 첫날·마지막 판은 정해진 날에 바로 온다(글에 적힌 날짜와 어긋나지 않게)
+  const forced = pool.filter(isForcedEvent).sort((a, b) => a.minDay - b.minDay);
+  if (forced.length) return forced[0];
+  // 길 사건이 기다리는 날은 '아무 일 없는 날'을 줄인다
+  if (rnd() > (pool.some((e) => /^ch1r_/.test(e.id)) ? 0.92 : 0.7)) return null;
   const weights = pool.map(eventWeight);
   let r = rnd() * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) {
@@ -2467,10 +2486,15 @@ function fireEvent(candidate) {
     (list.length > 1 && !list.every(dis) ? list : [...list, passC]).map((c) => ({
       // 비평 2회 8번: 왜 못 누르는지 안 보였다 → 막힌 이유를 라벨 끝에 붙인다
       label: lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo),
-      note: c.ap && state.ap < c.ap ? (lang === "ko" ? "AP 부족" : "no AP") : c.reqCash && state.cash < c.reqCash ? (lang === "ko" ? "돈 부족" : "not enough cash") : c.req && !c.req(state) ? (lang === "ko" ? "조건 안 됨" : "locked") : "",
+      note: c.ap && state.ap < c.ap ? (lang === "ko" ? "AP 부족" : "no AP") : c.reqCash && state.cash < c.reqCash ? (lang === "ko" ? "돈 부족" : "not enough cash") : c.req && !c.req(state) ? (lang === "ko" ? "조건 안 됨" : "locked") : (lang === "ko" && c.hintKo ? c.hintKo : ""),
       disabled: dis(c),
       onClick: () => {
         applyChoice(c, candidate);
+        // 성향: 카드에 적힌 기울기(lean) + 정직·신뢰·빚 수치에서 저절로 읽는 기울기
+        if (c.lean) leanAdd(state, c.lean);
+        if (c.integ) leanAdd(state, { h: c.integ > 0 ? 1 : -1 });
+        if (c.trust) { const tv = Object.values(c.trust).reduce((a, b) => a + b, 0); if (tv) leanAdd(state, { t: tv > 0 ? 1 : -1 }); }
+        if (c.debt > 0) leanAdd(state, { s: -1 });
         let logMsg = lang === "ko" ? c.msgKo : (c.msgEn || c.msgKo);
         if (c.fx) { const r = c.fx(state); if (r) logMsg = r; }
         if (c.chron) addChronicle(c.chron);
@@ -2491,12 +2515,13 @@ function fireEvent(candidate) {
         render();
         // 이야기 사건은 선택의 결과를 한 장 더 보여 준다
         if ((candidate.arc || /^(evt_org_|ch\d|nb_)/.test(candidate.id)) && logMsg && lang === "ko") {
-          openModal(titleKo, logMsg, [{ label: "계속", onClick: () => {} }], candidate.card || cardKindFor(candidate.id));
+          openModal(c.stampKo || titleKo, logMsg, [{ label: "계속", onClick: () => {} }], candidate.card || cardKindFor(candidate.id), c.stampKo ? { fork: true, banner: "인생이 갈렸다" } : null);
         }
       }
     })),
     // 사기 그림은 답을 알려 주므로 사건 카드에서는 돈 그림으로 가린다
-    (candidate.card || cardKindFor(candidate.id)) === "scam" ? "money" : (candidate.card || cardKindFor(candidate.id))
+    (candidate.card || cardKindFor(candidate.id)) === "scam" ? "money" : (candidate.card || cardKindFor(candidate.id)),
+    isForkEvent(candidate) ? { fork: true } : null
   );
 }
 

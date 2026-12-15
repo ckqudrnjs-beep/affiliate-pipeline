@@ -333,7 +333,7 @@
     },
     {
       id: "ch1a4_wage_theft", act: 4, minDay: 94, card: "legal",
-      when: (s) => !has(s, "c1_job_office") && !has(s, "c1_stall_owner"),
+      when: (s) => !has(s, "c1_job_office") && !has(s, "c1_stall_owner") && (!has(s, "c1r_lane") || has(s, "c1r_labor") || has(s, "c1r_skill")),
       titleKo: "다음 주에 줄게",
       descKo: "현장 반장이 3주째 '다음 주'라고 한다. 밀린 일당이 ₩720,000. 오늘 아침엔 반장 전화가 꺼져 있다.",
       choices: [
