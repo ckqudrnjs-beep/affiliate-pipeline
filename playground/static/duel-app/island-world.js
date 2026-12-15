@@ -481,7 +481,13 @@ window.ISLE_WORLD = (() => {
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.98, 0.70), lush * 0.55);
         #endif
         float zOut = smoothstep(0.0, 0.6, length(vZp.xz - uZone.xy) - uZone.z);          // 밀물 경계 밖 = 물에 잠긴 색
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);`).replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter;");
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);
+        // 12/15 물가 젖은 모래 띠: 물 닿는 곳에서 위로 갈수록 마름(가장자리는 무늬로 들쭉날쭉) + 젖은 곳은 반들
+        float wetE = texture2D(uLitter, vZp.xz * 0.05 + 0.13).a * 0.5 + 0.25 * sin(vZp.x * 0.21 + vZp.z * 0.17);
+        float wetB = smoothstep(1.75 + wetE * 0.6, 0.55, vZp.y) * smoothstep(-1.2, -0.1, vZp.y) * (1.0 - zOut);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.63, 0.58), wetB);
+        diffuseColor.rgb *= 1.0 + 0.12 * smoothstep(0.3, 0.0, abs(vZp.y - 1.95 - wetE * 0.6)) * smoothstep(-0.5, 0.5, vZp.y);   // 마른 쪽 경계에 밀려온 소금·흰 모래 선`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, wetB);").replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter;");
       sh.uniforms.uLitter = { value: litterTex() };
       sh.uniforms.uZone = ZONE_U;
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vZp;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vZp = position;");
@@ -562,7 +568,9 @@ window.ISLE_WORLD = (() => {
     t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
     return t;
   }
+  let HT_W = null, HT_T = null;
   function heightTexture(world) {
+    if (HT_W === world && HT_T) return HT_T;   // 바다·건물 때(12/15)가 같은 높이 무늬를 함께 씀
     const { N, H } = world;
     const data = new Uint8Array(N * N * 4);
     for (let i = 0; i < N * N; i++) {
@@ -572,7 +580,42 @@ window.ISLE_WORLD = (() => {
     const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter;
     t.needsUpdate = true;
+    HT_W = world; HT_T = t;
     return t;
+  }
+  // 12/15 건물 낡음(BK '건물·자연이 확 좋아 보이게, 프레임은 그대로'): 합친 건물 재질에 셰이더만 덧붙임(그리기 호출·삼각형 0).
+  // ① 땅에 닿은 아랫부분 어둡게(접지 그늘) + 흙 튄 때 ② 벽에 세로 빗물 줄 ③ 큰 얼룩(같은 색 벽이 한 판처럼 안 보이게) ④ 위를 보는 지붕 면에 이끼·바랜 빛
+  const WEATHER_U = { uHt: { value: null }, uHtMap: { value: 1 } };
+  const NOISE_GLSL = `#ifndef W_NOISE
+    #define W_NOISE
+    uniform sampler2D uHt; uniform float uHtMap;
+    float wHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float wNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(wHash(i), wHash(i + vec2(1.0, 0.0)), f.x), mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+    float wGround(vec3 p){ vec2 u = (p.xz + uHtMap * 0.5) / uHtMap; return texture2D(uHt, u).r * 40.0 - 10.0; }
+    #endif`;
+  function weather(mat) {
+    return patch(mat, "weather1", sh => {
+      Object.assign(sh.uniforms, WEATHER_U);
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp; varying vec3 vWn;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp; varying vec3 vWn;\n" + NOISE_GLSL)
+        .replace("#include <roughnessmap_fragment>", `{
+          vec3 wn = normalize(vWn); float vert = 1.0 - abs(wn.y);
+          float hg = vWp.y - wGround(vWp);
+          float u = abs(wn.x) > abs(wn.z) ? vWp.z : vWp.x;
+          float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+          float mac = wNoise(vWp.xz * 0.11 + vWp.y * 0.07) * 0.6 + wNoise(vWp.xz * 0.37 - vWp.y * 0.2) * 0.4;
+          diffuseColor.rgb *= 0.9 + 0.2 * mac;                                                       // 큰 얼룩
+          float stv = wNoise(vec2(u * 3.1, vWp.y * 0.22 + u * 0.05)) * wNoise(vec2(u * 0.9 + 7.0, vWp.y * 0.6));
+          diffuseColor.rgb *= 1.0 - smoothstep(0.30, 0.60, stv) * vert * 0.34;                    // 세로 빗물 줄
+          float gnd = 1.0 - smoothstep(0.1, 1.3, hg);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.40, 0.31, 0.21) * (0.55 + lum * 0.6), gnd * vert * 0.42 * (0.6 + 0.4 * mac));   // 흙 튄 때
+          diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(-0.15, 1.7, hg));                            // 접지 그늘
+          float up = smoothstep(0.35, 0.75, wn.y) * step(1.6, hg);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.42, 0.24) * (0.6 + lum), up * smoothstep(0.55, 0.85, mac) * 0.32);  // 지붕 이끼
+        }
+        #include <roughnessmap_fragment>`);
+    });
   }
 
   // ───────── 바다 ─────────
@@ -608,6 +651,7 @@ window.ISLE_WORLD = (() => {
           vec3 c = mix(shallow, mid, smoothstep(0.0, 2.2, depth));
           c = mix(c, deep, smoothstep(2.0, 8.0, depth));
           c *= 0.94 + 0.12 * (n(vW.xz * 0.021 + uTime * 0.01) * 0.6 + n(vW.xz * 0.008 - 3.0) * 0.4);            // 깊은 곳 얼룩(평평한 한 색 방지)
+          c = mix(c, vec3(0.58, 0.80, 0.70), smoothstep(0.7, 0.0, depth) * 0.45);                                  // 12/15 아주 얕은 곳: 모래가 비쳐 밝은 옥빛
           vec3 sky = mix(vec3(0.62, 0.76, 0.84), vec3(0.34, 0.54, 0.78), clamp(reflect(-V, N).y * 2.0, 0.0, 1.0));
           c = mix(c, sky, fres * 0.55);
           vec3 Hh = normalize(L + V);
@@ -619,7 +663,8 @@ window.ISLE_WORLD = (() => {
           float l1 = smoothstep(0.30, 0.0, depth);
           float run = 0.85 + sin(uTime * 0.7 + brk * 5.0) * 0.35;        // 둘째 줄이 오가는 깊이
           float l2 = smoothstep(0.22, 0.0, abs(depth - run)) * smoothstep(0.35, 0.6, brk + 0.25) * step(depth, 1.6);
-          float foam = (l1 * 0.95 + l2 * 0.75 * far) * (0.6 + 0.4 * n(vW.xz * 2.2 + uTime * 0.5));
+          float fn = n(vW.xz * 2.2 + uTime * 0.5) * 0.6 + n(vW.xz * 5.3 - uTime * 0.7) * 0.4;
+          float foam = (l1 * 0.85 * smoothstep(0.18, 0.55, fn + l1 * 0.3) + l2 * 0.7 * far * smoothstep(0.25, 0.6, fn)) * (0.65 + 0.35 * fn);   // 12/15 거품을 성긴 레이스처럼(딱딱한 흰 줄 → 부드럽게)
           c = mix(c, vec3(0.97, 0.98, 0.96), clamp(foam, 0.0, 1.0));
           float a = mix(0.62, 0.97, smoothstep(0.0, 1.6, depth));
           a = max(a, foam);
@@ -748,7 +793,7 @@ window.ISLE_WORLD = (() => {
   }
   function rockMaterial() {   // 무늬를 세 방향에서 입혀(월드 좌표) 큰 바위에서도 늘어나지 않게
     return M("rockMat4", () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map: rockTex(), color: "#f2f2f2" });
-      patch(m, "rocktri", sh => {
+      patch(m, "rocktri2", sh => {
         sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vTp; varying vec3 vTn;").replace("#include <begin_vertex>", `#include <begin_vertex>
           #ifdef USE_INSTANCING
             mat4 tm = modelMatrix * instanceMatrix;
@@ -756,10 +801,17 @@ window.ISLE_WORLD = (() => {
             mat4 tm = modelMatrix;
           #endif
           vTp = (tm * vec4(transformed, 1.0)).xyz; vTn = normalize(mat3(tm) * objectNormal);`);
-        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vTp; varying vec3 vTn;").replace("#include <map_fragment>", `
+        sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vTp; varying vec3 vTn;\n" + NOISE_GLSL).replace("#include <map_fragment>", `
           vec3 bw = pow(abs(normalize(vTn)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
           vec3 tp = vTp * 0.33;
-          diffuseColor.rgb *= (texture2D(map, tp.zy).rgb * bw.x + texture2D(map, tp.xz).rgb * bw.y + texture2D(map, tp.xy).rgb * bw.z) * 1.9;`);
+          diffuseColor.rgb *= (texture2D(map, tp.zy).rgb * bw.x + texture2D(map, tp.xz).rgb * bw.y + texture2D(map, tp.xy).rgb * bw.z) * 1.9;
+          {   // 12/15 결(지층 띠: 따뜻한·차가운 켜가 번갈아, 무늬로 일렁임) + 땅에 묻힌 밑동 그늘
+            float sw = wNoise(vTp.xz * 0.35) * 2.2 + wNoise(vTp.xz * 1.3) * 0.5;
+            float sb = sin(vTp.y * 3.4 + sw * 2.0), sb2 = sin(vTp.y * 9.0 + sw * 3.0);
+            diffuseColor.rgb *= mix(vec3(0.86, 0.88, 0.93), vec3(1.07, 1.02, 0.95), smoothstep(-0.6, 0.6, sb)) * (0.95 + 0.05 * sb2) * (1.0 - 0.18 * smoothstep(0.8, 0.98, sb2) * (1.0 - bw.y));
+            diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(-0.2, 0.8, vTp.y - wGround(vTp)));
+          }`);
+        Object.assign(sh.uniforms, WEATHER_U);
       });
       return lit(m, 0.08, 0.3); });
   }
@@ -1014,13 +1066,18 @@ window.ISLE_WORLD = (() => {
     }));
   }
   // 맞배지붕: 기울인 판 두 장(기와 줄이 보이게) + 용마루
-  function gableRoof(g, w, d, ov, pk, mat, ridgeMat) {
+  function gableRoof(g, w, d, ov, pk, mat, ridgeMat, edgeMat) {
     const run = d / 2 + ov, rise = pk + 0.1, L = Math.hypot(run, rise), th = Math.atan2(rise, run);
     for (const sd of [-1, 1]) {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(w + ov * 2, 0.16, L + 0.1), mat);
       slab.position.set(0, (pk - 0.1) / 2, sd * run / 2); slab.rotation.x = sd * th; g.add(slab);
     }
     const ridge = new THREE.Mesh(new THREE.BoxGeometry(w + ov * 2 + 0.1, 0.2, 0.36), ridgeMat || mat); ridge.position.y = pk + 0.06; g.add(ridge);
+    if (edgeMat) for (const sd of [-1, 1]) {   // 12/15 처마 판(빗물받이 자리) + 박공 끝 널(지붕 두께가 보이게). 무늬 없는 재질이라 합치면 그리기 호출 그대로
+      const eg = new THREE.Group(); eg.position.set(0, (pk - 0.1) / 2, sd * run / 2); eg.rotation.x = sd * th; g.add(eg);
+      const fa = new THREE.Mesh(new THREE.BoxGeometry(w + ov * 2 + 0.06, 0.24, 0.07), edgeMat); fa.position.set(0, -0.1, sd * (L / 2 + 0.06)); eg.add(fa);
+      for (const sx of [-1, 1]) { const bb = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.26, L + 0.16), edgeMat); bb.position.set(sx * (w / 2 + ov + 0.035), -0.08, 0); eg.add(bb); }
+    }
   }
   // ───────── 들어갈 수 있는 집(12/14): 벽 조각·창틀·방 안 살림 ─────────
   // 벽 조각(상자)마다 무늬 좌표를 집 전체 기준으로 다시 매겨 통짜 벽과 같은 무늬가 이어지게
@@ -1120,7 +1177,7 @@ window.ISLE_WORLD = (() => {
     const roofG = new THREE.Group(); roofG.position.y = h + 0.1; g.add(roofG);
     const tin = R() < 0.5;   // 절반은 녹슨 골함석 지붕
     const roofMat = tin ? M("roofTinM" + (p.roof || ""), () => lit(stdMat(new THREE.Color(p.roof || "#7b4a3a").lerp(new THREE.Color("#8a8f8c"), 0.45).multiplyScalar(1.5), 0.6, { metalness: 0.25, map: roofTex("tin") }), 0.06, 0.25)) : M("roofM" + (p.roof || ""), () => lit(stdMat(new THREE.Color(p.roof || "#7b4a3a").multiplyScalar(1.9), 0.8, { map: roofTex("tile") }), 0.06, 0.25));
-    gableRoof(roofG, w, d, ov, h * 0.42 + 0.45, roofMat);
+    gableRoof(roofG, w, d, ov, h * 0.42 + 0.45, roofMat, null, M("trimWood", () => stdMat("#8c6a48", 0.8)));
     // 윤곽 단차: 돌 기단 · 모서리 기둥 · 처마 밑 띠 · 문 위 차양(버팀목) · 굴뚝
     const beam = M("trimWood", () => stdMat("#8c6a48", 0.8));   // 문틀 나무와 같은 재질(그리는 횟수 안 늘게)
     const stoneM = M("stoneTexM", () => lit(stdMat("#ffffff", 0.95, { map: stoneTex() })));
@@ -1292,7 +1349,7 @@ window.ISLE_WORLD = (() => {
       const step = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 0.6), M("stoneTexM", () => lit(stdMat("#ffffff", 0.95, { map: stoneTex() })))); step.position.set(0, 0.09, p.d / 2 + 0.35); g.add(step);
     }
     const roofG = new THREE.Group(); roofG.position.y = p.h; g.add(roofG);
-    gableRoof(roofG, p.w, p.d, 0.5, 1.6, M("whRoof", () => lit(stdMat("#c98a66", 0.55, { metalness: 0.25, map: roofTex("tin") }), 0.06, 0.25)));
+    gableRoof(roofG, p.w, p.d, 0.5, 1.6, M("whRoof", () => lit(stdMat("#c98a66", 0.55, { metalness: 0.25, map: roofTex("tin") }), 0.06, 0.25)), null, M("whTrim", () => stdMat("#3d4a50", 0.6, { metalness: 0.3 })));
     const gsh = new THREE.Shape(); gsh.moveTo(-p.d / 2, 0); gsh.lineTo(0, 1.5); gsh.lineTo(p.d / 2, 0);
     for (const sx of [-1, 1]) { const gm = new THREE.Mesh(new THREE.ShapeGeometry(gsh), M("whGable", () => stdMat("#6f8790", 0.6, { metalness: 0.3, side: THREE.DoubleSide }))); gm.rotation.y = Math.PI / 2; gm.position.set(sx * p.w / 2, p.h, 0); g.add(gm); }
     const door = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.2, 0.1), stdMat("#3d4a50", 0.6, { metalness: 0.3 })); door.position.set(rm ? -rm.DW / 2 - 1.75 : 0, 1.6 + (rm ? 0.05 : 0), p.d / 2 + 0.05 + (rm ? 0.06 : 0)); g.add(door);   // 들어가는 창고: 미닫이문을 왼쪽으로 열어 둠
@@ -1906,7 +1963,13 @@ window.ISLE_WORLD = (() => {
         if (!b) {
           let bm = mt;
           if (flat) bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: Math.round(mt.roughness * 10) / 10, metalness: Math.round(mt.metalness * 3) / 3, side: mt.side, flatShading: mt.flatShading });
-          else if (tint) { bm = mt.clone(); bm.color.set(0xffffff); bm.vertexColors = true; bm.onBeforeCompile = mt.onBeforeCompile; bm.customProgramCacheKey = mt.customProgramCacheKey; bm.userData = mt.userData; }
+          else if (tint) { bm = mt.clone(); bm.color.set(0xffffff); bm.vertexColors = true; }
+          else if (mt.isMeshStandardMaterial && !mt.transparent) bm = mt.clone();
+          if (bm !== mt) {   // 낡음 셰이더(12/15): 원래 재질(다른 곳과 함께 씀)은 건드리지 않게 덧붙임 목록을 새로
+            bm.userData = { ...mt.userData, patches: (mt.userData.patches || []).slice() };
+            if (bm.userData.patches.length) { const list = bm.userData.patches; bm.onBeforeCompile = sh => { for (const q of list) q.fn(sh); }; bm.customProgramCacheKey = () => list.map(q => q.key).join("|"); }
+            weather(bm);
+          }
           buckets.set(key, b = { mat: bm, list: [] });
         }
         b.list.push(g); gone.push(c);
@@ -1951,6 +2014,7 @@ window.ISLE_WORLD = (() => {
     sky.onBeforeRender = (r, sc, cam) => { if (cam.isPerspectiveCamera) { camXZ.x = cam.position.x; camXZ.z = cam.position.z; } };   // 하늘은 늘 그려짐(지형은 이제 칸마다 잘림)
     const water = makeWater(world, sunDir, fog); root.add(water);
     const P = world.props, D = planDecor(world);
+    WEATHER_U.uHt.value = heightTexture(world); WEATHER_U.uHtMap.value = world.MAP;
     const by = k => P.filter(p => p.k === k);
     const blobs = D.blobs.slice();
     // 야자수 3가지 기울기
