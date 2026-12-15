@@ -56,7 +56,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     var b = HURT.filter(function (x) { return has(s, x[0]); }).map(function (x) { return x[1]; });
     if ((s.stamina || 0) < 30) b.push("바닥난 체력");
     if ((s.mental || 0) < 30) b.push("바닥난 마음");
-    return (h.length ? " 도운 것: " + h.join(", ") + "." : " 쌓아 둔 것이 없었다.") + (b.length ? " 발목 잡은 것: " + b.slice(0, 3).join(", ") + "." : "");
+    return " 도운 것: " + (h.length ? h.join(", ") : "없음") + ". 발목 잡은 것: " + (b.length ? b.slice(0, 3).join(", ") : "없음") + ".";
   };
   var seenVest = function (s) { return (s.seenEvents || []).indexOf("ch1r_study_vest") >= 0; };
   var result = function (s) { return has(s, "c1r_study_win") ? "win" : has(s, "c1r_study_fall") ? "fall" : has(s, "c1r_study_steady") ? "steady" : ""; };
@@ -68,12 +68,60 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     return "집에서 오는 전화가 잦아졌다. 받으면 한 시간이다.";
   };
 
+  // ───────── 마지막 판: a(요양보호사)·b(공공 계약직) 갈래별로 따로 ─────────
+  var seenFinal = function (s) { return (s.seenEvents || []).some(function (id) { return /^ch1r_study_.*final_(allin|keep)$/.test(id); }); };
+  var workKo = function (s, ln) { return has(s, "c1r_job") ? (ln === "a" ? "시간제 근무" : "기간제 근무") : "자활 근무"; };
+  var mkAllin = function (ln) {
+    var A = ln === "a";
+    return { id: "ch1r_study_" + ln + "_final_allin", act: 4, minDay: 100, card: "exam", must: true, reqFlags: ["c1r_lane", "c1r_study_" + ln],
+      when: function (s) { return onLane(s) && has(s, "c1r_study_" + ln) && has(s, "c1r_allin"); },
+      titleKo: A ? "자격시험과 면접" : "공무직 필기",
+      descKo: function (s) { return (A ? "요양보호사 자격시험장은 버스로 한 시간, 사흘 뒤엔 요양병원 정규직 면접이다." : "공무직 통합 채용 필기. 마흔 명 뽑는 데 육백 명이 왔다. 붙으면 면접이다.") + " 시험에만 매달리려면 " + workKo(s, ln) + "를 2주 쉬어야 하고, 그동안 생활비 ₩250,000은 가진 돈에서 나간다. 수험표 뒷면에 문 관리사 글씨: '아는 순서대로.'"; },
+      choices: [
+        { labelKo: "2주 쉬고 시험에만 매달린다 (최대 -₩600,000)", lean: { s: -1 }, chron: A ? "설 다음 주, 2주를 비우고 요양보호사 시험에 매달렸다" : "설 다음 주, 2주를 비우고 공무직 필기에 매달렸다",
+          fx: function (s) { var short = (s.cash || 0) < 250000, live = debtOrPay(s, 250000); stam(s, -10); if (short) live += "(봉투가 모자라 빚으로 버텼다)";
+            if (rand() < p(0.18, finalOdds(s))) { setF(s, "c1r_study_win"); cash(s, 1500000); men(s, 15);
+              return (A ? "시험 다음 날부터 휴대폰을 엎어 놨다. 면접에서 \"새벽 호출벨 오면 뭐부터 해요?\"라는 질문에 순서대로 답했다. 금요일 오후 두 시, 문자 두 통이 연달아 왔다. 자격 합격, 요양병원 정규직 채용." : "필기 합격 문자가 오고 열흘 뒤 면접. " + (has(s, "c1r_study_b_trust") ? "창구에서 고함을 끝까지 들은 날 얘기를 했다." : "공원 조끼 17번 얘기를 했다.") + " 최종 합격 문자는 아침 여덟 시 반에 왔다. 조끼를 처음 입은 시각이었다.") + " 첫 급여와 입사 지원금이 같이 들어왔다. 2주 생활비 " + live + ", 합격 +₩1,500,000, 체력 -10, 정신 +15." + why(s); }
+            setF(s, "c1r_study_fall"); men(s, -15); var sv = ""; if (has(s, "c1r_study_saving")) { cash(s, 70000); sv = " 적립 통장을 깨서 ₩70,000을 보탰다. 센터가 얹어 줄 돈은 사라졌다."; }
+            return (A ? "자격시험 58점. 합격선 60. 면접은 볼 자격도 없었다." : "필기 커트라인에서 1.5점 모자랐다.") + " 쉬는 사이 내 근무 칸은 다른 사람으로 채워져 다음 배정까지 2주가 더 빈다." + sv + " 다음 접수까지 석 달. 2주 생활비 " + live + ", 빈 2주 " + debtOrPay(s, 350000) + ", 체력 -10, 정신 -15." + why(s); } },
+        { labelKo: "반만 쉬고 본다 (최대 -₩300,000)", lean: { s: 1 }, chron: "근무와 시험을 같이 붙들고 설을 넘겼다",
+          fx: function (s) { var live = debtOrPay(s, 120000); stam(s, -5);
+            if (rand() < p(0.13, finalOdds(s))) { setF(s, "c1r_study_win"); cash(s, 900000); men(s, 10);
+              return (A ? "자격 합격, 요양병원 정규직 전환은 3월부터. 이번 달은 " + workKo(s, ln) + " 급여에 자격 수당이 붙었다." : "필기와 면접을 다 넘었다. 3월부터 공무직. 이번 달은 " + workKo(s, ln) + " 급여에 첫 출근 준비금이 붙었다.") + " 버스 창에 이마를 대고 한 정거장을 지나쳤다. 그래도 내렸다. 1주 생활비 " + live + ", 합격 +₩900,000, 체력 -5, 정신 +10." + why(s); }
+            setF(s, "c1r_study_fall"); men(s, -10);
+            return (A ? "실기는 넘었는데 필기에서 3점이 모자랐다." : "필기 커트라인에서 4점이 모자랐다.") + " 불합격. 쉬는 걸 반으로 줄여서 근무 칸은 지켰다. 다음 접수까지 석 달. 1주 생활비 " + live + ", 줄인 근무 " + debtOrPay(s, 180000) + ", 체력 -5, 정신 -10." + why(s); } },
+        { labelKo: "특강 등록 (₩300,000, 최대 -₩700,000)", reqCash: 300000, cash: -300000, lean: { s: -2 }, chron: A ? "요양보호사 실기 특강까지 끊어 시험을 준비했다" : "공무직 필기 특강까지 끊어 시험을 준비했다",
+          fx: function (s) { var live = debtOrPay(s, 250000); stam(s, -15);
+            if (rand() < p(0.18, finalOdds(s) + 0.08)) { setF(s, "c1r_study_win"); cash(s, 1800000); men(s, 15);
+              return (A ? "실기 특강에서 반복한 이동 보조 순서가 시험에 그대로 나왔다. 자격 합격, 요양병원 정규직 채용." : "필기 특강에서 짚어 준 유형이 두 문제 나왔다. 필기와 면접 통과, 3월부터 공무직.") + " 나머지는 내가 앉아 있던 날들이 풀었다. 첫 급여와 지원금이 들어왔다. 특강 -₩300,000, 2주 생활비 " + live + ", 합격 +₩1,800,000, 체력 -15, 정신 +15." + why(s); }
+            setF(s, "c1r_study_fall"); men(s, -15);
+            return "특강 진도를 따라가느라 내 오답 노트는 못 봤다. 불합격. 특강비 ₩300,000, 2주 생활비 " + live + ", 특강용 모의고사·교재 " + debtOrPay(s, 150000) + ". 다음 접수까지 석 달. 체력 -15, 정신 -15." + why(s); } },
+        { labelKo: "면접 '유출본'이라는 파일에 손댄다 (₩150,000)", reqCash: 150000, cash: -150000, lean: { h: -2 }, integ: -2, chron: "유출본이라는 파일에 손댔다가 시험을 잃었다",
+          fx: function (s) { setF(s, "c1r_study_fall"); setF(s, "c1r_study_leak"); if (rand() < 0.5) { men(s, -12); return "작년 공개 질문을 짜깁기한 가짜였다. 외운 답을 말하자 면접관이 같은 문장을 또 듣는 얼굴을 했다. 불합격. ₩150,000은 그대로 날아갔다. 정신 -12. 도운 것: 없음. 발목 잡은 것: 유출본."; } men(s, -15); rep(-5); return "파일을 돌린 사람이 잡혔고 받은 사람 명단이 시험 기관에 넘어갔다. 응시 무효, 다음 회차 응시 자격 정지. 문 관리사가 전화를 받지 않았다. 정신 -15, 평판 -5. 도운 것: 없음. 발목 잡은 것: 유출본."; } }
+      ] };
+  };
+  var mkKeep = function (ln) {
+    var A = ln === "a";
+    return { id: "ch1r_study_" + ln + "_final_keep", act: 4, minDay: 100, card: "work", must: true, reqFlags: ["c1r_lane", "c1r_study_" + ln],
+      when: function (s) { return onLane(s) && has(s, "c1r_study_" + ln) && has(s, "c1r_keep"); },
+      titleKo: A ? "요양병원 갱신 면담" : "기간제 갱신 면담",
+      descKo: function (s) { return (has(s, "c1r_job") ? (A ? "요양병원 사무장과 갱신 면담. 시간제 그대로 6개월." : "주민센터 기간제 행정 보조 6개월 연장 제안.") : "자활센터 새 담당자와 다음 분기 면담. 자활 근무 그대로 석 달.") + (A ? " 요양보호사 시험은 다음 회차로 미뤘다." : " 공무직 필기는 다음 공고로 미뤘다.") + " 큰 건 없다. 대신 매달 같은 날 같은 돈이 들어온다."; },
+      choices: [
+        { labelKo: "그대로 갱신하고 다음 회차를 본다 (정신 -3)", men: -3, lean: { s: 2 }, chron: "자리를 지키고 다음 시험을 기다리기로 했다",
+          fx: function (s) { setF(s, "c1r_study_steady"); judg(s, 1); var t = "서명하고 나오는 길에 다음 회차 접수일을 휴대폰 달력에 넣었다. 판단 +1."; var n = (has(s, "c1r_study_saving") ? 1 : 0) + (has(s, "c1r_study_saving2") ? 1 : 0); if (n > 0) { cash(s, 140000 * n); t += " 적립 통장 만기 안내도 왔다. 넣은 돈에 센터 몫이 같은 만큼 붙었다. +" + fmtKRW(140000 * n) + "."; } return t + why(s); } },
+        { labelKo: "근무를 늘려 생활비부터 모은다 (체력 -15)", stam: -15, men: -5, cash: 180000, lean: { s: 1, t: -1 }, chron: "근무를 늘려 겨울 끝을 버텼다",
+          fx: function (s) { setF(s, "c1r_study_steady"); if (has(s, "c1r_study_back") || has(s, "c1r_study_a_claim") || (s.stamina || 0) < 30) { stam(s, -5); return "추가 근무로 ₩180,000을 더 받았다. " + (A ? "허리가 먼저 알았다." : "창구 의자에 앉아 있는 시간이 길어지니 눈이 먼저 알았다.") + " 다음 시험 날짜는 달력에서 지웠다. 체력 -20(합계), 정신 -5." + why(s); } return "추가 근무로 ₩180,000을 더 받았다. 밤 공부는 일주일에 두 번으로 줄었다. 통장은 처음으로 석 달을 버틸 수 있다." + why(s); } },
+        { labelKo: "주말 배식 조장을 맡는다 (AP 2, 봉 여사 신뢰)", ap: 2, req: function (s) { return has(s, "c1r_study_bong") && !has(s, "c1r_study_bong_cold"); }, lean: { t: 2 }, chron: "주말엔 급식소 국자를 잡았다",
+          fx: function (s) { setF(s, "c1r_study_steady"); if (rand() < p(0.5, (has(s, "c1r_study_crew") ? 0.15 : 0) + leanOf("t", s) * 0.03)) { cash(s, 120000); rep(4); return "봉 여사가 앞치마를 넘겼다. \"한 그릇씩. 근데 그건 자기가 정해.\" 주말 수당 ₩120,000. 줄 선 사람 중에 변 반장 할아버지가 있었다. 평판 +4." + why(s); } stam(s, -8); return "주말이 없어졌다. 수당은 다음 분기부터란다. 그래도 국자 쥔 손은 안 떨렸다. 체력 -8." + why(s); } }
+      ] };
+  };
+
   CH1.events.push(
     // ───────── 1막: 조끼와 열람실 ─────────
     { id: "ch1r_study_vest", act: 1, minDay: 11, card: "work", must: true, reqFlags: ["c1r_study"],
       when: function (s) { return has(s, "c1r_study"); },
       titleKo: "등판 번호 17",
-      descKo: "자활 근무 첫날, 아침 여덟 시 반. 형광 조끼 등판에 매직으로 17이 적혀 있다. 집게 하나, 마대 두 장. 공원 청소 조 다섯 명 중 내가 서른 살은 어리다. 반장 할아버지가 \"젊은 사람은 언덕 쪽\" 한다. 일당은 사만 얼마, 대신 다섯 시면 끝난다.",
+      descKo: "자활 근무 첫날, 아침 여덟 시 반. 형광 조끼 등판에 매직으로 17이 적혀 있다. 집게 하나, 마대 두 장. 공원 청소 조 다섯 명 중 내가 서른 살은 어리다. 변 반장 할아버지가 \"젊은 사람은 언덕 쪽\" 한다. 일당은 사만 얼마, 대신 다섯 시면 끝난다.",
       choices: [
         { labelKo: "언덕 쪽을 맡는다 (AP 3, 체력 -12)", ap: 3, stam: -12, lean: { t: 1, s: 1 },
           fx: function (s) { if ((s.stamina || 0) >= 35 && rand() < 0.7) { setF(s, "c1r_study_crew"); men(s, 4); return "낙엽 마대를 열한 개 날랐다. 반장 할아버지가 보온병 뚜껑에 보리차를 따라 줬다. \"내일도 언덕.\" 정신 +4"; } men(s, -3); return "언덕은 끝났다. 저녁 열람실에선 책을 펴자마자 고개가 떨어졌다. 정신 -3"; } },
@@ -127,14 +175,14 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     { id: "ch1r_study_payday", act: 1, minDay: 20, place: "bank", card: "bank",
       when: function (s) { return has(s, "c1r_study") && seenVest(s); },
       titleKo: "열흘치 자활 급여",
-      descKo: "자활 급여가 들어왔다. 열흘 나간 값 ₩430,000. 창구 직원이 자활 참여자 적립 통장을 권한다. 넣은 만큼 센터가 3월에 같은 돈을 얹어 주는데, 중간에 깨면 얹어 준 돈은 없다. 책값과 모의고사 접수비가 머릿속에서 줄을 선다.",
+      descKo: "자활 급여가 들어왔다. 열흘 나간 값 ₩300,000. 창구 직원이 자활 참여자 적립 통장을 권한다. 넣은 만큼 센터가 3월에 같은 돈을 얹어 주는데, 중간에 깨면 얹어 준 돈은 없다. 책값과 모의고사 접수비가 머릿속에서 줄을 선다.",
       choices: [
-        { labelKo: "적립 통장에 ₩70,000을 넣는다 (AP 2)", ap: 2, cash: 360000, setFlags: ["c1r_study_saving"], lean: { s: 2 },
-          fx: function (s) { if ((s.debt || 0) > 0 && rand() < 0.4) { men(s, -3); return "통장에 ₩70,000을 묶었다. 남은 돈으로 빚 이자를 내고 나니 이번 달 책값이 안 나왔다. +₩360,000, 정신 -3"; } return "통장에 ₩70,000을 묶었다. 3월까지는 없는 돈이다. +₩360,000"; } },
-        { labelKo: "기본서와 모의고사부터 산다 (AP 2, ₩38,000)", ap: 2, cash: 392000, setFlags: ["c1r_study_book"], lean: { s: -1 },
-          fx: function (s) { if (rand() < 0.3) { men(s, -3); return "급여 ₩430,000에서 책값 ₩38,000. 계산대에서 들으니 개정판이 다음 달에 나온단다. 산 책이 벌써 헌 책이다. 정신 -3"; } return "급여 ₩430,000에서 책값 ₩38,000. 새 책 냄새를 맡았다. 모의고사 접수증을 책 사이에 끼웠다."; } },
+        { labelKo: "적립 통장에 ₩70,000을 넣는다 (AP 2)", ap: 2, cash: 230000, setFlags: ["c1r_study_saving"], lean: { s: 2 },
+          fx: function (s) { if ((s.debt || 0) > 0 && rand() < 0.4) { men(s, -3); return "통장에 ₩70,000을 묶었다. 남은 돈으로 빚 이자를 내고 나니 이번 달 책값이 안 나왔다. +₩230,000, 정신 -3"; } return "통장에 ₩70,000을 묶었다. 3월까지는 없는 돈이다. +₩230,000"; } },
+        { labelKo: "기본서와 모의고사부터 산다 (AP 2, ₩38,000)", ap: 2, cash: 262000, setFlags: ["c1r_study_book"], lean: { s: -1 },
+          fx: function (s) { if (rand() < 0.3) { men(s, -3); return "급여 ₩300,000에서 책값 ₩38,000. 계산대에서 들으니 개정판이 다음 달에 나온단다. 산 책이 벌써 헌 책이다. 정신 -3"; } return "급여 ₩300,000에서 책값 ₩38,000. 새 책 냄새를 맡았다. 모의고사 접수증을 책 사이에 끼웠다."; } },
         { labelKo: "빚부터 갚는다 (AP 2)", ap: 2, lean: { h: 2 },
-          fx: function (s) { cash(s, 430000); var d = Math.min(s.debt || 0, 200000); if (d > 0) { s.debt -= d; cash(s, -d); cred(s, 8); return "급여 +₩430,000. 그중 " + fmtKRW(d) + "을 바로 빚에 넣었다. 남은 돈은 얇다. 신용 +8"; } men(s, -2); return "급여 +₩430,000. 갚을 데가 없어서 봉투에 넣었다. 사흘 만에 반이 생활비로 빠졌다. 정신 -2"; } }
+          fx: function (s) { cash(s, 300000); var d = Math.min(s.debt || 0, 200000); if (d > 0) { s.debt -= d; cash(s, -d); cred(s, 8); return "급여 +₩300,000. 그중 " + fmtKRW(d) + "을 바로 빚에 넣었다. 남은 돈은 얇다. 신용 +8"; } men(s, -2); return "급여 +₩300,000. 갚을 데가 없어서 봉투에 넣었다. 사흘 만에 반이 생활비로 빠졌다. 정신 -2"; } }
       ] },
 
     { id: "ch1r_study_mock", act: 1, minDay: 24, place: "library", card: "exam",
@@ -274,19 +322,19 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     { id: "ch1r_study_split", act: 3, minDay: 76, card: "family", reqFlags: ["c1r_lane"],
       when: function (s) { return onLane(s); },
       titleKo: "하루를 쪼개는 법",
-      descKo: function (s) { return "이번 달 급여 ₩880,000이 들어왔다. " + momLine(s) + " 근무 다섯 시간, 오가는 데 두 시간, 공부 세 시간. 잠은 남는 걸로 잔다. 오늘 아침 거울 속 눈 밑이 까맣다."; },
+      descKo: function (s) { return "이번 달 급여 ₩600,000이 들어왔다. " + momLine(s) + " 근무 네 시간, 오가는 데 두 시간, 공부 네 시간. 잠은 남는 걸로 잔다. 오늘 아침 거울 속 눈 밑이 까맣다."; },
       choices: [
         { labelKo: "공부 시간은 안 건드린다 (정신 -6)", men: -6, lean: { t: -2, s: -1 },
-          fx: function (s) { cash(s, 880000); setF(s, "c1r_study_kept"); if ((s.stamina || 0) < 30) { stam(s, -6); return "급여 +₩880,000. 공부 시간은 지켰다. 대신 열람실에서 두 번 쓰러지듯 잤고 사서가 깨웠다. 체력 -6"; } if (has(s, "c1_mom_visited") || has(s, "c1_mom_cared")) return "급여 +₩880,000. 엄마가 \"공부해, 오지 마\" 했다. 그 말이 더 무거웠다. 열람실에선 휴대폰을 엎어 놨다."; return "급여 +₩880,000. 형한테 '이번 주는 못 가'라고 보냈다. 답이 없었다. 열람실에선 휴대폰을 엎어 놨다."; } },
+          fx: function (s) { cash(s, 600000); setF(s, "c1r_study_kept"); if ((s.stamina || 0) < 30) { stam(s, -6); return "급여 +₩600,000. 공부 시간은 지켰다. 대신 열람실에서 두 번 쓰러지듯 잤고 사서가 깨웠다. 체력 -6"; } if (has(s, "c1_mom_visited") || has(s, "c1_mom_cared")) return "급여 +₩600,000. 엄마가 \"공부해, 오지 마\" 했다. 그 말이 더 무거웠다. 열람실에선 휴대폰을 엎어 놨다."; return "급여 +₩600,000. 형한테 '이번 주는 못 가'라고 보냈다. 답이 없었다. 열람실에선 휴대폰을 엎어 놨다."; } },
         { labelKo: "저녁 병원은 내가 맡는다 (AP 3, 체력 -8)", ap: 3, stam: -8, lean: { t: 2 },
-          fx: function (s) { cash(s, 880000); men(s, 5); if (has(s, "c1_mom_bill_paid")) return "급여 +₩880,000. 보호자 의자에서 기본서를 펼쳤다. 엄마가 자는 척하며 내 책장 넘기는 소리를 들었다. 정신 +5"; return "급여 +₩880,000. 병원비 얘기는 둘 다 꺼내지 않았다. 기본서는 가방에서 한 번도 안 나왔다. 정신 +5"; } },
+          fx: function (s) { cash(s, 600000); men(s, 5); if (has(s, "c1_mom_bill_paid")) return "급여 +₩600,000. 보호자 의자에서 기본서를 펼쳤다. 엄마가 자는 척하며 내 책장 넘기는 소리를 들었다. 정신 +5"; return "급여 +₩600,000. 병원비 얘기는 둘 다 꺼내지 않았다. 기본서는 가방에서 한 번도 안 나왔다. 정신 +5"; } },
         { labelKo: "근무 하루를 빼고 몰아서 한다 (일당 -₩45,000)", cash: -45000, lean: { s: 1 },
-          fx: function (s) { cash(s, 880000); if (rand() < p(0.35, has(s, "c1r_study_moon") ? 0.25 : 0)) { setF(s, "c1r_study_kept"); return "급여 +₩880,000. 하루를 통째로 비워 병원 오전, 열람실 오후로 썼다. 빈 하루가 일주일을 붙잡아 줬다."; } rep(-2); return "급여 +₩880,000. 이달 두 번째 결근이라 주의 기록이 남았다. 하루는 병원 대기실에서 다 갔다. 평판 -2"; } }
+          fx: function (s) { cash(s, 600000); if (rand() < p(0.35, has(s, "c1r_study_moon") ? 0.25 : 0)) { setF(s, "c1r_study_kept"); return "급여 +₩600,000. 하루를 통째로 비워 병원 오전, 열람실 오후로 썼다. 빈 하루가 일주일을 붙잡아 줬다."; } rep(-2); return "급여 +₩600,000. 이달 두 번째 결근이라 주의 기록이 남았다. 하루는 병원 대기실에서 다 갔다. 평판 -2"; } }
       ] },
 
     // ───────── 4막: 전조와 결말 ─────────
     { id: "ch1r_study_omen", act: 4, minDay: 93, place: "cafe", card: "cafe",
-      when: function (s) { return onLane(s) && (has(s, "c1r_allin") || has(s, "c1r_keep")); },
+      when: function (s) { return !seenFinal(s) && onLane(s) && (has(s, "c1r_allin") || has(s, "c1r_keep")); },
       titleKo: "달력에 동그라미",
       descKo: function (s) { var a = isA(s); return "역 앞 스터디 카페 2인실, 시간당 ₩3,000. " + (has(s, "c1r_allin") ? (a ? "요양보호사 자격시험이 설 다음 주, 정규직 면접이 그 사흘 뒤다." : "공무직 통합 채용 필기가 설 다음 주, 붙으면 면접이다.") : "다음 회차 시험은 석 달 뒤. 지금 자리는 이달 말 갱신 면담이다.") + " 문 관리사가 '몸부터 챙겨요'라고 문자를 보냈다."; },
       choices: [
@@ -298,45 +346,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < 0.55) { setF(s, "c1r_study_ready"); men(s, -3); return "\"그 대답은 불쌍해 보이려는 말이에요. 다시.\" 네 번 다시 했다. 다섯 번째에 문 관리사가 고개를 끄덕였다. 정신 -3"; } men(s, -7); return "\"자활 얘기만 세 번 했어요. 그다음 얘기가 없어요.\" 맞는 말이라 아팠다. 정신 -7"; } }
       ] },
 
-    { id: "ch1r_study_final_allin", act: 4, minDay: 100, card: "exam", must: true, reqFlags: ["c1r_lane"],
-      when: function (s) { return onLane(s) && has(s, "c1r_allin"); },
-      titleKo: "설 다음 주의 시험",
-      descKo: function (s) { var w = has(s, "c1r_job") ? (isA(s) ? "시간제 근무" : "기간제 근무") : "자활 근무"; return (isA(s) ? "자격시험장은 버스로 한 시간, 사흘 뒤엔 요양병원 정규직 면접이다." : "공무직 통합 채용 필기. 마흔 명 뽑는 데 육백 명이 왔다.") + " 다 걸려면 " + w + "를 2주 쉬어야 한다. 그동안 급여가 없으니 생활비 ₩250,000은 가진 돈에서 나간다. 수험표 뒷면에 문 관리사 글씨: '아는 순서대로.'"; },
-      choices: [
-        { labelKo: "2주 쉬고 다 건다 (최대 -₩600,000)", lean: { s: -1 }, chron: "설 다음 주, 쌓은 것을 다 걸고 시험을 봤다",
-          fx: function (s) { var a = isA(s), short = (s.cash || 0) < 250000, live = debtOrPay(s, 250000); stam(s, -10); if (short) live += "(봉투가 모자라 빚으로 버텼다)";
-            if (rand() < p(0.18, finalOdds(s))) { setF(s, "c1r_study_win"); cash(s, 1500000); men(s, 15);
-              return (a ? "시험 다음 날부터 휴대폰을 엎어 놨다. 면접에서 \"새벽 호출벨 오면 뭐부터 해요?\"라는 질문에 순서대로 답했다. 금요일 오후 두 시, 문자 두 통이 연달아 왔다. 자격 합격, 정규직 채용." : "필기 합격 문자가 오고 열흘 뒤 면접. " + (has(s, "c1r_study_b_trust") ? "창구에서 고함을 끝까지 들은 날 얘기를 했다." : "공원 조끼 17번 얘기를 했다.") + " 최종 합격 문자는 아침 여덟 시 반에 왔다. 조끼를 처음 입은 시각이었다.") + " 2월 급여와 입사 지원금이 같이 들어왔다. 2주 생활비 " + live + ", 합격 +₩1,500,000, 체력 -10, 정신 +15." + why(s); }
-            setF(s, "c1r_study_fall"); men(s, -15); var sv = ""; if (has(s, "c1r_study_saving")) { cash(s, 70000); sv = " 적립 통장을 깨서 ₩70,000을 보탰다. 센터가 얹어 줄 돈은 사라졌다."; }
-            return (a ? "58점. 합격선 60. 면접은 볼 자격도 없었다." : "필기 커트라인에서 1.5점 모자랐다.") + " 쉬는 사이 내 근무 칸은 다른 사람으로 채워져 다음 배정까지 2주가 더 빈다." + sv + " 다음 접수까지 석 달. 2주 생활비 " + live + ", 빈 2주 " + debtOrPay(s, 350000) + ", 체력 -10, 정신 -15." + why(s); } },
-        { labelKo: "반만 쉬고 본다 (최대 -₩300,000)", lean: { s: 1 }, chron: "근무와 시험을 같이 붙들고 설을 넘겼다",
-          fx: function (s) { var a = isA(s), live = debtOrPay(s, 120000); stam(s, -5);
-            if (rand() < p(0.13, finalOdds(s))) { setF(s, "c1r_study_win"); cash(s, 900000); men(s, 10);
-              return (a ? "합격 문자, 정규직 전환은 3월부터. 이번 달은 시간제 급여에 자격 수당이 붙었다." : "필기와 면접을 다 넘었다. 3월부터 공무직. 이번 달은 기간제 급여에 이사 지원금이 붙었다.") + " 버스 창에 이마를 대고 한 정거장을 지나쳤다. 그래도 내렸다. 1주 생활비 " + live + ", 합격 +₩900,000, 체력 -5, 정신 +10." + why(s); }
-            setF(s, "c1r_study_fall"); men(s, -10);
-            return "반쯤 준비한 만큼 반쯤 맞았다. 불합격. 쉬는 걸 반으로 줄여서 근무 칸은 지켰다. 다음 접수까지 석 달. 1주 생활비 " + live + ", 줄인 근무 " + debtOrPay(s, 180000) + ", 체력 -5, 정신 -10." + why(s); } },
-        { labelKo: "특강 추가 (₩300,000, 최대 -₩700,000)", reqCash: 300000, cash: -300000, lean: { s: -2 }, chron: "특강까지 끊고 판을 키워 시험을 봤다",
-          fx: function (s) { var live = debtOrPay(s, 250000); stam(s, -15);
-            if (rand() < p(0.18, finalOdds(s) + 0.08)) { setF(s, "c1r_study_win"); cash(s, 1800000); men(s, 15);
-              return "특강 강사가 찍어 준 유형이 두 문제 나왔다. 나머지는 내가 앉아 있던 날들이 풀었다. 합격 문자, 정규 채용. 첫 급여에 지원금, 특강 환급까지 한꺼번에 들어왔다. 특강 -₩300,000, 2주 생활비 " + live + ", 합격 +₩1,800,000, 체력 -15, 정신 +15." + why(s); }
-            setF(s, "c1r_study_fall"); men(s, -15);
-            return "특강 진도를 따라가느라 내 오답 노트는 못 봤다. 불합격. 특강비 ₩300,000, 2주 생활비 " + live + ", 특강용 모의고사·교재 " + debtOrPay(s, 150000) + ". 다음 접수까지 석 달. 체력 -15, 정신 -15." + why(s); } },
-        { labelKo: "면접 '유출본' 파일을 산다 (₩150,000)", reqCash: 150000, cash: -150000, lean: { h: -2 }, integ: -2, chron: "유출본이라는 파일을 샀다",
-          fx: function (s) { setF(s, "c1r_study_fall"); if (rand() < 0.5) { men(s, -12); return "작년 공개 질문을 짜깁기한 파일이었다. 외운 답을 말하자 면접관이 같은 문장을 또 듣는 얼굴을 했다. 불합격. 산 값 ₩150,000은 그대로 날아갔다. 정신 -12. 발목 잡은 것: 유출본."; } men(s, -15); rep(-5); return "판매자가 잡혔고 구매자 명단이 시험 기관에 넘어갔다. 응시 무효, 다음 회차 응시 자격 정지. 산 값 ₩150,000은 증거물이 됐다. 문 관리사가 전화를 받지 않았다. 정신 -15, 평판 -5. 발목 잡은 것: 유출본."; } }
-      ] },
-
-    { id: "ch1r_study_final_keep", act: 4, minDay: 100, card: "work", must: true, reqFlags: ["c1r_lane"],
-      when: function (s) { return onLane(s) && has(s, "c1r_keep"); },
-      titleKo: "갱신 면담",
-      descKo: function (s) { return (has(s, "c1r_job") ? (isA(s) ? "요양병원 사무장과 갱신 면담. 시간제 그대로 6개월." : "주민센터 기간제 6개월 연장 제안.") : "자활센터 문 관리사와 다음 분기 면담. 자활 근무 그대로 석 달.") + " 다음 시험은 석 달 뒤로 미뤘다. 큰 건 없다. 대신 매달 같은 날 같은 돈이 들어온다."; },
-      choices: [
-        { labelKo: "그대로 갱신하고 다음 회차를 본다 (정신 -3)", men: -3, lean: { s: 2 }, chron: "자리를 지키고 다음 시험을 기다리기로 했다",
-          fx: function (s) { setF(s, "c1r_study_steady"); judg(s, 1); var t = "서명하고 나오는 길에 다음 회차 접수일을 휴대폰 달력에 넣었다. 판단 +1."; var n = (has(s, "c1r_study_saving") ? 1 : 0) + (has(s, "c1r_study_saving2") ? 1 : 0); if (n > 0) { cash(s, 140000 * n); t += " 적립 통장 만기 안내도 왔다. 넣은 돈에 센터 몫이 같은 만큼 붙었다. +" + fmtKRW(140000 * n) + "."; } return t + why(s); } },
-        { labelKo: "근무를 늘려 생활비부터 모은다 (체력 -15)", stam: -15, men: -5, cash: 180000, lean: { s: 1, t: -1 }, chron: "근무를 늘려 겨울 끝을 버텼다",
-          fx: function (s) { setF(s, "c1r_study_steady"); if (has(s, "c1r_study_back") || has(s, "c1r_study_a_claim") || (s.stamina || 0) < 30) { stam(s, -5); return "추가 근무로 ₩180,000을 더 받았다. 허리가 먼저 알았다. 다음 시험 날짜는 달력에서 지웠다. 체력 -20(합계), 정신 -5." + why(s); } return "추가 근무로 ₩180,000을 더 받았다. 밤 공부는 일주일에 두 번으로 줄었다. 통장은 처음으로 석 달을 버틸 수 있다." + why(s); } },
-        { labelKo: "주말 배식 조장을 맡는다 (AP 2, 봉 여사 신뢰)", ap: 2, req: function (s) { return has(s, "c1r_study_bong") && !has(s, "c1r_study_bong_cold"); }, lean: { t: 2 }, chron: "주말엔 급식소 국자를 잡았다",
-          fx: function (s) { setF(s, "c1r_study_steady"); if (rand() < p(0.5, (has(s, "c1r_study_crew") ? 0.15 : 0) + leanOf("t", s) * 0.03)) { cash(s, 120000); rep(4); return "봉 여사가 앞치마를 넘겼다. \"한 그릇씩. 근데 그건 자기가 정해.\" 주말 수당 ₩120,000. 줄 선 사람 중에 공원 청소 조 반장 할아버지가 있었다. 평판 +4." + why(s); } stam(s, -8); return "주말이 없어졌다. 수당은 다음 분기부터란다. 그래도 국자 쥔 손은 안 떨렸다. 체력 -8." + why(s); } }
-      ] },
+    mkAllin("a"), mkAllin("b"), mkKeep("a"), mkKeep("b"),
 
     // ───────── 2회차 보강: 1막 하루 장면 ─────────
     { id: "ch1r_study_restroom", act: 1, minDay: 15, place: "park", card: "park",
@@ -382,14 +392,14 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     { id: "ch1r_study_pay_dec", act: 2, minDay: 44, place: "bank", card: "bank",
       when: function (s) { return onLane(s); },
       titleKo: "12월 둘째 급여일",
-      descKo: function (s) { return "2주치 " + payKind(s) + " " + fmtKRW(has(s, "c1r_study_a_short") ? 300000 : 480000) + "이 들어왔다. ATM 화면 아래 '적립 통장 2회차 납입 안내'가 깜빡인다. 엄마한테서는 '김장했다, 너 줄 건 없다'는 문자가 와 있다."; },
+      descKo: function (s) { return "2주치 " + payKind(s) + " " + fmtKRW(has(s, "c1r_study_a_short") ? 220000 : 340000) + "이 들어왔다. ATM 화면 아래 '적립 통장 2회차 납입 안내'가 깜빡인다. 엄마한테서는 '김장했다, 너 줄 건 없다'는 문자가 와 있다."; },
       choices: [
         { labelKo: "엄마에게 ₩100,000을 보낸다 (AP 1)", ap: 1, lean: { t: 2 },
-          fx: function (s) { var a = has(s, "c1r_study_a_short") ? 300000 : 480000; cash(s, a - 100000); men(s, (s.mental || 0) < 40 ? 6 : 3); return "엄마가 '왜 보내' 하고 전화를 끊었다가 다시 걸었다. 김치 한 통을 택배로 보내겠단다. 급여 +" + fmtKRW(a) + ", 송금 -₩100,000, 정신 +" + ((s.mental || 0) < 46 ? 6 : 3); } },
+          fx: function (s) { var a = has(s, "c1r_study_a_short") ? 220000 : 340000; cash(s, a - 100000); men(s, (s.mental || 0) < 40 ? 6 : 3); return "엄마가 '왜 보내' 하고 전화를 끊었다가 다시 걸었다. 김치 한 통을 택배로 보내겠단다. 급여 +" + fmtKRW(a) + ", 송금 -₩100,000, 정신 +" + ((s.mental || 0) < 46 ? 6 : 3); } },
         { labelKo: "적립 통장에 ₩70,000을 더 넣는다 (AP 1)", ap: 1, setFlags: ["c1r_study_saving2"], lean: { s: 2 },
-          fx: function (s) { var a = has(s, "c1r_study_a_short") ? 300000 : 480000; cash(s, a - 70000); return (has(s, "c1r_study_saving") ? "적립 통장 2회차. 통장에 찍힌 줄이 두 줄이 됐다." : "적립 통장을 이제야 열었다. 첫 줄이 찍혔다.") + " 급여 +" + fmtKRW(a) + ", 적립 -₩70,000"; } },
+          fx: function (s) { var a = has(s, "c1r_study_a_short") ? 220000 : 340000; cash(s, a - 70000); return (has(s, "c1r_study_saving") ? "적립 통장 2회차. 통장에 찍힌 줄이 두 줄이 됐다." : "적립 통장을 이제야 열었다. 첫 줄이 찍혔다.") + " 급여 +" + fmtKRW(a) + ", 적립 -₩70,000"; } },
         { labelKo: "다 찾아서 지갑에 둔다 (AP 1)", ap: 1, lean: { s: -1 },
-          fx: function (s) { var a = has(s, "c1r_study_a_short") ? 300000 : 480000; cash(s, a); if (rand() < 0.45) { cash(s, -35000); return "택시 한 번, 문제집 하나, 편의점 몇 번. 열흘 만에 ₩35,000이 샜다. 급여 +" + fmtKRW(a) + ", -₩35,000"; } return "지갑이 두꺼우니 마음이 놓였다. 열흘 동안 하나도 안 샜다. 급여 +" + fmtKRW(a); } }
+          fx: function (s) { var a = has(s, "c1r_study_a_short") ? 220000 : 340000; cash(s, a); if (rand() < 0.5) { cash(s, -45000); return "택시 한 번, 문제집 하나, 편의점 몇 번. 열흘 만에 ₩45,000이 샜다. 급여 +" + fmtKRW(a) + ", -₩45,000"; } return "지갑이 두꺼우니 마음이 놓였다. 열흘 동안 하나도 안 샜다. 급여 +" + fmtKRW(a); } }
       ] },
 
     { id: "ch1r_study_drill", act: 2, actTo: 3, minDay: 54, place: "cafe", card: "cafe",
@@ -420,20 +430,20 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     // ───────── 2회차 보강: 4막 준비와 그 뒤 ─────────
     { id: "ch1r_study_pay_feb", act: 4, minDay: 92, place: "bank", card: "bank",
-      when: function (s) { return onLane(s) && (has(s, "c1r_allin") || has(s, "c1r_keep")); },
+      when: function (s) { return !seenFinal(s) && onLane(s) && (has(s, "c1r_allin") || has(s, "c1r_keep")); },
       titleKo: "설 앞 급여일",
-      descKo: function (s) { return "설 앞이라 급여가 사흘 당겨 들어왔다. " + payKind(s) + " ₩520,000. " + (has(s, "c1r_allin") ? "시험 준비로 2주를 쉬면 다음 급여는 반 토막이다." : "다음 달에도 같은 날 같은 돈이 들어온다.") + " 은행 창구 앞에 명절 선물 세트 광고가 붙어 있다."; },
+      descKo: function (s) { return "설 앞이라 급여가 사흘 당겨 들어왔다. " + payKind(s) + " ₩380,000. " + (has(s, "c1r_allin") ? "시험 준비로 2주를 쉬면 다음 급여는 반 토막이다." : "다음 달에도 같은 날 같은 돈이 들어온다.") + " 은행 창구 앞에 명절 선물 세트 광고가 붙어 있다."; },
       choices: [
         { labelKo: "2주 생활비를 봉투에 따로 묶는다 (AP 1)", ap: 1, lean: { s: 2 },
-          fx: function (s) { cash(s, 520000); if ((s.debt || 0) > 500000) { men(s, -2); return "봉투 겉에 '2월 생활비'라고 적었다. 빚 고지서가 같은 서랍에 있다. 급여 +₩520,000, 정신 -2"; } return "봉투 겉에 '2월 생활비'라고 적었다. 서랍에 넣으니 시험 날짜가 조금 덜 무서웠다. 급여 +₩520,000"; } },
+          fx: function (s) { cash(s, 380000); if ((s.debt || 0) > 500000) { men(s, -2); return "봉투 겉에 '2월 생활비'라고 적었다. 빚 고지서가 같은 서랍에 있다. 급여 +₩380,000, 정신 -2"; } return "봉투 겉에 '2월 생활비'라고 적었다. 서랍에 넣으니 시험 날짜가 조금 덜 무서웠다. 급여 +₩380,000"; } },
         { labelKo: "엄마에게 설 용돈 (AP 1, ₩100,000)", ap: 1, lean: { t: 2 },
-          fx: function (s) { cash(s, 420000); men(s, 6); return (has(s, "c1_mom_bill_paid") ? "퇴원하고 첫 설이다. 엄마가 \"이 돈으로 너 고기 사 먹어\" 하고 돌려보내려 했다." : "엄마가 한참 말이 없다가 \"아들이 보낸 거라 못 쓰겠다\" 했다.") + " 급여 +₩520,000, 용돈 -₩100,000, 정신 +6"; } },
+          fx: function (s) { cash(s, 280000); men(s, 6); return (has(s, "c1_mom_bill_paid") ? "퇴원하고 첫 설이다. 엄마가 \"이 돈으로 너 고기 사 먹어\" 하고 돌려보내려 했다." : "엄마가 한참 말이 없다가 \"아들이 보낸 거라 못 쓰겠다\" 했다.") + " 급여 +₩380,000, 용돈 -₩100,000, 정신 +6"; } },
         { labelKo: "그대로 두고 쓴다 (AP 1)", ap: 1, lean: { s: -1 },
-          fx: function (s) { cash(s, 520000); if (rand() < 0.45) { cash(s, -60000); return "설 앞이라 다 비쌌다. 문제집 개정판, 버스비, 형 조카 세뱃돈. 열흘 만에 ₩60,000이 나갔다. 급여 +₩520,000, -₩60,000"; } return "생각보다 안 샜다. 계산은 달력에 적어 뒀다. 급여 +₩520,000"; } }
+          fx: function (s) { cash(s, 380000); if (rand() < 0.45) { cash(s, -60000); return "설 앞이라 다 비쌌다. 문제집 개정판, 버스비, 형 조카 세뱃돈. 열흘 만에 ₩60,000이 나갔다. 급여 +₩380,000, -₩60,000"; } return "생각보다 안 샜다. 계산은 달력에 적어 뒀다. 급여 +₩380,000"; } }
       ] },
 
     { id: "ch1r_study_suit_rent", act: 4, minDay: 95, place: "community", card: "interview",
-      when: function (s) { return onLane(s) && (has(s, "c1r_allin") || has(s, "c1r_keep")); },
+      when: function (s) { return !seenFinal(s) && onLane(s) && (has(s, "c1r_allin") || has(s, "c1r_keep")); },
       titleKo: "정장 무료 대여",
       descKo: function (s) { return "주민센터 게시판에 '청년 면접 정장 무료 대여' 안내. 3박 4일, 세탁은 대여소가 한다. " + (has(s, "c1r_allin") ? "면접은 설 다음 주다." : "갱신 면담엔 정장까지는 필요 없다. 다음 회차 면접은 그래도 온다.") + " 대여소는 버스로 사십 분, 신청은 선착순이다."; },
       choices: [
@@ -446,7 +456,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] },
 
     { id: "ch1r_study_after_vest", act: 4, minDay: 106, place: "community", card: "community",
-      when: function (s) { return onLane(s) && result(s) !== ""; },
+      when: function (s) { return onLane(s) && seenFinal(s) && result(s) !== ""; },
       titleKo: "조끼를 개는 날",
       descKo: function (s) { var r = result(s); return (r === "win" ? "합격 문자가 온 다음 주. 자활센터에 형광 조끼를 반납하러 왔다. 등판 17은 매직이 바래 1만 남았다." : r === "fall" ? "불합격 문자가 온 다음 주. 자활센터에 다음 분기 참여 신청서를 내러 왔다. 조끼는 세탁해서 다시 받는다." : "갱신 서명을 마친 다음 주. 자활센터 앞을 지나는데 공원 청소 조가 막 출발한다. 조끼 등판에 새 번호들이 보인다.") + " 변 반장 할아버지가 마당에서 손을 든다."; },
       choices: [
@@ -459,7 +469,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] },
 
     { id: "ch1r_study_after_seat", act: 4, minDay: 110, place: "library", card: "library",
-      when: function (s) { return onLane(s) && result(s) !== ""; },
+      when: function (s) { return onLane(s) && seenFinal(s) && result(s) !== ""; },
       titleKo: "창가 자리의 다음 사람",
       descKo: function (s) { var r = result(s); return "도서관 2층 창가 자리에 낯선 사람이 앉아 있다. 형광 조끼를 의자 등받이에 걸어 두었다. " + (r === "win" ? "나는 이제 저녁에 여기 올 일이 줄었다." : r === "fall" ? "나는 석 달 뒤 시험까지 이 층에 또 올 것이다." : "나는 일주일에 두 번, 이 자리 옆에 앉는다.") + " 가방에 줄 친 기본서가 있다."; },
       choices: [
@@ -471,4 +481,24 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (result(s) === "fall" || (s.mental || 0) < 30) { men(s, -4); return "쉬는 게 쉬는 게 아니었다. 밤마다 틀린 문제가 떠올랐다. 정신 -4"; } men(s, 3); return "일주일 내리 저녁을 먹고 잤다. 거울 속 눈 밑이 조금 옅어졌다. 정신 +3"; } }
       ] }
   );
+
+  // 결말 화면 글 (core 가 읽는다). a 요양보호사 / b 공공 계약직, 실제로 일어난 일에 맞춘다.
+  var debtLine = function (s) { return (s.debt || 0) > 0 ? " 남은 빚 " + fmtKRW(s.debt) + "은 달력 맨 아래 칸에 적어 두었다." : ""; };
+  CH1.routeEpi = CH1.routeEpi || {};
+  CH1.routeEpi.study = {
+    win: function (s) {
+      if (isA(s)) return { titleKo: "요양병원 명찰", epiKo: "명찰에 내 이름과 '요양보호사' 네 글자가 박혀 나왔다. 형광 조끼는 세탁해서 자활센터에 반납했고, 변 반장 할아버지가 등판 17을 손가락으로 한 번 쓸었다. 새벽 호출벨이 울리면 이제 혼자 들지 않고 선배부터 부른다. 2장은 3월 첫 야간 근무 인수인계에서 시작한다." };
+      return { titleKo: "합격 문자", epiKo: "문자는 아침 여덟 시 반에 왔다. '최종 합격을 축하드립니다.' 조끼를 반납하는 날, 공원 청소 조 어르신들이 마당에서 박수를 쳤다. 3월부터는 " + (has(s, "c1r_job") ? "창구 옆 보조 의자가 아니라 " : "") + "내 이름이 붙은 책상에 앉는다. 공무직 출입증 줄이 아직 목에 어색하다." };
+    },
+    fall: function (s) {
+      if (has(s, "c1r_study_leak")) return { titleKo: "응시 자격 정지", epiKo: "통지서에는 '다음 회차 응시 제한'이라는 한 줄이 적혀 있었다. 산 파일은 증거물로 넘어갔고 돈도 돌아오지 않았다. 문 관리사 번호는 아직 휴대폰에 있지만 누르지 못한다. 그다음 회차까지는 자활 조끼를 입고 기본서를 처음부터 다시 편다." + debtLine(s) };
+      if (isA(s)) return { titleKo: "다시 실기 순서", epiKo: "자격시험 점수는 합격선에서 두 문제가 모자랐다. 실습 수료증은 그대로 서랍에 있고, 다음 시험 접수는 석 달 뒤다. 낮에는 " + (has(s, "c1r_job") ? "요양병원 시간제 근무" : "자활 근무") + "를 나가고, 밤엔 방 의자를 휠체어 삼아 이동 보조 순서를 소리 내 외운다. 틀린 문제에는 이미 빨간 줄이 그어져 있다." + debtLine(s) };
+      return { titleKo: "석 달 뒤 접수", epiKo: "명단에 내 수험번호는 없었다. " + (has(s, "c1r_job") ? "주민센터 창구 옆자리로 다시 출근하고" : "다시 자활 조끼를 입고") + ", 저녁엔 정보화 교실 밤반에 간다. 문제집 세 권을 처음부터 다시 편다. 틀린 문제에 표시가 이미 되어 있다는 게 지난번과 다르다." + debtLine(s) };
+    },
+    steady: function (s) {
+      var room = has(s, "c1_lease_signed") ? " 계약서를 쓴 방 창틀에 기본서를 세워 두었다." : "";
+      if (isA(s)) return { titleKo: "6개월 갱신", epiKo: (has(s, "c1r_job") ? "요양병원 사무장이 내민 갱신 계약서에 6개월이 적혀 있었다." : "자활센터 새 담당자가 다음 분기 참여 확인서에 도장을 찍었다.") + " 병동 어르신 몇은 이제 내 발소리를 안다. 자격시험은 다음 회차로 미뤘고, 달력에 동그라미를 다시 그렸다." + room + debtLine(s) };
+      return { titleKo: "창가 자리", epiKo: (has(s, "c1r_job") ? "주민센터 기간제 계약이 6개월 늘었다." : "자활 근무가 석 달 늘었다.") + " 퇴근하면 도서관 2층 창가 자리로 간다. 공무직 필기는 다음 공고로 미뤘다. 오답 노트가 두 권째다." + room + debtLine(s) };
+    }
+  };
 })();

@@ -312,7 +312,7 @@
     settleQuests(); settleGoals();
     const end0 = pickEnding();
     // 결말 글이 함수면 지금 상태로 읽고, 고른 인생 길 한 줄을 끝에 붙인다
-    const end = Object.assign({}, end0, { epiKo: (typeof end0.epiKo === "function" ? end0.epiKo(s) : end0.epiKo) + (data().routeTailKo ? data().routeTailKo(s, end0) : "") });
+    const end = Object.assign({}, end0, { titleKo: end0.titleFn ? end0.titleFn(s) : end0.titleKo, epiKo: (typeof end0.epiKo === "function" ? end0.epiKo(s) : end0.epiKo) + (data().routeTailKo ? data().routeTailKo(s, end0) : "") });
     const meta = loadMeta();
     meta.ch1End = meta.ch1End || [];
     const first = !meta.ch1End.includes(end.id);
@@ -328,6 +328,7 @@
     render();
     if (typeof endQuiet === "function") endQuiet();
     bigMoment("1장 끝", end.titleKo, goalsOk >= 2 ? "boom" : "bust");
+    window.__lifeHoldUntil = Date.now() + 1600;
     setTimeout(() => openModal(`1장 「스물다섯, 바닥」 — ${end.titleKo}`,
       `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1[axr]/.test(id)).length}/${data().events.length}\n\n다르게 고르면 다른 인생이 나온다.\n(2장은 준비 중)`,
       [
@@ -377,7 +378,7 @@
       if (ev) { s.seenEvents.push(ev.id); if (ev === relief) s.shockBoost = 0; fireEvent(ev); return true; }
       return false;
     }
-    if (notes[0].startsWith("【")) bigMoment(`${act}막`, ACTS[act].ko, "boom");
+    if (notes[0].startsWith("【")) { bigMoment(`${act}막`, ACTS[act].ko, "boom"); window.__lifeHoldUntil = Date.now() + 1500; }
     setTimeout(() => openModal(`D${s.day} · ${act}막 「${ACTS[act].ko}」`, notes.join("\n\n"), [{ label: "확인", onClick: () => {} }, { label: "📜 퀘스트 보기", onClick: () => openQuestLog() }], notes[0].startsWith("【") ? "moving" : "study"), notes[0].startsWith("【") ? 1400 : 0);
     return true;
   }

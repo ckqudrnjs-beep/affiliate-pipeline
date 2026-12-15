@@ -57,6 +57,9 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
   };
   // 결말 확률: 쌓은 것이 0이면 15~20%, 7~8개면 70~80%
   var odds = function (s, adj) { return p(0.17 + adj, score(s) * 0.075 + (s.judgment || 0) * 0.004); };
+  // 마지막 판 카드를 이미 봤는가
+  var FIN = ["ch1r_skill_a_final_allin", "ch1r_skill_b_final_allin", "ch1r_skill_a_final_keep", "ch1r_skill_b_final_keep"];
+  var finSeen = function (s) { return FIN.some(function (f) { return (s.seenEvents || []).indexOf(f) >= 0; }); };
   var who = function (s) { return A(s) ? "염 기공" : "탁 반장"; };
 
   CH1.events.push(
@@ -146,7 +149,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "인력사무소 앞에 도배 팀 승합차가 선다. 앞자리는 기공들 자리, 막내 자리는 풀 기계와 벽지 롤 사이 짐칸이다. 염 기공이 창문을 내리고 \"풀 기계 묶은 끈 좀 봐\" 한다.",
       choices: [
         { labelKo: "짐칸에 타서 끈을 다시 묶는다 (체력 -6)", stam: -6, lean: { t: 1, s: 1 },
-          fx: function (s) { if (rand() < p(0.45, (s.judgment || 0) * 0.02)) { setF(s, "c1r_skill_yeom"); return "끈을 두 번 감아 고리를 걸었다. 내리면서 염 기공이 매듭을 보고 \"어디서 배웠어\" 했다. 체력 -6"; } stam(s, -4); return "급정거에 벽지 롤이 무릎을 찍었다. 끈은 내가 묶은 쪽이 풀려 있었다. 체력 -10"; } },
+          fx: function (s) { if (rand() < p(0.45, (s.judgment || 0) * 0.02)) { setF(s, "c1r_skill_yeom"); return "끈을 두 번 감아 고리에 끼웠다. 내리면서 염 기공이 매듭을 보고 \"어디서 배웠어\" 했다. 체력 -6"; } stam(s, -4); return "급정거에 벽지 롤이 무릎을 찍었다. 끈은 내가 묶은 쪽이 풀려 있었다. 체력 -10"; } },
         { labelKo: "시내버스로 따로 간다 (₩2,800, AP 1)", reqCash: 2800, cash: -2800, ap: 1, lean: { t: -1 },
           fx: function (s) { if (rand() < p(0.5, (s.mental || 0) < 30 ? 0.2 : 0)) { men(s, 3); return "창가 자리에서 이십 분 졸았다. 풀 냄새 없는 아침이었다. 정신 +3"; } rep(-1); return "버스가 막혀 십 분 늦었다. 다들 벌써 비닐을 깔고 있었다. 평판 -1"; } }
       ] },
@@ -357,8 +360,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] },
 
     // ───────── 4막: 봄 물량 ─────────
-    { id: "ch1r_skill_omen", act: 4, minDay: 93, card: "work", must: true, reqFlags: ["c1r_lane"],
-      when: function (s) { return SK(s) && (A(s) || B(s)) && (has(s, "c1r_allin") || has(s, "c1r_keep")); },
+    { id: "ch1r_skill_omen", act: 4, minDay: 93, card: "work", must: true, force: true, reqFlags: ["c1r_lane"],
+      when: function (s) { return SK(s) && (A(s) || B(s)) && (has(s, "c1r_allin") || has(s, "c1r_keep")) && !finSeen(s); },
       titleKo: "봄 견적 문의",
       descKo: function (s) { return A(s) ? "동네 인테리어 가게 사장 전화. \"염 기공님이 자네 얘기 하더라. 봄 이사철 물량, 자네 이름으로 받을 수 있나? 차랑 공구는 있지?\" 결제는 일 끝나고 한 달 반 뒤라고 했다." : "반찬가게 사장님이 욕실 타일 견적을 물었다. 같은 주에 타일 실기 시험 접수가 열린다. 탁 반장은 \"혼자 하면 하자도 혼자다\" 한다. 공사비는 끝나고 받는다."; },
       choices: [
@@ -372,7 +375,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     // 4막 결말 전 (2회차 보강): 작은 일당과 준비
     { id: "ch1r_skill_weekend", act: 4, minDay: 95, place: "jobcenter", card: "work",
-      when: function (s) { return SK(s) && has(s, "c1r_lane") && (A(s) || B(s)); },
+      when: function (s) { return SK(s) && has(s, "c1r_lane") && (A(s) || B(s)) && !finSeen(s); },
       titleKo: "토요일 반나절",
       descKo: function (s) { return "토요일 아침 팀 모집 게시판. '원룸 " + (A(s) ? "벽지 한 방" : "욕실 줄눈 보수") + ", 반나절 8만'. 팀 없이 혼자 가는 일이다. 봄 일을 앞두고 손 풀기엔 좋다. 다음 주 몸이 버틸지는 모르겠다."; },
       choices: [
@@ -385,7 +388,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] },
 
     { id: "ch1r_skill_ledger", act: 4, minDay: 97, place: "market", card: "market",
-      when: function (s) { return SK(s) && has(s, "c1r_lane") && (A(s) || B(s)); },
+      when: function (s) { return SK(s) && has(s, "c1r_lane") && (A(s) || B(s)) && !finSeen(s); },
       titleKo: "외상 장부",
       descKo: function (s) { return A(s) ? "지물포 주인이 장부를 연다. \"봄엔 다들 외상 되냐고 물어. 자네는 염 기공 보증이면 한 달까지 돼.\" 대신 오늘 배달 일손이 모자라단다. 하루 육만." : "타일 도매상 사장이 장부를 연다. \"탁 반장 밑이면 외상 한 달.\" 대신 오늘 하차 일손이 모자라단다. 하루 육만."; },
       choices: [
@@ -397,38 +400,68 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < p(0.25, (s.reputation || 0) * 0.01 + (has(s, "c1r_skill_log") ? 0.15 : 0))) { setF(s, "c1r_skill_credit"); return "작업 기록을 보여 주자 주인이 \"꼼꼼하네\" 하고 한도를 적어 줬다."; } return "\"보증 없으면 현금.\" 주인이 장부를 덮었다."; } }
       ] },
 
-    { id: "ch1r_skill_final_allin", act: 4, minDay: 100, card: "work", must: true, reqFlags: ["c1r_lane"],
-      when: function (s) { return SK(s) && (A(s) || B(s)) && has(s, "c1r_allin") && !has(s, "c1r_skill_win") && !has(s, "c1r_skill_fall"); },
-      titleKo: "내 이름으로 받는 일",
-      descKo: function (s) { return (A(s) ? "인테리어 가게 사장이 봄 물량 장부를 펼친다. 아파트 열두 집. 염 기공은 이제 칼을 오래 못 잡는다. 결제는 다 끝나고 45일 뒤다." : "타일 실기 시험은 다음 주. 반찬가게 욕실 공사는 내 이름으로 낸 첫 견적이다. 공사비는 끝나고 받는다.") + " 차까지 사면 크게, 공구만 사면 삼십만, 선생 이름 밑에 들어가면 십오만이 든다."; },
+    // 마지막 판: a(도배)와 b(타일)를 사건 둘로 나눈다. 고른 방식은 c1r_skill_big / toolsonly / half 로 남겨 결말 글이 읽는다.
+    { id: "ch1r_skill_a_final_allin", act: 4, minDay: 100, card: "work", must: true, reqFlags: ["c1r_lane", "c1r_skill_a"],
+      when: function (s) { return SK(s) && A(s) && has(s, "c1r_allin") && !has(s, "c1r_skill_win") && !has(s, "c1r_skill_fall"); },
+      titleKo: "봄 도배 열두 집",
+      descKo: "인테리어 가게 사장이 봄 물량 장부를 펼친다. 아파트 열두 집. 염 기공은 이제 칼을 오래 못 잡는다. 결제는 다 끝나고 45일 뒤다. 차를 할부로 들이면 다 맡고, 공구만 장만하면 여덟 집, 염 기공 이름 밑이면 반이다.",
       choices: [
-        { labelKo: "차까지 할부로 크게 (실패 시 -₩900,000)", lean: { s: -2 }, req: function (s) { return lv("s", s) <= -2; },
-          fx: function (s) { if (rand() < odds(s, -0.03 + ((s.stamina || 0) > 50 ? 0.03 : 0))) { setF(s, "c1r_skill_win"); cash(s, 1800000); return (A(s) ? "중고 화물 경차에 내 이름 스티커를 붙였다. 열두 집을 석 달에 끝냈다. 하자 전화는 한 통. 45일 뒤 통장에 숫자가 한꺼번에 찍혔다. 가게 사장이 가을 장부를 미리 내밀었다." : "실기는 한 번에 붙었다. 사장님이 욕실 사진을 가게 앞에 붙였다. 그 주에 견적 전화가 일곱 통 왔다. 차 할부 걱정이 처음으로 작아졌다. 이제 나를 막내라고 부르는 사람이 없다.") + " 할부 빼고 +₩1,800,000." + why(s); } setF(s, "c1r_skill_fall"); return (A(s) ? "다섯째 집에서 벽 전체가 들떴다. 재시공 두 번에 가게 결제는 또 45일 밀렸다. 할부는 날짜를 지켰다. 결국 차를 팔고 염 기공 팀 일당 자리로 돌아갔다. " : "실기 날 손이 떨려 줄눈이 틀어졌다. 욕실은 하자 보수로 두 번 갔다. 공사비는 반만 들어왔고 할부는 꼬박꼬박 나갔다. 다시 탁 반장 밑 일당으로 돌아갔다. ") + debtOrPay(s, 900000) + "." + why(s); },
-          chron: "모은 것을 다 걸고 내 이름으로 일을 받았다" },
-        { labelKo: "공구만 사서 시작 (실패 시 최대 -₩600,000)", stam: -10, lean: { s: 1 },
-          fx: function (s) { var pay = debtOrPay(s, 300000); if (rand() < odds(s, (s.stamina || 0) > 50 ? 0.03 : 0)) { setF(s, "c1r_skill_win"); cash(s, 1500000); return (A(s) ? "차는 가게 트럭을 빌려 썼다. 열두 집 중 여덟 집을 받았다. 결제가 늦어 두 달은 라면으로 버텼다. 마지막 입금 날, 공구 가방에 내 이름을 새겼다. 가게 사장이 \"가을에도\" 했다." : "실기에 붙었다. 욕실 공사는 공구 가방 하나로 끝냈다. 사장님이 옆 가게 사장님을 데려왔다. 결제는 늦었지만 다 들어왔다. 첫 명함을 찍었다.") + " 공구 " + pay + ", 공사비 +₩1,500,000, 체력 -10." + why(s); } setF(s, "c1r_skill_fall"); return (A(s) ? "넷째 집 잔금이 안 들어왔다. 가게 사장도 집주인한테 못 받았단다. 공구는 남았는데 일은 끊겼다. 염 기공 팀으로 돌아가 일당을 받았다. " : "실기는 붙었는데 욕실 방수를 놓쳤다. 아랫집 천장에 물이 샜다. 공사비는 수리비로 다 나갔다. 공구 가방을 들고 탁 반장에게 다시 갔다. ") + "공구 " + pay + ", 수리·잔금 손실 " + debtOrPay(s, 300000) + ", 체력 -10." + why(s); },
-          chron: "공구를 사서 내 이름으로 첫 일을 받았다" },
-        { labelKo: "선생 이름 밑에서 반만 (실패 시 -₩300,000)", lean: { t: 1, s: 1 },
-          fx: function (s) { var pay = debtOrPay(s, 150000); if (rand() < odds(s, 0.03 + (lv("t", s) >= 2 ? 0.05 : 0) + ((s.stamina || 0) > 50 ? 0.03 : 0))) { setF(s, "c1r_skill_win"); cash(s, 950000); rep(4); return (A(s) ? "계약서는 염 기공 이름, 칼은 내 손. 염 기공은 현장마다 의자에 앉아 이음매만 봤다. 열두 집이 끝나고 계약서를 반으로 접어 줬다. \"다음엔 네 이름으로 써.\"" : "탁 반장 이름으로 계약하고 시공은 내가 했다. 실기도 붙었다. 탁 반장이 \"다음 건은 네 견적으로 넣어\" 했다. 반찬가게 사장님은 내 번호를 따로 저장했다.") + " 몫돈 " + pay + ", 정산 +₩950,000, 평판 +4." + why(s); } setF(s, "c1r_skill_fall"); return (A(s) ? "염 기공 이름으로 받은 일에서 하자가 났다. 염 기공이 자기 돈으로 막았다. 나는 내 몫을 내놓고 얼굴을 못 들었다. 봄 내내 일당 자리로 돌아갔다." : "탁 반장 이름으로 받은 공사가 엎어졌다. 실기도 떨어졌다. 내 몫은 돌아오지 않았다. 다시 막내 자리다.") + " 몫돈 " + pay + ", 추가 손실 " + debtOrPay(s, 150000) + "." + why(s); },
-          chron: "선생 이름 밑에서 반만 걸고 봄 일을 받았다" }
+        { labelKo: "차 할부로 다 맡는다 (실패 시 -₩900,000)", lean: { s: -2 }, req: function (s) { return lv("s", s) <= -2; },
+          fx: function (s) { setF(s, "c1r_skill_big"); if (rand() < odds(s, -0.03 + ((s.stamina || 0) > 50 ? 0.03 : 0))) { setF(s, "c1r_skill_win"); cash(s, 1800000); return "중고 화물 경차 문에 내 이름 스티커를 붙였다. 열두 집을 석 달에 끝냈다. 하자 전화는 한 통. 45일 뒤 통장에 입금이 한꺼번에 찍혔다. 가게 사장이 가을 장부를 미리 내밀었다. 할부 빼고 +₩1,800,000." + why(s); } setF(s, "c1r_skill_fall"); return "다섯째 집에서 벽 한 면이 통째로 들떴다. 재시공 두 번에 가게 결제는 또 45일 밀렸다. 할부는 날짜를 지켰다. 결국 차를 팔고 염 기공 팀 일당 자리로 돌아갔다. " + debtOrPay(s, 900000) + "." + why(s); },
+          chron: "차를 할부로 들여 봄 도배 열두 집을 내 이름으로 맡았다" },
+        { labelKo: "공구만 장만해 맡는다 (실패 시 -₩600,000)", stam: -10, lean: { s: 1 },
+          fx: function (s) { setF(s, "c1r_skill_toolsonly"); var pay = debtOrPay(s, 300000); if (rand() < odds(s, (s.stamina || 0) > 50 ? 0.03 : 0)) { setF(s, "c1r_skill_win"); cash(s, 1800000); return "차는 가게 트럭을 빌려 썼다. 열두 집 중 여덟 집을 맡았다. 결제가 늦어 두 달은 라면으로 버텼다. 마지막 입금 날 공구 가방에 내 이름을 새겼다. 가게 사장이 \"가을에도\" 했다. 공구 " + pay + ", 공사비 +₩1,800,000, 체력 -10." + why(s); } setF(s, "c1r_skill_fall"); return "넷째 집 잔금이 안 들어왔다. 가게 사장도 집주인한테 못 받았단다. 공구는 남았는데 일은 끊겼다. 염 기공 팀으로 돌아가 일당을 받았다. 공구 " + pay + ", 잔금 손실 " + debtOrPay(s, 300000) + ", 체력 -10." + why(s); },
+          chron: "공구를 장만해 봄 도배 일을 내 이름으로 맡았다" },
+        { labelKo: "염 기공 밑에서 반만 (실패 시 -₩300,000)", lean: { t: 1, s: 1 },
+          fx: function (s) { setF(s, "c1r_skill_half"); var pay = debtOrPay(s, 150000); if (rand() < odds(s, 0.03 + (lv("t", s) >= 2 ? 0.05 : 0) + ((s.stamina || 0) > 50 ? 0.03 : 0))) { setF(s, "c1r_skill_win"); cash(s, 950000); rep(4); return "계약서는 염 기공 이름, 칼은 내 손. 염 기공은 현장마다 의자에 앉아 이음매만 봤다. 여섯 집이 끝나고 계약서를 반으로 접어 줬다. \"다음엔 네 이름으로 써.\" 선금 " + pay + ", 정산 +₩950,000, 평판 +4." + why(s); } setF(s, "c1r_skill_fall"); return "염 기공 이름으로 맡은 집에서 하자가 났다. 염 기공이 자기 돈으로 막았다. 나는 내 몫을 내놓고 얼굴을 못 들었다. 봄 내내 일당 자리로 돌아갔다. 선금 " + pay + ", 추가 손실 " + debtOrPay(s, 150000) + "." + why(s); },
+          chron: "염 기공 이름 밑에서 봄 도배 일을 반만 맡았다" }
       ] },
 
-    { id: "ch1r_skill_final_keep", act: 4, minDay: 100, card: "work", must: true, reqFlags: ["c1r_lane"],
-      when: function (s) { return SK(s) && (A(s) || B(s)) && has(s, "c1r_keep") && !has(s, "c1r_skill_steady"); },
-      titleKo: "막내 딱지",
-      descKo: function (s) { return A(s) ? "봄 시즌 팀 명단을 짠다. 염 기공이 내 이름 옆 '보조'를 볼펜으로 긋고 '기공'이라 적었다. \"일당은 사장이랑 네가 정해.\" 사장은 서류만 넘기고 있다." : "탁 반장이 새 막내를 데려왔다. 열아홉 살이다. \"네가 가르쳐. 이제 너 막내 아니야.\" 일당 얘기는 없었다. 새 막내는 내 무릎에 박인 굳은살을 신기한 듯 본다."; },
+    { id: "ch1r_skill_b_final_allin", act: 4, minDay: 100, card: "work", must: true, reqFlags: ["c1r_lane", "c1r_skill_b"],
+      when: function (s) { return SK(s) && B(s) && has(s, "c1r_allin") && !has(s, "c1r_skill_win") && !has(s, "c1r_skill_fall"); },
+      titleKo: "내 이름의 욕실",
+      descKo: "타일 실기 시험은 다음 주. 반찬가게 욕실 공사는 내 이름으로 낸 첫 견적이고, 옆 가게도 묻는다. 공사비는 끝나고 받는다. 차를 할부로 들이면 두 곳, 공구만 장만하면 한 곳, 탁 반장 이름 밑이면 시공만 한다.",
+      choices: [
+        { labelKo: "차 할부로 두 곳 맡는다 (실패 시 -₩900,000)", lean: { s: -2 }, req: function (s) { return lv("s", s) <= -2; },
+          fx: function (s) { setF(s, "c1r_skill_big"); if (rand() < odds(s, -0.03 + ((s.stamina || 0) > 50 ? 0.03 : 0))) { setF(s, "c1r_skill_win"); cash(s, 1800000); return "실기는 한 번에 붙었다. 사장님이 욕실 사진을 가게 앞에 붙였다. 그 주에 견적 전화가 일곱 통 왔다. 차 할부 걱정이 처음으로 작아졌다. 이제 나를 막내라고 부르는 사람이 없다. 할부 빼고 +₩1,800,000." + why(s); } setF(s, "c1r_skill_fall"); return "실기 날 손이 떨려 줄눈이 틀어졌다. 옆 가게 욕실은 하자 보수로 두 번 갔다. 공사비는 반만 들어왔고 할부는 꼬박꼬박 나갔다. 차를 팔고 탁 반장 밑 일당으로 돌아갔다. " + debtOrPay(s, 900000) + "." + why(s); },
+          chron: "차를 할부로 들여 욕실 공사 두 곳을 내 이름으로 맡았다" },
+        { labelKo: "공구만 갖춰 한 곳 (실패 시 -₩600,000)", stam: -10, lean: { s: 1 },
+          fx: function (s) { setF(s, "c1r_skill_toolsonly"); var pay = debtOrPay(s, 300000); if (rand() < odds(s, (s.stamina || 0) > 50 ? 0.03 : 0)) { setF(s, "c1r_skill_win"); cash(s, 1800000); return "실기에 붙었다. 커터와 레벨기를 버스에 싣고 다녔다. 반찬가게 욕실이 끝나자 사장님이 옆 가게 사장님을 데려왔다. 결제는 늦었지만 다 들어왔다. 첫 명함을 찍었다. 공구 " + pay + ", 공사비 +₩1,800,000, 체력 -10." + why(s); } setF(s, "c1r_skill_fall"); return "실기는 붙었는데 욕실 방수를 놓쳤다. 아랫집 천장에 물이 샜다. 공사비는 수리비로 다 나갔다. 공구 가방을 들고 탁 반장에게 다시 갔다. 공구 " + pay + ", 수리 손실 " + debtOrPay(s, 300000) + ", 체력 -10." + why(s); },
+          chron: "공구를 장만해 첫 욕실 공사를 내 이름으로 맡았다" },
+        { labelKo: "탁 반장 밑 시공만 (실패 시 -₩300,000)", lean: { t: 1, s: 1 },
+          fx: function (s) { setF(s, "c1r_skill_half"); var pay = debtOrPay(s, 150000); if (rand() < odds(s, 0.03 + (lv("t", s) >= 2 ? 0.05 : 0) + ((s.stamina || 0) > 50 ? 0.03 : 0))) { setF(s, "c1r_skill_win"); cash(s, 950000); rep(4); return "계약은 탁 반장 이름, 시공은 내 손. 실기도 붙었다. 탁 반장이 \"다음 건은 네 견적으로 넣어\" 했다. 반찬가게 사장님은 내 번호를 따로 저장했다. 선금 " + pay + ", 정산 +₩950,000, 평판 +4." + why(s); } setF(s, "c1r_skill_fall"); return "탁 반장 이름으로 맡은 욕실에서 타일 넉 장이 떴다. 다시 붙이는 값은 내 몫에서 나갔다. 실기도 떨어졌다. 다시 막내 자리다. 선금 " + pay + ", 추가 손실 " + debtOrPay(s, 150000) + "." + why(s); },
+          chron: "탁 반장 이름 밑에서 첫 욕실 시공을 맡았다" }
+      ] },
+
+    { id: "ch1r_skill_a_final_keep", act: 4, minDay: 100, card: "work", must: true, reqFlags: ["c1r_lane", "c1r_skill_a"],
+      when: function (s) { return SK(s) && A(s) && has(s, "c1r_keep") && !has(s, "c1r_skill_steady"); },
+      titleKo: "보조 줄을 긋다",
+      descKo: "봄 시즌 팀 명단을 짠다. 염 기공이 내 이름 옆 '보조'를 볼펜으로 긋고 '기공'이라 적었다. \"일당은 사장이랑 네가 정해.\" 사장은 서류만 넘기고 있다. 다음 주엔 새 막내가 온다.",
       choices: [
         { labelKo: "일당을 숫자로 말한다 (정신 -3)", men: -3, lean: { h: 1, s: -1 },
-          fx: function (s) { setF(s, "c1r_skill_steady"); var who2 = A(s) ? "사장" : "탁 반장"; if (rand() < p(0.3, prac(s) * 0.06 + (has(s, "c1r_job") ? 0.15 : 0) + (s.reputation || 0) * 0.004 - (has(s, "c1r_skill_blame") ? 0.2 : 0))) { cash(s, 300000); return "\"십육만.\" " + who2 + "이 한참 계산기를 두드리다 고개를 끄덕였다. 봄 한 달 차액만 삼십만 원. 처음으로 내 값을 내 입으로 말했다. +₩300,000, 정신 -3." + why(s); } cash(s, 100000); men(s, -3); return "\"십육만은 아직이고 십오만.\" 반만 올랐다. 그래도 명단에 '막내' 대신 내 이름이 적혔다. 한 달 차액 +₩100,000, 정신 -6." + why(s); } },
+          fx: function (s) { setF(s, "c1r_skill_steady"); if (rand() < p(0.3, prac(s) * 0.06 + (has(s, "c1r_job") ? 0.15 : 0) + (s.reputation || 0) * 0.004 - (has(s, "c1r_skill_blame") ? 0.2 : 0))) { cash(s, 300000); return "\"십육만.\" 사장이 한참 계산기를 두드리다 고개를 끄덕였다. 봄 한 달 차액만 삼십만 원. 처음으로 내 값을 내 입으로 말했다. +₩300,000, 정신 -3." + why(s); } cash(s, 100000); men(s, -3); return "\"십육만은 아직이고 십오만.\" 반만 올랐다. 그래도 명단에 '보조' 줄은 다시 안 생겼다. 한 달 차액 +₩100,000, 정신 -6." + why(s); } },
         { labelKo: "새 막내를 붙잡고 가르친다 (사람을 챙겨 왔다면)", ap: 6, stam: -10, lean: { t: 2 }, req: function (s) { return lv("t", s) >= 2; },
-          fx: function (s) { setF(s, "c1r_skill_steady"); rep(5); cash(s, 200000); if (A(s)) { return (rand() < 0.5 ? "막내가 첫 벽 한 면을 붙인 날, 이음매를 손톱으로 훑어 줬다. 염 기공이 나한테 하던 그대로였다." : "막내는 사흘 만에 엄지를 베었다. 연고를 사다 줬다. 일주일 뒤 막내가 내 풀솔을 먼저 빨아 놓았다.") + " 사장이 교육비라며 한 달에 이십만 원을 얹었다. +₩200,000, 평판 +5." + why(s); } return (rand() < 0.5 ? "막내가 첫 한 칸을 붙인 날, 레벨기를 같이 대 봤다. 기포가 가운데 섰다. 탁 반장이 나한테 \"됐네\" 하던 목소리가 내 입에서 나왔다." : "막내는 첫날 커터에 손가락을 스쳤다. 보호 장갑부터 사 줬다. 일주일 뒤 막내가 내 무릎 보호대를 먼저 챙겨 왔다.") + " 탁 반장이 교육비라며 한 달에 이십만 원을 얹었다. +₩200,000, 평판 +5." + why(s); } },
+          fx: function (s) { setF(s, "c1r_skill_steady"); rep(5); cash(s, 200000); return (rand() < 0.5 ? "막내가 첫 벽 한 면을 붙인 날, 이음매를 손톱으로 훑어 줬다. 염 기공이 나한테 하던 그대로였다." : "막내는 사흘 만에 엄지를 베었다. 연고를 사다 줬다. 일주일 뒤 막내가 내 풀솔을 먼저 빨아 놓았다.") + " 사장이 교육비라며 한 달에 이십만 원을 얹었다. +₩200,000, 평판 +5." + why(s); } },
         { labelKo: "몸부터 챙기며 지금대로 간다 (AP 4)", ap: 4, stam: 12, lean: { s: 2 },
-          fx: function (s) { setF(s, "c1r_skill_steady"); if (rand() < p(0.5, (s.stamina || 0) * 0.003 + (has(s, "c1r_skill_knee_bad") ? -0.2 : 0))) { cash(s, 250000); men(s, 4); return "일당은 그대로. 대신 일요일은 쉰다고 못 박았다. 봄 한 달, 한 번도 안 아프고 다 나갔다. +₩250,000, 체력 +12, 정신 +4." + why(s); } cash(s, 120000); return "지금대로 가기로 했다. 근데 봄비에 현장이 자꾸 밀렸다. 쉬는 날이 늘어 번 돈도 줄었다. +₩120,000, 체력 +12." + why(s); } }
+          fx: function (s) { setF(s, "c1r_skill_steady"); if (rand() < p(0.5, (s.stamina || 0) * 0.003)) { cash(s, 250000); men(s, 4); return "일당은 그대로. 대신 일요일은 쉰다고 못 박았다. 봄 한 달, 한 번도 안 아프고 풀통 앞에 섰다. +₩250,000, 체력 +12, 정신 +4." + why(s); } cash(s, 120000); return "지금대로 가기로 했다. 근데 봄비에 도배 현장이 자꾸 밀렸다. 쉬는 날이 늘어 번 돈도 줄었다. +₩120,000, 체력 +12." + why(s); } }
+      ] },
+
+    { id: "ch1r_skill_b_final_keep", act: 4, minDay: 100, card: "work", must: true, reqFlags: ["c1r_lane", "c1r_skill_b"],
+      when: function (s) { return SK(s) && B(s) && has(s, "c1r_keep") && !has(s, "c1r_skill_steady"); },
+      titleKo: "막내 딱지",
+      descKo: "탁 반장이 새 막내를 데려왔다. 열아홉 살이다. \"네가 가르쳐. 이제 너 막내 아니야.\" 일당 얘기는 없었다. 새 막내는 내 무릎에 박인 굳은살을 신기한 듯 본다.",
+      choices: [
+        { labelKo: "일당을 숫자로 말한다 (정신 -3)", men: -3, lean: { h: 1, s: -1 },
+          fx: function (s) { setF(s, "c1r_skill_steady"); if (rand() < p(0.3, prac(s) * 0.06 + (has(s, "c1r_job") ? 0.15 : 0) + (s.reputation || 0) * 0.004 - (has(s, "c1r_skill_blame") ? 0.2 : 0))) { cash(s, 300000); return "\"십육만.\" 탁 반장이 레벨기를 내려놓고 한참 보더니 고개를 끄덕였다. 봄 한 달 차액만 삼십만 원. 처음으로 내 값을 내 입으로 말했다. +₩300,000, 정신 -3." + why(s); } cash(s, 100000); men(s, -3); return "\"십육만은 아직이고 십오만.\" 반만 올랐다. 그래도 현장 명단에 '막내' 대신 내 이름이 적혔다. 한 달 차액 +₩100,000, 정신 -6." + why(s); } },
+        { labelKo: "새 막내를 붙잡고 가르친다 (사람을 챙겨 왔다면)", ap: 6, stam: -10, lean: { t: 2 }, req: function (s) { return lv("t", s) >= 2; },
+          fx: function (s) { setF(s, "c1r_skill_steady"); rep(5); cash(s, 200000); return (rand() < 0.5 ? "막내가 첫 한 칸을 붙인 날, 레벨기를 같이 대 봤다. 기포가 가운데 섰다. 탁 반장이 나한테 \"됐네\" 하던 목소리가 내 입에서 나왔다." : "막내는 첫날 커터에 손가락을 스쳤다. 보호 장갑부터 사 줬다. 일주일 뒤 막내가 내 무릎 보호대를 먼저 챙겨 왔다.") + " 탁 반장이 교육비라며 한 달에 이십만 원을 얹었다. +₩200,000, 평판 +5." + why(s); } },
+        { labelKo: "무릎부터 챙기며 지금대로 간다 (AP 4)", ap: 4, stam: 12, lean: { s: 2 },
+          fx: function (s) { setF(s, "c1r_skill_steady"); if (rand() < p(0.5, (s.stamina || 0) * 0.003 + (has(s, "c1r_skill_knee_bad") ? -0.2 : 0))) { cash(s, 250000); men(s, 4); return "일당은 그대로. 대신 하루 무릎 꿇는 시간을 반으로 줄이고 일요일은 쉬었다. 봄 한 달, 한 번도 안 붓고 다 나갔다. +₩250,000, 체력 +12, 정신 +4." + why(s); } cash(s, 120000); return "지금대로 가기로 했다. 근데 무릎이 비 오는 날마다 먼저 알았다. 쉬는 날이 늘어 번 돈도 줄었다. +₩120,000, 체력 +12." + why(s); } }
       ] },
 
     // 4막 결말 뒤의 하루 (2회차 보강): 큰 돈 없음
     { id: "ch1r_skill_sunday", act: 4, minDay: 106, place: "home", card: "family",
-      when: function (s) { return SK(s) && (A(s) || B(s)) && (has(s, "c1r_skill_win") || has(s, "c1r_skill_fall") || has(s, "c1r_skill_steady")); },
+      when: function (s) { return SK(s) && (A(s) || B(s)) && (has(s, "c1r_skill_win") || has(s, "c1r_skill_fall") || has(s, "c1r_skill_steady")) && finSeen(s); },
       titleKo: "그 뒤 첫 일요일",
       descKo: function (s) { return (has(s, "c1r_skill_win") ? "공구 가방에 내 이름을 새긴 지 일주일. 휴대폰 달력에 다음 달 현장이 빼곡하다." : has(s, "c1r_skill_fall") ? "공구 가방을 침대 밑에 넣은 지 일주일. 아침마다 갚을 날짜 문자가 온다." : "막내 딱지를 뗀 지 일주일. 일당은 조금, 하루는 많이 달라졌다.") + " 손끝 굳은살을 문지르다 휴대폰을 켰다. 엄마 번호가 맨 위에 있다."; },
       choices: [
@@ -443,7 +476,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] },
 
     { id: "ch1r_skill_cast_off", act: 4, minDay: 110, place: "hospital", card: "health",
-      when: function (s) { return SK(s) && (A(s) || B(s)) && (has(s, "c1r_skill_win") || has(s, "c1r_skill_fall") || has(s, "c1r_skill_steady")); },
+      when: function (s) { return SK(s) && (A(s) || B(s)) && (has(s, "c1r_skill_win") || has(s, "c1r_skill_fall") || has(s, "c1r_skill_steady")) && finSeen(s); },
       titleKo: "부목 푸는 날",
       descKo: function (s) { return "정형외과 복도. 오늘 염 기공이 부목을 푼다. " + (B(s) ? "타일 팀 얘기는 탁 반장한테 다 들었단다. " : "") + (has(s, "c1r_skill_win") ? "내 이름으로 받은 일 얘기도 벌써 안다." : has(s, "c1r_skill_fall") ? "봄 일이 엎어진 것도 벌써 안다." : "내가 막내 딱지를 뗀 것도 안다.") + " 진료실 문이 열린다."; },
       choices: [
@@ -457,4 +490,29 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < p(0.5, (s.reputation || 0) * 0.005)) { return "'고맙다. 현장에서 보자.' 한 줄 답이 왔다. 정신 -3"; } men(s, -2); return "답은 이틀 뒤에 왔다. '손 아끼고 일해.' 정신 -5"; } }
       ] }
   );
+
+  // 결말 화면 글: 갈래(a 도배 / b 타일)와 마지막 판에서 고른 방식(big / toolsonly / half)에 맞춘다
+  var debtLine = function (s) { return (s.debt || 0) > 0 ? " 갚을 돈 " + fmtKRW(s.debt) + "이 휴대폰 메모 맨 위에 있다." : ""; };
+  CH1.routeEpi = CH1.routeEpi || {};
+  CH1.routeEpi.skill = {
+    win: function (s) {
+      if (B(s)) {
+        if (has(s, "c1r_skill_big")) return { titleKo: "욕실 두 칸의 봄", epiKo: "할부로 들인 경차 짐칸에 커터와 레벨기가 실려 있다. 반찬가게와 옆 가게 욕실이 내 이름으로 끝났다. 실기 합격 문자는 아직 지우지 않았다. 탁 반장이 이번엔 자기 일을 나한테 넘겼다." };
+        if (has(s, "c1r_skill_half")) return { titleKo: "다음은 내 견적", epiKo: "계약서엔 탁 반장 이름이 있었지만 줄눈은 내가 다 맞췄다. 실기에 붙던 날 탁 반장이 레벨기 하나를 내 가방에 넣어 줬다. 반찬가게 사장님은 다음 견적을 나한테 직접 물었다." };
+        return { titleKo: "첫 명함 백 장", epiKo: "공구 가방 하나와 버스로 첫 욕실을 끝냈다. 실기에 붙었고, 명함 백 장을 찍었다. 반찬가게 사장님이 옆 가게에 내 명함을 꽂아 두었다. 무릎 보호대는 두 번째 것으로 바꿨다." };
+      }
+      if (has(s, "c1r_skill_big")) return { titleKo: "내 이름 스티커", epiKo: "중고 화물 경차 문에 내 이름 스티커가 붙어 있다. 봄 아파트 열두 집을 하자 전화 한 통으로 끝냈다. 45일 뒤 입금이 찍힌 날, 염 기공에게 칼날 한 통을 사 갔다. 가게 사장은 가을 장부를 미리 펼쳐 놓았다." };
+      if (has(s, "c1r_skill_half")) return { titleKo: "반으로 접은 계약서", epiKo: "계약서엔 염 기공 이름, 칼은 내 손이었다. 염 기공은 현장마다 의자에 앉아 이음매만 손톱으로 훑었다. 마지막 집이 끝나고 계약서를 반으로 접어 내 앞치마에 넣어 줬다. 다음엔 내 이름으로 쓴다." };
+      return { titleKo: "공구 가방의 이름", epiKo: "가게 트럭을 빌려 여덟 집을 붙였다. 결제가 늦은 두 달은 라면으로 버텼다. 마지막 입금 날 공구 가방에 내 이름을 새겼다. 인테리어 가게 사장이 \"가을에도\" 했다." };
+    },
+    fall: function (s) {
+      if (B(s)) return { titleKo: "다시 레벨기 앞", epiKo: (has(s, "c1r_skill_big") ? "할부로 들인 차는 석 달 만에 팔았다." : has(s, "c1r_skill_half") ? "탁 반장 이름으로 맡은 욕실에서 타일이 떴다." : "방수를 놓친 욕실 아래로 물이 샜다.") + " 다시 탁 반장 현장에서 무릎을 꿇는다. 그래도 줄눈 2밀리는 이제 자 없이도 맞는다." + debtLine(s) };
+      return { titleKo: "다시 풀통 앞", epiKo: (has(s, "c1r_skill_big") ? "할부로 들인 차는 석 달 만에 팔았다." : has(s, "c1r_skill_half") ? "염 기공 이름으로 맡은 집에서 하자가 났다." : "잔금이 안 들어온 집이 두 곳이었다.") + " 다시 염 기공 팀에서 풀을 젓는다. 염 기공은 \"나도 두 번 망했어\" 하고 칼날 한 통을 내 쪽으로 밀었다." + debtLine(s) };
+    },
+    steady: function (s) {
+      var room = has(s, "c1_lease_signed") ? " 내 이름으로 계약한 방 벽지는 내가 직접 새로 발랐다." : "";
+      if (B(s)) return { titleKo: "막내를 가르친다", epiKo: "현장 명단에 '막내' 대신 내 이름이 적혔다. 새 막내가 레벨기를 들고 내 옆에 붙어 다닌다. 무릎 보호대는 이제 둘 다 내 돈으로 산 것이다." + room + " 2장은 새 막내의 첫 한 칸에서 시작한다." };
+      return { titleKo: "모서리가 맞는 벽", epiKo: "팀 명단의 '보조' 줄이 볼펜으로 그어졌다. 이음매를 손톱으로 훑어도 걸리는 데가 없다. 염 기공은 이제 의자에 앉아 내 벽을 본다." + room };
+    }
+  };
 })();

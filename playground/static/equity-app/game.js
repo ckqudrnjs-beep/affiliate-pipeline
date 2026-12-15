@@ -2433,7 +2433,7 @@ function pickEvent() {
 
 // 선택지·퀘스트 보상 효과를 state 에 적용한다
 function applyChoice(c, candidate) {
-  if (c.ap) state.ap -= c.ap;
+  if (c.ap) { state.ap -= c.ap; if (state.ap < 0) { state.owedAp = (state.owedAp || 0) - state.ap; state.ap = 0; } }
   if (c.cash) state.cash = Math.max(0, state.cash + c.cash);
   if (c.debt) state.debt = Math.max(0, state.debt + c.debt);
   if (c.hyg) state.hygiene = Math.max(0, Math.min(100, state.hygiene + c.hyg));
@@ -2478,15 +2478,18 @@ function fireEvent(candidate) {
   const descKo = typeof candidate.descKo === "function" ? candidate.descKo(state) : candidate.descKo;
   const list = typeof candidate.choices === "function" ? candidate.choices(state) : candidate.choices;
   // 고를 수 있는 선택지가 하나도 없으면(AP·돈 부족) 카드에 갇힌다 → '이번엔 넘긴다'를 붙인다
-  const dis = (c) => (c.ap && state.ap < c.ap) || (c.reqCash && state.cash < c.reqCash) || (c.req && !c.req(state));
-  const passC = { labelKo: "이번엔 넘긴다", labelEn: "Pass this time", ap: 0, msgKo: "그냥 지나쳤다", msgEn: "Passed" };
+  // 강제 사건(갈림길·마지막 판)은 AP 가 모자라도 고를 수 있다. 모자란 AP 는 다음 날 아침에서 뺀다
+  const forcedEv = isForcedEvent(candidate);
+  const dis = (c) => (c.ap && state.ap < c.ap && !forcedEv) || (c.reqCash && state.cash < c.reqCash) || (c.req && !c.req(state));
+  // 카드가 pass 를 따로 적어 두면(마지막 판처럼 그냥 넘기면 안 되는 카드) 그 선택지를 대신 붙인다
+  const passC = candidate.pass || { labelKo: "이번엔 넘긴다", labelEn: "Pass this time", ap: 0, msgKo: "그냥 지나쳤다", msgEn: "Passed" };
   openModal(
     lang === "ko" ? titleKo : (candidate.titleEn || titleKo),
     lang === "ko" ? descKo : (candidate.descEn || descKo),
     (list.length > 1 && !list.every(dis) ? list : [...list, passC]).map((c) => ({
       // 비평 2회 8번: 왜 못 누르는지 안 보였다 → 막힌 이유를 라벨 끝에 붙인다
       label: lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo),
-      note: c.ap && state.ap < c.ap ? (lang === "ko" ? "AP 부족" : "no AP") : c.reqCash && state.cash < c.reqCash ? (lang === "ko" ? "돈 부족" : "not enough cash") : c.req && !c.req(state) ? (lang === "ko" ? "조건 안 됨" : "locked") : (lang === "ko" && c.hintKo ? c.hintKo : ""),
+      note: c.ap && state.ap < c.ap && !forcedEv ? (lang === "ko" ? "AP 부족" : "no AP") : c.reqCash && state.cash < c.reqCash ? (lang === "ko" ? "돈 부족" : "not enough cash") : c.req && !c.req(state) ? (lang === "ko" ? "조건 안 됨" : "locked") : (lang === "ko" && c.hintKo ? c.hintKo : ""),
       disabled: dis(c),
       onClick: () => {
         applyChoice(c, candidate);
@@ -3244,6 +3247,8 @@ function showReceipt(lines, nwBefore) {
 }
 
 function endDay() {
+  // 막 알림·결말 카드가 늦게 뜨는 동안(1.4~1.5초) 하루 마감을 막는다: 늦게 뜬 알림이 다음 날 카드를 덮지 않게
+  if (window.__lifeHoldUntil && Date.now() < window.__lifeHoldUntil) return;
   if (state.mode === "ta" && state.taDone) { openOriginPicker(); return; }
   if (state.mode === "rank" && state.rankDone) { openOriginPicker(); return; }
   if (state.mode === "life" && window.Life && Life.isOver()) { Life.finish(); return; }
