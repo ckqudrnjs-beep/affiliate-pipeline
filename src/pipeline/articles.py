@@ -22,6 +22,7 @@ CSS = """
 .article .meta{color:var(--muted);font-size:14px}
 .article .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}.article .tw table{margin:0}
 .article .tw table.wide{min-width:600px}.article .tw td,.article .tw th{overflow-wrap:normal}
+.article .tw table.wide th:first-child,.article .tw table.wide td:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
 .alist{list-style:none;padding:0;margin:0}.alist li{border-bottom:1px solid var(--line);padding:22px 0}
 .naverbox ul{list-style:none;padding:0}.naverbox li{border-bottom:1px solid var(--line);padding:14px 0}
 .naverbox li a{font-weight:600}.naverbox li span{display:block;color:var(--muted);font-size:15px;margin-top:4px}
@@ -66,7 +67,7 @@ def render(body: str, root: str = "../") -> str:
         if tbl:
             head, *rows = tbl
             # 휴대폰에서 칸이 많은 표가 글자 단위로 쪼개지지 않게: 감싸서 가로로 밀어 보게 한다
-            wide = ' class="wide"' if len(head) >= 5 else ""
+            wide = f' class="wide" style="min-width:{len(head) * 110}px"' if len(head) >= 5 else ""
             out.append(f'<div class="tw"><table{wide}><thead><tr>' + "".join(f"<th>{c}</th>" for c in head) + "</tr></thead><tbody>"
                        + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</tbody></table></div>"); tbl.clear()
     for line in body.splitlines():
