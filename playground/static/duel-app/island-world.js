@@ -1635,7 +1635,9 @@ window.ISLE_WORLD = (() => {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`);
-    band.material.polygonOffset = true; band.material.polygonOffsetFactor = -3; band.material.polygonOffsetUnits = -3; band.renderOrder = 4;
+    // 12/15 밤 BK(듀오 화면): 나무 줄기 위에 짧은 청록 가로줄이 떠 보임 = 이 띠. polygonOffsetFactor 는 비스듬히 보이는 면일수록
+    //  깊이를 크게 당겨서, 멀리 언덕 비탈에 눕힌 띠가 앞 나무를 뚫고 한두 줄 픽셀로 새어 나왔다 → 기울기 몫은 0, 고정 몫만 조금(땅에서 0.16m 띄움은 그대로)
+    band.material.polygonOffset = true; band.material.polygonOffsetFactor = 0; band.material.polygonOffsetUnits = -4; band.renderOrder = 4;
     let lastR = -1, lastX = 1e9, lastZ = 1e9;
     const update = (t, z) => {
       wall.material.uniforms.uTime.value = band.material.uniforms.uTime.value = t;
