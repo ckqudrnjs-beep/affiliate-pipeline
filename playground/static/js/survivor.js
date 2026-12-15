@@ -35,7 +35,7 @@ const MAXLV = 5, SLOTS = 4;
 // 진화 카드도 같은 시드 카드 난수(offers 의 rng)로 뽑아 같은 날·같은 고르기면 어느 기기에서나 같은 카드. 이름·모양·색 모두 우리 것
 const EVO = {
   pulse: { p: 'clock', name: '유성 펄스', icon: '☄️', col: '#ffd23f', d: '관통 1 → 모든 적 관통, 처음 맞힌 자리에서 폭발' },
-  orbit: { p: 'armor', name: '수호 고리', icon: '💫', col: '#9df3ff', d: '구슬 4개 → 방패 날 6개, 넓게 돌며 적 탄환도 막아요' },
+  orbit: { p: 'armor', name: '수호 고리', icon: '💫', col: '#9df3ff', d: '구슬 4개 → 방패 날 6개, 넓게 돌며 작은 적 탄환도 막아요(포탄은 못 막음)' },
   chain: { p: 'magnet', name: '폭풍 사슬', icon: '🌩️', col: '#c9a2ff', d: '번개 2줄기 → 3줄기, 쓰러뜨린 적의 보석을 끌어와요' },
   nova: { p: 'heart', name: '맥동 코어', icon: '💗', col: '#7dffd9', d: '고리 2번 → 더 큰 고리 3번, 더 세게 밀어내요' },
   disc: { p: 'speed', name: '회오리 톱날', icon: '🌀', col: '#eafffb', d: '디스크 3개 → 큰 톱날 4개, 더 빠르고 멀리' },
