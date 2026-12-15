@@ -382,6 +382,29 @@ def guide_cards(gs: list[dict], games_by: dict) -> str:
         f'<li><a href="/guide/{g["slug"]}"><b>{(games_by[g["game"]].get("icon", "🎮") + " ") if g.get("game") in games_by else "📖 "}{esc(g["title"])}</b><small>{esc(g["description"])}</small></a></li>' for g in gs) + "</ul>"
 
 
+def games_pick(listed: list[dict]) -> str:
+    """/games 목록 아래 '장르별로 고르는 법' 글(2026-12-15 검색 노출). games_pick.json 문장마다 게임 하나.
+    목록에 없는 게임(내린·숨긴·unlisted)의 문장은 빼서, 사라진 게임 이름·링크가 남지 않게 한다."""
+    f = HERE / "games_pick.json"
+    if not f.exists():
+        return ""
+    d = json.loads(f.read_text(encoding="utf-8"))
+    by = {g["slug"]: g for g in listed}
+    out = f'<section class="gabout" id="pick"><h2>{esc(d["title"])}</h2><p>{esc(d["intro"])}</p>'
+    for sec in d["sections"]:
+        lines = []
+        for slug, t in sec["items"]:
+            g = by.get(slug)
+            if not g:
+                continue
+            nm = g["name"]
+            t = esc(t).replace("{a}{는}", "{a}" + josa(nm)).replace("{a}{가}", "{a}" + josa(nm, "이", "가"))
+            lines.append(t.replace("{a}", f'<a href="/games/{slug}">{esc(nm)}</a>'))
+        if lines:
+            out += f'<h3>{esc(sec["h"])}</h3><p>{esc(sec["lead"])} {" ".join(lines)}</p>'
+    return out + f'<p>{esc(d["outro"])}</p></section>'
+
+
 # 게임이 GENRE_MIN개 이상이면 홈·게임 목록을 장르별로 나눈다(BK 11/14). meta.json "genre" 값.
 GENRE_MIN = 15
 GENRES = [("action", "⚔️ 액션·슈팅"), ("brain", "🧩 퍼즐·두뇌"), ("timing", "🎵 타이밍·리듬")]
@@ -415,9 +438,8 @@ def _guide_list(games: list[dict], gguide: dict) -> str:
                  for g in games if g["slug"] in gguide)
     if not li:
         return ""
-    return ('<section class="gabout"><h2>어떤 게임부터 해 볼까요?</h2>'
-            '<p>짧게 머리를 식히고 싶다면 반응속도나 딱 멈춰!처럼 1분이면 끝나는 게임이, 출퇴근길처럼 조금 긴 시간이 있다면 틀린그림찾기나 초성 퀴즈가 잘 맞아요. '
-            '🏆 표시가 있는 게임은 그날 모두 같은 판이 나오니 가족·친구와 같은 날 해 보고 기록을 비교해 보세요. 느긋하게 매일 조금씩 하는 게임을 찾는다면 몽글숲 아지트처럼 돌보는 게임도 있어요.</p>'
+    # 2026-12-15: '어떤 게임부터' 고르는 글은 games_pick() 이 맡는다(같은 주제 두 번 방지). 여기는 공략 목록만.
+    return ('<section class="gabout"><h2>게임별 공략 글</h2>'
             '<p>게임마다 규칙, 점수 계산, 잘하는 요령을 정리한 공략 글이 있어요. 처음 하는 게임이라면 한 번 읽고 시작하면 훨씬 덜 헤매요.</p>'
             f'<ul class="list">{li}</ul></section>')
 
@@ -1561,7 +1583,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
                 EN_ALT[f"guide/{eg['ko']}"] = f"en/guide/{eg['slug']}"
     games_by = {g["slug"]: g for g in allgames}
     gguide = {x["game"]: x for x in guides if x.get("game")}
-    write("", f"{cfg['siteName']} | 오늘의 밸런스게임·틀린그림찾기·미니게임", cfg["description"],
+    write("", f"{cfg['siteName']} | 설치 없는 무료 웹게임·미니게임·밸런스게임", cfg["description"],
           f"<div class=\"hero\"><p class=\"coin\">INSERT COIN ▶ PRESS START</p><h1><b>5</b>락실</h1><p>{esc(cfg['tagline'])}</p>"
           f"<div class=\"cta\"><a class=\"btn\" href=\"#games\">▶ 게임 고르기</a><a class=\"btn ghost\" href=\"#vs\">⚖️ 밸런스게임 투표</a><a class=\"btn ghost\" href=\"#\" data-pre=\"1\" data-u=\"/\" data-t=\"5락실 - 가입 없는 무료 오락실\" data-d=\"매일 새 판 미니게임·밸런스게임, 같이 해 볼래?\">📤 친구에게 공유</a></div>"
           f"<div class=\"ticker\" aria-hidden=\"true\"><div>" + "".join(f"{g.get('icon', '🎮')} {esc(g['name'])}<i>★</i>" for g in listed) + "매일 0시 새 판<i>★</i>가입 없이 바로 플레이</div></div></div>"
@@ -1595,8 +1617,10 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     write("archive", f"밸런스게임 질문 모음 | {cfg['siteName']}", "5락실에 올라온 밸런스게임 질문 전체. 지금 투표해도 결과에 반영됩니다.",
           f"<h1>밸런스게임 모음</h1><p class=\"lead\">하나만 고르면 사람들의 선택 비율이 보여요. 총 {len(qs)}개.</p>{'<p><a href="/report">📊 밸런스게임 결과 리포트 보기 →</a></p>' if has_report else ''}<ul class=\"list\">{rows}</ul><!--AD-->", noindex=True)  # 질문 목록뿐이고 각 질문 페이지도 noindex(2026-11-16)
 
-    write("games", f"무료 미니게임 | {cfg['siteName']}", "5락실의 무료 미니게임. 틀린그림찾기, 별똥별 피하기, 딱 멈춰, 초성 퀴즈, 반응속도. 가입 없이 바로 하고 매일 도전 순위에 이름을 올려 보세요.",
-          f"<h1>오락실 게임</h1><p class=\"lead\">가입 없이 바로. 🏆 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{_guide_list(games, gguide)}")
+    # 2026-12-15 검색 노출: 게임 목록 제목을 사람들이 치는 말('무료 웹게임', '브라우저 게임')로, 목록 아래에 장르별 고르는 법 글(GAMES_PICK_HTML)
+    write("games", f"무료 웹게임 모음 - 설치 없이 바로 하는 브라우저 미니게임 | {cfg['siteName']}",
+          "설치·가입 없이 브라우저에서 바로 하는 무료 웹게임 모음. 3D 총싸움(FPS), 액션 RPG, 우주 슈팅, 뱀서라이크 생존 게임부터 탑쌓기·틀린그림찾기·초성 퀴즈·숫자 퍼즐·반응속도 테스트까지 PC와 휴대폰에서 모두 됩니다.",
+          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. 🏆 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{games_pick(listed)}{_guide_list(games, gguide)}")
 
     inject = {
         "WORDS": json.loads((HERE / "data" / "chosung_words.json").read_text(encoding="utf-8")),
