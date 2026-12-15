@@ -76,7 +76,7 @@ async function banOf(env, h) {
   const b = await env.DB.prepare("SELECT until FROM bans WHERE h = ?").bind(h).first();
   return b && b.until >= kst() ? b.until : null;
 }
-const pub = (p) => ({ id: p.id, cat: p.cat || "free", nick: isReq(p) ? "🆘 복구 요청" : p.nick, title: p.secret ? "🔒 비밀글입니다" : p.title, secret: !!p.secret, created: p.created, replied: !!p.reply });
+const pub = (p) => ({ id: p.id, cat: p.cat || "free", nick: isReq(p) ? "🛟 복구 요청" : p.nick, title: p.secret ? "🔒 비밀글입니다" : p.title, secret: !!p.secret, created: p.created, replied: !!p.reply });
 
 export async function onRequestGet({ request, env }) {
   if (!env.DB) return json({ list: [] });

@@ -48,7 +48,7 @@
   // ───────── 화면 ─────────
   const css = `
   #net-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
-  #net-btns button{font:700 16px inherit;padding:10px 18px;border-radius:12px;border:2px solid rgba(255,255,255,.55);background:rgba(10,40,48,.55);color:#fff;cursor:pointer;min-height:44px}
+  #net-btns button{font-weight:700;font-size:16px;font-family:inherit;padding:10px 18px;border-radius:22px;border:2px solid rgba(255,255,255,.55);background:rgba(10,40,48,.55);color:#fff;cursor:pointer;min-height:44px}
   #net-btns button:disabled{opacity:.5}
   #lobby{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(4,22,28,.72);font-family:inherit;color:#fff}
   #lobby.hidden{display:none}
@@ -60,7 +60,7 @@
   #lobby li{padding:7px 10px;margin:4px 0;border-radius:10px;background:rgba(255,255,255,.08);font-weight:700}
   #lobby li i{font-style:normal;font-size:12px;color:#7ff0d8;margin-left:6px}
   #lobby .row{display:flex;gap:10px;justify-content:center;margin-top:10px}
-  #lobby button{font:700 16px inherit;padding:10px 20px;border-radius:12px;border:0;cursor:pointer;min-height:46px}
+  #lobby button{font-weight:700;font-size:16px;font-family:inherit;padding:10px 20px;border-radius:12px;border:0;cursor:pointer;min-height:46px}
   #lobby .go{background:#ffd36b;color:#3a2a00}
   #lobby .go:disabled{opacity:.45}
   #lobby .ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5)}
@@ -86,7 +86,7 @@
   #lobby .row.wrap{flex-wrap:wrap} #lobby .row.wrap button{flex:1 1 auto;min-width:120px}
   #lobby .empty{font-size:14px;opacity:.7;padding:8px}
   @media (max-height:500px){#lobby .srv{grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0} #lobby .srv button{min-height:46px;padding:4px 8px;font-size:14px} #lobby .rooms{max-height:30vh} #lobby .row.wrap button{min-width:96px;padding:6px 10px;font-size:15px}}
-  @media (max-height:500px){#lobby .card{max-height:96vh;padding:8px 14px} #lobby .code{font-size:30px} #lobby li{padding:3px 8px;margin:2px 0} #lobby button{min-height:40px;padding:6px 18px}}`;
+  @media (max-height:500px){#lobby .card{max-height:96vh;padding:8px 14px} #lobby .code{font-size:30px} #lobby li{padding:3px 8px;margin:2px 0} #lobby button{min-height:44px;padding:6px 18px}}`;
   function ui() {
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     const start = document.getElementById("start"), bs = document.getElementById("btn-start");

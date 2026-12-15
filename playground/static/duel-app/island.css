@@ -21,23 +21,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b22; fon
 #topright { position: absolute; top: 12px; right: 12px; width: 200px; display: flex; flex-direction: column; gap: 6px; }
 #minimap { width: 200px; height: 200px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .35); background: #0b3a4a; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); pointer-events: auto; }
 #infobar { display: flex; gap: 6px; }
-#infobar span { flex: 1; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 0; font-weight: 800; font-size: 15px; }
+#infobar span { flex: 1; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 5px 0; font-weight: 800; font-size: 15px; }
 #alive { color: var(--sand); }
-#zoneinfo { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; font-size: 13px; }
+#zoneinfo { display: flex; align-items: center; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 5px 8px; font-size: 13px; }
 #zoneinfo b { margin-left: auto; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--sea); }
 #zoneinfo.moving b, #zoneinfo.moving span { color: #8ff3ff; }
 #zoneinfo .wave { width: 18px; height: 10px; border-radius: 0 0 9px 9px; border: 2px solid var(--sea); border-top: none; }
 
 /* 처치 알림 줄 */
 #feed { position: absolute; top: 12px; left: 12px; display: flex; flex-direction: column; gap: 4px; max-width: 34vw; }
-#feed div { background: var(--panel); border-left: 3px solid var(--sea); padding: 4px 10px; border-radius: 4px; font-size: 14px; animation: feedIn .2s ease-out; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#feed div { background: var(--panel); border-left: 3px solid var(--sea); padding: 4px 12px; border-radius: 12px; font-size: 14px; animation: feedIn .2s ease-out; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #feed div.me { border-left-color: #ffd36b; background: rgba(60, 45, 10, .6); }
 #feed div.dead { border-left-color: var(--warn); }
 #feed .w { color: rgba(255, 255, 255, .6); margin: 0 6px; font-size: 12px; }
 @keyframes feedIn { from { transform: translateX(-12px); opacity: 0; } }
 
 /* 밀물 알림 */
-#banner { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); text-align: center; padding: 10px 30px; background: linear-gradient(90deg, transparent, rgba(12, 70, 86, .75) 20%, rgba(12, 70, 86, .75) 80%, transparent); animation: bannerIn .35s ease-out; }
+#banner { position: absolute; top: 64px; left: 50%; transform: translateX(-50%); text-align: center; padding: 10px 34px; border-radius: 20px; background: radial-gradient(ellipse at 50% 50%, rgba(12, 70, 86, .78) 0%, rgba(12, 70, 86, .62) 55%, rgba(12, 70, 86, 0) 100%); animation: bannerIn .35s ease-out; }
 #banner .b1 { font-size: 26px; font-weight: 900; color: #bff7ff; letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
 #banner .b2 { font-size: 15px; color: #fff; opacity: .9; margin-top: 2px; }
 @keyframes bannerIn { from { opacity: 0; transform: translate(-50%, -10px); } }
@@ -78,7 +78,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b22; fon
 #scope .ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #ff5040; }
 
 #prompt { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; font-size: 15px; }
-#prompt kbd { display: inline-block; min-width: 24px; padding: 1px 6px; margin-right: 6px; border-radius: 4px; background: var(--sand); color: var(--ink); font-weight: 900; font-family: inherit; text-align: center; }
+#prompt kbd { display: inline-block; min-width: 24px; padding: 1px 6px; margin-right: 6px; border-radius: 7px; background: var(--sand); color: var(--ink); font-weight: 900; font-family: inherit; text-align: center; }
 #prompt .tier { font-weight: 800; }
 body.driving #tb-fire, body.driving #tb-fire2, body.driving #tb-ads, body.driving #tb-reload, body.driving #tb-crouch, body.driving #tb-frag, body.driving #tb-heal, body.driving #tb-swap { display: none; }
 #prompt.drv { top: auto; bottom: 108px; font-size: 13px; opacity: .9; }
@@ -86,7 +86,7 @@ body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; max-width: 44vw; font
 #prompt .vhp { display: inline-block; width: 54px; height: 6px; margin-left: 8px; border-radius: 3px; background: rgba(0,0,0,.35); vertical-align: middle; overflow: hidden; }
 #prompt .vhp i { display: block; height: 100%; background: #9be36b; }
 #progress { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); width: 180px; text-align: center; font-size: 13px; }
-#progress .bar { height: 5px; background: rgba(0, 0, 0, .45); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+#progress .bar { height: 5px; background: rgba(0, 0, 0, .45); border-radius: 999px; overflow: hidden; margin-top: 3px; }
 #progress .bar i { display: block; height: 100%; width: 0; background: var(--sea); }
 #out-warn { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); color: #bff7ff; font-weight: 800; font-size: 17px; background: rgba(12, 70, 86, .7); padding: 6px 14px; border-radius: 8px; animation: pulse 1s infinite alternate; }
 #drop-msg { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); color: var(--sand); font-weight: 800; font-size: 17px; background: var(--panel); padding: 6px 14px; border-radius: 8px; }
@@ -96,9 +96,9 @@ body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; max-width: 44vw; font
 #status { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: 360px; max-width: 38vw; }
 #status .row { display: flex; align-items: center; gap: 8px; margin-top: 5px; }
 #status .ico { width: 16px; text-align: center; font-size: 14px; color: var(--sand); }
-#status .bar { flex: 1; height: 12px; background: rgba(0, 0, 0, .45); border: 1px solid var(--line); border-radius: 3px; overflow: hidden; transform: skewX(-12deg); }
+#status .bar { flex: 1; height: 12px; background: rgba(0, 0, 0, .45); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 #status .bar.ar { height: 7px; }
-#status .bar i { display: block; height: 100%; width: 100%; background: linear-gradient(#f6f0e0, #d8ceb3); transition: width .15s; }
+#status .bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: linear-gradient(#f6f0e0, #d8ceb3); transition: width .15s; }
 #status .bar.hp i.low { background: linear-gradient(#ff9a7c, #e2543a); }
 #status .bar.ar i { background: linear-gradient(#a9d4ff, #5a9ce6); }
 #status b { width: 34px; text-align: right; font-size: 16px; font-variant-numeric: tabular-nums; }
@@ -112,7 +112,7 @@ body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; max-width: 44vw; font
 #ammo span { font-size: 18px; opacity: .75; margin-left: 4px; }
 #wname { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
 #slots { display: flex; gap: 6px; justify-content: flex-end; }
-.slot { min-width: 74px; height: 44px; padding: 4px 8px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; text-align: left; line-height: 1.3; pointer-events: auto; position: relative; }
+.slot { min-width: 74px; height: 44px; padding: 4px 8px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); font-size: 12px; text-align: left; line-height: 1.3; pointer-events: auto; position: relative; }
 .slot.on { border-color: var(--sand); background: rgba(60, 50, 25, .6); }
 .slot .n { font-size: 14px; font-weight: 800; }
 .slot .k { position: absolute; top: 2px; right: 6px; opacity: .55; }
@@ -125,7 +125,7 @@ body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; max-width: 44vw; font
 #t-look { position: absolute; right: 0; top: 0; width: 58%; height: 100%; pointer-events: auto; }
 #t-stick-base { position: absolute; left: 70px; bottom: 50px; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(255, 255, 255, .08); border: 2px solid rgba(255, 255, 255, .25); }
 #t-stick { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: rgba(243, 226, 184, .55); }
-.tb { position: absolute; pointer-events: auto; min-width: 48px; min-height: 48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(10, 26, 32, .5); color: #fff; font: 700 12px/1 inherit; font-family: inherit; padding: 0; }
+.tb { position: absolute; pointer-events: auto; min-width: 48px; min-height: 48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(10, 26, 32, .5); color: #fff; font-weight: 700; font-size: 12px; line-height: 1; font-family: inherit; padding: 0; }
 .tb.on { background: rgba(63, 208, 196, .5); }
 #tb-fire { right: 96px; bottom: 58px; width: 78px; height: 78px; font-size: 15px; background: rgba(255, 122, 92, .45); }
 #tb-fire2 { left: 14px; top: 104px; width: 56px; height: 56px; background: rgba(255, 122, 92, .35); }
@@ -172,9 +172,9 @@ body.mob #out-warn, body.mob #drop-msg { top: 26%; font-size: 14px; }
 /* 시작 화면 */
 #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: linear-gradient(180deg, rgba(20, 60, 90, .55), rgba(220, 150, 90, .35) 60%, rgba(10, 40, 50, .8)); text-align: center; padding: 20px; }
 #start .logo .ko { font-size: 86px; font-weight: 900; letter-spacing: 4px; color: #fff8e6; text-shadow: 0 4px 0 #2a7f86, 0 8px 30px rgba(0, 0, 0, .45); line-height: 1; }
-#start .logo .en { font-size: 20px; letter-spacing: 12px; color: var(--sea); font-weight: 800; margin-top: 8px; text-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
+#start .logo .en { font-size: 20px; letter-spacing: .3em; color: var(--sea); font-weight: 800; margin-top: 8px; text-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
 #start .tag { font-size: 17px; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
-#btn-start, .btns button { min-width: 200px; min-height: 56px; font: 900 22px inherit; font-family: inherit; color: var(--ink); background: linear-gradient(#fff3cf, #f0d389); border: none; border-radius: 30px; box-shadow: 0 6px 0 #b8893a, 0 10px 24px rgba(0, 0, 0, .35); cursor: pointer; }
+#btn-start, .btns button { min-width: 200px; min-height: 56px; font-weight: 900; font-size: 22px; font-family: inherit; color: var(--ink); background: linear-gradient(#fff3cf, #f0d389); border: none; border-radius: 30px; box-shadow: 0 6px 0 #b8893a, 0 10px 24px rgba(0, 0, 0, .35); cursor: pointer; }
 #btn-start:disabled { opacity: .6; cursor: default; }
 #btn-start:active, .btns button:active { transform: translateY(3px); box-shadow: 0 3px 0 #b8893a; }
 #start .how { font-size: 13px; opacity: .85; line-height: 1.7; max-width: 760px; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
@@ -183,7 +183,7 @@ body.mob #out-warn, body.mob #drop-msg { top: 26%; font-size: 14px; }
 /* 결과 */
 #result { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(5, 20, 26, .55); }
 #result .card { background: linear-gradient(160deg, rgba(14, 52, 62, .95), rgba(10, 30, 38, .95)); border: 1px solid rgba(255, 255, 255, .2); border-radius: 18px; padding: 24px 36px; text-align: center; min-width: 380px; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
-#result .game { font-size: 13px; letter-spacing: 3px; color: var(--sea); font-weight: 800; }
+#result .game { font-size: 13px; letter-spacing: 1.5px; color: var(--sea); font-weight: 800; }
 #r-title { font-size: 34px; font-weight: 900; margin-top: 6px; color: #fff8e6; }
 #r-place { font-size: 64px; font-weight: 900; color: #ffd36b; line-height: 1.1; }
 #r-place small { font-size: 26px; color: #fff; opacity: .7; }
@@ -263,7 +263,7 @@ body:not(.mob) #btn-start { min-width: 280px; min-height: 72px; font-size: 28px;
 /* 낮은 화면(휴대폰 가로 등): 카드가 화면 안에 들어오게 */
 @media (max-height: 420px) {
   #result .card { padding: 8px 18px 10px; max-height: 94vh; overflow-y: auto; border-radius: 14px; }
-  #result .game { font-size: 10px; letter-spacing: 2px; }
+  #result .game { font-size: 12px; letter-spacing: 1px; }
   #r-title { font-size: 18px; margin-top: 2px; }
   #r-place, #result.win #r-place { font-size: 34px; line-height: 1.05; }
   #r-place small { font-size: 16px; }
@@ -317,7 +317,7 @@ body.mob #wname { max-width: 150px; }
 /* ───────── 팀전(12/13): 혼자/듀오/4대4 고르기 · 동료 이름표 · 쓰러짐/살리기 ───────── */
 #mode-box { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 #mode-seg { display: inline-flex; background: rgba(6, 20, 26, .62); border: 2px solid rgba(255, 255, 255, .45); border-radius: 26px; padding: 3px; gap: 2px; }
-#mode-seg button { font: 800 17px inherit; font-family: inherit; color: #fff; background: transparent; border: 0; border-radius: 22px; padding: 8px 20px; min-height: 42px; min-width: 76px; cursor: pointer; }
+#mode-seg button { font-weight: 800; font-size: 17px; font-family: inherit; color: #fff; background: transparent; border: 0; border-radius: 22px; padding: 8px 20px; min-height: 42px; min-width: 76px; cursor: pointer; }
 #mode-seg button.on { background: #3fe0c5; color: #06302a; }
 #mode-desc { font-size: 13px; opacity: .9; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
 body:not(.mob) #mode-seg button { font-size: 19px; padding: 9px 26px; }
@@ -418,14 +418,14 @@ body.mob #items { justify-content: flex-start; }
 /* 폰 가로(낮은 화면): 로고를 줄이고 줄 간격을 좁혀 한 화면에 담음 */
 @media (max-height: 500px) {
   #start { gap: 6px; }
-  #start .logo .en { font-size: 13px; letter-spacing: 8px; margin-top: 3px; }
+  #start .logo .en { font-size: 13px; letter-spacing: .25em; margin-top: 3px; }
   #start .how { padding: 6px 12px; line-height: 1.5; }
   #q-seg { margin: 2px 0 0; max-width: 92vw; flex-wrap: nowrap; white-space: nowrap; }
   #q-seg button { padding: 4px 10px; min-height: 32px; }
 }
 @media (max-height: 400px) {
   #start .logo .ko { font-size: 36px; letter-spacing: 3px; }
-  #start .logo .en { font-size: 12px; letter-spacing: 6px; }
+  #start .logo .en { font-size: 12px; letter-spacing: .25em; }
   #start > .how { max-width: 80vw; }   /* 안내 한 줄로 */
 }
 /* 12/15 손맛: 맞힘 표시 종류 — 조끼(파랑), 조끼 깨짐(크게·파란 고리), 머리(금색·조금 크게), 처치(빨강 + 퍼지는 고리) */
@@ -441,7 +441,7 @@ body.mob #items { justify-content: flex-start; }
 @media (prefers-reduced-motion: reduce) { #hitmark.pop, #hitmark.kill.pop { animation: none; } }
 
 /* ───────── 경험치·레벨·꾸미기 (12/15, island-prog.js) ───────── */
-#prog-badge { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px 6px 12px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(8, 30, 38, .72); color: #fff; font: 700 14px/1.2 inherit; cursor: pointer; max-width: 92vw; }
+#prog-badge { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px 6px 12px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(8, 30, 38, .72); color: #fff; font-weight: 700; font-size: 14px; line-height: 1.2; font-family: inherit; cursor: pointer; max-width: 92vw; }
 #prog-badge .lv { font-size: 16px; color: #ffe08a; white-space: nowrap; }
 #prog-badge .pb, #r-xp .pb { position: relative; display: block; width: 110px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .18); overflow: hidden; }
 #prog-badge .pb i, #r-xp .pb i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #3fe0c5, #ffe08a); border-radius: 4px; }
@@ -484,7 +484,7 @@ body.mob #items { justify-content: flex-start; }
 #r-xp .xpbar .tot { font-size: 16px; font-weight: 800; color: #ffe08a; }
 #r-xp .xpup { margin-top: 6px; font-size: 14px; color: #fff; animation: xpPop .5s ease-out; }
 #r-xp .xpup b { color: #ffd36b; font-size: 17px; }
-#r-xp .xpup .xpeq { margin-left: 6px; min-height: 36px; padding: 4px 12px; border-radius: 12px; border: 0; background: #ffd36b; color: #2a2010; font: 700 13px inherit; cursor: pointer; }
+#r-xp .xpup .xpeq { margin-left: 6px; min-height: 44px; padding: 4px 12px; border-radius: 12px; border: 0; background: #ffd36b; color: #2a2010; font-weight: 700; font-size: 13px; font-family: inherit; cursor: pointer; }
 #r-xp .xpwait { font-size: 12px; opacity: .75; }
 #r-xp .hidden { display: none; }
 @keyframes xpPop { from { transform: scale(.7); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -503,7 +503,7 @@ body.mob #items { justify-content: flex-start; }
   #r-xp .xprow span { padding: 1px 6px; }
   #r-xp .xpbar .pb { width: 140px; }
 }
-#prog-keep { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px dashed rgba(255, 255, 255, .45); background: rgba(8, 30, 38, .55); color: #fff; font: 700 13px/1.2 inherit; cursor: pointer; max-width: 92vw; }
+#prog-keep { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px dashed rgba(255, 255, 255, .45); background: rgba(8, 30, 38, .55); color: #fff; font-weight: 700; font-size: 13px; line-height: 1.2; font-family: inherit; cursor: pointer; max-width: 92vw; }
 #prog-keep.ok { border-style: solid; border-color: rgba(63, 224, 197, .6); color: #bff6ea; }
 #keep { position: fixed; inset: 0; z-index: 61; display: flex; align-items: center; justify-content: center; background: rgba(3, 14, 18, .72); }
 #keep.hidden { display: none; }
@@ -511,7 +511,7 @@ body.mob #items { justify-content: flex-start; }
 #keep .kc > b { font-size: 18px; }
 #keep p { font-size: 14px; line-height: 1.5; margin: 8px 0 12px; }
 #keep .kr { display: flex; gap: 8px; justify-content: flex-end; }
-#keep button { min-height: 44px; padding: 6px 16px; border-radius: 12px; font: 700 15px inherit; cursor: pointer; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; }
+#keep button { min-height: 44px; padding: 6px 16px; border-radius: 12px; font-weight: 700; font-size: 15px; font-family: inherit; cursor: pointer; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .08); color: #fff; }
 #keep .kgo { background: #ffd36b; color: #2a2010; border-color: #ffd36b; }
 #start #prog-badge + #prog-keep { margin-top: -8px; }
 @media (max-height: 500px) { #prog-keep { min-height: 44px; padding: 4px 12px; font-size: 12px; } #start #prog-badge + #prog-keep { margin-top: -2px; } }
@@ -526,3 +526,16 @@ body.mob #items { justify-content: flex-start; }
 #opt-row .opt:active { transform: scale(.97); }
 #opt-desc { font-size: 13px; opacity: .88; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); min-height: 1em; }
 @media (max-height: 500px) { #opt-row .opt { padding: 2px 12px 2px 14px; } #opt-row .opt small { font-size: 12px; } #opt-row .opt b { font-size: 15px; } #opt-desc { font-size: 12px; } }
+
+/* ───────── 12/15 부드럽게(BK '딱딱한 글씨체나 각진 도형 … 바꿔줘요') ───────── */
+/* 폰 가로 첫 화면: 로고 옆에 레벨 막대를 두어 한 줄을 아끼고, 844×390·667×375 에서 넘기지 않고 한 화면에 */
+@media (max-height: 500px) {
+  body.mob #start { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 5px; justify-items: start; align-items: center; align-content: center; align-content: safe center; padding-top: 6px; padding-bottom: 6px; }
+  body.mob #start::before, body.mob #start::after { display: none; }
+  body.mob #start > * { grid-column: 1 / -1; }
+  body.mob #start > .logo { grid-column: 1; }
+  body.mob #start > #prog-badge { grid-column: 2; }
+  body.mob #net-btns { margin-top: 0; justify-content: flex-start; }
+  body.mob #btn-start { font-size: 20px; }
+  body.mob #start .how { padding: 4px 12px; }
+}
