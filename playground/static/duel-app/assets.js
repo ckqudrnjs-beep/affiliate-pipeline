@@ -2851,7 +2851,29 @@ window.GAME_ASSETS = (() => {
     return { group, w: 2.3 * scale, h: 1.5 * scale, d: 2.1 * scale };
   }
 
+  // 2026-12-15 네온 듀얼 전용 추가(에잇섬은 부르지 않음, createWeaponModel 은 그대로).
+  // 긴 총은 받치는 왼손이 총 몸통 밑에 묻혀 '한 손만 보인다'는 지적(비평 r4·감독관) →
+  // createWeaponModel 이 만든 왼팔을 떼고, 같은 재질로 총 옆면(화면 쪽)을 쥐고 팔이 화면 왼쪽 아래에서 들어오게 다시 붙임.
+  // 손 위치만 바뀌고 총구 위치·총 모양·반동 값은 그대로.
+  const SUPPORT_REFIT = { pulse: 1, ak47: 1, m4: 1, sniper: 1, shotgun: 1, icegun: 1 };
+  function refitSupportArm(built, weaponId) {
+    if (!built || !built.group || !SUPPORT_REFIT[weaponId]) return false;
+    const g = built.group;
+    const old = g.children.find(o => o.isGroup && o.position.x < -0.2 && o.children.length >= 5);
+    if (!old) return false;
+    const [sleeve, bracer, cuff, led, handGroup] = old.children;
+    if (!sleeve || !sleeve.material || !handGroup || !handGroup.isGroup) return false;
+    const hand = handGroup.position.clone().applyQuaternion(old.quaternion).add(old.position);
+    const mats = { sleeveMat: sleeve.material, bracerMat: bracer.material, gloveMat: cuff.material, glowMat: led.material };
+    g.remove(old);
+    const handPos = new THREE.Vector3(-0.034, hand.y + 0.004, hand.z);
+    const elbowPos = new THREE.Vector3(-0.40, -0.33, hand.z + 0.42);
+    addTacticalArm(g, handPos, elbowPos, mats, { isLeft: true, scale: 1.0, fingerSpread: 1.1 });
+    return true;
+  }
+
   return {
+    refitSupportArm,
     makeMuzzleFlash,
     createEnvironmentMap,
     createSmoothBox,

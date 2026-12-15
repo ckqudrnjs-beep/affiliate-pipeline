@@ -460,7 +460,7 @@
 
     const qBtn = document.getElementById("btn-quality");
     if (qBtn) {
-      qBtn.textContent = isHigh ? "✨ 화질: 고화질" : "⚡ 화질: 60FPS 쾌적";
+      qBtn.textContent = isHigh ? "✨ 화질: 고화질" : "⚡ 화질: 부드럽게";
     }
   }
 
@@ -535,6 +535,7 @@
     const built = window.GAME_ASSETS.createWeaponModel(weaponId, accentHex);
     weaponMesh = built.group;
     weaponMuzzleLocal = built.muzzlePos;
+    if (window.GAME_ASSETS.refitSupportArm) window.GAME_ASSETS.refitSupportArm(built, weaponId); // 받치는 왼손이 보이게(겉모습만)
     weaponMesh.position.set(0.24, -0.34, -0.44);
     weaponMesh.scale.setScalar(VM_SCALE);
     tintViewModel(weaponMesh, accentHex);
@@ -707,13 +708,13 @@
     addBox(-48, 8, 0, 2.0, 16, 96, 0xe2e8f0, 0x64748b, texSet.concrete);
     addBox(48, 8, 0, 2.0, 16, 96, 0xe2e8f0, 0x64748b, texSet.concrete);
 
-    placeBanner("RED ZONE // ALPHA", 0xfb4966, 0, 11.4, -46.8, 0, 13.0, 2.6);
-    placeBanner("BLUE ZONE // BRAVO", 0x38bdf8, 0, 11.4, 46.8, Math.PI, 13.0, 2.6);
-    placeBanner("NEON DUEL ARENA", 0xfacc15, -46.8, 10.8, 0, Math.PI / 2, 13.0, 2.5);
-    const mapBannerText = mapId === "dock" ? "SECTOR 01 // DOCK"
-      : (mapId === "court" ? "CYBER COURT // APEX"
-      : (mapId === "forest" ? "EMERALD CANYON // FOREST"
-      : (mapId === "desert" ? "SUNSET RUINS // DESERT" : "SKY ARENA // ZENITH")));
+    placeBanner("레드 팀 진영", 0xfb4966, 0, 11.4, -46.8, 0, 13.0, 2.6);
+    placeBanner("블루 팀 진영", 0x38bdf8, 0, 11.4, 46.8, Math.PI, 13.0, 2.6);
+    placeBanner("네온 듀얼 아레나", 0xfacc15, -46.8, 10.8, 0, Math.PI / 2, 13.0, 2.5);
+    const mapBannerText = mapId === "dock" ? "네온 컨테이너"
+      : (mapId === "court" ? "사이버 코트"
+      : (mapId === "forest" ? "에메랄드 숲"
+      : (mapId === "desert" ? "선셋 유적" : "스카이 아레나")));
     placeBanner(mapBannerText, 0x38bdf8, 46.8, 10.8, 0, -Math.PI / 2, 13.0, 2.5);
 
     if (mapId === "dock") {
@@ -789,12 +790,12 @@
       const blueArch = window.GAME_ASSETS.createNeonArch(9.2, 5.6, 0x38bdf8);
       blueArch.position.set(0, 0, 14.8);
       scene.add(blueArch);
-      placeBanner("BLUE SECTOR", 0x38bdf8, 0, 6.75, 14.8, 0, 5.6, 1.35);
+      placeBanner("블루 구역", 0x38bdf8, 0, 6.75, 14.8, 0, 5.6, 1.35);
 
       const redArch = window.GAME_ASSETS.createNeonArch(9.2, 5.6, 0xfb4966);
       redArch.position.set(0, 0, -14.8);
       scene.add(redArch);
-      placeBanner("RED SECTOR", 0xfb4966, 0, 6.75, -14.8, 0, 5.6, 1.35);
+      placeBanner("레드 구역", 0xfb4966, 0, 6.75, -14.8, 0, 5.6, 1.35);
 
       // Tactical Crates & Energy Barrels
       placeTacticalCrate(-16.0, 12.0, "blue");
@@ -844,12 +845,12 @@
       const blueArch = window.GAME_ASSETS.createNeonArch(9.2, 5.8, 0x38bdf8);
       blueArch.position.set(0, 0, 14.5);
       scene.add(blueArch);
-      placeBanner("BLUE SKYWAY", 0x38bdf8, 0, 6.95, 14.5, 0, 5.6, 1.35);
+      placeBanner("블루 하늘길", 0x38bdf8, 0, 6.95, 14.5, 0, 5.6, 1.35);
 
       const redArch = window.GAME_ASSETS.createNeonArch(9.2, 5.8, 0xfb4966);
       redArch.position.set(0, 0, -14.5);
       scene.add(redArch);
-      placeBanner("RED SKYWAY", 0xfb4966, 0, 6.95, -14.5, 0, 5.6, 1.35);
+      placeBanner("레드 하늘길", 0xfb4966, 0, 6.95, -14.5, 0, 5.6, 1.35);
 
       // Symmetric Tactical Crates & Energy Barrels
       placeTacticalCrate(-12.5, 10.5, "blue");
@@ -1330,7 +1331,7 @@
       m.group.position.set(x, 0, -38);
       bots.push({
         id: `enemy_${i}`,
-        name: LS ? LS.n : (targetPerTeam === 2 ? `STRIKER-${i + 1}` : "SHADOW ACE"),
+        name: LS ? LS.n : (targetPerTeam === 2 ? `돌격수 ${i + 1}` : "그림자 에이스"),
         team: "enemy",
         hp: LS && LS.hp ? LS.hp : 100,
         maxHp: LS && LS.hp ? LS.hp : 100,
@@ -1349,7 +1350,7 @@
       m.group.position.set(5, 0, 23);
       bots.push({
         id: `ally_${i}`,
-        name: "VANGUARD",
+        name: "선봉",
         team: "ally",
         hp: 100,
         maxHp: 100,
@@ -1788,7 +1789,7 @@
     for (const [targetId, agg] of Object.entries(remoteHits)) {
       showPlayerHitFeedback(agg.dmg, agg.isHead);
       flashHitBody(remotePlayers[targetId]?.mesh, agg.isHead);
-      sendNetMessage({ type: "hit", targetId, dmg: agg.dmg, attacker: "PLAYER", killerId: net.myId, isHead: agg.isHead });
+      sendNetMessage({ type: "hit", targetId, dmg: agg.dmg, attacker: "상대", killerId: net.myId, isHead: agg.isHead });
     }
 
     updateHUD();
@@ -2543,7 +2544,7 @@
       player.alive = false;
       addKillFeed(attackerName, "YOU", false);
       if (killerId) {
-        const myName = net.roster.find(r => r.id === net.myId)?.name || "OPPONENT";
+        const myName = net.roster.find(r => r.id === net.myId)?.name || "상대";
         sendNetMessage({ type: "kill", killerId, victimName: myName, isHead });
       }
       // 5락실: 라운드가 끝나면 상태 전송이 멈추므로, 쓰러졌다는 상태를 먼저 바로 보냄
@@ -3226,7 +3227,7 @@
 
     const squadEl = document.getElementById("squad-status");
     const allyBots = bots.filter(b => b.team === "ally");
-    squadEl.innerHTML = allyBots.map(b => `<div class="squad-chip"><span>${b.name} (아군 AI)</span><span>${b.alive ? `HP ${b.hp}` : "전사"}</span></div>`).join("");
+    squadEl.innerHTML = allyBots.map(b => `<div class="squad-chip"><span>${b.name} (아군 AI)</span><span>${b.alive ? `체력 ${b.hp}` : "전사"}</span></div>`).join("");
   }
 
   function updateAimAssist(dt) {
@@ -3634,7 +3635,7 @@
           if (d < 7.5) {
             const dmg = Math.round(85 * (1 - d / 8.5));
             showPlayerHitFeedback(dmg, false);
-            sendNetMessage({ type: "hit", targetId: rp.id, dmg, attacker: "FRAG", killerId: net.myId, isHead: false });
+            sendNetMessage({ type: "hit", targetId: rp.id, dmg, attacker: "수류탄", killerId: net.myId, isHead: false });
           }
         });
         g.mesh.visible = false;
@@ -3943,7 +3944,7 @@
     } else if (msg.type === "roster") {
       // 5락실: 다른 사람이 보낸 명단은 모양을 확인하고 이름을 자른다(사이트와 같은 주소라 글자 주입 차단)
       if (!Array.isArray(msg.roster)) return;
-      net.roster = msg.roster.slice(0, 4).map(r => ({ id: String(r && r.id || "").slice(0, 64), name: String(r && r.name || "PLAYER").slice(0, 16), team: r && r.team === "enemy" ? "enemy" : "ally", slot: Number(r && r.slot) || 0, skin: safeSkin(r && r.skin) }));
+      net.roster = msg.roster.slice(0, 4).map(r => ({ id: String(r && r.id || "").slice(0, 64), name: String(r && r.name || "참가자").slice(0, 16), team: r && r.team === "enemy" ? "enemy" : "ally", slot: Number(r && r.slot) || 0, skin: safeSkin(r && r.skin) }));
       renderRoster();
     } else if (msg.type === "start") {
       cfg.mode = msg.mode;
@@ -4006,10 +4007,10 @@
       lastHitBySender[fromId] = now;
       const safeDmg = Math.max(1, Math.min(180, Math.round(Number(msg.dmg) || 0)));
       const fromPos = remotePlayers[fromId]?.pos || null;
-      damagePlayer(safeDmg, msg.attacker || "ENEMY", msg.killerId, !!msg.isHead, fromPos);
+      damagePlayer(safeDmg, msg.attacker || "적", msg.killerId, !!msg.isHead, fromPos);
     } else if (msg.type === "kill" && msg.killerId === net.myId) {
-      showElimBanner(msg.victimName || "ENEMY", !!msg.isHead);
-      addKillFeed("YOU", msg.victimName || "ENEMY", true);
+      showElimBanner(msg.victimName || "적", !!msg.isHead);
+      addKillFeed("YOU", msg.victimName || "적", true);
       recordMissionProgress("kill");
       if (msg.isHead) recordMissionProgress("head");
     }
@@ -4026,7 +4027,7 @@
     st.textContent = `방 코드: ${net.roomCode} (${net.roster.length}/4명 접속 중 · 1대1은 2명, 2대2는 4명이 모이면 시작)`;
     el.innerHTML = net.roster.map(r => `
       <div class="roster-slot ${r.team === "enemy" ? "red" : ""}">
-        <strong>${escHtml(r.name)}</strong> (${r.team === "ally" ? "BLUE" : "RED"})
+        <strong>${escHtml(r.name)}</strong> (${r.team === "ally" ? "파랑" : "빨강"})
       </div>
     `).join("");
   }
@@ -4041,7 +4042,7 @@
     net.roomCode = code;
     net.myId = code;
     net.conns = {};
-    net.roster = [{ id: code, name: career.nick || "HOST (나)", team: "ally", slot: 0, skin: safeSkin(cfg.skin) }];
+    net.roster = [{ id: code, name: career.nick || "방장 (나)", team: "ally", slot: 0, skin: safeSkin(cfg.skin) }];
 
     net.peer.on("open", () => {
       document.getElementById("room-code-input").value = code;
@@ -4064,7 +4065,7 @@
         if (net.roster.some(r => r.id === conn.peer)) return;
         const slot = net.roster.length;
         const team = slot % 2 === 1 ? "enemy" : "ally";
-        net.roster.push({ id: conn.peer, name: guestName || `PLAYER ${slot + 1}`, team, slot, skin: safeSkin(guestSkin) });
+        net.roster.push({ id: conn.peer, name: guestName || `참가자 ${slot + 1}`, team, slot, skin: safeSkin(guestSkin) });
         cfg.mode = net.roster.length > 2 ? "2v2" : "1v1";
         sendNetMessage({ type: "roster", roster: net.roster });
         renderRoster();
@@ -4112,7 +4113,7 @@
       net.hostConn = conn;
       conn.on("open", () => {
         connected = true;
-        conn.send({ type: "hello", name: career.nick || "GUEST", skin: safeSkin(cfg.skin) });
+        conn.send({ type: "hello", name: career.nick || "손님", skin: safeSkin(cfg.skin) });
         document.getElementById("room-status").textContent = `${code} 방 접속 완료! 방장이 시작하길 기다리는 중...`;
       });
       conn.on("data", data => handleNetMessage(data, code));
@@ -4146,7 +4147,7 @@
   }
   function pubAnnounce() {
     if (!publicRoom || !net.isHost || !net.roomCode || !net.peer || net.peer.destroyed || inMatch) return;
-    pubPost("open", { c: net.roomCode, n: career.nick || "HOST", m: net.roster.length > 2 ? "2v2" : "1v1", map: cfg.map, p: net.roster.length }).then(r => {
+    pubPost("open", { c: net.roomCode, n: career.nick || "방장", m: net.roster.length > 2 ? "2v2" : "1v1", map: cfg.map, p: net.roster.length }).then(r => {
       if (r && r.ok === false && r.error === "limit") setRoomNote("공개방은 한 사람이 2개까지만 열 수 있어요.");
     });
   }
@@ -4230,7 +4231,7 @@
     const save = () => { try { localStorage.setItem("neon_duel_avatar_v1", cfg.skin); } catch (err) {} };
     const announce = () => {
       if (net.isHost && net.roster[0]) { net.roster[0].skin = cfg.skin; sendNetMessage({ type: "roster", roster: net.roster }); }
-      else if (net.hostConn && net.hostConn.open) net.hostConn.send({ type: "hello", name: career.nick || "GUEST", skin: cfg.skin });
+      else if (net.hostConn && net.hostConn.open) net.hostConn.send({ type: "hello", name: career.nick || "손님", skin: cfg.skin });
     };
     // 5락실 쪽에서 고른 것(gitem)을 따르고, 안 가진 유료 항목은 무료 기본으로 되돌림
     const syncOwned = () => {
@@ -4447,11 +4448,11 @@
     });
     document.getElementById("btn-sfx").addEventListener("click", e => {
       const on = window.FPS_AUDIO.toggle();
-      e.target.textContent = on ? "🔊 효과음 ON" : "🔇 효과음 OFF";
+      e.target.textContent = on ? "🔊 효과음 켬" : "🔇 효과음 끔";
     });
     document.getElementById("btn-bgm")?.addEventListener("click", e => {
       const on = window.FPS_AUDIO.toggleBgm();
-      e.target.textContent = on ? "🎵 배경음 ON" : "🔇 배경음 OFF";
+      e.target.textContent = on ? "🎵 배경음 켬" : "🔇 배경음 끔";
       if (on && inMatch) window.FPS_AUDIO.startBgm();
     });
     document.getElementById("btn-legal")?.addEventListener("click", () => {
@@ -4515,7 +4516,7 @@
     document.getElementById("btn-join-room").addEventListener("click", () => joinRoom());
     document.getElementById("btn-mobile-toggle").addEventListener("click", e => {
       mobileMode = mobileMode === "auto" ? "on" : (mobileMode === "on" ? "off" : "auto");
-      const labels = { auto: "📱 모바일 UI: 자동", on: "📱 모바일 UI: ON", off: "📱 모바일 UI: OFF" };
+      const labels = { auto: "📱 터치 단추: 자동", on: "📱 터치 단추: 켬", off: "📱 터치 단추: 끔" };
       e.target.textContent = labels[mobileMode];
       updateMobileUI();
     });
