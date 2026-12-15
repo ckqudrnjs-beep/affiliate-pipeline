@@ -80,7 +80,7 @@ function finish(){if(window.Bonus)Bonus.played('majority');const n=qs.length,e=$
 function review(){const l=$('ls'),open=l.hidden;if(open&&!l.innerHTML)l.innerHTML=qs.map((q,k)=>{const g=log[k];if(!g)return'';const pb=100-g.pa,wa=g.tie||q.na>q.nb,wb=g.tie||q.nb>q.na,row=(txt,p,w,me)=>'<span'+(w?' class="m"':'')+'><u>'+esc(txt)+'</u>'+(me?'<s>내 선택</s>':'')+'<em>'+p+'%</em></span>';
   return'<li class="'+(g.ok?'ok':'no')+'"><b>'+(k+1)+'<small>'+(g.tie?'반반':g.ok?'정답':'땡')+'</small></b><div>'+row(q.a,g.pa,wa,g.o==='a')+row(q.b,pb,wb,g.o==='b')+'</div></li>'}).join('');
  l.hidden=!open;$('rv2').hidden=!open;$('end').classList.toggle('open',open);$('rv').setAttribute('aria-expanded',open?'true':'false');$('rvt').textContent=open?'문제별 결과 접기 ▴':'문제별 결과 보기 ▾';if(open)l.scrollIntoView({block:'nearest',behavior:'smooth'})}
-$('ba').onclick=()=>pick('a');$('bb').onclick=()=>pick('b');$('rv').onclick=review;$('rv2').onclick=()=>{review();$('end').scrollIntoView({block:'nearest'})};
+$('ba').onclick=()=>pick('a');$('bb').onclick=()=>pick('b');$('rv').onclick=review;$('rv2').onclick=()=>{review();$('end').scrollIntoView({block:'center'});$('rv').focus({preventScroll:true})};
 $('again').onclick=()=>{ac();fresh=1;endT.forEach(clearTimeout);endT=[];$('ls').innerHTML='';$('end').hidden=true;$('box').hidden=false;$('vs').hidden=true;$('prog').textContent='';$('scr').textContent='';dots($('dots'),0);init();$('box').scrollIntoView({block:'nearest'})};
 // PC 키: ←/→ 또는 1/2. 게임 칸이 화면에 절반 이상 보일 때만, 입력 칸·링크에 초점이 있으면 건드리지 않는다
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const k=e.key,o=(k==='ArrowLeft'||k==='1')?'a':(k==='ArrowRight'||k==='2')?'b':null;if(!o)return;
