@@ -536,13 +536,13 @@ function layout() {
 /* ---------- 입력 ---------- */
 const keys = {}; let ptr = null;
 function toField(e) { const b = cv.getBoundingClientRect(), X = e.clientX - b.left, Y = e.clientY - b.top; return lay.rot ? [(Y - lay.ff) / lay.s, (lay.fe - X) / lay.s] : [(X - lay.ox) / lay.s, (Y - lay.oy) / lay.s]; }
-/* 화면 크기(BK 12/15 '화면이 너무 작다'): 큰 화면(기본) = 가로 화면에서 판을 눕혀 꽉 채움, 작은 화면 = 예전처럼 세로 판. 고른 값은 이 기기에 저장(sl_big) */
+/* 화면 크기(BK 12/15 '화면이 너무 작다'): 작은 화면(기본, BK 12/15 17:33) = 세로 판, 큰 화면 = 가로 화면에서 판을 눕혀 꽉 채움. 고른 값은 이 기기에 저장(sl_big) */
 let BIGV = null; // 이번 방문에서 단추로 고른 값(저장이 막힌 브라우저에서도 단추가 듣게)
 /* 판 방향이 바뀔 때(단추·창 크기·돌리기): 판 중이면 자동 멈춤(횟수 제외), 카운트다운 중이면 다시 멈춤 → 화면을 누르면 3초 뒤 계속 */
 function holdForTurn() { if (!G || G.mode !== 'play' || G.lives <= 0 || G.dead > 0) return; if (G.cd > 0) { G.cd = 0; paused = false; } pause(true, true); }
 /* 전체 화면일 때 방향 고정: 큰 화면 = 가로 고정, 작은 화면 = 고정 풀기(세워서도 볼 수 있게) */
 function orient() { const d = document; if (!(d.fullscreenElement || d.webkitFullscreenElement)) return; try { if (bigOn() && innerWidth > innerHeight) screen.orientation.lock('landscape').catch(() => {}); else screen.orientation.unlock(); } catch (e) {} }
-function bigOn() { if (BIGV !== null) return BIGV; try { return localStorage.getItem('sl_big') !== '0'; } catch (e) { return true; } }
+function bigOn() { if (BIGV !== null) return BIGV; try { return localStorage.getItem('sl_big') === '1'; } catch (e) { return false; } }
 function zoomBtn() {
   const zb = hudBtns && hudBtns.querySelector('[data-k=z]'); if (!zb) return;
   const wide = lay.cw > lay.ch * 1.15; zb.hidden = !wide; // 세로 화면(휴대폰 세로)은 이미 꽉 차서 단추가 필요 없음
