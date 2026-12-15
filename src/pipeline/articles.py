@@ -22,7 +22,8 @@ CSS = """
 .article .meta{color:var(--muted);font-size:14px}
 .article .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}.article .tw table{margin:0}
 .article .tw table.wide{min-width:600px}.article .tw td,.article .tw th{overflow-wrap:normal}
-.article .tw table.wide th:first-child,.article .tw table.wide td:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+.article .tw table.wide{border-collapse:separate;border-spacing:0}
+.article .tw table.wide th:first-child,.article .tw table.wide td:first-child{position:sticky;left:0;background:var(--bg);z-index:1;max-width:140px;box-shadow:1px 0 0 var(--line)}
 .alist{list-style:none;padding:0;margin:0}.alist li{border-bottom:1px solid var(--line);padding:22px 0}
 .naverbox ul{list-style:none;padding:0}.naverbox li{border-bottom:1px solid var(--line);padding:14px 0}
 .naverbox li a{font-weight:600}.naverbox li span{display:block;color:var(--muted);font-size:15px;margin-top:4px}
