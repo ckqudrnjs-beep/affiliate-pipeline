@@ -1067,6 +1067,10 @@
     const lower = (bone, ang) => { bone.parent.getWorldQuaternion(_pq); _q.setFromAxisAngle(_ax, ang); bone.quaternion.premultiply(_pq).premultiply(_q).premultiply(_pq.invert()); };
     rig.postAnimate = (dt, gunVisible, kick) => {
       post(dt, gunVisible, kick); sync();
+      if (rig.sit) {   // 12/15 앉은 자세(쪼그려 앉기처럼 보이던 것): 웅크린 동작이 내린 엉덩이를 쉬는 높이(= 방석 위)로 되돌리고, 몰 때는 허리를 세움
+        hipT.position.copy(_hp.copy(hipT0).sub(arm.position).applyQuaternion(invArmQ).divide(arm.scale));
+        if (rig.sit !== "seat") { const lean = rig.sit === "moto" ? 0.42 : 0.1; pointBone(T.Spine, G, 0, 1, lean + 0.06); pointBone(T.Spine1, G, 0, 1, lean); pointBone(T.Spine2, G, 0, 1, lean - 0.04); pointBone(T.Neck, G, 0, 1, 0.12); pointBone(T.Head, G, 0, 1, rig.sit === "moto" ? -0.1 : 0.02); }
+      }
       const fight = !f || !f.ai || f.ai.state === "fight";
       ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
       body.updateMatrixWorld(true);
@@ -2921,6 +2925,18 @@
   // ───────── 카메라·1인칭 ─────────
   // 3인칭 사진기(죽은 뒤·운전 V·관전)가 벽·지붕·바위 속에 들어가지 않게(12/14 지형 통과 점검): 보는 대상(ax,ay,az)에서 사진기까지 총알 광선을 쏴
   // 막히면 그 앞 0.4m 로 당김. 같은 집 안이면 천장 밑으로. 그리기만 바꿈(시뮬레이션·공정성 무관), 한 장면에 광선 하나
+  // 3인칭 운전 사진기가 잎 덩어리(island-world crowns) 속·뒤에 들면 차 쪽으로 당김(들 때는 빨리, 나올 때는 천천히). 최소 2.4m
+  let leafKs = 1;
+  function leafPull(ax, ay, az, P, dt) {
+    const C = vis && vis.crowns; if (!C) return;
+    const dx = P.x - ax, dy = P.y - ay, dz = P.z - az, L = Math.hypot(dx, dy, dz); if (L < 2.5) return;
+    const list = C.near((P.x + ax) / 2, (P.z + az) / 2);
+    const inside = (x, y, z) => { for (const q of list) { const ex = (x - q.x) / (q.rx + 0.6), ey = (y - q.y) / (q.ry + 0.6), ez = (z - q.z) / (q.rx + 0.6); if (ex * ex + ey * ey + ez * ez < 1) return true; } return false; };
+    let k = 1;
+    if (list.length && !inside(ax, ay, az)) { const n = Math.ceil(L / 0.3); for (let i = 1; i <= n; i++) { const t = i / n; if (inside(ax + dx * t, ay + dy * t, az + dz * t)) { k = Math.max(2.4 / L, (i - 1) / n); break; } } }
+    leafKs += (k - leafKs) * Math.min(1, dt * (k < leafKs ? 14 : 2.5));
+    if (leafKs < 0.999) P.set(ax + dx * leafKs, ay + dy * leafKs, az + dz * leafKs);
+  }
   function camClamp(ax, ay, az, P, id) {
     let dx = P.x - ax, dy = P.y - ay, dz = P.z - az; const L = Math.hypot(dx, dy, dz); if (L < 0.05) return;
     dx /= L; dy /= L; dz /= L;
@@ -2982,7 +2998,7 @@
       camera.rotation.set(pitch + pt * 0.6, yaw, rl * 0.5);   // 차 기울기는 일부만(어지럼 줄임)
       if (driveRig) driveRig.group.visible = false;
       driveCam = null;
-      if (window.ISLE_VEH) window.ISLE_VEH.cut = v.kind === "jeep" ? { id: v.id, h: 1.5 } : null;   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림
+      if (window.ISLE_VEH) window.ISLE_VEH.cut = v.kind === "jeep" ? { id: v.id, h: 1.68 } : null;   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림. 12/15: 1.5 → 1.68(운전대 윗반이 잘려 안 보이던 것, 앞유리 윗틀 1.8 은 그대로 잘림)
     } else if (f.alive && f.veh >= 0 && f.seat === 0 && st.vehicles[f.veh]) {
       drvYawPrev = null;
       // 운전: 3인칭(V)(마우스·오른쪽 화면으로 둘러봄), 몸은 앉은 병사
@@ -3009,6 +3025,7 @@
       driveLook.x = v.x; driveLook.z = v.z; driveLook.y = riOff ? v.y + 1.3 : driveLook.y + (v.y + 1.3 - driveLook.y) * Math.min(1, dt * 8);
       camClamp(v.x, v.y + 1.3, v.z, driveCam, f.id);   // 집·바위 옆에서 사진기가 벽·지붕 속에 들지 않게
       camera.position.copy(driveCam);
+      leafPull(v.x, v.y + 1.3, v.z, camera.position, dt);   // 12/15: 야자·나무 잎 속이면 잎 앞으로 당김
       camera.lookAt(driveLook);
       if (!driveRig) driveRig = makeSelfRig();
       if (driveRig) { driveRig.group.visible = true; seatPose(driveRig.group, f, driveRig); if (!driveRig.canSit && driveRig.actions && driveRig.actions.crouch && !driveRig._cr) { driveRig._cr = true; driveRig.actions.idle && driveRig.actions.idle.stop(); driveRig.actions.crouch.play(); } driveRig.mixer && driveRig.mixer.update(dt); driveRig.postAnimate && driveRig.postAnimate(dt, false, 0); }
