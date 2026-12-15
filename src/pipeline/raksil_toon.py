@@ -141,7 +141,8 @@ def screen_img(kind: str, t: float, data: dict):
             _fit(d, "CONTINUE?", sw / 2, 150, int(sw * 0.85), 74, (255, 214, 64))
         d.text((sw / 2, 420), str(data["n"]), font=_font(360), fill=(255, 230, 90), anchor="mm",
                stroke_width=10, stroke_fill=(120, 40, 0))
-        d.text((sw / 2, 640), "INSERT COIN", font=_font(44), fill=(255, 120, 120) if blink else (120, 60, 60), anchor="mm")
+        if not data.get("nocoin"):
+          d.text((sw / 2, 640), "INSERT COIN", font=_font(44), fill=(255, 120, 120) if blink else (120, 60, 60), anchor="mm")
     elif kind == "continue":
         c = (255, 214, 64) if int(t * 10) % 2 else (255, 255, 255)
         _fit(d, "CONTINUE!", sw / 2, sh / 2, int(sw * 0.85), 96, c, (150, 40, 0))
@@ -220,9 +221,9 @@ def coin(im, x, y, r, spin: float = 0.0, sparkle: bool = False):
             d.polygon([(sx - s, sy), (sx, sy - s * 0.25), (sx + s, sy), (sx, sy + s * 0.25)], fill=(255, 250, 200))
 
 
-def end_card(im, t: float, empty: bool = False):
+def end_card(im, t: float, empty: bool = False, face: str = "cheer"):
     """끝 외침: 환호 컷 + 두 줄 자막 (끝 0.3초는 render 가 첫 프레임 구도로 섞음)."""
-    put_ajae(im, "cheer", 960, bottom=H + 30, dy=-abs(math.sin(t * 9)) * 30, shake=4, empty=empty)
+    put_ajae(im, face, 960, bottom=H + 30, dy=-abs(math.sin(t * 9)) * 30, shake=4, empty=empty)
     from PIL import ImageDraw
     d = ImageDraw.Draw(im)
     big_text(im, SHOUT_CAP[0], 1130, color=(255, 255, 255), width=900, max_size=130)
@@ -236,50 +237,62 @@ def end_card(im, t: float, empty: bool = False):
 
 
 # ---------- 편 ----------
+def pocket_out(im, t: float, x: int = 250, y: int = 1310):
+    """뒤집어 든 빈 주머니(화면 높이 60% 자리, 크게) + 입구에서만 떨어지는 먼지."""
+    from PIL import Image, ImageDraw, ImageFilter
+    d = ImageDraw.Draw(im)
+    sw = math.sin(t * 22) * 18
+    pts = [(x - 150 + sw, y - 170), (x + 150 + sw, y - 170), (x + 120, y + 130), (x - 120, y + 130)]
+    d.polygon(pts, fill=(246, 242, 232), outline=(30, 30, 30), width=8)
+    for k in range(6):   # 바느질 선
+        yy = y - 140 + k * 45
+        d.line([x - 125 + sw * (1 - k / 6), yy, x + 125 + sw * (1 - k / 6), yy], fill=(200, 190, 175), width=4)
+    d.rectangle([x - 170 + sw, y - 210, x + 170 + sw, y - 165], fill=(112, 82, 46), outline=(30, 30, 30), width=6)   # 허리띠 쪽
+    fog = Image.new("RGBA", (W, H), (0, 0, 0, 0)); fd = ImageDraw.Draw(fog)
+    for n in range(10):   # 먼지: 주머니 입구(아래)에서만 아래로
+        q = ((t * 1.6) + n / 10) % 1.0
+        r = 18 + 40 * q
+        fd.ellipse([x - 60 + (n * 29) % 120 - r, y + 140 + q * 330 - r, x - 60 + (n * 29) % 120 + r, y + 140 + q * 330 + r],
+                   fill=(190, 185, 175, int(230 * (1 - q))))
+    fog = fog.filter(ImageFilter.GaussianBlur(5)); im.paste(fog, (0, 0), fog)
+
+
 def ep1(t: float, R: dict):
-    """이어하기 10초 (10.7초). 감독관 1회 반영: 빈 주머니+먼지, 콧수염 동전, GAME OVER, 0.1초 컷, 오열 1.3초."""
+    """이어하기 10초 (10.7초). 감독관 2회 반영: 빈 주머니 크게, INSERT COIN 겹침 없앰, 콧수염 동전, 정적 0.4초, 게임 0.45초 슬로."""
     im = background()
-    rng = random.Random(int(t * 30))
     E = dict(empty=True)
     if t < 1.4:
-        put_screen(im, screen_img("countdown", t, {"n": 9}))
-        put_ajae(im, "shock", 940, shake=10 + 8 * math.sin(t * 30), **E)
-        if t > 0.35:   # 뒤집힌 빈 주머니 + 먼지 한 줌
-            from PIL import Image, ImageDraw, ImageFilter
-            d = ImageDraw.Draw(im)
-            d.polygon([(700, 1840), (820, 1840), (795, 1915), (725, 1915)], fill=(245, 240, 230), outline=(30, 30, 30), width=5)
-            k = min(1.0, (t - 0.35) / 0.8)
-            fog = Image.new("RGBA", (W, H), (0, 0, 0, 0)); fd = ImageDraw.Draw(fog)
-            for n in range(14):
-                a = n * 0.45 - 2.6
-                r = 30 + 70 * k * (0.5 + 0.5 * ((n * 37) % 7) / 7)
-                cx, cy = 760 + math.cos(a) * 230 * k, 1800 + math.sin(a) * 300 * k
-                fd.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(205, 200, 190, int(220 * (1 - 0.5 * k))))
-            fog = fog.filter(ImageFilter.GaussianBlur(6)); im.paste(fog, (0, 0), fog)
-        big_text(im, "동전 어딨어!!", 1130)
+        put_screen(im, screen_img("countdown", t, {"n": 9, "nocoin": True}))
+        put_ajae(im, "shock", 940, x=640, shake=10 + 8 * math.sin(t * 30), **E)
+        if t > 0.3:
+            pocket_out(im, t)
+        big_text(im, "동전 어딨어!!", 990)
     elif t < 2.6:
-        n = 8 - int((t - 1.4) / 0.25)
-        put_screen(im, screen_img("countdown", t, {"n": max(4, n)}), shake=6 + (t - 1.4) * 10)
-        put_ajae(im, "shock", 940, flip=int(t * 8) % 2 == 1, shake=12 + (t - 1.4) * 14, **E)
-        big_text(im, "동전 어딨어!!", 1130)
+        n = 8 - int((t - 1.4) / 0.24)
+        put_screen(im, screen_img("countdown", t, {"n": max(4, n), "nocoin": True}), shake=6 + (t - 1.4) * 10)
+        if t < 1.9:
+            put_ajae(im, "shock", 940, flip=int(t * 8) % 2 == 1, shake=12 + (t - 1.4) * 14, **E)
+        else:   # 얼굴 확대 컷
+            put_ajae(im, "shock", 1500, bottom=H + 380, shake=10, **E)
+        big_text(im, "동전 어딨어!!", 990)
     elif t < 3.4:
         z = 1.0 + (t - 2.6) * 0.5
         put_screen(im, screen_img("countdown", t, {"n": 3, "steady": True}))
         put_ajae(im, "shock", int(940 * z), bottom=H + 40 + int((z - 1) * 300), **E)
     elif t < 4.8:
-        put_screen(im, screen_img("countdown", t, {"n": 2 if t < 4.1 else 1, "steady": True}))
+        put_screen(im, screen_img("countdown", t, {"n": 2 if t < 4.1 else 1, "steady": True, "nocoin": True}))
         put_ajae(im, "sly", 900, **E)
-        p = min(1.0, (t - 3.4) / 0.3)
-        # 콧수염(약 710,1490) 속에서 위로 '쑥' → 화면 폭 30% 크기
-        coin(im, 710 - 70 * p, 1490 - 200 * p, int(30 + 140 * p), spin=t * 3 if p >= 1 else 0, sparkle=p >= 1)
-        big_text(im, "수염 비상금", 960, color=(255, 255, 255))
+        p = min(1.0, (t - 3.4) / 0.35)
+        # 콧수염 한가운데(약 704,1515)에서 '쑥' → 얼굴 오른쪽에 화면 폭 30% 크기로
+        coin(im, int(704 + 96 * p), int(1515 - 135 * p), int(18 + 152 * p), spin=t * 3 if p >= 1 else 0, sparkle=p >= 1)
+        big_text(im, "수염 비상금", 990, color=(255, 255, 255))
     elif t < 5.4:
-        put_screen(im, screen_img("countdown" if t < 5.2 else "continue", t, {"n": 1, "steady": True}))
+        put_screen(im, screen_img("countdown" if t < 5.2 else "continue", t, {"n": 1, "steady": True, "nocoin": True}))
         put_ajae(im, "sly", 900, **E)
         p = min(1.0, (t - 4.8) / 0.35)
         from PIL import ImageDraw
         d = ImageDraw.Draw(im)
-        sx, sy, ex, ey = 640, 1290, 540, 960
+        sx, sy, ex, ey = 800, 1380, 540, 960
         for k in range(10):   # 굵은 궤적
             q = p * k / 10
             x, y = sx + (ex - sx) * q, sy + (ey - sy) * q - math.sin(q * math.pi) * 200
@@ -289,30 +302,33 @@ def ep1(t: float, R: dict):
             coin(im, int(x), int(y), int(170 - 110 * p), spin=t * 14)
         else:
             big_text(im, "철컥!", 1150, color=(255, 255, 255), max_size=200, width=520)
-    elif t < 6.0:
+    elif t < 5.9:
         put_screen(im, screen_img("continue", t, {}))
-        k = (t - 5.4) / 0.6
+        k = (t - 5.4) / 0.5
         put_ajae(im, "cheer", 940, dy=-math.sin(min(1, k * 2) * math.pi) * 160, squash=0.08 * math.sin(k * 12), **E)
         big_text(im, "살았다아!!", 1060, color=(255, 230, 60))
     elif t < 7.7:
-        gt = t - 6.0
-        dead = gt >= 0.1
+        gt = t - 5.9
+        slow = 0.45   # 실제 0.1초(3프레임)를 0.45초 슬로로: 무슨 게임인지 보이게 (자막은 실제 0.1초)
+        fr = min(3.0, gt / slow * 3) if gt < slow else 3.0
+        dead = gt >= slow
         put_ajae(im, "focus", 900, **E)
-        put_screen(im, screen_img("game", min(gt, 0.15), {**R["d1"], "over": gt >= 0.2}))
+        put_screen(im, screen_img("game", 0, {**R["d1"], "frame": fr, "over": gt >= slow + 0.1}))
         im = cam(im, 1.6, cy=650)
         if dead:
-            flash(im, 1.0 - (gt - 0.1) / 0.15)
-            if gt < 0.45:
-                im = cam(im, 1.0 + 0.03 * math.sin(gt * 90))
-        if gt >= 0.3:
+            dt = gt - slow
+            flash(im, 1.0 - dt / 0.15)
+            if dt < 0.35:
+                im = cam(im, 1.0 + 0.03 * math.sin(dt * 90))
+        if gt >= slow + 0.2:
             big_text(im, "0.1초 컷", 1160, color=(255, 255, 255), width=900, max_size=240, stroke=(200, 0, 0))
     elif t < 9.0:
         k = (t - 7.7) / 1.3
-        put_screen(im, screen_img("game", 0.15, {**R["d1"], "over": True}))
+        put_screen(im, screen_img("game", 0, {**R["d1"], "frame": 3, "over": True}))
         put_ajae(im, "cry", int(1400 + 160 * k), bottom=H + 60, shake=3, **E)   # 반전: 오열 화면 60% 이상, 1.3초
-    else:
-        put_screen(im, screen_img("countdown", t, {"n": 9}))
-        end_card(im, t - 9.0, empty=True)
+    else:   # 끝 외침: 눈물 젖은 얼굴 그대로
+        put_screen(im, screen_img("game", 0, {**R["d1"], "frame": 3, "over": True}))
+        end_card(im, t - 9.0, empty=True, face="cry")
     return im
 
 
@@ -325,15 +341,14 @@ def ep2(t: float, R: dict):
         screen_tag(im, "최고 49층")
         put_ajae(im, "shock", 940, shake=6)
         phone(im, 820, 1350, t, caller=True)
-        big_text(im, "하필 지금?!", 1100)
+        big_text(im, "여, 여보?!", 1100)
     elif t < 3.0:
         put_screen(im, screen_img("game", 0, g))
         screen_tag(im, "최고 49층")
         put_ajae(im, "focus", 920, shake=2)
-        phone(im, 880, 1330, t, caller=False)
+        phone(im, 255, 1360, t, caller=False, small=True)   # 귀에 대고 속삭임
         big_text(im, "나 회의 중.", 1100)
     elif t < 5.0:
-        put_ajae(im, "focus", 920)
         put_screen(im, screen_img("game", t - 3.0, g))
         im = cam(im, 1.6, cy=650)
         if t - 3.0 >= 1.0:   # 50층 (실제 녹화 30번째 프레임)
@@ -345,10 +360,13 @@ def ep2(t: float, R: dict):
         phone(im, 860, 1400, t, caller=False)
     elif t < 7.2:
         put_screen(im, screen_img("game", 2.0, g))
-        k = min(1.0, (t - 5.5) / 0.3)
-        put_ajae(im, "shock", int(940 + 260 * k), x=440, bottom=H + 80, shake=3)   # 반전: 경악 화면 60% 이상
-        phone(im, 900, 1560, t, caller=False)
-        wife_says(im, "회의 중에 신기록?", 900, 1250)
+        k = min(1.0, (t - 5.5) / 0.25)
+        put_ajae(im, "shock", int(1000 + 600 * k), x=470, bottom=H + 260, shake=6)   # 반전: 질린 얼굴 화면 60% 이상, 떨림
+        from PIL import Image
+        pale = Image.new("RGB", im.size, (225, 235, 255)); im.paste(Image.blend(im, pale, 0.28 * k))
+        pk = min(1.0, (t - 5.5) / 0.12)
+        phone(im, 860, 1500, t, caller=False)
+        wife_says(im, "회의 중에 신기록?", 860, 1240, pop=pk)
     elif t < 8.6:
         put_screen(im, screen_img("game", 2.0, g))
         put_ajae(im, "cheer", 940, dy=-abs(math.sin((t - 7.2) * 8)) * 40)
@@ -374,16 +392,21 @@ def screen_tag(im, text: str):
     d.text((540, 630), text, font=_font(96), fill=(255, 230, 60), anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0))
 
 
-def wife_says(im, text: str, px: int, py: int):
-    """아내 말: 전화기에서 나오는 분홍 테두리 큰 말풍선 + '여보' 표시."""
+def wife_says(im, text: str, px: int, py: int, pop: float = 1.0):
+    """아내 말: 전화기(px,py=전화 윗변)에서 튀어나오는 분홍 테두리 큰 말풍선 + '여보' 표시. pop 0→1 = 튀어나옴."""
     from PIL import ImageDraw
     d = ImageDraw.Draw(im)
-    f = _font(96)
+    size = 150
+    while size > 80 and d.textlength(text, font=_font(size)) > 940:
+        size -= 6
+    f = _font(size)
     tw = d.textlength(text, font=f)
-    x0, y0, x1, y1 = 540 - tw / 2 - 50, 930, 540 + tw / 2 + 50, 1110
-    d.polygon([(px - 60, y1 - 6), (px + 10, py - 180), (px - 150, y1 - 6)], fill=(255, 255, 255), outline=(255, 80, 150))
+    cy = py - 60 - (py - 60 - 980) * pop
+    x0, y0, x1, y1 = 540 - tw / 2 - 30, cy - size * 0.75, 540 + tw / 2 + 30, cy + size * 0.75
+    d.polygon([(px - 120, y1 - 8), (px, py + 10), (px - 10, y1 - 8)], fill=(255, 255, 255), outline=(255, 80, 150))
     d.rounded_rectangle([x0, y0, x1, y1], 50, fill=(255, 255, 255), outline=(255, 80, 150), width=12)
     d.text((540, (y0 + y1) / 2), text, font=f, fill=(20, 20, 20), anchor="mm")
+    d.line([(px - 112, y1 - 9), (px - 18, y1 - 9)], fill=(255, 255, 255), width=14)
     d.rounded_rectangle([x0, y0 - 80, x0 + 190, y0 - 6], 22, fill=(255, 80, 150))
     d.text((x0 + 95, y0 - 43), "여보", font=_font(56), fill=(255, 255, 255), anchor="mm")
 
@@ -396,24 +419,30 @@ def ep3(t: float, R: dict):
     over = {**g, "frame": 92, "over": True}
     if t < 1.4:
         put_screen(im, screen_img("game", 0, {**g, "frame": 30}))
-        put_ajae(im, "focus", 920, x=470)
-        candy(im, t, up=min(1.0, t / 0.3))
-        bubble(im, "아저씨, 그거 쉬워요", 560, 1090, (900, 1400), size=72)
+        z = 0.0 if t < 0.7 else min(1.0, (t - 0.7) / 0.2)   # 0.7초: 아재 얼굴로 확 당김
+        put_ajae(im, "focus", int(920 + 260 * z), x=470, bottom=H + 40 + int(160 * z), shake=3 * z)
+        candy(im, t, up=0.0 if t < 0.1 else min(1.0, (t - 0.1) / 0.2))
+        bubble(im, "아저씨, 그거 쉬워요", 540, 1090, (900, 1400), size=92)
         big_text(im, "초딩한테 털림", 780, width=900)
     elif t < 3.0:
         put_screen(im, screen_img("game", 0, {**g, "frame": 30}))
         k = (t - 1.4)
         put_ajae(im, "sly", 900, x=470, flip=True, dy=math.sin(k * 20) * 10 if k > 0.6 else 0)
         candy(im, t)
-        bubble(im, "꼬마야. 잘 봐라.", 440, 1060, (440, 1220), size=76)
+        bubble(im, "꼬마야. 잘 봐라.", 480, 1060, (440, 1220), size=92)
     elif t < 4.6:
         gt = t - 3.0
-        f = 27 + gt * 36 if gt < 0.6 else 48 + (gt - 0.6) * 60   # 블록이 떨어지는 앞 0.6초는 느리게
-        put_ajae(im, "focus", 900, x=470)
-        put_screen(im, screen_img("game", 0, {**g, "frame": min(92, f), "over": gt >= 0.75}))
+        if gt < 0.85:   # 첫 블록: 좌우로 흔들리다 바닥판 밖으로 빗나가 떨어짐 (실제 게임 화면 위에 같은 블록 그림)
+            sc = screen_img("game", 0, {**g, "frame": 30})
+            miss_block(sc, gt)
+        else:           # 실제 녹화: 탑이 무너졌어요! 0층 카드
+            sc = screen_img("game", 0, {**g, "frame": min(92, 60 + (gt - 0.85) * 60), "over": gt >= 0.9})
+        put_screen(im, sc)
         im = cam(im, 1.6, cy=650)
-        if gt >= 0.85:
-            big_text(im, "0층", 860, color=(255, 50, 50), max_size=330, width=800)
+        if 0.55 <= gt < 0.75:
+            im = cam(im, 1.0 + 0.03 * math.sin(gt * 90))
+        if gt >= 1.0:
+            big_text(im, "0층", 860, color=(255, 50, 50), max_size=560, width=820)
     elif t < 6.8:
         put_screen(im, screen_img("game", 0, over))
         put_ajae(im, "blank", 920, x=470, shake=2.5)   # 굳음: 미세하게 떨림 + 땀방울
@@ -427,7 +456,9 @@ def ep3(t: float, R: dict):
             bubble(im, "제 동생 30층 가요.", 560, 1090, (900, 1400), size=76)
     elif t < 8.8:
         put_screen(im, screen_img("game", 0, over))
-        put_ajae(im, "cry", 1500, x=520, bottom=H + 80, shake=5)    # 반전: 오열 높이 1500px 이상, 2초
+        from PIL import Image
+        dim = Image.new("RGBA", (W, H), (0, 0, 0, 120)); im.paste(dim, (0, 0), dim)
+        put_ajae(im, "cry", 1830, x=520, bottom=H + 80, shake=5)    # 반전: 오열 높이 1500px 이상, 2초
         candy(im, t, wobble=True)
         big_text(im, "동생 5살", 560, color=(255, 255, 255), max_size=250, width=900)
     else:
@@ -435,6 +466,24 @@ def ep3(t: float, R: dict):
         end_card(im, t - 8.8)
         candy(im, t, up=max(0.0, (t - 10.0) / 0.4))
     return im
+
+
+def miss_block(sc, gt: float):
+    """오락기 화면(480x720) 위 블록: 0~0.35초 좌우로 흔들림 → 놓으면 바닥판 오른쪽 끝에 걸려 기울며 아래로 떨어짐."""
+    from PIL import Image, ImageDraw
+    k = 0.444   # 녹화(1080x1920, 위 54px 잘림) → 화면 비율
+    bw, bh = 300, 110
+    if gt < 0.35:
+        cx, cy, ang = 540 + math.sin(gt * 14) * 330, 900, 0.0
+    else:
+        q = gt - 0.35
+        cx = 700 + 330 * min(1.0, q / 0.2) + 120 * max(0.0, q - 0.2)   # 바닥판(200~830) 오른쪽 끝 밖으로
+        cy = 900 + 2600 * q * q + 300 * q
+        ang = -min(80.0, max(0.0, q - 0.12) * 260)
+    blk = Image.new("RGBA", (int(bw * k) + 8, int(bh * k) + 8), (0, 0, 0, 0))
+    ImageDraw.Draw(blk).rounded_rectangle([2, 2, int(bw * k) + 4, int(bh * k) + 4], 6, fill=(126, 220, 206, 255), outline=(30, 90, 90, 255), width=3)
+    blk = blk.rotate(ang, expand=True)
+    sc.paste(blk, (int(cx * k - blk.width / 2), int((cy - 54) * k - blk.height / 2)), blk)
 
 
 def phone(im, x, y, t, caller=True, small=False, ended=False, big=False):
@@ -491,7 +540,7 @@ EPS = {
 # 대사: (시각, 말하는 이, 글, 최대 길이)
 LINES = {
     1: [(0.12, "uncle", "[shouting] 동전! 동전!!", 1.25), (1.45, "uncle", "[panicked] 어딨어어!!", 1.1),
-        (3.45, "uncle", "[whispers] 수염 비상금.", 1.3), (5.42, "uncle", "[excited] 살았다아!!", 0.6),
+        (3.45, "uncle", "[whispers] 수염 비상금.", 1.3), (5.38, "uncle", "[excited] 살았다아!!", 0.42),
         (7.75, "uncle", "[crying] 흐어어엉…", 1.2), (9.05, "uncle", "[shouting] " + SHOUT, 1.6)],
     2: [(0.1, "uncle", "[panicked] 여, 여보?!", 1.1), (1.35, "uncle", "[whispers] 어, 여보. 나 회의 중.", 1.6),
         (4.02, "arcade", "[shouting] 뉴 레코드!!", 0.95),
@@ -555,14 +604,14 @@ SFX = {
     1: [(0.0, "beep"), (0.4, "dust"), (0.9, "beep"), (1.15, "heart"), (1.4, "beep"), (1.65, "beep"), (1.9, "beep"), (2.15, "beep"),
         (2.4, "beep"), (1.5, "heart"), (2.1, "heart"), (2.6, "beep"), (2.8, "heart"), (3.1, "heart"), (3.42, "ding"),
         (4.8, "whoosh"), (5.15, "clunk"), (5.2, "fanfare"), (5.4, "cheer"),
-        (6.1, "hit"), (6.2, "gameover"), (7.0, "beep"), (7.7, "flat"), (7.8, "sob"), (8.6, "sob"), (10.6, "beep")],
+        (6.35, "hit"), (6.45, "gameover"), (7.0, "beep"), (7.7, "flat"), (7.8, "sob"), (8.6, "sob"), (10.6, "beep")],
     2: [(0.0, "buzz"), (1.4, "click"), (2.2, "click"), (3.0, "heart"), (3.5, "heart"), (3.55, "whoosh"), (4.0, "click"),
         (4.0, "fanfare"), (4.05, "boom"), (8.6, "hangup1"), (10.75, "buzz")],
-    3: [(0.0, "pop"), (1.9, "crack"), (2.3, "crack"), (3.0, "ding"), (3.1, "whoosh"), (3.6, "thud"), (3.75, "gameover"),
+    3: [(0.0, "pop"), (1.9, "crack"), (2.3, "crack"), (3.0, "ding"), (3.35, "whoosh"), (3.58, "thud"), (3.9, "gameover"),
         (6.8, "thud"), (6.9, "sob"), (7.8, "sob"), (10.2, "pop")],
 }
 # 정적(반전 앞): 이 구간에는 효과음·배경음 없음
-SILENT = {1: [(5.72, 6.08)], 2: [(5.0, 5.5)], 3: [(4.6, 5.2), (6.4, 6.8)]}
+SILENT = {1: [(5.92, 6.34)], 2: [(5.0, 5.5)], 3: [(4.6, 5.2), (6.4, 6.8)]}
 BGM_VOL = 0.55   # 8비트 오락실 BGM (코드로 만든 소리, 12/15 22:40 「그 시절 오락실」과 같은 곡) — 정적 구간에서만 끊김
 
 
@@ -606,8 +655,6 @@ def render(ep: int, base: pathlib.Path) -> pathlib.Path:
         random.seed(i)
         t = i / FPS
         fr = fn(t, R).convert("RGB")
-        if t > total - 0.3:   # 끝 0.3초는 첫 프레임 구도로 (반복 이음새)
-            fr = Image.blend(fr, first, (t - (total - 0.3)) / 0.3)
         fr.save(tmp / f"f{i:05d}.jpg", quality=90)
     out = ROOT / f"ep{ep}.mp4"; ROOT.mkdir(parents=True, exist_ok=True)
     v._ff("-framerate", FPS, "-i", tmp / "f%05d.jpg", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-pix_fmt", "yuv420p", out)
@@ -709,6 +756,8 @@ def mux(ep: int, out: pathlib.Path) -> pathlib.Path:
         sf = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype("float32") / 32767
     sf = np.pad(sf, (0, max(0, len(voice) - len(sf))))[: len(voice)]
     mix = voice * 1.0 + sf * 0.8
+    for t0, t1 in SILENT[ep]:   # 정적은 목소리 꼬리까지 0 (감독관 1편 2회차 3번)
+        mix[int(t0 * SR):int(t1 * SR)] = 0
     tmp = out.with_suffix(".wav"); v.write_wav(mix, tmp)
     v._ff("-i", ROOT / f"ep{ep}.mp4", "-i", tmp, "-filter_complex", "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11[a]", "-map", "0:v", "-map", "[a]",
           "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", out)
