@@ -35,7 +35,7 @@ export function cleanIsle(i) {
   const eq = {};
   if (i.eq && typeof i.eq === "object") for (const k of ["suit", "helmet", "gun", "tag"]) if (typeof i.eq[k] === "string" && /^[a-z0-9]{1,12}$/.test(i.eq[k])) eq[k] = i.eq[k];
   return { v: int(i.v, 1, 99), xp: int(i.xp, 0, ISLE_MAX_XP), lv: int(i.lv, 1, 99), st: int(i.st, 0, 9999), t3: int(i.t3, 0, 9999), w: int(i.w, 0, 1e6), m: int(i.m, 0, 1e6), eq,
-    d: int(i.d, 0, 99991231), dw: i.dw ? 1 : 0, t: int(i.t, 0, 9e12) };
+    d: int(i.d, 0, 99991231), dw: i.dw ? 1 : 0, t: int(i.t, 0, Date.now() + 864e5) };   // 시계가 앞선 기기가 꾸미기를 붙잡지 않게 하루 뒤까지만
 }
 // 두 기기·서버 기록 합치기: 경험치·1위 수·판 수·레벨은 큰 쪽(절대 줄지 않음), 연승·오늘 보너스는 경험치 많은 쪽, 꾸미기는 나중에 고른 쪽
 export function mergeIsle(a, b) {

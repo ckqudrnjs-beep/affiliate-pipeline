@@ -38,6 +38,7 @@ out.putStatus = r.status;
 out.after = JSON.parse(rows.h.data).isle;
 const r2 = await m.onRequestPost(req({ a: "put", code, nick: "🐱 테스터", data: { coins: 2 }, rev: 4 }));
 out.noIsleKeeps = JSON.parse(rows.h.data).isle;
+out.futureT = m.cleanIsle({ xp: 1, t: 9e12 }).t <= Date.now() + 864e5 + 1000;
 out.merge = m.mergeIsle({ xp: 10, w: 5, m: 9, t: 1, eq: { suit: "snow" } }, { xp: 20, w: 1, m: 3, t: 0, eq: { suit: "desert" } });
 console.log(JSON.stringify(out));
 """
@@ -69,6 +70,14 @@ store.isleProg = "{broken"; store.nr_bonus = "nope";
 P = boot(); out.fromBak = P.get().xp === before; out.bakLen = JSON.parse(store.isleProgBak).length;
 out.nrUntouched = store.nr_bonus === "nope";   // 깨진 꾸러미는 덮어쓰지 않음(코인 보호)
 out.addNeg = P.addXp(-500).xp === before;
+// 한 기기에서 다른 사람 복구 코드로 바꿔 불러옴(코드 A → B): A 의 게임 쪽 저장·사본은 B 에 섞이지 않음
+store.nr_pcode = "AAAAAAAAAAAA"; store.nr_bonus = JSON.stringify({ coins: 1 });
+P = boot(); P.award({ surv: 200, place: 1, places: 8, win: true });
+const aXp = P.get().xp;
+store.nr_pcode = "BBBBBBBBBBBB"; store.nr_bonus = JSON.stringify({ coins: 2, isle: { xp: 5, w: 0, m: 1, t: 1 } });
+P = boot(); out.switchB = P.get().xp; out.aXp = aXp;
+store.nr_pcode = "AAAAAAAAAAAA"; store.nr_bonus = JSON.stringify({ coins: 1, isle: { xp: aXp, w: 1, m: 1, t: 2 } });
+P = boot(); out.backA = P.get().xp;
 // 사이트 Profile 합치기(build.py MI)
 const bsrc = fs.readFileSync(process.argv[2], "utf8");
 const mi = bsrc.match(/const MI=(.*?);\nlet t=0/s)[1];
@@ -122,6 +131,14 @@ class IsleProgress(unittest.TestCase):
         self.assertLessEqual(c["bakLen"], 3)
         self.assertTrue(c["nrUntouched"])
         self.assertTrue(c["addNeg"])
+
+    def test_profile_switch_no_cross_merge(self):
+        self.assertEqual(self.c["switchB"], 5)
+        self.assertGreater(self.c["aXp"], 5)
+        self.assertEqual(self.c["backA"], self.c["aXp"])
+
+    def test_future_clock_clamped(self):
+        self.assertTrue(self.s["futureT"])
 
     def test_site_adopt_merge(self):
         self.assertEqual(self.c["mi"]["xp"], 50)

@@ -1,6 +1,6 @@
 /*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
 // 에잇섬 경험치·레벨·꾸미기(BK 12/15 '오래 플레이한 사람에게 메리트, 플레이 자체의 메리트는 안 됨').
-// 겉모습만 바뀜: 판(island-sim.js)에는 아무것도 넘기지 않는다. 저장은 이 기기 localStorage(isleProg)뿐.
+// 겉모습만 바뀜: 판(island-sim.js)에는 아무것도 넘기지 않는다. 저장은 세 곳(isleProg·nr_bonus.isle·isleProgBak), 프로필이 있으면 nr_bonus 를 통해 서버까지(아래 '기록 지키기').
 // 규칙·곡선·꾸미기 표의 기준 문서: docs/EIGHTSOME_PROGRESS.md (규칙을 더할 때는 아래 XP_RULES 에 줄을 더하고 VERSION 을 올리고 문서 표에도 한 줄).
 (() => {
   "use strict";
@@ -80,27 +80,35 @@
     const o = sane({ ...hi, xp: Math.max(a.xp, b.xp), w: Math.max(a.w, b.w), n: Math.max(a.n, b.n), t: Math.max(a.t, b.t), eq: nw.eq });
     return o;
   }
+  const myPc = () => { try { return localStorage.getItem("nr_pcode") || ""; } catch (e) { return ""; } };
   const rd = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
   function load() {
     let p = null;
-    const main = rd(KEY); if (main && typeof main === "object") p = sane(main);
+    // 한 기기를 여럿이 쓰다 다른 사람 복구 코드를 불러오면, 앞 사람의 게임 쪽 저장·사본은 섞지 않음(pc = 저장할 때 프로필 코드)
+    //  표 없는 옛 사본은 게임 쪽 저장이 남의 것이면 그 사람 것으로 봄
+    const pc = myPc(); let main = rd(KEY);
+    const foreign = !!(main && typeof main === "object" && main.pc && main.pc !== pc);
+    const mine = o => !!o && typeof o === "object" && (o.pc ? o.pc === pc : !foreign);
+    if (!mine(main)) main = null; if (main) p = sane(main);
     const nr = rd(NR); if (nr && nr.isle) p = merge(p, fromIsle(nr.isle));
-    const bak = rd(BAK); if (Array.isArray(bak)) for (const b of bak.slice(-3)) p = merge(p, sane(b));
+    const bak = rd(BAK); if (Array.isArray(bak)) for (const b of bak.slice(-3)) if (mine(b)) p = merge(p, sane(b));
     P = p || fresh();
     // 다른 곳(프로필 꾸러미·사본)에서 더 큰 기록을 찾았으면 게임 쪽 저장·사본에도 바로 적어 둠(다음에 그 칸이 바뀌어도 안 잃게)
     const m0 = main && typeof main === "object" ? sane(main) : null;
-    if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w)) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
+    if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w)) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
     return P;
   }
   function save(snap) {
     P.t = Date.now();
     // 다른 창(사이트·다른 탭)이 그새 더 많이 쌓았으면 그것과 합침 → 절대 줄지 않음
-    const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.xp > P.xp) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
+    const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.xp > P.xp || m.w > P.w || m.n > P.n) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
     const lv = levelOf(P.xp);
-    try { localStorage.setItem(KEY, JSON.stringify({ ...P, lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); } catch (e) {}
     // 5락실 프로필 꾸러미: isle 칸만 고쳐 씀(코인 등 다른 칸은 그대로). 꾸러미가 깨져 읽히지 않으면 건드리지 않음
     try { const raw = localStorage.getItem(NR); let o = raw ? JSON.parse(raw) : {}; if (o && typeof o === "object" && !Array.isArray(o)) { o.isle = toIsle(P); localStorage.setItem(NR, JSON.stringify(o)); } } catch (e) {}
-    if (snap) { try { let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
+    // 사이트(같은 출처의 부모 창)에 바로 알림 → Profile.sync 가 서버에 올림(결과 화면에서 곧바로 닫아도 안 놓치게)
+    try { if (parent !== window) parent.dispatchEvent(new Event("bonus-save")); } catch (e) {}
+    if (snap) { try { let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
   }
   function get() { return P || load(); }
   function equip(slot, id) { const p = get(), it = id && BY_ID[id]; if (id && (!it || it.slot !== slot || it.lv > levelOf(p.xp))) return false; p.eq[slot] = id || null; save(); fire(); return true; }
