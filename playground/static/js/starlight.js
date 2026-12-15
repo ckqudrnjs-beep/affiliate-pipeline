@@ -474,9 +474,10 @@ function css() {
   st.textContent = '.sl-ov{position:fixed;inset:0;z-index:9999;background:#02010a;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}.sl-ov canvas{position:absolute;inset:0;width:100%;height:100%;display:block}'
     + '.sl-btns{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;z-index:2}.sl-btns button{width:34px;height:34px;opacity:.72;border-radius:10px;border:1px solid #ffffff44;background:#0c0620cc;color:#fff;font-size:16px;cursor:pointer}.sl-btns .sl-z{width:auto;padding:0 9px;font:700 12px/1 system-ui,sans-serif;white-space:nowrap}.sl-btns [hidden]{display:none}'
     + '.sl-bomb{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;width:50px;height:50px;opacity:.62;transition:opacity .15s;border-radius:50%;border:2px solid #ff8a3d;background:#2a1203aa;color:#fff;font:800 13px/1.15 system-ui,sans-serif;box-shadow:0 0 16px #ff8a3d88;cursor:pointer;touch-action:none}.sl-bomb b{display:block;font-size:17px}.sl-bomb[disabled]{opacity:.35;box-shadow:none}'
-    + '.sl-pn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;background:#02010acc}.sl-pn>div{width:min(320px,86vw);text-align:center;color:#fff;background:#0c0620;border:2px solid #ff3d9a;border-radius:16px;padding:20px 16px;box-shadow:0 0 30px #ff3d9a66}'
+    + '.sl-pn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;background:#02010acc}.sl-pn>div{max-height:calc(100% - 12px);overflow-y:auto;box-sizing:border-box;width:min(320px,86vw);text-align:center;color:#fff;background:#0c0620;border:2px solid #ff3d9a;border-radius:16px;padding:20px 16px;box-shadow:0 0 30px #ff3d9a66}'
     + '.sl-pn h3{font-family:' + FONT_N + ';font-size:18px;color:#ffd23f;margin:4px 0 14px;text-shadow:0 0 12px #ffd23f}.sl-pn .sc{font-family:' + FONT_N + ';font-size:22px;color:#22d3ee;margin:6px 0;text-shadow:0 0 10px #22d3ee}.sl-pn p{margin:6px 0;font-size:14px;color:#cfc8ff}'
     + '.sl-pn button{display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:12px;border:0;font-size:16px;font-weight:800;cursor:pointer}.sl-pn .p1{background:#ffd23f;color:#1a0f00;box-shadow:0 4px 0 #b8860b}.sl-pn .p2{background:#ff3d9a;color:#fff}.sl-pn .p3{background:#ffffff1a;color:#fff}.sl-pn .p4{background:#3ddc84;color:#04220f;box-shadow:0 4px 0 #15803d}.sl-pn .p5{font-size:12px;color:#ffd23f;margin:10px 0 0}';
+  st.textContent += '@media (max-height:440px){.sl-pn>div{padding:10px 14px}.sl-pn h3{margin:2px 0 6px;font-size:16px}.sl-pn .sc{margin:2px 0;font-size:19px}.sl-pn p{margin:3px 0;font-size:13px}.sl-pn button{margin:5px 0 0;padding:8px;font-size:15px}.sl-pn .p5{margin:6px 0 0}}'; // 휴대폰 가로(높이 320~)에서도 결과 창 제목·단추가 다 보이게
   document.head.appendChild(st);
 }
 function mkDom() {
@@ -498,13 +499,12 @@ function mkDom() {
     if (k === 'm') { A.muted = !A.muted; mb.textContent = A.muted ? '🔇' : '🔊'; try { localStorage.setItem('sl_mute', A.muted ? '1' : '0'); } catch (er) {} if (A.master) A.master.gain.value = A.muted ? 0 : .5; }
     if (k === 'z') { // 화면 크기 바꾸기: 판 도중이면 저절로 멈춤(횟수에 안 들어감) → 누르면 3초 뒤 계속. 방향이 바뀌는 순간 억울하게 맞지 않게
       BIGV = !lay.rot; try { localStorage.setItem('sl_big', BIGV ? '1' : '0'); } catch (er) {}
-      if (G && G.mode === 'play') pause(true, true);
-      layout(); if (lay.rot) { try { screen.orientation.unlock(); } catch (er) {} } ptr = null; e.target.blur(); }
+      holdForTurn(); layout(); orient(); ptr = null; e.target.blur(); }
     if (k === 'p') pause(!paused);
     if (k === 'x') { if (G && G.mode === 'play' && G.lives <= 0) { gameOver(); close(); return; } if (G && G.mode === 'play' && !twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; close(); }  // 마지막 격추 연출 중 ✕: 판은 이미 끝 → 결과(점수 제출)를 먼저 끝내고 닫음
   };
   panel.addEventListener('pointerdown', e => e.stopPropagation());
-  addEventListener('resize', () => { if (!ov.hidden) layout(); });
+  addEventListener('resize', () => { if (ov.hidden) return; const was = lay.rot; layout(); if (lay.rot !== was) holdForTurn(); }); // 창 크기·기기 돌리기로 판 방향이 바뀌면 멈춤(횟수 제외)
   document.addEventListener('visibilitychange', () => { if (document.hidden && G && G.mode === 'play' && !paused) pause(true, true); });
   addEventListener('blur', () => { if (!ov.hidden && G && G.mode === 'play' && !paused && !DEBUG) pause(true, true); });
   input();
@@ -538,6 +538,10 @@ const keys = {}; let ptr = null;
 function toField(e) { const b = cv.getBoundingClientRect(), X = e.clientX - b.left, Y = e.clientY - b.top; return lay.rot ? [(Y - lay.ff) / lay.s, (lay.fe - X) / lay.s] : [(X - lay.ox) / lay.s, (Y - lay.oy) / lay.s]; }
 /* 화면 크기(BK 12/15 '화면이 너무 작다'): 큰 화면(기본) = 가로 화면에서 판을 눕혀 꽉 채움, 작은 화면 = 예전처럼 세로 판. 고른 값은 이 기기에 저장(sl_big) */
 let BIGV = null; // 이번 방문에서 단추로 고른 값(저장이 막힌 브라우저에서도 단추가 듣게)
+/* 판 방향이 바뀔 때(단추·창 크기·돌리기): 판 중이면 자동 멈춤(횟수 제외), 카운트다운 중이면 다시 멈춤 → 화면을 누르면 3초 뒤 계속 */
+function holdForTurn() { if (!G || G.mode !== 'play' || G.lives <= 0 || G.dead > 0) return; if (G.cd > 0) { G.cd = 0; paused = false; } pause(true, true); }
+/* 전체 화면일 때 방향 고정: 큰 화면 = 가로 고정, 작은 화면 = 고정 풀기(세워서도 볼 수 있게) */
+function orient() { const d = document; if (!(d.fullscreenElement || d.webkitFullscreenElement)) return; try { if (bigOn() && innerWidth > innerHeight) screen.orientation.lock('landscape').catch(() => {}); else screen.orientation.unlock(); } catch (e) {} }
 function bigOn() { if (BIGV !== null) return BIGV; try { return localStorage.getItem('sl_big') !== '0'; } catch (e) { return true; } }
 function zoomBtn() {
   const zb = hudBtns && hudBtns.querySelector('[data-k=z]'); if (!zb) return;
@@ -1267,7 +1271,7 @@ function draw() {
   hud();
   x.restore();
   x.strokeStyle = '#ff3d9a55'; x.lineWidth = 1.5 / s; if (ox > 2) { x.beginPath(); x.moveTo(0, 0); x.lineTo(0, H); x.moveTo(W, 0); x.lineTo(W, H); x.stroke(); } }
-  { const pb = hudBtns.children[1], o = G.pauseLeft > 0 || paused ? '1' : '.35'; if (pb.style.opacity !== o) pb.style.opacity = o; }
+  { const pb = hudBtns.querySelector('[data-k=p]'), o = G.pauseLeft > 0 || paused ? '1' : '.35'; if (pb.style.opacity !== o) pb.style.opacity = o; }
   if (bombBtn.style.display !== 'none') { const near = !lay.rot && G.px > W - 70 && G.py > H - 80, o = near ? '.22' : ''; if (bombBtn.style.opacity !== o) bombBtn.style.opacity = o; const t = '<b>💥</b>필살기 ' + G.bombs; if (bombBtn._t !== t) { bombBtn._t = t; bombBtn.innerHTML = t; } bombBtn.disabled = G.bombs <= 0; }
 }
 // 마지막 사망(r3 비평 4): 느린 화면 동안 가장자리 붉은 비네트 α.3, '격추!' 40px+검은 외곽 4px, 1.2초까지 그대로 → 0.4초 흐려짐
@@ -1398,13 +1402,13 @@ function hudLand() {
 function sideBig() {
   const { ox, ch, cw } = lay, lx = ox / 2, mw = ox - 20, y0 = Math.max(lay.ff + 30, ch * .2);
   const put = (t, px, py, size, col, font, glow) => { x.font = size + 'px ' + (font || FONT_K); x.textAlign = 'center'; x.fillStyle = col; if (glow) { x.shadowColor = col; x.shadowBlur = 10; } x.fillText(t, px, py, mw); x.shadowBlur = 0; };
-  put('별빛 요격대', lx, y0, Math.min(30, mw / 4.6), C.pk, FONT_K, 1); put('STARLIGHT', lx, y0 + 24, 10, C.cy, FONT_N, 1);
+  put('별빛 요격대', lx, y0, Math.min(30, mw / 4.6), C.pk, FONT_K); put('STARLIGHT', lx, y0 + 24, 10, C.cy, FONT_N);
   ['마우스·방향키: 이동', '자동 발사', '스페이스·우클릭:', '필살기', 'P·Esc: 일시정지'].forEach((t, i) => put(t, lx, y0 + 62 + i * 21, 14, '#ffffffcc'));
   [['P', '화력 강화'], ['L', '관통 레이저'], ['M', '유도 미사일'], ['S', '보호막 1회'], ['B', '필살기 +1'], ['O', '보조기']].forEach(([k, t], i) => { const yy = y0 + 196 + i * 25; spr(x, SP.cap[k], lx - 44, yy - 5, 0, 1); x.textAlign = 'left'; x.font = '14px ' + FONT_K; x.fillStyle = '#ffffffdd'; x.fillText(t, lx - 26, yy, mw / 2 + 24); });
   const rx = cw - ox / 2, r0 = Math.max(lay.ff + 30, ch * .3);
-  put('TODAY', rx, r0, 12, C.ye, FONT_N, 1); put(Math.max(G.best, G.score).toLocaleString(), rx, r0 + 30, 13, '#fff', FONT_N);
+  put('TODAY', rx, r0, 12, C.ye, FONT_N); put(Math.max(G.best, G.score).toLocaleString(), rx, r0 + 30, 13, '#fff', FONT_N);
   put('오늘 내 최고 점수', rx, r0 + 56, 14, '#ffffffcc'); put('매일 0시 새 판', rx, r0 + 78, 14, '#ffffffcc');
-  const nb = 5 - (G.stage % 5 || 5); put(G.boss ? '모선전!' : nb ? '모선까지 ' + nb + '단계' : '다음 단계 모선', rx, r0 + 130, 18, G.boss ? C.rd : C.pu, FONT_K, 1);
+  const nb = 5 - (G.stage % 5 || 5); put(G.boss ? '모선전!' : nb ? '모선까지 ' + nb + '단계' : '다음 단계 모선', rx, r0 + 130, 18, G.boss ? C.rd : C.pu, FONT_K);
 }
 /* 가로로 넓은 화면에서 작은 화면(세로 판)을 골라 판이 아주 작을 때(lay.tiny, 휴대폰 가로 등): 판 안 글씨는 12px 을 지키려다 서로 겹치므로, 점수·무기·단계·콤보를 왼쪽 빈 곳에 화면 글씨 크기로 */
 function hudSide() {
