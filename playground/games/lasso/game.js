@@ -2232,6 +2232,7 @@ Object.defineProperty(window, '__toastTop', { configurable: true, get: () => (do
   };
   // 공략 링크: 새 탭 대신 두 번 탭(새 탭은 휴대폰에서 판이 뒤에서 멈추거나(탭 전환) 메모리 때문에 페이지가 버려질 수 있고, 앱 안 브라우저는 새 탭을 못 열기도 함).
   //   Ctrl·⌘·Shift 누른 클릭(직접 새 탭·새 창)은 판을 안 떠나니 그대로.
+  window.__pgBusy = () => running;  // 판 중 머리띠 링크도 두 번 탭(build.py, BK 12/15)
   { const gl = document.querySelector('.nl-topbtns a[href^="/guide/"]');
     if (gl) gl.addEventListener('click', e => { if (!running || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; if (!twoTap(gl, '한 번 더 누르면 공략으로 이동 (지금 판은 끝나요)')) e.preventDefault(); }); }
   $('btnMute').onclick = function() {

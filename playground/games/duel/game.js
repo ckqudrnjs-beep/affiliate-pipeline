@@ -27,4 +27,6 @@ addEventListener('keydown',e=>{if(e.code!=='Space'&&e.code!=='Enter')return;if($
  const r=$('dl-cab').getBoundingClientRect(),vh=innerHeight;if(r.height<=0)return;
  const seen=Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));if(seen<r.height*0.5)return;
  e.preventDefault();go()});
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>{try{const f=$('dl-frame');return !!(f&&f.contentWindow.__ndInMatch&&f.contentWindow.__ndInMatch())}catch(e){return false}};
 })();

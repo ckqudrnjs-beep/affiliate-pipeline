@@ -87,3 +87,5 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.rep
  const t=e.target;if(t&&t.tagName&&(/^(INPUT|TEXTAREA|SELECT|A)$/.test(t.tagName)||t.isContentEditable))return;const bx=$('box');if(bx.hidden||$('vs').hidden)return;
  const r=bx.getBoundingClientRect(),vis=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);if(vis<r.height/2)return;e.preventDefault();pick(o)});
 $('sh').onclick=()=>{const t='5락실 다수결 맞히기 '+$('res').textContent+'\n'+location.href;shareText(t)};init();
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>{try{return i>0&&$('end').hidden&&!$('vs').hidden}catch(e){return false}};

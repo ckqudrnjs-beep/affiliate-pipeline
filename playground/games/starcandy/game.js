@@ -275,4 +275,6 @@ if(DEBUG)window.__sc={start,drop,state:()=>({gal,line:LINE,score,balls:balls.len
  bot(n){let k=0;const go=()=>{if(over||k++>=n)return;aim=8+R()*84;cool=0;drop();setTimeout(go,260)};go()},
  fill(ts){for(const t of ts){const r=RAD[t],x=r+Math.random()*(JW-2*r);const b=nb(t,x,JH-r-Math.random()*60);b.age=2;b.py=0;balls.push(b);b.py=b.y}},
  settle(n){for(let i=0;i<(n||600);i++)step()},draw};
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>{try{return run&&!over}catch(e){return false}};
 })();

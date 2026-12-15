@@ -168,4 +168,6 @@ function draw(now){requestAnimationFrame(draw);const rdt=(now-last)/1000,dt=Math
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 size();requestAnimationFrame(t=>{last=t;draw(t)});
 try{document.fonts&&document.fonts.load('10px "Press Start 2P"')}catch(e){}
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>{try{return run&&!over}catch(e){return false}};
 })();

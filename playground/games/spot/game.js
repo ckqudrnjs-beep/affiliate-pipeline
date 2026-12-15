@@ -426,4 +426,6 @@ $('sp-see').onclick=()=>{$('sp-res').hidden=true;$('sp-back').hidden=false};
 $('sp-back').onclick=()=>{$('sp-res').hidden=false;$('sp-back').hidden=true};
 $('sp-rank').onclick=()=>{const x=document.querySelector('.lsbar [data-k=x]');if(HT.classList.contains('lsm')&&x)x.click();setTimeout(()=>{const b=$('rankbox');if(b)window.scrollTo({top:b.getBoundingClientRect().top+window.scrollY-72,behavior:'smooth'})},150)};
 if(location.hash==='#spdebug')window.__sp={O,B,diffs,cen,theme:THEME.name,time:TIME,deco:{set:DSET,n:DECO.n,nbg:DECO.nbg}};
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>{try{return !done&&(found.size>0||pen>0)}catch(e){return false}};
 })();

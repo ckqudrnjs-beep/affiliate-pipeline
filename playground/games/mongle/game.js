@@ -26,4 +26,6 @@ $('mg-cab').onclick=go;
 try{const S=JSON.parse(localStorage.getItem('mg_save_v1'));if(S&&S.born)$('mg-go').textContent='▶ 아지트 다시 열기'}catch(e){}
 try{status()}catch(e){}
 setInterval(()=>{try{status(bye)}catch(e){}},30000);
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>false; /* 키우기 게임: 판이 없고 저장은 바로바로(나가도 잃는 것 없음) */
 })();
