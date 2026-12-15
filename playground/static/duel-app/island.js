@@ -126,6 +126,52 @@
   })();
   const AUD = () => window.FPS_AUDIO || null;
 
+  // ───────── 배경 음악(12/15 BK: 로비 A + 마지막 밀물 B, 둘 다 CC0) ─────────
+  // 판 중간은 조용히(발소리로 적 위치 듣기). 흘려 읽기(<audio>)라 폰 메모리 적게, 소리 크기는 WebAudio 게인(iOS 도 줄어듦).
+  const BGM = (() => {
+    const TR = { lobby: { src: "music/island-lobby.mp3", vol: 0.42 }, tide: { src: "music/island-tide.mp3", vol: 0.3 } };
+    let on = (function () { try { const v = localStorage.getItem("isleBgm"); return v == null ? !navigator.webdriver : v === "1"; } catch (e) { return true; } })();
+    let ac = null, unlocked = false, want = null;
+    const el = {}, gn = {};
+    function ensure(k) {
+      if (el[k] || !ac) return;
+      const a = new Audio(); a.src = TR[k].src; a.loop = true; a.preload = "auto"; a.crossOrigin = "anonymous";
+      const g = ac.createGain(); g.gain.value = 0.0001; ac.createMediaElementSource(a).connect(g); g.connect(ac.destination);
+      el[k] = a; gn[k] = g;
+    }
+    function apply() {
+      if (!ac) return;
+      const t = ac.currentTime;
+      for (const k in TR) {
+        const tgt = on && want === k && !document.hidden ? TR[k].vol : 0;
+        if (tgt) { ensure(k); if (el[k].paused) el[k].play().catch(() => {}); }
+        if (!gn[k]) continue;
+        const g = gn[k].gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(Math.max(0.0001, tgt), t + (tgt ? 1.5 : 1.2));
+        if (!tgt) { const a = el[k]; clearTimeout(a._stop); a._stop = setTimeout(() => { if (!(on && want === k && !document.hidden)) a.pause(); }, 1400); }
+      }
+    }
+    function unlock() {
+      if (unlocked) return; unlocked = true;
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      ac = new A(); if (ac.state === "suspended") ac.resume().catch(() => {});
+      apply();
+    }
+    ["pointerdown", "keydown", "touchend"].forEach(ev => window.addEventListener(ev, unlock, { capture: true, passive: true }));
+    document.addEventListener("visibilitychange", apply);
+    return {
+      set(k) { if (k === want) return; want = k; apply(); },
+      toggle() { on = !on; try { localStorage.setItem("isleBgm", on ? "1" : "0"); } catch (e) {} apply(); return on; },
+      get on() { return on; },
+      get want() { return want; },
+      get playing() { return Object.keys(el).filter(k => !el[k].paused); },
+    };
+  })();
+  function bgmTick() {   // 로비·결과 화면 = 로비 곡, 마지막 두 밀물(원 24m 이하로 좁혀질 때부터) = 밀물 곡, 그 밖엔 조용히
+    if (!started || resultShown) return BGM.set("lobby");
+    const z = st && st.zone;
+    BGM.set(st && !st.over && z && (z.phase >= 4 || (z.phase === 3 && z.stage === "shrink")) ? "tide" : null);
+  }
+
   // ───────── 시작 ─────────
   function whenReady(fn) { if (window.THREE && window.GAME_ASSETS) fn(); else window.addEventListener("three-ready", () => setTimeout(fn, 0), { once: true }); }
   function boot() {
@@ -259,9 +305,9 @@
   function buildQualitySeg() {
     const bs = $("btn-start"); if (!bs || $("q-seg")) return;
     const box = document.createElement("div"); box.id = "q-seg";
-    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${Q.mode === m ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>');
+    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${Q.mode === m ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>') + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">♪ 음악</button>`;
     bs.insertAdjacentElement("afterend", box);
-    box.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; } if (!b || (b.dataset.q === Q.mode && !(Q.cap && Q.mode === "auto"))) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
+    box.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.bgm) { b.classList.toggle("on", BGM.toggle()); return; } if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; } if (!b || (b.dataset.q === Q.mode && !(Q.cap && Q.mode === "auto"))) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
   }
   function buildModeSeg() {
     const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
@@ -3220,6 +3266,7 @@
   function loop(now) {
     requestAnimationFrame(loop);
     if (!st || !vis) return;
+    bgmTick();
     if (Q.cap && now) { if (now - Q.lastDraw < 1000 / Q.cap - 4) return; Q.lastDraw = now; }   // 30fps 고정: 이번 장은 건너뜀(시간은 다음 장에 한꺼번에 셈)
     frameNo++;
     if (goFrames < 99 && ++goFrames === 3) $("loading-go").classList.add("hidden");
@@ -3391,6 +3438,7 @@
     hurtMe(n) { S.applyDamage(st, st.fighters[1], player, n, { w: "rifle" }); },
     zoneTo(r) { const z = st.zone; z.r = r; z.fr = r; },
     result() { showResult(); },
+    bgm() { return { want: BGM.want, on: BGM.on, playing: BGM.playing }; },
     pickups(kind) { return st.pickups.filter(p => !p.taken && (!kind || p.kind === kind)).map(p => ({ id: p.id, kind: p.kind, w: p.w, tier: p.tier, x: p.x, y: p.y, z: p.z })); },
     nearestWeapon() { let b = null, bd = 1e9; for (const p of st.pickups) if (!p.taken && p.kind === "weapon") { const d = Math.hypot(p.x - player.x, p.z - player.z); if (d < bd) { bd = d; b = p; } } return b && { x: b.x, z: b.z, w: b.w, d: bd }; },
     gunRow(x, z, ids, h = 0.35, gap = 1.35) {   // 사진용: 총 8종(또는 ids)을 옆모습으로 2줄 세워 둠(h: 땅 위 높이, gap: 옆 간격)
