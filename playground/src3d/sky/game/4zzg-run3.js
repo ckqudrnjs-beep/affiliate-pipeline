@@ -7,7 +7,7 @@
    (4) 날리기: 섬 밖으로 날아갈 때 짧은 느린 장면 + 꼬리 + 떨어진 자리에 거리 숫자 터짐.
    (5) 우두머리(4zzh-boss3.js), 전리품(4zzi-loot3.js), 키 설정(4zzj-keys.js), 깃털·끝 화면·층 땅(4zzk-meta3.js).
    끄개: __sky.run3().off = 1 (전/후 비교). */
-const RN3 = { off: 0, K: 8, HK: 2.5, DK: 11, FD: [1, 1.3, 1.55], FT: 78, BK: 6, PUN: 1.3, WI: 10, hz: [], dep: 0, tossT: 0, n: { wave: 0, mobs: 0 } };
+const RN3 = { off: 0, K: 8, HK: 2.5, DK: 11, FD: [.8, 1.3, 1.55] /* 12/15 r5: 1층 1→.8(봇 200판: 죽음의 66%가 1층, 이긴 판 25% → 39%) */, FT: 78, BK: 6, PUN: 1.3, WI: 10, hz: [], dep: 0, tossT: 0, n: { wave: 0, mobs: 0 } };
 const rn3On = () => !RN3.off && typeof RN !== 'undefined' && RN.on && G && G.run;
 /* 갈래마다 생명 덤(기본 공격 몇 번에 쓰러지나 맞춤) · 예고·빈틈 시간 */
 const RN3A = {
