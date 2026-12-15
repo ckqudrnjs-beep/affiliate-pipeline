@@ -27,7 +27,16 @@
   const isMate = f => !!(st && st.teamMode && f !== player && f.team === player.team);
   const ACCENT = ["#fff1c2", "#2a3a8a", "#ffe04a", "#2f5a2a", "#ffffff", "#5a2a1a", "#173f5a"];
 
-  let renderer, scene, camera, sun, hemi, vis, st, player, clock;
+  let renderer, scene, camera, sun, hemi, fillL, vis, st, player, clock;
+  // 12/15 같은 섬 변형(시간·날씨, 보이는 것만): 혼자 하기는 시작 화면에서 고름(기본 랜덤), 같이 하기는 방장이 정해 {k:"start"} 의 v 로 보냄
+  const VAR_IDS = ["day", "dawn", "sunset", "rain"], VAR_NAME = { rnd: "랜덤", day: "한낮", dawn: "새벽", sunset: "노을", rain: "비안개" };
+  const VAR_DESC = { rnd: "판마다 시간·날씨가 바뀌어요", day: "맑은 늦은 오후", dawn: "푸르스름한 새벽 · 옅은 안개", sunset: "주황 노을 · 긴 그림자", rain: "흐리고 비 · 안개가 짙음(120m 는 보여요)" };
+  let soloVar = (() => { let v = QS.get("v"); try { if (!v) v = localStorage.getItem("isleVar"); } catch (e) {} return VAR_NAME[v] ? v : "rnd"; })();
+  // 12/15 규칙(같은 섬, 있는 것만 다르게): 보통·빠른 밀물·저격수 섬. 혼자 하기는 시작 화면, 같이 하기는 방장이 정해 {k:"start"} 의 r 로 보냄
+  let soloRule = (() => { let r = QS.get("rule"); try { if (r == null) r = localStorage.getItem("isleRule"); } catch (e) {} return S.RULE_NAME[r] ? r : ""; })();
+  const pickVar = v => VAR_IDS.includes(v) ? v : VAR_IDS[Math.floor(Math.random() * VAR_IDS.length)];
+  const RIM_C = { value: null };   // 적 테두리 빛 색·세기(변형마다: 어두운 새벽·비안개에서도 30m 적이 보이게)
+  const FOG_CAP = 0.0068;          // 안개 위 한도: 120m 에서 물체가 반쯤(≈50%) 보임(가장 낮은 단계·비안개 모두)
   let started = false, inMatch = false, assetsReady = false, botsOn = QS.get("bots") !== "0";
   const fighterVis = [];
   let pickupVis = new Map();
@@ -262,7 +271,7 @@
     const low4 = MOBILE && Q.lv >= 4;   // 폰 가장 낮음: 풀·덤불·먼 칸을 더 줄이고 안개로 가림
     // '아주 낮음'(KIDS, 12/14 BK: 테스터 폰이 보급형 키즈폰): 풀·덤불은 가까이만, 해상도는 그대로 0.8(멀리 보이는 거리·안개는 가장 낮음과 같게: 먼 적을 못 보는 불공정 없게)
     if (vis && vis.setDist) vis.setDist(low4 ? 0.42 : ([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55), low4 ? 150 : ([0, 0, 0, 260, 190][Q.lv] || 0));
-    if (vis && vis.fog) { vis.fogQ = low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = vis.fogBase * vis.fogQ; }
+    if (vis && vis.fog) { vis.fogQ = low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * vis.fogQ); }
   }
   function setLv(lv) { Q.lv = lv; Q.good = Q.bad = 0; applyQuality(); }   // 내릴 때는 지금 해상도 배율을 그대로 둠(단계를 내렸는데 화면이 오히려 선명해지지 않게)
   function autoQuality(dt) {
@@ -316,12 +325,24 @@
     box.innerHTML = '<div id="mode-seg" role="radiogroup">' + ["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" role="radio">${S.MODE_NAME[m]}</button>`).join("") + '</div><div id="mode-desc"></div>';
     bs.insertAdjacentElement("beforebegin", box);
     const paint = () => { box.querySelectorAll("button").forEach(b => { const on = b.dataset.m === soloMode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); $("mode-desc").textContent = MODE_DESC[soloMode]; };
-    box.querySelectorAll("button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); soloMode = b.dataset.m; try { localStorage.setItem("isleMode", soloMode); } catch (er) {} paint(); }));
+    box.querySelectorAll("#mode-seg button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); soloMode = b.dataset.m; try { localStorage.setItem("isleMode", soloMode); } catch (er) {} paint(); }));
     paint();
+    // 12/15 날씨(같은 섬 변형) 고르기: 누를 때마다 다음 것(랜덤 → 한낮 → 새벽 → 노을 → 비안개), 기억함
+    const row = document.createElement("div"); row.id = "opt-row"; box.appendChild(row);
+    const opt = (id, label, list, names, descs, get, set) => {
+      const b = document.createElement("button"); b.id = id; b.className = "opt"; row.appendChild(b);
+      const draw = () => { const v = get(); b.innerHTML = `<small>${label}</small><b>${names[v]}</b><i>›</i>`; b.title = descs[v]; $("opt-desc").textContent = descs[v]; };
+      b.addEventListener("click", e => { e.stopPropagation(); set(list[(list.indexOf(get()) + 1) % list.length]); draw(); });
+      return draw;
+    };
+    const d = document.createElement("div"); d.id = "opt-desc"; box.appendChild(d);
+    const rules = Object.keys(S.RULE_NAME);
+    opt("rule-btn", "규칙", rules, S.RULE_NAME, S.RULE_DESC, () => soloRule, r => { soloRule = r; try { localStorage.setItem("isleRule", r); } catch (er) {} })();
+    opt("var-btn", "날씨", ["rnd"].concat(VAR_IDS), VAR_NAME, VAR_DESC, () => soloVar, v => { soloVar = v; try { localStorage.setItem("isleVar", v); } catch (er) {} })();
   }
   function startPlay() {
     if (!assetsReady) return;
-    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && st.mode !== soloMode) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
+    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || st.rule !== soloRule || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
@@ -330,7 +351,7 @@
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
     prewarmGunAudio();
-    if (vis && vis.fogBase) scene.fog.density = vis.fogBase * (vis.fogQ || 1);
+    if (vis && vis.fogBase) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * (vis.fogQ || 1));
     // 섬으로 가는 중 막대: 첫 장면이 2초 넘게 안 그려지면 보임(CSS 지연이라 무거운 첫 그림 중에도 뜸)
     goFrames = 0; $("loading-go").classList.remove("hidden");
     st.paused = false;
@@ -349,7 +370,7 @@
     fighterVis.length = 0;
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
-    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode });
+    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule });
     st.paused = true;
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
@@ -359,11 +380,13 @@
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = "";
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
-    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, camera });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
+    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, camera, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar) });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
     sun.position.copy(vis.sunDir).multiplyScalar(120);
+    { const L = vis.look; hemi.color.set(L.sky); hemi.groundColor.set(L.gnd); hemi.intensity = L.hemiI; sun.color.set(L.sun); sun.intensity = L.sunI; fillL.color.set(L.fill); fillL.intensity = L.fillI; renderer.toneMappingExposure = L.exp;
+      (RIM_C.value || (RIM_C.value = new THREE.Vector3())).set(L.rim[0], L.rim[1], L.rim[2]).multiplyScalar(L.rimK); }
     for (const f of st.fighters) addFighterVis(f);
     for (const p of st.pickups) addPickupVis(p);
     if (window.ISLE_VEH) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(island-veh.js)
@@ -373,7 +396,7 @@
     buildMinimapBase();
     setViewModel(null);
     lastHud = {};
-    showBanner(st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬", (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${8 / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
+    showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${8 / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
     st.fighters.forEach(f => { f._mate = isMate(f); });
     window.__isleSeed = seed;
   }
@@ -398,7 +421,7 @@
     Object.assign(sun.shadow.camera, { left: -SR, right: SR, top: SR, bottom: -SR, near: 1, far: 400 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
     scene.add(sun); scene.add(sun.target);
-    const fill = new THREE.DirectionalLight("#9ec4e6", 0.55); fill.position.set(60, 40, -50); scene.add(fill);
+    const fill = fillL = new THREE.DirectionalLight("#9ec4e6", 0.55); fill.position.set(60, 40, -50); scene.add(fill);
     scene.add(camera);
     // 1인칭 총·손 전용 약한 빛(카메라에 붙음, 1.3m 안만): 조준 때 총 뒷면이 '빛 없는 검은 판'이 되지 않게
     const vmLight = vmLightRef = new THREE.PointLight("#fff1dc", 1.6, 1.3, 1.5); vmLight.position.set(0.15, 0.25, 0.1); camera.add(vmLight);
@@ -1117,8 +1140,8 @@ vec3 isleSkin(vec3 c) {
       if (!o.isMesh) return;
       const m = o.material.clone(); mats.push(m);   // 봇마다 재질(맞을 때 번쩍임·테두리 빛), 기하·그림은 공유
       m.roughness = 0.8; m.metalness = 0;
-      m.onBeforeCompile = sh => { skinShader(sh, skU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.fragmentShader = "uniform float uRim; uniform float uLift;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim + diffuseColor.rgb * uLift;\n#include <opaque_fragment>"); };
-      m.customProgramCacheKey = () => "soldierRimMsk";
+      m.onBeforeCompile = sh => { skinShader(sh, skU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += uRimC * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim + diffuseColor.rgb * uLift;\n#include <opaque_fragment>"); };
+      m.customProgramCacheKey = () => "soldierRimMskV";
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -1222,7 +1245,7 @@ vec3 isleSkin(vec3 c) {
             else if (k === "belt") { m.map = null; m.color.set("#35331f"); }                     // 짙은 탄띠(올리브 옷과 대비)
             else if (k === "skin") m.color.set(SKIN_TINT[(id * 3 + 1) % 4]);
             // 15m 넘어서도 몸 윤곽이 읽히게 약한 테두리 빛(프레넬)
-            if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.fragmentShader = "uniform float uRim; uniform float uLift;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += vec3(0.62, 0.66, 0.52) * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim + diffuseColor.rgb * uLift;\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim3"; }
+            if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight += uRimC * pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0) * 0.32 * uRim + diffuseColor.rgb * uLift;\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim4"; }
           }
           o.material = own[k]; o.castShadow = true; o.frustumCulled = false;
         }
@@ -3653,6 +3676,10 @@ vec3 isleSkin(vec3 c) {
     equip(slot, id) { return window.ISLE_PROG ? window.ISLE_PROG.equip(slot, id) : false; },
     setCos(i, code) { cosOf[i] = window.ISLE_PROG.parseCos(code); const fv = fighterVis[i]; if (fv && fv.rig) { scene.remove(fv.rig.group); fv.tag && fv.tag.remove(); addFighterVis(st.fighters[i]); } return Object.keys(cosOf[i]); },
     setMode(m) { if (S.MODES[m]) soloMode = m; return soloMode; },
+    variant() { return vis && vis.variant; },
+    tp(x, z, yw, pt) { player.x = x; player.z = z; player.y = S.heightAt(st.world, x, z); player.fallT = 0; if (yw != null) yaw = yw; if (pt != null) pitch = pt; return player.y; },
+    // 시험용(12/15 변형 공정성): 봇 i 를 사진기 앞 d m(땅 위)에 세움
+    botAhead(i, d) { const b = st.fighters[i], f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; f.normalize(); b.x = camera.position.x + f.x * d; b.z = camera.position.z + f.z * d; b.y = S.heightAt(st.world, b.x, b.z); b.fallT = 0; return { x: b.x, z: b.z }; },
     teams() { return { mode: st.mode, teamsLeft: st.teamsLeft, winTeam: st.winTeam, me: ME, F: st.fighters.map(f => ({ id: f.id, name: f.name, team: f.team, alive: f.alive, downed: f.downed, hp: Math.round(f.hp), rv: +f.reviveT.toFixed(2), place: f.placement, bot: f.isBot, x: +f.x.toFixed(1), z: +f.z.toFixed(1) })) }; },
     downMe() { const e = st.fighters.find(o => o.team !== player.team && o.alive) || null; player.armor = 0; S.applyDamage(st, e, player, 9999, { w: "rifle" }); processEvents(); return player.downed; },
     downBot(i) { const b = st.fighters[i], e = st.fighters.find(o => o.team !== b.team && o.alive); b.armor = 0; S.applyDamage(st, e, b, 9999, { w: "rifle" }); processEvents(); return b.downed; },

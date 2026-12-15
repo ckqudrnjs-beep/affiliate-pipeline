@@ -516,3 +516,13 @@ body.mob #items { justify-content: flex-start; }
 #start #prog-badge + #prog-keep { margin-top: -8px; }
 @media (max-height: 500px) { #prog-keep { min-height: 44px; padding: 4px 12px; font-size: 12px; } #start #prog-badge + #prog-keep { margin-top: -2px; } }
 @media (max-height: 500px) { #start #prog-keep { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); margin: 0; max-width: 40vw; } }
+
+/* 12/15 날씨·규칙 고르기(누를 때마다 다음 것): 둥근 알약 단추, 폰도 44px */
+#opt-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+#opt-row .opt { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px 4px 18px; border-radius: 24px; border: 2px solid rgba(255, 255, 255, .4); background: rgba(6, 20, 26, .58); color: #fff; font-family: inherit; cursor: pointer; }
+#opt-row .opt small { font-size: 13px; opacity: .8; font-weight: 700; }
+#opt-row .opt b { font-size: 16px; font-weight: 800; color: #9ff3e3; }
+#opt-row .opt i { font-style: normal; font-size: 18px; opacity: .7; }
+#opt-row .opt:active { transform: scale(.97); }
+#opt-desc { font-size: 13px; opacity: .88; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); min-height: 1em; }
+@media (max-height: 500px) { #opt-row .opt { padding: 2px 12px 2px 14px; } #opt-row .opt small { font-size: 12px; } #opt-row .opt b { font-size: 15px; } #opt-desc { font-size: 12px; } }
