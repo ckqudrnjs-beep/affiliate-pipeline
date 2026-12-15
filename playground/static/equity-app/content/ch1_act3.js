@@ -232,6 +232,7 @@ CH1.events.push(
   // ───────── 지훈 ─────────
   {
     id: "ch1a3_jh_project", act: 3, minDay: 64, place: "office", card: "office",
+    when: (s) => C1A3_has(s, "c1_job_office") || C1A3_has(s, "c1_path_office"), // 회사 길에 들어선 사람만(비평 갈림 1회 2번)
     titleKo: "두 사람 중 한 명",
     descKo: "오 팀장이 새 거래처 일을 꺼낸다. \"지훈 씨랑 둘 중 하나가 맡아 줬으면 하는데.\" 지훈이 먼저 나를 본다.",
     choices: [
