@@ -306,7 +306,7 @@ def ep1(t: float, R: dict):
         put_screen(im, screen_img("continue", t, {}))
         k = (t - 5.4) / 0.5
         put_ajae(im, "cheer", 940, dy=-math.sin(min(1, k * 2) * math.pi) * 160, squash=0.08 * math.sin(k * 12), **E)
-        big_text(im, "살았다아!!", 1060, color=(255, 230, 60))
+        big_text(im, "살았다!!", 1000, color=(255, 230, 60))
     elif t < 7.7:
         gt = t - 5.9
         slow = 0.45   # 실제 0.1초(3프레임)를 0.45초 슬로로: 무슨 게임인지 보이게 (자막은 실제 0.1초)
@@ -346,7 +346,7 @@ def ep2(t: float, R: dict):
         put_screen(im, screen_img("game", 0, g))
         screen_tag(im, "최고 49층")
         put_ajae(im, "focus", 920, shake=2)
-        phone(im, 255, 1360, t, caller=False, small=True)   # 귀에 대고 속삭임
+        phone(im, 262, 1415, t, caller=False, small=True)   # 귀에 대고 속삭임
         big_text(im, "나 회의 중.", 1100)
     elif t < 5.0:
         put_screen(im, screen_img("game", t - 3.0, g))
@@ -378,8 +378,10 @@ def ep2(t: float, R: dict):
         big_text(im, "뚝.", 1000, color=(255, 255, 255), max_size=260, width=400)
     else:
         put_screen(im, screen_img("game", 2.0, g))
-        end_card(im, t - 9.3)
-        if t > 10.75:   # 첫 프레임으로: 전화가 다시 울림
+        if t < 10.7:
+            end_card(im, t - 9.3)
+        else:   # 첫 프레임 구도로 (자막 없이): 전화가 다시 울림 → 반복
+            put_ajae(im, "shock", 940, shake=6)
             phone(im, 820, 1350, t, caller=True)
     return im
 
@@ -401,7 +403,7 @@ def wife_says(im, text: str, px: int, py: int, pop: float = 1.0):
         size -= 6
     f = _font(size)
     tw = d.textlength(text, font=f)
-    cy = py - 60 - (py - 60 - 980) * pop
+    cy = py - 60 - (py - 60 - 915) * pop
     x0, y0, x1, y1 = 540 - tw / 2 - 30, cy - size * 0.75, 540 + tw / 2 + 30, cy + size * 0.75
     d.polygon([(px - 120, y1 - 8), (px, py + 10), (px - 10, y1 - 8)], fill=(255, 255, 255), outline=(255, 80, 150))
     d.rounded_rectangle([x0, y0, x1, y1], 50, fill=(255, 255, 255), outline=(255, 80, 150), width=12)
@@ -422,13 +424,13 @@ def ep3(t: float, R: dict):
         z = 0.0 if t < 0.7 else min(1.0, (t - 0.7) / 0.2)   # 0.7초: 아재 얼굴로 확 당김
         put_ajae(im, "focus", int(920 + 260 * z), x=470, bottom=H + 40 + int(160 * z), shake=3 * z)
         candy(im, t, up=0.0 if t < 0.1 else min(1.0, (t - 0.1) / 0.2))
-        bubble(im, "아저씨, 그거 쉬워요", 540, 1090, (900, 1400), size=92)
+        bubble(im, "아저씨, 그거 쉬워요", 470, 1080, (900, 1160), size=80)
         big_text(im, "초딩한테 털림", 780, width=900)
     elif t < 3.0:
         put_screen(im, screen_img("game", 0, {**g, "frame": 30}))
         k = (t - 1.4)
         put_ajae(im, "sly", 900, x=470, flip=True, dy=math.sin(k * 20) * 10 if k > 0.6 else 0)
-        candy(im, t)
+        candy(im, t, wobble=2.1 < t < 2.6)
         bubble(im, "꼬마야. 잘 봐라.", 480, 1060, (440, 1220), size=92)
     elif t < 4.6:
         gt = t - 3.0
@@ -436,7 +438,7 @@ def ep3(t: float, R: dict):
             sc = screen_img("game", 0, {**g, "frame": 30})
             miss_block(sc, gt)
         else:           # 실제 녹화: 탑이 무너졌어요! 0층 카드
-            sc = screen_img("game", 0, {**g, "frame": min(92, 60 + (gt - 0.85) * 60), "over": gt >= 0.9})
+            sc = screen_img("game", 0, {**g, "frame": 58, "over": gt >= 0.9})   # 큰 '0층'과 겹치지 않게 결과 카드는 다음 컷부터
         put_screen(im, sc)
         im = cam(im, 1.6, cy=650)
         if 0.55 <= gt < 0.75:
@@ -453,18 +455,17 @@ def ep3(t: float, R: dict):
         d.ellipse([585, 1240 + dy, 635, 1290 + dy], fill=(150, 210, 255), outline=(20, 40, 80), width=3)
         candy(im, t, wobble=5.2 <= t < 6.4)
         if 5.2 <= t < 6.4:
-            bubble(im, "제 동생 30층 가요.", 560, 1090, (900, 1400), size=76)
+            bubble(im, "제 동생 30층 가요.", 470, 1080, (900, 1160), size=80)
     elif t < 8.8:
         put_screen(im, screen_img("game", 0, over))
         from PIL import Image
         dim = Image.new("RGBA", (W, H), (0, 0, 0, 120)); im.paste(dim, (0, 0), dim)
-        put_ajae(im, "cry", 1830, x=520, bottom=H + 80, shake=5)    # 반전: 오열 높이 1500px 이상, 2초
+        put_ajae(im, "cry", 1830, x=560, bottom=H - 10, shake=5)    # 반전: 오열 높이 1500px, 머리 y≈400, 2초
         candy(im, t, wobble=True)
-        big_text(im, "동생 5살", 560, color=(255, 255, 255), max_size=250, width=900)
+        big_text(im, "동생 5살", 290, color=(255, 255, 255), max_size=250, width=900)
     else:
         put_screen(im, screen_img("game", 0, over))
         end_card(im, t - 8.8)
-        candy(im, t, up=max(0.0, (t - 10.0) / 0.4))
     return im
 
 
@@ -512,11 +513,11 @@ def new_record(im, t):
     rng = random.Random(7)
     for k in range(28):   # 폭죽
         a = rng.uniform(0, 2 * math.pi); r = 80 + t * rng.uniform(300, 700)
-        x, y = 540 + math.cos(a) * r, 700 + math.sin(a) * r
+        x, y = 540 + math.cos(a) * r, 1000 + math.sin(a) * r
         c = [(255, 230, 60), (255, 80, 180), (80, 230, 255), (120, 255, 140)][k % 4]
         d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=c)
     col = [(255, 230, 60), (255, 120, 200), (120, 240, 255)][int(t * 10) % 3]
-    d.text((540, 560), "NEW RECORD!!", font=_font(130), fill=col, anchor="mm", stroke_width=10, stroke_fill=(40, 0, 40))
+    d.text((540, 975), "NEW RECORD!!", font=_font(130), fill=col, anchor="mm", stroke_width=10, stroke_fill=(40, 0, 40))
 
 
 def candy(im, t, up: float = 1.0, wobble: bool = False):
@@ -540,7 +541,7 @@ EPS = {
 # 대사: (시각, 말하는 이, 글, 최대 길이)
 LINES = {
     1: [(0.12, "uncle", "[shouting] 동전! 동전!!", 1.25), (1.45, "uncle", "[panicked] 어딨어어!!", 1.1),
-        (3.45, "uncle", "[whispers] 수염 비상금.", 1.3), (5.38, "uncle", "[excited] 살았다아!!", 0.42),
+        (3.45, "uncle", "[whispers] 수염 비상금.", 1.3), (5.38, "uncle", "[excited] 살았다!", 0.45),
         (7.75, "uncle", "[crying] 흐어어엉…", 1.2), (9.05, "uncle", "[shouting] " + SHOUT, 1.6)],
     2: [(0.1, "uncle", "[panicked] 여, 여보?!", 1.1), (1.35, "uncle", "[whispers] 어, 여보. 나 회의 중.", 1.6),
         (4.02, "arcade", "[shouting] 뉴 레코드!!", 0.95),
