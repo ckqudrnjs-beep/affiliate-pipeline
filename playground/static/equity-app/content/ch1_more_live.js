@@ -44,7 +44,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     { id: "ch1x_live_socks", extra: true, act: 1, minDay: 4, place: "market", card: "market",
       titleKo: "양말 세 켤레",
-      descKo: "어제 비에 운동화가 젖었다. 양말은 신은 한 켤레뿐이다. 시장 좌판에 '양말 3켤레 ₩5,000'. 주머니엔 만 원 남짓. 옆 가게 앞엔 비닐봉지가 수북하다.",
+      descKo: "어제 비에 운동화가 젖었다. 양말은 신은 한 켤레뿐이다. 시장 좌판에 '양말 3켤레 ₩5,000'. 옆 가게 앞엔 비닐봉지가 수북하다.",
       choices: [
         { labelKo: "세 켤레를 산다 (₩5,000)", reqCash: 5000, cash: -5000, hyg: 6, stam: 4,
           msgKo: "마른 양말을 신자 발이 내 발 같았다. 남은 두 켤레는 비닐에 싸서 가방 맨 밑에 넣었다. 위생 +6, 체력 +4" },

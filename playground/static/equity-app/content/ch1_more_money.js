@@ -59,7 +59,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     { id: "ch1x_money_card_charge", extra: true, act: 1, minDay: 23, card: "money", reqFlags: ["c1x_money_card"],
       titleKo: "모르는 결제 문자",
-      descKo: "체크카드를 찾은 날, 구직 사이트 '이력서 열람권 7일 무료'에 카드 번호를 넣었다. 오늘 새벽 문자. '정기 결제 9,900원 승인.' 잔액은 2만 원 남짓. 고객센터가 연결됐다. 뭐라고 말할지 정해야 한다.",
+      descKo: "체크카드를 찾은 날, 구직 사이트 '이력서 열람권 7일 무료'에 카드 번호를 넣었다. 오늘 새벽 문자. '정기 결제 9,900원 승인.' 고객센터가 연결됐다. 뭐라고 말할지 정해야 한다.",
       choices: [
         { labelKo: "\"해지 안내를 못 봤어요\" 그대로 말한다",
           fx: function (s) { if (rand() < p(0.35, (s.judgment || 0) * 0.02 + kn(s, "it") * 0.04)) { cash(s, 9900); return "상담원이 열람 기록을 보더니 \"한 번도 안 쓰셨네요\" 하며 이번 달은 취소해 줬다. 사흘 뒤 9,900원이 돌아왔다. +₩9,900"; } men(s, -4); return "\"무료 기간 끝나기 하루 전에 문자 드렸어요.\" 스팸함에 그 문자가 있었다. 해지는 됐고 돈은 못 돌려받았다. 정신 -4"; } },
@@ -156,12 +156,13 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       titleKo: "두 번째 미션",
       descKo: "단톡방 공지. '연말 행사 물량이 몰려 이번엔 3건 묶음으로 진행합니다. 6만 원 결제, 리뷰 완료 시 7만 5천 원 환급. 지난번처럼 이틀 안에 넣어 드려요.' 방장이 첫 건 잘해 줬다며 내 이름을 따로 불렀다.",
       choices: [
+        // 감독관 1회 1번: 이 사기는 어느 갈래로 가도 첫 건에 받은 돈보다 더 잃는다(현금 0원이면 빚으로)
         { labelKo: "한 번만 더 해 본다 (₩60,000)", reqCash: 60000, cash: -60000,
-          fx: function (s) { if (rand() < p(0.1, (s.judgment || 0) * 0.025)) { cash(s, 60000); judg(s, 1); return "결제 버튼을 누르고 나서야 걸렸다. 결제처가 쇼핑몰이 아니라 처음 보는 개인 이름이었다. 십 분 안에 은행에 전화해 취소했다(+₩60,000). 판단 +1"; } if (rand() < 0.2) { cash(s, 75000); return "정말 들어왔다. 손이 떨려서 바로 단톡방을 나왔다. +₩75,000"; } men(s, -10); return "'출금 인증 수수료'를 먼저 내라는 공지가 떴다. 거기서 멈췄다. 6만 원은 돌아오지 않았다. 정신 -10"; } },
+          fx: function (s) { if (rand() < p(0.1, (s.judgment || 0) * 0.025)) { cash(s, 60000); judg(s, 1); var r = debtOrPay(s, 30000); return "결제 버튼을 누르고 나서야 걸렸다. 결제처가 쇼핑몰이 아니라 처음 보는 개인 이름이었다. 십 분 안에 은행에 전화해 취소했다. 대신 은행이 내 계좌를 '사기 의심 거래'로 닷새 묶었다. 그동안 계좌로 주는 일당 하루 치를 놓쳤다(" + r + "). 판단 +1"; } men(s, -10); return "'출금 인증 수수료'를 먼저 내라는 공지가 떴다. 거기서 멈췄다. 6만 원은 돌아오지 않았다. 정신 -10"; } },
         { labelKo: "단톡방을 나가고 신고한다 (AP 2)", ap: 2,
-          fx: function (s) { if (rand() < 0.45) { judg(s, 2); return "민원실 직원이 비슷한 신고가 이번 주만 네 건이라고 했다. 판단 +2"; } men(s, -4); return "접수는 됐다. 첫 건에 받은 돈도 확인이 필요할 수 있다는 말을 들었다. 정신 -4"; } },
+          fx: function (s) { var r = debtOrPay(s, 18000); if (rand() < 0.45) { judg(s, 2); return "민원실 직원이 비슷한 신고가 이번 주만 네 건이라고 했다. 첫 건에 받은 돈은 다른 피해자가 넣은 돈이라 돌려놓아야 했다(" + r + "). 판단 +2"; } men(s, -4); return "접수는 됐다. 첫 건에 받은 돈은 다른 피해자가 넣은 돈이라 돌려놓아야 했다(" + r + "). 조서에 내 이름이 '참여자'로 적혔다. 정신 -4"; } },
         { labelKo: "말없이 단톡방만 나온다 (정신 -2)", men: -2,
-          fx: function (s) { if (rand() < 0.4) { men(s, -4); return "모르는 번호로 '미션 미완료 위약금' 문자가 왔다. 무시했지만 잠이 잘 안 왔다. 정신 -4"; } return "알림이 끊기니 조용했다. 남은 건 첫 건 3천 원이다."; } }
+          fx: function (s) { if (rand() < 0.4) { var r = debtOrPay(s, 40000); men(s, -4); return "열흘 뒤 은행 문자가 왔다. '사기 이용 의심 계좌와 거래한 내역이 있어 계좌를 확인 중입니다.' 계좌가 풀릴 때까지 일당 하루 치를 못 받았다(" + r + "). 정신 -4"; } var r2 = debtOrPay(s, 20000); return "알림은 끊겼다. 그런데 가입할 때 넣은 번호로 소액 결제가 두 건 찍혀 나왔다. 통신사에 전화해 막았지만 이미 나간 건 못 돌려받았다(" + r2 + ")."; } }
       ] },
 
     { id: "ch1x_money_secondhand", extra: true, act: 2, minDay: 50, place: "bank", card: "market",
@@ -250,7 +251,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     { id: "ch1x_money_overdue", extra: true, act: 4, minDay: 92, place: "bank", card: "bank",
       titleKo: "결제일 사흘 지남",
-      descKo: "아침 문자. '카드 대금 86,000원 연체 3일째. 연체가 길어지면 신용 정보에 반영될 수 있습니다.' 들어올 돈은 모레다. 은행 앱의 숫자는 그보다 작다.",
+      descKo: "아침 문자. '휴대폰 요금 86,000원 미납 3일째. 연체가 길어지면 신용 정보에 반영될 수 있습니다.' 들어올 돈은 모레다. 은행 앱의 숫자는 그보다 작다.",
       choices: [
         { labelKo: "있는 만큼 넣는다 (AP 1, ₩10,000 이상)", ap: 1, reqCash: 10000,
           fx: function (s) { var a = Math.min(s.cash || 0, 50000); cash(s, -a); if (rand() < 0.6) { cred(s, -5); return "가진 돈에서 " + fmtKRW(a) + "을 먼저 넣었다(-" + fmtKRW(a) + "). 나머지는 모레. 연체 문자는 하루 더 왔다. 신용 -5"; } cred(s, -10); return "가진 돈을 털어 넣었지만(-" + fmtKRW(a) + ") 남은 금액에 연체 이자가 붙었다. 신용 -10"; } },
@@ -258,7 +259,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < p(0.5, ((s.credit || 0) - 500) * 0.002)) { return "모레 다 냈다. 점수 앱을 세 번 새로 고쳤다. 숫자는 그대로였다."; } cred(s, -20); return "닷새째 되는 날 점수 앱 숫자가 툭 떨어졌다. 신용 -20"; } },
         { labelKo: "동수에게 5만 원 빌린다 (AP 1, 동수를 알 때)", ap: 1, req: function (s) { return has(s, "c1_met_dongsu"); },
           fx: function (s) { if (rand() < p(0.45, has(s, "c1_dongsu_close") ? 0.2 : 0)) { s.debt = (s.debt || 0) + 50000; men(s, -2); return "동수가 바로 보냈다. \"형, 이자는 붕어빵.\" 그날 다 냈다. 빚 +₩50,000, 정신 -2"; } cred(s, -10); men(s, -6); return "동수도 이번 달이 빠듯했다. 말을 꺼낸 게 미안했다. 신용 -10, 정신 -6"; } },
-        { labelKo: "카드사에 분납을 청한다 (AP 2, 신용 550 이상)", ap: 2, req: function (s) { return (s.credit || 0) >= 550; },
+        { labelKo: "통신사에 분납을 청한다 (AP 2, 신용 550 이상)", ap: 2, req: function (s) { return (s.credit || 0) >= 550; },
           msgKo: "상담원이 그동안 밀린 적이 없다며 이번 달만 두 번에 나눠 내게 해 줬다. 연체 기록은 사흘 치로 멈췄다. 상담 대기 음악을 사십 분 들었다." }
       ] },
 

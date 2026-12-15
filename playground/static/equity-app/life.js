@@ -173,7 +173,9 @@
     }
     // 곁가지 사건(extra): 판마다 다른 것이 나오게 시드로 고른다. 같은 장소에서 연달아 나오지 않게 70%, 하루 3장까지.
     if (!ev) {
-      const ex = here.filter((e) => e.extra);
+      // 감독관 1회 4번: 고를 수 있는 선택지가 하나도 없는 곁가지 카드는 뽑지 않는다(넘기기만 하고 소모되는 것 방지)
+      const canPick = (c) => !((c.ap && s.ap < c.ap) || (c.reqCash && s.cash < c.reqCash) || (c.req && !c.req(s)));
+      const ex = here.filter((e) => e.extra && (typeof e.choices === "function" ? e.choices(s) : e.choices).some(canPick));
       if (s.exDay !== s.day) { s.exDay = s.day; s.exN = 0; }
       if (ex.length && s.exN < 3 && rnd() < 0.7) {
         const w = ex.map((e) => (e.reqFlags ? 3 : 1));

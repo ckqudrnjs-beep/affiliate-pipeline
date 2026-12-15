@@ -54,7 +54,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     { id: "ch1x_work_bandage", extra: true, act: 1, minDay: 11, card: "health", reqFlags: ["c1x_work_cut"],
       titleKo: "검지 붕대",
-      descKo: "전선 껍질 벗기다 벤 검지가 밤새 욱신거렸다. 붕대 밑이 누렇게 젖었다. 주머니엔 칠천 원. 이 돈을 손가락에 쓸지, 오늘 일에 쓸지 정해야 한다.",
+      descKo: "전선 껍질 벗기다 벤 검지가 밤새 욱신거렸다. 붕대 밑이 누렇게 젖었다. 가진 돈을 손가락에 쓸지, 오늘 일에 쓸지 정해야 한다.",
       choices: [
         { labelKo: "보건소에서 소독받는다 (₩3,000, AP 4)", reqCash: 3000, cash: -3000, ap: 4, stam: 6,
           msgKo: "대기 번호 서른두 번. 반나절을 기다려 간호사가 고름을 짜내고 연고를 듬뿍 발랐다. \"이틀은 물 대지 마요.\" 오늘 일은 끝났지만 손가락의 열은 빠졌다(체력 +6)." },
