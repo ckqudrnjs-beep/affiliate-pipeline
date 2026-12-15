@@ -75,6 +75,12 @@ window.ISLE_SIM = (() => {
   // 팀전(BK 12/13 '팀전도 가능하지?' → 방장이 고름): 혼자(각자) / 듀오(2명 4팀) / 4대4(4명 2팀)
   const MODES = { ffa: 1, duo: 2, squad4: 4 };
   const MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4" };
+  // 12/15 규칙(BK '섬 변형 먼저'): 같은 섬, 있는 것만 다르게 씀. 기본("")은 예전과 한 글자도 같은 판(같은 씨앗 = 같은 결과)
+  // tide = 빠른 밀물(기다림·좁혀짐 시간 1/1.5) · snipe = 저격수 섬(총은 저격총·카빈·권총만: 같은 탄 종류끼리 바꿔 탄약 짝이 맞음, 산탄 상자는 무거운 탄)
+  const RULES = { "": 1, tide: 1, snipe: 1 };
+  const RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
+  const RULE_DESC = { "": "늘 하던 판", tide: "밀물이 1.5배 빨리 · 짧고 굵게", snipe: "저격총·카빈·권총만 · 멀리서 겨루기" };
+  const SNIPE_GUN = { smg: "pistol", revolver: "pistol", rifle: "carbine", shotgun: "carbine", battle: "sniper" };
   const BLEED = 30, REVIVE_T = 4, REVIVE_R = 2.3, REVIVE_HP = 30;   // 쓰러짐: 30초 버팀, 동료가 4초 붙잡으면 30 체력으로 일어남
 
   // 밀물(안전 구역) 단계: 기다림 → 좁혀짐. 섬 1.7배(12/13 BK '1.7배 넓히고 차·오토바이') → 한 판 8~12분(봇 시험 평균)
@@ -765,8 +771,8 @@ window.ISLE_SIM = (() => {
     seed = (seed >>> 0) || 1;
     const world = buildWorld(seed);
     const R = rng(seed * 31 + 7);
-    const mode = MODES[opts.mode] ? opts.mode : "ffa";
-    const st = { seed, world, time: 0, fighters: [], pickups: [], grenades: [], events: [], R, over: false, winner: null, aliveCount: 8, zone: null, botsOn: opts.botsOn !== false, nextPickupId: 1,
+    const mode = MODES[opts.mode] ? opts.mode : "ffa", rule = RULES[opts.rule] && opts.rule ? opts.rule : "";
+    const st = { rule, zk: rule === "tide" ? 1 / 1.5 : 1, seed, world, time: 0, fighters: [], pickups: [], grenades: [], events: [], R, over: false, winner: null, aliveCount: 8, zone: null, botsOn: opts.botsOn !== false, nextPickupId: 1,
       mode, teamSize: MODES[mode], teamMode: MODES[mode] > 1, teamsLeft: 8 / MODES[mode], winTeam: null, teamPlace: {} };
     // 플레이어 0 = 사람(입력 밖에서), 1..7 = 봇
     const names = BOT_NAMES.slice().sort(() => R() - 0.5).slice(0, 7);
@@ -814,7 +820,7 @@ window.ISLE_SIM = (() => {
     }
     // 밀물 시작: 섬 전체를 덮는 원
     const z0 = { x: 0, z: 0, r: ZONE_R0 };
-    st.zone = { phase: 0, stage: "wait", t: ZONE_PHASES[0].wait, x: z0.x, z: z0.z, r: z0.r, fx: z0.x, fz: z0.z, fr: z0.r, tx: 0, tz: 0, tr: 0, dps: 1 };
+    st.zone = { phase: 0, stage: "wait", t: ZONE_PHASES[0].wait * st.zk, x: z0.x, z: z0.z, r: z0.r, fx: z0.x, fz: z0.z, fr: z0.r, tx: 0, tz: 0, tr: 0, dps: 1 };
     pickNextZone(st);
     st.vehicles = opts.noVehicles ? [] : spawnVehicles(st);
     st.aliveCount = st.fighters.length;
@@ -832,8 +838,13 @@ window.ISLE_SIM = (() => {
     for (let k = 0; k < 8 && bad(x, z); k++) { x += (st.R() - 0.5) * 3; z += (st.R() - 0.5) * 3; }
     if (bad(x, z)) for (let d = 1, done = false; d <= 14 && !done; d++) for (let a = 0; a < 8; a++) { const qx = x + Math.cos(a * Math.PI / 4) * d, qz = z + Math.sin(a * Math.PI / 4) * d; if (!bad(qx, qz)) { x = qx; z = qz; done = true; break; } }
     const p = { id: st.nextPickupId++, ...item, x, z, y: groundAt(w, x, z, 99), taken: false };
+    ruleItem(st, p);
     st.pickups.push(p);
     st.events.push({ type: "pickupSpawn", p });
+    return p;
+  }
+  function ruleItem(st, p) {   // 규칙에 맞게 물건 바꿈(기본 판은 아무것도 안 함)
+    if (st.rule === "snipe") { if (p.kind === "weapon" && SNIPE_GUN[p.w]) p.w = SNIPE_GUN[p.w]; else if (p.kind === "ammo" && p.ammo === "shell") { p.ammo = "heavy"; p.n = AMMO_BOX.heavy; } }
     return p;
   }
   function randomGun(R) {
@@ -868,9 +879,9 @@ window.ISLE_SIM = (() => {
       for (const r of w.rooms) r.loot.forEach(([x, z], i) => {
         if (i > 0 && RR() < 0.35) return;
         const k = RR(), item = k < 0.5 ? { kind: "weapon", w: randomGun(RR), tier: Math.min(3, randomTier(RR) + 1) } : k < 0.68 ? { kind: "vest", n: 50 } : k < 0.84 ? { kind: "bandage", n: 2 } : { kind: "frag", n: 2 };
-        const p = { id: st.nextPickupId++, ...item, x, z, y: r.fy, taken: false, room: r.i };
+        const p = ruleItem(st, { id: st.nextPickupId++, ...item, x, z, y: r.fy, taken: false, room: r.i });
         st.pickups.push(p); st.events.push({ type: "pickupSpawn", p });
-        if (item.kind === "weapon") { const a = WEAPONS[item.w].ammo, lx = roomLocal(r, x, z)[0], ox = Math.abs(lx) > 0.3 ? -Math.sign(lx) * 0.5 : 0, oz = ox ? 0 : 0.5, q = { id: st.nextPickupId++, kind: "ammo", ammo: a, n: AMMO_BOX[a], x: x + ox * r.cos + oz * r.sin, z: z - ox * r.sin + oz * r.cos, y: r.fy, taken: false, room: r.i };   /* 탄약은 방 가운데 쪽·문 쪽(벽·탁자 속에 묻히지 않게) */ st.pickups.push(q); st.events.push({ type: "pickupSpawn", p: q }); }
+        if (item.kind === "weapon") { const a = WEAPONS[p.w].ammo, lx = roomLocal(r, x, z)[0], ox = Math.abs(lx) > 0.3 ? -Math.sign(lx) * 0.5 : 0, oz = ox ? 0 : 0.5, q = { id: st.nextPickupId++, kind: "ammo", ammo: a, n: AMMO_BOX[a], x: x + ox * r.cos + oz * r.sin, z: z - ox * r.sin + oz * r.cos, y: r.fy, taken: false, room: r.i };   /* 탄약은 방 가운데 쪽·문 쪽(벽·탁자 속에 묻히지 않게) */ st.pickups.push(q); st.events.push({ type: "pickupSpawn", p: q }); }
       }); }
     // 섬 곳곳(넓이 비만큼: 예전 70 → 200)
     for (let i = 0; i < 200; i++) {
@@ -899,15 +910,15 @@ window.ISLE_SIM = (() => {
     if (!ph) return;
     z.t -= dt;
     if (z.stage === "wait") {
-      if (z.t <= 0) { z.stage = "shrink"; z.t = ph.shrink; st.events.push({ type: "zone", stage: "shrink", phase: z.phase, t: ph.shrink }); }
+      if (z.t <= 0) { z.stage = "shrink"; z.t = ph.shrink * st.zk; st.events.push({ type: "zone", stage: "shrink", phase: z.phase, t: ph.shrink * st.zk }); }
     } else {
-      const k = 1 - Math.max(0, z.t) / ph.shrink;
+      const k = 1 - Math.max(0, z.t) / (ph.shrink * st.zk);
       z.x = lerp(z.fx, z.tx, k); z.z = lerp(z.fz, z.tz, k); z.r = lerp(z.fr, z.tr, k);
       if (z.t <= 0) {
         z.x = z.tx; z.z = z.tz; z.r = z.tr;
         z.phase++;
         const nx = ZONE_PHASES[z.phase];
-        if (nx) { z.stage = "wait"; z.t = nx.wait; pickNextZone(st); st.events.push({ type: "zone", stage: "wait", phase: z.phase, t: nx.wait }); }
+        if (nx) { z.stage = "wait"; z.t = nx.wait * st.zk; pickNextZone(st); st.events.push({ type: "zone", stage: "wait", phase: z.phase, t: nx.wait * st.zk }); }
         else { z.stage = "done"; z.t = 0; z.dps = 20; }
       }
     }
@@ -2062,7 +2073,7 @@ window.ISLE_SIM = (() => {
 
   return {
     WEAPONS, THROW, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
-    MODES, MODE_NAME, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
+    MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
     pickUp, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,

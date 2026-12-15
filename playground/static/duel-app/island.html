@@ -10,7 +10,7 @@
     그림·소리 출처: 지형·하늘·바다·건물·식물·효과는 모두 코드로 그림(island-world.js).
     총 모델 models/guns.glb, 사람 모델 models/Mannequin.glb = Quaternius(CC0), 네온 듀얼과 같이 씀(assets.js).
     총소리·발소리 = audio.js 코드 합성(녹음 파일 없음). 새로 받아 온 파일 없음.
-    주소 옵션: ?mode=ffa|duo|squad4(혼자 하기 방식) ?seed=숫자(섬·물건 고정) &autostart=1(바로 시작) &nodrop=1(하늘 낙하 없이 바로 땅) &bots=0(봇 멈춤) &v=day|dawn|sunset|rain(날씨)
+    주소 옵션: ?mode=ffa|duo|squad4(혼자 하기 방식) ?seed=숫자(섬·물건 고정) &autostart=1(바로 시작) &nodrop=1(하늘 낙하 없이 바로 땅) &bots=0(봇 멈춤) &v=day|dawn|sunset|rain(날씨) &rule=tide|snipe(규칙)
   -->
   <!-- 테스터 전용 체험판(BK 12/13): 이 주소를 직접 열어도 테스터·관리자 기기가 아니면 게임 소개 페이지로 돌려보낸다. localhost 는 통과(개발용). -->
   <script>(function(){if(/^(localhost|127\.)/.test(location.hostname))return;var s=document.createElement('script');s.src='/js/tester.js';s.onload=function(){window.nrTester().then(function(ok){if(!ok)(window.top||window).location.replace('/games/eightsome')})};document.head.appendChild(s)})()</script>
@@ -114,10 +114,10 @@
   <script defer src="assets.js?v=20261211_4"></script>
   <script defer src="audio.js?v=20261215_feel1"></script>
   <script defer src="island-prog.js?v=20261215_keep2"></script>
-  <script defer src="island-sim.js?v=20261215_drive1"></script>
+  <script defer src="island-sim.js?v=20261215_var1"></script>
   <script defer src="island-world.js?v=20261215_var1"></script>
   <script defer src="island-veh.js?v=20261215_map1"></script>
-  <script defer src="island.js?v=20261215_var1"></script>
-  <script defer src="island-net.js?v=20261215_var1"></script>
+  <script defer src="island.js?v=20261215_var2"></script>
+  <script defer src="island-net.js?v=20261215_var2"></script>
 </body>
 </html>
