@@ -14,7 +14,7 @@
   -->
   <!-- 테스터 전용 체험판(BK 12/13): 이 주소를 직접 열어도 테스터·관리자 기기가 아니면 게임 소개 페이지로 돌려보낸다. localhost 는 통과(개발용). -->
   <script>(function(){if(/^(localhost|127\.)/.test(location.hostname))return;var s=document.createElement('script');s.src='/js/tester.js';s.onload=function(){window.nrTester().then(function(ok){if(!ok)(window.top||window).location.replace('/games/eightsome')})};document.head.appendChild(s)})()</script>
-  <link rel="stylesheet" href="island.css?v=20261215_hud1" />
+  <link rel="stylesheet" href="island.css?v=20261215_drive1" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -113,10 +113,10 @@
   </script>
   <script defer src="assets.js?v=20261211_4"></script>
   <script defer src="audio.js?v=20261214_heavy"></script>
-  <script defer src="island-sim.js?v=20261215_fix1"></script>
-  <script defer src="island-world.js?v=20261215_hud1"></script>
+  <script defer src="island-sim.js?v=20261215_drive1"></script>
+  <script defer src="island-world.js?v=20261215_drive1"></script>
   <script defer src="island-veh.js?v=20261215_map1"></script>
-  <script defer src="island.js?v=20261215_hud1"></script>
+  <script defer src="island.js?v=20261215_drive1"></script>
   <script defer src="island-net.js?v=20261214_guns"></script>
 </body>
 </html>
