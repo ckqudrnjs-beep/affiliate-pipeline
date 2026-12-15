@@ -3618,6 +3618,9 @@ vec3 isleSkin(vec3 c) {
       // 시작 화면 뒤: 섬 위를 천천히 도는 사진기
       if (vm) vm.visible = false;
       if (vis && vis.setMenu) vis.setMenu(true);
+      // 12/15 BK '시작하면 섬 외곽 흔들림'(PC 영상): 멀리서 도는 사진기에 near 0.05m 면 깊이 정밀도가 500m 밖에서 ~0.36m 라
+      // 물 평면과 완만한 모래사장이 서로 앞뒤를 다퉈 물가 선이 매 프레임 춤춘다 → 첫 화면에서만 near 3m(정밀도 ~0.006m).
+      if (camera.near !== 3) { camera.near = 3; camera.updateProjectionMatrix(); }
       const a = t * 0.04;
       camera.position.set(Math.cos(a) * 265, 82, Math.sin(a) * 265);
       camera.lookAt(0, 4, 0);
@@ -3626,6 +3629,7 @@ vec3 isleSkin(vec3 c) {
     if (started && !st.paused) riApply(); else riCount = 0;
     if (window.ISLE_VEH) window.ISLE_VEH.update(st, rawDt, camera.position, puff, LIGHT);   // 차 기울기를 먼저 정해야 탄 사람·카메라가 같은 그림의 차에 붙음
     if (started && vis && vis.setMenu) vis.setMenu(false);
+    if (started && camera.near !== 0.05) { camera.near = 0.05; camera.updateProjectionMatrix(); }   // 게임 중엔 원래 near(총·팔이 가깝다)
     if (started && winOrbitT <= 0) updateCamera(rawDt, t);
     if (started) updateFragAim();
     vis.update(t, st);
