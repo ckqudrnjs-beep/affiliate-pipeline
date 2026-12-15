@@ -109,6 +109,7 @@ export class Room {
     if (!o || typeof o.k !== "string") return;
     if (o.k === "cls") { a.cls = String(o.c || "knight").slice(0, 12); ws.serializeAttachment(a); }
     if (o.k === "start") { if (this.hostId() !== a.id) return; const was = await this.ctx.storage.get("started"); await this.ctx.storage.put("started", 1); if (a.rc && !was) this.report(a.rc, this.peers().length, false, false); }   // 시작 알림은 기다리지 않음(판 시작이 늦지 않게)
+    if (o.k === "open" && (a.rc || a.cls === "isle")) { if (this.hostId() !== a.id) return; if (await this.ctx.storage.get("started")) { await this.ctx.storage.delete("started"); if (a.rc) this.report(a.rc, this.peers().length, true, false); } return; }   // 에잇섬 판 끝 → 방장만 방을 다시 '대기'로(새 사람 들어올 수 있음). 레이드 방은 예전 그대로
     if (o.k === "ping") { this.send(ws, { k: "pong", t: o.t }); return; }
     o.f = a.id;
     if (o.to) { const p = this.peers().find((q) => q.a.id === o.to); if (p) this.send(p.ws, o); return; }
