@@ -298,5 +298,137 @@
   "cache_w": 0,
   "batch": true,
   "usd": 0.1209
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 16549,
+  "out": 22142,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.2545
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 16533,
+  "out": 11644,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.1495
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 16549,
+  "out": 18577,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.2189
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 16549,
+  "out": 19723,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.2303
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 16549,
+  "out": 17614,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.2092
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 16549,
+  "out": 19157,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.2247
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 6313,
+  "out": 1849,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0311
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 6402,
+  "out": 1797,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0308
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 5135,
+  "out": 1266,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0229
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 6325,
+  "out": 1724,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0299
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 6361,
+  "out": 1761,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0303
+ },
+ {
+  "date": "2026-12-15",
+  "job": "raksilq",
+  "model": "claude-opus-5-5",
+  "in": 6414,
+  "out": 2233,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0352
  }
 ]
