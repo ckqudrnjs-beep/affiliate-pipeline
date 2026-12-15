@@ -193,15 +193,20 @@ def big_text(im, text: str, y: int, color=(255, 230, 60), width: int = 860, max_
     d.text((540, y), text, font=_font(size), fill=color, anchor="mm", stroke_width=max(8, size // 11), stroke_fill=stroke)
 
 
-def bubble(im, text: str, x: int, y: int, tail: tuple[int, int] | None = None, size: int = 62):
+def bubble(im, text: str, x: int, y: int, tail: tuple[int, int] | None = None, size: int = 62, kid: bool = False):
+    """말풍선. 꼬리 밑변은 꼬리 방향에 직각(옆을 가리켜도 굵게 보임). kid=True 는 사탕과 같은 분홍 테두리(초딩 말)."""
     from PIL import ImageDraw
     d = ImageDraw.Draw(im)
     f = _font(size, True)
     tw = d.textlength(text, font=f)
     rx, ry = tw / 2 + 44, size * 0.9
+    line = (255, 80, 140) if kid else (20, 20, 20)
     if tail:
-        d.polygon([(x - 45, y + ry * 0.4), tail, (x + 45, y + ry * 0.5)], fill=(255, 255, 255), outline=(20, 20, 20), width=6)
-    d.ellipse([x - rx, y - ry, x + rx, y + ry], fill=(255, 255, 255), outline=(20, 20, 20), width=6)
+        a = math.atan2((tail[1] - y) / ry, (tail[0] - x) / rx)
+        bx, by = x + math.cos(a) * rx * 0.8, y + math.sin(a) * ry * 0.8
+        px, py = -math.sin(a) * 48, math.cos(a) * 48
+        d.polygon([(bx + px, by + py), tail, (bx - px, by - py)], fill=(255, 255, 255), outline=line, width=8)
+    d.ellipse([x - rx, y - ry, x + rx, y + ry], fill=(255, 255, 255), outline=line, width=10 if kid else 6)
     d.text((x, y), text, font=f, fill=(20, 20, 20), anchor="mm")
 
 
@@ -424,7 +429,7 @@ def ep3(t: float, R: dict):
         z = 0.0 if t < 0.7 else min(1.0, (t - 0.7) / 0.2)   # 0.7초: 아재 얼굴로 확 당김
         put_ajae(im, "focus", int(920 + 260 * z), x=470, bottom=H + 40 + int(160 * z), shake=3 * z)
         candy(im, t, up=0.0 if t < 0.1 else min(1.0, (t - 0.1) / 0.2))
-        bubble(im, "그거 쉬운데요?", 470, 1080, (900, 1160), size=92)
+        bubble(im, "그거 쉬운데요?", 470, 1080, (880, 1150), size=92, kid=True)
         big_text(im, "초딩한테 털림", 780, width=900)
     elif t < 3.0:
         put_screen(im, screen_img("game", 0, {**g, "frame": 30}))
@@ -455,9 +460,8 @@ def ep3(t: float, R: dict):
         d.ellipse([585, 1240 + dy, 635, 1290 + dy], fill=(150, 210, 255), outline=(20, 40, 80), width=3)
         candy(im, t, wobble=5.2 <= t < 6.4)
         if 5.2 <= t < 6.4:
-            bubble(im, "제 동생 30층 가요.", 470, 1080, (900, 1160), size=80)
+            bubble(im, "제 동생 30층 가요.", 450, 1080, (880, 1150), size=80, kid=True)
     elif t < 8.8:
-        put_screen(im, screen_img("game", 0, over))
         from PIL import Image
         dim = Image.new("RGBA", (W, H), (8, 4, 16, 235)); im.paste(dim, (0, 0), dim)   # 뒤 간판·카드 글자가 비치지 않게
         put_ajae(im, "cry", 1830, x=560, bottom=H - 10, shake=5)    # 반전: 오열 높이 1500px, 머리 y≈400, 2초
