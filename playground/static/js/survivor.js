@@ -411,7 +411,7 @@ function moveDir() {
 let V = null;
 function vNew() { V = { cap: null, cx: null, ev: null, t: 0, pk: [], pop: [], ring: 0, xpFl: 0, mv: 0, gh: [], ghT: 0, die: null, cel: null, rej: 0, kt: [], shk: 0, punch: 0, fl: 0, vz: 1, cmx: 0, cmy: 0, rm: false }; try { V.rm = matchMedia('(prefers-reduced-motion:reduce)').matches; } catch (e) {} }
 function vStep(dt) {
-  V.t += dt; V.ring = Math.max(0, V.ring - dt); V.xpFl = Math.max(0, V.xpFl - dt); V.rej = Math.max(0, V.rej - dt); V.shk = Math.max(0, V.shk - dt); V.punch = Math.max(0, V.punch - dt); V.fl = Math.max(0, V.fl - dt); { const tz = G.boss && !G.boss.dead ? VZ_B : 1; V.vz = V.rm ? tz : V.vz < tz ? Math.min(tz, V.vz + dt * .44) : Math.max(tz, V.vz - dt * .44); } /* 보스가 살아 있는 동안 화면을 0.5초에 걸쳐 0.78배로 넓게(그림만: lay·판정은 그대로) */ { let tx = 0, ty = 0; if (G.boss && !G.boss.dead) { tx = (G.boss.x - G.px) * CAM_K; ty = (G.boss.y - G.py) * CAM_K; const l = Math.hypot(tx, ty), mx = Math.min(lay.vw, lay.vh) / V.vz * .18; if (l > mx) { tx *= mx / l; ty *= mx / l; } } const k = V.rm ? 1 : Math.min(1, dt * 3); V.cmx += (tx - V.cmx) * k; V.cmy += (ty - V.cmy) * k; } /* 그림 카메라를 보스 쪽으로 최대 25%(짧은 변의 18% 안) 당김. 판정·조작 좌표는 그대로 */ if (V.cx && (V.cx.t += dt) >= .5) V.cx = null; if (V.ev && (V.ev.t += dt) >= .9) V.ev = null;
+  V.t += dt; V.ring = Math.max(0, V.ring - dt); V.xpFl = Math.max(0, V.xpFl - dt); V.rej = Math.max(0, V.rej - dt); V.shk = Math.max(0, V.shk - dt); V.punch = Math.max(0, V.punch - dt); V.fl = Math.max(0, V.fl - dt); { const tz = G.boss && !G.boss.dead ? VZ_B : 1; V.vz = V.rm ? tz : V.vz < tz ? Math.min(tz, V.vz + dt * .44) : Math.max(tz, V.vz - dt * .44); } /* 보스가 살아 있는 동안 화면을 0.5초에 걸쳐 0.78배로 넓게(그림만: lay·판정은 그대로) */ { let tx = 0, ty = 0; if (G.boss && !G.boss.dead) { tx = (G.boss.x - G.px) * CAM_K; ty = (G.boss.y - G.py) * CAM_K; const l = Math.hypot(tx, ty), mx = Math.min(lay.vw, lay.vh) / V.vz * .18; if (l > mx) { tx *= mx / l; ty *= mx / l; } } const k = V.rm ? 1 : Math.min(1, dt * 3); V.cmx += (tx - V.cmx) * k; V.cmy += (ty - V.cmy) * k; } /* 그림 카메라를 보스 쪽으로 최대 25%(짧은 변의 18% 안) 당김. 판정·조작 좌표는 그대로 */ if (V.cx && (V.cx.t += dt) >= .5) V.cx = null; if (V.ev && (V.ev.t += dt) >= .9) V.ev = null; if (V.ev && !V.rm && V.ev.t >= .3 && G) { const q = (V.ev.t - .3) / .6, R = 24 + (1 - (1 - q) * (1 - q)) * 150; for (const e of G.en) if (!e.dead && Math.abs(Math.hypot(e.x - G.px, e.y - G.py) - R) < e.r + 14) e.bh = V.t + .07; } /* 진화 고리가 지나가는 적은 흰 번쩍(그림만: 피해·점수·난수 없음) */
   for (const p of V.pk) p.t += dt; if (V.pk.length && V.pk[0].t >= .16) V.pk = V.pk.filter(p => p.t < .16);
   let old = 0; for (const p of V.pop) { p.t += dt; if (p.t >= p.life) old = 1; } if (old) V.pop = V.pop.filter(p => p.t < p.life);
 }
@@ -500,7 +500,7 @@ function circle(type, n) { const a0 = G.rngS() * 6.28; for (let i = 0; i < n; i+
 function newFoe(type, n) { const a0 = G.rngS() * 6.283, T = ET[type]; for (let i = 0; i < n; i++) { const a = a0 + i * 6.283 / n, c = Math.cos(a), s2 = Math.sin(a), d = Math.min(lay.vw / 2 / (Math.abs(c) || 1e-3), lay.vh / 2 / (Math.abs(s2) || 1e-3)) + 60; spawnAt(type, G.px + c * d, G.py + s2 * d, i ? null : { tag: 1 }); } text(0, -80, '새 적: ' + T.name, T.col, 1); text(0, -80, T.tip, '#fff', 1); sfx('pick'); }
 function elite(n) { const p = ringPos(G.rngS() * 6.283); spawnAt('elite', p[0], p[1]); if (n !== 0) text(0, -80, n > 1 ? '⭐ 엘리트 ' + n + ' 등장' : '⭐ 엘리트 등장', C.ye, 1); sfx('elite', .5); }
 function boss() { const p = ringPos(G.rngS() * 6.283); G.boss = spawnAt('boss', p[0], p[1]); G.bossN++; text(0, -90, '오버로드 ' + (G.bossN > 1 ? 'Mk.' + G.bossN : '') + ' 출현!', C.rd, 1); sfx('boss'); G.shake = .8; G.bossFx = 1.5; }
-function text(dx, dy, s, col, big) { G.texts.push({ x: G.px + dx, y: G.py + dy, s, col, big: !!big, t: 0, ui: !!big }); }
+function text(dx, dy, s, col, big) { let w = 0; if (big) for (const o of G.texts) if (o.ui && o.at !== G.t) w = Math.max(w, 2.25 - o.t); G.texts.push({ x: G.px + dx, y: G.py + dy, s, col, big: !!big, t: -w, ui: !!big, at: G.t }); } // 큰 알림 띠: 다른 순간의 알림이 떠 있으면 그것이 다 사라진 뒤(2.2초)로 줄 세움(같은 순간 두 줄은 함께, 글자만)
 
 /* ---------- 공간 격자(충돌 빠르게) ---------- */
 const CELL = 64; let grid = new Map();
@@ -742,7 +742,7 @@ function update(dt) {
   G.score = Math.floor(G.pts + G.t * 10 + (G.t >= CLEAR_T ? 5000 : 0));
   // 레벨업 / 보급 캡슐 / 3분 클리어
   if (G.t >= (G.lvHold || 0)) { // 카드 창을 닫은 뒤 판 시간 1.5초 동안은 다음 창을 미룸(경험치·캡슐은 쌓였다가 빠짐없이 뜸)
-    if (G.xp >= G.need || G.chest > 0) G.lvDef = G.lvHold > 0 && G.t - G.lvHold < .1; // 미뤄졌다가 1.5초에 바로 뜬 창인가 → 그 뒤 간격은 3초(창이 1.5초마다 줄줄이 뜨지 않게, 그 사이 쌓인 것은 한자리에서 이어서)
+    if (G.xp >= G.need || G.chest > 0) { G.lvDef = !G.evH && G.lvHold > 0 && G.t - G.lvHold < .1; G.evH = 0; } // 미뤄졌다가 1.5초에 바로 뜬 창인가 → 그 뒤 간격은 3초(창이 1.5초마다 줄줄이 뜨지 않게, 그 사이 쌓인 것은 한자리에서 이어서)
     if (G.xp >= G.need) { G.xp -= G.need; G.lv++; G.need = need(G.lv); levelUp(false); return; }
     if (G.chest > 0) { G.chest--; levelUp(true); return; } }
   if (!G.endless && G.t >= CLEAR_T) { clear(); return; }
@@ -811,6 +811,7 @@ function pick(o, n) { // n = 올릴 단계 수(보급 캡슐 2, 그 밖에는 1)
   else if (o.t === 'p') { for (let i = 0; i < n && (G.p[o.k] || 0) < MAXLV; i++) { G.p[o.k] = (G.p[o.k] || 0) + 1; if (o.k === 'heart') { G.maxHp += 20; G.hp = Math.min(G.maxHp, G.hp + 20); } } }
   else if (o.k === 'heal') G.hp = Math.min(G.maxHp, G.hp + 40); else G.pts += 1000;
   panel.hidden = true; panel.onclick = null; G.mode = 'play'; G.inv = Math.max(G.inv, .6); G.lvHold = G.t + (G.lvDef ? LV_GAP * 2 : LV_GAP); last = performance.now();
+  if (G.xp >= G.need && o.t === 'e') { G.lvHold = G.t + .9; G.evH = 1; return; } // 진화 카드 뒤 밀린 레벨업: 판 시간 0.9초 뒤에 다음 창(진화 연출이 가려지지 않게. 판 시간 기준이라 같은 시드·입력이면 같은 판)
   if (G.xp >= G.need) { G.xp -= G.need; G.lv++; G.need = need(G.lv); levelUp(false); return; } G.lq = null; // 이미 밀린 레벨업은 판을 다시 굴리지 않고 같은 자리에서 바로 다음 카드(제목에 몇 번째인지). 밀린 것이 없을 때만 1.5초 간격
   if (n > 1 && o.t !== 'x' && o.t !== 'e' && V) { V.cx = { k: o.k, w: o.t === 'w', t: 0, a: Math.random() * 6.28 }; const D = o.t === 'w' ? WEAP[o.k] : PASS[o.k]; text(0, -46, D.name + ' Lv.' + (o.t === 'w' ? G.w[o.k] : G.p[o.k]), C.ye); } // 캡슐로 고른 직후 0.5초 금빛 발동 연출(그림만: 피해·판정 없음)
 }
@@ -1213,14 +1214,14 @@ function draw() {
       else { x.lineWidth = 3 * lw * S; for (let i = 0; i < 8; i++) { const a = c.a + i * .7854, r0 = (20 + e2 * 50) * S, r1 = r0 + 12 * S; x.moveTo(X + Math.cos(a) * r0, Y + Math.sin(a) * r0); x.lineTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1); } }
       x.stroke(); }
     x.globalAlpha = al * .8; spr(SP.spark, G.px, G.py, S, 2.5 + q * 2); x.globalAlpha = 1; }
-  if (V.ev && G.mode === 'play') { // 진화 연출(그림만, 0.9초): 금빛 고리와 빛살이 0.3초 모였다가, 진화 무기 색 고리 두 겹 + 빛살 12줄로 터져 나감. 움직임 줄이기 설정이면 옅은 고리 하나만
+  if (V.ev && G.mode === 'play') { // 진화 연출(그림만, 0.9초): 진화 무기 색 고리와 빛살이 0.3초 모였다가, 무기 색 고리 + 흰 고리 + 무기 색 빛살 12줄로 터져 나감. 움직임 줄이기 설정이면 옅은 고리 하나만
     const c = V.ev, [X, Y] = W2S(G.px, G.py), col = EVO[c.k].col; x.lineCap = 'round';
     if (!RM && c.t < .28) { const q = c.t / .28, e2 = 1 - (1 - q) * (1 - q), R = (20 + e2 * Math.min(cv.width, cv.height) * .48 / S) * S; x.strokeStyle = '#fff'; x.globalAlpha = (1 - q) * .9; x.lineWidth = (7 - 5 * q) * lay.dpr; x.beginPath(); x.arc(X, Y, R, 0, 7); x.stroke(); } // 흰 충격 고리(화면 절반까지 0.28초)
-    if (RM) { x.globalAlpha = (1 - c.t / .9) * .8; x.strokeStyle = C.ye; x.lineWidth = 3 * S; x.beginPath(); x.arc(X, Y, 60 * S, 0, 7); x.stroke(); }
-    else if (c.t < .3) { const q = c.t / .3, R = (170 - 146 * q * q) * S; x.globalAlpha = .35 + q * .6; x.strokeStyle = C.ye; x.lineWidth = (2 + q * 3) * S; x.beginPath(); x.arc(X, Y, R, 0, 7); for (let i = 0; i < 8; i++) { const a = c.a + i * .7854; x.moveTo(X + Math.cos(a) * (R + 46 * S), Y + Math.sin(a) * (R + 46 * S)); x.lineTo(X + Math.cos(a) * (R + 8 * S), Y + Math.sin(a) * (R + 8 * S)); } x.stroke(); }
+    if (RM) { x.globalAlpha = (1 - c.t / .9) * .8; x.strokeStyle = col; x.lineWidth = 3 * S; x.beginPath(); x.arc(X, Y, 60 * S, 0, 7); x.stroke(); }
+    else if (c.t < .3) { const q = c.t / .3, R = (170 - 146 * q * q) * S; x.globalAlpha = .35 + q * .6; x.strokeStyle = col; x.lineWidth = (2 + q * 3) * S; x.beginPath(); x.arc(X, Y, R, 0, 7); for (let i = 0; i < 8; i++) { const a = c.a + i * .7854; x.moveTo(X + Math.cos(a) * (R + 46 * S), Y + Math.sin(a) * (R + 46 * S)); x.lineTo(X + Math.cos(a) * (R + 8 * S), Y + Math.sin(a) * (R + 8 * S)); } x.stroke(); }
     else { const q = (c.t - .3) / .6, e2 = 1 - (1 - q) * (1 - q), al = 1 - q * q;
-      for (let i = 0; i < 2; i++) { x.globalAlpha = al * (i ? .95 : .5); x.strokeStyle = i ? col : C.ye; x.lineWidth = (i ? 3.5 : 8) * S; x.beginPath(); x.arc(X, Y, (24 + e2 * (i ? 150 : 112)) * S, 0, 7); x.stroke(); }
-      x.strokeStyle = '#fffbe0'; x.globalAlpha = al; x.lineWidth = 3 * S; x.beginPath(); for (let i = 0; i < 12; i++) { const a = c.a + i * .5236, r0 = (30 + e2 * 120) * S, r1 = r0 + (i % 2 ? 22 : 42) * S; x.moveTo(X + Math.cos(a) * r0, Y + Math.sin(a) * r0); x.lineTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1); } x.stroke();
+      for (let i = 0; i < 2; i++) { x.globalAlpha = al * (i ? .95 : .5); x.strokeStyle = i ? '#fffbe0' : col; x.lineWidth = (i ? 3.5 : 8) * S; x.beginPath(); x.arc(X, Y, (24 + e2 * (i ? 150 : 112)) * S, 0, 7); x.stroke(); }
+      x.strokeStyle = col; x.globalAlpha = al; x.lineWidth = 3 * S; x.beginPath(); for (let i = 0; i < 12; i++) { const a = c.a + i * .5236, r0 = (30 + e2 * 120) * S, r1 = r0 + (i % 2 ? 22 : 42) * S; x.moveTo(X + Math.cos(a) * r0, Y + Math.sin(a) * r0); x.lineTo(X + Math.cos(a) * r1, Y + Math.sin(a) * r1); } x.stroke();
       x.globalAlpha = al * .9; spr(SP.spark, G.px, G.py, S, 3 + q * 2.5); }
     x.globalAlpha = 1; }
   if (V.ring > 0 && G.mode !== 'dying') { const [X, Y] = W2S(G.px, G.py), q = 1 - V.ring / .18; x.globalAlpha = (1 - q) * .85; x.strokeStyle = '#d5fbff'; x.lineWidth = 2 * S; x.beginPath(); x.arc(X, Y, (14 + q * 13) * S, 0, 7); x.stroke(); x.globalAlpha = 1; }
@@ -1285,9 +1286,9 @@ function draw() {
   }
   x.globalAlpha = 1;
   if (G.mode === 'play' || G.mode === 'lvl') for (const e of G.en) { // 첫 등장 이름표: 피해 숫자 위에 그림(12/15 비평: 숫자에 가려짐), 몸에서 12 더 위
-      if (!e.tag) continue; const [X, Y] = W2S(e.x, e.y), d = lay.dpr; if (e.tg === undefined) { if (X < 36 * d || X > cv.width - 36 * d || Y < 96 * d || Y > cv.height - 30 * d) continue; e.tg = V.t; } // 이름표: 처음 화면 안에 들어온 순간부터 4.5초
-      const q = V.t - e.tg; if (q > 4.5) { e.tag = 0; continue; } const nm = ET[e.type].name, ty = Y - (e.r * (e.type === 'twin' || e.type === 'mini' ? 1.3 : 1) + 27) * S, fz = Math.round(Math.max(14 * S, 13 * d));
-      x.globalAlpha = Math.min(1, q / .2, (4.5 - q) / .5); x.font = `${fz}px ${FONT_K}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4 * d; x.strokeStyle = '#000'; x.strokeText(nm, X, ty); x.fillStyle = '#fff'; x.fillText(nm, X, ty);
+      if (!e.tag) continue; const [X, Y] = W2S(e.x, e.y), d = lay.dpr; if (e.tg === undefined) { if (X < 36 * d || X > cv.width - 36 * d || Y < 96 * d || Y > cv.height - 30 * d) continue; e.tg = V.t; } // 이름표: 처음 화면 안에 들어온 순간부터 2.5초(마지막 0.5초 흐려짐)
+      const q = V.t - e.tg; if (q > 2.5) { e.tag = 0; continue; } const nm = ET[e.type].name, ty = Y - (e.r * (e.type === 'twin' || e.type === 'mini' ? 1.3 : 1) + 27) * S, fz = Math.round(Math.max(14 * S, 17 * d)); /* 휴대폰에서도 글자 높이 12px 이상 */
+      x.globalAlpha = Math.min(1, q / .2, (2.5 - q) / .5); x.font = `${fz}px ${FONT_K}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4 * d; x.strokeStyle = '#000'; x.strokeText(nm, X, ty); x.fillStyle = '#fff'; x.fillText(nm, X, ty);
       x.fillStyle = ET[e.type].col; x.beginPath(); x.moveTo(X, ty + fz * .62 + 6 * S); x.lineTo(X - 5 * S, ty + fz * .62); x.lineTo(X + 5 * S, ty + fz * .62); x.closePath(); x.fill(); x.globalAlpha = 1; }
   // 가장자리 어둡게
   if (!VIG || VIG.w !== cv.width || VIG.h !== cv.height) { const g = x.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * .22, cv.width / 2, cv.height / 2, Math.hypot(cv.width, cv.height) / 2); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(.55, 'rgba(0,0,0,.2)'); g.addColorStop(1, 'rgba(0,0,0,.62)'); VIG = { w: cv.width, h: cv.height, g }; }
@@ -1319,7 +1320,7 @@ function draw() {
   if (!V.cel) { let ui = 0; const d = lay.dpr, bk = lay.cw >= 900 && lay.ch > 500 ? 1.6 : 1, u = d * clamp(Math.min(lay.cw, lay.ch) / 700, 1, 1.5), ty0 = lay.cw < 350 ? 58 * u : 16 * u; // 큰 알림(진화·새 적·엘리트): 무기·번쩍임 위 UI 층, 타이머 바로 아래 띠 + 어두운 바탕(12/15 비평: 진화 무기 그림에 가려짐)
     const y0 = Math.max(ty0 + 46 * u + 11 * bk * d, G.boss && !G.boss.dead ? (bossY() + 36) * d * clamp(Math.min(lay.cw, lay.ch) / 700, 1, 1.5) + (10 + 12 * bk) * d : 0);
     x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.font = `${Math.round(22 * bk * d)}px ${FONT_K}`;
-    for (const t of G.texts) { if (!t.ui) continue; const a = Math.max(0, Math.min(1, 2.2 - t.t)), ty = y0 + (ui++ % 3) * 32 * bk * d, tw = x.measureText(t.s).width, ph = 30 * bk * d;
+    for (const t of G.texts) { if (!t.ui || t.t < 0) continue; const a = Math.max(0, Math.min(1, 2.2 - t.t)), ty = y0 + (ui++ % 3) * 32 * bk * d, tw = x.measureText(t.s).width, ph = 30 * bk * d;
       x.globalAlpha = a * .62; x.fillStyle = '#05020f'; x.beginPath(); if (x.roundRect) x.roundRect(cv.width / 2 - tw / 2 - 12 * d, ty - ph / 2, tw + 24 * d, ph, 9 * d); else x.rect(cv.width / 2 - tw / 2 - 12 * d, ty - ph / 2, tw + 24 * d, ph); x.fill();
       x.globalAlpha = a; x.strokeStyle = '#000000b0'; x.lineWidth = 5 * bk * d; x.strokeText(t.s, cv.width / 2, ty); x.fillStyle = t.col; x.fillText(t.s, cv.width / 2, ty); }
     x.globalAlpha = 1; }
