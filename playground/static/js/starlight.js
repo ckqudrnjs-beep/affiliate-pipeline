@@ -3,7 +3,8 @@
 window.__toastTop = 1; // 기체가 화면 아래라 게임 중 사이트 알림은 위쪽에(build.py Bonus.toast)
 (function () {
 'use strict';
-const W = 360, H = 640, TAU = Math.PI * 2;
+let W = 360, H = 640; const TAU = Math.PI * 2; // W·H 는 판 크기(고정). 큰 화면(가로)일 때 HUD 를 그리는 동안만 잠깐 640·360 으로 바꿔 씀(hudLand)
+const HB = 40; // 큰 화면(가로): 게임판 위 HUD 띠 높이(판 밖이라 적·총알을 가리지 않음)
 const C = { cy: '#22d3ee', pk: '#ff3d9a', ye: '#ffd23f', gr: '#3ddc84', or: '#ff8a3d', pu: '#b06bff', wh: '#ffffff', rd: '#ff4d5e' };
 const FONT_N = "'Press Start 2P',monospace", FONT_K = "'Black Han Sans',system-ui,sans-serif";
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -471,7 +472,7 @@ let stars = [], dust = [], junk = []; const JR = 12; // f5: 먼 잔해는 회전
 function css() {
   const st = document.createElement('style');
   st.textContent = '.sl-ov{position:fixed;inset:0;z-index:9999;background:#02010a;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}.sl-ov canvas{position:absolute;inset:0;width:100%;height:100%;display:block}'
-    + '.sl-btns{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;z-index:2}.sl-btns button{width:34px;height:34px;opacity:.72;border-radius:10px;border:1px solid #ffffff44;background:#0c0620cc;color:#fff;font-size:16px;cursor:pointer}'
+    + '.sl-btns{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;z-index:2}.sl-btns button{width:34px;height:34px;opacity:.72;border-radius:10px;border:1px solid #ffffff44;background:#0c0620cc;color:#fff;font-size:16px;cursor:pointer}.sl-btns .sl-z{width:auto;padding:0 9px;font:700 12px/1 system-ui,sans-serif;white-space:nowrap}.sl-btns [hidden]{display:none}'
     + '.sl-bomb{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;width:50px;height:50px;opacity:.62;transition:opacity .15s;border-radius:50%;border:2px solid #ff8a3d;background:#2a1203aa;color:#fff;font:800 13px/1.15 system-ui,sans-serif;box-shadow:0 0 16px #ff8a3d88;cursor:pointer;touch-action:none}.sl-bomb b{display:block;font-size:17px}.sl-bomb[disabled]{opacity:.35;box-shadow:none}'
     + '.sl-pn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;background:#02010acc}.sl-pn>div{width:min(320px,86vw);text-align:center;color:#fff;background:#0c0620;border:2px solid #ff3d9a;border-radius:16px;padding:20px 16px;box-shadow:0 0 30px #ff3d9a66}'
     + '.sl-pn h3{font-family:' + FONT_N + ';font-size:18px;color:#ffd23f;margin:4px 0 14px;text-shadow:0 0 12px #ffd23f}.sl-pn .sc{font-family:' + FONT_N + ';font-size:22px;color:#22d3ee;margin:6px 0;text-shadow:0 0 10px #22d3ee}.sl-pn p{margin:6px 0;font-size:14px;color:#cfc8ff}'
@@ -483,7 +484,7 @@ function mkDom() {
   ov = document.createElement('div'); ov.className = 'sl-ov'; ov.hidden = true;
   cv = document.createElement('canvas'); x = cv.getContext('2d', { alpha: false }); ov.appendChild(cv);
   hudBtns = document.createElement('div'); hudBtns.className = 'sl-btns';
-  hudBtns.innerHTML = '<button type="button" data-k="m" aria-label="소리"></button><button type="button" data-k="p" aria-label="일시정지">Ⅱ</button><button type="button" data-k="x" aria-label="나가기">✕</button>';
+  hudBtns.innerHTML = '<button type="button" data-k="z" class="sl-z"></button><button type="button" data-k="m" aria-label="소리"></button><button type="button" data-k="p" aria-label="일시정지">Ⅱ</button><button type="button" data-k="x" aria-label="나가기">✕</button>';
   ov.appendChild(hudBtns);
   bombBtn = document.createElement('button'); bombBtn.type = 'button'; bombBtn.className = 'sl-bomb'; bombBtn.setAttribute('aria-label', '필살기');
   ov.appendChild(bombBtn);
@@ -495,6 +496,7 @@ function mkDom() {
   hudBtns.onclick = e => {
     const k = e.target.dataset.k;
     if (k === 'm') { A.muted = !A.muted; mb.textContent = A.muted ? '🔇' : '🔊'; try { localStorage.setItem('sl_mute', A.muted ? '1' : '0'); } catch (er) {} if (A.master) A.master.gain.value = A.muted ? 0 : .5; }
+    if (k === 'z') { try { localStorage.setItem('sl_big', lay.rot ? '0' : '1'); } catch (er) {} layout(); if (lay.rot) { try { screen.orientation.unlock(); } catch (er) {} } ptr = null; e.target.blur(); }
     if (k === 'p') pause(!paused);
     if (k === 'x') { if (G && G.mode === 'play' && G.lives <= 0) { gameOver(); close(); return; } if (G && G.mode === 'play' && !twoTap(e.target, '한 번 더 누르면 나가기 (지금 판은 끝나요)')) return; close(); }  // 마지막 격추 연출 중 ✕: 판은 이미 끝 → 결과(점수 제출)를 먼저 끝내고 닫음
   };
@@ -510,8 +512,13 @@ function mkDom() {
 function layout() {
   const cw = ov.clientWidth || innerWidth, ch = ov.clientHeight || innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 2); if (cw * ch * dpr * dpr > 3.6e6) dpr = Math.sqrt(3.6e6 / (cw * ch)); // 픽셀 수 상한(고해상도 노트북 렉 방지)
-  const s = Math.min(cw / W, ch / H);
-  lay = { s, dpr, cw, ch, ox: (cw - W * s) / 2, oy: (ch - H * s) / 2 };
+  const rot = bigOn() && cw > ch * 1.15; // 큰 화면: 가로로 넓은 화면(PC·휴대폰 가로)에서 판을 눕혀(적은 오른쪽, 기체는 왼쪽) 꽉 채움. 판·규칙·순위는 그대로
+  let s, ox, oy;
+  let hb = HB;
+  if (rot) { s = Math.min(cw / H, ch / (W + hb)); hb = Math.max(HB, 50 / s); s = Math.min(cw / H, ch / (W + hb)); ox = (cw - H * s) / 2; oy = (ch - (W + hb) * s) / 2; } // 띠는 화면에서 50px 이상(휴대폰 가로에서 글씨가 겹치지 않게)
+  else { s = Math.min(cw / W, ch / H); ox = (cw - W * s) / 2; oy = (ch - H * s) / 2; }
+  lay = { s, dpr, cw, ch, ox, oy, rot, hb, fe: ox + H * s, ff: oy + hb * s };
+  zoomBtn();
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   const r = clamp(Math.ceil(s * dpr), 2, 4); if (r !== RES || !SP) { RES = r; SP = buildSprites(); }
   bombBtn.style.display = matchMedia('(pointer:coarse)').matches ? '' : 'none';
@@ -519,7 +526,14 @@ function layout() {
 
 /* ---------- 입력 ---------- */
 const keys = {}; let ptr = null;
-function toField(e) { const b = cv.getBoundingClientRect(); return [(e.clientX - b.left - lay.ox) / lay.s, (e.clientY - b.top - lay.oy) / lay.s]; }
+function toField(e) { const b = cv.getBoundingClientRect(), X = e.clientX - b.left, Y = e.clientY - b.top; return lay.rot ? [(Y - lay.ff) / lay.s, (lay.fe - X) / lay.s] : [(X - lay.ox) / lay.s, (Y - lay.oy) / lay.s]; }
+/* 화면 크기(BK 12/15 '화면이 너무 작다'): 큰 화면(기본) = 가로 화면에서 판을 눕혀 꽉 채움, 작은 화면 = 예전처럼 세로 판. 고른 값은 이 기기에 저장(sl_big) */
+function bigOn() { try { return localStorage.getItem('sl_big') !== '0'; } catch (e) { return true; } }
+function zoomBtn() {
+  const zb = hudBtns && hudBtns.querySelector('[data-k=z]'); if (!zb) return;
+  const wide = lay.cw > lay.ch * 1.15; zb.hidden = !wide; // 세로 화면(휴대폰 세로)은 이미 꽉 차서 단추가 필요 없음
+  const big = lay.rot; zb.textContent = big ? '작은 화면' : '큰 화면'; zb.setAttribute('aria-label', big ? '작은 화면(세로 판)으로' : '큰 화면(가로로 꽉 채움)으로'); zb.title = zb.getAttribute('aria-label');
+}
 function input() {
   addEventListener('keydown', e => {
     if (ov.hidden) return; const k = e.key;
@@ -934,6 +948,7 @@ function update(dt) {
     if (G.dead <= 0) { if (G.lives <= 0) return gameOver(); G.px = W / 2; G.py = H - 70; G.inv = 2.2; G.bombs = Math.max(G.bombs, 2); if (ptr && !ptr.mouse) { ptr.sx = ptr.tx; ptr.sy = ptr.ty; ptr.px = G.px; ptr.py = G.py; } }
   } else {
     const sp = 260; let mx = (keys.ArrowRight || keys.d ? 1 : 0) - (keys.ArrowLeft || keys.a ? 1 : 0), my = (keys.ArrowDown || keys.s ? 1 : 0) - (keys.ArrowUp || keys.w ? 1 : 0);
+    if (lay.rot) { const t = mx; mx = my; my = -t; } // 큰 화면(눕힌 판): 화면 오른쪽 = 판 위쪽, 화면 아래 = 판 오른쪽
     if (mx || my) { G.px += mx * sp * dt; G.py += my * sp * dt; if (ptr && ptr.mouse) ptr.active = false; }
     else if (ptr && ptr.mouse && ptr.active) { const dx = ptr.tx - G.px, dy = ptr.ty - G.py, d = Math.hypot(dx, dy), mv = Math.min(d, 620 * dt); if (d > .5) { G.px += dx / d * mv; G.py += dy / d * mv; } }
     else if (ptr && !ptr.mouse) { G.px = ptr.px + (ptr.tx - ptr.sx) * 1.15; G.py = ptr.py + (ptr.ty - ptr.sy) * 1.15; }
@@ -1141,9 +1156,10 @@ function draw() {
     const o = Math.ceil(ox * dpr); x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(lay.side.c, 0, 0, o, h, 0, 0, o, h); x.drawImage(lay.side.c, c - o, 0, o, h, c - o, 0, o, h); x.setTransform(dpr, 0, 0, dpr, 0, 0);
     for (const st of stars) { const px = st.x * cw; if (px > ox - 4 && px < cw - ox + 4) continue; x.fillStyle = ['#ffffff44', '#ffffff88', '#ffffffcc'][st.l]; x.fillRect(px, st.y * ch, st.l + 1, st.l + 1); }
   }
-  if (ox > 160) sidePanels();
+  if (ox > 160 && !lay.rot) sidePanels();
   const sh = G.shake > 0 ? G.shake * 8 : 0, kx = sh ? (Math.random() - .5) * sh : 0, ky = sh ? (Math.random() - .5) * sh : 0;
-  x.setTransform(s * dpr, 0, 0, s * dpr, (ox + kx * s) * dpr, (oy + ky * s) * dpr);
+  if (lay.rot) x.setTransform(0, s * dpr, -s * dpr, 0, (lay.fe + kx * s) * dpr, (lay.ff + ky * s) * dpr); // 눕힌 판: 판 (x,y) → 화면 (fe - y·s, ff + x·s)
+  else x.setTransform(s * dpr, 0, 0, s * dpr, (ox + kx * s) * dpr, (oy + ky * s) * dpr);
   x.save(); x.beginPath(); x.rect(0, 0, W, H); x.clip();
   const nl = SP.tnebs || SP.nebs, neb = nl[(Math.max(1, G.stage) - 1) % nl.length], ny = (G.t * 12) % H, nx = -30 - (G.px - W / 2) * .15; x.drawImage(neb, nx, ny - H, W + 60, H); x.drawImage(neb, nx, ny, W + 60, H); bgDraw(); // r4: 성운은 기체 좌우 이동의 0.15배로 시차
   { const busy = G.en.length + (G.boss ? 12 : 0), ja = busy > 10 ? .45 : busy > 0 ? .7 : 1, jx = (G.px - W / 2); // 먼 잔해: 적이 적을 때(웨이브 사이) 더 진하게
@@ -1156,7 +1172,7 @@ function draw() {
     if (b.t < b.warn) { x.globalAlpha = .35 + .35 * Math.sin(b.t * 30); x.fillStyle = C.rd; x.fillRect(b.x - 1, b.y0, 2, H); x.globalAlpha = 1; }
     else { const f = 1 - (b.t - b.warn) / b.dur; x.globalAlpha = .5 + .5 * f; x.fillStyle = C.cy; x.fillRect(b.x - b.w / 2, b.y0, b.w, H); x.fillStyle = '#fff'; x.fillRect(b.x - b.w / 5, b.y0, b.w / 2.5, H); x.globalAlpha = 1; }
   }
-  for (const c of G.caps) { spr(x, SP.dot[{ P: 'ye', L: 'pk', M: 'gr', S: 'cy', B: 'or', O: 'pu' }[c.k]], c.x, c.y, 0, 2.2, .45); spr(x, SP.cap[c.k], c.x, c.y, 0, 1.1 + .1 * Math.sin(c.t * 12)); }
+  for (const c of G.caps) { spr(x, SP.dot[{ P: 'ye', L: 'pk', M: 'gr', S: 'cy', B: 'or', O: 'pu' }[c.k]], c.x, c.y, 0, 2.2, .45); spr(x, SP.cap[c.k], c.x, c.y, lay.rot ? -Math.PI / 2 : 0, 1.1 + .1 * Math.sin(c.t * 12)); }
   const fr = (G.t * 2.5 | 0) % 2;
   for (const e of G.en) {
     if (e.st === 'rock') { spr(x, SP[e.type][e.v || 0], e.x, e.y, e.rot); if (e.hitT > 0) { x.globalCompositeOperation = 'lighter'; spr(x, SP[e.type][e.v || 0], e.x, e.y, e.rot, 1, .7); x.globalCompositeOperation = 'source-over'; } continue; }
@@ -1175,7 +1191,7 @@ function draw() {
     if (e.cap && (G.t * 4 | 0) % 2) spr(x, SP.dot[{ P: 'ye', L: 'pk', M: 'gr', S: 'cy', B: 'or', O: 'pu' }[e.cap]], e.x, e.y - 18, 0, .7);
   }
   const B = G.boss;
-  if (B && !B.enter) hudBack(true); // r4: 보스전 HUD 판은 보스 뒤에(보스가 왼쪽 끝에 와도 안테나·윗테두리가 가려지지 않음), 글씨만 hud()에서 위에
+  if (B && !B.enter && !lay.rot) hudBack(true); // 눕힌 판은 HUD 가 판 밖 띠라 필요 없음. r4: 보스전 HUD 판은 보스 뒤에(보스가 왼쪽 끝에 와도 안테나·윗테두리가 가려지지 않음), 글씨만 hud()에서 위에
   if (B) {
     const bs = (B.tier ? SP.bossT[B.kind][(B.tier - 1) % 3] : SP['boss' + B.kind])[B.rage ? 1 : 0], al = B.hitT > 0 ? .55 : undefined;
     const fl = (fx, fy, k) => { const f = .8 + Math.random() * .4; spr(x, SP.flame, fx, fy, 0, k * f); spr(x, SP.dot.wh, fx, fy + 2, 0, k * .45 * f); };
@@ -1231,15 +1247,17 @@ function draw() {
   if (G.flash > 0) { x.globalAlpha = Math.min(.6, G.flash * 5); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } // 하얀 번쩍(배경은 비쳐 보이게)
   for (const t of G.texts) { x.globalAlpha = t.lb ? (t.t < .6 ? 1 : Math.max(0, 1 - (t.t - .6) / .5)) : 1 - t.t / 1.1; x.fillStyle = t.col; x.font = t.lb ? fz(20) + 'px ' + FONT_K : t.k ? fz(t.big ? 20 : 15) + 'px ' + FONT_K : fz(t.big ? 14 : 10) + 'px ' + FONT_N; x.textAlign = 'center'; x.lineWidth = 6; x.strokeStyle = '#000'; x.lineJoin = 'round'; const pop = t.t < .12 ? 1.4 - t.t / .12 * .4 : 1;
     const u = Math.min(1, t.t / .15), ty = t.y - 14 * (1 - (1 - u) * (1 - u)) - t.t * 30; // f5: 검은 외곽 3px + 처음 0.15초 위로 14 튀어 섬광 중심을 벗어남
+    if (lay.rot) { const hw = x.measureText(t.s).width * pop / 2 + 8; const yy = hw * 2 >= H ? H / 2 : clamp(ty, hw, H - hw); x.save(); x.translate(clamp(t.x, 14, W - 14), yy); x.rotate(-Math.PI / 2); x.scale(pop, pop); x.strokeText(t.s, 0, 0); x.fillText(t.s, 0, 0); x.restore(); continue; } // 눕힌 판에서도 글씨는 똑바로
     { const hw = x.measureText(t.s).width * pop / 2 + 8; t.x = hw * 2 >= W ? W / 2 : clamp(t.x, hw, W - hw); } /* 글씨가 필드 밖으로 잘리지 않게 가둠 */
     if (pop !== 1) { x.save(); x.translate(t.x, ty); x.scale(pop, pop); x.strokeText(t.s, 0, 0); x.fillText(t.s, 0, 0); x.restore(); } else { x.strokeText(t.s, t.x, ty); x.fillText(t.s, t.x, ty); } }
   x.globalAlpha = 1;
+  if (lay.rot) { x.restore(); hudLand(); } else {
   if (G.ldT !== undefined && G.ldT < 1.6) lastDeath(G.ldT);
   hud();
   x.restore();
-  x.strokeStyle = '#ff3d9a55'; x.lineWidth = 1.5 / s; if (ox > 2) { x.beginPath(); x.moveTo(0, 0); x.lineTo(0, H); x.moveTo(W, 0); x.lineTo(W, H); x.stroke(); }
+  x.strokeStyle = '#ff3d9a55'; x.lineWidth = 1.5 / s; if (ox > 2) { x.beginPath(); x.moveTo(0, 0); x.lineTo(0, H); x.moveTo(W, 0); x.lineTo(W, H); x.stroke(); } }
   { const pb = hudBtns.children[1], o = G.pauseLeft > 0 || paused ? '1' : '.35'; if (pb.style.opacity !== o) pb.style.opacity = o; }
-  if (bombBtn.style.display !== 'none') { const near = G.px > W - 70 && G.py > H - 80, o = near ? '.22' : ''; if (bombBtn.style.opacity !== o) bombBtn.style.opacity = o; const t = '<b>💥</b>필살기 ' + G.bombs; if (bombBtn._t !== t) { bombBtn._t = t; bombBtn.innerHTML = t; } bombBtn.disabled = G.bombs <= 0; }
+  if (bombBtn.style.display !== 'none') { const near = !lay.rot && G.px > W - 70 && G.py > H - 80, o = near ? '.22' : ''; if (bombBtn.style.opacity !== o) bombBtn.style.opacity = o; const t = '<b>💥</b>필살기 ' + G.bombs; if (bombBtn._t !== t) { bombBtn._t = t; bombBtn.innerHTML = t; } bombBtn.disabled = G.bombs <= 0; }
 }
 // 마지막 사망(r3 비평 4): 느린 화면 동안 가장자리 붉은 비네트 α.3, '격추!' 40px+검은 외곽 4px, 1.2초까지 그대로 → 0.4초 흐려짐
 function lastDeath(t) {
@@ -1292,7 +1310,10 @@ function hud() {
     x.font = fz(9) + 'px ' + FONT_N; x.fillStyle = C.cy; x.strokeText(' COMBO', rx, cy); x.fillText(' COMBO', rx, cy); const lw = x.measureText(' COMBO').width;
     x.fillStyle = '#fff'; x.font = fz(14) + 'px ' + FONT_N; x.strokeText(G.comboEnd.n + '', rx - lw, cy); x.fillText(G.comboEnd.n + '', rx - lw, cy); x.globalAlpha = 1;
   }
-  for (let i = 0; i < Math.min(G.lives - (G.dead > 0 ? 0 : 1), 5); i++) spr(x, SP.ship, 16 + i * 20, H - 16, 0, .55);
+  hudMid();
+}
+function hudMid() { // 목숨·필살기·가운데 큰 글씨·멈춤 가림막(세로 판·눕힌 판 공통)
+  for (let i = 0; i < Math.min(G.lives - (G.dead > 0 ? 0 : 1), 5); i++) spr(x, SP.ship, 16 + i * 20, H - 16, lay.rot ? Math.PI / 2 : 0, .55);
   x.fillStyle = C.or; x.font = fz(9) + 'px ' + FONT_N; x.textAlign = 'left'; x.fillText('B×' + G.bombs, 18 + Math.min(Math.max(G.lives - 1, 0), 5) * 20 + 4, H - 11);
   x.fillStyle = '#ffffff22'; x.fillRect(10, H - 5, 70, 3); x.fillStyle = C.or; x.fillRect(10, H - 5, 70 * G.charge / 60, 3);
   const bT = G.stage === 1 ? 3 : 1.8;
@@ -1313,6 +1334,47 @@ function hud() {
     x.fillText('화면을 누르면 3초 뒤 계속', W / 2, H * .42 + 34); x.fillStyle = '#ffffff88'; x.font = '13px ' + FONT_K;
     x.fillText(G.autoP ? '자동 멈춤은 횟수에 들어가지 않아요' : '남은 멈춤 ' + G.pauseLeft + '회 (한 판에 1번)', W / 2, H * .42 + 60);
   } else if (G.cd > 0) { x.fillStyle = '#02010a66'; x.fillRect(0, 0, W, H); neon('' + Math.ceil(G.cd), W / 2, H * .45, 40, C.ye); x.fillStyle = '#fff'; x.font = '14px ' + FONT_K; x.fillText('준비!', W / 2, H * .45 + 34); }
+}
+/* 큰 화면(눕힌 판) HUD: 판 위 HB 높이 띠에 점수·무기·단계·콤보(판을 가리지 않음), 판 안 공통 글씨는 W·H 를 잠깐 640·360 으로 바꿔 hudMid() 로 그림 */
+function hudLand() {
+  const { s, dpr, ox, oy } = lay, HB = lay.hb, L1 = HB * .46, L2 = HB * .86, BW = H, B = G.boss, bon = B && !B.enter;
+  x.setTransform(s * dpr, 0, 0, s * dpr, ox * dpr, oy * dpr);
+  x.fillStyle = '#02010a'; x.fillRect(0, 0, BW, HB); x.fillStyle = '#ff3d9a55'; x.fillRect(0, HB - 1, BW, 1);
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.lineJoin = 'round';
+  x.fillStyle = '#fff'; x.font = fz(13) + 'px ' + FONT_N; const sc = Math.round(G.disp).toLocaleString(); x.fillText(sc, 10, L1); let lw = x.measureText(sc).width;
+  x.fillStyle = '#ffd23f'; x.font = fz(8) + 'px ' + FONT_N; const hi = 'HI ' + Math.max(G.best, G.score).toLocaleString(); x.fillText(hi, 10, L2); lw = Math.max(lw, x.measureText(hi).width);
+  const wx = 10 + lw + 16, wc = { P: C.ye, L: C.pk, M: C.gr }[G.wpn];
+  x.fillStyle = wc; x.font = fz(12) + 'px ' + FONT_K; x.fillText(WNAME[G.wpn], wx, L1);
+  for (let i = 0; i < 4; i++) { x.fillStyle = i < G.power ? wc : '#ffffff26'; x.fillRect(wx + i * 9, L2 - 7, 7, 7); }
+  if (bon) { // 보스 체력 막대(가운데)
+    const bw = 220, bx = BW / 2 - bw / 2, by = 6, f = Math.max(0, B.hp) / B.max; x.fillStyle = '#ffffff22'; x.fillRect(bx, by, bw, 10);
+    x.fillStyle = B.rage ? C.rd : BOSSES[B.kind].col; x.fillRect(bx, by, bw * f, 10); x.fillStyle = '#ffffff66'; x.fillRect(bx, by, bw * f, 3);
+    x.strokeStyle = '#ffffffaa'; x.lineWidth = 1; x.strokeRect(bx - .5, by - .5, bw + 1, 11);
+    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = fz(12) + 'px ' + FONT_K; x.fillText(BOSSES[B.kind].name + (B.tier ? ' Mk.' + (B.tier + 1) : ''), BW / 2, L2);
+  } else {
+    x.textAlign = 'center'; x.fillStyle = C.pk; x.font = fz(9) + 'px ' + FONT_N; x.fillText('STAGE ' + G.stage, BW / 2, G.ev && !G.boss ? L1 : HB * .62);
+    if (G.ev && !G.boss) { const E = EVN[G.ev]; x.fillStyle = E[2]; x.font = fz(12) + 'px ' + FONT_K; x.fillText(G.bon ? E[0] + ' ' + G.bon.hit + '/' + G.bon.tot : E[0], BW / 2, L2); }
+  }
+  // 콤보: 오른쪽(화면 오른쪽 위 단추와 겹치면 그만큼 왼쪽으로)
+  x.font = fz(9) + 'px ' + FONT_N; const cw2 = x.measureText(' COMBO ×1.5').width; x.font = fz(16) + 'px ' + FONT_N; const cw3 = cw2 + x.measureText('88').width; // 콤보 칸 최대 폭
+  x.font = fz(12) + 'px ' + FONT_K; const midW = Math.max(x.measureText(G.ev && EVN[G.ev] ? EVN[G.ev][0] + ' 40/40' : 'STAGE 88').width, bon ? 230 : 0) / 2;
+  const over = Math.max(0, (hudBtns.offsetWidth + 16) - ox) / s; let rx = BW - 10 - over, cy = L1 + 3, inField = false;
+  if (rx - cw3 < BW / 2 + midW + 10) { rx = BW - 10; cy = HB + 24; inField = true; } // 띠에 자리가 없으면(휴대폰 가로) 판 오른쪽 위, 검은 외곽선으로
+  const cb = G.combo >= 3 ? { n: G.combo, a: Math.min(1, G.comboT * 2), m: G.cmul } : G.comboEnd ? { n: G.comboEnd.n, a: Math.min(1, G.comboEnd.t / .5), m: 1, end: 1 } : null;
+  if (cb) {
+    x.globalAlpha = cb.a; x.textAlign = 'right'; x.lineWidth = 5; x.strokeStyle = '#000';
+    const tx = (t, px) => { if (inField) x.strokeText(t, px, cy); x.fillText(t, px, cy); };
+    x.font = fz(9) + 'px ' + FONT_N; x.fillStyle = C.cy; const lab = ' COMBO' + (cb.m > 1 ? ' ×' + cb.m.toFixed(1) : ''); tx(lab, rx); const w2 = x.measureText(lab).width;
+    x.fillStyle = cb.m > 1 ? C.ye : '#fff'; x.font = fz(cb.n >= 16 ? 16 : 14) + 'px ' + FONT_N; tx(cb.n + '', rx - w2);
+    if (!cb.end) { x.fillStyle = '#ffffff22'; x.fillRect(rx - 70, cy + 6, 70, 3); x.fillStyle = cb.m > 1 ? C.ye : C.cy; x.fillRect(rx - 70, cy + 6, 70 * G.comboT / 1.6, 3); }
+    x.globalAlpha = 1;
+  }
+  if (ox > 2) { x.fillStyle = '#ff3d9a55'; x.fillRect(-1 / s, HB, 1.5 / s, W); x.fillRect(BW, HB, 1.5 / s, W); }
+  // 판 안 공통 글씨(가운데 STAGE·CLEAR·멈춤·카운트다운·마지막 격추·목숨): 눕힌 판 모양(640×360) 그대로
+  x.save(); x.translate(0, HB); x.beginPath(); x.rect(0, 0, BW, W); x.clip();
+  const w0 = W, h0 = H; W = h0; H = w0;
+  try { if (G.ldT !== undefined && G.ldT < 1.6) lastDeath(G.ldT); hudMid(); } finally { W = w0; H = h0; }
+  x.restore();
 }
 function sidePanels() {
   const { ox, ch, cw } = lay, lx = ox / 2;
@@ -1376,7 +1438,7 @@ function cont() {
 function fs() {
   const d = document; if (d.fullscreenElement || d.webkitFullscreenElement) return;
   const r = ov.requestFullscreen || ov.webkitRequestFullscreen; if (!r) return;
-  try { const p = r.call(ov, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { try { screen.orientation.lock('portrait').catch(() => {}); } catch (e) {} layout(); }).catch(() => {}); } catch (e) {}
+  try { const p = r.call(ov, { navigationUI: 'hide' }); if (p && p.then) p.then(() => { const wide = innerWidth > innerHeight * 1.15; if (!wide || bigOn()) { try { screen.orientation.lock(wide ? 'landscape' : 'portrait').catch(() => {}); } catch (e) {} } layout(); }).catch(() => {}); } catch (e) {} // 지금 방향으로 고정(작은 화면을 고른 가로면 고정 안 함 → 단추로 다시 큰 화면을 고를 수 있게)
 }
 function open() {
   ov.hidden = false; document.documentElement.style.overflow = 'hidden';
