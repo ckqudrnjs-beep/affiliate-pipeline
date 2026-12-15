@@ -5,6 +5,29 @@ window.ISLE_WORLD = (() => {
   "use strict";
   let THREE;
   const SUN_DIR_ARR = [-0.76, 0.21, 0.40];   // 늦은 오후: 서쪽에서 낮게
+  // 12/15 같은 섬 변형(BK '섬 변형 먼저'): 시간·날씨만 바뀜(땅·물건·판 규칙 그대로). 그리기 호출은 늘지 않게(비안개의 빗줄기 +1 은 안개에 묻히는 먼 섬 −1 로 맞춤)
+  // sky: 하늘 위·수평선·해 쪽 따뜻한 빛·구름 밝은 면·그늘 면·수평선 띠·바다 너머, cov = 구름 덮임(0 = 한낮), disc = 해 원반
+  // water: 물빛 곱·하늘 비침 아래·위·반짝임 색 · light: island.js 가 해·반구광·보조광·노출·적 테두리 빛에 씀 · wet = 땅·벽 젖음(0~1)
+  const VARIANTS = {
+    day: { name: "한낮", sun: SUN_DIR_ARR, fog: ["#c7cfc9", 0.0036],
+      sky: { zen: [0.24, 0.45, 0.72], hor: [0.92, 0.80, 0.64], warm: [1.0, 0.64, 0.34], cB: [1.0, 0.97, 0.93], cS: [0.60, 0.67, 0.78], band: [0.86, 0.84, 0.78], below: [0.70, 0.76, 0.78], cov: 0, disc: 1 },
+      water: { tint: [1, 1, 1], lo: [0.62, 0.76, 0.84], hi: [0.34, 0.54, 0.78], spec: [1.0, 0.82, 0.55] },
+      light: { sun: "#ffc88c", sunI: 3.9, sky: "#bcd6e8", gnd: "#8f9a78", hemiI: 1.2, fill: "#9ec4e6", fillI: 0.55, exp: 1.0, rim: [0.62, 0.66, 0.52], rimK: 1 }, wet: 0, far: ["#cdd5d1", 1] },
+    dawn: { name: "새벽", sun: [0.74, 0.17, -0.42], fog: ["#c3c2d4", 0.0046],
+      sky: { zen: [0.27, 0.36, 0.62], hor: [0.95, 0.76, 0.76], warm: [1.0, 0.60, 0.56], cB: [1.0, 0.86, 0.86], cS: [0.56, 0.56, 0.72], band: [0.86, 0.80, 0.86], below: [0.70, 0.70, 0.80], cov: 0.02, disc: 0.8 },
+      water: { tint: [0.86, 0.88, 1.0], lo: [0.78, 0.72, 0.82], hi: [0.36, 0.44, 0.70], spec: [1.0, 0.74, 0.70] },
+      light: { sun: "#ffcdb8", sunI: 2.9, sky: "#aebbe2", gnd: "#7c7f8c", hemiI: 1.3, fill: "#b4aee6", fillI: 0.65, exp: 1.02, rim: [0.70, 0.74, 0.90], rimK: 1.5 }, wet: 0.15, far: ["#c7c4d6", 1] },
+    sunset: { name: "노을", sun: [-0.84, 0.115, 0.30], fog: ["#d6b49c", 0.0040],
+      sky: { zen: [0.20, 0.28, 0.54], hor: [1.0, 0.64, 0.38], warm: [1.0, 0.44, 0.18], cB: [1.0, 0.78, 0.55], cS: [0.52, 0.44, 0.56], band: [0.96, 0.72, 0.56], below: [0.80, 0.66, 0.58], cov: 0.03, disc: 1.2 },
+      water: { tint: [1.0, 0.86, 0.80], lo: [0.96, 0.70, 0.50], hi: [0.38, 0.40, 0.62], spec: [1.0, 0.58, 0.28] },
+      light: { sun: "#ff9850", sunI: 3.6, sky: "#c6b2b4", gnd: "#7e6c58", hemiI: 1.05, fill: "#8ea4da", fillI: 0.55, exp: 1.0, rim: [0.84, 0.74, 0.62], rimK: 1.3 }, wet: 0, far: ["#dcbca6", 1] },
+    rain: { name: "비안개", sun: [-0.42, 0.78, 0.30], fog: ["#9da8ad", 0.0056],
+      sky: { zen: [0.48, 0.54, 0.60], hor: [0.68, 0.72, 0.74], warm: [0.70, 0.73, 0.75], cB: [0.74, 0.77, 0.80], cS: [0.44, 0.48, 0.53], band: [0.62, 0.67, 0.70], below: [0.60, 0.66, 0.69], cov: 0.16, disc: 0 },
+      water: { tint: [0.66, 0.74, 0.76], lo: [0.60, 0.66, 0.69], hi: [0.48, 0.54, 0.58], spec: [0.55, 0.60, 0.64] },
+      light: { sun: "#d4dce4", sunI: 1.2, sky: "#b4c0c8", gnd: "#646c60", hemiI: 1.55, fill: "#a6b8cc", fillI: 0.6, exp: 1.0, rim: [0.78, 0.84, 0.90], rimK: 1.5 }, wet: 1, far: ["#9da8ad", 0], rain: true },
+  };
+  const VARIANT_IDS = ["day", "dawn", "sunset", "rain"];
+  const WET_U = { value: 0 };   // 땅·건물 젖음(비안개 1)
 
   // ───────── 작은 도움 ─────────
   function colorGeo(geo, col) {
@@ -309,13 +332,14 @@ window.ISLE_WORLD = (() => {
   function join(list) { return window.THREE_EXT.BufferGeometryUtils.mergeGeometries(list, false); }
 
   // ───────── 하늘 ─────────
-  function makeSky(sunDir) {
+  function makeSky(sunDir, V) {
+    const v3 = a => ({ value: new THREE.Vector3(...a) }), K = V.sky;
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: { uSun: { value: sunDir }, uTime: { value: 0 } },
+      uniforms: { uSun: { value: sunDir }, uTime: { value: 0 }, uZen: v3(K.zen), uHor: v3(K.hor), uWarm: v3(K.warm), uCB: v3(K.cB), uCS: v3(K.cS), uBand: v3(K.band), uBelow: v3(K.below), uCov: { value: K.cov }, uDisc: { value: K.disc } },
       vertexShader: "varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }",
       fragmentShader: `
-        varying vec3 vDir; uniform vec3 uSun; uniform float uTime;
+        varying vec3 vDir; uniform vec3 uSun, uZen, uHor, uWarm, uCB, uCS, uBand, uBelow; uniform float uTime, uCov, uDisc;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=n(p)*a; p=p*2.03+vec2(17.3,9.1); a*=0.5; } return s/0.9375; }
@@ -323,32 +347,30 @@ window.ISLE_WORLD = (() => {
           vec3 d = normalize(vDir);
           float y = d.y;
           float sd = max(dot(d, normalize(uSun)), 0.0);
-          vec3 zen = vec3(0.24, 0.45, 0.72);
-          vec3 hor = vec3(0.92, 0.80, 0.64);
-          vec3 warm = vec3(1.0, 0.64, 0.34);
+          vec3 zen = uZen, hor = uHor, warm = uWarm;
           vec3 c = mix(hor, zen, pow(clamp(y + (n(d.xz * 9.0 + d.y * 5.0) - 0.5) * 0.03, 0.0, 1.0), 0.55));
           c = mix(c, warm, pow(sd, 6.0) * 0.55 * (1.0 - clamp(y * 1.5, 0.0, 1.0)));
-          c += vec3(1.0, 0.85, 0.6) * pow(sd, 60.0) * 0.6;
-          c += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9997, sd) * 4.0;   // 해 원반
+          c += vec3(1.0, 0.85, 0.6) * pow(sd, 60.0) * 0.6 * uDisc;
+          c += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9997, sd) * 4.0 * uDisc;   // 해 원반
           // 덩어리 구름: 큰 잡음으로 덩어리, 작은 잡음으로 가장자리. 수평선 쪽은 눌려서 줄이 지므로 일찍 지움
           if (y > 0.01) {
             vec2 uv = d.xz / (y + 0.32) * 1.5 + vec2(uTime * 0.005, uTime * 0.002);
             float big = fbm(uv * 0.62);
             float det = fbm(uv * 2.6 + 7.0);
             float dn = big + (det - 0.5) * 0.30;
-            float dens = smoothstep(0.50, 0.64, dn);
+            float dens = smoothstep(0.50 - uCov, 0.64 - uCov * 0.6, dn);
             float big2 = fbm((uv + normalize(uSun.xz) * 0.22) * 0.62);
             float lite = clamp((big - big2) * 5.0 + 0.55, 0.0, 1.0);          // 해 쪽 가장자리가 밝다
             float core = smoothstep(0.58, 0.80, dn);                           // 두꺼운 속은 그늘
-            vec3 cB = mix(vec3(1.0, 0.97, 0.93), vec3(1.0, 0.86, 0.66), pow(sd, 2.0));
-            vec3 cS = mix(vec3(0.60, 0.67, 0.78), vec3(0.78, 0.62, 0.55), pow(sd, 2.0) * 0.6);
+            vec3 cB = mix(uCB, uCB * vec3(1.0, 0.89, 0.71), pow(sd, 2.0) * uDisc);
+            vec3 cS = mix(uCS, uCS * vec3(1.3, 0.93, 0.71), pow(sd, 2.0) * 0.6 * uDisc);
             vec3 ccol = mix(cS, cB, clamp(lite * (1.0 - core * 0.45), 0.0, 1.0));
             c = mix(c, ccol, dens * smoothstep(0.03, 0.20, y) * 0.94);
           }
           // 수평선 바로 위 옅은 안개 띠(먼 섬 뒤)
-          c = mix(c, vec3(0.86, 0.84, 0.78), smoothstep(0.10, 0.0, y) * 0.55);
+          c = mix(c, uBand, smoothstep(0.10, 0.0, y) * 0.55);
           // 수평선 아래(바다 너머) = 안개색
-          c = mix(c, vec3(0.70, 0.76, 0.78), smoothstep(0.02, -0.08, y));
+          c = mix(c, uBelow, smoothstep(0.02, -0.08, y));
           c += (h(gl_FragCoord.xy + 3.7) + h(gl_FragCoord.yx * 1.31 + 9.1) - 1.0) * 0.012;   // 색 띠 방지
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
@@ -486,10 +508,12 @@ window.ISLE_WORLD = (() => {
         float wetE = texture2D(uLitter, vZp.xz * 0.05 + 0.13).a * 0.5 + 0.25 * sin(vZp.x * 0.21 + vZp.z * 0.17);
         float wetB = smoothstep(1.75 + wetE * 0.6, 0.55, vZp.y) * smoothstep(-1.2, -0.1, vZp.y) * (1.0 - zOut);
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.63, 0.58), wetB);
-        diffuseColor.rgb *= 1.0 + 0.12 * smoothstep(0.3, 0.0, abs(vZp.y - 1.95 - wetE * 0.6)) * smoothstep(-0.5, 0.5, vZp.y);   // 마른 쪽 경계에 밀려온 소금·흰 모래 선`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, wetB);").replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter;");
+        diffuseColor.rgb *= 1.0 + 0.12 * smoothstep(0.3, 0.0, abs(vZp.y - 1.95 - wetE * 0.6)) * smoothstep(-0.5, 0.5, vZp.y);   // 마른 쪽 경계에 밀려온 소금·흰 모래 선
+        float wetR = uWet * (1.0 - zOut);                                                 // 12/15 비안개: 온 땅이 젖어 어둡고 반들(흙길·모래가 더 진하게)
+        diffuseColor.rgb *= 1.0 - wetR * (0.20 + 0.10 * (1.0 - dot(diffuseColor.rgb, vec3(0.5))));`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, max(wetB, wetR * 0.55));").replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter; uniform float uWet;");
       sh.uniforms.uLitter = { value: litterTex() };
-      sh.uniforms.uZone = ZONE_U;
+      sh.uniforms.uZone = ZONE_U; sh.uniforms.uWet = WET_U;
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vZp;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vZp = position;");
     });
     lit(mat, 0.09, 0.10);
@@ -595,7 +619,7 @@ window.ISLE_WORLD = (() => {
     #endif`;
   function weather(mat) {
     return patch(mat, "weather1", sh => {
-      Object.assign(sh.uniforms, WEATHER_U);
+      Object.assign(sh.uniforms, WEATHER_U); sh.uniforms.uWet = WET_U;
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp; varying vec3 vWn;")
         .replace("#include <begin_vertex>", "#include <begin_vertex>\n vWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWn = normalize(mat3(modelMatrix) * objectNormal);");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vWp; varying vec3 vWn;\n" + NOISE_GLSL)
@@ -613,23 +637,28 @@ window.ISLE_WORLD = (() => {
           diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(-0.15, 1.7, hg));                            // 접지 그늘
           float up = smoothstep(0.35, 0.75, wn.y) * step(1.6, hg);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.42, 0.24) * (0.6 + lum), up * smoothstep(0.55, 0.85, mac) * 0.32);  // 지붕 이끼
+          diffuseColor.rgb *= 1.0 - uWet * (0.14 + 0.12 * smoothstep(0.30, 0.60, stv) * vert);                                       // 비안개: 젖은 벽(빗물 줄은 더 진하게)
         }
-        #include <roughnessmap_fragment>`);
+        #include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.6, uWet);`)
+        .replace("#include <common>", "#include <common>\nuniform float uWet;");
     });
   }
 
   // ───────── 바다 ─────────
-  function makeWater(world, sunDir, fog) {
+  function makeWater(world, sunDir, fog, V) {
+    const v3 = a => ({ value: new THREE.Vector3(...a) }), K = V.water;
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: true,
       uniforms: {
         uTime: { value: 0 }, uSun: { value: sunDir }, uH: { value: heightTexture(world) }, uMap: { value: world.MAP },
         uFogColor: { value: fog.color }, uFogDensity: { value: fog.density },
+        uTint: v3(K.tint), uSkyLo: v3(K.lo), uSkyHi: v3(K.hi), uSpecC: v3(K.spec),
       },
       vertexShader: `varying vec3 vW; varying float vFogDepth;
         void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vFogDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `
-        uniform float uTime, uMap, uFogDensity; uniform vec3 uSun, uFogColor; uniform sampler2D uH;
+        uniform float uTime, uMap, uFogDensity; uniform vec3 uSun, uFogColor, uTint, uSkyLo, uSkyHi, uSpecC; uniform sampler2D uH;
         varying vec3 vW; varying float vFogDepth;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
@@ -652,11 +681,12 @@ window.ISLE_WORLD = (() => {
           c = mix(c, deep, smoothstep(2.0, 8.0, depth));
           c *= 0.94 + 0.12 * (n(vW.xz * 0.021 + uTime * 0.01) * 0.6 + n(vW.xz * 0.008 - 3.0) * 0.4);            // 깊은 곳 얼룩(평평한 한 색 방지)
           c = mix(c, vec3(0.58, 0.80, 0.70), smoothstep(0.7, 0.0, depth) * 0.45);                                  // 12/15 아주 얕은 곳: 모래가 비쳐 밝은 옥빛
-          vec3 sky = mix(vec3(0.62, 0.76, 0.84), vec3(0.34, 0.54, 0.78), clamp(reflect(-V, N).y * 2.0, 0.0, 1.0));
+          c *= uTint;
+          vec3 sky = mix(uSkyLo, uSkyHi, clamp(reflect(-V, N).y * 2.0, 0.0, 1.0));
           c = mix(c, sky, fres * 0.55);
           vec3 Hh = normalize(L + V);
           float spec = pow(max(dot(N, Hh), 0.0), 220.0) * 3.0 + pow(max(dot(N, Hh), 0.0), 30.0) * 0.18;
-          c += vec3(1.0, 0.82, 0.55) * spec;
+          c += uSpecC * spec;
           // 거품은 바닷가 가까이(약 20m 안) 두 줄만: 물가 선 + 밀려왔다 나가는 선
           float far = 1.0 - smoothstep(60.0, 220.0, vFogDepth);
           float brk = n(vW.xz * 0.22 + vec2(uTime * 0.05, 0.0));
@@ -1612,9 +1642,9 @@ window.ISLE_WORLD = (() => {
   }
 
   // ───────── 먼 섬 윤곽 두 겹 + 수평선 안개 두 겹(거리감) ─────────
-  function farScene(world) {
+  function farScene(world, V) {
     const g = new THREE.Group(), R = ISLE_SIM.rng(world.seed + 900), pos = [], col = [];
-    const haze = new THREE.Color("#cdd5d1"), base = new THREE.Color("#3f6068");
+    const haze = new THREE.Color(V.far[0]), base = new THREE.Color("#3f6068").lerp(haze, V === VARIANTS.day ? 0 : 0.25);
     for (let k = 0; k < 11; k++) {
       const far = k % 2, dist = far ? 1080 + R() * 220 : 680 + R() * 140, ang = k / 11 * 6.283 + R() * 0.4;
       const W = (far ? 420 : 220) + R() * 280, Hh = (far ? 90 : 38) + R() * (far ? 90 : 50);
@@ -1635,7 +1665,7 @@ window.ISLE_WORLD = (() => {
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
     const isles = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide }));
-    isles.frustumCulled = false; g.add(isles);
+    isles.frustumCulled = false; isles.visible = !!V.far[1]; g.add(isles);   // 비안개: 먼 섬은 안개에 묻혀 안 그림(빗줄기 그리기 1회와 맞바꿈)
     const grad = M("hazeTex", () => { const t = canvasTex(64, (c, s) => { const gr = c.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.55, "rgba(255,255,255,0.45)"); gr.addColorStop(1, "rgba(255,255,255,1)"); c.clearRect(0, 0, s, s); c.fillStyle = gr; c.fillRect(0, 0, s, s); }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; });
     for (const [r, hgt, op] of [[960, 90, 0.62], [560, 26, 0.36]]) {
       const ring = new THREE.Mesh(new THREE.CylinderGeometry(r, r, hgt, 48, 1, true), new THREE.MeshBasicMaterial({ map: grad, color: haze, transparent: true, opacity: op, depthWrite: false, fog: false, side: THREE.BackSide }));
@@ -2003,16 +2033,19 @@ window.ISLE_WORLD = (() => {
     if (!CLEAR.value) CLEAR.value = new THREE.Vector4(0, 0, 0, 0);   // 12/15 덤불 눌림 균일값(THREE 가 준비된 뒤 만듦)
     LOW = !!opts.mobile;
     const S = ISLE_SIM, root = new THREE.Group();
-    const sunDir = new THREE.Vector3(...SUN_DIR_ARR).normalize();
-    const fog = new THREE.FogExp2("#c7cfc9", 0.0036);   // 섬이 넓어져 조금 옅게(먼 장소가 보이게)
+    const vid = VARIANTS[opts.variant] ? opts.variant : "day", V = VARIANTS[vid];
+    const sunDir = new THREE.Vector3(...V.sun).normalize();
+    const fog = new THREE.FogExp2(V.fog[0], V.fog[1]);   // 한낮 0.0036: 섬이 넓어져 조금 옅게(먼 장소가 보이게). 비안개도 120m 사격이 되게 island.js 가 위를 막음
     ZONE_U.value = new THREE.Vector3(0, 0, 9999);
-    const sky = makeSky(sunDir); root.add(sky);
-    root.add(farScene(world));
+    WET_U.value = V.wet;
+    const sky = makeSky(sunDir, V); root.add(sky);
+    root.add(farScene(world, V));
     const plan = sitePlan(world);
     const terrain = makeTerrain(world, opts); root.add(terrain);
     CELLS.length = 0; LODS.length = 0; _lf.last && _lf.last.fill(1e9); const camXZ = { x: 0, z: 0, t: -1 }, SD = opts.mobile ? 30 : 60, LODD = opts.mobile ? 24 : 48, HIDE = opts.mobile ? 45 : 70;
     sky.onBeforeRender = (r, sc, cam) => { if (cam.isPerspectiveCamera) { camXZ.x = cam.position.x; camXZ.z = cam.position.z; } };   // 하늘은 늘 그려짐(지형은 이제 칸마다 잘림)
-    const water = makeWater(world, sunDir, fog); root.add(water);
+    const water = makeWater(world, sunDir, fog, V); root.add(water);
+    const rain = V.rain ? makeRain(opts.mobile) : null; if (rain) root.add(rain);
     const P = world.props, D = planDecor(world);
     WEATHER_U.uHt.value = heightTexture(world); WEATHER_U.uHtMap.value = world.MAP;
     const by = k => P.filter(p => p.k === k);
@@ -2147,7 +2180,7 @@ window.ISLE_WORLD = (() => {
     let hidden = false, warmed = false;
     const warmSun = () => {   // 해 빛을 노을 쪽 따뜻한 색으로(세기는 island.js 것 그대로)
       warmed = true;
-      if (root.parent) root.parent.traverse(o => { if (o.isDirectionalLight && o.castShadow) o.color.set("#ffc88c"); });
+      if (root.parent) root.parent.traverse(o => { if (o.isDirectionalLight && o.castShadow) o.color.set(V.light.sun); });
     };
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     function update(t, st) {
@@ -2166,6 +2199,7 @@ window.ISLE_WORLD = (() => {
       SWAY_TIME.value = t;
       sky.material.uniforms.uTime.value = t;
       water.material.uniforms.uTime.value = t;
+      if (rain) { rain.material.uniforms.uTime.value = t; if (opts.camera) rain.material.uniforms.uCam.value.copy(opts.camera.position); }
       zone.update(t, st.zone);
       for (const b of blinkers) if (b) b.visible = (t % 1.6) < 0.8;
     }
@@ -2186,8 +2220,35 @@ window.ISLE_WORLD = (() => {
     })();
     // 12/15: 차 ↔ 사진기 사이 덤불·풀 낮추기(island.js 가 3인칭 운전 때만 켬, r=0 끔)
     function setClear(ax, az, bx, bz, r) { (CLEAR.value || (CLEAR.value = new THREE.Vector4())).set(ax, az, bx, bz); CLEAR_R.value = r || 0; }
-    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, crowns, setClear };
+    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, crowns, setClear, variant: vid, look: V.light, rain };
+  }
+  // 12/15 비안개 빗줄기: 선 한 묶음(그리기 1회). 위치는 꼭짓점 셰이더가 시간·사진기로 계산(매 장면 CPU 0, 새로 만드는 것 없음).
+  // 사진기 둘레 36m 상자 안에서 떨어지며 돌고 돎. 폰 520줄 · PC 1400줄. 가까울수록 진하고 멀면 옅게(앞을 가리지 않게 아주 가늘고 흐림)
+  function makeRain(mobile) {
+    const n = mobile ? 520 : 1400, pos = new Float32Array(n * 6), R = ISLE_SIM.rng(4242);
+    for (let i = 0; i < n; i++) { const x = R(), y = R(), z = R(); pos.set([x, y, z, x, y, z], i * 6); pos[i * 6 + 4] = y + 1e-4; }   // 끝점 표시: y 에 아주 작은 차이(셰이더가 길이로 늘림)
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    const ends = new Float32Array(n * 2); for (let i = 0; i < n; i++) ends[i * 2 + 1] = 1; g.setAttribute("aEnd", new THREE.BufferAttribute(ends, 1));
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, fog: false,
+      uniforms: { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() } },
+      vertexShader: `attribute float aEnd; uniform float uTime; uniform vec3 uCam; varying float vA;
+        void main(){
+          const float B = 36.0, HH = 22.0;
+          vec3 s = position;
+          float y = mod(s.y * HH - uTime * (15.0 + s.x * 4.0), HH) - HH * 0.45;
+          vec2 xz = mod(s.xz * B - uCam.xz + B * 0.5, B) - B * 0.5;
+          vec3 w = vec3(uCam.x + xz.x, uCam.y + y, uCam.z + xz.y);
+          w += vec3(0.10, 1.0, 0.04) * aEnd * 0.75;                     // 빗줄기 길이(살짝 비스듬)
+          float d = length(xz);
+          vA = (1.0 - smoothstep(6.0, 18.0, d)) * (0.55 + 0.45 * smoothstep(1.5, 4.0, d)) * (0.35 + 0.65 * aEnd);   // 눈앞 1.5m 안은 옅게(조준을 안 가림)
+          gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+        }`,
+      fragmentShader: `varying float vA; void main(){ gl_FragColor = vec4(0.84, 0.88, 0.93, vA * 0.42); }`,
+    });
+    const m = new THREE.LineSegments(g, mat); m.frustumCulled = false; m.renderOrder = 3; m.userData.cat = "rain";
+    return m;
   }
 
-  return { build, pickupMesh, paintGun, addRifleParts, mergeByMat };
+  return { build, pickupMesh, paintGun, addRifleParts, mergeByMat, VARIANTS, VARIANT_IDS };
 })();
