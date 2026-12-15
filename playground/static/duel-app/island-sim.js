@@ -1633,7 +1633,7 @@ window.ISLE_SIM = (() => {
       const d = visible ? Math.hypot(tgt.x - f.x, tgt.z - f.z) : 40;
       const score = s => { if (!s || (s.mag <= 0 && f.ammo[WEAPONS[s.w].ammo] <= 0)) return -1; const W = WEAPONS[s.w]; const opt = W.id === "shotgun" ? 6 : W.id === "smg" ? 12 : W.id === "sniper" ? 70 : W.id === "pistol" ? 15 : W.id === "revolver" ? 20 : W.id === "battle" ? 24 : 30; return 100 - Math.abs(d - opt) + (W.id === "pistol" ? -15 : W.id === "revolver" ? -10 : 0) + (s.mag > 0 ? 5 : 0); };
       const want = score(f.slots[0]) >= score(f.slots[1]) ? 0 : 1;
-      if (want !== f.cur && f.fireCd <= 0) inp.slot = want;
+      if (want !== f.cur && f.fireCd <= 0 && score(f.slots[want]) >= 0) inp.slot = want;   // 12/15: 둘 다 탄이 없으면 바꾸지 않음(예전엔 매 장 두 총을 번갈아 바꿔 붕대가 계속 끊기고 그 자리에 3분 넘게 서 있었음)
     }
     // ② 할 일 고르기
     const outNext = Math.hypot(f.x - z.tx, f.z - z.tz) > z.tr * 0.85 + 2;
@@ -1722,8 +1722,9 @@ window.ISLE_SIM = (() => {
       inp.heal = true; gx = null;
     } else {
       // 줍기 / 돌아다니며 사냥
-      const p = (!hasGun) ? nearestPickup(st, f, 90, q => q.kind === "weapon") : nearestPickup(st, f, 35, q => wants(f, q) && Math.hypot(q.x - z.tx, q.z - z.tz) < z.tr + 10);
-      if (p) { gx = p.x; gz = p.z; if (Math.hypot(p.x - f.x, p.z - f.z) < 2.2) inp.use = true; }
+      const ok = q => !(ai.ban && ai.ban[q.id] > st.time);   // 12/15: 바위 틈에 막혀 못 가는 물건은 잠시 포기
+      const p = (!hasGun) ? nearestPickup(st, f, 90, q => q.kind === "weapon" && ok(q)) : nearestPickup(st, f, 35, q => wants(f, q) && ok(q) && Math.hypot(q.x - z.tx, q.z - z.tz) < z.tr + 10);
+      if (p) { gx = p.x; gz = p.z; ai.pick = p.id; if (Math.hypot(p.x - f.x, p.z - f.z) < 2.2) inp.use = true; } else ai.pick = -1;
       // 30~40초 넘게 거의 안 움직인 사람은 가장 가까운 봇(총 있음)이 찾아감
       if (hasGun) { for (const h of st.fighters) {
         if (h.isBot || !h.alive || !h.idleA || st.time - h.idleA.t < 25 || sameTeam(st, h, f)) continue;
@@ -1828,7 +1829,12 @@ window.ISLE_SIM = (() => {
     ai.stuckT += dt;
     if (ai.stuckT > 1.2) {
       const moved = Math.hypot(f.x - ai.lx, f.z - ai.lz);
-      if (moving && moved < 0.8) { inp.jump = true; ai.detour = (R() < 0.5 ? 1 : -1) * (1 + R()); ai.detourT = 1.0; ai.goalT = 0; }
+      if (moving && moved < 0.8) {
+        inp.jump = true; ai.detour = (R() < 0.5 ? 1 : -1) * (1 + R()); ai.detourT = 1.0; ai.goalT = 0;
+        // 12/15 고침(BK '가만히 서 있는 봇'): 같은 물건 앞에서 세 번 넘게 끼면 그 물건은 20초 포기하고 크게 돌아 나감(예전엔 바위 틈에서 16초 넘게 제자리)
+        ai.stuckN = (ai.stuckN || 0) + 1;
+        if (ai.stuckN >= 3) { if (mode === "loot" && ai.pick >= 0) (ai.ban || (ai.ban = {}))[ai.pick] = st.time + 20; ai.detour = (R() < 0.5 ? 1 : -1) * (2.2 + R() * 0.8); ai.detourT = 2.0; ai.stuckN = 0; }
+      } else ai.stuckN = 0;
       ai.stuckT = 0; ai.lx = f.x; ai.lz = f.z;
     }
     // 달려오는 차: 옆으로 비켜섬(봇은 운전은 안 함, 차·탄 사람은 총으로 상대)
@@ -1854,7 +1860,7 @@ window.ISLE_SIM = (() => {
     if (mode !== "fight") inp.ads = false;
     if (mode !== "fight") inp.crouch = false;
     // 탄 없음 → 다른 칸
-    if (slot && slot.mag === 0 && f.ammo[WEAPONS[slot.w].ammo] === 0) { const o = f.slots[1 - f.cur]; if (o) inp.slot = 1 - f.cur; }
+    if (slot && slot.mag === 0 && f.ammo[WEAPONS[slot.w].ammo] === 0) { const o = f.slots[1 - f.cur]; if (o && (o.mag > 0 || f.ammo[WEAPONS[o.w].ammo] > 0)) inp.slot = 1 - f.cur; }
   }
   // 집 드나드는 길: [x, z, 곧장 가기]. 안 → 문 안쪽 점 → 문 밖 점, 밖 → (옆·뒤면 모퉁이) → 문 밖 점 → 문 안쪽 점
   function doorRoute(w, f, rf, rg) {
