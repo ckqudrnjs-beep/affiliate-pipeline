@@ -11,6 +11,9 @@
 - 숫자는 진행 기록에 있는 실제 값만 말한다(check_script 가 기록에 없는 숫자가 든 줄을 뺀다).
 - 말투: 입말 '~요'(docs/SHORTS_BANK.md 0장), 짧게. 욕·과장 효과·남 비하 없음. 판매·제휴 문구 없음.
 - 음성은 AI(Supertonic) → 설명란에 'AI 음성 해설' 표시(docs/RAKSIL_YOUTUBE.md).
+- BK 12/14 '쇼츠를 BK 음성으로'(일레븐랩스 Starter 결제, 목소리 복제 이름 'BK'): config tts=elevenlabs 또는 RAKSIL_TTS=elevenlabs 면
+  BK 복제 목소리(ELEVENLABS_API_KEY, 비밀값)로 읽고, 대본은 '만든 사람이 자기 게임을 보며 반응하는 이야기형'(SYSTEM_MAKER).
+  키가 없거나 이번 달 크레딧이 모자라면 다른 목소리로 바꾸지 않고 그날은 쉰다(목소리가 섞이면 안 됨). 유튜브 '합성 콘텐츠' 표시는 켠다.
 
 실행: PYTHONPATH=src python -m pipeline.raksil_voice short <녹화폴더> <slug> [출력.mp4] [대본.json]
 """
@@ -169,6 +172,35 @@ SYSTEM_LOOP = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 - 숫자는 사건 목록에 있는 실제 값 중 화면에 보이는 것만. 폭(width) 같은 내부 값은 숫자로 말하지 않는다. 없는 기록·순위는 지어내지 않는다. 영어 대신 한글, 기호(·, →, ~) 금지.
 - 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
 - 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
+# BK 12/14 '쇼츠를 BK 음성으로' + 'AI 티' 계획(스레드 cmsg_…6QFTqd): 숫자 읽는 중계가 아니라, 게임을 만든 사람이
+# 자기 게임을 봇이 하는 걸 보며 반응하는 이야기. 목소리가 진짜 BK(복제)라 '만든 사람' 1인칭이 사실과 맞는다.
+SYSTEM_MAKER = """너는 무료 웹게임 사이트 '5락실'의 게임들을 혼자 만든 사람(BK)이다. 자기가 만든 게임을 봇이 자동 플레이한 실제 녹화를 보며, 친구한테 말하듯 반응한다. 네 목소리로 녹음된다.
+이 쇼츠는 끝나면 바로 처음으로 돌아가 다시 재생되는 '반복 쇼츠'다(목표: 평균 시청률 200% 이상).
+- 핵심: 숫자 읽기·중계 금지('20층 넘었어요', '점수 삼천' 같은 줄 금지). 화면에서 벌어지는 상황에 감정으로 반응하고, 짧은 이야기 흐름(기대 → 위기 → 결과)이 생기게.
+- 만든 사람만 할 수 있는 말을 한 줄 넣는다: 이 장면을 왜 이렇게 만들었는지, 만들 때 노린 것, 봇이 예상과 다르게 움직일 때의 솔직한 반응. 단, 화면에 보이는 것에만 근거하고 지어낸 개발 일화·숫자는 금지.
+- 영상은 첫 프레임부터 플레이 한가운데다. 인사·소개·'오늘은' 금지.
+- hook: 0초부터 화면 위 띠에 뜨는 문구, 4~8자 궁금증(결과·위기 중 하나, 예: '여기서 버틸까?'). 답은 끝 장면에서만. 게임 이름·주소·홍보 금지.
+- 첫 줄(t=0.2~0.5): 화면 순간에 바로 반응, 12자 이내, hook 과 다른 말.
+- 가운데 줄: 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 맞춰(그 t 또는 0.3초 전) 진짜 말로 반응.
+- 마지막 줄: 끝(end) 바로 뒤, 다시 처음으로 이어지게 하는 한마디(질문이나 '한 번 더').
+- 모두 3~4줄, 한 줄 한 문장 12자 안팎, 줄 사이 2.3초 이상. 입말 '~요'체, 과장된 방송 말투 말고 담백하게.
+- 자동 플레이(봇)를 속이지 않는다: '제가 지금 하는' 금지, '봇이', '얘가' 는 괜찮다.
+- 숫자는 꼭 필요할 때만, 사건 목록의 실제 값 중 화면에 보이는 것만. 영어 대신 한글, 기호(·, →, ~) 금지.
+- 금지: 구독·좋아요 조건 보상, 사이트 권유·주소, 판매·제휴·가격 문구, 욕설, 비하. 같은 표현 되풀이 금지."""
+# BK 12/14 01:13 '자 오늘은 무슨무슨 게임을 해 보겠습니다 … 재미있게 게임 소개를 하는 유튜버처럼'. 반복형(인사 금지)보다 이 말을 우선.
+SYSTEM_INTRO = """너는 한국 게임 유튜버이자 무료 웹게임 사이트 '5락실' 게임들을 직접 만든 사람(BK)이다. 쇼츠 한 편에서 오늘의 게임 하나를 신나게 소개하며 봇이 자동 플레이한 실제 녹화를 같이 본다. 네 목소리로 녹음된다.
+- 말투: 에너지 있는 게임 유튜버. 밝고 리듬감 있게, 하지만 과장된 고함·억지 텐션은 금지. 입말 '~요/~죠'체.
+- 구성(이 순서):
+  hook: 맨 앞 절정 장면 위 첫마디, 12자 이내 (예: '이거 몇 층까지 갈까요?').
+  1) 인사+오늘의 게임 (t=0.8 무렵): '자, 오늘은 ○○ 해 볼게요!'처럼 게임 이름을 또렷하게.
+  2) 이 게임이 뭔지 한 줄: 무엇을 하는 게임인지 아주 쉽게(화면에 보이는 대로).
+  3) 플레이 중 반응 2~4줄: 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 맞춰(그 t 또는 0.3초 전). 숫자 읽기 중계 금지, 상황과 감정으로.
+  4) 만든 사람 한마디 1줄: 이 장면을 왜 이렇게 만들었는지(화면 근거만, 지어낸 일화·숫자 금지).
+  5) 끝(end) 뒤 마무리 1줄: 결과에 대한 반응 + '여러분은 몇 층까지 갈 것 같아요?' 같은 댓글 질문.
+- 한 줄은 한 문장, 줄 사이 2.3초 이상. 자동 플레이(봇)를 속이지 않는다('제가 지금 하는' 금지, '봇이'는 괜찮다).
+- 숫자는 꼭 필요할 때만, 사건 목록의 실제 값 중 화면에 보이는 것만. 영어 대신 한글(감정 태그 제외), 기호(·, →, ~) 금지.
+- 금지: 구독·좋아요 조건 보상, 사이트 권유·주소, 판매·제휴·가격 문구, 욕설, 비하. 같은 표현 되풀이 금지."""
+V3_TAGS = "\n- 이 음성 모델은 줄 맨 앞의 영어 감정 태그를 연기로 읽는다. 필요한 줄에만 하나씩: [excited] [laughs] [surprised] [curious] [sighs]. 태그는 자막에 안 나온다."
 FACES = False     # BK 12/10 리액션 얼굴(몽글이). BK 12/10 14:32 "몽글이는 나중에 활용하자" → 지금은 끔, 쓸 때 True
 FACE_DIR = pathlib.Path("media/mongle_faces")   # shock/tense/idle.png — BK 가 고른 표정 그림(5락실 스레드)을 두면 그걸 씀
 FACE_LEFT, FACE_BOTTOM, FACE_MAX_W = 24, 1370, 360   # 왼쪽 아래(오른쪽은 유튜브 버튼), 자막(y 1420) 위, 폭 1/3 — 게임 쇼츠와 같이 씀
@@ -177,6 +209,7 @@ LOOP_SECS = 13.0   # BK 12/10 '시청률 200% 이상, 이탈 거의 없게' → 
 # 주소는 설명란·고정 댓글에만 (short_meta 설명란은 그대로). 다시 켜려면 SITE_ON_SCREEN = True (DIRECTION.md 먼저).
 SITE_ON_SCREEN = False
 LOOP_SUB = "AI 해설과 함께 보는 한 판"   # 반복형 제목 띠 아래 작은 글씨 (12/10 엔 주소였음)
+LOOP_SUB_MAKER = "만든 사람이 직접 보는 한 판"   # BK 목소리일 때 (BK 12/14)
 TEASE = 1.6   # 맨 앞 절정 미리보기 길이(초)
 CTA = "5raksil.com에서 무료로 바로 해 보세요."   # 끝 카드 위 말 (speakable: 오락실 닷컴) — SITE_ON_SCREEN 일 때만
 
@@ -227,6 +260,10 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
         "게임 이름·캐릭터 이름으로 시작하지 않는다(아무도 모르는 이름은 검색 안 됨). 낚시·과장·숫자 지어내기 금지.")})
     try:
         system = SYSTEM_LOOP if kind == "loop" else SYSTEM_SHORT if kind == "short" else SYSTEM
+        if kind in ("loop", "short") and tts_provider() == "elevenlabs":
+            system = SYSTEM_INTRO if script_style() == "intro" else SYSTEM_MAKER
+            if el_preset()[0] == "eleven_v3":
+                system += V3_TAGS
         out = cj.ask("raksilvoice", system, content, model=cj.SONNET, effort="low", schema=SCHEMA, max_tokens=3000, need=0.05)
         LAST.clear(); LAST["title"] = str(out.get("title", "")).strip(); LAST["hook"] = str(out.get("hook", "")).strip()
         return out.get("lines") or None
@@ -254,7 +291,7 @@ def check_script(lines: list[dict], secs: float, allowed: set[int]) -> list[dict
     keep = []
     for i, ln in enumerate(out):  # 다음 줄 전에 다 못 읽을 만큼 길면 뺀다 (마지막 줄은 남은 시간 기준)
         room = (out[i + 1]["t"] if i + 1 < len(out) else secs) - ln["t"]
-        if len(speakable(ln["text"]).replace(" ", "")) <= room * CPS + 6 or i == len(out) - 1:
+        if len(speakable(TAG.sub("", ln["text"])).replace(" ", "")) <= room * CPS + 6 or i == len(out) - 1:
             keep.append(ln)
     return keep
 
@@ -355,6 +392,93 @@ def heard_ok(clip, text: str) -> tuple[bool, str]:
     return (r >= ASR_MIN and nums_ok), heard
 
 
+# ---------- 일레븐랩스 (BK 12/14 'BK 음성으로') ----------
+EL_API = "https://api.elevenlabs.io/v1"
+# BK 복제 목소리 'BK 음성'(category cloned). 라이브러리에 남의 'BK' 목소리가 따로 있으니 이름 'BK' 로 찾으면 안 됨(12/14 확인).
+EL_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "c4Zy6P9rjUunLZzqHlFD")
+EL_VOICE_NAME = "BK 음성"
+EL_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")   # 복제 목소리가 가장 안정적인 모델 (v3 는 시험용)
+EL_RESERVE = 2000      # 이번 달 남은 크레딧이 이보다 적으면 쓰지 않는다 (Starter 월 3만 크레딧, 글자 1개 ≈ 1크레딧)
+EL_SETTINGS = {"stability": 0.45, "similarity_boost": 0.85, "style": 0.25, "use_speaker_boost": True}
+# BK 12/14 01:13 '내 목소리 집중 안 된다' → 더 생생한 설정 두 가지를 비교한다 (ELEVENLABS_PRESET).
+EL_PRESETS = {
+    "calm": ("eleven_multilingual_v2", EL_SETTINGS),
+    "lively": ("eleven_multilingual_v2", {"stability": 0.28, "similarity_boost": 0.8, "style": 0.65, "use_speaker_boost": True, "speed": 1.1}),
+    "v3": ("eleven_v3", {"stability": 0.0, "similarity_boost": 0.8, "use_speaker_boost": True}),   # v3 는 감정 태그([excited] 등)를 읽어 표현
+}
+TAG = re.compile(r"\[[a-zA-Z ]{2,20}\]\s*")   # v3 감정 태그: 소리로만 쓰고 자막·받아쓰기 비교에서는 뺀다
+
+
+def el_preset() -> tuple[str, dict]:
+    name = os.environ.get("ELEVENLABS_PRESET", "").strip().lower()
+    if name in EL_PRESETS:
+        return EL_PRESETS[name]
+    return EL_MODEL, EL_SETTINGS
+_EL: dict = {}
+
+
+def tts_provider(cfg: dict | None = None) -> str:
+    v = os.environ.get("RAKSIL_TTS") or (cfg if cfg is not None else _load(CFG, {})).get("tts") or "supertonic"
+    return "elevenlabs" if str(v).lower().startswith("eleven") else "supertonic"
+
+
+def script_style(cfg: dict | None = None) -> str:
+    """intro = 유튜버 소개형(BK 12/14 01:13, 30~40초, 반복형 아님) / 그 밖 = 설정 그대로."""
+    return (os.environ.get("RAKSIL_STYLE") or (cfg if cfg is not None else _load(CFG, {})).get("style") or "").strip().lower()
+
+
+def _el_req(method: str, path: str, body: dict | None = None, accept: str = "application/json") -> bytes:
+    import urllib.request
+    key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("ELEVENLABS_API_KEY 없음 (GitHub 비밀값)")
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(EL_API + path, data=data, method=method,
+                                 headers={"xi-api-key": key, "Accept": accept, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read()
+
+
+def el_voice_id() -> str:
+    """BK 복제 목소리 id. 처음 한 번 계정에 있는지·복제 목소리인지 확인한다(남의 목소리로 읽으면 안 됨)."""
+    if "voice" not in _EL:
+        v = json.loads(_el_req("GET", f"/voices/{EL_VOICE_ID}"))
+        if v.get("category") not in ("cloned", "professional"):
+            raise RuntimeError(f"목소리 {EL_VOICE_ID} 가 BK 복제 목소리가 아님 (category={v.get('category')}, name={v.get('name')})")
+        _EL["voice"] = EL_VOICE_ID
+    return _EL["voice"]
+
+
+def el_left() -> int:
+    """이번 달 남은 크레딧 (일레븐랩스가 알려 주는 실제 값)."""
+    sub = json.loads(_el_req("GET", "/user/subscription"))
+    return int(sub.get("character_limit", 0)) - int(sub.get("character_count", 0))
+
+
+def el_check(need: int) -> None:
+    """만들기 전에: 키·목소리·남은 크레딧 확인. 모자라면 RuntimeError(그날 쉼)."""
+    vid = el_voice_id()
+    left = el_left()
+    print(f"일레븐랩스: 목소리 {EL_VOICE_NAME}({vid[:6]}…), 남은 크레딧 {left}, 이번 편 약 {need}")
+    if left - need < EL_RESERVE:
+        raise RuntimeError(f"일레븐랩스 크레딧 부족(남은 {left}, 필요 {need}+예비 {EL_RESERVE})")
+    _EL["budget"] = left - EL_RESERVE
+
+
+def el_synth(text: str):
+    """한 줄 → float32(44.1kHz). mp3 로 받아 ffmpeg 로 푼다(Starter 요금제는 mp3)."""
+    import numpy as np
+    spent = _EL.get("spent", 0) + len(text)
+    if "budget" in _EL and spent > _EL["budget"]:
+        raise RuntimeError("일레븐랩스 이번 편 예산 넘음")
+    mp3 = _el_req("POST", f"/text-to-speech/{el_voice_id()}?output_format=mp3_44100_128",
+                  {"text": text, "model_id": el_preset()[0], "voice_settings": el_preset()[1]}, accept="audio/mpeg")
+    _EL["spent"] = spent
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-f", "f32le", "-ac", "1", "-ar", str(SR), "pipe:1"],
+                         input=mp3, capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.float32).copy()
+
+
 # ---------- 음성 ----------
 _TTS = None
 
@@ -372,8 +496,18 @@ def say(text: str):
     """한 줄 → float32(44.1kHz) 또는 None(받아쓰기가 대본과 달라 뺌). 속도는 고정, 세 번까지 만들어 본다(같은 글도 매번 조금 다르게 나옴)."""
     import numpy as np
     from .uncle import resample
+    if tts_provider() == "elevenlabs":   # BK 목소리: 크레딧이 드니 두 번까지만, 실패해도 다른 목소리로 바꾸지 않는다
+        plain = TAG.sub("", text).strip()
+        spoken = speakable(text if el_preset()[0] == "eleven_v3" else plain)
+        for _ in range(2):
+            clip = el_synth(spoken)
+            ok, heard = heard_ok(clip, plain)
+            if ok:
+                return clip
+            print(f"발음 검사 탈락(일레븐랩스): '{text}' → '{heard}'", file=sys.stderr)
+        return None
+    spoken = speakable(TAG.sub("", text))
     t, style = _tts()
-    spoken = speakable(text)
     for steps in (32, 48, 32):
         wav, _ = t.synthesize(spoken, voice_style=style, lang="ko", total_steps=steps, speed=SPEED)
         clip = resample(wav.reshape(-1).astype(np.float32), t.sample_rate)
@@ -404,7 +538,7 @@ def voice_track(lines: list[dict], total: float):
         i0 = int(at * SR); j = min(len(buf), i0 + len(clip))
         buf[i0:j] += clip[: j - i0]
         cur = at + len(clip) / SR
-        placed.append({"t": round(at, 2), "end": round(min(cur, total), 2), "text": ln["text"]})
+        placed.append({"t": round(at, 2), "end": round(min(cur, total), 2), "text": TAG.sub("", ln["text"]).strip()})
     return buf[: int(total * SR)], placed
 
 
@@ -630,6 +764,8 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     elif SITE_ON_SCREEN:
         lines = lines + [{"t": round(tease + secs + 0.3, 2), "text": CTA}]
     total = tease + secs + end_secs
+    if tts_provider() == "elevenlabs":   # 크레딧·키·목소리 먼저 확인 (모자라면 그날 쉼, 다른 목소리로 안 바꿈)
+        el_check(2 * sum(len(speakable(ln["text"])) for ln in lines))
     voice, cues = voice_track(lines, total + (0.0 if loop else 3.0))  # 마지막 정리 한마디는 끝 카드 위로 이어져도 된다(끝 카드를 그만큼 늘림)
     if cues and not loop and cues[-1]["end"] + 0.6 > total:
         end_secs += cues[-1]["end"] + 0.6 - total
@@ -731,6 +867,8 @@ def search_kw(slug: str, meta: dict) -> str:
 # ---------- 정기 해설 쇼츠 ----------
 CFG = pathlib.Path("config/raksil_voice.json")
 LOG = pathlib.Path("data/youtube/raksil_voice.json")
+# 샘플(RAKSIL_VOICE_SAMPLE=1, BK 확인용): 늘 비공개, 기록은 따로 → 7일 간격·그날 편 계산에 안 섞임
+SAMPLE_LOG = pathlib.Path("data/youtube/raksil_voice_samples.json")
 UPLOADED = pathlib.Path("data/youtube/raksil_uploaded.json")   # 매일 밸런스·특별편(게임 팀) 기록
 KST_H = 9
 
@@ -844,7 +982,9 @@ def short_meta(game: dict, day, title: str, secs: float) -> dict:
         "description": "\n".join([
             f"5락실 '{game['name']}'의 재미 비밀을 실제 플레이 화면으로 풀어 봤어요.",
             "설치·가입 없이 PC와 휴대폰에서 바로 할 수 있어요.", "", f"▶ 바로 하기: {url}", "",
-            "게임 화면은 자동 플레이(봇) 실제 녹화이고, 해설은 AI 음성이에요. 말하는 숫자는 그 판의 실제 기록이에요.", "",
+            ("게임 화면은 자동 플레이(봇) 실제 녹화예요. 해설은 게임을 만든 BK의 목소리를 AI로 복제해 읽었어요."
+             if tts_provider() == "elevenlabs" else
+             "게임 화면은 자동 플레이(봇) 실제 녹화이고, 해설은 AI 음성이에요. 말하는 숫자는 그 판의 실제 기록이에요."), "",
             f"#5락실 #웹게임 #무료게임 #{game['name'].replace(' ', '')}"]),
         "tags": [kw, "5락실", game["name"], "웹게임", "무료게임", "게임해설", "브라우저게임", "shorts"],
     }
@@ -860,8 +1000,12 @@ def upload_short(day, slug: str, video: pathlib.Path, meta: dict, lines: list, c
     """visibility: private = 비공개(BK 확인용, 처음 2편) / schedule = 그날 12:30 공개 예약."""
     import datetime as dt
     from .youtube import access_token, summary, upload
-    log = _load(LOG, {})
-    if day.isoformat() in log:
+    sample = os.environ.get("RAKSIL_VOICE_SAMPLE") == "1"
+    log_path = SAMPLE_LOG if sample else LOG
+    if sample:
+        cfg = {**cfg, "visibility": "private", "on": True}
+    log = _load(log_path, {})
+    if day.isoformat() in log and not sample:
         summary(f"해설 쇼츠 {day} 이미 올림"); return 0
     if os.environ.get("RAKSIL_YT_ENABLED", "").lower() != "true" or not cfg.get("on"):
         summary(f"해설 쇼츠 dry-run: {meta['title']}"); return 0
@@ -885,9 +1029,11 @@ def upload_short(day, slug: str, video: pathlib.Path, meta: dict, lines: list, c
         after_upload(tok, r["id"], body["snippet"], "raksil")
     except Exception as e:  # noqa: BLE001
         print(f"영어 제목 실패: {e}", file=sys.stderr)
-    log[day.isoformat()] = {"id": r["id"], "slug": slug, "title": meta["title"], "visibility": vis, "lines": [c["text"] for c in lines]}
-    LOG.parent.mkdir(parents=True, exist_ok=True)
-    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    key = f"{day.isoformat()}-{slug}-{r['id']}" if sample else day.isoformat()
+    log[key] = {"id": r["id"], "slug": slug, "title": meta["title"], "visibility": vis, "lines": [c["text"] for c in lines],
+                "tts": tts_provider()}
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     when = f"{at:%m/%d %H:%M} 공개 예약" if "publishAt" in status else ("바로 공개" if status["privacyStatus"] == "public" else "비공개(BK 확인용)")
     msg = f"🎙 5락실 해설 쇼츠 업로드 ({when}): https://youtu.be/{r['id']} ({meta['title']})"
     summary(msg)
@@ -934,9 +1080,11 @@ def main(argv: list[str]) -> int:
         day = dt.date.fromisoformat(argv[4]) if len(argv) > 4 and argv[4] else today
         game = game_info(slug)
         loop = bool(_load(CFG, {}).get("loop"))   # BK 12/10: 반복형(시청률 200%)
+        if script_style() == "intro":   # BK 12/14 유튜버 소개형은 반복형이 아님(인사·소개가 들어감)
+            loop = False
         start, secs = loop_window(rec) if loop else window(rec)   # 반복형: 가장 센 순간 + 2.5초(마지막 한마디 자리)
         if loop:
-            game["short_sub"] = LOOP_SUB
+            game["short_sub"] = LOOP_SUB_MAKER if tts_provider() == "elevenlabs" else LOOP_SUB
         out = pathlib.Path(f"media/raksil_voice/{day}-{slug}.mp4"); out.parent.mkdir(parents=True, exist_ok=True)
         try:
             m = render_short(rec, game, out, None, start, secs, loop=loop)
