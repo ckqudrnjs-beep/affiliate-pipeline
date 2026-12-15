@@ -997,4 +997,6 @@ Object.defineProperty(window,'__toastTop',{configurable:true,get:()=>(document.f
       if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', again);
     }
   } catch (e) {}
+  /* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+  window.__pgBusy = () => false; /* 카드 만들기 도구: 판이 없음 */
 })();

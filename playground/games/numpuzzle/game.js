@@ -122,4 +122,6 @@ const st0=streak();$('np-sday').innerHTML='<b>'+DAY+' 숫자 퍼즐</b>';$('np-s
 if(D.done){$('np-start').hidden=true;result()}else if(D.on){$('np-start').hidden=true;if(D.r>=5)finish();else{run();startRound()}}else{dots();$('np-target').textContent='?';$('np-tiles').innerHTML='<button class="np-tile" type="button">?</button>'.repeat(4)}
 // 테스트용: 주소 끝 #npdebug → window.__np (순위 제출 안 함)
 if(DBG)window.__np={gen,solveAll,pz:()=>PZ,state:()=>S(),tap:tapTile,op:o=>{op=o;draw()},practice};
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>{try{const s=S();return !!(s.on&&!s.done)}catch(e){return false}};
 })();

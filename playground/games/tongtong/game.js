@@ -409,6 +409,7 @@ function exit(){twoTapClear();cancelAnimationFrame(raf);window.__toastHold=false
   b.onclick=()=>shareText('5락실 통통 네온런 '+KST.slice(5)+'\n🎵 오늘 코스 '+best+'m 달렸어요. 이겨 볼래?\n'+challengeUrl(best));$('tt-msg').appendChild(b)}
  setTimeout(()=>{size();const rb=document.getElementById('rankbox');if(rb&&best)rb.scrollIntoView({behavior:'smooth',block:'center'})},60)}
 $('tt-go').onclick=e=>{e.stopPropagation();go()};
+window.__pgBusy=()=>state==='run'||state==='paused'||state==='count';// 판 중 머리띠 링크도 두 번 탭(build.py, BK 12/15)
 $('tt-x').onclick=e=>{e.stopPropagation();if((state==='run'||state==='paused'||state==='count')&&!twoTap($('tt-x'),'한 번 더 누르면 나가기 (지금 판은 끝나요)'))return;exit()};
 {const ix=$('tt-iosx');if(ix)ix.onclick=e=>{e.stopPropagation();$('tt-ios').style.display='none'}}
 $('tt-sh').onclick=e=>{e.stopPropagation();shareBest()};

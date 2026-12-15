@@ -251,4 +251,6 @@ function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
 const DBG={bot:false,err:0,fast:0};
 if(DEBUG)window.__tw={dbg:DBG,start,drop,state:()=>({phase,floors:stack?fl():0,score,combo,w:cur&&cur.w}),setLook(d,t){DES=d||'base';THM=t||'base'},build(n,e){for(let i=0;i<n&&phase==='play';i++){cur.x=stack[stack.length-1].x+(Math.random()*2-1)*(e||0);drop()}camY=camT=(stack.length+1)*BH-(H*0.6)/S},look:()=>({DES,THM,TRL})};
 look();bestLoad();size();reset();requestAnimationFrame(frame);
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>{try{return phase==='play'||phase==='pause'||phase==='count'}catch(e){return false}};
 })();

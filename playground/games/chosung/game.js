@@ -71,3 +71,5 @@ const snaps=()=>{if(!touched)return;snap();setTimeout(snap,320);setTimeout(snap,
 ans.addEventListener('focus',snaps);ans.addEventListener('click',snaps);
 const refit=()=>{if(touched&&(document.activeElement===ans||!$('end').hidden))setTimeout(()=>snap($('end').hidden?$('qz'):$('end')),80)};addEventListener('resize',refit);if(window.visualViewport)visualViewport.addEventListener('resize',refit);
 $('sh').onclick=()=>{const n=res.reduce((a,b)=>a+b,0);shareText($('res').textContent+'\n'+tier(n)+' · 오늘 문제는 모두 같아요. 몇 개 맞힐 수 있어요?\n'+location.href)};show();
+/* 사이트 머리줄: 판 도중 나가기 전에 한 번 더 묻는 데 쓰는 "지금 판 진행 중?" (겉모습·규칙과 무관) */
+window.__pgBusy=()=>{try{return i>0&&$('end').hidden}catch(e){return false}};
