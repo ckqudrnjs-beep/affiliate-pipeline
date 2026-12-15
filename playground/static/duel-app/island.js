@@ -1589,16 +1589,74 @@
       const palm = new THREE.Vector3(-sx, 0, 0).addScaledVector(along, sx * along.x).normalize();
       curlFpHand(meshes, hi, hp, along, palm);
       hd.scale.setScalar(0.88);   // 만화풍 큰 장갑이 화면을 덮지 않게 조금 작게
-      return { ua, fa, hd, fing: [], thumb: [], chain: [ua, fa, hd], rest: [ua, fa, hd].map(b => b.quaternion.clone()), uaPos: ua.position.clone(),
+      return { S, hp, ep: fa.getWorldPosition(new THREE.Vector3()), ua, fa, hd, fing: [], thumb: [], chain: [ua, fa, hd], rest: [ua, fa, hd].map(b => b.quaternion.clone()), uaPos: ua.position.clone(),
         hq: hd.getWorldQuaternion(rq).clone(), along, palm, sh: ua.getWorldPosition(new THREE.Vector3()) };
     };
     const R = side("Right", -1), L = side("Left", 1);
+    dressFpArms(meshes, R, L);
     root.rotation.y = Math.PI; root.scale.setScalar(FP_S);
     root.userData.fp = true; root.visible = false;
     camera.add(root);
     const r = fpRig = { root, R, L, meshes };
     placeFpRig();
     return r;
+  }
+  // 12/15 '팔이 임시 같다' → 모델 그림(반팔·맨팔·만화 장갑) 대신 꼭짓점 색으로 군복을 입힘(그리기 호출 그대로 1개).
+  // 윗팔·아래팔 = 올리브 긴소매(천 얼룩), 손목 앞 = 걷어 올린 소매 단(두툼하게 부풀림 + 접힌 솔기), 손 = 무광 검은 전술 장갑(손목 띠·손가락 사이 홈·손등 마디 덧댐)
+  function dressFpArms(meshes, R, L) {
+    const C = h => new THREE.Color(h);
+    const OLIVE = C("#454d31"), OLIVE_D = C("#30371f"), CUFF = C("#545c3c"), SEAM = C("#323820"), GLOVE = C("#1c1e1b"), GLOVE_K = C("#2b2e29"), GLOVE_P = C("#141513"), STRAP = C("#0f100e");
+    const v = new THREE.Vector3(), nv = new THREE.Vector3(), tmp = new THREE.Color(), d = new THREE.Vector3();
+    const hash = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (const o of meshes) {
+      const g = o.geometry; if (!g.attributes.normal) g.computeVertexNormals(); const pa = g.attributes.position, na = g.attributes.normal, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, cls = o.userData.cls;
+      const names = o.skeleton.bones.map(b => mixName(b.name)), n = pa.count, col = new Float32Array(n * 3);
+      const RM = new Map(), rm = bi => { let e = RM.get(bi); if (!e) { const M = restMat(o, o.skeleton.bones[bi]); e = { M, Mi: M.clone().invert(), NM: new THREE.Matrix3().getNormalMatrix(M) }; RM.set(bi, e); } return e; };   // 뼈마다 쉬는 자세 행렬(꼭짓점 ↔ 세계)
+      // 손가락 홈: 손 꼭짓점의 옆(손 너비) 범위를 미리 잼
+      const lat = {}; for (const A of [R, L]) { A._n = new THREE.Vector3().crossVectors(A.along, A.palm).normalize(); A._lo = 1e9; A._hi = -1e9; A._L = 0; }
+      const sideOf = i => { let best = -1, bi = 0; for (let k = 0; k < 4; k++) { const w = sw["get" + "XYZW"[k]](i); if (w > best) { best = w; bi = si["get" + "XYZW"[k]](i); } } const nm = names[bi] || ""; return [/^Left/.test(nm) ? L : R, nm, rm(bi)]; };
+      for (let i = 0; i < n; i++) {
+        if (cls[i] !== 2) continue;
+        const [A, , T] = sideOf(i); v.fromBufferAttribute(pa, i).applyMatrix4(T.M).sub(A.hp);
+        const t = v.dot(A.along); A._L = Math.max(A._L, t);
+        if (t > 0.04) { const w = v.dot(A._n); A._lo = Math.min(A._lo, w); A._hi = Math.max(A._hi, w); }
+      }
+      for (let i = 0; i < n; i++) {
+        const [A, nm, T] = sideOf(i); let c = OLIVE, off = 0.0035;
+        v.fromBufferAttribute(pa, i).applyMatrix4(T.M);
+        nv.fromBufferAttribute(na, i).applyMatrix3(T.NM).normalize();
+        if (cls[i] === 2) {
+          d.copy(v).sub(A.hp); const t = d.dot(A.along) / (A._L || 1), up = -nv.dot(A.palm);   // up > 0 = 손등
+          if (t < 0.16) { c = tmp.copy(STRAP).lerp(GLOVE, sm(0.1, 0.16, t)); off = 0.004 * (1 - sm(0.08, 0.16, t)); }   // 손목 조임 띠
+          else {
+            c = tmp.copy(up > 0.2 ? GLOVE : GLOVE_P);
+            if (up > 0.2 && t > 0.3 && t < 0.62) c.lerp(GLOVE_K, 0.8 * sm(0.3, 0.38, t) * (1 - sm(0.54, 0.62, t)));   // 손등 마디 덧댐
+            if (t > 0.45 && A._hi > A._lo) {   // 손가락 네 개 사이 홈
+              const f = (d.dot(A._n) - A._lo) / (A._hi - A._lo) * 4, fr = Math.abs(f - Math.round(f));
+              if (f > 0.5 && f < 3.5) c.multiplyScalar(0.45 + 0.55 * sm(0.04, 0.16, fr));
+            }
+          }
+        } else if (/ForeArm$/.test(nm)) {
+          const ax = d.copy(A.hp).sub(A.ep), u = v.clone().sub(A.ep).dot(ax) / ax.lengthSq();
+          if (u > 0.66) {   // 걷어 올린 소매 단: 두툼하게, 위·아래 솔기 어둡게
+            const b = Math.sin(Math.PI * Math.min(1, (u - 0.66) / 0.3));
+            off = 0.0035 + 0.011 * b;
+            c = tmp.copy(CUFF).lerp(SEAM, 1 - sm(0.0, 0.35, b));
+            if (Math.abs(u - 0.81) < 0.02) c.lerp(SEAM, 0.6);   // 접힌 줄
+          } else c = tmp.copy(OLIVE).lerp(OLIVE_D, 0.35 * sm(0.5, 0.66, u));   // 소매 단 바로 위 주름 그늘
+        }
+        // 천 얼룩(꼭짓점마다 조금씩) + 아래쪽 그늘
+        const k = (0.9 + 0.2 * hash(v.x * 40, v.y * 40, v.z * 40)) * (0.78 + 0.22 * (nv.y * 0.5 + 0.5));
+        col[i * 3] = c.r * k; col[i * 3 + 1] = c.g * k; col[i * 3 + 2] = c.b * k;
+        if (off) { v.addScaledVector(nv, off).applyMatrix4(T.Mi); pa.setXYZ(i, v.x, v.y, v.z); }
+      }
+      if (pa.array instanceof Float32Array) pa.needsUpdate = true;
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      const m = o.material; m.map = null; m.vertexColors = true; m.color.setScalar(1); m.roughness = 0.93; m.metalness = 0;
+      if (m.envMap) m.envMapIntensity = 0.22;
+      m.needsUpdate = true;
+    }
   }
   function placeFpRig() {   // 오른 어깨를 카메라 기준 (x, y, z) 에(화면 밖 아래·뒤)
     const r = fpRig; if (!r) return;
@@ -2974,6 +3032,7 @@
   }
   function updateCamera(dt, t) {
     if (window.ISLE_VEH) window.ISLE_VEH.cut = null;   // 1인칭 운전 칸에서만 다시 켬
+    if (vis && vis.setClear) vis.setClear(0, 0, 0, 0, 0);   // 12/15 덤불 눌림은 3인칭 운전 칸에서만 다시 켬
     const f = player;
     if (!f.alive && !spectate) {
       if (!deathCam) {
@@ -3056,6 +3115,7 @@
       camClamp(v.x, v.y + 1.3, v.z, driveCam, f.id);   // 집·바위 옆에서 사진기가 벽·지붕 속에 들지 않게
       camera.position.copy(driveCam);
       leafPull(v.x, v.y + 1.3, v.z, camera.position, dt);   // 12/15: 야자·나무 잎 속이면 잎 앞으로 당김
+      if (vis && vis.setClear) vis.setClear(v.x, v.z, camera.position.x, camera.position.z, v.kind === "jeep" ? 2.6 : 1.9);   // 12/15 BK: 덤불·풀이 내 차를 삼킴 → 차~사진기 띠 안 덤불·풀만 눌러 낮춤(그리기만)
       camera.lookAt(driveLook);
       if (!driveRig) driveRig = makeSelfRig();
       if (driveRig) { driveRig.group.visible = true; seatPose(driveRig.group, f, driveRig); if (!driveRig.canSit && driveRig.actions && driveRig.actions.crouch && !driveRig._cr) { driveRig._cr = true; driveRig.actions.idle && driveRig.actions.idle.stop(); driveRig.actions.crouch.play(); } driveRig.mixer && driveRig.mixer.update(dt); driveRig.postAnimate && driveRig.postAnimate(dt, false, 0); }

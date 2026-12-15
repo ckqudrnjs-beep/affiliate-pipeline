@@ -279,6 +279,22 @@ window.ISLE_WORLD = (() => {
     });
   }
   const SWAY_TIME = { value: 0 };
+  // 12/15 BK '3인칭 운전 때 덤불·풀이 차를 삼킴': 내 차 ↔ 운전 사진기 사이 띠(xz 선분, 반지름 R) 안의 덤불·풀만 눌러 낮춤(바퀴에 눌린 풀처럼).
+  // 그리기만(시뮬레이션 무관), 균일값 두 개 → 매 장면 인스턴스 버퍼 다시 안 만듦. R=0 이면 꺼짐(걸어다닐 때)
+  const CLEAR = { value: null }, CLEAR_R = { value: 0 };
+  const CLEAR_GLSL = `uniform vec4 uClr; uniform float uClrR;
+    float clrK(vec2 p, float pad){ if (uClrR <= 0.0) return 1.0; vec2 ab = uClr.zw - uClr.xy; float t = clamp(dot(p - uClr.xy, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
+      float d = length(p - uClr.xy - ab * t); return mix(0.1, 1.0, smoothstep(uClrR * 0.55 + pad, uClrR + pad, d)); }`;
+  function clearZone(mat, pad) {   // 덤불·풀(InstancedMesh, 본보기 자리 = instanceMatrix[3]) 전용
+    return patch(mat, "clr" + pad, sh => {
+      Object.assign(sh.uniforms, { uClr: CLEAR, uClrR: CLEAR_R });
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + CLEAR_GLSL)
+        .replace("#include <project_vertex>", `#ifdef USE_INSTANCING
+          { float ck = clrK(instanceMatrix[3].xz, ${pad.toFixed(2)}); transformed.y *= ck; transformed.xz *= mix(0.55, 1.0, ck); }
+        #endif
+        #include <project_vertex>`);
+    });
+  }
   // 색을 입히되 uv·법선은 남김(무늬 입힐 물체용)
   function cg(geo, col, uvFn) {
     geo = geo.index ? geo.toNonIndexed() : geo;
@@ -793,9 +809,10 @@ window.ISLE_WORLD = (() => {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
     if (o.twoSide) grassSide(mat);
     patch(mat, "near" + o.ch + o.sway + S + (o.cut || 0), sh => {
-      Object.assign(sh.uniforms, { uTime: SWAY_TIME, uF: { value: field }, uS: { value: S }, uMap: { value: world.MAP }, uN: { value: world.N } });
+      Object.assign(sh.uniforms, { uTime: SWAY_TIME, uF: { value: field }, uS: { value: S }, uMap: { value: world.MAP }, uN: { value: world.N }, uClr: CLEAR, uClrR: CLEAR_R });
       sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
         uniform float uTime, uS, uMap, uN; uniform sampler2D uF;
+        ${CLEAR_GLSL}
         vec3 fAt(vec2 w){ vec2 f = clamp((w + uMap * 0.5) / uMap * (uN - 1.0), 0.0, uN - 1.001); vec2 i = floor(f), u = f - i;
           vec3 a = texture2D(uF, (i + vec2(0.5, 0.5)) / uN).rgb, b = texture2D(uF, (i + vec2(1.5, 0.5)) / uN).rgb, c = texture2D(uF, (i + vec2(0.5, 1.5)) / uN).rgb, d = texture2D(uF, (i + vec2(1.5, 1.5)) / uN).rgb;
           return mix(mix(a, b, u.x), mix(c, d, u.x), u.y); }`)
@@ -812,6 +829,7 @@ window.ISLE_WORLD = (() => {
           float ph = wp.x * 0.13 + wp.y * 0.17, hy = max(0.0, transformed.y);
           float sw = sin(uTime * 1.3 + ph) * 0.6 + sin(uTime * 2.7 + ph * 1.7) * 0.3;
           transformed.x += sw * ${o.sway.toFixed(3)} * hy * hy; transformed.z += cos(uTime * 1.1 + ph) * ${(o.sway * 0.6).toFixed(3)} * hy * hy;
+          transformed *= clrK(wp, 0.0);
           transformed.xz += wp - ip; transformed.y += fm.r - 0.03;`);
     });
     const R = ISLE_SIM.rng(world.seed + 400 + n), m = new THREE.InstancedMesh(geo, mat, n), mx = new THREE.Matrix4(), col = new THREE.Color();
@@ -1919,6 +1937,7 @@ window.ISLE_WORLD = (() => {
   // ───────── 다 모아서 ─────────
   function build(world, opts) {
     THREE = window.THREE;
+    if (!CLEAR.value) CLEAR.value = new THREE.Vector4(0, 0, 0, 0);   // 12/15 덤불 눌림 균일값(THREE 가 준비된 뒤 만듦)
     LOW = !!opts.mobile;
     const S = ISLE_SIM, root = new THREE.Group();
     const sunDir = new THREE.Vector3(...SUN_DIR_ARR).normalize();
@@ -1943,6 +1962,7 @@ window.ISLE_WORLD = (() => {
     });
     for (const p of palms) blobs.push([p.x, p.z, 1.3 * p.s, 1.3 * p.s, 0, 1]);
     const bushMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4, color: "#ffffff" }), 0.01), 0.08, 0.3);
+    clearZone(bushMat, 0.9);
     patch(bushMat, "bushbright", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= 2.0;"); });
     const bushes = by("bush").concat(D.bush);
     chunked(root, bushGeo(21), bushMat, bushes, (o, p) => { o.position.set(p.x, p.y - 0.15, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * (0.8 + (p.rot % 1) * 0.5), p.s); }, { cell: 48, shadow: !opts.mobile, sd: SD * 0.6, farGeo: bushGeo(21, true), lod: LODD, cat: "bush", max: opts.mobile ? 95 : 170 });   // 폰은 덤불 그림자 없음(밑동 접지 그림자만)
@@ -1965,6 +1985,7 @@ window.ISLE_WORLD = (() => {
       grassList.push({ x, y: h, z, r: R() * 6.28, s: 0.8 + R() * 0.9 });   // 가장 큰 것도 0.7m(허리 아래)
     }
     const grassMat = addSway(grassSide(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })), 0.6);
+    clearZone(grassMat, 0.2);
     chunked(root, grassGeo(), grassMat, grassList, (o, p) => { o.position.set(p.x, p.y - 0.05, p.z); o.rotation.set(0, p.r, 0); o.scale.setScalar(p.s); }, { cell: 44, recv: false, hide: HIDE, cat: "grass" });
     const field = fieldTexture(world);
     root.add(nearPatch(world, field, grassGeo(5, 0.9), opts.mobile ? 2700 : 9500, opts.mobile ? 36 : 58, { ch: "g", s0: 0.7, s1: 0.55, sway: 0.5, vary: true, twoSide: true }));
@@ -2099,7 +2120,9 @@ window.ISLE_WORLD = (() => {
       for (const it of D.inst.tree || []) { const c = Math.cos(it.rot), s = Math.sin(it.rot); add(it.x + (0.1 * c) * it.s, it.y + 5.0 * it.s, it.z - (0.1 * s) * it.s, 2.7 * it.s, 2.0 * it.s); }   // treeGeo 잎 덩어리 다섯(높이 3.1~6.2, 둘레 ~2.3)
       return { CS, near(x, z) { const out = [], i = Math.floor(x / CS), j = Math.floor(z / CS); for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) { const c = cells.get(a + "," + b); if (c) for (const q of c) out.push(q); } return out; } };
     })();
-    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, crowns };
+    // 12/15: 차 ↔ 사진기 사이 덤불·풀 낮추기(island.js 가 3인칭 운전 때만 켬, r=0 끔)
+    function setClear(ax, az, bx, bz, r) { (CLEAR.value || (CLEAR.value = new THREE.Vector4())).set(ax, az, bx, bz); CLEAR_R.value = r || 0; }
+    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, crowns, setClear };
   }
 
   return { build, pickupMesh, paintGun, addRifleParts, mergeByMat };
