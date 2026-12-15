@@ -1861,12 +1861,30 @@
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false }));
       s.visible = false; scene.add(s); puffs.push({ s, life: 0, max: 1, v: new THREE.Vector3(), g: 0, s0: 0.2, s1: 1 });
     }
-    const sparkTex = softTex("rgba(255,255,255,1)", "rgba(255,255,255,0)");
+    // 불티 160개를 그리기 1번으로(12/15 손맛: 예전엔 불티 하나 = 스프라이트 하나 = 그리기 1번 → 연사 중 폰에서 +30~60번). 모양·색·크기는 예전 스프라이트와 같음
     const sparks = [];
-    for (let i = 0; i < 160; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-      s.visible = false; scene.add(s); sparks.push({ s, life: 0, max: 1, v: new THREE.Vector3(), g: 0, size: 0.1 });
-    }
+    for (let i = 0; i < 160; i++) sparks.push({ p: new THREE.Vector3(), c: new THREE.Color(), life: 0, max: 1, v: new THREE.Vector3(), g: 0, size: 0.1, a: 0, sz: 0 });
+    const sGeo = new THREE.InstancedBufferGeometry(); const sq = new THREE.PlaneGeometry(1, 1);
+    sGeo.index = sq.index; sGeo.setAttribute("position", sq.attributes.position); sGeo.setAttribute("uv", sq.attributes.uv);
+    const sPos = new THREE.InstancedBufferAttribute(new Float32Array(160 * 4), 4), sCol = new THREE.InstancedBufferAttribute(new Float32Array(160 * 4), 4);
+    sPos.setUsage(THREE.DynamicDrawUsage); sCol.setUsage(THREE.DynamicDrawUsage);
+    sGeo.setAttribute("iPos", sPos); sGeo.setAttribute("iCol", sCol); sGeo.instanceCount = 0;
+    const sMat = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: `attribute vec4 iPos; attribute vec4 iCol; varying vec2 vUv; varying vec4 vCol;
+        #include <fog_pars_vertex>
+        void main() { vUv = uv; vCol = iCol; vec4 mvPosition = modelViewMatrix * vec4(iPos.xyz, 1.0); mvPosition.xy += position.xy * iPos.w; gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+        }`,
+      fragmentShader: `varying vec2 vUv; varying vec4 vCol;
+        #include <fog_pars_fragment>
+        void main() { gl_FragColor = vec4(vCol.rgb, vCol.a * clamp(1.0 - 2.0 * length(vUv - 0.5), 0.0, 1.0));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+        }` });
+    const sMesh = new THREE.Mesh(sGeo, sMat); sMesh.frustumCulled = false; sMesh.visible = false; sMesh.matrixAutoUpdate = false; sMesh.renderOrder = 2; scene.add(sMesh);   // 연기(보통 섞기) 뒤에 그려 예전처럼 연기 위에 빛남
+    sparks.batch = { mesh: sMesh, geo: sGeo, pos: sPos, col: sCol };
     const grenades = new Map();
     const gGeo = new THREE.SphereGeometry(0.12, 10, 8), gMat = new THREE.MeshStandardMaterial({ color: "#5a6a3a", roughness: 0.6 });
     const flashLight = new THREE.PointLight("#ffc070", 0, 14, 2); scene.add(flashLight);
@@ -1879,7 +1897,7 @@
     if (!fx) return;
     fx.tracers.forEach(t => { t.m.visible = false; t.life = 0; });
     fx.puffs.forEach(p => { p.s.visible = false; p.life = 0; });
-    fx.sparks.forEach(p => { p.s.visible = false; p.life = 0; });
+    fx.sparks.forEach(p => { p.life = 0; }); fx.sparks.batch.geo.instanceCount = 0; fx.sparks.batch.mesh.visible = false;
     fx.grenades.forEach(m => scene.remove(m)); fx.grenades.clear();
   }
   // ───────── 콩알탄 터짐(12/13 BK '수류탄 터질 때 효과도'): 번쩍 + 불덩이 → 검은 연기 기둥(오래 떠돎) + 흙·돌 조각(떨어져 구름) + 땅 그을림 + 먼지 고리 ─────────
@@ -2012,11 +2030,10 @@
   function spark(x, y, z, col, n, speed, size, life, grav = -6) {
     for (let i = 0; i < n; i++) {
       const p = fx.sparks[fx.si++ % fx.sparks.length];
-      p.s.position.set(x, y, z);
-      p.s.material.color.set(col); p.s.material.opacity = 1;
+      p.p.set(x, y, z); p.c.set(col);
       const a = Math.random() * 6.28, b = Math.random() * 2 - 1, r = Math.sqrt(1 - b * b);
       p.v.set(Math.cos(a) * r * speed, b * speed * 0.6 + speed * 0.4, Math.sin(a) * r * speed);
-      p.life = p.max = life * (0.6 + Math.random() * 0.6); p.size = size; p.g = grav; p.s.visible = true;
+      p.life = p.max = life * (0.6 + Math.random() * 0.6); p.size = size; p.g = grav;
     }
   }
   function ejectCasing() {
@@ -2040,11 +2057,15 @@
       p.s.material.opacity = 0.55 * (1 - k);
       if (p.life <= 0) p.s.visible = false;
     }
-    for (const p of fx.sparks) if (p.life > 0) {
-      p.life -= dt; const k = p.life / p.max;
-      p.v.y += p.g * dt; p.s.position.addScaledVector(p.v, dt);
-      const s = p.size * (0.4 + 0.6 * k); p.s.scale.set(s, s, 1); p.s.material.opacity = k;
-      if (p.life <= 0) p.s.visible = false;
+    { const B = fx.sparks.batch, P = B.pos.array, C = B.col.array; let n = 0;
+      for (const p of fx.sparks) if (p.life > 0) {
+        p.life -= dt; if (p.life <= 0) continue; const k = p.life / p.max;
+        p.v.y += p.g * dt; p.p.addScaledVector(p.v, dt);
+        const j = n * 4; P[j] = p.p.x; P[j + 1] = p.p.y; P[j + 2] = p.p.z; P[j + 3] = p.size * (0.4 + 0.6 * k);
+        C[j] = p.c.r; C[j + 1] = p.c.g; C[j + 2] = p.c.b; C[j + 3] = k; n++;
+      }
+      B.geo.instanceCount = n; B.mesh.visible = n > 0;
+      if (n) { B.pos.addUpdateRange(0, n * 4); B.col.addUpdateRange(0, n * 4); B.pos.needsUpdate = true; B.col.needsUpdate = true; }   // 산 것만 올림(three 가 올린 뒤 범위를 비움)
     }
     for (const c of fx.casings) if (c.life > 0) {
       c.life -= dt; c.v.y -= 9.8 * dt; c.m.position.addScaledVector(c.v, dt);
