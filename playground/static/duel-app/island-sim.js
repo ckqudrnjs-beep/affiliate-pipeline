@@ -1644,13 +1644,17 @@ window.ISLE_SIM = (() => {
     let mode;
     const fistSpare = !hasGun && tgt && !tgt.isBot && st.time < 70 && !(ai.threat === tgt.id && st.time - ai.threatT < 4) && !(tgt.idleA && st.time - tgt.idleA.t > 15);   // (15초 넘게 서 있기만 하면 예외)   // 판 초반 맨손 봇은 사람을 먼저 때리러 가지 않음(줍기 먼저)
     const roomHold = !visible && hasGun && tgt && tgt.alive && ai.lostT < 3 && w.rooms.length && roomAt(w, f.x, f.z) >= 0;   // 집 안: 창 밖 적이 잠깐 안 보여도 창가 싸움을 이어 감
-    if ((visible || roomHold) && !fistSpare && (hasGun || (Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14 && !(tgt.isBot && st.time < 260 * TS)))) mode = (f.hp < 30 && f.bandages > 0 && !outNow) ? "retreat" : "fight";
+    if (ai.peek && (!tgt || !tgt.alive || outNow)) ai.peek = null;
+    const covHold = !visible && hasGun && tgt && ai.peek && ai.lostT < 3;   // 엄폐물 뒤에 숨은 동안(적이 안 보여도) 싸움을 이어 감
+    // 12/15 둘에게 맞는 중(지금 노리는 적이 아닌 다른 적이 최근에 쏨)이고 피가 반 아래면 물러나 숨어서 붕대
+    const outnum = !ai.novice && visible && ai.threat != null && ai.threat !== ai.target && st.time - ai.threatT < 3 && st.fighters[ai.threat].alive && f.hp < 55;
+    if ((visible || roomHold || covHold) && !fistSpare && (hasGun || (Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14 && !(tgt.isBot && st.time < 260 * TS)))) mode = ((f.hp < 30 || outnum) && f.bandages > 0 && !outNow) ? "retreat" : "fight";
     else if (st.teamMode && (ai.mate = reviveTarget(st, f)) && !outNow) mode = "revive";
-    else if (outNow || (outNext && z.stage === "shrink") || (outNext && z.t < 18)) mode = "zone";
+    else if (outNow || (outNext && z.stage === "shrink") || (outNext && z.t < (z.phase >= 2 && !ai.novice ? 30 : 18))) mode = "zone";   // 12/15 판 막바지엔 다음 원 안으로 일찍 들어가 자리 잡음
     else if (f.hp < 65 && f.bandages > 0 && st.time - f.hurtT > 2.5) mode = "heal";
     else mode = "loot";
     ai.state = mode;
-    let gx = null, gz = null, faceYaw = null, facePitch = 0, wantRun = true;
+    let gx = null, gz = null, faceYaw = null, facePitch = 0, wantRun = true, sneak = false;
     if (mode === "fight") {
       const dx = tgt.x - f.x, dz = tgt.z - f.z, d = Math.hypot(dx, dz);
       ai.seeT += dt;
@@ -1691,27 +1695,68 @@ window.ISLE_SIM = (() => {
         // 옆걸음: 한 번에 3~4m 를 걸어가고 방향을 바꿈(제자리 떨림 대신)
         if (ai.strafeT <= 0) { ai.strafeT = 0.9 + R() * 0.8; ai.strafe = -ai.strafe || 1; ai.strafeLen = 3 + R(); ai.sx0 = f.x; ai.sz0 = f.z; if (R() < 0.12 && f.onGround) ai.jumpT = 0.1; ai.crouchT = R() < 0.15 ? 1.2 : 0; }
         const ux = dx / (d || 1), uz = dz / (d || 1);
-        const fwd = d > pref * 1.3 ? 1 : d < pref * 0.6 ? -1 : 0;
+        let fwd = d > pref * 1.3 ? 1 : d < pref * 0.6 ? -1 : 0;
+        // 12/15 약해진 적(방금 맞아 피 40 아래)은 내 피가 넉넉하면 밀고 들어감
+        if (!ai.novice && visible && tgt.hp < 40 && st.time - tgt.hurtT < 3 && f.hp > 55 && d > pref * 0.7 && !ai.peek) fwd = 1;
         if (Math.hypot(f.x - (ai.sx0 ?? f.x), f.z - (ai.sz0 ?? f.z)) > (ai.strafeLen || 3.5)) ai.strafeT = Math.min(ai.strafeT, 0.15);
         gx = f.x + ux * fwd * 4 + -uz * ai.strafe * 6; gz = f.z + uz * fwd * 4 + ux * ai.strafe * 6;
         // 가끔 엄폐물 쪽으로 옮김(사람 상대일 때 더 자주)
         ai.coverT -= dt;
         if (ai.coverT <= 0 && !ai.novice) { ai.coverT = (tgt.isBot ? 8 : 5) + R() * 5; const cov = findCover(st, f, tgt); if (cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 12) { ai.covGo = cov; ai.covT = 1.6; } }
-        if (ai.covGo && ai.covT > 0) { ai.covT -= dt; gx = ai.covGo.x; gz = ai.covGo.z; inp.fire = false; }
+        if (ai.covGo && ai.covT > 0 && !ai.peek) { ai.covT -= dt; gx = ai.covGo.x; gz = ai.covGo.z; inp.fire = false; }
         wantRun = false;
+        // 12/15 엄폐 싸움: 25m 넘게 떨어진 적과는 가까운 바위·나무 뒤에 붙어 숨었다(장전) 옆으로 내밀어 쏘기를 되풀이(맨땅에 서서 쏘지 않게)
+        if (!ai.peek && visible && d > 25 && !ai.novice && W.id !== "shotgun" && st.time >= (ai.peekCd || 0) && !outNext) {
+          ai.peekCd = st.time + 2 + R() * 2;
+          if (!w.rooms.length || roomAt(w, f.x, f.z) < 0) {
+            const cov = findCover(st, f, tgt);
+            if (cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 10 && (!tgt.isBot || R() < 0.45)) ai.peek = { x: cov.x, z: cov.z, until: st.time + 5 + R() * 4, hide: true, sw: 0, side: R() < 0.5 ? 1 : -1 };
+          }
+        }
+        if (ai.peek) {
+          const pk = ai.peek;
+          if (st.time > pk.until || (visible && d < 15)) { ai.peek = null; ai.peekCd = st.time + 4 + R() * 4; }
+          else {
+            const cd = Math.hypot(pk.x - f.x, pk.z - f.z), lx = (ai.lastSeen ? ai.lastSeen.x : tgt.x) - pk.x, lz = (ai.lastSeen ? ai.lastSeen.z : tgt.z) - pk.z, ll = Math.hypot(lx, lz) || 1;
+            if (pk.sw === 0 && cd < 1.2) pk.sw = st.time + 0.8 + R() * 0.6;   // 엄폐물에 닿음 → 먼저 숨기
+            if (pk.sw && st.time > pk.sw) { pk.hide = !pk.hide; pk.sw = st.time + (pk.hide ? 0.9 + R() * 0.6 : 1.4 + R() * 1.0); if (!pk.hide && R() < 0.5) pk.side = -pk.side; }
+            gx = pk.x; gz = pk.z;
+            if (pk.sw && !pk.hide) {   // 옆으로 내밀기(막혔으면 반대쪽)
+              let px = pk.x - lz / ll * pk.side * 2.6, pz = pk.z + lx / ll * pk.side * 2.6;
+              if (blockedAt(w, px, pz, 0.45, true)) { pk.side = -pk.side; px = pk.x - lz / ll * pk.side * 2.6; pz = pk.z + lx / ll * pk.side * 2.6; }
+              gx = px; gz = pz;
+            } else if (pk.sw) {   // 숨은 동안: 쏘지 않고 탄창이 반 아래면 장전
+              inp.fire = false;
+              if (slot && slot.mag < WEAPONS[slot.w].mag * 0.6 && f.ammo[WEAPONS[slot.w].ammo] > 0) inp.reload = true;
+            }
+            if (!pk.sw) wantRun = cd > 4;   // 엄폐물로 갈 때는 뜀
+            ai.strafeT = Math.max(ai.strafeT, 0.3); ai.crouchT = 0;
+          }
+        }
         // 콩알탄
         if (f.frags > 0 && d > 10 && d < 24 && R() < 0.004) { inp.throw = true; inp.fire = false; ai.throwP = fragPitchFor(d, tgt.y - f.y); }   // 거리에 맞춘 높이로 던짐(사람과 같은 계산)
       }
       if (ai.jumpT > 0) { inp.jump = true; ai.jumpT = 0; }
       inp.crouch = ai.crouchT > 0 && d > 15; ai.crouchT -= dt;
-      if (!visible) { inp.fire = false; inp.throw = false; inp.crouch = false; }
+      if (!visible) { inp.fire = false; inp.throw = false; inp.crouch = false; if (ai.lastSeen && !ai.novice) faceYaw = Math.atan2(-(ai.lastSeen.x - f.x), -(ai.lastSeen.z - f.z)); }   // 안 보이면 마지막으로 본 곳을 겨눔(벽 너머 적을 따라 돌지 않게)
+      if (ai.peek && ai.peek.sw && ai.peek.hide && Math.hypot(ai.peek.x - f.x, ai.peek.z - f.z) < 0.8) inp.crouch = true;   // 숨을 땐 앉음(낮은 바위 위로 머리가 나오지 않게)
     } else if (mode === "retreat") {
       const dx = f.x - tgt.x, dz = f.z - tgt.z, d = Math.hypot(dx, dz) || 1;
       // 가까운 바위·나무 뒤로
-      const cov = findCover(st, f, tgt);
+      // 12/15 약한 폰: 엄폐 자리는 0.25초마다만 다시 찾음(예전엔 매 틱 모든 바위·나무를 훑었음)
+      if (!ai.retCov || st.time - ai.retCov.t > 0.25) ai.retCov = { t: st.time, c: findCover(st, f, tgt) };
+      const cov = ai.retCov.c;
       if (cov) { gx = cov.x; gz = cov.z; } else { gx = f.x + dx / d * 8; gz = f.z + dz / d * 8; }
       faceYaw = null;
-      if (st.time - f.hurtT > 1.5 && cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 1.5) inp.heal = true;
+      if (st.time - f.hurtT > 1.5 && cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 1.5) {
+        inp.heal = true;
+        if (!ai.novice) {
+          // 엄폐물 뒤에서 붕대 감는 동안 좌우로 조금씩 옮겨 다님(한 점에 박혀 서 있지 않게)
+          if (!ai.shufT || st.time > ai.shufT) { ai.shufT = st.time + 2 + R(); ai.shuf = -(ai.shuf || 1); }
+          const ux = cov.x - tgt.x, uz = cov.z - tgt.z, ul = Math.hypot(ux, uz) || 1, sx = cov.x - uz / ul * ai.shuf * 1.3, sz = cov.z + ux / ul * ai.shuf * 1.3;
+          if (!blockedAt(w, sx, sz, 0.45, true)) { gx = sx; gz = sz; }
+        }
+      }
     } else if (mode === "revive") {
       const o = ai.mate, d = Math.hypot(o.x - f.x, o.z - f.z);
       if (d > 1.5) { gx = o.x; gz = o.z; wantRun = d > 6; }
@@ -1723,6 +1768,24 @@ window.ISLE_SIM = (() => {
       gx = tx + (f.x - tx) / dd * keep; gz = tz + (f.z - tz) / dd * keep;
     } else if (mode === "heal") {
       inp.heal = true; gx = null;
+      if (!ai.novice) {   // (시험용 초보 대역은 예전처럼 제자리에서)
+        // 12/15 붕대는 서서 감지 않고: 마지막 적 쪽에서 가려지는 가까운 엄폐물 뒤로 천천히 옮기며 감(없으면 다음 원 가운데 쪽으로 걸음)
+        if (!ai.healCov || st.time - ai.healCov.t > 6) {
+          const thr = ai.lastSeen || (ai.heard && st.time - ai.heard.t < 20 ? ai.heard : null);
+          const cov = thr && (!w.rooms.length || roomAt(w, f.x, f.z) < 0) ? findCover(st, f, thr) : null;
+          ai.healCov = { t: st.time, x: cov ? cov.x : null, z: cov ? cov.z : null };
+        }
+        if (ai.healCov.x != null && Math.hypot(ai.healCov.x - f.x, ai.healCov.z - f.z) < 12) {
+          gx = ai.healCov.x; gz = ai.healCov.z;
+          if (Math.hypot(gx - f.x, gz - f.z) < 1.5) {   // 엄폐물 뒤에 닿으면 좌우로 조금씩
+            if (!ai.shufT || st.time > ai.shufT) { ai.shufT = st.time + 2 + R(); ai.shuf = -(ai.shuf || 1); }
+            const sx = gx + ai.shuf * 1.3, sz = gz;
+            if (!blockedAt(w, sx, sz, 0.45, true)) gx = sx;
+          }
+        }
+        else if (z.tr > 0 && Math.hypot(f.x - z.tx, f.z - z.tz) > z.tr * 0.4 + 4 && (!w.rooms.length || roomAt(w, f.x, f.z) < 0)) { gx = z.tx; gz = z.tz; }
+        wantRun = false;
+      }
     } else {
       // 줍기 / 돌아다니며 사냥
       const ok = q => !(ai.ban && ai.ban[q.id] > st.time);   // 12/15: 바위 틈에 막혀 못 가는 물건은 잠시 포기
@@ -1743,7 +1806,12 @@ window.ISLE_SIM = (() => {
           ai.goalT = 8 + R() * 8;
           // 소리 난 곳 / 가장 가까운 상대 쪽 / 구역 안 아무 데
           let g = null;
-          if (ai.heard && st.time - ai.heard.t < 6 && Math.hypot(ai.heard.x - f.x, ai.heard.z - f.z) < 60 && R() < 0.25 + 0.5 * clamp((st.time - 90 * TS) / (150 * TS), 0, 1)) g = { x: ai.heard.x + (R() - 0.5) * 10, z: ai.heard.z + (R() - 0.5) * 10 };
+          if (ai.heard && st.time - ai.heard.t < 6 && Math.hypot(ai.heard.x - f.x, ai.heard.z - f.z) < 60 && R() < 0.25 + 0.5 * clamp((st.time - 90 * TS) / (150 * TS), 0, 1)) {
+            // 12/15 총소리 쪽으로: 곧장 가지 않고 옆으로 비켜 돌아 들어감(소리 난 곳 옆 6~12m), 가까워지면 앉아 걸음
+            const hx = ai.heard.x - f.x, hz = ai.heard.z - f.z, hl = Math.hypot(hx, hz) || 1, sd = (R() < 0.5 ? 1 : -1) * Math.min(12, 6 + hl * 0.15);
+            g = { x: ai.heard.x - hz / hl * sd + (R() - 0.5) * 4, z: ai.heard.z + hx / hl * sd + (R() - 0.5) * 4, sneak: !ai.novice && R() < 0.6 };
+            if (heightAt(w, g.x, g.z) < 0.8) g = { x: ai.heard.x + (R() - 0.5) * 10, z: ai.heard.z + (R() - 0.5) * 10 };
+          }
           else if (ai.lastSeen && R() < 0.4) g = { x: ai.lastSeen.x, z: ai.lastSeen.z };
           else if (R() < 0.05 + 0.6 * clamp((st.time - 60 * TS) / (200 * TS), 0, 1)) {
             let nb = null, nd = 1e9;
@@ -1754,7 +1822,7 @@ window.ISLE_SIM = (() => {
           const hu = st.fighters[0];
           if (!g && hu.alive && !sameTeam(st, hu, f) && st.time < 70 && Math.hypot(hu.x - f.x, hu.z - f.z) < 110 && R() < 0.25) g = { x: hu.x + (R() - 0.5) * 16, z: hu.z + (R() - 0.5) * 16 };
           // 가끔 가까운 집 안을 뒤져 봄(집 안 물건은 조금 더 좋음)
-          if (!g && w.rooms.length && R() < 0.2) { let nr = null, nd = 45; for (const r of w.rooms) { const d = Math.hypot(r.x - f.x, r.z - f.z); if (d < nd && Math.hypot(r.x - z.tx, r.z - z.tz) < z.tr) { nd = d; nr = r; } } if (nr) g = { x: nr.loot[0][0], z: nr.loot[0][1] }; }
+          if (!g && w.rooms.length && R() < (z.phase >= 2 && !ai.novice ? 0.4 : 0.2)) { let nr = null, nd = z.phase >= 2 && !ai.novice ? 60 : 45; for (const r of w.rooms) { const d = Math.hypot(r.x - f.x, r.z - f.z); if (d < nd && Math.hypot(r.x - z.tx, r.z - z.tz) < z.tr) { nd = d; nr = r; } } if (nr) g = { x: nr.loot[0][0], z: nr.loot[0][1] }; }   // 12/15 판 막바지엔 다음 원 안 집을 더 자주 차지하러 감
           if (!g && st.time < 140 * TS) { const a = R() * 6.28, d = 12 + R() * 35; g = { x: f.x + Math.cos(a) * d, z: f.z + Math.sin(a) * d }; if (heightAt(w, g.x, g.z) < 0.8) g = null; }
           if (!g) { const a = R() * 6.28, d = Math.sqrt(R()) * z.tr * 0.8; g = { x: z.tx + Math.cos(a) * d, z: z.tz + Math.sin(a) * d }; }
           if (Math.hypot(g.x - z.tx, g.z - z.tz) > z.tr) { g.x = lerp(g.x, z.tx, 0.5); g.z = lerp(g.z, z.tz, 0.5); }
@@ -1762,9 +1830,10 @@ window.ISLE_SIM = (() => {
         }
         ai.goalT -= dt;
         gx = ai.goal.x; gz = ai.goal.z;
+        if (ai.goal.sneak && ai.heard && st.time - ai.heard.t < 5 && Math.hypot(ai.heard.x - f.x, ai.heard.z - f.z) < 20 && !outNext) sneak = true;
         if (ai.heard && st.time - ai.heard.t < 1.5) faceYaw = Math.atan2(-(ai.heard.x - f.x), -(ai.heard.z - f.z));
       }
-      wantRun = true;
+      wantRun = !sneak;
       // 팀전: 갈 데 없는(총 든) 봇은 동료 곁으로(10m 넘게 떨어지면)
       if (st.teamMode && gx == null) { const m = nearMate(st, f); if (m && m.d > 10) { gx = m.o.x; gz = m.o.z; wantRun = m.d > 25; } }
       // 집 안에 들어오면 반쯤은 잠깐(2.5~5.5초) 창가를 돌며 밖을 살핌(창으로 적을 보면 창가에서 싸움)
@@ -1861,7 +1930,9 @@ window.ISLE_SIM = (() => {
       inp.sprint = wantRun && Math.abs(rel) < 0.5;
     } else { inp.mx = 0; inp.mz = 0; inp.sprint = false; }
     if (mode !== "fight") inp.ads = false;
-    if (mode !== "fight") inp.crouch = false;
+    if (mode !== "fight") inp.crouch = sneak && moving;
+    // 12/15 싸움이 끝나 적이 안 보이면(줍기·자기장 이동 중) 탄창이 반 아래일 때 미리 장전
+    if ((mode === "loot" || mode === "zone") && !ai.novice && slot && slot.mag < WEAPONS[slot.w].mag * 0.5 && f.ammo[WEAPONS[slot.w].ammo] > 0 && f.reloadT <= 0 && f.healT <= 0 && !inp.use) inp.reload = true;
     // 탄 없음 → 다른 칸
     if (slot && slot.mag === 0 && f.ammo[WEAPONS[slot.w].ammo] === 0) { const o = f.slots[1 - f.cur]; if (o && (o.mag > 0 || f.ammo[WEAPONS[o.w].ammo] > 0)) inp.slot = 1 - f.cur; }
   }
