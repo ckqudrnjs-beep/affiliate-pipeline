@@ -28,6 +28,14 @@ INTRO = 2.4
 OUTRO = 1.2
 COPY_NOW = [""]   # 이번 편 카피 (끝→처음 이음 그림용)
 SHOUT, SHOUT_CAP = "당장 오락실로 와!", "당장 5락실로 와!"
+CUR = {"shout": SHOUT, "cap": SHOUT_CAP, "outro": OUTRO}   # 설정 ad_shout·ad_shout_cap·ad_outro 로 바꿈 (BK 12/15 끝 한마디 조정 중)
+
+
+def load_shout(cfg: dict | None = None) -> dict:
+    cfg = cfg if cfg is not None else v._load(v.CFG, {})
+    CUR.update(shout=str(cfg.get("ad_shout") or SHOUT), cap=str(cfg.get("ad_shout_cap") or SHOUT_CAP),
+               outro=float(cfg.get("ad_outro") or OUTRO))
+    return CUR
 SERIES = [   # 기획안 4장 10편 (첫 줄 카피, 마지막 줄)
     {"copy": "100원이 전부였던 시절", "end": "손이 아직 기억해"},
     {"copy": "형들 뒤에서 구경만 했지", "end": "이번엔 내 차례"},
@@ -205,11 +213,17 @@ def _shout_frame(t: float):
     daechung(Pen(im, int(t * 10)), 520 + shake, 800 + 115 * sc, sc, eyes="wide", mouth="scream", arms="up", legs="stand", sweat=True)
     dr = ImageDraw.Draw(im)
     f = v._font(132)
-    dr.text((540 + shake, 1560), SHOUT_CAP, font=f, fill=(255, 255, 255), anchor="mm", stroke_width=12, stroke_fill=(20, 10, 0))
+    rows = CUR["cap"].split("\n")
+    if len(rows) > 1 or len(rows[0]) > 10:
+        f = v._font(88 if len(rows) > 1 else 96)
+    for k, row in enumerate(rows):
+        dr.text((540 + shake, 1560 - (len(rows) - 1) * 60 + k * 122), row, font=f, fill=(255, 255, 255), anchor="mm",
+                stroke_width=12, stroke_fill=(20, 10, 0))
     return im
 
 
-def outro_video(out: pathlib.Path, secs: float = OUTRO) -> pathlib.Path:
+def outro_video(out: pathlib.Path, secs: float | None = None) -> pathlib.Path:
+    secs = secs or CUR["outro"]
     tmp = out.parent / (out.stem + "-f"); tmp.mkdir(parents=True, exist_ok=True)
     from PIL import Image
     first = _grain(_coin_frame(0.0), 0).convert("RGBA"); first.alpha_composite(_copy_layer(COPY_NOW[0]))
@@ -290,11 +304,11 @@ def _shout_clip():
     """대충이 외침. 설정 el_voice_char(만화 캐릭터 목소리)가 있으면 그 목소리, 없으면 대표 목소리."""
     char = str(v._load(v.CFG, {}).get("el_voice_char") or "")
     if v.tts_provider() != "elevenlabs" or not char:
-        return v.say(SHOUT)
+        return v.say(CUR["shout"])
     keep = v._EL.get("voice")
     v._EL["voice"] = char
     try:
-        text = "[excited] " + SHOUT if v.el_preset()[0] == "eleven_v3" else SHOUT
+        text = "[excited] " + CUR["shout"] if v.el_preset()[0] == "eleven_v3" else CUR["shout"]
         clip = v.say(text)
         return clip if clip is not None else v.el_synth(v.speakable(text))   # 과장된 만화 목소리는 받아쓰기 검사에 자주 걸림 → 한 번 더 그대로
     finally:
@@ -314,10 +328,11 @@ def render_ad(rec: pathlib.Path, game: dict, out: pathlib.Path, start: int, secs
                  and start <= r["f"] < start + secs * v.FPS), None)
     if over is not None:   # 결과 카드(판 끝 약 1초 뒤)를 0.8초만 보이고 바로 외침 (감독관 12/15: 외침 전 빈 구간)
         secs = min(secs, round((over - start) / v.FPS + 1.8, 2))
-    total = INTRO + secs + OUTRO
+    load_shout()
+    total = INTRO + secs + CUR["outro"]
     lines = [{"t": 0.12, "text": ep["copy"]}]
     if v.tts_provider() == "elevenlabs":
-        v.el_check(2 * (len(v.speakable(ep["copy"])) + len(SHOUT)))
+        v.el_check(2 * (len(v.speakable(ep["copy"])) + len(CUR["shout"])))
     voice, cues = v.voice_track(lines, total)
     shout = _shout_clip()
     if not cues or shout is None:
@@ -325,7 +340,7 @@ def render_ad(rec: pathlib.Path, game: dict, out: pathlib.Path, start: int, secs
     import numpy as np
     shout = shout / max(1e-6, float(np.abs(shout).max())) * 0.95
     i0 = int((INTRO + secs + 0.02) * v.SR); j = min(len(voice), i0 + len(shout)); voice[i0:j] += shout[: j - i0]
-    cues.append({"t": round(INTRO + secs + 0.02, 2), "end": round(min(total, (i0 + len(shout)) / v.SR), 2), "text": SHOUT_CAP})
+    cues.append({"t": round(INTRO + secs + 0.02, 2), "end": round(min(total, (i0 + len(shout)) / v.SR), 2), "text": CUR["cap"].replace("\n", " ")})
     voice = v.add_outro(v.add_coin(voice), max(0.0, INTRO + secs - 0.62))
     v.write_wav(voice, tmp / "voice.wav")
     intro = intro_video(ep["copy"], tmp / "intro.mp4")
@@ -352,7 +367,7 @@ def render_ad(rec: pathlib.Path, game: dict, out: pathlib.Path, start: int, secs
     last = (info.get("timeline") or [{}])[-1]
     res = int(last["score"]) if v._num(last.get("score")) else None
     meta = {"slug": game["slug"], "file": str(out), "secs": round(total, 1), "lines": cues, "copy": ep["copy"],
-            "shout": SHOUT, "slogan": SLOGAN, "bgm": "코드로 만든 8비트(raksil_ad.chiptune)", "result": res,
+            "shout": CUR["shout"], "slogan": SLOGAN, "bgm": "코드로 만든 8비트(raksil_ad.chiptune)", "result": res,
             "final": info.get("final")}
     try:
         from .shorts_check import check
