@@ -513,7 +513,8 @@ const k=await post(score);if(k)try{localStorage.setItem('nr_best_'+G+'_'+KST,sco
 // 트래픽 폭주 대비(2026-11-14): 서버가 바쁘면(503·429·연결 실패) 기록을 이 기기에 두었다가, 같은 날 다음에 이 게임을 열면 한 번 더 올린다.
 async function post(score){try{const r=await fetch('/api/score',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({game:G,day:KST,score,nick:myNick(),code:(window.Profile&&Profile.code())||undefined})});
 const j=await r.json().catch(()=>({}));return r.ok&&j.ok?1:r.status===400?2:0}catch(e){return 0}}
-function pend(score){try{localStorage.setItem('nr_pend_'+G,JSON.stringify({d:KST,s:score}))}catch(e){}}
+// 같은 날 이미 대기 중인 더 높은 기록은 낮은 점수로 덮지 않는다(2026-12-15 시험관: 5,731점 실패 뒤 785점 실패 → 785 로 덮여 높은 기록이 사라짐)
+function pend(score){try{let o=null;try{o=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null')}catch(e){}if(o&&o.d===KST&&o.s>score)score=o.s;localStorage.setItem('nr_pend_'+G,JSON.stringify({d:KST,s:score}))}catch(e){}}
 (async function(){let p=null;try{p=JSON.parse(localStorage.getItem('nr_pend_'+G)||'null');localStorage.removeItem('nr_pend_'+G)}catch(e){}
 if(p&&p.d===KST&&p.s>0){const k=await post(p.s);if(k===1)return load(1);if(!k)pend(p.s)}load()})()})();
 """
