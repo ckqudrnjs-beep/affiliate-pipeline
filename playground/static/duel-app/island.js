@@ -33,6 +33,7 @@
   let pickupVis = new Map();
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
+  let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
   let adsAmt = 0, fovNow = 75, hurtFlash = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false;
   const keys = {};
   let fragAim = null;   // 콩알탄 겨누기 { key | tid | mouse }
@@ -352,7 +353,7 @@
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
-    deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null;
+    deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = "";
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
     vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, camera });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
@@ -2048,7 +2049,7 @@
       const opts = []; if (player.slots[0]) opts.push(0); if (player.slots[1]) opts.push(1); if (player.frags > 0 && !(player.veh >= 0 && player.seat === 0)) opts.push(2);
       if (opts.length < 1) return;
       const curI = Math.max(0, opts.indexOf(fragHeld ? 2 : player.cur)), next = opts[(curI + (e.deltaY < 0 ? -1 : 1) + opts.length) % opts.length];
-      if (next === 2) { if (!fragHeld) { fragHeld = true; mouseDown = false; centerMsg("수류탄<small>왼쪽 클릭 누르고 겨눔 · 떼면 던짐 · 오른쪽 클릭 취소</small>", 1.4); } }
+      if (next === 2) { if (!fragHeld) { fragHeld = true; mouseDown = false; centerMsg("수류탄<small>왼쪽 클릭 누르고 겨눔 · 떼면 던짐 · 오른쪽 클릭 취소</small>", 1.4, "hint", 1); } }
       else { fragHeld = false; slotReq = next; }
     });
     $("minimap").addEventListener("click", () => { mapBig = !mapBig; });
@@ -2116,7 +2117,7 @@
   // 누르는 동안: 날아갈 길(점)과 터질 자리(고리 + 터지는 범위)를 보여 줌. 거리는 위아래로 보는 각도(위로 볼수록 멀리, 약 45°에서 가장 멀리 ≈ 23m).
   // 떼면 그 길대로 던짐(시뮬레이션이 같은 계산 fragPath 로 던짐). PC: G·3 누름/뗌, 오른쪽 클릭 취소. 폰: '던지기' 누름/뗌, '취소'.
   function fragAimStart(tid) {
-    if (!player || !player.alive || player.downed || !inMatch || player.frags <= 0 || (player.veh >= 0 && player.seat === 0)) { if (player && player.frags <= 0 && inMatch) showBanner("콩알탄 없음", "", 0.9); return; }
+    if (!player || !player.alive || player.downed || !inMatch || player.frags <= 0 || (player.veh >= 0 && player.seat === 0)) { if (player && player.frags <= 0 && inMatch) showBanner("콩알탄 없음", "", 0.9, "", 1); return; }
     fragAim = tid == null ? { key: true } : tid === "mouse" ? { mouse: true } : { tid }; document.body.classList.add("fragaim"); SFX.pin();
   }
   function fragAimEnd(doThrow) {
@@ -2217,10 +2218,20 @@
     while (feedEl.children.length > 5) feedEl.removeChild(feedEl.firstChild);
     setTimeout(() => d.remove(), 7000);
   }
-  let centerT = 0;
-  function centerMsg(html, t = 1.6) { const e = $("center-msg"); e.innerHTML = html; e.classList.add("on"); centerT = t; }
+  // 위 알림 자리는 하나(12/15): 가운데 알림(#center-msg)과 위 알림판(#banner)이 겹치지 않게, 새 알림이 앞 알림을 닫음.
+  // 단 '도움말'(prio 1: 운전석 안내·수류탄 안내·콩알탄 없음)은 처치·밀물 같은 중요한 알림(prio 2)을 밀어내지 못함
+  let centerT = 0, centerKind = "", centerPrio = 0, bannerPrio = 0;
+  function msgPrioNow() { return Math.max(centerT > 0 ? centerPrio : 0, bannerT > 0 ? bannerPrio : 0); }
+  function clearCenter() { if (centerT > 0 || centerKind) { centerT = 0; centerKind = ""; const e = $("center-msg"); e.classList.remove("on"); } }
+  function clearBanner() { if (bannerT > 0) { bannerT = 0; $("banner").classList.add("hidden"); } }
+  function centerMsg(html, t = 1.6, kind = "", prio = 2) {
+    if (prio < msgPrioNow()) return;
+    clearBanner();
+    const e = $("center-msg"); e.innerHTML = html; e.classList.add("on"); centerT = t; centerKind = kind; centerPrio = prio; }
   let bannerT = 0, bannerKind = "";
-  function showBanner(a, b, t = 3.5, kind = "") {
+  function showBanner(a, b, t = 3.5, kind = "", prio = 2) {
+    if (prio < msgPrioNow()) return;
+    clearCenter(); bannerPrio = prio;
     bannerKind = kind; const e = $("banner"); e.querySelector(".b1").textContent = a; e.querySelector(".b2").textContent = b; e.classList.remove("hidden"); e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; bannerT = MOBILE && kind !== "start" ? Math.min(t, 2) : t; }   // 폰: 나침반 아래 한 줄, 2초
   let hitT = 0;
   function hitMarker(kind) { const h = $("hitmark"); h.className = ""; void h.offsetWidth; h.className = (kind || "") + " pop"; h.style.opacity = 1; hitT = kind === "kill" ? 0.4 : 0.22; }
@@ -2335,7 +2346,7 @@
             A && A.kill(e.head); hitMarker("kill");
             centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
           }
-          if (e.tgt === ME) { selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
+          if (e.tgt === ME) { myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
           break;
         }
         case "pickup": {
@@ -2380,8 +2391,8 @@
           if (v) feed(`${e.att >= 0 ? `<b>${nameOf(e.att)}</b> ` : ""}<span class="w">${v.kind === "jeep" ? "지프" : "오토바이"} 부서짐</span>`, e.att === ME ? "me" : "");
           break;
         }
-        case "vEnter": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { centerMsg(e.seat === 0 ? "운전석<small>운전 중엔 못 쏨 · 뒷자리는 쏠 수 있음</small>" : "뒷자리<small>쏠 수 있음</small>", 1.6); } break;
-        case "vExit": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { if (e.forced) camShake = Math.min(0.6, camShake + 0.3); } break;
+        case "vEnter": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { centerMsg(e.seat === 0 ? "운전석<small>운전 중엔 못 쏨 · 뒷자리는 쏠 수 있음</small>" : "뒷자리<small>쏠 수 있음</small>", 1.6, "veh", 1); } break;
+        case "vExit": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { if (centerKind === "veh") clearCenter(); if (e.forced) camShake = Math.min(0.6, camShake + 0.3); } break;
         case "vRun": if (e.tgt === ME) camShake = Math.min(0.6, camShake + 0.3); break;
         case "zone": {
           if (e.stage === "shrink") { showBanner("밀물이 들어옵니다", `물이 ${Math.round(e.t)}초 동안 차오릅니다 · 하얀 원 안으로`, 4); SFX.zone(); }
@@ -2394,7 +2405,7 @@
           if (tg) { tg.downed = true; if (fv && fv.rig) fv.rig.playHit(); }
           feed(e.how === "zone" ? `<b>${nameOf(e.tgt)}</b> 밀물에 쓰러짐` : `<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}</span><b>${nameOf(e.tgt)}</b> 쓰러뜨림`, e.att === ME ? "me" : (e.tgt === ME || (tg && tg._mate)) ? "dead" : "");
           if (e.att === ME) { A && A.hit(true); hitMarker("kill"); centerMsg(`쓰러뜨림! ${nameOf(e.tgt)}<small>동료가 살리기 전에 마무리</small>`, 2); }
-          if (e.tgt === ME) { hurtFlash = 1; mouseDown = false; touch.fire = false; }   // 안내는 가운데 큰 알림(#downbig)이 맡음
+          if (e.tgt === ME) { myDown = { att: e.att, w: e.w, how: e.how }; hurtFlash = 1; mouseDown = false; touch.fire = false; }   // 안내는 가운데 큰 알림(#downbig)이 맡음
           else if (tg && tg._mate && !(player && player.downed)) centerMsg(`${tg.name} 쓰러짐!<small>${MOBILE ? "옆에서 '살리기'를" : "옆에서 E 를"} ${S.REVIVE_T}초 누르고 있으면 일어나요</small>`, 2.5);
           break;
         }
@@ -2611,7 +2622,7 @@
       const W = S.WEAPONS[slot.w];
       setText("ammo-mag", String(slot.mag)); setText("ammo-res", `/ ${f.ammo[W.ammo]}`);
       $("ammo-mag").classList.toggle("low", slot.mag <= Math.ceil(W.mag * 0.25));
-      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);   // 폰: 등급은 색 점, 종류 먼저 별명 작게
+      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.kind} <span style="opacity:.72;font-weight:500">${W.name}</span>`);   // 폰(12px 아래로 줄이지 않음): 등급은 색 점, 종류 먼저 별명 작게
       else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);
     } else { setText("ammo-mag", "-"); setText("ammo-res", ""); setHTML("wname", "맨손 <span style=\"opacity:.75;font-weight:700\">· 빛기둥 = 무기</span>"); }
     if (fragHeld && (f.frags <= 0 || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0))) fragHeld = false;
@@ -2701,7 +2712,7 @@
     ch.style.opacity = W.scope || W.melee ? 1 : Math.max(0, 1 - adsAmt * 2.2);   // 조준 중엔 가늠쇠로 겨눔
     // 다침 테두리
     $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80 + (f.downed ? 60 : 0)}px ${hurtFlash * 40 + (f.downed ? 30 : 0)}px rgba(255,60,40,${(hurtFlash * 0.55 + (f.hp < 30 && f.alive ? 0.18 : 0) + (f.downed ? 0.2 : 0)).toFixed(2)})`;
-    if (centerT > 0 && (centerT -= dt) <= 0) $("center-msg").classList.remove("on");
+    if (centerT > 0 && (centerT -= dt) <= 0) { centerKind = ""; $("center-msg").classList.remove("on"); }
     if (bannerT > 0 && (bannerT -= dt) <= 0) $("banner").classList.add("hidden");
     if (hitT > 0) { hitT -= dt; if (hitT <= 0) $("hitmark").style.opacity = 0; }
   }
@@ -3077,7 +3088,7 @@
     const wid = fragHeld ? "fist" : f.slots[f.cur] ? f.slots[f.cur].w : "fist";   // 수류탄을 든 동안은 빈손(던지는 손)
     setViewModel(wid);
     if (vm) {
-      vm.visible = f.alive && !f.downed && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0 && !(f.veh >= 0 && f.seat === 0);
+      vm.visible = f.alive && !f.downed && !(f.fallT > 0) && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0 && !(f.veh >= 0 && f.seat === 0);   // 하늘에서 내려오는 동안은 팔·총을 숨김(착지하면 landDip 으로 올라옴)
       const k = dt;
       for (const [p, v, s, d] of [["z", "vz", 140, 14], ["rx", "vrx", 160, 15], ["ry", "vry", 120, 12], ["rz", "vrz", 120, 12]]) {
         vmSpring[v] += (-vmSpring[p] * s - vmSpring[v] * d) * k; vmSpring[p] += vmSpring[v] * k;
@@ -3232,7 +3243,11 @@
     let by = "";
     if (!f.alive) {
       const ki = f.killInfo || {};
-      by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ") + " 에서 당했습니다";
+      if (myDeathHow === "bleed") {   // 쓰러진 채 버티는 막대가 다 닳음: 총·거리 대신 '출혈'과 나를 쓰러뜨린 사람
+        const d = myDown, who = d && d.att >= 0 && d.att !== ME ? d.att : f.killedBy;
+        by = d && d.how === "zone" ? "밀물에 쓰러진 뒤 출혈로 탈락했습니다"
+          : who != null ? `출혈로 탈락 · ${nameOf(who)}${d && d.w ? ` (${wName(d.w)})` : ""}에게 쓰러졌습니다` : "출혈로 탈락했습니다";
+      } else by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ") + " 에서 당했습니다";
     }
     if (st.over && st.winner != null && st.winner !== ME && !TM) by += ` · 1위 ${nameOf(st.winner)}`;
     if (TM && st.over && !win) by += (by ? " · " : "") + `1위 팀 ${st.fighters.filter(o => o.team === st.winTeam).map(o => nameOf(o.id)).join(", ")}`;

@@ -890,7 +890,7 @@ window.ISLE_WORLD = (() => {
           else { fm.set(S.MX.subarray(i * 16, i * 16 + 16), kf * 16); if (fc) fc.set(S.CO.subarray(i * 3, i * 3 + 3), kf * 3); kf++; }
         }
       }
-      const up = (m, k) => { m.count = k; m.instanceMatrix.updateRange.offset = 0; m.instanceMatrix.updateRange.count = k * 16; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) { m.instanceColor.updateRange.offset = 0; m.instanceColor.updateRange.count = k * 3; m.instanceColor.needsUpdate = true; } };
+      const up = (m, k) => { m.count = k; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, k * 16); m.instanceMatrix.needsUpdate = true; if (m.instanceColor) { m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, k * 3); m.instanceColor.needsUpdate = true; } };
       up(S.near, kn); if (S.far) up(S.far, kf);
       // 그림자: 사진기 둘레(그림자 거리 안) 그루 전부(뒤쪽 그루 그림자도 앞에 드리우므로 화면 안 거르기 없음), 2m 넘게 움직였을 때만
       if (S.shadow && (Math.hypot(cx - S.shX, cz - S.shZ) > 2 || S.shK !== DQ.k)) {
