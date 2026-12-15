@@ -140,10 +140,10 @@ BK가 정한 상시 규칙. 어떤 작업도 예외 없음. 세부 작업 규칙
 - **꺼진 것**: 롱폼(11/14, 삼촌 채널. 5락실 주간 롱폼은 별개 시험 2-2), 얼마게 퀴즈 쇼츠(11/17), 매일 쇼츠·요일별 형식표(11/19 이틀에 1편으로 바뀜), 글자형 시세 쇼츠 textshort(11/20 예약 끔), 실사 배경+글자 카드 쇼츠(11/19 "지루함" → 클립이 늦을 때 대체용으로만. 실사 삼촌 특별편과는 다름).
 
 ### 2-4. 인스타그램
-- 매일 1개, **BK가 직접** 올림 (Meta 자동 게시는 11/15 중단). 생활 팁 위주, 판매·특가·제휴 문구와 링크 없음.
+- **안 함 (BK 12/15 12:24 '스레드, 인스타, 헤이젠 다 안 할 거야. 계정 싹 다 정리')**. 자동 게시 코드·워크플로(`instagram`·`publish`)와 문서는 지움. 남는 힘은 사이트 글·쇼츠 콘텐츠 비축에 쓴다.
 
 ### 2-5. 스레드
-- 계정 제한 상태. **API 자동 게시 안 함** (11/14). publish 워크플로는 PUBLISH_ENABLED 를 켜지 않는 한 발행 안 함.
+- **안 함 (BK 12/15, 2-4 와 같음)**. `publish` 워크플로·코드 지움.
 
 ### 2-6. 텔레그램 (https://t.me/don3chon_deal)
 - 매일 06:30 자동. 시세 알림 구독 기능은 애드센스 승인 뒤.
@@ -192,8 +192,8 @@ BK가 정한 상시 규칙. 어떤 작업도 예외 없음. 세부 작업 규칙
 | 5락실 해설 음성 쇼츠 | 2-2 | 프로젝트 폴더 5raksil-voice/ | Actions `raksil-voice-shorts` 월~금 09:00 KST → 12:30 자동 공개 (config/raksil_voice.json visibility schedule, BK 12/10) | 녹화 probe config/raksil_rec.json · Claude API 'raksilvoice' | pipeline.raksil_voice | 5락실 게임 해설 음성 |
 | 웹소설 쇼츠 | 2-8 | docs/WEBNOVEL.md · 프로젝트 폴더 plan/new-channel/ | Actions `webnovel` 매일 16:23 KST (config visibility: private → BK 확인 → schedule 21:00, 일요일 몰아보기 22:00) | 대본 data/webnovel/works | pipeline.webnovel | 재밌는 새 유튜브 채널 기획 |
 | 유튜브 영어 제목·설명 | 2-2, 2-9 | RAKSIL_YOUTUBE.md · MUSIC_CHANNEL.md | 새 업로드 = 각 업로드 코드가 올린 직후(`raksil-shorts`·`raksil-longform`·`music-channel`) · 기존 영상 = `yt-english` 매일 13:20 KST ('en' 없는 영상만 채널당 20개, 자동 승인 BK 11/29) | — | pipeline.yt_english | 5락실·음악 영어 제목 |
-| 인스타 | 2-4 | INSTAGRAM_AUTO.md | BK 수동 | — | — | 인스타 |
-| 스레드 | 2-5 | OPERATIONS.md | 없음 (`publish` dry-run) | — | pipeline.publish | — |
+| 인스타 | 2-4 | — | 안 함(12/15) | — | — | — |
+| 스레드 | 2-5 | — | 안 함(12/15) | — | — | — |
 | 네이버 블로그 | 2-7 | — | claude-jobs `naver` 수·토 07:20 초안 PR → BK 붙여넣기 | — | — | 네이버 |
 | 감시·검사 | 0 | COMPLIANCE.md · SECURITY.md | `api-check` 07:15·11:20·16:20·21:20, `health` 10:30, `gsc-stats` 07:20, `cf-usage` · 방문자 조회 `5raksil.com/api/tg`(텔레그램 "방문자", 상시) | 텔레그램 알림 | pipeline.api_check | API 점검 · 보안 |
 | 깨진 링크 점검 | 0 | AGENT_TOOLS.md | `linkcheck` 월 11:10 (lychee, 검사만 · 사이트 안 고침, 11/25 BK 승인) | 텔레그램 알림 → 깨진 링크는 돈삼촌 사이트·5락실 스레드가 고침 | scripts/link_check.py | 오픈소스 도입 |
@@ -240,6 +240,7 @@ BK가 정한 상시 규칙. 어떤 작업도 예외 없음. 세부 작업 규칙
 
 - 2026-11-28: 삼촌 쇼츠 자막 = 제목 질문의 정보 (BK '문제는 주제와 전혀 상관없는 자막 흐름이야 정보가 있어야 되는데 동전이 귀여움에만 집중되어 있어' → 카드 '자막 전부 주제 정보로'). 11/20 '살림 팁은 마지막 한 줄만' 대체. 규칙 13 (copy_rules.INFO_RULE·off_topic), 대본 작가·편집장 aha 반영, 바이블 수정. 11/30 건조기 편 2·3번 컷 자막 다시 쓰고 재렌더. 12/2 이후 대본도 다시.
 ## 결정 기록 (최신이 위)
+- 2026-12-15 12:40 **스레드·인스타·HeyGen 접음** (BK 12:24 '자동 게시 하지마. 이거 대신에 다른 것들로 컨텐츠를 계속 확보 … 스레드, 인스타, 헤이젠 다 안 할 거야. 계정 싹 다 정리 … 깃허브에 있는 것도 안 하는 것들은 싹 다 지울 거니까'): Actions `publish`(하루 4번 스레드·인스타, PUBLISH_ENABLED 꺼져 있어 실제 게시는 없었음)·`instagram`·`heygen`·`daily-drafts`(SNS 초안+제휴 상품) 삭제, `pipeline.publish`·`pipeline.instagram`과 테스트, docs INSTAGRAM_AUTO·META_SETUP·insta, data/instagram 삭제. 2-4·2-5 대체(11/15 'BK 수동 인스타'도 끝). 남김: `heygen.py`는 `uncle.py`(5락실 쇼츠 공용 함수)가 상수를 가져다 써서 정리는 따로, `drafts.py`는 shorts 가 씀. BK 는 Secrets THREADS_ACCESS_TOKEN·IG_ACCESS_TOKEN·HEYGEN_API_KEY 와 변수 PUBLISH_ENABLED 를 지움. 하루 IG(@haru.slowtable) 수동 운영도 같이 끝나는지는 BK 확인.
 - 2026-12-14 16:40: **삼촌 글 주제 = 검색어 레이더** (BK 16:09 '가장 핫한 키워드를 추려서 검색어에 노출 시키고 유입 인원을 늘려 꾸준하게', 카드 '네이버 데이터랩 + 계절 달력'). 데이터랩 검색어트렌드는 2026년 개발자센터에서 네이버 클라우드 API HUB(가입·결제 수단 필요, 요금 미확인)로 옮겨 가서, 같은 목적의 무료 공식 API인 **네이버 검색광고 키워드 도구**(한 달 검색 수·연관 검색어, 개인 광고주·BK 개인 아이디, 광고비 0)로 바꿈. 키(NAVER_AD_*)가 없으면 계절 달력만. 실시간 급상승어(연예·사건)는 범위 밖·애드센스 위험·이틀 1편 속도로 못 따라가 제외. 구글 트렌드 RSS(trend_radar)는 11/30 이후 빈 값이라 쓰지 않음. 글 예약 작업 지시문은 이 도구로 못 바꿔서 레이더가 주제 목록 순서를 바꿔 이어 붙임. 겹침 점검: 11/29 '실제 검색어로 주제 고르기'(GSC 노출 검색어 우선)를 **넓힘**(서치콘솔 노출이 28일 26회뿐이라 순위 근거로 부족, 서치콘솔은 그대로 참고), '새 분류 금지'(2-1)는 그대로(후보는 기존 분류 안).
 - 2026-12-15 11:40 삼촌 글 근거 꾸러미 (BK '유명한 잡지나 저널이나 학술지 … 토대로 재정립, 출처는 넣어야 되고, 여기 사이트 정말 괜찮다', 카드에서 '근거 꾸러미 자동 수집' 고름): 매일 04:35 `sources` 작업이 다음 주제 4개의 논문(OpenAlex, DOI 확인, 인용·출판사 거름, 초록)과 공식 기관 주소(열리는지 확인)를 data/sources/packs.json 에 모음. 12/18 글부터 꾸러미가 있으면 sources 2~5개를 그 안에서만(가짜 인용 기계 차단), 본문에서 이름으로 부르고, 글 끝에 '삼촌이 참고한 자료' 자동 표시. 비교한 대안: 글쓴이 AI가 직접 웹검색(가짜 인용 못 막음), 유료 검색 API(월 수천~만원대, 카드), 유명 잡지(대부분 유료라 본문 인용 불가, 제목·링크만). 무료 0원.
 - 2026-12-14 16:35 제휴 키·작업 정리 (BK '쿠팡 api 같은 삭제해야 되는 것을 한번 정리해줘'): 손 실행만 남아 있던 제휴 전용 Actions `coupang-links`·`curate`(알리 가격 수집)·`gallery`(알리 사진) 삭제. BK 는 Secrets 에서 COUPANG_ACCESS_KEY·COUPANG_SECRET_KEY·ALI_APP_KEY·ALI_APP_SECRET·ALI_TRACKING_ID, 변수 ALI_KEYWORDS 를 지움. api-check 는 affiliate=false 면 건너뛰고, daily-drafts·shorts(손 실행)는 키가 없으면 건너뛰는 코드라 둔다. 파이썬 코드(coupang.py·aliexpress.py·curate.py)는 지난 기록 재현용으로 남김.
