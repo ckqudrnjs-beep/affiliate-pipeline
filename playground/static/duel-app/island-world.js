@@ -658,13 +658,13 @@ window.ISLE_WORLD = (() => {
       transparent: true, depthWrite: true,
       uniforms: {
         uTime: { value: 0 }, uSun: { value: sunDir }, uH: { value: heightTexture(world) }, uMap: { value: world.MAP },
-        uFogColor: { value: fog.color }, uFogDensity: { value: fog.density },
+        uFogColor: { value: fog.color }, uFogDensity: { value: fog.density }, uCalm: { value: 0 },
         uTint: v3(K.tint), uSkyLo: v3(K.lo), uSkyHi: v3(K.hi), uSpecC: v3(K.spec),
       },
       vertexShader: `varying vec3 vW; varying float vFogDepth;
         void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vFogDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `
-        uniform float uTime, uMap, uFogDensity; uniform vec3 uSun, uFogColor, uTint, uSkyLo, uSkyHi, uSpecC; uniform sampler2D uH;
+        uniform float uTime, uMap, uFogDensity, uCalm; uniform vec3 uSun, uFogColor, uTint, uSkyLo, uSkyHi, uSpecC; uniform sampler2D uH;
         varying vec3 vW; varying float vFogDepth;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
@@ -698,12 +698,15 @@ window.ISLE_WORLD = (() => {
           float brk = n(vW.xz * 0.22 + vec2(uTime * 0.05, 0.0));
           // 12/15 BK '시작 화면 섬 외곽선이 흔들려요': 멀리서는 물가 선이 1픽셀보다 가늘어져 사진기가 조금만 움직여도 깜빡임
           //  → 선 폭을 화면에서 최소 약 2픽셀(fwidth)로 넓히고, 잔물결 무늬는 멀수록 평균값으로(가까이는 그대로)
-          float pw = fwidth(depth);
+          // 12/15 밤 BK 영상(PC): fwidth 는 2x2 픽셀 묶음마다 값이 튀어 사진기가 돌 때 선 굵기가 프레임마다 달라짐(=흔들림)
+          //  → 첫 화면(uCalm=1)은 거리로만 정한 굵기, 게임 중엔 둘 중 큰 값
+          float pwD = 0.004 * vFogDepth;
+          float pw = mix(max(fwidth(depth), pwD), pwD, uCalm);
           float l1 = smoothstep(max(0.30, pw * 2.2), 0.0, depth);
           float run = 0.85 + sin(uTime * 0.7 + brk * 5.0) * 0.35;        // 둘째 줄이 오가는 깊이
-          float l2 = smoothstep(0.22, 0.0, abs(depth - run)) * smoothstep(0.35, 0.6, brk + 0.25) * step(depth, 1.6);
+          float l2 = smoothstep(0.22, 0.0, abs(depth - run)) * smoothstep(0.35, 0.6, brk + 0.25) * step(depth, 1.6) * (1.0 - uCalm);   // 첫 화면은 밀려오는 둘째 줄 없음(멀리서 보면 섬 외곽이 꿈틀대 보임)
           float fn = n(vW.xz * 2.2 + uTime * 0.5) * 0.6 + n(vW.xz * 5.3 - uTime * 0.7) * 0.4;
-          fn = mix(fn, 0.55, smoothstep(30.0, 110.0, vFogDepth));
+          fn = mix(fn, 0.55, max(smoothstep(30.0, 110.0, vFogDepth), uCalm));
           float foam = (l1 * 0.85 * smoothstep(0.18, 0.55, fn + l1 * 0.3) + l2 * 0.7 * far * smoothstep(0.25, 0.6, fn)) * (0.65 + 0.35 * fn);   // 12/15 거품을 성긴 레이스처럼(딱딱한 흰 줄 → 부드럽게)
           c = mix(c, vec3(0.97, 0.98, 0.96), clamp(foam, 0.0, 1.0));
           float a = mix(0.62, 0.97, smoothstep(0.0, 1.6, depth));
@@ -1632,7 +1635,9 @@ window.ISLE_WORLD = (() => {
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`);
-    band.material.polygonOffset = true; band.material.polygonOffsetFactor = -3; band.material.polygonOffsetUnits = -3; band.renderOrder = 4;
+    // 12/15 밤 BK(듀오 화면): 나무 줄기 위에 짧은 청록 가로줄이 떠 보임 = 이 띠. polygonOffsetFactor 는 비스듬히 보이는 면일수록
+    //  깊이를 크게 당겨서, 멀리 언덕 비탈에 눕힌 띠가 앞 나무를 뚫고 한두 줄 픽셀로 새어 나왔다 → 기울기 몫은 0, 고정 몫만 조금(땅에서 0.16m 띄움은 그대로)
+    band.material.polygonOffset = true; band.material.polygonOffsetFactor = 0; band.material.polygonOffsetUnits = -4; band.renderOrder = 4;
     let lastR = -1, lastX = 1e9, lastZ = 1e9;
     const update = (t, z) => {
       wall.material.uniforms.uTime.value = band.material.uniforms.uTime.value = t;
@@ -2228,7 +2233,7 @@ window.ISLE_WORLD = (() => {
     // 12/15 BK '시작 화면 섬 외곽선이 흔들려요': 첫 화면 사진기가 섬을 돌면 땅 칸의 먼 모양 단계가 0.25초마다 바뀌어 물가 윤곽이 튐
     //  → 첫 화면에서는 섬 가운데 기준으로 한 번 정한 단계를 그대로 씀(돌아도 안 바뀜). 판이 시작되면 원래대로.
     const MENU = { on: false };
-    function setMenu(b) { b = !!b; if (b !== MENU.on) { MENU.on = b; camXZ.t = -1; } }
+    function setMenu(b) { b = !!b; if (b !== MENU.on) { MENU.on = b; camXZ.t = -1; water.material.uniforms.uCalm.value = b ? 1 : 0; } }
     function setDist(k, max) { DQ.k = k; DQ.max = max || 0; camXZ.t = -1; }   // 다음 update 에서 바로 다시 계산
     // 12/15 잎 덩어리(타원체) 목록: 3인칭 운전 사진기가 야자·나무 잎 속에 들지 않게 island.js 가 앞으로 당김. 16m 칸으로 나눔
     const crowns = (() => {
