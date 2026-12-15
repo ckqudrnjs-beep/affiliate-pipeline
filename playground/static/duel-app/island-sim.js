@@ -1020,8 +1020,11 @@ window.ISLE_SIM = (() => {
   function nearestPickup(st, f, maxD, filter) {
     let best = null, bd = maxD;
     for (const p of st.pickups) {
-      if (p.taken || (filter && !filter(p))) continue;
-      const d = Math.hypot(p.x - f.x, p.z - f.z);
+      if (p.taken) continue;
+      const dx = p.x - f.x, dz = p.z - f.z;
+      if (dx >= bd || dx <= -bd || dz >= bd || dz <= -bd) continue;   // 12/15 약한 폰 CPU: 먼 물건은 거리·조건 계산 전에 거름(결과는 예전과 똑같음)
+      if (filter && !filter(p)) continue;
+      const d = Math.hypot(dx, dz);
       if (d < bd && Math.abs(p.y - f.y) < 3) { bd = d; best = p; }
     }
     return best;
@@ -1157,7 +1160,9 @@ window.ISLE_SIM = (() => {
     // 줍기: 총은 빈 칸이면 저절로, 바꾸기는 '줍기' 입력. 탄약·붕대·조끼·콩알탄은 닿으면 저절로
     if (f.veh < 0) for (const p of st.pickups) {
       if (p.taken) continue;
-      const d = Math.hypot(p.x - f.x, p.z - f.z);
+      const pdx = p.x - f.x, pdz = p.z - f.z;
+      if (pdx > 1.9 || pdx < -1.9 || pdz > 1.9 || pdz < -1.9) continue;   // 먼 물건은 바로 거름(결과 같음)
+      const d = Math.hypot(pdx, pdz);
       if (d > 1.9 || Math.abs(p.y - f.y) > 2.2) continue;
       if (p.kind !== "weapon") { if (d < 1.5 && wants(f, p)) pickUp(st, f, p); }
       else if (wants(f, p) && d < 1.6) pickUp(st, f, p);

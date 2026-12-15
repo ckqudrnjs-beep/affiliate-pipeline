@@ -337,7 +337,7 @@
   function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }
 
   function buildScene() {
-    scene = new THREE.Scene();
+    scene = new THREE.Scene(); scene.matrixAutoUpdate = false;   // 12/15 약한 폰 CPU: 장면 자체는 안 움직임 → 매 장면 모든 물건(4천 개)을 강제로 다시 계산하던 것을 멈춤(멈춘 섬은 건너뜀)
     // 12/13: 햇빛을 올리고 반구광을 낮춰 그림자 대비(그늘이 검게 뭉개지지 않는 선)
     hemi = new THREE.HemisphereLight("#bcd6e8", "#8f9a78", 1.2);
     scene.add(hemi);
@@ -2729,7 +2729,7 @@
         }
         continue;
       }
-      rig.group.visible = true; rig.group.scale.set(1, 1, 1);
+      rig.group.visible = true; rig.group.matrixWorldAutoUpdate = true; rig.group.scale.set(1, 1, 1);
       rig.group.position.set(f.x, f.y, f.z);
       rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0; rig.group.rotation.z = 0;   // 쓰러짐: 앞으로 숙여 웅크림(피 없음)
       if (f.veh >= 0) seatPose(rig.group, f, rig); else rig.sit = false;
@@ -2756,7 +2756,7 @@
       const dist = Math.hypot(f.x - camPos.x, f.z - camPos.z);
       // 렉 줄이기: 화면 밖(가까운 8m 제외) 봇은 그리지 않고, 35m 넘으면 장비 조각·그림자 끔
       const inView = dist < 8 || botFrustum().intersectsSphere(_bs.set(_bsC.set(f.x, f.y + 1, f.z), 1.6));
-      rig.group.visible = inView;
+      rig.group.visible = inView; rig.group.matrixWorldAutoUpdate = inView;   // 보이게 되는 장면에서 바로 행렬이 맞게(손 위치 계산 전)
       botLod(rig, dist > (LIGHT ? 25 : 35));   // 먼 병사: 가벼운 몸·그림자 없음(폰은 25m 부터)
       if (!inView) { if (rig.mixer && Math.random() < 0.25) rig.mixer.update(dt * 4); }   // 화면 밖: 동작은 가끔만
       else {
@@ -3127,7 +3127,8 @@
   const _ps = { x: 0, y: 0 };
   function render() {
     renderer.info.autoReset = false; renderer.info.reset();   // 한 프레임(본 장면+후처리) 합계를 perf() 로 보게
-    for (const fv of fighterVis) if (fv && fv.rig) fv.rig.group.matrixWorldAutoUpdate = fv.rig.group.visible;   // 안 보이는 병사(뼈 약 100개)는 행렬 계산 건너뜀(약한 폰 CPU)
+    for (const fv of fighterVis) if (fv && fv.rig) fv.rig.group.matrixWorldAutoUpdate = fv.rig.group.visible;
+    for (const c of scene.children) if (c.isSprite || c.isMesh) c.matrixWorldAutoUpdate = c.visible;   // 숨은 연기·불꽃·탄 자국 풀(수백 개)도 행렬 계산 건너뜀   // 안 보이는 병사(뼈 약 100개)는 행렬 계산 건너뜀(약한 폰 CPU)
     if (Q.noPost || !ensurePost()) { renderer.render(scene, camera); return; }
     const size = renderer.getDrawingBufferSize(_psV || (_psV = new THREE.Vector2()));
     if (size.x !== post.w || size.y !== post.h) { post.rt.setSize(size.x, size.y); post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
@@ -3359,7 +3360,7 @@
       return Object.entries(out).sort((a, b) => b[1] - a[1]);
     },
     callTop() { const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const m = new Map(); scene.traverseVisible(o => { if (!o.isMesh && !o.isSprite) return; if (o.frustumCulled && o.geometry && !o.isInstancedMesh) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const sp = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld); if (!fr.intersectsSphere(sp)) return; } let p = o, path = []; while (p && p !== scene && path.length < 3) { path.unshift(p.name || p.type); p = p.parent; } const k = path.join("/"); m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, n]) => n + " " + k); },   // 디버그: 그리기 호출 많은 순(대략)
-    objTop() { const r = []; for (const c of scene.children) { let n = 0, a = 0; c.traverse(o => { n++; if (o.matrixWorldAutoUpdate !== false && o.matrixAutoUpdate) a++; }); r.push([(c.name || c.type) + (c.matrixWorldAutoUpdate === false ? "(frozen)" : "") + (c.visible ? "" : "(hid)"), n, a]); } return r.sort((x, y) => y[1] - x[1]).slice(0, 15).map(x => x.join(" ")); },   // 디버그: 장면 물건 수
+    objTop() { const cnt = o => { if (o.matrixWorldAutoUpdate === false) return 0; let n = 1; for (const c of o.children) n += cnt(c); return n; }; const m = new Map(); let tot = 0; for (const c of scene.children) { const n = cnt(c); if (!n) continue; tot += n; let k = c.name || c.type; if (!c.name) { let g = null; c.traverse(o => { if (!g && o.geometry) g = o.geometry.type + (o.isInstancedMesh ? "[i]" : ""); }); k += ":" + (g || "-") + ":" + n; } m.set(k, (m.get(k) || [0, 0])); m.get(k)[0]++; m.get(k)[1] += n; } return [...m].sort((a, b) => b[1][1] - a[1][1]).slice(0, 14).map(([k, v]) => k + " x" + v[0] + " =" + v[1]).concat(["auto total " + tot]); },   // 디버그: 매 장면 행렬 계산하는 물건(종류별)
     triTop(n = 15) { const m = new Map(); scene.traverseVisible(o => { if (!o.isMesh || !o.geometry) return; const g = o.geometry, t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); let k = o.name || (o.parent && o.parent.name) || g.type; k += o.isInstancedMesh ? "[" + Math.round(t / Math.max(1, o.count)) + "x" + o.count + (o.frustumCulled ? "" : " nocull") + "]" : ""; m.set(k, (m.get(k) || 0) + t); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => k + " " + Math.round(t / 1000) + "k"); },   // 디버그: 보이는 삼각형 많은 순(시야 밖 포함)
     setQuality(lv) { Q.mode = "fixed"; Q.lv = lv; Q.drs = 1; applyQuality(); return Q.lv; },
     drawCount() {   // 총 그리기 호출 수(메시·선·스프라이트, 팔 제외)
