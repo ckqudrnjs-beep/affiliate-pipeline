@@ -2488,7 +2488,8 @@ function fireEvent(candidate) {
     lang === "ko" ? descKo : (candidate.descEn || descKo),
     (list.length > 1 && !list.every(dis) ? list : [...list, passC]).map((c) => ({
       // 비평 2회 8번: 왜 못 누르는지 안 보였다 → 막힌 이유를 라벨 끝에 붙인다
-      label: lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo),
+      // "-₩400,000" 이 줄바꿈에서 기호와 숫자로 갈리지 않게 단어 잇기 문자를 넣는다
+      label: String(lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo)).replace(/-₩/g, "-\u2060₩"),
       note: c.ap && state.ap < c.ap && !forcedEv ? (lang === "ko" ? "AP 부족" : "no AP") : c.reqCash && state.cash < c.reqCash ? (lang === "ko" ? "돈 부족" : "not enough cash") : c.req && !c.req(state) ? (lang === "ko" ? "조건 안 됨" : "locked") : (lang === "ko" && c.hintKo ? c.hintKo : ""),
       disabled: dis(c),
       onClick: () => {

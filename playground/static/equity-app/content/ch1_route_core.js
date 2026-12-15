@@ -209,13 +209,23 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
   // 길 결말의 제목·글은 길 파일이 갈래(a/b)에 맞춰 준다(CH1.routeEpi.<길>.<win|fall|steady>(s) → { titleKo, epiKo }). 없으면 아래 기본 글.
   var repi = function (r, k, s) { try { var x = (CH1.routeEpi || {})[r]; x = x && x[k] && x[k](s); return x || null; } catch (_) { return null; } };
   // 길 결말이 빚 결말보다 먼저 고르게 됐으니, 큰 빚은 결말 글 끝에 한 줄로 말한다(비평 4회 1·3번)
-  var debtLine = function (s, t) { var d = s.debt || 0; if (d < 300000 || (t && t.indexOf(fmtKRW(d)) >= 0)) return ""; return " 다만 남은 빚 " + fmtKRW(d) + (nw() < 0 ? "이 모은 것보다 크다. 2장은 그 숫자를 줄이는 데서 시작한다." : "은 달력 맨 아래 칸에 적어 두었다. 갚을 날짜부터 다시 센다."); };
+  // 길마다 다른 빚 한 줄. 순자산이 마이너스면 '2장' 없이, 이긴 결말이 빚을 아는 말로 끝나게(비평 5회 1·2번)
+  var DEBT_LINE = {
+    labor: ["남은 빚 {d}은 봉고 할부 고지서 옆에 붙여 두었다. 일당 받는 날마다 한 칸씩 지운다.", "그래도 남은 빚 {d}이 모은 것보다 크다. 다음 일당은 이자부터 나간다."],
+    skill: ["남은 빚 {d}은 공구 가방 안주머니의 쪽지에 적혀 있다. 일감 하나 끝날 때마다 그 숫자를 고쳐 쓴다.", "그래도 남은 빚 {d}이 모은 것보다 크다. 일감을 받을 때마다 이자 날짜가 먼저 떠오른다."],
+    trade: ["남은 빚 {d}은 장부 맨 뒷장에 따로 적었다. 장사 장부와 섞지 않는다.", "그래도 남은 빚 {d}이 모은 것보다 크다. 물건을 떼기 전에 이자 날짜부터 센다."],
+    study: ["남은 빚 {d}은 문제집 표지 안쪽에 적어 두었다. 틀린 문제처럼 하나씩 지운다.", "그래도 남은 빚 {d}이 모은 것보다 크다. 급여가 들어오면 이자부터 빠져나간다."],
+    core: ["남은 빚 {d}은 달력 맨 아래 칸에 적어 두었다. 갚을 날짜부터 다시 센다.", "그래도 남은 빚 {d}이 모은 것보다 크다. 다음 걸음은 그 숫자부터 줄이는 일이다."]
+  };
+  var debtLine = function (s, t, r) { var d = s.debt || 0; if (d < 300000 || (t && t.indexOf(fmtKRW(d)) >= 0)) return ""; var l = DEBT_LINE[r] || DEBT_LINE.core; return " " + l[nw() < 0 ? 1 : 0].replace("{d}", fmtKRW(d)); };
+  // 이겼는데 순자산이 크게 마이너스면 제목에 작은 꼬리를 단다
+  var winTitle = function (t, kind) { return kind === "win" && nw() < -2000000 ? t + " (빚을 안고)" : t; };
   var withEpi = function (e) {
-    if (/^c1end_(core_win|core_fall|steady)$/.test(e.id)) { var b0 = e.epiKo; e.epiKo = function (s) { var t = typeof b0 === "function" ? b0(s) : b0; return t + debtLine(s, t); }; return e; }
+    if (/^c1end_(core_win|core_fall|steady)$/.test(e.id)) { var b0 = e.epiKo, t0 = e.titleKo; if (e.id === "c1end_core_win") e.titleFn = function () { return winTitle(t0, "win"); }; e.epiKo = function (s) { var t = typeof b0 === "function" ? b0(s) : b0; return t + debtLine(s, t, "core"); }; return e; }
     var m = /^c1end_(labor|skill|trade|study)_(win|fall|steady)$/.exec(e.id); if (!m) return e;
     var base = e.epiKo, title = e.titleKo;
-    e.titleFn = function (s) { var x = repi(m[1], m[2], s); return (x && x.titleKo) || title; };
-    e.epiKo = function (s) { var x = repi(m[1], m[2], s); var t = (x && x.epiKo) || (typeof base === "function" ? base(s) : base); return t + debtLine(s, t); };
+    e.titleFn = function (s) { var x = repi(m[1], m[2], s); return winTitle((x && x.titleKo) || title, m[2]); };
+    e.epiKo = function (s) { var x = repi(m[1], m[2], s); var t = (x && x.epiKo) || (typeof base === "function" ? base(s) : base); return t + debtLine(s, t, m[1]); };
     return e;
   };
 
