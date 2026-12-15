@@ -708,5 +708,5 @@ body.shake { animation: shake .45s steps(6); }
   #modal-backdrop .modal-card { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); max-width: 640px; }
   #modal-backdrop #modal-art { display: none; }
 }
-.btn-choice .choice-note { display: block; white-space: nowrap; font-size: .85em; opacity: .85; margin-top: 2px; }
+.btn-choice .choice-note { display: block; white-space: nowrap; font-size: 12px; opacity: .9; margin-top: 2px; }
 .btn-choice { word-break: keep-all; }

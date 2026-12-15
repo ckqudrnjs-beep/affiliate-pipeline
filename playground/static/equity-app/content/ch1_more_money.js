@@ -137,7 +137,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "작년 판을 산다 (₩5,000)", reqCash: 5000, cash: -5000, setFlags: ["c1x_money_cert", "c1x_money_oldbook"],
           msgKo: "아저씨가 \"바뀐 데 별로 없어\" 하며 책을 건넸다. 연필 자국이 군데군데 있다. 얼마나 바뀌었는지는 시험장에서 알게 될 것이다." },
         { labelKo: "예약을 걸고 기다린다 (AP 1)", ap: 1, setFlags: ["c1x_money_cert"],
-          fx: function (s) { if (rand() < p(0.4, (s.judgment || 0) * 0.01)) { addKn(s, "it", 1); return "앞사람이 시험을 포기했다며 일찍 반납했다. 컴퓨터 지식 +1"; } men(s, -3); return "2주를 기다렸다. 책이 왔을 땐 시험이 열흘 남았다. 정신 -3"; } }
+          fx: function (s) { if (rand() < p(0.4, (s.judgment || 0) * 0.01)) { addKn(s, "it", 1); return "앞사람이 시험을 포기했다며 일찍 반납했다. 컴퓨터 지식 +1"; } men(s, -3); return "2주를 기다렸다. 책이 왔을 땐 필기 접수 마감이 열흘 남아 있었다. 정신 -3"; } }
       ] },
 
     { id: "ch1x_money_reviewjob", extra: true, act: 2, minDay: 44, place: "cafe", card: "work",
@@ -152,7 +152,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < p(0.5, kn(s, "it") * 0.04)) { cash(s, 3000); return "옆자리 사람이 피식 웃었다. 설문 열 개. +₩3,000"; } cash(s, 900); men(s, -2); return "설문은 자꾸 탈락했다. 옆자리 사람 말이 귀에 남았다. +₩900, 정신 -2"; } }
       ] },
 
-    { id: "ch1x_money_review_second", extra: true, act: 2, minDay: 47, card: "money", reqFlags: ["c1x_money_review"],
+    { id: "ch1x_money_review_second", extra: true, must: true, act: 2, actTo: 3, minDay: 47, card: "money", reqFlags: ["c1x_money_review"],
       titleKo: "두 번째 미션",
       descKo: "단톡방 공지. '연말 행사 물량이 몰려 이번엔 3건 묶음으로 진행합니다. 6만 원 결제, 리뷰 완료 시 7만 5천 원 환급. 지난번처럼 이틀 안에 넣어 드려요.' 방장이 첫 건 잘해 줬다며 내 이름을 따로 불렀다.",
       choices: [
@@ -189,7 +189,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     { id: "ch1x_money_rentacct_freeze", extra: true, must: true, act: 3, actTo: 4, minDay: 72, card: "bank", reqFlags: ["c1x_money_rentacct"],
       titleKo: "지급 정지 문자",
-      descKo: "아침에 문자 세 통. '고객님 명의 계좌 전부 지급 정지.' 오후엔 경찰서에서 출석해 달라는 전화가 왔다. 빌려준 통장으로 모르는 사람들 돈이 오갔단다. 받은 10만 원도, 일당 통장도 함께 묶였다.",
+      descKo: "아침에 문자 세 통. '고객님 명의 계좌 전부 지급 정지.' 오후엔 경찰서에서 출석해 달라는 전화가 왔다. 빌려준 통장으로 모르는 사람들 돈이 오갔단다. 받은 10만 원은 돌려내야 할 돈이 됐고, 일당 받던 통장도 함께 묶였다.",
       choices: [
         { labelKo: "출석해서 전부 사실대로 말한다 (AP 4, 정신 -8)", ap: 4, men: -8,
           fx: function (s) { var r1 = debtOrPay(s, 100000); cred(s, -40); var r2 = debtOrPay(s, 110000); rep(-1); return "받은 십만 원은 갚을 돈이 됐다(" + r1 + "). 조서를 세 시간 썼다. 몰랐다는 말은 반만 믿어 줬다. 계좌가 풀리기까지 몇 달이 걸린단다. 그동안 일당을 계좌로 주는 현장은 다 막혀서 이틀 치를 놓쳤고 밀린 방값이 쌓였다(" + r2 + "). 신용 -40, 평판 -1"; } },
@@ -288,7 +288,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     { id: "ch1x_money_certeve", extra: true, act: 4, minDay: 106, place: "library", card: "exam", reqFlags: ["c1x_money_cert"],
       titleKo: "자격증 시험 전날",
-      descKo: "설 연휴가 끝난 첫 주, 가을부터 붙들고 있던 사무 자격증 시험이 내일이다. 도서관 PC실은 저녁 여섯 시에 닫고 나한테는 컴퓨터가 없다. PC실 앞 대기 명단에 내 이름은 네 번째다.",
+      descKo: "설 연휴가 끝난 첫 주, 겨울 내내 붙들고 있던 사무 자격증 시험이 내일이다. 도서관 PC실은 저녁 여섯 시에 닫고 나한테는 컴퓨터가 없다. PC실 앞 대기 명단에 내 이름은 네 번째다.",
       choices: [
         { labelKo: "자리 날 때까지 기다린다 (AP 3)", ap: 3,
           fx: function (s) { if (has(s, "c1x_money_oldbook") && rand() < 0.5) { men(s, -6); return "기출을 풀다 보니 작년 판에 없던 함수가 두 문제나 나왔다. 연필 자국 난 책을 덮었다. 정신 -6"; } if (rand() < p(0.4, kn(s, "it") * 0.05)) { addKn(s, "it", 1); men(s, 4); return "40분 만에 기출 한 회를 다 풀었다. 시간 안에 끝낸 건 처음이다. 컴퓨터 지식 +1, 정신 +4"; } men(s, -5); return "자리가 났을 땐 25분 남았다. 함수 하나에 막힌 채 불이 꺼졌다. 정신 -5"; } },

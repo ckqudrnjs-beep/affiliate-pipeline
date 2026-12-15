@@ -99,7 +99,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           msgKo: "바닥에서 올라오던 냉기가 반은 줄었다. 체력 +6. 뒤척일 때마다 바스락 소리에 옆자리 아저씨가 투덜대서 정신 -1" },
         { labelKo: "스티로폼을 주워 온다 (AP 2, 위생 -5)", ap: 2, hyg: -5,
           fx: function (s) { if (rand() < p(0.45, (s.judgment || 0) * 0.02)) { stam(s, 10); return "냄새 덜 나는 놈으로 골라 두 겹 깔았다. 바닥이 꽤 따뜻했다. 체력 +10"; } men(s, -4); stam(s, -3); return "비린내가 박스에 배었다. 밤새 고양이가 기웃거렸고 바닥은 여전히 찼다. 정신 -4, 체력 -3"; } },
-        { labelKo: "최씨 단열재 (AP 1, 위생 -3, 번호표 준 사이)", ap: 1, hyg: -3, stam: 8,
+        { labelKo: "아는 아저씨 단열재 (AP 1, 위생 -3)", ap: 1, hyg: -3, stam: 8,
           req: function (s) { return has(s, "c1x_live_foot_gave"); },
           msgKo: "보건소 일을 기억한 아저씨가 자기 박스 뒤에서 은박 단열재를 반 장 잘라 줬다. 먼지가 풀풀 났지만 바닥 냉기가 확 줄었다. 체력 +8, 위생 -3" }
       ] },
