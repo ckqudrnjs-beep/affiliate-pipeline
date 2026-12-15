@@ -216,7 +216,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     { id: "ch1r_study_a_class", act: 2, minDay: 41, place: "community", card: "study",
       when: function (s) { return has(s, "c1r_study") && isA(s); },
       titleKo: "자부담 칸",
-      descKo: function (s) { return "주민센터 복지 창구에서 국비 훈련 카드를 받았다. 요양보호사 교육 240시간, 수강료 대부분은 카드가 내고 자부담이 ₩96,000. 교육원 안내문 맨 아래 빨간 글씨: '결석 3회 시 수료 불가'. " + (has(s, "c1r_study_a_short") ? "자활을 주 3일로 줄여서 이번 달 급여가 얇다." : "오전 근무, 오후 수업, 밤 복습. 하루가 꽉 찼다."); },
+      descKo: function (s) { return "주민센터 복지 창구에서 국비 훈련 카드를 받았다. 요양보호사 교육 320시간, 수강료 대부분은 카드가 내고 자부담이 ₩96,000. 교육원 안내문 맨 아래 빨간 글씨: '결석 3회 시 수료 불가'. " + (has(s, "c1r_study_a_short") ? "자활을 주 3일로 줄여서 이번 달 급여가 얇다." : "오전 근무, 오후 수업, 밤 복습. 하루가 꽉 찼다."); },
       choices: [
         { labelKo: "자부담을 한 번에 낸다 (₩96,000)", reqCash: 96000, cash: -96000, setFlags: ["c1r_study_a_paid"], lean: { s: 1, h: 1 },
           fx: function (s) { if (has(s, "c1r_study_a_short") && rand() < 0.5) { men(s, -4); return "영수증을 받았다. 이번 달 남은 날을 세어 보니 밥값이 모자란다. 정신 -4"; } men(s, 3); return "영수증을 수강 카드 뒤에 붙였다. 이제 결석만 안 하면 된다. 정신 +3"; } },

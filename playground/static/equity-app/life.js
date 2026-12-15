@@ -372,7 +372,9 @@
     saveState();
     render();
     if (!notes.length) {
-      const cal = (data().calendar || []).find((e) => e.day <= s.day && e.day >= s.day - 3 && !s.seenEvents.includes(e.id) && (!e.when || e.when(s)));
+      // 그날 반드시 떠야 할 길 카드(갈림길·마지막 판)가 기다리면 달력 사건은 하루 미룬다(달력은 3일 창이라 다음 날 뜬다)
+      const forcedWaiting = typeof isForcedEvent === "function" && data().events.some((e) => /^ch1r_/.test(e.id) && !e.place && isForcedEvent(e) && eventEligible(e));
+      const cal = forcedWaiting ? null : (data().calendar || []).find((e) => e.day <= s.day && e.day >= s.day - 3 && !s.seenEvents.includes(e.id) && (!e.when || e.when(s)));
       let ev = cal || relief;
       if (!ev && window.Nb) { if (!s.nb) Nb.init(s); ev = Nb.tick(s); if (ev) { fireEvent(ev); return true; } }
       if (ev) { s.seenEvents.push(ev.id); if (ev === relief) s.shockBoost = 0; fireEvent(ev); return true; }
