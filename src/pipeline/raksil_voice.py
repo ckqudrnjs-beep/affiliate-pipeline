@@ -1259,8 +1259,9 @@ def hold_video(vid: str) -> int:
     st = get_video(tok, vid)["status"]
     keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
                                "containsSyntheticMedia") if k in st}
-    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private"}})
+    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private", "publishAt": None}})
     st = get_video(tok, vid)["status"]
+    print(f"보류 뒤 상태: {st.get('privacyStatus')} / 예약 {st.get('publishAt')}")
     ok = st.get("privacyStatus") == "private" and not st.get("publishAt")
     log = _load(LOG, {})
     held = {k: v for k, v in log.items() if isinstance(v, dict) and v.get("id") == vid}
