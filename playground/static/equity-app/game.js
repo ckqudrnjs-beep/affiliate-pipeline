@@ -2336,7 +2336,7 @@ function openModal(title, desc, buttons, kind) {
   document.getElementById("modal-desc").classList.remove("list-left");
   const actions = document.getElementById("modal-actions");
   actions.innerHTML = "";
-  delete actions.dataset.used;
+  const tok = { used: false };
   for (const b of buttons) {
     const btn = document.createElement("button");
     btn.className = "btn-choice";
@@ -2344,8 +2344,8 @@ function openModal(title, desc, buttons, kind) {
     btn.textContent = b.label;
     btn.disabled = !!b.disabled;
     btn.addEventListener("click", () => {
-      if (actions.dataset.used) return; // 같은 카드에서 선택은 한 번만(연타로 효과 두 번 막기)
-      actions.dataset.used = "1";
+      if (tok.used) return; // 같은 카드에서 선택은 한 번만(연타로 효과 두 번 막기). 카드마다 새 표식이라 옛 버튼은 다시 안 먹는다.
+      tok.used = true;
       closeModal();
       b.onClick();
     });
@@ -2362,7 +2362,7 @@ function closeModal() {
 
 function eventEligible(e) {
   if (state.day < e.minDay || state.seenEvents.includes(e.id)) return false;
-  if (e.act && window.Life && Life.actOf(state.day) !== e.act) return false;
+  if (e.act && window.Life) { const a = Life.actOf(state.day); if (a < e.act || a > (e.actTo || e.act)) return false; } // actTo: 다음 막까지 이어지는 뒤따름 사건
   if (e.reqFlags && !e.reqFlags.every((f) => state.storyFlags.includes(f))) return false;
   if (e.when && !e.when(state)) return false;
   if (e.arc) {
@@ -2381,6 +2381,7 @@ function eventWeight(e) {
     return Math.min(6, 1 + e.beat * 0.3 + Math.max(0, since) * 0.4);
   }
   if (e.when && /^evt_org_/.test(e.id)) return 3;
+  if (e.must) return 12; // 반드시 돌아와야 하는 결과(예: 통장을 빌려준 뒤)
   if (e.extra) return 1; // 곁가지 뒤따름 사건은 이야기 줄기 사건을 밀지 않게 가볍게
   return (e.reqFlags ? 3 : 1) * (state.day - e.minDay > 10 ? 0.5 : 1);
 }
@@ -2463,8 +2464,9 @@ function fireEvent(candidate) {
     lang === "ko" ? titleKo : (candidate.titleEn || titleKo),
     lang === "ko" ? descKo : (candidate.descEn || descKo),
     (list.length > 1 && !list.every(dis) ? list : [...list, passC]).map((c) => ({
-      label: lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo),
-      disabled: (c.ap && state.ap < c.ap) || (c.reqCash && state.cash < c.reqCash) || (c.req && !c.req(state)),
+      // 비평 2회 8번: 왜 못 누르는지 안 보였다 → 막힌 이유를 라벨 끝에 붙인다
+      label: (lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo)) + (c.ap && state.ap < c.ap ? (lang === "ko" ? " · AP 부족" : " · no AP") : c.reqCash && state.cash < c.reqCash ? (lang === "ko" ? " · 돈 부족" : " · not enough cash") : c.req && !c.req(state) ? (lang === "ko" ? " · 조건 안 됨" : " · locked") : ""),
+      disabled: dis(c),
       onClick: () => {
         applyChoice(c, candidate);
         let logMsg = lang === "ko" ? c.msgKo : (c.msgEn || c.msgKo);

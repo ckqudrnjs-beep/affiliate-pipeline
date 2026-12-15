@@ -103,7 +103,7 @@ for (const e of news) {
   for (const k of ["when"]) if (e[k]) { try { ST = mkState(lo + 3, 0); e[k](ST); ST = mkState(lo + 3, 1); e[k](ST); } catch (err) { E(id, `${k} 오류 ${err.message}`); } }
   for (const fl of e.reqFlags || []) if (!baseFlags.has(fl) && !newFlags.has(fl)) E(id, `reqFlags '${fl}' 를 세우는 곳이 없다`);
   const ch = e.choices;
-  if (!Array.isArray(ch) || ch.length !== 3) { E(id, `선택지는 3개 (지금 ${Array.isArray(ch) ? ch.length : "함수"})`); continue; }
+  if (!Array.isArray(ch) || ch.length < 2 || ch.length > 4) { E(id, `선택지는 2~4개 (지금 ${Array.isArray(ch) ? ch.length : "함수"})`); continue; }
   const all = [title, desc].concat(ch.map((c) => `${c.labelKo} ${c.msgKo || ""} ${String(c.fx || "")}`)).join(" ");
   const bad = all.match(BANNED); if (bad) E(id, `금지어 '${bad[0]}'`);
   if (/—|…{2,}/.test(all)) W(id, "긴 줄표(—) 쓰지 않기");
@@ -117,28 +117,34 @@ for (const e of news) {
     const anyDown = DIMS.some((d) => r.worst[d] < -0.5);
     if (!fixedCost && !anyDown) E(id, `선택지 ${i + 1} '${c.labelKo}' 는 대가도 나쁜 결과도 없다(공짜)`);
     if (c.reqCash && !(c.cash < 0) && !/cash/.test(String(c.fx || ""))) W(id, `선택지 ${i + 1} reqCash 는 있는데 돈이 안 빠짐`);
+    if (c.reqCash && !/₩|원/.test(c.labelKo)) E(id, `선택지 ${i + 1} reqCash 가 있는데 라벨에 금액이 없다(이유 없이 잠겨 보임)`);
+    if (c.req && !/\(|이상|만|있어야/.test(c.labelKo)) W(id, `선택지 ${i + 1} req 로 잠기는데 라벨에 조건이 안 보인다`);
+    if (!c.reqCash && r.worst.cash < -1 && !(c.cash < 0) ) { /* fx 안 차감 */ if (!/Math\.min|s\.cash\s*>=|s\.cash\s*<|debt/.test(String(c.fx))) W(id, `선택지 ${i + 1} fx 에서 돈을 빼는데 reqCash 가 없다(돈 0 이면 공짜)`); }
   });
   // 뻔한 답: 한 선택지가 다른 둘보다 모든 수치 평균에서 같거나 좋고, 하나 이상 확실히 좋다
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < ch.length; i++) {
     let domAll = true;
-    for (let j = 0; j < 3; j++) {
+    for (let j = 0; j < ch.length; j++) {
       if (i === j) continue;
       const a = res[i].mean, b = res[j].mean;
       const ge = DIMS.every((d) => a[d] >= b[d] - 0.75), gt = DIMS.some((d) => a[d] > b[d] + 2);
       const jFlags = (ch[j].setFlags || []).length > 0 && !(ch[i].setFlags || []).length;
       if (!(ge && gt) || jFlags) domAll = false;
     }
-    if (domAll) E(id, `선택지 ${i + 1} '${ch[i].labelKo}' 가 뻔한 답(모든 수치에서 다른 둘을 이김)`);
+    if (domAll) E(id, `선택지 ${i + 1} '${ch[i].labelKo}' 가 뻔한 답(모든 수치에서 나머지를 이김)`);
   }
   const tot = res.map((r) => DIMS.reduce((a, d) => a + r.mean[d], 0));
   if (Math.max(...tot) - Math.min(...tot) > 28) W(id, `선택지 기대값 차이가 큼 (${tot.map((x) => x.toFixed(0)).join(" / ")})`);
-  if (res.filter((r) => r.texts >= 2).length < 1) E(id, "운에 따라 결과가 갈리는 선택지가 하나도 없다");
+  if (res.filter((r) => r.texts >= 2).length < 1 && !ch.some((c) => (c.setFlags || []).some((f) => /^c1x_/.test(f)))) W(id, "운으로 갈리는 선택도, 나중에 돌아오는 결과(플래그)도 없다");
   if (!/s\.(judgment|hygiene|reputation|credit|mental|stamina|knowledge|trust|cash|integ|housingId|storyFlags|debt)/.test(ch.map((c) => String(c.fx || "") + String(c.req || "")).join(" ") + String(e.when || "") + String(e.descKo))) W(id, "지금 수치·플래그를 읽는 곳이 없다(수치 연결 약함)");
 }
 // 플래그: 새로 세운 것 중 아무도 안 읽는 것
 const allSrc = targets.map((f) => fs.readFileSync(path.join(CDIR, f), "utf8")).join("\n");
 for (const fl of newFlags) { if (baseFlags.has(fl)) continue; const n = allSrc.split(`"${fl}"`).length - 1; if (n < 2) W("flag", `'${fl}' 는 세우기만 하고 읽는 곳이 없다`); if (!/^c1x_/.test(fl)) E("flag", `새 플래그 '${fl}' 는 c1x_ 로 시작`); }
 
+const nCh = {}, det = news.reduce((n, e) => n + e.choices.filter((c) => !/rand\(/.test(String(c.fx || ""))).length, 0);
+for (const e of news) nCh[e.choices.length] = (nCh[e.choices.length] || 0) + 1;
+console.log(`선택지 수별 카드: ${Object.entries(nCh).map(([k, v]) => `${k}개 ${v}장`).join(", ")} · 결과가 정해진 선택 ${det}개`);
 const tab = {};
 for (const e of news) { const k = `${e.act}막`; tab[k] = tab[k] || {}; tab[k][e.place || "(뒤따름)"] = (tab[k][e.place || "(뒤따름)"] || 0) + 1; }
 console.log(`새 사건 ${news.length}개 (기존 ${nBase}) · 파일 ${targets.join(", ") || "없음"}`);

@@ -1,6 +1,6 @@
 // 인생 모드 1장 「스물다섯, 바닥」 · 덧붙인 사건: 일터
 // 인력사무소 새벽, 일용직 현장 텃세, 고물상 분류, 시장 좌판·주방·떡집, 편의점 주휴수당, 사무실 잡일·청소·이삿날.
-// 새 플래그: c1x_work_boots, c1x_work_kang, c1x_work_cut, c1x_work_fishstall, c1x_work_weekly_ask, c1x_work_weekly_proof, c1x_work_card, c1x_work_ricecake, c1x_work_forklift
+// 새 플래그: c1x_work_cvs, c1x_work_forklift_try, c1x_work_boots, c1x_work_kang, c1x_work_cut, c1x_work_fishstall, c1x_work_weekly_ask, c1x_work_weekly_proof, c1x_work_card, c1x_work_ricecake, c1x_work_forklift
 var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 (function () {
   var has = function (s, f) { return (s.storyFlags || []).indexOf(f) >= 0; };
@@ -25,9 +25,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "옆 가격표 보고 어림해서 판다 (AP 1)", ap: 1,
           fx: function (s) { if (rand() < p(0.35, (s.judgment || 0) * 0.04)) { cash(s, 3000); stam(s, 6); setF(s, "c1x_work_fishstall"); return "할머니가 돌아와 돈통을 세 보더니 \"제값 받았네\" 했다. 천 원 세 장이랑 동태 머리 한 봉지. +₩3,000, 체력 +6"; } men(s, -5); rep(-1); return "삼천 원을 덜 받았다. 할머니는 아무 말 없이 돈통만 한참 봤다. 정신 -5, 평판 -1"; } },
         { labelKo: "손님한테 기다려 달라고 한다 (정신 -2)", men: -2,
-          fx: function (s) { if (rand() < 0.5) { men(s, -3); return "손님은 혀를 차고 옆 좌판으로 갔다. 할머니는 \"그럴 수도 있지\" 했지만 목소리가 작았다. 정신 -3"; } stam(s, 5); return "손님이 핸드폰을 보며 기다려 줬다. 할머니가 고맙다며 어묵 한 꼬치를 사 줬다. 체력 +5"; } },
-        { labelKo: "옆 가게 사장에게 넘기고 간다 (AP 0)",
-          fx: function (s) { if (rand() < 0.5) { rep(-1); men(s, -4); return "옆 가게 사장이 \"자기가 봐 달랬지 내가 봐 달랬어?\" 하고 투덜댔다. 등 뒤가 따가웠다. 평판 -1, 정신 -4"; } return "옆 가게 사장이 고개만 끄덕였다. 별일은 없었다. 내 몫도 없었다."; } }
+          fx: function (s) { if (rand() < 0.5) { men(s, -3); return "손님은 혀를 차고 옆 좌판으로 갔다. 할머니는 \"그럴 수도 있지\" 했지만 목소리가 작았다. 정신 -3"; } stam(s, 5); return "손님이 핸드폰을 보며 기다려 줬다. 할머니가 고맙다며 어묵 한 꼬치를 사 줬다. 체력 +5"; } }
       ] },
 
     { id: "ch1x_work_boots", extra: true, act: 1, minDay: 6, place: "jobcenter", card: "work",
@@ -39,7 +37,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "운동화로 우겨 본다 (AP 1)", ap: 1,
           fx: function (s) { if (rand() < p(0.25, (s.reputation || 0) * 0.01)) { cash(s, 35000); stam(s, -10); return "반장이 혀를 차더니 \"바깥 자재 정리만 해\" 했다. +₩35,000, 체력 -10"; } men(s, -5); return "봉고차가 내 앞에서 문을 닫았다. 배기가스 냄새만 남았다. 정신 -5"; } },
         { labelKo: "시장에서 안전화를 산다 (₩25,000, AP 2)", reqCash: 25000, cash: -25000, ap: 2, setFlags: ["c1x_work_boots"],
-          fx: function (s) { if (rand() < 0.35) { cash(s, 10000); return "작업화 가게 아저씨가 작년 재고라며 만 원을 깎아 줬다. 오늘 일은 놓쳤다. +₩10,000"; } men(s, -2); return "발에 꼭 맞았다. 오늘 일은 놓쳤다. 신발 상자를 안고 돌아오는데 아까웠다. 정신 -2"; } }
+          msgKo: "작업화 가게에서 발에 꼭 맞는 걸 골랐다. 오늘 일은 놓쳤지만, 다음 현장부터는 반장이 내 발을 내려다볼 일이 없다." }
       ] },
 
     { id: "ch1x_work_wire", extra: true, act: 1, minDay: 9, place: "scrapyard", card: "work", reqFlags: ["c1_kim_met"],
@@ -58,8 +56,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       titleKo: "검지 붕대",
       descKo: "전선 껍질 벗기다 벤 검지가 밤새 욱신거렸다. 붕대 밑이 누렇게 젖었다. 주머니엔 칠천 원. 이 돈을 손가락에 쓸지, 오늘 일에 쓸지 정해야 한다.",
       choices: [
-        { labelKo: "보건소에서 소독받는다 (₩3,000, AP 3)", reqCash: 3000, cash: -3000, ap: 3,
-          fx: function (s) { if (rand() < 0.75) { stam(s, 6); men(s, 3); return "간호사가 고름을 짜내고 연고를 듬뿍 발랐다. \"이틀은 물 대지 마요.\" 체력 +6, 정신 +3"; } men(s, -4); return "대기 번호가 서른 번 넘게 밀렸다. 치료는 받았지만 오늘 일은 끝났다. 정신 -4"; } },
+        { labelKo: "보건소에서 소독받는다 (₩3,000, AP 4)", reqCash: 3000, cash: -3000, ap: 4, stam: 6,
+          msgKo: "대기 번호 서른두 번. 반나절을 기다려 간호사가 고름을 짜내고 연고를 듬뿍 발랐다. \"이틀은 물 대지 마요.\" 오늘 일은 끝났지만 손가락의 열은 빠졌다(체력 +6)." },
         { labelKo: "약국 소독약과 붕대를 산다 (₩6,000)", reqCash: 6000, cash: -6000,
           fx: function (s) { if (rand() < p(0.45, ((s.hygiene || 0) - 50) * 0.006 + (s.housingId === "street_box" ? -0.15 : 0))) { return "세면대에서 씻고 새 붕대를 감았다. 저녁쯤 열감이 빠졌다. 육천 원이 제값을 했다."; } stam(s, -10); hyg(s, -5); return "약은 샀는데 씻을 데가 마땅찮았다. 밤에 손가락이 빨갛게 부었다. 체력 -10, 위생 -5"; } },
         { labelKo: "방수 밴드랑 고무장갑 사서 일 간다 (₩2,500)", reqCash: 2500, cash: -2500,
@@ -68,29 +66,37 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
 
     { id: "ch1x_work_cement", extra: true, act: 1, minDay: 13, place: "jobcenter", card: "work",
       titleKo: "막내는 포대",
-      descKo: "인력사무소에서 받은 이틀짜리 철거 현장, 둘째 날. 고참 강 씨가 시멘트 포대만 내 쪽으로 민다. \"막내가 들어야지.\" 다른 사람들은 각목을 쉬엄쉬엄 나른다. 어깨가 벌써 화끈하다.",
+      descKo: "이틀짜리 철거 현장, 둘째 날. 일당은 소개비 떼고 ₩65,000. 고참 강 씨가 시멘트 포대만 내 쪽으로 민다. \"막내가 들어야지.\" 다른 사람들은 각목을 쉬엄쉬엄 나른다. 어깨가 벌써 화끈하다.",
       choices: [
-        { labelKo: "말없이 다 나른다 (체력 -16)", stam: -16,
-          fx: function (s) { if (rand() < p(0.4, has(s, "c1x_work_boots") ? 0.2 : 0)) { setF(s, "c1x_work_kang"); men(s, 5); return "점심 때 강 씨가 자기 국에서 고기를 덜어 내 그릇에 넣었다. \"신발은 제대로 신고 왔네.\" 정신 +5"; } men(s, -5); stam(s, -5); return "끝날 때까지 아무도 말을 안 걸었다. 밤에 팔이 안 올라갔다. 정신 -5, 체력 -5"; } },
+        { labelKo: "말없이 다 나른다 (체력 -16)", stam: -16, cash: 65000,
+          fx: function (s) { if (rand() < p(0.4, has(s, "c1x_work_boots") ? 0.2 : 0)) { setF(s, "c1x_work_kang"); men(s, 5); return "점심 때 강 씨가 자기 국에서 고기를 덜어 내 그릇에 넣었다. \"신발은 제대로 신고 왔네.\" 저녁에 일당 육만오천 원(+₩65,000)을 받으며 처음으로 웃었다. 정신 +5"; } men(s, -5); stam(s, -5); return "끝날 때까지 아무도 말을 안 걸었다. 일당 +₩65,000. 밤에 팔이 안 올라갔다. 정신 -5, 체력 -5"; } },
         { labelKo: "반장에게 일 좀 나눠 달라고 한다 (AP 1)", ap: 1,
-          fx: function (s) { if (rand() < p(0.35, (s.reputation || 0) * 0.01)) { stam(s, -6); return "반장이 각목 조와 바꿔 줬다. 강 씨가 한 번 흘겨봤다. 체력 -6"; } men(s, -7); rep(-1); return "\"힘들면 내일부터 안 나와도 돼.\" 반장 목소리가 커서 다 들었다. 정신 -7, 평판 -1"; } },
-        { labelKo: "강 씨에게 드는 요령부터 묻는다 (정신 -3)", men: -3,
-          fx: function (s) { if (rand() < 0.5) { setF(s, "c1x_work_kang"); stam(s, -8); judg(s, 1); return "강 씨가 피식 웃더니 포대를 허벅지에 걸쳐 올리는 법을 보여 줬다. \"허리로 들면 한 달 못 가.\" 체력 -8, 판단 +1"; } stam(s, -14); return "\"요령은 무슨, 그냥 들어.\" 결국 포대는 내 몫이었다. 체력 -14"; } }
+          fx: function (s) { if (rand() < p(0.35, (s.reputation || 0) * 0.01)) { cash(s, 65000); stam(s, -6); return "반장이 각목 조와 바꿔 줬다. 강 씨가 한 번 흘겨봤다. 일당 +₩65,000, 체력 -6"; } cash(s, 32000); men(s, -7); rep(-1); return "\"힘들면 반만 하고 가.\" 반장 목소리가 커서 다 들었다. 점심 먹고 반일당 삼만이천 원(+₩32,000)을 받아 나왔다. 정신 -7, 평판 -1"; } },
+        { labelKo: "강 씨에게 드는 요령부터 묻는다 (정신 -3)", men: -3, cash: 65000,
+          fx: function (s) { if (rand() < 0.5) { setF(s, "c1x_work_kang"); stam(s, -8); judg(s, 1); return "강 씨가 피식 웃더니 포대를 허벅지에 걸쳐 올리는 법을 보여 줬다. \"허리로 들면 한 달 못 가.\" 일당 +₩65,000, 체력 -8, 판단 +1"; } stam(s, -14); return "\"요령은 무슨, 그냥 들어.\" 결국 포대는 내 몫이었다. 일당 +₩65,000, 체력 -14"; } }
       ] },
 
     { id: "ch1x_work_kang_call", extra: true, act: 1, minDay: 18, card: "work", reqFlags: ["c1x_work_kang"],
       titleKo: "강 씨의 귀띔",
       descKo: "인력사무소 앞에서 강 씨가 부른다. \"내일 빌라 내부 철거 반나절. 반장 안 끼고 집주인한테 직접 받는 거라 소개비 없어. 현금 육만.\" 근데 반장 명단에 내 이름은 벌써 올라가 있다.",
       choices: [
-        { labelKo: "강 씨를 따라간다 (AP 4, 체력 -20)", ap: 4, stam: -20,
+        { labelKo: "강 씨를 따른다 (AP 4, 체력 -20, 정신 -3)", ap: 4, stam: -20, men: -3,
           fx: function (s) { var r = rand(); if (r < p(0.45, (s.reputation || 0) * 0.01)) { cash(s, 60000); return "타일 깨는 소리가 하루 종일 귀에 남았다. 집주인이 봉투를 바로 줬다. +₩60,000"; } if (r < 0.8) { cash(s, 60000); rep(-2); return "돈은 받았다. 다음 날 반장이 \"어제 어디 갔어?\" 하며 명단 맨 끝에 내 이름을 적었다. +₩60,000, 평판 -2"; } cash(s, 20000); men(s, -4); return "윗집 민원으로 공사가 오전에 멈췄다. 집주인은 이만 원만 줬다. +₩20,000, 정신 -4"; } },
         { labelKo: "반장 쪽 일에 그대로 간다 (AP 4, 체력 -20)", ap: 4, stam: -20,
-          fx: function (s) { if (rand() < 0.7) { cash(s, 54000); return "소개비 떼고 오만사천 원. 강 씨는 아무렇지 않게 \"다음에\" 했다. +₩54,000"; } cash(s, 10000); men(s, -5); return "현장이 비 때문에 취소됐다. 교통비 만 원만 받고 돌아섰다. +₩10,000, 정신 -5"; } },
-        { labelKo: "둘 다 거절하고 하루 쉰다 (체력 +6)", stam: 6,
-          fx: function (s) { if (rand() < 0.55) { men(s, -8); return "다음 날 강 씨 옆에 다른 막내가 서 있었다. 정신 -8"; } men(s, 4); return "공원 벤치에 해 드는 쪽을 찾아 누웠다. 강 씨는 \"그래, 몸이 먼저지\" 했다. 정신 +4"; } }
+          fx: function (s) { if (rand() < 0.7) { cash(s, 54000); return "소개비 떼고 오만사천 원(+₩54,000)이 손에 들어왔다. 강 씨는 다음 날 나를 보고도 고개만 까딱했다. \"다음에.\" 그 다음이 올지는 모르겠다."; } cash(s, 10000); men(s, -5); return "현장이 비 때문에 취소됐다. 교통비 만 원만 받고 돌아섰다. +₩10,000, 정신 -5"; } }
       ] },
 
     // ───────── 2막 ─────────
+    { id: "ch1x_work_cvs", extra: true, act: 2, minDay: 31, place: "market", card: "work",
+      titleKo: "주말 야간 구함",
+      descKo: "시장 입구 편의점 유리문에 '주말 야간 구함, 토·일 밤 10시~아침 8시'. 사장이 \"이번 주 토요일부터 되면 바로 써\" 한다. 받으면 주말 밤이 통째로 없어지고, 월요일 새벽 인력사무소 줄은 눈 붙일 틈 없이 서야 한다.",
+      choices: [
+        { labelKo: "토요일부터 나간다 (체력 -15, 정신 -3)", stam: -15, men: -3, cash: 90000, setFlags: ["c1x_work_cvs"],
+          fx: function (s) { if (s.housingId === "street_box") { stam(s, -5); return "첫 주말 스무 시간을 서서 보냈다. 낮에 잘 데가 없어 지하도 계단에서 졸다 깨다 했다(체력 -5). 월요일에 첫 주급 구만 원(+₩90,000)이 들어왔다."; } return "첫 주말 스무 시간을 서서 보냈다. 새벽 네 시에 들어오는 물류 상자를 정리하면서 졸았다. 월요일에 첫 주급 구만 원(+₩90,000)이 들어왔다."; } },
+        { labelKo: "낮 일 때문에 안 된다고 한다 (정신 -2)", men: -2, stam: 6,
+          msgKo: "\"그래, 그럼 딴 사람 쓰지.\" 사장은 벌써 유리문 종이를 다시 붙이고 있었다. 주말 밤엔 잤다. 몸은 가벼운데(체력 +6) 지갑은 여전히 얇았다." }
+      ] },
+
     { id: "ch1x_work_suit", extra: true, act: 2, minDay: 31, place: "jobcenter", card: "interview",
       titleKo: "면접에 입을 옷",
       descKo: "다음 주 면접이 두 군데다. 가진 옷은 후드티 둘에 목 늘어난 니트 하나. 고용센터 게시판에 '청년 정장 무료 대여, 예약제'. 오늘 몫은 마감이라고 빨간 펜으로 적혀 있다.",
@@ -106,26 +112,26 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     { id: "ch1x_work_water", extra: true, act: 2, minDay: 34, place: "office", card: "work",
       when: function (s) { return !office(s); },
       titleKo: "생수 스무 묶음",
-      descKo: "동네 택배 영업소에서 하루짜리 배송 보조를 받았다. 마지막 집은 사무실 4층, 엘리베이터는 점검 중. 생수 스무 묶음을 계단으로 다 올렸더니 직원이 \"온 김에 이것도 창고로...\" 하며 복사지 상자를 가리킨다.",
+      descKo: "택배 영업소 하루짜리 배송 보조, 일당 ₩60,000. 마지막 집은 사무실 4층, 엘리베이터는 점검 중. 생수 스무 묶음을 계단으로 다 올렸더니 직원이 \"온 김에 이것도 창고로...\" 하며 복사지 상자를 가리킨다.",
       choices: [
-        { labelKo: "말없이 옮겨 준다 (AP 1, 체력 -10)", ap: 1, stam: -10,
-          fx: function (s) { if (rand() < p(0.35, (s.reputation || 0) * 0.01)) { setF(s, "c1x_work_card"); stam(s, 4); return "직원이 캔커피를 건네고 명함을 줬다. \"이사 같은 거 할 때 사람 필요하면 연락할게요.\" 체력 +4"; } men(s, -4); return "고맙다는 말도 없이 문이 닫혔다. 계단을 내려오는데 다리가 후들거렸다. 정신 -4"; } },
-        { labelKo: "배송 건만 하겠다고 한다 (정신 -2)", men: -2,
-          fx: function (s) { if (rand() < 0.35) { rep(-2); return "저녁에 영업소 반장이 \"4층에서 불친절하다고 전화 왔더라\" 했다. 평판 -2"; } cash(s, 8000); return "영업소로 일찍 돌아갔더니 반장이 남은 동네 몇 집을 더 얹어 줬다. 만 원 가까이(+₩8,000) 더 벌었다."; } },
-        { labelKo: "추가로 만 원 되냐고 묻는다 (AP 1, 체력 -10)", ap: 1, stam: -10,
-          fx: function (s) { if (rand() < p(0.4, (s.judgment || 0) * 0.02)) { cash(s, 10000); return "직원이 잠깐 머뭇하더니 지갑을 열었다. \"그게 맞죠.\" +₩10,000"; } rep(-1); men(s, -3); return "\"아, 그럼 됐어요.\" 이미 생수 올리느라 다리는 다 쓴 뒤였다. 평판 -1, 정신 -3"; } }
+        { labelKo: "말없이 옮겨 준다 (AP 1, 체력 -10)", ap: 1, stam: -10, cash: 60000,
+          fx: function (s) { if (rand() < p(0.35, (s.reputation || 0) * 0.01)) { setF(s, "c1x_work_card"); stam(s, 4); return "직원이 캔커피를 건네고 명함을 줬다. \"이사 같은 거 할 때 사람 필요하면 연락할게요.\" 저녁에 일당 +₩60,000, 캔커피에 체력 +4"; } men(s, -4); return "고맙다는 말도 없이 문이 닫혔다. 계단을 내려오는데 다리가 후들거렸다. 일당 +₩60,000, 정신 -4"; } },
+        { labelKo: "배송 건만 하겠다고 한다 (정신 -2)", men: -2, cash: 60000,
+          fx: function (s) { if (rand() < 0.35) { rep(-2); return "일당 육만 원(+₩60,000)을 받는데 영업소 반장이 \"4층에서 불친절하다고 전화 왔더라\" 했다. 평판 -2"; } cash(s, 8000); return "영업소로 일찍 돌아갔더니 반장이 남은 동네 몇 집을 더 얹어 줬다. 일당에 팔천 원이 붙었다. +₩68,000"; } },
+        { labelKo: "추가로 만 원 되냐고 묻는다 (AP 1, 체력 -10)", ap: 1, stam: -10, cash: 60000,
+          fx: function (s) { if (rand() < p(0.4, (s.judgment || 0) * 0.02)) { cash(s, 10000); return "직원이 잠깐 머뭇하더니 지갑을 열었다. \"그게 맞죠.\" 일당까지 +₩70,000"; } rep(-1); men(s, -3); return "\"아, 그럼 됐어요.\" 이미 생수 올리느라 다리는 다 쓴 뒤였다. 일당 +₩60,000, 평판 -1, 정신 -3"; } }
       ] },
 
-    { id: "ch1x_work_weekly", extra: true, act: 2, minDay: 35, place: "jobcenter", card: "legal",
+    { id: "ch1x_work_weekly", extra: true, act: 2, minDay: 52, place: "jobcenter", card: "legal", reqFlags: ["c1x_work_cvs"],
       titleKo: "주휴수당이요?",
-      descKo: "3주 전부터 주말 야간만 나가는 편의점. 토요일 일요일 열 시간씩이다. 명세서에 주휴수당 칸이 없다. 상담사는 \"주 15시간 넘으면 받을 수 있어요. 사장님께 먼저 말해 보세요\" 했다. 문제는 뭐라고 꺼내느냐다.",
+      descKo: "시장 입구 편의점 주말 야간 3주째. 토요일 일요일 열 시간씩이다. 명세서에 주휴수당 칸이 없다. 상담사는 \"주 15시간 넘으면 받을 수 있어요. 사장님께 먼저 말해 보세요\" 했다. 문제는 뭐라고 꺼내느냐다.",
       choices: [
         { labelKo: "\"주휴가 빠진 것 같아요\" 바로 말한다 (정신 -4)", men: -4, setFlags: ["c1x_work_weekly_ask"],
           fx: function (s) { if (rand() < p(0.4, (s.reputation || 0) * 0.01)) { men(s, 3); return "사장이 계산기를 두드리다 \"아, 그게 그렇게 되나\" 했다. 다음 주에 정리하잔다. 정신 +3"; } men(s, -3); return "\"알바가 별걸 다 아네.\" 사장은 그 말만 하고 창고로 들어갔다. 그날 밤 시재가 유난히 오래 걸렸다. 정신 -3"; } },
         { labelKo: "\"친구가 그러던데요\" 하고 돌려 묻는다", setFlags: ["c1x_work_weekly_ask"],
           fx: function (s) { if (rand() < 0.5) { return "사장이 웃었다. \"친구가 그래? 알아볼게.\" 말투는 가벼웠다. 알아본다는 게 언제인지는 몰랐다."; } men(s, -5); rep(-1); return "\"그 친구한테 받아.\" 농담인지 아닌지 몰라 따라 웃었다. 집에 오는 길에 그 웃음이 계속 걸렸다. 정신 -5, 평판 -1"; } },
-        { labelKo: "말없이 근무표부터 찍어 둔다 (AP 2)", ap: 2, setFlags: ["c1x_work_weekly_ask", "c1x_work_weekly_proof"],
-          fx: function (s) { if (rand() < p(0.4, -(s.judgment || 0) * 0.02)) { men(s, -6); return "벽에 붙은 근무표를 찍다가 사장과 눈이 마주쳤다. \"뭐 해?\" 정신 -6"; } judg(s, 1); return "3주 치 근무표, 교대 문자, 시재 확인 사진. 폴더 하나가 생겼다. 말은 다음 주에 꺼내기로 했다. 판단 +1"; } }
+        { labelKo: "말없이 근무표부터 모은다 (AP 2, 정신 -2)", ap: 2, men: -2, setFlags: ["c1x_work_weekly_ask", "c1x_work_weekly_proof"],
+          msgKo: "사장이 창고에 들어간 틈마다 벽의 근무표를 찍었다. 교대 문자, 시재 확인 사진까지. 폴더 하나가 생겼다. 쓸 일이 없으면 좋겠지만, 말은 이걸 다 모은 다음에 꺼내기로 했다." }
       ] },
 
     { id: "ch1x_work_dishes", extra: true, act: 2, minDay: 38, place: "market", card: "food",
@@ -134,8 +140,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       choices: [
         { labelKo: "맨손으로 버틴다 (체력 -10)", stam: -10, cash: 36000,
           fx: function (s) { if ((s.hygiene || 0) >= 60) { rep(2); return "물에 손을 넣기도 전에 사장이 나를 위아래로 보더니 \"홀 애가 안 나왔어. 너 깔끔하네, 나와\" 했다. 설거지 대신 쟁반을 들었다. 국밥 마흔 그릇을 날랐다. +₩36,000, 평판 +2"; } if (rand() < 0.45) { men(s, -6); hyg(s, -5); return "손등이 갈라져 밤새 쓰렸다. 이불에 피가 묻었다. +₩36,000, 정신 -6, 위생 -5"; } rep(1); return "이모가 \"손 빠르네, 내일도 와\" 했다. +₩36,000, 평판 +1"; } },
-        { labelKo: "앞 가게에서 장갑을 사 온다 (₩3,000, AP 1)", reqCash: 3000, cash: -3000, ap: 1,
-          fx: function (s) { if (rand() < 0.35) { cash(s, 30000); men(s, -3); return "자리 비운 사이 사장이 \"어디 갔다 와!\" 했다. 늦은 만큼 뺐다. +₩30,000, 정신 -3"; } cash(s, 36000); return "장갑 끼니 물이 뜨거운 줄도 몰랐다. 그릇이 쌓이는 속도보다 빨리 닦았다. +₩36,000"; } },
+        { labelKo: "장갑 사 오고 지각비 낸다 (₩9,000, AP 1)", reqCash: 3000, cash: -3000, ap: 1,
+          fx: function (s) { cash(s, 30000); return "앞 가게에서 삼천 원짜리 장갑을 사 왔다. 사장이 \"늦은 만큼 뺀다\" 하며 육천 원을 깠다. 장갑 끼니 물이 뜨거운 줄도 몰랐다. 손은 멀쩡했고, 손에 쥔 건 삼만 원에서 삼천 원 빠진 돈이었다. +₩27,000"; } },
         { labelKo: "이모에게 장갑을 같이 쓰자고 한다 (정신 -2)", men: -2,
           fx: function (s) { cash(s, 36000); if (rand() < p(0.45, (s.reputation || 0) * 0.01)) { stam(s, 6); return "이모가 서랍에서 여분을 꺼내 줬다. 끝나고 깍두기 한 통까지 싸 줬다. +₩36,000, 체력 +6"; } men(s, -4); rep(-1); return "\"나는 맨손으로 이십 년 했어.\" 그 뒤로 이모는 말을 안 걸었다. +₩36,000, 정신 -4, 평판 -1"; } }
       ] },
@@ -152,16 +158,18 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < 0.6) { rep(3); return "3층 총무팀 복사기는 오전 내내 논다는 걸 알고 있었다. 과장 서류를 거기 걸어 두고 내려와 팀장 보고서를 뽑았다. 둘 다 10분 남기고 끝. 평판 +3"; } rep(-1); men(s, -3); return "둘 다 제때 나갔다. 오후에 총무팀이 \"누가 우리 복사기 썼어요?\" 하고 돌았다. 내 사번이 찍혀 있었다. 평판 -1, 정신 -3"; } }
       ] },
 
-    { id: "ch1x_work_weekly_reply", extra: true, act: 2, minDay: 42, card: "money", reqFlags: ["c1x_work_weekly_ask"],
+    { id: "ch1x_work_weekly_reply", extra: true, act: 2, minDay: 56, card: "money", reqFlags: ["c1x_work_weekly_ask"],
       titleKo: "사장의 계산",
       descKo: "마감 때 편의점 사장이 불렀다. \"3주 치 주휴, 계산해 보니 12만 원이더라. 반 줄게. 대신 다음 달부터 주 14시간으로 줄이자. 그럼 서로 깔끔하잖아.\" 돈은 줄고 잠은 는다.",
       choices: [
         { labelKo: "그 조건을 받아들인다 (정신 -3)", men: -3, cash: 60000,
           fx: function (s) { if (rand() < 0.5) { stam(s, 10); return "6만 원이 바로 들어왔다(+₩60,000). 줄어든 시간만큼 낮에 잠을 잤다. 체력 +10"; } men(s, -4); cash(s, -20000); return "6만 원은 들어왔다(+₩60,000). 그다음 주 급여는 줄어든 시간만큼 2만 원 적게 찍혔다(-₩20,000). 정신 -4"; } },
         { labelKo: "12만 원 다 받고 시간은 그대로 (AP 1)", ap: 1,
-          fx: function (s) { if (rand() < p(0.3, (has(s, "c1x_work_weekly_proof") ? 0.25 : 0) + (s.judgment || 0) * 0.01)) { cash(s, 120000); men(s, 5); return (has(s, "c1x_work_weekly_proof") ? "근무표 사진을 보여 줬다. " : "시간을 하나하나 불러 줬다. ") + "사장이 한참 보더니 \"알았어, 그대로 해.\" +₩120,000, 정신 +5"; } cash(s, 60000); men(s, -10); return "6만 원만 보내 왔다. \"그럼 다른 사람 구할게.\" 그 주가 마지막 근무였다. +₩60,000, 정신 -10"; } },
-        { labelKo: "노동청 진정 얘기를 꺼낸다 (정신 -8)", men: -8,
-          fx: function (s) { if (rand() < p(0.35, has(s, "c1x_work_weekly_proof") ? 0.3 : 0)) { cash(s, 120000); judg(s, 1); rep(1); return "사장은 3주 치를 다 계산해 보냈다. 시간은 그대로 두잔다. 그 뒤로 명세서에 주휴 칸이 생겼다. +₩120,000, 판단 +1, 평판 +1"; } rep(-2); men(s, -4); return "\"증거 있어?\" 할 말이 없었다. 다음 주 근무표에 내 칸이 비어 있었다. 평판 -2, 정신 -4"; } }
+          fx: function (s) { if (rand() < p(0.3, (s.judgment || 0) * 0.015)) { cash(s, 120000); men(s, 5); return "날짜와 시간을 하나하나 불러 줬다. 사장이 한참 계산기를 보더니 \"알았어, 그대로 해.\" +₩120,000, 정신 +5"; } cash(s, 60000); men(s, -10); return "6만 원만 보내 왔다. \"그럼 다른 사람 구할게.\" 그 주가 마지막 근무였다. +₩60,000, 정신 -10"; } },
+        { labelKo: "노동청 진정 얘기를 꺼낸다 (정신 -6)", men: -6,
+          fx: function (s) { if (rand() < 0.4) { cash(s, 120000); judg(s, 1); rep(1); return "사장은 3주 치를 다 계산해 보냈다. 시간은 그대로 두잔다. 그 뒤로 명세서에 주휴 칸이 생겼다. +₩120,000, 판단 +1, 평판 +1"; } rep(-2); men(s, -4); return "\"증거 있어?\" 할 말이 없었다. 다음 주 근무표에 내 칸이 비어 있었다. 평판 -2, 정신 -4"; } },
+        { labelKo: "모아 둔 근무표를 내민다 (정신 -6, 평판 -2)", req: function (s) { return has(s, "c1x_work_weekly_proof"); }, men: -6, rep: -2, cash: 120000,
+          msgKo: "폴더를 열어 3주 치 사진을 한 장씩 넘겼다. 사장은 끝까지 보고 12만 원(+₩120,000)을 다 보냈다. 시간도 그대로다. 대신 그날부터 사장은 나한테 농담을 하지 않았다. 계산대 뒤 공기가 얼음 같았다. 정신 -6, 평판 -2" }
       ] },
 
     { id: "ch1x_work_copper", extra: true, act: 2, minDay: 46, place: "scrapyard", card: "work", reqFlags: ["c1_kim_met"],
@@ -185,20 +193,30 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < p(0.45, -((s.trust || {}).npc_scrap_boss || 0) * 0.003)) { tr(s, "npc_scrap_boss", -5); men(s, -5); return "밤에 김 사장이 장부를 보고 전화했다. \"오늘 값 내렸는데. 오만 원 넘게 더 나갔다.\" +₩40,000, 김 사장 신뢰 -5, 정신 -5"; } tr(s, "npc_scrap_boss", 4); rep(2); return "할머니들이 \"오늘은 젊은 사장이네\" 했다. 장부 숫자도 맞았다. +₩40,000, 김 사장 신뢰 +4, 평판 +2"; } },
         { labelKo: "전화로 하나하나 묻는다 (AP 5, 정신 -4)", ap: 5, men: -4, cash: 40000,
           fx: function (s) { if (rand() < 0.35) { tr(s, "npc_scrap_boss", -3); return "열 번째 전화에 김 사장이 \"아파서 누웠는데 좀 알아서 해\" 했다. +₩40,000, 김 사장 신뢰 -3"; } tr(s, "npc_scrap_boss", 6); judg(s, 1); return "통화 끝에 김 사장이 \"너 이제 저울 볼 줄 아네\" 했다. +₩40,000, 김 사장 신뢰 +6, 판단 +1"; } },
-        { labelKo: "오늘은 문 닫는다고 한다 (평판 -2)", rep: -2,
-          fx: function (s) { if (rand() < 0.5) { tr(s, "npc_scrap_boss", 3); return "김 사장이 \"모르면 닫는 게 맞아\" 했다. 일당은 없었다. 김 사장 신뢰 +3"; } men(s, -6); return "박스를 가득 실은 할머니가 언덕을 도로 내려갔다. 그 등이 오래 남았다. 정신 -6"; } }
+        { labelKo: "오늘은 문 닫는다고 한다 (평판 -2, 정신 -4)", rep: -2, men: -4, trust: { npc_scrap_boss: 3 },
+          msgKo: "박스를 가득 실은 할머니가 언덕을 도로 내려갔다. 그 등이 오래 남았다. 일당은 없었다. 밤에 김 사장이 \"모르면 닫는 게 맞아\" 했다. 김 사장 신뢰 +3" }
       ] },
 
     { id: "ch1x_work_forklift", extra: true, act: 3, minDay: 64, place: "jobcenter", card: "study",
       titleKo: "지게차 과정",
-      descKo: "고용센터에 국비 지게차 과정 공고. 3주, 평일 낮, 자부담 ₩45,000. 따면 물류 일당이 이삼만 원 오른다는데, 그 3주 동안 낮 일은 못 한다.",
+      descKo: "고용센터에 국비 지게차 과정 공고. 3주, 평일 낮, 자부담 ₩45,000. 따면 물류 일당이 이삼만 원 오른다는데, 그 3주 동안 낮 일은 못 하고 실기는 3주 뒤에야 본다.",
       choices: [
-        { labelKo: "신청한다 (₩45,000, AP 3)", reqCash: 45000, cash: -45000, ap: 3, judg: 1,
-          fx: function (s) { var g = p(0.45, (s.judgment || 0) * 0.02 + ((s.stamina || 0) - 50) * 0.004), r = rand(); if (r < g * 0.35) { setF(s, "c1x_work_forklift"); men(s, 8); rep(3); return "실기 날 팔레트를 한 번에 올렸다. 감독관이 \"어디서 몰아 봤어요?\" 하더니 물류센터 구인 번호를 적어 줬다. 지갑에 작은 카드가 생겼다. 정신 +8, 평판 +3, 판단 +1"; } if (r < g) { setF(s, "c1x_work_forklift"); men(s, 4); return "두 번째 시도에 겨우 붙었다. 카드는 작고, 손바닥엔 핸들 자국이 남았다. 정신 +4, 판단 +1"; } cash(s, -15000); men(s, -6); return "실기에서 팔레트를 기울였다. 재시험 접수비 만오천 원을 또 냈다. -₩15,000, 정신 -6, 판단 +1"; } },
-        { labelKo: "저녁반 자리를 기다려 본다 (AP 1)", ap: 1, reqCash: 25000,
-          fx: function (s) { if (rand() < 0.35) { cash(s, -25000); men(s, 5); judg(s, 1); setF(s, "c1x_work_forklift"); return "저녁반 취소 자리가 났다. 지원이 더 붙어 이만오천 원만 냈다. 낮엔 일하고 밤엔 시동을 걸어 3주 뒤 카드를 받았다. -₩25,000, 정신 +5, 판단 +1"; } men(s, -4); return "대기 번호 14번. 이번 기수는 안 될 것 같다. 정신 -4"; } },
-        { labelKo: "지금은 일당이 먼저다 (정신 -3)", men: -3,
-          fx: function (s) { if (rand() < 0.55) { cash(s, 45000); return "그 주에 상하차 이틀을 했다. 옆에서 지게차 모는 사람 일당이 나보다 삼만 원 많았다. +₩45,000"; } men(s, -4); return "한파에 현장이 줄줄이 멈췄다. 공고도 놓치고 일도 놓쳤다. 정신 -4"; } }
+        { labelKo: "낮반에 신청한다 (₩45,000, AP 3)", reqCash: 45000, cash: -45000, ap: 3, judg: 1, setFlags: ["c1x_work_forklift_try"],
+          msgKo: "접수증 한 장과 교재 한 권. 3주 동안 낮 일은 접었다. 첫날 시동을 걸자 의자 밑에서 엔진이 웅웅 울렸다. 붙을지는 실기 날 가 봐야 안다. 판단 +1" },
+        { labelKo: "저녁반을 기다린다 (AP 1, 되면 ₩25,000)", ap: 1, reqCash: 25000,
+          fx: function (s) { if (rand() < p(0.3, (s.reputation || 0) * 0.01)) { cash(s, -25000); setF(s, "c1x_work_forklift_try"); return "저녁반 취소 자리가 났다. 지원이 더 붙어 이만오천 원(-₩25,000)만 냈다. 낮엔 일하고 밤엔 시동을 건다. 실기는 3주 뒤."; } men(s, -4); return "대기 번호 14번. 이번 기수는 안 될 것 같다. 정신 -4"; } },
+        { labelKo: "지금은 일당이 먼저다 (AP 4, 체력 -15)", ap: 4, stam: -15, cash: 45000,
+          msgKo: "그 주에 상하차 이틀을 했다. +₩45,000. 옆에서 지게차 모는 사람 일당이 나보다 삼만 원 많았다. 그 사람은 앉아서 일했다." }
+      ] },
+
+    { id: "ch1x_work_forklift_exam", extra: true, act: 3, actTo: 4, minDay: 84, card: "exam", reqFlags: ["c1x_work_forklift_try"],
+      titleKo: "지게차 실기 날",
+      descKo: "실기 시험장. 콘 사이로 팔레트를 들고 S자로 빠져나와 2단 선반에 올리면 끝이다. 앞 사람이 콘을 건드려 바로 내려왔다. 접수처 옆에 '시험 전 연습 30분 ₩15,000' 종이가 붙어 있다.",
+      choices: [
+        { labelKo: "연습 30분을 끊는다 (₩15,000)", reqCash: 15000, cash: -15000,
+          fx: function (s) { if (rand() < p(0.6, (s.judgment || 0) * 0.015 + ((s.stamina || 0) - 50) * 0.004)) { setF(s, "c1x_work_forklift"); men(s, 8); rep(2); return "연습장에서 포크 높이를 손에 익혔다. 실기에서 팔레트가 한 번에 올라갔다. 감독관이 물류센터 구인 번호를 적어 줬다. 지갑에 작은 카드가 생겼다. 정신 +8, 평판 +2"; } men(s, -6); return "연습 땐 됐는데 실기에서 콘 하나를 스쳤다. 다음 기수에 다시 오라고 했다. 정신 -6"; } },
+        { labelKo: "그냥 바로 본다 (정신 -2)", men: -2,
+          fx: function (s) { if (rand() < p(0.4, (s.judgment || 0) * 0.015 + ((s.stamina || 0) - 50) * 0.004)) { setF(s, "c1x_work_forklift"); men(s, 6); return "핸들을 쥔 손이 젖었다. 그래도 팔레트는 선반 위에 얌전히 앉았다. 카드는 작고, 손바닥엔 핸들 자국이 남았다. 정신 +6"; } if (s.cash < 15000) { men(s, -8); return "실기에서 팔레트를 기울였다. 재시험 접수비 만오천 원이 없어 다음 기수로 밀렸다. 정신 -8"; } cash(s, -15000); men(s, -5); return "실기에서 팔레트를 기울였다. 그 자리에서 재시험 접수비를 또 냈다. -₩15,000, 정신 -5"; } }
       ] },
 
     { id: "ch1x_work_shred", extra: true, act: 3, minDay: 66, place: "office", card: "office",
@@ -229,24 +247,24 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     { id: "ch1x_work_seol_rush", extra: true, act: 4, minDay: 91, card: "market", reqFlags: ["c1x_work_ricecake"],
       when: function (s) { return s.day <= 98; },
       titleKo: "설 대목 떡집",
-      descKo: "설 앞 주, 떡집 할아버지 전화. \"대목이야. 닷새 새벽부터 밤까지 해 주면 ₩300,000. 대신 그 주엔 다른 일 못 해.\" 귀에 아직 가래떡 기계 소리가 남아 있다.",
+      descKo: "설 앞 주, 떡집 할아버지 전화. \"대목이야. 설 전 이틀만 새벽 네 시부터 밤까지 해 주면 ₩140,000. 대신 그 이틀은 다른 일 못 해.\" 귀에 아직 가래떡 기계 소리가 남아 있다.",
       choices: [
-        { labelKo: "닷새 다 한다 (AP 4, 체력 -25)", ap: 4, stam: -25,
-          fx: function (s) { if (rand() < p(0.5, ((s.stamina || 0) - 50) * 0.008)) { cash(s, 300000); return "떡 써는 기계 앞에서 닷새를 보냈다. 마지막 날 할아버지가 봉투에 떡국 떡 한 봉지를 얹었다. +₩300,000"; } cash(s, 180000); stam(s, -10); men(s, -6); return "사흘째 손목이 부었다. 남은 이틀은 할아버지 손자가 대신 섰다. +₩180,000, 체력 -10, 정신 -6"; } },
-        { labelKo: "새벽 반나절만 한다고 한다 (AP 2, 체력 -10)", ap: 2, stam: -10,
-          fx: function (s) { if (rand() < 0.55) { cash(s, 150000); return "\"그것도 어디야.\" 새벽 다섯 날, 오전마다 떡판을 날랐다. +₩150,000"; } cash(s, 75000); men(s, -4); return "사흘째부터 할아버지가 다른 사람을 들였다. 내 반나절은 이틀로 끝났다. +₩75,000, 정신 -4"; } },
-        { labelKo: "다른 일이 있다고 거절한다 (정신 -3)", men: -3,
-          fx: function (s) { if (rand() < 0.5) { cash(s, 120000); return "그 주엔 원래 하던 일을 했다. 할아버지는 \"그래, 내년에\" 했다. +₩120,000"; } men(s, -5); return "원래 일은 설 앞이라 쉬었다. 떡집 앞을 지나가는데 줄이 골목 끝까지 있었다. 정신 -5"; } }
+        { labelKo: "이틀 다 한다 (AP 8, 체력 -25)", ap: 8, stam: -25,
+          fx: function (s) { if (rand() < p(0.5, ((s.stamina || 0) - 50) * 0.008)) { cash(s, 140000); return "떡 써는 기계 앞에서 이틀을 보냈다. 마지막 날 할아버지가 봉투에 떡국 떡 한 봉지를 얹었다. +₩140,000"; } cash(s, 80000); stam(s, -10); men(s, -6); return "첫날 밤 손목이 부었다. 둘째 날 오후부턴 할아버지 손자가 대신 섰다. 반 조금 넘게 받았다. +₩80,000, 체력 -10, 정신 -6"; } },
+        { labelKo: "새벽 반나절씩만 한다 (AP 4, 체력 -10)", ap: 4, stam: -10,
+          fx: function (s) { if (rand() < 0.55) { cash(s, 60000); stam(s, 6); return "\"그것도 어디야.\" 이틀 새벽 떡판을 날랐다. 육만 원(+₩60,000)에 떡국 떡 한 봉지가 따라왔다. 떡국 두 그릇에 체력 +6"; } cash(s, 30000); men(s, -4); return "둘째 날은 할아버지가 다른 사람을 들였다. 내 반나절은 하루로 끝났다. +₩30,000, 정신 -4"; } },
+        { labelKo: "원래 일에 간다 (AP 4, 체력 -8, 정신 -3)", ap: 4, stam: -8, men: -3, cash: 50000,
+          msgKo: "원래 현장에서 하루 일당 오만 원을 받았다(+₩50,000). 돌아오는 길에 떡집 앞을 지났다. 줄이 골목 끝까지 있었다. 할아버지는 \"그래, 내년에\" 했다." }
       ] },
 
     { id: "ch1x_work_record", extra: true, act: 4, minDay: 93, place: "jobcenter", card: "legal",
       titleKo: "근로내역 확인서",
-      descKo: "고용센터 창구. 지난 넉 달 일한 곳을 다 적으면 일용직 근로내역이 경력으로 잡히고 훈련 우선순위도 오른다. 문제는 현금으로 받은 날이 절반이라는 거다.",
+      descKo: "고용센터 창구. 지난 석 달 남짓 일한 곳을 다 적으면 일용직 근로내역이 경력으로 잡히고 훈련 우선순위도 오른다. 문제는 현금으로 받은 날이 절반이라는 거다.",
       choices: [
         { labelKo: "기억나는 대로 다 적는다 (AP 3)", ap: 3, judg: 1,
-          fx: function (s) { if (rand() < p(0.4, has(s, "c1x_work_kang") ? 0.2 : 0)) { cred(s, 15); rep(2); return (has(s, "c1x_work_kang") ? "강 씨가 현장 날짜를 문자로 다 불러 줬다. " : "") + "넉 달이 종이 두 장에 줄줄이 찍혔다. 신용 +15, 평판 +2, 판단 +1"; } men(s, -4); return "\"신고 안 된 날은 인정이 안 돼요.\" 적은 날의 절반이 지워졌다. 정신 -4, 판단 +1"; } },
+          fx: function (s) { if (rand() < p(0.4, has(s, "c1x_work_kang") ? 0.2 : 0)) { cred(s, 15); rep(2); return (has(s, "c1x_work_kang") ? "강 씨가 현장 날짜를 문자로 다 불러 줬다. " : "") + "석 달 남짓이 종이 두 장에 줄줄이 찍혔다. 신용 +15, 평판 +2, 판단 +1"; } men(s, -4); return "\"신고 안 된 날은 인정이 안 돼요.\" 적은 날의 절반이 지워졌다. 정신 -4, 판단 +1"; } },
         { labelKo: "신고된 날만 깔끔하게 적는다 (AP 1)", ap: 1, cred: 5,
-          fx: function (s) { if (rand() < 0.5) { men(s, -4); return "\"이 정도로는 우선순위가 안 돼요.\" 서류는 얇았다. 신용 +5, 정신 -4"; } return "빠르고 깔끔했다. 넉 달 중 한 달 반만 남았다. 신용 +5"; } },
+          fx: function (s) { if (rand() < 0.5) { men(s, -4); return "\"이 정도로는 우선순위가 안 돼요.\" 서류는 얇았다. 신용 +5, 정신 -4"; } return "빠르고 깔끔했다. 석 달 중 한 달 반만 남았다. 신용 +5"; } },
         { labelKo: "현금 준 사장들께 전화한다 (AP 4, 정신 -6)", ap: 4, men: -6,
           fx: function (s) { if (rand() < p(0.3, (s.reputation || 0) * 0.01)) { cred(s, 20); judg(s, 1); return "두 곳이 \"그 정도야 해 주지\" 하며 신고를 넣어 줬다. 신용 +20, 판단 +1"; } rep(-3); return "\"그거 신고하면 나 세금 나와.\" 한 사장은 \"다시는 부르지 말라\"며 끊었다. 평판 -3"; } }
       ] },
@@ -267,12 +285,12 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       titleKo: "돈통이 모자라",
       descKo: "설 지나 반찬가게 사장님이 허리를 다쳐 계산대를 일주일 맡겼다. 하루 ₩60,000. 첫날 마감, 돈통이 장부보다 ₩23,000 모자란다. 거스름을 잘못 준 건지, 누가 꺼내 간 건지 모르겠다.",
       choices: [
-        { labelKo: "내 돈으로 채워 넣는다 (₩23,000)", reqCash: 23000, cash: -23000,
-          fx: function (s) { if (rand() < 0.45) { cash(s, 23000); rep(2); return "다음 날 사장님 딸이 \"아, 그거 제가 아침에 가져갔어요\" 했다. 돌려받았다. +₩23,000, 평판 +2"; } men(s, -3); return "아무도 몰랐다. 나만 알았다. 정신 -3"; } },
+        { labelKo: "내 돈으로 채워 넣는다 (₩23,000, 정신 -3)", reqCash: 23000, cash: -23000, men: -3,
+          fx: function (s) { cash(s, 60000); return "내 지갑에서 이만삼천 원을 꺼내 돈통에 넣었다. 저녁에 일당 육만 원을 받았으니 손에 남은 건 삼만칠천 원(+₩37,000). 장부는 맞았다. 이 일은 나만 안다."; } },
         { labelKo: "사장님께 있는 그대로 말한다 (정신 -5)", men: -5, integ: 1,
-          fx: function (s) { if (rand() < p(0.4, (s.reputation || 0) * 0.01 + (has(s, "c1x_work_fishstall") ? 0.2 : 0))) { rep(2); return (has(s, "c1x_work_fishstall") ? "생선 좌판 할머니가 \"그 총각 셈 바르더라\" 거들었다. " : "") + "사장님이 \"첫날은 다 그래\" 했다. 평판 +2"; } cash(s, -23000); return "\"그럼 일당에서 빼자.\" 말투는 부드러웠는데 돈은 빠졌다. -₩23,000"; } },
+          fx: function (s) { if (rand() < p(0.4, (s.reputation || 0) * 0.01 + (has(s, "c1x_work_fishstall") ? 0.2 : 0))) { cash(s, 60000); rep(2); return (has(s, "c1x_work_fishstall") ? "생선 좌판 할머니가 \"그 총각 셈 바르더라\" 거들었다. " : "") + "사장님이 \"첫날은 다 그래\" 하며 일당 육만 원을 다 줬다. +₩60,000, 평판 +2"; } cash(s, 37000); return "\"그럼 일당에서 빼자.\" 말투는 부드러웠는데 육만 원에서 이만삼천 원이 빠졌다. +₩37,000"; } },
         { labelKo: "영수증 더미로 다시 맞춰 본다 (AP 3)", ap: 3,
-          fx: function (s) { if (rand() < p(0.3, (s.judgment || 0) * 0.03)) { judg(s, 1); return "카드 결제 하나가 현금 칸에 두 번 적혀 있었다. 돈통은 맞았다. 판단 +1"; } cash(s, -23000); men(s, -4); return "밤 열 시까지 들여다봤지만 못 찾았다. 결국 내 돈으로 채웠다. -₩23,000, 정신 -4"; } }
+          fx: function (s) { if (rand() < p(0.3, (s.judgment || 0) * 0.03)) { cash(s, 60000); judg(s, 1); return "카드 결제 하나가 현금 칸에 두 번 적혀 있었다. 돈통은 맞았다. 일당 +₩60,000, 판단 +1"; } cash(s, 37000); men(s, -4); return "밤 열 시까지 들여다봤지만 못 찾았다. 결국 일당에서 이만삼천 원을 뺐다. +₩37,000, 정신 -4"; } }
       ] },
 
     { id: "ch1x_work_office_move", extra: true, act: 4, minDay: 104, place: "office", card: "moving",
@@ -280,11 +298,13 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: function (s) { if (office(s)) return "토요일, 회사가 두 층 아래로 사무실을 옮긴다. 이삿짐 업체는 월요일부터라 오 팀장 말로는 '자율 참여'. 단체방엔 '저 갑니다'가 다섯 개. 건물 뒤 하역장엔 관리실 지게차가 서 있다."; return (has(s, "c1x_work_card") ? "생수 배달 때 명함을 준 그 직원에게서 연락이 왔다. " : "용달 사장이 하루 일을 불렀다. ") + "작은 회사 사무실 이사, 일당 ₩100,000. 엘리베이터는 하나, 캐비닛은 열두 개. 하역장에 지게차가 한 대 서 있다."; },
       choices: [
         { labelKo: "캐비닛부터 맡는다 (AP 3, 체력 -15)", ap: 3, stam: -15,
-          fx: function (s) { var o = office(s), c = has(s, "c1x_work_card"); if (has(s, "c1x_work_forklift") && rand() < 0.8) { if (o) { rep(4); return "관리실에 자격증을 보여 주고 지게차 키를 받았다. 캐비닛을 팔레트째 내렸다. 오 팀장이 \"그런 것도 할 줄 알아?\" 했다. 평판 +4"; } cash(s, 120000); return "지게차 카드를 보여 주자 관리실이 키를 내줬다. 캐비닛 열두 개가 한 시간 만에 내려왔다. 사장이 이만 원을 얹어 줬다. +₩120,000"; } if (rand() < 0.3) { stam(s, -8); if (o) { rep(1); return "캐비닛 모서리에 허리를 찧었다. 그래도 오 팀장이 \"고생했다\" 했다. 체력 -8, 평판 +1"; } cash(s, 70000); return "캐비닛 모서리가 벽을 찍었다. 도배값 삼만 원을 뺐다. +₩70,000, 체력 -8"; } if (o) { rep(3); return "제일 무거운 걸 먼저 끝냈다. 다들 나를 다시 봤다. 평판 +3"; } cash(s, 100000); if (c) { rep(2); return "열두 개를 다 내렸다. 그 직원이 \"다음에도 부를게요\" 하며 다른 팀에도 내 번호를 돌렸다. +₩100,000, 평판 +2"; } return "열두 개를 다 내렸다. 용달 사장이 봉투를 세어 보지도 않고 줬다. +₩100,000"; } },
+          fx: function (s) { var o = office(s), c = has(s, "c1x_work_card"); if (rand() < 0.3) { stam(s, -8); if (o) { rep(1); return "캐비닛 모서리에 허리를 찧었다. 그래도 오 팀장이 \"고생했다\" 했다. 체력 -8, 평판 +1"; } cash(s, 70000); return "캐비닛 모서리가 벽을 찍었다. 도배값 삼만 원을 뺐다. +₩70,000, 체력 -8"; } if (o) { rep(3); return "제일 무거운 걸 먼저 끝냈다. 다들 나를 다시 봤다. 평판 +3"; } cash(s, 100000); if (c) { rep(2); return "열두 개를 다 내렸다. 그 직원이 \"다음에도 부를게요\" 하며 다른 팀에도 내 번호를 돌렸다. +₩100,000, 평판 +2"; } return "열두 개를 다 내렸다. 용달 사장이 봉투를 세어 보지도 않고 줬다. +₩100,000"; } },
         { labelKo: "짐 목록 적는 일을 맡는다 (AP 2)", ap: 2,
           fx: function (s) { var o = office(s); if (rand() < p(0.45, (s.judgment || 0) * 0.03)) { if (o) { rep(2); return "상자마다 번호를 붙였다. 월요일에 아무도 물건을 안 찾았다. 평판 +2"; } cash(s, 80000); return "목록 덕에 짐이 제자리를 찾았다. 힘을 덜 쓴 만큼 덜 받았다. +₩80,000"; } if (o) { rep(-2); return "번호가 두 개씩 겹쳤다. 월요일 아침 내내 \"이 상자 누구 거야\"가 들렸다. 평판 -2"; } cash(s, 60000); men(s, -3); return "목록이 꼬여 다시 옮겼다. \"일을 두 번 했네\" 하며 덜 줬다. +₩60,000, 정신 -3"; } },
         { labelKo: "오전만 하고 빠진다 (AP 1, 정신 -3)", ap: 1, men: -3,
-          fx: function (s) { var o = office(s); if (rand() < 0.5) { if (o) { rep(-2); return "단체방에 올라온 이사 끝 사진에 나만 없었다. 평판 -2"; } cash(s, 40000); return "반나절 값만 받았다. 오후 짐이 더 무거웠다는 얘기를 들었다. +₩40,000"; } if (o) { stam(s, 6); return "아무도 뭐라 하지 않았다. 오후엔 모처럼 낮잠을 잤다. 체력 +6"; } cash(s, 50000); return "오전에 큰 짐이 다 끝나서 반값을 넉넉히 받았다. +₩50,000"; } }
+          fx: function (s) { if (office(s)) { rep(-2); return "단체방에 올라온 이사 끝 사진에 나만 없었다. 평판 -2"; } cash(s, 40000); return "반나절 값 사만 원(+₩40,000)만 받았다. 오후 짐이 더 무거웠다는 얘기를 나중에 들었다."; } },
+        { labelKo: "지게차로 내린다 (AP 2, 지게차 자격이 있을 때)", ap: 2, req: function (s) { return has(s, "c1x_work_forklift"); },
+          fx: function (s) { if (office(s)) { rep(4); return "관리실에 자격증을 보여 주고 지게차 키를 받았다. 캐비닛을 팔레트째 내렸다. 오 팀장이 \"그런 것도 할 줄 알아?\" 했다. 평판 +4"; } cash(s, 120000); return "지게차 카드를 보여 주자 관리실이 키를 내줬다. 캐비닛 열두 개가 한 시간 만에 내려왔다. 사장이 이만 원을 얹어 줬다. +₩120,000"; } }
       ] }
   );
 })();

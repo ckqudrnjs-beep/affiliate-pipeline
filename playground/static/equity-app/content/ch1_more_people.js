@@ -26,8 +26,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       choices: [
         { labelKo: "솔직히 말하고 같이 고친다 (AP 2, 정신 -3)", ap: 2, men: -3,
           fx: function (s) { if (rand() < p(0.45, (has(s, "c1_dongsu_close") ? 0.2 : 0) + (s.judgment || 0) * 0.02)) { men(s, 6); return "동수가 펜치로 지퍼 머리를 꾹 눌렀다. 두 번 만에 올라갔다. \"형, 이거 원래 그래.\" 정신 +6"; } men(s, -4); return "고리가 똑 부러졌다. 동수는 괜찮다며 옷핀 세 개로 여몄다. 그 옷핀이 자꾸 눈에 밟혔다. 정신 -4"; } },
-        { labelKo: "수선집에 맡겨 고쳐서 준다 (₩7,000, AP 1)", reqCash: 7000, cash: -7000, ap: 1,
-          fx: function (s) { if (rand() < 0.65) { men(s, 3); return "새 지퍼 머리를 달았다. 동수는 달라진 걸 모르고 받아 갔다. 정신 +3"; } if (s.cash >= 8000) { cash(s, -8000); return "\"지퍼 통째로 갈아야 해요. 팔천 원 더.\" 돌아설 수가 없었다. -₩8,000"; } men(s, -5); return "통째로 갈아야 한단다. 돈이 모자라 벌어진 침낭을 그대로 들고 나왔다. 정신 -5"; } },
+        { labelKo: "지퍼를 통째로 갈아서 준다 (₩15,000, AP 1)", reqCash: 15000, cash: -15000, ap: 1, men: 3,
+          msgKo: "수선집 할아버지가 지퍼를 통째로 갈았다. 동수는 새 지퍼를 몇 번 올렸다 내렸다 하더니 \"이거 원래보다 낫다\" 했다. 정신 +3" },
         { labelKo: "말없이 개어서 돌려준다", integ: -1,
           fx: function (s) { if (rand() < p(0.5, has(s, "c1_wary_dongsu") ? -0.15 : 0)) { men(s, -7); return "저녁에 동수가 침낭을 들고 왔다. \"형, 지퍼.\" 그 말뿐이었다. 정신 -7"; } men(s, -2); return "동수는 아무 말 없었다. 그날 밤 동수가 어떻게 잤을지 생각했다. 정신 -2"; } }
       ] },
@@ -52,9 +52,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "할아버지께 드린다 (체력 -5)", stam: -5,
           fx: function (s) { if (rand() < 0.45) { stam(s, 8); rep(1); return "직원이 보고 있었다. 창고에서 솜 조끼 하나를 꺼내 줬다. 체력 +8, 평판 +1"; } stam(s, -4); men(s, 3); return "할아버지가 내 손등을 두 번 두드렸다. 저녁 바람은 그대로 등을 파고들었다. 체력 -4, 정신 +3"; } },
         { labelKo: "먼저 잡았다며 가져간다 (평판 -2)", rep: -2, stam: 12, setFlags: ["c1x_ppl_padding_got"],
-          fx: function (s) { if (rand() < 0.45) { men(s, -6); return "줄 선 아주머니가 \"젊은 사람이\" 하고 혀를 찼다. 패딩은 따뜻했다 (체력 +12). 귀가 화끈거렸다. 정신 -6"; } men(s, -1); return "할아버지는 아무 말 없이 상자를 다시 뒤졌다. 지퍼를 끝까지 올렸다. 체력 +12, 정신 -1"; } },
-        { labelKo: "직원에게 정해 달라고 한다 (AP 2)", ap: 2,
-          fx: function (s) { if (s.housingId === "street_box" && rand() < 0.6) { stam(s, 12); setF(s, "c1x_ppl_padding_got"); return "직원이 사정을 몇 마디 묻더니 패딩을 내 쪽으로 밀었다. 할아버지는 다음 주 물량에 이름을 올렸다. 체력 +12"; } stam(s, -3); men(s, -3); return "\"그럼 둘 다 다음 주에 오세요.\" 패딩은 상자 안으로 다시 들어갔다. 체력 -3, 정신 -3"; } }
+          fx: function (s) { if (rand() < p(0.45, (s.reputation || 0) * 0.01)) { men(s, -6); return "줄 선 아주머니가 \"젊은 사람이\" 하고 혀를 찼다. 패딩은 따뜻했다 (체력 +12). 귀가 화끈거렸다. 정신 -6"; } men(s, -1); return "할아버지는 아무 말 없이 상자를 다시 뒤졌다. 지퍼를 끝까지 올렸다. 체력 +12, 정신 -1"; } },
       ] },
 
     { id: "ch1x_ppl_homework", extra: true, act: 1, minDay: 6, place: "library", card: "library",
@@ -69,7 +67,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < 0.4) { men(s, -3); return "아이는 \"삼촌도 몰라요?\" 하고 다른 데로 갔다. 사실 아는 문제였다. 정신 -3"; } return "아이 엄마가 고개를 끄덕이고 아이를 데려갔다. 괜히 내가 안심했다."; } }
       ] },
 
-    { id: "ch1x_ppl_letters", extra: true, act: 1, minDay: 12, place: "scrapyard", card: "luck",
+    { id: "ch1x_ppl_letters", extra: true, act: 1, minDay: 12, place: "scrapyard", card: "street",
       reqFlags: ["c1_kim_met"],
       titleKo: "편지 뭉치",
       descKo: "김 사장 저울 위 폐지 더미에서 고무줄로 묶은 편지 뭉치가 나왔다. 누렇게 바랜 봉투가 서른 통쯤. 받는 사람 주소는 이 동네 윗골목이다. 폐지 값으로는 몇백 원.",
@@ -92,7 +90,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "잘 지낸다고 둘러댄다", integ: -1, setFlags: ["c1x_ppl_classmate", "c1x_ppl_bluffed"],
           fx: function (s) { if ((s.hygiene || 0) < 40 && rand() < 0.6) { men(s, -6); return "\"회사 다니지\" 하는데 민재 눈이 내 소매 끝에 머물렀다. 둘 다 못 본 척했다. 정신 -6"; } men(s, 3); return "민재는 \"역시\" 하고 웃었다. 단톡방에 초대한다며 번호를 찍어 갔다. 정신 +3"; } },
         { labelKo: "대답 대신 민재 근황부터 묻는다 (AP 1)", ap: 1, setFlags: ["c1x_ppl_classmate"],
-          fx: function (s) { if (rand() < p(0.45, (s.judgment || 0) * 0.02)) { men(s, 3); judg(s, 1); return "민재는 회사 얘기를 사십 분 했다. 물류센터 신입이 자꾸 그만둔다는 말이 귀에 걸렸다. 나는 내 얘기를 한 줄도 안 했다. 정신 +3, 판단 +1"; } cash(s, -4500); men(s, -2); return "민재 얘기만 한 시간. 일어서는데 민재가 \"이번엔 네가 사라\" 했다. 내 커피값까지 둘이 4,500원. -₩4,500, 정신 -2"; } }
+          fx: function (s) { if (rand() < p(0.45, (s.judgment || 0) * 0.02)) { men(s, 3); judg(s, 1); return "민재는 회사 얘기를 사십 분 했다. 물류센터 신입이 자꾸 그만둔다는 말이 귀에 걸렸다. 나는 내 얘기를 한 줄도 안 했다. 정신 +3, 판단 +1"; } if (s.cash < 4500) { men(s, -6); return "민재 얘기만 한 시간. 일어서는데 민재가 \"이번엔 네가 사라\" 했다. 잔고가 모자라 카드가 두 번 튕겼다. 민재가 말없이 자기 카드를 내밀었다. 정신 -6"; } cash(s, -4500); men(s, -2); return "민재 얘기만 한 시간. 일어서는데 민재가 \"이번엔 네가 사라\" 했다. 내 커피값까지 둘이 4,500원. -₩4,500, 정신 -2"; } }
       ] },
 
     { id: "ch1x_ppl_scarf", extra: true, act: 2, minDay: 42, place: "park", card: "park",
@@ -115,19 +113,19 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       choices: [
         { labelKo: "지금 305호 문을 두드린다 (정신 -2)", men: -2,
           fx: function (s) { if (rand() < p(0.45, (s.reputation || 0) * 0.01)) { stam(s, 5); return "305호가 눈을 비비며 받았다. 다음 날 내 문고리에 만두 한 봉지가 걸려 있었다. 체력 +5"; } men(s, -4); return "\"자는 거 몰라요?\" 상자를 낚아채듯 받고 문이 닫혔다. 정신 -4"; } },
-        { labelKo: "내 방에 뒀다가 아침에 준다 (AP 1)", ap: 1,
-          fx: function (s) { if (rand() < p(0.4, (s.judgment || 0) * 0.03)) { stam(s, 6); men(s, 2); return "복도 끝 비상구 계단참에 상자를 내놨다. 밤새 꽁꽁 얼었다. 305호가 만두를 반 덜어 줬다. 체력 +6, 정신 +2"; } cash(s, -8000); men(s, -3); return "아침에 보니 상자 밑이 축축했다. 녹은 만두를 보고 305호가 한숨을 쉬었다. 반값은 내가 물었다. -₩8,000, 정신 -3"; } },
+        { labelKo: "찬 계단참에 뒀다가 아침에 준다 (AP 1)", ap: 1,
+          fx: function (s) { if (rand() < p(0.4, (s.judgment || 0) * 0.03)) { stam(s, 6); men(s, 2); return "복도 끝 비상구 계단참에 상자를 내놨다. 밤새 꽁꽁 얼었다. 305호가 만두를 반 덜어 줬다. 체력 +6, 정신 +2"; } if (s.cash < 8000) { men(s, -6); return "밤사이 누가 상자를 계단참 난방기 옆으로 옮겨 놨다. 녹은 만두를 보고 305호가 한숨을 쉬었다. 물어 줄 돈이 없어 고개만 숙였다. 정신 -6"; } cash(s, -8000); men(s, -3); return "밤사이 누가 상자를 계단참 난방기 옆으로 옮겨 놨다. 녹은 만두를 보고 305호가 한숨을 쉬었다. 반값은 내가 물었다. -₩8,000, 정신 -3"; } },
         { labelKo: "박씨에게 맡긴다 (AP 1)", ap: 1,
           fx: function (s) { if (((s.trust || {}).npc_goshiwon_mgr || 0) >= 20 && rand() < 0.75) { tr(s, "npc_goshiwon_mgr", 2); return "박씨가 사무실 냉동고에 넣었다. \"이런 건 나한테 가져와.\" 그 말투가 처음으로 부드러웠다. 총무 신뢰 +2"; } men(s, -4); return "박씨는 자리에 없었다. 사무실 문 앞에 상자를 두고 쪽지만 붙였다. 저녁에 305호가 물이 흥건한 상자를 들고 내 방을 쳐다봤다. 정신 -4"; } }
       ] },
 
-    { id: "ch1x_ppl_prescription", extra: true, act: 2, minDay: 46, place: "hospital", card: "neighbor",
+    { id: "ch1x_ppl_prescription", extra: true, act: 2, minDay: 46, place: "hospital", card: "health",
       titleKo: "돋보기를 두고 와서",
       descKo: "동네 의원 대기실. 옆자리 할머니가 처방전을 내 쪽으로 들이민다. \"총각, 이거 하루 몇 번 먹으라는 거유? 돋보기를 두고 왔어.\" 약 이름만 다섯 줄이다.",
       choices: [
         { labelKo: "읽어 드리고 약국까지 모신다 (AP 2)", ap: 2,
           fx: function (s) { if (rand() < p(0.45, (s.judgment || 0) * 0.03)) { men(s, 6); rep(2); return "약사가 봉투에 \"아침 저녁\"을 크게 적어 줬다. 할머니가 내 주머니에 사탕을 한 줌 넣었다. 정신 +6, 평판 +2"; } stam(s, -5); men(s, -2); return "약국 가는 길에 할머니는 손자 얘기를 한 시간 했다. 내 볼일은 내일로 밀렸다. 체력 -5, 정신 -2"; } },
-        { labelKo: "겹치는 약이 있나 짚어 본다 (AP 1, 판단 8↑)", ap: 1,
+        { labelKo: "겹치는 약이 있나 본다 (AP 1, 판단 8 이상)", ap: 1,
           req: function (s) { return (s.judgment || 0) >= 8; },
           fx: function (s) { if (rand() < 0.65) { men(s, 6); rep(2); judg(s, 1); return "두 줄이 할머니가 집에서 먹는 혈압약과 같은 성분이었다. 약사가 \"잘 보셨네\" 하고 하나를 뺐다. 정신 +6, 평판 +2, 판단 +1"; } men(s, -4); return "\"그건 같이 드셔도 돼요.\" 약사 한마디에 끝났다. 괜히 할머니만 불안하게 했다. 정신 -4"; } },
         { labelKo: "간호사에게 여쭤보시라 한다 (정신 -2)", men: -2,
@@ -163,14 +161,12 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     { id: "ch1x_ppl_rice_cooker", extra: true, act: 3, minDay: 75, place: "home", card: "neighbor",
       when: function (s) { return s.housingId !== "street_box"; },
       titleKo: "두고 가는 밥솥",
-      descKo: function (s) { return (s.housingId === "goshiwon" ? "옆방 아저씨가 고시원을 나간다." : "아랫집 아저씨가 이사를 간다.") + " 복도에 내놓은 3인용 밥솥. \"쓸 거면 만 원만 줘. 아니면 짐 나르는 거 좀 도와주든가.\" 이삿짐 트럭은 오후 세 시다."; },
+      descKo: function (s) { return (s.housingId === "goshiwon" ? "306호 아저씨가 고시원을 나간다." : "아랫집 아저씨가 이사를 간다.") + " 복도에 내놓은 3인용 밥솥. \"쓸 거면 만 원만 줘. 아니면 짐 나르는 거 좀 도와주든가.\" 이삿짐 트럭은 오후 세 시다."; },
       choices: [
         { labelKo: "만 원 주고 산다 (₩10,000)", reqCash: 10000, cash: -10000,
           fx: function (s) { if (rand() < 0.65) { stam(s, 6); men(s, 5); return "그날 저녁 갓 지은 밥. 반찬은 김 한 봉지였는데 다 먹었다. 체력 +6, 정신 +5"; } men(s, -4); return "고무 패킹이 삭아서 김이 옆으로 샜다. 밥이 설익었다. 정신 -4"; } },
         { labelKo: "짐 나르고 받는다 (AP 3, 체력 -12)", ap: 3, stam: -12,
-          fx: function (s) { if (rand() < 0.5) { stam(s, 8); men(s, 5); return "아저씨가 밥솥에 쌀 2킬로까지 얹어 줬다. \"잘 먹고 살아.\" 체력 +8, 정신 +5"; } stam(s, -6); return "냉장고를 계단으로 내리다 허리가 뜨끔했다. 밥솥은 받았다. 체력 -6"; } },
-        { labelKo: "괜찮다고 사양한다 (정신 -2)", men: -2,
-          fx: function (s) { if (rand() < 0.45) { men(s, -3); return "다음 날 그 밥솥이 쓰레기장 옆에 있었다. 누가 벌써 들고 갔다. 정신 -3"; } return "아저씨가 \"그래, 짐 하나 줄었다\" 하고 웃었다. 저녁은 또 편의점이었다."; } }
+          fx: function (s) { if (rand() < 0.5) { stam(s, 8); men(s, 5); return "아저씨가 밥솥에 쌀 2킬로까지 얹어 줬다. \"잘 먹고 살아.\" 체력 +8, 정신 +5"; } stam(s, -6); return "냉장고를 계단으로 내리다 허리가 뜨끔했다. 밥솥은 받았다. 체력 -6"; } }
       ] },
 
     { id: "ch1x_ppl_dongsu_book", extra: true, act: 3, minDay: 66, place: "library", card: "library",
@@ -178,12 +174,15 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       titleKo: "비 맞은 책",
       descKo: "도서관에서 연체 문자가 왔다. 동수가 '딱 사흘'이라며 빌려 간 자격증 책. 동수는 리어카에 두다 진눈깨비를 맞았다며 퉁퉁 불은 책을 내민다. 변상가 2만 2천 원.",
       choices: [
-        { labelKo: "내가 변상한다 (₩22,000)", reqCash: 22000, cash: -22000,
-          fx: function (s) { if (rand() < 0.5) { cash(s, 10000); men(s, 4); return "다음 날 동수가 만 원짜리 한 장을 접어 내밀었다. \"나머진 다음 주.\" +₩10,000, 정신 +4"; } men(s, -3); return "동수는 고맙다는 말만 했다. 그 말이 맞는 건데 조금 허전했다. 정신 -3"; } },
+        { labelKo: "내가 변상한다 (₩22,000)", reqCash: 22000, cash: -22000, setFlags: ["c1x_ppl_book_owed"],
+          msgKo: "사서가 영수증을 끊어 줬다. 동수가 \"형, 이거 꼭 갚는다\" 하고 영수증 사진을 찍어 갔다. 언제일지는 둘 다 몰랐다." },
         { labelKo: "반씩 내자고 한다 (₩11,000, AP 1)", reqCash: 11000, cash: -11000, ap: 1,
           fx: function (s) { if (rand() < p(0.55, has(s, "c1_dongsu_close") ? 0.15 : 0)) { men(s, 3); return "\"당연하지.\" 동수가 동전까지 털어 반을 맞췄다. 정신 +3"; } men(s, -5); return "\"빌린 건 형 이름이잖아.\" 농담인지 아닌지 모를 말이었다. 정신 -5"; } },
         { labelKo: "같은 책을 중고로 구해 온다 (AP 3)", ap: 3,
-          fx: function (s) { var k = s.knowledge || {}; if (rand() < p(0.4, ((k.it || 0) + (k.economy || 0)) * 0.03)) { cash(s, -8000); judg(s, 1); return "중고 거래로 같은 판을 8천 원에 구했다. 사서가 바코드를 찍고 끝. -₩8,000, 판단 +1"; } cash(s, -22000); men(s, -4); return "구해 온 책은 작년 판이었다. 안 된단다. 결국 변상했다. -₩22,000, 정신 -4"; } }
+          fx: function (s) { var k = s.knowledge || {}; if (rand() < p(0.4, ((k.it || 0) + (k.economy || 0)) * 0.03)) { cash(s, -8000); judg(s, 1); return "중고 거래로 같은 판을 8천 원에 구했다. 사서가 바코드를 찍고 끝. -₩8,000, 판단 +1"; } if (s.cash < 22000) { men(s, -6); cred(s, -5); return "구해 온 책은 작년 판이었다. 안 된단다. 변상할 돈이 모자라 대출 정지가 걸렸고 연체는 독촉 문자로 넘어갔다. 정신 -6, 신용 -5"; } cash(s, -22000); men(s, -4); return "구해 온 책은 작년 판이었다. 안 된단다. 결국 변상했다. -₩22,000, 정신 -4"; } },
+        { labelKo: "사서에게 사정을 말한다 (AP 1, 판단 8 이상)", ap: 1,
+          req: function (s) { return (s.judgment || 0) >= 8; },
+          fx: function (s) { if (rand() < p(0.4, (s.reputation || 0) * 0.01)) { men(s, 4); judg(s, 1); return "사서가 '파손 신고서'를 내밀었다. 빌린 사람 이름 옆에 쓴 사람 이름도 적는 칸이 있었다. 동수가 군말 없이 자기 이름을 썼고 변상은 동수 몫이 됐다. 정신 +4, 판단 +1"; } men(s, -5); return "\"대출자 본인이 변상하셔야 해요.\" 규정집까지 펼쳐 보였다. 내 이름 옆에 '미납'이 찍혔다. 정신 -5"; } }
       ] },
 
     { id: "ch1x_ppl_banchan_line", extra: true, act: 3, minDay: 80, place: "community", card: "community",
@@ -194,8 +193,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < 0.6) { stam(s, 12); if ((s.mental || 0) < 35) { men(s, -5); return "꾸러미는 받았다. 오는 길 내내 알바생 얼굴이 떠올랐다. 체력 +12, 정신 -5"; } men(s, 3); return "알바생이 먼저 \"저도 받아요\" 하고 웃었다. 꾸러미가 묵직했다. 체력 +12, 정신 +3"; } men(s, -5); return "내 앞 두 사람에서 끊겼다. 알바생이 자기 꾸러미를 볼 낯이 없다는 얼굴이었다. 정신 -5"; } },
         { labelKo: "봉사자로 들어가 돕는다 (AP 4, 체력 -8)", ap: 4, stam: -8, rep: 1,
           fx: function (s) { if (rand() < 0.55) { stam(s, 16); return "끝나고 남은 꾸러미 두 개를 봉사자 몫으로 받았다. 하나는 알바생 몫으로 남겨 뒀다. 체력 +16, 평판 +1"; } men(s, -3); return "끝나고 보니 남은 게 없었다. 고맙다는 말만 잔뜩 들었다. 정신 -3, 평판 +1"; } },
-        { labelKo: "돌아서서 반찬가게로 간다 (₩9,000)", reqCash: 9000, cash: -9000, stam: 8,
-          fx: function (s) { if (rand() < 0.35) { stam(s, 4); return "마감 떨이라고 콩자반 한 통을 더 줬다. 체력 +12"; } men(s, -2); return "가게 반찬은 짰다. 줄 서 있던 사람들 생각이 났다. 체력 +8, 정신 -2"; } }
+        { labelKo: "돌아서서 반찬가게로 간다 (₩9,000)", reqCash: 9000, cash: -9000, stam: 8, men: -2,
+          msgKo: "가게 반찬은 짰다. 그래도 사흘 치가 확실히 손에 들렸다(체력 +8). 줄 서 있던 사람들 생각이 나서 정신 -2" }
       ] },
 
     // ───────── 4막: 2월, 설 지나고 ─────────
@@ -208,21 +207,19 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < 0.45) { men(s, -5); return "다음 날 아침 박스가 비어 있었다. 어미가 새끼를 한 마리씩 물고 어디론가 갔다. 정신 -5"; } tr(s, "npc_scrap_boss", 3); men(s, 5); return "어미가 하루 경계하더니 다시 들어갔다. 김 사장이 접시를 옮겨 놨다. 김 사장 신뢰 +3, 정신 +5"; } },
         { labelKo: "동네 단톡방에 입양처를 구한다 (AP 2)", ap: 2,
           fx: function (s) { if (rand() < p(0.3, (s.reputation || 0) * 0.012)) { rep(2); men(s, 6); return "\"그 고물상 총각이 올린 거면\" 하고 두 집이 연락해 왔다. 평판 +2, 정신 +6"; } men(s, -3); return "사진은 귀엽다는 답만 열 개 달렸다. 데려가겠다는 사람은 없었다. 정신 -3"; } },
-        { labelKo: "박스를 비우고 판다 (정신 -6, +₩15,000)", men: -6, cash: 15000,
-          fx: function (s) { if (rand() < 0.5) { tr(s, "npc_scrap_boss", -3); return "새끼들을 헌 담요째 담벼락 밑으로 옮겼다. 박스 값 만오천 원이 손에 들어왔다. 김 사장이 \"독하네\" 했다. 김 사장 신뢰 -3"; } return "새끼들을 헌 담요째 담벼락 밑으로 옮겼다. 박스 값 만오천 원. 김 사장은 말없이 우유 접시를 그쪽으로 옮겼다."; } }
+        { labelKo: "박스를 비우고 판다 (정신 -6, +₩15,000)", men: -6, cash: 15000, trust: { npc_scrap_boss: -3 },
+          msgKo: "새끼들을 헌 담요째 담벼락 밑으로 옮겼다. 박스 값 만오천 원이 손에 들어왔다. 김 사장이 \"독하네\" 하고는 말없이 우유 접시를 그쪽으로 옮겼다. 김 사장 신뢰 -3" }
       ] },
 
     { id: "ch1x_ppl_guardian", extra: true, act: 4, minDay: 100, place: "hospital", card: "health",
       when: function (s) { return s.housingId !== "street_box"; },
       titleKo: "보호자 한 명",
-      descKo: function (s) { return (s.housingId === "goshiwon" ? "옆방" : "아랫집") + " 아저씨가 위내시경을 받는다. 수면이라 보호자가 있어야 한단다. \"가족이 다 지방이라서. 한 시간만 앉아 있어 주면 안 될까.\" 오전 열 시, 내 일정과 겹친다."; },
+      descKo: function (s) { return (s.housingId === "goshiwon" ? "302호" : "아랫집") + " 아저씨가 위내시경을 받는다. 수면이라 보호자가 있어야 한단다. \"가족이 다 지방이라서. 한 시간만 앉아 있어 주면 안 될까.\" 오전 열 시, 내 일정과 겹친다."; },
       choices: [
-        { labelKo: "같이 가 준다 (AP 3)", ap: 3,
-          fx: function (s) { if (rand() < 0.6) { stam(s, 8); men(s, 6); rep(1); return "아저씨가 깨서 처음 한 말이 \"국밥 먹자\"였다. 둘이 한 그릇씩 비웠다. 체력 +8, 정신 +6, 평판 +1"; } stam(s, -6); men(s, -2); return "앞 순서가 밀려 세 시간을 기다렸다. 대기실 의자에서 허리가 굳었다. 체력 -6, 정신 -2"; } },
+        { labelKo: "같이 가 준다 (AP 3, 체력 -4)", ap: 3, stam: -4, setFlags: ["c1x_ppl_guardian_went"],
+          msgKo: "앞 순서가 밀려 두 시간을 대기실 의자에 앉아 있었다. 아저씨가 깨서 처음 한 말이 \"국밥은 다음에 내가 살게\"였다. 허리가 굳었다. 체력 -4" },
         { labelKo: "일 끝나고 데리러만 간다 (AP 1)", ap: 1,
-          fx: function (s) { if (rand() < 0.5) { men(s, -5); rep(-1); return "보호자가 없어서 비수면으로 받았단다. 아저씨가 목을 쓰다듬으며 웃었다. 나는 할 말이 없었다. 정신 -5, 평판 -1"; } men(s, 3); return "간호사가 대기실에서 기다리게 해 줬다. 내가 갔을 땐 아저씨가 귤을 까고 있었다. 정신 +3"; } },
-        { labelKo: "병원 동행 서비스를 알아봐 준다 (판단 +1)", judg: 1,
-          fx: function (s) { if (rand() < p(0.3, (s.judgment || 0) * 0.03)) { men(s, 4); rep(1); return "구청에 무료 병원 동행 서비스가 있었다. 전화 두 통으로 예약했다. 정신 +4, 평판 +1"; } men(s, -4); return "찾아 보니 다 유료였다. 한 번에 3만 원. 아저씨가 \"됐어\" 하고 문을 닫았다. 정신 -4"; } }
+          fx: function (s) { if (rand() < 0.5) { men(s, -5); rep(-1); return "보호자가 없어서 비수면으로 받았단다. 아저씨가 목을 쓰다듬으며 웃었다. 나는 할 말이 없었다. 정신 -5, 평판 -1"; } men(s, 3); return "간호사가 대기실에서 기다리게 해 줬다. 내가 갔을 땐 아저씨가 귤을 까고 있었다. 정신 +3"; } }
       ] },
 
     { id: "ch1x_ppl_sy_friends", extra: true, act: 4, minDay: 96, place: "cafe", card: "date",
@@ -232,8 +229,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       choices: [
         { labelKo: "같이 간다 (₩38,000, AP 3)", reqCash: 38000, cash: -38000, ap: 3,
           fx: function (s) { if ((s.hygiene || 0) < 40 && rand() < 0.6) { men(s, -6); return "친구 하나가 내 소매 보풀을 보고 웃었다. 별 뜻 없었을 거다. 나는 별 뜻이 생겼다. 정신 -6"; } if (rand() < 0.65) { men(s, 10); rep(1); return "다들 서윤 얘기만 하다가 내 얘기도 물었다. 서윤이 테이블 밑으로 손을 잡았다. 정신 +10, 평판 +1"; } men(s, -3); return "대화가 회사 얘기로만 돌았다. 나는 빵만 잘랐다. 정신 -3"; } },
-        { labelKo: "선물 돈만 보내고 빠진다 (₩10,000)", reqCash: 10000, cash: -10000,
-          fx: function (s) { if (rand() < 0.5) { men(s, 3); return "서윤이 케이크 사진을 보냈다. '다음엔 꼭 와.' 정신 +3"; } men(s, -5); return "단체 사진에 내 자리만 비어 있는 것 같았다. 괜히 오래 봤다. 정신 -5"; } },
+        { labelKo: "선물 돈만 보내고 빠진다 (₩10,000, 정신 -2)", reqCash: 10000, cash: -10000, men: -2,
+          msgKo: "서윤이 케이크 사진을 보냈다. '다음엔 꼭 와.' 단체 사진에 내 자리만 비어 있는 것 같아 괜히 오래 봤다. 정신 -2" },
         { labelKo: "형편대로 빠지고 둘이 저녁 산다 (₩20,000)", reqCash: 20000, cash: -20000, integ: 1,
           fx: function (s) { if (rand() < p(0.5, (s.mental || 0) >= 50 ? 0.1 : -0.1)) { men(s, 7); return "\"솔직히 2만 8천은 나도 비싸.\" 서윤이 웃으며 김치찌개를 골랐다. 남은 돈으로 서윤 친구 선물 쪽지를 같이 썼다. 정신 +7"; } men(s, -5); return "저녁 내내 서윤 휴대폰에 모임 사진이 올라왔다. 서윤은 자꾸 화면을 내려다봤다. 찌개가 식었다. 정신 -5"; } }
       ] },
@@ -247,7 +244,10 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "옥탑방 짐 나르기 (AP 3, 체력 -12)", ap: 3, stam: -12,
           fx: function (s) { if ((s.stamina || 0) < 40 && rand() < 0.6) { stam(s, -8); return "계단 네 층째에서 다리가 풀렸다. 장롱 모서리에 정강이를 찍었다. 체력 -8"; } stam(s, 6); rep(1); return "아주머니가 설에 남은 떡을 한 접시 내왔다. 도장 하나. 체력 +6, 평판 +1"; } },
         { labelKo: "구청 서류 대신 써 드리기 (AP 2)", ap: 2,
-          fx: function (s) { if (rand() < p(0.4, (s.judgment || 0) * 0.03)) { men(s, 5); judg(s, 1); rep(1); return "빠진 칸 하나를 찾아냈다. 지난번엔 그 칸 때문에 반려됐단다. 정신 +5, 판단 +1, 평판 +1"; } men(s, -4); rep(-2); return "주소를 옛 주소로 적었다. 할머니가 구청을 한 번 더 다녀와야 한단다. 정신 -4, 평판 -2"; } }
+          fx: function (s) { if (rand() < p(0.4, (s.judgment || 0) * 0.03)) { men(s, 5); judg(s, 1); rep(1); return "빠진 칸 하나를 찾아냈다. 지난번엔 그 칸 때문에 반려됐단다. 정신 +5, 판단 +1, 평판 +1"; } men(s, -4); rep(-2); return "주소를 옛 주소로 적었다. 할머니가 구청을 한 번 더 다녀와야 한단다. 정신 -4, 평판 -2"; } },
+        { labelKo: "병원 같이 간 아저씨 일 (AP 2, 체력 -6)", ap: 2, stam: -6,
+          req: function (s) { return has(s, "c1x_ppl_guardian_went"); },
+          fx: function (s) { if (rand() < 0.75) { men(s, 6); rep(2); return "쪽지 주인은 그때 그 아저씨였다. '형광등이랑 냉장고.' 둘 다 끝내자 도장 두 개, 그리고 미뤄 둔 국밥 한 그릇. 정신 +6, 평판 +2"; } men(s, -2); return "가 보니 아저씨 아들이 올라와 벌써 다 해 놨다. 도장 대신 귤 세 개를 받았다. 계단만 오르내렸다. 정신 -2"; } }
       ] },
 
     // ───────── 뒤따르는 사건 ─────────
@@ -257,9 +257,9 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "엄마 문자. '반찬 보내려는데 주소를 몰라서. 원룸 주소 찍어 줘.' 김치에 멸치볶음, 내복까지 싸 놨단다. 엄마가 아는 그 원룸은 나한테 없다.",
       choices: [
         { labelKo: "지금 사는 곳 주소를 보낸다 (정신 -5)", men: -5,
-          fx: function (s) { var where = s.housingId === "goshiwon" ? "고시원" : "주민센터"; if (rand() < 0.5) { men(s, -5); stam(s, 10); return "엄마한테 바로 전화가 왔다. \"" + where + "이 뭐야.\" 한참 듣고만 있었다. 상자는 사흘 뒤 왔다. 정신 -5, 체력 +10"; } stam(s, 10); if (s.housingId === "goshiwon") { tr(s, "npc_goshiwon_mgr", 2); return "엄마는 아무것도 묻지 않았다. 상자는 박씨가 받아 사무실에 들여놨다. \"어머니가 김치를 잘 담그시네.\" 체력 +10, 총무 신뢰 +2"; } return "엄마는 아무것도 묻지 않았다. 상자 안 쪽지에 '방 좁아도 밥은 해 먹어'. 체력 +10"; } },
-        { labelKo: "편의점 택배로 받는다 (₩3,000, AP 2)", reqCash: 3000, cash: -3000, ap: 2, integ: -1,
-          fx: function (s) { if (rand() < 0.35) { stam(s, 10); hyg(s, -6); return "김치 국물이 새서 상자 밑이 젖어 있었다. 점원이 코를 막았다. 반찬은 무사했다. 체력 +10, 위생 -6"; } stam(s, 12); men(s, 3); return "편의점 이름으로 받았다. 엄마는 원룸 앞 편의점인 줄 안다. 체력 +12, 정신 +3"; } },
+          fx: function (s) { var where = s.housingId === "goshiwon" ? "고시원이" : "주민센터가"; if (rand() < 0.5) { men(s, -5); stam(s, 10); return "엄마한테 바로 전화가 왔다. \"" + where + " 뭐야.\" 한참 듣고만 있었다. 상자는 사흘 뒤 왔다. 정신 -5, 체력 +10"; } stam(s, 10); if (s.housingId === "goshiwon") { tr(s, "npc_goshiwon_mgr", 2); return "엄마는 아무것도 묻지 않았다. 상자는 박씨가 받아 사무실에 들여놨다. \"어머니가 김치를 잘 담그시네.\" 체력 +10, 총무 신뢰 +2"; } return "엄마는 아무것도 묻지 않았다. 상자 안 쪽지에 '방 좁아도 밥은 해 먹어'. 체력 +10"; } },
+        { labelKo: "편의점 택배로 받는다 (₩3,000, AP 2)", reqCash: 3000, cash: -3000, ap: 2, integ: -1, stam: 10, men: -2,
+          msgKo: "편의점 이름으로 받았다. 김치 국물이 새서 점원이 코를 막았다. 반찬은 무사했다(체력 +10). 엄마는 원룸 앞 편의점인 줄 안다. 그 생각에 정신 -2" },
         { labelKo: "보내지 말라고, 잘 먹는다고 한다 (정신 -4)", men: -4,
           fx: function (s) { if (rand() < 0.45) { cash(s, 50000); men(s, -3); return "'그럼 이걸로 사 먹어.' 5만 원이 들어왔다. 엄마 반찬보다 무거웠다. +₩50,000, 정신 -3"; } men(s, -4); return "'알았어.' 엄마 답장이 짧았다. 싸 놓은 반찬은 형네로 갔단다. 정신 -4"; } }
       ] },
@@ -284,10 +284,23 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       choices: [
         { labelKo: "가서 얼굴 본다 (₩30,000, AP 3)", reqCash: 30000, cash: -30000, ap: 3,
           fx: function (s) { var bluff = has(s, "c1x_ppl_bluffed"); if (rand() < (bluff ? 0.55 : 0.3)) { men(s, -8); return bluff ? "\"무슨 회사?\" \"연봉은?\" 질문이 계속 왔다. 대답이 점점 길어졌다. 정신 -8" : "다들 연봉 얘기만 했다. 내 차례가 오기 전에 화장실에 갔다. 정신 -8"; } men(s, 9); judg(s, 1); return "한 친구가 자기 회사 물류 쪽 단기 자리 얘기를 꺼냈다. 번호를 받았다. 오랜만에 실컷 웃었다. 정신 +9, 판단 +1"; } },
-        { labelKo: "회비만 보내고 빠진다 (₩30,000)", reqCash: 30000, cash: -30000, men: 2,
-          fx: function (s) { if (rand() < 0.5) { men(s, -6); return "모임 사진이 열두 장 올라왔다. 내 회비로 산 케이크도 있었다. 정신 -4"; } rep(1); return "민재가 '회비 낸 사람은 다음에 밥 한 번 공짜'라고 적었다. 빠진 게 덜 미안했다. 정신 +2, 평판 +1"; } },
+        { labelKo: "회비만 보내고 빠진다 (₩30,000)", reqCash: 30000, cash: -30000, rep: 1,
+          msgKo: "모임 사진이 열두 장 올라왔다. 내 회비로 산 케이크도 있었다. 민재가 '회비 낸 사람은 다음에 밥 한 번 공짜'라고 적었다. 평판 +1" },
         { labelKo: "단톡방을 조용히 나간다 (정신 -4)", men: -4,
           fx: function (s) { if (rand() < p(0.4, (s.reputation || 0) * 0.006)) { men(s, 5); return "민재한테 개인 문자가 왔다. '무슨 일 있냐. 밥 한번 먹자.' 정신 +5"; } men(s, -4); return "나간 지 사흘이 지나도 아무도 묻지 않았다. 정신 -4"; } }
+      ] },
+
+    { id: "ch1x_ppl_book_repay", extra: true, act: 4, minDay: 92, card: "money",
+      reqFlags: ["c1x_ppl_book_owed"],
+      titleKo: "얇은 봉투",
+      descKo: "동수가 리어카를 세우고 봉투를 내민다. \"책값. 늦었지.\" 만 원짜리 한 장에 나머지는 천 원짜리와 동전이다. 다 세면 2만 2천 원. 동수 운동화 뒤축이 내 것보다 더 닳았다.",
+      choices: [
+        { labelKo: "다 받는다 (+₩22,000, 정신 -3)", cash: 22000, men: -3,
+          msgKo: "동수가 동전까지 내 손바닥에 쏟았다. \"이제 빚 없다.\" 돈은 맞았다. 돌아서는 동수 운동화 뒤축이 자꾸 눈에 밟혔다. 정신 -3" },
+        { labelKo: "만 원만 받고 나머진 됐다고 한다 (+₩10,000)", cash: 10000,
+          fx: function (s) { if (rand() < p(0.45, has(s, "c1_dongsu_close") ? 0.25 : 0)) { men(s, 6); return "동수가 남은 돈으로 붕어빵 두 봉지를 사 와서 하나를 내 품에 넣었다. \"그럼 이걸로 퉁.\" 정신 +6"; } men(s, -5); return "동수 얼굴이 굳었다. \"형한테 신세 지기 싫어.\" 동전을 리어카 위에 내려놓고 갔다. 정신 -5"; } },
+        { labelKo: "봉투째 돌려준다 (정신 -2)", men: -2, integ: 1,
+          fx: function (s) { if (rand() < p(0.4, (s.mental || 0) >= 50 ? 0.15 : 0)) { men(s, 8); return "동수가 한참 봉투를 보다가 웃었다. \"그럼 봄에 장사 잘되면 밥 한 번.\" 정신 +8"; } cash(s, 22000); men(s, -4); return "동수는 봉투를 내 주머니에 도로 쑤셔 넣고 리어카를 끌고 갔다. 돈은 받은 셈인데 말은 못 섞었다. +₩22,000, 정신 -4"; } }
       ] },
 
     { id: "ch1x_ppl_dongsu_tteokguk", extra: true, act: 3, minDay: 62, card: "food",
