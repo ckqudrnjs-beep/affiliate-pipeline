@@ -147,7 +147,8 @@ def find_papers(en: str, n: int = PAPERS, check=doi_exists, fetch=None, must: li
     data = (fetch or (lambda u: json.loads(_get(u)[1])))(f"{OPENALEX}?{q}")
     out = []
     for w in data.get("results", []):
-        if len(out) >= n or not quality_ok(w) or relevance(w, en) < MIN_RELEVANCE or not must_ok(w, must):
+        if (len(out) >= n or not quality_ok(w) or relevance(w, en) < MIN_RELEVANCE or not must_ok(w, must)
+                or _has((w.get("title") or "").lower(), "forecast*")):  # 수요 예측 모델 논문은 살림 글 근거로 못 씀
             continue
         if not check(w["doi"]):
             continue

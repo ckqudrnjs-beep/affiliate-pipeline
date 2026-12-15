@@ -185,8 +185,7 @@
    "must": [
     [
      "earned income tax credit",
-     "eitc",
-     "tax credit"
+     "eitc"
     ],
     [
      "timing",
@@ -363,13 +362,9 @@
    "tag": "home",
    "must": [
     [
-     "moving",
-     "relocation",
-     "residential mobility"
-    ],
-    [
-     "cost",
-     "afford*"
+     "moving cost",
+     "relocation cost",
+     "moving expense"
     ]
    ]
   },
@@ -719,8 +714,11 @@
      "home"
     ],
     [
-     "heating",
-     "consumption"
+     "saving",
+     "savings",
+     "reduc*",
+     "conservation",
+     "efficien*"
     ]
    ]
   },
