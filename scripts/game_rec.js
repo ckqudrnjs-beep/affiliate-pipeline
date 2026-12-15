@@ -46,7 +46,7 @@ const VIRTUAL_TIME = `(() => {
     if (c) await c.click().catch(() => {});
   }
   // REC_MODE=voice (해설 영상): voice_once 가 있으면 그걸 씀 — 예) 별똥별은 봇이 4분 넘게 버텨서 같은 판을 앞부분만 빨리 돌리고 막판 위기부터 녹화.
-  const ONCE = (process.env.REC_MODE === 'voice' && R.voice_once) || R.once;
+  const ONCE = process.env.REC_ONCE || (process.env.REC_MODE === 'voice' && R.voice_once) || R.once;   // REC_ONCE/REC_TICK (12/15 병맛 만화 특별 장면: 1층 사망 등)
   if (ONCE) await page.evaluate(ONCE).catch((e) => console.error('once', e.message));
   await step(15);
   // 게임 화면 영역 = 가장 큰 canvas (없으면 main 첫 화면).
@@ -86,7 +86,7 @@ const VIRTUAL_TIME = `(() => {
   if (cut > 0.005) console.error(`경고: 게임 화면 ${(cut * 100).toFixed(1)}% 가 녹화 영역 밖`);
   if (R.square) { const s = Math.min(box.width, box.height); box = { x: box.x + (box.width - s) / 2, y: box.y + (box.height - s) / 2, width: s, height: s }; }
   const n = Math.round(Number(SECS) * FPS);
-  const TICK = (process.env.REC_MODE === 'voice' && R.voice_tick) || R.tick;
+  const TICK = process.env.REC_TICK || (process.env.REC_MODE === 'voice' && R.voice_tick) || R.tick;
   const tick = TICK ? new Function('i', TICK) : null;
   // 해설 영상용 진행 기록 (2026-12-05 BK '진행에 대해 생생하게 음성'): 0.5초마다 probe(JS 식 → 숫자·글자 객체)를 읽어 timeline 에 남긴다.
   // probe 가 없으면 __demo.score 와 final 식으로 대신한다. 값은 그 판의 실제 상태라 해설 숫자도 실제 기록만 쓴다.

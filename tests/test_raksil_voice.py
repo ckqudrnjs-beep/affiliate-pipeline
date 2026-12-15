@@ -422,3 +422,24 @@ class TestAdSeries(unittest.TestCase):
         from pipeline import raksil_ad as a
         self.assertEqual(a._split("100원이 전부였던 시절"), ["100원이", "전부였던 시절"])
         self.assertEqual(a._split("엄마 몰래"), ["엄마 몰래"])
+
+
+class TestToon(unittest.TestCase):
+    """BK 12/15 23:32 '오락실 쇼츠 병맛 만화': 동전 아재 3편."""
+
+    def test_lines_fit_episode_and_end_shout(self):
+        from pipeline import raksil_toon as T
+        for ep, (_, total, kw, hook) in T.EPS.items():
+            lines = T.LINES[ep]
+            self.assertTrue(all(t + d <= total + 0.01 for t, _, _, d in lines), ep)
+            self.assertIn(T.SHOUT, lines[-1][2])
+            self.assertTrue(T.meta(ep, {"slug": "tower", "name": "하늘 탑 쌓기"})["title"].startswith(kw))
+            self.assertNotIn("http", " ".join(x[2] for x in lines))
+
+    @unittest.skipUnless(__import__("importlib").util.find_spec("numpy"), "numpy")
+    def test_sfx_track_silence_before_reversal(self):
+        from pipeline import raksil_toon as T
+        for ep in T.EPS:
+            a = T.sfx_track(ep, T.EPS[ep][1])
+            for t0, t1 in T.SILENT[ep]:
+                self.assertEqual(float(abs(a[int(t0 * T.SR):int(t1 * T.SR)]).max()), 0.0)
