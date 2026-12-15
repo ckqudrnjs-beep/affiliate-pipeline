@@ -440,7 +440,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       choices: [
         { labelKo: "일당을 숫자로 말한다 (정신 -3)", men: -3, lean: { h: 1, s: -1 },
           fx: function (s) { setF(s, "c1r_skill_steady"); if (rand() < p(0.3, prac(s) * 0.06 + (has(s, "c1r_job") ? 0.15 : 0) + (s.reputation || 0) * 0.004 - (has(s, "c1r_skill_blame") ? 0.2 : 0))) { cash(s, 300000); return "\"십육만.\" 사장이 한참 계산기를 두드리다 고개를 끄덕였다. 봄 한 달 차액만 삼십만 원. 처음으로 내 값을 내 입으로 말했다. +₩300,000, 정신 -3." + why(s); } cash(s, 100000); men(s, -3); return "\"십육만은 아직이고 십오만.\" 반만 올랐다. 그래도 명단에 '보조' 줄은 다시 안 생겼다. 한 달 차액 +₩100,000, 정신 -6." + why(s); } },
-        { labelKo: "새 막내를 붙잡고 가르친다 (사람을 챙겨 왔다면)", ap: 6, stam: -10, lean: { t: 2 }, req: function (s) { return lv("t", s) >= 2; },
+        { labelKo: "새 막내를 붙잡고 가르친다 (사람을 챙겨 왔다면)", ap: 6, stam: -10, lean: { t: 2 }, setFlags: ["c1r_skill_taught"], req: function (s) { return lv("t", s) >= 2; },
           fx: function (s) { setF(s, "c1r_skill_steady"); rep(5); cash(s, 200000); return (rand() < 0.5 ? "막내가 첫 벽 한 면을 붙인 날, 이음매를 손톱으로 훑어 줬다. 염 기공이 나한테 하던 그대로였다." : "막내는 사흘 만에 엄지를 베었다. 연고를 사다 줬다. 일주일 뒤 막내가 내 풀솔을 먼저 빨아 놓았다.") + " 사장이 교육비라며 한 달에 이십만 원을 얹었다. +₩200,000, 평판 +5." + why(s); } },
         { labelKo: "몸부터 챙기며 지금대로 간다 (AP 4)", ap: 4, stam: 12, lean: { s: 2 },
           fx: function (s) { setF(s, "c1r_skill_steady"); if (rand() < p(0.5, (s.stamina || 0) * 0.003)) { cash(s, 250000); men(s, 4); return "일당은 그대로. 대신 일요일은 쉰다고 못 박았다. 봄 한 달, 한 번도 안 아프고 풀통 앞에 섰다. +₩250,000, 체력 +12, 정신 +4." + why(s); } cash(s, 120000); return "지금대로 가기로 했다. 근데 봄비에 도배 현장이 자꾸 밀렸다. 쉬는 날이 늘어 번 돈도 줄었다. +₩120,000, 체력 +12." + why(s); } }
@@ -453,7 +453,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       choices: [
         { labelKo: "일당을 숫자로 말한다 (정신 -3)", men: -3, lean: { h: 1, s: -1 },
           fx: function (s) { setF(s, "c1r_skill_steady"); if (rand() < p(0.3, prac(s) * 0.06 + (has(s, "c1r_job") ? 0.15 : 0) + (s.reputation || 0) * 0.004 - (has(s, "c1r_skill_blame") ? 0.2 : 0))) { cash(s, 300000); return "\"십육만.\" 탁 반장이 레벨기를 내려놓고 한참 보더니 고개를 끄덕였다. 봄 한 달 차액만 삼십만 원. 처음으로 내 값을 내 입으로 말했다. +₩300,000, 정신 -3." + why(s); } cash(s, 100000); men(s, -3); return "\"십육만은 아직이고 십오만.\" 반만 올랐다. 그래도 현장 명단에 '막내' 대신 내 이름이 적혔다. 한 달 차액 +₩100,000, 정신 -6." + why(s); } },
-        { labelKo: "새 막내를 붙잡고 가르친다 (사람을 챙겨 왔다면)", ap: 6, stam: -10, lean: { t: 2 }, req: function (s) { return lv("t", s) >= 2; },
+        { labelKo: "새 막내를 붙잡고 가르친다 (사람을 챙겨 왔다면)", ap: 6, stam: -10, lean: { t: 2 }, setFlags: ["c1r_skill_taught"], req: function (s) { return lv("t", s) >= 2; },
           fx: function (s) { setF(s, "c1r_skill_steady"); rep(5); cash(s, 200000); return (rand() < 0.5 ? "막내가 첫 한 칸을 붙인 날, 레벨기를 같이 대 봤다. 기포가 가운데 섰다. 탁 반장이 나한테 \"됐네\" 하던 목소리가 내 입에서 나왔다." : "막내는 첫날 커터에 손가락을 스쳤다. 보호 장갑부터 사 줬다. 일주일 뒤 막내가 내 무릎 보호대를 먼저 챙겨 왔다.") + " 탁 반장이 교육비라며 한 달에 이십만 원을 얹었다. +₩200,000, 평판 +5." + why(s); } },
         { labelKo: "무릎부터 챙기며 지금대로 간다 (AP 4)", ap: 4, stam: 12, lean: { s: 2 },
           fx: function (s) { setF(s, "c1r_skill_steady"); if (rand() < p(0.5, (s.stamina || 0) * 0.003 + (has(s, "c1r_skill_knee_bad") ? -0.2 : 0))) { cash(s, 250000); men(s, 4); return "일당은 그대로. 대신 하루 무릎 꿇는 시간을 반으로 줄이고 일요일은 쉬었다. 봄 한 달, 한 번도 안 붓고 다 나갔다. +₩250,000, 체력 +12, 정신 +4." + why(s); } cash(s, 120000); return "지금대로 가기로 했다. 근데 무릎이 비 오는 날마다 먼저 알았다. 쉬는 날이 늘어 번 돈도 줄었다. +₩120,000, 체력 +12." + why(s); } }
@@ -511,6 +511,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
     },
     steady: function (s) {
       var room = has(s, "c1_lease_signed") ? " 내 이름으로 계약한 방 벽지는 내가 직접 새로 발랐다." : "";
+      if (B(s) && !has(s, "c1r_skill_taught")) return { titleKo: "무릎 보호대 두 개", epiKo: "현장 명단에 '보조' 대신 내 이름이 적혔다. 욕실 한 칸을 혼자 맡아도 줄눈이 흔들리지 않는다. 무릎 보호대는 이제 둘 다 내 돈으로 산 것이다. 일을 늘리진 않았다. 대신 오래 할 무릎을 남겼다." + room + " 2장은 내 이름으로 받는 첫 욕실에서 시작한다." };
       if (B(s)) return { titleKo: "막내를 가르친다", epiKo: "현장 명단에 '막내' 대신 내 이름이 적혔다. 새 막내가 레벨기를 들고 내 옆에 붙어 다닌다. 무릎 보호대는 이제 둘 다 내 돈으로 산 것이다." + room + " 2장은 새 막내의 첫 한 칸에서 시작한다." };
       return { titleKo: "모서리가 맞는 벽", epiKo: "팀 명단의 '보조' 줄이 볼펜으로 그어졌다. 이음매를 손톱으로 훑어도 걸리는 데가 없다. 염 기공은 이제 의자에 앉아 내 벽을 본다." + room };
     }
