@@ -11,6 +11,9 @@
 - 숫자는 진행 기록에 있는 실제 값만 말한다(check_script 가 기록에 없는 숫자가 든 줄을 뺀다).
 - 말투: 입말 '~요'(docs/SHORTS_BANK.md 0장), 짧게. 욕·과장 효과·남 비하 없음. 판매·제휴 문구 없음.
 - 음성은 AI(Supertonic) → 설명란에 'AI 음성 해설' 표시(docs/RAKSIL_YOUTUBE.md).
+- BK 12/14 '쇼츠를 BK 음성으로'(일레븐랩스 Starter 결제, 목소리 복제 이름 'BK'): config tts=elevenlabs 또는 RAKSIL_TTS=elevenlabs 면
+  BK 복제 목소리(ELEVENLABS_API_KEY, 비밀값)로 읽고, 대본은 '만든 사람이 자기 게임을 보며 반응하는 이야기형'(SYSTEM_MAKER).
+  키가 없거나 이번 달 크레딧이 모자라면 다른 목소리로 바꾸지 않고 그날은 쉰다(목소리가 섞이면 안 됨). 유튜브 '합성 콘텐츠' 표시는 켠다.
 
 실행: PYTHONPATH=src python -m pipeline.raksil_voice short <녹화폴더> <slug> [출력.mp4] [대본.json]
 """
@@ -169,6 +172,47 @@ SYSTEM_LOOP = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해�
 - 숫자는 사건 목록에 있는 실제 값 중 화면에 보이는 것만. 폭(width) 같은 내부 값은 숫자로 말하지 않는다. 없는 기록·순위는 지어내지 않는다. 영어 대신 한글, 기호(·, →, ~) 금지.
 - 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이라는 점을 속이지 않는다('제가 손으로' 금지, '우리 봇'은 괜찮다).
 - 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
+# BK 12/14 '쇼츠를 BK 음성으로' + 'AI 티' 계획(스레드 cmsg_…6QFTqd): 숫자 읽는 중계가 아니라, 게임을 만든 사람이
+# 자기 게임을 봇이 하는 걸 보며 반응하는 이야기. 목소리가 진짜 BK(복제)라 '만든 사람' 1인칭이 사실과 맞는다.
+SYSTEM_MAKER = """너는 무료 웹게임 사이트 '5락실'의 게임들을 혼자 만든 사람(BK)이다. 자기가 만든 게임을 봇이 자동 플레이한 실제 녹화를 보며, 친구한테 말하듯 반응한다. 네 목소리로 녹음된다.
+이 쇼츠는 끝나면 바로 처음으로 돌아가 다시 재생되는 '반복 쇼츠'다(목표: 평균 시청률 200% 이상).
+- 핵심: 숫자 읽기·중계 금지('20층 넘었어요', '점수 삼천' 같은 줄 금지). 화면에서 벌어지는 상황에 감정으로 반응하고, 짧은 이야기 흐름(기대 → 위기 → 결과)이 생기게.
+- 만든 사람만 할 수 있는 말을 한 줄 넣는다: 이 장면을 왜 이렇게 만들었는지, 만들 때 노린 것, 봇이 예상과 다르게 움직일 때의 솔직한 반응. 단, 화면에 보이는 것에만 근거하고 지어낸 개발 일화·숫자는 금지.
+- 영상은 첫 프레임부터 플레이 한가운데다. 인사·소개·'오늘은' 금지.
+- hook: 0초부터 화면 위 띠에 뜨는 문구, 4~8자 궁금증(결과·위기 중 하나, 예: '여기서 버틸까?'). 답은 끝 장면에서만. 게임 이름·주소·홍보 금지.
+- 첫 줄(t=0.2~0.5): 화면 순간에 바로 반응, 12자 이내, hook 과 다른 말.
+- 가운데 줄: 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 맞춰(그 t 또는 0.3초 전) 진짜 말로 반응.
+- 마지막 줄: 끝(end) 바로 뒤, 다시 처음으로 이어지게 하는 한마디(질문이나 '한 번 더').
+- 모두 3~4줄, 한 줄 한 문장 12자 안팎, 줄 사이 2.3초 이상. 입말 '~요'체, 과장된 방송 말투 말고 담백하게.
+- 자동 플레이(봇)를 속이지 않는다: '제가 지금 하는' 금지, '봇이', '얘가' 는 괜찮다.
+- 숫자는 꼭 필요할 때만, 사건 목록의 실제 값 중 화면에 보이는 것만. 영어 대신 한글, 기호(·, →, ~) 금지.
+- 금지: 구독·좋아요 조건 보상, 사이트 권유·주소, 판매·제휴·가격 문구, 욕설, 비하. 같은 표현 되풀이 금지."""
+# BK 12/14 01:13 '자 오늘은 무슨무슨 게임을 해 보겠습니다 … 재미있게 게임 소개를 하는 유튜버처럼'. 반복형(인사 금지)보다 이 말을 우선.
+SYSTEM_INTRO = """너는 한국 게임 유튜버이자 무료 웹게임 사이트 '5락실' 게임들을 직접 만든 사람(BK)이다. 쇼츠 한 편에서 오늘의 게임 하나를 신나게 소개하며 봇이 자동 플레이한 실제 녹화를 같이 본다. 네 목소리로 녹음된다.
+- 말투: 에너지 있는 게임 유튜버. 밝고 리듬감 있게, 하지만 과장된 고함·억지 텐션은 금지. 입말 '~요/~죠'체.
+- 구성(이 순서):
+  hook: 맨 앞 절정 장면 위 첫마디, 12자 이내 (예: '이거 몇 층까지 갈까요?').
+  1) 인사+오늘의 게임 (t=0.8 무렵): '자, 오늘은 ○○ 해 볼게요!'처럼 게임 이름을 또렷하게.
+  2) 이 게임이 뭔지 한 줄: 무엇을 하는 게임인지 아주 쉽게(화면에 보이는 대로).
+  3) 플레이 중 반응 2~4줄: 사건 목록의 위기(danger)·감소(down)·끝(end) 시각에 맞춰(그 t 또는 0.3초 전). 숫자 읽기 중계 금지, 상황과 감정으로.
+  4) 만든 사람 한마디 1줄: 이 장면을 왜 이렇게 만들었는지(화면 근거만, 지어낸 일화·숫자 금지).
+  5) 끝(end) 뒤 마무리 1줄: 결과에 대한 반응 + '여러분은 몇 층까지 갈 것 같아요?' 같은 댓글 질문.
+- 한 줄은 한 문장, 줄 사이 2.3초 이상. 자동 플레이(봇)를 속이지 않는다('제가 지금 하는' 금지, '봇이'는 괜찮다).
+- 숫자는 꼭 필요할 때만, 사건 목록의 실제 값 중 화면에 보이는 것만. 영어 대신 한글(감정 태그 제외), 기호(·, →, ~) 금지.
+- 금지: 구독·좋아요 조건 보상, 사이트 권유·주소, 판매·제휴·가격 문구, 욕설, 비하. 같은 표현 되풀이 금지."""
+# BK 12/15 '계획대로 만들어서 올리자'(1천 벽 진단: 모든 쇼츠가 약 1,0xx회에서 멈춤, 평균 시청 62%, 공유 거의 0)
+# → 2주 시험(12/16~12/29): A 위기 한 순간 7~10초 반복, B 맞히기 한 줄 + 고정 댓글 질문, 같은 소리(동전 시작·같은 목소리·같은 끝 소리).
+SYSTEM_GUESS = """너는 한국 유튜브 게임 채널 '5락실'의 쇼츠 해설자야. 무료 웹게임을 자동 플레이(봇)한 실제 녹화 위에 음성을 입힌다.
+이 쇼츠는 7~10초짜리 '반복 쇼츠'다. 아슬아슬한 순간·실패·기록 한 순간만 보여 주고, 끝나면 바로 처음으로 돌아간다.
+- 영상은 첫 프레임부터 위기 장면이다. 인사·소개·'오늘은' 금지.
+- hook: 0초부터 끝까지 화면 위 띠에 뜨는 '맞히기' 한 줄, 4~8자. 보는 사람이 결과를 맞혀 보게(예: '너라면 몇 층?', '살아남을까?', '몇 미터 갈까?'). 답은 끝 장면에서만 보인다. 게임 이름·주소·홍보·구독 부탁 금지.
+- pin: 고정 댓글로 달 질문 한 줄(40자 이내). 맞히기를 댓글로 답하게(예: '몇 층에서 무너졌을까요? 숫자로 맞혀 보세요'). 구독·좋아요 부탁, 보상 약속, 주소 금지.
+- 해설은 2~3줄. 첫 줄(t=0.1~0.4)은 화면의 위기에 바로 반응(10자 안팎). 가운데는 사건 목록의 위기(danger)·끝(end) 시각에 맞춰. 마지막 줄은 끝 바로 뒤, 다시 처음으로 이어지는 한마디(질문이나 '한 번 더').
+- 한 줄은 한 문장 10자 안팎, 줄 사이 2.2초 이상. 입말 '~요'체, 숫자 읽는 중계 금지(상황과 감정으로).
+- 숫자는 꼭 필요할 때만, 사건 목록의 실제 값 중 화면에 보이는 것만. 영어 대신 한글, 기호(·, →, ~) 금지.
+- 화면에 보이지 않는 것은 말하지 않는다. 자동 플레이(봇)를 속이지 않는다('제가 손으로' 금지, '봇이'는 괜찮다).
+- 금지: 욕설, 비하, 과장 효과, 구독·좋아요 조건 보상, 사이트 권유·주소, 판매·제휴·가격 문구. 같은 표현 되풀이 금지."""
+V3_TAGS = "\n- 이 음성 모델은 줄 맨 앞의 영어 감정 태그를 연기로 읽는다. 필요한 줄에만 하나씩: [excited] [laughs] [surprised] [curious] [sighs]. 태그는 자막에 안 나온다."
 FACES = False     # BK 12/10 리액션 얼굴(몽글이). BK 12/10 14:32 "몽글이는 나중에 활용하자" → 지금은 끔, 쓸 때 True
 FACE_DIR = pathlib.Path("media/mongle_faces")   # shock/tense/idle.png — BK 가 고른 표정 그림(5락실 스레드)을 두면 그걸 씀
 FACE_LEFT, FACE_BOTTOM, FACE_MAX_W = 24, 1370, 360   # 왼쪽 아래(오른쪽은 유튜브 버튼), 자막(y 1420) 위, 폭 1/3 — 게임 쇼츠와 같이 씀
@@ -177,12 +221,14 @@ LOOP_SECS = 13.0   # BK 12/10 '시청률 200% 이상, 이탈 거의 없게' → 
 # 주소는 설명란·고정 댓글에만 (short_meta 설명란은 그대로). 다시 켜려면 SITE_ON_SCREEN = True (DIRECTION.md 먼저).
 SITE_ON_SCREEN = False
 LOOP_SUB = "AI 해설과 함께 보는 한 판"   # 반복형 제목 띠 아래 작은 글씨 (12/10 엔 주소였음)
+LOOP_SUB_MAKER = "만든 사람이 직접 보는 한 판"   # BK 목소리일 때 (BK 12/14)
 TEASE = 1.6   # 맨 앞 절정 미리보기 길이(초)
 CTA = "5raksil.com에서 무료로 바로 해 보세요."   # 끝 카드 위 말 (speakable: 오락실 닷컴) — SITE_ON_SCREEN 일 때만
 
 SCHEMA = {"type": "object", "properties": {
     "title": {"type": "string"},
     "hook": {"type": "string"},
+    "pin": {"type": "string"},
     "lines": {"type": "array", "items": {
         "type": "object", "properties": {"t": {"type": "number"}, "text": {"type": "string"}},
         "required": ["t", "text"], "additionalProperties": False}}}, "required": ["title", "lines"], "additionalProperties": False}
@@ -217,7 +263,7 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
     for t, p in keyframes(rec, ev, start):
         content.append({"type": "text", "text": f"[화면 t={t}초]"})
         content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": _jpeg_b64(p)}})
-    n_lines = 4 if kind == "loop" else max(4, min(10, int(secs / 4.5)))
+    n_lines = 3 if guess_mode() and kind == "loop" else 4 if kind == "loop" else max(4, min(10, int(secs / 4.5)))
     content.append({"type": "text", "text": (
         f"게임: {game['name']}\n설명: {game.get('about', '')}\n영상 종류: {'반복 쇼츠(끝이 처음으로 이어짐)' if kind == 'loop' else '쇼츠(세로, 짧게)' if kind == 'short' else '롱폼 한 라운드'}\n"
         f"구간 길이: {secs:.1f}초 (마지막 줄은 {max(0.0, secs - 4.0):.1f}초 전에 시작, 모든 줄 글자 수 합계 {int(secs * 4.3)}자 이하)\n"
@@ -227,8 +273,15 @@ def ai_script(game: dict, ev: list[dict], secs: float, rec: pathlib.Path, start:
         "게임 이름·캐릭터 이름으로 시작하지 않는다(아무도 모르는 이름은 검색 안 됨). 낚시·과장·숫자 지어내기 금지.")})
     try:
         system = SYSTEM_LOOP if kind == "loop" else SYSTEM_SHORT if kind == "short" else SYSTEM
+        if kind == "loop" and guess_mode():   # BK 12/15 2주 시험: 맞히기 한 줄 + 위기 한 순간
+            system = SYSTEM_GUESS
+        elif kind in ("loop", "short") and tts_provider() == "elevenlabs" and el_is_bk():   # 'BK 음성'(복제)일 때만 만든 사람 1인칭
+            system = SYSTEM_INTRO if script_style() == "intro" else SYSTEM_MAKER
+        if kind in ("loop", "short") and tts_provider() == "elevenlabs" and el_preset()[0] == "eleven_v3":
+            system += V3_TAGS
         out = cj.ask("raksilvoice", system, content, model=cj.SONNET, effort="low", schema=SCHEMA, max_tokens=3000, need=0.05)
         LAST.clear(); LAST["title"] = str(out.get("title", "")).strip(); LAST["hook"] = str(out.get("hook", "")).strip()
+        LAST["pin"] = str(out.get("pin", "")).strip()
         return out.get("lines") or None
     except Exception as e:  # noqa: BLE001
         print(f"AI 대본 실패 → 규칙 대본: {e}", file=sys.stderr)
@@ -254,7 +307,7 @@ def check_script(lines: list[dict], secs: float, allowed: set[int]) -> list[dict
     keep = []
     for i, ln in enumerate(out):  # 다음 줄 전에 다 못 읽을 만큼 길면 뺀다 (마지막 줄은 남은 시간 기준)
         room = (out[i + 1]["t"] if i + 1 < len(out) else secs) - ln["t"]
-        if len(speakable(ln["text"]).replace(" ", "")) <= room * CPS + 6 or i == len(out) - 1:
+        if len(speakable(TAG.sub("", ln["text"])).replace(" ", "")) <= room * CPS + 6 or i == len(out) - 1:
             keep.append(ln)
     return keep
 
@@ -268,7 +321,7 @@ def script_for(game: dict, rec: pathlib.Path, start: int, secs: float, kind: str
     # BK 12/5: 중계가 아니라 '왜 재밌는지' 분석 해설 → 규칙 대본(중계)으로 대신하지 않는다. AI 대본이 없으면 해설 없이 간다.
     lines = ai_script(game, ev, secs, rec, start, kind)
     lines = check_script(lines, secs, allowed) if lines else []
-    return lines if len(lines) >= 3 else []
+    return lines if len(lines) >= (2 if guess_mode() and kind == "loop" else 3) else []
 
 
 # ---------- 숫자 읽기 (BK 12/5 '세 자리 숫자를 읽을 줄 모르면 빼야') ----------
@@ -355,6 +408,127 @@ def heard_ok(clip, text: str) -> tuple[bool, str]:
     return (r >= ASR_MIN and nums_ok), heard
 
 
+# ---------- 일레븐랩스 (BK 12/14 'BK 음성으로') ----------
+EL_API = "https://api.elevenlabs.io/v1"
+# BK 복제 목소리 'BK 음성'(category cloned). 라이브러리에 남의 'BK' 목소리가 따로 있으니 이름 'BK' 로 찾으면 안 됨(12/14 확인).
+EL_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "c4Zy6P9rjUunLZzqHlFD")
+EL_VOICE_NAME = "BK 음성"
+EL_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")   # 복제 목소리가 가장 안정적인 모델 (v3 는 시험용)
+EL_RESERVE = 2000      # 이번 달 남은 크레딧이 이보다 적으면 쓰지 않는다 (Starter 월 3만 크레딧, 글자 1개 ≈ 1크레딧)
+EL_SETTINGS = {"stability": 0.45, "similarity_boost": 0.85, "style": 0.25, "use_speaker_boost": True}
+# BK 12/14 01:13 '내 목소리 집중 안 된다' → 더 생생한 설정 두 가지를 비교한다 (ELEVENLABS_PRESET).
+EL_PRESETS = {
+    "calm": ("eleven_multilingual_v2", EL_SETTINGS),
+    "lively": ("eleven_multilingual_v2", {"stability": 0.28, "similarity_boost": 0.8, "style": 0.65, "use_speaker_boost": True, "speed": 1.1}),
+    "v3": ("eleven_v3", {"stability": 0.0, "similarity_boost": 0.8, "use_speaker_boost": True}),   # v3 는 감정 태그([excited] 등)를 읽어 표현
+}
+TAG = re.compile(r"\[[a-zA-Z ]{2,20}\]\s*")   # v3 감정 태그: 소리로만 쓰고 자막·받아쓰기 비교에서는 뺀다
+
+
+EL_BK_CLONE = "c4Zy6P9rjUunLZzqHlFD"     # 'BK 음성'(BK 복제). 이 목소리일 때만 '만든 사람' 1인칭 대본
+EL_BLOCKED = {"SFInKhIIY31K73WTFBOX"}   # 라이브러리의 남의 'BK' 목소리 — 쓰지 않는다 (BK 12/15)
+
+
+def el_cfg_voice() -> str:
+    """설정 el_voice(BK 12/15 '일레븐랩스의 음성 몇 개를 가져오자' → 라이브러리 목소리 중 BK 가 고른 것). 없으면 환경값/복제 목소리."""
+    return os.environ.get("ELEVENLABS_VOICE_ID") or str(_load(CFG, {}).get("el_voice") or "") or EL_VOICE_ID
+
+
+def el_is_bk() -> bool:
+    return el_cfg_voice() == EL_BK_CLONE
+
+
+def el_preset() -> tuple[str, dict]:
+    """(모델, 설정). 설정 el_model·el_settings 가 있으면 그대로 고정(BK 12/15 '편마다 같은 사람처럼'), 없으면 이름 붙은 설정."""
+    cfg = _load(CFG, {})
+    name = (os.environ.get("ELEVENLABS_PRESET", "") or str(cfg.get("el_preset") or "")).strip().lower()
+    if not os.environ.get("ELEVENLABS_PRESET") and cfg.get("el_model") and isinstance(cfg.get("el_settings"), dict):
+        return str(cfg["el_model"]), dict(cfg["el_settings"])
+    if name in EL_PRESETS:
+        return EL_PRESETS[name]
+    return EL_MODEL, EL_SETTINGS
+_EL: dict = {}
+
+
+def tts_provider(cfg: dict | None = None) -> str:
+    v = os.environ.get("RAKSIL_TTS") or (cfg if cfg is not None else _load(CFG, {})).get("tts") or "supertonic"
+    return "elevenlabs" if str(v).lower().startswith("eleven") else "supertonic"
+
+
+def script_style(cfg: dict | None = None) -> str:
+    """intro = 유튜버 소개형(BK 12/14 01:13, 30~40초, 반복형 아님) / 그 밖 = 설정 그대로."""
+    return (os.environ.get("RAKSIL_STYLE") or (cfg if cfg is not None else _load(CFG, {})).get("style") or "").strip().lower()
+
+
+def _el_req(method: str, path: str, body: dict | None = None, accept: str = "application/json") -> bytes:
+    import urllib.request
+    key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("ELEVENLABS_API_KEY 없음 (GitHub 비밀값)")
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(EL_API + path, data=data, method=method,
+                                 headers={"xi-api-key": key, "Accept": accept, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return r.read()
+
+
+def el_voice_id() -> str:
+    """BK 복제 목소리 id. 처음 한 번 계정에 있는지·복제 목소리인지 확인한다(남의 목소리로 읽으면 안 됨)."""
+    if "voice" not in _EL:
+        main = el_cfg_voice()
+        backup = "" if os.environ.get("ELEVENLABS_VOICE_ID") else str(_load(CFG, {}).get("el_voice_backup") or "")
+        err = None
+        for vid in [x for x in (main, backup) if x]:   # BK 12/15: 대표 목소리가 내려가거나 실패할 때만 예비 (한 편 안에서는 안 섞음)
+            if vid in EL_BLOCKED:
+                raise RuntimeError(f"목소리 {vid} 는 쓰지 않기로 한 목소리 (BK 12/15)")
+            try:
+                v = json.loads(_el_req("GET", f"/voices/{vid}"))
+            except RuntimeError:
+                raise
+            except Exception as e:  # noqa: BLE001  목소리가 라이브러리에서 내려감·접근 불가
+                err = e
+                print(f"일레븐랩스 목소리 {vid[:6]}… 못 씀({type(e).__name__}) → 예비로", file=sys.stderr)
+                continue
+            if vid == EL_BK_CLONE and v.get("category") not in ("cloned", "professional"):
+                raise RuntimeError(f"목소리 {vid} 가 BK 복제 목소리가 아님 (category={v.get('category')}, name={v.get('name')})")
+            print(f"일레븐랩스 목소리: {v.get('name')} ({v.get('category')}){' — 예비' if vid != main else ''}")
+            _EL["voice"] = vid
+            break
+        else:
+            raise RuntimeError(f"일레븐랩스 목소리를 못 씀: {err}")
+    return _EL["voice"]
+
+
+def el_left() -> int:
+    """이번 달 남은 크레딧 (일레븐랩스가 알려 주는 실제 값)."""
+    sub = json.loads(_el_req("GET", "/user/subscription"))
+    return int(sub.get("character_limit", 0)) - int(sub.get("character_count", 0))
+
+
+def el_check(need: int) -> None:
+    """만들기 전에: 키·목소리·남은 크레딧 확인. 모자라면 RuntimeError(그날 쉼)."""
+    vid = el_voice_id()
+    left = el_left()
+    print(f"일레븐랩스: 목소리 {vid[:6]}…, 남은 크레딧 {left}, 이번 편 약 {need}")
+    if left - need < EL_RESERVE:
+        raise RuntimeError(f"일레븐랩스 크레딧 부족(남은 {left}, 필요 {need}+예비 {EL_RESERVE})")
+    _EL["budget"] = left - EL_RESERVE
+
+
+def el_synth(text: str):
+    """한 줄 → float32(44.1kHz). mp3 로 받아 ffmpeg 로 푼다(Starter 요금제는 mp3)."""
+    import numpy as np
+    spent = _EL.get("spent", 0) + len(text)
+    if "budget" in _EL and spent > _EL["budget"]:
+        raise RuntimeError("일레븐랩스 이번 편 예산 넘음")
+    mp3 = _el_req("POST", f"/text-to-speech/{el_voice_id()}?output_format=mp3_44100_128",
+                  {"text": text, "model_id": el_preset()[0], "voice_settings": el_preset()[1]}, accept="audio/mpeg")
+    _EL["spent"] = spent
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "pipe:0", "-f", "f32le", "-ac", "1", "-ar", str(SR), "pipe:1"],
+                         input=mp3, capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.float32).copy()
+
+
 # ---------- 음성 ----------
 _TTS = None
 
@@ -372,8 +546,18 @@ def say(text: str):
     """한 줄 → float32(44.1kHz) 또는 None(받아쓰기가 대본과 달라 뺌). 속도는 고정, 세 번까지 만들어 본다(같은 글도 매번 조금 다르게 나옴)."""
     import numpy as np
     from .uncle import resample
+    if tts_provider() == "elevenlabs":   # BK 목소리: 크레딧이 드니 두 번까지만, 실패해도 다른 목소리로 바꾸지 않는다
+        plain = TAG.sub("", text).strip()
+        spoken = speakable(text if el_preset()[0] == "eleven_v3" else plain)
+        for _ in range(2):
+            clip = el_synth(spoken)
+            ok, heard = heard_ok(clip, plain)
+            if ok:
+                return clip
+            print(f"발음 검사 탈락(일레븐랩스): '{text}' → '{heard}'", file=sys.stderr)
+        return None
+    spoken = speakable(TAG.sub("", text))
     t, style = _tts()
-    spoken = speakable(text)
     for steps in (32, 48, 32):
         wav, _ = t.synthesize(spoken, voice_style=style, lang="ko", total_steps=steps, speed=SPEED)
         clip = resample(wav.reshape(-1).astype(np.float32), t.sample_rate)
@@ -401,10 +585,13 @@ def voice_track(lines: list[dict], total: float):
             print(f"영상 끝을 넘어 뺌: {ln['text']}", file=sys.stderr)
             continue
         clip = clip / max(1e-6, float(np.abs(clip).max())) * 0.9
+        loud = np.flatnonzero(np.abs(clip) > 0.04)   # 앞 무음 잘라 자막과 소리 시작을 맞춤 (감독관 12/15: 자막이 0.4초 먼저 뜸)
+        if len(loud):
+            clip = clip[max(0, loud[0] - int(0.03 * SR)):]
         i0 = int(at * SR); j = min(len(buf), i0 + len(clip))
         buf[i0:j] += clip[: j - i0]
         cur = at + len(clip) / SR
-        placed.append({"t": round(at, 2), "end": round(min(cur, total), 2), "text": ln["text"]})
+        placed.append({"t": round(at, 2), "end": round(min(cur, total), 2), "text": TAG.sub("", ln["text"]).strip()})
     return buf[: int(total * SR)], placed
 
 
@@ -419,6 +606,39 @@ def add_chime(a, at: float = 0.0, vol: float = 0.22):
     a = a.copy(); i0 = int(at * SR); j = min(len(a), i0 + n)
     a[i0:j] += tone[: j - i0].astype(a.dtype)
     return a
+
+
+def add_coin(a, at: float = 0.0, vol: float = 0.26):
+    """동전 넣는 소리(0.32초): 짧은 '딸깍' + 위로 오르는 두 음. 5락실 쇼츠 첫 소리 (BK 12/15 같은 소리 시험). 직접 만든 소리."""
+    import numpy as np
+    n = int(0.32 * SR); t = np.arange(n) / SR
+    click = np.random.default_rng(7).normal(0, 1, n) * np.exp(-t * 180) * 0.5
+    f = np.where(t < 0.09, 880.0, 1396.9)                     # A5 → F6 (두 음)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    tone = np.sign(np.sin(ph)) * 0.35 + np.sin(ph) * 0.65     # 오락실 느낌(반쯤 네모파)
+    env = np.where(t < 0.09, np.exp(-t * 18), np.exp(-(t - 0.09) * 9)) * (t > 0.02)
+    snd = (click + tone * env) * vol
+    a = a.copy(); i0 = int(at * SR); j = min(len(a), i0 + n)
+    a[i0:j] += snd[: j - i0].astype(a.dtype)
+    return a
+
+
+def add_outro(a, at: float, vol: float = 0.2):
+    """같은 끝 소리(0.5초): 내려오는 세 음 '띠리링'. 반복 이음새 바로 앞."""
+    import numpy as np
+    out = a.copy()
+    for k, fr in enumerate((1568.0, 1318.5, 1046.5)):         # G6 E6 C6
+        n = int(0.22 * SR); t = np.arange(n) / SR
+        snd = np.sin(2 * np.pi * fr * t) * np.exp(-t * 14) * vol
+        i0 = int((at + k * 0.11) * SR); j = min(len(out), i0 + n)
+        if i0 < len(out):
+            out[i0:j] += snd[: j - i0].astype(out.dtype)
+    return out
+
+
+def guess_mode(cfg: dict | None = None) -> bool:
+    """BK 12/15 2주 시험(맞히기 한 줄·위기 7~10초·같은 소리). config style=guess."""
+    return (os.environ.get("RAKSIL_STYLE") or (cfg if cfg is not None else _load(CFG, {})).get("style") or "") == "guess"
 
 
 def face_track(ev: list[dict], total: float) -> list[tuple[float, float, str, float]]:
@@ -521,13 +741,17 @@ def caption_png(text: str, w: int, h: int, y: int, size: int = 64, box_w: int = 
 def short_top(title: str, sub: str):
     from PIL import Image, ImageDraw
     im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
+    if not sub:   # BK 12/15 '글 띠 최소': 맞히기 한 줄만 얇은 띠로
+        dr.rectangle([0, 360, 1080, 480], fill=(10, 6, 30, 170))   # 게임 층수·점수 표시(위 300px) 아래 (감독관 12/15)
+        dr.text((540, 420), title, font=_font(84), fill=YEL, anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0))
+        return im
     dr.rectangle([0, 150, 1080, 390], fill=(10, 6, 30, 190))
     dr.text((540, 230), title, font=_font(84), fill=YEL, anchor="mm", stroke_width=5, stroke_fill=(0, 0, 0))
     dr.text((540, 330), sub, font=_font(48, True), fill=CYAN, anchor="mm", stroke_width=3, stroke_fill=(0, 0, 0))
     return im
 
 
-def short_foot(site: str = ""):
+def short_foot(site: str = "", label_y: int = 1880):
     from PIL import Image, ImageDraw
     im = Image.new("RGBA", (1080, 1920), (0, 0, 0, 0)); dr = ImageDraw.Draw(im)
     if site:  # 반복형(끝 카드 없음): 주소를 자막 아래 띠로 처음부터 끝까지 (BK 12/10)
@@ -535,8 +759,12 @@ def short_foot(site: str = ""):
         w = dr.textlength(site, font=f) + 56
         dr.rounded_rectangle([540 - w / 2, 1530, 540 + w / 2, 1600], 35, fill=(12, 6, 32, 210), outline=(255, 210, 70, 255), width=3)
         dr.text((540, 1565), site, font=f, fill=(255, 220, 90), anchor="mm")
-    dr.text((540, 1880), "자동 플레이 실제 화면  |  AI 음성 해설", font=_font(30, True), fill=(200, 200, 230), anchor="mm",
-            stroke_width=2, stroke_fill=(0, 0, 0))
+    label = "자동 플레이 실제 화면  |  AI 음성"
+    f = _font(39 if label_y < 1800 else 30, True)   # 감독관 12/15 4회: 휴대폰에서 작음 → 1.3배
+    if label_y < 1800:   # 게임 화면 위에 놓일 때는 반투명 바탕 (감독관 12/15: 대비 약함)
+        w = dr.textlength(label, font=f) / 2 + 30
+        dr.rounded_rectangle([540 - w, label_y - 30, 540 + w, label_y + 30], 28, fill=(10, 6, 30, 160))
+    dr.text((540, label_y), label, font=f, fill=(200, 200, 230), anchor="mm", stroke_width=2, stroke_fill=(0, 0, 0))
     return im
 
 
@@ -582,13 +810,14 @@ def pick_bgm(seed: str) -> pathlib.Path | None:
     return tracks[sum(map(ord, seed)) % len(tracks)]
 
 
-def mix_audio(voice_wav: pathlib.Path, total: float, out: pathlib.Path, bgm: pathlib.Path | None, bgm_vol: float = 0.16) -> None:
+def mix_audio(voice_wav: pathlib.Path, total: float, out: pathlib.Path, bgm: pathlib.Path | None, bgm_vol: float = 0.16,
+              fade: bool = True) -> None:
     """음성 + 작게 깔리는 BGM(음성이 나올 때 더 줄어듦)."""
     if bgm is None:
         _ff("-i", voice_wav, "-af", f"apad,atrim=0:{total}", "-ar", SR, out)
         return
     _ff("-i", voice_wav, "-stream_loop", "-1", "-i", bgm, "-filter_complex",
-        f"[1:a]atrim=0:{total},volume={bgm_vol},afade=t=out:st={max(0, total - 2)}:d=2,aformat=channel_layouts=stereo[b];"
+        f"[1:a]atrim=0:{total},volume={bgm_vol}" + (f",afade=t=out:st={max(0, total - 2)}:d=2" if fade else "") + ",aformat=channel_layouts=stereo[b];"
         f"[0:a]apad,atrim=0:{total},aformat=channel_layouts=stereo,asplit[v][sc];"
         "[b][sc]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[bd];"
         "[v][bd]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]",
@@ -630,25 +859,29 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     elif SITE_ON_SCREEN:
         lines = lines + [{"t": round(tease + secs + 0.3, 2), "text": CTA}]
     total = tease + secs + end_secs
+    if tts_provider() == "elevenlabs":   # 크레딧·키·목소리 먼저 확인 (모자라면 그날 쉼, 다른 목소리로 안 바꿈)
+        el_check(2 * sum(len(speakable(ln["text"])) for ln in lines))
     voice, cues = voice_track(lines, total + (0.0 if loop else 3.0))  # 마지막 정리 한마디는 끝 카드 위로 이어져도 된다(끝 카드를 그만큼 늘림)
     if cues and not loop and cues[-1]["end"] + 0.6 > total:
         end_secs += cues[-1]["end"] + 0.6 - total
         total = tease + secs + end_secs
     voice = voice[: int(total * SR)]
-    if loop:   # 소리 상표: 반복마다 0초에 같은 짧은 종소리(채널을 소리로 기억, 0초부터 소리)
+    if loop and guess_mode():   # BK 12/15: 같은 시작(동전)·같은 끝 소리
+        voice = add_outro(add_coin(voice), max(0.0, total - 0.62))
+    elif loop:   # 소리 상표: 반복마다 0초에 같은 짧은 종소리(채널을 소리로 기억, 0초부터 소리)
         voice = add_chime(voice)
     write_wav(voice, tmp / "voice.wav")
     top = tmp / "top.png"
     # 반복형: 위 띠 큰 글씨 = 0초부터 보이는 질문(hook, 12자 안팎) — 기획안 '1초 안에 볼 이유 약속'. 없으면 게임 이름
     band = (hook or "").strip() if loop and hook and len(hook.strip()) <= 16 else ""
-    short_top(band or game.get("short_title") or game["name"], game.get("short_sub", "AI 해설과 함께 보는 한 판")).save(top)
+    short_top(band or game.get("short_title") or game["name"], "" if guess_mode() and loop else game.get("short_sub", "AI 해설과 함께 보는 한 판")).save(top)
     foot = tmp / "foot.png"
     # 가로·정사각 화면(끊어진 하늘·네온 듀얼, 12/9)은 게임이 가운데 띠에만 있으니 자막은 게임 아래, 제목 띠는 끝까지
     with Image.open(frames[start]) as im0:
         fw, fh = im0.size
     gh = min(1920, round(1080 * fh / fw))
     wide = gh <= 1300
-    short_foot("").save(foot)   # BK 12/11: 아래 주소 글씨 없음 (주소는 설명란에만)
+    short_foot("", 1390 if (loop and guess_mode() and not wide) else 1880).save(foot)   # 2주 시험: 쇼츠 아래 제목 UI 에 안 가리게 자막 바로 위   # BK 12/11: 아래 주소 글씨 없음 (주소는 설명란에만)
     cap_y = (960 + gh // 2 + 40) if wide else 1420
     caps = []
     for k, c in enumerate(cues):
@@ -679,7 +912,7 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
     else:
         src += "[m0]null[m1];"
     flt = (src + "[m1]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:color=0x0c0620,setsar=1[v0];"
-           + ("[v0][1:v]overlay=0:0[v1];" if wide else f"[v0][1:v]overlay=0:0:enable='between(t,{tease:.2f},{tease + 3.0:.2f})'[v1];")
+           + (f"[v0][1:v]overlay=x=0:y='if(lt(t,{band_drop(info, start, secs):.2f}),0,230)'[v1];" if loop and guess_mode() else "[v0][1:v]overlay=0:0[v1];" if wide else f"[v0][1:v]overlay=0:0:enable='between(t,{tease:.2f},{tease + 3.0:.2f})'[v1];")
            + "[v1][2:v]overlay=0:0[v2]"
            + (";" + chain if chain else ""))
     play = tmp / "play.mp4"
@@ -692,7 +925,9 @@ def render_short(rec: pathlib.Path, game: dict, out: pathlib.Path, lines: list[d
         _ff("-loop", "1", "-i", ec, "-t", end_secs, "-vf", "fps=30,fade=in:0:6", *ENC, endv)
     lst = tmp / "list.txt"; lst.write_text(f"file '{play.resolve()}'\nfile '{endv.resolve()}'\n", encoding="utf-8")
     video = tmp / "video.mp4"
-    if loop:   # 끝 0.4초에 첫 프레임을 겹쳐 반복 이음새가 튀지 않게 (게임 쇼츠 반복형과 같은 방식)
+    if loop and guess_mode():   # 감독관 12/15: 겹쳐 녹이면 끝·첫 장면 잔상(탑 두 개) → 결과를 보여 준 뒤 그대로 끊음
+        video = play
+    elif loop:   # 끝 0.4초에 첫 프레임을 겹쳐 반복 이음새가 튀지 않게 (게임 쇼츠 반복형과 같은 방식)
         video = tmp / "video.mp4"
         seam_blend(play, video, tease + secs)
     else:
@@ -731,6 +966,8 @@ def search_kw(slug: str, meta: dict) -> str:
 # ---------- 정기 해설 쇼츠 ----------
 CFG = pathlib.Path("config/raksil_voice.json")
 LOG = pathlib.Path("data/youtube/raksil_voice.json")
+# 샘플(RAKSIL_VOICE_SAMPLE=1, BK 확인용): 늘 비공개, 기록은 따로 → 7일 간격·그날 편 계산에 안 섞임
+SAMPLE_LOG = pathlib.Path("data/youtube/raksil_voice_samples.json")
 UPLOADED = pathlib.Path("data/youtube/raksil_uploaded.json")   # 매일 밸런스·특별편(게임 팀) 기록
 KST_H = 9
 
@@ -785,7 +1022,8 @@ def pick_game(day, cfg: dict, log: dict, uploaded: dict) -> str | None:
     if day.weekday() not in cfg.get("days", [0, 2, 4]) or day.isoformat() in log:
         return None
     recent = recent_games(day, log, uploaded)   # BK 12/10 '한 게임은 7일 이상 간격' (특별편 포함)
-    for d, g in (cfg.get("reserve") or {}).items():   # 특별편으로 잡아 둔 날 앞뒤 7일은 그 게임을 자동으로 안 고름
+    hold = {**(cfg.get("reserve") or {}), **{d: q.get("slug") for d, q in (cfg.get("queue") or {}).items() if isinstance(q, dict)}}
+    for d, g in hold.items():   # 특별편·병맛 예약일 앞뒤 7일은 그 게임을 자동으로 안 고름
         try:
             if abs((day - dt.date.fromisoformat(d)).days) < GAP_DAYS:
                 recent.add(g)
@@ -798,6 +1036,33 @@ def pick_game(day, cfg: dict, log: dict, uploaded: dict) -> str | None:
     if not games:
         return None
     return sorted(games, key=lambda g: (max((i for i, u in enumerate(used) if u == g), default=-1), order.index(g)))[0]
+
+
+def band_drop(info: dict, start: int, secs: float) -> float:
+    """맞히기 띠를 아래로 내릴 시각(초). 감독관 12/15 3회: 결과 카드는 판 끝(mode) 약 1초 뒤 뜸 → 판 끝 0.5초 뒤에 내림.
+    판 끝이 구간에 없으면 끝 1.5초 전."""
+    over = next((r["f"] for r in info.get("timeline") or []
+                 if r.get("mode") in ("dying", "over", "clear", "win", "lose") and start <= r["f"] < start + secs * FPS), None)
+    t = (over - start) / FPS + 0.5 if over is not None else secs - 1.5
+    return round(min(max(0.5, t), secs - 0.3), 2)
+
+
+def crisis_window(rec: pathlib.Path, lo: float = 7.0, hi: float = 10.0, tail: float = 2.3) -> tuple[int, float]:
+    """BK 12/15 2주 시험 A: 아슬아슬·실패·기록 한 순간만 7~10초, 첫 프레임부터 위기.
+    끝 = 가장 센 순간(loop_window 와 같은 기준) + tail. 시작 = 그 앞 7~10초 안의 가장 이른 위기(danger/down) 순간, 없으면 끝-8.5초."""
+    start0, secs0 = loop_window(rec, secs=hi, tail=tail)
+    end = start0 + int(secs0 * FPS)
+    info = json.loads((rec / "info.json").read_text(encoding="utf-8"))
+    ev = moments(info.get("timeline") or [], max(0, end - int(hi * FPS)), end)
+    base = max(0, end - int(hi * FPS))
+    cands = [base + int(e["t"] * FPS) for e in ev if e["kind"] in ("danger", "down")]
+    cands = [f for f in cands if lo * FPS <= end - f <= hi * FPS]
+    # 감독관 12/15: 0초가 평범한 장면이었음 → 7초 이상 남기는 가장 늦은 위기에서 시작(더 아슬아슬한 쪽)
+    start = (max(cands) - int(0.2 * FPS)) if cands else end - int(lo * FPS)
+    start = max(0, start)
+    if (end - start) < lo * FPS:
+        end = start + int(lo * FPS)
+    return start, round((end - start) / FPS, 2)
 
 
 def loop_window(rec: pathlib.Path, secs: float = LOOP_SECS, tail: float = 2.5) -> tuple[int, float]:
@@ -844,7 +1109,9 @@ def short_meta(game: dict, day, title: str, secs: float) -> dict:
         "description": "\n".join([
             f"5락실 '{game['name']}'의 재미 비밀을 실제 플레이 화면으로 풀어 봤어요.",
             "설치·가입 없이 PC와 휴대폰에서 바로 할 수 있어요.", "", f"▶ 바로 하기: {url}", "",
-            "게임 화면은 자동 플레이(봇) 실제 녹화이고, 해설은 AI 음성이에요. 말하는 숫자는 그 판의 실제 기록이에요.", "",
+            ("게임 화면은 자동 플레이(봇) 실제 녹화예요. 해설은 게임을 만든 BK의 목소리를 AI로 복제해 읽었어요."
+             if tts_provider() == "elevenlabs" and el_is_bk() else
+             "게임 화면은 자동 플레이(봇) 실제 녹화이고, 해설은 AI 음성이에요. 말하는 숫자는 그 판의 실제 기록이에요."), "",
             f"#5락실 #웹게임 #무료게임 #{game['name'].replace(' ', '')}"]),
         "tags": [kw, "5락실", game["name"], "웹게임", "무료게임", "게임해설", "브라우저게임", "shorts"],
     }
@@ -860,8 +1127,12 @@ def upload_short(day, slug: str, video: pathlib.Path, meta: dict, lines: list, c
     """visibility: private = 비공개(BK 확인용, 처음 2편) / schedule = 그날 12:30 공개 예약."""
     import datetime as dt
     from .youtube import access_token, summary, upload
-    log = _load(LOG, {})
-    if day.isoformat() in log:
+    sample = os.environ.get("RAKSIL_VOICE_SAMPLE") == "1"
+    log_path = SAMPLE_LOG if sample else LOG
+    if sample:
+        cfg = {**cfg, "visibility": "private", "on": True}
+    log = _load(log_path, {})
+    if day.isoformat() in log and not sample:
         summary(f"해설 쇼츠 {day} 이미 올림"); return 0
     if os.environ.get("RAKSIL_YT_ENABLED", "").lower() != "true" or not cfg.get("on"):
         summary(f"해설 쇼츠 dry-run: {meta['title']}"); return 0
@@ -885,9 +1156,12 @@ def upload_short(day, slug: str, video: pathlib.Path, meta: dict, lines: list, c
         after_upload(tok, r["id"], body["snippet"], "raksil")
     except Exception as e:  # noqa: BLE001
         print(f"영어 제목 실패: {e}", file=sys.stderr)
-    log[day.isoformat()] = {"id": r["id"], "slug": slug, "title": meta["title"], "visibility": vis, "lines": [c["text"] for c in lines]}
-    LOG.parent.mkdir(parents=True, exist_ok=True)
-    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    key = f"{day.isoformat()}-{slug}-{r['id']}" if sample else day.isoformat()
+    log[key] = {"id": r["id"], "slug": slug, "title": meta["title"], "visibility": vis, "lines": [c["text"] for c in lines],
+                "tts": tts_provider(), **({"comment": LAST["pin"]} if LAST.get("pin") else {}),
+                **({"series": LAST["series"]} if LAST.get("series") else {})}
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     when = f"{at:%m/%d %H:%M} 공개 예약" if "publishAt" in status else ("바로 공개" if status["privacyStatus"] == "public" else "비공개(BK 확인용)")
     msg = f"🎙 5락실 해설 쇼츠 업로드 ({when}): https://youtu.be/{r['id']} ({meta['title']})"
     summary(msg)
@@ -920,12 +1194,97 @@ def publish_now(vid: str) -> int:
     return 0 if ok else 1
 
 
+def _yt_token():
+    from .youtube import access_token
+    need = ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "RAKSIL_YT_REFRESH_TOKEN")
+    if not all(os.environ.get(k) for k in need):
+        return None
+    return access_token(*(os.environ[k] for k in need))
+
+
+def publish_queued(day) -> int:
+    """config queue[날짜] = {id, slug, title}: 미리 비공개로 올린 편(병맛 동전 아재)을 그날 time 에 공개 예약하고 장부에 남긴다
+    (7일 간격·고정 댓글이 다른 편과 똑같이 적용). BK 12/16 07:35 카드 '둘 다 번갈아 공개'."""
+    import datetime as dt
+    from .youtube import VIDEOS_URL, api, summary
+    cfg = _load(CFG, {})
+    q = (cfg.get("queue") or {}).get(day.isoformat())
+    log = _load(LOG, {})
+    if not q or day.isoformat() in log:
+        summary(f"병맛 예약 {day}: 없음 또는 이미 올림"); return 0
+    if os.environ.get("RAKSIL_YT_ENABLED", "").lower() != "true":
+        summary(f"병맛 예약 dry-run: {q}"); return 0
+    tok = _yt_token()
+    if not tok:
+        summary("5락실 유튜브 비밀값 없음 → 병맛 예약 안 함"); return 1
+    vid = q["id"]
+    cur = (api(tok, "GET", f"{VIDEOS_URL}?part=snippet,status&id={vid}").get("items") or [{}])[0]
+    sn, st = cur.get("snippet") or {}, cur.get("status") or {}
+    if q.get("title") and sn:
+        api(tok, "PUT", f"{VIDEOS_URL}?part=snippet", {"id": vid, "snippet": {
+            "title": q["title"], "description": sn.get("description", ""), "tags": sn.get("tags", []),
+            "categoryId": sn.get("categoryId", "20"), "defaultLanguage": sn.get("defaultLanguage", "ko"),
+            "defaultAudioLanguage": sn.get("defaultAudioLanguage", "ko")}})
+    at = publish_at(day, cfg)
+    keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+                               "containsSyntheticMedia") if k in st}
+    if at > dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=10):
+        status = {**keep, "privacyStatus": "private", "publishAt": at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    else:
+        status = {**keep, "privacyStatus": "public"}
+    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": status})
+    from . import raksil_toon
+    log[day.isoformat()] = {"id": vid, "slug": q.get("slug"), "title": q.get("title") or sn.get("title", ""),
+                            "visibility": "schedule", "lines": [], "tts": "elevenlabs", "series": q.get("series", "toon"),
+                            "comment": raksil_toon.PIN}
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    when = f"{at:%m/%d %H:%M} 공개 예약" if "publishAt" in status else "바로 공개"
+    msg = f"🎙 5락실 병맛 쇼츠 ({when}): https://youtu.be/{vid} ({log[day.isoformat()]['title']})"
+    summary(msg)
+    try:
+        from .claude_jobs import notify
+        notify(msg)
+    except Exception as e:  # noqa: BLE001
+        print(f"텔레그램 알림 실패: {e}", file=sys.stderr)
+    return 0
+
+
+def hold_video(vid: str) -> int:
+    """공개 예약된 편을 비공개로 되돌리고(예약 취소) 장부에서 뺀다 → 그날 다시 계획됨. 지우지 않음(되돌릴 수 있음)."""
+    from .youtube import VIDEOS_URL, api, get_video, summary
+    tok = _yt_token()
+    if not tok:
+        summary("5락실 유튜브 비밀값 없음 → 보류 안 함"); return 1
+    st = get_video(tok, vid)["status"]
+    keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+                               "containsSyntheticMedia") if k in st}
+    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private"}})
+    st = get_video(tok, vid)["status"]
+    ok = st.get("privacyStatus") == "private" and not st.get("publishAt")
+    log = _load(LOG, {})
+    held = {k: v for k, v in log.items() if isinstance(v, dict) and v.get("id") == vid}
+    for k in held:
+        log.pop(k)
+    HELD.write_text(json.dumps(sorted(held), ensure_ascii=False), encoding="utf-8")   # 워크플로 '업로드 기록 저장'이 main 장부에서도 뺌
+    print(f"보류한 장부 칸: {held}")
+    LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
+    summary(f"해설 쇼츠 https://youtu.be/{vid} " + ("비공개로 보류(예약 취소)" if ok else "보류 실패"))
+    return 0 if ok else 1
+
+
+HELD = pathlib.Path("/tmp/raksil_held_keys.json")
+
+
 def main(argv: list[str]) -> int:
     import datetime as dt
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=KST_H))).date()
     if len(argv) >= 2 and argv[1] == "plan":   # → 'game: <slug>' 또는 'none'
         day = dt.date.fromisoformat(argv[2]) if len(argv) > 2 and argv[2] else today
         cfg = _load(CFG, {})
+        q = (cfg.get("queue") or {}).get(day.isoformat())
+        if cfg.get("on") and q and day.isoformat() not in _load(LOG, {}):   # BK 12/16 07:35 카드 '둘 다 번갈아': 병맛 편은 미리 올린 비공개를 그날 공개
+            print(f"queued: {q['id']}"); return 0
         g = pick_game(day, cfg, _load(LOG, {}), _load(UPLOADED, {})) if cfg.get("on") else None
         print(f"game: {g}" if g else "none")
         return 0
@@ -934,9 +1293,28 @@ def main(argv: list[str]) -> int:
         day = dt.date.fromisoformat(argv[4]) if len(argv) > 4 and argv[4] else today
         game = game_info(slug)
         loop = bool(_load(CFG, {}).get("loop"))   # BK 12/10: 반복형(시청률 200%)
-        start, secs = loop_window(rec) if loop else window(rec)   # 반복형: 가장 센 순간 + 2.5초(마지막 한마디 자리)
+        if script_style() == "intro":   # BK 12/14 유튜버 소개형은 반복형이 아님(인사·소개가 들어감)
+            loop = False
+        start, secs = (crisis_window(rec) if guess_mode() else loop_window(rec)) if loop else window(rec)   # 반복형: 가장 센 순간 + 2.5초(마지막 한마디 자리)
+        from . import raksil_ad
+        if raksil_ad.ad_mode():   # BK 12/15 22:12~22:16 '그 시절 오락실 #N' 광고식 + 대충이 "당장 오락실로 와!"
+            start, secs = crisis_window(rec)
+            n, ep = raksil_ad.episode(_load(LOG, {}))
+            out = pathlib.Path(f"media/raksil_voice/{day}-{slug}.mp4"); out.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                m = raksil_ad.render_ad(rec, game, out, start, secs, ep)
+            except RuntimeError as e:
+                print(f"해설 쇼츠 쉼: {e}")
+                return 0
+            if m.get("check") and not m["check"].get("ok"):
+                print(f"해설 쇼츠 쉼: 점검표 필수 항목 미달 {m['check'].get('fails')}")
+                return 0
+            meta = raksil_ad.ad_meta(game, n, f"{int(m['final'])}{game.get('unit', '')}" if _num(m.get("final")) else "")
+            LAST["pin"] = raksil_ad.PIN; LAST["series"] = n
+            (out.with_suffix(".json")).write_text(json.dumps({**meta, **m}, ensure_ascii=False, indent=1), encoding="utf-8")
+            return upload_short(day, slug, out, meta, m["lines"], _load(CFG, {}))
         if loop:
-            game["short_sub"] = LOOP_SUB
+            game["short_sub"] = LOOP_SUB_MAKER if tts_provider() == "elevenlabs" and el_is_bk() else LOOP_SUB
         out = pathlib.Path(f"media/raksil_voice/{day}-{slug}.mp4"); out.parent.mkdir(parents=True, exist_ok=True)
         try:
             m = render_short(rec, game, out, None, start, secs, loop=loop)
@@ -949,8 +1327,12 @@ def main(argv: list[str]) -> int:
         meta = short_meta(game, day, LAST.get("title", ""), secs)
         (out.with_suffix(".json")).write_text(json.dumps({**meta, **m}, ensure_ascii=False, indent=1), encoding="utf-8")
         return upload_short(day, slug, out, meta, m["lines"], _load(CFG, {}))
-    if len(argv) >= 3 and argv[1] == "publish":  # publish <영상 id>
-        return publish_now(argv[2].strip())
+    if len(argv) >= 3 and argv[1] == "publish":  # publish <영상 id> / hold:<영상 id>
+        a = argv[2].strip()
+        return hold_video(a[5:]) if a.startswith("hold:") else publish_now(a)
+    if len(argv) >= 2 and argv[1] == "queued":  # queued [날짜] — 그날 예약된 병맛 편 공개 예약
+        day = dt.date.fromisoformat(argv[2]) if len(argv) > 2 and argv[2] else today
+        return publish_queued(day)
     if len(argv) >= 4 and argv[1] == "short":
         rec, slug = pathlib.Path(argv[2]), argv[3]
         out = pathlib.Path(argv[4]) if len(argv) > 4 else pathlib.Path(f"media/raksil_voice/{slug}-short.mp4")

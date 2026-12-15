@@ -1,0 +1,809 @@
+"""「그 시절 오락실」 병맛 만화 쇼츠 — 동전 아재 (BK 12/15 23:32 '오락실 쇼츠 병맛 만화 심사숙고해서 만들어 주세요').
+
+대본: project-files 5raksil-toon/그시절오락실-병맛-대본-1215/v2-비평-최종3편.md (비평 루프를 거친 최종 3편).
+  1 이어하기 10초 (피하기 게임) · 2 회사라며 (탑 쌓기 49→50층) · 3 아저씨 그거 쉬운데요 (탑 쌓기 첫 블록에 끝)
+공통: 장면 3개(상황 → 실제 게임 → 반전), 반전은 화면 60% 이상·1.2초 이상 멈춤 + 바로 앞 정적, 대사 한 줄 8음절 안팎,
+오락기 간판 '5락실'(주소 아님), 실제 게임은 오락기 화면 안에만(분할 화면 없음), 끝 외침 "당장 오락실로 와! 프로필 링크!".
+그림: 동전 아재 표정 컷 6장(media/raksil_toon/ajae, BK 고정 모습 빨간 조끼) + 코드로 그린 오락실·소품. AI 영상 없음.
+숫자는 실제 녹화 그대로(피하기 0.1초, 탑 0층·50층).
+
+만드는 순서 (일레븐랩스 키는 GitHub 에만 있음):
+  1) 이 컨테이너: python -m pipeline.raksil_toon render <편> <녹화 폴더>  → media/raksil_toon/ep<편>.mp4(그림만) + ep<편>-sfx.wav + ep<편>.json(대사 시각)
+  2) GitHub(raksil-voice-shorts, 입력 toon=<편>): python -m pipeline.raksil_toon publish <편> → 목소리 입혀 비공개 업로드
+  미리보기(로컬 목소리): python -m pipeline.raksil_toon preview <편>
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import pathlib
+import random
+import sys
+
+from . import raksil_voice as v
+
+W, H, FPS, SR = 1080, 1920, 30, 44100
+ROOT = pathlib.Path("media/raksil_toon")
+AJAE = ROOT / "ajae"
+SHOUT = "당장 오락실로 와! 프로필 링크!"
+SHOUT_CAP = ["당장 5락실로 와!", "프로필 링크 ▶"]
+PIN = "여러분의 오락실 추억 한 줄 남겨 주세요"
+# 목소리 (일레븐랩스). 비거나 못 쓰면 대표 목소리 + 음높이로 대신함
+VOICES = {
+    "uncle": {"id": "IAETYMYM3nJvjnlkVTKI", "pitch": -2.0},      # 동전 아재: 걸걸한 아저씨 (후보 Deoksu)
+    "wife": {"id": "EXAVITQu4vr4xnSDxMaL", "pitch": 3.0, "phone": True},   # 아내: 전화 소리
+    "kid": {"id": "", "pitch": 5.0},                              # 초딩: 대표 목소리 음 올림(건조하게)
+    "arcade": {"id": "", "pitch": -1.0, "robot": True},           # 오락기 안내음
+}
+SCR = (300, 300, 780, 1020)      # 오락기 화면 (세로 2:3)
+
+
+# ---------- 그림 도구 ----------
+_cache: dict = {}
+
+
+def _font(n: int, jua: bool = False):
+    return v._font(n, jua)
+
+
+# 허리 주머니의 동전 자리(그림 좌표). 1편('동전이 없다')에서는 빈 주머니로 덮는다 (감독관 1편 5번)
+POCKET = {"sly": (50, 610, 210, 660), "shock": (584, 608, 672, 664), "cheer": (618, 552, 726, 604),
+          "focus": (40, 552, 138, 604), "cry": (552, 545, 626, 586), "blank": (428, 594, 550, 636)}
+
+
+def _ajae(name: str, empty: bool = False):
+    key = name + ("~" if empty else "")
+    if key not in _cache:
+        from PIL import Image, ImageDraw
+        a = Image.open(AJAE / f"{name}.png").convert("RGBA")
+        if empty and name in POCKET:
+            x0, y0, x1, y1 = POCKET[name]
+            ImageDraw.Draw(a).rounded_rectangle([x0, y0, x1, y1], 10, fill=(112, 82, 46, 255), outline=(30, 20, 10, 255), width=4)
+        _cache[key] = a
+    return _cache[key]
+
+
+def cam(im, z: float, cx: float = 540, cy: float = 640):
+    """카메라로 오락기를 확대 (화면만 따로 붙이지 않음: 틀과 간판이 테두리에 남음, 감독관 1편 6번)."""
+    from PIL import Image
+    w, h = W / z, H / z
+    x0 = max(0, min(W - w, cx - w / 2)); y0 = max(0, min(H - h, cy - h / 2))
+    return im.crop((int(x0), int(y0), int(x0 + w), int(y0 + h))).resize((W, H), Image.LANCZOS)
+
+
+def flash(im, a: float):
+    from PIL import Image
+    if a > 0:
+        im.paste(Image.blend(im, Image.new("RGB", im.size, (255, 255, 255)), min(1.0, a)))
+
+
+def background():
+    """오락실 안: 어두운 벽 + 네온 줄 + 뒤쪽 오락기 그림자 + 오락기(간판 '5락실')."""
+    if "bg" in _cache:
+        return _cache["bg"].copy()
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.new("RGB", (W, H), (18, 10, 30)); d = ImageDraw.Draw(im)
+    for y in range(0, H, 8):
+        k = y / H
+        d.rectangle([0, y, W, y + 8], fill=(int(24 + 20 * k), int(12 + 6 * k), int(40 - 10 * k)))
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(glow)
+    for x0, c in ((-60, (60, 220, 255, 120)), (900, (255, 80, 190, 120))):   # 뒤쪽 다른 오락기 불빛
+        g.rounded_rectangle([x0, 380, x0 + 240, 1150], 30, fill=c)
+    g.rectangle([0, 1180, W, 1200], fill=(255, 60, 170, 150))
+    glow = glow.filter(ImageFilter.GaussianBlur(40)); im.paste(glow, (0, 0), glow)
+    d = ImageDraw.Draw(im)
+    # 오락기 몸통
+    d.polygon([(210, 70), (870, 70), (900, 1260), (180, 1260)], fill=(140, 24, 40))
+    d.polygon([(240, 100), (840, 100), (860, 1240), (220, 1240)], fill=(178, 34, 52))
+    # 간판 '5락실'
+    sign = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sd = ImageDraw.Draw(sign)
+    sd.rounded_rectangle([250, 110, 830, 260], 26, fill=(20, 8, 30, 255), outline=(255, 214, 64, 255), width=8)
+    sg = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(sg).text((540, 186), "5락실", font=_font(120), fill=(255, 70, 180, 255), anchor="mm")
+    sign.alpha_composite(sg.filter(ImageFilter.GaussianBlur(14)))
+    ImageDraw.Draw(sign).text((540, 186), "5락실", font=_font(120), fill=(255, 225, 245, 255), anchor="mm",
+                              stroke_width=4, stroke_fill=(255, 70, 180, 255))
+    im.paste(sign, (0, 0), sign)
+    d = ImageDraw.Draw(im)
+    x0, y0, x1, y1 = SCR
+    d.rounded_rectangle([x0 - 30, y0 - 30, x1 + 30, y1 + 30], 30, fill=(10, 8, 14))
+    d.rounded_rectangle([200, 1080, 880, 1240], 20, fill=(40, 30, 50), outline=(90, 70, 100), width=6)   # 조작판
+    _cache["bg"] = im
+    return im.copy()
+
+
+def screen_img(kind: str, t: float, data: dict):
+    """오락기 화면 내용 (세로 480x720). kind: game / countdown / continue / blank."""
+    from PIL import Image, ImageDraw
+    sw, sh = SCR[2] - SCR[0], SCR[3] - SCR[1]
+    if kind == "game":
+        idx = data["frame"] if "frame" in data else data["f0"] + int(t * FPS)
+        fr = data["rec"] / f"f{min(data['n'] - 1, max(0, int(idx))):05d}.jpg"
+        g = Image.open(fr).convert("RGB")
+        gw, gh = g.size
+        ch = int(gw * sh / sw)
+        top = max(0, min(gh - ch, int(data.get("cy", 0.5) * gh - ch / 2)))
+        g = g.crop((0, top, gw, top + ch)).resize((sw, sh))
+        if data.get("over"):   # 실패가 소리 없이 읽히게: 화면 안 큰 빨간 GAME OVER
+            d = ImageDraw.Draw(g)
+            oy = int(data.get("over_y", 90))
+            d.rectangle([0, oy, sw, oy + 220], fill=(0, 0, 0))
+            _fit(d, "GAME", sw / 2, oy + 65, int(sw * 0.8), 120, (255, 50, 50))
+            _fit(d, "OVER", sw / 2, oy + 165, int(sw * 0.8), 120, (255, 50, 50))
+        return g
+    im = Image.new("RGB", (sw, sh), (4, 4, 16)); d = ImageDraw.Draw(im)
+    for y in range(0, sh, 4):
+        d.line([0, y, sw, y], fill=(0, 0, 0))
+    if kind == "countdown":
+        blink = int(t * 6) % 2 == 0
+        if blink or data.get("steady"):
+            _fit(d, "CONTINUE?", sw / 2, 150, int(sw * 0.85), 74, (255, 214, 64))
+        d.text((sw / 2, 420), str(data["n"]), font=_font(360), fill=(255, 230, 90), anchor="mm",
+               stroke_width=10, stroke_fill=(120, 40, 0))
+        if not data.get("nocoin"):
+          d.text((sw / 2, 640), "INSERT COIN", font=_font(44), fill=(255, 120, 120) if blink else (120, 60, 60), anchor="mm")
+    elif kind == "continue":
+        c = (255, 214, 64) if int(t * 10) % 2 else (255, 255, 255)
+        _fit(d, "CONTINUE!", sw / 2, sh / 2, int(sw * 0.85), 96, c, (150, 40, 0))
+    return im
+
+
+def _fit(d, text, x, y, maxw, size, fill, stroke=(0, 0, 0)):
+    """글자가 틀에 잘리지 않게 폭 안으로 줄임 (감독관 1편 2번 ':ONTINUE')."""
+    while size > 20 and d.textlength(text, font=_font(size)) + 2 * max(4, size // 14) > maxw:
+        size -= 4
+    d.text((x, y), text, font=_font(size), fill=fill, anchor="mm", stroke_width=max(4, size // 14), stroke_fill=stroke)
+
+
+def put_screen(im, scr, scale: float = 1.0, cy: int | None = None, shake: float = 0.0):
+    """화면을 오락기 자리(scale 1) 또는 크게(scale>1, 화면 가운데로) 붙임."""
+    from PIL import Image, ImageDraw
+    x0, y0, x1, y1 = SCR
+    w, h = int((x1 - x0) * scale), int((y1 - y0) * scale)
+    cx = 540 + random.uniform(-shake, shake)
+    cyy = (cy if cy is not None else (y0 + y1) / 2) + random.uniform(-shake, shake)
+    if scale > 1.01:
+        dim = Image.new("RGBA", (W, H), (0, 0, 0, 150)); im.paste(dim, (0, 0), dim)
+        ImageDraw.Draw(im).rounded_rectangle([cx - w / 2 - 24, cyy - h / 2 - 24, cx + w / 2 + 24, cyy + h / 2 + 24], 34, fill=(10, 8, 14))
+    s = scr.resize((w, h))
+    m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, w, h], int(24 * scale), fill=255)
+    im.paste(s, (int(cx - w / 2), int(cyy - h / 2)), m)
+
+
+def put_ajae(im, name: str, width: int = 900, x: int = 540, bottom: int = H + 40, flip: bool = False,
+             shake: float = 0.0, squash: float = 0.0, dy: float = 0.0, empty: bool = False):
+    from PIL import Image
+    a = _ajae(name, empty)
+    if flip:
+        a = a.transpose(Image.FLIP_LEFT_RIGHT)
+    sc = width / a.width
+    w, h = int(a.width * sc * (1 + squash)), int(a.height * sc * (1 - squash))
+    a = a.resize((w, h))
+    im.paste(a, (int(x - w / 2 + random.uniform(-shake, shake)), int(bottom - h + dy + random.uniform(-shake, shake))), a)
+
+
+def big_text(im, text: str, y: int, color=(255, 230, 60), width: int = 860, max_size: int = 190, stroke=(20, 8, 0)):
+    """큰 자막: 화면 폭 70% 이상(감독관 점검표), 굵은 테두리."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    size = max_size
+    while size > 60 and d.textlength(text, font=_font(size)) > width:
+        size -= 6
+    d.text((540, y), text, font=_font(size), fill=color, anchor="mm", stroke_width=max(8, size // 11), stroke_fill=stroke)
+
+
+def bubble(im, text: str, x: int, y: int, tail: tuple[int, int] | None = None, size: int = 62, kid: bool = False):
+    """말풍선. 꼬리 밑변은 꼬리 방향에 직각(옆을 가리켜도 굵게 보임). kid=True 는 사탕과 같은 분홍 테두리(초딩 말)."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    f = _font(size, True)
+    tw = d.textlength(text, font=f)
+    rx, ry = tw / 2 + 44, size * 0.9
+    line = (255, 80, 140) if kid else (20, 20, 20)
+    if tail:
+        a = math.atan2((tail[1] - y) / ry, (tail[0] - x) / rx)
+        bx, by = x + math.cos(a) * rx * 0.8, y + math.sin(a) * ry * 0.8
+        px, py = -math.sin(a) * 48, math.cos(a) * 48
+        d.polygon([(bx + px, by + py), tail, (bx - px, by - py)], fill=(255, 255, 255), outline=line, width=8)
+    d.ellipse([x - rx, y - ry, x + rx, y + ry], fill=(255, 255, 255), outline=line, width=10 if kid else 6)
+    d.text((x, y), text, font=f, fill=(20, 20, 20), anchor="mm")
+
+
+def coin(im, x, y, r, spin: float = 0.0, sparkle: bool = False):
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    rx = max(6, r * abs(math.cos(spin)))
+    d.ellipse([x - rx, y - r, x + rx, y + r], fill=(214, 216, 222), outline=(110, 112, 120), width=max(3, r // 14))
+    if rx > r * 0.5:
+        d.text((x, y), "100", font=_font(int(r * 0.7)), fill=(110, 114, 120), anchor="mm")
+    if sparkle:
+        for k in range(4):
+            a = k * math.pi / 2 + 0.6
+            sx, sy = x + math.cos(a) * r * 1.5, y + math.sin(a) * r * 1.5
+            s = r * 0.35
+            d.polygon([(sx, sy - s), (sx + s * 0.25, sy), (sx, sy + s), (sx - s * 0.25, sy)], fill=(255, 250, 200))
+            d.polygon([(sx - s, sy), (sx, sy - s * 0.25), (sx + s, sy), (sx, sy + s * 0.25)], fill=(255, 250, 200))
+
+
+def end_card(im, t: float, empty: bool = False, face: str = "cheer", drop: int = 0):
+    """끝 외침: 환호 컷 + 두 줄 자막 (끝 0.3초는 render 가 첫 프레임 구도로 섞음)."""
+    put_ajae(im, face, 960, bottom=H + 30 + drop, dy=-abs(math.sin(t * 9)) * 30, shake=4, empty=empty)
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    big_text(im, SHOUT_CAP[0], 1130, color=(255, 255, 255), width=900, max_size=130)
+    f = _font(110)
+    row = SHOUT_CAP[1].rstrip("▶").strip()
+    w = d.textlength(row, font=f) + 100
+    x0 = 540 - w / 2
+    d.text((x0, 1280), row, font=f, fill=(255, 230, 60), anchor="lm", stroke_width=11, stroke_fill=(20, 8, 0))
+    tx = x0 + w - 70
+    d.polygon([(tx, 1240), (tx + 70, 1280), (tx, 1320)], fill=(255, 60, 60), outline=(20, 8, 0), width=8)
+
+
+# ---------- 편 ----------
+def pocket_out(im, t: float, x: int = 250, y: int = 1310):
+    """뒤집어 든 빈 주머니(화면 높이 60% 자리, 크게) + 입구에서만 떨어지는 먼지."""
+    from PIL import Image, ImageDraw, ImageFilter
+    d = ImageDraw.Draw(im)
+    sw = math.sin(t * 22) * 18
+    pts = [(x - 150 + sw, y - 170), (x + 150 + sw, y - 170), (x + 120, y + 130), (x - 120, y + 130)]
+    d.polygon(pts, fill=(246, 242, 232), outline=(30, 30, 30), width=8)
+    for k in range(6):   # 바느질 선
+        yy = y - 140 + k * 45
+        d.line([x - 125 + sw * (1 - k / 6), yy, x + 125 + sw * (1 - k / 6), yy], fill=(200, 190, 175), width=4)
+    d.rectangle([x - 170 + sw, y - 210, x + 170 + sw, y - 165], fill=(112, 82, 46), outline=(30, 30, 30), width=6)   # 허리띠 쪽
+    fog = Image.new("RGBA", (W, H), (0, 0, 0, 0)); fd = ImageDraw.Draw(fog)
+    for n in range(10):   # 먼지: 주머니 입구(아래)에서만 아래로
+        q = ((t * 1.6) + n / 10) % 1.0
+        r = 18 + 40 * q
+        fd.ellipse([x - 60 + (n * 29) % 120 - r, y + 140 + q * 330 - r, x - 60 + (n * 29) % 120 + r, y + 140 + q * 330 + r],
+                   fill=(190, 185, 175, int(230 * (1 - q))))
+    fog = fog.filter(ImageFilter.GaussianBlur(5)); im.paste(fog, (0, 0), fog)
+
+
+def ep1(t: float, R: dict):
+    """이어하기 10초 (10.7초). 감독관 2회 반영: 빈 주머니 크게, INSERT COIN 겹침 없앰, 콧수염 동전, 정적 0.4초, 게임 0.45초 슬로."""
+    im = background()
+    E = dict(empty=True)
+    if t < 1.4:
+        put_screen(im, screen_img("countdown", t, {"n": 9, "nocoin": True}))
+        put_ajae(im, "shock", 940, x=640, shake=10 + 8 * math.sin(t * 30), **E)
+        if t > 0.3:
+            pocket_out(im, t)
+        big_text(im, "동전 어딨어!!", 990)
+    elif t < 2.6:
+        n = 8 - int((t - 1.4) / 0.24)
+        put_screen(im, screen_img("countdown", t, {"n": max(4, n), "nocoin": True}), shake=6 + (t - 1.4) * 10)
+        if t < 1.9:
+            put_ajae(im, "shock", 940, flip=int(t * 8) % 2 == 1, shake=12 + (t - 1.4) * 14, **E)
+        else:   # 얼굴 확대 컷
+            put_ajae(im, "shock", 1500, bottom=H + 380, shake=10, **E)
+        big_text(im, "동전 어딨어!!", 990)
+    elif t < 3.4:
+        z = 1.0 + (t - 2.6) * 0.5
+        put_screen(im, screen_img("countdown", t, {"n": 3, "steady": True}))
+        put_ajae(im, "shock", int(940 * z), bottom=H + 40 + int((z - 1) * 300), **E)
+    elif t < 4.8:
+        put_screen(im, screen_img("countdown", t, {"n": 2 if t < 4.1 else 1, "steady": True, "nocoin": True}))
+        put_ajae(im, "sly", 900, **E)
+        p = min(1.0, (t - 3.4) / 0.35)
+        # 콧수염 한가운데(약 704,1515)에서 '쑥' → 얼굴 오른쪽에 화면 폭 30% 크기로
+        coin(im, int(704 + 96 * p), int(1515 - 135 * p), int(18 + 152 * p), spin=t * 3 if p >= 1 else 0, sparkle=p >= 1)
+        big_text(im, "수염 비상금", 990, color=(255, 255, 255))
+    elif t < 5.4:
+        put_screen(im, screen_img("countdown" if t < 5.2 else "continue", t, {"n": 1, "steady": True, "nocoin": True}))
+        put_ajae(im, "sly", 900, **E)
+        p = min(1.0, (t - 4.8) / 0.35)
+        from PIL import ImageDraw
+        d = ImageDraw.Draw(im)
+        sx, sy, ex, ey = 800, 1380, 540, 960
+        for k in range(10):   # 굵은 궤적
+            q = p * k / 10
+            x, y = sx + (ex - sx) * q, sy + (ey - sy) * q - math.sin(q * math.pi) * 200
+            d.ellipse([x - 26, y - 26, x + 26, y + 26], fill=(255, 230, 90))
+        if p < 1:
+            x, y = sx + (ex - sx) * p, sy + (ey - sy) * p - math.sin(p * math.pi) * 200
+            coin(im, int(x), int(y), int(170 - 110 * p), spin=t * 14)
+        else:
+            big_text(im, "철컥!", 1150, color=(255, 255, 255), max_size=200, width=520)
+    elif t < 5.9:
+        put_screen(im, screen_img("continue", t, {}))
+        k = (t - 5.4) / 0.5
+        put_ajae(im, "cheer", 940, dy=-math.sin(min(1, k * 2) * math.pi) * 160, squash=0.08 * math.sin(k * 12), **E)
+        big_text(im, "살았다!!", 1000, color=(255, 230, 60))
+    elif t < 7.7:
+        gt = t - 5.9
+        slow = 0.45   # 실제 0.1초(3프레임)를 0.45초 슬로로: 무슨 게임인지 보이게 (자막은 실제 0.1초)
+        fr = min(3.0, gt / slow * 3) if gt < slow else 3.0
+        dead = gt >= slow
+        put_ajae(im, "focus", 900, **E)
+        put_screen(im, screen_img("game", 0, {**R["d1"], "frame": fr, "over": gt >= slow + 0.1}))
+        im = cam(im, 1.6, cy=650)
+        if dead:
+            dt = gt - slow
+            flash(im, 1.0 - dt / 0.15)
+            if dt < 0.35:
+                im = cam(im, 1.0 + 0.03 * math.sin(dt * 90))
+        if gt >= slow + 0.2:
+            big_text(im, "0.1초 컷", 1160, color=(255, 255, 255), width=900, max_size=240, stroke=(200, 0, 0))
+    elif t < 9.0:
+        k = (t - 7.7) / 1.3
+        put_screen(im, screen_img("game", 0, {**R["d1"], "frame": 3, "over": True}))
+        put_ajae(im, "cry", int(1400 + 160 * k), bottom=H + 60, shake=3, **E)   # 반전: 오열 화면 60% 이상, 1.3초
+    else:   # 끝 외침: 눈물 젖은 얼굴 그대로
+        put_screen(im, screen_img("game", 0, {**R["d1"], "frame": 3, "over": True}))
+        end_card(im, t - 9.0, empty=True, face="cry")
+    return im
+
+
+def ep2(t: float, R: dict):
+    """회사라며 (11.0초). 감독관 1회: 거짓말을 큰 자막으로, 아내 말은 전화에서 나오게, 끊는 장면 크게, 끝도 50층 유지."""
+    im = background()
+    g = R["t50"]
+    if t < 1.3:
+        put_screen(im, screen_img("game", 0, g))
+        screen_tag(im, "최고 49층")
+        put_ajae(im, "shock", 940, shake=6)
+        phone(im, 820, 1350, t, caller=True)
+        big_text(im, "여, 여보?!", 1100)
+    elif t < 3.0:
+        put_screen(im, screen_img("game", 0, g))
+        screen_tag(im, "최고 49층")
+        put_ajae(im, "focus", 920, shake=2)
+        phone(im, 262, 1415, t, caller=False, small=True)   # 귀에 대고 속삭임
+        big_text(im, "나 회의 중.", 1100)
+    elif t < 5.0:
+        put_screen(im, screen_img("game", t - 3.0, g))
+        im = cam(im, 1.6, cy=650)
+        if t - 3.0 >= 1.0:   # 50층 (실제 녹화 30번째 프레임)
+            new_record(im, t - 4.0)
+            big_text(im, "신기록!!", 1150, color=(255, 230, 60))
+    elif t < 5.5:
+        put_screen(im, screen_img("game", 2.0, g))
+        put_ajae(im, "shock", 940)
+        phone(im, 860, 1400, t, caller=False)
+    elif t < 7.2:
+        put_screen(im, screen_img("game", 2.0, g))
+        k = min(1.0, (t - 5.5) / 0.25)
+        put_ajae(im, "shock", int(1000 + 600 * k), x=470, bottom=H + 260, shake=6)   # 반전: 질린 얼굴 화면 60% 이상, 떨림
+        from PIL import Image
+        pale = Image.new("RGB", im.size, (225, 235, 255)); im.paste(Image.blend(im, pale, 0.28 * k))
+        pk = min(1.0, (t - 5.5) / 0.12)
+        phone(im, 860, 1500, t, caller=False)
+        wife_says(im, "회의 중에 신기록?", 860, 1240, pop=pk)
+    elif t < 8.6:
+        put_screen(im, screen_img("game", 2.0, g))
+        put_ajae(im, "cheer", 940, dy=-abs(math.sin((t - 7.2) * 8)) * 40)
+        big_text(im, "50층이야, 여보!", 1080, color=(255, 230, 60), width=900)
+    elif t < 9.3:
+        put_screen(im, screen_img("game", 2.0, g))
+        put_ajae(im, "blank", 940)
+        phone(im, 540, 1330, t, caller=False, ended=True, big=True)
+        big_text(im, "뚝.", 1000, color=(255, 255, 255), max_size=260, width=400)
+    else:
+        put_screen(im, screen_img("game", 2.0, g))
+        if t < 10.7:
+            end_card(im, t - 9.3)
+        else:   # 첫 프레임 구도로 (자막 없이): 전화가 다시 울림 → 반복
+            put_ajae(im, "shock", 940, shake=6)
+            phone(im, 820, 1350, t, caller=True)
+    return im
+
+
+def screen_tag(im, text: str):
+    """오락기 화면 위 덧글씨 (무엇이 걸렸는지 첫 프레임에 보이게)."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([330, 560, 750, 700], 24, fill=(10, 6, 30))
+    d.text((540, 630), text, font=_font(96), fill=(255, 230, 60), anchor="mm", stroke_width=6, stroke_fill=(0, 0, 0))
+
+
+def wife_says(im, text: str, px: int, py: int, pop: float = 1.0):
+    """아내 말: 전화기(px,py=전화 윗변)에서 튀어나오는 분홍 테두리 큰 말풍선 + '여보' 표시. pop 0→1 = 튀어나옴."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    size = 150
+    while size > 80 and d.textlength(text, font=_font(size)) > 940:
+        size -= 6
+    f = _font(size)
+    tw = d.textlength(text, font=f)
+    cy = py - 60 - (py - 60 - 915) * pop
+    x0, y0, x1, y1 = 540 - tw / 2 - 30, cy - size * 0.75, 540 + tw / 2 + 30, cy + size * 0.75
+    d.polygon([(px - 120, y1 - 8), (px, py + 10), (px - 10, y1 - 8)], fill=(255, 255, 255), outline=(255, 80, 150))
+    d.rounded_rectangle([x0, y0, x1, y1], 50, fill=(255, 255, 255), outline=(255, 80, 150), width=12)
+    d.text((540, (y0 + y1) / 2), text, font=f, fill=(20, 20, 20), anchor="mm")
+    d.line([(px - 112, y1 - 9), (px - 18, y1 - 9)], fill=(255, 255, 255), width=14)
+    d.rounded_rectangle([x0, y0 - 80, x0 + 190, y0 - 6], 22, fill=(255, 80, 150))
+    d.text((x0 + 95, y0 - 43), "여보", font=_font(56), fill=(255, 255, 255), anchor="mm")
+
+
+def ep3(t: float, R: dict):
+    """아저씨 그거 쉬운데요 (10.4초). 감독관 1회 반영: 연습 구간 잘라 냄, GAME OVER, 초딩이 읽히는 첫 프레임, 오열 1500px."""
+    im = background()
+    g = R["t1"]
+    g = {**g, "over_y": 440}   # 탑 게임은 위쪽에 실제 결과 카드('탑이 무너졌어요! 0층')가 있어 아래에 띄움
+    over = {**g, "frame": 92, "over": True}
+    if t < 1.4:
+        put_screen(im, screen_img("game", 0, {**g, "frame": 30}))
+        z = 0.0 if t < 0.7 else min(1.0, (t - 0.7) / 0.2)   # 0.7초: 아재 얼굴로 확 당김
+        put_ajae(im, "focus", int(920 + 260 * z), x=470, bottom=H + 40 + int(160 * z), shake=3 * z)
+        candy(im, t, up=0.0 if t < 0.1 else min(1.0, (t - 0.1) / 0.2))
+        bubble(im, "그거 쉬운데요?", 470, 1080, (880, 1150), size=92, kid=True)
+        big_text(im, "초딩한테 털림", 780, width=900)
+    elif t < 3.0:
+        put_screen(im, screen_img("game", 0, {**g, "frame": 30}))
+        k = (t - 1.4)
+        put_ajae(im, "sly", 900, x=470, flip=True, dy=math.sin(k * 20) * 10 if k > 0.6 else 0)
+        candy(im, t, wobble=2.1 < t < 2.6)
+        bubble(im, "꼬마야. 잘 봐라.", 480, 1060, (440, 1220), size=92)
+    elif t < 4.6:
+        gt = t - 3.0
+        if gt < 0.85:   # 첫 블록: 좌우로 흔들리다 바닥판 밖으로 빗나가 떨어짐 (실제 게임 화면 위에 같은 블록 그림)
+            sc = screen_img("game", 0, {**g, "frame": 30})
+            miss_block(sc, gt)
+        else:           # 실제 녹화: 탑이 무너졌어요! 0층 카드
+            sc = screen_img("game", 0, {**g, "frame": 58, "over": gt >= 0.9})   # 큰 '0층'과 겹치지 않게 결과 카드는 다음 컷부터
+        put_screen(im, sc)
+        im = cam(im, 1.6, cy=650)
+        if 0.55 <= gt < 0.75:
+            im = cam(im, 1.0 + 0.03 * math.sin(gt * 90))
+        if gt >= 1.0:
+            big_text(im, "0층", 860, color=(255, 50, 50), max_size=560, width=820)
+    elif t < 6.8:
+        put_screen(im, screen_img("game", 0, over))
+        put_ajae(im, "blank", 920, x=470, shake=2.5)   # 굳음: 미세하게 떨림 + 땀방울
+        from PIL import ImageDraw
+        d = ImageDraw.Draw(im)
+        dy = (t * 120) % 60
+        d.polygon([(610, 1210 + dy), (585, 1260 + dy), (635, 1260 + dy)], fill=(150, 210, 255), outline=(20, 40, 80))
+        d.ellipse([585, 1240 + dy, 635, 1290 + dy], fill=(150, 210, 255), outline=(20, 40, 80), width=3)
+        candy(im, t, wobble=5.2 <= t < 6.4)
+        if 5.2 <= t < 6.4:
+            bubble(im, "제 동생 30층 가요.", 450, 1080, (880, 1150), size=80, kid=True)
+    elif t < 8.8:
+        from PIL import Image
+        dim = Image.new("RGBA", (W, H), (8, 4, 16, 235)); im.paste(dim, (0, 0), dim)   # 뒤 간판·카드 글자가 비치지 않게
+        put_ajae(im, "cry", 1830, x=560, bottom=H - 10, shake=5)    # 반전: 오열 높이 1500px, 머리 y≈400, 2초
+        candy(im, t, wobble=True)
+        big_text(im, "동생 5살", 290, color=(255, 255, 255), max_size=250, width=900)
+    else:
+        put_screen(im, screen_img("game", 0, over))
+        end_card(im, t - 8.8, drop=180)   # 자막이 얼굴을 덮지 않게 아재를 내림
+    return im
+
+
+def miss_block(sc, gt: float):
+    """오락기 화면(480x720) 위 블록: 0~0.35초 좌우로 흔들림 → 놓으면 바닥판 오른쪽 끝에 걸려 기울며 아래로 떨어짐."""
+    from PIL import Image, ImageDraw
+    k = 0.444   # 녹화(1080x1920, 위 54px 잘림) → 화면 비율
+    bw, bh = 300, 110
+    if gt < 0.35:
+        cx, cy, ang = 540 + math.sin(gt * 14) * 330, 900, 0.0
+    else:
+        q = gt - 0.35
+        cx = 700 + 330 * min(1.0, q / 0.2) + 120 * max(0.0, q - 0.2)   # 바닥판(200~830) 오른쪽 끝 밖으로
+        cy = 900 + 2600 * q * q + 300 * q
+        ang = -min(80.0, max(0.0, q - 0.12) * 260)
+    blk = Image.new("RGBA", (int(bw * k) + 8, int(bh * k) + 8), (0, 0, 0, 0))
+    ImageDraw.Draw(blk).rounded_rectangle([2, 2, int(bw * k) + 4, int(bh * k) + 4], 6, fill=(126, 220, 206, 255), outline=(30, 90, 90, 255), width=3)
+    blk = blk.rotate(ang, expand=True)
+    sc.paste(blk, (int(cx * k - blk.width / 2), int((cy - 54) * k - blk.height / 2)), blk)
+
+
+def phone(im, x, y, t, caller=True, small=False, ended=False, big=False):
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    s = 0.6 if small else 1.6 if big else 1.0
+    jx = math.sin(t * 70) * 10 * s if caller else 0
+    w, h = 300 * s, 520 * s
+    d.rounded_rectangle([x - w / 2 + jx, y - h / 2, x + w / 2 + jx, y + h / 2], int(40 * s), fill=(30, 30, 40), outline=(10, 10, 10), width=8)
+    d.rounded_rectangle([x - w / 2 + 18 * s + jx, y - h / 2 + 40 * s, x + w / 2 - 18 * s + jx, y + h / 2 - 40 * s], int(20 * s),
+                        fill=(40, 50, 90) if not ended else (200, 40, 40))
+    d.text((x + jx, y - 80 * s), "통화 종료" if ended else "여보", font=_font(int(66 * s)), fill=(255, 255, 255), anchor="mm")
+    if not ended:   # 하트 (글꼴에 ♥ 없음)
+        hx, hy, r = x + jx, y + 20 * s, 26 * s
+        d.ellipse([hx - 2 * r, hy - r, hx, hy + r], fill=(255, 80, 120)); d.ellipse([hx, hy - r, hx + 2 * r, hy + r], fill=(255, 80, 120))
+        d.polygon([(hx - 2 * r + 2, hy + 6), (hx + 2 * r - 2, hy + 6), (hx, hy + 2.6 * r)], fill=(255, 80, 120))
+    if caller:
+        for k in range(3):
+            a = 30 + k * 26
+            d.arc([x - w / 2 - a + jx, y - h / 2 - a, x + w / 2 + a + jx, y + h / 2 + a], 300, 340, fill=(255, 255, 255), width=6)
+
+
+def new_record(im, t):
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    rng = random.Random(7)
+    for k in range(28):   # 폭죽
+        a = rng.uniform(0, 2 * math.pi); r = 80 + t * rng.uniform(300, 700)
+        x, y = 540 + math.cos(a) * r, 1000 + math.sin(a) * r
+        c = [(255, 230, 60), (255, 80, 180), (80, 230, 255), (120, 255, 140)][k % 4]
+        d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=c)
+    col = [(255, 230, 60), (255, 120, 200), (120, 240, 255)][int(t * 10) % 3]
+    d.text((540, 975), "NEW RECORD!!", font=_font(130), fill=col, anchor="mm", stroke_width=10, stroke_fill=(40, 0, 40))
+
+
+def candy(im, t, up: float = 1.0, wobble: bool = False):
+    """초딩 = 오른쪽 아래에서 올라오는 막대사탕 (사람은 안 그림)."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    ang = math.sin(t * 18) * 0.12 if wobble else 0.0
+    bx, by = 960, 1960 - 520 * up
+    hx, hy = bx + math.sin(ang) * 300, by - math.cos(ang) * 300
+    d.line([bx, by + 200, hx, hy], fill=(250, 250, 250), width=22)
+    for k, c in enumerate([(255, 80, 140), (255, 255, 255), (255, 80, 140), (255, 255, 255)]):
+        r = 110 - k * 26
+        d.ellipse([hx - r, hy - r, hx + r, hy + r], fill=c, outline=(20, 20, 20) if k == 0 else None, width=6)
+
+
+EPS = {
+       1: (ep1, 10.7, "피하기 게임", "이어하기 0.1초 만에 끝남ㅋㅋ"),
+       2: (ep2, 11.0, "탑쌓기 게임", "50층 찍는 순간 와이프 전화옴ㅋㅋ"),
+       3: (ep3, 10.4, "탑쌓기 게임", "초딩 훈수 듣고 0층에서 죽음ㅋㅋ")}
+
+# 대사: (시각, 말하는 이, 글, 최대 길이)
+LINES = {
+    1: [(0.12, "uncle", "[shouting] 동전! 동전!!", 1.25), (1.45, "uncle", "[panicked] 어딨어어!!", 1.1),
+        (3.45, "uncle", "[whispers] 수염 비상금.", 1.3), (5.38, "uncle", "[excited] 살았다!", 0.45),
+        (7.75, "uncle", "[crying] 흐어어엉…", 1.2), (9.05, "uncle", "[shouting] " + SHOUT, 1.6)],
+    2: [(0.1, "uncle", "[panicked] 여, 여보?!", 1.1), (1.35, "uncle", "[whispers] 어, 여보. 나 회의 중.", 1.6),
+        (4.02, "arcade", "[shouting] 뉴 레코드!!", 0.95),
+        (5.55, "wife", "[cold] 회의 중에 신기록?", 1.6), (7.25, "uncle", "[excited] 50층이야, 여보!", 1.3),
+        (9.35, "uncle", "[shouting] " + SHOUT, 1.6)],
+    3: [(0.12, "kid", "그거 쉬운데요?", 1.3), (1.5, "uncle", "[smug] 꼬마야. 잘 봐라.", 1.45),
+        (5.25, "kid", "제 동생 30층 가요.", 1.15), (6.85, "kid", "다섯 살.", 1.0),
+        (8.85, "uncle", "[shouting] " + SHOUT, 1.55)],
+}
+
+
+# ---------- 효과음 ----------
+def _tone(f, d, vol=0.3, shape="sq", decay=6.0):
+    import numpy as np
+    t = np.arange(int(d * SR)) / SR
+    ph = 2 * np.pi * (f(t) if callable(f) else f) * t if not callable(f) else 2 * np.pi * np.cumsum(f(t)) / SR
+    w = np.sign(np.sin(ph)) if shape == "sq" else np.sin(ph)
+    return (w * np.exp(-t * decay) * vol).astype("float32")
+
+
+def _noise(d, vol=0.3, decay=20.0, seed=1):
+    import numpy as np
+    t = np.arange(int(d * SR)) / SR
+    return (np.random.default_rng(seed).normal(0, 1, len(t)) * np.exp(-t * decay) * vol).astype("float32")
+
+
+def sfx(name: str):
+    import numpy as np
+    if name == "beep": return _tone(988, 0.12, 0.18, decay=8)
+    if name == "dust": return _noise(0.35, 0.12, 8)
+    if name == "heart": return np.concatenate([_tone(55, 0.12, 0.6, "sin", 18), np.zeros(int(0.08 * SR), "float32"), _tone(50, 0.12, 0.5, "sin", 18)])
+    if name == "ding": return _tone(1568, 0.5, 0.25, "sin", 5) + np.pad(_tone(2093, 0.4, 0.2, "sin", 5), (int(0.1 * SR), 0))[: int(0.5 * SR)]
+    if name == "clunk": return _noise(0.12, 0.5, 60) + _tone(140, 0.12, 0.4, "sq", 30)
+    if name == "fanfare":
+        out = np.zeros(int(0.7 * SR), "float32")
+        for k, f in enumerate((523, 659, 784, 1047)):
+            s = _tone(f, 0.3, 0.16, "sq", 4); i = int(k * 0.1 * SR); out[i:i + len(s)] += s[: len(out) - i]
+        return out
+    if name == "hit": return _noise(0.2, 0.7, 25) + _tone(90, 0.2, 0.5, "sin", 12)
+    if name == "gameover": return _tone(lambda t: 600 - 400 * t / 0.8, 0.8, 0.2, "sq", 2)
+    if name == "flat": return _tone(1000, 1.0, 0.12, "sin", 0.3)
+    if name == "buzz": return (_tone(110, 1.2, 0.4, "sq", 0.2) * (np.sin(np.arange(int(1.2 * SR)) / SR * 2 * np.pi * 6) > 0)).astype("float32")
+    if name == "click": return _noise(0.04, 0.4, 120)
+    if name == "boom": return _noise(1.0, 0.6, 3) * 0.6 + _tone(70, 1.0, 0.5, "sin", 3)
+    if name == "hangup":
+        out = np.concatenate([_noise(0.08, 0.5, 60), np.zeros(int(0.2 * SR), "float32")])
+        for _ in range(3):
+            out = np.concatenate([out, _tone(425, 0.35, 0.18, "sin", 0.1), np.zeros(int(0.2 * SR), "float32")])
+        return out
+    if name == "hangup1": return np.concatenate([_noise(0.08, 0.6, 60), np.zeros(int(0.25 * SR), "float32"), _tone(425, 0.3, 0.2, "sin", 0.1)])
+    if name == "pop": return _tone(lambda t: 400 + 1600 * t / 0.08, 0.08, 0.3, "sin", 20)
+    if name == "crack": return _noise(0.05, 0.6, 90)
+    if name == "whoosh": return (_noise(0.5, 0.25, 2, 3) * np.linspace(0, 1, int(0.5 * SR))).astype("float32")
+    if name == "thud": return _tone(60, 0.5, 0.7, "sin", 6) + _noise(0.5, 0.4, 15)
+    if name == "sob": return _tone(lambda t: 300 + 40 * np.sin(t * 30), 1.0, 0.1, "sin", 1)
+    if name == "cheer": return _noise(0.6, 0.15, 3, 9)
+    raise KeyError(name)
+
+
+SFX = {
+    1: [(0.0, "beep"), (0.4, "dust"), (0.9, "beep"), (1.15, "heart"), (1.4, "beep"), (1.65, "beep"), (1.9, "beep"), (2.15, "beep"),
+        (2.4, "beep"), (1.5, "heart"), (2.1, "heart"), (2.6, "beep"), (2.8, "heart"), (3.1, "heart"), (3.42, "ding"),
+        (4.8, "whoosh"), (5.15, "clunk"), (5.2, "fanfare"), (5.4, "cheer"),
+        (6.35, "hit"), (6.45, "gameover"), (7.0, "beep"), (7.7, "flat"), (7.8, "sob"), (8.6, "sob"), (10.6, "beep")],
+    2: [(0.0, "buzz"), (1.4, "click"), (2.2, "click"), (3.0, "heart"), (3.5, "heart"), (3.55, "whoosh"), (4.0, "click"),
+        (4.0, "fanfare"), (4.05, "boom"), (8.6, "hangup1"), (10.75, "buzz")],
+    3: [(0.0, "pop"), (1.9, "crack"), (2.3, "crack"), (3.0, "ding"), (3.35, "whoosh"), (3.58, "thud"), (3.9, "gameover"),
+        (6.8, "thud"), (6.9, "sob"), (7.8, "sob"), (10.2, "pop")],
+}
+# 정적(반전 앞): 이 구간에는 효과음·배경음 없음
+SILENT = {1: [(5.92, 6.34)], 2: [(5.0, 5.5)], 3: [(4.6, 5.2), (6.4, 6.8)]}
+BGM_VOL = 0.55   # 8비트 오락실 BGM (코드로 만든 소리, 12/15 22:40 「그 시절 오락실」과 같은 곡) — 정적 구간에서만 끊김
+
+
+def sfx_track(ep: int, total: float):
+    import numpy as np
+    a = np.zeros(int(total * SR) + SR, "float32")
+    for t, name in SFX[ep]:
+        s = sfx(name); i = int(t * SR); j = min(len(a), i + len(s)); a[i:j] += s[: j - i]
+    try:
+        from . import raksil_ad
+        import wave
+        p = raksil_ad.chiptune(pathlib.Path(f"/tmp/raksil_toon_bgm{ep}.wav"), secs=total + 0.1)
+        with wave.open(str(p)) as w:
+            b = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype("float32") / 32767
+        n = min(len(a), len(b)); a[:n] += b[:n] * BGM_VOL
+    except Exception as e:  # noqa: BLE001
+        print(f"BGM 못 만듦: {e}", file=sys.stderr)
+    for t0, t1 in SILENT[ep]:
+        a[int(t0 * SR):int(t1 * SR)] = 0
+    return a[: int(total * SR)]
+
+
+# ---------- 만들기 ----------
+def recs(base: pathlib.Path) -> dict:
+    out = {}
+    for key, f0, cy in (("d1", 0, 0.62), ("t50", 0, 0.42), ("t1", 0, 0.45)):
+        d = base / key
+        if d.exists():
+            out[key] = {"rec": d, "f0": f0, "n": len(list(d.glob("f*.jpg"))), "cy": cy}
+    return out
+
+
+def render(ep: int, base: pathlib.Path) -> pathlib.Path:
+    """그림(목소리 없음) + 효과음 → media/raksil_toon/ep<N>.mp4 / ep<N>-sfx.wav / ep<N>.json"""
+    fn, total, kw, hook = EPS[ep]
+    R = recs(base)
+    tmp = pathlib.Path(f"/tmp/raksil_toon_ep{ep}"); tmp.mkdir(parents=True, exist_ok=True)
+    from PIL import Image
+    random.seed(0); first = fn(0.0, R).convert("RGB")
+    for i in range(int(total * FPS)):
+        random.seed(i)
+        t = i / FPS
+        fr = fn(t, R).convert("RGB")
+        fr.save(tmp / f"f{i:05d}.jpg", quality=90)
+    out = ROOT / f"ep{ep}.mp4"; ROOT.mkdir(parents=True, exist_ok=True)
+    v._ff("-framerate", FPS, "-i", tmp / "f%05d.jpg", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-pix_fmt", "yuv420p", out)
+    v.write_wav(sfx_track(ep, total), ROOT / f"ep{ep}-sfx.wav")
+    (ROOT / f"ep{ep}.json").write_text(json.dumps({"ep": ep, "secs": total, "lines": LINES[ep]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    return out
+
+
+def _shift(a, semis: float):
+    """음높이 바꾸기 (길이 유지: ffmpeg rubberband 없으면 asetrate+atempo)."""
+    import subprocess
+    import numpy as np
+    if abs(semis) < 0.01:
+        return a
+    r = 2 ** (semis / 12)
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0", "-af",
+                          f"asetrate={int(SR * r)},aresample={SR},atempo={1 / r:.4f}", "-f", "f32le", "pipe:1"],
+                         input=a.astype("float32").tobytes(), capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.float32).copy()
+
+
+def _fx(a, phone=False, robot=False):
+    import subprocess
+    import numpy as np
+    af = []
+    if phone:
+        af.append("highpass=f=380,lowpass=f=3000,acompressor=threshold=0.1:ratio=4")
+    if robot:
+        af.append("aecho=0.8:0.6:18:0.5,acrusher=bits=8:mix=0.4")
+    if not af:
+        return a
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0", "-af", ",".join(af),
+                          "-f", "f32le", "pipe:1"], input=a.astype("float32").tobytes(), capture_output=True, check=True).stdout
+    return np.frombuffer(raw, dtype=np.float32).copy()
+
+
+def speak(who: str, text: str):
+    """한 줄 목소리. 일레븐랩스면 인물 목소리(없거나 실패면 대표 목소리 + 음높이), 아니면 로컬 목소리 + 음높이."""
+    import numpy as np
+    cfg = {**VOICES.get(who, {}), **((v._load(v.CFG, {}).get("toon_voices") or {}).get(who) or {})}
+    el = v.tts_provider() == "elevenlabs"
+    plain = v.TAG.sub("", text).strip()
+    clip, pitched = None, False
+    if el and cfg.get("id"):
+        keep = v._EL.get("voice")
+        try:
+            v.el_voice_id()          # 대표 목소리 확인(예산·키)
+            v._EL["voice"] = cfg["id"]
+            clip = v.el_synth(v.speakable(text if v.el_preset()[0] == "eleven_v3" else plain))
+        except Exception as e:  # noqa: BLE001
+            print(f"{who} 목소리 실패 → 대표 목소리로: {e}", file=sys.stderr); clip = None
+        finally:
+            if keep:
+                v._EL["voice"] = keep
+    if clip is None:
+        clip = v.el_synth(v.speakable(text if v.el_preset()[0] == "eleven_v3" else plain)) if el else v.say(plain)
+        if clip is None and not el:   # 울음·감탄처럼 받아쓰기가 안 되는 소리는 검사 없이 한 번 (로컬 미리보기용)
+            import numpy as np
+            from .uncle import resample
+            t, style = v._tts()
+            wav, _ = t.synthesize(v.speakable(plain), voice_style=style, lang="ko", total_steps=32, speed=v.SPEED)
+            clip = resample(wav.reshape(-1).astype(np.float32), t.sample_rate)
+        pitched = True
+    if clip is None:
+        return None
+    clip = clip / max(1e-6, float(np.abs(clip).max())) * 0.9
+    loud = np.flatnonzero(np.abs(clip) > 0.04)
+    if len(loud):
+        clip = clip[max(0, loud[0] - int(0.02 * SR)): loud[-1] + int(0.08 * SR)]
+    if pitched and cfg.get("pitch"):
+        clip = _shift(clip, cfg["pitch"])
+    return _fx(clip, cfg.get("phone"), cfg.get("robot"))
+
+
+def voice_track(ep: int, total: float):
+    import numpy as np
+    import subprocess
+    a = np.zeros(int(total * SR) + SR, "float32")
+    for t, who, text, maxd in LINES[ep]:
+        c = speak(who, text)
+        if c is None:
+            raise RuntimeError(f"목소리 못 만듦: {text}")
+        d = len(c) / SR
+        if d > maxd:   # 자리보다 길면 조금 빠르게(최대 1.35배), 그래도 길면 자름
+            r = min(1.35, d / maxd)
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0", "-af",
+                                  f"atempo={r:.3f}", "-f", "f32le", "pipe:1"], input=c.tobytes(), capture_output=True, check=True).stdout
+            c = np.frombuffer(raw, dtype=np.float32).copy()[: int((maxd + 0.15) * SR)]
+        i = int(t * SR); j = min(len(a), i + len(c)); a[i:j] += c[: j - i]
+    return a[: int(total * SR)]
+
+
+def mux(ep: int, out: pathlib.Path) -> pathlib.Path:
+    import numpy as np
+    _, total, _, _ = EPS[ep]
+    voice = voice_track(ep, total)
+    import wave
+    with wave.open(str(ROOT / f"ep{ep}-sfx.wav")) as w:
+        sf = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype("float32") / 32767
+    sf = np.pad(sf, (0, max(0, len(voice) - len(sf))))[: len(voice)]
+    mix = voice * 1.0 + sf * 0.8
+    for t0, t1 in SILENT[ep]:   # 정적은 목소리 꼬리까지 0 (감독관 1편 2회차 3번)
+        mix[int(t0 * SR):int(t1 * SR)] = 0
+    tmp = out.with_suffix(".wav"); v.write_wav(mix, tmp)
+    v._ff("-i", ROOT / f"ep{ep}.mp4", "-i", tmp, "-filter_complex", "[1:a]loudnorm=I=-14:TP=-1.5:LRA=11[a]", "-map", "0:v", "-map", "[a]",
+          "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest", out)
+    return out
+
+
+def meta(ep: int, game: dict) -> dict:
+    _, _, kw, hook = EPS[ep]
+    url = f"https://5raksil.com/games/{game['slug']}?s=yt-toon-{ep}"
+    return {
+        "title": f"{kw} {hook} | 그 시절 오락실 #{ep} #shorts"[:100],
+        "description": "\n".join([
+            f"그 시절 오락실 #{ep}. 당장 오락실로 와!", "",
+            f"영상 속 게임: 5락실 '{game['name']}'", f"▶ {url}", "",
+            "동전 아재와 오락실은 그림, 게임 화면은 자동 플레이(봇) 실제 녹화예요. 목소리는 AI 음성이에요.", "",
+            f"💬 {PIN}", "", "#그시절오락실 #병맛 #옛날오락실 #5락실"]),
+        "tags": [kw, "병맛 만화", "옛날 오락실", "그 시절 오락실", "5락실", game["name"], "shorts"],
+    }
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) >= 4 and argv[1] == "render":
+        print(render(int(argv[2]), pathlib.Path(argv[3]))); return 0
+    if len(argv) >= 3 and argv[1] == "preview":
+        ep = int(argv[2]); out = pathlib.Path(argv[3] if len(argv) > 3 else f"/tmp/toon-ep{ep}.mp4")
+        print(mux(ep, out)); return 0
+    if len(argv) >= 3 and argv[1] == "publish":   # GitHub: 목소리 입혀 비공개 업로드 (BK 확인용)
+        import datetime as dt
+        ep = int(argv[2]); slug = "dodge" if ep == 1 else "tower"
+        os.environ["RAKSIL_VOICE_SAMPLE"] = "1"
+        out = pathlib.Path(f"media/raksil_voice/toon-ep{ep}.mp4"); out.parent.mkdir(parents=True, exist_ok=True)
+        if v.tts_provider() == "elevenlabs":
+            v.el_check(4 * sum(len(x[2]) for x in LINES[ep]))
+        mux(ep, out)
+        g = v.game_info(slug)
+        m = meta(ep, g)
+        v.LAST["pin"] = PIN
+        day = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
+        return v.upload_short(day, slug, out, m, [{"text": x[2]} for x in LINES[ep]], {**v._load(v.CFG, {}), "visibility": "private"})
+    print(__doc__); return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

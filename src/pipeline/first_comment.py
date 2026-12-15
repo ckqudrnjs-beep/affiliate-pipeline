@@ -96,6 +96,9 @@ def targets(now: dt.datetime, root: pathlib.Path = pathlib.Path(".")) -> list[tu
             if row.get("site_qid"):  # 11/29 BK '밸런스 투표를 사이트로': 댓글 링크는 눌린다 → 같은 질문 실시간 투표
                 text += f"\n실시간 투표 결과 보기 👉 https://5raksil.com/q/{row['site_qid']}"
             add("5raksil", row.get("id"), at, text)
+    for k, row in _load(root / "data/youtube/raksil_voice.json").items():   # BK 12/15 2주 시험 B: 해설 쇼츠 맞히기 질문 댓글
+        if isinstance(row, dict) and row.get("comment") and row.get("visibility") != "private" and len(k) == 10 and k[:4].isdigit():
+            add("5raksil", row.get("id"), dt.datetime.combine(dt.date.fromisoformat(k), dt.time(12, 30), KST), row["comment"])
     for row in _load(root / "data/music/uploaded.json").values():
         if isinstance(row, dict):
             add("music", row.get("video_id"), _when(row.get("publish_at")), TEXT["music"])
