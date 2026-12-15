@@ -1738,7 +1738,12 @@ function createInitialState(challengeId = "standard", seed = Math.floor(Math.ran
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return { ...createInitialState(), ...JSON.parse(raw) };
+    if (raw) {
+      const init = createInitialState(), st = { ...init, ...JSON.parse(raw) };
+      // 시험관 1회 4번: 저장에 배열 자리가 null 이면 사건 뽑기에서 멈췄다 → 배열 필드는 배열로 바로잡는다
+      for (const k of Object.keys(init)) if (Array.isArray(init[k]) && !Array.isArray(st[k])) st[k] = init[k];
+      return st;
+    }
   } catch (_) {}
   return createInitialState();
 }
@@ -2331,6 +2336,7 @@ function openModal(title, desc, buttons, kind) {
   document.getElementById("modal-desc").classList.remove("list-left");
   const actions = document.getElementById("modal-actions");
   actions.innerHTML = "";
+  delete actions.dataset.used;
   for (const b of buttons) {
     const btn = document.createElement("button");
     btn.className = "btn-choice";
@@ -2338,6 +2344,8 @@ function openModal(title, desc, buttons, kind) {
     btn.textContent = b.label;
     btn.disabled = !!b.disabled;
     btn.addEventListener("click", () => {
+      if (actions.dataset.used) return; // 같은 카드에서 선택은 한 번만(연타로 효과 두 번 막기)
+      actions.dataset.used = "1";
       closeModal();
       b.onClick();
     });
@@ -2373,6 +2381,7 @@ function eventWeight(e) {
     return Math.min(6, 1 + e.beat * 0.3 + Math.max(0, since) * 0.4);
   }
   if (e.when && /^evt_org_/.test(e.id)) return 3;
+  if (e.extra) return 1; // 곁가지 뒤따름 사건은 이야기 줄기 사건을 밀지 않게 가볍게
   return (e.reqFlags ? 3 : 1) * (state.day - e.minDay > 10 ? 0.5 : 1);
 }
 
@@ -2433,7 +2442,7 @@ function triggerPendingEvent() {
 }
 function fireEvent(candidate) {
   // 다시 나오는 사건(이웃·문법·일상)은 본 목록에 쌓지 않는다
-  if (!/^(nb_|ch1g_|ch1d_)/.test(candidate.id)) state.seenEvents.push(candidate.id);
+  if (!/^(nb_|ch1g_|ch1d_)/.test(candidate.id) && !state.seenEvents.includes(candidate.id)) state.seenEvents.push(candidate.id);
   if (candidate.arc) {
     state.arcBeat = state.arcBeat || {};
     state.arcDay = state.arcDay || {};
@@ -2447,10 +2456,13 @@ function fireEvent(candidate) {
   const titleKo = candidate.titleKo;
   const descKo = typeof candidate.descKo === "function" ? candidate.descKo(state) : candidate.descKo;
   const list = typeof candidate.choices === "function" ? candidate.choices(state) : candidate.choices;
+  // 고를 수 있는 선택지가 하나도 없으면(AP·돈 부족) 카드에 갇힌다 → '이번엔 넘긴다'를 붙인다
+  const dis = (c) => (c.ap && state.ap < c.ap) || (c.reqCash && state.cash < c.reqCash) || (c.req && !c.req(state));
+  const passC = { labelKo: "이번엔 넘긴다", labelEn: "Pass this time", ap: 0, msgKo: "그냥 지나쳤다", msgEn: "Passed" };
   openModal(
     lang === "ko" ? titleKo : (candidate.titleEn || titleKo),
     lang === "ko" ? descKo : (candidate.descEn || descKo),
-    (list.length > 1 ? list : [...list, { labelKo: "이번엔 넘긴다", labelEn: "Pass this time", ap: 0, msgKo: "그냥 지나쳤다", msgEn: "Passed" }]).map((c) => ({
+    (list.length > 1 && !list.every(dis) ? list : [...list, passC]).map((c) => ({
       label: lang === "ko" ? c.labelKo : (c.labelEn || c.labelKo),
       disabled: (c.ap && state.ap < c.ap) || (c.reqCash && state.cash < c.reqCash) || (c.req && !c.req(state)),
       onClick: () => {

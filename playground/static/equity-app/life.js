@@ -162,7 +162,8 @@
     s.ap -= 1;
     s.placeVisits = s.placeVisits || {};
     s.placeVisits[pid] = (s.placeVisits[pid] || 0) + 1;
-    const pool = data().events.filter((e) => e.place === pid && eventEligible(e));
+    const here = data().events.filter((e) => e.place === pid && eventEligible(e));
+    const pool = here.filter((e) => !e.extra); // 이야기 줄기 사건이 먼저
     const rnd = mulberry(((s.seed || 1) * 31 + s.day * 7 + s.placeVisits[pid] * 131 + pid.length) >>> 0);
     let ev = null;
     if (pool.length) {
@@ -170,10 +171,22 @@
       ev = pool[0];
       if (ev.chance && rnd() > ev.chance) { s.seenEvents.push(ev.id); ev = null; }
     }
+    // 곁가지 사건(extra): 판마다 다른 것이 나오게 시드로 고른다. 같은 장소에서 연달아 나오지 않게 70%, 하루 3장까지.
+    if (!ev) {
+      const ex = here.filter((e) => e.extra);
+      if (s.exDay !== s.day) { s.exDay = s.day; s.exN = 0; }
+      if (ex.length && s.exN < 3 && rnd() < 0.7) {
+        const w = ex.map((e) => (e.reqFlags ? 3 : 1));
+        let r = rnd() * w.reduce((x, y) => x + y, 0);
+        for (let i = 0; i < ex.length; i++) { r -= w[i]; if (r <= 0) { ev = ex[i]; break; } }
+        if (ev) s.exN += 1;
+      }
+    }
+    // 시험관 1회 3번: 카드를 띄운 채 새로고침하면 같은 카드가 또 나왔다 → 본 것으로 적은 뒤 저장(fireEvent 가 적으므로 여기선 한 번만)
+    if (ev && !s.seenEvents.includes(ev.id)) s.seenEvents.push(ev.id);
     saveState();
     render();
     if (ev) {
-      s.seenEvents.push(ev.id);
       fireEvent(ev);
       return true;
     }
@@ -225,7 +238,7 @@
   function openTown() {
     if (S().mode !== "life") return;
     if (window.Town && typeof Town.open === "function") {
-      const placeList = () => PLACES.map(([id, ko]) => ({ id, label: data().events.some((e) => e.place === id && eventEligible(e)) ? `${ko.replace(/^\S+ /, "")} ❗ 무슨 일이 있을 것 같다` : ko.replace(/^\S+ /, "") }));
+      const placeList = () => PLACES.map(([id, ko]) => ({ id, label: data().events.some((e) => e.place === id && !e.extra && eventEligible(e)) ? `${ko.replace(/^\S+ /, "")} ❗ 무슨 일이 있을 것 같다` : ko.replace(/^\S+ /, "") }));
       Town.open({
         housingId: S().housingId,
         timeOfDay: Math.max(0, Math.min(1, (apMax() - S().ap) / Math.max(1, apMax()))),
@@ -238,7 +251,7 @@
     }
     openModal("🗺 동네", `어디로 갈까? (이동마다 AP 1 · 남은 AP ${S().ap})\n❗ 표시는 무슨 일이 있을 것 같은 곳.`,
       PLACES.map(([id, ko]) => ({
-        label: `${ko}${data().events.some((e) => e.place === id && eventEligible(e)) ? " ❗" : ""}`,
+        label: `${ko}${data().events.some((e) => e.place === id && !e.extra && eventEligible(e)) ? " ❗" : ""}`,
         disabled: S().ap < 1,
         onClick: () => enterPlace(id)
       })).concat([{ label: "그만 돌아다닌다", onClick: () => {} }]), "community");
@@ -275,7 +288,7 @@
     const fail = data().quests.filter((q) => (qs()[q.id] || {}).st === "fail").length;
     const meta = loadMeta();
     const total = data().events.length;
-    lines.push("", `끝낸 퀘스트 ${done} · 놓친 퀘스트 ${fail}`, `📇 사건 카드 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${total}`);
+    lines.push("", `끝낸 퀘스트 ${done} · 놓친 퀘스트 ${fail}`, `📇 사건 카드 도감 ${(meta.dex || []).filter((id) => /^ch1[ax]/.test(id)).length}/${total}`);
     openModal(`📜 ${actOf(s.day)}막 「${ACTS[actOf(s.day)].ko}」 · D${s.day}/${DAYS}`, lines.join("\n"), [{ label: "닫기", onClick: () => {} }].concat(window.Nb ? [{ label: "🏘 아는 이웃", onClick: () => openNeighbors() }] : []), "study");
     document.getElementById("modal-desc").classList.add("list-left"); // 목록은 왼쪽 정렬(가운데면 '아직'이 혼자 떨어진다)
   }
@@ -308,7 +321,7 @@
     if (typeof endQuiet === "function") endQuiet();
     bigMoment("1장 끝", end.titleKo, goalsOk >= 2 ? "boom" : "bust");
     setTimeout(() => openModal(`1장 「스물다섯, 바닥」 — ${end.titleKo}`,
-      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1a/.test(id)).length}/${data().events.length}\n\n2장은 아직 만드는 중이다. 다르게 고르면 다른 결말이 나온다.`,
+      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1[ax]/.test(id)).length}/${data().events.length}\n\n2장은 아직 만드는 중이다. 다르게 고르면 다른 결말이 나온다.`,
       [
         { label: "인생 요약 카드 저장", onClick: () => saveLifeCard() },
         { label: "1장 다시 (다른 선택)", onClick: () => start() },
@@ -361,7 +374,7 @@
     return true;
   }
   function afterChoice(ev) {
-    if (/^ch1[ac]/.test(ev.id)) seen(ev.id);
+    if (/^ch1[acx]/.test(ev.id)) seen(ev.id);
     const notes = [];
     startQuests(notes);
     if (notes.length) spawnFloatText("📜 새 퀘스트", "#ffd45a");
