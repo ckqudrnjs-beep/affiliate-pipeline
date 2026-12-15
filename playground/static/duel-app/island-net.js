@@ -11,7 +11,7 @@
   const core = () => window.__isleCore, SIM = () => window.ISLE_SIM;
   const NET = window.ISLE_NET = { active: false, role: null, guestStep, hostInputs, hostAfter };
   NET.alpha = () => Math.max(0, Math.min(1, acc * 60));   // 그림 보간: 다음 계산까지 남은 비율(island.js riApply)
-  let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0;
+  let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0, openSent = false;
   // 팀전(12/13): 방장이 방식(혼자/듀오/4대4)을 고름. 팀 = 방 목록 순서대로(친구끼리 앞자리부터 한 팀), 빈 자리는 봇
   let mode = (() => { try { const m = localStorage.getItem("isleMode"); if (m === "duo" || m === "squad4") return m; } catch (e) {} return "ffa"; })(), lbOrder = null;
   const TEAM_SZ = { ffa: 1, duo: 2, squad4: 4 }, MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4" }, MODE_DESC = { ffa: "8명 각자", duo: "2명씩 4팀", squad4: "4명씩 2팀" };
@@ -238,7 +238,7 @@
     if (hostId !== myId) return;
     H = roster().map(p => [p.id, p.name]);
     seed = (Math.random() * 1e9) >>> 0;
-    send({ k: "start", seed, H, m: mode });
+    openSent = false; send({ k: "start", seed, H, m: mode });
     begin(seed, H, mode);
   }
   function begin(sd, list, m) {
@@ -294,7 +294,7 @@
   function hostAfter(dt) {
     const st = core().st();
     for (const e of st.events) evQ.push(e);
-    if (st.over) { const ag = $("btn-again"); if (ag && ag.textContent.startsWith("아직")) ag.textContent = "한 판 더"; }
+    if (st.over) { const ag = $("btn-again"); if (ag && ag.textContent.startsWith("아직")) ag.textContent = "한 판 더"; if (!openSent) { openSent = true; send({ k: "open" }); } }   // 판 끝 → 방 목록에 다시 '대기'(새 사람 들어올 수 있음)
     pingT += dt; if (pingT > 5) { pingT = 0; send({ k: "ping", t: Date.now() }); }
     snapT += dt; if (snapT < 1 / 13) return; snapT = 0;
     // 사건: 상태 통(s)에 E 로 실어 보냄. 내 쏨(shot)은 손님이 탄창을 직접 1 줄이므로 m 을 다시 보낼 까닭이 아님
