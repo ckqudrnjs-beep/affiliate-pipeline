@@ -1369,7 +1369,24 @@
   // ───────── 손에 든 총(1인칭) ─────────
   let shotsFired = 0, frozen = false, vmFlashFresh = false, punchT = 0;
   let vm = null, vmId = null, vmMuzzle = null, vmFlash = null, vmFlashT = 0, equipT = 0, reloadAnim = 0, reloadDur = 1;
-  const vmSpring = { z: 0, vz: 0, rx: 0, vrx: 0, ry: 0, vry: 0, rz: 0, vrz: 0 };
+  const vmSpring = { z: 0, vz: 0, rx: 0, vrx: 0, ry: 0, vry: 0, rz: 0, vrz: 0, y: 0, vy: 0, x: 0, vx: 0 };
+  // 12/15 손맛(BK '손맛 5점 → 7점'): 총 종류마다 다른 1인칭 반동 느낌 — 그림·소리만(총알 방향·퍼짐·조준 반동 수치는 그대로라 기기·방 모두 공평)
+  // k = 되돌아오는 빠르기(크면 '탁' 짧게, 작으면 묵직하게 천천히), up = 총이 위로 튐, side = 좌우 떨림, fov = 시야 순간 넓힘(도), shake = 화면 흔들림 배율,
+  // fl = 총구 불꽃 크기, fd = 불꽃 시간 배율, li = 순간 빛 세기, smoke = 총구 연기 한 줌
+  const FEEL = {
+    pistol:   { k: 1.5, up: 0.022, side: 0.004, fov: 0.7, shake: 0.9, fl: 0.9, fd: 1, li: 8, smoke: 0 },
+    revolver: { k: 1.05, up: 0.05, side: 0.006, fov: 1.6, shake: 1.3, fl: 1.3, fd: 1.4, li: 13, smoke: 1 },
+    smg:      { k: 1.7, up: 0.006, side: 0.007, fov: 0.25, shake: 0.7, fl: 0.8, fd: 0.8, li: 6, smoke: 0 },
+    rifle:    { k: 1.0, up: 0.012, side: 0.005, fov: 0.55, shake: 1, fl: 1, fd: 1, li: 9, smoke: 0 },
+    carbine:  { k: 1.15, up: 0.009, side: 0.004, fov: 0.45, shake: 0.9, fl: 0.95, fd: 1, li: 8, smoke: 0 },
+    battle:   { k: 0.9, up: 0.018, side: 0.006, fov: 0.75, shake: 1.15, fl: 1.1, fd: 1.1, li: 10, smoke: 0 },
+    shotgun:  { k: 0.72, up: 0.045, side: 0.01, fov: 2.4, shake: 1.6, fl: 1.65, fd: 1.7, li: 15, smoke: 2 },
+    sniper:   { k: 0.62, up: 0.05, side: 0.006, fov: 2.6, shake: 1.5, fl: 1.5, fd: 1.5, li: 14, smoke: 1 },
+  };
+  const FEEL0 = FEEL.rifle;
+  // 움직임 줄이기(기기 설정 '동작 줄이기')면 화면 흔들림·시야 튐을 1/3 로
+  const CALM = (() => { try { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.35 : 1; } catch (e) { return 1; } })();
+  let fovKick = 0, fovShown = 0;
   let bobT = 0;
   // 1인칭 팔: 모래색 소매 + 청록 장갑(손가락 두 마디, 마디 관절이 보이게). 총 그룹 안에 있어 반동·장전·조준을 같이 탐
   let armMat = null;
@@ -1820,7 +1837,7 @@
     equipT = 1;
   }
 
-  let _flashTex = null;
+  let _flashTex = null, _mA = null, _mB = null;
   function flashTex() {
     if (_flashTex) return _flashTex;
     const S2 = 128, c = document.createElement("canvas"); c.width = c.height = S2;
@@ -1890,14 +1907,19 @@
     const flashLight = new THREE.PointLight("#ffc070", 0, 14, 2); scene.add(flashLight);
     const casings = [];
     const cGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.028, 6), cMat = new THREE.MeshStandardMaterial({ color: "#d9a845", metalness: 0.8, roughness: 0.3 });
-    for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(cGeo, cMat); m.visible = false; scene.add(m); casings.push({ m, life: 0, v: new THREE.Vector3(), r: new THREE.Vector3() }); }
+    // 탄피 16개 = 그리기 1번(12/15 손맛: 예전엔 하나씩 그려 연사 중 폰 +8번). 샷건은 붉은 껍데기(굵고 짧게)
+    cMat.color.set("#ffffff");
+    const cInst = new THREE.InstancedMesh(cGeo, cMat, 16); cInst.count = 0; cInst.visible = false; cInst.frustumCulled = false; cInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    cInst.setColorAt(0, new THREE.Color()); scene.add(cInst);
+    for (let i = 0; i < 16; i++) casings.push({ m: new THREE.Object3D(), life: 0, v: new THREE.Vector3(), r: new THREE.Vector3(), col: new THREE.Color("#d9a845"), shell: false });
+    casings.inst = cInst;
     fx = { tracers, puffs, sparks, grenades, gGeo, gMat, flashLight, flashT: 0, ti: 0, pi: 0, si: 0, casings, ci: 0 };
   }
   function clearFx() {
     if (!fx) return;
     fx.tracers.forEach(t => { t.m.visible = false; t.life = 0; });
     fx.puffs.forEach(p => { p.s.visible = false; p.life = 0; });
-    fx.sparks.forEach(p => { p.life = 0; }); fx.sparks.batch.geo.instanceCount = 0; fx.sparks.batch.mesh.visible = false;
+    fx.sparks.forEach(p => { p.life = 0; }); fx.casings.forEach(c => { c.life = 0; }); fx.casings.inst.count = 0; fx.casings.inst.visible = false; fx.sparks.batch.geo.instanceCount = 0; fx.sparks.batch.mesh.visible = false;
     fx.grenades.forEach(m => scene.remove(m)); fx.grenades.clear();
   }
   // ───────── 콩알탄 터짐(12/13 BK '수류탄 터질 때 효과도'): 번쩍 + 불덩이 → 검은 연기 기둥(오래 떠돎) + 흙·돌 조각(떨어져 구름) + 땅 그을림 + 먼지 고리 ─────────
@@ -2040,12 +2062,12 @@
     if (!vm || !fx) return;
     const c = fx.casings[fx.ci++ % fx.casings.length];
     vm.updateMatrixWorld(true);
-    const p = new THREE.Vector3(0.02, 0.05, -0.15).applyMatrix4(vm.matrixWorld);
-    c.m.position.copy(p);
-    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-    c.v.copy(right).multiplyScalar(1.6 + Math.random()).add(new THREE.Vector3(0, 1.8 + Math.random(), 0)).add(new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(-0.4));
-    c.r.set(20 + Math.random() * 20, 0, 15);
-    c.life = 0.9; c.m.visible = true;
+    c.m.position.set(0.02, 0.05, -0.15).applyMatrix4(vm.matrixWorld);
+    const shell = vmId === "shotgun", sp = shell ? 0.75 : 1;   // 샷건 껍데기는 무거워 덜 튐
+    c.v.set(Math.cos(yaw) * (1.6 + Math.random()) * sp + Math.sin(yaw) * 0.4, (1.8 + Math.random()) * sp, -Math.sin(yaw) * (1.6 + Math.random()) * sp + Math.cos(yaw) * 0.4);
+    c.r.set(20 + Math.random() * 20, 0, 15); c.m.rotation.set(0, yaw, 0);
+    c.shell = shell; c.col.set(shell ? "#c2412f" : "#d9a845"); c.m.scale.set(shell ? 2.1 : 1, shell ? 1.5 : 1, shell ? 2.1 : 1);
+    c.life = 0.9;
   }
   function updateFx(dt) {
     updateBlast(dt);
@@ -2067,12 +2089,16 @@
       B.geo.instanceCount = n; B.mesh.visible = n > 0;
       if (n) { B.pos.addUpdateRange(0, n * 4); B.col.addUpdateRange(0, n * 4); B.pos.needsUpdate = true; B.col.needsUpdate = true; }   // 산 것만 올림(three 가 올린 뒤 범위를 비움)
     }
-    for (const c of fx.casings) if (c.life > 0) {
-      c.life -= dt; c.v.y -= 9.8 * dt; c.m.position.addScaledVector(c.v, dt);
-      c.m.rotation.x += c.r.x * dt; c.m.rotation.z += c.r.z * dt;
-      const gy = S.heightAt(st.world, c.m.position.x, c.m.position.z);
-      if (c.m.position.y < gy + 0.01) { c.m.position.y = gy + 0.01; c.v.multiplyScalar(0.3); c.v.y = Math.abs(c.v.y) * 0.4; }
-      if (c.life <= 0) c.m.visible = false;
+    { const CI = fx.casings.inst; let n = 0;
+      for (const c of fx.casings) if (c.life > 0) {
+        c.life -= dt; if (c.life <= 0) continue;
+        c.v.y -= 9.8 * dt; c.m.position.addScaledVector(c.v, dt);
+        c.m.rotation.x += c.r.x * dt; c.m.rotation.z += c.r.z * dt;
+        const gy = S.heightAt(st.world, c.m.position.x, c.m.position.z);
+        if (c.m.position.y < gy + 0.01) { c.m.position.y = gy + 0.01; c.v.multiplyScalar(0.3); c.v.y = Math.abs(c.v.y) * 0.4; }
+        c.m.updateMatrix(); CI.setMatrixAt(n, c.m.matrix); CI.setColorAt(n, c.col); n++;
+      }
+      CI.count = n; CI.visible = n > 0; if (n) { CI.instanceMatrix.needsUpdate = true; CI.instanceColor.needsUpdate = true; }
     }
     if (fx.flashT > 0) { if (fx.flashFresh) fx.flashFresh = false; else { fx.flashT -= dt; if (fx.flashT <= 0) fx.flashLight.intensity = 0; } }
     // 콩알탄
@@ -2366,18 +2392,20 @@
             A && A.shoot(W.audio);
             recoil(W);
             shotsFired++;
+            const FL = FEEL[W.id] || FEEL0;
             if (vmFlash) {
-              vmFlash.visible = true; vmFlashT = 0.04; vmFlashFresh = true;
+              vmFlash.visible = true; vmFlashT = 0.04 * FL.fd; vmFlashFresh = true;   // 샷건·저격총은 불꽃이 조금 더 오래(2그림)
               // 긴 갈래가 화면에서 총열이 뻗은 쪽을 향하게(+ 매 발 조금씩 다르게)
-              vm.updateMatrixWorld(true);
-              const a0 = vmMuzzle.clone().applyMatrix4(vm.matrixWorld).project(camera), a1 = vmMuzzle.clone().add(new THREE.Vector3(0, 0, -0.3)).applyMatrix4(vm.matrixWorld).project(camera);
+              vm.updateMatrixWorld(true); if (!_mA) { _mA = new THREE.Vector3(); _mB = new THREE.Vector3(); }
+              const a0 = _mA.copy(vmMuzzle).applyMatrix4(vm.matrixWorld).project(camera), a1 = _mB.copy(vmMuzzle); a1.z -= 0.3; a1.applyMatrix4(vm.matrixWorld).project(camera);
               const sa = Math.atan2((a1.y - a0.y) / camera.aspect * 1, (a1.x - a0.x)) ;
               vmFlash.material.rotation = sa - Math.PI / 2 + (Math.random() - 0.5) * 0.7;
-              const k = 0.7 + Math.random() * 0.5; vmFlash.scale.set(0.24 / 0.8 * k, 0.24 / 0.8 * k, 1);
+              const k = (0.7 + Math.random() * 0.5) * FL.fl; vmFlash.scale.set(0.24 / 0.8 * k, 0.24 / 0.8 * k, 1);
             }
             if (W.noEject) {} else if (!W.cycle) ejectCasing(); else setTimeout(ejectCasing, 280);   // 리볼버는 탄피를 안 뱉음
             const mw = muzzleWorld();
-            fx.flashLight.position.copy(mw); fx.flashT = 0.02; fx.flashFresh = true; fx.flashLight.intensity = 9; fx.flashLight.distance = 14;   // 쏠 때 주변을 한 프레임 밝힘
+            fx.flashLight.position.copy(mw); fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = FL.li; fx.flashLight.distance = 14;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
+            if (FL.smoke && adsAmt < 0.5) puff(mw.x, mw.y, mw.z, "#e9e4da", FL.smoke, 0.16, 0.35);   // 큰 총은 총구에서 옅은 연기 한 줌(스프라이트 1~2개, 잠깐)
             for (const s of e.shots) { if (W.pellets && Math.random() < 0.5) continue; tracer(mw.x, mw.y, mw.z, s.x, s.y, s.z); }
             if (W.cycle) setTimeout(() => A && A.casing && A.casing(W.cycle === "pump" ? "shell" : "brass", 0.05), 300);
           } else {
@@ -2584,10 +2612,14 @@
     vmSpring.z = Math.min(rz * 1.9, vmSpring.z + rz * 0.85); vmSpring.vz += rz * 9;
     vmSpring.rx = Math.min(rr * 1.9, vmSpring.rx + rr * 0.7); vmSpring.vrx += rr * 11;
     vmSpring.vry += side * rr * 6; vmSpring.vrz += (Math.random() - 0.5) * rr * 9;
+    const F = FEEL[W.id] || FEEL0;
+    vmSpring.y = Math.min(F.up * 1.6, vmSpring.y + F.up * 0.5); vmSpring.vy += F.up * 14;
+    vmSpring.vx += (Math.random() - 0.5) * F.side * 30;
+    fovKick = Math.min(3.2, fovKick + F.fov * CALM);
     const ads = adsAmt > 0.5 ? 0.7 : 1;
     pitchKick = Math.min(0.35, pitchKick + W.recPitch * ads);
     yawKick += (Math.random() - 0.4) * (W.recYaw || 0.008) * ads;
-    camShake = Math.min(0.3, camShake + rz * 0.25);
+    camShake = Math.min(0.3, camShake + rz * 0.25 * F.shake * CALM);
   }
 
   // ───────── 미니맵 ─────────
@@ -3182,16 +3214,19 @@
     const base = baseFov();
     const zf = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) / adsZoom()));
     const target = (W.scope ? base * (1 - adsAmt * 0.78) : base + (zf - base) * adsAmt) * (f.sprint ? 1.04 : 1);
-    if (Math.abs(target - fovNow) > 0.05) { fovNow += (target - fovNow) * Math.min(1, dt * 30); camera.fov = fovNow; camera.updateProjectionMatrix(); }
+    if (Math.abs(target - fovNow) > 0.05) fovNow += (target - fovNow) * Math.min(1, dt * 30);
+    fovKick *= Math.exp(-dt * 16); if (fovKick < 0.02) fovKick = 0;   // 쏠 때 시야가 순간 넓어졌다 돌아옴(그림만, 0.15초)
+    const fovWant = fovNow + fovKick * (W.scope ? 1 - adsAmt : 1 - adsAmt * 0.7);
+    if (Math.abs(fovWant - fovShown) > 0.01) { fovShown = fovWant; camera.fov = fovWant; camera.updateProjectionMatrix(); }
     if (vmLightRef) vmLightRef.intensity = 1.6 * (1 - 0.8 * adsAmt);   // 조준 중엔 총 윗면이 밝게 뜨지 않게
     // 1인칭 총
     const wid = fragHeld ? "fist" : f.slots[f.cur] ? f.slots[f.cur].w : "fist";   // 수류탄을 든 동안은 빈손(던지는 손)
     setViewModel(wid);
     if (vm) {
       vm.visible = f.alive && !f.downed && !(f.fallT > 0) && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0 && !(f.veh >= 0 && f.seat === 0);   // 하늘에서 내려오는 동안은 팔·총을 숨김(착지하면 landDip 으로 올라옴)
-      const k = dt;
-      for (const [p, v, s, d] of [["z", "vz", 140, 14], ["rx", "vrx", 160, 15], ["ry", "vry", 120, 12], ["rz", "vrz", 120, 12]]) {
-        vmSpring[v] += (-vmSpring[p] * s - vmSpring[v] * d) * k; vmSpring[p] += vmSpring[v] * k;
+      const FK = (FEEL[vmId] || FEEL0).k, FKd = Math.sqrt(FK), nsub = Math.min(4, Math.ceil(dt * 60 - 0.01)) || 1, k = dt / nsub;   // 낮은 fps 에서도 같은 출렁임(쪼개 계산)
+      for (let q = 0; q < nsub; q++) for (const [p, v, s, d] of SPRING_CH) {
+        vmSpring[v] += (-vmSpring[p] * s * FK - vmSpring[v] * d * FKd) * k; vmSpring[p] += vmSpring[v] * k;
       }
       equipT = Math.max(0, equipT - dt * 3.5);
       reloadAnim = f.reloadT > 0 ? Math.min(1, reloadAnim + dt * 6) : Math.max(0, reloadAnim - dt * 6);
@@ -3206,6 +3241,7 @@
       vm.position.x = vm.position.x * (1 - adsAmt) + 0 * adsAmt;
       vm.position.y = (-0.2 + (sy + 0.2) * adsAmt) + ((MOBILE ? (HANDGUN[vmId] ? 0.075 : vmId === "fist" ? 0.05 : 0.02) : 0) + (vmId === "sniper" || vmId === "carbine" ? 0.035 : 0)) * (1 - adsAmt) + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03;
       vm.rotation.set(vmSpring.rx + reloadAnim * 0.5 + equipT * -0.6 + sprintK * -0.15, vmSpring.ry + sprintK * 0.5, vmSpring.rz + reloadAnim * 0.35 + sprintK * 0.25);
+      vm.position.x += vmSpring.x * (1 - adsAmt * 0.6); vm.position.y += vmSpring.y * (1 - adsAmt * 0.5);   // 총 종류별 위로 튐·좌우 떨림(조준 중엔 덜)
       // 벽에 붙으면 총을 세워 당김(12/14 들어가는 집: 총구가 벽 속에 묻혀 안 보이던 것). 눈앞 1m 를 광선 하나로 봄
       { const cpp = Math.cos(pitch), r = f.alive && !f.downed ? S.castRay(st, f.x, camera.position.y, f.z, -Math.sin(yaw) * cpp, Math.sin(pitch), -Math.cos(yaw) * cpp, 1.0, f.id, false) : null;
         const want = r && r.hit ? Math.min(1, Math.max(0, (1.0 - r.t) / 0.45)) : 0; wallTuck += (want - wallTuck) * Math.min(1, dt * 10);
@@ -3235,6 +3271,7 @@
     sun.position.set(cx + vis.sunDir.x * 150, vis.sunDir.y * 150, cz + vis.sunDir.z * 150);
   }
   let stepAcc = 0, wallTuck = 0;
+  const SPRING_CH = [["z", "vz", 140, 14], ["rx", "vrx", 160, 15], ["ry", "vry", 120, 12], ["rz", "vrz", 120, 12], ["y", "vy", 190, 16], ["x", "vx", 220, 18]];
   let _tmpV = null;
   // 운전 중 둘러보기: 마우스·오른쪽 화면을 0.7초 놓고 움직이는 중이면 앞(3인칭은 차 뒤)으로 부드럽게 돌아옴. 그림 쪽만(시뮬레이션과 무관)
   function drvRecenter(v, dt, p0) {
