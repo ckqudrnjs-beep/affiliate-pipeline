@@ -759,10 +759,12 @@ def short_foot(site: str = "", label_y: int = 1880):
         w = dr.textlength(site, font=f) + 56
         dr.rounded_rectangle([540 - w / 2, 1530, 540 + w / 2, 1600], 35, fill=(12, 6, 32, 210), outline=(255, 210, 70, 255), width=3)
         dr.text((540, 1565), site, font=f, fill=(255, 220, 90), anchor="mm")
+    label = "자동 플레이 실제 화면  |  AI 음성"
+    f = _font(39 if label_y < 1800 else 30, True)   # 감독관 12/15 4회: 휴대폰에서 작음 → 1.3배
     if label_y < 1800:   # 게임 화면 위에 놓일 때는 반투명 바탕 (감독관 12/15: 대비 약함)
-        dr.rounded_rectangle([300, label_y - 24, 780, label_y + 24], 22, fill=(10, 6, 30, 150))
-    dr.text((540, label_y), "자동 플레이 실제 화면  |  AI 음성", font=_font(30, True), fill=(200, 200, 230), anchor="mm",
-            stroke_width=2, stroke_fill=(0, 0, 0))
+        w = dr.textlength(label, font=f) / 2 + 30
+        dr.rounded_rectangle([540 - w, label_y - 30, 540 + w, label_y + 30], 28, fill=(10, 6, 30, 160))
+    dr.text((540, label_y), label, font=f, fill=(200, 200, 230), anchor="mm", stroke_width=2, stroke_fill=(0, 0, 0))
     return im
 
 
