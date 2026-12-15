@@ -39,7 +39,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       descKo: "엄마가 영상통화를 건다. 벌써 세 번째다. 화면을 켜면 뒤로 박스 벽이랑 지하도 형광등이 다 보인다. 엄마는 내가 원룸에서 회사 다니는 줄 안다.",
       choices: [
         { labelKo: "그대로 받는다 (정신 -8)", men: -8,
-          fx: function (s) { if (rand() < 0.5) { cash(s, 30000); return "엄마가 수화기 너머에서 말이 없었다. \"밥은?\" 그것만 물었다. 다음 날 3만 원이 들어왔다. +₩30,000"; } men(s, -5); return "엄마가 화면을 손으로 가렸다. 우는 소리만 들렸다. 끊고 나서 오래 앉아 있었다. 정신 -5"; } },
+          fx: function (s) { if (rand() < 0.5) { cash(s, 30000); return "엄마가 화면 너머에서 말이 없었다. \"밥은?\" 그것만 물었다. 다음 날 3만 원이 들어왔다. +₩30,000"; } men(s, -5); return "엄마가 화면을 손으로 가렸다. 우는 소리만 들렸다. 끊고 나서 오래 앉아 있었다. 정신 -5"; } },
         { labelKo: "편의점 앞 밝은 데서 받는다 (AP 1)", ap: 1,
           fx: function (s) { if (rand() < p(0.25, (s.hygiene || 0) < 35 ? 0.35 : 0)) { men(s, -10); return "\"얼굴이 왜 그래. 어디 아프니?\" 머리를 못 감은 지 나흘째였다. 대답이 꼬였다. 정신 -10"; } setF(s, "c1x_ppl_mom_cover"); men(s, 4); return "간판 불빛 덕에 얼굴이 멀쩡해 보였다. 엄마는 \"살 빠졌네\" 하고 웃었다. 정신 +4"; } },
         { labelKo: "카메라가 고장 났다며 음성만 받는다", integ: -1, setFlags: ["c1x_ppl_mom_cover"],
@@ -156,7 +156,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
         { labelKo: "관리사무소로 뛰어간다 (AP 2, 체력 -6)", ap: 2, stam: -6,
           fx: function (s) { if (rand() < 0.6) { rep(2); men(s, 3); return "관리인이 호루라기를 불며 왔다. 연못 둘레에 줄을 쳤다. 평판 +2, 정신 +3"; } men(s, -4); return "같이 와 보니 아이들은 벌써 없었다. 관리인이 나를 위아래로 봤다. 정신 -4"; } },
         { labelKo: "직접 가서 끌어낸다 (체력 -10, 위생 -8)", stam: -10, hyg: -8,
-          fx: function (s) { if (rand() < p(0.35, (s.stamina || 0) < 40 ? 0.15 : 0)) { stam(s, -10); men(s, -4); return "내 발밑에서 쩍 소리가 났다. 한쪽 다리가 무릎까지 빠졌다. 아이들은 놀라서 다 나왔다. 체력 -10, 정신 -4"; } rep(3); men(s, 8); return "제일 작은 아이 손을 잡아 끌었다. 지나가던 아이 엄마가 고개를 몇 번이나 숙였다. 평판 +3, 정신 +8"; } }
+          fx: function (s) { if (rand() < p(0.5, (s.stamina || 0) < 40 ? 0.15 : 0)) { stam(s, -14); men(s, -5); return "어른 몸무게는 얼음이 못 버텼다. 쩍 소리와 함께 허리까지 빠졌다. 아이들은 놀라 뛰어나갔고, 나는 관리인이 던진 밧줄을 잡고서야 나왔다. 젖은 옷으로 덜덜 떨며 돌아왔다. 체력 -14, 정신 -5"; } rep(2); men(s, 5); return "제일 작은 아이 손을 잡아 끌었다. 달려온 관리인이 아이들보다 나를 더 혼냈다. \"어른이 들어가면 같이 빠져요. 다음엔 119부터 불러요.\" 평판 +2, 정신 +5"; } }
       ] },
 
     { id: "ch1x_ppl_rice_cooker", extra: true, act: 3, minDay: 75, place: "home", card: "neighbor",
@@ -208,8 +208,8 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { if (rand() < 0.45) { men(s, -5); return "다음 날 아침 박스가 비어 있었다. 어미가 새끼를 한 마리씩 물고 어디론가 갔다. 정신 -5"; } tr(s, "npc_scrap_boss", 3); men(s, 5); return "어미가 하루 경계하더니 다시 들어갔다. 김 사장이 접시를 옮겨 놨다. 김 사장 신뢰 +3, 정신 +5"; } },
         { labelKo: "동네 단톡방에 입양처를 구한다 (AP 2)", ap: 2,
           fx: function (s) { if (rand() < p(0.3, (s.reputation || 0) * 0.012)) { rep(2); men(s, 6); return "\"그 고물상 총각이 올린 거면\" 하고 두 집이 연락해 왔다. 평판 +2, 정신 +6"; } men(s, -3); return "사진은 귀엽다는 답만 열 개 달렸다. 데려가겠다는 사람은 없었다. 정신 -3"; } },
-        { labelKo: "박스를 비우고 판다 (정신 -6, +₩15,000)", men: -6, cash: 15000, trust: { npc_scrap_boss: -3 },
-          msgKo: "새끼들을 헌 담요째 담벼락 밑으로 옮겼다. 박스 값 만오천 원이 손에 들어왔다. 김 사장이 \"독하네\" 하고는 말없이 우유 접시를 그쪽으로 옮겼다. 김 사장 신뢰 -3" }
+        { labelKo: "박스 밑 구리선을 판다 (정신 -6, +₩15,000)", men: -6, cash: 15000, trust: { npc_scrap_boss: -3 },
+          msgKo: "새끼들을 헌 담요째 담벼락 밑으로 옮겼다. 박스 밑에 깔려 있던 구리선 뭉치가 만오천 원이 됐다. 김 사장이 \"독하네\" 하고는 말없이 우유 접시를 그쪽으로 옮겼다. 김 사장 신뢰 -3" }
       ] },
 
     { id: "ch1x_ppl_guardian", extra: true, act: 4, minDay: 100, place: "hospital", card: "health",
