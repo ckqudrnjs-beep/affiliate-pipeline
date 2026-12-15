@@ -10,5 +10,16 @@
   "duet_week_usd": 500,
   "src": "BK 화면 12/13 (울트라 올린 날이라 주간 %가 새로 시작됐을 수 있음 → 판정에는 안 씀)",
   "judge": false
+ },
+ {
+  "week_of": "2026-12-08",
+  "seen": "2026-12-15",
+  "weekly_pct": 31,
+  "fable_pct": 4,
+  "duet_used_usd": 82.58,
+  "hit_limit": false,
+  "src": "BK",
+  "judge": false,
+  "note": "울트라 기간, 화 11:36 (15:00 초기화 전). Max 로 치면 약 62%"
  }
 ]
