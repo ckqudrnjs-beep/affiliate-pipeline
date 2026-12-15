@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 import json
 import pathlib
 import sys
@@ -36,7 +37,7 @@ REPUTABLE = ("Elsevier", "Springer", "Wiley", "Taylor & Francis", "SAGE", "Oxfor
              "Public Library of Science", "Nature Portfolio", "American Economic Association", "National Bureau of Economic Research",
              "MDPI", "IOP Publishing", "Emerald", "University of Chicago Press", "MIT Press", "American Psychological Association",
              "Institute of Electrical and Electronics Engineers", "BMJ", "JAMA", "Frontiers Media", "Annual Reviews", "INFORMS",
-             "Korea", "Bank of Korea")
+             "Bank of Korea", "Korea Energy Economics Institute", "Korean Economic Association")
 BLOCK = ("IOSR", "Scientific Research Publishing", "Advances in Business Research", "International Journal of Research", "IJRASET", "IRJMETS", "International Research Journal", "Journal of Emerging Technologies",
          "International Journal of Scientific", "International Journal of Innovative", "International Journal of Engineering Research")
 MIN_CITED = 15
@@ -76,7 +77,7 @@ def quality_ok(w: dict) -> bool:
         return False
     if known:
         return cited >= MIN_CITED or (bool(src.get("is_in_doaj")) and cited >= 5)
-    return cited >= MIN_CITED_UNKNOWN or (bool(src.get("is_in_doaj")) and cited >= MIN_CITED)  # 모르는 곳: 인용 100회 또는 DOAJ+15회
+    return cited >= MIN_CITED_UNKNOWN  # 모르는 곳: 인용 100회부터 ('유명한 학술지' 요청, DOAJ 만으로는 안 받음)
 
 
 STOP = {"and", "the", "of", "for", "in", "on", "with", "household", "households", "residential", "consumer", "behavior", "behaviour",
@@ -105,10 +106,20 @@ def relevance(w: dict, en: str) -> float:
 MIN_RELEVANCE = 0.5
 
 
+def _has(text: str, m: str) -> bool:
+    """낱말 경계로 맞춘다: 'car' 는 car·cars 만('carbon' 은 아님). 끝에 * 를 붙이면 앞부분 맞춤('freez*' → freezing)."""
+    m = m.lower()
+    pat = re.escape(m[:-1]) if m.endswith("*") else re.escape(m) + r"(?:s|es)?(?![a-z])"
+    return re.search(r"(?<![a-z])" + pat, text) is not None
+
+
 def must_ok(w: dict, must: list[list[str]]) -> bool:
-    """검색어별 꼭 있어야 하는 낱말 묶음(config 의 must): 묶음마다 하나 이상이 제목·초록에 있어야 한다."""
-    text = ((w.get("title") or "") + " " + abstract(w.get("abstract_inverted_index"), 10 ** 6)).lower()
-    return all(any(m.lower() in text for m in grp) for grp in must or [])
+    """검색어별 필수 낱말 묶음(config 의 must). 첫 묶음(주제 명사)은 제목에, 나머지는 제목·초록에 묶음마다 하나 이상."""
+    if not must:
+        return True
+    title = (w.get("title") or "").lower()
+    text = title + " " + abstract(w.get("abstract_inverted_index"), 10 ** 6).lower()
+    return any(_has(title, m) for m in must[0]) and all(any(_has(text, m) for m in grp) for grp in must[1:])
 
 
 def doi_exists(doi_url: str) -> bool:

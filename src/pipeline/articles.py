@@ -294,7 +294,7 @@ def allowed_sources(a: dict) -> list[dict]:
 
 def source_problems(a: dict) -> list[str]:
     """꾸러미(data/sources/packs.json)의 확인된 자료만 인용한다. 논문은 초록 안 구절(evidence)을 그대로 적어 초록 밖 주장을 막는다.
-    꾸러미는 덧붙이기만 하므로(pipeline.sources.merge) 이미 올린 글도 계속 통과한다."""
+    다시 모을 때도 글이 인용한 주소는 남기므로(pipeline.sources.merge) 이미 올린 글도 계속 통과한다."""
     srcs, err = a.get("sources") or [], []
     pack = pack_for(a.get("search", ""))
     allowed = {s["url"]: s for s in pack.get("papers", []) + pack.get("official", [])}

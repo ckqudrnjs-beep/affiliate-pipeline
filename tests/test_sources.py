@@ -51,19 +51,31 @@ class SourcesTest(unittest.TestCase):
         self.assertEqual([o["name"] for o in pack["official"]], ["한국에너지공단"])  # 안 열리는 주소는 뺌
         self.assertEqual(len(S.pack_urls(pack)), 3)
 
-    def test_off_topic_pairs_dropped(self):  # 감독관 12/15 실측에서 붙었던 엉뚱한 논문
+    def test_off_topic_pairs_dropped(self):  # 감독관 12/15 실측에서 실제로 붙었던 논문 제목 + 함정 낱말이 든 초록
         kws = {k["q"]: k for k in json.loads((ROOT / "config/search_keywords.json").read_text(encoding="utf-8"))["keywords"]}
-        bad = {"온풍기 전기세": ("Plasma-based space electric propulsion", "electric propulsion space plasma power"),
-               "김장 비용": ("Antifungal lactic acid bacteria from kimchi", "kimchi lactic acid bacteria antifungal food"),
-               "보조배터리 기내 반입": ("Battery safety for large-scale storage systems", "lithium battery safety grid storage"),
-               "입학 준비 비용": ("Test scores in Indian schools", "school test scores India students"),
-               "명절 용돈": ("Cash transfers in Niger", "cash transfer program Niger households"),
-               "자동차 배터리 방전": ("Lithium-ion battery fast charging review", "lithium ion fast charging electric vehicle")}
+        bad = {"명절 용돈": ("The impact of unconditional cash transfers in Niger on child nutrition", "family holiday cash transfer gift households"),
+               "세뱃돈 얼마": ("Cash transfers and adolescent outcomes in Malawi randomized trial", "cash gift money children family"),
+               "아이 용돈": ("University students' pocket money variance and digital health", "students pocket money allowance"),
+               "차박 준비물": ("Characterization of Noise and Carbon Monoxide Exposures among Professional Firefighters", "fire vehicle carbon monoxide exposure"),
+               "뽁뽁이 단열": ("A smart building material: heat insulation solar glass", "glazing plastic film window retrofit"),
+               "로봇청소기 전기세": ("Towards Indoor Suctionable Object Classification and Recycling", "robot cleaning vacuum object detection"),
+               "온풍기 전기세": ("Plasma-based space electric propulsion", "electric propulsion space plasma power heater"),
+               "김장 비용": ("Antifungal lactic acid bacteria and sourdough bread", "kimchi lactic acid bacteria cost"),
+               "자동차 배터리 방전": ("Lithium-ion battery fast charging review", "lithium ion fast charging electric vehicle 12 v"),
+               "전기요금 누진제": ("Pricing for scarcity? An efficiency analysis of increasing block tariffs", "water increasing block tariffs utilities"),
+               "가습기 고르는 법": ("Effects of relative humidity on animal health and welfare", "humidity animal health livestock")}
         for q, (title, abs_) in bad.items():
             data = {"results": [work(title, abstract=abs_)]}
             self.assertEqual(S.find_papers(kws[q]["en"], fetch=lambda u, d=data: d, check=lambda d: True, must=kws[q].get("must")), [], q)
+        good = work("The potential for indoor fans to change air conditioning use while maintaining human thermal comfort",
+                    abstract="indoor fans air conditioning thermal comfort electricity", venue="The Lancet Planetary Health", host="Elsevier BV")
+        k = kws["선풍기 전기세"]
+        self.assertEqual(len(S.find_papers(k["en"], fetch=lambda u: {"results": [good]}, check=lambda d: True, must=k["must"])), 1)
+        self.assertFalse(S._has("carbon monoxide", "car"))
+        self.assertTrue(S._has("frozen and freezing pipes", "freez*"))
         self.assertFalse(S.quality_ok(work("x", venue="IOSR Journal of Business and Management", host="IOSR", cited=60)))
         self.assertFalse(S.quality_ok(work("x", venue="Psychology", host="Scientific Research Publishing", cited=60)))
+        self.assertFalse(S.quality_ok(work("x", venue="Banks and Bank Systems", host="LLC CPC Business Perspectives", cited=21)))  # 모르는 곳 DOAJ 만으론 안 됨
 
     def test_must_and_merge_and_targets(self):
         w = work("Lithium-ion battery fast charging review", abstract="lithium ion battery fast charging")

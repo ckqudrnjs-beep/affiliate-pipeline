@@ -1,5 +1,5 @@
 {
- "_note": "삼촌 글 검색어 후보 (BK 12/14 '가장 핫한 키워드를 추려서 검색어에 노출 시키고 유입 인원을 늘려 꾸준하게'). 사이트 범위(살림·돈) 안의 말만. peak = 검색이 몰리는 달(계절 달력, 키 없을 때 순서). 실제 검색 수는 네이버 검색광고 키워드 도구로 매주 잰다(pipeline.keyword_radar). 새 분류를 만들지 않는다(DIRECTION 2-1). source 가 있는 세금·지원금 검색어는 해마다 숫자가 바뀌므로, 글에 그 해 공식 안내로 확인한 'YYYY년 기준'을 적어야 통과한다(articles.validate). 한 낱말 검색어는 큰 기관·매체가 차지하므로 두세 낱말로 쓴다. covered_by = 낱말 맞춤으로 못 잡는 '이미 쓴 글'을 사람이 적어 둔 것. en = 논문 검색(OpenAlex)용 영어 질의, tag = 공식 자료 묶음(config/official_sources.json). must = 논문 제목·초록에 반드시 있어야 하는 낱말 묶음(묶음마다 하나 이상).",
+ "_note": "삼촌 글 검색어 후보 (BK 12/14 '가장 핫한 키워드를 추려서 검색어에 노출 시키고 유입 인원을 늘려 꾸준하게'). 사이트 범위(살림·돈) 안의 말만. peak = 검색이 몰리는 달(계절 달력, 키 없을 때 순서). 실제 검색 수는 네이버 검색광고 키워드 도구로 매주 잰다(pipeline.keyword_radar). 새 분류를 만들지 않는다(DIRECTION 2-1). source 가 있는 세금·지원금 검색어는 해마다 숫자가 바뀌므로, 글에 그 해 공식 안내로 확인한 'YYYY년 기준'을 적어야 통과한다(articles.validate). 한 낱말 검색어는 큰 기관·매체가 차지하므로 두세 낱말로 쓴다. covered_by = 낱말 맞춤으로 못 잡는 '이미 쓴 글'을 사람이 적어 둔 것. en = 논문 검색(OpenAlex)용 영어 질의, tag = 공식 자료 묶음(config/official_sources.json). must = 논문에 반드시 있어야 하는 낱말 묶음: 첫 묶음은 제목에, 나머지는 제목·초록에, 묶음마다 하나 이상. 낱말 경계로 맞추고 끝에 * 면 앞부분 맞춤.",
  "keywords": [
   {
    "q": "연말정산 기간",
@@ -17,7 +17,6 @@
     [
      "refund",
      "withholding",
-     "return",
      "filing"
     ]
    ]
@@ -35,11 +34,10 @@
      "tax"
     ],
     [
-     "pre-fill",
+     "pre-fill*",
      "prefill",
      "pre-populated",
-     "simplif",
-     "filing"
+     "withholding"
     ]
    ]
   },
@@ -54,7 +52,11 @@
    "tag": "tax",
    "must": [
     [
-     "tax refund"
+     "tax refund",
+     "refund"
+    ],
+    [
+     "tax"
     ]
    ]
   },
@@ -69,11 +71,15 @@
    "tag": "tax",
    "must": [
     [
+     "credit card",
+     "card"
+    ],
+    [
      "tax"
     ],
     [
-     "credit card",
-     "card"
+     "deduction",
+     "incentive"
     ]
    ]
   },
@@ -88,6 +94,11 @@
    "must": [
     [
      "tax"
+    ],
+    [
+     "prepay*",
+     "early payment",
+     "discount"
     ]
    ]
   },
@@ -103,6 +114,17 @@
    "must": [
     [
      "tax"
+    ],
+    [
+     "vehicle",
+     "car",
+     "motor"
+    ],
+    [
+     "deadline",
+     "payment",
+     "due",
+     "compliance"
     ]
    ]
   },
@@ -117,7 +139,13 @@
    "tag": "tax",
    "must": [
     [
-     "tax"
+     "property tax"
+    ],
+    [
+     "payment",
+     "deadline",
+     "due",
+     "installment"
     ]
    ]
   },
@@ -134,9 +162,11 @@
      "tax"
     ],
     [
-     "self-employ",
-     "filing",
-     "complexity"
+     "self-employ*",
+     "filing"
+    ],
+    [
+     "income tax"
     ]
    ]
   },
@@ -157,6 +187,14 @@
      "earned income tax credit",
      "eitc",
      "tax credit"
+    ],
+    [
+     "timing",
+     "lump-sum",
+     "lump sum",
+     "periodic",
+     "advance payment",
+     "spending"
     ]
    ]
   },
@@ -170,11 +208,15 @@
    "tag": "tax",
    "must": [
     [
+     "premium*"
+    ],
+    [
      "health insurance"
     ],
     [
-     "premium",
-     "contribution"
+     "income",
+     "wage",
+     "adjust*"
     ]
    ]
   },
@@ -189,6 +231,12 @@
    "must": [
     [
      "gift"
+    ],
+    [
+     "holiday",
+     "festival",
+     "new year",
+     "christmas"
     ]
    ]
   },
@@ -204,13 +252,15 @@
    "must": [
     [
      "gift",
-     "transfer"
+     "red envelope",
+     "hongbao",
+     "lucky money"
     ],
     [
      "holiday",
      "festival",
      "new year",
-     "family"
+     "lunar"
     ]
    ]
   },
@@ -224,7 +274,8 @@
    "must": [
     [
      "holiday",
-     "festival"
+     "festival",
+     "christmas"
     ],
     [
      "spending",
@@ -243,13 +294,11 @@
    "tag": "money",
    "must": [
     [
-     "money",
-     "cash"
-    ],
-    [
-     "gift",
-     "children",
-     "allowance"
+     "lucky money",
+     "red envelope",
+     "hongbao",
+     "gift money",
+     "cash gift"
     ]
    ]
   },
@@ -263,13 +312,19 @@
    "tag": "money",
    "must": [
     [
+     "back-to-school",
+     "school supplies",
      "school"
     ],
     [
      "spending",
      "expenditure",
-     "cost",
-     "supplies"
+     "cost"
+    ],
+    [
+     "parent",
+     "household",
+     "family"
     ]
    ]
   },
@@ -291,8 +346,8 @@
      "spending"
     ],
     [
-     "household",
      "parent",
+     "household",
      "family"
     ]
    ]
@@ -313,7 +368,8 @@
      "residential mobility"
     ],
     [
-     "cost"
+     "cost",
+     "afford*"
     ]
    ]
   },
@@ -328,8 +384,12 @@
    "must": [
     [
      "registration",
-     "residential mobility",
-     "moving"
+     "residential mobility"
+    ],
+    [
+     "moving",
+     "address",
+     "migration"
     ]
    ]
   },
@@ -347,8 +407,8 @@
      "toy"
     ],
     [
-     "children",
-     "child"
+     "child",
+     "children"
     ]
    ]
   },
@@ -380,8 +440,14 @@
    "tag": "money",
    "must": [
     [
-     "allowance",
-     "pocket money"
+     "pocket money",
+     "allowance"
+    ],
+    [
+     "child",
+     "children",
+     "kid",
+     "adolescent"
     ]
    ]
   },
@@ -396,8 +462,14 @@
    "must": [
     [
      "budget",
-     "expense",
+     "expense tracking",
      "spending"
+    ],
+    [
+     "household",
+     "personal",
+     "individual",
+     "consumer"
     ]
    ]
   },
@@ -411,12 +483,19 @@
    "tag": "money",
    "must": [
     [
-     "savings account",
-     "saving money",
-     "savings behavior",
-     "savers",
-     "household saving",
-     "personal saving"
+     "savings",
+     "saver"
+    ],
+    [
+     "commitment",
+     "challenge",
+     "goal"
+    ],
+    [
+     "individual",
+     "household",
+     "personal",
+     "participant"
     ]
    ]
   },
@@ -430,6 +509,14 @@
    "must": [
     [
      "subscription"
+    ],
+    [
+     "inertia",
+     "cancel",
+     "forgot*",
+     "auto-renew",
+     "automatic renewal",
+     "default"
     ]
    ]
   },
@@ -445,7 +532,8 @@
     [
      "mobile",
      "phone",
-     "telecom"
+     "telecom",
+     "cellular"
     ],
     [
      "switch",
@@ -469,10 +557,20 @@
     [
      "tariff",
      "pricing",
-     "price"
+     "price",
+     "block"
     ],
     [
-     "electricity"
+     "increasing block",
+     "tiered",
+     "progressive",
+     "block pricing",
+     "inclining"
+    ],
+    [
+     "electricity",
+     "electric",
+     "power"
     ]
    ]
   },
@@ -486,12 +584,13 @@
    "tag": "energy",
    "must": [
     [
-     "electricity"
+     "electricity",
+     "cooling"
     ],
     [
      "summer",
-     "cooling",
-     "heat wave"
+     "heat wave",
+     "hot"
     ]
    ]
   },
@@ -506,7 +605,13 @@
    "tag": "energy",
    "must": [
     [
-     "air condition"
+     "air condition*",
+     "air-condition*"
+    ],
+    [
+     "energy",
+     "electricity",
+     "consumption"
     ]
    ]
   },
@@ -521,6 +626,11 @@
    "must": [
     [
      "fan"
+    ],
+    [
+     "air condition*",
+     "cooling",
+     "thermal comfort"
     ]
    ]
   },
@@ -534,7 +644,12 @@
    "tag": "energy",
    "must": [
     [
-     "dehumidif"
+     "dehumidif*",
+     "humidity control"
+    ],
+    [
+     "energy",
+     "electricity"
     ]
    ]
   },
@@ -550,7 +665,8 @@
    "tag": "energy",
    "must": [
     [
-     "electricity"
+     "electricity",
+     "electrification"
     ],
     [
      "winter",
@@ -569,13 +685,19 @@
    "tag": "energy",
    "must": [
     [
-     "heating"
+     "heating",
+     "thermostat"
     ],
     [
      "household",
      "home",
      "residential",
      "dwelling"
+    ],
+    [
+     "saving",
+     "savings",
+     "reduc*"
     ]
    ]
   },
@@ -592,9 +714,13 @@
      "gas"
     ],
     [
-     "heating",
      "residential",
-     "household"
+     "household",
+     "home"
+    ],
+    [
+     "heating",
+     "consumption"
     ]
    ]
   },
@@ -612,7 +738,12 @@
      "thermostat",
      "setback",
      "setpoint",
-     "schedule"
+     "intermittent",
+     "heating schedule"
+    ],
+    [
+     "energy",
+     "saving"
     ]
    ]
   },
@@ -628,11 +759,16 @@
    "tag": "energy",
    "must": [
     [
-     "electric blanket",
-     "heated blanket",
      "personal comfort",
      "personal heating",
-     "local heating"
+     "local heating",
+     "heated",
+     "electric blanket",
+     "thermal comfort"
+    ],
+    [
+     "energy",
+     "electricity"
     ]
    ]
   },
@@ -665,8 +801,10 @@
    "tag": "energy",
    "must": [
     [
-     "radiator",
-     "space heat"
+     "radiator"
+    ],
+    [
+     "heating"
     ]
    ]
   },
@@ -680,12 +818,15 @@
    "tag": "home",
    "must": [
     [
-     "humidif",
+     "humidif*",
      "humidity"
     ],
     [
      "indoor",
-     "home"
+     "home",
+     "dwelling",
+     "residential",
+     "building"
     ]
    ]
   },
@@ -702,7 +843,8 @@
     [
      "condensation",
      "mold",
-     "mould"
+     "mould",
+     "damp"
     ],
     [
      "window",
@@ -729,8 +871,7 @@
      "film",
      "bubble",
      "plastic",
-     "retrofit",
-     "insulat"
+     "retrofit"
     ]
    ]
   },
@@ -747,7 +888,7 @@
      "pipe"
     ],
     [
-     "freez",
+     "freez*",
      "frozen"
     ]
    ]
@@ -767,7 +908,7 @@
      "cost",
      "price",
      "household",
-     "consum"
+     "consum*"
     ]
    ]
   },
@@ -805,7 +946,8 @@
      "vacation",
      "holiday",
      "tourism",
-     "travel"
+     "tourist",
+     "travel*"
     ],
     [
      "spending",
@@ -825,8 +967,12 @@
    "must": [
     [
      "camping",
-     "outdoor",
-     "portable"
+     "campsite"
+    ],
+    [
+     "electric",
+     "energy",
+     "power"
     ]
    ]
   },
@@ -840,16 +986,13 @@
    "tag": "car",
    "must": [
     [
+     "car",
      "vehicle",
-     "car camping",
-     "automobile",
-     "in-car",
      "camping",
-     "sleeping in"
+     "automobile"
     ],
     [
-     "carbon monoxide",
-     "co poisoning"
+     "carbon monoxide"
     ]
    ]
   },
@@ -884,11 +1027,10 @@
     [
      "lead-acid",
      "lead acid",
-     "12v",
+     "starter battery",
+     "automotive battery",
      "12 v",
-     "starter",
-     "starting",
-     "automotive"
+     "12v"
     ]
    ]
   },
@@ -902,7 +1044,7 @@
    "tag": "car",
    "must": [
     [
-     "driv"
+     "driv*"
     ],
     [
      "fatigue",
@@ -923,7 +1065,8 @@
    "covered_by": "car-fuel-cost-mileage-three-homes",
    "must": [
     [
-     "fuel"
+     "fuel",
+     "gasoline"
     ],
     [
      "economy",
@@ -947,6 +1090,12 @@
      "tariff",
      "de minimis",
      "duty"
+    ],
+    [
+     "e-commerce",
+     "online",
+     "parcel",
+     "cross-border"
     ]
    ]
   },
@@ -964,7 +1113,7 @@
     [
      "online",
      "e-commerce",
-     "shopping"
+     "retail"
     ]
    ]
   },
@@ -1003,16 +1152,16 @@
    "tag": "travel",
    "must": [
     [
-     "travel",
-     "tourist",
-     "traveller",
-     "traveler"
-    ],
-    [
      "plug",
      "adapter",
      "voltage",
      "socket"
+    ],
+    [
+     "travel*",
+     "tourist",
+     "traveller",
+     "traveler"
     ]
    ]
   },
@@ -1026,6 +1175,10 @@
    "must": [
     [
      "standby"
+    ],
+    [
+     "power",
+     "energy"
     ]
    ]
   },
@@ -1038,11 +1191,16 @@
    "tag": "energy",
    "must": [
     [
-     "robot"
+     "robot*"
     ],
     [
      "vacuum",
-     "clean"
+     "cleaning"
+    ],
+    [
+     "energy",
+     "electricity",
+     "power consumption"
     ]
    ]
   },
@@ -1063,6 +1221,10 @@
      "cloth",
      "laundry",
      "tumble"
+    ],
+    [
+     "energy",
+     "electricity"
     ]
    ]
   },
@@ -1078,6 +1240,12 @@
     [
      "unclaimed",
      "dormant"
+    ],
+    [
+     "account",
+     "asset",
+     "property",
+     "fund"
     ]
    ]
   }
