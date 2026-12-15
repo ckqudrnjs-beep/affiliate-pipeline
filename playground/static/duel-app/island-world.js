@@ -443,7 +443,7 @@ window.ISLE_WORLD = (() => {
     const grassA = new THREE.Color("#96a655"), grassB = new THREE.Color("#718d43"), dry = new THREE.Color("#c6b875"), lush = new THREE.Color("#5d8142");
     const rock = new THREE.Color("#a0968a"), rockD = new THREE.Color("#766d63"), dirt = new THREE.Color("#9a7850"), dirtD = new THREE.Color("#7a5c3c"), moss = new THREE.Color("#66793a");
     const farm = world.landmarks.find(l => l.id === "farm"), ffx = farm ? Math.cos(farm.face) : 0, ffz = farm ? -Math.sin(farm.face) : 0, fux = farm ? Math.sin(farm.face) : 0, fuz = farm ? Math.cos(farm.face) : 0;
-    const tmp = new THREE.Color(), t2 = new THREE.Color(), ochre = new THREE.Color("#baa660"), rust = new THREE.Color("#a18151"), bare = new THREE.Color("#8a7355");
+    const tmp = new THREE.Color(), t2 = new THREE.Color(), ochre = new THREE.Color("#baa660"), rust = new THREE.Color("#a18151"), bare = new THREE.Color("#8a7355"), worn = new THREE.Color("#a69a62");
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       const h = H[i];
@@ -475,7 +475,12 @@ window.ISLE_WORLD = (() => {
           if (lf < -1.5 && lf > -21 && lu < -0.5 && lu > -14.5) { const st = 0.5 + 0.5 * Math.sin((lu + 3) / 4.2 * Math.PI * 2); tmp.lerp(st > 0.55 ? dirtD : dirt, 0.55 * smooth(-21, -18, lf) * smooth(-1.5, -3, lf)); }
         }
         const pa = plan.grid[i];
-        if (pa > 0.02) { t2.copy(dirt).lerp(dirtD, 0.3 + n2 * 0.3); tmp.lerp(t2, Math.min(1, pa * 1.15) * (h < 1.6 ? 0.5 : 0.92)); }
+        if (pa > 0.02) {   // 12/15 흙길 가장자리: 무늬로 들쭉날쭉 + 밟혀 누렇게 바랜 풀 띠(경계가 칼로 자른 듯 보이지 않게, 꼭짓점 색만)
+          const pe = Math.min(1, Math.max(0, pa * 1.15 + n2 * 0.22 * (1 - pa) - 0.04)), edge = Math.max(0, 1 - Math.abs(pa - 0.35) / 0.3) * (h < 1.6 ? 0.3 : 1);
+          tmp.lerp(worn, edge * 0.45);
+          t2.copy(dirt).lerp(dirtD, 0.3 + n2 * 0.3); if (pa > 0.6) t2.lerp(dirtD, 0.18 * (0.5 + 0.5 * Math.sin(x * 0.9 + z * 0.4)) * (pa - 0.6) * 2.5);   // 바큇자국 얼룩
+          tmp.lerp(t2, pe * (h < 1.6 ? 0.5 : 0.92));
+        }
       }
       const v = 0.94 + n2 * 0.06;
       col[i * 3] = tmp.r * v; col[i * 3 + 1] = tmp.g * v; col[i * 3 + 2] = tmp.b * v;
@@ -2062,10 +2067,17 @@ window.ISLE_WORLD = (() => {
     clearZone(bushMat, 0.9);
     patch(bushMat, "bushbright", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= 2.0;"); });
     const bushes = by("bush").concat(D.bush);
-    chunked(root, bushGeo(21), bushMat, bushes, (o, p) => { o.position.set(p.x, p.y - 0.15, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * (0.8 + (p.rot % 1) * 0.5), p.s); }, { cell: 48, shadow: !opts.mobile, sd: SD * 0.6, farGeo: bushGeo(21, true), lod: LODD, cat: "bush", max: opts.mobile ? 95 : 170 });   // 폰은 덤불 그림자 없음(밑동 접지 그림자만)
+    // 12/15 덤불마다 빛깔 조금씩(누런 초록 ↔ 푸른 초록, 밝기): 자리로 정한 값이라 늘 같음. 그리기 호출 그대로(인스턴스 색)
+    const hueTint = (c, x, z, amt) => { const a = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, h = (a - Math.floor(a)) * 2 - 1, b = Math.sin(x * 3.1 - z * 1.7) * 0.5 + 0.5; return c.setRGB(1 + h * 0.09 * amt, 1 + 0.02 * amt * b, 1 - h * 0.12 * amt).multiplyScalar(0.9 + 0.18 * b); };
+    chunked(root, bushGeo(21), bushMat, bushes, (o, p) => { o.position.set(p.x, p.y - 0.15, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * (0.8 + (p.rot % 1) * 0.5), p.s); }, { color: (p, c) => hueTint(c, p.x, p.z, 1), cell: 48, shadow: !opts.mobile, sd: SD * 0.6, farGeo: bushGeo(21, true), lod: LODD, cat: "bush", max: opts.mobile ? 95 : 170 });   // 폰은 덤불 그림자 없음(밑동 접지 그림자만)
     const treeMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4 }), 0.0012), 0.09, 0.35);
     patch(treeMat, "treeleaf", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= 2.3;");
-      sh.vertexShader = sh.vertexShader.replace("#include <color_vertex>", "#include <color_vertex>\n if (uv.y < 0.0) vColor.rgb = color.rgb;"); });   // 줄기는 잎 색(가을 물)을 안 탐
+      sh.vertexShader = sh.vertexShader.replace("#include <color_vertex>", "#include <color_vertex>\n if (uv.y < 0.0) vColor.rgb = color.rgb;\n vTrk = vec4(position, uv.y < 0.0 ? 1.0 : 0.0);").replace("#include <common>", "#include <common>\nvarying vec4 vTrk;");
+      // 12/15 줄기 음영: 밑동은 어둡고(흙·그늘) 세로 나무껍질 골, 위쪽 가지는 조금 밝게. 셰이더만(그리기 호출 0)
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vTrk;").replace("#include <map_fragment>\n diffuseColor.rgb *= 2.3;", `#include <map_fragment>
+ diffuseColor.rgb *= 2.3;
+ if (vTrk.w > 0.5) { float ang = atan(vTrk.z, vTrk.x); float gr = sin(ang * 9.0 + sin(vTrk.y * 2.3) * 1.4) * 0.5 + 0.5;
+   diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(-0.3, 1.3, vTrk.y)) * (0.80 + 0.26 * smoothstep(0.25, 0.85, gr)) * (1.0 + 0.10 * smoothstep(2.0, 4.0, vTrk.y)); }`); });   // 줄기는 잎 색(가을 물)을 안 탐
     for (const p of by("bush")) blobs.push([p.x, p.z, 1.1 * p.s, 1.1 * p.s, 0, 0.5]);
     const rockMat = rockMaterial();
     const rocks = by("rock").concat(D.rock);
@@ -2115,7 +2127,7 @@ window.ISLE_WORLD = (() => {
       const list = D.inst[type];
       const lay = !UPRIGHT[type];
       if (type === "tree") {   // 나무는 칸으로 나눠: 가까운 칸만 잎 다 그리고 그림자, 먼 칸은 가벼운 모양
-        const cmap = new Map(); for (const p of list) cmap.set(p, tc.set(p.tint || "#ffffff").multiplyScalar(0.88 + VR() * 0.24).clone());
+        const cmap = new Map(), hc = new THREE.Color(); for (const p of list) cmap.set(p, tc.set(p.tint || "#ffffff").multiplyScalar(0.88 + VR() * 0.24).multiply(hueTint(hc, p.x, p.z, 0.8)).clone());   // 12/15 빛깔도 조금씩(난수 순서는 그대로)
         treeWhere = chunked(root, treeGeo(), treeMat, list, (o, p) => { o.position.set(p.x, p.y, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }, { cell: 56, shadow: true, sd: SD, farGeo: treeGeo(true), lod: LODD + 8, color: (p, c) => c.copy(cmap.get(p)), cat: "tree", max: opts.mobile ? 220 : 300 });
         continue;
       }
