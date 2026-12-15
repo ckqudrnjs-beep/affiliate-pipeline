@@ -1705,6 +1705,7 @@
   }
   S.family = S.parents; // 형·동생 사건: 그림은 같고 꼬리표만 '가족'
   S.obit = S.rain; // 부고 문자: 밥상 그림(하트) 대신 비 오는 골목
+  S.terminal = S.rain; // 버스 터미널·막차: 정류장 그림 그대로, 꼬리표만 '터미널'
   // 4R 비평 4: 유산(빚이 더 클 수도 있는 서류) — 돈다발 대신 법무사 서류봉투와 빨간 도장
   S.inherit = {
     bg() {
@@ -1773,6 +1774,7 @@
     street: { ko: "골목", color: "#b89ae8" },
     snow: { ko: "눈", color: "#e0ecff" },
     rain: { ko: "비", color: "#6ab0e0" },
+    terminal: { ko: "터미널", color: "#6ab0e0" },
     holiday: { ko: "명절", color: "#ff6a6a" },
     library: { ko: "도서관", color: "#d8c090" },
     cafe: { ko: "카페", color: "#d0a070" },

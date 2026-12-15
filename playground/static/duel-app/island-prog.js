@@ -1,0 +1,277 @@
+/*! © 2026 5락실 (5raksil.com). All rights reserved. 무단 복제·수정·재배포·다른 사이트 게시 금지. No copying, modification or redistribution without permission. Terms: https://5raksil.com/terms */
+// 에잇섬 경험치·레벨·꾸미기(BK 12/15 '오래 플레이한 사람에게 메리트, 플레이 자체의 메리트는 안 됨').
+// 겉모습만 바뀜: 판(island-sim.js)에는 아무것도 넘기지 않는다. 저장은 세 곳(isleProg·nr_bonus.isle·isleProgBak), 프로필이 있으면 nr_bonus 를 통해 서버까지(아래 '기록 지키기').
+// 규칙·곡선·꾸미기 표의 기준 문서: docs/EIGHTSOME_PROGRESS.md (규칙을 더할 때는 아래 XP_RULES 에 줄을 더하고 VERSION 을 올리고 문서 표에도 한 줄).
+(() => {
+  "use strict";
+  const KEY = "isleProg", VERSION = 1, MAX_LV = 30;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ───────── 경험치 규칙 표(하나뿐) ─────────
+  // kind "add" = 더하기(줄마다 cap), 합계는 BASE_CAP 까지 → kind "mult" = 퍼센트 덧붙임(줄마다 cap %) → 판 합계 MATCH_CAP → kind "bonus" = 상한 밖 보너스(줄마다 cap)
+  // m = { surv 초, place, places(순위 칸 수: 혼자 8·듀오 4·4대4 2), win, kills, assists, revives, dmg, streak(이번 판 포함 연속 1위), top3(이번 판 포함 연속 윗자리), firstWinToday }
+  const XP_RULES = [
+    { id: "play", kind: "add", label: "한 판", cap: 20, since: "2026-12-15", calc: m => (m.surv >= 30 ? 20 : 5), doc: "30초 넘게 버티면 20, 아니면 5" },
+    { id: "surv", kind: "add", label: "버틴 시간", cap: 90, since: "2026-12-15", calc: m => Math.floor(m.surv / 4), doc: "4초에 1 (6분 = 90)" },
+    { id: "place", kind: "add", label: "순위", cap: 56, since: "2026-12-15", calc: m => (m.places > 1 ? Math.round(56 * (m.places - m.place) / (m.places - 1)) : 0), doc: "1위 56 → 꼴찌 0 (칸 수에 맞춰 고르게)" },
+    { id: "win", kind: "add", label: "1위", cap: 30, since: "2026-12-15", calc: m => (m.win ? 30 : 0), doc: "혼자 = 마지막 한 사람, 팀전 = 우리 팀 승리" },
+    { id: "kill", kind: "add", label: "처치", cap: 96, since: "2026-12-15", calc: m => m.kills * 12, doc: "1명에 12 (8명까지)" },
+    { id: "assist", kind: "add", label: "도움", cap: 30, since: "2026-12-15", calc: m => m.assists * 5, doc: "내가 15초 안에 맞힌 적을 남이 처치하면 5" },
+    { id: "revive", kind: "add", label: "동료 살리기", cap: 40, since: "2026-12-15", calc: m => m.revives * 10, doc: "팀전에서 쓰러진 동료를 살리면 10" },
+    { id: "dmg", kind: "add", label: "준 피해", cap: 20, since: "2026-12-15", calc: m => Math.floor(m.dmg / 30), doc: "피해 30에 1" },
+    { id: "streak", kind: "mult", label: m => `연승 ${m.streak}`, cap: 50, since: "2026-12-15", calc: m => (m.win && m.streak >= 2 ? Math.min(50, m.streak * 10) : 0), doc: "1위를 이어 가면 2연승 +20% … 5연승부터 +50%(최대)" },
+    { id: "top3", kind: "mult", label: m => `윗자리 ${m.top3}판 연속`, cap: 15, since: "2026-12-15", calc: m => (!m.win && m.top3 >= 3 ? Math.min(15, (m.top3 - 2) * 5) : 0), doc: "1위 아닌 윗자리(혼자 3위·듀오 2위 안)를 3판 넘게 이어 가면 +5%씩, 최대 +15%(연승 보너스와 같이 안 붙음)" },
+    { id: "daywin", kind: "bonus", label: "오늘 첫 1위", cap: 50, since: "2026-12-15", calc: m => (m.win && m.firstWinToday ? 50 : 0), doc: "하루 한 번" },
+  ];
+  const BASE_CAP = 250, MATCH_CAP = 300;
+
+  // ───────── 레벨 곡선 ─────────
+  // 다음 레벨까지 = 220 + 52·(레벨-1)^1.12 (10 단위). 보통 한 판 ≈ 120 → 5레벨 ≈ 11판(첫 저녁), 30레벨 ≈ 300판(하루 1시간 3~4주)
+  const NEED = [0]; for (let l = 1; l < MAX_LV; l++) NEED[l] = Math.round((220 + 52 * Math.pow(l - 1, 1.12)) / 10) * 10;
+  const CUM = [0, 0]; for (let l = 1; l < MAX_LV; l++) CUM[l + 1] = CUM[l] + NEED[l];
+  function levelOf(xp) { let l = 1; while (l < MAX_LV && xp >= CUM[l + 1]) l++; return l; }
+  function lvInfo(xp) { const lv = levelOf(xp); if (lv >= MAX_LV) return { lv, cur: 0, need: 0, k: 1 }; const cur = xp - CUM[lv], need = NEED[lv]; return { lv, cur, need, k: cur / need }; }
+
+  // ───────── 꾸미기(겉모습만) ─────────
+  // suit: 군복 천의 올리브 부분만 새 색(a 바탕·b 얼룩·c 밝은 얼룩), helmet: 헬멧 천 색, gun: 총 폴리머 마감, tag: 같이 하기 이름표 앞 칭호
+  const SLOTS = [["suit", "군복"], ["helmet", "헬멧"], ["gun", "총 마감"], ["tag", "칭호"]];
+  const ITEMS = [
+    { id: "desert", slot: "suit", lv: 2, name: "사막 군복", a: "#9a8257", b: "#6a5434", c: "#b89c6a" },
+    { id: "sandhelm", slot: "helmet", lv: 3, name: "모래 헬멧", col: "#9c8558" },
+    { id: "sandgun", slot: "gun", lv: 4, name: "모래 마감", col: "#a8905e", amt: 0.85 },
+    { id: "rookie", slot: "tag", lv: 5, name: "섬 신병", col: "#9be15d" },
+    { id: "forest", slot: "suit", lv: 6, name: "숲 위장복", a: "#536f37", b: "#2c3d21", c: "#7d8a44" },
+    { id: "navyhelm", slot: "helmet", lv: 8, name: "남색 헬멧", col: "#33456b" },
+    { id: "nightsea", slot: "suit", lv: 10, name: "밤바다 군복", a: "#36527c", b: "#1f2e4a", c: "#5a86b8", star: 1 },
+    { id: "tidegun", slot: "gun", lv: 12, name: "청록 마감", col: "#2fa39a", amt: 0.9 },
+    { id: "mudflat", slot: "suit", lv: 14, name: "갯벌 군복", a: "#6e6457", b: "#463f36", c: "#8f8572" },
+    { id: "hunter", slot: "tag", lv: 16, name: "밀물 사냥꾼", col: "#4cc3ff" },
+    { id: "whitehelm", slot: "helmet", lv: 18, name: "흰 헬멧", col: "#d5dade" },
+    { id: "snow", slot: "suit", lv: 20, name: "설원 군복", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", star: 1 },
+    { id: "goldgun", slot: "gun", lv: 24, name: "황금 마감", col: "#d9a62e", amt: 1, metal: 1, star: 1 },
+    { id: "ace", slot: "tag", lv: 27, name: "에잇섬 고수", col: "#ffc93c" },
+    { id: "sunset", slot: "suit", lv: 30, name: "노을 군복", a: "#b0542f", b: "#5e2a1e", c: "#e39150", star: 1 },
+    { id: "legend", slot: "tag", lv: 30, name: "섬의 전설", col: "#ff8a5c", star: 1 },
+  ];
+  const BY_ID = {}; for (const it of ITEMS) BY_ID[it.id] = it;
+
+  // ───────── 저장(망가져도 버팀) ─────────
+  const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo);
+  function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0, w: 0, t: 0 }; }
+  // 기록 지키기(BK 12/15 '데이터가 날아가면 게임과 사이트는 망하는겁니다'): 세 곳에 둠
+  //  ① isleProg(게임 쪽 저장) ② nr_bonus.isle(5락실 프로필 꾸러미 → 프로필이 있으면 서버로 동기화) ③ isleProgBak(최근 3개 사본)
+  //  읽을 때는 셋을 합치고(경험치·1위·판 수는 큰 쪽, 꾸미기는 나중 것), 쓸 때도 경험치는 절대 줄이지 않음. 서버 profile.js mergeIsle 과 같은 규칙.
+  const BAK = "isleProgBak", NR = "nr_bonus";
+  let P = null;
+  function sane(o) {   // 아무 값 → 깨끗한 P(모르는 것은 0)
+    const p = fresh(); if (!o || typeof o !== "object") return p;
+    p.xp = num(o.xp, 0, 5000000); p.streak = num(o.streak, 0, 9999); p.top3 = num(o.top3, 0, 9999); p.day = num(o.day, 0, 99991231); p.dayWin = num(o.dayWin, 0, 1); p.n = num(o.n, 0, 1e6); p.w = num(o.w, 0, 1e6); p.t = num(o.t, 0, 9e12);
+    const lv = levelOf(p.xp);
+    if (o.eq && typeof o.eq === "object") for (const [s] of SLOTS) { const it = BY_ID[o.eq[s]]; if (it && it.slot === s && it.lv <= lv) p.eq[s] = it.id; }
+    return p;
+  }
+  const toIsle = p => ({ v: VERSION, xp: p.xp, lv: levelOf(p.xp), st: p.streak, t3: p.top3, w: p.w, m: p.n, eq: Object.fromEntries(SLOTS.map(([s]) => [s, p.eq[s]]).filter(e => e[1])), d: p.day, dw: p.dayWin, t: p.t });
+  const fromIsle = i => (i && typeof i === "object" ? sane({ xp: i.xp, streak: i.st, top3: i.t3, w: i.w, n: i.m, eq: i.eq, day: i.d, dayWin: i.dw, t: i.t }) : null);
+  function merge(a, b) {   // 둘 다 P 모양
+    if (!a) return b; if (!b) return a;
+    const hi = b.xp > a.xp || (b.xp === a.xp && b.t >= a.t) ? b : a, nw = b.t >= a.t ? b : a;
+    const o = sane({ ...hi, xp: Math.max(a.xp, b.xp), w: Math.max(a.w, b.w), n: Math.max(a.n, b.n), t: Math.max(a.t, b.t), eq: nw.eq });
+    return o;
+  }
+  const myPc = () => { try { return localStorage.getItem("nr_pcode") || ""; } catch (e) { return ""; } };
+  const rd = k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } };
+  function load() {
+    let p = null;
+    // 한 기기를 여럿이 쓰다 다른 사람 복구 코드를 불러오면, 앞 사람의 게임 쪽 저장·사본은 섞지 않음(pc = 저장할 때 프로필 코드)
+    //  표 없는 옛 사본은 게임 쪽 저장이 남의 것이면 그 사람 것으로 봄
+    const pc = myPc(); let main = rd(KEY);
+    const foreign = !!(main && typeof main === "object" && main.pc && main.pc !== pc);
+    const mine = o => !!o && typeof o === "object" && (o.pc ? o.pc === pc : !foreign);
+    if (!mine(main)) main = null; if (main) p = sane(main);
+    const nr = rd(NR); if (nr && nr.isle) p = merge(p, fromIsle(nr.isle));
+    const bak = rd(BAK); if (Array.isArray(bak)) for (const b of bak.slice(-3)) if (mine(b)) p = merge(p, sane(b));
+    P = p || fresh();
+    // 다른 곳(프로필 꾸러미·사본)에서 더 큰 기록을 찾았으면 게임 쪽 저장·사본에도 바로 적어 둠(다음에 그 칸이 바뀌어도 안 잃게)
+    const m0 = main && typeof main === "object" ? sane(main) : null;
+    if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w)) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
+    return P;
+  }
+  function save(snap) {
+    P.t = Date.now();
+    // 다른 창(사이트·다른 탭)이 그새 더 많이 쌓았으면 그것과 합침 → 절대 줄지 않음
+    const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.xp > P.xp || m.w > P.w || m.n > P.n) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
+    const lv = levelOf(P.xp);
+    try { localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); } catch (e) {}
+    // 5락실 프로필 꾸러미: isle 칸만 고쳐 씀(코인 등 다른 칸은 그대로). 꾸러미가 깨져 읽히지 않으면 건드리지 않음
+    try { const raw = localStorage.getItem(NR); let o = raw ? JSON.parse(raw) : {}; if (o && typeof o === "object" && !Array.isArray(o)) { o.isle = toIsle(P); localStorage.setItem(NR, JSON.stringify(o)); } } catch (e) {}
+    // 사이트(같은 출처의 부모 창)에 바로 알림 → Profile.sync 가 서버에 올림(결과 화면에서 곧바로 닫아도 안 놓치게)
+    try { if (parent !== window) parent.dispatchEvent(new Event("bonus-save")); } catch (e) {}
+    if (snap) { try { let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
+  }
+  function get() { return P || load(); }
+  function equip(slot, id) { const p = get(), it = id && BY_ID[id]; if (id && (!it || it.slot !== slot || it.lv > levelOf(p.xp))) return false; p.eq[slot] = id || null; save(); fire(); return true; }
+  // 같이 하기: 내 꾸미기를 'suit.helmet.gun.tag' 짧은 글로. 받은 글은 아는 id 만 남김(레벨은 남의 기기라 못 봄 · 겉모습뿐이라 괜찮음)
+  function cosCode() { const e = get().eq; return SLOTS.map(([s]) => e[s] || "").join("."); }
+  function parseCos(str) { const out = {}; if (typeof str !== "string" || str.length > 80) return out; const a = str.split("."); SLOTS.forEach(([s], i) => { const it = BY_ID[a[i]]; if (it && it.slot === s) out[s] = it; }); return out; }
+  function myCos() { const e = get().eq, out = {}; for (const [s] of SLOTS) if (e[s]) out[s] = BY_ID[e[s]]; return out; }
+  const listeners = []; function fire() { for (const f of listeners) try { f(myCos()); } catch (e) {} }
+
+  // ───────── 판 끝 정산 ─────────
+  function award(m0) {
+    const p = load(), d = today();   // 다른 창에서 바뀐 것까지 다시 읽고 시작
+    if (p.day !== d) { p.day = d; p.dayWin = 0; }
+    const m = Object.assign({ surv: 0, place: 8, places: 8, win: false, kills: 0, assists: 0, revives: 0, dmg: 0 }, m0);
+    m.surv = Math.max(0, Math.min(3600, +m.surv || 0)); m.place = Math.max(1, Math.min(m.places, m.place | 0 || m.places));
+    const upper = m.win || m.place <= Math.max(1, Math.ceil(m.places * 3 / 8));
+    m.streak = m.win ? p.streak + 1 : 0; m.top3 = upper ? p.top3 + 1 : 0; m.firstWinToday = m.win && !p.dayWin;
+    const lines = []; let base = 0, pct = 0, bonus = 0;
+    for (const r of XP_RULES) {
+      const v = Math.max(0, Math.min(r.cap, Math.round(r.calc(m) || 0))); if (!v) continue;
+      const label = typeof r.label === "function" ? r.label(m) : r.label;
+      if (r.kind === "add") { base += v; lines.push({ id: r.id, label, v }); }
+      else if (r.kind === "mult") { pct += v; lines.push({ id: r.id, label, pct: v }); }
+      else { bonus += v; lines.push({ id: r.id, label, v, bonus: 1 }); }
+    }
+    const capped = base > BASE_CAP; base = Math.min(BASE_CAP, base);
+    let total = Math.min(MATCH_CAP, Math.round(base * (1 + pct / 100)));
+    for (const l of lines) if (l.pct) l.v = Math.round(base * l.pct / 100);
+    total += bonus;
+    const before = p.xp, lv0 = levelOf(before);
+    p.xp = before + total; p.streak = m.streak; p.top3 = m.top3; p.n++; if (m.win) p.w++; if (m.firstWinToday) p.dayWin = 1;
+    const lv1 = levelOf(p.xp);
+    save(true);
+    return { lines, total, capped, before, after: p.xp, lv0, lv1, streak: m.streak, unlocked: ITEMS.filter(i => i.lv > lv0 && i.lv <= lv1) };
+  }
+  function addXp(n) { const p = load(), lv0 = levelOf(p.xp); p.xp = Math.max(0, p.xp + Math.max(0, n | 0)); save(true); badge(); return { xp: p.xp, lv0, lv: levelOf(p.xp) }; }   // 시험용: 더하기만(빼기 없음)
+
+  // ───────── 화면: 시작 화면 배지 ─────────
+  function badge() {
+    const st = $("start"); if (!st) return;
+    let b = $("prog-badge");
+    if (!b) {
+      b = document.createElement("button"); b.id = "prog-badge"; b.type = "button";
+      const tag = st.querySelector(".tag"); (tag || st.firstChild).insertAdjacentElement("afterend", b);
+      b.addEventListener("click", e => { e.stopPropagation(); openEquip(); });
+    }
+    keepBtn(b);
+    const p = get(), I = lvInfo(p.xp), t = p.eq.tag && BY_ID[p.eq.tag];
+    b.innerHTML = `<span class="lv">Lv ${I.lv}</span><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? "최고 레벨" : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb">꾸미기</span>`;
+  }
+
+  // ───────── 화면: 별명·기록 지키기(5락실 프로필 = 별명 + 복구 코드. 두 번째 프로필 체계는 만들지 않음) ─────────
+  const LSg = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  function keepBtn(after) {
+    let k = $("prog-keep");
+    if (!k) { k = document.createElement("button"); k.id = "prog-keep"; k.type = "button"; after.insertAdjacentElement("afterend", k); k.addEventListener("click", e => { e.stopPropagation(); openKeep(); }); }
+    const nick = LSg("nr_nick"), code = LSg("nr_pcode");
+    k.classList.toggle("ok", !!(nick && code));
+    k.textContent = nick && code ? `${nick.slice(0, 14)} · 기록이 서버에 저장돼요` : "별명·기록 지키기";
+  }
+  function openKeep() {
+    let ov = $("keep"); const nick = LSg("nr_nick"), code = LSg("nr_pcode");
+    if (!ov) { ov = document.createElement("div"); ov.id = "keep"; document.body.appendChild(ov); ov.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (e.target === ov || (b && b.dataset.x)) ov.classList.add("hidden"); if (b && b.dataset.go) { try { (window.top || window).location.href = "/profile"; } catch (er) { location.href = "/profile"; } } }); }
+    ov.classList.remove("hidden");
+    const I = lvInfo(get().xp);
+    ov.innerHTML = `<div class="kc"><b>별명·기록 지키기</b>${nick && code
+      ? `<p>별명 <b>${esc(nick)}</b> · 5락실 프로필에 연결돼 있어요. 레벨(Lv ${I.lv})·꾸미기는 판이 끝날 때마다 이 기기와 서버에 같이 저장돼요. 다른 기기에서는 프로필의 <b>복구 코드</b>로 불러오면 그대로 이어져요.</p>`
+      : `<p>지금 레벨(Lv ${I.lv})·꾸미기는 <b>이 기기에만</b> 저장돼 있어요. 5락실 프로필에서 별명을 정하고 <b>복구 코드</b>를 받으면 서버에 같이 저장돼서, 기기를 바꾸거나 브라우저를 지워도 이어서 할 수 있어요. 방에서 보이는 이름도 그 별명이 돼요.</p>`}
+      <div class="kr">${nick && code ? "" : '<button data-go="1" class="kgo">5락실 프로필 만들기</button>'}<button data-x="1" class="kx">닫기</button></div></div>`;
+  }
+
+  // ───────── 화면: 꾸미기 ─────────
+  function swatch(it) {
+    if (!it) return "background:#4f5a36";
+    if (it.slot === "suit") return `background:radial-gradient(circle at 25% 30%, ${it.b} 0 18%, transparent 19%),radial-gradient(circle at 70% 65%, ${it.b} 0 20%, transparent 21%),radial-gradient(circle at 70% 20%, ${it.c} 0 12%, transparent 13%),radial-gradient(circle at 30% 80%, ${it.c} 0 11%, transparent 12%),${it.a}`;
+    if (it.slot === "gun") return `background:linear-gradient(160deg, ${it.col}, #2b2d2f 140%)`;
+    return `background:${it.col}`;
+  }
+  let eqSlot = "suit";
+  function drawPreview(cv) {
+    const g = cv.getContext("2d"), W = cv.width, H = cv.height, c = myCos();
+    g.clearRect(0, 0, W, H);
+    const suit = c.suit || { a: "#5a6338", b: "#3d4427", c: "#7a7d4a" }, helm = c.helmet ? c.helmet.col : "#4c5531", gun = c.gun ? c.gun.col : "#2b2d2f";
+    const cx = W / 2;
+    // 얼룩무늬 천(같은 씨앗 = 같은 무늬)
+    const cloth = (x, y, w, h) => {
+      g.save(); g.beginPath(); g.roundRect(x, y, w, h, 8); g.clip(); g.fillStyle = suit.a; g.fillRect(x, y, w, h);
+      let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+      for (let i = 0; i < 26; i++) { g.fillStyle = i % 3 ? suit.b : suit.c; g.beginPath(); g.ellipse(x + rnd() * w, y + rnd() * h, 5 + rnd() * 9, 3 + rnd() * 6, rnd() * 3, 0, 7); g.fill(); }
+      g.restore();
+    };
+    cloth(cx - 34, 70, 68, 78);    // 몸
+    cloth(cx - 30, 146, 26, 70); cloth(cx + 4, 146, 26, 70);   // 다리
+    cloth(cx - 52, 74, 18, 62); cloth(cx + 34, 74, 18, 62);    // 팔
+    g.fillStyle = "#1c1e1b"; g.fillRect(cx - 32, 212, 28, 12); g.fillRect(cx + 4, 212, 28, 12);   // 장화
+    g.fillStyle = "#e9b98f"; g.beginPath(); g.arc(cx, 52, 18, 0, 7); g.fill();   // 얼굴
+    g.fillStyle = helm; g.beginPath(); g.ellipse(cx, 44, 24, 17, 0, Math.PI, 0); g.fill(); g.fillRect(cx - 26, 42, 52, 6);   // 헬멧
+    g.fillStyle = "#3fe0c5"; g.fillRect(cx - 52, 86, 18, 6); g.fillRect(cx + 34, 86, 18, 6);   // 완장(팀 색은 그대로)
+    g.save(); g.translate(cx + 18, 118); g.rotate(-0.25); g.fillStyle = gun; g.fillRect(-10, -6, 70, 12); g.fillStyle = "#1d2127"; g.fillRect(56, -3, 22, 6); g.fillRect(4, 4, 9, 16); g.restore();   // 총
+    if (c.tag) { g.font = "bold 15px sans-serif"; g.textAlign = "center"; g.fillStyle = c.tag.col; g.fillText(c.tag.name, cx, 16); }
+  }
+  function openEquip() {
+    let ov = $("equip");
+    if (!ov) {
+      ov = document.createElement("div"); ov.id = "equip"; document.body.appendChild(ov);
+      ov.addEventListener("click", e => {
+        e.stopPropagation();
+        const b = e.target.closest("button"); if (!b) { if (e.target === ov) closeEquip(); return; }
+        if (b.dataset.x) return closeEquip();
+        if (b.dataset.s) { eqSlot = b.dataset.s; return paintEquip(); }
+        if (b.dataset.i != null) { if (b.disabled) return; equip(eqSlot, b.dataset.i || null); paintEquip(); badge(); }
+      });
+      ov.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") closeEquip(); });
+    }
+    ov.classList.remove("hidden"); paintEquip();
+  }
+  function closeEquip() { const ov = $("equip"); if (ov) ov.classList.add("hidden"); }
+  function paintEquip() {
+    const ov = $("equip"), p = get(), I = lvInfo(p.xp), lv = I.lv;
+    const list = ITEMS.filter(i => i.slot === eqSlot), cur = p.eq[eqSlot];
+    const def = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본 검정", tag: "칭호 없음" }[eqSlot];
+    ov.innerHTML = `<div class="eqc"><div class="eqh"><b>꾸미기</b><span>Lv ${lv}${lv < MAX_LV ? ` · 다음 레벨까지 ${I.need - I.cur}` : " · 최고 레벨"}</span><button data-x="1" class="eqx" aria-label="닫기">닫기</button></div>
+      <div class="eqb"><canvas id="eq-prev" width="160" height="230"></canvas>
+      <div class="eqr"><div class="eqt">${SLOTS.map(([s, t]) => `<button data-s="${s}" class="${s === eqSlot ? "on" : ""}">${t}</button>`).join("")}</div>
+      <div class="eqg"><button data-i="" class="${!cur ? "on" : ""}"><i style="${swatch(null)}"></i><span>${def}</span></button>${list.map(it => { const lock = it.lv > lv; return `<button data-i="${it.id}" class="${cur === it.id ? "on" : ""}${lock ? " lock" : ""}${it.star ? " star" : ""}" ${lock ? "disabled" : ""}><i style="${swatch(it)}"></i><span>${esc(it.name)}</span><small>${lock ? `Lv ${it.lv}에 열림` : cur === it.id ? "입는 중" : `Lv ${it.lv}`}</small></button>`; }).join("")}</div>
+      <div class="eqn">겉모습만 바뀌어요 · 능력치·체력·총알은 모두 똑같아요 · 레벨은 판을 끝까지 할수록 올라요</div></div></div></div>`;
+    drawPreview($("eq-prev"));
+  }
+
+  // ───────── 화면: 결과 카드 경험치 ─────────
+  function showResult(res, host) {
+    let box = $("r-xp");
+    if (!box) { box = document.createElement("div"); box.id = "r-xp"; host.insertAdjacentElement("afterend", box); }
+    if (!res) { box.innerHTML = '<div class="xpwait">팀 결과가 나오면 경험치가 들어와요</div>'; return; }
+    const i0 = lvInfo(res.before), i1 = lvInfo(res.after), up = res.lv1 > res.lv0;
+    box.innerHTML = `<div class="xprow">${res.lines.map(l => `<span class="${l.pct ? "mul" : l.bonus ? "bon" : ""}">${esc(l.label)} <b>+${l.v}${l.pct ? ` (${l.pct}%)` : ""}</b></span>`).join("")}</div>
+      <div class="xpbar"><span class="lv">Lv <b>${i0.lv}</b></span><span class="pb"><i style="width:${(i0.k * 100).toFixed(1)}%"></i></span><span class="tot">+${res.total} XP</span></div>
+      <div class="xpup hidden"></div>`;
+    const bar = box.querySelector(".pb i"), lvb = box.querySelector(".lv b"), upEl = box.querySelector(".xpup");
+    // 막대가 차오름: 레벨이 오르면 끝까지 채우고 다음 레벨에서 다시
+    let lvNow = i0.lv; const steps = [];
+    for (let l = i0.lv; l < i1.lv; l++) steps.push([l, 100]);
+    steps.push([i1.lv, i1.k * 100]);
+    let si = 0;
+    const next = () => {
+      if (si >= steps.length) return;
+      const [l, w] = steps[si++];
+      if (l !== lvNow) { lvNow = l; lvb.textContent = l; bar.style.transition = "none"; bar.style.width = "0%"; void bar.offsetWidth; }
+      bar.style.transition = "width .6s ease-out"; bar.style.width = w.toFixed(1) + "%";
+      setTimeout(next, 650);
+    };
+    setTimeout(next, 250);
+    if (up) setTimeout(() => {
+      upEl.classList.remove("hidden");
+      upEl.innerHTML = `<b>레벨 업! Lv ${res.lv1}</b>${res.unlocked.length ? ` · 새 꾸미기: ${res.unlocked.map(i => esc(i.name)).join(", ")} <button type="button" class="xpeq">꾸미기</button>` : ""}`;
+      const q = upEl.querySelector(".xpeq"); if (q) q.onclick = e => { e.stopPropagation(); openEquip(); };
+    }, 650 * steps.length);
+    badge();
+  }
+
+  // 다른 창(5락실 페이지가 서버에서 받아 합친 기록 등)이 저장소를 바꾸면 다시 읽음
+  addEventListener("storage", e => { if (e.key === KEY || e.key === NR || e.key === null) { load(); badge(); fire(); } });
+  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, get, load, equip, merge, toIsle, fromIsle, cosCode, parseCos, myCos, award, addXp, badge, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
+  load();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", badge); else badge();
+})();

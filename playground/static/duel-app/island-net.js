@@ -11,11 +11,17 @@
   const core = () => window.__isleCore, SIM = () => window.ISLE_SIM;
   const NET = window.ISLE_NET = { active: false, role: null, guestStep, hostInputs, hostAfter };
   NET.alpha = () => Math.max(0, Math.min(1, acc * 60));   // 그림 보간: 다음 계산까지 남은 비율(island.js riApply)
-  let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0;
+  let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0, openSent = false, lbWait = false;
   // 팀전(12/13): 방장이 방식(혼자/듀오/4대4)을 고름. 팀 = 방 목록 순서대로(친구끼리 앞자리부터 한 팀), 빈 자리는 봇
   let mode = (() => { try { const m = localStorage.getItem("isleMode"); if (m === "duo" || m === "squad4") return m; } catch (e) {} return "ffa"; })(), lbOrder = null;
   const TEAM_SZ = { ffa: 1, duo: 2, squad4: 4 }, MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4" }, MODE_DESC = { ffa: "8명 각자", duo: "2명씩 4팀", squad4: "4명씩 2팀" };
   const TEAM_COL = ["#3fe0c5", "#ff8a6a", "#ffd36b", "#c9a2ff"];
+  // 12/15 날씨(같은 섬 변형): 방장이 고름(랜덤이면 시작할 때 하나로 정해 {k:"start", v} 로 보냄 → 모두 같은 하늘). 예전 손님은 v 를 모르고 한낮으로 봄(판 규칙은 같음)
+  const VARS = ["rnd", "day", "dawn", "sunset", "rain"], VAR_NAME = { rnd: "랜덤", day: "한낮", dawn: "새벽", sunset: "노을", rain: "비안개" };
+  // 12/15 규칙(보통·빠른 밀물·저격수 섬): 방장이 고르고 {k:"start", r} 로 보냄. 판을 손님도 같은 규칙으로 만들어야 하므로 r 은 꼭 따름
+  const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
+  let rule = (() => { try { const r = localStorage.getItem("isleRule"); if (RULES.includes(r)) return r; } catch (e) {} return ""; })();
+  let vr = (() => { try { const v = localStorage.getItem("isleVar"); if (VAR_NAME[v]) return v; } catch (e) {} return "rnd"; })();
   let fireWas = false, snapOff = null, sendT = 0, snapT = 0, inSeq = 0, evQ = [], hist = [], corr = { x: 0, z: 0 }, srvMe = null, ackQ = -1, pend = null, acc = 0, pingT = 0, closedByMe = false;
   const guests = new Map();   // 방장: 손님 id → { idx, inp, q, one, mk(마지막 보낸 m 내용), mT(그 뒤 지난 초), shots(그 뒤 쏜 발 수) }
   const M_SYNC = 2, MSG_FIT = 5800;   // m 다시 맞추기 간격(초) · 한 통 안전 길이(서버 6000자, 서버가 붙이는 f 자리 남김)
@@ -34,12 +40,15 @@
   const serverOf = c => { const n = +String(c || "")[0]; return n >= 1 && n <= 5 ? n : 0; };
   const API = QS.get("coopapi") || "/api/coop/isle";
   function wsUrl(r) { const base = QS.get("coopws") || ((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/coop"); return base + "?r=" + r + "&n=" + encodeURIComponent(nick) + "&c=isle"; }
+  const cosMap = {};   // 사람 id → 꾸미기 글(island-prog parseCos 가 아는 id 만 남김)
+  function sendCos() { const P = window.ISLE_PROG; if (P) send({ k: "cos", c: P.cosCode() }); }
+  if (window.ISLE_PROG) window.ISLE_PROG.onChange(() => { if (ws && !NET.active) sendCos(); });
   function send(o) { if (ws && ws.readyState === 1) { const s = typeof o === "string" ? o : J(o); if (s.length <= 6000) ws.send(s); } }
 
   // ───────── 화면 ─────────
   const css = `
   #net-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
-  #net-btns button{font:700 16px inherit;padding:10px 18px;border-radius:12px;border:2px solid rgba(255,255,255,.55);background:rgba(10,40,48,.55);color:#fff;cursor:pointer;min-height:44px}
+  #net-btns button{font-weight:700;font-size:16px;font-family:inherit;padding:10px 18px;border-radius:22px;border:2px solid rgba(255,255,255,.55);background:rgba(10,40,48,.55);color:#fff;cursor:pointer;min-height:44px}
   #net-btns button:disabled{opacity:.5}
   #lobby{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(4,22,28,.72);font-family:inherit;color:#fff}
   #lobby.hidden{display:none}
@@ -51,7 +60,7 @@
   #lobby li{padding:7px 10px;margin:4px 0;border-radius:10px;background:rgba(255,255,255,.08);font-weight:700}
   #lobby li i{font-style:normal;font-size:12px;color:#7ff0d8;margin-left:6px}
   #lobby .row{display:flex;gap:10px;justify-content:center;margin-top:10px}
-  #lobby button{font:700 16px inherit;padding:10px 20px;border-radius:12px;border:0;cursor:pointer;min-height:46px}
+  #lobby button{font-weight:700;font-size:16px;font-family:inherit;padding:10px 20px;border-radius:12px;border:0;cursor:pointer;min-height:46px}
   #lobby .go{background:#ffd36b;color:#3a2a00}
   #lobby .go:disabled{opacity:.45}
   #lobby .ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5)}
@@ -77,7 +86,7 @@
   #lobby .row.wrap{flex-wrap:wrap} #lobby .row.wrap button{flex:1 1 auto;min-width:120px}
   #lobby .empty{font-size:14px;opacity:.7;padding:8px}
   @media (max-height:500px){#lobby .srv{grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0} #lobby .srv button{min-height:46px;padding:4px 8px;font-size:14px} #lobby .rooms{max-height:30vh} #lobby .row.wrap button{min-width:96px;padding:6px 10px;font-size:15px}}
-  @media (max-height:500px){#lobby .card{max-height:96vh;padding:8px 14px} #lobby .code{font-size:30px} #lobby li{padding:3px 8px;margin:2px 0} #lobby button{min-height:40px;padding:6px 18px}}`;
+  @media (max-height:500px){#lobby .card{max-height:96vh;padding:8px 14px} #lobby .code{font-size:30px} #lobby li{padding:3px 8px;margin:2px 0} #lobby button{min-height:44px;padding:6px 18px}}`;
   function ui() {
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     const start = document.getElementById("start"), bs = document.getElementById("btn-start");
@@ -170,20 +179,27 @@
     if (hostId !== myId && lbOrder) { const o = lbOrder.map(id => all.find(p => p.id === id)).filter(Boolean); return o.concat(all.filter(p => !o.includes(p))).slice(0, 8); }
     return all.sort((a, b) => (a.id === hostId ? -1 : b.id === hostId ? 1 : 0)).slice(0, 8);
   }
-  function sendLobby() { if (hostId === myId && ws) send({ k: "lb", m: mode, L: roster().map(p => p.id) }); }
+  function sendLobby() { if (hostId !== myId || !ws) return; const o = { k: "lb", m: mode, vr, r: rule, L: roster().map(p => p.id) }; if (NET.active) o.w = 1; send(o); }   // w=1: 방장이 결과 화면(판 끝)에 있음
+  function waitNote() {   // 방장 결과 화면: 판이 끝난 뒤 새로 들어와 기다리는 사람 수를 '한 판 더' 단추에 보임(12/15)
+    const ag = $("btn-again"), st = core() && core().st(); if (!ag || NET.role !== "host" || !st || !st.over) return;
+    const n = peers.filter(p => !H.some(h => h[0] === p.id)).length;
+    ag.textContent = n ? `한 판 더 · 새로 온 친구 ${n}명이 기다려요` : "한 판 더";
+  }
   function lobbyView() {
     const isHost = hostId === myId, list = roster(), sz = TEAM_SZ[mode] || 1;
     const teamOf = i => Math.floor(i / sz), myTeam = teamOf(Math.max(0, list.findIndex(p => p.id === myId)));
     const tm = i => sz > 1 ? `<b class="tm" style="background:${TEAM_COL[teamOf(i) % 4]}">팀 ${teamOf(i) + 1}</b>` : "";
     const bots = 8 - list.length;
-    const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div>` : "";
+    const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div><div class="seg"><button id="lb-rule" class="on">규칙 · ${RULE_NAME[rule]} ›</button><button id="lb-var" class="on">날씨 · ${VAR_NAME[vr]} ›</button></div>` : "";
     show(`<div class="hint">이 코드를 친구에게 알려 주세요 · 최대 8명(빈 자리는 봇)</div><div class="code">${code}</div>
-      ${pick}<div class="modeline">방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]}${sz > 1 ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
+      ${pick}<div class="modeline">방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]} · 규칙: ${RULE_NAME[rule]} · 날씨: ${VAR_NAME[vr]}${sz > 1 ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
       <ul>${list.map((p, i) => `<li>${tm(i)}${esc(p.name)}${p.id === hostId ? "<i>방장</i>" : ""}${p.id === myId ? "<i>나</i>" : ""}</li>`).join("")}${bots > 0 ? `<li class="bot">${sz > 1 ? "남은 자리" : ""} 봇 ${bots}명${sz > 1 ? " (팀 빈자리를 채움)" : ""}</li>` : ""}</ul>
-      <div class="row">${isHost ? '<button class="go" id="lb-start">시작</button>' : '<div class="hint">방장이 시작하면 바로 섬으로 갑니다</div>'}<button class="ghost" id="lb-leave">나가기</button></div>`);
+      <div class="row">${isHost ? '<button class="go" id="lb-start">시작</button>' : `<div class="hint">${lbWait ? "방장이 앞 판 결과를 보고 있어요 · '한 판 더'를 누르면 같이 시작해요" : "방장이 시작하면 바로 섬으로 갑니다"}</div>`}<button class="ghost" id="lb-leave">나가기</button></div>`);
     if (isHost) {
       $("lb-start").onclick = hostStart;
       $("lb-mode").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; try { localStorage.setItem("isleMode", mode); } catch (e) {} sendLobby(); lobbyView(); });
+      $("lb-rule").onclick = () => { rule = RULES[(RULES.indexOf(rule) + 1) % RULES.length]; try { localStorage.setItem("isleRule", rule); } catch (e) {} sendLobby(); lobbyView(); };
+      $("lb-var").onclick = () => { vr = VARS[(VARS.indexOf(vr) + 1) % VARS.length]; try { localStorage.setItem("isleVar", vr); } catch (e) {} sendLobby(); lobbyView(); };
     }
     $("lb-leave").onclick = () => { const sv = serverOf(code); leaveRoom(); if (sv) { view = sv; drawServer(sv); refresh(); startPoll(); } else hideLobby(); };
   }
@@ -216,18 +232,19 @@
   function onMsg(data) {
     let o; try { o = JSON.parse(data); } catch (e) { return; }
     switch (o.k) {
-      case "hello": myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lobbyView(); break;
-      case "join": if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } break;
-      case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (Array.isArray(o.L)) lobbyView(lbOrder = o.L); } break;
+      case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag'
+      case "hello": sendCos(); myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lbWait = false; lobbyView(); break;
+      case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (NET.role === "host" && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
+      case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; lbWait = !!o.w; if (Array.isArray(o.L)) lobbyView(lbOrder = o.L); } break;
       case "leave": {
         const wasHost = o.id === hostId; peers = peers.filter(p => p.id !== o.id); hostId = o.host;
         if (NET.active) {
           if (wasHost && NET.role === "guest") endByLeave("방장이 나가서 판이 끝났어요");
-          else if (NET.role === "host") dropGuest(o.id);
-        } else { if (wasHost && hostId !== myId) msg("방장이 나갔어요"); if (wasHost) lbOrder = null; sendLobby(); lobbyView(); }
+          else if (NET.role === "host") { dropGuest(o.id); waitNote(); }
+        } else { if (wasHost && hostId !== myId) msg("방장이 나갔어요"); if (wasHost) { lbOrder = null; lbWait = false; } sendLobby(); lobbyView(); }
         break;
       }
-      case "start": if (o.f === hostId && o.H) begin(o.seed, o.H, o.m); break;
+      case "start": if (o.f === hostId && o.H) begin(o.seed, o.H, o.m, o.v, o.r); break;
       case "i": if (NET.role === "host") onInput(o); break;
       case "s": if (NET.role === "guest") onSnap(o); break;
       case "e": if (NET.role === "guest") onEvents(o.E || []); break;
@@ -238,10 +255,12 @@
     if (hostId !== myId) return;
     H = roster().map(p => [p.id, p.name]);
     seed = (Math.random() * 1e9) >>> 0;
-    send({ k: "start", seed, H, m: mode });
-    begin(seed, H, mode);
+    const v = vr === "rnd" ? VARS[1 + Math.floor(Math.random() * (VARS.length - 1))] : vr;
+    openSent = false; send({ k: "start", seed, H, m: mode, v, r: rule });
+    begin(seed, H, mode, v, rule);
   }
-  function begin(sd, list, m) {
+  function begin(sd, list, m, v, r) {
+    rule = RULES.includes(r) ? r : "";
     mode = TEAM_SZ[m] ? m : "ffa";
     const c = core(); if (!c || !c.ready()) return;
     H = list; seed = sd;
@@ -251,11 +270,11 @@
     evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
     hideLobby();
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = NET.role === "host" ? "한 판 더" : "다시 하기"; }
-    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode });
+    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, cos: H.map(h => cosMap[h[0]] || ""), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
     if (NET.role === "guest") { const st = c.st(); st.guest = true; st.fighters.forEach(f => { f._buf = []; }); }
     c.startPlay();
     const sz = TEAM_SZ[mode];
-    c.banner(sz > 1 ? `같이 하기 · ${MODE_NAME[mode]}` : "같이 하기", `방 ${code} · 사람 ${H.length}명 + 봇 ${8 - H.length}` + (sz > 1 ? ` · 나는 팀 ${Math.floor(me / sz) + 1} · 청록 = 우리 편` : ""), 4);
+    c.banner((sz > 1 ? `같이 하기 · ${MODE_NAME[mode]}` : "같이 하기") + (rule ? ` · ${RULE_NAME[rule]}` : ""), `방 ${code} · 사람 ${H.length}명 + 봇 ${8 - H.length}` + (sz > 1 ? ` · 나는 팀 ${Math.floor(me / sz) + 1} · 청록 = 우리 편` : ""), 4);
   }
   function endByLeave(t) {
     NET.active = false; NET.role = null;
@@ -294,7 +313,7 @@
   function hostAfter(dt) {
     const st = core().st();
     for (const e of st.events) evQ.push(e);
-    if (st.over) { const ag = $("btn-again"); if (ag && ag.textContent.startsWith("아직")) ag.textContent = "한 판 더"; }
+    if (st.over) { const ag = $("btn-again"); if (ag && ag.textContent.startsWith("아직")) ag.textContent = "한 판 더"; if (!openSent) { openSent = true; send({ k: "open" }); } }   // 판 끝 → 방 목록에 다시 '대기'(새 사람 들어올 수 있음)
     pingT += dt; if (pingT > 5) { pingT = 0; send({ k: "ping", t: Date.now() }); }
     snapT += dt; if (snapT < 1 / 13) return; snapT = 0;
     // 사건: 상태 통(s)에 E 로 실어 보냄. 내 쏨(shot)은 손님이 탄창을 직접 1 줄이므로 m 을 다시 보낼 까닭이 아님

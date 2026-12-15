@@ -88,8 +88,9 @@ def load_questions(cfg: dict, upto: date | None = None) -> list[dict]:
 CSS = """
 .shsheet{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:2147483646}.shsheet>div{background:#fff;color:#111;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px;display:grid;gap:8px}.shsheet button{font:inherit;font-weight:700;padding:13px;border-radius:12px;border:0;background:#f1f1f4;color:#111;cursor:pointer}.shsheet button[data-k=k]{background:#fee500}
 .challenge{background:linear-gradient(90deg,#ff5a5f,#ff9f43);color:#fff;border-radius:14px;padding:12px 14px;margin:10px 0 14px;font-size:15px;line-height:1.5}.challenge b{font-size:17px}
-:root{--bg:#0c0620;--bg2:#160b33;--card:#1a1038;--card2:#22164a;--ink:#f4f0ff;--muted:#a99fc9;--line:#3a2b6e;--a:#ff3d7f;--b:#22d3ee;--y:#ffd23f;--g:#3ddc84;--soft:#2a1d58;--btn:#ffd23f;--btn-ink:#1a0f00;--px:"Press Start 2P",monospace;--hd:"Black Han Sans","Noto Sans KR",sans-serif}
+:root{--bg:#0c0620;--bg2:#160b33;--card:#1a1038;--card2:#22164a;--ink:#f4f0ff;--muted:#a99fc9;--line:#3a2b6e;--a:#ff3d7f;--b:#22d3ee;--y:#ffd23f;--g:#3ddc84;--soft:#2a1d58;--btn:#ffd23f;--btn-ink:#1a0f00;--px:"Press Start 2P",monospace;--hd:"Jua","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
 *{box-sizing:border-box}html{background:var(--bg)}
+main p b,main li b{font-weight:600}
 body{margin:0;word-break:keep-all;color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
 background:radial-gradient(1px 1px at 20% 30%,#fff8 50%,transparent 51%) 0 0/180px 180px,radial-gradient(1px 1px at 70% 80%,#fff6 50%,transparent 51%) 0 0/240px 240px,radial-gradient(1.5px 1.5px at 50% 50%,#ffd23f88 50%,transparent 51%) 0 0/320px 320px,radial-gradient(ellipse at 50% -10%,#3b1a7a 0%,transparent 60%),var(--bg);min-height:100vh}
 [hidden]{display:none!important}
@@ -105,13 +106,13 @@ h1{font-family:var(--hd);font-weight:400;font-size:30px;line-height:1.25;margin:
 h2{font-family:var(--hd);font-weight:400;font-size:22px;margin:36px 0 12px;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 h2 small{font-family:-apple-system,"Noto Sans KR",sans-serif;font-size:14px;font-weight:400}
 .sec{display:flex;align-items:baseline;gap:10px;margin:38px 0 12px}.sec h2{margin:0}
-.tag{font-family:var(--px);font-size:9px;letter-spacing:1px;color:var(--y);border:2px solid var(--y);padding:4px 6px 3px;border-radius:4px;text-shadow:0 0 6px #ffd23f88}
+.tag{font-family:inherit;font-size:12px;font-weight:700;letter-spacing:0;color:var(--y);border:2px solid var(--y);padding:3px 10px;border-radius:999px;vertical-align:middle;text-shadow:0 0 6px #ffd23f88}
 .lead{color:var(--muted);margin:0 0 16px}.muted{color:var(--muted)}
 /* hero */
 .hero{position:relative;overflow:hidden;margin:20px 0 6px;padding:26px 20px 22px;border-radius:20px;border:3px solid var(--a);background:linear-gradient(180deg,#2a0f55 0%,#130a2e 70%);box-shadow:0 0 0 3px #0c0620,0 0 0 6px var(--b),0 0 34px #ff3d7f55,inset 0 0 40px #ff3d7f22;text-align:center}
 .hero:before{content:"";position:absolute;left:-20%;right:-20%;bottom:-40px;height:120px;background:linear-gradient(transparent 0 0),repeating-linear-gradient(90deg,#22d3ee55 0 2px,transparent 2px 40px),repeating-linear-gradient(0deg,#22d3ee55 0 2px,transparent 2px 20px);transform:perspective(200px) rotateX(55deg);transform-origin:bottom;opacity:.7}
 .hero>*{position:relative}.hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000002a 2px 3px)}
-.coin{font-family:var(--px);font-size:11px;color:var(--y);letter-spacing:2px;animation:blink 1.1s steps(1) infinite;margin:0 0 12px}
+.coin{font-family:var(--hd);font-size:14px;color:var(--y);letter-spacing:.5px;animation:blink 1.1s steps(1) infinite;margin:0 0 12px}
 @keyframes blink{50%{opacity:0}}
 .hero h1{margin:0;font-size:56px;line-height:1;color:#fff;text-shadow:0 0 4px #fff,0 0 14px var(--a),0 0 30px var(--a),4px 4px 0 #22d3ee88}
 .hero h1 b{font-family:var(--px);font-weight:400;font-size:46px;color:var(--y);text-shadow:0 0 6px var(--y),0 0 22px #ff9900,4px 4px 0 #ff3d7f}
@@ -120,7 +121,7 @@ h2 small{font-family:-apple-system,"Noto Sans KR",sans-serif;font-size:14px;font
 .big,.btn{display:inline-block;font:inherit;font-family:var(--hd);font-size:18px;font-weight:400;text-decoration:none;border:0;border-radius:12px;padding:12px 20px 10px;background:var(--btn);color:var(--btn-ink);cursor:pointer;box-shadow:0 5px 0 #b8860b,0 0 18px #ffd23f55;transition:transform .08s,box-shadow .08s}
 .big:active,.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b8860b}
 .btn.ghost{background:transparent;color:var(--b);border:2px solid var(--b);box-shadow:0 4px 0 #0e7490,0 0 14px #22d3ee44}
-.ticker{overflow:hidden;white-space:nowrap;border-top:2px solid var(--line);border-bottom:2px solid var(--line);background:#000a;margin:18px -16px 0;padding:7px 0;font-size:13px;color:var(--y)}
+.ticker{overflow:hidden;white-space:nowrap;border:2px solid var(--line);border-radius:999px;background:#0c062099;margin:18px -4px 0;padding:7px 0;font-size:13px;color:var(--y)}
 .ticker div{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}.ticker i{font-style:normal;color:var(--a);margin:0 14px}
 @keyframes tick{to{transform:translateX(-100%)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.ticker div{padding-left:0}}
@@ -128,13 +129,13 @@ h2 small{font-family:-apple-system,"Noto Sans KR",sans-serif;font-size:14px;font
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .grid a{--c:var(--b);position:relative;display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--card);border:3px solid var(--c);border-radius:16px 16px 10px 10px;padding:0;overflow:hidden;box-shadow:0 6px 0 #00000088,0 0 16px color-mix(in srgb,var(--c) 35%,transparent);transition:transform .12s,box-shadow .12s}
 .grid a:hover{transform:translateY(-4px);box-shadow:0 10px 0 #00000088,0 0 28px color-mix(in srgb,var(--c) 60%,transparent)}
-.grid a .scr{display:flex;align-items:center;justify-content:center;height:92px;margin:10px 10px 0;border-radius:10px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 45%,#0c0620),#0a0518 75%);border:2px solid #000;box-shadow:inset 0 0 18px #000}
+.grid a .scr{display:flex;align-items:center;justify-content:center;height:92px;margin:10px 10px 0;border-radius:10px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 45%,#0c0620),#0a0518 75%);border:2px solid color-mix(in srgb,var(--c) 35%,#0c0620);box-shadow:inset 0 0 18px #0009}
 .ic{font-size:44px;display:block;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 70%,transparent))}
 .grid a b{display:block;font-family:var(--hd);font-weight:400;font-size:19px;line-height:1.25;margin:10px 12px 2px;color:#fff}
 .grid a small{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin:0 12px;flex:1}
-.grid a .play{display:flex;justify-content:space-between;align-items:center;margin:12px 0 0;padding:8px 12px;background:var(--c);color:#0c0620;font-family:var(--px);font-size:10px}
+.grid a .play{display:flex;justify-content:space-between;align-items:center;margin:12px 0 0;padding:8px 12px;background:var(--c);color:#0c0620;font-family:var(--hd);font-size:15px;line-height:1.2}
 .genre{font-family:var(--hd);font-weight:400;font-size:20px;margin:22px 0 10px;color:var(--y)}
-.grid a .rk{position:absolute;top:14px;right:14px;font-family:var(--px);font-size:8px;background:var(--y);color:#1a0f00;padding:4px 5px 3px;border-radius:3px;box-shadow:0 0 8px #ffd23f99}
+.grid a .rk{position:absolute;top:14px;right:14px;font-family:var(--hd);font-size:12px;line-height:1.2;background:var(--y);color:#1a0f00;padding:3px 9px;border-radius:999px;box-shadow:0 0 8px #ffd23f99}
 /* balance cards */
 .codebox form{display:flex;gap:8px;margin-top:6px}.codebox input{flex:1;min-width:0;font:inherit;font-size:18px;letter-spacing:2px;text-transform:uppercase;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}.codebox h2{margin:0 0 4px}
 .q,.card{background:linear-gradient(180deg,var(--card2),var(--card));border:2px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 6px 0 #00000066}
@@ -146,10 +147,10 @@ h2 small{font-family:-apple-system,"Noto Sans KR",sans-serif;font-size:14px;font
 .vs button:hover{transform:translateY(-2px)}.vs button:active{transform:translateY(3px)}
 .vs button.a:hover,.vs button.a.mine{box-shadow:0 5px 0 #8a1240,0 0 26px #ff3d7f99;background:#ff3d7f44}
 .vs button.b:hover,.vs button.b.mine{box-shadow:0 5px 0 #0e6474,0 0 26px #22d3ee99;background:#22d3ee44}
-.vs button.mine:after{content:"MY PICK";position:absolute;top:5px;left:50%;transform:translateX(-50%);font-family:var(--px);font-size:7px;color:var(--y)}
-.vs .x{align-self:center;font-family:var(--px);font-size:14px;color:var(--y);text-shadow:0 0 8px #ffd23f,2px 2px 0 #ff3d7f}
+.vs button.mine:after{content:"내 선택";position:absolute;top:4px;left:50%;transform:translateX(-50%);font-family:var(--hd);font-size:12px;line-height:1.2;white-space:nowrap;color:var(--y)}
+.vs .x{align-self:center;font-family:var(--hd);font-size:20px;color:var(--y);text-shadow:0 0 8px #ffd23f,2px 2px 0 #ff3d7f}
 .bar{display:none;height:14px;border-radius:4px;background:var(--b);overflow:hidden;margin-top:6px;border:2px solid #000;box-shadow:0 0 12px #22d3ee55}.bar i{display:block;height:100%;background:var(--a);transition:width .6s cubic-bezier(.2,.9,.3,1.2)}
-.done .bar{display:block}.pct{display:none;justify-content:space-between;font-family:var(--px);font-size:11px;margin-top:8px}.done .pct{display:flex}.pct .pa{color:var(--a)}.pct .pb{color:var(--b)}
+.done .bar{display:block}.pct{display:none;justify-content:space-between;font-family:var(--hd);font-size:16px;margin-top:8px}.done .pct{display:flex}.pct .pa{color:var(--a)}.pct .pb{color:var(--b)}
 .note{color:var(--muted);font-size:14px;margin:10px 0 0}.re{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .re button,.share{font:inherit;font-size:14px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
 .re button:hover,.share:hover{border-color:var(--y)}
@@ -166,10 +167,10 @@ input.ans:focus{outline:none;box-shadow:0 0 0 3px #22d3ee55}
 .pad{height:220px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--hd);font-size:24px;cursor:pointer;user-select:none;background:#0a0518;border:3px solid var(--b);box-shadow:inset 0 0 30px #22d3ee33,0 0 14px #22d3ee33}
 .spot{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}@media(min-width:700px){.spot{grid-template-columns:1fr 1fr}}
 .spot svg{border-radius:10px;border:2px solid #000}
-ul.list{padding-left:20px}ul.list li{margin:5px 0}ul.list li::marker{color:var(--a)}ol.list li::marker{font-family:var(--px);font-size:11px;color:var(--y)}
+ul.list{padding-left:20px}ul.list li{margin:5px 0}ul.list li::marker{color:var(--a)}ol.list li::marker{font-family:var(--hd);font-size:15px;color:var(--y)}
 canvas{box-shadow:0 0 0 2px #000,0 0 18px #22d3ee44}
 footer{margin-top:56px;padding:24px 0 30px;border-top:2px solid var(--line);background:#07031399;color:var(--muted);font-size:13px}footer a{display:inline-block;margin:0 14px 6px 0;color:var(--ink)}@media (max-width:360px){header .wrap{height:auto;min-height:60px;padding-top:6px;padding-bottom:6px}nav{flex-wrap:wrap;row-gap:4px;justify-content:flex-end}}
-footer .gameover{font-family:var(--px);font-size:10px;color:var(--a);letter-spacing:2px;margin:0 0 12px}
+footer .gameover{font-family:var(--hd);font-size:14px;color:var(--a);letter-spacing:.5px;margin:0 0 12px}
 @media (max-width:420px){.logo{font-size:24px}.logo span{font-size:18px}nav a{padding:5px 7px;font-size:12px}.hero h1{font-size:46px}.hero h1 b{font-size:38px}.vs button{font-size:16px}.grid{grid-template-columns:1fr 1fr;gap:10px}.grid a .scr{height:76px}.ic{font-size:38px}.grid a b{font-size:17px}}
 """
 
@@ -949,9 +950,9 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
    return `<h3>${gn}</h3><div class="skins"><button type="button" data-d="${g}:base" class="${cur==='base'?'sel':''}"><span class="di">${bi}</span><b>${bn}</b><small>${cur==='base'?'사용 중':'고르기'}</small></button>`
    +DESIGNS.filter(d=>d.g===g).map(d=>{const ok=own('d:'+g+':'+d.id,d.p);return `<button type="button" data-d="${g}:${d.id}" class="${cur===d.id?'sel':''}${ok?'':' lock'}${d.leg?' leg':''}"><span class="di">${d.icon}</span><b>${d.leg?'<i>전설</i> ':''}${d.name}</b><small>${tag(ok,cur===d.id,d.p)}</small></button>`}).join('')+'</div>'}).join('');
   pg.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{const [g,id]=b.dataset.d.split(':');if(B.setDesign(g,id))B.toast('스킨을 바꿨어요! 다음 판부터 적용돼요')});
-  pg.querySelector('.achs').innerHTML=Object.entries(ACH).map(([k,[t,n]])=>`<li>${s.ach[k]?'✅':'⬜'} ${t} <b>🪙 +${n}</b></li>`).join('');
+  pg.querySelector('.achs').innerHTML=Object.entries(ACH).map(([k,[t,n]])=>`<li><i class="cb${s.ach[k]?' on':''}"></i> ${t} <b>🪙 +${n}</b></li>`).join('');
   const m=B.mis(),np=Object.keys(m.p).length,prog={p:Math.min(2,np)+'/2',v:m.v?'1/1':'0/1',r:m.r?'1/1':'0/1'},nd=Object.keys(MIS).filter(k=>m.got[k]).length;
-  pg.querySelector('.miss').innerHTML=Object.keys(MIS).map(k=>`<li class="${m.got[k]?'ok':''}">${m.got[k]?'✅':'⬜'} ${MIS[k]} <small>${prog[k]}</small> <b>🪙 +1</b></li>`).join('')
+  pg.querySelector('.miss').innerHTML=Object.keys(MIS).map(k=>`<li class="${m.got[k]?'ok':''}"><i class="cb${m.got[k]?' on':''}"></i> ${MIS[k]} <small>${prog[k]}</small> <b>🪙 +1</b></li>`).join('')
    +`<li class="${m.got.all?'ok':''}">${m.got.all?'🎉':'🎁'} 셋 다 하면 보너스 <small>${nd}/3</small> <b>🪙 +1</b></li>`;
   const FP=window.FPG||{};const fp=pg.querySelector('.fps');if(fp)fp.innerHTML=Object.keys(FP).map(g=>`<a href="/games/${g}" class="${s.ach['f'+g]?'ok':''}">${s.ach['f'+g]?'✅':FP[g][1]} ${FP[g][0]}</a>`).join('');
   const myAv=(window.Profile&&Profile.nick()||'').split(' ')[0],na=AVSHOP.filter(a=>s.own['a:'+a[1]]).length;
@@ -992,7 +993,7 @@ BONUS_JS = bonus_data() + BONUS_CODE
 
 BONUS_CSS = """
 .leg{border-color:#ffd23f!important;background:linear-gradient(135deg,#2a1a5a,#123a5a)!important;box-shadow:0 0 12px #ffd23f55}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
-nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;align-items:center;gap:4px;background:#ffd23f14}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
+nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;align-items:center;gap:4px;background:#ffd23f14}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-5px;right:0;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
 .bonus-mini{margin:10px 0;padding:10px 12px;border:2px dashed #ffd23f66;border-radius:12px;background:#ffd23f0d;font-size:14px;line-height:1.6}.bonus-mini:empty{display:none}.bonus-mini small{color:var(--muted)}
 .bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:5px 12px;border-radius:9px;border:0;background:var(--y);color:#1a0f00;cursor:pointer;box-shadow:0 3px 0 #b8860b}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);vertical-align:-2px}
@@ -1008,7 +1009,7 @@ nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;a
 #bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage h3{margin:16px 0 8px;font-size:15px;color:var(--y)}
 #bonuspage .skins button.lock{border-style:dashed}#bonuspage .skins button .pr{color:var(--y);font-weight:800}
 #bonuspage .skins button.sel{border-color:var(--y);box-shadow:0 0 12px #ffd23f55}#bonuspage .skins button:disabled{opacity:.5;cursor:default}
-#bonuspage .miss{list-style:none;padding:0;margin:8px 0}#bonuspage .miss li{display:flex;gap:6px;align-items:center;padding:9px 10px;margin:5px 0;border:2px solid var(--line);border-radius:12px;background:var(--bg2)}#bonuspage .miss li small{color:var(--muted)}#bonuspage .miss li b{margin-left:auto;color:var(--y);white-space:nowrap}#bonuspage .miss li small{white-space:nowrap}#bonuspage .miss li.ok{border-color:#3ddc8488;opacity:.8}
+#bonuspage .miss{list-style:none;padding:0;margin:8px 0}#bonuspage .miss li{display:flex;gap:6px;align-items:center;padding:9px 10px;margin:5px 0;border:2px solid var(--line);border-radius:12px;background:var(--bg2)}#bonuspage .miss li small{color:var(--muted)}#bonuspage .miss li b{margin-left:auto;color:var(--y);white-space:nowrap}#bonuspage .miss li small{white-space:nowrap}#bonuspage .miss li.ok{border-color:#3ddc8488;opacity:.8}.cb{flex:none;display:inline-block;position:relative;width:20px;height:20px;border-radius:50%;border:2px solid #6f5fb0;background:#0c062066;vertical-align:-4px}.cb.on{background:var(--g);border-color:var(--g)}.cb.on:after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #0c0620;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
 #bonuspage .fps{display:flex;flex-wrap:wrap;gap:6px}#bonuspage .fps a{font-size:13px;padding:5px 10px;border:2px dashed var(--line);border-radius:999px;color:var(--ink);text-decoration:none}#bonuspage .fps a.ok{border-style:solid;border-color:#3ddc8488;color:var(--muted)}
 #bonuspage .avg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#bonuspage .avg button{font:inherit;display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
 #bonuspage .avg button span{font-size:28px;line-height:1.2}#bonuspage .avg button small{font-size:11px;color:var(--muted);white-space:nowrap}#bonuspage .avg button.lock{border-style:dashed}#bonuspage .avg button.lock span{filter:grayscale(1);opacity:.45}#bonuspage .avg button.own small{color:#3ddc84}#bonuspage .avg button.sel{border-color:var(--y);box-shadow:0 0 12px #ffd23f55}
@@ -1052,15 +1053,17 @@ PROFILE_JS = NICK_JS + r"""
 window.Profile=(function(){const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
 const api=async b=>{const r=await fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
 const data=()=>{try{return JSON.parse(localStorage.getItem('nr_bonus')||'{}')}catch(e){return {}}};
+// 에잇섬 기록(nr_bonus.isle) 합치기(2026-12-15 BK '데이터가 날아가면 망한다'): 경험치·1위·판 수는 큰 쪽, 꾸미기는 나중 것. 서버 profile.js mergeIsle 과 같은 규칙
+const MI=(a,b)=>{const o=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!o(a))return o(b)?b:undefined;if(!o(b))return a;const n=v=>+v||0,hi=n(b.xp)>n(a.xp)||(n(b.xp)===n(a.xp)&&n(b.t)>=n(a.t))?b:a,nw=n(b.t)>=n(a.t)?b:a;return Object.assign({},hi,{xp:Math.max(n(a.xp),n(b.xp)),lv:Math.max(n(a.lv),n(b.lv))||1,w:Math.max(n(a.w),n(b.w)),m:Math.max(n(a.m),n(b.m)),eq:Object.assign({},nw.eq||{}),t:Math.max(n(a.t),n(b.t))})};
 let t=0,busy=false;
 const P={code:()=>LS('nr_pcode'),nick:()=>{const n=LS('nr_nick');return profileNickOk(n)?n:null},
  setNick(av,name){const n=av+' '+name;if(!profileNickOk(n))return false;LS('nr_nick',n);P.sync(0);return true},
- adopt(j){if(j.data){LS('nr_bonus',JSON.stringify(j.data))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',j.nick+'|'+(LS('nr_bonus')||''));if(window.Bonus)Bonus.render();P.render()},
+ adopt(j){let up=false;if(j.data){const si=j.data.isle,mi=MI(data().isle,si);if(mi){j.data.isle=mi;up=!si||(+mi.xp||0)>(+si.xp||0)||(+mi.t||0)>(+si.t||0)}LS('nr_bonus',JSON.stringify(j.data))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',up?null:j.nick+'|'+(LS('nr_bonus')||''));if(up)P.sync(2000);if(window.Bonus)Bonus.render();P.render()},mergeIsle:MI,
  async create(){const n=P.nick();if(!n)return {error:'nick'};const j=await api({a:'new',nick:n,data:data()});if(j.code){LS('nr_pcode',j.code);LS('nr_prev',String(j.rev))}P.render();return j},
- async load(code){const j=await api({a:'get',code});if(j.data){LS('nr_pcode',code.toUpperCase().trim());P.adopt(j)}return j},
+ async load(code){const j=await api({a:'get',code});if(j.data){const c=code.toUpperCase().trim(),pv=LS('nr_pcode');/* 다른 사람 코드로 바꿔 불러오면 이 기기의 에잇섬 기록을 섞지 않음 */if(pv&&pv!==c){try{const d=data();delete d.isle;LS('nr_bonus',JSON.stringify(d))}catch(e){}}LS('nr_pcode',c);P.adopt(j)}return j},
  async del(){const c=P.code();if(!c)return {};const j=await api({a:'del',code:c});if(j.ok||j.error==='nocode'){LS('nr_pcode',null);LS('nr_prev',null);LS('nr_psent',null)}P.render();return j},
  forget(){LS('nr_pcode',null);LS('nr_prev',null);LS('nr_psent',null);P.render()},
- sync(ms){const c=P.code(),n=P.nick();if(!c||!n)return;clearTimeout(t);t=setTimeout(async()=>{if(busy)return;const sig=n+'|'+(LS('nr_bonus')||'');if(sig===LS('nr_psent'))return;busy=true;try{const j=await api({a:'put',code:c,nick:n,data:data(),rev:+LS('nr_prev')||0});
+ sync(ms){const c=P.code(),n=P.nick();if(!c||!n)return;clearTimeout(t);t=setTimeout(async()=>{if(busy){P.sync(1000);return}const sig=n+'|'+(LS('nr_bonus')||'');if(sig===LS('nr_psent'))return;busy=true;try{const j=await api({a:'put',code:c,nick:n,data:data(),rev:+LS('nr_prev')||0});
   if(j.rev&&!j.data){LS('nr_prev',String(j.rev));LS('nr_psent',sig)}else if(j._s===409){P.adopt(j);if(j.taken&&window.Bonus)Bonus.toast('이미 누가 쓰는 별명이라 예전 별명으로 돌아갔어요')}else if(j.error==='nocode')P.forget()}catch(e){}busy=false},ms===undefined?1500:ms)},
  async pull(){const c=P.code();if(!c)return;let last=0;try{last=+sessionStorage.getItem('nr_pget')||0}catch(e){}if(Date.now()-last<6e5)return;try{sessionStorage.setItem('nr_pget',String(Date.now()))}catch(e){}
   try{const j=await api({a:'get',code:c});if(j.rev&&j.rev>(+LS('nr_prev')||0))P.adopt(j);else if(j.error==='nocode')P.forget();else if(j.rev)P.sync(3000)}catch(e){}},
@@ -1094,12 +1097,16 @@ ADMIN_CSS = """#alist small{word-break:break-all}.adm label{display:inline-block
 .ap .abar{padding:8px 0;border-bottom:1px solid #ffffff22}.ap .cnt{font-size:12px;color:var(--muted);font-weight:400}
 .avd{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:6px}.avd i{flex:1;background:#3ddc84;border-radius:3px 3px 0 0;min-height:2px;position:relative}.avd i:last-child{background:#ffd23f}
 .agt{overflow-x:auto}.agt table{border-collapse:collapse;width:100%;font-size:14px}.agt th,.agt td{padding:6px 8px;border-bottom:1px solid #ffffff1f;text-align:right;white-space:nowrap}.agt th:first-child,.agt td:first-child{text-align:left}.agt td button{all:unset;cursor:pointer;color:#7cc8ff;text-decoration:underline}.agt tr.sum td{font-weight:800;border-top:2px solid #ffffff44}
-.ast{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.ast span{border:1px solid #ffffff33;border-radius:10px;padding:6px 10px;font-size:13px}.ast span.warn{border-color:#ff8fb1;color:#ff8fb1}"""
+.ast{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}.ast span{border:1px solid #ffffff33;border-radius:10px;padding:6px 10px;font-size:13px}.ast span.warn{border-color:#ff8fb1;color:#ff8fb1}
+.ahelp{border-color:#ff8fb166}.hcnt{font-size:13px;font-family:inherit;color:#1a0f00;background:var(--y);border-radius:999px;padding:2px 10px;vertical-align:middle}.hcnt:empty{display:none}
+.hgd{border:1px solid #ffffff26;border-radius:12px;padding:8px 12px;margin:8px 0;background:#ffffff06}.hgd summary{cursor:pointer;font-weight:800}
+.hp.wait{border-color:#ffd23f88}.hp .tag.hw{background:#ff8fb122;color:#ff8fb1}.hcs{margin:8px 0}.hc{border:1px dashed #ffffff33;border-radius:12px;padding:10px;margin:6px 0;background:#0b062066}
+.hk{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:13px}.hk span{border:1px solid #ffffff2a;border-radius:999px;padding:3px 9px}.hp textarea{width:100%;box-sizing:border-box;min-height:70px;background:#0b0620;color:#fff;border:2px solid #ffffff33;border-radius:10px;padding:8px;font:inherit}"""
 ADMIN_JS = r"""(function(){const $=i=>document.getElementById(i),ak=$('ak');try{ak.value=sessionStorage.getItem('nr_admk')||''}catch(e){}
 const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-key':ak.value},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)$('am').textContent=j.msg||('오류 '+r.status);return r.ok?j:null};
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function stats(){if(!ak.value)return;const j=await api({a:'stats'});if(!j)return;visits();api({a:'devtoken'}).then(d=>{if(d&&d.t)try{localStorage.setItem('nr_dev',d.t);localStorage.removeItem('nr_tester')}catch(e){}});const w=(n,t)=>`<span${n?' class="warn"':''}>${t} <b>${n}</b></span>`;
- $('ast').innerHTML=`<span>프로필 <b>${j.profiles}</b>명</span><span>오늘 저장 <b>${j.today}</b>명</span><span>테스터 <b>${j.testers}</b></span>`+w(j.autohid,'🚨 신고로 숨겨진 글')+w(j.secret,'🔒 답변 안 한 비밀글')+w(j.qprops,'💡 대기 중 질문 제안')+`<span>글쓰기 제한 <b>${j.bans}</b>명</span>`}
+ $('ast').innerHTML=`<span>프로필 <b>${j.profiles}</b>명</span><span>오늘 저장 <b>${j.today}</b>명</span><span>테스터 <b>${j.testers}</b></span>`+w(j.autohid,'🚨 신고로 숨겨진 글')+w(j.secret,'🔒 답변 안 한 비밀글')+w(j.help,'🛟 답변 안 한 문의·복구')+w(j.qprops,'💡 대기 중 질문 제안')+`<span>글쓰기 제한 <b>${j.bans}</b>명</span>`}
 ak.onchange=()=>{try{sessionStorage.setItem('nr_admk',ak.value)}catch(e){}stats()};
 async function srcs(){const j=await api({a:'src'});if(!j)return;const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 $('asrs').innerHTML=Object.entries(j.tot).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<span>'+e(k)+' <b>'+n+'</b></span>').join('')||'<span>아직 없음</span>';
@@ -1234,24 +1241,45 @@ BOARD_RULES = """<h1>📜 게시판 이용 지침</h1><p class="lead">5락실 �
 <li>서로 다른 3명이 신고하면 글이 <b>자동으로 숨겨지고</b> 관리자가 확인해요.</li>
 <li>위반 정도에 따라 <b>글 숨김·삭제 → 7일 글쓰기 제한 → 영구 제한</b>. 심한 경우 바로 영구 제한해요.</li>
 <li>프로필 하나로 하루 5개까지 글을 쓸 수 있어요.</li></ul></div>
-<div class="card"><h2>복구 코드를 잃어버렸다면</h2><ul class="list">
-<li>지금 기기에서 <a href="/profile">프로필</a>을 새로 만든 뒤, 게시판에 <b>🔒 비밀글</b>로 남겨 주세요.</li>
-<li>예전 별명, 대략의 코인·스킨, 처음 만든 날을 적어 주시면 관리자가 확인하고 <b>새 복구 코드</b>를 비밀글 답변으로 드려요. 예전 코드는 그때부터 쓸 수 없어요.</li>
-<li>비밀글은 쓴 사람(그 프로필)과 관리자만 볼 수 있어요.</li></ul></div>
+<div class="card"><h2>🛟 문의·복구 칸</h2><ul class="list">
+<li>프로필·코인·기록이 이상할 때, 복구 코드를 잃어버렸을 때 쓰는 칸이에요. 이 칸의 글은 <b>모두 비밀글</b>(쓴 사람과 관리자만)이에요.</li>
+<li>별명, 게임, 언제쯤, 무슨 일이 있었는지 적어 주세요. 전화번호·이메일·진짜 이름·학교는 적지 마세요. <b>복구 코드는 글에 쓰지 마세요</b>. 관리자는 복구 코드를 절대 묻지 않아요.</li>
+<li><b>코드를 잃어버려 프로필을 못 연다면</b> <a href="/board?c=help#hreq">복구 요청</a>을 보내세요(로그인 없이, 하루 3번까지). 받은 <b>접수번호와 확인 문구</b>를 적어 두면 '내 요청 보기'에서 답변을 볼 수 있어요. 확인 문구는 한 번만 보여 줘요.</li>
+<li>관리자가 잃어버린 별명의 기록(출석 날 수·코인·스킨·마지막으로 한 날·게임)과 적어 준 내용을 맞춰 보고, 맞으면 <b>새 복구 코드</b>를 답변으로 드려요. 예전 코드는 그때부터 쓸 수 없어요. 맞지 않으면 더 물어볼 수 있어요.</li>
+<li>남의 별명으로 복구 요청을 보내는 건 금지예요. 확인되면 요청을 지우고 글쓰기를 제한해요.</li></ul></div>
 <div class="card"><h2>권리 침해 신고·삭제 요청</h2><p>내 권리를 침해하는 글은 글의 [신고] 버튼이나 <a href="/contact">문의</a> 메일로 알려 주세요. 확인 후 바로 숨기고 처리해요(정보통신망법상 임시조치).</p></div>"""
 BOARD_BODY = """<h1>💬 게시판</h1><p class="lead">공략 나누기·기록 뽐내기·게임 만들기 팁·건의와 문의. 글을 쓰기 전에 <a href="/board-rules"><b>이용 지침</b></a>을 꼭 읽어 주세요. 지침을 어기면 글이 숨겨지고 글쓰기가 제한돼요.</p>
 <div class="card"><h2>📌 공지</h2><ul class="list"><li><b>12월 13일 게임 정리:</b> 봉투 꽉!·한 상 콤보·동전탑·네온 사격장은 서비스를 종료했어요. 남은 게임은 하나씩 더 좋게 고쳐 가고 있어요. 모아 둔 코인과 다른 게임 스킨은 그대로예요.</li><li><b>순위 기록 보관:</b> 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>되고, <a href="/rank">순위</a>의 '최근 7일' 탭과 <a href="/profile">내 프로필</a>에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</li><li>프로필을 만들기 전의 기록은 보관되지 않아요. 기록을 남기고 싶다면 먼저 프로필을 만들어 주세요.</li></ul></div>
 <div class="card" id="bv" hidden></div>
 <div class="card" id="bw"><h2>✏️ 글쓰기</h2><div id="bwf"></div></div>
-<div class="btabs" id="btabs"></div><div class="card"><h2>글 목록</h2><ol id="bl" class="list blist"></ol><button class="share" type="button" id="bmore" hidden>더 보기</button></div>"""
+<div class="btabs" id="btabs"></div>
+<div id="bhelp" hidden><div class="card hguide"><h2>🛟 문의·복구 칸 안내</h2><ul class="list">
+<li>이 칸의 글은 <b>모두 비밀글</b>이에요. 쓴 사람과 관리자만 볼 수 있어요.</li>
+<li><b>이렇게 써 주세요:</b> 내 별명, 어떤 게임에서, 언제쯤, 무슨 일이 있었는지(예: '에잇섬 레벨이 사라졌어요', '코인이 줄었어요').</li>
+<li><b>쓰면 안 돼요:</b> 전화번호·이메일·진짜 이름·학교·사는 곳. 관리자는 이런 걸 묻지 않아요.</li>
+<li><b>복구 코드는 글에 절대 쓰지 마세요.</b> 관리자는 복구 코드를 묻지 않아요. 코드를 달라는 사람이 있으면 가짜예요.</li>
+<li>프로필이 있으면 위 ✏️ 글쓰기에서 '🛟 문의·복구'를 골라 쓰면 돼요. <b>코드를 잃어버려 프로필을 못 연다면</b> 아래 복구 요청을 보내 주세요.</li></ul></div>
+<div class="card hreq" id="hreq"><h2>🔑 복구 요청 <small class="muted">코드를 잃어버렸어요</small></h2><p class="muted">로그인 없이 보낼 수 있어요. 관리자가 예전 기록과 맞춰 보고, 맞으면 <b>새 복구 코드</b>를 답변으로 드려요. 하루 3번까지 보낼 수 있어요.</p>
+<div class="bf" id="hrf"><label>잃어버린 별명 <input type="text" id="hn" maxlength="12" placeholder="예: 냥이왕" autocomplete="off"></label>
+<label>주로 한 게임 <select id="hg"></select></label>
+<label>마지막으로 한 날(대략) <select id="hl"><option value="today">오늘·어제</option><option value="week" selected>이번 주</option><option value="month">이번 달</option><option value="old">한 달보다 전</option><option value="idk">잘 모르겠어요</option></select></label>
+<label>에잇섬 레벨·가진 스킨·코인 정도 <input type="text" id="hp" maxlength="80" placeholder="예: 에잇섬 7레벨, 우주인 스킨, 코인 40개쯤" autocomplete="off"></label>
+<label>어떻게 잃어버렸나요? <select id="hw"><option value="newdev">기기를 바꿨어요</option><option value="wiped">기록·앱을 지웠어요</option><option value="browser">다른 브라우저·시크릿 창</option><option value="nonote">코드를 적어 두지 않았어요</option><option value="etc">기타</option></select></label>
+<p class="muted">전화번호·이메일·진짜 이름은 적지 마세요. 적어도 올라가지 않아요.</p><button class="btn" type="button" id="hgo">복구 요청 보내기</button> <span class="bmsg" id="hm"></span></div>
+<div class="hok" id="hok" hidden></div></div>
+<div class="card" id="htk"><h2>📮 내 요청 보기</h2><p class="muted">복구 요청을 보낸 뒤 받은 <b>접수번호</b>와 <b>확인 문구</b>를 넣으면 관리자 답변을 볼 수 있어요.</p><div class="bf row2"><input type="text" id="ti" inputmode="numeric" maxlength="8" placeholder="접수번호" autocomplete="off"><input type="text" id="tp" maxlength="7" placeholder="확인 문구 6자" autocomplete="off" autocapitalize="characters"><button class="btn" type="button" id="tgo">보기</button></div><p id="tmine" class="muted"></p><div id="tv"></div></div></div>
+<div class="card"><h2>글 목록</h2><ol id="bl" class="list blist"></ol><button class="share" type="button" id="bmore" hidden>더 보기</button></div>"""
 BOARD_CSS = """.blist li{display:flex;gap:6px;flex-wrap:wrap;align-items:baseline}.blist a{font-weight:700}.blist small{color:var(--muted)}
-#bwf input[type=text],#bwf textarea{width:100%;box-sizing:border-box;font:inherit;padding:9px 11px;border-radius:10px;border:2px solid #ffffff33;background:#0b0620;color:#fff;margin:4px 0}
+#bwf input[type=text],#bwf textarea,.bf input[type=text],.bf select{width:100%;box-sizing:border-box;font:inherit;padding:9px 11px;border-radius:10px;border:2px solid #ffffff33;background:#0b0620;color:#fff;margin:4px 0}
 #bwf textarea{min-height:120px}#bwf label{display:block;margin:6px 0;font-size:14px}.bbody{white-space:pre-wrap;word-break:break-word;line-height:1.7}.brep{margin-top:12px;padding:10px 12px;border-left:4px solid var(--y);background:#ffd23f12;border-radius:8px;white-space:pre-wrap}
-.bmsg{color:#ff8fb1;font-size:14px}.btabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 -4px}.btabs button{font:inherit;font-size:14px;padding:6px 11px;border-radius:999px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}.btabs button.on{border-color:var(--y);color:var(--y)}.bcat{font-size:12px;color:var(--y)}#bwf select{font:inherit;padding:7px 9px;border-radius:10px;background:#0b0620;color:#fff;border:2px solid #ffffff33;margin:4px 0}"""
+.bmsg{color:#ff8fb1;font-size:14px}.btabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 -4px}.btabs button{font:inherit;font-size:14px;padding:6px 11px;border-radius:999px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}.btabs button.on{border-color:var(--y);color:var(--y)}.bcat{font-size:12px;color:var(--y)}#bwf select{font:inherit;padding:7px 9px;border-radius:10px;background:#0b0620;color:#fff;border:2px solid #ffffff33;margin:4px 0}
+.bf label{display:block;margin:8px 0;font-size:14px;font-weight:700}.bf select{padding:9px 11px}.bf .muted{font-weight:400}.bf.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.bf.row2 input{flex:1 1 120px;width:auto;margin:0}
+.hguide{border-color:#ff8fb166;background:linear-gradient(180deg,#ff3d7f14,transparent)}.hreq{border-color:#ffd23f55}.hok{margin-top:12px;padding:14px;border-radius:14px;background:#3ddc8414;border:2px solid #3ddc8466;line-height:1.7}
+.hok .hcode{display:inline-block;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono",monospace;font-weight:700;font-size:20px;letter-spacing:2px;color:var(--y);background:#0b0620;border-radius:10px;padding:8px 12px;margin:4px 0}.btabs button.hb{border-color:#ff8fb188}.btabs button.hb.on{border-color:var(--y)}"""
 BOARD_JS = r"""(function(){const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const code=()=>window.Profile&&Profile.code(),post=async b=>{const r=await fetch('/api/board',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
-const CAT={'':'전체',guide:'📖 공략',brag:'🏆 뽐내기',make:'🛠️ 게임 만들기 팁',free:'💬 자유·문의'};let cat=(new URLSearchParams(location.search).get('c')||'');if(!(cat in CAT))cat='';
-function tabs(){$('btabs').innerHTML=Object.keys(CAT).map(k=>`<button type="button" data-t="${k}" class="${k===cat?'on':''}">${CAT[k]}</button>`).join('');$('btabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cat=b.dataset.t;history.replaceState(null,'',cat?'?c='+cat:'/board');tabs();list();const s=$('bc');if(s&&cat)s.value=cat})}
+const CAT={help:'🛟 문의·복구','':'전체',guide:'📖 공략',brag:'🏆 뽐내기',make:'🛠️ 게임 만들기 팁',free:'💬 자유'};let cat=(new URLSearchParams(location.search).get('c')||'');if(!(cat in CAT))cat='';
+function tabs(){$('btabs').innerHTML=Object.keys(CAT).map(k=>`<button type="button" data-t="${k}" class="${k===cat?'on':''}${k==='help'?' hb':''}">${CAT[k]}</button>`).join('');$('bhelp').hidden=cat!=='help';$('btabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cat=b.dataset.t;history.replaceState(null,'',cat?'?c='+cat:'/board');tabs();list();const s=$('bc');if(s&&cat){s.value=cat;s.onchange&&s.onchange()}})}
 let pg=0;async function list(more){if(!more){pg=0;$('bl').innerHTML=''}try{const j=await (await fetch('/api/board?page='+pg+(cat?'&cat='+cat:''))).json();
  $('bl').insertAdjacentHTML('beforeend',j.list.map(p=>`<li>${cat?'':`<span class="bcat">${CAT[p.cat]||''}</span>`}<a href="?p=${p.id}" data-p="${p.id}">${esc(p.title)}</a>${p.replied?' <span class="tag">답변</span>':''} <small>${esc(p.nick)} · ${esc(p.created)}</small></li>`).join('')||(more?'':'<li class="muted">아직 글이 없어요. 첫 글을 남겨 보세요!</li>'));$('bmore').hidden=!j.more;pg++}catch(e){$('bl').innerHTML='<li class="muted">목록을 불러오지 못했어요.</li>'}}
 async function view(id){const v=$('bv');const j=await post({a:'read',id,code:code()});v.hidden=false;
@@ -1262,14 +1290,30 @@ async function view(id){const v=$('bv');const j=await post({a:'read',id,code:cod
  const d=v.querySelector('[data-d]');if(d)d.onclick=async()=>{if(!confirm('이 글을 지울까요?'))return;await post({a:'del',id,code:code()});v.hidden=true;history.replaceState(null,'','/board');list()};
  v.querySelector('[data-c]').onclick=()=>{v.hidden=true;history.replaceState(null,'','/board')};scrollTo(0,0)}
 function form(){const f=$('bwf'),c=code(),n=window.Profile&&Profile.nick();
- if(!c||!n){f.innerHTML='<p>글을 쓰려면 <b>프로필(별명 + 복구 코드)</b>이 있어야 해요.</p><p><a class="btn" href="/profile">👤 프로필 만들기</a></p><p class="muted">복구 코드를 잃어버렸다면 새 프로필을 만든 뒤 🔒 비밀글로 문의해 주세요.</p>';return}
- f.innerHTML=`<p class="muted">작성자: <b>${esc(n)}</b></p><select id="bc" aria-label="게시판 칸"><option value="guide">📖 공략</option><option value="brag">🏆 뽐내기 (점수·기록 자랑)</option><option value="make">🛠️ 게임 만들기 팁</option><option value="free">💬 자유·문의</option></select><input type="text" id="bt" maxlength="40" placeholder="제목 (2~40자)"><textarea id="bb" maxlength="1000" placeholder="내용 (2~1000자). 개인정보·링크·욕설은 올라가지 않아요."></textarea>
+ if(!c||!n){f.innerHTML='<p>글을 쓰려면 <b>프로필(별명 + 복구 코드)</b>이 있어야 해요.</p><p><a class="btn" href="/profile">👤 프로필 만들기</a></p><p class="muted">복구 코드를 잃어버렸나요? → <a href="/board?c=help#hreq"><b>🛟 복구 요청</b></a> (로그인 없이 보낼 수 있어요)</p>';return}
+ f.innerHTML=`<p class="muted">작성자: <b>${esc(n)}</b></p><select id="bc" aria-label="게시판 칸"><option value="help">🛟 문의·복구 (늘 비밀글)</option><option value="guide">📖 공략</option><option value="brag">🏆 뽐내기 (점수·기록 자랑)</option><option value="make">🛠️ 게임 만들기 팁</option><option value="free">💬 자유</option></select><input type="text" id="bt" maxlength="40" placeholder="제목 (2~40자)"><textarea id="bb" maxlength="1000" placeholder="내용 (2~1000자). 개인정보·링크·욕설은 올라가지 않아요."></textarea>
  <label><input type="checkbox" id="bs"> 🔒 비밀글 (나와 관리자만 보기 · 복구 코드 문의는 꼭 비밀글로)</label><label><input type="checkbox" id="ba"> <a href="/board-rules" target="_blank">이용 지침</a>을 읽었고 지킬게요</label><button class="btn" type="button" id="bgo">올리기</button> <span class="bmsg" id="bm"></span>`;
+ $('bc').onchange=()=>{const h=$('bc').value==='help';$('bs').disabled=h;if(h)$('bs').checked=true};$('bc').value=cat==='help'?'help':'guide';$('bc').onchange();
  $('bgo').onclick=async()=>{if(!$('ba').checked){$('bm').textContent='이용 지침 동의에 체크해 주세요.';return}$('bgo').disabled=true;
   const j=await post({a:'write',code:c,title:$('bt').value,body:$('bb').value,secret:$('bs').checked,cat:$('bc').value});$('bgo').disabled=false;
   if(j.ok){$('bt').value='';$('bb').value='';$('bm').textContent='올렸어요!';list();if(j.id)view(j.id)}else $('bm').textContent=j.msg||'올리지 못했어요.'}}
 $('bl').onclick=e=>{const a=e.target.closest('[data-p]');if(!a)return;e.preventDefault();history.replaceState(null,'','?p='+a.dataset.p);view(+a.dataset.p)};$('bmore').onclick=()=>list(true);
-form();tabs();{const s=$('bc');if(s&&cat)s.value=cat}list();const q=+new URLSearchParams(location.search).get('p');if(q)view(q)})();"""
+// 문의·복구: 프로필 없는 복구 요청 + 접수번호·확인 문구로 내 요청 보기. 받은 번호·문구는 이 기기에도 적어 둔다(nr_helpreq)
+const HK='nr_helpreq',mine=()=>{try{return JSON.parse(localStorage.getItem(HK)||'[]')}catch(e){return[]}};
+$('hg').innerHTML=(window.BGN||[]).map(g=>`<option value="${esc(g[0])}">${esc(g[1])}</option>`).join('')+'<option value="etc">기타·여러 게임</option>';
+function showMine(){const m=mine();$('tmine').innerHTML=m.length?'이 기기에서 보낸 요청: '+m.map(x=>`<button type="button" class="share" data-tk="${x.id}|${esc(x.p)}">#${x.id}</button>`).join(' '):'';$('tmine').querySelectorAll('[data-tk]').forEach(b=>b.onclick=()=>{const[i,p]=b.dataset.tk.split('|');$('ti').value=i;$('tp').value=p;ticket()})}
+$('hgo').onclick=async()=>{const g=$('hg');$('hgo').disabled=true;$('hm').textContent='';
+ const j=await post({a:'req',nick:$('hn').value,game:g.value,gname:g.options[g.selectedIndex]?g.options[g.selectedIndex].text:'',last:$('hl').value,prog:$('hp').value,why:$('hw').value});$('hgo').disabled=false;
+ if(!j.ok){$('hm').textContent=j.msg||'보내지 못했어요.';return}
+ try{const m=mine().filter(x=>x.id!==j.id);m.unshift({id:j.id,p:j.phrase});localStorage.setItem(HK,JSON.stringify(m.slice(0,5)))}catch(e){}
+ $('hrf').hidden=true;const o=$('hok');o.hidden=false;o.innerHTML=`<b>✅ 복구 요청을 받았어요!</b><br>접수번호 <span class="hcode">#${j.id}</span><br>확인 문구 <span class="hcode">${esc(j.phrase)}</span><br><b>이 두 개를 종이에 적거나 화면을 찍어 두세요.</b> 확인 문구는 지금 한 번만 보여요(이 기기에도 적어 뒀어요). 관리자가 확인하면 아래 '내 요청 보기'에서 답변을 볼 수 있어요.`;$('ti').value=j.id;$('tp').value=j.phrase;showMine()};
+async function ticket(){const id=+$('ti').value.replace(/\D/g,''),p=$('tp').value.trim(),v=$('tv');if(!id||!p){v.innerHTML='<p class="bmsg">접수번호와 확인 문구를 넣어 주세요.</p>';return}
+ const j=await post({a:'ticket',id,phrase:p});if(!j.id){v.innerHTML='<p class="bmsg">'+esc(j.msg||'찾지 못했어요.')+'</p>';return}
+ const code=/[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}/.test(j.reply||'');
+ v.innerHTML=`<h3>#${j.id} ${esc(j.title)}</h3><small class="muted">${esc(j.created)}</small><p class="bbody">${esc(j.body)}</p>`+(j.reply?`<div class="brep"><b>🔧 관리자 답변</b> <small class="muted">${esc(j.replied_at||'')}</small>\n${esc(j.reply)}</div>${code?'<p><a class="btn" href="/profile">👤 프로필에서 코드 넣기</a> <button class="share" type="button" id="tdn">✅ 코드 받아 적었어요 (답변에서 지우기)</button></p>':''}`:'<p class="muted">⏳ 아직 답변이 없어요. 관리자가 확인하면 여기에 답변이 보여요.</p>');
+ const d=$('tdn');if(d)d.onclick=async()=>{if(!confirm('새 복구 코드를 종이·사진으로 남겼나요? 지우면 다시 볼 수 없어요.'))return;await post({a:'tdone',id,phrase:p});ticket()}}
+$('tgo').onclick=ticket;showMine();
+form();tabs();{const s=$('bc');if(s&&cat){s.value=cat;s.onchange&&s.onchange()}}list();if(cat==='help'&&location.hash==='#hreq')setTimeout(()=>$('hreq').scrollIntoView(),50);const q=+new URLSearchParams(location.search).get('p');if(q)view(q)})();"""
 ADMIN_SKYFB = """<div class="card"><h2>🪁 끊어진 하늘 의견</h2><p class="muted">게임 안 「의견 보내기」로 온 의견이에요. 장·섬·레벨·직업·기기가 같이 와요. 차단하면 그 사람(프로필, 익명이면 그 기기)은 의견·게시판·순위·서버 저장이 모두 막혀요.</p><div class="row"><select id="fch" style="background:#0b0620;color:#fff;border:2px solid #ffffff33;border-radius:9px;padding:6px"><option value="0">모든 장</option><option value="1">1장</option><option value="2">2장</option><option value="3">3장</option><option value="4">4장</option><option value="5">5장</option><option value="6">6장</option><option value="7">7장</option><option value="8">떠도는 섬</option></select><select id="ftg" style="background:#0b0620;color:#fff;border:2px solid #ffffff33;border-radius:9px;padding:6px"><option value="">모든 태그</option><option value="bug">버그</option><option value="hard">너무 어려움</option><option value="easy">너무 쉬움</option><option value="dull">지루함</option><option value="good">좋아요</option><option value="idea">제안</option></select><button class="share" type="button" id="fbl">불러오기</button></div><div id="fbs"></div><div id="fba"></div><button class="share" type="button" id="fbm" hidden>더 보기</button></div>"""
 ADMIN_SKYFB_JS = r"""(function(){const $=i=>document.getElementById(i),ak=$('ak'),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-key':ak.value},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)alert(j.msg||('오류 '+r.status));return r.ok?j:null};
@@ -1283,6 +1327,39 @@ let pg=0;async function load(more){if(!more){pg=0;$('fba').innerHTML=''}const j=
   else{if(!confirm(esc(f.nick)+(x==='ub'?' 님 차단을 풀까요?':x==='b7'?' 님을 7일 차단할까요? (의견·게시판·순위·서버 저장)':' 님을 영구 차단할까요? 이 사람 의견도 모두 숨겨요.')))return;r=await api({a:'fbban',id:f.id,days:x==='ub'?0:x==='b7'?7:9999,hideAll:x==='b0'})}
   if(r)load()});$('fba').appendChild(el)})}
 $('fbl').onclick=()=>load();$('fbm').onclick=()=>load(true);$('fch').onchange=$('ftg').onchange=()=>load()})();"""
+
+# 문의·복구(2026-12-15 BK '복구 요청 관리할 게시판'): 답변 안 한 것 먼저, 주장한 별명의 프로필 요약으로 본인 확인 → 새 코드는 그 글 비밀 답변에만
+ADMIN_HELP = """<div class="card ahelp"><h2>🛟 문의·복구 <span class="hcnt" id="hcnt"></span></h2><p class="muted">게시판 '문의·복구' 칸 글이에요(늘 비밀글). <b>복구 요청</b>은 코드를 잃어버린 사람이 로그인 없이 보낸 것이고, 접수번호+확인 문구를 가진 사람만 답변을 봐요.</p>
+<details class="hgd"><summary>🔎 확인 질문 가이드 (새 코드 주기 전에 꼭)</summary><ul class="list">
+<li><b>맞춰 보기:</b> 적어 준 게임·마지막 날·코인·스킨·레벨을 아래 프로필 요약(출석 날 수, 코인, 스킨 수, 마지막 저장, 게임별 판 수)과 비교해요. 두세 가지가 대충 맞으면 발급해요.</li>
+<li><b>조심:</b> 같은 이름 프로필이 <b>오늘·어제도 저장</b>됐는데 '오래전에 잃어버렸다'고 하면, 주인이 아직 쓰고 있을 수 있어요. 발급하면 주인 코드가 바로 무효가 돼요.</li>
+<li><b>애매하면 더 물어보기:</b> 답변에 '처음 고른 아바타는?', '가장 많이 한 게임 두 개는?', '산 칭호·스킨 이름 하나?'처럼 기록으로 확인할 수 있는 것만 물어요. 전화번호·이메일·진짜 이름·학교·복구 코드는 <b>절대 묻지 않아요</b>.</li>
+<li>에잇섬 레벨·경험치는 프로필 요약에 보여요(12/15부터 서버에 같이 저장). 그 전에 한 기록이나 프로필 없이 한 기록은 '레벨 기록 없음'일 수 있어서, 그땐 에잇섬 판 수·마지막 날로 봐요.</li>
+<li>새 코드는 그 글의 비밀 답변에만 들어가고, 관리자 작업 기록에는 남지 않아요. 요청한 사람이 받아 적으면 답변에서 지울 수 있어요.</li></ul></details>
+<button class="share" type="button" id="hpl">불러오기</button><div id="hpa"></div><button class="share" type="button" id="hpm" hidden>더 보기</button></div>"""
+ADMIN_HELP_JS = r"""(function(){const $=i=>document.getElementById(i),ak=$('ak'),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-key':ak.value},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)alert(j.msg||('오류 '+r.status));return r.ok?j:null};
+const GN=g=>(window.AHG||{})[g]||g;
+const cand=(c,p)=>`<div class="hc"><b>${esc(c.nick)}</b> <small class="muted">${c.isle?'🏝️ 에잇섬 '+(c.isle.lv?c.isle.lv+'레벨 · ':'')+c.isle.xp+'xp':'🏝️ 에잇섬 레벨 기록 없음'}</small>
+ <div class="hk"><span>출석 <b>${c.days}</b>일</span><span>연속 ${c.streak}</span><span>🪙 <b>${c.coins}</b></span><span>스킨 ${c.skins} · 아이템 ${c.items}</span><span>마지막 저장 <b>${esc(c.updated)}</b></span>${c.last?`<span>마지막 출석 ${esc(c.last)}</span>`:''}</div>
+ <div class="hk">${c.games.length?c.games.map(g=>`<span>${esc(GN(g.game))} ${g.n}판 <small>${esc(g.first)}~${esc(g.last)}</small></span>`).join(''):'<span class="muted">게임 판 기록 없음</span>'}</div>
+ <button class="share" type="button" data-iss="${esc(c.h)}">🔑 이 별명 새 복구 코드 발급 → 답변에 넣기</button></div>`;
+let pg=0;async function load(more){if(!more){pg=0;$('hpa').innerHTML=''}const j=await api({a:'help',page:pg});if(!j)return;pg++;$('hpm').hidden=!j.more;$('hcnt').textContent=j.open?'답변 기다림 '+j.open:'';
+ if(!j.list.length&&!more)$('hpa').innerHTML='<p class="muted">아직 문의·복구 글이 없어요.</p>';
+ j.list.forEach(p=>{const el=document.createElement('div');el.className='ap hp'+(p.reply?'':' wait');
+  el.innerHTML=`<h3>#${p.id} ${p.req?'<span class="tag">🔑 복구 요청 · 프로필 없음</span>':'<span class="tag">프로필 글</span>'} ${p.reply?'<span class="tag">답변함</span>':'<span class="tag hw">⏳ 답변 기다림</span>'} ${esc(p.title)}</h3><small class="muted">${esc(p.req?'주장한 별명: '+p.claim:p.nick)} · ${esc(p.created)}${p.hidden?' · 숨김':''}</small><p class="bbody">${esc(p.body)}</p>
+  <div class="hcs"><b>${p.req?'이 이름의 프로필':'쓴 사람·같은 이름 프로필'}</b> ${p.cand.length?'':'<span class="tag hw">⚠️ 이 이름의 프로필이 없어요 (이름을 다시 물어보세요)</span>'}${p.cand.map(c=>cand(c,p)).join('')}</div>
+  <textarea class="rp" maxlength="1000" placeholder="답변(요청한 사람만 봐요). 더 물어볼 게 있으면 여기에 써요.">${esc(p.reply||'')}</textarea>
+  <div class="row"><button class="share" data-x="reply">✏️ 답변 저장</button><button class="share" data-x="hide">${p.hidden?'다시 보이기':'숨기기'}</button><button class="share" data-x="del">삭제</button></div>`;
+  el.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{const x=b.dataset.x;let r;
+   if(x==='reply')r=await api({a:'reply',id:p.id,text:el.querySelector('.rp').value});
+   if(x==='hide')r=await api({a:'phide',id:p.id,on:!p.hidden});
+   if(x==='del'){if(!confirm('글 #'+p.id+'을 지울까요?'))return;r=await api({a:'pdel',id:p.id})}
+   if(r)load()});
+  el.querySelectorAll('[data-iss]').forEach(b=>b.onclick=async()=>{const c=p.cand.find(c=>c.h===b.dataset.iss);if(!confirm((c?c.nick:'')+' 프로필에 새 복구 코드를 만들까요?\n\n• 확인 질문 가이드대로 맞춰 봤나요?\n• 옛 코드는 바로 무효가 돼요(지금 쓰는 기기도 다시 넣어야 해요).\n• 새 코드는 글 #'+p.id+' 비밀 답변에만 들어가요.'))return;
+   const pre=el.querySelector('.rp').value.trim(),r=await api({a:'helpissue',id:p.id,h:b.dataset.iss,text:p.reply&&pre===p.reply?'':pre});if(r){alert(r.msg);load()}});
+  $('hpa').appendChild(el)})}
+$('hpl').onclick=()=>load();$('hpm').onclick=()=>load(true);if(ak.value)load()})();"""
 
 ADMIN_BOARD = """<div class="card"><h2>💬 게시판 관리</h2><p class="muted">자동 숨김(신고 3번) 글이 맨 위에 와요. 비밀글 내용도 여기서 보여요.</p><button class="share" type="button" id="bpl">불러오기</button><div id="bpa"></div><button class="share" type="button" id="bpm" hidden>더 보기</button></div>"""
 ADMIN_Q = """<div class="card"><h2>💡 질문 제안</h2><p class="muted">사용자가 🪙10으로 제안한 밸런스 질문이에요. 채택하면 그 사람에게 칭호 「출제자」와 🪙10을 돌려줘요. 사이트에 올리는 건 질문 목록에 따로 넣어야 해요(채택한 질문을 알려 주시면 넣어 드려요).</p><button class="share" type="button" id="aql">불러오기</button><div id="aqa"></div></div>"""
@@ -1316,7 +1393,7 @@ el.innerHTML=Object.keys(by).filter(g=>GN[g]).map(g=>{const a=by[g],best=Math.ma
 PROFILE_PAGE_JS = r"""
 Profile.page=function(pg){if(pg._busy)return;const own=(window.Bonus&&Bonus.state().own)||{},n=Profile.nick(),code=Profile.code();
  const cur=n?n.split(' ')[0]:'🐱',name=n?n.slice(n.indexOf(' ')+1):'';
- pg.querySelector('.pv').innerHTML=`<span class="pav${window.Bonus&&Bonus.allAv()?' gold':''}">${n?cur:'❔'}</span><b>${n?name:'아직 별명이 없어요'}${n&&window.Bonus&&Bonus.title()?' <span class="ttl">「'+Bonus.title().name+'」</span>':''}</b><small>${n?'순위에 이렇게 보여요':'지금은 자동 별명: '+myNick()}</small>`;
+ pg.querySelector('.pv').innerHTML=`<span class="pav${window.Bonus&&Bonus.allAv()?' gold':''}">${n?cur:'<i class="pnone"></i>'}</span><b>${n?name:'아직 별명이 없어요'}${n&&window.Bonus&&Bonus.title()?' <span class="ttl">「'+Bonus.title().name+'」</span>':''}</b><small>${n?'순위에 이렇게 보여요':'지금은 자동 별명: '+myNick()}</small>`;
  const sel=pg.dataset.av||cur;pg.dataset.av=sel;
  pg.querySelector('.avs').innerHTML=AVATARS.map(a=>{const lk=AVATAR_LOCK[a]&&!own[AVATAR_LOCK[a]];return `<button type="button" data-a="${a}" class="${a===sel?'sel':''}"${lk?' disabled title="코인 상점(출석체크)에서 사면 열려요" style="filter:grayscale(1);opacity:.35"':''}>${a}</button>`}).join('');
  pg.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{pg.dataset.av=b.dataset.a;Profile.page(pg)});
@@ -1348,6 +1425,7 @@ PROFILE_BODY = """<h1>👤 내 프로필</h1><p class="lead">가입 없이 별�
 <h2>별명</h2><input class="nm" maxlength="10" placeholder="예: 냥이왕" autocomplete="off"><p class="nmsg muted"></p><button type="button" class="btn save">💾 저장</button>
 <h2>🔑 복구 코드</h2><div class="codebox"></div>
 <h2>다른 기기 기록 불러오기</h2><input class="lc" maxlength="16" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters"><button type="button" class="btn ghost ld">불러오기</button>
+<p class="lost">🛟 코드를 잃어버렸나요? → <a href="/board?c=help#hreq"><b>복구 요청</b></a> <small class="muted">(로그인 없이 보내면 관리자가 확인하고 새 코드를 드려요)</small></p>
 <div class="dz"><h2>관리</h2><button type="button" class="share fg">이 기기에서 코드 지우기</button> <button type="button" class="share dl">서버의 내 프로필 삭제</button></div></div>
 <h2>알아 두세요</h2><ul class="list"><li>이메일·전화번호·이름 같은 개인정보는 받지 않아요. 서버에는 별명, 아바타, 코인·스킨·출석 기록과 복구 코드를 알아볼 수 없게 바꾼 값(해시)만 저장돼요.</li><li>복구 코드가 곧 열쇠예요. 잃어버리면 다시 찾을 방법이 없고, 남이 알면 내 기록을 불러갈 수 있어요.</li><li>틀린 코드를 하루 10번 넘게 넣으면 그날은 더 넣을 수 없어요.</li><li>별명은 한글·영문·숫자 2~10자. 욕설, 운영자 사칭 단어는 쓸 수 없어요.</li><li>1년 동안 한 번도 쓰지 않은 프로필은 자동으로 지워져요. 언제든 위 '서버의 내 프로필 삭제'로 직접 지울 수 있어요.</li></ul>"""
 
@@ -1359,11 +1437,11 @@ header .logo,nav a{position:relative}header .logo::before,nav a::before{content:
 @media (max-width:420px){nav a.att em{display:none}}@media (max-width:420px){nav a.me.new b{display:none}nav{gap:3px!important}}@media (max-width:360px){header .wrap{padding:8px;gap:4px!important}nav{gap:16px 2px!important}nav a{display:flex;align-items:center;height:28px}}
 .preshare{margin:4px 0 14px}.preshare small{margin-left:4px}
 .mkp{margin:6px 0 0}.mkp .btn{display:inline-block}
-#profpage .pv{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 0}#profpage .pav{font-size:56px;line-height:1.1}#profpage .pav.gold{border:3px solid #ffd23f;border-radius:50%;padding:4px 10px;box-shadow:0 0 18px #ffd23f99,inset 0 0 12px #ffd23f55}#profpage .pv b{font-size:22px}#profpage .pv small{color:var(--muted)}
+#profpage .pv{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 0}#profpage .pav{font-size:56px;line-height:1.1}.pav .pnone{display:inline-block;position:relative;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 50% 36%,#8f80c9 0 15px,transparent 16px),radial-gradient(ellipse 30px 22px at 50% 92%,#8f80c9 99%,transparent 100%),#2a1d58;box-shadow:inset 0 0 0 2px #3a2b6e,0 0 18px #22d3ee22;overflow:hidden;vertical-align:middle}#profpage .pav.gold{border:3px solid #ffd23f;border-radius:50%;padding:4px 10px;box-shadow:0 0 18px #ffd23f99,inset 0 0 12px #ffd23f55}#profpage .pv b{font-size:22px}#profpage .pv small{color:var(--muted)}
 #profpage .avs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}#profpage .avs button{font-size:26px;aspect-ratio:1;border-radius:12px;border:2px solid var(--line);background:var(--bg2);cursor:pointer;padding:0}
 #profpage .avs button.sel{border-color:var(--y);box-shadow:0 0 12px #ffd23f66}#profpage .avs button:disabled{opacity:.45;cursor:default;font-size:18px}
 #profpage input{width:100%;font:inherit;font-size:18px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);margin-bottom:6px}
-#profpage .code{font-family:var(--px);font-size:18px;letter-spacing:2px;color:var(--y);text-align:center;padding:14px;border:2px dashed var(--y);border-radius:12px;margin:6px 0;word-break:break-all}
+#profpage .code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono",monospace;font-weight:700;font-size:20px;letter-spacing:2px;color:var(--y);text-align:center;padding:14px;border:2px dashed var(--y);border-radius:12px;margin:6px 0;word-break:break-all}
 #profpage .row{display:flex;gap:8px;justify-content:center}#profpage .btn{border:0;cursor:pointer;font:inherit;font-weight:800}#profpage .ld{margin-top:4px}
 """
 
@@ -1509,7 +1587,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{esc(url)}">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(url)}"><meta property="og:site_name" content="{esc(cfg['siteName'])}"><meta property="og:type" content="website"><meta property="og:image" content="{esc(cfg['baseUrl'].rstrip('/'))}/{esc(og or 'og.png')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ko_KR"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0c0620">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="{esc(cfg['siteName'])}" href="/feed.xml">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Press+Start+2P&display=swap"><style>{CSS}{GUIDE_CSS}{BONUS_CSS}{PROFILE_CSS}{ADMIN_CSS if path == 'admin' else ''}{BOARD_CSS if path in ('board', 'admin') else ''}</style>{head}</head><body>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Press+Start+2P&display=swap"><style>{CSS}{GUIDE_CSS}{BONUS_CSS}{PROFILE_CSS}{ADMIN_CSS if path == 'admin' else ''}{BOARD_CSS if path in ('board', 'admin') else ''}</style>{head}</head><body>
 <header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략</a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">⚖️</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">🏆</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>👤</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>🪙<b>0</b></a></nav></div></header>
 <main class="wrap">{body}</main>
 <footer><div class="wrap"><p class="gameover">GAME OVER? CONTINUE ▶</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
@@ -1738,8 +1816,11 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
         bonus_body = bonus_body.replace("별빛 요격대 우주선, 통통이, 네온 생존자 루미 뒤에", "별빛 요격대 우주선과 통통이 뒤에").replace("별빛 요격대·통통 네온런·네온 생존자의 효과음", "별빛 요격대·통통 네온런의 효과음")
     write("bonus", f"출석체크·코인 상점 | {cfg['siteName']}", "5락실 출석체크·오늘의 미션. 코인을 모아 아바타·칭호·스킨을 모으고 이어하기에 써요. 게임은 모두 무료.",
           bonus_body, "window.FPG=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮")] for g in games}, ensure_ascii=False) + ";", noindex=True)
-    write("admin", f"관리자 | {cfg['siteName']}", "관리자 전용", ADMIN_BODY + ADMIN_SKYFB + ADMIN_Q + ADMIN_BOARD, "window.AGN=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮"), i] for i, g in enumerate([g for g in everygame if not g.get("hidden")])}, ensure_ascii=False) + ";" + "window.AGI=" + json.dumps(load_grant_items(HERE / "games"), ensure_ascii=False) + ";" + ADMIN_JS + ADMIN_SKYFB_JS + ADMIN_Q_JS + ADMIN_BOARD_JS, noindex=True)
-    write("board", f"게시판 | {cfg['siteName']}", "5락실 게시판. 게임 이야기, 건의, 오류 제보, 프로필 문의.", BOARD_BODY, BOARD_JS, noindex=True)
+    write("admin", f"관리자 | {cfg['siteName']}", "관리자 전용", ADMIN_BODY.replace('<div class="card"><h2>📈', ADMIN_HELP + '<div class="card"><h2>📈', 1) + ADMIN_SKYFB + ADMIN_Q + ADMIN_BOARD, "window.AHG=" + json.dumps({g["slug"]: g["name"] for g in everygame}, ensure_ascii=False) + ";window.AGN=" + json.dumps({g["slug"]: [g["name"], g.get("icon", "🎮"), i] for i, g in enumerate([g for g in everygame if not g.get("hidden")])}, ensure_ascii=False) + ";" + "window.AGI=" + json.dumps(load_grant_items(HERE / "games"), ensure_ascii=False) + ";" + ADMIN_JS + ADMIN_HELP_JS + ADMIN_SKYFB_JS + ADMIN_Q_JS + ADMIN_BOARD_JS, noindex=True)
+    # 복구 요청 '주로 한 게임' 고르기: 에잇섬(BK 12/15 '가장 관심도가 높을 것 같은 게임')을 맨 앞에, 나머지는 보이는 게임
+    help_games = [g for g in everygame if g["slug"] == "eightsome"] + [g for g in games if g["slug"] != "eightsome"]
+    write("board", f"게시판 | {cfg['siteName']}", "5락실 게시판. 게임 이야기, 건의, 오류 제보, 프로필 문의·복구 요청.", BOARD_BODY,
+          "window.BGN=" + json.dumps([[g["slug"], g["name"]] for g in help_games], ensure_ascii=False) + ";" + BOARD_JS, noindex=True)
     write("board-rules", f"게시판 이용 지침 | {cfg['siteName']}", "5락실 게시판 이용 지침과 제재 기준.", BOARD_RULES, noindex=True)
 
     if has_report:

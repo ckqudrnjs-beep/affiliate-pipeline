@@ -523,6 +523,26 @@ window.FPS_AUDIO = (() => {
       noiseBurst(0.022, 3400, "bandpass", 4.5, 0.11, 0);
       punch(1900, 920, 0.025, "square", 0.06, 0);
       punch(1150, 680, 0.018, "triangle", 0.04, 0.022);
+    },
+    // 12/15 에잇섬 손맛(추가만): 조끼 맞힘 '톡'(단단한 판) — 몸 맞힘 소리 위에 얹음
+    armorHit() {
+      const c = ensure(); if (!c || !noiseBuf) return; const t = c.currentTime;
+      nb(c, masterGain, t, 0.03, 1900, "bandpass", 2.4, 0.11);
+      tone(c, masterGain, t, 720, 430, 0.045, "triangle", 0.07);
+    },
+    // 조끼가 다 깨질 때: 밝은 조각이 흩어지는 '차랑'(유리·피 없이 가벼운 소리)
+    armorBreak() {
+      const c = ensure(); if (!c || !noiseBuf) return; const t = c.currentTime;
+      nb(c, masterGain, t, 0.05, 5200, "highpass", 0.8, 0.12);
+      tone(c, masterGain, t, 420, 180, 0.09, "triangle", 0.12);
+      [[3300, 0], [4700, 0.03], [3900, 0.06], [5600, 0.085]].forEach(([f, d]) => tone(c, masterGain, t + d, f, f * 0.97, 0.09, "sine", 0.045));
+    },
+    // 탄창이 거의 비었을 때 쏘는 발마다 작은 기계 '틱'(남은 탄이 적을수록 조금 높게)
+    lowAmmo(left = 3) {
+      const c = ensure(); if (!c || !noiseBuf) return; const t = c.currentTime + 0.03;
+      const f = 2300 + Math.max(0, 4 - left) * 220;
+      nb(c, masterGain, t, 0.012, f, "bandpass", 3.5, 0.07);
+      tone(c, masterGain, t, f * 0.5, f * 0.45, 0.02, "square", 0.018);
     }
   };
 })();
