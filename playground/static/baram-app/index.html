@@ -420,22 +420,39 @@ function layout() {
     const side = W >= 1100 ? 1 : 0;
     if (!side) { /* 낮은 가로 화면: 왼쪽 칸 lc 에 돌·글·단추, 판은 오른쪽(겹침 없음) */
       const lc = Math.round(Math.min(270, Math.max(180, W * .3))), top = 96, bot = 46, cxm = lc + (W - lc) / 2;
-      const tw = Math.floor(Math.min((W - lc - 16) / sA, (H - top - bot) / (sB * .6))), th = Math.round(tw * .6); /* 땅 칸이 위 띠~아래 띠 높이를 다 씀 */
-      const ex = Math.max(0, (H - bot - top) - sB * th) / 2, oy = Math.round(top + ex - b0 * th / 2);
-      L = { tw, th, ox: Math.round(cxm - (a0 + a1) / 4 * tw), oy, port, boxH: 66, fs: 15, side, lc, cmp: 1 };
+      const tw0 = Math.floor(Math.min((W - lc - 16) / sA, (H - top - bot) / (sB * .6))); /* 땅 칸이 위 띠~아래 띠 높이를 다 씀 */
+      /* 맨 뒤 말 머리가 상대 띠(54~88)에 안 들어가게: 칸·말 머리가 띠·단추와 겹치면 판을 내리거나 줄임(qa9 2번) */
+      const tbw = Math.min(380, W - 116 - lc - 6), fx = [{ x: 0, y: 0, w: lc, h: H }, { x: lc + 6, y: 10, w: tbw, h: 40 }, { x: W - 110, y: 4, w: 106, h: 52 }, { x: lc + 6, y: 54, w: W - lc - 12, h: 34 }, { x: lc + 6, y: H - 40, w: W - lc - 12, h: 34 }];
+      const f = fitBoard(tw0, .6, 90, H - 42, cxm, fx, sB, a0, a1, b0, 1.5);
+      L = { tw: f.tw, th: f.th, ox: f.ox, oy: f.oy, port, boxH: 66, fs: 15, side, lc, cmp: 1 };
       L.bandR = 54; L.bandB = H - 40; L.boxY = H - 74;
     } else {
     /* 판(땅 칸)이 위 띠(58)~아래 글 칸(H-74) 사이 높이의 87%를 채움. 옆 칸은 접힌 탭(열 때만 판 위에 겹침) */
-    const avail = H - 74 - 58, tw = Math.floor(Math.min((W - 2 * Math.min(320, W * .2)) / sA, avail * .87 / (sB * .6))) /* 9×9: 판이 옆 칸(왼쪽 말 판·오른쪽 규칙 판) 사이에 들어가게 */, th = Math.round(tw * .6);
-    const ex = Math.max(0, avail - sB * th) / 2;
-    const oy = Math.round(58 + ex - b0 * th / 2);
-    L = { tw, th, ox: oxF(tw), oy, port, boxH: 66, fs: 17, side };
-    L.bandR = 58; L.bandB = H - 124; L.boxY = H - 74; }
+    const avail = H - 74 - 58, tw0 = Math.floor(Math.min((W - 2 * Math.min(320, W * .2)) / sA, avail * .87 / (sB * .6))) /* 9×9: 판이 옆 칸(왼쪽 말 판·오른쪽 규칙 판) 사이에 들어가게 */;
+    /* 늘 있는 판(차례 띠·소리 단추·두 점수 띠·아래 글 칸·왼쪽 접힌 말 표·섬 판·바람 모으기·규칙 탭)과 칸·말 머리가 안 겹치게 판 자리·크기를 고름(qa9 1·4번) */
+    const bandB = H - 124, kw = 12 + KS.length * 40 + 44, ibw = Math.min(W - 12, 700);
+    const fx = [{ x: Math.max(8, (W - Math.min(W - 70, 380)) / 2), y: 10, w: Math.min(W - 70, 380), h: 40 }, { x: W - 110, y: 4, w: 106, h: 52 }, { x: W - 396, y: 58, w: 380, h: 60 }, { x: 16, y: bandB, w: 380, h: 34 }, { x: (W - ibw) / 2, y: H - 74, w: ibw, h: 66 },
+      { x: 16, y: 58, w: kw, h: 50 }, { x: 16, y: 118, w: 270, h: 106 }, { x: 16, y: bandB - 136, w: 300, h: 124 }, { x: W - 216, y: 126, w: 200, h: 48 }];
+    const f = fitBoard(tw0, .6, 58, H - 76, W / 2, fx, sB, a0, a1, b0, 1.5);
+    L = { tw: f.tw, th: f.th, ox: f.ox, oy: f.oy, port, boxH: 66, fs: 17, side };
+    L.bandR = 58; L.bandB = bandB; L.boxY = H - 74; }
   }
   L.bw = Math.round(sA * L.tw); L.bh = Math.round(sB * L.th);
   L.D = L.th * (port ? .7 : .9); L.figH = L.th * (port ? 1.2 : 1.5); L.sc = L.figH / 106;
   if (PAT) PAT.setTransform(new DOMMatrix().scale(L.tw * 3.2 / 1024));
 }
+/* 칸(윗면 마름모)과 그 위에 설 말 그림(머리·왕관까지, 키 1.2×figH)이 판들 rs 중 하나와 겹치나 */
+function cellsHit(rs, tw, th, ox, oy, fk) { const hw = tw / 2, hh = th / 2, fh = th * fk * 1.2, mg = 3;
+  for (let gy = 0; gy < N; gy++) for (let gx = 0; gx < N; gx++) { if (MASK[gy][gx] !== '#') continue; const cx = ox + (gx - gy) * hw, cy = oy + (gx + gy + 1) * hh;
+    for (const r of rs) { const px = Math.max(r.x - mg, Math.min(cx, r.x + r.w + mg)), py = Math.max(r.y - mg, Math.min(cy, r.y + r.h + mg)); if (Math.abs(px - cx) / hw + Math.abs(py - cy) / hh < 1) return true;
+      if (r.x - mg < cx + tw * .27 && r.x + r.w + mg > cx - tw * .27 && r.y - mg < cy + th * .25 && r.y + r.h + mg > cy - fh) return true; } } return false; }
+/* 판 크기·자리 고르기: tw0 부터 조금씩 줄이며, 위 top~아래 bot 안에서 가운데부터 위아래로 옮겨 보며 rs 와 안 겹치는 첫 자리 */
+function fitBoard(tw0, k, top, bot, cxm, rs, sB, a0, a1, b0, fk) { let best = null;
+  for (let i = 0; i < 30; i++) { const tw = Math.max(16, Math.floor(tw0 * (1 - i * .02))), th = Math.round(tw * k), ox = Math.round(cxm - (a0 + a1) / 4 * tw), ex = Math.max(0, (bot - top) - sB * th), o0 = top - b0 * th / 2, c = ex / 2;
+    if (!best) best = { tw, th, ox, oy: Math.round(o0 + c) };
+    const tries = [c]; for (let d = 3; d <= c; d += 3) tries.push(c + d, c - d);
+    for (const e of tries) { const oy = Math.round(o0 + e); if (!cellsHit(rs, tw, th, ox, oy, fk)) return { tw, th, ox, oy }; } }
+  return best; }
 /* 격자 → 화면 */
 const PX = (gx, gy) => L.ox + (gx - gy) * L.tw / 2, PY = (gx, gy) => L.oy + (gx + gy) * L.th / 2;
 const CX = (gx, gy) => PX(gx + .5, gy + .5), CY = (gx, gy) => PY(gx + .5, gy + .5);
@@ -787,17 +804,19 @@ function hud(now) {
   if (PENDT && L.side) { const t = PENDT; x.font = '800 15px system-ui'; const w = x.measureText(t).width + 28;
     x.globalAlpha = .93; x.fillStyle = '#2a1c10'; rr((W - w) / 2, L.bandB - 3, w, 40, 12); x.fill(); x.globalAlpha = 1; x.strokeStyle = '#ffd166'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#ffd166'; x.textAlign = 'center'; x.fillText(t, W / 2, L.bandB + 17); }
   /* PC: 왼쪽 위 말 표, 오른쪽 위 짧은 규칙(더 보기) — 판의 빈 모서리에 겹쳐 둠 */
-  let lvY = 0;
-  if (L.side && KINDHIDE) { const px0 = 16, py0 = 58, gs = 34, pw = 12 + KS.length * (gs + 6) + 44, ph = gs + 16; /* 접힌 말 표: 작은 그림 줄, 누르면 펼침 */
+  let lvY = 0, kindModal = false;
+  /* 펼친 말 표가 들어갈 자리가 있나: 판 칸·말 머리, 아래 섬 판, 바람 모으기 판과 안 겹칠 때만 펼쳐 둠. 없으면 접힌 탭(누르면 가운데 창) — qa9 1번 */
+  const kRowH = 48, kPH = 36 + kRowH * KS.length, kLvTop = 58 + kPH + 4, kBot = RULE.tiles ? L.bandB - 136 : L.bandB;
+  const kFit = L.side && kLvTop + 106 + 8 <= kBot && !cellsHit([{ x: 16, y: 58, w: 270, h: kPH }, { x: 16, y: kLvTop, w: 270, h: 106 }], L.tw, L.th, L.ox, L.oy, L.figH / L.th);
+  if (L.side && (KINDHIDE || !kFit)) { const px0 = 16, py0 = 58, gs = 34, pw = 12 + KS.length * (gs + 6) + 44, ph = gs + 16; /* 접힌 말 표: 작은 그림 줄, 누르면 펼침 */
     x.fillStyle = 'rgba(30,22,14,.82)'; rr(px0, py0, pw, ph, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
     KS.forEach((k, i) => glyph(k, px0 + 8 + i * (gs + 6), py0 + 8, gs, 'b')); x.font = '800 18px system-ui'; x.fillStyle = '#ffd166'; x.textAlign = 'center'; x.fillText('▸', px0 + pw - 22, py0 + ph / 2);
-    PANELS.push({ x: px0, y: py0, w: pw, h: ph, label: 'kinds' }); BTN.push({ x: px0, y: py0, w: pw, h: ph, fn: () => { KINDHIDE = false; }, label: 'kinds-open' }); lvY = py0 + ph + 16; }
-  if (L.side && !KINDHIDE) { const pw = 270, px0 = 16, py0 = 58, gs = 40, rowH = gs + 8;
-    x.fillStyle = 'rgba(30,22,14,.82)'; rr(px0, py0, pw, 36 + rowH * KS.length, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
-    x.font = `800 ${fs - 2}px system-ui`; x.fillStyle = '#ffd166'; x.textAlign = 'left'; x.fillText('말 움직임', px0 + 12, py0 + 17); button(px0 + pw - 62, py0 + 4, 54, 26, '접기', 0, () => { KINDHIDE = true; }, 12);
-    KS.forEach((k, i) => { const Y = py0 + 30 + i * rowH; glyph(k, px0 + 8, Y, gs, 'b'); badge(k, 'b', px0 + gs + 24, Y + gs * .3, 20);
-      x.font = `800 ${fs - 3}px system-ui`; x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(KIND[k].n, px0 + gs + 40, Y + gs * .3); x.font = `600 ${fs - 5}px system-ui`; x.fillStyle = '#cfe6ff'; x.fillText(KIND[k].s, px0 + gs + 18, Y + gs * .78); });
-    PANELS.push({ x: px0, y: py0, w: pw, h: 36 + rowH * KS.length, label: 'kinds' }); lvY = py0 + 36 + rowH * KS.length + 10; }
+    PANELS.push({ x: px0, y: py0, w: pw, h: ph, label: 'kinds' }); BTN.push({ x: px0, y: py0, w: pw, h: ph, fn: () => { KINDHIDE = false; KINDASK = true; }, label: 'kinds-open' }); lvY = py0 + ph + 16;
+    kindModal = !KINDHIDE && KINDASK; }
+  if (L.side && !KINDHIDE && kFit) { const pw = 270, px0 = 16, py0 = 58, gs = 40, rowH = kRowH;
+    x.fillStyle = 'rgba(30,22,14,.82)'; rr(px0, py0, pw, kPH, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
+    kindRows(px0, py0, pw, gs, rowH, fs); button(px0 + pw - 62, py0 + 4, 54, 26, '접기', 0, () => { KINDHIDE = true; KINDASK = false; }, 12);
+    PANELS.push({ x: px0, y: py0, w: pw, h: kPH, label: 'kinds' }); lvY = kLvTop + 6; }
   if (L.side) { const lines = RULEHIDE ? [] : RULEMORE ? rulesAll() : rulesShort(), top0 = L.bandR + 68, ibR = W / 2 + Math.min(W - 12, 700) / 2;
     /* 규칙 판: 판 칸(말 머리 포함)을 가리지 않는 자리·폭·글 크기를 고름(오른쪽 위 → 오른쪽 아래). 안 맞으면 접힌 탭, 더 보기는 가운데 창 */
     const fitR = (rw, ph) => { const rx = W - 16 - rw; for (const ry of [top0, Math.min(H - 16, rx < ibR + 8 ? H - 190 : H - 16) - ph]) if (ry >= top0 && rx >= boardSpan(ry, ry + ph)[1] + 10) return [rx, ry]; return null; };
@@ -843,7 +862,16 @@ function hud(now) {
   if (RULE.tiles) { if (port) rack(ibx + 10, by + bh - 56 - RKH, ibw - 20, 0); else rack(16, L.bandB - 136, 300, 1); }
   if (port) button(ibx + 10, by + bh - 56, 150, 48, lvL ? '섬 지도' : `상대: ${LVN[LEVEL]}`, 0, lvFn, 15); else { const ly = lvY || 100; x.fillStyle = 'rgba(30,22,14,.88)'; rr(16, ly - 6, 270, 106, 12); x.fill(); PANELS.push({ x: 16, y: ly - 6, w: 270, h: 106, label: 'lvpanel' }); if (lvL) { x.font = '800 14px system-ui'; x.fillStyle = '#ffd166'; x.textAlign = 'left'; x.fillText(`${lvL} · ${LVN[ISLE().lv]}`, 26, ly + 20); } else button(22, ly, 258, 44, `상대 수준: ${LVN[LEVEL]}`, 0, lvFn, 15); button(22, ly + 50, 258, 44, '섬 지도', 0, toMap, 15); }
   if (S.turn === 'b' && !BUSY && !S.over && !REPLAY) { const hl = HINTS > 0 ? `추천 수 ${HINTS}번` : '추천 다 썼어요', hf = HINTS > 0 ? showHint : () => {}; if (port) button(ibx + ibw - 150, by + bh - 56, 140, 48, hl, 0, hf, 15); else button(ibx + ibw - hintW - 10, by + (bh - 44) / 2, hintW, 44, hl, 0, hf, 14); }
+  if (kindModal) { /* 자리가 없을 때 탭을 누르면: 가운데 창으로 말 표(바깥을 누르거나 접기로 닫음) */
+    const pw = 300, gs = 40, rowH = 48, ph = 36 + rowH * KS.length + 8, px0 = Math.round((W - pw) / 2), py0 = Math.round(Math.max(8, (H - ph) / 2)), b0 = BTN.length, close = () => { KINDHIDE = true; KINDASK = false; };
+    x.fillStyle = 'rgba(10,16,24,.38)'; x.fillRect(0, 0, W, H); x.fillStyle = 'rgba(30,22,14,.95)'; rr(px0, py0, pw, ph, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
+    kindRows(px0, py0, pw, gs, rowH, fs); button(px0 + pw - 62, py0 + 4, 54, 26, '접기', 0, close, 12);
+    const mine = BTN.splice(b0); BTN.unshift(...mine, { x: px0, y: py0, w: pw, h: ph, fn: () => {}, label: '' }, { x: 0, y: 0, w: W, h: H, fn: close, label: '' }); }
 }
+/* 말 표 줄들(PC 왼쪽 판·가운데 창 같이 씀) */
+function kindRows(px0, py0, pw, gs, rowH, fs) { x.font = `800 ${fs - 2}px system-ui`; x.fillStyle = '#ffd166'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText('말 움직임', px0 + 12, py0 + 17);
+  KS.forEach((k, i) => { const Y = py0 + 30 + i * rowH; glyph(k, px0 + 8, Y, gs, 'b'); badge(k, 'b', px0 + gs + 24, Y + gs * .3, 20);
+    x.font = `800 ${fs - 3}px system-ui`; x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(KIND[k].n, px0 + gs + 40, Y + gs * .3); x.font = `600 ${fs - 5}px system-ui`; x.fillStyle = '#cfe6ff'; x.fillText(KIND[k].s, px0 + gs + 18, Y + gs * .78); }); }
 function card(now) {
   const k = Math.min(1, (now - CARDAT) / 250); x.fillStyle = `rgba(10,20,30,${.45 * k})`; x.fillRect(0, 0, W, H);
   award(); const isl = ISLE(), nx = !isl && S.over.win === 'b' && LEVEL < 3, cw = Math.min(W - 24, 420), ch = nx ? 472 : 420, X = (W - cw) / 2, Y = (H - ch) / 2 + (1 - k) * 30; x.globalAlpha = k;
@@ -986,7 +1014,7 @@ const LVN = ['쉬움', '조금 쉬움', '보통', '어려움'];
 function setLevel(v) { LEVEL = v; try { localStorage.setItem('bt_lv4', v); } catch (e) {} }
 let PANELS = []; const scrSig = () => `${SCR}|${TALK ? TALK.kind + TALK.i : ''}|${GEN}|${S && S.over && CARDAT && performance.now() >= CARDAT ? 'c' : ''}`;
 let GAMES = 0; try { const v = +localStorage.getItem('bt_games'); if (Number.isFinite(v) && v > 0) GAMES = Math.min(1e6, Math.floor(v)); } catch (e) {}
-let RULEASK = false, RULEHIDE = GAMES >= 1, KINDHIDE = GAMES >= 1, BRACEM = 0, WXY = null, WLBL = null, GUARD = 0, LASTSIG = '';
+let RULEASK = false, RULEHIDE = GAMES >= 1, KINDHIDE = GAMES >= 1, KINDASK = false, BRACEM = 0, WXY = null, WLBL = null, GUARD = 0, LASTSIG = '';
 let HINTS = 3, RULEMORE = false, LTHREAT = null, LFALL = null, CLASH = null, UPD = null, GALE = 0, NOTE = null, REV = null, FLASH = null, OVB = 0;
 /* ---------- 배경 음악(CC0 두 곡, audio/LICENSE.md): 효과음과 따로 켜고 끔, 작게, 후반·대장 위험이면 긴장 곡으로 천천히 바뀜 ---------- */
 const MUS = { on: true, vol: .14, g: {}, mg: null, cur: '', tt: 0, loading: 0, ok: 0 }; try { MUS.on = localStorage.getItem('bt_music') !== '0'; } catch (e) {}
@@ -1233,11 +1261,11 @@ function pbutton(X, Y, w, h, label, main, fn, fsz) { if (!nine(IMG.uiBtn, X, Y, 
   BTN.push({ x: X, y: Y, w, h, fn, ov: OVB, label }); }
 /* 깃발 고르기: 작은 칸 단추(깃발 그림) */
 const FLAGC = ['#3f8ee8', '#f2c14e', '#4fb8c9', '#e07aa8'];
-function flagSlot(X, Y, s, fn) { if (!nine(IMG.uiSlot, X, Y, s, s, 30, s * .2)) { x.fillStyle = '#4a3a2c'; rr(X, Y, s, s, 8); x.fill(); } const f = PROG.flag || 0;
+function flagSlot(X, Y, s, fn, T, mid) { if (!nine(IMG.uiSlot, X, Y, s, s, 30, s * .2)) { x.fillStyle = '#4a3a2c'; rr(X, Y, s, s, 8); x.fill(); } const f = PROG.flag || 0;
   x.save(); x.lineJoin = 'round'; x.strokeStyle = '#3b2716'; x.lineWidth = 2; const px = X + s * .34, py = Y + s * .8; x.fillStyle = '#8a5a2e'; x.fillRect(px - 1.5, Y + s * .2, 3, s * .6);
   x.beginPath(); x.moveTo(px + 1.5, Y + s * .22); x.quadraticCurveTo(px + s * .3, Y + s * .17, px + s * .44, Y + s * .32); x.quadraticCurveTo(px + s * .3, Y + s * .42, px + 1.5, Y + s * .5); x.closePath(); x.fillStyle = FLAGC[f]; x.fill(); x.stroke();
   if (f) { x.fillStyle = '#fff'; x.font = `${Math.round(s * .2)}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(['', '★', '≈', '✿'][f], px + s * .2, Y + s * .35); } x.restore();
-  BTN.push({ x: X, y: Y, w: s, h: s, fn, label: 'flag' }); }
+  if (T) { const x0 = Math.min(X, mid), w = Math.max(T, X + s - x0); BTN.push({ x: x0, y: Y + s / 2 - Math.max(T, s) / 2, w, h: Math.max(T, s), fn, label: 'flag' }); } else BTN.push({ x: X, y: Y, w: s, h: s, fn, label: 'flag' }); }
 /* ---------- 지도 살림: 먼 섬·구름·고래·새·민들레 씨·폭포 ---------- */
 loadI('whale', '/img/sky/whale.webp'); loadI('gull', '/img/sky/gull.webp'); loadI('npc', '/img/sky/npc.webp');
 let TUFT = null; /* 하늘 그림의 구름을 떼어 부드럽게 오린 구름 조각 */
@@ -1304,13 +1332,15 @@ function drawMap(now) { const port = H > W * 1.1, side = !port && H < 520, lv = 
     if (st === 'lock') chainLock(X + R * .52, Y + R * ISHAPE[i].asp * .55, Math.max(9, Math.min(18, R * .2)));
     const nm = ISL[i].n, fz = Math.round(Math.max(port || side ? 12 : 14, Math.min(port || side ? 15 : 19, R * .2)));
     labs.push(() => { x.save(); x.globalAlpha = st === 'lock' ? .8 : 1; inkText(nm, X, Y + R * ISHAPE[i].asp + fz * 1.15, `${fz}px ${JUA}`, i === SELI ? '#ffe08a' : '#fff4dc', 'center', Math.max(3, fz * .26)); x.restore(); });
-    hits.push({ x: X - R, y: Y - R * .75, w: R * 2, h: R * 1.9, fn: () => { if (st !== 'lock') SELI = i; }, label: 'isle' + i }); }
+    { const hw = Math.max(R * 2, 44), hh = Math.max(R * 1.9, 44), hcy = Y - R * .75 + R * .95; /* 손가락 칸은 그림이 작아도 44px 이상(qa9 3번) */
+      hits.push({ x: X - hw / 2, y: hcy - hh / 2, w: hw, h: hh, fn: () => { if (st !== 'lock') SELI = i; }, label: 'isle' + i }); } }
   for (let k = hits.length - 1; k >= 0; k--) BTN.push(hits[k]);
   mapFront(now); labs.forEach(f => f());
   /* 왼쪽 위: 게임 이름 + 작은 레벨 보석 + 깃발 칸 */
   const lw0 = logo(lgX, lgY, fT); const fl = FLAGS[PROG.flag] || FLAGS[0], lvOk = FLAGS.filter(f => lv >= f.lv).length, flagFn = () => { PROG.flag = (PROG.flag + 1) % lvOk; saveProg(); ICACHE = {}; };
   { const gs = port ? 30 : side ? 26 : 36, gx = lgX + lw0 + (side ? 10 : 16), gy = lgY - gs / 2; if (IMG.uiGem && IMG.uiGem.naturalWidth) x.drawImage(IMG.uiGem, gx, gy, gs, gs); inkText('' + lv, gx + gs / 2, gy + gs / 2 + 1, `${Math.round(gs * .5)}px ${JUA}`, '#fff', 'center', 3);
-    BTN.push({ x: gx, y: gy, w: gs, h: gs, fn: () => {}, label: 'level' }); flagSlot(gx + gs + 8, gy - 2, gs + 4, flagFn); }
+    const T = 44, mid = gx + gs + 4; /* 보석·깃발: 그림은 그대로, 누르는 칸은 44px(둘 사이 틈 가운데서 나눔) */
+    BTN.push({ x: Math.min(gx, mid - T), y: gy + gs / 2 - T / 2, w: Math.max(T, mid - gx), h: T, fn: () => {}, label: 'level' }); flagSlot(gx + gs + 8, gy - 2, gs + 4, flagFn, T, mid); }
   /* 섬 판: 가죽 판 + 큰 대장 그림 */
   const ok = SELI >= 0 && SELI <= PROG.clr && SELI < n, I = ok ? ISL[SELI] : null, again = ok && SELI < PROG.clr;
   if (!nine(IMG.uiPanel, px, py, cw, chh, 120, port ? 44 : side ? 40 : 64)) panelBox(px, py, cw, chh); PANELS.push({ x: px, y: py, w: cw, h: chh, label: 'islecard' });
