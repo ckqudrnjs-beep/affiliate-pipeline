@@ -12,6 +12,12 @@
 - `functions/api/vote.js` 투표·이모지 반응 집계, `functions/api/score.js` 오늘의 도전 순위(자동 별명만)(D1 바인딩 `DB`, 비밀값 `VOTE_SALT`).
 - `schema.sql` D1 테이블. 원본 IP 저장 안 함(해시 2일 보관).
 
+## 글꼴·모양 원칙 (2026-12-15 BK '딱딱한 글씨체나 각진 도형등 부자연스러운 요소는 모니터링해서 바꿔줘요')
+- 제목·버튼 글꼴 `--hd` = Jua(둥근 글꼴, 구글 글꼴에서 쓰는 글자 조각만 받음) → Pretendard → Apple SD Gothic Neo → Noto Sans KR. Black Han Sans 는 캔버스에 쓰는 게임 때문에 글꼴 링크에만 남김(쓰지 않는 페이지는 받지 않음).
+- 픽셀 글꼴 `--px`(Press Start 2P)는 로고 '5'와 큰 점수 숫자에만. 작은 영문 딱지(PLAY·RANK 등)는 `--hd` 12px 이상, 한글 딱지(`.tag`)는 본문 글꼴. 복구 코드는 고정폭 글꼴.
+- 모서리: 딱지·알약은 `border-radius:999px`, 카드 12~16px, 순수 검정 테두리 대신 게임 색을 섞은 테두리. 체크 표시는 ⬜/✅ 대신 CSS 동그라미(`.cb`). 휴대폰 글자 12px 이상, 누르는 곳 44px 이상.
+- 머리 메뉴는 320·360·390·425~430·480~500 폭에서 `scrollWidth ≤ clientWidth` 를 재서 확인한다(출석 알림 점이 오른쪽으로 2px 삐져나오던 것 고침).
+
 ## Cloudflare Pages 설정 (don3chon과 별도 프로젝트)
 - 저장소 affiliate-pipeline, 루트 디렉터리 `playground`, 빌드 명령 `python build.py dist`, 출력 `dist`, 환경변수 PYTHON_VERSION=3.12
 - D1 데이터베이스 생성 → schema.sql 실행 → Pages 설정 > Functions > D1 바인딩 이름 `DB`
