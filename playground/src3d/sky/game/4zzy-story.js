@@ -19,7 +19,7 @@ const STY = { off: /storyoff/.test(location.hash),
 function styBase() { const S = RN.S, N = rnNodes(); return S.node != null ? N[S.node] : S.at >= 0 ? N[S.at] : null; }
 function styPick(b) { const N = rnNodes(); b = b || styBase(); const A = (b ? b.nx.map(i => N[i]) : N.filter(n => n.r === 0)).filter(n => n && n.t === 'fight' && !(n.obj && n.obj.st)); return A.length ? A[Math.floor(rnRand() * A.length)] : null; }
 function styMark(n, e, i) { const t = STY.T[e.id][i], S = RN.S; if (!('obj0' in n)) n.obj0 = n.obj ? JSON.parse(JSON.stringify(n.obj)) : null;
-  n.obj = rgObjFill({ k: t.k }, S.f); const d = `${e.who}의 부탁 · ${t.d}`; Object.assign(n.obj, { n: t.n, d, sn: t.n, sd: d, who: e.who, pk: STY.P && STY.P[e.id], go: t.go, st: 1, sid: e.id, si: i }); if (t.sp) n.obj.sp = t.sp; }
+  n.obj = rgObjFill({ k: t.k }, S.f); const d = TOUCH.on ? t.d : `${e.who}의 부탁 · ${t.d}`; /* 휴대폰 지도 카드는 한 줄이 넘치면 '보상' 줄이 잘림 — 누구 부탁인지는 지도 위 줄에 있음 */ Object.assign(n.obj, { n: t.n, d, sn: t.n, sd: d, who: e.who, pk: STY.P && STY.P[e.id], go: t.go, st: 1, sid: e.id, si: i }); if (t.sp) n.obj.sp = t.sp; }
 function styUnmark(n) { if (n && n.obj && n.obj.st && 'obj0' in n) { n.obj = n.obj0; delete n.obj0; } }
 /* 들고 있는 부탁 줄(손댄·깨진 저장은 버림) */
 function styQ() { const S = RN.S; if (!S) return []; if (!Array.isArray(S.styQ)) S.styQ = []; const Q = S.styQ; for (let k = Q.length - 1; k >= 0; k--) { const p = Q[k]; if (!p || typeof p !== 'object' || !RGE.some(q => q.id === p.id) || !(STY.T[p.id] && STY.T[p.id][p.i])) Q.splice(k, 1); } return Q; }
