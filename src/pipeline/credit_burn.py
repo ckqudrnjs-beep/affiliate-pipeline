@@ -447,7 +447,7 @@ def raksilq(today: dt.date | None = None) -> int:
 # fix(돈삼촌 점검 보고서 고치기) · raksilrev(5락실 점검+공략 고치기) · drafts(1월 초안, DRAFT_N=15)
 # raksilq(1월 질문, RAKSIL_FROM/TO) · faq(자주 묻는 질문 보강). 결과는 모두 PR(병합 = 승인), 주소 변경·삭제 없음.
 # ======================================================================
-REPORT = "docs/reviews/site-quality-2026-11-29.md"
+REPORT = os.environ.get("REVIEW_REPORT") or "docs/reviews/site-quality-2026-11-29.md"  # 12/15: 새 점검 보고서로 fix 돌릴 때 워크플로 report 입력
 _ROW = re.compile(r"^\| (높음|중간|낮음) \| ([^|]+?) \| (.*) \| (.*) \|$")
 
 
