@@ -35,7 +35,7 @@
 | 51 | 가습기 고르는 법 | 0.536 | 110 | 높음 | 1.0 | winter-humidity-humidifier-types |
 | 52 | 겨울 전기요금 | 0.521 | 35 | 중간 | 1.0 | electric-bill-over-400kwh-monthly-simulation |
 | 53 | 52주 저금 | 0.375 | 10 | 낮음 | 1.0 | 52-week-savings-challenge-how-much |
-| 54 | 전기요금 누진제 | 0.375 | 10 | 낮음 | 1.0 | heater-electric-bill |
+| 54 | 전기요금 누진제 | 0.375 | 10 | 낮음 | 1.0 | electric-bill-over-400kwh-monthly-simulation |
 | 55 | 라디에이터 전기세 | 0.375 | 10 | 낮음 | 1.0 | electric-heater-vs-fan-heater-vs-radiator-bill |
 | 56 | 직구 반품 | 0.375 | 10 | 낮음 | 1.0 | overseas-purchase-as-return-reality |
 | 57 | 귀성길 준비 | 0.35 | 10 | 낮음 | 0.8 | long-drive-holiday-prep-night-before |

@@ -493,7 +493,7 @@
    "q": "전기요금 누진제",
    "order": 25,
    "season": 1.0,
-   "covered": "heater-electric-bill",
+   "covered": "electric-bill-over-400kwh-monthly-simulation",
    "volume": 10,
    "comp": "낮음",
    "score": 0.375
