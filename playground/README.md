@@ -16,6 +16,8 @@
 - 제목·버튼 글꼴 `--hd` = Jua(둥근 글꼴, 구글 글꼴에서 쓰는 글자 조각만 받음) → Pretendard → Apple SD Gothic Neo → Noto Sans KR. Black Han Sans 는 캔버스에 쓰는 게임 때문에 글꼴 링크에만 남김(쓰지 않는 페이지는 받지 않음).
 - 픽셀 글꼴 `--px`(Press Start 2P)는 로고 '5'와 큰 점수 숫자에만. 작은 영문 딱지(PLAY·RANK 등)는 `--hd` 12px 이상, 한글 딱지(`.tag`)는 본문 글꼴. 복구 코드는 고정폭 글꼴.
 - 모서리: 딱지·알약은 `border-radius:999px`, 카드 12~16px, 순수 검정 테두리 대신 게임 색을 섞은 테두리. 체크 표시는 ⬜/✅ 대신 CSS 동그라미(`.cb`). 휴대폰 글자 12px 이상, 누르는 곳 44px 이상.
+- 아이콘(2026-12-15 BK '위에 아이콘들이 너무 AI스러워, AI 슬롭'): 머리 메뉴·첫 화면 버튼·공유 버튼은 이모지 대신 build.py `UI_ICON` 선 아이콘 한 벌(24 격자, 선 굵기 2.3, 둥근 끝, `currentColor`). 새 아이콘도 같은 격자·굵기로 그려 `UI_ICON` 에 넣는다. 코인만 노란 동전 그림.
+- 게임 목록 카드는 이모지 대신 실제 게임 화면: 포스터(`static/img/<slug>-poster.jpg`) → 없으면 게임판 사진(`static/img/cards/<slug>.jpg`, `scripts/game_cards.js` + `scripts/game_cards_jpg.py` 로 찍음) → 둘 다 없을 때만 meta 의 icon 이모지. 새 게임은 포스터 조리법이나 game_cards.js 조리법을 함께 넣는다. 게임판 모양을 크게 바꾸면 그 게임 카드 사진을 다시 찍는다.
 - 머리 메뉴는 320·360·390·425~430·480~500 폭에서 `scrollWidth ≤ clientWidth` 를 재서 확인한다(출석 알림 점이 오른쪽으로 2px 삐져나오던 것 고침).
 
 ## Cloudflare Pages 설정 (don3chon과 별도 프로젝트)

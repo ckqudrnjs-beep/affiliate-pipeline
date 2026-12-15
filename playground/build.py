@@ -129,7 +129,7 @@ h2 small{font-family:-apple-system,"Noto Sans KR",sans-serif;font-size:14px;font
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .grid a{--c:var(--b);position:relative;display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--card);border:3px solid var(--c);border-radius:16px 16px 10px 10px;padding:0;overflow:hidden;box-shadow:0 6px 0 #00000088,0 0 16px color-mix(in srgb,var(--c) 35%,transparent);transition:transform .12s,box-shadow .12s}
 .grid a:hover{transform:translateY(-4px);box-shadow:0 10px 0 #00000088,0 0 28px color-mix(in srgb,var(--c) 60%,transparent)}
-.grid a .scr{display:flex;align-items:center;justify-content:center;height:92px;margin:10px 10px 0;border-radius:10px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 45%,#0c0620),#0a0518 75%);border:2px solid color-mix(in srgb,var(--c) 35%,#0c0620);box-shadow:inset 0 0 18px #0009}
+.ui-i{vertical-align:-.32em;flex:none}.ui-p{vertical-align:-.12em}.grid a .scr.pic{overflow:hidden}.grid a .scr.pic img{width:100%;height:100%;object-fit:cover;display:block}.grid a .scr{display:flex;align-items:center;justify-content:center;height:92px;margin:10px 10px 0;border-radius:10px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 45%,#0c0620),#0a0518 75%);border:2px solid color-mix(in srgb,var(--c) 35%,#0c0620);box-shadow:inset 0 0 18px #0009}
 .ic{font-size:44px;display:block;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 70%,transparent))}
 .grid a b{display:block;font-family:var(--hd);font-weight:400;font-size:19px;line-height:1.25;margin:10px 12px 2px;color:#fff}
 .grid a small{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin:0 12px;flex:1}
@@ -444,10 +444,36 @@ def _guide_list(games: list[dict], gguide: dict) -> str:
             '<p>게임마다 규칙, 점수 계산, 잘하는 요령을 정리한 공략 글이 있어요. 처음 하는 게임이라면 한 번 읽고 시작하면 훨씬 덜 헤매요.</p>'
             f'<ul class="list">{li}</ul></section>')
 
+# 2026-12-15 BK: 위쪽 이모지 아이콘이 'AI 슬롭' 같다 → 굵기가 같은 선 아이콘 한 벌(코드로 그림, 0원). 새 아이콘도 이 모양을 따른다.
+UI_ICON = {
+    "scale": '<svg width="1.4em" height="1.4em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-i"><path d="M12 4v15M7 20h10M5 7.5h14"/><path d="M5 7.5l-2.6 6a2.8 2.3 0 0 0 5.2 0L5 7.5zM19 7.5l-2.6 6a2.8 2.3 0 0 0 5.2 0L19 7.5z"/></svg>',
+    "trophy": '<svg width="1.4em" height="1.4em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-i"><path d="M7.5 4h9v5a4.5 4.5 0 0 1-9 0V4z"/><path d="M7.5 6H5a2.5 2.5 0 0 0 2.6 3.6M16.5 6H19a2.5 2.5 0 0 1-2.6 3.6M12 13.5V17M8.5 20h7M9.5 17h5"/></svg>',
+    "person": '<svg width="1.4em" height="1.4em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-i"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.6-3.6 3.3-5.6 7-5.6s6.4 2 7 5.6"/></svg>',
+    "coin": '<svg width="1.3em" height="1.3em" viewBox="0 0 24 24" aria-hidden="true" class="ui-i"><circle cx="12" cy="12" r="9" fill="#ffd23f"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#c98a0b" stroke-width="1.6"/><path d="M9.6 9.2a3.4 3.4 0 0 1 2.4-.9" stroke="#fff6c8" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>',
+    "play": '<svg width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" class="ui-i ui-p"><path d="M8 5.2v13.6a1.2 1.2 0 0 0 1.8 1l10.4-6.8a1.2 1.2 0 0 0 0-2L9.8 4.2A1.2 1.2 0 0 0 8 5.2z" fill="currentColor"/></svg>',
+    "share": '<svg width="1.4em" height="1.4em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ui-i"><path d="M12 15V4M8 7.5L12 3.6l4 3.9"/><path d="M7 10.5H6a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5.5a2 2 0 0 0-2-2h-1"/></svg>',
+}
+
+
+def _card_img(slug: str) -> str:
+    """카드에 쓸 실제 게임 화면: 포스터(posters.py) 먼저, 없으면 게임판 사진(scripts/game_cards.js). 없으면 ''."""
+    for rel in (f"img/{slug}-poster.jpg", f"img/cards/{slug}.jpg"):
+        if (HERE / "static" / rel).is_file():
+            return f"/{rel}?v={static_ver(rel)}"
+    return ""
+
+
+def _card_pic(g: dict) -> str:
+    """게임 카드 그림: 실제 게임 화면이 있으면 그것, 없으면 예전 이모지."""
+    src = _card_img(g["slug"])
+    if src:
+        return f'<img src="{src}" alt="" loading="lazy" decoding="async" width="1280" height="720">'
+    return f'<span class="ic">{g.get("icon", "🎮")}</span>'
+
 
 def _grid(games: list[dict]) -> str:
     colors = ["#ff3d7f", "#22d3ee", "#ffd23f", "#3ddc84", "#b06bff", "#ff8a3d"]
-    cards = "".join(f'<a href="/games/{g["slug"]}" style="--c:{colors[i % len(colors)]}">{"<span class=rk>RANK</span>" if g.get("ranked") else "<span class=rk style=background:#ffd23f;color:#000>BETA</span>" if g.get("beta") else ""}<span class="scr"><span class="ic">{g.get("icon", "🎮")}</span></span><b>{esc(g["name"])}</b><small>{esc(g["short"])}</small><span class="play"><span>PLAY</span><span>▶</span></span></a>' for i, g in enumerate(games))
+    cards = "".join(f'<a href="/games/{g["slug"]}" style="--c:{colors[i % len(colors)]}">{"<span class=rk>RANK</span>" if g.get("ranked") else "<span class=rk style=background:#ffd23f;color:#000>BETA</span>" if g.get("beta") else ""}<span class="scr{" pic" if _card_img(g["slug"]) else ""}">{_card_pic(g)}</span><b>{esc(g["name"])}</b><small>{esc(g["short"])}</small><span class="play"><span>PLAY</span><span>▶</span></span></a>' for i, g in enumerate(games))
     return f'<div class="grid">{cards}</div>'
 
 
@@ -1067,13 +1093,14 @@ const P={code:()=>LS('nr_pcode'),nick:()=>{const n=LS('nr_nick');return profileN
   if(j.rev&&!j.data){LS('nr_prev',String(j.rev));LS('nr_psent',sig)}else if(j._s===409){P.adopt(j);if(j.taken&&window.Bonus)Bonus.toast('이미 누가 쓰는 별명이라 예전 별명으로 돌아갔어요')}else if(j.error==='nocode')P.forget()}catch(e){}busy=false},ms===undefined?1500:ms)},
  async pull(){const c=P.code();if(!c)return;let last=0;try{last=+sessionStorage.getItem('nr_pget')||0}catch(e){}if(Date.now()-last<6e5)return;try{sessionStorage.setItem('nr_pget',String(Date.now()))}catch(e){}
   try{const j=await api({a:'get',code:c});if(j.rev&&j.rev>(+LS('nr_prev')||0))P.adopt(j);else if(j.error==='nocode')P.forget();else if(j.rev)P.sync(3000)}catch(e){}},
- render(){const n=P.nick();document.querySelectorAll('a.me').forEach(a=>{a.classList.toggle('new',!n);a.querySelector('i').textContent=n?n.split(' ')[0]:'👤';a.querySelector('b').textContent=n?n.slice(n.indexOf(' ')+1):'프로필 만들기'});
+ render(){const n=P.nick();document.querySelectorAll('a.me').forEach(a=>{a.classList.toggle('new',!n);{const i=a.querySelector('i');if(n)i.textContent=n.split(' ')[0];else if(!i.querySelector('svg'))i.innerHTML=PERSON_SVG}a.querySelector('b').textContent=n?n.slice(n.indexOf(' ')+1):'프로필 만들기'});
   document.querySelectorAll('.mkp').forEach(e=>e.hidden=!!n);const pg=document.getElementById('profpage');if(pg&&P.page)P.page(pg)}};
 P.render();
 addEventListener('bonus-save',()=>P.sync());
 document.addEventListener('DOMContentLoaded',()=>{P.pull();P.render()});
 return P})();
 """
+PROFILE_JS = PROFILE_JS.replace("PERSON_SVG", json.dumps(UI_ICON["person"]))  # 프로필 없을 때 머리띠 사람 아이콘(이모지 대신)
 
 # 관리자 페이지(/admin, 링크 없음·noindex). 비밀번호는 Cloudflare 비밀 변수 ADMIN_KEY, 이 브라우저 탭에만 잠깐 보관.
 # 2026-11-14 BK: 아이템을 '사이트 공통 상점'과 '게임별 상점'으로 나눠 지급·장착, 묶음마다 전부 체크. 첫 화면 요약 추가.
@@ -1588,7 +1615,7 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(url)}"><meta property="og:site_name" content="{esc(cfg['siteName'])}"><meta property="og:type" content="website"><meta property="og:image" content="{esc(cfg['baseUrl'].rstrip('/'))}/{esc(og or 'og.png')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ko_KR"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0c0620">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="{esc(cfg['siteName'])}" href="/feed.xml">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Press+Start+2P&display=swap"><style>{CSS}{GUIDE_CSS}{BONUS_CSS}{PROFILE_CSS}{ADMIN_CSS if path == 'admin' else ''}{BOARD_CSS if path in ('board', 'admin') else ''}</style>{head}</head><body>
-<header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략</a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">⚖️</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">🏆</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>👤</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>🪙<b>0</b></a></nav></div></header>
+<header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략</a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">{UI_ICON['scale']}</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">{UI_ICON['trophy']}</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>{UI_ICON['person']}</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>{UI_ICON['coin']}<b>0</b></a></nav></div></header>
 <main class="wrap">{body}</main>
 <footer><div class="wrap"><p class="gameover">GAME OVER? CONTINUE ▶</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
 <script>{SHARE_JS}{bonus_data(DOWN_NOW) + BONUS_CODE if DOWN_NOW else BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
@@ -1670,7 +1697,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     gguide = {x["game"]: x for x in guides if x.get("game")}
     write("", f"{cfg['siteName']} | 설치 없는 무료 웹게임·미니게임·밸런스게임", cfg["description"],
           f"<div class=\"hero\"><p class=\"coin\">INSERT COIN ▶ PRESS START</p><h1><b>5</b>락실</h1><p>{esc(cfg['tagline'])}</p>"
-          f"<div class=\"cta\"><a class=\"btn\" href=\"#games\">▶ 게임 고르기</a><a class=\"btn ghost\" href=\"#vs\">⚖️ 밸런스게임 투표</a><a class=\"btn ghost\" href=\"#\" data-pre=\"1\" data-u=\"/\" data-t=\"5락실 - 가입 없는 무료 오락실\" data-d=\"매일 새 판 미니게임·밸런스게임, 같이 해 볼래?\">📤 친구에게 공유</a></div>"
+          f"<div class=\"cta\"><a class=\"btn\" href=\"#games\">{UI_ICON['play']} 게임 고르기</a><a class=\"btn ghost\" href=\"#vs\">{UI_ICON['scale']} 밸런스게임 투표</a><a class=\"btn ghost\" href=\"#\" data-pre=\"1\" data-u=\"/\" data-t=\"5락실 - 가입 없는 무료 오락실\" data-d=\"매일 새 판 미니게임·밸런스게임, 같이 해 볼래?\">{UI_ICON['share']} 친구에게 공유</a></div>"
           f"<div class=\"ticker\" aria-hidden=\"true\"><div>" + "".join(f"{g.get('icon', '🎮')} {esc(g['name'])}<i>★</i>" for g in listed) + "매일 0시 새 판<i>★</i>가입 없이 바로 플레이</div></div></div>"
           + code_box() +
           f"<div class=\"sec\" id=\"games\"><h2>🕹️ 오늘의 기계</h2><span class=\"tag\">SELECT GAME</span></div>{trial}{grid}"
@@ -1716,7 +1743,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
         body = g["body"]
         # 시작 전 공유(BK 11/13): 하기 전에도 친구에게 보낼 수 있게. 선택 사항, 공유해야 시작되는 것 아님.
         pshare = (f'<p class="preshare"><button type="button" class="share" data-pre="1" data-t="{esc("5락실 " + g["name"])}" '
-               f'data-d="{esc(g["short"] + " · 가입 없이 무료, 같이 해 볼래?")}">📤 친구에게 이 게임 공유</button> <small class="muted">첫 공유 🪙+2</small></p>')
+               f'data-d="{esc(g["short"] + " · 가입 없이 무료, 같이 해 볼래?")}">{UI_ICON["share"]} 친구에게 이 게임 공유</button> <small class="muted">첫 공유 🪙+2</small></p>')
         m = re.search(r'<h1>.*?</h1>(\s*<p class="lead">.*?</p>)?', body, re.S)
         body = body[:m.end()] + pshare + body[m.end():] if m else pshare + body
         if any(d["g"] == g["slug"] for d in GAME_ITEMS) or g["slug"] in GSHOP_SHARED or g["slug"] in DESIGN_GAMES or any(t["g"] == g["slug"] for t in THEMES):  # 게임별 미니 상점(그 게임 아이템만). DESIGNS·THEMES 만 있는 새 게임도 자동
