@@ -2974,6 +2974,7 @@
   }
   function updateCamera(dt, t) {
     if (window.ISLE_VEH) window.ISLE_VEH.cut = null;   // 1인칭 운전 칸에서만 다시 켬
+    if (vis && vis.setClear) vis.setClear(0, 0, 0, 0, 0);   // 12/15 덤불 눌림은 3인칭 운전 칸에서만 다시 켬
     const f = player;
     if (!f.alive && !spectate) {
       if (!deathCam) {
@@ -3056,6 +3057,7 @@
       camClamp(v.x, v.y + 1.3, v.z, driveCam, f.id);   // 집·바위 옆에서 사진기가 벽·지붕 속에 들지 않게
       camera.position.copy(driveCam);
       leafPull(v.x, v.y + 1.3, v.z, camera.position, dt);   // 12/15: 야자·나무 잎 속이면 잎 앞으로 당김
+      if (vis && vis.setClear) vis.setClear(v.x, v.z, camera.position.x, camera.position.z, v.kind === "jeep" ? 2.6 : 1.9);   // 12/15 BK: 덤불·풀이 내 차를 삼킴 → 차~사진기 띠 안 덤불·풀만 눌러 낮춤(그리기만)
       camera.lookAt(driveLook);
       if (!driveRig) driveRig = makeSelfRig();
       if (driveRig) { driveRig.group.visible = true; seatPose(driveRig.group, f, driveRig); if (!driveRig.canSit && driveRig.actions && driveRig.actions.crouch && !driveRig._cr) { driveRig._cr = true; driveRig.actions.idle && driveRig.actions.idle.stop(); driveRig.actions.crouch.play(); } driveRig.mixer && driveRig.mixer.update(dt); driveRig.postAnimate && driveRig.postAnimate(dt, false, 0); }
