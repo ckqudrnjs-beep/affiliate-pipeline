@@ -241,6 +241,7 @@ function bigWind(s, ev) { const w = s.bw; s.bw = null; LPC = {}; DIRECT = 0; con
     if (p.br || p._back || p.gd || (q && stay.has(q.id))) { stay.add(p.id); if (p.br) ev.push({ e: 'brace', id: p.id, x: p.x, y: p.y }); continue; } const i0 = ev.length; push1(s, p, w.dx, w.dy, ev, 0); for (const e of ev.slice(i0)) if (e.id) moved.add(e.id); }
   for (const p of s.P) delete p.br; }
 function endTurn(s, t, ev) {
+  if (ev.et == null) ev.et = ev.length; /* 여기부터는 차례 끝 일(큰바람·금 간 칸 무너짐) — 터치 확인 판단에서 뺌 */
   for (const q of s.P) { const c0 = cell(s, q.x, q.y); if (RULE.wind && s.pc && q.t === t && c0.col !== t) { s.pc[t]++; if (s.pc[t] % 3 === 0) s.wd[t]++; } c0.col = q.t; delete q._back; if (q.gd) q.gd--; }
   for (const c of s.cells) { if (!c.on || c.crack || isAltar(c)) continue; const nb = D4.map(([dx, dy]) => cell(s, c.x + dx, c.y + dy)).filter(q => q && q.on); if (nb.length < 2) continue;
     for (const k of ['b', 'r']) if (c.col !== k && nb.every(q => q.col === k)) { c.crack = CRK; ev.push({ e: 'crack', x: c.x, y: c.y, by: k }); break; } }
@@ -403,8 +404,8 @@ function layout() {
   let a0 = 99, a1 = -99, b0 = 99, b1 = -99; for (let y = 0; y < N; y++) for (let X = 0; X < N; X++) if (MASK[y][X] === '#') { a0 = Math.min(a0, X - y - 1); a1 = Math.max(a1, X + 1 - y); b0 = Math.min(b0, X + y); b1 = Math.max(b1, X + y + 2); }
   const sA = (a1 - a0) / 2, sB = (b1 - b0) / 2, oxF = tw => Math.round(W / 2 - (a0 + a1) / 4 * tw);
   if (port) {
-    const tw = Math.floor(Math.min((W - 8) / sA, (H - 400) / (sB * .88 + 1.6))), th = Math.round(tw * .88);
-    const need = 94 + th * (sB + 1) + 6 + 42 + 250, ex = Math.max(0, H - need) * .5;
+    const tw = Math.floor(Math.min((W - 12) / sA, (H - 400) / (sB * .88 + 1.6))), th = Math.round(tw * Math.max(.88, Math.min(.96, (H - 94 - 54 - 230) / ((sB + 1) * tw))));
+    const need = 94 + th * (sB + 1) + 6 + 42 + 230, ex = Math.max(0, H - need) * .5;
     const oy = Math.round(94 + th + ex * .6 - b0 * th / 2);
     L = { tw, th, ox: oxF(tw), oy, port, fs: 15, side: 0 };
     L.bandR = Math.round(56 + ex * .3); L.bandB = Math.round(oy + b1 * th / 2 + 6); L.boxY = L.bandB + 42; L.boxH = Math.max(120, H - L.boxY - 8);
@@ -412,14 +413,15 @@ function layout() {
     const side = W >= 1100 ? 1 : 0;
     if (!side) { /* 낮은 가로 화면: 왼쪽 칸 lc 에 돌·글·단추, 판은 오른쪽(겹침 없음) */
       const lc = Math.round(Math.min(270, Math.max(180, W * .3))), top = 96, bot = 46, cxm = lc + (W - lc) / 2;
-      const tw = Math.floor(Math.min((W - lc - 16) / sA, (H - top - bot) / ((sB + 1) * .6))), th = Math.round(tw * .6);
-      const ex = Math.max(0, (H - bot - top) - (sB + 1) * th) / 2, oy = Math.round(top + ex + th * .85 - b0 * th / 2);
+      const tw = Math.floor(Math.min((W - lc - 16) / sA, (H - top - bot) / (sB * .6))), th = Math.round(tw * .6); /* 땅 칸이 위 띠~아래 띠 높이를 다 씀 */
+      const ex = Math.max(0, (H - bot - top) - sB * th) / 2, oy = Math.round(top + ex - b0 * th / 2);
       L = { tw, th, ox: Math.round(cxm - (a0 + a1) / 4 * tw), oy, port, boxH: 66, fs: 15, side, lc, cmp: 1 };
       L.bandR = 54; L.bandB = H - 40; L.boxY = H - 74;
     } else {
-    const tw = Math.floor(Math.min(W * .7 / sA, (H - 140) / ((sB + 1) * .6))), th = Math.round(tw * .6);
-    const ex = Math.max(0, (H - 84) - 56 - (sB + 1) * th) / 2;
-    const oy = Math.round(56 + ex + th - b0 * th / 2);
+    /* 판(땅 칸)이 위 띠(58)~아래 글 칸(H-74) 사이 높이의 87%를 채움. 옆 칸은 접힌 탭(열 때만 판 위에 겹침) */
+    const avail = H - 74 - 58, tw = Math.floor(Math.min(W * .86 / sA, avail * .87 / (sB * .6))), th = Math.round(tw * .6);
+    const ex = Math.max(0, avail - sB * th) / 2;
+    const oy = Math.round(58 + ex - b0 * th / 2);
     L = { tw, th, ox: oxF(tw), oy, port, boxH: 66, fs: 17, side };
     L.bandR = 58; L.bandB = H - 124; L.boxY = H - 74; }
   }
@@ -519,7 +521,7 @@ function drawOutline() {
   x.stroke();
 }
 /* 둘레 작은 섬(장식, 놓을 수 없는 곳) */
-const ISLETS = [[-1.7, N * .4, .9, ['treesS', 'bush1']], [N * .42, -1.8, .8, ['tree1', 'rock3']], [N * .18, N + 1.6, .8, ['tree2', 'bush2']], [N + 1.6, N * .16, 1, ['treesBS', 'stone']]];
+const ISLETS = [[-2.2, N * .4, .62, ['treesS', 'bush1']], [N * .42, -2.3, .56, ['tree1', 'rock3']], [N * .18, N + 2.1, .56, ['tree2', 'bush2']], [N + 2.1, N * .16, .7, ['treesBS', 'stone']]]; /* 판을 키운 뒤 더 작게·더 바깥에 */
 function drawIslets(now) {
   for (const [gx, gy, r, ps] of ISLETS) { const bob = Math.sin(now * .0011 + gx) * L.th * .12, X = PX(gx, gy), Y = PY(gx, gy) + bob, w = L.tw * r, h = L.th * r;
     x.beginPath(); x.moveTo(X - w / 2, Y); x.lineTo(X - w * .1, Y + h * 2.2); x.lineTo(X + w / 2, Y); x.closePath(); x.fillStyle = PAT || '#7a4a2a'; x.fill(); x.fillStyle = 'rgba(30,14,4,.3)'; x.fill(); x.strokeStyle = '#3b2716'; x.lineWidth = 2; x.stroke();
@@ -627,7 +629,8 @@ function faceDot(k, t, X, Y, r) {
 }
 function arrow(X1, Y1, X2, Y2, col, w) { const a = Math.atan2(Y2 - Y1, X2 - X1), h = w * 2.6; x.strokeStyle = col; x.fillStyle = col; x.lineWidth = w; x.lineCap = 'round'; x.beginPath(); x.moveTo(X1, Y1); x.lineTo(X2 - Math.cos(a) * h * .8, Y2 - Math.sin(a) * h * .8); x.stroke(); x.beginPath(); x.moveTo(X2, Y2); x.lineTo(X2 - Math.cos(a - .5) * h, Y2 - Math.sin(a - .5) * h); x.lineTo(X2 - Math.cos(a + .5) * h, Y2 - Math.sin(a + .5) * h); x.closePath(); x.fill(); }
 function preview(m) { const s1 = clone(S); return { ev: act(s1, m), s1 }; }
-const needsConfirm = m => { const p = S.P.find(q => q.id === m.id); return m.a !== 'mv' || (p && p.k === 'T') || preview(m).ev.some(e => e.push || e.e === 'fall'); };
+/* 터치 두 번 확인: 이 수 자체가 밀기·떨굼일 때만. 차례 끝 큰바람 밀림·칸 무너짐은 빼야 함(qa8 1번: 16수 뒤 모든 수가 두 번 탭이 되어 '칸 탭이 안 먹음'으로 보였음) */
+const needsConfirm = m => { const p = S.P.find(q => q.id === m.id); if (m.a !== 'mv' || (p && p.k === 'T')) return true; const ev = preview(m).ev; return ev.slice(0, ev.et == null ? ev.length : ev.et).some(e => e.push || e.e === 'fall'); };
 function pill(t, X, Y, bg, fg, fsz) { x.font = `900 ${fsz}px system-ui`; const w = x.measureText(t).width + 12; X = Math.max(w / 2 + 4, Math.min(W - w / 2 - 4, X)); x.fillStyle = bg; rr(X - w / 2, Y - fsz * .75, w, fsz * 1.5, fsz * .6); x.fill(); x.strokeStyle = '#2a1c10'; x.lineWidth = 1.5; x.stroke(); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, X, Y + 1); }
 function drawMovesUnder() {
   const p = SEL && S.P.find(q => q.id === SEL);
@@ -732,7 +735,7 @@ function button(X, Y, w, h, label, main, fn, fsz) { x.fillStyle = main === 2 ? '
 function hud(now) {
   const T = TEAM[S.turn], port = L.port, fs = L.fs;
   x.textBaseline = 'middle';
-  const tw = port ? W - 122 : L.cmp ? Math.min(380, W - 116 - L.lc - 6) : Math.min(W - 70, 380), tx = port ? 8 : L.cmp ? L.lc + 6 : Math.max(8, (W - tw) / 2), ty = 10; x.fillStyle = 'rgba(30,22,14,.88)'; rr(tx, ty, tw, 40, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
+  const tw = port ? W - 122 : L.cmp ? Math.min(380, W - 116 - L.lc - 6) : Math.min(W - 70, 380), tx = port ? 8 : L.cmp ? L.lc + 6 : Math.max(8, (W - tw) / 2), ty = 10; x.fillStyle = 'rgba(30,22,14,.88)'; rr(tx, ty, tw, 40, 12); x.fill(); PANELS.push({ x: tx, y: ty, w: tw, h: 40, label: 'turn' }); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
   const dot = S.over ? (S.over.win ? TEAM[S.over.win].c : '#bbb') : T.c;
   x.fillStyle = dot; x.beginPath(); x.arc(tx + 22, ty + 20, 9, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
   x.font = `800 ${fs}px system-ui`; x.fillStyle = '#fff'; x.textAlign = 'left';
@@ -764,17 +767,25 @@ function hud(now) {
     const room = chipEnd ? Math.max(r * 2 + 6, bx + bw - 12 - chipEnd) : Math.max(60, bw * .42), gp = Math.min(r * 2 + 3, (room - r * 2) / Math.max(1, n - 1)); lost.forEach((k, i) => faceDot(k, foe(t), bx + bw - 12 - r - i * gp, Y + 17, r * .85)); };
   if (L.side) { band('r', L.bandR, W - 396, 380); band('b', L.bandB, 16, 380); } else if (L.cmp) { const bw = W - L.lc - 12; band('r', L.bandR, L.lc + 6, bw); band('b', L.bandB, L.lc + 6, bw); } else { const bw = W - 12; band('r', L.bandR, 6, bw); band('b', L.bandB, 6, bw); }
   const PENDT = PEND && MOVES.length ? (m => '한 번 더 누르면 둬요' + (m && m.thr >= 2 ? ` · 노림 ×${m.thr}` : ''))(MOVES.find(q => q.x === PEND[0] && q.y === PEND[1])) : '';
+  /* 터치 확인 대기: 판 위 그 칸에 바로 보이게(옆 글 칸만으로는 '탭이 안 먹는다'로 보였음 — qa8 1번) */
+  if (PEND && MOVES.length && !BUSY) { const PX0 = CX(PEND[0], PEND[1]), PY0 = CY(PEND[0], PEND[1]), k = .5 + .5 * Math.sin(now * .012);
+    x.save(); x.strokeStyle = '#ffd166'; x.lineWidth = 3 + 2 * k; x.globalAlpha = .6 + .4 * k; x.beginPath(); x.ellipse(PX0, PY0, L.tw * (.42 + .06 * k), L.th * (.42 + .06 * k), 0, 0, 7); x.stroke(); x.restore();
+    pill('한 번 더 누르면 둬요', PX0, PY0 - L.figH * .75, '#ffd166', '#2a1c10', L.tw < 56 ? 12 : 14); }
   if (PENDT && L.side) { const t = PENDT; x.font = '800 15px system-ui'; const w = x.measureText(t).width + 28;
     x.globalAlpha = .93; x.fillStyle = '#2a1c10'; rr((W - w) / 2, L.bandB - 3, w, 40, 12); x.fill(); x.globalAlpha = 1; x.strokeStyle = '#ffd166'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#ffd166'; x.textAlign = 'center'; x.fillText(t, W / 2, L.bandB + 17); }
   /* PC: 왼쪽 위 말 표, 오른쪽 위 짧은 규칙(더 보기) — 판의 빈 모서리에 겹쳐 둠 */
   let lvY = 0;
-  if (L.side) { const pw = 270, px0 = 16, py0 = 58, gs = 40, rowH = gs + 8;
+  if (L.side && KINDHIDE) { const px0 = 16, py0 = 58, gs = 34, pw = 12 + KS.length * (gs + 6) + 44, ph = gs + 16; /* 접힌 말 표: 작은 그림 줄, 누르면 펼침 */
+    x.fillStyle = 'rgba(30,22,14,.82)'; rr(px0, py0, pw, ph, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
+    KS.forEach((k, i) => glyph(k, px0 + 8 + i * (gs + 6), py0 + 8, gs, 'b')); x.font = '800 18px system-ui'; x.fillStyle = '#ffd166'; x.textAlign = 'center'; x.fillText('▸', px0 + pw - 22, py0 + ph / 2);
+    PANELS.push({ x: px0, y: py0, w: pw, h: ph, label: 'kinds' }); BTN.push({ x: px0, y: py0, w: pw, h: ph, fn: () => { KINDHIDE = false; }, label: 'kinds-open' }); lvY = py0 + ph + 16; }
+  if (L.side && !KINDHIDE) { const pw = 270, px0 = 16, py0 = 58, gs = 40, rowH = gs + 8;
     x.fillStyle = 'rgba(30,22,14,.82)'; rr(px0, py0, pw, 36 + rowH * KS.length, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke();
-    x.font = `800 ${fs - 2}px system-ui`; x.fillStyle = '#ffd166'; x.textAlign = 'left'; x.fillText('말 움직임', px0 + 12, py0 + 17);
+    x.font = `800 ${fs - 2}px system-ui`; x.fillStyle = '#ffd166'; x.textAlign = 'left'; x.fillText('말 움직임', px0 + 12, py0 + 17); button(px0 + pw - 62, py0 + 4, 54, 26, '접기', 0, () => { KINDHIDE = true; }, 12);
     KS.forEach((k, i) => { const Y = py0 + 30 + i * rowH; glyph(k, px0 + 8, Y, gs, 'b'); badge(k, 'b', px0 + gs + 24, Y + gs * .3, 20);
       x.font = `800 ${fs - 3}px system-ui`; x.fillStyle = '#fff'; x.textAlign = 'left'; x.fillText(KIND[k].n, px0 + gs + 40, Y + gs * .3); x.font = `600 ${fs - 5}px system-ui`; x.fillStyle = '#cfe6ff'; x.fillText(KIND[k].s, px0 + gs + 18, Y + gs * .78); });
-    PANELS.push({ x: px0, y: py0, w: pw, h: 36 + rowH * KS.length, label: 'kinds' }); lvY = py0 + 36 + rowH * KS.length + 10;
-    const rw = 380, rx = W - 16 - rw, ry = L.bandR + 68, lines = RULEHIDE ? [] : RULEMORE ? rulesAll() : rulesShort();
+    PANELS.push({ x: px0, y: py0, w: pw, h: 36 + rowH * KS.length, label: 'kinds' }); lvY = py0 + 36 + rowH * KS.length + 10; }
+  if (L.side) { const rw = 380, rx = W - 16 - rw, ry = L.bandR + 68, lines = RULEHIDE ? [] : RULEMORE ? rulesAll() : rulesShort();
     x.font = `600 ${fs - 3}px system-ui`; const wr = lines.map(t => wrap(t, rw - 24)); let hh = 0; wr.forEach(w => hh += w.length * (fs + 1) + 5);
     if (RULEHIDE) { x.fillStyle = 'rgba(30,22,14,.86)'; rr(rx + rw - 200, ry, 200, 48, 12); x.fill(); x.strokeStyle = '#120b05'; x.lineWidth = 3; x.stroke(); PANELS.push({ x: rx + rw - 200, y: ry, w: 200, h: 48, label: 'rules' }); x.textAlign = 'left'; x.font = `800 ${fs - 2}px system-ui`; x.fillStyle = '#ffd166'; x.fillText('규칙', rx + rw - 188, ry + 24); button(rx + rw - 120, ry + 7, 108, 34, '펼치기', 0, () => { RULEHIDE = false; }, 14); } else {
     PANELS.push({ x: rx, y: ry, w: rw, h: hh + 84, label: 'rules' });
@@ -957,7 +968,7 @@ const LVN = ['쉬움', '조금 쉬움', '보통', '어려움'];
 function setLevel(v) { LEVEL = v; try { localStorage.setItem('bt_lv4', v); } catch (e) {} }
 let PANELS = []; const scrSig = () => `${SCR}|${TALK ? TALK.kind + TALK.i : ''}|${GEN}|${S && S.over && CARDAT && performance.now() >= CARDAT ? 'c' : ''}`;
 let GAMES = 0; try { const v = +localStorage.getItem('bt_games'); if (Number.isFinite(v) && v > 0) GAMES = Math.min(1e6, Math.floor(v)); } catch (e) {}
-let RULEHIDE = GAMES >= 3, BRACEM = 0, WXY = null, WLBL = null, GUARD = 0, LASTSIG = '';
+let RULEHIDE = GAMES >= 1, KINDHIDE = GAMES >= 1, BRACEM = 0, WXY = null, WLBL = null, GUARD = 0, LASTSIG = '';
 let HINTS = 3, RULEMORE = false, LTHREAT = null, LFALL = null, CLASH = null, UPD = null, GALE = 0, NOTE = null, REV = null, FLASH = null, OVB = 0;
 /* ---------- 배경 음악(CC0 두 곡, audio/LICENSE.md): 효과음과 따로 켜고 끔, 작게, 후반·대장 위험이면 긴장 곡으로 천천히 바뀜 ---------- */
 const MUS = { on: true, vol: .14, g: {}, mg: null, cur: '', tt: 0, loading: 0, ok: 0 }; try { MUS.on = localStorage.getItem('bt_music') !== '0'; } catch (e) {}
@@ -1274,5 +1285,5 @@ window.__bt = { S: () => S, set: s => { S = s; if (!S.hist) S.hist = {}; if (!S.
   wind: () => ({ ...S.wd }), up: () => ({ b: S.up.b, r: S.up.r && S.up.r.rev ? S.up.r : (S.up.r ? 'hidden' : null) }), upOpen: () => { UPD = { st: 'pick', t0: performance.now() }; return true; }, upPick: id => doUpgrade(id), upClose: () => { UPD = null; }, upd: () => UPD && { ...UPD },
   tiles: () => ({ mine: S.tl.h.b.slice(), theirs: S.tl.h.r.length, used: { ...S.tl.used }, set: galeOK(S, 'b') }), discard, galeMode, gale: () => GALE, clash: () => CLASH && { role: CLASH.role, pick: CLASH.pick, a: CLASH.m.id, x: CLASH.m.x, y: CLASH.m.y }, clashPick, clashable: m => clashable(S, m),
   forceClash: m => { if (S.turn !== 'r' || !clashable(S, m)) return false; BUSY = 1; CLASH = { m: { ...m }, role: 'd', opp: botClash(S, m, 'a'), pick: -1, t0: performance.now(), g: GEN }; return true; },
-  music: v => musToggle(v), scr: () => SCR, talk: () => TALK && { ...TALK }, prog: () => ({ ...PROG }), isle: i => (i == null ? CUR : startIsle(i)), quick: startQuick, toMap, mod: () => ({ ...MOD }), bw: () => S.bw && { ...S.bw }, clashInfo: m => clashInfo(S, m), musicState: () => ({ on: MUS.on, loaded: MUS.ok, cur: MUS.cur }), btns: () => BTN.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, ov: b.ov, label: b.label || "" })), rev: () => REV, note: () => NOTE, pop: () => POP && { ...POP }, popTest: (h, t) => (h ? popHost(t) : popLeader(t)), panels: () => PANELS.map(b => ({ ...b })), galeR: () => galeOK(S, 'r'), selId: () => SEL, pend: () => PEND, guard: () => GUARD - performance.now(), windShift: d => windUse('shift', d), windBrace: () => windUse('brace'), bracem: () => BRACEM, windCan, games: () => GAMES, talkGeo: () => ({ face: TALKFACE, fig: TALKFIG }), ruleHide: v => { if (v != null) RULEHIDE = !!v; return RULEHIDE; } };
+  music: v => musToggle(v), scr: () => SCR, talk: () => TALK && { ...TALK }, prog: () => ({ ...PROG }), isle: i => (i == null ? CUR : startIsle(i)), quick: startQuick, toMap, mod: () => ({ ...MOD }), bw: () => S.bw && { ...S.bw }, clashInfo: m => clashInfo(S, m), musicState: () => ({ on: MUS.on, loaded: MUS.ok, cur: MUS.cur }), btns: () => BTN.map(b => ({ x: b.x, y: b.y, w: b.w, h: b.h, ov: b.ov, label: b.label || "" })), rev: () => REV, note: () => NOTE, pop: () => POP && { ...POP }, popTest: (h, t) => (h ? popHost(t) : popLeader(t)), panels: () => PANELS.map(b => ({ ...b })), galeR: () => galeOK(S, 'r'), selId: () => SEL, pend: () => PEND, pick: (px, py) => pickCell(px, py), lay: () => ({ ...L, W, H }), guard: () => GUARD - performance.now(), windShift: d => windUse('shift', d), windBrace: () => windUse('brace'), bracem: () => BRACEM, windCan, games: () => GAMES, talkGeo: () => ({ face: TALKFACE, fig: TALKFIG }), ruleHide: v => { if (v != null) RULEHIDE = !!v; return RULEHIDE; } };
 </script></body></html>
