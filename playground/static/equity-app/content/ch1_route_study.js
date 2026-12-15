@@ -483,7 +483,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
   );
 
   // 결말 화면 글 (core 가 읽는다). a 요양보호사 / b 공공 계약직, 실제로 일어난 일에 맞춘다.
-  var debtLine = function (s) { return (s.debt || 0) > 0 ? " 남은 빚 " + fmtKRW(s.debt) + "은 달력 맨 아래 칸에 적어 두었다." : ""; };
+  var debtLine = function () { return ""; }; // 빚 한 줄은 core 결말 꼬리(DEBT_LINE)가 길마다 따로 붙인다
   CH1.routeEpi = CH1.routeEpi || {};
   CH1.routeEpi.study = {
     win: function (s) {

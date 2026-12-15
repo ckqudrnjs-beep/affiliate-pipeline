@@ -330,7 +330,7 @@
     bigMoment("1장 끝", end.titleKo, goalsOk >= 2 ? "boom" : "bust");
     window.__lifeHoldUntil = Date.now() + 1600;
     setTimeout(() => openModal(`1장 「스물다섯, 바닥」 — ${end.titleKo}`,
-      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1[axr]/.test(id)).length}/${data().events.length}\n\n다르게 고르면 다른 인생이 나온다.\n(2장은 준비 중)`,
+      `${end.epiKo}\n\n장 목표 ${goalsOk}/3 · 끝낸 퀘스트 ${done}/${data().quests.length}\n순자산 ${fmtKRW(nw)} · ${getHousing().ko}\n1장 결말 ${meta.ch1End.length}/${(data().endings || []).length || 1}${first ? " (새 결말!)" : ""} · 도감 ${(meta.dex || []).filter((id) => /^ch1[axr]/.test(id)).length}/${data().events.length}\n\n다르게 고르면 다른 인생이 나온다.\n(다음 장은 준비 중)`,
       [
         { label: "인생 요약 카드 저장", onClick: () => saveLifeCard() },
         { label: "1장 다시 (다른 선택)", onClick: () => start() },

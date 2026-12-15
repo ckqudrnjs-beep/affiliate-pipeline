@@ -477,7 +477,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
       ] }
   );
   // 결말 화면 글: 갈래(a 직영 / b 철거 팀)에 맞춰 나눈다
-  var debtLine = function (s) { return (s.debt || 0) > 0 ? " 남은 빚 " + fmtKRW(s.debt) + "은 달력 옆에 적어 두었다." : ""; };
+  var debtLine = function () { return ""; }; // 빚 한 줄은 core 결말 꼬리(DEBT_LINE)가 길마다 따로 붙인다
   CH1.routeEpi = CH1.routeEpi || {};
   CH1.routeEpi.labor = {
     win: function (s) { return isA(s)

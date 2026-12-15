@@ -492,7 +492,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
   );
 
   // 결말 화면 글: 갈래(a 도배 / b 타일)와 마지막 판에서 고른 방식(big / toolsonly / half)에 맞춘다
-  var debtLine = function (s) { return (s.debt || 0) > 0 ? " 갚을 돈 " + fmtKRW(s.debt) + "이 휴대폰 메모 맨 위에 있다." : ""; };
+  var debtLine = function () { return ""; }; // 빚 한 줄은 core 결말 꼬리(DEBT_LINE)가 길마다 따로 붙인다
   CH1.routeEpi = CH1.routeEpi || {};
   CH1.routeEpi.skill = {
     win: function (s) {

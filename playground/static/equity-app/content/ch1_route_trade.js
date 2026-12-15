@@ -467,7 +467,7 @@ var CH1 = (window.CH1 = window.CH1 || { events: [], quests: [] });
           fx: function (s) { return keepRest(s, "설날엔 천막을 내리고 해 뜰 때까지 잤다."); } }
       ] },
 
-    { id: "ch1r_trade_b_final_keep", act: 4, minDay: 98, card: "holiday", must: true, reqFlags: ["c1r_lane", "c1r_trade_b"],
+    { id: "ch1r_trade_b_final_keep", act: 4, minDay: 98, card: "market", must: true, reqFlags: ["c1r_lane", "c1r_trade_b"],
       when: function (s) { return lane(s) && has(s, "c1r_keep") && !resolved(s); },
       titleKo: "설 대목, 카트 한 대",
       descKo: function (s) { return "설 이틀 전. 장터마다 트럭이 섰다. 나는 카트 한 대에 실리는 만큼만 뗀다. " + (has(s, "c1r_trade_regular") ? "월요일 병동 주문, " : "") + (has(s, "c1r_trade_b_honest") ? "후기 보고 온 앱 예약, " : "") + "쪽지 몇 장. 저 트럭들이 다 팔면 나는 뭘 놓친 걸까." + ((s.debt || 0) > 0 ? " 갚을 돈도 아직 남았다." : ""); },
