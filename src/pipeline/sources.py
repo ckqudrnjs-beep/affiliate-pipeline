@@ -27,8 +27,8 @@ PACKS = pathlib.Path("data/sources/packs.json")
 OPENALEX = "https://api.openalex.org/works"
 KST = dt.timezone(dt.timedelta(hours=9))
 UA = {"User-Agent": "don3chon-sources/1.0 (+https://don3chon.com)"}
-AHEAD = 4          # 안 쓴 주제 앞쪽 몇 개를 미리 모을지
-PAPERS = 5         # 꾸러미에 넣을 논문 수 (글쓴이가 초록을 읽고 맞는 것만 고른다)
+AHEAD = 4          # 주제 목록·레이더 표 앞쪽 몇 개씩 미리 모을지
+PAPERS = 3         # 꾸러미에 넣을 논문 수 (글쓴이가 초록을 읽고 맞는 것만 고른다)
 MAX_AGE_DAYS = 30  # 이보다 오래된 꾸러미는 다시 모은다
 
 # 이름 있는 학술 출판사·기관. 여기에 없으면 인용 30회 이상일 때만 받는다(돈 받고 아무거나 싣는 저널 거르기).
@@ -89,13 +89,19 @@ def relevance(w: dict, en: str) -> float:
     if not words:
         return 0.0
     title = {_stem(x) for x in (w.get("title") or "").split()}
-    if not title & set(words):
+    if len(title & set(words)) < min(2, len(set(words))):  # 제목에 핵심어 2개 이상 (battery·cold 한 낱말로 엉뚱한 글이 붙지 않게)
         return 0.0
     body = title | {_stem(x) for x in abstract(w.get("abstract_inverted_index"), 10 ** 6).split()}
     return sum(x in body for x in words) / len(words)
 
 
 MIN_RELEVANCE = 0.5
+
+
+def must_ok(w: dict, must: list[list[str]]) -> bool:
+    """검색어별 꼭 있어야 하는 낱말 묶음(config 의 must): 묶음마다 하나 이상이 제목·초록에 있어야 한다."""
+    text = ((w.get("title") or "") + " " + abstract(w.get("abstract_inverted_index"), 10 ** 6)).lower()
+    return all(any(m.lower() in text for m in grp) for grp in must or [])
 
 
 def doi_exists(doi_url: str) -> bool:
@@ -115,7 +121,7 @@ def url_ok(url: str) -> bool:
         return False
 
 
-def find_papers(en: str, n: int = PAPERS, check=doi_exists, fetch=None) -> list[dict]:
+def find_papers(en: str, n: int = PAPERS, check=doi_exists, fetch=None, must: list[list[str]] | None = None) -> list[dict]:
     q = urllib.parse.urlencode({
         "search": en, "per-page": "50",
         "filter": "publication_year:>2009,type:article|review,has_abstract:true,is_retracted:false",
@@ -123,7 +129,7 @@ def find_papers(en: str, n: int = PAPERS, check=doi_exists, fetch=None) -> list[
     data = (fetch or (lambda u: json.loads(_get(u)[1])))(f"{OPENALEX}?{q}")
     out = []
     for w in data.get("results", []):
-        if len(out) >= n or not quality_ok(w) or relevance(w, en) < MIN_RELEVANCE:
+        if len(out) >= n or not quality_ok(w) or relevance(w, en) < MIN_RELEVANCE or not must_ok(w, must):
             continue
         if not check(w["doi"]):
             continue
@@ -138,7 +144,7 @@ def find_papers(en: str, n: int = PAPERS, check=doi_exists, fetch=None) -> list[
 
 
 def build_pack(kw: dict, official: dict, today: dt.date, check=doi_exists, ok=url_ok, fetch=None) -> dict:
-    papers = find_papers(kw["en"], check=check, fetch=fetch) if kw.get("en") else []
+    papers = find_papers(kw["en"], check=check, fetch=fetch, must=kw.get("must")) if kw.get("en") else []
     offs = [{"kind": "official", **o} for o in official.get(kw.get("tag", ""), []) if ok(o["url"])]
     return {"search": kw["q"], "checked": today.isoformat(), "en": kw.get("en", ""), "papers": papers, "official": offs}
 
@@ -154,9 +160,25 @@ def load_packs(path: pathlib.Path = PACKS) -> dict:
         return {}
 
 
-def targets(topics: list[dict], kws: dict[str, dict], n: int = AHEAD) -> list[dict]:
-    qs = [t["search"] for t in topics if not t.get("done") and t.get("search") in kws]
-    return [kws[q] for q in dict.fromkeys(qs)][:n]
+def merge(old: dict | None, new: dict) -> dict:
+    """꾸러미는 덧붙이기만 한다: 이미 올린 글이 인용한 주소가 다시 모을 때 빠지면 그 글의 검사·참고 목록이 깨지므로."""
+    if not old:
+        return new
+    out = dict(new)
+    for key in ("papers", "official"):
+        seen = {s["url"] for s in new.get(key, [])}
+        out[key] = new.get(key, []) + [s for s in old.get(key, []) if s["url"] not in seen]
+    return out
+
+
+RADAR = pathlib.Path("data/seo/keywords.json")
+
+
+def targets(topics: list[dict], kws: dict[str, dict], radar: list[dict] | None = None, n: int = AHEAD) -> list[dict]:
+    """주제 목록의 안 쓴 앞쪽 n개 + 레이더 표 위쪽(아직 글 없는) n개. 예약 글이 표 위쪽에서 고를 수도 있어서 둘 다 모은다."""
+    qs = [t["search"] for t in topics if not t.get("done") and t.get("search") in kws][:n]
+    qs += [r["q"] for r in (radar or []) if not r.get("covered") and r["q"] in kws][:n]
+    return [kws[q] for q in dict.fromkeys(qs)]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -164,7 +186,8 @@ def main(argv: list[str] | None = None) -> int:
     today = today_kst()
     kws = {k["q"]: k for k in json.loads(KEYWORDS.read_text(encoding="utf-8"))["keywords"]}
     official = json.loads(OFFICIAL.read_text(encoding="utf-8"))["tags"]
-    todo = [kws[a] for a in argv if a in kws] if argv else targets(json.loads(TOPICS.read_text(encoding="utf-8")), kws)
+    radar = json.loads(RADAR.read_text(encoding="utf-8")).get("rows", []) if RADAR.exists() else []
+    todo = [kws[a] for a in argv if a in kws] if argv else targets(json.loads(TOPICS.read_text(encoding="utf-8")), kws, radar)
     packs = load_packs()
     for kw in todo:
         old = packs.get(kw["q"])
@@ -172,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{kw['q']}: {old['checked']} 꾸러미 그대로")
             continue
         try:
-            packs[kw["q"]] = build_pack(kw, official, today)
+            packs[kw["q"]] = merge(packs.get(kw["q"]), build_pack(kw, official, today))
         except Exception as e:  # 한 주제가 실패해도 나머지는 모은다
             print(f"{kw['q']}: 실패 {type(e).__name__} {str(e)[:100]}", file=sys.stderr)
             continue

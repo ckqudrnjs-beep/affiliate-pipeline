@@ -126,11 +126,12 @@ def page_body(a: dict, cards: str, naver: str = "") -> str:
 
 def refs_html(a: dict) -> str:
     """글 끝 '삼촌이 참고한 자료'. 표시 내용은 근거 꾸러미(확인된 자료)에서 가져온다: 글이 제목·저널을 바꿔 적어도 원래대로 나온다."""
-    srcs = a.get("sources") or []
+    srcs = allowed_sources(a)
     if not srcs:
         return ""
     e = html.escape
-    by_url = {s["url"]: s for s in pack_for(a.get("search", "")).get("papers", []) + pack_for(a.get("search", "")).get("official", [])}
+    p = pack_for(a.get("search", ""))
+    by_url = {s["url"]: s for s in p.get("papers", []) + p.get("official", [])}
     items = []
     for s in srcs:
         r = by_url.get(s.get("url", ""), {})
@@ -165,7 +166,7 @@ def ld(a: dict, base: str) -> dict:
     return {"@context": "https://schema.org", "@type": "Article", "headline": a["title"], "description": a["desc"],
             "datePublished": a["date"], "dateModified": a.get("updated", a["date"]), "inLanguage": "ko",
             "author": {"@type": "Organization", "name": "돈 줍는 삼촌"}, "mainEntityOfPage": f"{base}/guide/{a['slug']}.html",
-            **({"citation": [s["url"] for s in a["sources"] if s.get("url")]} if a.get("sources") else {})}
+            **({"citation": [s["url"] for s in allowed_sources(a)]} if allowed_sources(a) else {})}
 
 
 BANNED = ("직접 써 봤", "직접 사용해 보니", "써 보니 효과", "실사용 후기", "내돈내산", "최저가 보장", "무조건", "100% 효과", "완치", "치료", "부작용 없", "역대급 할인", "지금 안 사면")
@@ -280,24 +281,41 @@ def pack_for(q: str, path: pathlib.Path = pathlib.Path(__file__).resolve().paren
     return _PACKS.get(q, {}) if q else {}
 
 
+def _flat(t: str) -> str:
+    return re.sub(r"\s+", " ", t).strip().lower()
+
+
+def allowed_sources(a: dict) -> list[dict]:
+    """글의 sources 중 꾸러미에서 확인된 것만 (참고 목록·JSON-LD 에 쓰는 것)."""
+    p = pack_for(a.get("search", ""))
+    ok = {s["url"] for s in p.get("papers", []) + p.get("official", [])}
+    return [s for s in a.get("sources") or [] if s.get("url") in ok]
+
+
 def source_problems(a: dict) -> list[str]:
-    """꾸러미(data/sources/packs.json)가 있는 검색어의 글은 그 안의 확인된 자료만, 2~5개, 본문에서 이름을 불러 쓴다."""
-    pack = pack_for(a.get("search", ""))
-    if a.get("date", "") < SOURCES_RULES_FROM or not (pack.get("papers") or pack.get("official")):
-        return []
+    """꾸러미(data/sources/packs.json)의 확인된 자료만 인용한다. 논문은 초록 안 구절(evidence)을 그대로 적어 초록 밖 주장을 막는다.
+    꾸러미는 덧붙이기만 하므로(pipeline.sources.merge) 이미 올린 글도 계속 통과한다."""
     srcs, err = a.get("sources") or [], []
+    pack = pack_for(a.get("search", ""))
     allowed = {s["url"]: s for s in pack.get("papers", []) + pack.get("official", [])}
-    if not 2 <= len(srcs) <= 5:
-        err.append(f"sources 2~5개 필요 (지금 {len(srcs)}개): data/sources/packs.json 의 '{a['search']}' 꾸러미에서 고르기")
-    for s in srcs:
+    for s in srcs:  # sources 를 적었으면 날짜와 상관없이 꾸러미 안이어야 한다
         u = s.get("url", "")
-        if u not in allowed:
+        r = allowed.get(u)
+        if r is None:
             err.append(f"꾸러미에 없는 출처(가짜 인용 방지): {u or '(주소 없음)'}")
-        elif not s.get("cite") or s["cite"] not in a.get("body", ""):
-            err.append(f"출처 {u}: cite(본문에서 부르는 이름, 예 'PLOS ONE 2019년 논문')를 적고 본문에서 그 이름 그대로 한 번 쓰기")
-    if pack.get("papers") and not any(allowed.get(s.get("url"), {}).get("kind") == "paper" for s in srcs):
-        if not a.get("no_paper_reason"):
-            err.append("꾸러미에 논문이 있으면 1편 이상 쓰거나, 주제와 맞는 논문이 없으면 no_paper_reason 에 이유 한 줄")
+            continue
+        if not s.get("cite") or len(s["cite"]) < 4 or s["cite"] not in a.get("body", ""):
+            err.append(f"출처 {u}: cite(본문에서 부르는 이름, 4자 이상, 예 'PLOS ONE 2019년 논문')를 적고 본문에서 그 이름 그대로 쓰기")
+        if r.get("kind") == "paper":
+            ev = _flat(s.get("evidence", ""))
+            if len(ev) < 20 or ev not in _flat(r.get("abstract", "")):
+                err.append(f"논문 {u}: evidence 에 글이 기댄 초록 영어 구절(20자 이상)을 그대로 옮겨 적기 (초록 밖 주장 막기)")
+    if a.get("date", "") < SOURCES_RULES_FROM or not allowed:
+        return err
+    if not srcs and not a.get("no_source_reason"):
+        err.append(f"sources 1~5개 필요: data/sources/packs.json 의 '{a['search']}' 꾸러미에서 글에 실제로 맞는 것만. 맞는 게 없으면 no_source_reason 에 이유 한 줄")
+    if len(srcs) > 5:
+        err.append("sources 는 5개까지")
     return err
 
 

@@ -51,30 +51,48 @@ class SourcesTest(unittest.TestCase):
         self.assertEqual([o["name"] for o in pack["official"]], ["한국에너지공단"])  # 안 열리는 주소는 뺌
         self.assertEqual(len(S.pack_urls(pack)), 3)
 
+    def test_must_and_merge_and_targets(self):
+        w = work("Lithium-ion battery fast charging review", abstract="lithium ion battery fast charging")
+        self.assertFalse(S.must_ok(w, [["aircraft", "flight"]]))
+        self.assertTrue(S.must_ok(work("Power bank fires on aircraft", abstract="cabin flight battery"), [["aircraft", "flight"]]))
+        old = {"papers": [{"url": "u1"}], "official": [{"url": "o1"}]}
+        m = S.merge(old, {"papers": [{"url": "u2"}], "official": []})
+        self.assertEqual({p["url"] for p in m["papers"]}, {"u1", "u2"})   # 덧붙이기만
+        self.assertEqual(m["official"], [{"url": "o1"}])
+        kws = {"a": {"q": "a"}, "b": {"q": "b"}, "c": {"q": "c"}}
+        got = S.targets([{"search": "a", "done": False}, {"search": "b", "done": True}], kws,
+                        [{"q": "c", "covered": ""}, {"q": "a", "covered": ""}, {"q": "b", "covered": "x"}])
+        self.assertEqual([k["q"] for k in got], ["a", "c"])
+
     def test_validate_sources_only_from_pack(self):
         pack = {"search": "가계부 쓰는 법", "papers": [{"kind": "paper", "url": "https://doi.org/10.1/a", "title": "T", "venue": "V",
-                                                     "year": 2019, "authors": ["A", "B", "C"]}],
+                                                     "year": 2019, "authors": ["A", "B", "C"],
+                                                     "abstract": "Households that tracked expenses   weekly saved more than those who did not."}],
                 "official": [{"kind": "official", "name": "통계청 KOSIS", "url": "https://kosis.kr/"}]}
         orig = articles._PACKS
         articles._PACKS = {"가계부 쓰는 법": pack}
         try:
             body = "PLOS ONE 2019년 논문을 읽어 보니 … 통계청 KOSIS 에서 확인해 보니 …"
+            paper = {"url": "https://doi.org/10.1/a", "cite": "PLOS ONE 2019년 논문", "evidence": "tracked expenses weekly saved more"}
             a = {"date": "2026-12-18", "search": "가계부 쓰는 법", "body": body,
-                 "sources": [{"url": "https://doi.org/10.1/a", "cite": "PLOS ONE 2019년 논문"}, {"url": "https://kosis.kr/", "cite": "통계청 KOSIS"}]}
+                 "sources": [paper, {"url": "https://kosis.kr/", "cite": "통계청 KOSIS"}]}
             self.assertEqual(articles.source_problems(a), [])
-            self.assertTrue(articles.source_problems({**a, "sources": a["sources"][:1]}))                      # 2개 이상
+            self.assertEqual(articles.source_problems({**a, "sources": [paper]}), [])                           # 1개도 됨
             fake = {**a, "sources": a["sources"] + [{"url": "https://doi.org/10.9/fake", "cite": "통계청 KOSIS"}]}
             self.assertTrue(any("꾸러미에 없는" in e for e in articles.source_problems(fake)))                   # 가짜 인용
+            self.assertTrue(any("꾸러미에 없는" in e for e in articles.source_problems({**fake, "date": "2026-12-01"})))  # 옛 날짜도
             self.assertTrue(articles.source_problems({**a, "body": "출처 이름 없음"}))                           # 본문에서 불러야
-            only_off = {**a, "sources": [a["sources"][1], {"url": "https://kosis.kr/", "cite": "통계청 KOSIS"}]}
-            self.assertTrue(any("논문" in e for e in articles.source_problems(only_off)))
-            self.assertEqual(articles.source_problems({**only_off, "no_paper_reason": "맞는 논문 없음"}), [])
+            bad_ev = {**paper, "evidence": "tracking expenses doubles savings for everyone"}
+            self.assertTrue(any("evidence" in e for e in articles.source_problems({**a, "sources": [bad_ev]})))  # 초록 밖 주장
+            self.assertTrue(articles.source_problems({**a, "sources": []}))                                      # 꾸러미 있으면 출처 필요
+            self.assertEqual(articles.source_problems({**a, "sources": [], "no_source_reason": "맞는 자료 없음"}), [])
             self.assertEqual(articles.source_problems({**a, "date": "2026-12-17", "sources": []}), [])          # 옛 글
             self.assertEqual(articles.source_problems({**a, "search": "꾸러미 없는 말", "sources": []}), [])     # 꾸러미 없으면 예전대로
-            h = articles.refs_html(a)
+            h = articles.refs_html(fake)
             self.assertIn("삼촌이 참고한 자료", h)
             self.assertIn("A, B 외 (2019). T. <i>V</i>", h)
-            self.assertIn('href="https://kosis.kr/"', h)
-            self.assertIn("citation", articles.ld(a | {"slug": "s", "title": "t", "desc": "d"}, "https://x"))
+            self.assertNotIn("fake", h)
+            ld = articles.ld(fake | {"slug": "s", "title": "t", "desc": "d"}, "https://x")
+            self.assertEqual(ld["citation"], ["https://doi.org/10.1/a", "https://kosis.kr/"])                 # 확인 안 된 주소는 안 나감
         finally:
             articles._PACKS = orig

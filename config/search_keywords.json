@@ -1,5 +1,5 @@
 {
- "_note": "삼촌 글 검색어 후보 (BK 12/14 '가장 핫한 키워드를 추려서 검색어에 노출 시키고 유입 인원을 늘려 꾸준하게'). 사이트 범위(살림·돈) 안의 말만. peak = 검색이 몰리는 달(계절 달력, 키 없을 때 순서). 실제 검색 수는 네이버 검색광고 키워드 도구로 매주 잰다(pipeline.keyword_radar). 새 분류를 만들지 않는다(DIRECTION 2-1). source 가 있는 세금·지원금 검색어는 해마다 숫자가 바뀌므로, 글에 그 해 공식 안내로 확인한 'YYYY년 기준'을 적어야 통과한다(articles.validate). 한 낱말 검색어는 큰 기관·매체가 차지하므로 두세 낱말로 쓴다. covered_by = 낱말 맞춤으로 못 잡는 '이미 쓴 글'을 사람이 적어 둔 것. en = 논문 검색(OpenAlex)용 영어 질의, tag = 공식 자료 묶음(config/official_sources.json).",
+ "_note": "삼촌 글 검색어 후보 (BK 12/14 '가장 핫한 키워드를 추려서 검색어에 노출 시키고 유입 인원을 늘려 꾸준하게'). 사이트 범위(살림·돈) 안의 말만. peak = 검색이 몰리는 달(계절 달력, 키 없을 때 순서). 실제 검색 수는 네이버 검색광고 키워드 도구로 매주 잰다(pipeline.keyword_radar). 새 분류를 만들지 않는다(DIRECTION 2-1). source 가 있는 세금·지원금 검색어는 해마다 숫자가 바뀌므로, 글에 그 해 공식 안내로 확인한 'YYYY년 기준'을 적어야 통과한다(articles.validate). 한 낱말 검색어는 큰 기관·매체가 차지하므로 두세 낱말로 쓴다. covered_by = 낱말 맞춤으로 못 잡는 '이미 쓴 글'을 사람이 적어 둔 것. en = 논문 검색(OpenAlex)용 영어 질의, tag = 공식 자료 묶음(config/official_sources.json). must = 논문 제목·초록에 반드시 있어야 하는 낱말 묶음(묶음마다 하나 이상).",
  "keywords": [
   {
    "q": "연말정산 기간",
@@ -47,7 +47,12 @@
    ],
    "source": "위택스(지방세) 자동차세 안내",
    "en": "prepayment discount tax compliance behavior",
-   "tag": "tax"
+   "tag": "tax",
+   "must": [
+    [
+     "tax"
+    ]
+   ]
   },
   {
    "q": "자동차세 납부 기간",
@@ -57,7 +62,12 @@
    ],
    "source": "위택스(지방세) 자동차세 안내",
    "en": "vehicle tax payment deadline compliance reminder",
-   "tag": "tax"
+   "tag": "tax",
+   "must": [
+    [
+     "tax"
+    ]
+   ]
   },
   {
    "q": "재산세 납부 기간",
@@ -67,7 +77,12 @@
    ],
    "source": "위택스 재산세 안내",
    "en": "property tax payment timing household liquidity",
-   "tag": "tax"
+   "tag": "tax",
+   "must": [
+    [
+     "tax"
+    ]
+   ]
   },
   {
    "q": "종합소득세 신고 방법",
@@ -205,7 +220,14 @@
     12
    ],
    "en": "expense tracking budgeting household financial behavior",
-   "tag": "money"
+   "tag": "money",
+   "must": [
+    [
+     "budget",
+     "expense",
+     "spending"
+    ]
+   ]
   },
   {
    "q": "52주 저금",
@@ -214,7 +236,17 @@
     12
    ],
    "en": "savings challenge commitment device saving behavior",
-   "tag": "money"
+   "tag": "money",
+   "must": [
+    [
+     "savings account",
+     "saving money",
+     "savings behavior",
+     "savers",
+     "household saving",
+     "personal saving"
+    ]
+   ]
   },
   {
    "q": "구독료 정리",
@@ -222,7 +254,12 @@
     1
    ],
    "en": "subscription inertia consumer forgotten subscriptions",
-   "tag": "money"
+   "tag": "money",
+   "must": [
+    [
+     "subscription"
+    ]
+   ]
   },
   {
    "q": "통신비 줄이기",
@@ -231,7 +268,14 @@
     3
    ],
    "en": "mobile phone plan switching consumer inertia overpayment",
-   "tag": "money"
+   "tag": "money",
+   "must": [
+    [
+     "mobile",
+     "phone",
+     "telecom"
+    ]
+   ]
   },
   {
    "q": "전기요금 누진제",
@@ -319,7 +363,15 @@
     1
    ],
    "en": "thermostat setback heating schedule energy savings",
-   "tag": "energy"
+   "tag": "energy",
+   "must": [
+    [
+     "thermostat",
+     "setback",
+     "setpoint",
+     "schedule"
+    ]
+   ]
   },
   {
    "q": "전기장판 전기세",
@@ -378,7 +430,19 @@
     12
    ],
    "en": "window insulation film heat loss residential",
-   "tag": "energy"
+   "tag": "energy",
+   "must": [
+    [
+     "window",
+     "glazing"
+    ],
+    [
+     "film",
+     "bubble",
+     "plastic",
+     "retrofit"
+    ]
+   ]
   },
   {
    "q": "수도 동파",
@@ -387,7 +451,16 @@
     1
    ],
    "en": "frozen water pipes cold weather residential",
-   "tag": "home"
+   "tag": "home",
+   "must": [
+    [
+     "pipe"
+    ],
+    [
+     "freez",
+     "frozen"
+    ]
+   ]
   },
   {
    "q": "김장 비용",
@@ -421,7 +494,14 @@
     10
    ],
    "en": "camping portable power electricity consumption",
-   "tag": "travel"
+   "tag": "travel",
+   "must": [
+    [
+     "camping",
+     "outdoor",
+     "portable"
+    ]
+   ]
   },
   {
    "q": "차박 준비물",
@@ -430,7 +510,18 @@
     11
    ],
    "en": "car camping carbon monoxide safety",
-   "tag": "car"
+   "tag": "car",
+   "must": [
+    [
+     "vehicle",
+     "car"
+    ],
+    [
+     "carbon monoxide",
+     "co poisoning",
+     "sleep"
+    ]
+   ]
   },
   {
    "q": "겨울 타이어 공기압",
@@ -439,7 +530,17 @@
     1
    ],
    "en": "tire pressure cold temperature fuel economy safety",
-   "tag": "car"
+   "tag": "car",
+   "must": [
+    [
+     "tire",
+     "tyre"
+    ],
+    [
+     "pressure",
+     "inflation"
+    ]
+   ]
   },
   {
    "q": "자동차 배터리 방전",
@@ -448,7 +549,18 @@
     1
    ],
    "en": "car battery failure cold weather",
-   "tag": "car"
+   "tag": "car",
+   "must": [
+    [
+     "lead-acid",
+     "lead acid",
+     "12v",
+     "12 v",
+     "starter",
+     "starting",
+     "automotive"
+    ]
+   ]
   },
   {
    "q": "귀성길 준비",
@@ -466,7 +578,8 @@
     9
    ],
    "en": "fuel economy driving behavior fuel cost",
-   "tag": "car"
+   "tag": "car",
+   "covered_by": "car-fuel-cost-mileage-three-homes"
   },
   {
    "q": "해외직구 관세",
@@ -475,7 +588,15 @@
     12
    ],
    "en": "cross-border e-commerce de minimis customs",
-   "tag": "shopping"
+   "tag": "shopping",
+   "must": [
+    [
+     "customs",
+     "tariff",
+     "de minimis",
+     "duty"
+    ]
+   ]
   },
   {
    "q": "직구 반품",
@@ -493,7 +614,17 @@
     12
    ],
    "en": "lithium battery power bank aviation safety",
-   "tag": "travel"
+   "tag": "travel",
+   "must": [
+    [
+     "aircraft",
+     "flight",
+     "aviation",
+     "airline",
+     "cabin",
+     "air transport"
+    ]
+   ]
   },
   {
    "q": "해외여행 전압 플러그",
@@ -536,7 +667,13 @@
     12
    ],
    "en": "unclaimed financial assets dormant accounts",
-   "tag": "money"
+   "tag": "money",
+   "must": [
+    [
+     "unclaimed",
+     "dormant"
+    ]
+   ]
   }
  ]
 }
