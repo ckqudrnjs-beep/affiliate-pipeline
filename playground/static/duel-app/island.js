@@ -38,7 +38,7 @@
   const keys = {};
   let fragAim = null;   // 콩알탄 겨누기 { key | tid | mouse }
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄. 수류탄을 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐
-  let driveTP = false, drvYawPrev = null;
+  let driveTP = false, drvYawPrev = null, lookT = 0;
   let fpsShow = (function () { try { return QS.get("fps") === "1" || localStorage.getItem("isleFps") === "1"; } catch (e) { return false; } })(), fpsSA = 0, fpsSN = 0;   // F 키: 화면 왼쪽 위에 FPS·화질 단계   // 12/14 BK: 운전은 1인칭(V 로 3인칭 전환)
   let mouseDown = false, firePress = false, rmb = false, usePress = false, jumpPress = false, crouchToggle = false, slotReq = -1, healReq = false, fragReq = false, reloadReq = false;
 
@@ -2040,6 +2040,7 @@
       if (document.pointerLockElement !== cv || !inMatch) return;
       const sens = 0.0022 * (adsAmt > 0.5 ? (vmId === "sniper" ? 0.3 : 0.95 / adsZoom()) : 1);
       yaw -= e.movementX * sens; pitch -= e.movementY * sens;
+      if (e.movementX || e.movementY) lookT = performance.now();   // 운전 중 둘러보기: 손을 놓으면 앞으로 돌아옴
       pitch = Math.max(-1.45, Math.min(1.45, pitch));
     });
     addEventListener("wheel", e => {
@@ -2055,7 +2056,7 @@
     $("minimap").addEventListener("click", () => { mapBig = !mapBig; });
     if (TOUCH) setupTouch();
   }
-  const touch = { mx: 0, mz: 0, moveId: null, lookId: null, lx: 0, ly: 0, fire: false, ads: false, crouch: false, lookAt: 0 };
+  const touch = { mx: 0, mz: 0, moveId: null, lookId: null, lx: 0, ly: 0, fire: false, ads: false, crouch: false, lookAt: 0, gas: false, brake: false };
   function setupTouch() {
     const base = $("t-stick-base"), knob = $("t-stick"), mv = $("t-move"), lk = $("t-look");
     let ox = 0, oy = 0;
@@ -2078,7 +2079,7 @@
           touch.lx = t.clientX; touch.ly = t.clientY;
           const sens = 0.0062 * (adsAmt > 0.5 ? (vmId === "sniper" ? 0.3 : 0.85 / adsZoom()) : 1);
           yaw -= dx * sens; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * sens));
-          touch.lookAt = performance.now();
+          touch.lookAt = lookT = performance.now();
         }
       }
     };
@@ -2099,7 +2100,11 @@
     }
     const tap = (id, fn) => $(id).addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); fn($(id)); }, { passive: false });
     tap("tb-ads", b => { touch.ads = !touch.ads; b.classList.toggle("on", touch.ads); });
-    tap("tb-jump", () => { jumpPress = true; });
+    tap("tb-jump", () => { jumpPress = true; touch.brake = true; });
+    { const jb = $("tb-jump"), off = () => { touch.brake = false; }; jb.addEventListener("touchend", off); jb.addEventListener("touchcancel", off); }
+    { let gb = $("tb-gas"); if (!gb) { gb = document.createElement("button"); gb.className = "tb"; gb.id = "tb-gas"; gb.textContent = "가속"; $("tb-jump").parentNode.appendChild(gb); }   // 운전할 때만 보임(island.css)
+      gb.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); touch.gas = true; gb.classList.add("on"); }, { passive: false });
+      const off = () => { touch.gas = false; gb.classList.remove("on"); }; gb.addEventListener("touchend", off); gb.addEventListener("touchcancel", off); }
     tap("tb-crouch", b => { crouchToggle = !crouchToggle; b.classList.toggle("on", crouchToggle); });
     tap("tb-reload", () => { reloadReq = true; });
     tap("tb-use", () => { usePress = true; });
@@ -2171,6 +2176,17 @@
     let mx = 0, mz = 0;
     if (keys.KeyW) mz -= 1; if (keys.KeyS) mz += 1; if (keys.KeyA) mx -= 1; if (keys.KeyD) mx += 1;
     if (TOUCH && touch.moveId != null) { mx = touch.mx; mz = touch.mz; }
+    const driving = player.veh >= 0 && player.seat === 0;
+    if (driving && TOUCH) {
+      // 12/15 BK '차·오토바이 조작이 쉽지 않다'(폰): 왼쪽 막대 = 밀면 감·좌우 꺾기·아래로 당기면 서고 뒤로. 가운데 18% 는 안 먹음(엄지 흔들림),
+      // 꺾기는 가운데 근처를 부드럽게(제곱에 가깝게). 옆으로만 밀어도 앞으로 가며 돎(옆으로 밀면 차가 서 버리던 것). '가속' 누르고 있으면 막대는 꺾기만
+      const m = Math.hypot(mx, mz), dz = 0.18;
+      if (m < dz) { mx = 0; mz = 0; } else { const k = Math.min(1, (m - dz) / (1 - dz)) / m; mx *= k; mz *= k; }
+      const sx = mx, sy = mz;
+      mx = Math.sign(sx) * Math.pow(Math.abs(sx), 1.5);
+      mz = sy > 0.3 ? sy : -Math.min(1, Math.max(-sy, Math.abs(sx) * 0.9));
+      if (touch.gas && sy <= 0.3) mz = -1;
+    }
     inp.mx = mx; inp.mz = mz;
     // 반동이 조준에 들어감(쏠 때 위로 튐 → 천천히 돌아옴)
     inp.yaw = yaw + yawKick; inp.pitch = pitch + pitchKick;
@@ -2178,6 +2194,7 @@
     inp.ads = rmb || touch.ads;
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
     inp.jump = jumpPress; jumpPress = false;
+    if (driving && (keys.Space || touch.brake)) inp.jump = true;   // 운전 중 Space·'멈춤'은 누르고 있는 동안 계속 멈춤(한 번 눌림 → 1/60초만 걸리던 것)
     if (inp.jump) { crouchToggle = false; $("tb-crouch") && $("tb-crouch").classList.remove("on"); }
     inp.crouch = crouchToggle;   // 앉은 채 점프 누르면 같은 순간에 일어나서 바로 뜀
     inp.use = usePress; usePress = false;
@@ -2673,7 +2690,7 @@
       const v = inV || vNear, nm = v.kind === "jeep" ? "지프" : "오토바이", D = S.VEH[v.kind];
       const hp = `<span class="vhp"><i style="width:${Math.max(0, v.hp / D.hp * 100).toFixed(0)}%"></i></span>`;
       const free = v.seats.filter(x => x < 0).length;
-      const html = inV ? `${MOBILE ? "" : "<kbd>E</kbd>"}내리기 · ${nm} ${f.seat === 0 ? (MOBILE ? "운전 중 · 왼쪽 막대로 몰기" : "운전 중 · <kbd>W</kbd><kbd>S</kbd> 가고 서기 · <kbd>A</kbd><kbd>D</kbd> 꺾기 · <kbd>Space</kbd> 멈춤 · <kbd>V</kbd> " + (driveTP ? "1인칭" : "3인칭")) : "뒷자리 · 쏠 수 있음"} ${hp}`
+      const html = inV ? `${MOBILE ? "" : "<kbd>E</kbd>"}내리기 · ${nm} ${f.seat === 0 ? (MOBILE ? "운전 · 막대 민 쪽으로 감 · 당기면 섬·뒤로" : "운전 · <kbd>W</kbd> 가기 <kbd>S</kbd> 서기·뒤로 · <kbd>A</kbd><kbd>D</kbd> 꺾기 · <kbd>Space</kbd> 멈춤 · 마우스 둘러보기(놓으면 앞) · <kbd>V</kbd> " + (driveTP ? "1인칭" : "3인칭")) : "뒷자리 · 쏠 수 있음"} ${hp}`
         : `${MOBILE ? "" : "<kbd>E</kbd>"}타기 · ${nm} <span style="opacity:.7">(${v.seats[0] < 0 ? "운전석" : "빈 자리 " + free})</span> ${hp}`;
       setHTML("prompt", html);
       pe.classList.remove("hidden"); pe.classList.toggle("drv", !!inV);
@@ -3001,6 +3018,7 @@
       if (drvYawPrev == null) { yaw = v.yaw; pitch = v.kind === "moto" ? -0.24 : -0.06; } else yaw += wrap(v.yaw - drvYawPrev);
       drvYawPrev = v.yaw;
       const rel = Math.max(-1.9, Math.min(1.9, wrap(yaw - v.yaw))); yaw = v.yaw + rel; pitch = Math.max(-0.7, Math.min(0.55, pitch));
+      drvRecenter(v, dt, v.kind === "moto" ? -0.24 : -0.06);
       if (!_se) { _se = new THREE.Euler(); _sqv = new THREE.Quaternion(); _sv = new THREE.Vector3(); }
       _se.set(pt, v.yaw, rl, "YXZ"); _sqv.setFromEuler(_se);
       _sv.set(sl[0], sl[1] + (v.kind === "moto" ? 0.86 : 0.92), sl[2] + 0.34).applyQuaternion(_sqv);
@@ -3011,7 +3029,8 @@
       driveCam = null;
       if (window.ISLE_VEH) window.ISLE_VEH.cut = v.kind === "jeep" ? { id: v.id, h: 1.68 } : null;   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림. 12/15: 1.5 → 1.68(운전대 윗반이 잘려 안 보이던 것, 앞유리 윗틀 1.8 은 그대로 잘림)
     } else if (f.alive && f.veh >= 0 && f.seat === 0 && st.vehicles[f.veh]) {
-      drvYawPrev = null;
+      // 12/15 BK '조작이 쉽지 않다': 3인칭도 차가 돌면 사진기가 같이 돎(전엔 그대로 있어 1.5초 꺾으면 차를 옆에서 보게 됨, 오토바이 94°), 둘러본 건 놓으면 뒤로 돌아옴
+      { const v = st.vehicles[f.veh], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); if (drvYawPrev == null) { yaw = v.yaw; pitch = -0.1; } else yaw += wrap(v.yaw - drvYawPrev); drvYawPrev = v.yaw; drvRecenter(v, dt, -0.1); }
       // 운전: 3인칭(V)(마우스·오른쪽 화면으로 둘러봄), 몸은 앉은 병사
       const v = st.vehicles[f.veh], back = v.kind === "jeep" ? 7.2 : 5.2, up = v.kind === "jeep" ? 2.9 : 2.3;
       const pk = Math.max(-0.35, Math.min(0.9, -pitch * 0.8 + 0.18));
@@ -3136,6 +3155,12 @@
   }
   let stepAcc = 0, wallTuck = 0;
   let _tmpV = null;
+  // 운전 중 둘러보기: 마우스·오른쪽 화면을 0.7초 놓고 움직이는 중이면 앞(3인칭은 차 뒤)으로 부드럽게 돌아옴. 그림 쪽만(시뮬레이션과 무관)
+  function drvRecenter(v, dt, p0) {
+    if (performance.now() - lookT < 700 || Math.abs(v.v) < 1.5) return;
+    const k = Math.min(1, dt * 2.4); let d = yaw - v.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+    yaw -= d * k; pitch += (p0 - pitch) * k;
+  }
   let driveRig = null, driveCam = null, driveLook = null, seatCamY = null, driveChkT = 0, driveK = 1, driveKs = 1;
   // 차에 앉은 몸: 웅크린 동작을 엉덩이가 자리에 닿게 내림, 운전석은 차 앞을 봄
   // 탈것에 탄 몸: 그려진 차(기울기 포함)의 자리 위에 붙임. 앉는 자리는 앉은 자세(엉덩이 = 방석 위), 지프 뒤 짐칸은 서 있음

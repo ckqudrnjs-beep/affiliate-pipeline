@@ -1519,9 +1519,11 @@ window.ISLE_SIM = (() => {
     } else if (!(v.nudgeT > 0)) v.stk = null;
     if (v.nudgeT > 0) { v.nudgeT -= dt; v.v = -v.nudgeD * 3.2; v.yaw += v.nudgeS * 1.2 * dt * v.nudgeD; }
     // 꺾기: 빠를수록 덜 꺾이고, 서 있으면 안 돎
-    v.steer += (str - v.steer) * Math.min(1, dt * 6);
-    const sp = Math.abs(v.v);
-    v.yaw += v.steer * D.turn * Math.min(1, sp / 5) * (1 - Math.min(0.45, sp / D.maxV * 0.45)) * Math.sign(v.v) * dt * (hand ? 1.5 : 1);
+    // 12/15 BK '조작이 쉽지 않다': 빠를수록 핸들이 천천히 감기고(툭 건드려도 휙 안 돎), 손을 떼면 빨리 가운데로 돌아옴. 빠를 때 덜 꺾임(최고 속도에서 60%)
+    const sp = Math.abs(v.v), spF = Math.min(1, sp / D.maxV);
+    const back = Math.abs(str) < Math.abs(v.steer) - 0.01 || str * v.steer < 0;
+    v.steer += (str - v.steer) * Math.min(1, dt * (back ? 10 : 6.5 - 3 * spF));
+    v.yaw += v.steer * D.turn * Math.min(1, sp / 5) * (1 - 0.6 * spF) * Math.sign(v.v) * dt * (hand ? 1.5 : 1);
     let nx = v.x + fx * v.v * dt, nz = v.z + fz * v.v * dt;
     // 깊은 바다·섬 끝
     if (heightAt(w, nx, nz) < -1.1 || Math.hypot(nx, nz) > MAP / 2 - 12) { nx = v.x; nz = v.z; v.v *= -0.2; }
