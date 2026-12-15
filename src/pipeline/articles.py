@@ -211,7 +211,7 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
         elif not 0 <= a.get("title", "").find(q) <= 10 or q not in a.get("desc", ""):
             err.append(f"검색어 '{q}'를 제목 맨 앞쪽(10자 안에서 시작)과 desc 에 그대로 넣기")
         err += tax_problems(a, q)
-        err += source_problems(a)
+    err += source_problems(a)  # sources 를 적었으면 날짜와 상관없이 꾸러미 안이어야
     if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")) and not ASSUME_MARK.search(a.get("title", "")):
         err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'처럼 조건을 적거나 제목에서 숫자를 빼기")
     return err

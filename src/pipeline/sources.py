@@ -37,10 +37,10 @@ REPUTABLE = ("Elsevier", "Springer", "Wiley", "Taylor & Francis", "SAGE", "Oxfor
              "MDPI", "IOP Publishing", "Emerald", "University of Chicago Press", "MIT Press", "American Psychological Association",
              "Institute of Electrical and Electronics Engineers", "BMJ", "JAMA", "Frontiers Media", "Annual Reviews", "INFORMS",
              "Korea", "Bank of Korea")
-BLOCK = ("International Journal of Research", "IJRASET", "IRJMETS", "International Research Journal", "Journal of Emerging Technologies",
+BLOCK = ("IOSR", "Scientific Research Publishing", "Advances in Business Research", "International Journal of Research", "IJRASET", "IRJMETS", "International Research Journal", "Journal of Emerging Technologies",
          "International Journal of Scientific", "International Journal of Innovative", "International Journal of Engineering Research")
 MIN_CITED = 15
-MIN_CITED_UNKNOWN = 30
+MIN_CITED_UNKNOWN = 100
 
 
 def today_kst() -> dt.date:
@@ -72,10 +72,17 @@ def quality_ok(w: dict) -> bool:
         return False
     cited = w.get("cited_by_count", 0)
     known = any(r.lower() in (host + " " + venue).lower() for r in REPUTABLE)
-    return cited >= (MIN_CITED if known else MIN_CITED_UNKNOWN) or (known and src.get("is_in_doaj") and cited >= 5)
+    if any(b.lower() in host.lower() for b in BLOCK):
+        return False
+    if known:
+        return cited >= MIN_CITED or (bool(src.get("is_in_doaj")) and cited >= 5)
+    return cited >= MIN_CITED_UNKNOWN or (bool(src.get("is_in_doaj")) and cited >= MIN_CITED)  # 모르는 곳: 인용 100회 또는 DOAJ+15회
 
 
-STOP = {"and", "the", "of", "for", "in", "on", "with", "household", "households", "residential", "consumer", "behavior", "behaviour"}
+STOP = {"and", "the", "of", "for", "in", "on", "with", "household", "households", "residential", "consumer", "behavior", "behaviour",
+        # 흔해서 제목 핵심어로 세지 않는 말 (감독관 12/15: electric·space 로 우주 추진 논문이 붙음)
+        "energy", "electric", "electricity", "power", "consumption", "use", "cost", "costs", "spending", "children", "parents",
+        "safety", "food", "space", "winter", "summer", "cold", "money", "home", "indoor", "family"}
 
 
 def _stem(w: str) -> str:
@@ -160,14 +167,25 @@ def load_packs(path: pathlib.Path = PACKS) -> dict:
         return {}
 
 
-def merge(old: dict | None, new: dict) -> dict:
-    """꾸러미는 덧붙이기만 한다: 이미 올린 글이 인용한 주소가 다시 모을 때 빠지면 그 글의 검사·참고 목록이 깨지므로."""
+def merge(old: dict | None, new: dict, cited: set[str] = frozenset()) -> dict:
+    """다시 모을 때 옛 자료는 글이 이미 인용한 주소만 남긴다(올린 글의 검사·참고 목록이 깨지지 않게).
+    인용 안 된 옛 자료는 새 기준(거름 강화·철회 등)으로 다시 모은 결과로 바꾼다."""
     if not old:
         return new
     out = dict(new)
     for key in ("papers", "official"):
         seen = {s["url"] for s in new.get(key, [])}
-        out[key] = new.get(key, []) + [s for s in old.get(key, []) if s["url"] not in seen]
+        out[key] = new.get(key, []) + [s for s in old.get(key, []) if s["url"] not in seen and s["url"] in cited]
+    return out
+
+
+def cited_urls(d: str = "data/articles") -> set[str]:
+    out = set()
+    for f in pathlib.Path(d).glob("*.json"):
+        try:
+            out |= {s.get("url", "") for s in json.loads(f.read_text(encoding="utf-8")).get("sources") or []}
+        except (OSError, ValueError):
+            pass
     return out
 
 
@@ -177,7 +195,7 @@ RADAR = pathlib.Path("data/seo/keywords.json")
 def targets(topics: list[dict], kws: dict[str, dict], radar: list[dict] | None = None, n: int = AHEAD) -> list[dict]:
     """주제 목록의 안 쓴 앞쪽 n개 + 레이더 표 위쪽(아직 글 없는) n개. 예약 글이 표 위쪽에서 고를 수도 있어서 둘 다 모은다."""
     qs = [t["search"] for t in topics if not t.get("done") and t.get("search") in kws][:n]
-    qs += [r["q"] for r in (radar or []) if not r.get("covered") and r["q"] in kws][:n]
+    qs += [r["q"] for r in (radar or []) if not r.get("covered") and not r.get("source") and r["q"] in kws][:n]  # 세금은 자동 글이 건너뛸 수 있어 빼고 그다음
     return [kws[q] for q in dict.fromkeys(qs)]
 
 
@@ -189,13 +207,14 @@ def main(argv: list[str] | None = None) -> int:
     radar = json.loads(RADAR.read_text(encoding="utf-8")).get("rows", []) if RADAR.exists() else []
     todo = [kws[a] for a in argv if a in kws] if argv else targets(json.loads(TOPICS.read_text(encoding="utf-8")), kws, radar)
     packs = load_packs()
+    cited = cited_urls()
     for kw in todo:
         old = packs.get(kw["q"])
         if old and not argv and (today - dt.date.fromisoformat(old["checked"])).days < MAX_AGE_DAYS and old.get("papers"):
             print(f"{kw['q']}: {old['checked']} 꾸러미 그대로")
             continue
         try:
-            packs[kw["q"]] = merge(packs.get(kw["q"]), build_pack(kw, official, today))
+            packs[kw["q"]] = merge(packs.get(kw["q"]), build_pack(kw, official, today), cited)
         except Exception as e:  # 한 주제가 실패해도 나머지는 모은다
             print(f"{kw['q']}: 실패 {type(e).__name__} {str(e)[:100]}", file=sys.stderr)
             continue
