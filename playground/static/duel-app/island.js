@@ -1485,7 +1485,7 @@ vec3 isleSkin(vec3 c) {
       const S2 = (c, r, x) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: 0.05 }, x || {}));
       pickMat = { vest: S2("#4d5638", 0.9), vest2: S2("#3c4430", 0.9), strap: S2("#2f3326", 0.85), can: S2("#4f5a3a", 0.6, { metalness: 0.4 }), canDark: S2("#2f3527", 0.55, { metalness: 0.5 }), pouch: S2("#5e6447", 0.92), white: S2("#efeadc", 0.9), teal: S2("#3fae8c", 0.6, { emissive: "#1a5a48", emissiveIntensity: 0.3 }) };
     }
-    if (p.kind === "smoke") { if (u.beam) u.beam.material.color.set("#cfd8e2"); if (u.ring) u.ring.material.color.set("#cfd8e2"); }   // 연막탄: 연기색 빛
+    if (p.kind === "smoke") { if (u.beam) u.beam.material.color.set("#cfd8e2"); if (u.ring) u.ring.material.color.set("#cfd8e2"); if (u.rim) u.rim.material.color.set("#cfd8e2"); }   // 연막탄: 연기색 빛
     if (u.beam) {
       const col = u.beam.material.color.clone();
       u.beam.geometry = pickGeo.beam;
@@ -3394,10 +3394,10 @@ vec3 isleSkin(vec3 c) {
       if (d >= 140) return;
       if (!near) {
         if (fb && nFar < 900) { m.updateMatrix(); u.beam.updateMatrix(); mt.multiplyMatrices(m.matrix, u.beam.matrix); fb.setMatrixAt(nFar, mt); cc.copy(u.beam.material.color).multiplyScalar(u.beam.scale.y > 2 ? 0.45 : 0.2); fb.setColorAt(nFar, cc); nFar++; }
-        else { u.item.visible = false; if (u.ring) u.ring.visible = false; u.beam.material.opacity = u.beam.scale.y > 2 ? 0.45 : 0.2; }
+        else { u.item.visible = false; if (u.ring) u.ring.visible = false; if (u.rim) u.rim.visible = false; u.beam.material.opacity = u.beam.scale.y > 2 ? 0.45 : 0.2; }
         return;
       }
-      u.item.visible = true; if (u.ring) u.ring.visible = true;
+      u.item.visible = true; if (u.ring) u.ring.visible = true; if (u.rim) u.rim.visible = true;
       u.item.rotation.y = t * 0.6 + u.phase;
       u.item.position.y = 1.1 + Math.sin(t * 2 + u.phase) * 0.06;
       u.beam.material.opacity = (u.beam.scale.y > 2 ? 0.45 : 0.2) * Math.min(1, d / 10 + 0.15);
@@ -3408,11 +3408,12 @@ vec3 isleSkin(vec3 c) {
         u.ped.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ped.matrix); pi.ped.setMatrixAt(nPed, mt);
         if (u.ring) { u.ring.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ring.matrix); pi.ring.setMatrixAt(nPed, mt); pi.ring.setColorAt(nPed, u.ring.material.color); }
         else pi.ring.setMatrixAt(nPed, mt.makeScale(0, 0, 0));
-        nPed++; u.beam.visible = false; u.ped.visible = false; if (u.ring) u.ring.visible = false;
+        if (u.rim) { u.rim.updateMatrix(); mt.multiplyMatrices(m.matrix, u.rim.matrix); pi.rim.setMatrixAt(nPed, mt); pi.rim.setColorAt(nPed, u.rim.material.color); } else pi.rim.setMatrixAt(nPed, mt.makeScale(0, 0, 0));
+        nPed++; u.beam.visible = false; u.ped.visible = false; if (u.ring) u.ring.visible = false; if (u.rim) u.rim.visible = false;
       }
     });
     if (fb) { fb.count = nFar; fb.instanceMatrix.needsUpdate = true; if (fb.instanceColor) fb.instanceColor.needsUpdate = true; fb.visible = nFar > 0; }
-    if (pedI) { for (const k of ["ped", "ring"]) { const q = pedI[k]; q.count = nPed; q.visible = nPed > 0; q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; } }
+    if (pedI) { for (const k of ["ped", "ring", "rim"]) { const q = pedI[k]; q.count = nPed; q.visible = nPed > 0; q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; } }
   }
   let pedI = null, nPed = 0;
   function pedInst(u) {
@@ -3421,7 +3422,10 @@ vec3 isleSkin(vec3 c) {
       const ped = new THREE.InstancedMesh(u.ped.geometry, u.ped.material, 400); ped.receiveShadow = true; ped.frustumCulled = false; ped.count = 0;
       const ring = new THREE.InstancedMesh(u.ring.geometry, new THREE.MeshBasicMaterial({ color: "#ffffff", map: u.ring.material.map, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 400); ring.frustumCulled = false; ring.count = 0; ring.renderOrder = 1;   // r3: 빛 원(더하기)
       ring.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(400 * 3), 3);
-      scene.add(ped, ring); pedI = { ped, ring };
+      // 12/16 감독관 r3: 밝은 풀·모래 위에선 빛 원(더하기)이 거의 안 보임 → 예전 등급 색 육각 테두리(보통 섞기)를 함께
+      const rim = new THREE.InstancedMesh(u.rim.geometry, new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.9 }), 400); rim.frustumCulled = false; rim.count = 0;
+      rim.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(400 * 3), 3);
+      scene.add(ped, ring, rim); pedI = { ped, ring, rim };
     }
     return pedI;
   }

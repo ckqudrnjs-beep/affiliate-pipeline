@@ -82,7 +82,8 @@
   #lobby .go:disabled{opacity:.45}
   #lobby .ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5)}
   #lobby input{font:800 28px ui-monospace,monospace;letter-spacing:5px;text-transform:uppercase;width:9ch;text-align:center;padding:6px;border-radius:10px;border:0;margin:6px 0}
-  #lobby .msg{min-height:20px;font-size:14px;color:#ffb4a3;margin-top:6px}
+  #lobby .msg{font-size:14px;color:#ffb4a3;margin:2px 0 8px}
+  #lobby .msg:empty{display:none}
   #lobby .seg{display:inline-flex;background:rgba(0,0,0,.25);border:2px solid rgba(255,255,255,.35);border-radius:24px;padding:3px;gap:2px;margin:4px 0}
   #lobby .seg button{background:transparent;color:#fff;border-radius:20px;padding:6px 16px;min-height:38px;font-size:15px}
   #lobby .seg button.on{background:#3fe0c5;color:#06302a}
@@ -113,7 +114,7 @@
     box.innerHTML = '<button id="net-make" disabled>같이 하기</button><button id="net-join" disabled>방 고르기·코드</button>';   // 12/16 BK: 같이 하기 = 한 번에 빠른 입장, 서버·방·코드는 두 번째 단추
     bs.insertAdjacentElement("afterend", box);
     const lb = document.createElement("div"); lb.id = "lobby"; lb.className = "hidden";
-    lb.innerHTML = '<div class="card"><h2>같이 하기 방</h2><div id="lb-body"></div><div class="msg" id="lb-msg"></div></div>';
+    lb.innerHTML = '<div class="card"><h2>같이 하기 방</h2><div class="msg" id="lb-msg"></div><div id="lb-body"></div></div>';   // 12/16 감독관 r3: 알림은 제목 바로 밑(휴대폰 가로 화면에서 접힌 아래로 숨지 않게)
     document.body.appendChild(lb);
     // 모델을 다 불러오면 '시작' → '혼자 하기', 방 버튼 켬
     const inv = (QS.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");   // 초대 링크(?room=코드)로 왔으면 준비되는 대로 그 방으로
@@ -205,7 +206,7 @@
     try { await navigator.clipboard.writeText(url); msg("링크를 복사했어요 · 친구에게 붙여 넣어 보내 주세요"); return; } catch (e) {}
     msg(url);   // 복사도 안 되면 주소를 그대로 보여 줌(길게 눌러 복사)
   }
-  function msg(t) { $("lb-msg").textContent = t; }
+  function msg(t) { $("lb-msg").textContent = t; if (t) { const c = $("lobby").querySelector(".card"); if (c) c.scrollTop = 0; } }
   function joinForm(back) {
     stopPoll();
     show('<div class="hint">친구가 알려 준 방 코드(4~6자)</div><input id="lb-code" maxlength="6" autocomplete="off"><div class="row"><button class="go" id="lb-go">들어가기</button><button class="ghost" id="lb-x">닫기</button></div>');

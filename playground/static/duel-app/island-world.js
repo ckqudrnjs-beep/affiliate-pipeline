@@ -1539,6 +1539,8 @@ window.ISLE_WORLD = (() => {
     // r3(비평 '분홍·파랑 네모 테두리가 디버그 표시 같음'): 각진 테두리 → 바닥에 번지는 부드러운 빛 원(가운데는 받침이 가림)
     const ringMat = new THREE.MeshBasicMaterial({ color: tierCol, map: glowDiscTex(), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     const ring = new THREE.Mesh(M("pedGlow", () => { const q = new THREE.PlaneGeometry(2.2, 2.2); q.rotateX(-Math.PI / 2); return q; }), ringMat); ring.position.y = 0.03; ring.renderOrder = 1; g.add(ring);
+    // 12/16 감독관 r3: 밝은 풀·모래에서도 읽히게 예전 등급 색 육각 테두리(보통 섞기)를 빛 원과 함께
+    const rim = new THREE.Mesh(M("pedRing", () => new THREE.TorusGeometry(0.6, 0.035, 4, 6)), new THREE.MeshBasicMaterial({ color: tierCol, transparent: true, opacity: 0.9 })); rim.rotation.x = Math.PI / 2; rim.rotation.z = Math.PI / 6; rim.position.y = 0.19; g.add(rim);
     // 빛기둥(멀리서도 보이게, 무기만 크게)
     const beamMat = new THREE.MeshBasicMaterial({ color: tierCol, transparent: true, opacity: p.kind === "weapon" ? 0.32 : 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const beam = new THREE.Mesh(M("beamGeo", () => { const b = new THREE.CylinderGeometry(0.025, 0.04, 1, 6, 1, true); b.translate(0, 0.5, 0); return b; }), beamMat);
@@ -1575,7 +1577,7 @@ window.ISLE_WORLD = (() => {
     }
     item.traverse(o => { if (o.isMesh) o.castShadow = true; });
     g.position.set(p.x, p.y, p.z);
-    g.userData = { item, beam, ring, ped, phase: Math.random() * 6 };
+    g.userData = { item, beam, ring, rim, ped, phase: Math.random() * 6 };
     return g;
   }
 
