@@ -1,0 +1,20 @@
+{
+ "겨울 타이어 공기압": {
+  "search": "겨울 타이어 공기압",
+  "checked": "2026-12-16",
+  "en": "tire pressure cold temperature fuel economy safety",
+  "papers": [],
+  "official": [
+   {
+    "kind": "official",
+    "name": "오피넷(한국석유공사)",
+    "url": "https://www.opinet.co.kr/"
+   },
+   {
+    "kind": "official",
+    "name": "한국교통안전공단",
+    "url": "https://www.kotsa.or.kr/"
+   }
+  ]
+ }
+}
