@@ -1092,6 +1092,7 @@ window.ISLE_TOWN = (() => {
       for (const q of inMeshes.splice(0)) { root.remove(q.grp); q.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
       mkInner(buildTownMeshes(world, opts, M, new THREE.Group(), signTex, true).inner);
       void vis0;
+      if (window.__isleWarm) setTimeout(window.__isleWarm, 0);   // 12/16 초반 렉: 늦게 온 가구 셰이더도 미리 번역
     });
     const COVER_U = { uCamP: { value: new THREE.Vector2(0, 0) }, uIn: { value: 52 } };
     if (coverG.v) {   // 먼 엄폐 상자: 집 가운데가 방 안 살림 거리(uIn) 안이면 꼭짓점을 화면 밖으로(그 집 칸은 모델이 보임) → 둘 다 안 보이는 틈 없음
