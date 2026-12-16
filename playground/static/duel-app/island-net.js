@@ -10,6 +10,7 @@
   const QS = new URLSearchParams(location.search);
   const core = () => window.__isleCore, SIM = () => window.ISLE_SIM;
   const NET = window.ISLE_NET = { active: false, role: null, guestStep, hostInputs, hostAfter };
+  NET.loadChanged = () => { if (ws && !NET.active) sendCos(); };   // 팀전 시작 무기를 바꾸면 방 사람들에게 다시 알림
   NET.alpha = () => Math.max(0, Math.min(1, acc * 60));   // 그림 보간: 다음 계산까지 남은 비율(island.js riApply)
   let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0, openSent = false, lbWait = false;
   // 팀전(12/13): 방장이 방식(혼자/듀오/4대4)을 고름. 팀 = 방 목록 순서대로(친구끼리 앞자리부터 한 팀), 빈 자리는 봇
@@ -41,7 +42,8 @@
   const API = QS.get("coopapi") || "/api/coop/isle";
   function wsUrl(r) { const base = QS.get("coopws") || ((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/coop"); return base + "?r=" + r + "&n=" + encodeURIComponent(nick) + "&c=isle"; }
   const cosMap = {};   // 사람 id → 꾸미기 글(island-prog parseCos 가 아는 id 만 남김)
-  function sendCos() { const P = window.ISLE_PROG; if (P) send({ k: "cos", c: P.cosCode() }); }
+  const loMap = {};   // 사람 id → 팀전 시작 무기 'rifle.pistol'(12/16)
+  function sendCos() { const P = window.ISLE_PROG; if (P) send({ k: "cos", c: P.cosCode() }); const c = core(); if (c && c.loadCode) send({ k: "lo", c: c.loadCode() }); }
   if (window.ISLE_PROG) window.ISLE_PROG.onChange(() => { if (ws && !NET.active) sendCos(); });
   function send(o) { if (ws && ws.readyState === 1) { const s = typeof o === "string" ? o : J(o); if (s.length <= 6000) ws.send(s); } }
 
@@ -185,6 +187,10 @@
     const n = peers.filter(p => !H.some(h => h[0] === p.id)).length;
     ag.textContent = n ? `한 판 더 · 새로 온 친구 ${n}명이 기다려요` : "한 판 더";
   }
+  function loadRow() {   // 12/16 팀전 시작 무기(누구나 자기 것)
+    const c = core(), W = SIM().WEAPONS, a = (c && c.loadCode ? c.loadCode() : "rifle.pistol").split(".");
+    return `<div class="seg"><button id="lb-lp" class="on">주무기 · ${W[a[0]].kind} ›</button><button id="lb-ls" class="on">보조무기 · ${W[a[1]].kind} ›</button></div>`;
+  }
   function lobbyView() {
     const isHost = hostId === myId, list = roster(), sz = TEAM_SZ[mode] || 1;
     const teamOf = i => Math.floor(i / sz), myTeam = teamOf(Math.max(0, list.findIndex(p => p.id === myId)));
@@ -192,7 +198,7 @@
     const bots = 8 - list.length;
     const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div><div class="seg"><button id="lb-rule" class="on">규칙 · ${RULE_NAME[rule]} ›</button><button id="lb-var" class="on">날씨 · ${VAR_NAME[vr]} ›</button></div>` : "";
     show(`<div class="hint">이 코드를 친구에게 알려 주세요 · 최대 8명(빈 자리는 봇)</div><div class="code">${code}</div>
-      ${pick}<div class="modeline">방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]} · 규칙: ${RULE_NAME[rule]} · 날씨: ${VAR_NAME[vr]}${sz > 1 ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
+      ${pick}${sz > 1 ? loadRow() : ""}<div class="modeline">방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]} · 규칙: ${RULE_NAME[rule]} · 날씨: ${VAR_NAME[vr]}${sz > 1 ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
       <ul>${list.map((p, i) => `<li>${tm(i)}${esc(p.name)}${p.id === hostId ? "<i>방장</i>" : ""}${p.id === myId ? "<i>나</i>" : ""}</li>`).join("")}${bots > 0 ? `<li class="bot">${sz > 1 ? "남은 자리" : ""} 봇 ${bots}명${sz > 1 ? " (팀 빈자리를 채움)" : ""}</li>` : ""}</ul>
       <div class="row">${isHost ? '<button class="go" id="lb-start">시작</button>' : `<div class="hint">${lbWait ? "방장이 앞 판 결과를 보고 있어요 · '한 판 더'를 누르면 같이 시작해요" : "방장이 시작하면 바로 섬으로 갑니다"}</div>`}<button class="ghost" id="lb-leave">나가기</button></div>`);
     if (isHost) {
@@ -201,6 +207,7 @@
       $("lb-rule").onclick = () => { rule = RULES[(RULES.indexOf(rule) + 1) % RULES.length]; try { localStorage.setItem("isleRule", rule); } catch (e) {} sendLobby(); lobbyView(); };
       $("lb-var").onclick = () => { vr = VARS[(VARS.indexOf(vr) + 1) % VARS.length]; try { localStorage.setItem("isleVar", vr); } catch (e) {} sendLobby(); lobbyView(); };
     }
+    for (const k of ["p", "s"]) { const b = $("lb-l" + k); if (b) b.onclick = () => { const c = core(); if (c && c.cycleLoad) { c.cycleLoad(k); sendCos(); lobbyView(lbOrder); } }; }
     $("lb-leave").onclick = () => { const sv = serverOf(code); leaveRoom(); if (sv) { view = sv; drawServer(sv); refresh(); startPoll(); } else hideLobby(); };
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -232,6 +239,7 @@
   function onMsg(data) {
     let o; try { o = JSON.parse(data); } catch (e) { return; }
     switch (o.k) {
+      case "lo": if (typeof o.c === "string" && o.c.length <= 24) loMap[o.f] = o.c; break;
       case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag'
       case "hello": sendCos(); myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lbWait = false; lobbyView(); break;
       case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (NET.role === "host" && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
@@ -270,7 +278,7 @@
     evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
     hideLobby();
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = NET.role === "host" ? "한 판 더" : "다시 하기"; }
-    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, cos: H.map(h => cosMap[h[0]] || ""), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
+    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
     if (NET.role === "guest") { const st = c.st(); st.guest = true; st.fighters.forEach(f => { f._buf = []; }); }
     c.startPlay();
     const sz = TEAM_SZ[mode];

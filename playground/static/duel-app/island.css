@@ -539,3 +539,4 @@ body.mob #items { justify-content: flex-start; }
   body.mob #btn-start { font-size: 20px; }
   body.mob #start .how { padding: 4px 12px; }
 }
+#mode-box:not(.team) #loadp-btn, #mode-box:not(.team) #loads-btn { display: none; }   /* 12/16 팀전에서만 시작 무기 고르기 */
