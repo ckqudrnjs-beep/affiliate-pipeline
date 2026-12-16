@@ -422,7 +422,7 @@ EL_PRESETS = {
     "lively": ("eleven_multilingual_v2", {"stability": 0.28, "similarity_boost": 0.8, "style": 0.65, "use_speaker_boost": True, "speed": 1.1}),
     "v3": ("eleven_v3", {"stability": 0.0, "similarity_boost": 0.8, "use_speaker_boost": True}),   # v3 는 감정 태그([excited] 등)를 읽어 표현
 }
-TAG = re.compile(r"\[[a-zA-Z ]{2,20}\]\s*")   # v3 감정 태그: 소리로만 쓰고 자막·받아쓰기 비교에서는 뺀다
+TAG = re.compile(r"\[[a-zA-Z ]{2,40}\]\s*")   # v3 감정 태그: 소리로만 쓰고 자막·받아쓰기 비교에서는 뺀다
 
 
 EL_BK_CLONE = "c4Zy6P9rjUunLZzqHlFD"     # 'BK 음성'(BK 복제). 이 목소리일 때만 '만든 사람' 1인칭 대본
