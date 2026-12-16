@@ -94,15 +94,16 @@
     const start = document.getElementById("start"), bs = document.getElementById("btn-start");
     if (!start || !bs) return;
     const box = document.createElement("div"); box.id = "net-btns";
-    box.innerHTML = '<button id="net-make" disabled>같이 하기</button><button id="net-join" disabled>코드로 들어가기</button>';
+    box.innerHTML = '<button id="net-make" disabled>같이 하기</button><button id="net-join" disabled>방 고르기·코드</button>';   // 12/16 BK: 같이 하기 = 한 번에 빠른 입장, 서버·방·코드는 두 번째 단추
     bs.insertAdjacentElement("afterend", box);
     const lb = document.createElement("div"); lb.id = "lobby"; lb.className = "hidden";
     lb.innerHTML = '<div class="card"><h2>같이 하기 방</h2><div id="lb-body"></div><div class="msg" id="lb-msg"></div></div>';
     document.body.appendChild(lb);
     // 모델을 다 불러오면 '시작' → '혼자 하기', 방 버튼 켬
-    const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); bs.textContent = "봇과 바로 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; } }, 300);
-    document.getElementById("net-make").onclick = serverList;   // 같이 하기 → 서버 1~5 → 방 목록(12/15)
-    document.getElementById("net-join").onclick = () => joinForm(null);
+    const inv = (QS.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");   // 초대 링크(?room=코드)로 왔으면 준비되는 대로 그 방으로
+    const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); bs.textContent = "봇과 바로 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; if (/^[A-Z0-9]{4,6}$/.test(inv)) connect(inv, false); } }, 300);
+    document.getElementById("net-make").onclick = quickAny;   // 12/16 BK '꼭 코드를 만들어야 하나?': 누르면 바로 빠른 입장(서버도 알아서)
+    document.getElementById("net-join").onclick = serverList;   // 서버 1~5 → 방 목록 → 코드로 들어가기(12/15)
     // 결과 화면 '다시 하기' → 같은 방에서 한 판 더
     const again = document.getElementById("btn-again");
     again && again.addEventListener("click", ev => {
@@ -157,6 +158,15 @@
     $("lb-code-in").onclick = () => joinForm(id);
     $("lb-back").onclick = () => { view = "servers"; drawServers(); };
   }
+  // 한 번에 빠른 입장(12/16): 꽉 차지 않은 서버 중 사람이 가장 많은 곳(같이 할 사람이 모이게) → 그 서버 빠른 입장. 목록을 못 받으면 서버 1
+  async function quickAny() {
+    leaveRoom(); view = null; show('<div class="hint">같이 할 방을 찾는 중…</div>');
+    await refresh();
+    const S = [1, 2, 3, 4, 5].map(srvInfo).filter(x => !level(x.humans, x.cap).full);
+    if (list && !S.length) { view = "servers"; drawServers(); return; }   // 모두 꽉 참 → 안내 화면
+    const best = S.sort((a, b) => (b.humans - a.humans) || (a.id - b.id))[0];
+    quickJoin(best ? best.id : 1);
+  }
   // 빠른 입장: 시작 안 한 방 중 8명 아래로 가장 많이 찬 방, 없으면 새 방
   async function quickJoin(id) {
     msg("빈자리를 찾는 중…");
@@ -165,6 +175,18 @@
     catch (e) { const s = srvInfo(id); const best = (s.rooms || []).filter(r => r.open && r.humans < 8).sort((a, b) => b.humans - a.humans)[0]; c = best ? best.code : null; }
     if (full) { msg("이 서버는 꽉 찼어요. 다른 서버를 골라 주세요"); return; }
     if (c && serverOf(c) === id) connect(c, false, id); else connect(newCode(id), true);
+  }
+  // 초대 링크(12/16): 5락실 에잇섬 페이지 + ?room=코드 → 친구가 열고 '들어가기'를 누르면 코드 입력 없이 이 방으로
+  function inviteUrl() {
+    let path = "/games/eightsome";
+    try { if (window.top !== window && window.top.location.pathname.indexOf("/games/") === 0) path = window.top.location.pathname; } catch (e) {}
+    return location.origin + path + "?room=" + encodeURIComponent(code);
+  }
+  async function shareLink() {
+    const url = inviteUrl(), text = "에잇섬 같이 하자! 방 코드 " + code;
+    try { if (navigator.share && core() && core().mobile) { await navigator.share({ title: "에잇섬", text, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); msg("링크를 복사했어요 · 친구에게 붙여 넣어 보내 주세요"); return; } catch (e) {}
+    msg(url);   // 복사도 안 되면 주소를 그대로 보여 줌(길게 눌러 복사)
   }
   function msg(t) { $("lb-msg").textContent = t; }
   function joinForm(back) {
@@ -197,7 +219,7 @@
     const tm = i => sz > 1 ? `<b class="tm" style="background:${TEAM_COL[teamOf(i) % 4]}">팀 ${teamOf(i) + 1}</b>` : "";
     const bots = 8 - list.length;
     const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div><div class="seg"><button id="lb-rule" class="on">규칙 · ${RULE_NAME[rule]} ›</button><button id="lb-var" class="on">날씨 · ${VAR_NAME[vr]} ›</button></div>` : "";
-    show(`<div class="hint">이 코드를 친구에게 알려 주세요 · 최대 8명(빈 자리는 봇)</div><div class="code">${code}</div>
+    show(`<div class="hint">친구를 부르려면 링크를 보내거나 코드를 알려 주세요 · 최대 8명(빈 자리는 봇)</div><div class="code">${code}</div><div class="row"><button class="ghost" id="lb-link">초대 링크 보내기</button></div>
       ${pick}${sz > 1 ? loadRow() : ""}<div class="modeline">방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]} · 규칙: ${RULE_NAME[rule]} · 날씨: ${VAR_NAME[vr]}${sz > 1 ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
       <ul>${list.map((p, i) => `<li>${tm(i)}${esc(p.name)}${p.id === hostId ? "<i>방장</i>" : ""}${p.id === myId ? "<i>나</i>" : ""}</li>`).join("")}${bots > 0 ? `<li class="bot">${sz > 1 ? "남은 자리" : ""} 봇 ${bots}명${sz > 1 ? " (팀 빈자리를 채움)" : ""}</li>` : ""}</ul>
       <div class="row">${isHost ? '<button class="go" id="lb-start">시작</button>' : `<div class="hint">${lbWait ? "방장이 앞 판 결과를 보고 있어요 · '한 판 더'를 누르면 같이 시작해요" : "방장이 시작하면 바로 섬으로 갑니다"}</div>`}<button class="ghost" id="lb-leave">나가기</button></div>`);
@@ -208,6 +230,7 @@
       $("lb-var").onclick = () => { vr = VARS[(VARS.indexOf(vr) + 1) % VARS.length]; try { localStorage.setItem("isleVar", vr); } catch (e) {} sendLobby(); lobbyView(); };
     }
     for (const k of ["p", "s"]) { const b = $("lb-l" + k); if (b) b.onclick = () => { const c = core(); if (c && c.cycleLoad) { c.cycleLoad(k); sendCos(); lobbyView(lbOrder); } }; }
+    $("lb-link").onclick = shareLink;
     $("lb-leave").onclick = () => { const sv = serverOf(code); leaveRoom(); if (sv) { view = sv; drawServer(sv); refresh(); startPoll(); } else hideLobby(); };
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
