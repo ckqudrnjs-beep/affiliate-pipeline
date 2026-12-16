@@ -422,7 +422,7 @@ EL_PRESETS = {
     "lively": ("eleven_multilingual_v2", {"stability": 0.28, "similarity_boost": 0.8, "style": 0.65, "use_speaker_boost": True, "speed": 1.1}),
     "v3": ("eleven_v3", {"stability": 0.0, "similarity_boost": 0.8, "use_speaker_boost": True}),   # v3 는 감정 태그([excited] 등)를 읽어 표현
 }
-TAG = re.compile(r"\[[a-zA-Z ]{2,20}\]\s*")   # v3 감정 태그: 소리로만 쓰고 자막·받아쓰기 비교에서는 뺀다
+TAG = re.compile(r"\[[a-zA-Z ]{2,40}\]\s*")   # v3 감정 태그: 소리로만 쓰고 자막·받아쓰기 비교에서는 뺀다
 
 
 EL_BK_CLONE = "c4Zy6P9rjUunLZzqHlFD"     # 'BK 음성'(BK 복제). 이 목소리일 때만 '만든 사람' 1인칭 대본
@@ -1264,8 +1264,8 @@ def hold_video(vid: str) -> int:
     st = get_video(tok, vid)["status"]
     keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
                                "containsSyntheticMedia") if k in st}
-    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private", "publishAt": None}})
-    st = get_video(tok, vid)["status"]
+    res = api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private", "publishAt": None}})
+    st = res.get("status") or get_video(tok, vid)["status"]   # 다시 읽기는 캐시라 옛 예약이 보일 수 있어 PUT 응답으로 확인 (12/16)
     print(f"보류 뒤 상태: {st.get('privacyStatus')} / 예약 {st.get('publishAt')}")
     ok = st.get("privacyStatus") == "private" and not st.get("publishAt")
     log = _load(LOG, {})
@@ -1280,6 +1280,41 @@ def hold_video(vid: str) -> int:
 
 
 HELD = pathlib.Path("/tmp/raksil_held_keys.json")
+
+
+def move_video(vid: str, day) -> int:
+    """예약된 병맛 편을 다른 날 12:30 으로 옮긴다 (BK 12/16 '게임은 겹치지 않게 순환식으로'). 제목·설명의 '동전 아재 #N' 도 그날 queue 제목에 맞춤."""
+    import datetime as dt
+    from .youtube import VIDEOS_URL, api, summary
+    tok = _yt_token()
+    if not tok:
+        summary("5락실 유튜브 비밀값 없음 → 옮기지 않음"); return 1
+    q = (_load(CFG, {}).get("queue") or {}).get(day.isoformat()) or {}
+    cur = (api(tok, "GET", f"{VIDEOS_URL}?part=snippet,status&id={vid}").get("items") or [{}])[0]
+    if not cur:
+        summary(f"병맛 편 옮김 실패: {vid} 없음"); return 1
+    sn, st = cur["snippet"], cur["status"]
+    if q.get("title"):
+        n = re.search(r"동전 아재 #(\d+)", q["title"])
+        desc = re.sub(r"동전 아재 #\d+", f"동전 아재 #{n.group(1)}", sn.get("description", "")) if n else sn.get("description", "")
+        api(tok, "PUT", f"{VIDEOS_URL}?part=snippet", {"id": vid, "snippet": {
+            "title": q["title"], "description": desc, "tags": sn.get("tags", []), "categoryId": sn.get("categoryId", "20"),
+            "defaultLanguage": sn.get("defaultLanguage", "ko"), "defaultAudioLanguage": sn.get("defaultAudioLanguage", "ko")}})
+    at = publish_at(day, _load(CFG, {}))
+    keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+                               "containsSyntheticMedia") if k in st}
+    want = at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    res = api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {
+        **keep, "privacyStatus": "private", "publishAt": want}})
+    got = (res.get("status") or {}).get("publishAt", "")   # 다시 읽기는 캐시라 옛 시각이 나올 수 있어 PUT 응답으로 확인
+    msg = f"병맛 편 옮김: https://youtu.be/{vid} → {got} (원함 {want}) ({q.get('title', '')})"
+    summary(msg)
+    try:   # 처음 올릴 때 텔레그램 알림이 갔으니, 옮긴 날짜도 알려서 헷갈리지 않게 (BK 12/16)
+        from .claude_jobs import notify
+        notify(f"📅 5락실 예약 날짜 바뀜 ({day} 12:30): https://youtu.be/{vid}\n{q.get('title', '')}")
+    except Exception as e:  # noqa: BLE001
+        print(f"알림 못 보냄: {e}", file=sys.stderr)
+    return 0 if got[:16] == want[:16] else 1
 
 
 def main(argv: list[str]) -> int:
@@ -1335,6 +1370,10 @@ def main(argv: list[str]) -> int:
         return upload_short(day, slug, out, meta, m["lines"], _load(CFG, {}))
     if len(argv) >= 3 and argv[1] == "publish":  # publish <영상 id> / hold:<영상 id>
         a = argv[2].strip()
+        if a.startswith("move:"):   # move:<영상 id>:<날짜>
+            import datetime as dt
+            _, vid, d = a.split(":", 2)
+            return move_video(vid, dt.date.fromisoformat(d))
         return hold_video(a[5:]) if a.startswith("hold:") else publish_now(a)
     if len(argv) >= 2 and argv[1] == "queued":  # queued [날짜] — 그날 예약된 병맛 편 공개 예약
         day = dt.date.fromisoformat(argv[2]) if len(argv) > 2 and argv[2] else today
