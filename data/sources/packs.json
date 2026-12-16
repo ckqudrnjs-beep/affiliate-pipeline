@@ -16,5 +16,111 @@
     "url": "https://www.kotsa.or.kr/"
    }
   ]
+ },
+ "숨은 돈 찾기": {
+  "search": "숨은 돈 찾기",
+  "checked": "2026-12-16",
+  "en": "unclaimed financial assets dormant accounts",
+  "papers": [],
+  "official": [
+   {
+    "kind": "official",
+    "name": "통계청 KOSIS",
+    "url": "https://kosis.kr/"
+   },
+   {
+    "kind": "official",
+    "name": "한국은행",
+    "url": "https://www.bok.or.kr/"
+   },
+   {
+    "kind": "official",
+    "name": "금융감독원 파인",
+    "url": "https://fine.fss.or.kr/"
+   }
+  ]
+ },
+ "보조배터리 기내 반입": {
+  "search": "보조배터리 기내 반입",
+  "checked": "2026-12-16",
+  "en": "lithium battery power bank aviation safety",
+  "papers": [],
+  "official": [
+   {
+    "kind": "official",
+    "name": "인천국제공항공사",
+    "url": "https://www.airport.kr/"
+   },
+   {
+    "kind": "official",
+    "name": "외교부 해외안전여행",
+    "url": "https://www.0404.go.kr/"
+   }
+  ]
+ },
+ "기름값 계산": {
+  "search": "기름값 계산",
+  "checked": "2026-12-16",
+  "en": "fuel economy driving behavior fuel cost",
+  "papers": [
+   {
+    "kind": "paper",
+    "title": "Gasoline Prices, Fuel Economy, and the Energy Paradox",
+    "venue": "The Review of Economics and Statistics",
+    "publisher": "The MIT Press",
+    "year": 2013,
+    "authors": [
+     "Hunt Allcott",
+     "Nathan Wozny"
+    ],
+    "cited_by": 504,
+    "url": "https://doi.org/10.1162/rest_a_00419",
+    "open_url": "https://www.nber.org/papers/w18583.pdf",
+    "abstract": "Policymakers often assert that consumers undervalue future gasoline costs when they buy automobiles. We test this by measuring whether relative prices of vehicles with different fuel economy ratings fully adjust to variation in gasoline prices. Vehicle prices move as if consumers are indifferent between $1.00 in discounted future gas cost and $0.76 in vehicle purchase price. We show how corrections for endogenous market shares and utilization, measurement error, and different gasoline price forecasts affect the results. We also provide unique evidence of sticky information: vehicle markets respond to changes in gasoline prices with up to a six-month delay."
+   },
+   {
+    "kind": "paper",
+    "title": "Incorporating driving behavior into vehicle fuel consumption prediction: methodology development and testing",
+    "venue": "Discover Sustainability",
+    "publisher": "Springer Nature",
+    "year": 2024,
+    "authors": [
+     "Huthaifa I. Ashqar",
+     "Mahmoud Obaid",
+     "Ahmed Jaber"
+    ],
+    "cited_by": 42,
+    "url": "https://doi.org/10.1007/s43621-024-00511-z",
+    "open_url": "https://link.springer.com/content/pdf/10.1007/s43621-024-00511-z.pdf",
+    "abstract": "This study is a significant endeavor involving the development and testing of a comprehensive methodology to incorporate driving behavior into the analysis and prediction of vehicle fuel consumption. It underscores the crucial importance of understanding how different driving behavior affect fuel efficiency. The framework we present is a theoretical construct and a practical tool. It provides a robust, multi-step process for linking driving behavior to fuel consumption, leveraging both traditional statistical methods and advanced machine learning techniques to derive actionable insights. To test the framework, we used a naturalistic data that includes about 5408 different road users in a mixed traffic environment and urban settings in Germany. We applied a microscopic fuel consumption model to calibrate the framework and an unsupervised clustering algorithm to classify the behavior of the driver interacting with each other and with vulnerable road users. The framework includes developing Linear regression model as a baseline, which yields an R-squared of 0.511 and a Mean Squared Error (MSE) of 0.031, indicating moderate predictive accuracy. The final step includes choosing Random Forest as a better model, which achieves a higher R-squared of 0.956 and a lower MSE of 0.003. We also found that conservative and aggressive driving leads to significantly higher and more discrepancy in fuel consumption than normal driving behavior. These insights can promote more efficient driving …"
+   },
+   {
+    "kind": "paper",
+    "title": "Are Fuel Economy Standards Regressive?",
+    "venue": "Journal of the Association of Environmental and Resource Economists",
+    "publisher": "University of Chicago Press",
+    "year": 2018,
+    "authors": [
+     "Lucas W. Davis",
+     "Christopher R. Knittel"
+    ],
+    "cited_by": 126,
+    "url": "https://doi.org/10.1086/701187",
+    "open_url": "https://www.nber.org/papers/w22925.pdf",
+    "abstract": "Despite widespread agreement that a carbon tax would be more efficient, many countries use fuel economy standards to reduce transportation-related carbon dioxide emissions. We pair a simple model of the automakers’ profit maximization problem with unusually rich nationally representative data on vehicle registrations to estimate the distributional impact of US fuel economy standards. The key insight from the model is that fuel economy standards impose a constraint on automakers that creates an implicit subsidy for fuel-efficient vehicles and an implicit tax for fuel-inefficient vehicles. Moreover, when these obligations are tradable, permit prices make it possible to quantify the exact magnitude of these implicit subsidies and taxes. We use the model to determine which vehicles are most subsidized and taxed, and we compare the pattern of ownership of these vehicles between high- and low-income census tracts. Finally, we compare these distributional impacts with existing estimates in the literature for a carbon tax."
+   }
+  ],
+  "official": [
+   {
+    "kind": "official",
+    "name": "오피넷(한국석유공사)",
+    "url": "https://www.opinet.co.kr/"
+   },
+   {
+    "kind": "official",
+    "name": "한국교통안전공단",
+    "url": "https://www.kotsa.or.kr/"
+   }
+  ]
  }
 }
