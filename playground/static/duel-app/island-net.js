@@ -353,10 +353,10 @@
       g.mT += 1 / 13;
       // 바뀌었는지 볼 내용: 시계(장전·붕대·쏘기 간격)는 켜짐/꺼짐만, 탄창은 '보낸 뒤 쏜 발 수'를 더해(손님이 직접 줄임), 준 피해는 2초마다로 충분
       const mag = f.slots.reduce((n, sl) => n + (sl ? sl.mag : 0), 0) + g.shots;
-      const mk = J([f.slots.map(sl => sl && [sl.w, sl.tier]), mag, f.cur, f.ammo, f.frags, f.bandages, f.reloadT > 0, f.healT > 0, f.fallT > 0, f.kills, f.placement, f.killedBy, f.killInfo || null]);
+      const mk = J([f.slots.map(sl => sl && [sl.w, sl.tier]), mag, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT > 0, f.healT > 0, f.fallT > 0, f.kills, f.placement, f.killedBy, f.killInfo || null]);
       if (mk === g.mk && g.mT < M_SYNC) continue;
       g.mk = mk; g.mT = 0; g.shots = 0;
-      send({ k: "m", to: id, d: [f.slots, f.cur, f.ammo, f.frags, f.bandages, f.reloadT, f.healT, f.fallT, f.kills, f.dmgDone, f.placement, f.killedBy, f.killInfo || null, f.fireCd] });
+      send({ k: "m", to: id, d: [f.slots, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT, f.healT, f.fallT, f.kills, f.dmgDone, f.placement, f.killedBy, f.killInfo || null, f.fireCd] });
     }
   }
 
@@ -421,7 +421,7 @@
   let vcorr = null;
   function onMine(o) {
     const c = core(), f = c.player(), d = o.d; if (!d) return;
-    f.slots = d[0]; f.cur = d[1]; f.ammo = d[2]; f.frags = d[3]; f.bandages = d[4]; f.reloadT = d[5]; f.healT = d[6];
+    f.slots = d[0]; f.cur = d[1]; f.ammo = d[2]; f.frags = d[3]; f.bandages = Math.max(0, d[4]); f.healUsed = d[4] < 0;   /* -1 = 이번 판 붕대 이미 씀 */ f.reloadT = d[5]; f.healT = d[6];
     if (d[7] <= 0 && f.fallT > 0 && srvMe) f.fallT = 0;   // 방장 쪽에서 이미 내려섰음
     f.kills = d[8]; f.dmgDone = d[9]; if (d[10] || !st_().teamMode) f.placement = d[10]; f.killedBy = d[11]; if (d[12]) f.killInfo = d[12]; f.fireCd = d[13];
     if (o.q != null) reconcile(+o.q);   // 예전 방장(m 에 q 를 싣던 판)과도 맞춤

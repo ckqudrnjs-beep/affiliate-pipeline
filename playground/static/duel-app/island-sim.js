@@ -757,7 +757,7 @@ window.ISLE_SIM = (() => {
     return {
       id, name, isBot, x: 0, y: 30, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, onGround: false,
       crouch: false, sprint: false, ads: false, hp: 100, armor: 0, alive: true, kills: 0, dmgDone: 0,
-      slots: [null, null], cur: 0, ammo: { light: 0, heavy: 0, shell: 0 }, frags: 0, bandages: 0,
+      slots: [null, null], cur: 0, ammo: { light: 0, heavy: 0, shell: 0 }, frags: 0, bandages: 0, healUsed: false,
       reloadT: 0, fireCd: 0, healT: 0, throwCd: 0, prevFire: false, prevJump: false, prevUse: false,
       placement: 0, killedBy: null, deathT: 0, hurtT: -9, moveSpd: 0, inBush: false, outT: 0, fallT: 0,
       input: blankInput(), ai: null,
@@ -847,6 +847,9 @@ window.ISLE_SIM = (() => {
     if (st.rule === "snipe") { if (p.kind === "weapon" && SNIPE_GUN[p.w]) p.w = SNIPE_GUN[p.w]; else if (p.kind === "ammo" && p.ammo === "shell") { p.ammo = "heavy"; p.n = AMMO_BOX.heavy; } }
     return p;
   }
+  // 12/16 BK: 1번 칸 = 주무기, 2번 칸 = 보조무기(권총류), 3번 = 수류탄, 4번 = 기타(나중). 주운 총은 제 칸에 저절로
+  const SECONDARY = { pistol: 1, revolver: 1 };
+  function slotOf(w) { return SECONDARY[w] ? 1 : 0; }
   function randomGun(R) {
     const r = R();
     // 12/14: 리볼버·전투소총 더함(전체 총 개수는 그대로, 뽑는 난수 수도 그대로). 권총 14·리볼버 8·기관단총 16·돌격소총 14·전투소총 12·카빈 13·산탄총 13·저격총 10 %
@@ -857,11 +860,12 @@ window.ISLE_SIM = (() => {
     const w = st.world;
     const put = (x, z) => {
       const r = R();
-      if (r < 0.42) { const g = randomGun(R); spawnPickup(st, { kind: "weapon", w: g, tier: randomTier(R) }, x, z); spawnPickup(st, { kind: "ammo", ammo: WEAPONS[g].ammo, n: AMMO_BOX[WEAPONS[g].ammo] }, x + 0.9, z + 0.5); }
-      else if (r < 0.66) { const a = ["light", "heavy", "heavy", "shell"][Math.floor(R() * 4)]; spawnPickup(st, { kind: "ammo", ammo: a, n: AMMO_BOX[a] }, x, z); }
-      else if (r < 0.82) spawnPickup(st, { kind: "bandage", n: 2 }, x, z);
-      else if (r < 0.92) spawnPickup(st, { kind: "vest", n: 50 }, x, z);
-      else spawnPickup(st, { kind: "frag", n: 2 }, x, z);
+      // 12/16 BK '필드에 총이 너무 많아'(한 판 ~105자루 = 한 사람 13자루): 총 42% → 15%, 붕대는 한 판 한 번만 쓰니 16% → 7%, 나머지는 빈자리
+      if (r < 0.15) { const g = randomGun(R); spawnPickup(st, { kind: "weapon", w: g, tier: randomTier(R) }, x, z); spawnPickup(st, { kind: "ammo", ammo: WEAPONS[g].ammo, n: AMMO_BOX[WEAPONS[g].ammo] }, x + 0.9, z + 0.5); }
+      else if (r < 0.38) { const a = ["light", "heavy", "heavy", "shell"][Math.floor(R() * 4)]; spawnPickup(st, { kind: "ammo", ammo: a, n: AMMO_BOX[a] }, x, z); }
+      else if (r < 0.45) spawnPickup(st, { kind: "bandage", n: 1 }, x, z);
+      else if (r < 0.55) spawnPickup(st, { kind: "vest", n: 50 }, x, z);
+      else if (r < 0.63) spawnPickup(st, { kind: "frag", n: 2 }, x, z);
     };
     // 장소마다 넉넉히(좋은 물건)
     for (const lm of w.landmarks) {
@@ -878,7 +882,7 @@ window.ISLE_SIM = (() => {
     { const RR = rng(st.seed * 97 + 5);
       for (const r of w.rooms) r.loot.forEach(([x, z], i) => {
         if (i > 0 && RR() < 0.35) return;
-        const k = RR(), item = k < 0.5 ? { kind: "weapon", w: randomGun(RR), tier: Math.min(3, randomTier(RR) + 1) } : k < 0.68 ? { kind: "vest", n: 50 } : k < 0.84 ? { kind: "bandage", n: 2 } : { kind: "frag", n: 2 };
+        const k = RR(), item = k < 0.3 ? { kind: "weapon", w: randomGun(RR), tier: Math.min(3, randomTier(RR) + 1) } : k < 0.48 ? { kind: "vest", n: 50 } : k < 0.56 ? { kind: "bandage", n: 1 } : k < 0.7 ? { kind: "frag", n: 2 } : { kind: "ammo", ammo: k < 0.85 ? "heavy" : "light", n: AMMO_BOX[k < 0.85 ? "heavy" : "light"] };   // 12/16: 집 안 총 50% → 30%, 나머지는 탄약
         const p = ruleItem(st, { id: st.nextPickupId++, ...item, x, z, y: r.fy, taken: false, room: r.i });
         st.pickups.push(p); st.events.push({ type: "pickupSpawn", p });
         if (item.kind === "weapon") { const a = WEAPONS[p.w].ammo, lx = roomLocal(r, x, z)[0], ox = Math.abs(lx) > 0.3 ? -Math.sign(lx) * 0.5 : 0, oz = ox ? 0 : 0.5, q = { id: st.nextPickupId++, kind: "ammo", ammo: a, n: AMMO_BOX[a], x: x + ox * r.cos + oz * r.sin, z: z - ox * r.sin + oz * r.cos, y: r.fy, taken: false, room: r.i };   /* 탄약은 방 가운데 쪽·문 쪽(벽·탁자 속에 묻히지 않게) */ st.pickups.push(q); st.events.push({ type: "pickupSpawn", p: q }); }
@@ -1014,14 +1018,12 @@ window.ISLE_SIM = (() => {
     if (p.taken || !f.alive) return false;
     if (p.kind === "weapon") {
       const def = WEAPONS[p.w];
-      let slot = f.slots[0] ? (f.slots[1] ? f.cur : 1) : 0;
-      if (f.cur < 0 || f.cur > 1) slot = f.slots[0] ? (f.slots[1] ? 0 : 1) : 0;
-      const old = f.slots[slot];
+      const slot = slotOf(p.w), old = f.slots[slot];
       f.slots[slot] = { w: p.w, tier: p.tier || 0, mag: p.mag != null ? p.mag : def.mag };
       f.cur = slot; f.reloadT = 0; f.fireCd = 0.35;
       if (old) spawnPickup(st, { kind: "weapon", w: old.w, tier: old.tier, mag: old.mag }, f.x + 0.6, f.z + 0.6);
     } else if (p.kind === "ammo") f.ammo[p.ammo] = Math.min(f.ammo[p.ammo] + p.n, p.ammo === "shell" ? 40 : 240);
-    else if (p.kind === "bandage") { if (f.bandages >= 8) return false; f.bandages += p.n; }
+    else if (p.kind === "bandage") { if (f.bandages >= 1 || f.healUsed) return false; f.bandages = 1; }   // 12/16 BK: 붕대는 한 판에 한 번만
     else if (p.kind === "vest") { if (f.armor >= 50) return false; f.armor = 50; }
     else if (p.kind === "frag") { if (f.frags >= 4) return false; f.frags = Math.min(4, f.frags + p.n); }
     p.taken = true;
@@ -1043,11 +1045,10 @@ window.ISLE_SIM = (() => {
   // 이 물건을 주우면 나아지는가(봇 판단·자동 줍기)
   function wants(f, p) {
     if (p.kind === "weapon") {
-      if (!f.slots[0] || !f.slots[1]) return !f.slots.some(s => s && s.w === p.w && s.tier >= p.tier);
-      return false;
+      return !f.slots[slotOf(p.w)];   // 그 총의 칸이 비었을 때만 저절로(바꾸기는 '줍기')
     }
     if (p.kind === "ammo") return f.ammo[p.ammo] < (p.ammo === "shell" ? 40 : 240);
-    if (p.kind === "bandage") return f.bandages < 8;
+    if (p.kind === "bandage") return f.bandages < 1 && !f.healUsed;
     if (p.kind === "vest") return f.armor < 50;
     if (p.kind === "frag") return f.frags < 4;
     return false;
@@ -1150,7 +1151,7 @@ window.ISLE_SIM = (() => {
     // 붕대
     if (f.healT > 0) {
       f.healT -= dt;
-      if (f.healT <= 0) { f.hp = Math.min(100, f.hp + 30); f.bandages--; st.events.push({ type: "healed", f: f.id }); }
+      if (f.healT <= 0) { f.hp = Math.min(100, f.hp + 30); f.bandages = 0; f.healUsed = true; st.events.push({ type: "healed", f: f.id }); }
     } else if (inp.heal && f.bandages > 0 && f.hp < 100 && f.reloadT <= 0 && f.fallT <= 0) { f.healT = 2.6; st.events.push({ type: "heal", f: f.id }); }
     // 투척
     if (inp.throw && f.frags > 0 && f.throwCd <= 0 && f.healT <= 0 && f.fallT <= 0) throwFrag(st, f);
@@ -2075,7 +2076,7 @@ window.ISLE_SIM = (() => {
     WEAPONS, THROW, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
-    pickUp, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
+    pickUp, slotOf, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };
