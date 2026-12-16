@@ -1523,14 +1523,24 @@ window.ISLE_WORLD = (() => {
 
   // ───────── 물건 받침대 ─────────
   const AMMO_COL = { light: "#e0b24a", heavy: "#5aa0d8", shell: "#d0553c" };
+  let _glowDisc = null;
+  function glowDiscTex() {   // 가운데 밝고 바깥으로 사라지는 원(받침 둘레 빛)
+    if (_glowDisc) return _glowDisc;
+    const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,0.9)"); gr.addColorStop(0.3, "rgba(255,255,255,0.6)"); gr.addColorStop(0.62, "rgba(255,255,255,0.16)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); _glowDisc = new THREE.CanvasTexture(c); _glowDisc.colorSpace = THREE.SRGBColorSpace; return _glowDisc;
+  }
   function pickupMesh(p) {
     const S = ISLE_SIM, g = new THREE.Group();
     const tierCol = p.kind === "weapon" ? S.TIERS[p.tier || 0].color : p.kind === "ammo" ? AMMO_COL[p.ammo] : p.kind === "vest" ? "#7fb2ff" : p.kind === "bandage" ? "#9be8c8" : "#ffd36b";
     // 받침: 낮은 육각 돌 + 빛 테두리
     const ped = new THREE.Mesh(M("pedGeo", () => new THREE.CylinderGeometry(0.55, 0.65, 0.18, 6)), M("pedMat", () => stdMat("#3a3e42", 0.6, { metalness: 0.3 })));
     ped.position.y = 0.09; ped.receiveShadow = true; g.add(ped);
-    const ringMat = new THREE.MeshBasicMaterial({ color: tierCol, transparent: true, opacity: 0.9 });
-    const ring = new THREE.Mesh(M("pedRing", () => new THREE.TorusGeometry(0.6, 0.035, 4, 6)), ringMat); ring.rotation.x = Math.PI / 2; ring.rotation.z = Math.PI / 6; ring.position.y = 0.19; g.add(ring);
+    // r3(비평 '분홍·파랑 네모 테두리가 디버그 표시 같음'): 각진 테두리 → 바닥에 번지는 부드러운 빛 원(가운데는 받침이 가림)
+    const ringMat = new THREE.MeshBasicMaterial({ color: tierCol, map: glowDiscTex(), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const ring = new THREE.Mesh(M("pedGlow", () => { const q = new THREE.PlaneGeometry(2.2, 2.2); q.rotateX(-Math.PI / 2); return q; }), ringMat); ring.position.y = 0.03; ring.renderOrder = 1; g.add(ring);
+    // 12/16 감독관 r3: 밝은 풀·모래에서도 읽히게 예전 등급 색 육각 테두리(보통 섞기)를 빛 원과 함께
+    const rim = new THREE.Mesh(M("pedRing", () => new THREE.TorusGeometry(0.6, 0.035, 4, 6)), new THREE.MeshBasicMaterial({ color: tierCol, transparent: true, opacity: 0.9 })); rim.rotation.x = Math.PI / 2; rim.rotation.z = Math.PI / 6; rim.position.y = 0.19; g.add(rim);
     // 빛기둥(멀리서도 보이게, 무기만 크게)
     const beamMat = new THREE.MeshBasicMaterial({ color: tierCol, transparent: true, opacity: p.kind === "weapon" ? 0.32 : 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const beam = new THREE.Mesh(M("beamGeo", () => { const b = new THREE.CylinderGeometry(0.025, 0.04, 1, 6, 1, true); b.translate(0, 0.5, 0); return b; }), beamMat);
@@ -1567,7 +1577,7 @@ window.ISLE_WORLD = (() => {
     }
     item.traverse(o => { if (o.isMesh) o.castShadow = true; });
     g.position.set(p.x, p.y, p.z);
-    g.userData = { item, beam, ring, ped, phase: Math.random() * 6 };
+    g.userData = { item, beam, ring, rim, ped, phase: Math.random() * 6 };
     return g;
   }
 
