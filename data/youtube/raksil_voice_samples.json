@@ -121,5 +121,23 @@
   "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
   "series": "toon",
   "for_date": "2026-12-23"
+ },
+ "2026-12-23-survivor-UvGC4BCELnY": {
+  "id": "UvGC4BCELnY",
+  "slug": "survivor",
+  "title": "뱀서라이크 생존 게임 적 300마리보다 무서운 것ㅋㅋ | 동전 아재 #5 #shorts",
+  "visibility": "schedule",
+  "lines": [
+   "[panicked] 사방이 적이야!!",
+   "아저씨, 제 차례요.",
+   "[smug] 구독하면 비켜 줌!",
+   "[smug] 이게 실력이지.",
+   "[panicked] 두 배로 왔어!!",
+   "[shouting] 당장 오락실로 와! 프로필 링크!"
+  ],
+  "tts": "elevenlabs",
+  "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
+  "series": "toon",
+  "for_date": "2026-12-23"
  }
 }
