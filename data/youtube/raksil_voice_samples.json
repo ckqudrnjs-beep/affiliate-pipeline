@@ -235,5 +235,28 @@
   "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
   "series": "toon",
   "for_date": "2026-12-19"
+ },
+ "2026-12-24-stop-vzSQ6cMxd4E": {
+  "id": "vzSQ6cMxd4E",
+  "slug": "stop",
+  "title": "타이밍 게임 3시간 기다리고 1픽셀 차이ㅋㅋ | 동전 아재 #6 #shorts",
+  "visibility": "schedule",
+  "lines": [
+   "[curious] 3시간 기다린 결과는?",
+   "[confident] 1트!",
+   "[shocked] 어?",
+   "[confident] 2트!",
+   "[groaning] 아악!",
+   "[whispers] 아직… 아직이야…",
+   "[smug] 함정이야.",
+   "[excited] 구독은 지금 눌러!",
+   "[crying] 3시간이…",
+   "[whispers] 다시… 기다린다.",
+   "[shouting] 당장 오락실로 와! 프로필 링크!"
+  ],
+  "tts": "elevenlabs",
+  "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
+  "series": "toon",
+  "for_date": "2026-12-24"
  }
 }
