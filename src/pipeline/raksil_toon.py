@@ -30,6 +30,7 @@ AJAE = ROOT / "ajae"
 SHOUT = "당장 오락실로 와! 프로필 링크!"
 SHOUT_CAP = ["당장 5락실로 와!", "프로필 링크 ▶"]
 PIN = "여러분의 오락실 추억 한 줄 남겨 주세요"
+PINS = {8: "몇 개 예상했어요? 여러분 월급은 오락실에 몇 개 가요?"}
 # 목소리 (일레븐랩스). 비거나 못 쓰면 대표 목소리 + 음높이로 대신함
 VOICES = {
     "uncle": {"id": "IAETYMYM3nJvjnlkVTKI", "pitch": -2.0},      # 동전 아재: 걸걸한 아저씨 (후보 Deoksu)
@@ -1044,6 +1045,11 @@ def sfx(name: str):
         return out
     if name == "wind": return (_noise(1.2, 0.08, 0.5, 5) * np.hanning(int(1.2 * SR))).astype("float32")
     if name == "buzzer": return _tone(140, 0.35, 0.3, "sq", 2)
+    if name == "clink":
+        a = _tone(2637 + random.uniform(-300, 300), 0.09, 0.07, "sin", 35)
+        b = _tone(3951, 0.06, 0.04, "sin", 50)
+        a[: len(b)] += b
+        return a
     raise KeyError(name)
 
 
@@ -1361,7 +1367,262 @@ def sfx_track(ep: int, total: float):
         print(f"BGM 못 만듦: {e}", file=sys.stderr)
     for t0, t1 in SILENT[ep]:
         a[int(t0 * SR):int(t1 * SR)] = 0
+    if ep >= 8:   # 효과음이 0 dB 를 치지 않게 (목소리 얹을 자리, 감독관 8편 6번)
+        pk = float(np.abs(a).max())
+        if pk > 0.6:
+            a *= 0.6 / pk
     return a[: int(total * SR)]
+
+
+# ---------- 8편: 월급 동전 100개 물리 쇼츠 (BK 12/17 카드 '1 물리 동전 쇼츠 (matter.js)') ----------
+# 결과는 tools/coin_drop/sim.js(matter-js, MIT) 가 실제로 계산한 그대로. 씨앗 71: 월세 25·카드값 17·여보 용돈 24·치킨 33·오락실 1,
+# 하나는 치킨|오락실 칸막이 위에 5초부터 걸림 → 아재 입김(시뮬 7.6초에 그 동전에만 속도) → 치킨 칸으로(치킨 34). 유튜브 오른쪽 버튼을 피하려고 좌우를 뒤집어 그림(오락실 = 왼쪽 끝).
+COIN_SIM = {"seed": 71, "env": {"R": "26", "PG": "160", "ROWS": "6", "RG": "125", "PR": "14", "BUMP": "50", "AW": "120",
+                               "CAP": "14", "TOP": "1330", "TEND": "10", "NUDGE": "7.6,-1,-7,0.3"}}
+CY = -40                                      # 시뮬 y → 화면 y
+C8_TMAP = [(0.0, 0.3), (4.4, 4.4), (5.0, 4.6), (6.2, 5.6), (8.4, 7.6), (9.6, 8.35), (12.0, 8.6)]   # (영상 초, 시뮬 초)
+C8_STUCK = 48                                 # 씨앗 71 에서 오락실 문턱에 걸리는 동전 번호
+C8_NAMES = {0: "월세", 1: "카드값", 2: "여보 용돈", 3: "치킨", 4: "오락실"}
+
+
+def _coins_sim() -> dict:
+    if "c8" in _cache:
+        return _cache["c8"]
+    import subprocess
+    p = pathlib.Path("/tmp/raksil_coins8.json")
+    if not p.exists():
+        d = pathlib.Path("tools/coin_drop")
+        if not (d / "node_modules").exists():
+            subprocess.run(["npm", "ci", "--silent"], cwd=d, check=True)
+        subprocess.run(["node", "sim.js", str(COIN_SIM["seed"]), str(p.resolve())], cwd=d, check=True,
+                       env={**os.environ, **COIN_SIM["env"]})
+    _cache["c8"] = json.loads(p.read_text())
+    return _cache["c8"]
+
+
+def _c8_sim_t(t: float) -> float:
+    for (a, sa), (b, sb) in zip(C8_TMAP, C8_TMAP[1:]):
+        if t <= b:
+            return sa + (sb - sa) * (t - a) / (b - a)
+    return C8_TMAP[-1][1]
+
+
+def _c8_pos(D: dict, st: float):
+    fr = D["frames"]; f = st * D["fps"]; i = min(len(fr) - 2, int(f)); k = min(1.0, f - i)
+    return [(1080 - (a[0] + (b[0] - a[0]) * k), a[1] + (b[1] - a[1]) * k + CY, a[2] + (b[2] - a[2]) * k)
+            for a, b in zip(fr[i], fr[i + 1])]
+
+
+def _c8_slots(D: dict):
+    """뒤집힌 화면 기준 칸: (이름, x0, x1)."""
+    return [(C8_NAMES[k], 1080 - b, 1080 - a) for k, (_, a, b) in enumerate(D["slots"])]
+
+
+def _c8_board(D: dict):
+    if "c8bg" in _cache:
+        return _cache["c8bg"].copy()
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.new("RGB", (W, H), (18, 10, 30)); d = ImageDraw.Draw(im)
+    for y in range(0, H, 8):
+        k = y / H
+        d.rectangle([0, y, W, y + 8], fill=(int(26 + 18 * k), int(14 + 8 * k), int(44 - 12 * k)))
+    top, fl = D["slotTop"] + CY, D["floor"] + CY
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0)); g = ImageDraw.Draw(glow)
+    for name, x0, x1 in _c8_slots(D):
+        c = (255, 70, 180, 150) if name == "오락실" else (60, 200, 255, 60)
+        g.rectangle([x0, top, x1, fl], fill=c)
+    glow = glow.filter(ImageFilter.GaussianBlur(30)); im.paste(glow, (0, 0), glow)
+    d = ImageDraw.Draw(im)
+    for name, x0, x1 in _c8_slots(D):   # 칸 바닥·칸막이
+        d.rectangle([x0, top, x1, fl], fill=(36, 22, 54) if name != "오락실" else (70, 16, 60))
+    for name, x0, x1 in _c8_slots(D)[1:]:
+        d.rounded_rectangle([x1 - 7, top - 10, x1 + 7, fl], 7, fill=(200, 200, 215), outline=(90, 90, 110), width=3)
+    d.rectangle([0, fl, W, H], fill=(14, 8, 22))
+    d.line([0, fl, W, fl], fill=(200, 200, 215), width=8)
+    for x, y in D["pegs"]:   # 못 (금색)
+        X, Y = 1080 - x, y + CY
+        d.ellipse([X - 11, Y - 11, X + 11, Y + 11], fill=(250, 200, 70), outline=(120, 80, 20), width=3)
+        d.ellipse([X - 5, Y - 7, X + 1, Y - 2], fill=(255, 245, 200))
+    cap = int(COIN_SIM["env"]["CAP"]); ax = int(COIN_SIM["env"]["AW"]) / 2   # 오락실 칸 위 문턱 못
+    d.ellipse([ax - cap, top - 30 - cap, ax + cap, top - 30 + cap], fill=(255, 80, 180), outline=(90, 10, 60), width=3)
+    _cache["c8bg"] = im
+    return im.copy()
+
+
+def _c8_labels(im, D: dict, P, t: float, pops: dict, badge: bool = True):
+    """칸 이름 + 실시간 개수(칸 위)."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    top = D["slotTop"] + CY
+    cnt = [0] * 5
+    for x, y, _ in P:
+        if y > top + 20:
+            for k, (name, x0, x1) in enumerate(_c8_slots(D)):
+                if x0 <= x < x1:
+                    cnt[k] += 1
+    for k, (name, x0, x1) in enumerate(_c8_slots(D)):
+        if name == "오락실":
+            continue
+        cx = (x0 + x1) / 2 if name != "월세" else x0 + (x1 - x0) * 0.4   # 월세: 오른쪽 유튜브 버튼 피함
+        d.text((cx, top + 60), name, font=_font(52), fill=(255, 255, 255), anchor="mm", stroke_width=7, stroke_fill=(20, 8, 30))
+        n = cnt[k]; s = 96 + (40 if 0 <= t - pops.get(k, -9) < 0.35 else 0)
+        d.text((cx, top + 150), str(n), font=_font(s), fill=(255, 230, 60), anchor="mm", stroke_width=9, stroke_fill=(20, 8, 0))
+    if not badge:
+        return cnt
+    # 오락실: 좁은 칸이라 이름은 위 네온 간판 + 화살표
+    n = cnt[4]
+    from PIL import Image, ImageFilter
+    sg = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sd = ImageDraw.Draw(sg)
+    sd.rounded_rectangle([14, top - 250, 330, top - 120], 22, fill=(20, 8, 30, 235), outline=(255, 214, 64, 255), width=6)
+    gl = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(gl).text((172, top - 186), f"오락실 {n}", font=_font(78), fill=(255, 70, 180, 255), anchor="mm")
+    sg.alpha_composite(gl.filter(ImageFilter.GaussianBlur(10)))
+    ImageDraw.Draw(sg).text((172, top - 186), f"오락실 {n}", font=_font(78), fill=(255, 225, 245, 255), anchor="mm",
+                            stroke_width=3, stroke_fill=(255, 70, 180, 255))
+    im.paste(sg, (0, 0), sg)
+    d = ImageDraw.Draw(im)
+    d.polygon([(22, top - 112), (68, top - 112), (45, top - 70)], fill=(255, 214, 64))
+    return cnt
+
+
+def _c8_envelope(im, t: float):
+    """맨 위 월급 봉투(0초에 터지며 동전이 쏟아짐)."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    k = min(1.0, t / 0.25); sh = math.sin(t * 40) * 6 * (1 - k)
+    x, y = 540 + sh, 310
+    d.rectangle([x - 150, y - 70, x + 150, y + 70], fill=(240, 228, 196), outline=(60, 40, 20), width=6)
+    d.polygon([(x - 150, y - 70), (x, y - 70 - 90 * k), (x + 150, y - 70)], fill=(226, 210, 172), outline=(60, 40, 20), width=6)
+    d.text((x, y + 8), "월급", font=_font(64), fill=(180, 30, 40), anchor="mm")
+
+
+def _c8_hearts(im, t: float, x: int, y: int):
+    """심장 소리(SFX heart) 때마다 커졌다 사라지는 빨간 하트."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    for b in (6.3, 6.9, 7.5):
+        k = t - b
+        if 0 <= k < 0.45:
+            r = 34 + 40 * k / 0.45; a = int(255 * (1 - k / 0.45))
+            col = (230, 30, 60)
+            d.ellipse([x - r, y - r * 0.6, x, y + r * 0.3], fill=col); d.ellipse([x, y - r * 0.6, x + r, y + r * 0.3], fill=col)
+            d.polygon([(x - r * 0.97, y - 0.05 * r), (x + r * 0.97, y - 0.05 * r), (x, y + r * 1.1)], fill=col)
+
+
+def _sub_line(im, y: int):
+    """구독 한 줄 ('구독'만 빨간 글씨)."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im); f = _font(74)
+    a, b = "구독! ", "오락실로 가라!"
+    w = d.textlength(a + b, font=f); x = 500 - w / 2
+    d.text((x, y), a, font=f, fill=(255, 50, 60), anchor="lm", stroke_width=8, stroke_fill=(255, 255, 255))
+    d.text((x + d.textlength(a, font=f), y), b, font=f, fill=(255, 255, 255), anchor="lm", stroke_width=8, stroke_fill=(20, 8, 30))
+
+
+C8_END = 10.3
+
+
+def ep8(t: float, R: dict):
+    from PIL import Image, ImageDraw
+    D = _coins_sim()
+    st = _c8_sim_t(t)
+    im = _c8_board(D)
+    _c8_envelope(im, t)
+    P = _c8_pos(D, st)
+    top = D["slotTop"] + CY
+    # 얼굴 (오른쪽 위, 넓은 화면일 때): 월급날 환호 → 집중 → 1개 환호 → 어?
+    face = "cheer" if t < 1.2 else "focus" if t < 4.72 else "cheer" if t < 5.45 else "shock"
+    if t < 5.6:
+        put_ajae(im, face, 300, x=915, bottom=500, shake=4 if face == "shock" else 0,
+                 dy=-abs(math.sin(t * 9)) * 14 if face == "cheer" else 0)
+    d0 = ImageDraw.Draw(im)
+    ax1 = _c8_slots(D)[4][2]
+    for k, (x, y, a) in enumerate(P):   # 오락실 칸 동전·칸막이에 걸린 동전은 빛나는 테두리로 (한 개라도 눈에 띄게)
+        if (x < ax1 and y > top) or (k == C8_STUCK and 5.4 <= t < 9.6):
+            r = D["R"] + 10 + 3 * math.sin(t * 12)
+            d0.ellipse([x - r, y - r, x + r, y + r], outline=(255, 230, 60) if k == C8_STUCK else (255, 80, 200), width=7)
+    for k, (x, y, a) in enumerate(P):
+        if k == C8_STUCK and 6.3 <= t < 8.4:   # 걸린 동전: 그림만 살짝 떨림(물리 위치는 그대로)
+            x += 3.5 * math.sin(t * 2 * math.pi * 7)
+        coin(im, x, y, D["R"], spin=0.35 * math.sin(a * 2))   # 살짝만 기울임 (옆으로 서면 동전이 안 보임)
+    d = ImageDraw.Draw(im)
+    sx, sy, _ = P[C8_STUCK] if len(P) > C8_STUCK else (97, 1273, 0)
+    if 5.5 <= t < 6.3:   # 말풍선은 배지보다 아래 층 (꼬리가 '오락실 1' 을 가리지 않게)
+        bubble(im, "어?", 430, top - 470, tail=(sx + 40, sy - 40), size=80)
+    if 6.3 <= t < 8.4:
+        bubble(im, "하나만 더..", 400, top - 520, tail=(sx + 40, sy - 40), size=64)
+    _c8_labels(im, D, P, t, {3: 9.6}, badge=t < C8_END)
+    if t < C8_END:   # 질문 (0초부터)
+        big_text(im, "오락실엔 몇 개?", 122, color=(255, 230, 60), width=900, max_size=120)
+        d.text((540, 206), "월급 동전 100개", font=_font(54), fill=(255, 255, 255), anchor="mm", stroke_width=7, stroke_fill=(20, 8, 30))
+    if 2.8 <= t < 3.95:
+        _sub_line(im, 450)
+    if 4.72 <= t < 5.5:   # 첫(이자 마지막) 오락실 동전
+        stamp(im, "1개 왔다!", 330, top - 330, size=100, rot=-8, color=(230, 30, 120), pop=(t - 4.72) / 0.15)
+    if 6.3 <= t < 8.4:
+        _c8_hearts(im, t, int(sx) + 230, int(sy) - 20)
+    if 8.4 <= t < 9.6:   # 입김 줄 (아재 입 쪽에서 걸린 동전 쪽으로; 아재 컷은 확대 뒤에 붙임)
+        for j in range(5):
+            k = ((t - 8.4) * 2.5 + j * 0.2) % 1.0
+            x0 = 470 - k * 300 + j * 10; y0 = 880 + k * 330 + j * 22
+            d.line([x0, y0, x0 - 80, y0 + 85], fill=(220, 240, 255), width=9)
+    # 카메라: 칸막이에 걸린 동전을 크게 → 다시 전체. '카드값' 칸은 화면 밖으로 (감독관 1회차 5번)
+    z = 0.0
+    if 5.6 <= t < C8_END:
+        z = 0.9 * min(1.0, (t - 5.6) / 0.4) * (1 - max(0.0, (t - (C8_END - 0.35)) / 0.35))
+        if 6.3 <= t < 8.4:
+            z += 0.08 * min(1.0, (t - 6.3) / 2.1)   # 천천히 더 다가감
+    if z > 0.01:
+        im = cam(im, 1.0 + z, cx=280, cy=1150)
+    # 확대 화면 위에 붙이는 아재 컷 (잘리지 않게 확대 뒤)
+    if 6.9 <= t < 8.4:
+        put_ajae(im, "focus", 360, x=880, bottom=620, dy=-abs(math.sin(t * 6)) * 8)
+    if 8.4 <= t < 9.6:   # 입김: 왼쪽 위에서 들어와 부는 아재
+        k = min(1.0, (t - 8.4) / 0.2)
+        put_ajae(im, "sly", 460, x=int(-200 + 470 * k), bottom=720, squash=0.06 * math.sin(t * 20))
+        bubble(im, "후우~", 700, 380, size=86)
+    if 9.6 <= t < C8_END:   # 반전: 우는 아재 크게
+        put_ajae(im, "cry", 980, x=540, bottom=H + 40, shake=6)
+        big_text(im, "또 치킨이야?!", 200, color=(255, 255, 255), width=900, max_size=130)
+        stamp(im, "치킨 +1", 540, 450, size=110, rot=8, color=(230, 30, 40), pop=(t - 9.6) / 0.15)
+    if t >= C8_END:
+        dim = Image.new("RGBA", (W, H), (0, 0, 0, int(150 * min(1.0, (t - C8_END) / 0.2)))); im.paste(dim, (0, 0), dim)
+        for x, y, _ in P:   # 어두워진 화면 위에 오락실 동전만 다시 밝게
+            if x < ax1 and y > top:
+                r = D["R"] + 14 + 4 * math.sin(t * 12)
+                ImageDraw.Draw(im).ellipse([x - r, y - r, x + r, y + r], outline=(255, 80, 200), width=9)
+                coin(im, x, y, D["R"], sparkle=True)
+        put_ajae(im, "cheer", 700, x=640, bottom=H - 240, dy=-abs(math.sin(t * 9)) * 22)
+        big_text(im, "오락실 1개!", 170, color=(255, 120, 200), width=900, max_size=150)
+        end_card(im, t, face=None)
+    if t >= 11.7:   # 반복 이음: 끝 0.3초에 첫 장면으로
+        im = Image.blend(im.convert("RGB"), ep8(0.0, R).convert("RGB"), min(1.0, (t - 11.7) / 0.3))
+    return im
+
+
+EPS[8] = (ep8, 12.0, "동전 물리 시뮬레이션", "월급 100개 중 오락실엔 몇 개?")
+SLUG[8] = "coins"
+LINES[8] = [(0.1, "uncle", "[excited] 월급날이다!!", 1.0), (1.25, "narr", "[curious] 동전 100개, 오락실엔 몇 개?", 1.45),
+            (2.8, "uncle", "[pleading] 구독! 오락실로 가라!", 1.05), (3.95, "uncle", "[panicked] 치킨이 다 먹어!", 0.75),
+            (4.75, "uncle", "[excited] 하나 왔다!!", 0.7), (5.55, "uncle", "[shocked] 어?", 0.4),
+            (6.4, "uncle", "[whispers] 하나만 더...", 1.0), (8.4, "uncle", "[blowing] 후우우~", 0.6),
+            (9.6, "uncle", "[crying] 또 치킨이야?!", 0.65), (10.35, "uncle", "[shouting] " + SHOUT, 1.35)]
+SFX[8] = [(0.0, "pop"), (0.05, "whoosh"), (4.72, "ding"), (4.75, "fanfare"), (5.5, "crack"), (6.3, "heart"), (6.9, "heart"),
+          (7.5, "heart"), (8.4, "wind"), (9.6, "thud"), (9.65, "sob"), (11.8, "pop")]
+SILENT[8] = [(8.2, 8.4)]
+BGM_STYLE[8] = "chip"
+
+
+def _c8_clinks():
+    """동전이 칸에 닿을 때마다 짤랑 (실제 착지 시각 → 영상 시각)."""
+    D = _coins_sim(); top = D["slotTop"]
+    seen, out = set(), []
+    inv = lambda s: next((a + (b - a) * (s - sa) / (sb - sa) for (a, sa), (b, sb) in zip(C8_TMAP, C8_TMAP[1:]) if sa <= s <= sb), 12.0)
+    for f, fr in enumerate(D["frames"]):
+        for i, (x, y, _) in enumerate(fr):
+            if i not in seen and y > top + 20:
+                seen.add(i); out.append((round(inv(f / D["fps"]), 3), "clink"))
+    return out
 
 
 # ---------- 만들기 ----------
@@ -1389,6 +1650,8 @@ def render(ep: int, base: pathlib.Path) -> pathlib.Path:
         fr.save(tmp / f"f{i:05d}.jpg", quality=90)
     out = ROOT / f"ep{ep}.mp4"; ROOT.mkdir(parents=True, exist_ok=True)
     v._ff("-framerate", FPS, "-i", tmp / "f%05d.jpg", "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-pix_fmt", "yuv420p", out)
+    if ep == 8:
+        SFX[8] = SFX[8] + _c8_clinks()
     v.write_wav(sfx_track(ep, total), ROOT / f"ep{ep}-sfx.wav")
     (ROOT / f"ep{ep}.json").write_text(json.dumps({"ep": ep, "secs": total, "lines": LINES[ep]}, ensure_ascii=False, indent=1), encoding="utf-8")
     return out
@@ -1501,16 +1764,20 @@ def mux(ep: int, out: pathlib.Path) -> pathlib.Path:
 
 def meta(ep: int, game: dict, title: str = "") -> dict:
     _, _, kw, hook = EPS[ep]
-    url = f"https://5raksil.com/games/{game['slug']}?s=yt-toon-{ep}"
+    url = f"https://5raksil.com/games/{game['slug']}?s=yt-toon-{ep}" if game.get("slug") != "coins" else f"https://5raksil.com/games?s=yt-toon-{ep}"
     n = re.search(r"동전 아재 #(\d+)", title)
     series = f"동전 아재 #{n.group(1)}" if n else f"그 시절 오락실 #{ep}"
     return {
         "title": (title or f"{kw} {hook} | {series} #shorts")[:100],
         "description": "\n".join([
             f"{series}. 당장 오락실로 와!", "",
-            f"영상 속 게임: 5락실 '{game['name']}'", f"▶ {url}", "",
-            "동전 아재와 오락실은 그림, 게임 화면은 자동 플레이(봇) 실제 녹화예요. 목소리는 AI 음성이에요.", "",
-            f"💬 {PIN}", "", "#그시절오락실 #병맛 #옛날오락실 #5락실"]),
+            *([f"영상 속 게임: 5락실 '{game['name']}'", f"▶ {url}", "",
+               "동전 아재와 오락실은 그림, 게임 화면은 자동 플레이(봇) 실제 녹화예요. 목소리는 AI 음성이에요.", ""]
+              if game.get("slug") != "coins" else
+              ["5락실 무료 웹게임 ▶ " + url, "",
+               "동전 100개는 물리 엔진(matter.js)으로 실제로 떨어뜨린 결과 그대로예요. 결과를 손대지 않았어요.",
+               "동전 아재는 그림, 목소리는 AI 음성이에요.", ""]),
+            f"💬 {PINS.get(ep, PIN)}", "", "#그시절오락실 #병맛 #옛날오락실 #5락실"]),
         "tags": [kw, "병맛 만화", "옛날 오락실", "그 시절 오락실", "5락실", game["name"], "shorts"],
     }
 
@@ -1529,14 +1796,14 @@ def main(argv: list[str]) -> int:
         if v.tts_provider() == "elevenlabs":
             v.el_check(4 * sum(len(x[2]) for x in LINES[ep]))
         mux(ep, out)
-        g = v.game_info(slug)
+        g = v.game_info(slug) if slug != "coins" else {"slug": "coins", "name": "동전 물리 시뮬레이션"}
         cfg = v._load(v.CFG, {})
         on = argv[3] if len(argv) > 3 and argv[3] else ""
         q = (cfg.get("queue") or {}).get(on, {}) if on else {}
         if on and not q:
             print(f"{on} 은 config queue 에 없음 → 예약 안 함", file=sys.stderr); return 1
         m = meta(ep, g, q.get("title", ""))
-        v.LAST["pin"] = PIN
+        v.LAST["pin"] = PINS.get(ep, PIN)
         if q:
             v.LAST["series"] = q.get("series", "toon")
         day = dt.date.fromisoformat(on) if on else dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()

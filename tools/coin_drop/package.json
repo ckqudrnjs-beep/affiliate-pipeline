@@ -1,0 +1,6 @@
+{
+  "name": "coin-drop",
+  "private": true,
+  "description": "동전 아재 물리 쇼츠 시뮬 (pipeline.raksil_toon ep8)",
+  "dependencies": { "matter-js": "0.20.0" }
+}
