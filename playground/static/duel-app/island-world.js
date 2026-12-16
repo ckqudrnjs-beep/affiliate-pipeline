@@ -2048,6 +2048,7 @@ window.ISLE_WORLD = (() => {
     THREE = window.THREE;
     if (!CLEAR.value) CLEAR.value = new THREE.Vector4(0, 0, 0, 0);   // 12/15 덤불 눌림 균일값(THREE 가 준비된 뒤 만듦)
     LOW = !!opts.mobile;
+    if (world.town && window.ISLE_TOWN) return window.ISLE_TOWN.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U });   // 12/16 소금장터(island-town.js)
     const S = ISLE_SIM, root = new THREE.Group();
     const vid = VARIANTS[opts.variant] ? opts.variant : "day", V = VARIANTS[vid];
     const sunDir = new THREE.Vector3(...V.sun).normalize();

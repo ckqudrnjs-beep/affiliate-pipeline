@@ -43,6 +43,9 @@
     try { localStorage.setItem("isleLoad", loadCode()); } catch (e) {}
     return loadCode();
   }
+  // 12/16 BK 새 지도: 섬 / 소금장터(평지 마을). 혼자 하기는 시작 화면, 같이 하기는 방장이 정해 {k:"start"} 의 mp 로 보냄
+  const MAP_NAME = { "": "섬", town: "소금장터" }, MAP_DESC = { "": "열대 섬 · 언덕·숲·바닷가", town: "평지 바닷가 마을 · 골목·장터·2층 집·옥상" };
+  let soloMap = (() => { let m = QS.get("map"); try { if (m == null) m = localStorage.getItem("isleMap"); } catch (e) {} return MAP_NAME[m] ? m : ""; })();
   let soloRule = (() => { let r = QS.get("rule"); try { if (r == null) r = localStorage.getItem("isleRule"); } catch (e) {} return S.RULE_NAME[r] ? r : ""; })();
   const pickVar = v => VAR_IDS.includes(v) ? v : VAR_IDS[Math.floor(Math.random() * VAR_IDS.length)];
   const RIM_C = { value: null };   // 적 테두리 빛 색·세기(변형마다: 어두운 새벽·비안개에서도 30m 적이 보이게)
@@ -374,6 +377,7 @@
     };
     const d = document.createElement("div"); d.id = "opt-desc"; box.appendChild(d);
     const rules = Object.keys(S.RULE_NAME);
+    opt("map-btn", "맵", Object.keys(MAP_NAME), MAP_NAME, MAP_DESC, () => soloMap, m => { soloMap = m; try { localStorage.setItem("isleMap", m); } catch (er) {} })();
     opt("rule-btn", "규칙", rules, S.RULE_NAME, S.RULE_DESC, () => soloRule, r => { soloRule = r; try { localStorage.setItem("isleRule", r); } catch (er) {} })();
     opt("var-btn", "날씨", ["rnd"].concat(VAR_IDS), VAR_NAME, VAR_DESC, () => soloVar, v => { soloVar = v; try { localStorage.setItem("isleVar", v); } catch (er) {} })();
     // 팀전 무기 고르기(혼자 모드에선 숨김: 서바이벌은 섬에서 주움)
@@ -385,7 +389,7 @@
   }
   function startPlay() {
     if (!assetsReady) return;
-    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || st.rule !== soloRule || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
+    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || st.rule !== soloRule || (st.map || "") !== soloMap || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
@@ -415,7 +419,7 @@
     fighterVis.length = 0;
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
-    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, loadout: net ? net.loadout : [loadCode()] });
+    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, map: net ? net.map || "" : soloMap, loadout: net ? net.loadout : [loadCode()] });
     st.paused = true; st._lo = net ? "" : loadCode();
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
@@ -425,7 +429,7 @@
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = "";
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
-    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, camera, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar) });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
+    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, camera, tex: Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar) });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
@@ -441,7 +445,7 @@
     buildMinimapBase();
     setViewModel(null);
     lastHud = {};
-    showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${8 / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
+    showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${8 / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
     st.fighters.forEach(f => { f._mate = isMate(f); });
     window.__isleSeed = seed;
   }
@@ -2967,6 +2971,7 @@ vec3 isleSkin(vec3 c) {
       const o = (j * SZ + i) * 4; img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255;
     }
     g.putImageData(img, 0, 0);
+    if (w.town) { townMapBase(g, w, SZ); mapBase = c; return; }
     g.fillStyle = "rgba(50,30,20,.6)";
     // 흙길(차 다니는 길)
     g.strokeStyle = "rgba(150,112,70,.85)"; g.lineWidth = 1.6; g.lineCap = "round"; g.lineJoin = "round";
@@ -2975,11 +2980,21 @@ vec3 isleSkin(vec3 c) {
     for (const p of w.props) if (p.k === "hut" || p.k === "warehouse" || p.k === "lighthouse" || p.k === "radio" || p.k === "obsdome") { const px = (p.x + w.MAP / 2) / w.MAP * SZ, pz = (p.z + w.MAP / 2) / w.MAP * SZ; g.beginPath(); g.arc(px, pz, 2.4, 0, Math.PI * 2); g.fill(); }
     mapBase = c;
   }
+  function townMapBase(g, w, SZ) {   // 소금장터 지도: 길·마당·둑·건물(들어가는 집은 밝게)
+    const T = w.town, P = v => (v + w.MAP / 2) / w.MAP * SZ, rect = (r, col) => { g.fillStyle = col; g.fillRect(P(r[0]), P(r[2]), P(r[1]) - P(r[0]), P(r[3]) - P(r[2])); };
+    rect([T.blocks[0][0] - 60, T.blocks[3][1] + 60, -200, 119], "#8a8a82");
+    for (const b of T.blocks) rect(b, "#b9b2a4");
+    for (const s of T.streets) rect(s, "#55595c");
+    rect(T.square, "#9a8f7e"); rect(T.quay, "#a8a49a");
+    for (const y of T.yards) rect(y.r, "#c4bdb0");
+    for (const b of T.bl) { const c = Math.cos(b.rot), s2 = Math.sin(b.rot), pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [P(b.x + sx * b.w / 2 * c + sz * b.d / 2 * s2), P(b.z - sx * b.w / 2 * s2 + sz * b.d / 2 * c)]);
+      g.fillStyle = b.kind === "room" ? "#e8d9b8" : b.kind === "roof" ? "#d0b8a0" : b.closed ? "#6e6a64" : "#8e877c"; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
+  }
   let mapT = 0;
   function drawMinimap(dt) {
     mapT -= dt; if (mapT > 0) return; mapT = MOBILE ? 0.12 : 0.08;   // 폰은 지도 다시 그리기를 조금 드물게(초당 8번)
     const cv = $("minimap"), g = cv.getContext("2d"), W = cv.width, w = st.world;
-    const viewR = mapBig ? 285 : 90;
+    const viewR = mapBig ? (w.town ? 150 : 285) : (w.town ? 70 : 90);
     const cx = mapBig ? 0 : (player.alive ? player.x : (spectate ? spectate.x : player.x)), cz = mapBig ? 0 : (player.alive ? player.z : (spectate ? spectate.z : player.z));
     const sc = W / (viewR * 2);
     const toX = x => (x - cx) * sc + W / 2, toY = z => (z - cz) * sc + W / 2;
@@ -3413,7 +3428,7 @@ vec3 isleSkin(vec3 c) {
     dx /= L; dy /= L; dz /= L;
     const r = S.castRay(st, ax, ay, az, dx, dy, dz, L, id, false);
     if (r.hit && r.t < L) { const k = Math.max(0.15, r.t - 0.4); P.x = ax + dx * k; P.y = ay + dy * k; P.z = az + dz * k; }
-    const ri = S.roomAt(st.world, P.x, P.z, 0); if (ri >= 0 && ri === S.roomAt(st.world, ax, az, 0)) P.y = Math.min(P.y, st.world.rooms[ri].ceil - 0.25);
+    const ri = S.roomAt(st.world, P.x, P.z, 0); if (ri >= 0 && ri === S.roomAt(st.world, ax, az, 0)) { const r = st.world.rooms[ri]; if (r.up && ay > r.ceil) P.y = Math.min(P.y, r.up.ceil - 0.25); else if (!(r.hole && S.inHole(r, P.x, P.z))) P.y = Math.min(P.y, r.ceil - 0.25); }   // 소금장터 2층·계단 구멍
   }
   function updateCamera(dt, t) {
     if (window.ISLE_VEH) window.ISLE_VEH.cut = null;   // 1인칭 운전 칸에서만 다시 켬
@@ -3856,8 +3871,9 @@ vec3 isleSkin(vec3 c) {
       // 물 평면과 완만한 모래사장이 서로 앞뒤를 다퉈 물가 선이 매 프레임 춤춘다 → 첫 화면에서만 near 3m(정밀도 ~0.006m).
       if (camera.near !== 3) { camera.near = 3; camera.updateProjectionMatrix(); }
       const a = t * 0.04;
-      camera.position.set(Math.cos(a) * 265, 82, Math.sin(a) * 265);
-      camera.lookAt(0, 4, 0);
+      if (st && st.world.town) { camera.position.set(Math.cos(a) * 175, 62, Math.sin(a) * 160 - 6); camera.lookAt(0, 2, -6); }   // 소금장터: 마을 위를 낮게
+      else { camera.position.set(Math.cos(a) * 265, 82, Math.sin(a) * 265);
+      camera.lookAt(0, 4, 0); }
     }
     hurtFlash = Math.max(0, hurtFlash - rawDt * 1.4);
     if (started && !st.paused) riApply(); else riCount = 0;

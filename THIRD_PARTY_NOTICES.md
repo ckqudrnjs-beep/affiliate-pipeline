@@ -37,6 +37,12 @@ LICENSE changes or restricts those licences.
 | KayKit packs (Kay Lousberg) | `playground/src3d/chars/` | `LICENSE-KayKit*.txt` |
 | Quaternius: Universal Animation Library (`Mannequin.glb`), Ultimate Gun Pack (`guns.glb`), Universal Base Characters + Modular Character Outfits (`island/soldier.glb`) | `playground/static/duel-app/models/` | `models/island/LICENSE.md` |
 
+## Textures / 겉면 무늬 (CC0 1.0)
+
+| What | Where | Credits |
+|---|---|---|
+| Poly Haven textures (11 sets: plaster, brick, concrete, painted planks, corrugated iron, roof tiles, asphalt, pavers, cobblestone, metal shutter, weathered planks), resized JPEG | `playground/static/duel-app/tex/town/` | `tex/town/LICENSE.md` |
+
 ## Music and sound / 음악·소리 (CC0 1.0)
 
 | What | Where | Credits |
