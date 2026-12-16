@@ -177,5 +177,24 @@
   "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
   "series": "toon",
   "for_date": "2026-12-23"
+ },
+ "2026-12-25-tower-iaYW9_OE7ZY": {
+  "id": "iaYW9_OE7ZY",
+  "slug": "tower",
+  "title": "탑쌓기 게임 초딩 훈수 듣고 0층에서 죽음ㅋㅋ | 동전 아재 #7 #shorts",
+  "visibility": "schedule",
+  "lines": [
+   "[curious] 0층에서 죽은 이유는?",
+   "그거 쉬운데요?",
+   "[smug] 꼬마야. 잘 봐라.",
+   "제 동생 30층 가요.",
+   "다섯 살.",
+   "[crying] 구독해 줘어…",
+   "[shouting] 당장 오락실로 와! 프로필 링크!"
+  ],
+  "tts": "elevenlabs",
+  "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
+  "series": "toon",
+  "for_date": "2026-12-25"
  }
 }
