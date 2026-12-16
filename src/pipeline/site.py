@@ -69,6 +69,9 @@ _cfg_path = pathlib.Path("config/site.json")
 CFG = json.loads(_cfg_path.read_text(encoding="utf-8")) if _cfg_path.exists() else {}
 # 애드센스 심사: 제휴 링크 위주의 짧은 상품 페이지는 검색 색인·사이트맵에서 빼고 광고도 넣지 않는다 (config 로 끌 수 있음)
 PRODUCT_NOINDEX = bool(CFG.get("productNoindex", True))
+# 2026-12-16 BK(카드 '410(삭제)으로 바꾸기'): 제휴를 접어(12/14) 쓸모없는 상품 페이지 p/·가격알림 소식·상품 모음은 만들지 않고
+# _worker.js 가 410(영구 삭제)으로 응답한다. 구글이 빨리 잊고 심사관이 얇은 쪽을 못 보게(GSC 색인 13/391 진단).
+PRODUCTS_GONE = bool(CFG.get("productsGone", True))
 BASE = CFG.get("baseUrl", "https://don3chon.com").rstrip("/")  # 판단 글이 이보다 짧으면 페이지를 만들지 않는다
 
 
@@ -671,7 +674,7 @@ CALC_NOTE = {
 def calc_page(c: dict, products: list[dict], arts: list[dict] | None = None, qs: list[dict] | None = None) -> str:
     e = html.escape
     rel = "".join(card(p, "../") for p in products if c["category"] and p["category"] == c["category"])[:20000]
-    rel = f'<h2>관련 상품 계산</h2><div class="grid">{rel}</div>' if rel else ""
+    rel = f'<h2>관련 상품 계산</h2><div class="grid">{rel}</div>' if rel and not PRODUCTS_GONE else ""
     qlinks = link_list("계산해 본 질문", [(f"../q/{q['slug']}.html", q["h1"], q["title"]) for q in (qs or []) if c["slug"] in (Q.calc_of(q), Q.cluster(q))])
     alinks = link_list("관련 글", [(f"../guide/{a['slug']}.html", a["title"], a["desc"]) for a in (arts or []) if S.article_cluster(a) == c["slug"]][:5])
     body = f"""<p class="small"><a href="../index.html#calcs">계산기 모음</a></p>
@@ -871,18 +874,22 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
         (o / "ads.txt").write_text(f"google.com, {client.removeprefix('ca-')}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
     days = DY.load_all()
     (o / "index.html").write_text(index_page(products, days), encoding="utf-8")
-    (o / "items.html").write_text(items_page(products), encoding="utf-8")
+    if not PRODUCTS_GONE:
+        (o / "items.html").write_text(items_page(products), encoding="utf-8")
     (o / "quiz.html").write_text(page(f"오늘의 얼마게 | {BRAND}", "하루 한 문제, 생활 속 숫자 맞히기. 레시피 원가·전기요금·기름값·환율로 물가 감각을 키우고 출석 도장을 모아요.",
         DY.quiz_body(days[0] if days else None) + DY.data_script(days[0] if days else None, days, BASE), path="quiz.html", ads=False, noindex=True), encoding="utf-8")  # 2026-11-24: 퀴즈는 글이 짧아 색인 제외
-    for p in products:
+    for p in products if not PRODUCTS_GONE else []:
         (o / "p" / f"{p['slug']}.html").write_text(product_page(p), encoding="utf-8")
     live = {p["slug"] for p in products}
-    for d in retired():
+    for d in retired() if not PRODUCTS_GONE else []:
         if d["slug"] not in live:
             (o / "p" / f"{d['slug']}.html").write_text(retired_page(d, products), encoding="utf-8")
     news = visible_news(N.load_json("data/news.json"))
-    (o / "news.html").write_text(page(f"삼촌 소식 | {BRAND}", "알리 가격 내림, 새 계산기·글, 공식 세일 일정처럼 계산해서 아끼는 살림 소식을 날짜별·분류별로 모았습니다.",
-        N.archive_body(news), path="news.html"), encoding="utf-8")
+    gone_news = [n["id"] for n in news if PRODUCTS_GONE and thin_news(n)]
+    news = [n for n in news if n["id"] not in set(gone_news)]
+    if news:
+        (o / "news.html").write_text(page(f"삼촌 소식 | {BRAND}", "알리 가격 내림, 새 계산기·글, 공식 세일 일정처럼 계산해서 아끼는 살림 소식을 날짜별·분류별로 모았습니다.",
+            N.archive_body(news), path="news.html", noindex=all(thin_news(n) for n in news)), encoding="utf-8")  # 2026-12-16: 목록이 색인 제외 소식뿐이면 목록도 색인 제외
     (o / "news").mkdir(exist_ok=True)
     for n in news:
         (o / "news" / f"{n['id']}.html").write_text(page(f"{n['title']} | {BRAND}", n["body"][:150], N.news_page_body(n), root="../",
@@ -957,8 +964,9 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
     adate = {a["slug"]: a.get("updated", a["date"]) for a in arts}
     newest_a = max(adate.values(), default=SITE_PAGES)
     newest_n = max((n["date"] for n in news), default=SITE_PAGES)
-    entries = ([("", today), ("guide.html", newest_a), ("news.html", newest_n), ("prices.html", today), ("faq.html", SITE_PAGES)]
+    entries = ([("", today), ("guide.html", newest_a), ("prices.html", today), ("faq.html", SITE_PAGES)]
                + [(f"guide/{s_}.html", d) for s_, d in adate.items()]
+               + ([("news.html", newest_n)] if any(not thin_news(n) for n in news) else [])
                + [(f"news/{n['id']}.html", n["date"]) for n in news if not thin_news(n)]
                + ([("shopping.html", shop_r["date"])] if shop_r else [])
                + [(f"calc/{c['slug']}.html", max(SITE_PAGES, newest_a)) for c in CALCS] + [(f"calc/{PS.SLUG}.html", "2026-11-16"), (f"calc/{FC.SLUG}.html", "2026-11-16")]
@@ -970,8 +978,43 @@ def build(out="site", src="config/site_products.csv", allow_examples: bool = Fal
                + [("about.html", SITE_PAGES), ("contact.html", SITE_PAGES), ("terms.html", SITE_PAGES), ("privacy.html", SITE_PAGES)])
     (o / "sitemap.xml").write_text(S.sitemap(BASE, entries), encoding="utf-8")
     S.clean_urls(o, BASE)
+    if PRODUCTS_GONE:
+        write_gone(o, gone_news, hubs=not news)
     (o / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n", encoding="utf-8")
     return len(products)
+
+
+GONE_PAGE = ("<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\"><meta name=\"robots\" content=\"noindex\">"
+             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>없어진 페이지 | 돈 줍는 삼촌</title></head>"
+             "<body style=\"font-family:sans-serif;max-width:560px;margin:60px auto;padding:0 16px;line-height:1.7\">"
+             "<h1>{h}</h1><p>{p}</p><p><a href=\"/guide\">삼촌의 글</a> · <a href=\"/#calcs\">계산기</a> · <a href=\"/free\">무료 자료</a> · <a href=\"/\">처음으로</a></p></body></html>")
+
+
+def write_gone(o: pathlib.Path, gone_news: list[str], hubs: bool) -> None:
+    """410 응답(_worker.js, /p/*·/news* 에만 _routes.json 으로 실행) + 404.html + 남은 페이지의 죽은 링크 풀기."""
+    import re
+    paths = ["/p/*", "/items", "/items.html"] + (["/news", "/news.html"] if hubs else []) + (["/news/*"] if gone_news else [])
+    (o / "_routes.json").write_text(json.dumps({"version": 1, "include": paths, "exclude": []}), encoding="utf-8")
+    gone = GONE_PAGE.format(h="이 페이지는 없어졌어요", p="상품 소개와 가격 알림은 2026년 12월에 정리했어요. 아래에서 계산 글과 계산기를 보세요.")
+    (o / "_worker.js").write_text(
+        "// 2026-12-16 BK: 정리한 상품·가격알림 페이지는 410(영구 삭제). 만드는 곳: src/pipeline/site.py write_gone\n"
+        f"const NEWS = new Set({json.dumps(gone_news)});\nconst HUBS = {json.dumps(hubs)};\nconst BODY = {json.dumps(gone, ensure_ascii=False)};\n"
+        "export default { async fetch(req, env) {\n"
+        "  const p = new URL(req.url).pathname.replace(/\\.html$/, '').replace(/\\/$/, '');\n"
+        "  const g = p.startsWith('/p/') || p === '/items' || (HUBS && p === '/news') || (p.startsWith('/news/') && NEWS.has(p.slice(6)));\n"
+        "  if (g) return new Response(BODY, { status: 410, headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' } });\n"
+        "  return env.ASSETS.fetch(req);\n} };\n", encoding="utf-8")
+    (o / "404.html").write_text(GONE_PAGE.format(h="페이지를 찾을 수 없어요", p="주소가 바뀌었거나 없는 페이지예요."), encoding="utf-8")
+    dead = re.compile(r'<a\b[^>]*href="(?:\.\./|/|https://don3chon\.com/)?(?:p/[^"]*|items(?:\.html)?' + (r'|news(?:\.html)?' if hubs else '')
+                      + (r'|news/(?:' + "|".join(map(re.escape, gone_news)) + r')(?:\.html)?' if gone_news else '') + r')"[^>]*>(.*?)</a>', re.S)
+    hub = r'(?:\.\./|/)?(?:items' + (r'|news' if hubs else '') + r')(?:\.html)?'
+    hub_li = re.compile(r'<li><a href="' + hub + r'">[^<]*</a>[^<]*</li>\n?')  # 소개 페이지 목록 줄
+    hub_foot = re.compile(r' · <a href="(?:\.\./|/)?[^"]*?' + hub + r'">[^<]*</a>')  # 바닥글 '더 보기'
+    for f in o.rglob("*.html"):
+        t = f.read_text(encoding="utf-8")
+        t2 = dead.sub(lambda m: m.group(1), hub_foot.sub("", hub_li.sub("", t)))
+        if t2 != t:
+            f.write_text(t2, encoding="utf-8")
 
 
 if __name__ == "__main__":
