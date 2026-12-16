@@ -139,5 +139,24 @@
   "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
   "series": "toon",
   "for_date": "2026-12-23"
+ },
+ "2026-12-20-starlight-sMVf_4b8wrM": {
+  "id": "sMVf_4b8wrM",
+  "slug": "starlight",
+  "title": "비행기 슈팅 게임 몸으로 피하다 넘어감ㅋㅋ | 동전 아재 #4 #shorts",
+  "visibility": "schedule",
+  "lines": [
+   "[calm narrator] 3초 뒤, 그는 쓰러진다.",
+   "[grunting] 피해! 피해!!",
+   "[panicked] 구독! 넘어진다!",
+   "[calm narrator] 결국, 쓰러졌다.",
+   "[calm narrator] 기계는, 혼자 더 잘한다.",
+   "[determined] 비켜, 내 차례!",
+   "[shouting] 당장 오락실로 와! 프로필 링크!"
+  ],
+  "tts": "elevenlabs",
+  "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
+  "series": "toon",
+  "for_date": "2026-12-20"
  }
 }
