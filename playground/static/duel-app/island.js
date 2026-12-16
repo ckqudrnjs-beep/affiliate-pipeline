@@ -1465,7 +1465,9 @@ vec3 isleSkin(vec3 c) {
     try { restylePickup(m, p); } catch (e) { console.warn(e); }
     const u = m.userData;
     // r3(비평 '빛기둥이 천장을 뚫음'): 방 안 물건은 빛기둥을 천장 아래까지만(모든 지도, 그림만)
-    if (u.beam) { const ri = S.roomAt(st.world, p.x, p.z, 0.05); if (ri >= 0) { const r = st.world.rooms[ri], ceil = r.up && p.y > r.ceil - 0.3 ? r.up.ceil : r.ceil; if (p.y < ceil) u.beam.scale.y = Math.max(0.3, Math.min(u.beam.scale.y, ceil - p.y - 0.35)); } }
+    if (u.beam) { const ri = S.roomAt(st.world, p.x, p.z, 0.05); if (ri >= 0) { const r = st.world.rooms[ri], ceil = r.up && p.y > r.ceil - 0.3 ? r.up.ceil : r.ceil; if (p.y < ceil) u.beam.scale.y = Math.max(0.3, Math.min(u.beam.scale.y, ceil - 0.2 - p.y - u.beam.position.y)); } }   // 12/16 비평 r4: 천장 − 0.2m 까지
+    // 12/16 비평 r4 '2층 계단 위 빛기둥 둘(흰·파랑)이 겹침': 1m 안에 빛기둥이 이미 있으면(총 옆 탄약 등) 하나만 — 먼저 놓인 것이 주워지면 되살림
+    if (u.beam) { u.beamY = u.beam.scale.y; pickupVis.forEach((o, id) => { const v = o.userData; if (!u.beamOff && v.beam && !v.beamOff && Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1.0 && Math.abs(o.position.y - p.y) < 0.6) { u.beamOff = id; u.beam.scale.y = 0.0001; } }); }
     if (!u._tpl) { try { window.ISLE_WORLD.mergeByMat(u.item); } catch (e) { console.warn(e); }   // 총 조각을 재질마다 하나로(그리기 호출 줄이기)
       if (p.kind === "weapon" && u.item && !PICK_TPL.has(p.w)) { const g = new THREE.Group(); for (const ch of u.item.children) g.add(ch.clone(true)); PICK_TPL.set(p.w, g); } }
     scene.add(m);
@@ -1535,7 +1537,7 @@ vec3 isleSkin(vec3 c) {
     }
     g.scale.setScalar(0.62); it.add(g);
   }
-  function removePickupVis(p) { const m = pickupVis.get(p.id); if (m) { scene.remove(m); pickupVis.delete(p.id); } }
+  function removePickupVis(p) { const m = pickupVis.get(p.id); if (m) { scene.remove(m); pickupVis.delete(p.id); let back = false; pickupVis.forEach(o => { const v = o.userData; if (!back && v.beamOff === p.id) { v.beamOff = 0; v.beam.scale.y = v.beamY; back = true; } }); } }
 
   // ───────── 손에 든 총(1인칭) ─────────
   let shotsFired = 0, frozen = false, vmFlashFresh = false, punchT = 0;

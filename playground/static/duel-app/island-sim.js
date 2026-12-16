@@ -784,7 +784,19 @@ window.ISLE_SIM = (() => {
   const T_BLOCKS = [[-140, -84.5, -130, -76.5], [-75.5, -6, -130, -76.5], [6, 75.5, -130, -76.5], [84.5, 140, -130, -76.5],
     [-140, -84.5, -67.5, 47.5], [-75.5, -6, -67.5, -47], [6, 75.5, -67.5, -47], [-75.5, -35, -41, 47.5], [35, 75.5, -41, 47.5], [-29, -6, 18, 47.5], [6, 29, 18, 47.5], [84.5, 140, -67.5, 47.5],
     [-140, -84.5, 56.5, 92], [-75.5, -6, 56.5, 92], [6, 75.5, 56.5, 92], [84.5, 140, 56.5, 92]];
+  // 12/16 덜어 낸 곳: 주차장·광장(구역 통째, 그 안 집은 남김) + 줄 가운데 빈터(막힌 건물만 뺌)
+  const T_PARK = [-75.5, -6, -67.5, -47], T_PLAZA = [6, 29, 18, 47.5];
+  const T_THIN = [[-46, -35, -30, 22], [35, 46, -12, 32], [64, 75.5, -41, 0], [-95, -84.5, -48, -8], [84.5, 95, 8, 30], [84.5, 95, -48, -28],
+    [-140, -100, -90, -76.5], [-60, -25, -90, -76.5], [30, 65, -90, -76.5], [105, 140, -90, -76.5], [35, 75.5, -67.5, -57],
+    [-75.5, -45, 56.5, 66], [40, 75.5, 56.5, 66], [-40, -6, 80, 92], [6, 35, 80, 92], [-140, -110, 80, 92], [110, 140, 80, 92],
+    [-75.5, -64, -125, -95], [64, 75.5, -125, -95], [-20, -6, -125, -95], [-75.5, -64, -5, 40], [64, 75.5, 15, 47.5], [110, 140, -67.5, -57], [6, 30, 56.5, 66], [-140, -115, 56.5, 66]];
   const T_SIGNS = ["소금상회", "갯마을 슈퍼", "바다 철물", "포구 식당", "등대 다방", "갈매기 이발", "파도 세탁", "물결 문구", "해초 약방", "조개 국수", "모래 사진관", "어부 수선", "소라 분식", "썰물 철공", "돛단배 여관", "해풍 정미소", "닻 전파사", "그물 공방", "새벽 빵집", "밀물 꽃집"];
+  // 12/16 비평 r4 '지붕 위 보이지 않는 막힘': 맞배지붕 총알 모양을 3단 → 10단(그린 지붕면 안쪽)
+  function gableSh(x, z, hw, hd, rot, top, pk) {
+    const yr = top + 0.1 + pk, N = 10, out = [];   // 각 단 바깥 모서리가 지붕면 안쪽에 들도록(모서리가 지붕 위로 튀어나와 '허공에 막힘'이 생기지 않게)
+    for (let k = 0; k < N; k++) out.push(shapeBox(x, z, hw, hd * (1 - (k + 1) / N) + 0.04, rot, k ? top + (yr - top) * k / N : top, top + (yr - top) * (k + 1) / N));
+    return out;
+  }
   function inRect(r, x, z, pad = 0) { return x > r[0] - pad && x < r[1] + pad && z > r[2] - pad && z < r[3] + pad; }
   function buildTown(seed) {
     const G = TOWN.G, H = new Float32Array(N * N);
@@ -870,11 +882,21 @@ window.ISLE_SIM = (() => {
       let best = null, bd = 40; for (const b of T.bl) { if (b.closed || b.kind === "room" || b.d < 6 || b.w > 11.5 || b.w < 5.2) continue; const d = Math.hypot(b.x - lm.x, b.z - lm.z); if (d < bd) { bd = d; best = b; } }
       if (best) { best.kind = "room"; best.sto = best.d >= 7.4 && best.w >= 6.5 && best.w <= 11 ? 2 : 1; best.h = best.sto === 2 ? 6.45 : 3.15; best.roof = best.sto === 1 ? "gable" : "flat"; }
     }
+    // ②-2 12/16 BK '건물이 너무 많아서 플레이시간이 오래 걸린다': 막힌(가득 찬) 건물을 약 1/3 덜어 냄. 들어가는 집·옥상 건물·둘레 벽 건물은 그대로.
+    // 통째로 비운 구역 = 주차장(T_PARK)·작은 광장(T_PLAZA), 줄 중간을 비운 자리 = 빈터(자갈 + 낮은 담·차·상자 엄폐)
+    T.lots = [{ r: T_PARK, k: "park" }, { r: T_PLAZA, k: "plaza" }];
+    T.cut = 0;
+    T.bl = T.bl.filter(b => {
+      if (b.closed || b.kind !== "solid" || !(inRect(T_PARK, b.x, b.z) || inRect(T_PLAZA, b.x, b.z) || T_THIN.some(r => inRect(r, b.x, b.z)))) return true;
+      const ew = Math.abs(Math.sin(b.rot)) > 0.5, hx = (ew ? b.d : b.w) / 2, hz = (ew ? b.w : b.d) / 2;
+      if (!inRect(T_PARK, b.x, b.z) && !inRect(T_PLAZA, b.x, b.z)) T.yards.push({ r: [b.x - hx, b.x + hx, b.z - hz, b.z + hz], bi: b.bi, lot: { x: b.x, z: b.z, rot: b.rot, w: b.w, d: b.d } });
+      T.cut++; return false;
+    });
     // ③ 충돌체
     for (const b of T.bl) {
       if (b.kind === "room") { townRoom(world, b); continue; }
       const c = addBox(world, b.x, b.z, b.w / 2, b.d / 2, b.rot, G - 1, G + b.h, "bld"); c.bld = 1;
-      if (b.roof === "gable") { const pk = Math.min(2.2, b.w * 0.16 + 0.6), ov = 0.4, top = G + b.h; const rf = addBox(world, b.x, b.z, b.w / 2 + ov, b.d / 2 + ov, b.rot, top, top + 0.1 + pk, "roof"); rf.nm = 1; rf.nb = 1; rf.rf = 1; rf.sh = [0, 1, 2].map(k => shapeBox(b.x, b.z, b.w / 2 + ov, (b.d / 2 + ov) * (1 - k / 3), b.rot, top + (k ? 0.1 + k * pk / 3 : 0), top + 0.1 + (k + 1) * pk / 3)); b.pk = pk; }
+      if (b.roof === "gable") { const pk = Math.min(2.2, b.w * 0.16 + 0.6), ov = 0.4, top = G + b.h; const rf = addBox(world, b.x, b.z, b.w / 2 + ov, b.d / 2 + ov, b.rot, top, top + 0.1 + pk, "roof"); rf.nm = 1; rf.nb = 1; rf.rf = 1; rf.sh = gableSh(b.x, b.z, b.w / 2 + ov, b.d / 2 + ov, b.rot, top, pk); b.pk = pk; b.rfc = rf; b.rov = ov; b.rtop = top; }
       if (b.kind === "roof") {   // 옥상: 난간(0.95m) + 안마당 쪽 바깥 계단(12칸 × 0.3m)
         const top = G + b.h, hw = b.w / 2, hd = b.d / 2, sgn = RT() < 0.5 ? -1 : 1;
         const run = 0.42, n = 12, sx0 = -sgn * (hw - 0.4);   // 계단은 뒷벽(로컬 -z) 바깥을 따라 오름(한쪽 끝에서 시작)
@@ -896,6 +918,15 @@ window.ISLE_SIM = (() => {
     }
     // ③-2 r1 고침(12/16 비평 '200m 저격 골목·빈 마당'): 긴 거리 40~50m 마다 길로 4~6m 튀어나온 단층 가게(양쪽 번갈아) → 시야가 끊김
     townJuts(world, RT);
+    // 12/16 비평 r4: 그림은 옆 건물에 붙은 쪽 처마를 내밀지 않음(island-town touch) → 총알 모양도 같게
+    { const foot = (o, x, z, m) => { const dx = x - o.x, dz = z - o.z, c = Math.cos(o.rot), s = Math.sin(o.rot), lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.abs(lx) < o.w / 2 + m && Math.abs(lz) < o.d / 2 + m; };
+      for (const b of T.bl) { if (!b.rfc) continue;
+        const top = b.rtop, ov = b.rov, tch = (lx, lz) => { const q = L0(b, lx, lz); return T.bl.some(o => o !== b && G + o.h + (o.kind === "room" ? 0.3 : 0) > top - 0.3 && foot(o, q[0], q[1], 0.05)); };
+        const oxp = tch(b.w / 2 + 0.3, 0) ? 0.02 : ov, oxm = tch(-b.w / 2 - 0.3, 0) ? 0.02 : ov, ozp = tch(0, b.d / 2 + 0.3) ? 0.02 : ov, ozm = tch(0, -b.d / 2 - 0.3) ? 0.02 : ov;
+        const yr = top + 0.1 + b.pk, N = 10, hw = b.w / 2 + (oxp + oxm) / 2, cx = (oxp - oxm) / 2, sh = [];
+        const ex = (o, y) => { const hd = b.d / 2 + o, ye = top - o * b.pk / (b.d / 2) * 0.6; return Math.max(0.05, hd * (1 - (y - ye) / (yr - ye)) - 0.02); };   // 그린 지붕면(처마 ye → 용마루 yr)이 높이 y 에 닿는 자리
+        for (let k = 0; k < N; k++) { const y0 = k ? top + (yr - top) * k / N : top, y1 = top + (yr - top) * (k + 1) / N, ep = ex(ozp, y1), em = ex(ozm, y1), q = L0(b, cx, (ep - em) / 2); sh.push(shapeBox(q[0], q[1], hw, (ep + em) / 2, b.rot, y0, y1)); }
+        b.rfc.sh = sh; } }
     // ④ 거리 끝 막음(둘레 쪽 길 끝 = 철문 달린 벽) + 포구 둑(보이지 않는 벽: 물로 못 나감, 총알은 지나감)
     const endWall = (x, z, hw, hd, gate) => { const c = addBox(world, x, z, hw, hd, 0, G - 1, G + 3.6, "endwall"); T.ends.push({ x, z, hw, hd, gate }); return c; };
     for (const s of T_STREETS) { if (isEdge(s[2], TOWN.Z0)) endWall((s[0] + s[1]) / 2, TOWN.Z0 + 0.3, (s[1] - s[0]) / 2 + 0.3, 0.3, 1); if (isEdge(s[0], TOWN.X0)) endWall(TOWN.X0 + 0.3, (s[2] + s[3]) / 2, 0.3, (s[3] - s[2]) / 2 + 0.3, 1); if (isEdge(s[1], TOWN.X1)) endWall(TOWN.X1 - 0.3, (s[2] + s[3]) / 2, 0.3, (s[3] - s[2]) / 2 + 0.3, 1); }
@@ -956,7 +987,7 @@ window.ISLE_SIM = (() => {
     const fl = mk(0, 0, hx, hz, yA, fy, "floor"); fl.nb = 1;
     // 지붕: 1층 = 맞배(움직임은 안 막음), 2층 = 평지붕 판
     if (two) { const rf = mk(0, 0, w / 2, d / 2, top, top + 0.25, "roof"); rf.nb = 1; rf.rf = 1; }
-    else { const pk = Math.min(2.0, w * 0.15 + 0.55), ov = 0.5; const rf = mk(0, 0, w / 2 + ov, d / 2 + ov, top, top + 0.1 + pk, "roof"); rf.nm = 1; rf.nb = 1; rf.rf = 1; rf.sh = [0, 1, 2].map(k => shapeBox(b.x, b.z, w / 2 + ov, (d / 2 + ov) * (1 - k / 3), b.rot, top + (k ? 0.1 + k * pk / 3 : 0), top + 0.1 + (k + 1) * pk / 3)); b.pk = pk; }
+    else { const pk = Math.min(2.0, w * 0.15 + 0.55), ov = 0.5; const rf = mk(0, 0, w / 2 + ov, d / 2 + ov, top, top + 0.1 + pk, "roof"); rf.nm = 1; rf.nb = 1; rf.rf = 1; rf.sh = gableSh(b.x, b.z, w / 2 + ov, d / 2 + ov, b.rot, top, pk); b.pk = pk; b.rfc = rf; b.rov = ov; b.rtop = top; }
     // 2층: 옆벽 따라 계단(앞 → 뒤로 11칸 × 0.3m) + 계단 위 바닥 구멍 + 구멍 둘레 난간
     let hole = null, stair = null;
     if (two) {
@@ -1038,7 +1069,11 @@ window.ISLE_SIM = (() => {
         if (k === "dresser") placeL("dresser", under(f).concat(along(f, 0.5, 0.25)), 0.85, null, f);
         else if (k === "bookshelf") placeL("bookshelf", along(f, 0.5, 0.16), 1.9, null, f);
         else placeL("shelves", along(f, 0.3, 0.2), 1.2, null, f);
-      } }
+      }
+      // 12/16 감독관 r3: 2층 방은 벽에 붙은 큰 가구(0.8m 넘는 엄폐)가 꼭 3개 이상 — 모자라면 좁은 것·앞벽 모서리까지 살펴 채움
+      if (two) { const more = (hw, hd) => { const o = along(1, hw, hd); for (let u = -1; u <= 1.001; u += 0.125) { o.push([u * (hx - hw - 0.02), -hz + hd + 0.02, hw, hd, "+z"], [u * (hx - hw - 0.02), hz - hd - 0.02, hw, hd, "-z"]); for (const sg of [-1, 1]) o.push([sg * (hx - hd - 0.02), u * (hz - hw - 0.02), hd, hw, sg > 0 ? "-x" : "+x"]); } return o; };   // 네 벽을 0.125 칸마다
+        for (const [k, hw, hd, ht] of [["shelves", 0.3, 0.2, 1.2], ["dresser", 0.4, 0.22, 0.85], ["bookshelf", 0.36, 0.16, 1.9], ["shelves", 0.24, 0.18, 1.2], ["dresser", 0.32, 0.2, 0.85]]) {
+          if (nBig(1) >= 3) break; if (!placeL(k, more(hw, hd), ht, null, 1)) place(k, more(hw, hd), ht, null, 1); } } }
     loot.push([0, -0.3]);
     if (big) loot.push([sx * (hx - 0.6), 0.2]);
     const up = [];
@@ -1065,7 +1100,7 @@ window.ISLE_SIM = (() => {
       cuts.sort((p, q) => p[0] - q[0]);
       let u = a, sd = si % 2 ? 1 : -1;
       const segs = []; for (const c of cuts) { if (c[0] > u) segs.push([u, c[0]]); u = Math.max(u, c[1]); } if (e > u) segs.push([u, e]);
-      for (const [p0, p1] of segs) { const L = p1 - p0; if (L < 26) continue; const n = Math.max(1, Math.round(L / 28)); for (let k = 0; k < n; k++) { want.push([si, p0 + L * (k + 0.5) / n, sd]); sd = -sd; } }
+      for (const [p0, p1] of segs) { const L = p1 - p0; if (L < 26) continue; const n = Math.max(1, Math.round(L / 40)); /* 12/16 건물을 덜어 내며 28 → 40m 마다(긴 시야만 끊음) */ for (let k = 0; k < n; k++) { want.push([si, p0 + L * (k + 0.5) / n, sd]); sd = -sd; } }
     });
     for (const [si, u0, sd0] of want) for (const sd of [sd0, -sd0]) {
       if (T.juts.length && T.juts[T.juts.length - 1].ju === si * 1000 + Math.round(u0)) break;   // 한쪽에 섰으면 반대쪽은 안 봄
@@ -1216,6 +1251,33 @@ window.ISLE_SIM = (() => {
       // r3(12/16 비평 '포구 다가가는 길이 비었음'): 생선 상자 줄(나무 상자 1~2단, 자리·방향 고정 — 난수 안 씀). 둑 끝 쪽 길은 비움
       for (const [x0, z0, n, rot] of [[-33, 103.2, 4, 0.04], [-16, 110.2, 3, -0.05], [3, 104.2, 4, 0.02], [24, 109.8, 3, 0.06], [-52, 108.6, 3, -0.03]])
         for (let k = 0; k < n; k++) { const x = x0 + k * 1.12, z = z0 + (k % 2) * 0.08; if (!blockedAt(world, x, z, 0.62) && !doorNear(x, z, 2)) P.crate(x, z, rot + (k % 3) * 0.05, 0.48, (k + Math.round(x0)) % 3 !== 1); } }
+    // 12/16 덜어 낸 건물 자리(빈터): 길 쪽 낮은 담(1.1m, 한쪽은 트임) + 세운 차 또는 상자 더미 → 길에서 마당까지 한눈에 뚫리지 않게
+    const L0 = (b, lx, lz) => { const c = Math.cos(b.rot), s = Math.sin(b.rot); return [b.x + lx * c + lz * s, b.z - lx * s + lz * c]; };
+    const lowWall = (x, z, rot, hw) => { box(x, z, hw, 0.4, rot, 1.1, "swall"); it.push({ k: "swall", x, z, rot, hw }); };
+    for (const y of T.yards) {
+      if (!y.lot) continue;
+      const b = y.lot, sg = (Math.round(b.x * 3 + b.z * 7) & 1) ? 1 : -1, hw = Math.min(3.2, b.w * 0.3);
+      const q = L0(b, sg * (b.w / 2 - hw - 0.6), b.d / 2 - 0.7);
+      if (!blockedAt(world, q[0], q[1], 0.5) && !doorNear(q[0], q[1], 2.5)) lowWall(q[0], q[1], b.rot, hw);
+      const v = L0(b, -sg * Math.max(0, b.w / 2 - 1.6), -0.2), c = L0(b, sg * (b.w / 2 - 1.1), -b.d / 2 + 1.2);
+      if (b.w >= 6.5 && b.d >= 7 && !blockedAt(world, v[0], v[1], 2.6) && !doorNear(v[0], v[1], 3)) (RT() < 0.5 ? P.van : P.truck)(v[0], v[1], b.rot + (RT() < 0.5 ? Math.PI : 0) + (RT() - 0.5) * 0.25, Math.floor(RT() * 6));
+      else if (!blockedAt(world, v[0], v[1], 1.0)) P.crate(v[0], v[1], RT(), 0.55, true);
+      if (!blockedAt(world, c[0], c[1], 1.0) && !doorNear(c[0], c[1], 2)) { if (RT() < 0.5) P.pallet(c[0], c[1], b.rot, 2 + Math.floor(RT() * 3)); else { P.barrel(c[0], c[1], 0); P.barrel(c[0] + 0.7, c[1], 1); } }
+    }
+    // 12/16 주차장(장터 북쪽 구역): 두 줄 주차 칸(3.2m)에 승합차·트럭 절반쯤 + 칸 끝 화분·방벽. 남은 집 문 앞은 비움
+    { const [x0, x1, z0, z1] = T_PARK, rowsZ = [z0 + 5.2, z1 - 5.2];
+      rowsZ.forEach((zr, ri) => { for (let x = x0 + 4, k = 0; x < x1 - 3; x += 3.2, k++) {
+        const r = RT(); if (r > 0.5 || blockedAt(world, x, zr, 2.6) || doorNear(x, zr, 4)) continue;
+        (r < 0.3 ? P.van : P.truck)(x, zr, (ri ? Math.PI : 0) + (RT() - 0.5) * 0.12, Math.floor(RT() * 6)); } });
+      for (const [x, z, rot] of [[x0 + 1.6, (z0 + z1) / 2, Math.PI / 2], [x1 - 1.6, (z0 + z1) / 2, Math.PI / 2], [(x0 + x1) / 2 - 12, (z0 + z1) / 2, 0], [(x0 + x1) / 2 + 14, (z0 + z1) / 2, 0]]) if (!blockedAt(world, x, z, 1.6)) P.planter(x, z, rot);
+      for (const [x, z, rot] of [[(x0 + x1) / 2 - 2, (z0 + z1) / 2 + 0.6, 0.1], [x0 + 22, (z0 + z1) / 2 - 0.4, -0.15], [x1 - 20, (z0 + z1) / 2 + 0.3, 0.05]]) if (!blockedAt(world, x, z, 1.8)) P.jersey(x, z, rot); }
+    // 12/16 작은 광장(장터 남쪽): 낮은 돌담 둘·화분·좌판·상자(허리 엄폐)
+    { const [x0, x1, z0, z1] = T_PLAZA, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      for (const [x, z, rot, hw] of [[cx - 4, cz - 6, 0, 3.4], [cx + 3, cz + 7, 0, 3.0], [x0 + 3, cz + 2, Math.PI / 2, 2.6]]) if (!blockedAt(world, x, z, 1.2)) lowWall(x, z, rot, hw);
+      for (const [x, z, rot] of [[cx + 6, cz - 2, 0], [cx - 7, cz + 4, Math.PI / 2], [x0 + 4, z1 - 4, 0]]) if (!blockedAt(world, x, z, 1.4)) P.planter(x, z, rot);
+      if (!blockedAt(world, cx - 2, cz + 1, 1.8)) P.stall(cx - 2, cz + 1, 0.1);
+      if (!blockedAt(world, x1 - 4, z0 + 4, 1.2)) P.crate(x1 - 4, z0 + 4, 0.4, 0.55, true);
+      if (!blockedAt(world, x0 + 5, z0 + 5, 1.0)) { P.barrel(x0 + 5, z0 + 5, 0); P.barrel(x0 + 5.7, z0 + 5.3, 1); } }
     // 안마당: 상자·드럼통·팔레트(벽 쪽에 붙여서)·빨랫줄(그림만)
     for (const y of T.yards) {
       const [x0, x1, z0, z1] = y.r, A = (x1 - x0) * (z1 - z0), n = Math.min(6, Math.floor(A / 70));
@@ -1224,7 +1286,7 @@ window.ISLE_SIM = (() => {
         if (!free(x, z, 1.0)) continue;
         const q = RT(); if (q < 0.4) P.crate(x, z, RT(), 0.45 + RT() * 0.1, RT() < 0.4); else if (q < 0.65) { P.barrel(x, z, 0); if (!blockedAt(world, x + 0.7, z, 0.35)) P.barrel(x + 0.7, z, 1); } else if (q < 0.85) P.pallet(x, z, RT() * 3, 1 + Math.floor(RT() * 4)); else if (!blockedAt(world, x, z, 2.5)) P.van(x, z, RT() * 3, Math.floor(RT() * 6));
       }
-      if (x1 - x0 > 8 && z1 - z0 > 6) it.push({ k: "line", x0: x0 + 1, z0: (z0 + z1) / 2 + (RT() - 0.5) * 3, x1: x1 - 1, z1: (z0 + z1) / 2 + (RT() - 0.5) * 3 });
+      if (x1 - x0 > 8 && z1 - z0 > 6 && !y.lot) it.push({ k: "line", x0: x0 + 1, z0: (z0 + z1) / 2 + (RT() - 0.5) * 3, x1: x1 - 1, z1: (z0 + z1) / 2 + (RT() - 0.5) * 3 });
     }
   }
   // 봇 길 찾기(소금장터만): 거리·골목·마당·안마당 점을 잇는 그물. 곧장 못 가면 A* 로 점을 따라감
@@ -1241,6 +1303,7 @@ window.ISLE_SIM = (() => {
     fill(T_SQUARE, 6.5, 1.5); fill(T_QUAY, 7, 2.2);
     for (const a of T.al) fill(a.r, 3, 0.9);
     for (const y of T.yards) fill(y.r, 5, 1.2);
+    for (const l of T.lots || []) fill(l.r, 5, 1.5);
     for (const bk of T_BLOCKS) { const [x0, x1, z0, z1] = bk; for (const [a, e, at, h] of [[x0, x1, z0 + 1, 1], [x0, x1, z1 - 1, 1], [z0, z1, x0 + 1, 0], [z0, z1, x1 - 1, 0]]) for (let u = a + 2; u < e - 1; u += 5) add(h ? u : at, h ? at : u); }   // 보도
     for (const r of world.rooms) add(r.out[0], r.out[1]);
     const n = X.length, CS = 8, cells = new Map(), key = (i, j) => i * 1000 + j;
@@ -1300,6 +1363,8 @@ window.ISLE_SIM = (() => {
     if (P.k >= P.path.length) return [gx, gz];
     const i = P.path[P.k]; return [X[i], Z[i]];
   }
+  // 12/16 BK: 마을 물건 총수를 섬과 비슷하게(총 약 48 · 탄약 약 86 · 조끼 약 22 · 붕대 약 15(혼자 판만) · 콩알탄 약 18 · 연막 20). 옥상·2층 좋은 총은 그대로
+  const TOWN_FIELD = 52;
   // 소금장터 물건: 섬과 같은 종류·비율(put), 따로 정한 난수
   function scatterLootTown(st, R) {
     const w = st.world, T = w.town, G = TOWN.G;
@@ -1312,7 +1377,7 @@ window.ISLE_SIM = (() => {
       else if (r < 0.63) spawnPickup(st, { kind: "frag", n: 2 }, x, z);
     };
     for (const lm of w.landmarks) {
-      for (let i = 0; i < 5; i++) { const a = R() * 6.28, d = 3 + R() * lm.r; put(lm.x + Math.cos(a) * d, lm.z + Math.sin(a) * d); }
+      for (let i = 0; i < 3; i++) { const a = R() * 6.28, d = 3 + R() * lm.r; put(lm.x + Math.cos(a) * d, lm.z + Math.sin(a) * d); }
       const a = R() * 6.28; let lr;
       spawnPickup(st, { kind: "weapon", w: (lr = R()) < 0.33 ? "rifle" : lr < 0.5 ? "battle" : (R() < 0.5 ? "sniper" : "carbine"), tier: 2 + (R() < 0.3 ? 1 : 0) }, lm.x + Math.cos(a) * (lm.r * 0.5), lm.z + Math.sin(a) * (lm.r * 0.5));
     }
@@ -1329,16 +1394,17 @@ window.ISLE_SIM = (() => {
       for (let d = 0.25; d <= 2.5; d += 0.25) for (let a = 0; a < 12; a++) { const qx = x + Math.cos(a * Math.PI / 6) * d, qz = z + Math.sin(a * Math.PI / 6) * d; if (roomFree(r, qx, qz, y, rad)) return [qx, qz]; }
       return [x, z];
     };
-    const roomItem = (x0, z0, y, ri) => {
-      const k = RR(), item = k < 0.3 ? { kind: "weapon", w: randomGun(RR), tier: Math.min(3, randomTier(RR) + 1) } : k < 0.48 ? { kind: "vest", n: 50 } : k < 0.56 ? { kind: "bandage", n: 1 } : k < 0.7 ? { kind: "frag", n: 2 } : { kind: "ammo", ammo: k < 0.85 ? "heavy" : "light", n: AMMO_BOX[k < 0.85 ? "heavy" : "light"] };
+    const roomItem = (x0, z0, y, ri, up) => {
+      const wp = up ? 0.4 : 0.14;   // 12/16 1층은 총을 줄이고(0.3 → 0.14) 2층은 늘림(0.4): 좋은 총은 계단 위에
+      const k = RR(), item = k < wp ? { kind: "weapon", w: randomGun(RR), tier: Math.min(3, randomTier(RR) + 1) } : k < wp + 0.16 ? { kind: "vest", n: 50 } : k < wp + 0.3 ? { kind: "bandage", n: 1 } : k < wp + 0.42 ? { kind: "frag", n: 2 } : { kind: "ammo", ammo: k < 0.85 ? "heavy" : "light", n: AMMO_BOX[k < 0.85 ? "heavy" : "light"] };
       if (st.teamMode && item.kind === "bandage") return;
       const [x, z] = roomSpot(w.rooms[ri], x0, z0, y, item.kind === "weapon" ? 0.85 : 0.45);
       const p = ruleItem(st, { id: st.nextPickupId++, ...item, x, z, y, taken: false, room: ri });
       st.pickups.push(p); st.events.push({ type: "pickupSpawn", p });
       if (item.kind === "weapon") { const r = w.rooms[ri], a = WEAPONS[p.w].ammo, lx = roomLocal(r, x, z)[0], ox = Math.abs(lx) > 0.3 ? -Math.sign(lx) * 0.5 : 0, oz = ox ? 0 : 0.5, aq = roomSpot(r, x + ox * r.cos + oz * r.sin, z - ox * r.sin + oz * r.cos, y, 0.4), q = { id: st.nextPickupId++, kind: "ammo", ammo: a, n: AMMO_BOX[a], x: aq[0], z: aq[1], y, taken: false, room: ri }; st.pickups.push(q); st.events.push({ type: "pickupSpawn", p: q }); }
     };
-    for (const r of w.rooms) r.loot.forEach(([x, z], i) => { if (i > 0 && RR() < 0.7) return; roomItem(x, z, r.fy, r.i); });   // 집이 섬보다 많아 둘째 자리는 드물게
-    { let last = -1; for (const q of T.upLoot) { if (q.room === last) continue; last = q.room; roomItem(q.x, q.z, q.y, q.room); } }   // 2층: 집마다 하나(r1: 늘 둠 — 봇이 계단으로 올라가 주움)
+    for (const r of w.rooms) r.loot.forEach(([x, z], i) => { if (i > 0 && RR() < 0.92) return; roomItem(x, z, r.fy, r.i); });   // 집이 섬보다 많아 둘째 자리는 드물게
+    { let last = -1; for (const q of T.upLoot) { if (q.room === last) continue; last = q.room; roomItem(q.x, q.z, q.y, q.room, 1); } }   // 2층: 집마다 하나(r1: 늘 둠 — 봇이 계단으로 올라가 주움)
     for (const q of T.roofs) {   // 옥상: 반쯤 좋은 총 하나 + 탄약
       if (RR() < 0.5) continue;
       const g = RR() < 0.5 ? "sniper" : RR() < 0.5 ? "battle" : "rifle", p = ruleItem(st, { id: st.nextPickupId++, kind: "weapon", w: g, tier: 2, x: q.x, z: q.z, y: q.y, taken: false });
@@ -1346,9 +1412,9 @@ window.ISLE_SIM = (() => {
       const a = WEAPONS[p.w].ammo, p2 = { id: st.nextPickupId++, kind: "ammo", ammo: a, n: AMMO_BOX[a], x: q.x + 0.7, z: q.z, y: q.y, taken: false }; st.pickups.push(p2); st.events.push({ type: "pickupSpawn", p: p2 });
     }
     const S = T.spots;
-    for (let i = 0; i < 100; i++) { const s = S[Math.floor(R() * S.length)], a = R() * 6.28, d = R() * 2.5; put(s[0] + Math.cos(a) * d, s[1] + Math.sin(a) * d); }
+    for (let i = 0; i < TOWN_FIELD; i++) { const s = S[Math.floor(R() * S.length)], a = R() * 6.28, d = R() * 2.5; put(s[0] + Math.cos(a) * d, s[1] + Math.sin(a) * d); }
     { const RS = rng(st.seed * 71 + 3); let n = 0;
-      for (let k = 0; k < 200 && n < 16; k++) { const s = S[Math.floor(RS() * S.length)], x = s[0] + (RS() - 0.5) * 3, z = s[1] + (RS() - 0.5) * 3; if (blockedAt(w, x, z, 0.6, true) || roomAt(w, x, z, 0.5) >= 0) continue; const p = { id: st.nextPickupId++, kind: "smoke", n: 1, x, z, y: groundAt(w, x, z, G + 0.4), taken: false }; st.pickups.push(p); st.events.push({ type: "pickupSpawn", p }); n++; } }
+      for (let k = 0; k < 200 && n < 20; k++) { const s = S[Math.floor(RS() * S.length)], x = s[0] + (RS() - 0.5) * 3, z = s[1] + (RS() - 0.5) * 3; if (blockedAt(w, x, z, 0.6, true) || roomAt(w, x, z, 0.5) >= 0) continue; const p = { id: st.nextPickupId++, kind: "smoke", n: 1, x, z, y: groundAt(w, x, z, G + 0.4), taken: false }; st.pickups.push(p); st.events.push({ type: "pickupSpawn", p }); n++; } }
   }
   // 소금장터 착지: 길 그물 점 중 서로 먼 곳(팀은 동료 옆)
   function townSpawn(st, f, spots, anchor) {
@@ -1359,20 +1425,20 @@ window.ISLE_SIM = (() => {
     if (an) { for (let k = 0; k < 40 && !best; k++) { const a = R() * Math.PI * 2, d = 3 + R() * 4, x = an.x + Math.cos(a) * d, z = an.z + Math.sin(a) * d; if (ok(x, z)) best = { x, z }; } if (!best) best = { x: an.x, z: an.z + 1.5 }; }
     else for (let k = 0; k < 200; k++) {
       const s = S[Math.floor(R() * S.length)], x = s[0] + (R() - 0.5) * 2, z = s[1] + (R() - 0.5) * 2;
-      if (!ok(x, z) || Math.hypot(x, z) < 25) continue;
+      if (!ok(x, z) || Math.hypot(x, z) < 25 || Math.hypot(x, z + 6) > (f.isBot ? 118 : 95)) continue;   // 12/16 첫 만남 당김: 구석 끝에는 내리지 않음(사람은 더 안쪽)
       const md = spots.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.z - z)), 1e9);
-      if (md > 75) { best = { x, z }; break; }
+      if (md > (st.teamMode ? 75 : 60)) { best = { x, z }; break; }   // 12/16 혼자 판: 75 → 60m(첫 만남을 앞당김)
       if (!best || md > best.md) best = { x, z, md };
     }
     if (!an) { spots.push(best); if (st.teamMode) anchor[f.team] = best; }
     return best;
   }
-  const ZONE_TOWN = [   // 소금장터 밀물: 마을이 섬보다 작아 원·시간을 줄임
-    { wait: 75, shrink: 60, r: 112, dps: 2 },
-    { wait: 60, shrink: 50, r: 70, dps: 4 },
-    { wait: 45, shrink: 40, r: 40, dps: 7 },
-    { wait: 35, shrink: 35, r: 19, dps: 11 },
-    { wait: 25, shrink: 35, r: 0, dps: 16 },
+  const ZONE_TOWN = [   // 소금장터 밀물: 마을이 섬보다 작아 원·시간을 줄임. 12/16 BK '플레이시간이 오래 걸린다': 끝까지 460초 → 약 300초(사람이 살아남아도 4~5분)
+    { wait: 52, shrink: 40, r: 106, dps: 2 },
+    { wait: 38, shrink: 35, r: 66, dps: 4 },
+    { wait: 28, shrink: 28, r: 38, dps: 7 },
+    { wait: 22, shrink: 25, r: 18, dps: 11 },
+    { wait: 12, shrink: 22, r: 0, dps: 16 },
   ];
 
   // ───────── 경기 ─────────
@@ -2310,6 +2376,31 @@ window.ISLE_SIM = (() => {
   function newAI(R) {
     return { state: "loot", goal: null, goalT: 0, target: null, seeT: 0, lostT: 0, react: 0.45 + R() * 0.35, reactH: 1.1 + R() * 0.6, coverT: 3 + R() * 4, errY: 0, errP: 0, errT: 0, burstT: 0, pauseT: 0, strafe: 1, strafeT: 0, thinkT: R() * 0.2, stuckT: 0, lx: 0, lz: 0, detour: 0, detourT: 0, heard: null, threat: null, threatT: -9, skill: 0.75 + R() * 0.5, yaw: 0, pitch: 0, jumpT: 0, crouchT: 0, wantHealT: 0, roamPref: R() };
   }
+  // 12/16 BK '봇들이 밀물을 못 피하고 죽는 것 같다': 지금 자리에 서 있으면 몇 초 뒤 밀물에 잠기는가(이번 단계 안, 못 잠기면 Infinity)
+  function zoneHitT(st, x, z) {
+    const zn = st.zone, ph = zph(st)[zn.phase];
+    if (Math.hypot(x - zn.x, z - zn.z) > zn.r) return 0;
+    if (!ph || zn.stage === "done") return Infinity;
+    const S = ph.shrink * st.zk, wait = zn.stage === "wait" ? Math.max(0, zn.t) : 0, k0 = zn.stage === "wait" ? 0 : 1 - Math.max(0, zn.t) / S;
+    for (let i = 1; i <= 16; i++) {
+      const k = k0 + (1 - k0) * i / 16, cx = lerp(zn.fx, zn.tx, k), cz = lerp(zn.fz, zn.tz, k), r = lerp(zn.fr, zn.tr, k);
+      if (Math.hypot(x - cx, z - cz) > r) return wait + (k - k0) * S - (1 - k0) * S / 32;
+    }
+    return Infinity;
+  }
+  // 다음 원 안 안전한 곳까지 갈 길이(m, 대충): 직선 × 길 굽음 + 방·2층에서 나오는 길
+  function zoneNeed(st, f) {
+    const zn = st.zone, w = st.world, m = Math.min(6, zn.tr * 0.25);
+    const d = Math.max(0, Math.hypot(f.x - zn.tx, f.z - zn.tz) - (zn.tr - m));
+    if (d <= 0) return 0;
+    let extra = 0;
+    if (w.rooms.length) { const ri = roomAt(w, f.x, f.z); if (ri >= 0) { const r = w.rooms[ri]; extra += r.hw + r.hd + 2; if (r.up && f.y > r.up.fy - 0.5) extra += 9; } }
+    return d * (w.town ? 1.35 : 1.15) + extra;
+  }
+  function zonePt(z, f) {   // 다음 원 가운데 쪽, 둘레에서 원 반지름의 40% 안쪽 점(가는 길 위)
+    const dd = Math.hypot(f.x - z.tx, f.z - z.tz) || 1, keep = Math.min(dd, z.tr * 0.6);
+    return [z.tx + (f.x - z.tx) / dd * keep, z.tz + (f.z - z.tz) / dd * keep];
+  }
   function botThink(st, f, dt) {
     const ai = f.ai, inp = f.input, w = st.world, R = st.R;
     inp.fire = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.slot = -1;
@@ -2321,6 +2412,7 @@ window.ISLE_SIM = (() => {
     // ① 보기(0.2초마다)
     if (ai.thinkT <= 0) {
       ai.thinkT = 0.2;
+      ai.zHit = zoneHitT(st, f.x, f.z); ai.zNeed = zoneNeed(st, f);
       let best = null, bd = 1e9;
       for (const o of st.fighters) {
         if (o === f || !o.alive || o.fallT > 0) continue;
@@ -2371,12 +2463,17 @@ window.ISLE_SIM = (() => {
     // 12/15 둘에게 맞는 중(지금 노리는 적이 아닌 다른 적이 최근에 쏨)이고 피가 반 아래면 물러나 숨어서 붕대
     const outnum = !ai.novice && visible && ai.threat != null && ai.threat !== ai.target && st.time - ai.threatT < 3 && st.fighters[ai.threat].alive && f.hp < 55;
     // 12/15 검수: 동료가 쓰러지면(120m 안, 피 흘려 죽기 전에 닿을 수 있으면) 살리기가 먼저 — 25m 안에 보이는 적이 있을 때만 그 적부터(예전엔 94m 밖 동료를 두고 싸움만 하다 죽게 둠)
-    const mateDown = st.teamMode && !outNow ? reviveTarget(st, f) : null;
+    // 12/16 밀물 미리 보기: 지금 자리가 잠기기까지 남은 시간(zHit)과 다음 원 안까지 갈 길(zNeed)을 견줘 — 2 = 싸움도 버리고 뜀, 1 = 싸우며(쏘며) 원 쪽으로 걸음
+    const zHit = outNow ? 0 : (ai.zHit ?? Infinity), zNeed = ai.zNeed ?? 0, zPad = ai.novice ? 0.5 : 1;
+    const zu = zHit <= 0 || zHit < zNeed / 6 + 6 * zPad ? 2 : zHit < zNeed / 4.6 + 15 * zPad ? 1 : 0;
+    ai.zu = zu;
+    const mateDown = st.teamMode && !outNow && zu < 2 ? reviveTarget(st, f) : null;
     const closeFoe = visible && Math.hypot(tgt.x - f.x, tgt.z - f.z) < 25;
-    if (mateDown && !closeFoe) { ai.mate = mateDown; mode = "revive"; }
-    else if ((visible || roomHold || covHold) && !fistSpare && (hasGun || (Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14 && !(tgt.isBot && st.time < 260 * TS)))) mode = ((f.hp < 30 || outnum) && f.bandages > 0 && !outNow) ? "retreat" : "fight";
+    if (zu === 2) mode = "zone";
+    else if (mateDown && !closeFoe) { ai.mate = mateDown; mode = "revive"; }
+    else if ((visible || roomHold || covHold) && !fistSpare && (hasGun || (Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14 && !(tgt.isBot && st.time < 260 * TS)))) mode = ((f.hp < 30 || outnum) && f.bandages > 0 && !outNow) ? (zu ? "zone" : "retreat") : "fight";
     else if (mateDown) { ai.mate = mateDown; mode = "revive"; }
-    else if (outNow || (outNext && z.stage === "shrink") || (outNext && z.t < (z.phase >= 2 && !ai.novice ? 30 : 18))) mode = "zone";   // 12/15 판 막바지엔 다음 원 안으로 일찍 들어가 자리 잡음
+    else if (zu || outNow || (outNext && z.stage === "shrink") || (outNext && z.t < (z.phase >= 2 && !ai.novice ? 30 : 18))) mode = "zone";   // 12/15 판 막바지엔 다음 원 안으로 일찍 들어가 자리 잡음
     else if (f.hp < 65 && f.bandages > 0 && st.time - f.hurtT > 2.5) mode = "heal";
     else mode = "loot";
     ai.state = mode;
@@ -2466,6 +2563,8 @@ window.ISLE_SIM = (() => {
       inp.crouch = ai.crouchT > 0 && d > 15; ai.crouchT -= dt;
       if (!visible) { inp.fire = false; inp.throw = false; inp.crouch = false; if (ai.lastSeen && !ai.novice) faceYaw = Math.atan2(-(ai.lastSeen.x - f.x), -(ai.lastSeen.z - f.z)); }   // 안 보이면 마지막으로 본 곳을 겨눔(벽 너머 적을 따라 돌지 않게)
       if (ai.peek && ai.peek.sw && ai.peek.hide && Math.hypot(ai.peek.x - f.x, ai.peek.z - f.z) < 0.8) inp.crouch = true;   // 숨을 땐 앉음(낮은 바위 위로 머리가 나오지 않게)
+      // 12/16 밀물이 다가옴(zu 1): 엄폐·창가·옆걸음 대신 쏘면서 다음 원 쪽으로 걸어감(조준 흔들림은 그대로)
+      if (zu === 1 && hasGun && zNeed > 0) { ai.peek = null; ai.covGo = null; const p = zonePt(z, f); gx = p[0]; gz = p[1]; inp.ads = false; inp.crouch = false; wantRun = false; }
     } else if (mode === "retreat") {
       const dx = f.x - tgt.x, dz = f.z - tgt.z, d = Math.hypot(dx, dz) || 1;
       // 가까운 바위·나무 뒤로
@@ -2489,9 +2588,17 @@ window.ISLE_SIM = (() => {
       else { faceYaw = Math.atan2(-(o.x - f.x), -(o.z - f.z)); facePitch = -0.5; }
       if (d < REVIVE_R - 0.3) inp.revive = true;
     } else if (mode === "zone") {
-      const tx = z.stage === "shrink" || outNow ? z.tx : z.tx, tz = z.tz;
-      const dd = Math.hypot(f.x - tx, f.z - tz) || 1, keep = Math.min(dd, z.tr * 0.6);
-      gx = tx + (f.x - tx) / dd * keep; gz = tz + (f.z - tz) / dd * keep;
+      const p = zonePt(z, f); gx = p[0]; gz = p[1];
+      ai.peek = null; ai.covGo = null;
+      // 12/16 뛰어가다 보이는 적이 가는 쪽 앞에 있으면 뛰면서 쏨(뒤돌아 서서 싸우지는 않음)
+      if (visible && hasGun && slot && slot.mag > 0) {
+        const dx = tgt.x - f.x, dz = tgt.z - f.z, d = Math.hypot(dx, dz), ty = Math.atan2(-dx, -dz), my = Math.atan2(-(gx - f.x), -(gz - f.z));
+        ai.seeT += dt;
+        if (Math.abs(angDiff(ty, my)) < 0.55 && d < curWeapon(f).range * 0.8) {
+          faceYaw = ty + ai.errY * 1.2; facePitch = Math.atan2(tgt.y + 1.25 - eyeOf(f), d) + ai.errP * 1.2;
+          if (ai.seeT > ai.react + 0.3 && Math.abs(angDiff(f.yaw, ty)) < 0.25) inp.fire = curWeapon(f).auto ? R() < 0.7 : (f.fireCd <= 0 && R() < 0.4);
+        }
+      }
     } else if (mode === "heal") {
       inp.heal = true; gx = null;
       if (!ai.novice) {   // (시험용 초보 대역은 예전처럼 제자리에서)
@@ -2520,6 +2627,7 @@ window.ISLE_SIM = (() => {
       // 30~40초 넘게 거의 안 움직인 사람은 가장 가까운 봇(총 있음)이 찾아감
       if (hasGun) { for (const h of st.fighters) {
         if (h.isBot || !h.alive || !h.idleA || st.time - h.idleA.t < 25 || sameTeam(st, h, f)) continue;
+        if (zoneHitT(st, h.x, h.z) < 25) continue;   // 12/16 밀물에 잠길(잠긴) 자리에 선 사람은 쫓아가지 않음(밀물이 알아서)
         let near = null, nd = 1e9; for (const o of st.fighters) if (o.isBot && o.alive && !o.downed && !sameTeam(st, o, h) && (o.slots[0] || o.slots[1])) { const dd = Math.hypot(o.x - h.x, o.z - h.z); if (dd < nd) { nd = dd; near = o; } }
         if (near === f && nd < 260) { gx = h.x; gz = h.z; if (nd < 30) { ai.threat = h.id; ai.threatT = st.time; } }
       } }
@@ -2546,7 +2654,7 @@ window.ISLE_SIM = (() => {
           }
           // 판 초반: 근처 사람 쪽으로 슬금슬금(첫 교전 30초 안)
           const hu = st.fighters[0];
-          if (!g && hu.alive && !sameTeam(st, hu, f) && st.time < 70 && Math.hypot(hu.x - f.x, hu.z - f.z) < 110 && R() < 0.25) g = { x: hu.x + (R() - 0.5) * 16, z: hu.z + (R() - 0.5) * 16 };
+          if (!g && hu.alive && !sameTeam(st, hu, f) && st.time < (w.town ? 90 : 70) && Math.hypot(hu.x - f.x, hu.z - f.z) < 110 && R() < (w.town ? 0.4 : 0.25)) g = { x: hu.x + (R() - 0.5) * 16, z: hu.z + (R() - 0.5) * 16 };
           // 가끔 가까운 집 안을 뒤져 봄(집 안 물건은 조금 더 좋음)
           if (!g && w.rooms.length && R() < (z.phase >= 2 && !ai.novice ? 0.4 : 0.2)) { let nr = null, nd = z.phase >= 2 && !ai.novice ? 60 : 45; for (const r of w.rooms) { const d = Math.hypot(r.x - f.x, r.z - f.z); if (d < nd && Math.hypot(r.x - z.tx, r.z - z.tz) < z.tr) { nd = d; nr = r; } } if (nr) g = { x: nr.loot[0][0], z: nr.loot[0][1] }; }   // 12/15 판 막바지엔 다음 원 안 집을 더 자주 차지하러 감
           if (!g && st.time < 140 * TS) { const a = R() * 6.28, d = 12 + R() * 35; g = { x: f.x + Math.cos(a) * d, z: f.z + Math.sin(a) * d }; if (heightAt(w, g.x, g.z) < 0.8) g = null; }
@@ -2575,15 +2683,20 @@ window.ISLE_SIM = (() => {
         }
       }
     }
+    // 12/16 밀물이 다가오는데(이번 단계에 잠길 자리) 다음 원 밖으로 나가는 걸음(싸움 옆걸음·적 쫓기·사람 찾아가기·살리기 빼고)은 원 안으로 당김
+    if (gx != null && mode !== "zone" && mode !== "revive" && z.tr > 0 && (ai.zHit ?? Infinity) < zNeed / 4.6 + 30 && Math.hypot(gx - z.tx, gz - z.tz) > z.tr - 3 && Math.hypot(f.x - z.tx, f.z - z.tz) < z.tr) {
+      const gd = Math.hypot(gx - z.tx, gz - z.tz) || 1, kr = Math.max(0, z.tr - 4) / gd; gx = z.tx + (gx - z.tx) * kr; gz = z.tz + (gz - z.tz) * kr; gy = null;
+    }
     // ③-0 집 드나들기(12/14): 나와 목표가 다른 방(또는 밖)이면 문 안·밖 점을 거쳐 감. 문 가까이에선 비켜 가기 살피기를 끔(문틀에 안 걸리게)
     let direct = false, rf = -1, rg = -1;
+    const fightPos = mode === "fight" && !(zu === 1 && zNeed > 0);   // 12/16 밀물에 쫓겨 싸우며 걷는 중엔 창가에 붙지 않고 문·계단으로 나감
     if (gx != null && w.rooms.length) {
       rf = roomAt(w, f.x, f.z); rg = roomAt(w, gx, gz);
-      if (rf < 0 || mode !== "fight") ai.wfT = 0; else ai.wfT = (ai.wfT || 0) + dt;
-      const sq = w.town && rf >= 0 && w.rooms[rf].stair ? stairRoute(w.rooms[rf], f, rg === rf && gy != null && gy > w.rooms[rf].ceil, mode === "fight" && hasGun && ai.wfT <= 8 + ai.roamPref * 4) : null;   // 소금장터 2층 집: 계단 아래·위 점을 거쳐 오르내림
+      if (rf < 0 || !fightPos) ai.wfT = 0; else ai.wfT = (ai.wfT || 0) + dt;
+      const sq = w.town && rf >= 0 && w.rooms[rf].stair ? stairRoute(w.rooms[rf], f, rg === rf && gy != null && gy > w.rooms[rf].ceil, fightPos && hasGun && ai.wfT <= 8 + ai.roamPref * 4) : null;   // 소금장터 2층 집: 계단 아래·위 점을 거쳐 오르내림
       if (sq) { gx = sq[0]; gz = sq[1]; direct = true; rg = rf; }
-      else if (mode === "fight" && hasGun && rf >= 0 && ai.wfT > 8 + ai.roamPref * 4) { const wp = doorRoute(w, f, rf, -1); gx = wp[0]; gz = wp[1]; direct = wp[2]; rg = -1; }   // 창가에서 8~12초 넘게 버티면 문으로 나가 돌아 들어감(한 자리에 박혀 있지 않게)
-      else if (mode === "fight" && hasGun && rf >= 0 && roomAt(w, tgt.x, tgt.z) !== rf) {
+      else if (fightPos && hasGun && rf >= 0 && ai.wfT > 8 + ai.roamPref * 4) { const wp = doorRoute(w, f, rf, -1); gx = wp[0]; gz = wp[1]; direct = wp[2]; rg = -1; }   // 창가에서 8~12초 넘게 버티면 문으로 나가 돌아 들어감(한 자리에 박혀 있지 않게)
+      else if (fightPos && hasGun && rf >= 0 && roomAt(w, tgt.x, tgt.z) !== rf) {
         // 창가에서 싸움: 적 쪽 창 앞에 서서 쏨. 2.5~4.5초 쏘고 1~1.6초 창에서 물러섰다가(장전·숨기) 다시(다른 창이 적 쪽이면 그 창)
         const r = w.rooms[rf];
         if (!ai.win || ai.win.r !== rf || (ai.winT -= dt) <= 0) {
@@ -2596,13 +2709,13 @@ window.ISLE_SIM = (() => {
         if (ww) { gx = ww.x - ww.nx * bk; gz = ww.z - ww.nz * bk; if (roomAt(w, gx, gz) !== rf) { gx = r.x; gz = r.z; } } else { gx = r.x; gz = r.z; }
         if (ai.win.back) inp.fire = false;
         rg = rf; ai.covGo = null;
-      } else if (rf !== rg && !(mode === "fight" && hasGun)) {
+      } else if (rf !== rg && !(fightPos && hasGun)) {
         const wp = doorRoute(w, f, rf, rg); gx = wp[0]; gz = wp[1]; direct = wp[2];
         // 밖에서 다른 집 문으로 갈 때도 사이에 낀 집은 모퉁이로 돌아감
         if (rf < 0 && !direct && w.nav) { const r = w.rooms[rg], q = navStep(st, f, rg >= 0 ? r.out[0] : gx, rg >= 0 ? r.out[1] : gz); if (Math.hypot(q[0] - (rg >= 0 ? r.out[0] : gx), q[1] - (rg >= 0 ? r.out[1] : gz)) > 0.1) { gx = q[0]; gz = q[1]; } }   // 소금장터: 길 그물로 문 앞까지
         else if (rf < 0 && !direct) for (const r of w.rooms) { if (Math.abs(r.x - f.x) > 9 || Math.abs(r.z - f.z) > 9) continue; const q = viaCorner(r, f.x, f.z, gx, gz); if (q) { gx = q[0]; gz = q[1]; break; } }
       }
-      else if (mode === "fight" && hasGun && rf !== rg) { gx = f.x; gz = f.z; }   // 싸우며 옆걸음이 벽 너머 방으로 향하면 그 자리에서
+      else if (fightPos && hasGun && rf !== rg) { gx = f.x; gz = f.z; }   // 싸우며 옆걸음이 벽 너머 방으로 향하면 그 자리에서
       else if (rf < 0 && w.nav) { const q = navStep(st, f, gx, gz); gx = q[0]; gz = q[1]; }   // 소금장터: 골목·거리를 따라
       else if (rf < 0) {   // 밖에서 밖으로: 바로 앞 집에 막히면 모퉁이로 돌아감(벽 앞에서 비켜 가기만 되풀이하지 않게)
         for (const r of w.rooms) { if (Math.abs(r.x - f.x) > 9 || Math.abs(r.z - f.z) > 9) continue; const q = viaCorner(r, f.x, f.z, gx, gz); if (q) { gx = q[0]; gz = q[1]; break; } }
@@ -2725,6 +2838,7 @@ window.ISLE_SIM = (() => {
       if (o.revBy >= 0 && o.revBy !== f.id && st.fighters[o.revBy].reviving === o.id) continue;
       const d = Math.hypot(o.x - f.x, o.z - f.z);
       if (d / 6.5 + REVIVE_T + 1 > o.hp * BLEED / 100) continue;   // 뛰어가도 피 흘려 죽기 전에 못 닿으면 안 감
+      const oz = zoneHitT(st, o.x, o.z); if (oz < d / 6.5 + REVIVE_T + 4 + Math.max(0, Math.hypot(o.x - st.zone.tx, o.z - st.zone.tz) - st.zone.tr) / 6) continue;   // 12/16 살리고 나서 둘 다 밀물을 벗어날 틈이 없으면 안 감
       if (d < bd) { bd = d; best = o; }
     }
     return best;
@@ -2735,7 +2849,12 @@ window.ISLE_SIM = (() => {
     inp.fire = false; inp.ads = false; inp.sprint = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.slot = -1;
     ai.state = "downed"; ai.target = null;
     const m = nearMate(st, f);
-    if (m && m.d > 1.6 && f.revBy < 0) {
+    const zh = zoneHitT(st, f.x, f.z), z = st.zone;
+    if (f.revBy < 0 && zh < 12 && z.tr >= 0 && (!m || m.d > 5)) {   // 12/16 밀물이 닿을 자리면 동료보다 원 안쪽으로 먼저 기어감
+      const want = Math.atan2(-(z.tx - f.x), -(z.tz - f.z)), turn = 3 * dt;
+      inp.yaw = f.yaw + clamp(angDiff(f.yaw, want), -turn, turn); inp.pitch = 0;
+      const rel = angDiff(inp.yaw, want); inp.mx = -Math.sin(rel); inp.mz = -Math.cos(rel);
+    } else if (m && m.d > 1.6 && f.revBy < 0) {
       const want = Math.atan2(-(m.o.x - f.x), -(m.o.z - f.z)), turn = 3 * dt;
       inp.yaw = f.yaw + clamp(angDiff(f.yaw, want), -turn, turn); inp.pitch = 0;
       const rel = angDiff(inp.yaw, want); inp.mx = -Math.sin(rel); inp.mz = -Math.cos(rel);
