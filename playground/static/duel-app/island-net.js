@@ -43,7 +43,7 @@
   function wsUrl(r) { const base = QS.get("coopws") || ((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/coop"); return base + "?r=" + r + "&n=" + encodeURIComponent(nick) + "&c=isle"; }
   const cosMap = {};   // 사람 id → 꾸미기 글(island-prog parseCos 가 아는 id 만 남김)
   const loMap = {};   // 사람 id → 팀전 시작 무기 'rifle.pistol'(12/16)
-  function sendCos() { const P = window.ISLE_PROG; if (P) send({ k: "cos", c: P.cosCode() }); const c = core(); if (c && c.loadCode) send({ k: "lo", c: c.loadCode() }); }
+  function sendCos() { send({ k: "dev", s: devScore() }); const P = window.ISLE_PROG; if (P) send({ k: "cos", c: P.cosCode() }); const c = core(); if (c && c.loadCode) send({ k: "lo", c: c.loadCode() }); }
   if (window.ISLE_PROG) window.ISLE_PROG.onChange(() => { if (ws && !NET.active) sendCos(); });
   function send(o) { if (ws && ws.readyState === 1) { const s = typeof o === "string" ? o : J(o); if (s.length <= 6000) ws.send(s); } }
 
@@ -108,7 +108,7 @@
     again && again.addEventListener("click", ev => {
       if (!NET.active) return;
       ev.stopImmediatePropagation(); ev.preventDefault();
-      if (NET.role === "host") { const st = core().st(); if (st && !st.over) { again.textContent = "아직 싸우는 사람이 있어요 · 판이 끝나면 한 판 더"; return; } hostStart(); } else { again.textContent = "방장이 새 판을 열면 바로 시작"; again.disabled = true; }
+      if (hostId === myId) { const st = core().st(); if (st && !st.over) { again.textContent = "아직 싸우는 사람이 있어요 · 판이 끝나면 한 판 더"; return; } hostStart(); } else { again.textContent = "방장이 새 판을 열면 바로 시작"; again.disabled = true; }
     }, true);
   }
   const $ = id => document.getElementById(id);
@@ -183,7 +183,7 @@
   }
   function sendLobby() { if (hostId !== myId || !ws) return; const o = { k: "lb", m: mode, vr, r: rule, L: roster().map(p => p.id) }; if (NET.active) o.w = 1; send(o); }   // w=1: 방장이 결과 화면(판 끝)에 있음
   function waitNote() {   // 방장 결과 화면: 판이 끝난 뒤 새로 들어와 기다리는 사람 수를 '한 판 더' 단추에 보임(12/15)
-    const ag = $("btn-again"), st = core() && core().st(); if (!ag || NET.role !== "host" || !st || !st.over) return;
+    const ag = $("btn-again"), st = core() && core().st(); if (!ag || hostId !== myId || !st || !st.over) return;
     const n = peers.filter(p => !H.some(h => h[0] === p.id)).length;
     ag.textContent = n ? `한 판 더 · 새로 온 친구 ${n}명이 기다려요` : "한 판 더";
   }
@@ -238,21 +238,26 @@
   function leaveRoom() { closedByMe = true; if (ws) { try { ws.close(); } catch (e) {} } ws = null; myId = null; peers = []; NET.active = false; NET.role = null; guests.clear(); }
   function onMsg(data) {
     let o; try { o = JSON.parse(data); } catch (e) { return; }
+    if (o.k === "s" || o.k === "e") { lastSnapAt = performance.now(); openChk(); }
     switch (o.k) {
+      case "dev": if (typeof o.s === "number") devMap[o.f] = o.s; break;
+      case "bk": if (NET.role === "guest" && o.f === simHost) bkRecv(o); break;
+      case "hm": if (NET.role === "guest" && o.f === simHost && !o.ok) endByLeave("방장이 나가서 판이 끝났어요"); break;
       case "lo": if (typeof o.c === "string" && o.c.length <= 24) loMap[o.f] = o.c; break;
       case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag'
       case "hello": sendCos(); myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lbWait = false; lobbyView(); break;
-      case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (NET.role === "host" && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
+      case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (hostId === myId && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
       case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; lbWait = !!o.w; if (Array.isArray(o.L)) lobbyView(lbOrder = o.L); } break;
       case "leave": {
         const wasHost = o.id === hostId; peers = peers.filter(p => p.id !== o.id); hostId = o.host;
-        if (NET.active) {
-          if (wasHost && NET.role === "guest") endByLeave("방장이 나가서 판이 끝났어요");
-          else if (NET.role === "host") { dropGuest(o.id); waitNote(); }
+        if (NET.active) {   // 12/16 판 중: 계산 방장이 나가면 남은 사람 중 가장 좋은 기기가 이어받음(판은 계속)
+          if (o.id === simHost) simLeft(o.id);
+          else if (NET.role === "host") dropGuest(o.id);
+          waitNote(); openChk();
         } else { if (wasHost && hostId !== myId) msg("방장이 나갔어요"); if (wasHost) { lbOrder = null; lbWait = false; } sendLobby(); lobbyView(); }
         break;
       }
-      case "start": if (o.f === hostId && o.H) begin(o.seed, o.H, o.m, o.v, o.r); break;
+      case "start": if (o.f === hostId && o.H) begin(o.seed, o.H, o.m, o.v, o.r, o.sh, o.D); break;
       case "i": if (NET.role === "host") onInput(o); break;
       case "s": if (NET.role === "guest") onSnap(o); break;
       case "e": if (NET.role === "guest") onEvents(o.E || []); break;
@@ -264,20 +269,25 @@
     H = roster().map(p => [p.id, p.name]);
     seed = (Math.random() * 1e9) >>> 0;
     const v = vr === "rnd" ? VARS[1 + Math.floor(Math.random() * (VARS.length - 1))] : vr;
-    openSent = false; send({ k: "start", seed, H, m: mode, v, r: rule });
-    begin(seed, H, mode, v, rule);
+    // 12/16 계산 방장 = 방에서 가장 좋은 기기(같으면 방장). 점수를 못 받은 사람(예전 판)이 있으면 방장이 그대로
+    devMap[myId] = devScore();
+    const D = H.map(h => devMap[h[0]]), sh = D.some(x => x == null) ? myId : H.reduce((b, h, i) => D[i] > devMap[b] ? h[0] : b, myId);
+    openSent = false; send({ k: "start", seed, H, m: mode, v, r: rule, sh, D });
+    begin(seed, H, mode, v, rule, sh, D);
   }
-  function begin(sd, list, m, v, r) {
+  function begin(sd, list, m, v, r, sh, D) {
     rule = RULES.includes(r) ? r : "";
     mode = TEAM_SZ[m] ? m : "ffa";
     const c = core(); if (!c || !c.ready()) return;
     H = list; seed = sd;
     const me = Math.max(0, H.findIndex(h => h[0] === myId));
-    NET.role = hostId === myId ? "host" : "guest"; NET.active = true;
-    guests.clear(); H.forEach((h, i) => { if (i > 0) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 }); });
+    simHost = sh && H.some(h => h[0] === sh) ? sh : hostId; devD = {}; H.forEach((h, i) => { devD[h[0]] = D && +D[i] || 0; });
+    bkQ = []; bkT = bkGap = 0; bkIn = null; bkLast = null; openSent = false;
+    NET.role = simHost === myId ? "host" : "guest"; NET.active = true;
+    guests.clear(); H.forEach((h, i) => { if (h[0] !== simHost) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 }); });
     evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
     hideLobby();
-    const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = NET.role === "host" ? "한 판 더" : "다시 하기"; }
+    const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = hostId === myId ? "한 판 더" : "다시 하기"; }
     c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
     if (NET.role === "guest") { const st = c.st(); st.guest = true; st.fighters.forEach(f => { f._buf = []; }); }
     c.startPlay();
@@ -289,6 +299,131 @@
     const c = core(); c && c.toStart();
     show(`<div class="hint" style="font-size:17px;opacity:1">${esc(t)}</div><div class="row"><button class="go" id="lb-ok">처음으로</button></div>`);
     $("lb-ok").onclick = () => { leaveRoom(); $("lobby").classList.add("hidden"); };
+  }
+
+  // ───────── 방장 넘기기(12/16 BK '방장이 나가면 튕기는 시스템이지?' → '방장 넘기기로 해줘') ─────────
+  // 계산 방장(simHost)은 방 주인(hostId, 로비·시작·한 판 더)과 따로: 시작할 때 가장 좋은 기기. 판 중 계산 방장이 나가면
+  // 남은 사람 중 기기 점수가 가장 높은 사람(같으면 id 순, 모두 같은 규칙)이 마지막 백업 + 손님으로 받던 최신 상태로 이어서 계산.
+  // 백업: 계산 방장 → 다음 차례 한 사람에게만 2초마다, 한 통 6천 자 안으로 나눠 1/13초에 한 통씩(판 막바지도 ≈7천 자/초 아래).
+  let simHost = null, devD = {}, bkQ = [], bkT = 0, bkGap = 0, bkN = 0, bkIn = null, bkLast = null, lastSnapAt = 0;
+  const devMap = {};   // 사람 id → 기기 점수(로비에서 받음). devD = 시작 때 굳힌 점수(모두 같은 값으로 차례를 셈)
+  const BK_EVERY = 2, BK_FIT = 5400;   // 판 막바지 백업 ≈13.5천 자 → ≈6.8천 자/초
+  NET.simHost = () => simHost;
+  // 기기 점수: 30fps 고정 기기 = 1(가장 약함). 나머지는 코어·메모리·PC 여부·화질 단계·지금 fps. 시험: ?devscore=N
+  function devScore() {
+    if (QS.has("devscore")) return Math.max(0, +QS.get("devscore") || 0);
+    const d = core() && core().dev ? core().dev() : {};
+    if (d.cap) return 1;
+    const cores = Math.min(16, navigator.hardwareConcurrency || 4), mem = Math.min(8, navigator.deviceMemory || (d.mobile ? 4 : 8));
+    let s = cores * 3 + mem * 3 + (d.mobile ? 0 : 30) + (4 - (d.lv | 0)) * 4 - (d.light ? 8 : 0);
+    if (d.fps > 0) s += Math.min(60, d.fps) / 4;
+    return Math.max(2, Math.round(s));
+  }
+  // 이어받을 차례: 판 명단(H) 중 아직 방에 있는 사람, 점수 높은 순 → id 순
+  function order(excl) {
+    const here = new Set([myId, ...peers.map(p => p.id)]);
+    return H.map(h => h[0]).filter(id => id !== excl && here.has(id)).sort((a, b) => (devD[b] || 0) - (devD[a] || 0) || (a < b ? -1 : a > b ? 1 : 0));
+  }
+  function openChk() {   // 판 끝 → 방 주인만 방을 다시 '대기'로(서버가 방 주인 것만 받음)
+    const st = core() && core().st();
+    if (NET.active && hostId === myId && st && st.over && !openSent) { openSent = true; send({ k: "open" }); }
+  }
+  // 백업 꾸리기: 같은 꼴 물체(사람·차·물건)는 키 목록을 한 번만. 물체 = [꼴 번호+1, 값…], 배열 = [0, 값…]
+  function pack(d) {
+    const sch = [], ix = new Map();
+    const pk = v => {
+      if (v === null || typeof v !== "object") return v;
+      if (Array.isArray(v)) return [0, ...v.map(pk)];
+      const ks = Object.keys(v), key = ks.join(","); let n = ix.get(key);
+      if (n == null) { n = sch.length; sch.push(ks); ix.set(key, n); }
+      return [n + 1, ...ks.map(k => pk(v[k]))];
+    };
+    const U = [pk(d.S), pk(d.T), ...d.F.map(pk), ...d.V.map(pk), ...d.X.map(pk)];
+    return [{ v: d.v, sch, nF: d.F.length, nV: d.V.length }, ...U];
+  }
+  function unpack(U) {
+    const h = U[0], sch = h.sch;
+    const up = v => { if (!Array.isArray(v)) return v; if (v[0] === 0) return v.slice(1).map(up); const ks = sch[v[0] - 1], o = {}; ks.forEach((k, i) => { o[k] = up(v[i + 1]); }); return o; };
+    const a = U.slice(1).map(up), F = a.slice(2, 2 + h.nF), V = a.slice(2 + h.nF, 2 + h.nF + h.nV), X = a.slice(2 + h.nF + h.nV);
+    return { v: h.v, S: a[0], T: a[1], F, V, X };
+  }
+  function bkTick(dt, st) {   // 계산 방장: 다음 차례에게 백업
+    if (st.over) return;
+    bkT += dt; bkGap += dt;
+    if (bkQ.length) { if (bkGap >= 1 / 13) { bkGap = 0; send(bkQ.shift()); } return; }
+    if (bkT < BK_EVERY) return;
+    bkT = 0; const to = order(myId)[0]; if (!to) return;
+    const U = pack(SIM().snapshotFull(st)), parts = []; let cur = [], len = 0; bkN++;
+    for (const u of U) { const n = J(u).length + 1; if (n > BK_FIT) return; if (len + n > BK_FIT) { parts.push(cur); cur = []; len = 0; } cur.push(u); len += n; }
+    if (cur.length) parts.push(cur);
+    bkQ = parts.map((d, i) => J({ k: "bk", to, n: bkN, i, c: parts.length, d }));
+    NET.bkStat = { n: bkN, parts: bkQ.length, max: Math.max(...bkQ.map(x => x.length)), sum: bkQ.reduce((a, x) => a + x.length, 0) };   // 시험용
+    bkGap = 0; send(bkQ.shift());
+  }
+  function bkRecv(o) {   // 다음 차례: 조각을 모아 다 모이면 마지막 백업으로
+    if (!Array.isArray(o.d) || !(o.c > 0) || o.i >= o.c) return;
+    if (!bkIn || bkIn.n !== o.n) bkIn = { n: o.n, c: o.c, p: [], got: 0 };
+    if (!bkIn.p[o.i]) { bkIn.p[o.i] = o.d; bkIn.got++; }
+    if (bkIn.got === bkIn.c) { bkLast = { U: [].concat(...bkIn.p), at: performance.now() }; bkIn = null; NET.bkAt = bkLast.at; }
+  }
+  const nameOf = id => { const h = H.find(x => x[0] === id); return h ? h[1] : ""; };
+  function simLeft(id) {   // 판 중 계산 방장이 나감
+    const c = core(), st = c.st();
+    const nx = order(id)[0]; simHost = nx || null;
+    if (!nx) return;
+    if (st.over) { if (nx === myId) NET.role = "host"; return; }   // 결과 화면: 그대로(다음 판은 방 주인이 엶)
+    if (nx === myId) takeOver(id);
+    else {   // 손님: 새 방장에게 입력, 보간·맞추기를 새로
+      st.fighters.forEach(f => { f._buf = []; }); (st.vehicles || []).forEach(v => { v._buf = []; });
+      snapOff = null; hist = []; corr = { x: 0, z: 0 }; srvMe = null; srvVeh = null; vcorr = null; pendSnap = false; bkLast = null; bkIn = null;
+      const at = performance.now();
+      c.banner(`방장이 나가서 ${nameOf(nx)}님이 이어받았어요`, "잠깐 멈칫할 수 있어요", 3);
+      setTimeout(() => { if (NET.active && NET.role === "guest" && simHost === nx && lastSnapAt < at && !c.st().over) endByLeave("방장이 나가서 판이 끝났어요"); }, 6000);   // 6초 안에 새 방장 소식이 없으면 끝
+    }
+  }
+  function takeOver(gone) {   // 내가 이어받음: 마지막 백업을 되살리고 손님으로 받던 최신 자리·체력·물건을 덮음
+    const c = core(), st = c.st(), S = SIM(), me = c.me();
+    let d = null; try { d = bkLast && unpack(bkLast.U); } catch (e) { d = null; }
+    // 손님으로 본 최신 상태(백업보다 ≤2초 새것)
+    const L = st.fighters.map((f, i) => { const b = i !== me && f._buf && f._buf.length ? f._buf[f._buf.length - 1] : f; return { x: b.x, y: b.y, z: b.z, yaw: b.yaw, pitch: b.pitch, hp: f.hp, armor: f.armor, alive: f.alive, downed: f.downed, kills: f.kills | 0, placement: f.placement, deathT: f.deathT, veh: f.veh }; });
+    const LV = (st.vehicles || []).map(v => v._buf && v._buf.length ? v._buf[v._buf.length - 1] : null);
+    const LP = st.pickups.slice(), LG = new Set(st.grenades.map(g => g.id)), lt = st.time, ltn = st.teamsLeft, ltp = Object.assign({}, st.teamPlace), lz = Object.assign({}, st.zone);
+    if (!d || !S.restoreFull(st, d)) { send({ k: "hm", ok: 0 }); endByLeave("방장이 나가서 판이 끝났어요"); return; }
+    st.guest = false; st.events.length = 0;
+    st.fighters.forEach((f, i) => {
+      const l = L[i]; delete f._buf;
+      if (!f.alive || !l) return;
+      if (!l.alive) {   // 백업 뒤에 쓰러져 죽음 → 죽은 채로
+        if (f.veh >= 0) S.exitVehicle(st, f, true);
+        f.alive = false; f.downed = false; f.hp = 0; f.deathT = l.deathT || st.time; if (l.placement) f.placement = l.placement; return;
+      }
+      if (f.veh < 0 && l.veh < 0) { f.x = l.x; f.y = l.y; f.z = l.z; if (i !== me) { f.yaw = l.yaw; f.pitch = l.pitch; } }
+      if (l.downed && !f.downed) { f.downed = true; f.reviveT = 0; f.revBy = -1; f.downT = st.time; f.downBy = null; f.reloadT = 0; f.healT = 0; }
+      else if (!l.downed && f.downed) { f.downed = false; f.reviveT = 0; f.revBy = -1; }
+      f.hp = l.hp; f.armor = l.armor; f.kills = Math.max(f.kills | 0, l.kills);
+    });
+    (st.vehicles || []).forEach((v, i) => { const b = LV[i]; delete v._buf; if (b && v.alive) { v.x = b.x; v.z = b.z; v.y = b.y; v.yaw = b.yaw; v.v = b.v; if (v.seats.some(id => id >= 0)) S.placeOccupants(st, v); } });
+    for (let i = st.grenades.length - 1; i >= 0; i--) if (!LG.has(st.grenades[i].id)) st.grenades.splice(i, 1);   // 그새 터진 콩알탄은 다시 안 터지게
+    // 물건: 그새 주운 것·새로 떨어진 것(사건으로 받아 둠)을 합침
+    const P = new Map(st.pickups.map(p => [p.id, p]));
+    for (const p of LP) { const q = P.get(p.id); if (q) { if (p.taken) q.taken = true; } else if (!p.taken) { st.pickups.push(p); st.nextPickupId = Math.max(st.nextPickupId, p.id + 1); } }
+    if (st.zone && lz.phase === st.zone.phase && lz.stage === st.zone.stage) Object.assign(st.zone, { t: lz.t, x: lz.x, z: lz.z, r: lz.r });
+    st.time = Math.max(st.time, lt);
+    st.aliveCount = st.fighters.filter(f => f.alive).length;
+    if (st.teamMode) { if (ltn != null) st.teamsLeft = Math.min(st.teamsLeft, ltn); Object.assign(st.teamPlace, ltp); } else st.teamsLeft = st.aliveCount;
+    // 나간 방장(그리고 백업 뒤에 나간 손님) 자리는 봇이 이어받음(8명 그대로)
+    NET.role = "host"; guests.clear();
+    const here = order(myId);
+    H.forEach((h, i) => {
+      const f = st.fighters[i]; if (h[0] === myId || !f) return;
+      if (here.includes(h[0])) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 });
+      else if (f.alive && !f.isBot) { f.isBot = true; f.ai = S._newAI(st.R); }
+    });
+    evQ = []; snapT = 1; bkQ = []; bkT = 0; acc = 0; hist = []; corr = { x: 0, z: 0 }; srvMe = null; srvVeh = null; vcorr = null; pendSnap = false;
+    if (c.syncPickups) c.syncPickups();
+    send({ k: "hm", ok: 1, t: st.time });
+    NET.tookOver = { at: performance.now(), bkAge: Math.round(performance.now() - bkLast.at) };   // 시험용
+    c.banner("방장이 나가서 내가 이어받았어요", "판은 그대로 계속돼요", 3);
   }
 
   // ───────── 방장 ─────────
@@ -321,8 +456,9 @@
   function hostAfter(dt) {
     const st = core().st();
     for (const e of st.events) evQ.push(e);
-    if (st.over) { const ag = $("btn-again"); if (ag && ag.textContent.startsWith("아직")) ag.textContent = "한 판 더"; if (!openSent) { openSent = true; send({ k: "open" }); } }   // 판 끝 → 방 목록에 다시 '대기'(새 사람 들어올 수 있음)
+    if (st.over) { const ag = $("btn-again"); if (ag && ag.textContent.startsWith("아직")) ag.textContent = "한 판 더"; openChk(); }   // 판 끝 → 방 목록에 다시 '대기'(새 사람 들어올 수 있음)
     pingT += dt; if (pingT > 5) { pingT = 0; send({ k: "ping", t: Date.now() }); }
+    bkTick(dt, st);
     snapT += dt; if (snapT < 1 / 13) return; snapT = 0;
     // 사건: 상태 통(s)에 E 로 실어 보냄. 내 쏨(shot)은 손님이 탄창을 직접 1 줄이므로 m 을 다시 보낼 까닭이 아님
     const ev = [];
@@ -527,7 +663,7 @@
     if (sendT >= 0.05) {
       sendT = 0; inSeq++;
       const b = (i.fire ? 1 : 0) | (i.ads ? 2 : 0) | (i.sprint ? 4 : 0) | (i.crouch ? 8 : 0) | (i.revive ? 512 : 0) | pend.b;
-      send({ k: "i", to: hostId, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl });
+      send({ k: "i", to: simHost, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl });
       const hv = me.veh >= 0 && me.seat === 0 && st.vehicles ? st.vehicles[me.veh] : null;
       hist.push(hv ? { q: inSeq, x: me.x, z: me.z, vx: hv.x, vz: hv.z, vyaw: hv.yaw } : { q: inSeq, x: me.x, z: me.z }); if (hist.length > 60) hist.shift();
       pend = { b: 0, sl: -1 };

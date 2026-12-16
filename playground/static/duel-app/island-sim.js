@@ -8,13 +8,15 @@ window.ISLE_SIM = (() => {
   // ───────── 난수·잡음 ─────────
   function rng(seed) {
     let a = (seed >>> 0) || 1;
-    return () => {
+    const R = () => {
       a = (a + 0x6D2B79F5) >>> 0;
       let t = a;
       t = Math.imul(t ^ (t >>> 15), t | 1);
       t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+    R.getState = () => a; R.setState = s => { a = s >>> 0; };   // 12/16 방장 넘기기: 난수 자리 저장·되살리기(뽑는 수는 그대로)
+    return R;
   }
   function makeNoise(seed) {
     const R = rng(seed * 7 + 13);
@@ -845,6 +847,7 @@ window.ISLE_SIM = (() => {
     if (st.teamMode) { const RL = rng(seed * 53 + 11); st.fighters.forEach((f, i) => { const lo = parseLoadout(!f.isBot && opts.loadout ? opts.loadout[i] : null, RL); giveLoadout(st, f, lo); }); }
     st.aliveCount = st.fighters.length;
     if (!st.teamMode) st.teamsLeft = st.aliveCount;
+    st.pick0 = st.nextPickupId;   // 12/16 이 번호 아래 물건은 씨앗으로 다시 만들 수 있음(방장 넘기기 백업은 그 위만 통째로)
     return st;
   }
   const PRIMARY_IDS = ["smg", "rifle", "carbine", "shotgun", "battle", "sniper"], SECONDARY_IDS = ["pistol", "revolver"];
@@ -2137,12 +2140,77 @@ window.ISLE_SIM = (() => {
     if (st.events.length > 800) st.events.splice(0, st.events.length - 800);
   }
 
+  // ───────── 방장 넘기기 백업(12/16 BK '방장 넘기기로 해줘') ─────────
+  // 판 전체 상태를 JSON 으로 옮길 수 있는 꼴로. 섬(world)·물건 처음 자리는 같은 씨앗·설정으로 만든 판에 이미 있으니 뺌.
+  // 사람·차·물건을 가리키는 값은 {$f|$v|$p: 번호}, 난수는 {$r: 자리}, 무한·NaN 은 {$n}. '_' 로 시작하는 값(그림·손님 보간용)은 뺌.
+  const ST_SKIP = { world: 1, events: 1, fighters: 1, pickups: 1, vehicles: 1, seed: 1, rule: 1, zk: 1, mode: 1, teamSize: 1, teamMode: 1, guest: 1, paused: 1, pick0: 1 };
+  function snapshotFull(st) {
+    const ref = new Map();
+    st.fighters.forEach(f => ref.set(f, { $f: f.id })); (st.vehicles || []).forEach(v => ref.set(v, { $v: v.id })); st.pickups.forEach(p => ref.set(p, { $p: p.id }));
+    const enc = (v, top) => {
+      if (v === null || v === undefined) return v === null ? null : undefined;
+      if (typeof v === "number") return isFinite(v) ? v : { $n: String(v) };
+      if (typeof v === "function") return v.getState ? { $r: v.getState() } : undefined;
+      if (typeof v !== "object") return v;
+      if (!top && ref.has(v)) return ref.get(v);
+      if (v instanceof Set || v instanceof Map) return undefined;
+      if (Array.isArray(v)) return v.map(x => { const e = enc(x); return e === undefined ? null : e; });
+      const o = {};
+      for (const k in v) { if (k[0] === "_") continue; const e = enc(v[k]); if (e !== undefined) o[k] = e; }
+      return o;
+    };
+    const S = {};
+    for (const k in st) { if (ST_SKIP[k] || k[0] === "_") continue; const e = enc(st[k]); if (e !== undefined) S[k] = e; }
+    const p0 = st.pick0 || 1, T = [], X = [];
+    for (const p of st.pickups) { if (p.id < p0) { if (p.taken) T.push(p.id); } else if (!p.taken) X.push(enc(p, true)); }   // 뒤에 생겨 이미 주운 것은 뺌
+    return { v: 1, S, F: st.fighters.map(f => enc(f, true)), V: (st.vehicles || []).map(v => enc(v, true)), T, X };
+  }
+  function restoreFull(st, d) {
+    if (!d || d.v !== 1) return false;
+    const P = new Map(st.pickups.map(p => [p.id, p]));
+    const dec = v => {
+      if (v === null || typeof v !== "object") return v;
+      if (Array.isArray(v)) return v.map(dec);
+      if (v.$f != null) return st.fighters[v.$f]; if (v.$v != null) return st.vehicles[v.$v]; if (v.$p != null) return P.get(v.$p) || null;
+      if (v.$n != null) return Number(v.$n);
+      const o = {}; for (const k in v) o[k] = dec(v[k]); return o;
+    };
+    const into = (t, src) => {   // 같은 물체에 덮어씀(그림 쪽이 같은 물체를 붙들고 있음). '_' 값은 그대로 둠
+      for (const k of Object.keys(t)) if (k[0] !== "_" && !(k in src)) delete t[k];
+      for (const k in src) {
+        const v = src[k];
+        if (v && typeof v === "object" && v.$r != null) { if (t[k] && t[k].setState) t[k].setState(v.$r); continue; }
+        if (k === "input" && t.input && v && typeof v === "object") { Object.assign(t.input, dec(v)); continue; }
+        t[k] = dec(v);
+      }
+    };
+    // 물건: 처음 것(씨앗)은 주운 표시만, 뒤에 생긴 것은 통째로(같은 번호가 있으면 그 물체를 씀)
+    const p0 = st.pick0 || 1, tk = new Set(d.T), base = st.pickups.filter(p => p.id < p0);
+    base.forEach(p => { p.taken = tk.has(p.id); });
+    const ex = d.X.map(x => { const p = P.get(x.id) || {}; P.set(x.id, p); return p; });
+    st.pickups.length = 0; st.pickups.push(...base, ...ex);
+    d.F.forEach((x, i) => { if (st.fighters[i]) into(st.fighters[i], x); });
+    (d.V || []).forEach((x, i) => { if (st.vehicles && st.vehicles[i]) into(st.vehicles[i], x); });
+    d.X.forEach((x, i) => into(ex[i], x));
+    for (const k in d.S) {
+      const v = d.S[k];
+      if (v && typeof v === "object" && v.$r != null) { if (st[k] && st[k].setState) st[k].setState(v.$r); continue; }
+      if (st[k] && typeof st[k] === "object" && !Array.isArray(st[k]) && v && typeof v === "object" && !Array.isArray(v)) { into(st[k], v); continue; }
+      if (Array.isArray(st[k]) && Array.isArray(v)) { st[k].length = 0; st[k].push(...dec(v)); continue; }
+      st[k] = dec(v);
+    }
+    for (const k of Object.keys(st)) if (!ST_SKIP[k] && k[0] !== "_" && !(k in d.S) && typeof st[k] !== "function") delete st[k];   // 백업 땐 없던 값(endT 등)
+    st.events.length = 0;
+    return true;
+  }
+
   return {
     WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
+    snapshotFull, restoreFull,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };
 })();
