@@ -1918,5 +1918,15 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0018
+ },
+ {
+  "date": "2026-12-16",
+  "job": "early",
+  "model": "claude-sonnet-5-5",
+  "in": 9860,
+  "out": 140,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0211
  }
 ]
