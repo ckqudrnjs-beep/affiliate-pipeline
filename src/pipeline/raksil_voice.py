@@ -1290,7 +1290,9 @@ def move_video(vid: str, day) -> int:
     if not tok:
         summary("5락실 유튜브 비밀값 없음 → 옮기지 않음"); return 1
     q = (_load(CFG, {}).get("queue") or {}).get(day.isoformat()) or {}
-    cur = get_video(tok, vid)
+    cur = (api(tok, "GET", f"{VIDEOS_URL}?part=snippet,status&id={vid}").get("items") or [{}])[0]
+    if not cur:
+        summary(f"병맛 편 옮김 실패: {vid} 없음"); return 1
     sn, st = cur["snippet"], cur["status"]
     if q.get("title"):
         n = re.search(r"동전 아재 #(\d+)", q["title"])
