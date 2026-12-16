@@ -296,7 +296,7 @@
     const g = guests.get(o.f); if (!g || !Array.isArray(o.a)) return;
     const b = o.b | 0;
     g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: +o.a[2] || 0, pitch: +o.a[3] || 0, fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512) };
-    if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) g.one.throw = true;
+    if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) g.one.throw = true; if (b & 1024) g.one.smoke = true;
     if (o.sl != null && o.sl >= 0) g.one.slot = o.sl | 0;
     g.q = o.q | 0;
   }
@@ -309,7 +309,7 @@
       i.mx = Math.max(-1, Math.min(1, I.mx)); i.mz = Math.max(-1, Math.min(1, I.mz)); i.yaw = I.yaw; i.pitch = I.pitch;
       i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive;
       i.jump = !!g.one.jump; i.use = !!g.one.use; i.enter = i.use;   // 같은 E: 줍기 아니면 차 타기·내리기
-      i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
+      i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.smoke = !!g.one.smoke; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
       g.one = {};
     }
   }
@@ -340,7 +340,9 @@
       return a;
     });
     const z = st.zone;
-    const snap = { k: "s", t: st.time, n: st.aliveCount, tn: st.teamsLeft, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => [g.id, g.x, g.y, g.z]) };
+    const snap = { k: "s", t: st.time, n: st.aliveCount, tn: st.teamsLeft, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => g.kind === "smoke" ? [g.id, g.x, g.y, g.z, 1] : [g.id, g.x, g.y, g.z]) };
+    // 12/16 연막탄 구름: [id, x, z, 나이](소수 한 자리) — 16개라도 ≈0.4천 자
+    if (st.smokes && st.smokes.length) snap.SM = st.smokes.map(c => [c.id, Math.round(c.x * 10) / 10, Math.round(c.z * 10) / 10, Math.round((st.time - c.t0) * 10) / 10]);
     // 탈것(12/13): [x·10, z·10, y·10, 방향·100, 속도·10, 체력, 꺾음·10, 자리(9진수: 사람 번호+1)] — 14대 ≈ 0.5천 자
     if (st.vehicles && st.vehicles.length) snap.V = st.vehicles.map(v => [Math.round(v.x * 10), Math.round(v.z * 10), Math.round(v.y * 10), Math.round(v.yaw * 100), Math.round(v.v * 10), Math.max(0, Math.round(v.hp)), Math.round(v.steer * 10), v.seats.reduce((a, id, k) => a + (id + 1) * Math.pow(9, k), 0)]);
     // 손님별 '방장이 마지막으로 쓴 입력 번호'(자리 번호 순, 방장 자리는 -1) → 손님이 미리 움직인 자리를 맞춤(예전 m.q)
@@ -361,10 +363,10 @@
       g.mT += 1 / 13;
       // 바뀌었는지 볼 내용: 시계(장전·붕대·쏘기 간격)는 켜짐/꺼짐만, 탄창은 '보낸 뒤 쏜 발 수'를 더해(손님이 직접 줄임), 준 피해는 2초마다로 충분
       const mag = f.slots.reduce((n, sl) => n + (sl ? sl.mag : 0), 0) + g.shots;
-      const mk = J([f.slots.map(sl => sl && [sl.w, sl.tier]), mag, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT > 0, f.healT > 0, f.fallT > 0, f.kills, f.placement, f.killedBy, f.killInfo || null]);
+      const mk = J([f.slots.map(sl => sl && [sl.w, sl.tier]), mag, f.cur, f.ammo, f.frags, f.smokes, f.healUsed ? -1 : f.bandages, f.reloadT > 0, f.healT > 0, f.fallT > 0, f.kills, f.placement, f.killedBy, f.killInfo || null]);
       if (mk === g.mk && g.mT < M_SYNC) continue;
       g.mk = mk; g.mT = 0; g.shots = 0;
-      send({ k: "m", to: id, d: [f.slots, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT, f.healT, f.fallT, f.kills, f.dmgDone, f.placement, f.killedBy, f.killInfo || null, f.fireCd] });
+      send({ k: "m", to: id, d: [f.slots, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT, f.healT, f.fallT, f.kills, f.dmgDone, f.placement, f.killedBy, f.killInfo || null, f.fireCd, f.smokes] });
     }
   }
 
@@ -392,7 +394,9 @@
     const now = ht + snapOff;
     st.time = o.t; st.aliveCount = o.n; if (o.tn != null) st.teamsLeft = o.tn;
     const Z = o.Z, z = st.zone; if (Z) { z.x = Z[0]; z.z = Z[1]; z.r = Z[2]; z.tx = Z[3]; z.tz = Z[4]; z.tr = Z[5]; z.stage = Z[6] ? "shrink" : "wait"; z.t = Z[7]; z.phase = Z[8]; z.fx = Z[9]; z.fz = Z[10]; z.fr = Z[11]; z.dps = Z[12]; }
-    st.grenades = (o.G || []).map(g => ({ id: g[0], x: g[1], y: g[2], z: g[3] }));
+    st.grenades = (o.G || []).map(g => g[4] === 1 ? { id: g[0], x: g[1], y: g[2], z: g[3], kind: "smoke" } : { id: g[0], x: g[1], y: g[2], z: g[3] });
+    { const old = st.smokes || [], S = SIM();   // 연기 구름(손님 쪽 봇은 없지만 이름표 가림·그림에 씀)
+      st.smokes = (o.SM || []).map(a => { const p = old.find(c => c.id === a[0] && Math.abs(c.x - a[1]) < 0.5 && Math.abs(c.z - a[2]) < 0.5); return { id: a[0], x: a[1], z: a[2], y: p ? p.y : S.groundAt(st.world, a[1], a[2], 99), t0: o.t - a[3] }; }); }
     if (o.V && st.vehicles) onVeh(st, o.V, me, now);
     (o.F || []).forEach((a, i) => {
       const f = st.fighters[i]; if (!f) return;
@@ -431,7 +435,7 @@
     const c = core(), f = c.player(), d = o.d; if (!d) return;
     f.slots = d[0]; f.cur = d[1]; f.ammo = d[2]; f.frags = d[3]; f.bandages = Math.max(0, d[4]); f.healUsed = d[4] < 0;   /* -1 = 이번 판 붕대 이미 씀 */ f.reloadT = d[5]; f.healT = d[6];
     if (d[7] <= 0 && f.fallT > 0 && srvMe) f.fallT = 0;   // 방장 쪽에서 이미 내려섰음
-    f.kills = d[8]; f.dmgDone = d[9]; if (d[10] || !st_().teamMode) f.placement = d[10]; f.killedBy = d[11]; if (d[12]) f.killInfo = d[12]; f.fireCd = d[13];
+    f.kills = d[8]; f.dmgDone = d[9]; if (d[10] || !st_().teamMode) f.placement = d[10]; f.killedBy = d[11]; if (d[12]) f.killInfo = d[12]; f.fireCd = d[13]; f.smokes = d[14] | 0;
     if (o.q != null) reconcile(+o.q);   // 예전 방장(m 에 q 를 싣던 판)과도 맞춤
   }
   function reconcile(q) {
@@ -468,7 +472,7 @@
     // 한 번만 눌리는 입력은 다음 보낼 때까지 모아 둠
     const i = me.input; pend = pend || { b: 0, sl: -1 };
     if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } fireWas = !!i.fire;   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄
-    if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) pend.b |= 256; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
+    if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) pend.b |= 256; if (i.smoke) pend.b |= 1024; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
     // 내 몸: 같은 물리로 미리 움직임
     acc += dt; let n = 0;
     const myV = me.veh >= 0 && st.vehicles ? st.vehicles[me.veh] : null;
