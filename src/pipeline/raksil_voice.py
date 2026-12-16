@@ -1264,8 +1264,8 @@ def hold_video(vid: str) -> int:
     st = get_video(tok, vid)["status"]
     keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
                                "containsSyntheticMedia") if k in st}
-    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private", "publishAt": None}})
-    st = get_video(tok, vid)["status"]
+    res = api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private", "publishAt": None}})
+    st = res.get("status") or get_video(tok, vid)["status"]   # 다시 읽기는 캐시라 옛 예약이 보일 수 있어 PUT 응답으로 확인 (12/16)
     print(f"보류 뒤 상태: {st.get('privacyStatus')} / 예약 {st.get('publishAt')}")
     ok = st.get("privacyStatus") == "private" and not st.get("publishAt")
     log = _load(LOG, {})
