@@ -184,9 +184,16 @@ def put_ajae(im, name: str, width: int = 900, x: int = 540, bottom: int = H + 40
     im.paste(a, (int(x - w / 2 + random.uniform(-shake, shake)), int(bottom - h + dy + random.uniform(-shake, shake))), a)
 
 
+CAP_STYLE = [""]   # 편 형식별 자막 모양: "" 기본 / news 뉴스 자막바 / doc 다큐 자막 (BK 12/16 '형식은 반복하지 않고')
+
+
 def big_text(im, text: str, y: int, color=(255, 230, 60), width: int = 860, max_size: int = 190, stroke=(20, 8, 0)):
     """큰 자막: 화면 폭 70% 이상(감독관 점검표), 굵은 테두리."""
     from PIL import ImageDraw
+    if CAP_STYLE[0] == "news" and 900 < y < 1600:
+        return news_bar(im, text, y)
+    if CAP_STYLE[0] == "doc" and 900 < y < 1600:
+        return doc_sub(im, text, y)
     d = ImageDraw.Draw(im)
     size = max_size
     while size > 60 and d.textlength(text, font=_font(size)) > width:
@@ -435,7 +442,7 @@ def ep3(t: float, R: dict):
         put_ajae(im, "focus", int(920 + 260 * z), x=470, bottom=H + 40 + int(160 * z), shake=3 * z)
         candy(im, t, up=0.0 if t < 0.1 else min(1.0, (t - 0.1) / 0.2))
         bubble(im, "그거 쉬운데요?", 470, 1080, (880, 1150), size=92, kid=True)
-        big_text(im, "초딩한테 털림", 780, width=900)
+        big_text(im, "0층의 비밀", 780, width=900)
     elif t < 3.0:
         put_screen(im, screen_img("game", 0, {**g, "frame": 30}))
         k = (t - 1.4)
@@ -567,7 +574,7 @@ def ep1b(t: float, R: dict):
     """2편으로 나갈 이어하기 v2 (10.05초): 앞부분을 줄이고, 동전 찾다가 시청자에게 '구독하면 동전 줘?!'(중간 구독 한 줄, BK 12/11)."""
     im = ep1(old_t(1, t), R)
     if 2.3 <= t < 3.1:
-        big_text(im, "구독하면 동전 줘?!", 990, color=(255, 255, 255), width=940, stroke=(200, 0, 90))
+        sub_text(im, "구독하면 동전 줘?!", 990, width=900)
     return im
 
 
@@ -699,13 +706,13 @@ def sub_text(im, text: str, y: int = 990, width: int = 820):
             x += d.textlength(seg, font=f)
 
 
-def counter_screen(R, secs: float, frozen: bool = False):
+def counter_screen(R, secs: float, frozen: bool = False, label: str = ""):
     """반응속도: 실제 녹화 '지금!' 화면 위에 큰 초시계."""
     from PIL import ImageDraw
     sc = screen_img("game", 0, {**R["rx"], "frame": 120})
     d = ImageDraw.Draw(sc); sw = sc.width
     d.rounded_rectangle([20, 520, sw - 20, 690], 26, fill=(0, 0, 0))
-    _fit(d, f"{secs:0.2f}초", sw / 2, 605, int(sw * 0.86), 150, (255, 80, 80) if frozen else (255, 255, 255))
+    _fit(d, label or f"{secs:0.2f}초", sw / 2, 605, int(sw * 0.86), 150, (255, 80, 80) if frozen else (255, 255, 255))
     return sc
 
 
@@ -754,7 +761,7 @@ def ep4(t: float, R: dict, hold=None):
         else:
             stamp(im, "들킴", 540, 1180, 150, pop=(t - 6.9) / 0.12)
     else:
-        end_card(im, t - 7.5)
+        end_card(im, t - 7.5, drop=150)
         im = cam(im, 1.0 + 0.12 * (t - 7.5) / 2.2, cy=900)   # 2.2초 같은 포즈 → 천천히 다가감
     return im
 
@@ -765,7 +772,7 @@ def ep5(t: float, R: dict):
         return ep5(t - 9.7, R)
     im = background()
     # 녹화(240장)는 늘 앞으로만: 장면이 바뀌는 3.8·6.6초에 다른 구간으로 건너뜀 (감독관 5편 2차 1번: 거꾸로 재생 금지)
-    f0 = 30 + t * FPS if t < 3.8 else 120 + (t - 3.8) * FPS if t < 6.6 else 100 + (t - 6.6) * FPS
+    f0 = t * FPS if t < 3.8 else 114 + (t - 3.8) * FPS if t < 6.6 else 146 + (t - 6.6) * FPS   # 앞부분(호기심)은 200~ 구간
     g = {**R["sl"], "frame": min(239, int(f0))}
     put_screen(im, screen_img("game", t, g))
     if t < 1.0:
@@ -809,7 +816,7 @@ def ep5(t: float, R: dict):
         ajae_box(im, "focus", 860, x=420, bottom=int(H + 120 + 400 * (1 - q)), rot=26)
         big_text(im, "비켜, 내 차례!", 1180, width=800)
     else:
-        end_card(im, t - 7.7)
+        end_card(im, t - 7.7, drop=150)
     return im
 
 
@@ -836,7 +843,7 @@ def ep6(t: float, R: dict):
                 bubble(im, "제 차례요!", 800, 1040, (930, 1130), size=70, kid=True)
         else:
             ajae_box(im, "sly", 860, x=560, bottom=H + 30)
-            sub_text(im, "구독하면 비켜 줌!", 1180)
+            sub_text(im, "구독! 비켜 줘!", 1180)
         return im
     if t < 5.0:
         k = t - 3.4
@@ -974,7 +981,7 @@ LINES = {
         (5.35, "uncle", "[shocked] 혼자 더 잘하네?", 1.1), (6.7, "uncle", "[determined] 비켜, 내 차례!", 0.95),
         (7.8, "uncle", "[shouting] " + SHOUT, 1.65)],
     6: [(0.1, "uncle", "[panicked] 사방이 적이야!!", 1.05), (1.3, "kid", "아저씨, 제 차례요.", 1.0),
-        (2.45, "uncle", "[smug] 구독하면 비켜 줌!", 0.9), (5.05, "uncle", "[smug] 이게 실력이지.", 0.9),
+        (2.45, "uncle", "[smug] 구독! 비켜 줘!", 0.9), (5.05, "uncle", "[smug] 이게 실력이지.", 0.9),
         (6.2, "uncle", "[panicked] 두 배로 왔어!!", 1.0), (7.8, "uncle", "[shouting] " + SHOUT, 1.65)],
     7: [(0.1, "uncle", "[whispers] 아직… 아직이야…", 1.05), (1.3, "uncle", "[smug] 함정이야.", 0.8),
         (2.3, "uncle", "[excited] 구독은 지금 눌러!", 0.95), (4.85, "uncle", "[crying] 3시간이…", 1.0),
@@ -1027,6 +1034,16 @@ def sfx(name: str):
     if name == "thud": return _tone(60, 0.5, 0.7, "sin", 6) + _noise(0.5, 0.4, 15)
     if name == "sob": return _tone(lambda t: 300 + 40 * np.sin(t * 30), 1.0, 0.1, "sin", 1)
     if name == "cheer": return _noise(0.6, 0.15, 3, 9)
+    if name == "rewind": return _tone(lambda t: 300 + 3000 * t / 0.3, 0.3, 0.15, "sq", 1)
+    if name == "quizq": return np.concatenate([_tone(784, 0.12, 0.2, "sin", 6), _tone(1047, 0.25, 0.2, "sin", 4)])
+    if name == "tick": return _tone(2000, 0.03, 0.2, "sq", 60)
+    if name == "newsjingle":
+        out = np.zeros(int(0.9 * SR), "float32")
+        for k, f in enumerate((392, 523, 659, 784)):
+            s = _tone(f, 0.5, 0.14, "sin", 3); i = int(k * 0.08 * SR); out[i:i + len(s)] += s[: len(out) - i]
+        return out
+    if name == "wind": return (_noise(1.2, 0.08, 0.5, 5) * np.hanning(int(1.2 * SR))).astype("float32")
+    if name == "buzzer": return _tone(140, 0.35, 0.3, "sq", 2)
     raise KeyError(name)
 
 
@@ -1054,10 +1071,261 @@ SFX[1] = [(round(new_t(1, a), 3), n) for a, n in SFX[1]]
 SILENT[1] = [(round(new_t(1, a), 3), round(new_t(1, b), 3)) for a, b in SILENT[1]]
 LINES[1] = [(round(new_t(1, a), 3), w, x, 1.0 if "비상금" in x else 0.85 if "어딨어" in x else m) for a, w, x, m in LINES[1]] + [
     (2.33, "uncle", "[pleading] 구독하면 동전 줘?!", 0.75)]
-LINES[1] = [(8.25, w, x, m) if "프로필" in x else (a, w, x, m) for a, w, x, m in LINES[1]]   # 감독관: 끝 외침이 반복 지점 전에 끝나게
+LINES[1] = [(8.33, w, x, m) if "프로필" in x else (a, w, x, m) for a, w, x, m in LINES[1]]   # 감독관: 끝 외침이 반복 지점 전에 끝나게
 LINES[1].sort()
 SILENT[1] = [(5.27, 5.5)]; SFX[1].append((5.52, "whoosh"))   # 감독관: 0.35초 정적이 소리 끊김처럼 들림 → 짧게 + 휙
+# ---------- 호기심 첫 화면 + 편마다 다른 형식 (BK 12/16 '호기심을 끌게, 형식은 반복하지 않고 지루하지 않게') ----------
+VOICES["narr"] = {"id": "", "pitch": 0.0}   # 해설·앵커·퀴즈 진행: 대표 목소리 Mike 그대로
+
+
+def news_bar(im, text: str, y: int = 1180):
+    """뉴스 자막바: 왼쪽 빨간 '속보' 딱지 + 흰 바탕 검은 글씨."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    d.rectangle([30, y - 78, 900, y + 78], fill=(250, 250, 250)); d.rectangle([30, y - 78, 230, y + 78], fill=(210, 20, 30))
+    _fit(d, "속보", 130, y, 170, 80, (255, 255, 255), stroke=(140, 0, 0))
+    _fit(d, text, 565, y, 640, 96, (15, 15, 25), stroke=(250, 250, 250))   # 오른쪽 버튼 줄(x>900) 피함
+
+
+def live_badge(im, t: float):
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([24, 200, 260, 280], 14, fill=(210, 20, 30))
+    if int(t * 2) % 2 == 0:
+        d.ellipse([44, 222, 80, 258], fill=(255, 255, 255))
+    _fit(d, "LIVE", 170, 240, 140, 64, (255, 255, 255), stroke=(140, 0, 0))
+    _fit(d, "5락실 뉴스", 142, 320, 230, 52, (255, 255, 255))
+
+
+def doc_sub(im, text: str, y: int = 1180):
+    """다큐 자막: 가는 흰 글씨 + 반투명 검은 띠."""
+    from PIL import Image, ImageDraw
+    lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    d.rectangle([0, y - 70, W, y + 70], fill=(0, 0, 0, 150)); im.paste(lay, (0, 0), lay)
+    _fit(ImageDraw.Draw(im), text, 540, y, 860, 100, (255, 255, 255), stroke=(0, 0, 0))
+
+
+def letterbox(im, label: str = "오락실 다큐 ㅣ 야생의 아재"):
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, W, 150], fill=(0, 0, 0))
+    _fit(d, label, 540, 105, 700, 50, (230, 220, 190))
+
+
+def eye_bar(im, y: int = 1395, w: int = 520):
+    """뉴스식 눈 가림 막대 (익명 처리 패러디)."""
+    from PIL import ImageDraw
+    ImageDraw.Draw(im).rectangle([540 - w // 2, y - 45, 540 + w // 2, y + 45], fill=(0, 0, 0))
+
+
+def vhs(im, k: float, label: str):
+    """되감기 화면: 가로 줄무늬 + ◀◀ 표시."""
+    from PIL import Image, ImageDraw
+    lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
+    rng = random.Random(int(k * 40))
+    for _ in range(14):
+        y = rng.uniform(0, H); d.rectangle([0, y, W, y + rng.uniform(6, 30)], fill=(255, 255, 255, 90))
+    im.paste(lay, (0, 0), lay)
+    big_text(im, "◀◀ " + label, 640, color=(255, 255, 255), width=760, stroke=(0, 0, 0))
+
+
+def prefixed(base, H0: float, pre, cut: float | None = None):
+    """첫 H0초는 pre(호기심 장면), 그 뒤는 base. cut 을 주면 base 는 거기까지만 (반복은 첫 장면으로)."""
+    def f(t, R):
+        return pre(t, R) if t < H0 else base(t - H0, R)
+    return f
+
+
+def shifted(ep: int, H0: float, lines=(), sfx_=()):
+    LINES[ep] = sorted([(round(a + H0, 3), w, x, m) for a, w, x, m in LINES[ep]] + list(lines))
+    SFX[ep] = [(round(a + H0, 3), n) for a, n in SFX[ep]] + list(sfx_)
+    SILENT[ep] = [(a + H0, b + H0) for a, b in SILENT[ep]]
+
+
+# 2편 이어하기(#2): 결과 먼저 → 되감기 '10초 전'
+def hook1(t, R):
+    if t < 1.05:
+        im = ep1b(7.6, R)
+        big_text(im, "0.1초 만에?!", 720, width=900)
+        return im
+    k = (t - 1.05) / 0.3
+    im = ep1b(4.8 * (1 - k), R)   # GAME OVER 앞 구간으로 되감기
+    vhs(im, k, "10초 전")
+    return im
+
+
+# 쉬운데요(#7): 수수께끼 먼저 '0층에서 죽은 이유?' → 답은 끝에
+def hook3(t, R):
+    im = background()
+    put_screen(im, screen_img("game", 0, {**R["t1"], "frame": 30}))
+    ajae_box(im, "shock", 900, x=540, bottom=H + 60, shake=5)
+    big_text(im, "0층에서 죽은 이유?", 1180, width=900)
+    if t > 0.5:
+        big_text(im, "누구 말 듣고...", 1380, color=(255, 255, 255), width=700)
+    return im
+
+
+# 반응속도(#3): 가짜 뉴스 속보
+def hook4(t, R):
+    im = background()
+    put_screen(im, counter_screen(R, 0, frozen=True, label="?.??초"), scale=1.08)
+    ajae_box(im, "focus", 960, x=540, bottom=H + 40)
+    eye_bar(im, y=1420, w=560)
+    news_bar(im, "0.1초 아재, 실제 기록 공개", 1180)
+    live_badge(im, t)
+    return im
+
+
+def ep4n(t, R):
+    CAP_STYLE[0] = "news"
+    try:
+        im = ep4(t, R)
+    finally:
+        CAP_STYLE[0] = ""
+    if t < 7.5:
+        live_badge(im, t)
+    return im
+
+
+# 비행기 슈팅(#4): 가짜 자연 다큐 (Mike 해설)
+def hook5(t, R):
+    im = background()
+    put_screen(im, screen_img("game", t, {**R["sl"], "frame": 200 + int(t * FPS)}))
+    ajae_box(im, "focus", 900, x=380, bottom=H + 60, rot=30 + 4 * math.sin(t * 12))
+    speed_lines(im, 760, 1450, 1)
+    doc_frame(im)
+    doc_sub(im, "이 아재, 3초 뒤 쓰러진다", 1180)
+    return im
+
+
+def doc_frame(im):
+    """다큐 표시: 노란 테두리 + 왼쪽 위 '야생 다큐' 딱지 (간판은 가리지 않음)."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    d.rectangle([8, 8, W - 8, H - 8], outline=(255, 205, 0), width=16)
+    d.rectangle([24, 200, 270, 300], fill=(255, 205, 0))
+    _fit(d, "야생 다큐", 147, 250, 220, 70, (20, 20, 20), stroke=(255, 205, 0))
+
+
+def ep5d(t, R):
+    CAP_STYLE[0] = "doc"
+    try:
+        im = ep5(t, R)
+    finally:
+        CAP_STYLE[0] = ""
+    if t < 7.7:
+        doc_frame(im)
+    return im
+
+
+# 생존 게임(#5): 퀴즈 (③ 은 가려 두고 나중에 공개)
+def quiz_card(im, t: float, reveal: bool = False):
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([60, 640, 1020, 1100], 30, fill=(20, 20, 60), outline=(255, 230, 60), width=8)
+    _fit(d, "Q. 아재가 제일 무서운 건?", 540, 720, 880, 84, (255, 230, 60))
+    for i, (a, b) in enumerate((("1.", "적 300마리"), ("2.", "최종 보스"), ("3.", "초딩" if reveal else "???"))):
+        if True:
+            _fit(d, f"{a} {b}", 540, 835 + i * 100, 760, 96, (255, 80, 80) if (reveal and i == 2) else (255, 255, 255))
+
+
+def hook6(t, R):
+    im = background()
+    sv = R["sv"]
+    put_screen(im, screen_img("game", 0, {**sv, "frame": 60 + int(t * FPS)}))
+    ajae_box(im, "shock", 820, x=540, bottom=H + 60, shake=4)
+    quiz_card(im, t)
+    return im
+
+
+def ep6q(t, R):
+    im = ep6(t, R)
+    if 1.3 <= t < 2.4:
+        stamp(im, "정답 3번 초딩", 540, 860, 96, pop=(t - 1.3) / 0.15)
+    return im
+
+
+# 타이밍 게임(#6): 세 번 도전 (1트·2트는 빨리, 3트는 3시간)
+def try_tag(im, n: int):
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([24, 200, 230, 300], 18, fill=(255, 230, 60))
+    _fit(d, f"{n}트", 127, 250, 170, 80, (20, 10, 0), stroke=(255, 230, 60))
+
+
+def hook7(t, R):
+    if t < 0.45:   # 첫 프레임: 3트 결과 예고 (거미줄 + 3시간째)
+        im = ep7(0.3, R)
+        big_text(im, "3시간 기다린 결과는?", 400, width=900)
+        try_tag(im, 3)
+        return im
+    t -= 0.45
+    im = background()
+    n = 1 if t < 1.1 else 2
+    k = t - (0 if n == 1 else 1.1)
+    if k < 0.45:
+        put_screen(im, stop_screen(R, (0.1 if n == 1 else 1.2) + k))
+        ajae_box(im, "focus", 880, x=540, bottom=H + 40, shake=6 if k > 0.3 else 0)
+    else:
+        put_screen(im, stop_screen(R, 0, miss=True))
+        ajae_box(im, "shock" if n == 1 else "cry", 880, x=540, bottom=H + 40, shake=5)
+        big_text(im, "너무 빨라!" if n == 1 else "너무 늦어!", 1180, color=(255, 80, 80), width=760)
+    try_tag(im, n)
+    return im
+
+
+def ep7t(t, R):
+    im = ep7(t, R)
+    if t < 4.5:
+        try_tag(im, 3)
+    return im
+
+
+EPS[1] = (prefixed(lambda t, R: ep1b(7.6, R) if t >= 9.7 else ep1b(t, R), 1.35, hook1), 1.35 + 10.05, EPS[1][2], EPS[1][3])
+shifted(1, 1.35, lines=[(0.1, "uncle", "[crying] 0.1초 만에…?!", 0.95)], sfx_=[(0.0, "sob"), (1.05, "rewind")])
+EPS[3] = (prefixed(ep3, 1.2, hook3), 1.2 + 10.4, EPS[3][2], EPS[3][3])
+shifted(3, 1.2, lines=[(0.1, "narr", "[curious] 0층에서 죽은 이유는?", 1.0)], sfx_=[(0.0, "quizq")])
+EPS[4] = (prefixed(ep4n, 1.35, hook4), 1.35 + 9.7, EPS[4][2], EPS[4][3])
+LINES[4] = [x for x in LINES[4]] + [(6.95, "narr", "[news anchor] 조작입니다.", 0.6)]
+shifted(4, 1.35, lines=[(0.1, "narr", "[news anchor] 속보! 0.1초 아재 기록 공개.", 1.2)], sfx_=[(0.0, "newsjingle")])
+EPS[5] = (prefixed(ep5d, 1.25, hook5), 1.25 + 9.7, EPS[5][2], EPS[5][3])
+SILENT[5] = []
+LINES[5] = [x for x in LINES[5] if "혼자 더" not in x[2]] + [(3.4, "narr", "[calm documentary narrator] 결국, 쓰러졌다.", 0.95),
+                                                         (5.35, "narr", "[calm documentary narrator] 기계는, 혼자 더 잘한다.", 1.2)]
+shifted(5, 1.25, lines=[(0.1, "narr", "[calm documentary narrator] 3초 뒤, 그는 쓰러진다.", 1.1)], sfx_=[(0.0, "wind")])
+EPS[6] = (prefixed(ep6q, 1.5, hook6), 1.5 + 9.7, EPS[6][2], EPS[6][3])
+shifted(6, 1.5, lines=[(0.1, "narr", "[quiz show host] 아재가 제일 무서운 건?", 1.25)],
+        sfx_=[(0.0, "quizq"), (0.3, "tick"), (0.5, "tick"), (0.7, "tick"), (0.9, "tick"), (1.1, "tick"), (1.3, "tick"), (2.8, "ding")])
+EPS[7] = (prefixed(ep7t, 2.65, hook7), 2.65 + 9.7, EPS[7][2], EPS[7][3])
+shifted(7, 2.65, lines=[(0.5, "uncle", "[confident] 1트!", 0.45), (1.05, "uncle", "[shocked] 어?", 0.4),
+                        (1.6, "uncle", "[confident] 2트!", 0.45), (2.15, "uncle", "[groaning] 아악!", 0.45)],
+        sfx_=[(0.0, "heart"), (0.45, "whoosh"), (0.87, "clunk"), (0.92, "buzzer"), (1.97, "clunk"), (2.02, "buzzer")])
+BGM_STYLE = {1: "chip", 2: "chip", 3: "chip_slow", 4: "news", 5: "doc", 6: "quiz", 7: "drum"}
+
 BGM_VOL = 0.55   # 8비트 오락실 BGM (코드로 만든 소리, 12/15 22:40 「그 시절 오락실」과 같은 곡) — 정적 구간에서만 끊김
+
+
+def bgm(style: str, secs: float):
+    """편마다 다른 배경음 (코드로 만든 소리): news 뉴스 긴박 / doc 잔잔한 패드 / quiz 시계 똑딱 / drum 북 리듬."""
+    import numpy as np
+    n = int(secs * SR); out = np.zeros(n, "float32"); t = np.arange(n) / SR
+    if style == "news":
+        out += (np.sign(np.sin(2 * np.pi * 110 * t)) * 0.05 * (np.sin(2 * np.pi * 2.2 * t) > 0)).astype("float32")
+        for b in np.arange(0, secs, 0.5):
+            s = _tone(880, 0.06, 0.08, "sin", 30); i = int(b * SR); j = min(n, i + len(s)); out[i:j] += s[: j - i]
+    elif style == "doc":
+        for f in (220, 277, 330):
+            out += (np.sin(2 * np.pi * f * t) * 0.05 * (0.6 + 0.4 * np.sin(2 * np.pi * 0.15 * t))).astype("float32")
+    elif style == "quiz":
+        for b in np.arange(0, secs, 0.25):
+            s = _tone(1200 if int(b * 4) % 2 else 900, 0.04, 0.12, "sq", 50); i = int(b * SR); j = min(n, i + len(s)); out[i:j] += s[: j - i]
+        out += (np.sin(2 * np.pi * 131 * t) * 0.06).astype("float32")
+    elif style == "drum":
+        for b in np.arange(0, secs, 0.375):
+            s = _tone(70, 0.2, 0.5, "sin", 14) if int(b / 0.375) % 2 == 0 else _noise(0.08, 0.25, 40)
+            i = int(b * SR); j = min(n, i + len(s)); out[i:j] += s[: j - i]
+    f = int(0.05 * SR); out[:f] *= np.linspace(0, 1, f); out[-f:] *= np.linspace(1, 0, f)
+    return out
 
 
 def sfx_track(ep: int, total: float):
@@ -1068,7 +1336,12 @@ def sfx_track(ep: int, total: float):
     try:
         from . import raksil_ad
         import wave
-        p = raksil_ad.chiptune(pathlib.Path(f"/tmp/raksil_toon_bgm{ep}.wav"), secs=total + 0.1)
+        st = BGM_STYLE.get(ep, "chip")
+        p = pathlib.Path(f"/tmp/raksil_toon_bgm{ep}.wav")
+        if st in ("chip", "chip_slow"):
+            raksil_ad.chiptune(p, secs=total + 0.1, bpm=110 if st == "chip" else 96)
+        else:
+            v.write_wav(bgm(st, total + 0.1), p)
         with wave.open(str(p)) as w:
             b = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype("float32") / 32767
         n = min(len(a), len(b)); a[:n] += b[:n] * BGM_VOL

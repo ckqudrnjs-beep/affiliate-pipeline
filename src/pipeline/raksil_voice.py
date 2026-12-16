@@ -1307,7 +1307,13 @@ def move_video(vid: str, day) -> int:
     res = api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {
         **keep, "privacyStatus": "private", "publishAt": want}})
     got = (res.get("status") or {}).get("publishAt", "")   # 다시 읽기는 캐시라 옛 시각이 나올 수 있어 PUT 응답으로 확인
-    summary(f"병맛 편 옮김: https://youtu.be/{vid} → {got} (원함 {want}) ({q.get('title', '')})")
+    msg = f"병맛 편 옮김: https://youtu.be/{vid} → {got} (원함 {want}) ({q.get('title', '')})"
+    summary(msg)
+    try:   # 처음 올릴 때 텔레그램 알림이 갔으니, 옮긴 날짜도 알려서 헷갈리지 않게 (BK 12/16)
+        from .claude_jobs import notify
+        notify(f"📅 5락실 예약 날짜 바뀜 ({day} 12:30): https://youtu.be/{vid}\n{q.get('title', '')}")
+    except Exception as e:  # noqa: BLE001
+        print(f"알림 못 보냄: {e}", file=sys.stderr)
     return 0 if got[:16] == want[:16] else 1
 
 

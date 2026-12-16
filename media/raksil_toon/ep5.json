@@ -1,33 +1,45 @@
 {
  "ep": 5,
- "secs": 10.0,
+ "secs": 10.95,
  "lines": [
   [
    0.1,
+   "narr",
+   "[calm documentary narrator] 3초 뒤, 그는 쓰러진다.",
+   1.1
+  ],
+  [
+   1.35,
    "uncle",
    "[grunting] 피해! 피해!!",
    1.1
   ],
   [
-   2.45,
+   3.7,
    "uncle",
    "[panicked] 구독! 넘어진다!",
    0.85
   ],
   [
-   5.35,
-   "uncle",
-   "[shocked] 혼자 더 잘하네?",
-   1.1
+   4.65,
+   "narr",
+   "[calm documentary narrator] 결국, 쓰러졌다.",
+   0.95
   ],
   [
-   6.7,
+   6.6,
+   "narr",
+   "[calm documentary narrator] 기계는, 혼자 더 잘한다.",
+   1.2
+  ],
+  [
+   7.95,
    "uncle",
    "[determined] 비켜, 내 차례!",
    0.95
   ],
   [
-   7.8,
+   9.05,
    "uncle",
    "[shouting] 당장 오락실로 와! 프로필 링크!",
    1.65
