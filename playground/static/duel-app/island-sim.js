@@ -823,9 +823,25 @@ window.ISLE_SIM = (() => {
     st.zone = { phase: 0, stage: "wait", t: ZONE_PHASES[0].wait * st.zk, x: z0.x, z: z0.z, r: z0.r, fx: z0.x, fz: z0.z, fr: z0.r, tx: 0, tz: 0, tr: 0, dps: 1 };
     pickNextZone(st);
     st.vehicles = opts.noVehicles ? [] : spawnVehicles(st);
+    // 12/16 BK '팀전은 서로 타입별 무기를 고를 수 있게': 팀전은 고른 주무기·보조무기를 들고 내림(조개 등급 + 탄약 두 상자). 봇은 따로 정한 난수로 고름(다른 난수 순서는 그대로)
+    if (st.teamMode) { const RL = rng(seed * 53 + 11); st.fighters.forEach((f, i) => { const lo = parseLoadout(!f.isBot && opts.loadout ? opts.loadout[i] : null, RL); giveLoadout(st, f, lo); }); }
     st.aliveCount = st.fighters.length;
     if (!st.teamMode) st.teamsLeft = st.aliveCount;
     return st;
+  }
+  const PRIMARY_IDS = ["smg", "rifle", "carbine", "shotgun", "battle", "sniper"], SECONDARY_IDS = ["pistol", "revolver"];
+  function parseLoadout(code, RL) {   // 'rifle.pistol' → { p, s }. 비었거나 틀리면 무작위(봇과 같은 방식)
+    const a = typeof code === "string" ? code.split(".") : [];
+    const rp = PRIMARY_IDS[Math.floor(RL() * PRIMARY_IDS.length)], rs = SECONDARY_IDS[Math.floor(RL() * SECONDARY_IDS.length)];   // 늘 두 번 뽑음(사람·봇 섞여도 난수 순서 같게)
+    return { p: PRIMARY_IDS.includes(a[0]) ? a[0] : rp, s: SECONDARY_IDS.includes(a[1]) ? a[1] : rs };
+  }
+  function giveLoadout(st, f, lo) {
+    for (let w of [lo.p, lo.s]) {
+      if (st.rule === "snipe" && SNIPE_GUN[w]) w = SNIPE_GUN[w];
+      const def = WEAPONS[w]; f.slots[slotOf(w)] = { w, tier: 1, mag: def.mag };
+      f.ammo[def.ammo] = Math.min(f.ammo[def.ammo] + AMMO_BOX[def.ammo] * 2, def.ammo === "shell" ? 40 : 240);
+    }
+    f.cur = 0;
   }
   function blockedAt(world, x, z, r, mv) {   // mv: 봇 길 살피기(집 바닥·문틀 위·문 앞 차 막대는 지나갈 수 있음)
     for (const idx of collidersNear(world, x, z)) { const c = world.colliders[idx]; if (mv && c.nb) continue; if (insideXZ(c, x, z, r)) return true; }
@@ -837,6 +853,7 @@ window.ISLE_SIM = (() => {
     const bad = (x, z) => { const g = heightAt(w, x, z); return blockedAt(w, x, z, 0.5) || g < -1.2 || groundAt(w, x, z, 99) > g + 0.6; };
     for (let k = 0; k < 8 && bad(x, z); k++) { x += (st.R() - 0.5) * 3; z += (st.R() - 0.5) * 3; }
     if (bad(x, z)) for (let d = 1, done = false; d <= 14 && !done; d++) for (let a = 0; a < 8; a++) { const qx = x + Math.cos(a * Math.PI / 4) * d, qz = z + Math.sin(a * Math.PI / 4) * d; if (!bad(qx, qz)) { x = qx; z = qz; done = true; break; } }
+    if (st.teamMode && item.kind === "bandage") return null;   // 12/16 BK: 팀전엔 붕대 없음(살리기로 버팀)
     const p = { id: st.nextPickupId++, ...item, x, z, y: groundAt(w, x, z, 99), taken: false };
     ruleItem(st, p);
     st.pickups.push(p);
@@ -883,6 +900,7 @@ window.ISLE_SIM = (() => {
       for (const r of w.rooms) r.loot.forEach(([x, z], i) => {
         if (i > 0 && RR() < 0.35) return;
         const k = RR(), item = k < 0.3 ? { kind: "weapon", w: randomGun(RR), tier: Math.min(3, randomTier(RR) + 1) } : k < 0.48 ? { kind: "vest", n: 50 } : k < 0.56 ? { kind: "bandage", n: 1 } : k < 0.7 ? { kind: "frag", n: 2 } : { kind: "ammo", ammo: k < 0.85 ? "heavy" : "light", n: AMMO_BOX[k < 0.85 ? "heavy" : "light"] };   // 12/16: 집 안 총 50% → 30%, 나머지는 탄약
+        if (st.teamMode && item.kind === "bandage") return;
         const p = ruleItem(st, { id: st.nextPickupId++, ...item, x, z, y: r.fy, taken: false, room: r.i });
         st.pickups.push(p); st.events.push({ type: "pickupSpawn", p });
         if (item.kind === "weapon") { const a = WEAPONS[p.w].ammo, lx = roomLocal(r, x, z)[0], ox = Math.abs(lx) > 0.3 ? -Math.sign(lx) * 0.5 : 0, oz = ox ? 0 : 0.5, q = { id: st.nextPickupId++, kind: "ammo", ammo: a, n: AMMO_BOX[a], x: x + ox * r.cos + oz * r.sin, z: z - ox * r.sin + oz * r.cos, y: r.fy, taken: false, room: r.i };   /* 탄약은 방 가운데 쪽·문 쪽(벽·탁자 속에 묻히지 않게) */ st.pickups.push(q); st.events.push({ type: "pickupSpawn", p: q }); }
@@ -2076,7 +2094,7 @@ window.ISLE_SIM = (() => {
     WEAPONS, THROW, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
-    pickUp, slotOf, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
+    pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };

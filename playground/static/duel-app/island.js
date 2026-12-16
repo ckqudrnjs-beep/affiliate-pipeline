@@ -33,6 +33,16 @@
   const VAR_DESC = { rnd: "판마다 시간·날씨가 바뀌어요", day: "맑은 늦은 오후", dawn: "푸르스름한 새벽 · 옅은 안개", sunset: "주황 노을 · 긴 그림자", rain: "흐리고 비 · 안개가 짙음(120m 는 보여요)" };
   let soloVar = (() => { let v = QS.get("v"); try { if (!v) v = localStorage.getItem("isleVar"); } catch (e) {} return VAR_NAME[v] ? v : "rnd"; })();
   // 12/15 규칙(같은 섬, 있는 것만 다르게): 보통·빠른 밀물·저격수 섬. 혼자 하기는 시작 화면, 같이 하기는 방장이 정해 {k:"start"} 의 r 로 보냄
+  // 12/16 BK: 팀전(듀오·4대4)은 시작 전에 주무기·보조무기 종류를 고름(기억함). 'rifle.pistol'
+  let loadP = "rifle", loadS = "pistol";
+  try { const a = (localStorage.getItem("isleLoad") || "").split("."); if (S.PRIMARY_IDS.includes(a[0])) loadP = a[0]; if (S.SECONDARY_IDS.includes(a[1])) loadS = a[1]; } catch (e) {}
+  const loadCode = () => loadP + "." + loadS;
+  function cycleLoad(k) {   // 방 대기 화면에서 누를 때마다 다음 종류
+    const L = k === "s" ? S.SECONDARY_IDS : S.PRIMARY_IDS, cur = k === "s" ? loadS : loadP, nx = L[(L.indexOf(cur) + 1) % L.length];
+    if (k === "s") loadS = nx; else loadP = nx;
+    try { localStorage.setItem("isleLoad", loadCode()); } catch (e) {}
+    return loadCode();
+  }
   let soloRule = (() => { let r = QS.get("rule"); try { if (r == null) r = localStorage.getItem("isleRule"); } catch (e) {} return S.RULE_NAME[r] ? r : ""; })();
   const pickVar = v => VAR_IDS.includes(v) ? v : VAR_IDS[Math.floor(Math.random() * VAR_IDS.length)];
   const RIM_C = { value: null };   // 적 테두리 빛 색·세기(변형마다: 어두운 새벽·비안개에서도 30m 적이 보이게)
@@ -324,7 +334,7 @@
     const box = document.createElement("div"); box.id = "mode-box";
     box.innerHTML = '<div id="mode-seg" role="radiogroup">' + ["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" role="radio">${S.MODE_NAME[m]}</button>`).join("") + '</div><div id="mode-desc"></div>';
     bs.insertAdjacentElement("beforebegin", box);
-    const paint = () => { box.querySelectorAll("button").forEach(b => { const on = b.dataset.m === soloMode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); $("mode-desc").textContent = MODE_DESC[soloMode]; };
+    const paint = () => { box.querySelectorAll("#mode-seg button").forEach(b => { const on = b.dataset.m === soloMode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); $("mode-desc").textContent = MODE_DESC[soloMode]; box.classList.toggle("team", soloMode !== "ffa"); };
     box.querySelectorAll("#mode-seg button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); soloMode = b.dataset.m; try { localStorage.setItem("isleMode", soloMode); } catch (er) {} paint(); }));
     paint();
     // 12/15 날씨(같은 섬 변형) 고르기: 누를 때마다 다음 것(랜덤 → 한낮 → 새벽 → 노을 → 비안개), 기억함
@@ -339,10 +349,16 @@
     const rules = Object.keys(S.RULE_NAME);
     opt("rule-btn", "규칙", rules, S.RULE_NAME, S.RULE_DESC, () => soloRule, r => { soloRule = r; try { localStorage.setItem("isleRule", r); } catch (er) {} })();
     opt("var-btn", "날씨", ["rnd"].concat(VAR_IDS), VAR_NAME, VAR_DESC, () => soloVar, v => { soloVar = v; try { localStorage.setItem("isleVar", v); } catch (er) {} })();
+    // 팀전 무기 고르기(혼자 모드에선 숨김: 서바이벌은 섬에서 주움)
+    const kindOf = ids => Object.fromEntries(ids.map(w => [w, S.WEAPONS[w].kind])), descOf = ids => Object.fromEntries(ids.map(w => [w, `팀전 시작 무기 · ${S.WEAPONS[w].kind} ${S.WEAPONS[w].name}`]));
+    const saveLoad = () => { try { localStorage.setItem("isleLoad", loadCode()); } catch (er) {} if (window.ISLE_NET && window.ISLE_NET.loadChanged) window.ISLE_NET.loadChanged(); };
+    opt("loadp-btn", "주무기", S.PRIMARY_IDS, kindOf(S.PRIMARY_IDS), descOf(S.PRIMARY_IDS), () => loadP, w => { loadP = w; saveLoad(); })();
+    opt("loads-btn", "보조무기", S.SECONDARY_IDS, kindOf(S.SECONDARY_IDS), descOf(S.SECONDARY_IDS), () => loadS, w => { loadS = w; saveLoad(); })();
+    $("opt-desc").textContent = "";
   }
   function startPlay() {
     if (!assetsReady) return;
-    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || st.rule !== soloRule || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
+    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || st.rule !== soloRule || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
@@ -372,8 +388,8 @@
     fighterVis.length = 0;
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
-    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule });
-    st.paused = true;
+    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, loadout: net ? net.loadout : [loadCode()] });
+    st.paused = true; st._lo = net ? "" : loadCode();
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
     { const PG = window.ISLE_PROG; cosOf = st.fighters.map((f, i) => i === ME ? (PG ? PG.myCos() : {}) : (PG && net && net.cos && net.cos[i] ? PG.parseCos(net.cos[i]) : {})); }
@@ -406,7 +422,7 @@
   window.__isleCore = {
     preStep() { riSnap(true); },   // 손님: 내 몸·내가 모는 차를 한 단계 계산하기 직전(그림 보간)
     st: () => st, player: () => player, me: () => ME, ready: () => assetsReady, mobile: MOBILE,
-    newMatch: (seed, net) => newMatch(seed, net), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
+    newMatch: (seed, net) => newMatch(seed, net), loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
     toStart: () => { inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
   };
   function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }
