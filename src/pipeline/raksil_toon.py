@@ -627,10 +627,11 @@ def glasses_hand(im, x: float, y: float):
     """주머니에서 꺼내 드는 돋보기안경 (손에 쥔 모양)."""
     from PIL import ImageDraw
     d = ImageDraw.Draw(im); r = 62
-    for cx in (x - 75, x + 75):
-        d.ellipse([cx - r, y - r, cx + r, y + r], fill=(200, 235, 255), outline=(30, 20, 10), width=10)
+    for cx in (x - 75, x + 75):   # 쓴 안경과 같은 회색 렌즈 + 반사광, 손 도형 없음 (감독관 4편 2차 1번)
+        d.ellipse([cx - r, y - r, cx + r, y + r], fill=(150, 160, 170), outline=(30, 20, 10), width=10)
+        d.arc([cx - r + 18, y - r + 18, cx + r - 18, y + r - 18], 200, 250, fill=(245, 245, 250), width=8)
     d.line([x - 13, y, x + 13, y], fill=(30, 20, 10), width=10)
-    d.ellipse([x - 60, y + 40, x + 60, y + 130], fill=(240, 190, 150), outline=(30, 20, 10), width=6)   # 손
+    d.line([x - 75 - r, y, x - 75 - r - 40, y + 70], fill=(30, 20, 10), width=9)   # 안경다리
 
 
 def cobwebs(im, k: float = 1.0):
@@ -708,13 +709,13 @@ def counter_screen(R, secs: float, frozen: bool = False):
     return sc
 
 
-def ep4(t: float, R: dict):
+def ep4(t: float, R: dict, hold=None):
     """반응속도 측정 — 노안 (10.0초). 비평 v1 반영: 첫 프레임부터 초록 '지금!' + 초가 흐름, 안경, 끝은 부정(음흉)."""
-    if t >= 9.7:
-        return ep4(t - 9.7, R)
+    if t >= 9.7:   # 반복 앞 0.3초는 카운터 0.00 고정 (되감기 안 보이게)
+        return ep4(t - 9.7, R, hold=0.0)
     im = background()
     if t < 3.3:
-        put_screen(im, counter_screen(R, t))
+        put_screen(im, counter_screen(R, t if hold is None else hold))
     else:
         put_screen(im, counter_screen(R, 3.28, frozen=True))
     if t < 1.0:
@@ -754,6 +755,7 @@ def ep4(t: float, R: dict):
             stamp(im, "들킴", 540, 1180, 150, pop=(t - 6.9) / 0.12)
     else:
         end_card(im, t - 7.5)
+        im = cam(im, 1.0 + 0.12 * (t - 7.5) / 2.2, cy=900)   # 2.2초 같은 포즈 → 천천히 다가감
     return im
 
 
@@ -762,8 +764,9 @@ def ep5(t: float, R: dict):
     if t >= 9.7:
         return ep5(t - 9.7, R)
     im = background()
-    n = 179; k = int(t * FPS) % (2 * n)
-    g = {**R["sl"], "frame": 60 + (k if k < n else 2 * n - k)}   # 녹화가 끝나도 화면이 멈추지 않게 앞뒤로 (감독관 5편 1번)
+    # 녹화(240장)는 늘 앞으로만: 장면이 바뀌는 3.8·6.6초에 다른 구간으로 건너뜀 (감독관 5편 2차 1번: 거꾸로 재생 금지)
+    f0 = 30 + t * FPS if t < 3.8 else 120 + (t - 3.8) * FPS if t < 6.6 else 100 + (t - 6.6) * FPS
+    g = {**R["sl"], "frame": min(239, int(f0))}
     put_screen(im, screen_img("game", t, g))
     if t < 1.0:
         ajae_box(im, "focus", 860, x=320, bottom=H + 120, rot=28 + 4 * math.sin(t * 12))
@@ -800,7 +803,7 @@ def ep5(t: float, R: dict):
         im = cam(im, 1.3, cy=700)
         big_text(im, "손 떼니까..." if t < 5.3 else "혼자 더 잘함", 1180, width=820)
         if t >= 5.3:
-            ajae_box(im, "shock", 700, x=230, bottom=H + 60)   # 바닥에서 머리 쏙 (아래 250px 밖으로, 감독관 5편 2번)
+            ajae_box(im, "shock", 640, x=540, bottom=1790 + int(120 * max(0.0, 1 - (t - 5.3) / 0.2)))   # 가운데 오락기 판 뒤에서 머리 쏙 (감독관 5편 2차 2번)
     elif t < 7.7:
         q = min(1.0, (t - 6.6) / 0.4)
         ajae_box(im, "focus", 860, x=420, bottom=int(H + 120 + 400 * (1 - q)), rot=26)
@@ -889,10 +892,11 @@ def ep7(t: float, R: dict):
     if t < 1.2:
         put_screen(im, stop_screen(R, t + 0.4))
         cobwebs(im)
-        ajae_box(im, "focus", 880, x=540, bottom=H + 40)
+        ajae_box(im, "focus", 880, x=540, bottom=H + 40, dy=-abs(math.sin(t * 5)) * 14)
         cobwebs(im, 0.8)
         clock_tag(im, "3시간째", 1150)
-    elif t < 3.05:
+        im = cam(im, 1.0 + 0.08 * t / 1.2, cy=1000)   # 첫 1초도 움직이게 (감독관 7편 2차 3번)
+    elif t < 2.95:
         put_screen(im, stop_screen(R, t + 0.4))
         cobwebs(im)
         ajae_box(im, "sly", 880, x=560, bottom=H + 30)
@@ -902,11 +906,12 @@ def ep7(t: float, R: dict):
             big_text(im, "방금 초록이었는데?", 1450, width=820)
         else:
             sub_text(im, "구독은 지금 눌러!", 1150)
-    elif t < 3.3:   # 쾅! 누르는 손 (감독관 7편 2번)
+    elif t < 3.3:   # 쾅! 누르는 손을 먼저 또렷이, 번쩍임은 그 뒤 (감독관 7편 2차 2번)
         put_screen(im, stop_screen(R, t + 0.4))
         cobwebs(im)
         ajae_box(im, "focus", 900, x=540, bottom=H + 40, shake=14)
-        flash(im, 0.5 - (t - 3.05) * 2)
+        if t >= 3.15:
+            flash(im, 0.5 - (t - 3.15) * 3)
     elif t < 4.5:
         k = t - 3.3
         put_screen(im, stop_screen(R, 0, miss=True))
@@ -926,13 +931,17 @@ def ep7(t: float, R: dict):
         web = max(0.0, min(1.0, (t - 9.0) / 0.7))
         if web:
             cobwebs(im, web)
-        ajae_box(im, "focus", 880, x=540, bottom=H + 40)
+        ajae_box(im, "focus", 880, x=540, bottom=H + 40, dy=-abs(math.sin(t * 5)) * 14)   # 숨 쉬는 들썩임
         if web:
             cobwebs(im, 0.8 * web)
+        hrs = f"{min(3, int((t - 6.0) / 0.9))}시간째"   # 0→3시간째: 반복 첫 장면 '3시간째'로 이어짐 (감독관 7편 2차 1번)
         if t < 7.6:
-            clock_tag(im, "0시간째", 1150)
+            clock_tag(im, hrs, 1150)
         else:
+            clock_tag(im, hrs, 900)
             end_card(im, t - 7.6, face=None)
+        z = 0.12 * min(1.0, (t - 6.0) / 3.0) * (1 - web)
+        im = cam(im, 1.0 + z, cy=1000)   # 천천히 다가갔다가 거미줄이 낄 때 첫 장면 크기로
     return im
 
 
@@ -941,7 +950,7 @@ EPS = {
        2: (ep2, 11.0, "탑쌓기 게임", "50층 찍는 순간 와이프 전화옴ㅋㅋ"),
        3: (ep3, 10.4, "탑쌓기 게임", "초딩 훈수 듣고 0층에서 죽음ㅋㅋ"),
        4: (ep4, 10.0, "반응속도 테스트", "0.1초라던 아재 실제 기록ㅋㅋ"),
-       5: (ep5, 10.0, "비행기 슈팅 게임", "몸으로 피하다 의자째 넘어감ㅋㅋ"),
+       5: (ep5, 10.0, "비행기 슈팅 게임", "몸으로 피하다 넘어감ㅋㅋ"),
        6: (ep6, 10.0, "뱀서라이크 생존 게임", "적 300마리보다 무서운 것ㅋㅋ"),
        7: (ep7, 10.0, "타이밍 게임", "3시간 기다리고 1픽셀 차이ㅋㅋ")}
 SLUG = {1: "dodge", 2: "tower", 3: "tower", 4: "reaction", 5: "starlight", 6: "survivor", 7: "stop"}
@@ -958,8 +967,8 @@ LINES = {
     3: [(0.12, "kid", "그거 쉬운데요?", 1.3), (1.5, "uncle", "[smug] 꼬마야. 잘 봐라.", 1.45),
         (5.25, "kid", "제 동생 30층 가요.", 1.15), (6.85, "kid", "다섯 살.", 0.85), (7.72, "uncle", "[crying] 구독해 줘어…", 0.8),
         (8.7, "uncle", "[shouting] " + SHOUT, 1.3)],
-    4: [(0.1, "uncle", "[confident] 난 0.1초지.", 0.85), (1.05, "uncle", "[squinting] 글씨가 왜 이리 작아…", 1.2),
-        (2.35, "uncle", "[excited] 구독 버튼만 보여!", 0.9), (4.95, "uncle", "[smug] 안경 빼면 0.1초야.", 1.3),
+    4: [(0.1, "uncle", "[confident] 난 0.1초지.", 0.85), (1.1, "uncle", "[squinting] 글씨가 왜 이리 작아…", 1.2),
+        (2.4, "uncle", "[excited] 구독 버튼만 보여!", 0.9), (4.95, "uncle", "[smug] 안경 빼면 0.1초야.", 1.3),
         (7.6, "uncle", "[shouting] " + SHOUT, 1.75)],
     5: [(0.1, "uncle", "[grunting] 피해! 피해!!", 1.1), (2.45, "uncle", "[panicked] 구독! 넘어진다!", 0.85),
         (5.35, "uncle", "[shocked] 혼자 더 잘하네?", 1.1), (6.7, "uncle", "[determined] 비켜, 내 차례!", 0.95),
@@ -1031,7 +1040,7 @@ SFX = {
     3: [(0.0, "pop"), (1.9, "crack"), (2.3, "crack"), (3.0, "ding"), (3.35, "whoosh"), (3.58, "thud"), (3.9, "gameover"),
         (4.95, "heart"), (6.8, "thud"), (6.9, "sob"), (10.2, "pop")],
     4: [(0.0, "beep"), (0.5, "heart"), (1.0, "heart"), (1.5, "heart"), (2.3, "whoosh"), (3.3, "hit"), (3.32, "clunk"),
-        (3.45, "gameover"), (4.9, "ding"), (7.4, "fanfare"), (9.7, "beep")],
+        (3.45, "gameover"), (4.9, "ding"), (6.9, "hit"), (7.4, "fanfare"), (9.7, "beep")],
     5: [(0.0, "whoosh"), (1.0, "whoosh"), (1.8, "whoosh"), (3.4, "crack"), (3.75, "thud"), (3.8, "dust"), (5.3, "fanfare"),
         (6.6, "whoosh"), (9.7, "whoosh")],
     6: [(0.0, "hit"), (1.2, "whoosh"), (3.4, "boom"), (3.9, "boom"), (5.0, "cheer"), (6.0, "gameover"), (9.7, "hit")],
