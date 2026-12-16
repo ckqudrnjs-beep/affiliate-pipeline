@@ -1282,6 +1282,32 @@ def hold_video(vid: str) -> int:
 HELD = pathlib.Path("/tmp/raksil_held_keys.json")
 
 
+def move_video(vid: str, day) -> int:
+    """예약된 병맛 편을 다른 날 12:30 으로 옮긴다 (BK 12/16 '게임은 겹치지 않게 순환식으로'). 제목·설명의 '동전 아재 #N' 도 그날 queue 제목에 맞춤."""
+    import datetime as dt
+    from .youtube import VIDEOS_URL, api, get_video, summary
+    tok = _yt_token()
+    if not tok:
+        summary("5락실 유튜브 비밀값 없음 → 옮기지 않음"); return 1
+    q = (_load(CFG, {}).get("queue") or {}).get(day.isoformat()) or {}
+    cur = get_video(tok, vid)
+    sn, st = cur["snippet"], cur["status"]
+    if q.get("title"):
+        n = re.search(r"동전 아재 #(\d+)", q["title"])
+        desc = re.sub(r"동전 아재 #\d+", f"동전 아재 #{n.group(1)}", sn.get("description", "")) if n else sn.get("description", "")
+        api(tok, "PUT", f"{VIDEOS_URL}?part=snippet", {"id": vid, "snippet": {
+            "title": q["title"], "description": desc, "tags": sn.get("tags", []), "categoryId": sn.get("categoryId", "20"),
+            "defaultLanguage": sn.get("defaultLanguage", "ko"), "defaultAudioLanguage": sn.get("defaultAudioLanguage", "ko")}})
+    at = publish_at(day, _load(CFG, {}))
+    keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+                               "containsSyntheticMedia") if k in st}
+    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {
+        **keep, "privacyStatus": "private", "publishAt": at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}})
+    st = get_video(tok, vid)["status"]
+    summary(f"병맛 편 옮김: https://youtu.be/{vid} → {st.get('publishAt')} ({q.get('title', '')})")
+    return 0 if st.get("publishAt") else 1
+
+
 def main(argv: list[str]) -> int:
     import datetime as dt
     today = dt.datetime.now(dt.timezone(dt.timedelta(hours=KST_H))).date()
@@ -1335,6 +1361,10 @@ def main(argv: list[str]) -> int:
         return upload_short(day, slug, out, meta, m["lines"], _load(CFG, {}))
     if len(argv) >= 3 and argv[1] == "publish":  # publish <영상 id> / hold:<영상 id>
         a = argv[2].strip()
+        if a.startswith("move:"):   # move:<영상 id>:<날짜>
+            import datetime as dt
+            _, vid, d = a.split(":", 2)
+            return move_video(vid, dt.date.fromisoformat(d))
         return hold_video(a[5:]) if a.startswith("hold:") else publish_now(a)
     if len(argv) >= 2 and argv[1] == "queued":  # queued [날짜] — 그날 예약된 병맛 편 공개 예약
         day = dt.date.fromisoformat(argv[2]) if len(argv) > 2 and argv[2] else today
