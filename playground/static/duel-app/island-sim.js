@@ -1027,7 +1027,18 @@ window.ISLE_SIM = (() => {
       ];
       const hs = Math.abs(b.seed | 0) % 9973;
       if (two) { let n = 0; for (let k = 0; k < 4 && n < 2; k++) if (SETS[(hs + k) % 4](1)) n++; }   // 고른 묶음이 안 들어가면 다음 묶음(방마다 둘까지)
-      else if (!b.shop) for (let k = 0; k < 3; k++) if (SETS[[0, 2, 3][(hs + k) % 3]](0)) break; }
+      else if (!b.shop) for (let k = 0; k < 3; k++) if (SETS[[0, 2, 3][(hs + k) % 3]](0)) break;
+      // r3(12/16 비평 '2층 방이 아직 빔' 3번째 → 방법을 바꿈): 집 번호로 돌리는 방 틀 4가지. 벽에 붙는 큰 가구(키 0.8m 넘는 엄폐, 상자 빼고)를
+      // 방마다 4개까지 채움 — 서랍장(0.85m, 창 밑에도 들어감) · 책장(1.9m) · 선반(1.2m). 모두 충돌(엄폐), 물건 자리·문 길·계단·창은 비움
+      const nBig = f => furn.filter(o => o.up === f && !o.soft && o.h >= 0.8 && o.k !== "crate").length;
+      const under = f => wins.filter(wn => wn.f === f).map(wn => wn.s === "f" ? [wn.u, hz - 0.27, 0.5, 0.25, "-z"] : wn.s === "b" ? [wn.u, -hz + 0.27, 0.5, 0.25, "+z"] : wn.s === "r" ? [hx - 0.27, wn.u, 0.25, 0.5, "-x"] : [-hx + 0.27, wn.u, 0.25, 0.5, "+x"]);
+      const TPL = [["dresser", "bookshelf", "shelves"], ["bookshelf", "dresser", "shelves"], ["dresser", "shelves", "bookshelf"], ["shelves", "bookshelf", "dresser"]];
+      for (const f of (two ? [1] : []).concat(b.shop ? [] : [0])) for (const k of TPL[(hs + f) % 4]) {
+        if (nBig(f) >= 4) break;
+        if (k === "dresser") placeL("dresser", under(f).concat(along(f, 0.5, 0.25)), 0.85, null, f);
+        else if (k === "bookshelf") placeL("bookshelf", along(f, 0.5, 0.16), 1.9, null, f);
+        else placeL("shelves", along(f, 0.3, 0.2), 1.2, null, f);
+      } }
     loot.push([0, -0.3]);
     if (big) loot.push([sx * (hx - 0.6), 0.2]);
     const up = [];
@@ -1201,7 +1212,10 @@ window.ISLE_SIM = (() => {
       // r2(12/16 비평 '포구가 텅 빔'): 통발 더미(0.8m)·뭍에 올린 작은 배(1.2m, 받침목)·팔레트를 자리 고정으로(난수 안 씀). 막힌 자리는 건너뜀
       for (const [x, z, rot] of [[-104, 106, 0.2], [-64, 105, -0.4], [-14, 100.5, 0.1], [28, 106, 0.5], [70, 104.5, -0.2], [102, 113, 0.3], [-36, 113.5, 0.9], [44, 113, -0.6], [-24, 106, 0.3], [-2, 113.5, 0.7]]) if (!blockedAt(world, x, z, 1.2) && !doorNear(x, z, 3)) { box(x, z, 0.75, 0.55, rot, 0.8, "creel"); it.push({ k: "creel", x, z, rot }); }
       for (const [x, z, rot] of [[-80, 106, 0.08], [32, 112.5, Math.PI - 0.06], [-12, 109, 0.15]]) if (!blockedAt(world, x, z, 3.2)) { box(x, z, 1.15, 2.9, rot + Math.PI / 2, 1.2, "dryboat"); it.push({ k: "dryboat", x, z, rot: rot + Math.PI / 2, c: Math.round(x) & 3 }); }
-      for (const [x, z, rot, n] of [[-117, 110.5, 0.1, 2], [-27, 112.5, 0.3, 3], [95, 109, -0.2, 2], [124, 100.5, 0, 3]]) if (!blockedAt(world, x, z, 0.9)) P.pallet(x, z, rot, n); }
+      for (const [x, z, rot, n] of [[-117, 110.5, 0.1, 2], [-27, 112.5, 0.3, 3], [95, 109, -0.2, 2], [124, 100.5, 0, 3]]) if (!blockedAt(world, x, z, 0.9)) P.pallet(x, z, rot, n);
+      // r3(12/16 비평 '포구 다가가는 길이 비었음'): 생선 상자 줄(나무 상자 1~2단, 자리·방향 고정 — 난수 안 씀). 둑 끝 쪽 길은 비움
+      for (const [x0, z0, n, rot] of [[-33, 103.2, 4, 0.04], [-16, 110.2, 3, -0.05], [3, 104.2, 4, 0.02], [24, 109.8, 3, 0.06], [-52, 108.6, 3, -0.03]])
+        for (let k = 0; k < n; k++) { const x = x0 + k * 1.12, z = z0 + (k % 2) * 0.08; if (!blockedAt(world, x, z, 0.62) && !doorNear(x, z, 2)) P.crate(x, z, rot + (k % 3) * 0.05, 0.48, (k + Math.round(x0)) % 3 !== 1); } }
     // 안마당: 상자·드럼통·팔레트(벽 쪽에 붙여서)·빨랫줄(그림만)
     for (const y of T.yards) {
       const [x0, x1, z0, z1] = y.r, A = (x1 - x0) * (z1 - z0), n = Math.min(6, Math.floor(A / 70));
@@ -1630,6 +1644,7 @@ window.ISLE_SIM = (() => {
     if (st.teamMode) { tgt.downed = false; tgt.reviveT = 0; tgt.revBy = -1; if (att && att.team === tgt.team && att !== tgt) att = null; }
     tgt.placement = st.teamMode ? 0 : st.aliveCount;   // 팀전: 팀이 다 탈락할 때 팀 순위로 정함
     st.aliveCount--;
+    if (!st.teamMode) st.teamsLeft = st.aliveCount;   // r3(비평 'teams().teamsLeft 8인데 6명 생존'): 혼자 하기는 팀 = 사람. 화면 '생존'은 원래 aliveCount 라 맞았고, 시험 값만 낡았음
     tgt.killedBy = att ? att.id : null;
     tgt.killInfo = { w: opt.zone ? 'zone' : (opt.w || null), dist: att ? Math.round(Math.hypot(att.x - tgt.x, att.z - tgt.z)) : 0 };
     if (att && att !== tgt) att.kills++;

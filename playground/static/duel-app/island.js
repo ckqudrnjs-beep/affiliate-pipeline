@@ -1464,6 +1464,8 @@ vec3 isleSkin(vec3 c) {
     const m = vis.pickupMesh(p);
     try { restylePickup(m, p); } catch (e) { console.warn(e); }
     const u = m.userData;
+    // r3(비평 '빛기둥이 천장을 뚫음'): 방 안 물건은 빛기둥을 천장 아래까지만(모든 지도, 그림만)
+    if (u.beam) { const ri = S.roomAt(st.world, p.x, p.z, 0.05); if (ri >= 0) { const r = st.world.rooms[ri], ceil = r.up && p.y > r.ceil - 0.3 ? r.up.ceil : r.ceil; if (p.y < ceil) u.beam.scale.y = Math.max(0.3, Math.min(u.beam.scale.y, ceil - p.y - 0.35)); } }
     if (!u._tpl) { try { window.ISLE_WORLD.mergeByMat(u.item); } catch (e) { console.warn(e); }   // 총 조각을 재질마다 하나로(그리기 호출 줄이기)
       if (p.kind === "weapon" && u.item && !PICK_TPL.has(p.w)) { const g = new THREE.Group(); for (const ch of u.item.children) g.add(ch.clone(true)); PICK_TPL.set(p.w, g); } }
     scene.add(m);
@@ -3245,7 +3247,7 @@ vec3 isleSkin(vec3 c) {
   }
   function updateFighters(dt) {
     losT -= dt;
-    const doLos = losT <= 0; if (doLos) losT = 0.2;
+    const doLos = losT <= 0; if (doLos) losT = 0.1;   // r3: 가림 확인 0.2 → 0.1초(벽 뒤로 숨은 적의 이름표·점이 늦게 사라지지 않게)
     const camPos = camera.position;
     for (const fv of fighterVis) {
       if (!fv || !fv.rig || fv.f === player) continue;
@@ -3415,7 +3417,7 @@ vec3 isleSkin(vec3 c) {
     if (!u.ped) return null;
     if (!pedI) {
       const ped = new THREE.InstancedMesh(u.ped.geometry, u.ped.material, 400); ped.receiveShadow = true; ped.frustumCulled = false; ped.count = 0;
-      const ring = new THREE.InstancedMesh(u.ring.geometry, new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.9 }), 400); ring.frustumCulled = false; ring.count = 0;
+      const ring = new THREE.InstancedMesh(u.ring.geometry, new THREE.MeshBasicMaterial({ color: "#ffffff", map: u.ring.material.map, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 400); ring.frustumCulled = false; ring.count = 0; ring.renderOrder = 1;   // r3: 빛 원(더하기)
       ring.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(400 * 3), 3);
       scene.add(ped, ring); pedI = { ped, ring };
     }
