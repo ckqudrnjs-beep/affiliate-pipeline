@@ -33,13 +33,8 @@
   "dodge",
   "starcandy",
   "tongtong",
-  "duel",
-  "sky"
+  "duel"
  ],
- "reserve": {
-  "2026-12-17": "sky",
-  "2026-12-24": "sky"
- },
  "search": {
   "tower": "탑 쌓기 게임",
   "dodge": "피하기 게임",
