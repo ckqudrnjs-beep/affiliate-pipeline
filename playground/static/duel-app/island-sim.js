@@ -888,6 +888,10 @@ window.ISLE_SIM = (() => {
         if (hw - g1 > 0.2) par((g1 + hw) / 2, -hd + 0.1, (hw - g1) / 2, 0.1);
         b.stair = { sgn, sx0, run, n, gap: [g0, g1] };
         const lq = L0(b, 0, 0.5); T.roofs.push({ x: lq[0], z: lq[1], y: top, b });
+        // r2(12/16 비평 '옥상이 맨바닥'): 앞쪽 두 모서리에 계단실(올라선 곳 엄폐, 2.3m) · 물탱크(받침 포함 1.6m). 둘 다 충돌, 물건 자리(가운데)·계단 틈(뒤)과 떨어짐
+        { const hq = L0(b, sgn * (hw - 1.3), hd - 1.2), hut = addBox(world, hq[0], hq[1], 0.9, 0.8, b.rot, top, top + 2.3, "roofhut"); hut.sh = [shapeBox(hq[0], hq[1], 0.9, 0.8, b.rot, top, top + 2.3)];
+          const tq = L0(b, -sgn * (hw - 0.95), hd - 0.95); addCyl(world, tq[0], tq[1], 0.62, top, top + 1.6, "tank").sh = [{ t: "cyl", x: tq[0], z: tq[1], r: 0.62, y0: top, y1: top + 1.6 }];
+          b.roofKit = { hut: [sgn * (hw - 1.3), hd - 1.2], tank: [-sgn * (hw - 0.95), hd - 0.95] }; }
       }
     }
     // ③-2 r1 고침(12/16 비평 '200m 저격 골목·빈 마당'): 긴 거리 40~50m 마다 길로 4~6m 튀어나온 단층 가게(양쪽 번갈아) → 시야가 끊김
@@ -1011,6 +1015,19 @@ window.ISLE_SIM = (() => {
       place("wardrobe", along(1, 0.5, 0.3), 1.95, null, 1);
       place("bedding", along(1, 0.95, 0.5).concat(along(1, 0.5, 0.95)), 0.12, { soft: 1 }, 1);
     }
+    // r2(12/16 비평 '2층 방이 빈 상자'): 방마다 살림 묶음(집 seed 로 고름, 난수는 안 씀): 이불장+이불 더미 · 앉은뱅이 상+방석 · 옷걸이+옷 · 브라운관 TV+장.
+    // 물건 자리(가운데·창가 점)는 비워 둠. 키 큰 것은 충돌(엄폐), 이불 더미·방석은 그림만(0.42m 이하)
+    { const lootAt = f => f ? [[sx * 0.4, 0.4]].concat(w >= 7 ? [[sx * (hx - 0.6), 0.9]] : []) : [[0, -0.3]].concat(big ? [[sx * (hx - 0.6), 0.2]] : []);
+      const placeL = (k, cands, ht, o, f) => place(k, cands.filter(([lx, lz, hw, hd]) => !lootAt(f).some(([qx, qz]) => Math.abs(qx - lx) < hw + 0.5 && Math.abs(qz - lz) < hd + 0.5)), ht, o, f);
+      const SETS = [
+        f => { if (!placeL("ibul", along(f, 0.5, 0.28), 1.7, null, f)) return false; placeL("quilts", along(f, 0.45, 0.35).concat(along(f, 0.35, 0.45)), 0.42, { soft: 1 }, f); return true; },
+        f => { if (placeL("lowtable", [[-sx * 0.9, -hz + 1.5, 0.45, 0.3], [sx * 0.9, -hz + 1.5, 0.45, 0.3], [-sx * (hx - 0.8), 0.6, 0.3, 0.45], [sx * (hx - 0.8), 0.6, 0.3, 0.45]], 0.36, null, f)) { const t = furn[furn.length - 1]; return placeL("cushions", [[t.x, t.z + t.hd + 0.42, 0.5, 0.2], [t.x + t.hw + 0.42, t.z, 0.2, 0.45], [t.x - t.hw - 0.42, t.z, 0.2, 0.45], [t.x, t.z - t.hd - 0.42, 0.5, 0.2]], 0.1, { soft: 1 }, f) || true; } return false; },
+        f => placeL("rail", along(f, 0.6, 0.22), 1.55, null, f),
+        f => placeL("tvset", along(f, 0.5, 0.25), 0.95, null, f),
+      ];
+      const hs = Math.abs(b.seed | 0) % 9973;
+      if (two) { let n = 0; for (let k = 0; k < 4 && n < 2; k++) if (SETS[(hs + k) % 4](1)) n++; }   // 고른 묶음이 안 들어가면 다음 묶음(방마다 둘까지)
+      else if (!b.shop) for (let k = 0; k < 3; k++) if (SETS[[0, 2, 3][(hs + k) % 3]](0)) break; }
     loot.push([0, -0.3]);
     if (big) loot.push([sx * (hx - 0.6), 0.2]);
     const up = [];
@@ -1180,7 +1197,11 @@ window.ISLE_SIM = (() => {
       for (const [x, z] of [[-90, 112], [-48, 113], [-8, 104], [36, 100], [80, 101], [110, 112]]) P.pallet(x, z, RT() * 3, 2 + Math.floor(RT() * 3));
       P.truck(-5, 112, Math.PI / 2 + 0.05, 1); P.van(-100, 100, -Math.PI / 2, 3); P.truck(108, 98, Math.PI / 2, 4);
       for (const [x, z] of [[-74, 113.5], [-27, 101], [16, 114], [63, 100.5], [117, 113], [-117, 99.5], [-56, 114]]) if (!blockedAt(world, x, z, 1.4)) { const rot = RT() * 3; box(x, z, 0.95, 0.65, rot, 0.5, "net"); it.push({ k: "net", x, z, rot }); }   // r1: 그물 더미(0.5m, 올라섬)
-      for (let x = -130; x <= 130; x += 26) P.lamp(x, 116.6, 0); }
+      for (let x = -130; x <= 130; x += 26) P.lamp(x, 116.6, 0);
+      // r2(12/16 비평 '포구가 텅 빔'): 통발 더미(0.8m)·뭍에 올린 작은 배(1.2m, 받침목)·팔레트를 자리 고정으로(난수 안 씀). 막힌 자리는 건너뜀
+      for (const [x, z, rot] of [[-104, 106, 0.2], [-64, 105, -0.4], [-14, 100.5, 0.1], [28, 106, 0.5], [70, 104.5, -0.2], [102, 113, 0.3], [-36, 113.5, 0.9], [44, 113, -0.6], [-24, 106, 0.3], [-2, 113.5, 0.7]]) if (!blockedAt(world, x, z, 1.2) && !doorNear(x, z, 3)) { box(x, z, 0.75, 0.55, rot, 0.8, "creel"); it.push({ k: "creel", x, z, rot }); }
+      for (const [x, z, rot] of [[-80, 106, 0.08], [32, 112.5, Math.PI - 0.06], [-12, 109, 0.15]]) if (!blockedAt(world, x, z, 3.2)) { box(x, z, 1.15, 2.9, rot + Math.PI / 2, 1.2, "dryboat"); it.push({ k: "dryboat", x, z, rot: rot + Math.PI / 2, c: Math.round(x) & 3 }); }
+      for (const [x, z, rot, n] of [[-117, 110.5, 0.1, 2], [-27, 112.5, 0.3, 3], [95, 109, -0.2, 2], [124, 100.5, 0, 3]]) if (!blockedAt(world, x, z, 0.9)) P.pallet(x, z, rot, n); }
     // 안마당: 상자·드럼통·팔레트(벽 쪽에 붙여서)·빨랫줄(그림만)
     for (const y of T.yards) {
       const [x0, x1, z0, z1] = y.r, A = (x1 - x0) * (z1 - z0), n = Math.min(6, Math.floor(A / 70));

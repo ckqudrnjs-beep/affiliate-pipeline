@@ -21,6 +21,10 @@
   const VARS = ["rnd", "day", "dawn", "sunset", "rain"], VAR_NAME = { rnd: "랜덤", day: "한낮", dawn: "새벽", sunset: "노을", rain: "비안개" };
   // 12/15 규칙(보통·빠른 밀물·저격수 섬): 방장이 고르고 {k:"start", r} 로 보냄. 판을 손님도 같은 규칙으로 만들어야 하므로 r 은 꼭 따름
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
+  // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
+  // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
+  const PROTO = 2;
+  function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   const MAPS = ["", "town"], MAP_NAME = { "": "섬", town: "소금장터" };   // 12/16 새 지도: 방장이 고름
   let mp = (() => { try { const r = localStorage.getItem("isleMap"); if (MAPS.includes(r)) return r; } catch (e) {} return ""; })();
   let rule = (() => { try { const r = localStorage.getItem("isleRule"); if (RULES.includes(r)) return r; } catch (e) {} return ""; })();
@@ -283,7 +287,7 @@
         } else { if (wasHost && hostId !== myId) msg("방장이 나갔어요"); if (wasHost) { lbOrder = null; lbWait = false; } sendLobby(); lobbyView(); }
         break;
       }
-      case "start": if (o.f === hostId && o.H) begin(o.seed, o.H, o.m, o.v, o.r, o.sh, o.D, o.mp); break;
+      case "start": if (o.f === hostId && o.H) { if (!protoOK(o)) { msg("방장과 게임 버전이 달라요 · 이 화면을 새로고침(당겨서 다시 불러오기)해 주세요"); lobbyView(); break; } begin(o.seed, o.H, o.m, o.v, o.r, o.sh, o.D, o.mp); } break;
       case "i": if (NET.role === "host") onInput(o); break;
       case "s": if (NET.role === "guest") onSnap(o); break;
       case "e": if (NET.role === "guest") onEvents(o.E || []); break;
@@ -298,7 +302,7 @@
     // 12/16 계산 방장 = 방에서 가장 좋은 기기(같으면 방장). 점수를 못 받은 사람(예전 판)이 있으면 방장이 그대로
     devMap[myId] = devScore();
     const D = H.map(h => devMap[h[0]]), sh = D.some(x => x == null) ? myId : H.reduce((b, h, i) => D[i] > devMap[b] ? h[0] : b, myId);
-    openSent = false; send({ k: "start", seed, H, m: mode, v, r: rule, sh, D, mp });
+    openSent = false; send({ k: "start", seed, H, m: mode, v, r: rule, sh, D, mp, pv: PROTO });
     begin(seed, H, mode, v, rule, sh, D, mp);
   }
   function begin(sd, list, m, v, r, sh, D, p) {

@@ -48,6 +48,11 @@
   let soloMap = (() => { let m = QS.get("map"); try { if (m == null) m = localStorage.getItem("isleMap"); } catch (e) {} return MAP_NAME[m] ? m : ""; })();
   let soloRule = (() => { let r = QS.get("rule"); try { if (r == null) r = localStorage.getItem("isleRule"); } catch (e) {} return S.RULE_NAME[r] ? r : ""; })();
   const pickVar = v => VAR_IDS.includes(v) ? v : VAR_IDS[Math.floor(Math.random() * VAR_IDS.length)];
+  // r2(12/16 비평 '34m 적이 어두운 벽돌에 묻힘'): 소금장터에서만 25m 밖 적을 더 또렷하게 — 테두리 빛 2.2→2.55, 밝기 +15%→+25%, 어깨·머리 윗면 빛 띠.
+  // 보는 사람과 적 사이 거리로만 정해짐(모든 사람에게 같음). 섬은 TOWN_LOOK.on = 0 이라 그대로.
+  const TOWN_LOOK = { on: 0 }, TOP_U = new Map();
+  function rigTop(rimU) { let u = TOP_U.get(rimU); if (!u) TOP_U.set(rimU, u = { value: 0 }); return u; }
+  function farLook(rimU, liftU, cd) { const u = rigTop(rimU); if (!TOWN_LOOK.on) { u.value = 0; return; } const k = Math.min(1, Math.max(0, (cd - 25) / 5)); rimU.value += 0.35 * k; liftU.value = 0.25 * k; u.value = 0.32 * k; }
   const RIM_C = { value: null };   // 적 테두리 빛 색·세기(변형마다: 어두운 새벽·비안개에서도 30m 적이 보이게)
   const FOG_CAP = 0.0068;          // 안개 위 한도: 120m 에서 물체가 반쯤(≈50%) 보임(가장 낮은 단계·비안개 모두)
   let started = false, inMatch = false, assetsReady = false, botsOn = QS.get("bots") !== "0";
@@ -377,7 +382,7 @@
     };
     const d = document.createElement("div"); d.id = "opt-desc"; box.appendChild(d);
     const rules = Object.keys(S.RULE_NAME);
-    opt("map-btn", "맵", Object.keys(MAP_NAME), MAP_NAME, MAP_DESC, () => soloMap, m => { soloMap = m; try { localStorage.setItem("isleMap", m); } catch (er) {} })();
+    opt("map-btn", "맵", Object.keys(MAP_NAME), MAP_NAME, MAP_DESC, () => soloMap, m => { soloMap = m; try { localStorage.setItem("isleMap", m); } catch (er) {} bgMap(); })();
     opt("rule-btn", "규칙", rules, S.RULE_NAME, S.RULE_DESC, () => soloRule, r => { soloRule = r; try { localStorage.setItem("isleRule", r); } catch (er) {} })();
     opt("var-btn", "날씨", ["rnd"].concat(VAR_IDS), VAR_NAME, VAR_DESC, () => soloVar, v => { soloVar = v; try { localStorage.setItem("isleVar", v); } catch (er) {} })();
     // 팀전 무기 고르기(혼자 모드에선 숨김: 서바이벌은 섬에서 주움)
@@ -387,6 +392,9 @@
     opt("loads-btn", "보조무기", S.SECONDARY_IDS, kindOf(S.SECONDARY_IDS), descOf(S.SECONDARY_IDS), () => loadS, w => { loadS = w; saveLoad(); })();
     $("opt-desc").textContent = "";
   }
+  // r2(12/16 감독관): 시작 화면에서 맵을 바꾸면 뒤 배경도 곧바로 그 맵으로(여러 번 누르면 마지막 것만, 0.35초 뒤 한 번)
+  let bgMapT = 0;
+  function bgMap() { clearTimeout(bgMapT); bgMapT = setTimeout(() => { if (inMatch || started || !st || !assetsReady || (window.ISLE_NET && window.ISLE_NET.active) || (st.map || "") === soloMap) return; newMatch(st.seed); }, 350); }
   function startPlay() {
     if (!assetsReady) return;
     if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || st.rule !== soloRule || (st.map || "") !== soloMap || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
@@ -429,13 +437,14 @@
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = "";
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
-    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, camera, renderer, tex: Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar) });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
+    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || (MOBILE && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar) });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
     sun.position.copy(vis.sunDir).multiplyScalar(120);
     { const L = vis.look; hemi.color.set(L.sky); hemi.groundColor.set(L.gnd); hemi.intensity = L.hemiI; sun.color.set(L.sun); sun.intensity = L.sunI; fillL.color.set(L.fill); fillL.intensity = L.fillI; renderer.toneMappingExposure = L.exp;
       (RIM_C.value || (RIM_C.value = new THREE.Vector3())).set(L.rim[0], L.rim[1], L.rim[2]).multiplyScalar(L.rimK); }
+    TOWN_LOOK.on = vis.town ? 1 : 0; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터는 방 안에서 반구광 바닥색을 밝힘(island-town update)
     for (const f of st.fighters) addFighterVis(f);
     for (const p of st.pickups) addPickupVis(p);
     if (window.ISLE_VEH) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(island-veh.js)
@@ -452,7 +461,7 @@
   // island-net.js 가 쓰는 최소 연결
   window.__isleCore = {
     preStep() { riSnap(true); },   // 손님: 내 몸·내가 모는 차를 한 단계 계산하기 직전(그림 보간)
-    st: () => st, player: () => player, me: () => ME, ready: () => assetsReady, mobile: MOBILE,
+    st: () => st, player: () => player, me: () => ME, gfx: () => ({ scene, camera, renderer, sun, hemi }), ready: () => assetsReady, mobile: MOBILE,
     dev: () => ({ mobile: MOBILE, light: LIGHT, lv: Q.lv, cap: !!Q.cap, fps: fpsNow }),   // 12/16 방장 넘기기: 기기 점수(island-net devScore)
     syncPickups: () => { for (const p of st.pickups) if (!p.taken) addPickupVis(p); pickupVis.forEach((m, id) => { const p = st.pickups.find(q => q.id === id); if (!p || p.taken) removePickupVis({ id }); }); },   // 백업으로 되살린 뒤 물건 그림 맞춤
     newMatch: (seed, net) => newMatch(seed, net), loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
@@ -1201,8 +1210,8 @@ vec3 isleSkin(vec3 c) {
       if (!o.isMesh) return;
       const m = o.material.clone(); mats.push(m);   // 봇마다 재질(맞을 때 번쩍임·테두리 빛), 기하·그림은 공유
       m.roughness = 0.8; m.metalness = 0;
-      m.onBeforeCompile = sh => { skinShader(sh, skU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift; }\n#include <opaque_fragment>"); };
-      m.customProgramCacheKey = () => "soldierRimMskV2";   // r1(12/16): 밝은 테두리 빛(fresnel³×0.35, 15m 밖에서 서서히 — 30m 적이 벽에 묻히지 않게, 모든 지도)
+      m.onBeforeCompile = sh => { skinShader(sh, skU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.uniforms.uTop = rigTop(rimU); sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC; uniform float uTop;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift + vec3(1.0, 0.96, 0.88) * pow(clamp(normalize(normal).y, 0.0, 1.0), 2.0) * uTop; }\n#include <opaque_fragment>"); };
+      m.customProgramCacheKey = () => "soldierRimMskV3";   // r1(12/16): 밝은 테두리 빛(fresnel³×0.35, 15m 밖에서 서서히 — 30m 적이 벽에 묻히지 않게, 모든 지도)
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -1226,7 +1235,7 @@ vec3 isleSkin(vec3 c) {
       const fight = !f || !f.ai || f.ai.state === "fight";
       ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
       body.updateMatrixWorld(true);
-      G.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5));
+      G.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd);
       G.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
       lower(armR, MESHY_AIM.r * ready + MESHY_AIM.r0); lower(armL, MESHY_AIM.l * ready + MESHY_AIM.l0);
       body.updateMatrixWorld(true);
@@ -1306,7 +1315,7 @@ vec3 isleSkin(vec3 c) {
             else if (k === "belt") { m.map = null; m.color.set("#35331f"); }                     // 짙은 탄띠(올리브 옷과 대비)
             else if (k === "skin") m.color.set(SKIN_TINT[(id * 3 + 1) % 4]);
             // 15m 넘어서도 몸 윤곽이 읽히게 약한 테두리 빛(프레넬)
-            if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift; }\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim5"; }
+            if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.uniforms.uTop = rigTop(rimU); sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC; uniform float uTop;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift + vec3(1.0, 0.96, 0.88) * pow(clamp(normalize(normal).y, 0.0, 1.0), 2.0) * uTop; }\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim6"; }
           }
           o.material = own[k]; o.castShadow = true; o.frustumCulled = false;
         }
@@ -1335,7 +1344,7 @@ vec3 isleSkin(vec3 c) {
         const fight = !f || !f.ai || f.ai.state === "fight";
         ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
         body.updateMatrixWorld(true);
-        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5));
+        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd);
         if (armL && armR) {
           rig.group.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
           lower(armR, 0.62 * ready + 0.1); lower(armL, 0.5 * ready + 0.1);   // 겨눌 때도 총을 5cm쯤 낮춰 눈이 보이게
@@ -3011,10 +3020,15 @@ vec3 isleSkin(vec3 c) {
     g.lineWidth = 2; g.strokeStyle = "#7ff0ff"; g.beginPath(); g.arc(toX(z.x), toY(z.z), Math.max(0, z.r * sc), 0, Math.PI * 2); g.stroke();
     if (z.stage !== "done") { g.setLineDash([5, 4]); g.strokeStyle = "#fff"; g.beginPath(); g.arc(toX(z.tx), toY(z.tz), Math.max(0, z.tr * sc), 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
     // 장소 이름
-    g.font = `${mapBig ? 12 : 12}px sans-serif`; g.textAlign = "center"; g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,.6)"; g.lineWidth = 3;
+    // r2(12/16 비평 '폰 작은 지도 글자 9px'): 화면에 실제로 12px 넘게(그림판 크기 ÷ 보이는 크기로 키움). 폰 작은 지도는 가장 가까운 이름 하나만(겹침 없음)
+    const cssW = cv.clientWidth || W, fpx = Math.max(12, Math.round(12.5 * W / cssW)), one = MOBILE && !mapBig;
+    g.font = `bold ${fpx}px sans-serif`; g.textAlign = "center"; g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,.7)"; g.lineWidth = Math.max(3, fpx / 4);
+    const near1 = one ? w.landmarks.reduce((b, lm) => !b || Math.hypot(lm.x - cx, lm.z - cz) < Math.hypot(b.x - cx, b.z - cz) ? lm : b, null) : null;
     for (const lm of w.landmarks) {
-      const x = toX(lm.x), y = toY(lm.z);
+      if (one && lm !== near1) continue;
+      let x = toX(lm.x), y = toY(lm.z);
       if (x < -20 || y < -10 || x > W + 20 || y > W + 10) continue;
+      if (one) { const tw = g.measureText(lm.name).width / 2 + 2; x = Math.min(W - tw, Math.max(tw, x)); y = Math.min(W - 4, Math.max(fpx + 2, y)); }
       g.strokeText(lm.name, x, y - 4); g.fillText(lm.name, x, y - 4);
     }
     // 탈것: 가까운(150m) 것만 작은 네모(지프 넓게, 오토바이 좁게), 부서지면 회색
