@@ -544,3 +544,20 @@ body.mob #items { justify-content: flex-start; }
   body.mob #start .how { padding: 4px 12px; }
 }
 #mode-box:not(.team) #loadp-btn, #mode-box:not(.team) #loads-btn { display: none; }   /* 12/16 팀전에서만 시작 무기 고르기 */
+
+/* 12/16 감도 설정 */
+#sens-open { position: absolute; top: 12px; left: 12px; width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35); background: var(--panel); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; pointer-events: auto; z-index: 5; }
+#feed { top: 54px; }
+body.mob #sens-open { top: 8px; left: 8px; width: 44px; height: 44px; z-index: 30; }
+body.mob #feed { top: 58px; }
+#sens-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 100; width: min(360px, 92vw); max-height: 92vh; overflow: auto; background: rgba(12, 28, 34, .94); border: 1px solid rgba(255,255,255,.25); border-radius: 16px; padding: 14px 16px; color: #fff; font-size: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); pointer-events: auto; }
+#sens-panel.hidden { display: none; }
+#sens-panel h3 { margin: 0 0 10px; font-size: 16px; }
+#sens-panel label { display: grid; grid-template-columns: 1fr 56px; align-items: center; gap: 2px 8px; margin: 0 0 10px; }
+#sens-panel label span { grid-column: 1 / span 2; opacity: .85; }
+#sens-panel input[type=range] { width: 100%; min-height: 32px; accent-color: #ffd36b; }
+#sens-panel b { text-align: right; font-variant-numeric: tabular-nums; }
+#sens-panel button { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.3); color: #fff; font: inherit; cursor: pointer; }
+#sens-panel button.on, #sens-panel button.ok { background: rgba(255, 211, 107, .9); color: #2a2110; border-color: transparent; font-weight: 800; }
+#sens-panel [data-inv] { width: 100%; margin: 2px 0 10px; }
+#sens-panel .row { display: flex; gap: 8px; justify-content: flex-end; }
