@@ -18,5 +18,6 @@ All files below come from Poly Haven and are licensed **CC0 1.0 Universal** (htt
 | `cobble_*` | Cobblestone Floor 08 (`cobblestone_floor_08`) | Rob Tuytel | https://polyhaven.com/a/cobblestone_floor_08 (files: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/cobblestone_floor_08/) |
 | `shutter_*` | Painted Metal Shutter (`painted_metal_shutter`) | Dario Barresi, Rico Cilliers, Charlotte Baglioni | https://polyhaven.com/a/painted_metal_shutter (files: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_metal_shutter/) |
 | `planks_*` | Weathered Planks (`weathered_planks`) | Dario Barresi, Dimitrios Savva | https://polyhaven.com/a/weathered_planks (files: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/weathered_planks/) |
+| `env_harbor_1k.jpg` | Small Harbor 01 (`small_harbor_01`) HDRI — tonemapped JPG, 1024×512 로 줄임(반사·환경광 전용, PMREM) | Greg Zaal | https://polyhaven.com/a/small_harbor_01 (file: https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/small_harbor_01.jpg) |
 
 License: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/legalcode

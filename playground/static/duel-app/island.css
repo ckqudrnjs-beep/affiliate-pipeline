@@ -561,3 +561,7 @@ body.mob #feed { top: 58px; }
 #sens-panel button.on, #sens-panel button.ok { background: rgba(255, 211, 107, .9); color: #2a2110; border-color: transparent; font-weight: 800; }
 #sens-panel [data-inv] { width: 100%; margin: 2px 0 10px; }
 #sens-panel .row { display: flex; gap: 8px; justify-content: flex-end; }
+/* 12/16 소금장터 r1 비평: 폰 낮음에서 아래 물건·무기 글씨가 12px 밑 → 13px, '빛기둥 = 무기' 덧말은 폰에서 숨김(시작 안내 띠에 이미 있음) */
+body.mob #items { font-size: 13px; }
+body.mob #wname { font-size: 13px; }
+body.mob .wn-hint { display: none; }

@@ -41,7 +41,7 @@ LICENSE changes or restricts those licences.
 
 | What | Where | Credits |
 |---|---|---|
-| Poly Haven textures (11 sets: plaster, brick, concrete, painted planks, corrugated iron, roof tiles, asphalt, pavers, cobblestone, metal shutter, weathered planks), resized JPEG | `playground/static/duel-app/tex/town/` | `tex/town/LICENSE.md` |
+| Poly Haven textures (11 sets: plaster, brick, concrete, painted planks, corrugated iron, roof tiles, asphalt, pavers, cobblestone, metal shutter, weathered planks), resized JPEG + HDRI `small_harbor_01` (Greg Zaal, tonemapped JPG resized to 1024×512, https://polyhaven.com/a/small_harbor_01) | `playground/static/duel-app/tex/town/` | `tex/town/LICENSE.md` |
 
 ## Music and sound / 음악·소리 (CC0 1.0)
 
