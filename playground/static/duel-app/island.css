@@ -565,3 +565,5 @@ body.mob #feed { top: 58px; }
 body.mob #items { font-size: 13px; }
 body.mob #wname { font-size: 13px; }
 body.mob .wn-hint { display: none; }
+/* 12/16 감독관: 667×375 에서 맵 '소금장터' 고르면 날씨 단추가 둘째 줄로 내려가 시작 화면이 넘침 → 낮은 화면에서 단추를 좁히고 설명 줄을 숨김 */
+@media (max-height: 380px) { #opt-row .opt { padding: 2px 10px 2px 12px; gap: 5px; } #opt-row .opt i { display: none; } #opt-desc { display: none; } }
