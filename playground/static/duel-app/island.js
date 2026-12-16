@@ -325,12 +325,36 @@
     const ids = [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))];
     ids.forEach((a, i) => setTimeout(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); }, 600 + i * 350));
   }
+  // 12/16 BK '마우스 감도 조절 및 옵션': 감도(PC 마우스·휴대폰 끌기 따로)·조준 감도·상하 반전. 기기에 저장(isleSens), 경기 중에도 ⚙ 로 바꿈
+  const SENS = { ms: 1, ts: 1, ad: 1, inv: false };
+  try { const o = JSON.parse(localStorage.getItem("isleSens") || "{}"); const cl = (v, a, b) => (typeof v === "number" && isFinite(v)) ? Math.max(a, Math.min(b, v)) : 1; SENS.ms = cl(o.ms, 0.3, 3); SENS.ts = cl(o.ts, 0.3, 3); SENS.ad = cl(o.ad, 0.5, 1.5); SENS.inv = o.inv === true; } catch (e) {}
+  const saveSens = () => { try { localStorage.setItem("isleSens", JSON.stringify(SENS)); } catch (e) {} };
+  function sensPanel(show) {
+    let pn = $("sens-panel");
+    if (!pn) {
+      pn = document.createElement("div"); pn.id = "sens-panel"; pn.className = "hidden";
+      const row = (k, t, a, b, st) => `<label><span>${t}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${SENS[k]}"><b data-v="${k}"></b></label>`;
+      pn.innerHTML = '<h3>조작 설정</h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
+        `<button data-inv="1" class="${SENS.inv ? "on" : ""}">위아래 반전 ${SENS.inv ? "켜짐" : "꺼짐"}</button><div class="row"><button data-reset="1">처음대로</button><button data-close="1" class="ok">닫기</button></div>`;
+      document.body.appendChild(pn);
+      const paint = () => pn.querySelectorAll("[data-v]").forEach(b => { b.textContent = SENS[b.dataset.v].toFixed(2) + "배"; });
+      pn.addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; SENS[k] = +e.target.value; paint(); saveSens(); });
+      pn.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.inv) { SENS.inv = !SENS.inv; b.classList.toggle("on", SENS.inv); b.textContent = "위아래 반전 " + (SENS.inv ? "켜짐" : "꺼짐"); saveSens(); }
+        if (b.dataset.reset) { SENS.ms = SENS.ts = SENS.ad = 1; SENS.inv = false; pn.querySelectorAll("input[data-k]").forEach(i => { i.value = 1; }); const ib = pn.querySelector("[data-inv]"); ib.classList.remove("on"); ib.textContent = "위아래 반전 꺼짐"; paint(); saveSens(); }
+        if (b.dataset.close) sensPanel(false); });
+      ["mousedown", "touchstart", "touchmove", "touchend"].forEach(t => pn.addEventListener(t, e => e.stopPropagation(), { passive: true }));
+      paint();
+    }
+    pn.classList.toggle("hidden", !show);
+    if (show && document.pointerLockElement) document.exitPointerLock();
+  }
   function buildQualitySeg() {
     const bs = $("btn-start"); if (!bs || $("q-seg")) return;
     const box = document.createElement("div"); box.id = "q-seg";
-    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${Q.mode === m ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>') + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">♪ 음악</button>`;
+    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${Q.mode === m ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>') + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">♪ 음악</button>` + '<button data-sens="1">⚙ 감도</button>';
     bs.insertAdjacentElement("afterend", box);
-    box.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.bgm) { b.classList.toggle("on", BGM.toggle()); return; } if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; } if (!b || (b.dataset.q === Q.mode && !(Q.cap && Q.mode === "auto"))) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
+    box.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.sens) { sensPanel(true); return; } if (b && b.dataset.bgm) { b.classList.toggle("on", BGM.toggle()); return; } if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; } if (!b || (b.dataset.q === Q.mode && !(Q.cap && Q.mode === "auto"))) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
   }
   function buildModeSeg() {
     const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
@@ -2421,8 +2445,8 @@ vec3 isleSkin(vec3 c) {
     addEventListener("contextmenu", e => e.preventDefault());
     addEventListener("mousemove", e => {
       if (document.pointerLockElement !== cv || !inMatch) return;
-      const sens = 0.0022 * (adsAmt > 0.5 ? (vmId === "sniper" ? 0.3 : 0.95 / adsZoom()) : 1);
-      yaw -= e.movementX * sens; pitch -= e.movementY * sens;
+      const sens = 0.0022 * SENS.ms * (adsAmt > 0.5 ? (vmId === "sniper" ? 0.3 : 0.95 / adsZoom()) * SENS.ad : 1);
+      yaw -= e.movementX * sens; pitch -= e.movementY * sens * (SENS.inv ? -1 : 1);
       if (e.movementX || e.movementY) lookT = performance.now();   // 운전 중 둘러보기: 손을 놓으면 앞으로 돌아옴
       pitch = Math.max(-1.45, Math.min(1.45, pitch));
     });
@@ -2438,6 +2462,7 @@ vec3 isleSkin(vec3 c) {
       else { fragHeld = false; slotReq = next; }
     });
     $("minimap").addEventListener("click", () => { mapBig = !mapBig; });
+    $("sens-open").addEventListener("click", e => { e.stopPropagation(); const pn = $("sens-panel"); sensPanel(!pn || pn.classList.contains("hidden")); });
     if (TOUCH) setupTouch();
   }
   const touch = { mx: 0, mz: 0, moveId: null, lookId: null, lx: 0, ly: 0, fire: false, ads: false, crouch: false, lookAt: 0, gas: false, brake: false };
@@ -2461,8 +2486,8 @@ vec3 isleSkin(vec3 c) {
         } else if (t.identifier === touch.lookId) {
           const dx = t.clientX - touch.lx, dy = t.clientY - touch.ly;
           touch.lx = t.clientX; touch.ly = t.clientY;
-          const sens = 0.0062 * (adsAmt > 0.5 ? (vmId === "sniper" ? 0.3 : 0.85 / adsZoom()) : 1);
-          yaw -= dx * sens; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * sens));
+          const sens = 0.0062 * SENS.ts * (adsAmt > 0.5 ? (vmId === "sniper" ? 0.3 : 0.85 / adsZoom()) * SENS.ad : 1);
+          yaw -= dx * sens; pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * sens * (SENS.inv ? -1 : 1)));
           touch.lookAt = lookT = performance.now();
         }
       }

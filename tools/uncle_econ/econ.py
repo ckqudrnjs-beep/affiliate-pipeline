@@ -379,7 +379,7 @@ CSS = """@font-face{font-family:J;src:url(file://%(f)s/Jua-Regular.ttf)}@font-fa
 .p{width:210mm;height:297mm;box-sizing:border-box;padding:16mm 16mm 12mm;page-break-after:always;overflow:hidden;position:relative}
 h1{font-family:B;font-size:28pt;margin:0}h1 span{color:#e24034}.sub{font-family:J;color:#8a7d70;font-size:13pt;margin:2mm 0 5mm}
 .box{background:#fff;border:2.5px solid #28201a;border-radius:6mm;padding:4mm 7mm;margin-bottom:4mm}h2{font-family:J;font-size:16pt;margin:0 0 1mm}
-.big{font-family:B;font-size:20pt;color:#2e9660}.bar{display:flex;height:11mm;border:2px solid #28201a;border-radius:3mm;overflow:hidden;font-family:J;color:#fff;font-size:11pt;margin:3mm 0}
+.big{font-family:B;font-size:20pt;color:#2e9660;white-space:nowrap}.bar{display:flex;height:11mm;border:2px solid #28201a;border-radius:3mm;overflow:hidden;font-family:J;color:#fff;font-size:11pt;margin:3mm 0}
 .bar div{display:flex;align-items:center;justify-content:center}p,li{font-size:11.5pt;line-height:1.55}.box p{margin:1.5mm 0}ul{margin:0;padding-left:5mm}
 .src{font-size:9pt;color:#6d6359;line-height:1.5}.foot{font-family:J;color:#8a7d70;font-size:11pt;position:absolute;right:16mm;bottom:10mm}"""
 HEX = {"gray": "#968c82", "red": "#e24034", "green": "#2e9660", "blue": "#5a6ea0", "yellow": "#ffc72c"}
@@ -395,7 +395,7 @@ def sheet_html(ep: dict) -> str:
             bar_html = '<div class="bar">' + "".join(f'<div style="width:{p[0] * 100:.0f}%;background:{HEX[p[1]]}">{e(p[2])}</div>' for p in b["bar"]) + "</div>"
         big = f' <span class="big">{e(b["big"])}</span>' if b.get("big") else ""
         boxes.append(f'<div class="box"><h2>{"①②③④⑤"[i - 1]} {e(b["h"])}</h2>{bar_html}<p>{b["p"]}{big}</p></div>')
-    src = " · ".join(f'{e(s["name"])}' + (f' ({e(s["url"])})' if s.get("url") else "") for s in ep["sources"])
+    src = " · ".join(f'{e(s["name"])}' + (f' ({e(s["url"])})' if s.get("url") else "") for s in ep["sources"] if s.get("name"))
     terms = "".join(f'<div class="box"><h2>{"①②③④⑤"[i]} {e(t["term"])}</h2><p>{e(t["meaning"])} <b>예:</b> {e(t["example"])}</p></div>' for i, t in enumerate(ep["terms"][:5]))
     quiz = "".join(f"<li>Q{i}. {e(q['q'])}</li>" for i, q in enumerate(ep["quiz"], 1))
     ans = " · ".join(f"Q{i} {e(q['a'])}" for i, q in enumerate(ep["quiz"], 1))
