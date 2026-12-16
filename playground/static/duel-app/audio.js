@@ -543,6 +543,52 @@ window.FPS_AUDIO = (() => {
       const f = 2300 + Math.max(0, 4 - left) * 220;
       nb(c, masterGain, t, 0.012, f, "bandpass", 3.5, 0.07);
       tone(c, masterGain, t, f * 0.5, f * 0.45, 0.02, "square", 0.018);
+    },
+    // ── 12/16 에잇섬 투척물(추가만, 네온듀얼은 안 씀) ──
+    // 수류탄 터짐(BK '폭발 소리 올려 줘'): ①짧은 '딱'(고음 충격) ②몸통 '콰광'(넓은 잡음이 아래로 쓸림) ③배를 치는 '쿵'(62→26Hz) + 가운데 '퉁'
+    // ④흙·돌 부스러기 후드득 ⑤길게 깔리는 우르릉 꼬리(잔향). 멀수록 늦게(343m/s)·작게·먹먹하게(높은 소리부터 깎임)·울림 비율↑
+    explodeIsle(dist = 0, pan = 0) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return;
+      const d = Math.max(0, dist), t = c.currentTime + 0.015 + d / 343, near = Math.max(0, 1 - d / 15);
+      const vol = 1.05 / (1 + d / 18), lp = 15000 * Math.pow(0.015, Math.min(1, d / 150)) + 420;
+      const out = c.createGain(); out.gain.value = vol;
+      const mf = c.createBiquadFilter(); mf.type = "lowpass"; mf.frequency.value = lp; mf.Q.value = 0.5;
+      mf.connect(out); out.connect(panOut(c, d > 4 ? pan * Math.min(0.8, d / 10) : 0));
+      const rs = c.createGain(); rs.gain.value = 0.55 + Math.min(1.1, d / 50); out.connect(rs); rs.connect(ensureReverb(c));
+      nb(c, mf, t, 0.05, 2600, "highpass", 0.7, 0.9 * (1 - Math.min(0.9, d / 50)));                 // ① 딱
+      nb(c, mf, t + 0.004, 1.1, 4200, "lowpass", 0.8, 1.0, 140);                                    // ② 콰광
+      nb(c, mf, t + 0.01, 0.35, 900, "bandpass", 0.6, 0.55, 260);
+      tone(c, mf, t, 62, 26, 1.1, "sine", 1.0 * (0.55 + 0.45 * near));                              // ③ 쿵
+      tone(c, mf, t, 140, 44, 0.32, "triangle", 0.5);
+      tone(c, mf, t + 0.002, 95, 38, 0.5, "sine", 0.45);
+      const nG = d < 60 ? 22 : 6;                                                                    // ④ 후드득
+      for (let i = 0; i < nG; i++) { const u = Math.random(); nb(c, mf, t + 0.12 + Math.pow(u, 1.6) * 1.2, 0.03 + Math.random() * 0.04, 1300 + Math.random() * 3800, "bandpass", 4, (0.1 + Math.random() * 0.16) * (1 - u * 0.6)); }
+      nb(c, rs, t + 0.06, 2.6, 260, "lowpass", 0.7, 0.4 + Math.min(0.3, d / 150), 90);               // ⑤ 우르릉
+      tone(c, rs, t + 0.08, 48, 30, 1.8, "sine", 0.25);
+    },
+    // 연막탄(BK '폭발이 아니고 연막탄 소리'): 깡통 뚜껑이 '퐁'(금속 울림 + 짧은 딸깍) → '치이익' 3.5초 바람 새는 소리가 점점 줄어듦
+    smokeIsle(dist = 0, pan = 0) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain || dist > 90) return;
+      const d = Math.max(0, dist), t = c.currentTime + 0.01 + d / 343, vol = 0.9 / (1 + d / 12);
+      const out = c.createGain(); out.gain.value = vol;
+      const mf = c.createBiquadFilter(); mf.type = "lowpass"; mf.frequency.value = 14000 * Math.pow(0.08, Math.min(1, d / 80)) + 700;
+      mf.connect(out); out.connect(panOut(c, d > 3 ? pan * Math.min(0.8, d / 10) : 0));
+      const rs = c.createGain(); rs.gain.value = 0.25 + Math.min(0.6, d / 60); out.connect(rs); rs.connect(ensureReverb(c));
+      // 퐁: 금속 깡통 울림 두 음 + 딸깍 + 작은 퉁
+      tone(c, mf, t, 920, 610, 0.09, "triangle", 0.35); tone(c, mf, t, 1730, 1480, 0.12, "sine", 0.12); tone(c, mf, t, 2950, 2700, 0.07, "sine", 0.06);
+      nb(c, mf, t, 0.025, 3000, "bandpass", 3, 0.35);
+      tone(c, mf, t, 190, 80, 0.08, "sine", 0.35);
+      // 치이익: 높은 쉭(띠 거르개가 천천히 내려감) + 낮은 '후-'(연기 나오는 바람). 루프 잡음이라 길어도 끊기지 않음
+      const hiss = (fc0, fc1, type, q, peak, a, dur) => {
+        const src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+        const f = c.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(fc0, t + 0.05); f.frequency.exponentialRampToValueAtTime(fc1, t + 0.05 + dur);
+        const g = c.createGain(); g.gain.setValueAtTime(0.0001, t + 0.05); g.gain.exponentialRampToValueAtTime(peak, t + 0.05 + a);
+        g.gain.setValueAtTime(peak, t + 0.05 + a + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05 + dur);
+        src.connect(f); f.connect(g); g.connect(mf); src.start(t + 0.05, Math.random() * 1.5); src.stop(t + 0.1 + dur);
+      };
+      hiss(5200, 2600, "bandpass", 0.8, 0.32, 0.12, 3.6);
+      hiss(9000, 6000, "highpass", 0.5, 0.1, 0.08, 3.0);
+      hiss(700, 300, "lowpass", 0.7, 0.22, 0.35, 3.2);
     }
   };
 })();

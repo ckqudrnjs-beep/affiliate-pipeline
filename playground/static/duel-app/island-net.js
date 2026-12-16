@@ -43,7 +43,7 @@
   function wsUrl(r) { const base = QS.get("coopws") || ((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/coop"); return base + "?r=" + r + "&n=" + encodeURIComponent(nick) + "&c=isle"; }
   const cosMap = {};   // 사람 id → 꾸미기 글(island-prog parseCos 가 아는 id 만 남김)
   const loMap = {};   // 사람 id → 팀전 시작 무기 'rifle.pistol'(12/16)
-  function sendCos() { const P = window.ISLE_PROG; if (P) send({ k: "cos", c: P.cosCode() }); const c = core(); if (c && c.loadCode) send({ k: "lo", c: c.loadCode() }); }
+  function sendCos() { send({ k: "dev", s: devScore() }); const P = window.ISLE_PROG; if (P) send({ k: "cos", c: P.cosCode() }); const c = core(); if (c && c.loadCode) send({ k: "lo", c: c.loadCode() }); }
   if (window.ISLE_PROG) window.ISLE_PROG.onChange(() => { if (ws && !NET.active) sendCos(); });
   function send(o) { if (ws && ws.readyState === 1) { const s = typeof o === "string" ? o : J(o); if (s.length <= 6000) ws.send(s); } }
 
@@ -94,21 +94,22 @@
     const start = document.getElementById("start"), bs = document.getElementById("btn-start");
     if (!start || !bs) return;
     const box = document.createElement("div"); box.id = "net-btns";
-    box.innerHTML = '<button id="net-make" disabled>같이 하기</button><button id="net-join" disabled>코드로 들어가기</button>';
+    box.innerHTML = '<button id="net-make" disabled>같이 하기</button><button id="net-join" disabled>방 고르기·코드</button>';   // 12/16 BK: 같이 하기 = 한 번에 빠른 입장, 서버·방·코드는 두 번째 단추
     bs.insertAdjacentElement("afterend", box);
     const lb = document.createElement("div"); lb.id = "lobby"; lb.className = "hidden";
     lb.innerHTML = '<div class="card"><h2>같이 하기 방</h2><div id="lb-body"></div><div class="msg" id="lb-msg"></div></div>';
     document.body.appendChild(lb);
     // 모델을 다 불러오면 '시작' → '혼자 하기', 방 버튼 켬
-    const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); bs.textContent = "봇과 바로 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; } }, 300);
-    document.getElementById("net-make").onclick = serverList;   // 같이 하기 → 서버 1~5 → 방 목록(12/15)
-    document.getElementById("net-join").onclick = () => joinForm(null);
+    const inv = (QS.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");   // 초대 링크(?room=코드)로 왔으면 준비되는 대로 그 방으로
+    const iv = setInterval(() => { if (!bs.disabled) { clearInterval(iv); bs.textContent = "봇과 바로 하기"; document.getElementById("net-make").disabled = false; document.getElementById("net-join").disabled = false; if (/^[A-Z0-9]{4,6}$/.test(inv)) connect(inv, false); } }, 300);
+    document.getElementById("net-make").onclick = quickAny;   // 12/16 BK '꼭 코드를 만들어야 하나?': 누르면 바로 빠른 입장(서버도 알아서)
+    document.getElementById("net-join").onclick = serverList;   // 서버 1~5 → 방 목록 → 코드로 들어가기(12/15)
     // 결과 화면 '다시 하기' → 같은 방에서 한 판 더
     const again = document.getElementById("btn-again");
     again && again.addEventListener("click", ev => {
       if (!NET.active) return;
       ev.stopImmediatePropagation(); ev.preventDefault();
-      if (NET.role === "host") { const st = core().st(); if (st && !st.over) { again.textContent = "아직 싸우는 사람이 있어요 · 판이 끝나면 한 판 더"; return; } hostStart(); } else { again.textContent = "방장이 새 판을 열면 바로 시작"; again.disabled = true; }
+      if (hostId === myId) { const st = core().st(); if (st && !st.over) { again.textContent = "아직 싸우는 사람이 있어요 · 판이 끝나면 한 판 더"; return; } hostStart(); } else { again.textContent = "방장이 새 판을 열면 바로 시작"; again.disabled = true; }
     }, true);
   }
   const $ = id => document.getElementById(id);
@@ -157,6 +158,15 @@
     $("lb-code-in").onclick = () => joinForm(id);
     $("lb-back").onclick = () => { view = "servers"; drawServers(); };
   }
+  // 한 번에 빠른 입장(12/16): 꽉 차지 않은 서버 중 사람이 가장 많은 곳(같이 할 사람이 모이게) → 그 서버 빠른 입장. 목록을 못 받으면 서버 1
+  async function quickAny() {
+    leaveRoom(); view = null; show('<div class="hint">같이 할 방을 찾는 중…</div>');
+    await refresh();
+    const S = [1, 2, 3, 4, 5].map(srvInfo).filter(x => !level(x.humans, x.cap).full);
+    if (list && !S.length) { view = "servers"; drawServers(); return; }   // 모두 꽉 참 → 안내 화면
+    const best = S.sort((a, b) => (b.humans - a.humans) || (a.id - b.id))[0];
+    quickJoin(best ? best.id : 1);
+  }
   // 빠른 입장: 시작 안 한 방 중 8명 아래로 가장 많이 찬 방, 없으면 새 방
   async function quickJoin(id) {
     msg("빈자리를 찾는 중…");
@@ -165,6 +175,18 @@
     catch (e) { const s = srvInfo(id); const best = (s.rooms || []).filter(r => r.open && r.humans < 8).sort((a, b) => b.humans - a.humans)[0]; c = best ? best.code : null; }
     if (full) { msg("이 서버는 꽉 찼어요. 다른 서버를 골라 주세요"); return; }
     if (c && serverOf(c) === id) connect(c, false, id); else connect(newCode(id), true);
+  }
+  // 초대 링크(12/16): 5락실 에잇섬 페이지 + ?room=코드 → 친구가 열고 '들어가기'를 누르면 코드 입력 없이 이 방으로
+  function inviteUrl() {
+    let path = "/games/eightsome";
+    try { if (window.top !== window && window.top.location.pathname.indexOf("/games/") === 0) path = window.top.location.pathname; } catch (e) {}
+    return location.origin + path + "?room=" + encodeURIComponent(code);
+  }
+  async function shareLink() {
+    const url = inviteUrl(), text = "에잇섬 같이 하자! 방 코드 " + code;
+    try { if (navigator.share && core() && core().mobile) { await navigator.share({ title: "에잇섬", text, url }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(url); msg("링크를 복사했어요 · 친구에게 붙여 넣어 보내 주세요"); return; } catch (e) {}
+    msg(url);   // 복사도 안 되면 주소를 그대로 보여 줌(길게 눌러 복사)
   }
   function msg(t) { $("lb-msg").textContent = t; }
   function joinForm(back) {
@@ -183,7 +205,7 @@
   }
   function sendLobby() { if (hostId !== myId || !ws) return; const o = { k: "lb", m: mode, vr, r: rule, L: roster().map(p => p.id) }; if (NET.active) o.w = 1; send(o); }   // w=1: 방장이 결과 화면(판 끝)에 있음
   function waitNote() {   // 방장 결과 화면: 판이 끝난 뒤 새로 들어와 기다리는 사람 수를 '한 판 더' 단추에 보임(12/15)
-    const ag = $("btn-again"), st = core() && core().st(); if (!ag || NET.role !== "host" || !st || !st.over) return;
+    const ag = $("btn-again"), st = core() && core().st(); if (!ag || hostId !== myId || !st || !st.over) return;
     const n = peers.filter(p => !H.some(h => h[0] === p.id)).length;
     ag.textContent = n ? `한 판 더 · 새로 온 친구 ${n}명이 기다려요` : "한 판 더";
   }
@@ -197,7 +219,7 @@
     const tm = i => sz > 1 ? `<b class="tm" style="background:${TEAM_COL[teamOf(i) % 4]}">팀 ${teamOf(i) + 1}</b>` : "";
     const bots = 8 - list.length;
     const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div><div class="seg"><button id="lb-rule" class="on">규칙 · ${RULE_NAME[rule]} ›</button><button id="lb-var" class="on">날씨 · ${VAR_NAME[vr]} ›</button></div>` : "";
-    show(`<div class="hint">이 코드를 친구에게 알려 주세요 · 최대 8명(빈 자리는 봇)</div><div class="code">${code}</div>
+    show(`<div class="hint">친구를 부르려면 링크를 보내거나 코드를 알려 주세요 · 최대 8명(빈 자리는 봇)</div><div class="code">${code}</div><div class="row"><button class="ghost" id="lb-link">초대 링크 보내기</button></div>
       ${pick}${sz > 1 ? loadRow() : ""}<div class="modeline">방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]} · 규칙: ${RULE_NAME[rule]} · 날씨: ${VAR_NAME[vr]}${sz > 1 ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
       <ul>${list.map((p, i) => `<li>${tm(i)}${esc(p.name)}${p.id === hostId ? "<i>방장</i>" : ""}${p.id === myId ? "<i>나</i>" : ""}</li>`).join("")}${bots > 0 ? `<li class="bot">${sz > 1 ? "남은 자리" : ""} 봇 ${bots}명${sz > 1 ? " (팀 빈자리를 채움)" : ""}</li>` : ""}</ul>
       <div class="row">${isHost ? '<button class="go" id="lb-start">시작</button>' : `<div class="hint">${lbWait ? "방장이 앞 판 결과를 보고 있어요 · '한 판 더'를 누르면 같이 시작해요" : "방장이 시작하면 바로 섬으로 갑니다"}</div>`}<button class="ghost" id="lb-leave">나가기</button></div>`);
@@ -208,6 +230,7 @@
       $("lb-var").onclick = () => { vr = VARS[(VARS.indexOf(vr) + 1) % VARS.length]; try { localStorage.setItem("isleVar", vr); } catch (e) {} sendLobby(); lobbyView(); };
     }
     for (const k of ["p", "s"]) { const b = $("lb-l" + k); if (b) b.onclick = () => { const c = core(); if (c && c.cycleLoad) { c.cycleLoad(k); sendCos(); lobbyView(lbOrder); } }; }
+    $("lb-link").onclick = shareLink;
     $("lb-leave").onclick = () => { const sv = serverOf(code); leaveRoom(); if (sv) { view = sv; drawServer(sv); refresh(); startPoll(); } else hideLobby(); };
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -238,21 +261,26 @@
   function leaveRoom() { closedByMe = true; if (ws) { try { ws.close(); } catch (e) {} } ws = null; myId = null; peers = []; NET.active = false; NET.role = null; guests.clear(); }
   function onMsg(data) {
     let o; try { o = JSON.parse(data); } catch (e) { return; }
+    if (o.k === "s" || o.k === "e") { lastSnapAt = performance.now(); openChk(); }
     switch (o.k) {
+      case "dev": if (typeof o.s === "number") devMap[o.f] = o.s; break;
+      case "bk": if (NET.role === "guest" && o.f === simHost) bkRecv(o); break;
+      case "hm": if (NET.role === "guest" && o.f === simHost && !o.ok) endByLeave("방장이 나가서 판이 끝났어요"); break;
       case "lo": if (typeof o.c === "string" && o.c.length <= 24) loMap[o.f] = o.c; break;
       case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag'
       case "hello": sendCos(); myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lbWait = false; lobbyView(); break;
-      case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (NET.role === "host" && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
+      case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (hostId === myId && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
       case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; lbWait = !!o.w; if (Array.isArray(o.L)) lobbyView(lbOrder = o.L); } break;
       case "leave": {
         const wasHost = o.id === hostId; peers = peers.filter(p => p.id !== o.id); hostId = o.host;
-        if (NET.active) {
-          if (wasHost && NET.role === "guest") endByLeave("방장이 나가서 판이 끝났어요");
-          else if (NET.role === "host") { dropGuest(o.id); waitNote(); }
+        if (NET.active) {   // 12/16 판 중: 계산 방장이 나가면 남은 사람 중 가장 좋은 기기가 이어받음(판은 계속)
+          if (o.id === simHost) simLeft(o.id);
+          else if (NET.role === "host") dropGuest(o.id);
+          waitNote(); openChk();
         } else { if (wasHost && hostId !== myId) msg("방장이 나갔어요"); if (wasHost) { lbOrder = null; lbWait = false; } sendLobby(); lobbyView(); }
         break;
       }
-      case "start": if (o.f === hostId && o.H) begin(o.seed, o.H, o.m, o.v, o.r); break;
+      case "start": if (o.f === hostId && o.H) begin(o.seed, o.H, o.m, o.v, o.r, o.sh, o.D); break;
       case "i": if (NET.role === "host") onInput(o); break;
       case "s": if (NET.role === "guest") onSnap(o); break;
       case "e": if (NET.role === "guest") onEvents(o.E || []); break;
@@ -264,20 +292,25 @@
     H = roster().map(p => [p.id, p.name]);
     seed = (Math.random() * 1e9) >>> 0;
     const v = vr === "rnd" ? VARS[1 + Math.floor(Math.random() * (VARS.length - 1))] : vr;
-    openSent = false; send({ k: "start", seed, H, m: mode, v, r: rule });
-    begin(seed, H, mode, v, rule);
+    // 12/16 계산 방장 = 방에서 가장 좋은 기기(같으면 방장). 점수를 못 받은 사람(예전 판)이 있으면 방장이 그대로
+    devMap[myId] = devScore();
+    const D = H.map(h => devMap[h[0]]), sh = D.some(x => x == null) ? myId : H.reduce((b, h, i) => D[i] > devMap[b] ? h[0] : b, myId);
+    openSent = false; send({ k: "start", seed, H, m: mode, v, r: rule, sh, D });
+    begin(seed, H, mode, v, rule, sh, D);
   }
-  function begin(sd, list, m, v, r) {
+  function begin(sd, list, m, v, r, sh, D) {
     rule = RULES.includes(r) ? r : "";
     mode = TEAM_SZ[m] ? m : "ffa";
     const c = core(); if (!c || !c.ready()) return;
     H = list; seed = sd;
     const me = Math.max(0, H.findIndex(h => h[0] === myId));
-    NET.role = hostId === myId ? "host" : "guest"; NET.active = true;
-    guests.clear(); H.forEach((h, i) => { if (i > 0) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 }); });
+    simHost = sh && H.some(h => h[0] === sh) ? sh : hostId; devD = {}; H.forEach((h, i) => { devD[h[0]] = D && +D[i] || 0; });
+    bkQ = []; bkT = bkGap = 0; bkIn = null; bkLast = null; openSent = false;
+    NET.role = simHost === myId ? "host" : "guest"; NET.active = true;
+    guests.clear(); H.forEach((h, i) => { if (h[0] !== simHost) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 }); });
     evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
     hideLobby();
-    const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = NET.role === "host" ? "한 판 더" : "다시 하기"; }
+    const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = hostId === myId ? "한 판 더" : "다시 하기"; }
     c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
     if (NET.role === "guest") { const st = c.st(); st.guest = true; st.fighters.forEach(f => { f._buf = []; }); }
     c.startPlay();
@@ -291,12 +324,137 @@
     $("lb-ok").onclick = () => { leaveRoom(); $("lobby").classList.add("hidden"); };
   }
 
+  // ───────── 방장 넘기기(12/16 BK '방장이 나가면 튕기는 시스템이지?' → '방장 넘기기로 해줘') ─────────
+  // 계산 방장(simHost)은 방 주인(hostId, 로비·시작·한 판 더)과 따로: 시작할 때 가장 좋은 기기. 판 중 계산 방장이 나가면
+  // 남은 사람 중 기기 점수가 가장 높은 사람(같으면 id 순, 모두 같은 규칙)이 마지막 백업 + 손님으로 받던 최신 상태로 이어서 계산.
+  // 백업: 계산 방장 → 다음 차례 한 사람에게만 2초마다, 한 통 6천 자 안으로 나눠 1/13초에 한 통씩(판 막바지도 ≈7천 자/초 아래).
+  let simHost = null, devD = {}, bkQ = [], bkT = 0, bkGap = 0, bkN = 0, bkIn = null, bkLast = null, lastSnapAt = 0;
+  const devMap = {};   // 사람 id → 기기 점수(로비에서 받음). devD = 시작 때 굳힌 점수(모두 같은 값으로 차례를 셈)
+  const BK_EVERY = 2, BK_FIT = 5400;   // 판 막바지 백업 ≈13.5천 자 → ≈6.8천 자/초
+  NET.simHost = () => simHost;
+  // 기기 점수: 30fps 고정 기기 = 1(가장 약함). 나머지는 코어·메모리·PC 여부·화질 단계·지금 fps. 시험: ?devscore=N
+  function devScore() {
+    if (QS.has("devscore")) return Math.max(0, +QS.get("devscore") || 0);
+    const d = core() && core().dev ? core().dev() : {};
+    if (d.cap) return 1;
+    const cores = Math.min(16, navigator.hardwareConcurrency || 4), mem = Math.min(8, navigator.deviceMemory || (d.mobile ? 4 : 8));
+    let s = cores * 3 + mem * 3 + (d.mobile ? 0 : 30) + (4 - (d.lv | 0)) * 4 - (d.light ? 8 : 0);
+    if (d.fps > 0) s += Math.min(60, d.fps) / 4;
+    return Math.max(2, Math.round(s));
+  }
+  // 이어받을 차례: 판 명단(H) 중 아직 방에 있는 사람, 점수 높은 순 → id 순
+  function order(excl) {
+    const here = new Set([myId, ...peers.map(p => p.id)]);
+    return H.map(h => h[0]).filter(id => id !== excl && here.has(id)).sort((a, b) => (devD[b] || 0) - (devD[a] || 0) || (a < b ? -1 : a > b ? 1 : 0));
+  }
+  function openChk() {   // 판 끝 → 방 주인만 방을 다시 '대기'로(서버가 방 주인 것만 받음)
+    const st = core() && core().st();
+    if (NET.active && hostId === myId && st && st.over && !openSent) { openSent = true; send({ k: "open" }); }
+  }
+  // 백업 꾸리기: 같은 꼴 물체(사람·차·물건)는 키 목록을 한 번만. 물체 = [꼴 번호+1, 값…], 배열 = [0, 값…]
+  function pack(d) {
+    const sch = [], ix = new Map();
+    const pk = v => {
+      if (v === null || typeof v !== "object") return v;
+      if (Array.isArray(v)) return [0, ...v.map(pk)];
+      const ks = Object.keys(v), key = ks.join(","); let n = ix.get(key);
+      if (n == null) { n = sch.length; sch.push(ks); ix.set(key, n); }
+      return [n + 1, ...ks.map(k => pk(v[k]))];
+    };
+    const U = [pk(d.S), pk(d.T), ...d.F.map(pk), ...d.V.map(pk), ...d.X.map(pk)];
+    return [{ v: d.v, sch, nF: d.F.length, nV: d.V.length }, ...U];
+  }
+  function unpack(U) {
+    const h = U[0], sch = h.sch;
+    const up = v => { if (!Array.isArray(v)) return v; if (v[0] === 0) return v.slice(1).map(up); const ks = sch[v[0] - 1], o = {}; ks.forEach((k, i) => { o[k] = up(v[i + 1]); }); return o; };
+    const a = U.slice(1).map(up), F = a.slice(2, 2 + h.nF), V = a.slice(2 + h.nF, 2 + h.nF + h.nV), X = a.slice(2 + h.nF + h.nV);
+    return { v: h.v, S: a[0], T: a[1], F, V, X };
+  }
+  function bkTick(dt, st) {   // 계산 방장: 다음 차례에게 백업
+    if (st.over) return;
+    bkT += dt; bkGap += dt;
+    if (bkQ.length) { if (bkGap >= 1 / 13) { bkGap = 0; send(bkQ.shift()); } return; }
+    if (bkT < BK_EVERY) return;
+    bkT = 0; const to = order(myId)[0]; if (!to) return;
+    const U = pack(SIM().snapshotFull(st)), parts = []; let cur = [], len = 0; bkN++;
+    for (const u of U) { const n = J(u).length + 1; if (n > BK_FIT) return; if (len + n > BK_FIT) { parts.push(cur); cur = []; len = 0; } cur.push(u); len += n; }
+    if (cur.length) parts.push(cur);
+    bkQ = parts.map((d, i) => J({ k: "bk", to, n: bkN, i, c: parts.length, d }));
+    NET.bkStat = { n: bkN, parts: bkQ.length, max: Math.max(...bkQ.map(x => x.length)), sum: bkQ.reduce((a, x) => a + x.length, 0) };   // 시험용
+    bkGap = 0; send(bkQ.shift());
+  }
+  function bkRecv(o) {   // 다음 차례: 조각을 모아 다 모이면 마지막 백업으로
+    if (!Array.isArray(o.d) || !(o.c > 0) || o.i >= o.c) return;
+    if (!bkIn || bkIn.n !== o.n) bkIn = { n: o.n, c: o.c, p: [], got: 0 };
+    if (!bkIn.p[o.i]) { bkIn.p[o.i] = o.d; bkIn.got++; }
+    if (bkIn.got === bkIn.c) { bkLast = { U: [].concat(...bkIn.p), at: performance.now() }; bkIn = null; NET.bkAt = bkLast.at; }
+  }
+  const nameOf = id => { const h = H.find(x => x[0] === id); return h ? h[1] : ""; };
+  function simLeft(id) {   // 판 중 계산 방장이 나감
+    const c = core(), st = c.st();
+    const nx = order(id)[0]; simHost = nx || null;
+    if (!nx) return;
+    if (st.over) { if (nx === myId) NET.role = "host"; return; }   // 결과 화면: 그대로(다음 판은 방 주인이 엶)
+    if (nx === myId) takeOver(id);
+    else {   // 손님: 새 방장에게 입력, 보간·맞추기를 새로
+      st.fighters.forEach(f => { f._buf = []; }); (st.vehicles || []).forEach(v => { v._buf = []; });
+      snapOff = null; hist = []; corr = { x: 0, z: 0 }; srvMe = null; srvVeh = null; vcorr = null; pendSnap = false; bkLast = null; bkIn = null;
+      const at = performance.now();
+      c.banner(`방장이 나가서 ${nameOf(nx)}님이 이어받았어요`, "잠깐 멈칫할 수 있어요", 3);
+      setTimeout(() => { if (NET.active && NET.role === "guest" && simHost === nx && lastSnapAt < at && !c.st().over) endByLeave("방장이 나가서 판이 끝났어요"); }, 6000);   // 6초 안에 새 방장 소식이 없으면 끝
+    }
+  }
+  function takeOver(gone) {   // 내가 이어받음: 마지막 백업을 되살리고 손님으로 받던 최신 자리·체력·물건을 덮음
+    const c = core(), st = c.st(), S = SIM(), me = c.me();
+    let d = null; try { d = bkLast && unpack(bkLast.U); } catch (e) { d = null; }
+    // 손님으로 본 최신 상태(백업보다 ≤2초 새것)
+    const L = st.fighters.map((f, i) => { const b = i !== me && f._buf && f._buf.length ? f._buf[f._buf.length - 1] : f; return { x: b.x, y: b.y, z: b.z, yaw: b.yaw, pitch: b.pitch, hp: f.hp, armor: f.armor, alive: f.alive, downed: f.downed, kills: f.kills | 0, placement: f.placement, deathT: f.deathT, veh: f.veh }; });
+    const LV = (st.vehicles || []).map(v => v._buf && v._buf.length ? v._buf[v._buf.length - 1] : null);
+    const LP = st.pickups.slice(), LG = new Set(st.grenades.map(g => g.id)), lt = st.time, ltn = st.teamsLeft, ltp = Object.assign({}, st.teamPlace), lz = Object.assign({}, st.zone);
+    if (!d || !S.restoreFull(st, d)) { send({ k: "hm", ok: 0 }); endByLeave("방장이 나가서 판이 끝났어요"); return; }
+    st.guest = false; st.events.length = 0;
+    st.fighters.forEach((f, i) => {
+      const l = L[i]; delete f._buf;
+      if (!f.alive || !l) return;
+      if (!l.alive) {   // 백업 뒤에 쓰러져 죽음 → 죽은 채로
+        if (f.veh >= 0) S.exitVehicle(st, f, true);
+        f.alive = false; f.downed = false; f.hp = 0; f.deathT = l.deathT || st.time; if (l.placement) f.placement = l.placement; return;
+      }
+      if (f.veh < 0 && l.veh < 0) { f.x = l.x; f.y = l.y; f.z = l.z; if (i !== me) { f.yaw = l.yaw; f.pitch = l.pitch; } }
+      if (l.downed && !f.downed) { f.downed = true; f.reviveT = 0; f.revBy = -1; f.downT = st.time; f.downBy = null; f.reloadT = 0; f.healT = 0; }
+      else if (!l.downed && f.downed) { f.downed = false; f.reviveT = 0; f.revBy = -1; }
+      f.hp = l.hp; f.armor = l.armor; f.kills = Math.max(f.kills | 0, l.kills);
+    });
+    (st.vehicles || []).forEach((v, i) => { const b = LV[i]; delete v._buf; if (b && v.alive) { v.x = b.x; v.z = b.z; v.y = b.y; v.yaw = b.yaw; v.v = b.v; if (v.seats.some(id => id >= 0)) S.placeOccupants(st, v); } });
+    for (let i = st.grenades.length - 1; i >= 0; i--) if (!LG.has(st.grenades[i].id)) st.grenades.splice(i, 1);   // 그새 터진 콩알탄은 다시 안 터지게
+    // 물건: 그새 주운 것·새로 떨어진 것(사건으로 받아 둠)을 합침
+    const P = new Map(st.pickups.map(p => [p.id, p]));
+    for (const p of LP) { const q = P.get(p.id); if (q) { if (p.taken) q.taken = true; } else if (!p.taken) { st.pickups.push(p); st.nextPickupId = Math.max(st.nextPickupId, p.id + 1); } }
+    if (st.zone && lz.phase === st.zone.phase && lz.stage === st.zone.stage) Object.assign(st.zone, { t: lz.t, x: lz.x, z: lz.z, r: lz.r });
+    st.time = Math.max(st.time, lt);
+    st.aliveCount = st.fighters.filter(f => f.alive).length;
+    if (st.teamMode) { if (ltn != null) st.teamsLeft = Math.min(st.teamsLeft, ltn); Object.assign(st.teamPlace, ltp); } else st.teamsLeft = st.aliveCount;
+    // 나간 방장(그리고 백업 뒤에 나간 손님) 자리는 봇이 이어받음(8명 그대로)
+    NET.role = "host"; guests.clear();
+    const here = order(myId);
+    H.forEach((h, i) => {
+      const f = st.fighters[i]; if (h[0] === myId || !f) return;
+      if (here.includes(h[0])) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 });
+      else if (f.alive && !f.isBot) { f.isBot = true; f.ai = S._newAI(st.R); }
+    });
+    evQ = []; snapT = 1; bkQ = []; bkT = 0; acc = 0; hist = []; corr = { x: 0, z: 0 }; srvMe = null; srvVeh = null; vcorr = null; pendSnap = false;
+    if (c.syncPickups) c.syncPickups();
+    send({ k: "hm", ok: 1, t: st.time });
+    NET.tookOver = { at: performance.now(), bkAge: Math.round(performance.now() - bkLast.at) };   // 시험용
+    c.banner("방장이 나가서 내가 이어받았어요", "판은 그대로 계속돼요", 3);
+  }
+
   // ───────── 방장 ─────────
   function onInput(o) {
     const g = guests.get(o.f); if (!g || !Array.isArray(o.a)) return;
     const b = o.b | 0;
     g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: +o.a[2] || 0, pitch: +o.a[3] || 0, fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512) };
-    if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) g.one.throw = true;
+    if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) g.one.throw = true; if (b & 1024) g.one.smoke = true;
     if (o.sl != null && o.sl >= 0) g.one.slot = o.sl | 0;
     g.q = o.q | 0;
   }
@@ -309,7 +467,7 @@
       i.mx = Math.max(-1, Math.min(1, I.mx)); i.mz = Math.max(-1, Math.min(1, I.mz)); i.yaw = I.yaw; i.pitch = I.pitch;
       i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive;
       i.jump = !!g.one.jump; i.use = !!g.one.use; i.enter = i.use;   // 같은 E: 줍기 아니면 차 타기·내리기
-      i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
+      i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.smoke = !!g.one.smoke; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
       g.one = {};
     }
   }
@@ -321,8 +479,9 @@
   function hostAfter(dt) {
     const st = core().st();
     for (const e of st.events) evQ.push(e);
-    if (st.over) { const ag = $("btn-again"); if (ag && ag.textContent.startsWith("아직")) ag.textContent = "한 판 더"; if (!openSent) { openSent = true; send({ k: "open" }); } }   // 판 끝 → 방 목록에 다시 '대기'(새 사람 들어올 수 있음)
+    if (st.over) { const ag = $("btn-again"); if (ag && ag.textContent.startsWith("아직")) ag.textContent = "한 판 더"; openChk(); }   // 판 끝 → 방 목록에 다시 '대기'(새 사람 들어올 수 있음)
     pingT += dt; if (pingT > 5) { pingT = 0; send({ k: "ping", t: Date.now() }); }
+    bkTick(dt, st);
     snapT += dt; if (snapT < 1 / 13) return; snapT = 0;
     // 사건: 상태 통(s)에 E 로 실어 보냄. 내 쏨(shot)은 손님이 탄창을 직접 1 줄이므로 m 을 다시 보낼 까닭이 아님
     const ev = [];
@@ -340,7 +499,9 @@
       return a;
     });
     const z = st.zone;
-    const snap = { k: "s", t: st.time, n: st.aliveCount, tn: st.teamsLeft, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => [g.id, g.x, g.y, g.z]) };
+    const snap = { k: "s", t: st.time, n: st.aliveCount, tn: st.teamsLeft, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => g.kind === "smoke" ? [g.id, g.x, g.y, g.z, 1] : [g.id, g.x, g.y, g.z]) };
+    // 12/16 연막탄 구름: [id, x, z, 나이](소수 한 자리) — 16개라도 ≈0.4천 자
+    if (st.smokes && st.smokes.length) snap.SM = st.smokes.map(c => [c.id, Math.round(c.x * 10) / 10, Math.round(c.z * 10) / 10, Math.round((st.time - c.t0) * 10) / 10]);
     // 탈것(12/13): [x·10, z·10, y·10, 방향·100, 속도·10, 체력, 꺾음·10, 자리(9진수: 사람 번호+1)] — 14대 ≈ 0.5천 자
     if (st.vehicles && st.vehicles.length) snap.V = st.vehicles.map(v => [Math.round(v.x * 10), Math.round(v.z * 10), Math.round(v.y * 10), Math.round(v.yaw * 100), Math.round(v.v * 10), Math.max(0, Math.round(v.hp)), Math.round(v.steer * 10), v.seats.reduce((a, id, k) => a + (id + 1) * Math.pow(9, k), 0)]);
     // 손님별 '방장이 마지막으로 쓴 입력 번호'(자리 번호 순, 방장 자리는 -1) → 손님이 미리 움직인 자리를 맞춤(예전 m.q)
@@ -361,10 +522,10 @@
       g.mT += 1 / 13;
       // 바뀌었는지 볼 내용: 시계(장전·붕대·쏘기 간격)는 켜짐/꺼짐만, 탄창은 '보낸 뒤 쏜 발 수'를 더해(손님이 직접 줄임), 준 피해는 2초마다로 충분
       const mag = f.slots.reduce((n, sl) => n + (sl ? sl.mag : 0), 0) + g.shots;
-      const mk = J([f.slots.map(sl => sl && [sl.w, sl.tier]), mag, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT > 0, f.healT > 0, f.fallT > 0, f.kills, f.placement, f.killedBy, f.killInfo || null]);
+      const mk = J([f.slots.map(sl => sl && [sl.w, sl.tier]), mag, f.cur, f.ammo, f.frags, f.smokes, f.healUsed ? -1 : f.bandages, f.reloadT > 0, f.healT > 0, f.fallT > 0, f.kills, f.placement, f.killedBy, f.killInfo || null]);
       if (mk === g.mk && g.mT < M_SYNC) continue;
       g.mk = mk; g.mT = 0; g.shots = 0;
-      send({ k: "m", to: id, d: [f.slots, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT, f.healT, f.fallT, f.kills, f.dmgDone, f.placement, f.killedBy, f.killInfo || null, f.fireCd] });
+      send({ k: "m", to: id, d: [f.slots, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT, f.healT, f.fallT, f.kills, f.dmgDone, f.placement, f.killedBy, f.killInfo || null, f.fireCd, f.smokes] });
     }
   }
 
@@ -392,7 +553,9 @@
     const now = ht + snapOff;
     st.time = o.t; st.aliveCount = o.n; if (o.tn != null) st.teamsLeft = o.tn;
     const Z = o.Z, z = st.zone; if (Z) { z.x = Z[0]; z.z = Z[1]; z.r = Z[2]; z.tx = Z[3]; z.tz = Z[4]; z.tr = Z[5]; z.stage = Z[6] ? "shrink" : "wait"; z.t = Z[7]; z.phase = Z[8]; z.fx = Z[9]; z.fz = Z[10]; z.fr = Z[11]; z.dps = Z[12]; }
-    st.grenades = (o.G || []).map(g => ({ id: g[0], x: g[1], y: g[2], z: g[3] }));
+    st.grenades = (o.G || []).map(g => g[4] === 1 ? { id: g[0], x: g[1], y: g[2], z: g[3], kind: "smoke" } : { id: g[0], x: g[1], y: g[2], z: g[3] });
+    { const old = st.smokes || [], S = SIM();   // 연기 구름(손님 쪽 봇은 없지만 이름표 가림·그림에 씀)
+      st.smokes = (o.SM || []).map(a => { const p = old.find(c => c.id === a[0] && Math.abs(c.x - a[1]) < 0.5 && Math.abs(c.z - a[2]) < 0.5); return { id: a[0], x: a[1], z: a[2], y: p ? p.y : S.groundAt(st.world, a[1], a[2], 99), t0: o.t - a[3] }; }); }
     if (o.V && st.vehicles) onVeh(st, o.V, me, now);
     (o.F || []).forEach((a, i) => {
       const f = st.fighters[i]; if (!f) return;
@@ -431,7 +594,7 @@
     const c = core(), f = c.player(), d = o.d; if (!d) return;
     f.slots = d[0]; f.cur = d[1]; f.ammo = d[2]; f.frags = d[3]; f.bandages = Math.max(0, d[4]); f.healUsed = d[4] < 0;   /* -1 = 이번 판 붕대 이미 씀 */ f.reloadT = d[5]; f.healT = d[6];
     if (d[7] <= 0 && f.fallT > 0 && srvMe) f.fallT = 0;   // 방장 쪽에서 이미 내려섰음
-    f.kills = d[8]; f.dmgDone = d[9]; if (d[10] || !st_().teamMode) f.placement = d[10]; f.killedBy = d[11]; if (d[12]) f.killInfo = d[12]; f.fireCd = d[13];
+    f.kills = d[8]; f.dmgDone = d[9]; if (d[10] || !st_().teamMode) f.placement = d[10]; f.killedBy = d[11]; if (d[12]) f.killInfo = d[12]; f.fireCd = d[13]; f.smokes = d[14] | 0;
     if (o.q != null) reconcile(+o.q);   // 예전 방장(m 에 q 를 싣던 판)과도 맞춤
   }
   function reconcile(q) {
@@ -468,7 +631,7 @@
     // 한 번만 눌리는 입력은 다음 보낼 때까지 모아 둠
     const i = me.input; pend = pend || { b: 0, sl: -1 };
     if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } fireWas = !!i.fire;   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄
-    if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) pend.b |= 256; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
+    if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) pend.b |= 256; if (i.smoke) pend.b |= 1024; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
     // 내 몸: 같은 물리로 미리 움직임
     acc += dt; let n = 0;
     const myV = me.veh >= 0 && st.vehicles ? st.vehicles[me.veh] : null;
@@ -523,7 +686,7 @@
     if (sendT >= 0.05) {
       sendT = 0; inSeq++;
       const b = (i.fire ? 1 : 0) | (i.ads ? 2 : 0) | (i.sprint ? 4 : 0) | (i.crouch ? 8 : 0) | (i.revive ? 512 : 0) | pend.b;
-      send({ k: "i", to: hostId, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl });
+      send({ k: "i", to: simHost, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl });
       const hv = me.veh >= 0 && me.seat === 0 && st.vehicles ? st.vehicles[me.veh] : null;
       hist.push(hv ? { q: inSeq, x: me.x, z: me.z, vx: hv.x, vz: hv.z, vyaw: hv.yaw } : { q: inSeq, x: me.x, z: me.z }); if (hist.length > 60) hist.shift();
       pend = { b: 0, sl: -1 };

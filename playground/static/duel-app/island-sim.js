@@ -8,13 +8,15 @@ window.ISLE_SIM = (() => {
   // ───────── 난수·잡음 ─────────
   function rng(seed) {
     let a = (seed >>> 0) || 1;
-    return () => {
+    const R = () => {
       a = (a + 0x6D2B79F5) >>> 0;
       let t = a;
       t = Math.imul(t ^ (t >>> 15), t | 1);
       t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
+    R.getState = () => a; R.setState = s => { a = s >>> 0; };   // 12/16 방장 넘기기: 난수 자리 저장·되살리기(뽑는 수는 그대로)
+    return R;
   }
   function makeNoise(seed) {
     const R = rng(seed * 7 + 13);
@@ -59,6 +61,8 @@ window.ISLE_SIM = (() => {
     sniper:  { id: "sniper", name: "수평선", kind: "저격총", model: "sniper", audio: "sniper", ammo: "heavy", dmg: 80, head: 2.5, rpm: 44, mag: 5, reload: 2.8, spread: 0.07, adsSpread: 0.0004, range: 400, fall: [150, 400, 0.85], cycle: "bolt", scope: true, recPitch: 0.06, recYaw: 0.01, recZ: 0.2, recRot: 0.18 },
   };
   const THROW = { id: "frag", name: "콩알탄", kind: "투척", dmg: 85, radius: 6.5, fuse: 2.4 };
+  // 12/16 BK '4번 칸 = 연막탄': 피해 없음. 터지면 14초 동안 둥근 연기(2초에 5.5m 까지 퍼지고 마지막 2초에 옅어짐). 봇은 연기 너머를 못 봄(총알은 지나감)
+  const SMOKE = { id: "smoke", name: "연막탄", fuse: 1.6, life: 14, grow: 2, fade: 2, radius: 5.5, max: 2 };
   const GUN_IDS = ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper", "revolver", "battle"];
   // 등급: 바닷가에서 줍는 것 이름(우리 말) + 모래·바다 색 묶음
   const TIERS = [
@@ -69,7 +73,7 @@ window.ISLE_SIM = (() => {
   ];
   const AMMO_NAME = { light: "가벼운 탄", heavy: "무거운 탄", shell: "산탄" };
   const AMMO_BOX = { light: 36, heavy: 30, shell: 10 };
-  const ITEM_NAME = { bandage: "붕대", vest: "방어 조끼", frag: "수류탄" };
+  const ITEM_NAME = { bandage: "붕대", vest: "방어 조끼", frag: "수류탄", smoke: "연막탄" };
   const BOT_NAMES = ["소라게", "갈치구이", "맹그로브", "바닷바람", "노을빛", "해파리", "모래성", "갈매기", "물보라", "조개껍데기", "야자열매", "썰물", "고둥", "파래김"];
 
   // 팀전(BK 12/13 '팀전도 가능하지?' → 방장이 고름): 혼자(각자) / 듀오(2명 4팀) / 4대4(4명 2팀)
@@ -747,9 +751,25 @@ window.ISLE_SIM = (() => {
     dx /= d; dy /= d; dz /= d;
     const r = castRay(st, ox, oy, oz, dx, dy, dz, d - 0.3, a.id, false);
     if (r.hit) return false;
+    if (st.smokes && st.smokes.length && smokeBlocks(st, ox, oy, oz, b.x, oy + dy, b.z)) return false;   // 12/16: 연기 너머는 안 보임
     // 덤불 속에 앉아 있으면 멀리선 안 보임
     if (b.inBush && b.crouch && d > 12) return false;
     return true;
+  }
+
+  // 연기 구름 크기(나이 a초): 2초에 다 퍼지고, 시야를 막는 건 옅어지기 전까지(그림의 짙은 부분과 맞춤)
+  function smokeR(a) { return a < 0 || a > SMOKE.life - SMOKE.fade * 0.6 ? 0 : SMOKE.radius * 0.9 * Math.min(1, 0.25 + 0.75 * a / SMOKE.grow); }
+  // 선분(눈 → 대상)이 연기 공(가운데 = 땅 위 1.5m)을 지나는가. 구름은 많아야 16개라 싸게 끝남
+  function smokeBlocks(st, ax, ay, az, bx, by, bz) {
+    const dx = bx - ax, dy = by - ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz || 1e-6;
+    for (const c of st.smokes) {
+      const r = smokeR(st.time - c.t0); if (r <= 0) continue;
+      const cx = c.x - ax, cy = c.y + 1.5 - ay, cz = c.z - az;
+      const t = Math.max(0, Math.min(1, (cx * dx + cy * dy + cz * dz) / L2));
+      const ex = cx - dx * t, ey = (cy - dy * t) * 1.3, ez = cz - dz * t;   // 위아래는 조금 납작(연기는 땅에 깔림)
+      if (ex * ex + ey * ey + ez * ez < r * r) return true;
+    }
+    return false;
   }
 
   // ───────── 경기 ─────────
@@ -757,7 +777,7 @@ window.ISLE_SIM = (() => {
     return {
       id, name, isBot, x: 0, y: 30, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0, onGround: false,
       crouch: false, sprint: false, ads: false, hp: 100, armor: 0, alive: true, kills: 0, dmgDone: 0,
-      slots: [null, null], cur: 0, ammo: { light: 0, heavy: 0, shell: 0 }, frags: 0, bandages: 0, healUsed: false,
+      slots: [null, null], cur: 0, ammo: { light: 0, heavy: 0, shell: 0 }, frags: 0, smokes: 0, bandages: 0, healUsed: false,
       reloadT: 0, fireCd: 0, healT: 0, throwCd: 0, prevFire: false, prevJump: false, prevUse: false,
       placement: 0, killedBy: null, deathT: 0, hurtT: -9, moveSpd: 0, inBush: false, outT: 0, fallT: 0,
       input: blankInput(), ai: null,
@@ -765,14 +785,14 @@ window.ISLE_SIM = (() => {
       veh: -1, seat: -1, prevEnter: false,
     };
   }
-  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, reload: false, use: false, heal: false, throw: false, slot: -1, revive: false, enter: false }; }
+  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, reload: false, use: false, heal: false, throw: false, smoke: false, slot: -1, revive: false, enter: false }; }
 
   function createMatch(seed, opts = {}) {
     seed = (seed >>> 0) || 1;
     const world = buildWorld(seed);
     const R = rng(seed * 31 + 7);
     const mode = MODES[opts.mode] ? opts.mode : "ffa", rule = RULES[opts.rule] && opts.rule ? opts.rule : "";
-    const st = { rule, zk: rule === "tide" ? 1 / 1.5 : 1, seed, world, time: 0, fighters: [], pickups: [], grenades: [], events: [], R, over: false, winner: null, aliveCount: 8, zone: null, botsOn: opts.botsOn !== false, nextPickupId: 1,
+    const st = { rule, zk: rule === "tide" ? 1 / 1.5 : 1, seed, world, time: 0, fighters: [], pickups: [], grenades: [], smokes: [], events: [], R, over: false, winner: null, aliveCount: 8, zone: null, botsOn: opts.botsOn !== false, nextPickupId: 1,
       mode, teamSize: MODES[mode], teamMode: MODES[mode] > 1, teamsLeft: 8 / MODES[mode], winTeam: null, teamPlace: {} };
     // 플레이어 0 = 사람(입력 밖에서), 1..7 = 봇
     const names = BOT_NAMES.slice().sort(() => R() - 0.5).slice(0, 7);
@@ -827,6 +847,7 @@ window.ISLE_SIM = (() => {
     if (st.teamMode) { const RL = rng(seed * 53 + 11); st.fighters.forEach((f, i) => { const lo = parseLoadout(!f.isBot && opts.loadout ? opts.loadout[i] : null, RL); giveLoadout(st, f, lo); }); }
     st.aliveCount = st.fighters.length;
     if (!st.teamMode) st.teamsLeft = st.aliveCount;
+    st.pick0 = st.nextPickupId;   // 12/16 이 번호 아래 물건은 씨앗으로 다시 만들 수 있음(방장 넘기기 백업은 그 위만 통째로)
     return st;
   }
   const PRIMARY_IDS = ["smg", "rifle", "carbine", "shotgun", "battle", "sniper"], SECONDARY_IDS = ["pistol", "revolver"];
@@ -912,6 +933,15 @@ window.ISLE_SIM = (() => {
       if (heightAt(w, x, z) < 1.0) continue;
       put(x, z);
     }
+    // 12/16 BK 연막탄: 한 판 ~20개(섬 곳곳 + 집 안 몇 개). 따로 정한 난수라 다른 물건 자리·순서는 그대로
+    { const RS = rng(st.seed * 71 + 3); let n = 0;
+      const add = (x, z, y, room) => { const p = { id: st.nextPickupId++, kind: "smoke", n: 1, x, z, y, taken: false }; if (room != null) p.room = room; st.pickups.push(p); st.events.push({ type: "pickupSpawn", p }); n++; };
+      for (const r of w.rooms) { if (n >= 5) break; if (RS() < 0.3 && r.loot.length) { let [x, z] = r.loot[r.loot.length - 1]; if (!blockedAt(w, x + 0.35, z + 0.35, 0.25)) { x += 0.35; z += 0.35; } add(x, z, r.fy, r.i); } }
+      for (let k = 0; k < 200 && n < 20; k++) {   // st.R 을 안 쓰도록 못 줍는 자리는 건너뜀
+        const a = RS() * 6.28, d = Math.sqrt(RS()) * ISLAND_R * 0.9, x = Math.cos(a) * d, z = Math.sin(a) * d, g = heightAt(w, x, z);
+        if (g < 1.0 || blockedAt(w, x, z, 0.6) || roomAt(w, x, z, 0.5) >= 0 || groundAt(w, x, z, 99) > g + 0.6) continue;
+        add(x, z, groundAt(w, x, z, 99));
+      } }
   }
   function pickNextZone(st) {
     const z = st.zone, ph = ZONE_PHASES[z.phase];
@@ -1002,6 +1032,7 @@ window.ISLE_SIM = (() => {
     tgt.slots.forEach((s, i) => { if (s) drop({ kind: "weapon", w: s.w, tier: s.tier, mag: s.mag }, i ? 0.9 : -0.9, 0.3); });
     for (const a in tgt.ammo) if (tgt.ammo[a] > 0) drop({ kind: "ammo", ammo: a, n: tgt.ammo[a] }, (st.R() - 0.5) * 2, (st.R() - 0.5) * 2);
     if (tgt.bandages) drop({ kind: "bandage", n: tgt.bandages }, 0.4, -0.8);
+    if (tgt.smokes) { drop({ kind: "smoke", n: tgt.smokes }, -0.5, -0.8); tgt.smokes = 0; }
     if (st.teamMode) { teamCheck(st, tgt.team); return; }
     if (st.aliveCount <= 1) {
       const w = st.fighters.find(f => f.alive);
@@ -1044,6 +1075,7 @@ window.ISLE_SIM = (() => {
     else if (p.kind === "bandage") { if (f.bandages >= 1 || f.healUsed) return false; f.bandages = 1; }   // 12/16 BK: 붕대는 한 판에 한 번만
     else if (p.kind === "vest") { if (f.armor >= 50) return false; f.armor = 50; }
     else if (p.kind === "frag") { if (f.frags >= 4) return false; f.frags = Math.min(4, f.frags + p.n); }
+    else if (p.kind === "smoke") { if (f.smokes >= SMOKE.max) return false; f.smokes = Math.min(SMOKE.max, f.smokes + p.n); }
     p.taken = true;
     st.events.push({ type: "pickup", f: f.id, p });
     return true;
@@ -1069,6 +1101,7 @@ window.ISLE_SIM = (() => {
     if (p.kind === "bandage") return f.bandages < 1 && !f.healUsed;
     if (p.kind === "vest") return f.armor < 50;
     if (p.kind === "frag") return f.frags < 4;
+    if (p.kind === "smoke") return !f.ai && f.smokes < SMOKE.max;   // 봇은 연막탄을 안 씀(줍지도 않음 → 봇 판 흐름 그대로)
     return false;
   }
 
@@ -1173,8 +1206,9 @@ window.ISLE_SIM = (() => {
     } else if (inp.heal && f.bandages > 0 && f.hp < 100 && f.reloadT <= 0 && f.fallT <= 0) { f.healT = 2.6; st.events.push({ type: "heal", f: f.id }); }
     // 투척
     if (inp.throw && f.frags > 0 && f.throwCd <= 0 && f.healT <= 0 && f.fallT <= 0) throwFrag(st, f);
+    else if (inp.smoke && f.smokes > 0 && f.throwCd <= 0 && f.healT <= 0 && f.fallT <= 0 && !(f.veh >= 0 && f.seat === 0)) throwSmoke(st, f);
     // 쏘기
-    if (f.veh >= 0 && f.seat === 0) { inp.fire = false; inp.throw = false; }   // 운전 중엔 못 쏨(지프·오토바이 모두)
+    if (f.veh >= 0 && f.seat === 0) { inp.fire = false; inp.throw = false; inp.smoke = false; }   // 운전 중엔 못 쏨(지프·오토바이 모두)
     const firing = inp.fire && f.fallT <= 0 && f.healT <= 0;
     if (firing && f.fireCd <= 0 && f.reloadT <= 0) {
       if (wpn.melee) { if (!f.prevFire || true) melee(st, f); }
@@ -1332,6 +1366,13 @@ window.ISLE_SIM = (() => {
     st.grenades.push(g);
     st.events.push({ type: "throw", f: f.id, g });
   }
+  // 연막탄: 같은 길(같은 던지기 계산), 1.6초 뒤 연기
+  function throwSmoke(st, f) {
+    f.smokes--; f.throwCd = 1.0; f.fireCd = Math.max(f.fireCd, 0.5);
+    const g = fragLaunch(f, { id: st.time + f.id * 0.001 + 0.0005, by: f.id, t: SMOKE.fuse, kind: "smoke" });
+    st.grenades.push(g);
+    st.events.push({ type: "throw", f: f.id, g, smoke: 1 });
+  }
   // 한 단계 움직임(벽에 튕김·땅에 통통). 반환: 이번에 땅·벽에 닿았는지
   function fragMove(w, g, dt) {
     g.vy -= 20 * dt;
@@ -1350,9 +1391,9 @@ window.ISLE_SIM = (() => {
     return bump;
   }
   // 미리보기: 손을 떠나 터질 때까지 자리 목록(첫 땅 닿는 곳 = land)
-  function fragPath(st, f, out, step = 1 / 30) {
+  function fragPath(st, f, out, step = 1 / 30, fuse = THROW.fuse) {
     const g = fragLaunch(f, {}); out.length = 0; let land = null;
-    for (let t = 0; t <= THROW.fuse + 1e-6; t += step) {
+    for (let t = 0; t <= fuse + 1e-6; t += step) {
       out.push(g.x, g.y, g.z);
       const n = Math.max(1, Math.round(step * 60)); let b = false;
       for (let k = 0; k < n; k++) b = fragMove(st.world, g, 1 / 60) || b;
@@ -1378,6 +1419,14 @@ window.ISLE_SIM = (() => {
       const g = st.grenades[i];
       if (fragMove(w, g, dt) && !g.quiet) st.events.push({ type: "fragBounce", x: g.x, y: g.y, z: g.z });
       g.t -= dt;
+      if (g.t <= 0 && g.kind === "smoke") {   // 연기: 피해 없음
+        st.grenades.splice(i, 1);
+        const gy = groundAt(w, g.x, g.z, g.y + 0.3);
+        st.smokes.push({ id: g.id, x: g.x, y: gy, z: g.z, t0: st.time });
+        if (st.smokes.length > 16) st.smokes.shift();
+        st.events.push({ type: "smokePop", x: g.x, y: g.y, z: g.z });
+        continue;
+      }
       if (g.t <= 0) {
         st.grenades.splice(i, 1);
         st.events.push({ type: "boom", x: g.x, y: g.y, z: g.z });
@@ -2086,16 +2135,82 @@ window.ISLE_SIM = (() => {
     }
     stepVehicles(st, dt);
     stepGrenades(st, dt);
+    for (let i = st.smokes.length - 1; i >= 0; i--) if (st.time - st.smokes[i].t0 > SMOKE.life) st.smokes.splice(i, 1);
     if (st.over && st.endT == null) st.endT = st.time;
     if (st.events.length > 800) st.events.splice(0, st.events.length - 800);
   }
 
+  // ───────── 방장 넘기기 백업(12/16 BK '방장 넘기기로 해줘') ─────────
+  // 판 전체 상태를 JSON 으로 옮길 수 있는 꼴로. 섬(world)·물건 처음 자리는 같은 씨앗·설정으로 만든 판에 이미 있으니 뺌.
+  // 사람·차·물건을 가리키는 값은 {$f|$v|$p: 번호}, 난수는 {$r: 자리}, 무한·NaN 은 {$n}. '_' 로 시작하는 값(그림·손님 보간용)은 뺌.
+  const ST_SKIP = { world: 1, events: 1, fighters: 1, pickups: 1, vehicles: 1, seed: 1, rule: 1, zk: 1, mode: 1, teamSize: 1, teamMode: 1, guest: 1, paused: 1, pick0: 1 };
+  function snapshotFull(st) {
+    const ref = new Map();
+    st.fighters.forEach(f => ref.set(f, { $f: f.id })); (st.vehicles || []).forEach(v => ref.set(v, { $v: v.id })); st.pickups.forEach(p => ref.set(p, { $p: p.id }));
+    const enc = (v, top) => {
+      if (v === null || v === undefined) return v === null ? null : undefined;
+      if (typeof v === "number") return isFinite(v) ? v : { $n: String(v) };
+      if (typeof v === "function") return v.getState ? { $r: v.getState() } : undefined;
+      if (typeof v !== "object") return v;
+      if (!top && ref.has(v)) return ref.get(v);
+      if (v instanceof Set || v instanceof Map) return undefined;
+      if (Array.isArray(v)) return v.map(x => { const e = enc(x); return e === undefined ? null : e; });
+      const o = {};
+      for (const k in v) { if (k[0] === "_") continue; const e = enc(v[k]); if (e !== undefined) o[k] = e; }
+      return o;
+    };
+    const S = {};
+    for (const k in st) { if (ST_SKIP[k] || k[0] === "_") continue; const e = enc(st[k]); if (e !== undefined) S[k] = e; }
+    const p0 = st.pick0 || 1, T = [], X = [];
+    for (const p of st.pickups) { if (p.id < p0) { if (p.taken) T.push(p.id); } else if (!p.taken) X.push(enc(p, true)); }   // 뒤에 생겨 이미 주운 것은 뺌
+    return { v: 1, S, F: st.fighters.map(f => enc(f, true)), V: (st.vehicles || []).map(v => enc(v, true)), T, X };
+  }
+  function restoreFull(st, d) {
+    if (!d || d.v !== 1) return false;
+    const P = new Map(st.pickups.map(p => [p.id, p]));
+    const dec = v => {
+      if (v === null || typeof v !== "object") return v;
+      if (Array.isArray(v)) return v.map(dec);
+      if (v.$f != null) return st.fighters[v.$f]; if (v.$v != null) return st.vehicles[v.$v]; if (v.$p != null) return P.get(v.$p) || null;
+      if (v.$n != null) return Number(v.$n);
+      const o = {}; for (const k in v) o[k] = dec(v[k]); return o;
+    };
+    const into = (t, src) => {   // 같은 물체에 덮어씀(그림 쪽이 같은 물체를 붙들고 있음). '_' 값은 그대로 둠
+      for (const k of Object.keys(t)) if (k[0] !== "_" && !(k in src)) delete t[k];
+      for (const k in src) {
+        const v = src[k];
+        if (v && typeof v === "object" && v.$r != null) { if (t[k] && t[k].setState) t[k].setState(v.$r); continue; }
+        if (k === "input" && t.input && v && typeof v === "object") { Object.assign(t.input, dec(v)); continue; }
+        t[k] = dec(v);
+      }
+    };
+    // 물건: 처음 것(씨앗)은 주운 표시만, 뒤에 생긴 것은 통째로(같은 번호가 있으면 그 물체를 씀)
+    const p0 = st.pick0 || 1, tk = new Set(d.T), base = st.pickups.filter(p => p.id < p0);
+    base.forEach(p => { p.taken = tk.has(p.id); });
+    const ex = d.X.map(x => { const p = P.get(x.id) || {}; P.set(x.id, p); return p; });
+    st.pickups.length = 0; st.pickups.push(...base, ...ex);
+    d.F.forEach((x, i) => { if (st.fighters[i]) into(st.fighters[i], x); });
+    (d.V || []).forEach((x, i) => { if (st.vehicles && st.vehicles[i]) into(st.vehicles[i], x); });
+    d.X.forEach((x, i) => into(ex[i], x));
+    for (const k in d.S) {
+      const v = d.S[k];
+      if (v && typeof v === "object" && v.$r != null) { if (st[k] && st[k].setState) st[k].setState(v.$r); continue; }
+      if (st[k] && typeof st[k] === "object" && !Array.isArray(st[k]) && v && typeof v === "object" && !Array.isArray(v)) { into(st[k], v); continue; }
+      if (Array.isArray(st[k]) && Array.isArray(v)) { st[k].length = 0; st[k].push(...dec(v)); continue; }
+      st[k] = dec(v);
+    }
+    for (const k of Object.keys(st)) if (!ST_SKIP[k] && k[0] !== "_" && !(k in d.S) && typeof st[k] !== "function") delete st[k];   // 백업 땐 없던 값(endT 등)
+    st.events.length = 0;
+    return true;
+  }
+
   return {
-    WEAPONS, THROW, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
+    WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
+    snapshotFull, restoreFull,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };
 })();

@@ -1129,8 +1129,8 @@ def upload_short(day, slug: str, video: pathlib.Path, meta: dict, lines: list, c
     from .youtube import access_token, summary, upload
     sample = os.environ.get("RAKSIL_VOICE_SAMPLE") == "1"
     log_path = SAMPLE_LOG if sample else LOG
-    if sample:
-        cfg = {**cfg, "visibility": "private", "on": True}
+    if sample:   # 샘플은 비공개(BK 확인용). 병맛 편은 날짜를 주면 그날 공개 예약으로 바로 (BK 12/16 비공개 정리 뒤)
+        cfg = {**cfg, "visibility": "schedule" if cfg.get("sample_schedule") else "private", "on": True}
     log = _load(log_path, {})
     if day.isoformat() in log and not sample:
         summary(f"해설 쇼츠 {day} 이미 올림"); return 0
@@ -1159,7 +1159,8 @@ def upload_short(day, slug: str, video: pathlib.Path, meta: dict, lines: list, c
     key = f"{day.isoformat()}-{slug}-{r['id']}" if sample else day.isoformat()
     log[key] = {"id": r["id"], "slug": slug, "title": meta["title"], "visibility": vis, "lines": [c["text"] for c in lines],
                 "tts": tts_provider(), **({"comment": LAST["pin"]} if LAST.get("pin") else {}),
-                **({"series": LAST["series"]} if LAST.get("series") else {})}
+                **({"series": LAST["series"]} if LAST.get("series") else {}),
+                **({"for_date": day.isoformat()} if sample and vis == "schedule" else {})}
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     when = f"{at:%m/%d %H:%M} 공개 예약" if "publishAt" in status else ("바로 공개" if status["privacyStatus"] == "public" else "비공개(BK 확인용)")
@@ -1217,9 +1218,13 @@ def publish_queued(day) -> int:
     tok = _yt_token()
     if not tok:
         summary("5락실 유튜브 비밀값 없음 → 병맛 예약 안 함"); return 1
-    vid = q["id"]
+    # 그날로 예약해 올린 새 편이 샘플 장부에 있으면 그것을 쓴다 (config id 를 병합 없이 바꾸려고, 12/16 BK 비공개 삭제)
+    fresh = [e["id"] for e in _load(SAMPLE_LOG, {}).values() if isinstance(e, dict) and e.get("for_date") == day.isoformat()]
+    vid = fresh[-1] if fresh else q["id"]
     cur = (api(tok, "GET", f"{VIDEOS_URL}?part=snippet,status&id={vid}").get("items") or [{}])[0]
     sn, st = cur.get("snippet") or {}, cur.get("status") or {}
+    if not cur:
+        summary(f"병맛 예약 {day}: 영상 {vid} 없음(지워짐?) → 그날 쉼"); return 1
     if q.get("title") and sn:
         api(tok, "PUT", f"{VIDEOS_URL}?part=snippet", {"id": vid, "snippet": {
             "title": q["title"], "description": sn.get("description", ""), "tags": sn.get("tags", []),
@@ -1259,8 +1264,9 @@ def hold_video(vid: str) -> int:
     st = get_video(tok, vid)["status"]
     keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
                                "containsSyntheticMedia") if k in st}
-    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private"}})
+    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private", "publishAt": None}})
     st = get_video(tok, vid)["status"]
+    print(f"보류 뒤 상태: {st.get('privacyStatus')} / 예약 {st.get('publishAt')}")
     ok = st.get("privacyStatus") == "private" and not st.get("publishAt")
     log = _load(LOG, {})
     held = {k: v for k, v in log.items() if isinstance(v, dict) and v.get("id") == vid}

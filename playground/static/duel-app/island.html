@@ -14,7 +14,7 @@
   -->
   <!-- 테스터 전용 체험판(BK 12/13): 이 주소를 직접 열어도 테스터·관리자 기기가 아니면 게임 소개 페이지로 돌려보낸다. localhost 는 통과(개발용). -->
   <script>(function(){if(/^(localhost|127\.)/.test(location.hostname))return;var s=document.createElement('script');s.src='/js/tester.js';s.onload=function(){window.nrTester().then(function(ok){if(!ok)(window.top||window).location.replace('/games/eightsome')})};document.head.appendChild(s)})()</script>
-  <link rel="stylesheet" href="island.css?v=20261216_team1" />
+  <link rel="stylesheet" href="island.css?v=20261216_smoke1" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -49,14 +49,14 @@
     <div id="status">
       <div class="row"><span class="ico">♥</span><div class="bar hp"><i id="hp-fill"></i></div><b id="hp-num">100</b></div>
       <div class="row"><span class="ico">◆</span><div class="bar ar"><i id="ar-fill"></i></div><b id="ar-num">0</b></div>
-      <div id="items"><span id="it-band">붕대 0</span><span id="it-frag">수류탄 0</span></div>
+      <div id="items"><span id="it-band">붕대 0</span><span id="it-frag">수류탄 0</span><span id="it-smoke">연막탄 0</span></div>
     </div>
     <div id="weapons">
       <div id="ammo"><b id="ammo-mag">-</b><span id="ammo-res"></span></div>
       <div id="wname"></div>
-      <div id="slots"><div class="slot" data-s="0"></div><div class="slot" data-s="1"></div><div class="slot frag" data-s="2"></div></div>
+      <div id="slots"><div class="slot" data-s="0"></div><div class="slot" data-s="1"></div><div class="slot frag" data-s="2"></div><div class="slot frag smoke" data-s="3"></div></div>
     </div>
-    <div id="keys-hint">WASD 이동 · Shift 달리기 · Space 점프 · C 앉기 · 우클릭 조준 · R 장전 · E 줍기·차 타기 · 1 주무기 · 2 보조무기 · 3/G 수류탄 · H 붕대(한 판 한 번) · M 지도</div>
+    <div id="keys-hint">WASD 이동 · Shift 달리기 · Space 점프 · C 앉기 · 우클릭 조준 · R 장전 · E 줍기·차 타기 · 1 주무기 · 2 보조무기 · 3/G 수류탄 · 4 연막탄 · H 붕대(한 판 한 번) · M 지도</div>
   </div>
 
   <div id="touch" class="hidden">
@@ -73,6 +73,7 @@
     <button class="tb" id="tb-heal">붕대</button>
     <button class="tb" id="tb-frag">던지기</button>
     <button class="tb" id="tb-fragx">취소</button>
+    <button class="tb hidden" id="tb-smoke">연막</button>
     <button class="tb" id="tb-swap">무기</button>
   </div>
 
@@ -82,7 +83,7 @@
     <div class="tag">열대 섬에 여덟 명. 밀물이 들어오기 전에, 마지막 한 사람이 되세요.</div>
     <button id="btn-start" disabled>불러오는 중…</button>
     <div class="how">
-      <div class="pc"><b>PC</b> WASD 이동 · 마우스 보기 · 왼클릭 쏘기 · 우클릭 조준 · Shift 달리기 · Space 점프 · C 앉기 · R 장전 · E 줍기·차 타기 · 1 주무기 · 2 보조무기 · 3/G 수류탄 · H 붕대(한 판 한 번) · 휠 무기 바꾸기 · V 운전 시점 · F FPS</div>
+      <div class="pc"><b>PC</b> WASD 이동 · 마우스 보기 · 왼클릭 쏘기 · 우클릭 조준 · Shift 달리기 · Space 점프 · C 앉기 · R 장전 · E 줍기·차 타기 · 1 주무기 · 2 보조무기 · 3/G 수류탄 · 4 연막탄 · H 붕대(한 판 한 번) · 휠 무기 바꾸기 · V 운전 시점 · F FPS</div>
       <div><b>휴대폰(가로)</b> 왼쪽 끌어서 이동 · 오른쪽 끌어서 보기 · 쏘기 버튼(양쪽)</div>
     </div>
     <div class="places">장소: 빈등대 · 소금부두 · 갈매기 마을 · 봉우리 무전탑 · 숨은굴 · 귤밭 농가 · 돌깨는 골 · 구름재 관측소</div>
@@ -112,12 +113,12 @@
     window.dispatchEvent(new Event("three-ready"));
   </script>
   <script defer src="assets.js?v=20261211_4"></script>
-  <script defer src="audio.js?v=20261215_feel1"></script>
+  <script defer src="audio.js?v=20261216_smoke1"></script>
   <script defer src="island-prog.js?v=20261215_keep2"></script>
-  <script defer src="island-sim.js?v=20261216_team1"></script>
+  <script defer src="island-sim.js?v=20261216_host1"></script>
   <script defer src="island-world.js?v=20261215_band1"></script>
   <script defer src="island-veh.js?v=20261215_map1"></script>
-  <script defer src="island.js?v=20261216_team1"></script>
-  <script defer src="island-net.js?v=20261216_team1"></script>
+  <script defer src="island.js?v=20261216_host1"></script>
+  <script defer src="island-net.js?v=20261216_inv1"></script>
 </body>
 </html>
