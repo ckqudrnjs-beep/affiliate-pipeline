@@ -229,7 +229,8 @@ def coin(im, x, y, r, spin: float = 0.0, sparkle: bool = False):
 
 def end_card(im, t: float, empty: bool = False, face: str = "cheer", drop: int = 0):
     """끝 외침: 환호 컷 + 두 줄 자막 (끝 0.3초는 render 가 첫 프레임 구도로 섞음)."""
-    put_ajae(im, face, 960, bottom=H + 30 + drop, dy=-abs(math.sin(t * 9)) * 30, shake=4, empty=empty)
+    if face:   # face=None 이면 장면은 그대로 두고 자막만 (7편: 기다리는 장면이 반복까지 이어지게)
+        put_ajae(im, face, 960, bottom=H + 30 + drop, dy=-abs(math.sin(t * 9)) * 30, shake=4, empty=empty)
     from PIL import ImageDraw
     d = ImageDraw.Draw(im)
     big_text(im, SHOUT_CAP[0], 1130, color=(255, 255, 255), width=900, max_size=130)
@@ -587,15 +588,26 @@ def ajae_box(im, name: str, width: int = 900, x: int = 540, bottom: int = H + 40
         lx, rx, ey = EYES[name]
         if flip:
             lx, rx = 1 - rx, 1 - lx
-        d = ImageDraw.Draw(a); r = a.width * 0.075
+        lay = Image.new("RGBA", a.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(lay); r = a.width * 0.075
         for ex in (lx, rx):
             cx, cy = ex * a.width, ey * a.height
             d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(200, 235, 255, 110), outline=(30, 20, 10, 255), width=max(6, int(r / 6)))
             d.arc([cx - r * 0.6, cy - r * 0.7, cx + r * 0.2, cy - r * 0.1], 200, 290, fill=(255, 255, 255, 230), width=5)
         d.line([lx * a.width + r, ey * a.height, rx * a.width - r, ey * a.height], fill=(30, 20, 10, 255), width=max(6, int(r / 6)))
+        a.alpha_composite(lay)   # 렌즈가 얼굴 위에 덮이게 (마스크로 쓰면 뒤 배경이 비쳐 선글라스처럼 보임, 감독관 4편 3번)
     if abs(rot) > 0.1:
         a = a.rotate(rot, expand=True, resample=Image.BICUBIC)
     im.paste(a, (int(x - a.width / 2 + random.uniform(-shake, shake)), int(bottom - a.height + dy + random.uniform(-shake, shake))), a)
+
+
+def speed_lines(im, x: int, y: int, side: int):
+    """몸 기울이는 쪽 반대편 움직임 선."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    for j in range(5):
+        yy = y - 220 + j * 110
+        d.line([x, yy, x + side * (140 + 40 * (j % 2)), yy - 30], fill=(255, 255, 255), width=10)
 
 
 def stamp(im, text: str, x: int, y: int, size: int = 120, rot: float = -12, color=(230, 30, 40), pop: float = 1.0):
@@ -669,9 +681,21 @@ def clock_tag(im, text: str, y: int = 1150, color=(255, 255, 255)):
     d.text((x0 + 140, y), text, font=f, fill=color, anchor="lm", stroke_width=10, stroke_fill=(20, 8, 0))
 
 
-def sub_text(im, text: str, y: int = 990):
-    """중간 구독 한 줄 자막 (BK 12/11: 약 1초, 끝 카드 없이)."""
-    big_text(im, text, y, color=(255, 255, 255), width=920, stroke=(200, 0, 90))
+def sub_text(im, text: str, y: int = 990, width: int = 820):
+    """중간 구독 한 줄 자막 (BK 12/11: 약 1초, 끝 카드 없이). '구독'만 빨강(DIRECTION 2-0), 나머지 흰색, 오른쪽 버튼 줄 피함."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    size = 190
+    while size > 60 and d.textlength(text, font=_font(size)) > width:
+        size -= 6
+    f = _font(size); sw = max(8, size // 11)
+    x = 520 - d.textlength(text, font=f) / 2
+    i = text.find("구독")
+    parts = [(text, (255, 255, 255))] if i < 0 else [(text[:i], (255, 255, 255)), ("구독", (255, 50, 50)), (text[i + 2:], (255, 255, 255))]
+    for seg, col in parts:
+        if seg:
+            d.text((x, y), seg, font=f, fill=col, anchor="lm", stroke_width=sw, stroke_fill=(20, 8, 0))
+            x += d.textlength(seg, font=f)
 
 
 def counter_screen(R, secs: float, frozen: bool = False):
@@ -703,20 +727,31 @@ def ep4(t: float, R: dict):
     elif t < 3.3:
         ajae_box(im, "sly", 900, x=560, bottom=H + 30)
         q = min(1.0, (t - 2.3) / 0.35)
-        glasses_hand(im, 300 + 120 * q, 1700 - 380 * q)
+        glasses_hand(im, 360 + 100 * q, 1480 - 220 * q)
         sub_text(im, "구독 버튼만 보여!", 1150)
+    elif t < 3.6:   # 쾅! 버튼 누르는 손 먼저 (감독관 4편 2번)
+        ajae_box(im, "focus", 900, x=540, bottom=H + 40, glasses=True, shake=14)
+        flash(im, 0.7 - (t - 3.3) * 2)
     elif t < 4.6:
-        k = t - 3.3
-        flash(im, 0.8 - k * 3)
-        ajae_box(im, "focus", 900, x=540, bottom=H + 40, glasses=True, shake=10 if k < 0.4 else 0)
+        k = t - 3.6
+        ajae_box(im, "focus", 900, x=540, bottom=H + 40, glasses=True)
         im = cam(im, 1.35, cy=680)
         stamp(im, "할아버지 기록", 540, 1560, 120, pop=k / 0.15)
     elif t < 4.9:
         ajae_box(im, "focus", 900, x=540, bottom=H + 40, glasses=True)
-        stamp(im, "할아버지 기록", 540, 1500, 100)
-    elif t < 7.5:
+        stamp(im, "할아버지 기록", 540, 1250, 100)
+    elif t < 6.2:
         ajae_box(im, "sly", 900, x=560, bottom=H + 30, glasses=True, dy=-abs(math.sin(t * 4)) * 8)
-        big_text(im, "안경 빼면 0.1초", 1180, width=880)
+        big_text(im, "안경 빼면 0.1초", 1180, width=820)
+    elif t < 7.5:   # 몰래 숫자 고침 → 들킴 (감독관 4편 1번: 2.6초 같은 컷 깨기)
+        fake = t < 6.9
+        put_screen(im, counter_screen(R, 0.10 if fake else 3.28, frozen=not fake))
+        ajae_box(im, "sly" if fake else "shock", 900, x=560, bottom=H + 30, glasses=fake, shake=0 if fake else 8)
+        if fake:
+            im = cam(im, 1.15 + 0.3 * (t - 6.2), cy=760)
+            big_text(im, "몰래 고치는 중", 1460, width=820)
+        else:
+            stamp(im, "들킴", 540, 1180, 150, pop=(t - 6.9) / 0.12)
     else:
         end_card(im, t - 7.5)
     return im
@@ -727,17 +762,21 @@ def ep5(t: float, R: dict):
     if t >= 9.7:
         return ep5(t - 9.7, R)
     im = background()
-    g = {**R["sl"], "f0": 60}
+    n = 179; k = int(t * FPS) % (2 * n)
+    g = {**R["sl"], "frame": 60 + (k if k < n else 2 * n - k)}   # 녹화가 끝나도 화면이 멈추지 않게 앞뒤로 (감독관 5편 1번)
     put_screen(im, screen_img("game", t, g))
     if t < 1.0:
-        ajae_box(im, "focus", 860, x=420, bottom=H + 120, rot=26 + 4 * math.sin(t * 12))
-        big_text(im, "몸으로 피하는 중", 1180, width=880)
+        ajae_box(im, "focus", 860, x=320, bottom=H + 120, rot=28 + 4 * math.sin(t * 12))
+        speed_lines(im, 700, 1500, 1)
+        big_text(im, "몸으로 피하는 중", 1180, width=820)
     elif t < 1.8:
-        ajae_box(im, "focus", 860, x=680, bottom=H + 120, rot=-32 + 4 * math.sin(t * 12))
-        big_text(im, "몸으로 피하는 중", 1180, width=880)
+        ajae_box(im, "focus", 860, x=780, bottom=H + 120, rot=-34 + 4 * math.sin(t * 12))
+        speed_lines(im, 380, 1500, -1)
+        big_text(im, "몸으로 피하는 중", 1180, width=820)
     elif t < 3.3:
         r = 40 + 12 * min(1.0, (t - 1.8) / 0.5) + 6 * math.sin(t * 20)
-        ajae_box(im, "focus", 860, x=320, bottom=H + 160, rot=r, shake=4)
+        ajae_box(im, "focus", 860, x=260, bottom=H + 160, rot=r, shake=4)
+        speed_lines(im, 640, 1450, 1)
         if t >= 2.4:
             sub_text(im, "구독! 넘어진다!", 1180)
     elif t < 3.8:
@@ -759,13 +798,13 @@ def ep5(t: float, R: dict):
         d.rounded_rectangle([330, 320, 750, 440], 20, fill=(0, 0, 0))
         d.text((540, 380), f"{min(sc, 3760):,}점", font=_font(90), fill=(255, 230, 60), anchor="mm")
         im = cam(im, 1.3, cy=700)
-        big_text(im, "손 떼니까…" if t < 5.3 else "혼자 더 잘함", 1180, width=860)
+        big_text(im, "손 떼니까..." if t < 5.3 else "혼자 더 잘함", 1180, width=820)
         if t >= 5.3:
-            ajae_box(im, "shock", 760, x=200, bottom=H + 330)   # 바닥에서 머리만 쏙
+            ajae_box(im, "shock", 700, x=230, bottom=H + 60)   # 바닥에서 머리 쏙 (아래 250px 밖으로, 감독관 5편 2번)
     elif t < 7.7:
         q = min(1.0, (t - 6.6) / 0.4)
         ajae_box(im, "focus", 860, x=420, bottom=int(H + 120 + 400 * (1 - q)), rot=26)
-        big_text(im, "비켜, 내 차례!", 1180, width=860)
+        big_text(im, "비켜, 내 차례!", 1180, width=800)
     else:
         end_card(im, t - 7.7)
     return im
@@ -778,18 +817,20 @@ def ep6(t: float, R: dict):
     im = background()
     sv = R["sv"]
     if t < 1.2:
-        put_screen(im, screen_img("game", 0, {**sv, "frame": 150}))
+        put_screen(im, screen_img("game", 0, {**sv, "frame": 120 + int(t * FPS)}))
         im = cam(im, 1.75, cy=660)
         ajae_box(im, "shock", 760, x=540, bottom=H + 260, shake=6)
         big_text(im, "적 300마리", 1420, color=(255, 80, 80), width=760)
         return im
     if t < 3.4:
-        put_screen(im, screen_img("game", 0, {**sv, "frame": 150}))
+        put_screen(im, screen_img("game", 0, {**sv, "frame": 120 + int(t * FPS)}))
         k = min(1.0, (t - 1.2) / 0.5)
         kid_heads(im, t, 720 - 170 * k, n=26)
         if t < 2.4:
             ajae_box(im, "shock", 820, x=540, bottom=H + 40, shake=5)
-            big_text(im, "현실도 포위됨", 1180, width=860)
+            big_text(im, "현실도 포위됨", 1180, width=820)
+            if t >= 1.3:
+                bubble(im, "제 차례요!", 800, 1040, (930, 1130), size=70, kid=True)
         else:
             ajae_box(im, "sly", 860, x=560, bottom=H + 30)
             sub_text(im, "구독하면 비켜 줌!", 1180)
@@ -799,28 +840,26 @@ def ep6(t: float, R: dict):
         put_screen(im, screen_img("game", 0, {**sv, "frame": 170 + int(k * 30) % 60}))
         kid_heads(im, t, 550 + 1400 * k * k, n=26, spin=3.0)
         ajae_box(im, "focus", 900, x=540, bottom=H + 40, shake=8)
-        flash(im, 0.6 - (k * 4) % 1.0)
+        flash(im, 0.5 - k * 2)   # 번쩍임은 한 번만 (감독관 6편 1번: 깜빡임 제한)
         big_text(im, "필살기!", 1180, color=(120, 240, 255), width=700)
         return im
     if t < 6.0:
         put_screen(im, screen_img("game", 0, {**sv, "frame": 200}))
         ajae_box(im, "cheer", 920, x=540, bottom=H + 30, dy=-abs(math.sin(t * 9)) * 20)
-        big_text(im, "이게 실력이지", 1180, width=860)
+        big_text(im, "이게 실력이지", 1180, width=820)
         return im
+    from PIL import ImageDraw   # WAVE 2: 두 겹 포위가 끝 외침 아래로 반복까지 이어짐 (감독관 6편 3·4번)
+    put_screen(im, screen_img("game", 0, {**sv, "frame": 120 + int((t - 6.0) * FPS)}))
+    k = min(1.0, (t - 6.0) / 0.6)
+    kid_heads(im, t, 1300 - 650 * k, n=30, size=62)
+    kid_heads(im, -t, 1500 - 700 * k, n=34, size=56)
+    dd = ImageDraw.Draw(im); dd.rectangle([300, 600, 780, 720], fill=(0, 0, 0))
+    _fit(dd, "WAVE 2", 540, 660, 400, 110, (255, 80, 80))
+    ajae_box(im, "shock", 820, x=540, bottom=H + 40, shake=6)
     if t < 7.7:
-        from PIL import ImageDraw
-        sc = screen_img("game", 0, {**sv, "frame": 150})
-        dd = ImageDraw.Draw(sc); dd.rectangle([0, 300, sc.width, 420], fill=(0, 0, 0))
-        _fit(dd, "WAVE 2", sc.width / 2, 360, int(sc.width * 0.8), 110, (255, 80, 80))
-        put_screen(im, sc)
-        k = min(1.0, (t - 6.0) / 0.6)
-        kid_heads(im, t, 1300 - 650 * k, n=30, size=62)
-        kid_heads(im, -t, 1500 - 700 * k, n=34, size=56)
-        ajae_box(im, "shock", 820, x=540, bottom=H + 40, shake=6)
-        big_text(im, "두 배로 왔어!!", 1180, width=860)
-        return im
-    put_screen(im, screen_img("game", 0, {**sv, "frame": 150}))
-    end_card(im, t - 7.7, face="shock")
+        big_text(im, "두 배로 왔어!!", 1180, width=820)
+    else:
+        end_card(im, t - 7.7, face=None)
     return im
 
 
@@ -853,15 +892,21 @@ def ep7(t: float, R: dict):
         ajae_box(im, "focus", 880, x=540, bottom=H + 40)
         cobwebs(im, 0.8)
         clock_tag(im, "3시간째", 1150)
-    elif t < 3.3:
+    elif t < 3.05:
         put_screen(im, stop_screen(R, t + 0.4))
         cobwebs(im)
         ajae_box(im, "sly", 880, x=560, bottom=H + 30)
         cobwebs(im, 0.6)
         if t < 2.2:
-            big_text(im, "방금 초록이었는데?", 1150, width=900)
+            im = cam(im, 1.35, cy=640)   # 막대가 초록을 지나가는 게 보이게 (감독관 7편 3번)
+            big_text(im, "방금 초록이었는데?", 1450, width=820)
         else:
             sub_text(im, "구독은 지금 눌러!", 1150)
+    elif t < 3.3:   # 쾅! 누르는 손 (감독관 7편 2번)
+        put_screen(im, stop_screen(R, t + 0.4))
+        cobwebs(im)
+        ajae_box(im, "focus", 900, x=540, bottom=H + 40, shake=14)
+        flash(im, 0.5 - (t - 3.05) * 2)
     elif t < 4.5:
         k = t - 3.3
         put_screen(im, stop_screen(R, 0, miss=True))
@@ -875,14 +920,19 @@ def ep7(t: float, R: dict):
         dim = Image.new("RGBA", (W, H), (8, 4, 16, 200)); im.paste(dim, (0, 0), dim)
         ajae_box(im, "cry", 1500, x=560, bottom=H - 10, shake=4)
         if t >= 4.8:
-            big_text(im, "3시간이…", 300, color=(255, 255, 255), width=700)
-    elif t < 7.6:
+            big_text(im, "3시간이...", 300, color=(255, 255, 255), width=700)
+    else:   # 다시 기다림이 반복까지 이어짐: 끝 외침은 자막만, 9.0초부터 거미줄이 빠르게 다시 낌 (감독관 7편 1번)
         put_screen(im, stop_screen(R, t))
+        web = max(0.0, min(1.0, (t - 9.0) / 0.7))
+        if web:
+            cobwebs(im, web)
         ajae_box(im, "focus", 880, x=540, bottom=H + 40)
-        clock_tag(im, "0시간째", 1150)
-    else:
-        put_screen(im, stop_screen(R, t))
-        end_card(im, t - 7.6, face="cheer")
+        if web:
+            cobwebs(im, 0.8 * web)
+        if t < 7.6:
+            clock_tag(im, "0시간째", 1150)
+        else:
+            end_card(im, t - 7.6, face=None)
     return im
 
 
@@ -1024,7 +1074,7 @@ def sfx_track(ep: int, total: float):
 def recs(base: pathlib.Path) -> dict:
     out = {}
     for key, f0, cy in (("d1", 0, 0.62), ("t50", 0, 0.42), ("t1", 0, 0.45), ("rx", 0, 0.45), ("sl", 0, 0.5),
-                        ("sv", 0, 0.42), ("st", 0, 0.5)):
+                        ("sv", 0, 0.42), ("st", 0, 0.42)):
         d = base / key
         if d.exists():
             out[key] = {"rec": d, "f0": f0, "n": len(list(d.glob("f*.jpg"))), "cy": cy}

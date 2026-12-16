@@ -1285,7 +1285,7 @@ HELD = pathlib.Path("/tmp/raksil_held_keys.json")
 def move_video(vid: str, day) -> int:
     """예약된 병맛 편을 다른 날 12:30 으로 옮긴다 (BK 12/16 '게임은 겹치지 않게 순환식으로'). 제목·설명의 '동전 아재 #N' 도 그날 queue 제목에 맞춤."""
     import datetime as dt
-    from .youtube import VIDEOS_URL, api, get_video, summary
+    from .youtube import VIDEOS_URL, api, summary
     tok = _yt_token()
     if not tok:
         summary("5락실 유튜브 비밀값 없음 → 옮기지 않음"); return 1
@@ -1303,11 +1303,12 @@ def move_video(vid: str, day) -> int:
     at = publish_at(day, _load(CFG, {}))
     keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
                                "containsSyntheticMedia") if k in st}
-    api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {
-        **keep, "privacyStatus": "private", "publishAt": at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}})
-    st = get_video(tok, vid)["status"]
-    summary(f"병맛 편 옮김: https://youtu.be/{vid} → {st.get('publishAt')} ({q.get('title', '')})")
-    return 0 if st.get("publishAt") else 1
+    want = at.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    res = api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {
+        **keep, "privacyStatus": "private", "publishAt": want}})
+    got = (res.get("status") or {}).get("publishAt", "")   # 다시 읽기는 캐시라 옛 시각이 나올 수 있어 PUT 응답으로 확인
+    summary(f"병맛 편 옮김: https://youtu.be/{vid} → {got} (원함 {want}) ({q.get('title', '')})")
+    return 0 if got[:16] == want[:16] else 1
 
 
 def main(argv: list[str]) -> int:
