@@ -102,7 +102,7 @@ jobs:
           D="${{ inputs.date }}"; D="${D:-$(TZ=Asia/Seoul date +%F)}"
           case "$SAMPLE_GAME" in toon[0-9]*)   # 12/15 「그 시절 오락실」 병맛 만화: 그림은 저장소(media/raksil_toon), 여기선 목소리만 입혀 비공개
             [ -n "$RAKSIL_VOICE_SAMPLE" ] || exit 1
-            PYTHONPATH=src python -m pipeline.raksil_toon publish "${SAMPLE_GAME#toon}"; exit $? ;; esac
+            PYTHONPATH=src python -m pipeline.raksil_toon publish "${SAMPLE_GAME#toon}" "${{ inputs.date }}"; exit $? ;; esac   # date 를 주면 그날 공개 예약
           if [ -n "$RAKSIL_VOICE_SAMPLE" ] && [ -n "$SAMPLE_GAME" ]; then PLAN="game: $SAMPLE_GAME"; else
           PLAN=$(PYTHONPATH=src python -m pipeline.raksil_voice plan "$D"); fi
           echo "해설 쇼츠: $PLAN"

@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import json
+import re
 import math
 import os
 import pathlib
@@ -331,8 +332,11 @@ def ep1(t: float, R: dict):
         k = (t - 7.7) / 1.3
         put_screen(im, screen_img("game", 0, {**R["d1"], "frame": 3, "over": True}))
         put_ajae(im, "cry", int(1400 + 160 * k), bottom=H + 60, shake=3, **E)   # 반전: 오열 화면 60% 이상, 1.3초
-    else:   # 끝 외침: 눈물 젖은 얼굴 그대로
-        put_screen(im, screen_img("game", 0, {**R["d1"], "frame": 3, "over": True}))
+    else:   # 끝 외침: 눈물 젖은 얼굴 그대로. 끝 0.35초는 오락기가 다시 CONTINUE? 9 (첫 프레임으로 이어짐, 12/16 반복 200% 목표)
+        if t > 10.35:
+            put_screen(im, screen_img("countdown", t, {"n": 9, "nocoin": True, "steady": True}))
+        else:
+            put_screen(im, screen_img("game", 0, {**R["d1"], "frame": 3, "over": True}))
         end_card(im, t - 9.0, empty=True, face="cry")
     return im
 
@@ -467,8 +471,10 @@ def ep3(t: float, R: dict):
         put_ajae(im, "cry", 1830, x=560, bottom=H - 10, shake=5)    # 반전: 오열 높이 1500px, 머리 y≈400, 2초
         candy(im, t, wobble=True)
         big_text(im, "동생 5살", 290, color=(255, 255, 255), max_size=250, width=900)
-    else:
-        put_screen(im, screen_img("game", 0, over))
+        if 7.7 <= t < 8.75:   # 중간 구독 한 줄 (BK 12/11: 1초 목소리+자막, 끝 카드 없이)
+            big_text(im, "구독해 줘ㅠㅠ", 1180, color=(255, 230, 90), width=760, max_size=240, stroke=(200, 0, 90))
+    else:   # 끝 0.3초는 오락기가 첫 장면(새 판)으로 돌아가 처음과 이어짐 (12/16 반복 200% 목표)
+        put_screen(im, screen_img("game", 0, {**g, "frame": 30} if t > 10.1 else over))
         end_card(im, t - 8.8, drop=180)   # 자막이 얼굴을 덮지 않게 아재를 내림
     return im
 
@@ -537,8 +543,35 @@ def candy(im, t, up: float = 1.0, wobble: bool = False):
         d.ellipse([hx - r, hy - r, hx + r, hy + r], fill=c, outline=(20, 20, 20) if k == 0 else None, width=6)
 
 
+# 시간 다시 짜기 (새 t → 옛 t 구간). BK 12/16 #1 Studio: 평균 시청 약 50% → 늘어지는 앞부분을 줄여 반복 시청을 노림
+REMAP = {1: [(0.0, 1.4, 0.0, 1.4), (1.4, 2.3, 1.4, 2.6), (2.3, 3.1, 2.6, 3.4), (3.1, 4.2, 3.4, 4.8),
+             (4.2, 4.75, 4.8, 5.4), (4.75, 10.05, 5.4, 10.7)]}
+
+
+def old_t(ep: int, t: float) -> float:
+    for n0, n1, o0, o1 in REMAP.get(ep, []):
+        if t < n1 or (n1, o1) == REMAP[ep][-1][1::2]:
+            return o0 + (t - n0) * (o1 - o0) / (n1 - n0)
+    return t
+
+
+def new_t(ep: int, t: float) -> float:
+    for n0, n1, o0, o1 in REMAP.get(ep, []):
+        if t < o1 or o1 == REMAP[ep][-1][3]:
+            return n0 + (t - o0) * (n1 - n0) / (o1 - o0)
+    return t
+
+
+def ep1b(t: float, R: dict):
+    """2편으로 나갈 이어하기 v2 (10.05초): 앞부분을 줄이고, 동전 찾다가 시청자에게 '구독하면 동전 줘?!'(중간 구독 한 줄, BK 12/11)."""
+    im = ep1(old_t(1, t), R)
+    if 2.3 <= t < 3.1:
+        big_text(im, "구독하면 동전 줘?!", 990, color=(255, 255, 255), width=940, stroke=(200, 0, 90))
+    return im
+
+
 EPS = {
-       1: (ep1, 10.7, "피하기 게임", "이어하기 0.1초 만에 끝남ㅋㅋ"),
+       1: (ep1b, 10.05, "피하기 게임", "이어하기 0.1초 만에 끝남ㅋㅋ"),
        2: (ep2, 11.0, "탑쌓기 게임", "50층 찍는 순간 와이프 전화옴ㅋㅋ"),
        3: (ep3, 10.4, "탑쌓기 게임", "초딩 훈수 듣고 0층에서 죽음ㅋㅋ")}
 
@@ -552,7 +585,7 @@ LINES = {
         (5.55, "wife", "[cold] 회의 중에 신기록?", 1.6), (7.25, "uncle", "[excited] 50층이야, 여보!", 1.3),
         (9.35, "uncle", "[shouting] " + SHOUT, 1.6)],
     3: [(0.12, "kid", "그거 쉬운데요?", 1.3), (1.5, "uncle", "[smug] 꼬마야. 잘 봐라.", 1.45),
-        (5.25, "kid", "제 동생 30층 가요.", 1.15), (6.85, "kid", "다섯 살.", 1.0),
+        (5.25, "kid", "제 동생 30층 가요.", 1.15), (6.85, "kid", "다섯 살.", 0.85), (7.72, "uncle", "[crying] 구독해 줘어…", 1.0),
         (8.85, "uncle", "[shouting] " + SHOUT, 1.55)],
 }
 
@@ -613,10 +646,18 @@ SFX = {
     2: [(0.0, "buzz"), (1.4, "click"), (2.2, "click"), (3.0, "heart"), (3.5, "heart"), (3.55, "whoosh"), (4.0, "click"),
         (4.0, "fanfare"), (4.05, "boom"), (8.6, "hangup1"), (10.75, "buzz")],
     3: [(0.0, "pop"), (1.9, "crack"), (2.3, "crack"), (3.0, "ding"), (3.35, "whoosh"), (3.58, "thud"), (3.9, "gameover"),
-        (6.8, "thud"), (6.9, "sob"), (7.8, "sob"), (10.2, "pop")],
+        (6.8, "thud"), (6.9, "sob"), (10.2, "pop")],
 }
 # 정적(반전 앞): 이 구간에는 효과음·배경음 없음
 SILENT = {1: [(5.92, 6.34)], 2: [(5.0, 5.5)], 3: [(4.6, 5.2), (6.4, 6.8)]}
+# 1편 시간 다시 짜기(REMAP)에 맞춤 + 중간 구독 한 줄
+SFX[1] = [(round(new_t(1, a), 3), n) for a, n in SFX[1]]
+SILENT[1] = [(round(new_t(1, a), 3), round(new_t(1, b), 3)) for a, b in SILENT[1]]
+LINES[1] = [(round(new_t(1, a), 3), w, x, 1.0 if "비상금" in x else 0.85 if "어딨어" in x else m) for a, w, x, m in LINES[1]] + [
+    (2.33, "uncle", "[pleading] 구독하면 동전 줘?!", 0.75)]
+LINES[1] = [(8.25, w, x, m) if "프로필" in x else (a, w, x, m) for a, w, x, m in LINES[1]]   # 감독관: 끝 외침이 반복 지점 전에 끝나게
+LINES[1].sort()
+SILENT[1] = [(5.27, 5.5)]; SFX[1].append((5.52, "whoosh"))   # 감독관: 0.35초 정적이 소리 끊김처럼 들림 → 짧게 + 휙
 BGM_VOL = 0.55   # 8비트 오락실 BGM (코드로 만든 소리, 12/15 22:40 「그 시절 오락실」과 같은 곡) — 정적 구간에서만 끊김
 
 
@@ -769,13 +810,15 @@ def mux(ep: int, out: pathlib.Path) -> pathlib.Path:
     return out
 
 
-def meta(ep: int, game: dict) -> dict:
+def meta(ep: int, game: dict, title: str = "") -> dict:
     _, _, kw, hook = EPS[ep]
     url = f"https://5raksil.com/games/{game['slug']}?s=yt-toon-{ep}"
+    n = re.search(r"동전 아재 #(\d+)", title)
+    series = f"동전 아재 #{n.group(1)}" if n else f"그 시절 오락실 #{ep}"
     return {
-        "title": f"{kw} {hook} | 그 시절 오락실 #{ep} #shorts"[:100],
+        "title": (title or f"{kw} {hook} | {series} #shorts")[:100],
         "description": "\n".join([
-            f"그 시절 오락실 #{ep}. 당장 오락실로 와!", "",
+            f"{series}. 당장 오락실로 와!", "",
             f"영상 속 게임: 5락실 '{game['name']}'", f"▶ {url}", "",
             "동전 아재와 오락실은 그림, 게임 화면은 자동 플레이(봇) 실제 녹화예요. 목소리는 AI 음성이에요.", "",
             f"💬 {PIN}", "", "#그시절오락실 #병맛 #옛날오락실 #5락실"]),
@@ -789,7 +832,7 @@ def main(argv: list[str]) -> int:
     if len(argv) >= 3 and argv[1] == "preview":
         ep = int(argv[2]); out = pathlib.Path(argv[3] if len(argv) > 3 else f"/tmp/toon-ep{ep}.mp4")
         print(mux(ep, out)); return 0
-    if len(argv) >= 3 and argv[1] == "publish":   # GitHub: 목소리 입혀 비공개 업로드 (BK 확인용)
+    if len(argv) >= 3 and argv[1] == "publish":   # GitHub: 목소리 입혀 비공개 업로드 (BK 확인용). publish N 날짜 → 그날 config queue 제목으로 12:30 공개 예약
         import datetime as dt
         ep = int(argv[2]); slug = "dodge" if ep == 1 else "tower"
         os.environ["RAKSIL_VOICE_SAMPLE"] = "1"
@@ -798,10 +841,18 @@ def main(argv: list[str]) -> int:
             v.el_check(4 * sum(len(x[2]) for x in LINES[ep]))
         mux(ep, out)
         g = v.game_info(slug)
-        m = meta(ep, g)
+        cfg = v._load(v.CFG, {})
+        on = argv[3] if len(argv) > 3 and argv[3] else ""
+        q = (cfg.get("queue") or {}).get(on, {}) if on else {}
+        if on and not q:
+            print(f"{on} 은 config queue 에 없음 → 예약 안 함", file=sys.stderr); return 1
+        m = meta(ep, g, q.get("title", ""))
         v.LAST["pin"] = PIN
-        day = dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
-        return v.upload_short(day, slug, out, m, [{"text": x[2]} for x in LINES[ep]], {**v._load(v.CFG, {}), "visibility": "private"})
+        if q:
+            v.LAST["series"] = q.get("series", "toon")
+        day = dt.date.fromisoformat(on) if on else dt.datetime.now(dt.timezone(dt.timedelta(hours=9))).date()
+        return v.upload_short(day, slug, out, m, [{"text": x[2]} for x in LINES[ep]],
+                              {**cfg, "visibility": "schedule" if q else "private", "sample_schedule": bool(q)})
     print(__doc__); return 1
 
 
