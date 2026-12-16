@@ -2236,7 +2236,7 @@ vec3 isleSkin(vec3 c) {
       if (e.code === "KeyV") { driveTP = !driveTP; drvYawPrev = null; }
       if (e.code === "KeyF") { fpsShow = !fpsShow; try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (e) {} const el = $("fps-show"); if (el) el.classList.toggle("hidden", !fpsShow); }
       if (e.code === "Digit3" || e.code === "KeyG") fragAimStart();   // 누르는 동안 궤적, 떼면 던짐
-      if (e.code === "KeyH" || e.code === "Digit4") healReq = true;
+      if (e.code === "KeyH") healReq = true;   // 12/16 BK: 4번은 나중 '기타 무기' 칸(붕대는 H)
       if (e.code === "KeyM") mapBig = !mapBig;
       if (e.code === "KeyC" || e.code === "ControlLeft") crouchToggle = !crouchToggle;
     });
@@ -2863,7 +2863,7 @@ vec3 isleSkin(vec3 c) {
     const hp = f.downed ? 0 : Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);   // 쓰러짐: 체력 0(버티는 막대는 가운데 진행 막대)
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
     if (lastHud.ar !== ar) { lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar; }
-    setText("it-band", `붕대 ${f.bandages}`); setText("it-frag", `수류탄 ${f.frags}`);
+    setText("it-band", f.healUsed ? "붕대 씀" : `붕대 ${f.bandages}`); setText("it-frag", `수류탄 ${f.frags}`);
     const slot = f.slots[f.cur];
     if (slot) {
       const W = S.WEAPONS[slot.w];
@@ -2880,8 +2880,8 @@ vec3 isleSkin(vec3 c) {
         if (i < 2) {
           const s = f.slots[i];
           el.className = "slot" + (s ? "" : " empty") + (f.cur === i && !fragHeld ? " on" : "");
-          el.innerHTML = s ? `<span class="k">${i + 1}</span><div class="n" style="color:${S.TIERS[s.tier].color}">${S.WEAPONS[s.w].kind}</div>${S.WEAPONS[s.w].name}` : `<span class="k">${i + 1}</span><div class="n">빈 칸</div>`;
-        } else { el.className = "slot frag" + (f.frags ? "" : " empty") + (fragHeld ? " on" : ""); el.innerHTML = `<span class="k">G</span><div class="n">수류탄</div>${f.frags}개`; }
+          el.innerHTML = s ? `<span class="k">${i + 1}</span><div class="n" style="color:${S.TIERS[s.tier].color}">${S.WEAPONS[s.w].kind}</div>${S.WEAPONS[s.w].name}` : `<span class="k">${i + 1}</span><div class="n">빈 칸</div>${i ? "보조무기" : "주무기"}`;
+        } else { el.className = "slot frag" + (f.frags ? "" : " empty") + (fragHeld ? " on" : ""); el.innerHTML = `<span class="k">3</span><div class="n">수류탄</div>${f.frags}개`; }
       });
     }
     // 진행 막대(장전·붕대)
@@ -2930,8 +2930,8 @@ vec3 isleSkin(vec3 c) {
       pe.classList.remove("drv");
       if (MOBILE && $("tb-use").textContent !== "줍기") $("tb-use").textContent = "줍기";
       const W = S.WEAPONS[near.w], T = S.TIERS[near.tier || 0];
-      const cur = f.slots[f.cur];
-      const swap = f.slots[0] && f.slots[1] ? ` <span style="opacity:.7">(${cur ? S.WEAPONS[cur.w].kind : ""}와 바꾸기)</span>` : "";
+      const cur = f.slots[S.slotOf(near.w)];   // 12/16: 주운 총은 제 칸(주무기/보조무기)의 총과 바뀜
+      const swap = cur ? ` <span style="opacity:.7">(${S.WEAPONS[cur.w].kind}와 바꾸기)</span>` : "";
       setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}줍기 · <span class="tier" style="color:${T.color}">${T.name}</span> ${W.kind} <span style="opacity:.65;font-size:.85em">${W.name}</span>${swap}`);
       pe.classList.remove("hidden");
       if (MOBILE) $("tb-use").classList.remove("hidden");
@@ -3760,7 +3760,7 @@ vec3 isleSkin(vec3 c) {
     step(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) S.step(st, 1 / 60); processEvents(); return st.time; },
     botsOff() { botsOn = false; st.botsOn = false; },
     botsOn() { botsOn = true; st.botsOn = true; },
-    give(w, tier = 2) { const p = { id: -1, kind: "weapon", w, tier, x: player.x, z: player.z, y: player.y, taken: false }; if (player.slots[0] && player.slots[1]) player.slots[player.cur] = null; S.pickUp(st, player, p); player.ammo[S.WEAPONS[w].ammo] += 90; player.fireCd = 0; return player.slots; },
+    give(w, tier = 2) { const p = { id: -1, kind: "weapon", w, tier, x: player.x, z: player.z, y: player.y, taken: false }; player.slots[S.slotOf(w)] = null; S.pickUp(st, player, p); player.ammo[S.WEAPONS[w].ammo] += 90; player.fireCd = 0; return player.slots; },
     fire(on) { mouseDown = !!on; },
     aim(on) { rmb = !!on; },
     placeBot(id, x, z, faceMe) { const b = st.fighters[id]; if (!b) return; b.x = x; b.z = z; b.y = S.groundAt(st.world, x, z, 99); b.fallT = 0; b.onGround = true; if (faceMe) b.yaw = Math.atan2(-(player.x - x), -(player.z - z)); },
