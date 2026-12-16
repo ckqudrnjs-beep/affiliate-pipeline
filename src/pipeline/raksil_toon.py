@@ -472,7 +472,7 @@ def ep3(t: float, R: dict):
         candy(im, t, wobble=True)
         big_text(im, "동생 5살", 290, color=(255, 255, 255), max_size=250, width=900)
         if 7.7 <= t < 8.75:   # 중간 구독 한 줄 (BK 12/11: 1초 목소리+자막, 끝 카드 없이)
-            big_text(im, "구독해 줘ㅠㅠ", 1180, color=(255, 230, 90), width=760, max_size=240, stroke=(200, 0, 90))
+            big_text(im, "구독해 줘ㅠㅠ", 1420, color=(255, 230, 60), width=880, max_size=240, stroke=(200, 0, 40))
     else:   # 끝 0.3초는 오락기가 첫 장면(새 판)으로 돌아가 처음과 이어짐 (12/16 반복 200% 목표)
         put_screen(im, screen_img("game", 0, {**g, "frame": 30} if t > 10.1 else over))
         end_card(im, t - 8.8, drop=180)   # 자막이 얼굴을 덮지 않게 아재를 내림
@@ -585,8 +585,8 @@ LINES = {
         (5.55, "wife", "[cold] 회의 중에 신기록?", 1.6), (7.25, "uncle", "[excited] 50층이야, 여보!", 1.3),
         (9.35, "uncle", "[shouting] " + SHOUT, 1.6)],
     3: [(0.12, "kid", "그거 쉬운데요?", 1.3), (1.5, "uncle", "[smug] 꼬마야. 잘 봐라.", 1.45),
-        (5.25, "kid", "제 동생 30층 가요.", 1.15), (6.85, "kid", "다섯 살.", 0.85), (7.72, "uncle", "[crying] 구독해 줘어…", 1.0),
-        (8.85, "uncle", "[shouting] " + SHOUT, 1.55)],
+        (5.25, "kid", "제 동생 30층 가요.", 1.15), (6.85, "kid", "다섯 살.", 0.85), (7.72, "uncle", "[crying] 구독해 줘어…", 0.8),
+        (8.7, "uncle", "[shouting] " + SHOUT, 1.3)],
 }
 
 
@@ -646,10 +646,10 @@ SFX = {
     2: [(0.0, "buzz"), (1.4, "click"), (2.2, "click"), (3.0, "heart"), (3.5, "heart"), (3.55, "whoosh"), (4.0, "click"),
         (4.0, "fanfare"), (4.05, "boom"), (8.6, "hangup1"), (10.75, "buzz")],
     3: [(0.0, "pop"), (1.9, "crack"), (2.3, "crack"), (3.0, "ding"), (3.35, "whoosh"), (3.58, "thud"), (3.9, "gameover"),
-        (6.8, "thud"), (6.9, "sob"), (10.2, "pop")],
+        (4.95, "heart"), (6.8, "thud"), (6.9, "sob"), (10.2, "pop")],
 }
 # 정적(반전 앞): 이 구간에는 효과음·배경음 없음
-SILENT = {1: [(5.92, 6.34)], 2: [(5.0, 5.5)], 3: [(4.6, 5.2), (6.4, 6.8)]}
+SILENT = {1: [(5.92, 6.34)], 2: [(5.0, 5.5)], 3: [(4.6, 4.9), (6.5, 6.8)]}
 # 1편 시간 다시 짜기(REMAP)에 맞춤 + 중간 구독 한 줄
 SFX[1] = [(round(new_t(1, a), 3), n) for a, n in SFX[1]]
 SILENT[1] = [(round(new_t(1, a), 3), round(new_t(1, b), 3)) for a, b in SILENT[1]]
@@ -789,6 +789,10 @@ def voice_track(ep: int, total: float):
             raw = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "pipe:0", "-af",
                                   f"atempo={r:.3f}", "-f", "f32le", "pipe:1"], input=c.tobytes(), capture_output=True, check=True).stdout
             c = np.frombuffer(raw, dtype=np.float32).copy()[: int((maxd + 0.15) * SR)]
+        c = c[: max(0, int((total - 0.25 - t) * SR))].copy()   # 반복 지점 0.25초 전에는 목소리가 끝나게 (감독관 3편 2번)
+        f = min(len(c), int(0.06 * SR))
+        if f:
+            c[-f:] *= np.linspace(1.0, 0.0, f, dtype="float32")   # 잘린 끝이 뚝 끊기지 않게
         i = int(t * SR); j = min(len(a), i + len(c)); a[i:j] += c[: j - i]
     return a[: int(total * SR)]
 
