@@ -561,3 +561,9 @@ body.mob #feed { top: 58px; }
 #sens-panel button.on, #sens-panel button.ok { background: rgba(255, 211, 107, .9); color: #2a2110; border-color: transparent; font-weight: 800; }
 #sens-panel [data-inv] { width: 100%; margin: 2px 0 10px; }
 #sens-panel .row { display: flex; gap: 8px; justify-content: flex-end; }
+/* 12/16 소금장터 r1 비평: 폰 낮음에서 아래 물건·무기 글씨가 12px 밑 → 13px, '빛기둥 = 무기' 덧말은 폰에서 숨김(시작 안내 띠에 이미 있음) */
+body.mob #items { font-size: 13px; }
+body.mob #wname { font-size: 13px; }
+body.mob .wn-hint { display: none; }
+/* 12/16 감독관: 667×375 에서 맵 '소금장터' 고르면 날씨 단추가 둘째 줄로 내려가 시작 화면이 넘침 → 낮은 화면에서 단추를 좁히고 설명 줄을 숨김 */
+@media (max-height: 380px) { #opt-row .opt { padding: 2px 10px 2px 12px; gap: 5px; } #opt-row .opt i { display: none; } #opt-desc { display: none; } }
