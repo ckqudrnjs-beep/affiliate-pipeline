@@ -258,5 +258,25 @@
   "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
   "series": "toon",
   "for_date": "2026-12-24"
+ },
+ "2026-12-17-coins-kG2pn-SLSPs": {
+  "id": "kG2pn-SLSPs",
+  "slug": "coins",
+  "title": "동전 물리 시뮬레이션 월급 100개 중 오락실엔 몇 개? | 그 시절 오락실 #8 #shorts",
+  "visibility": "private",
+  "lines": [
+   "[excited] 월급날이다!!",
+   "[curious] 동전 100개, 오락실엔 몇 개?",
+   "[pleading] 구독! 오락실로 가라!",
+   "[panicked] 치킨이 다 먹어!",
+   "[excited] 하나 왔다!!",
+   "[shocked] 어?",
+   "[whispers] 하나만 더...",
+   "[blowing] 후우우~",
+   "[crying] 또 치킨이야?!",
+   "[shouting] 당장 오락실로 와! 프로필 링크!"
+  ],
+  "tts": "elevenlabs",
+  "comment": "몇 개 예상했어요? 여러분 월급은 오락실에 몇 개 가요?"
  }
 }
