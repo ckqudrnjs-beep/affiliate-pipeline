@@ -2471,6 +2471,8 @@ window.ISLE_SIM = (() => {
     if (tgt && !tgt.alive) ai.target = null;
     const slot = f.slots[f.cur];
     const hasGun = f.slots[0] || f.slots[1];
+    // 12/17 감독관: 들고 있는 총이 다 비고 남은 탄도 0 이면(맨손 아님) 싸우지 않고 탄·총을 주우러 감(적 앞에 서서 멍하니 있지 않게)
+    const dry = hasGun && [f.slots[0], f.slots[1]].every(sl => !sl || (sl.mag <= 0 && f.ammo[WEAPONS[sl.w].ammo] <= 0));
     // 더 좋은 총으로 바꾸기
     if (f.slots[0] && f.slots[1]) {
       const d = visible ? Math.hypot(tgt.x - f.x, tgt.z - f.z) : 40;
@@ -2497,7 +2499,7 @@ window.ISLE_SIM = (() => {
     const closeFoe = visible && Math.hypot(tgt.x - f.x, tgt.z - f.z) < 25;
     if (zu === 2) mode = "zone";
     else if (mateDown && !closeFoe) { ai.mate = mateDown; mode = "revive"; }
-    else if ((visible || roomHold || covHold) && !fistSpare && (hasGun || (Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14 && !(tgt.isBot && st.time < 260 * TS)))) mode = ((f.hp < 30 || outnum) && f.bandages > 0 && !outNow) ? (zu ? "zone" : "retreat") : "fight";
+    else if ((visible || roomHold || covHold) && !fistSpare && !dry && (hasGun || (Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14 && !(tgt.isBot && st.time < 260 * TS)))) mode = ((f.hp < 30 || outnum) && f.bandages > 0 && !outNow) ? (zu ? "zone" : "retreat") : "fight";
     else if (mateDown) { ai.mate = mateDown; mode = "revive"; }
     else if (zu || outNow || (outNext && z.stage === "shrink") || (outNext && z.t < (z.phase >= 2 && !ai.novice ? 30 : 18))) mode = "zone";   // 12/15 판 막바지엔 다음 원 안으로 일찍 들어가 자리 잡음
     else if (f.hp < 65 && f.bandages > 0 && st.time - f.hurtT > 2.5) mode = "heal";
@@ -2659,7 +2661,7 @@ window.ISLE_SIM = (() => {
       if (p && p !== po) { ai.pickO = p; ai.pickU = st.time + 4; } else if (!p) ai.pickO = null;
       if (p) { gx = p.x; gz = p.z; gy = p.y; ai.pick = p.id; if (Math.hypot(p.x - f.x, p.z - f.z) < 2.2) inp.use = true; } else ai.pick = -1;
       // 30~40초 넘게 거의 안 움직인 사람은 가장 가까운 봇(총 있음)이 찾아감
-      if (hasGun) { for (const h of st.fighters) {
+      if (hasGun && !dry) { for (const h of st.fighters) {
         if (h.isBot || !h.alive || !h.idleA || st.time - h.idleA.t < 25 || sameTeam(st, h, f)) continue;
         if (zoneHitT(st, h.x, h.z) < 25) continue;   // 12/16 밀물에 잠길(잠긴) 자리에 선 사람은 쫓아가지 않음(밀물이 알아서)
         let near = null, nd = 1e9; for (const o of st.fighters) if (o.isBot && o.alive && !o.downed && !sameTeam(st, o, h) && (o.slots[0] || o.slots[1])) { const dd = Math.hypot(o.x - h.x, o.z - h.z); if (dd < nd) { nd = dd; near = o; } }
@@ -2788,7 +2790,7 @@ window.ISLE_SIM = (() => {
         if (ai.nav) { ai.nav.bad = 1; ai.navD = null; }   // 소금장터: 길 다시 찾음
         // 12/15 고침(BK '가만히 서 있는 봇'): 같은 물건 앞에서 세 번 넘게 끼면 그 물건은 20초 포기하고 크게 돌아 나감(예전엔 바위 틈에서 16초 넘게 제자리)
         ai.stuckN = (ai.stuckN || 0) + 1;
-        if (ai.stuckN >= 3) { if (mode === "loot" && ai.pick >= 0) (ai.ban || (ai.ban = {}))[ai.pick] = st.time + 20; ai.detour = (R() < 0.5 ? 1 : -1) * (2.2 + R() * 0.8); ai.detourT = 2.0; ai.stuckN = 0; }
+        if (ai.stuckN >= 2) { if (mode === "loot" && ai.pick >= 0) (ai.ban || (ai.ban = {}))[ai.pick] = st.time + 20; ai.detour = (R() < 0.5 ? 1 : -1) * (2.2 + R() * 0.8); ai.detourT = 2.0; ai.stuckN = 0; }
       } else ai.stuckN = 0;
       ai.stuckT = 0; ai.lx = f.x; ai.lz = f.z;
     }
