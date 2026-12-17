@@ -172,7 +172,8 @@
       "egbertbouman/youtube-comment-downloader",
       "Unity-Technologies/ml-agents",
       "AgriciDaniel/claude-youtube",
-      "diegomura/omniroute"
+      "diegomura/omniroute",
+      "herder-sh/herder"
     ],
     "held": [
       "FunAudioLLM/CosyVoice",
@@ -191,7 +192,10 @@
       "piqnt/planck.js",
       "ACE-Music/ACE-Music-V1-Flash",
       "zhouxiaoka/autoclip",
-      "kajisho5/ffmpeg-skill"
+      "kajisho5/ffmpeg-skill",
+      "gogoymh/auto-ontology-mcp",
+      "Curt-Park/autology",
+      "vercel-labs/agent-desktop"
     ]
   }
 }
