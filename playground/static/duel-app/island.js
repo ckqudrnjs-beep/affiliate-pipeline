@@ -2521,6 +2521,7 @@ vec3 isleSkin(vec3 c) {
           knob.style.transform = `translate(${dx}px,${dy}px)`;
           touch.mx = dx / m; touch.mz = dy / m;
           touch.sprint = l > 58;
+          base.classList.toggle("quiet", l > 6 && l <= m * 0.55);   // 안쪽 고리 안 = 조용히 걷기(발소리 없음)
         } else if (t.identifier === touch.lookId) {
           const dx = t.clientX - touch.lx, dy = t.clientY - touch.ly;
           touch.lx = t.clientX; touch.ly = t.clientY;
@@ -2532,7 +2533,7 @@ vec3 isleSkin(vec3 c) {
     };
     const endH = e => {
       for (const t of e.changedTouches) {
-        if (t.identifier === touch.moveId) { touch.moveId = null; touch.mx = touch.mz = 0; touch.sprint = false; knob.style.transform = ""; base.style.left = "70px"; base.style.top = "auto"; base.style.bottom = "50px"; }
+        if (t.identifier === touch.moveId) { touch.moveId = null; touch.mx = touch.mz = 0; touch.sprint = false; knob.style.transform = ""; base.classList.remove("quiet"); base.style.left = "70px"; base.style.top = "auto"; base.style.bottom = "50px"; }
         if (t.identifier === touch.lookId) touch.lookId = null;
       }
     };
@@ -2647,6 +2648,7 @@ vec3 isleSkin(vec3 c) {
     inp.fire = mouseDown || touch.fire || firePress; firePress = false;
     inp.ads = rmb || touch.ads;
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
+    inp.walk = !!keys.KeyX;   // 12/17 조용히 걷기(누르고 있기). 휴대폰은 스틱을 살살(55% 안) 밀면 저절로 조용(빠르기 3.0 이하)
     inp.jump = jumpPress; jumpPress = false;
     if (driving && (keys.Space || touch.brake)) inp.jump = true;   // 운전 중 Space·'멈춤'은 누르고 있는 동안 계속 멈춤(한 번 눌림 → 1/60초만 걸리던 것)
     if (inp.jump) { crouchToggle = false; $("tb-crouch") && $("tb-crouch").classList.remove("on"); }
@@ -2761,7 +2763,7 @@ vec3 isleSkin(vec3 c) {
             if (W.cycle) setTimeout(() => A && A.casing && A.casing(W.cycle === "pump" ? "shell" : "brass", 0.05), 300);
           } else {
             const dist = Math.hypot(f.x - ex, f.z - ez);
-            A && A.shootAt(W.audio, dist);
+            if (A && A.shootDir && player.alive) { const d3 = dirTo(f.x, f.y, f.z); A.shootDir(W.audio, dist, d3.pan, d3.back, d3.thru); } else A && A.shootAt(W.audio, dist);
             if (fv && fv.rig && fv.rig.muzzleFlash) { fv.rig.muzzleFlash.visible = true; fv.flashT = 0.05; }
             // 총알 줄 시작점: 이번 그림에서 그 사람이 그려진 총구(차가 달리는 중이면 한 그림 전 자리와 0.3~0.7m 차이) → updateFighters 끝에서 그음
             if (dist < 160) pendTr.push({ fv, ox: e.ox, oy: e.oy - 0.25, oz: e.oz, shots: e.shots });
@@ -3339,10 +3341,10 @@ vec3 isleSkin(vec3 c) {
         rig.postAnimate(dt, !W.melee, 0);
       }
       if (fv.flashT > 0 && (fv.flashT -= dt) <= 0 && rig.muzzleFlash) rig.muzzleFlash.visible = false;
-      // 발소리
-      if (f.onGround && spd > 1 && dist < 28 && player.alive && f.veh < 0) {
+      // 발소리(12/17 소리 방향): 상태별 들리는 거리(조용히 걷기·앉기 = 안 들림, 물은 '철벅' 22m) · 바닥 4가지 · 좌우·뒤·위아래층
+      if (f.onGround && spd > 1 && dist < 26 && player.alive && f.veh < 0) {
         fv.stepT -= dt * (spd > 5.8 ? 1.4 : 1);
-        if (fv.stepT <= 0) { fv.stepT = 0.42; const pan = Math.sin(Math.atan2(-(f.x - player.x), -(f.z - player.z)) - yaw); AUD() && AUD().stepAt && AUD().stepAt(dist, -pan); }
+        if (fv.stepT <= 0) { fv.stepT = 0.42; const so = stepSound(f, spd); if (so.range && dist < so.range) { const d3 = dirTo(f.x, f.y, f.z); AUD() && AUD().stepSurf && AUD().stepSurf(so.surf, dist, so.range, d3.pan, d3.back, d3.thru); } }
       }
       // 이름표: 보이는(가리지 않은) 상대만
       if (doLos) fv.visible = f._mate || (dist < 90 && (spectate ? true : S.canSee(st, spectate || player, f)));
@@ -3583,7 +3585,7 @@ vec3 isleSkin(vec3 c) {
       // 발소리
       if (f.onGround && spd > 1.2 && f.alive) {
         stepAcc += dt * (spd > 5.8 ? 1.45 : 1);
-        if (stepAcc > 0.45) { stepAcc = 0; AUD() && AUD().stepAt && AUD().stepAt(0, 0); }
+        if (stepAcc > 0.45) { stepAcc = 0; const so = stepSound(f, spd); if (so.range) AUD() && AUD().stepSurf && AUD().stepSurf(so.surf, 0); }   // 내 발도 조용히 걸으면 안 남(조용한지 귀로 앎)
       }
     } else if (spectate) {
       const o = spectate;
@@ -3848,6 +3850,20 @@ vec3 isleSkin(vec3 c) {
 
   // ───────── 메인 루프 ─────────
   let fpsAcc = 0, fpsN = 0, fpsNow = 60, frameNo = 0, simAcc = 0;
+  // 12/17 '조용히 걷기·소리 방향' — 소리 쪽 판정(게임 규칙 거리는 island-sim noiseRange 와 같은 표)
+  function stepSound(f, spd) {
+    const w = st.world, gh = S.heightAt(w, f.x, f.z);
+    if (-gh > 0.15 && f.y < 0.3) return { range: 22, surf: "water" };
+    const range = f.quiet ? 0 : f.sprint || spd > 5.8 ? 26 : f.ads ? 10 : 18;
+    const inRoom = S.roomAt && S.roomAt(w, f.x, f.z, 0) >= 0;
+    const surf = inRoom ? "wood" : w.town ? "stone" : f.y - gh > 0.4 ? "wood" : "soft";   // 집 안 = 나무 마루, 소금장터 길·옥상 = 돌, 섬 = 풀·모래(상자·바위 위 = 나무)
+    return { range, surf };
+  }
+  // 소리 난 곳의 방향: pan 좌우(-1 왼쪽 ~ 1 오른쪽) · back 0~1(뒤일수록) · thru = 높이 차 2.2m 넘음(위·아래층)
+  function dirTo(x, y, z) {
+    const o = player, a = Math.atan2(-(x - o.x), -(z - o.z)) - yaw;
+    return { pan: -Math.sin(a), back: Math.max(0, -Math.cos(a)), thru: Math.abs(y - o.y) > 2.2 && Math.hypot(x - o.x, z - o.z) < 14 };
+  }
   function loop(now) {
     requestAnimationFrame(loop);
     if (!st || !vis) return;

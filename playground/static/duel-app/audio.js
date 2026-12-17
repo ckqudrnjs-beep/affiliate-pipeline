@@ -257,6 +257,29 @@ window.FPS_AUDIO = (() => {
     return true;
   }
 
+  // 12/17 에잇섬 '소리 방향'(추가만): 다른 사람 총소리에 좌우·뒤(더 먹먹)·위아래층(천장 너머, 고음 깎임) 넣기.
+  // 머리 전달 함수(HRTF)는 폰에 무거워 안 씀: 좌우 팬 + 거르개 두 개만
+  function dirOut(c, pan, back, thru) {
+    let dest = masterGain;
+    if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (pan || 0) * (thru ? 0.5 : 1))); p.connect(masterGain); dest = p; }
+    const cut = thru ? 600 : back > 0 ? 6500 - 4300 * Math.min(1, back) : 0;
+    if (!cut) return dest;
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = cut; lp.Q.value = 0.5; lp.connect(dest); return lp;
+  }
+  function playGunDir(id, dist, pan, back, thru) {
+    const c = ensure(); const P = GUN[id];
+    if (!c || !masterGain || !P) return false;
+    if (!gunBufs[id]) gunBufs[id] = [0, 1, 2].map(() => makeGunBuffer(c, P));
+    const bufs = gunBufs[id]; let vi = Math.floor(Math.random() * bufs.length); if (vi === bufs._last) vi = (vi + 1) % bufs.length; bufs._last = vi;
+    const t = c.currentTime, far = Math.max(1, dist || 1), vol = P.vol || 0.62;
+    const src = c.createBufferSource(); src.buffer = bufs[vi]; src.playbackRate.value = 0.96 + Math.random() * 0.08;
+    const g = c.createGain(); g.gain.value = 0.85 * (vol / 0.62) / (1 + far / 9) * (thru ? 0.7 : 1);
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = Math.max(900, 16000 / (1 + far / 10));
+    src.connect(lp); lp.connect(g); g.connect(dirOut(c, pan, back, thru));
+    const rs = c.createGain(); rs.gain.value = Math.min(1.6, 0.8 + far / 40) * g.gain.value; lp.connect(rs); rs.connect(ensureReverb(c));
+    src.start(t); src.stop(t + bufs[vi].duration + 0.01);
+    return true;
+  }
   function punch(startFreq, endFreq, dur, type = "triangle", vol = 0.16, delay = 0) {
     const c = ensure();
     if (!c || !masterGain) return;
@@ -503,6 +526,34 @@ window.FPS_AUDIO = (() => {
       nb(c, d, t, 0.035, 700 * r, "lowpass", 0.8, 0.09 * k, 250);
       nb(c, d, t + 0.05 + Math.random() * 0.02, 0.05, Math.min(lpF, 1900 * r), "bandpass", 1.3, 0.06 * k, 900);
     },
+    // 12/17 바닥별 발소리(추가만): surf = wood(나무 마루 '똑똑') · stone(돌·아스팔트 '탁') · soft(풀·모래 '삭') · water('철벅')
+    // dist 0 = 내 발. range = 이 걸음이 들리는 거리(멀수록 작고 먹먹), pan 좌우, back 0~1 뒤쪽, thru = 위아래층(천장 너머)
+    stepSurf(surf, dist = 0, range = 20, pan = 0, back = 0, thru = false) {
+      const c = ensure(); if (!c || !noiseBuf) return;
+      if (dist && dist > range) return;
+      const t = c.currentTime, r = 0.9 + Math.random() * 0.2;
+      const k = dist ? Math.max(0, 1 - dist / range) * 0.9 : 0.8;
+      const d = dist ? dirOut(c, pan, back, thru) : masterGain;
+      const v = thru ? 1.25 : 1;   // 위층 '쿵쿵'은 저음이 남아 또렷
+      if (surf === "water") {
+        nb(c, d, t, 0.16, 1400 * r, "bandpass", 0.9, 0.12 * k, 420);
+        nb(c, d, t + 0.03, 0.22, 2600 * r, "bandpass", 1.6, 0.06 * k, 900);
+        tone(c, d, t, 160 * r, 70, 0.08, "sine", 0.07 * k);
+      } else if (surf === "wood") {
+        tone(c, d, t, 210 * r, 95, 0.07, "triangle", 0.17 * k * v);
+        tone(c, d, t + 0.005, 430 * r, 260, 0.04, "sine", 0.05 * k);
+        nb(c, d, t, 0.03, 1100 * r, "bandpass", 2.2, 0.05 * k, 600);
+      } else if (surf === "stone") {
+        tone(c, d, t, 140 * r, 60, 0.04, "sine", 0.13 * k * v);
+        nb(c, d, t, 0.022, 3200 * r, "bandpass", 1.8, 0.1 * k, 1500);
+        nb(c, d, t + 0.045 + Math.random() * 0.02, 0.03, 2400 * r, "bandpass", 1.6, 0.05 * k, 1200);
+      } else {
+        tone(c, d, t, 110 * r, 50, 0.05, "sine", 0.12 * k * v);
+        nb(c, d, t, 0.06, 900 * r, "lowpass", 0.8, 0.07 * k, 300);
+        nb(c, d, t + 0.05 + Math.random() * 0.02, 0.07, 1700 * r, "bandpass", 1.0, 0.06 * k, 700);
+      }
+    },
+    shootDir(weaponId, dist, pan, back, thru) { playGunDir(weaponId, dist, pan, back, thru); },
     land() {
       punch(115, 28, 0.16, "sine", 0.24, 0);
       punch(185, 52, 0.09, "triangle", 0.14, 0);

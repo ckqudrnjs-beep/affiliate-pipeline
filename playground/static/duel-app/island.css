@@ -124,6 +124,9 @@ body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; max-width: 44vw; font
 #t-move { position: absolute; left: 0; bottom: 0; width: 42%; height: 70%; pointer-events: auto; }
 #t-look { position: absolute; right: 0; top: 0; width: 58%; height: 100%; pointer-events: auto; }
 #t-stick-base { position: absolute; left: 70px; bottom: 50px; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(255, 255, 255, .08); border: 2px solid rgba(255, 255, 255, .25); }
+/* 12/17 조용히 걷기: 막대 안쪽 고리(55%) 안에서 밀면 발소리 없음 → 고리가 은은히 밝아짐 */
+#t-stick-base::after { content: ""; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; border: 1.5px dashed rgba(255, 255, 255, .22); transition: border-color .15s, background .15s; pointer-events: none; }
+#t-stick-base.quiet::after { border: 1.5px solid rgba(150, 230, 220, .75); background: rgba(150, 230, 220, .12); }
 #t-stick { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: rgba(243, 226, 184, .55); }
 .tb { position: absolute; pointer-events: auto; min-width: 48px; min-height: 48px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(10, 26, 32, .5); color: #fff; font-weight: 700; font-size: 12px; line-height: 1; font-family: inherit; padding: 0; }
 .tb.on { background: rgba(63, 208, 196, .5); }

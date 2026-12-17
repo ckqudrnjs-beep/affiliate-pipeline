@@ -1454,7 +1454,7 @@ window.ISLE_SIM = (() => {
       veh: -1, seat: -1, prevEnter: false,
     };
   }
-  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, reload: false, use: false, heal: false, throw: false, smoke: false, slot: -1, revive: false, enter: false }; }
+  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, walk: false, reload: false, use: false, heal: false, throw: false, smoke: false, slot: -1, revive: false, enter: false }; }
 
   function createMatch(seed, opts = {}) {
     seed = (seed >>> 0) || 1;
@@ -1821,10 +1821,12 @@ window.ISLE_SIM = (() => {
     // 이동
     let mx = inp.mx, mz = inp.mz;
     const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-    const sprint = inp.sprint && mz < -0.3 && !f.ads && !f.crouch && f.healT <= 0;
+    const sprint = inp.sprint && !inp.walk && mz < -0.3 && !f.ads && !f.crouch && f.healT <= 0;
     f.sprint = sprint;
     let spd = f.downed ? 1.1 : f.crouch ? 2.6 : sprint ? 7.4 : f.ads ? 3.4 : 5.2;
     if (f.healT > 0) spd = 2.2;
+    // 12/17 BK '유령 스텝': 조용히 걷기(누르고 있기 / 휴대폰 스틱 살살) = 3.0m/s, 발소리 없음. 조용함은 '내가 내려는 빠르기'로 정함(화면 빠르기·기기와 무관)
+    if (inp.walk && !f.downed) spd = Math.min(spd, WALK_Q);
     const depth = -heightAt(w, f.x, f.z);
     if (depth > 0.3) spd *= 0.6;
     const sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
@@ -1861,6 +1863,7 @@ window.ISLE_SIM = (() => {
       if (ri >= 0) { const r = w.rooms[ri], cl = roomLocal(r, nx, nz)[1] > r.hd ? r.lintel : r.ceil; if (f.y + 0.3 < cl && ny + hgt > cl && !(r.hole && inHole(r, nx, nz))) { ny = cl - hgt; if (f.vy > 0) f.vy = 0; } } }   // 2층 계단 위(바닥 구멍)는 천장 없음
     f.moveSpd = Math.hypot(nx - f.x, nz - f.z) / Math.max(dt, 1e-4);
     f.x = nx; f.z = nz;
+    f.quiet = spd * Math.min(1, ml) <= WALK_Q + 0.05 && f.fallT <= 0;
     const g = groundAt(w, f.x, f.z, f.y);
     if (ny <= g) {
       if (!f.onGround && f.vy < -7) st.events.push({ type: "land", f: f.id, v: -f.vy });
@@ -1868,6 +1871,29 @@ window.ISLE_SIM = (() => {
     } else if (ny - g > 0.25 || f.vy > 0) f.onGround = false;
     else { ny = g; f.vy = 0; f.onGround = true; }   // 내리막에 붙어서(땅 위로 인정해야 달리며 내리막에서도 점프됨, 12/13 BK)
     f.y = ny;
+    stepNoise(st, f, dt);
+  }
+  // 12/17 소리 규칙(기획 '조용히 걷기·소리 방향'): 남에게 들리는 발소리 거리(m). 0 = 안 들림.
+  // 물(깊이 0.15m 넘음)에선 어떤 걸음이든 '철벅' 22m → 밀물·바닷가는 조용한 길이 아님
+  const WALK_Q = 3.0;
+  function noiseRange(st, f) {
+    if (!f.alive || f.veh >= 0 || !f.onGround || f.fallT > 0 || f.moveSpd < 1) return 0;
+    if (-heightAt(st.world, f.x, f.z) > 0.15 && f.y < 0.3) return 22;
+    if (f.quiet) return 0;
+    return f.sprint ? 26 : f.ads ? 10 : 18;
+  }
+  // 발소리 한 걸음마다(시간을 쌓아서: 화면 빠르기와 무관) 그 거리 안 봇이 듣는다(같은 편 빼고). 총소리처럼 ai.heard
+  function stepNoise(st, f, dt) {
+    const r = noiseRange(st, f);
+    if (!r) { f.stepAcc = 0; return; }
+    f.stepAcc = (f.stepAcc || 0) + dt * (f.moveSpd > 5.8 ? 1.4 : 1);
+    if (f.stepAcc < 0.45) return;
+    f.stepAcc = 0;
+    for (const o of st.fighters) {
+      if (!o.ai || o === f || !o.alive || (st.teamMode && o.team === f.team)) continue;
+      const dx = o.x - f.x, dz = o.z - f.z;
+      if (dx * dx + dz * dz < r * r && !(o.ai.heard && o.ai.heard.t === st.time)) o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id, step: 1 };
+    }
   }
   function afterMove(st, f, dt) {
     const inp = f.input, wpn = curWeapon(f);
@@ -2774,7 +2800,8 @@ window.ISLE_SIM = (() => {
       inp.sprint = wantRun && Math.abs(rel) < 0.5;
     } else { inp.mx = 0; inp.mz = 0; inp.sprint = false; }
     if (mode !== "fight") inp.ads = false;
-    if (mode !== "fight") inp.crouch = sneak && moving;
+    if (mode !== "fight") inp.crouch = false;
+    inp.walk = mode !== "fight" && sneak && moving;   // 12/17: 몰래 다가갈 땐 조용히 걷기(예전엔 앉아 걷기 — 이제 둘 다 조용, 걷기가 덜 느림)
     // 12/15 싸움이 끝나 적이 안 보이면(줍기·자기장 이동 중) 탄창이 반 아래일 때 미리 장전
     if ((mode === "loot" || mode === "zone") && !ai.novice && slot && slot.mag < WEAPONS[slot.w].mag * 0.5 && f.ammo[WEAPONS[slot.w].ammo] > 0 && f.reloadT <= 0 && f.healT <= 0 && !inp.use) inp.reload = true;
     // 탄 없음 → 다른 칸
@@ -2963,7 +2990,7 @@ window.ISLE_SIM = (() => {
     WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
-    pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist,
+    pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     snapshotFull, restoreFull, zph, TOWN, inHole, blockedAt,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
