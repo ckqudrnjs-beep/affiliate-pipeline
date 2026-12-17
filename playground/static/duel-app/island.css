@@ -474,9 +474,9 @@ body.mob #items { justify-content: flex-start; }
 #equip .tp.none { border-color: rgba(255, 255, 255, .18); box-shadow: none; }
 #equip .tp.none em { color: rgba(255, 255, 255, .55); font-weight: 600; font-size: 13px; text-shadow: none; }
 #equip .eqcap { position: absolute; left: 0; right: 0; bottom: 34px; text-align: center; pointer-events: none; text-shadow: 0 2px 8px rgba(0, 0, 0, .7); }
-#equip .eqcap b { display: block; font-size: 22px; font-weight: 800; }
+#equip .eqcap b { display: inline-block; font-size: 22px; font-weight: 800; padding: 6px 16px 7px; border-radius: 10px; background: rgba(5, 14, 18, .74); box-shadow: 0 4px 16px rgba(0, 0, 0, .35); }
 #equip .eqcap b small { display: block; font-size: 13px; font-weight: 600; opacity: .75; margin-top: 2px; }
-#equip .eqcap .pv { display: inline-block; margin-bottom: 6px; padding: 3px 10px; border-radius: 12px; background: rgba(0, 0, 0, .5); color: #ffd36b; font-size: 12px; font-weight: 700; }
+#equip .eqcap .pv { display: table; margin-left: auto; margin-right: auto; margin-bottom: 6px; padding: 3px 10px; border-radius: 12px; background: rgba(0, 0, 0, .5); color: #ffd36b; font-size: 12px; font-weight: 700; }
 #equip .eqhint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 12px; opacity: .55; pointer-events: none; }
 #equip .eqside { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 16px 18px 12px; background: linear-gradient(180deg, #10262e, #0a1a20); }
 #equip .eqh { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
@@ -526,7 +526,9 @@ body.mob #items { justify-content: flex-start; }
   #equip .eqstage { flex: 0 0 44%; }
   #equip .eqplate { top: 10px; }
   #equip .tp em { font-size: 14px; }
-  #equip .eqcap { left: 12px; right: auto; bottom: 10px; text-align: left; }
+  #equip .eqcap { left: 10px; right: auto; bottom: 8px; text-align: left; }
+  #equip .eqcap .pv { margin-left: 0; }
+  #equip .eqcap b { padding: 4px 10px 5px; }
   #equip .eqcap b { font-size: 16px; }
   #equip .eqcap b small { font-size: 12px; }
   #equip .eqhint { left: auto; right: 12px; bottom: 10px; }
@@ -549,7 +551,7 @@ body.mob #items { justify-content: flex-start; }
   #equip .tp { padding: 4px 12px; }
   #equip .tp em { font-size: 13px; }
   #equip .eqcap { bottom: 8px; }
-  #equip .eqcap b { font-size: 15px; }
+  #equip .eqcap b { font-size: 15px; padding: 4px 10px; }
   #equip .eqcap b small { font-size: 12px; display: inline; margin-left: 6px; }
   #equip .eqhint { display: none; }
   #equip .eqside { padding: 8px 10px 6px; }

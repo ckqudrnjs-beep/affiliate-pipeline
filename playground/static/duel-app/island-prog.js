@@ -41,7 +41,7 @@
     { id: "sandhelm", slot: "helmet", lv: 3, name: "모래 헬멧", col: "#9c8558" },
     { id: "sandgun", slot: "gun", lv: 4, name: "모래 마감", col: "#a8905e", amt: 0.85 },
     { id: "rookie", slot: "tag", lv: 5, name: "섬 신병", col: "#9be15d" },
-    { id: "forest", slot: "suit", lv: 6, name: "숲 위장복", a: "#56703a", b: "#27311d", c: "#8c8b52", d: "#5a4128", pat: "blot" },
+    { id: "forest", slot: "suit", lv: 6, name: "야자잎 군복", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", pat: "frond" },
     { id: "navyhelm", slot: "helmet", lv: 8, name: "남색 헬멧", col: "#33456b" },
     { id: "nightsea", slot: "suit", lv: 10, name: "밤바다 군복", a: "#34507a", b: "#18243c", c: "#6d9cc9", star: 1, pat: "wave" },
     { id: "tidegun", slot: "gun", lv: 12, name: "청록 마감", col: "#2fa39a", amt: 0.9 },
@@ -190,7 +190,7 @@
   }
   let eqSlot = "suit", eqPeek = null, eq3d = false, eqThumbs = null;
   const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본 검정", tag: "칭호 없음" };
-  const PAT_NAME = { blot: "숲 얼룩", brush: "붓질 무늬", wave: "물결 띠", speck: "고운 알갱이", frag: "각진 조각" };
+  const PAT_NAME = { frond: "야자잎 조각", brush: "붓질 무늬", wave: "물결 띠", speck: "고운 알갱이", frag: "각진 조각" };
   const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>';
   function drawPreview(cv) {   // 예전 2D 그림(미리보기 엔진이 없을 때만)
     const g = cv.getContext("2d"), W = cv.width, H = cv.height, c = viewCos();
@@ -233,13 +233,23 @@
       addEventListener("resize", () => { if (!ov.classList.contains("hidden")) sizePrev(); });
     }
     ov.classList.remove("hidden"); eqPeek = null;
-    paintEquip();
-    const PV = window.__islePreview, cv = $("eq-prev");
+    // 3D 를 먼저 정하고 그다음 칸을 그림(처음 열 때도 카드에 실제 그림 캔버스). 모델이 아직이면 2D 로 열고, 준비되는 대로 다시 열지 않아도 3D 로 바꿈
+    clearInterval(eqWait);
+    const ok = try3d(); paintEquip();
+    if (!ok) eqWait = setInterval(() => {
+      if (ov.classList.contains("hidden")) return clearInterval(eqWait);
+      const PV = window.__islePreview; if (PV && PV.ok && PV.ok()) { clearInterval(eqWait); if (try3d()) paintEquip(); }
+    }, 600);
+  }
+  let eqWait = 0;
+  function try3d() {
+    const ov = $("equip"), PV = window.__islePreview, cv = $("eq-prev");
     const pr = PV && PV.open(cv, viewCos(), thumbList(), Math.round(150 * Math.min(2, window.devicePixelRatio || 1)));
     eq3d = !!pr; ov.classList.toggle("flat", !eq3d);
-    if (!eq3d) { cv.width = 320; cv.height = 460; drawPreview(cv); return; }
+    if (!eq3d) { cv.width = 320; cv.height = 460; return false; }
     sizePrev();
     pr.then(th => { if (th) { eqThumbs = th; fillThumbs(); } }).catch(() => {});
+    return true;
   }
   function sizePrev() {   // 미리보기 캔버스 = 보이는 크기 × 화면 배율(2 이하)
     const cv = $("eq-prev"); if (!cv || !eq3d) return;
@@ -247,7 +257,7 @@
     const w = Math.max(64, Math.round(r.width * k)), h = Math.max(64, Math.round(r.height * k));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   }
-  function closeEquip() { const ov = $("equip"); if (ov) ov.classList.add("hidden"); eqPeek = null; if (window.__islePreview) window.__islePreview.close(); }
+  function closeEquip() { clearInterval(eqWait); const ov = $("equip"); if (ov) ov.classList.add("hidden"); eqPeek = null; if (window.__islePreview) window.__islePreview.close(); }
   function fillThumbs() {
     if (!eqThumbs) return;
     for (const c of document.querySelectorAll("#equip canvas.th")) { const t = eqThumbs[c.dataset.k]; if (!t) continue; c.width = t.width; c.height = t.height; c.getContext("2d").drawImage(t, 0, 0); c.classList.add("ok"); }

@@ -1168,8 +1168,8 @@
   // 헬멧 = 몸 높이 위쪽 끝의 올리브 부분. 모두 같은 셰이더 하나(uniform 만 다름) → 새 프로그램·그리기 호출 없음.
   let cosOf = [];   // 사람 번호 → { suit, helmet, gun, tag } (ISLE_PROG 항목). 판(island-sim)에는 안 넘김
   // 12/17 BK '꾸미기 스킨 … 그럴 듯하게': 군복마다 무늬 종류(pat)가 다름 — 모두 우리가 만든 무늬(실제 군·다른 게임 무늬 아님). p = 쉬는 자세 몸 좌표(m) → 솔기 없음, 움직여도 무늬가 천에 붙어 있음
-  //  blot 숲 얼룩(가장자리 또렷한 덩어리 4색) · brush 붓질(가로로 긴 거친 획) · wave 물결 띠 · speck 고운 알갱이(모래·눈) · frag 각진 조각
-  const SKIN_PAT = { blot: 0, brush: 1, wave: 2, speck: 3, frag: 4 };
+  //  frond 야자잎 조각(섬 잎 모양, 이끼·청록·모래) · brush 붓질(가로로 긴 거친 획) · wave 물결 띠 · speck 고운 알갱이(모래·눈) · frag 각진 조각
+  const SKIN_PAT = { frond: 0, brush: 1, wave: 2, speck: 3, frag: 4 };
   const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat;
 vec3 skH3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
 float skGd(vec3 i, vec3 f, vec3 o) { return dot(skH3(i + o) * 2.0 - 1.0, f - o); }
@@ -1183,14 +1183,19 @@ float skE(float v, float t) {
   float w = 0.02;
 #endif
   return smoothstep(t - w, t + w, v); }
+float skLeaf(vec3 p, float cell, float seed, float dens) {   // 칸마다 잎 하나: 방향 d 의 잎줄기, 끝으로 갈수록 좁고 톱니(작은 잎)가 있음
+  vec3 g = p / cell + seed, gi = floor(g), r = skH3(gi + seed), q = g - gi - (0.42 + 0.16 * r);
+  vec3 d = skH3(gi + seed + 7.0) - 0.5; d -= uSkUp * dot(d, uSkUp) * 0.6; d = d / max(length(d), 0.05);   // 잎줄기는 대체로 옆으로 누움
+  float t = dot(q, d), u = t / 0.46, rr = length(q - d * t);
+  float wd = 0.3 * (1.0 - u * u) * (0.15 + 0.85 * pow(abs(sin(u * 11.0 + r.x * 6.3)), 0.7));
+  return step(r.y, dens) * skE(wd - rr, 0.0);
+}
 vec3 skPat(vec3 p, float h) {
   vec3 A = uSkA, B = uSkB, C = uSkC, D = uSkD;
-  if (uSkPat < 0.5) {   // blot: 휘어진 큰 덩어리(약 20cm) + 거친 가장자리 + 작은 짙은 가지
-    vec3 w = p / 0.22 + 0.55 * vec3(skG(p / 0.45 + 3.1), skG(p / 0.45 + 7.7), skG(p / 0.45 + 1.3));
-    float n1 = skG(w) + 0.4 * skG(w * 2.2 + 5.0) + 0.14 * skG(p / 0.03);
-    float n2 = skG(w * 0.85 + 11.0) + 0.4 * skG(w * 2.4 + 9.0) + 0.14 * skG(p / 0.03 + 3.0);
-    float n3 = skG(w * 1.1 + 21.0) + 0.4 * skG(w * 2.6 + 2.0) + 0.14 * skG(p / 0.03 + 6.0);
-    vec3 c = mix(A, C, skE(n2, 0.16)); c = mix(c, D, skE(n3, 0.3)); return mix(c, B, skE(n1, 0.2));
+  if (uSkPat < 0.5) {   // frond: 섬 야자잎 조각(잎줄기 따라 톱니 잎, 약 20cm) 세 겹 — 이끼 바탕·청록 잎·연두 잎·모래 잎
+    vec3 q = p + 0.05 * vec3(skG(p / 0.25), skG(p / 0.25 + 4.0), skG(p / 0.25 + 8.0));
+    vec3 c = mix(A, D, skLeaf(q, 0.3, 0.0, 0.95)); c = mix(c, B, skLeaf(q, 0.27, 13.0, 0.9)); c = mix(c, B, skLeaf(q, 0.23, 41.0, 0.7));
+    return mix(c, C, skLeaf(q, 0.2, 29.0, 0.45));
   }
   if (uSkPat < 1.5) {   // brush: 가로로 길고(약 30cm) 세로로 얇은 붓 자국, 털 같은 끝
     vec3 hz = p - uSkUp * h; float y = h + 0.18 * dot(hz, vec3(0.7, 0.0, 0.7));
@@ -1322,7 +1327,7 @@ vec3 isleSkin(vec3 c) {
       rig.group.traverse(o => { if (o.isMesh && o.geometry && /Ring|Sphere|Capsule/.test(o.geometry.type)) { o.visible = false; o.castShadow = false; } });
       if (rig.iceCage) rig.iceCage.visible = false;
       cosOf[PV_ID] = cos;
-      const F = { id: PV_ID, ai: { state: "idle" } };
+      const F = { id: PV_ID, ai: { state: "fight" } };   // 총을 앞으로 든 자세(쉬는 자세는 개머리판이 어깨 뒤로 튀어나옴)
       if (!dressSoldier(rig, 0, MATE_COL, F) || !rig.skU) return null;
       if (rig.muzzleFlash) rig.muzzleFlash.visible = false;
       if (rig.actions && rig.actions.idle) rig.actions.idle.play();
@@ -1361,8 +1366,9 @@ vec3 isleSkin(vec3 c) {
       else { c.fov = 27; c.position.set(0.55, 1.15, 5.0); c.lookAt(0, 0.86, 0); }
     }
     // 큰 무대 사진기: 고른 칸에 따라 부드럽게 다가감(헬멧 = 위쪽, 총 = 가슴 높이)
-    const FOC = { full: [0.55, 1.12, 5.3, 0.84, 27], helmet: [0.4, 1.45, 3.8, 1.22, 27], gun: [0.6, 1.25, 4.5, 0.98, 27] };
-    let focus = "full", fz = null;
+    const FOC = { full: [0.55, 1.12, 5.3, 0.84, 27], helmet: [0.25, 1.62, 2.3, 1.36, 27], gun: [0.6, 1.25, 4.5, 0.98, 27] };
+    let focus = "full", fz = null, holdT = 0;
+    const HOLD = { helmet: 1.3, gun: 0.95 };
     function frameBig(dt) {
       const T = FOC[focus] || FOC.full; if (!fz) fz = T.slice();
       const a = dt > 0 ? 1 - Math.exp(-dt * 6) : 1; for (let i = 0; i < 5; i++) fz[i] += (T[i] - fz[i]) * a;
@@ -1388,7 +1394,11 @@ vec3 isleSkin(vec3 c) {
       if (!cv || !cv.isConnected) return stop();
       if (now - last < 33) return;   // 30fps 이하
       const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
-      if (!drag) ang += dt * 0.42 * spin;
+      if (!drag) {   // 헬멧·총 칸에서는 잘 보이는 3/4 각도에 머물며 조금만 흔들림, 그 밖엔 천천히 돎
+        const hold = HOLD[focus];
+        if (hold != null && spin) { holdT += dt; const want = hold + 0.28 * Math.sin(holdT * 0.7), d = ((want - ang) % 6.2832 + 9.4248) % 6.2832 - 3.1416; ang += d * (1 - Math.exp(-dt * 3)); }
+        else ang += dt * 0.42 * spin;
+      }
       const t0 = performance.now();
       pose(dt); frameBig(dt); const t1 = performance.now(); draw(cx, cv.width, cv.height);
       const ms = performance.now() - t0; P.n++; P.ms += ms; P.cpu += t1 - t0; P.max = Math.max(P.max, ms);
@@ -1446,6 +1456,7 @@ vec3 isleSkin(vec3 c) {
       },
       set(c, canvas, foc) { cos = c || {}; if (foc) focus = FOC[foc] ? foc : "full"; if (W) dress(cos); if (canvas && canvas !== cv) { cv = canvas; cx = canvas.getContext("2d"); bindDrag(canvas); if (!raf && !busy) { last = 0; raf = requestAnimationFrame(tick); } } },
       spin(on) { spin = on ? 1 : 0; },
+      debug(o) { if (o.ang != null) ang = o.ang; if (o.state && W) W.F.ai.state = o.state; return { ang, focus }; },   // 시험용
       close() { stop(); cv = null; cx = null; fz = null; },
     };
   })();
