@@ -2218,16 +2218,17 @@ vec3 isleSkin(vec3 c) {
     const fbm = (x, y, o) => { let s = 0, a = 0.5, f = 1, t = 0; for (let i = 0; i < o; i++) { s += a * vn(x * f, y * f); t += a; a *= 0.5; f *= 2.03; } return s / t; };
     const dens = new Float32Array(C * C), det = new Float32Array(C * C);
     for (let cell = 0; cell < 4; cell++) {
-      const blobs = [], nb = 5 + Math.floor(rnd() * 4);
-      for (let i = 0; i < nb; i++) { const a = rnd() * 6.283, r = i === 0 ? 0.05 : 0.22 + rnd() * 0.3; blobs.push([Math.cos(a) * r, Math.sin(a) * r * 0.85 + (i ? 0.04 : -0.04), i === 0 ? 0.44 : 0.17 + rnd() * 0.17]); }
+      const blobs = [], nb = 7 + Math.floor(rnd() * 4);   /* 4차: 작은 덩이 더 많이 · 세게 비틂 · 부드럽게 포화 · 잔무늬로 갉음 → 평평한 판·곧은 테두리(폰 세로 이음매) 없음 */
+      for (let i = 0; i < nb; i++) { const a = rnd() * 6.283, r = i === 0 ? 0.04 : 0.12 + rnd() * 0.4; blobs.push([Math.cos(a) * r, Math.sin(a) * r * 0.85, i === 0 ? 0.36 : 0.1 + rnd() * 0.16]); }
       const ox = rnd() * 50, oy = rnd() * 50;
       for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) {
         const px = (x + 0.5) / C * 2 - 1, py = (y + 0.5) / C * 2 - 1;
         // 잡음으로 자리를 비틀어(소용돌이) 덩어리 가장자리가 동글게 끝나지 않게
-        const wx = px + (fbm(px * 2 + ox + 7, py * 2 + oy, 3) - 0.5) * 0.35, wy = py + (fbm(px * 2 + ox, py * 2 + oy + 5, 3) - 0.5) * 0.35;
-        let d = 0; for (const [bx, by, br] of blobs) { const q = ((wx - bx) ** 2 + (wy - by) ** 2) / (br * br); d += Math.exp(-q * 1.4); }
-        const n = fbm(px * 3.2 + ox, py * 3.2 + oy, 5);
-        d *= 0.35 + 1.1 * n;
+        const wx = px + (fbm(px * 2.5 + ox + 7, py * 2.5 + oy, 4) - 0.5) * 0.65, wy = py + (fbm(px * 2.5 + ox, py * 2.5 + oy + 5, 4) - 0.5) * 0.65;
+        let d = 0; for (const [bx, by, br] of blobs) { const q = ((wx - bx) ** 2 + (wy - by) ** 2) / (br * br); d += Math.exp(-q); }
+        d = 1 - Math.exp(-1.5 * d);
+        const n = fbm(px * 4 + ox, py * 4 + oy, 5);
+        d = Math.max(0, Math.min(1, (d - 0.7 * (1 - n) + 0.14) / 0.8));
         d *= Math.min(1, Math.max(0, 0.86 - Math.hypot(px, py)) * 5);   // 칸 끝은 꼭 0(작은 밉맵에서 옆 칸이 번져 네모가 보이지 않게 둘레를 넉넉히 비움)
         dens[y * C + x] = Math.min(1, d);
         det[y * C + x] = fbm(px * 9 + oy, py * 9 + ox, 3);
@@ -2279,13 +2280,13 @@ vec3 isleSkin(vec3 c) {
         float softK(float w) { if (uSoft < 0.5) return 1.0; float sz = -perspectiveDepthToViewZ(texture2D(uDepth, gl_FragCoord.xy / uRes).x, uNear, uFar); return clamp((sz - vZ) / w, 0.0, 1.0); }
         vec4 cellAt(vec2 uv, float cell) { return texture2D(uMap, (clamp(uv, 0.01, 0.99) + vec2(mod(cell, 2.0), floor(cell * 0.5))) * 0.5); }
         void main() {
-          float a, ea = 0.0, aOut = 0.0; vec3 sc = vec3(0.0), ec = vec3(0.0);
-          if (vCell < 3.5) {
-            vec4 t = cellAt(vUv, vCell);
+          float a, ea = 0.0, aOut = 0.0, cell = floor(vCell + 0.001), cool = -0.25 + 1.5 * (vCell - cell); vec3 sc = vec3(0.0), ec = vec3(0.0);   /* 4차: 칸 번호의 소수 = 불덩이 식음(0 = 뜨거움) */
+          if (cell < 3.5) {
+            vec4 t = cellAt(vUv, cell);
           #ifdef HQ
             // 두 번째 무늬를 천천히 돌려 겹침: 연기 속이 꿈틀거림
             float r2 = uTime * 0.07 + vAux.x; vec2 d2 = vUv - 0.5; vec2 u2 = vec2(cos(r2) * d2.x - sin(r2) * d2.y, sin(r2) * d2.x + cos(r2) * d2.y) * 1.15 + 0.5;
-            vec4 t2 = cellAt(u2, mod(vCell + 1.0, 4.0)); t.a *= 0.7 + 0.6 * t2.a * t2.b; t.rg = mix(t.rg, t2.rg, 0.3); t.b = mix(t.b, t2.b, 0.4);
+            vec4 t2 = cellAt(u2, mod(cell + 1.0, 4.0)); t.a *= 0.7 + 0.6 * t2.a * t2.b; t.rg = mix(t.rg, t2.rg, 0.3); t.b = mix(t.b, t2.b, 0.4);
           #endif
             float d = t.a * (0.75 + 0.5 * t.b), ero = vAux.z;
             a = smoothstep(ero, ero + 0.45, d * 1.35) * vCol.a * smoothstep(0.0, 1.0, vH + (t.b - 0.5) * 0.8 + 0.15) * softK(0.45);   /* 3차: 가장자리 부드럽게, 땅 흐림 0~1.2m 를 잔무늬로 흩어 가로 일자 없앰 */
@@ -2296,12 +2297,15 @@ vec3 isleSkin(vec3 c) {
             float sky = clamp(dot(n.xy, vUp) * 0.5 + 0.5, 0.0, 1.0);
             vec3 col = mix(uShade, uLit, clamp(dif * 0.8 + sky * 0.25, 0.0, 1.0)) * vCol.rgb * (0.66 + 0.34 * smoothstep(0.1, 2.5, vH));   // 땅 가까운 아래쪽은 짙은 그늘
             col += uLit * pow(max(0.0, -L.z), 4.0) * (1.0 - smoothstep(0.1, 0.7, d)) * 0.12;   // 해를 등진 얇은 가장자리가 빛남
-            vec3 e = vec3(0.0); float h = vAux.y;
-            if (h > 0.0) { float hh = clamp(h * (0.35 + 1.1 * d), 0.0, 1.6); e = mix(vec3(0.5, 0.06, 0.0), vec3(1.0, 0.42, 0.06), smoothstep(0.0, 0.6, hh)); e = mix(e, vec3(1.0, 0.86, 0.55), smoothstep(1.05, 1.6, hh)) * hh * 2.6; }
-            sc = col; ec = e; ea = a; aOut = a * (1.0 - vAux.w);
+            vec3 e = vec3(0.0); float h = vAux.y, hl = 0.0;
+            /* 4차(감독 1): 불은 가장자리를 어둡게(갈색 테) 섞지 않고 알파로만 사라짐. 0.15초부터 잔무늬 따라 조각조각 식어 검은 그을음에 녹아듦(식은 곳만 그을음이 가림) */
+            if (h > 0.0) { hl = h * smoothstep(cool - 0.25, cool + 0.25, d * 0.75 + t.b * 0.25); float hh = clamp(hl * (0.7 + 0.35 * d), 0.0, 1.6);
+              e = mix(vec3(0.9, 0.2, 0.03), vec3(1.0, 0.45, 0.08), smoothstep(0.2, 0.8, hh)); e = mix(e, vec3(1.0, 0.8, 0.45), smoothstep(1.15, 1.6, hh)) * hh * 1.7; }
+            float hot = min(1.0, hl * 1.4);
+            sc = mix(col, vec3(0.22, 0.07, 0.02), hot); ec = e; ea = a; aOut = a * (1.0 - max(vAux.w, hot * 0.4));
           } else {
             vec2 p = vUv * 2.0 - 1.0;
-            a = vCell < 4.5 ? (1.0 - smoothstep(0.0, 1.0, abs(p.y))) * (1.0 - abs(p.x)) * smoothstep(1.0, 0.6, abs(p.x)) : pow(max(0.0, 1.0 - length(p)), 2.2);
+            a = cell < 4.5 ? (1.0 - smoothstep(0.0, 1.0, abs(p.y))) * (1.0 - abs(p.x)) * smoothstep(1.0, 0.6, abs(p.x)) : pow(max(0.0, 1.0 - length(p)), 2.2);
             a *= vCol.a * softK(0.4); if (a < 0.004) discard;
             ec = vCol.rgb * 2.2; ea = a;
           }
@@ -2315,7 +2319,7 @@ vec3 isleSkin(vec3 c) {
             sc = mix(sc, fogColor, fogF); ec *= 1.0 - fogF;
           #endif
           #ifdef TONE_MAPPING
-            sc = toneMapping(sc); ec = min(toneMapping(ec), vec3(1.0, 0.72, 0.35)); ea *= 0.5;   // 후처리 없는 폰: 불이 하얗게 타지 않게 색 상한(2차 비평 4)
+            sc = toneMapping(sc); ec = min(toneMapping(ec), vec3(1.0, 0.68, 0.3)); ea *= 0.7;   // 후처리 없는 폰: 불이 하얗게 타지 않게 색 상한(2차 비평 4)
           #endif
           sc = linearToOutputTexel(vec4(sc, 1.0)).rgb; ec = linearToOutputTexel(vec4(ec, 1.0)).rgb;
           gl_FragColor = vec4(sc * a + ec * ea, aOut);
@@ -2483,7 +2487,7 @@ vec3 isleSkin(vec3 c) {
   }
   function bPart(o) {
     const B = blast, p = B.P[B.pi++ % B.N];
-    Object.assign(p, { r: 0, cc: null, cell: (Math.random() * 4) | 0, spin: (Math.random() - 0.5) * 0.8, rot: Math.random() * 6.283, gy: -1e4, asp: 1, fall: 0, heat: 0, delay: 0 }, o); p.max = p.life; p.rx = Math.random() * 6; p.ry = Math.random() * 6;
+    Object.assign(p, { r: 0, cc: null, cell: (Math.random() * 4) | 0, spin: (Math.random() - 0.5) * 0.8, rot: Math.random() * 6.283, gy: -1e4, asp: 1, fall: 0, heat: 0, delay: 0, cr: 0.5 }, o); p.max = p.life; p.rx = Math.random() * 6; p.ry = Math.random() * 6;
     return p;
   }
   // kind: 0 콩알탄, 1 차 부서짐(연기 많고 불 적게)
@@ -2494,11 +2498,12 @@ vec3 isleSkin(vec3 c) {
     // 번쩍(아주 잠깐, 더하기 빛)
     bPart({ k: 7, life: 0.085, x, y: y + 0.7, z, s0: 5.5, s1: 8, cell: 5, gy: gy - 5 });
     // 불덩이: 속이 하얗게 타다 주황·빨강으로 식고 → 검은 그을음 연기가 되어 오르며 퍼짐
-    for (let i = 0; i < cnt(kind ? 4 : 7); i++) { const a = R() * 6.28, rr = R() * 0.6; bPart({ k: 1, life: 2.0 + R() * 1.0, x: x + Math.cos(a) * rr, y: y + 0.5 + R() * 0.6, z: z + Math.sin(a) * rr, vx: Math.cos(a) * 3.5, vy: 2.2 + R() * 2.2, vz: Math.sin(a) * 3.5, s0: 0.7, s1: (2.4 + R() * 1.0) * big, g: 0, drag: 3.2, gy, heat: 0.72 + R() * 0.12 }); }
+    /* 4차(감독 1): 크기·자리·속도를 흩어 원판 하나로 안 보이게(큰 것 몇·작은 것 여럿, 위아래로 길게) */
+    for (let i = 0, nf = cnt(kind ? 5 : 9); i < nf; i++) { const a = R() * 6.28, rr = 0.2 + R() * 0.9, sz = i < 2 ? 2.4 + R() * 0.8 : 1.1 + R() * 1.3, sp = 1.5 + R() * 3.5; bPart({ k: 1, life: 1.8 + R() * 1.2, x: x + Math.cos(a) * rr, y: y + 0.3 + R() * 1.3, z: z + Math.sin(a) * rr, vx: Math.cos(a) * sp, vy: 1.2 + R() * 3.5, vz: Math.sin(a) * sp, s0: 0.4 + R() * 0.4, s1: sz * big, g: 0, drag: 3.2, gy, heat: 0.66 + R() * 0.2, cr: 0.3 + R() * 0.2, asp: 0.8 + R() * 0.5 }); }
     // 연기 기둥: 진한 그을음색에서 회색으로 옅어지며 오르고 퍼짐, 4.5~7.5초
     for (let i = 0; i < cnt(kind ? 14 : 10); i++) { const a = R() * 6.28, rr = R() * 0.8, up = 1.5 + R() * 2.0; bPart({ k: 2, life: 4.5 + R() * 3, x: x + Math.cos(a) * rr, y: y + 0.5 + R() * 1.1, z: z + Math.sin(a) * rr, vx: Math.cos(a) * 0.7 + wx, vy: up, vz: Math.sin(a) * 0.7 + wz, s0: 0.9, s1: (3.2 + R() * 1.5) * big, g: 0, drag: 0.55, gy }); }
     // 흙 분수: 땅에서 위로 솟았다 떨어지는 흙 덩이 연기
-    if (y - gy < 1.5) for (let i = 0; i < cnt(7); i++) { const a = R() * 6.28, h = 1.5 + R() * 2.2; bPart({ k: 5, life: 1.0 + R() * 0.7, x: x + Math.cos(a) * 0.3, y: gy + 0.3, z: z + Math.sin(a) * 0.3, vx: Math.cos(a) * h, vy: 6 + R() * 5, vz: Math.sin(a) * h, s0: 0.45, s1: (1.4 + R() * 0.7) * big, g: -11, drag: 0.7, gy, cc: [dc[0] * 0.7, dc[1] * 0.7, dc[2] * 0.7], fall: 1 }); }
+    if (y - gy < 1.5) for (let i = 0; i < cnt(7); i++) { const a = R() * 6.28, h = 1.5 + R() * 2.2; bPart({ k: 5, life: 1.0 + R() * 0.7, x: x + Math.cos(a) * 0.3, y: gy + 0.3, z: z + Math.sin(a) * 0.3, vx: Math.cos(a) * h, vy: 6 + R() * 5, vz: Math.sin(a) * h, s0: 0.45, s1: (1.4 + R() * 0.7) * big, g: -11, drag: 0.7, gy, cc: [dc[0] * 0.45, dc[1] * 0.42, dc[2] * 0.4], fall: 1 });   /* 4차(감독 4): 검은 연기 속 밝은 동그라미 = 흙 분수 → 어둡게 */ }
     // 먼지 고리: 땅을 타고 빠르게 퍼졌다 멈추며 옅어짐(납작)
     for (let i = 0; i < cnt(12); i++) { const a = (i / cnt(12)) * 6.28 + R() * 0.4, sp = 7.5 + R() * 3.5; bPart({ k: 5, life: 1.6 + R() * 1.0, x: x + Math.cos(a) * 0.6, y: gy + 0.45, z: z + Math.sin(a) * 0.6, vx: Math.cos(a) * sp, vy: 0.4 + R() * 0.6, vz: Math.sin(a) * sp, s0: 0.7, s1: (2.6 + R() * 1.0) * big, g: 0, drag: 2.6, gy, cc: dc, asp: 1.5 }); }
     // 낮게 남는 먼지: 터진 자리 위에 옅게 몇 초 떠 있음
@@ -2525,8 +2530,8 @@ vec3 isleSkin(vec3 c) {
         p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.spin * dt;
         if (p.fall && p.vy < 0) { const gh = S.heightAt(st.world, p.x, p.z) + 0.3; if (p.y < gh) { p.y = gh; p.vy = 0; p.vx *= 0.5; p.vz *= 0.5; } }
         if (p.k === 3) { const gh = S.heightAt(st.world, p.x, p.z) + p.s0 * 0.6; if (p.y < gh) { p.y = gh; p.vy = Math.abs(p.vy) * 0.25; p.vx *= 0.45; p.vz *= 0.45; if (p.vy < 0.6) p.vy = 0; } p.rx += dt * 9 * Math.hypot(p.vx, p.vz) * 0.3; p.ry += dt * 7;
-          s = age < p.delay ? 0 : p.s0; a = p.life < 0.3 ? p.life / 0.3 : 1; if (p.life <= 0) { a = 0; s = 0; }   // 불덩이 속 검은 점박이 방지: 0.08초 뒤 등장
-          B.e.set(p.rx, p.ry, 0); B.q.setFromEuler(B.e); B.m.compose(B.p.set(p.x, p.y, p.z), B.q, B.sv.set(s, s * 0.62, s * 0.8)); B.mesh.setMatrixAt(top, B.m); B.col.setXYZW(top, p.cc[0], p.cc[1], p.cc[2], a); top++;
+          s = age < p.delay || (p.x - camera.position.x) ** 2 + (p.y - camera.position.y) ** 2 + (p.z - camera.position.z) ** 2 < 4 ? 0 : p.s0; a = p.life < 0.3 ? p.life / 0.3 : 1;   /* 4차: 2m 안 조각은 안 그림(화면 가득 큰 다면체 방지) */ if (p.life <= 0) { a = 0; s = 0; }   // 불덩이 속 검은 점박이 방지: 0.08초 뒤 등장
+          B.e.set(p.rx, p.ry, 0); B.q.setFromEuler(B.e); B.m.compose(B.p.set(p.x, p.y, p.z), B.q, B.sv.set(s, s * 0.62, s * 0.8)); B.mesh.setMatrixAt(top, B.m); const gl = Math.min(1, Math.max(0, 1 - (age - p.delay) / 0.4)); B.col.setXYZW(top, p.cc[0] + (1.1 - p.cc[0]) * gl, p.cc[1] + (0.45 - p.cc[1]) * gl, p.cc[2] + (0.12 - p.cc[2]) * gl, a); top++;   /* 4차: 처음엔 달궈진 조각(불 속 검은 점 방지) */
           continue;
         }
         if (p.life <= 0) continue;
@@ -2534,11 +2539,12 @@ vec3 isleSkin(vec3 c) {
         if (p.k === 7) { s = p.s0 + (p.s1 - p.s0) * k; r = 1; g = 0.88; b = 0.68; a = 1 - k * k; add = 1; pull = 0; }
         else if (p.k === 1) {   // 불덩이 → 그을음
           s = p.s0 + (p.s1 - p.s0) * (1 - Math.pow(1 - Math.min(1, age / 0.45), 3)) + age * 0.35;
-          heat = p.heat * Math.pow(Math.max(0, 1 - age / 0.42), 1.4) + Math.max(0, 1 - age / 0.06) * 0.55; /* 흰 속은 0.06초 안에 꺼짐 */ const sl = Math.min(1, age / 1.5); r = 0.09 + 0.2 * sl; g = 0.085 + 0.19 * sl; b = 0.08 + 0.18 * sl;
-          a = Math.min(1, age / 0.03) * (age < 0.5 ? 1 : Math.pow(1 - (age - 0.5) / (p.max - 0.5), 1.3) * 0.92); add = Math.min(0.85, heat * 0.75); ero = 0.04 + 0.4 * k;
+          heat = p.heat * Math.pow(Math.max(0, 1 - age / 0.65), 0.9) + Math.max(0, 1 - age / 0.06) * 0.55; /* 흰 속은 0.06초 안에 꺼짐 */ const sl = Math.min(1, age / 1.5); r = 0.09 + 0.2 * sl; g = 0.085 + 0.19 * sl; b = 0.08 + 0.18 * sl;
+          a = Math.min(1, age / 0.03) * (age < 0.5 ? 1 : Math.pow(1 - (age - 0.5) / (p.max - 0.5), 1.3) * 0.92); ero = 0.04 + 0.4 * k;
+          cell += Math.min(0.95, Math.max(0, (age - 0.15) / p.cr) * 0.95);   /* 0.15초부터 잔무늬 따라 식음(셰이더) */
         } else if (p.k === 2) {
-          s = p.s0 + (p.s1 - p.s0) * (1 - (1 - k) * (1 - k)); const l = 0.11 + 0.32 * Math.min(1, k * 1.7); r = l * 1.02; g = l; b = l * 0.96;
-          heat = Math.max(0, 1 - age / 0.2) * 0.55; a = Math.min(1, age / 0.08) * 0.88 * Math.pow(1 - k, 1.1); ero = 0.05 + 0.5 * k;
+          s = p.s0 + (p.s1 - p.s0) * (1 - (1 - k) * (1 - k)); const l = 0.1 + 0.3 * Math.min(1, Math.max(0, age - 0.6) / 2.2); r = l * 1.02; g = l; b = l * 0.96;   /* 4차: 불덩이가 식는 동안은 그을음색 그대로(밝은 반점·회색 점 없음) */
+          a = Math.min(1, age / 0.35) * 0.88 * Math.pow(1 - k, 1.1); ero = 0.05 + 0.5 * k;
         } else if (p.k === 4) {   // 불티 줄: 화면에서 날아가는 쪽으로 늘임
           s = p.s0 + (p.s1 - p.s0) * k; const vr = p.vx * B.cr.x + p.vy * B.cr.y + p.vz * B.cr.z, vu = p.vx * B.cu.x + p.vy * B.cu.y + p.vz * B.cu.z;
           rot = Math.atan2(vu, vr); asp = Math.min(7, Math.max(2, Math.hypot(vr, vu) * 0.035 / s)); r = 1; g = 0.72 + 0.2 * (1 - k); b = 0.35 + 0.3 * (1 - k); a = 0.5 * (1 - k * k); /* 짧게·옅게(연기 앞 흰 세로줄 방지) */ pull = 0;
