@@ -4,6 +4,7 @@
   - data/api_usage/<회차 시작일>.json  API 크레딧 장부 (claude_jobs·credit_burn 이 적음)
   - config/paid_services.json         구독·크레딧 목록, 회차별 크레딧 금액(확인된 것만 상한에 씀)
   - data/cost/claude_usage.json        BK 가 본 Settings > Usage 기록 (주간 %, 5시간 한도 걸림, Duet 크레딧)
+  - data/cost/elevenlabs_usage.json    점검 때 ElevenLabs account_get_usage 로 본 사용량 (BK 12/17 '아껴 써야 돼')
 출력: 한국어 짧은 보고(마크다운). 총괄 에이전트(.claude/agents/cost-overseer.md)가 이걸로 저녁 정리 한 묶음을 쓴다.
 기준: docs/COST_OVERSIGHT.md
 
@@ -22,6 +23,7 @@ from . import claude_jobs as cj
 ROOT = cj.ROOT
 PAID = ROOT / "config/paid_services.json"
 USAGE_LOG = ROOT / "data/cost/claude_usage.json"
+ELEVEN_LOG = ROOT / "data/cost/elevenlabs_usage.json"
 
 # 울트라 유지/하향 기준 (docs/COST_OVERSIGHT.md §2). Max 주간 한도 = 울트라의 절반(Pro 5배 vs 10배).
 KEEP_PCT = 50      # 울트라 주간 사용량이 이 % 이상인 주가 있으면 Max 로는 그 주에 멈춘다 → 유지
@@ -144,6 +146,32 @@ def budget_lines(paid: dict) -> list[str]:
     return out
 
 
+def eleven_lines(paid: dict, log: list[dict], today: dt.date) -> list[str]:
+    """ElevenLabs 크레딧: 남은 양, 다음 초기화까지 하루 몫, 쇼츠 몇 편 남았는지, 한도 넘을 조짐 (BK 12/17)."""
+    rule = next((c for c in paid.get("credits", []) if c["name"].startswith("ElevenLabs")), None)
+    if not rule:
+        return []
+    if not log:
+        return ["**ElevenLabs** 기록 없음 → 점검 때 account_get_usage 값을 data/cost/elevenlabs_usage.json 에 적기."]
+    last = sorted(log, key=lambda r: r["seen"])[-1]
+    used, limit = last["used"], last.get("limit", rule["monthly"])
+    cap, per = rule.get("month_cap", limit), rule.get("per_short_cap", 800)
+    reset = dt.date.fromisoformat(last.get("reset", rule["next_reset"]))
+    seen = dt.date.fromisoformat(last["seen"])
+    if seen < reset <= today:
+        return [f"**ElevenLabs** {md(reset.isoformat())} 초기화가 지남 → 새 사용량 기록 필요(마지막 {md(last['seen'])} {used:,}/{limit:,})."]
+    days = max((reset - today).days, 1)
+    room = max(cap - used, 0)
+    out = [f"**ElevenLabs** {md(last['seen'])} 기록 {used:,}/{limit:,} 사용({round(used * 100 / limit)}%), "
+           f"우리 한도 {cap:,}까지 {room:,} 남음 → {md(reset.isoformat())} 초기화까지 하루 {room // days:,}, 쇼츠 약 {room // per}편(편당 {per} 이하)."]
+    if used >= limit * rule.get("warn_pct", 70) / 100:
+        out.append(f"⚠️ ElevenLabs {rule.get('warn_pct', 70)}% 넘음 → 해설 쇼츠 말고는 음성 생성 멈춤.")
+    stale = (today - seen).days >= 4
+    if stale:
+        out.append("ElevenLabs 기록이 4일 넘음 → 이번 점검에서 account_get_usage 로 새로 적기.")
+    return out
+
+
 def _default(paid: dict) -> str:
     return next((s.get("default_verdict") for s in paid.get("subscriptions", []) if s.get("default_verdict")), "유지")
 
@@ -219,6 +247,9 @@ def report(today: dt.date | None = None) -> str:
             lines.append("BK 1분: **월요일 저녁** https://claude.ai/settings/usage 화면 한 장(주간 %, Fable 칸, Duet 크레딧, 5시간 한도에 걸린 적 있는지). 월요일 화면만 울트라 판정에 쓰임.")
     elif last is None or last.get("seen", last["week_of"]) <= (today - dt.timedelta(days=7)).isoformat():
         lines.append("BK 1분: 저녁에 https://claude.ai/settings/usage 화면 한 장(주간 %, Fable 칸, Duet 크레딧). 한도에 걸리는지 보려고 씀.")
+    eleven = eleven_lines(paid, _load(ELEVEN_LOG, []), today)
+    if eleven:
+        lines += [""] + eleven
     soon = upcoming(paid, today)
     if soon:
         lines += ["", "**다가오는 결제·결정:** " + " / ".join(soon)]

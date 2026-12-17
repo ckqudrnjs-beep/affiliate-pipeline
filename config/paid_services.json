@@ -46,6 +46,16 @@
    "why": "끊어진 하늘 3D (쓸 때마다 BK 확인)",
    "remind": "2027-02-03 해지 알림 예약됨",
    "check": "https://www.meshy.ai/settings/subscription"
+  },
+  {
+   "name": "ElevenLabs Starter",
+   "usd_month": 6,
+   "since": "2026-12-14",
+   "renews_day": 14,
+   "next_charge": "2027-01-14",
+   "why": "5락실 쇼츠 BK 목소리(복제 'BK') 해설. 첫 달 1달러, 그 뒤 월 6달러",
+   "check": "ElevenLabs account_get_usage 도구 또는 https://elevenlabs.io/app/subscription",
+   "remind": "1/11 20:00 유지·해지 알림 예약됨"
   }
  ],
  "credits": [
@@ -83,6 +93,17 @@
    "state": "이미지·영상만 가능. 삼촌 AI 영상 제작은 12/5 중단, 새 Veo 클립은 금화 금지 등 규칙. 지금 쓰는 곳 없음",
    "uses": "쓸 수 있는 곳 후보: 5락실 롱폼·쇼츠 짧은 인트로 컷(글자 없는 장면), 사이트 글 대표 그림. 게임 그림은 0원 코드 그림이 기본(BK 12/13)",
    "keep_check": "매달 사라지는지 확인 → 쓸 곳이 없으면 구독 등급을 낮추는 쪽"
+  },
+  {
+   "name": "ElevenLabs 크레딧",
+   "monthly": 40000,
+   "resets": "매달 14일 00:32 KST (다음 1/14)",
+   "next_reset": "2027-01-14",
+   "per_short_cap": 800,
+   "month_cap": 30000,
+   "warn_pct": 70,
+   "rule": "BK 12/17 '아껴 써야 돼, 관리해 줘'. 쇼츠 1편 800 이하(12/17 실제 약 780), 대본 전체 다시 뽑기 금지(틀린 줄만 1번 다시), 한 달 30,000 까지(25% 여유), 70% 넘으면 해설 쇼츠 말고는 멈춤. 매번 생성 전 account_get_usage 로 남은 양 확인",
+   "log": "data/cost/elevenlabs_usage.json (점검 때 account_get_usage 값을 적음)"
   }
  ],
  "api_cycle_day": 15,
