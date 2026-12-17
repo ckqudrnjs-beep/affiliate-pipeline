@@ -241,7 +241,8 @@ window.ISLE_TOWN = (() => {
     });
     // 12/17: 마을 표지석 글씨(돌 빛 바탕에 새긴 글자, 512×192 칸 at 512,320)
     // 5차: 화강암 점무늬 칸(0,320 256×192, 바탕 투명 · 밝고 어두운 알갱이)
-    { const R = ISLE_SIM.rng(322); g.clearRect(0, 320, 512, 192); for (let k = 0; k < 700; k++) { const v = R() < 0.55 ? 100 + R() * 30 : 180 + R() * 25; g.fillStyle = `rgb(${v | 0},${(v - 3) | 0},${(v - 6) | 0})`; g.fillRect(R() * 254, 320 + R() * 190, 1 + R() * 1.6, 1 + R() * 1.6); } }
+    { const R = ISLE_SIM.rng(322); g.fillStyle = "#9a9996"; g.fillRect(0, 320, 256, 192);   // 6차: 불투명 화강암 판(회색 바탕 + 검정·짙은 회색·흰 알갱이 촘촘·작게) — 콘크리트 결·이음선을 덮음
+      for (let k = 0; k < 9000; k++) { const q = R(), v = q < 0.3 ? 40 + R() * 30 : q < 0.75 ? 115 + R() * 40 : 190 + R() * 40; g.fillStyle = `rgb(${v | 0},${v | 0},${(v - 2) | 0})`; const s = R() < 0.8 ? 1 : 2; g.fillRect(Math.floor(R() * 256), 320 + Math.floor(R() * 192), s, s); } }
     // 4차 비평 '밝은 스티커처럼 떠 보임': 바탕은 투명(글자만, M.plaque alphaTest) → 비석 돌결이 그대로 보이고 글자만 새긴 듯
     { const x = 512, y = 320; g.clearRect(x, y, 512, 192);
       g.font = "bold 112px 'Noto Serif KR','Nanum Myeongjo','Batang',serif"; g.textAlign = "center"; g.textBaseline = "middle";
@@ -333,12 +334,13 @@ window.ISLE_TOWN = (() => {
     g.v += ICO0.length;
   }
   // 5차 비평 '각진 연두 덩이 → 회양목': 잎 알파 카드 3장 교차 묶음(느티나무 잎 카드 재사용, 묶음당 삼각형 6). 아래 어둡고 위 밝게, 바깥·위로 기운 법선
-  function cardBush(g, x, y, z, rx, ry, seed, k = 1) {
+  function cardBush(g, x, y, z, rx, ry, seed, k = 1, tilt = 0) {   // tilt: 위 모서리를 옆으로 밀어 기울임(라디안 근사, 6차 ±15°)
     const a0 = hash(seed) * Math.PI, U = [[0, 0], [1, 0], [1, 1], [0, 1]];
     for (let j = 0; j < 3; j++) { const a = a0 + j * Math.PI / 3, dx = Math.cos(a) * rx, dz = Math.sin(a) * rx, v0 = g.v, fl = hash(seed + j * 3.3) < 0.5;
-      const P = [[x - dx, y - ry, z - dz], [x + dx, y - ry, z + dz], [x + dx, y + ry, z + dz], [x - dx, y + ry, z - dz]];
+      const tw = Math.sin(tilt + (hash(seed + j * 5.1) - 0.5) * 0.3) * ry, tx = -Math.sin(a) * tw, tz = Math.cos(a) * tw;   // 판 면에 수직으로 기울임
+      const P = [[x - dx, y - ry, z - dz], [x + dx, y - ry, z + dz], [x + dx + tx, y + ry, z + dz + tz], [x - dx + tx, y + ry, z - dz + tz]];
       P.forEach((q, i) => { g.p.push(q[0], q[1], q[2]); const top = i > 1, sx = (q[0] - x) / (rx || 1), sz = (q[2] - z) / (rx || 1), nl = Math.hypot(sx * 0.6, top ? 0.85 : 0.35, sz * 0.6); g.n.push(sx * 0.6 / nl, (top ? 0.85 : 0.35) / nl, sz * 0.6 / nl);
-        const uv = U[fl ? [1, 0, 3, 2][i] : i]; g.u.push(uv[0], uv[1]); const b = (top ? 1.08 : 0.5) * k; g.c.push(b * 0.92, b, b * 0.8); });
+        const uv = U[fl ? [1, 0, 3, 2][i] : i]; g.u.push(uv[0], uv[1]); const b = (top ? 0.95 : 0.45) * k; g.c.push(b * 0.8, b, b * 0.68); });   // 6차: 누런 역광 얼룩 → 빨강 줄여 노란 기 뺌
       g.i.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); g.v += 4; }
   }
   const lin = v => v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
@@ -414,7 +416,7 @@ window.ISLE_TOWN = (() => {
       }
       const s = P(u, base + 0.11); box(ct, s[0], y0 - 0.06, s[1], ww / 2 + 0.26, 0.055, 0.12, rot, TILE.concrete, CONC[0], { skip: LOW ? "-z+x-x" : "-z" });   // 창턱(r1 보다 두껍고 앞으로)
       if (R < 0.16 && y0 > G + 2) { const a = P(u + (R < 0.08 ? -0.2 : 0.2), base + 0.25); acUnit(b, a, y0 - 0.65, rot); }
-      else if ((R > 0.9 && !(LOW && y0 > G + 2.2)) || (QL > 0 && y0 < G + 2.2 && R > (LOW ? 0.66 : 0.42))) {   // 5차: 폰은 위층 방범창 없음   // 방범창(1층은 자주): 틀 + 세로살 + 가로살 셋, 창 둘레 앞
+      else if ((R > 0.9 && !(LOW && y0 > G + 2.2)) || (QL > 0 && y0 < G + 2.2 && R > 0.42)) {   // 5차: 폰은 위층 방범창 없음   // 방범창(1층은 자주): 틀 + 세로살 + 가로살 셋, 창 둘레 앞
         const gr = B.get("metal", b.x, b.z, "trim"), gc = hex(R > 0.7 ? "#c4c8ca" : "#3a3d40");
         for (let k = LOW ? -1 : -3; k <= (LOW ? 1 : 3); k++) { const p = P(u + k * (ww + 0.2) / (LOW ? 4 : 7), base + 0.21); box(gr, p[0], y0 + wh / 2, p[1], 0.011, wh / 2 + 0.06, 0.011, rot, 1, gc, { skip: "-y+y" }); }   // 4차: 폰은 세로살 셋 · 가로살 둘
         for (const yy of LOW ? [-0.04, wh + 0.04] : [-0.04, wh * 0.5, wh + 0.04]) { const p = P(u, base + 0.21); box(gr, p[0], y0 + yy, p[1], ww / 2 + 0.13, 0.014, 0.016, rot, 1, gc, { skip: "-z" }); }
@@ -924,7 +926,7 @@ window.ISLE_TOWN = (() => {
     out.moto = mk(g => { box(g, 0, 0.7, 0, 0.16, 0.2, 0.7, 0, 1, WHITE, {}); box(g, 0, 0.92, 0.25, 0.14, 0.06, 0.32, 0, 1, hex("#1f1f1f"), {}); for (const z of [-0.62, 0.62]) box(g, 0, 0.3, z, 0.05, 0.3, 0.3, 0, 1, hex("#202224"), {}); box(g, 0, 1.05, -0.62, 0.32, 0.02, 0.02, 0, 1, hex("#3a3a3a"), {}); box(g, 0, 0.85, -0.66, 0.03, 0.2, 0.03, 0, 1, hex("#3a3a3a"), {}); });
     out.planter = mk(g => box(g, 0, 0.35, 0, 1.1, 0.35, 0.45, 0, TILE.concrete, WHITE, { skip: "-y" }));
     out.shrub = mk(g => { const ico = new THREE.IcosahedronGeometry(0.5, 1); const p = ico.attributes.position, n = ico.attributes.normal; for (const ox of [-0.55, 0, 0.55]) { for (let i = 0; i < p.count; i += 3) { const v = g.v; for (let k = 0; k < 3; k++) { const j = i + k, jit = 1 + 0.15 * Math.sin(p.getX(j) * 17 + p.getY(j) * 11 + ox * 5); g.p.push(ox + p.getX(j) * jit * 0.9, 0.95 + p.getY(j) * 0.55, p.getZ(j) * 0.7); g.n.push(n.getX(j), n.getY(j), n.getZ(j)); g.u.push(0, 0); const t = 0.75 + 0.25 * Math.sin(j * 1.7 + ox); g.c.push(0.22 * t, 0.42 * t, 0.16 * t); } g.i.push(v, v + 1, v + 2); g.v += 3; } } });
-    out.hedgeCore = mk(g => box(g, 0, 0.5, 0, 1, 0.5, 1, 0, 1, hex("#22301a"), { skip: "-y" }));   // 5차: 잎 카드 틈으로 보이는 속(어두운 회양목 빛)
+    out.hedgeCore = mk(g => box(g, 0, 0.5, 0, 1, 0.5, 1, 0, 1, hex("#34502a"), { skip: "-y" }));   // 5차: 잎 카드 틈으로 보이는 속(어두운 회양목 빛)
     out.bollard = mk(g => { cyl(g, 0, 0, 0, 0.22, 0.55, 10, hex("#2c2e30"), 1); cyl(g, 0, 0.55, 0, 0.3, 0.08, 10, hex("#e8b830"), 1); });   // r2: 노란 머리(둑 끝 줄이 읽히게)
     out.creel = mk(g => {   // r2 통발 더미: 쇠테 상자(그물 면) 2×2 + 위 하나 + 감긴 밧줄
       const cell = (x, y, z, col) => { box(g, x, y + 0.19, z, 0.34, 0.19, 0.26, 0, 1, hex(col, 0.85), { unit: [1, 1] }); for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(g, x + sx * 0.34, y + 0.19, z + sz * 0.26, 0.015, 0.2, 0.015, 0, 1, hex("#2a2c2e"), {}); for (const yy of [0.01, 0.37]) box(g, x, y + yy, z, 0.35, 0.012, 0.27, 0, 1, hex("#2a2c2e"), {}); };
@@ -1191,9 +1193,9 @@ window.ISLE_TOWN = (() => {
       for (let k = 0; k < 4; k++) { const a0 = T0[k], a1 = T0[(k + 1) % 4], b0 = T1[k], b1 = T1[(k + 1) % 4]; face(cg, [W(a1[0], y0, a1[1]), W(a0[0], y0, a0[1]), W(b0[0], y1, b0[1]), W(b1[0], y1, b1[1])], 0.9, GR, {}); }
       face(cg, [W(-0.86, y1, 0.08), W(0.86, y1, 0.08), W(0.86, y1, -0.08), W(-0.86, y1, -0.08)], 0.9, GR, { ax: [c, -sn] });
       // 5차: 화강암 점무늬(밝고 어두운 알갱이, 바탕 투명 칸 0,320 256×192) — 앞·뒤·옆 면에 0.003m 띄워
-      const SU = [[0, 1 - 512 / 1024], [0.25, 1 - 512 / 1024], [0.25, 1 - 320 / 1024], [0, 1 - 320 / 1024]];
+      const SU = [[8 / 1024, 1 - 504 / 1024], [248 / 1024, 1 - 504 / 1024], [248 / 1024, 1 - 328 / 1024], [8 / 1024, 1 - 328 / 1024]];   // 6차: 옆 칸 번짐(노란 점) 막게 8px 안쪽
       for (const sd of [1, -1]) { const S2 = (lx, y) => W(sd * lx, y, sd * 0.203); plq.tri4([S2(-0.99, G + 0.21), S2(0.99, G + 0.21), S2(0.99, G + 1.29), S2(-0.99, G + 1.29)], [sd * sn, 0, sd * c], SU, [1, 1, 1]);
-        const S3 = (lz, y) => W(sd * 1.003, y, -sd * lz); plq.tri4([S3(-0.19, G + 0.21), S3(0.19, G + 0.21), S3(0.19, G + 1.29), S3(-0.19, G + 1.29)], [sd * c, 0, -sd * sn], SU.map(([u, v]) => [u * 0.25, v]), [1, 1, 1]); }
+        const S3 = (lz, y) => W(sd * 1.003, y, -sd * lz); plq.tri4([S3(-0.19, G + 0.21), S3(0.19, G + 0.21), S3(0.19, G + 1.29), S3(-0.19, G + 1.29)], [sd * c, 0, -sd * sn], SU.map(([u, v], i) => [i === 1 || i === 2 ? 72 / 1024 : 8 / 1024, v]), [1, 1, 1]); }
       const pw = 0.84, ph = LOW ? 0.315 * 140 / 192 : 0.315, Q = (lx, ly) => W(lx, G + 0.83 + (LOW ? 0.315 - ph : 0) + ly, 0.204), vb = LOW ? 1 - 460 / 1024 : 1 - 512 / 1024;   // 5차: 폰은 아래 작은 글씨 줄을 잘라 냄(뭉개짐)
       plq.tri4([Q(-pw, -ph), Q(pw, -ph), Q(pw, ph), Q(-pw, ph)], [sn, 0, c], [[0.5, vb], [1, vb], [1, 1 - 320 / 1024], [0.5, 1 - 320 / 1024]], [1, 1, 1]);
     }
@@ -1293,7 +1295,7 @@ window.ISLE_TOWN = (() => {
     if (QL > 0) bake(PG.stallGoods, "leaf", by("stall"), (o, p) => rotY(o, p.x, G, p.z, p.rot));   // 12/17: 바구니·물건 더미·소금 자루
     bake(PG.benchW, "planks", by("bench"), (o, p) => rotY(o, p.x, G, p.z, p.rot)); bake(PG.benchF, "metal", by("bench"), (o, p) => rotY(o, p.x, G, p.z, p.rot));
     for (const p of by("stool")) { if (QL < 2) {   // 5차: 폰(낮음)은 모델 대신 상자 다리 넷 + 앉는 판(원통 말고)
-        const wg = B.get("paintwood", p.x, p.z, "trim"), c = Math.cos(p.rot), sn = Math.sin(p.rot), wc = hex("#b89a72"), sc = hex("#c8ad86");
+        const wg = B.get("paintwood", p.x, p.z, "trim"), c = Math.cos(p.rot), sn = Math.sin(p.rot), wc = hex("#d2d0ca"), sc = hex("#e2e0da");   // 6차: PC 모델(흰 회색 칠)과 같은 빛
         for (const [lx, lz] of [[-0.14, -0.14], [0.14, -0.14], [0.14, 0.14], [-0.14, 0.14]]) box(wg, p.x + lx * c + lz * sn, G + 0.27, p.z - lx * sn + lz * c, 0.022, 0.27, 0.022, p.rot, 1, wc, { skip: "-y+y" });
         box(wg, p.x, G + 0.56, p.z, 0.19, 0.02, 0.19, p.rot, TILE.paintwood, sc, {}); continue; }
       streetP.push({ key: "stool", x: p.x, y: G, z: p.z, rot: p.rot, w: 0.4, h: 0.58, d: 0.42, t: WHITE }); cyl(FB.metal, p.x, G, p.z, 0.18, 0.56, 8, hex("#9aa0a0"), 1); }
@@ -1312,10 +1314,24 @@ window.ISLE_TOWN = (() => {
       bake(PG.planter, "concrete", hl, (o, p) => { rotY(o, p.x, G, p.z, p.rot); o.scale.set(p.hw / 1.1, 0.6 / 0.7, 0.55 / 0.45); });
       bake(PG.shrub, "leaf", hl, (o, p) => { rotY(o, p.x, G + 0.32, p.z, p.rot); o.scale.set(p.hw / 1.0, 1.05, 1.45); });
       bake(PG.hedgeCore, "leaf", hl, (o, p) => { rotY(o, p.x, G + 0.6, p.z, p.rot); o.scale.set(p.hw - 0.05, 1.18, 0.5); });
-      if (QL > 0) { const lf = B.get("leaf", 0, 0);   // 12/17(광장 실사): 속 덤불 겉을 작은 잎 덩이로 덮음(납작한 초록 상자 면이 안 보이게, 겉으로 0.15m 안)
-        for (const p of hl) { const c = Math.cos(p.rot), sn = Math.sin(p.rot), Rh = ISLE_SIM.rng(Math.round(p.x * 31 + p.z * 17) + 7), W = (lx, lz) => [p.x + lx * c + lz * sn, p.z - lx * sn + lz * c], hx = p.hw - 0.1;
-          for (let u = -hx; u <= hx + 0.01; u += LOW ? 0.6 : 0.38) for (const [lz, ys] of LOW ? [[0.42, [1.05, 1.6]], [-0.42, [1.05, 1.6]], [0, [1.84]]] : [[0.42, [0.95, 1.35, 1.7]], [-0.42, [0.95, 1.35, 1.7]], [0, [1.86]], [0.26, [1.82]], [-0.26, [1.82]]]) for (const y of ys) {
-            const q = W(u + (Rh() - 0.5) * 0.18, lz + (Rh() - 0.5) * 0.06), r = (LOW ? 0.3 : 0.22) + Rh() * 0.1, k = 0.75 + Rh() * 0.4; cardBush(cardG, q[0], G + y + (Rh() - 0.5) * 0.12 - (y > 1.8 ? 0.08 : 0), q[1], r * 1.45, r * 1.1, Rh() * 50, k * (0.75 + 0.25 * (y - 0.9) / 1.0)); } } } }   // 5차: 잎 카드 묶음
+      if (QL > 0) {   // 6차 감독 '카드 사이 검은 세로 틈 = 창살 · 고른 세로 띠 = 판자 울타리': 속 덤불 겉면 자체를 잎 무늬(잎 아틀라스 가운데 빽빽한 곳)로 0.55m 칸마다 덮고,
+        // 그 위에 카드 묶음을 들쭉날쭉(간격 ±40% · 돌림 · 기울기 ±15° · 높이 · 윗선, 고정 해시)으로 얹음. 색은 회양목(어둡고 채도 낮음), 아래 어둡게
+        const LC = (y, k) => { const b = (0.26 + 0.3 * Math.min(1, Math.max(0, (y - G - 0.6) / 1.2))) * k; return [b * 0.8, b, b * 0.66]; };
+        for (const p of hl) { const c = Math.cos(p.rot), sn = Math.sin(p.rot), hs = Math.round(p.x * 31 + p.z * 17), W = (lx, y, lz) => [p.x + lx * c + lz * sn, y, p.z - lx * sn + lz * c], hx = p.hw - 0.02, hz = 0.53, y0 = G + 0.6, y1 = G + 1.8;
+          const UVc = n => { const a = 0.3 + 0.06 * hash(hs + n), b = 0.3 + 0.06 * hash(hs + n + 0.5), s = 0.34, fl = hash(hs + n * 1.7) < 0.5; const Q = [[a, b], [a + s, b], [a + s, b + s], [a, b + s]]; return fl ? [Q[1], Q[0], Q[3], Q[2]] : Q; };
+          let n = 0; const cs = LOW ? 0.55 : 0.32, nu = Math.max(2, Math.round(2 * hx / cs)), nv = Math.round(1.2 / cs), nd = Math.round(1.06 / cs);   // 잎 크기가 커 보이지 않게 PC 는 칸 0.32m
+          for (const sd of [1, -1]) for (let a = 0; a < nu; a++) for (let v = 0; v < nv; v++) { const u0 = -hx + 2 * hx * a / nu, u1 = -hx + 2 * hx * (a + 1) / nu, ya = y0 + (y1 - y0) * v / nv, yb = y0 + (y1 - y0) * (v + 1) / nv, L1 = sd > 0 ? [u0, u1] : [u1, u0];
+            cardG.tri4([W(L1[0], ya, sd * hz), W(L1[1], ya, sd * hz), W(L1[1], yb, sd * hz), W(L1[0], yb, sd * hz)], [sd * sn, 0.3, sd * c], UVc(n++), [LC(ya, 1), LC(ya, 1), LC(yb, 1), LC(yb, 1)]); }
+          for (const sd of [1, -1]) for (let v = 0; v < nv; v++) for (let d = 0; d < nd; d++) { const z0 = -hz + 2 * hz * d / nd, z1 = -hz + 2 * hz * (d + 1) / nd, ya = y0 + (y1 - y0) * v / nv, yb = y0 + (y1 - y0) * (v + 1) / nv, L1 = sd > 0 ? [z1, z0] : [z0, z1];
+            cardG.tri4([W(sd * hx, ya, L1[0]), W(sd * hx, ya, L1[1]), W(sd * hx, yb, L1[1]), W(sd * hx, yb, L1[0])], [sd * c, 0.3, -sd * sn], UVc(n++), [LC(ya, 1), LC(ya, 1), LC(yb, 1), LC(yb, 1)]); }
+          for (let a = 0; a < nu; a++) for (let d = 0; d < nd; d++) { const u0 = -hx + 2 * hx * a / nu, u1 = -hx + 2 * hx * (a + 1) / nu, z0 = -hz + 2 * hz * d / nd, z1 = -hz + 2 * hz * (d + 1) / nd, tc = LC(y1, 1.05);
+            cardG.tri4([W(u0, y1, z1), W(u1, y1, z1), W(u1, y1, z0), W(u0, y1, z0)], [0, 1, 0], UVc(n++), tc); }
+          // 겉 카드 묶음(들쭉날쭉)
+          const rows = LOW ? [[0.5, 1.15], [-0.5, 1.15], [0, 1.78]] : [[0.5, 0.98], [-0.5, 0.98], [0.5, 1.45], [-0.5, 1.45], [0.25, 1.8], [-0.25, 1.8]];
+          rows.forEach(([lz, yr], ri) => { for (let u = -hx + 0.15, k = 0; u <= hx - 0.1; k++) { const h1 = hash(hs + ri * 13.1 + k * 3.7), h2 = hash(hs + ri * 7.3 + k * 5.9 + 1), h3 = hash(hs + ri * 2.9 + k * 1.3 + 2);
+              const r = (LOW ? 0.34 : 0.26) * (0.8 + 0.4 * h2), q = W(u, 0, lz + (h3 - 0.5) * 0.1), yy = G + yr + (h1 - 0.5) * 0.22 + (yr > 1.7 ? h2 * 0.16 : 0);
+              cardBush(cardG, q[0], yy, q[2], r * 1.45, r * 1.05, hs + ri * 100 + k, (0.9 + 0.25 * h3) * (yr > 1.7 ? 1.2 : 1.05), (h1 - 0.5) * 0.52);   // 겉 잎이 속보다 밝게(검은 구멍처럼 안 보이게)
+              u += (LOW ? 0.62 : 0.42) * (0.6 + 0.8 * h1); } }); } } }
     if (cardG.v) { const m = new THREE.Mesh(cardG.geo(), M.cards); m.receiveShadow = true; m.castShadow = !LOW; if (!LOW) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: M.cards.map, alphaTest: 0.5 }); root.add(m); }   // 12/16 비평 r4: 잎 뭉치 사이 틈으로 보이는데 총알은 막히던 것 → 충돌 상자(1.8m) 크기의 속 덤불
     bake(PG.net, "leaf", by("net"), (o, p, c) => { rotY(o, p.x, G, p.z, p.rot); return c.set(["#ffffff", "#9ab8ff", "#ffc8a0"][Math.abs(Math.round(p.x)) % 3]); });   // r3: 무늬 없는 무광(잎 재질), 색은 꼭짓점에
     bake(PG.crane, "metal", [[-70, 250, 0.1], [10, 262, -0.05], [95, 245, 0.15]].map(([x, z, r]) => ({ x, z, r })), (o, p) => { o.position.set(p.x, -0.5, p.z); o.rotation.set(0, p.r, 0); });
