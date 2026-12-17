@@ -156,15 +156,15 @@ class CreditBurnTest(unittest.TestCase):
                 '{ labelKo: "혼자 신고한다 (AP 3)", ap: 3, fx: function (s) { if (rand() < 0.4 + (s.judgment || 0) * 0.02) { men(s, 3); return "맞게 냈다. 정신 +3"; } setF(s, "c2x_money_penalty"); men(s, -5); return "칸 하나를 잘못 골랐다. 정신 -5"; } } ] }')
         follow = ('{ id: "ch2x_money_letter", extra: true, act: 4, minDay: 100, card: "legal", reqFlags: ["c2x_money_penalty"], titleKo: "가산세 안내문", '
                   'descKo: "세무서에서 우편이 왔다. 신고가 틀려 가산세가 붙었다고 한다. 지금 내면 조금 깎아 준다는 줄이 아래에 작게 적혀 있다.", '
-                  'choices: [ { labelKo: "바로 낸다 (₩30,000)", reqCash: 30000, cash: -30000, fx: function (s) { if (rand() < 0.5) { men(s, 2); return "냈다. 정신 +2"; } return "냈다."; } }, '
-                  '{ labelKo: "버틴다 (정신 -2)", men: -2, fx: function (s) { if (rand() < 0.5) { s.debt = (s.debt || 0) + 60000; return "두 배가 됐다. 빚 +₩60,000"; } return "아직 조용하다."; } } ] }')
+                  'choices: [ { labelKo: "바로 낸다 (₩30,000)", reqCash: 30000, cash: -30000, men: -3, fx: function (s) { return "냈다. 속이 쓰리다. 정신 -3"; } }, '
+                  '{ labelKo: "버틴다", fx: function (s) { if (rand() < 0.5) { s.debt = (s.debt || 0) + 80000; men(s, -2); return "불어났다. 빚 +₩80,000, 정신 -2"; } return "아직 조용하다."; } } ] }')
         broken = '{ id: "ch2x_money_bad", extra: true, act: 9 '   # 문법 오류, 고쳐도 계속 틀림
         calls = []
 
         def fake(job, reqs, need_each):
             calls.append([r.cid for r in reqs])
             if reqs[0].cid == "f0":
-                return {f"f{i}": {"cards": [{"id": "ch2x_money_tax", "js": good}, {"id": "ch2x_money_bad", "js": broken}]} if i == 8 else {"cards": []} for i in range(len(reqs))}
+                return {f"f{i}": {"cards": [{"id": "ch2x_money_tax", "js": good}, {"id": "ch2x_money_letter", "js": follow}, {"id": "ch2x_money_bad", "js": broken}]} if i == 8 else {"cards": []} for i in range(len(reqs))}
             return {r.cid: {"js": broken, "changed": ""} for r in reqs}
 
         with tempfile.TemporaryDirectory() as d, mock.patch.object(B, "B60_DIR", d), mock.patch.object(B, "ask_many", side_effect=fake), \
@@ -174,12 +174,28 @@ class CreditBurnTest(unittest.TestCase):
             money = (out / "ch2_more_money.js").read_text(encoding="utf-8")
             self.assertIn("ch2x_money_tax", money)
             self.assertNotIn("ch2x_money_bad", money)
+            self.assertIn("ch2x_money_letter", money)   # 세우는 카드가 살아 있으면 뒤 카드도 남는다
             self.assertIn("ch2x_money_bad", (out / "README.md").read_text(encoding="utf-8"))
             self.assertEqual(len(calls), 3)   # 생성 1 + 고쳐 쓰기 2
             r = subprocess.run(["node", str(B.ROOT / "tools/bottom60_lint.js"), "--ch2", d], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout[-600:])   # 남은 초안은 2장 검사 통과
             self.assertTrue(pr.called)
-        del follow
+
+        # 세우는 카드(tax)가 끝까지 틀리면, 그 플래그에 기대던 뒤 카드(letter)도 버려지고 남은 게 없으면 PR 안 엶
+        bad_tax = good.replace('titleKo: "오월의 고지서"', 'titleKo: "아주아주아주아주아주아주긴제목입니다"')
+
+        def fake2(job, reqs, need_each):
+            if reqs[0].cid == "f0":
+                return {f"f{i}": {"cards": [{"id": "ch2x_money_tax", "js": bad_tax}, {"id": "ch2x_money_letter", "js": follow}]} if i == 8 else {"cards": []} for i in range(len(reqs))}
+            return {r.cid: {"js": bad_tax.replace("ch2x_money_tax", "ch2x_money_other"), "changed": ""} for r in reqs}   # id 를 바꾼 고침 → 버림
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(B, "B60_DIR", d), mock.patch.object(B, "ask_many", side_effect=fake2), \
+                mock.patch.object(cj, "open_pr") as pr, mock.patch.object(cj, "spent", return_value=0.0):
+            self.assertEqual(B.b60cards(dt.date(2026, 12, 17)), 1)
+            readme = (pathlib.Path(d) / "README.md").read_text(encoding="utf-8")
+            self.assertIn("ch2x_money_tax", readme)
+            self.assertIn("ch2x_money_letter", readme)
+            pr.assert_not_called()
 
 
 if __name__ == "__main__":

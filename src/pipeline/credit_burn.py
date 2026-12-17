@@ -27,6 +27,8 @@ from . import claude_jobs as cj
 from .claude_jobs import OPUS, SONNET, ROOT, S, I, obj, arr
 
 WAIT_MIN = 200       # 배치 한 묶음을 이만큼까지 기다린다 (워크플로 제한 330분 안)
+RUN_MIN = 310        # 12/17: 한 작업이 배치를 여러 번 보내도(b60cards·econ 3번) 워크플로 330분 안에 끝나게, 시작부터 이만큼까지만 기다린다
+_T0 = time.monotonic()
 POLL_SEC = 30
 EDITOR_RULES = "docs/ARTICLES_AUTO.md"
 
@@ -58,7 +60,7 @@ def ask_many(job: str, reqs: list[Req], need_each: float) -> dict[str, dict]:
     cj.check_budget(d, job, need_each * len(reqs))
     b = client.beta.messages.batches.create(requests=[{"custom_id": r.cid, "params": r.params()} for r in reqs])
     print(f"[{job}] 배치 {b.id} 요청 {len(reqs)}개")
-    deadline = time.monotonic() + WAIT_MIN * 60
+    deadline = min(time.monotonic() + WAIT_MIN * 60, _T0 + RUN_MIN * 60)
     while client.beta.messages.batches.retrieve(b.id).processing_status != "ended":
         if time.monotonic() > deadline:
             client.beta.messages.batches.cancel(b.id)
@@ -1102,12 +1104,17 @@ def b60cards(today: dt.date | None = None) -> int:
         fixed_rounds.append(len(bad))
         if not bad:
             break
-        fx = ask_many("b60cards", [Req(f"r{rnd}-{n}", system, json.dumps({"고칠 카드": files[owner(cid)][cid], "검사기 오류": errs,
+        try:
+            fx = ask_many("b60cards", [Req(f"r{rnd}-{n}", system, json.dumps({"고칠 카드": files[owner(cid)][cid], "검사기 오류": errs,
                                                                            "요청": "오류만 고친 카드 하나를 js 에. id 는 그대로, 이야기는 살린다."}, ensure_ascii=False),
                                        B60_FIX, max_tokens=16000) for n, (cid, errs) in enumerate(bad.items())], need_each=0.12)
+        except cj.BudgetError as e:  # 상한에 닿으면 고쳐 쓰기를 멈추고, 이미 낸 결과로 버리기 단계로
+            print(e)
+            break
         for n, (cid, errs) in enumerate(bad.items()):
             r = fx.get(f"r{rnd}-{n}")
-            if r and r.get("js"):
+            m = re.search(r"""\bid\s*:\s*["']([^"']+)["']""", (r or {}).get("js", ""))
+            if r and m and m.group(1) == cid:  # id 를 바꾼 고침은 버림(어느 카드인지 놓침)
                 files[owner(cid)][cid] = r["js"]
     dropped = []
     for _ in range(30):  # 남은 오류 카드 버리기(버리면 reqFlags 가 끊길 수 있어 다시 봄)
@@ -1118,7 +1125,7 @@ def b60cards(today: dt.date | None = None) -> int:
             dropped.append(f"- `{cid}`: {errs[0]}")
             files[owner(cid)].pop(cid, None)
     write_all()
-    final = _b60_lint(out)
+    final = {k: v for k, v in _b60_lint(out).items()}
     r = subprocess.run(["node", str(ROOT / "tools/bottom60_lint.js"), "--ch2", str(out)], cwd=ROOT, capture_output=True, text=True)
     events = sum(len(v) for fn, v in files.items() if fn != "ch2_endings.js")
     ends = len(files["ch2_endings.js"])
@@ -1132,13 +1139,19 @@ def b60cards(today: dt.date | None = None) -> int:
                         "## 버린 카드", "", *(dropped or ["- 없음"]), "",
                         "## 검사기 출력 끝부분", "", "```", r.stdout[-2500:], "```", ""])
     (out / "README.md").write_text(report, encoding="utf-8")
+    if r.returncode != 0 or final:
+        print("2장 검사 '통과' 아님 → PR 안 엶 (기획서 5장)\n" + r.stdout[-3000:])
+        return 1
+    if events == 0:
+        print("남은 카드 0장 → PR 안 엶")
+        return 1
     changed = [os.path.relpath(f, ROOT) for f in sorted(out.glob("*")) if f.is_file()]
-    cj.open_pr(f"auto/b60cards-{today.isoformat()}", f"바닥부터 60일 2장 카드 초안 {events}장 + 결말 {ends}개 (게임 연결 안 함)",
+    cj.open_pr(f"auto/b60cards-{today.isoformat()}", ("[미달] " if events < 80 else "") + f"바닥부터 60일 2장 카드 초안 {events}장 + 결말 {ends}개 (게임 연결 안 함)",
                "API 묶음 작업 1번 (BK 12/17). `" + B60_DIR + "/` 에만 추가 — 게임·사이트 배포에 안 들어감.\n\n"
                f"lint 2장 모드: {'통과' if r.returncode == 0 else '오류 남음'} · 사건 {events}장 · 결말 {ends}개 · 버린 카드 {len(dropped)}장\n"
                "다음: 감독관 표본 20장 검수(기획서 5장) 뒤 바닥부터 60일 스레드가 이어받음.\n\n"
                f"비용 ${cj.spent(today, 'b60cards')}", changed)
-    return 0 if not final or r.returncode == 0 else 0
+    return 0
 
 
 def toon(arg: str | None = None) -> int:

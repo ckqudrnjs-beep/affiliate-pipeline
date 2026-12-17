@@ -155,7 +155,8 @@ for (const e of news) {
       if (i === j) continue;
       const a = res[i].mean, b = res[j].mean;
       const ge = DIMS.every((d) => a[d] >= b[d] - 0.75), gt = DIMS.some((d) => a[d] > b[d] + 2);
-      const jFlags = (ch[j].setFlags || []).length > 0 && !(ch[i].setFlags || []).length;
+      const setsF = (c) => (c.setFlags || []).length > 0 || (CH2 && /setF\(/.test(String(c.fx || "")));
+      const jFlags = setsF(ch[j]) && !setsF(ch[i]);
       if (!(ge && gt) || jFlags) domAll = false;
     }
     if (domAll && !isFork) E(id, `선택지 ${i + 1} '${ch[i].labelKo}' 가 뻔한 답(모든 수치에서 나머지를 이김)`);
@@ -168,7 +169,8 @@ for (const e of news) {
 }
 // 플래그: 새로 세운 것 중 아무도 안 읽는 것
 const allSrc = targets.map((f) => fs.readFileSync(path.join(TDIR, f), "utf8")).join("\n");
-for (const fl of newFlags) { if (baseFlags.has(fl)) continue; const n = allSrc.split(`"${fl}"`).length - 1; if (n < 2) W("flag", `'${fl}' 는 세우기만 하고 읽는 곳이 없다`); if (!NEWFLAG_RE.test(fl)) E("flag", CH2 ? `새 플래그 '${fl}' 는 c2_/c2x_ 로 시작` : `새 플래그 '${fl}' 는 c1x_ 로 시작`); }
+for (const fl of newFlags) { if (baseFlags.has(fl)) continue; const n = allSrc.split(`"${fl}"`).length - 1 + (CH2 ? allSrc.split(`'${fl}'`).length - 1 : 0);
+  if (n < 2) { if (CH2) { for (const e of news) if ((e.choices || []).some((c) => String(c.fx || "").includes(fl) || (c.setFlags || []).includes(fl))) E(e.id, `플래그 '${fl}' 를 세우기만 하고 읽는 카드가 없다`); } else W("flag", `'${fl}' 는 세우기만 하고 읽는 곳이 없다`); } if (!NEWFLAG_RE.test(fl)) E("flag", CH2 ? `새 플래그 '${fl}' 는 c2_/c2x_ 로 시작` : `새 플래그 '${fl}' 는 c1x_ 로 시작`); }
 if (CH2) { // 2장: 결말 검사 + 4지선다 비율
   const ends = (window.CH2 && window.CH2.endings) || [];
   for (const en of ends) {
