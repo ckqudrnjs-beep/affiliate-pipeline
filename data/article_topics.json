@@ -185,11 +185,12 @@
  },
  {
   "q": "숨은 돈 찾기, 언제·얼마·어떻게 하면 되나요?",
-  "done": false,
+  "done": true,
   "format": "정보",
   "from": "radar",
   "search": "숨은 돈 찾기",
-  "rank": 1
+  "rank": 1,
+  "slug": "hidden-money-find-order-five-steps"
  },
  {
   "q": "보조배터리 기내 반입, 언제·얼마·어떻게 하면 되나요?",
