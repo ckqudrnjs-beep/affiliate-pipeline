@@ -419,6 +419,7 @@
   }
   function warmShaders() {
     if (!renderer || !scene) return;
+    try { makeFragVis(); } catch (e) {}
     const hid = []; scene.traverse(o => { if (o.visible === false) { hid.push(o); o.visible = true; } });
     warmCompile();
     // (조금 뒤: 화질이 내려가 후처리를 끄면 화면용 셰이더를 쓰니 그것도 두 벌)
@@ -2809,22 +2810,25 @@ vec3 isleSkin(vec3 c) {
     if (doThrow && player && player.alive && nadeN(k) > 0) { if (k === "smoke") smokeReq = true; else fragReq = true; }
   }
   let fragVis = null; const _fpath = [];
+  // 12/17: 던지기 조준 표시를 시작 화면 미리 번역 때 만들어 둠(첫 조준 때 셰이더 3~4개가 새로 번역돼 잠깐 끊기던 것)
+  function makeFragVis() {
+    if (fragVis || !scene) return;
+    const dotG = new THREE.SphereGeometry(1, 6, 4), dotM = new THREE.MeshBasicMaterial({ color: "#fff0b0", transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, fog: false });   // 벽 너머로도 보이게(넘겨 던질 때)
+    const dots = new THREE.InstancedMesh(dotG, dotM, 80); dots.frustumCulled = false; dots.renderOrder = 5;
+    const ringG = new THREE.RingGeometry(0.82, 1, 40); ringG.rotateX(-Math.PI / 2);
+    const ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: "#ffe27a", transparent: true, opacity: 1, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false }));
+    const blast = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: "#ff7a5c", transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const discG = new THREE.CircleGeometry(1, 32); discG.rotateX(-Math.PI / 2);
+    const disc = new THREE.Mesh(discG, new THREE.MeshBasicMaterial({ color: "#ff6a4a", transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, fog: false }));   // 터지는 범위(엷게 칠함)
+    ring.renderOrder = blast.renderOrder = disc.renderOrder = 5;
+    fragVis = { dots, ring, blast, disc, up: new THREE.Vector3(0, 1, 0), m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), probe: { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, veh: -1, crouch: false, downed: false } };
+    dots.visible = ring.visible = blast.visible = disc.visible = false;
+    scene.add(dots, ring, blast, disc);
+  }
   function updateFragAim() {
     const on = !!(fragAim && player && player.alive && !player.downed && nadeN(fragAim.k) > 0 && !(player.veh >= 0 && player.seat === 0));
     if (fragAim && !on) fragAimEnd(false);
-    if (!fragVis) {
-      if (!on) return;
-      const dotG = new THREE.SphereGeometry(1, 6, 4), dotM = new THREE.MeshBasicMaterial({ color: "#fff0b0", transparent: true, opacity: 0.95, depthWrite: false, depthTest: false, fog: false });   // 벽 너머로도 보이게(넘겨 던질 때)
-      const dots = new THREE.InstancedMesh(dotG, dotM, 80); dots.frustumCulled = false; dots.renderOrder = 5;
-      const ringG = new THREE.RingGeometry(0.82, 1, 40); ringG.rotateX(-Math.PI / 2);
-      const ring = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: "#ffe27a", transparent: true, opacity: 1, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false }));
-      const blast = new THREE.Mesh(ringG, new THREE.MeshBasicMaterial({ color: "#ff7a5c", transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-      const discG = new THREE.CircleGeometry(1, 32); discG.rotateX(-Math.PI / 2);
-      const disc = new THREE.Mesh(discG, new THREE.MeshBasicMaterial({ color: "#ff6a4a", transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, fog: false }));   // 터지는 범위(엷게 칠함)
-      ring.renderOrder = blast.renderOrder = disc.renderOrder = 5;
-      fragVis = { dots, ring, blast, disc, up: new THREE.Vector3(0, 1, 0), m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), probe: { x: 0, y: 0, z: 0, vx: 0, vz: 0, yaw: 0, pitch: 0, veh: -1, crouch: false, downed: false } };
-      scene.add(dots, ring, blast, disc);
-    }
+    if (!fragVis) { if (!on) return; makeFragVis(); }
     const V = fragVis; V.dots.visible = V.ring.visible = V.blast.visible = V.disc.visible = on;
     const sm = on && fragAim.k === "smoke";
     if (on && V.k !== fragAim.k) { V.k = fragAim.k; V.blast.material.color.set(sm ? "#d8dee6" : "#ff7a5c"); V.disc.material.color.set(sm ? "#c8d0da" : "#ff6a4a"); }   // 연막탄: 퍼질 범위를 회색으로
