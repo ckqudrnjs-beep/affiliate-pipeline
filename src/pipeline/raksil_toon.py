@@ -1526,6 +1526,8 @@ def main(argv: list[str]) -> int:
         ep = int(argv[2]); slug = SLUG[ep]
         os.environ["RAKSIL_VOICE_SAMPLE"] = "1"
         out = pathlib.Path(f"media/raksil_voice/toon-ep{ep}.mp4"); out.parent.mkdir(parents=True, exist_ok=True)
+        if len(argv) > 3 and argv[3]:
+            os.environ["RAKSIL_EL_SCHEDULED"] = "1"   # 공개 날짜가 있는 편만 일레븐랩스 (BK 12/17)
         if v.tts_provider() == "elevenlabs":
             v.el_check(4 * sum(len(x[2]) for x in LINES[ep]))
         mux(ep, out)

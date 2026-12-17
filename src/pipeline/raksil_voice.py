@@ -507,9 +507,14 @@ def el_left() -> int:
 
 def el_check(need: int) -> None:
     """만들기 전에: 키·목소리·남은 크레딧 확인. 모자라면 RuntimeError(그날 쉼)."""
+    # BK 12/17 '11랩스 크레딧은 아껴 써야 돼': 공개 일정에 없는 시제품·확인용 샘플에는 쓰지 않는다
+    # (공개 날짜가 잡힌 편은 RAKSIL_EL_SCHEDULED=1, BK 가 따로 허락하면 config el_samples=true)
+    if (os.environ.get("RAKSIL_VOICE_SAMPLE") == "1" and os.environ.get("RAKSIL_EL_SCHEDULED") != "1"
+            and not _load(CFG, {}).get("el_samples", False)):
+        raise RuntimeError("일레븐랩스: 공개 일정 없는 샘플에는 쓰지 않음 (BK 12/17)")
     vid = el_voice_id()
     left = el_left()
-    print(f"일레븐랩스: 목소리 {vid[:6]}…, 남은 크레딧 {left}, 이번 편 약 {need}")
+    print(f"일레븐랩스: 목소리 {vid[:6]}…, 남은 크레딧 {left}, 이번 편 최대 약 {need}")
     if left - need < EL_RESERVE:
         raise RuntimeError(f"일레븐랩스 크레딧 부족(남은 {left}, 필요 {need}+예비 {EL_RESERVE})")
     _EL["budget"] = left - EL_RESERVE
