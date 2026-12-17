@@ -11,8 +11,9 @@ model: sonnet
 - docs/AGENT_TOOLS.md · docs/VIDEO_OSS.md 표에서 같은 분야 줄만 · THIRD_PARTY_NOTICES.md
 - 예전에 뺀 이유가 있으면 그 이유가 지금도 맞는지부터 본다(되살릴 때는 무엇이 바뀌었는지 한 줄).
 
-## 저장소마다 볼 것 (gh api 만, 코드는 받지 않음)
-1. **라이선스 원문**: `gh api repos/<o>/<r>/license --jq .content | base64 -d | head -60`. SPDX 값만 믿지 않는다. 비상업(NC·PolyForm Noncommercial), 매출·직원 수 조건(예: Remotion, Fish-speech), AGPL·SSPL, '상표·로고·브랜드 에셋 제외' 문구를 찾는다.
+## 저장소마다 볼 것 (코드는 받지 않음)
+Claude 세션에서는 `gh api repos/<o>/<r>` 가 저장소별 권한으로 막힌다(검색 API 만 됨). 원문은 `curl -sfL https://raw.githubusercontent.com/<o>/<r>/HEAD/LICENSE` (없으면 LICENSE.md·LICENSE.txt·COPYING), README 는 같은 주소의 README.md 로 읽는다. 별·날짜는 레이더 표 숫자를 쓴다. 모델 카드는 `curl -s https://huggingface.co/api/models/<org>/<name>` (cardData.license).
+1. **라이선스 원문**: 위 주소로 읽는다. SPDX 값만 믿지 않는다. 비상업(NC·PolyForm Noncommercial), 매출·직원 수 조건(예: Remotion, Fish-speech), AGPL·SSPL, '상표·로고·브랜드 에셋 제외' 문구를 찾는다.
 2. **AI 모델이면 가중치 라이선스 따로**: README·모델 카드(허깅페이스 링크)에서 weights license 확인. 코드 MIT + 가중치 NC 가 흔하다(F5-TTS 예).
 3. **살아 있나**: 최근 커밋·릴리스 날짜, 이슈 응답, 별 수(가짜 별 의심: 짧은 기간 수만 개 + 커밋 적음 → '과열 주의').
 4. **우리와 겹침**: 이미 쓰는 도구로 되는 일이면 '안 씀(겹침)'.
