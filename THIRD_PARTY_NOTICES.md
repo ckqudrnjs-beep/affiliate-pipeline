@@ -19,6 +19,7 @@ LICENSE changes or restricts those licences.
 | PeerJS 1.5.x | `playground/static/duel-app/vendor/peerjs.min.js` | MIT (text below) |
 | esbuild (dev tool only, npm) | `playground/src3d/package.json` | MIT |
 | Agent skills | `.claude/skills/*/` | see the `LICENSE` file in each folder |
+| anthropics/skills `frontend-design` @c82f95b (Anthropic), copied unchanged | `.claude/skills/frontend-design/` | Apache-2.0 (`LICENSE.txt` in that folder) |
 | Claude Code Game Studios v1.3.0 (Donchitos) — ideas and structure adapted and rewritten in Korean, no files copied whole | `.claude/agents/game-qa.md`, `.claude/agents/game-balance.md`, `tools/game_qa.js`, `docs/game-templates/` | MIT (text below) |
 | im-not-ai / Humanize KR (epoko77-ai) and k-skill korean-humanizer (NomaDamas) — Korean AI-tell categories; a short phrase list picked and rewritten, no files copied | `src/pipeline/articles.py` (`AI_TELLS`), `docs/ARTICLES_AUTO.md` | MIT (text below) |
 
