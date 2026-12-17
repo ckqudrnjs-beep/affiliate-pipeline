@@ -409,7 +409,9 @@
   // 판의 모든 물체(멀리 있어 지금은 숨긴 것까지)의 셰이더를 미리 번역 → 내려가며 섬이 처음 보일 때 멈추지 않게. 번역은 그래픽 쪽에서 따로 돌아 화면은 안 굳음
   window.__isleWarm = () => warmShaders();
   // 12/17: 후처리를 켠 판은 장면을 렌더 타깃(선형 색·톤매핑 없음)에 그림 → 셰이더도 그 타깃을 묶고 번역해야 같은 셰이더가 됨(전엔 화면용으로 번역돼 숨은 연기·폭발이 처음 보일 때 다시 번역 = 멈춤)
+  function fxLights() { scene.traverse(o => { if (o.isLight) o.layers.enable(FX_LAYER); }); }   // 연기 패스도 같은 빛 수 → 같은 셰이더(새로 번역 안 함)
   function warmCompile(screen) {
+    fxLights();
     const pp = !screen && !Q.noPost && renderer.capabilities.isWebGL2 ? ensurePost() : null;
     if (pp) renderer.setRenderTarget(pp.rt);
     try { renderer.compile(scene, camera); } catch (e) {}
@@ -2249,11 +2251,12 @@ vec3 isleSkin(vec3 c) {
   // 땅에 닿는 아래쪽은 높이로 흐리게(판이 땅에 박힌 직선이 안 보이게). HQ(PC) = 무늬 두 번 읽어 천천히 꿈틀거림
   function smokeMat(hq) {
     return new THREE.ShaderMaterial({
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uSun: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() }, uLit: { value: new THREE.Color(0.86, 0.85, 0.82) }, uShade: { value: new THREE.Color(0.3, 0.33, 0.37) }, uTime: { value: 0 } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: null }, uSun: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() }, uLit: { value: new THREE.Color(0.86, 0.85, 0.82) }, uShade: { value: new THREE.Color(0.3, 0.33, 0.37) }, uTime: { value: 0 },
+        uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNear: { value: 0.1 }, uFar: { value: 1000 }, uSoft: { value: 0 } }]),
       defines: hq ? { HQ: 1 } : {}, fog: true, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
       vertexShader: `attribute vec4 iPos; attribute vec4 iCol; attribute vec4 iAux; attribute vec4 iExt; uniform vec3 uSun;
-        varying vec2 vUv; varying vec4 vCol; varying vec4 vAux; varying vec3 vL; varying vec2 vUp; varying float vH; varying float vCell;
+        varying vec2 vUv; varying vec4 vCol; varying vec4 vAux; varying vec3 vL; varying vec2 vUp; varying float vH; varying float vCell; varying float vZ;
         #include <fog_pars_vertex>
         void main() { float c = cos(iAux.x), s = sin(iAux.x); vec2 q = position.xy * vec2(iExt.y, 1.0); vec2 qr = vec2(c * q.x - s * q.y, s * q.x + c * q.y);
           vUv = uv; vCol = iCol; vAux = iAux; vCell = iExt.z;
@@ -2264,12 +2267,16 @@ vec3 isleSkin(vec3 c) {
           vec4 mvPosition = modelViewMatrix * vec4(iPos.xyz, 1.0);
           // 판을 나 쪽으로 당김(화면 속 자리·크기는 그대로): 납작한 판 사이로 구름 속 사람·물건이 비치지 않게
           float z0 = min(mvPosition.z, -0.05), z1 = z0 + min(iPos.w * iExt.w, max(0.0, -z0 - 0.4)), k = z1 / z0; mvPosition.xyz *= k;
-          mvPosition.xy += qr * iPos.w * k; gl_Position = projectionMatrix * mvPosition;
+          mvPosition.xy += qr * iPos.w * k; vZ = -mvPosition.z; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
         }`,
       fragmentShader: `uniform sampler2D uMap; uniform vec3 uLit; uniform vec3 uShade; uniform float uTime;
-        varying vec2 vUv; varying vec4 vCol; varying vec4 vAux; varying vec3 vL; varying vec2 vUp; varying float vH; varying float vCell;
+        uniform sampler2D uDepth; uniform vec2 uRes; uniform float uNear, uFar, uSoft;
+        varying vec2 vUv; varying vec4 vCol; varying vec4 vAux; varying vec3 vL; varying vec2 vUp; varying float vH; varying float vCell; varying float vZ;
         #include <fog_pars_fragment>
+        #include <packing>
+        // 부드러운 입자(2차 비평 1): 후처리 판(PC)은 장면 깊이와 견줘 벽·지붕·땅에 닿는 곳을 1.5m 에 걸쳐 흐리게(직선·네모로 잘리지 않게)
+        float softK(float w) { if (uSoft < 0.5) return 1.0; float sz = -perspectiveDepthToViewZ(texture2D(uDepth, gl_FragCoord.xy / uRes).x, uNear, uFar); return clamp((sz - vZ) / w, 0.0, 1.0); }
         vec4 cellAt(vec2 uv, float cell) { return texture2D(uMap, (clamp(uv, 0.01, 0.99) + vec2(mod(cell, 2.0), floor(cell * 0.5))) * 0.5); }
         void main() {
           float a, ea = 0.0, aOut = 0.0; vec3 sc = vec3(0.0), ec = vec3(0.0);
@@ -2281,21 +2288,21 @@ vec3 isleSkin(vec3 c) {
             vec4 t2 = cellAt(u2, mod(vCell + 1.0, 4.0)); t.a *= 0.7 + 0.6 * t2.a * t2.b; t.rg = mix(t.rg, t2.rg, 0.3); t.b = mix(t.b, t2.b, 0.4);
           #endif
             float d = t.a * (0.75 + 0.5 * t.b), ero = vAux.z;
-            a = smoothstep(ero, ero + 0.22 + 0.25 * (1.0 - ero), d) * vCol.a * smoothstep(0.0, 0.4, vH);
+            a = smoothstep(ero, ero + 0.22 + 0.25 * (1.0 - ero), d) * vCol.a * smoothstep(0.0, 0.4, vH) * softK(0.7);
             if (a < 0.004) discard;
             vec3 n = vec3(t.rg * 2.0 - 1.0, 0.0); n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
             vec3 L = normalize(vL);
             float dif = clamp(dot(n, L) * 0.7 + 0.38, 0.0, 1.0) * (0.7 + 0.3 * smoothstep(0.9, 0.2, d));   // 짙은 속은 덜 밝음(제 그늘)
             float sky = clamp(dot(n.xy, vUp) * 0.5 + 0.5, 0.0, 1.0);
-            vec3 col = mix(uShade, uLit, clamp(dif * 0.8 + sky * 0.25, 0.0, 1.0)) * vCol.rgb * (0.78 + 0.22 * smoothstep(0.2, 3.0, vH));   // 땅 가까운 아래쪽은 그늘
+            vec3 col = mix(uShade, uLit, clamp(dif * 0.8 + sky * 0.25, 0.0, 1.0)) * vCol.rgb * (0.66 + 0.34 * smoothstep(0.1, 2.5, vH));   // 땅 가까운 아래쪽은 짙은 그늘
             col += uLit * pow(max(0.0, -L.z), 4.0) * (1.0 - smoothstep(0.1, 0.7, d)) * 0.6;   // 해를 등진 얇은 가장자리가 빛남
             vec3 e = vec3(0.0); float h = vAux.y;
-            if (h > 0.0) { float hh = clamp(h * (0.35 + 1.1 * d), 0.0, 1.6); e = mix(vec3(0.5, 0.06, 0.0), vec3(1.0, 0.42, 0.06), smoothstep(0.0, 0.6, hh)); e = mix(e, vec3(1.0, 0.86, 0.55), smoothstep(0.7, 1.4, hh)) * hh * 2.6; }
+            if (h > 0.0) { float hh = clamp(h * (0.35 + 1.1 * d), 0.0, 1.6); e = mix(vec3(0.5, 0.06, 0.0), vec3(1.0, 0.42, 0.06), smoothstep(0.0, 0.6, hh)); e = mix(e, vec3(1.0, 0.86, 0.55), smoothstep(1.05, 1.6, hh)) * hh * 2.6; }
             sc = col; ec = e; ea = a; aOut = a * (1.0 - vAux.w);
           } else {
             vec2 p = vUv * 2.0 - 1.0;
             a = vCell < 4.5 ? (1.0 - smoothstep(0.0, 1.0, abs(p.y))) * (1.0 - abs(p.x)) * smoothstep(1.0, 0.6, abs(p.x)) : pow(max(0.0, 1.0 - length(p)), 2.2);
-            a *= vCol.a; if (a < 0.004) discard;
+            a *= vCol.a * softK(0.4); if (a < 0.004) discard;
             ec = vCol.rgb * 2.2; ea = a;
           }
           // 안개·톤매핑·sRGB 는 곱하기 전 색에 따로(미리 곱한 색에 하면 옅은 가장자리가 하얗게 빛나 금처럼 보임: 폰 = 후처리 없음 경로)
@@ -2308,13 +2315,14 @@ vec3 isleSkin(vec3 c) {
             sc = mix(sc, fogColor, fogF); ec *= 1.0 - fogF;
           #endif
           #ifdef TONE_MAPPING
-            sc = toneMapping(sc); ec = toneMapping(ec);
+            sc = toneMapping(sc); ec = min(toneMapping(ec), vec3(1.0, 0.72, 0.35));   // 후처리 없는 폰: 불이 하얗게 타지 않게 색 상한(2차 비평 4)
           #endif
           sc = linearToOutputTexel(vec4(sc, 1.0)).rgb; ec = linearToOutputTexel(vec4(ec, 1.0)).rgb;
           gl_FragColor = vec4(sc * a + ec * ea, aOut);
         }` });
   }
   // 판 묶음 하나(그리기 1번): N장, 매 프레임 먼 것부터 채움(겹친 반투명이 바르게 덮임)
+  const FX_LAYER = 5, _fxMats = [];
   function billboardBatch(N, hq, order) {
     const geo = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1);
     geo.index = q.index; geo.setAttribute("position", q.attributes.position); geo.setAttribute("uv", q.attributes.uv);
@@ -2322,6 +2330,7 @@ vec3 isleSkin(vec3 c) {
     geo.instanceCount = 0;
     const mat = smokeMat(hq); mat.uniforms.uMap.value = smokeTexs().atlas;
     const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = order;
+    mesh.layers.set(FX_LAYER); _fxMats.push(mat);   // 연기 판은 따로 그림(render: 후처리 판 = 연기 타깃 + 부드러운 입자, 폰 = 같은 패스)
     scene.add(mesh);
     return { N, geo, at, mat, mesh, n: 0, tmp: new Float32Array(N * 16), key: new Float32Array(N), idx: new Uint16Array(N) };
   }
@@ -2343,8 +2352,8 @@ vec3 isleSkin(vec3 c) {
     if (vis && vis.sunDir) _fxSun.copy(vis.sunDir).normalize();
     U.uSun.value.copy(_fxSun);
     if (sun && hemi) {
-      _fxLit.setRGB(0.8, 0.79, 0.77).lerp(sun.color, 0.22).multiplyScalar(0.72 + 0.12 * Math.min(2.5, sun.intensity));
-      _fxShade.setRGB(0.24, 0.26, 0.29).lerp(hemi.color, 0.25).multiplyScalar(0.8 + 0.15 * Math.min(2, hemi.intensity));
+      _fxLit.set("#c9ccce").lerp(sun.color, 0.15).multiplyScalar(0.85 + 0.1 * Math.min(2.5, sun.intensity));   // 2차 비평: 밝은 곳 #c9ccce · 그늘 #8f9499
+      _fxShade.set("#8f9499").lerp(hemi.color, 0.12);
       if (scene.fog) { _fxLit.lerp(scene.fog.color, 0.12); _fxShade.lerp(scene.fog.color, 0.18); }
       U.uLit.value.copy(_fxLit); U.uShade.value.copy(_fxShade);
     }
@@ -2356,43 +2365,81 @@ vec3 isleSkin(vec3 c) {
   let smokeFx = null;
   function smokeInit() {
     if (smokeFx) return smokeFx;
-    const K = KIDS || Q.lv >= 4 ? 10 : MOBILE || LIGHT ? 14 : 24, N = K * 16;
+    // 12/17 2차(비평 6): 폰은 10장(가까운 판은 덮개로 대신) · PC 22장, 깡통 줄기 PC 6 · 폰 4
+    const K = MOBILE || LIGHT || KIDS || Q.lv >= 4 ? 10 : 22, SK = K > 10 ? 6 : 4, N = (K + SK) * 16;
     const B = billboardBatch(N, !(MOBILE || LIGHT), 4);   // 다른 반투명(바닥 물건·빛기둥·불꽃)보다 뒤에 그려 연기 너머가 비치지 않게
     const h = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
-    smokeFx = { K, N, B, mesh: B.mesh, geo: B.geo, h, get n() { return B.n; }, set n(v) { B.n = v; } };
+    // 연기 속 덮개(비평 2): 사진기가 시뮬 연기 공 안이면 화면 전체를 연기색으로(경계 1m 에서 서서히). 사진기에 붙은 판, 1인칭 총보다 뒤
+    const cover = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xb8bcbf, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+    cover.position.set(0, 0, -0.32); cover.scale.set(3, 3, 1); cover.renderOrder = 9; cover.visible = false; cover.frustumCulled = false; camera.add(cover);
+    smokeFx = { K, SK, N, B, mesh: B.mesh, geo: B.geo, h, cover, ov: 0, get n() { return B.n; }, set n(v) { B.n = v; } };
     return smokeFx;
   }
-  function updateSmoke(dt) {
-    const list = st && st.smokes; if (!list || !list.length) { if (smokeFx && smokeFx.B.n) batchFlush(smokeFx.B, 0); return; }
-    const F = smokeInit(), B = F.B, T = B.tmp, SM = S.SMOKE, K = F.K, big = Math.pow(24 / K, 0.42), h = F.h;
-    const tEnd = SM.life - SM.fade * 0.6;   // 시뮬이 시야를 그만 막는 때(island-sim smokeR)
-    fxLight(B.mat, st.time);
-    let n = 0;
+  // 연기 공(시뮬 smokeBlocks 와 같은 꼴: 가운데 땅 위 1.5m, 위아래 1.3배 납작) 안 깊이 → 덮개 짙기
+  function smokeCover(F, list, SM, tEnd) {
+    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z; let ov = 0;
     for (const c of list) {
       const a = st.time - c.t0; if (a < 0 || a > SM.life) continue;
-      const g = 0.25 + 0.75 * (1 - Math.pow(1 - Math.min(1, a / (SM.grow * 0.8)), 2));   // 그림은 시뮬보다 조금 빨리 퍼짐(처음 1초에 틈으로 비치지 않게)
+      const fin = a < tEnd ? 1 : Math.max(0, 1 - (a - tEnd) / (SM.life - tEnd));
+      const r = SM.radius * 0.9 * Math.min(1, 0.25 + 0.75 * a / SM.grow) * (0.4 + 0.6 * fin);
+      const d = Math.hypot(cx - c.x, (cy - c.y - 1.5) * 1.3, cz - c.z);
+      ov = Math.max(ov, Math.max(0, Math.min(1, (r + 0.5 - d) / 1.0)) * fin * Math.min(1, a / 0.25));
+    }
+    F.ov = ov;
+    const m = F.cover.material; m.opacity = ov * 0.93; F.cover.visible = ov > 0.003;
+    if (F.cover.visible && _fxLit) m.color.copy(_fxShade).lerp(_fxLit, 0.62);
+  }
+  function updateSmoke(dt) {
+    const list = st && st.smokes; if (!list || !list.length) { if (smokeFx) { if (smokeFx.B.n) batchFlush(smokeFx.B, 0); smokeFx.cover.visible = false; smokeFx.ov = 0; } return; }
+    const F = smokeInit(), B = F.B, T = B.tmp, SM = S.SMOKE, K = F.K, h = F.h;
+    const soft = !Q.noPost && post, big = Math.pow(22 / K, 0.42) * (soft ? 1 : 0.9);   // 부드러운 입자가 없는 폰은 판을 줄여 벽·지붕에 덜 박히게(대신 장 수 대비 크게)
+    const tEnd = SM.life - SM.fade * 0.6;   // 시뮬이 시야를 그만 막는 때(island-sim smokeR)
+    fxLight(B.mat, st.time);
+    smokeCover(F, list, SM, tEnd);
+    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, ovK = F.ov;
+    const WX = 0.3 * 0.89, WZ = 0.3 * 0.45;   // 바람 0.3m/s(위로 갈수록 더 밀림)
+    let n = 0;
+    const put = (x, y, z, sz, tint, al, rot, ero, gy, asp, cell) => {
+      const dc = Math.hypot(x - cx, y - cy, z - cz); if (ovK > 0) { al *= (1 - ovK * (1 - Math.max(0, Math.min(1, (dc - 2) / 1)))) * (1 - 0.75 * ovK * (1 - Math.max(0, Math.min(1, (dc - 3) / 5)))); if (al < 0.01) return; }   // 덮개가 켜지면 3m 안 판은 안 그림, 8m 안은 옅게(덮개 위 얼룩 방지)
+      const o = n * 16;
+      T[o] = x; T[o + 1] = y; T[o + 2] = z; T[o + 3] = sz;
+      T[o + 4] = tint; T[o + 5] = tint; T[o + 6] = tint * 1.01; T[o + 7] = al;
+      T[o + 8] = rot; T[o + 9] = 0; T[o + 10] = ero; T[o + 11] = 0;
+      T[o + 12] = gy; T[o + 13] = asp; T[o + 14] = cell; T[o + 15] = 0.5; n++;
+    };
+    for (const c of list) {
+      const a = st.time - c.t0; if (a < 0 || a > SM.life) continue;
+      // 처음 2초: 바닥에서 옆으로 먼저 퍼지고(가로 g) 높이는 늦게(hg)
+      const g = 0.25 + 0.75 * (1 - Math.pow(1 - Math.min(1, a / (SM.grow * 0.8)), 2));
+      const hg = 0.3 + 0.7 * (1 - Math.pow(1 - Math.min(1, a / 2.6), 2));
       const late = Math.max(0, Math.min(1, (a - 8.5) / (SM.life - 8.5)));
       const R = SM.radius * g * (1 + 0.16 * late);
       const fin = a < tEnd ? 1 : Math.max(0, 1 - (a - tEnd) / (SM.life - tEnd));
       const al = Math.min(1, a / 0.25) * fin;
-      const id = c.id * 7.13;
-      for (let j = 0; j < K && n < B.N; j++, n++) {
-        const u = h(id, j), v = h(j, id), w = h(id + j, 3.1), z = h(j + 0.5, id + 1.7), lay = j < K * 0.4 ? 0 : j < K * 0.8 ? 1 : 2;
+      const id = c.id * 7.13, drift = Math.min(a, 9);
+      for (let j = 0; j < K && n < B.N; j++) {
+        const u = h(id, j), v = h(j, id), w = h(id + j, 3.1), z = h(j + 0.5, id + 1.7), lay = j < K * 0.5 ? 0 : j < K * 0.8 ? 1 : 2;
         const ang = u * 6.283 + a * (0.02 + v * 0.04) * (z < 0.5 ? -1 : 1);
-        let rr, y, sz, asp, ero, aa, tint;
-        if (lay === 0) { rr = R * (0.35 + 0.62 * Math.sqrt(v)); y = (0.45 + 0.55 * w) * Math.min(1, g * 1.6); sz = R * (0.72 + 0.3 * w); asp = 1.55; aa = 0.95; tint = 0.9; }
-        else if (lay === 1) { rr = R * (0.1 + 0.6 * v); y = (1.2 + 2.4 * w) * g; sz = R * (0.82 + 0.3 * w); asp = 1.15; aa = 0.95; tint = 0.97; }
-        else { rr = R * 0.55 * v; y = (3.0 + 2.0 * w) * g + a * 0.05; sz = R * (0.45 + 0.3 * w); asp = 1; aa = 0.9; tint = 1.04; }
+        let rr, y, sz, asp, aa, tint;
+        // 판 70%가 땅 0~2.5m: 낮게 깔린 층(50%) · 몸통(30%) · 옅은 머리(20%, 알파 0.5배)
+        if (lay === 0) { rr = R * (0.08 + 0.88 * Math.sqrt(v)); y = 0.1 + 0.6 * w * Math.min(1, hg * 1.5); sz = R * (0.66 + 0.3 * w) * (1 + 0.35 * (1 - hg)); asp = 1.7; aa = 0.97; tint = 0.86; }
+        else if (lay === 1) { rr = R * (0.1 + 0.55 * v); y = (0.9 + 1.6 * w) * hg; sz = R * (0.72 + 0.28 * w); asp = 1.2; aa = 0.95; tint = 0.95; }
+        else { rr = R * 0.5 * v; y = (2.6 + 1.6 * w) * hg + a * 0.04; sz = R * (0.5 + 0.25 * w); asp = 1; aa = 0.5; tint = 1.03; }
         const outer = rr / Math.max(0.1, R);
-        y += Math.sin(a * 0.45 + u * 6.283) * 0.15 + late * (0.3 + lay * 0.5);
-        const tx = Math.sin(a * 0.31 + v * 9) * 0.3, tz = Math.cos(a * 0.27 + w * 7) * 0.3;
-        // 갉음: 처음엔 가장자리만 살짝 · 끝 무렵 바깥부터 · 시야 막기 끝나면 전부
-        ero = 0.05 + 0.04 * outer + late * (0.08 + 0.42 * Math.max(0, outer - 0.45) / 0.55) * (lay === 2 ? 1.3 : 1) + (1 - fin) * 0.5;
-        const o = n * 16;
-        T[o] = c.x + Math.cos(ang) * rr + tx; T[o + 1] = c.y + y; T[o + 2] = c.z + Math.sin(ang) * rr + tz; T[o + 3] = sz * big;
-        T[o + 4] = tint * (0.96 + 0.08 * z); T[o + 5] = tint * (0.96 + 0.08 * z); T[o + 6] = tint * (0.97 + 0.08 * z); T[o + 7] = al * aa;
-        T[o + 8] = u * 6.283 + a * (v - 0.5) * 0.22; T[o + 9] = 0; T[o + 10] = ero; T[o + 11] = 0;
-        T[o + 12] = c.y; T[o + 13] = asp; T[o + 14] = Math.floor(z * 4); T[o + 15] = 0.5;
+        y += Math.sin(a * 0.45 + u * 6.283) * 0.12 + late * (0.2 + lay * 0.4);
+        const tilt = drift * (y / 4);
+        const tx = Math.sin(a * 0.31 + v * 9) * 0.3 + WX * tilt, tz = Math.cos(a * 0.27 + w * 7) * 0.3 + WZ * tilt;
+        // 끝 무렵: 바깥 판부터 갉히고 옅어짐(화면에서 보이게) · 속은 12.8초까지 짙게
+        const thin = late * Math.max(0, outer - 0.55) / 0.45;
+        const ero = 0.05 + 0.04 * outer + late * 0.08 + thin * 0.45 * (lay === 2 ? 1.3 : 1) + (1 - fin) * 0.5;
+        put(c.x + Math.cos(ang) * rr + tx, c.y + y, c.z + Math.sin(ang) * rr + tz, sz * big, tint * (0.96 + 0.08 * z), al * aa * (1 - 0.6 * thin), u * 6.283 + a * (v - 0.5) * 0.22, ero, c.y, asp, Math.floor(z * 4));
+      }
+      // 깡통 자리 짙은 줄기: 계속 솟아올라 퍼지며 몸통에 섞임(뿜는 동안만)
+      if (a < tEnd + 0.5) for (let j = 0; j < F.SK && n < B.N; j++) {
+        const ph = (a * 0.32 + j / F.SK + h(id, j + 40)) % 1, yy = 0.2 + ph * 3.2;
+        const tilt = drift * (yy / 4);
+        put(c.x + WX * tilt + Math.sin(ph * 5 + j) * 0.25 * ph, c.y + yy, c.z + WZ * tilt + Math.cos(ph * 4 + j) * 0.25 * ph, (0.7 + 1.5 * ph) * (soft ? 1 : 1.1),
+          0.8, Math.sin(Math.PI * Math.min(1, ph * 1.4)) * 0.85 * al, j * 1.7 + a * 0.4, 0.05 + 0.25 * ph, c.y, 1, j & 3);
       }
     }
     batchFlush(B, n);
@@ -2433,7 +2480,7 @@ vec3 isleSkin(vec3 c) {
   }
   function bPart(o) {
     const B = blast, p = B.P[B.pi++ % B.N];
-    Object.assign(p, { r: 0, cc: null, cell: (Math.random() * 4) | 0, spin: (Math.random() - 0.5) * 0.8, rot: Math.random() * 6.283, gy: -1e4, asp: 1, fall: 0, heat: 0 }, o); p.max = p.life; p.rx = Math.random() * 6; p.ry = Math.random() * 6;
+    Object.assign(p, { r: 0, cc: null, cell: (Math.random() * 4) | 0, spin: (Math.random() - 0.5) * 0.8, rot: Math.random() * 6.283, gy: -1e4, asp: 1, fall: 0, heat: 0, delay: 0 }, o); p.max = p.life; p.rx = Math.random() * 6; p.ry = Math.random() * 6;
     return p;
   }
   // kind: 0 콩알탄, 1 차 부서짐(연기 많고 불 적게)
@@ -2444,7 +2491,7 @@ vec3 isleSkin(vec3 c) {
     // 번쩍(아주 잠깐, 더하기 빛)
     bPart({ k: 7, life: 0.085, x, y: y + 0.7, z, s0: 5.5, s1: 8, cell: 5, gy: gy - 5 });
     // 불덩이: 속이 하얗게 타다 주황·빨강으로 식고 → 검은 그을음 연기가 되어 오르며 퍼짐
-    for (let i = 0; i < cnt(kind ? 4 : 7); i++) { const a = R() * 6.28, rr = R() * 0.6; bPart({ k: 1, life: 2.0 + R() * 1.0, x: x + Math.cos(a) * rr, y: y + 0.5 + R() * 0.6, z: z + Math.sin(a) * rr, vx: Math.cos(a) * 3.5, vy: 2.2 + R() * 2.2, vz: Math.sin(a) * 3.5, s0: 0.7, s1: (2.4 + R() * 1.0) * big, g: 0, drag: 3.2, gy, heat: 1.15 + R() * 0.25 }); }
+    for (let i = 0; i < cnt(kind ? 4 : 7); i++) { const a = R() * 6.28, rr = R() * 0.6; bPart({ k: 1, life: 2.0 + R() * 1.0, x: x + Math.cos(a) * rr, y: y + 0.5 + R() * 0.6, z: z + Math.sin(a) * rr, vx: Math.cos(a) * 3.5, vy: 2.2 + R() * 2.2, vz: Math.sin(a) * 3.5, s0: 0.7, s1: (2.4 + R() * 1.0) * big, g: 0, drag: 3.2, gy, heat: 0.72 + R() * 0.12 }); }
     // 연기 기둥: 진한 그을음색에서 회색으로 옅어지며 오르고 퍼짐, 4.5~7.5초
     for (let i = 0; i < cnt(kind ? 14 : 10); i++) { const a = R() * 6.28, rr = R() * 0.8, up = 1.5 + R() * 2.0; bPart({ k: 2, life: 4.5 + R() * 3, x: x + Math.cos(a) * rr, y: y + 0.5 + R() * 1.1, z: z + Math.sin(a) * rr, vx: Math.cos(a) * 0.7 + wx, vy: up, vz: Math.sin(a) * 0.7 + wz, s0: 0.9, s1: (3.2 + R() * 1.5) * big, g: 0, drag: 0.55, gy }); }
     // 흙 분수: 땅에서 위로 솟았다 떨어지는 흙 덩이 연기
@@ -2454,9 +2501,9 @@ vec3 isleSkin(vec3 c) {
     // 낮게 남는 먼지: 터진 자리 위에 옅게 몇 초 떠 있음
     for (let i = 0; i < cnt(5); i++) { const a = R() * 6.28, rr = 1 + R() * 2.5; bPart({ k: 6, life: 7 + R() * 3, x: x + Math.cos(a) * rr, y: gy + 0.6 + R() * 0.5, z: z + Math.sin(a) * rr, vx: Math.cos(a) * 0.5 + wx * 0.6, vy: 0.12, vz: Math.sin(a) * 0.5 + wz * 0.6, s0: 2.2, s1: (5 + R() * 1.5) * big, g: 0, drag: 0.4, gy, cc: dc, asp: 1.6 }); }
     // 불티 줄: 빠르게 튀어 나가며 떨어지는 짧은 빛줄(동그란 점 아님)
-    for (let i = 0; i < cnt(kind ? 12 : 16); i++) { const a = R() * 6.28, b = R() * 0.8 + 0.15, sp = 13 + R() * 11; bPart({ k: 4, life: 0.25 + R() * 0.35, x, y: y + 0.45, z, vx: Math.cos(a) * sp * (1 - b * 0.6), vy: sp * b, vz: Math.sin(a) * sp * (1 - b * 0.6), s0: 0.07, s1: 0.04, g: -12, drag: 1.4, cell: 4 }); }
+    for (let i = 0; i < cnt(kind ? 12 : 16); i++) { const a = R() * 6.28, b = R() * 0.8 + 0.15, sp = 13 + R() * 11; bPart({ k: 4, life: 0.12 + R() * 0.13, x, y: y + 0.45, z, vx: Math.cos(a) * sp * (1 - b * 0.6), vy: sp * b, vz: Math.sin(a) * sp * (1 - b * 0.6), s0: 0.07, s1: 0.04, g: -12, drag: 1.4, cell: 4 }); }
     // 돌·흙 조각: 위로 튀었다 떨어져 굴러 멈춤(각진 다면체)
-    for (let i = 0; i < cnt(20); i++) { const a = R() * 6.28, sp = 3 + R() * 6; bPart({ k: 3, life: 1.6 + R() * 1.4, x, y: y + 0.2, z, vx: Math.cos(a) * sp, vy: 5 + R() * 8, vz: Math.sin(a) * sp, s0: 0.04 + R() * 0.09, s1: 0, g: -20, drag: 0.1, r: R() < 0.3 ? 1 : 0, cc: R() < 0.3 ? [0.13, 0.125, 0.12] : [dc[0] * 0.28, dc[1] * 0.28, dc[2] * 0.28] }); }   // 선형 색: 어두운 흙·돌(밝으면 눈송이처럼 보임) }
+    for (let i = 0; i < cnt(20); i++) { const a = R() * 6.28, sp = 3 + R() * 6; bPart({ k: 3, delay: 0.15, life: 1.6 + R() * 1.4, x, y: y + 0.2, z, vx: Math.cos(a) * sp, vy: 5 + R() * 8, vz: Math.sin(a) * sp, s0: 0.04 + R() * 0.09, s1: 0, g: -20, drag: 0.1, r: R() < 0.3 ? 1 : 0, cc: R() < 0.3 ? [0.13, 0.125, 0.12] : [dc[0] * 0.28, dc[1] * 0.28, dc[2] * 0.28] }); }   // 선형 색: 어두운 흙·돌(밝으면 눈송이처럼 보임) }
     // 땅: 그을림(20초, 차 25초)
     const dS = (kind, life, r0, r1) => { const d = B.DL[B.di++ % 16]; Object.assign(d, { kind, life, max: life, x, y: gy, z, r0, r1, seed: R() * 40 }); const e = 0.8, hx = S.heightAt(st.world, x + e, z) - S.heightAt(st.world, x - e, z), hz = S.heightAt(st.world, x, z + e) - S.heightAt(st.world, x, z - e); d.nx = -hx / (2 * e); d.nz = -hz / (2 * e); };
     if (y - gy < 1.5) dS(0, kind ? 25 : 20, 3.0, 3.3);
@@ -2475,7 +2522,7 @@ vec3 isleSkin(vec3 c) {
         p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rot += p.spin * dt;
         if (p.fall && p.vy < 0) { const gh = S.heightAt(st.world, p.x, p.z) + 0.3; if (p.y < gh) { p.y = gh; p.vy = 0; p.vx *= 0.5; p.vz *= 0.5; } }
         if (p.k === 3) { const gh = S.heightAt(st.world, p.x, p.z) + p.s0 * 0.6; if (p.y < gh) { p.y = gh; p.vy = Math.abs(p.vy) * 0.25; p.vx *= 0.45; p.vz *= 0.45; if (p.vy < 0.6) p.vy = 0; } p.rx += dt * 9 * Math.hypot(p.vx, p.vz) * 0.3; p.ry += dt * 7;
-          s = p.s0; a = p.life < 0.3 ? p.life / 0.3 : 1; if (p.life <= 0) { a = 0; s = 0; }
+          s = age < p.delay ? 0 : p.s0; a = p.life < 0.3 ? p.life / 0.3 : 1; if (p.life <= 0) { a = 0; s = 0; }   // 불덩이 속 검은 점박이 방지: 0.08초 뒤 등장
           B.e.set(p.rx, p.ry, 0); B.q.setFromEuler(B.e); B.m.compose(B.p.set(p.x, p.y, p.z), B.q, B.sv.set(s, s * 0.62, s * 0.8)); B.mesh.setMatrixAt(top, B.m); B.col.setXYZW(top, p.cc[0], p.cc[1], p.cc[2], a); top++;
           continue;
         }
@@ -2484,14 +2531,14 @@ vec3 isleSkin(vec3 c) {
         if (p.k === 7) { s = p.s0 + (p.s1 - p.s0) * k; r = 1; g = 0.88; b = 0.68; a = 1 - k * k; add = 1; pull = 0; }
         else if (p.k === 1) {   // 불덩이 → 그을음
           s = p.s0 + (p.s1 - p.s0) * (1 - Math.pow(1 - Math.min(1, age / 0.45), 3)) + age * 0.35;
-          heat = p.heat * Math.pow(Math.max(0, 1 - age / 0.42), 1.4); const sl = Math.min(1, age / 1.5); r = 0.09 + 0.2 * sl; g = 0.085 + 0.19 * sl; b = 0.08 + 0.18 * sl;
+          heat = p.heat * Math.pow(Math.max(0, 1 - age / 0.42), 1.4) + Math.max(0, 1 - age / 0.06) * 0.55; /* 흰 속은 0.06초 안에 꺼짐 */ const sl = Math.min(1, age / 1.5); r = 0.09 + 0.2 * sl; g = 0.085 + 0.19 * sl; b = 0.08 + 0.18 * sl;
           a = Math.min(1, age / 0.03) * (age < 0.5 ? 1 : Math.pow(1 - (age - 0.5) / (p.max - 0.5), 1.3) * 0.92); add = Math.min(0.85, heat * 0.75); ero = 0.04 + 0.4 * k;
         } else if (p.k === 2) {
           s = p.s0 + (p.s1 - p.s0) * (1 - (1 - k) * (1 - k)); const l = 0.11 + 0.32 * Math.min(1, k * 1.7); r = l * 1.02; g = l; b = l * 0.96;
           heat = Math.max(0, 1 - age / 0.2) * 0.55; a = Math.min(1, age / 0.08) * 0.88 * Math.pow(1 - k, 1.1); ero = 0.05 + 0.5 * k;
         } else if (p.k === 4) {   // 불티 줄: 화면에서 날아가는 쪽으로 늘임
           s = p.s0 + (p.s1 - p.s0) * k; const vr = p.vx * B.cr.x + p.vy * B.cr.y + p.vz * B.cr.z, vu = p.vx * B.cu.x + p.vy * B.cu.y + p.vz * B.cu.z;
-          rot = Math.atan2(vu, vr); asp = Math.max(2, Math.hypot(vr, vu) * 0.05 / s); r = 1; g = 0.72 + 0.2 * (1 - k); b = 0.35 + 0.3 * (1 - k); a = 1 - k * k; pull = 0;
+          rot = Math.atan2(vu, vr); asp = Math.min(7, Math.max(2, Math.hypot(vr, vu) * 0.035 / s)); r = 1; g = 0.72 + 0.2 * (1 - k); b = 0.35 + 0.3 * (1 - k); a = 0.5 * (1 - k * k); /* 짧게·옅게(연기 앞 흰 세로줄 방지) */ pull = 0;
         } else if (p.k === 5) {
           s = p.s0 + (p.s1 - p.s0) * Math.sqrt(k); [r, g, b] = p.cc; pull = 0.1; a = (p.fall ? 0.85 : 0.7) * Math.pow(1 - k, 1.4) * Math.min(1, age / 0.05); ero = 0.08 + 0.45 * k;
         } else {   // k 6 낮게 남는 먼지
@@ -3867,11 +3914,13 @@ vec3 isleSkin(vec3 c) {
     if (!renderer.capabilities.isWebGL2) return null;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: MOBILE ? 0 : 4 });
+    rt.depthTexture = new THREE.DepthTexture(size.x, size.y);   // 12/17: 연기 부드러운 입자용 장면 깊이(다중 표본이면 three 가 풀어 줌)
+    const srt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: false });   // 연기·폭발 판만(미리 곱한 알파) → 마지막 사각형에서 덮음
     const mat = new THREE.ShaderMaterial({
-      uniforms: { tDiffuse: { value: rt.texture }, uTexel: { value: new THREE.Vector2(1 / size.x, 1 / size.y) }, uTime: { value: 0 }, uHit: { value: 0 }, uZone: { value: 0 }, uLow: { value: 0 } },
+      uniforms: { tSmoke: { value: srt.texture }, uSmk: { value: 0 }, tDiffuse: { value: rt.texture }, uTexel: { value: new THREE.Vector2(1 / size.x, 1 / size.y) }, uTime: { value: 0 }, uHit: { value: 0 }, uZone: { value: 0 }, uLow: { value: 0 } },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
       fragmentShader: `
-        uniform sampler2D tDiffuse; uniform vec2 uTexel; uniform float uTime, uHit, uZone, uLow; varying vec2 vUv;
+        uniform sampler2D tDiffuse; uniform sampler2D tSmoke; uniform float uSmk; uniform vec2 uTexel; uniform float uTime, uHit, uZone, uLow; varying vec2 vUv;
         float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
         void main(){
           vec3 c = texture2D(tDiffuse, vUv).rgb;
@@ -3882,6 +3931,7 @@ vec3 isleSkin(vec3 c) {
           vec3 b = vec3(0.0);
           for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += max(texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * uTexel * 9.0).rgb - 0.9, 0.0); }
           c += b * 0.08;
+          if (uSmk > 0.5) { vec4 sm = texture2D(tSmoke, vUv); c = c * (1.0 - sm.a) + sm.rgb; }
           // 늦은 오후 색: 밝은 곳 따뜻, 어두운 곳 푸르스름
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
           c = mix(vec3(l), c, 1.12);
@@ -3900,20 +3950,33 @@ vec3 isleSkin(vec3 c) {
     });
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
     const qs = new THREE.Scene(); qs.add(quad);
-    post = { rt, mat, qs, qc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), w: size.x, h: size.y };
+    post = { rt, srt, mat, qs, qc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), w: size.x, h: size.y };
     return post;
   }
   const _ps = { x: 0, y: 0 };
   let _shN = 0;
+  // 12/17 2차: 연기·폭발 판만 따로(장면 깊이를 읽어 벽·땅에 닿는 곳을 부드럽게) → 후처리에서 장면 위에 덮음. 그림자 지도·하늘은 다시 안 그림
+  const _fxCC = new Float32Array(4);
+  function fxPass(size) {
+    for (const m of _fxMats) { const U = m.uniforms; U.uSoft.value = 1; U.uDepth.value = post.rt.depthTexture; U.uRes.value.set(size.x, size.y); U.uNear.value = camera.near; U.uFar.value = camera.far; }
+    const au = renderer.shadowMap.autoUpdate, nu = renderer.shadowMap.needsUpdate, bg = scene.background, cc = renderer.getClearColor(_fxCC.c || (_fxCC.c = new THREE.Color())), ca = renderer.getClearAlpha();
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; scene.background = null;
+    renderer.setRenderTarget(post.srt); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false);
+    const ac = renderer.autoClear; renderer.autoClear = false;
+    if (!fxPass.lit) { fxPass.lit = true; fxLights(); }
+    camera.layers.set(FX_LAYER); renderer.render(scene, camera); camera.layers.set(0);
+    renderer.autoClear = ac; renderer.setClearColor(cc, ca); scene.background = bg; renderer.shadowMap.autoUpdate = au; renderer.shadowMap.needsUpdate = nu;
+  }
   function render() {
     renderer.info.autoReset = false; renderer.info.reset();   // 한 프레임(본 장면+후처리) 합계를 perf() 로 보게
     // 12/15 밤 BK '키즈폰 렉': 30fps 고정(가장 약한 폰)일 때만 그림자 지도는 두 장에 한 번 다시 그림(해는 안 움직여 땅·나무 그림자는 그대로, 움직이는 사람 그림자만 1/15초 늦음)
     if (Q.cap) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (_shN = (_shN + 1) & 1) === 0; } else renderer.shadowMap.autoUpdate = true;
     for (const fv of fighterVis) if (fv && fv.rig) fv.rig.group.matrixWorldAutoUpdate = fv.rig.group.visible;
     for (const c of scene.children) if (c.isSprite || c.isMesh) c.matrixWorldAutoUpdate = c.visible;   // 숨은 연기·불꽃·탄 자국 풀(수백 개)도 행렬 계산 건너뜀   // 안 보이는 병사(뼈 약 100개)는 행렬 계산 건너뜀(약한 폰 CPU)
-    if (Q.noPost || !ensurePost()) { renderer.render(scene, camera); return; }
+    const fxOn = _fxMats.length && ((smokeFx && smokeFx.mesh.visible) || (blast && blast.bb.mesh.visible));
+    if (Q.noPost || !ensurePost()) { for (const m of _fxMats) m.uniforms.uSoft.value = 0; if (fxOn) camera.layers.enable(FX_LAYER); renderer.render(scene, camera); camera.layers.disable(FX_LAYER); return; }
     const size = renderer.getDrawingBufferSize(_psV || (_psV = new THREE.Vector2()));
-    if (size.x !== post.w || size.y !== post.h) { post.rt.setSize(size.x, size.y); post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
+    if (size.x !== post.w || size.y !== post.h) { post.rt.depthTexture.image.width = size.x; post.rt.depthTexture.image.height = size.y; post.rt.setSize(size.x, size.y); post.srt.setSize(size.x, size.y); post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
     const u = post.mat.uniforms;
     u.uTime.value = performance.now() / 1000;
     u.uHit.value = hurtFlash;
@@ -3923,6 +3986,8 @@ vec3 isleSkin(vec3 c) {
     // 렌더 타깃엔 선형 색(톤매핑은 화면에 그릴 때만 three 가 적용) → 마지막 사각형에서 톤매핑·sRGB
     renderer.setRenderTarget(post.rt);
     renderer.render(scene, camera);
+    u.uSmk.value = fxOn ? 1 : 0;
+    if (fxOn) fxPass(size);
     renderer.setRenderTarget(null);
     renderer.render(post.qs, post.qc);
   }
@@ -4245,7 +4310,7 @@ vec3 isleSkin(vec3 c) {
     },
     giveBot(id, w, tier = 1) { const b = st.fighters[id]; if (!b) return null; S.pickUp(st, b, { id: -1, kind: "weapon", w, tier, x: b.x, z: b.z, y: b.y, taken: false }); return b.slots; },   // 사진용: 봇 손에 총
     get mobile() { return MOBILE; },
-    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
+    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player, fx: () => ({ blast, smokeFx }) }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
     // 탈것 시험·사진용
     vehicles() { return (st.vehicles || []).map(v => ({ id: v.id, kind: v.kind, x: +v.x.toFixed(1), y: +v.y.toFixed(2), z: +v.z.toFixed(1), yaw: +v.yaw.toFixed(2), v: +v.v.toFixed(1), hp: Math.round(v.hp), alive: v.alive, seats: v.seats.slice() })); },
     toVehicle(i, seat = 0) { const v = st.vehicles[i]; if (!v) return null; if (player.veh >= 0) S.exitVehicle(st, player); player.fallT = 0; player.onGround = true; player.x = v.x; player.z = v.z; let ok = S.enterVehicle(st, player, v); if (ok && seat > 0 && player.seat !== seat && v.seats[seat] < 0) { v.seats[player.seat] = -1; v.seats[seat] = player.id; player.seat = seat; S.placeOccupants(st, v); } yaw = v.yaw; pitch = -0.12; processEvents(); return ok && { veh: player.veh, seat: player.seat }; },
