@@ -297,11 +297,14 @@ class ArticleDataTest(unittest.TestCase):
     def test_title_money_vague_marker(self):  # 정책 검사 2026-12-17: '(계산기 기준)'은 무엇을 가정했는지 안 보임
         from pipeline import articles
         base = {"slug": "x", "date": "2026-11-28", "updated": "2026-12-17", "desc": "d", "body": "## a\n## b\n" + "가" * 700}
-        for t in ("1kWh만 넘겨도 약 6,780원 더? (계산기 기준)", "한 달 2,000원? (가정)", "한 달 2,000원 (삼촌 계산 기준)"):
+        for t in ("1kWh만 넘겨도 약 6,780원 더? (계산기 기준)", "한 달 2,000원? (가정)", "한 달 2,000원 (삼촌 계산 기준)",
+                  "2,000원 (계산 기준)", "2,000원 (위 가정)", "2,000원 (제 가정)", "2,000원 (예시 기준)", "2,000원 (평균 가정)",
+                  "2,000원 (일반 가정)", "2,000원 (가정 시)", "2,000원 (삼촌네 기준)", "한 달 2,000원, 계산해 보면", "가정용 전기 2,000원"):
             bad = articles.validate({**base, "title": t}, set(), set(), set())
             self.assertTrue(any("가정 조건" in e for e in bad), t)
         for t in ("1kWh만 넘겨도 약 6,780원 더? (7~8월 뺀 주택용 저압·세금 포함 가정)",
-                  "연비 차이는 (월 1,200km·휘발유 1,850원 기준)", "실내 20도 기준 난방비 3만 원"):
+                  "연비 차이는 (월 1,200km·휘발유 1,850원 기준)", "실내 20도 기준 난방비 3만 원",
+                  "2,000원 (하루 8시간 사용 기준)", "2,000원 (우리 집 4인 가구 기준)", "월 평균 300kWh 가정이면 2,000원"):
             bad = articles.validate({**base, "title": t}, set(), set(), set())
             self.assertFalse(any("가정 조건" in e for e in bad), t)
 
