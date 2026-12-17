@@ -946,6 +946,174 @@ def econ(today: dt.date | None = None) -> int:
     return 0
 
 
+# ---------- 바닥부터 60일 2장 카드 초안 (BK 12/17 '1~3번 먼저', 기획 docs/BOTTOM60_CH2_BRIEF.md) ----------
+# 카드 하나 = JS 객체 글 하나로 받는다(파일째 받으면 한 장만 틀려도 전부 버려야 해서). 순서:
+# 1) 파일 11개를 배치 하나로 생성 → 2) 카드마다 문법 검사 + tools/bottom60_lint.js --ch2 → 3) 틀린 카드만 두 번까지 고쳐 쓰기
+# → 4) 그래도 틀린 카드와, 그 때문에 이어짐이 끊긴 카드는 버림 → drafts/bottom60/ch2/ (사이트 배포 폴더 밖, 게임에 안 실림).
+B60_DIR = "drafts/bottom60/ch2"
+B60_FILES = [  # (파일, 장 수, 막 배분, 무엇)
+    ("ch2_core.js", 20, "6/5/5/4", "모든 묶음 공통 줄기(id ch2_core_). 1막 첫 카드는 '7년 뒤' 카드로 descKo 를 function(s) 로 써서 c2_from_* 묶음 5개마다 다른 글. 갈림길 ch2_core_fork1(D35)·ch2_core_fork2(D80), 장 목표 카드 포함."),
+    ("ch2_from_floor.js", 8, "2/2/2/2", "c2_from_floor(다시 바닥) 묶음 전용 줄기(id ch2_floor_, when 에 has(s,'c2_from_floor')). 4막 2장 중 1장은 '마지막 판'."),
+    ("ch2_from_craft.js", 8, "2/2/2/2", "c2_from_craft(길에서 이김) 묶음 전용 줄기(id ch2_craft_). 4막 2장 중 1장은 '마지막 판'."),
+    ("ch2_from_steady.js", 8, "2/2/2/2", "c2_from_steady(버틴 사람) 묶음 전용 줄기(id ch2_steady_). 4막 2장 중 1장은 '마지막 판'."),
+    ("ch2_from_people.js", 8, "2/2/2/2", "c2_from_people(사람 곁) 묶음 전용 줄기(id ch2_people_). 4막 2장 중 1장은 '마지막 판'."),
+    ("ch2_from_home.js", 8, "2/2/2/2", "c2_from_home(고향에서 다시 올라옴) 묶음 전용 줄기(id ch2_home_). 4막 2장 중 1장은 '마지막 판'."),
+    ("ch2_more_live.js", 10, "막마다 2~3", "곁가지 '먹고 자고 살림'(id ch2x_live_, extra: true)."),
+    ("ch2_more_work.js", 10, "막마다 2~3", "곁가지 '일'(id ch2x_work_, extra: true)."),
+    ("ch2_more_money.js", 10, "막마다 2~3", "곁가지 '돈과 제도'(id ch2x_money_, extra: true). 사기 3장(전세 이중계약·대출 중개 수수료·리딩방): must: true 뒤 카드까지 모든 갈래 손해, 도박 말투 없음."),
+    ("ch2_more_people.js", 10, "막마다 2~3", "곁가지 '사람'(id ch2x_people_, extra: true)."),
+    ("ch2_endings.js", 12, "-", "결말 12개(CH2.endings 에 넣을 { id: 'c2end_…', priority, titleKo, card, when: function(s), epiKo }) = 묶음 5 × (잘됨·버팀) + 다시 바닥 + 합가."),
+]
+B60_HEAD = """// 바닥부터 60일 인생 모드 2장 「서른둘, 이름값」 초안 — {what}
+// API 묶음 작업으로 만든 초안(BK 12/17). 게임에 연결하지 않음. 기획 docs/BOTTOM60_CH2_BRIEF.md, 검사 node tools/bottom60_lint.js --ch2 drafts/bottom60/ch2
+var CH2 = (window.CH2 = window.CH2 || { events: [], endings: [] });
+(function () {
+  var has = function (s, f) { return (s.storyFlags || []).indexOf(f) >= 0; };
+  var setF = function (s, f) { s.storyFlags = s.storyFlags || []; if (s.storyFlags.indexOf(f) < 0) s.storyFlags.push(f); };
+  var stam = function (s, n) { s.stamina = Math.max(0, Math.min(s.maxStamina || 100, (s.stamina || 0) + n)); };
+  var men = function (s, n) { s.mental = Math.max(0, Math.min(100, (s.mental || 0) + n)); };
+  var hyg = function (s, n) { s.hygiene = Math.max(0, Math.min(100, (s.hygiene || 0) + n)); };
+  var cash = function (s, n) { s.cash = Math.max(0, (s.cash || 0) + n); };
+  var judg = function (s, n) { s.judgment = Math.max(0, (s.judgment || 0) + n); };
+  var cred = function (s, n) { s.credit = Math.max(0, Math.min(1000, (s.credit || 0) + n)); };
+  var rep = function (n) { if (typeof addRep === "function") addRep(n); };
+  var tr = function (s, k, n) { s.trust = s.trust || {}; s.trust[k] = Math.max(0, Math.min(100, (s.trust[k] || 0) + n)); };
+  var p = function (base, bonus) { return Math.max(0.1, Math.min(0.9, base + bonus)); };
+  var kn = function (s, k) { return (s.knowledge && s.knowledge[k]) || 0; };
+  var addKn = function (s, k, n) { s.knowledge = s.knowledge || {}; s.knowledge[k] = (s.knowledge[k] || 0) + n; };
+  var debtOrPay = function (s, n) { var a = Math.min(s.cash || 0, n), d = n - a; cash(s, -a); if (d > 0) s.debt = (s.debt || 0) + d; return a > 0 ? ("-" + fmtKRW(a) + (d > 0 ? ", 빚 +" + fmtKRW(d) : "")) : ("빚 +" + fmtKRW(d)); };
+  void has; void setF; void stam; void men; void hyg; void cash; void judg; void cred; void rep; void tr; void p; void kn; void addKn; void debtOrPay;
+"""
+B60_CARDS = obj({"cards": arr(obj({"id": S, "js": S}))})
+B60_FIX = obj({"js": S, "changed": S})
+
+
+def _b60_file(fname: str, what: str, cards: list[str]) -> str:
+    target = "CH2.endings" if fname == "ch2_endings.js" else "CH2.events"
+    return B60_HEAD.replace("{what}", what) + f"\n  {target}.push(\n" + ",\n\n".join("    " + c.strip().rstrip(",") for c in cards) + "\n  );\n})();\n"
+
+
+def _b60_syntax(js: str) -> str | None:
+    """카드 하나가 JS 객체로 읽히는지(node --check). 틀리면 오류 글."""
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+        f.write("var __card = (" + js.strip().rstrip(",") + ");\n")
+    r = subprocess.run(["node", "--check", f.name], capture_output=True, text=True)
+    pathlib.Path(f.name).unlink(missing_ok=True)
+    return None if r.returncode == 0 else (r.stderr.strip().splitlines() or ["문법 오류"])[-1][:300]
+
+
+def _b60_lint(out: pathlib.Path) -> dict:
+    """폴더 전체 lint → {카드 id: [오류]} (+ 파일·결말·전체)."""
+    jf = out / "_lint.json"
+    r = subprocess.run(["node", str(ROOT / "tools/bottom60_lint.js"), "--ch2", str(out)], cwd=ROOT, capture_output=True, text=True,
+                       env={**os.environ, "LINT_JSON": str(jf)})
+    try:
+        d = json.loads(jf.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"__run__": [(r.stdout + r.stderr)[-800:]]}
+    jf.unlink(missing_ok=True)
+    errs = {c["id"]: c["errors"] for c in d["cards"] if c["errors"]}
+    errs.update({e["id"]: e["errors"] for e in d["endings"] if e["errors"]})
+    errs.update({f"file:{k}": v for k, v in d["fileErrors"].items() if v})
+    if d.get("global"):
+        errs["global"] = d["global"]
+    return errs
+
+
+def b60cards(today: dt.date | None = None) -> int:
+    today = today or cj.today_kst()
+    brief = (ROOT / "docs/BOTTOM60_CH2_BRIEF.md").read_text(encoding="utf-8")
+    example = (ROOT / "playground/static/equity-app/content/ch1_more_money.js").read_text(encoding="utf-8")[:24000]
+    cards_js = (ROOT / "playground/static/equity-app/cards.js").read_text(encoding="utf-8")
+    kinds = sorted(set(re.findall(r"^\s{4}([a-z_]+): \{ ko:", cards_js[cards_js.index("window.CARD_KINDS"):], re.M)) - {"scam", "phone_scam"})
+    route_flags = sorted(set(re.findall(r'"(c1r_[a-z_]+)"', "".join(f.read_text(encoding="utf-8") for f in (ROOT / "playground/static/equity-app/content").glob("ch1_route_*.js")))))
+    lint_src = (ROOT / "tools/bottom60_lint.js").read_text(encoding="utf-8")
+    system = ("너는 '바닥부터 60일' 인생 모드 작가다. 아래 기획서(2장)를 그대로 따르고, 1장 파일을 형식 본보기로 삼아 사건 카드를 쓴다. "
+              "카드 하나는 JS 객체 리터럴 글 하나(쉼표·push 없이 { … } 만). 함수는 function (s) { … } 로, 파일 머리의 도우미 "
+              "(has setF stam men hyg cash judg cred rep tr p kn addKn debtOrPay, 그리고 전역 rand fmtKRW leanOf)만 쓴다. "
+              "검사기(tools/bottom60_lint.js --ch2)를 통과해야 한다: 아래 검사기 코드를 읽고 맞춰라 — 특히 뻔한 답(한 선택지가 모든 수치 평균에서 이김) 금지, "
+              "공짜 선택(대가도 나쁜 결과도 없음) 금지, reqCash 면 라벨에 ₩ 금액, 제목 1~14자(1장 제목과 겹치지 않게), 본문 45~190자, 선택지 라벨 30자 이하, "
+              "minDay 는 그 막 첫날~끝날-4, reqFlags 는 이 파일 안에서 setF 로 세우는 플래그나 c2_from_* 나 1장 플래그만, 새 플래그는 c2_(줄기)·c2x_(곁가지)로 시작하고 세운 플래그는 반드시 다른 카드가 읽는다, "
+              "모든 카드는 s. 수치·플래그를 하나 이상 읽는다. 금지어 정규식도 검사기에 있다. 긴 줄표(—) 쓰지 않는다. 본문에 고정 소지금 금액을 쓰지 않는다. "
+              f"카드 그림(card) 은 이 중에서만: {', '.join(kinds)}. 1장 길 플래그(읽기만): {', '.join(route_flags[:60])}.\n\n"
+              "[2장 기획서]\n" + brief + "\n\n[1장 본보기 파일 앞부분]\n" + example + "\n\n[검사기 코드]\n" + lint_src)
+    reqs = [Req(f"f{i}", system, json.dumps({"파일": fn, "장 수": n, "막 배분": acts, "무엇": what,
+                                             "요청": f"이 파일의 카드 {n}장을 cards 에 하나씩. id 는 기획서 3장 접두사."}, ensure_ascii=False),
+                B60_CARDS, max_tokens=64000) for i, (fn, n, acts, what) in enumerate(B60_FILES)]
+    res = ask_many("b60cards", reqs, need_each=1.0)
+    out = ROOT / B60_DIR
+    out.mkdir(parents=True, exist_ok=True)
+    files: dict[str, dict[str, str]] = {}  # 파일 → {id: js}
+    for i, (fn, n, acts, what) in enumerate(B60_FILES):
+        files[fn] = {c["id"]: c["js"] for c in (res.get(f"f{i}") or {}).get("cards", []) if c.get("id") and c.get("js")}
+    made = sum(len(v) for v in files.values())
+
+    def write_all() -> None:
+        for f in out.glob("ch2_*.js"):
+            f.unlink()
+        for i, (fn, n, acts, what) in enumerate(B60_FILES):
+            if files[fn]:
+                (out / fn).write_text(_b60_file(fn, what, list(files[fn].values())), encoding="utf-8")
+
+    def problems() -> dict[str, list[str]]:
+        bad = {}
+        for fn, cs in files.items():
+            for cid, js in cs.items():
+                e = _b60_syntax(js)
+                if e:
+                    bad[cid] = [f"문법: {e}"]
+        if bad:
+            return bad
+        write_all()
+        return _b60_lint(out)
+
+    owner = lambda cid: next((fn for fn, cs in files.items() if cid in cs), None)  # noqa: E731
+    fixed_rounds = []
+    for rnd in (1, 2):
+        bad = {k: v for k, v in problems().items() if owner(k)}
+        fixed_rounds.append(len(bad))
+        if not bad:
+            break
+        fx = ask_many("b60cards", [Req(f"r{rnd}-{n}", system, json.dumps({"고칠 카드": files[owner(cid)][cid], "검사기 오류": errs,
+                                                                           "요청": "오류만 고친 카드 하나를 js 에. id 는 그대로, 이야기는 살린다."}, ensure_ascii=False),
+                                       B60_FIX, max_tokens=16000) for n, (cid, errs) in enumerate(bad.items())], need_each=0.12)
+        for n, (cid, errs) in enumerate(bad.items()):
+            r = fx.get(f"r{rnd}-{n}")
+            if r and r.get("js"):
+                files[owner(cid)][cid] = r["js"]
+    dropped = []
+    for _ in range(30):  # 남은 오류 카드 버리기(버리면 reqFlags 가 끊길 수 있어 다시 봄)
+        bad = {k: v for k, v in problems().items() if owner(k)}
+        if not bad:
+            break
+        for cid, errs in bad.items():
+            dropped.append(f"- `{cid}`: {errs[0]}")
+            files[owner(cid)].pop(cid, None)
+    write_all()
+    final = _b60_lint(out)
+    r = subprocess.run(["node", str(ROOT / "tools/bottom60_lint.js"), "--ch2", str(out)], cwd=ROOT, capture_output=True, text=True)
+    events = sum(len(v) for fn, v in files.items() if fn != "ch2_endings.js")
+    ends = len(files["ch2_endings.js"])
+    rows = [f"| `{fn}` | {n} | {len(files[fn])} |" for fn, n, acts, what in B60_FILES]
+    report = "\n".join([f"# 바닥부터 60일 2장 카드 초안 {today.isoformat()}", "",
+                        "API 묶음 작업(BK 12/17 '1~3번 먼저'). 기획 `docs/BOTTOM60_CH2_BRIEF.md`. **초안 — 게임에 연결하지 않았다**(사이트 배포 폴더 밖).",
+                        f"검사: `node tools/bottom60_lint.js --ch2 {B60_DIR}` → {'통과' if r.returncode == 0 else '오류 남음'}.", "",
+                        f"- 만든 카드 {made}장 → 남은 사건 {events}장 + 결말 {ends}개 (고쳐 쓰기 전 오류 카드: " + " → ".join(map(str, fixed_rounds)) + ")",
+                        f"- 그만두기 기준(기획서 6장): 통과 80장 미만이면 생성 멈춤 → 지금 {'충족' if events >= 80 else '미달'}", "",
+                        "| 파일 | 목표 | 남음 |", "|---|---|---|", *rows, "",
+                        "## 버린 카드", "", *(dropped or ["- 없음"]), "",
+                        "## 검사기 출력 끝부분", "", "```", r.stdout[-2500:], "```", ""])
+    (out / "README.md").write_text(report, encoding="utf-8")
+    changed = [os.path.relpath(f, ROOT) for f in sorted(out.glob("*")) if f.is_file()]
+    cj.open_pr(f"auto/b60cards-{today.isoformat()}", f"바닥부터 60일 2장 카드 초안 {events}장 + 결말 {ends}개 (게임 연결 안 함)",
+               "API 묶음 작업 1번 (BK 12/17). `" + B60_DIR + "/` 에만 추가 — 게임·사이트 배포에 안 들어감.\n\n"
+               f"lint 2장 모드: {'통과' if r.returncode == 0 else '오류 남음'} · 사건 {events}장 · 결말 {ends}개 · 버린 카드 {len(dropped)}장\n"
+               "다음: 감독관 표본 20장 검수(기획서 5장) 뒤 바닥부터 60일 스레드가 이어받음.\n\n"
+               f"비용 ${cj.spent(today, 'b60cards')}", changed)
+    return 0 if not final or r.returncode == 0 else 0
+
+
 def toon(arg: str | None = None) -> int:
     if not arg:
         print("toon 은 날짜(YYYY-MM-DD)가 필요해요")
@@ -954,7 +1122,7 @@ def toon(arg: str | None = None) -> int:
 
 
 JOBS = {"boost": boost, "drafts": drafts, "review": review, "thin": thin, "raksilq": raksilq,
-        "fix": fix, "raksilrev": raksilrev, "faq": faq, "gamecrit": gamecrit, "econ": econ}
+        "fix": fix, "raksilrev": raksilrev, "faq": faq, "gamecrit": gamecrit, "econ": econ, "b60cards": b60cards}
 
 
 def main(argv: list[str]) -> int:

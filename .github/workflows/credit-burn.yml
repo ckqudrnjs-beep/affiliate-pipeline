@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "하나만 고르기: gamecrit / econ (12/17) · review / raksilrev / drafts / raksilq / fix / faq (all 은 쓰지 않음 — 옛 작업까지 다시 돎)"
+        description: "하나만 고르기: gamecrit / econ / b60cards (12/17) · review / raksilrev / drafts / raksilq / fix / faq (all 은 쓰지 않음 — 옛 작업까지 다시 돎)"
         required: true
         default: gamecrit
       reuse:
@@ -37,8 +37,8 @@ jobs:
       matrix:
         # 12/5 두 번째 묶음(BK '12월 14일 이전에 활용'): 11/28 작업(boost·review·thin·toon)은 끝나서 목록에서 뺌(코드는 남김, only 로는 안 돎)
         # 12/15 세 번째 묶음(BK '울트라로 늘어난 크레딧을 최대한 활용해 데이터를 쌓아놔'): 새 점검 보고서(review)·5락실 점검·2월 질문·2월 초안
-        # 12/17 네 번째 묶음(BK 'API 크레딧 1~3번 먼저'): gamecrit(5락실 게임 전체 블라인드 비평), econ(경제 한 컷 대본 초안 30편)
-        task: [gamecrit, econ, review, raksilrev, drafts, raksilq, fix, faq]
+        # 12/17 네 번째 묶음(BK 'API 크레딧 1~3번 먼저'): gamecrit(5락실 게임 전체 블라인드 비평), econ(경제 한 컷 대본 초안 30편), b60cards(바닥부터 60일 2장 카드 초안, drafts/bottom60/ch2)
+        task: [gamecrit, econ, b60cards, review, raksilrev, drafts, raksilq, fix, faq]
     concurrency:
       group: credit-burn-${{ matrix.task }}
       cancel-in-progress: false

@@ -48,7 +48,7 @@ PAID = ROOT / "config/paid_services.json"   # 회차별 크레딧 금액 (12/13 
 # 작업별 회차 상한. 합계가 CAP 보다 작고, 남는 돈은 polish 가 회차 끝에 쓴다.
 # 11/28 BK '남은 크레딧 최대한, 12/1 전에': toon 15→25(12월 빈 편 후보 미리), 묶음 작업(credit_burn) 상한 추가
 # 12/5 BK 두 번째 묶음(남은 45달러): fix·raksilrev·faq 추가, drafts 10→16(1월분)
-JOB_CAP = {"gamecrit": 6.0, "econ": 8.0, "fix": 14.0, "raksilrev": 9.0, "faq": 2.0, "toon": 25.0, "boost": 15.0, "drafts": 16.0, "review": 6.0, "thin": 6.0, "raksilq": 5.0,
+JOB_CAP = {"gamecrit": 6.0, "econ": 8.0, "b60cards": 20.0, "fix": 14.0, "raksilrev": 9.0, "faq": 2.0, "toon": 25.0, "boost": 15.0, "drafts": 16.0, "review": 6.0, "thin": 6.0, "raksilq": 5.0,
            "titles": 8.0, "adsense": 12.0, "shorts": 6.0, "naver": 8.0, "check": 3.0, "raksil": 12.0, "early": 1.0, "english": 2.0, "raksilvoice": 3.0, "polish": 1000.0}  # polish 는 회차 전체 상한(cap_usd)이 막는다
 # 12/5 raksilvoice: 5락실 해설 음성 대본 (pipeline.raksil_voice, Sonnet + 장면 사진, 한 편 약 2~3센트)
 # 11/29 english: 5락실·BEEKAY SONGS 영어 제목·설명 (pipeline.yt_english, Sonnet 한 편 약 0.005달러)

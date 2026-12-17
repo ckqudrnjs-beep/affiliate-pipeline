@@ -8,7 +8,8 @@ class CreditBurnTest(unittest.TestCase):
     def test_jobs_have_caps(self):
         for job in [*B.JOBS, "toon"]:
             self.assertIn(job, cj.JOB_CAP)
-        self.assertLessEqual(sum(cj.JOB_CAP[j] for j in B.JOBS), cj.CAP_USD)
+        # 12/17: 작업별 상한 합은 묶음을 돌리는 회차(12/15 회차, 205달러) 상한 안. 회차 전체 상한(cap_usd)이 따로 막는다
+        self.assertLessEqual(sum(cj.JOB_CAP[j] for j in B.JOBS), cj.cap_usd(dt.date(2026, 12, 20)))
 
     def test_req_params_json_schema(self):
         p = B.Req("x", "sys", "user", B.ART).params()
@@ -142,6 +143,43 @@ class CreditBurnTest(unittest.TestCase):
             text = wt.call_args[0][0]
             self.assertIn("빠진 게임: dodge", text)
             self.assertIn("| 높음 |", text)
+
+    def test_b60cards_fix_then_drop(self):
+        # 12/17 b60cards: 틀린 카드는 고쳐 쓰고, 끝까지 틀리면 버리고, 그 카드에 기대던 뒤 카드도 버린다
+        import json, pathlib, shutil, subprocess, tempfile
+        from unittest import mock
+        if not shutil.which("node"):
+            self.skipTest("node 없음")
+        good = ('{ id: "ch2x_money_tax", extra: true, act: 4, minDay: 92, place: "bank", card: "bank", titleKo: "오월의 고지서", '
+                'descKo: "종합소득세 신고 마감이 다음 주다. 작년에 받은 일당이 홈택스에 그대로 떠 있다. 상담은 돈이 들고, 혼자 하면 틀릴 수도 있다.", '
+                'choices: [ { labelKo: "세무사에게 맡긴다 (₩50,000)", reqCash: 50000, cash: -50000, fx: function (s) { if (rand() < 0.5) { cash(s, 80000); return "환급 +₩80,000"; } men(s, -2); return "낼 만큼 냈다. 정신 -2"; } }, '
+                '{ labelKo: "혼자 신고한다 (AP 3)", ap: 3, fx: function (s) { if (rand() < 0.4 + (s.judgment || 0) * 0.02) { men(s, 3); return "맞게 냈다. 정신 +3"; } setF(s, "c2x_money_penalty"); men(s, -5); return "칸 하나를 잘못 골랐다. 정신 -5"; } } ] }')
+        follow = ('{ id: "ch2x_money_letter", extra: true, act: 4, minDay: 100, card: "legal", reqFlags: ["c2x_money_penalty"], titleKo: "가산세 안내문", '
+                  'descKo: "세무서에서 우편이 왔다. 신고가 틀려 가산세가 붙었다고 한다. 지금 내면 조금 깎아 준다는 줄이 아래에 작게 적혀 있다.", '
+                  'choices: [ { labelKo: "바로 낸다 (₩30,000)", reqCash: 30000, cash: -30000, fx: function (s) { if (rand() < 0.5) { men(s, 2); return "냈다. 정신 +2"; } return "냈다."; } }, '
+                  '{ labelKo: "버틴다 (정신 -2)", men: -2, fx: function (s) { if (rand() < 0.5) { s.debt = (s.debt || 0) + 60000; return "두 배가 됐다. 빚 +₩60,000"; } return "아직 조용하다."; } } ] }')
+        broken = '{ id: "ch2x_money_bad", extra: true, act: 9 '   # 문법 오류, 고쳐도 계속 틀림
+        calls = []
+
+        def fake(job, reqs, need_each):
+            calls.append([r.cid for r in reqs])
+            if reqs[0].cid == "f0":
+                return {f"f{i}": {"cards": [{"id": "ch2x_money_tax", "js": good}, {"id": "ch2x_money_bad", "js": broken}]} if i == 8 else {"cards": []} for i in range(len(reqs))}
+            return {r.cid: {"js": broken, "changed": ""} for r in reqs}
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(B, "B60_DIR", d), mock.patch.object(B, "ask_many", side_effect=fake), \
+                mock.patch.object(cj, "open_pr") as pr, mock.patch.object(cj, "spent", return_value=0.0):
+            self.assertEqual(B.b60cards(dt.date(2026, 12, 17)), 0)
+            out = pathlib.Path(d)
+            money = (out / "ch2_more_money.js").read_text(encoding="utf-8")
+            self.assertIn("ch2x_money_tax", money)
+            self.assertNotIn("ch2x_money_bad", money)
+            self.assertIn("ch2x_money_bad", (out / "README.md").read_text(encoding="utf-8"))
+            self.assertEqual(len(calls), 3)   # 생성 1 + 고쳐 쓰기 2
+            r = subprocess.run(["node", str(B.ROOT / "tools/bottom60_lint.js"), "--ch2", d], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout[-600:])   # 남은 초안은 2장 검사 통과
+            self.assertTrue(pr.called)
+        del follow
 
 
 if __name__ == "__main__":

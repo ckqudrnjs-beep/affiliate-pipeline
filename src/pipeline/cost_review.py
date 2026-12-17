@@ -41,7 +41,7 @@ JOB_KO = {"toon": "동전이 대본", "raksil": "5락실 밸런스 채점", "dra
           "raksilrev": "5락실 공략 점검", "raksilq": "5락실 밸런스 질문", "polish": "글 손질", "review": "사이트 점검",
           "thin": "얇은 쪽 보강", "english": "영어 제목", "adsense": "애드센스 점검", "early": "쇼츠 2시간 반응",
           "shorts": "쇼츠 분석", "naver": "네이버 초안", "faq": "자주 묻는 질문", "raksilvoice": "5락실 해설 대본",
-          "titles": "검색 제목", "check": "정책 검사", "gamecrit": "5락실 게임 비평", "econ": "경제 한 컷 대본"}
+          "titles": "검색 제목", "check": "정책 검사", "gamecrit": "5락실 게임 비평", "econ": "경제 한 컷 대본", "b60cards": "바닥부터 60일 2장 카드"}
 
 
 def md(iso: str) -> str:
