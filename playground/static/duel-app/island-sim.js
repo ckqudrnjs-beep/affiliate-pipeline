@@ -2502,6 +2502,9 @@ window.ISLE_SIM = (() => {
     else if (zu || outNow || (outNext && z.stage === "shrink") || (outNext && z.t < (z.phase >= 2 && !ai.novice ? 30 : 18))) mode = "zone";   // 12/15 판 막바지엔 다음 원 안으로 일찍 들어가 자리 잡음
     else if (f.hp < 65 && f.bandages > 0 && st.time - f.hurtT > 2.5) mode = "heal";
     else mode = "loot";
+    // 12/17 고침: 다음 원 둘레에 선 봇이 '원 안으로'와 '물건 줍기'를 1초마다 번갈아 골라 반대 방향으로 오가며 서 있었음 → 원 안으로 가기 시작하면 3초는 이어 감
+    if (mode === "zone") ai.zoneU = st.time + 3;
+    else if ((mode === "loot" || mode === "heal") && ai.state === "zone" && st.time < (ai.zoneU || 0)) mode = "zone";
     ai.state = mode;
     let gx = null, gz = null, gy = null, faceYaw = null, facePitch = 0, wantRun = true, sneak = false;
     if (mode === "fight") {
@@ -2648,7 +2651,12 @@ window.ISLE_SIM = (() => {
     } else {
       // 줍기 / 돌아다니며 사냥
       const ok = q => !(ai.ban && ai.ban[q.id] > st.time);   // 12/15: 바위 틈에 막혀 못 가는 물건은 잠시 포기
-      const p = (!hasGun) ? nearestPickup(st, f, 90, q => q.kind === "weapon" && ok(q), !!w.town) : nearestPickup(st, f, 35, q => wants(f, q) && ok(q) && Math.hypot(q.x - z.tx, q.z - z.tz) < (w.town ? z.tr * 0.85 - 2 : z.tr + 10), !!w.town);
+      const pf = (!hasGun) ? q => q.kind === "weapon" && ok(q) : q => wants(f, q) && ok(q) && Math.hypot(q.x - z.tx, q.z - z.tz) < (w.town ? z.tr * 0.85 - 2 : z.tr + 10);
+      let p = nearestPickup(st, f, hasGun ? 35 : 90, pf, !!w.town);
+      // 12/17 고침(BK '봇이 가끔 멈추고 멍 때림'): 거리가 비슷한 물건 둘(특히 2층·1층)을 번갈아 고르며 계단 위아래로 왔다 갔다 제자리에 서 있었음 → 한 번 고른 물건은 4초 동안 밀고 감(훨씬 가까운 게 보이거나, 주워졌거나, 끼어서 포기했을 때만 바꿈)
+      const po = ai.pickO;
+      if (po && po !== p && !po.taken && st.time < ai.pickU && pf(po)) { const dn = p ? Math.hypot(p.x - f.x, p.z - f.z) : 1e9, dc = Math.hypot(po.x - f.x, po.z - f.z); if (dn > dc * 0.5 - 2) p = po; }
+      if (p && p !== po) { ai.pickO = p; ai.pickU = st.time + 4; } else if (!p) ai.pickO = null;
       if (p) { gx = p.x; gz = p.z; gy = p.y; ai.pick = p.id; if (Math.hypot(p.x - f.x, p.z - f.z) < 2.2) inp.use = true; } else ai.pick = -1;
       // 30~40초 넘게 거의 안 움직인 사람은 가장 가까운 봇(총 있음)이 찾아감
       if (hasGun) { for (const h of st.fighters) {
@@ -2704,10 +2712,15 @@ window.ISLE_SIM = (() => {
           if (!ai.hold || ai.hold.r !== rIn) ai.hold = { r: rIn, t: hasGun && R() < 0.55 ? st.time + 2.5 + R() * 3 : 0, wi: 0, wt: 0 };
           if (st.time < ai.hold.t && !(p && roomAt(w, p.x, p.z) === rIn)) {
             const r = w.rooms[rIn]; if ((ai.hold.wt -= dt) <= 0) { ai.hold.wi = (ai.hold.wi + 1 + Math.floor(R() * (r.wins.length - 1))) % r.wins.length; ai.hold.wt = 1.6 + R() * 1.4; }
-            const wn = r.wins[ai.hold.wi]; gx = wn.x; gz = wn.z; faceYaw = Math.atan2(-wn.nx, -wn.nz); wantRun = false;
+            const wn = r.wins[ai.hold.wi]; gx = wn.x; gz = wn.z; faceYaw = Math.atan2(-wn.nx, -wn.nz) + 0.4 * Math.sin(st.time * 1.3 + f.id * 1.7); wantRun = false;   // 12/17 창밖을 좌우로 훑어봄(한 곳만 보고 굳어 있지 않게)
           }
         }
       }
+    }
+    // 12/17 고침(BK '봇이 멍 때리다 총을 쏴야 반응'): 줍기·붕대 중에도 30m 안에서 적 발소리·총소리가 나면 그쪽을 돌아봄 → 보이면 바로 싸움으로
+    if ((mode === "loot" || mode === "heal") && ai.heard && ai.heard.id != null && ai.heard.id !== f.id && st.time - ai.heard.t < 1.2) {
+      const hd = Math.hypot(ai.heard.x - f.x, ai.heard.z - f.z), ho = st.fighters[ai.heard.id];
+      if (hd > 1 && hd < 30 && ho && !(st.teamMode && ho.team === f.team)) faceYaw = Math.atan2(-(ai.heard.x - f.x), -(ai.heard.z - f.z));
     }
     // 12/16 밀물이 다가오는데(이번 단계에 잠길 자리) 다음 원 밖으로 나가는 걸음(싸움 옆걸음·적 쫓기·사람 찾아가기·살리기 빼고)은 원 안으로 당김
     if (gx != null && mode !== "zone" && mode !== "revive" && z.tr > 0 && (ai.zHit ?? Infinity) < zNeed / 4.6 + 30 && Math.hypot(gx - z.tx, gz - z.tz) > z.tr - 3 && Math.hypot(f.x - z.tx, f.z - z.tz) < z.tr) {
