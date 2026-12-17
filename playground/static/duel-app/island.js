@@ -166,7 +166,7 @@
     const el = {}, gn = {};
     function ensure(k) {
       if (el[k] || !ac) return;
-      const a = new Audio(); a.src = TR[k].src; a.loop = true; a.preload = "auto"; a.crossOrigin = "anonymous";
+      const a = new W.Audio(); a.src = new URL(TR[k].src, location.href).href; a.loop = true; a.preload = "auto"; a.crossOrigin = "anonymous";
       const g = ac.createGain(); g.gain.value = 0.0001; ac.createMediaElementSource(a).connect(g); g.connect(ac.destination);
       el[k] = a; gn[k] = g;
     }
@@ -183,8 +183,11 @@
       }
     }
     // 12/17 BK '음악을 껐다 켜야 BGM 이 나온다': 첫 클릭 한 번만 시도하던 것 → 소리판이 깨어나고 곡이 실제로 재생될 때까지 클릭·키·터치마다 다시(그 처리 안에서 resume + play)
+    // 12/17 BK '초기 화면에서 음악이 안 나온다': 5락실 페이지의 '섬으로 들어가기'를 누른 손길은 바깥 페이지 것이라 이 창(iframe)은 아직 '사용자가 안 만진' 상태
+    //  → 바깥 페이지(같은 사이트)가 이미 눌렸으면 소리판·곡을 바깥 페이지 쪽에서 만들어 바로 재생(첫 화면에서 클릭 없이 나옴). 아니면 예전처럼 이 창 안 첫 손길에서
+    let W = window;
     function unlock() {
-      const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      const A = W.AudioContext || W.webkitAudioContext; if (!A) return;
       if (!ac) ac = new A();
       if (ac.state !== "running") { try { ac.resume().catch(() => {}); } catch (e) {} }
       apply();
@@ -192,6 +195,9 @@
     }
     ["pointerdown", "pointerup", "keydown", "touchend", "click"].forEach(ev => window.addEventListener(ev, unlock, { capture: true, passive: true }));
     document.addEventListener("visibilitychange", apply);
+    try { const P = window.parent; if (P !== window && P.navigator.userActivation && P.navigator.userActivation.hasBeenActive && (P.AudioContext || P.webkitAudioContext)) { W = P; unlock(); } } catch (e) { W = window; }
+    // 바깥 페이지 쪽 소리판은 이 창을 닫아도 남으므로 닫힐 때 직접 끔
+    window.addEventListener("pagehide", () => { for (const k in el) { try { el[k].pause(); el[k].src = ""; } catch (e) {} } if (ac && W !== window) { try { ac.close(); } catch (e) {} } });
     return {
       set(k) { if (k === want) return; want = k; apply(); },
       toggle() { on = !on; try { localStorage.setItem("isleBgm", on ? "1" : "0"); } catch (e) {} apply(); return on; },
