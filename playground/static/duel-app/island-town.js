@@ -1167,7 +1167,7 @@ window.ISLE_TOWN = (() => {
     // 12/17 BK '광장 랜드마크 실사': 마을 표지석(다듬은 화강암 비석 + 두 단 받침 + 위 모따기 + 앞면 새긴 글씨). 판 계산 모양(받침 1.18×0.52×0.2 · 판 1.0×0.2×1.25)과 같게
     const plq = new GB();
     for (const p of T.it.filter(o => o.k === "marker")) {
-      const c = Math.cos(p.rot), sn = Math.sin(p.rot), W = (lx, y, lz) => [p.x + lx * c + lz * sn, y, p.z - lx * sn + lz * c], cg = B.get("concrete", 0, 0), GR = hex("#d6d2ca", 1.7), DK = hex("#c4c0b6", 1.5);   // 4차: 거의 검게 나와 밝은 화강암 빛으로(콘크리트 결 × 1.7)
+      const c = Math.cos(p.rot), sn = Math.sin(p.rot), W = (lx, y, lz) => [p.x + lx * c + lz * sn, y, p.z - lx * sn + lz * c], cg = B.get("concrete", 0, 0), GR = hex("#c6cacc", 1.7), DK = hex("#b6babc", 1.5);   // 4차: 거의 검게 나와 밝은 화강암 빛으로(콘크리트 결 × 1.7)
       box(cg, p.x, G + 0.06, p.z, 1.18, 0.06, 0.52, p.rot, TILE.concrete, DK, { skip: "-y", ao: G });
       box(cg, p.x, G + 0.16, p.z, 1.08, 0.04, 0.42, p.rot, TILE.concrete, GR, { skip: "-y" });
       box(cg, p.x, G + 0.79, p.z, 1.0, 0.59, 0.2, p.rot, 0.9, GR, { skip: "-y+y", vc: q => { const k = 0.78 + 0.22 * Math.min(1, (q[1] - G - 0.2) / 0.6); return [GR[0] * k, GR[1] * k, GR[2] * k]; } });
