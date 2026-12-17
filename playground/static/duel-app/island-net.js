@@ -23,7 +23,7 @@
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
   // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
-  const PROTO = 5;   // 3 = 12/16 소금장터 배치 바뀜 · 4 = 12/17 조용히 걷기(입력 walk·상태 quiet) · 5 = 12/17 소금장터 소품·건물 충돌체(광장 의자·표지석·장사 의자)
+  const PROTO = 6;   // 6 = 12/17 총마다 고정 반동 무늬(판 rng 사용·폰 무늬 배율) · 3 = 12/16 소금장터 배치 바뀜 · 4 = 12/17 조용히 걷기(입력 walk·상태 quiet) · 5 = 12/17 소금장터 소품·건물 충돌체(광장 의자·표지석·장사 의자)
   function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   // r3(12/16 감독관): 로비 dev 통에 pv 를 실어 보냄. 방장은 번호가 다른 사람을 계산 방장 후보·사람 명단(H)에서 빼고(그 자리는 봇) 로비에 '새로고침 필요'.
   // 예전 판(pv 없음 = 0)은 섬이면 같이 놀 수 있음(섬 만드는 법은 그대로). 아직 dev 를 못 받은 사람은 일단 넣고, 시작을 거절하면 {k:"nostart"} → 봇.
@@ -57,8 +57,10 @@
   const API = QS.get("coopapi") || "/api/coop/isle";
   function wsUrl(r) { const base = QS.get("coopws") || ((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/coop"); return base + "?r=" + r + "&n=" + encodeURIComponent(nick) + "&c=isle"; }
   const cosMap = {};   // 사람 id → 꾸미기 글(island-prog parseCos 가 아는 id 만 남김)
+  const touchMap = {};   // 사람 id → 터치 기기(1)·아니면 0(12/17 반동 무늬 크기 배율, 방장이 시작할 때 굳힘)
+  const MY_TOUCH = (() => { try { return ("ontouchstart" in window || navigator.maxTouchPoints > 0) && matchMedia("(pointer: coarse)").matches ? 1 : 0; } catch (e) { return 0; } })();
   const loMap = {};   // 사람 id → 팀전 시작 무기 'rifle.pistol'(12/16)
-  function sendCos() { send({ k: "dev", s: devScore(), pv: PROTO }); const P = window.ISLE_PROG; if (P) send({ k: "cos", c: P.cosCode() }); const c = core(); if (c && c.loadCode) send({ k: "lo", c: c.loadCode() }); }
+  function sendCos() { send({ k: "dev", s: devScore(), pv: PROTO, t: MY_TOUCH }); const P = window.ISLE_PROG; if (P) send({ k: "cos", c: P.cosCode() }); const c = core(); if (c && c.loadCode) send({ k: "lo", c: c.loadCode() }); }
   if (window.ISLE_PROG) window.ISLE_PROG.onChange(() => { if (ws && !NET.active) sendCos(); });
   function send(o) { if (ws && ws.readyState === 1) { const s = typeof o === "string" ? o : J(o); if (s.length <= 6000) ws.send(s); } }
 
@@ -282,7 +284,7 @@
     let o; try { o = JSON.parse(data); } catch (e) { return; }
     if (o.k === "s" || o.k === "e") { lastSnapAt = performance.now(); openChk(); }
     switch (o.k) {
-      case "dev": if (typeof o.s === "number") devMap[o.f] = o.s; { const had = pvMap[o.f]; pvMap[o.f] = +o.pv || 0; if (had !== pvMap[o.f] && !NET.active && myId && lbShown()) lobbyView(lbOrder); } break;
+      case "dev": if (typeof o.s === "number") devMap[o.f] = o.s; touchMap[o.f] = o.t ? 1 : 0; { const had = pvMap[o.f]; pvMap[o.f] = +o.pv || 0; if (had !== pvMap[o.f] && !NET.active && myId && lbShown()) lobbyView(lbOrder); } break;
       case "nostart": if (NET.active && H.some(h => h[0] === o.f)) refused(o.f); break;   // 손님이 판 번호가 달라 시작을 거절 → 그 자리는 봇
       case "bk": if (NET.role === "guest" && o.f === simHost) bkRecv(o); break;
       case "hm": if (NET.role === "guest" && o.f === simHost && !o.ok) endByLeave("방장이 나가서 판이 끝났어요"); break;
@@ -303,7 +305,7 @@
       case "start": if (o.f === hostId && o.H) {
         const inH = o.H.some(h => h[0] === myId);
         if (!protoOK(o) || !inH) { if (inH) send({ k: "nostart", pv: PROTO }); lobbyView(lbOrder); msg(inH || pvBad(myId) ? "방장과 게임 버전이 달라요 · 이 화면을 새로고침(당겨서 다시 불러오기)해 주세요" : "이번 판에 자리가 없었어요 · 다음 판을 기다려 주세요"); break; }   // lobbyView 가 글자칸을 비우므로 먼저 그리고 글자
-        begin(o.seed, o.H, o.m, o.v, o.r, o.sh, o.D, o.mp);
+        begin(o.seed, o.H, o.m, o.v, o.r, o.sh, o.D, o.mp, o.T);
       } break;
       case "i": if (NET.role === "host") onInput(o); break;
       case "s": if (NET.role === "guest") onSnap(o); break;
@@ -320,10 +322,11 @@
     devMap[myId] = devScore();
     // 계산 방장 후보는 나와 판 번호가 똑같은 사람만(예전 판·모르는 사람은 후보 아님)
     const D = H.map(h => devMap[h[0]]), sh = D.some(x => x == null) ? myId : H.reduce((b, h, i) => D[i] > devMap[b] && pvOf(h[0]) === PROTO ? h[0] : b, myId);
-    openSent = false; send({ k: "start", seed, H, m: mode, v, r: rule, sh, D, mp, pv: PROTO });
-    begin(seed, H, mode, v, rule, sh, D, mp);
+    touchMap[myId] = MY_TOUCH; const T = H.map(h => touchMap[h[0]] ? 1 : 0);
+    openSent = false; send({ k: "start", seed, H, m: mode, v, r: rule, sh, D, mp, pv: PROTO, T });
+    begin(seed, H, mode, v, rule, sh, D, mp, T);
   }
-  function begin(sd, list, m, v, r, sh, D, p) {
+  function begin(sd, list, m, v, r, sh, D, p, T) {
     rule = RULES.includes(r) ? r : "";
     mp = MAPS.includes(p || "") ? p || "" : "";
     mode = TEAM_SZ[m] ? m : "ffa";
@@ -337,7 +340,7 @@
     evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
     hideLobby();
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = hostId === myId ? "한 판 더" : "다시 하기"; }
-    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, map: mp, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
+    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, map: mp, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), touch: Array.isArray(T) ? T.map(x => x ? 1 : 0) : H.map(() => 0), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
     if (NET.role === "guest") { const st = c.st(); st.guest = true; st.fighters.forEach(f => { f._buf = []; }); }
     c.startPlay();
     const sz = TEAM_SZ[mode];
@@ -571,7 +574,7 @@
       if (e.type === "end" && e.team != null) { st.winTeam = e.team; st.teamPlace[e.team] = 1; st.fighters.forEach(f => { if (f.team === e.team) f.placement = 1; }); }
       if (e.type === "kill") { const f = st.fighters[e.tgt]; if (f) { f.alive = false; f.downed = false; f.deathT = st.time; if (!st.teamMode) f.placement = e.place; if (e.att >= 0) { f.killedBy = e.att; const a = st.fighters[e.att]; if (a) a.kills = (a.kills || 0) + (e.att === me ? 0 : 1); } } }
       if (e.type === "end") { st.over = true; st.winner = e.winner; }
-      if (e.type === "shot" && e.f === me) { const f = st.fighters[me], sl = f && f.slots[f.cur], W = SIM().WEAPONS[e.w]; if (sl && sl.mag > 0) sl.mag--; if (W) f.fireCd = 60 / W.rpm; }   // 탄창은 m 을 기다리지 않고 바로(방장은 이 몫은 m 을 다시 안 보냄)
+      if (e.type === "shot" && e.f === me) { const f = st.fighters[me], sl = f && f.slots[f.cur], W = SIM().WEAPONS[e.w]; if (sl && sl.mag > 0) sl.mag--; if (W) f.fireCd = 60 / W.rpm; if (f) { f.rcK = Math.min(60, (f.rcK || 0) + 1); f.rcT = 0; } }   // 12/17 내 반동 무늬 칸(조준점 오름)도 바로 · 탄창은 m 을 기다리지 않고 바로(방장은 이 몫은 m 을 다시 안 보냄)
       st.events.push(e);
     }
   }
@@ -659,6 +662,7 @@
     if (me.reloadT > 0) me.reloadT = Math.max(0.01, me.reloadT - dt);
     if (me.healT > 0) me.healT = Math.max(0.01, me.healT - dt);
     if (me.fireCd > 0) me.fireCd = Math.max(0, me.fireCd - dt);
+    S.recoilTick(me, dt);   // 12/17 반동 무늬 되돌아옴(방장과 같은 식)
     // 한 번만 눌리는 입력은 다음 보낼 때까지 모아 둠
     const i = me.input; pend = pend || { b: 0, sl: -1 };
     if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } fireWas = !!i.fire;   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄
