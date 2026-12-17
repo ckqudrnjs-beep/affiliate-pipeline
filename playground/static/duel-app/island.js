@@ -210,6 +210,7 @@
     renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
     renderer.setSize(innerWidth, innerHeight, false);
+    renderer.debug.checkShaderErrors = QS.get("debug") === "1";   // 12/16 BK '플래그십 폰도 초반 렉': 그림자 판 오류 검사가 판마다 셰이더 번역을 기다리게 해서(폰 수백 ms) 평소엔 끔
     renderer.localClippingEnabled = true;   // 내 지프 위쪽 자르기(island-veh cut)
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
@@ -234,6 +235,7 @@
       const b = $("btn-start"); b.disabled = false; b.textContent = "시작";
       newMatch(QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);
       if (QS.get("autostart") === "1") startPlay();
+      idleWarm();
     });
     $("btn-start").addEventListener("click", startPlay);
     buildModeSeg(); buildQualitySeg();
@@ -297,6 +299,7 @@
   function setLv(lv) { Q.lv = lv; Q.good = Q.bad = 0; applyQuality(); }   // 내릴 때는 지금 해상도 배율을 그대로 둠(단계를 내렸는데 화면이 오히려 선명해지지 않게)
   function autoQuality(dt) {
     if (Q.mode !== "auto" || !inMatch || document.hidden || Q.cap) { Q.ft.length = 0; return; }
+    if (Q.grace > 0) { Q.grace -= dt; Q.ft.length = 0; return; }
     if (Q.blockT > 0 && (Q.blockT -= dt) <= 0) Q.block = -1;
     Q.ft.push(dt);
     let sum = 0; for (const x of Q.ft) sum += x;
@@ -328,11 +331,6 @@
   // 시작 화면: 화질 고르기(자동·높음·낮음). 바꾸면 다시 불러옴(안티에일리어싱·섬 무게는 처음에 정해짐)
   // 12/14 폰 렉: 총소리 파형은 처음 쏠 때 만들어져 첫 발마다 잠깐 멈췄음(폰에서 수십 ms) → 판 시작 뒤 한 종류씩 미리 만듦(들리지 않을 만큼 먼 소리로)
   let gunAudioWarm = false;
-  function prewarmGunAudio() {
-    if (gunAudioWarm) return; gunAudioWarm = true;
-    const ids = [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))];
-    ids.forEach((a, i) => setTimeout(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); }, 600 + i * 350));
-  }
   // 12/16 BK '마우스 감도 조절 및 옵션': 감도(PC 마우스·휴대폰 끌기 따로)·조준 감도·상하 반전. 기기에 저장(isleSens), 경기 중에도 ⚙ 로 바꿈
   const SENS = { ms: 1, ts: 1, ad: 1, inv: false };
   try { const o = JSON.parse(localStorage.getItem("isleSens") || "{}"); const cl = (v, a, b) => (typeof v === "number" && isFinite(v)) ? Math.max(a, Math.min(b, v)) : 1; SENS.ms = cl(o.ms, 0.3, 3); SENS.ts = cl(o.ts, 0.3, 3); SENS.ad = cl(o.ad, 0.5, 1.5); SENS.inv = o.inv === true; } catch (e) {}
@@ -395,6 +393,29 @@
   // r2(12/16 감독관): 시작 화면에서 맵을 바꾸면 뒤 배경도 곧바로 그 맵으로(여러 번 누르면 마지막 것만, 0.35초 뒤 한 번)
   let bgMapT = 0;
   function bgMap() { clearTimeout(bgMapT); bgMapT = setTimeout(() => { if (inMatch || started || !st || !assetsReady || (window.ISLE_NET && window.ISLE_NET.active) || (st.map || "") === soloMap) return; newMatch(st.seed); }, 350); }
+  // 12/16 BK '플래그십 폰인데 시작하면 초반에 렉': 첫 몇 초에 하던 무거운 준비(총소리 파형 만들기·적 손 총 틀·처음 보이는 그림의 셰이더 번역)를
+  // 시작 화면에서 쉬는 틈에 미리 함. 한 번에 하나씩 짧게(시작 화면 버튼이 굳지 않게)
+  let warmJobs = null;
+  function idleWarm() {
+    if (!warmJobs) {
+      warmJobs = [];
+      if (!gunAudioWarm) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach(a => warmJobs.push(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); })); }
+      Object.keys(S.WEAPONS).filter(w => w !== "fist" && S.WEAPONS[w].model).forEach(w => warmJobs.push(() => botGunTpl(w)));
+      const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
+      const run = dl => { let n = 0; while (warmJobs.length && (n++ === 0 || dl.timeRemaining() > 6)) { try { warmJobs.shift()(); } catch (e) {} } if (warmJobs.length) ric(run, { timeout: 300 }); };
+      ric(run, { timeout: 300 });
+    }
+  }
+  // 판의 모든 물체(멀리 있어 지금은 숨긴 것까지)의 셰이더를 미리 번역 → 내려가며 섬이 처음 보일 때 멈추지 않게. 번역은 그래픽 쪽에서 따로 돌아 화면은 안 굳음
+  window.__isleWarm = () => warmShaders();
+  function warmShaders() {
+    if (!renderer || !scene) return;
+    const hid = []; scene.traverse(o => { if (o.visible === false) { hid.push(o); o.visible = true; } });
+    try { renderer.compile(scene, camera); } catch (e) {}
+    // 자동 화질이 가장 낮음(그림자 끔)으로 오가면 셰이더가 통째로 바뀌어 2초 가까이 멈췄음 → 그림자 켬/끔 두 벌 다 미리(조금 뒤, 한가할 때)
+    if (Q.mode === "auto" && sun) { clearTimeout(warmShaders.t); warmShaders.t = setTimeout(() => { if (!scene || !sun) return; const hid2 = []; scene.traverse(o => { if (o.visible === false) { hid2.push(o); o.visible = true; } }); const cs = sun.castShadow; sun.castShadow = !cs; try { renderer.compile(scene, camera); } catch (e) {} sun.castShadow = cs; for (const o of hid2) o.visible = false; }, 1200); }
+    for (const o of hid) o.visible = false;
+  }
   function startPlay() {
     if (!assetsReady) return;
     if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || st.rule !== soloRule || (st.map || "") !== soloMap || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
@@ -405,9 +426,8 @@
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
-    prewarmGunAudio();
-    // 적 손 총 틀을 판 초반(착지 전)에 무기 하나씩 미리 만들어 둠 → 싸움 중에 처음 줍는 순간 멈추지 않게
-    { const ids = Object.keys(S.WEAPONS).filter(w => w !== "fist" && S.WEAPONS[w].model); let k = 0; const next = () => { if (k >= ids.length) return; try { botGunTpl(ids[k++]); } catch (e) {} setTimeout(next, 120); }; setTimeout(next, 400); }
+    idleWarm();   // 시작 화면에서 다 못 끝냈으면 이어서
+    Q.grace = 5;   // 시작 직후 5초는 자동 화질이 단계를 바꾸지 않음(첫 장면 준비로 잠깐 느린 걸 '느린 폰'으로 오해해 그림자를 껐다 켜며 더 끊기던 것)
     if (vis && vis.fogBase) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * (vis.fogQ || 1));
     // 섬으로 가는 중 막대: 첫 장면이 2초 넘게 안 그려지면 보임(CSS 지연이라 무거운 첫 그림 중에도 뜸)
     goFrames = 0; $("loading-go").classList.remove("hidden");
@@ -456,6 +476,7 @@
     lastHud = {};
     showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${8 / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
     st.fighters.forEach(f => { f._mate = isMate(f); });
+    warmShaders();
     window.__isleSeed = seed;
   }
   // island-net.js 가 쓰는 최소 연결
@@ -3973,6 +3994,7 @@ vec3 isleSkin(vec3 c) {
     deathT() { return deathT; },
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = (m.getObjectByName('DEF-handR') || m.getObjectByName('mixamorigRightHand')).getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
+    progs() { return renderer.info.programs ? renderer.info.programs.length : -1; },   // 셰이더 수(초반 렉 시험)
     perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, qStart: Q.qStart, drs: Q.drs, mode: Q.mode, pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
     // 한 장면 그리기 호출을 종류별로(성능 점검용): S: = 그림자 그리기
     perfBreak() {
