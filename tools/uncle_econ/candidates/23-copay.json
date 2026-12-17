@@ -1,0 +1,195 @@
+{
+ "id": "econ-23-copay",
+ "no": 23,
+ "band": "병원 본인부담금",
+ "site_corner": "don3chon.com/free",
+ "object": "🏥",
+ "title": "병원비 공짜면 더 건강해질까? 본인부담금의 비밀 | 경제 한 컷 #23 #shorts",
+ "scenes": [
+  {
+   "kind": "question",
+   "dur": 3.2,
+   "l1": "병원 덜 간 집이",
+   "l2": "건강은 똑같았다?",
+   "tag": "공짜 vs 일부 부담",
+   "aside": "병원 자주 가야 건강한 거 아냐?"
+  },
+  {
+   "kind": "bar",
+   "dur": 3.8,
+   "title": "병원 가는 횟수",
+   "sub": "병원비 일부를 내게 했더니",
+   "parts": [
+    [
+     1.0,
+     "blue",
+     "공짜 집보다 1년에 1~2번 덜 감"
+    ]
+   ],
+   "big": "1~2번 덜 감",
+   "small": "(입원도 20% 적었음)",
+   "color": "blue",
+   "aside": "내 돈 나가니 한 번 더 생각"
+  },
+  {
+   "kind": "bar",
+   "dur": 3.8,
+   "title": "그럼 건강은?",
+   "sub": "덜 갔으니 더 나빠졌을까",
+   "parts": [
+    [
+     1.0,
+     "green",
+     "평균적으로 나빠지지 않음"
+    ]
+   ],
+   "big": "평균 건강 비슷",
+   "small": "(가난하고 아픈 사람은 예외)",
+   "color": "green",
+   "aside": "꼭 갈 곳만 골라 간 걸까?"
+  },
+  {
+   "kind": "react",
+   "dur": 2.8,
+   "bubble": "내 몫이 있으면\n덜 쓰는구나!",
+   "sub": "구독, 좋아요 부탁해요!",
+   "faces": [
+    [
+     "react-surprised.mp4",
+     0.5
+    ],
+    [
+     "react-laugh.mp4",
+     2.0
+    ]
+   ]
+  },
+  {
+   "kind": "term",
+   "dur": 3.2,
+   "term": "도덕적 해이",
+   "meaning": "남이 대신 내 주면\n더 많이 쓰게 되는 것",
+   "example": "병원비가 공짜면 병원을 더 자주 찾을 때"
+  },
+  {
+   "kind": "loop",
+   "dur": 1.0,
+   "line": "그런데 덜 간 집이 왜?"
+  }
+ ],
+ "sources": [
+  {
+   "name": "RAND Corporation, The Health Insurance Experiment: A Classic RAND Study Speaks to the Current Health Care Reform Debate (Research Brief RB-9174, 2006) — Manning et al.(1987, American Economic Review) 등 RAND 건강보험 실험 소개",
+   "url": "https://www.rand.org/pubs/research_briefs/RB9174.html",
+   "claims": [
+    "1970~80년대 미국에서 가족들을 무작위로 나눠, 병원비를 공짜로 해 주거나 일부를 직접 내게 한 실험",
+    "본인부담이 있는 집은 무료 집보다 1년에 의사를 1~2번 덜 찾았고, 입원은 20% 적었다",
+    "본인부담은 꼭 필요한 진료와 덜 필요한 진료를 비슷한 비율로 함께 줄였다",
+    "평균적인 참가자의 건강에는 나쁜 영향이 없었다. 다만 가난하고 아픈 사람, 특히 고혈압이 있는 사람은 무료 진료에서 혈압이 더 잘 관리됐다",
+    "우리 주변 보기: 병원 창구에서 내는 본인부담금, 실손보험의 자기부담금"
+   ]
+  },
+  {
+   "name": "Aron-Dine, Einav & Finkelstein, The RAND Health Insurance Experiment, Three Decades Later, Journal of Economic Perspectives 27(1), 2013",
+   "url": "https://doi.org/10.1257/jep.27.1.197",
+   "claims": [
+    "자료를 다시 분석해도, 본인부담이 클수록 의료 이용과 지출이 줄어든다는 결론은 유지됐다"
+   ]
+  }
+ ],
+ "pdf_title": [
+  "병원 덜 간 집이",
+  "건강은 똑같았다?"
+ ],
+ "summary": [
+  {
+   "h": "가족들을 무작위로 나눈 큰 실험",
+   "p": "1970~80년대 미국에서 가족들을 제비뽑기처럼 무작위로 나눠, 어떤 집은 <b>병원비를 공짜</b>로, 어떤 집은 <b>병원비 일부를 직접 내게</b> 했습니다. 이른바 RAND 건강보험 실험입니다."
+  },
+  {
+   "h": "내 몫이 생기자 병원을 덜 찾았다",
+   "bar": [
+    [
+     1.0,
+     "blue",
+     "1년에 의사 1~2번 덜 찾음"
+    ]
+   ],
+   "p": "본인부담이 있는 집은 무료 집보다 <b>1년에 의사를 1~2번 덜 찾았고, 입원은 20% 적었습니다.</b> 내가 내는 몫이 이용량을 바꾼 것입니다."
+  },
+  {
+   "h": "그런데 평균 건강은 나빠지지 않았다",
+   "p": "덜 갔는데도 평균적인 참가자의 건강에는 나쁜 영향이 없었습니다. 다만 본인부담은 꼭 필요한 진료와 덜 필요한 진료를 <b>비슷한 비율로 함께</b> 줄였고, <b>가난하고 아픈 사람</b>(특히 고혈압)은 무료 진료에서 혈압이 더 잘 관리됐습니다."
+  },
+  {
+   "h": "생활 속에서 찾기",
+   "p": "병원 창구에서 내는 본인부담금, 실손보험의 자기부담금이 모두 '내 몫'을 남겨 두는 장치입니다. 너무 크면 꼭 필요한 진료까지 미루게 되니, 얼마로 정할지가 늘 고민거리입니다."
+  }
+ ],
+ "today": "최근 병원 영수증에서 '본인부담금'과 '공단부담금'을 찾아 내 몫이 얼마였는지 살펴보세요.",
+ "limits": "오래전 미국에서 한 실험이라 지금 한국 의료 제도와 그대로 같지는 않습니다. '평균적으로' 건강 차이가 없었을 뿐, 가난하고 아픈 사람에게는 무료 진료가 도움이 됐습니다.",
+ "terms": [
+  {
+   "term": "본인부담금",
+   "meaning": "진료비 가운데 보험이 내 주지 않고 환자가 직접 내는 몫.",
+   "example": "병원 창구에서 계산하는 돈."
+  },
+  {
+   "term": "도덕적 해이",
+   "meaning": "남이 비용을 대신 내 주면 더 많이 쓰거나 덜 조심하게 되는 것.",
+   "example": "병원비가 공짜면 병원을 더 자주 찾는 것."
+  },
+  {
+   "term": "무작위 대조 실험",
+   "meaning": "사람들을 제비뽑기처럼 무작위로 나눠, 조건 하나만 다르게 하고 결과를 비교하는 실험.",
+   "example": "어떤 집은 공짜, 어떤 집은 일부 부담으로 나누기."
+  },
+  {
+   "term": "가격 탄력성",
+   "meaning": "값이 바뀔 때 쓰려는 양이 얼마나 민감하게 바뀌는지.",
+   "example": "내 몫이 생기자 병원 이용이 줄어든 정도."
+  },
+  {
+   "term": "역선택",
+   "meaning": "보험사가 모르는 정보를 가진 사람(예: 아플 걱정이 큰 사람)이 보험에 더 많이 드는 것.",
+   "example": "그래서 이 실험은 가입을 고르게 하지 않고 무작위로 나눴습니다."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "병원비 일부를 내게 된 집은 공짜인 집보다 병원을 더 갔을까요, 덜 갔을까요?",
+   "a": "덜 갔습니다. 1년에 의사를 1~2번 덜 찾았습니다"
+  },
+  {
+   "q": "본인부담은 '덜 필요한 진료'만 골라서 줄였을까요?",
+   "a": "아니요. 꼭 필요한 진료와 덜 필요한 진료를 비슷하게 함께 줄였습니다"
+  },
+  {
+   "q": "무료 진료가 특히 도움이 된 사람들은 누구였을까요?",
+   "a": "가난하고 아픈 사람, 특히 고혈압이 있는 사람"
+  }
+ ],
+ "description": "병원비를 공짜로 해 준 집과 일부 내게 한 집, 병원 가는 횟수는 달랐는데 평균 건강은 비슷했어요. '본인부담금'과 '도덕적 해이'로 풀어 봤어요.\n\n📄 오늘 내용 한 장 정리 + 경제 용어 5개 + 3초 퀴즈 (무료 PDF, 누구나): {pdf_url}\n\n출처: RAND 건강보험 실험 소개(RAND Research Brief RB-9174, Manning et al. 1987 American Economic Review 등), Aron-Dine·Einav·Finkelstein, Journal of Economic Perspectives(2013). 1970~80년대 미국 실험입니다.\n이 영상의 삼촌 얼굴은 AI로 만든 이미지입니다.",
+ "_draft": {
+  "made": "2026-12-17",
+  "by": "API 묶음 작업(BK 12/17)",
+  "check_errors": [],
+  "dead_sources": [],
+  "judge": {
+   "fun": 7,
+   "accuracy": 8,
+   "source_fit": 9,
+   "hook": 8,
+   "problems": [
+    "The title breaks the rule format ('<질문> | 경제 한 컷 #shorts'). It adds '본인부담금의 비밀' and '#23'. Suggestion: '병원비 공짜면 더 건강해질까? 본인부담금 | 경제 한 컷 #shorts' (or put 본인부담금 inside the question).",
+    "The aside on bar 2, '꼭 갈 곳만 골라 간 걸까?', can mislead. RAND's main finding is the opposite: cost sharing cut necessary and less-necessary care in similar proportions. The video never answers this, so viewers may leave thinking people skipped only the visits they didn't need. Change it to something like '꼭 필요한 진료도 같이 줄었는데?', or move the 'reduced at similar rates' point into a small line.",
+    "The term scene's '도덕적 해이' plus the bubble '덜 쓰는구나!' can read as 'the free families' extra visits were waste.' The study shows the cut was not selective, and that free care helped poor, sick people (blood pressure). Consider adding a nuance to the term example, such as '줄일 땐 필요한 진료도 같이 줄 수 있음'.",
+    "Both bars are a single item at 1.0 (a full bar), so there is no 공짜 vs 일부 부담 comparison on screen and the numbers don't hit visually. Since there is no absolute number in the sources, consider making the comparison visible with text-only labels, e.g. two gray/blue items ('공짜 집' as the baseline, '일부 부담 집: 1~2번 덜 감').",
+    "The loop line '그런데 덜 간 집이 왜?' doesn't lead naturally back to the first question ('병원 덜 간 집이 건강은 똑같았다?'). Something like '병원 덜 간 집, 건강은?' would make the repetition smoother.",
+    "Facts checked: RB-9174 does state 'one to two fewer physician visits annually', '20 percent fewer hospitalizations', 'roughly equal proportions', 'no adverse effects on average' and 'improvements concentrated among the sickest and poorest (hypertension)'. The JEP 2013 DOI (10.1257/jep.27.1.197) and its conclusion (the qualitative result that cost sharing reduces use holds up) also match. The experiment itself ran roughly 1974–1982, so '1970~80년대' is fine. No issues."
+   ],
+   "keep": "고쳐 쓴다 — 출처·숫자는 정확하고 훅도 좋지만, '골라 간 걸까?' 같은 오해 소지 문구와 제목 형식만 손보면 바로 쓸 수 있다."
+  },
+  "status": "초안 — 출처 원문 대조 전에는 episodes/ 로 옮기지 않음"
+ }
+}
