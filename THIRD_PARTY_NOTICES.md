@@ -43,6 +43,7 @@ LICENSE changes or restricts those licences.
 |---|---|---|
 | Poly Haven textures (11 sets: plaster, brick, concrete, painted planks, corrugated iron, roof tiles, asphalt, pavers, cobblestone, metal shutter, weathered planks), resized JPEG + HDRI `small_harbor_01` (Greg Zaal, tonemapped JPG resized to 1024×512, https://polyhaven.com/a/small_harbor_01) | `playground/static/duel-app/tex/town/` | `tex/town/LICENSE.md` |
 | Poly Haven furniture models (7: Painted Wooden Cabinet 02, Painted Wooden Nightstand, Painted Wooden Table, Painted Wooden Shelves — Kirill Sannikov; Painted Wooden Chair 01 — Kuutti Siitonen; Shelf 01 — Gabriel Radić; Wooden Table 01 — Ethan Place), geometry-only glb + resized diffuse atlas JPEG | `playground/static/duel-app/models/town/` | `models/town/LICENSE.md` |
+| Poly Haven street prop models (2: Painted Wooden Stool — Kirill Sannikov; Rollershutter Door — MP), geometry-only glb (`street.glb`) + resized diffuse atlas JPEG (`street_atlas*.jpg`) | `playground/static/duel-app/models/town/` | `models/town/LICENSE.md` |
 
 ## Music and sound / 음악·소리 (CC0 1.0)
 
