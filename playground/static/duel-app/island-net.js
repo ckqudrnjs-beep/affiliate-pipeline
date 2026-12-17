@@ -23,7 +23,7 @@
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
   // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
-  const PROTO = 3;   // 12/16 고침 4차: 소금장터 배치(건물 1/3 덜어 냄)가 바뀌어 3
+  const PROTO = 4;   // 3 = 12/16 소금장터 배치 바뀜 · 4 = 12/17 조용히 걷기(입력 walk·상태 quiet)
   function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   // r3(12/16 감독관): 로비 dev 통에 pv 를 실어 보냄. 방장은 번호가 다른 사람을 계산 방장 후보·사람 명단(H)에서 빼고(그 자리는 봇) 로비에 '새로고침 필요'.
   // 예전 판(pv 없음 = 0)은 섬이면 같이 놀 수 있음(섬 만드는 법은 그대로). 아직 dev 를 못 받은 사람은 일단 넣고, 시작을 거절하면 {k:"nostart"} → 봇.
@@ -480,7 +480,7 @@
   function onInput(o) {
     const g = guests.get(o.f); if (!g || !Array.isArray(o.a)) return;
     const b = o.b | 0;
-    g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: +o.a[2] || 0, pitch: +o.a[3] || 0, fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512) };
+    g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: +o.a[2] || 0, pitch: +o.a[3] || 0, fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512), walk: !!(b & 2048) };
     if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) g.one.throw = true; if (b & 1024) g.one.smoke = true;
     if (o.sl != null && o.sl >= 0) g.one.slot = o.sl | 0;
     g.q = o.q | 0;
@@ -492,7 +492,7 @@
       const i = f.input, I = g.inp;
       if (!I) { i.mx = i.mz = 0; i.fire = false; i.revive = false; continue; }
       i.mx = Math.max(-1, Math.min(1, I.mx)); i.mz = Math.max(-1, Math.min(1, I.mz)); i.yaw = I.yaw; i.pitch = I.pitch;
-      i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive;
+      i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive; i.walk = !!I.walk;
       i.jump = !!g.one.jump; i.use = !!g.one.use; i.enter = i.use;   // 같은 E: 줍기 아니면 차 타기·내리기
       i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.smoke = !!g.one.smoke; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
       g.one = {};
@@ -525,7 +525,7 @@
     evQ = [];
     const F = st.fighters.map(f => {
       const sl = f.slots[f.cur];
-      const a = [f.x, f.y, f.z, f.yaw, f.pitch, (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.ads ? 4 : 0) | (f.sprint ? 8 : 0) | (f.onGround ? 16 : 0) | (f.fallT > 0 ? 32 : 0) | (f.healT > 0 ? 64 : 0) | (f.reloadT > 0 ? 128 : 0) | (f.downed ? 256 : 0), Math.round(f.hp), Math.round(f.armor), sl ? GUNS.indexOf(sl.w) : -1, sl ? sl.tier || 0 : 0, f.moveSpd];
+      const a = [f.x, f.y, f.z, f.yaw, f.pitch, (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.ads ? 4 : 0) | (f.sprint ? 8 : 0) | (f.onGround ? 16 : 0) | (f.fallT > 0 ? 32 : 0) | (f.healT > 0 ? 64 : 0) | (f.reloadT > 0 ? 128 : 0) | (f.downed ? 256 : 0) | (f.quiet ? 512 : 0), Math.round(f.hp), Math.round(f.armor), sl ? GUNS.indexOf(sl.w) : -1, sl ? sl.tier || 0 : 0, f.moveSpd];
       if (st.teamMode) a.push(f.team, f.downed ? Math.round(f.reviveT * 10) / 10 : 0, f.downed ? f.revBy : -1, Math.round(f.dmgDone));   // 팀·살리기 진행·준 피해(결과 화면 동료 칸)   // 팀·살리기 진행(손님 화면 막대)
       return a;
     });
@@ -595,7 +595,7 @@
       f.hp = a[6]; f.armor = a[7];
       f.downed = !!(fl & 256) && f.alive; if (a.length > 11) { f.team = a[11]; f.reviveT = a[12] || 0; f.revBy = a[13] == null ? -1 : a[13]; if (i !== me && a[14] != null) f.dmgDone = a[14]; }
       if (i === me) { srvMe = { x: a[0], y: a[1], z: a[2] }; if (pendSnap) { pendSnap = false; f.x = a[0]; f.y = a[1]; f.z = a[2]; f.vx = f.vz = f.vy = 0; } return; }
-      f.crouch = !!(fl & 2); f.ads = !!(fl & 4); f.sprint = !!(fl & 8); f.onGround = !!(fl & 16); f.fallT = fl & 32 ? 1 : 0; f.healT = fl & 64 ? 1 : 0; f.reloadT = fl & 128 ? 1 : 0;
+      f.crouch = !!(fl & 2); f.ads = !!(fl & 4); f.sprint = !!(fl & 8); f.onGround = !!(fl & 16); f.fallT = fl & 32 ? 1 : 0; f.healT = fl & 64 ? 1 : 0; f.reloadT = fl & 128 ? 1 : 0; f.quiet = !!(fl & 512);
       f.slots = a[8] >= 0 ? [{ w: GUNS[a[8]], tier: a[9], mag: 1 }, null] : [null, null]; f.cur = 0;
       (f._buf || (f._buf = [])).push({ t: now, x: a[0], y: a[1], z: a[2], yaw: a[3], pitch: a[4], spd: a[10] });
       if (f._buf.length > 30) f._buf.shift();
@@ -716,7 +716,7 @@
     sendT += dt;
     if (sendT >= 0.05) {
       sendT = 0; inSeq++;
-      const b = (i.fire ? 1 : 0) | (i.ads ? 2 : 0) | (i.sprint ? 4 : 0) | (i.crouch ? 8 : 0) | (i.revive ? 512 : 0) | pend.b;
+      const b = (i.fire ? 1 : 0) | (i.ads ? 2 : 0) | (i.sprint ? 4 : 0) | (i.crouch ? 8 : 0) | (i.revive ? 512 : 0) | (i.walk ? 2048 : 0) | pend.b;
       send({ k: "i", to: simHost, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl });
       const hv = me.veh >= 0 && me.seat === 0 && st.vehicles ? st.vehicles[me.veh] : null;
       hist.push(hv ? { q: inSeq, x: me.x, z: me.z, vx: hv.x, vz: hv.z, vyaw: hv.yaw } : { q: inSeq, x: me.x, z: me.z }); if (hist.length > 60) hist.shift();
