@@ -37,21 +37,21 @@
   // suit: 군복 천의 올리브 부분만 새 색(a 바탕·b 얼룩·c 밝은 얼룩), helmet: 헬멧 천 색, gun: 총 폴리머 마감, tag: 같이 하기 이름표 앞 칭호
   const SLOTS = [["suit", "군복"], ["helmet", "헬멧"], ["gun", "총 마감"], ["tag", "칭호"]];
   const ITEMS = [
-    { id: "desert", slot: "suit", lv: 2, name: "사막 군복", a: "#9a8257", b: "#6a5434", c: "#b89c6a" },
+    { id: "desert", slot: "suit", lv: 2, name: "사막 군복", a: "#a08658", b: "#5e4a30", c: "#bba071", pat: "speck" },
     { id: "sandhelm", slot: "helmet", lv: 3, name: "모래 헬멧", col: "#9c8558" },
     { id: "sandgun", slot: "gun", lv: 4, name: "모래 마감", col: "#a8905e", amt: 0.85 },
     { id: "rookie", slot: "tag", lv: 5, name: "섬 신병", col: "#9be15d" },
-    { id: "forest", slot: "suit", lv: 6, name: "숲 위장복", a: "#536f37", b: "#2c3d21", c: "#7d8a44" },
+    { id: "forest", slot: "suit", lv: 6, name: "야자잎 군복", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", pat: "frond" },
     { id: "navyhelm", slot: "helmet", lv: 8, name: "남색 헬멧", col: "#33456b" },
-    { id: "nightsea", slot: "suit", lv: 10, name: "밤바다 군복", a: "#36527c", b: "#1f2e4a", c: "#5a86b8", star: 1 },
+    { id: "nightsea", slot: "suit", lv: 10, name: "밤바다 군복", a: "#34507a", b: "#18243c", c: "#6d9cc9", star: 1, pat: "wave" },
     { id: "tidegun", slot: "gun", lv: 12, name: "청록 마감", col: "#2fa39a", amt: 0.9 },
-    { id: "mudflat", slot: "suit", lv: 14, name: "갯벌 군복", a: "#6e6457", b: "#463f36", c: "#8f8572" },
+    { id: "mudflat", slot: "suit", lv: 14, name: "갯벌 군복", a: "#75695a", b: "#3c342c", c: "#a09582", pat: "brush" },
     { id: "hunter", slot: "tag", lv: 16, name: "밀물 사냥꾼", col: "#4cc3ff" },
     { id: "whitehelm", slot: "helmet", lv: 18, name: "흰 헬멧", col: "#d5dade" },
-    { id: "snow", slot: "suit", lv: 20, name: "설원 군복", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", star: 1 },
+    { id: "snow", slot: "suit", lv: 20, name: "설원 군복", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", star: 1, pat: "speck" },
     { id: "goldgun", slot: "gun", lv: 24, name: "황금 마감", col: "#d9a62e", amt: 1, metal: 1, star: 1 },
     { id: "ace", slot: "tag", lv: 27, name: "에잇섬 고수", col: "#ffc93c" },
-    { id: "sunset", slot: "suit", lv: 30, name: "노을 군복", a: "#b0542f", b: "#5e2a1e", c: "#e39150", star: 1 },
+    { id: "sunset", slot: "suit", lv: 30, name: "노을 군복", a: "#b4552e", b: "#5a2418", c: "#eb9a58", d: "#2e1610", star: 1, pat: "frag" },
     { id: "legend", slot: "tag", lv: 30, name: "섬의 전설", col: "#ff8a5c", star: 1 },
   ];
   const BY_ID = {}; for (const it of ITEMS) BY_ID[it.id] = it;
@@ -180,62 +180,110 @@
       <div class="kr">${nick && code ? "" : '<button data-go="1" class="kgo">5락실 프로필 만들기</button>'}<button data-x="1" class="kx">닫기</button></div></div>`;
   }
 
-  // ───────── 화면: 꾸미기 ─────────
+  // ───────── 화면: 꾸미기(12/17 BK '캐릭터 모양으로 예쁘게': 진짜 병사 3D 미리보기 + 칸마다 실제 그림) ─────────
+  // island.js 의 window.__islePreview 가 있으면 본 렌더러로 병사·총을 그림(판과 같은 무늬 셰이더). 없거나 준비 전이면 예전 2D 그림·색 점.
   function swatch(it) {
     if (!it) return "background:#4f5a36";
     if (it.slot === "suit") return `background:radial-gradient(circle at 25% 30%, ${it.b} 0 18%, transparent 19%),radial-gradient(circle at 70% 65%, ${it.b} 0 20%, transparent 21%),radial-gradient(circle at 70% 20%, ${it.c} 0 12%, transparent 13%),radial-gradient(circle at 30% 80%, ${it.c} 0 11%, transparent 12%),${it.a}`;
     if (it.slot === "gun") return `background:linear-gradient(160deg, ${it.col}, #2b2d2f 140%)`;
     return `background:${it.col}`;
   }
-  let eqSlot = "suit";
-  function drawPreview(cv) {
-    const g = cv.getContext("2d"), W = cv.width, H = cv.height, c = myCos();
-    g.clearRect(0, 0, W, H);
+  let eqSlot = "suit", eqPeek = null, eq3d = false, eqThumbs = null;
+  const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본 검정", tag: "칭호 없음" };
+  const PAT_NAME = { frond: "야자잎 조각", brush: "붓질 무늬", wave: "물결 띠", speck: "고운 알갱이", frag: "각진 조각" };
+  const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>';
+  function drawPreview(cv) {   // 예전 2D 그림(미리보기 엔진이 없을 때만)
+    const g = cv.getContext("2d"), W = cv.width, H = cv.height, c = viewCos();
+    g.setTransform(W / 160, 0, 0, H / 230, 0, 0); g.clearRect(0, 0, 160, 230);
     const suit = c.suit || { a: "#5a6338", b: "#3d4427", c: "#7a7d4a" }, helm = c.helmet ? c.helmet.col : "#4c5531", gun = c.gun ? c.gun.col : "#2b2d2f";
-    const cx = W / 2;
-    // 얼룩무늬 천(같은 씨앗 = 같은 무늬)
+    const cx = 80;
     const cloth = (x, y, w, h) => {
       g.save(); g.beginPath(); g.roundRect(x, y, w, h, 8); g.clip(); g.fillStyle = suit.a; g.fillRect(x, y, w, h);
       let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
       for (let i = 0; i < 26; i++) { g.fillStyle = i % 3 ? suit.b : suit.c; g.beginPath(); g.ellipse(x + rnd() * w, y + rnd() * h, 5 + rnd() * 9, 3 + rnd() * 6, rnd() * 3, 0, 7); g.fill(); }
       g.restore();
     };
-    cloth(cx - 34, 70, 68, 78);    // 몸
-    cloth(cx - 30, 146, 26, 70); cloth(cx + 4, 146, 26, 70);   // 다리
-    cloth(cx - 52, 74, 18, 62); cloth(cx + 34, 74, 18, 62);    // 팔
-    g.fillStyle = "#1c1e1b"; g.fillRect(cx - 32, 212, 28, 12); g.fillRect(cx + 4, 212, 28, 12);   // 장화
-    g.fillStyle = "#e9b98f"; g.beginPath(); g.arc(cx, 52, 18, 0, 7); g.fill();   // 얼굴
-    g.fillStyle = helm; g.beginPath(); g.ellipse(cx, 44, 24, 17, 0, Math.PI, 0); g.fill(); g.fillRect(cx - 26, 42, 52, 6);   // 헬멧
-    g.fillStyle = "#3fe0c5"; g.fillRect(cx - 52, 86, 18, 6); g.fillRect(cx + 34, 86, 18, 6);   // 완장(팀 색은 그대로)
-    g.save(); g.translate(cx + 18, 118); g.rotate(-0.25); g.fillStyle = gun; g.fillRect(-10, -6, 70, 12); g.fillStyle = "#1d2127"; g.fillRect(56, -3, 22, 6); g.fillRect(4, 4, 9, 16); g.restore();   // 총
-    if (c.tag) { g.font = "bold 15px sans-serif"; g.textAlign = "center"; g.fillStyle = c.tag.col; g.fillText(c.tag.name, cx, 16); }
+    cloth(cx - 34, 70, 68, 78); cloth(cx - 30, 146, 26, 70); cloth(cx + 4, 146, 26, 70); cloth(cx - 52, 74, 18, 62); cloth(cx + 34, 74, 18, 62);
+    g.fillStyle = "#1c1e1b"; g.fillRect(cx - 32, 212, 28, 12); g.fillRect(cx + 4, 212, 28, 12);
+    g.fillStyle = "#e9b98f"; g.beginPath(); g.arc(cx, 52, 18, 0, 7); g.fill();
+    g.fillStyle = helm; g.beginPath(); g.ellipse(cx, 44, 24, 17, 0, Math.PI, 0); g.fill(); g.fillRect(cx - 26, 42, 52, 6);
+    g.fillStyle = "#3fe0c5"; g.fillRect(cx - 52, 86, 18, 6); g.fillRect(cx + 34, 86, 18, 6);
+    g.save(); g.translate(cx + 18, 118); g.rotate(-0.25); g.fillStyle = gun; g.fillRect(-10, -6, 70, 12); g.fillStyle = "#1d2127"; g.fillRect(56, -3, 22, 6); g.fillRect(4, 4, 9, 16); g.restore();
   }
+  // 미리보기에 보일 것 = 입은 것 + (잠긴 칸을 눌러 보는 중이면) 그 하나
+  function viewCos() { const c = { ...myCos() }, pk = eqPeek && BY_ID[eqPeek]; if (pk) c[pk.slot] = pk; return c; }
+  function thumbList() { const out = []; for (const [s] of SLOTS) { if (s === "tag") continue; out.push({ key: s + ":", slot: s, it: null }); for (const it of ITEMS) if (it.slot === s) out.push({ key: s + ":" + it.id, slot: s, it }); } return out; }
   function openEquip() {
     let ov = $("equip");
     if (!ov) {
       ov = document.createElement("div"); ov.id = "equip"; document.body.appendChild(ov);
+      ov.innerHTML = `<div class="eqc"><div class="eqstage"><canvas id="eq-prev" width="320" height="460" aria-label="병사 미리보기"></canvas><div class="eqplate"></div><div class="eqcap"></div><div class="eqhint">끌어서 돌려 보기</div></div><div class="eqside"></div></div>`;
       ov.addEventListener("click", e => {
         e.stopPropagation();
         const b = e.target.closest("button"); if (!b) { if (e.target === ov) closeEquip(); return; }
         if (b.dataset.x) return closeEquip();
-        if (b.dataset.s) { eqSlot = b.dataset.s; return paintEquip(); }
-        if (b.dataset.i != null) { if (b.disabled) return; equip(eqSlot, b.dataset.i || null); paintEquip(); badge(); }
+        if (b.dataset.s) { eqSlot = b.dataset.s; eqPeek = null; return paintEquip(); }
+        if (b.dataset.i != null) {
+          const it = BY_ID[b.dataset.i];
+          if (it && it.lv > levelOf(get().xp)) { eqPeek = eqPeek === it.id ? null : it.id; return paintEquip(); }   // 잠긴 것은 입어 보기만
+          eqPeek = null; equip(eqSlot, b.dataset.i || null); paintEquip(); badge();
+        }
       });
       ov.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape") closeEquip(); });
+      addEventListener("resize", () => { if (!ov.classList.contains("hidden")) sizePrev(); });
     }
-    ov.classList.remove("hidden"); paintEquip();
+    ov.classList.remove("hidden"); eqPeek = null;
+    // 3D 를 먼저 정하고 그다음 칸을 그림(처음 열 때도 카드에 실제 그림 캔버스). 모델이 아직이면 2D 로 열고, 준비되는 대로 다시 열지 않아도 3D 로 바꿈
+    clearInterval(eqWait);
+    const ok = try3d(); paintEquip();
+    if (!ok) eqWait = setInterval(() => {
+      if (ov.classList.contains("hidden")) return clearInterval(eqWait);
+      const PV = window.__islePreview; if (PV && PV.ok && PV.ok()) { clearInterval(eqWait); if (try3d()) paintEquip(); }
+    }, 600);
   }
-  function closeEquip() { const ov = $("equip"); if (ov) ov.classList.add("hidden"); }
+  let eqWait = 0;
+  function try3d() {
+    const ov = $("equip"), PV = window.__islePreview, cv = $("eq-prev");
+    const pr = PV && PV.open(cv, viewCos(), thumbList(), Math.round(150 * Math.min(2, window.devicePixelRatio || 1)));
+    eq3d = !!pr; ov.classList.toggle("flat", !eq3d);
+    if (!eq3d) { cv.width = 320; cv.height = 460; return false; }
+    sizePrev();
+    pr.then(th => { if (th) { eqThumbs = th; fillThumbs(); } }).catch(() => {});
+    return true;
+  }
+  function sizePrev() {   // 미리보기 캔버스 = 보이는 크기 × 화면 배율(2 이하)
+    const cv = $("eq-prev"); if (!cv || !eq3d) return;
+    const r = cv.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(64, Math.round(r.width * k)), h = Math.max(64, Math.round(r.height * k));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  }
+  function closeEquip() { clearInterval(eqWait); const ov = $("equip"); if (ov) ov.classList.add("hidden"); eqPeek = null; if (window.__islePreview) window.__islePreview.close(); }
+  function fillThumbs() {
+    if (!eqThumbs) return;
+    for (const c of document.querySelectorAll("#equip canvas.th")) { const t = eqThumbs[c.dataset.k]; if (!t) continue; c.width = t.width; c.height = t.height; c.getContext("2d").drawImage(t, 0, 0); c.classList.add("ok"); }
+  }
+  function plate(t) { return t ? `<span class="tp${t.star ? " star" : ""}" style="--tc:${t.col}"><i></i><em>${esc(t.name)}</em><i></i></span>` : `<span class="tp none"><em>칭호 없음</em></span>`; }
   function paintEquip() {
-    const ov = $("equip"), p = get(), I = lvInfo(p.xp), lv = I.lv;
-    const list = ITEMS.filter(i => i.slot === eqSlot), cur = p.eq[eqSlot];
-    const def = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본 검정", tag: "칭호 없음" }[eqSlot];
-    ov.innerHTML = `<div class="eqc"><div class="eqh"><b>꾸미기</b><span>Lv ${lv}${lv < MAX_LV ? ` · 다음 레벨까지 ${I.need - I.cur}` : " · 최고 레벨"}</span><button data-x="1" class="eqx" aria-label="닫기">닫기</button></div>
-      <div class="eqb"><canvas id="eq-prev" width="160" height="230"></canvas>
-      <div class="eqr"><div class="eqt">${SLOTS.map(([s, t]) => `<button data-s="${s}" class="${s === eqSlot ? "on" : ""}">${t}</button>`).join("")}</div>
-      <div class="eqg"><button data-i="" class="${!cur ? "on" : ""}"><i style="${swatch(null)}"></i><span>${def}</span></button>${list.map(it => { const lock = it.lv > lv; return `<button data-i="${it.id}" class="${cur === it.id ? "on" : ""}${lock ? " lock" : ""}${it.star ? " star" : ""}" ${lock ? "disabled" : ""}><i style="${swatch(it)}"></i><span>${esc(it.name)}</span><small>${lock ? `Lv ${it.lv}에 열림` : cur === it.id ? "입는 중" : `Lv ${it.lv}`}</small></button>`; }).join("")}</div>
-      <div class="eqn">겉모습만 바뀌어요 · 능력치·체력·총알은 모두 똑같아요 · 레벨은 판을 끝까지 할수록 올라요</div></div></div></div>`;
-    drawPreview($("eq-prev"));
+    const ov = $("equip"), p = get(), I = lvInfo(p.xp), lv = I.lv, side = ov.querySelector(".eqside");
+    const list = ITEMS.filter(i => i.slot === eqSlot), cur = p.eq[eqSlot], vc = viewCos(), pk = eqPeek && BY_ID[eqPeek];
+    const thumb = (it, lock) => eqSlot === "tag" ? `<span class="th tagth">${plate(it)}</span>`
+      : eq3d ? `<canvas class="th" data-k="${eqSlot}:${it ? it.id : ""}" width="8" height="8"></canvas>` : `<i class="th sw" style="${swatch(it)}"></i>`;
+    const card = (it) => {
+      const id = it ? it.id : "", lock = !!it && it.lv > lv, on = (cur || "") === id, peek = !!it && eqPeek === id;
+      const st = lock ? `${LOCK_SVG}Lv ${it.lv}에 열림` : on ? "입는 중" : it ? `Lv ${it.lv}` : "기본";
+      return `<button data-i="${id}" class="${on ? "on" : ""}${lock ? " lock" : ""}${peek ? " peek" : ""}${it && it.star ? " star" : ""}" aria-pressed="${on}">${thumb(it, lock)}${lock ? `<span class="lk">${LOCK_SVG}</span>` : ""}${on ? '<span class="ck">✓</span>' : ""}<span class="nm">${esc(it ? it.name : DEF_NAME[eqSlot])}</span><small>${st}</small></button>`;
+    };
+    side.innerHTML = `<div class="eqh"><b>꾸미기</b><span class="lvb"><em>Lv ${lv}</em><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><small>${lv < MAX_LV ? `다음 레벨까지 ${I.need - I.cur}` : "최고 레벨"}</small></span><button data-x="1" class="eqx" aria-label="닫기">닫기</button></div>
+      <div class="eqt" role="tablist">${SLOTS.map(([s, t]) => { const e = p.eq[s] && BY_ID[p.eq[s]]; return `<button data-s="${s}" role="tab" aria-selected="${s === eqSlot}" class="${s === eqSlot ? "on" : ""}"><b>${t}</b><small>${esc(e ? e.name : DEF_NAME[s])}</small></button>`; }).join("")}</div>
+      <div class="eqg">${card(null)}${list.map(card).join("")}</div>
+      <div class="eqn">겉모습만 바뀌어요 · 능력치·체력·총알은 모두 똑같아요 · 잠긴 것도 눌러서 입어 볼 수 있어요</div>`;
+    // 무대: 칭호 명찰 + 지금 고른 것 설명
+    ov.querySelector(".eqplate").innerHTML = vc.tag ? plate(vc.tag) : "";
+    const show = pk || (cur && BY_ID[cur]) || null;
+    const desc = !show ? DEF_NAME[eqSlot] : show.slot === "suit" ? `${show.name}<small>${PAT_NAME[show.pat] || "얼룩무늬"}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", gun: "총 마감", tag: "칭호" }[show.slot]}</small>`;
+    ov.querySelector(".eqcap").innerHTML = `${pk ? `<span class="pv">${LOCK_SVG}입어 보는 중 · Lv ${pk.lv}에 열림</span>` : ""}<b>${desc}</b>`;
+    if (eq3d) { window.__islePreview.set(vc, null, eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "full"); fillThumbs(); }
+    else { const cv = $("eq-prev"); if (cv) drawPreview(cv); }
   }
 
   // ───────── 화면: 결과 카드 경험치 ─────────
