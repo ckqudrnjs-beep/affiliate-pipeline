@@ -73,5 +73,18 @@
   "tts": "elevenlabs",
   "series": "toon",
   "comment": "여러분의 오락실 추억 한 줄 남겨 주세요"
+ },
+ "2026-12-17": {
+  "id": "lzVrrI74gnc",
+  "slug": "duel",
+  "title": "옛날 오락실 감성 FPS 총싸움 게임 | 그 시절 오락실 #1 #shorts",
+  "visibility": "schedule",
+  "lines": [
+   "100원이 전부였던 시절",
+   "당장 5락실로 와! 프로필 링크 ▶"
+  ],
+  "tts": "elevenlabs",
+  "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
+  "series": 1
  }
 }
