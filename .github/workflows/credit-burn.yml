@@ -88,6 +88,14 @@ jobs:
             toon-*) python -m pipeline.credit_burn toon "${TASK#toon-}" ;;
             *) python -m pipeline.credit_burn "$TASK" ;;
           esac
+      - name: 2장 초안 남기기(PR 이 안 열려도 돈 낸 결과는 남게)
+        if: always() && matrix.task == 'b60cards' && inputs.only == 'b60cards'
+        uses: actions/upload-artifact@v4
+        with:
+          name: b60cards-drafts
+          path: drafts/bottom60/ch2
+          if-no-files-found: ignore
+          retention-days: 30
       - name: 사용 금액 장부 저장
         if: always()
         env:

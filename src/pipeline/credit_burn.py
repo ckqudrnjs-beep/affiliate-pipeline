@@ -57,6 +57,8 @@ def ask_many(job: str, reqs: list[Req], need_each: float) -> dict[str, dict]:
         bid = reuse.pop(0)
         print(f"[{job}] 지난 배치 {bid} 결과 다시 읽기")
         return _results(client, job, bid, {r.cid: r for r in reqs}, d, record=False)
+    if time.monotonic() > _T0 + RUN_MIN * 60:  # 실행 시간 상한이 지났으면 새 배치를 만들지 않는다(만들고 곧 취소해도 돈이 샘)
+        raise cj.BudgetError(f"[{job}] 실행 {RUN_MIN}분 상한 지남 → 새 배치 안 만듦")
     cj.check_budget(d, job, need_each * len(reqs))
     b = client.beta.messages.batches.create(requests=[{"custom_id": r.cid, "params": r.params()} for r in reqs])
     print(f"[{job}] 배치 {b.id} 요청 {len(reqs)}개")
@@ -64,7 +66,7 @@ def ask_many(job: str, reqs: list[Req], need_each: float) -> dict[str, dict]:
     while client.beta.messages.batches.retrieve(b.id).processing_status != "ended":
         if time.monotonic() > deadline:
             client.beta.messages.batches.cancel(b.id)
-            print(f"[{job}] {WAIT_MIN}분 안에 안 끝나 취소 → 끝난 것만 씀")
+            print(f"[{job}] 기다림 상한(배치 {WAIT_MIN}분·실행 {RUN_MIN}분)에 닿아 취소 → 끝난 것만 씀")
             time.sleep(60)
             break
         time.sleep(POLL_SEC)

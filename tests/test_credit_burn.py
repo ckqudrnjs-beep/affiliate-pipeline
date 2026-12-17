@@ -197,6 +197,30 @@ class CreditBurnTest(unittest.TestCase):
             self.assertIn("ch2x_money_letter", readme)
             pr.assert_not_called()
 
+        # 접두사가 틀린 플래그(zz_)를 세우는 카드: 오류가 그 카드에 붙어 버려지고, 나머지로 PR 은 열린다
+        wrong = good.replace('"c2x_money_penalty"', '"zz_money_penalty"').replace("ch2x_money_tax", "ch2x_money_wrong").replace("오월의 고지서", "유월의 고지서")
+
+        def fake3(job, reqs, need_each):
+            if reqs[0].cid == "f0":
+                return {f"f{i}": {"cards": [{"id": "ch2x_money_tax", "js": good}, {"id": "ch2x_money_letter", "js": follow}, {"id": "ch2x_money_wrong", "js": wrong}]} if i == 8 else {"cards": []} for i in range(len(reqs))}
+            return {r.cid: {"js": wrong, "changed": ""} for r in reqs}
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(B, "B60_DIR", d), mock.patch.object(B, "ask_many", side_effect=fake3), \
+                mock.patch.object(cj, "open_pr") as pr, mock.patch.object(cj, "spent", return_value=0.0):
+            self.assertEqual(B.b60cards(dt.date(2026, 12, 17)), 0)
+            money = (pathlib.Path(d) / "ch2_more_money.js").read_text(encoding="utf-8")
+            self.assertNotIn("ch2x_money_wrong", money)
+            self.assertIn("ch2x_money_letter", money)
+            self.assertTrue(pr.called)
+
+    def test_ask_many_no_batch_after_run_cap(self):
+        from unittest import mock
+        with mock.patch.object(B, "_T0", B.time.monotonic() - (B.RUN_MIN + 1) * 60), mock.patch.object(B, "_REUSE", {}), \
+                mock.patch.dict("sys.modules", {"anthropic": mock.MagicMock()}), mock.patch.object(cj, "check_budget") as cb:
+            with self.assertRaises(cj.BudgetError):
+                B.ask_many("b60cards", [B.Req("a", "s", "u", None)], need_each=0.1)
+            cb.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

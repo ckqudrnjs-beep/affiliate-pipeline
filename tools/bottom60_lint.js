@@ -53,7 +53,8 @@ const BASE_ALL = CH2 ? [...BASE, ...fs.readdirSync(CDIR).filter((f) => /^ch1_(mo
 for (const f of BASE_ALL) load(f);
 const baseIds = new Set(CH1.events.map((e) => e.id));
 const baseFlags = new Set();
-const collectFlags = (evs, set) => { for (const e of evs) for (const c of (Array.isArray(e.choices) ? e.choices : [])) { (c.setFlags || []).forEach((x) => set.add(x)); const s = String(c.fx || ""); for (const m of s.matchAll(/setF\(s, ["'](c[12][a-z0-9]*_[a-z0-9_]+)["']\)|["'](c[12][a-z0-9]*_[a-z0-9_]+)["']/g)) { const fl = m[1] || m[2]; if (!CH2 || m[1] || /^c1/.test(fl)) set.add(fl); } } };
+const collectFlags = (evs, set) => { for (const e of evs) for (const c of (Array.isArray(e.choices) ? e.choices : [])) { (c.setFlags || []).forEach((x) => set.add(x)); const s = String(c.fx || ""); for (const m of s.matchAll(/setF\(s, ["'](c[12][a-z0-9]*_[a-z0-9_]+)["']\)|["'](c[12][a-z0-9]*_[a-z0-9_]+)["']/g)) { const fl = m[1] || m[2]; if (!CH2 || m[1] || /^c1/.test(fl)) set.add(fl); }
+  if (CH2) for (const m of s.matchAll(/setF\(\s*s\s*,\s*["']([A-Za-z0-9_]+)["']/g)) set.add(m[1]); } }; // 2장: 접두사가 틀린 setF 도 모아 접두사 검사에 걸리게
 collectFlags(CH1.events, baseFlags);
 for (const src of BASE_ALL) for (const m of fs.readFileSync(path.join(CDIR, src), "utf8").matchAll(FLAG_SRC)) baseFlags.add(m[1]);
 if (CH2) ["floor", "craft", "steady", "people", "home"].forEach((k) => baseFlags.add("c2_from_" + k)); // 1장 결말 묶음(연결 코드가 세움)
@@ -170,7 +171,10 @@ for (const e of news) {
 // 플래그: 새로 세운 것 중 아무도 안 읽는 것
 const allSrc = targets.map((f) => fs.readFileSync(path.join(TDIR, f), "utf8")).join("\n");
 for (const fl of newFlags) { if (baseFlags.has(fl)) continue; const n = allSrc.split(`"${fl}"`).length - 1 + (CH2 ? allSrc.split(`'${fl}'`).length - 1 : 0);
-  if (n < 2) { if (CH2) { for (const e of news) if ((e.choices || []).some((c) => String(c.fx || "").includes(fl) || (c.setFlags || []).includes(fl))) E(e.id, `플래그 '${fl}' 를 세우기만 하고 읽는 카드가 없다`); } else W("flag", `'${fl}' 는 세우기만 하고 읽는 곳이 없다`); } if (!NEWFLAG_RE.test(fl)) E("flag", CH2 ? `새 플래그 '${fl}' 는 c2_/c2x_ 로 시작` : `새 플래그 '${fl}' 는 c1x_ 로 시작`); }
+  // 2장: 오류를 그 플래그를 세우는 카드에 붙인다(묶음 작업이 그 카드를 고쳐 쓰거나 버릴 수 있게). 이름은 따옴표째로 맞춰 c2_debt 가 c2_debt_big 에 걸리지 않게.
+  const setters = () => { const re = new RegExp(`["']${fl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["']`); return news.filter((e) => (e.choices || []).some((c) => re.test(String(c.fx || "")) || (c.setFlags || []).includes(fl))); };
+  if (n < 2) { if (CH2) { for (const e of setters()) E(e.id, `플래그 '${fl}' 를 세우기만 하고 읽는 카드가 없다`); } else W("flag", `'${fl}' 는 세우기만 하고 읽는 곳이 없다`); }
+  if (!NEWFLAG_RE.test(fl)) { const msg = CH2 ? `새 플래그 '${fl}' 는 c2_/c2x_ 로 시작` : `새 플래그 '${fl}' 는 c1x_ 로 시작`; const who = CH2 ? setters() : []; if (who.length) for (const e of who) E(e.id, msg); else E("flag", msg); } }
 if (CH2) { // 2장: 결말 검사 + 4지선다 비율
   const ends = (window.CH2 && window.CH2.endings) || [];
   for (const en of ends) {
