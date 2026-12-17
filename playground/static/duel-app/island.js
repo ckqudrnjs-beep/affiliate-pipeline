@@ -31,7 +31,7 @@
   // 12/15 같은 섬 변형(시간·날씨, 보이는 것만): 혼자 하기는 시작 화면에서 고름(기본 랜덤), 같이 하기는 방장이 정해 {k:"start"} 의 v 로 보냄
   const VAR_IDS = ["day", "dawn", "sunset", "rain"], VAR_NAME = { rnd: "랜덤", day: "한낮", dawn: "새벽", sunset: "노을", rain: "비안개" };
   const VAR_DESC = { rnd: "판마다 시간·날씨가 바뀌어요", day: "맑은 늦은 오후", dawn: "푸르스름한 새벽 · 옅은 안개", sunset: "주황 노을 · 긴 그림자", rain: "흐리고 비 · 안개가 짙음(120m 는 보여요)" };
-  let soloVar = (() => { let v = QS.get("v"); try { if (!v) v = localStorage.getItem("isleVar"); } catch (e) {} return VAR_NAME[v] ? v : "rnd"; })();
+  let soloVar = (() => { let v = QS.get("v") || QS.get("variant"); try { if (!v) v = localStorage.getItem("isleVar"); } catch (e) {} return VAR_NAME[v] ? v : "rnd"; })(); // 4차: ?variant=day 도 받음(비교 사진·시험에서 날씨 고정, 기본 동작은 그대로)
   // 12/15 규칙(같은 섬, 있는 것만 다르게): 보통·빠른 밀물·저격수 섬. 혼자 하기는 시작 화면, 같이 하기는 방장이 정해 {k:"start"} 의 r 로 보냄
   // 12/16 BK: 팀전(듀오·4대4)은 시작 전에 주무기·보조무기 종류를 고름(기억함). 'rifle.pistol'
   let loadP = "rifle", loadS = "pistol";

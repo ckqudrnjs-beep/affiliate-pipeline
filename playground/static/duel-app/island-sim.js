@@ -1234,7 +1234,7 @@ window.ISLE_SIM = (() => {
         it.push({ k: "pavilion", x: px, z: pz, hw, hd }); }
       // 12/17 BK '밀물 끝 광장 소품을 실사로': 나무 살 의자(0.84m, 앉는 판 0.46m) · 마을 표지석(1.45m) · 좌판 뒤 장사 의자(Poly Haven CC0 모델 그림).
       // 자리 고정(난수 안 씀), 막힌 자리는 건너뜀. 총알 모양 = 그린 모양(앉는 판 + 등판)
-      for (const [x, z, rot] of [[0, -21.2, 0], [0, -8.6, Math.PI], [-20, -6.5, Math.PI / 2], [21, -24.5, -Math.PI / 2], [-6.6, 8, Math.PI / 2], [6.6, 10.5, -Math.PI / 2], [-25.5, -38, 0.25], [26, 12.5, Math.PI - 0.2], [-14, 13.5, Math.PI], [12, -44.5, 0]]) {
+      for (const [x, z, rot] of [[0, -21.2, 0], [0, -8.6, Math.PI], [-20, -6.5, Math.PI / 2], [21, -24.5, -Math.PI / 2], [-6.6, 8, Math.PI / 2], [8.1, 10.5, -Math.PI / 2], [-25.5, -38, 0.25], [26, 12.5, Math.PI - 0.2], [-14, 13.5, Math.PI], [12, -44.5, 0]]) {
         if (!free(x, z, 1.0)) continue;
         const c = Math.cos(rot), s = Math.sin(rot), bq = [x - 0.245 * s, z - 0.245 * c];
         const bn = addBox(world, x, z, 0.85, 0.3, rot, G - 0.5, G + 0.84, "bench"); bn.sh = [shapeBox(x, z, 0.85, 0.22, rot, G + 0.42, G + 0.475), shapeBox(bq[0], bq[1], 0.85, 0.035, rot, G + 0.5, G + 0.84), ...[-0.74, 0.74].flatMap(lx => [[0.19, 0.035, G + 0.65], [-0.22, 0.04, G + 0.84], [0.02, 0.22, G + 0.65, G + 0.6]].map(([lz, hz, y1, y0]) => shapeBox(x + lx * c + lz * s, z - lx * s + lz * c, 0.035, hz, rot, y0 === undefined ? G - 0.5 : y0, y1)))];   // 앉는 판·등판·옆 틀(앞다리·뒷기둥·팔걸이)만 — 틀 사이·밑은 뚫려 보임
