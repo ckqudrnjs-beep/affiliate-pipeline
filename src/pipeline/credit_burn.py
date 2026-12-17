@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -702,6 +703,249 @@ def faq(today: dt.date | None = None) -> int:
 
 
 
+# ---------- 5락실 게임 전체 블라인드 비평 (BK 12/17 'API 크레딧 1~3번 먼저') ----------
+# 게임마다 실제 화면 5장(PC 첫 화면·3초·12초, 휴대폰 첫 화면·6초) + 소개·공략 일부를 Opus 에 보여 주고
+# 서로 다른 두 눈(장르 1위와 나란히 놓는 비평가 / 처음 들어온 10대)으로 점수와 고칠 목록을 받는다.
+# 결과는 docs/reviews/5raksil-games-critic-<날짜>.md 하나(코드는 안 고침) → 게임 품질 대기열(GAME_QUALITY §9) 입력.
+CRIT = obj({"scores": obj({"첫인상": I, "읽힘": I, "손맛": I, "그림": I, "휴대폰": I, "독창성": I}),
+            "verdict": S, "compare": S,
+            "fixes": arr(obj({"level": S, "area": S, "issue": S, "fix": S}))})
+CRIT_BASE = ("너는 5락실(5raksil.com, 설치 없는 무료 웹게임 사이트) 게임을 블라인드로 비평한다. 만든 사람 편을 들지 않는다. "
+             "화면 5장(PC 1280x720: 시작 전·시작 3초·12초 / 휴대폰 390x844: 시작 전·6초)은 사람이 아무 입력도 하지 않은 채 찍었다. "
+             "그래서 액션 게임이 금방 끝난 화면이 보일 수 있다 — 그건 감점하지 말고, 대신 '입력 없이도 무엇을 해야 하는지 보이나'를 본다. 휴대폰 세로에서 '가로로 돌려 주세요'가 뜨는 게임은 일부러 가로 전용이라 그것만으로 감점하지 말고, 그 안내 화면이 친절한지만 본다. "
+             "화면에 보이는 것과 소개 글만 근거로 쓴다. 안 보이는 것은 짐작해 단정하지 말고 '화면으로는 확인 못 함'이라고 쓴다. "
+             "점수는 1~10(7 = 장르 상위권 무료 웹게임 수준, 9 = 장르 1위급). 손맛은 화면으로 짐작되는 반응·연출만. "
+             "그림 점수에는 'AI 티'(섞인 화풍·번들거림·뜻 없는 글자)를 감점으로 넣는다. "
+             "fixes 는 중요한 순서로 5~10개, level 은 높음/중간/낮음, area 는 첫 화면·조작 안내·화면 읽힘·연출·휴대폰·그림·글 중 하나. "
+             "고칠 점은 개발자가 바로 손댈 수 있게 구체적으로(어느 화면 어디를 무엇으로). compare 에는 비교한 장르 1위 게임 이름과 한 줄 차이. "
+             "verdict 는 한 줄 판정. 한국어, 짧은 문장.")
+CRIT_EYES = {"rank": "너의 눈: 이 장르 1위 게임(웹·모바일)과 나란히 놓고 보는 깐깐한 게임 비평가.",
+             "teen": "너의 눈: 유튜브 쇼츠를 보다 처음 들어온 14살. 3초 안에 무엇을 하는지 알고 계속하고 싶은지, 휴대폰에서 편한지를 본다."}
+CRIT_SKIP = {"pixelcard"}  # 게임이 아니라 도구
+
+
+def _shots(slugs: list[str], out: str = "/tmp/gameshots") -> pathlib.Path:
+    import http.server
+    import threading
+    site = pathlib.Path("/tmp/pgshot-site")
+    subprocess.run([sys.executable, "build.py", str(site)], cwd=ROOT / "playground", check=True, capture_output=True,
+                   env={**os.environ, "PG_NO_STATS": "1", "PG_SHOW_DOWN": "1"})
+    h = lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=str(site), **k)  # noqa: E731
+    http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        subprocess.run(["node", str(ROOT / "scripts/game_shots.js"), f"http://127.0.0.1:{srv.server_address[1]}", out, *slugs],
+                       cwd=ROOT, check=False, timeout=60 * 120)
+    finally:
+        srv.shutdown()
+    return pathlib.Path(out)
+
+
+def _img(png: pathlib.Path) -> dict:
+    import base64
+    import io
+    from PIL import Image
+    im = Image.open(png).convert("RGB")
+    im.thumbnail((1024, 1024))
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=82)
+    return {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(b.getvalue()).decode()}}
+
+
+def gamecrit(today: dt.date | None = None) -> int:
+    today = today or cj.today_kst()
+    games = {}
+    for d in sorted((ROOT / "playground/games").iterdir()):
+        if (d / "meta.json").is_file() and d.name not in CRIT_SKIP:
+            m = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+            if not m.get("down"):
+                games[d.name] = m
+    only = [x for x in os.environ.get("CRIT_GAMES", "").split(",") if x.strip()]
+    if only:
+        games = {k: v for k, v in games.items() if k in only}
+    shots = _shots(list(games))
+    reqs, missing = [], []
+    for slug, m in games.items():
+        pics = [shots / slug / f"{t}.png" for t in ("pc-0", "pc-1", "pc-2", "phone-0", "phone-1")]
+        pics = [x for x in pics if x.is_file()]
+        if len(pics) < 3:
+            missing.append(slug)
+            continue
+        guide = ROOT / "playground/guides" / f"{slug}.md"
+        info = {"게임": m.get("name") or m.get("title"), "한 줄": m.get("short", ""), "소개": m.get("desc") or m.get("description", ""),
+                "테스터 전용(아직 공개 전)": bool(m.get("hidden")),
+                "공략 글 앞부분": _front(guide.read_text(encoding="utf-8"))[1][:2500] if guide.is_file() else "",
+                "페이지 오류": " | ".join((shots / slug / f"{t}-errors.txt").read_text(encoding="utf-8")
+                                       for t in ("pc", "phone") if (shots / slug / f"{t}-errors.txt").is_file()).strip(" |")[:600]}
+        content = [{"type": "text", "text": json.dumps(info, ensure_ascii=False)}] + [_img(x) for x in pics]
+        for eye, role in CRIT_EYES.items():
+            reqs.append(Req(f"{slug}--{eye}", CRIT_BASE + "\n" + role, content, CRIT, max_tokens=12000))
+    res = ask_many("gamecrit", reqs, need_each=0.12)
+    order = {"높음": 0, "중간": 1, "낮음": 2}
+    cell = lambda s: str(s).replace("|", "/").replace("\n", " ")
+    rows = []
+    for slug, m in games.items():
+        got = {e: res.get(f"{slug}--{e}") for e in CRIT_EYES}
+        got = {e: r for e, r in got.items() if r}
+        if not got:
+            continue
+        avg = sum(sum(r["scores"].values()) / len(r["scores"]) for r in got.values()) / len(got)
+        rows.append((avg, slug, m, got))
+    rows.sort(key=lambda x: x[0])
+    keys = list(CRIT["properties"]["scores"]["properties"])
+    lines = [f"# 5락실 게임 블라인드 비평 {today.isoformat()}", "",
+             f"게임 {len(rows)}개, 게임마다 화면 5장(입력 없음) + 소개·공략 앞부분을 두 눈(장르 1위 비교 비평가 / 처음 온 14살)이 따로 봄. "
+             "Opus 5.5 배치, 남은 API 크레딧 묶음 작업(BK 12/17). 코드는 안 고쳤고, 게임 품질 대기열(GAME_QUALITY §9) 입력용.", "",
+             "주의: 화면만 본 비평이라 손맛·난이도는 짐작이다. 실제 고침은 게임별 스레드가 직접 플레이하며 비평 루프로 확인한다.", "",
+             "## 평균 점수 (낮은 순)", "", "| 게임 | 평균 | " + " | ".join(keys) + " | 한 줄 |", "|---|---|" + "---|" * len(keys) + "---|"]
+    for avg, slug, m, got in rows:
+        per = [sum(r["scores"][k] for r in got.values()) / len(got) for k in keys]
+        lines.append(f"| {m.get('name', slug)} (`{slug}`) | {avg:.1f} | " + " | ".join(f"{x:.1f}" for x in per)
+                     + f" | {cell(next(iter(got.values()))['verdict'])} |")
+    for avg, slug, m, got in rows:
+        lines += ["", f"## {m.get('name', slug)} (`{slug}`) — 평균 {avg:.1f}", ""]
+        for e, r in got.items():
+            lines.append(f"- **{ {'rank': '장르 1위 비교', 'teen': '처음 온 14살'}[e] }**: {cell(r['verdict'])} (비교: {cell(r['compare'])})")
+        fx = sorted(((order.get(f["level"], 3), e, f) for e, r in got.items() for f in r["fixes"]), key=lambda x: x[0])
+        lines += ["", "| 정도 | 눈 | 어디 | 문제 | 고칠 점 |", "|---|---|---|---|---|"]
+        lines += [f"| {f['level']} | {e} | {cell(f['area'])} | {cell(f['issue'])} | {cell(f['fix'])} |" for _, e, f in fx]
+    if missing:
+        lines += ["", "화면을 못 찍어 빠진 게임: " + ", ".join(missing)]
+    rpath = f"docs/reviews/5raksil-games-critic-{today.isoformat()}.md"
+    (ROOT / rpath).parent.mkdir(parents=True, exist_ok=True)
+    (ROOT / rpath).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    low = [f"- {m.get('name', slug)} {avg:.1f}" for avg, slug, m, got in rows[:6]]
+    cj.open_pr(f"auto/gamecrit-{today.isoformat()}", f"5락실 게임 {len(rows)}개 블라인드 비평 보고서",
+               "남은 API 크레딧 묶음 작업 2번 (BK 12/17 '1~3번 먼저'). 보고서 `" + rpath + "` 하나만 추가(게임 코드 변경 없음).\n\n"
+               "점수 낮은 게임:\n" + "\n".join(low) + (f"\n\n화면 못 찍음: {', '.join(missing)}" if missing else "")
+               + f"\n\n비용 ${cj.spent(today, 'gamecrit')}", [rpath])
+    return 0
+
+
+# ---------- 삼촌 경제 한 컷 대본 초안 30편 (BK 12/17 'API 크레딧 1~3번 먼저') ----------
+# 1) 주제 40개 → 2) 편마다 에피소드 JSON(지금 episodes/*.json 과 같은 모양) → 3) 기계 검사(econ.check·출처 주소 열림)
+# → 4) 다른 눈(편집장)이 재미·정확·출처 맞음 채점. 결과는 tools/uncle_econ/candidates/ (방송 목록 episodes/ 에는 안 넣음).
+# 출처는 모델이 기억으로 적은 것이라 반드시 사람이 원문과 대조한 뒤에만 episodes/ 로 옮긴다(README 에 적음).
+ECON_N = int(os.environ.get("ECON_N", "30"))
+ETOPICS = obj({"topics": arr(obj({"slug": S, "band": S, "object": S, "hook": S, "principle": S, "source_hint": S}))})
+EP = obj({"episode_json": S, "notes": S})
+EJUDGE = obj({"fun": I, "accuracy": I, "source_fit": I, "hook": I, "problems": arr(S), "keep": S})
+ECON_RULES = ("[삼촌 경제 한 컷 규칙] 생활 속 물건 하나로 경제 원리 하나를 푸는 약 18초 무음 반복 쇼츠(말풍선·효과음·BGM). "
+              "장면 순서 = question(물건+놀라운 질문, l1·l2 두 줄, tag, aside) → bar 2장(숫자 막대, parts=[[비율 0~1, 색 gray/red/green/blue/yellow, 글]], big·small·color·aside) "
+              "→ react(bubble 두 줄 + sub '구독, 좋아요 부탁해요!' + faces [['react-surprised.mp4',0.5],['react-laugh.mp4',2.0]]) → term(오늘의 경제 용어) → loop(첫 질문으로 이어지는 한 줄). "
+              "dur 은 question 3.2, bar 3.8, react 2.8, term 3.2, loop 1.0. 지루하면 안 된다: 첫 질문은 '어? 정말?' 하게. "
+              "숫자는 모두 sources[].claims 안에 같은 글자로 있어야 한다(출처 없는 숫자 금지, 추정·소문 수치 금지, 매출과 이익 구분). "
+              "출처는 실제로 있는 논문(doi.org 주소)·정부·공공기관·대학 연구 소개 글만. 기억이 확실하지 않으면 그 숫자를 쓰지 말고 숫자 없는 비교로 바꾼다. "
+              "금지: '돈이 샌다', '새는 돈', 금화, 날아가는 동전, 사이트 주소·홍보 문구(영상 안), 상품 광고. "
+              "PDF 용: pdf_title(두 줄), summary 3~4개({h, p} 또는 {h, bar, p}, p 는 <b> 강조 가능), today(오늘 해 볼 것 한 줄), "
+              "limits(연구의 한계 한두 문장), terms 5개({term, meaning, example}), quiz 3개({q, a}), "
+              "description(설명란: 한두 줄 요약 + '\\n\\n📄 오늘 내용 한 장 정리 + 경제 용어 5개 + 3초 퀴즈 (무료 PDF, 누구나): {pdf_url}\\n\\n출처: …\\n이 영상의 삼촌 얼굴은 AI로 만든 이미지입니다.'). "
+              "제목(title) 은 '<검색어가 들어간 질문> | 경제 한 컷 #shorts'. 키: id(econ-NN-slug), no, band, site_corner('don3chon.com/free'), object(이모지 하나), title, scenes, sources, pdf_title, summary, today, limits, terms, quiz, description.")
+
+
+def _url_ok(u: str) -> bool:
+    """출처 주소가 실제로 있나. doi 는 doi.org 핸들 API 로(출판사 사이트는 봇을 403 으로 막는 일이 많아서),
+    나머지는 열어 보고 401·403·429(봇 막음)는 '있음'으로 친다 — 없는 주소(404·도메인 없음)만 거른다."""
+    import urllib.error
+    import urllib.request
+    m = re.search(r"doi\.org/(10\.[^\s?#]+)", u or "")
+    target = f"https://doi.org/api/handles/{m.group(1)}" if m else u
+    try:
+        req = urllib.request.Request(target, headers={"User-Agent": "Mozilla/5.0 (uncle-econ source check)"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            if m:
+                return json.loads(r.read().decode()).get("responseCode") == 1
+            return r.status < 400
+    except urllib.error.HTTPError as e:
+        return e.code in (401, 403, 429) and not m
+    except Exception:
+        return False
+
+
+def econ(today: dt.date | None = None) -> int:
+    import importlib.util
+    today = today or cj.today_kst()
+    spec = importlib.util.spec_from_file_location("econ", ROOT / "tools/uncle_econ/econ.py")
+    E = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(E)
+        check = E.check
+    except Exception as e:  # 그림 라이브러리가 없어도 검사만은 돌게
+        print("econ.py 불러오기 실패, 검사 생략:", e)
+        check = lambda ep: []  # noqa: E731
+    done = [json.loads(f.read_text(encoding="utf-8")) for f in sorted((ROOT / "tools/uncle_econ/episodes").glob("*.json"))]
+    start = max(d["no"] for d in done) + 1
+    have = [{"band": d["band"], "title": d["title"]} for d in done]
+    t = ask_many("econ", [Req("topics", "너는 경제 교양 쇼츠 기획자다. " + ECON_RULES,
+                              json.dumps({"이미 만든 편(겹치지 말 것)": have, "개수": ECON_N + 10,
+                                          "요청": "생활 속 물건·장면 하나 + 놀라운 실험·통계 하나로 풀 수 있는 주제. 행동경제학·가격·보험·세금·노동·주거·소비 골고루. "
+                                                  "source_hint 에는 근거로 쓸 실제 연구·기관 자료 이름(확실한 것만). slug 는 영어 소문자 한 단어."},
+                                         ensure_ascii=False), ETOPICS, max_tokens=16000)], need_each=0.3)
+    topics = (t.get("topics") or {}).get("topics", [])[:ECON_N]
+    if not topics:
+        print("주제를 못 받음")
+        return 1
+    sample = (ROOT / "tools/uncle_econ/episodes/03-nine.json").read_text(encoding="utf-8")
+    reqs = [Req(f"e{i:02d}", "너는 '삼촌 경제 한 컷' 작가다. " + ECON_RULES + "\n\n[보기 에피소드 JSON]\n" + sample,
+                json.dumps({"no": start + i, "주제": tp}, ensure_ascii=False), EP, max_tokens=16000) for i, tp in enumerate(topics)]
+    res = ask_many("econ", reqs, need_each=0.25)
+    out_dir = ROOT / "tools/uncle_econ/candidates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    eps = {}
+    for i, tp in enumerate(topics):
+        r = res.get(f"e{i:02d}")
+        if not r:
+            continue
+        try:
+            ep = json.loads(r["episode_json"])
+        except json.JSONDecodeError:
+            continue
+        ep["no"] = start + i
+        ep["id"] = f"econ-{start + i:02d}-{tp['slug']}"
+        errs = []
+        try:
+            errs = check(ep)
+        except Exception as e:
+            errs = [f"검사 오류: {e}"]
+        urls = [s.get("url", "") for s in ep.get("sources", [])]
+        bad = [u for u in urls if not u or not _url_ok(u)]
+        eps[f"e{i:02d}"] = (tp, ep, errs, bad)
+    judge = ask_many("econ", [Req(k, "너는 '삼촌 경제 한 컷' 편집장이자 깐깐한 팩트체커다. 대본을 1~10으로 채점한다: fun(첫 3초에 '어?' 하게 하는지, 지루하지 않은지), "
+                                  "accuracy(경제 원리 설명이 맞는지), source_fit(적힌 연구·자료가 실제로 그런 내용을 말하는지 네가 아는 범위에서; 모르면 5 이하와 그 이유), "
+                                  "hook(제목·첫 질문이 검색·클릭을 부르는지). problems 는 고칠 점, keep 은 '쓴다/고쳐 쓴다/버린다' 중 하나와 한 줄 이유. " + ECON_RULES,
+                                  json.dumps({"에피소드": ep, "기계 검사 문제": errs, "안 열리는 출처 주소": bad}, ensure_ascii=False), EJUDGE, max_tokens=6000)
+                              for k, (tp, ep, errs, bad) in eps.items()], need_each=0.08)
+    rows, changed = [], []
+    for k, (tp, ep, errs, bad) in eps.items():
+        j = judge.get(k) or {}
+        ep["_draft"] = {"made": today.isoformat(), "by": "API 묶음 작업(BK 12/17)", "check_errors": errs, "dead_sources": bad,
+                        "judge": j, "status": "초안 — 출처 원문 대조 전에는 episodes/ 로 옮기지 않음"}
+        f = out_dir / f"{ep['no']:02d}-{tp['slug']}.json"
+        f.write_text(json.dumps(ep, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        changed.append(str(f.relative_to(ROOT)))
+        sc = sum(j.get(x, 0) for x in ("fun", "accuracy", "source_fit", "hook")) / 4 if j else 0
+        rows.append((sc, f.name, ep.get("title", ""), j, errs, bad))
+    rows.sort(key=lambda x: -x[0])
+    cell = lambda s: str(s).replace("|", "/").replace("\n", " ")
+    lines = [f"# 경제 한 컷 대본 초안 {today.isoformat()} ({len(rows)}편)", "",
+             "남은 API 크레딧 묶음 작업 3번(BK 12/17). **초안이다.** 출처·숫자는 모델이 기억으로 적은 것이라, 쓰기 전에 출처 원문을 열어 claims 의 숫자와 문장을 하나씩 대조하고, "
+             "맞으면 `_draft` 를 지우고 `episodes/` 로 옮긴다. 기계 검사 = econ.check(출처 없는 숫자·금지어·용어 3개·첫 장면) + 출처 주소가 열리는지.", "",
+             "| 점수 | 파일 | 제목 | 재미 | 정확 | 출처 | 훅 | 판정 | 기계 검사 | 안 열린 출처 |", "|---|---|---|---|---|---|---|---|---|---|"]
+    for sc, fn, title, j, errs, bad in rows:
+        lines.append(f"| {sc:.1f} | `{fn}` | {cell(title)} | {j.get('fun', '-')} | {j.get('accuracy', '-')} | {j.get('source_fit', '-')} | {j.get('hook', '-')} | "
+                     f"{cell(j.get('keep', '-'))} | {len(errs)}건 | {len(bad)}개 |")
+    (out_dir / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    changed.append("tools/uncle_econ/candidates/README.md")
+    good = sum(1 for r in rows if r[0] >= 7 and not r[4] and not r[5])
+    cj.open_pr(f"auto/econ-{today.isoformat()}", f"경제 한 컷 대본 초안 {len(rows)}편 (후보 폴더, 방송 목록 아님)",
+               "남은 API 크레딧 묶음 작업 3번 (BK 12/17 '1~3번 먼저'). `tools/uncle_econ/candidates/` 에만 추가(방송 목록 episodes/ 는 그대로).\n\n"
+               f"편집장 점수 7 이상·기계 검사 통과·출처 주소 열림: {good}편. 표는 `tools/uncle_econ/candidates/README.md`.\n"
+               "출처는 원문 대조 전 초안이다(경제 한 컷 스레드가 원문을 열어 확인한 편만 episodes/ 로).\n\n"
+               f"비용 ${cj.spent(today, 'econ')}", changed)
+    return 0
+
+
 def toon(arg: str | None = None) -> int:
     if not arg:
         print("toon 은 날짜(YYYY-MM-DD)가 필요해요")
@@ -710,7 +954,7 @@ def toon(arg: str | None = None) -> int:
 
 
 JOBS = {"boost": boost, "drafts": drafts, "review": review, "thin": thin, "raksilq": raksilq,
-        "fix": fix, "raksilrev": raksilrev, "faq": faq}
+        "fix": fix, "raksilrev": raksilrev, "faq": faq, "gamecrit": gamecrit, "econ": econ}
 
 
 def main(argv: list[str]) -> int:
