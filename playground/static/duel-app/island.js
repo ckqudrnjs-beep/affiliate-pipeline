@@ -162,7 +162,7 @@
   const BGM = (() => {
     const TR = { lobby: { src: "music/island-lobby.mp3", vol: 0.42 }, tide: { src: "music/island-tide.mp3", vol: 0.3 } };
     let on = (function () { try { const v = localStorage.getItem("isleBgm"); return v == null ? !navigator.webdriver : v === "1"; } catch (e) { return true; } })();
-    let ac = null, unlocked = false, want = null;
+    let ac = null, unlocked = false, want = null, playOk = false;
     const el = {}, gn = {};
     function ensure(k) {
       if (el[k] || !ac) return;
@@ -172,22 +172,25 @@
     }
     function apply() {
       if (!ac) return;
+      if (ac.state !== "running") { try { ac.resume().catch(() => {}); } catch (e) {} }
       const t = ac.currentTime;
       for (const k in TR) {
         const tgt = on && want === k && !document.hidden ? TR[k].vol : 0;
-        if (tgt) { ensure(k); if (el[k].paused) el[k].play().catch(() => {}); }
+        if (tgt) { ensure(k); if (el[k].paused) el[k].play().then(() => { playOk = true; }, () => { playOk = false; }); }
         if (!gn[k]) continue;
         const g = gn[k].gain; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); g.linearRampToValueAtTime(Math.max(0.0001, tgt), t + (tgt ? 1.5 : 1.2));
         if (!tgt) { const a = el[k]; clearTimeout(a._stop); a._stop = setTimeout(() => { if (!(on && want === k && !document.hidden)) a.pause(); }, 1400); }
       }
     }
+    // 12/17 BK '음악을 껐다 켜야 BGM 이 나온다': 첫 클릭 한 번만 시도하던 것 → 소리판이 깨어나고 곡이 실제로 재생될 때까지 클릭·키·터치마다 다시(그 처리 안에서 resume + play)
     function unlock() {
-      if (unlocked) return; unlocked = true;
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-      ac = new A(); if (ac.state === "suspended") ac.resume().catch(() => {});
+      if (!ac) ac = new A();
+      if (ac.state !== "running") { try { ac.resume().catch(() => {}); } catch (e) {} }
       apply();
+      if (ac.state === "running" && playOk) { unlocked = true; ["pointerdown", "pointerup", "keydown", "touchend", "click"].forEach(ev => window.removeEventListener(ev, unlock, true)); }
     }
-    ["pointerdown", "keydown", "touchend"].forEach(ev => window.addEventListener(ev, unlock, { capture: true, passive: true }));
+    ["pointerdown", "pointerup", "keydown", "touchend", "click"].forEach(ev => window.addEventListener(ev, unlock, { capture: true, passive: true }));
     document.addEventListener("visibilitychange", apply);
     return {
       set(k) { if (k === want) return; want = k; apply(); },
