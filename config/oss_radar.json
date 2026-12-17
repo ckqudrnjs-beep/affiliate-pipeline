@@ -1,0 +1,83 @@
+{
+  "_": "상업용 오픈소스 주간 레이더 (BK 2026-12-17). GitHub 공식 검색 API로 우리 일에 맞는 저장소를 찾아 docs/OSS_RADAR_WEEKLY.md 에 적는다. 설치는 절대 자동으로 하지 않는다. 깊은 검토는 .claude/agents/oss-scout.md (사람 확인 뒤). 키워드 고칠 때 이 파일만 고친다.",
+  "pushed_days": 45,
+  "new_days": 120,
+  "per_query": 6,
+  "per_area": 5,
+  "areas": [
+    {
+      "key": "game",
+      "name": "웹 게임 (5락실·에잇섬 three.js FPS·바람한수)",
+      "queries": [
+        {"q": "topic:threejs topic:game", "stars": 200},
+        {"q": "topic:webgl topic:fps", "stars": 100},
+        {"q": "topic:html5-game topic:javascript", "stars": 300},
+        {"q": "game ai bots pathfinding javascript in:description", "stars": 200},
+        {"q": "topic:game-development topic:typescript browser", "stars": 300},
+        {"q": "topic:netcode OR topic:multiplayer-game javascript", "stars": 200}
+      ]
+    },
+    {
+      "key": "video",
+      "name": "영상·쇼츠 제작 (편집·자막·모션)",
+      "queries": [
+        {"q": "topic:remotion", "stars": 200},
+        {"q": "topic:video-editing topic:ffmpeg", "stars": 300},
+        {"q": "short-form video automation in:description", "stars": 300},
+        {"q": "topic:subtitles whisper", "stars": 300},
+        {"q": "scene detection highlight video in:description", "stars": 200}
+      ]
+    },
+    {
+      "key": "audio",
+      "name": "음성·음악 (TTS·BGM·효과음, 무료 우선)",
+      "queries": [
+        {"q": "topic:text-to-speech korean", "stars": 200},
+        {"q": "topic:tts topic:voice-cloning", "stars": 1000},
+        {"q": "topic:music-generation", "stars": 500},
+        {"q": "sound effects generation in:description", "stars": 200}
+      ]
+    },
+    {
+      "key": "site",
+      "name": "사이트·검색 노출 (돈삼촌·5락실 정적 사이트)",
+      "queries": [
+        {"q": "topic:static-site-search", "stars": 200},
+        {"q": "topic:seo topic:static-site", "stars": 200},
+        {"q": "topic:cloudflare-workers analytics", "stars": 300},
+        {"q": "korean nlp spelling in:description", "stars": 100}
+      ]
+    },
+    {
+      "key": "agent",
+      "name": "에이전트·스킬 (Claude Code·MCP·작업 흐름)",
+      "queries": [
+        {"q": "topic:claude-code", "stars": 300},
+        {"q": "topic:agent-skills", "stars": 200},
+        {"q": "topic:mcp-server game OR video OR seo", "stars": 300},
+        {"q": "claude code subagents in:description", "stars": 300}
+      ]
+    }
+  ],
+  "known": {
+    "_": "이미 쓰는 것·이미 검토해 뺀 것. 표에서 빼고 '이미 앎' 숫자로만 센다. 새로 쓰거나 뺄 때 여기 한 줄 추가.",
+    "in_use": [
+      "mrdoob/three.js", "peers/peerjs", "evanw/esbuild", "lycheeverse/lychee", "bab2min/Kiwi", "bab2min/kiwipiepy",
+      "SYSTRAN/faster-whisper", "danielgatis/rembg", "ChromeDevTools/chrome-devtools-mcp", "AminForou/mcp-gsc",
+      "vyralcontent/content-skills", "bradautomates/claude-video", "remotion-dev/remotion", "remotion-dev/skills",
+      "bangtutorial/bang-motion", "nateherkai/herk-edit-kit", "Vincentwei1021/video-shotcraft", "mromidev/claude-animated-shorts",
+      "FFmpeg/FFmpeg", "Donchitos/Claude-Code-Game-Studios", "ace-step/ACE-Step-1.5", "ace-step/ACE-Step", "supertone-inc/supertonic",
+      "liabru/matter-js", "heygen-com/hyperframes", "Pagefind/pagefind", "anthropics/skills"
+    ],
+    "rejected": [
+      "harry0703/MoneyPrinterTurbo", "coqui-ai/TTS", "OpenMontageInc/OpenMontage", "Vincentwei1021/anything2explainer",
+      "Vincentwei1021/video-talkcraft", "SWivid/F5-TTS", "2noise/ChatTTS", "umami-software/umami", "GeneralMills/pytrends",
+      "egbertbouman/youtube-comment-downloader", "Unity-Technologies/ml-agents", "AgriciDaniel/claude-youtube", "diegomura/omniroute"
+    ],
+    "held": [
+      "FunAudioLLM/CosyVoice", "resemble-ai/chatterbox", "myshell-ai/MeloTTS", "fishaudio/fish-speech", "index-tts/index-tts",
+      "DLR-RM/stable-baselines3", "Farama-Foundation/Gymnasium", "Breakthrough/PySceneDetect", "WyattBlue/auto-editor",
+      "taichi-dev/taichi", "3b1b/manim", "MaartenGr/BERTopic", "pmndrs/planck.js", "piqnt/planck.js"
+    ]
+  }
+}

@@ -52,6 +52,7 @@
 | **게임 시험관** | 게임을 험하게 써 보며 버그·회귀 확인. 정의 `.claude/agents/game-qa.md`, 자동 점검 `tools/game_qa.js`, 방법 docs/GAME_QUALITY.md 10장 (12/13~) | 게임 주소 | 버그 목록·회귀 목록 | 비평 통과 뒤·저장/코인 고친 라운드 |
 | **밸런스 설계자** | 게임 숫자로 난이도 곡선·꼼수·코인 흐름, 고칠 숫자·안전 범위. 정의 `.claude/agents/game-balance.md`, 양식 docs/game-templates/ (2026-12-13~) | 게임 코드 | 난이도-곡선.md | 품질 올리기 시작·난이도 지적 때 |
 | **감독관** | BK 에게 보이기 전 모든 결과물을 프레임·스크린샷으로 깐깐하게 검수(통과/불합격+고칠 목록), 불합격이면 고친 뒤 새 감독관으로 재검수(통과할 때까지). 정의 `.claude/agents/supervisor.md`, 프레임 `tools/supervisor_frames.py` (2026-12-12~) | 결과물+프레임/스크린샷 | 판정 | 결과물마다 |
+| **오픈소스 검토관** | 고른 GitHub 저장소의 LICENSE 원문·모델 가중치·겹침·쓸 곳을 보고 도입 추천/보류/안 씀. 설치 안 함. 정의 `.claude/agents/oss-scout.md`, 후보는 `oss-radar` 주간 표, 기준 docs/OSS_RADAR.md (2026-12-17~) | docs/OSS_RADAR_WEEKLY.md 에서 고른 0~5개 | reports/oss/ 보고서 | 월요일 저녁 정리 |
 | **스팀 출시팀(D팀, 7역할)** | 끊어진 하늘 스팀 출시: 총괄·심사 대응·데모·스토어·빌드·마케팅·권리. 정의 `.claude/agents/steam-*.md`, 계획 docs/STEAM_LAUNCH.md | 게임 빌드·스팀웍스 문서 | docs/steam/*.md | 주 1회(월) + 필요할 때 |
 
 ## 2. 데이터 흐름 규칙
@@ -75,6 +76,7 @@
 - 2026-11-19: AI 영상 제작 지침 규칙(0-12) 추가 — docs/AI_CLIPS.md.
 - 2026-11-20: 규칙 0 추가 — 모든 작업의 기준 docs/DIRECTION.md. docs/AGENTS.md 는 이 파일을 가리키는 안내로 바꿈(두 벌이 달라지던 문제).
 - 2026-11-20: 쇼츠 BGM 규칙(0-13) 추가 — docs/BGM.md.
+- 2026-12-17: 역할 표에 오픈소스 검토관(oss-scout) 추가 + 주간 `oss-radar`(상업용 오픈소스 후보, 설치 안 함). docs/OSS_RADAR.md.
 - 2026-12-13: 역할 표에 게임 시험관(game-qa)·밸런스 설계자(game-balance) 추가 — Claude Code Game Studios(MIT)에서 골라 우리 비평 루프에 붙임(GAME_QUALITY 10장).
 - 2026-12-13: 규칙 0-20 추가 — 저작권 표시(LICENSE·THIRD_PARTY_NOTICES·게임 JS 머리말·5락실 이용약관 6조 강화).
 - 2026-12-13: 규칙 0-19 추가 — 5락실 게임 내리기(meta.json `down`)·서비스 종료(build.py `RETIRED`). 게임 4개 삭제. 같은 날 BK 가 내리지 말고 품질을 올리라고 해 down 은 지금 쓰는 게임 없음.

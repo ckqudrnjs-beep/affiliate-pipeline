@@ -78,3 +78,7 @@ BK 연결 순서: plan/TOOLS_SETUP_BK.md.
 | claude-animated-shorts | MIT | 스킬만 설치. 캐릭터 스토리 쇼츠 형식용, 쓸 때 BK 확인 |
 | OpenMontage | AGPL-3.0 | 안 씀(공개 저장소에 코드 섞으면 AGPL 전파, 유료 API 중심) |
 | anything2explainer, video-talkcraft | PolyForm 비상업 | 사용 금지(상업은 작가 허가 필요) |
+
+## 6차: 상업용 오픈소스 정기 검토 (2026-12-17, BK "주기적으로 … 검토 보고서 만들어 주는 서치 에이전트")
+
+`oss-radar`(월 06:30 KST, GitHub 공식 검색, 토큰 0) → `docs/OSS_RADAR_WEEKLY.md` → 고른 것만 `oss-scout` 에이전트 깊은 검토 → BK. 설치는 하지 않는다. 이미 쓰는/뺀 도구 목록은 `config/oss_radar.json` `known` 에 모은다(이 문서 표가 바뀌면 같이 고침). 자세히 [OSS_RADAR.md](OSS_RADAR.md).
