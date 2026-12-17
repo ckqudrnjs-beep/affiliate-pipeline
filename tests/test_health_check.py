@@ -38,3 +38,31 @@ class ArticleGapTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RepeatFailureTest(unittest.TestCase):
+    """12/17: 12/16 Dependabot 실패가 고친 뒤에도 다음 날 점검에서 또 알려짐 → 직전 점검 뒤 실패만 알린다."""
+
+    def setUp(self):
+        self.orig = h.gh
+        self.fail_at = "2026-12-16T06:58:03Z"
+
+        def fake(path):
+            if path.startswith("actions/workflows/health.yml/runs"):
+                return {"workflow_runs": [{"id": 999, "conclusion": None, "created_at": "2026-12-17T07:35:28Z"},
+                                          {"id": 1, "conclusion": "success", "created_at": "2026-12-16T12:43:34Z"}]}
+            if path.startswith("actions/workflows?"):
+                return {"workflows": [{"id": 7, "name": "Dependabot Updates", "state": "active"}]}
+            return {"workflow_runs": [{"conclusion": "failure", "created_at": self.fail_at, "html_url": "u"}]}
+        h.gh = fake
+        self.now = dt.datetime(2026, 12, 17, 7, 36, tzinfo=dt.timezone.utc)
+
+    def tearDown(self):
+        h.gh = self.orig
+
+    def test_already_reported_failure_not_repeated(self):
+        self.assertEqual(h.check_workflows(self.now), [])
+
+    def test_new_failure_after_last_check_reported(self):
+        self.fail_at = "2026-12-17T01:00:00Z"
+        self.assertEqual(len(h.check_workflows(self.now)), 1)
