@@ -2185,7 +2185,8 @@ vec3 isleSkin(vec3 c) {
   function placeFpRig() {   // 오른 어깨를 카메라 기준 (x, y, z) 에(화면 밖 아래·뒤)
     const r = fpRig; if (!r) return;
     const sx = MOBILE ? 0.17 : 0.2, s = r.R.sh, k = adsAmt;   // 조준 중엔 어깨를 18cm 아래·조금 뒤로(팔뚝은 화면 밖, 손·손목만)
-    r.root.position.set(sx + 0.06 * k + s.x * FP_S, -0.3 - 0.3 * k - s.y * FP_S, 0.1 + 0.1 * k + s.z * FP_S);
+    const a = ACT.armK * (1 - k);   // 손동작 중(장전·붕대·노리쇠): 어깨를 아래·바깥·뒤로 → 팔뚝이 화면 밑에서 올라옴(12/17 감독: 팔이 화면을 가림)
+    r.root.position.set(sx + 0.06 * k + (ARM_DROP.x) * a + s.x * FP_S, -0.3 - 0.3 * k - ARM_DROP.y * a - s.y * FP_S, 0.1 + 0.1 * k + ARM_DROP.z * a + s.z * FP_S);
   }
   function ikMark(g, side, pos, along, palm, pose, parent) {
     const o = new THREE.Object3D(); o.position.copy(pos); o.userData.rest = pos.clone(); (parent || g).add(o);
@@ -2277,7 +2278,8 @@ vec3 isleSkin(vec3 c) {
   // 그림만: 판 시간(장전 시간·붕대 시간)은 그대로, 그 시간 안에서 손 표식(IK 목표점)·총·탄창 덩이를 시간 곡선으로 옮김.
   // 총 종류별 장전: 탄창(파도·물총새·너울·벌떼) · 권총 탄창 떨굼+슬라이드 · 산탄 한 발씩+펌프 · 리볼버 실린더+빠른 장전기 · 저격 노리쇠+탄 클립.
   // 소리 박자 = audio.js foley(k) 를 그림과 같은 시점에. 손에 드는 작은 물건(산탄·장전기·클립·핀·붕대)은 총 재질(병합 1덩이) → 새 셰이더 없음.
-  const ACT = { relOn: false, relT: 0, relDur: 1, relW: null, relNeed: 1, relU: 0, relFade: 0, cue: 0, cycT: -1, cycW: null, pickT: 0, healK: 0, healT: 0, tapeT: 0, aimT: -1, throwT: 0, punchN: 0, punchHook: false };
+  const ARM_DROP = { x: 0.03, y: 0.14, z: 0.06, ly: -0.07, lz: -0.03, lrx: 0.14 };   // 어깨 내림 · 장전 중 총 내림(ly·lz·lrx)
+  const ACT = { armK: 0, relOn: false, relT: 0, relDur: 1, relW: null, relNeed: 1, relU: 0, relFade: 0, cue: 0, cycT: -1, cycW: null, pickT: 0, healK: 0, healT: 0, tapeT: 0, aimT: -1, throwT: 0, punchN: 0, punchHook: false };
   const ACT_CUES = {
     mag: [[0.17, "magOut"], [0.585, "magIn"], [0.8, "bolt"]],
     pistol: [[0.09, "magOut"], [0.56, "magIn"], [0.8, "bolt"]],
@@ -2462,6 +2464,7 @@ vec3 isleSkin(vec3 c) {
     // 장전
     if (ACT.relOn) { if (f.reloadT > 0 && f.alive && vmId === ACT.relW) { ACT.relT += dt; ACT.relU = Math.min(1, ACT.relT / ACT.relDur); ACT.relFade = 1; } else ACT.relOn = false; }
     if (!ACT.relOn && ACT.relFade > 0) ACT.relFade = vmId === ACT.relW ? Math.max(0, ACT.relFade - dt * 6) : 0;
+    if (ACT.relFade > 0 && vmId === ACT.relW && vmId !== "fist") { const k = ACT.relOn ? smo(Math.min(1, ACT.relU / 0.1, (1 - ACT.relU) / 0.1)) : 0; add([ARM_DROP.lrx, 0, 0, 0, ARM_DROP.ly, ARM_DROP.lz], k * ACT.relFade); }   // 장전 중엔 총을 화면 아래로(손이 화면 아래에서 일함)
     if (ACT.relFade > 0 && vmId === ACT.relW && vmId !== "fist") add(actReload(ACT.relOn ? ACT.relU : Math.max(ACT.relU, 0), ik, info, ACT.relFade * (ACT.relOn ? 1 : smo(ACT.relFade))));
     // 쏜 뒤 펌프·노리쇠
     if (ACT.cycT >= 0) { ACT.cycT += dt; if (ACT.cycT > 1.2 || ACT.cycW !== vmId || f.reloadT > 0) ACT.cycT = -1; else add(actCycle(ACT.cycT, ik, info, vmId)); }
@@ -2481,8 +2484,8 @@ vec3 isleSkin(vec3 c) {
       const k = ACT.healK; if (healing) ACT.healT += dt; else ACT.healT = Math.max(0, ACT.healT);
       add([-0.9, 0.3, 0.5, 0.06, -0.32, 0.08], k);
       applyPose();
-      const a = ACT.healT * 9.5, C = [-0.06, -0.13, -0.47];
-      mkCam(ik.L, [0.05, -0.12, -0.47], [1, 0.15, -0.15], [-0.1, 0.3, 1], k);
+      const a = ACT.healT * 9.5, C = [-0.06, -0.2, -0.5];   // 12/17 감독: 손이 조준점 아래에 머물게
+      mkCam(ik.L, [0.05, -0.19, -0.5], [1, 0.15, -0.15], [-0.1, 0.3, 1], k);
       const rp = [C[0] + 0.03, C[1] + Math.sin(a) * 0.045, C[2] + Math.cos(a) * 0.045];
       mkCam(ik.R, rp, [-1, 0.05, 0], [C[0] - rp[0], C[1] - rp[1], C[2] - rp[2]], k);
       if (ik.R && k > 0.6) propOn("roll", ik.R.o, -0.012, 0.004, -0.01);
@@ -2490,6 +2493,8 @@ vec3 isleSkin(vec3 c) {
       if (healing && (ACT.tapeT -= dt) <= 0) { ACT.tapeT = 0.62; const A = AUD(); A && A.foley && A.foley("tape"); }
     } else { ACT.healT = 0; ACT.bandOn = -1; }
     applyPose();   // 총 자세를 더함
+    const armT = Math.max(ACT.relFade > 0 && vmId === ACT.relW && vmId !== "fist" ? ACT.relFade : 0, ACT.healK, ACT.cycT >= 0 ? 1 : 0);
+    ACT.armK += (armT - ACT.armK) * Math.min(1, dt * 9);
   }
   // 손에 든 투척물: 겨누는 동안 = 왼손이 핀을 뽑아 앞으로 뻗고 오른손은 귀 뒤로 젖힘 / 던짐 = 앞으로 휘둘러 놓음
   function actNade(dt, ik, f) {
@@ -2500,10 +2505,10 @@ vec3 isleSkin(vec3 c) {
     if (ACT.aimT >= 0 && ACT.throwT <= 0) {
       const t = ACT.aimT;
       if (!ACT.pinDone && t > 0.16) { ACT.pinDone = true; const A = AUD(); A && A.foley && A.foley("pin"); }
-      const PIN = [0.0, 0.11, -0.065], lp = trk(t, [[0, ik.L.o.userData.rest.toArray()], [0.15, PIN], [0.3, [-0.2, 0.06, -0.02]], [0.5, [-0.26, 0.1, -0.2]]]);
+      const PIN = [-0.16, 0.22, -0.26], lp = trk(t, [[0, ik.L.o.userData.rest.toArray()], [0.15, PIN], [0.3, [-0.2, 0.06, -0.02]], [0.5, [-0.26, 0.1, -0.2]]]);
       mkSet(ik.L, lp, trk(t, [[0, ik.L.along0.toArray()], [0.15, [0.1, 0.2, -1]], [0.4, [0.1, 0.5, -1]]]), trk(t, [[0, ik.L.palm0.toArray()], [0.15, [0.9, 0.1, 0]], [0.4, [0.3, -0.2, -1]]]), 1);
       if (t > 0.15 && t < 0.7) propOn("pin", ik.L.o, 0.01, 0.012, -0.004);
-      rp = trk(t, [[0, [0, 0, 0, 0, 0, 0]], [0.2, [0, 0, 0, 0, 0, 0]], [0.5, [0.14, 0.13, 0.2, -0.5, -0.3, 0.15]]]);
+      rp = trk(t, [[0, [-0.07, 0.08, -0.08, -0.15, 0.2, 0]], [0.08, [-0.1, 0.12, -0.12, -0.2, 0.25, 0]], [0.24, [-0.1, 0.12, -0.12, -0.2, 0.25, 0]], [0.5, [0.14, 0.13, 0.2, -0.5, -0.3, 0.15]]]);   // 12/17 감독: 처음부터 수류탄·고리가 보이게 주먹을 들어 올림
     } else ACT.pinDone = false;
     if (ACT.throwT > 0) {
       ACT.throwT = Math.max(0, ACT.throwT - dt); const t = 0.42 - ACT.throwT;
@@ -3731,7 +3736,7 @@ vec3 isleSkin(vec3 c) {
   const rcShow = [0, 0], _rcv = [0, 0];
   let viewPunch = 0;
   function rcTarget(f) { const s = f && f.slots[f.cur]; if (!s || !(f.rcK > 0)) { _rcv[0] = _rcv[1] = 0; return _rcv; } return S.recoilAt(s.w, f.rcK, f.rcMul || 1, _rcv); }
-  function rcUpdate(dt) { const t = rcTarget(player), k = Math.min(1, dt * 40); rcShow[0] += (t[0] - rcShow[0]) * k; rcShow[1] += (t[1] - rcShow[1]) * k; viewPunch *= Math.exp(-dt * 22); }
+  function rcUpdate(dt) { const t = rcTarget(player), k = Math.min(1, dt * (Math.abs(t[0]) < Math.abs(rcShow[0]) - 1e-4 ? 11 : 40)); rcShow[0] += (t[0] - rcShow[0]) * k; rcShow[1] += (t[1] - rcShow[1]) * k;   /* 내려올 땐 부드럽게(12/17 감독: 뚝 떨어짐) */ viewPunch *= Math.exp(-dt * 22); }
   function kickRecover(dt) { pitchKick = Math.max(0, pitchKick - dt * (0.9 + pitchKick * 3)); yawKick *= Math.max(0, 1 - dt * 6); }
   const IMPACT = { crate: "wood", house: "wood", barn: "wood", shed: "wood", warehouse: "wood", pier: "wood", rack: "wood", planks: "wood", fence: "wood", post: "wood", boat: "wood", bale: "plant", palm: "plant", tree: "plant",
     barrel: "metal", drum: "metal", tower: "metal", lamp: "metal", mast: "metal", panel: "metal", rock: "stone", block: "stone", lighthouse: "stone", well: "stone", dome: "stone", salt: "stone", sack: "plant" };
@@ -3964,7 +3969,7 @@ vec3 isleSkin(vec3 c) {
       });
     }
     // 진행 막대(장전·붕대)
-    const pr = $("progress");
+    const pr = $("progress"); if (MOBILE && !pr._mt) { pr._mt = 1; pr.style.top = "38%"; }   // 폰: 체력 숫자와 겹치지 않게 조준점 위로(12/17 감독)
     const mateDown = st.teamMode && f.alive && !f.downed ? S.downedMateNear(st, f) : null;
     if (st.teamMode && f.alive && (f.downed || (mateDown && f.input.revive))) {
       pr.classList.remove("hidden");
@@ -4426,6 +4431,7 @@ vec3 isleSkin(vec3 c) {
     const holdK = fragAim ? fragAim.k : fragHeld || null;   // 12/16: 겨누는 동안(키·버튼)도 손에 든 투척물을 보여 줌
     const wid = holdK ? "fist" : f.slots[f.cur] ? f.slots[f.cur].w : "fist";   // 수류탄·연막탄을 든 동안은 빈손(던지는 손)
     setViewModel(wid);
+    if (holdK && equipT > 0.3) equipT = 0.3;   // 수류탄은 손에 든 채 바로 올라옴(12/17 감독: 핀 뽑을 때 빈 주먹)
     heldNadeShow(ACT.throwT > 0.05 ? null : holdK);   // 던지는 순간엔 손을 떠남
     if (vm) {
       vm.visible = f.alive && !f.downed && !(f.fallT > 0) && !(W.scope && adsAmt > 0.85) && !spectate && winOrbitT <= 0 && !(f.veh >= 0 && f.seat === 0);   // 하늘에서 내려오는 동안은 팔·총을 숨김(착지하면 landDip 으로 올라옴)
@@ -4904,7 +4910,7 @@ vec3 isleSkin(vec3 c) {
     giveBot(id, w, tier = 1) { const b = st.fighters[id]; if (!b) return null; S.pickUp(st, b, { id: -1, kind: "weapon", w, tier, x: b.x, z: b.z, y: b.y, taken: false }); return b.slots; },   // 사진용: 봇 손에 총
     get mobile() { return MOBILE; },
     act() { return { ...ACT, vm: vmId, info: vm && vm.userData.act ? Object.keys(vm.userData.act) : null, L: vm && vm.userData.ik && vm.userData.ik.L ? vm.userData.ik.L.o.position.toArray().map(v => +v.toFixed(3)) : null }; },   // 시험용(손동작 상태)
-    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player, fx: () => ({ blast, smokeFx }), clearFx }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
+    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player, fx: () => ({ blast, smokeFx }), clearFx, renderer, rig: () => fpRig, vm: () => vm, ACT, ARM_DROP }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
     // 탈것 시험·사진용
     vehicles() { return (st.vehicles || []).map(v => ({ id: v.id, kind: v.kind, x: +v.x.toFixed(1), y: +v.y.toFixed(2), z: +v.z.toFixed(1), yaw: +v.yaw.toFixed(2), v: +v.v.toFixed(1), hp: Math.round(v.hp), alive: v.alive, seats: v.seats.slice() })); },
     toVehicle(i, seat = 0) { const v = st.vehicles[i]; if (!v) return null; if (player.veh >= 0) S.exitVehicle(st, player); player.fallT = 0; player.onGround = true; player.x = v.x; player.z = v.z; let ok = S.enterVehicle(st, player, v); if (ok && seat > 0 && player.seat !== seat && v.seats[seat] < 0) { v.seats[player.seat] = -1; v.seats[seat] = player.id; player.seat = seat; S.placeOccupants(st, v); } yaw = v.yaw; pitch = -0.12; processEvents(); return ok && { veh: player.veh, seat: player.seat }; },

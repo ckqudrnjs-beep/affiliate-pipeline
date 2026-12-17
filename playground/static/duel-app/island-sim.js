@@ -2019,8 +2019,9 @@ window.ISLE_SIM = (() => {
   const RC = {
     rifle:   { kc: 9, up: 0.0085, up2: 0.0011, x: k => k < 9 ? 0.0018 * k : 0.0162 + 0.028 * Math.sin(2 * Math.PI * (k - 9) / 11) },   // 파도: 곧게 오른쪽 살짝 → 좌우로 넘실
     carbine: { kc: 10, up: 0.007, up2: 0.0016, x: k => k < 12 ? -0.0008 * k : -0.0096 + 0.0028 * (k - 12), dip: 20 },                   // 물총새: 곧게 솟다 오른쪽으로 꺾여 내려감
-    battle:  { kc: 7, up: 0.013, up2: 0.002, x: k => k < 6 ? 0.001 * k : 0.006 - 0.045 * Math.sin(2 * Math.PI * (k - 6) / 19) },       // 너울: 가파르게 → 왼쪽 크게 → 오른쪽 크게(큰 S)
-    smg:     { kc: 6, up: 0.0045, up2: 0.0006, x: k => Math.sin(Math.PI * k / 2) * (0.002 + 0.00028 * k) - 0.0003 * k },              // 벌떼: 조금 솟고 잔 지그재그가 커짐
+    battle:  { kc: 7, up: 0.012, up2: 0.0014, x: k => k < 8 ? 0.0035 * k : 0.028 + 0.017 * (Math.cos(2 * Math.PI * (k - 8) / 14) - 1),
+               y: k => k > 8 ? 0.017 * Math.sin(2 * Math.PI * (k - 8) / 14) : 0 },                                                    // 너울: 오른쪽 위로 비스듬히 → 그 자리에서 둥근 고리(12/17 감독: 유명 S 무늬와 닮아 바꿈)
+    smg:     { kc: 6, up: 0.0045, up2: 0.0006, rcJ: 0.0012, x: k => Math.sin(Math.PI * k / 2) * (0.005 + 0.0006 * k) - 0.0003 * k },   // 벌떼: 조금 솟고 지그재그가 커짐(12/17 감독: 흔들림에 묻혀 2.5배)
     pistol:  { kc: 3, up: 0.009, up2: 0.006, x: k => 0.0025 * k },
     revolver: { kc: 2, up: 0.02, up2: 0.015, x: k => -0.003 * k },
     shotgun: { kc: 1, up: 0.035, up2: 0.025, x: k => 0.004 * k },
@@ -2032,13 +2033,15 @@ window.ISLE_SIM = (() => {
     const kc = P.kc, a = Math.min(k, kc);
     let up = P.up * a - (P.up - P.up2) * a * a / (2 * kc) + (k > kc ? P.up2 * (k - kc) : 0);
     if (P.dip && k > P.dip) up -= 0.0022 * (k - P.dip);
+    if (P.y) up += P.y(k);
     out[0] = up * mul; out[1] = P.x(k) * mul; return out;
   }
-  // 쏘기를 멈추면(마지막 발 뒤 발 간격 + 0.06초) 무늬 칸이 빠르게 0 으로(30발 → 약 0.7초, 3발 → 약 0.3초). 손님 화면도 같은 식을 씀
+  // 쏘기를 멈추면(마지막 발 뒤 발 간격 + 0.06초, 최대 0.15초) 무늬 칸이 빠르게 0 으로(30발 → 약 0.7초, 3발 → 약 0.3초). 손님 화면도 같은 식을 씀
+  // 12/17 감독: 느린 총(저격 1.4초·산탄 0.9초)이 튄 채 오래 머물다 뚝 떨어지던 것 → 기다림 상한 0.15초(빨리 누르는 권총은 그대로 쌓임)
   function recoilTick(f, dt) {
     if (!(f.rcK > 0)) return;
     f.rcT = (f.rcT || 0) + dt;
-    const s = f.slots && f.slots[f.cur], W = s ? WEAPONS[s.w] : null, gap = (W && W.rpm ? 60 / W.rpm : 0.1) + 0.06;
+    const s = f.slots && f.slots[f.cur], W = s ? WEAPONS[s.w] : null, gap = Math.min(0.15, (W && W.rpm ? 60 / W.rpm : 0.1) + 0.06);
     if (f.rcT > gap) f.rcK = Math.max(0, f.rcK - dt * (4 + f.rcK * 5.5));
   }
   function aimDir(f, spread, R, oy = 0, op = 0) {
@@ -2070,7 +2073,7 @@ window.ISLE_SIM = (() => {
     const spread = currentSpread(f, def);
     f.bloom = Math.min(0.035, (f.bloom || 0) + (def.auto ? 0.0035 : 0.008));   // 12/17 반동 무늬가 생겨 퍼짐 쌓임은 작게(실력 = 무늬 익히기)
     // 12/17 고정 반동 무늬: 지금 칸의 (위, 오른쪽) + 작은 무작위(판 rng) → 이 발의 방향. 쏜 뒤 칸 +1
-    const rc = recoilAt(def.id, f.rcK || 0, f.rcMul || 1, _rc), rj = (def.rcJ || 0.002) * (f.rcMul || 1);
+    const rc = recoilAt(def.id, f.rcK || 0, f.rcMul || 1, _rc), rj = ((RC[def.id] && RC[def.id].rcJ) || def.rcJ || 0.002) * (f.rcMul || 1);
     const rOy = -rc[1] + (st.R() - 0.5) * rj, rOp = rc[0] + (st.R() - 0.5) * rj;
     f.rcK = Math.min(60, (f.rcK || 0) + 1); f.rcT = 0;
     const shots = [];
@@ -2574,7 +2577,7 @@ window.ISLE_SIM = (() => {
       faceYaw = Math.atan2(-dx, -dz) + ai.errY * settle + tgt.vx * 0.0 ;
       facePitch = Math.atan2(ty, d) + ai.errP * settle;
       const W = curWeapon(f);
-      // 12/17 반동 무늬 되당기기: 실력대로 무늬의 70~90%(초보 대역 30%)를 마우스처럼 반대로
+      // 12/17 반동 무늬 되당기기: 실력대로 무늬의 55~80%(0.25+skill×0.45, 초보 대역 30%)를 마우스처럼 반대로
       if (!W.melee && f.rcK > 0) { const rc = recoilAt(W.id, f.rcK, f.rcMul || 1, _rc), comp = ai.novice ? 0.3 : clamp(0.25 + ai.skill * 0.45, 0.55, 0.8); facePitch -= rc[0] * comp; faceYaw += rc[1] * comp; }
       const pref = W.id === "shotgun" ? 5 : W.id === "smg" ? 10 : W.id === "sniper" ? 55 : W.id === "fist" ? 1.2 : W.id === "pistol" ? 14 : W.id === "revolver" ? 16 : W.id === "battle" ? 20 : 22;
       // 쏘기: 반응 시간 뒤, 조준이 가까울 때, 끊어 쏘기
