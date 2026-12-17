@@ -1463,6 +1463,7 @@ window.ISLE_SIM = (() => {
       input: blankInput(), ai: null,
       team: id, downed: false, reviveT: 0, revBy: -1, reviving: -1, downBy: null, downT: 0,
       veh: -1, seat: -1, prevEnter: false,
+      rcK: 0, rcT: 0, rcMul: 1,   // 반동 무늬 칸·멈춘 시간·기기 배율(폰 0.55)
     };
   }
   function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, walk: false, reload: false, use: false, heal: false, throw: false, smoke: false, slot: -1, revive: false, enter: false }; }
@@ -1481,6 +1482,7 @@ window.ISLE_SIM = (() => {
     names.forEach((n, i) => { const f = newFighter(i + 1, n, true); f.ai = newAI(R); st.fighters.push(f); });
     // 같이 하기 방(12/13): 사람 여럿이면 1..n-1 도 사람(이름은 방 별명). 난수 쓰는 순서는 혼자 할 때와 같게
     if (opts.humans && opts.humans.length) opts.humans.slice(0, 8).forEach((n, i) => { const f = st.fighters[i]; f.name = String(n || f.name).slice(0, 12); if (i > 0) { f.isBot = false; f.ai = null; } });
+    if (opts.touch) opts.touch.slice(0, 8).forEach((t, i) => { const f = st.fighters[i]; if (f && !f.isBot && t) f.rcMul = RC_TOUCH; });   // 12/17 폰(터치)은 무늬 크기 0.55배(모양 같음)
     // 팀: 자리 순서대로 채움(방에선 사람이 앞자리라 친구끼리 먼저 한 팀, 빈 자리는 봇). 혼자(각자)는 팀 = 자기 번호
     if (st.teamMode) st.fighters.forEach((f, i) => { f.team = Math.floor(i / st.teamSize); });
     // 흩어진 물건
@@ -1810,7 +1812,7 @@ window.ISLE_SIM = (() => {
     const inp = f.input;
     // 무기 칸
     if (inp.slot >= 0 && inp.slot !== f.cur && (inp.slot === 2 ? f.frags > 0 : f.slots[inp.slot])) {
-      if (inp.slot < 2) { f.cur = inp.slot; f.reloadT = 0; f.fireCd = Math.max(f.fireCd, 0.3); f.healT = 0; st.events.push({ type: "swap", f: f.id }); }
+      if (inp.slot < 2) { f.cur = inp.slot; f.reloadT = 0; f.rcK = 0; f.fireCd = Math.max(f.fireCd, 0.3); f.healT = 0; st.events.push({ type: "swap", f: f.id }); }
     }
     if (f.cur >= 0 && !f.slots[f.cur]) { const o = f.slots[1 - f.cur]; if (o) f.cur = 1 - f.cur; }
     // 탈것 타기·내리기(E / '타기' 버튼). 가까이 줍는 총이 있으면 줍기가 먼저
@@ -2011,8 +2013,39 @@ window.ISLE_SIM = (() => {
     f.reloadT = def.reload; f.healT = 0;
     st.events.push({ type: "reload", f: f.id, w: slot.w, dur: def.reload });
   }
-  function aimDir(f, spread, R) {
-    const ya = f.yaw + (R() - 0.5) * 2 * spread * (R() * 0.6 + 0.4), pa = f.pitch + (R() - 0.5) * 2 * spread * (R() * 0.6 + 0.4);
+  // ───────── 12/17 총마다 고정 반동 무늬(BK '반동을 완벽히 잡는 사람') ─────────
+  // k = 이번 연사에서 몇 번째 발(0 = 첫 발, 소수 = 되돌아오는 중). 돌려줌 [위(rad), 오른쪽(rad)] — 우리 모양(섬 이름), 다른 게임 표를 쓰지 않음.
+  // 오름: kc 발까지는 발마다 up 에서 up2 로 줄어들며 솟고, 그 뒤 발마다 up2. 옆: 총마다 다른 식.
+  const RC = {
+    rifle:   { kc: 9, up: 0.0085, up2: 0.0011, x: k => k < 9 ? 0.0018 * k : 0.0162 + 0.028 * Math.sin(2 * Math.PI * (k - 9) / 11) },   // 파도: 곧게 오른쪽 살짝 → 좌우로 넘실
+    carbine: { kc: 10, up: 0.007, up2: 0.0016, x: k => k < 12 ? -0.0008 * k : -0.0096 + 0.0028 * (k - 12), dip: 20 },                   // 물총새: 곧게 솟다 오른쪽으로 꺾여 내려감
+    battle:  { kc: 7, up: 0.012, up2: 0.0014, x: k => k < 8 ? 0.0035 * k : 0.028 + 0.017 * (Math.cos(2 * Math.PI * (k - 8) / 14) - 1),
+               y: k => k > 8 ? 0.017 * Math.sin(2 * Math.PI * (k - 8) / 14) : 0 },                                                    // 너울: 오른쪽 위로 비스듬히 → 그 자리에서 둥근 고리(12/17 감독: 유명 S 무늬와 닮아 바꿈)
+    smg:     { kc: 6, up: 0.0045, up2: 0.0006, rcJ: 0.0012, x: k => Math.sin(Math.PI * k / 2) * (0.005 + 0.0006 * k) - 0.0003 * k },   // 벌떼: 조금 솟고 지그재그가 커짐(12/17 감독: 흔들림에 묻혀 2.5배)
+    pistol:  { kc: 3, up: 0.009, up2: 0.006, x: k => 0.0025 * k },
+    revolver: { kc: 2, up: 0.02, up2: 0.015, x: k => -0.003 * k },
+    shotgun: { kc: 1, up: 0.035, up2: 0.025, x: k => 0.004 * k },
+    sniper:  { kc: 1, up: 0.04, up2: 0.03, x: () => 0 },
+  };
+  const _rc = [0, 0], RC_TOUCH = 0.55;
+  function recoilAt(wid, k, mul = 1, out = [0, 0]) {
+    const P = RC[wid]; if (!P || k <= 0) { out[0] = 0; out[1] = 0; return out; }
+    const kc = P.kc, a = Math.min(k, kc);
+    let up = P.up * a - (P.up - P.up2) * a * a / (2 * kc) + (k > kc ? P.up2 * (k - kc) : 0);
+    if (P.dip && k > P.dip) up -= 0.0022 * (k - P.dip);
+    if (P.y) up += P.y(k);
+    out[0] = up * mul; out[1] = P.x(k) * mul; return out;
+  }
+  // 쏘기를 멈추면(마지막 발 뒤 발 간격 + 0.06초, 최대 0.15초) 무늬 칸이 빠르게 0 으로(30발 → 약 0.7초, 3발 → 약 0.3초). 손님 화면도 같은 식을 씀
+  // 12/17 감독: 느린 총(저격 1.4초·산탄 0.9초)이 튄 채 오래 머물다 뚝 떨어지던 것 → 기다림 상한 0.15초(빨리 누르는 권총은 그대로 쌓임)
+  function recoilTick(f, dt) {
+    if (!(f.rcK > 0)) return;
+    f.rcT = (f.rcT || 0) + dt;
+    const s = f.slots && f.slots[f.cur], W = s ? WEAPONS[s.w] : null, gap = Math.min(0.15, (W && W.rpm ? 60 / W.rpm : 0.1) + 0.06);
+    if (f.rcT > gap) f.rcK = Math.max(0, f.rcK - dt * (4 + f.rcK * 5.5));
+  }
+  function aimDir(f, spread, R, oy = 0, op = 0) {
+    const ya = f.yaw + oy + (R() - 0.5) * 2 * spread * (R() * 0.6 + 0.4), pa = f.pitch + op + (R() - 0.5) * 2 * spread * (R() * 0.6 + 0.4);
     const cp = Math.cos(pa);
     return [-Math.sin(ya) * cp, Math.sin(pa), -Math.cos(ya) * cp];
   }
@@ -2038,13 +2071,17 @@ window.ISLE_SIM = (() => {
     f.fireCd = 60 / def.rpm;
     const ox = f.x, oy = eyeOf(f), oz = f.z;
     const spread = currentSpread(f, def);
-    f.bloom = Math.min(0.05, (f.bloom || 0) + (def.auto ? 0.006 : 0.012));
+    f.bloom = Math.min(0.035, (f.bloom || 0) + (def.auto ? 0.0035 : 0.008));   // 12/17 반동 무늬가 생겨 퍼짐 쌓임은 작게(실력 = 무늬 익히기)
+    // 12/17 고정 반동 무늬: 지금 칸의 (위, 오른쪽) + 작은 무작위(판 rng) → 이 발의 방향. 쏜 뒤 칸 +1
+    const rc = recoilAt(def.id, f.rcK || 0, f.rcMul || 1, _rc), rj = ((RC[def.id] && RC[def.id].rcJ) || def.rcJ || 0.002) * (f.rcMul || 1);
+    const rOy = -rc[1] + (st.R() - 0.5) * rj, rOp = rc[0] + (st.R() - 0.5) * rj;
+    f.rcK = Math.min(60, (f.rcK || 0) + 1); f.rcT = 0;
     const shots = [];
     const tierMul = TIERS[slot.tier || 0].mul;
     const pel = def.pellets || 1;
     const dmgBy = new Map();
     for (let i = 0; i < pel; i++) {
-      const [dx, dy, dz] = aimDir(f, spread, st.R);
+      const [dx, dy, dz] = aimDir(f, spread, st.R, rOy, rOp);
       const r = castRay(st, ox, oy, oz, dx, dy, dz, def.range * RANGE_X, f.id);   // 사거리 뒤로도 조금 더 날아감(12/13 BK '가만히 있는 적을 쐈는데 반응 없음': 사거리 끝에서 총알이 허공에 사라졌음)
       shots.push({ x: r.x, y: r.y, z: r.z, kind: r.hit ? r.hit.kind : "none", tgt: r.hit && r.hit.target ? r.hit.target.id : -1, head: !!(r.hit && r.hit.head), tag: r.hit && r.hit.c ? r.hit.c.tag : undefined });
       if (r.hit && r.hit.kind === "veh") { const m = fallMul(def, r.t); vehDamage(st, r.hit.v, def.dmg * tierMul * m, f, { x: r.x, y: r.y, z: r.z, w: def.id }); }
@@ -2540,6 +2577,8 @@ window.ISLE_SIM = (() => {
       faceYaw = Math.atan2(-dx, -dz) + ai.errY * settle + tgt.vx * 0.0 ;
       facePitch = Math.atan2(ty, d) + ai.errP * settle;
       const W = curWeapon(f);
+      // 12/17 반동 무늬 되당기기: 실력대로 무늬의 55~80%(0.25+skill×0.45, 초보 대역 30%)를 마우스처럼 반대로
+      if (!W.melee && f.rcK > 0) { const rc = recoilAt(W.id, f.rcK, f.rcMul || 1, _rc), comp = ai.novice ? 0.3 : clamp(0.25 + ai.skill * 0.45, 0.55, 0.8); facePitch -= rc[0] * comp; faceYaw += rc[1] * comp; }
       const pref = W.id === "shotgun" ? 5 : W.id === "smg" ? 10 : W.id === "sniper" ? 55 : W.id === "fist" ? 1.2 : W.id === "pistol" ? 14 : W.id === "revolver" ? 16 : W.id === "battle" ? 20 : 22;
       // 쏘기: 반응 시간 뒤, 조준이 가까울 때, 끊어 쏘기
       const yawOff = Math.abs(angDiff(f.yaw, Math.atan2(-dx, -dz)));
@@ -2937,6 +2976,7 @@ window.ISLE_SIM = (() => {
     for (const f of st.fighters) {
       if (!f.alive) continue;
       f.bloom = Math.max(0, (f.bloom || 0) - dt * 0.12);
+      recoilTick(f, dt);
       if (!f.isBot && f.alive && !(f.fallT > 0) && f.onGround) { if (!f.idleA || Math.hypot(f.x - f.idleA.x, f.z - f.idleA.z) > 4) f.idleA = { x: f.x, z: f.z, t: st.time }; }   // 거의 안 움직인 시간 재기
       if (f.isBot) { if (st.botsOn) botThink(st, f, dt); else { const i = f.input; i.mx = i.mz = 0; i.fire = false; i.yaw = f.yaw; i.pitch = f.pitch; i.jump = false; } }
       stepFighter(st, f, dt);
@@ -3018,7 +3058,7 @@ window.ISLE_SIM = (() => {
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
-    snapshotFull, restoreFull, zph, TOWN, inHole, blockedAt,
+    snapshotFull, restoreFull, zph, recoilAt, recoilTick, RC_TOUCH, TOWN, inHole, blockedAt,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };
 })();

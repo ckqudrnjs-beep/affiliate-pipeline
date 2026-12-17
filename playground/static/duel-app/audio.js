@@ -450,6 +450,24 @@ window.FPS_AUDIO = (() => {
       nb(c, masterGain, t + 0.79, 0.04, 2900, "bandpass", 2.2, 0.15);
       tone(c, masterGain, t + 0.79, 180, 90, 0.05, "triangle", 0.11);
     },
+    // 12/17 에잇섬 1인칭 손동작 소리(그림 박자에 맞춰 하나씩 부름). k: magOut 탄창 빠짐 · magIn 끼움 · bolt 노리쇠·슬라이드 철컥 · boltOpen 노리쇠 열림 ·
+    // shell 산탄 한 발 밀어 넣음 · pump 펌프 · cylOpen/cylClose 실린더 · brass 탄피 쏟아짐 · rounds 탄 눌러 넣음 · pin 수류탄 핀 · tape 붕대 감기 · reach 손 뻗기
+    foley(k, vol = 1) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return; const t = c.currentTime + 0.005, m = masterGain, v = Math.max(0, Math.min(1.5, vol));
+      if (k === "magOut") { nb(c, m, t, 0.05, 2600, "bandpass", 2, 0.12 * v); nb(c, m, t + 0.03, 0.12, 1100, "bandpass", 1, 0.08 * v, 700); tone(c, m, t, 320, 170, 0.04, "triangle", 0.08 * v); }
+      else if (k === "magIn") { nb(c, m, t, 0.06, 1500, "bandpass", 1.2, 0.07 * v, 2400); nb(c, m, t + 0.06, 0.04, 2400, "bandpass", 1.8, 0.18 * v); tone(c, m, t + 0.06, 260, 140, 0.04, "triangle", 0.13 * v); nb(c, m, t + 0.085, 0.025, 5200, "highpass", 0.8, 0.07 * v); }
+      else if (k === "bolt") { nb(c, m, t, 0.07, 1500, "bandpass", 1, 0.09 * v, 2800); nb(c, m, t + 0.09, 0.035, 3100, "bandpass", 2.2, 0.17 * v); tone(c, m, t + 0.09, 190, 90, 0.05, "triangle", 0.12 * v); }
+      else if (k === "boltOpen") { tone(c, m, t, 420, 300, 0.03, "triangle", 0.08 * v); nb(c, m, t + 0.02, 0.09, 1900, "bandpass", 1.1, 0.1 * v, 1200); }
+      else if (k === "shell") { nb(c, m, t, 0.05, 900, "bandpass", 1.2, 0.08 * v, 1500); nb(c, m, t + 0.05, 0.03, 2200, "bandpass", 2, 0.12 * v); tone(c, m, t + 0.05, 230, 150, 0.03, "triangle", 0.08 * v); }
+      else if (k === "pump") { nb(c, m, t, 0.08, 1100, "bandpass", 1, 0.11 * v, 700); tone(c, m, t + 0.02, 150, 90, 0.05, "triangle", 0.1 * v); nb(c, m, t + 0.16, 0.06, 1300, "bandpass", 1, 0.1 * v, 2200); nb(c, m, t + 0.22, 0.035, 2800, "bandpass", 2, 0.15 * v); }
+      else if (k === "cylOpen") { nb(c, m, t, 0.03, 3600, "bandpass", 2.5, 0.09 * v); nb(c, m, t + 0.03, 0.12, 2000, "bandpass", 3, 0.05 * v, 3200); tone(c, m, t + 0.02, 1900, 1700, 0.1, "sine", 0.03 * v); }
+      else if (k === "cylClose") { nb(c, m, t, 0.035, 2600, "bandpass", 2, 0.16 * v); tone(c, m, t, 340, 200, 0.04, "triangle", 0.1 * v); }
+      else if (k === "brass") { for (let i = 0; i < 6; i++) { const at = t + 0.05 + i * 0.03 + Math.random() * 0.03, f = 3200 + Math.random() * 1800; tone(c, m, at, f, f * 0.97, 0.07, "sine", 0.025 * v); nb(c, m, at, 0.02, 5000, "highpass", 1, 0.03 * v); } }
+      else if (k === "rounds") { for (let i = 0; i < 3; i++) nb(c, m, t + i * 0.045, 0.03, 2400 + i * 300, "bandpass", 2, 0.08 * v); tone(c, m, t + 0.1, 280, 160, 0.04, "triangle", 0.08 * v); }
+      else if (k === "pin") { tone(c, m, t, 2600, 2400, 0.12, "sine", 0.05 * v); tone(c, m, t, 3900, 3700, 0.08, "sine", 0.025 * v); nb(c, m, t, 0.02, 4200, "bandpass", 2, 0.07 * v); }
+      else if (k === "tape") nb(c, m, t, 0.22, 2600, "bandpass", 0.9, 0.045 * v, 4200);
+      else if (k === "reach") nb(c, m, t, 0.14, 900, "lowpass", 0.7, 0.05 * v, 500);
+    },
     // 12/11: 맞힘 = 몸은 '퍽+딱', 머리는 쇳소리 '팅' — 눈 감고도 구분되게
     hit(crit, streak = 0) {
       const c = ensure(); if (!c || !noiseBuf) return; const t = c.currentTime;
