@@ -854,12 +854,22 @@ window.ISLE_TOWN = (() => {
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     // 네 점(또는 세 점) 면: 꼭짓점마다 법선·색. hint 쪽을 바라보게 감는 방향을 맞춤
     function poly(g, P, N, C, hint) {
+      if (g.glass && P.length === 4) return pane(g, P, C[0], hint);
       const fn = cross(sub(P[1], P[0]), sub(P[2], P[0]));
       if (dot(fn, hint) < 0) { P = P.slice().reverse(); N = N && N.slice().reverse(); C = C && C.slice().reverse(); }
       const v = g.v, n0 = norm(hint);
       for (let k = 0; k < P.length; k++) pv(g, P[k], N ? N[k] : n0, C ? C[k] : WHITE);
       if (P.length === 4) g.i.push(v, v + 1, v + 2, v, v + 2, v + 3); else g.i.push(v, v + 1, v + 2);
       g.v += P.length;
+    }
+    // 12/17 감독 r1 '유리가 검은 판': 유리 한 장 = 위가 밝은 하늘 띠 + 아래 가장자리 조금 밝게 + (PC) 비스듬한 빛 줄기(세로 4칸, 꼭짓점 색). P = 아래 둘 · 위 둘
+    function pane(g, P, col, hint) {
+      const n = hq ? 4 : 1, L = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+      const k = (y, t, top) => { const sky = 1.05 + 2.1 * Math.max(0, Math.min(1, (y - 1.2) / 0.62)) + (top ? 0 : 0.25), st = hq ? Math.max(0, 1 - Math.abs(t - (top ? 0.25 : 0.55)) / 0.22) * 1.3 : 0; return sky + st; };
+      g.glass = false;
+      for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, Q = [L(P[0], P[1], t0), L(P[0], P[1], t1), L(P[3], P[2], t1), L(P[3], P[2], t0)];
+        poly(g, Q, null, Q.map((q, j) => { const m = k(q[1], j === 0 || j === 3 ? t0 : t1, j > 1); return [col[0] * m, col[1] * m, col[2] * m]; }), hint); }
+      g.glass = true;
     }
     // 판(가운데 c · 면 안 두 축 u,v · 반 크기 w,h · 바깥 n)
     const rect = (g, c, u, v, w, h, n, col) => poly(g, [[c[0] - u[0] * w - v[0] * h, c[1] - u[1] * w - v[1] * h, c[2] - u[2] * w - v[2] * h], [c[0] + u[0] * w - v[0] * h, c[1] + u[1] * w - v[1] * h, c[2] + u[2] * w - v[2] * h], [c[0] + u[0] * w + v[0] * h, c[1] + u[1] * w + v[1] * h, c[2] + u[2] * w + v[2] * h], [c[0] - u[0] * w + v[0] * h, c[1] - u[1] * w + v[1] * h, c[2] - u[2] * w + v[2] * h]], null, [col, col, col, col], n);
@@ -880,7 +890,7 @@ window.ISLE_TOWN = (() => {
         for (const t of T) poly(g, t.map(k => R(x, Q[k])), null, t.map(k => colf(Q[k][1])), [s, 0, 0]);
       }
       for (let i = 0; i < n; i++) {
-        const j = (i + 1) % n, e = E[i], dn = o.skipDown && e[1] < -0.9; if (dn && !(c > 0)) continue;
+        const j = (i + 1) % n, e = E[i], dn = o.skipDown && e[1] < -0.9; if (dn && !(c > 0)) continue; if (o.skipUp && e[1] > 0.9) continue;
         const alt = o.alt && P[i][2] && P[j][2], gg = alt ? o.alt.g : g, ca = alt ? [o.alt.col, o.alt.col] : [colf(P[i][1]), colf(P[j][1])];
         const ni = SM[i] ? VN[i] : e, nj = SM[j] ? VN[j] : e, h = [0, e[1], e[0]];
         if (c > 0) {
@@ -895,27 +905,27 @@ window.ISLE_TOWN = (() => {
     // 바퀴(바깥 면 x=±x0, 안쪽으로 w): 타이어 면 + 불룩한 옆면 + 움푹 들어간 철 휠(구멍 넷) + 허브
     const TY = hex("#1b1c1d"), TW = hex("#2a2b2d"), RIM = hex("#a9aba6"), RIMD = hex("#3e403f"), HUB = hex("#76786f"), LIP = hex("#55575a");
     function wheel(g, s, cz, r, x0, w) {
-      const seg = hq ? 16 : 8, cy = r, Xo = s * x0, Xi = s * (x0 - w), Xs = s * (x0 - 0.02);
+      const seg = hq ? 16 : 12, cy = r, Xo = s * x0, Xi = s * (x0 - w), Xs = s * (x0 - 0.02);
       const Pt = (a, rr, x) => [x, cy + Math.cos(a) * rr, cz + Math.sin(a) * rr], Rn = (a, k, kx) => norm([s * kx, Math.cos(a) * k, Math.sin(a) * k]);
       for (let i = 0; i < seg; i++) {
         const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
-        poly(g, [Pt(a0, r, Xi), Pt(a1, r, Xi), Pt(a1, r, Xs), Pt(a0, r, Xs)], [Rn(a0, 1, 0), Rn(a1, 1, 0), Rn(a1, 1, 0), Rn(a0, 1, 0)], [TY, TY, TY, TY], [0, Math.cos((a0 + a1) / 2), Math.sin((a0 + a1) / 2)]);   // 타이어 바닥면
+        if (Math.cos((a0 + a1) / 2) < 0.5) poly(g, [Pt(a0, r, Xi), Pt(a1, r, Xi), Pt(a1, r, Xs), Pt(a0, r, Xs)], [Rn(a0, 1, 0), Rn(a1, 1, 0), Rn(a1, 1, 0), Rn(a0, 1, 0)], [TY, TY, TY, TY], [0, Math.cos((a0 + a1) / 2), Math.sin((a0 + a1) / 2)]);   // 타이어 바닥면(위쪽은 휠하우스·짐칸 속이라 안 그림)
         if (hq) {
           const rs = r * 0.66, rh = r * 0.3, Xr = s * (x0 - 0.045), hole = i % (seg / 4 | 0) === 1 ? RIMD : RIM;
           poly(g, [Pt(a0, r, Xs), Pt(a1, r, Xs), Pt(a1, rs, Xo), Pt(a0, rs, Xo)], [Rn(a0, 0.8, 0.6), Rn(a1, 0.8, 0.6), Rn(a1, 0.1, 1), Rn(a0, 0.1, 1)], [TY, TY, TW, TW], [s, 0, 0]);   // 옆면(불룩)
           poly(g, [Pt(a0, rs, Xo), Pt(a1, rs, Xo), Pt(a1, rs * 0.98, Xr), Pt(a0, rs * 0.98, Xr)], null, [LIP, LIP, LIP, LIP], [s * 0.3, -Math.cos((a0 + a1) / 2), -Math.sin((a0 + a1) / 2)]);   // 움푹 테
           poly(g, [Pt(a0, rs * 0.98, Xr), Pt(a1, rs * 0.98, Xr), Pt(a1, rh, Xr), Pt(a0, rh, Xr)], null, [RIM, RIM, hole, hole], [s, 0, 0]);   // 철 휠(구멍 넷)
           poly(g, [Pt(a0, rh, Xr), Pt(a1, rh, Xr), [s * (x0 - 0.025), cy, cz]], [X.map(q => q * s), X.map(q => q * s), X.map(q => q * s)], [HUB, HUB, HUB], [s, 0, 0]);   // 허브
-        } else {
-          const rs = r * 0.62, Xr = s * (x0 - 0.02);
-          poly(g, [Pt(a0, r, Xs), Pt(a1, r, Xs), Pt(a1, rs, Xr), Pt(a0, rs, Xr)], null, [TY, TY, TW, TW], [s, 0, 0]);
-          poly(g, [Pt(a0, rs, Xr), Pt(a1, rs, Xr), [Xr, cy, cz]], null, [RIM, RIM, HUB], [s, 0, 0]);
+        } else if (i % 2 === 0) {   // 폰: 타이어 옆면 12각 → 휠 6각(작아서 안 보임) — 삼각형 아낌
+          const rs = r * 0.62, Xr = s * (x0 - 0.02), a2 = (i + 2) / seg * Math.PI * 2, o0 = Pt(a0, r, Xs), o1 = Pt(a1, r, Xs), o2 = Pt(a2, r, Xs), i0 = Pt(a0, rs, Xr), i2 = Pt(a2, rs, Xr);
+          poly(g, [o0, o1, i0], null, [TY, TY, TW], [s, 0, 0]); poly(g, [o1, o2, i2], null, [TY, TY, TW], [s, 0, 0]); poly(g, [o1, i2, i0], null, [TY, TW, TW], [s, 0, 0]);
+          poly(g, [i0, i2, [Xr, cy, cz]], null, [RIM, RIM, HUB], [s, 0, 0]);
         }
       }
     }
-    const DK = hex("#1a1b1c"), PLA = hex("#2c2d2e"), CH = hex("#202122"), LIGHT = hex("#e6e8e3"), LIGHTR = hex("#b9bdbb"), AMB = hex("#d08a2a"), RED = hex("#9a1e18"), REDD = hex("#5e1410"), PLATE = hex("#d9dbd2"), MIR = hex("#1e1f21"), DECK = hex("#62645f"), STEEL = hex("#8c8e8a");
-    // 공통 앞모습: 그릴 · 전조등 · 방향등 · 범퍼 · 번호판(빈 판) · (hq) 와이퍼 · 거울
-    function frontEnd(F, zf, hwB, yBump, wsB, wsT, mirZ, mirY, mirX) {
+    const DK = hex("#1a1b1c"), PLA = hex("#2c2d2e"), CH = hex("#202122"), LIGHT = hex("#e6e8e3"), LIGHTR = hex("#b9bdbb"), AMB = hex("#d08a2a"), RED = hex("#9a1e18"), REDD = hex("#5e1410"), PLATE = hex("#d9dbd2"), MIR = hex("#2a2b2d"), DECK = hex("#62645f"), STEEL = hex("#8c8e8a"), BOXC = hex("#4a4c4d");
+    // 공통 앞모습: 그릴 · 전조등 · 방향등 · 범퍼 · 번호판(빈 판) · (hq) 와이퍼 · 거울(차 색 몸통 + 회색 팔 + 뒤쪽 거울면)
+    function frontEnd(P, F, zf, hwB, yBump, wsB, wsT, hwL, mirY) {
       const zz = zf - 0.004;
       frontR(F, -1, zz, 0, 0.75, 0.38, 0.1, DK);   // 그릴 바탕
       if (hq) for (const y of [0.69, 0.75, 0.81]) box(F, 0, y, zz - 0.006, 0.36, 0.012, 0.006, 0, 1, hex("#8a8c88"), { ...D, skip: "+z-y" });   // 그릴 살
@@ -924,40 +934,48 @@ window.ISLE_TOWN = (() => {
         else frontR(F, -1, zz, s * 0.6, 0.765, 0.16, 0.085, LIGHT);
         frontR(F, -1, zz, s * 0.62, 0.615, 0.13, 0.03, AMB);   // 방향등
       }
-      box(F, 0, yBump, zf - 0.02, hwB, 0.1, 0.05, 0, 1, PLA, { ...D, skip: hq ? "-y+z" : "-y+z+y" });   // 범퍼(검은 플라스틱)
-      frontR(F, -1, zf - 0.074, 0, yBump - 0.01, 0.17, 0.055, PLATE);   // 번호판 자리(글자 없음)
+      box(F, 0, yBump, zf + 0.03, hwB, 0.1, 0.04, 0, 1, PLA, { ...D, skip: hq ? "-y+z" : "-y+z+y" });   // 범퍼(검은 플라스틱, 충돌 상자 앞면까지)
+      frontR(F, -1, zf - 0.014, 0, yBump - 0.01, 0.17, 0.055, PLATE);   // 번호판 자리(글자 없음)
+      frontR(F, -1, zf - 0.008, 0, 0.24, hwB - 0.06, 0.06, CH);   // 범퍼 밑 검은 턱(충돌 상자 아래까지)
       if (hq) { const dz = wsT[0] - wsB[0], dy = wsT[1] - wsB[1], l = Math.hypot(dz, dy), u = [0, dy / l, dz / l], nn = [0, dz / l, -dy / l]; for (const s of [1, -1]) rect(F, [s * 0.3, wsB[1] + u[1] * 0.07 + nn[1] * 0.012, wsB[0] + u[2] * 0.07 + nn[2] * 0.012], X, u, 0.26, 0.012, nn, DK); }   // 와이퍼
-      for (const s of [1, -1]) { box(F, s * (mirX + 0.07), mirY, mirZ, 0.03, 0.085, 0.055, 0, 1, MIR, hq ? D : { ...D, skip: "-y+y" }); if (hq) { box(F, s * (mirX + 0.035), mirY - 0.08, mirZ, 0.035, 0.012, 0.012, 0, 1, MIR, D); rect(F, [s * (mirX + 0.07), mirY, mirZ + 0.061], X, Y, 0.022, 0.085, Z, hex("#6a7a86")); } }   // 거울(팔 + 머리 + 거울면)
+      for (const s of [1, -1]) {   // 거울: A 기둥 앞(옆 유리 위에 안 겹침) · 팔이 보이게 몸통에서 0.1m 떨어짐
+        const mx = s * (hwL + 0.1), mz = zf + 0.12;
+        box(P, mx, mirY, mz, 0.03, 0.075, 0.05, 0, 1, dirt(1.2), { ...D, skip: hq ? "" : (s > 0 ? "-x-y+y" : "+x-y+y") });
+        if (hq) { box(F, s * (hwL + 0.04), mirY - 0.05, mz, 0.05, 0.01, 0.01, 0, 1, MIR, D); box(F, s * (hwL + 0.04), mirY + 0.05, mz, 0.05, 0.01, 0.01, 0, 1, MIR, D); rect(F, [mx, mirY, mz + 0.051], X, Y, 0.024, 0.065, Z, hex("#9aa8b2")); }
+        else rect(F, [mx, mirY, mz + 0.051], X, Y, 0.026, 0.07, Z, hex("#8a98a2"));
+      }
     }
     // 무늬 자리: 상수 UV 면 법선 무늬(셔터) 접선이 0 으로 무너져 반짝이 점이 생김 → 위치로 아주 작은 UV(무늬 몇 텍셀 = 사실상 평평). 짐칸 바닥(진짜 UV)은 그대로
     const geo = g => { for (let i = 0; i < g.v; i++) if (g.u[i * 2] === 0.5 && g.u[i * 2 + 1] === 0.5) { const x = g.p[i * 3], y = g.p[i * 3 + 1], z = g.p[i * 3 + 2]; g.u[i * 2] = 0.31 + (x + z) * 0.005; g.u[i * 2 + 1] = 0.37 + (y + 0.5 * x) * 0.005; } return g.geo(); };
-    const sky = g => { for (let i = 0; i < g.v; i++) { const k = 0.85 + 1.25 * Math.max(0, Math.min(1, (g.p[i * 3 + 1] - 1.15) / 0.7)); for (let j = 0; j < 3; j++) g.c[i * 3 + j] *= k; } return g; };   // 유리: 위쪽(하늘 비침) 밝게
+    const glass = () => { const g = new GB(); g.glass = true; return g; };
     const out = {};
-    // ── 1톤 트럭: 운전칸 z -2.23~-0.80(충돌 -2.30~-0.80, 높이 2.0) · 짐칸 -0.76~2.28(충돌 높이 1.05, 디딤 0.75)
+    // ── 1톤 트럭: 충돌 운전칸 z -2.30~-0.80 · x ±0.86 · 높이 2.0 / 짐칸 -0.80~2.30 · ±0.88 · 1.05(디딤 0.75).
+    // 12/17 감독 r1: 앞유리를 세워 그린 모양이 충돌 상자 앞면에서 0.06m 안(보이지 않는 벽 없앰). 폰은 위·아래 몸통 폭을 같게 겹쳐 허리선 흰 틈 없앰
     {
-      const P = new GB(), F = new GB(), G = new GB(), c1 = hq ? 0.05 : 0, c2 = hq ? 0.075 : 0, AS = hq ? 9 : 4, zf = -2.23;
-      ext(P, [[-0.8, 0.4], ...arch(-1.45, 0.32, 0.42, 0.4, AS), [-2.16, 0.4], [-2.22, 0.47], [zf, 1.14], [-2.21, 1.21], [-0.8, 1.21]], 0.85, c1, { skipDown: true, alt: { g: F, col: DK } });   // 아래 몸통(아치)
-      const wsB = [-2.19, 1.2], wsT = [-2.06, 1.85];
-      ext(P, [[-0.8, 1.17], [-2.205, 1.17], wsB, wsT, [-1.97, 1.95], [-0.88, 1.95], [-0.8, 1.88]], 0.82, c2, { skipDown: true });   // 유리 몸통(조금 좁음)
-      // 앞유리 + 고무 틀
-      { const dz = wsT[0] - wsB[0], dy = wsT[1] - wsB[1], l = Math.hypot(dz, dy), u = [0, dy / l, dz / l], nn = [0, dz / l, -dy / l], m = [0, (wsB[1] + wsT[1]) / 2, (wsB[0] + wsT[0]) / 2], hx = 0.82 - c2 - 0.07;
-        rect(F, [0, m[1] + nn[1] * 0.003, m[2] + nn[2] * 0.003], X, u, hx + 0.025, l / 2 - 0.02, nn, DK); rect(G, [0, m[1] + nn[1] * 0.006, m[2] + nn[2] * 0.006], X, u, hx, l / 2 - 0.045, nn, WHITE); }
+      const P = new GB(), F = new GB(), G = glass(), c1 = hq ? 0.05 : 0, c2 = hq ? 0.05 : 0, AS = hq ? 9 : 4, zf = -2.27, hwL = 0.85, hwU = hq ? 0.82 : hwL - 0.001, yb = hq ? 1.17 : 1.18;
+      ext(P, [[-0.8, 0.28], ...arch(-1.45, 0.32, 0.42, 0.28, AS), [-2.2, 0.28], [-2.26, 0.36], [zf, 1.16], [-2.265, 1.21], [-0.8, 1.21]], hwL, c1, { skipDown: true, skipUp: !hq, alt: { g: F, col: DK } });   // 아래 몸통(아치)
+      const wsB = [-2.268, 1.23], wsT = [-2.257, 1.95];
+      ext(P, [[-0.8, yb], [-2.267, yb], wsB, wsT, [-2.24, 2.0], [-0.86, 2.0], [-0.8, 1.94]], hwU, c2, { skipDown: true });   // 유리 몸통
+      { const dz = wsT[0] - wsB[0], dy = wsT[1] - wsB[1], l = Math.hypot(dz, dy), u = [0, dy / l, dz / l], nn = [0, dz / l, -dy / l], m = [0, (wsB[1] + wsT[1]) / 2, (wsB[0] + wsT[0]) / 2], hx = hwU - c2 - 0.07;
+        if (hq) rect(F, [0, m[1] + nn[1] * 0.003, m[2] + nn[2] * 0.003], X, u, hx + 0.025, l / 2 - 0.02, nn, DK); rect(G, [0, m[1] + nn[1] * 0.006, m[2] + nn[2] * 0.006], X, u, hx, l / 2 - 0.045, nn, WHITE); }   // 앞유리 + 고무 틀
       for (const s of [1, -1]) {
-        const xs = 0.82 + 0.003, xg = 0.82 + 0.006, win = [[-2.05, 1.27], [-0.98, 1.27], [-0.98, 1.8], [-1.94, 1.8]], fr = [[-2.08, 1.24], [-0.95, 1.24], [-0.95, 1.83], [-1.965, 1.83]];
-        sideQ(F, s, xs, fr, DK); sideQ(G, s, xg, win, hex("#d4d8dc"));   // 문 유리 + 틀
-        sideR(F, s, 0.85 + 0.002, -0.93, 0.8, 0.004, 0.38, DK); sideR(F, s, 0.82 + 0.002, -0.93, 1.5, 0.004, 0.3, DK);   // 문 뒤 틈
-        if (hq) { sideR(F, s, 0.85 + 0.002, -1.5, 0.78, 0.57, 0.004, DK); box(F, s * 0.855, 1.07, -1.08, 0.012, 0.018, 0.07, 0, 1, hex("#3a3b3c"), D); sideR(F, s, 0.85 + 0.002, -0.9, 0.48, 0.07, 0.03, hex("#2e2f30")); }   // 문 아래 틈 · 손잡이 · 디딤판
+        const win = [[-2.15, 1.29], [-0.98, 1.29], [-0.98, 1.84], [-2.14, 1.84]], fr = [[-2.18, 1.26], [-0.95, 1.26], [-0.95, 1.87], [-2.17, 1.87]];
+        if (hq) sideQ(F, s, hwU + 0.003, fr, DK); sideQ(G, s, hwU + 0.006, win, hex("#d4d8dc"));   // 문 유리 + 틀
+        sideR(F, s, hwL + 0.002, -0.93, 0.76, 0.004, 0.42, DK); if (hq) sideR(F, s, hwU + 0.002, -0.93, 1.55, 0.004, 0.32, DK);   // 문 뒤 틈
+        if (hq) { sideR(F, s, hwL + 0.002, -1.5, 0.78, 0.6, 0.004, DK); box(F, s * 0.855, 1.07, -1.08, 0.012, 0.018, 0.07, 0, 1, hex("#3a3b3c"), D); sideR(F, s, hwL + 0.002, -0.9, 0.4, 0.07, 0.03, hex("#2e2f30")); }   // 문 아래 틈 · 손잡이 · 디딤판
       }
-      if (hq) { frontR(G, 1, -0.8 + 0.006, 0, 1.55, 0.42, 0.2, hex("#c8ccd0")); frontR(F, 1, -0.8 + 0.003, 0, 1.55, 0.45, 0.23, DK); }   // 운전칸 뒤 창
-      frontEnd(F, zf, 0.84, 0.4, wsB, wsT, -1.98, 1.42, 0.82);
-      box(F, 0, 0.46, 0.55, 0.42, 0.16, 1.7, 0, 1, CH, { ...D, skip: "+y-y" });   // 사다리 프레임(밑 어둠)
-      if (hq) box(F, -0.6, 0.5, 0.25, 0.14, 0.12, 0.3, 0, 1, STEEL, { ...D, skip: "-y+y" });   // 연료통
+      if (hq) { frontR(G, 1, -0.8 + 0.006, 0, 1.58, 0.42, 0.2, hex("#c8ccd0")); frontR(F, 1, -0.8 + 0.003, 0, 1.58, 0.45, 0.23, DK); }   // 운전칸 뒤 창
+      frontEnd(P, F, zf, 0.84, 0.4, wsB, wsT, hwL, 1.36);
+      box(F, 0, 0.46, 0.55, 0.42, 0.16, 1.7, 0, 1, CH, { ...D, skip: hq ? "+y-y" : "+y-y+z-z" });   // 사다리 프레임(밑 어둠)
+      // 12/17 감독 r1: 짐칸 밑 = 공구함(앞) + 옆 보호판(뒤) — 충돌 상자 옆면(±0.88)까지 그림
+      for (const s of [1, -1]) for (const [z0, z1, cc] of [[-0.76, 0.15, BOXC], [0.15, 1.0, CH], [1.9, 2.26, CH]]) { if (hq) box(F, s * 0.82, 0.4, (z0 + z1) / 2, 0.05, 0.25, (z1 - z0) / 2, 0, 1, cc, { ...D, skip: s > 0 ? "-x-y" : "+x-y" }); else sideR(F, s, 0.87, (z0 + z1) / 2, 0.4, (z1 - z0) / 2, 0.25, cc); }
+      if (hq) for (const s of [1, -1]) { box(F, s * 0.874, 0.56, -0.3, 0.004, 0.03, 0.08, 0, 1, hex("#6a6c6a"), D); for (const y of [0.3, 0.52]) box(F, s * 0.874, y, 0.575, 0.004, 0.025, 0.42, 0, 1, STEEL, { ...D, skip: s > 0 ? "-x" : "+x" }); }   // 공구함 손잡이 · 옆 보호대 가로살
       // 짐칸: 바닥(골판 무늬) + 옆판·뒤판·앞판(칠) + 기둥 + 보호대
-      box(F, 0, 0.7, 0.76, 0.87, 0.06, 1.52, 0, 0.5, DECK, { skip: "-y" });
+      box(F, 0, 0.7, 0.76, 0.87, 0.06, 1.52, 0, 0.5, DECK, { skip: hq ? "-y" : "-y+z-z" });
       for (const s of [1, -1]) {
-        box(P, s * 0.855, 0.905, 0.76, 0.015, 0.145, 1.5, 0, 1, dirt(0.9), { ...D, skip: "-y" });
-        if (hq) { for (const y of [0.85, 0.97]) box(P, s * 0.872, y, 0.76, 0.006, 0.02, 1.46, 0, 1, dirt(y), { ...D, skip: "-x+x".replace(s > 0 ? "+x" : "-x", "") }); box(P, s * 0.855, 1.055, 0.76, 0.024, 0.012, 1.52, 0, 1, WHITE, { ...D, skip: "-y" });
-          for (const z of [-0.72, 0.76, 2.24]) box(F, s * 0.876, 0.9, z, 0.008, 0.15, 0.035, 0, 1, hex("#3c3e40"), { ...D, skip: s > 0 ? "-x" : "+x" }); }   // 옆판 골 · 위 테 · 기둥
+        box(P, s * 0.865, 0.905, 0.76, 0.015, 0.145, 1.5, 0, 1, dirt(0.9), { ...D, skip: "-y" });
+        if (hq) { for (const y of [0.85, 0.97]) box(P, s * 0.882, y, 0.76, 0.006, 0.02, 1.46, 0, 1, dirt(y), { ...D, skip: "-x+x".replace(s > 0 ? "+x" : "-x", "") }); box(P, s * 0.865, 1.055, 0.76, 0.02, 0.012, 1.52, 0, 1, WHITE, { ...D, skip: "-y" });
+          for (const z of [-0.72, 0.76, 2.24]) box(F, s * 0.884, 0.9, z, 0.006, 0.15, 0.035, 0, 1, hex("#3c3e40"), { ...D, skip: s > 0 ? "-x" : "+x" }); }   // 옆판 골 · 위 테 · 기둥
       }
       box(P, 0, 0.905, 2.265, 0.87, 0.145, 0.015, 0, 1, dirt(0.9), { ...D, skip: "-y" }); box(P, 0, 0.905, -0.745, 0.87, 0.145, 0.015, 0, 1, dirt(0.9), { ...D, skip: "-y" + (hq ? "" : "-z") });
       if (hq) { for (const y of [0.85, 0.97]) box(P, 0, y, 2.282, 0.82, 0.02, 0.006, 0, 1, dirt(y), { ...D, skip: "-z" }); for (const s of [1, -1]) box(F, s * 0.55, 0.99, 2.29, 0.05, 0.02, 0.012, 0, 1, hex("#3a3b3c"), D); }   // 뒤판 골 · 고리
@@ -968,39 +986,37 @@ window.ISLE_TOWN = (() => {
         frontR(F, 1, 1.9, s * 0.72, 0.36, 0.11, 0.2, DK); }   // 흙받이(고무)
       frontR(F, 1, 2.29, 0, 0.44, 0.17, 0.055, PLATE);
       if (hq) box(F, 0, 0.34, 2.22, 0.72, 0.035, 0.03, 0, 1, CH, D);
-      for (const s of [1, -1]) { wheel(F, s, -1.45, 0.32, 0.8, 0.2); wheel(F, s, 1.45, 0.32, 0.82, 0.22); }
-      out.truckP = geo(P); out.truckF = geo(F); out.truckG = geo(sky(G));
-      // 짐(hq): 가 = 플라스틱 상자 둘 + 자루 · 나 = 접은 천막 + 골판지 상자
-      const A = new GB(), Bc = new GB();
-      if (hq) { box(A, -0.55, 0.9, -0.45, 0.24, 0.14, 0.18, 0, 1, hex("#2f6aa8"), { ...D, skip: "-y" }); box(A, -0.55, 1.18, -0.45, 0.24, 0.14, 0.18, 0.08, 1, hex("#c8402e"), { ...D, skip: "-y" }); box(A, 0.25, 0.83, -0.4, 0.3, 0.07, 0.2, 0.3, 1, hex("#d8cfb4"), { ...D, skip: "-y" });
-        box(Bc, 0.1, 0.8, -0.5, 0.62, 0.04, 0.2, 0, 1, hex("#3f6a4a"), { ...D, skip: "-y" }); box(Bc, 0.55, 0.92, 1.7, 0.2, 0.16, 0.25, -0.15, 1, hex("#b08a5a"), { ...D, skip: "-y" }); box(Bc, 0.5, 1.2, 1.72, 0.16, 0.12, 0.2, 0.1, 1, hex("#a88050"), { ...D, skip: "-y" }); }
-      out.cargoA = A.v ? geo(A) : null; out.cargoB = Bc.v ? geo(Bc) : null;
+      for (const s of [1, -1]) { wheel(F, s, -1.45, 0.32, 0.83, 0.2); wheel(F, s, 1.45, 0.32, 0.845, 0.22); }
+      out.truckP = geo(P); out.truckF = geo(F); out.truckG = geo(G);
+      // 짐(PC): 짐칸 바닥 위 접은 천막(0.08m — 옆판 높이 1.05 아래, 엄폐 차이 없음)
+      const A = new GB(); if (hq) { box(A, 0.1, 0.8, -0.5, 0.62, 0.04, 0.2, 0, 1, hex("#3f6a4a"), { ...D, skip: "-y" }); box(A, 0.12, 0.845, -0.5, 0.56, 0.006, 0.012, 0, 1, hex("#c8b878"), { ...D, skip: "-y" }); }
+      out.cargoA = A.v ? geo(A) : null; out.cargoB = null;
     }
-    // ── 승합차(캡오버 화물·승합): 몸통 z ±2.28(충돌 ±2.35, 높이 1.95)
+    // ── 승합차(캡오버 화물·승합): 충돌 z ±2.35 · x ±0.9 · 높이 1.95 — 앞·뒤·지붕을 상자에서 0.06m 안으로
     {
-      const P = new GB(), F = new GB(), G = new GB(), c1 = hq ? 0.05 : 0, c2 = hq ? 0.08 : 0, AS = hq ? 9 : 4, zf = -2.28;
-      ext(P, [[2.21, 0.36], ...arch(1.5, 0.3, 0.41, 0.36, AS), ...arch(-1.5, 0.3, 0.41, 0.36, AS), [-2.21, 0.36], [-2.27, 0.44], [zf, 1.02], [-2.26, 1.08], [2.26, 1.08], [2.28, 1.02], [2.28, 0.44]], 0.88, c1, { skipDown: true, alt: { g: F, col: DK } });
-      const wsB = [-2.25, 1.06], wsT = [-2.03, 1.85];
-      ext(P, [wsB, [2.27, 1.06], [2.27, 1.84], [2.2, 1.93], [-1.93, 1.93], wsT], 0.86, c2, { skipDown: true });
-      { const dz = wsT[0] - wsB[0], dy = wsT[1] - wsB[1], l = Math.hypot(dz, dy), u = [0, dy / l, dz / l], nn = [0, dz / l, -dy / l], m = [0, (wsB[1] + wsT[1]) / 2 + 0.02, (wsB[0] + wsT[0]) / 2 + 0.006], hx = 0.86 - c2 - 0.07;
-        rect(F, [0, m[1] + nn[1] * 0.003, m[2] + nn[2] * 0.003], X, u, hx + 0.025, l / 2 - 0.03, nn, DK); rect(G, [0, m[1] + nn[1] * 0.006, m[2] + nn[2] * 0.006], X, u, hx, l / 2 - 0.055, nn, WHITE); }
-      const zws = y => wsB[0] + (y - wsB[1]) * (wsT[0] - wsB[0]) / (wsT[1] - wsB[1]);
+      const P = new GB(), F = new GB(), G = glass(), c1 = hq ? 0.05 : 0, c2 = hq ? 0.05 : 0, AS = hq ? 9 : 4, zf = -2.336, zr = 2.31, hwL = 0.88, hwU = hq ? 0.86 : hwL - 0.001, yb = hq ? 1.04 : 1.05;
+      ext(P, [[2.24, 0.28], ...arch(1.5, 0.3, 0.41, 0.28, AS), ...arch(-1.5, 0.3, 0.41, 0.28, AS), [-2.27, 0.28], [-2.33, 0.36], [zf, 1.03], [-2.33, 1.08], [2.3, 1.08], [zr, 1.03], [zr, 0.38]], hwL, c1, { skipDown: true, skipUp: !hq, alt: { g: F, col: DK } });
+      const wsB = [-2.335, 1.1], wsT = [-2.33, 1.91];
+      ext(P, [[-2.335, yb], [2.3, yb], [2.3, 1.9], [2.255, 1.95], [-2.3, 1.95], wsT, wsB], hwU, c2, { skipDown: true });
+      { const dz = wsT[0] - wsB[0], dy = wsT[1] - wsB[1], l = Math.hypot(dz, dy), u = [0, dy / l, dz / l], nn = [0, dz / l, -dy / l], m = [0, (wsB[1] + wsT[1]) / 2 + 0.02, (wsB[0] + wsT[0]) / 2], hx = hwU - c2 - 0.07;
+        if (hq) rect(F, [0, m[1] + nn[1] * 0.003, m[2] + nn[2] * 0.003], X, u, hx + 0.025, l / 2 - 0.03, nn, DK); rect(G, [0, m[1] + nn[1] * 0.006, m[2] + nn[2] * 0.006], X, u, hx, l / 2 - 0.055, nn, WHITE); }
       for (const s of [1, -1]) {
-        const xs = 0.86 + 0.003, xg = 0.86 + 0.006, y0 = 1.16, y1 = 1.8, wins = [[zws(y0) + 0.15, zws(y1) + 0.15, -1.3, 1], [-1.0, -1.0, 0.14, 0.8], [0.38, 0.38, 2.08, 0.62]];
-        for (const [za, zb, zc, k] of wins) { sideQ(F, s, xs, [[za - 0.03, y0 - 0.03], [zc + 0.03, y0 - 0.03], [zc + 0.03, y1 + 0.03], [zb - 0.03, y1 + 0.03]], DK); sideQ(G, s, xg, [[za, y0], [zc, y0], [zc, y1], [zb, y1]], hex("#d4d8dc", k)); }   // 문 유리 · 미닫이 문 유리 · 뒤 옆 유리(진한 선팅)
-        for (const z of s > 0 ? [-1.22, -1.1, 0.26] : [-1.22, -1.1]) { sideR(F, s, 0.88 + 0.002, z, 0.72, 0.004, 0.34, DK); if (hq) sideR(F, s, 0.86 + 0.002, z, 1.48, 0.004, 0.36, DK); }   // 문 틈(오른쪽 = 미닫이 문)
+        const y0 = 1.16, y1 = 1.82, wins = [[-2.2, -2.2, -1.3, 1], [-1.0, -1.0, 0.14, 0.8], [0.38, 0.38, 2.1, 0.62]];
+        for (const [za, zb, zc, k] of wins) { if (hq) sideQ(F, s, hwU + 0.003, [[za - 0.03, y0 - 0.03], [zc + 0.03, y0 - 0.03], [zc + 0.03, y1 + 0.03], [zb - 0.03, y1 + 0.03]], DK); sideQ(G, s, hwU + 0.006, [[za, y0], [zc, y0], [zc, y1], [zb, y1]], hex("#d4d8dc", k)); }   // 문 유리 · 미닫이 문 유리 · 뒤 옆 유리(진한 선팅)
+        for (const z of s > 0 ? [-1.22, -1.1, 0.26] : [-1.22, -1.1]) { sideR(F, s, hwL + 0.002, z, 0.69, 0.004, 0.37, DK); if (hq) sideR(F, s, hwU + 0.002, z, 1.48, 0.004, 0.36, DK); }   // 문 틈(오른쪽 = 미닫이 문)
         if (hq) { box(F, s * 0.885, 0.98, -1.36, 0.012, 0.018, 0.07, 0, 1, hex("#3a3b3c"), D); if (s > 0) { box(F, 0.885, 0.98, -0.98, 0.012, 0.018, 0.07, 0, 1, hex("#3a3b3c"), D); sideR(F, 1, 0.88 + 0.003, 1.13, 1.04, 0.85, 0.008, DK); } else sideR(F, -1, 0.88 + 0.003, 1.6, 0.98, 0.05, 0.04, hex("#55575a")); }   // 손잡이 · 미닫이 문 레일 · 주유구
       }
-      frontR(G, 1, 2.27 + 0.006, 0, 1.5, 0.64, 0.27, hex("#c8ccd0", 0.7)); frontR(F, 1, 2.27 + 0.003, 0, 1.5, 0.68, 0.31, DK);   // 뒤 유리
-      frontEnd(F, zf, 0.87, 0.4, wsB, wsT, -2.1, 1.24, 0.86);
-      for (const s of [1, -1]) { if (hq) { frontR(F, 1, 2.284, s * 0.785, 0.92, 0.045, 0.1, RED); frontR(F, 1, 2.284, s * 0.785, 0.74, 0.045, 0.07, AMB); frontR(F, 1, 2.284, s * 0.785, 1.04, 0.045, 0.025, LIGHTR); } else frontR(F, 1, 2.284, s * 0.785, 0.84, 0.045, 0.17, RED); }   // 뒤등(세로)
-      if (hq) { for (const x of [-0.725, 0.725]) frontR(F, 1, 2.283, x, 1.17, 0.004, 0.66, DK); frontR(F, 1, 2.283, 0, 0.51, 0.8, 0.004, DK); box(F, 0, 1.06, 2.295, 0.12, 0.02, 0.015, 0, 1, hex("#3a3b3c"), D); }   // 뒷문 틈 · 손잡이
-      box(F, 0, 0.4, 2.29, 0.87, 0.1, 0.06, 0, 1, PLA, { ...D, skip: hq ? "-y-z" : "-y-z+y" }); frontR(F, 1, 2.283, 0, 0.62, 0.17, 0.055, PLATE);   // 뒤 범퍼 · 번호판
-      box(F, 0, 0.34, 0, 0.7, 0.1, 2.0, 0, 1, CH, { ...D, skip: "+y-y" });   // 밑 어둠
-      for (const s of [1, -1]) { frontR(F, 1, 1.95, s * 0.72, 0.34, 0.11, 0.17, DK); if (hq) frontR(F, 1, -1.06, s * 0.72, 0.34, 0.11, 0.14, DK); }   // 흙받이
-      if (hq) for (const s of [1, -1]) box(F, s * 0.66, 1.955, 0.2, 0.018, 0.025, 1.8, 0, 1, CH, { ...D, skip: "-y" });   // 지붕 레일
-      for (const s of [1, -1]) for (const z of [-1.5, 1.5]) wheel(F, s, z, 0.3, 0.84, 0.2);
-      out.vanP = geo(P); out.vanF = geo(F); out.vanG = geo(sky(G));
+      frontR(G, 1, 2.3 + 0.006, 0, 1.5, 0.64, 0.27, hex("#c8ccd0", 0.75)); if (hq) frontR(F, 1, 2.3 + 0.003, 0, 1.5, 0.68, 0.31, DK);   // 뒤 유리
+      frontEnd(P, F, zf, 0.87, 0.4, wsB, wsT, hwL, 1.25);
+      const zq = zr + 0.004;
+      for (const s of [1, -1]) { if (hq) { frontR(F, 1, zq, s * 0.785, 0.92, 0.045, 0.1, RED); frontR(F, 1, zq, s * 0.785, 0.74, 0.045, 0.07, AMB); frontR(F, 1, zq, s * 0.785, 1.04, 0.045, 0.025, LIGHTR); } else frontR(F, 1, zq, s * 0.785, 0.84, 0.045, 0.17, RED); }   // 뒤등(세로)
+      if (hq) { for (const x of [-0.725, 0.725]) frontR(F, 1, zq - 0.001, x, 1.17, 0.004, 0.66, DK); frontR(F, 1, zq - 0.001, 0, 0.51, 0.8, 0.004, DK); box(F, 0, 1.06, zr + 0.015, 0.12, 0.02, 0.015, 0, 1, hex("#3a3b3c"), D); }   // 뒷문 틈 · 손잡이
+      box(F, 0, 0.4, zr, 0.87, 0.1, 0.04, 0, 1, PLA, { ...D, skip: hq ? "-y-z" : "-y-z+y" }); frontR(F, 1, zq - 0.001, 0, 0.62, 0.17, 0.055, PLATE);   // 뒤 범퍼 · 번호판
+      box(F, 0, 0.34, 0, 0.7, 0.1, 2.0, 0, 1, CH, { ...D, skip: hq ? "+y-y" : "+y-y+z-z" });   // 밑 어둠
+      for (const s of [1, -1]) { frontR(F, 1, 1.95, s * 0.72, 0.32, 0.11, 0.17, DK); if (hq) frontR(F, 1, -1.06, s * 0.72, 0.32, 0.11, 0.14, DK); }   // 흙받이
+      if (hq) for (const s of [1, -1]) box(F, s * 0.66, 1.96, 0.2, 0.018, 0.012, 1.8, 0, 1, CH, { ...D, skip: "-y" });   // 지붕 레일(낮게)
+      for (const s of [1, -1]) for (const z of [-1.5, 1.5]) wheel(F, s, z, 0.3, 0.865, 0.2);
+      out.vanP = geo(P); out.vanF = geo(F); out.vanG = geo(G);
     }
     return out;
   }
@@ -1285,7 +1301,7 @@ window.ISLE_TOWN = (() => {
     const tier = opts.tex || (opts.mobile ? 512 : 1024);
     const M = makeMats(tier);
     const signTex = signAtlas(ISLE_TOWN_SIGNS_DEF); M.sign.map = signTex; M.sign.needsUpdate = true; M.plaque.map = signTex; M.plaque.needsUpdate = true;
-    M.vglass = H.lit(new THREE.MeshStandardMaterial({ vertexColors: true, color: "#46565f", roughness: 0.16, metalness: 0.3 }), 0.04, 0.3);   // 차 유리(환경 반사). 12/17: 꼭짓점 색(위가 밝은 하늘 비침 · 뒤 선팅 진하게)
+    M.vglass = H.lit(new THREE.MeshStandardMaterial({ vertexColors: true, color: "#55656e", roughness: 0.12, metalness: 0.3 }), 0.04, 0.3);   // 차 유리(환경 반사). 12/17: 꼭짓점 색(위가 밝은 하늘 비침 · 뒤 선팅 진하게)
     // r1: 환경 반사(Poly Haven CC0 HDRI 'small_harbor_01' 을 PMREM 으로). PC 256 · 폰 64 · 가장 낮은 단계는 끔. 마을 재질에만(섬·사람·총은 그대로)
     if (lastEnv) { lastEnv.dispose(); lastEnv = null; }
     if (opts.renderer && tier >= 512) {
@@ -1430,7 +1446,7 @@ window.ISLE_TOWN = (() => {
       const tk = by("truck"), vn = by("van"), at = (o, p) => rotY(o, p.x, G, p.z, p.rot);
       bake(PG.truckP, "metal", tk, (o, p, c) => { at(o, p); return c.set(VEH_COL[p.col % 6]); }); bake(PG.truckF, "metal", tk, at); bake(PG.truckG, "vglass", tk, at);
       bake(PG.vanP, "metal", vn, (o, p, c) => { at(o, p); return c.set(VEH_COL[(p.col + 2) % 6]); }); bake(PG.vanF, "metal", vn, at); bake(PG.vanG, "vglass", vn, at);
-      if (PG.cargoA) { bake(PG.cargoA, "metal", tk.filter((p, i) => i % 3 === 0), at); bake(PG.cargoB, "metal", tk.filter((p, i) => i % 3 === 1), at); }
+      if (PG.cargoA) bake(PG.cargoA, "metal", tk.filter((p, i) => i % 3 === 0), at);
       const tc = k => PG[k] ? PG[k].index.count / 3 : 0; window.ISLE_TOWN.vehInfo = { truck: tc("truckP") + tc("truckF") + tc("truckG"), van: tc("vanP") + tc("vanF") + tc("vanG"), cargo: [tc("cargoA"), tc("cargoB")], n: [tk.length, vn.length] };   // 시험용(차 한 대 삼각형)
     }
     bake(PG.stall, "paintwood", by("stall"), (o, p) => rotY(o, p.x, G, p.z, p.rot));
