@@ -79,6 +79,21 @@ BK 연결 순서: plan/TOOLS_SETUP_BK.md.
 | OpenMontage | AGPL-3.0 | 안 씀(공개 저장소에 코드 섞으면 AGPL 전파, 유료 API 중심) |
 | anything2explainer, video-talkcraft | PolyForm 비상업 | 사용 금지(상업은 작가 허가 필요) |
 
+## 6차: 스킬 저장소 5종 (2026-12-17, BK "오토 온톨로지, 앤트로픽 스킬즈, 에이전트 데스크톱, 클로드 코드 게임 스튜디오, 허더 — 적용 가능한 것 검토해서 적용")
+
+말로 부른 이름이라 가장 별 많은 같은 이름 저장소로 골랐다(별 수는 12/17 gh 검색 기준). LICENSE 원문 확인(12/17 클론). 12/11~12/16 줄의 근거: 프로젝트 파일 reports/2026-12-16/쇼츠-아이디어-오픈소스-조사.md, VIDEO_OSS.md, ACE_STEP.md.
+
+| 부른 이름 | 고른 저장소 | 라이선스 | 판정 |
+|---|---|---|---|
+| 오토 온톨로지 | gogoymh/auto-ontology-mcp (★617(12/17 검색), NVIDIA Auto Ontology 의미층 MCP) · 같이 본 것 Curt-Park/autology (MIT) | Apache-2.0 | 보류: DB 질의·개인 지식창고 서버. 우리는 메모리·DIRECTION·D1 로 충분하고 서버를 늘 켜 둬야 함. autology(결정 지식 그래프)는 결정 충돌 점검과 겹침 |
+| 앤트로픽 스킬즈 | anthropics/skills @c82f95b | Apache-2.0 (스킬 폴더마다 LICENSE.txt) | **frontend-design 도입**(`.claude/skills/frontend-design`, 원문 그대로 + PROVENANCE). 나머지 보류: webapp-testing=game_qa.js·Playwright 와 겹침, docx/pdf/pptx/xlsx·skill-creator=앱에 이미 있음, algorithmic-art·canvas-design=쓸 곳 적음, doc-coauthoring=LICENSE 파일 없음 |
+| 에이전트 데스크톱 | vercel-labs/agent-desktop (★29k(12/17 검색), 데스크톱 앱 조작 CLI) | Apache-2.0 | 보류: 우리 일은 클라우드·브라우저. BK PC 앱 조작은 앱 내장 기능으로 충분 |
+| 클로드 코드 게임 스튜디오 | Donchitos/Claude-Code-Game-Studios | MIT | 추가 없음: 12/13 이후 새 버전 없음(v1.3.0). 남은 후보 perf-profile 은 엔진용이고 `tools/isle_town_perf.js` 가 이미 함 |
+| 허더 | herder-sh/herder (여러 계정·기기에서 코딩 에이전트 돌리기) | Apache-2.0 | 안 씀: 한도에 걸리면 다른 계정으로 넘기는 기능 = 사용 한도 우회, 약관 위험 (omniroute 와 같은 이유). '허크'라면 herk-edit-kit 은 5차에서 이미 도입 |
+
+
+정기 정찰은 다른 스레드의 `oss-radar`(Actions, 0토큰) + `oss-scout` 설계를 따른다(docs/OSS_RADAR.md, 이미 본 것 목록 = `config/oss_radar.json` 의 known). 이번 6차 판정도 그쪽 known 에 넣는다.
+
 ## 7차: 상업용 오픈소스 정기 검토 (2026-12-17, BK "주기적으로 … 검토 보고서 만들어 주는 서치 에이전트")
 
 `oss-radar`(월 06:30 KST, GitHub 공식 검색, 토큰 0) → `docs/OSS_RADAR_WEEKLY.md` → 고른 것만 `oss-scout` 에이전트 깊은 검토 → BK. 설치는 하지 않는다. 이미 쓰는/뺀 도구 목록은 `config/oss_radar.json` `known` 에 모은다(이 문서 표가 바뀌면 같이 고침). 자세히 [OSS_RADAR.md](OSS_RADAR.md).
