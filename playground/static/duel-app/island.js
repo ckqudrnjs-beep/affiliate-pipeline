@@ -270,8 +270,8 @@
   // 그래도 느리면 한 단계 내림. 올릴 땐 4초 넘게 넉넉할 때만, 방금 내려온 단계로는 20초 동안 다시 안 올라감(오르내림 반복 방지).
   // ?q=low|high|auto 또는 localStorage 'isleQ'. 자동 시험 브라우저(webdriver)는 사진이 바뀌지 않게 '높음' 고정(?q=auto 면 자동).
   const Q_PR = MOBILE ? [1.25, 1.0, 0.9, 0.8, 0.8] : [1.25, 1.0, 0.85, 0.8, 0.8];   // 12/14 BK '폰 렉 심함': 폰 가장 낮음도 0.8(12/14 BK: 0.5·0.65 는 화면이 뭉개짐 → 해상도는 안 내리고 다른 걸 줄임)
-  const Q = { mode: "auto", cap: 0, capBad: 0, lastDraw: 0, lv: MOBILE ? 2 : 0, qStart: 0, drs: 1, ft: [], good: 0, bad: 0, block: -1, blockT: 0, noPost: false };
-  (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; Q.mode = m === "low" || m === "high" || m === "min" ? m : "auto"; if (Q.mode === "low") Q.lv = 3; if (Q.mode === "min") { Q.lv = 2; Q.cap = 30; } if (Q.mode === "high") Q.lv = 0;
+  const Q = { mode: "auto", cap: 0, capBad: 0, lastDraw: 0, lv: MOBILE ? 2 : 0, qStart: 0, drs: 1, ft: [], good: 0, bad: 0, block: -1, blockT: 0, noPost: false, ultra: false, uft: [], ubad: 0 };
+  (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; if (m === "ultra" && MOBILE) m = "auto"; /* 폰은 최상을 못 씀 → 기본(자동) */ Q.mode = m === "low" || m === "high" || m === "min" ? m : "auto"; if (m === "ultra") { Q.mode = "high"; Q.ultra = true; Q.ultraSh = true; Q.ultraPref = true; } /* 12/17 PC 최상: 보이는 것만 더함(안개·시야·계산은 높음과 같음). 폰은 높음 */ if (Q.mode === "low") Q.lv = 3; if (Q.mode === "min") { Q.lv = 2; Q.cap = 30; } if (Q.mode === "high") Q.lv = 0;
     // 12/14 BK '폰 렉 심함': 지난 판에 느렸던 폰(isleWeak)·메모리 적은 폰은 낮은 단계에서 시작, 30fps 로 묶였던 폰은 다시 묶고 시작
     if (MOBILE && Q.mode === "auto") { let w = 0, c = 0; try { w = localStorage.getItem("isleWeak") === "1"; c = localStorage.getItem("isleCap") === "1"; } catch (e) {} const dm = navigator.deviceMemory || 8; if (c || dm <= 2) { Q.lv = 4; Q.cap = 30; } else if (w || dm <= 4) Q.lv = 3; }
     Q.qStart = Q.lv; })();
@@ -287,13 +287,14 @@
   })();
   if (LIGHT && !MOBILE && Q.mode === "auto") { Q.lv = 2; Q.qStart = 2; }
   const KIDS = Q.mode === "min";   // 아주 낮음(12/15 BK '해상도로만 낮출 수 있어? 품질 많이 떨어짐'): 그림은 폰 기본(2단계)과 같고 해상도 1.0, 가벼움은 30fps 고정으로만
-  function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
+  function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q.ultra ? 2 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
   function applyQuality() {
     if (!renderer) return;
     applyPR();
-    const sm = Q.lv >= 3 ? 512 : (LIGHT ? 1024 : 2048);
+    const sm = Q.lv >= 3 ? 512 : (LIGHT ? 1024 : Q.ultraSh ? 4096 : 2048);
     if (sun && sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     if (sun) {
+      sun.shadow.normalBias = Q.ultraSh ? 0.03 : 0.04;
       sun.castShadow = Q.lv < 4;
       const SR = (MOBILE ? [40, 40, 34, 28, 28] : [60, 60, 50, 40, 40])[Q.lv];   // 그림자 그리는 범위(반경 m): 낮은 단계는 좁게(맵 한 칸이 덜 커지게)
       const c = sun.shadow.camera; if (c.right !== SR) { Object.assign(c, { left: -SR, right: SR, top: SR, bottom: -SR }); c.updateProjectionMatrix(); }
@@ -306,7 +307,17 @@
     if (vis && vis.fog) { vis.fogQ = low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * vis.fogQ); }
   }
   function setLv(lv) { Q.lv = lv; Q.good = Q.bad = 0; applyQuality(); }   // 내릴 때는 지금 해상도 배율을 그대로 둠(단계를 내렸는데 화면이 오히려 선명해지지 않게)
+  // 12/17 PC 최상: 중간 fps 가 45 아래인 구간이 2번 연속이면 한 판 내내 '높음'으로 내림(되돌아가지 않음, 알림 없음)
+  function ultraWatch(dt) {
+    if (Q.ultraLock) return;
+    if (!inMatch || document.hidden) { Q.uft.length = 0; return; }
+    if (Q.grace > 0) { Q.uft.length = 0; return; }
+    Q.uft.push(dt); let sum = 0; for (const x of Q.uft) sum += x; if (sum < 1) return;
+    const sr = Q.uft.slice().sort((a, b) => a - b), fps = 1 / Math.max(1e-3, sr[sr.length >> 1]); Q.uft.length = 0;
+    if (fps < 45) { if (++Q.ubad >= 2) { Q.ultra = false; if (post) post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; applyQuality(); } } else Q.ubad = 0;
+  }
   function autoQuality(dt) {
+    if (Q.ultra) ultraWatch(dt);
     if (Q.mode !== "auto" || !inMatch || document.hidden || Q.cap) { Q.ft.length = 0; return; }
     if (Q.grace > 0) { Q.grace -= dt; Q.ft.length = 0; return; }
     if (Q.blockT > 0 && (Q.blockT -= dt) <= 0) Q.block = -1;
@@ -367,9 +378,9 @@
   function buildQualitySeg() {
     const bs = $("btn-start"); if (!bs || $("q-seg")) return;
     const box = document.createElement("div"); box.id = "q-seg";
-    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${Q.mode === m ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>') + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">♪ 음악</button>` + '<button data-sens="1">⚙ 감도</button>';
+    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ...(MOBILE ? [] : [["ultra", "최상(PC)"]]), ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${(m === "ultra" ? Q.ultra || (Q.ultraPref && Q.mode === "high") : Q.mode === m && !(m === "high" && (Q.ultra || Q.ultraPref))) ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>') + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">♪ 음악</button>` + '<button data-sens="1">⚙ 감도</button>';
     bs.insertAdjacentElement("afterend", box);
-    box.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.sens) { sensPanel(true); return; } if (b && b.dataset.bgm) { b.classList.toggle("on", BGM.toggle()); return; } if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; } if (!b || (b.dataset.q === Q.mode && !(Q.cap && Q.mode === "auto"))) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
+    box.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.sens) { sensPanel(true); return; } if (b && b.dataset.bgm) { b.classList.toggle("on", BGM.toggle()); return; } if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; } if (!b || (b.dataset.q === (Q.ultra || Q.ultraPref ? "ultra" : Q.mode) && !(Q.cap && Q.mode === "auto"))) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
   }
   function buildModeSeg() {
     const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
@@ -439,10 +450,12 @@
     if (pp) renderer.setRenderTarget(pp.rt);
     try { renderer.compile(scene, camera); } catch (e) {}
     if (pp) renderer.setRenderTarget(null);
+    if (pp && Q.ultra) { try { renderer.compile(pp.qs, pp.qc); if (pp.aoQs) { renderer.setRenderTarget(pp.aoRT); renderer.compile(pp.aoQs, pp.qc); renderer.setRenderTarget(null); maskPass(); renderer.setRenderTarget(null); } } catch (e) {} }   // 최상 후처리 셰이더(AO)도 미리 번역
   }
   function warmShaders() {
     if (!renderer || !scene) return;
     try { makeFragVis(); } catch (e) {}
+    if (Q.ultra && !Q.aniso) { Q.aniso = 1; const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.map && m.map.anisotropy < an) m.map.anisotropy = an; }); }   // 최상: 땅·건물 무늬를 비스듬히 봐도 또렷(첫 그림 전이라 다시 올리는 비용 없음)
     const hid = []; scene.traverse(o => { if (o.visible === false) { hid.push(o); o.visible = true; } });
     warmCompile();
     // (조금 뒤: 화질이 내려가 후처리를 끄면 화면용 셰이더를 쓰니 그것도 두 벌)
@@ -4515,20 +4528,49 @@ vec3 isleSkin(vec3 c) {
     rt.depthTexture = new THREE.DepthTexture(size.x, size.y);   // 12/17: 연기 부드러운 입자용 장면 깊이(다중 표본이면 three 가 풀어 줌)
     const srt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: false });   // 연기·폭발 판만(미리 곱한 알파) → 마지막 사각형에서 덮음
     const mat = new THREE.ShaderMaterial({
-      uniforms: { tSmoke: { value: srt.texture }, uSmk: { value: 0 }, tDiffuse: { value: rt.texture }, uTexel: { value: new THREE.Vector2(1 / size.x, 1 / size.y) }, uTime: { value: 0 }, uHit: { value: 0 }, uZone: { value: 0 }, uLow: { value: 0 } },
+      uniforms: { tSmoke: { value: srt.texture }, uSmk: { value: 0 }, tDiffuse: { value: rt.texture }, uTexel: { value: new THREE.Vector2(1 / size.x, 1 / size.y) }, uTime: { value: 0 }, uHit: { value: 0 }, uZone: { value: 0 }, uLow: { value: 0 }, uAO: { value: Q.ultra ? 1 : 0 }, uBL: { value: Q.ultra ? 1 : 0 }, uDbg: { value: QS.get("aodbg") === "1" ? 1 : 0 }, tDepth: { value: rt.depthTexture }, tAO: { value: null }, uAOsz: { value: new THREE.Vector2(1, 1) }, uNear: { value: 0.05 }, uFar: { value: 2500 } },
+      defines: Q.ultra ? { ULTRA: 1 } : {},
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
       fragmentShader: `
         uniform sampler2D tDiffuse; uniform sampler2D tSmoke; uniform float uSmk; uniform vec2 uTexel; uniform float uTime, uHit, uZone, uLow; varying vec2 vUv;
+        #ifdef ULTRA
+        uniform sampler2D tDepth, tAO; uniform float uAO, uBL, uDbg, uNear, uFar; uniform vec2 uAOsz;
+        float linZ(vec2 uv){ float d = texture2D(tDepth, uv).x; return 2.0 * uNear * uFar / (uFar + uNear - (d * 2.0 - 1.0) * (uFar - uNear)); }
+        #endif
         float hash(vec2 p){ p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
         void main(){
           vec3 c = texture2D(tDiffuse, vUv).rgb;
           vec3 n = texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.0)).rgb
                  + texture2D(tDiffuse, vUv + vec2(0.0, uTexel.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, uTexel.y)).rgb;
           c = max(c + (c - n * 0.25) * 0.3, 0.0);
+          #ifdef ULTRA
+          // 12/17 PC 최상 AO: 반해상도 AO 판(ensurePost 의 aoMat)을 깊이를 보며 4x4 로 흐려(소음 제거) 곱함. 직접 쓴 코드, 외부 코드 복사 없음
+          float aoF = 0.0;
+          if (uAO > 0.5) {
+            float z0 = linZ(vUv);
+            if (z0 > 1.2 && z0 < 150.0) {
+              vec2 base = (floor(vUv * uAOsz) + 0.5) / uAOsz;
+              float sa = 0.0, sw = 0.0, bd = 1e9, ba = 0.0;
+              for (int iy = -2; iy < 2; iy++) for (int ix = -2; ix < 2; ix++) {
+                vec2 t = texture2D(tAO, base + vec2(float(ix), float(iy)) / uAOsz).xy;
+                float dz = abs(t.y - z0);
+                float w = t.y > 0.0 ? max(0.0, 1.0 - dz / (0.015 * z0 + 0.04)) : 0.0;
+                w *= w; sa += t.x * w; sw += w;
+                if (t.y > 0.0 && dz < bd) { bd = dz; ba = t.x; }   // 깊이가 가장 가까운 칸(가장자리 계단 방지)
+              }
+              aoF = sw > 0.35 ? sa / sw : ba;
+              c *= 1.0 - 0.55 * aoF;
+            }
+          }
+          #endif
           // 아주 약한 빛 번짐(밝은 곳)
           vec3 b = vec3(0.0);
           for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += max(texture2D(tDiffuse, vUv + vec2(cos(a), sin(a)) * uTexel * 9.0).rgb - 0.9, 0.0); }
+          #ifdef ULTRA
+          c += b * (0.08 + 0.05 * uBL);
+          #else
           c += b * 0.08;
+          #endif
           if (uSmk > 0.5) { vec4 sm = texture2D(tSmoke, vUv); c = c * (1.0 - sm.a) + sm.rgb; }
           // 늦은 오후 색: 밝은 곳 따뜻, 어두운 곳 푸르스름
           float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -4540,6 +4582,9 @@ vec3 isleSkin(vec3 c) {
           c = mix(c, c * vec3(0.6, 1.05, 1.2) + vec3(0.0, 0.05, 0.08), uZone * (0.35 + 0.4 * smoothstep(0.05, 0.4, v)));
           c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), uLow * 0.6);
           c += (hash(vUv * 1000.0 + fract(uTime) * 61.0) - 0.5) * 0.012;
+          #ifdef ULTRA
+          if (uDbg > 0.5) c = vec3(1.0 - aoF);   // ?aodbg=1: AO 항만 회색조(검을수록 많이 가림, 2배 확대)
+          #endif
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -4549,9 +4594,76 @@ vec3 isleSkin(vec3 c) {
     const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
     const qs = new THREE.Scene(); qs.add(quad);
     post = { rt, srt, mat, qs, qc: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), w: size.x, h: size.y };
+    if (Q.ultra) {   // PC 최상: 반해상도 AO 판(r = 가림 정도, g = 선형 깊이). 깊이로 법선을 4점으로 복원 → 법선 반구 12표본 + 4x4 돌려 찍기(흐림은 본 셰이더)
+      const aw = Math.max(1, size.x >> 1), ah = Math.max(1, size.y >> 1);
+      const aoRT = new THREE.WebGLRenderTarget(aw, ah, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+      const maskRT = new THREE.WebGLRenderTarget(aw, ah, { depthBuffer: true, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });   // 병사만 깊이(포장) → AO 가 병사 픽셀을 알아봄
+      const aoMat = new THREE.ShaderMaterial({
+        uniforms: { tDepth: { value: rt.depthTexture }, tMask: { value: maskRT.texture }, uUp: { value: new THREE.Vector3(0, 1, 0) }, uNear: { value: 0.05 }, uFar: { value: 2500 }, uP: { value: new THREE.Vector2(1, 1) }, uSz: { value: new THREE.Vector2(aw, ah) } },
+        vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+        fragmentShader: `
+          #include <packing>
+          uniform sampler2D tDepth, tMask; uniform vec3 uUp; uniform float uNear, uFar; uniform vec2 uP, uSz; varying vec2 vUv;
+          float linZ(vec2 uv){ float d = texture2D(tDepth, uv).x; return 2.0 * uNear * uFar / (uFar + uNear - (d * 2.0 - 1.0) * (uFar - uNear)); }
+          vec3 vpos(vec2 uv){ float z = linZ(uv); return vec3((uv * 2.0 - 1.0) * z / uP, -z); }
+          void main(){
+            float d0 = texture2D(tDepth, vUv).x; float z0 = linZ(vUv);
+            if (d0 > 0.99999 || z0 < 1.2 || z0 > 150.0) { gl_FragColor = vec4(0.0); return; }   // 하늘·내 팔/총(1.2m 안)·먼 곳은 건너뜀
+            vec2 e = 1.0 / uSz;
+            vec3 P = vpos(vUv);
+            vec3 pr = vpos(vUv + vec2(e.x, 0.0)), pl = vpos(vUv - vec2(e.x, 0.0)), pu = vpos(vUv + vec2(0.0, e.y)), pd = vpos(vUv - vec2(0.0, e.y));
+            vec3 dx = abs(pr.z - P.z) < abs(P.z - pl.z) ? pr - P : P - pl;   // 가장자리에서 깊이 차가 작은 쪽 고름
+            vec3 dy = abs(pu.z - P.z) < abs(P.z - pd.z) ? pu - P : P - pd;
+            vec3 N = normalize(cross(dx, dy) + 1e-9);
+            vec2 ip = floor(gl_FragCoord.xy); float idx = mod(ip.x, 4.0) + 4.0 * mod(ip.y, 4.0);
+            float rot = fract(idx * 0.381966 + 0.11) * 6.2831853;
+            vec3 rv = vec3(cos(rot), sin(rot), 0.0);
+            vec3 T = rv - N * dot(rv, N); T /= max(length(T), 1e-3); vec3 B = cross(N, T);
+            float R = 2.2, occ = 0.0;
+            vec3 P0 = P + N * 0.04;
+            for (int i = 0; i < 12; i++) {
+              float fi = float(i);
+              float a = fi * 2.39996 + rot, s = sqrt((fi + 0.5) / 12.0);
+              vec3 k = vec3(cos(a) * s, sin(a) * s, sqrt(max(1.0 - s * s, 0.0)));
+              float t = (fi + 0.5) / 12.0;
+              vec3 S = P0 + (T * k.x + B * k.y + N * k.z) * R * mix(0.08, 1.0, t * t);
+              vec2 suv = (S.xy / -S.z) * uP * 0.5 + 0.5;
+              if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) continue;
+              float zs = linZ(suv);
+              if (zs < 1.2) continue;
+              float diff = -S.z - zs;
+              float dz = abs(z0 - zs);
+              occ += step(0.03 + z0 * 0.003, diff) * (1.0 - smoothstep(R, R * 2.0, dz));
+            }
+            float ao = clamp(occ / 12.0 * 2.8, 0.0, 1.0);   // 열린 평면 ≈ 0, 모서리·밑동 크게
+            ao = ao * (2.0 - ao);
+            ao *= 1.0 - smoothstep(25.0, 60.0, z0);   // 먼 곳은 약하게(풀밭이 높음과 같게)
+            ao *= 1.0 - 0.55 * smoothstep(0.55, 0.9, dot(N, uUp));   // 위를 보는 바닥·풀은 약하게(밑동 그늘은 남김)
+            vec4 mk = texture2D(tMask, vUv);
+            if (mk.x + mk.y + mk.z + mk.w < 3.99) { float dm = unpackRGBAToDepth(mk); float zm = 2.0 * uNear * uFar / (uFar + uNear - (dm * 2.0 - 1.0) * (uFar - uNear)); if (abs(zm - z0) < 0.4) ao *= 0.12; }   // 병사 픽셀은 거의 안 어둡게(어두운 옷이 그늘에서 묻히지 않게)
+            gl_FragColor = vec4(ao, z0, 0.0, 1.0);
+          }`,
+        depthTest: false, depthWrite: false
+      });
+      const aq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), aoMat); aq.frustumCulled = false;
+      const aqs = new THREE.Scene(); aqs.add(aq);
+      mat.uniforms.tAO.value = aoRT.texture; mat.uniforms.uAOsz.value.set(aw, ah);
+      post.aoRT = aoRT; post.aoMat = aoMat; post.aoQs = aqs; post.maskRT = maskRT; post.maskMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    }
     return post;
   }
-  const _ps = { x: 0, y: 0 };
+  const _ps = { x: 0, y: 0 }, MASK_LAYER = 6, _mkCC = new Float32Array(4);
+  // 12/17 PC 최상: 병사(리그)만 따로 깊이를 그려 AO 가 병사 픽셀을 비켜 가게 함(층 6, 그림자·배경 없이 반해상도)
+  function maskPass() {
+    if (!post || !post.maskRT) return;
+    let any = false;
+    for (const fv of fighterVis) if (fv && fv.rig && fv.rig.group.visible) { any = true; fv.rig.group.traverse(o => o.layers.enable(MASK_LAYER)); }
+    const au = renderer.shadowMap.autoUpdate, nu = renderer.shadowMap.needsUpdate, bg = scene.background, ov = scene.overrideMaterial, cc = renderer.getClearColor(_mkCC.c || (_mkCC.c = new THREE.Color())), ca = renderer.getClearAlpha();
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; scene.background = null; scene.overrideMaterial = post.maskMat;
+    renderer.setRenderTarget(post.maskRT); renderer.setClearColor(0xffffff, 1); renderer.clear();
+    if (any) { const ac = renderer.autoClear; renderer.autoClear = false; camera.layers.set(MASK_LAYER); renderer.render(scene, camera); camera.layers.set(0); renderer.autoClear = ac; }
+    renderer.setClearColor(cc, ca); scene.background = bg; scene.overrideMaterial = ov; renderer.shadowMap.autoUpdate = au; renderer.shadowMap.needsUpdate = nu;
+  }
   let _shN = 0;
   // 12/17 2차: 연기·폭발 판만 따로(장면 깊이를 읽어 벽·땅에 닿는 곳을 부드럽게) → 후처리에서 장면 위에 덮음. 그림자 지도·하늘은 다시 안 그림
   const _fxCC = new Float32Array(4);
@@ -4574,9 +4686,10 @@ vec3 isleSkin(vec3 c) {
     const fxOn = _fxMats.length && ((smokeFx && smokeFx.mesh.visible) || (blast && blast.bb.mesh.visible));
     if (Q.noPost || !ensurePost()) { for (const m of _fxMats) m.uniforms.uSoft.value = 0; if (fxOn) camera.layers.enable(FX_LAYER); renderer.render(scene, camera); camera.layers.disable(FX_LAYER); return; }
     const size = renderer.getDrawingBufferSize(_psV || (_psV = new THREE.Vector2()));
-    if (size.x !== post.w || size.y !== post.h) { post.rt.depthTexture.image.width = size.x; post.rt.depthTexture.image.height = size.y; post.rt.setSize(size.x, size.y); post.srt.setSize(size.x, size.y); post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
+    if (size.x !== post.w || size.y !== post.h) { post.rt.depthTexture.image.width = size.x; post.rt.depthTexture.image.height = size.y; post.rt.setSize(size.x, size.y); post.srt.setSize(size.x, size.y); if (post.aoRT) { const aw = Math.max(1, size.x >> 1), ah = Math.max(1, size.y >> 1); post.aoRT.setSize(aw, ah); post.maskRT.setSize(aw, ah); post.aoMat.uniforms.uSz.value.set(aw, ah); post.mat.uniforms.uAOsz.value.set(aw, ah); } post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
     const u = post.mat.uniforms;
     u.uTime.value = performance.now() / 1000;
+    if (u.uAO.value > 0.5 && post.aoMat) { const au = post.aoMat.uniforms; u.uNear.value = au.uNear.value = camera.near; u.uFar.value = au.uFar.value = camera.far; au.uP.value.set(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]); au.uUp.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); }
     u.uHit.value = hurtFlash;
     const z = st.zone, f = spectate || player;
     u.uZone.value = (!player.alive && !spectate) ? 0 : (Math.hypot(f.x - z.x, f.z - z.z) > z.r ? 1 : 0);   // 탈락 카메라엔 밀물 색 씌우지 않음
@@ -4584,6 +4697,7 @@ vec3 isleSkin(vec3 c) {
     // 렌더 타깃엔 선형 색(톤매핑은 화면에 그릴 때만 three 가 적용) → 마지막 사각형에서 톤매핑·sRGB
     renderer.setRenderTarget(post.rt);
     renderer.render(scene, camera);
+    if (u.uAO.value > 0.5 && post.aoRT) { maskPass(); renderer.setRenderTarget(post.aoRT); renderer.render(post.aoQs, post.qc); }   // 최상: AO 판
     u.uSmk.value = fxOn ? 1 : 0;
     if (fxOn) fxPass(size);
     renderer.setRenderTarget(null);
@@ -4843,7 +4957,8 @@ vec3 isleSkin(vec3 c) {
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = (m.getObjectByName('DEF-handR') || m.getObjectByName('mixamorigRightHand')).getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     progs() { return renderer.info.programs ? renderer.info.programs.length : -1; },   // 셰이더 수(초반 렉 시험)
-    perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, qStart: Q.qStart, drs: Q.drs, mode: Q.mode, pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
+    setUltra(on, ao = true) { Q.ultraLock = true; Q.ultra = !!on && !MOBILE; Q.ultraSh = Q.ultra; if (post) { post.mat.uniforms.uAO.value = Q.ultra && ao ? 1 : 0; post.mat.uniforms.uBL.value = Q.ultra ? 1 : 0; } applyQuality(); return Q.ultra; },   // 시험용: 최상 켬/끔(AO 만 끄기 가능). 자동 강등 잠금
+    perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, qStart: Q.qStart, drs: Q.drs, mode: Q.mode, ultra: Q.ultra, depthTex: !!(post && post.rt.depthTexture), pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
     // 한 장면 그리기 호출을 종류별로(성능 점검용): S: = 그림자 그리기
     perfBreak() {
       const out = {}, orig = renderer.renderBufferDirect.bind(renderer);
