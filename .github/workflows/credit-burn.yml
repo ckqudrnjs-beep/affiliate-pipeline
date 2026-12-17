@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "all 또는 하나만: review / raksilrev / drafts / raksilq / fix / faq (fix 는 review 결과 보고서 병합 뒤 report 입력과 함께)"
+        description: "하나만 고르기: gamecrit / econ / b60cards (12/17) · review / raksilrev / drafts / raksilq / fix / faq (all 은 쓰지 않음 — 옛 작업까지 다시 돎)"
         required: true
-        default: all
+        default: ""
       reuse:
         description: "(선택) only 로 고른 작업이 이미 돈을 낸 배치 id 들, 쉼표로 (다시 읽기만)"
         required: false
@@ -37,7 +37,8 @@ jobs:
       matrix:
         # 12/5 두 번째 묶음(BK '12월 14일 이전에 활용'): 11/28 작업(boost·review·thin·toon)은 끝나서 목록에서 뺌(코드는 남김, only 로는 안 돎)
         # 12/15 세 번째 묶음(BK '울트라로 늘어난 크레딧을 최대한 활용해 데이터를 쌓아놔'): 새 점검 보고서(review)·5락실 점검·2월 질문·2월 초안
-        task: [review, raksilrev, drafts, raksilq, fix, faq]
+        # 12/17 네 번째 묶음(BK 'API 크레딧 1~3번 먼저'): gamecrit(5락실 게임 전체 블라인드 비평), econ(경제 한 컷 대본 초안 30편), b60cards(바닥부터 60일 2장 카드 초안, drafts/bottom60/ch2)
+        task: [gamecrit, econ, b60cards, review, raksilrev, drafts, raksilq, fix, faq]
     concurrency:
       group: credit-burn-${{ matrix.task }}
       cancel-in-progress: false
@@ -50,6 +51,11 @@ jobs:
           python-version: "3.12"
       - name: 준비
         run: pip install -q "anthropic>=2.11,<3" pillow kiwipiepy==0.25.1
+      - name: 게임 화면 찍기 준비 (gamecrit 만)
+        if: matrix.task == 'gamecrit' && inputs.only == 'gamecrit'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-cjk
+          npm i --no-save --silent playwright@1.63.0 && npx playwright install --with-deps chromium >/dev/null
       - name: 실행
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -70,8 +76,11 @@ jobs:
           RAKSIL_TO: "2027-02-28"
           RAKSIL_SEASON: "2월 설 연휴·밸런타인데이·졸업·봄방학·늦겨울 추위"
           REVIEW_REPORT: ${{ inputs.report }}
+          CRIT_GAMES: ""   # 비우면 내린 게임·도구(pixelcard) 빼고 전부
+          ECON_N: "30"
         run: |
-          if [ "${{ inputs.only }}" != "all" ] && [ "${{ inputs.only }}" != "$TASK" ]; then echo "건너뜀"; exit 0; fi
+          # 12/17: all 은 막음(끝난 옛 작업 drafts·fix 까지 다시 돌아 돈을 버림) → 꼭 하나씩
+          if [ "${{ inputs.only }}" != "$TASK" ]; then echo "건너뜀 (only=${{ inputs.only }})"; exit 0; fi
           case "$TASK" in toon-*) ;; *) if [ -n "$REUSE" ]; then export "REUSE_${TASK^^}=$REUSE"; fi ;; esac
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -79,6 +88,14 @@ jobs:
             toon-*) python -m pipeline.credit_burn toon "${TASK#toon-}" ;;
             *) python -m pipeline.credit_burn "$TASK" ;;
           esac
+      - name: 2장 초안 남기기(PR 이 안 열려도 돈 낸 결과는 남게)
+        if: always() && matrix.task == 'b60cards' && inputs.only == 'b60cards'
+        uses: actions/upload-artifact@v4
+        with:
+          name: b60cards-drafts
+          path: drafts/bottom60/ch2
+          if-no-files-found: ignore
+          retention-days: 30
       - name: 사용 금액 장부 저장
         if: always()
         env:

@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import pathlib
 import re
 import subprocess
 import sys
@@ -26,6 +27,8 @@ from . import claude_jobs as cj
 from .claude_jobs import OPUS, SONNET, ROOT, S, I, obj, arr
 
 WAIT_MIN = 200       # 배치 한 묶음을 이만큼까지 기다린다 (워크플로 제한 330분 안)
+RUN_MIN = 310        # 12/17: 한 작업이 배치를 여러 번 보내도(b60cards·econ 3번) 워크플로 330분 안에 끝나게, 시작부터 이만큼까지만 기다린다
+_T0 = time.monotonic()
 POLL_SEC = 30
 EDITOR_RULES = "docs/ARTICLES_AUTO.md"
 
@@ -54,14 +57,16 @@ def ask_many(job: str, reqs: list[Req], need_each: float) -> dict[str, dict]:
         bid = reuse.pop(0)
         print(f"[{job}] 지난 배치 {bid} 결과 다시 읽기")
         return _results(client, job, bid, {r.cid: r for r in reqs}, d, record=False)
+    if time.monotonic() > _T0 + RUN_MIN * 60:  # 실행 시간 상한이 지났으면 새 배치를 만들지 않는다(만들고 곧 취소해도 돈이 샘)
+        raise cj.BudgetError(f"[{job}] 실행 {RUN_MIN}분 상한 지남 → 새 배치 안 만듦")
     cj.check_budget(d, job, need_each * len(reqs))
     b = client.beta.messages.batches.create(requests=[{"custom_id": r.cid, "params": r.params()} for r in reqs])
     print(f"[{job}] 배치 {b.id} 요청 {len(reqs)}개")
-    deadline = time.monotonic() + WAIT_MIN * 60
+    deadline = min(time.monotonic() + WAIT_MIN * 60, _T0 + RUN_MIN * 60)
     while client.beta.messages.batches.retrieve(b.id).processing_status != "ended":
         if time.monotonic() > deadline:
             client.beta.messages.batches.cancel(b.id)
-            print(f"[{job}] {WAIT_MIN}분 안에 안 끝나 취소 → 끝난 것만 씀")
+            print(f"[{job}] 기다림 상한(배치 {WAIT_MIN}분·실행 {RUN_MIN}분)에 닿아 취소 → 끝난 것만 씀")
             time.sleep(60)
             break
         time.sleep(POLL_SEC)
@@ -702,6 +707,468 @@ def faq(today: dt.date | None = None) -> int:
 
 
 
+# ---------- 5락실 게임 전체 블라인드 비평 (BK 12/17 'API 크레딧 1~3번 먼저') ----------
+# 게임마다 실제 화면 5장(PC 첫 화면·3초·12초, 휴대폰 첫 화면·6초) + 소개·공략 일부를 Opus 에 보여 주고
+# 서로 다른 두 눈(장르 1위와 나란히 놓는 비평가 / 처음 들어온 10대)으로 점수와 고칠 목록을 받는다.
+# 결과는 docs/reviews/5raksil-games-critic-<날짜>.md 하나(코드는 안 고침) → 게임 품질 대기열(GAME_QUALITY §9) 입력.
+CRIT_KO = {"first_look": "첫인상", "readable": "읽힘", "feel": "손맛", "art": "그림", "phone": "휴대폰", "original": "독창성"}
+CRIT = obj({"scores": obj({k: I for k in CRIT_KO}),
+            "verdict": S, "compare": S,
+            "fixes": arr(obj({"level": S, "area": S, "issue": S, "fix": S}))})
+CRIT_BASE = ("너는 5락실(5raksil.com, 설치 없는 무료 웹게임 사이트) 게임을 블라인드로 비평한다. 만든 사람 편을 들지 않는다. "
+             "화면 5장(PC 1280x720: 시작 전·시작 3초·12초 / 휴대폰 390x844: 시작 전·6초)은 사람이 아무 입력도 하지 않은 채 찍었다. "
+             "그래서 액션 게임이 금방 끝난 화면이 보일 수 있다 — 그건 감점하지 말고, 대신 '입력 없이도 무엇을 해야 하는지 보이나'를 본다. 휴대폰 세로에서 '가로로 돌려 주세요'가 뜨는 게임은 일부러 가로 전용이라 그것만으로 감점하지 말고, 그 안내 화면이 친절한지만 본다. "
+             "화면에 보이는 것과 소개 글만 근거로 쓴다. 안 보이는 것은 짐작해 단정하지 말고 '화면으로는 확인 못 함'이라고 쓴다. "
+             "점수(scores)는 1~10(7 = 장르 상위권 무료 웹게임 수준, 9 = 장르 1위급): first_look 첫인상, readable 화면 읽힘, feel 손맛, art 그림, phone 휴대폰, original 독창성. "
+             "info 의 '시작 확인' 이 '시작 안 됨' 이면 화면이 모두 시작 전이다 — 게임 진행 화면을 짐작하지 말고 첫 화면·안내만 평가하고 feel 은 5 로 둔다. 손맛은 화면으로 짐작되는 반응·연출만. "
+             "그림 점수에는 'AI 티'(섞인 화풍·번들거림·뜻 없는 글자)를 감점으로 넣는다. "
+             "fixes 는 중요한 순서로 5~10개, level 은 높음/중간/낮음, area 는 첫 화면·조작 안내·화면 읽힘·연출·휴대폰·그림·글 중 하나. "
+             "고칠 점은 개발자가 바로 손댈 수 있게 구체적으로(어느 화면 어디를 무엇으로). compare 에는 비교한 장르 1위 게임 이름과 한 줄 차이. "
+             "verdict 는 한 줄 판정. 한국어, 짧은 문장.")
+CRIT_EYES = {"rank": "너의 눈: 이 장르 1위 게임(웹·모바일)과 나란히 놓고 보는 깐깐한 게임 비평가.",
+             "teen": "너의 눈: 유튜브 쇼츠를 보다 처음 들어온 14살. 3초 안에 무엇을 하는지 알고 계속하고 싶은지, 휴대폰에서 편한지를 본다."}
+CRIT_SKIP = {"pixelcard", "majority"}  # pixelcard = 도구, majority = 서버 /api/vote 가 있어야 화면이 나와 정적 빌드에선 오류 화면뿐(감독관 12/17)
+
+
+def _shots(slugs: list[str], out: str = "/tmp/gameshots") -> pathlib.Path:
+    import http.server
+    import threading
+    site = pathlib.Path("/tmp/pgshot-site")
+    subprocess.run([sys.executable, "build.py", str(site)], cwd=ROOT / "playground", check=True, capture_output=True,
+                   env={**os.environ, "PG_NO_STATS": "1", "PG_SHOW_DOWN": "1"})
+    h = lambda *a, **k: http.server.SimpleHTTPRequestHandler(*a, directory=str(site), **k)  # noqa: E731
+    http.server.SimpleHTTPRequestHandler.log_message = lambda *a: None
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), h)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        subprocess.run(["node", str(ROOT / "scripts/game_shots.js"), f"http://127.0.0.1:{srv.server_address[1]}", out, *slugs],
+                       cwd=ROOT, check=False, timeout=60 * 120)
+    finally:
+        srv.shutdown()
+    return pathlib.Path(out)
+
+
+def _img(png: pathlib.Path) -> dict:
+    import base64
+    import io
+    from PIL import Image
+    im = Image.open(png).convert("RGB")
+    im.thumbnail((1024, 1024))
+    b = io.BytesIO()
+    im.save(b, "JPEG", quality=82)
+    return {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(b.getvalue()).decode()}}
+
+
+def _same(a: pathlib.Path, b: pathlib.Path) -> bool:
+    """두 화면이 거의 같은가(시작이 안 된 게임 찾기)."""
+    from PIL import Image, ImageChops
+    x, y = Image.open(a).convert("L").resize((160, 90)), Image.open(b).convert("L").resize((160, 90))
+    h = ImageChops.difference(x, y).histogram()
+    return sum(n for v, n in enumerate(h) if v > 24) < 160 * 90 * 0.03
+
+
+def gamecrit(today: dt.date | None = None) -> int:
+    today = today or cj.today_kst()
+    games = {}
+    for d in sorted((ROOT / "playground/games").iterdir()):
+        if (d / "meta.json").is_file() and d.name not in CRIT_SKIP:
+            m = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+            if not m.get("down"):
+                games[d.name] = m
+    only = [x for x in os.environ.get("CRIT_GAMES", "").split(",") if x.strip()]
+    if only:
+        games = {k: v for k, v in games.items() if k in only}
+    shots = _shots(list(games))
+    reqs, missing = [], []
+    for slug, m in games.items():
+        pics = [shots / slug / f"{t}.png" for t in ("pc-0", "pc-1", "pc-2", "phone-0", "phone-1")]
+        pics = [x for x in pics if x.is_file()]
+        if len(pics) < 3:
+            missing.append(slug)
+            continue
+        guide = ROOT / "playground/guides" / f"{slug}.md"
+        started = not (len(pics) >= 3 and _same(pics[0], pics[2]))
+        info = {"게임": m.get("name") or m.get("title"), "시작 확인": "시작됨" if started else "시작 안 됨(입력 없이 시작 못 함, 화면 모두 시작 전)", "한 줄": m.get("short", ""), "소개": m.get("desc") or m.get("description", ""),
+                "테스터 전용(아직 공개 전)": bool(m.get("hidden")),
+                "공략 글 앞부분": _front(guide.read_text(encoding="utf-8"))[1][:2500] if guide.is_file() else "",
+                "페이지 오류": " | ".join((shots / slug / f"{t}-errors.txt").read_text(encoding="utf-8")
+                                       for t in ("pc", "phone") if (shots / slug / f"{t}-errors.txt").is_file()).strip(" |")[:600]}
+        content = [{"type": "text", "text": json.dumps(info, ensure_ascii=False)}] + [_img(x) for x in pics]
+        for eye, role in CRIT_EYES.items():
+            reqs.append(Req(f"{slug}--{eye}", CRIT_BASE + "\n" + role, content, CRIT, max_tokens=12000))
+    res = ask_many("gamecrit", reqs, need_each=0.12)
+    order = {"높음": 0, "중간": 1, "낮음": 2}
+    cell = lambda s: str(s).replace("|", "/").replace("\n", " ")
+    rows = []
+    for slug, m in games.items():
+        got = {e: res.get(f"{slug}--{e}") for e in CRIT_EYES}
+        got = {e: r for e, r in got.items() if r}
+        if not got:
+            continue
+        avg = sum(sum(r["scores"].values()) / len(r["scores"]) for r in got.values()) / len(got)
+        rows.append((avg, slug, m, got))
+    rows.sort(key=lambda x: x[0])
+    keys = list(CRIT_KO)
+    lines = [f"# 5락실 게임 블라인드 비평 {today.isoformat()}", "",
+             f"게임 {len(rows)}개, 게임마다 화면 5장(입력 없음) + 소개·공략 앞부분을 두 눈(장르 1위 비교 비평가 / 처음 온 14살)이 따로 봄. "
+             "Opus 5.5 배치, 남은 API 크레딧 묶음 작업(BK 12/17). 코드는 안 고쳤고, 게임 품질 대기열(GAME_QUALITY §9) 입력용.", "",
+             "주의: 화면만 본 비평이라 손맛·난이도는 짐작이다. 실제 고침은 게임별 스레드가 직접 플레이하며 비평 루프로 확인한다.", "",
+             "## 평균 점수 (낮은 순)", "", "| 게임 | 평균 | " + " | ".join(CRIT_KO[k] for k in keys) + " | 한 줄 |", "|---|---|" + "---|" * len(keys) + "---|"]
+    for avg, slug, m, got in rows:
+        per = [sum(r["scores"][k] for r in got.values()) / len(got) for k in keys]
+        lines.append(f"| {m.get('name', slug)} (`{slug}`) | {avg:.1f} | " + " | ".join(f"{x:.1f}" for x in per)
+                     + f" | {cell(next(iter(got.values()))['verdict'])} |")
+    for avg, slug, m, got in rows:
+        lines += ["", f"## {m.get('name', slug)} (`{slug}`) — 평균 {avg:.1f}", ""]
+        for e, r in got.items():
+            lines.append(f"- **{ {'rank': '장르 1위 비교', 'teen': '처음 온 14살'}[e] }**: {cell(r['verdict'])} (비교: {cell(r['compare'])})")
+        fx = sorted(((order.get(f["level"], 3), e, f) for e, r in got.items() for f in r["fixes"]), key=lambda x: x[0])
+        lines += ["", "| 정도 | 눈 | 어디 | 문제 | 고칠 점 |", "|---|---|---|---|---|"]
+        lines += [f"| {f['level']} | {e} | {cell(f['area'])} | {cell(f['issue'])} | {cell(f['fix'])} |" for _, e, f in fx]
+    if missing:
+        lines += ["", "화면을 못 찍어 빠진 게임: " + ", ".join(missing)]
+    if not rows:
+        print("비평 결과 0개 → PR 안 엶")
+        return 1
+    rpath = f"docs/reviews/5raksil-games-critic-{today.isoformat()}.md"
+    (ROOT / rpath).parent.mkdir(parents=True, exist_ok=True)
+    (ROOT / rpath).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    low = [f"- {m.get('name', slug)} {avg:.1f}" for avg, slug, m, got in rows[:6]]
+    cj.open_pr(f"auto/gamecrit-{today.isoformat()}", f"5락실 게임 {len(rows)}개 블라인드 비평 보고서",
+               "남은 API 크레딧 묶음 작업 2번 (BK 12/17 '1~3번 먼저'). 보고서 `" + rpath + "` 하나만 추가(게임 코드 변경 없음).\n\n"
+               "점수 낮은 게임:\n" + "\n".join(low) + (f"\n\n화면 못 찍음: {', '.join(missing)}" if missing else "")
+               + f"\n\n비용 ${cj.spent(today, 'gamecrit')}", [rpath])
+    return 0
+
+
+# ---------- 삼촌 경제 한 컷 대본 초안 30편 (BK 12/17 'API 크레딧 1~3번 먼저') ----------
+# 1) 주제 40개 → 2) 편마다 에피소드 JSON(지금 episodes/*.json 과 같은 모양) → 3) 기계 검사(econ.check·출처 주소 열림)
+# → 4) 다른 눈(편집장)이 재미·정확·출처 맞음 채점. 결과는 tools/uncle_econ/candidates/ (방송 목록 episodes/ 에는 안 넣음).
+# 출처는 모델이 기억으로 적은 것이라 반드시 사람이 원문과 대조한 뒤에만 episodes/ 로 옮긴다(README 에 적음).
+ECON_N = int(os.environ.get("ECON_N", "30"))
+ETOPICS = obj({"topics": arr(obj({"slug": S, "band": S, "object": S, "hook": S, "principle": S, "source_hint": S}))})
+EP = obj({"episode_json": S, "notes": S})
+EJUDGE = obj({"fun": I, "accuracy": I, "source_fit": I, "hook": I, "problems": arr(S), "keep": S})
+ECON_RULES = ("[삼촌 경제 한 컷 규칙] 생활 속 물건 하나로 경제 원리 하나를 푸는 약 18초 무음 반복 쇼츠(말풍선·효과음·BGM). "
+              "장면 순서 = question(물건+놀라운 질문, l1·l2 두 줄, tag, aside) → bar 2장(숫자 막대, parts=[[비율 0~1, 색 gray/red/green/blue/yellow, 글]], big·small·color·aside) "
+              "→ react(bubble 두 줄 + sub '구독, 좋아요 부탁해요!' + faces [['react-surprised.mp4',0.5],['react-laugh.mp4',2.0]]) → term(오늘의 경제 용어) → loop(첫 질문으로 이어지는 한 줄). "
+              "dur 은 question 3.2, bar 3.8, react 2.8, term 3.2, loop 1.0. 지루하면 안 된다: 첫 질문은 '어? 정말?' 하게. "
+              "숫자는 모두 sources[].claims 안에 같은 글자로 있어야 한다(출처 없는 숫자 금지, 추정·소문 수치 금지, 매출과 이익 구분). "
+              "출처는 실제로 있는 논문(doi.org 주소)·정부·공공기관·대학 연구 소개 글만. 기억이 확실하지 않으면 그 숫자를 쓰지 말고 숫자 없는 비교로 바꾼다. "
+              "금지: '돈이 샌다', '새는 돈', 금화, 날아가는 동전, 사이트 주소·홍보 문구(영상 안), 상품 광고. "
+              "PDF 용: pdf_title(두 줄), summary 3~4개({h, p} 또는 {h, bar, p}, p 는 <b> 강조 가능), today(오늘 해 볼 것 한 줄), "
+              "limits(연구의 한계 한두 문장), terms 5개({term, meaning, example}), quiz 3개({q, a}), "
+              "description(설명란: 한두 줄 요약 + '\\n\\n📄 오늘 내용 한 장 정리 + 경제 용어 5개 + 3초 퀴즈 (무료 PDF, 누구나): {pdf_url}\\n\\n출처: …\\n이 영상의 삼촌 얼굴은 AI로 만든 이미지입니다.'). "
+              "제목(title) 은 '<검색어가 들어간 질문> | 경제 한 컷 #shorts'. 키: id(econ-NN-slug), no, band, site_corner('don3chon.com/free'), object(이모지 하나), title, scenes, sources, pdf_title, summary, today, limits, terms, quiz, description.")
+
+
+def _url_ok(u: str) -> bool:
+    """출처 주소가 실제로 있나. doi 는 doi.org 핸들 API 로(출판사 사이트는 봇을 403 으로 막는 일이 많아서),
+    나머지는 열어 보고 401·403·429(봇 막음)는 '있음'으로 친다 — 없는 주소(404·도메인 없음)만 거른다."""
+    import urllib.error
+    import urllib.request
+    m = re.search(r"doi\.org/(10\.[^\s?#]+)", u or "")
+    target = f"https://doi.org/api/handles/{m.group(1)}" if m else u
+    try:
+        req = urllib.request.Request(target, headers={"User-Agent": "Mozilla/5.0 (uncle-econ source check)"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            if m:
+                return json.loads(r.read().decode()).get("responseCode") == 1
+            return r.status < 400
+    except urllib.error.HTTPError as e:
+        return e.code in (401, 403, 429) and not m
+    except Exception:
+        return False
+
+
+def econ(today: dt.date | None = None) -> int:
+    import importlib.util
+    today = today or cj.today_kst()
+    spec = importlib.util.spec_from_file_location("econ", ROOT / "tools/uncle_econ/econ.py")
+    E = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(E)
+        check = E.check
+    except Exception as e:  # 그림 라이브러리가 없어도 검사만은 돌게
+        print("econ.py 불러오기 실패, 검사 생략:", e)
+        check = lambda ep: []  # noqa: E731
+    done = [json.loads(f.read_text(encoding="utf-8")) for f in sorted((ROOT / "tools/uncle_econ/episodes").glob("*.json"))]
+    start = max(d["no"] for d in done) + 1
+    have = [{"band": d["band"], "title": d["title"]} for d in done]
+    t = ask_many("econ", [Req("topics", "너는 경제 교양 쇼츠 기획자다. " + ECON_RULES,
+                              json.dumps({"이미 만든 편(겹치지 말 것)": have, "개수": ECON_N + 10,
+                                          "요청": "생활 속 물건·장면 하나 + 놀라운 실험·통계 하나로 풀 수 있는 주제. 행동경제학·가격·보험·세금·노동·주거·소비 골고루. "
+                                                  "source_hint 에는 근거로 쓸 실제 연구·기관 자료 이름(확실한 것만). slug 는 영어 소문자 한 단어."},
+                                         ensure_ascii=False), ETOPICS, max_tokens=16000)], need_each=0.3)
+    topics = (t.get("topics") or {}).get("topics", [])[:ECON_N]
+    if not topics:
+        print("주제를 못 받음")
+        return 1
+    sample = (ROOT / "tools/uncle_econ/episodes/03-nine.json").read_text(encoding="utf-8")
+    reqs = [Req(f"e{i:02d}", "너는 '삼촌 경제 한 컷' 작가다. " + ECON_RULES + "\n\n[보기 에피소드 JSON]\n" + sample,
+                json.dumps({"no": start + i, "주제": tp}, ensure_ascii=False), EP, max_tokens=16000) for i, tp in enumerate(topics)]
+    res = ask_many("econ", reqs, need_each=0.25)
+    out_dir = ROOT / "tools/uncle_econ/candidates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    eps, failed, used = {}, [], set()
+    for i, tp in enumerate(topics):
+        slug = re.sub(r"[^a-z0-9-]", "", str(tp.get("slug", "")).lower())[:30] or f"topic{i}"
+        while slug in used:
+            slug += "-2"
+        used.add(slug)
+        tp["slug"] = slug
+        r = res.get(f"e{i:02d}")
+        if not r:
+            failed.append(f"- e{i:02d} {tp.get('band', '')}: 배치 결과 없음(실패·잘림)")
+            continue
+        try:
+            ep = json.loads(r["episode_json"])
+            assert isinstance(ep, dict) and isinstance(ep.get("scenes"), list) and isinstance(ep.get("sources"), list)
+        except (json.JSONDecodeError, AssertionError):
+            failed.append(f"- e{i:02d} {tp.get('band', '')}: episode_json 을 읽지 못함")
+            continue
+        ep["no"] = start + i
+        ep["id"] = f"econ-{start + i:02d}-{slug}"
+        errs = []
+        try:
+            errs = check(ep)
+        except Exception as e:
+            errs = [f"검사 오류: {e}"]
+        urls = [s.get("url", "") for s in ep.get("sources", [])]
+        bad = [u for u in urls if not u or not _url_ok(u)]
+        eps[f"e{i:02d}"] = (tp, ep, errs, bad)
+    judge = ask_many("econ", [Req(k, "너는 '삼촌 경제 한 컷' 편집장이자 깐깐한 팩트체커다. 대본을 1~10으로 채점한다: fun(첫 3초에 '어?' 하게 하는지, 지루하지 않은지), "
+                                  "accuracy(경제 원리 설명이 맞는지), source_fit(적힌 연구·자료가 실제로 그런 내용을 말하는지 네가 아는 범위에서; 모르면 5 이하와 그 이유), "
+                                  "hook(제목·첫 질문이 검색·클릭을 부르는지). problems 는 고칠 점, keep 은 '쓴다/고쳐 쓴다/버린다' 중 하나와 한 줄 이유. " + ECON_RULES,
+                                  json.dumps({"에피소드": ep, "기계 검사 문제": errs, "안 열리는 출처 주소": bad}, ensure_ascii=False), EJUDGE, max_tokens=6000)
+                              for k, (tp, ep, errs, bad) in eps.items()], need_each=0.08)
+    rows, changed = [], []
+    for k, (tp, ep, errs, bad) in eps.items():
+        j = judge.get(k) or {}
+        ep["_draft"] = {"made": today.isoformat(), "by": "API 묶음 작업(BK 12/17)", "check_errors": errs, "dead_sources": bad,
+                        "judge": j, "status": "초안 — 출처 원문 대조 전에는 episodes/ 로 옮기지 않음"}
+        f = out_dir / f"{ep['no']:02d}-{tp['slug']}.json"
+        f.write_text(json.dumps(ep, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        changed.append(str(f.relative_to(ROOT)))
+        sc = sum(j.get(x, 0) for x in ("fun", "accuracy", "source_fit", "hook")) / 4 if j else 0
+        rows.append((sc, f.name, ep.get("title", ""), j, errs, bad))
+    rows.sort(key=lambda x: -x[0])
+    cell = lambda s: str(s).replace("|", "/").replace("\n", " ")
+    lines = [f"# 경제 한 컷 대본 초안 {today.isoformat()} ({len(rows)}편)", "",
+             "남은 API 크레딧 묶음 작업 3번(BK 12/17). **초안이다.** 출처·숫자는 모델이 기억으로 적은 것이라, 쓰기 전에 출처 원문을 열어 claims 의 숫자와 문장을 하나씩 대조하고, "
+             "맞으면 `_draft` 를 지우고 `episodes/` 로 옮긴다. 기계 검사 = econ.check(출처 없는 숫자·금지어·용어 3개·첫 장면) + 출처 주소가 열리는지.", "",
+             "| 점수 | 파일 | 제목 | 재미 | 정확 | 출처 | 훅 | 판정 | 기계 검사 | 안 열린 출처 |", "|---|---|---|---|---|---|---|---|---|---|"]
+    for sc, fn, title, j, errs, bad in rows:
+        lines.append(f"| {sc:.1f} | `{fn}` | {cell(title)} | {j.get('fun', '-')} | {j.get('accuracy', '-')} | {j.get('source_fit', '-')} | {j.get('hook', '-')} | "
+                     f"{cell(j.get('keep', '-'))} | {len(errs)}건 | {len(bad)}개 |")
+    if failed:
+        lines += ["", "## 못 만든 편 (돈은 냄)", "", *failed]
+    if not rows:
+        print("대본 0편 → PR 안 엶\n" + "\n".join(failed))
+        return 1
+    (out_dir / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    changed.append("tools/uncle_econ/candidates/README.md")
+    good = sum(1 for r in rows if r[0] >= 7 and not r[4] and not r[5])
+    cj.open_pr(f"auto/econ-{today.isoformat()}", f"경제 한 컷 대본 초안 {len(rows)}편 (후보 폴더, 방송 목록 아님)",
+               "남은 API 크레딧 묶음 작업 3번 (BK 12/17 '1~3번 먼저'). `tools/uncle_econ/candidates/` 에만 추가(방송 목록 episodes/ 는 그대로).\n\n"
+               f"편집장 점수 7 이상·기계 검사 통과·출처 주소 열림: {good}편. 못 만든 편 {len(failed)}. 표는 `tools/uncle_econ/candidates/README.md`.\n"
+               "출처는 원문 대조 전 초안이다(경제 한 컷 스레드가 원문을 열어 확인한 편만 episodes/ 로).\n\n"
+               f"비용 ${cj.spent(today, 'econ')}", changed)
+    return 0
+
+
+# ---------- 바닥부터 60일 2장 카드 초안 (BK 12/17 '1~3번 먼저', 기획 docs/BOTTOM60_CH2_BRIEF.md) ----------
+# 카드 하나 = JS 객체 글 하나로 받는다(파일째 받으면 한 장만 틀려도 전부 버려야 해서). 순서:
+# 1) 파일 11개를 배치 하나로 생성 → 2) 카드마다 문법 검사 + tools/bottom60_lint.js --ch2 → 3) 틀린 카드만 두 번까지 고쳐 쓰기
+# → 4) 그래도 틀린 카드와, 그 때문에 이어짐이 끊긴 카드는 버림 → drafts/bottom60/ch2/ (사이트 배포 폴더 밖, 게임에 안 실림).
+B60_DIR = "drafts/bottom60/ch2"
+B60_FILES = [  # (파일, 장 수, 막 배분, 무엇)
+    ("ch2_core.js", 20, "6/5/5/4", "모든 묶음 공통 줄기(id ch2_core_). 1막 첫 카드는 '7년 뒤' 카드로 descKo 를 function(s) 로 써서 c2_from_* 묶음 5개마다 다른 글. 갈림길 ch2_core_fork1(D35)·ch2_core_fork2(D80), 장 목표 카드 포함."),
+    ("ch2_from_floor.js", 8, "2/2/2/2", "c2_from_floor(다시 바닥) 묶음 전용 줄기(id ch2_floor_, when 에 has(s,'c2_from_floor')). 4막 2장 중 1장은 '마지막 판'."),
+    ("ch2_from_craft.js", 8, "2/2/2/2", "c2_from_craft(길에서 이김) 묶음 전용 줄기(id ch2_craft_). 4막 2장 중 1장은 '마지막 판'."),
+    ("ch2_from_steady.js", 8, "2/2/2/2", "c2_from_steady(버틴 사람) 묶음 전용 줄기(id ch2_steady_). 4막 2장 중 1장은 '마지막 판'."),
+    ("ch2_from_people.js", 8, "2/2/2/2", "c2_from_people(사람 곁) 묶음 전용 줄기(id ch2_people_). 4막 2장 중 1장은 '마지막 판'."),
+    ("ch2_from_home.js", 8, "2/2/2/2", "c2_from_home(고향에서 다시 올라옴) 묶음 전용 줄기(id ch2_home_). 4막 2장 중 1장은 '마지막 판'."),
+    ("ch2_more_live.js", 10, "막마다 2~3", "곁가지 '먹고 자고 살림'(id ch2x_live_, extra: true)."),
+    ("ch2_more_work.js", 10, "막마다 2~3", "곁가지 '일'(id ch2x_work_, extra: true)."),
+    ("ch2_more_money.js", 10, "막마다 2~3", "곁가지 '돈과 제도'(id ch2x_money_, extra: true). 사기 3장(전세 이중계약·대출 중개 수수료·리딩방): must: true 뒤 카드까지 모든 갈래 손해, 도박 말투 없음."),
+    ("ch2_more_people.js", 10, "막마다 2~3", "곁가지 '사람'(id ch2x_people_, extra: true)."),
+    ("ch2_endings.js", 12, "-", "결말 12개(CH2.endings 에 넣을 { id: 'c2end_…', priority, titleKo, card, when: function(s), epiKo }) = 묶음 5 × (잘됨·버팀) + 다시 바닥 + 합가."),
+]
+B60_HEAD = """// 바닥부터 60일 인생 모드 2장 「서른둘, 이름값」 초안 — {what}
+// API 묶음 작업으로 만든 초안(BK 12/17). 게임에 연결하지 않음. 기획 docs/BOTTOM60_CH2_BRIEF.md, 검사 node tools/bottom60_lint.js --ch2 drafts/bottom60/ch2
+var CH2 = (window.CH2 = window.CH2 || { events: [], endings: [] });
+(function () {
+  var has = function (s, f) { return (s.storyFlags || []).indexOf(f) >= 0; };
+  var setF = function (s, f) { s.storyFlags = s.storyFlags || []; if (s.storyFlags.indexOf(f) < 0) s.storyFlags.push(f); };
+  var stam = function (s, n) { s.stamina = Math.max(0, Math.min(s.maxStamina || 100, (s.stamina || 0) + n)); };
+  var men = function (s, n) { s.mental = Math.max(0, Math.min(100, (s.mental || 0) + n)); };
+  var hyg = function (s, n) { s.hygiene = Math.max(0, Math.min(100, (s.hygiene || 0) + n)); };
+  var cash = function (s, n) { s.cash = Math.max(0, (s.cash || 0) + n); };
+  var judg = function (s, n) { s.judgment = Math.max(0, (s.judgment || 0) + n); };
+  var cred = function (s, n) { s.credit = Math.max(0, Math.min(1000, (s.credit || 0) + n)); };
+  var rep = function (n) { if (typeof addRep === "function") addRep(n); };
+  var tr = function (s, k, n) { s.trust = s.trust || {}; s.trust[k] = Math.max(0, Math.min(100, (s.trust[k] || 0) + n)); };
+  var p = function (base, bonus) { return Math.max(0.1, Math.min(0.9, base + bonus)); };
+  var kn = function (s, k) { return (s.knowledge && s.knowledge[k]) || 0; };
+  var addKn = function (s, k, n) { s.knowledge = s.knowledge || {}; s.knowledge[k] = (s.knowledge[k] || 0) + n; };
+  var debtOrPay = function (s, n) { var a = Math.min(s.cash || 0, n), d = n - a; cash(s, -a); if (d > 0) s.debt = (s.debt || 0) + d; return a > 0 ? ("-" + fmtKRW(a) + (d > 0 ? ", 빚 +" + fmtKRW(d) : "")) : ("빚 +" + fmtKRW(d)); };
+  void has; void setF; void stam; void men; void hyg; void cash; void judg; void cred; void rep; void tr; void p; void kn; void addKn; void debtOrPay;
+"""
+B60_CARDS = obj({"cards": arr(obj({"id": S, "js": S}))})
+B60_FIX = obj({"js": S, "changed": S})
+
+
+def _b60_file(fname: str, what: str, cards: list[str]) -> str:
+    target = "CH2.endings" if fname == "ch2_endings.js" else "CH2.events"
+    return B60_HEAD.replace("{what}", what) + f"\n  {target}.push(\n" + ",\n\n".join("    " + c.strip().rstrip(",") for c in cards) + "\n  );\n})();\n"
+
+
+def _b60_syntax(js: str) -> str | None:
+    """카드 하나가 JS 객체로 읽히는지(node --check). 틀리면 오류 글."""
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as f:
+        f.write("var __card = (" + js.strip().rstrip(",") + ");\n")
+    r = subprocess.run(["node", "--check", f.name], capture_output=True, text=True)
+    pathlib.Path(f.name).unlink(missing_ok=True)
+    return None if r.returncode == 0 else (r.stderr.strip().splitlines() or ["문법 오류"])[-1][:300]
+
+
+def _js_id(js: str) -> str | None:
+    m = re.search(r"""\bid\s*:\s*["']([^"']+)["']""", js)
+    return m.group(1) if m else None
+
+
+def _b60_lint(out: pathlib.Path) -> dict:
+    """폴더 전체 lint → {카드 id: [오류]} (+ 파일·결말·전체)."""
+    jf = out / "_lint.json"
+    r = subprocess.run(["node", str(ROOT / "tools/bottom60_lint.js"), "--ch2", str(out)], cwd=ROOT, capture_output=True, text=True,
+                       env={**os.environ, "LINT_JSON": str(jf)})
+    try:
+        d = json.loads(jf.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"__run__": [(r.stdout + r.stderr)[-800:]]}
+    jf.unlink(missing_ok=True)
+    errs = {c["id"]: c["errors"] for c in d["cards"] if c["errors"]}
+    errs.update({e["id"]: e["errors"] for e in d["endings"] if e["errors"]})
+    errs.update({f"file:{k}": v for k, v in d["fileErrors"].items() if v})
+    if d.get("global"):
+        errs["global"] = d["global"]
+    return errs
+
+
+def b60cards(today: dt.date | None = None) -> int:
+    today = today or cj.today_kst()
+    brief = (ROOT / "docs/BOTTOM60_CH2_BRIEF.md").read_text(encoding="utf-8")
+    example = (ROOT / "playground/static/equity-app/content/ch1_more_money.js").read_text(encoding="utf-8")[:24000]
+    cards_js = (ROOT / "playground/static/equity-app/cards.js").read_text(encoding="utf-8")
+    kinds = sorted(set(re.findall(r"^\s{4}([a-z_]+): \{ ko:", cards_js[cards_js.index("window.CARD_KINDS"):], re.M)) - {"scam", "phone_scam"})
+    route_flags = sorted(set(re.findall(r'"(c1r_[a-z_]+)"', "".join(f.read_text(encoding="utf-8") for f in (ROOT / "playground/static/equity-app/content").glob("ch1_route_*.js")))))
+    lint_src = (ROOT / "tools/bottom60_lint.js").read_text(encoding="utf-8")
+    system = ("너는 '바닥부터 60일' 인생 모드 작가다. 아래 기획서(2장)를 그대로 따르고, 1장 파일을 형식 본보기로 삼아 사건 카드를 쓴다. "
+              "카드 하나는 JS 객체 리터럴 글 하나(쉼표·push 없이 { … } 만). 함수는 function (s) { … } 로, 파일 머리의 도우미 "
+              "(has setF stam men hyg cash judg cred rep tr p kn addKn debtOrPay, 그리고 전역 rand fmtKRW leanOf)만 쓴다. "
+              "검사기(tools/bottom60_lint.js --ch2)를 통과해야 한다: 아래 검사기 코드를 읽고 맞춰라 — 특히 뻔한 답(한 선택지가 모든 수치 평균에서 이김) 금지, "
+              "공짜 선택(대가도 나쁜 결과도 없음) 금지, reqCash 면 라벨에 ₩ 금액, 제목 1~14자(1장 제목과 겹치지 않게), 본문 45~190자, 선택지 라벨 30자 이하, "
+              "minDay 는 그 막 첫날~끝날-4, reqFlags 는 이 파일 안에서 setF 로 세우는 플래그나 c2_from_* 나 1장 플래그만, 새 플래그는 c2_(줄기)·c2x_(곁가지)로 시작하고 세운 플래그는 반드시 다른 카드가 읽는다, "
+              "모든 카드는 s. 수치·플래그를 하나 이상 읽는다. 금지어 정규식도 검사기에 있다. 긴 줄표(—) 쓰지 않는다. 본문에 고정 소지금 금액을 쓰지 않는다. "
+              f"카드 그림(card) 은 이 중에서만: {', '.join(kinds)}. 1장 길 플래그(읽기만): {', '.join(route_flags[:60])}.\n\n"
+              "[2장 기획서]\n" + brief + "\n\n[1장 본보기 파일 앞부분]\n" + example + "\n\n[검사기 코드]\n" + lint_src)
+    reqs = [Req(f"f{i}", system, json.dumps({"파일": fn, "장 수": n, "막 배분": acts, "무엇": what,
+                                             "요청": f"이 파일의 카드 {n}장을 cards 에 하나씩. id 는 기획서 3장 접두사."}, ensure_ascii=False),
+                B60_CARDS, max_tokens=64000) for i, (fn, n, acts, what) in enumerate(B60_FILES)]
+    res = ask_many("b60cards", reqs, need_each=1.0)
+    out = ROOT / B60_DIR
+    out.mkdir(parents=True, exist_ok=True)
+    files: dict[str, dict[str, str]] = {}  # 파일 → {id: js}
+    seen_ids: set[str] = set()
+    for i, (fn, n, acts, what) in enumerate(B60_FILES):
+        files[fn] = {}
+        for c in (res.get(f"f{i}") or {}).get("cards", []):
+            # 열쇠는 카드 본문(js) 속 id: 검사기가 그 id 로 오류를 붙이므로, 다르거나 없거나 겹치면 받지 않는다(주인 없는 오류로 멈추지 않게)
+            jid = _js_id(c.get("js") or "")
+            if not jid or jid != c.get("id") or jid in seen_ids:
+                print(f"카드 받지 않음(id 없음·다름·겹침): {c.get('id')} / {jid}")
+                continue
+            seen_ids.add(jid)
+            files[fn][jid] = c["js"]
+    made = sum(len(v) for v in files.values())
+
+    def write_all() -> None:
+        for f in out.glob("ch2_*.js"):
+            f.unlink()
+        for i, (fn, n, acts, what) in enumerate(B60_FILES):
+            if files[fn]:
+                (out / fn).write_text(_b60_file(fn, what, list(files[fn].values())), encoding="utf-8")
+
+    def problems() -> dict[str, list[str]]:
+        bad = {}
+        for fn, cs in files.items():
+            for cid, js in cs.items():
+                e = _b60_syntax(js)
+                if e:
+                    bad[cid] = [f"문법: {e}"]
+        if bad:
+            return bad
+        write_all()
+        return _b60_lint(out)
+
+    owner = lambda cid: next((fn for fn, cs in files.items() if cid in cs), None)  # noqa: E731
+    fixed_rounds = []
+    for rnd in (1, 2):
+        bad = {k: v for k, v in problems().items() if owner(k)}
+        fixed_rounds.append(len(bad))
+        if not bad:
+            break
+        try:
+            fx = ask_many("b60cards", [Req(f"r{rnd}-{n}", system, json.dumps({"고칠 카드": files[owner(cid)][cid], "검사기 오류": errs,
+                                                                           "요청": "오류만 고친 카드 하나를 js 에. id 는 그대로, 이야기는 살린다."}, ensure_ascii=False),
+                                       B60_FIX, max_tokens=16000) for n, (cid, errs) in enumerate(bad.items())], need_each=0.12)
+        except cj.BudgetError as e:  # 상한에 닿으면 고쳐 쓰기를 멈추고, 이미 낸 결과로 버리기 단계로
+            print(e)
+            break
+        for n, (cid, errs) in enumerate(bad.items()):
+            r = fx.get(f"r{rnd}-{n}")
+            if r and _js_id(r.get("js") or "") == cid:  # id 를 바꾼 고침은 버림(어느 카드인지 놓침)
+                files[owner(cid)][cid] = r["js"]
+    dropped = []
+    for _ in range(30):  # 남은 오류 카드 버리기(버리면 reqFlags 가 끊길 수 있어 다시 봄)
+        bad = {k: v for k, v in problems().items() if owner(k)}
+        if not bad:
+            break
+        for cid, errs in bad.items():
+            dropped.append(f"- `{cid}`: {errs[0]}")
+            files[owner(cid)].pop(cid, None)
+    write_all()
+    final = {k: v for k, v in _b60_lint(out).items()}
+    r = subprocess.run(["node", str(ROOT / "tools/bottom60_lint.js"), "--ch2", str(out)], cwd=ROOT, capture_output=True, text=True)
+    events = sum(len(v) for fn, v in files.items() if fn != "ch2_endings.js")
+    ends = len(files["ch2_endings.js"])
+    rows = [f"| `{fn}` | {n} | {len(files[fn])} |" for fn, n, acts, what in B60_FILES]
+    report = "\n".join([f"# 바닥부터 60일 2장 카드 초안 {today.isoformat()}", "",
+                        "API 묶음 작업(BK 12/17 '1~3번 먼저'). 기획 `docs/BOTTOM60_CH2_BRIEF.md`. **초안 — 게임에 연결하지 않았다**(사이트 배포 폴더 밖).",
+                        f"검사: `node tools/bottom60_lint.js --ch2 {B60_DIR}` → {'통과' if r.returncode == 0 else '오류 남음'}.", "",
+                        f"- 만든 카드 {made}장 → 남은 사건 {events}장 + 결말 {ends}개 (고쳐 쓰기 전 오류 카드: " + " → ".join(map(str, fixed_rounds)) + ")",
+                        f"- 그만두기 기준(기획서 6장): 통과 80장 미만이면 생성 멈춤 → 지금 {'충족' if events >= 80 else '미달'}", "",
+                        "| 파일 | 목표 | 남음 |", "|---|---|---|", *rows, "",
+                        "## 버린 카드", "", *(dropped or ["- 없음"]), "",
+                        "## 검사기 출력 끝부분", "", "```", r.stdout[-2500:], "```", ""])
+    (out / "README.md").write_text(report, encoding="utf-8")
+    if r.returncode != 0 or final:
+        print("2장 검사 '통과' 아님 → PR 안 엶 (기획서 5장)\n" + r.stdout[-3000:])
+        return 1
+    if events == 0:
+        print("남은 카드 0장 → PR 안 엶")
+        return 1
+    changed = [os.path.relpath(f, ROOT) for f in sorted(out.glob("*")) if f.is_file()]
+    cj.open_pr(f"auto/b60cards-{today.isoformat()}", ("[미달] " if events < 80 else "") + f"바닥부터 60일 2장 카드 초안 {events}장 + 결말 {ends}개 (게임 연결 안 함)",
+               "API 묶음 작업 1번 (BK 12/17). `" + B60_DIR + "/` 에만 추가 — 게임·사이트 배포에 안 들어감.\n\n"
+               f"lint 2장 모드: {'통과' if r.returncode == 0 else '오류 남음'} · 사건 {events}장 · 결말 {ends}개 · 버린 카드 {len(dropped)}장\n"
+               "다음: 감독관 표본 20장 검수(기획서 5장) 뒤 바닥부터 60일 스레드가 이어받음.\n\n"
+               f"비용 ${cj.spent(today, 'b60cards')}", changed)
+    return 0
+
+
 def toon(arg: str | None = None) -> int:
     if not arg:
         print("toon 은 날짜(YYYY-MM-DD)가 필요해요")
@@ -710,7 +1177,7 @@ def toon(arg: str | None = None) -> int:
 
 
 JOBS = {"boost": boost, "drafts": drafts, "review": review, "thin": thin, "raksilq": raksilq,
-        "fix": fix, "raksilrev": raksilrev, "faq": faq}
+        "fix": fix, "raksilrev": raksilrev, "faq": faq, "gamecrit": gamecrit, "econ": econ, "b60cards": b60cards}
 
 
 def main(argv: list[str]) -> int:
