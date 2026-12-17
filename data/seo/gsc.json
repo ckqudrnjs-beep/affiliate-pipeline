@@ -6938,5 +6938,165 @@
     }
    ]
   }
+ },
+ "2026-12-17": {
+  "sc-domain:don3chon.com": {
+   "clicks": 0,
+   "impressions": 4,
+   "position": 32.2,
+   "top_query": [
+    {
+     "key": "입는 전기담요",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 60.0
+    }
+   ],
+   "top_page": [
+    {
+     "key": "https://don3chon.com/",
+     "clicks": 0,
+     "impressions": 3,
+     "position": 23.0
+    },
+    {
+     "key": "https://don3chon.com/p/usb-heated-lap-blanket",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 60.0
+    }
+   ],
+   "sitemaps": [
+    {
+     "path": "https://don3chon.com/feed.xml",
+     "last_read": "2026-12-12",
+     "errors": 0,
+     "submitted": 41,
+     "indexed": 0
+    },
+    {
+     "path": "https://don3chon.com/sitemap.xml",
+     "last_read": "2026-12-15",
+     "errors": 0,
+     "submitted": 101,
+     "indexed": 0
+    }
+   ]
+  },
+  "sc-domain:5raksil.com": {
+   "clicks": 5,
+   "impressions": 115,
+   "position": 7.9,
+   "top_query": [
+    {
+     "key": "락실",
+     "clicks": 0,
+     "impressions": 5,
+     "position": 8.2
+    },
+    {
+     "key": "어려운 초성퀴즈",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 54.5
+    },
+    {
+     "key": "어려운 초성퀴즈 답",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 44.0
+    },
+    {
+     "key": "초성체",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 67.0
+    },
+    {
+     "key": "초성퀴즈 어려운거",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 46.0
+    }
+   ],
+   "top_page": [
+    {
+     "key": "https://5raksil.com/",
+     "clicks": 3,
+     "impressions": 44,
+     "position": 2.7
+    },
+    {
+     "key": "https://5raksil.com/en/guide/sky",
+     "clicks": 1,
+     "impressions": 12,
+     "position": 5.7
+    },
+    {
+     "key": "https://5raksil.com/games/pusher",
+     "clicks": 1,
+     "impressions": 2,
+     "position": 5.0
+    },
+    {
+     "key": "http://5raksil.com/",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 1.0
+    },
+    {
+     "key": "https://5raksil.com/about",
+     "clicks": 0,
+     "impressions": 6,
+     "position": 13.3
+    },
+    {
+     "key": "https://5raksil.com/en/sky",
+     "clicks": 0,
+     "impressions": 13,
+     "position": 5.7
+    },
+    {
+     "key": "https://5raksil.com/games/bag",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 1.0
+    },
+    {
+     "key": "https://5raksil.com/games/chosung",
+     "clicks": 0,
+     "impressions": 7,
+     "position": 26.4
+    },
+    {
+     "key": "https://5raksil.com/games/dodge",
+     "clicks": 0,
+     "impressions": 6,
+     "position": 8.8
+    },
+    {
+     "key": "https://5raksil.com/games/hansang",
+     "clicks": 0,
+     "impressions": 5,
+     "position": 4.6
+    }
+   ],
+   "sitemaps": [
+    {
+     "path": "https://5raksil.com/feed.xml",
+     "last_read": "2026-12-16",
+     "errors": 0,
+     "submitted": 22,
+     "indexed": 0
+    },
+    {
+     "path": "https://5raksil.com/sitemap.xml",
+     "last_read": "2026-12-16",
+     "errors": 0,
+     "submitted": 48,
+     "indexed": 0
+    }
+   ]
+  }
  }
 }
