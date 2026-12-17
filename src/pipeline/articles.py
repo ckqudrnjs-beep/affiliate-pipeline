@@ -385,7 +385,7 @@ ASSUME_MARK = re.compile(r"가정(?!용)|기준|[면]\s|[면][)·,]|[면]$")
 VAGUE_RULE_FROM = "2026-12-17"
 _COND_MARK = re.compile(r"가정(?!용)|기준|면(?=[\s)\]）·,?!]|$)")
 _COND_SPLIT = re.compile(r"[(\[（【,，?!\-–—|:]")
-_COND_WORD = re.compile(r"\d|주택용|저압|고압|부가세|기금|가구|혼자|맞벌이|하루|매일|주말|평일|겨울|여름|봄|가을|강풍|약풍|수면|휘발유|경유|LPG")
+_COND_WORD = re.compile(r"\d|주택용|저압|고압|부가세|기금|가구|혼자|맞벌이|하루|매일|주말|평일|겨울|여름|봄|가을|강풍|약풍|수면|휘발유|경유|LPG|아파트|원룸|빌라|중앙난방|개별난방|심야|할증|식구|해지|가입")
 
 
 def title_condition_ok(title: str) -> bool:
