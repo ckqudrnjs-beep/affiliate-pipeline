@@ -1167,19 +1167,78 @@
   // 군복 그림에서 올리브(초록 쪽) 부분만 골라 새 색·얼룩무늬로 바꿈(밝기는 원래 그림에서 → 주름·그늘 유지). 얼굴·장화·장갑·완장은 그대로.
   // 헬멧 = 몸 높이 위쪽 끝의 올리브 부분. 모두 같은 셰이더 하나(uniform 만 다름) → 새 프로그램·그리기 호출 없음.
   let cosOf = [];   // 사람 번호 → { suit, helmet, gun, tag } (ISLE_PROG 항목). 판(island-sim)에는 안 넘김
-  const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uHel, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel;
-float skH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float skN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(skH(i), skH(i + vec3(1, 0, 0)), f.x), mix(skH(i + vec3(0, 1, 0)), skH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(skH(i + vec3(0, 0, 1)), skH(i + vec3(1, 0, 1)), f.x), mix(skH(i + vec3(0, 1, 1)), skH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  // 12/17 BK '꾸미기 스킨 … 그럴 듯하게': 군복마다 무늬 종류(pat)가 다름 — 모두 우리가 만든 무늬(실제 군·다른 게임 무늬 아님). p = 쉬는 자세 몸 좌표(m) → 솔기 없음, 움직여도 무늬가 천에 붙어 있음
+  //  blot 숲 얼룩(가장자리 또렷한 덩어리 4색) · brush 붓질(가로로 긴 거친 획) · wave 물결 띠 · speck 고운 알갱이(모래·눈) · frag 각진 조각
+  const SKIN_PAT = { blot: 0, brush: 1, wave: 2, speck: 3, frag: 4 };
+  const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat;
+vec3 skH3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
+float skGd(vec3 i, vec3 f, vec3 o) { return dot(skH3(i + o) * 2.0 - 1.0, f - o); }
+float skG(vec3 p) { vec3 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  return 1.4 * mix(mix(mix(skGd(i, f, vec3(0, 0, 0)), skGd(i, f, vec3(1, 0, 0)), u.x), mix(skGd(i, f, vec3(0, 1, 0)), skGd(i, f, vec3(1, 1, 0)), u.x), u.y),
+    mix(mix(skGd(i, f, vec3(0, 0, 1)), skGd(i, f, vec3(1, 0, 1)), u.x), mix(skGd(i, f, vec3(0, 1, 1)), skGd(i, f, vec3(1, 1, 1)), u.x), u.y), u.z); }
+float skE(float v, float t) {
+#if __VERSION__ >= 300
+  float w = fwidth(v) * 0.7 + 0.002;
+#else
+  float w = 0.02;
+#endif
+  return smoothstep(t - w, t + w, v); }
+vec3 skPat(vec3 p, float h) {
+  vec3 A = uSkA, B = uSkB, C = uSkC, D = uSkD;
+  if (uSkPat < 0.5) {   // blot: 휘어진 큰 덩어리(약 20cm) + 거친 가장자리 + 작은 짙은 가지
+    vec3 w = p / 0.22 + 0.55 * vec3(skG(p / 0.45 + 3.1), skG(p / 0.45 + 7.7), skG(p / 0.45 + 1.3));
+    float n1 = skG(w) + 0.4 * skG(w * 2.2 + 5.0) + 0.14 * skG(p / 0.03);
+    float n2 = skG(w * 0.85 + 11.0) + 0.4 * skG(w * 2.4 + 9.0) + 0.14 * skG(p / 0.03 + 3.0);
+    float n3 = skG(w * 1.1 + 21.0) + 0.4 * skG(w * 2.6 + 2.0) + 0.14 * skG(p / 0.03 + 6.0);
+    vec3 c = mix(A, C, skE(n2, 0.16)); c = mix(c, D, skE(n3, 0.3)); return mix(c, B, skE(n1, 0.2));
+  }
+  if (uSkPat < 1.5) {   // brush: 가로로 길고(약 30cm) 세로로 얇은 붓 자국, 털 같은 끝
+    vec3 hz = p - uSkUp * h; float y = h + 0.18 * dot(hz, vec3(0.7, 0.0, 0.7));
+    vec3 q = hz / 0.32 + uSkUp * (y / 0.075);
+    float bristle = 0.22 * skG(vec3(hz / 0.25 + uSkUp * (y / 0.008)));
+    float n1 = skG(q) + 0.35 * skG(q * 2.3 + 4.0) + bristle;
+    float n2 = skG(q * 0.9 + 13.0) + 0.35 * skG(q * 2.1 + 8.0) + bristle;
+    vec3 c = mix(A, C, skE(n2, 0.22)); c = mix(c, B, skE(n1, 0.14)); return mix(c, D, skE(n1, 0.55));
+  }
+  if (uSkPat < 2.5) {   // wave: 물결처럼 휘는 가로 띠(약 18cm 간격), 군데군데 끊김
+    float s = sin(6.2832 * (h / 0.19 + 0.7 * skG(p / 0.5) + 0.2 * skG(p / 0.12)));
+    float m = skG(p / 0.32 + 40.0) + 0.15 * skG(p / 0.05);
+    float lt = skG(p / 0.24 + 60.0);
+    vec3 c = mix(A, C, skE(-s, 0.72) * skE(lt, -0.05)); c = mix(c, B, skE(s, 0.25) * skE(m, -0.25)); return mix(c, D, skE(s, 0.8) * skE(m, 0.2));
+  }
+  if (uSkPat < 3.5) {   // speck: 부드러운 밝은 구름(약 35cm) + 고운 알갱이(약 1.5cm), 멀면 평균색으로
+    float cl = skG(p / 0.35 + 30.0) + 0.5 * skG(p / 0.15 + 4.0);
+    vec3 c = mix(A, C, smoothstep(-0.05, 0.35, cl) * 0.85);
+    vec3 g = p / 0.032, gi = floor(g), r = skH3(gi), d = g - gi - (0.25 + 0.5 * r);
+    float dot1 = step(r.z, 0.42) * (1.0 - skE(length(d), 0.16 + 0.12 * r.x));
+    vec3 g2 = p / 0.085, gi2 = floor(g2), r2 = skH3(gi2 + 17.0), d2 = g2 - gi2 - (0.3 + 0.4 * r2);
+    float dot2 = step(r2.z, 0.22) * (1.0 - skE(length(d2) + 0.08 * skG(p / 0.01), 0.2 + 0.1 * r2.x));
+#if __VERSION__ >= 300
+    float far = smoothstep(0.25, 0.6, length(fwidth(g)));
+#else
+    float far = 0.0;
+#endif
+    c = mix(c, mix(B, A, 0.25), max(dot1 * (1.0 - far), dot2)); return mix(c, mix(c, B, 0.18), far);
+  }
+  // frag: 각진 조각(약 9cm 칸) — 칸 색을 큰 얼룩(약 30cm)이 정해 각진 덩어리로 뭉침
+  vec3 g = p / 0.09, gi = floor(g), gf = fract(g), id = gi; float d1 = 9.0;
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 o = vec3(x, y, z), v = o + skH3(gi + o) - gf; float d = dot(v, v); if (d < d1) { d1 = d; id = gi + o; } }
+  vec3 cp = (id + 0.5) * 0.09;
+  float k = 0.5 + 0.5 * (skG(cp / 0.3) + 0.35 * skG(cp / 0.13 + 3.0)) + (skH3(id + 5.0).x - 0.5) * 0.3;
+  float k2 = skG(cp / 0.22 + 31.0) + (skH3(id + 9.0).y - 0.5) * 0.4;
+  if (k2 > 0.42) return D;
+  return k < 0.36 ? C : k < 0.66 ? A : B;
+}
 vec3 isleSkin(vec3 c) {
   if (uSkOn + uHelOn < 0.5) return c;
   float w = smoothstep(0.0, 0.015, c.g - c.r * 0.92) * smoothstep(0.0, 0.015, c.g - c.b * 1.15) * step(0.004, c.g);
   if (w <= 0.0) return c;
-  float k = clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)) / uSkRef, 0.45, 1.7);
-  float h = (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y;
+  float k = mix(1.0, clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)) / uSkRef, 0.45, 1.7), 0.75);
+  vec3 p = vSkP * uSkS; float h = dot(p, uSkUp);
+  float hh = (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y;
   vec3 o = c;
-  if (uHelOn > 0.5 && h > uSkHel) o = uHel * k;
-  else if (uSkOn > 0.5) { vec3 q = vSkP * uSkS; float n = skN(q) * 0.65 + skN(q * 2.3 + 7.1) * 0.35; o = (n < 0.4 ? uSkB : n > 0.63 ? uSkC : uSkA) * k; }
+  if (uHelOn > 0.5 && hh > uSkHel) o = uHel * k * (0.9 + 0.1 * skG(p / 0.04) + 0.05 * skG(p / 0.011));   // 헬멧 천 덮개: 아주 옅은 얼룩·결
+  else if (uSkOn > 0.5) o = skPat(p, h) * k;
   return mix(c, o, w);
 }
 `;
@@ -1197,8 +1256,8 @@ vec3 isleSkin(vec3 c) {
       B = geo.userData.skBox = { up: new THREE.Vector3(ax === "x" ? 1 : 0, ax === "y" ? 1 : 0, ax === "z" ? 1 : 0), min: bb.min[ax], len: e[ax] };
     }
     if (!B) B = { up: new THREE.Vector3(0, 1, 0), min: 0, len: 1.8 };
-    const U = { uSkA: { value: new THREE.Color() }, uSkB: { value: new THREE.Color() }, uSkC: { value: new THREE.Color() }, uHel: { value: new THREE.Color() }, uSkOn: { value: 0 }, uHelOn: { value: 0 },
-      uSkRef: { value: ref }, uSkS: { value: 9 / B.len }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) } };
+    const U = { uSkA: { value: new THREE.Color() }, uSkB: { value: new THREE.Color() }, uSkC: { value: new THREE.Color() }, uSkD: { value: new THREE.Color() }, uHel: { value: new THREE.Color() }, uSkOn: { value: 0 }, uHelOn: { value: 0 },
+      uSkRef: { value: ref }, uSkS: { value: 1.8 / B.len }, uSkPat: { value: 0 }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) } };
     setSkin(U, cos);
     return U;
   }
@@ -1206,7 +1265,7 @@ vec3 isleSkin(vec3 c) {
   function setSkin(U, cos) {
     const s = cos && cos.suit, h = cos && cos.helmet;
     U.uSkOn.value = s ? 1 : 0; U.uHelOn.value = h ? 1 : 0;
-    if (s) { U.uSkA.value.set(s.a); U.uSkB.value.set(s.b); U.uSkC.value.set(s.c); }
+    if (s) { U.uSkA.value.set(s.a); U.uSkB.value.set(s.b); U.uSkC.value.set(s.c); if (s.d) U.uSkD.value.set(s.d); else U.uSkD.value.copy(U.uSkB.value).multiplyScalar(0.42); U.uSkPat.value = SKIN_PAT[s.pat] || 0; }
     if (h) U.uHel.value.set(h.col);
   }
   // 총 마감: 총 재질(공유 GM)의 마감별 복제본을 한 번만 만들어 바꿔 끼움(그리기 호출 그대로)
@@ -1227,6 +1286,169 @@ vec3 isleSkin(vec3 c) {
     const F = finMats(it);
     root.traverse(o => { if (!o.isMesh) return; if (o.material === GM.poly) o.material = F.poly; else if (o.material === GM.metal) o.material = F.metal; });
   }
+  // ───────── 꾸미기 미리보기(12/17 BK '캐릭터 모양으로 예쁘게 그럴 듯하게') ─────────
+  // 꾸미기 창(island-prog)이 부름: 진짜 병사 모델 + 판과 같은 무늬 셰이더(보이는 것 = 판에서 입는 것).
+  // 새 WebGL 문맥을 만들지 않고 본 렌더러로 화면 버퍼 귀퉁이에 그린 뒤 바로 2D 캔버스로 복사(drawImage). 창이 열린 동안 본 루프는 쉼(pvHold),
+  // 돌리기는 30fps 이하, 창을 닫으면 그리기 멈춤. 칸 그림(썸네일)은 처음 열 때 한 번만 그려 캔버스로 기억.
+  let pvHold = false;
+  window.__islePreview = (() => {
+    const PV_ID = 98, P = { n: 0, ms: 0, cpu: 0, max: 0, thumbMs: 0, thumbN: 0, compileMs: 0 };
+    let W = null, cv = null, cx = null, raf = 0, last = 0, ang = 0.55, spin = 1, drag = null, cos = {}, thumbs = null, busy = null;
+    const _v4 = [], _sc = [];
+    function ok() { return !!(renderer && SOLDIER && SOLDIER_MIX && assetsReady && window.THREE_EXT && window.THREE_EXT.SkeletonUtils && window.GAME_ASSETS && (!started || resultShown)); }
+    function grad(top, bot) {   // 뒷배경: 위는 밝은 청록 안개 → 아래 짙은 남색, 가운데 은은한 빛
+      const c = document.createElement("canvas"); c.width = 4; c.height = 256; const g = c.getContext("2d");
+      const L = g.createLinearGradient(0, 0, 0, 256); L.addColorStop(0, top); L.addColorStop(0.62, bot); L.addColorStop(1, "#060d12");
+      g.fillStyle = L; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+    function disc() {   // 발밑 받침: 가운데 밝고 가장자리로 사라지는 원 + 접지 그림자
+      const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), R = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+      R.addColorStop(0, "rgba(160,220,215,0.55)"); R.addColorStop(0.55, "rgba(90,160,160,0.22)"); R.addColorStop(0.8, "rgba(120,220,210,0.18)"); R.addColorStop(0.84, "rgba(120,220,210,0.02)"); R.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = R; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.Mesh(new THREE.CircleGeometry(0.95, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }));
+      m.position.y = 0.005; return m;
+    }
+    function build() {
+      if (W) return W;
+      const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 0.75, 0.1, 30);
+      sc.background = grad("#2b5a66", "#0f2630"); if (envMap) { sc.environment = envMap; }
+      sc.add(new THREE.HemisphereLight("#d6e8f2", "#3b3a30", 1.1));
+      const key = new THREE.DirectionalLight("#fff0da", 3.0); key.position.set(2.2, 3.4, 3.0); sc.add(key);   // 부드러운 앞 왼쪽 위 빛
+      const rim = new THREE.DirectionalLight("#9fe6ff", 3.4); rim.position.set(-2.4, 2.6, -3.2); sc.add(rim);   // 뒤에서 테두리 빛
+      const rim2 = new THREE.DirectionalLight("#ffd7a8", 1.4); rim2.position.set(2.8, 1.6, -2.4); sc.add(rim2);
+      const fill = new THREE.DirectionalLight("#b9d2ff", 0.6); fill.position.set(-3, 1.2, 2); sc.add(fill);
+      const floor = new THREE.Group(); floor.add(disc()); const cs = contactShadow(); cs.scale.setScalar(0.85); floor.add(cs); sc.add(floor);
+      const rig = window.GAME_ASSETS.createRiggedSoldierMesh("enemy", "bot"); if (!rig) return null;
+      rig.group.traverse(o => { if (o.isMesh && o.geometry && /Ring|Sphere|Capsule/.test(o.geometry.type)) { o.visible = false; o.castShadow = false; } });
+      if (rig.iceCage) rig.iceCage.visible = false;
+      cosOf[PV_ID] = cos;
+      const F = { id: PV_ID, ai: { state: "idle" } };
+      if (!dressSoldier(rig, 0, MATE_COL, F) || !rig.skU) return null;
+      if (rig.muzzleFlash) rig.muzzleFlash.visible = false;
+      if (rig.actions && rig.actions.idle) rig.actions.idle.play();
+      sc.add(rig.group);
+      const gunG = new THREE.Group(); sc.add(gunG); gunG.visible = false;
+      W = { sc, cam, rig, F, gunG, floor, gunId: undefined };
+      return W;
+    }
+    function gunInto(parent, it) {   // 적 손 총 틀(소총)을 복사해 마감 입히기
+      for (const c of parent.children.slice()) if (!c.isSprite) parent.remove(c);
+      const T = botGunTpl("rifle"); if (!T) return;
+      const c = T.clone(true); while (c.children.length) parent.add(c.children[0]);
+      applyGunFinish(parent, it);
+    }
+    function fitGun() {   // 총만 찍을 때: 옆모습, 가운데 높이 1.1m, 길이 0.8m 에 맞춤
+      const G = W.gunG; G.position.set(0, 0, 0); G.scale.setScalar(1); G.rotation.set(0, -Math.PI / 2 + 0.38, 0.06); G.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(G), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = 0.86 / Math.max(0.2, Math.hypot(sz.x, sz.z));
+      G.scale.setScalar(k); G.position.set(-c.x * k, 1.1 - c.y * k, -c.z * k);
+    }
+    function dress(c) {   // c = { suit, helmet, gun } (ISLE_PROG 항목)
+      setSkin(W.rig.skU, c);
+      const gid = c.gun ? c.gun.id : "";
+      if (W.gunId !== gid) { W.gunId = gid; gunInto(W.rig.weaponAnchor, c.gun); }
+    }
+    function pose(dt) {   // 마네킹 동작 → 병사 뼈(판과 같은 길). 테두리 빛 거리 계산이 본 사진기를 보므로 잠깐 미리보기 사진기 자리로
+      const r = W.rig, cp = camera.position.clone();
+      r.group.rotation.y = ang; r.group.updateMatrixWorld(true);
+      if (r.mixer) r.mixer.update(dt);
+      camera.position.copy(W.cam.position); try { r.postAnimate(dt, true, 0); } finally { camera.position.copy(cp); }
+    }
+    function frame(kind) {   // 사진기 구도: full 온몸 · head 머리·어깨 · gun 총만
+      const c = W.cam;
+      if (kind === "head") { c.fov = 24; c.position.set(0.55, 1.62, 1.55); c.lookAt(0, 1.5, 0); }
+      else if (kind === "gun") { c.fov = 24; c.position.set(0.0, 1.32, 2.6); c.lookAt(0, 1.1, 0); }
+      else if (kind === "card") { c.fov = 25; c.position.set(0.7, 1.2, 4.35); c.lookAt(0, 0.93, 0); }
+      else { c.fov = 27; c.position.set(0.55, 1.15, 5.0); c.lookAt(0, 0.86, 0); }
+    }
+    // 큰 무대 사진기: 고른 칸에 따라 부드럽게 다가감(헬멧 = 위쪽, 총 = 가슴 높이)
+    const FOC = { full: [0.55, 1.12, 5.3, 0.84, 27], helmet: [0.4, 1.45, 3.8, 1.22, 27], gun: [0.6, 1.25, 4.5, 0.98, 27] };
+    let focus = "full", fz = null;
+    function frameBig(dt) {
+      const T = FOC[focus] || FOC.full; if (!fz) fz = T.slice();
+      const a = dt > 0 ? 1 - Math.exp(-dt * 6) : 1; for (let i = 0; i < 5; i++) fz[i] += (T[i] - fz[i]) * a;
+      const c = W.cam; c.fov = fz[4]; c.position.set(fz[0], fz[1], fz[2]); c.lookAt(0, fz[3], 0);
+    }
+    // 본 렌더러로 화면 버퍼 왼쪽 아래 w×h 에 그리고 같은 순간 2D 캔버스로 복사(화면 버퍼를 지우기 전에 읽어야 해서 같은 함수 안에서)
+    // tile(x, y, w, h): 화면 버퍼의 (x, y)(왼쪽 아래 기준, 장치 픽셀)에 그림. 가위 안만 지워져 섬 그림 나머지는 그대로
+    function tile(x, y, w, h) {
+      const pr = renderer.getPixelRatio(), vp = renderer.getViewport(new THREE.Vector4()), sc = renderer.getScissor(new THREE.Vector4()), st0 = renderer.getScissorTest(), sm = renderer.shadowMap.autoUpdate;
+      W.cam.aspect = w / h; W.cam.updateProjectionMatrix();
+      renderer.setRenderTarget(null);
+      const X = (x + 0.01) / pr, Y = (y + 0.01) / pr, Ww = (w + 0.01) / pr, Hh = (h + 0.01) / pr;
+      renderer.setViewport(X, Y, Ww, Hh); renderer.setScissor(X, Y, Ww, Hh); renderer.setScissorTest(true); renderer.shadowMap.autoUpdate = false;
+      try { renderer.render(W.sc, W.cam); } finally { renderer.shadowMap.autoUpdate = sm; renderer.setScissorTest(st0); renderer.setScissor(sc); renderer.setViewport(vp); }
+    }
+    function draw(ctx, w, h) {   // 그리고 같은 순간 2D 캔버스로 복사(화면에 내보내기 전에 읽어야 해서 같은 함수 안에서)
+      const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
+      w = Math.min(w, sz.x); h = Math.min(h, sz.y);
+      tile(0, 0, w, h); ctx.drawImage(renderer.domElement, 0, sz.y - h, w, h, 0, 0, ctx.canvas.width, ctx.canvas.height);
+    }
+    function tick(now) {
+      raf = requestAnimationFrame(tick);
+      if (!cv || !cv.isConnected) return stop();
+      if (now - last < 33) return;   // 30fps 이하
+      const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+      if (!drag) ang += dt * 0.42 * spin;
+      const t0 = performance.now();
+      pose(dt); frameBig(dt); const t1 = performance.now(); draw(cx, cv.width, cv.height);
+      const ms = performance.now() - t0; P.n++; P.ms += ms; P.cpu += t1 - t0; P.max = Math.max(P.max, ms);
+    }
+    function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; pvHold = false; last = 0; }
+    function bindDrag(c) {   // 끌어서 돌리기(손을 떼면 다시 천천히)
+      if (c._pvd) return; c._pvd = 1;
+      c.addEventListener("pointerdown", e => { drag = { x: e.clientX, a: ang }; c.setPointerCapture && c.setPointerCapture(e.pointerId); });
+      c.addEventListener("pointermove", e => { if (drag) ang = drag.a + (e.clientX - drag.x) * 0.012; });
+      const up = () => { drag = null; }; c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up);
+    }
+    // 칸 그림: items = [{ key, slot, it }] → { key: 캔버스 } (한 번만 그림, 다음부터 기억한 것)
+    function makeThumbs(items, px) {
+      if (thumbs) return thumbs;
+      const t0 = performance.now(); thumbs = {};
+      const save = { gun: W.gunId, ang };
+      W.gunId = ""; gunInto(W.rig.weaponAnchor, null);
+      // 화면 버퍼에 바둑판처럼 여러 장을 그린 뒤 한꺼번에 복사(GPU 를 기다리는 횟수 = 판 수)
+      const sz = renderer.getDrawingBufferSize(new THREE.Vector2()), t = Math.min(px, sz.x, sz.y), cols = Math.max(1, Math.floor(sz.x / t)), per = cols * Math.max(1, Math.floor(sz.y / t));
+      const list = items.filter(e => e.slot !== "tag");
+      for (let i0 = 0; i0 < list.length; i0 += per) {
+        const batch = list.slice(i0, i0 + per);
+        batch.forEach(({ slot, it }, j) => {
+          setSkin(W.rig.skU, { suit: slot === "suit" ? it : null, helmet: slot === "helmet" ? it : null });
+          if (slot === "gun") { W.rig.group.visible = false; W.floor.visible = false; W.gunG.visible = true; gunInto(W.gunG, it); fitGun(); frame("gun"); }
+          else { W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; ang = slot === "helmet" ? 0.5 : 0.45; pose(0); frame(slot === "helmet" ? "head" : "card"); }
+          tile((j % cols) * t, Math.floor(j / cols) * t, t, t);
+        });
+        batch.forEach(({ key }, j) => {
+          const c = document.createElement("canvas"); c.width = c.height = px;
+          c.getContext("2d").drawImage(renderer.domElement, (j % cols) * t, sz.y - (Math.floor(j / cols) + 1) * t, t, t, 0, 0, px, px);
+          thumbs[key] = c; P.thumbN++;
+        });
+      }
+      W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; ang = save.ang; W.gunId = undefined; dress(cos);
+      P.thumbMs = performance.now() - t0;
+      return thumbs;
+    }
+    return {
+      ok,
+      stats() { return { renders: P.n, avgMs: P.n ? +(P.ms / P.n).toFixed(2) : 0, poseMs: P.n ? +(P.cpu / P.n).toFixed(2) : 0, px: cv ? cv.width + "x" + cv.height : "", maxMs: +P.max.toFixed(2), thumbMs: +P.thumbMs.toFixed(1), thumbN: P.thumbN, compileMs: +P.compileMs.toFixed(1), programs: renderer.info.programs ? renderer.info.programs.length : -1 }; },
+      // 창을 열 때: 캔버스·입은 것·칸 목록을 주면 준비 뒤 칸 그림을 돌려줌(Promise). 준비가 안 되면 null → 예전 2D 그림
+      open(canvas, c, items, px) {
+        if (!ok()) return null;
+        cos = c || {};
+        if (!build()) return null;
+        cv = canvas; cx = canvas.getContext("2d"); bindDrag(canvas);
+        dress(cos); pvHold = true;
+        const go = () => { if (!cv) return thumbs; const th = makeThumbs(items || [], px || 160); if (!raf && cv) { last = 0; raf = requestAnimationFrame(tick); } return th; };
+        if (busy) return busy.then(go);
+        if (thumbs) return Promise.resolve(go());
+        const t0 = performance.now(); frame("full");
+        busy = (renderer.compileAsync ? renderer.compileAsync(W.sc, W.cam).catch(() => {}) : Promise.resolve()).then(() => { P.compileMs = performance.now() - t0; busy = null; });
+        return busy.then(go);
+      },
+      set(c, canvas, foc) { cos = c || {}; if (foc) focus = FOC[foc] ? foc : "full"; if (W) dress(cos); if (canvas && canvas !== cv) { cv = canvas; cx = canvas.getContext("2d"); bindDrag(canvas); if (!raf && !busy) { last = 0; raf = requestAnimationFrame(tick); } } },
+      spin(on) { spin = on ? 1 : 0; },
+      close() { stop(); cv = null; cx = null; fz = null; },
+    };
+  })();
   function dressMeshy(rig, id, bandHex, f) {
     const model = rig.group.children[0], G = rig.group;
     const src = {}; model.traverse(o => { if (o.isBone) src[o.name.replace(/\./g, "")] = o; });
@@ -1272,6 +1494,7 @@ vec3 isleSkin(vec3 c) {
     });
     if (!ref) { G.remove(body); return false; }
     model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
+    rig.skU = skU;   // 꾸미기 미리보기(__islePreview)가 무늬만 바꿀 때
     rig.gear = addMeshyBand(body, ref, T, bandHex);
     rig.skins = [ref];
     const handR = T.RightHand, armL = T.LeftArm, armR = T.RightArm;
@@ -4137,6 +4360,7 @@ vec3 isleSkin(vec3 c) {
     requestAnimationFrame(loop);
     if (!st || !vis) return;
     bgmTick();
+    if (pvHold) return;   // 꾸미기 창이 열린 동안(미리보기가 본 렌더러를 씀) 섬 그리기 쉼
     if (Q.cap && now) { if (now - Q.lastDraw < 1000 / Q.cap - 4) return; Q.lastDraw = now; }   // 30fps 고정: 이번 장은 건너뜀(시간은 다음 장에 한꺼번에 셈)
     frameNo++;
     if (goFrames < 99 && ++goFrames === 3) $("loading-go").classList.add("hidden");
