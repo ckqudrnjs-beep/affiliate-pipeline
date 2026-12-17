@@ -218,8 +218,16 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
             err.append(f"검색어 '{q}'를 제목 맨 앞쪽(10자 안에서 시작)과 desc 에 그대로 넣기")
         err += tax_problems(a, q)
     err += source_problems(a)  # sources 를 적었으면 날짜와 상관없이 꾸러미 안이어야
-    if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")) and not ASSUME_MARK.search(a.get("title", "")):
-        err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'처럼 조건을 적거나 제목에서 숫자를 빼기")
+    if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")):
+        t = a.get("title", "")
+        if max(a.get("date", ""), a.get("updated", "")) >= VAGUE_RULE_FROM:
+            ok = title_condition_ok(t)
+        else:
+            ok = bool(ASSUME_MARK.search(t))
+        if not ok:
+            err.append("제목의 금액에 가정 조건이 없음: '7~8월 빼고 401kWh면 약 ○원'·'(월 1,200km·휘발유 1,850원 기준)'처럼 "
+                       "숫자나 구체적인 조건을 적거나 제목에서 숫자를 빼기. '(계산기 기준)'·'(위 가정)'처럼 무엇을 가정했는지 "
+                       "안 보이는 말은 조건으로 치지 않음")
     return err
 
 
@@ -370,7 +378,29 @@ def cadence_problems(arts: list[dict]) -> list[str]:
 # 가정 계산 숫자를 제목에 실제 결과처럼 쓰지 않기 (정책 검사 2026-11-27 공기청정기, 11/28 장거리 운전 글)
 ASSUME_RULE_FROM = "2026-11-28"
 WON = re.compile(r"\d[\d,.]*\s*(?:만|천)?\s*원")
-ASSUME_MARK = re.compile(r"가정|기준|[면]\s|[면][)·,]|[면]$")
+ASSUME_MARK = re.compile(r"가정(?!용)|기준|[면]\s|[면][)·,]|[면]$")
+# 12/17 정책 검사(전기요금 400kWh 글): '(계산기 기준)'이 위 검사를 통과했지만 실제 가정(7~8월 제외·주택용 저압·부가세·기금 포함)은 숨겼다.
+# 빈 말 목록으로 막으면 '(이 계산기 기준)'처럼 계속 새어서(감독관 3회), 거꾸로 조건 표시(가정·기준·~면) 바로 앞 같은 마디에
+# 숫자(금액 말고)나 구체적인 조건 낱말이 있어야만 조건으로 친다. 12/17 이후 쓰거나 고친 글부터.
+VAGUE_RULE_FROM = "2026-12-17"
+_COND_MARK = re.compile(r"가정(?!용)|기준|면(?=[\s)\]）·,?!]|$)")
+_COND_SPLIT = re.compile(r"[(\[（【,，?!\-–—|:]")
+_COND_WORD = re.compile(r"\d|주택용|저압|고압|부가세|기금|가구|혼자|맞벌이|하루|매일|주말|평일|겨울|여름|봄|가을|강풍|약풍|수면|휘발유|경유|LPG|아파트|원룸|빌라|중앙난방|개별난방|심야|할증|식구|해지|가입")
+
+
+def title_condition_ok(title: str) -> bool:
+    """제목에 '무엇을 가정했는지' 보이는 조건이 하나라도 있으면 True."""
+    t = WON.sub("#", title)  # 결과 금액 자체는 조건이 아니다
+    for m in _COND_MARK.finditer(t):
+        before = t[:m.start()]
+        o = max(before.rfind(c) for c in "([（【")
+        if o > max(before.rfind(c) for c in ")]）】"):  # 괄호 안이면 그 괄호 속 전체가 한 마디
+            seg = before[o + 1:]
+        else:
+            seg = _COND_SPLIT.split(before)[-1][-16:]
+        if _COND_WORD.search(seg):
+            return True
+    return False
 
 
 # 자동 글이 서로 비슷해 보이지 않게 (2026-11-20 BK, 애드센스 심사 중 "비슷한 글 반복" 방지)
