@@ -888,16 +888,16 @@ window.ISLE_TOWN = (() => {
       box(g, 0, 0.45, 0, 1.36, 0.4, 0.56, 0, 1, hex("#9a8a70"), { skip: "-y" });
       for (const sz of [-1, 1]) box(g, 0, 0.47, sz * 0.575, 1.37, 0.36, 0.012, 0, 1, hex(sz > 0 ? "#2f5f8a" : "#8a3a2a"), { skip: "-y" }); });   // 앞·뒤 가림 천
     out.stallGoods = mk(g => {   // 바구니(8각 통) + 물건 더미(눌린 20면체) — 귤·배추·양파·마늘·고추·조개
-      const ico = new THREE.IcosahedronGeometry(1, 0), IP = ico.attributes.position, GD = [["#e8862a", "#c8402e"], ["#8ab84a", "#2f6fa8"], ["#c89a5a", "#c8402e"], ["#ece6d6", "#2f6fa8"], ["#c8302a", "#c8402e"], ["#8a7a6a", "#2f6fa8"]];
+      const ico = new THREE.IcosahedronGeometry(1, 0), IP = ico.attributes.position, OP = new THREE.OctahedronGeometry(1, 0).attributes.position /* 7차: 폰 색 덩이는 8면체 */, GD = [["#e8862a", "#c8402e"], ["#8ab84a", "#2f6fa8"], ["#c89a5a", "#c8402e"], ["#ece6d6", "#2f6fa8"], ["#c8302a", "#c8402e"], ["#8a7a6a", "#2f6fa8"]];
       for (let k = 0; k < 6; k++) { const x = -1.08 + k * 0.43, z = (k % 2 ? 0.16 : -0.12), [gc, bc] = GD[k];
         cyl(g, x, 0.9, z, 0.19, 0.13, 8, hex(bc), 1, { open: true }); cyl(g, x, 0.9, z, 0.17, 0.005, 8, hex(bc, 0.6), 1);
         for (let m = LOW ? 3 : 0; m < 3; m++) { const ox = x + (m - 1) * 0.08, oz = z + (m % 2 ? 0.05 : -0.04), r = 0.11 + (m % 2) * 0.02, v0 = g.v, c0 = hex(gc);
           for (let i = 0; i < IP.count; i++) { const px = IP.getX(i), py = IP.getY(i), pz = IP.getZ(i); g.p.push(ox + px * r, 1.0 + py * r * 0.6 + 0.02 * m, oz + pz * r); g.n.push(px, py, pz); g.u.push(0, 0); const sh = 0.75 + 0.25 * (py + 1) / 2; g.c.push(c0[0] * sh, c0[1] * sh, c0[2] * sh); }
           for (let i = 0; i < IP.count; i++) g.i.push(v0 + i); g.v += IP.count; }
         // 5차: 다라이 안 색 다른 작은 덩이(고추·굵은소금·건어물) 2~3개
-        for (let m = 0; m < (LOW ? 2 : 3); m++) { const r = (0.045 + 0.015 * ((k + m) % 2)) * (LOW ? 1.8 : 1), ox = x + (m - 1) * 0.09 + 0.02, oz = z + (m % 2 ? -0.07 : 0.08), v0 = g.v, c0 = hex(["#b8281e", "#eeeae2", "#a8865a", "#c8402a", "#d8d2c2", "#7a5a3a"][(k * 2 + m) % 6]);
-          for (let i = 0; i < IP.count; i++) { const px = IP.getX(i), py = IP.getY(i), pz = IP.getZ(i); g.p.push(ox + px * r * (m === 2 ? 1.6 : 1), 1.07 + 0.012 * m + py * r * 0.55, oz + pz * r); g.n.push(px, py, pz); g.u.push(0, 0); const sh = 0.75 + 0.25 * (py + 1) / 2; g.c.push(c0[0] * sh, c0[1] * sh, c0[2] * sh); }
-          for (let i = 0; i < IP.count; i++) g.i.push(v0 + i); g.v += IP.count; } }
+        for (let m = 0; m < (LOW ? 2 : 3); m++) { const SP = LOW ? OP : IP; const r = (0.045 + 0.015 * ((k + m) % 2)) * (LOW ? 1.8 : 1), ox = x + (m - 1) * 0.09 + 0.02, oz = z + (m % 2 ? -0.07 : 0.08), v0 = g.v, c0 = hex(["#b8281e", "#eeeae2", "#a8865a", "#c8402a", "#d8d2c2", "#7a5a3a"][(k * 2 + m) % 6]);
+          for (let i = 0; i < SP.count; i++) { const px = SP.getX(i), py = SP.getY(i), pz = SP.getZ(i); g.p.push(ox + px * r * (m === 2 ? 1.6 : 1), 1.07 + 0.012 * m + py * r * 0.55, oz + pz * r); g.n.push(px, py, pz); g.u.push(0, 0); const sh = 0.75 + 0.25 * (py + 1) / 2; g.c.push(c0[0] * sh, c0[1] * sh, c0[2] * sh); }
+          for (let i = 0; i < SP.count; i++) g.i.push(v0 + i); g.v += SP.count; } }
       if (!LOW) for (const sx of [-1, 1]) { const x = sx * 0.95; cyl(g, x, 0.02, 0.05, 0.24, 0.42, 8, hex("#efece4"), 1); cyl(g, x, 0.44, 0.05, 0.17, 0.08, 8, hex("#e2ddd0"), 1); }   // 상판 밑 소금 자루 둘(가림 천 안)
       ico.dispose(); });
     out.canopy = mk(g => { const y = 2.3; face(g, [[-1.55, y - 0.25, 0.85], [1.55, y - 0.25, 0.85], [1.55, y + 0.15, 0], [-1.55, y + 0.15, 0]], 1, WHITE, { unit: [3.4, 1] }); face(g, [[1.55, y - 0.25, -0.85], [-1.55, y - 0.25, -0.85], [-1.55, y + 0.15, 0], [1.55, y + 0.15, 0]], 1, WHITE, { unit: [3.4, 1] });
@@ -1327,11 +1327,11 @@ window.ISLE_TOWN = (() => {
           for (let a = 0; a < nu; a++) for (let d = 0; d < nd; d++) { const u0 = -hx + 2 * hx * a / nu, u1 = -hx + 2 * hx * (a + 1) / nu, z0 = -hz + 2 * hz * d / nd, z1 = -hz + 2 * hz * (d + 1) / nd, tc = LC(y1, 1.05);
             cardG.tri4([W(u0, y1, z1), W(u1, y1, z1), W(u1, y1, z0), W(u0, y1, z0)], [0, 1, 0], UVc(n++), tc); }
           // 겉 카드 묶음(들쭉날쭉)
-          const rows = LOW ? [[0.5, 1.15], [-0.5, 1.15], [0, 1.78]] : [[0.5, 0.98], [-0.5, 0.98], [0.5, 1.45], [-0.5, 1.45], [0.25, 1.8], [-0.25, 1.8]];
+          const rows = LOW ? [[0.5, 1.15], [-0.5, 1.15], [0, 1.78]] : [[0.22, 1.86], [-0.22, 1.86]];   // 7차: PC 는 옆면 카드 빼고 윗선에만 듬성듬성(옆면 = 잎 무늬 면)
           rows.forEach(([lz, yr], ri) => { for (let u = -hx + 0.15, k = 0; u <= hx - 0.1; k++) { const h1 = hash(hs + ri * 13.1 + k * 3.7), h2 = hash(hs + ri * 7.3 + k * 5.9 + 1), h3 = hash(hs + ri * 2.9 + k * 1.3 + 2);
-              const r = (LOW ? 0.34 : 0.26) * (0.8 + 0.4 * h2), q = W(u, 0, lz + (h3 - 0.5) * 0.1), yy = G + yr + (h1 - 0.5) * 0.22 + (yr > 1.7 ? h2 * 0.16 : 0);
+              const r = (LOW ? 0.34 : 0.2) * (0.8 + 0.4 * h2), q = W(u, 0, lz + (h3 - 0.5) * 0.1), yy = G + yr + (h1 - 0.5) * 0.22 + (yr > 1.7 ? h2 * 0.16 : 0);
               cardBush(cardG, q[0], yy, q[2], r * 1.45, r * 1.05, hs + ri * 100 + k, (0.9 + 0.25 * h3) * (yr > 1.7 ? 1.2 : 1.05), (h1 - 0.5) * 0.52);   // 겉 잎이 속보다 밝게(검은 구멍처럼 안 보이게)
-              u += (LOW ? 0.62 : 0.42) * (0.6 + 0.8 * h1); } }); } } }
+              u += (LOW ? 0.62 : 0.7) * (0.6 + 0.8 * h1); } }); } } }
     if (cardG.v) { const m = new THREE.Mesh(cardG.geo(), M.cards); m.receiveShadow = true; m.castShadow = !LOW; if (!LOW) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: M.cards.map, alphaTest: 0.5 }); root.add(m); }   // 12/16 비평 r4: 잎 뭉치 사이 틈으로 보이는데 총알은 막히던 것 → 충돌 상자(1.8m) 크기의 속 덤불
     bake(PG.net, "leaf", by("net"), (o, p, c) => { rotY(o, p.x, G, p.z, p.rot); return c.set(["#ffffff", "#9ab8ff", "#ffc8a0"][Math.abs(Math.round(p.x)) % 3]); });   // r3: 무늬 없는 무광(잎 재질), 색은 꼭짓점에
     bake(PG.crane, "metal", [[-70, 250, 0.1], [10, 262, -0.05], [95, 245, 0.15]].map(([x, z, r]) => ({ x, z, r })), (o, p) => { o.position.set(p.x, -0.5, p.z); o.rotation.set(0, p.r, 0); });
