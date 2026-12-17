@@ -302,6 +302,8 @@ window.FPS_AUDIO = (() => {
   }
 
   return {
+    // 12/17 에잇섬 BK '소리가 안 들려': 사파리 등은 손가락·클릭 처리 안에서 resume 해야 풀림 → 그때 부르는 함수(추가만)
+    unlockAudio() { const c = ensure(); if (c && c.state !== "running") { try { c.resume().catch(() => {}); } catch (e) {} } try { if (c) { const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0); } } catch (e) {} return c ? c.state : "none"; },
     toggle() { enabled = !enabled; if (!enabled && bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } return enabled; },
     isEnabled() { return enabled; },
     toggleBgm() {
