@@ -1034,6 +1034,11 @@ def _b60_syntax(js: str) -> str | None:
     return None if r.returncode == 0 else (r.stderr.strip().splitlines() or ["문법 오류"])[-1][:300]
 
 
+def _js_id(js: str) -> str | None:
+    m = re.search(r"""\bid\s*:\s*["']([^"']+)["']""", js)
+    return m.group(1) if m else None
+
+
 def _b60_lint(out: pathlib.Path) -> dict:
     """폴더 전체 lint → {카드 id: [오류]} (+ 파일·결말·전체)."""
     jf = out / "_lint.json"
@@ -1076,8 +1081,17 @@ def b60cards(today: dt.date | None = None) -> int:
     out = ROOT / B60_DIR
     out.mkdir(parents=True, exist_ok=True)
     files: dict[str, dict[str, str]] = {}  # 파일 → {id: js}
+    seen_ids: set[str] = set()
     for i, (fn, n, acts, what) in enumerate(B60_FILES):
-        files[fn] = {c["id"]: c["js"] for c in (res.get(f"f{i}") or {}).get("cards", []) if c.get("id") and c.get("js")}
+        files[fn] = {}
+        for c in (res.get(f"f{i}") or {}).get("cards", []):
+            # 열쇠는 카드 본문(js) 속 id: 검사기가 그 id 로 오류를 붙이므로, 다르거나 없거나 겹치면 받지 않는다(주인 없는 오류로 멈추지 않게)
+            jid = _js_id(c.get("js") or "")
+            if not jid or jid != c.get("id") or jid in seen_ids:
+                print(f"카드 받지 않음(id 없음·다름·겹침): {c.get('id')} / {jid}")
+                continue
+            seen_ids.add(jid)
+            files[fn][jid] = c["js"]
     made = sum(len(v) for v in files.values())
 
     def write_all() -> None:
@@ -1115,8 +1129,7 @@ def b60cards(today: dt.date | None = None) -> int:
             break
         for n, (cid, errs) in enumerate(bad.items()):
             r = fx.get(f"r{rnd}-{n}")
-            m = re.search(r"""\bid\s*:\s*["']([^"']+)["']""", (r or {}).get("js", ""))
-            if r and m and m.group(1) == cid:  # id 를 바꾼 고침은 버림(어느 카드인지 놓침)
+            if r and _js_id(r.get("js") or "") == cid:  # id 를 바꾼 고침은 버림(어느 카드인지 놓침)
                 files[owner(cid)][cid] = r["js"]
     dropped = []
     for _ in range(30):  # 남은 오류 카드 버리기(버리면 reqFlags 가 끊길 수 있어 다시 봄)
