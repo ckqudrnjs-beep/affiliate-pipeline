@@ -1,0 +1,37 @@
+name: oss-radar
+
+# 상업용 오픈소스 주간 레이더 (BK 2026-12-17). 매주 월 06:30 KST, GitHub 공식 검색 API로 우리 일에 맞는
+# 인기 저장소를 모아 라이선스로 1차 판정 → docs/OSS_RADAR_WEEKLY.md. 아무것도 설치하지 않는다. Claude 토큰 0.
+# 깊은 검토는 저녁 정리에서 .claude/agents/oss-scout.md 가 맡는다(docs/OSS_RADAR.md).
+on:
+  schedule:
+    - cron: "30 21 * * 0"   # 월 06:30 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: main-writer
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 레이더
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: PYTHONPATH=src python -m pipeline.oss_radar >> "$GITHUB_STEP_SUMMARY"
+      - name: 저장
+        run: |
+          git config user.name "oss-radar-bot"
+          git config user.email "oss-radar-bot@users.noreply.github.com"
+          git add docs/OSS_RADAR_WEEKLY.md data/oss_radar/seen.json
+          git commit -m "오픈소스 레이더 $(TZ=Asia/Seoul date +%F)" || exit 0
+          git pull --rebase -q origin main
+          git push origin HEAD:main

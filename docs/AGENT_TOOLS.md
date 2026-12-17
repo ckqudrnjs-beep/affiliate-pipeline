@@ -93,3 +93,7 @@ BK 연결 순서: plan/TOOLS_SETUP_BK.md.
 
 
 정기 정찰은 다른 스레드의 `oss-radar`(Actions, 0토큰) + `oss-scout` 설계를 따른다(docs/OSS_RADAR.md, 이미 본 것 목록 = `config/oss_radar.json` 의 known). 이번 6차 판정도 그쪽 known 에 넣는다.
+
+## 7차: 상업용 오픈소스 정기 검토 (2026-12-17, BK "주기적으로 … 검토 보고서 만들어 주는 서치 에이전트")
+
+`oss-radar`(월 06:30 KST, GitHub 공식 검색, 토큰 0) → `docs/OSS_RADAR_WEEKLY.md` → 고른 것만 `oss-scout` 에이전트 깊은 검토 → BK. 설치는 하지 않는다. 이미 쓰는/뺀 도구 목록은 `config/oss_radar.json` `known` 에 모은다(이 문서 표가 바뀌면 같이 고침). 자세히 [OSS_RADAR.md](OSS_RADAR.md).
