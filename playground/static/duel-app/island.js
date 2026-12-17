@@ -396,10 +396,24 @@
   // 12/16 BK '플래그십 폰인데 시작하면 초반에 렉': 첫 몇 초에 하던 무거운 준비(총소리 파형 만들기·적 손 총 틀·처음 보이는 그림의 셰이더 번역)를
   // 시작 화면에서 쉬는 틈에 미리 함. 한 번에 하나씩 짧게(시작 화면 버튼이 굳지 않게)
   let warmJobs = null;
+  // 12/17 BK '소리가 안 들려': 클릭·키·터치 처리 안에서 모든 소리판을 깨움(사파리·일부 브라우저는 이때만 풀림). 다 깨어날 때까지 매번
+  let audioGestured = false;
+  (function audioGate() {
+    const wake = () => {
+      audioGestured = true;
+      let ok = true;
+      try { const c = SFX.unlock(); if (!c || c.state !== "running") ok = false; } catch (e) { ok = false; }
+      try { const A = AUD(); if (A && A.unlockAudio && A.unlockAudio() !== "running") ok = false; } catch (e) { ok = false; }
+      if (!gunAudioWarm) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach((a, i) => setTimeout(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); }, 120 + i * 90)); }   // 총소리 파형 미리(한 번에 하나씩 띄엄띄엄)
+      if (ok) ["pointerdown", "keydown", "touchend", "click"].forEach(ev => window.removeEventListener(ev, wake, true));
+    };
+    ["pointerdown", "keydown", "touchend", "click"].forEach(ev => window.addEventListener(ev, wake, true));
+  })();
   function idleWarm() {
     if (!warmJobs) {
       warmJobs = [];
-      if (!gunAudioWarm) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach(a => warmJobs.push(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); })); }
+      // 총소리 미리 만들기는 첫 클릭·터치 뒤에만(그 전에 소리판을 만들면 사파리 등에서 '멈춤'으로 굳어 소리가 안 남 — 12/17 BK)
+      if (!gunAudioWarm && audioGestured) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach(a => warmJobs.push(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); })); }
       Object.keys(S.WEAPONS).filter(w => w !== "fist" && S.WEAPONS[w].model).forEach(w => warmJobs.push(() => botGunTpl(w)));
       const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
       const run = dl => { let n = 0; while (warmJobs.length && (n++ === 0 || dl.timeRemaining() > 6)) { try { warmJobs.shift()(); } catch (e) {} } if (warmJobs.length) ric(run, { timeout: 300 }); };
