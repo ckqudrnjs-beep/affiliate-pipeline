@@ -128,7 +128,7 @@ class CreditBurnTest(unittest.TestCase):
             def fake(job, reqs, need_each):
                 got["ids"] = [r.cid for r in reqs]
                 got["imgs"] = sum(1 for b in reqs[0].user if b["type"] == "image")
-                sc = {k: 6 for k in B.CRIT["properties"]["scores"]["properties"]}
+                sc = {k: 6 for k in B.CRIT_KO}
                 return {r.cid: {"scores": sc, "verdict": "v", "compare": "c", "fixes": [{"level": "높음", "area": "첫 화면", "issue": "i", "fix": "f"}]} for r in reqs}
 
             out = pathlib.Path(d) / "out"

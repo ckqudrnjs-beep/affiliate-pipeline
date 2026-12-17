@@ -16,8 +16,8 @@ const HELPERS = `(() => {
   const until = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { const v = fn(); if (v) return v; } catch (e) {} await sleep(100); } throw new Error('시간 초과'); };
   const go = async () => {
     const b = document.querySelector('main button[id$="-go"], main button[id$="-start"]');
-    if (b) b.click();
-    await sleep(300);
+    if (b) { b.click(); await sleep(300); return true; }
+    return false;   // 버튼이 없으면 shootSet 이 게임 칸 가운데 누르기·스페이스로 시작해 본다
   };
   window.P = { sleep, until, go };
 })();`;
@@ -40,7 +40,13 @@ async function shootSet(browser, slug, phone) {
   const tag = phone ? 'phone' : 'pc';
   await page.screenshot({ path: path.join(dir, `${tag}-0.png`), timeout: 90000 });   // 첫 화면(시작 전)
   try {
-    await Promise.race([page.evaluate(`(async () => { ${R.run || 'await P.go();'} })()`), page.waitForTimeout(30000)]);
+    const hadBtn = await Promise.race([page.evaluate(`(async () => { ${R.run ? R.run + '; return true;' : 'return await P.go();'} })()`), page.waitForTimeout(30000).then(() => true)]);
+    if (!hadBtn) { // 시작 버튼이 없는 게임(딱 멈춰·올가미·반응속도 등): 게임 칸 가운데를 누르고 스페이스
+      const box = await page.evaluate(() => { const txt = [...document.querySelectorAll('main *')].find((x) => /^(시작|게임 시작|시작하기)$/.test((x.textContent || '').trim()) && x.getBoundingClientRect().width > 20); const el = txt || document.querySelector('main canvas, main .game, main [id$="-stage"], main [id$="-area"], main'); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(r.height / 2, 400) }; });
+      if (box) { if (phone) await page.touchscreen.tap(box.x, box.y); else await page.mouse.click(box.x, box.y); }
+      await page.keyboard.press('Space').catch(() => {});
+      errs.push('시작 버튼 없음 → 가운데 누르기·스페이스로 시작 시도');
+    }
   } catch (e) { errs.push('시작 실패: ' + e.message); }
   const waits = phone ? [6000] : [3000, 12000];
   for (let i = 0; i < waits.length; i++) {

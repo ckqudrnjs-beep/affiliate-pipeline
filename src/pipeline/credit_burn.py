@@ -707,21 +707,23 @@ def faq(today: dt.date | None = None) -> int:
 # 게임마다 실제 화면 5장(PC 첫 화면·3초·12초, 휴대폰 첫 화면·6초) + 소개·공략 일부를 Opus 에 보여 주고
 # 서로 다른 두 눈(장르 1위와 나란히 놓는 비평가 / 처음 들어온 10대)으로 점수와 고칠 목록을 받는다.
 # 결과는 docs/reviews/5raksil-games-critic-<날짜>.md 하나(코드는 안 고침) → 게임 품질 대기열(GAME_QUALITY §9) 입력.
-CRIT = obj({"scores": obj({"첫인상": I, "읽힘": I, "손맛": I, "그림": I, "휴대폰": I, "독창성": I}),
+CRIT_KO = {"first_look": "첫인상", "readable": "읽힘", "feel": "손맛", "art": "그림", "phone": "휴대폰", "original": "독창성"}
+CRIT = obj({"scores": obj({k: I for k in CRIT_KO}),
             "verdict": S, "compare": S,
             "fixes": arr(obj({"level": S, "area": S, "issue": S, "fix": S}))})
 CRIT_BASE = ("너는 5락실(5raksil.com, 설치 없는 무료 웹게임 사이트) 게임을 블라인드로 비평한다. 만든 사람 편을 들지 않는다. "
              "화면 5장(PC 1280x720: 시작 전·시작 3초·12초 / 휴대폰 390x844: 시작 전·6초)은 사람이 아무 입력도 하지 않은 채 찍었다. "
              "그래서 액션 게임이 금방 끝난 화면이 보일 수 있다 — 그건 감점하지 말고, 대신 '입력 없이도 무엇을 해야 하는지 보이나'를 본다. 휴대폰 세로에서 '가로로 돌려 주세요'가 뜨는 게임은 일부러 가로 전용이라 그것만으로 감점하지 말고, 그 안내 화면이 친절한지만 본다. "
              "화면에 보이는 것과 소개 글만 근거로 쓴다. 안 보이는 것은 짐작해 단정하지 말고 '화면으로는 확인 못 함'이라고 쓴다. "
-             "점수는 1~10(7 = 장르 상위권 무료 웹게임 수준, 9 = 장르 1위급). 손맛은 화면으로 짐작되는 반응·연출만. "
+             "점수(scores)는 1~10(7 = 장르 상위권 무료 웹게임 수준, 9 = 장르 1위급): first_look 첫인상, readable 화면 읽힘, feel 손맛, art 그림, phone 휴대폰, original 독창성. "
+             "info 의 '시작 확인' 이 '시작 안 됨' 이면 화면이 모두 시작 전이다 — 게임 진행 화면을 짐작하지 말고 첫 화면·안내만 평가하고 feel 은 5 로 둔다. 손맛은 화면으로 짐작되는 반응·연출만. "
              "그림 점수에는 'AI 티'(섞인 화풍·번들거림·뜻 없는 글자)를 감점으로 넣는다. "
              "fixes 는 중요한 순서로 5~10개, level 은 높음/중간/낮음, area 는 첫 화면·조작 안내·화면 읽힘·연출·휴대폰·그림·글 중 하나. "
              "고칠 점은 개발자가 바로 손댈 수 있게 구체적으로(어느 화면 어디를 무엇으로). compare 에는 비교한 장르 1위 게임 이름과 한 줄 차이. "
              "verdict 는 한 줄 판정. 한국어, 짧은 문장.")
 CRIT_EYES = {"rank": "너의 눈: 이 장르 1위 게임(웹·모바일)과 나란히 놓고 보는 깐깐한 게임 비평가.",
              "teen": "너의 눈: 유튜브 쇼츠를 보다 처음 들어온 14살. 3초 안에 무엇을 하는지 알고 계속하고 싶은지, 휴대폰에서 편한지를 본다."}
-CRIT_SKIP = {"pixelcard"}  # 게임이 아니라 도구
+CRIT_SKIP = {"pixelcard", "majority"}  # pixelcard = 도구, majority = 서버 /api/vote 가 있어야 화면이 나와 정적 빌드에선 오류 화면뿐(감독관 12/17)
 
 
 def _shots(slugs: list[str], out: str = "/tmp/gameshots") -> pathlib.Path:
@@ -753,6 +755,14 @@ def _img(png: pathlib.Path) -> dict:
     return {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": base64.b64encode(b.getvalue()).decode()}}
 
 
+def _same(a: pathlib.Path, b: pathlib.Path) -> bool:
+    """두 화면이 거의 같은가(시작이 안 된 게임 찾기)."""
+    from PIL import Image, ImageChops
+    x, y = Image.open(a).convert("L").resize((160, 90)), Image.open(b).convert("L").resize((160, 90))
+    h = ImageChops.difference(x, y).histogram()
+    return sum(n for v, n in enumerate(h) if v > 24) < 160 * 90 * 0.03
+
+
 def gamecrit(today: dt.date | None = None) -> int:
     today = today or cj.today_kst()
     games = {}
@@ -773,7 +783,8 @@ def gamecrit(today: dt.date | None = None) -> int:
             missing.append(slug)
             continue
         guide = ROOT / "playground/guides" / f"{slug}.md"
-        info = {"게임": m.get("name") or m.get("title"), "한 줄": m.get("short", ""), "소개": m.get("desc") or m.get("description", ""),
+        started = not (len(pics) >= 3 and _same(pics[0], pics[2]))
+        info = {"게임": m.get("name") or m.get("title"), "시작 확인": "시작됨" if started else "시작 안 됨(입력 없이 시작 못 함, 화면 모두 시작 전)", "한 줄": m.get("short", ""), "소개": m.get("desc") or m.get("description", ""),
                 "테스터 전용(아직 공개 전)": bool(m.get("hidden")),
                 "공략 글 앞부분": _front(guide.read_text(encoding="utf-8"))[1][:2500] if guide.is_file() else "",
                 "페이지 오류": " | ".join((shots / slug / f"{t}-errors.txt").read_text(encoding="utf-8")
@@ -793,12 +804,12 @@ def gamecrit(today: dt.date | None = None) -> int:
         avg = sum(sum(r["scores"].values()) / len(r["scores"]) for r in got.values()) / len(got)
         rows.append((avg, slug, m, got))
     rows.sort(key=lambda x: x[0])
-    keys = list(CRIT["properties"]["scores"]["properties"])
+    keys = list(CRIT_KO)
     lines = [f"# 5락실 게임 블라인드 비평 {today.isoformat()}", "",
              f"게임 {len(rows)}개, 게임마다 화면 5장(입력 없음) + 소개·공략 앞부분을 두 눈(장르 1위 비교 비평가 / 처음 온 14살)이 따로 봄. "
              "Opus 5.5 배치, 남은 API 크레딧 묶음 작업(BK 12/17). 코드는 안 고쳤고, 게임 품질 대기열(GAME_QUALITY §9) 입력용.", "",
              "주의: 화면만 본 비평이라 손맛·난이도는 짐작이다. 실제 고침은 게임별 스레드가 직접 플레이하며 비평 루프로 확인한다.", "",
-             "## 평균 점수 (낮은 순)", "", "| 게임 | 평균 | " + " | ".join(keys) + " | 한 줄 |", "|---|---|" + "---|" * len(keys) + "---|"]
+             "## 평균 점수 (낮은 순)", "", "| 게임 | 평균 | " + " | ".join(CRIT_KO[k] for k in keys) + " | 한 줄 |", "|---|---|" + "---|" * len(keys) + "---|"]
     for avg, slug, m, got in rows:
         per = [sum(r["scores"][k] for r in got.values()) / len(got) for k in keys]
         lines.append(f"| {m.get('name', slug)} (`{slug}`) | {avg:.1f} | " + " | ".join(f"{x:.1f}" for x in per)
@@ -812,6 +823,9 @@ def gamecrit(today: dt.date | None = None) -> int:
         lines += [f"| {f['level']} | {e} | {cell(f['area'])} | {cell(f['issue'])} | {cell(f['fix'])} |" for _, e, f in fx]
     if missing:
         lines += ["", "화면을 못 찍어 빠진 게임: " + ", ".join(missing)]
+    if not rows:
+        print("비평 결과 0개 → PR 안 엶")
+        return 1
     rpath = f"docs/reviews/5raksil-games-critic-{today.isoformat()}.md"
     (ROOT / rpath).parent.mkdir(parents=True, exist_ok=True)
     (ROOT / rpath).write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -892,17 +906,25 @@ def econ(today: dt.date | None = None) -> int:
     res = ask_many("econ", reqs, need_each=0.25)
     out_dir = ROOT / "tools/uncle_econ/candidates"
     out_dir.mkdir(parents=True, exist_ok=True)
-    eps = {}
+    eps, failed, used = {}, [], set()
     for i, tp in enumerate(topics):
+        slug = re.sub(r"[^a-z0-9-]", "", str(tp.get("slug", "")).lower())[:30] or f"topic{i}"
+        while slug in used:
+            slug += "-2"
+        used.add(slug)
+        tp["slug"] = slug
         r = res.get(f"e{i:02d}")
         if not r:
+            failed.append(f"- e{i:02d} {tp.get('band', '')}: 배치 결과 없음(실패·잘림)")
             continue
         try:
             ep = json.loads(r["episode_json"])
-        except json.JSONDecodeError:
+            assert isinstance(ep, dict) and isinstance(ep.get("scenes"), list) and isinstance(ep.get("sources"), list)
+        except (json.JSONDecodeError, AssertionError):
+            failed.append(f"- e{i:02d} {tp.get('band', '')}: episode_json 을 읽지 못함")
             continue
         ep["no"] = start + i
-        ep["id"] = f"econ-{start + i:02d}-{tp['slug']}"
+        ep["id"] = f"econ-{start + i:02d}-{slug}"
         errs = []
         try:
             errs = check(ep)
@@ -935,12 +957,17 @@ def econ(today: dt.date | None = None) -> int:
     for sc, fn, title, j, errs, bad in rows:
         lines.append(f"| {sc:.1f} | `{fn}` | {cell(title)} | {j.get('fun', '-')} | {j.get('accuracy', '-')} | {j.get('source_fit', '-')} | {j.get('hook', '-')} | "
                      f"{cell(j.get('keep', '-'))} | {len(errs)}건 | {len(bad)}개 |")
+    if failed:
+        lines += ["", "## 못 만든 편 (돈은 냄)", "", *failed]
+    if not rows:
+        print("대본 0편 → PR 안 엶\n" + "\n".join(failed))
+        return 1
     (out_dir / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     changed.append("tools/uncle_econ/candidates/README.md")
     good = sum(1 for r in rows if r[0] >= 7 and not r[4] and not r[5])
     cj.open_pr(f"auto/econ-{today.isoformat()}", f"경제 한 컷 대본 초안 {len(rows)}편 (후보 폴더, 방송 목록 아님)",
                "남은 API 크레딧 묶음 작업 3번 (BK 12/17 '1~3번 먼저'). `tools/uncle_econ/candidates/` 에만 추가(방송 목록 episodes/ 는 그대로).\n\n"
-               f"편집장 점수 7 이상·기계 검사 통과·출처 주소 열림: {good}편. 표는 `tools/uncle_econ/candidates/README.md`.\n"
+               f"편집장 점수 7 이상·기계 검사 통과·출처 주소 열림: {good}편. 못 만든 편 {len(failed)}. 표는 `tools/uncle_econ/candidates/README.md`.\n"
                "출처는 원문 대조 전 초안이다(경제 한 컷 스레드가 원문을 열어 확인한 편만 episodes/ 로).\n\n"
                f"비용 ${cj.spent(today, 'econ')}", changed)
     return 0

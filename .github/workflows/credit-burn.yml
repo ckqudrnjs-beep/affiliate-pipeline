@@ -9,7 +9,7 @@ on:
       only:
         description: "하나만 고르기: gamecrit / econ / b60cards (12/17) · review / raksilrev / drafts / raksilq / fix / faq (all 은 쓰지 않음 — 옛 작업까지 다시 돎)"
         required: true
-        default: gamecrit
+        default: ""
       reuse:
         description: "(선택) only 로 고른 작업이 이미 돈을 낸 배치 id 들, 쉼표로 (다시 읽기만)"
         required: false
