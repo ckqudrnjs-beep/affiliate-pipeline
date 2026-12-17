@@ -1866,7 +1866,7 @@ window.ISLE_SIM = (() => {
     f.quiet = spd * Math.min(1, ml) <= WALK_Q + 0.05 && f.fallT <= 0;
     const g = groundAt(w, f.x, f.z, f.y);
     if (ny <= g) {
-      if (!f.onGround && f.vy < -7) st.events.push({ type: "land", f: f.id, v: -f.vy });
+      if (!f.onGround && f.vy < -7) { st.events.push({ type: "land", f: f.id, v: -f.vy }); if (f.fallT <= 0) for (const o of st.fighters) if (o.ai && o !== f && o.alive && !(st.teamMode && o.team === f.team) && Math.hypot(o.x - f.x, o.z - f.z) < 20) o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id, step: 1 }; }   // 12/17 쿵 착지 20m
       ny = g; f.vy = 0; f.onGround = true; if (f.fallT > 0) { f.fallT = 0; st.events.push({ type: "landed", f: f.id }); }
     } else if (ny - g > 0.25 || f.vy > 0) f.onGround = false;
     else { ny = g; f.vy = 0; f.onGround = true; }   // 내리막에 붙어서(땅 위로 인정해야 달리며 내리막에서도 점프됨, 12/13 BK)

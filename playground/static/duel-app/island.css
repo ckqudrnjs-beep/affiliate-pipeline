@@ -117,7 +117,7 @@ body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; max-width: 44vw; font
 .slot .n { font-size: 14px; font-weight: 800; }
 .slot .k { position: absolute; top: 2px; right: 6px; opacity: .55; }
 .slot.empty { opacity: .45; }
-#keys-hint { position: absolute; left: 12px; bottom: 12px; font-size: 12px; opacity: .6; max-width: 26vw; line-height: 1.4; }
+#keys-hint { position: absolute; left: 12px; bottom: 12px; font-size: 12px; opacity: .6; max-width: calc(26vw / var(--hs, 1)); line-height: 1.4; word-break: keep-all; }
 
 /* 휴대폰 조작 */
 #touch { position: fixed; inset: 0; pointer-events: none; }

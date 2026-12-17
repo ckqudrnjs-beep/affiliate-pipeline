@@ -259,6 +259,7 @@ window.FPS_AUDIO = (() => {
 
   // 12/17 에잇섬 '소리 방향'(추가만): 다른 사람 총소리에 좌우·뒤(더 먹먹)·위아래층(천장 너머, 고음 깎임) 넣기.
   // 머리 전달 함수(HRTF)는 폰에 무거워 안 씀: 좌우 팬 + 거르개 두 개만
+  let stepLive = [];
   function dirOut(c, pan, back, thru) {
     let dest = masterGain;
     if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, (pan || 0) * (thru ? 0.5 : 1))); p.connect(masterGain); dest = p; }
@@ -532,6 +533,8 @@ window.FPS_AUDIO = (() => {
       const c = ensure(); if (!c || !noiseBuf) return;
       if (dist && dist > range) return;
       const t = c.currentTime, r = 0.9 + Math.random() * 0.2;
+      // 약한 폰: 동시에 울리는 남의 발소리는 6개까지(0.25초 안에 6개 넘으면 먼 것은 건너뜀)
+      if (dist) { stepLive = stepLive.filter(x => x.e > t); if (stepLive.length >= 6) { const far = stepLive.reduce((a, b) => (b.d > a.d ? b : a)); if (far.d <= dist) return; far.e = 0; } stepLive.push({ e: t + 0.25, d: dist }); }
       const k = dist ? Math.max(0, 1 - dist / range) * 0.9 : 0.8;
       const d = dist ? dirOut(c, pan, back, thru) : masterGain;
       const v = thru ? 1.25 : 1;   // 위층 '쿵쿵'은 저음이 남아 또렷

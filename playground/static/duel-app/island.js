@@ -3854,7 +3854,7 @@ vec3 isleSkin(vec3 c) {
   function stepSound(f, spd) {
     const w = st.world, gh = S.heightAt(w, f.x, f.z);
     if (-gh > 0.15 && f.y < 0.3) return { range: 22, surf: "water" };
-    const range = f.quiet ? 0 : f.sprint || spd > 5.8 ? 26 : f.ads ? 10 : 18;
+    const range = f.quiet ? 0 : f.sprint ? 26 : f.ads ? 10 : 18;   // island-sim noiseRange 와 같은 표(봇이 듣는 거리 = 내가 듣는 거리)
     const inRoom = S.roomAt && S.roomAt(w, f.x, f.z, 0) >= 0;
     const surf = inRoom ? "wood" : w.town ? "stone" : f.y - gh > 0.4 ? "wood" : "soft";   // 집 안 = 나무 마루, 소금장터 길·옥상 = 돌, 섬 = 풀·모래(상자·바위 위 = 나무)
     return { range, surf };
