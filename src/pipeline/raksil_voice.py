@@ -1246,7 +1246,7 @@ def publish_queued(day) -> int:
     from . import raksil_toon
     log[day.isoformat()] = {"id": vid, "slug": q.get("slug"), "title": q.get("title") or sn.get("title", ""),
                             "visibility": "schedule", "lines": [], "tts": "elevenlabs", "series": q.get("series", "toon"),
-                            "comment": raksil_toon.PIN}
+                            "comment": q.get("pin") or raksil_toon.PIN}   # 편마다 댓글 거리 (BK 12/17 댓글·공유 목표)
     LOG.parent.mkdir(parents=True, exist_ok=True)
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
     when = f"{at:%m/%d %H:%M} 공개 예약" if "publishAt" in status else "바로 공개"
@@ -1382,7 +1382,14 @@ def main(argv: list[str]) -> int:
         return hold_video(a[5:]) if a.startswith("hold:") else publish_now(a)
     if len(argv) >= 2 and argv[1] == "queued":  # queued [날짜] — 그날 예약된 병맛 편 공개 예약
         day = dt.date.fromisoformat(argv[2]) if len(argv) > 2 and argv[2] else today
-        return publish_queued(day)
+        rc = publish_queued(day)
+        if day.weekday() == 4:   # 금요일에 주말 병맛 편도 미리 처리 → 주말엔 크론이 없어도 기록·고정 댓글이 남음 (12/17)
+            q = _load(CFG, {}).get("queue") or {}
+            for k in (1, 2):
+                d2 = day + dt.timedelta(days=k)
+                if d2.isoformat() in q:
+                    publish_queued(d2)
+        return rc
     if len(argv) >= 4 and argv[1] == "short":
         rec, slug = pathlib.Path(argv[2]), argv[3]
         out = pathlib.Path(argv[4]) if len(argv) > 4 else pathlib.Path(f"media/raksil_voice/{slug}-short.mp4")
