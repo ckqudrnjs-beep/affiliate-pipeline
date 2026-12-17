@@ -1295,9 +1295,9 @@ window.ISLE_TOWN = (() => {
     if (QL > 0) bake(PG.stallGoods, "leaf", by("stall"), (o, p) => rotY(o, p.x, G, p.z, p.rot));   // 12/17: 바구니·물건 더미·소금 자루
     bake(PG.benchW, "planks", by("bench"), (o, p) => rotY(o, p.x, G, p.z, p.rot)); bake(PG.benchF, "metal", by("bench"), (o, p) => rotY(o, p.x, G, p.z, p.rot));
     for (const p of by("stool")) { if (QL < 2) {   // 5차: 폰(낮음)은 모델 대신 상자 다리 넷 + 앉는 판(원통 말고)
-        const wg = B.get("paintwood", p.x, p.z, "trim"), c = Math.cos(p.rot), sn = Math.sin(p.rot), wc = hex("#d2d0ca"), sc = hex("#e2e0da");   // 6차: PC 모델(흰 회색 칠)과 같은 빛
+        const wg = B.get("leaf", 0, 0), c = Math.cos(p.rot), sn = Math.sin(p.rot), wc = hex("#d8d6d0"), sc = hex("#d8d6d0");   // 8차: 무늬 없는 밝은 회색(PC 모델 흰 회색과 같게)   // 6차: PC 모델(흰 회색 칠)과 같은 빛
         for (const [lx, lz] of [[-0.14, -0.14], [0.14, -0.14], [0.14, 0.14], [-0.14, 0.14]]) box(wg, p.x + lx * c + lz * sn, G + 0.27, p.z - lx * sn + lz * c, 0.022, 0.27, 0.022, p.rot, 1, wc, { skip: "-y+y" });
-        box(wg, p.x, G + 0.56, p.z, 0.19, 0.02, 0.19, p.rot, TILE.paintwood, sc, {}); continue; }
+        box(wg, p.x, G + 0.56, p.z, 0.19, 0.02, 0.19, p.rot, 1, sc, {}); continue; }
       streetP.push({ key: "stool", x: p.x, y: G, z: p.z, rot: p.rot, w: 0.4, h: 0.58, d: 0.42, t: WHITE }); cyl(FB.metal, p.x, G, p.z, 0.18, 0.56, 8, hex("#9aa0a0"), 1); }
     bake(PG.pole, "concrete", by("pole").map(p => ({ ...p, sd: ((T.poles || []).find(q => q.x === p.x && q.z === p.z) || {}).sd })), (o, p) => rotY(o, p.x, G, p.z, p.sd === "n" || p.sd === "s" ? Math.PI / 2 : 0));
     bake(PG.lamp, "metal", by("lamp"), (o, p) => rotY(o, p.x, G, p.z, p.z > 110 ? Math.PI / 2 : p.x < 0 ? 0 : Math.PI));
@@ -1327,11 +1327,11 @@ window.ISLE_TOWN = (() => {
           for (let a = 0; a < nu; a++) for (let d = 0; d < nd; d++) { const u0 = -hx + 2 * hx * a / nu, u1 = -hx + 2 * hx * (a + 1) / nu, z0 = -hz + 2 * hz * d / nd, z1 = -hz + 2 * hz * (d + 1) / nd, tc = LC(y1, 1.05);
             cardG.tri4([W(u0, y1, z1), W(u1, y1, z1), W(u1, y1, z0), W(u0, y1, z0)], [0, 1, 0], UVc(n++), tc); }
           // 겉 카드 묶음(들쭉날쭉)
-          const rows = LOW ? [[0.5, 1.15], [-0.5, 1.15], [0, 1.78]] : [[0.22, 1.86], [-0.22, 1.86]];   // 7차: PC 는 옆면 카드 빼고 윗선에만 듬성듬성(옆면 = 잎 무늬 면)
+          const rows = [[0.24, 1.8], [-0.24, 1.8], [0, 1.82]];   // 8차: 폰도 옆면 카드 빼고 윗선만(역광 누런 조각), 작고 낮게 촘촘   // 7차: PC 는 옆면 카드 빼고 윗선에만 듬성듬성(옆면 = 잎 무늬 면)
           rows.forEach(([lz, yr], ri) => { for (let u = -hx + 0.15, k = 0; u <= hx - 0.1; k++) { const h1 = hash(hs + ri * 13.1 + k * 3.7), h2 = hash(hs + ri * 7.3 + k * 5.9 + 1), h3 = hash(hs + ri * 2.9 + k * 1.3 + 2);
-              const r = (LOW ? 0.34 : 0.2) * (0.8 + 0.4 * h2), q = W(u, 0, lz + (h3 - 0.5) * 0.1), yy = G + yr + (h1 - 0.5) * 0.22 + (yr > 1.7 ? h2 * 0.16 : 0);
-              cardBush(cardG, q[0], yy, q[2], r * 1.45, r * 1.05, hs + ri * 100 + k, (0.9 + 0.25 * h3) * (yr > 1.7 ? 1.2 : 1.05), (h1 - 0.5) * 0.52);   // 겉 잎이 속보다 밝게(검은 구멍처럼 안 보이게)
-              u += (LOW ? 0.62 : 0.7) * (0.6 + 0.8 * h1); } }); } } }
+              const r = (LOW ? 0.19 : 0.15) * (0.8 + 0.4 * h2), q = W(u, 0, lz + (h3 - 0.5) * 0.1), yy = G + yr + (h1 - 0.5) * 0.22 + (yr > 1.7 ? h2 * 0.06 : 0);
+              cardBush(cardG, q[0], yy, q[2], r * 1.4, r * 0.8, hs + ri * 100 + k, (0.8 + 0.15 * h3) * 0.95, (h1 - 0.5) * 0.52);   // 겉 잎이 속보다 밝게(검은 구멍처럼 안 보이게)
+              u += (LOW ? 0.5 : 0.4) * (0.6 + 0.8 * h1); } }); } } }
     if (cardG.v) { const m = new THREE.Mesh(cardG.geo(), M.cards); m.receiveShadow = true; m.castShadow = !LOW; if (!LOW) m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: M.cards.map, alphaTest: 0.5 }); root.add(m); }   // 12/16 비평 r4: 잎 뭉치 사이 틈으로 보이는데 총알은 막히던 것 → 충돌 상자(1.8m) 크기의 속 덤불
     bake(PG.net, "leaf", by("net"), (o, p, c) => { rotY(o, p.x, G, p.z, p.rot); return c.set(["#ffffff", "#9ab8ff", "#ffc8a0"][Math.abs(Math.round(p.x)) % 3]); });   // r3: 무늬 없는 무광(잎 재질), 색은 꼭짓점에
     bake(PG.crane, "metal", [[-70, 250, 0.1], [10, 262, -0.05], [95, 245, 0.15]].map(([x, z, r]) => ({ x, z, r })), (o, p) => { o.position.set(p.x, -0.5, p.z); o.rotation.set(0, p.r, 0); });
