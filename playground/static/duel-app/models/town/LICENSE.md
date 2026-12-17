@@ -19,3 +19,17 @@ All models below come from Poly Haven and are licensed **CC0 1.0 Universal**. Do
 | `shelves` (작은 선반) | Painted Wooden Shelves (`painted_wooden_shelves`) | Kirill Sannikov | 524 | https://polyhaven.com/a/painted_wooden_shelves |
 
 원본 파일 주소 형식: `https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/<asset>/<asset>_1k.gltf`, `.../Models/gltf/4k/<asset>/<asset>.bin`, `https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/<asset>/<asset>_diff_1k.jpg`.
+
+## 거리 소품 / Street props — `street.glb`, `street_atlas.jpg`, `street_atlas_512.jpg` (2026-12-17, CC0 1.0)
+
+에잇섬 '소금장터' 광장 좌판 뒤 장사 의자·닫힌 가게 말린 셔터(island-town.js `SM`). 모두 Poly Haven 모델, 라이선스 **CC0 1.0 Universal**(https://polyhaven.com/license). Downloaded 2026-12-17 (glTF 1K: `.gltf` + `.bin` + diffuse JPEG only).
+- `street.glb` (≈52KB): 모양만(자리·법선·무늬 자리, KHR_mesh_quantization), 바닥 가운데 = 원점, 앞 = +z. 셔터는 원본의 낙서 재질(graffiti) 조각을 빼고 민 셔터 조각만 씀.
+- `street_atlas.jpg` (1024×512, 2×1 칸 512) · `street_atlas_512.jpg` (512×256): 각 모델 diffuse 1K 를 칸 크기로 줄여 붙임.
+- 나무 살 의자·가로등·좌판·표지석·가스관·창 둘레·세로 간판은 모델이 아니라 코드로 만든 우리 모양(island-town.js).
+
+| glb 이름 | Poly Haven asset | Authors | 삼각형 | Source |
+|---|---|---|---|---|
+| `stool` (좌판 뒤 장사 의자) | Painted Wooden Stool (`painted_wooden_stool`) | Kirill Sannikov | 676 | https://polyhaven.com/a/painted_wooden_stool |
+| `shutter` (닫힌 가게 셔터) | Rollershutter Door (`rollershutter_door`, 민 셔터 조각만) | MP (Poly Haven) | 552 | https://polyhaven.com/a/rollershutter_door |
+
+원본 파일 주소 형식: `https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/<asset>/<asset>_1k.gltf` (+ `.bin`, `textures/<asset>_diff_1k.jpg`).

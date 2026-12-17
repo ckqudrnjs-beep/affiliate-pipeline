@@ -1231,7 +1231,18 @@ window.ISLE_SIM = (() => {
         const bw = box(px, pz - hd + 0.12, hw, 0.12, 0, 0.9, "deckwall", G + 0.55); void bw;
         for (const sx of [-1, 1]) for (const sz of [-1, 1]) addCyl(world, px + sx * (hw - 0.2), pz + sz * (hd - 0.2), 0.14, G - 0.5, G + 3.4, "post");
         const rf = addBox(world, px, pz, hw + 0.6, hd + 0.6, 0, G + 3.4, G + 3.7, "roof"); rf.nm = 1; rf.nb = 1; rf.rf = 1;
-        it.push({ k: "pavilion", x: px, z: pz, hw, hd }); } }
+        it.push({ k: "pavilion", x: px, z: pz, hw, hd }); }
+      // 12/17 BK '밀물 끝 광장 소품을 실사로': 나무 살 의자(0.84m, 앉는 판 0.46m) · 마을 표지석(1.45m) · 좌판 뒤 장사 의자(Poly Haven CC0 모델 그림).
+      // 자리 고정(난수 안 씀), 막힌 자리는 건너뜀. 총알 모양 = 그린 모양(앉는 판 + 등판)
+      for (const [x, z, rot] of [[0, -21.2, 0], [0, -8.6, Math.PI], [-20, -6.5, Math.PI / 2], [21, -24.5, -Math.PI / 2], [-6.6, 8, Math.PI / 2], [8.1, 10.5, -Math.PI / 2], [-25.5, -38, 0.25], [26, 12.5, Math.PI - 0.2], [-14, 13.5, Math.PI], [12, -44.5, 0]]) {
+        if (!free(x, z, 1.0)) continue;
+        const c = Math.cos(rot), s = Math.sin(rot), bq = [x - 0.245 * s, z - 0.245 * c];
+        const bn = addBox(world, x, z, 0.85, 0.3, rot, G - 0.5, G + 0.84, "bench"); bn.sh = [shapeBox(x, z, 0.85, 0.22, rot, G + 0.42, G + 0.475), shapeBox(bq[0], bq[1], 0.85, 0.035, rot, G + 0.5, G + 0.84), ...[-0.74, 0.74].flatMap(lx => [[0.19, 0.035, G + 0.65], [-0.22, 0.04, G + 0.84], [0.02, 0.22, G + 0.65, G + 0.6]].map(([lz, hz, y1, y0]) => shapeBox(x + lx * c + lz * s, z - lx * s + lz * c, 0.035, hz, rot, y0 === undefined ? G - 0.5 : y0, y1)))];   // 앉는 판·등판·옆 틀(앞다리·뒷기둥·팔걸이)만 — 틀 사이·밑은 뚫려 보임
+        it.push({ k: "bench", x, z, rot });
+      }
+      { const x = 3.2, z = -25.6, rot = 0.12; if (free(x, z, 1.5)) { const mk = box(x, z, 1.2, 0.55, rot, 1.45, "marker"); mk.sh = [shapeBox(x, z, 1.18, 0.52, rot, G - 0.5, G + 0.2), shapeBox(x, z, 1.0, 0.2, rot, G + 0.2, G + 1.45)]; it.push({ k: "marker", x, z, rot }); } }   // 총알: 받침돌 + 비석 판(그린 모양)
+      for (const o of it.slice()) if (o.k === "stall" && inRect(T_SQUARE, o.x, o.z)) { const c = Math.cos(o.rot), s = Math.sin(o.rot), lx = 0.55, lz = -1.05, x = o.x + lx * c + lz * s, z = o.z - lx * s + lz * c;
+        if (!blockedAt(world, x, z, 0.3)) { const st = addCyl(world, x, z, 0.2, G - 0.5, G + 0.58, "stool"); st.sh = [{ t: "cyl", x, z, r: 0.19, y0: G - 0.5, y1: G + 0.58 }]; it.push({ k: "stool", x, z, rot: o.rot + 0.4 }); } } }
     // 포구 둑: 컨테이너 무더기·생선 상자·어시장 지붕(기둥 8 + 지붕판)·계류 기둥(그림만)
     { for (const [x, z, rot, n] of [[-120, 104, 0.02, 2], [-112.5, 104.5, -0.03, 1], [-60, 100, Math.PI / 2, 1], [-30, 108, 0.05, 2], [-22.5, 107.5, 0.0, 1], [92, 104, Math.PI / 2 + 0.04, 2], [120, 106, 0.01, 1], [127, 106.5, 0.0, 2]]) P.container(x, z, rot, n, Math.floor(RT() * 5));
       const fx = 55, fz = 106;   // 어시장 지붕 18 × 10
