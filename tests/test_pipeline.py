@@ -294,6 +294,17 @@ class ArticleDataTest(unittest.TestCase):
         for t in ("운전 전날 점검", "강풍 4시간·수면 20시간이면 약 2,160원", "효율 85% 가정 시 약 22원"):
             self.assertEqual(articles.validate({**base, "title": t}, set(), set(), set()), [], t)
 
+    def test_title_money_vague_marker(self):  # 정책 검사 2026-12-17: '(계산기 기준)'은 무엇을 가정했는지 안 보임
+        from pipeline import articles
+        base = {"slug": "x", "date": "2026-11-28", "updated": "2026-12-17", "desc": "d", "body": "## a\n## b\n" + "가" * 700}
+        for t in ("1kWh만 넘겨도 약 6,780원 더? (계산기 기준)", "한 달 2,000원? (가정)", "한 달 2,000원 (삼촌 계산 기준)"):
+            bad = articles.validate({**base, "title": t}, set(), set(), set())
+            self.assertTrue(any("가정 조건" in e for e in bad), t)
+        for t in ("1kWh만 넘겨도 약 6,780원 더? (7~8월 뺀 주택용 저압·세금 포함 가정)",
+                  "연비 차이는 (월 1,200km·휘발유 1,850원 기준)", "실내 20도 기준 난방비 3만 원"):
+            bad = articles.validate({**base, "title": t}, set(), set(), set())
+            self.assertFalse(any("가정 조건" in e for e in bad), t)
+
     def test_human_voice_rules(self):  # BK 12/14 '어필리에이트 상관없이 애드센스를 위해, AI 글이 아닌 사람 냄새' (12/15 글부터)
         from pipeline import articles
         good = ("## 고지서 보고 놀란 날\n저는 요금표를 다시 찾아 계산해 봤어요. 제가 놓친 건 기후환경요금이었죠.\n"

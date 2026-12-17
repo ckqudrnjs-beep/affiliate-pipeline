@@ -218,8 +218,13 @@ def validate(a: dict, product_slugs: set[str], calc_slugs: set[str], article_slu
             err.append(f"검색어 '{q}'를 제목 맨 앞쪽(10자 안에서 시작)과 desc 에 그대로 넣기")
         err += tax_problems(a, q)
     err += source_problems(a)  # sources 를 적었으면 날짜와 상관없이 꾸러미 안이어야
-    if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")) and not ASSUME_MARK.search(a.get("title", "")):
-        err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'처럼 조건을 적거나 제목에서 숫자를 빼기")
+    if a.get("date", "") >= ASSUME_RULE_FROM and WON.search(a.get("title", "")):
+        t = a.get("title", "")
+        if max(a.get("date", ""), a.get("updated", "")) >= VAGUE_RULE_FROM:
+            t = VAGUE_MARK.sub("", t)
+        if not ASSUME_MARK.search(t):
+            err.append("제목의 금액에 가정 조건이 없음: '○○이면 약 ○원'·'(7~8월 뺀 주택용 저압 가정)'처럼 실제 조건을 적거나 "
+                       "제목에서 숫자를 빼기. '(계산기 기준)'처럼 조건이 안 보이는 말은 조건으로 치지 않음")
     return err
 
 
@@ -371,6 +376,11 @@ def cadence_problems(arts: list[dict]) -> list[str]:
 ASSUME_RULE_FROM = "2026-11-28"
 WON = re.compile(r"\d[\d,.]*\s*(?:만|천)?\s*원")
 ASSUME_MARK = re.compile(r"가정|기준|[면]\s|[면][)·,]|[면]$")
+# 12/17 정책 검사(전기요금 400kWh 글): '(계산기 기준)'이 위 검사를 통과했지만 실제 가정(7~8월 제외·주택용 저압·세금 포함)은 숨겼다.
+# 무엇을 가정했는지 안 알려 주는 말은 조건 표시로 치지 않는다.
+VAGUE_RULE_FROM = "2026-12-17"
+VAGUE_MARK = re.compile(r"(?:계산기|사이트|삼촌|단순|대략|어림|우리\s*집|우리)\s*(?:으로|로)?\s*(?:계산\s*)?(?:기준|가정)"
+                        r"|[(\[]\s*(?:가정|기준)\s*(?:계산|값|치)?\s*[)\]]")
 
 
 # 자동 글이 서로 비슷해 보이지 않게 (2026-11-20 BK, 애드센스 심사 중 "비슷한 글 반복" 방지)
