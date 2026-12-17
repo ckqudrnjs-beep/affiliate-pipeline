@@ -1086,11 +1086,15 @@ def b60cards(today: dt.date | None = None) -> int:
             for h, (part, k) in enumerate((("1막·2막 카드만", (n + 1) // 2), ("3막·4막 카드만", n // 2))):
                 if fn == "ch2_endings.js":
                     part = ("결말 앞 6개(묶음 floor·craft·steady 의 잘됨·버팀)", "결말 뒤 6개(묶음 people·home 의 잘됨·버팀 + 다시 바닥 + 합가)")[h]
+                if fn == "ch2_core.js":  # 두 반쪽이 같은 플래그 이름을 쓰게(앞 반이 세우고 뒤 반이 읽음), 갈림길 id 는 고정
+                    part += (". 두 반쪽 공통 약속: 갈림길 id 는 ch2_core_fork1(D35, 앞 반)·ch2_core_fork2(D80, 뒤 반) 그대로. "
+                             "fork1 선택은 c2_f1_safe / c2_f1_push / c2_f1_side 중 하나를 세우고, 뒤 반 카드 중 3장 이상이 이 셋을 읽어 결과가 갈린다. "
+                             "fork2 선택은 c2_f2_keep / c2_f2_jump 를 세운다. 장 목표는 c2_goal_name(앞 반에서 세움)·c2_goal_keep. 이 밖의 새 플래그는 같은 반 안에서만 세우고 읽는다")
                 halves.append((f"h{i}-{h}", fn, k, what, part))
         print("비어 돌아온 파일 → 반씩 다시 청함: " + ", ".join(fn for _, fn, _, _ in missing))
         try:
             more = ask_many("b60cards", [Req(cid, system, json.dumps({"파일": fn, "장 수": k, "무엇": what, "이번 몫": part,
-                                                                      "요청": f"이 파일 카드 중 '{part}' {k}장을 cards 에 하나씩. id 는 기획서 3장 접두사, 다른 몫과 겹치지 않게 막 번호를 id 에 넣는다."}, ensure_ascii=False),
+                                                                      "요청": f"이 파일 카드 중 '{part}' {k}장을 cards 에 하나씩. id 는 기획서 3장 접두사, 다른 몫과 겹치지 않게 막 번호를 id 에 넣는다(갈림길 ch2_core_fork1·fork2 는 예외, 그대로)."}, ensure_ascii=False),
                                              B60_CARDS, max_tokens=64000) for cid, fn, k, what, part in halves], need_each=0.6)
         except cj.BudgetError as e:
             print(e)
