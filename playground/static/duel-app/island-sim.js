@@ -1459,7 +1459,7 @@ window.ISLE_SIM = (() => {
       crouch: false, sprint: false, ads: false, hp: 100, armor: 0, alive: true, kills: 0, dmgDone: 0,
       slots: [null, null], cur: 0, ammo: { light: 0, heavy: 0, shell: 0 }, frags: 0, smokes: 0, bandages: 0, healUsed: false,
       reloadT: 0, fireCd: 0, healT: 0, throwCd: 0, prevFire: false, prevJump: false, prevUse: false,
-      placement: 0, killedBy: null, deathT: 0, hurtT: -9, moveSpd: 0, inBush: false, outT: 0, fallT: 0,
+      placement: 0, killedBy: null, deathT: 0, hurtT: -9, slowT: 0, moveSpd: 0, inBush: false, outT: 0, fallT: 0,
       input: blankInput(), ai: null,
       team: id, downed: false, reviveT: 0, revBy: -1, reviving: -1, downBy: null, downT: 0,
       veh: -1, seat: -1, prevEnter: false,
@@ -1691,6 +1691,7 @@ window.ISLE_SIM = (() => {
     if (opt.noKill) toHp = Math.max(0, Math.min(toHp, tgt.hp - 1));   // 차가 부서져 튕겨 나갈 땐 바로 죽지 않음
     tgt.hp -= toHp;
     tgt.hurtT = st.time;
+    if (!opt.zone && dmg > 0) tgt.slowT = 0.3;   // 12/18 맞으면 0.3초 이동 감속(사람·봇 동일)
     if (att) att.dmgDone += dmg;
     if (tgt.healT > 0) tgt.healT = 0;   // 맞으면 붕대 끊김
     st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, x: opt.x, y: opt.y, z: opt.z, armor: tgt.armor > 0, zone: !!opt.zone });
@@ -1840,6 +1841,8 @@ window.ISLE_SIM = (() => {
     if (f.healT > 0) spd = 2.2;
     // 12/17 BK '유령 스텝': 조용히 걷기(누르고 있기 / 휴대폰 스틱 살살) = 3.0m/s, 발소리 없음. 조용함은 '내가 내려는 빠르기'로 정함(화면 빠르기·기기와 무관)
     if (inp.walk && !f.downed) spd = Math.min(spd, WALK_Q);
+    const qSpd = spd;
+    if (f.slowT > 0) { f.slowT = Math.max(0, f.slowT - dt); spd *= 0.72; }
     const depth = -heightAt(w, f.x, f.z);
     if (depth > 0.3) spd *= 0.6;
     const sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
@@ -1876,7 +1879,7 @@ window.ISLE_SIM = (() => {
       if (ri >= 0) { const r = w.rooms[ri], cl = roomLocal(r, nx, nz)[1] > r.hd ? r.lintel : r.ceil; if (f.y + 0.3 < cl && ny + hgt > cl && !(r.hole && inHole(r, nx, nz))) { ny = cl - hgt; if (f.vy > 0) f.vy = 0; } } }   // 2층 계단 위(바닥 구멍)는 천장 없음
     f.moveSpd = Math.hypot(nx - f.x, nz - f.z) / Math.max(dt, 1e-4);
     f.x = nx; f.z = nz;
-    f.quiet = spd * Math.min(1, ml) <= WALK_Q + 0.05 && f.fallT <= 0;
+    f.quiet = qSpd * Math.min(1, ml) <= WALK_Q + 0.05 && f.fallT <= 0;
     const g = groundAt(w, f.x, f.z, f.y);
     if (ny <= g) {
       if (!f.onGround && f.vy < -7) { st.events.push({ type: "land", f: f.id, v: -f.vy }); if (f.fallT <= 0) for (const o of st.fighters) if (o.ai && o !== f && o.alive && !(st.teamMode && o.team === f.team) && Math.hypot(o.x - f.x, o.z - f.z) < 20) o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id, step: 1 }; }   // 12/17 쿵 착지 20m
