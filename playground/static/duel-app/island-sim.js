@@ -2056,6 +2056,12 @@ window.ISLE_SIM = (() => {
     if (!f.onGround) s *= 1.8;
     if (f.crouch) s *= 0.75;
     if (def.scope && !f.ads) s = def.spread;
+    // 12/18 첫발 정확도·끊어 쏘기 보상: 멈춰서 1~2발 끊어 쏘면 더 정확(산탄·비조준 저격 제외), 3발째(연사)부터는 원래대로
+    if (!def.pellets && !(def.scope && !f.ads) && f.onGround) {
+      const still = clamp(1 - f.moveSpd / 1.2, 0, 1);
+      const k = f.rcK || 0;
+      if (still > 0 && k < 2) s *= 1 - (k < 1 ? 0.65 : 0.35) * still;
+    }
     return s + (f.bloom || 0);
   }
   // 거리별 피해 배율: fall = [줄기 시작, 끝, 끝 배율]. 사거리(range) 뒤 0.6배 구간은 끝 배율에서 절반까지 더 줄어듦
@@ -2073,7 +2079,8 @@ window.ISLE_SIM = (() => {
     const spread = currentSpread(f, def);
     f.bloom = Math.min(0.035, (f.bloom || 0) + (def.auto ? 0.0035 : 0.008));   // 12/17 반동 무늬가 생겨 퍼짐 쌓임은 작게(실력 = 무늬 익히기)
     // 12/17 고정 반동 무늬: 지금 칸의 (위, 오른쪽) + 작은 무작위(판 rng) → 이 발의 방향. 쏜 뒤 칸 +1
-    const rc = recoilAt(def.id, f.rcK || 0, f.rcMul || 1, _rc), rj = ((RC[def.id] && RC[def.id].rcJ) || def.rcJ || 0.002) * (f.rcMul || 1);
+    const firstStill = (f.rcK || 0) < 0.5 && f.onGround && f.moveSpd < 0.8 && !def.pellets && !(def.scope && !f.ads);
+    const rc = recoilAt(def.id, f.rcK || 0, f.rcMul || 1, _rc), rj = ((RC[def.id] && RC[def.id].rcJ) || def.rcJ || 0.002) * (f.rcMul || 1) * (firstStill ? 0.35 : 1);
     const rOy = -rc[1] + (st.R() - 0.5) * rj, rOp = rc[0] + (st.R() - 0.5) * rj;
     f.rcK = Math.min(60, (f.rcK || 0) + 1); f.rcT = 0;
     const shots = [];
