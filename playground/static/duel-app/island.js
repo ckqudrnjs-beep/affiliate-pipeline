@@ -1377,7 +1377,7 @@ vec3 isleSkin(vec3 c) {
   }
   // 총 스킨: 군복과 같은 무늬 셰이더(SKIN_GLSL / uSkPat) 재사용. 스킨별 복제본을 한 번만 만들어 캐시(그리기 호출·성능 그대로)
   const finCache = {};
-  const _gunUp = new THREE.Vector3(0, 1, 0), _gunBox = new THREE.Vector2(0, 1), _gunHel = new THREE.Color("#000000");
+  let _gunUp = null, _gunBox = null, _gunHel = null;   // 12/18 THREE 가 준비된 뒤에 만듦(맨 위에서 만들면 첫 화면이 멈춤)
   function finMats(it) {
     if (finCache[it.id]) return finCache[it.id];
     const G = gunMats(), cA = new THREE.Color(it.a || it.col || "#666666");
@@ -1387,9 +1387,9 @@ vec3 isleSkin(vec3 c) {
     const mk = (base, amt, isMetal) => {
       const m = base.clone();
       const U = {
-        uSkA: { value: cA }, uSkB: { value: cB }, uSkC: { value: cC }, uSkD: { value: cD }, uHel: { value: _gunHel },
+        uSkA: { value: cA }, uSkB: { value: cB }, uSkC: { value: cC }, uSkD: { value: cD }, uHel: { value: _gunHel || (_gunHel = new THREE.Color("#000000")) },
         uSkOn: { value: 1 }, uHelOn: { value: 0 }, uSkRef: { value: 0.08 }, uSkS: { value: 2.6 }, uSkPat: { value: Math.max(0, pat) },
-        uSkHel: { value: 9 }, uSkUp: { value: _gunUp }, uSkBox: { value: _gunBox }, uFinAmt: { value: amt }, uFinPat: { value: pat >= 0 ? 1 : 0 },
+        uSkHel: { value: 9 }, uSkUp: { value: _gunUp || (_gunUp = new THREE.Vector3(0, 1, 0)) }, uSkBox: { value: _gunBox || (_gunBox = new THREE.Vector2(0, 1)) }, uFinAmt: { value: amt }, uFinPat: { value: pat >= 0 ? 1 : 0 },
       };
       if (it.metal) { m.metalness = isMetal ? 0.88 : 0.78; m.roughness = isMetal ? 0.24 : 0.30; }
       m.onBeforeCompile = sh => {
@@ -1462,10 +1462,11 @@ vec3 isleSkin(vec3 c) {
       applyGunFinish(parent, it);
     }
     function fitGun() {   // 총만 찍을 때: 옆모습, 피벗(0,1.1,0) 기준 길이 0.76m 로 중심 정렬(회전 시 매 프레임 할당 없음)
-      const G = W.gunG; G.position.set(0, 0, 0); G.scale.setScalar(1); G.rotation.set(0, 0, 0); G.updateMatrixWorld(true);
+      const G = W.gunG, P = W.gunPiv; G.position.set(0, 0, 0); G.scale.setScalar(1); G.rotation.set(0, 0, 0);
+      P.position.set(0, 0, 0); P.rotation.set(0, 0, 0); P.updateMatrixWorld(true);   // 12/18 피벗 높이(1.1)·회전을 빼고 재야 가운데에 옴(전엔 화면 아래로 밀려 잘림)
       const b = new THREE.Box3().setFromObject(G), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = 0.76 / Math.max(0.2, Math.hypot(sz.x, sz.z));
       G.scale.setScalar(k); G.position.set(-c.x * k, -c.y * k, -c.z * k);
-      W.gunPiv.rotation.set(0, -Math.PI / 2 + 0.36, 0.05);
+      P.position.set(0, 1.1, 0); W.gunPiv.rotation.set(0, -Math.PI / 2 + 0.36, 0.05);
     }
     function dress(c) {   // c = { suit, helmet, gun } (ISLE_PROG 항목)
       setSkin(W.rig.skU, c);
