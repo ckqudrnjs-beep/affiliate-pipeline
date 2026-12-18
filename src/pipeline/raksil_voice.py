@@ -1332,6 +1332,8 @@ def main(argv: list[str]) -> int:
         if cfg.get("on") and q and day.isoformat() not in _load(LOG, {}):   # BK 12/16 07:35 카드 '둘 다 번갈아': 병맛 편은 미리 올린 비공개를 그날 공개
             print(f"queued: {q['id']}"); return 0
         g = pick_game(day, cfg, _load(LOG, {}), _load(UPLOADED, {})) if cfg.get("on") else None
+        if cfg.get("auto_until") and day.isoformat() > cfg["auto_until"]:   # BK 12/18: 12/26부터 개발일지 쇼츠(큐)만, 자동 광고형 멈춤
+            g = None
         print(f"game: {g}" if g else "none")
         return 0
     if len(argv) >= 4 and argv[1] == "daily":  # daily <녹화폴더> <slug> [날짜]
