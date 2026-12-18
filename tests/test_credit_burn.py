@@ -1,3 +1,4 @@
+import pathlib
 import datetime as dt
 import importlib.util
 import unittest
@@ -178,7 +179,7 @@ class CreditBurnTest(unittest.TestCase):
             self.assertNotIn("ch2x_money_bad", money)
             self.assertIn("ch2x_money_letter", money)   # 세우는 카드가 살아 있으면 뒤 카드도 남는다
             self.assertIn("ch2x_money_bad", (out / "README.md").read_text(encoding="utf-8"))
-            self.assertEqual(len(calls), 3)   # 생성 1 + 고쳐 쓰기 2
+            self.assertEqual(len([c for c in calls if not c[0].startswith("h")]), 3)   # 생성 1 + 고쳐 쓰기 2 (빈 파일 반씩 다시 청하기는 따로)
             r = subprocess.run(["node", str(B.ROOT / "tools/bottom60_lint.js"), "--ch2", d], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stdout[-600:])   # 남은 초안은 2장 검사 통과
             self.assertTrue(pr.called)
@@ -214,6 +215,39 @@ class CreditBurnTest(unittest.TestCase):
             self.assertNotIn("ch2x_money_wrong", money)
             self.assertIn("ch2x_money_letter", money)
             self.assertTrue(pr.called)
+
+    def test_b60cards_empty_file_retried_in_halves(self):
+        # 12/18: ch2_core 가 max_tokens 로 통째 빠지면 1·2막 / 3·4막 반씩 한 번 더 청한다
+        import json, shutil, tempfile
+        from unittest import mock
+        if not shutil.which("node"):
+            self.skipTest("node 없음")
+        src = pathlib.Path(__file__).read_text(encoding="utf-8")
+        import re
+        good = eval("(" + re.search(r"good = \((.*?)\)\n        follow", src, re.S).group(1) + ")")
+        follow = eval("(" + re.search(r"follow = \((.*?)\)\n        broken", src, re.S).group(1) + ")")
+        calls = []
+
+        def fake(job, reqs, need_each):
+            calls.append([r.cid for r in reqs])
+            if reqs[0].cid == "f0":
+                return {f"f{i}": {"cards": []} for i in range(len(reqs))}   # 전부 빔(f0 = 줄기 포함)
+            if reqs[0].cid.startswith("h"):
+                out = {}
+                if "h8-0" in [r.cid for r in reqs]:
+                    out["h8-0"] = {"cards": [{"id": "ch2x_money_tax", "js": good}]}
+                    out["h8-1"] = {"cards": [{"id": "ch2x_money_letter", "js": follow}]}
+                return out
+            return {}
+
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(B, "B60_DIR", d), mock.patch.object(B, "ask_many", side_effect=fake), \
+                mock.patch.object(cj, "open_pr") as pr, mock.patch.object(cj, "spent", return_value=0.0):
+            B.b60cards(dt.date(2026, 12, 18))
+            self.assertEqual(len(calls[1]), 2 * len(B.B60_FILES))   # 빈 파일마다 반 두 개
+            self.assertIn("h0-0", calls[1])
+            money = (pathlib.Path(d) / "ch2_more_money.js").read_text(encoding="utf-8")
+            self.assertIn("ch2x_money_tax", money)
+            self.assertIn("ch2x_money_letter", money)
 
     def test_ask_many_no_batch_after_run_cap(self):
         from unittest import mock
