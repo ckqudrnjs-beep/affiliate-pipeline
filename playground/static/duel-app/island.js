@@ -1475,11 +1475,13 @@ vec3 isleSkin(vec3 c) {
       renderer.setViewport(X, Y, Ww, Hh); renderer.setScissor(X, Y, Ww, Hh); renderer.setScissorTest(true); renderer.shadowMap.autoUpdate = false;
       try { renderer.render(W.sc, W.cam); } finally { renderer.shadowMap.autoUpdate = sm; renderer.setScissorTest(st0); renderer.setScissor(sc); renderer.setViewport(vp); }
     }
-    function draw(ctx, w, h) {   // 그리고 같은 순간 2D 캔버스로 복사(화면에 내보내기 전에 읽어야 해서 같은 함수 안에서)
+    function draw(ctx, w, h) {   // 그리고 같은 순간 2D 캔버스로 복사(비율 유지 + 폰 해상도 보정)
       const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
-      w = Math.min(w, sz.x); h = Math.min(h, sz.y);
+      const s = Math.min(1, sz.x / Math.max(1, w), sz.y / Math.max(1, h));
+      w = Math.max(64, Math.floor(w * s)); h = Math.max(64, Math.floor(h * s));
       tile(0, 0, w, h); ctx.drawImage(renderer.domElement, 0, sz.y - h, w, h, 0, 0, ctx.canvas.width, ctx.canvas.height);
     }
+    let savedPr = null;
     function tick(now) {
       raf = requestAnimationFrame(tick);
       if (!cv || !cv.isConnected) return stop();
@@ -1490,11 +1492,12 @@ vec3 isleSkin(vec3 c) {
         if (hold != null && spin) { holdT += dt; const want = hold + 0.28 * Math.sin(holdT * 0.7), d = ((want - ang) % 6.2832 + 9.4248) % 6.2832 - 3.1416; ang += d * (1 - Math.exp(-dt * 3)); }
         else ang += dt * 0.42 * spin;
       }
+      if (W && W.rig && W.rig.weaponAnchor) W.rig.weaponAnchor.visible = focus !== "helmet";   // 12/18 헬멧 탭 총구 잘림 방지
       const t0 = performance.now();
       pose(dt); frameBig(dt); const t1 = performance.now(); draw(cx, cv.width, cv.height);
       const ms = performance.now() - t0; P.n++; P.ms += ms; P.cpu += t1 - t0; P.max = Math.max(P.max, ms);
     }
-    function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; pvHold = false; last = 0; }
+    function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; pvHold = false; last = 0; if (savedPr != null) { renderer.setPixelRatio(savedPr); savedPr = null; } }
     function bindDrag(c) {   // 끌어서 돌리기(손을 떼면 다시 천천히)
       if (c._pvd) return; c._pvd = 1;
       c.addEventListener("pointerdown", e => { drag = { x: e.clientX, a: ang }; c.setPointerCapture && c.setPointerCapture(e.pointerId); });
@@ -1515,7 +1518,7 @@ vec3 isleSkin(vec3 c) {
         batch.forEach(({ slot, it }, j) => {
           setSkin(W.rig.skU, { suit: slot === "suit" ? it : null, helmet: slot === "helmet" ? it : null });
           if (slot === "gun") { W.rig.group.visible = false; W.floor.visible = false; W.gunG.visible = true; gunInto(W.gunG, it); fitGun(); frame("gun"); }
-          else { W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; ang = slot === "helmet" ? 0.5 : 0.45; pose(0); frame(slot === "helmet" ? "head" : "card"); }
+          else { W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; if (W.rig.weaponAnchor) W.rig.weaponAnchor.visible = slot !== "helmet"; ang = slot === "helmet" ? 0.5 : 0.45; pose(0); frame(slot === "helmet" ? "head" : "card"); }
           tile((j % cols) * t, Math.floor(j / cols) * t, t, t);
         });
         batch.forEach(({ key }, j) => {
@@ -1524,7 +1527,7 @@ vec3 isleSkin(vec3 c) {
           thumbs[key] = c; P.thumbN++;
         });
       }
-      W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; ang = save.ang; W.gunId = undefined; dress(cos);
+      W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; if (W.rig.weaponAnchor) W.rig.weaponAnchor.visible = focus !== "helmet"; ang = save.ang; W.gunId = undefined; dress(cos);
       P.thumbMs = performance.now() - t0;
       return thumbs;
     }
@@ -1537,6 +1540,7 @@ vec3 isleSkin(vec3 c) {
         cos = c || {};
         if (!build()) return null;
         cv = canvas; cx = canvas.getContext("2d"); bindDrag(canvas);
+        if (savedPr == null) { const curPr = renderer.getPixelRatio(), wantPr = Math.min(2, window.devicePixelRatio || 1); if (wantPr > curPr + 0.05) { savedPr = curPr; renderer.setPixelRatio(wantPr); } }
         dress(cos); pvHold = true;
         const go = () => { if (!cv) return thumbs; const th = makeThumbs(items || [], px || 160); if (!raf && cv) { last = 0; raf = requestAnimationFrame(tick); } return th; };
         if (busy) return busy.then(go);
@@ -1618,13 +1622,16 @@ vec3 isleSkin(vec3 c) {
       body.updateMatrixWorld(true);
       G.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd);
       G.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
-      lower(armR, MESHY_AIM.r * ready + MESHY_AIM.r0); lower(armL, MESHY_AIM.l * ready + MESHY_AIM.l0);
+      const rlOn = !!(f && f.reloadT > 0 && gunVisible && !rig.sit);
+      const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
+      lower(armR, MESHY_AIM.r * ready + MESHY_AIM.r0 + (rlOn ? 0.28 : 0));
+      lower(armL, MESHY_AIM.l * ready + MESHY_AIM.l0 + (rlOn ? 0.42 + rlP * 0.26 : 0));
       body.updateMatrixWorld(true);
       // 총은 새 몸의 오른손에(손가락 뼈가 없어 손목에서 손바닥 쪽으로 조금)
       handR.getWorldPosition(_v); G.worldToLocal(_v);
       const A = MESHY_AIM;
-      rig.weaponAnchor.position.set(_v.x + A.gx + 0.03 * ready, _v.y + A.gy, _v.z + A.gz - (kick || 0) * 0.12);
-      rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready, Math.PI - 0.38 * ready, 0);
+      rig.weaponAnchor.position.set(_v.x + A.gx + 0.03 * ready, _v.y + A.gy - (rlOn ? 0.04 : 0), _v.z + A.gz - (kick || 0) * 0.12);
+      rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready + (rlOn ? 0.25 : 0), Math.PI - 0.38 * ready + (rlOn ? 0.32 : 0), rlOn ? 0.45 + rlP * 0.12 : 0);
       if (rig.sit) sitBones(G, T, rig.sit);   // 차에 앉음: 다리를 앞으로 접고(허벅지 수평·종아리 아래) 운전하면 두 손을 앞으로
       if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
     };
@@ -1764,15 +1771,17 @@ vec3 isleSkin(vec3 c) {
         ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
         body.updateMatrixWorld(true);
         rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd);
+        const rlOn = !!(f && f.reloadT > 0 && gunVisible);
+        const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
         if (armL && armR) {
           rig.group.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
-          lower(armR, 0.62 * ready + 0.1); lower(armL, 0.5 * ready + 0.1);   // 겨눌 때도 총을 5cm쯤 낮춰 눈이 보이게
+          lower(armR, 0.62 * ready + 0.1 + (rlOn ? 0.28 : 0)); lower(armL, 0.5 * ready + 0.1 + (rlOn ? 0.42 + rlP * 0.26 : 0));   // 겨눌 때도 총을 5cm쯤 낮춰 눈이 보이게 · 재장전 시 왼팔 동작
           body.updateMatrixWorld(true);
         }
         // 총은 새 몸의 오른손에(팔 길이가 마네킹과 달라 다시 맞춤)
         handR.getWorldPosition(_v); rig.group.worldToLocal(_v);
-        rig.weaponAnchor.position.set(_v.x + 0.03 * ready, _v.y + 0.02, _v.z + 0.06 - (kick || 0) * 0.12);
-        rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready, Math.PI - 0.38 * ready, 0);
+        rig.weaponAnchor.position.set(_v.x + 0.03 * ready, _v.y + 0.02 - (rlOn ? 0.04 : 0), _v.z + 0.06 - (kick || 0) * 0.12);
+        rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready + (rlOn ? 0.25 : 0), Math.PI - 0.38 * ready + (rlOn ? 0.32 : 0), rlOn ? 0.45 + rlP * 0.12 : 0);
         // 맞을 때 번쩍임: 끝나면 반드시 검은 빛으로 되돌림(붉은 몸이 남지 않게)
         if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
       };
@@ -2956,7 +2965,8 @@ vec3 isleSkin(vec3 c) {
             vec4 t2 = cellAt(u2, mod(cell + 1.0, 4.0)); t.a *= 0.7 + 0.6 * t2.a * t2.b; t.rg = mix(t.rg, t2.rg, 0.3); t.b = mix(t.b, t2.b, 0.4);
           #endif
             float d = t.a * (0.75 + 0.5 * t.b), ero = vAux.z;
-            a = smoothstep(ero, ero + 0.45, d * 1.35) * vCol.a * smoothstep(0.0, 1.0, vH + (t.b - 0.5) * 0.8 + 0.15) * softK(0.45);   /* 3차: 가장자리 부드럽게, 땅 흐림 0~1.2m 를 잔무늬로 흩어 가로 일자 없앰 */
+            float mobRad = uSoft < 0.5 ? (1.0 - smoothstep(0.45, 1.0, length(vUv * 2.0 - 1.0))) : 1.0;   // 12/18 폰 연막 건물 잘림 완화: 가장자리 부드럽게
+            a = smoothstep(ero, ero + 0.45, d * 1.35) * vCol.a * mobRad * smoothstep(0.0, 1.0, vH + (t.b - 0.5) * 0.8 + 0.15) * softK(0.45);   /* 3차: 가장자리 부드럽게, 땅 흐림 0~1.2m 를 잔무늬로 흩어 가로 일자 없앰 */
             if (a < 0.004) discard;
             vec3 n = vec3(t.rg * 2.0 - 1.0, 0.0); n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
             vec3 L = normalize(vL);
@@ -3123,11 +3133,19 @@ vec3 isleSkin(vec3 c) {
   let blast = null;
   function blastInit() {
     if (blast) return blast;
-    const N = MOBILE ? 110 : 200, geo = new THREE.IcosahedronGeometry(1, 0);   // 돌 조각: 각진 20면(둥근 눈덩이처럼 보이지 않게)
+    const N = MOBILE ? 110 : 200, geo = new THREE.IcosahedronGeometry(1, 0);   // 12/18 돌·흙 파편: 정다면체 보석 느낌 제거(거칠게 찌그러뜨림)
+    { const pa = geo.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        const vx = pa.getX(i), vy = pa.getY(i), vz = pa.getZ(i);
+        const n = 0.72 + 0.52 * (Math.abs(Math.sin(vx * 12.7 + vy * 31.1 + vz * 17.3)) % 1);
+        pa.setXYZ(i, vx * n, vy * n * 0.82, vz * n);
+      }
+      geo.computeVertexNormals();
+    }
     const col = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); col.setUsage(THREE.DynamicDrawUsage); geo.setAttribute("iCol", col);
     const mat = new THREE.ShaderMaterial({
       uniforms: { uSun: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() } }, transparent: true, depthWrite: false,
-      vertexShader: "attribute vec4 iCol; varying vec4 vC; varying float vL; uniform vec3 uSun; void main(){ vC = iCol; vec3 n = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); vL = 0.45 + 0.55 * max(dot(n, uSun), 0.0) + 0.1 * n.y; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }",
+      vertexShader: "attribute vec4 iCol; varying vec4 vC; varying float vL; uniform vec3 uSun; void main(){ vC = iCol; vec3 n = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); vL = 0.58 + 0.28 * max(dot(n, uSun), 0.0) + 0.08 * n.y; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }",
       fragmentShader: "varying vec4 vC; varying float vL; void main(){ gl_FragColor = vec4(vC.rgb * vL, vC.a); }",
     });
     const mesh = new THREE.InstancedMesh(geo, mat, N); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.renderOrder = 3;
@@ -3198,7 +3216,7 @@ vec3 isleSkin(vec3 c) {
         if (p.fall && p.vy < 0) { const gh = S.heightAt(st.world, p.x, p.z) + 0.3; if (p.y < gh) { p.y = gh; p.vy = 0; p.vx *= 0.5; p.vz *= 0.5; } }
         if (p.k === 3) { const gh = S.heightAt(st.world, p.x, p.z) + p.s0 * 0.6; if (p.y < gh) { p.y = gh; p.vy = Math.abs(p.vy) * 0.25; p.vx *= 0.45; p.vz *= 0.45; if (p.vy < 0.6) p.vy = 0; } p.rx += dt * 9 * Math.hypot(p.vx, p.vz) * 0.3; p.ry += dt * 7;
           s = age < p.delay || (p.x - camera.position.x) ** 2 + (p.y - camera.position.y) ** 2 + (p.z - camera.position.z) ** 2 < 4 ? 0 : p.s0; a = p.life < 0.3 ? p.life / 0.3 : 1;   /* 4차: 2m 안 조각은 안 그림(화면 가득 큰 다면체 방지) */ if (p.life <= 0) { a = 0; s = 0; }   // 불덩이 속 검은 점박이 방지: 0.08초 뒤 등장
-          B.e.set(p.rx, p.ry, 0); B.q.setFromEuler(B.e); B.m.compose(B.p.set(p.x, p.y, p.z), B.q, B.sv.set(s, s * 0.62, s * 0.8)); B.mesh.setMatrixAt(top, B.m); const gl = Math.min(1, Math.max(0, 1 - (age - p.delay) / 0.4)); B.col.setXYZW(top, p.cc[0] + (1.1 - p.cc[0]) * gl, p.cc[1] + (0.45 - p.cc[1]) * gl, p.cc[2] + (0.12 - p.cc[2]) * gl, a); top++;   /* 4차: 처음엔 달궈진 조각(불 속 검은 점 방지) */
+          B.e.set(p.rx, p.ry, 0); B.q.setFromEuler(B.e); B.m.compose(B.p.set(p.x, p.y, p.z), B.q, B.sv.set(s, s * 0.48, s * 0.72)); B.mesh.setMatrixAt(top, B.m); const gl = Math.min(1, Math.max(0, 1 - (age - p.delay) / 0.22)) * 0.35; B.col.setXYZW(top, p.cc[0] + (0.45 - p.cc[0]) * gl, p.cc[1] + (0.24 - p.cc[1]) * gl, p.cc[2] + (0.12 - p.cc[2]) * gl, a); top++;   // 12/18 무광 흙·돌 파편(보석 광택 제거)
           continue;
         }
         if (p.life <= 0) continue;

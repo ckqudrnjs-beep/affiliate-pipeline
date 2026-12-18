@@ -1170,10 +1170,12 @@ window.ISLE_SIM = (() => {
       pallet(x, z, rot, n) { box(x, z, 0.6, 0.5, rot, 0.15 * n + 0.45, "crate"); it.push({ k: "pallet", x, z, rot, n }); },
       barrel(x, z, k) { const c = addCyl(world, x, z, 0.3, G - 0.3, G + 0.9, "barrel"); it.push({ k: "barrel", x, z, v: k }); return c; },
       jersey(x, z, rot) { box(x, z, 1.5, 0.3, rot, 0.82, "jersey"); it.push({ k: "jersey", x, z, rot }); },
-      truck(x, z, rot, col) {   // 1톤 트럭: 앞 운전칸(2.0m) + 뒤 짐칸(옆판 1.05m, 올라설 수 있음)
+      truck(x, z, rot, col) {   // 1톤 트럭: 앞 운전칸(2.0m) + 운전석 보호대 + 뒤 짐칸(옆판 1.05m, 올라설 수 있음)
         const c = Math.cos(rot), s = Math.sin(rot), at = lz => [x + lz * s, z + lz * c];
         const a = at(-1.55); box(a[0], a[1], 0.86, 0.75, rot, 2.0, "truck");
-        const bq = at(0.75); const bed = box(bq[0], bq[1], 0.88, 1.55, rot, 1.05, "truck"); bed.sh = [shapeBox(bq[0], bq[1], 0.88, 1.55, rot, G - 0.5, G + 0.75)];
+        const gd = at(-0.78);
+        const bq = at(0.75); const bed = box(bq[0], bq[1], 0.88, 1.55, rot, 1.05, "truck");
+        bed.sh = [shapeBox(bq[0], bq[1], 0.88, 1.55, rot, G - 0.5, G + 0.75), shapeBox(gd[0], gd[1], 0.84, 0.06, rot, G + 0.75, G + 1.95)];
         it.push({ k: "truck", x, z, rot, col });
       },
       van(x, z, rot, col) { box(x, z, 0.9, 2.35, rot, 1.95, "van"); it.push({ k: "van", x, z, rot, col }); },
@@ -2073,7 +2075,7 @@ window.ISLE_SIM = (() => {
     carbine: { kc: 10, up: 0.007, up2: 0.0016, x: k => k < 12 ? -0.0008 * k : -0.0096 + 0.0028 * (k - 12), dip: 20 },                   // 물총새: 곧게 솟다 오른쪽으로 꺾여 내려감
     battle:  { kc: 7, up: 0.012, up2: 0.0014, x: k => k < 8 ? 0.0035 * k : 0.028 + 0.017 * (Math.cos(2 * Math.PI * (k - 8) / 14) - 1),
                y: k => k > 8 ? 0.017 * Math.sin(2 * Math.PI * (k - 8) / 14) : 0 },                                                    // 너울: 오른쪽 위로 비스듬히 → 그 자리에서 둥근 고리(12/17 감독: 유명 S 무늬와 닮아 바꿈)
-    smg:     { kc: 6, up: 0.0045, up2: 0.0006, rcJ: 0.0012, x: k => Math.sin(Math.PI * k / 2) * (0.005 + 0.0006 * k) - 0.0003 * k },   // 벌떼: 조금 솟고 지그재그가 커짐(12/17 감독: 흔들림에 묻혀 2.5배)
+    smg:     { kc: 6, up: 0.0048, up2: 0.0007, rcJ: 0.0012, x: k => Math.sin(Math.PI * k * 0.55) * (0.009 + 0.0011 * k) - 0.0004 * k },   // 벌떼: 뚜렷한 좌우 지그재그 반동(12/18 강화)
     pistol:  { kc: 3, up: 0.009, up2: 0.006, x: k => 0.0025 * k },
     revolver: { kc: 2, up: 0.02, up2: 0.015, x: k => -0.003 * k },
     shotgun: { kc: 1, up: 0.035, up2: 0.025, x: k => 0.004 * k },
