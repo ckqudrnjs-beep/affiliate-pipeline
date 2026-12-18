@@ -1,0 +1,70 @@
+{
+ "date": "2026-12-18",
+ "source": "철 달력만 (네이버 검색광고 API 키 없음)",
+ "rows": [
+  {
+   "id": "severance-irp",
+   "hook": "퇴직금은 내 통장이 아니라 IRP 계좌로 들어온다",
+   "order": 3,
+   "season": 1.0,
+   "done": "",
+   "score": 1.0
+  },
+  {
+   "id": "min-wage-2027",
+   "hook": "2027년 최저시급 10,700원, 주 40시간이면 월 2,236,300원",
+   "order": 4,
+   "season": 1.0,
+   "done": "",
+   "score": 1.0
+  },
+  {
+   "id": "pension-guarantee",
+   "hook": "국민연금 고갈되면 못 받는다? 2026년부터 법에 '국가가 지급'이 적혔다",
+   "order": 0,
+   "season": 0.8,
+   "done": "",
+   "score": 0.8
+  },
+  {
+   "id": "replacement-43",
+   "hook": "국민연금, 2026년부터 '받는 비율'도 41.5%에서 43%로 올랐다",
+   "order": 5,
+   "season": 0.8,
+   "done": "",
+   "score": 0.8
+  },
+  {
+   "id": "military-credit",
+   "hook": "군대 다녀오면 국민연금 가입기간을 최대 12개월 얹어 준다 (전엔 6개월)",
+   "order": 1,
+   "season": 0.0,
+   "done": "",
+   "score": 0.0
+  },
+  {
+   "id": "birth-credit",
+   "hook": "첫째만 낳아도 국민연금 가입기간 12개월 추가 (전엔 둘째부터)",
+   "order": 2,
+   "season": 0.0,
+   "done": "",
+   "score": 0.0
+  },
+  {
+   "id": "pension-rate-13",
+   "hook": "국민연금 보험료율 2033년까지 13%",
+   "order": 6,
+   "season": 0.8,
+   "done": "econ-10-pension",
+   "score": 0.8
+  },
+  {
+   "id": "severance-11m",
+   "hook": "11개월 일하면 퇴직금 0원",
+   "order": 7,
+   "season": 0.0,
+   "done": "econ-09-severance",
+   "score": 0.0
+  }
+ ]
+}
