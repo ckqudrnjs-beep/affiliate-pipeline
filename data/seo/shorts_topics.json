@@ -1,22 +1,28 @@
 {
  "date": "2026-12-18",
- "source": "철 달력만 (네이버 검색광고 API 키 없음)",
+ "source": "네이버 검색광고 키워드 도구(최근 한 달 검색 수 합) × 철 × 지난주 대비 증가",
  "rows": [
-  {
-   "id": "severance-irp",
-   "hook": "퇴직금은 내 통장이 아니라 IRP 계좌로 들어온다",
-   "order": 3,
-   "season": 1.0,
-   "done": "",
-   "score": 1.0
-  },
   {
    "id": "min-wage-2027",
    "hook": "2027년 최저시급 10,700원, 주 40시간이면 월 2,236,300원",
    "order": 4,
    "season": 1.0,
    "done": "",
-   "score": 1.0
+   "volume": 200630,
+   "top_keyword": "최저시급 2027",
+   "rise": 0.0,
+   "score": 1.988
+  },
+  {
+   "id": "severance-irp",
+   "hook": "퇴직금은 내 통장이 아니라 IRP 계좌로 들어온다",
+   "order": 3,
+   "season": 1.0,
+   "done": "",
+   "volume": 44060,
+   "top_keyword": "IRP 계좌",
+   "rise": 0.0,
+   "score": 1.742
   },
   {
    "id": "pension-guarantee",
@@ -24,7 +30,10 @@
    "order": 0,
    "season": 0.8,
    "done": "",
-   "score": 0.8
+   "volume": 1140,
+   "top_keyword": "국민연금 고갈",
+   "rise": 0.0,
+   "score": 1.07
   },
   {
    "id": "replacement-43",
@@ -32,15 +41,10 @@
    "order": 5,
    "season": 0.8,
    "done": "",
-   "score": 0.8
-  },
-  {
-   "id": "military-credit",
-   "hook": "군대 다녀오면 국민연금 가입기간을 최대 12개월 얹어 준다 (전엔 6개월)",
-   "order": 1,
-   "season": 0.0,
-   "done": "",
-   "score": 0.0
+   "volume": 500,
+   "top_keyword": "국민연금 개혁",
+   "rise": 0.0,
+   "score": 0.945
   },
   {
    "id": "birth-credit",
@@ -48,7 +52,21 @@
    "order": 2,
    "season": 0.0,
    "done": "",
-   "score": 0.0
+   "volume": 3170,
+   "top_keyword": "국민연금 출산크레딧",
+   "rise": 0.0,
+   "score": 0.875
+  },
+  {
+   "id": "military-credit",
+   "hook": "군대 다녀오면 국민연금 가입기간을 최대 12개월 얹어 준다 (전엔 6개월)",
+   "order": 1,
+   "season": 0.0,
+   "done": "",
+   "volume": 480,
+   "top_keyword": "군복무 크레딧",
+   "rise": 0.0,
+   "score": 0.67
   },
   {
    "id": "pension-rate-13",
@@ -56,7 +74,10 @@
    "order": 6,
    "season": 0.8,
    "done": "econ-10-pension",
-   "score": 0.8
+   "volume": 1940,
+   "top_keyword": "국민연금 보험료율",
+   "rise": 0.0,
+   "score": 1.151
   },
   {
    "id": "severance-11m",
@@ -64,7 +85,10 @@
    "order": 7,
    "season": 0.0,
    "done": "econ-09-severance",
-   "score": 0.0
+   "volume": 680,
+   "top_keyword": "퇴직금 조건",
+   "rise": 0.0,
+   "score": 0.708
   }
  ]
 }

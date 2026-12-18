@@ -42,7 +42,7 @@
  },
  "보조배터리 기내 반입": {
   "search": "보조배터리 기내 반입",
-  "checked": "2026-12-17",
+  "checked": "2026-12-18",
   "en": "lithium battery power bank aviation safety",
   "papers": [],
   "official": [
@@ -120,6 +120,42 @@
     "kind": "official",
     "name": "한국교통안전공단",
     "url": "https://www.kotsa.or.kr/"
+   }
+  ]
+ },
+ "자동차 배터리 방전": {
+  "search": "자동차 배터리 방전",
+  "checked": "2026-12-18",
+  "en": "car battery failure cold weather",
+  "papers": [],
+  "official": [
+   {
+    "kind": "official",
+    "name": "오피넷(한국석유공사)",
+    "url": "https://www.opinet.co.kr/"
+   },
+   {
+    "kind": "official",
+    "name": "한국교통안전공단",
+    "url": "https://www.kotsa.or.kr/"
+   }
+  ]
+ },
+ "이사 비용": {
+  "search": "이사 비용",
+  "checked": "2026-12-18",
+  "en": "residential moving costs household relocation",
+  "papers": [],
+  "official": [
+   {
+    "kind": "official",
+    "name": "정부24",
+    "url": "https://www.gov.kr/"
+   },
+   {
+    "kind": "official",
+    "name": "통계청 KOSIS",
+    "url": "https://kosis.kr/"
    }
   ]
  }
