@@ -3362,13 +3362,14 @@ vec3 isleSkin(vec3 c) {
   }
 
   // ───────── 입력 ─────────
+  let eDownAt = 0;   // 12/18 E 누른 시각(짧게=줍기, 길게=기울이기)
   function setupInput() {
     addEventListener("keydown", e => {
       if ((e.code === "Space" || e.code === "Enter") && !started && assetsReady && !$("start").classList.contains("hidden")) { e.preventDefault(); startPlay(); return; }
       if (e.code === "Enter" && resultShown && !$("result").classList.contains("hidden")) { e.preventDefault(); $("btn-again").click(); return; }
       if (e.repeat) return;
       keys[e.code] = true;
-      if (e.code === "KeyE") usePress = true;
+      if (e.code === "KeyE") { usePress = true; eDownAt = performance.now(); }
       if (e.code === "Space") jumpPress = true;
       if (e.code === "KeyR") reloadReq = true;
       if (e.code === "Digit1") { slotReq = 0; fragHeld = false; }
@@ -3596,7 +3597,7 @@ vec3 isleSkin(vec3 c) {
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
     inp.walk = !!keys.KeyX;   // 12/17 조용히 걷기(누르고 있기). 휴대폰은 스틱을 살살(55% 안) 밀면 저절로 조용(빠르기 3.0 이하)
     if (inp.sprint && touch.lean) { touch.lean = 0; const ll = $("tb-lean-l"), lr = $("tb-lean-r"); if (ll) ll.classList.remove("on"); if (lr) lr.classList.remove("on"); }
-    const canLeanE = !!(keys.KeyE && !(st.teamMode && S.downedMateNear(st, player)));
+    const canLeanE = !!(keys.KeyE && performance.now() - eDownAt > 280 && !(st.teamMode && S.downedMateNear(st, player)));   // 12/18 E 짧게 = 줍기·타기, 0.28초 넘게 누르면 기울이기
     inp.lean = TOUCH ? touch.lean : ((canLeanE ? 1 : 0) - (keys.KeyQ ? 1 : 0));
     inp.jump = jumpPress; jumpPress = false;
     if (driving && (keys.Space || touch.brake)) inp.jump = true;   // 운전 중 Space·'멈춤'은 누르고 있는 동안 계속 멈춤(한 번 눌림 → 1/60초만 걸리던 것)
@@ -5152,6 +5153,7 @@ vec3 isleSkin(vec3 c) {
     revive(on) { keys.KeyE = !!on; },
     restart(seed) { newMatch(seed == null ? (Math.random() * 1e9) >>> 0 : seed >>> 0); if (started) { st.paused = false; inMatch = true; $("result").classList.add("hidden"); document.body.classList.remove("result"); $("hud").classList.remove("hidden"); if (MOBILE) $("touch").classList.remove("hidden"); } return window.__isleSeed; },
     start() { startPlay(); },
+    lean() { return player ? +(player.lean || 0).toFixed(2) : null; },
     frames() { return frameNo; },
     freeze(on) { frozen = !!on; if (!on) clock.getDelta(); },
     // 멈춘 채 한 발 쏘고 dt 초만큼 효과를 진행(사진용: 불꽃·자국·불티가 정확한 시점에 찍힘)

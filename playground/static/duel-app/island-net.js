@@ -483,7 +483,7 @@
   function onInput(o) {
     const g = guests.get(o.f); if (!g || !Array.isArray(o.a)) return;
     const b = o.b | 0;
-    g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: +o.a[2] || 0, pitch: +o.a[3] || 0, fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512), walk: !!(b & 2048) };
+    g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: +o.a[2] || 0, pitch: +o.a[3] || 0, fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512), walk: !!(b & 2048), lean: (b & 4096 ? 1 : 0) - (b & 8192 ? 1 : 0) };
     if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) g.one.throw = true; if (b & 1024) g.one.smoke = true;
     if (o.sl != null && o.sl >= 0) g.one.slot = o.sl | 0;
     g.q = o.q | 0;
@@ -495,7 +495,7 @@
       const i = f.input, I = g.inp;
       if (!I) { i.mx = i.mz = 0; i.fire = false; i.revive = false; continue; }
       i.mx = Math.max(-1, Math.min(1, I.mx)); i.mz = Math.max(-1, Math.min(1, I.mz)); i.yaw = I.yaw; i.pitch = I.pitch;
-      i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive; i.walk = !!I.walk;
+      i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive; i.walk = !!I.walk; i.lean = I.lean || 0;   // 12/18 손님 기울이기도 방장에 전달
       i.jump = !!g.one.jump; i.use = !!g.one.use; i.enter = i.use;   // 같은 E: 줍기 아니면 차 타기·내리기
       i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.smoke = !!g.one.smoke; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
       g.one = {};
@@ -723,7 +723,7 @@
     sendT += dt;
     if (sendT >= 0.05) {
       sendT = 0; inSeq++;
-      const b = (i.fire ? 1 : 0) | (i.ads ? 2 : 0) | (i.sprint ? 4 : 0) | (i.crouch ? 8 : 0) | (i.revive ? 512 : 0) | (i.walk ? 2048 : 0) | pend.b;
+      const b = (i.fire ? 1 : 0) | (i.ads ? 2 : 0) | (i.sprint ? 4 : 0) | (i.crouch ? 8 : 0) | (i.revive ? 512 : 0) | (i.walk ? 2048 : 0) | ((i.lean || 0) > 0.25 ? 4096 : 0) | ((i.lean || 0) < -0.25 ? 8192 : 0) | pend.b;
       send({ k: "i", to: simHost, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl });
       const hv = me.veh >= 0 && me.seat === 0 && st.vehicles ? st.vehicles[me.veh] : null;
       hist.push(hv ? { q: inSeq, x: me.x, z: me.z, vx: hv.x, vz: hv.z, vyaw: hv.yaw } : { q: inSeq, x: me.x, z: me.z }); if (hist.length > 60) hist.shift();
