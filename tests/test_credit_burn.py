@@ -1,4 +1,5 @@
 import datetime as dt
+import importlib.util
 import unittest
 
 from pipeline import credit_burn as B, claude_jobs as cj, episodes, recipes
@@ -111,6 +112,7 @@ class CreditBurnTest(unittest.TestCase):
             self.assertFalse(B._url_ok("https://gone.example/x"))
             self.assertFalse(B._url_ok(""))
 
+    @unittest.skipUnless(importlib.util.find_spec("PIL"), "PIL 없음(가벼운 daily 테스트)")
     def test_gamecrit_two_eyes_and_report(self):
         # 12/17 gamecrit: 게임마다 두 눈, 화면 3장 미만이면 빠짐, 보고서 하나만 PR
         import pathlib, tempfile
