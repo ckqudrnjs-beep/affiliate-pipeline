@@ -1704,6 +1704,10 @@ window.ISLE_SIM = (() => {
     tgt.hp -= toHp;
     tgt.hurtT = st.time;
     if (!opt.zone && dmg > 0) tgt.slowT = 0.3;   // 12/18 맞으면 0.3초 이동 감속(사람·봇 동일)
+    if (att && att !== tgt && !opt.zone && dmg > 0) {
+      const log = tgt.hitLog || (tgt.hitLog = {}), prev = log[att.id], fr = prev && st.time - prev.t < 20;
+      log[att.id] = { n: (fr ? prev.n : 0) + 1, head: (fr ? prev.head : 0) + (opt.head ? 1 : 0), dmg: (fr ? prev.dmg : 0) + Math.round(dmg), w: opt.w || (fr ? prev.w : null), t: st.time };
+    }
     if (att) att.dmgDone += dmg;
     if (tgt.healT > 0) tgt.healT = 0;   // 맞으면 붕대 끊김
     st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, pen: !!opt.pen, x: opt.x, y: opt.y, z: opt.z, armor: tgt.armor > 0, zone: !!opt.zone });
@@ -1717,7 +1721,13 @@ window.ISLE_SIM = (() => {
   // 쓰러진 사람 맞추기: 조끼·봇 보정 없이 버티는 막대(hp)에서 바로 깎임
   function hurtDowned(st, att, tgt, dmg, opt) {
     tgt.hp -= dmg; tgt.hurtT = st.time;
-    if (att && att !== tgt) att.dmgDone += dmg;
+    if (att && att !== tgt) {
+      att.dmgDone += dmg;
+      if (!opt.zone && dmg > 0) {
+        const log = tgt.hitLog || (tgt.hitLog = {}), prev = log[att.id], fr = prev && st.time - prev.t < 20;
+        log[att.id] = { n: (fr ? prev.n : 0) + 1, head: (fr ? prev.head : 0) + (opt.head ? 1 : 0), dmg: (fr ? prev.dmg : 0) + Math.round(dmg), w: opt.w || (fr ? prev.w : null), t: st.time };
+      }
+    }
     st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, x: opt.x, y: opt.y, z: opt.z, armor: false, zone: !!opt.zone, down: true });
     if (tgt.hp <= 0) kill(st, att && att !== tgt && att.team !== tgt.team ? att : downer(st, tgt), tgt, opt.zone ? { how: "bleed" } : opt);
     return dmg;
@@ -1738,9 +1748,14 @@ window.ISLE_SIM = (() => {
     st.aliveCount--;
     if (!st.teamMode) st.teamsLeft = st.aliveCount;   // r3(비평 'teams().teamsLeft 8인데 6명 생존'): 혼자 하기는 팀 = 사람. 화면 '생존'은 원래 aliveCount 라 맞았고, 시험 값만 낡았음
     tgt.killedBy = att ? att.id : null;
-    tgt.killInfo = { w: opt.zone ? 'zone' : (opt.w || null), dist: att ? Math.round(Math.hypot(att.x - tgt.x, att.z - tgt.z)) : 0 };
+    const hRec = att && tgt.hitLog ? tgt.hitLog[att.id] : null;
+    const hits = hRec && st.time - hRec.t < 25 ? hRec.n : (att && !opt.zone ? 1 : 0);
+    const heads = hRec && st.time - hRec.t < 25 ? hRec.head : (opt.head ? 1 : 0);
+    const dist = att ? Math.round(Math.hypot(att.x - tgt.x, att.z - tgt.z)) : 0;
+    const kw = opt.zone ? "zone" : (opt.w || (hRec ? hRec.w : null));
+    tgt.killInfo = { w: kw, dist, hits, heads, pen: !!opt.pen, ax: att ? Math.round(att.x * 10) / 10 : null, az: att ? Math.round(att.z * 10) / 10 : null };
     if (att && att !== tgt) att.kills++;
-    st.events.push({ type: "kill", att: att ? att.id : -1, tgt: tgt.id, how: opt.zone ? "zone" : (opt.how || "gun"), w: opt.w || null, head: !!opt.head, place: tgt.placement });
+    st.events.push({ type: "kill", att: att ? att.id : -1, tgt: tgt.id, how: opt.zone ? "zone" : (opt.how || "gun"), w: kw, head: !!opt.head, pen: !!opt.pen, dist, hits, heads, ax: tgt.killInfo.ax, az: tgt.killInfo.az, place: tgt.placement });
     // 가진 물건을 그 자리에 떨굼
     const drop = (item, dx, dz) => spawnPickup(st, item, tgt.x + dx, tgt.z + dz, tgt.y);
     tgt.slots.forEach((s, i) => { if (s) drop({ kind: "weapon", w: s.w, tier: s.tier, mag: s.mag }, i ? 0.9 : -0.9, 0.3); });

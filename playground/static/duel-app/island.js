@@ -3553,6 +3553,34 @@ vec3 isleSkin(vec3 c) {
     d.style.transform = `rotate(${-rel}rad)`;
     $("hurt-layer").appendChild(d); setTimeout(() => d.remove(), 1000);
   }
+  const DIR8 = ["앞쪽", "오른쪽 앞", "오른쪽", "오른쪽 뒤", "뒤쪽", "왼쪽 뒤", "왼쪽", "왼쪽 앞"];
+  function relDirText(fromX, fromZ) {
+    let rel = yaw - Math.atan2(-(fromX - player.x), -(fromZ - player.z));
+    rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    return DIR8[Math.round(rel / (Math.PI / 4)) & 7];
+  }
+  function showDeathRecap(e) {
+    const box = $("death-recap"); if (!box) return;
+    const ki = player.killInfo || {};
+    const whoId = e.att >= 0 ? e.att : (myDown && myDown.att >= 0 ? myDown.att : player.killedBy);
+    const isZone = e.how === "zone" || ki.w === "zone";
+    const isBleed = e.how === "bleed";
+    $("dr-title").textContent = isZone ? "밀물에 탈락" : isBleed ? "출혈로 탈락" : "처치됨";
+    const who = isZone ? "밀물" : whoId != null && whoId >= 0 ? nameOf(whoId) : "알 수 없음";
+    const ax = e.ax != null ? e.ax : ki.ax, az = e.az != null ? e.az : ki.az;
+    const dist = e.dist != null ? e.dist : ki.dist;
+    const where = isZone ? "안전 구역 밖" : (ax != null && az != null ? `${relDirText(ax, az)} · ${dist || 0}m` : dist ? `${dist}m` : "근처");
+    const wid = e.w || ki.w || (myDown && myDown.w);
+    const wd = wid && S.WEAPONS[wid];
+    const gun = isZone ? "밀물" : wd ? `${wd.name} (${wd.kind})` : wid ? wName(wid) : (isBleed ? "출혈" : "-");
+    const gunStr = gun + (e.pen || ki.pen ? " · 관통" : "");
+    const hits = e.hits || ki.hits || 0, heads = e.heads || ki.heads || 0;
+    const hitStr = isZone ? "지속 피해" : hits > 0 ? `${hits}발 맞음${heads > 0 ? ` (머리 ${heads})` : ""}` : (e.head ? "머리 명중" : "1발 맞음");
+    $("dr-rows").innerHTML = `<div class="dr-item"><span>누가</span><b>${who}</b></div><div class="dr-item"><span>어디서</span><b>${where}</b></div><div class="dr-item"><span>무기</span><b>${gunStr}</b></div><div class="dr-item"><span>맞힌 발수</span><b>${hitStr}</b></div>`;
+    $("dr-sec").textContent = "3.0초";
+    $("dr-fill").style.width = "100%";
+    box.classList.remove("hidden");
+  }
   function processEvents() {
     const A = AUD();
     const ex = player.x, ey = S.eyeOf(player), ez = player.z;
@@ -3655,7 +3683,7 @@ vec3 isleSkin(vec3 c) {
             A && A.kill(e.head); hitMarker("kill");
             centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
           }
-          if (e.tgt === ME) { myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
+          if (e.tgt === ME) { myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); showDeathRecap(e); }
           break;
         }
         case "pickup": {
@@ -4067,6 +4095,15 @@ vec3 isleSkin(vec3 c) {
     if (centerT > 0 && (centerT -= dt) <= 0) { centerKind = ""; $("center-msg").classList.remove("on"); }
     if (bannerT > 0 && (bannerT -= dt) <= 0) $("banner").classList.add("hidden");
     if (hitT > 0) { hitT -= dt; if (hitT <= 0) $("hitmark").style.opacity = 0; }
+    const dr = $("death-recap");
+    if (dr && !dr.classList.contains("hidden")) {
+      if (f.alive || resultShown || deathT > 3.1) dr.classList.add("hidden");
+      else {
+        const rem = Math.max(0, 3 - deathT);
+        $("dr-sec").textContent = rem.toFixed(1) + "초";
+        $("dr-fill").style.width = (rem / 3 * 100).toFixed(1) + "%";
+      }
+    }
   }
 
   // ───────── 봇 그리기·이름표 ─────────
@@ -4748,6 +4785,7 @@ vec3 isleSkin(vec3 c) {
     $("btn-watch").classList.toggle("hidden", st.over || f.alive);
     if (window.ISLE_PROG) { tryAward(false); window.ISLE_PROG.showResult(st._xpRes || null, $("r-by")); }
     $("result").classList.remove("hidden");
+    if ($("death-recap")) $("death-recap").classList.add("hidden");
     $("result").classList.toggle("win", !!win);
     document.body.classList.add("result");
     if (win && f.alive) { winOrbitT = 1; makeWinRig(); }
