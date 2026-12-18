@@ -34,26 +34,29 @@
   function lvInfo(xp) { const lv = levelOf(xp); if (lv >= MAX_LV) return { lv, cur: 0, need: 0, k: 1 }; const cur = xp - CUM[lv], need = NEED[lv]; return { lv, cur, need, k: cur / need }; }
 
   // ───────── 꾸미기(겉모습만) ─────────
-  // suit: 군복 천의 올리브 부분만 새 색(a 바탕·b 얼룩·c 밝은 얼룩), helmet: 헬멧 천 색, gun: 총 폴리머 마감, tag: 같이 하기 이름표 앞 칭호
-  const SLOTS = [["suit", "군복"], ["helmet", "헬멧"], ["gun", "총 마감"], ["tag", "칭호"]];
+  // suit: 군복 천의 올리브 부분만 새 색(a 바탕·b 얼룩·c 밝은 얼룩), helmet: 헬멧 천 색, gun: 모든 총 공통 스킨(uSkPat 무늬 셰이더), tag: 같이 하기 이름표 앞 칭호
+  const SLOTS = [["suit", "군복"], ["helmet", "헬멧"], ["gun", "총"], ["tag", "칭호"]];
   const ITEMS = [
     { id: "desert", slot: "suit", lv: 2, name: "사막 군복", a: "#a08658", b: "#5e4a30", c: "#bba071", pat: "speck" },
     { id: "sandhelm", slot: "helmet", lv: 3, name: "모래 헬멧", col: "#9c8558" },
-    { id: "sandgun", slot: "gun", lv: 4, name: "모래 마감", col: "#a8905e", amt: 0.85 },
+    { id: "sandgun", slot: "gun", lv: 4, name: "사막 모래", a: "#b39a6c", b: "#6c5737", c: "#d1ba8a", pat: "speck", col: "#b39a6c", amt: 0.88 },
     { id: "rookie", slot: "tag", lv: 5, name: "섬 신병", col: "#9be15d" },
     { id: "forest", slot: "suit", lv: 6, name: "야자잎 군복", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", pat: "frond" },
     { id: "navyhelm", slot: "helmet", lv: 8, name: "남색 헬멧", col: "#33456b" },
+    { id: "forestgun", slot: "gun", lv: 9, name: "숲 녹색", a: "#4f6d42", b: "#264638", c: "#88a35f", d: "#1c2e24", pat: "frond", col: "#4f6d42", amt: 0.88 },
     { id: "nightsea", slot: "suit", lv: 10, name: "밤바다 군복", a: "#34507a", b: "#18243c", c: "#6d9cc9", star: 1, pat: "wave" },
-    { id: "tidegun", slot: "gun", lv: 12, name: "청록 마감", col: "#2fa39a", amt: 0.9 },
     { id: "mudflat", slot: "suit", lv: 14, name: "갯벌 군복", a: "#75695a", b: "#3c342c", c: "#a09582", pat: "brush" },
     { id: "hunter", slot: "tag", lv: 16, name: "밀물 사냥꾼", col: "#4cc3ff" },
+    { id: "tidegun", slot: "gun", lv: 12, name: "청록 물결", a: "#2fa39a", b: "#155e5a", c: "#7fd6c8", d: "#0d3b39", pat: "wave", col: "#2fa39a", amt: 0.9 },   // 12/18 기존 보유자 유지(밀물 색)
+    { id: "silvergun", slot: "gun", lv: 17, name: "은 도금", a: "#b8c2ce", b: "#687280", c: "#eef4fa", d: "#39414c", pat: "metal", col: "#c4cdd8", amt: 0.96, metal: 1, star: 1 },
     { id: "whitehelm", slot: "helmet", lv: 18, name: "흰 헬멧", col: "#d5dade" },
     { id: "snow", slot: "suit", lv: 20, name: "설원 군복", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", star: 1, pat: "speck" },
     { id: "silver", slot: "suit", lv: 22, name: "은빛 군복", a: "#5c6570", b: "#2f363f", c: "#b4bfcb", d: "#1b2027", star: 1, pat: "metal" },
-    { id: "goldgun", slot: "gun", lv: 24, name: "황금 마감", col: "#d9a62e", amt: 1, metal: 1, star: 1 },
+    { id: "goldgun", slot: "gun", lv: 24, name: "금 도금", a: "#d8a836", b: "#785615", c: "#ffe384", d: "#473108", pat: "metal", col: "#d9a62e", amt: 1, metal: 1, star: 1 },
     { id: "tiger", slot: "suit", lv: 25, name: "호랑이 군복", a: "#d48430", b: "#261c16", c: "#f2ba6d", d: "#5c3416", star: 1, pat: "tiger" },
     { id: "ace", slot: "tag", lv: 27, name: "에잇섬 고수", col: "#ffc93c" },
     { id: "gold", slot: "suit", lv: 28, name: "황금 군복", a: "#94691a", b: "#45300a", c: "#e0b84e", d: "#241805", star: 1, pat: "metal" },
+    { id: "tigergun", slot: "gun", lv: 29, name: "호랑이 무늬", a: "#d6842c", b: "#241912", c: "#f4bc6c", d: "#5a3214", pat: "tiger", col: "#d6842c", amt: 0.94, star: 1 },
     { id: "sunset", slot: "suit", lv: 30, name: "노을 군복", a: "#b4552e", b: "#5a2418", c: "#eb9a58", d: "#2e1610", star: 1, pat: "frag" },
     { id: "dragon", slot: "suit", lv: 30, name: "용비늘 군복", a: "#2b5e4e", b: "#132924", c: "#d9b04a", d: "#0c1b18", star: 1, pat: "dragon" },
     { id: "legend", slot: "tag", lv: 30, name: "섬의 전설", col: "#ff8a5c", star: 1 },
@@ -189,11 +192,11 @@
   function swatch(it) {
     if (!it) return "background:#4f5a36";
     if (it.slot === "suit") return `background:radial-gradient(circle at 25% 30%, ${it.b} 0 18%, transparent 19%),radial-gradient(circle at 70% 65%, ${it.b} 0 20%, transparent 21%),radial-gradient(circle at 70% 20%, ${it.c} 0 12%, transparent 13%),radial-gradient(circle at 30% 80%, ${it.c} 0 11%, transparent 12%),${it.a}`;
-    if (it.slot === "gun") return `background:linear-gradient(160deg, ${it.col}, #2b2d2f 140%)`;
+    if (it.slot === "gun") return it.a && it.b ? `background:linear-gradient(135deg, ${it.a} 0%, ${it.c || it.a} 45%, ${it.b} 100%)` : `background:linear-gradient(160deg, ${it.col}, #2b2d2f 140%)`;
     return `background:${it.col}`;
   }
   let eqSlot = "suit", eqPeek = null, eq3d = false, eqThumbs = null;
-  const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본 검정", tag: "칭호 없음" };
+  const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본", tag: "칭호 없음" };
   const PAT_NAME = { frond: "야자잎 조각", brush: "붓질 무늬", wave: "물결 띠", speck: "고운 알갱이", frag: "각진 조각", metal: "금속 결", tiger: "호랑이 줄무늬", dragon: "용 비늘" };
   const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>';
   function drawPreview(cv) {   // 예전 2D 그림(미리보기 엔진이 없을 때만)
@@ -284,7 +287,7 @@
     // 무대: 칭호 명찰 + 지금 고른 것 설명
     ov.querySelector(".eqplate").innerHTML = vc.tag ? plate(vc.tag) : "";
     const show = pk || (cur && BY_ID[cur]) || null;
-    const desc = !show ? DEF_NAME[eqSlot] : show.slot === "suit" ? `${show.name}<small>${PAT_NAME[show.pat] || "얼룩무늬"}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", gun: "총 마감", tag: "칭호" }[show.slot]}</small>`;
+    const desc = !show ? DEF_NAME[eqSlot] : (show.slot === "suit" || show.slot === "gun") ? `${show.name}<small>${PAT_NAME[show.pat] || (show.slot === "gun" ? "총 스킨" : "얼룩무늬")}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", tag: "칭호" }[show.slot]}</small>`;
     ov.querySelector(".eqcap").innerHTML = `${pk ? `<span class="pv">${LOCK_SVG}입어 보는 중 · Lv ${pk.lv}에 열림</span>` : ""}<b>${desc}</b>`;
     if (eq3d) { window.__islePreview.set(vc, null, eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "full"); fillThumbs(); }
     else { const cv = $("eq-prev"); if (cv) drawPreview(cv); }
