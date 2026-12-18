@@ -97,3 +97,20 @@ BK 연결 순서: plan/TOOLS_SETUP_BK.md.
 ## 7차: 상업용 오픈소스 정기 검토 (2026-12-17, BK "주기적으로 … 검토 보고서 만들어 주는 서치 에이전트")
 
 `oss-radar`(월 06:30 KST, GitHub 공식 검색, 토큰 0) → `docs/OSS_RADAR_WEEKLY.md` → 고른 것만 `oss-scout` 에이전트 깊은 검토 → BK. 설치는 하지 않는다. 이미 쓰는/뺀 도구 목록은 `config/oss_radar.json` `known` 에 모은다(이 문서 표가 바뀌면 같이 고침). 자세히 [OSS_RADAR.md](OSS_RADAR.md).
+
+## 8차: 게임 제작 오픈소스 10종 (2026-12-18, BK 사진 "적용할 것들 검토해줘")
+
+검토만 했고 설치는 하지 않았다. 기준: 상업 사용 가능, 0원이거나 저비용, GPU 없는 클라우드 컨테이너에서 돌 것. 1/16 에잇섬 공개 전에는 새로 들일 도구가 없다. 판정은 `config/oss_radar.json` `known` 에도 넣었다.
+
+| 이름 | 저장소 | 라이선스 | 판정 |
+|---|---|---|---|
+| Claude Code Game Studios | Donchitos/Claude-Code-Game-Studios | MIT | 이미 적용(12/13 game-qa·game-balance) |
+| ACE-Step 1.5 | ace-step/ACE-Step-1.5 | MIT | 이미 적용(12/14, CPU 동작) |
+| pixelcore | xikhar/pixelcore | MIT | 나중: 1/16 뒤 픽셀 횡스크롤 기획 때 1순위 시험(WebGL2 엔진 + Node 22·헤드리스 Chrome 도구, 설치할 것 없음. GPU 없이 느릴 수 있어 selftest 먼저) |
+| MengTo Skills | MengTo/Skills | MIT | 나중: three.js 효과 스킬(입자 흩어짐·끝없는 배경 등), 필요한 것만 읽어 씀 |
+| Sculta | wrong-nebula/sculta | GPL-3.0 | 나중(보류): CPU 3D 모델링 CLI. GPL 실행만 = 보류 규칙, 지금은 코드 그림이 기본 |
+| Game-Anything | HKUDS/Game-Anything | MIT | 안 씀: 공부용 게임 생성기, 방향 다름 |
+| Godot AI | hi-godot/godot-ai | MIT | 안 씀: 우리 게임은 웹(three.js) |
+| raea | shinyobjectz/raea | FSL-1.1 | 안 씀: 경쟁 사용 금지 조건 + 자기 GPU 렌더 |
+| Blender MCP | ahujasid/mcp-for-blender | GPL-3.0 | 안 씀: 블렌더를 띄워 둬야 함, 12/8 자체 모델 검토기 있음 |
+| Just Add Z | lurkar/just-add-z | MIT | 안 씀: 무료 엔진은 NVIDIA 16GB+ 필요, 뼈대·동작은 Meshy 로 됨 |
