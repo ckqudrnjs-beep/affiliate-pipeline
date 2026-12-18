@@ -3268,5 +3268,38 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0014
+ },
+ {
+  "date": "2026-12-18",
+  "job": "b60cards",
+  "model": "claude-opus-5-5",
+  "in": 35220,
+  "out": 53379,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.6042
+ },
+ {
+  "date": "2026-12-18",
+  "job": "b60cards",
+  "model": "claude-opus-5-5",
+  "in": 35220,
+  "out": 50639,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.5768
+ },
+ {
+  "date": "2026-12-18",
+  "job": "b60cards",
+  "model": "claude-opus-5-5",
+  "in": 35609,
+  "out": 1555,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.0868
  }
 ]
