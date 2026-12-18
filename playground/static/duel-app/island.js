@@ -3422,7 +3422,7 @@ vec3 isleSkin(vec3 c) {
     $("sens-open").addEventListener("click", e => { e.stopPropagation(); const pn = $("sens-panel"); sensPanel(!pn || pn.classList.contains("hidden")); });
     if (TOUCH) setupTouch();
   }
-  const touch = { mx: 0, mz: 0, moveId: null, lookId: null, lx: 0, ly: 0, fire: false, ads: false, crouch: false, lookAt: 0, gas: false, brake: false };
+  const touch = { mx: 0, mz: 0, moveId: null, lookId: null, lx: 0, ly: 0, fire: false, ads: false, crouch: false, lean: 0, lookAt: 0, gas: false, brake: false };
   function setupTouch() {
     const base = $("t-stick-base"), knob = $("t-stick"), mv = $("t-move"), lk = $("t-look");
     let ox = 0, oy = 0;
@@ -3487,6 +3487,12 @@ vec3 isleSkin(vec3 c) {
       if (sb) { sb.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); const t = e.changedTouches[0]; fragAimStart(t.identifier, "smoke"); }, { passive: false });
         sb.addEventListener("touchend", up); sb.addEventListener("touchcancel", e => { if (fragAim) fragAimEnd(false); }); } }
     tap("tb-swap", () => { if (player) slotReq = 1 - Math.max(0, player.cur); });
+    const ll = $("tb-lean-l"), lr = $("tb-lean-r");
+    if (ll && lr) {
+      const setL = dir => { touch.lean = touch.lean === dir ? 0 : dir; ll.classList.toggle("on", touch.lean === -1); lr.classList.toggle("on", touch.lean === 1); };
+      ll.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); setL(-1); }, { passive: false });
+      lr.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); setL(1); }, { passive: false });
+    }
   }
   // ───────── 콩알탄 겨누기(12/13 BK '누르고 거리를 정하고 던지는 방식') ─────────
   // 누르는 동안: 날아갈 길(점)과 터질 자리(고리 + 터지는 범위)를 보여 줌. 거리는 위아래로 보는 각도(위로 볼수록 멀리, 약 45°에서 가장 멀리 ≈ 23m).
@@ -3571,6 +3577,9 @@ vec3 isleSkin(vec3 c) {
     inp.ads = rmb || touch.ads;
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
     inp.walk = !!keys.KeyX;   // 12/17 조용히 걷기(누르고 있기). 휴대폰은 스틱을 살살(55% 안) 밀면 저절로 조용(빠르기 3.0 이하)
+    if (inp.sprint && touch.lean) { touch.lean = 0; const ll = $("tb-lean-l"), lr = $("tb-lean-r"); if (ll) ll.classList.remove("on"); if (lr) lr.classList.remove("on"); }
+    const canLeanE = !!(keys.KeyE && !(st.teamMode && S.downedMateNear(st, player)));
+    inp.lean = TOUCH ? touch.lean : ((canLeanE ? 1 : 0) - (keys.KeyQ ? 1 : 0));
     inp.jump = jumpPress; jumpPress = false;
     if (driving && (keys.Space || touch.brake)) inp.jump = true;   // 운전 중 Space·'멈춤'은 누르고 있는 동안 계속 멈춤(한 번 눌림 → 1/60초만 걸리던 것)
     if (inp.jump) { crouchToggle = false; $("tb-crouch") && $("tb-crouch").classList.remove("on"); }
@@ -4310,7 +4319,7 @@ vec3 isleSkin(vec3 c) {
       }
       rig.group.visible = true; rig.group.matrixWorldAutoUpdate = true; rig.group.scale.set(1, 1, 1);
       rig.group.position.set(f.x, f.y, f.z);
-      rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0; rig.group.rotation.z = 0;   // 쓰러짐: 앞으로 숙여 웅크림(피 없음)
+      rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0; rig.group.rotation.z = f.downed ? 0 : -(f.lean || 0) * 0.24;   // 쓰러짐: 앞으로 숙여 웅크림 · 기울여 보기: 좌우 상체 기울임
       if (f.veh >= 0) seatPose(rig.group, f, rig); else rig.sit = false;
       const W = S.curWeapon(f);
       setBotGun(fv, f.slots[f.cur] && !f.downed ? f.slots[f.cur].w : null);
@@ -4583,9 +4592,10 @@ vec3 isleSkin(vec3 c) {
       const dy = 0;
       let camY = f.y + eyeH - landDip * 0.5 + bob + dy;
       if (f.veh >= 0 && !riOff) { seatCamY = seatCamY == null ? camY : seatCamY + (camY - seatCamY) * Math.min(1, dt * 7); camY = seatCamY; } else seatCamY = null;   // 차 뒷자리: 땅 굴곡 덜컹임을 눈높이에서 부드럽게
-      camera.position.set(f.x, camY, f.z);
+      const lo = S.leanOffset(st, f);
+      camera.position.set(f.x + lo[0], camY + lo[1], f.z + lo[2]);
       rcUpdate(dt);
-      camera.rotation.set(pitch + pitchKick + rcShow[0] + viewPunch + (Math.random() - 0.5) * sh * 0.05, yaw + yawKick - rcShow[1] + (Math.random() - 0.5) * sh * 0.05, Math.sin(bobT * 0.5) * 0.004);
+      camera.rotation.set(pitch + pitchKick + rcShow[0] + viewPunch + (Math.random() - 0.5) * sh * 0.05, yaw + yawKick - rcShow[1] + (Math.random() - 0.5) * sh * 0.05, Math.sin(bobT * 0.5) * 0.004 - (f.lean || 0) * 0.13);
       // 발소리
       if (f.onGround && spd > 1.2 && f.alive) {
         stepAcc += dt * (spd > 5.8 ? 1.45 : 1);

@@ -528,7 +528,7 @@
     evQ = [];
     const F = st.fighters.map(f => {
       const sl = f.slots[f.cur];
-      const a = [f.x, f.y, f.z, f.yaw, f.pitch, (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.ads ? 4 : 0) | (f.sprint ? 8 : 0) | (f.onGround ? 16 : 0) | (f.fallT > 0 ? 32 : 0) | (f.healT > 0 ? 64 : 0) | (f.reloadT > 0 ? 128 : 0) | (f.downed ? 256 : 0) | (f.quiet ? 512 : 0) | (f.slowT > 0 ? 1024 : 0) | (f.revivedOnce ? 2048 : 0), Math.round(f.hp), Math.round(f.armor), sl ? GUNS.indexOf(sl.w) : -1, sl ? sl.tier || 0 : 0, f.moveSpd];
+      const a = [f.x, f.y, f.z, f.yaw, f.pitch, (f.alive ? 1 : 0) | (f.crouch ? 2 : 0) | (f.ads ? 4 : 0) | (f.sprint ? 8 : 0) | (f.onGround ? 16 : 0) | (f.fallT > 0 ? 32 : 0) | (f.healT > 0 ? 64 : 0) | (f.reloadT > 0 ? 128 : 0) | (f.downed ? 256 : 0) | (f.quiet ? 512 : 0) | (f.slowT > 0 ? 1024 : 0) | (f.revivedOnce ? 2048 : 0) | ((f.lean || 0) < -0.25 ? 4096 : 0) | ((f.lean || 0) > 0.25 ? 8192 : 0), Math.round(f.hp), Math.round(f.armor), sl ? GUNS.indexOf(sl.w) : -1, sl ? sl.tier || 0 : 0, f.moveSpd];
       if (st.teamMode) a.push(f.team, f.downed ? Math.round(f.reviveT * 10) / 10 : 0, f.downed ? f.revBy : -1, Math.round(f.dmgDone));   // 팀·살리기 진행·준 피해(결과 화면 동료 칸)   // 팀·살리기 진행(손님 화면 막대)
       return a;
     });
@@ -600,7 +600,7 @@
       f.hp = a[6]; f.armor = a[7];
       f.downed = !!(fl & 256) && f.alive; f.revivedOnce = !!(fl & 2048); if (a.length > 11) { f.team = a[11]; f.reviveT = a[12] || 0; f.revBy = a[13] == null ? -1 : a[13]; if (i !== me && a[14] != null) f.dmgDone = a[14]; }
       if (i === me) { if (fl & 1024) f.slowT = Math.max(f.slowT || 0, 0.12); srvMe = { x: a[0], y: a[1], z: a[2] }; if (pendSnap) { pendSnap = false; f.x = a[0]; f.y = a[1]; f.z = a[2]; f.vx = f.vz = f.vy = 0; } return; }
-      f.crouch = !!(fl & 2); f.ads = !!(fl & 4); f.sprint = !!(fl & 8); f.onGround = !!(fl & 16); f.fallT = fl & 32 ? 1 : 0; f.healT = fl & 64 ? 1 : 0; f.reloadT = fl & 128 ? 1 : 0; f.quiet = !!(fl & 512);
+      f.crouch = !!(fl & 2); f.ads = !!(fl & 4); f.sprint = !!(fl & 8); f.onGround = !!(fl & 16); f.fallT = fl & 32 ? 1 : 0; f.healT = fl & 64 ? 1 : 0; f.reloadT = fl & 128 ? 1 : 0; f.quiet = !!(fl & 512); f.lean = (fl & 8192 ? 1 : 0) - (fl & 4096 ? 1 : 0);
       f.slots = a[8] >= 0 ? [{ w: GUNS[a[8]], tier: a[9], mag: 1 }, null] : [null, null]; f.cur = 0;
       (f._buf || (f._buf = [])).push({ t: now, x: a[0], y: a[1], z: a[2], yaw: a[3], pitch: a[4], spd: a[10] });
       if (f._buf.length > 30) f._buf.shift();

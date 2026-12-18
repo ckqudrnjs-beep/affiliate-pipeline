@@ -709,9 +709,11 @@ window.ISLE_SIM = (() => {
   // 전투원 몸: 머리 구 + 몸통 원기둥
   function rayBody(c, ox, oy, oz, dx, dy, dz, maxT) {
     const hgt = c.downed ? 0.8 : c.crouch ? 1.2 : 1.8;
-    const hy = c.y + hgt - 0.18;
+    const ln = c.downed ? 0 : (c.lean || 0), lo = ln * 0.30;
+    const hx = c.x + Math.cos(c.yaw) * lo, hz = c.z - Math.sin(c.yaw) * lo;
+    const hy = c.y + hgt - 0.18 - Math.abs(ln) * 0.04;
     // 머리
-    const fx = ox - c.x, fy = oy - hy, fz = oz - c.z;
+    const fx = ox - hx, fy = oy - hy, fz = oz - hz;
     const b = fx * dx + fy * dy + fz * dz, cc = fx * fx + fy * fy + fz * fz - 0.04;
     const disc = b * b - cc;
     let best = -1, head = false;
@@ -753,8 +755,23 @@ window.ISLE_SIM = (() => {
     return { t: bestT, hit, x: ox + dx * bestT, y: oy + dy * bestT, z: oz + dz * bestT };
   }
   function eyeOf(c) { return c.y + (c.veh >= 0 ? (c.crouch ? 0.9 : 1.55) : c.downed ? 0.55 : c.crouch ? 1.15 : 1.62); }   // 차에 앉으면 자리 위 0.9m
+  const _lo = [0, 0, 0];
+  function leanOffset(st, f, out = _lo) {
+    out[0] = 0; out[1] = 0; out[2] = 0;
+    const ln = f && !f.downed && f.veh < 0 ? (f.lean || 0) : 0;
+    if (Math.abs(ln) < 0.01) return out;
+    const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw), s = ln > 0 ? 1 : -1;
+    let dist = Math.abs(ln) * 0.34;
+    if (st && st.world) {
+      const r = castRay(st, f.x, eyeOf(f), f.z, rx * s, 0, rz * s, dist + 0.16, f.id, false);
+      if (r.hit) dist = Math.max(0, r.t - 0.16);
+    }
+    out[0] = rx * s * dist; out[1] = -Math.abs(ln) * 0.04; out[2] = rz * s * dist;
+    return out;
+  }
   function canSee(st, a, b) {
-    const ox = a.x, oy = eyeOf(a), oz = a.z;
+    const lo = leanOffset(st, a, _lo);
+    const ox = a.x + lo[0], oy = eyeOf(a) + lo[1], oz = a.z + lo[2];
     let dx = b.x - ox, dy = (b.y + (b.downed ? 0.45 : b.crouch ? 0.9 : 1.3)) - oy, dz = b.z - oz;
     const d = Math.hypot(dx, dy, dz); if (d < 0.01) return true;
     dx /= d; dy /= d; dz /= d;
@@ -1471,14 +1488,14 @@ window.ISLE_SIM = (() => {
       crouch: false, sprint: false, ads: false, hp: 100, armor: 0, alive: true, kills: 0, dmgDone: 0,
       slots: [null, null], cur: 0, ammo: { light: 0, heavy: 0, shell: 0 }, frags: 0, smokes: 0, bandages: 0, healUsed: false,
       reloadT: 0, fireCd: 0, healT: 0, throwCd: 0, prevFire: false, prevJump: false, prevUse: false,
-      placement: 0, killedBy: null, deathT: 0, hurtT: -9, slowT: 0, moveSpd: 0, inBush: false, outT: 0, fallT: 0,
+      placement: 0, killedBy: null, deathT: 0, hurtT: -9, slowT: 0, lean: 0, moveSpd: 0, inBush: false, outT: 0, fallT: 0,
       input: blankInput(), ai: null,
       team: id, downed: false, revivedOnce: false, reviveT: 0, revBy: -1, reviving: -1, downBy: null, downT: 0,
       veh: -1, seat: -1, prevEnter: false,
       rcK: 0, rcT: 0, rcMul: 1,   // 반동 무늬 칸·멈춘 시간·기기 배율(폰 0.55)
     };
   }
-  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, walk: false, reload: false, use: false, heal: false, throw: false, smoke: false, slot: -1, revive: false, enter: false }; }
+  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, walk: false, lean: 0, reload: false, use: false, heal: false, throw: false, smoke: false, slot: -1, revive: false, enter: false }; }
 
   function createMatch(seed, opts = {}) {
     seed = (seed >>> 0) || 1;
@@ -1868,6 +1885,11 @@ window.ISLE_SIM = (() => {
     if (f.healT > 0) spd = 2.2;
     // 12/17 BK '유령 스텝': 조용히 걷기(누르고 있기 / 휴대폰 스틱 살살) = 3.0m/s, 발소리 없음. 조용함은 '내가 내려는 빠르기'로 정함(화면 빠르기·기기와 무관)
     if (inp.walk && !f.downed) spd = Math.min(spd, WALK_Q);
+    // 12/18 기울여 보기(Q/E, 폰 버튼, 봇 모서리): 달리기·쓰러짐·낙하·탑승 중엔 자동 해제
+    const wantLean = (f.downed || f.fallT > 0 || sprint || f.veh >= 0) ? 0 : clamp(inp.lean || 0, -1, 1);
+    f.lean = (f.lean || 0) + (wantLean - (f.lean || 0)) * Math.min(1, dt * 11);
+    if (Math.abs(f.lean) < 0.01 && wantLean === 0) f.lean = 0;
+    if (Math.abs(f.lean) > 0.25 && !f.downed) spd = Math.min(spd, 3.6);
     const qSpd = spd;
     if (f.slowT > 0) { f.slowT = Math.max(0, f.slowT - dt); spd *= 0.72; }
     const depth = -heightAt(w, f.x, f.z);
@@ -2105,7 +2127,8 @@ window.ISLE_SIM = (() => {
   function fire(st, f, slot, def) {
     slot.mag--;
     f.fireCd = 60 / def.rpm;
-    const ox = f.x, oy = eyeOf(f), oz = f.z;
+    const lo = leanOffset(st, f, _lo);
+    const ox = f.x + lo[0], oy = eyeOf(f) + lo[1], oz = f.z + lo[2];
     const spread = currentSpread(f, def);
     f.bloom = Math.min(0.035, (f.bloom || 0) + (def.auto ? 0.0035 : 0.008));   // 12/17 반동 무늬가 생겨 퍼짐 쌓임은 작게(실력 = 무늬 익히기)
     // 12/17 고정 반동 무늬: 지금 칸의 (위, 오른쪽) + 작은 무작위(판 rng) → 이 발의 방향. 쏜 뒤 칸 +1
@@ -2529,7 +2552,7 @@ window.ISLE_SIM = (() => {
   }
   function botThink(st, f, dt) {
     const ai = f.ai, inp = f.input, w = st.world, R = st.R;
-    inp.fire = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.slot = -1;
+    inp.fire = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.slot = -1; inp.lean = 0;
     if (f.fallT > 0) { inp.mx = 0; inp.mz = 0; inp.yaw = f.yaw; inp.pitch = 0; return; }
     inp.revive = false;
     if (f.downed) { botDowned(st, f, dt); return; }
@@ -2655,6 +2678,17 @@ window.ISLE_SIM = (() => {
         let fwd = d > pref * 1.3 ? 1 : d < pref * 0.6 ? -1 : 0;
         // 12/15 약해진 적(방금 맞아 피 40 아래)은 내 피가 넉넉하면 밀고 들어감
         if (!ai.novice && visible && tgt.hp < 40 && st.time - tgt.hurtT < 3 && f.hp > (noRev ? 75 : 55) && d > pref * 0.7 && !ai.peek) fwd = 1;
+      // 12/18 봇 모서리 기울여 보기: 엄폐 중이면 내미는 쪽으로, 벽 옆이면 열린 쪽으로 기울임
+      if (!ai.novice && f.onGround && d > 7 && d < 65) {
+        if (ai.peek && ai.peek.side) inp.lean = ai.peek.side;
+        else if (visible) {
+          const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
+          const blkL = blockedAt(w, f.x - rx * 0.9, f.z - rz * 0.9, 0.3);
+          const blkR = blockedAt(w, f.x + rx * 0.9, f.z + rz * 0.9, 0.3);
+          if (blkL && !blkR) inp.lean = 1;
+          else if (blkR && !blkL) inp.lean = -1;
+        }
+      }
         if (Math.hypot(f.x - (ai.sx0 ?? f.x), f.z - (ai.sz0 ?? f.z)) > (ai.strafeLen || 3.5)) ai.strafeT = Math.min(ai.strafeT, 0.15);
         gx = f.x + ux * fwd * 4 + -uz * ai.strafe * 6; gz = f.z + uz * fwd * 4 + ux * ai.strafe * 6;
         // 가끔 엄폐물 쪽으로 옮김(사람 상대일 때 더 자주)
@@ -3108,7 +3142,7 @@ window.ISLE_SIM = (() => {
   return {
     WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
-    createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, curWeapon, currentSpread,
+    createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     snapshotFull, restoreFull, zph, recoilAt, recoilTick, RC_TOUCH, TOWN, inHole, blockedAt,

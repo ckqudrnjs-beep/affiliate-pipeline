@@ -470,6 +470,11 @@ body.mob #death-recap .dr-item b { font-size: 12px; }
 #armor-badge.brk { background: rgba(190, 56, 44, .42); border-color: rgba(255, 115, 95, .7); color: #ffd4cc; }
 body.mob #armor-badge { padding: 2px 7px; font-size: 11px; margin-bottom: 3px; }
 body.mob #armor-badge svg { width: 11px; height: 11px; }
+/* 12/18 휴대폰 기울여 보기 버튼 */
+#tb-lean-l, #tb-lean-r { width: 42px; height: 42px; font-size: 14px; padding: 0; border-radius: 50%; top: 44%; }
+#tb-lean-l { left: 16px; }
+#tb-lean-r { left: 66px; }
+#tb-lean-l.on, #tb-lean-r.on { background: rgba(63, 224, 197, .42); border-color: #3fe0c5; color: #fff; }
 
 /* ───────── 경험치·레벨·꾸미기 (12/15, island-prog.js) ───────── */
 #prog-badge { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px 6px 12px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(8, 30, 38, .72); color: #fff; font-weight: 700; font-size: 14px; line-height: 1.2; font-family: inherit; cursor: pointer; max-width: 92vw; }
