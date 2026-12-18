@@ -173,7 +173,12 @@
       "Unity-Technologies/ml-agents",
       "AgriciDaniel/claude-youtube",
       "diegomura/omniroute",
-      "herder-sh/herder"
+      "herder-sh/herder",
+      "HKUDS/Game-Anything",
+      "hi-godot/godot-ai",
+      "shinyobjectz/raea",
+      "ahujasid/mcp-for-blender",
+      "lurkar/just-add-z"
     ],
     "held": [
       "FunAudioLLM/CosyVoice",
@@ -195,7 +200,10 @@
       "kajisho5/ffmpeg-skill",
       "gogoymh/auto-ontology-mcp",
       "Curt-Park/autology",
-      "vercel-labs/agent-desktop"
+      "vercel-labs/agent-desktop",
+      "xikhar/pixelcore",
+      "MengTo/Skills",
+      "wrong-nebula/sculta"
     ]
   }
 }
