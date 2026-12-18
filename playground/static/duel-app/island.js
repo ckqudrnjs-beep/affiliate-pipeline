@@ -498,7 +498,18 @@
     st.paused = true; st._lo = net ? "" : loadCode();
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
-    { const PG = window.ISLE_PROG; cosOf = st.fighters.map((f, i) => i === ME ? (PG ? PG.myCos() : {}) : (PG && net && net.cos && net.cos[i] ? PG.parseCos(net.cos[i]) : {})); }
+    { const PG = window.ISLE_PROG;
+      const gSkins = PG ? PG.ITEMS.filter(x => x.slot === "gun") : [];
+      cosOf = st.fighters.map((f, i) => {
+        if (i === ME) return PG ? PG.myCos() : {};
+        if (PG && net && net.cos && net.cos[i]) return PG.parseCos(net.cos[i]);
+        if (f.isBot && gSkins.length) {
+          const h = ((st.seed * 31 + f.id * 17 + 5) >>> 0) % (gSkins.length + 3);
+          return h < gSkins.length ? { gun: gSkins[h] } : {};
+        }
+        return {};
+      });
+    }
     xpLastHit = {}; xpAssists = 0; xpRevives = 0;
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = "";
@@ -1364,18 +1375,34 @@ vec3 isleSkin(vec3 c) {
     if (s) { U.uSkA.value.set(s.a); U.uSkB.value.set(s.b); U.uSkC.value.set(s.c); if (s.d) U.uSkD.value.set(s.d); else U.uSkD.value.copy(U.uSkB.value).multiplyScalar(0.42); U.uSkPat.value = SKIN_PAT[s.pat] || 0; }
     if (h) U.uHel.value.set(h.col);
   }
-  // 총 마감: 총 재질(공유 GM)의 마감별 복제본을 한 번만 만들어 바꿔 끼움(그리기 호출 그대로)
+  // 총 스킨: 군복과 같은 무늬 셰이더(SKIN_GLSL / uSkPat) 재사용. 스킨별 복제본을 한 번만 만들어 캐시(그리기 호출·성능 그대로)
   const finCache = {};
+  const _gunUp = new THREE.Vector3(0, 1, 0), _gunBox = new THREE.Vector2(0, 1), _gunHel = new THREE.Color("#000000");
   function finMats(it) {
     if (finCache[it.id]) return finCache[it.id];
-    const G = gunMats(), mk = (base, amt) => {
-      const m = base.clone(), U = { uFin: { value: new THREE.Color(it.col) }, uFinAmt: { value: amt } };
-      if (it.metal) { m.metalness = 0.75; m.roughness = 0.32; }
-      m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.fragmentShader = "uniform vec3 uFin; uniform float uFinAmt;\n" + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n{ float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, uFin * clamp(l / 0.03, 0.55, 1.8), uFinAmt); }"); };
-      m.customProgramCacheKey = () => "gunFin";
+    const G = gunMats(), cA = new THREE.Color(it.a || it.col || "#666666");
+    const cB = new THREE.Color(it.b || it.col || "#333333"), cC = new THREE.Color(it.c || it.col || "#999999");
+    const cD = it.d ? new THREE.Color(it.d) : cB.clone().multiplyScalar(0.45);
+    const pat = it.pat != null && SKIN_PAT[it.pat] != null ? SKIN_PAT[it.pat] : -1;
+    const mk = (base, amt, isMetal) => {
+      const m = base.clone();
+      const U = {
+        uSkA: { value: cA }, uSkB: { value: cB }, uSkC: { value: cC }, uSkD: { value: cD }, uHel: { value: _gunHel },
+        uSkOn: { value: 1 }, uHelOn: { value: 0 }, uSkRef: { value: 0.08 }, uSkS: { value: 2.6 }, uSkPat: { value: Math.max(0, pat) },
+        uSkHel: { value: 9 }, uSkUp: { value: _gunUp }, uSkBox: { value: _gunBox }, uFinAmt: { value: amt }, uFinPat: { value: pat >= 0 ? 1 : 0 },
+      };
+      if (it.metal) { m.metalness = isMetal ? 0.88 : 0.78; m.roughness = isMetal ? 0.24 : 0.30; }
+      m.onBeforeCompile = sh => {
+        Object.assign(sh.uniforms, U);
+        sh.vertexShader = "varying vec3 vSkP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position;");
+        sh.fragmentShader = SKIN_GLSL + "uniform float uFinAmt, uFinPat;\n" + sh.fragmentShader.replace("#include <color_fragment>",
+          "#include <color_fragment>\n{ vec3 gp = vSkP * uSkS; vec3 colP = uFinPat > 0.5 ? skPat(gp, dot(gp, uSkUp)) : uSkA; float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, colP * clamp(l / 0.03, 0.58, 1.75), uFinAmt); }");
+      };
+      m.customProgramCacheKey = () => "gunFinPatV1";
       return m;
     };
-    return (finCache[it.id] = { poly: mk(G.poly, it.amt || 0.85), metal: mk(G.metal, it.metal ? 0.9 : (it.amt || 0.85) * 0.3) });
+    const baseAmt = it.amt || 0.88;
+    return (finCache[it.id] = { poly: mk(G.poly, baseAmt, false), metal: mk(G.metal, it.metal ? 0.94 : baseAmt * 0.38, true) });
   }
   function applyGunFinish(root, it) {
     if (!it || !GM) return;
@@ -1423,8 +1450,9 @@ vec3 isleSkin(vec3 c) {
       if (rig.muzzleFlash) rig.muzzleFlash.visible = false;
       if (rig.actions && rig.actions.idle) rig.actions.idle.play();
       sc.add(rig.group);
-      const gunG = new THREE.Group(); sc.add(gunG); gunG.visible = false;
-      W = { sc, cam, rig, F, gunG, floor, gunId: undefined };
+      const gunPiv = new THREE.Group(); gunPiv.position.set(0, 1.1, 0); sc.add(gunPiv); gunPiv.visible = false;
+      const gunG = new THREE.Group(); gunPiv.add(gunG);
+      W = { sc, cam, rig, F, gunPiv, gunG, floor, gunId: undefined };
       return W;
     }
     function gunInto(parent, it) {   // 적 손 총 틀(소총)을 복사해 마감 입히기
@@ -1433,15 +1461,16 @@ vec3 isleSkin(vec3 c) {
       const c = T.clone(true); while (c.children.length) parent.add(c.children[0]);
       applyGunFinish(parent, it);
     }
-    function fitGun() {   // 총만 찍을 때: 옆모습, 가운데 높이 1.1m, 길이 0.8m 에 맞춤
-      const G = W.gunG; G.position.set(0, 0, 0); G.scale.setScalar(1); G.rotation.set(0, -Math.PI / 2 + 0.38, 0.06); G.updateMatrixWorld(true);
-      const b = new THREE.Box3().setFromObject(G), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = 0.86 / Math.max(0.2, Math.hypot(sz.x, sz.z));
-      G.scale.setScalar(k); G.position.set(-c.x * k, 1.1 - c.y * k, -c.z * k);
+    function fitGun() {   // 총만 찍을 때: 옆모습, 피벗(0,1.1,0) 기준 길이 0.76m 로 중심 정렬(회전 시 매 프레임 할당 없음)
+      const G = W.gunG; G.position.set(0, 0, 0); G.scale.setScalar(1); G.rotation.set(0, 0, 0); G.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(G), sz = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), k = 0.76 / Math.max(0.2, Math.hypot(sz.x, sz.z));
+      G.scale.setScalar(k); G.position.set(-c.x * k, -c.y * k, -c.z * k);
+      W.gunPiv.rotation.set(0, -Math.PI / 2 + 0.36, 0.05);
     }
     function dress(c) {   // c = { suit, helmet, gun } (ISLE_PROG 항목)
       setSkin(W.rig.skU, c);
       const gid = c.gun ? c.gun.id : "";
-      if (W.gunId !== gid) { W.gunId = gid; gunInto(W.rig.weaponAnchor, c.gun); }
+      if (W.gunId !== gid) { W.gunId = gid; gunInto(W.rig.weaponAnchor, c.gun); gunInto(W.gunG, c.gun); fitGun(); }
     }
     function pose(dt) {   // 마네킹 동작 → 병사 뼈(판과 같은 길). 테두리 빛 거리 계산이 본 사진기를 보므로 잠깐 미리보기 사진기 자리로
       const r = W.rig, cp = camera.position.clone();
@@ -1452,7 +1481,7 @@ vec3 isleSkin(vec3 c) {
     function frame(kind) {   // 사진기 구도: full 온몸 · head 머리·어깨 · gun 총만
       const c = W.cam;
       if (kind === "head") { c.fov = 24; c.position.set(0.55, 1.62, 1.55); c.lookAt(0, 1.5, 0); }
-      else if (kind === "gun") { c.fov = 24; c.position.set(0.0, 1.32, 2.6); c.lookAt(0, 1.1, 0); }
+      else if (kind === "gun") { c.fov = 24; c.position.set(0.0, 1.24, 2.85); c.lookAt(0, 1.1, 0); }
       else if (kind === "card") { c.fov = 25; c.position.set(0.7, 1.2, 4.35); c.lookAt(0, 0.93, 0); }
       else { c.fov = 27; c.position.set(0.55, 1.15, 5.0); c.lookAt(0, 0.86, 0); }
     }
@@ -1461,6 +1490,13 @@ vec3 isleSkin(vec3 c) {
     let focus = "full", fz = null, holdT = 0;
     const HOLD = { helmet: 1.3, gun: 0.95 };
     function frameBig(dt) {
+      if (focus === "gun") {
+        // 12/18 총 탭 미리보기: 캔버스 가로세로 비율에 맞춰 거리를 계산해 PC 세로·폰 가로 모두 총구·개머리판이 안 잘리게
+        const asp = cv && cv.height > 0 ? cv.width / cv.height : 0.75;
+        const zFit = Math.max(2.65, 0.48 / (Math.tan(12 * Math.PI / 180) * Math.min(1, asp)) * 1.16);
+        const c = W.cam; c.fov = 24; c.position.set(0, 1.24, zFit); c.lookAt(0, 1.1, 0);
+        return;
+      }
       const T = FOC[focus] || FOC.full; if (!fz) fz = T.slice();
       const a = dt > 0 ? 1 - Math.exp(-dt * 6) : 1; for (let i = 0; i < 5; i++) fz[i] += (T[i] - fz[i]) * a;
       const c = W.cam; c.fov = fz[4]; c.position.set(fz[0], fz[1], fz[2]); c.lookAt(0, fz[3], 0);
@@ -1494,7 +1530,14 @@ vec3 isleSkin(vec3 c) {
       }
       if (W && W.rig && W.rig.weaponAnchor) W.rig.weaponAnchor.visible = focus !== "helmet";   // 12/18 헬멧 탭 총구 잘림 방지
       const t0 = performance.now();
-      pose(dt); frameBig(dt); const t1 = performance.now(); draw(cx, cv.width, cv.height);
+      if (focus === "gun") {
+        W.rig.group.visible = false; W.floor.visible = false; W.gunPiv.visible = true;
+        W.gunPiv.rotation.y = -Math.PI / 2 + 0.36 + (ang - (HOLD.gun || 0.95));
+      } else {
+        W.rig.group.visible = true; W.floor.visible = true; W.gunPiv.visible = false;
+        pose(dt);
+      }
+      frameBig(dt); const t1 = performance.now(); draw(cx, cv.width, cv.height);
       const ms = performance.now() - t0; P.n++; P.ms += ms; P.cpu += t1 - t0; P.max = Math.max(P.max, ms);
     }
     function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; pvHold = false; last = 0; if (savedPr != null) { renderer.setPixelRatio(savedPr); savedPr = null; } }
@@ -1517,8 +1560,8 @@ vec3 isleSkin(vec3 c) {
         const batch = list.slice(i0, i0 + per);
         batch.forEach(({ slot, it }, j) => {
           setSkin(W.rig.skU, { suit: slot === "suit" ? it : null, helmet: slot === "helmet" ? it : null });
-          if (slot === "gun") { W.rig.group.visible = false; W.floor.visible = false; W.gunG.visible = true; gunInto(W.gunG, it); fitGun(); frame("gun"); }
-          else { W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; if (W.rig.weaponAnchor) W.rig.weaponAnchor.visible = slot !== "helmet"; ang = slot === "helmet" ? 0.5 : 0.45; pose(0); frame(slot === "helmet" ? "head" : "card"); }
+          if (slot === "gun") { W.rig.group.visible = false; W.floor.visible = false; W.gunPiv.visible = true; gunInto(W.gunG, it); fitGun(); frame("gun"); }
+          else { W.rig.group.visible = true; W.floor.visible = true; W.gunPiv.visible = false; if (W.rig.weaponAnchor) W.rig.weaponAnchor.visible = slot !== "helmet"; ang = slot === "helmet" ? 0.5 : 0.45; pose(0); frame(slot === "helmet" ? "head" : "card"); }
           tile((j % cols) * t, Math.floor(j / cols) * t, t, t);
         });
         batch.forEach(({ key }, j) => {
@@ -1527,7 +1570,7 @@ vec3 isleSkin(vec3 c) {
           thumbs[key] = c; P.thumbN++;
         });
       }
-      W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; if (W.rig.weaponAnchor) W.rig.weaponAnchor.visible = focus !== "helmet"; ang = save.ang; W.gunId = undefined; dress(cos);
+      W.rig.group.visible = true; W.floor.visible = true; W.gunPiv.visible = false; if (W.rig.weaponAnchor) W.rig.weaponAnchor.visible = focus !== "helmet"; ang = save.ang; W.gunId = undefined; dress(cos);
       P.thumbMs = performance.now() - t0;
       return thumbs;
     }
