@@ -284,10 +284,13 @@ window.ISLE_SIM = (() => {
     wins.push({ s: "r", u: 0 });
     if (p.barn || p.store) wins.push({ s: "l", u: 0 });
     const mk = (lx, lz, hw, hd, y0, y1, tag) => { const q = L(lx, lz), b = addBox(world, q[0], q[1], hw, hd, p.rot, y0, y1, tag); b.room = idx; return b; };
+    const isPlank = !p.store && (p.barn || rng(Math.round(p.x * 13 + p.z * 7) >>> 0)() < 0.55);   // 12/18 판자벽(island-world hut 와 같은 판정)은 얇은 나무라 총알 관통
+    const wTag = isPlank ? "plank" : "wall";
     // 벽 하나: 축 ax('x' = 앞뒤 벽, 'z' = 옆 벽) 위 a~b, 두께 가운데 at. 창이 있으면 총알 모양은 창 구멍을 뺀 조각들
     const wall = (ax, at, a, b, ws) => {
       const m = (a + b) / 2, hl = (b - a) / 2;
-      const col = ax === "x" ? mk(m, at, hl, T / 2, p.y - 1, top, "wall") : mk(at, m, T / 2, hl, p.y - 1, top, "wall");
+      const col = ax === "x" ? mk(m, at, hl, T / 2, p.y - 1, top, wTag) : mk(at, m, T / 2, hl, p.y - 1, top, wTag);
+      if (isPlank) col.pen = 0.55;
       if (!ws.length) return col;
       const sh = [], piece = (u0, u1, y0, y1) => { if (u1 - u0 < 0.01) return; const um = (u0 + u1) / 2, uh = (u1 - u0) / 2, q = ax === "x" ? L(um, at) : L(at, um); sh.push(ax === "x" ? shapeBox(q[0], q[1], uh, T / 2, p.rot, y0, y1) : shapeBox(q[0], q[1], T / 2, uh, p.rot, y0, y1)); };
       let u = a;
@@ -305,7 +308,11 @@ window.ISLE_SIM = (() => {
     wall("z", -w / 2 + T / 2, -d / 2 + T, d / 2 - T, on("l"));
     wall("x", d / 2 - T / 2, -w / 2, -DW / 2, on("f").filter(x => x.u < 0));
     wall("x", d / 2 - T / 2, DW / 2, w / 2, on("f").filter(x => x.u > 0));
-    const lin = mk(0, d / 2 - T / 2, DW / 2, T / 2, fy + DH, top, "wall"); lin.nm = 1; lin.nb = 1;   // 문 위 벽(머리는 안 밀어냄)
+    const lin = mk(0, d / 2 - T / 2, DW / 2, T / 2, fy + DH, top, wTag); lin.nm = 1; lin.nb = 1; if (isPlank) lin.pen = 0.55;   // 문 위 벽(머리는 안 밀어냄)
+    if (!p.store) {   // 12/18 열린 나무 문짝(총알만 얇은 나무 관통, 움직임·길찾기는 안 막음)
+      const lw = DW - 0.04, la = 1.35, dlx = DW / 2 + 0.02 + lw / 2 * Math.cos(la), dlz = d / 2 + lw / 2 * Math.sin(la), dq = L(dlx, dlz);
+      const wd = addBox(world, dq[0], dq[1], lw / 2, 0.04, p.rot - la, fy, fy + DH, "wooddoor"); wd.room = idx; wd.nm = 1; wd.nb = 1; wd.pen = 0.65;
+    }
     const vd = mk(0, d / 2 + 0.25, DW / 2 + 0.15, 0.45, p.y - 1, p.y + 1.6, "door"); vd.vo = 1; vd.nb = 1; vd.sh = [];   // 차만 막는 문 앞 막대
     const fl = mk(0, 0, w / 2 - T, d / 2 - T, p.y - 1, fy, "floor"); fl.nb = 1;
     // 지붕(맞배): 위에서 오는 총알을 막음. 움직임은 안 막음(좁은 헛간에서 뛰어도 벽 밖으로 밀리지 않게)
@@ -317,6 +324,7 @@ window.ISLE_SIM = (() => {
     const fu = (k, lx, lz, hw, hd, ht, o = {}) => {
       furn.push({ k, x: lx, z: lz, hw, hd, h: ht, ...o });
       const b = mk(lx, lz, hw, hd, p.y - 1, fy + ht, "furn"); b.fu = 1;
+      if (k === "shelf" || k === "table") b.pen = 0.65;
       if (fy + ht + 1.8 > top - 0.22) b.nc = 1;   // 올라서면 머리가 천장에 닿는 살림: 못 올라섬(벽처럼 막음)
       if (k === "table") { const q = L(lx, lz); b.sh = [shapeBox(q[0], q[1], hw, hd, p.rot, fy + ht - 0.07, fy + ht)]; }   // 탁자: 판만(밑으로는 총알이 지나감)
     };
@@ -713,7 +721,7 @@ window.ISLE_SIM = (() => {
     if (tb > 0 && (best < 0 || tb < best)) { best = tb; head = false; }
     return best < 0 ? null : { t: best, head };
   }
-  function castRay(st, ox, oy, oz, dx, dy, dz, maxT, ignoreId, withBodies = true) {
+  function castRay(st, ox, oy, oz, dx, dy, dz, maxT, ignoreId, withBodies = true, skipA = null, skipB = null) {
     const w = st.world;
     let bestT = maxT, hit = null;
     const tt = rayTerrain(w, ox, oy, oz, dx, dy, dz, maxT);
@@ -726,6 +734,7 @@ window.ISLE_SIM = (() => {
       for (const idx of collidersNear(w, ox + dx * t, oz + dz * t)) {
         if (seen.has(idx)) continue; seen.add(idx);
         const c = w.colliders[idx];
+        if (c === skipA || c === skipB) continue;
         const r = rayShot(c, ox, oy, oz, dx, dy, dz, bestT);
         if (r >= 0 && r < bestT) { bestT = r; hit = { kind: "collider", c }; }
       }
@@ -983,6 +992,8 @@ window.ISLE_SIM = (() => {
     wall("x", d / 2 - T / 2, -w / 2, -DW / 2, on("f").filter(x => x.u < 0));
     wall("x", d / 2 - T / 2, DW / 2, w / 2, on("f").filter(x => x.u > 0));
     const lin = mk(0, d / 2 - T / 2, DW / 2, T / 2, fy + DH, two ? fy2 : yB, "wall"); lin.nm = 1; lin.nb = 1;   // 문 위 벽(머리는 안 밀어냄)
+    { const lw = DW - 0.04, la = 2.6, dlx = DW / 2 + lw / 2 * Math.cos(la), dlz = d / 2 + lw / 2 * Math.sin(la), dq = L(dlx, dlz);
+      const wd = addBox(world, dq[0], dq[1], lw / 2, 0.04, b.rot - la, fy, fy + DH, "wooddoor"); wd.room = idx; wd.nm = 1; wd.nb = 1; wd.pen = 0.65; }
     if (two) mk(0, d / 2 - T / 2, DW / 2, T / 2, fy2, yB, "wall");   // 2층 문 위 벽(2층에선 막음)
     const fl = mk(0, 0, hx, hz, yA, fy, "floor"); fl.nb = 1;
     // 지붕: 1층 = 맞배(움직임은 안 막음), 2층 = 평지붕 판
@@ -1007,6 +1018,7 @@ window.ISLE_SIM = (() => {
       const y0 = up ? fy2 : fy;
       furn.push({ k, x: lx, z: lz, hw, hd, h: ht, up: up ? 1 : 0, ...o });
       const bx = mk(lx, lz, hw, hd, up ? fy2 - 0.02 : yA, y0 + ht, "furn"); bx.fu = 1; if (up) bx.nb = 1;
+      if (k === "shelf" || k === "table" || k === "counter" || k === "shelves" || k === "shelf2" || k === "rail") bx.pen = 0.65;
       if (y0 + ht + 1.8 > (up ? top : ceil1) - 0.22) bx.nc = 1;
       if (k === "table") { const q = L(lx, lz); bx.sh = [shapeBox(q[0], q[1], hw, hd, b.rot, y0 + ht - 0.07, y0 + ht)]; }
     };
@@ -1148,7 +1160,7 @@ window.ISLE_SIM = (() => {
         it.push({ k: "truck", x, z, rot, col });
       },
       van(x, z, rot, col) { box(x, z, 0.9, 2.35, rot, 1.95, "van"); it.push({ k: "van", x, z, rot, col }); },
-      stall(x, z, rot) { box(x, z, 1.4, 0.6, rot, 0.9, "stall"); it.push({ k: "stall", x, z, rot, col: Math.floor(RT() * 5) }); },
+      stall(x, z, rot) { const c = box(x, z, 1.4, 0.6, rot, 0.9, "stall"); c.pen = 0.6; it.push({ k: "stall", x, z, rot, col: Math.floor(RT() * 5) }); },
       pole(x, z) { const c = addCyl(world, x, z, 0.16, G - 0.5, G + 9, "pole"); it.push({ k: "pole", x, z }); return c; },
       lamp(x, z, rot) { addCyl(world, x, z, 0.09, G - 0.5, G + 4.2, "lamp"); it.push({ k: "lamp", x, z, rot }); },
       container(x, z, rot, n, col) { box(x, z, 1.22, 3.05, rot, 2.6 * n, "container"); it.push({ k: "container", x, z, rot, n, col }); },
@@ -1694,7 +1706,7 @@ window.ISLE_SIM = (() => {
     if (!opt.zone && dmg > 0) tgt.slowT = 0.3;   // 12/18 맞으면 0.3초 이동 감속(사람·봇 동일)
     if (att) att.dmgDone += dmg;
     if (tgt.healT > 0) tgt.healT = 0;   // 맞으면 붕대 끊김
-    st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, x: opt.x, y: opt.y, z: opt.z, armor: tgt.armor > 0, zone: !!opt.zone });
+    st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, pen: !!opt.pen, x: opt.x, y: opt.y, z: opt.z, armor: tgt.armor > 0, zone: !!opt.zone });
     if (tgt.ai && att && att !== tgt) { tgt.ai.threat = att.id; tgt.ai.threatT = st.time; }
     if (tgt.hp <= 0) {
       if (st.teamMode && st.fighters.some(o => o !== tgt && o.team === tgt.team && o.alive && !o.downed)) down(st, att, tgt, opt);
@@ -2092,14 +2104,29 @@ window.ISLE_SIM = (() => {
     const dmgBy = new Map();
     for (let i = 0; i < pel; i++) {
       const [dx, dy, dz] = aimDir(f, spread, st.R, rOy, rOp);
-      const r = castRay(st, ox, oy, oz, dx, dy, dz, def.range * RANGE_X, f.id);   // 사거리 뒤로도 조금 더 날아감(12/13 BK '가만히 있는 적을 쐈는데 반응 없음': 사거리 끝에서 총알이 허공에 사라졌음)
-      shots.push({ x: r.x, y: r.y, z: r.z, kind: r.hit ? r.hit.kind : "none", tgt: r.hit && r.hit.target ? r.hit.target.id : -1, head: !!(r.hit && r.hit.head), tag: r.hit && r.hit.c ? r.hit.c.tag : undefined });
-      if (r.hit && r.hit.kind === "veh") { const m = fallMul(def, r.t); vehDamage(st, r.hit.v, def.dmg * tierMul * m, f, { x: r.x, y: r.y, z: r.z, w: def.id }); }
-      if (r.hit && r.hit.kind === "fighter") {
-        const m = fallMul(def, r.t);
-        const d = def.dmg * tierMul * m * (r.hit.head ? def.head : 1);
-        const e = dmgBy.get(r.hit.target) || { d: 0, head: false, x: r.x, y: r.y, z: r.z };
-        e.d += d; e.head = e.head || r.hit.head; dmgBy.set(r.hit.target, e);
+      let rox = ox, roy = oy, roz = oz, remT = def.range * RANGE_X, totT = 0, penMul = 1, penN = 0, skipA = null, skipB = null;
+      while (true) {
+        const r = castRay(st, rox, roy, roz, dx, dy, dz, remT, f.id, true, skipA, skipB);   // 사거리 뒤로도 조금 더 날아감
+        totT += r.t;
+        // 12/18 얇은 판자벽·나무 문 관통(최대 2회, 관통할 때마다 피해 감소, 돌·콘크리트는 막힘)
+        if (r.hit && r.hit.kind === "collider" && r.hit.c.pen > 0 && penN < 2 && remT - r.t > 0.2) {
+          shots.push({ x: r.x, y: r.y, z: r.z, kind: "collider", tgt: -1, head: false, tag: r.hit.c.tag, pen: 1 });
+          penMul *= r.hit.c.pen;
+          if (penN === 0) skipA = r.hit.c; else skipB = r.hit.c;
+          penN++;
+          rox = r.x + dx * 0.02; roy = r.y + dy * 0.02; roz = r.z + dz * 0.02;
+          remT -= r.t + 0.02;
+          continue;
+        }
+        shots.push({ x: r.x, y: r.y, z: r.z, kind: r.hit ? r.hit.kind : "none", tgt: r.hit && r.hit.target ? r.hit.target.id : -1, head: !!(r.hit && r.hit.head), tag: r.hit && r.hit.c ? r.hit.c.tag : undefined, pen: penN > 0 ? 1 : 0 });
+        if (r.hit && r.hit.kind === "veh") { const m = fallMul(def, totT); vehDamage(st, r.hit.v, def.dmg * tierMul * m * penMul, f, { x: r.x, y: r.y, z: r.z, w: def.id }); }
+        if (r.hit && r.hit.kind === "fighter") {
+          const m = fallMul(def, totT);
+          const d = def.dmg * tierMul * m * penMul * (r.hit.head ? def.head : 1);
+          const e = dmgBy.get(r.hit.target) || { d: 0, head: false, pen: false, x: r.x, y: r.y, z: r.z };
+          e.d += d; e.head = e.head || r.hit.head; e.pen = e.pen || penN > 0; dmgBy.set(r.hit.target, e);
+        }
+        break;
       }
     }
     st.events.push({ type: "shot", f: f.id, w: def.id, ox, oy, oz, shots });
@@ -2113,7 +2140,7 @@ window.ISLE_SIM = (() => {
         if (Math.hypot(ox + sx * u - o.x, oy + sy * u - cy, oz + sz * u - o.z) < 3) { o.ai.threat = f.id; o.ai.threatT = st.time; o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id }; break; }
       }
     }
-    for (const [t, e] of dmgBy) applyDamage(st, f, t, e.d, { head: e.head, w: def.id, x: e.x, y: e.y, z: e.z });
+    for (const [t, e] of dmgBy) applyDamage(st, f, t, e.d, { head: e.head, pen: e.pen, w: def.id, x: e.x, y: e.y, z: e.z });
     // 총소리 듣기(봇)
     for (const o of st.fighters) if (o.ai && o !== f && o.alive && Math.hypot(o.x - f.x, o.z - f.z) < 90) { o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id }; }
   }

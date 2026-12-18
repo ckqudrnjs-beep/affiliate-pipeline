@@ -3582,7 +3582,7 @@ vec3 isleSkin(vec3 c) {
             const mw = muzzleWorld();
             fx.flashLight.position.copy(mw); fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = FL.li; fx.flashLight.distance = 14;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
             if (FL.smoke && adsAmt < 0.5) { const cp = Math.cos(pitch) * 0.25; puff(mw.x - Math.sin(yaw) * cp, mw.y + Math.sin(pitch) * 0.25, mw.z - Math.cos(yaw) * cp, "#d9d5cc", FL.smoke, 0.09, 0.3); }   // 큰 총은 총구에서 옅은 연기 한 줌(스프라이트 1~2개, 잠깐)
-            for (const s of e.shots) { if (W.pellets && Math.random() < 0.5) continue; tracer(mw.x, mw.y, mw.z, s.x, s.y, s.z); }
+            for (const s of e.shots) { if (s.pen && s.kind === "collider") continue; if (W.pellets && Math.random() < 0.5) continue; tracer(mw.x, mw.y, mw.z, s.x, s.y, s.z); }
             for (const s of e.shots) if (s.kind === "collider" || s.kind === "terrain") bulletHole(s.x, s.y, s.z, e.ox, e.oy, e.oz);
             if (W.cycle) setTimeout(() => A && A.casing && A.casing(W.cycle === "pump" ? "shell" : "brass", 0.05), 300);
           } else {
@@ -3751,7 +3751,7 @@ vec3 isleSkin(vec3 c) {
   function rcTarget(f) { const s = f && f.slots[f.cur]; if (!s || !(f.rcK > 0)) { _rcv[0] = _rcv[1] = 0; return _rcv; } return S.recoilAt(s.w, f.rcK, f.rcMul || 1, _rcv); }
   function rcUpdate(dt) { const t = rcTarget(player), k = Math.min(1, dt * (Math.abs(t[0]) < Math.abs(rcShow[0]) - 1e-4 ? 11 : 40)); rcShow[0] += (t[0] - rcShow[0]) * k; rcShow[1] += (t[1] - rcShow[1]) * k;   /* 내려올 땐 부드럽게(12/17 감독: 뚝 떨어짐) */ viewPunch *= Math.exp(-dt * 22); }
   function kickRecover(dt) { pitchKick = Math.max(0, pitchKick - dt * (0.9 + pitchKick * 3)); yawKick *= Math.max(0, 1 - dt * 6); }
-  const IMPACT = { crate: "wood", house: "wood", barn: "wood", shed: "wood", warehouse: "wood", pier: "wood", rack: "wood", planks: "wood", fence: "wood", post: "wood", boat: "wood", bale: "plant", palm: "plant", tree: "plant",
+  const IMPACT = { crate: "wood", house: "wood", barn: "wood", shed: "wood", warehouse: "wood", pier: "wood", rack: "wood", planks: "wood", plank: "wood", wooddoor: "wood", stall: "wood", furn: "wood", fence: "wood", post: "wood", boat: "wood", bale: "plant", palm: "plant", tree: "plant",
     barrel: "metal", drum: "metal", tower: "metal", lamp: "metal", mast: "metal", panel: "metal", rock: "stone", block: "stone", lighthouse: "stone", well: "stone", dome: "stone", salt: "stone", sack: "plant" };
   // ───────── 쓰러짐 잘 보이게(12/13 BK): 내가 쓰러지면 가운데 큰 알림 + 버틸 시간 고리, 동료가 쓰러지면 벽 너머 60m 안 표시·화면 가장자리 화살표·살리는 고리 ─────────
   const RING_C = 2 * Math.PI * 52;
