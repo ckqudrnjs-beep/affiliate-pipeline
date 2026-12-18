@@ -464,6 +464,12 @@ body.mob #death-recap { bottom: 10%; width: min(320px, 84vw); padding: 8px 12px 
 body.mob #death-recap #dr-title { font-size: 14px; }
 body.mob #death-recap .dr-item { padding: 4px 7px; }
 body.mob #death-recap .dr-item b { font-size: 12px; }
+/* 12/18 1인칭 구석 방탄복 상태 표시 */
+#armor-badge { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 5px; padding: 3px 9px; border-radius: 99px; background: rgba(45, 118, 178, .36); border: 1px solid rgba(120, 200, 255, .6); color: #bfe6ff; font-size: 12px; font-weight: 800; letter-spacing: .2px; }
+#armor-badge svg { width: 13px; height: 13px; flex-shrink: 0; }
+#armor-badge.brk { background: rgba(190, 56, 44, .42); border-color: rgba(255, 115, 95, .7); color: #ffd4cc; }
+body.mob #armor-badge { padding: 2px 7px; font-size: 11px; margin-bottom: 3px; }
+body.mob #armor-badge svg { width: 11px; height: 11px; }
 
 /* ───────── 경험치·레벨·꾸미기 (12/15, island-prog.js) ───────── */
 #prog-badge { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 8px 6px 12px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(8, 30, 38, .72); color: #fff; font-weight: 700; font-size: 14px; line-height: 1.2; font-family: inherit; cursor: pointer; max-width: 92vw; }

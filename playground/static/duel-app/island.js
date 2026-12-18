@@ -61,7 +61,7 @@
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
-  let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, deathT = 0, spectate = null, resultShown = false, mapBig = false, crossGap = 12, lastCrossGap = -1;
+  let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, armorBrkT = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, crossGap = 12, lastCrossGap = -1;
   const keys = {};
   let fragAim = null;   // 콩알탄·연막탄 겨누기 { key | tid | mouse, k: "frag" | "smoke" }
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄 → 연막탄. 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐. fragHeld = false | "frag" | "smoke"(12/16)
@@ -1563,6 +1563,7 @@ vec3 isleSkin(vec3 c) {
     model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
     rig.skU = skU;   // 꾸미기 미리보기(__islePreview)가 무늬만 바꿀 때
     rig.gear = addMeshyBand(body, ref, T, bandHex);
+    rig.vest = addArmorVest(body, T.Spine2 || T.Spine1 || T.Spine);
     rig.skins = [ref];
     const handR = T.RightHand, armL = T.LeftArm, armR = T.RightArm;
     const mixU = rig.mixer.update.bind(rig.mixer); rig.mixer.update = dt => { const r = mixU(dt); sync(); return r; };
@@ -1625,6 +1626,43 @@ vec3 isleSkin(vec3 c) {
     for (const m of made) m.castShadow = false;   // 뼈에 바로 붙임(양자화 파일에선 skinGear 합치기가 자리를 못 잡음) · 봇당 2번 그리기, 그림자 없음
     return made;
   }
+  // 12/18 방탄복 보이기: 방탄 수치 > 0 일 때만 가슴·등 방탄판 조끼 표시(깨지면 숨김). 기하·재질 공유, 그리기 1회, 그림자 없음
+  let _vestGeo = null, _vestMat = null;
+  function getArmorVestParts() {
+    if (_vestGeo) return { geo: _vestGeo, mat: _vestMat };
+    const parts = [];
+    const addP = (w, h, d, x, y, z, rx, col) => {
+      const g = new THREE.BoxGeometry(w, h, d);
+      if (rx) g.rotateX(rx);
+      g.translate(x, y, z);
+      const n = g.attributes.position.count, arr = new Float32Array(n * 3), c = new THREE.Color(col);
+      for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+      g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+      parts.push(g.index ? g.toNonIndexed() : g);
+    };
+    addP(0.32, 0.34, 0.055, 0, 0.02, 0.135, 0.04, "#2c3947");   // 앞 방탄판
+    addP(0.24, 0.11, 0.03, 0, -0.06, 0.168, 0, "#3b4c5e");      // 앞 탄창 주머니
+    addP(0.30, 0.34, 0.05, 0, 0.02, -0.13, -0.04, "#273340");   // 뒤 방탄판
+    addP(0.065, 0.05, 0.28, -0.11, 0.20, 0, 0, "#232c35");      // 왼 어깨끈
+    addP(0.065, 0.05, 0.28, 0.11, 0.20, 0, 0, "#232c35");       // 오른 어깨끈
+    addP(0.37, 0.08, 0.25, 0, -0.11, 0, 0, "#25303b");          // 옆구리 밴드
+    _vestGeo = window.THREE_EXT.BufferGeometryUtils.mergeGeometries(parts, false);
+    for (const p of parts) p.dispose();
+    _vestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.22 });
+    return { geo: _vestGeo, mat: _vestMat };
+  }
+  function addArmorVest(body, bone) {
+    if (!bone) return null;
+    const { geo, mat } = getArmorVestParts();
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = false; m.receiveShadow = false; m.visible = false;
+    const ws = new THREE.Vector3(); bone.getWorldScale(ws);
+    const s = ws.y > 0.01 ? 1 / ws.y : 1;
+    m.scale.setScalar(s);
+    m.position.set(0, 0.04 * s, 0);
+    bone.add(m);
+    return m;
+  }
   // 가상의 평범한 전투복: 옷 그림은 회색 주름뿐이고 색은 여기서 조각마다 입힘(상의·바지·전투화·탄띠 톤을 나눠 멀리서도 사람 모양이 읽히게). [상의, 바지]
   // 12/13 포스터 병사: 올리브 전투복(상의가 바지보다 한 톤 밝고 따뜻하게 → 풀밭의 노란 초록과 갈림). 사람별 색은 완장 작은 띠로만
   const UNIFORM_TONE = [["#747a40", "#62653a"], ["#7a7a42", "#66653b"], ["#6f7843", "#5d633a"]];
@@ -1669,6 +1707,7 @@ vec3 isleSkin(vec3 c) {
       model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
       rig.group.add(body); rig.group.updateMatrixWorld(true);
       rig.gear = addSoldierGear(body, { head, chest, armL, armR, waist }, id, bandHex);
+      rig.vest = addArmorVest(body, chest);
       rig.skins = []; body.traverse(o => { if (o.isSkinnedMesh) { rig.skins.push(o); if (/Eye|Belt/.test(o.name)) o.castShadow = false; } });   // 눈·눈썹·탄띠는 그림자 안 드리움
       const sync = () => {
         for (let i = 0; i < pairs.length; i++) pairs[i][0].quaternion.copy(pairs[i][1].quaternion);
@@ -3989,7 +4028,17 @@ vec3 isleSkin(vec3 c) {
     else { setText("zone-label", "마지막 밀물"); setText("zone-time", "-"); }
     const hp = f.downed ? 0 : Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);   // 쓰러짐: 체력 0(버티는 막대는 가운데 진행 막대)
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
-    if (lastHud.ar !== ar) { lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar; }
+    if (lastHud.ar !== ar) {
+      const prevAr = lastHud.ar;
+      lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar;
+      const ab = $("armor-badge");
+      if (ab) {
+        if (ar > 0) { ab.classList.remove("hidden", "brk"); setText("armor-badge-txt", `방탄복 ${ar}`); armorBrkT = 0; }
+        else if (prevAr > 0) { ab.classList.remove("hidden"); ab.classList.add("brk"); setText("armor-badge-txt", "방탄 깨짐"); armorBrkT = 2.0; }
+        else if (!(armorBrkT > 0)) ab.classList.add("hidden");
+      }
+    }
+    if (armorBrkT > 0 && (armorBrkT -= dt) <= 0 && lastHud.ar <= 0) { const ab = $("armor-badge"); if (ab) ab.classList.add("hidden"); }
     setText("it-band", f.healUsed ? "붕대 씀" : `붕대 ${f.bandages}`); setText("it-frag", `수류탄 ${f.frags}`); setText("it-smoke", `연막탄 ${f.smokes || 0}`);
     if (MOBILE && lastHud.sm !== (f.smokes > 0)) { lastHud.sm = f.smokes > 0; const b = $("tb-smoke"); if (b) b.classList.toggle("hidden", !lastHud.sm); }
     const slot = f.slots[f.cur];
@@ -4216,6 +4265,7 @@ vec3 isleSkin(vec3 c) {
       // 렉 줄이기: 화면 밖(가까운 8m 제외) 봇은 그리지 않고, 35m 넘으면 장비 조각·그림자 끔
       const inView = dist < 8 || botFrustum().intersectsSphere(_bs.set(_bsC.set(f.x, f.y + 1, f.z), 1.6));
       rig.group.visible = inView; rig.group.matrixWorldAutoUpdate = inView;   // 보이게 되는 장면에서 바로 행렬이 맞게(손 위치 계산 전)
+      if (rig.vest) rig.vest.visible = f.alive && f.armor > 0;
       botLod(rig, dist > (LIGHT ? 25 : 35));   // 먼 병사: 가벼운 몸·그림자 없음(폰은 25m 부터)
       if (!inView) { if (rig.mixer && Math.random() < 0.25) rig.mixer.update(dt * 4); }   // 화면 밖: 동작은 가끔만
       else {
