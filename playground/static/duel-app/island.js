@@ -61,7 +61,7 @@
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
-  let adsAmt = 0, fovNow = 75, hurtFlash = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false;
+  let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, armorBrkT = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, mapZoom = 1, crossGap = 12, lastCrossGap = -1;
   const keys = {};
   let fragAim = null;   // 콩알탄·연막탄 겨누기 { key | tid | mouse, k: "frag" | "smoke" }
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄 → 연막탄. 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐. fragHeld = false | "frag" | "smoke"(12/16)
@@ -1225,7 +1225,7 @@
   let cosOf = [];   // 사람 번호 → { suit, helmet, gun, tag } (ISLE_PROG 항목). 판(island-sim)에는 안 넘김
   // 12/17 BK '꾸미기 스킨 … 그럴 듯하게': 군복마다 무늬 종류(pat)가 다름 — 모두 우리가 만든 무늬(실제 군·다른 게임 무늬 아님). p = 쉬는 자세 몸 좌표(m) → 솔기 없음, 움직여도 무늬가 천에 붙어 있음
   //  frond 야자잎 조각(섬 잎 모양, 이끼·청록·모래) · brush 붓질(가로로 긴 거친 획) · wave 물결 띠 · speck 고운 알갱이(모래·눈) · frag 각진 조각
-  const SKIN_PAT = { frond: 0, brush: 1, wave: 2, speck: 3, frag: 4 };
+  const SKIN_PAT = { frond: 0, brush: 1, wave: 2, speck: 3, frag: 4, metal: 5, tiger: 6, dragon: 7 };
   const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat;
 vec3 skH3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
 float skGd(vec3 i, vec3 f, vec3 o) { return dot(skH3(i + o) * 2.0 - 1.0, f - o); }
@@ -1281,14 +1281,49 @@ vec3 skPat(vec3 p, float h) {
 #endif
     c = mix(c, mix(B, A, 0.25), max(dot1 * (1.0 - far), dot2)); return mix(c, mix(c, B, 0.18), far);
   }
-  // frag: 각진 조각(약 9cm 칸) — 칸 색을 큰 얼룩(약 30cm)이 정해 각진 덩어리로 뭉침
-  vec3 g = p / 0.09, gi = floor(g), gf = fract(g), id = gi; float d1 = 9.0;
-  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 o = vec3(x, y, z), v = o + skH3(gi + o) - gf; float d = dot(v, v); if (d < d1) { d1 = d; id = gi + o; } }
-  vec3 cp = (id + 0.5) * 0.09;
-  float k = 0.5 + 0.5 * (skG(cp / 0.3) + 0.35 * skG(cp / 0.13 + 3.0)) + (skH3(id + 5.0).x - 0.5) * 0.3;
-  float k2 = skG(cp / 0.22 + 31.0) + (skH3(id + 9.0).y - 0.5) * 0.4;
-  if (k2 > 0.42) return D;
-  return k < 0.36 ? C : k < 0.66 ? A : B;
+  if (uSkPat < 4.5) {   // frag: 각진 조각(약 9cm 칸) — 칸 색을 큰 얼룩(약 30cm)이 정해 각진 덩어리로 뭉침
+    vec3 g = p / 0.09, gi = floor(g), gf = fract(g), id = gi; float d1 = 9.0;
+    for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 o = vec3(x, y, z), v = o + skH3(gi + o) - gf; float d = dot(v, v); if (d < d1) { d1 = d; id = gi + o; } }
+    vec3 cp = (id + 0.5) * 0.09;
+    float k = 0.5 + 0.5 * (skG(cp / 0.3) + 0.35 * skG(cp / 0.13 + 3.0)) + (skH3(id + 5.0).x - 0.5) * 0.3;
+    float k2 = skG(cp / 0.22 + 31.0) + (skH3(id + 9.0).y - 0.5) * 0.4;
+    if (k2 > 0.42) return D;
+    return k < 0.36 ? C : k < 0.66 ? A : B;
+  }
+  if (uSkPat < 5.5) {   // metal: 은빛·황금 브러시드 금속결 + 대각 광택 띠
+    vec3 hz = p - uSkUp * h;
+    float brush = skG(hz / 0.016 + uSkUp * (h / 0.22)) * 0.5 + skG(hz / 0.007 + uSkUp * (h / 0.09)) * 0.25;
+    float band = sin(6.2832 * (h * 1.15 + dot(hz, vec3(0.65, 0.0, 0.76)) * 0.9 + 0.25 * skG(p / 0.35)));
+    vec3 c = mix(A, C, smoothstep(0.15, 0.92, band + brush * 0.25) * 0.85);
+    c = mix(c, B, smoothstep(0.1, 0.88, -band - brush * 0.2) * 0.75);
+    return mix(c, D, smoothstep(0.55, 0.9, -band) * 0.35);
+  }
+  if (uSkPat < 6.5) {   // tiger: 유기적 호랑이 줄무늬(곡선 띠 + 끝이 가늘어지는 갈래)
+    vec3 hz = p - uSkUp * h;
+    float w1 = skG(p / 0.24 + 5.0) * 0.42 + skG(p / 0.09 + 17.0) * 0.14;
+    float s = sin(6.2832 * (h / 0.145 + dot(hz, vec3(0.45, 0.0, -0.45)) * 0.9 + w1));
+    float brk = skG(p / 0.28 + 33.0) + 0.3 * skG(p / 0.11 + 9.0);
+    float edge = skE(s + brk * 0.35, 0.34);
+    float core = skE(s + brk * 0.35, 0.56);
+    vec3 coat = mix(A, C, smoothstep(-0.15, 0.5, skG(p / 0.32 + 71.0)) * 0.65);
+    return mix(mix(coat, D, edge * 0.65), B, core);
+  }
+  // dragon: 겹쳐 쌓인 용 비늘(반원형 비늘 + 금빛 테두리)
+  vec3 hz = p - uSkUp * h;
+  float ang = atan(hz.z, hz.x) * 0.28 + dot(hz, vec3(0.5, 0.0, 0.5));
+  vec2 uv = vec2(ang / 0.068, h / 0.062);
+  float row = floor(uv.y);
+  uv.x += mod(row, 2.0) * 0.5;
+  vec2 gf = fract(uv) - vec2(0.5, 0.15);
+  float r1 = length(gf * vec2(1.0, 1.15));
+  vec2 gf2 = vec2(fract(uv.x + 0.5) - 0.5, fract(uv.y) + 0.85);
+  float r2 = length(gf2 * vec2(1.0, 1.15));
+  float rim = smoothstep(0.42, 0.52, r1) * (1.0 - smoothstep(0.52, 0.60, r1));
+  float shd = smoothstep(0.62, 0.35, r2);
+  float varN = 0.5 + 0.5 * skG(p / 0.26 + 19.0);
+  vec3 sc = mix(A, B, clamp(r1 * 0.9 + shd * 0.55, 0.0, 1.0));
+  sc = mix(sc, D, shd * 0.45);
+  return mix(sc, C, clamp(rim * (0.65 + 0.35 * varN), 0.0, 0.95));
 }
 vec3 isleSkin(vec3 c) {
   if (uSkOn + uHelOn < 0.5) return c;
@@ -1440,11 +1475,13 @@ vec3 isleSkin(vec3 c) {
       renderer.setViewport(X, Y, Ww, Hh); renderer.setScissor(X, Y, Ww, Hh); renderer.setScissorTest(true); renderer.shadowMap.autoUpdate = false;
       try { renderer.render(W.sc, W.cam); } finally { renderer.shadowMap.autoUpdate = sm; renderer.setScissorTest(st0); renderer.setScissor(sc); renderer.setViewport(vp); }
     }
-    function draw(ctx, w, h) {   // 그리고 같은 순간 2D 캔버스로 복사(화면에 내보내기 전에 읽어야 해서 같은 함수 안에서)
+    function draw(ctx, w, h) {   // 그리고 같은 순간 2D 캔버스로 복사(비율 유지 + 폰 해상도 보정)
       const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
-      w = Math.min(w, sz.x); h = Math.min(h, sz.y);
+      const s = Math.min(1, sz.x / Math.max(1, w), sz.y / Math.max(1, h));
+      w = Math.max(64, Math.floor(w * s)); h = Math.max(64, Math.floor(h * s));
       tile(0, 0, w, h); ctx.drawImage(renderer.domElement, 0, sz.y - h, w, h, 0, 0, ctx.canvas.width, ctx.canvas.height);
     }
+    let savedPr = null;
     function tick(now) {
       raf = requestAnimationFrame(tick);
       if (!cv || !cv.isConnected) return stop();
@@ -1455,11 +1492,12 @@ vec3 isleSkin(vec3 c) {
         if (hold != null && spin) { holdT += dt; const want = hold + 0.28 * Math.sin(holdT * 0.7), d = ((want - ang) % 6.2832 + 9.4248) % 6.2832 - 3.1416; ang += d * (1 - Math.exp(-dt * 3)); }
         else ang += dt * 0.42 * spin;
       }
+      if (W && W.rig && W.rig.weaponAnchor) W.rig.weaponAnchor.visible = focus !== "helmet";   // 12/18 헬멧 탭 총구 잘림 방지
       const t0 = performance.now();
       pose(dt); frameBig(dt); const t1 = performance.now(); draw(cx, cv.width, cv.height);
       const ms = performance.now() - t0; P.n++; P.ms += ms; P.cpu += t1 - t0; P.max = Math.max(P.max, ms);
     }
-    function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; pvHold = false; last = 0; }
+    function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; pvHold = false; last = 0; if (savedPr != null) { renderer.setPixelRatio(savedPr); savedPr = null; } }
     function bindDrag(c) {   // 끌어서 돌리기(손을 떼면 다시 천천히)
       if (c._pvd) return; c._pvd = 1;
       c.addEventListener("pointerdown", e => { drag = { x: e.clientX, a: ang }; c.setPointerCapture && c.setPointerCapture(e.pointerId); });
@@ -1480,7 +1518,7 @@ vec3 isleSkin(vec3 c) {
         batch.forEach(({ slot, it }, j) => {
           setSkin(W.rig.skU, { suit: slot === "suit" ? it : null, helmet: slot === "helmet" ? it : null });
           if (slot === "gun") { W.rig.group.visible = false; W.floor.visible = false; W.gunG.visible = true; gunInto(W.gunG, it); fitGun(); frame("gun"); }
-          else { W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; ang = slot === "helmet" ? 0.5 : 0.45; pose(0); frame(slot === "helmet" ? "head" : "card"); }
+          else { W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; if (W.rig.weaponAnchor) W.rig.weaponAnchor.visible = slot !== "helmet"; ang = slot === "helmet" ? 0.5 : 0.45; pose(0); frame(slot === "helmet" ? "head" : "card"); }
           tile((j % cols) * t, Math.floor(j / cols) * t, t, t);
         });
         batch.forEach(({ key }, j) => {
@@ -1489,7 +1527,7 @@ vec3 isleSkin(vec3 c) {
           thumbs[key] = c; P.thumbN++;
         });
       }
-      W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; ang = save.ang; W.gunId = undefined; dress(cos);
+      W.rig.group.visible = true; W.floor.visible = true; W.gunG.visible = false; if (W.rig.weaponAnchor) W.rig.weaponAnchor.visible = focus !== "helmet"; ang = save.ang; W.gunId = undefined; dress(cos);
       P.thumbMs = performance.now() - t0;
       return thumbs;
     }
@@ -1502,6 +1540,7 @@ vec3 isleSkin(vec3 c) {
         cos = c || {};
         if (!build()) return null;
         cv = canvas; cx = canvas.getContext("2d"); bindDrag(canvas);
+        if (savedPr == null) { const curPr = renderer.getPixelRatio(), wantPr = Math.min(2, window.devicePixelRatio || 1); if (wantPr > curPr + 0.05) { savedPr = curPr; renderer.setPixelRatio(wantPr); } }
         dress(cos); pvHold = true;
         const go = () => { if (!cv) return thumbs; const th = makeThumbs(items || [], px || 160); if (!raf && cv) { last = 0; raf = requestAnimationFrame(tick); } return th; };
         if (busy) return busy.then(go);
@@ -1563,6 +1602,7 @@ vec3 isleSkin(vec3 c) {
     model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
     rig.skU = skU;   // 꾸미기 미리보기(__islePreview)가 무늬만 바꿀 때
     rig.gear = addMeshyBand(body, ref, T, bandHex);
+    rig.vest = addArmorVest(body, T.Spine2 || T.Spine1 || T.Spine);
     rig.skins = [ref];
     const handR = T.RightHand, armL = T.LeftArm, armR = T.RightArm;
     const mixU = rig.mixer.update.bind(rig.mixer); rig.mixer.update = dt => { const r = mixU(dt); sync(); return r; };
@@ -1582,13 +1622,16 @@ vec3 isleSkin(vec3 c) {
       body.updateMatrixWorld(true);
       G.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd);
       G.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
-      lower(armR, MESHY_AIM.r * ready + MESHY_AIM.r0); lower(armL, MESHY_AIM.l * ready + MESHY_AIM.l0);
+      const rlOn = !!(f && f.reloadT > 0 && gunVisible && !rig.sit);
+      const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
+      lower(armR, MESHY_AIM.r * ready + MESHY_AIM.r0 + (rlOn ? 0.28 : 0));
+      lower(armL, MESHY_AIM.l * ready + MESHY_AIM.l0 + (rlOn ? 0.42 + rlP * 0.26 : 0));
       body.updateMatrixWorld(true);
       // 총은 새 몸의 오른손에(손가락 뼈가 없어 손목에서 손바닥 쪽으로 조금)
       handR.getWorldPosition(_v); G.worldToLocal(_v);
       const A = MESHY_AIM;
-      rig.weaponAnchor.position.set(_v.x + A.gx + 0.03 * ready, _v.y + A.gy, _v.z + A.gz - (kick || 0) * 0.12);
-      rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready, Math.PI - 0.38 * ready, 0);
+      rig.weaponAnchor.position.set(_v.x + A.gx + 0.03 * ready, _v.y + A.gy - (rlOn ? 0.04 : 0), _v.z + A.gz - (kick || 0) * 0.12);
+      rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready + (rlOn ? 0.25 : 0), Math.PI - 0.38 * ready + (rlOn ? 0.32 : 0), rlOn ? 0.45 + rlP * 0.12 : 0);
       if (rig.sit) sitBones(G, T, rig.sit);   // 차에 앉음: 다리를 앞으로 접고(허벅지 수평·종아리 아래) 운전하면 두 손을 앞으로
       if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
     };
@@ -1624,6 +1667,43 @@ vec3 isleSkin(vec3 c) {
     }
     for (const m of made) m.castShadow = false;   // 뼈에 바로 붙임(양자화 파일에선 skinGear 합치기가 자리를 못 잡음) · 봇당 2번 그리기, 그림자 없음
     return made;
+  }
+  // 12/18 방탄복 보이기: 방탄 수치 > 0 일 때만 가슴·등 방탄판 조끼 표시(깨지면 숨김). 기하·재질 공유, 그리기 1회, 그림자 없음
+  let _vestGeo = null, _vestMat = null;
+  function getArmorVestParts() {
+    if (_vestGeo) return { geo: _vestGeo, mat: _vestMat };
+    const parts = [];
+    const addP = (w, h, d, x, y, z, rx, col) => {
+      const g = new THREE.BoxGeometry(w, h, d);
+      if (rx) g.rotateX(rx);
+      g.translate(x, y, z);
+      const n = g.attributes.position.count, arr = new Float32Array(n * 3), c = new THREE.Color(col);
+      for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+      g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+      parts.push(g.index ? g.toNonIndexed() : g);
+    };
+    addP(0.32, 0.34, 0.055, 0, 0.02, 0.135, 0.04, "#2c3947");   // 앞 방탄판
+    addP(0.24, 0.11, 0.03, 0, -0.06, 0.168, 0, "#3b4c5e");      // 앞 탄창 주머니
+    addP(0.30, 0.34, 0.05, 0, 0.02, -0.13, -0.04, "#273340");   // 뒤 방탄판
+    addP(0.065, 0.05, 0.28, -0.11, 0.20, 0, 0, "#232c35");      // 왼 어깨끈
+    addP(0.065, 0.05, 0.28, 0.11, 0.20, 0, 0, "#232c35");       // 오른 어깨끈
+    addP(0.37, 0.08, 0.25, 0, -0.11, 0, 0, "#25303b");          // 옆구리 밴드
+    _vestGeo = window.THREE_EXT.BufferGeometryUtils.mergeGeometries(parts, false);
+    for (const p of parts) p.dispose();
+    _vestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.22 });
+    return { geo: _vestGeo, mat: _vestMat };
+  }
+  function addArmorVest(body, bone) {
+    if (!bone) return null;
+    const { geo, mat } = getArmorVestParts();
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = false; m.receiveShadow = false; m.visible = false;
+    const ws = new THREE.Vector3(); bone.getWorldScale(ws);
+    const s = ws.y > 0.01 ? 1 / ws.y : 1;
+    m.scale.setScalar(s);
+    m.position.set(0, 0.04 * s, 0);
+    bone.add(m);
+    return m;
   }
   // 가상의 평범한 전투복: 옷 그림은 회색 주름뿐이고 색은 여기서 조각마다 입힘(상의·바지·전투화·탄띠 톤을 나눠 멀리서도 사람 모양이 읽히게). [상의, 바지]
   // 12/13 포스터 병사: 올리브 전투복(상의가 바지보다 한 톤 밝고 따뜻하게 → 풀밭의 노란 초록과 갈림). 사람별 색은 완장 작은 띠로만
@@ -1669,6 +1749,7 @@ vec3 isleSkin(vec3 c) {
       model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
       rig.group.add(body); rig.group.updateMatrixWorld(true);
       rig.gear = addSoldierGear(body, { head, chest, armL, armR, waist }, id, bandHex);
+      rig.vest = addArmorVest(body, chest);
       rig.skins = []; body.traverse(o => { if (o.isSkinnedMesh) { rig.skins.push(o); if (/Eye|Belt/.test(o.name)) o.castShadow = false; } });   // 눈·눈썹·탄띠는 그림자 안 드리움
       const sync = () => {
         for (let i = 0; i < pairs.length; i++) pairs[i][0].quaternion.copy(pairs[i][1].quaternion);
@@ -1690,15 +1771,17 @@ vec3 isleSkin(vec3 c) {
         ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
         body.updateMatrixWorld(true);
         rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd);
+        const rlOn = !!(f && f.reloadT > 0 && gunVisible);
+        const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
         if (armL && armR) {
           rig.group.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
-          lower(armR, 0.62 * ready + 0.1); lower(armL, 0.5 * ready + 0.1);   // 겨눌 때도 총을 5cm쯤 낮춰 눈이 보이게
+          lower(armR, 0.62 * ready + 0.1 + (rlOn ? 0.28 : 0)); lower(armL, 0.5 * ready + 0.1 + (rlOn ? 0.42 + rlP * 0.26 : 0));   // 겨눌 때도 총을 5cm쯤 낮춰 눈이 보이게 · 재장전 시 왼팔 동작
           body.updateMatrixWorld(true);
         }
         // 총은 새 몸의 오른손에(팔 길이가 마네킹과 달라 다시 맞춤)
         handR.getWorldPosition(_v); rig.group.worldToLocal(_v);
-        rig.weaponAnchor.position.set(_v.x + 0.03 * ready, _v.y + 0.02, _v.z + 0.06 - (kick || 0) * 0.12);
-        rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready, Math.PI - 0.38 * ready, 0);
+        rig.weaponAnchor.position.set(_v.x + 0.03 * ready, _v.y + 0.02 - (rlOn ? 0.04 : 0), _v.z + 0.06 - (kick || 0) * 0.12);
+        rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready + (rlOn ? 0.25 : 0), Math.PI - 0.38 * ready + (rlOn ? 0.32 : 0), rlOn ? 0.45 + rlP * 0.12 : 0);
         // 맞을 때 번쩍임: 끝나면 반드시 검은 빛으로 되돌림(붉은 몸이 남지 않게)
         if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
       };
@@ -2882,7 +2965,8 @@ vec3 isleSkin(vec3 c) {
             vec4 t2 = cellAt(u2, mod(cell + 1.0, 4.0)); t.a *= 0.7 + 0.6 * t2.a * t2.b; t.rg = mix(t.rg, t2.rg, 0.3); t.b = mix(t.b, t2.b, 0.4);
           #endif
             float d = t.a * (0.75 + 0.5 * t.b), ero = vAux.z;
-            a = smoothstep(ero, ero + 0.45, d * 1.35) * vCol.a * smoothstep(0.0, 1.0, vH + (t.b - 0.5) * 0.8 + 0.15) * softK(0.45);   /* 3차: 가장자리 부드럽게, 땅 흐림 0~1.2m 를 잔무늬로 흩어 가로 일자 없앰 */
+            float mobRad = uSoft < 0.5 ? (1.0 - smoothstep(0.45, 1.0, length(vUv * 2.0 - 1.0))) : 1.0;   // 12/18 폰 연막 건물 잘림 완화: 가장자리 부드럽게
+            a = smoothstep(ero, ero + 0.45, d * 1.35) * vCol.a * mobRad * smoothstep(0.0, 1.0, vH + (t.b - 0.5) * 0.8 + 0.15) * softK(0.45);   /* 3차: 가장자리 부드럽게, 땅 흐림 0~1.2m 를 잔무늬로 흩어 가로 일자 없앰 */
             if (a < 0.004) discard;
             vec3 n = vec3(t.rg * 2.0 - 1.0, 0.0); n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
             vec3 L = normalize(vL);
@@ -3049,11 +3133,19 @@ vec3 isleSkin(vec3 c) {
   let blast = null;
   function blastInit() {
     if (blast) return blast;
-    const N = MOBILE ? 110 : 200, geo = new THREE.IcosahedronGeometry(1, 0);   // 돌 조각: 각진 20면(둥근 눈덩이처럼 보이지 않게)
+    const N = MOBILE ? 110 : 200, geo = new THREE.IcosahedronGeometry(1, 0);   // 12/18 돌·흙 파편: 정다면체 보석 느낌 제거(거칠게 찌그러뜨림)
+    { const pa = geo.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        const vx = pa.getX(i), vy = pa.getY(i), vz = pa.getZ(i);
+        const n = 0.72 + 0.52 * (Math.abs(Math.sin(vx * 12.7 + vy * 31.1 + vz * 17.3)) % 1);
+        pa.setXYZ(i, vx * n, vy * n * 0.82, vz * n);
+      }
+      geo.computeVertexNormals();
+    }
     const col = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); col.setUsage(THREE.DynamicDrawUsage); geo.setAttribute("iCol", col);
     const mat = new THREE.ShaderMaterial({
       uniforms: { uSun: { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() } }, transparent: true, depthWrite: false,
-      vertexShader: "attribute vec4 iCol; varying vec4 vC; varying float vL; uniform vec3 uSun; void main(){ vC = iCol; vec3 n = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); vL = 0.45 + 0.55 * max(dot(n, uSun), 0.0) + 0.1 * n.y; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }",
+      vertexShader: "attribute vec4 iCol; varying vec4 vC; varying float vL; uniform vec3 uSun; void main(){ vC = iCol; vec3 n = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); vL = 0.58 + 0.28 * max(dot(n, uSun), 0.0) + 0.08 * n.y; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }",
       fragmentShader: "varying vec4 vC; varying float vL; void main(){ gl_FragColor = vec4(vC.rgb * vL, vC.a); }",
     });
     const mesh = new THREE.InstancedMesh(geo, mat, N); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.renderOrder = 3;
@@ -3124,7 +3216,7 @@ vec3 isleSkin(vec3 c) {
         if (p.fall && p.vy < 0) { const gh = S.heightAt(st.world, p.x, p.z) + 0.3; if (p.y < gh) { p.y = gh; p.vy = 0; p.vx *= 0.5; p.vz *= 0.5; } }
         if (p.k === 3) { const gh = S.heightAt(st.world, p.x, p.z) + p.s0 * 0.6; if (p.y < gh) { p.y = gh; p.vy = Math.abs(p.vy) * 0.25; p.vx *= 0.45; p.vz *= 0.45; if (p.vy < 0.6) p.vy = 0; } p.rx += dt * 9 * Math.hypot(p.vx, p.vz) * 0.3; p.ry += dt * 7;
           s = age < p.delay || (p.x - camera.position.x) ** 2 + (p.y - camera.position.y) ** 2 + (p.z - camera.position.z) ** 2 < 4 ? 0 : p.s0; a = p.life < 0.3 ? p.life / 0.3 : 1;   /* 4차: 2m 안 조각은 안 그림(화면 가득 큰 다면체 방지) */ if (p.life <= 0) { a = 0; s = 0; }   // 불덩이 속 검은 점박이 방지: 0.08초 뒤 등장
-          B.e.set(p.rx, p.ry, 0); B.q.setFromEuler(B.e); B.m.compose(B.p.set(p.x, p.y, p.z), B.q, B.sv.set(s, s * 0.62, s * 0.8)); B.mesh.setMatrixAt(top, B.m); const gl = Math.min(1, Math.max(0, 1 - (age - p.delay) / 0.4)); B.col.setXYZW(top, p.cc[0] + (1.1 - p.cc[0]) * gl, p.cc[1] + (0.45 - p.cc[1]) * gl, p.cc[2] + (0.12 - p.cc[2]) * gl, a); top++;   /* 4차: 처음엔 달궈진 조각(불 속 검은 점 방지) */
+          B.e.set(p.rx, p.ry, 0); B.q.setFromEuler(B.e); B.m.compose(B.p.set(p.x, p.y, p.z), B.q, B.sv.set(s, s * 0.48, s * 0.72)); B.mesh.setMatrixAt(top, B.m); const gl = Math.min(1, Math.max(0, 1 - (age - p.delay) / 0.22)) * 0.35; B.col.setXYZW(top, p.cc[0] + (0.45 - p.cc[0]) * gl, p.cc[1] + (0.24 - p.cc[1]) * gl, p.cc[2] + (0.12 - p.cc[2]) * gl, a); top++;   // 12/18 무광 흙·돌 파편(보석 광택 제거)
           continue;
         }
         if (p.life <= 0) continue;
@@ -3270,13 +3362,14 @@ vec3 isleSkin(vec3 c) {
   }
 
   // ───────── 입력 ─────────
+  let eDownAt = 0;   // 12/18 E 누른 시각(짧게=줍기, 길게=기울이기)
   function setupInput() {
     addEventListener("keydown", e => {
       if ((e.code === "Space" || e.code === "Enter") && !started && assetsReady && !$("start").classList.contains("hidden")) { e.preventDefault(); startPlay(); return; }
       if (e.code === "Enter" && resultShown && !$("result").classList.contains("hidden")) { e.preventDefault(); $("btn-again").click(); return; }
       if (e.repeat) return;
       keys[e.code] = true;
-      if (e.code === "KeyE") usePress = true;
+      if (e.code === "KeyE") { usePress = true; eDownAt = performance.now(); }
       if (e.code === "Space") jumpPress = true;
       if (e.code === "KeyR") reloadReq = true;
       if (e.code === "Digit1") { slotReq = 0; fragHeld = false; }
@@ -3286,7 +3379,9 @@ vec3 isleSkin(vec3 c) {
       if (e.code === "Digit3" || e.code === "KeyG") fragAimStart();   // 누르는 동안 궤적, 떼면 던짐
       if (e.code === "Digit4") fragAimStart(null, "smoke");   // 12/16 BK: 4번 = 연막탄(같은 방식)
       if (e.code === "KeyH") healReq = true;   // 12/16 BK: 4번은 나중 '기타 무기' 칸(붕대는 H)
-      if (e.code === "KeyM") mapBig = !mapBig;
+      if (e.code === "KeyM") { mapBig = !mapBig; if (mapBig) { mapZoom = 1; mapT = 0; } }
+      if (mapBig && (e.code === "Equal" || e.code === "NumpadAdd")) { mapZoom = Math.min(4, +(mapZoom * 1.25).toFixed(2)); mapT = 0; }
+      if (mapBig && (e.code === "Minus" || e.code === "NumpadSubtract")) { mapZoom = Math.max(1, +(mapZoom / 1.25).toFixed(2)); mapT = 0; }
       if (e.code === "KeyC" || e.code === "ControlLeft") crouchToggle = !crouchToggle;
     });
     addEventListener("keyup", e => { keys[e.code] = false; if ((e.code === "Digit3" || e.code === "KeyG" || e.code === "Digit4") && fragAim && fragAim.key === e.code) fragAimEnd(true); });
@@ -3307,6 +3402,12 @@ vec3 isleSkin(vec3 c) {
       pitch = Math.max(-1.45, Math.min(1.45, pitch));
     });
     addEventListener("wheel", e => {
+      if (mapBig && started) {
+        e.preventDefault();
+        mapZoom = Math.max(1, Math.min(4, +(mapZoom * (e.deltaY < 0 ? 1.22 : 1 / 1.22)).toFixed(2)));
+        mapT = 0;
+        return;
+      }
       if (!inMatch || !player || fragAim) return;
       const now = performance.now(); if (now - wheelT < 150) return; wheelT = now;   // 터치패드 한 번 굴림에 여러 번 오는 것 막기
       // 차례: 주무기(1) → 보조무기(2) → 수류탄 → 다시 주무기. 빈 칸·수류탄 0개는 건너뜀. 아래로 굴리면 앞으로, 위로 굴리면 뒤로
@@ -3316,12 +3417,31 @@ vec3 isleSkin(vec3 c) {
       const curI = Math.max(0, opts.indexOf(fragHeld === "smoke" ? 3 : fragHeld ? 2 : player.cur)), next = opts[(curI + (e.deltaY < 0 ? -1 : 1) + opts.length) % opts.length];
       if (next >= 2) { const k = next === 3 ? "smoke" : "frag"; if (fragHeld !== k) { fragHeld = k; mouseDown = false; centerMsg(`${k === "smoke" ? "연막탄" : "수류탄"}<small>왼쪽 클릭 누르고 겨눔 · 떼면 던짐 · 오른쪽 클릭 취소</small>`, 1.4, "hint", 1); } }
       else { fragHeld = false; slotReq = next; }
-    });
-    $("minimap").addEventListener("click", () => { mapBig = !mapBig; });
+    }, { passive: false });
+    { const mm = $("minimap");
+      let pinchD0 = 0, pinchZ0 = 1, pinchAt = 0;
+      mm.addEventListener("click", () => { if (performance.now() - pinchAt < 350) return; mapBig = !mapBig; if (mapBig) { mapZoom = 1; mapT = 0; } });
+      mm.addEventListener("touchstart", e => {
+        if (mapBig && e.touches.length === 2) {
+          e.preventDefault(); e.stopPropagation();
+          pinchD0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+          pinchZ0 = mapZoom; pinchAt = performance.now();
+        }
+      }, { passive: false });
+      mm.addEventListener("touchmove", e => {
+        if (mapBig && e.touches.length === 2 && pinchD0 > 0) {
+          e.preventDefault(); e.stopPropagation();
+          const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          mapZoom = Math.max(1, Math.min(4, +(pinchZ0 * (d / pinchD0)).toFixed(2)));
+          pinchAt = performance.now(); mapT = 0;
+        }
+      }, { passive: false });
+      mm.addEventListener("touchend", e => { if (e.touches.length < 2) pinchD0 = 0; });
+    }
     $("sens-open").addEventListener("click", e => { e.stopPropagation(); const pn = $("sens-panel"); sensPanel(!pn || pn.classList.contains("hidden")); });
     if (TOUCH) setupTouch();
   }
-  const touch = { mx: 0, mz: 0, moveId: null, lookId: null, lx: 0, ly: 0, fire: false, ads: false, crouch: false, lookAt: 0, gas: false, brake: false };
+  const touch = { mx: 0, mz: 0, moveId: null, lookId: null, lx: 0, ly: 0, fire: false, ads: false, crouch: false, lean: 0, lookAt: 0, gas: false, brake: false };
   function setupTouch() {
     const base = $("t-stick-base"), knob = $("t-stick"), mv = $("t-move"), lk = $("t-look");
     let ox = 0, oy = 0;
@@ -3386,6 +3506,12 @@ vec3 isleSkin(vec3 c) {
       if (sb) { sb.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); const t = e.changedTouches[0]; fragAimStart(t.identifier, "smoke"); }, { passive: false });
         sb.addEventListener("touchend", up); sb.addEventListener("touchcancel", e => { if (fragAim) fragAimEnd(false); }); } }
     tap("tb-swap", () => { if (player) slotReq = 1 - Math.max(0, player.cur); });
+    const ll = $("tb-lean-l"), lr = $("tb-lean-r");
+    if (ll && lr) {
+      const setL = dir => { touch.lean = touch.lean === dir ? 0 : dir; ll.classList.toggle("on", touch.lean === -1); lr.classList.toggle("on", touch.lean === 1); };
+      ll.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); setL(-1); }, { passive: false });
+      lr.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); setL(1); }, { passive: false });
+    }
   }
   // ───────── 콩알탄 겨누기(12/13 BK '누르고 거리를 정하고 던지는 방식') ─────────
   // 누르는 동안: 날아갈 길(점)과 터질 자리(고리 + 터지는 범위)를 보여 줌. 거리는 위아래로 보는 각도(위로 볼수록 멀리, 약 45°에서 가장 멀리 ≈ 23m).
@@ -3470,6 +3596,9 @@ vec3 isleSkin(vec3 c) {
     inp.ads = rmb || touch.ads;
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
     inp.walk = !!keys.KeyX;   // 12/17 조용히 걷기(누르고 있기). 휴대폰은 스틱을 살살(55% 안) 밀면 저절로 조용(빠르기 3.0 이하)
+    if (inp.sprint && touch.lean) { touch.lean = 0; const ll = $("tb-lean-l"), lr = $("tb-lean-r"); if (ll) ll.classList.remove("on"); if (lr) lr.classList.remove("on"); }
+    const canLeanE = !!(keys.KeyE && performance.now() - eDownAt > 280 && !(st.teamMode && S.downedMateNear(st, player)));   // 12/18 E 짧게 = 줍기·타기, 0.28초 넘게 누르면 기울이기
+    inp.lean = TOUCH ? touch.lean : ((canLeanE ? 1 : 0) - (keys.KeyQ ? 1 : 0));
     inp.jump = jumpPress; jumpPress = false;
     if (driving && (keys.Space || touch.brake)) inp.jump = true;   // 운전 중 Space·'멈춤'은 누르고 있는 동안 계속 멈춤(한 번 눌림 → 1/60초만 걸리던 것)
     if (inp.jump) { crouchToggle = false; $("tb-crouch") && $("tb-crouch").classList.remove("on"); }
@@ -3553,6 +3682,34 @@ vec3 isleSkin(vec3 c) {
     d.style.transform = `rotate(${-rel}rad)`;
     $("hurt-layer").appendChild(d); setTimeout(() => d.remove(), 1000);
   }
+  const DIR8 = ["앞쪽", "오른쪽 앞", "오른쪽", "오른쪽 뒤", "뒤쪽", "왼쪽 뒤", "왼쪽", "왼쪽 앞"];
+  function relDirText(fromX, fromZ) {
+    let rel = yaw - Math.atan2(-(fromX - player.x), -(fromZ - player.z));
+    rel = ((rel % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    return DIR8[Math.round(rel / (Math.PI / 4)) & 7];
+  }
+  function showDeathRecap(e) {
+    const box = $("death-recap"); if (!box) return;
+    const ki = player.killInfo || {};
+    const whoId = e.att >= 0 ? e.att : (myDown && myDown.att >= 0 ? myDown.att : player.killedBy);
+    const isZone = e.how === "zone" || ki.w === "zone";
+    const isBleed = e.how === "bleed";
+    $("dr-title").textContent = isZone ? "밀물에 탈락" : isBleed ? "출혈로 탈락" : "처치됨";
+    const who = isZone ? "밀물" : whoId != null && whoId >= 0 ? nameOf(whoId) : "알 수 없음";
+    const ax = e.ax != null ? e.ax : ki.ax, az = e.az != null ? e.az : ki.az;
+    const dist = e.dist != null ? e.dist : ki.dist;
+    const where = isZone ? "안전 구역 밖" : (ax != null && az != null ? `${relDirText(ax, az)} · ${dist || 0}m` : dist ? `${dist}m` : "근처");
+    const wid = e.w || ki.w || (myDown && myDown.w);
+    const wd = wid && S.WEAPONS[wid];
+    const gun = isZone ? "밀물" : wd ? `${wd.name} (${wd.kind})` : wid ? wName(wid) : (isBleed ? "출혈" : "-");
+    const gunStr = gun + (e.pen || ki.pen ? " · 관통" : "");
+    const hits = e.hits || ki.hits || 0, heads = e.heads || ki.heads || 0;
+    const hitStr = isZone ? "지속 피해" : hits > 0 ? `${hits}발 맞음${heads > 0 ? ` (머리 ${heads})` : ""}` : (e.head ? "머리 명중" : "1발 맞음");
+    $("dr-rows").innerHTML = `<div class="dr-item"><span>누가</span><b>${who}</b></div><div class="dr-item"><span>어디서</span><b>${where}</b></div><div class="dr-item"><span>무기</span><b>${gunStr}</b></div><div class="dr-item"><span>맞힌 발수</span><b>${hitStr}</b></div>`;
+    $("dr-sec").textContent = "3.0초";
+    $("dr-fill").style.width = "100%";
+    box.classList.remove("hidden");
+  }
   function processEvents() {
     const A = AUD();
     const ex = player.x, ey = S.eyeOf(player), ez = player.z;
@@ -3582,7 +3739,7 @@ vec3 isleSkin(vec3 c) {
             const mw = muzzleWorld();
             fx.flashLight.position.copy(mw); fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = FL.li; fx.flashLight.distance = 14;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
             if (FL.smoke && adsAmt < 0.5) { const cp = Math.cos(pitch) * 0.25; puff(mw.x - Math.sin(yaw) * cp, mw.y + Math.sin(pitch) * 0.25, mw.z - Math.cos(yaw) * cp, "#d9d5cc", FL.smoke, 0.09, 0.3); }   // 큰 총은 총구에서 옅은 연기 한 줌(스프라이트 1~2개, 잠깐)
-            for (const s of e.shots) { if (W.pellets && Math.random() < 0.5) continue; tracer(mw.x, mw.y, mw.z, s.x, s.y, s.z); }
+            for (const s of e.shots) { if (s.pen && s.kind === "collider") continue; if (W.pellets && Math.random() < 0.5) continue; tracer(mw.x, mw.y, mw.z, s.x, s.y, s.z); }
             for (const s of e.shots) if (s.kind === "collider" || s.kind === "terrain") bulletHole(s.x, s.y, s.z, e.ox, e.oy, e.oz);
             if (W.cycle) setTimeout(() => A && A.casing && A.casing(W.cycle === "pump" ? "shell" : "brass", 0.05), 300);
           } else {
@@ -3631,7 +3788,7 @@ vec3 isleSkin(vec3 c) {
             const now = performance.now(); hitStreak = now - hitLastT < 450 ? hitStreak + 1 : 0; hitLastT = now;
             const tg = st.fighters[e.tgt], brk = !e.zone && (arSeen[e.tgt] || 0) > 0 && tg && tg.armor <= 0;
             if (brk) arSeen[e.tgt] = 0;
-            A && A.hit(e.head, hitStreak);
+            A && (A.hitIsle ? A.hitIsle(e.head, hitStreak, e.armor, e.pen) : A.hit(e.head, hitStreak));
             if (brk) { A && A.armorBreak && A.armorBreak(); if (e.x != null) spark(e.x, e.y, e.z, "#bfe6ff", MOBILE ? 8 : 12, 3.2, 0.07, 0.5, -8); }
             else if (e.armor && !e.head) A && A.armorHit && A.armorHit();
             hitMarker(e.head ? "head" : brk ? "brk" : e.armor ? "ar" : "");
@@ -3640,7 +3797,7 @@ vec3 isleSkin(vec3 c) {
           if (e.tgt === ME) {
             hurtFlash = Math.min(1, hurtFlash + e.dmg / 40);
             if (e.zone) { const hb = document.querySelector("#status .bar.hp"); hb.classList.remove("flash"); void hb.offsetWidth; hb.classList.add("flash"); }
-            if (!e.zone) { const a = st.fighters[e.att]; if (a) hurtArc(a.x, a.z); SFX.hurt(); camShake = Math.min(0.5, camShake + 0.12); }
+            if (!e.zone) { const a = st.fighters[e.att]; if (a) hurtArc(a.x, a.z); if (A && A.hurtIsle) A.hurtIsle(e.dmg, e.head); else SFX.hurt(); camShake = Math.min(0.5, camShake + 0.12); }
           }
           break;
         }
@@ -3652,10 +3809,14 @@ vec3 isleSkin(vec3 c) {
           else if (e.how === "bleed") feed(`<b>${nameOf(e.tgt)}</b> 탈락${e.att >= 0 ? ` <span class="w">${nameOf(e.att)}</span>` : ""}`, e.tgt === ME ? "dead" : e.att === ME ? "me" : "");
           else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
           if (e.att === ME && e.tgt !== ME) {
-            A && A.kill(e.head); hitMarker("kill");
+            A && (A.killIsle ? A.killIsle(e.head) : A.kill(e.head)); hitMarker("kill");
+            killFlash = 1; killFlashOn = true;
+            const kf = $("killflash"); if (kf) { kf.classList.toggle("head", !!e.head); kf.style.opacity = "1"; }
+            fovKick = Math.min(3.5, fovKick + (e.head ? 2.2 : 1.6));
+            camShake = Math.min(0.5, camShake + 0.08);
             centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
           }
-          if (e.tgt === ME) { myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); }
+          if (e.tgt === ME) { myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); showDeathRecap(e); }
           break;
         }
         case "pickup": {
@@ -3727,10 +3888,10 @@ vec3 isleSkin(vec3 c) {
           break;
         }
         case "revived": {
-          const tg = st.fighters[e.f]; if (tg) { tg.downed = false; tg.reviveT = 0; }
+          const tg = st.fighters[e.f]; if (tg) { tg.downed = false; tg.reviveT = 0; tg.revivedOnce = true; }
           feed(`<b>${nameOf(e.f)}</b> 일어남 <span class="w">${nameOf(e.by)} 덕분</span>`, e.f === ME || e.by === ME ? "me" : "");
-          if (e.by === ME) { centerMsg(`살렸어요! ${nameOf(e.f)}`, 1.6); SFX.heal(); xpRevives++; }
-          if (e.f === ME) { centerMsg("다시 일어났어요!", 1.6); SFX.heal(); }
+          if (e.by === ME) { centerMsg(`살렸어요! ${nameOf(e.f)}<small>한 판에 1번만 살릴 수 있어요</small>`, 2.0); SFX.heal(); xpRevives++; }
+          if (e.f === ME) { centerMsg("다시 일어났어요!<small>부활 완료 · 다음 쓰러짐은 바로 탈락</small>", 2.2); SFX.heal(); }
           break;
         }
         case "teamOut": if (st.teamMode && e.team !== player.team) feed(`팀 하나 탈락 · ${st.teamsLeft}팀 남음`); break;
@@ -3751,7 +3912,7 @@ vec3 isleSkin(vec3 c) {
   function rcTarget(f) { const s = f && f.slots[f.cur]; if (!s || !(f.rcK > 0)) { _rcv[0] = _rcv[1] = 0; return _rcv; } return S.recoilAt(s.w, f.rcK, f.rcMul || 1, _rcv); }
   function rcUpdate(dt) { const t = rcTarget(player), k = Math.min(1, dt * (Math.abs(t[0]) < Math.abs(rcShow[0]) - 1e-4 ? 11 : 40)); rcShow[0] += (t[0] - rcShow[0]) * k; rcShow[1] += (t[1] - rcShow[1]) * k;   /* 내려올 땐 부드럽게(12/17 감독: 뚝 떨어짐) */ viewPunch *= Math.exp(-dt * 22); }
   function kickRecover(dt) { pitchKick = Math.max(0, pitchKick - dt * (0.9 + pitchKick * 3)); yawKick *= Math.max(0, 1 - dt * 6); }
-  const IMPACT = { crate: "wood", house: "wood", barn: "wood", shed: "wood", warehouse: "wood", pier: "wood", rack: "wood", planks: "wood", fence: "wood", post: "wood", boat: "wood", bale: "plant", palm: "plant", tree: "plant",
+  const IMPACT = { crate: "wood", house: "wood", barn: "wood", shed: "wood", warehouse: "wood", pier: "wood", rack: "wood", planks: "wood", plank: "wood", wooddoor: "wood", stall: "wood", furn: "wood", fence: "wood", post: "wood", boat: "wood", bale: "plant", palm: "plant", tree: "plant",
     barrel: "metal", drum: "metal", tower: "metal", lamp: "metal", mast: "metal", panel: "metal", rock: "stone", block: "stone", lighthouse: "stone", well: "stone", dome: "stone", salt: "stone", sack: "plant" };
   // ───────── 쓰러짐 잘 보이게(12/13 BK): 내가 쓰러지면 가운데 큰 알림 + 버틸 시간 고리, 동료가 쓰러지면 벽 너머 60m 안 표시·화면 가장자리 화살표·살리는 고리 ─────────
   const RING_C = 2 * Math.PI * 52;
@@ -3858,8 +4019,11 @@ vec3 isleSkin(vec3 c) {
   function drawMinimap(dt) {
     mapT -= dt; if (mapT > 0) return; mapT = MOBILE ? 0.12 : 0.08;   // 폰은 지도 다시 그리기를 조금 드물게(초당 8번)
     const cv = $("minimap"), g = cv.getContext("2d"), W = cv.width, w = st.world;
-    const viewR = mapBig ? (w.town ? 150 : 285) : (w.town ? 70 : 90);
-    const cx = mapBig ? 0 : (player.alive ? player.x : (spectate ? spectate.x : player.x)), cz = mapBig ? 0 : (player.alive ? player.z : (spectate ? spectate.z : player.z));
+    const baseBig = w.town ? 150 : 285;
+    const viewR = mapBig ? baseBig / mapZoom : (w.town ? 70 : 90);
+    const px0 = player.alive ? player.x : (spectate ? spectate.x : player.x), pz0 = player.alive ? player.z : (spectate ? spectate.z : player.z);
+    const zFocus = mapBig ? 1 - 1 / mapZoom : 1;
+    const cx = px0 * zFocus, cz = pz0 * zFocus;
     const sc = W / (viewR * 2);
     const toX = x => (x - cx) * sc + W / 2, toY = z => (z - cz) * sc + W / 2;
     g.fillStyle = "#12485a"; g.fillRect(0, 0, W, W);
@@ -3917,6 +4081,12 @@ vec3 isleSkin(vec3 c) {
     g.restore();
     // 북쪽 표시
     g.fillStyle = "#fff"; g.font = "bold 12px sans-serif"; g.fillText("북", W / 2, 13);
+    if (mapBig) {
+      g.fillStyle = "rgba(10,24,30,.72)"; g.fillRect(6, W - 22, MOBILE ? 104 : 112, 17);
+      g.fillStyle = "#e8f6ff"; g.font = "bold 11px sans-serif"; g.textAlign = "left";
+      g.fillText(`${mapZoom.toFixed(1)}× · ${MOBILE ? "두 손가락 확대" : "휠 / + -"}`, 11, W - 10);
+      g.textAlign = "center";
+    }
   }
 
   // ───────── 방위 ─────────
@@ -3957,7 +4127,17 @@ vec3 isleSkin(vec3 c) {
     else { setText("zone-label", "마지막 밀물"); setText("zone-time", "-"); }
     const hp = f.downed ? 0 : Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);   // 쓰러짐: 체력 0(버티는 막대는 가운데 진행 막대)
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
-    if (lastHud.ar !== ar) { lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar; }
+    if (lastHud.ar !== ar) {
+      const prevAr = lastHud.ar;
+      lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar;
+      const ab = $("armor-badge");
+      if (ab) {
+        if (ar > 0) { ab.classList.remove("hidden", "brk"); setText("armor-badge-txt", `방탄복 ${ar}`); armorBrkT = 0; }
+        else if (prevAr > 0) { ab.classList.remove("hidden"); ab.classList.add("brk"); setText("armor-badge-txt", "방탄 깨짐"); armorBrkT = 2.0; }
+        else if (!(armorBrkT > 0)) ab.classList.add("hidden");
+      }
+    }
+    if (armorBrkT > 0 && (armorBrkT -= dt) <= 0 && lastHud.ar <= 0) { const ab = $("armor-badge"); if (ab) ab.classList.add("hidden"); }
     setText("it-band", f.healUsed ? "붕대 씀" : `붕대 ${f.bandages}`); setText("it-frag", `수류탄 ${f.frags}`); setText("it-smoke", `연막탄 ${f.smokes || 0}`);
     if (MOBILE && lastHud.sm !== (f.smokes > 0)) { lastHud.sm = f.smokes > 0; const b = $("tb-smoke"); if (b) b.classList.toggle("hidden", !lastHud.sm); }
     const slot = f.slots[f.cur];
@@ -4043,22 +4223,44 @@ vec3 isleSkin(vec3 c) {
     $("drop-msg").classList.add("hidden");
     $("keys-hint").classList.toggle("dim", st.time > 20);
     $("banner").style.visibility = out ? "hidden" : "";
-    // 조준점 벌어짐
+    // 조준점 벌어짐: 실제 탄 퍼짐(라디안)을 현재 시야각(fovNow)·화면 높이에 정확히 투영
     const W = S.curWeapon(f);
-    const spread = W.melee ? 0.02 : S.currentSpread(f, W);
-    const gap = 6 + Math.min(60, spread * 600 * (75 / fovNow));
+    const spread = W.melee ? 0.015 : S.currentSpread(f, W);
+    const halfH = innerHeight * 0.5;
+    const rawGap = Math.tan(Math.min(0.45, spread)) / Math.tan(fovNow * Math.PI / 360) * halfH;
+    const targetGap = Math.max(3, Math.min(halfH * 0.34, rawGap));
+    const rate = targetGap > crossGap ? 36 : 18;
+    crossGap = dt > 0 ? crossGap + (targetGap - crossGap) * Math.min(1, dt * rate) : targetGap;
     const ch = $("crosshair");
-    ch.children[0].style.top = (-gap - 9) + "px"; ch.children[1].style.top = gap + "px";
-    ch.children[2].style.left = (-gap - 9) + "px"; ch.children[3].style.left = gap + "px";
+    if (Math.abs(crossGap - lastCrossGap) >= 0.25) {
+      lastCrossGap = crossGap;
+      const g = Math.round(crossGap * 2) * 0.5;
+      ch.children[0].style.top = (-g - 9) + "px"; ch.children[1].style.top = g + "px";
+      ch.children[2].style.left = (-g - 9) + "px"; ch.children[3].style.left = g + "px";
+    }
     ch.className = (adsAmt > 0.6 && W.scope) ? "ads" : W.melee ? "fist" : "";
     $("scope").classList.toggle("hidden", !(adsAmt > 0.85 && W.scope));
     ch.style.display = (adsAmt > 0.85 && W.scope) || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0) ? "none" : "";
     ch.style.opacity = W.scope || W.melee ? 1 : Math.max(0, 1 - adsAmt * 2.2);   // 조준 중엔 가늠쇠로 겨눔
     // 다침 테두리
     $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80 + (f.downed ? 60 : 0)}px ${hurtFlash * 40 + (f.downed ? 30 : 0)}px rgba(255,60,40,${(hurtFlash * 0.55 + (f.hp < 30 && f.alive ? 0.18 : 0) + (f.downed ? 0.2 : 0)).toFixed(2)})`;
+    if (killFlashOn) {
+      const kf = $("killflash");
+      if (kf) kf.style.opacity = killFlash > 0.01 ? killFlash.toFixed(2) : "0";
+      if (killFlash <= 0.01) killFlashOn = false;
+    }
     if (centerT > 0 && (centerT -= dt) <= 0) { centerKind = ""; $("center-msg").classList.remove("on"); }
     if (bannerT > 0 && (bannerT -= dt) <= 0) $("banner").classList.add("hidden");
     if (hitT > 0) { hitT -= dt; if (hitT <= 0) $("hitmark").style.opacity = 0; }
+    const dr = $("death-recap");
+    if (dr && !dr.classList.contains("hidden")) {
+      if (f.alive || resultShown || deathT > 3.1) dr.classList.add("hidden");
+      else {
+        const rem = Math.max(0, 3 - deathT);
+        $("dr-sec").textContent = rem.toFixed(1) + "초";
+        $("dr-fill").style.width = (rem / 3 * 100).toFixed(1) + "%";
+      }
+    }
   }
 
   // ───────── 봇 그리기·이름표 ─────────
@@ -4136,7 +4338,7 @@ vec3 isleSkin(vec3 c) {
       }
       rig.group.visible = true; rig.group.matrixWorldAutoUpdate = true; rig.group.scale.set(1, 1, 1);
       rig.group.position.set(f.x, f.y, f.z);
-      rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0; rig.group.rotation.z = 0;   // 쓰러짐: 앞으로 숙여 웅크림(피 없음)
+      rig.group.rotation.order = "YXZ"; rig.group.rotation.y = f.yaw + Math.PI; rig.group.rotation.x = f.downed ? 0.5 : 0; rig.group.rotation.z = f.downed ? 0 : -(f.lean || 0) * 0.24;   // 쓰러짐: 앞으로 숙여 웅크림 · 기울여 보기: 좌우 상체 기울임
       if (f.veh >= 0) seatPose(rig.group, f, rig); else rig.sit = false;
       const W = S.curWeapon(f);
       setBotGun(fv, f.slots[f.cur] && !f.downed ? f.slots[f.cur].w : null);
@@ -4162,6 +4364,7 @@ vec3 isleSkin(vec3 c) {
       // 렉 줄이기: 화면 밖(가까운 8m 제외) 봇은 그리지 않고, 35m 넘으면 장비 조각·그림자 끔
       const inView = dist < 8 || botFrustum().intersectsSphere(_bs.set(_bsC.set(f.x, f.y + 1, f.z), 1.6));
       rig.group.visible = inView; rig.group.matrixWorldAutoUpdate = inView;   // 보이게 되는 장면에서 바로 행렬이 맞게(손 위치 계산 전)
+      if (rig.vest) rig.vest.visible = f.alive && f.armor > 0;
       botLod(rig, dist > (LIGHT ? 25 : 35));   // 먼 병사: 가벼운 몸·그림자 없음(폰은 25m 부터)
       if (!inView) { if (rig.mixer && Math.random() < 0.25) rig.mixer.update(dt * 4); }   // 화면 밖: 동작은 가끔만
       else {
@@ -4408,9 +4611,10 @@ vec3 isleSkin(vec3 c) {
       const dy = 0;
       let camY = f.y + eyeH - landDip * 0.5 + bob + dy;
       if (f.veh >= 0 && !riOff) { seatCamY = seatCamY == null ? camY : seatCamY + (camY - seatCamY) * Math.min(1, dt * 7); camY = seatCamY; } else seatCamY = null;   // 차 뒷자리: 땅 굴곡 덜컹임을 눈높이에서 부드럽게
-      camera.position.set(f.x, camY, f.z);
+      const lo = S.leanOffset(st, f);
+      camera.position.set(f.x + lo[0], camY + lo[1], f.z + lo[2]);
       rcUpdate(dt);
-      camera.rotation.set(pitch + pitchKick + rcShow[0] + viewPunch + (Math.random() - 0.5) * sh * 0.05, yaw + yawKick - rcShow[1] + (Math.random() - 0.5) * sh * 0.05, Math.sin(bobT * 0.5) * 0.004);
+      camera.rotation.set(pitch + pitchKick + rcShow[0] + viewPunch + (Math.random() - 0.5) * sh * 0.05, yaw + yawKick - rcShow[1] + (Math.random() - 0.5) * sh * 0.05, Math.sin(bobT * 0.5) * 0.004 - (f.lean || 0) * 0.13);
       // 발소리
       if (f.onGround && spd > 1.2 && f.alive) {
         stepAcc += dt * (spd > 5.8 ? 1.45 : 1);
@@ -4740,6 +4944,7 @@ vec3 isleSkin(vec3 c) {
     $("btn-watch").classList.toggle("hidden", st.over || f.alive);
     if (window.ISLE_PROG) { tryAward(false); window.ISLE_PROG.showResult(st._xpRes || null, $("r-by")); }
     $("result").classList.remove("hidden");
+    if ($("death-recap")) $("death-recap").classList.add("hidden");
     $("result").classList.toggle("win", !!win);
     document.body.classList.add("result");
     if (win && f.alive) { winOrbitT = 1; makeWinRig(); }
@@ -4881,6 +5086,7 @@ vec3 isleSkin(vec3 c) {
       camera.lookAt(0, 4, 0); }
     }
     hurtFlash = Math.max(0, hurtFlash - rawDt * 1.4);
+    if (killFlash > 0) killFlash = Math.max(0, killFlash - rawDt * 4.5);
     if (started && !st.paused) riApply(); else riCount = 0;
     if (window.ISLE_VEH) window.ISLE_VEH.update(st, rawDt, camera.position, puff, LIGHT);   // 차 기울기를 먼저 정해야 탄 사람·카메라가 같은 그림의 차에 붙음
     if (started && vis && vis.setMenu) vis.setMenu(false);
@@ -4947,6 +5153,7 @@ vec3 isleSkin(vec3 c) {
     revive(on) { keys.KeyE = !!on; },
     restart(seed) { newMatch(seed == null ? (Math.random() * 1e9) >>> 0 : seed >>> 0); if (started) { st.paused = false; inMatch = true; $("result").classList.add("hidden"); document.body.classList.remove("result"); $("hud").classList.remove("hidden"); if (MOBILE) $("touch").classList.remove("hidden"); } return window.__isleSeed; },
     start() { startPlay(); },
+    lean() { return player ? +(player.lean || 0).toFixed(2) : null; },
     frames() { return frameNo; },
     freeze(on) { frozen = !!on; if (!on) clock.getDelta(); },
     // 멈춘 채 한 발 쏘고 dt 초만큼 효과를 진행(사진용: 불꽃·자국·불티가 정확한 시점에 찍힘)

@@ -663,6 +663,47 @@ window.FPS_AUDIO = (() => {
       hiss(5200, 2600, "bandpass", 0.8, 0.32, 0.12, 3.6);
       hiss(9000, 6000, "highpass", 0.5, 0.1, 0.08, 3.0);
       hiss(700, 300, "lowpass", 0.7, 0.22, 0.35, 3.2);
+    },
+    // ── 12/18 에잇섬 묵직한 타격·피격·처치음(추가만, 기존 함수 미수정) ──
+    hitIsle(crit, streak = 0, armor = false, pen = false) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return;
+      const t = c.currentTime, m = masterGain;
+      if (streak > 0) { const f = 880 * Math.pow(1.0595, Math.min(streak, 8)); tone(c, m, t + 0.012, f, f * 1.02, 0.06, "triangle", 0.065); }
+      if (pen) nb(c, m, t, 0.045, 1150, "bandpass", 1.8, 0.15, 520);
+      if (crit) {
+        tone(c, m, t, 145, 48, 0.11, "sine", 0.28);
+        tone(c, m, t, 260, 85, 0.07, "triangle", 0.18);
+        nb(c, m, t, 0.055, 760, "lowpass", 0.9, 0.22, 200);
+        [[2750, 0.30], [4100, 0.18], [6100, 0.09]].forEach(([f, v]) => tone(c, m, t, f, f * 0.985, 0.26, "sine", v * 0.36));
+        nb(c, m, t, 0.024, 6800, "highpass", 0.7, 0.11);
+      } else {
+        tone(c, m, t, 120, 40, 0.11, "sine", 0.30);
+        tone(c, m, t, 220, 72, 0.075, "triangle", 0.20);
+        nb(c, m, t, 0.075, 680, "lowpass", 0.9, 0.28, 175);
+        nb(c, m, t, 0.016, 2900, "bandpass", 1.8, 0.14);
+      }
+    },
+    hurtIsle(dmg = 20, head = false) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return;
+      const t = c.currentTime, m = masterGain, k = Math.max(0.75, Math.min(1.25, 0.7 + dmg / 60));
+      tone(c, m, t, 105, 32, 0.17, "sine", 0.36 * k);
+      tone(c, m, t, 175, 50, 0.11, "triangle", 0.22 * k);
+      nb(c, m, t, 0.095, 480, "lowpass", 0.9, 0.28 * k, 130);
+      if (head) {
+        tone(c, m, t, 620, 260, 0.10, "triangle", 0.16 * k);
+        nb(c, m, t, 0.03, 2100, "bandpass", 2.0, 0.16 * k, 900);
+      }
+    },
+    killIsle(head = false) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return;
+      const t = c.currentTime + 0.04, m = masterGain;
+      tone(c, m, t, 86, 28, 0.28, "sine", 0.38);
+      tone(c, m, t, 170, 52, 0.14, "triangle", 0.22);
+      nb(c, m, t, 0.13, 820, "lowpass", 0.75, 0.16, 170);
+      const a = head ? 1318.5 : 987.8, b = head ? 1975.5 : 1318.5;
+      tone(c, m, t + 0.02, a, a, 0.16, "triangle", 0.10);
+      tone(c, m, t + 0.10, b, b, 0.26, "triangle", 0.11);
+      tone(c, m, t + 0.10, b * 2, b * 2, 0.18, "sine", 0.035);
     }
   };
 })();
