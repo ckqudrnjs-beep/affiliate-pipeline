@@ -30,7 +30,7 @@ class LockerStatic(unittest.TestCase):
         isle = (APP / "island.js").read_text(encoding="utf-8")
         pats = set(re.findall(r'(\w+): \d', re.search(r"const SKIN_PAT = \{([^}]*)\}", isle).group(1)))
         suits = re.findall(r'slot: "suit".*?pat: "(\w+)"', prog)
-        self.assertEqual(len(suits), 6)
+        self.assertEqual(len(suits), 10)
         for p in suits:
             self.assertIn(p, pats)
         self.assertIn("window.__islePreview", isle)

@@ -1225,7 +1225,7 @@
   let cosOf = [];   // 사람 번호 → { suit, helmet, gun, tag } (ISLE_PROG 항목). 판(island-sim)에는 안 넘김
   // 12/17 BK '꾸미기 스킨 … 그럴 듯하게': 군복마다 무늬 종류(pat)가 다름 — 모두 우리가 만든 무늬(실제 군·다른 게임 무늬 아님). p = 쉬는 자세 몸 좌표(m) → 솔기 없음, 움직여도 무늬가 천에 붙어 있음
   //  frond 야자잎 조각(섬 잎 모양, 이끼·청록·모래) · brush 붓질(가로로 긴 거친 획) · wave 물결 띠 · speck 고운 알갱이(모래·눈) · frag 각진 조각
-  const SKIN_PAT = { frond: 0, brush: 1, wave: 2, speck: 3, frag: 4 };
+  const SKIN_PAT = { frond: 0, brush: 1, wave: 2, speck: 3, frag: 4, metal: 5, tiger: 6, dragon: 7 };
   const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat;
 vec3 skH3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
 float skGd(vec3 i, vec3 f, vec3 o) { return dot(skH3(i + o) * 2.0 - 1.0, f - o); }
@@ -1281,14 +1281,49 @@ vec3 skPat(vec3 p, float h) {
 #endif
     c = mix(c, mix(B, A, 0.25), max(dot1 * (1.0 - far), dot2)); return mix(c, mix(c, B, 0.18), far);
   }
-  // frag: 각진 조각(약 9cm 칸) — 칸 색을 큰 얼룩(약 30cm)이 정해 각진 덩어리로 뭉침
-  vec3 g = p / 0.09, gi = floor(g), gf = fract(g), id = gi; float d1 = 9.0;
-  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 o = vec3(x, y, z), v = o + skH3(gi + o) - gf; float d = dot(v, v); if (d < d1) { d1 = d; id = gi + o; } }
-  vec3 cp = (id + 0.5) * 0.09;
-  float k = 0.5 + 0.5 * (skG(cp / 0.3) + 0.35 * skG(cp / 0.13 + 3.0)) + (skH3(id + 5.0).x - 0.5) * 0.3;
-  float k2 = skG(cp / 0.22 + 31.0) + (skH3(id + 9.0).y - 0.5) * 0.4;
-  if (k2 > 0.42) return D;
-  return k < 0.36 ? C : k < 0.66 ? A : B;
+  if (uSkPat < 4.5) {   // frag: 각진 조각(약 9cm 칸) — 칸 색을 큰 얼룩(약 30cm)이 정해 각진 덩어리로 뭉침
+    vec3 g = p / 0.09, gi = floor(g), gf = fract(g), id = gi; float d1 = 9.0;
+    for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 o = vec3(x, y, z), v = o + skH3(gi + o) - gf; float d = dot(v, v); if (d < d1) { d1 = d; id = gi + o; } }
+    vec3 cp = (id + 0.5) * 0.09;
+    float k = 0.5 + 0.5 * (skG(cp / 0.3) + 0.35 * skG(cp / 0.13 + 3.0)) + (skH3(id + 5.0).x - 0.5) * 0.3;
+    float k2 = skG(cp / 0.22 + 31.0) + (skH3(id + 9.0).y - 0.5) * 0.4;
+    if (k2 > 0.42) return D;
+    return k < 0.36 ? C : k < 0.66 ? A : B;
+  }
+  if (uSkPat < 5.5) {   // metal: 은빛·황금 브러시드 금속결 + 대각 광택 띠
+    vec3 hz = p - uSkUp * h;
+    float brush = skG(hz / 0.016 + uSkUp * (h / 0.22)) * 0.5 + skG(hz / 0.007 + uSkUp * (h / 0.09)) * 0.25;
+    float band = sin(6.2832 * (h * 1.15 + dot(hz, vec3(0.65, 0.0, 0.76)) * 0.9 + 0.25 * skG(p / 0.35)));
+    vec3 c = mix(A, C, smoothstep(0.15, 0.92, band + brush * 0.25) * 0.85);
+    c = mix(c, B, smoothstep(0.1, 0.88, -band - brush * 0.2) * 0.75);
+    return mix(c, D, smoothstep(0.55, 0.9, -band) * 0.35);
+  }
+  if (uSkPat < 6.5) {   // tiger: 유기적 호랑이 줄무늬(곡선 띠 + 끝이 가늘어지는 갈래)
+    vec3 hz = p - uSkUp * h;
+    float w1 = skG(p / 0.24 + 5.0) * 0.42 + skG(p / 0.09 + 17.0) * 0.14;
+    float s = sin(6.2832 * (h / 0.145 + dot(hz, vec3(0.45, 0.0, -0.45)) * 0.9 + w1));
+    float brk = skG(p / 0.28 + 33.0) + 0.3 * skG(p / 0.11 + 9.0);
+    float edge = skE(s + brk * 0.35, 0.34);
+    float core = skE(s + brk * 0.35, 0.56);
+    vec3 coat = mix(A, C, smoothstep(-0.15, 0.5, skG(p / 0.32 + 71.0)) * 0.65);
+    return mix(mix(coat, D, edge * 0.65), B, core);
+  }
+  // dragon: 겹쳐 쌓인 용 비늘(반원형 비늘 + 금빛 테두리)
+  vec3 hz = p - uSkUp * h;
+  float ang = atan(hz.z, hz.x) * 0.28 + dot(hz, vec3(0.5, 0.0, 0.5));
+  vec2 uv = vec2(ang / 0.068, h / 0.062);
+  float row = floor(uv.y);
+  uv.x += mod(row, 2.0) * 0.5;
+  vec2 gf = fract(uv) - vec2(0.5, 0.15);
+  float r1 = length(gf * vec2(1.0, 1.15));
+  vec2 gf2 = vec2(fract(uv.x + 0.5) - 0.5, fract(uv.y) + 0.85);
+  float r2 = length(gf2 * vec2(1.0, 1.15));
+  float rim = smoothstep(0.42, 0.52, r1) * (1.0 - smoothstep(0.52, 0.60, r1));
+  float shd = smoothstep(0.62, 0.35, r2);
+  float varN = 0.5 + 0.5 * skG(p / 0.26 + 19.0);
+  vec3 sc = mix(A, B, clamp(r1 * 0.9 + shd * 0.55, 0.0, 1.0));
+  sc = mix(sc, D, shd * 0.45);
+  return mix(sc, C, clamp(rim * (0.65 + 0.35 * varN), 0.0, 0.95));
 }
 vec3 isleSkin(vec3 c) {
   if (uSkOn + uHelOn < 0.5) return c;

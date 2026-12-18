@@ -49,9 +49,13 @@
     { id: "hunter", slot: "tag", lv: 16, name: "밀물 사냥꾼", col: "#4cc3ff" },
     { id: "whitehelm", slot: "helmet", lv: 18, name: "흰 헬멧", col: "#d5dade" },
     { id: "snow", slot: "suit", lv: 20, name: "설원 군복", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", star: 1, pat: "speck" },
+    { id: "silver", slot: "suit", lv: 22, name: "은빛 군복", a: "#bfc7d1", b: "#6c7582", c: "#eef3f8", d: "#3c434d", star: 1, pat: "metal" },
     { id: "goldgun", slot: "gun", lv: 24, name: "황금 마감", col: "#d9a62e", amt: 1, metal: 1, star: 1 },
+    { id: "tiger", slot: "suit", lv: 25, name: "호랑이 군복", a: "#d48430", b: "#261c16", c: "#f2ba6d", d: "#5c3416", star: 1, pat: "tiger" },
     { id: "ace", slot: "tag", lv: 27, name: "에잇섬 고수", col: "#ffc93c" },
+    { id: "gold", slot: "suit", lv: 28, name: "황금 군복", a: "#d8a836", b: "#7a5816", c: "#ffe48a", d: "#4a330a", star: 1, pat: "metal" },
     { id: "sunset", slot: "suit", lv: 30, name: "노을 군복", a: "#b4552e", b: "#5a2418", c: "#eb9a58", d: "#2e1610", star: 1, pat: "frag" },
+    { id: "dragon", slot: "suit", lv: 30, name: "용비늘 군복", a: "#2b5e4e", b: "#132924", c: "#d9b04a", d: "#0c1b18", star: 1, pat: "dragon" },
     { id: "legend", slot: "tag", lv: 30, name: "섬의 전설", col: "#ff8a5c", star: 1 },
   ];
   const BY_ID = {}; for (const it of ITEMS) BY_ID[it.id] = it;
@@ -190,7 +194,7 @@
   }
   let eqSlot = "suit", eqPeek = null, eq3d = false, eqThumbs = null;
   const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본 검정", tag: "칭호 없음" };
-  const PAT_NAME = { frond: "야자잎 조각", brush: "붓질 무늬", wave: "물결 띠", speck: "고운 알갱이", frag: "각진 조각" };
+  const PAT_NAME = { frond: "야자잎 조각", brush: "붓질 무늬", wave: "물결 띠", speck: "고운 알갱이", frag: "각진 조각", metal: "금속 결", tiger: "호랑이 줄무늬", dragon: "용 비늘" };
   const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>';
   function drawPreview(cv) {   // 예전 2D 그림(미리보기 엔진이 없을 때만)
     const g = cv.getContext("2d"), W = cv.width, H = cv.height, c = viewCos();
