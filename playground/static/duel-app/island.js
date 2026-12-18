@@ -3759,10 +3759,10 @@ vec3 isleSkin(vec3 c) {
           break;
         }
         case "revived": {
-          const tg = st.fighters[e.f]; if (tg) { tg.downed = false; tg.reviveT = 0; }
+          const tg = st.fighters[e.f]; if (tg) { tg.downed = false; tg.reviveT = 0; tg.revivedOnce = true; }
           feed(`<b>${nameOf(e.f)}</b> 일어남 <span class="w">${nameOf(e.by)} 덕분</span>`, e.f === ME || e.by === ME ? "me" : "");
-          if (e.by === ME) { centerMsg(`살렸어요! ${nameOf(e.f)}`, 1.6); SFX.heal(); xpRevives++; }
-          if (e.f === ME) { centerMsg("다시 일어났어요!", 1.6); SFX.heal(); }
+          if (e.by === ME) { centerMsg(`살렸어요! ${nameOf(e.f)}<small>한 판에 1번만 살릴 수 있어요</small>`, 2.0); SFX.heal(); xpRevives++; }
+          if (e.f === ME) { centerMsg("다시 일어났어요!<small>부활 완료 · 다음 쓰러짐은 바로 탈락</small>", 2.2); SFX.heal(); }
           break;
         }
         case "teamOut": if (st.teamMode && e.team !== player.team) feed(`팀 하나 탈락 · ${st.teamsLeft}팀 남음`); break;

@@ -1473,7 +1473,7 @@ window.ISLE_SIM = (() => {
       reloadT: 0, fireCd: 0, healT: 0, throwCd: 0, prevFire: false, prevJump: false, prevUse: false,
       placement: 0, killedBy: null, deathT: 0, hurtT: -9, slowT: 0, moveSpd: 0, inBush: false, outT: 0, fallT: 0,
       input: blankInput(), ai: null,
-      team: id, downed: false, reviveT: 0, revBy: -1, reviving: -1, downBy: null, downT: 0,
+      team: id, downed: false, revivedOnce: false, reviveT: 0, revBy: -1, reviving: -1, downBy: null, downT: 0,
       veh: -1, seat: -1, prevEnter: false,
       rcK: 0, rcT: 0, rcMul: 1,   // 반동 무늬 칸·멈춘 시간·기기 배율(폰 0.55)
     };
@@ -1713,7 +1713,7 @@ window.ISLE_SIM = (() => {
     st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, pen: !!opt.pen, x: opt.x, y: opt.y, z: opt.z, armor: tgt.armor > 0, zone: !!opt.zone });
     if (tgt.ai && att && att !== tgt) { tgt.ai.threat = att.id; tgt.ai.threatT = st.time; }
     if (tgt.hp <= 0) {
-      if (st.teamMode && st.fighters.some(o => o !== tgt && o.team === tgt.team && o.alive && !o.downed)) down(st, att, tgt, opt);
+      if (st.teamMode && !tgt.revivedOnce && st.fighters.some(o => o !== tgt && o.team === tgt.team && o.alive && !o.downed)) down(st, att, tgt, opt);
       else kill(st, att, tgt, opt);
     }
     return dmg;
@@ -2018,7 +2018,7 @@ window.ISLE_SIM = (() => {
   function downedMateNear(st, f) {
     let best = null, bd = REVIVE_R;
     for (const o of st.fighters) {
-      if (o === f || !o.alive || !o.downed || o.team !== f.team) continue;
+      if (o === f || !o.alive || !o.downed || o.revivedOnce || o.team !== f.team) continue;
       const d = Math.hypot(o.x - f.x, o.z - f.z);
       if (d < bd && Math.abs(o.y - f.y) < 2) { bd = d; best = o; }
     }
@@ -2032,7 +2032,7 @@ window.ISLE_SIM = (() => {
     f.reviving = o.id; f.reloadT = 0; f.healT = 0;
     o.reviveT += dt;
     if (o.reviveT >= REVIVE_T) {
-      o.downed = false; o.hp = REVIVE_HP; o.reviveT = 0; o.revBy = -1; o.downBy = null; f.reviving = -1;
+      o.downed = false; o.hp = REVIVE_HP; o.reviveT = 0; o.revBy = -1; o.downBy = null; o.revivedOnce = true; f.reviving = -1;
       st.events.push({ type: "revived", f: o.id, by: f.id });
     }
     return true;
@@ -2555,7 +2555,7 @@ window.ISLE_SIM = (() => {
         const aware = ang < 1.25 || d < 10 || (ai.threat === o.id && st.time - ai.threatT < 4) || (ai.heard && ai.heard.id === o.id && st.time - ai.heard.t < 2.5);
         if (!aware) continue;
         if (!canSee(st, f, o)) continue;
-        const score = d * (o.isBot ? 1 : st.time < 90 ? 1.6 : 1.15) - (ai.threat === o.id ? 25 : 0) + (o.downed ? 18 : 0);   // 쓰러진 적은 나중에
+        const score = d * (o.isBot ? 1 : st.time < 90 ? 1.6 : 1.15) - (ai.threat === o.id ? 25 : 0) + (o.downed ? 18 : 0) - (st.teamMode && o.revivedOnce ? 8 : 0);   // 쓰러진 적은 나중에, 이미 부활한 적은 바로 탈락 가능해 우선
         if (score < bd) { bd = score; best = o; }
       }
       if (best) {
@@ -2589,7 +2589,8 @@ window.ISLE_SIM = (() => {
     if (ai.peek && (!tgt || !tgt.alive || outNow)) ai.peek = null;
     const covHold = !visible && hasGun && tgt && ai.peek && ai.lostT < 3;   // 엄폐물 뒤에 숨은 동안(적이 안 보여도) 싸움을 이어 감
     // 12/15 둘에게 맞는 중(지금 노리는 적이 아닌 다른 적이 최근에 쏨)이고 피가 반 아래면 물러나 숨어서 붕대
-    const outnum = !ai.novice && visible && ai.threat != null && ai.threat !== ai.target && st.time - ai.threatT < 3 && st.fighters[ai.threat].alive && f.hp < 55;
+    const noRev = st.teamMode && f.revivedOnce;   // 12/18 이미 1번 살아남: 두 번째 쓰러짐은 바로 탈락이라 더 신중히 엄폐·회복
+    const outnum = !ai.novice && visible && ai.threat != null && ai.threat !== ai.target && st.time - ai.threatT < 3 && st.fighters[ai.threat].alive && f.hp < (noRev ? 70 : 55);
     // 12/15 검수: 동료가 쓰러지면(120m 안, 피 흘려 죽기 전에 닿을 수 있으면) 살리기가 먼저 — 25m 안에 보이는 적이 있을 때만 그 적부터(예전엔 94m 밖 동료를 두고 싸움만 하다 죽게 둠)
     // 12/16 밀물 미리 보기: 지금 자리가 잠기기까지 남은 시간(zHit)과 다음 원 안까지 갈 길(zNeed)을 견줘 — 2 = 싸움도 버리고 뜀, 1 = 싸우며(쏘며) 원 쪽으로 걸음
     const zHit = outNow ? 0 : (ai.zHit ?? Infinity), zNeed = ai.zNeed ?? 0, zPad = ai.novice ? 0.5 : 1;
@@ -2599,10 +2600,10 @@ window.ISLE_SIM = (() => {
     const closeFoe = visible && Math.hypot(tgt.x - f.x, tgt.z - f.z) < 25;
     if (zu === 2) mode = "zone";
     else if (mateDown && !closeFoe) { ai.mate = mateDown; mode = "revive"; }
-    else if ((visible || roomHold || covHold) && !fistSpare && !dry && (hasGun || (Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14 && !(tgt.isBot && st.time < 260 * TS)))) mode = ((f.hp < 30 || outnum) && f.bandages > 0 && !outNow) ? (zu ? "zone" : "retreat") : "fight";
+    else if ((visible || roomHold || covHold) && !fistSpare && !dry && (hasGun || (Math.hypot(tgt.x - f.x, tgt.z - f.z) < 14 && !(tgt.isBot && st.time < 260 * TS)))) mode = ((f.hp < (noRev ? 50 : 30) || outnum) && f.bandages > 0 && !outNow) ? (zu ? "zone" : "retreat") : "fight";
     else if (mateDown) { ai.mate = mateDown; mode = "revive"; }
     else if (zu || outNow || (outNext && z.stage === "shrink") || (outNext && z.t < (z.phase >= 2 && !ai.novice ? 30 : 18))) mode = "zone";   // 12/15 판 막바지엔 다음 원 안으로 일찍 들어가 자리 잡음
-    else if (f.hp < 65 && f.bandages > 0 && st.time - f.hurtT > 2.5) mode = "heal";
+    else if (f.hp < (noRev ? 80 : 65) && f.bandages > 0 && st.time - f.hurtT > 2.5) mode = "heal";
     else mode = "loot";
     // 12/17 고침: 다음 원 둘레에 선 봇이 '원 안으로'와 '물건 줍기'를 1초마다 번갈아 골라 반대 방향으로 오가며 서 있었음 → 원 안으로 가기 시작하면 3초는 이어 감
     if (mode === "zone") ai.zoneU = st.time + 3;
@@ -2653,7 +2654,7 @@ window.ISLE_SIM = (() => {
         const ux = dx / (d || 1), uz = dz / (d || 1);
         let fwd = d > pref * 1.3 ? 1 : d < pref * 0.6 ? -1 : 0;
         // 12/15 약해진 적(방금 맞아 피 40 아래)은 내 피가 넉넉하면 밀고 들어감
-        if (!ai.novice && visible && tgt.hp < 40 && st.time - tgt.hurtT < 3 && f.hp > 55 && d > pref * 0.7 && !ai.peek) fwd = 1;
+        if (!ai.novice && visible && tgt.hp < 40 && st.time - tgt.hurtT < 3 && f.hp > (noRev ? 75 : 55) && d > pref * 0.7 && !ai.peek) fwd = 1;
         if (Math.hypot(f.x - (ai.sx0 ?? f.x), f.z - (ai.sz0 ?? f.z)) > (ai.strafeLen || 3.5)) ai.strafeT = Math.min(ai.strafeT, 0.15);
         gx = f.x + ux * fwd * 4 + -uz * ai.strafe * 6; gz = f.z + uz * fwd * 4 + ux * ai.strafe * 6;
         // 가끔 엄폐물 쪽으로 옮김(사람 상대일 때 더 자주)
@@ -2977,7 +2978,7 @@ window.ISLE_SIM = (() => {
   function reviveTarget(st, f) {   // 봇 넷 중 셋쯤만 살리러 감(roamPref), 사람 동료는 모두 살리러 감
     let best = null, bd = 120;
     for (const o of st.fighters) {
-      if (o === f || !o.alive || !o.downed || o.team !== f.team) continue;
+      if (o === f || !o.alive || !o.downed || o.revivedOnce || o.team !== f.team) continue;
       if (o.isBot && f.ai.roamPref > 0.75) continue;
       if (o.revBy >= 0 && o.revBy !== f.id && st.fighters[o.revBy].reviving === o.id) continue;
       const d = Math.hypot(o.x - f.x, o.z - f.z);
