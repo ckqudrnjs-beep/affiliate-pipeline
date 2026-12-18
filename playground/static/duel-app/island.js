@@ -61,7 +61,7 @@
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
-  let adsAmt = 0, fovNow = 75, hurtFlash = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, crossGap = 12, lastCrossGap = -1;
+  let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, deathT = 0, spectate = null, resultShown = false, mapBig = false, crossGap = 12, lastCrossGap = -1;
   const keys = {};
   let fragAim = null;   // 콩알탄·연막탄 겨누기 { key | tid | mouse, k: "frag" | "smoke" }
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄 → 연막탄. 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐. fragHeld = false | "frag" | "smoke"(12/16)
@@ -3659,7 +3659,7 @@ vec3 isleSkin(vec3 c) {
             const now = performance.now(); hitStreak = now - hitLastT < 450 ? hitStreak + 1 : 0; hitLastT = now;
             const tg = st.fighters[e.tgt], brk = !e.zone && (arSeen[e.tgt] || 0) > 0 && tg && tg.armor <= 0;
             if (brk) arSeen[e.tgt] = 0;
-            A && A.hit(e.head, hitStreak);
+            A && (A.hitIsle ? A.hitIsle(e.head, hitStreak, e.armor, e.pen) : A.hit(e.head, hitStreak));
             if (brk) { A && A.armorBreak && A.armorBreak(); if (e.x != null) spark(e.x, e.y, e.z, "#bfe6ff", MOBILE ? 8 : 12, 3.2, 0.07, 0.5, -8); }
             else if (e.armor && !e.head) A && A.armorHit && A.armorHit();
             hitMarker(e.head ? "head" : brk ? "brk" : e.armor ? "ar" : "");
@@ -3668,7 +3668,7 @@ vec3 isleSkin(vec3 c) {
           if (e.tgt === ME) {
             hurtFlash = Math.min(1, hurtFlash + e.dmg / 40);
             if (e.zone) { const hb = document.querySelector("#status .bar.hp"); hb.classList.remove("flash"); void hb.offsetWidth; hb.classList.add("flash"); }
-            if (!e.zone) { const a = st.fighters[e.att]; if (a) hurtArc(a.x, a.z); SFX.hurt(); camShake = Math.min(0.5, camShake + 0.12); }
+            if (!e.zone) { const a = st.fighters[e.att]; if (a) hurtArc(a.x, a.z); if (A && A.hurtIsle) A.hurtIsle(e.dmg, e.head); else SFX.hurt(); camShake = Math.min(0.5, camShake + 0.12); }
           }
           break;
         }
@@ -3680,7 +3680,11 @@ vec3 isleSkin(vec3 c) {
           else if (e.how === "bleed") feed(`<b>${nameOf(e.tgt)}</b> 탈락${e.att >= 0 ? ` <span class="w">${nameOf(e.att)}</span>` : ""}`, e.tgt === ME ? "dead" : e.att === ME ? "me" : "");
           else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
           if (e.att === ME && e.tgt !== ME) {
-            A && A.kill(e.head); hitMarker("kill");
+            A && (A.killIsle ? A.killIsle(e.head) : A.kill(e.head)); hitMarker("kill");
+            killFlash = 1; killFlashOn = true;
+            const kf = $("killflash"); if (kf) { kf.classList.toggle("head", !!e.head); kf.style.opacity = "1"; }
+            fovKick = Math.min(3.5, fovKick + (e.head ? 2.2 : 1.6));
+            camShake = Math.min(0.5, camShake + 0.08);
             centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
           }
           if (e.tgt === ME) { myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); showDeathRecap(e); }
@@ -4092,6 +4096,11 @@ vec3 isleSkin(vec3 c) {
     ch.style.opacity = W.scope || W.melee ? 1 : Math.max(0, 1 - adsAmt * 2.2);   // 조준 중엔 가늠쇠로 겨눔
     // 다침 테두리
     $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80 + (f.downed ? 60 : 0)}px ${hurtFlash * 40 + (f.downed ? 30 : 0)}px rgba(255,60,40,${(hurtFlash * 0.55 + (f.hp < 30 && f.alive ? 0.18 : 0) + (f.downed ? 0.2 : 0)).toFixed(2)})`;
+    if (killFlashOn) {
+      const kf = $("killflash");
+      if (kf) kf.style.opacity = killFlash > 0.01 ? killFlash.toFixed(2) : "0";
+      if (killFlash <= 0.01) killFlashOn = false;
+    }
     if (centerT > 0 && (centerT -= dt) <= 0) { centerKind = ""; $("center-msg").classList.remove("on"); }
     if (bannerT > 0 && (bannerT -= dt) <= 0) $("banner").classList.add("hidden");
     if (hitT > 0) { hitT -= dt; if (hitT <= 0) $("hitmark").style.opacity = 0; }
@@ -4927,6 +4936,7 @@ vec3 isleSkin(vec3 c) {
       camera.lookAt(0, 4, 0); }
     }
     hurtFlash = Math.max(0, hurtFlash - rawDt * 1.4);
+    if (killFlash > 0) killFlash = Math.max(0, killFlash - rawDt * 4.5);
     if (started && !st.paused) riApply(); else riCount = 0;
     if (window.ISLE_VEH) window.ISLE_VEH.update(st, rawDt, camera.position, puff, LIGHT);   // 차 기울기를 먼저 정해야 탄 사람·카메라가 같은 그림의 차에 붙음
     if (started && vis && vis.setMenu) vis.setMenu(false);
