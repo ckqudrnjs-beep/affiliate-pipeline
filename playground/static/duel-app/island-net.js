@@ -574,7 +574,7 @@
       if (e.type === "end" && e.team != null) { st.winTeam = e.team; st.teamPlace[e.team] = 1; st.fighters.forEach(f => { if (f.team === e.team) f.placement = 1; }); }
       if (e.type === "kill") { const f = st.fighters[e.tgt]; if (f) { f.alive = false; f.downed = false; f.deathT = st.time; if (!st.teamMode) f.placement = e.place; if (e.att >= 0) { f.killedBy = e.att; const a = st.fighters[e.att]; if (a) a.kills = (a.kills || 0) + (e.att === me ? 0 : 1); } } }
       if (e.type === "end") { st.over = true; st.winner = e.winner; }
-      if (e.type === "shot" && e.f === me) { const f = st.fighters[me], sl = f && f.slots[f.cur], W = SIM().WEAPONS[e.w]; if (sl && sl.mag > 0) sl.mag--; if (W) f.fireCd = 60 / W.rpm; if (f) { f.rcK = Math.min(60, (f.rcK || 0) + 1); f.rcT = 0; } }   // 12/17 내 반동 무늬 칸(조준점 오름)도 바로 · 탄창은 m 을 기다리지 않고 바로(방장은 이 몫은 m 을 다시 안 보냄)
+      if (e.type === "shot" && e.f === me) { const f = st.fighters[me], sl = f && f.slots[f.cur], W = SIM().WEAPONS[e.w]; if (sl && sl.mag > 0) sl.mag--; if (W) f.fireCd = 60 / W.rpm; if (f) { f.rcK = Math.min(60, (f.rcK || 0) + 1); f.rcT = 0; f.bloom = Math.min(0.035, (f.bloom || 0) + (W && W.auto ? 0.0035 : 0.008)); } }   // 12/17 내 반동 무늬 칸(조준점 오름)도 바로 · 탄창은 m 을 기다리지 않고 바로(방장은 이 몫은 m 을 다시 안 보냄)
       st.events.push(e);
     }
   }
@@ -663,6 +663,7 @@
     if (me.healT > 0) me.healT = Math.max(0.01, me.healT - dt);
     if (me.fireCd > 0) me.fireCd = Math.max(0, me.fireCd - dt);
     S.recoilTick(me, dt);   // 12/17 반동 무늬 되돌아옴(방장과 같은 식)
+    if (me.bloom > 0) me.bloom = Math.max(0, me.bloom - dt * 0.12);
     // 한 번만 눌리는 입력은 다음 보낼 때까지 모아 둠
     const i = me.input; pend = pend || { b: 0, sl: -1 };
     if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } fireWas = !!i.fire;   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄

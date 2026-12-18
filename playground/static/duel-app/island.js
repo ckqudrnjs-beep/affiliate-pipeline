@@ -61,7 +61,7 @@
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
-  let adsAmt = 0, fovNow = 75, hurtFlash = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false;
+  let adsAmt = 0, fovNow = 75, hurtFlash = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, crossGap = 12, lastCrossGap = -1;
   const keys = {};
   let fragAim = null;   // 콩알탄·연막탄 겨누기 { key | tid | mouse, k: "frag" | "smoke" }
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄 → 연막탄. 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐. fragHeld = false | "frag" | "smoke"(12/16)
@@ -4043,13 +4043,21 @@ vec3 isleSkin(vec3 c) {
     $("drop-msg").classList.add("hidden");
     $("keys-hint").classList.toggle("dim", st.time > 20);
     $("banner").style.visibility = out ? "hidden" : "";
-    // 조준점 벌어짐
+    // 조준점 벌어짐: 실제 탄 퍼짐(라디안)을 현재 시야각(fovNow)·화면 높이에 정확히 투영
     const W = S.curWeapon(f);
-    const spread = W.melee ? 0.02 : S.currentSpread(f, W);
-    const gap = 6 + Math.min(60, spread * 600 * (75 / fovNow));
+    const spread = W.melee ? 0.015 : S.currentSpread(f, W);
+    const halfH = innerHeight * 0.5;
+    const rawGap = Math.tan(Math.min(0.45, spread)) / Math.tan(fovNow * Math.PI / 360) * halfH;
+    const targetGap = Math.max(3, Math.min(halfH * 0.34, rawGap));
+    const rate = targetGap > crossGap ? 36 : 18;
+    crossGap = dt > 0 ? crossGap + (targetGap - crossGap) * Math.min(1, dt * rate) : targetGap;
     const ch = $("crosshair");
-    ch.children[0].style.top = (-gap - 9) + "px"; ch.children[1].style.top = gap + "px";
-    ch.children[2].style.left = (-gap - 9) + "px"; ch.children[3].style.left = gap + "px";
+    if (Math.abs(crossGap - lastCrossGap) >= 0.25) {
+      lastCrossGap = crossGap;
+      const g = Math.round(crossGap * 2) * 0.5;
+      ch.children[0].style.top = (-g - 9) + "px"; ch.children[1].style.top = g + "px";
+      ch.children[2].style.left = (-g - 9) + "px"; ch.children[3].style.left = g + "px";
+    }
     ch.className = (adsAmt > 0.6 && W.scope) ? "ads" : W.melee ? "fist" : "";
     $("scope").classList.toggle("hidden", !(adsAmt > 0.85 && W.scope));
     ch.style.display = (adsAmt > 0.85 && W.scope) || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0) ? "none" : "";
