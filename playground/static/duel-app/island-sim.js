@@ -2696,31 +2696,32 @@ window.ISLE_SIM = (() => {
         if (ai.coverT <= 0 && !ai.novice) { ai.coverT = (tgt.isBot ? 8 : 5) + R() * 5; const cov = findCover(st, f, tgt); if (cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 12) { ai.covGo = cov; ai.covT = 1.6; } }
         if (ai.covGo && ai.covT > 0 && !ai.peek) { ai.covT -= dt; gx = ai.covGo.x; gz = ai.covGo.z; inp.fire = false; }
         wantRun = false;
-        // 12/15 엄폐 싸움: 25m 넘게 떨어진 적과는 가까운 바위·나무 뒤에 붙어 숨었다(장전) 옆으로 내밀어 쏘기를 되풀이(맨땅에 서서 쏘지 않게)
-        if (!ai.peek && visible && d > 25 && !ai.novice && W.id !== "shotgun" && st.time >= (ai.peekCd || 0) && !outNext) {
-          ai.peekCd = st.time + 2 + R() * 2;
+        // 12/18 엄폐 싸움 개선: 14m 넘게 떨어진 적과는 가까운 엄폐물 뒤에 숨었다(앉기·장전) 옆으로 내밀며 기울여 쏘기를 되풀이
+        if (!ai.peek && visible && d > 14 && !ai.novice && W.id !== "shotgun" && st.time >= (ai.peekCd || 0) && !outNext) {
+          ai.peekCd = st.time + 1.5 + R() * 1.5;
           if (!w.rooms.length || roomAt(w, f.x, f.z) < 0) {
             const cov = findCover(st, f, tgt);
-            if (cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 10 && (!tgt.isBot || R() < 0.45)) ai.peek = { x: cov.x, z: cov.z, until: st.time + 5 + R() * 4, hide: true, sw: 0, side: R() < 0.5 ? 1 : -1 };
+            if (cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 14 && (!tgt.isBot || R() < 0.75)) ai.peek = { x: cov.x, z: cov.z, until: st.time + 6 + R() * 4, hide: true, sw: 0, side: R() < 0.5 ? 1 : -1 };
           }
         }
         if (ai.peek) {
           const pk = ai.peek;
-          if (st.time > pk.until || (visible && d < 15)) { ai.peek = null; ai.peekCd = st.time + 4 + R() * 4; }
+          if (st.time > pk.until || (visible && d < 10)) { ai.peek = null; ai.peekCd = st.time + 3 + R() * 3; }
           else {
             const cd = Math.hypot(pk.x - f.x, pk.z - f.z), lx = (ai.lastSeen ? ai.lastSeen.x : tgt.x) - pk.x, lz = (ai.lastSeen ? ai.lastSeen.z : tgt.z) - pk.z, ll = Math.hypot(lx, lz) || 1;
-            if (pk.sw === 0 && cd < 1.2) pk.sw = st.time + 0.8 + R() * 0.6;   // 엄폐물에 닿음 → 먼저 숨기
-            if (pk.sw && st.time > pk.sw) { pk.hide = !pk.hide; pk.sw = st.time + (pk.hide ? 0.9 + R() * 0.6 : 1.4 + R() * 1.0); if (!pk.hide && R() < 0.5) pk.side = -pk.side; }
+            if (pk.sw === 0 && cd < 1.3) pk.sw = st.time + 0.7 + R() * 0.5;   // 엄폐물에 닿음 → 먼저 숨기
+            if (pk.sw && !pk.hide && st.time - f.hurtT < 0.5 && st.time > (pk.duckCd || 0)) { pk.hide = true; pk.sw = st.time + 0.8 + R() * 0.4; pk.duckCd = st.time + 1.8; }   // 내밀다 맞으면 바로 다시 숨기
+            if (pk.sw && st.time > pk.sw) { pk.hide = !pk.hide; pk.sw = st.time + (pk.hide ? 0.7 + R() * 0.45 : 1.2 + R() * 0.7); if (!pk.hide && R() < 0.5) pk.side = -pk.side; }
             gx = pk.x; gz = pk.z;
-            if (pk.sw && !pk.hide) {   // 옆으로 내밀기(막혔으면 반대쪽)
-              let px = pk.x - lz / ll * pk.side * 2.6, pz = pk.z + lx / ll * pk.side * 2.6;
-              if (blockedAt(w, px, pz, 0.45, true)) { pk.side = -pk.side; px = pk.x - lz / ll * pk.side * 2.6; pz = pk.z + lx / ll * pk.side * 2.6; }
-              gx = px; gz = pz;
-            } else if (pk.sw) {   // 숨은 동안: 쏘지 않고 탄창이 반 아래면 장전
-              inp.fire = false;
-              if (slot && slot.mag < WEAPONS[slot.w].mag * 0.6 && f.ammo[WEAPONS[slot.w].ammo] > 0) inp.reload = true;
+            if (pk.sw && !pk.hide) {   // 옆으로 내밀며 기울여 쏘기(막혔으면 반대쪽)
+              let px = pk.x - lz / ll * pk.side * 2.2, pz = pk.z + lx / ll * pk.side * 2.2;
+              if (blockedAt(w, px, pz, 0.45, true)) { pk.side = -pk.side; px = pk.x - lz / ll * pk.side * 2.2; pz = pk.z + lx / ll * pk.side * 2.2; }
+              gx = px; gz = pz; inp.lean = pk.side;
+            } else if (pk.sw) {   // 숨은 동안: 쏘지 않고 탄창이 65% 아래면 장전
+              inp.fire = false; inp.lean = 0;
+              if (slot && slot.mag < WEAPONS[slot.w].mag * 0.65 && f.ammo[WEAPONS[slot.w].ammo] > 0) inp.reload = true;
             }
-            if (!pk.sw) wantRun = cd > 4;   // 엄폐물로 갈 때는 뜀
+            if (!pk.sw) wantRun = cd > 3.5;   // 엄폐물로 갈 때는 뜀
             ai.strafeT = Math.max(ai.strafeT, 0.3); ai.crouchT = 0;
           }
         }
@@ -2893,7 +2894,7 @@ window.ISLE_SIM = (() => {
         if (rf < 0 && !direct && w.nav) { const r = w.rooms[rg], q = navStep(st, f, rg >= 0 ? r.out[0] : gx, rg >= 0 ? r.out[1] : gz); if (Math.hypot(q[0] - (rg >= 0 ? r.out[0] : gx), q[1] - (rg >= 0 ? r.out[1] : gz)) > 0.1) { gx = q[0]; gz = q[1]; } }   // 소금장터: 길 그물로 문 앞까지
         else if (rf < 0 && !direct) for (const r of w.rooms) { if (Math.abs(r.x - f.x) > 9 || Math.abs(r.z - f.z) > 9) continue; const q = viaCorner(r, f.x, f.z, gx, gz); if (q) { gx = q[0]; gz = q[1]; break; } }
       }
-      else if (fightPos && hasGun && rf !== rg) { gx = f.x; gz = f.z; }   // 싸우며 옆걸음이 벽 너머 방으로 향하면 그 자리에서
+      else if (fightPos && hasGun && rf !== rg) { ai.strafe = -(ai.strafe || 1); const a2 = Math.atan2(-(tgt.x - f.x), -(tgt.z - f.z)) + ai.strafe * 1.4; gx = f.x - Math.sin(a2) * 3; gz = f.z - Math.cos(a2) * 3; }   // 12/18 싸우며 옆걸음이 벽 너머 방으로 향하면 멈추지 않고 반대쪽으로 비킴
       else if (rf < 0 && w.nav) { const q = navStep(st, f, gx, gz); gx = q[0]; gz = q[1]; }   // 소금장터: 골목·거리를 따라
       else if (rf < 0) {   // 밖에서 밖으로: 바로 앞 집에 막히면 모퉁이로 돌아감(벽 앞에서 비켜 가기만 되풀이하지 않게)
         for (const r of w.rooms) { if (Math.abs(r.x - f.x) > 9 || Math.abs(r.z - f.z) > 9) continue; const q = viaCorner(r, f.x, f.z, gx, gz); if (q) { gx = q[0]; gz = q[1]; break; } }
@@ -2931,6 +2932,18 @@ window.ISLE_SIM = (() => {
       } else ai.stuckN = 0;
       ai.stuckT = 0; ai.lx = f.x; ai.lz = f.z;
     }
+    // 12/18 제자리 멈춤 감시: 싸움·숨기·치료·살리기 중이 아닌데 2.2초 넘게 거의 안 움직이면 목표를 버리고 새 길로 출발
+    const intentStop = mode === "revive" || f.healT > 0 || inp.fire || (ai.peek && ai.peek.sw && ai.peek.hide);
+    if (!intentStop && f.moveSpd < 0.45) {
+      ai.idleT = (ai.idleT || 0) + dt;
+      if (ai.idleT > 2.2) {
+        ai.idleT = 0; ai.goal = null; ai.goalT = 0; ai.pickO = null; ai.hold = null; ai.covGo = null; ai.peek = null;
+        if (mode === "loot" && ai.pick >= 0) (ai.ban || (ai.ban = {}))[ai.pick] = st.time + 20;
+        const a = Math.atan2(-(z.tx - f.x), -(z.tz - f.z)) + (R() - 0.5) * 1.6;
+        mvYaw = a; moving = true; wantRun = true; inp.jump = f.onGround && R() < 0.5;
+        ai.detour = (R() < 0.5 ? 1 : -1) * 0.9; ai.detourT = 0.8;
+      }
+    } else ai.idleT = 0;
     // 달려오는 차: 옆으로 비켜섬(봇은 운전은 안 함, 차·탄 사람은 총으로 상대)
     for (const v of st.vehicles || []) {
       if (!v.alive || Math.abs(v.v) < 6 || v.seats.includes(f.id)) continue;
