@@ -61,7 +61,7 @@
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
-  let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, armorBrkT = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, crossGap = 12, lastCrossGap = -1;
+  let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, armorBrkT = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, mapZoom = 1, crossGap = 12, lastCrossGap = -1;
   const keys = {};
   let fragAim = null;   // 콩알탄·연막탄 겨누기 { key | tid | mouse, k: "frag" | "smoke" }
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄 → 연막탄. 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐. fragHeld = false | "frag" | "smoke"(12/16)
@@ -3360,7 +3360,9 @@ vec3 isleSkin(vec3 c) {
       if (e.code === "Digit3" || e.code === "KeyG") fragAimStart();   // 누르는 동안 궤적, 떼면 던짐
       if (e.code === "Digit4") fragAimStart(null, "smoke");   // 12/16 BK: 4번 = 연막탄(같은 방식)
       if (e.code === "KeyH") healReq = true;   // 12/16 BK: 4번은 나중 '기타 무기' 칸(붕대는 H)
-      if (e.code === "KeyM") mapBig = !mapBig;
+      if (e.code === "KeyM") { mapBig = !mapBig; if (mapBig) { mapZoom = 1; mapT = 0; } }
+      if (mapBig && (e.code === "Equal" || e.code === "NumpadAdd")) { mapZoom = Math.min(4, +(mapZoom * 1.25).toFixed(2)); mapT = 0; }
+      if (mapBig && (e.code === "Minus" || e.code === "NumpadSubtract")) { mapZoom = Math.max(1, +(mapZoom / 1.25).toFixed(2)); mapT = 0; }
       if (e.code === "KeyC" || e.code === "ControlLeft") crouchToggle = !crouchToggle;
     });
     addEventListener("keyup", e => { keys[e.code] = false; if ((e.code === "Digit3" || e.code === "KeyG" || e.code === "Digit4") && fragAim && fragAim.key === e.code) fragAimEnd(true); });
@@ -3381,6 +3383,12 @@ vec3 isleSkin(vec3 c) {
       pitch = Math.max(-1.45, Math.min(1.45, pitch));
     });
     addEventListener("wheel", e => {
+      if (mapBig && started) {
+        e.preventDefault();
+        mapZoom = Math.max(1, Math.min(4, +(mapZoom * (e.deltaY < 0 ? 1.22 : 1 / 1.22)).toFixed(2)));
+        mapT = 0;
+        return;
+      }
       if (!inMatch || !player || fragAim) return;
       const now = performance.now(); if (now - wheelT < 150) return; wheelT = now;   // 터치패드 한 번 굴림에 여러 번 오는 것 막기
       // 차례: 주무기(1) → 보조무기(2) → 수류탄 → 다시 주무기. 빈 칸·수류탄 0개는 건너뜀. 아래로 굴리면 앞으로, 위로 굴리면 뒤로
@@ -3390,8 +3398,27 @@ vec3 isleSkin(vec3 c) {
       const curI = Math.max(0, opts.indexOf(fragHeld === "smoke" ? 3 : fragHeld ? 2 : player.cur)), next = opts[(curI + (e.deltaY < 0 ? -1 : 1) + opts.length) % opts.length];
       if (next >= 2) { const k = next === 3 ? "smoke" : "frag"; if (fragHeld !== k) { fragHeld = k; mouseDown = false; centerMsg(`${k === "smoke" ? "연막탄" : "수류탄"}<small>왼쪽 클릭 누르고 겨눔 · 떼면 던짐 · 오른쪽 클릭 취소</small>`, 1.4, "hint", 1); } }
       else { fragHeld = false; slotReq = next; }
-    });
-    $("minimap").addEventListener("click", () => { mapBig = !mapBig; });
+    }, { passive: false });
+    { const mm = $("minimap");
+      let pinchD0 = 0, pinchZ0 = 1, pinchAt = 0;
+      mm.addEventListener("click", () => { if (performance.now() - pinchAt < 350) return; mapBig = !mapBig; if (mapBig) { mapZoom = 1; mapT = 0; } });
+      mm.addEventListener("touchstart", e => {
+        if (mapBig && e.touches.length === 2) {
+          e.preventDefault(); e.stopPropagation();
+          pinchD0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+          pinchZ0 = mapZoom; pinchAt = performance.now();
+        }
+      }, { passive: false });
+      mm.addEventListener("touchmove", e => {
+        if (mapBig && e.touches.length === 2 && pinchD0 > 0) {
+          e.preventDefault(); e.stopPropagation();
+          const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          mapZoom = Math.max(1, Math.min(4, +(pinchZ0 * (d / pinchD0)).toFixed(2)));
+          pinchAt = performance.now(); mapT = 0;
+        }
+      }, { passive: false });
+      mm.addEventListener("touchend", e => { if (e.touches.length < 2) pinchD0 = 0; });
+    }
     $("sens-open").addEventListener("click", e => { e.stopPropagation(); const pn = $("sens-panel"); sensPanel(!pn || pn.classList.contains("hidden")); });
     if (TOUCH) setupTouch();
   }
@@ -3964,8 +3991,11 @@ vec3 isleSkin(vec3 c) {
   function drawMinimap(dt) {
     mapT -= dt; if (mapT > 0) return; mapT = MOBILE ? 0.12 : 0.08;   // 폰은 지도 다시 그리기를 조금 드물게(초당 8번)
     const cv = $("minimap"), g = cv.getContext("2d"), W = cv.width, w = st.world;
-    const viewR = mapBig ? (w.town ? 150 : 285) : (w.town ? 70 : 90);
-    const cx = mapBig ? 0 : (player.alive ? player.x : (spectate ? spectate.x : player.x)), cz = mapBig ? 0 : (player.alive ? player.z : (spectate ? spectate.z : player.z));
+    const baseBig = w.town ? 150 : 285;
+    const viewR = mapBig ? baseBig / mapZoom : (w.town ? 70 : 90);
+    const px0 = player.alive ? player.x : (spectate ? spectate.x : player.x), pz0 = player.alive ? player.z : (spectate ? spectate.z : player.z);
+    const zFocus = mapBig ? 1 - 1 / mapZoom : 1;
+    const cx = px0 * zFocus, cz = pz0 * zFocus;
     const sc = W / (viewR * 2);
     const toX = x => (x - cx) * sc + W / 2, toY = z => (z - cz) * sc + W / 2;
     g.fillStyle = "#12485a"; g.fillRect(0, 0, W, W);
@@ -4023,6 +4053,12 @@ vec3 isleSkin(vec3 c) {
     g.restore();
     // 북쪽 표시
     g.fillStyle = "#fff"; g.font = "bold 12px sans-serif"; g.fillText("북", W / 2, 13);
+    if (mapBig) {
+      g.fillStyle = "rgba(10,24,30,.72)"; g.fillRect(6, W - 22, MOBILE ? 104 : 112, 17);
+      g.fillStyle = "#e8f6ff"; g.font = "bold 11px sans-serif"; g.textAlign = "left";
+      g.fillText(`${mapZoom.toFixed(1)}× · ${MOBILE ? "두 손가락 확대" : "휠 / + -"}`, 11, W - 10);
+      g.textAlign = "center";
+    }
   }
 
   // ───────── 방위 ─────────
