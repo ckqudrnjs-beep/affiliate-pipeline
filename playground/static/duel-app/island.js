@@ -406,8 +406,9 @@ ${orig}
   // 가벼움 = 폰 · 화질 '낮음' · 지난 판에 자동 화질이 3단계 아래로 내려간 PC(isleWeak) · 내장/소프트웨어 그래픽(Intel·SwiftShader 등).
   // 자동 시험 브라우저는 사진이 바뀌지 않게 감지 안 함. 화질 '높음'을 고르면 항상 무거운 그림.
   const LIGHT = (function () {
-    if (MOBILE || Q.mode === "low" || Q.mode === "min") return true;
+    if (MOBILE) return true;
     try { const g0 = document.createElement("canvas").getContext("webgl"), e0 = g0 && g0.getExtension("WEBGL_debug_renderer_info"); Q.gpu = e0 ? String(g0.getParameter(e0.UNMASKED_RENDERER_WEBGL)) : (g0 ? String(g0.getParameter(g0.RENDERER)) : ""); } catch (e) {}   // 12/19: 화질을 직접 고른 경우에도 설정 맨 아래에 그래픽 이름이 보이게(전엔 '알 수 없음')
+    if (Q.mode === "low" || Q.mode === "min") return true;   // 12/19: 그래픽 이름을 먼저 읽고 돌아감(옛 내장그래픽 + 낮음 감지용)
     if (Q.mode === "high" || navigator.webdriver) return false;
     try { if (localStorage.getItem("isleWeak") === "1") return true; } catch (e) {}
     try { const g = document.createElement("canvas").getContext("webgl"), ext = g && g.getExtension("WEBGL_debug_renderer_info"), r = ext ? String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ""; Q.gpu = r; if (/swiftshader|llvmpipe|software|basic render|intel|mali|adreno|powervr|radeon\(tm\) graphics|radeon graphics|radeon vega|vega \d|geforce mx|\bmx ?[1-5]\d0\b/i.test(r)) return true; } catch (e) {}
@@ -416,7 +417,7 @@ ${orig}
   if (LIGHT && !MOBILE && Q.mode === "auto") { Q.lv = 2; Q.qStart = 2; }
   if (!MOBILE && Q.mode === "auto") { try { if (localStorage.getItem("isleCap") === "1") { Q.lv = 4; Q.qStart = 4; Q.cap = 30; } } catch (e) {} }
   // 12/19 BK '사양 낮은 컴퓨터는 안 될 듯(30~40 오락가락 끊김)': 옛 인텔 내장 그래픽(HD·UHD, Iris·Arc 제외)은 처음부터 가장 낮은 단계 + 30fps 고정으로 시작 → 숫자는 낮아도 고르게(끊김 없음). 설정에서 화질을 고르면 풀림. 게임 계산은 그대로라 공정
-  if (!MOBILE && Q.mode === "auto" && /intel/i.test(Q.gpu || "") && /\b(u?hd) graphics\b/i.test(Q.gpu || "") && !/iris|arc/i.test(Q.gpu || "")) { Q.lv = 4; Q.qStart = 4; Q.cap = 30; Q.oldGpu = 1; }   // 12/19 지난 판에 30fps 로 묶였던 PC 는 처음부터 묶고 시작(화질 버튼을 다시 고르면 풀림)
+  if (!MOBILE && (Q.mode === "auto" || Q.mode === "low") && /intel/i.test(Q.gpu || "") && /\b(u?hd) graphics\b/i.test(Q.gpu || "") && !/iris|arc/i.test(Q.gpu || "")) { Q.lv = 4; Q.qStart = 4; Q.cap = 30; Q.oldGpu = 1; }   /* 12/19 낮음을 골라도 옛 내장그래픽은 가장 가볍게 */   // 12/19 지난 판에 30fps 로 묶였던 PC 는 처음부터 묶고 시작(화질 버튼을 다시 고르면 풀림)
   const KIDS = Q.mode === "min";   // 아주 낮음(12/15 BK '해상도로만 낮출 수 있어? 품질 많이 떨어짐'): 그림은 폰 기본(2단계)과 같고 해상도 1.0, 가벼움은 30fps 고정으로만
   function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q.ultra ? 2 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
   function applyQuality() {
@@ -432,7 +433,7 @@ ${orig}
     }
     Q.noPost = MOBILE ? Q.lv >= 2 : Q.lv >= 3;   // 폰은 2단계부터 후처리(화면 한 번 더 그리기) 끔
     // 2단계부터 풀·덤불 거리와 먼 경치를 줄이고 안개를 조금 짙게(먼 칸이 덜 튀어 보이게)
-    const low4 = MOBILE && Q.lv >= 4;   // 폰 가장 낮음: 풀·덤불·먼 칸을 더 줄이고 안개로 가림
+    const low4 = (MOBILE || Q.oldGpu) && Q.lv >= 4;   // 12/19 옛 내장그래픽 PC·아주 낮음도 폰 가장 낮음처럼   // 폰 가장 낮음: 풀·덤불·먼 칸을 더 줄이고 안개로 가림
     // '아주 낮음'(KIDS, 12/14 BK: 테스터 폰이 보급형 키즈폰): 풀·덤불은 가까이만, 해상도는 그대로 0.8(멀리 보이는 거리·안개는 가장 낮음과 같게: 먼 적을 못 보는 불공정 없게)
     if (vis && vis.setDist) vis.setDist(low4 ? 0.42 : ([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55), low4 ? 150 : ([0, 0, 0, 260, 190][Q.lv] || 0));
     if (vis && vis.fog) { vis.fogQ = low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * vis.fogQ); }
@@ -989,7 +990,7 @@ ${orig}
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
     const dmObj = st.duel ? S.duelMapOf(st) : null;
-    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || (MOBILE && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar), duel: dmObj ? { cx: dmObj.cx, cz: dmObj.cz, r: dmObj.r0 } : null });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
+    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || ((MOBILE || Q.oldGpu) && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar), duel: dmObj ? { cx: dmObj.cx, cz: dmObj.cz, r: dmObj.r0 } : null });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
