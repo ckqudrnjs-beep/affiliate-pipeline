@@ -47,7 +47,7 @@ window.ISLE_ARENA = (() => {
 
     const sunDir = new THREE.Vector3(...V.sun).normalize();
     const fog = new THREE.FogExp2(kind === "bath" ? "#d6e6ee" : V.fog[0], kind === "bath" ? 0.0022 : V.fog[1] * 0.85);
-    const sky = H.makeSky(V.sky, sunDir);
+    const sky = H.makeSky(sunDir, V);
     root.add(sky);
 
     // ───────── 재질 도우미 ─────────
