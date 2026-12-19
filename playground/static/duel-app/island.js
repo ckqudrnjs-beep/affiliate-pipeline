@@ -4353,7 +4353,7 @@ vec3 isleSkin(vec3 c, out float met) {
     const f = player, D = st.duel;
     if (D) {
       const myT = f.team, opT = 1 - myT, aMy = st.fighters.filter(o => o.alive && o.team === myT).length, aOp = st.fighters.filter(o => o.alive && o.team === opT).length;
-      setText("alive", st.teamSize === 1 ? `${aMy} vs ${aOp}` : `우리 ${aMy} · 상대 ${aOp}`);
+      setText("alive", st.teamSize === 1 ? `${aMy} vs ${aOp}` : `${aMy} vs ${aOp}`); document.body.classList.add("duelm");
       const db = $("duel-bar");
       if (db) {
         db.classList.remove("hidden");
@@ -4378,14 +4378,14 @@ vec3 isleSkin(vec3 c, out float met) {
       }
     } else {
       setText("alive", st.teamMode ? `팀 남음 ${st.teamsLeft}` : `생존 ${st.aliveCount}`);
-      if ($("duel-bar")) $("duel-bar").classList.add("hidden");
+      if ($("duel-bar")) $("duel-bar").classList.add("hidden"); document.body.classList.remove("duelm");
       if ($("duel-count")) $("duel-count").classList.add("hidden");
     }
     setText("kills", `처치 ${f.kills}`);
     const z = st.zone;
     const zi = $("zoneinfo");
     if (D && D.stage === "prep") { setText("zone-label", "준비"); setText("zone-time", `${Math.max(1, Math.ceil(D.t))}초`); zi.classList.remove("moving"); }
-    else if (z.stage === "wait") { setText("zone-label", D ? "밀물 축소까지" : "밀물까지"); setText("zone-time", fmt(z.t)); zi.classList.remove("moving"); }
+    else if (z.stage === "wait") { setText("zone-label", D ? (MOBILE ? "축소까지" : "밀물 축소까지") : "밀물까지"); setText("zone-time", fmt(z.t)); zi.classList.remove("moving"); }
     else if (z.stage === "shrink") { setText("zone-label", D ? "밀물 축소 중" : "밀물 차오르는 중"); setText("zone-time", fmt(z.t)); zi.classList.add("moving"); }
     else { setText("zone-label", D ? "라운드 종료" : "마지막 밀물"); setText("zone-time", D ? fmt(z.t) : "-"); zi.classList.toggle("moving", !!D); }
     const hp = f.downed ? 0 : Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);   // 쓰러짐: 체력 0(버티는 막대는 가운데 진행 막대)

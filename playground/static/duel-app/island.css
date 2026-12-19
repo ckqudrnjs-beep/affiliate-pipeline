@@ -662,6 +662,8 @@ body.mob #armor-badge svg { width: 11px; height: 11px; }
 /* 12/19 결투장 상단 점수판 + 3초 준비 카운트다운 */
 #duel-bar { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px; border-radius: 20px; background: rgba(6, 22, 28, .78); border: 1px solid rgba(255, 255, 255, .22); color: #fff; font-weight: 800; font-size: 16px; letter-spacing: .5px; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); pointer-events: none; z-index: 6; white-space: nowrap; }
 #duel-bar.hidden { display: none; }
+body.duelm:not(.mob) #banner { top: 92px; }
+body.mob.duelm #banner { top: 78px; }   /* 12/19 결투: 점수판(위 44px)과 알림판이 겹치지 않게 */
 #duel-bar .dl { color: #5fe0c8; }
 #duel-bar .ds { font-size: 22px; color: #ffd36b; font-variant-numeric: tabular-nums; padding: 0 4px; }
 #duel-bar .dr { color: #ff8a6a; }
