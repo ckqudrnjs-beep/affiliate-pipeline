@@ -14,8 +14,9 @@
   const XP_RULES = [
     { id: "play", kind: "add", label: "한 판", cap: 20, since: "2026-12-15", calc: m => (m.surv >= 30 ? 20 : 5), doc: "30초 넘게 버티면 20, 아니면 5" },
     { id: "surv", kind: "add", label: "버틴 시간", cap: 90, since: "2026-12-15", calc: m => Math.floor(m.surv / 4), doc: "4초에 1 (6분 = 90)" },
-    { id: "place", kind: "add", label: "순위", cap: 56, since: "2026-12-15", calc: m => (m.places > 1 ? Math.round(56 * (m.places - m.place) / (m.places - 1)) : 0), doc: "1위 56 → 꼴찌 0 (칸 수에 맞춰 고르게)" },
-    { id: "win", kind: "add", label: "1위", cap: 30, since: "2026-12-15", calc: m => (m.win ? 30 : 0), doc: "혼자 = 마지막 한 사람, 팀전 = 우리 팀 승리" },
+    { id: "place", kind: "add", label: "순위", cap: 56, since: "2026-12-15", calc: m => (!m.duel && m.places > 1 ? Math.round(56 * (m.places - m.place) / (m.places - 1)) : 0), doc: "1위 56 → 꼴찌 0 (칸 수에 맞춰 고르게)" },
+    { id: "duelRound", kind: "add", label: "라운드 승리", cap: 48, since: "2026-12-19", calc: m => (m.duel ? (m.duelWins | 0) * 12 : 0), doc: "결투장 라운드 승리당 12 (4승 = 48)" },
+    { id: "win", kind: "add", label: m => (m.duel ? "결투 승리" : "1위"), cap: 30, since: "2026-12-15", calc: m => (m.win ? 30 : 0), doc: "혼자 = 마지막 한 사람, 팀전 = 우리 팀 승리, 결투 = 4라운드 선승" },
     { id: "kill", kind: "add", label: "처치", cap: 96, since: "2026-12-15", calc: m => m.kills * 12, doc: "1명에 12 (8명까지)" },
     { id: "assist", kind: "add", label: "도움", cap: 30, since: "2026-12-15", calc: m => m.assists * 5, doc: "내가 15초 안에 맞힌 적을 남이 처치하면 5" },
     { id: "revive", kind: "add", label: "동료 살리기", cap: 40, since: "2026-12-15", calc: m => m.revives * 10, doc: "팀전에서 쓰러진 동료를 살리면 10" },
@@ -70,7 +71,22 @@
   // 기록 지키기(BK 12/15 '데이터가 날아가면 게임과 사이트는 망하는겁니다'): 세 곳에 둠
   //  ① isleProg(게임 쪽 저장) ② nr_bonus.isle(5락실 프로필 꾸러미 → 프로필이 있으면 서버로 동기화) ③ isleProgBak(최근 3개 사본)
   //  읽을 때는 셋을 합치고(경험치·1위·판 수는 큰 쪽, 꾸미기는 나중 것), 쓸 때도 경험치는 절대 줄이지 않음. 서버 profile.js mergeIsle 과 같은 규칙.
-  const BAK = "isleProgBak", NR = "nr_bonus";
+  const BAK = "isleProgBak", NR = "nr_bonus", DUEL_HIST = "isleDuelHist";
+  function duelHist() { const a = rd(DUEL_HIST); return Array.isArray(a) ? a : []; }
+  function recordDuel(m) {
+    try {
+      const h = duelHist();
+      const d = new Date(), pad = n => String(n).padStart(2, "0");
+      h.push({
+        mode: m.mode === "duel2" ? "duel2" : "duel1",
+        win: !!m.win,
+        score: `${m.duelWins | 0}:${m.duelOpp | 0}`,
+        device: m.dev === "phone" ? "phone" : "pc",
+        date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+      });
+      localStorage.setItem(DUEL_HIST, JSON.stringify(h.slice(-50)));
+    } catch (e) {}
+  }
   let P = null;
   function sane(o) {   // 아무 값 → 깨끗한 P(모르는 것은 0)
     const p = fresh(); if (!o || typeof o !== "object") return p;
@@ -149,6 +165,7 @@
     p.xp = before + total; p.streak = m.streak; p.top3 = m.top3; p.n++; if (m.win) p.w++; if (m.firstWinToday) p.dayWin = 1;
     const lv1 = levelOf(p.xp);
     save(true);
+    if (m.duel) recordDuel(m);
     return { lines, total, capped, before, after: p.xp, lv0, lv1, streak: m.streak, unlocked: ITEMS.filter(i => i.lv > lv0 && i.lv <= lv1) };
   }
   function addXp(n) { const p = load(), lv0 = levelOf(p.xp); p.xp = Math.max(0, p.xp + Math.max(0, n | 0)); save(true); badge(); return { xp: p.xp, lv0, lv: levelOf(p.xp) }; }   // 시험용: 더하기만(빼기 없음)
@@ -326,7 +343,7 @@
 
   // 다른 창(5락실 페이지가 서버에서 받아 합친 기록 등)이 저장소를 바꾸면 다시 읽음
   addEventListener("storage", e => { if (e.key === KEY || e.key === NR || e.key === null) { load(); badge(); fire(); } });
-  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, get, load, equip, merge, toIsle, fromIsle, cosCode, parseCos, myCos, award, addXp, badge, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
+  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, get, load, equip, merge, toIsle, fromIsle, cosCode, parseCos, myCos, award, addXp, duelHist, badge, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
   load();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", badge); else badge();
 })();
