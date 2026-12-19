@@ -35,3 +35,10 @@ https://:version.:project.pages.dev/*
 
 /duel-app/models/*
   Cache-Control: public, max-age=604800
+
+# 12/19 BK 테스터 옛 노트북 '처음 화면 로딩 오래': 바닥·벽 그림(5MB)·배경음(1.8MB)도 일주일 저장 → 두 번째부터 다시 안 받음
+/duel-app/tex/*
+  Cache-Control: public, max-age=604800
+
+/duel-app/music/*
+  Cache-Control: public, max-age=604800
