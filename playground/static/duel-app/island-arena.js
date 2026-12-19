@@ -957,17 +957,19 @@ window.ISLE_ARENA = (() => {
           for (const oz of [-0.34, 0.34]) {
             rod(gb("metal"), it.x - it.span / 2, G + 2.02, it.z + oz, it.x + it.span / 2, G + 2.02, it.z + oz, 0.01, DARK);
           }
-          const cCols = ["#f2efe6", "#8db8d8", "#e2bd90", "#bdd4b8", "#e8c4c0"];
-          for (let k = 0; k < 5; k++) {
-            const cm = H.lit(new THREE.MeshStandardMaterial({ color: cCols[k], roughness: 0.92, metalness: 0, side: THREE.DoubleSide }), 0.08, 0.15);
-            const geo = new THREE.PlaneGeometry(0.76 + (k % 2) * 0.18, 0.72 + (k % 3) * 0.12, 2, 3);
-            geo.translate(0, -0.38, 0);
-            const mesh = new THREE.Mesh(geo, cm);
-            mesh.position.set(it.x - 2.3 + k * 1.15, G + 2.01, it.z + (k % 2 ? 0.34 : -0.34));
-            mesh.castShadow = !mobile; mesh.receiveShadow = true;
-            mesh.userData = { ph: k * 1.2 + it.x * 0.1 };
-            root.add(mesh);
-            swayClothes.push(mesh);
+          if (opts.qual !== 0) {
+            const cCols = ["#f2efe6", "#8db8d8", "#e2bd90", "#bdd4b8", "#e8c4c0"];
+            for (let k = 0; k < 5; k++) {
+              const cm = H.lit(new THREE.MeshStandardMaterial({ color: cCols[k], roughness: 0.92, metalness: 0, side: THREE.DoubleSide }), 0.08, 0.15);
+              const geo = new THREE.PlaneGeometry(0.76 + (k % 2) * 0.18, 0.72 + (k % 3) * 0.12, 2, 3);
+              geo.translate(0, -0.38, 0);
+              const mesh = new THREE.Mesh(geo, cm);
+              mesh.position.set(it.x - 2.3 + k * 1.15, G + 2.01, it.z + (k % 2 ? 0.34 : -0.34));
+              mesh.castShadow = !mobile; mesh.receiveShadow = true;
+              mesh.userData = { ph: k * 1.2 + it.x * 0.1 };
+              root.add(mesh);
+              swayClothes.push(mesh);
+            }
           }
         }
       }
@@ -1219,14 +1221,16 @@ window.ISLE_ARENA = (() => {
       ];
       const lampGeo = new THREE.SphereGeometry(0.22, 10, 8);
       const lampMat = new THREE.MeshBasicMaterial({ color: "#fff5dc" });
-      for (const [lx, lz] of lampSpots) {
+      const lampInst = new THREE.InstancedMesh(lampGeo, lampMat, lampSpots.length);
+      const _lm = new THREE.Matrix4();
+      lampSpots.forEach(([lx, lz], i) => {
         rod(gb("metal"), lx, cy - 0.1, lz, lx, cy - 0.72, lz, 0.02, DARK);
         cyl(gb("metal"), lx, cy - 0.78, lz, 0.12, 0.08, 8, DARK, 1);
-        const bulb = new THREE.Mesh(lampGeo, lampMat);
-        bulb.position.set(lx, cy - 0.92, lz);
-        root.add(bulb);
+        _lm.makeTranslation(lx, cy - 0.92, lz); lampInst.setMatrixAt(i, _lm);
         face(gb("pool"), [[lx - 3.2, G + 0.018, lz + 3.2], [lx + 3.2, G + 0.018, lz + 3.2], [lx + 3.2, G + 0.018, lz - 3.2], [lx - 3.2, G + 0.018, lz - 3.2]], 1, hex("#fff0cc"), { unit: [1, 1] });
-      }
+      });
+      lampInst.instanceMatrix.needsUpdate = true;
+      root.add(lampInst);
 
       // 남쪽 메인홀 대형 바다·산 타일 벽화(사우나 사이 z = +19.56)
       const muralMesh = new THREE.Mesh(new THREE.PlaneGeometry(19.2, 3.45), extraM.mural);
@@ -1440,15 +1444,17 @@ window.ISLE_ARENA = (() => {
           const surf = new THREE.Mesh(new THREE.PlaneGeometry(it.hw * 2 - 0.32, it.hd * 2 - 0.32).rotateX(-Math.PI / 2), wShader);
           surf.position.set(it.x, G + 0.11, it.z); surf.renderOrder = 1;
           root.add(surf);
-          // 물줄기(반투명 원기둥)
-          const stream = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.04, 0.065, 0.56, 8),
-            new THREE.MeshBasicMaterial({ color: it.hot ? "#b8f0f4" : "#b4e0ff", transparent: true, opacity: 0.55 })
-          );
-          stream.position.set(it.x, G + 0.36, it.z + it.hd - 0.34);
-          root.add(stream);
-          // 가벼운 김 서림 효과(적이 잘 보이도록 투명하게)
-          const nSt = mobile ? (it.hot ? 6 : 2) : (it.hot ? 11 : 4);
+          // 물줄기(반투명 원기둥, 약한 기기 qual 0 생략)
+          if (opts.qual !== 0) {
+            const stream = new THREE.Mesh(
+              new THREE.CylinderGeometry(0.04, 0.065, 0.56, 8),
+              new THREE.MeshBasicMaterial({ color: it.hot ? "#b8f0f4" : "#b4e0ff", transparent: true, opacity: 0.55 })
+            );
+            stream.position.set(it.x, G + 0.36, it.z + it.hd - 0.34);
+            root.add(stream);
+          }
+          // 가벼운 김 서림 효과(적이 잘 보이도록 투명하게, 약한 기기 qual 0 은 1~2장으로 절감)
+          const nSt = opts.qual === 0 ? (it.hot ? 2 : 0) : mobile ? (it.hot ? 6 : 2) : (it.hot ? 11 : 4);
           for (let i = 0; i < nSt; i++) {
             const sm = new THREE.SpriteMaterial({ map: sTex, transparent: true, opacity: it.hot ? 0.15 : 0.08, depthWrite: false });
             const sp = new THREE.Sprite(sm);

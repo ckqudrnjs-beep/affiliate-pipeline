@@ -528,7 +528,7 @@ window.ISLE_WORLD = (() => {
   // 지형을 칸(약 96m)으로 나눠 그림(12/13 폰 렉): 화면 밖 칸은 안 그리고, 먼 칸은 꼭짓점을 2·4·8칸 건너뛴 가벼운 모양으로.
   // 높이·색·법선은 전체 격자에서 계산한 값을 그대로 집어 씀(가까이선 예전과 똑같음). 단계가 다른 칸 사이 틈은 아래로 내린 치마로 가림.
   function terrainChunks(world, geo, mat, opts) {
-    const { N } = world, CC = 48, P = geo.attributes.position.array, C = geo.attributes.color.array, NR = geo.attributes.normal.array, UV = geo.attributes.uv.array;
+    const { N } = world, QL0 = opts && opts.qual === 0, CC = QL0 ? (N - 1) : 48, P = geo.attributes.position.array, C = geo.attributes.color.array, NR = geo.attributes.normal.array, UV = geo.attributes.uv.array;
     const root = new THREE.Group(), chunks = [], edges = [];
     for (let a = 0; a < N - 1; a += CC) edges.push(a); edges.push(N - 1);
     if (edges.length > 2 && edges[edges.length - 1] - edges[edges.length - 2] < CC / 3) edges.splice(edges.length - 2, 1);   // 끝 칸이 너무 좁으면 앞 칸에 붙임
@@ -565,7 +565,7 @@ window.ISLE_WORLD = (() => {
       let maxH = -1e9; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) maxH = Math.max(maxH, world.H[j * N + i]);
       if (maxH < -2.5) continue;   // 물속 깊은 칸(전부 2.5m 넘게 잠김): 물이 97% 가려 안 보이므로 그리지 않음
       const deep = false;
-      const geos = [1, 2, 4, 8].map(s => build(i0, i1, j0, j1, s));
+      const geos = (QL0 ? [6, 6, 8, 8] : [1, 2, 4, 8]).map(s => build(i0, i1, j0, j1, s));
       const m = new THREE.Mesh(geos[3], mat); m.receiveShadow = !deep; m.userData.cat = "terrain";
       const bb = geos[3].boundingBox;
       chunks.push({ m, geos, x0: bb.min.x, x1: bb.max.x, z0: bb.min.z, z1: bb.max.z, lv: 3, deep });
@@ -864,13 +864,13 @@ window.ISLE_WORLD = (() => {
     mat.side = THREE.DoubleSide;
     return patch(mat, "grass2s", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.split("normal *= faceDirection;").join("")); });
   }
-  function grassGeo(nBlade = 7, hMul = 1) {
+  function grassGeo(nBlade = 7, hMul = 1, wMul = 1) {
     // 잎 하나는 한 장(재질이 양면, 법선은 위)
     const pos = [], cols = [];
     const cA = new THREE.Color("#708b42"), cB = new THREE.Color("#d6cf8c"), cM = new THREE.Color("#a1ad5b");
     for (let i = 0; i < nBlade; i++) {
-      const a = i * 0.9 + (i % 2) * 0.4, r = 0.06 + (i % 3) * 0.05, h = (0.22 + (i % 3) * 0.1) * hMul;
-      const bx = Math.cos(a) * r, bz = Math.sin(a) * r, sx = -Math.sin(a) * 0.03, sz = Math.cos(a) * 0.03;
+      const a = i * (nBlade < 6 ? 1.55 : 0.9) + (i % 2) * 0.4, r = 0.06 + (i % 3) * 0.05, h = (0.22 + (i % 3) * 0.1) * hMul;
+      const bx = Math.cos(a) * r, bz = Math.sin(a) * r, sx = -Math.sin(a) * 0.03 * wMul, sz = Math.cos(a) * 0.03 * wMul;
       const tx = bx * 2.2, tz = bz * 2.2, mx = bx * 1.35, mz = bz * 1.35;
       const A = [bx - sx, 0, bz - sz], B = [bx + sx, 0, bz + sz], C = [mx - sx * 0.7, h * 0.55, mz - sz * 0.7], D = [mx + sx * 0.7, h * 0.55, mz + sz * 0.7], T = [tx, h, tz];
       for (const tri of [[A, B, D], [A, D, C], [C, D, T]]) for (const q of tri) { pos.push(...q); const c = q === T ? cB : (q === C || q === D) ? cM : cA; cols.push(c.r, c.g, c.b); }
@@ -1993,7 +1993,7 @@ window.ISLE_WORLD = (() => {
     return [m.type, noColor ? "*" : c(m.color), c(m.emissive), m.emissiveIntensity, m.roughness, m.metalness, ...["map", "bumpMap", "normalMap", "emissiveMap", "alphaMap", "roughnessMap", "aoMap"].map(k => m[k] ? m[k].uuid : ""), m.bumpScale, m.envMapIntensity, m.fog, m.wireframe, m.side, m.vertexColors, m.transparent, m.opacity, m.alphaTest, m.depthWrite, m.flatShading,
       m.customProgramCacheKey ? m.customProgramCacheKey() : ""].join("|");
   }
-  function bake(root, groups) {
+  function bake(root, groups, ql0) {
     const buckets = new Map(), gone = [];
     for (const grp of groups) {
       grp.updateMatrixWorld(true);
@@ -2005,11 +2005,38 @@ window.ISLE_WORLD = (() => {
         if (!g.attributes.uv) g.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
         g.applyMatrix4(c.matrixWorld);
         const mt = c.material;
-        // 무늬 없는 보통 재질(색만 다른 것 수십 개)은 색을 꼭짓점 색으로 옮겨 한 묶음으로(그리기 호출 89 → 약 30, 12/13 폰 렉). 색은 같은 선형값이라 보이는 것은 그대로
         const flat = mt.isMeshStandardMaterial && !mt.map && !mt.transparent && !mt.userData.patches && (!mt.emissive || mt.emissive.getHex() === 0) && !mt.bumpMap && !mt.normalMap;
-        const tint = !flat && mt.isMeshStandardMaterial && !mt.transparent && !mt.vertexColors;   // 무늬가 같고 색만 다른 재질(지붕 등): 색을 꼭짓점 색으로 옮겨 한 묶음
+        const tint = !flat && mt.isMeshStandardMaterial && !mt.transparent && !mt.vertexColors;
         let key;
-        if (flat || tint) {
+        if (ql0 && !mt.transparent && !(mt.alphaTest > 0)) {
+          // 12/19 10차 3번: 약한 기기(qual 0)에서 불투명 건물 조각을 면 방향별 2메시로 통합(평균 색+발광 반영, bake 그리기 호출 34 → 3)
+          let tr = 1, tg = 1, tb = 1;
+          if (mt.map && mt.map.image) {
+            if (!mt.map.userData._avg) {
+              try {
+                const im = mt.map.image, c2 = document.createElement("canvas"); c2.width = c2.height = 4;
+                const g2 = c2.getContext("2d"); g2.drawImage(im, 0, 0, 4, 4);
+                const d2 = g2.getImageData(0, 0, 4, 4).data;
+                let sr = 0, sg = 0, sb = 0; for (let j = 0; j < d2.length; j += 4) { sr += d2[j]; sg += d2[j + 1]; sb += d2[j + 2]; }
+                const inv = 1 / ((d2.length / 4) * 255);
+                mt.map.userData._avg = [Math.pow(sr * inv, 2.2), Math.pow(sg * inv, 2.2), Math.pow(sb * inv, 2.2)];
+              } catch (e) { mt.map.userData._avg = [0.65, 0.65, 0.65]; }
+            }
+            [tr, tg, tb] = mt.map.userData._avg;
+          }
+          const n = g.attributes.position.count, cc = new Float32Array(n * 3), src = g.attributes.color, k = mt.color || { r: 1, g: 1, b: 1 };
+          const er = mt.emissive ? mt.emissive.r * (mt.emissiveIntensity != null ? mt.emissiveIntensity : 1) * 0.5 : 0;
+          const eg = mt.emissive ? mt.emissive.g * (mt.emissiveIntensity != null ? mt.emissiveIntensity : 1) * 0.5 : 0;
+          const eb = mt.emissive ? mt.emissive.b * (mt.emissiveIntensity != null ? mt.emissiveIntensity : 1) * 0.5 : 0;
+          for (let i = 0; i < n; i++) { cc[i * 3] = Math.min(1, k.r * tr * (src ? src.getX(i) : 1) + er); cc[i * 3 + 1] = Math.min(1, k.g * tg * (src ? src.getY(i) : 1) + eg); cc[i * 3 + 2] = Math.min(1, k.b * tb * (src ? src.getZ(i) : 1) + eb); }
+          g.setAttribute("color", new THREE.BufferAttribute(cc, 3));
+          key = "q0f|" + mt.side;
+        } else if (ql0 && mt.transparent) {
+          const n = g.attributes.position.count, cc = new Float32Array(n * 3), k = mt.color || { r: 0.5, g: 0.6, b: 0.7 };
+          for (let i = 0; i < n; i++) { cc[i * 3] = k.r; cc[i * 3 + 1] = k.g; cc[i * 3 + 2] = k.b; }
+          g.setAttribute("color", new THREE.BufferAttribute(cc, 3));
+          key = "q0tr";
+        } else if (flat || tint) {
           const n = g.attributes.position.count, cc = new Float32Array(n * 3), src = g.attributes.color, k = mt.color;
           for (let i = 0; i < n; i++) { cc[i * 3] = k.r * (src ? src.getX(i) : 1); cc[i * 3 + 1] = k.g * (src ? src.getY(i) : 1); cc[i * 3 + 2] = k.b * (src ? src.getZ(i) : 1); }
           g.setAttribute("color", new THREE.BufferAttribute(cc, 3));
@@ -2018,7 +2045,9 @@ window.ISLE_WORLD = (() => {
         let b = buckets.get(key);
         if (!b) {
           let bm = mt;
-          if (flat) bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: Math.round(mt.roughness * 10) / 10, metalness: Math.round(mt.metalness * 3) / 3, side: mt.side, flatShading: mt.flatShading });
+          if (ql0 && key.startsWith("q0f|")) bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.08, side: mt.side });
+          else if (ql0 && key === "q0tr") bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.2, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+          else if (flat) bm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: Math.round(mt.roughness * 10) / 10, metalness: Math.round(mt.metalness * 3) / 3, side: mt.side, flatShading: mt.flatShading });
           else if (tint) { bm = mt.clone(); bm.color.set(0xffffff); bm.vertexColors = true; }
           else if (mt.isMeshStandardMaterial && !mt.transparent) bm = mt.clone();
           if (bm !== mt) {   // 낡음 셰이더(12/15): 원래 재질(다른 곳과 함께 씀)은 건드리지 않게 덧붙임 목록을 새로
@@ -2042,8 +2071,8 @@ window.ISLE_WORLD = (() => {
         shList[b.mat.side === THREE.DoubleSide ? "d" : "f"].push(pg);
       }
     }
-    // 건물 그림자: 재질과 상관없으니 모양만 모아 한(양면/앞면 둘) 번에 그림(그림자 그리기 호출 37 → 2). 화면 그리기에선 개수 0 으로 건너뜀
-    for (const k of ["f", "d"]) {
+    // 건물 그림자: 재질과 상관없으니 모양만 모아 한(양면/앞면 둘) 번에 그림(약한 기기 ql0 은 그림자 끔이므로 생략)
+    if (!ql0) for (const k of ["f", "d"]) {
       if (!shList[k].length) continue;
       const sm = new THREE.InstancedMesh(join(shList[k]), new THREE.MeshBasicMaterial({ side: k === "d" ? THREE.DoubleSide : THREE.FrontSide }), 1);
       sm.setMatrixAt(0, new THREE.Matrix4()); sm.castShadow = true; sm.receiveShadow = false; sm.frustumCulled = false; sm.userData.cat = "bake-sh";
@@ -2066,8 +2095,9 @@ window.ISLE_WORLD = (() => {
     const fog = new THREE.FogExp2(V.fog[0], V.fog[1]);   // 한낮 0.0036: 섬이 넓어져 조금 옅게(먼 장소가 보이게). 비안개도 120m 사격이 되게 island.js 가 위를 막음
     ZONE_U.value = new THREE.Vector3(0, 0, 9999);
     WET_U.value = V.wet;
+    const QL0 = opts && opts.qual === 0;
     const sky = makeSky(sunDir, V); root.add(sky);
-    root.add(farScene(world, V));
+    if (!QL0) root.add(farScene(world, V));
     const plan = sitePlan(world);
     const terrain = makeTerrain(world, opts); root.add(terrain);
     CELLS.length = 0; LODS.length = 0; _lf.last && _lf.last.fill(1e9); const camXZ = { x: 0, z: 0, t: -1 }, SD = opts.mobile ? 30 : 60, LODD = opts.mobile ? 24 : 48, HIDE = opts.mobile ? 45 : 70;
@@ -2081,10 +2111,14 @@ window.ISLE_WORLD = (() => {
     // 야자수 3가지 기울기
     const palmMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, map: palmTex(), alphaTest: 0.35 }), 0.0012), 0.14, 0.3);
     const palms = by("palm");
-    [0.1, 0.25, 0.4].forEach((lean, vi) => {
-      const list = palms.filter(p => (p.lean < 0.22 ? 0 : p.lean < 0.32 ? 1 : 2) === vi);
-      chunked(root, palmGeo(lean, 7 + vi), palmMat, list, (o, p) => { o.position.set(p.x, p.y - 0.2, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }, { cell: 72, shadow: true, sd: SD, cat: "palm", farGeo: palmGeo(lean, 7 + vi, true), lod: LODD + 6 });
-    });
+    if (QL0) {
+      chunked(root, palmGeo(0.25, 8), palmMat, palms, (o, p) => { o.position.set(p.x, p.y - 0.2, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }, { cell: 120, shadow: false, sd: 0, cat: "palm", farGeo: palmGeo(0.25, 8, true), lod: LODD + 6, max: 145 });
+    } else {
+      [0.1, 0.25, 0.4].forEach((lean, vi) => {
+        const list = palms.filter(p => (p.lean < 0.22 ? 0 : p.lean < 0.32 ? 1 : 2) === vi);
+        chunked(root, palmGeo(lean, 7 + vi), palmMat, list, (o, p) => { o.position.set(p.x, p.y - 0.2, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }, { cell: 72, shadow: true, sd: SD, cat: "palm", farGeo: palmGeo(lean, 7 + vi, true), lod: LODD + 6 });
+      });
+    }
     for (const p of palms) blobs.push([p.x, p.z, 1.3 * p.s, 1.3 * p.s, 0, 1]);
     const bushMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4, color: "#ffffff" }), 0.01), 0.08, 0.3);
     clearZone(bushMat, 0.9);
@@ -2092,7 +2126,7 @@ window.ISLE_WORLD = (() => {
     const bushes = by("bush").concat(D.bush);
     // 12/15 덤불마다 빛깔 조금씩(누런 초록 ↔ 푸른 초록, 밝기): 자리로 정한 값이라 늘 같음. 그리기 호출 그대로(인스턴스 색)
     const hueTint = (c, x, z, amt) => { const a = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453, h = (a - Math.floor(a)) * 2 - 1, b = Math.sin(x * 3.1 - z * 1.7) * 0.5 + 0.5; return c.setRGB(1 + h * 0.09 * amt, 1 + 0.02 * amt * b, 1 - h * 0.12 * amt).multiplyScalar(0.9 + 0.18 * b); };
-    chunked(root, bushGeo(21), bushMat, bushes, (o, p) => { o.position.set(p.x, p.y - 0.15, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * (0.8 + (p.rot % 1) * 0.5), p.s); }, { color: (p, c) => hueTint(c, p.x, p.z, 1), cell: 48, shadow: !opts.mobile, sd: SD * 0.6, farGeo: bushGeo(21, true), lod: LODD, cat: "bush", max: opts.mobile ? 95 : 170 });   // 폰은 덤불 그림자 없음(밑동 접지 그림자만)
+    chunked(root, bushGeo(21), bushMat, bushes, (o, p) => { o.position.set(p.x, p.y - 0.15, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * (0.8 + (p.rot % 1) * 0.5), p.s); }, { color: (p, c) => hueTint(c, p.x, p.z, 1), cell: QL0 ? 110 : 48, shadow: !opts.mobile && !QL0, sd: QL0 ? 0 : SD * 0.6, farGeo: bushGeo(21, true), lod: LODD, cat: "bush", max: QL0 ? 140 : (opts.mobile ? 95 : 170) });   // 폰·약한 기기는 덤불 그림자 없음
     const treeMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4 }), 0.0012), 0.09, 0.35);
     patch(treeMat, "treeleaf", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= 2.3;");
       sh.vertexShader = sh.vertexShader.replace("#include <color_vertex>", "#include <color_vertex>\n if (uv.y < 0.0) vColor.rgb = color.rgb;\n vTrk = vec4(position, uv.y < 0.0 ? 1.0 : 0.0);").replace("#include <common>", "#include <common>\nvarying vec4 vTrk;");
@@ -2104,7 +2138,11 @@ window.ISLE_WORLD = (() => {
     for (const p of by("bush")) blobs.push([p.x, p.z, 1.1 * p.s, 1.1 * p.s, 0, 0.5]);
     const rockMat = rockMaterial();
     const rocks = by("rock").concat(D.rock);
-    [0, 1].forEach(v => chunked(root, rockGeo(31 + v), rockMat, rocks.filter((_, i) => i % 2 === v), (o, p) => { o.position.set(p.x, p.y - p.s * 0.35, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * p.sq * 1.2, p.s); }, { cell: 64, shadow: true, sd: SD, cat: "rock", farGeo: rockGeo(31 + v, true), lod: LODD + 30 }));
+    if (QL0) {
+      chunked(root, rockGeo(31), rockMat, rocks, (o, p) => { o.position.set(p.x, p.y - p.s * 0.35, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * p.sq * 1.2, p.s); }, { cell: 120, shadow: false, sd: 0, cat: "rock", farGeo: rockGeo(31, true), lod: LODD + 30, max: 145 });
+    } else {
+      [0, 1].forEach(v => chunked(root, rockGeo(31 + v), rockMat, rocks.filter((_, i) => i % 2 === v), (o, p) => { o.position.set(p.x, p.y - p.s * 0.35, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.s * p.sq * 1.2, p.s); }, { cell: 64, shadow: true, sd: SD, cat: "rock", farGeo: rockGeo(31 + v, true), lod: LODD + 30 }));
+    }
     for (const p of by("rock")) if (p.y > 0.2) blobs.push([p.x, p.z, 1.3 * p.s, 1.3 * p.s, 0, 1]);
     // 풀: 섬 전체에 듬성듬성 + 발밑 30m 는 빽빽하게(따라다님), 꽃·조약돌
     const grassList = [];
@@ -2118,11 +2156,13 @@ window.ISLE_WORLD = (() => {
     }
     const grassMat = addSway(grassSide(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })), 0.6);
     clearZone(grassMat, 0.2);
-    chunked(root, grassGeo(), grassMat, grassList, (o, p) => { o.position.set(p.x, p.y - 0.05, p.z); o.rotation.set(0, p.r, 0); o.scale.setScalar(p.s); }, { cell: 44, recv: false, hide: HIDE, cat: "grass" });
+    chunked(root, grassGeo(QL0 ? 4 : 7, 1, QL0 ? 1.55 : 1), grassMat, grassList, (o, p) => { o.position.set(p.x, p.y - 0.05, p.z); o.rotation.set(0, p.r, 0); o.scale.setScalar(p.s); }, { cell: QL0 ? 110 : 44, recv: false, hide: HIDE, cat: "grass" });
     const field = fieldTexture(world);
-    root.add(nearPatch(world, field, grassGeo(5, 0.9), opts.mobile ? 2700 : 9500, opts.mobile ? 36 : 58, { ch: "g", s0: 0.7, s1: 0.55, sway: 0.5, vary: true, twoSide: true }));
-    root.add(nearPatch(world, field, flowerGeo(), opts.mobile ? 350 : 1100, opts.mobile ? 40 : 58, { ch: "g", s0: 0.7, s1: 0.5, sway: 0.3, cut: 2.5, twoSide: true, colors: ["#ffb3c7", "#ffe07a", "#ff9fb5", "#ffd24a", "#ffc0d8", "#ffb070"] }));
-    root.add(nearPatch(world, field, pebbleGeo(), opts.mobile ? 500 : 1000, opts.mobile ? 36 : 50, { ch: "b", s0: 0.45, s1: 0.7, sway: 0, vary: true }));
+    root.add(nearPatch(world, field, grassGeo(QL0 ? 3 : 5, 0.9, QL0 ? 1.5 : 1), QL0 ? 900 : (opts.mobile ? 2700 : 9500), opts.mobile ? 36 : 58, { ch: "g", s0: 0.7, s1: 0.55, sway: 0.5, vary: true, twoSide: true }));
+    if (!QL0) {
+      root.add(nearPatch(world, field, flowerGeo(), opts.mobile ? 350 : 1100, opts.mobile ? 40 : 58, { ch: "g", s0: 0.7, s1: 0.5, sway: 0.3, cut: 2.5, twoSide: true, colors: ["#ffb3c7", "#ffe07a", "#ff9fb5", "#ffd24a", "#ffc0d8", "#ffb070"] }));
+      root.add(nearPatch(world, field, pebbleGeo(), opts.mobile ? 500 : 1000, opts.mobile ? 36 : 50, { ch: "b", s0: 0.45, s1: 0.7, sway: 0, vary: true }));
+    }
     // 나무 상자·드럼통(흩어진 것 + 장소에 더 놓은 것)
     const crateMat = lit(new THREE.MeshStandardMaterial({ map: crateTex(), roughness: 0.85 }), 0.06, 0.2);
     const crates = by("crate").concat(D.crate), barrels = by("barrel").concat(D.barrel);
@@ -2146,20 +2186,22 @@ window.ISLE_WORLD = (() => {
     const PG = propGeos(), propMat = lit(stdMat(0xffffff, 0.85, { vertexColors: true, map: grainTex() }), 0.07, 0.2);
     const CAST = opts.mobile ? { boat: 1, salt: 1 } : { boat: 1, salt: 1, sack: 1, planks: 1, fence: 1, lamp: 1, line: 1, bench: 1, fish: 1, drum: 1, panel: 1 };
     const tc = new THREE.Color(), VR = S.rng(world.seed + 778); let treeWhere = null;
+    const SKIP_Q0 = { drift: 1, buoy: 1, fish: 1, bench: 1, lamp: 1, line: 1, planks: 1, sack: 1, panel: 1, slab: 1, net: 1 };
     for (const type of Object.keys(D.inst)) {
       const list = D.inst[type];
       const lay = !UPRIGHT[type];
       if (type === "tree") {   // 나무는 칸으로 나눠: 가까운 칸만 잎 다 그리고 그림자, 먼 칸은 가벼운 모양
         const cmap = new Map(), hc = new THREE.Color(); for (const p of list) cmap.set(p, tc.set(p.tint || "#ffffff").multiplyScalar(0.88 + VR() * 0.24).multiply(hueTint(hc, p.x, p.z, 0.8)).clone());   // 12/15 빛깔도 조금씩(난수 순서는 그대로)
-        treeWhere = chunked(root, treeGeo(), treeMat, list, (o, p) => { o.position.set(p.x, p.y, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }, { cell: 56, shadow: true, sd: SD, farGeo: treeGeo(true), lod: LODD + 8, color: (p, c) => c.copy(cmap.get(p)), cat: "tree", max: opts.mobile ? 220 : 300 });
+        treeWhere = chunked(root, treeGeo(), treeMat, list, (o, p) => { o.position.set(p.x, p.y, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }, { cell: QL0 ? 120 : 56, shadow: !QL0, sd: QL0 ? 0 : SD, farGeo: treeGeo(true), lod: LODD + 8, color: (p, c) => c.copy(cmap.get(p)), cat: "tree", max: QL0 ? 145 : (opts.mobile ? 220 : 300) });
         continue;
       }
+      if (QL0 && SKIP_Q0[type]) continue;   // 12/19 10차 3번: 약한 기기 전용 비엄폐 작은 장식 소품 생략(벽·상자·드럼·나무·풀·덤불은 100% 유지)
       const m = instanced(PG[type], propMat, list, (o, p) => { o.position.set(p.x, p.y - (lay ? 0.03 : 0.12), p.z); if (lay && p.y === S.heightAt(world, p.x, p.z)) tilt(o, p.x, p.z, p.rot); else o.rotation.set(0, p.rot, 0); o.scale.setScalar(type === "salt" || type === "drift" || type === "slab" ? p.s : 1); }, !!CAST[type]);
       list.forEach((p, i) => { const k = 0.88 + VR() * 0.24; m.setColorAt(i, p.tint ? tc.set(p.tint) : tc.setRGB(k, k, k)); idxOf.set(p, i); });
       meshOf[type] = m; root.add(m);
     }
     for (const sd of D.solid) { if (sd.type === "tree" && treeWhere) { const w = treeWhere.get(sd.it); if (w) hide.push({ mesh: w[0], i: w[1], far: w[2], it: sd.it, r: sd.r }); } else if (meshOf[sd.type]) hide.push({ mesh: meshOf[sd.type], i: idxOf.get(sd.it), it: sd.it, r: sd.r }); }
-    const sg = signMesh(D.signs); if (sg) root.add(sg);
+    if (!QL0) { const sg = signMesh(D.signs); if (sg) root.add(sg); }
     // 장소(재질별로 합쳐서 그림)
     const blinkers = [], groups = [];
     for (const p of P) {
@@ -2177,7 +2219,7 @@ window.ISLE_WORLD = (() => {
       else if (p.k === "mast") { m = weatherMast(p); blobs.push([p.x, p.z, 0.8, 0.8, 0, 1]); }
       if (m) groups.push(m);
     }
-    bake(root, groups);
+    bake(root, groups, QL0);
     // 방 안 살림(12/14): 장소마다 한 덩어리, 가까울 때만 그림(폰 35m · PC 55m). 그림자는 안 드리움(지붕 그늘 안)
     const inner = [];
     { const IN = opts.mobile ? 35 : 55, byLm = new Map();
@@ -2197,8 +2239,8 @@ window.ISLE_WORLD = (() => {
       for (const p of bl) blobs.push([p.x, p.z, 1.0, 0.8, p.rot, 1]);
       const bk = by("block"); if (bk.length) root.add(instanced(new THREE.BoxGeometry(2, 2, 2).translate(0, 1, 0), M("stoneTexM", () => lit(stdMat("#ffffff", 0.95, { map: stoneTex() }))), bk, (o, p) => { o.position.set(p.x, p.y - 0.25, p.z); o.rotation.set(0, p.rot, 0); o.scale.set(p.w, (p.h + 0.25) / 2, p.d); }));
       for (const p of bk) blobs.push([p.x, p.z, p.w + 0.3, p.d + 0.3, p.rot, 1]); }
-    // 접지 그림자: 밑동마다 둥근 어두운 판(지형 기울기에 맞춰 눕힘)
-    {
+    // 접지 그림자: 밑동마다 둥근 어두운 판(지형 기울기에 맞춰 눕힘, 약한 기기 qual 0 은 생략)
+    if (!QL0) {
       const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
       const mat = new THREE.MeshBasicMaterial({ map: blobTex(), color: "#0c1208", transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const up = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3(), q = new THREE.Quaternion(), qy = new THREE.Quaternion();

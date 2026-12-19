@@ -334,7 +334,9 @@
     openSent = false; send({ k: "start", seed, H, m: mode, v, r: useR, sh, D, mp: useMp, dm: useDm, pv: PROTO, T });
     begin(seed, H, mode, v, useR, sh, D, useMp, T, useDm);
   }
-  function begin(sd, list, m, v, r, sh, D, p, T, dm) {
+  // 12/19 10차 뒤: 소금장터·결투장 그림 파일은 늦게 받으므로, 같이 하기 판도 먼저 받은 뒤 시작(안 받으면 섬으로 잘못 그려짐)
+  function begin(...a) { const c = core(); if (c && c.prepMap) c.prepMap(a[2], a[7] || "", a[9] || "square").then(() => begin0(...a)); else begin0(...a); }
+  function begin0(sd, list, m, v, r, sh, D, p, T, dm) {
     rule = RULES.includes(r) ? r : "";
     mp = MAPS.includes(p || "") ? p || "" : "";
     const useDm = DMAPS.includes(dm) && dm !== "rnd" ? dm : "square";
