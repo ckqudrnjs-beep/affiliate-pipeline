@@ -15,7 +15,7 @@
   -->
   <!-- 테스터 전용 체험판(BK 12/13): 이 주소를 직접 열어도 테스터·관리자 기기가 아니면 게임 소개 페이지로 돌려보낸다. localhost 는 통과(개발용). -->
   <script>(function(){if(/^(localhost|127\.)/.test(location.hostname))return;var s=document.createElement('script');s.src='/js/tester.js';s.onload=function(){window.nrTester().then(function(ok){if(!ok)(window.top||window).location.replace('/games/eightsome')})};document.head.appendChild(s)})()</script>
-  <link rel="stylesheet" href="island.css?v=20261219_kb2" />
+  <link rel="stylesheet" href="island.css?v=20261219_9a" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -89,11 +89,12 @@
     <button class="tb" id="tb-swap">무기</button>
   </div>
 
-  <div id="start">
+  <div id="start" class="bg-fast">
     <div class="sky-glow"></div>
     <div class="logo"><div class="ko">에잇섬</div><div class="en">EIGHTSOME</div></div>
     <div class="tag">열대 섬에 여덟 명. 밀물이 들어오기 전에, 마지막 한 사람이 되세요.</div>
-    <button id="btn-start" disabled>불러오는 중…</button>
+    <button id="btn-start" disabled>준비 중…</button>
+    <div id="start-bar"><i style="width:12%"></i></div>
     <div class="how">
       <div>🎧 이어폰을 끼면 발소리 방향(앞뒤·위층)이 잘 들려요</div>
       <div class="pc"><b>PC</b> WASD&nbsp;이동 · 마우스&nbsp;보기 · 왼클릭&nbsp;쏘기 · 우클릭&nbsp;조준 · Shift&nbsp;달리기 · X&nbsp;조용히&nbsp;걷기 · Space&nbsp;점프 · C&nbsp;앉기 · R&nbsp;장전 · E&nbsp;줍기·차&nbsp;타기 · 1&nbsp;주무기 · 2&nbsp;보조무기 · 3/G&nbsp;수류탄 · 4&nbsp;연막탄 · H&nbsp;붕대(한&nbsp;판&nbsp;한&nbsp;번) · 휠&nbsp;무기&nbsp;바꾸기 · V&nbsp;운전&nbsp;시점 · F&nbsp;FPS</div>
@@ -133,7 +134,7 @@
   <script defer src="island-town.js?v=20261219_5a"></script>
   <script defer src="island-arena.js?v=20261219_7b"></script>
   <script defer src="island-veh.js?v=20261215_map1"></script>
-  <script defer src="island.js?v=20261219_fq1"></script>
+  <script defer src="island.js?v=20261219_9b"></script>
   <script defer src="island-net.js?v=20261219_tr1"></script>
 </body>
 </html>

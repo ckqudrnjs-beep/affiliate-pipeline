@@ -59,7 +59,7 @@
   function farLook(rimU, liftU, cd) { const u = rigTop(rimU); if (!TOWN_LOOK.on) { u.value = 0; return; } const k = Math.min(1, Math.max(0, (cd - 25) / 5)); rimU.value += 0.35 * k; liftU.value = 0.25 * k; u.value = 0.32 * k; }
   const RIM_C = { value: null };   // 적 테두리 빛 색·세기(변형마다: 어두운 새벽·비안개에서도 30m 적이 보이게)
   const FOG_CAP = 0.0068;          // 안개 위 한도: 120m 에서 물체가 반쯤(≈50%) 보임(가장 낮은 단계·비안개 모두)
-  let started = false, inMatch = false, assetsReady = false, botsOn = QS.get("bots") !== "0";
+  let started = false, inMatch = false, assetsReady = false, startingMatch = false, bg3dReady = false, botsOn = QS.get("bots") !== "0";
   const fighterVis = [];
   let pickupVis = new Map();
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
@@ -316,47 +316,68 @@ ${orig}
     showNotice._t1 = setTimeout(() => el.classList.add("fade"), Math.max(800, sec * 1000 - 400));
     showNotice._t2 = setTimeout(() => el.classList.add("hidden"), Math.max(1200, sec * 1000));
   }
+  function setStartProg(pct) {
+    const bar = $("start-bar"), fill = bar && bar.firstElementChild;
+    if (fill) fill.style.width = Math.min(100, Math.max(8, pct)) + "%";
+    if (bar && pct >= 100) bar.classList.add("done");
+  }
+  function ensureVehicles(need) {
+    if (!need || !window.ISLE_VEH || window.ISLE_VEH.ready) return Promise.resolve(!!(window.ISLE_VEH && window.ISLE_VEH.ready));
+    return Promise.race([window.ISLE_VEH.load(), new Promise(r => setTimeout(() => r(false), 8000))]);
+  }
   function boot() {
     THREE = window.THREE;
-    if (Q.ultra && !MOBILE) installUltraPCSS();
-    renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
-    setupContextRecovery($("c"));
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
-    renderer.setSize(innerWidth, innerHeight, false);
-    renderer.debug.checkShaderErrors = QS.get("debug") === "1";   // 12/16 BK '플래그십 폰도 초반 렉': 그림자 판 오류 검사가 판마다 셰이더 번역을 기다리게 해서(폰 수백 ms) 평소엔 끔
-    renderer.localClippingEnabled = true;   // 내 지프 위쪽 자르기(island-veh cut)
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-    camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 2500);
-    camera.rotation.order = "YXZ";
-    clock = new THREE.Clock();
-    addEventListener("resize", onResize);
-    onResize();
-    // '섬으로 가는 중…' 막대(HTML 은 그대로 두고 여기서 만듦)
+    // 12/19 9차: 첫 화면 UI(제목·모드·화질·조작 키·준비 막대)를 WebGL·모델보다 먼저 그려 즉시 보이게
     const lg = document.createElement("div"); lg.id = "loading-go"; lg.className = "hidden";
     lg.innerHTML = '섬으로 가는 중…<div class="bar"><i></i></div>'; document.body.appendChild(lg);
     setupInput();
     paintStartKeys();
-    // 모델 불러오기(실패해도 진행)
-    const A = window.GAME_ASSETS;
-    Promise.race([
-      Promise.all([A.preloadGunModels(), A.preloadSoldierModel(), preloadSoldier(), window.ISLE_VEH ? window.ISLE_VEH.load() : null]),
-      new Promise(r => setTimeout(r, 12000)),
-    ]).then(() => {
-      assetsReady = true;
-      const b = $("btn-start"); b.disabled = false; b.textContent = "시작";
-      newMatch(QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);
-      if (QS.get("autostart") === "1") startPlay();
-      idleWarm();
-    });
-    $("btn-start").addEventListener("click", startPlay);
     buildModeSeg(); buildQualitySeg();
+    $("btn-start").addEventListener("click", startPlay);
     $("btn-again").addEventListener("click", () => { $("loading-go").classList.remove("hidden"); setTimeout(() => { newMatch((Math.random() * 1e9) >>> 0); startPlay(); }, 30); });
     $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
     if ($("btn-exit")) $("btn-exit").addEventListener("click", () => { if (window.ISLE_NET && window.ISLE_NET.leave) window.ISLE_NET.leave(); window.__isleCore.toStart(); });
-    requestAnimationFrame(loop);
+    addEventListener("resize", onResize);
+    setStartProg(18);
+    // 첫 화면 페인트 이후 WebGL 초기화 및 필수 모델(총·병사만; 차는 뒤에서/필요한 맵에서만) 비동기 불러오기
+    requestAnimationFrame(() => setTimeout(() => {
+      if (Q.ultra && !MOBILE) installUltraPCSS();
+      renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
+      setupContextRecovery($("c"));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
+      renderer.setSize(innerWidth, innerHeight, false);
+      renderer.debug.checkShaderErrors = QS.get("debug") === "1";   // 12/16 BK '플래그십 폰도 초반 렉': 그림자 판 오류 검사가 판마다 셰이더 번역을 기다리게 해서(폰 수백 ms) 평소엔 끔
+      renderer.localClippingEnabled = true;   // 내 지프 위쪽 자르기(island-veh cut)
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.0;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+      camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 2500);
+      camera.rotation.order = "YXZ";
+      clock = new THREE.Clock();
+      onResize();
+      setStartProg(32);
+      const A = window.GAME_ASSETS;
+      let doneN = 0;
+      const track = p => Promise.resolve(p).finally(() => { doneN++; setStartProg(32 + Math.round((doneN / 3) * 62)); });
+      Promise.race([
+        Promise.all([track(A.preloadGunModels()), track(A.preloadSoldierModel()), track(preloadSoldier())]),
+        new Promise(r => setTimeout(r, 12000)),
+      ]).then(() => {
+        assetsReady = true;
+        setStartProg(100);
+        const b = $("btn-start"); b.disabled = false; b.textContent = "시작";
+        if (QS.get("autostart") === "1") { startPlay(); return; }
+        // 버튼 활성화 후 다음 프레임에 배경 3D 장면 구성(옛 노트북에서 버튼을 셰이더 번역이 막지 않게)
+        setTimeout(() => {
+          if (!started && !startingMatch && !st) {
+            newMatch(QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);
+          }
+          idleWarm();
+        }, 40);
+      });
+      requestAnimationFrame(loop);
+    }, 0));
   }
   function onResize() {
     document.documentElement.style.setProperty("--hs", Math.max(1, Math.min(1.5, innerWidth / 1280)).toFixed(3));
@@ -746,7 +767,9 @@ ${orig}
       if (!gunAudioWarm && audioGestured) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach(a => warmJobs.push(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); })); }
       Object.keys(S.WEAPONS).filter(w => w !== "fist" && S.WEAPONS[w].model).forEach(w => warmJobs.push(() => botGunTpl(w)));
       // 결투장 기본 무기(주무기·보조무기) 1인칭 모델·셰이더도 시작 화면 유휴 시간에 미리 준비
-      warmJobs.push(() => { if (!started && st && st.duel && player && !vm) { const w0 = player.slots[0] && player.slots[0].w; if (w0) { setViewModel(w0); if (vm) vm.visible = false; warmCompile(); } } });
+      warmJobs.push(() => { if (!started && st && st.duel && player && !vm) { const w0 = player.slots[0] && player.slots[0].w; if (w0) { setViewModel(w0); if (vm) vm.visible = false; warmCompile(false, true); } } });
+      // 12/19 9차: 차 모델(jeep/moto)은 시작 버튼을 막지 않고, 차가 있는 모드(섬·소금장터)일 때만 뒤에서 받음
+      warmJobs.push(() => { if (!S.isDuelMode(soloMode) && window.ISLE_VEH && !window.ISLE_VEH.ready) window.ISLE_VEH.load().then(ok => { if (ok && st && !st.duel && scene && window.ISLE_VEH && !window.ISLE_VEH.root()) window.ISLE_VEH.build(st, scene, { mobile: LIGHT }); }); });
       const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
       const run = dl => { let n = 0; while (warmJobs.length && (n++ === 0 || dl.timeRemaining() > 6)) { try { warmJobs.shift()(); } catch (e) {} } if (warmJobs.length) ric(run, { timeout: 300 }); };
       ric(run, { timeout: 300 });
@@ -756,13 +779,24 @@ ${orig}
   window.__isleWarm = () => warmShaders();
   // 12/17: 후처리를 켠 판은 장면을 렌더 타깃(선형 색·톤매핑 없음)에 그림 → 셰이더도 그 타깃을 묶고 번역해야 같은 셰이더가 됨(전엔 화면용으로 번역돼 숨은 연기·폭발이 처음 보일 때 다시 번역 = 멈춤)
   function fxLights() { scene.traverse(o => { if (o.isLight) { o.layers.enable(FX_LAYER); o.layers.enable(VM_LAYER); } }); }   // 연기·1인칭 패스도 같은 빛 수 → 같은 셰이더(새로 번역 안 함)
-  function warmCompile(screen) {
+  function warmCompile(screen, asyncMode) {
     fxLights();
     const pp = !screen && !Q.noPost && renderer.capabilities.isWebGL2 ? ensurePost() : null;
     if (pp) renderer.setRenderTarget(pp.rt);
+    const fin = () => {
+      if (pp) renderer.setRenderTarget(null);
+      if (pp && Q.ultra) { try { renderer.compile(pp.qs, pp.qc); if (pp.taaQs) { renderer.setRenderTarget(pp.taaRT[0]); renderer.compile(pp.taaQs, pp.qc); renderer.setRenderTarget(null); } if (pp.aoQs) { renderer.setRenderTarget(pp.aoRT); renderer.compile(pp.aoQs, pp.qc); renderer.setRenderTarget(null); maskPass(); renderer.setRenderTarget(null); } } catch (e) {} }   // 최상 후처리 셰이더(AO·TAA)도 미리 번역
+    };
+    // 12/19 9차: three.js r160 compileAsync(KHR_parallel_shader_compile) 지원 시 비동기 번역으로 화면 멈춤 방지
+    if (asyncMode && typeof renderer.compileAsync === "function") {
+      try {
+        const p = renderer.compileAsync(scene, camera);
+        if (p && typeof p.then === "function") return p.then(fin, fin);
+      } catch (e) {}
+    }
     try { renderer.compile(scene, camera); } catch (e) {}
-    if (pp) renderer.setRenderTarget(null);
-    if (pp && Q.ultra) { try { renderer.compile(pp.qs, pp.qc); if (pp.taaQs) { renderer.setRenderTarget(pp.taaRT[0]); renderer.compile(pp.taaQs, pp.qc); renderer.setRenderTarget(null); } if (pp.aoQs) { renderer.setRenderTarget(pp.aoRT); renderer.compile(pp.aoQs, pp.qc); renderer.setRenderTarget(null); maskPass(); renderer.setRenderTarget(null); } } catch (e) {} }   // 최상 후처리 셰이더(AO·TAA)도 미리 번역
+    fin();
+    return null;
   }
   // 12/19 PC 최상 3단계: 땅·돌·벽·나무판 텍스처에서 코드로 Sobel 노멀맵 생성(새 이미지 파일 0, 기존 색 유지, 폰 미적용)
   const _nmCache = new WeakMap(), _ultraRelief = [];
@@ -835,15 +869,52 @@ ${orig}
     if (Q.ultra && !Q.aniso) { Q.aniso = 1; const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.map && m.map.anisotropy < an) m.map.anisotropy = an; }); }   // 최상: 땅·건물 무늬를 비스듬히 봐도 또렷(첫 그림 전이라 다시 올리는 비용 없음)
     if (Q.ultra && !MOBILE) applyUltraRelief();
     const hid = []; scene.traverse(o => { if (o.visible === false) { hid.push(o); o.visible = true; } });
-    warmCompile();
-    // (조금 뒤: 화질이 내려가 후처리를 끄면 화면용 셰이더를 쓰니 그것도 두 벌)
-    // 자동 화질이 가장 낮음(그림자 끔)으로 오가면 셰이더가 통째로 바뀌어 2초 가까이 멈췄음 → 그림자 켬/끔 두 벌 다 미리(조금 뒤, 한가할 때)
-    if (Q.mode === "auto" && sun) { clearTimeout(warmShaders.t); warmShaders.t = setTimeout(() => { if (!scene || !sun) return; const hid2 = []; scene.traverse(o => { if (o.visible === false) { hid2.push(o); o.visible = true; } }); const cs = sun.castShadow; sun.castShadow = !cs; warmCompile(); if (!Q.noPost) { warmCompile(true); sun.castShadow = cs; warmCompile(true); } sun.castShadow = cs; for (const o of hid2) o.visible = false; }, 1200); }
-    for (const o of hid) o.visible = false;
+    const restore = () => { for (const o of hid) o.visible = false; };
+    const p = warmCompile(false, true);
+    if (p) p.then(restore, restore); else restore();
+    // 12/19 9차: 약한 PC(LIGHT)에서 그림자가 이미 꺼진 단계면 한 벌만 번역(두 벌 미리 번역 생략)
+    if (Q.mode === "auto" && sun && !(LIGHT && !sun.castShadow)) {
+      clearTimeout(warmShaders.t);
+      warmShaders.t = setTimeout(() => {
+        if (!scene || !sun) return;
+        const hid2 = []; scene.traverse(o => { if (o.visible === false) { hid2.push(o); o.visible = true; } });
+        const cs = sun.castShadow; sun.castShadow = !cs;
+        const done2 = () => {
+          if (!Q.noPost) { warmCompile(true, false); sun.castShadow = cs; warmCompile(true, false); }
+          sun.castShadow = cs;
+          for (const o of hid2) o.visible = false;
+        };
+        const p2 = warmCompile(false, true);
+        if (p2) p2.then(done2, done2); else done2();
+      }, 1400);
+    }
   }
   function startPlay() {
-    if (!assetsReady) return;
-    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || (S.isDuelMode(soloMode) ? st._dmap !== soloDuelMap : (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
+    if (!assetsReady || startingMatch || inMatch) return;
+    const netOn = !!(window.ISLE_NET && window.ISLE_NET.active);
+    const needVeh = netOn ? !!(st && !st.duel) : !S.isDuelMode(soloMode);
+    const needNew = !st || (!netOn && (st.mode !== soloMode || (S.isDuelMode(soloMode) ? st._dmap !== soloDuelMap : (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar)));
+    const waitVeh = needVeh && window.ISLE_VEH && !window.ISLE_VEH.ready;
+    if (needNew || waitVeh) {
+      startingMatch = true;
+      SFX.unlock();
+      $("start").classList.add("hidden");
+      $("loading-go").classList.remove("hidden");
+      const finishStart = () => {
+        const sd = st ? st.seed : (QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);
+        if (needNew) newMatch(sd);
+        else if (needVeh && window.ISLE_VEH && window.ISLE_VEH.ready && !window.ISLE_VEH.root()) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });
+        startingMatch = false;
+        enterMatch();
+      };
+      if (waitVeh) ensureVehicles(true).then(() => setTimeout(finishStart, 16));
+      else setTimeout(finishStart, 16);
+      return;
+    }
+    enterMatch();
+  }
+  function enterMatch() {
+    if (!st) return;
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
@@ -922,7 +993,7 @@ ${orig}
     TOWN_LOOK.on = (vis.town && !st.duel) ? 1 : 0; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터 먼 적 강조(결투 모드에선 가까우므로 끔)
     for (const f of st.fighters) addFighterVis(f);
     for (const p of st.pickups) addPickupVis(p);
-    if (window.ISLE_VEH) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(island-veh.js)
+    if (!st.duel && window.ISLE_VEH && window.ISLE_VEH.ready) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(결투장 제외, 준비됐을 때만)
     if (driveRig) { scene.remove(driveRig.group); driveRig = null; }
     st.events.length = 0;
     feedEl.innerHTML = "";
@@ -2583,21 +2654,200 @@ vec3 isleSkin(vec3 c, out float met) {
   const CALM = (() => { try { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.35 : 1; } catch (e) { return 1; } })();
   let fovKick = 0, fovShown = 0;
   let bobT = 0;
-  // 1인칭 팔: 모래색 소매 + 청록 장갑(손가락 두 마디, 마디 관절이 보이게). 총 그룹 안에 있어 반동·장전·조준을 같이 탐
+  // 12/19 8차 1인칭 팔·손 전면 개편: 둥근 주름 소매(16~24각) + 3마디 4손가락·엄지 전술 장갑 + 자세별(grip/fore/mag/fist/nade) 손가락 굽힘
   let armMat = null;
   function getArmMat() {
     if (armMat) return armMat;
-    const M = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.02 });
-    // 올리브 군복 소매(천 무늬) + 짙은 회갈색 전투 장갑(손등 보호대·손가락 마디)
-    const cloth = patTex((g, n) => { g.fillStyle = "#d0d0d0"; g.fillRect(0, 0, n, n); for (let i = 0; i < n; i += 4) { g.fillStyle = "rgba(60,60,60,.28)"; g.fillRect(i, 0, 1, n); g.fillStyle = "rgba(255,255,255,.18)"; g.fillRect(0, i + 2, n, 1); } for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(40,40,30,${Math.random() * 0.18})`; g.fillRect(Math.random() * n, Math.random() * n, 6, 3); } }, 3);
-    armMat = { sleeve: M("#5d6645", 0.95), cuff: M("#6f7852", 0.95), glove: M("#4a4139", 0.8), knuckle: M("#2b2723", 0.6), band: M("#3a3a30", 0.8) };
-    armMat.sleeve.map = cloth; armMat.cuff.map = cloth;
+    const sz = LIGHT ? 256 : 512, sc = sz / 512;
+    // 올리브 립스톱 군복 천(직조 + 주름 명암 + 법선맵)
+    const cC = document.createElement("canvas"); cC.width = cC.height = sz;
+    const hC = document.createElement("canvas"); hC.width = hC.height = sz;
+    const cg = cC.getContext("2d"), hg = hC.getContext("2d");
+    cg.fillStyle = "#d8dcd0"; cg.fillRect(0, 0, sz, sz);
+    hg.fillStyle = "#808080"; hg.fillRect(0, 0, sz, sz);
+    const step = Math.max(4, (6 * sc) | 0);
+    cg.strokeStyle = "rgba(35,40,28,0.14)"; cg.lineWidth = 1;
+    hg.strokeStyle = "rgba(162,162,162,0.45)"; hg.lineWidth = 1;
+    for (let i = 0; i < sz; i += step) {
+      cg.beginPath(); cg.moveTo(i, 0); cg.lineTo(i, sz); cg.moveTo(0, i); cg.lineTo(sz, i); cg.stroke();
+      hg.beginPath(); hg.moveTo(i, 0); hg.lineTo(i, sz); hg.moveTo(0, i); hg.lineTo(sz, i); hg.stroke();
+    }
+    for (let i = 0; i < 14; i++) {
+      const y0 = (i * 37 + 12) * sc % sz;
+      const gr = hg.createLinearGradient(0, y0 - 9 * sc, 0, y0 + 11 * sc);
+      gr.addColorStop(0, "rgba(62,62,62,0.45)"); gr.addColorStop(0.5, "rgba(188,188,188,0.45)"); gr.addColorStop(1, "rgba(128,128,128,0)");
+      hg.fillStyle = gr; hg.fillRect(0, y0 - 9 * sc, sz, 20 * sc);
+      cg.fillStyle = "rgba(25,30,18,0.10)"; cg.fillRect(0, y0 - 2 * sc, sz, 5 * sc);
+    }
+    // 박음질 솔기 두 줄
+    for (const sy of [sz * 0.14, sz * 0.86]) {
+      cg.strokeStyle = "rgba(20,24,14,0.34)"; cg.lineWidth = 2.2 * sc; cg.setLineDash([6 * sc, 4 * sc]);
+      cg.beginPath(); cg.moveTo(0, sy); cg.lineTo(sz, sy); cg.stroke(); cg.setLineDash([]);
+      hg.strokeStyle = "#404040"; hg.lineWidth = 2.6 * sc; hg.beginPath(); hg.moveTo(0, sy); hg.lineTo(sz, sy); hg.stroke();
+    }
+    const clothMap = new THREE.CanvasTexture(cC); clothMap.colorSpace = THREE.SRGBColorSpace; clothMap.wrapS = clothMap.wrapT = THREE.RepeatWrapping; clothMap.repeat.set(2, 2);
+    const clothNorm = heightToNormTex(hC, 1.6, 2);
+    // 거친 가죽·전술 천 장갑(무광 알갱이 + 미세 주름 법선맵)
+    const gC = document.createElement("canvas"); gC.width = gC.height = 256;
+    const gg = gC.getContext("2d"); gg.fillStyle = "#808080"; gg.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2400; i++) {
+      const v = i % 2 ? 156 : 100;
+      gg.fillStyle = `rgba(${v},${v},${v},0.42)`;
+      gg.fillRect((i * 73 + 11) % 256, (i * 41 + 7) % 256, 2, 2);
+    }
+    gg.strokeStyle = "rgba(58,58,58,0.5)"; gg.lineWidth = 2;
+    for (let y = 32; y < 256; y += 64) { gg.beginPath(); gg.moveTo(0, y); gg.lineTo(256, y); gg.stroke(); }
+    const gloveNorm = heightToNormTex(gC, 1.5, 2);
+    const M = (c, r, m = 0.02, ex) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: m }, ex || {}));
+    armMat = {
+      sleeve: M("#4e5938", 0.90, 0.02, { map: clothMap, normalMap: clothNorm, normalScale: new THREE.Vector2(0.95, 0.95) }),
+      cuff: M("#5c6844", 0.92, 0.02, { map: clothMap, normalMap: clothNorm, normalScale: new THREE.Vector2(1.05, 1.05) }),
+      glove: M("#2a2723", 0.84, 0.03, { normalMap: gloveNorm, normalScale: new THREE.Vector2(0.85, 0.85) }),
+      palm: M("#1a1816", 0.88, 0.02, { normalMap: gloveNorm, normalScale: new THREE.Vector2(0.95, 0.95) }),
+      knuckle: M("#1d1c1a", 0.72, 0.06, { normalMap: gloveNorm, normalScale: new THREE.Vector2(0.65, 0.65) }),
+      band: M("#1c1d18", 0.86, 0.03, { normalMap: gloveNorm, normalScale: new THREE.Vector2(0.75, 0.75) }),
+      seam: M("#141411", 0.90, 0.02),
+      capDark: new THREE.MeshBasicMaterial({ color: "#11120d", side: THREE.DoubleSide }),
+    };
+    if (envMap) { for (const k of ["sleeve", "cuff", "glove", "palm", "knuckle", "band"]) { armMat[k].envMap = envMap; armMat[k].envMapIntensity = 0.24; } }
     return armMat;
   }
   const _armGeo = {};
   function aGeo(k, fn) { return _armGeo[k] || (_armGeo[k] = fn()); }
-  function seg(r, len) { return aGeo(`seg${r}_${len}`, () => { const g = new THREE.CapsuleGeometry(r, len, 4, 8); g.rotateX(Math.PI / 2); g.translate(0, 0, len / 2 + r * 0.6); return g; }); }
-  // pose: grip(손잡이) · fore(총열 덮개 받침) · fist(주먹)
+  function seg(r, len) {
+    const rs = LIGHT ? 6 : 10, cs = LIGHT ? 1 : 3;
+    return aGeo(`seg${rs}_${r.toFixed(4)}_${len.toFixed(4)}`, () => {
+      const g = new THREE.CapsuleGeometry(r, Math.max(0.002, len), cs, rs);
+      g.rotateX(Math.PI / 2); g.translate(0, 0, len / 2 + r * 0.55); return g;
+    });
+  }
+  // 둥근 주름 소매(원통 16~24각, 끝을 살짝 좁게 + 소매 접힘 3줄 + 커프스 단)
+  function sleeveGeo(key, len, r0, r1, folds) {
+    const rSeg = LIGHT ? 16 : 24, hSeg = LIGHT ? 10 : 18;
+    return aGeo(`slv_${key}_${rSeg}_${len.toFixed(3)}`, () => {
+      const g = new THREE.CylinderGeometry(r1, r0, len, rSeg, hSeg, false);
+      const pa = g.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+        const u = (y + len / 2) / len;   // 0 = 팔꿈치, 1 = 손목
+        const ang = Math.atan2(z, x);
+        let dr = 0;
+        if (folds) {
+          // 소매 접힘 3줄(비대칭 주름으로 천 느낌) + 끝 커프스 단 볼록함
+          const f1 = Math.exp(-Math.pow((u - 0.34) / 0.07, 2)) * (0.0032 + 0.0014 * Math.sin(ang * 2 + 0.7));
+          const f2 = Math.exp(-Math.pow((u - 0.58) / 0.065, 2)) * (0.0036 + 0.0016 * Math.cos(ang * 3 - 0.4));
+          const f3 = Math.exp(-Math.pow((u - 0.79) / 0.055, 2)) * (0.0040 + 0.0015 * Math.sin(ang * 2 - 1.1));
+          const cuff = u > 0.84 ? Math.sin(Math.PI * Math.min(1, (u - 0.84) / 0.16)) * 0.0048 : 0;
+          dr = f1 + f2 + f3 + cuff;
+        } else {
+          dr = Math.sin(u * Math.PI * 3 + ang) * 0.0018;
+        }
+        const rad = Math.hypot(x, z);
+        if (rad > 1e-4) {
+          const nr = rad + dr;
+          pa.setX(i, x * (nr / rad)); pa.setZ(i, z * (nr / rad));
+        }
+      }
+      g.rotateX(Math.PI / 2); g.translate(0, 0, len / 2);
+      g.computeVertexNormals();
+      return g;
+    });
+  }
+  // 자세별 손가락 굽힘(손잡이·검지 방아쇠 / 총열 받침 / 탄창 파지 / 주먹 / 수류탄 감싸기)
+  const HAND_POSE = {
+    grip:  { f: [[0.24, 0.28, 0.18], [1.16, 1.28, 0.84], [1.24, 1.34, 0.88], [1.30, 1.38, 0.90]], t: [0.50, 0.42, 0.30], sp: [0.06, 0.01, -0.02, -0.05] },
+    trig:  { f: [[0.24, 0.28, 0.18], [1.16, 1.28, 0.84], [1.24, 1.34, 0.88], [1.30, 1.38, 0.90]], t: [0.50, 0.42, 0.30], sp: [0.06, 0.01, -0.02, -0.05] },
+    fore:  { f: [[0.52, 0.56, 0.36], [0.58, 0.64, 0.40], [0.64, 0.68, 0.44], [0.70, 0.74, 0.46]], t: [0.28, 0.22, 0.14], sp: [0.08, 0.02, -0.03, -0.08] },
+    wrap:  { f: [[1.05, 1.16, 0.76], [1.14, 1.24, 0.80], [1.20, 1.28, 0.84], [1.26, 1.32, 0.86]], t: [0.56, 0.46, 0.34], sp: [0.05, 0.01, -0.02, -0.05] },
+    mag:   { f: [[0.92, 1.04, 0.64], [0.98, 1.10, 0.68], [1.02, 1.12, 0.70], [1.08, 1.16, 0.72]], t: [0.62, 0.48, 0.32], sp: [0.06, 0.02, -0.02, -0.06] },
+    fist:  { f: [[1.48, 1.62, 1.08], [1.52, 1.66, 1.10], [1.56, 1.68, 1.12], [1.58, 1.70, 1.14]], t: [0.96, 0.86, 0.66], sp: [0.03, 0.0, -0.02, -0.04] },
+    nade:  { f: [[0.66, 0.78, 0.56], [0.74, 0.84, 0.60], [0.80, 0.90, 0.64], [0.86, 0.94, 0.66]], t: [0.46, 0.44, 0.34], sp: [0.11, 0.03, -0.04, -0.10] },
+  };
+  // 관절 장갑 손(손목 밴드 + 손바닥/손등 굴곡 + 너클 보호대 + 봉제선 + 3마디 손가락 4개 + 엄지)
+  // 로컬 축: +z = 손가락 방향(along), -y = 손바닥 쪽(palm), +y = 손등, +x = 바깥/안쪽(left ? -1 : 1)
+  function buildSculptedHand(left, pose) {
+    const M = getArmMat(), sx = left ? 1 : -1;   // 오른손: +hx = 엄지/검지(위), 왼손: -hx = 엄지/검지(바깥)
+    const h = new THREE.Group();
+    const rs = LIGHT ? 10 : 16, hs = LIGHT ? 7 : 10;
+    // 손목 장갑 덮개 + 손목 조임 밴드(벨크로)
+    const wCov = new THREE.Mesh(aGeo(`wcov_${rs}`, () => { const g = new THREE.CylinderGeometry(0.028, 0.031, 0.036, rs); g.rotateX(Math.PI / 2); return g; }), M.glove);
+    wCov.position.z = -0.008; h.add(wCov);
+    const band = new THREE.Mesh(aGeo(`wband_${rs}`, () => { const g = new THREE.CylinderGeometry(0.0315, 0.0315, 0.015, rs); g.rotateX(Math.PI / 2); return g; }), M.band);
+    band.position.z = -0.012; h.add(band);
+    const tab = new THREE.Mesh(aGeo("wtab", () => new THREE.BoxGeometry(0.024, 0.005, 0.013)), M.knuckle);
+    tab.position.set(0, 0.0305, -0.012); h.add(tab);
+    // 손바닥 + 손등 굴곡(윗면 둥근 손등, 아랫면 짙은 손바닥 패드)
+    const palm = new THREE.Mesh(aGeo(`palm_${rs}`, () => {
+      const g = new THREE.SphereGeometry(0.037, rs, hs); g.scale(0.96, 0.46, 1.06); return g;
+    }), M.glove);
+    palm.position.set(0, 0.001, 0.028); palm.userData.palm = true; h.add(palm);
+    const pad = new THREE.Mesh(aGeo(`ppad_${rs}`, () => {
+      const g = new THREE.SphereGeometry(0.031, rs, 6, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55); g.scale(0.92, 0.44, 0.96); return g;
+    }), M.palm);
+    pad.position.set(0, -0.002, 0.030); h.add(pad);
+    // 손등 보호대(살짝 볼록한 판) + 봉제선 띠
+    const guard = new THREE.Mesh(aGeo(`kgrd_${rs}`, () => {
+      const g = new THREE.SphereGeometry(0.032, rs, 6, 0, Math.PI * 2, 0, Math.PI * 0.5); g.scale(1.04, 0.30, 0.56); return g;
+    }), M.knuckle);
+    guard.position.set(0, 0.0155, 0.044); guard.rotation.x = -0.08; h.add(guard);
+    const seam = new THREE.Mesh(aGeo("hseam", () => new THREE.BoxGeometry(0.056, 0.0024, 0.004)), M.seam);
+    seam.position.set(0, 0.0165, 0.024); h.add(seam);
+    // 손가락 4개(검지·중지·약지·소지): 각 3마디 + 마디 관절 굵게 + 손가락 사이 틈 확보
+    const specs = [
+      { x: -0.0255, z: 0.060, r: 0.0078, l: [0.024, 0.017, 0.013] },   // 검지
+      { x: -0.0085, z: 0.063, r: 0.0081, l: [0.026, 0.019, 0.014] },   // 중지
+      { x:  0.0085, z: 0.061, r: 0.0077, l: [0.024, 0.017, 0.013] },   // 약지
+      { x:  0.0245, z: 0.056, r: 0.0068, l: [0.019, 0.014, 0.011] },   // 소지
+    ];
+    const fing = [];
+    const THIN = MOBILE || LIGHT;   // 폰·약한 PC: 마디 구슬(손가락 하나에 3개)을 빼 그리기 횟수를 줄임(손 둘에 +80 → +50). 마디는 캡슐 끝이 둥글어 틈이 안 보임
+    const knGeo = aGeo(`knk_${LIGHT ? 6 : 10}`, () => new THREE.SphereGeometry(0.0096, LIGHT ? 6 : 10, LIGHT ? 5 : 7));
+    const jnGeo = aGeo(`jnt_${LIGHT ? 6 : 8}`, () => new THREE.SphereGeometry(0.0084, LIGHT ? 6 : 8, LIGHT ? 4 : 6));
+    for (let i = 0; i < 4; i++) {
+      const sp = specs[i], fx = sp.x * sx;
+      if (!THIN) { const kn = new THREE.Mesh(knGeo, M.knuckle); kn.position.set(fx, 0.0075, sp.z - 0.004); h.add(kn); }
+      const j1 = new THREE.Group(); j1.position.set(fx, 0.003, sp.z); h.add(j1);
+      j1.add(new THREE.Mesh(seg(sp.r, sp.l[0]), M.glove));
+      const p1 = sp.l[0] + sp.r * 0.95;
+      if (!THIN) { const m1 = new THREE.Mesh(jnGeo, M.knuckle); m1.scale.setScalar(sp.r / 0.0082); m1.position.z = p1; j1.add(m1); }
+      const j2 = new THREE.Group(); j2.position.z = p1; j1.add(j2);
+      j2.add(new THREE.Mesh(seg(sp.r * 0.92, sp.l[1]), M.glove));
+      const p2 = sp.l[1] + sp.r * 0.85;
+      if (!THIN) { const m2 = new THREE.Mesh(jnGeo, M.palm); m2.scale.setScalar(sp.r / 0.0092); m2.position.z = p2; j2.add(m2); }
+      const j3 = new THREE.Group(); j3.position.z = p2; j2.add(j3);
+      j3.add(new THREE.Mesh(seg(sp.r * 0.84, sp.l[2]), M.palm));
+      fing.push([j1, j2, j3]);
+    }
+    // 엄지(손바닥 옆에서 비스듬히: 두툼한 엄지 두덩 + 3마디 관절)
+    const thenar = new THREE.Mesh(aGeo("thenar", () => { const g = new THREE.SphereGeometry(0.017, 8, 6); g.scale(0.85, 0.72, 1.3); return g; }), M.palm);
+    thenar.position.set(-0.026 * sx, -0.005, 0.022); h.add(thenar);
+    const t0 = new THREE.Group(); t0.position.set(-0.032 * sx, -0.005, 0.020); h.add(t0);
+    t0.add(new THREE.Mesh(seg(0.0098, 0.018), M.glove));
+    if (!THIN) { const tk1 = new THREE.Mesh(jnGeo, M.knuckle); tk1.scale.setScalar(1.15); tk1.position.z = 0.025; t0.add(tk1); }
+    const t1 = new THREE.Group(); t1.position.z = 0.025; t0.add(t1);
+    t1.add(new THREE.Mesh(seg(0.0090, 0.017), M.glove));
+    if (!THIN) { const tk2 = new THREE.Mesh(jnGeo, M.palm); tk2.scale.setScalar(1.0); tk2.position.z = 0.023; t1.add(tk2); }
+    const t2 = new THREE.Group(); t2.position.z = 0.023; t1.add(t2);
+    t2.add(new THREE.Mesh(seg(0.0082, 0.013), M.palm));
+    const thumb = [t0, t1, t2];
+    const handObj = { group: h, fing, thumb, left, sx };
+    applyHandPose(handObj, pose || "grip");
+    return handObj;
+  }
+  function applyHandPose(handObj, pose) {
+    const P = HAND_POSE[pose] || HAND_POSE.grip, sx = handObj.sx;
+    for (let i = 0; i < 4; i++) {
+      const ch = handObj.fing[i], ang = P.f[i];
+      ch[0].rotation.set(ang[0], (P.sp[i] || 0) * sx, 0);
+      ch[1].rotation.set(ang[1], 0, 0);
+      ch[2].rotation.set(ang[2], 0, 0);
+    }
+    const fist = pose === "fist", nade = pose === "nade";
+    handObj.thumb[0].rotation.set(P.t[0] * (fist ? 0.55 : 0.75), (fist ? 0.92 : nade ? 0.52 : 0.68) * sx, (fist ? -0.45 : -0.25) * sx);
+    handObj.thumb[1].rotation.set(P.t[1] * 0.7, (fist ? 0.45 : 0.32) * sx, 0);
+    handObj.thumb[2].rotation.set(P.t[2] * 0.85, (fist ? 0.25 : 0.15) * sx, 0);
+  }
+  // pose: grip(손잡이) · fore(총열 덮개 받침) · fist(주먹) · nade(수류탄 감싸기)
   function buildArm(parent, hand, elbow, left, pose) {
     const M = getArmMat();
     const fwd = new THREE.Vector3().subVectors(hand, elbow); const len = Math.max(0.16, fwd.length()); fwd.normalize();
@@ -2605,35 +2855,20 @@ vec3 isleSkin(vec3 c, out float met) {
     const up = new THREE.Vector3().crossVectors(fwd, right).normalize();
     const root = new THREE.Group(); root.position.copy(elbow);
     root.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, fwd));
-    // 소매(살짝 가늘어지는 원통) + 접어 올린 소매 끝 + 손목 띠
-    const sl = len - 0.07;
-    const sleeve = new THREE.Mesh(aGeo(`sl${sl.toFixed(3)}`, () => { const g = new THREE.CylinderGeometry(0.025, 0.032, sl, 14); g.rotateX(Math.PI / 2); g.translate(0, 0, sl / 2); return g; }), M.sleeve);
-    const fold = new THREE.Mesh(aGeo("fold", () => { const g = new THREE.TorusGeometry(0.028, 0.009, 8, 18); return g; }), M.cuff); fold.position.z = sl - 0.012;
-    const wrist = new THREE.Mesh(aGeo("wrist", () => { const g = new THREE.CylinderGeometry(0.027, 0.03, 0.05, 12); g.rotateX(Math.PI / 2); return g; }), M.glove); wrist.position.z = sl + 0.018;
-    const band = new THREE.Mesh(aGeo("band", () => { const g = new THREE.CylinderGeometry(0.0295, 0.0295, 0.012, 12); g.rotateX(Math.PI / 2); return g; }), M.band); band.position.z = sl + 0.03;
-    // 소매 끝 단면은 어둡게 막음(올리브 원반으로 안 보이게)
-    const capG = aGeo("slcap", () => new THREE.CircleGeometry(0.034, 14)), cap = new THREE.Mesh(capG, M.capDark || (M.capDark = new THREE.MeshBasicMaterial({ color: "#14150f", side: THREE.DoubleSide }))); cap.position.z = 0.0008; sleeve.add(cap);
-    root.add(sleeve, fold, wrist, band);
+    // 둥근 주름 소매(16~24각) + 접어 올린 커프스 단 + 어두운 단면 마감
+    const sl = len - 0.055;
+    const sleeve = new THREE.Mesh(sleeveGeo("code", sl, 0.039, 0.029, true), M.sleeve);
+    const fold = new THREE.Mesh(aGeo("fold18", () => new THREE.TorusGeometry(0.0305, 0.0075, LIGHT ? 7 : 10, LIGHT ? 16 : 22)), M.cuff);
+    fold.position.z = sl - 0.010;
+    const cap = new THREE.Mesh(aGeo("slcap16", () => new THREE.CircleGeometry(0.041, 16)), M.capDark);
+    cap.position.z = 0.0008; sleeve.add(cap);
+    root.add(sleeve, fold);
     root.userData.sleeve = sleeve; root.userData.fold = fold; root.userData.sl = sl;
-    // 손: 손바닥 + 손등 덧댐 + 손가락 4개(두 마디) + 엄지
-    const h = new THREE.Group(); h.position.z = len - 0.01; root.add(h);
-    const palm = new THREE.Mesh(aGeo("palm", () => { const g = new THREE.SphereGeometry(0.036, 14, 10); g.scale(0.92, 0.5, 1.02); return g; }), M.glove); palm.position.z = 0.014; palm.userData.palm = true; h.add(palm);   // 둥근 손바닥(상자처럼 안 보이게)
-    const back = new THREE.Mesh(aGeo("back", () => { const g = new THREE.SphereGeometry(0.03, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2); g.scale(0.95, 0.32, 0.72); return g; }), M.knuckle); back.position.set(0, 0.019, 0.026); back.rotation.x = -0.12; h.add(back);   // 손등 보호대 한 조각
-    const curl1 = pose === "fist" ? 1.55 : pose === "fore" ? 1.15 : 1.3, curl2 = pose === "fist" ? 1.5 : 1.25;
-    for (let i = 0; i < 4; i++) {
-      const fx_ = (-0.0225 + i * 0.015) * (left ? -1 : 1);
-      const k = new THREE.Mesh(aGeo("knk", () => new THREE.SphereGeometry(0.0105, 8, 6)), M.knuckle); k.position.set(fx_, 0.006, 0.046); h.add(k);
-      const f1 = new THREE.Group(); f1.position.set(fx_, 0.002, 0.046); f1.rotation.x = curl1 - (i === 3 ? 0.1 : 0); h.add(f1);
-      const L1 = i === 3 ? 0.016 : 0.021;
-      f1.add(new THREE.Mesh(seg(0.0092, L1), M.glove));
-      const j = new THREE.Mesh(aGeo("jnt", () => new THREE.SphereGeometry(0.0094, 8, 6)), M.knuckle); j.position.z = L1 + 0.008; f1.add(j);
-      const f2 = new THREE.Group(); f2.position.z = L1 + 0.008; f2.rotation.x = curl2; f1.add(f2);
-      f2.add(new THREE.Mesh(seg(0.0085, i === 3 ? 0.012 : 0.016), M.glove));
-    }
-    const t1 = new THREE.Group(); t1.position.set(left ? 0.03 : -0.03, -0.004, 0.0); t1.rotation.set(0.5, left ? -0.7 : 0.7, 0); h.add(t1);
-    t1.add(new THREE.Mesh(seg(0.0105, 0.02), M.glove));
-    const t2 = new THREE.Group(); t2.position.z = 0.03; t2.rotation.set(0.35, left ? -0.5 : 0.5, 0); t1.add(t2);
-    t2.add(new THREE.Mesh(seg(0.0095, 0.016), M.glove));
+    // 관절 장갑 손
+    const hd = buildSculptedHand(left, pose);
+    hd.group.position.z = len - 0.038;
+    root.add(hd.group);
+    root.userData.handObj = hd;
     parent.add(root);
     return root;
   }
@@ -2789,48 +3024,68 @@ vec3 isleSkin(vec3 c, out float met) {
       g.computeVertexNormals();
     }
   }
-  // Meshy 병사 1인칭 팔: 윗팔·아래팔·손에 가장 크게 묶인 삼각형만 남김(반팔 소매 + 맨팔 + 장갑, 그림 그대로). 손가락 뼈가 없어 손 모양은 모델 그대로
+  // 12/19 8차 1인칭 팔: 저폴리곤 Meshy 3인칭 팔 메시 대신 뼈대(IK)에 둥근 주름 소매(16~24각) + 3마디 관절 장갑 손을 직접 부착
   function buildMeshyFp() {
     const root = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene), B = mixBones(root), meshes = [];
-    root.traverse(o => {
-      if (!o.isSkinnedMesh) return;
-      const g = o.geometry.clone(), si = g.attributes.skinIndex, sw = g.attributes.skinWeight, n = si.count, cls = new Uint8Array(n);
-      const names = o.skeleton.bones.map(b => mixName(b.name));
-      for (let i = 0; i < n; i++) {
-        let best = -1, bi = 0;
-        for (let k = 0; k < 4; k++) { const w = sw["get" + "XYZW"[k]](i); if (w > best) { best = w; bi = si["get" + "XYZW"[k]](i); } }
-        const nm = names[bi] || "";
-        cls[i] = /Hand$/.test(nm) ? 2 : /(Arm|ForeArm)$/.test(nm) ? 1 : 0;
-      }
-      const idx = g.index.array, keep = [];
-      for (let t = 0; t < idx.length; t += 3) if (cls[idx[t]] && cls[idx[t + 1]] && cls[idx[t + 2]]) keep.push(idx[t], idx[t + 1], idx[t + 2]);
-      g.setIndex(keep); o.geometry = g;
-      const m = o.material.clone(); m.roughness = 0.85; m.metalness = 0; m.side = THREE.DoubleSide; m.color.setScalar(0.74);   // 잘라낸 어깨 쪽 구멍으로 안쪽이 비치지 않게 · 카메라 옆 빛에 맨팔이 하얗게 뜨지 않게
-      if (envMap) { m.envMap = envMap; m.envMapIntensity = 0.35; }
-      o.material = m; o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
-      o.userData.cls = cls; meshes.push(o);
-    });
-    if (!meshes.length || !B.RightArm || !B.LeftHand) return null;
+    root.traverse(o => { if (o.isMesh) o.visible = false; });   // 각진 3인칭 저폴리곤 메시 숨김(뼈대만 IK 로 사용)
+    if (!B.RightArm || !B.LeftHand) return null;
     root.updateMatrixWorld(true);
-    const rq = new THREE.Quaternion(), ref = meshes[0], v = new THREE.Vector3();
+    const M = getArmMat();
+    fpSkinU = skinUniforms(root, 0.08, cosOf[ME]); fpSkinU.uHelOn.value = 0;
+    const fpMet = !!(cosOf[ME] && cosOf[ME].suit && cosOf[ME].suit.pat === "metal");
+    // 소매·커프스 재질에 군복 스킨 셰이더 연결(은빛·황금·사막 등 꾸미기 자동 반영)
+    for (const k of ["sleeve", "cuff"]) {
+      const mat = M[k];
+      if (!mat.userData._fpSk) {
+        mat.userData._fpSk = 1;
+        mat.onBeforeCompile = sh => skinShader(sh, fpSkinU);
+        mat.customProgramCacheKey = () => "fpSleeveSkV3";
+        mat.needsUpdate = true;
+      }
+      if (mat.envMap) mat.envMapIntensity = fpMet ? 1.05 : 0.24;
+    }
+    const rq = new THREE.Quaternion(), zAx = new THREE.Vector3(0, 0, 1);
+    const attachSeg = (bone, child, geo, mat, cuff) => {
+      const p0 = bone.getWorldPosition(new THREE.Vector3()), p1 = child.getWorldPosition(new THREE.Vector3());
+      const dir = p1.clone().sub(p0), len = dir.length(); dir.normalize();
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(geo(len), mat); m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false;
+      g.add(m);
+      if (cuff) {
+        const cf = new THREE.Mesh(aGeo("fpCuff", () => new THREE.TorusGeometry(0.032, 0.0072, LIGHT ? 7 : 10, LIGHT ? 16 : 22)), M.cuff);
+        cf.position.z = len - 0.022; cf.frustumCulled = false; g.add(cf); meshes.push(cf);
+        const cap = new THREE.Mesh(aGeo("fpCap", () => new THREE.CircleGeometry(0.044, 16)), M.capDark);
+        cap.position.z = 0.001; cap.frustumCulled = false; g.add(cap);
+      }
+      g.position.copy(p0);
+      g.quaternion.setFromUnitVectors(zAx, dir);
+      root.add(g); g.updateMatrixWorld(true);
+      bone.attach(g);
+      meshes.push(m);
+    };
     const side = (S, sx) => {
-      const ua = B[S + "Arm"], fa = B[S + "ForeArm"], hd = B[S + "Hand"], hi = ref.skeleton.bones.indexOf(hd);
-      // 손 방향 = 손목 → 손 꼭짓점 가운데(쉬는 자세 = 팔 내린 A자세, 손바닥은 몸 쪽)
-      const hp = hd.getWorldPosition(new THREE.Vector3()), c = new THREE.Vector3(); let cn = 0;
-      const pa = ref.geometry.attributes.position, si = ref.geometry.attributes.skinIndex, sw = ref.geometry.attributes.skinWeight; const toW = restMat(ref, hd);
-      for (let i = 0; i < pa.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (si["get" + "XYZW"[k]](i) === hi) w += sw["get" + "XYZW"[k]](i); if (w > 0.6) { c.add(v.fromBufferAttribute(pa, i).applyMatrix4(toW)); cn++; } }
-      const along = cn ? c.divideScalar(cn).sub(hp).normalize() : new THREE.Vector3(0, -1, 0);
+      const ua = B[S + "Arm"], fa = B[S + "ForeArm"], hd = B[S + "Hand"], left = S === "Left";
+      const ep = fa.getWorldPosition(new THREE.Vector3()), hp = hd.getWorldPosition(new THREE.Vector3());
+      const along = hp.clone().sub(ep).normalize();
       const palm = new THREE.Vector3(-sx, 0, 0).addScaledVector(along, sx * along.x).normalize();
-      curlFpHand(meshes, hi, hp, along, palm);
-      hd.scale.setScalar(0.88);   // 만화풍 큰 장갑이 화면을 덮지 않게 조금 작게
-      return { S, hp, ep: fa.getWorldPosition(new THREE.Vector3()), ua, fa, hd, fing: [], thumb: [], chain: [ua, fa, hd], rest: [ua, fa, hd].map(b => b.quaternion.clone()), uaPos: ua.position.clone(),
+      // 윗팔·아래팔 둥근 주름 소매 부착(각진 평면 제거, 원통 16~24각)
+      attachSeg(ua, fa, l => sleeveGeo("ua" + S, l * 1.04, 0.048, 0.042, false), M.sleeve, false);
+      attachSeg(fa, hd, l => sleeveGeo("fa" + S, Math.max(0.14, l - 0.015), 0.042, 0.030, true), M.sleeve, true);
+      // 관절 장갑 손 부착(로컬 +z = along, -y = palm 로 정렬)
+      const handObj = buildSculptedHand(left, left ? "fore" : "trig");
+      const hGrp = handObj.group;
+      const hx = new THREE.Vector3().crossVectors(along, palm).normalize();
+      const hy = new THREE.Vector3().copy(palm).negate();
+      hGrp.position.copy(hp);
+      hGrp.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(hx, hy, along));
+      hGrp.scale.setScalar(0.92);
+      hGrp.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; } });
+      root.add(hGrp); hGrp.updateMatrixWorld(true);
+      hd.attach(hGrp);
+      return { S, hp, ep, ua, fa, hd, handObj, fing: [], thumb: [], chain: [ua, fa, hd], rest: [ua, fa, hd].map(b => b.quaternion.clone()), uaPos: ua.position.clone(),
         hq: hd.getWorldQuaternion(rq).clone(), along, palm, sh: ua.getWorldPosition(new THREE.Vector3()) };
     };
     const R = side("Right", -1), L = side("Left", 1);
-    dressFpArms(meshes, R, L);
-    fpSkinU = skinUniforms(root, 0.06, cosOf[ME]); fpSkinU.uHelOn.value = 0;
-    const fpMet = !!(cosOf[ME] && cosOf[ME].suit && cosOf[ME].suit.pat === "metal");
-    for (const o of meshes) { if (o.material.envMap) o.material.envMapIntensity = fpMet ? 1.15 : 0.22; o.material.onBeforeCompile = sh => skinShader(sh, fpSkinU); o.material.customProgramCacheKey = () => "fpArmSkV2"; o.material.needsUpdate = true; }
     root.rotation.y = Math.PI; root.scale.setScalar(FP_S);
     root.userData.fp = true; root.visible = false;
     camera.add(root);
@@ -3046,17 +3301,21 @@ vec3 isleSkin(vec3 c, out float met) {
     const half = new THREE.Quaternion().slerp(tw, 0.5);
     setWQ(a.fa, fq.premultiply(half));
     setWQ(a.hd, hq);
-    // 손가락: 손바닥 쪽으로 굽힘(오른 검지는 방아쇠에 살짝)
-    const n = _v3.crossVectors(along, palm).normalize(), cv = CURL[mk.pose] || CURL.wrap;
-    a.fing.forEach((ch, fi) => ch.forEach((b, j) => { b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(n, cv[fi][j])); setWQ(b, _q2); }));
-    const fist = mk.pose === "fist";
-    const tk = fist ? [1.0, 0.9, 0.7] : [0.55, 0.45, 0.35];
-    a.thumb.forEach((b, j) => {
-      const c = (a.thumb[j + 1] || null); const td = c ? c.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize() : along;
-      // 주먹: 엄지 첫 마디를 손 방향 축으로 돌려 검지 위로 접음(엄지 내림처럼 안 보이게)
-      const ax = j === 0 ? (fist ? along.clone().multiplyScalar(-1) : new THREE.Vector3().crossVectors(td, palm).normalize()) : n;
-      b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(ax, tk[j])); setWQ(b, _q2);
-    });
+    // 손가락: 자세별 굽힘(관절 장갑 손 handObj 또는 기존 스켈레톤 손가락 뼈)
+    if (a.handObj) {
+      applyHandPose(a.handObj, mk.pose || "grip");
+    } else {
+      const n = _v3.crossVectors(along, palm).normalize(), cv = CURL[mk.pose] || CURL.wrap;
+      a.fing.forEach((ch, fi) => ch.forEach((b, j) => { b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(n, cv[fi][j])); setWQ(b, _q2); }));
+      const fist = mk.pose === "fist";
+      const tk = fist ? [1.0, 0.9, 0.7] : [0.55, 0.45, 0.35];
+      a.thumb.forEach((b, j) => {
+        const c = (a.thumb[j + 1] || null); const td = c ? c.getWorldPosition(new THREE.Vector3()).sub(b.getWorldPosition(new THREE.Vector3())).normalize() : along;
+        // 주먹: 엄지 첫 마디를 손 방향 축으로 돌려 검지 위로 접음(엄지 내림처럼 안 보이게)
+        const ax = j === 0 ? (fist ? along.clone().multiplyScalar(-1) : new THREE.Vector3().crossVectors(td, palm).normalize()) : n;
+        b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(ax, tk[j])); setWQ(b, _q2);
+      });
+    }
   }
   function updateFpRig() {
     const r = fpRig; if (!r) return;
@@ -3129,7 +3388,7 @@ vec3 isleSkin(vec3 c, out float met) {
   function propOn(k, parent, x, y, z, rx = 0, ry = 0, rz = 0) { const p = prop(k); if (p.parent !== parent) parent.add(p); p.position.set(x, y, z); p.rotation.set(rx, ry, rz); p.visible = true; return p; }
   function propsOff() { for (const k in PROP) PROP[k].visible = false; }
   // 손 표식을 처음 자리로(매 그림 처음에)
-  function mkReset(mk) { if (!mk) return; mk.o.position.copy(mk.o.userData.rest); mk.along.copy(mk.along0); mk.palm.copy(mk.palm0); }
+  function mkReset(mk) { if (!mk) return; mk.o.position.copy(mk.o.userData.rest); mk.along.copy(mk.along0); mk.palm.copy(mk.palm0); if (mk.pose0) mk.pose = mk.pose0; else mk.pose0 = mk.pose; }
   // 총 안 좌표(pos·손가락·손바닥 방향)로 w 만큼 옮김
   const _ta = [0, 0, 0];
   function mkSet(mk, pos, along, palm, w = 1) {
@@ -3168,9 +3427,11 @@ vec3 isleSkin(vec3 c, out float met) {
       const la = side ? trk(u, [[0, Lal], [0.1, MAL], [0.66, MAL], [0.74, Lal]]) : trk(u, [[0, Lal], [0.1, MAL], [0.66, MAL], [0.71, CAL], [0.82, CAL], [0.9, Lal]]);
       const lpm = side ? trk(u, [[0, Lpl], [0.1, MPL], [0.66, MPL], [0.74, Lpl]]) : trk(u, [[0, Lpl], [0.1, MPL], [0.66, MPL], [0.71, CPL], [0.82, CPL], [0.9, Lpl]]);
       mkSet(L, lp, la, lpm, w);
+      if (L && w > 0.35 && u > 0.08 && u < 0.70) L.pose = "mag";   // 탄창을 쥘 때 손가락 자세를 탄창 파지로 전환
       if (side && R) {
         const RC = [CH[0] + 0.006, CH[1] + 0.006, CH[2] + 0.004], RCB = v3(RC, [0, 0, ch.slide]);
         mkSet(R, trk(u, [[0, R0], [0.66, R0], [0.73, RC], [0.79, RCB], [0.81, RCB], [0.9, R0]]), trk(u, [[0, Ral], [0.66, Ral], [0.72, [-0.25, -0.45, -1]], [0.82, [-0.25, -0.45, -1]], [0.9, Ral]]), trk(u, [[0, Rpl], [0.66, Rpl], [0.72, [-1, -0.1, 0.2]], [0.82, [-1, -0.1, 0.2]], [0.9, Rpl]]), w);
+        if (w > 0.35 && u > 0.70 && u < 0.86) R.pose = "mag";
       }
       if (mag) {   // 탄창: 0.14~0.6 은 손에 붙음(손이 화면 밖일 땐 숨김 = 새 탄창으로 바뀜)
         const on = u > 0.135 && u < 0.6;
@@ -3425,8 +3686,8 @@ vec3 isleSkin(vec3 c, out float met) {
     const R = vm && vm.userData.ik && vm.userData.ik.R;
     // 12/19 BK '수류탄 잡은 모습이 어색': 주먹 위에 얹혀 있던 수류탄 → 손바닥을 위·안쪽으로 돌려 손가락으로 감싸 쥠(연막탄 같음)
     if (R && R.pose !== "fist" && R.pose !== "nade") R._p0 = R.pose;
-    if (R) { const on = !!k && vmId === "fist"; if (on && R.pose !== "nade") { R.pose = "nade"; R._pa = R.palm0.clone(); R._al = R.along0.clone(); R.palm0.set(-0.75, 0.62, 0.1).normalize(); R.along0.set(-0.1, 0.42, -1).normalize(); R.palm.copy(R.palm0); R.along.copy(R.along0); }
-      else if (!on && R.pose === "nade") { R.pose = "fist"; if (R._pa) { R.palm0.copy(R._pa); R.along0.copy(R._al); R.palm.copy(R.palm0); R.along.copy(R.along0); } } }
+    if (R) { const on = !!k && vmId === "fist"; if (on && R.pose !== "nade") { R.pose = "nade"; R.pose0 = "nade"; R._pa = R.palm0.clone(); R._al = R.along0.clone(); R.palm0.set(-0.75, 0.62, 0.1).normalize(); R.along0.set(-0.1, 0.42, -1).normalize(); R.palm.copy(R.palm0); R.along.copy(R.along0); }
+      else if (!on && R.pose === "nade") { R.pose = "fist"; R.pose0 = "fist"; if (R._pa) { R.palm0.copy(R._pa); R.along0.copy(R._al); R.palm.copy(R.palm0); R.along.copy(R.along0); } } }
     if (!k || !vm || vmId !== "fist") return;
     const host = vm.userData.fistR || vm;
     let m = heldNade[k];
@@ -6050,6 +6311,7 @@ vec3 isleSkin(vec3 c, out float met) {
     if (pvHold) return;   // 꾸미기 창이 열린 동안(미리보기가 본 렌더러를 씀) 섬 그리기 쉼
     if (Q.cap && now) { if (now - Q.lastDraw < 1000 / Q.cap - 4) return; Q.lastDraw = now; }   // 30fps 고정: 이번 장은 건너뜀(시간은 다음 장에 한꺼번에 셈)
     frameNo++;
+    if (!bg3dReady) { bg3dReady = true; const se = $("start"); if (se) se.classList.remove("bg-fast"); }
     if (goFrames < 99 && ++goFrames === 3) $("loading-go").classList.add("hidden");
     // 느린 기기에서도 게임 시간은 실제 시간대로(고정 1/60초 간격을 여러 번), 그림 쪽 흔들림만 0.05초로 자름
     const realDt = Math.min(0.5, clock.getDelta());
