@@ -314,7 +314,7 @@
     if (Q.grace > 0) { Q.uft.length = 0; return; }
     Q.uft.push(dt); let sum = 0; for (const x of Q.uft) sum += x; if (sum < 1) return;
     const sr = Q.uft.slice().sort((a, b) => a - b), fps = 1 / Math.max(1e-3, sr[sr.length >> 1]); Q.uft.length = 0;
-    if (fps < 45) { if (++Q.ubad >= 2) { Q.ultra = false; if (post) post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; applyQuality(); } } else Q.ubad = 0;
+    if (fps < 45) { if (++Q.ubad >= 2) { Q.ultra = false; Q.ultraSh = false; if (post) { post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; post.taaOn = false; post.mat.uniforms.tDiffuse.value = post.rt.texture; } applyQuality(); } } else Q.ubad = 0;
   }
   function autoQuality(dt) {
     if (Q.ultra) ultraWatch(dt);
@@ -443,14 +443,14 @@
   // 판의 모든 물체(멀리 있어 지금은 숨긴 것까지)의 셰이더를 미리 번역 → 내려가며 섬이 처음 보일 때 멈추지 않게. 번역은 그래픽 쪽에서 따로 돌아 화면은 안 굳음
   window.__isleWarm = () => warmShaders();
   // 12/17: 후처리를 켠 판은 장면을 렌더 타깃(선형 색·톤매핑 없음)에 그림 → 셰이더도 그 타깃을 묶고 번역해야 같은 셰이더가 됨(전엔 화면용으로 번역돼 숨은 연기·폭발이 처음 보일 때 다시 번역 = 멈춤)
-  function fxLights() { scene.traverse(o => { if (o.isLight) o.layers.enable(FX_LAYER); }); }   // 연기 패스도 같은 빛 수 → 같은 셰이더(새로 번역 안 함)
+  function fxLights() { scene.traverse(o => { if (o.isLight) { o.layers.enable(FX_LAYER); o.layers.enable(VM_LAYER); } }); }   // 연기·1인칭 패스도 같은 빛 수 → 같은 셰이더(새로 번역 안 함)
   function warmCompile(screen) {
     fxLights();
     const pp = !screen && !Q.noPost && renderer.capabilities.isWebGL2 ? ensurePost() : null;
     if (pp) renderer.setRenderTarget(pp.rt);
     try { renderer.compile(scene, camera); } catch (e) {}
     if (pp) renderer.setRenderTarget(null);
-    if (pp && Q.ultra) { try { renderer.compile(pp.qs, pp.qc); if (pp.aoQs) { renderer.setRenderTarget(pp.aoRT); renderer.compile(pp.aoQs, pp.qc); renderer.setRenderTarget(null); maskPass(); renderer.setRenderTarget(null); } } catch (e) {} }   // 최상 후처리 셰이더(AO)도 미리 번역
+    if (pp && Q.ultra) { try { renderer.compile(pp.qs, pp.qc); if (pp.taaQs) { renderer.setRenderTarget(pp.taaRT[0]); renderer.compile(pp.taaQs, pp.qc); renderer.setRenderTarget(null); } if (pp.aoQs) { renderer.setRenderTarget(pp.aoRT); renderer.compile(pp.aoQs, pp.qc); renderer.setRenderTarget(null); maskPass(); renderer.setRenderTarget(null); } } catch (e) {} }   // 최상 후처리 셰이더(AO·TAA)도 미리 번역
   }
   function warmShaders() {
     if (!renderer || !scene) return;
@@ -473,6 +473,7 @@
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
+    if (post) post.taaReset = 1;
     idleWarm();   // 시작 화면에서 다 못 끝냈으면 이어서
     Q.grace = 5;   // 시작 직후 5초는 자동 화질이 단계를 바꾸지 않음(첫 장면 준비로 잠깐 느린 걸 '느린 폰'으로 오해해 그림자를 껐다 켜며 더 끊기던 것)
     if (vis && vis.fogBase) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * (vis.fogQ || 1));
@@ -4897,10 +4898,60 @@ vec3 isleSkin(vec3 c) {
       const aqs = new THREE.Scene(); aqs.add(aq);
       mat.uniforms.tAO.value = aoRT.texture; mat.uniforms.uAOsz.value.set(aw, ah);
       post.aoRT = aoRT; post.aoMat = aoMat; post.aoQs = aqs; post.maskRT = maskRT; post.maskMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+      // 12/19 PC 최상 2단계 TAA: Halton 지터 + 이전 프레임 재투영 + YCoCg 3x3 이웃 범위 자르기 + 움직임 비례 블렌드 감소(직접 작성)
+      const taaOpts = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+      const taaRT = [new THREE.WebGLRenderTarget(size.x, size.y, taaOpts), new THREE.WebGLRenderTarget(size.x, size.y, taaOpts)];
+      const taaMat = new THREE.ShaderMaterial({
+        uniforms: {
+          tCurr: { value: rt.texture }, tPrev: { value: taaRT[1].texture }, tDepth: { value: rt.depthTexture },
+          uInvVP: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() },
+          uTexel: { value: new THREE.Vector2(1 / size.x, 1 / size.y) }, uRes: { value: new THREE.Vector2(size.x, size.y) },
+          uReset: { value: 1 },
+        },
+        vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+        fragmentShader: `
+          uniform sampler2D tCurr, tPrev, tDepth;
+          uniform mat4 uInvVP, uPrevVP;
+          uniform vec2 uTexel, uRes;
+          uniform float uReset;
+          varying vec2 vUv;
+          vec3 toYCoCg(vec3 c){ float co = c.r - c.b; float t = c.b + co * 0.5; float cg = c.g - t; float y = t + cg * 0.5; return vec3(y, co, cg); }
+          vec3 toRGB(vec3 c){ float t = c.x - c.z * 0.5; float g = c.z + t; float b = t - c.y * 0.5; float r = b + c.y; return max(vec3(r, g, b), 0.0); }
+          void main(){
+            vec3 curr = texture2D(tCurr, vUv).rgb;
+            if (uReset > 0.5) { gl_FragColor = vec4(curr, 1.0); return; }
+            float d = texture2D(tDepth, vUv).x;
+            vec4 clip = vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+            vec4 wpos = uInvVP * clip;
+            vec4 pclip = uPrevVP * (wpos / max(abs(wpos.w), 1e-6));
+            vec2 puv = (pclip.xy / max(abs(pclip.w), 1e-6)) * 0.5 + 0.5;
+            if (puv.x < 0.0 || puv.x > 1.0 || puv.y < 0.0 || puv.y > 1.0 || pclip.w <= 0.0) { gl_FragColor = vec4(curr, 1.0); return; }
+            vec3 m1 = vec3(0.0), m2 = vec3(0.0), mn = vec3(1e9), mx = vec3(-1e9);
+            for (int iy = -1; iy <= 1; iy++) for (int ix = -1; ix <= 1; ix++) {
+              vec3 s = toYCoCg(texture2D(tCurr, vUv + vec2(float(ix), float(iy)) * uTexel).rgb);
+              m1 += s; m2 += s * s; mn = min(mn, s); mx = max(mx, s);
+            }
+            m1 /= 9.0; vec3 sig = sqrt(max(m2 / 9.0 - m1 * m1, vec3(0.0)));
+            vec3 lo = max(mn, m1 - sig * 1.25), hi = min(mx, m1 + sig * 1.25);
+            vec3 prevY = toYCoCg(texture2D(tPrev, puv).rgb);
+            vec3 currY = toYCoCg(curr);
+            vec3 prevC = toRGB(clamp(prevY, lo, hi));
+            float vel = length((puv - vUv) * uRes);
+            float lDiff = abs(currY.x - prevY.x) / max(0.08, max(currY.x, prevY.x));
+            float alpha = clamp(0.14 + vel * 0.055 + smoothstep(0.32, 0.85, lDiff) * 0.55, 0.14, 0.88);
+            gl_FragColor = vec4(mix(prevC, curr, alpha), 1.0);
+          }`,
+        depthTest: false, depthWrite: false,
+      });
+      const tq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), taaMat); tq.frustumCulled = false;
+      const tqs = new THREE.Scene(); tqs.add(tq);
+      post.taaRT = taaRT; post.taaMat = taaMat; post.taaQs = tqs; post.taaIdx = 0; post.taaF = 0; post.taaReset = 1; post.taaOn = true;
+      post.taaVP = new THREE.Matrix4(); post.taaPrevVP = new THREE.Matrix4();
     }
     return post;
   }
-  const _ps = { x: 0, y: 0 }, MASK_LAYER = 6, _mkCC = new Float32Array(4);
+  const _ps = { x: 0, y: 0 }, MASK_LAYER = 6, VM_LAYER = 7, _mkCC = new Float32Array(4), _vmVis = [];
+  const HALTON8 = [[-0.5, -0.1667], [-0.25, 0.1667], [0.25, -0.3889], [-0.375, -0.0556], [0.125, 0.2778], [-0.125, -0.2778], [0.375, 0.0556], [-0.4375, 0.3889]];
   // 12/17 PC 최상: 병사(리그)만 따로 깊이를 그려 AO 가 병사 픽셀을 비켜 가게 함(층 6, 그림자·배경 없이 반해상도)
   function maskPass() {
     if (!post || !post.maskRT) return;
@@ -4934,7 +4985,7 @@ vec3 isleSkin(vec3 c) {
     const fxOn = _fxMats.length && ((smokeFx && smokeFx.mesh.visible) || (blast && blast.bb.mesh.visible));
     if (Q.noPost || !ensurePost()) { for (const m of _fxMats) m.uniforms.uSoft.value = 0; if (fxOn) camera.layers.enable(FX_LAYER); renderer.render(scene, camera); camera.layers.disable(FX_LAYER); return; }
     const size = renderer.getDrawingBufferSize(_psV || (_psV = new THREE.Vector2()));
-    if (size.x !== post.w || size.y !== post.h) { post.rt.depthTexture.image.width = size.x; post.rt.depthTexture.image.height = size.y; post.rt.setSize(size.x, size.y); post.srt.setSize(size.x, size.y); if (post.aoRT) { const aw = Math.max(1, size.x >> 1), ah = Math.max(1, size.y >> 1); post.aoRT.setSize(aw, ah); post.maskRT.setSize(aw, ah); post.aoMat.uniforms.uSz.value.set(aw, ah); post.mat.uniforms.uAOsz.value.set(aw, ah); } post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
+    if (size.x !== post.w || size.y !== post.h) { post.rt.depthTexture.image.width = size.x; post.rt.depthTexture.image.height = size.y; post.rt.setSize(size.x, size.y); post.srt.setSize(size.x, size.y); if (post.aoRT) { const aw = Math.max(1, size.x >> 1), ah = Math.max(1, size.y >> 1); post.aoRT.setSize(aw, ah); post.maskRT.setSize(aw, ah); post.aoMat.uniforms.uSz.value.set(aw, ah); post.mat.uniforms.uAOsz.value.set(aw, ah); } if (post.taaRT) { post.taaRT[0].setSize(size.x, size.y); post.taaRT[1].setSize(size.x, size.y); post.taaMat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); post.taaMat.uniforms.uRes.value.set(size.x, size.y); post.taaReset = 1; } post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
     const u = post.mat.uniforms;
     u.uTime.value = performance.now() / 1000;
     if (u.uAO.value > 0.5 && post.aoMat) { const au = post.aoMat.uniforms; u.uNear.value = au.uNear.value = camera.near; u.uFar.value = au.uFar.value = camera.far; au.uP.value.set(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]); au.uUp.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); }
@@ -4942,14 +4993,59 @@ vec3 isleSkin(vec3 c) {
     const z = st.zone, f = spectate || player;
     u.uZone.value = (!player.alive && !spectate) ? 0 : (Math.hypot(f.x - z.x, f.z - z.z) > z.r ? 1 : 0);   // 탈락 카메라엔 밀물 색 씌우지 않음
     u.uLow.value = !player.alive && !spectate ? Math.min(1, deathT) : 0;
-    // 렌더 타깃엔 선형 색(톤매핑은 화면에 그릴 때만 three 가 적용) → 마지막 사각형에서 톤매핑·sRGB
-    renderer.setRenderTarget(post.rt);
-    renderer.render(scene, camera);
+    const useTAA = !!(Q.ultra && post.taaRT && post.taaOn);
+    _vmVis.length = 0;
+    if (useTAA) {
+      // 1인칭 팔·총은 TAA 지터/누적에서 빼고 마지막에 선명하게 덮어 그림(잔상 0)
+      const smkCov = smokeFx && smokeFx.cover;
+      for (let i = 0; i < camera.children.length; i++) {
+        const ch = camera.children[i];
+        if (!ch.isLight && ch !== smkCov && ch.visible) { _vmVis.push(ch); ch.visible = false; }
+      }
+      camera.updateMatrixWorld();
+      post.taaVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      post.taaMat.uniforms.uInvVP.value.copy(post.taaVP).invert();
+      post.taaMat.uniforms.uPrevVP.value.copy(post.taaPrevVP);
+      const j = HALTON8[post.taaF++ & 7];
+      const pe = camera.projectionMatrix.elements, p8 = pe[8], p9 = pe[9];
+      pe[8] = p8 + j[0] * 2 / size.x; pe[9] = p9 + j[1] * 2 / size.y;
+      renderer.setRenderTarget(post.rt);
+      renderer.render(scene, camera);
+      pe[8] = p8; pe[9] = p9;
+    } else {
+      // 렌더 타깃엔 선형 색(톤매핑은 화면에 그릴 때만 three 가 적용) → 마지막 사각형에서 톤매핑·sRGB
+      renderer.setRenderTarget(post.rt);
+      renderer.render(scene, camera);
+    }
     if (u.uAO.value > 0.5 && post.aoRT) { maskPass(); renderer.setRenderTarget(post.aoRT); renderer.render(post.aoQs, post.qc); }   // 최상: AO 판
     u.uSmk.value = fxOn ? 1 : 0;
     if (fxOn) fxPass(size);
+    if (useTAA) {
+      const dst = post.taaRT[post.taaIdx], src = post.taaRT[1 - post.taaIdx];
+      post.taaMat.uniforms.tPrev.value = src.texture;
+      post.taaMat.uniforms.uReset.value = post.taaReset ? 1 : 0;
+      renderer.setRenderTarget(dst);
+      renderer.render(post.taaQs, post.qc);
+      post.taaPrevVP.copy(post.taaVP);
+      post.taaIdx = 1 - post.taaIdx;
+      post.taaReset = 0;
+      u.tDiffuse.value = dst.texture;
+    } else {
+      u.tDiffuse.value = post.rt.texture;
+    }
     renderer.setRenderTarget(null);
     renderer.render(post.qs, post.qc);
+    if (_vmVis.length) {
+      if (!fxPass.lit) { fxPass.lit = true; fxLights(); }
+      for (let i = 0; i < _vmVis.length; i++) { _vmVis[i].visible = true; _vmVis[i].traverse(o => o.layers.enable(VM_LAYER)); }
+      const au = renderer.shadowMap.autoUpdate, nu = renderer.shadowMap.needsUpdate, bg = scene.background, ac = renderer.autoClear;
+      renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; scene.background = null; renderer.autoClear = false;
+      renderer.clearDepth();
+      camera.layers.set(VM_LAYER);
+      renderer.render(scene, camera);
+      camera.layers.set(0);
+      renderer.autoClear = ac; scene.background = bg; renderer.shadowMap.autoUpdate = au; renderer.shadowMap.needsUpdate = nu;
+    }
   }
   let _psV = null;
 
@@ -5208,7 +5304,7 @@ vec3 isleSkin(vec3 c) {
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = (m.getObjectByName('DEF-handR') || m.getObjectByName('mixamorigRightHand')).getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     progs() { return renderer.info.programs ? renderer.info.programs.length : -1; },   // 셰이더 수(초반 렉 시험)
-    setUltra(on, ao = true) { Q.ultraLock = true; Q.ultra = !!on && !MOBILE; Q.ultraSh = Q.ultra; if (post) { post.mat.uniforms.uAO.value = Q.ultra && ao ? 1 : 0; post.mat.uniforms.uBL.value = Q.ultra ? 1 : 0; } applyQuality(); return Q.ultra; },   // 시험용: 최상 켬/끔(AO 만 끄기 가능). 자동 강등 잠금
+    setUltra(on, ao = true) { Q.ultraLock = true; Q.ultra = !!on && !MOBILE; Q.ultraSh = Q.ultra; if (post) { post.mat.uniforms.uAO.value = Q.ultra && ao ? 1 : 0; post.mat.uniforms.uBL.value = Q.ultra ? 1 : 0; post.taaOn = Q.ultra; post.taaReset = 1; if (!Q.ultra) post.mat.uniforms.tDiffuse.value = post.rt.texture; } applyQuality(); return Q.ultra; },   // 시험용: 최상 켬/끔(AO 만 끄기 가능). 자동 강등 잠금
     perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, qStart: Q.qStart, drs: Q.drs, mode: Q.mode, ultra: Q.ultra, depthTex: !!(post && post.rt.depthTexture), pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
     // 한 장면 그리기 호출을 종류별로(성능 점검용): S: = 그림자 그리기
     perfBreak() {
