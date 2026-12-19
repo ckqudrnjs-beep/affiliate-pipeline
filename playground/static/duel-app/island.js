@@ -763,6 +763,9 @@ ${orig}
     };
     ["pointerdown", "keydown", "touchend", "click"].forEach(ev => window.addEventListener(ev, wake, true));
   })();
+  // 12/19: 첫 준비(섬 만들기·그림 준비)가 끝나면 3D 를 서서히 보임. 늦어도 7초 뒤엔 보임
+  function showCanvas() { const c = $("c"); if (c && c.classList.contains("warming")) setTimeout(() => c.classList.remove("warming"), 250); }
+  setTimeout(showCanvas, 7000);
   function idleWarm() {
     if (!warmJobs) {
       warmJobs = [];
@@ -774,7 +777,7 @@ ${orig}
       // 12/19 9차: 차 모델(jeep/moto)은 시작 버튼을 막지 않고, 차가 있는 모드(섬·소금장터)일 때만 뒤에서 받음
       warmJobs.push(() => { if (!S.isDuelMode(soloMode) && window.ISLE_VEH && !window.ISLE_VEH.ready) window.ISLE_VEH.load().then(ok => { if (ok && st && !st.duel && scene && window.ISLE_VEH && !window.ISLE_VEH.root()) window.ISLE_VEH.build(st, scene, { mobile: LIGHT }); }); });
       const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
-      const run = dl => { let n = 0; while (warmJobs.length && (n++ === 0 || dl.timeRemaining() > 6)) { try { warmJobs.shift()(); } catch (e) {} } if (warmJobs.length) ric(run, { timeout: 300 }); };
+      const run = dl => { let n = 0; while (warmJobs.length && (n++ === 0 || dl.timeRemaining() > 6)) { try { warmJobs.shift()(); } catch (e) {} } if (warmJobs.length) ric(run, { timeout: 300 }); else showCanvas(); };
       ric(run, { timeout: 300 });
     }
   }
@@ -924,7 +927,7 @@ ${orig}
     document.body.classList.remove("result");
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
-    started = true; inMatch = true; clearKeys(); grabFocus();
+    started = true; inMatch = true; clearKeys(); grabFocus(); showCanvas();
     wSwapT = 0;
     if (!MOBILE) {
       let seen = false; try { seen = localStorage.getItem("isleKeyTipSeen") === "1"; if (!seen) localStorage.setItem("isleKeyTipSeen", "1"); } catch (e) {}
