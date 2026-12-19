@@ -1346,7 +1346,7 @@ ${orig}
   // 12/17 BK '꾸미기 스킨 … 그럴 듯하게': 군복마다 무늬 종류(pat)가 다름 — 모두 우리가 만든 무늬(실제 군·다른 게임 무늬 아님). p = 쉬는 자세 몸 좌표(m) → 솔기 없음, 움직여도 무늬가 천에 붙어 있음
   //  frond 야자잎 조각(섬 잎 모양, 이끼·청록·모래) · brush 붓질(가로로 긴 거친 획) · wave 물결 띠 · speck 고운 알갱이(모래·눈) · frag 각진 조각
   const SKIN_PAT = { frond: 0, brush: 1, wave: 2, speck: 3, frag: 4, metal: 5, tiger: 6, dragon: 7 };
-  const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat;
+  const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat, uSkMet;
 vec3 skH3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
 float skGd(vec3 i, vec3 f, vec3 o) { return dot(skH3(i + o) * 2.0 - 1.0, f - o); }
 float skG(vec3 p) { vec3 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -1445,7 +1445,18 @@ vec3 skPat(vec3 p, float h) {
   sc = mix(sc, D, shd * 0.45);
   return mix(sc, C, clamp(rim * (0.65 + 0.35 * varN), 0.0, 0.95));
 }
-vec3 isleSkin(vec3 c) {
+vec3 skMetalSheen(vec3 N, vec3 V, vec3 p, vec3 hiCol, float amt) {
+  vec3 h1 = normalize(V + normalize(vec3(0.45, 0.78, 0.42)));
+  vec3 h2 = normalize(V + normalize(vec3(-0.55, 0.46, -0.68)));
+  float aniso = 0.82 + 0.18 * sin(dot(p, vec3(11.0, 29.0, 9.0)));
+  float sp = pow(max(dot(N, h1), 0.0), 30.0) * 0.78 + pow(max(dot(N, h2), 0.0), 18.0) * 0.30;
+  vec3 R = reflect(-V, N);
+  float band = smoothstep(0.68, 0.96, abs(sin((R.y * 2.4 + R.x * 1.15) * 3.14159))) * 0.24;
+  float fr = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.38;
+  return mix(hiCol, vec3(1.0), 0.34) * (sp * aniso + band + fr) * amt;
+}
+vec3 isleSkin(vec3 c, out float met) {
+  met = 0.0;
   if (uSkOn + uHelOn < 0.5) return c;
   float w = smoothstep(0.0, 0.015, c.g - c.r * 0.92) * smoothstep(0.0, 0.015, c.g - c.b * 1.15) * step(0.004, c.g);
   if (w <= 0.0) return c;
@@ -1454,14 +1465,18 @@ vec3 isleSkin(vec3 c) {
   float hh = (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y;
   vec3 o = c;
   if (uHelOn > 0.5 && hh > uSkHel) o = uHel * k * (0.9 + 0.1 * skG(p / 0.04) + 0.05 * skG(p / 0.011));   // 헬멧 천 덮개: 아주 옅은 얼룩·결
-  else if (uSkOn > 0.5) o = skPat(p, h) * k;
+  else if (uSkOn > 0.5) { o = skPat(p, h) * k; if (uSkMet > 0.5) met = w; }
   return mix(c, o, w);
 }
 `;
   function skinShader(sh, U) {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = "varying vec3 vSkP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position;");
-    sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = isleSkin(diffuseColor.rgb);");
+    sh.fragmentShader = SKIN_GLSL + sh.fragmentShader
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat skMetM = 0.0;\ndiffuseColor.rgb = isleSkin(diffuseColor.rgb, skMetM);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.22, skMetM);")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.88, skMetM);")
+      .replace("#include <opaque_fragment>", "if (skMetM > 0.01) outgoingLight += skMetalSheen(normalize(normal), normalize(vViewPosition), vSkP * uSkS, uSkC, skMetM);\n#include <opaque_fragment>");
   }
   // 몸 기하(쉬는 자세 좌표)에서 위 방향·키를 재서 얼룩 크기(약 20cm)와 헬멧 높이를 정함. 한 번 재서 기하에 기억
   function skinUniforms(root, ref, cos) {
@@ -1473,14 +1488,14 @@ vec3 isleSkin(vec3 c) {
     }
     if (!B) B = { up: new THREE.Vector3(0, 1, 0), min: 0, len: 1.8 };
     const U = { uSkA: { value: new THREE.Color() }, uSkB: { value: new THREE.Color() }, uSkC: { value: new THREE.Color() }, uSkD: { value: new THREE.Color() }, uHel: { value: new THREE.Color() }, uSkOn: { value: 0 }, uHelOn: { value: 0 },
-      uSkRef: { value: ref }, uSkS: { value: 1.8 / B.len }, uSkPat: { value: 0 }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) } };
+      uSkRef: { value: ref }, uSkS: { value: 1.8 / B.len }, uSkPat: { value: 0 }, uSkMet: { value: 0 }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) } };
     setSkin(U, cos);
     return U;
   }
   const SKIN_HELMET_H = 0.885;   // 몸 높이의 몇 % 위가 헬멧
   function setSkin(U, cos) {
     const s = cos && cos.suit, h = cos && cos.helmet;
-    U.uSkOn.value = s ? 1 : 0; U.uHelOn.value = h ? 1 : 0;
+    U.uSkOn.value = s ? 1 : 0; U.uHelOn.value = h ? 1 : 0; U.uSkMet.value = s && s.pat === "metal" ? 1 : 0;
     if (s) { U.uSkA.value.set(s.a); U.uSkB.value.set(s.b); U.uSkC.value.set(s.c); if (s.d) U.uSkD.value.set(s.d); else U.uSkD.value.copy(U.uSkB.value).multiplyScalar(0.42); U.uSkPat.value = SKIN_PAT[s.pat] || 0; }
     if (h) U.uHel.value.set(h.col);
   }
@@ -1497,17 +1512,24 @@ vec3 isleSkin(vec3 c) {
       const m = base.clone();
       const U = {
         uSkA: { value: cA }, uSkB: { value: cB }, uSkC: { value: cC }, uSkD: { value: cD }, uHel: { value: _gunHel || (_gunHel = new THREE.Color("#000000")) },
-        uSkOn: { value: 1 }, uHelOn: { value: 0 }, uSkRef: { value: 0.08 }, uSkS: { value: 2.6 }, uSkPat: { value: Math.max(0, pat) },
-        uSkHel: { value: 9 }, uSkUp: { value: _gunUp || (_gunUp = new THREE.Vector3(0, 1, 0)) }, uSkBox: { value: _gunBox || (_gunBox = new THREE.Vector2(0, 1)) }, uFinAmt: { value: amt }, uFinPat: { value: pat >= 0 ? 1 : 0 },
+        uSkOn: { value: 1 }, uHelOn: { value: 0 }, uSkRef: { value: 0.08 }, uSkS: { value: 2.6 }, uSkPat: { value: Math.max(0, pat) }, uSkMet: { value: it.metal ? 1 : 0 },
+        uSkHel: { value: 9 }, uSkUp: { value: _gunUp || (_gunUp = new THREE.Vector3(0, 1, 0)) }, uSkBox: { value: _gunBox || (_gunBox = new THREE.Vector2(0, 1)) }, uFinAmt: { value: amt }, uFinPat: { value: pat >= 0 ? 1 : 0 }, uFinMet: { value: it.metal ? 1 : 0 },
       };
-      if (it.metal) { m.metalness = isMetal ? 0.88 : 0.78; m.roughness = isMetal ? 0.24 : 0.30; }
+      if (it.metal) {
+        m.metalness = isMetal ? 0.94 : 0.86; m.roughness = isMetal ? 0.19 : 0.25;
+        m.userData.metEnv = isMetal ? 1.38 : 1.18;
+        if (envMap) { m.envMap = envMap; m.envMapIntensity = m.userData.metEnv; }
+      }
       m.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, U);
         sh.vertexShader = "varying vec3 vSkP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position;");
-        sh.fragmentShader = SKIN_GLSL + "uniform float uFinAmt, uFinPat;\n" + sh.fragmentShader.replace("#include <color_fragment>",
-          "#include <color_fragment>\n{ vec3 gp = vSkP * uSkS; vec3 colP = uFinPat > 0.5 ? skPat(gp, dot(gp, uSkUp)) : uSkA; float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, colP * clamp(l / 0.03, 0.58, 1.75), uFinAmt); }");
+        sh.fragmentShader = SKIN_GLSL + "uniform float uFinAmt, uFinPat, uFinMet;\n" + sh.fragmentShader
+          .replace("#include <color_fragment>",
+            "#include <color_fragment>\n{ vec3 gp = vSkP * uSkS; vec3 colP = uFinPat > 0.5 ? skPat(gp, dot(gp, uSkUp)) : uSkA; float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, colP * clamp(l / 0.03, 0.58, 1.75), uFinAmt); }")
+          .replace("#include <opaque_fragment>",
+            "if (uFinMet > 0.5) outgoingLight += skMetalSheen(normalize(normal), normalize(vViewPosition), vSkP * uSkS, uSkC, uFinAmt);\n#include <opaque_fragment>");
       };
-      m.customProgramCacheKey = () => "gunFinPatV1";
+      m.customProgramCacheKey = () => "gunFinPatV2";
       return m;
     };
     const baseAmt = it.amt || 0.88;
@@ -1741,13 +1763,15 @@ vec3 isleSkin(vec3 c) {
       hipT.position.copy(_hp.sub(arm.position).applyQuaternion(invArmQ).divide(arm.scale));
     };
     const mats = [], rimU = { value: 1 }, liftU = { value: 0 };
-    let ref = null; const skU = skinUniforms(body, 0.09, f ? cosOf[f.id] : cosOf[ME]);   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
+    const fCos = f ? cosOf[f.id] : cosOf[ME], fMet = !!(fCos && fCos.suit && fCos.suit.pat === "metal");
+    let ref = null; const skU = skinUniforms(body, 0.09, fCos);   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
     body.traverse(o => {
       if (!o.isMesh) return;
       const m = o.material.clone(); mats.push(m);   // 봇마다 재질(맞을 때 번쩍임·테두리 빛), 기하·그림은 공유
       m.roughness = 0.8; m.metalness = 0;
+      if (envMap && fMet) { m.envMap = envMap; m.envMapIntensity = 1.15; }
       m.onBeforeCompile = sh => { skinShader(sh, skU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.uniforms.uTop = rigTop(rimU); sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC; uniform float uTop;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift + vec3(1.0, 0.96, 0.88) * pow(clamp(normalize(normal).y, 0.0, 1.0), 2.0) * uTop; }\n#include <opaque_fragment>"); };
-      m.customProgramCacheKey = () => "soldierRimMskV3";   // r1(12/16): 밝은 테두리 빛(fresnel³×0.35, 15m 밖에서 서서히 — 30m 적이 벽에 묻히지 않게, 모든 지도)
+      m.customProgramCacheKey = () => "soldierRimMskV4";   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -2366,7 +2390,8 @@ vec3 isleSkin(vec3 c) {
     const R = side("Right", -1), L = side("Left", 1);
     dressFpArms(meshes, R, L);
     fpSkinU = skinUniforms(root, 0.06, cosOf[ME]); fpSkinU.uHelOn.value = 0;
-    for (const o of meshes) { o.material.onBeforeCompile = sh => skinShader(sh, fpSkinU); o.material.customProgramCacheKey = () => "fpArmSk"; o.material.needsUpdate = true; }
+    const fpMet = !!(cosOf[ME] && cosOf[ME].suit && cosOf[ME].suit.pat === "metal");
+    for (const o of meshes) { if (o.material.envMap) o.material.envMapIntensity = fpMet ? 1.15 : 0.22; o.material.onBeforeCompile = sh => skinShader(sh, fpSkinU); o.material.customProgramCacheKey = () => "fpArmSkV2"; o.material.needsUpdate = true; }
     root.rotation.y = Math.PI; root.scale.setScalar(FP_S);
     root.userData.fp = true; root.visible = false;
     camera.add(root);
@@ -2849,7 +2874,7 @@ vec3 isleSkin(vec3 c) {
       if (!o.isMesh) return;
       o.castShadow = false; o.receiveShadow = false;
       const ms = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of ms) if (m && m.isMeshStandardMaterial && envMap) { m.envMap = envMap; m.envMapIntensity = 0.8; }
+      for (const m of ms) if (m && m.isMeshStandardMaterial && envMap) { m.envMap = envMap; m.envMapIntensity = (m.userData && m.userData.metEnv) || 0.8; }
     });
     if (!vmFlash) {
       vmFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
@@ -5383,6 +5408,7 @@ vec3 isleSkin(vec3 c) {
   // ───────── 비평가·시험용 훅 ─────────
   if (window.ISLE_PROG) window.ISLE_PROG.onChange(c => {   // 꾸미기를 바꾸면 내 1인칭 팔·총에 바로
     cosOf[ME] = c; if (fpSkinU) setSkin(fpSkinU, c), fpSkinU.uHelOn.value = 0;
+    if (fpRig && fpRig.meshes) { const fm = !!(c && c.suit && c.suit.pat === "metal"); for (const o of fpRig.meshes) if (o.material && o.material.envMap) o.material.envMapIntensity = fm ? 1.15 : 0.22; }
     if (vm && vmId !== "fist") { const id = vmId; vmId = null; setViewModel(id); }
   });
   window.__isle = {
