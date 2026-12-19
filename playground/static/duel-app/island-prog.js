@@ -249,7 +249,7 @@
         if (b.dataset.s) { eqSlot = b.dataset.s; eqPeek = null; return paintEquip(); }
         if (b.dataset.i != null) {
           const it = BY_ID[b.dataset.i];
-          if (it && it.lv > levelOf(get().xp)) { eqPeek = eqPeek === it.id ? null : it.id; return paintEquip(); }   // 잠긴 것은 입어 보기만
+          if (it && it.lv > levelOf(get().xp)) { eqPeek = it.id; return paintEquip(); }   // 잠긴 것은 입어 보기만 · 12/19 BK: 다시 누르면 원래 옷으로 돌아가 헷갈림 → 계속 입어 봄(입는 중인 옷을 누르면 돌아감)
           eqPeek = null; equip(eqSlot, b.dataset.i || null); paintEquip(); badge();
         }
       });
