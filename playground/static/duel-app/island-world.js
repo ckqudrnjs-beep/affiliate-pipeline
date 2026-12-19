@@ -1044,7 +1044,7 @@ window.ISLE_WORLD = (() => {
   // ───────── 건물들 ─────────
   function stdMat(col, rough = 0.85, extra = {}) { return new THREE.MeshStandardMaterial({ color: col, roughness: rough, metalness: 0, ...extra }); }
   const MATS = {};
-  function M(key, f) { return MATS[key] || (MATS[key] = f()); }
+  function M(key, f) { if (!MATS[key]) { const v = f(); if (v && typeof v === "object") { v.userData = Object.assign(v.userData || {}, { _shared: 1 }); } MATS[key] = v; } return MATS[key]; }
   function shadowAll(o) { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; }
   function plankTex() {
     return M("plankTex", () => canvasTex(128, (g, s) => {

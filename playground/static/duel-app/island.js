@@ -5,7 +5,7 @@
   "use strict";
   const S = window.ISLE_SIM;
   const QS = new URLSearchParams(location.search);
-  const TOUCH = ("ontouchstart" in window || navigator.maxTouchPoints > 0) && (matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  const TOUCH = QS.get("mob") === "1" || (("ontouchstart" in window || navigator.maxTouchPoints > 0) && (matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)));
   const MOBILE = TOUCH;
   if (MOBILE) document.body.classList.add("mob", "touchdev");
   const $ = id => document.getElementById(id);
@@ -27,7 +27,7 @@
   const isMate = f => !!(st && st.teamMode && f !== player && f.team === player.team);
   const ACCENT = ["#fff1c2", "#2a3a8a", "#ffe04a", "#2f5a2a", "#ffffff", "#5a2a1a", "#173f5a"];
 
-  let renderer, scene, camera, sun, hemi, fillL, vis, st, player, clock;
+  let renderer, scene, camera, sun, hemi, fillL, vis, st, player, clock, ctxLost = false;
   // 12/15 같은 섬 변형(시간·날씨, 보이는 것만): 혼자 하기는 시작 화면에서 고름(기본 랜덤), 같이 하기는 방장이 정해 {k:"start"} 의 v 로 보냄
   const VAR_IDS = ["day", "dawn", "sunset", "rain"], VAR_NAME = { rnd: "랜덤", day: "한낮", dawn: "새벽", sunset: "노을", rain: "비안개" };
   const VAR_DESC = { rnd: "판마다 시간·날씨가 바뀌어요", day: "맑은 늦은 오후", dawn: "푸르스름한 새벽 · 옅은 안개", sunset: "주황 노을 · 긴 그림자", rain: "흐리고 비 · 안개가 짙음(120m 는 보여요)" };
@@ -259,10 +259,68 @@ ${orig}
     THREE.ShaderChunk.shadowmap_pars_fragment = s.slice(0, ia + a.length) + pcss + s.slice(ib);
     installUltraPCSS.done = true;
   }
+  function disposePost() {
+    if (!post) return;
+    try {
+      if (post.rt) { if (post.rt.depthTexture) post.rt.depthTexture.dispose(); post.rt.dispose(); }
+      if (post.srt) post.srt.dispose();
+      if (post.aoRT) post.aoRT.dispose();
+      if (post.maskRT) post.maskRT.dispose();
+      if (post.taaRT) { post.taaRT[0].dispose(); post.taaRT[1].dispose(); }
+      if (post.mat) post.mat.dispose();
+      if (post.aoMat) post.aoMat.dispose();
+      if (post.taaMat) post.taaMat.dispose();
+      if (post.maskMat) post.maskMat.dispose();
+    } catch (e) {}
+    post = null;
+  }
+  function setupContextRecovery(cv) {
+    if (!cv || cv._isleCtxHook) return;
+    cv._isleCtxHook = 1;
+    cv.addEventListener("webglcontextlost", e => {
+      e.preventDefault();
+      ctxLost = true;
+      console.warn("[Eightsome] WebGL context lost — stepping down to high quality while keeping match alive");
+      Q.ultra = false; Q.ultraSh = false; Q.ultraPref = false;
+      setUltraRelief(false);
+    }, false);
+    cv.addEventListener("webglcontextrestored", () => {
+      console.warn("[Eightsome] WebGL context restored — rebuilding renderer targets, shadows, and post-processing");
+      disposePost();
+      if (sun && sun.shadow && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      if (renderer) { renderer.shadowMap.needsUpdate = true; renderer.setSize(innerWidth, innerHeight, false); }
+      applyQuality();
+      if (scene) {
+        scene.traverse(o => {
+          if (!o.isMesh || !o.material) return;
+          const ms = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of ms) { if (m) m.needsUpdate = true; }
+        });
+      }
+      if (!Q.noPost && renderer && renderer.capabilities && renderer.capabilities.isWebGL2) ensurePost();
+      warmShaders();
+      if (post) post.taaReset = 1;
+      ctxLost = false;
+      if (typeof showNotice === "function") showNotice("그래픽이 복구되어 화질을 '높음'으로 유지합니다");
+    }, false);
+  }
+  function showNotice(txt, sec = 3.2) {
+    let el = $("isle-notice");
+    if (!el) {
+      el = document.createElement("div"); el.id = "isle-notice"; el.className = "hidden";
+      document.body.appendChild(el);
+    }
+    el.textContent = txt;
+    el.classList.remove("hidden", "fade");
+    clearTimeout(showNotice._t1); clearTimeout(showNotice._t2);
+    showNotice._t1 = setTimeout(() => el.classList.add("fade"), Math.max(800, sec * 1000 - 400));
+    showNotice._t2 = setTimeout(() => el.classList.add("hidden"), Math.max(1200, sec * 1000));
+  }
   function boot() {
     THREE = window.THREE;
     if (Q.ultra && !MOBILE) installUltraPCSS();
     renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
+    setupContextRecovery($("c"));
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
     renderer.setSize(innerWidth, innerHeight, false);
     renderer.debug.checkShaderErrors = QS.get("debug") === "1";   // 12/16 BK '플래그십 폰도 초반 렉': 그림자 판 오류 검사가 판마다 셰이더 번역을 기다리게 해서(폰 수백 ms) 평소엔 끔
@@ -483,6 +541,8 @@ ${orig}
       // 총소리 미리 만들기는 첫 클릭·터치 뒤에만(그 전에 소리판을 만들면 사파리 등에서 '멈춤'으로 굳어 소리가 안 남 — 12/17 BK)
       if (!gunAudioWarm && audioGestured) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach(a => warmJobs.push(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); })); }
       Object.keys(S.WEAPONS).filter(w => w !== "fist" && S.WEAPONS[w].model).forEach(w => warmJobs.push(() => botGunTpl(w)));
+      // 결투장 기본 무기(주무기·보조무기) 1인칭 모델·셰이더도 시작 화면 유휴 시간에 미리 준비
+      warmJobs.push(() => { if (!started && st && st.duel && player && !vm) { const w0 = player.slots[0] && player.slots[0].w; if (w0) { setViewModel(w0); if (vm) vm.visible = false; warmCompile(); } } });
       const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
       const run = dl => { let n = 0; while (warmJobs.length && (n++ === 0 || dl.timeRemaining() > 6)) { try { warmJobs.shift()(); } catch (e) {} } if (warmJobs.length) ric(run, { timeout: 300 }); };
       ric(run, { timeout: 300 });
@@ -597,15 +657,20 @@ ${orig}
     requestLock();
     if (MOBILE) { try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }
   }
-  function requestLock() { if (!MOBILE && QS.get("autostart") !== "1") $("c").requestPointerLock && $("c").requestPointerLock(); }
+  function requestLock() {
+    if (!MOBILE && QS.get("autostart") !== "1" && $("c") && $("c").requestPointerLock) {
+      try { const p = $("c").requestPointerLock(); if (p && typeof p.catch === "function") p.catch(() => {}); } catch (e) {}
+    }
+  }
 
   // ───────── 경기 만들기 ─────────
   let ME = 0;   // 내 사람 번호(같이 하기 손님이면 1..3)
   function newMatch(seed, net) {
     if (st && resultShown && !st._xpDone) tryAward(true);   // 결과를 보다가 바로 다음 판: 아직 못 준 경험치(팀 결과 대기)를 지금 정보로
     winOrbitT = 0; if (winRig) { scene.remove(winRig.group); winRig = null; }
-    if (vis) { scene.remove(vis.root); disposeTree(vis.root); }
-    for (const fv of fighterVis) { scene && fv.rig && scene.remove(fv.rig.group); fv.tag && fv.tag.remove(); if (fv.glint) scene.remove(fv.glint); }
+    if (vis) { scene.remove(vis.root); disposeTree(vis.root); vis = null; }
+    _ultraRelief.length = 0;
+    for (const fv of fighterVis) { if (scene && fv.rig) { scene.remove(fv.rig.group); disposeFighterMats(fv.rig.group); } fv.tag && fv.tag.remove(); if (fv.glint) scene.remove(fv.glint); }
     fighterVis.length = 0;
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
@@ -630,7 +695,8 @@ ${orig}
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = "";
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
-    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || (MOBILE && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar) });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
+    const dmObj = st.duel ? S.duelMapOf(st) : null;
+    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || (MOBILE && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar), duel: dmObj ? { cx: dmObj.cx, cz: dmObj.cz, r: dmObj.r0 } : null });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
@@ -667,7 +733,34 @@ ${orig}
     newMatch: (seed, net) => newMatch(seed, net), loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
     toStart: () => { inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
   };
-  function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }
+  function disposeTree(o) {
+    if (!o) return;
+    const mats = new Set();
+    o.traverse(c => {
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) {
+        const arr = Array.isArray(c.material) ? c.material : [c.material];
+        for (const m of arr) if (m) mats.add(m);
+      }
+    });
+    mats.forEach(m => {
+      for (const k of ["map", "normalMap", "roughnessMap", "aoMap", "alphaMap", "bumpMap"]) {
+        const tx = m[k];
+        if (tx && (tx.isCanvasTexture || tx.isDataTexture) && !(tx.userData && tx.userData._shared)) {
+          try { tx.dispose(); } catch (e) {}
+        }
+      }
+      if (!(m.userData && m.userData._shared)) { try { m.dispose(); } catch (e) {} }
+    });
+  }
+  function disposeFighterMats(g) {
+    if (!g) return;
+    g.traverse(c => {
+      if (!c.isMesh || !c.material) return;
+      const ms = Array.isArray(c.material) ? c.material : [c.material];
+      for (const m of ms) if (m && m !== _vestMat && m.customProgramCacheKey && String(m.customProgramCacheKey()).includes("soldierRim")) { try { m.dispose(); } catch (e) {} }
+    });
+  }
 
   function buildScene() {
     scene = new THREE.Scene(); scene.matrixAutoUpdate = false;   // 12/15 약한 폰 CPU: 장면 자체는 안 움직임 → 매 장면 모든 물건(4천 개)을 강제로 다시 계산하던 것을 멈춤(멈춘 섬은 건너뜀)
@@ -3909,8 +4002,9 @@ vec3 isleSkin(vec3 c, out float met) {
     yaw = player.yaw; pitch = player.pitch;
     clearFx();
     const curW = player.slots[player.cur] ? player.slots[player.cur].w : null;
-    vmId = null; setViewModel(curW);
+    if (vmId !== curW) { vmId = null; setViewModel(curW); }
     if (vm) vm.visible = true;
+    if (post) post.taaReset = 1;
     for (const fv of fighterVis) {
       fv.deadT = -1; fv.burst = false; fv.dieAnim = false; fv.anim = "idle"; fv.gunW = undefined;
       if (fv.rig) {
@@ -5439,7 +5533,7 @@ vec3 isleSkin(vec3 c, out float met) {
     // 느린 기기에서도 게임 시간은 실제 시간대로(고정 1/60초 간격을 여러 번), 그림 쪽 흔들림만 0.05초로 자름
     const realDt = Math.min(0.5, clock.getDelta());
     autoQuality(realDt);
-    if (fpsShow) { fpsSA += realDt; fpsSN++; if (fpsSA >= 0.5) { const el = $("fps-show"); if (el) { el.textContent = `FPS ${Math.round(fpsSN / fpsSA)} · 화질 ${["높음", "높음2", "보통", "낮음", "가장 낮음"][Q.lv]}${Q.cap ? " · 30 고정" : ""}${LIGHT ? " · 가벼운 섬" : ""}`; el.classList.remove("hidden"); } fpsSA = 0; fpsSN = 0; } }
+    if (fpsShow) { fpsSA += realDt; fpsSN++; if (fpsSA >= 0.5) { const el = $("fps-show"); if (el) { const pf = QS.get("perf") === "1" && renderer && renderer.info ? ` · ${Math.round(renderer.info.render.triangles / 1000)}k tris (${renderer.info.render.triangles}) · ${renderer.info.render.calls} calls` : ""; el.textContent = `FPS ${Math.round(fpsSN / fpsSA)} · 화질 ${Q.ultra ? "최상" : ["높음", "높음2", "보통", "낮음", "가장 낮음"][Q.lv]}${Q.cap ? " · 30 고정" : ""}${LIGHT ? " · 가벼운 섬" : ""}${pf}`; el.classList.remove("hidden"); } fpsSA = 0; fpsSN = 0; } }
     const rawDt = Math.min(0.05, realDt);
     const t = clock.elapsedTime;
     if (frozen) { if (started) { updateHud(0); drawMinimap(1); } render(); return; }
@@ -5516,7 +5610,7 @@ vec3 isleSkin(vec3 c, out float met) {
     updatePickups(t);
     updateFx(rawDt);
     if (started) { updateHud(rawDt); drawMinimap(rawDt); updateCompass(); }
-    render();
+    if (!ctxLost) render();
     riRestore();
   }
   // ───────── 그림 보간(12/13 BK '차·오토바이가 움직일 때 화면이 흔들린다') ─────────
