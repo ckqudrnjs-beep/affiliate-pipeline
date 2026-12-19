@@ -438,7 +438,7 @@ ${orig}
     Q.ft.push(dt);
     let sum = 0; for (const x of Q.ft) sum += x;
     if (sum < 1) return;
-    const sorted = Q.ft.slice().sort((a, b) => a - b), med = sorted[sorted.length >> 1], fps = 1 / Math.max(1e-3, med);   // 가운데값: 가끔 튀는 한 장(쓰레기 수거 등)에 휘둘리지 않게
+    const sorted = Q.ft.slice().sort((a, b) => a - b), med = sorted[Math.floor(sorted.length * 0.75)], fps = 1 / Math.max(1e-3, med);   // 느린 쪽 1/4 경계값: 가끔 튀는 한 장(쓰레기 수거 등)엔 안 흔들리고, 12/19 BK 테스터 옛 내장 그래픽 노트북 'FPS 30~70 출렁임'(가운데값은 50~57이라 화질이 안 내려갔음)은 잡음
     Q.ft.length = 0;
     if (fps < (MOBILE ? 48 : 50)) {
       Q.good = 0;
