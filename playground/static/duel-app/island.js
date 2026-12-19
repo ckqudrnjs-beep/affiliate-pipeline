@@ -214,8 +214,50 @@
 
   // ───────── 시작 ─────────
   function whenReady(fn) { if (window.THREE && window.GAME_ASSETS) fn(); else window.addEventListener("three-ready", () => setTimeout(fn, 0), { once: true }); }
+  function installUltraPCSS() {
+    if (installUltraPCSS.done || MOBILE || !THREE || !THREE.ShaderChunk || !THREE.ShaderChunk.shadowmap_pars_fragment) return;
+    const s = THREE.ShaderChunk.shadowmap_pars_fragment;
+    const a = "#elif defined( SHADOWMAP_TYPE_PCF_SOFT )", b = "#elif defined( SHADOWMAP_TYPE_VSM )";
+    const ia = s.indexOf(a), ib = s.indexOf(b, ia);
+    if (ia < 0 || ib < 0) return;
+    const orig = s.slice(ia + a.length, ib).replace("vec2 texelSize = vec2( 1.0 ) / shadowMapSize;", "");
+    // 12/19 PC 최상 2단계: 거리 비례 부드러운 그림자 끝(PCSS 방식, 4096 유지 · 2048 로 내려가면 자동 해제, 직접 작성)
+    const pcss = `
+      vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
+      if ( shadowMapSize.x > 3000.0 ) {
+        float rotA = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
+        float srA = sin( rotA ), crA = cos( rotA );
+        mat2 rotM = mat2( crA, -srA, srA, crA );
+        float blkSum = 0.0, blkN = 0.0, sRad = 5.0 * texelSize.x;
+        for ( int bi = 0; bi < 8; bi++ ) {
+          float fi = float( bi ), r = sqrt( ( fi + 0.5 ) / 8.0 ) * sRad, ang = fi * 2.3999632;
+          vec2 off = rotM * vec2( cos( ang ), sin( ang ) ) * r;
+          float bd = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + off ) );
+          if ( bd < shadowCoord.z ) { blkSum += bd; blkN += 1.0; }
+        }
+        if ( blkN < 0.5 ) {
+          shadow = 1.0;
+        } else {
+          float avgBlk = blkSum / blkN;
+          float pen = clamp( 0.85 + max( 0.0, shadowCoord.z - avgBlk ) * 340.0, 0.85, 7.5 ) * texelSize.x;
+          float acc = 0.0;
+          for ( int pi = 0; pi < 12; pi++ ) {
+            float fi = float( pi ), r = sqrt( ( fi + 0.5 ) / 12.0 ) * pen, ang = fi * 2.3999632;
+            vec2 off = rotM * vec2( cos( ang ), sin( ang ) ) * r;
+            acc += texture2DCompare( shadowMap, shadowCoord.xy + off, shadowCoord.z );
+          }
+          shadow = acc * ( 1.0 / 12.0 );
+        }
+      } else {
+${orig}
+      }
+    `;
+    THREE.ShaderChunk.shadowmap_pars_fragment = s.slice(0, ia + a.length) + pcss + s.slice(ib);
+    installUltraPCSS.done = true;
+  }
   function boot() {
     THREE = window.THREE;
+    if (Q.ultra && !MOBILE) installUltraPCSS();
     renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
     renderer.setSize(innerWidth, innerHeight, false);
@@ -314,7 +356,7 @@
     if (Q.grace > 0) { Q.uft.length = 0; return; }
     Q.uft.push(dt); let sum = 0; for (const x of Q.uft) sum += x; if (sum < 1) return;
     const sr = Q.uft.slice().sort((a, b) => a - b), fps = 1 / Math.max(1e-3, sr[sr.length >> 1]); Q.uft.length = 0;
-    if (fps < 45) { if (++Q.ubad >= 2) { Q.ultra = false; if (post) post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; applyQuality(); } } else Q.ubad = 0;
+    if (fps < 45) { if (++Q.ubad >= 2) { Q.ultra = false; Q.ultraSh = false; if (post) { post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; post.taaOn = false; post.mat.uniforms.tDiffuse.value = post.rt.texture; } setUltraRelief(false); applyQuality(); } } else Q.ubad = 0;
   }
   function autoQuality(dt) {
     if (Q.ultra) ultraWatch(dt);
@@ -443,19 +485,85 @@
   // 판의 모든 물체(멀리 있어 지금은 숨긴 것까지)의 셰이더를 미리 번역 → 내려가며 섬이 처음 보일 때 멈추지 않게. 번역은 그래픽 쪽에서 따로 돌아 화면은 안 굳음
   window.__isleWarm = () => warmShaders();
   // 12/17: 후처리를 켠 판은 장면을 렌더 타깃(선형 색·톤매핑 없음)에 그림 → 셰이더도 그 타깃을 묶고 번역해야 같은 셰이더가 됨(전엔 화면용으로 번역돼 숨은 연기·폭발이 처음 보일 때 다시 번역 = 멈춤)
-  function fxLights() { scene.traverse(o => { if (o.isLight) o.layers.enable(FX_LAYER); }); }   // 연기 패스도 같은 빛 수 → 같은 셰이더(새로 번역 안 함)
+  function fxLights() { scene.traverse(o => { if (o.isLight) { o.layers.enable(FX_LAYER); o.layers.enable(VM_LAYER); } }); }   // 연기·1인칭 패스도 같은 빛 수 → 같은 셰이더(새로 번역 안 함)
   function warmCompile(screen) {
     fxLights();
     const pp = !screen && !Q.noPost && renderer.capabilities.isWebGL2 ? ensurePost() : null;
     if (pp) renderer.setRenderTarget(pp.rt);
     try { renderer.compile(scene, camera); } catch (e) {}
     if (pp) renderer.setRenderTarget(null);
-    if (pp && Q.ultra) { try { renderer.compile(pp.qs, pp.qc); if (pp.aoQs) { renderer.setRenderTarget(pp.aoRT); renderer.compile(pp.aoQs, pp.qc); renderer.setRenderTarget(null); maskPass(); renderer.setRenderTarget(null); } } catch (e) {} }   // 최상 후처리 셰이더(AO)도 미리 번역
+    if (pp && Q.ultra) { try { renderer.compile(pp.qs, pp.qc); if (pp.taaQs) { renderer.setRenderTarget(pp.taaRT[0]); renderer.compile(pp.taaQs, pp.qc); renderer.setRenderTarget(null); } if (pp.aoQs) { renderer.setRenderTarget(pp.aoRT); renderer.compile(pp.aoQs, pp.qc); renderer.setRenderTarget(null); maskPass(); renderer.setRenderTarget(null); } } catch (e) {} }   // 최상 후처리 셰이더(AO·TAA)도 미리 번역
+  }
+  // 12/19 PC 최상 3단계: 땅·돌·벽·나무판 텍스처에서 코드로 Sobel 노멀맵 생성(새 이미지 파일 0, 기존 색 유지, 폰 미적용)
+  const _nmCache = new WeakMap(), _ultraRelief = [];
+  function normalFromMap(tex, str) {
+    if (!tex || !tex.image) return null;
+    if (_nmCache.has(tex)) return _nmCache.get(tex);
+    const img = tex.image;
+    let src = null, w = 0, h = 0;
+    if (img.data && img.width && img.height) { src = img.data; w = img.width; h = img.height; }
+    else if ((img instanceof HTMLCanvasElement || img instanceof HTMLImageElement) && (img.width || img.naturalWidth)) {
+      w = Math.min(256, img.width || img.naturalWidth); h = Math.min(256, img.height || img.naturalHeight);
+      const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      const g = cv.getContext("2d"); g.drawImage(img, 0, 0, w, h);
+      try { src = g.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+    } else return null;
+    const lum = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) lum[i] = (src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114) / 255;
+    const out = new Uint8Array(w * h * 4);
+    const at = (x, y) => lum[((y + h) % h) * w + ((x + w) % w)];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const tl = at(x - 1, y - 1), t = at(x, y - 1), tr = at(x + 1, y - 1);
+      const l = at(x - 1, y), r = at(x + 1, y);
+      const bl = at(x - 1, y + 1), b = at(x, y + 1), br = at(x + 1, y + 1);
+      const dx = (tr + 2 * r + br - tl - 2 * l - bl) * str;
+      const dy = (bl + 2 * b + br - tl - 2 * t - tr) * str;
+      const len = Math.hypot(dx, dy, 1);
+      const o = (y * w + x) * 4;
+      out[o] = Math.round((-dx / len * 0.5 + 0.5) * 255);
+      out[o + 1] = Math.round((-dy / len * 0.5 + 0.5) * 255);
+      out[o + 2] = Math.round((1 / len * 0.5 + 0.5) * 255);
+      out[o + 3] = 255;
+    }
+    const nt = new THREE.DataTexture(out, w, h, THREE.RGBAFormat);
+    nt.wrapS = tex.wrapS; nt.wrapT = tex.wrapT; nt.repeat.copy(tex.repeat); nt.offset.copy(tex.offset);
+    nt.anisotropy = tex.anisotropy || 4; nt.generateMipmaps = true; nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter;
+    nt.needsUpdate = true;
+    _nmCache.set(tex, nt);
+    return nt;
+  }
+  function applyUltraRelief() {
+    if (!Q.ultra || MOBILE || !scene) return;
+    const seen = new Set();
+    scene.traverse(o => {
+      if (!o.isMesh || o.isSkinnedMesh) return;
+      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of ms) {
+        if (!m || seen.has(m) || !m.isMeshStandardMaterial || !m.map || m.transparent || m.alphaTest > 0 || m.normalMap) continue;
+        seen.add(m);
+        if (m.userData && m.userData._uRel) continue;
+        const sc = m.bumpMap ? 1.15 : 1.05;
+        const nt = normalFromMap(m.map, m.bumpMap ? 1.9 : 2.2);
+        if (!nt) continue;
+        m.normalMap = nt;
+        m.normalScale = new THREE.Vector2(sc, sc);
+        m.userData._uRel = sc;
+        m.needsUpdate = true;
+        _ultraRelief.push(m);
+      }
+    });
+  }
+  function setUltraRelief(on) {
+    for (let i = 0; i < _ultraRelief.length; i++) {
+      const m = _ultraRelief[i], sc = on ? (m.userData._uRel || 1) : 0;
+      if (m.normalScale) m.normalScale.set(sc, sc);
+    }
   }
   function warmShaders() {
     if (!renderer || !scene) return;
     try { makeFragVis(); } catch (e) {}
     if (Q.ultra && !Q.aniso) { Q.aniso = 1; const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.map && m.map.anisotropy < an) m.map.anisotropy = an; }); }   // 최상: 땅·건물 무늬를 비스듬히 봐도 또렷(첫 그림 전이라 다시 올리는 비용 없음)
+    if (Q.ultra && !MOBILE) applyUltraRelief();
     const hid = []; scene.traverse(o => { if (o.visible === false) { hid.push(o); o.visible = true; } });
     warmCompile();
     // (조금 뒤: 화질이 내려가 후처리를 끄면 화면용 셰이더를 쓰니 그것도 두 벌)
@@ -473,6 +581,7 @@
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
+    if (post) post.taaReset = 1;
     idleWarm();   // 시작 화면에서 다 못 끝냈으면 이어서
     Q.grace = 5;   // 시작 직후 5초는 자동 화질이 단계를 바꾸지 않음(첫 장면 준비로 잠깐 느린 걸 '느린 폰'으로 오해해 그림자를 껐다 켜며 더 끊기던 것)
     if (vis && vis.fogBase) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * (vis.fogQ || 1));
@@ -555,7 +664,7 @@
     scene.add(hemi);
     sun = new THREE.DirectionalLight("#ffd9a8", 3.9);
     sun.castShadow = true;
-    const SM = MOBILE ? 1024 : 2048, SR = MOBILE ? 40 : 60;
+    const SM = MOBILE ? 1024 : (Q.ultraSh ? 4096 : 2048), SR = MOBILE ? 40 : 60;
     sun.shadow.mapSize.set(SM, SM);
     Object.assign(sun.shadow.camera, { left: -SR, right: SR, top: SR, bottom: -SR, near: 1, far: 400 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
@@ -1237,7 +1346,7 @@
   // 12/17 BK '꾸미기 스킨 … 그럴 듯하게': 군복마다 무늬 종류(pat)가 다름 — 모두 우리가 만든 무늬(실제 군·다른 게임 무늬 아님). p = 쉬는 자세 몸 좌표(m) → 솔기 없음, 움직여도 무늬가 천에 붙어 있음
   //  frond 야자잎 조각(섬 잎 모양, 이끼·청록·모래) · brush 붓질(가로로 긴 거친 획) · wave 물결 띠 · speck 고운 알갱이(모래·눈) · frag 각진 조각
   const SKIN_PAT = { frond: 0, brush: 1, wave: 2, speck: 3, frag: 4, metal: 5, tiger: 6, dragon: 7 };
-  const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat;
+  const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat, uSkMet;
 vec3 skH3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
 float skGd(vec3 i, vec3 f, vec3 o) { return dot(skH3(i + o) * 2.0 - 1.0, f - o); }
 float skG(vec3 p) { vec3 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -1336,7 +1445,18 @@ vec3 skPat(vec3 p, float h) {
   sc = mix(sc, D, shd * 0.45);
   return mix(sc, C, clamp(rim * (0.65 + 0.35 * varN), 0.0, 0.95));
 }
-vec3 isleSkin(vec3 c) {
+vec3 skMetalSheen(vec3 N, vec3 V, vec3 p, vec3 hiCol, float amt) {
+  vec3 h1 = normalize(V + normalize(vec3(0.45, 0.78, 0.42)));
+  vec3 h2 = normalize(V + normalize(vec3(-0.55, 0.46, -0.68)));
+  float aniso = 0.82 + 0.18 * sin(dot(p, vec3(11.0, 29.0, 9.0)));
+  float sp = pow(max(dot(N, h1), 0.0), 30.0) * 0.78 + pow(max(dot(N, h2), 0.0), 18.0) * 0.30;
+  vec3 R = reflect(-V, N);
+  float band = smoothstep(0.68, 0.96, abs(sin((R.y * 2.4 + R.x * 1.15) * 3.14159))) * 0.24;
+  float fr = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.38;
+  return mix(hiCol, vec3(1.0), 0.34) * (sp * aniso + band + fr) * amt;
+}
+vec3 isleSkin(vec3 c, out float met) {
+  met = 0.0;
   if (uSkOn + uHelOn < 0.5) return c;
   float w = smoothstep(0.0, 0.015, c.g - c.r * 0.92) * smoothstep(0.0, 0.015, c.g - c.b * 1.15) * step(0.004, c.g);
   if (w <= 0.0) return c;
@@ -1345,14 +1465,18 @@ vec3 isleSkin(vec3 c) {
   float hh = (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y;
   vec3 o = c;
   if (uHelOn > 0.5 && hh > uSkHel) o = uHel * k * (0.9 + 0.1 * skG(p / 0.04) + 0.05 * skG(p / 0.011));   // 헬멧 천 덮개: 아주 옅은 얼룩·결
-  else if (uSkOn > 0.5) o = skPat(p, h) * k;
+  else if (uSkOn > 0.5) { o = skPat(p, h) * k; if (uSkMet > 0.5) met = w; }
   return mix(c, o, w);
 }
 `;
   function skinShader(sh, U) {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = "varying vec3 vSkP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position;");
-    sh.fragmentShader = SKIN_GLSL + sh.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = isleSkin(diffuseColor.rgb);");
+    sh.fragmentShader = SKIN_GLSL + sh.fragmentShader
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat skMetM = 0.0;\ndiffuseColor.rgb = isleSkin(diffuseColor.rgb, skMetM);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.22, skMetM);")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.88, skMetM);")
+      .replace("#include <opaque_fragment>", "if (skMetM > 0.01) outgoingLight += skMetalSheen(normalize(normal), normalize(vViewPosition), vSkP * uSkS, uSkC, skMetM);\n#include <opaque_fragment>");
   }
   // 몸 기하(쉬는 자세 좌표)에서 위 방향·키를 재서 얼룩 크기(약 20cm)와 헬멧 높이를 정함. 한 번 재서 기하에 기억
   function skinUniforms(root, ref, cos) {
@@ -1364,14 +1488,14 @@ vec3 isleSkin(vec3 c) {
     }
     if (!B) B = { up: new THREE.Vector3(0, 1, 0), min: 0, len: 1.8 };
     const U = { uSkA: { value: new THREE.Color() }, uSkB: { value: new THREE.Color() }, uSkC: { value: new THREE.Color() }, uSkD: { value: new THREE.Color() }, uHel: { value: new THREE.Color() }, uSkOn: { value: 0 }, uHelOn: { value: 0 },
-      uSkRef: { value: ref }, uSkS: { value: 1.8 / B.len }, uSkPat: { value: 0 }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) } };
+      uSkRef: { value: ref }, uSkS: { value: 1.8 / B.len }, uSkPat: { value: 0 }, uSkMet: { value: 0 }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) } };
     setSkin(U, cos);
     return U;
   }
   const SKIN_HELMET_H = 0.885;   // 몸 높이의 몇 % 위가 헬멧
   function setSkin(U, cos) {
     const s = cos && cos.suit, h = cos && cos.helmet;
-    U.uSkOn.value = s ? 1 : 0; U.uHelOn.value = h ? 1 : 0;
+    U.uSkOn.value = s ? 1 : 0; U.uHelOn.value = h ? 1 : 0; U.uSkMet.value = s && s.pat === "metal" ? 1 : 0;
     if (s) { U.uSkA.value.set(s.a); U.uSkB.value.set(s.b); U.uSkC.value.set(s.c); if (s.d) U.uSkD.value.set(s.d); else U.uSkD.value.copy(U.uSkB.value).multiplyScalar(0.42); U.uSkPat.value = SKIN_PAT[s.pat] || 0; }
     if (h) U.uHel.value.set(h.col);
   }
@@ -1388,17 +1512,24 @@ vec3 isleSkin(vec3 c) {
       const m = base.clone();
       const U = {
         uSkA: { value: cA }, uSkB: { value: cB }, uSkC: { value: cC }, uSkD: { value: cD }, uHel: { value: _gunHel || (_gunHel = new THREE.Color("#000000")) },
-        uSkOn: { value: 1 }, uHelOn: { value: 0 }, uSkRef: { value: 0.08 }, uSkS: { value: 2.6 }, uSkPat: { value: Math.max(0, pat) },
-        uSkHel: { value: 9 }, uSkUp: { value: _gunUp || (_gunUp = new THREE.Vector3(0, 1, 0)) }, uSkBox: { value: _gunBox || (_gunBox = new THREE.Vector2(0, 1)) }, uFinAmt: { value: amt }, uFinPat: { value: pat >= 0 ? 1 : 0 },
+        uSkOn: { value: 1 }, uHelOn: { value: 0 }, uSkRef: { value: 0.08 }, uSkS: { value: 2.6 }, uSkPat: { value: Math.max(0, pat) }, uSkMet: { value: it.metal ? 1 : 0 },
+        uSkHel: { value: 9 }, uSkUp: { value: _gunUp || (_gunUp = new THREE.Vector3(0, 1, 0)) }, uSkBox: { value: _gunBox || (_gunBox = new THREE.Vector2(0, 1)) }, uFinAmt: { value: amt }, uFinPat: { value: pat >= 0 ? 1 : 0 }, uFinMet: { value: it.metal ? 1 : 0 },
       };
-      if (it.metal) { m.metalness = isMetal ? 0.88 : 0.78; m.roughness = isMetal ? 0.24 : 0.30; }
+      if (it.metal) {
+        m.metalness = isMetal ? 0.94 : 0.86; m.roughness = isMetal ? 0.19 : 0.25;
+        m.userData.metEnv = isMetal ? 1.38 : 1.18;
+        if (envMap) { m.envMap = envMap; m.envMapIntensity = m.userData.metEnv; }
+      }
       m.onBeforeCompile = sh => {
         Object.assign(sh.uniforms, U);
         sh.vertexShader = "varying vec3 vSkP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position;");
-        sh.fragmentShader = SKIN_GLSL + "uniform float uFinAmt, uFinPat;\n" + sh.fragmentShader.replace("#include <color_fragment>",
-          "#include <color_fragment>\n{ vec3 gp = vSkP * uSkS; vec3 colP = uFinPat > 0.5 ? skPat(gp, dot(gp, uSkUp)) : uSkA; float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, colP * clamp(l / 0.03, 0.58, 1.75), uFinAmt); }");
+        sh.fragmentShader = SKIN_GLSL + "uniform float uFinAmt, uFinPat, uFinMet;\n" + sh.fragmentShader
+          .replace("#include <color_fragment>",
+            "#include <color_fragment>\n{ vec3 gp = vSkP * uSkS; vec3 colP = uFinPat > 0.5 ? skPat(gp, dot(gp, uSkUp)) : uSkA; float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, colP * clamp(l / 0.03, 0.58, 1.75), uFinAmt); }")
+          .replace("#include <opaque_fragment>",
+            "if (uFinMet > 0.5) outgoingLight += skMetalSheen(normalize(normal), normalize(vViewPosition), vSkP * uSkS, uSkC, uFinAmt);\n#include <opaque_fragment>");
       };
-      m.customProgramCacheKey = () => "gunFinPatV1";
+      m.customProgramCacheKey = () => "gunFinPatV2";
       return m;
     };
     const baseAmt = it.amt || 0.88;
@@ -1632,13 +1763,15 @@ vec3 isleSkin(vec3 c) {
       hipT.position.copy(_hp.sub(arm.position).applyQuaternion(invArmQ).divide(arm.scale));
     };
     const mats = [], rimU = { value: 1 }, liftU = { value: 0 };
-    let ref = null; const skU = skinUniforms(body, 0.09, f ? cosOf[f.id] : cosOf[ME]);   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
+    const fCos = f ? cosOf[f.id] : cosOf[ME], fMet = !!(fCos && fCos.suit && fCos.suit.pat === "metal");
+    let ref = null; const skU = skinUniforms(body, 0.09, fCos);   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
     body.traverse(o => {
       if (!o.isMesh) return;
       const m = o.material.clone(); mats.push(m);   // 봇마다 재질(맞을 때 번쩍임·테두리 빛), 기하·그림은 공유
       m.roughness = 0.8; m.metalness = 0;
+      if (envMap && fMet) { m.envMap = envMap; m.envMapIntensity = 1.15; }
       m.onBeforeCompile = sh => { skinShader(sh, skU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.uniforms.uTop = rigTop(rimU); sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC; uniform float uTop;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift + vec3(1.0, 0.96, 0.88) * pow(clamp(normalize(normal).y, 0.0, 1.0), 2.0) * uTop; }\n#include <opaque_fragment>"); };
-      m.customProgramCacheKey = () => "soldierRimMskV3";   // r1(12/16): 밝은 테두리 빛(fresnel³×0.35, 15m 밖에서 서서히 — 30m 적이 벽에 묻히지 않게, 모든 지도)
+      m.customProgramCacheKey = () => "soldierRimMskV4";   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -2257,7 +2390,8 @@ vec3 isleSkin(vec3 c) {
     const R = side("Right", -1), L = side("Left", 1);
     dressFpArms(meshes, R, L);
     fpSkinU = skinUniforms(root, 0.06, cosOf[ME]); fpSkinU.uHelOn.value = 0;
-    for (const o of meshes) { o.material.onBeforeCompile = sh => skinShader(sh, fpSkinU); o.material.customProgramCacheKey = () => "fpArmSk"; o.material.needsUpdate = true; }
+    const fpMet = !!(cosOf[ME] && cosOf[ME].suit && cosOf[ME].suit.pat === "metal");
+    for (const o of meshes) { if (o.material.envMap) o.material.envMapIntensity = fpMet ? 1.15 : 0.22; o.material.onBeforeCompile = sh => skinShader(sh, fpSkinU); o.material.customProgramCacheKey = () => "fpArmSkV2"; o.material.needsUpdate = true; }
     root.rotation.y = Math.PI; root.scale.setScalar(FP_S);
     root.userData.fp = true; root.visible = false;
     camera.add(root);
@@ -2740,7 +2874,7 @@ vec3 isleSkin(vec3 c) {
       if (!o.isMesh) return;
       o.castShadow = false; o.receiveShadow = false;
       const ms = Array.isArray(o.material) ? o.material : [o.material];
-      for (const m of ms) if (m && m.isMeshStandardMaterial && envMap) { m.envMap = envMap; m.envMapIntensity = 0.8; }
+      for (const m of ms) if (m && m.isMeshStandardMaterial && envMap) { m.envMap = envMap; m.envMapIntensity = (m.userData && m.userData.metEnv) || 0.8; }
     });
     if (!vmFlash) {
       vmFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
@@ -4897,10 +5031,60 @@ vec3 isleSkin(vec3 c) {
       const aqs = new THREE.Scene(); aqs.add(aq);
       mat.uniforms.tAO.value = aoRT.texture; mat.uniforms.uAOsz.value.set(aw, ah);
       post.aoRT = aoRT; post.aoMat = aoMat; post.aoQs = aqs; post.maskRT = maskRT; post.maskMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+      // 12/19 PC 최상 2단계 TAA: Halton 지터 + 이전 프레임 재투영 + YCoCg 3x3 이웃 범위 자르기 + 움직임 비례 블렌드 감소(직접 작성)
+      const taaOpts = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
+      const taaRT = [new THREE.WebGLRenderTarget(size.x, size.y, taaOpts), new THREE.WebGLRenderTarget(size.x, size.y, taaOpts)];
+      const taaMat = new THREE.ShaderMaterial({
+        uniforms: {
+          tCurr: { value: rt.texture }, tPrev: { value: taaRT[1].texture }, tDepth: { value: rt.depthTexture },
+          uInvVP: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() },
+          uTexel: { value: new THREE.Vector2(1 / size.x, 1 / size.y) }, uRes: { value: new THREE.Vector2(size.x, size.y) },
+          uReset: { value: 1 },
+        },
+        vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+        fragmentShader: `
+          uniform sampler2D tCurr, tPrev, tDepth;
+          uniform mat4 uInvVP, uPrevVP;
+          uniform vec2 uTexel, uRes;
+          uniform float uReset;
+          varying vec2 vUv;
+          vec3 toYCoCg(vec3 c){ float co = c.r - c.b; float t = c.b + co * 0.5; float cg = c.g - t; float y = t + cg * 0.5; return vec3(y, co, cg); }
+          vec3 toRGB(vec3 c){ float t = c.x - c.z * 0.5; float g = c.z + t; float b = t - c.y * 0.5; float r = b + c.y; return max(vec3(r, g, b), 0.0); }
+          void main(){
+            vec3 curr = texture2D(tCurr, vUv).rgb;
+            if (uReset > 0.5) { gl_FragColor = vec4(curr, 1.0); return; }
+            float d = texture2D(tDepth, vUv).x;
+            vec4 clip = vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+            vec4 wpos = uInvVP * clip;
+            vec4 pclip = uPrevVP * (wpos / max(abs(wpos.w), 1e-6));
+            vec2 puv = (pclip.xy / max(abs(pclip.w), 1e-6)) * 0.5 + 0.5;
+            if (puv.x < 0.0 || puv.x > 1.0 || puv.y < 0.0 || puv.y > 1.0 || pclip.w <= 0.0) { gl_FragColor = vec4(curr, 1.0); return; }
+            vec3 m1 = vec3(0.0), m2 = vec3(0.0), mn = vec3(1e9), mx = vec3(-1e9);
+            for (int iy = -1; iy <= 1; iy++) for (int ix = -1; ix <= 1; ix++) {
+              vec3 s = toYCoCg(texture2D(tCurr, vUv + vec2(float(ix), float(iy)) * uTexel).rgb);
+              m1 += s; m2 += s * s; mn = min(mn, s); mx = max(mx, s);
+            }
+            m1 /= 9.0; vec3 sig = sqrt(max(m2 / 9.0 - m1 * m1, vec3(0.0)));
+            vec3 lo = max(mn, m1 - sig * 1.25), hi = min(mx, m1 + sig * 1.25);
+            vec3 prevY = toYCoCg(texture2D(tPrev, puv).rgb);
+            vec3 currY = toYCoCg(curr);
+            vec3 prevC = toRGB(clamp(prevY, lo, hi));
+            float vel = length((puv - vUv) * uRes);
+            float lDiff = abs(currY.x - prevY.x) / max(0.08, max(currY.x, prevY.x));
+            float alpha = clamp(0.14 + vel * 0.055 + smoothstep(0.32, 0.85, lDiff) * 0.55, 0.14, 0.88);
+            gl_FragColor = vec4(mix(prevC, curr, alpha), 1.0);
+          }`,
+        depthTest: false, depthWrite: false,
+      });
+      const tq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), taaMat); tq.frustumCulled = false;
+      const tqs = new THREE.Scene(); tqs.add(tq);
+      post.taaRT = taaRT; post.taaMat = taaMat; post.taaQs = tqs; post.taaIdx = 0; post.taaF = 0; post.taaReset = 1; post.taaOn = true;
+      post.taaVP = new THREE.Matrix4(); post.taaPrevVP = new THREE.Matrix4();
     }
     return post;
   }
-  const _ps = { x: 0, y: 0 }, MASK_LAYER = 6, _mkCC = new Float32Array(4);
+  const _ps = { x: 0, y: 0 }, MASK_LAYER = 6, VM_LAYER = 7, _mkCC = new Float32Array(4), _vmVis = [];
+  const HALTON8 = [[-0.5, -0.1667], [-0.25, 0.1667], [0.25, -0.3889], [-0.375, -0.0556], [0.125, 0.2778], [-0.125, -0.2778], [0.375, 0.0556], [-0.4375, 0.3889]];
   // 12/17 PC 최상: 병사(리그)만 따로 깊이를 그려 AO 가 병사 픽셀을 비켜 가게 함(층 6, 그림자·배경 없이 반해상도)
   function maskPass() {
     if (!post || !post.maskRT) return;
@@ -4934,7 +5118,7 @@ vec3 isleSkin(vec3 c) {
     const fxOn = _fxMats.length && ((smokeFx && smokeFx.mesh.visible) || (blast && blast.bb.mesh.visible));
     if (Q.noPost || !ensurePost()) { for (const m of _fxMats) m.uniforms.uSoft.value = 0; if (fxOn) camera.layers.enable(FX_LAYER); renderer.render(scene, camera); camera.layers.disable(FX_LAYER); return; }
     const size = renderer.getDrawingBufferSize(_psV || (_psV = new THREE.Vector2()));
-    if (size.x !== post.w || size.y !== post.h) { post.rt.depthTexture.image.width = size.x; post.rt.depthTexture.image.height = size.y; post.rt.setSize(size.x, size.y); post.srt.setSize(size.x, size.y); if (post.aoRT) { const aw = Math.max(1, size.x >> 1), ah = Math.max(1, size.y >> 1); post.aoRT.setSize(aw, ah); post.maskRT.setSize(aw, ah); post.aoMat.uniforms.uSz.value.set(aw, ah); post.mat.uniforms.uAOsz.value.set(aw, ah); } post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
+    if (size.x !== post.w || size.y !== post.h) { post.rt.depthTexture.image.width = size.x; post.rt.depthTexture.image.height = size.y; post.rt.setSize(size.x, size.y); post.srt.setSize(size.x, size.y); if (post.aoRT) { const aw = Math.max(1, size.x >> 1), ah = Math.max(1, size.y >> 1); post.aoRT.setSize(aw, ah); post.maskRT.setSize(aw, ah); post.aoMat.uniforms.uSz.value.set(aw, ah); post.mat.uniforms.uAOsz.value.set(aw, ah); } if (post.taaRT) { post.taaRT[0].setSize(size.x, size.y); post.taaRT[1].setSize(size.x, size.y); post.taaMat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); post.taaMat.uniforms.uRes.value.set(size.x, size.y); post.taaReset = 1; } post.w = size.x; post.h = size.y; post.mat.uniforms.uTexel.value.set(1 / size.x, 1 / size.y); }
     const u = post.mat.uniforms;
     u.uTime.value = performance.now() / 1000;
     if (u.uAO.value > 0.5 && post.aoMat) { const au = post.aoMat.uniforms; u.uNear.value = au.uNear.value = camera.near; u.uFar.value = au.uFar.value = camera.far; au.uP.value.set(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5]); au.uUp.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); }
@@ -4942,14 +5126,59 @@ vec3 isleSkin(vec3 c) {
     const z = st.zone, f = spectate || player;
     u.uZone.value = (!player.alive && !spectate) ? 0 : (Math.hypot(f.x - z.x, f.z - z.z) > z.r ? 1 : 0);   // 탈락 카메라엔 밀물 색 씌우지 않음
     u.uLow.value = !player.alive && !spectate ? Math.min(1, deathT) : 0;
-    // 렌더 타깃엔 선형 색(톤매핑은 화면에 그릴 때만 three 가 적용) → 마지막 사각형에서 톤매핑·sRGB
-    renderer.setRenderTarget(post.rt);
-    renderer.render(scene, camera);
+    const useTAA = !!(Q.ultra && post.taaRT && post.taaOn);
+    _vmVis.length = 0;
+    if (useTAA) {
+      // 1인칭 팔·총은 TAA 지터/누적에서 빼고 마지막에 선명하게 덮어 그림(잔상 0)
+      const smkCov = smokeFx && smokeFx.cover;
+      for (let i = 0; i < camera.children.length; i++) {
+        const ch = camera.children[i];
+        if (!ch.isLight && ch !== smkCov && ch.visible) { _vmVis.push(ch); ch.visible = false; }
+      }
+      camera.updateMatrixWorld();
+      post.taaVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      post.taaMat.uniforms.uInvVP.value.copy(post.taaVP).invert();
+      post.taaMat.uniforms.uPrevVP.value.copy(post.taaPrevVP);
+      const j = HALTON8[post.taaF++ & 7];
+      const pe = camera.projectionMatrix.elements, p8 = pe[8], p9 = pe[9];
+      pe[8] = p8 + j[0] * 2 / size.x; pe[9] = p9 + j[1] * 2 / size.y;
+      renderer.setRenderTarget(post.rt);
+      renderer.render(scene, camera);
+      pe[8] = p8; pe[9] = p9;
+    } else {
+      // 렌더 타깃엔 선형 색(톤매핑은 화면에 그릴 때만 three 가 적용) → 마지막 사각형에서 톤매핑·sRGB
+      renderer.setRenderTarget(post.rt);
+      renderer.render(scene, camera);
+    }
     if (u.uAO.value > 0.5 && post.aoRT) { maskPass(); renderer.setRenderTarget(post.aoRT); renderer.render(post.aoQs, post.qc); }   // 최상: AO 판
     u.uSmk.value = fxOn ? 1 : 0;
     if (fxOn) fxPass(size);
+    if (useTAA) {
+      const dst = post.taaRT[post.taaIdx], src = post.taaRT[1 - post.taaIdx];
+      post.taaMat.uniforms.tPrev.value = src.texture;
+      post.taaMat.uniforms.uReset.value = post.taaReset ? 1 : 0;
+      renderer.setRenderTarget(dst);
+      renderer.render(post.taaQs, post.qc);
+      post.taaPrevVP.copy(post.taaVP);
+      post.taaIdx = 1 - post.taaIdx;
+      post.taaReset = 0;
+      u.tDiffuse.value = dst.texture;
+    } else {
+      u.tDiffuse.value = post.rt.texture;
+    }
     renderer.setRenderTarget(null);
     renderer.render(post.qs, post.qc);
+    if (_vmVis.length) {
+      if (!fxPass.lit) { fxPass.lit = true; fxLights(); }
+      for (let i = 0; i < _vmVis.length; i++) { _vmVis[i].visible = true; _vmVis[i].traverse(o => o.layers.enable(VM_LAYER)); }
+      const au = renderer.shadowMap.autoUpdate, nu = renderer.shadowMap.needsUpdate, bg = scene.background, ac = renderer.autoClear;
+      renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; scene.background = null; renderer.autoClear = false;
+      renderer.clearDepth();
+      camera.layers.set(VM_LAYER);
+      renderer.render(scene, camera);
+      camera.layers.set(0);
+      renderer.autoClear = ac; scene.background = bg; renderer.shadowMap.autoUpdate = au; renderer.shadowMap.needsUpdate = nu;
+    }
   }
   let _psV = null;
 
@@ -5179,6 +5408,7 @@ vec3 isleSkin(vec3 c) {
   // ───────── 비평가·시험용 훅 ─────────
   if (window.ISLE_PROG) window.ISLE_PROG.onChange(c => {   // 꾸미기를 바꾸면 내 1인칭 팔·총에 바로
     cosOf[ME] = c; if (fpSkinU) setSkin(fpSkinU, c), fpSkinU.uHelOn.value = 0;
+    if (fpRig && fpRig.meshes) { const fm = !!(c && c.suit && c.suit.pat === "metal"); for (const o of fpRig.meshes) if (o.material && o.material.envMap) o.material.envMapIntensity = fm ? 1.15 : 0.22; }
     if (vm && vmId !== "fist") { const id = vmId; vmId = null; setViewModel(id); }
   });
   window.__isle = {
@@ -5208,7 +5438,7 @@ vec3 isleSkin(vec3 c) {
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = (m.getObjectByName('DEF-handR') || m.getObjectByName('mixamorigRightHand')).getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     progs() { return renderer.info.programs ? renderer.info.programs.length : -1; },   // 셰이더 수(초반 렉 시험)
-    setUltra(on, ao = true) { Q.ultraLock = true; Q.ultra = !!on && !MOBILE; Q.ultraSh = Q.ultra; if (post) { post.mat.uniforms.uAO.value = Q.ultra && ao ? 1 : 0; post.mat.uniforms.uBL.value = Q.ultra ? 1 : 0; } applyQuality(); return Q.ultra; },   // 시험용: 최상 켬/끔(AO 만 끄기 가능). 자동 강등 잠금
+    setUltra(on, ao = true) { Q.ultraLock = true; Q.ultra = !!on && !MOBILE; Q.ultraSh = Q.ultra; if (post) { post.mat.uniforms.uAO.value = Q.ultra && ao ? 1 : 0; post.mat.uniforms.uBL.value = Q.ultra ? 1 : 0; post.taaOn = Q.ultra; post.taaReset = 1; if (!Q.ultra) post.mat.uniforms.tDiffuse.value = post.rt.texture; } if (Q.ultra) applyUltraRelief(); else setUltraRelief(false); applyQuality(); return Q.ultra; },   // 시험용: 최상 켬/끔(AO 만 끄기 가능). 자동 강등 잠금
     perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, qStart: Q.qStart, drs: Q.drs, mode: Q.mode, ultra: Q.ultra, depthTex: !!(post && post.rt.depthTexture), pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
     // 한 장면 그리기 호출을 종류별로(성능 점검용): S: = 그림자 그리기
     perfBreak() {

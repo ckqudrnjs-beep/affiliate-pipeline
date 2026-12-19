@@ -87,15 +87,15 @@ window.ISLE_SIM = (() => {
   const SNIPE_GUN = { smg: "pistol", revolver: "pistol", rifle: "carbine", shotgun: "carbine", battle: "sniper" };
   const BLEED = 30, REVIVE_T = 4, REVIVE_R = 2.3, REVIVE_HP = 30;   // 쓰러짐: 30초 버팀, 동료가 4초 붙잡으면 30 체력으로 일어남
 
-  // 밀물(안전 구역) 단계: 기다림 → 좁혀짐. 섬 1.7배(12/13 BK '1.7배 넓히고 차·오토바이') → 한 판 8~12분(봇 시험 평균)
+  // 밀물(안전 구역) 단계: 기다림 → 좁혀짐. 처음부터 섬의 약 2/3 원(165m)으로 시작해 바깥 해안은 잠긴 풍경, 첫 교전 앞당김
   const ZONE_PHASES = [
-    { wait: 100, shrink: 80, r: 150, dps: 2 },
-    { wait: 75, shrink: 65, r: 92, dps: 4 },
-    { wait: 55, shrink: 50, r: 52, dps: 7 },
-    { wait: 40, shrink: 40, r: 24, dps: 11 },
-    { wait: 30, shrink: 40, r: 0, dps: 16 },
+    { wait: 85, shrink: 70, r: 120, dps: 2 },
+    { wait: 70, shrink: 60, r: 78, dps: 4 },
+    { wait: 52, shrink: 48, r: 44, dps: 7 },
+    { wait: 38, shrink: 38, r: 22, dps: 11 },
+    { wait: 28, shrink: 38, r: 0, dps: 16 },
   ];
-  const ZONE_R0 = 262;           // 첫 원: 섬 전체
+  const ZONE_R0 = 165;           // 첫 원: 섬 약 2/3(바깥 해안은 잠긴 풍경)
   const TS = 2.1;                // 봇 '판 흐름' 시각 배율(예전 4분 판 기준 숫자 × TS)
 
   // ───────── 섬 만들기 ─────────
@@ -1467,18 +1467,18 @@ window.ISLE_SIM = (() => {
     if (an) { for (let k = 0; k < 40 && !best; k++) { const a = R() * Math.PI * 2, d = 3 + R() * 4, x = an.x + Math.cos(a) * d, z = an.z + Math.sin(a) * d; if (ok(x, z)) best = { x, z }; } if (!best) best = { x: an.x, z: an.z + 1.5 }; }
     else for (let k = 0; k < 200; k++) {
       const s = S[Math.floor(R() * S.length)], x = s[0] + (R() - 0.5) * 2, z = s[1] + (R() - 0.5) * 2;
-      if (!ok(x, z) || Math.hypot(x, z) < 25 || Math.hypot(x, z + 6) > (f.isBot ? 118 : 95)) continue;   // 12/16 첫 만남 당김: 구석 끝에는 내리지 않음(사람은 더 안쪽)
+      if (!ok(x, z) || Math.hypot(x, z) < 22 || Math.hypot(x, z + 6) > (f.isBot ? 92 : 80)) continue;   // 12/19 첫 교전 앞당김: 중앙 약 2/3 원 안쪽 착지
       const md = spots.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.z - z)), 1e9);
-      if (md > (st.teamMode ? 75 : 60)) { best = { x, z }; break; }   // 12/16 혼자 판: 75 → 60m(첫 만남을 앞당김)
+      if (md > (st.teamMode ? 60 : 50)) { best = { x, z }; break; }   // 12/19 서로 너무 붙지 않는 최소 거리 유지하며 중앙으로 모음
       if (!best || md > best.md) best = { x, z, md };
     }
     if (!an) { spots.push(best); if (st.teamMode) anchor[f.team] = best; }
     return best;
   }
-  const ZONE_TOWN = [   // 소금장터 밀물: 마을이 섬보다 작아 원·시간을 줄임. 12/16 BK '플레이시간이 오래 걸린다': 끝까지 460초 → 약 300초(사람이 살아남아도 4~5분)
-    { wait: 52, shrink: 40, r: 106, dps: 2 },
-    { wait: 38, shrink: 35, r: 66, dps: 4 },
-    { wait: 28, shrink: 28, r: 38, dps: 7 },
+  const ZONE_TOWN = [   // 소금장터 밀물: 처음부터 약 2/3 원(138m)으로 시작, 판 길이는 유지
+    { wait: 52, shrink: 40, r: 94, dps: 2 },
+    { wait: 38, shrink: 35, r: 62, dps: 4 },
+    { wait: 28, shrink: 28, r: 36, dps: 7 },
     { wait: 22, shrink: 25, r: 18, dps: 11 },
     { wait: 12, shrink: 22, r: 0, dps: 16 },
   ];
@@ -1531,12 +1531,12 @@ window.ISLE_SIM = (() => {
         if (!best) best = { x: an.x + 2, z: an.z };
       }
       if (!best) for (let k = 0; k < 200; k++) {
-        const a = R() * Math.PI * 2, d = 30 + Math.sqrt(R()) * 162;
+        const a = R() * Math.PI * 2, d = 20 + Math.sqrt(R()) * 116;   // 12/19 섬 중앙 약 2/3 원(165m) 안쪽 착지
         const x = Math.cos(a) * d, z = Math.sin(a) * d;
         const h = heightAt(world, x, z);
         if (h < 1.4 || slopeAt(world, x, z) > 0.45 || blockedAt(world, x, z, 1.2)) continue;
         const md = spots.reduce((m, s) => Math.min(m, Math.hypot(s.x - x, s.z - z)), 1e9);
-        if (md > 88) { best = { x, z }; break; }
+        if (md > (st.teamMode ? 74 : 62)) { best = { x, z }; break; }
         if (!best || md > best.md) best = { x, z, md };
       }
       if (!an && !town) { spots.push(best); if (st.teamMode) anchor[f.team] = best; }
@@ -1552,8 +1552,8 @@ window.ISLE_SIM = (() => {
       f.yaw = Math.atan2(-(gx - f.x), -(gz - f.z));   // 무기를 바라보며 시작
       f.pitch = -0.25;
     }
-    // 밀물 시작: 섬 전체를 덮는 원
-    const z0 = town ? { x: 0, z: -6, r: 205 } : { x: 0, z: 0, r: ZONE_R0 };
+    // 밀물 시작: 처음부터 섬·마을의 약 2/3 원(바깥 해안·둘레는 잠긴 풍경)
+    const z0 = town ? { x: 0, z: -6, r: 138 } : { x: 0, z: 0, r: ZONE_R0 };
     st.zone = { phase: 0, stage: "wait", t: zph(st)[0].wait * st.zk, x: z0.x, z: z0.z, r: z0.r, fx: z0.x, fz: z0.z, fr: z0.r, tx: 0, tz: 0, tr: 0, dps: 1 };
     pickNextZone(st);
     st.vehicles = opts.noVehicles || town ? [] : spawnVehicles(st);
@@ -1681,8 +1681,8 @@ window.ISLE_SIM = (() => {
     for (let k = 0; k < 40; k++) {
       const a = R() * Math.PI * 2, d = Math.sqrt(R()) * Math.max(0, z.r - ph.r) * 0.85;
       const x = z.x + Math.cos(a) * d, y = z.z + Math.sin(a) * d;
-      if (w.town) { if (z.phase === 0 && Math.hypot(x, y + 6) > 45) continue; if (y > 100 || Math.abs(x) > 125 || y < -118) continue; nx = x; nz = y; break; }   // 소금장터: 둘레 벽·바다 쪽으로 몰리지 않게
-      if (z.phase === 0 && Math.hypot(x, y) > 95) continue;
+      if (w.town) { if (z.phase === 0 && Math.hypot(x, y + 6) > 38) continue; if (y > 100 || Math.abs(x) > 125 || y < -118) continue; nx = x; nz = y; break; }   // 소금장터: 둘레 벽·바다 쪽으로 몰리지 않게
+      if (z.phase === 0 && Math.hypot(x, y) > 65) continue;
       if (heightAt(w, x, y) > 1.5 || k === 39) { nx = x; nz = y; break; }
     }
     z.tx = nx; z.tz = nz; z.tr = ph.r; z.dps = ph.dps;
