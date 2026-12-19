@@ -387,10 +387,11 @@ ${orig}
     if (MOBILE || Q.mode === "low" || Q.mode === "min") return true;
     if (Q.mode === "high" || navigator.webdriver) return false;
     try { if (localStorage.getItem("isleWeak") === "1") return true; } catch (e) {}
-    try { const g = document.createElement("canvas").getContext("webgl"), ext = g && g.getExtension("WEBGL_debug_renderer_info"), r = ext ? String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ""; Q.gpu = r; if (/swiftshader|llvmpipe|software|basic render|intel|mali|adreno|powervr/i.test(r)) return true; } catch (e) {}
+    try { const g = document.createElement("canvas").getContext("webgl"), ext = g && g.getExtension("WEBGL_debug_renderer_info"), r = ext ? String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ""; Q.gpu = r; if (/swiftshader|llvmpipe|software|basic render|intel|mali|adreno|powervr|radeon\(tm\) graphics|radeon graphics|radeon vega|vega \d|geforce mx|\bmx ?[1-5]\d0\b/i.test(r)) return true; } catch (e) {}
     return (navigator.hardwareConcurrency || 8) <= 4;
   })();
   if (LIGHT && !MOBILE && Q.mode === "auto") { Q.lv = 2; Q.qStart = 2; }
+  if (!MOBILE && Q.mode === "auto") { try { if (localStorage.getItem("isleCap") === "1") { Q.lv = 4; Q.qStart = 4; Q.cap = 30; } } catch (e) {} }   // 12/19 지난 판에 30fps 로 묶였던 PC 는 처음부터 묶고 시작(화질 버튼을 다시 고르면 풀림)
   const KIDS = Q.mode === "min";   // 아주 낮음(12/15 BK '해상도로만 낮출 수 있어? 품질 많이 떨어짐'): 그림은 폰 기본(2단계)과 같고 해상도 1.0, 가벼움은 30fps 고정으로만
   function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q.ultra ? 2 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
   function applyQuality() {
@@ -443,6 +444,9 @@ ${orig}
       if (Q.drs > 0.76 && fps > 30) { Q.drs = Math.max(0.75, Q.drs - 0.125); applyPR(); return; }   // 조금 느림: 해상도만 살짝
       if (++Q.bad >= (fps < 30 ? 1 : 2) && Q.lv < 4) { Q.block = Q.lv; Q.blockT = 20; setLv(Q.lv + 1); }
       // 폰이 가장 낮은 단계에서도 45fps 를 못 지키면(3초 연속) 30fps 로 고정: 들쭉날쭉한 끊김·발열이 줄어듦(게임 계산은 1/60초 그대로라 공정)
+      // 12/19 BK '보급형 노트북 렉 심함': PC 도 가장 낮은 단계에서 느리면 해상도를 0.6배까지 더 내리고, 그래도 40fps 밑이면 30fps 고정(그림 양은 그대로라 공정)
+      else if (!MOBILE && Q.lv >= 4 && Q.drs > 0.61) { Q.drs = Math.max(0.6, Q.drs - 0.1); applyPR(); }
+      else if (!MOBILE && Q.lv >= 4 && fps < 40 && ++Q.capBad >= 3) { Q.cap = 30; try { localStorage.setItem("isleCap", "1"); } catch (e) {} }
       else if (MOBILE && Q.lv >= 4 && fps < 45 && ++Q.capBad >= 3) { Q.cap = 30; try { localStorage.setItem("isleCap", "1"); } catch (e) {} }
     } else if (fps > 57) {
       Q.bad = 0; Q.capBad = 0;
@@ -575,6 +579,7 @@ ${orig}
         (TOUCH ? `<button data-af="1" class="tog ${SENS.autoFire ? "on" : ""}">자동 사격 ${SENS.autoFire ? "켜짐" : "꺼짐"}</button>` +
                  `<button data-gyro="1" class="tog ${SENS.gyro ? "on" : ""}">기울여 조준(자이로) ${SENS.gyro ? "켜짐" : "꺼짐"}</button>` : "") +
         `<div class="keys-sec"><h4>조작 키</h4>${keyRows}</div>` +
+        (!MOBILE ? `<div class="kb-hint">그래픽: ${String(Q.gpu || "알 수 없음").replace(/[<>&]/g, "").slice(0, 90)} · 화질 ${Q.mode === "auto" ? "자동" : Q.mode} ${Q.lv}단계${Q.cap ? " · 30fps" : ""}</div>` : "") +
         `<div class="row"><button data-reset="1">처음대로</button><button data-close="1" class="ok">닫기</button></div>`;
       document.body.appendChild(pn);
       const paint = () => pn.querySelectorAll("[data-v]").forEach(b => { b.textContent = SENS[b.dataset.v].toFixed(2) + "배"; });
