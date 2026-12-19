@@ -534,6 +534,33 @@ ${orig}
     frag: '<svg viewBox="0 0 20 20"><circle cx="10" cy="12" r="5.5" fill="currentColor"/><rect x="8" y="4" width="4" height="3" rx="1" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 5h3l1.5 4"/></svg>',
     smoke: '<svg viewBox="0 0 20 20"><rect x="6" y="6" width="8" height="11" rx="2" fill="currentColor"/><rect x="8" y="3" width="4" height="3" rx="1" fill="currentColor"/></svg>',
   };
+  // 12/19 BK '개인마다 키를 설정': 동작마다 누를 키를 바꿈(이 기기 localStorage isleKeys). 게임 안 코드는 그대로 '기본 키 이름'으로 읽고, 들어오는 키만 바꿔 넘김
+  const KEY_ACT = [["KeyW", "앞으로"], ["KeyS", "뒤로"], ["KeyA", "왼쪽"], ["KeyD", "오른쪽"], ["ShiftLeft", "달리기"], ["KeyX", "조용히 걷기"], ["Space", "점프"], ["KeyC", "앉기"],
+    ["KeyQ", "왼쪽 기울이기"], ["KeyE", "줍기·타기·살리기 (길게: 오른쪽 기울이기)"], ["KeyR", "장전"], ["Digit1", "주무기"], ["Digit2", "보조무기"], ["Digit3", "수류탄"], ["Digit4", "연막탄"],
+    ["KeyH", "붕대"], ["KeyM", "큰 지도"], ["KeyF", "FPS 표시"], ["KeyV", "운전 시점"]];
+  let keyBind = {}; try { keyBind = JSON.parse(localStorage.getItem("isleKeys") || "{}") || {}; } catch (e) { keyBind = {}; }
+  let keyMap = null, keyWait = null;
+  function buildKeyMap() {
+    keyMap = {};
+    for (const [d] of KEY_ACT) { const ph = keyBind[d] || d; if (ph !== d && !(d in keyMap)) keyMap[d] = ""; }   // 다른 키로 옮긴 동작의 원래 키는 비움
+    for (const [d] of KEY_ACT) { const ph = keyBind[d] || d; keyMap[ph] = d; }
+  }
+  function kc(code) { if (!keyMap) buildKeyMap(); return code in keyMap ? keyMap[code] : code; }
+  function keyName(c) { return !c ? "-" : c === "Space" ? "Space" : /^Key/.test(c) ? c.slice(3) : /^Digit/.test(c) ? c.slice(5) : /^Numpad/.test(c) ? "Num " + c.slice(6) : /^Shift/.test(c) ? "Shift" + (c === "ShiftRight" ? "(R)" : "") : /^Control/.test(c) ? "Ctrl" + (c === "ControlRight" ? "(R)" : "") : /^Alt/.test(c) ? "Alt" : /^Arrow/.test(c) ? ({ ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" })[c] : c === "Tab" ? "Tab" : c === "CapsLock" ? "Caps" : c.replace(/(Left|Right)$/, ""); }
+  function keyCap(e) {   // 설정에서 '키 바꾸기'를 누른 뒤 들어온 키 한 번을 가로챔
+    if (!keyWait) return false;
+    e.preventDefault(); e.stopPropagation();
+    const btn = keyWait; keyWait = null; btn.classList.remove("wait");
+    if (e.code === "Escape" || e.code === "Enter") { paintKeys(); return true; }
+    const act = btn.dataset.kb, other = KEY_ACT.find(([d]) => d !== act && (keyBind[d] || d) === e.code);
+    if (other) keyBind[other[0]] = keyBind[act] || act;   // 이미 쓰는 키면 서로 바꿈
+    keyBind[act] = e.code;
+    for (const [d] of KEY_ACT) if (keyBind[d] === d) delete keyBind[d];
+    try { localStorage.setItem("isleKeys", JSON.stringify(keyBind)); } catch (er) {}
+    buildKeyMap(); clearKeys(); paintKeys();
+    return true;
+  }
+  function paintKeys() { const pn = $("sens-panel"); if (!pn) return; pn.querySelectorAll("button[data-kb]").forEach(b => { b.textContent = keyName(keyBind[b.dataset.kb] || b.dataset.kb); b.classList.toggle("moved", !!keyBind[b.dataset.kb]); }); }
   function sensPanel(show) {
     let pn = $("sens-panel");
     if (!pn) {
@@ -541,14 +568,8 @@ ${orig}
       const row = (k, t, a, b, st) => `<label><span>${t}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${SENS[k]}"><b data-v="${k}"></b></label>`;
       const keyRows = MOBILE
         ? '<div class="keys-mob"><div><b>왼쪽 스틱</b> 이동 (안쪽 고리 = 조용히)</div><div><b>오른쪽 끌기</b> 시점·조준</div><div><b>◀ / ▶</b> 좌우 기울이기 · <b>무기</b> 교체</div></div>'
-        : '<div class="keys-grid">' + [
-            ["WASD", "이동"], ["마우스", "보기·사격/조준"],
-            ["Shift / X", "달리기 / 조용히"], ["Space / C", "점프 / 앉기"],
-            ["Q / E", "좌우 기울이기"], ["R", "장전"],
-            ["E", "줍기·타기·살리기"], ["1 / 2", "주무기 / 보조무기"],
-            ["3·G / 4", "수류탄 / 연막탄"], ["H", "붕대 (한 판 1회)"],
-            ["M / F", "큰 지도 / FPS"], ["V / Esc", "운전 시점 / 설정"],
-          ].map(([k, v]) => `<div><kbd>${k}</kbd><span>${v}</span></div>`).join("") + '</div>';
+        : '<div class="keys-grid kb">' + KEY_ACT.map(([d, t]) => `<div><button type="button" data-kb="${d}" class="kbb"></button><span>${t}</span></div>`).join("") +
+          '<div><kbd>마우스</kbd><span>보기·사격/조준</span></div><div><kbd>Esc</kbd><span>설정</span></div></div><div class="kb-hint">바꿀 동작의 키를 누른 뒤 새 키를 누르세요 · 이미 쓰는 키면 서로 바뀌어요</div><button type="button" data-kbreset="1" class="kbr">조작 키 처음대로</button>';
       pn.innerHTML = '<h3>설정</h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
         `<button data-inv="1" class="tog ${SENS.inv ? "on" : ""}">위아래 반전 ${SENS.inv ? "켜짐" : "꺼짐"}</button>` +
         (TOUCH ? `<button data-af="1" class="tog ${SENS.autoFire ? "on" : ""}">자동 사격 ${SENS.autoFire ? "켜짐" : "꺼짐"}</button>` +
@@ -570,7 +591,10 @@ ${orig}
           const gy = pn.querySelector("[data-gyro]"); if (gy) { gy.classList.remove("on"); gy.textContent = "기울여 조준(자이로) 꺼짐"; }
           paint(); saveSens();
         }
-        if (b.dataset.close) sensPanel(false); });
+        if (b.dataset.kb) { if (keyWait) keyWait.classList.remove("wait"); keyWait = b; b.classList.add("wait"); b.textContent = "키를 누르세요"; return; }
+        if (b.dataset.kbreset) { keyBind = {}; try { localStorage.removeItem("isleKeys"); } catch (er) {} buildKeyMap(); clearKeys(); paintKeys(); return; }
+        if (b.dataset.close) { keyWait = null; sensPanel(false); } });
+      paintKeys();
       ["mousedown", "touchstart", "touchmove", "touchend"].forEach(t => pn.addEventListener(t, e => e.stopPropagation(), { passive: true }));
       paint();
     }
@@ -3836,31 +3860,33 @@ vec3 isleSkin(vec3 c, out float met) {
   let eDownAt = 0;   // 12/18 E 누른 시각(짧게=줍기, 길게=기울이기)
   function setupInput() {
     addEventListener("keydown", e => {
-      if ((e.code === "Space" || e.code === "Enter") && !started && assetsReady && !$("start").classList.contains("hidden")) { e.preventDefault(); startPlay(); return; }
-      if (e.code === "Enter" && resultShown && !$("result").classList.contains("hidden")) { e.preventDefault(); $("btn-again").click(); return; }
+      if (keyCap(e)) return;
+      const code = kc(e.code);
+      if ((code === "Space" || code === "Enter") && !started && assetsReady && !$("start").classList.contains("hidden")) { e.preventDefault(); startPlay(); return; }
+      if (code === "Enter" && resultShown && !$("result").classList.contains("hidden")) { e.preventDefault(); $("btn-again").click(); return; }
       if (e.repeat) return;
-      keys[e.code] = true;
-      if (e.code === "KeyE") { usePress = true; eDownAt = performance.now(); }
-      if (e.code === "Space") jumpPress = true;
-      if (e.code === "KeyR") reloadReq = true;
-      if (e.code === "Digit1") { slotReq = 0; fragHeld = false; }
-      if (e.code === "Digit2") { slotReq = 1; fragHeld = false; }
-      if (e.code === "KeyV") { driveTP = !driveTP; drvYawPrev = null; }
-      if (e.code === "KeyF") { fpsShow = !fpsShow; try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (e) {} const el = $("fps-show"); if (el) el.classList.toggle("hidden", !fpsShow); }
-      if (e.code === "Digit3" || e.code === "KeyG") fragAimStart();   // 누르는 동안 궤적, 떼면 던짐
-      if (e.code === "Digit4") fragAimStart(null, "smoke");   // 12/16 BK: 4번 = 연막탄(같은 방식)
-      if (e.code === "KeyH") healReq = true;   // 12/16 BK: 4번은 나중 '기타 무기' 칸(붕대는 H)
-      if (e.code === "KeyM") { mapBig = !mapBig; if (mapBig) { mapZoom = 1; mapT = 0; } }
-      if (mapBig && (e.code === "Equal" || e.code === "NumpadAdd")) { mapZoom = Math.min(4, +(mapZoom * 1.25).toFixed(2)); mapT = 0; }
-      if (mapBig && (e.code === "Minus" || e.code === "NumpadSubtract")) { mapZoom = Math.max(1, +(mapZoom / 1.25).toFixed(2)); mapT = 0; }
-      if (e.code === "KeyC" || e.code === "ControlLeft") crouchToggle = !crouchToggle;
+      keys[code] = true;
+      if (code === "KeyE") { usePress = true; eDownAt = performance.now(); }
+      if (code === "Space") jumpPress = true;
+      if (code === "KeyR") reloadReq = true;
+      if (code === "Digit1") { slotReq = 0; fragHeld = false; }
+      if (code === "Digit2") { slotReq = 1; fragHeld = false; }
+      if (code === "KeyV") { driveTP = !driveTP; drvYawPrev = null; }
+      if (code === "KeyF") { fpsShow = !fpsShow; try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (e) {} const el = $("fps-show"); if (el) el.classList.toggle("hidden", !fpsShow); }
+      if (code === "Digit3" || code === "KeyG") fragAimStart();   // 누르는 동안 궤적, 떼면 던짐
+      if (code === "Digit4") fragAimStart(null, "smoke");   // 12/16 BK: 4번 = 연막탄(같은 방식)
+      if (code === "KeyH") healReq = true;   // 12/16 BK: 4번은 나중 '기타 무기' 칸(붕대는 H)
+      if (code === "KeyM") { mapBig = !mapBig; if (mapBig) { mapZoom = 1; mapT = 0; } }
+      if (mapBig && (code === "Equal" || code === "NumpadAdd")) { mapZoom = Math.min(4, +(mapZoom * 1.25).toFixed(2)); mapT = 0; }
+      if (mapBig && (code === "Minus" || code === "NumpadSubtract")) { mapZoom = Math.max(1, +(mapZoom / 1.25).toFixed(2)); mapT = 0; }
+      if (code === "KeyC" || code === "ControlLeft") crouchToggle = !crouchToggle;
     });
     addEventListener("blur", clearKeys);
     // 12/19 BK: 둘째 판에 마우스 잠금이 풀린 채 쏘다 부모 ✕를 눌러 나가짐 → 경기 중 잠금이 풀리면 바로 알림, 잠금 실패는 콘솔에 남김
     document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) clearKeys(); if (!MOBILE && inMatch && !document.pointerLockElement && !document.body.classList.contains("result")) showNotice("마우스가 풀렸어요 · 화면을 클릭하면 다시 조준해요", 2.6); });
     document.addEventListener("pointerlockerror", () => { console.warn("[Eightsome] pointer lock request failed"); if (!MOBILE && inMatch) showNotice("화면을 한 번 더 클릭해 주세요 (마우스 잠금)", 2.2); });
     document.addEventListener("visibilitychange", () => { if (document.hidden) clearKeys(); });
-    addEventListener("keyup", e => { keys[e.code] = false; if ((e.code === "Digit3" || e.code === "KeyG" || e.code === "Digit4") && fragAim && fragAim.key === e.code) fragAimEnd(true); });
+    addEventListener("keyup", e => { const code = kc(e.code); if (!code) return; keys[code] = false; if ((code === "Digit3" || code === "KeyG" || code === "Digit4") && fragAim && fragAim.key === code) fragAimEnd(true); });
     const cv = $("c");
     cv.addEventListener("mousedown", e => {
       if (!inMatch) return;
