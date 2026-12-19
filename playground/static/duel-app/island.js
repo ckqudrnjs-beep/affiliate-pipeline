@@ -4150,10 +4150,12 @@ vec3 isleSkin(vec3 c, out float met) {
         case "duelRoundEnd": {
           const myT = player.team, sc = e.score || (st.duel && st.duel.score) || [0, 0];
           const mySc = sc[myT] || 0, opSc = sc[1 - myT] || 0;
-          const sub = (e.reason === "hp" ? "시간 종료 · 체력 판정" : e.reason === "draw" ? "체력 동점 · 점수 없음" : "전원 처치") + ` · ${mySc} : ${opSc}`;
-          if (e.winTeam === myT) { showBanner("라운드 승리!", sub, 2.0); A && A.roundWin && A.roundWin(); }
-          else if (e.winTeam < 0) { showBanner("라운드 무승부", sub, 2.0); }
-          else { showBanner("라운드 패배", sub, 2.0); SFX.hurt(); }
+          const opHp = st.fighters.filter(o => o.team !== myT && o.alive).reduce((s, o) => s + Math.max(0, Math.ceil(o.hp)), 0);
+          const title = e.winTeam === myT ? `라운드 승리 ${mySc} : ${opSc}` : e.winTeam < 0 ? `라운드 무승부 ${mySc} : ${opSc}` : `라운드 패배 ${mySc} : ${opSc}`;
+          const sub = opHp > 0 ? `상대 남은 체력 ${opHp}` : "";
+          showBanner(MOBILE && sub ? `${title} · ${sub}` : title, sub, 1.5);
+          if (e.winTeam === myT) A && A.roundWin && A.roundWin();
+          else if (e.winTeam >= 0) SFX.hurt();
           break;
         }
         case "pickupSpawn": addPickupVis(e.p); break;
@@ -4248,6 +4250,7 @@ vec3 isleSkin(vec3 c, out float met) {
           if (fv && fv.rig) { fv.deadT = 0; const ok = fv.rig.playDeath(); fv.dieAnim = ok; }
           if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === ME ? "dead" : "");
           else if (e.how === "bleed") feed(`<b>${nameOf(e.tgt)}</b> 탈락${e.att >= 0 ? ` <span class="w">${nameOf(e.att)}</span>` : ""}`, e.tgt === ME ? "dead" : e.att === ME ? "me" : "");
+          else if (st.duel) feed(`<b>${nameOf(e.att)}</b><span class="w">→</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
           else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
           if (e.att === ME && e.tgt !== ME) {
             A && (A.killIsle ? A.killIsle(e.head) : A.kill(e.head)); hitMarker("kill");
@@ -4265,7 +4268,6 @@ vec3 isleSkin(vec3 c, out float met) {
             if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); }
             deathT = 0.001; mouseDown = false; touch.fire = false;
             if (!st.duel) { inMatch = false; if (document.exitPointerLock) document.exitPointerLock(); showDeathRecap(e); }
-            else showDeathRecap(e);
           }
           break;
         }
