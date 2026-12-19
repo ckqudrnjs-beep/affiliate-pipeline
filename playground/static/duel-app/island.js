@@ -292,6 +292,7 @@ ${orig}
     buildModeSeg(); buildQualitySeg();
     $("btn-again").addEventListener("click", () => { $("loading-go").classList.remove("hidden"); setTimeout(() => { newMatch((Math.random() * 1e9) >>> 0); startPlay(); }, 30); });
     $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
+    if ($("btn-exit")) $("btn-exit").addEventListener("click", () => { if (window.ISLE_NET && window.ISLE_NET.leave) window.ISLE_NET.leave(); window.__isleCore.toStart(); });
     requestAnimationFrame(loop);
   }
   function onResize() {
@@ -389,7 +390,7 @@ ${orig}
   }
 
   // 시작 화면: 혼자 하기 방식 고르기(한 번 누름, 기억함)
-  const MODE_DESC = { ffa: "8명 각자 · 마지막 한 사람", duo: "2명씩 4팀 · 봇이 내 동료", squad4: "4명씩 2팀 · 봇 3명이 내 동료" };
+  const MODE_DESC = { ffa: "8명 각자 · 마지막 한 사람", duo: "2명씩 4팀 · 봇이 내 동료", squad4: "4명씩 2팀 · 봇 3명이 내 동료", duel1: "느티나무 마당 1대1 · 먼저 4라운드 승리", duel2: "느티나무 마당 2대2 · 봇 동료와 4라운드 승리" };
   // 시작 화면: 화질 고르기(자동·높음·낮음). 바꾸면 다시 불러옴(안티에일리어싱·섬 무게는 처음에 정해짐)
   // 12/14 폰 렉: 총소리 파형은 처음 쏠 때 만들어져 첫 발마다 잠깐 멈췄음(폰에서 수십 ms) → 판 시작 뒤 한 종류씩 미리 만듦(들리지 않을 만큼 먼 소리로)
   let gunAudioWarm = false;
@@ -427,10 +428,10 @@ ${orig}
   function buildModeSeg() {
     const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
     const box = document.createElement("div"); box.id = "mode-box";
-    box.innerHTML = '<div id="mode-seg" role="radiogroup">' + ["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" role="radio">${S.MODE_NAME[m]}</button>`).join("") + '</div><div id="mode-desc"></div>';
+    box.innerHTML = '<div id="mode-seg" role="radiogroup">' + ["ffa", "duo", "squad4", "duel1", "duel2"].map(m => `<button data-m="${m}" role="radio">${S.MODE_NAME[m]}</button>`).join("") + '</div><div id="mode-desc"></div>';
     bs.insertAdjacentElement("beforebegin", box);
-    const paint = () => { box.querySelectorAll("#mode-seg button").forEach(b => { const on = b.dataset.m === soloMode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); $("mode-desc").textContent = MODE_DESC[soloMode]; box.classList.toggle("team", soloMode !== "ffa"); };
-    box.querySelectorAll("#mode-seg button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); soloMode = b.dataset.m; try { localStorage.setItem("isleMode", soloMode); } catch (er) {} paint(); }));
+    const paint = () => { box.querySelectorAll("#mode-seg button").forEach(b => { const on = b.dataset.m === soloMode; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); }); $("mode-desc").textContent = MODE_DESC[soloMode]; box.classList.toggle("team", soloMode !== "ffa"); box.classList.toggle("duel", S.isDuelMode(soloMode)); };
+    box.querySelectorAll("#mode-seg button").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); soloMode = b.dataset.m; try { localStorage.setItem("isleMode", soloMode); } catch (er) {} paint(); bgMap(); }));
     paint();
     // 12/15 날씨(같은 섬 변형) 고르기: 누를 때마다 다음 것(랜덤 → 한낮 → 새벽 → 노을 → 비안개), 기억함
     const row = document.createElement("div"); row.id = "opt-row"; box.appendChild(row);
@@ -454,7 +455,7 @@ ${orig}
   }
   // r2(12/16 감독관): 시작 화면에서 맵을 바꾸면 뒤 배경도 곧바로 그 맵으로(여러 번 누르면 마지막 것만, 0.35초 뒤 한 번)
   let bgMapT = 0;
-  function bgMap() { clearTimeout(bgMapT); bgMapT = setTimeout(() => { if (inMatch || started || !st || !assetsReady || (window.ISLE_NET && window.ISLE_NET.active) || (st.map || "") === soloMap) return; newMatch(st.seed); }, 350); }
+  function bgMap() { clearTimeout(bgMapT); bgMapT = setTimeout(() => { const wantMap = S.isDuelMode(soloMode) ? "town" : soloMap; if (inMatch || started || !st || !assetsReady || (window.ISLE_NET && window.ISLE_NET.active) || ((st.map || "") === wantMap && st.mode === soloMode)) return; newMatch(st.seed); }, 350); }
   // 12/16 BK '플래그십 폰인데 시작하면 초반에 렉': 첫 몇 초에 하던 무거운 준비(총소리 파형 만들기·적 손 총 틀·처음 보이는 그림의 셰이더 번역)를
   // 시작 화면에서 쉬는 틈에 미리 함. 한 번에 하나씩 짧게(시작 화면 버튼이 굳지 않게)
   let warmJobs = null;
@@ -573,7 +574,7 @@ ${orig}
   }
   function startPlay() {
     if (!assetsReady) return;
-    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || st.rule !== soloRule || (st.map || "") !== soloMap || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
+    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || (!S.isDuelMode(soloMode) && (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
@@ -641,7 +642,12 @@ ${orig}
     buildMinimapBase();
     setViewModel(null);
     lastHud = {};
-    showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${8 / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
+    if (st.duel) {
+      showBanner(`결투장 · ${S.MODE_NAME[st.mode]}`, (QS.get("seed") ? `씨앗 ${seed} · ` : "") + "느티나무 마당 · 먼저 4라운드 승리 · 30초 후 밀물 축소", 4);
+    } else {
+      showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${st.fighters.length / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
+    }
+    duelTickN = 0; duelGoT = 0;
     st.fighters.forEach(f => { f._mate = isMate(f); });
     warmShaders();
     window.__isleSeed = seed;
@@ -3888,11 +3894,50 @@ vec3 isleSkin(vec3 c, out float met) {
     $("dr-fill").style.width = "100%";
     box.classList.remove("hidden");
   }
+  let duelTickN = 0, duelGoT = 0;
+  function duelResetRoundVis() {
+    inMatch = true; deathT = 0; spectating(false);
+    if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
+    if ($("death-recap")) $("death-recap").classList.add("hidden");
+    deathCam = null; hurtFlash = 0; pitchKick = 0; yawKick = 0;
+    yaw = player.yaw; pitch = player.pitch;
+    clearFx();
+    const curW = player.slots[player.cur] ? player.slots[player.cur].w : null;
+    vmId = null; setViewModel(curW);
+    if (vm) vm.visible = true;
+    for (const fv of fighterVis) {
+      fv.deadT = -1; fv.burst = false; fv.dieAnim = false; fv.anim = "idle"; fv.gunW = undefined;
+      if (fv.rig) {
+        fv.rig.group.visible = fv.f !== player;
+        fv.rig.group.scale.set(1, 1, 1); fv.rig.group.rotation.x = 0;
+        if (fv.rig.mixer) fv.rig.mixer.stopAllAction();
+        if (fv.rig.actions && fv.rig.actions.idle) fv.rig.actions.idle.reset().play();
+      }
+    }
+    duelTickN = 0; duelGoT = 0;
+  }
   function processEvents() {
     const A = AUD();
     const ex = player.x, ey = S.eyeOf(player), ez = player.z;
     for (const e of st.events) {
       switch (e.type) {
+        case "duelPrep":
+          duelResetRoundVis();
+          if (e.round > 1) showBanner(`라운드 ${e.round}`, "자리 교대 · 3초 뒤 시작", 2.4);
+          break;
+        case "duelFight":
+          duelGoT = 0.75;
+          A && A.hit && A.hit(false, 2);
+          break;
+        case "duelRoundEnd": {
+          const myT = player.team, sc = e.score || (st.duel && st.duel.score) || [0, 0];
+          const mySc = sc[myT] || 0, opSc = sc[1 - myT] || 0;
+          const sub = (e.reason === "hp" ? "시간 종료 · 체력 판정" : e.reason === "draw" ? "체력 동점 · 점수 없음" : "전원 처치") + ` · ${mySc} : ${opSc}`;
+          if (e.winTeam === myT) { showBanner("라운드 승리!", sub, 2.0); A && A.roundWin && A.roundWin(); }
+          else if (e.winTeam < 0) { showBanner("라운드 무승부", sub, 2.0); }
+          else { showBanner("라운드 패배", sub, 2.0); SFX.hurt(); }
+          break;
+        }
         case "pickupSpawn": addPickupVis(e.p); break;
         case "shot": {
           const f = st.fighters[e.f], fv = fighterVis[e.f];
@@ -3992,9 +4037,18 @@ vec3 isleSkin(vec3 c, out float met) {
             const kf = $("killflash"); if (kf) { kf.classList.toggle("head", !!e.head); kf.style.opacity = "1"; }
             fovKick = Math.min(3.5, fovKick + (e.head ? 2.2 : 1.6));
             camShake = Math.min(0.5, camShake + 0.08);
-            centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
+            if (st.duel) {
+              const foeLeft = st.fighters.filter(o => o.alive && o.team !== player.team).length;
+              centerMsg(`처치! ${nameOf(e.tgt)}<small>${foeLeft > 0 ? "상대 " + foeLeft + "명 남음" : "라운드 종료!"}</small>`, 2);
+            } else centerMsg(`처치! ${nameOf(e.tgt)}<small>${st.teamMode ? st.teamsLeft + "팀 남음" : st.aliveCount + "명 남음"}</small>`, 2);
           }
-          if (e.tgt === ME) { myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false; if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); } deathT = 0.001; inMatch = false; mouseDown = false; touch.fire = false; if (document.exitPointerLock) document.exitPointerLock(); showDeathRecap(e); }
+          if (e.tgt === ME) {
+            myDeathHow = e.how || ""; selfRig = makeSelfRig(); selfBurst = false;
+            if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); }
+            deathT = 0.001; mouseDown = false; touch.fire = false;
+            if (!st.duel) { inMatch = false; if (document.exitPointerLock) document.exitPointerLock(); showDeathRecap(e); }
+            else showDeathRecap(e);
+          }
           break;
         }
         case "pickup": {
@@ -4197,11 +4251,12 @@ vec3 isleSkin(vec3 c, out float met) {
   function drawMinimap(dt) {
     mapT -= dt; if (mapT > 0) return; mapT = MOBILE ? 0.12 : 0.08;   // 폰은 지도 다시 그리기를 조금 드물게(초당 8번)
     const cv = $("minimap"), g = cv.getContext("2d"), W = cv.width, w = st.world;
-    const baseBig = w.town ? 150 : 285;
-    const viewR = mapBig ? baseBig / mapZoom : (w.town ? 70 : 90);
+    const baseBig = st.duel ? 48 : (w.town ? 150 : 285);
+    const viewR = mapBig ? baseBig / mapZoom : (st.duel ? 44 : (w.town ? 70 : 90));
     const px0 = player.alive ? player.x : (spectate ? spectate.x : player.x), pz0 = player.alive ? player.z : (spectate ? spectate.z : player.z);
     const zFocus = mapBig ? 1 - 1 / mapZoom : 1;
-    const cx = px0 * zFocus, cz = pz0 * zFocus;
+    const cx = st.duel ? S.DUEL.CX + (px0 - S.DUEL.CX) * (mapBig ? zFocus : 0.25) : px0 * zFocus;
+    const cz = st.duel ? S.DUEL.CZ + (pz0 - S.DUEL.CZ) * (mapBig ? zFocus : 0.25) : pz0 * zFocus;
     const sc = W / (viewR * 2);
     const toX = x => (x - cx) * sc + W / 2, toY = z => (z - cz) * sc + W / 2;
     g.fillStyle = "#12485a"; g.fillRect(0, 0, W, W);
@@ -4295,14 +4350,44 @@ vec3 isleSkin(vec3 c, out float met) {
   function setHTML(id, v) { if (lastHud[id] !== v) { lastHud[id] = v; $(id).innerHTML = v; } }
   const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   function updateHud(dt) {
-    const f = player;
-    setText("alive", st.teamMode ? `팀 남음 ${st.teamsLeft}` : `생존 ${st.aliveCount}`);
+    const f = player, D = st.duel;
+    if (D) {
+      const myT = f.team, opT = 1 - myT, aMy = st.fighters.filter(o => o.alive && o.team === myT).length, aOp = st.fighters.filter(o => o.alive && o.team === opT).length;
+      setText("alive", st.teamSize === 1 ? `${aMy} vs ${aOp}` : `${aMy} vs ${aOp}`); document.body.classList.add("duelm");
+      const db = $("duel-bar");
+      if (db) {
+        db.classList.remove("hidden");
+        setText("duel-me", st.teamSize === 1 ? "나" : "우리");
+        setText("duel-op", "상대");
+        setText("duel-sc", `${D.score[myT]} : ${D.score[opT]}`);
+        setText("duel-rd", `R${D.round}`);
+      }
+      const dc = $("duel-count");
+      if (dc) {
+        if (D.stage === "prep") {
+          const n = Math.max(1, Math.ceil(D.t));
+          if (duelTickN !== n) { duelTickN = n; AUD() && AUD().hit && AUD().hit(false, 0); }
+          dc.classList.remove("hidden", "go");
+          setText("duel-count", String(n));
+        } else if (duelGoT > 0) {
+          duelGoT = Math.max(0, duelGoT - dt);
+          dc.classList.remove("hidden"); dc.classList.add("go");
+          setText("duel-count", "시작!");
+          if (duelGoT <= 0) dc.classList.add("hidden");
+        } else dc.classList.add("hidden");
+      }
+    } else {
+      setText("alive", st.teamMode ? `팀 남음 ${st.teamsLeft}` : `생존 ${st.aliveCount}`);
+      if ($("duel-bar")) $("duel-bar").classList.add("hidden"); document.body.classList.remove("duelm");
+      if ($("duel-count")) $("duel-count").classList.add("hidden");
+    }
     setText("kills", `처치 ${f.kills}`);
     const z = st.zone;
     const zi = $("zoneinfo");
-    if (z.stage === "wait") { setText("zone-label", "밀물까지"); setText("zone-time", fmt(z.t)); zi.classList.remove("moving"); }
-    else if (z.stage === "shrink") { setText("zone-label", "밀물 차오르는 중"); setText("zone-time", fmt(z.t)); zi.classList.add("moving"); }
-    else { setText("zone-label", "마지막 밀물"); setText("zone-time", "-"); }
+    if (D && D.stage === "prep") { setText("zone-label", "준비"); setText("zone-time", `${Math.max(1, Math.ceil(D.t))}초`); zi.classList.remove("moving"); }
+    else if (z.stage === "wait") { setText("zone-label", D ? (MOBILE ? "축소까지" : "밀물 축소까지") : "밀물까지"); setText("zone-time", fmt(z.t)); zi.classList.remove("moving"); }
+    else if (z.stage === "shrink") { setText("zone-label", D ? "밀물 축소 중" : "밀물 차오르는 중"); setText("zone-time", fmt(z.t)); zi.classList.add("moving"); }
+    else { setText("zone-label", D ? "라운드 종료" : "마지막 밀물"); setText("zone-time", D ? fmt(z.t) : "-"); zi.classList.toggle("moving", !!D); }
     const hp = f.downed ? 0 : Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);   // 쓰러짐: 체력 0(버티는 막대는 가운데 진행 막대)
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
     if (lastHud.ar !== ar) {
@@ -4316,7 +4401,9 @@ vec3 isleSkin(vec3 c, out float met) {
       }
     }
     if (armorBrkT > 0 && (armorBrkT -= dt) <= 0 && lastHud.ar <= 0) { const ab = $("armor-badge"); if (ab) ab.classList.add("hidden"); }
-    setText("it-band", f.healUsed ? "붕대 씀" : `붕대 ${f.bandages}`); setText("it-frag", `수류탄 ${f.frags}`); setText("it-smoke", `연막탄 ${f.smokes || 0}`);
+    setText("it-band", D ? "" : (f.healUsed ? "붕대 씀" : `붕대 ${f.bandages}`)); if ($("it-band")) $("it-band").style.display = D ? "none" : "";
+    if (MOBILE && $("tb-heal")) $("tb-heal").classList.toggle("hidden", !!D);
+    setText("it-frag", `수류탄 ${f.frags}`); setText("it-smoke", `연막탄 ${f.smokes || 0}`);
     if (MOBILE && lastHud.sm !== (f.smokes > 0)) { lastHud.sm = f.smokes > 0; const b = $("tb-smoke"); if (b) b.classList.toggle("hidden", !lastHud.sm); }
     const slot = f.slots[f.cur];
     if (slot) {
@@ -5191,34 +5278,62 @@ vec3 isleSkin(vec3 c, out float met) {
   function showResult() {
     rememberWeak();
     resultShown = true;
-    const f = player, TM = st.teamMode, win = st.over && (TM ? st.winTeam === f.team : st.winner === ME);
+    const f = player, D = st.duel, TM = st.teamMode, win = st.over && (TM ? st.winTeam === f.team : st.winner === ME);
     const tp = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : 0;
-    $("r-title").textContent = TM ? (win ? "우리 팀 승리!" : st.teamPlace[f.team] != null ? `우리 팀 ${tp}위` : f.alive ? "아직 경기 중" : "나는 탈락 · 동료는 싸우는 중") : win ? "마지막 한 사람!" : f.alive ? "아직 경기 중" : "탈락";
-    const place = f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;
-    $("r-place").innerHTML = TM ? `${tp}위 <small>/ ${8 / st.teamSize}팀</small>` : `${place}위 <small>/ 8</small>`;
-    let rt = $("r-team"); if (!rt) { rt = document.createElement("div"); rt.id = "r-team"; $("r-by").insertAdjacentElement("beforebegin", rt); }
-    rt.innerHTML = TM ? st.fighters.filter(o => o.team === f.team).map(o => `<div class="${o === f ? "me" : ""}"><b>${o === f ? "나" : o.name}</b><span>처치 ${o.kills}</span><span>피해 ${Math.round(o.dmgDone)}</span><span>${o.alive ? (o.downed ? "쓰러짐" : "생존") : "탈락"}</span></div>`).join("") : "";
-    rt.classList.toggle("hidden", !TM);
-    $("r-kills").textContent = f.kills;
-    $("r-dmg").textContent = Math.round(f.dmgDone);
-    $("r-time").textContent = fmt(f.alive ? st.time : f.deathT);
-    let by = "";
-    if (!f.alive) {
-      const ki = f.killInfo || {};
-      if (myDeathHow === "bleed") {   // 쓰러진 채 버티는 막대가 다 닳음: 총·거리 대신 '출혈'과 나를 쓰러뜨린 사람
-        const d = myDown, who = d && d.att >= 0 && d.att !== ME ? d.att : f.killedBy;
-        by = d && d.how === "zone" ? "밀물에 쓰러진 뒤 출혈로 탈락했습니다"
-          : who != null ? `출혈로 탈락 · ${nameOf(who)}${d && d.w ? ` (${wName(d.w)})` : ""}에게 쓰러졌습니다` : "출혈로 탈락했습니다";
-      } else by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ") + " 에서 당했습니다";
+    const nTeams = TM ? st.fighters.length / st.teamSize : st.fighters.length;
+    if (D) {
+      const myT = f.team, mySc = D.score[myT], opSc = D.score[1 - myT], draw = st.winTeam < 0;
+      $("r-title").textContent = win ? "결투 승리!" : draw ? "결투 무승부" : "결투 패배";
+      $("r-place").innerHTML = `${mySc} : ${opSc} <small>${S.MODE_NAME[st.mode]}</small>`;
+      let rt = $("r-team"); if (!rt) { rt = document.createElement("div"); rt.id = "r-team"; $("r-by").insertAdjacentElement("beforebegin", rt); }
+      rt.innerHTML = st.fighters.filter(o => o.team === myT).map(o => `<div class="${o === f ? "me" : ""}"><b>${o === f ? "나" : o.name}</b><span>처치 ${o.kills}</span><span>피해 ${Math.round(o.dmgDone)}</span><span>${o.shotsFired ? Math.round((o.shotsHit || 0) / o.shotsFired * 100) + "%" : "0%"}</span></div>`).join("");
+      rt.classList.toggle("hidden", st.teamSize <= 1);
+      $("r-kills").textContent = f.kills;
+      const acc = f.shotsFired ? Math.round((f.shotsHit || 0) / f.shotsFired * 100) : 0;
+      $("r-dmg").textContent = acc + "%";
+      if ($("r-dmg-lbl")) $("r-dmg-lbl").textContent = "정확도";
+      $("r-time").textContent = fmt(st.time);
+      if ($("r-time-lbl")) $("r-time-lbl").textContent = "경기 시간";
+      const ops = st.fighters.filter(o => o.team !== myT).map(o => nameOf(o.id)).join(", ");
+      $("r-by").textContent = `상대 ${ops} · 총 ${D.rounds.length}라운드 · 준 피해 ${Math.round(f.dmgDone)}`;
+      const ag = $("btn-again");
+      if (ag && !(window.ISLE_NET && window.ISLE_NET.active)) { ag.disabled = false; ag.textContent = "재대결"; }
+      $("btn-watch").classList.add("hidden");
+      if ($("btn-exit")) $("btn-exit").classList.remove("hidden");
+    } else {
+      if ($("r-dmg-lbl")) $("r-dmg-lbl").textContent = "준 피해";
+      if ($("r-time-lbl")) $("r-time-lbl").textContent = "버틴 시간";
+      $("r-title").textContent = TM ? (win ? "우리 팀 승리!" : st.teamPlace[f.team] != null ? `우리 팀 ${tp}위` : f.alive ? "아직 경기 중" : "나는 탈락 · 동료는 싸우는 중") : win ? "마지막 한 사람!" : f.alive ? "아직 경기 중" : "탈락";
+      const place = f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;
+      $("r-place").innerHTML = TM ? `${tp}위 <small>/ ${nTeams}팀</small>` : `${place}위 <small>/ ${st.fighters.length}</small>`;
+      let rt = $("r-team"); if (!rt) { rt = document.createElement("div"); rt.id = "r-team"; $("r-by").insertAdjacentElement("beforebegin", rt); }
+      rt.innerHTML = TM ? st.fighters.filter(o => o.team === f.team).map(o => `<div class="${o === f ? "me" : ""}"><b>${o === f ? "나" : o.name}</b><span>처치 ${o.kills}</span><span>피해 ${Math.round(o.dmgDone)}</span><span>${o.alive ? (o.downed ? "쓰러짐" : "생존") : "탈락"}</span></div>`).join("") : "";
+      rt.classList.toggle("hidden", !TM);
+      $("r-kills").textContent = f.kills;
+      $("r-dmg").textContent = Math.round(f.dmgDone);
+      $("r-time").textContent = fmt(f.alive ? st.time : f.deathT);
+      let by = "";
+      if (!f.alive) {
+        const ki = f.killInfo || {};
+        if (myDeathHow === "bleed") {   // 쓰러진 채 버티는 막대가 다 닳음: 총·거리 대신 '출혈'과 나를 쓰러뜨린 사람
+          const d = myDown, who = d && d.att >= 0 && d.att !== ME ? d.att : f.killedBy;
+          by = d && d.how === "zone" ? "밀물에 쓰러진 뒤 출혈로 탈락했습니다"
+            : who != null ? `출혈로 탈락 · ${nameOf(who)}${d && d.w ? ` (${wName(d.w)})` : ""}에게 쓰러졌습니다` : "출혈로 탈락했습니다";
+        } else by = ki.w === "zone" || f.killedBy == null ? "밀물에 휩쓸렸습니다" : [nameOf(f.killedBy), ki.w ? wName(ki.w) : "", ki.dist != null ? ki.dist + "m" : ""].filter(Boolean).join(" · ") + " 에서 당했습니다";
+      }
+      if (st.over && st.winner != null && st.winner !== ME && !TM) by += ` · 1위 ${nameOf(st.winner)}`;
+      if (TM && st.over && !win) by += (by ? " · " : "") + `1위 팀 ${st.fighters.filter(o => o.team === st.winTeam).map(o => nameOf(o.id)).join(", ")}`;
+      $("r-by").textContent = by;
+      const ag = $("btn-again");
+      if (ag && !(window.ISLE_NET && window.ISLE_NET.active)) { ag.disabled = false; ag.textContent = "다시 하기"; }
+      $("btn-watch").classList.toggle("hidden", st.over || f.alive);
+      if ($("btn-exit")) $("btn-exit").classList.add("hidden");
     }
-    if (st.over && st.winner != null && st.winner !== ME && !TM) by += ` · 1위 ${nameOf(st.winner)}`;
-    if (TM && st.over && !win) by += (by ? " · " : "") + `1위 팀 ${st.fighters.filter(o => o.team === st.winTeam).map(o => nameOf(o.id)).join(", ")}`;
-    $("r-by").textContent = by;
-    $("btn-watch").classList.toggle("hidden", st.over || f.alive);
     if (window.ISLE_PROG) { tryAward(false); window.ISLE_PROG.showResult(st._xpRes || null, $("r-by")); }
     $("result").classList.remove("hidden");
     if ($("death-recap")) $("death-recap").classList.add("hidden");
     $("result").classList.toggle("win", !!win);
+    $("result").classList.toggle("duel", !!D);
     document.body.classList.add("result");
     if (win && f.alive) { winOrbitT = 1; makeWinRig(); }
     $("touch").classList.add("hidden");
@@ -5226,15 +5341,20 @@ vec3 isleSkin(vec3 c, out float met) {
   }
   // ───────── 경험치 정산(island-prog.js) ─────────
   let xpLastHit = {}, xpAssists = 0, xpRevives = 0;
-  function xpReady() { const f = player; return st.over || (st.teamMode ? st.teamPlace[f.team] != null : !f.alive); }
+  function xpReady() { const f = player; return st.over || (!st.duel && (st.teamMode ? st.teamPlace[f.team] != null : !f.alive)); }
   function tryAward(force) {
     const PG = window.ISLE_PROG; if (!PG || !st || st._xpDone || !started) return null;
     if (!force && !xpReady()) return null;
-    const f = player, TM = st.teamMode, nTeams = TM ? 8 / st.teamSize : 8;
+    const f = player, D = st.duel, TM = st.teamMode, nTeams = TM ? st.fighters.length / st.teamSize : st.fighters.length;
     const win = !!(st.over && (TM ? st.winTeam === f.team : st.winner === ME));
     const place = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;
     st._xpDone = true;
-    st._xpRes = PG.award({ surv: f.alive ? st.time : f.deathT, place: win ? 1 : Math.max(win ? 1 : 2, place || nTeams), places: nTeams, win, kills: f.kills | 0, assists: xpAssists, revives: xpRevives, dmg: f.dmgDone || 0 });
+    if (D) {
+      const mySc = D.score[f.team] || 0, opSc = D.score[1 - f.team] || 0;
+      st._xpRes = PG.award({ duel: true, mode: st.mode, duelWins: mySc, duelOpp: opSc, surv: st.time, place: win ? 1 : 2, places: 2, win, kills: f.kills | 0, assists: xpAssists, revives: 0, dmg: f.dmgDone || 0, dev: MOBILE ? "phone" : "pc" });
+    } else {
+      st._xpRes = PG.award({ surv: f.alive ? st.time : f.deathT, place: win ? 1 : Math.max(win ? 1 : 2, place || nTeams), places: nTeams, win, kills: f.kills | 0, assists: xpAssists, revives: xpRevives, dmg: f.dmgDone || 0 });
+    }
     return st._xpRes;
   }
   function xpTick() { if (resultShown && st && !st._xpDone && xpReady() && tryAward(false) && !$("result").classList.contains("hidden")) window.ISLE_PROG.showResult(st._xpRes, $("r-by")); }
@@ -5322,7 +5442,9 @@ vec3 isleSkin(vec3 c, out float met) {
         if (!(NETH && NETH.role === "guest")) { if (i.use) usePress = true; if (i.reload) reloadReq = true; if (i.heal) healReq = true; if (i.throw) fragReq = true; if (i.smoke) smokeReq = true; if (i.slot != null && i.slot >= 0 && slotReq < 0) slotReq = i.slot; }   // 손님은 이미 보낼 묶음(pend)에 담김
       }
       processEvents();
-      if (!player.alive && !resultShown && deathT > 3.2) {
+      if (st.duel) {
+        if (!player.alive && !st.over && deathT > 1.0 && !spectate && st.fighters.some(o => o._mate && o.alive)) spectating(true);
+      } else if (!player.alive && !resultShown && deathT > 3.2) {
         // 팀전: 동료가 살아 있으면 결과 대신 동료를 따라 봄(팀이 다 탈락하거나 판이 끝나면 결과)
         if (st.teamMode && !st.over && st.fighters.some(o => o._mate && o.alive)) { if (!spectate) { spectating(true); showBanner("동료 관전 중", "우리 팀이 남아 있어요 · 끝까지 응원", 3); } }
         else showResult();
@@ -5332,7 +5454,7 @@ vec3 isleSkin(vec3 c, out float met) {
         if (deathT > 1.1 && !selfBurst) { selfBurst = true; spark(player.x, player.y + 0.7, player.z, "#3fe0c5", 30, 2.4, 0.17, 1.3, 1.5); spark(player.x, player.y + 0.9, player.z, "#fff6d8", 18, 1.8, 0.12, 1.1, 2); }
         if (deathT > 1.1) { const k = Math.max(0, 1 - (deathT - 1.1) / 0.7); selfRig.group.scale.set(1, Math.max(0.02, k), 1); if (k <= 0) selfRig.group.visible = false; }
       }
-      if (st.over && !resultShown && player.alive) { resultTimer += realDt; if (resultTimer > 1.2) { inMatch = false; if (document.exitPointerLock) document.exitPointerLock(); showResult(); } }
+      if (st.over && !resultShown && (player.alive || st.duel)) { resultTimer += realDt; if (resultTimer > (st.duel ? 0.6 : 1.2)) { inMatch = false; if (document.exitPointerLock) document.exitPointerLock(); showResult(); } }
       xpTick();
       if (st.over && resultShown && spectate && !st._shownEnd) { st._shownEnd = true; setTimeout(showResult, 1500); }
       if (winOrbitT > 0) {
@@ -5473,7 +5595,7 @@ vec3 isleSkin(vec3 c, out float met) {
     botHp(i) { const b = st.fighters[i]; return b ? b.hp : null; },
     advance(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { S.step(st, 1 / 60); kickRecover(1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return st.time; },
     shots() { return shotsFired; },
-    state() { if (!st || !st.world || !player) return { ready: false, started, seed: window.__isleSeed == null ? null : window.__isleSeed }; return { ready: true, seed: st.seed, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
+    state() { if (!st || !st.world || !player) return { ready: false, started, seed: window.__isleSeed == null ? null : window.__isleSeed }; return { ready: true, seed: st.seed, mode: st.mode, duel: st.duel ? { round: st.duel.round, stage: st.duel.stage, t: +st.duel.t.toFixed(2), rt: +st.duel.rt.toFixed(2), score: st.duel.score.slice() } : null, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
     teleport(x, z, faceX, faceZ) { player.x = x; player.z = z; player.y = S.groundAt(st.world, x, z, 99); player.vy = 0; player.fallT = 0; player.onGround = true; if (faceX != null) yaw = Math.atan2(-(faceX - x), -(faceZ - z)); return [player.x, player.y, player.z]; },
     look(y, p) { if (y != null && isFinite(y)) yaw = y; if (p != null && isFinite(p)) pitch = p; },
     step(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) S.step(st, 1 / 60); processEvents(); return st.time; },
