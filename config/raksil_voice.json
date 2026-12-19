@@ -2,7 +2,7 @@
  "_": "5락실 해설 음성 쇼츠 (BK 12/5). on=false 면 안 만듦. days=요일(월0~일6), time=[시,분] KST 공개, visibility: private=비공개 업로드(처음 2편 BK 확인) / schedule=그날 time 공개 예약. games=화면이 센 게임만 이 순서로(BK 12/7 첫 편 인기 없음 → 순간 반응형). BK 12/10 '오락실 모든 게임 루틴하게' → 봇 녹화가 되는 숨기지 않은 게임 모두, 월~금, 같은 게임 7일 간격(reserve = 특별편 잡아 둔 날). pusher(동전탑)는 BK 12/10 숨김으로 뺌. loop=true: 13초 반복형, 끝 카드 없음, 주소는 제목 띠 아래 글씨(BK 12/10 시청률 200%). BK 12/10 카드 '월~금 5편, 자동 공개' → visibility schedule. 코드 pipeline.raksil_voice, 워크플로 raksil-voice-shorts. search = 제목 맨 앞 검색어(BK 12/12 '제목을 검색에 걸리도록', 썸네일 문구=위 띠 hook 4~8자 궁금증). BK 12/15 2주 시험(12/16~12/29, 1천 벽): style=guess(위기 7~10초 반복·맞히기 한 줄·고정 댓글 질문·동전 시작/같은 끝 소리), tts=elevenlabs 대표 목소리 Mike(el_voice, BK 12/15 확정, 모든 쇼츠), 예비 Joon(el_voice_backup, 대표가 내려가거나 실패할 때만), eleven_v3 + 고정 설정 el_settings(편마다 같은 사람처럼), 10초 한 편 약 50크레딧. 첫 편은 visibility private → BK 확인 뒤 schedule. 판정 48시간: 한 편이라도 1,500회 / 평균 시청 90% / 공유 1천당 1. BK 12/16 07:35 카드 '둘 다 번갈아 공개': 「그 시절 오락실」 병맛(동전 아재 #N, queue 날짜에 미리 올린 비공개를 12:30 공개) ↔ 추억 광고형(그 시절 오락실 #N, 그 외 날 자동). queue 게임도 7일 간격에 들어감. visibility schedule(공개 승인).",
  "loop": true,
  "on": true,
- "auto_until": "2026-12-25",
+ "auto_until": "2026-12-24",
  "days": [
   0,
   1,
@@ -72,6 +72,20 @@
    "title": "비행기 슈팅 게임 몸으로 피하다 3초 만에 꽈당ㅋㅋ | 동전 아재 #4 #shorts",
    "pin": "여러분도 게임할 때 몸이 같이 움직이나요? ㅋㅋ 너라면?"
   },
+  "2026-12-21": {
+   "id": "MWEmAWA0CjI",
+   "slug": "devlog",
+   "series": "devlog",
+   "title": "개발자 아닌 사람이 FPS 게임 만들면… 안개 같던 연막탄 5일째 #shorts",
+   "pin": "구독은 사랑입니다. 욕 빼고 모든 댓글 환영입니다."
+  },
+  "2026-12-22": {
+   "id": "yvsIk385WIw",
+   "slug": "devlog",
+   "series": "devlog",
+   "title": "개발자 아닌 사람이 만든 FPS 게임, 발소리 0으로 몰래 뒤로 가기 #shorts",
+   "pin": "구독은 사랑입니다. 욕 빼고 모든 댓글 환영입니다."
+  },
   "2026-12-23": {
    "id": "o8dYj_qfvoQ",
    "slug": "survivor",
@@ -80,25 +94,25 @@
    "pin": "퀴즈! 아재가 제일 무서운 건? 1 적 300마리 2 최종 보스 3 ??? 댓글로 번호만 👇"
   },
   "2026-12-24": {
+   "id": "9NSLJiKr-cM",
+   "slug": "devlog",
+   "series": "devlog",
+   "title": "개발자 아닌 사람이 만든 FPS 게임, 처음 병사 vs 지금 병사 (12월 25일 공개) #shorts",
+   "pin": "구독은 사랑입니다. 욕 빼고 모든 댓글 환영입니다."
+  },
+  "2026-12-26": {
    "id": "vzSQ6cMxd4E",
    "slug": "stop",
    "series": "toon",
    "title": "타이밍 게임 3시간 기다리고 1픽셀 차이ㅋㅋ | 동전 아재 #6 #shorts",
    "pin": "너라면 3시간 기다린다 vs 바로 누른다? 댓글로 골라 주세요"
   },
-  "2026-12-25": {
+  "2026-12-27": {
    "id": "iaYW9_OE7ZY",
    "slug": "tower",
    "series": "toon",
    "title": "탑쌓기 게임 초딩 훈수 듣고 0층에서 죽음ㅋㅋ | 동전 아재 #7 #shorts",
    "pin": "초딩 훈수 들어 본 적 있어요? 제일 억울했던 순간 한 줄 👇"
-  },
-  "2026-12-26": {
-   "id": "ISf_J18Aqbw",
-   "slug": "devlog",
-   "series": "devlog",
-   "title": "개발자 아닌 사람이 FPS 게임 만들면… 안개 같던 연막탄 5일째 #shorts",
-   "pin": "구독은 사랑입니다. 욕 빼고 모든 댓글 환영입니다."
   }
  }
 }
