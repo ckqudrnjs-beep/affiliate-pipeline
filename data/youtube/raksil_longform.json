@@ -19,5 +19,26 @@
   "react": "rp-kick",
   "hook": "rh-gasp",
   "visibility": "private"
+ },
+ "2026-12-19": {
+  "id": "kPkOK1KwsKI",
+  "no": 2,
+  "title": "5락실 주간 챌린지 #2 | 세탁기 도는 동안 4게임 연속 도전 (통통 네온런 · 별똥별 피하기 · 하늘 탑 쌓기 · 별사탕 합치기)",
+  "games": [
+   "tongtong",
+   "dodge",
+   "tower",
+   "starcandy"
+  ],
+  "results": [
+   "280m",
+   "4,909점",
+   "50층",
+   "399점"
+  ],
+  "situ": "s-laundry",
+  "react": "rp-pillow",
+  "hook": "rh-show",
+  "visibility": "private"
  }
 }
