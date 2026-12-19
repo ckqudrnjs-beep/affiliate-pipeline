@@ -338,6 +338,7 @@ ${orig}
     const lg = document.createElement("div"); lg.id = "loading-go"; lg.className = "hidden";
     lg.innerHTML = '섬으로 가는 중…<div class="bar"><i></i></div>'; document.body.appendChild(lg);
     setupInput();
+    paintStartKeys();
     // 모델 불러오기(실패해도 진행)
     const A = window.GAME_ASSETS;
     Promise.race([
@@ -564,7 +565,17 @@ ${orig}
     buildKeyMap(); clearKeys(); paintKeys();
     return true;
   }
-  function paintKeys() { const pn = $("sens-panel"); if (!pn) return; pn.querySelectorAll("button[data-kb]").forEach(b => { b.textContent = keyName(keyBind[b.dataset.kb] || b.dataset.kb); b.classList.toggle("moved", !!keyBind[b.dataset.kb]); }); }
+  function paintStartKeys() {
+    const el = document.querySelector("#start .how .pc"); if (!el) return;
+    const kn = d => keyName(keyBind[d] || d);
+    const mv = [kn("KeyW"), kn("KeyA"), kn("KeyS"), kn("KeyD")].every(s => s.length === 1) ? kn("KeyW") + kn("KeyA") + kn("KeyS") + kn("KeyD") : `${kn("KeyW")}/${kn("KeyA")}/${kn("KeyS")}/${kn("KeyD")}`;
+    el.innerHTML = `<b>PC</b> ${mv}&nbsp;이동 · 마우스&nbsp;보기 · 왼클릭&nbsp;쏘기 · 우클릭&nbsp;조준 · ${kn("ShiftLeft")}&nbsp;달리기 · ${kn("KeyX")}&nbsp;조용히&nbsp;걷기 · ${kn("Space")}&nbsp;점프 · ${kn("KeyC")}&nbsp;앉기 · ${kn("KeyQ")}/${kn("KeyE")}&nbsp;기울이기 · ${kn("KeyR")}&nbsp;장전 · ${kn("KeyE")}&nbsp;줍기·차&nbsp;타기 · ${kn("Digit1")}&nbsp;주무기 · ${kn("Digit2")}&nbsp;보조무기 · ${kn("Digit3")}&nbsp;수류탄 · ${kn("Digit4")}&nbsp;연막탄 · ${kn("KeyH")}&nbsp;붕대(한&nbsp;판&nbsp;한&nbsp;번) · ${kn("KeyM")}&nbsp;큰&nbsp;지도 · 휠&nbsp;무기&nbsp;바꾸기 · ${kn("KeyV")}&nbsp;운전&nbsp;시점 · ${kn("KeyF")}&nbsp;FPS`;
+  }
+  function paintKeys() {
+    paintStartKeys();
+    const pn = $("sens-panel"); if (!pn) return;
+    pn.querySelectorAll("button[data-kb]").forEach(b => { b.textContent = keyName(keyBind[b.dataset.kb] || b.dataset.kb); b.classList.toggle("moved", !!keyBind[b.dataset.kb]); });
+  }
   function sensPanel(show) {
     let pn = $("sens-panel");
     if (!pn) {
@@ -1827,6 +1838,7 @@ vec3 isleSkin(vec3 c, out float met) {
       };
       if (it.metal) {
         m.metalness = isMetal ? 0.94 : 0.86; m.roughness = isMetal ? 0.19 : 0.25;
+        if (it.id === "silvergun") m.color.set("#ddeaff");   // 12/19 은 도금 분홍빛 억제: 노을·따뜻한 반사에서도 중립 푸른 회색 금속 유지
         m.userData.metEnv = isMetal ? 1.38 : 1.18;
         if (envMap) { m.envMap = envMap; m.envMapIntensity = m.userData.metEnv; }
       }
@@ -3465,7 +3477,8 @@ vec3 isleSkin(vec3 c, out float met) {
             vec4 t2 = cellAt(u2, mod(cell + 1.0, 4.0)); t.a *= 0.7 + 0.6 * t2.a * t2.b; t.rg = mix(t.rg, t2.rg, 0.3); t.b = mix(t.b, t2.b, 0.4);
           #endif
             float d = t.a * (0.75 + 0.5 * t.b), ero = vAux.z;
-            float mobRad = uSoft < 0.5 ? (1.0 - smoothstep(0.45, 1.0, length(vUv * 2.0 - 1.0))) : 1.0;   // 12/18 폰 연막 건물 잘림 완화: 가장자리 부드럽게
+            float mobD = length(vUv * 2.0 - 1.0) + (0.5 - t.b) * 0.28;
+            float mobRad = uSoft < 0.5 ? (1.0 - smoothstep(0.32, 0.94, mobD)) : 1.0;   // 12/19 폰 연막 건물 잘림 완화: 잔무늬로 가장자리 불규칙하게 흐림
             a = smoothstep(ero, ero + 0.45, d * 1.35) * vCol.a * mobRad * smoothstep(0.0, 1.0, vH + (t.b - 0.5) * 0.8 + 0.15) * softK(0.45);   /* 3차: 가장자리 부드럽게, 땅 흐림 0~1.2m 를 잔무늬로 흩어 가로 일자 없앰 */
             if (a < 0.004) discard;
             vec3 n = vec3(t.rg * 2.0 - 1.0, 0.0); n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
@@ -3573,20 +3586,23 @@ vec3 isleSkin(vec3 c, out float met) {
   function updateSmoke(dt) {
     const list = st && st.smokes; if (!list || !list.length) { if (smokeFx) { if (smokeFx.B.n) batchFlush(smokeFx.B, 0); smokeFx.cover.visible = false; smokeFx.ov = 0; } return; }
     const F = smokeInit(), B = F.B, T = B.tmp, SM = S.SMOKE, K = F.K, h = F.h;
-    const soft = !Q.noPost && post, big = Math.pow(28 / K, 0.35) * (soft ? 1 : 0.9), pull = soft ? 0.5 : 0.7;   /* 폰(깊이 없음)은 더 당겨 물체에 덜 박힘 */   // 부드러운 입자가 없는 폰은 판을 줄여 벽·지붕에 덜 박히게(대신 장 수 대비 크게)
+    const soft = !Q.noPost && post, big = Math.pow(28 / K, 0.35) * (soft ? 1 : 0.9), pull = soft ? 0.5 : 0.96;   /* 12/19 폰(깊이 없음): 판을 카메라 쪽으로 더 당겨 건물 벽 일자 잘림 방지(화면 크기 유지) */
     const tEnd = SM.life - SM.fade * 0.6;   // 시뮬이 시야를 그만 막는 때(island-sim smokeR)
     fxLight(B.mat, st.time);
     smokeCover(F, list, SM, tEnd);
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, ovK = F.ov;
     const WX = 0.3 * 0.89, WZ = 0.3 * 0.45;   // 바람 0.3m/s(위로 갈수록 더 밀림)
+    const hasBlk = !soft && st && st.world && typeof S.blockedAt === "function";
     let n = 0;
     const put = (x, y, z, sz, tint, al, rot, ero, gy, asp, cell) => {
       const dc = Math.hypot(x - cx, y - cy, z - cz); if (ovK > 0) { al *= (1 - ovK * (1 - Math.max(0, Math.min(1, (dc - 2) / 1)))) * (1 - 0.75 * ovK * (1 - Math.max(0, Math.min(1, (dc - 3) / 5)))); if (al < 0.01) return; }   // 덮개가 켜지면 3m 안 판은 안 그림, 8m 안은 옅게(덮개 위 얼룩 방지)
+      let pPull = pull;
+      if (hasBlk && S.blockedAt(st.world, x, z, sz * 0.34)) { pPull = 1.15; al *= 0.9; }   // 벽에 닿는 외곽 카드만 카메라 쪽으로 조금 더 당기고 가장자리 완화(중앙 가림 유지)
       const o = n * 16;
       T[o] = x; T[o + 1] = y; T[o + 2] = z; T[o + 3] = sz;
       T[o + 4] = tint; T[o + 5] = tint; T[o + 6] = tint * 1.01; T[o + 7] = al;
       T[o + 8] = rot; T[o + 9] = 0; T[o + 10] = ero; T[o + 11] = 0;
-      T[o + 12] = gy; T[o + 13] = asp; T[o + 14] = cell; T[o + 15] = pull; n++;
+      T[o + 12] = gy; T[o + 13] = asp; T[o + 14] = cell; T[o + 15] = pPull; n++;
     };
     for (const c of list) {
       const a = st.time - c.t0; if (a < 0 || a > SM.life) continue;
