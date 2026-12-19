@@ -226,7 +226,8 @@
  },
  {
   "q": "수도 동파, 언제·얼마·어떻게 하면 되나요?",
-  "done": false,
+  "done": true,
+  "slug": "frozen-water-pipe-trickle-how-much",
   "format": "정보",
   "from": "radar",
   "search": "수도 동파",
