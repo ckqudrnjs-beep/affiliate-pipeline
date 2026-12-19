@@ -2764,7 +2764,7 @@ vec3 isleSkin(vec3 c, out float met) {
     const bp = b.getWorldPosition(_v1), cp = child.getWorldPosition(_v2).sub(bp).normalize(), tp = _v3.copy(target).sub(bp).normalize();
     _q1.setFromUnitVectors(cp, tp); b.getWorldQuaternion(_q2).premultiply(_q1); setWQ(b, _q2);
   }
-  const CURL = { trig: [[0.35, 0.3, 0.2], [1.25, 1.35, 0.9], [1.3, 1.4, 0.9], [1.35, 1.45, 0.9]], fore: [[0.9, 0.9, 0.6], [1.0, 1.0, 0.7], [1.05, 1.05, 0.7], [1.1, 1.1, 0.7]], wrap: [[1.1, 1.2, 0.8], [1.2, 1.3, 0.8], [1.25, 1.3, 0.8], [1.3, 1.35, 0.8]], fist: [[1.5, 1.65, 1.1], [1.55, 1.7, 1.1], [1.6, 1.7, 1.1], [1.6, 1.75, 1.1]] };
+  const CURL = { nade: [[0.75, 0.8, 0.55], [0.85, 0.9, 0.6], [0.9, 0.95, 0.6], [0.95, 1.0, 0.65]], trig: [[0.35, 0.3, 0.2], [1.25, 1.35, 0.9], [1.3, 1.4, 0.9], [1.35, 1.45, 0.9]], fore: [[0.9, 0.9, 0.6], [1.0, 1.0, 0.7], [1.05, 1.05, 0.7], [1.1, 1.1, 0.7]], wrap: [[1.1, 1.2, 0.8], [1.2, 1.3, 0.8], [1.25, 1.3, 0.8], [1.3, 1.35, 0.8]], fist: [[1.5, 1.65, 1.1], [1.55, 1.7, 1.1], [1.6, 1.7, 1.1], [1.6, 1.75, 1.1]] };
   function solveArm(a, mk, pole, hide) {
     const r = fpRig;
     for (let i = 0; i < a.chain.length; i++) a.chain[i].quaternion.copy(a.rest[i]);
@@ -3174,13 +3174,21 @@ vec3 isleSkin(vec3 c, out float met) {
 
   // 손에 든 투척물: 오른 주먹 그룹에 붙임(주먹 모델이 바뀌면 다시 붙임)
   const heldNade = {};
+  const NADE_IN = { p: 0.035, a: 0.035, y: -0.01 };   // 손바닥 앞으로 p, 손목 쪽으로 a(시험용 __isle._dbg().NADE_IN)
   function heldNadeShow(k) {
     for (const key in heldNade) heldNade[key].visible = false;
+    const R = vm && vm.userData.ik && vm.userData.ik.R;
+    // 12/19 BK '수류탄 잡은 모습이 어색': 주먹 위에 얹혀 있던 수류탄 → 손바닥을 위·안쪽으로 돌려 손가락으로 감싸 쥠(연막탄 같음)
+    if (R && R.pose !== "fist" && R.pose !== "nade") R._p0 = R.pose;
+    if (R) { const on = !!k && vmId === "fist"; if (on && R.pose !== "nade") { R.pose = "nade"; R._pa = R.palm0.clone(); R._al = R.along0.clone(); R.palm0.set(-0.75, 0.62, 0.1).normalize(); R.along0.set(-0.1, 0.42, -1).normalize(); R.palm.copy(R.palm0); R.along.copy(R.along0); }
+      else if (!on && R.pose === "nade") { R.pose = "fist"; if (R._pa) { R.palm0.copy(R._pa); R.along0.copy(R._al); R.palm.copy(R.palm0); R.along.copy(R.along0); } } }
     if (!k || !vm || vmId !== "fist") return;
     const host = vm.userData.fistR || vm;
     let m = heldNade[k];
-    if (!m) { m = heldNade[k] = nadeModel(k, 1.25, false); m.rotation.set(0.35, 0.5, -0.25); m.traverse(o => { if (o.isMesh) o.renderOrder = 3; }); }
-    if (m.parent !== host) { host.add(m); m.position.set(0.005, 0.062, -0.06); }
+    if (!m) { m = heldNade[k] = nadeModel(k, 1.0, false); m.rotation.set(0.25, 0.4, -0.35); m.traverse(o => { if (o.isMesh) o.renderOrder = 3; }); }
+    if (m.parent !== host) host.add(m);
+    if (R) { const pa = R.palm0, al = R.along0, o = R.o.userData.rest; m.position.set(o.x + pa.x * NADE_IN.p - al.x * NADE_IN.a, o.y + pa.y * NADE_IN.p - al.y * NADE_IN.a + NADE_IN.y, o.z + pa.z * NADE_IN.p - al.z * NADE_IN.a); }
+    else m.position.set(0.005, 0.062, -0.06);
     m.visible = true;
   }
   let _flashTex = null, _mA = null, _mB = null;
@@ -4209,7 +4217,16 @@ vec3 isleSkin(vec3 c, out float met) {
     if (vmId !== curW) { vmId = null; setViewModel(curW); }
     if (vm) vm.visible = true;
     if (post) post.taaReset = 1;
+    // 12/19 BK '상대가 팔을 양옆으로 뻗고 사격': 공용 병사 몸(assets.js)은 한 번 쓰러지면 '죽음' 상태가 풀리지 않아(총 숨김·겨눔 팔 꺼짐)
+    //  다음 라운드에 총 없이 팔 벌린 채 나왔다 → 쓰러졌던 병사만 몸과 이름표를 새로 만든다(준비 3초 안, assets.js 는 손대지 않음)
+    for (let i = 0; i < fighterVis.length; i++) {
+      const fv = fighterVis[i];
+      if (!fv || !fv.rig || fv.f === player || !(fv.rig.isDead && fv.rig.isDead())) continue;
+      scene.remove(fv.rig.group); if (fv.glint) scene.remove(fv.glint); fv.tag && fv.tag.remove();
+      addFighterVis(st.fighters[i] || fv.f);
+    }
     for (const fv of fighterVis) {
+      if (!fv) continue;
       fv.deadT = -1; fv.burst = false; fv.dieAnim = false; fv.anim = "idle"; fv.gunW = undefined;
       if (fv.rig) {
         fv.rig.group.visible = fv.f !== player;
@@ -5997,7 +6014,7 @@ vec3 isleSkin(vec3 c, out float met) {
     giveBot(id, w, tier = 1) { const b = st.fighters[id]; if (!b) return null; S.pickUp(st, b, { id: -1, kind: "weapon", w, tier, x: b.x, z: b.z, y: b.y, taken: false }); return b.slots; },   // 사진용: 봇 손에 총
     get mobile() { return MOBILE; },
     act() { return { ...ACT, vm: vmId, info: vm && vm.userData.act ? Object.keys(vm.userData.act) : null, L: vm && vm.userData.ik && vm.userData.ik.L ? vm.userData.ik.L.o.position.toArray().map(v => +v.toFixed(3)) : null }; },   // 시험용(손동작 상태)
-    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player, fx: () => ({ blast, smokeFx }), clearFx, renderer, rig: () => fpRig, vm: () => vm, ACT, ARM_DROP }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
+    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player, fx: () => ({ blast, smokeFx }), clearFx, renderer, rig: () => fpRig, vm: () => vm, ACT, ARM_DROP, NADE_IN, heldNadeShow }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
     // 탈것 시험·사진용
     vehicles() { return (st.vehicles || []).map(v => ({ id: v.id, kind: v.kind, x: +v.x.toFixed(1), y: +v.y.toFixed(2), z: +v.z.toFixed(1), yaw: +v.yaw.toFixed(2), v: +v.v.toFixed(1), hp: Math.round(v.hp), alive: v.alive, seats: v.seats.slice() })); },
     toVehicle(i, seat = 0) { const v = st.vehicles[i]; if (!v) return null; if (player.veh >= 0) S.exitVehicle(st, player); player.fallT = 0; player.onGround = true; player.x = v.x; player.z = v.z; let ok = S.enterVehicle(st, player, v); if (ok && seat > 0 && player.seat !== seat && v.seats[seat] < 0) { v.seats[player.seat] = -1; v.seats[seat] = player.id; player.seat = seat; S.placeOccupants(st, v); } yaw = v.yaw; pitch = -0.12; processEvents(); return ok && { veh: player.veh, seat: player.seat }; },
