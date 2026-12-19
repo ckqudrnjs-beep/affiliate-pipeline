@@ -80,7 +80,7 @@ window.ISLE_SIM = (() => {
   const MODES = { ffa: 1, duo: 2, squad4: 4, duel1: 1, duel2: 2 };
   const MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4", duel1: "결투 1대1", duel2: "결투 2대2" };
   const isDuelMode = m => m === "duel1" || m === "duel2";
-  // 12/19 결투장 모드: 소금장터 느티나무 마당(중심 0, -15), 반지름 38m 고정 시작(30초→50초에 6m로 축소, 60초 체력 합 판정), 먼저 4라운드 승리
+  // 12/19 결투장 모드: 라운드제(먼저 4승), 맵 3종(느티나무 마당·학교 옥상·목욕탕)
   const DUEL = {
     CX: 0, CZ: -15, R0: 38, R1: 6,
     PREP: 3, END: 2,
@@ -98,6 +98,41 @@ window.ISLE_SIM = (() => {
       [-6, -15], [6, -15], [0, -23], [0, -7],
     ],
   };
+  const DUEL_MAP_IDS = ["square", "roof", "bath"];
+  const DUEL_MAPS = {
+    square: { id: "square", name: "느티나무 마당", desc: "소금장터 마당 · 밸런스", cx: DUEL.CX, cz: DUEL.CZ, r0: DUEL.R0, r1: DUEL.R1, g: 2.0, sp1: DUEL.SP1, sp2: DUEL.SP2, way: DUEL.WAY },
+    roof: {
+      id: "roof", name: "학교 옥상", desc: "물결중학교 4층 옥상 · 중거리 엄폐전", cx: 0, cz: 0, r0: 36, r1: 6, g: 14.0,
+      sp1: [[[-25.5, 0]], [[25.5, 0]]],
+      sp2: [[[-25.5, -4], [-25.5, 4]], [[25.5, 4], [25.5, -4]]],
+      way: [
+        [-21, -11], [-21, 11], [-18.5, 0],
+        [-11, -18], [-11, -7.5], [-11, 7.5], [-11, 18],
+        [-6.8, 0], [0, 0], [6.8, 0],
+        [0, -19.5], [0, -8.5], [0, 8.5], [0, 19.5],
+        [11, -18], [11, -7.5], [11, 7.5], [11, 18],
+        [18.5, 0], [21, -11], [21, 11],
+      ],
+    },
+    bath: {
+      id: "bath", name: "목욕탕", desc: "바닷바람탕 1층 · 근거리 + 30m 복도", cx: 0, cz: 0, r0: 32, r1: 5.5, g: 2.0,
+      sp1: [[[-22.5, 0]], [[22.5, 0]]],
+      sp2: [[[-22.5, -3.5], [-22.5, 3.5]], [[22.5, 3.5], [22.5, -3.5]]],
+      way: [
+        [-21, -15.5], [-13, -15.5], [-5, -15.5], [5, -15.5], [13, -15.5], [21, -15.5],
+        [-16.2, -8.8], [-16.2, -0.6], [-16.2, 8.8],
+        [-12.5, -6.5], [-12.5, 1.5], [-14, 10.5], [-14, 15.2], [-9.2, 15.5],
+        [-4.5, -6.5], [-3.5, 13.5], [0, -7.5], [0, 14.0],
+        [4.5, -6.5], [3.5, 13.5],
+        [12.5, -6.5], [12.5, 1.5], [14, 10.5], [14, 15.2], [9.2, 15.5],
+        [16.2, -8.8], [16.2, -0.6], [16.2, 8.8],
+      ],
+    },
+  };
+  function resolveDuelMap(seed, dm) {
+    if (dm === "rnd") return DUEL_MAP_IDS[Math.floor(rng(seed * 97 + 13)() * DUEL_MAP_IDS.length)];
+    return DUEL_MAPS[dm] ? dm : "square";
+  }
   // 12/15 규칙(BK '섬 변형 먼저'): 같은 섬, 있는 것만 다르게 씀. 기본("")은 예전과 한 글자도 같은 판(같은 씨앗 = 같은 결과)
   // tide = 빠른 밀물(기다림·좁혀짐 시간 1/1.5) · snipe = 저격수 섬(총은 저격총·카빈·권총만: 같은 탄 종류끼리 바꿔 탄약 짝이 맞음, 산탄 상자는 무거운 탄)
   const RULES = { "": 1, tide: 1, snipe: 1 };
@@ -1600,15 +1635,167 @@ window.ISLE_SIM = (() => {
     }
     f.cur = 0;
   }
-  // ───────── 결투장 모드(12/19: 1대1·2대2 라운드제, 소금장터 느티나무 마당 38m) ─────────
+  // ───────── 결투장 새 맵 2종(12/19: 학교 옥상·목욕탕, 대칭 공정성·가벼운 삼각형) ─────────
+  function buildRoof(seed) {
+    const G = 14.0, hw = 30, hd = 24, H = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = -MAP / 2 + i * RES, z = -MAP / 2 + j * RES;
+      H[j * N + i] = (Math.abs(x) <= hw + 3 && Math.abs(z) <= hd + 3) ? G : 0.0;
+    }
+    const items = [];
+    const world = {
+      seed, H, N, RES, MAP, ISLAND_R: 40, landmarks: [{ id: "roof", name: "물결중학교 옥상", x: 0, z: 0, r: 30, y: G, flat: G }],
+      colliders: [], props: [], grid: null, roads: [], rooms: [],
+      arena: { kind: "roof", name: "물결중학교 옥상", G, hw, hd, items, pools: [] },
+    };
+    const box = (x, z, w, d, h, tag, k, yOff = 0, extra) => {
+      const c = addBox(world, x, z, w, d, 0, G + yOff - (yOff === 0 ? 0.5 : 0), G + yOff + h, tag);
+      c.sh = [shapeBox(x, z, w, d, 0, G + yOff, G + yOff + h)];
+      if (k) items.push(Object.assign({ k, x, z, hw: w, hd: d, h, yOff }, extra || {}));
+      return c;
+    };
+    // 외곽 낮은 콘크리트 난간(1.15m) + 추락 방지 투명 벽(총알은 난간 위로 통과)
+    const pt = 0.4;
+    box(0, -hd, hw + pt, pt, 1.15, "wall", "parapet");
+    box(0, hd, hw + pt, pt, 1.15, "wall", "parapet");
+    box(-hw, 0, pt, hd + pt, 1.15, "wall", "parapet");
+    box(hw, 0, pt, hd + pt, 1.15, "wall", "parapet");
+    for (const [bx, bz, bw, bd] of [[0, -hd, hw + pt, pt], [0, hd, hw + pt, pt], [-hw, 0, pt, hd + pt], [hw, 0, pt, hd + pt]]) {
+      const bar = addBox(world, bx, bz, bw, bd, 0, G + 1.15, G + 9.0, "barrier");
+      bar.nb = 1; bar.sh = [];
+    }
+    // 중앙 계단실(10m × 8m): 서쪽(x=-5)·동쪽(x=+5) 반대편 열린 통로 문(폭 2.4m, 높이 2.35m)
+    {
+      const sw = 5.0, sd = 4.0, wt = 0.28, sh = 3.4, dw = 1.2, dh = 2.35;
+      box(0, -sd, sw, wt, sh, "wall", "stairwall");
+      box(0, sd, sw, wt, sh, "wall", "stairwall");
+      const sideHalf = (sd - dw) / 2, sideZc = dw + sideHalf;
+      for (const sx of [-1, 1]) {
+        box(sx * sw, -sideZc, wt, sideHalf, sh, "wall", "stairwall");
+        box(sx * sw, sideZc, wt, sideHalf, sh, "wall", "stairwall");
+        const ln = box(sx * sw, 0, wt, dw, sh - dh, "wall", "stairwall", dh);   // 문 상인방(2D 바닥 길찾기 통과)
+        ln.nm = 1; ln.nb = 1;
+      }
+      const rf = box(0, 0, sw + 0.35, sd + 0.35, 0.35, "wall", "stairroof", sh);
+      rf.rf = 1; rf.nm = 1; rf.nb = 1;
+      items.push({ k: "stairhouse", x: 0, z: 0, hw: sw, hd: sd, h: sh });
+    }
+    // 대칭 물탱크 2개 (북·남 중앙: 0, ±14.5)
+    for (const sz of [-1, 1]) {
+      const tz = sz * 14.5;
+      const c = addCyl(world, 0, tz, 2.0, G - 0.5, G + 3.8, "metal");
+      c.sh = [{ t: "cyl", x: 0, z: tz, r: 2.0, y0: G, y1: G + 3.8 }];
+      items.push({ k: "tank", x: 0, z: tz, r: 2.0, h: 3.8 });
+    }
+    // 대칭 체육 창고 컨테이너 2개 (대각 대칭: (-15,-13), (+15,+13))
+    for (const [cx, cz] of [[-15, -13], [15, 13]]) {
+      box(cx, cz, 3.0, 1.35, 2.6, "metal", "container");
+    }
+    // 대칭 실외기 줄 2개 (대각 대칭: (-15,+12.5), (+15,-12.5))
+    for (const [ax, az] of [[-15, 12.5], [15, -12.5]]) {
+      box(ax, az, 3.1, 0.72, 1.32, "metal", "acrow");
+    }
+    // 대칭 콘크리트 화분(계단실 앞 엄폐 + 스폰 양옆 엄폐)
+    for (const [px, pz, pw, pd] of [[-11.5, 0, 0.85, 2.5], [11.5, 0, 0.85, 2.5], [-20, -6.5, 0.75, 2.1], [-20, 6.5, 0.75, 2.1], [20, -6.5, 0.75, 2.1], [20, 6.5, 0.75, 2.1]]) {
+      box(px, pz, pw, pd, 1.05, "stone", "planter");
+    }
+    // 대칭 빨랫줄 기둥 2쌍 (시각적 빨랫줄 + 얇은 기둥)
+    for (const [lx, lz] of [[-18, 18.5], [18, -18.5]]) {
+      for (const dx of [-3.2, 3.2]) {
+        const p = addCyl(world, lx + dx, lz, 0.1, G - 0.5, G + 2.1, "metal");
+        p.sh = [{ t: "cyl", x: lx + dx, z: lz, r: 0.1, y0: G, y1: G + 2.1 }];
+      }
+      items.push({ k: "clothesline", x: lx, z: lz, span: 6.4 });
+    }
+    buildGrid(world);
+    return world;
+  }
+
+  function buildBath(seed) {
+    const G = 2.0, hw = 26, hd = 20, H = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = -MAP / 2 + i * RES, z = -MAP / 2 + j * RES;
+      H[j * N + i] = (Math.abs(x) <= hw + 4 && Math.abs(z) <= hd + 4) ? G : 0.0;
+    }
+    const items = [];
+    const pools = [[-12.5, -2.5, 0.5, 8.5], [2.5, 12.5, 0.5, 8.5]];   // 서쪽 온탕 · 동쪽 냉탕 (대칭, 들어가면 감속)
+    const world = {
+      seed, H, N, RES, MAP, ISLAND_R: 36, landmarks: [{ id: "bath", name: "바닷바람 목욕탕", x: 0, z: 0, r: 28, y: G, flat: G }],
+      colliders: [], props: [], grid: null, roads: [], rooms: [],
+      arena: { kind: "bath", name: "바닷바람 목욕탕", G, hw, hd, items, pools },
+    };
+    const box = (x, z, w, d, h, tag, k, yOff = 0, extra) => {
+      const c = addBox(world, x, z, w, d, 0, G + yOff - (yOff === 0 ? 0.5 : 0), G + yOff + h, tag);
+      c.sh = [shapeBox(x, z, w, d, 0, G + yOff, G + yOff + h)];
+      if (k) items.push(Object.assign({ k, x, z, hw: w, hd: d, h, yOff }, extra || {}));
+      return c;
+    };
+    // 목욕탕 1층 외벽(높이 5.2m)
+    const wt = 0.4, wh = 5.2;
+    box(0, -hd, hw + wt, wt, wh, "wall", "outerwall");
+    box(0, hd, hw + wt, wt, wh, "wall", "outerwall");
+    box(-hw, 0, wt, hd + wt, wh, "wall", "outerwall");
+    box(hw, 0, wt, hd + wt, wh, "wall", "outerwall");
+    // 북쪽 30m 긴 복도 분리 벽(z=-11.8, 양옆·중앙 통로 트임) + 중앙 카운터(허리 엄폐)
+    box(-10.2, -11.8, 4.6, 0.32, 3.6, "wall", "tilewall");
+    box(10.2, -11.8, 4.6, 0.32, 3.6, "wall", "tilewall");
+    box(0, -11.8, 3.0, 0.62, 1.08, "wood", "counter");
+    // 긴 복도 안 낮은 대기 벤치(소총 교전용 반엄폐)
+    for (const bx of [-10, 10]) box(bx, -17.6, 2.0, 0.45, 0.65, "wood", "bench");
+    // 탈의실 사물함 줄(좌우 대칭: x=±18.5)
+    for (const sx of [-1, 1]) {
+      box(sx * 18.5, -5.5, 0.55, 2.6, 2.1, "metal", "locker");
+      box(sx * 18.5, 4.2, 0.55, 2.6, 2.1, "metal", "locker");
+    }
+    // 타일 기둥 6개(좌우 대칭)
+    for (const [px, pz] of [[-12, -3.5], [0, -3.5], [12, -3.5], [-12, 10.8], [0, 10.8], [12, 10.8]]) {
+      box(px, pz, 0.62, 0.62, wh, "stone", "pillar");
+    }
+    // 큰 탕 2개 사이의 나무 평상(중앙 근접 엄폐)
+    box(0, 4.5, 1.65, 3.1, 0.92, "wood", "platform");
+    // 큰 탕 시각 항목 (바닥 얕은 물, 충돌 없음 — 이동 감속만)
+    items.push({ k: "pool", x: -7.5, z: 4.5, hw: 5.0, hd: 4.0, hot: 1 });
+    items.push({ k: "pool", x: 7.5, z: 4.5, hw: 5.0, hd: 4.0, hot: 0 });
+    // 사우나방 2개(남서·남동 대칭: x=±14, z=15.5, 문 2개 트임 — 북문·안쪽문)
+    for (const sx of [-1, 1]) {
+      const cx = sx * 14, cz = 15.5, sw = 3.6, sd = 3.1, stt = 0.24, sh = 3.0, dw = 1.05, dh = 2.25;
+      // 남벽·바깥벽 막힘
+      box(cx, cz + sd, sw, stt, sh, "wood", "saunawall");
+      box(cx + sx * sw, cz, stt, sd, sh, "wood", "saunawall");
+      // 북벽: 중앙 문(폭 2.1m) 열림
+      const nh = (sw - dw) / 2;
+      box(cx - (dw + nh), cz - sd, nh, stt, sh, "wood", "saunawall");
+      box(cx + (dw + nh), cz - sd, nh, stt, sh, "wood", "saunawall");
+      const ln1 = box(cx, cz - sd, dw, stt, sh - dh, "wood", "saunawall", dh); ln1.nm = 1; ln1.nb = 1;
+      // 안쪽벽(중앙 쪽): 문(폭 2.1m) 열림
+      const ih = (sd - dw) / 2;
+      box(cx - sx * sw, cz - (dw + ih), stt, ih, sh, "wood", "saunawall");
+      box(cx - sx * sw, cz + (dw + ih), stt, ih, sh, "wood", "saunawall");
+      const ln2 = box(cx - sx * sw, cz, stt, dw, sh - dh, "wood", "saunawall", dh); ln2.nm = 1; ln2.nb = 1;
+      // 사우나 지붕
+      const sr = box(cx, cz, sw + 0.15, sd + 0.15, 0.24, "wood", "saunaroof", sh);
+      sr.rf = 1; sr.nm = 1; sr.nb = 1;
+      items.push({ k: "sauna", x: cx, z: cz, hw: sw, hd: sd, h: sh, side: sx });
+    }
+    // 바닥 배수구 6개(밀물 차오름 연출용)
+    for (const [dx, dz] of [[-7.5, -5.5], [0, -5.5], [7.5, -5.5], [-7.5, 11.2], [0, 11.2], [7.5, 11.2]]) {
+      items.push({ k: "drain", x: dx, z: dz });
+    }
+    buildGrid(world);
+    return world;
+  }
+
+  // ───────── 결투장 모드(12/19: 1대1·2대2 라운드제, 느티나무 마당·학교 옥상·목욕탕) ─────────
   function createDuelMatch(seed, mode, opts = {}) {
-    const world = buildTown(seed), R = rng(seed * 31 + 7);
+    const dmId = resolveDuelMap(seed, opts.dmap), dm = DUEL_MAPS[dmId];
+    const world = dmId === "roof" ? buildRoof(seed) : dmId === "bath" ? buildBath(seed) : buildTown(seed);
+    const R = rng(seed * 31 + 7);
     const teamSize = mode === "duel2" ? 2 : 1, totalN = teamSize * 2;
     const st = {
       rule: "", zk: 1, seed, world, time: 0, fighters: [], pickups: [], grenades: [], smokes: [], events: [], R,
       over: false, winner: null, aliveCount: totalN, zone: null, botsOn: opts.botsOn !== false, nextPickupId: 1,
-      mode, teamSize, teamMode: true, teamsLeft: 2, winTeam: null, teamPlace: {}, map: "town", vehicles: [],
-      duel: { round: 1, stage: "prep", t: DUEL.PREP, rt: 0, score: [0, 0], side: 0, lastWin: -1, lastReason: "", rounds: [] },
+      mode, teamSize, teamMode: true, teamsLeft: 2, winTeam: null, teamPlace: {}, map: dmId === "square" ? "town" : dmId, vehicles: [],
+      duel: { map: dmId, round: 1, stage: "prep", t: DUEL.PREP, rt: 0, score: [0, 0], side: 0, lastWin: -1, lastReason: "", rounds: [] },
     };
     const names = BOT_NAMES.slice().sort(() => R() - 0.5).slice(0, totalN - 1);
     st.fighters.push(newFighter(0, opts.playerName || "나", false));
@@ -1618,24 +1805,25 @@ window.ISLE_SIM = (() => {
     st.fighters.forEach((f, i) => { f.team = Math.floor(i / teamSize); });
     const RL = rng(seed * 53 + 11);
     st.fighters.forEach((f, i) => { f.duelLo = parseLoadout(!f.isBot && opts.loadout ? opts.loadout[i] : null, RL); });
-    st.zone = { phase: 0, stage: "wait", t: DUEL.SHRINK_AT, x: DUEL.CX, z: DUEL.CZ, r: DUEL.R0, fx: DUEL.CX, fz: DUEL.CZ, fr: DUEL.R0, tx: DUEL.CX, tz: DUEL.CZ, tr: DUEL.R1, dps: DUEL.DPS };
+    st.zone = { phase: 0, stage: "wait", t: DUEL.SHRINK_AT, x: dm.cx, z: dm.cz, r: dm.r0, fx: dm.cx, fz: dm.cz, fr: dm.r0, tx: dm.cx, tz: dm.cz, tr: dm.r1, dps: DUEL.DPS };
     st.pick0 = st.nextPickupId;
     duelSetupRound(st);
     return st;
   }
+  function duelMapOf(st) { return DUEL_MAPS[st && st.duel && st.duel.map] || DUEL_MAPS.square; }
   function duelSetupRound(st) {
-    const d = st.duel, w = st.world, z = st.zone;
+    const d = st.duel, dm = duelMapOf(st), w = st.world, z = st.zone;
     st.grenades.length = 0; st.smokes.length = 0; st.pickups.length = 0;
     z.phase = 0; z.stage = "wait"; z.t = DUEL.SHRINK_AT;
-    z.x = z.fx = z.tx = DUEL.CX; z.z = z.fz = z.tz = DUEL.CZ;
-    z.r = z.fr = DUEL.R0; z.tr = DUEL.R1; z.dps = DUEL.DPS;
-    const sp = st.teamSize === 2 ? DUEL.SP2 : DUEL.SP1;
+    z.x = z.fx = z.tx = dm.cx; z.z = z.fz = z.tz = dm.cz;
+    z.r = z.fr = dm.r0; z.tr = dm.r1; z.dps = DUEL.DPS;
+    const sp = st.teamSize === 2 ? dm.sp2 : dm.sp1;
     st.fighters.forEach((f, i) => {
       const sIdx = f.team ^ d.side, pt = sp[sIdx][i % st.teamSize];
-      f.x = pt[0]; f.z = pt[1]; f.y = groundAt(w, f.x, f.z, 99);
+      f.x = pt[0]; f.z = pt[1]; f.y = groundAt(w, f.x, f.z, dm.g + 1.5);
       f.vx = f.vy = f.vz = 0; f.onGround = true; f.fallT = 0;
       f.crouch = false; f.sprint = false; f.ads = false; f.lean = 0; f.moveSpd = 0; f.quiet = false;
-      f.yaw = Math.atan2(-(DUEL.CX - f.x), -(DUEL.CZ - f.z)); f.pitch = 0;
+      f.yaw = Math.atan2(-(dm.cx - f.x), -(dm.cz - f.z)); f.pitch = 0;
       f.hp = 100; f.armor = DUEL.ARMOR; f.alive = true; f.downed = false; f.revivedOnce = true;
       f.reviveT = 0; f.revBy = -1; f.reviving = -1; f.downBy = null; f.downT = 0;
       f.reloadT = 0; f.fireCd = 0; f.healT = 0; f.throwCd = 0; f.slowT = 0; f.outT = 0; f.hurtT = -9;
@@ -1663,12 +1851,12 @@ window.ISLE_SIM = (() => {
     if (d.stage !== "fight") return;
     if (winTeam === 0 || winTeam === 1) d.score[winTeam]++;
     d.lastWin = winTeam; d.lastReason = reason;
-    d.rounds.push({ round: d.round, win: winTeam, reason, dur: Math.round(d.rt * 10) / 10 });
+    d.rounds.push({ round: d.round, win: winTeam, side: d.side, winSide: winTeam >= 0 ? (winTeam ^ d.side) : -1, reason, dur: Math.round(d.rt * 10) / 10 });
     d.stage = "end"; d.t = DUEL.END;
     st.events.push({ type: "duelRoundEnd", round: d.round, winTeam, reason, score: d.score.slice() });
   }
   function updateDuel(st, dt) {
-    const d = st.duel, z = st.zone;
+    const d = st.duel, dm = duelMapOf(st), z = st.zone;
     if (d.stage === "prep") {
       d.t -= dt;
       if (d.t <= 0) {
@@ -1680,12 +1868,12 @@ window.ISLE_SIM = (() => {
     if (d.stage === "fight") {
       d.rt += dt;
       if (d.rt < DUEL.SHRINK_AT) {
-        z.stage = "wait"; z.t = DUEL.SHRINK_AT - d.rt; z.r = DUEL.R0; z.dps = DUEL.DPS;
+        z.stage = "wait"; z.t = DUEL.SHRINK_AT - d.rt; z.r = dm.r0; z.dps = DUEL.DPS;
       } else if (d.rt < DUEL.SHRINK_AT + DUEL.SHRINK_DUR) {
         const k = (d.rt - DUEL.SHRINK_AT) / DUEL.SHRINK_DUR;
-        z.stage = "shrink"; z.t = DUEL.SHRINK_AT + DUEL.SHRINK_DUR - d.rt; z.r = lerp(DUEL.R0, DUEL.R1, k); z.dps = DUEL.DPS;
+        z.stage = "shrink"; z.t = DUEL.SHRINK_AT + DUEL.SHRINK_DUR - d.rt; z.r = lerp(dm.r0, dm.r1, k); z.dps = DUEL.DPS;
       } else {
-        z.stage = "done"; z.t = Math.max(0, DUEL.MAX_T - d.rt); z.r = DUEL.R1; z.dps = DUEL.DPS;
+        z.stage = "done"; z.t = Math.max(0, DUEL.MAX_T - d.rt); z.r = dm.r1; z.dps = DUEL.DPS;
       }
       const a0 = st.fighters.some(f => f.team === 0 && f.alive);
       const a1 = st.fighters.some(f => f.team === 1 && f.alive);
@@ -2038,6 +2226,7 @@ window.ISLE_SIM = (() => {
     if (f.slowT > 0) { f.slowT = Math.max(0, f.slowT - dt); spd *= 0.72; }
     const depth = -heightAt(w, f.x, f.z);
     if (depth > 0.3) spd *= 0.6;
+    if (w.arena && w.arena.pools && w.arena.pools.some(r => inRect(r, f.x, f.z))) spd *= 0.68;   // 목욕탕 큰 탕 물 속 이동 감속
     const sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
     if (st.duel && st.duel.stage === "prep") {   // 결투 3초 준비: 둘러보기·무기 전환만, 이동·점프 금지
       f.vx = f.vz = f.moveSpd = 0; f.prevJump = inp.jump; f.sprint = false; f.quiet = true;
@@ -2092,6 +2281,7 @@ window.ISLE_SIM = (() => {
   function noiseRange(st, f) {
     if (!f.alive || f.veh >= 0 || !f.onGround || f.fallT > 0 || f.moveSpd < 1) return 0;
     if (-heightAt(st.world, f.x, f.z) > 0.15 && f.y < 0.3) return 22;
+    if (st.world.arena && st.world.arena.pools && st.world.arena.pools.some(r => inRect(r, f.x, f.z))) return 22;
     if (f.quiet) return 0;
     return f.sprint ? 26 : f.ads ? 10 : 18;
   }
@@ -3255,11 +3445,12 @@ window.ISLE_SIM = (() => {
       const reached = ai.duelPt && Math.hypot(ai.duelPt[0] - f.x, ai.duelPt[1] - f.z) < 2.6;
       const ptOut = ai.duelPt && Math.hypot(ai.duelPt[0] - z.x, ai.duelPt[1] - z.z) > safeR;
       if (!ai.duelPt || ai.duelT <= 0 || reached || ptOut) {
-        // 마당 전술 거점 중 원 안쪽 + 적 방향(또는 마지막 본 위치)으로 각이 나오는 곳 고름
-        const aimX = ai.lastSeen ? ai.lastSeen.x : (refFoe ? refFoe.x : DUEL.CX);
-        const aimZ = ai.lastSeen ? ai.lastSeen.z : (refFoe ? refFoe.z : DUEL.CZ);
+        // 결투장 전술 거점 중 원 안쪽 + 적 방향(또는 마지막 본 위치)으로 각이 나오는 곳 고름
+        const dm = duelMapOf(st);
+        const aimX = ai.lastSeen ? ai.lastSeen.x : (refFoe ? refFoe.x : dm.cx);
+        const aimZ = ai.lastSeen ? ai.lastSeen.z : (refFoe ? refFoe.z : dm.cz);
         let pick = null, bs = 1e9;
-        for (const p of DUEL.WAY) {
+        for (const p of dm.way) {
           const rz = Math.hypot(p[0] - z.x, p[1] - z.z);
           if (rz > safeR || blockedAt(w, p[0], p[1], 0.55, true)) continue;
           const df = Math.hypot(p[0] - f.x, p[1] - f.z);
@@ -3514,7 +3705,7 @@ window.ISLE_SIM = (() => {
   }
 
   return {
-    WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, isDuelMode,
+    WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, DUEL_MAPS, DUEL_MAP_IDS, duelMapOf, isDuelMode,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q,

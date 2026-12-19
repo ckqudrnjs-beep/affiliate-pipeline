@@ -17,12 +17,16 @@ ctx.globalThis = ctx;
 vm.runInNewContext(src, ctx);
 const S = ctx.window.ISLE_SIM;
 
-function playBots(seed, mode) {
-  const st = S.createMatch(seed, { mode });
+function playBots(seed, mode, dmap) {
+  const opts = { mode };
+  if (dmap) opts.dmap = dmap;
+  const st = S.createMatch(seed, opts);
   const initCount = st.fighters.length;
   const initPickups = st.pickups.length;
   const initArmor = st.fighters.map(f => f.armor);
   const initR = st.zone.r;
+  const initY = st.fighters[0].y;
+  const mapId = st.duel.map;
   const f0 = st.fighters[0];
   f0.isBot = true;
   f0.ai = S._newAI(st.R);
@@ -33,10 +37,12 @@ function playBots(seed, mode) {
   }
   return {
     over: st.over,
+    mapId,
     initCount,
     initPickups,
     initArmor,
     initR,
+    initY,
     score: st.duel.score.slice(),
     winTeam: st.winTeam,
     rounds: st.duel.rounds.length,
@@ -47,7 +53,12 @@ function playBots(seed, mode) {
 const d1 = playBots(3, "duel1");
 const d1b = playBots(3, "duel1");
 const d2 = playBots(5, "duel2");
-console.log(JSON.stringify({ d1, d1b, d2 }));
+const roof1 = playBots(2, "duel1", "roof");
+const roof2 = playBots(4, "duel2", "roof");
+const bath1 = playBots(2, "duel1", "bath");
+const bath2 = playBots(4, "duel2", "bath");
+const rnd1 = playBots(7, "duel1", "rnd");
+console.log(JSON.stringify({ d1, d1b, d2, roof1, roof2, bath1, bath2, rnd1 }));
 """
 
 PROG_TEST_JS = r"""
@@ -99,6 +110,23 @@ class IsleDuelTest(unittest.TestCase):
         self.assertEqual(d2["initPickups"], 0)
         self.assertEqual(max(d2["score"]), 4)
         self.assertEqual(d2["winTeam"], 0 if d2["score"][0] == 4 else 1)
+        # 새 결투장 맵 2종(학교 옥상·목욕탕) + 랜덤 모두 4승 정상 종료
+        for key, exp_map, exp_n, exp_y in [
+            ("roof1", "roof", 2, 14.0),
+            ("roof2", "roof", 4, 14.0),
+            ("bath1", "bath", 2, 2.0),
+            ("bath2", "bath", 4, 2.0),
+        ]:
+            m = out[key]
+            self.assertTrue(m["over"], key)
+            self.assertEqual(m["mapId"], exp_map)
+            self.assertEqual(m["initCount"], exp_n)
+            self.assertEqual(m["initPickups"], 0)
+            self.assertAlmostEqual(m["initY"], exp_y, places=1)
+            self.assertEqual(max(m["score"]), 4)
+            self.assertEqual(m["winTeam"], 0 if m["score"][0] == 4 else 1)
+        self.assertTrue(out["rnd1"]["over"])
+        self.assertIn(out["rnd1"]["mapId"], ("square", "roof", "bath"))
 
     def test_duel_xp_and_history_cap_50(self):
         r = subprocess.run(

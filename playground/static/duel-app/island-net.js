@@ -25,7 +25,7 @@
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
   // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
-  const PROTO = 9;   // 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
+  const PROTO = 10;   // 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
   function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   // r3(12/16 감독관): 로비 dev 통에 pv 를 실어 보냄. 방장은 번호가 다른 사람을 계산 방장 후보·사람 명단(H)에서 빼고(그 자리는 봇) 로비에 '새로고침 필요'.
   // 예전 판(pv 없음 = 0)은 섬이면 같이 놀 수 있음(섬 만드는 법은 그대로). 아직 dev 를 못 받은 사람은 일단 넣고, 시작을 거절하면 {k:"nostart"} → 봇.
@@ -37,7 +37,9 @@
     return ref != null && pv != null && !pvFits(pv, ref);
   }
   const MAPS = ["", "town"], MAP_NAME = { "": "섬", town: "소금장터" };   // 12/16 새 지도: 방장이 고름
+  const DMAPS = ["square", "roof", "bath", "rnd"], DMAP_NAME = { square: "느티나무 마당", roof: "학교 옥상", bath: "목욕탕", rnd: "랜덤" };
   let mp = (() => { try { const r = localStorage.getItem("isleMap"); if (MAPS.includes(r)) return r; } catch (e) {} return ""; })();
+  let dmap = (() => { try { const r = localStorage.getItem("isleDuelMap"); if (DMAPS.includes(r)) return r; } catch (e) {} return "square"; })();
   let rule = (() => { try { const r = localStorage.getItem("isleRule"); if (RULES.includes(r)) return r; } catch (e) {} return ""; })();
   let vr = (() => { try { const v = localStorage.getItem("isleVar"); if (VAR_NAME[v]) return v; } catch (e) {} return "rnd"; })();
   let fireWas = false, snapOff = null, sendT = 0, snapT = 0, inSeq = 0, evQ = [], hist = [], corr = { x: 0, z: 0 }, srvMe = null, ackQ = -1, pend = null, acc = 0, pingT = 0, closedByMe = false;
@@ -225,7 +227,7 @@
     if (hostId !== myId && lbOrder) { const o = lbOrder.map(id => all.find(p => p.id === id)).filter(Boolean); return o.concat(all.filter(p => !o.includes(p))).slice(0, 8); }
     return all.sort((a, b) => (a.id === hostId ? -1 : b.id === hostId ? 1 : 0)).slice(0, 8);
   }
-  function sendLobby() { if (hostId !== myId || !ws) return; const o = { k: "lb", m: mode, vr, r: rule, mp, L: roster().map(p => p.id) }; if (NET.active) o.w = 1; send(o); }   // w=1: 방장이 결과 화면(판 끝)에 있음
+  function sendLobby() { if (hostId !== myId || !ws) return; const o = { k: "lb", m: mode, vr, r: rule, mp, dm: dmap, L: roster().map(p => p.id) }; if (NET.active) o.w = 1; send(o); }   // w=1: 방장이 결과 화면(판 끝)에 있음
   function waitNote() {   // 방장 결과 화면: 판이 끝난 뒤 새로 들어와 기다리는 사람 수를 '한 판 더' 단추에 보임(12/15)
     const ag = $("btn-again"), st = core() && core().st(); if (!ag || hostId !== myId || !st || !st.over) return;
     const n = peers.filter(p => !H.some(h => h[0] === p.id)).length;
@@ -241,14 +243,15 @@
     const teamOf = i => Math.floor(i / sz), myTeam = teamOf(Math.max(0, list.findIndex(p => p.id === myId)));
     const tm = i => (sz > 1 || duel) && i < cap ? `<b class="tm" style="background:${TEAM_COL[teamOf(i) % 4]}">팀 ${teamOf(i) + 1}</b>` : "";
     const bots = Math.max(0, cap - Math.min(cap, list.filter(p => !pvBad(p.id)).length));
-    const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4", "duel1", "duel2"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div><div class="seg">${duel ? "" : `<button id="lb-map" class="on">맵 · ${MAP_NAME[mp]} ›</button><button id="lb-rule" class="on">규칙 · ${RULE_NAME[rule]} ›</button>`}<button id="lb-var" class="on">날씨 · ${VAR_NAME[vr]} ›</button></div>` : "";
+    const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4", "duel1", "duel2"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div><div class="seg">${duel ? `<button id="lb-dmap" class="on">결투장 · ${DMAP_NAME[dmap]} ›</button>` : `<button id="lb-map" class="on">맵 · ${MAP_NAME[mp]} ›</button><button id="lb-rule" class="on">규칙 · ${RULE_NAME[rule]} ›</button>`}<button id="lb-var" class="on">날씨 · ${VAR_NAME[vr]} ›</button></div>` : "";
     show(`<div class="hint">친구를 부르려면 링크를 보내거나 코드를 알려 주세요 · 최대 ${cap}명(빈 자리는 봇)</div><div class="code">${code}</div><div class="row"><button class="ghost" id="lb-link">초대 링크 보내기</button></div>
-      ${pick}${sz > 1 || duel ? loadRow() : ""}<div class="modeline">${duel ? "무대: 느티나무 마당" : `맵: ${MAP_NAME[mp]}`} · 방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]}${duel ? "" : ` · 규칙: ${RULE_NAME[rule]}`} · 날씨: ${VAR_NAME[vr]}${sz > 1 || duel ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
+      ${pick}${sz > 1 || duel ? loadRow() : ""}<div class="modeline">${duel ? `결투장: ${DMAP_NAME[dmap]}` : `맵: ${MAP_NAME[mp]}`} · 방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]}${duel ? "" : ` · 규칙: ${RULE_NAME[rule]}`} · 날씨: ${VAR_NAME[vr]}${sz > 1 || duel ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
       <ul>${list.map((p, i) => `<li>${tm(i)}${esc(p.name)}${p.id === hostId ? "<i>방장</i>" : ""}${p.id === myId ? "<i>나</i>" : ""}${i >= cap ? '<i class="pvx">정원 초과 · 다음 판 대기</i>' : ""}${pvBad(p.id) ? '<i class="pvx">새로고침 필요 · 이번 판은 봇이 대신</i>' : ""}</li>`).join("")}${bots > 0 ? `<li class="bot">${sz > 1 || duel ? "남은 자리" : ""} 봇 ${bots}명${sz > 1 || duel ? " (팀 빈자리를 채움)" : ""}</li>` : ""}</ul>
       <div class="row">${isHost ? '<button class="go" id="lb-start">시작</button>' : `<div class="hint">${lbWait ? "방장이 앞 판 결과를 보고 있어요 · '한 판 더'를 누르면 같이 시작해요" : "방장이 시작하면 바로 시작합니다"}</div>`}<button class="ghost" id="lb-leave">나가기</button></div>`);
     if (isHost) {
       $("lb-start").onclick = hostStart;
       $("lb-mode").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; try { localStorage.setItem("isleMode", mode); } catch (e) {} sendLobby(); lobbyView(); });
+      if ($("lb-dmap")) $("lb-dmap").onclick = () => { dmap = DMAPS[(DMAPS.indexOf(dmap) + 1) % DMAPS.length]; try { localStorage.setItem("isleDuelMap", dmap); } catch (e) {} sendLobby(); lobbyView(); };
       if ($("lb-map")) $("lb-map").onclick = () => { mp = MAPS[(MAPS.indexOf(mp) + 1) % MAPS.length]; try { localStorage.setItem("isleMap", mp); } catch (e) {} sendLobby(); lobbyView(); };
       if ($("lb-rule")) $("lb-rule").onclick = () => { rule = RULES[(RULES.indexOf(rule) + 1) % RULES.length]; try { localStorage.setItem("isleRule", rule); } catch (e) {} sendLobby(); lobbyView(); };
       $("lb-var").onclick = () => { vr = VARS[(VARS.indexOf(vr) + 1) % VARS.length]; try { localStorage.setItem("isleVar", vr); } catch (e) {} sendLobby(); lobbyView(); };
@@ -295,7 +298,7 @@
       case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag'
       case "hello": sendCos(); myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lbWait = false; lobbyView(); break;
       case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (hostId === myId && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
-      case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; if (MAPS.includes(o.mp || "")) mp = o.mp || ""; lbWait = !!o.w; if (Array.isArray(o.L)) lobbyView(lbOrder = o.L); } break;
+      case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; if (MAPS.includes(o.mp || "")) mp = o.mp || ""; if (DMAPS.includes(o.dm)) dmap = o.dm; lbWait = !!o.w; if (Array.isArray(o.L)) lobbyView(lbOrder = o.L); } break;
       case "leave": {
         const wasHost = o.id === hostId; peers = peers.filter(p => p.id !== o.id); hostId = o.host;
         if (NET.active) {   // 12/16 판 중: 계산 방장이 나가면 남은 사람 중 가장 좋은 기기가 이어받음(판은 계속)
@@ -308,7 +311,7 @@
       case "start": if (o.f === hostId && o.H) {
         const inH = o.H.some(h => h[0] === myId);
         if (!protoOK(o) || !inH) { if (inH) send({ k: "nostart", pv: PROTO }); lobbyView(lbOrder); msg(inH || pvBad(myId) ? "방장과 게임 버전이 달라요 · 이 화면을 새로고침(당겨서 다시 불러오기)해 주세요" : "이번 판에 자리가 없었어요 · 다음 판을 기다려 주세요"); break; }   // lobbyView 가 글자칸을 비우므로 먼저 그리고 글자
-        begin(o.seed, o.H, o.m, o.v, o.r, o.sh, o.D, o.mp, o.T);
+        begin(o.seed, o.H, o.m, o.v, o.r, o.sh, o.D, o.mp, o.T, o.dm);
       } break;
       case "i": if (NET.role === "host") onInput(o); break;
       case "s": if (NET.role === "guest") onSnap(o); break;
@@ -326,13 +329,15 @@
     // 계산 방장 후보는 나와 판 번호가 똑같은 사람만(예전 판·모르는 사람은 후보 아님)
     const D = H.map(h => devMap[h[0]]), sh = D.some(x => x == null) ? myId : H.reduce((b, h, i) => D[i] > devMap[b] && pvOf(h[0]) === PROTO ? h[0] : b, myId);
     touchMap[myId] = MY_TOUCH; const T = H.map(h => touchMap[h[0]] ? 1 : 0);
-    const useMp = isDuelM(mode) ? "town" : mp, useR = isDuelM(mode) ? "" : rule;
-    openSent = false; send({ k: "start", seed, H, m: mode, v, r: useR, sh, D, mp: useMp, pv: PROTO, T });
-    begin(seed, H, mode, v, useR, sh, D, useMp, T);
+    const useDm = isDuelM(mode) ? (dmap === "rnd" ? ["square", "roof", "bath"][Math.floor(Math.random() * 3)] : dmap) : "square";
+    const useMp = isDuelM(mode) ? (useDm === "square" ? "town" : useDm) : mp, useR = isDuelM(mode) ? "" : rule;
+    openSent = false; send({ k: "start", seed, H, m: mode, v, r: useR, sh, D, mp: useMp, dm: useDm, pv: PROTO, T });
+    begin(seed, H, mode, v, useR, sh, D, useMp, T, useDm);
   }
-  function begin(sd, list, m, v, r, sh, D, p, T) {
+  function begin(sd, list, m, v, r, sh, D, p, T, dm) {
     rule = RULES.includes(r) ? r : "";
     mp = MAPS.includes(p || "") ? p || "" : "";
+    const useDm = DMAPS.includes(dm) && dm !== "rnd" ? dm : "square";
     mode = TEAM_SZ[m] ? m : "ffa";
     const c = core(); if (!c || !c.ready()) return;
     H = list; seed = sd;
@@ -344,11 +349,11 @@
     evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
     hideLobby();
     const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = isDuelM(mode) ? (hostId === myId ? "재대결" : "방장 재대결 대기") : (hostId === myId ? "한 판 더" : "다시 하기"); }
-    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, map: mp, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), touch: Array.isArray(T) ? T.map(x => x ? 1 : 0) : H.map(() => 0), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
+    c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, map: mp, dmap: useDm, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), touch: Array.isArray(T) ? T.map(x => x ? 1 : 0) : H.map(() => 0), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
     if (NET.role === "guest") { const st = c.st(); st.guest = true; st.fighters.forEach(f => { f._buf = []; }); }
     c.startPlay();
     const sz = TEAM_SZ[mode], duel = isDuelM(mode), cap = capOf(mode);
-    c.banner((sz > 1 || duel ? `같이 하기 · ${MODE_NAME[mode]}` : "같이 하기") + (!duel && mp ? ` · ${MAP_NAME[mp]}` : "") + (!duel && rule ? ` · ${RULE_NAME[rule]}` : ""), `방 ${code} · 사람 ${H.length}명 + 봇 ${Math.max(0, cap - H.length)}` + (sz > 1 || duel ? ` · 나는 팀 ${Math.floor(me / sz) + 1}` : ""), 4);
+    c.banner((sz > 1 || duel ? `같이 하기 · ${MODE_NAME[mode]}` : "같이 하기") + (duel ? ` · ${DMAP_NAME[useDm]}` : (mp ? ` · ${MAP_NAME[mp]}` : "")) + (!duel && rule ? ` · ${RULE_NAME[rule]}` : ""), `방 ${code} · 사람 ${H.length}명 + 봇 ${Math.max(0, cap - H.length)}` + (sz > 1 || duel ? ` · 나는 팀 ${Math.floor(me / sz) + 1}` : ""), 4);
   }
   function endByLeave(t) {
     NET.active = false; NET.role = null;

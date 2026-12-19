@@ -656,7 +656,8 @@ body.mob #armor-badge svg { width: 11px; height: 11px; }
   body.mob #start .how { padding: 4px 12px; }
 }
 #mode-box:not(.team) #loadp-btn, #mode-box:not(.team) #loads-btn { display: none; }   /* 12/16 팀전에서만 시작 무기 고르기 */
-#mode-box.duel #map-btn, #mode-box.duel #rule-btn { display: none; }   /* 12/19 결투장: 소금장터 느티나무 마당 고정 */
+#mode-box.duel #map-btn, #mode-box.duel #rule-btn { display: none; }   /* 12/19 결투장: 맵·규칙 대신 결투장 고르기 */
+#mode-box:not(.duel) #dmap-btn { display: none; }
 #mode-seg { flex-wrap: wrap; justify-content: center; }
 
 /* 12/19 결투장 상단 점수판 + 3초 준비 카운트다운 */
@@ -692,7 +693,7 @@ body.mob #feed { top: 58px; }
 #sens-panel b { text-align: right; font-variant-numeric: tabular-nums; }
 #sens-panel button { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.3); color: #fff; font: inherit; cursor: pointer; }
 #sens-panel button.on, #sens-panel button.ok { background: rgba(255, 211, 107, .9); color: #2a2110; border-color: transparent; font-weight: 800; }
-#sens-panel [data-inv] { width: 100%; margin: 2px 0 10px; }
+#sens-panel [data-inv], #sens-panel button.tog { width: 100%; margin: 2px 0 8px; }
 #sens-panel .row { display: flex; gap: 8px; justify-content: flex-end; }
 /* 12/16 소금장터 r1 비평: 폰 낮음에서 아래 물건·무기 글씨가 12px 밑 → 13px, '빛기둥 = 무기' 덧말은 폰에서 숨김(시작 안내 띠에 이미 있음) */
 body.mob #items { font-size: 13px; }
@@ -704,3 +705,40 @@ body.mob .wn-hint { display: none; }
 /* 12/17 첫 화면 안내: 낱말 중간에서 끊지 않고, 낮은 화면(1366×768 등)에선 글씨를 조금 줄여 스크롤 없이 */
 #start .how { word-break: keep-all; }
 @media (max-height: 820px) and (min-width: 900px) { body:not(.mob) #start .how { font-size: 13px; line-height: 1.45; } }
+
+/* 12/19 5차: 최상 화질 측정/자동 조정/복구 작은 알림 띠 */
+#isle-notice { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 120; padding: 8px 18px; border-radius: 20px; background: rgba(10, 28, 36, .9); border: 1px solid rgba(255, 211, 107, .55); color: #fff6dc; font-size: 14px; font-weight: 700; box-shadow: 0 6px 22px rgba(0, 0, 0, .45); pointer-events: none; transition: opacity .35s; white-space: nowrap; }
+#isle-notice.fade { opacity: 0; }
+#isle-notice.hidden { display: none; }
+
+/* 12/19 5차 D: 화면 글자 정리 — 무기 옆모습 아이콘 + 탄약 + 설정 내 조작 키 */
+#gun-wrap { display: flex; align-items: flex-end; justify-content: flex-end; gap: 10px; }
+#gun-icon { width: 132px; height: 46px; color: #f6f4ee; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .72)); border-bottom: 2px solid var(--tc, rgba(255, 255, 255, .3)); padding-bottom: 2px; display: flex; align-items: center; justify-content: center; }
+#gun-icon svg { width: 100%; height: 100%; display: block; }
+#wname { opacity: 0; transition: opacity .28s; pointer-events: none; min-height: 18px; margin-bottom: 2px; font-size: 14px; }
+#wname.show { opacity: 1; }
+#slots { gap: 5px; margin-top: 6px; }
+.slot { min-width: 52px; height: 30px; padding: 2px 7px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.slot .k { position: static; font-size: 11px; font-weight: 800; opacity: .7; }
+.slot .ico { display: inline-flex; align-items: center; width: 34px; height: 16px; }
+.slot .ico.sm { width: 15px; height: 15px; color: #e8f0f4; }
+.slot .ico svg { width: 100%; height: 100%; display: block; }
+.slot .dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .28); }
+.slot b { font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#items { gap: 6px; }
+#items span { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+#items svg { width: 14px; height: 14px; display: block; opacity: .9; }
+#keys-hint { background: rgba(10, 26, 32, .72); border: 1px solid rgba(255, 255, 255, .2); border-radius: 10px; padding: 6px 12px; opacity: .9; max-width: none; white-space: nowrap; }
+body.mob #weapons { left: 164px; bottom: 8px; text-align: left; }
+body.mob #gun-wrap { justify-content: flex-start; align-items: center; gap: 6px; }
+body.mob #gun-icon { width: 76px; height: 28px; border-bottom-width: 2px; }
+body.mob #wname { text-align: left; max-width: 150px; min-height: 15px; font-size: 12px; }
+#sens-panel { width: min(410px, 94vw); }
+#sens-panel .keys-sec { margin: 10px 0 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .14); }
+#sens-panel .keys-sec h4 { margin: 0 0 8px; font-size: 13px; color: #ffd36b; letter-spacing: .3px; }
+#sens-panel .keys-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; font-size: 12px; }
+#sens-panel .keys-grid div { display: flex; align-items: center; gap: 6px; }
+#sens-panel .keys-grid kbd { display: inline-block; min-width: 48px; padding: 2px 6px; border-radius: 6px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); color: #fff6dc; font-family: inherit; font-weight: 800; font-size: 11px; text-align: center; flex-shrink: 0; }
+#sens-panel .keys-grid span { opacity: .88; }
+#sens-panel .keys-mob { display: flex; flex-direction: column; gap: 4px; font-size: 12px; opacity: .9; line-height: 1.45; }
+#sens-panel .keys-mob b { color: #9ff3e3; }

@@ -5,7 +5,7 @@
   "use strict";
   const S = window.ISLE_SIM;
   const QS = new URLSearchParams(location.search);
-  const TOUCH = ("ontouchstart" in window || navigator.maxTouchPoints > 0) && (matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent));
+  const TOUCH = QS.get("mob") === "1" || (("ontouchstart" in window || navigator.maxTouchPoints > 0) && (matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)));
   const MOBILE = TOUCH;
   if (MOBILE) document.body.classList.add("mob", "touchdev");
   const $ = id => document.getElementById(id);
@@ -27,7 +27,7 @@
   const isMate = f => !!(st && st.teamMode && f !== player && f.team === player.team);
   const ACCENT = ["#fff1c2", "#2a3a8a", "#ffe04a", "#2f5a2a", "#ffffff", "#5a2a1a", "#173f5a"];
 
-  let renderer, scene, camera, sun, hemi, fillL, vis, st, player, clock;
+  let renderer, scene, camera, sun, hemi, fillL, vis, st, player, clock, ctxLost = false;
   // 12/15 같은 섬 변형(시간·날씨, 보이는 것만): 혼자 하기는 시작 화면에서 고름(기본 랜덤), 같이 하기는 방장이 정해 {k:"start"} 의 v 로 보냄
   const VAR_IDS = ["day", "dawn", "sunset", "rain"], VAR_NAME = { rnd: "랜덤", day: "한낮", dawn: "새벽", sunset: "노을", rain: "비안개" };
   const VAR_DESC = { rnd: "판마다 시간·날씨가 바뀌어요", day: "맑은 늦은 오후", dawn: "푸르스름한 새벽 · 옅은 안개", sunset: "주황 노을 · 긴 그림자", rain: "흐리고 비 · 안개가 짙음(120m 는 보여요)" };
@@ -46,6 +46,10 @@
   // 12/16 BK 새 지도: 섬 / 소금장터(평지 마을). 혼자 하기는 시작 화면, 같이 하기는 방장이 정해 {k:"start"} 의 mp 로 보냄
   const MAP_NAME = { "": "섬", town: "소금장터" }, MAP_DESC = { "": "열대 섬 · 언덕·숲·바닷가", town: "평지 바닷가 마을 · 골목·장터·2층 집·옥상" };
   let soloMap = (() => { let m = QS.get("map"); try { if (m == null) m = localStorage.getItem("isleMap"); } catch (e) {} return MAP_NAME[m] ? m : ""; })();
+  const DUEL_MAP_LIST = ["square", "roof", "bath", "rnd"];
+  const DUEL_MAP_NAME = { square: "느티나무 마당", roof: "학교 옥상", bath: "목욕탕", rnd: "랜덤" };
+  const DUEL_MAP_DESC = { square: "소금장터 마당 · 밸런스", roof: "물결중학교 4층 옥상 · 중거리 엄폐전", bath: "바닷바람 목욕탕 1층 · 근거리 + 30m 복도", rnd: "느티나무 마당·학교 옥상·목욕탕 중 무작위" };
+  let soloDuelMap = (() => { let d = QS.get("dmap"); try { if (!d) d = localStorage.getItem("isleDuelMap"); } catch (e) {} return DUEL_MAP_NAME[d] ? d : "square"; })();
   let soloRule = (() => { let r = QS.get("rule"); try { if (r == null) r = localStorage.getItem("isleRule"); } catch (e) {} return S.RULE_NAME[r] ? r : ""; })();
   const pickVar = v => VAR_IDS.includes(v) ? v : VAR_IDS[Math.floor(Math.random() * VAR_IDS.length)];
   // r2(12/16 비평 '34m 적이 어두운 벽돌에 묻힘'): 소금장터에서만 25m 밖 적을 더 또렷하게 — 테두리 빛 2.2→2.55, 밝기 +15%→+25%, 어깨·머리 윗면 빛 띠.
@@ -61,7 +65,7 @@
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
-  let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, armorBrkT = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, mapZoom = 1, crossGap = 12, lastCrossGap = -1;
+  let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, armorBrkT = 0, wSwapT = 0, keyTipT = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, mapZoom = 1, crossGap = 12, lastCrossGap = -1;
   const keys = {};
   let fragAim = null;   // 콩알탄·연막탄 겨누기 { key | tid | mouse, k: "frag" | "smoke" }
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄 → 연막탄. 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐. fragHeld = false | "frag" | "smoke"(12/16)
@@ -255,10 +259,68 @@ ${orig}
     THREE.ShaderChunk.shadowmap_pars_fragment = s.slice(0, ia + a.length) + pcss + s.slice(ib);
     installUltraPCSS.done = true;
   }
+  function disposePost() {
+    if (!post) return;
+    try {
+      if (post.rt) { if (post.rt.depthTexture) post.rt.depthTexture.dispose(); post.rt.dispose(); }
+      if (post.srt) post.srt.dispose();
+      if (post.aoRT) post.aoRT.dispose();
+      if (post.maskRT) post.maskRT.dispose();
+      if (post.taaRT) { post.taaRT[0].dispose(); post.taaRT[1].dispose(); }
+      if (post.mat) post.mat.dispose();
+      if (post.aoMat) post.aoMat.dispose();
+      if (post.taaMat) post.taaMat.dispose();
+      if (post.maskMat) post.maskMat.dispose();
+    } catch (e) {}
+    post = null;
+  }
+  function setupContextRecovery(cv) {
+    if (!cv || cv._isleCtxHook) return;
+    cv._isleCtxHook = 1;
+    cv.addEventListener("webglcontextlost", e => {
+      e.preventDefault();
+      ctxLost = true;
+      console.warn("[Eightsome] WebGL context lost — stepping down to high quality while keeping match alive");
+      Q.ultra = false; Q.ultraSh = false; Q.ultraPref = false;
+      setUltraRelief(false);
+    }, false);
+    cv.addEventListener("webglcontextrestored", () => {
+      console.warn("[Eightsome] WebGL context restored — rebuilding renderer targets, shadows, and post-processing");
+      disposePost();
+      if (sun && sun.shadow && sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+      if (renderer) { renderer.shadowMap.needsUpdate = true; renderer.setSize(innerWidth, innerHeight, false); }
+      applyQuality();
+      if (scene) {
+        scene.traverse(o => {
+          if (!o.isMesh || !o.material) return;
+          const ms = Array.isArray(o.material) ? o.material : [o.material];
+          for (const m of ms) { if (m) m.needsUpdate = true; }
+        });
+      }
+      if (!Q.noPost && renderer && renderer.capabilities && renderer.capabilities.isWebGL2) ensurePost();
+      warmShaders();
+      if (post) post.taaReset = 1;
+      ctxLost = false;
+      if (typeof showNotice === "function") showNotice("그래픽이 복구되어 화질을 '높음'으로 유지합니다");
+    }, false);
+  }
+  function showNotice(txt, sec = 3.2) {
+    let el = $("isle-notice");
+    if (!el) {
+      el = document.createElement("div"); el.id = "isle-notice"; el.className = "hidden";
+      document.body.appendChild(el);
+    }
+    el.textContent = txt;
+    el.classList.remove("hidden", "fade");
+    clearTimeout(showNotice._t1); clearTimeout(showNotice._t2);
+    showNotice._t1 = setTimeout(() => el.classList.add("fade"), Math.max(800, sec * 1000 - 400));
+    showNotice._t2 = setTimeout(() => el.classList.add("hidden"), Math.max(1200, sec * 1000));
+  }
   function boot() {
     THREE = window.THREE;
     if (Q.ultra && !MOBILE) installUltraPCSS();
     renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
+    setupContextRecovery($("c"));
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
     renderer.setSize(innerWidth, innerHeight, false);
     renderer.debug.checkShaderErrors = QS.get("debug") === "1";   // 12/16 BK '플래그십 폰도 초반 렉': 그림자 판 오류 검사가 판마다 셰이더 번역을 기다리게 해서(폰 수백 ms) 평소엔 끔
@@ -350,14 +412,21 @@ ${orig}
     if (vis && vis.fog) { vis.fogQ = low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * vis.fogQ); }
   }
   function setLv(lv) { Q.lv = lv; Q.good = Q.bad = 0; applyQuality(); }   // 내릴 때는 지금 해상도 배율을 그대로 둠(단계를 내렸는데 화면이 오히려 선명해지지 않게)
-  // 12/17 PC 최상: 중간 fps 가 45 아래인 구간이 2번 연속이면 한 판 내내 '높음'으로 내림(되돌아가지 않음, 알림 없음)
+  // 12/17 PC 최상: 중간 fps 가 45 아래인 구간이 2번 연속이면 한 판 내내 '높음'으로 내림(되돌아가지 않음) + 12/19 5차: 1회 작은 알림
   function ultraWatch(dt) {
     if (Q.ultraLock) return;
     if (!inMatch || document.hidden) { Q.uft.length = 0; return; }
     if (Q.grace > 0) { Q.uft.length = 0; return; }
     Q.uft.push(dt); let sum = 0; for (const x of Q.uft) sum += x; if (sum < 1) return;
     const sr = Q.uft.slice().sort((a, b) => a - b), fps = 1 / Math.max(1e-3, sr[sr.length >> 1]); Q.uft.length = 0;
-    if (fps < 45) { if (++Q.ubad >= 2) { Q.ultra = false; Q.ultraSh = false; if (post) { post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; post.taaOn = false; post.mat.uniforms.tDiffuse.value = post.rt.texture; } setUltraRelief(false); applyQuality(); } } else Q.ubad = 0;
+    if (fps < 45) {
+      if (++Q.ubad >= 2) {
+        Q.ultra = false; Q.ultraSh = false;
+        if (post) { post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; post.taaOn = false; post.mat.uniforms.tDiffuse.value = post.rt.texture; }
+        setUltraRelief(false); applyQuality();
+        if (!Q.uNotified) { Q.uNotified = 1; showNotice("프레임이 낮아져 화질을 '높음'으로 조정했어요", 3.6); }
+      }
+    } else Q.ubad = 0;
   }
   function autoQuality(dt) {
     if (Q.ultra) ultraWatch(dt);
@@ -390,27 +459,117 @@ ${orig}
   }
 
   // 시작 화면: 혼자 하기 방식 고르기(한 번 누름, 기억함)
-  const MODE_DESC = { ffa: "8명 각자 · 마지막 한 사람", duo: "2명씩 4팀 · 봇이 내 동료", squad4: "4명씩 2팀 · 봇 3명이 내 동료", duel1: "느티나무 마당 1대1 · 먼저 4라운드 승리", duel2: "느티나무 마당 2대2 · 봇 동료와 4라운드 승리" };
+  const MODE_DESC = { ffa: "8명 각자 · 마지막 한 사람", duo: "2명씩 4팀 · 봇이 내 동료", squad4: "4명씩 2팀 · 봇 3명이 내 동료", duel1: "결투장 1대1 · 먼저 4라운드 승리", duel2: "결투장 2대2 · 봇 동료와 4라운드 승리" };
   // 시작 화면: 화질 고르기(자동·높음·낮음). 바꾸면 다시 불러옴(안티에일리어싱·섬 무게는 처음에 정해짐)
   // 12/14 폰 렉: 총소리 파형은 처음 쏠 때 만들어져 첫 발마다 잠깐 멈췄음(폰에서 수십 ms) → 판 시작 뒤 한 종류씩 미리 만듦(들리지 않을 만큼 먼 소리로)
   let gunAudioWarm = false;
-  // 12/16 BK '마우스 감도 조절 및 옵션': 감도(PC 마우스·휴대폰 끌기 따로)·조준 감도·상하 반전. 기기에 저장(isleSens), 경기 중에도 ⚙ 로 바꿈
-  const SENS = { ms: 1, ts: 1, ad: 1, inv: false };
-  try { const o = JSON.parse(localStorage.getItem("isleSens") || "{}"); const cl = (v, a, b) => (typeof v === "number" && isFinite(v)) ? Math.max(a, Math.min(b, v)) : 1; SENS.ms = cl(o.ms, 0.3, 3); SENS.ts = cl(o.ts, 0.3, 3); SENS.ad = cl(o.ad, 0.5, 1.5); SENS.inv = o.inv === true; } catch (e) {}
+  // 12/16 BK '마우스 감도 조절 및 옵션' + 12/19 5차 E 폰 조작 도움(자동 사격 기본 켜짐 · 자이로 기본 꺼짐, PC 미적용)
+  const SENS = { ms: 1, ts: 1, ad: 1, inv: false, autoFire: true, gyro: false };
+  try {
+    const o = JSON.parse(localStorage.getItem("isleSens") || "{}");
+    const cl = (v, a, b) => (typeof v === "number" && isFinite(v)) ? Math.max(a, Math.min(b, v)) : 1;
+    SENS.ms = cl(o.ms, 0.3, 3); SENS.ts = cl(o.ts, 0.3, 3); SENS.ad = cl(o.ad, 0.5, 1.5);
+    SENS.inv = o.inv === true;
+    SENS.autoFire = o.autoFire === false ? false : true;
+    SENS.gyro = o.gyro === true && TOUCH;
+  } catch (e) {}
   const saveSens = () => { try { localStorage.setItem("isleSens", JSON.stringify(SENS)); } catch (e) {} };
+  // 12/19 5차 E(14): 폰 기울여 조준(자이로) — 기본 꺼짐, iOS 권한 요청 포함, 폰(터치)에서만 동작
+  const gyroSt = { on: false, a: null, b: null, g: null };
+  function wrapDeg(d) { while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
+  function onDeviceOrientation(ev) {
+    if (!TOUCH || !SENS.gyro || !started || !inMatch || !player || !player.alive || player.downed || document.hidden) { gyroSt.a = gyroSt.b = gyroSt.g = null; return; }
+    if (ev.alpha == null || ev.beta == null || ev.gamma == null) return;
+    if (gyroSt.a == null) { gyroSt.a = ev.alpha; gyroSt.b = ev.beta; gyroSt.g = ev.gamma; return; }
+    const da = wrapDeg(ev.alpha - gyroSt.a), db = wrapDeg(ev.beta - gyroSt.b), dg = wrapDeg(ev.gamma - gyroSt.g);
+    gyroSt.a = ev.alpha; gyroSt.b = ev.beta; gyroSt.g = ev.gamma;
+    if (Math.abs(da) > 25 || Math.abs(db) > 25 || Math.abs(dg) > 25) return;   // 센서 튐 무시
+    const ang = (screen.orientation && typeof screen.orientation.angle === "number") ? screen.orientation.angle : (typeof window.orientation === "number" ? window.orientation : 90);
+    const landSign = (ang === 270 || ang === -90) ? -1 : 1;
+    const rad = Math.PI / 180, sp = SENS.ts * (adsAmt > 0.3 ? SENS.ad : 1) * 1.15;
+    const dyaw = Math.max(-0.12, Math.min(0.12, da * rad * sp));
+    const dpitch = Math.max(-0.12, Math.min(0.12, (ang === 0 || ang === 180 ? db : dg * landSign) * rad * sp * (SENS.inv ? -1 : 1)));
+    if (Math.abs(dyaw) > 1e-4 || Math.abs(dpitch) > 1e-4) {
+      yaw += dyaw;
+      pitch = Math.max(-1.45, Math.min(1.45, pitch + dpitch));
+      touch.lookAt = performance.now();
+    }
+  }
+  function syncGyroListener(on) {
+    if (on && !gyroSt.on) { gyroSt.on = true; gyroSt.a = gyroSt.b = gyroSt.g = null; addEventListener("deviceorientation", onDeviceOrientation, true); }
+    else if (!on && gyroSt.on) { gyroSt.on = false; gyroSt.a = gyroSt.b = gyroSt.g = null; removeEventListener("deviceorientation", onDeviceOrientation, true); }
+  }
+  if (TOUCH && SENS.gyro && !(typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function")) syncGyroListener(true);
+  function toggleGyro(btn) {
+    if (!TOUCH) return;
+    const paintBtn = () => { if (btn) { btn.classList.toggle("on", SENS.gyro); btn.textContent = "기울여 조준(자이로) " + (SENS.gyro ? "켜짐" : "꺼짐"); } };
+    if (SENS.gyro) { SENS.gyro = false; syncGyroListener(false); saveSens(); paintBtn(); return; }
+    if (typeof DeviceOrientationEvent === "undefined") { showNotice("이 기기에서는 자이로 센서를 지원하지 않아요"); return; }
+    const enable = () => { SENS.gyro = true; syncGyroListener(true); saveSens(); paintBtn(); };
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+      try {
+        DeviceOrientationEvent.requestPermission().then(res => {
+          if (res === "granted") enable();
+          else showNotice("자이로 센서 권한이 거부되었어요");
+        }).catch(() => showNotice("자이로 센서 권한을 확인할 수 없어요"));
+      } catch (e) { showNotice("자이로 센서 권한을 확인할 수 없어요"); }
+    } else enable();
+  }
+  // 12/19 5차 D: 코드로 그린 무기 옆모습 아이콘(새 이미지 파일 없음) + 소모품 아이콘
+  const GUN_SVG = {
+    rifle: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M6 16h18l5-4h48l3 2h14v-3h4v3h14v4H92v3H76l-3 2H59l5 14h-7l-5-14H40l-4 13h-7l3-13H24l-14 6H6z"/><rect x="36" y="8" width="22" height="3" rx="1" fill="currentColor" opacity=".75"/></svg>',
+    carbine: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M10 15h16l4-3h40l4 2h28v4H76v3H62l3 13h-7l-3-13H43l-3 11h-6l2-11H24l-10 5h-4z"/><path fill="currentColor" opacity=".8" d="M36 9h20v3H36zm38 2h6v3h-6z"/></svg>',
+    battle: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M4 17l18-3 6-2h50l4 2h30v4H82v3H68l4 15h-7l-4-15H44l-4 12h-7l3-12H24L4 27z"/><rect x="52" y="10" width="24" height="2.5" rx="1" fill="currentColor" opacity=".7"/></svg>',
+    smg: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M22 15h14v-3h38v4h18v4H74v3H64l-1 15h-7l1-15H46l-3 12h-7l2-12H22v6h-4V15z"/><rect x="44" y="9" width="14" height="3" rx="1" fill="currentColor" opacity=".75"/></svg>',
+    shotgun: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M5 24l18-9h14l4-2h70v4H88v4H62v-3H40l-12 6-20 8z"/><rect x="64" y="18" width="24" height="5" rx="2" fill="currentColor" opacity=".85"/></svg>',
+    sniper: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M3 16h20l6-3h44v2h43v3h-4v2H74v3H54l-2 10h-6l2-10H36l-4 11h-6l3-11H18l-11 6H3z"/><path fill="currentColor" opacity=".88" d="M34 6h28v5H34zm7 5h3v3h-3zm13 0h3v3h-3z"/><path stroke="currentColor" stroke-width="2.2" d="M84 20l-6 12m6-12l6 12"/></svg>',
+    pistol: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M32 12h48v8H64v3H52l-6 15H36l5-15h-9z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M53 21h9v5h-9z"/></svg>',
+    revolver: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M28 24l9-9h12l4-3h40v5H68v3H56l-5 3-6 13h-9l4-11-12 3z"/><rect x="47" y="13" width="13" height="9" rx="3" fill="currentColor" opacity=".85"/></svg>',
+    frag: '<svg viewBox="0 0 120 42"><circle cx="60" cy="24" r="11" fill="currentColor"/><rect x="55" y="9" width="10" height="5" rx="1" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2.5" d="M64 10h8l4 10M54 11a4 4 0 1 1-6 0"/></svg>',
+    smoke: '<svg viewBox="0 0 120 42"><rect x="51" y="13" width="18" height="23" rx="3" fill="currentColor"/><rect x="55" y="8" width="10" height="5" rx="1" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2.2" d="M64 9h6l3 7"/></svg>',
+    fist: '<svg viewBox="0 0 120 42"><rect x="45" y="13" width="30" height="20" rx="6" fill="currentColor"/><rect x="49" y="10" width="22" height="5" rx="2" fill="currentColor" opacity=".8"/></svg>',
+  };
+  const ITEM_SVG = {
+    band: '<svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M8.5 5.5h3v3h3v3h-3v3h-3v-3h-3v-3h3z"/></svg>',
+    frag: '<svg viewBox="0 0 20 20"><circle cx="10" cy="12" r="5.5" fill="currentColor"/><rect x="8" y="4" width="4" height="3" rx="1" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 5h3l1.5 4"/></svg>',
+    smoke: '<svg viewBox="0 0 20 20"><rect x="6" y="6" width="8" height="11" rx="2" fill="currentColor"/><rect x="8" y="3" width="4" height="3" rx="1" fill="currentColor"/></svg>',
+  };
   function sensPanel(show) {
     let pn = $("sens-panel");
     if (!pn) {
       pn = document.createElement("div"); pn.id = "sens-panel"; pn.className = "hidden";
       const row = (k, t, a, b, st) => `<label><span>${t}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${SENS[k]}"><b data-v="${k}"></b></label>`;
-      pn.innerHTML = '<h3>조작 설정</h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
-        `<button data-inv="1" class="${SENS.inv ? "on" : ""}">위아래 반전 ${SENS.inv ? "켜짐" : "꺼짐"}</button><div class="row"><button data-reset="1">처음대로</button><button data-close="1" class="ok">닫기</button></div>`;
+      const keyRows = MOBILE
+        ? '<div class="keys-mob"><div><b>왼쪽 스틱</b> 이동 (안쪽 고리 = 조용히)</div><div><b>오른쪽 끌기</b> 시점·조준</div><div><b>◀ / ▶</b> 좌우 기울이기 · <b>무기</b> 교체</div></div>'
+        : '<div class="keys-grid">' + [
+            ["WASD", "이동"], ["마우스", "보기·사격/조준"],
+            ["Shift / X", "달리기 / 조용히"], ["Space / C", "점프 / 앉기"],
+            ["Q / E", "좌우 기울이기"], ["R", "장전"],
+            ["E", "줍기·타기·살리기"], ["1 / 2", "주무기 / 보조무기"],
+            ["3·G / 4", "수류탄 / 연막탄"], ["H", "붕대 (한 판 1회)"],
+            ["M / F", "큰 지도 / FPS"], ["V / Esc", "운전 시점 / 설정"],
+          ].map(([k, v]) => `<div><kbd>${k}</kbd><span>${v}</span></div>`).join("") + '</div>';
+      pn.innerHTML = '<h3>설정</h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
+        `<button data-inv="1" class="tog ${SENS.inv ? "on" : ""}">위아래 반전 ${SENS.inv ? "켜짐" : "꺼짐"}</button>` +
+        (TOUCH ? `<button data-af="1" class="tog ${SENS.autoFire ? "on" : ""}">자동 사격 ${SENS.autoFire ? "켜짐" : "꺼짐"}</button>` +
+                 `<button data-gyro="1" class="tog ${SENS.gyro ? "on" : ""}">기울여 조준(자이로) ${SENS.gyro ? "켜짐" : "꺼짐"}</button>` : "") +
+        `<div class="keys-sec"><h4>조작 키</h4>${keyRows}</div>` +
+        `<div class="row"><button data-reset="1">처음대로</button><button data-close="1" class="ok">닫기</button></div>`;
       document.body.appendChild(pn);
       const paint = () => pn.querySelectorAll("[data-v]").forEach(b => { b.textContent = SENS[b.dataset.v].toFixed(2) + "배"; });
       pn.addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; SENS[k] = +e.target.value; paint(); saveSens(); });
       pn.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
         if (b.dataset.inv) { SENS.inv = !SENS.inv; b.classList.toggle("on", SENS.inv); b.textContent = "위아래 반전 " + (SENS.inv ? "켜짐" : "꺼짐"); saveSens(); }
-        if (b.dataset.reset) { SENS.ms = SENS.ts = SENS.ad = 1; SENS.inv = false; pn.querySelectorAll("input[data-k]").forEach(i => { i.value = 1; }); const ib = pn.querySelector("[data-inv]"); ib.classList.remove("on"); ib.textContent = "위아래 반전 꺼짐"; paint(); saveSens(); }
+        if (b.dataset.af) { SENS.autoFire = !SENS.autoFire; b.classList.toggle("on", SENS.autoFire); b.textContent = "자동 사격 " + (SENS.autoFire ? "켜짐" : "꺼짐"); saveSens(); }
+        if (b.dataset.gyro) { toggleGyro(b); return; }
+        if (b.dataset.reset) {
+          SENS.ms = SENS.ts = SENS.ad = 1; SENS.inv = false; SENS.autoFire = true; SENS.gyro = false; syncGyroListener(false);
+          pn.querySelectorAll("input[data-k]").forEach(i => { i.value = 1; });
+          const ib = pn.querySelector("[data-inv]"); if (ib) { ib.classList.remove("on"); ib.textContent = "위아래 반전 꺼짐"; }
+          const af = pn.querySelector("[data-af]"); if (af) { af.classList.add("on"); af.textContent = "자동 사격 켜짐"; }
+          const gy = pn.querySelector("[data-gyro]"); if (gy) { gy.classList.remove("on"); gy.textContent = "기울여 조준(자이로) 꺼짐"; }
+          paint(); saveSens();
+        }
         if (b.dataset.close) sensPanel(false); });
       ["mousedown", "touchstart", "touchmove", "touchend"].forEach(t => pn.addEventListener(t, e => e.stopPropagation(), { passive: true }));
       paint();
@@ -418,12 +577,79 @@ ${orig}
     pn.classList.toggle("hidden", !show);
     if (show && document.pointerLockElement) document.exitPointerLock();
   }
+  let ultraBench = null;
+  function startUltraBench(box) {
+    if (MOBILE || ultraBench || !renderer || !scene || !vis) return;
+    const prev = { ultra: Q.ultra, ultraSh: Q.ultraSh, lv: Q.lv, noPost: Q.noPost, drs: Q.drs };
+    installUltraPCSS();
+    Q.ultra = true; Q.ultraSh = true; Q.lv = 0; Q.noPost = false; Q.drs = 1;
+    disposePost();
+    applyQuality();
+    applyUltraRelief();
+    ensurePost();
+    if (post) { post.mat.uniforms.uAO.value = 1; post.mat.uniforms.uBL.value = 1; post.taaOn = true; post.taaReset = 1; }
+    warmCompile();
+    ultraBench = { t: 0, warm: 0.3, dur: 3.0, frames: 0, measT: 0, prev, box };
+    showNotice("최상 화질 성능 측정 중… 3.0초", 4.0);
+  }
+  function tickUltraBench(realDt) {
+    if (!ultraBench) return false;
+    const ub = ultraBench;
+    ub.t += realDt;
+    if (ub.t > ub.warm) { ub.frames++; ub.measT += realDt; }
+    const rem = Math.max(0, ub.dur - ub.t);
+    const el = $("isle-notice");
+    if (el) { el.textContent = `최상 화질 성능 측정 중… ${rem.toFixed(1)}초`; el.classList.remove("hidden", "fade"); }
+    // 정해진 카메라 궤도로 일관된 장면 측정
+    const a = ub.t * 0.45;
+    if (st && st.world && st.world.arena) {
+      const A = st.world.arena, rr = A.kind === "bath" ? 16 : 42;
+      camera.position.set(Math.cos(a) * rr, A.G + (A.kind === "bath" ? 3.8 : 18), Math.sin(a) * rr);
+      camera.lookAt(0, A.G + 1.2, 0);
+    } else if (st && st.world && st.world.town) {
+      camera.position.set(Math.cos(a) * 32, 8.5, -15 + Math.sin(a) * 32);
+      camera.lookAt(0, 3.0, -15);
+    } else {
+      camera.position.set(Math.cos(a) * 140, 48, Math.sin(a) * 140);
+      camera.lookAt(0, 6, 0);
+    }
+    if (ub.t >= ub.dur) {
+      const avg = ub.measT > 0.1 ? ub.frames / ub.measT : 0;
+      const box = ub.box, prev = ub.prev;
+      ultraBench = null;
+      if (avg >= 55) {
+        try { localStorage.setItem("isleQ", "ultra"); localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } catch (e) {}
+        showNotice(`최상 화질 켜짐 (평균 ${Math.round(avg)}fps)`, 2.2);
+        setTimeout(() => { const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); }, 450);
+      } else {
+        Q.ultra = false; Q.ultraSh = false; Q.ultraPref = false; Q.mode = "high"; Q.lv = 0; Q.drs = prev.drs;
+        setUltraRelief(false);
+        disposePost();
+        applyQuality();
+        ensurePost();
+        try { localStorage.setItem("isleQ", "high"); localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } catch (e) {}
+        if (box) box.querySelectorAll("button[data-q]").forEach(btn => btn.classList.toggle("on", btn.dataset.q === "high"));
+        showNotice(`이 PC 에서는 높음을 추천해요 (측정 평균 ${Math.round(avg)}fps)`, 4.2);
+      }
+    }
+    return true;
+  }
   function buildQualitySeg() {
     const bs = $("btn-start"); if (!bs || $("q-seg")) return;
     const box = document.createElement("div"); box.id = "q-seg";
-    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ...(MOBILE ? [] : [["ultra", "최상(PC)"]]), ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${(m === "ultra" ? Q.ultra || (Q.ultraPref && Q.mode === "high") : Q.mode === m && !(m === "high" && (Q.ultra || Q.ultraPref))) ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>') + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">♪ 음악</button>` + '<button data-sens="1">⚙ 감도</button>';
+    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ...(MOBILE ? [] : [["ultra", "최상(PC)"]]), ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${(m === "ultra" ? Q.ultra || (Q.ultraPref && Q.mode === "high") : Q.mode === m && !(m === "high" && (Q.ultra || Q.ultraPref))) ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>') + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">♪ 음악</button>` + '<button data-sens="1">⚙ 설정</button>';
     bs.insertAdjacentElement("afterend", box);
-    box.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.sens) { sensPanel(true); return; } if (b && b.dataset.bgm) { b.classList.toggle("on", BGM.toggle()); return; } if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; } if (!b || (b.dataset.q === (Q.ultra || Q.ultraPref ? "ultra" : Q.mode) && !(Q.cap && Q.mode === "auto"))) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
+    box.addEventListener("click", e => {
+      const b = e.target.closest("button");
+      if (b && b.dataset.sens) { sensPanel(true); return; }
+      if (b && b.dataset.bgm) { b.classList.toggle("on", BGM.toggle()); return; }
+      if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; }
+      if (!b || !b.dataset.q) return;
+      if (b.dataset.q === (Q.ultra || Q.ultraPref ? "ultra" : Q.mode) && !(Q.cap && Q.mode === "auto")) return;
+      if (b.dataset.q === "ultra" && !MOBILE) { startUltraBench(box); return; }
+      try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {}
+      const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString();
+    });
   }
   function buildModeSeg() {
     const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
@@ -444,6 +670,7 @@ ${orig}
     const d = document.createElement("div"); d.id = "opt-desc"; box.appendChild(d);
     const rules = Object.keys(S.RULE_NAME);
     opt("map-btn", "맵", Object.keys(MAP_NAME), MAP_NAME, MAP_DESC, () => soloMap, m => { soloMap = m; try { localStorage.setItem("isleMap", m); } catch (er) {} bgMap(); })();
+    opt("dmap-btn", "결투장", DUEL_MAP_LIST, DUEL_MAP_NAME, DUEL_MAP_DESC, () => soloDuelMap, d => { soloDuelMap = d; try { localStorage.setItem("isleDuelMap", d); } catch (er) {} bgMap(); })();
     opt("rule-btn", "규칙", rules, S.RULE_NAME, S.RULE_DESC, () => soloRule, r => { soloRule = r; try { localStorage.setItem("isleRule", r); } catch (er) {} })();
     opt("var-btn", "날씨", ["rnd"].concat(VAR_IDS), VAR_NAME, VAR_DESC, () => soloVar, v => { soloVar = v; try { localStorage.setItem("isleVar", v); } catch (er) {} })();
     // 팀전 무기 고르기(혼자 모드에선 숨김: 서바이벌은 섬에서 주움)
@@ -455,7 +682,7 @@ ${orig}
   }
   // r2(12/16 감독관): 시작 화면에서 맵을 바꾸면 뒤 배경도 곧바로 그 맵으로(여러 번 누르면 마지막 것만, 0.35초 뒤 한 번)
   let bgMapT = 0;
-  function bgMap() { clearTimeout(bgMapT); bgMapT = setTimeout(() => { const wantMap = S.isDuelMode(soloMode) ? "town" : soloMap; if (inMatch || started || !st || !assetsReady || (window.ISLE_NET && window.ISLE_NET.active) || ((st.map || "") === wantMap && st.mode === soloMode)) return; newMatch(st.seed); }, 350); }
+  function bgMap() { clearTimeout(bgMapT); bgMapT = setTimeout(() => { if (inMatch || started || !st || !assetsReady || (window.ISLE_NET && window.ISLE_NET.active)) return; const isD = S.isDuelMode(soloMode); const wantMap = isD ? (soloDuelMap === "square" ? "town" : soloDuelMap) : soloMap; if (st.mode === soloMode && (isD ? (st._dmap === soloDuelMap) : ((st.map || "") === wantMap))) return; newMatch(st.seed); }, 350); }
   // 12/16 BK '플래그십 폰인데 시작하면 초반에 렉': 첫 몇 초에 하던 무거운 준비(총소리 파형 만들기·적 손 총 틀·처음 보이는 그림의 셰이더 번역)를
   // 시작 화면에서 쉬는 틈에 미리 함. 한 번에 하나씩 짧게(시작 화면 버튼이 굳지 않게)
   let warmJobs = null;
@@ -478,6 +705,8 @@ ${orig}
       // 총소리 미리 만들기는 첫 클릭·터치 뒤에만(그 전에 소리판을 만들면 사파리 등에서 '멈춤'으로 굳어 소리가 안 남 — 12/17 BK)
       if (!gunAudioWarm && audioGestured) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach(a => warmJobs.push(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); })); }
       Object.keys(S.WEAPONS).filter(w => w !== "fist" && S.WEAPONS[w].model).forEach(w => warmJobs.push(() => botGunTpl(w)));
+      // 결투장 기본 무기(주무기·보조무기) 1인칭 모델·셰이더도 시작 화면 유휴 시간에 미리 준비
+      warmJobs.push(() => { if (!started && st && st.duel && player && !vm) { const w0 = player.slots[0] && player.slots[0].w; if (w0) { setViewModel(w0); if (vm) vm.visible = false; warmCompile(); } } });
       const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
       const run = dl => { let n = 0; while (warmJobs.length && (n++ === 0 || dl.timeRemaining() > 6)) { try { warmJobs.shift()(); } catch (e) {} } if (warmJobs.length) ric(run, { timeout: 300 }); };
       ric(run, { timeout: 300 });
@@ -574,7 +803,7 @@ ${orig}
   }
   function startPlay() {
     if (!assetsReady) return;
-    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || (!S.isDuelMode(soloMode) && (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
+    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || (S.isDuelMode(soloMode) ? st._dmap !== soloDuelMap : (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
@@ -582,6 +811,15 @@ ${orig}
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
+    wSwapT = 0;
+    if (!MOBILE) {
+      let seen = false; try { seen = localStorage.getItem("isleKeyTipSeen") === "1"; if (!seen) localStorage.setItem("isleKeyTipSeen", "1"); } catch (e) {}
+      const kh = $("keys-hint");
+      if (kh) {
+        if (!seen) { kh.textContent = "WASD 이동 · 마우스 사격/조준 · ⚙ 설정에서 전체 조작 키 확인"; kh.classList.remove("hidden", "dim"); keyTipT = 5.0; }
+        else { kh.classList.add("hidden"); keyTipT = 0; }
+      }
+    }
     if (post) post.taaReset = 1;
     idleWarm();   // 시작 화면에서 다 못 끝냈으면 이어서
     Q.grace = 5;   // 시작 직후 5초는 자동 화질이 단계를 바꾸지 않음(첫 장면 준비로 잠깐 느린 걸 '느린 폰'으로 오해해 그림자를 껐다 켜며 더 끊기던 것)
@@ -592,20 +830,25 @@ ${orig}
     requestLock();
     if (MOBILE) { try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }
   }
-  function requestLock() { if (!MOBILE && QS.get("autostart") !== "1") $("c").requestPointerLock && $("c").requestPointerLock(); }
+  function requestLock() {
+    if (!MOBILE && QS.get("autostart") !== "1" && $("c") && $("c").requestPointerLock) {
+      try { const p = $("c").requestPointerLock(); if (p && typeof p.catch === "function") p.catch(() => {}); } catch (e) {}
+    }
+  }
 
   // ───────── 경기 만들기 ─────────
   let ME = 0;   // 내 사람 번호(같이 하기 손님이면 1..3)
   function newMatch(seed, net) {
     if (st && resultShown && !st._xpDone) tryAward(true);   // 결과를 보다가 바로 다음 판: 아직 못 준 경험치(팀 결과 대기)를 지금 정보로
     winOrbitT = 0; if (winRig) { scene.remove(winRig.group); winRig = null; }
-    if (vis) { scene.remove(vis.root); disposeTree(vis.root); }
-    for (const fv of fighterVis) { scene && fv.rig && scene.remove(fv.rig.group); fv.tag && fv.tag.remove(); if (fv.glint) scene.remove(fv.glint); }
+    if (vis) { scene.remove(vis.root); disposeTree(vis.root); vis = null; }
+    _ultraRelief.length = 0;
+    for (const fv of fighterVis) { if (scene && fv.rig) { scene.remove(fv.rig.group); disposeFighterMats(fv.rig.group); } fv.tag && fv.tag.remove(); if (fv.glint) scene.remove(fv.glint); }
     fighterVis.length = 0;
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
-    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, map: net ? net.map || "" : soloMap, loadout: net ? net.loadout : [loadCode()], touch: net ? net.touch : [MOBILE ? 1 : 0] });
-    st.paused = true; st._lo = net ? "" : loadCode();
+    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, map: net ? net.map || "" : soloMap, dmap: net ? net.dmap : soloDuelMap, loadout: net ? net.loadout : [loadCode()], touch: net ? net.touch : [MOBILE ? 1 : 0] });
+    st.paused = true; st._lo = net ? "" : loadCode(); st._dmap = net ? (net.dmap || "square") : soloDuelMap;
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
     { const PG = window.ISLE_PROG;
@@ -625,14 +868,15 @@ ${orig}
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = "";
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
-    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || (MOBILE && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar) });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
+    const dmObj = st.duel ? S.duelMapOf(st) : null;
+    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || (MOBILE && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar), duel: dmObj ? { cx: dmObj.cx, cz: dmObj.cz, r: dmObj.r0 } : null });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
     sun.position.copy(vis.sunDir).multiplyScalar(120);
     { const L = vis.look; hemi.color.set(L.sky); hemi.groundColor.set(L.gnd); hemi.intensity = L.hemiI; sun.color.set(L.sun); sun.intensity = L.sunI; fillL.color.set(L.fill); fillL.intensity = L.fillI; renderer.toneMappingExposure = L.exp;
       (RIM_C.value || (RIM_C.value = new THREE.Vector3())).set(L.rim[0], L.rim[1], L.rim[2]).multiplyScalar(L.rimK); }
-    TOWN_LOOK.on = vis.town ? 1 : 0; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터는 방 안에서 반구광 바닥색을 밝힘(island-town update)
+    TOWN_LOOK.on = (vis.town && !st.duel) ? 1 : 0; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터 먼 적 강조(결투 모드에선 가까우므로 끔)
     for (const f of st.fighters) addFighterVis(f);
     for (const p of st.pickups) addPickupVis(p);
     if (window.ISLE_VEH) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(island-veh.js)
@@ -643,7 +887,8 @@ ${orig}
     setViewModel(null);
     lastHud = {};
     if (st.duel) {
-      showBanner(`결투장 · ${S.MODE_NAME[st.mode]}`, (QS.get("seed") ? `씨앗 ${seed} · ` : "") + "느티나무 마당 · 먼저 4라운드 승리 · 30초 후 밀물 축소", 4);
+      const dm = S.duelMapOf(st);
+      showBanner(`결투장 · ${S.MODE_NAME[st.mode]}`, (QS.get("seed") ? `씨앗 ${seed} · ` : "") + `${dm.name} · 먼저 4라운드 승리 · 30초 후 밀물 축소`, 4);
     } else {
       showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${st.fighters.length / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
     }
@@ -661,7 +906,34 @@ ${orig}
     newMatch: (seed, net) => newMatch(seed, net), loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
     toStart: () => { inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
   };
-  function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); }
+  function disposeTree(o) {
+    if (!o) return;
+    const mats = new Set();
+    o.traverse(c => {
+      if (c.geometry) c.geometry.dispose();
+      if (c.material) {
+        const arr = Array.isArray(c.material) ? c.material : [c.material];
+        for (const m of arr) if (m) mats.add(m);
+      }
+    });
+    mats.forEach(m => {
+      for (const k of ["map", "normalMap", "roughnessMap", "aoMap", "alphaMap", "bumpMap"]) {
+        const tx = m[k];
+        if (tx && (tx.isCanvasTexture || tx.isDataTexture) && !(tx.userData && tx.userData._shared)) {
+          try { tx.dispose(); } catch (e) {}
+        }
+      }
+      if (!(m.userData && m.userData._shared)) { try { m.dispose(); } catch (e) {} }
+    });
+  }
+  function disposeFighterMats(g) {
+    if (!g) return;
+    g.traverse(c => {
+      if (!c.isMesh || !c.material) return;
+      const ms = Array.isArray(c.material) ? c.material : [c.material];
+      for (const m of ms) if (m && m !== _vestMat && m.customProgramCacheKey && String(m.customProgramCacheKey()).includes("soldierRim")) { try { m.dispose(); } catch (e) {} }
+    });
+  }
 
   function buildScene() {
     scene = new THREE.Scene(); scene.matrixAutoUpdate = false;   // 12/15 약한 폰 CPU: 장면 자체는 안 움직임 → 매 장면 모든 물건(4천 개)을 강제로 다시 계산하던 것을 멈춤(멈춘 섬은 건너뜀)
@@ -1803,7 +2075,9 @@ vec3 isleSkin(vec3 c, out float met) {
       const fight = !f || !f.ai || f.ai.state === "fight";
       ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
       body.updateMatrixWorld(true);
-      G.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd);
+      G.getWorldPosition(_v); const cd = _v.distanceTo(camera.position);
+      if (st && st.duel) { rimU.value = 0; liftU.value = 0; rigTop(rimU).value = 0; }
+      else { rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd); }
       G.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
       const rlOn = !!(f && f.reloadT > 0 && gunVisible && !rig.sit);
       const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
@@ -1953,7 +2227,9 @@ vec3 isleSkin(vec3 c, out float met) {
         const fight = !f || !f.ai || f.ai.state === "fight";
         ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
         body.updateMatrixWorld(true);
-        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd);
+        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position);
+        if (st && st.duel) { rimU.value = 0; liftU.value = 0; rigTop(rimU).value = 0; }
+        else { rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd); }
         const rlOn = !!(f && f.reloadT > 0 && gunVisible);
         const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
         if (armL && armR) {
@@ -3776,7 +4052,7 @@ vec3 isleSkin(vec3 c, out float met) {
     inp.mx = mx; inp.mz = mz;
     // 반동이 조준에 들어감(쏠 때 위로 튐 → 천천히 돌아옴)
     inp.yaw = yaw + yawKick; inp.pitch = pitch + pitchKick;
-    inp.fire = mouseDown || touch.fire || firePress; firePress = false;
+    inp.fire = mouseDown || touch.fire || firePress || shouldAutoFire(); firePress = false;
     inp.ads = rmb || touch.ads;
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
     inp.walk = !!keys.KeyX;   // 12/17 조용히 걷기(누르고 있기). 휴대폰은 스틱을 살살(55% 안) 밀면 저절로 조용(빠르기 3.0 이하)
@@ -3796,25 +4072,44 @@ vec3 isleSkin(vec3 c, out float met) {
     inp.smoke = smokeReq; smokeReq = false;
     inp.revive = !!keys.KeyE || !!touch.revive;   // 쓰러진 동료 옆에서 누르고 있기
   }
-  // 휴대폰 조준 보정(스스로 시점을 돌릴 때만 살짝 끌림)
+  // 12/19 5차 E(12): 폰 자동 사격(터치 전용, 조준점이 적 몸에 닿고 벽·연기에 막히지 않으면 발사, 머리 조준 보정 없음)
+  const _afLo = [0, 0, 0];
+  function shouldAutoFire() {
+    if (!TOUCH || !SENS.autoFire || !st || !player || !player.alive || player.downed) return false;
+    if (st.duel && st.duel.stage === "prep") return false;
+    if ((player.veh >= 0 && player.seat === 0) || fragHeld || player.reloadT > 0 || player.healT > 0) return false;
+    const sl = player.slots[player.cur], W = sl && S.WEAPONS[sl.w];
+    if (!sl || !W || W.melee || sl.mag <= 0) return false;
+    const lo = S.leanOffset ? S.leanOffset(st, player, _afLo) : _afLo;
+    const ox = player.x + lo[0], oy = S.eyeOf(player) + lo[1], oz = player.z + lo[2];
+    const ay = yaw + yawKick, ap = pitch + pitchKick;
+    const cp = Math.cos(ap), fx = -Math.sin(ay) * cp, fy = Math.sin(ap), fz = -Math.cos(ay) * cp;
+    const maxR = Math.min(95, (W.range || 80) * 0.92);
+    const r = S.castRay(st, ox, oy, oz, fx, fy, fz, maxR, player.id, true);
+    if (!r || !r.hit || r.hit.kind !== "fighter" || !r.hit.target || !r.hit.target.alive || r.hit.target._mate) return false;
+    if (st.smokes && st.smokes.length && S.smokeBlocks(st, ox, oy, oz, r.x, r.y, r.z)) return false;
+    return true;
+  }
+  // 12/19 5차 E(13): 휴대폰 조준 보정(터치 전용, 벽 뒤 적 제외, 몸통 중심으로 살짝 강화, 머리 조준 보정 없음)
   function aimAssist(dt) {
-    if (!TOUCH || !player.alive || player.downed || performance.now() - touch.lookAt > 180) return;
-    let best = null, bestA = 0.09;
-    const rc = rcTarget(player), ey_ = yaw - rc[1], ep_ = pitch + rc[0];   // 12/17: 실제 총알 방향(반동 무늬 포함)으로 견줌 → 조준 보정이 무늬도 살살 되당김
+    if (!TOUCH || !player.alive || player.downed || performance.now() - touch.lookAt > 260) return;
+    let best = null, bestA = adsAmt > 0.3 ? 0.13 : 0.115;
+    const rc = rcTarget(player), ey_ = yaw - rc[1], ep_ = pitch + rc[0];   // 12/17: 실제 총알 방향(반동 무늬 포함)으로 견줌
     const fx_ = -Math.sin(ey_) * Math.cos(ep_), fy = Math.sin(ep_), fz = -Math.cos(ey_) * Math.cos(ep_);
     const ex = player.x, ey = S.eyeOf(player), ez = player.z;
     for (const o of st.fighters) {
       if (o === player || !o.alive || o._mate) continue;
       const fv = fighterVis[o.id]; if (!fv || !fv.visible) continue;
-      let dx = o.x - ex, dy = o.y + 1.2 - ey, dz = o.z - ez; const d = Math.hypot(dx, dy, dz); if (d > 70) continue;
+      const ty = o.y + (o.downed ? 0.42 : o.crouch ? 0.78 : 1.12);   // 몸통 중심만(머리 조준 보정 금지)
+      let dx = o.x - ex, dy = ty - ey, dz = o.z - ez; const d = Math.hypot(dx, dy, dz); if (d > 75 || d < 0.5) continue;
       dx /= d; dy /= d; dz /= d;
       const a = Math.acos(Math.min(1, dx * fx_ + dy * fy + dz * fz));
-      if (a < bestA) { bestA = a; best = { y: Math.atan2(-dx, -dz), p: Math.asin(dy) }; }
+      if (a < bestA && S.canSee(st, player, o)) { bestA = a; best = { y: Math.atan2(-dx, -dz), p: Math.asin(dy) }; }
     }
     if (!best) return;
     let dy_ = best.y - ey_; while (dy_ > Math.PI) dy_ -= Math.PI * 2; while (dy_ < -Math.PI) dy_ += Math.PI * 2;
-    const k = Math.min(1, dt * 2.2);
-    yaw += dy_ * k * 0.5; pitch += (best.p - ep_) * k * 0.3;
+    const k = Math.min(1, dt * 3.1);
+    yaw += dy_ * k * 0.62; pitch += (best.p - ep_) * k * 0.36;
   }
 
   // ───────── 사건 처리 ─────────
@@ -3903,8 +4198,9 @@ vec3 isleSkin(vec3 c, out float met) {
     yaw = player.yaw; pitch = player.pitch;
     clearFx();
     const curW = player.slots[player.cur] ? player.slots[player.cur].w : null;
-    vmId = null; setViewModel(curW);
+    if (vmId !== curW) { vmId = null; setViewModel(curW); }
     if (vm) vm.visible = true;
+    if (post) post.taaReset = 1;
     for (const fv of fighterVis) {
       fv.deadT = -1; fv.burst = false; fv.dieAnim = false; fv.anim = "idle"; fv.gunW = undefined;
       if (fv.rig) {
@@ -3932,10 +4228,12 @@ vec3 isleSkin(vec3 c, out float met) {
         case "duelRoundEnd": {
           const myT = player.team, sc = e.score || (st.duel && st.duel.score) || [0, 0];
           const mySc = sc[myT] || 0, opSc = sc[1 - myT] || 0;
-          const sub = (e.reason === "hp" ? "시간 종료 · 체력 판정" : e.reason === "draw" ? "체력 동점 · 점수 없음" : "전원 처치") + ` · ${mySc} : ${opSc}`;
-          if (e.winTeam === myT) { showBanner("라운드 승리!", sub, 2.0); A && A.roundWin && A.roundWin(); }
-          else if (e.winTeam < 0) { showBanner("라운드 무승부", sub, 2.0); }
-          else { showBanner("라운드 패배", sub, 2.0); SFX.hurt(); }
+          const opHp = st.fighters.filter(o => o.team !== myT && o.alive).reduce((s, o) => s + Math.max(0, Math.ceil(o.hp)), 0);
+          const title = e.winTeam === myT ? `라운드 승리 ${mySc} : ${opSc}` : e.winTeam < 0 ? `라운드 무승부 ${mySc} : ${opSc}` : `라운드 패배 ${mySc} : ${opSc}`;
+          const sub = opHp > 0 ? `상대 남은 체력 ${opHp}` : "";
+          showBanner(MOBILE && sub ? `${title} · ${sub}` : title, sub, 1.5);
+          if (e.winTeam === myT) A && A.roundWin && A.roundWin();
+          else if (e.winTeam >= 0) SFX.hurt();
           break;
         }
         case "pickupSpawn": addPickupVis(e.p); break;
@@ -4030,6 +4328,7 @@ vec3 isleSkin(vec3 c, out float met) {
           if (fv && fv.rig) { fv.deadT = 0; const ok = fv.rig.playDeath(); fv.dieAnim = ok; }
           if (e.how === "zone") feed(`<b>${nameOf(e.tgt)}</b> 밀물에 휩쓸림`, e.tgt === ME ? "dead" : "");
           else if (e.how === "bleed") feed(`<b>${nameOf(e.tgt)}</b> 탈락${e.att >= 0 ? ` <span class="w">${nameOf(e.att)}</span>` : ""}`, e.tgt === ME ? "dead" : e.att === ME ? "me" : "");
+          else if (st.duel) feed(`<b>${nameOf(e.att)}</b><span class="w">→</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
           else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
           if (e.att === ME && e.tgt !== ME) {
             A && (A.killIsle ? A.killIsle(e.head) : A.kill(e.head)); hitMarker("kill");
@@ -4047,7 +4346,6 @@ vec3 isleSkin(vec3 c, out float met) {
             if (selfRig) { const ok = selfRig.playDeath && selfRig.playDeath(); }
             deathT = 0.001; mouseDown = false; touch.fire = false;
             if (!st.duel) { inMatch = false; if (document.exitPointerLock) document.exitPointerLock(); showDeathRecap(e); }
-            else showDeathRecap(e);
           }
           break;
         }
@@ -4229,6 +4527,7 @@ vec3 isleSkin(vec3 c, out float met) {
     }
     g.putImageData(img, 0, 0);
     if (w.town) { townMapBase(g, w, SZ); mapBase = c; return; }
+    if (w.arena) { arenaMapBase(g, w, SZ); mapBase = c; return; }
     g.fillStyle = "rgba(50,30,20,.6)";
     // 흙길(차 다니는 길)
     g.strokeStyle = "rgba(150,112,70,.85)"; g.lineWidth = 1.6; g.lineCap = "round"; g.lineJoin = "round";
@@ -4247,16 +4546,29 @@ vec3 isleSkin(vec3 c, out float met) {
     for (const b of T.bl) { const c = Math.cos(b.rot), s2 = Math.sin(b.rot), pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [P(b.x + sx * b.w / 2 * c + sz * b.d / 2 * s2), P(b.z - sx * b.w / 2 * s2 + sz * b.d / 2 * c)]);
       g.fillStyle = b.kind === "room" ? "#e8d9b8" : b.kind === "roof" ? "#d0b8a0" : b.closed ? "#6e6a64" : "#8e877c"; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
   }
+  function arenaMapBase(g, w, SZ) {   // 결투장 새 맵(학교 옥상·목욕탕) 미니맵
+    const A = w.arena, P = v => (v + w.MAP / 2) / w.MAP * SZ;
+    const rect = (x, z, hw, hd, col) => { g.fillStyle = col; g.fillRect(P(x - hw), P(z - hd), (hw * 2) / w.MAP * SZ, (hd * 2) / w.MAP * SZ); };
+    g.fillStyle = A.kind === "roof" ? "#7e8a7e" : "#5a707e"; g.fillRect(0, 0, SZ, SZ);
+    rect(0, 0, A.hw, A.hd, A.kind === "roof" ? "#457a62" : "#cfdce2");
+    for (const it of A.items) {
+      if (it.k === "pool") rect(it.x, it.z, it.hw, it.hd, it.hot ? "#3ab2bd" : "#2b86c8");
+      else if (it.k === "tank") { g.fillStyle = "#8ea9ba"; g.beginPath(); g.arc(P(it.x), P(it.z), it.r / w.MAP * SZ, 0, Math.PI * 2); g.fill(); }
+      else if (it.k === "stairroof" || it.k === "saunaroof" || it.k === "stairhouse" || it.k === "sauna" || it.k === "drain" || it.k === "clothesline") continue;
+      else if (it.hw && it.hd) rect(it.x, it.z, it.hw, it.hd, it.k === "container" ? "#2c6172" : it.k === "saunawall" || it.k === "platform" || it.k === "counter" ? "#b9844e" : it.k === "locker" ? "#b6aa92" : "#556068");
+    }
+  }
   let mapT = 0;
   function drawMinimap(dt) {
     mapT -= dt; if (mapT > 0) return; mapT = MOBILE ? 0.12 : 0.08;   // 폰은 지도 다시 그리기를 조금 드물게(초당 8번)
     const cv = $("minimap"), g = cv.getContext("2d"), W = cv.width, w = st.world;
-    const baseBig = st.duel ? 48 : (w.town ? 150 : 285);
-    const viewR = mapBig ? baseBig / mapZoom : (st.duel ? 44 : (w.town ? 70 : 90));
+    const dm = st.duel ? S.duelMapOf(st) : null;
+    const baseBig = dm ? dm.r0 + 10 : (w.town ? 150 : 285);
+    const viewR = mapBig ? baseBig / mapZoom : (dm ? dm.r0 + 6 : (w.town ? 70 : 90));
     const px0 = player.alive ? player.x : (spectate ? spectate.x : player.x), pz0 = player.alive ? player.z : (spectate ? spectate.z : player.z);
     const zFocus = mapBig ? 1 - 1 / mapZoom : 1;
-    const cx = st.duel ? S.DUEL.CX + (px0 - S.DUEL.CX) * (mapBig ? zFocus : 0.25) : px0 * zFocus;
-    const cz = st.duel ? S.DUEL.CZ + (pz0 - S.DUEL.CZ) * (mapBig ? zFocus : 0.25) : pz0 * zFocus;
+    const cx = dm ? dm.cx + (px0 - dm.cx) * (mapBig ? zFocus : 0.25) : px0 * zFocus;
+    const cz = dm ? dm.cz + (pz0 - dm.cz) * (mapBig ? zFocus : 0.25) : pz0 * zFocus;
     const sc = W / (viewR * 2);
     const toX = x => (x - cx) * sc + W / 2, toY = z => (z - cz) * sc + W / 2;
     g.fillStyle = "#12485a"; g.fillRect(0, 0, W, W);
@@ -4395,35 +4707,66 @@ vec3 isleSkin(vec3 c, out float met) {
       lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar;
       const ab = $("armor-badge");
       if (ab) {
-        if (ar > 0) { ab.classList.remove("hidden", "brk"); setText("armor-badge-txt", `방탄복 ${ar}`); armorBrkT = 0; }
-        else if (prevAr > 0) { ab.classList.remove("hidden"); ab.classList.add("brk"); setText("armor-badge-txt", "방탄 깨짐"); armorBrkT = 2.0; }
-        else if (!(armorBrkT > 0)) ab.classList.add("hidden");
+        if (ar <= 0 && prevAr > 0) { ab.classList.remove("hidden"); ab.classList.add("brk"); setText("armor-badge-txt", "방탄 깨짐"); armorBrkT = 2.0; }
+        else if (ar > 0 || !(armorBrkT > 0)) { ab.classList.add("hidden"); ab.classList.remove("brk"); armorBrkT = 0; }
       }
     }
     if (armorBrkT > 0 && (armorBrkT -= dt) <= 0 && lastHud.ar <= 0) { const ab = $("armor-badge"); if (ab) ab.classList.add("hidden"); }
-    setText("it-band", D ? "" : (f.healUsed ? "붕대 씀" : `붕대 ${f.bandages}`)); if ($("it-band")) $("it-band").style.display = D ? "none" : "";
+    // 소모품: 아이콘 + 숫자만(보유 중일 때만 표시, 불필요한 글자 제거)
+    const bandEl = $("it-band"), fragEl = $("it-frag"), smokeEl = $("it-smoke");
+    if (bandEl) { const showB = !D && !f.healUsed && f.bandages > 0; bandEl.style.display = showB ? "" : "none"; if (showB) setHTML("it-band", `${ITEM_SVG.band}<b>${f.bandages}</b>`); }
     if (MOBILE && $("tb-heal")) $("tb-heal").classList.toggle("hidden", !!D);
-    setText("it-frag", `수류탄 ${f.frags}`); setText("it-smoke", `연막탄 ${f.smokes || 0}`);
+    if (fragEl) { fragEl.style.display = f.frags > 0 ? "" : "none"; if (f.frags > 0) setHTML("it-frag", `${ITEM_SVG.frag}<b>${f.frags}</b>`); }
+    if (smokeEl) { const sm = f.smokes || 0; smokeEl.style.display = sm > 0 ? "" : "none"; if (sm > 0) setHTML("it-smoke", `${ITEM_SVG.smoke}<b>${sm}</b>`); }
     if (MOBILE && lastHud.sm !== (f.smokes > 0)) { lastHud.sm = f.smokes > 0; const b = $("tb-smoke"); if (b) b.classList.toggle("hidden", !lastHud.sm); }
     const slot = f.slots[f.cur];
-    if (slot) {
+    if (fragHeld && (nadeN(fragHeld) <= 0 || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0))) fragHeld = false;
+    const activeW = fragHeld ? fragHeld : (slot ? slot.w : "fist");
+    const activeTier = fragHeld ? -1 : (slot ? slot.tier : -1);
+    const wKey = activeW + ":" + activeTier;
+    if (lastHud.wKey !== wKey) {
+      const hadPrev = lastHud.wKey != null;
+      lastHud.wKey = wKey;
+      const gi = $("gun-icon");
+      if (gi) {
+        gi.innerHTML = GUN_SVG[activeW] || GUN_SVG.rifle;
+        gi.style.setProperty("--tc", activeTier >= 0 ? S.TIERS[activeTier].color : "#e6edf0");
+      }
+      if (hadPrev) wSwapT = 1.6;
+    }
+    if (wSwapT > 0) wSwapT = Math.max(0, wSwapT - dt);
+    if (fragHeld) {
+      setText("ammo-mag", String(nadeN(fragHeld))); setText("ammo-res", "");
+      $("ammo-mag").classList.remove("low");
+      setHTML("wname", fragHeld === "smoke" ? "연막탄" : "수류탄");
+    } else if (slot) {
       const W = S.WEAPONS[slot.w];
       setText("ammo-mag", String(slot.mag)); setText("ammo-res", `/ ${f.ammo[W.ammo]}`);
       $("ammo-mag").classList.toggle("low", slot.mag <= Math.ceil(W.mag * 0.25));
-      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.kind} <span style="opacity:.72;font-weight:500">${W.name}</span>`);   // 폰(12px 아래로 줄이지 않음): 등급은 색 점, 종류 먼저 별명 작게
-      else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);
-    } else { setText("ammo-mag", "-"); setText("ammo-res", ""); setHTML("wname", "맨손 <span class=\"wn-hint\" style=\"opacity:.75;font-weight:700\">· 빛기둥 = 무기</span>"); }
-    if (fragHeld && (nadeN(fragHeld) <= 0 || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0))) fragHeld = false;
-    const slotKey = f.slots.map(s => s ? s.w + s.tier + s.mag : "-").join() + f.cur + f.frags + "." + (f.smokes || 0) + fragHeld;
+      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:4px"></i>${W.kind} <span style="opacity:.75;font-weight:500">${W.name}</span>`);
+      else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.7;font-size:.86em;font-weight:500">${W.name}</span>`);
+    } else {
+      setText("ammo-mag", "-"); setText("ammo-res", "");
+      setHTML("wname", "맨손");
+    }
+    const wnEl = $("wname");
+    if (wnEl) wnEl.classList.toggle("show", wSwapT > 0);
+    const slotKey = f.slots.map(s => s ? s.w + s.tier : "-").join() + f.cur + f.frags + "." + (f.smokes || 0) + fragHeld;
     if (lastHud.slots !== slotKey) {
       lastHud.slots = slotKey;
       document.querySelectorAll("#slots .slot").forEach((el, i) => {
         if (i < 2) {
           const s = f.slots[i];
           el.className = "slot" + (s ? "" : " empty") + (f.cur === i && !fragHeld ? " on" : "");
-          el.innerHTML = s ? `<span class="k">${i + 1}</span><div class="n" style="color:${S.TIERS[s.tier].color}">${S.WEAPONS[s.w].kind}</div>${S.WEAPONS[s.w].name}` : `<span class="k">${i + 1}</span><div class="n">빈 칸</div>${i ? "보조무기" : "주무기"}`;
-        } else if (i === 2) { el.className = "slot frag" + (f.frags ? "" : " empty") + (fragHeld === "frag" ? " on" : ""); el.innerHTML = `<span class="k">3</span><div class="n">수류탄</div>${f.frags}개`; }
-        else { el.className = "slot frag smoke" + (f.smokes ? "" : " empty") + (fragHeld === "smoke" ? " on" : ""); el.innerHTML = `<span class="k">4</span><div class="n">연막탄</div>${f.smokes || 0}개`; }
+          el.innerHTML = `<span class="k">${i + 1}</span>` + (s ? `<i class="ico" style="color:${S.TIERS[s.tier].color}">${GUN_SVG[s.w] || GUN_SVG.rifle}</i>` : `<i class="dot"></i>`);
+        } else if (i === 2) {
+          el.className = "slot frag" + (f.frags ? "" : " empty") + (fragHeld === "frag" ? " on" : "");
+          el.innerHTML = `<span class="k">3</span><i class="ico sm">${ITEM_SVG.frag}</i><b>${f.frags}</b>`;
+        } else {
+          const sm = f.smokes || 0;
+          el.className = "slot frag smoke" + (sm ? "" : " empty") + (fragHeld === "smoke" ? " on" : "");
+          el.innerHTML = `<span class="k">4</span><i class="ico sm">${ITEM_SVG.smoke}</i><b>${sm}</b>`;
+        }
       });
     }
     // 진행 막대(장전·붕대)
@@ -4486,7 +4829,7 @@ vec3 isleSkin(vec3 c, out float met) {
     $("out-warn").classList.toggle("hidden", !out);
     $("zone-tint").style.opacity = out && f.alive ? 1 : 0;
     $("drop-msg").classList.add("hidden");
-    $("keys-hint").classList.toggle("dim", st.time > 20);
+    if (keyTipT > 0) { keyTipT -= dt; if (keyTipT <= 0) { const kh = $("keys-hint"); if (kh) kh.classList.add("hidden"); } }
     $("banner").style.visibility = out ? "hidden" : "";
     // 조준점 벌어짐: 실제 탄 퍼짐(라디안)을 현재 시야각(fovNow)·화면 높이에 정확히 투영
     const W = S.curWeapon(f);
@@ -5124,23 +5467,33 @@ vec3 isleSkin(vec3 c, out float met) {
       const taaMat = new THREE.ShaderMaterial({
         uniforms: {
           tCurr: { value: rt.texture }, tPrev: { value: taaRT[1].texture }, tDepth: { value: rt.depthTexture },
+          tMask: { value: maskRT.texture }, uNear: { value: 0.05 }, uFar: { value: 2500 },
           uInvVP: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() },
           uTexel: { value: new THREE.Vector2(1 / size.x, 1 / size.y) }, uRes: { value: new THREE.Vector2(size.x, size.y) },
           uReset: { value: 1 },
         },
         vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
         fragmentShader: `
-          uniform sampler2D tCurr, tPrev, tDepth;
+          #include <packing>
+          uniform sampler2D tCurr, tPrev, tDepth, tMask;
           uniform mat4 uInvVP, uPrevVP;
           uniform vec2 uTexel, uRes;
-          uniform float uReset;
+          uniform float uReset, uNear, uFar;
           varying vec2 vUv;
+          float linZ(float d){ return 2.0 * uNear * uFar / (uFar + uNear - (d * 2.0 - 1.0) * (uFar - uNear)); }
           vec3 toYCoCg(vec3 c){ float co = c.r - c.b; float t = c.b + co * 0.5; float cg = c.g - t; float y = t + cg * 0.5; return vec3(y, co, cg); }
           vec3 toRGB(vec3 c){ float t = c.x - c.z * 0.5; float g = c.z + t; float b = t - c.y * 0.5; float r = b + c.y; return max(vec3(r, g, b), 0.0); }
           void main(){
             vec3 curr = texture2D(tCurr, vUv).rgb;
             if (uReset > 0.5) { gl_FragColor = vec4(curr, 1.0); return; }
             float d = texture2D(tDepth, vUv).x;
+            // 12/19 5차 C: 병사 마스크 픽셀은 TAA 이력 누적을 약하게 하고 이웃 자르기를 조여 테두리 빛·금속 반짝임 깜빡임 제거
+            float isF = 0.0;
+            vec4 mk = texture2D(tMask, vUv);
+            if (mk.x + mk.y + mk.z + mk.w < 3.99) {
+              float z0 = linZ(d), zm = linZ(unpackRGBAToDepth(mk));
+              if (abs(zm - z0) < 0.6) isF = 1.0;
+            }
             vec4 clip = vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
             vec4 wpos = uInvVP * clip;
             vec4 pclip = uPrevVP * (wpos / max(abs(wpos.w), 1e-6));
@@ -5152,13 +5505,15 @@ vec3 isleSkin(vec3 c, out float met) {
               m1 += s; m2 += s * s; mn = min(mn, s); mx = max(mx, s);
             }
             m1 /= 9.0; vec3 sig = sqrt(max(m2 / 9.0 - m1 * m1, vec3(0.0)));
-            vec3 lo = max(mn, m1 - sig * 1.25), hi = min(mx, m1 + sig * 1.25);
+            float kClamp = mix(1.25, 0.65, isF);
+            vec3 lo = max(mn, m1 - sig * kClamp), hi = min(mx, m1 + sig * kClamp);
             vec3 prevY = toYCoCg(texture2D(tPrev, puv).rgb);
             vec3 currY = toYCoCg(curr);
             vec3 prevC = toRGB(clamp(prevY, lo, hi));
             float vel = length((puv - vUv) * uRes);
             float lDiff = abs(currY.x - prevY.x) / max(0.08, max(currY.x, prevY.x));
             float alpha = clamp(0.14 + vel * 0.055 + smoothstep(0.32, 0.85, lDiff) * 0.55, 0.14, 0.88);
+            alpha = mix(alpha, max(alpha, 0.84), isF);
             gl_FragColor = vec4(mix(prevC, curr, alpha), 1.0);
           }`,
         depthTest: false, depthWrite: false,
@@ -5237,13 +5592,17 @@ vec3 isleSkin(vec3 c, out float met) {
       renderer.setRenderTarget(post.rt);
       renderer.render(scene, camera);
     }
-    if (u.uAO.value > 0.5 && post.aoRT) { maskPass(); renderer.setRenderTarget(post.aoRT); renderer.render(post.aoQs, post.qc); }   // 최상: AO 판
+    const needMask = (u.uAO.value > 0.5 && post.aoRT) || (useTAA && post.maskRT);
+    if (needMask) maskPass();
+    if (u.uAO.value > 0.5 && post.aoRT) { renderer.setRenderTarget(post.aoRT); renderer.render(post.aoQs, post.qc); }   // 최상: AO 판
     u.uSmk.value = fxOn ? 1 : 0;
     if (fxOn) fxPass(size);
     if (useTAA) {
       const dst = post.taaRT[post.taaIdx], src = post.taaRT[1 - post.taaIdx];
       post.taaMat.uniforms.tPrev.value = src.texture;
       post.taaMat.uniforms.uReset.value = post.taaReset ? 1 : 0;
+      post.taaMat.uniforms.uNear.value = camera.near;
+      post.taaMat.uniforms.uFar.value = camera.far;
       renderer.setRenderTarget(dst);
       renderer.render(post.taaQs, post.qc);
       post.taaPrevVP.copy(post.taaVP);
@@ -5353,7 +5712,7 @@ vec3 isleSkin(vec3 c, out float met) {
       const mySc = D.score[f.team] || 0, opSc = D.score[1 - f.team] || 0;
       st._xpRes = PG.award({ duel: true, mode: st.mode, duelWins: mySc, duelOpp: opSc, surv: st.time, place: win ? 1 : 2, places: 2, win, kills: f.kills | 0, assists: xpAssists, revives: 0, dmg: f.dmgDone || 0, dev: MOBILE ? "phone" : "pc" });
     } else {
-      st._xpRes = PG.award({ surv: f.alive ? st.time : f.deathT, place: win ? 1 : Math.max(win ? 1 : 2, place || nTeams), places: nTeams, win, kills: f.kills | 0, assists: xpAssists, revives: xpRevives, dmg: f.dmgDone || 0 });
+      st._xpRes = PG.award({ surv: f.alive ? st.time : f.deathT, place: win ? 1 : Math.max(win ? 1 : 2, place || nTeams), places: nTeams, win, kills: f.kills | 0, assists: xpAssists, revives: xpRevives, dmg: f.dmgDone || 0, dev: MOBILE ? "phone" : "pc" });
     }
     return st._xpRes;
   }
@@ -5397,9 +5756,10 @@ vec3 isleSkin(vec3 c, out float met) {
   function stepSound(f, spd) {
     const w = st.world, gh = S.heightAt(w, f.x, f.z);
     if (-gh > 0.15 && f.y < 0.3) return { range: 22, surf: "water" };
+    if (w.arena && w.arena.pools && w.arena.pools.some(r => f.x > r[0] && f.x < r[1] && f.z > r[2] && f.z < r[3])) return { range: 22, surf: "water" };
     const range = f.quiet ? 0 : f.sprint ? 26 : f.ads ? 10 : 18;   // island-sim noiseRange 와 같은 표(봇이 듣는 거리 = 내가 듣는 거리)
     const inRoom = S.roomAt && S.roomAt(w, f.x, f.z, 0) >= 0;
-    const surf = inRoom ? "wood" : w.town ? "stone" : f.y - gh > 0.4 ? "wood" : "soft";   // 집 안 = 나무 마루, 소금장터 길·옥상 = 돌, 섬 = 풀·모래(상자·바위 위 = 나무)
+    const surf = inRoom ? "wood" : (w.town || w.arena) ? "stone" : f.y - gh > 0.4 ? "wood" : "soft";   // 집 안 = 나무 마루, 소금장터 길·옥상 = 돌, 섬 = 풀·모래(상자·바위 위 = 나무)
     return { range, surf };
   }
   // 소리 난 곳의 방향: pan 좌우(-1 왼쪽 ~ 1 오른쪽) · back 0~1(뒤일수록) · thru = 높이 차 2.2m 넘음(위·아래층)
@@ -5418,7 +5778,7 @@ vec3 isleSkin(vec3 c, out float met) {
     // 느린 기기에서도 게임 시간은 실제 시간대로(고정 1/60초 간격을 여러 번), 그림 쪽 흔들림만 0.05초로 자름
     const realDt = Math.min(0.5, clock.getDelta());
     autoQuality(realDt);
-    if (fpsShow) { fpsSA += realDt; fpsSN++; if (fpsSA >= 0.5) { const el = $("fps-show"); if (el) { el.textContent = `FPS ${Math.round(fpsSN / fpsSA)} · 화질 ${["높음", "높음2", "보통", "낮음", "가장 낮음"][Q.lv]}${Q.cap ? " · 30 고정" : ""}${LIGHT ? " · 가벼운 섬" : ""}`; el.classList.remove("hidden"); } fpsSA = 0; fpsSN = 0; } }
+    if (fpsShow) { fpsSA += realDt; fpsSN++; if (fpsSA >= 0.5) { const el = $("fps-show"); if (el) { const pf = QS.get("perf") === "1" && renderer && renderer.info ? ` · ${Math.round(renderer.info.render.triangles / 1000)}k tris (${renderer.info.render.triangles}) · ${renderer.info.render.calls} calls` : ""; el.textContent = `FPS ${Math.round(fpsSN / fpsSA)} · 화질 ${Q.ultra ? "최상" : ["높음", "높음2", "보통", "낮음", "가장 낮음"][Q.lv]}${Q.cap ? " · 30 고정" : ""}${LIGHT ? " · 가벼운 섬" : ""}${pf}`; el.classList.remove("hidden"); } fpsSA = 0; fpsSN = 0; } }
     const rawDt = Math.min(0.05, realDt);
     const t = clock.elapsedTime;
     if (frozen) { if (started) { updateHud(0); drawMinimap(1); } render(); return; }
@@ -5472,13 +5832,14 @@ vec3 isleSkin(vec3 c, out float met) {
       // 시작 화면 뒤: 섬 위를 천천히 도는 사진기
       if (vm) vm.visible = false;
       if (vis && vis.setMenu) vis.setMenu(true);
-      // 12/15 BK '시작하면 섬 외곽 흔들림'(PC 영상): 멀리서 도는 사진기에 near 0.05m 면 깊이 정밀도가 500m 밖에서 ~0.36m 라
-      // 물 평면과 완만한 모래사장이 서로 앞뒤를 다퉈 물가 선이 매 프레임 춤춘다 → 첫 화면에서만 near 3m(정밀도 ~0.006m).
       if (camera.near !== 3) { camera.near = 3; camera.updateProjectionMatrix(); }
-      const a = t * 0.04;
-      if (st && st.world.town) { camera.position.set(Math.cos(a) * 175, 62, Math.sin(a) * 160 - 6); camera.lookAt(0, 2, -6); }   // 소금장터: 마을 위를 낮게
-      else { camera.position.set(Math.cos(a) * 265, 82, Math.sin(a) * 265);
-      camera.lookAt(0, 4, 0); }
+      if (!tickUltraBench(realDt)) {
+        const a = t * 0.04;
+        if (st && st.world.arena) { const A = st.world.arena, rr = A.kind === "bath" ? 18 : 48; camera.position.set(Math.cos(a) * rr, A.G + (A.kind === "bath" ? 4.0 : 20), Math.sin(a) * rr); camera.lookAt(0, A.G + 1.2, 0); }
+        else if (st && st.world.town) { camera.position.set(Math.cos(a) * 175, 62, Math.sin(a) * 160 - 6); camera.lookAt(0, 2, -6); }   // 소금장터: 마을 위를 낮게
+        else { camera.position.set(Math.cos(a) * 265, 82, Math.sin(a) * 265);
+        camera.lookAt(0, 4, 0); }
+      }
     }
     hurtFlash = Math.max(0, hurtFlash - rawDt * 1.4);
     if (killFlash > 0) killFlash = Math.max(0, killFlash - rawDt * 4.5);
@@ -5494,7 +5855,7 @@ vec3 isleSkin(vec3 c, out float met) {
     updatePickups(t);
     updateFx(rawDt);
     if (started) { updateHud(rawDt); drawMinimap(rawDt); updateCompass(); }
-    render();
+    if (!ctxLost) render();
     riRestore();
   }
   // ───────── 그림 보간(12/13 BK '차·오토바이가 움직일 때 화면이 흔들린다') ─────────
@@ -5595,7 +5956,7 @@ vec3 isleSkin(vec3 c, out float met) {
     botHp(i) { const b = st.fighters[i]; return b ? b.hp : null; },
     advance(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { S.step(st, 1 / 60); kickRecover(1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return st.time; },
     shots() { return shotsFired; },
-    state() { if (!st || !st.world || !player) return { ready: false, started, seed: window.__isleSeed == null ? null : window.__isleSeed }; return { ready: true, seed: st.seed, mode: st.mode, duel: st.duel ? { round: st.duel.round, stage: st.duel.stage, t: +st.duel.t.toFixed(2), rt: +st.duel.rt.toFixed(2), score: st.duel.score.slice() } : null, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
+    state() { if (!st || !st.world || !player) return { ready: false, started, seed: window.__isleSeed == null ? null : window.__isleSeed }; return { ready: true, seed: st.seed, mode: st.mode, duel: st.duel ? { map: st.duel.map, round: st.duel.round, stage: st.duel.stage, t: +st.duel.t.toFixed(2), rt: +st.duel.rt.toFixed(2), score: st.duel.score.slice() } : null, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
     teleport(x, z, faceX, faceZ) { player.x = x; player.z = z; player.y = S.groundAt(st.world, x, z, 99); player.vy = 0; player.fallT = 0; player.onGround = true; if (faceX != null) yaw = Math.atan2(-(faceX - x), -(faceZ - z)); return [player.x, player.y, player.z]; },
     look(y, p) { if (y != null && isFinite(y)) yaw = y; if (p != null && isFinite(p)) pitch = p; },
     step(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) S.step(st, 1 / 60); processEvents(); return st.time; },

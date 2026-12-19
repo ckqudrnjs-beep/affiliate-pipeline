@@ -15,7 +15,7 @@
   -->
   <!-- 테스터 전용 체험판(BK 12/13): 이 주소를 직접 열어도 테스터·관리자 기기가 아니면 게임 소개 페이지로 돌려보낸다. localhost 는 통과(개발용). -->
   <script>(function(){if(/^(localhost|127\.)/.test(location.hostname))return;var s=document.createElement('script');s.src='/js/tester.js';s.onload=function(){window.nrTester().then(function(ok){if(!ok)(window.top||window).location.replace('/games/eightsome')})};document.head.appendChild(s)})()</script>
-  <link rel="stylesheet" href="island.css?v=20261219_duel2" />
+  <link rel="stylesheet" href="island.css?v=20261219_5e" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -59,11 +59,14 @@
       <div id="items"><span id="it-band">붕대 0</span><span id="it-frag">수류탄 0</span><span id="it-smoke">연막탄 0</span></div>
     </div>
     <div id="weapons">
-      <div id="ammo"><b id="ammo-mag">-</b><span id="ammo-res"></span></div>
       <div id="wname"></div>
+      <div id="gun-wrap">
+        <div id="gun-icon" aria-hidden="true"></div>
+        <div id="ammo"><b id="ammo-mag">-</b><span id="ammo-res"></span></div>
+      </div>
       <div id="slots"><div class="slot" data-s="0"></div><div class="slot" data-s="1"></div><div class="slot frag" data-s="2"></div><div class="slot frag smoke" data-s="3"></div></div>
     </div>
-    <div id="keys-hint">WASD&nbsp;이동 · Shift&nbsp;달리기 · X&nbsp;조용히 · Space&nbsp;점프 · C&nbsp;앉기 · 우클릭&nbsp;조준 · R&nbsp;장전 · E&nbsp;줍기·차&nbsp;타기 · 1&nbsp;주무기 · 2&nbsp;보조무기 · 3/G&nbsp;수류탄 · 4&nbsp;연막탄 · H&nbsp;붕대(한&nbsp;판&nbsp;한&nbsp;번) · M&nbsp;지도 · Esc&nbsp;뒤&nbsp;⚙&nbsp;감도</div>
+    <div id="keys-hint" class="hidden"></div>
   </div>
 
   <div id="touch" class="hidden">
@@ -125,11 +128,12 @@
   <script defer src="assets.js?v=20261211_4"></script>
   <script defer src="audio.js?v=20261218_1"></script>
   <script defer src="island-prog.js?v=20261219_duel1"></script>
-  <script defer src="island-sim.js?v=20261219_duel1"></script>
-  <script defer src="island-world.js?v=20261216_town7"></script>
-  <script defer src="island-town.js?v=20261217_veh2"></script>
+  <script defer src="island-sim.js?v=20261219_a1"></script>
+  <script defer src="island-world.js?v=20261219_5a"></script>
+  <script defer src="island-town.js?v=20261219_5a"></script>
+  <script defer src="island-arena.js?v=20261219_a4"></script>
   <script defer src="island-veh.js?v=20261215_map1"></script>
-  <script defer src="island.js?v=20261219_duel2"></script>
-  <script defer src="island-net.js?v=20261219_duel1"></script>
+  <script defer src="island.js?v=20261219_5e"></script>
+  <script defer src="island-net.js?v=20261219_a1"></script>
 </body>
 </html>
