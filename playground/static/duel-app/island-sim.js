@@ -76,9 +76,28 @@ window.ISLE_SIM = (() => {
   const ITEM_NAME = { bandage: "붕대", vest: "방어 조끼", frag: "수류탄", smoke: "연막탄" };
   const BOT_NAMES = ["소라게", "갈치구이", "맹그로브", "바닷바람", "노을빛", "해파리", "모래성", "갈매기", "물보라", "조개껍데기", "야자열매", "썰물", "고둥", "파래김"];
 
-  // 팀전(BK 12/13 '팀전도 가능하지?' → 방장이 고름): 혼자(각자) / 듀오(2명 4팀) / 4대4(4명 2팀)
-  const MODES = { ffa: 1, duo: 2, squad4: 4 };
-  const MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4" };
+  // 팀전(BK 12/13 '팀전도 가능하지?' → 방장이 고름): 혼자(각자) / 듀오(2명 4팀) / 4대4(4명 2팀) / 결투 1대1·2대2
+  const MODES = { ffa: 1, duo: 2, squad4: 4, duel1: 1, duel2: 2 };
+  const MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4", duel1: "결투 1대1", duel2: "결투 2대2" };
+  const isDuelMode = m => m === "duel1" || m === "duel2";
+  // 12/19 결투장 모드: 소금장터 느티나무 마당(중심 0, -15), 반지름 38m 고정 시작(30초→50초에 6m로 축소, 60초 체력 합 판정), 먼저 4라운드 승리
+  const DUEL = {
+    CX: 0, CZ: -15, R0: 38, R1: 6,
+    PREP: 3, END: 2,
+    SHRINK_AT: 30, SHRINK_DUR: 20, MAX_T: 60,
+    WIN_SCORE: 4, MAX_ROUNDS: 11,
+    DPS: 24, ARMOR: 50,
+    SP1: [[[-30, -15]], [[30, -15]]],
+    SP2: [[[-30, -18], [-30, -12]], [[30, -12], [30, -18]]],
+    // 마당 안 전술 이동·각 잡기 거점(모두 r<=32m, 막힘 없음)
+    WAY: [
+      [-24, -22], [-24, -8], [-18, -32], [-18, 2],
+      [-11, -24], [-11, -6], [-4, -28], [-4, -2],
+      [4, -28], [4, -2], [11, -24], [11, -6],
+      [18, -32], [18, 2], [24, -22], [24, -8],
+      [-6, -15], [6, -15], [0, -23], [0, -7],
+    ],
+  };
   // 12/15 규칙(BK '섬 변형 먼저'): 같은 섬, 있는 것만 다르게 씀. 기본("")은 예전과 한 글자도 같은 판(같은 씨앗 = 같은 결과)
   // tide = 빠른 밀물(기다림·좁혀짐 시간 1/1.5) · snipe = 저격수 섬(총은 저격총·카빈·권총만: 같은 탄 종류끼리 바꿔 탄약 짝이 맞음, 산탄 상자는 무거운 탄)
   const RULES = { "": 1, tide: 1, snipe: 1 };
@@ -1495,15 +1514,18 @@ window.ISLE_SIM = (() => {
       team: id, downed: false, revivedOnce: false, reviveT: 0, revBy: -1, reviving: -1, downBy: null, downT: 0,
       veh: -1, seat: -1, prevEnter: false,
       rcK: 0, rcT: 0, rcMul: 1,   // 반동 무늬 칸·멈춘 시간·기기 배율(폰 0.55)
+      shotsFired: 0, shotsHit: 0,
     };
   }
   function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, walk: false, lean: 0, reload: false, use: false, heal: false, throw: false, smoke: false, slot: -1, revive: false, enter: false }; }
 
   function createMatch(seed, opts = {}) {
     seed = (seed >>> 0) || 1;
+    const mode = MODES[opts.mode] ? opts.mode : "ffa";
+    if (isDuelMode(mode)) return createDuelMatch(seed, mode, opts);
     const town = opts.map === "town", world = town ? buildTown(seed) : buildWorld(seed);
     const R = rng(seed * 31 + 7);
-    const mode = MODES[opts.mode] ? opts.mode : "ffa", rule = RULES[opts.rule] && opts.rule ? opts.rule : "";
+    const rule = RULES[opts.rule] && opts.rule ? opts.rule : "";
     const st = { rule, zk: rule === "tide" ? 1 / 1.5 : 1, seed, world, time: 0, fighters: [], pickups: [], grenades: [], smokes: [], events: [], R, over: false, winner: null, aliveCount: 8, zone: null, botsOn: opts.botsOn !== false, nextPickupId: 1,
       mode, teamSize: MODES[mode], teamMode: MODES[mode] > 1, teamsLeft: 8 / MODES[mode], winTeam: null, teamPlace: {} };
     if (town) st.map = "town";   // 섬 판에는 이 값이 없음(섬 판 그대로)
@@ -1577,6 +1599,124 @@ window.ISLE_SIM = (() => {
       f.ammo[def.ammo] = Math.min(f.ammo[def.ammo] + AMMO_BOX[def.ammo] * 2, def.ammo === "shell" ? 40 : 240);
     }
     f.cur = 0;
+  }
+  // ───────── 결투장 모드(12/19: 1대1·2대2 라운드제, 소금장터 느티나무 마당 38m) ─────────
+  function createDuelMatch(seed, mode, opts = {}) {
+    const world = buildTown(seed), R = rng(seed * 31 + 7);
+    const teamSize = mode === "duel2" ? 2 : 1, totalN = teamSize * 2;
+    const st = {
+      rule: "", zk: 1, seed, world, time: 0, fighters: [], pickups: [], grenades: [], smokes: [], events: [], R,
+      over: false, winner: null, aliveCount: totalN, zone: null, botsOn: opts.botsOn !== false, nextPickupId: 1,
+      mode, teamSize, teamMode: true, teamsLeft: 2, winTeam: null, teamPlace: {}, map: "town", vehicles: [],
+      duel: { round: 1, stage: "prep", t: DUEL.PREP, rt: 0, score: [0, 0], side: 0, lastWin: -1, lastReason: "", rounds: [] },
+    };
+    const names = BOT_NAMES.slice().sort(() => R() - 0.5).slice(0, totalN - 1);
+    st.fighters.push(newFighter(0, opts.playerName || "나", false));
+    names.forEach((n, i) => { const f = newFighter(i + 1, n, true); f.ai = newAI(R); st.fighters.push(f); });
+    if (opts.humans && opts.humans.length) opts.humans.slice(0, totalN).forEach((n, i) => { const f = st.fighters[i]; f.name = String(n || f.name).slice(0, 12); if (i > 0) { f.isBot = false; f.ai = null; } });
+    if (opts.touch) opts.touch.slice(0, totalN).forEach((t, i) => { const f = st.fighters[i]; if (f && !f.isBot && t) f.rcMul = RC_TOUCH; });
+    st.fighters.forEach((f, i) => { f.team = Math.floor(i / teamSize); });
+    const RL = rng(seed * 53 + 11);
+    st.fighters.forEach((f, i) => { f.duelLo = parseLoadout(!f.isBot && opts.loadout ? opts.loadout[i] : null, RL); });
+    st.zone = { phase: 0, stage: "wait", t: DUEL.SHRINK_AT, x: DUEL.CX, z: DUEL.CZ, r: DUEL.R0, fx: DUEL.CX, fz: DUEL.CZ, fr: DUEL.R0, tx: DUEL.CX, tz: DUEL.CZ, tr: DUEL.R1, dps: DUEL.DPS };
+    st.pick0 = st.nextPickupId;
+    duelSetupRound(st);
+    return st;
+  }
+  function duelSetupRound(st) {
+    const d = st.duel, w = st.world, z = st.zone;
+    st.grenades.length = 0; st.smokes.length = 0; st.pickups.length = 0;
+    z.phase = 0; z.stage = "wait"; z.t = DUEL.SHRINK_AT;
+    z.x = z.fx = z.tx = DUEL.CX; z.z = z.fz = z.tz = DUEL.CZ;
+    z.r = z.fr = DUEL.R0; z.tr = DUEL.R1; z.dps = DUEL.DPS;
+    const sp = st.teamSize === 2 ? DUEL.SP2 : DUEL.SP1;
+    st.fighters.forEach((f, i) => {
+      const sIdx = f.team ^ d.side, pt = sp[sIdx][i % st.teamSize];
+      f.x = pt[0]; f.z = pt[1]; f.y = groundAt(w, f.x, f.z, 99);
+      f.vx = f.vy = f.vz = 0; f.onGround = true; f.fallT = 0;
+      f.crouch = false; f.sprint = false; f.ads = false; f.lean = 0; f.moveSpd = 0; f.quiet = false;
+      f.yaw = Math.atan2(-(DUEL.CX - f.x), -(DUEL.CZ - f.z)); f.pitch = 0;
+      f.hp = 100; f.armor = DUEL.ARMOR; f.alive = true; f.downed = false; f.revivedOnce = true;
+      f.reviveT = 0; f.revBy = -1; f.reviving = -1; f.downBy = null; f.downT = 0;
+      f.reloadT = 0; f.fireCd = 0; f.healT = 0; f.throwCd = 0; f.slowT = 0; f.outT = 0; f.hurtT = -9;
+      f.rcK = 0; f.rcT = 0; f.bloom = 0; f.killedBy = null; f.killInfo = null; f.hitLog = null;
+      f.prevFire = false; f.prevJump = false; f.prevUse = false; f.veh = -1; f.seat = -1;
+      f.slots = [null, null]; f.ammo = { light: 240, heavy: 240, shell: 40 };
+      const lo = f.duelLo || { p: "rifle", s: "pistol" };
+      for (const wid of [lo.p, lo.s]) { const def = WEAPONS[wid]; f.slots[slotOf(wid)] = { w: wid, tier: 1, mag: def.mag }; }
+      f.cur = 0; f.frags = 1; f.smokes = 1; f.bandages = 0; f.healUsed = true;
+      f.input = blankInput(); f.input.yaw = f.yaw; f.input.pitch = 0;
+      if (f.ai) {
+        const a = f.ai;
+        a.state = "duel"; a.target = null; a.seeT = 0; a.lostT = 0; a.threat = null; a.threatT = -9;
+        a.heard = null; a.lastSeen = null; a.peek = null; a.covGo = null; a.goal = null; a.goalT = 0;
+        a.duelPt = null; a.duelT = 0; a.stuckT = 0; a.lx = f.x; a.lz = f.z; a.detourT = 0; a.stuckN = 0;
+        a.idleT = 0; a.ignore = null; a.nav = null; a.yaw = f.yaw; a.pitch = 0; a.burstT = 0; a.pauseT = 0;
+      }
+    });
+    st.aliveCount = st.fighters.length; st.teamsLeft = 2; st.teamPlace = {};
+    d.stage = "prep"; d.t = DUEL.PREP; d.rt = 0;
+    st.events.push({ type: "duelPrep", round: d.round, score: d.score.slice(), side: d.side, t: DUEL.PREP });
+  }
+  function duelFinishRound(st, winTeam, reason) {
+    const d = st.duel;
+    if (d.stage !== "fight") return;
+    if (winTeam === 0 || winTeam === 1) d.score[winTeam]++;
+    d.lastWin = winTeam; d.lastReason = reason;
+    d.rounds.push({ round: d.round, win: winTeam, reason, dur: Math.round(d.rt * 10) / 10 });
+    d.stage = "end"; d.t = DUEL.END;
+    st.events.push({ type: "duelRoundEnd", round: d.round, winTeam, reason, score: d.score.slice() });
+  }
+  function updateDuel(st, dt) {
+    const d = st.duel, z = st.zone;
+    if (d.stage === "prep") {
+      d.t -= dt;
+      if (d.t <= 0) {
+        d.stage = "fight"; d.t = 0; d.rt = 0;
+        st.events.push({ type: "duelFight", round: d.round });
+      }
+      return;
+    }
+    if (d.stage === "fight") {
+      d.rt += dt;
+      if (d.rt < DUEL.SHRINK_AT) {
+        z.stage = "wait"; z.t = DUEL.SHRINK_AT - d.rt; z.r = DUEL.R0; z.dps = DUEL.DPS;
+      } else if (d.rt < DUEL.SHRINK_AT + DUEL.SHRINK_DUR) {
+        const k = (d.rt - DUEL.SHRINK_AT) / DUEL.SHRINK_DUR;
+        z.stage = "shrink"; z.t = DUEL.SHRINK_AT + DUEL.SHRINK_DUR - d.rt; z.r = lerp(DUEL.R0, DUEL.R1, k); z.dps = DUEL.DPS;
+      } else {
+        z.stage = "done"; z.t = Math.max(0, DUEL.MAX_T - d.rt); z.r = DUEL.R1; z.dps = DUEL.DPS;
+      }
+      const a0 = st.fighters.some(f => f.team === 0 && f.alive);
+      const a1 = st.fighters.some(f => f.team === 1 && f.alive);
+      if (!a0 || !a1) {
+        duelFinishRound(st, a0 && !a1 ? 0 : a1 && !a0 ? 1 : -1, a0 === a1 ? "draw" : "elim");
+        return;
+      }
+      if (d.rt >= DUEL.MAX_T) {
+        const hp0 = st.fighters.reduce((s, f) => s + (f.team === 0 && f.alive ? f.hp : 0), 0);
+        const hp1 = st.fighters.reduce((s, f) => s + (f.team === 1 && f.alive ? f.hp : 0), 0);
+        duelFinishRound(st, hp0 > hp1 + 0.01 ? 0 : hp1 > hp0 + 0.01 ? 1 : -1, Math.abs(hp0 - hp1) <= 0.01 ? "draw" : "hp");
+      }
+      return;
+    }
+    if (d.stage === "end") {
+      d.t -= dt;
+      if (d.t <= 0) {
+        if (d.score[0] >= DUEL.WIN_SCORE || d.score[1] >= DUEL.WIN_SCORE || d.round >= DUEL.MAX_ROUNDS) {
+          const wt = d.score[0] > d.score[1] ? 0 : d.score[1] > d.score[0] ? 1 : -1;
+          st.over = true; st.winTeam = wt;
+          const w = wt >= 0 ? st.fighters.find(f => f.team === wt) : null;
+          st.winner = w ? w.id : null;
+          for (const f of st.fighters) f.placement = wt < 0 ? 1 : (f.team === wt ? 1 : 2);
+          if (wt >= 0) { st.teamPlace[wt] = 1; st.teamPlace[1 - wt] = 2; }
+          st.events.push({ type: "end", winner: st.winner, team: st.winTeam, score: d.score.slice() });
+        } else {
+          d.round++; d.side ^= 1;
+          duelSetupRound(st);
+        }
+      }
+    }
   }
   function blockedAt(world, x, z, r, mv) {   // mv: 봇 길 살피기(집 바닥·문틀 위·문 앞 차 막대는 지나갈 수 있음)
     for (const idx of collidersNear(world, x, z)) { const c = world.colliders[idx]; if (mv && c.nb) continue; if (insideXZ(c, x, z, r)) return true; }
@@ -1710,10 +1850,11 @@ window.ISLE_SIM = (() => {
   // ───────── 피해 (사람·봇 모두 여기 하나) ─────────
   function applyDamage(st, att, tgt, dmg, opt = {}) {
     if (!tgt.alive || st.over) return 0;
+    if (st.duel && st.duel.stage !== "fight") return 0;
     if (st.teamMode && att && att !== tgt && att.team === tgt.team) return 0;   // 같은 편은 안 다침(자기 수류탄은 다침)
     if (tgt.downed) return hurtDowned(st, att, tgt, dmg, opt);
     if (att && att.isBot && !tgt.isBot) dmg *= 0.65;   // 봇 → 사람: 약하게(보통 사람이 첫 판 3~5위)
-    else if (att && att.isBot && tgt.isBot && !opt.zone) dmg *= st.time < 260 * TS ? 0.2 : 0.25;   // 봇끼리(12/13: 초반에도 봇끼리 쓰러지게 0.08→0.2): 판이 너무 빨리 끝나지 않게
+    else if (att && att.isBot && tgt.isBot && !opt.zone) dmg *= st.duel ? 0.36 : (st.time < 260 * TS ? 0.2 : 0.25);   // 결투장: 봇끼리 엄폐 교전 20~40초 페이스 · 배틀로얄: 기존 배율 유지
     let toHp = dmg;
     if (tgt.armor > 0 && !opt.zone) {
       const absorb = Math.min(tgt.armor, dmg * 0.55);
@@ -1732,7 +1873,7 @@ window.ISLE_SIM = (() => {
     st.events.push({ type: "hit", att: att ? att.id : -1, tgt: tgt.id, dmg: Math.round(dmg), head: !!opt.head, pen: !!opt.pen, x: opt.x, y: opt.y, z: opt.z, armor: tgt.armor > 0, zone: !!opt.zone });
     if (tgt.ai && att && att !== tgt) { tgt.ai.threat = att.id; tgt.ai.threatT = st.time; }
     if (tgt.hp <= 0) {
-      if (st.teamMode && !tgt.revivedOnce && st.fighters.some(o => o !== tgt && o.team === tgt.team && o.alive && !o.downed)) down(st, att, tgt, opt);
+      if (st.teamMode && !st.duel && !tgt.revivedOnce && st.fighters.some(o => o !== tgt && o.team === tgt.team && o.alive && !o.downed)) down(st, att, tgt, opt);
       else kill(st, att, tgt, opt);
     }
     return dmg;
@@ -1775,6 +1916,7 @@ window.ISLE_SIM = (() => {
     tgt.killInfo = { w: kw, dist, hits, heads, pen: !!opt.pen, ax: att ? Math.round(att.x * 10) / 10 : null, az: att ? Math.round(att.z * 10) / 10 : null };
     if (att && att !== tgt) att.kills++;
     st.events.push({ type: "kill", att: att ? att.id : -1, tgt: tgt.id, how: opt.zone ? "zone" : (opt.how || "gun"), w: kw, head: !!opt.head, pen: !!opt.pen, dist, hits, heads, ax: tgt.killInfo.ax, az: tgt.killInfo.az, place: tgt.placement });
+    if (st.duel) return;   // 결투장: 줍는 물건 떨구지 않고 라운드 종료는 updateDuel 이 판정
     // 가진 물건을 그 자리에 떨굼
     const drop = (item, dx, dz) => spawnPickup(st, item, tgt.x + dx, tgt.z + dz, tgt.y);
     tgt.slots.forEach((s, i) => { if (s) drop({ kind: "weapon", w: s.w, tier: s.tier, mag: s.mag }, i ? 0.9 : -0.9, 0.3); });
@@ -1897,6 +2039,10 @@ window.ISLE_SIM = (() => {
     const depth = -heightAt(w, f.x, f.z);
     if (depth > 0.3) spd *= 0.6;
     const sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
+    if (st.duel && st.duel.stage === "prep") {   // 결투 3초 준비: 둘러보기·무기 전환만, 이동·점프 금지
+      f.vx = f.vz = f.moveSpd = 0; f.prevJump = inp.jump; f.sprint = false; f.quiet = true;
+      return;
+    }
     // mz<0 = 앞(-Z 기준 yaw)
     const wx = (mx * cy + mz * sy) * spd, wz = (-mx * sy + mz * cy) * spd;
     const acc = f.onGround ? 14 : 2.5;
@@ -1964,6 +2110,7 @@ window.ISLE_SIM = (() => {
   }
   function afterMove(st, f, dt) {
     const inp = f.input, wpn = curWeapon(f);
+    if (st.duel && st.duel.stage !== "fight") { inp.fire = false; inp.throw = false; inp.smoke = false; inp.heal = false; f.prevFire = false; f.prevUse = inp.use; return; }
     if (st.teamMode) { if (f.downed) { downedTick(st, f, dt); return; } f.reviving = -1; if (inp.revive && reviveTick(st, f, dt)) { inp.fire = false; inp.throw = false; inp.heal = false; } }
     // 덤불 속?
     f.inBush = false;
@@ -2128,6 +2275,7 @@ window.ISLE_SIM = (() => {
   }
   function fire(st, f, slot, def) {
     slot.mag--;
+    f.shotsFired = (f.shotsFired || 0) + 1;
     f.fireCd = 60 / def.rpm;
     const lo = leanOffset(st, f, _lo);
     const ox = f.x + lo[0], oy = eyeOf(f) + lo[1], oz = f.z + lo[2];
@@ -2180,6 +2328,7 @@ window.ISLE_SIM = (() => {
         if (Math.hypot(ox + sx * u - o.x, oy + sy * u - cy, oz + sz * u - o.z) < 3) { o.ai.threat = f.id; o.ai.threatT = st.time; o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id }; break; }
       }
     }
+    if (dmgBy.size > 0) f.shotsHit = (f.shotsHit || 0) + 1;
     for (const [t, e] of dmgBy) applyDamage(st, f, t, e.d, { head: e.head, pen: e.pen, w: def.id, x: e.x, y: e.y, z: e.z });
     // 총소리 듣기(봇)
     for (const o of st.fighters) if (o.ai && o !== f && o.alive && Math.hypot(o.x - f.x, o.z - f.z) < 90) { o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id }; }
@@ -2553,6 +2702,7 @@ window.ISLE_SIM = (() => {
     return [z.tx + (f.x - z.tx) / dd * keep, z.tz + (f.z - z.tz) / dd * keep];
   }
   function botThink(st, f, dt) {
+    if (st.duel) { duelBotThink(st, f, dt); return; }
     const ai = f.ai, inp = f.input, w = st.world, R = st.R;
     inp.fire = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.slot = -1; inp.lean = 0;
     if (f.fallT > 0) { inp.mx = 0; inp.mz = 0; inp.yaw = f.yaw; inp.pitch = 0; return; }
@@ -2974,6 +3124,215 @@ window.ISLE_SIM = (() => {
     // 탄 없음 → 다른 칸
     if (slot && slot.mag === 0 && f.ammo[WEAPONS[slot.w].ammo] === 0) { const o = f.slots[1 - f.cur]; if (o && (o.mag > 0 || f.ammo[WEAPONS[o.w].ammo] > 0)) inp.slot = 1 - f.cur; }
   }
+  // 12/19 결투장 전용 봇 AI: 줍기·원거리 밀물 대신 마당 엄폐물 사이로 기동하며 각 잡기·교전, 연막·수류탄 활용, 멍때림 최소화(기본 실력 유지)
+  function duelBotThink(st, f, dt) {
+    const ai = f.ai, inp = f.input, w = st.world, R = st.R, z = st.zone, dSt = st.duel;
+    inp.fire = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.smoke = false; inp.slot = -1; inp.lean = 0; inp.revive = false; inp.walk = false;
+    if (dSt.stage !== "fight") {
+      inp.mx = 0; inp.mz = 0; inp.sprint = false; inp.crouch = false; inp.ads = false;
+      inp.yaw = f.yaw; inp.pitch = 0;
+      return;
+    }
+    ai.thinkT -= dt;
+    if (ai.thinkT <= 0) {
+      ai.thinkT = 0.15;
+      let best = null, bd = 1e9;
+      for (const o of st.fighters) {
+        if (o === f || !o.alive || o.team === f.team) continue;
+        const d = Math.hypot(o.x - f.x, o.z - f.z);
+        if (d > 85 || !canSee(st, f, o)) continue;
+        const sc = d - (ai.threat === o.id && st.time - ai.threatT < 4 ? 12 : 0);
+        if (sc < bd) { bd = sc; best = o; }
+      }
+      if (best) {
+        if (ai.target !== best.id) { ai.target = best.id; ai.seeT = 0; ai.errY = (R() - 0.5) * 0.3; ai.errP = (R() - 0.5) * 0.15; }
+        ai.lostT = 0; ai.lastSeen = { x: best.x, z: best.z };
+      } else if (ai.target != null) {
+        ai.lostT += 0.15;
+        if (ai.lostT > 3.0) ai.target = null;
+      }
+    }
+    const tgt = ai.target != null ? st.fighters[ai.target] : null;
+    const visible = !!(tgt && tgt.alive && ai.lostT === 0);
+    if (tgt && !tgt.alive) { ai.target = null; ai.peek = null; }
+    const slot = f.slots[f.cur];
+    if (f.slots[0] && f.slots[1]) {
+      const dd = visible ? Math.hypot(tgt.x - f.x, tgt.z - f.z) : 22;
+      const sc = s => { if (!s || (s.mag <= 0 && f.ammo[WEAPONS[s.w].ammo] <= 0)) return -1; const W = WEAPONS[s.w]; const opt = W.id === "shotgun" ? 7 : W.id === "smg" ? 13 : W.id === "sniper" ? 45 : W.id === "pistol" ? 14 : W.id === "revolver" ? 18 : W.id === "battle" ? 22 : 24; return 100 - Math.abs(dd - opt) + (W.id === "pistol" ? -15 : W.id === "revolver" ? -10 : 0) + (s.mag > 0 ? 5 : 0); };
+      const want = sc(f.slots[0]) >= sc(f.slots[1]) ? 0 : 1;
+      if (want !== f.cur && f.fireCd <= 0 && sc(f.slots[want]) >= 0) inp.slot = want;
+    }
+    const safeR = Math.max(3.2, z.r - 3.2);
+    const outNow = Math.hypot(f.x - z.x, f.z - z.z) > safeR;
+    let gx = null, gz = null, faceYaw = null, facePitch = 0, wantRun = true;
+    const foes = st.fighters.filter(o => o.alive && o.team !== f.team);
+    const refFoe = visible ? tgt : (foes.length ? foes.reduce((a, b) => Math.hypot(a.x - f.x, a.z - f.z) <= Math.hypot(b.x - f.x, b.z - f.z) ? a : b) : null);
+
+    if (visible) {
+      ai.state = "fight";
+      const dx = tgt.x - f.x, dz = tgt.z - f.z, d = Math.hypot(dx, dz);
+      ai.seeT += dt;
+      ai.errT -= dt;
+      const base = (0.03 + d * 0.0008) / ai.skill * (tgt.isBot ? 1.45 : 1.25);
+      if (ai.errT <= 0) { ai.errT = 0.35 + R() * 0.3; ai.errY = (R() - 0.5) * base * 4; ai.errP = (R() - 0.5) * base * 2.5; }
+      const settle = Math.max(0.2, 1.55 - ai.seeT * 0.85);
+      const ty = tgt.y + (tgt.crouch ? 0.85 : 1.25) - eyeOf(f);
+      faceYaw = Math.atan2(-dx, -dz) + ai.errY * settle;
+      facePitch = Math.atan2(ty, d) + ai.errP * settle;
+      const W = curWeapon(f);
+      if (!W.melee && f.rcK > 0) { const rc = recoilAt(W.id, f.rcK, f.rcMul || 1, _rc), comp = clamp(0.25 + ai.skill * 0.45, 0.55, 0.8); facePitch -= rc[0] * comp; faceYaw += rc[1] * comp; }
+      const pref = W.id === "shotgun" ? 8 : W.id === "smg" ? 14 : W.id === "sniper" ? 32 : W.id === "pistol" ? 16 : W.id === "revolver" ? 18 : W.id === "battle" ? 24 : 24;
+      const yawOff = Math.abs(angDiff(f.yaw, Math.atan2(-dx, -dz)));
+      ai.burstT -= dt; ai.pauseT -= dt;
+      const inRange = d < (W.melee ? 2.4 : W.range * 0.95);
+      if (ai.seeT > ai.react && yawOff < 0.24 && inRange && ai.pauseT <= 0) {
+        if (ai.burstT <= 0) ai.burstT = 0.4 + R() * 0.35;
+        inp.fire = W.auto ? true : (f.fireCd <= 0 && R() < 0.5);
+        if (ai.burstT - dt <= 0) { ai.pauseT = 0.32 + R() * 0.32; ai.burstT = 0; }
+      }
+      inp.ads = W.id === "sniper" || (W.id !== "shotgun" && d > 16 && R() < 0.85);
+      if (slot && slot.mag === 0) { inp.fire = false; inp.reload = true; }
+      // 연막·수류탄 가끔 사용
+      if (f.smokes > 0 && f.throwCd <= 0 && d > 9 && st.time - f.hurtT < 1.2 && f.hp < 78 && R() < 0.03) {
+        inp.smoke = true; inp.fire = false; ai.throwP = fragPitchFor(Math.min(12, d * 0.55), 0);
+      } else if (f.frags > 0 && f.throwCd <= 0 && d > 10 && d < 24 && R() < 0.008) {
+        inp.throw = true; inp.fire = false; ai.throwP = fragPitchFor(d, tgt.y - f.y);
+      }
+      // 엄폐물 사이로 이동하며 각 잡고 쏘기 + 모서리 기울이기
+      ai.strafeT -= dt;
+      if (ai.strafeT <= 0) { ai.strafeT = 0.75 + R() * 0.7; ai.strafe = -ai.strafe || 1; ai.strafeLen = 2.8 + R() * 1.4; ai.sx0 = f.x; ai.sz0 = f.z; if (R() < 0.14 && f.onGround) ai.jumpT = 0.1; }
+      const ux = dx / (d || 1), uz = dz / (d || 1);
+      let fwd = d > pref * 1.25 ? 1 : d < pref * 0.65 ? -1 : 0;
+      if (tgt.hp < 40 && f.hp > 50 && d > pref * 0.7) fwd = 1;
+      gx = f.x + ux * fwd * 4 + -uz * ai.strafe * 5; gz = f.z + uz * fwd * 4 + ux * ai.strafe * 5;
+      wantRun = d > pref * 1.5;
+      if (f.onGround && d > 6) {
+        const rx = Math.cos(f.yaw), rz = -Math.sin(f.yaw);
+        const blkL = blockedAt(w, f.x - rx * 0.9, f.z - rz * 0.9, 0.3);
+        const blkR = blockedAt(w, f.x + rx * 0.9, f.z + rz * 0.9, 0.3);
+        if (blkL && !blkR) inp.lean = 1; else if (blkR && !blkL) inp.lean = -1;
+      }
+      // 가까운 엄폐물 피킹(8m 이상, 밀물 안): 숨고-내밀고-기울여 쏘기
+      if (!ai.peek && d > 8 && W.id !== "shotgun" && st.time >= (ai.peekCd || 0) && !outNow && z.r > 10) {
+        ai.peekCd = st.time + 1.2 + R() * 1.2;
+        const cov = findCover(st, f, tgt);
+        if (cov && Math.hypot(cov.x - f.x, cov.z - f.z) < 12 && Math.hypot(cov.x - z.x, cov.z - z.z) < safeR) {
+          ai.peek = { x: cov.x, z: cov.z, until: st.time + 5.5 + R() * 3.0, hide: true, sw: st.time + 0.8, side: R() < 0.5 ? 1 : -1 };
+        }
+      }
+      if (ai.peek) {
+        const pk = ai.peek;
+        if (st.time > pk.until || d < 7 || Math.hypot(pk.x - z.x, pk.z - z.z) > safeR) { ai.peek = null; ai.peekCd = st.time + 1.5 + R() * 1.5; }
+        else {
+          const lx = tgt.x - pk.x, lz = tgt.z - pk.z, ll = Math.hypot(lx, lz) || 1;
+          if (!pk.hide && st.time - f.hurtT < 0.5 && st.time > (pk.duckCd || 0)) { pk.hide = true; pk.sw = st.time + 0.8 + R() * 0.45; pk.duckCd = st.time + 1.4; }
+          if (st.time > pk.sw) { pk.hide = !pk.hide; pk.sw = st.time + (pk.hide ? 0.75 + R() * 0.45 : 1.15 + R() * 0.65); if (!pk.hide && R() < 0.5) pk.side = -pk.side; }
+          if (!pk.hide) {
+            let px = pk.x - lz / ll * pk.side * 2.1, pz = pk.z + lx / ll * pk.side * 2.1;
+            if (blockedAt(w, px, pz, 0.45, true)) { pk.side = -pk.side; px = pk.x - lz / ll * pk.side * 2.1; pz = pk.z + lx / ll * pk.side * 2.1; }
+            gx = px; gz = pz; inp.lean = pk.side;
+          } else {
+            gx = pk.x; gz = pk.z; inp.fire = false; inp.lean = 0;
+            if (slot && slot.mag < WEAPONS[slot.w].mag * 0.65 && f.ammo[WEAPONS[slot.w].ammo] > 0) inp.reload = true;
+          }
+        }
+      }
+      if (ai.jumpT > 0) { inp.jump = true; ai.jumpT = 0; }
+      inp.crouch = !!(ai.peek && ai.peek.hide && Math.hypot(ai.peek.x - f.x, ai.peek.z - f.z) < 0.8);
+    } else {
+      ai.state = "hunt";
+      ai.peek = null; inp.ads = false; inp.crouch = false;
+      if (slot && slot.mag < WEAPONS[slot.w].mag * 0.55 && f.ammo[WEAPONS[slot.w].ammo] > 0 && f.reloadT <= 0) inp.reload = true;
+      // 적이 잠깐 엄폐 뒤에 숨었을 때 수류탄 투척
+      if (ai.lastSeen && f.frags > 0 && f.throwCd <= 0 && ai.lostT > 0.5 && ai.lostT < 2.8) {
+        const ld = Math.hypot(ai.lastSeen.x - f.x, ai.lastSeen.z - f.z);
+        if (ld > 10 && ld < 23 && R() < 0.015) {
+          faceYaw = Math.atan2(-(ai.lastSeen.x - f.x), -(ai.lastSeen.z - f.z));
+          inp.throw = true; ai.throwP = fragPitchFor(ld, 0);
+        }
+      }
+      ai.duelT = (ai.duelT || 0) - dt;
+      const reached = ai.duelPt && Math.hypot(ai.duelPt[0] - f.x, ai.duelPt[1] - f.z) < 2.6;
+      const ptOut = ai.duelPt && Math.hypot(ai.duelPt[0] - z.x, ai.duelPt[1] - z.z) > safeR;
+      if (!ai.duelPt || ai.duelT <= 0 || reached || ptOut) {
+        // 마당 전술 거점 중 원 안쪽 + 적 방향(또는 마지막 본 위치)으로 각이 나오는 곳 고름
+        const aimX = ai.lastSeen ? ai.lastSeen.x : (refFoe ? refFoe.x : DUEL.CX);
+        const aimZ = ai.lastSeen ? ai.lastSeen.z : (refFoe ? refFoe.z : DUEL.CZ);
+        let pick = null, bs = 1e9;
+        for (const p of DUEL.WAY) {
+          const rz = Math.hypot(p[0] - z.x, p[1] - z.z);
+          if (rz > safeR || blockedAt(w, p[0], p[1], 0.55, true)) continue;
+          const df = Math.hypot(p[0] - f.x, p[1] - f.z);
+          if (df < 5.5) continue;
+          const de = Math.hypot(p[0] - aimX, p[1] - aimZ);
+          const sc = de * 0.75 + df * 0.35 + R() * 14;
+          if (sc < bs) { bs = sc; pick = p; }
+        }
+        if (pick) ai.duelPt = [pick[0], pick[1]];
+        else {
+          const ang = R() * Math.PI * 2, rr = Math.min(safeR * 0.65, Math.max(1.5, z.r * 0.45));
+          ai.duelPt = [z.x + Math.cos(ang) * rr, z.z + Math.sin(ang) * rr];
+        }
+        ai.duelT = 2.6 + R() * 1.8;
+      }
+      gx = ai.duelPt[0]; gz = ai.duelPt[1]; wantRun = true;
+      if (ai.lastSeen && ai.lostT < 2.5) faceYaw = Math.atan2(-(ai.lastSeen.x - f.x), -(ai.lastSeen.z - f.z));
+      else if (ai.heard && st.time - ai.heard.t < 2.2) faceYaw = Math.atan2(-(ai.heard.x - f.x), -(ai.heard.z - f.z));
+    }
+    // 원 밖이면 무조건 안쪽으로(싸움 중에도 안쪽으로 걸으며 사격)
+    if (outNow || (gx != null && Math.hypot(gx - z.x, gz - z.z) > safeR)) {
+      const dd = Math.hypot(f.x - z.x, f.z - z.z) || 1;
+      const rr = Math.max(0, safeR * 0.65);
+      gx = z.x + (f.x - z.x) / dd * Math.min(dd * 0.5, rr);
+      gz = z.z + (f.z - z.z) / dd * Math.min(dd * 0.5, rr);
+      if (outNow) { ai.peek = null; wantRun = !visible; }
+    }
+    // 장애물 회피 + 끼임 탈출
+    let mvYaw = f.yaw, moving = false;
+    if (gx != null) {
+      const dx = gx - f.x, dz = gz - f.z, d = Math.hypot(dx, dz);
+      if (d > 0.5) {
+        moving = true;
+        mvYaw = Math.atan2(-dx, -dz);
+        if (ai.detourT > 0) { mvYaw += ai.detour; ai.detourT -= dt; }
+        else {
+          for (const off of [0, 0.65, -0.65, 1.3, -1.3, 2.0, -2.0]) {
+            const yy = mvYaw + off, px = f.x - Math.sin(yy) * 1.9, pz = f.z - Math.cos(yy) * 1.9;
+            if (!blockedAt(w, px, pz, 0.45, true) && roomAt(w, px, pz, 0.3) < 0 && Math.hypot(px - z.x, pz - z.z) < z.r - 1.2) {
+              if (off) { ai.detour = off; ai.detourT = 0.4; }
+              mvYaw = yy; break;
+            }
+          }
+        }
+      }
+    }
+    ai.stuckT += dt;
+    if (ai.stuckT > 0.8) {
+      if (moving && Math.hypot(f.x - ai.lx, f.z - ai.lz) < 0.45) {
+        inp.jump = f.onGround; ai.detour = (R() < 0.5 ? 1 : -1) * (1.2 + R() * 0.9); ai.detourT = 0.7; ai.duelPt = null; ai.peek = null;
+      }
+      ai.stuckT = 0; ai.lx = f.x; ai.lz = f.z;
+    }
+    if (!inp.fire && f.moveSpd < 0.45) {
+      ai.idleT = (ai.idleT || 0) + dt;
+      if (ai.idleT > 1.4) {
+        ai.idleT = 0; ai.duelPt = null; ai.peek = null;
+        mvYaw = Math.atan2(-(z.x - f.x), -(z.z - f.z)) + (R() - 0.5) * 1.4;
+        moving = true; wantRun = true; inp.jump = f.onGround && R() < 0.4;
+      }
+    } else ai.idleT = 0;
+    const want = faceYaw != null ? faceYaw : mvYaw;
+    const turn = (visible ? 6.0 : 4.8) * dt;
+    ai.yaw = f.yaw + clamp(angDiff(f.yaw, want), -turn, turn);
+    ai.pitch = f.pitch + clamp(facePitch - f.pitch, -turn, turn);
+    inp.yaw = ai.yaw; inp.pitch = ai.pitch;
+    if (ai.throwP != null) { if (inp.throw || inp.smoke) inp.pitch = ai.throwP; ai.throwP = null; }
+    if (moving) {
+      const rel = angDiff(ai.yaw, mvYaw);
+      inp.mx = -Math.sin(rel); inp.mz = -Math.cos(rel);
+      inp.sprint = wantRun && Math.abs(rel) < 0.55;
+    } else { inp.mx = 0; inp.mz = 0; inp.sprint = false; }
+  }
   // 집 드나드는 길: [x, z, 곧장 가기]. 안 → 문 안쪽 점 → 문 밖 점, 밖 → (옆·뒤면 모퉁이) → 문 밖 점 → 문 안쪽 점
   function stairRoute(r, f, wantUp, fighting) {
     const s = r.stair, onUp = f.y > r.up.fy - 0.5, [lx, lz] = roomLocal(r, f.x, f.z), W = (a, b) => [r.x + a * r.cos + b * r.sin, r.z - a * r.sin + b * r.cos];
@@ -3074,7 +3433,7 @@ window.ISLE_SIM = (() => {
   function step(st, dt) {
     if (st.over && st.time - (st.endT || st.time) > 30) return;
     st.time += dt;
-    if (!st.over) updateZone(st, dt);
+    if (!st.over) { if (st.duel) updateDuel(st, dt); else updateZone(st, dt); }
     for (const f of st.fighters) {
       if (!f.alive) continue;
       f.bloom = Math.max(0, (f.bloom || 0) - dt * 0.12);
@@ -3155,7 +3514,7 @@ window.ISLE_SIM = (() => {
   }
 
   return {
-    WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES,
+    WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, isDuelMode,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q,
