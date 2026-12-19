@@ -777,7 +777,7 @@ ${orig}
     sun.position.copy(vis.sunDir).multiplyScalar(120);
     { const L = vis.look; hemi.color.set(L.sky); hemi.groundColor.set(L.gnd); hemi.intensity = L.hemiI; sun.color.set(L.sun); sun.intensity = L.sunI; fillL.color.set(L.fill); fillL.intensity = L.fillI; renderer.toneMappingExposure = L.exp;
       (RIM_C.value || (RIM_C.value = new THREE.Vector3())).set(L.rim[0], L.rim[1], L.rim[2]).multiplyScalar(L.rimK); }
-    TOWN_LOOK.on = vis.town ? 1 : 0; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터는 방 안에서 반구광 바닥색을 밝힘(island-town update)
+    TOWN_LOOK.on = (vis.town && !st.duel) ? 1 : 0; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터 먼 적 강조(결투 모드에선 가까우므로 끔)
     for (const f of st.fighters) addFighterVis(f);
     for (const p of st.pickups) addPickupVis(p);
     if (window.ISLE_VEH) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(island-veh.js)
@@ -1976,7 +1976,9 @@ vec3 isleSkin(vec3 c, out float met) {
       const fight = !f || !f.ai || f.ai.state === "fight";
       ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
       body.updateMatrixWorld(true);
-      G.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd);
+      G.getWorldPosition(_v); const cd = _v.distanceTo(camera.position);
+      if (st && st.duel) { rimU.value = 0; liftU.value = 0; rigTop(rimU).value = 0; }
+      else { rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd); }
       G.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
       const rlOn = !!(f && f.reloadT > 0 && gunVisible && !rig.sit);
       const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
@@ -2126,7 +2128,9 @@ vec3 isleSkin(vec3 c, out float met) {
         const fight = !f || !f.ai || f.ai.state === "fight";
         ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
         body.updateMatrixWorld(true);
-        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position); rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd);
+        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position);
+        if (st && st.duel) { rimU.value = 0; liftU.value = 0; rigTop(rimU).value = 0; }
+        else { rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd); }
         const rlOn = !!(f && f.reloadT > 0 && gunVisible);
         const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
         if (armL && armR) {
@@ -5312,23 +5316,33 @@ vec3 isleSkin(vec3 c, out float met) {
       const taaMat = new THREE.ShaderMaterial({
         uniforms: {
           tCurr: { value: rt.texture }, tPrev: { value: taaRT[1].texture }, tDepth: { value: rt.depthTexture },
+          tMask: { value: maskRT.texture }, uNear: { value: 0.05 }, uFar: { value: 2500 },
           uInvVP: { value: new THREE.Matrix4() }, uPrevVP: { value: new THREE.Matrix4() },
           uTexel: { value: new THREE.Vector2(1 / size.x, 1 / size.y) }, uRes: { value: new THREE.Vector2(size.x, size.y) },
           uReset: { value: 1 },
         },
         vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
         fragmentShader: `
-          uniform sampler2D tCurr, tPrev, tDepth;
+          #include <packing>
+          uniform sampler2D tCurr, tPrev, tDepth, tMask;
           uniform mat4 uInvVP, uPrevVP;
           uniform vec2 uTexel, uRes;
-          uniform float uReset;
+          uniform float uReset, uNear, uFar;
           varying vec2 vUv;
+          float linZ(float d){ return 2.0 * uNear * uFar / (uFar + uNear - (d * 2.0 - 1.0) * (uFar - uNear)); }
           vec3 toYCoCg(vec3 c){ float co = c.r - c.b; float t = c.b + co * 0.5; float cg = c.g - t; float y = t + cg * 0.5; return vec3(y, co, cg); }
           vec3 toRGB(vec3 c){ float t = c.x - c.z * 0.5; float g = c.z + t; float b = t - c.y * 0.5; float r = b + c.y; return max(vec3(r, g, b), 0.0); }
           void main(){
             vec3 curr = texture2D(tCurr, vUv).rgb;
             if (uReset > 0.5) { gl_FragColor = vec4(curr, 1.0); return; }
             float d = texture2D(tDepth, vUv).x;
+            // 12/19 5차 C: 병사 마스크 픽셀은 TAA 이력 누적을 약하게 하고 이웃 자르기를 조여 테두리 빛·금속 반짝임 깜빡임 제거
+            float isF = 0.0;
+            vec4 mk = texture2D(tMask, vUv);
+            if (mk.x + mk.y + mk.z + mk.w < 3.99) {
+              float z0 = linZ(d), zm = linZ(unpackRGBAToDepth(mk));
+              if (abs(zm - z0) < 0.6) isF = 1.0;
+            }
             vec4 clip = vec4(vUv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
             vec4 wpos = uInvVP * clip;
             vec4 pclip = uPrevVP * (wpos / max(abs(wpos.w), 1e-6));
@@ -5340,13 +5354,15 @@ vec3 isleSkin(vec3 c, out float met) {
               m1 += s; m2 += s * s; mn = min(mn, s); mx = max(mx, s);
             }
             m1 /= 9.0; vec3 sig = sqrt(max(m2 / 9.0 - m1 * m1, vec3(0.0)));
-            vec3 lo = max(mn, m1 - sig * 1.25), hi = min(mx, m1 + sig * 1.25);
+            float kClamp = mix(1.25, 0.65, isF);
+            vec3 lo = max(mn, m1 - sig * kClamp), hi = min(mx, m1 + sig * kClamp);
             vec3 prevY = toYCoCg(texture2D(tPrev, puv).rgb);
             vec3 currY = toYCoCg(curr);
             vec3 prevC = toRGB(clamp(prevY, lo, hi));
             float vel = length((puv - vUv) * uRes);
             float lDiff = abs(currY.x - prevY.x) / max(0.08, max(currY.x, prevY.x));
             float alpha = clamp(0.14 + vel * 0.055 + smoothstep(0.32, 0.85, lDiff) * 0.55, 0.14, 0.88);
+            alpha = mix(alpha, max(alpha, 0.84), isF);
             gl_FragColor = vec4(mix(prevC, curr, alpha), 1.0);
           }`,
         depthTest: false, depthWrite: false,
@@ -5425,13 +5441,17 @@ vec3 isleSkin(vec3 c, out float met) {
       renderer.setRenderTarget(post.rt);
       renderer.render(scene, camera);
     }
-    if (u.uAO.value > 0.5 && post.aoRT) { maskPass(); renderer.setRenderTarget(post.aoRT); renderer.render(post.aoQs, post.qc); }   // 최상: AO 판
+    const needMask = (u.uAO.value > 0.5 && post.aoRT) || (useTAA && post.maskRT);
+    if (needMask) maskPass();
+    if (u.uAO.value > 0.5 && post.aoRT) { renderer.setRenderTarget(post.aoRT); renderer.render(post.aoQs, post.qc); }   // 최상: AO 판
     u.uSmk.value = fxOn ? 1 : 0;
     if (fxOn) fxPass(size);
     if (useTAA) {
       const dst = post.taaRT[post.taaIdx], src = post.taaRT[1 - post.taaIdx];
       post.taaMat.uniforms.tPrev.value = src.texture;
       post.taaMat.uniforms.uReset.value = post.taaReset ? 1 : 0;
+      post.taaMat.uniforms.uNear.value = camera.near;
+      post.taaMat.uniforms.uFar.value = camera.far;
       renderer.setRenderTarget(dst);
       renderer.render(post.taaQs, post.qc);
       post.taaPrevVP.copy(post.taaVP);
