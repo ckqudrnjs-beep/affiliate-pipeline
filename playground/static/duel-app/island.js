@@ -356,7 +356,7 @@ ${orig}
     if (Q.grace > 0) { Q.uft.length = 0; return; }
     Q.uft.push(dt); let sum = 0; for (const x of Q.uft) sum += x; if (sum < 1) return;
     const sr = Q.uft.slice().sort((a, b) => a - b), fps = 1 / Math.max(1e-3, sr[sr.length >> 1]); Q.uft.length = 0;
-    if (fps < 45) { if (++Q.ubad >= 2) { Q.ultra = false; Q.ultraSh = false; if (post) { post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; post.taaOn = false; post.mat.uniforms.tDiffuse.value = post.rt.texture; } applyQuality(); } } else Q.ubad = 0;
+    if (fps < 45) { if (++Q.ubad >= 2) { Q.ultra = false; Q.ultraSh = false; if (post) { post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; post.taaOn = false; post.mat.uniforms.tDiffuse.value = post.rt.texture; } setUltraRelief(false); applyQuality(); } } else Q.ubad = 0;
   }
   function autoQuality(dt) {
     if (Q.ultra) ultraWatch(dt);
@@ -494,10 +494,76 @@ ${orig}
     if (pp) renderer.setRenderTarget(null);
     if (pp && Q.ultra) { try { renderer.compile(pp.qs, pp.qc); if (pp.taaQs) { renderer.setRenderTarget(pp.taaRT[0]); renderer.compile(pp.taaQs, pp.qc); renderer.setRenderTarget(null); } if (pp.aoQs) { renderer.setRenderTarget(pp.aoRT); renderer.compile(pp.aoQs, pp.qc); renderer.setRenderTarget(null); maskPass(); renderer.setRenderTarget(null); } } catch (e) {} }   // 최상 후처리 셰이더(AO·TAA)도 미리 번역
   }
+  // 12/19 PC 최상 3단계: 땅·돌·벽·나무판 텍스처에서 코드로 Sobel 노멀맵 생성(새 이미지 파일 0, 기존 색 유지, 폰 미적용)
+  const _nmCache = new WeakMap(), _ultraRelief = [];
+  function normalFromMap(tex, str) {
+    if (!tex || !tex.image) return null;
+    if (_nmCache.has(tex)) return _nmCache.get(tex);
+    const img = tex.image;
+    let src = null, w = 0, h = 0;
+    if (img.data && img.width && img.height) { src = img.data; w = img.width; h = img.height; }
+    else if ((img instanceof HTMLCanvasElement || img instanceof HTMLImageElement) && (img.width || img.naturalWidth)) {
+      w = Math.min(256, img.width || img.naturalWidth); h = Math.min(256, img.height || img.naturalHeight);
+      const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+      const g = cv.getContext("2d"); g.drawImage(img, 0, 0, w, h);
+      try { src = g.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+    } else return null;
+    const lum = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) lum[i] = (src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114) / 255;
+    const out = new Uint8Array(w * h * 4);
+    const at = (x, y) => lum[((y + h) % h) * w + ((x + w) % w)];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const tl = at(x - 1, y - 1), t = at(x, y - 1), tr = at(x + 1, y - 1);
+      const l = at(x - 1, y), r = at(x + 1, y);
+      const bl = at(x - 1, y + 1), b = at(x, y + 1), br = at(x + 1, y + 1);
+      const dx = (tr + 2 * r + br - tl - 2 * l - bl) * str;
+      const dy = (bl + 2 * b + br - tl - 2 * t - tr) * str;
+      const len = Math.hypot(dx, dy, 1);
+      const o = (y * w + x) * 4;
+      out[o] = Math.round((-dx / len * 0.5 + 0.5) * 255);
+      out[o + 1] = Math.round((-dy / len * 0.5 + 0.5) * 255);
+      out[o + 2] = Math.round((1 / len * 0.5 + 0.5) * 255);
+      out[o + 3] = 255;
+    }
+    const nt = new THREE.DataTexture(out, w, h, THREE.RGBAFormat);
+    nt.wrapS = tex.wrapS; nt.wrapT = tex.wrapT; nt.repeat.copy(tex.repeat); nt.offset.copy(tex.offset);
+    nt.anisotropy = tex.anisotropy || 4; nt.generateMipmaps = true; nt.minFilter = THREE.LinearMipmapLinearFilter; nt.magFilter = THREE.LinearFilter;
+    nt.needsUpdate = true;
+    _nmCache.set(tex, nt);
+    return nt;
+  }
+  function applyUltraRelief() {
+    if (!Q.ultra || MOBILE || !scene) return;
+    const seen = new Set();
+    scene.traverse(o => {
+      if (!o.isMesh || o.isSkinnedMesh) return;
+      const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      for (const m of ms) {
+        if (!m || seen.has(m) || !m.isMeshStandardMaterial || !m.map || m.transparent || m.alphaTest > 0 || m.normalMap) continue;
+        seen.add(m);
+        if (m.userData && m.userData._uRel) continue;
+        const sc = m.bumpMap ? 1.15 : 1.05;
+        const nt = normalFromMap(m.map, m.bumpMap ? 1.9 : 2.2);
+        if (!nt) continue;
+        m.normalMap = nt;
+        m.normalScale = new THREE.Vector2(sc, sc);
+        m.userData._uRel = sc;
+        m.needsUpdate = true;
+        _ultraRelief.push(m);
+      }
+    });
+  }
+  function setUltraRelief(on) {
+    for (let i = 0; i < _ultraRelief.length; i++) {
+      const m = _ultraRelief[i], sc = on ? (m.userData._uRel || 1) : 0;
+      if (m.normalScale) m.normalScale.set(sc, sc);
+    }
+  }
   function warmShaders() {
     if (!renderer || !scene) return;
     try { makeFragVis(); } catch (e) {}
     if (Q.ultra && !Q.aniso) { Q.aniso = 1; const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.map && m.map.anisotropy < an) m.map.anisotropy = an; }); }   // 최상: 땅·건물 무늬를 비스듬히 봐도 또렷(첫 그림 전이라 다시 올리는 비용 없음)
+    if (Q.ultra && !MOBILE) applyUltraRelief();
     const hid = []; scene.traverse(o => { if (o.visible === false) { hid.push(o); o.visible = true; } });
     warmCompile();
     // (조금 뒤: 화질이 내려가 후처리를 끄면 화면용 셰이더를 쓰니 그것도 두 벌)
@@ -5346,7 +5412,7 @@ vec3 isleSkin(vec3 c) {
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = (m.getObjectByName('DEF-handR') || m.getObjectByName('mixamorigRightHand')).getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     progs() { return renderer.info.programs ? renderer.info.programs.length : -1; },   // 셰이더 수(초반 렉 시험)
-    setUltra(on, ao = true) { Q.ultraLock = true; Q.ultra = !!on && !MOBILE; Q.ultraSh = Q.ultra; if (post) { post.mat.uniforms.uAO.value = Q.ultra && ao ? 1 : 0; post.mat.uniforms.uBL.value = Q.ultra ? 1 : 0; post.taaOn = Q.ultra; post.taaReset = 1; if (!Q.ultra) post.mat.uniforms.tDiffuse.value = post.rt.texture; } applyQuality(); return Q.ultra; },   // 시험용: 최상 켬/끔(AO 만 끄기 가능). 자동 강등 잠금
+    setUltra(on, ao = true) { Q.ultraLock = true; Q.ultra = !!on && !MOBILE; Q.ultraSh = Q.ultra; if (post) { post.mat.uniforms.uAO.value = Q.ultra && ao ? 1 : 0; post.mat.uniforms.uBL.value = Q.ultra ? 1 : 0; post.taaOn = Q.ultra; post.taaReset = 1; if (!Q.ultra) post.mat.uniforms.tDiffuse.value = post.rt.texture; } if (Q.ultra) applyUltraRelief(); else setUltraRelief(false); applyQuality(); return Q.ultra; },   // 시험용: 최상 켬/끔(AO 만 끄기 가능). 자동 강등 잠금
     perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, qStart: Q.qStart, drs: Q.drs, mode: Q.mode, ultra: Q.ultra, depthTex: !!(post && post.rt.depthTexture), pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
     // 한 장면 그리기 호출을 종류별로(성능 점검용): S: = 그림자 그리기
     perfBreak() {
