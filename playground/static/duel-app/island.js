@@ -214,8 +214,50 @@
 
   // ───────── 시작 ─────────
   function whenReady(fn) { if (window.THREE && window.GAME_ASSETS) fn(); else window.addEventListener("three-ready", () => setTimeout(fn, 0), { once: true }); }
+  function installUltraPCSS() {
+    if (installUltraPCSS.done || MOBILE || !THREE || !THREE.ShaderChunk || !THREE.ShaderChunk.shadowmap_pars_fragment) return;
+    const s = THREE.ShaderChunk.shadowmap_pars_fragment;
+    const a = "#elif defined( SHADOWMAP_TYPE_PCF_SOFT )", b = "#elif defined( SHADOWMAP_TYPE_VSM )";
+    const ia = s.indexOf(a), ib = s.indexOf(b, ia);
+    if (ia < 0 || ib < 0) return;
+    const orig = s.slice(ia + a.length, ib).replace("vec2 texelSize = vec2( 1.0 ) / shadowMapSize;", "");
+    // 12/19 PC 최상 2단계: 거리 비례 부드러운 그림자 끝(PCSS 방식, 4096 유지 · 2048 로 내려가면 자동 해제, 직접 작성)
+    const pcss = `
+      vec2 texelSize = vec2( 1.0 ) / shadowMapSize;
+      if ( shadowMapSize.x > 3000.0 ) {
+        float rotA = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) * 6.2831853;
+        float srA = sin( rotA ), crA = cos( rotA );
+        mat2 rotM = mat2( crA, -srA, srA, crA );
+        float blkSum = 0.0, blkN = 0.0, sRad = 5.0 * texelSize.x;
+        for ( int bi = 0; bi < 8; bi++ ) {
+          float fi = float( bi ), r = sqrt( ( fi + 0.5 ) / 8.0 ) * sRad, ang = fi * 2.3999632;
+          vec2 off = rotM * vec2( cos( ang ), sin( ang ) ) * r;
+          float bd = unpackRGBAToDepth( texture2D( shadowMap, shadowCoord.xy + off ) );
+          if ( bd < shadowCoord.z ) { blkSum += bd; blkN += 1.0; }
+        }
+        if ( blkN < 0.5 ) {
+          shadow = 1.0;
+        } else {
+          float avgBlk = blkSum / blkN;
+          float pen = clamp( 0.85 + max( 0.0, shadowCoord.z - avgBlk ) * 340.0, 0.85, 7.5 ) * texelSize.x;
+          float acc = 0.0;
+          for ( int pi = 0; pi < 12; pi++ ) {
+            float fi = float( pi ), r = sqrt( ( fi + 0.5 ) / 12.0 ) * pen, ang = fi * 2.3999632;
+            vec2 off = rotM * vec2( cos( ang ), sin( ang ) ) * r;
+            acc += texture2DCompare( shadowMap, shadowCoord.xy + off, shadowCoord.z );
+          }
+          shadow = acc * ( 1.0 / 12.0 );
+        }
+      } else {
+${orig}
+      }
+    `;
+    THREE.ShaderChunk.shadowmap_pars_fragment = s.slice(0, ia + a.length) + pcss + s.slice(ib);
+    installUltraPCSS.done = true;
+  }
   function boot() {
     THREE = window.THREE;
+    if (Q.ultra && !MOBILE) installUltraPCSS();
     renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
     renderer.setSize(innerWidth, innerHeight, false);
@@ -556,7 +598,7 @@
     scene.add(hemi);
     sun = new THREE.DirectionalLight("#ffd9a8", 3.9);
     sun.castShadow = true;
-    const SM = MOBILE ? 1024 : 2048, SR = MOBILE ? 40 : 60;
+    const SM = MOBILE ? 1024 : (Q.ultraSh ? 4096 : 2048), SR = MOBILE ? 40 : 60;
     sun.shadow.mapSize.set(SM, SM);
     Object.assign(sun.shadow.camera, { left: -SR, right: SR, top: SR, bottom: -SR, near: 1, far: 400 });
     sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
