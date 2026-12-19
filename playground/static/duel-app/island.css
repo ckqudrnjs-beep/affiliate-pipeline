@@ -742,3 +742,10 @@ body.mob #wname { text-align: left; max-width: 150px; min-height: 15px; font-siz
 #sens-panel .keys-grid span { opacity: .88; }
 #sens-panel .keys-mob { display: flex; flex-direction: column; gap: 4px; font-size: 12px; opacity: .9; line-height: 1.45; }
 #sens-panel .keys-mob b { color: #9ff3e3; }
+/* 12/19 BK 키 바꾸기 */
+#sens-panel .keys-grid button.kbb { min-width: 64px; width: auto; height: auto; min-height: 0; margin: 0; line-height: 1.3; flex: 0 0 auto; padding: 3px 8px; border-radius: 6px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .25); color: #fff; font-family: inherit; font-weight: 700; font-size: 12px; cursor: pointer; }
+#sens-panel .keys-grid .kbb:hover { background: rgba(95, 211, 196, .3); }
+#sens-panel .keys-grid .kbb.moved { border-color: #5fd3c4; color: #bff3ea; }
+#sens-panel .keys-grid .kbb.wait { background: #ffd23f; color: #1a0f00; border-color: #ffd23f; }
+#sens-panel .kb-hint { font-size: 11px; opacity: .7; margin: 6px 0 4px; }
+#sens-panel .kbr { font-size: 12px; padding: 4px 10px; }
