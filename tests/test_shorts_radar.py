@@ -27,3 +27,15 @@ class ShortsRadarTest(unittest.TestCase):
         self.assertEqual(rows[0]["rise"], 1.0)
         self.assertEqual([r["id"] for r in S.rank(cfg, d, None, {})][:1], ["a"])
         self.assertIn("B", S.render(rows, d, "t"))
+
+
+class RisingTest(unittest.TestCase):
+    def test_rising_new_and_growth(self):
+        now = {"2027 최저시급": 5000, "청년적금": 3000, "월급날": 500, "연금": 2000}
+        before = {"청년적금": 1000, "연금": 2500, "월급날": 100}
+        r = S.rising(now, before)
+        self.assertEqual([x["q"] for x in r], ["2027 최저시급", "청년적금"])  # 새로 > +200%; 줄어든 말·1천 미만 빠짐
+        self.assertEqual(r[0]["change"], "새로")
+        self.assertEqual(r[1]["change"], "+200%")
+        self.assertEqual([x["q"] for x in S.rising(now, {})][:1], ["2027 최저시급"])  # 첫 주는 검색 수 순
+        self.assertIn("급상승", S.render([], dt.date(2026, 12, 21), "t", r))
