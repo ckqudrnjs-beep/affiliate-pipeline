@@ -2800,19 +2800,20 @@ vec3 isleSkin(vec3 c, out float met) {
       { x:  0.0245, z: 0.056, r: 0.0068, l: [0.019, 0.014, 0.011] },   // 소지
     ];
     const fing = [];
+    const THIN = MOBILE || LIGHT;   // 폰·약한 PC: 마디 구슬(손가락 하나에 3개)을 빼 그리기 횟수를 줄임(손 둘에 +80 → +50). 마디는 캡슐 끝이 둥글어 틈이 안 보임
     const knGeo = aGeo(`knk_${LIGHT ? 6 : 10}`, () => new THREE.SphereGeometry(0.0096, LIGHT ? 6 : 10, LIGHT ? 5 : 7));
     const jnGeo = aGeo(`jnt_${LIGHT ? 6 : 8}`, () => new THREE.SphereGeometry(0.0084, LIGHT ? 6 : 8, LIGHT ? 4 : 6));
     for (let i = 0; i < 4; i++) {
       const sp = specs[i], fx = sp.x * sx;
-      const kn = new THREE.Mesh(knGeo, M.knuckle); kn.position.set(fx, 0.0075, sp.z - 0.004); h.add(kn);
+      if (!THIN) { const kn = new THREE.Mesh(knGeo, M.knuckle); kn.position.set(fx, 0.0075, sp.z - 0.004); h.add(kn); }
       const j1 = new THREE.Group(); j1.position.set(fx, 0.003, sp.z); h.add(j1);
       j1.add(new THREE.Mesh(seg(sp.r, sp.l[0]), M.glove));
       const p1 = sp.l[0] + sp.r * 0.95;
-      const m1 = new THREE.Mesh(jnGeo, M.knuckle); m1.scale.setScalar(sp.r / 0.0082); m1.position.z = p1; j1.add(m1);
+      if (!THIN) { const m1 = new THREE.Mesh(jnGeo, M.knuckle); m1.scale.setScalar(sp.r / 0.0082); m1.position.z = p1; j1.add(m1); }
       const j2 = new THREE.Group(); j2.position.z = p1; j1.add(j2);
       j2.add(new THREE.Mesh(seg(sp.r * 0.92, sp.l[1]), M.glove));
       const p2 = sp.l[1] + sp.r * 0.85;
-      const m2 = new THREE.Mesh(jnGeo, M.palm); m2.scale.setScalar(sp.r / 0.0092); m2.position.z = p2; j2.add(m2);
+      if (!THIN) { const m2 = new THREE.Mesh(jnGeo, M.palm); m2.scale.setScalar(sp.r / 0.0092); m2.position.z = p2; j2.add(m2); }
       const j3 = new THREE.Group(); j3.position.z = p2; j2.add(j3);
       j3.add(new THREE.Mesh(seg(sp.r * 0.84, sp.l[2]), M.palm));
       fing.push([j1, j2, j3]);
@@ -2822,10 +2823,10 @@ vec3 isleSkin(vec3 c, out float met) {
     thenar.position.set(-0.026 * sx, -0.005, 0.022); h.add(thenar);
     const t0 = new THREE.Group(); t0.position.set(-0.032 * sx, -0.005, 0.020); h.add(t0);
     t0.add(new THREE.Mesh(seg(0.0098, 0.018), M.glove));
-    const tk1 = new THREE.Mesh(jnGeo, M.knuckle); tk1.scale.setScalar(1.15); tk1.position.z = 0.025; t0.add(tk1);
+    if (!THIN) { const tk1 = new THREE.Mesh(jnGeo, M.knuckle); tk1.scale.setScalar(1.15); tk1.position.z = 0.025; t0.add(tk1); }
     const t1 = new THREE.Group(); t1.position.z = 0.025; t0.add(t1);
     t1.add(new THREE.Mesh(seg(0.0090, 0.017), M.glove));
-    const tk2 = new THREE.Mesh(jnGeo, M.palm); tk2.scale.setScalar(1.0); tk2.position.z = 0.023; t1.add(tk2);
+    if (!THIN) { const tk2 = new THREE.Mesh(jnGeo, M.palm); tk2.scale.setScalar(1.0); tk2.position.z = 0.023; t1.add(tk2); }
     const t2 = new THREE.Group(); t2.position.z = 0.023; t1.add(t2);
     t2.add(new THREE.Mesh(seg(0.0082, 0.013), M.palm));
     const thumb = [t0, t1, t2];
