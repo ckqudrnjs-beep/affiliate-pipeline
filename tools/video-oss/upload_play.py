@@ -4,6 +4,7 @@
 기록은 data/youtube/raksil_play.json 에만 남긴다(해설 쇼츠 기록 raksil_voice.json 은 7일 간격 계산용이라 건드리지 않음).
 사용: python tools/video-oss/upload_play.py <에피소드.json> <영상.mp4> <썸네일.jpg> [--update]
 --update: 이미 올린 편의 제목·설명·태그(에피소드 파일 값)와 썸네일만 바꾼다. 공개 상태는 건드리지 않는다(BK 12/12 '공개된것 바꿔줘').
+  단 에피소드에 publish_at(ISO, 예 2026-12-18T10:00:00Z)이 있으면 그 시각으로 공개 예약(BK OK 뒤에만 적는다, 12/17).
 """
 from __future__ import annotations
 
@@ -51,9 +52,16 @@ def update(ep: dict, thumb: pathlib.Path, log: dict) -> int:
           "categoryId": cur.get("categoryId", "20"), "defaultLanguage": "ko", "defaultAudioLanguage": "ko"}
     api(tok, "PUT", f"{VIDEOS_URL}?part=snippet", {"id": vid, "snippet": sn})
     ok = set_thumbnail(tok, vid, thumb) if thumb.exists() else False
+    when = ""
+    if ep.get("publish_at"):   # 12/17: BK 가 비공개 링크를 보고 OK 한 뒤에만 에피소드에 공개 시각을 적고 update 로 예약(12/11 규칙)
+        api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {
+            "privacyStatus": "private", "publishAt": ep["publish_at"], "selfDeclaredMadeForKids": False,
+            "containsSyntheticMedia": bool(ep.get("synthetic", False)), "embeddable": True}})
+        log[ep["id"]]["publish_at"] = ep["publish_at"]
+        when = f", 공개 예약 {ep['publish_at']}"
     log[ep["id"]]["title"] = ep["title"]
     LOG.write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")
-    summary(f"🎮 {vid} 제목 '{cur.get('title')}' → '{ep['title']}'" + (", 썸네일 바꿈" if ok else ", 썸네일 실패"))
+    summary(f"🎮 {vid} 제목 '{cur.get('title')}' → '{ep['title']}'" + (", 썸네일 바꿈" if ok else ", 썸네일 실패") + when)
     return 0 if ok else 1
 
 
@@ -80,7 +88,7 @@ def main() -> int:
     body = {"snippet": {"title": ep["title"], "description": ep["description"], "tags": ep.get("tags", []),
                         "categoryId": "20", "defaultLanguage": "ko", "defaultAudioLanguage": "ko"},
             "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False,
-                       "containsSyntheticMedia": False, "embeddable": True}}
+                       "containsSyntheticMedia": bool(ep.get("synthetic", False)), "embeddable": True}}
     r = upload(tok, body, video)
     ok = set_thumbnail(tok, r["id"], thumb)
     log[ep["id"]] = {"yt": r["id"], "title": ep["title"], "visibility": "private"}
