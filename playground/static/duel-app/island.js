@@ -407,6 +407,7 @@ ${orig}
   // 자동 시험 브라우저는 사진이 바뀌지 않게 감지 안 함. 화질 '높음'을 고르면 항상 무거운 그림.
   const LIGHT = (function () {
     if (MOBILE || Q.mode === "low" || Q.mode === "min") return true;
+    try { const g0 = document.createElement("canvas").getContext("webgl"), e0 = g0 && g0.getExtension("WEBGL_debug_renderer_info"); Q.gpu = e0 ? String(g0.getParameter(e0.UNMASKED_RENDERER_WEBGL)) : (g0 ? String(g0.getParameter(g0.RENDERER)) : ""); } catch (e) {}   // 12/19: 화질을 직접 고른 경우에도 설정 맨 아래에 그래픽 이름이 보이게(전엔 '알 수 없음')
     if (Q.mode === "high" || navigator.webdriver) return false;
     try { if (localStorage.getItem("isleWeak") === "1") return true; } catch (e) {}
     try { const g = document.createElement("canvas").getContext("webgl"), ext = g && g.getExtension("WEBGL_debug_renderer_info"), r = ext ? String(g.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : ""; Q.gpu = r; if (/swiftshader|llvmpipe|software|basic render|intel|mali|adreno|powervr|radeon\(tm\) graphics|radeon graphics|radeon vega|vega \d|geforce mx|\bmx ?[1-5]\d0\b/i.test(r)) return true; } catch (e) {}
