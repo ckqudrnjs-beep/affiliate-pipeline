@@ -720,7 +720,7 @@ window.ISLE_ARENA = (() => {
       box(gb("matte"), sx0, sy, 0, 0.14, 0.008, sz0, 0, 2, YEL, { skip: "-y" });
       // 코너 옥상 배수구 4개 (+ PC 중앙 통로 배수구 2개, 폰 삼각형 수 유지)
       const drains = [[-27.5, -21.5], [27.5, -21.5], [-27.5, 21.5], [27.5, 21.5]];
-      if (!LIGHT) drains.push([-11.5, 0], [11.5, 0]);
+      if (!mobile) drains.push([-11.5, 0], [11.5, 0]);
       for (const [dx, dz] of drains) {
         box(gb("drain"), dx, G + 0.014, dz, 0.38, 0.014, 0.38, 0, 0.8, W, { skip: "-y", unit: [1, 1] });
       }
