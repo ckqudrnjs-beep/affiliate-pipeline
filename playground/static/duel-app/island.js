@@ -46,6 +46,10 @@
   // 12/16 BK 새 지도: 섬 / 소금장터(평지 마을). 혼자 하기는 시작 화면, 같이 하기는 방장이 정해 {k:"start"} 의 mp 로 보냄
   const MAP_NAME = { "": "섬", town: "소금장터" }, MAP_DESC = { "": "열대 섬 · 언덕·숲·바닷가", town: "평지 바닷가 마을 · 골목·장터·2층 집·옥상" };
   let soloMap = (() => { let m = QS.get("map"); try { if (m == null) m = localStorage.getItem("isleMap"); } catch (e) {} return MAP_NAME[m] ? m : ""; })();
+  const DUEL_MAP_LIST = ["square", "roof", "bath", "rnd"];
+  const DUEL_MAP_NAME = { square: "느티나무 마당", roof: "학교 옥상", bath: "목욕탕", rnd: "랜덤" };
+  const DUEL_MAP_DESC = { square: "소금장터 마당 · 밸런스", roof: "물결중학교 4층 옥상 · 중거리 엄폐전", bath: "바닷바람 목욕탕 1층 · 근거리 + 30m 복도", rnd: "느티나무 마당·학교 옥상·목욕탕 중 무작위" };
+  let soloDuelMap = (() => { let d = QS.get("dmap"); try { if (!d) d = localStorage.getItem("isleDuelMap"); } catch (e) {} return DUEL_MAP_NAME[d] ? d : "square"; })();
   let soloRule = (() => { let r = QS.get("rule"); try { if (r == null) r = localStorage.getItem("isleRule"); } catch (e) {} return S.RULE_NAME[r] ? r : ""; })();
   const pickVar = v => VAR_IDS.includes(v) ? v : VAR_IDS[Math.floor(Math.random() * VAR_IDS.length)];
   // r2(12/16 비평 '34m 적이 어두운 벽돌에 묻힘'): 소금장터에서만 25m 밖 적을 더 또렷하게 — 테두리 빛 2.2→2.55, 밝기 +15%→+25%, 어깨·머리 윗면 빛 띠.
@@ -390,7 +394,7 @@ ${orig}
   }
 
   // 시작 화면: 혼자 하기 방식 고르기(한 번 누름, 기억함)
-  const MODE_DESC = { ffa: "8명 각자 · 마지막 한 사람", duo: "2명씩 4팀 · 봇이 내 동료", squad4: "4명씩 2팀 · 봇 3명이 내 동료", duel1: "느티나무 마당 1대1 · 먼저 4라운드 승리", duel2: "느티나무 마당 2대2 · 봇 동료와 4라운드 승리" };
+  const MODE_DESC = { ffa: "8명 각자 · 마지막 한 사람", duo: "2명씩 4팀 · 봇이 내 동료", squad4: "4명씩 2팀 · 봇 3명이 내 동료", duel1: "결투장 1대1 · 먼저 4라운드 승리", duel2: "결투장 2대2 · 봇 동료와 4라운드 승리" };
   // 시작 화면: 화질 고르기(자동·높음·낮음). 바꾸면 다시 불러옴(안티에일리어싱·섬 무게는 처음에 정해짐)
   // 12/14 폰 렉: 총소리 파형은 처음 쏠 때 만들어져 첫 발마다 잠깐 멈췄음(폰에서 수십 ms) → 판 시작 뒤 한 종류씩 미리 만듦(들리지 않을 만큼 먼 소리로)
   let gunAudioWarm = false;
@@ -444,6 +448,7 @@ ${orig}
     const d = document.createElement("div"); d.id = "opt-desc"; box.appendChild(d);
     const rules = Object.keys(S.RULE_NAME);
     opt("map-btn", "맵", Object.keys(MAP_NAME), MAP_NAME, MAP_DESC, () => soloMap, m => { soloMap = m; try { localStorage.setItem("isleMap", m); } catch (er) {} bgMap(); })();
+    opt("dmap-btn", "결투장", DUEL_MAP_LIST, DUEL_MAP_NAME, DUEL_MAP_DESC, () => soloDuelMap, d => { soloDuelMap = d; try { localStorage.setItem("isleDuelMap", d); } catch (er) {} bgMap(); })();
     opt("rule-btn", "규칙", rules, S.RULE_NAME, S.RULE_DESC, () => soloRule, r => { soloRule = r; try { localStorage.setItem("isleRule", r); } catch (er) {} })();
     opt("var-btn", "날씨", ["rnd"].concat(VAR_IDS), VAR_NAME, VAR_DESC, () => soloVar, v => { soloVar = v; try { localStorage.setItem("isleVar", v); } catch (er) {} })();
     // 팀전 무기 고르기(혼자 모드에선 숨김: 서바이벌은 섬에서 주움)
@@ -455,7 +460,7 @@ ${orig}
   }
   // r2(12/16 감독관): 시작 화면에서 맵을 바꾸면 뒤 배경도 곧바로 그 맵으로(여러 번 누르면 마지막 것만, 0.35초 뒤 한 번)
   let bgMapT = 0;
-  function bgMap() { clearTimeout(bgMapT); bgMapT = setTimeout(() => { const wantMap = S.isDuelMode(soloMode) ? "town" : soloMap; if (inMatch || started || !st || !assetsReady || (window.ISLE_NET && window.ISLE_NET.active) || ((st.map || "") === wantMap && st.mode === soloMode)) return; newMatch(st.seed); }, 350); }
+  function bgMap() { clearTimeout(bgMapT); bgMapT = setTimeout(() => { if (inMatch || started || !st || !assetsReady || (window.ISLE_NET && window.ISLE_NET.active)) return; const isD = S.isDuelMode(soloMode); const wantMap = isD ? (soloDuelMap === "square" ? "town" : soloDuelMap) : soloMap; if (st.mode === soloMode && (isD ? (st._dmap === soloDuelMap) : ((st.map || "") === wantMap))) return; newMatch(st.seed); }, 350); }
   // 12/16 BK '플래그십 폰인데 시작하면 초반에 렉': 첫 몇 초에 하던 무거운 준비(총소리 파형 만들기·적 손 총 틀·처음 보이는 그림의 셰이더 번역)를
   // 시작 화면에서 쉬는 틈에 미리 함. 한 번에 하나씩 짧게(시작 화면 버튼이 굳지 않게)
   let warmJobs = null;
@@ -574,7 +579,7 @@ ${orig}
   }
   function startPlay() {
     if (!assetsReady) return;
-    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || (!S.isDuelMode(soloMode) && (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
+    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || (S.isDuelMode(soloMode) ? st._dmap !== soloDuelMap : (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
@@ -604,8 +609,8 @@ ${orig}
     fighterVis.length = 0;
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
-    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, map: net ? net.map || "" : soloMap, loadout: net ? net.loadout : [loadCode()], touch: net ? net.touch : [MOBILE ? 1 : 0] });
-    st.paused = true; st._lo = net ? "" : loadCode();
+    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, map: net ? net.map || "" : soloMap, dmap: net ? net.dmap : soloDuelMap, loadout: net ? net.loadout : [loadCode()], touch: net ? net.touch : [MOBILE ? 1 : 0] });
+    st.paused = true; st._lo = net ? "" : loadCode(); st._dmap = net ? (net.dmap || "square") : soloDuelMap;
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
     { const PG = window.ISLE_PROG;
@@ -643,7 +648,8 @@ ${orig}
     setViewModel(null);
     lastHud = {};
     if (st.duel) {
-      showBanner(`결투장 · ${S.MODE_NAME[st.mode]}`, (QS.get("seed") ? `씨앗 ${seed} · ` : "") + "느티나무 마당 · 먼저 4라운드 승리 · 30초 후 밀물 축소", 4);
+      const dm = S.duelMapOf(st);
+      showBanner(`결투장 · ${S.MODE_NAME[st.mode]}`, (QS.get("seed") ? `씨앗 ${seed} · ` : "") + `${dm.name} · 먼저 4라운드 승리 · 30초 후 밀물 축소`, 4);
     } else {
       showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${st.fighters.length / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
     }
@@ -4229,6 +4235,7 @@ vec3 isleSkin(vec3 c, out float met) {
     }
     g.putImageData(img, 0, 0);
     if (w.town) { townMapBase(g, w, SZ); mapBase = c; return; }
+    if (w.arena) { arenaMapBase(g, w, SZ); mapBase = c; return; }
     g.fillStyle = "rgba(50,30,20,.6)";
     // 흙길(차 다니는 길)
     g.strokeStyle = "rgba(150,112,70,.85)"; g.lineWidth = 1.6; g.lineCap = "round"; g.lineJoin = "round";
@@ -4247,16 +4254,29 @@ vec3 isleSkin(vec3 c, out float met) {
     for (const b of T.bl) { const c = Math.cos(b.rot), s2 = Math.sin(b.rot), pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [P(b.x + sx * b.w / 2 * c + sz * b.d / 2 * s2), P(b.z - sx * b.w / 2 * s2 + sz * b.d / 2 * c)]);
       g.fillStyle = b.kind === "room" ? "#e8d9b8" : b.kind === "roof" ? "#d0b8a0" : b.closed ? "#6e6a64" : "#8e877c"; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
   }
+  function arenaMapBase(g, w, SZ) {   // 결투장 새 맵(학교 옥상·목욕탕) 미니맵
+    const A = w.arena, P = v => (v + w.MAP / 2) / w.MAP * SZ;
+    const rect = (x, z, hw, hd, col) => { g.fillStyle = col; g.fillRect(P(x - hw), P(z - hd), (hw * 2) / w.MAP * SZ, (hd * 2) / w.MAP * SZ); };
+    g.fillStyle = A.kind === "roof" ? "#7e8a7e" : "#5a707e"; g.fillRect(0, 0, SZ, SZ);
+    rect(0, 0, A.hw, A.hd, A.kind === "roof" ? "#457a62" : "#cfdce2");
+    for (const it of A.items) {
+      if (it.k === "pool") rect(it.x, it.z, it.hw, it.hd, it.hot ? "#3ab2bd" : "#2b86c8");
+      else if (it.k === "tank") { g.fillStyle = "#8ea9ba"; g.beginPath(); g.arc(P(it.x), P(it.z), it.r / w.MAP * SZ, 0, Math.PI * 2); g.fill(); }
+      else if (it.k === "stairroof" || it.k === "saunaroof" || it.k === "stairhouse" || it.k === "sauna" || it.k === "drain" || it.k === "clothesline") continue;
+      else if (it.hw && it.hd) rect(it.x, it.z, it.hw, it.hd, it.k === "container" ? "#2c6172" : it.k === "saunawall" || it.k === "platform" || it.k === "counter" ? "#b9844e" : it.k === "locker" ? "#b6aa92" : "#556068");
+    }
+  }
   let mapT = 0;
   function drawMinimap(dt) {
     mapT -= dt; if (mapT > 0) return; mapT = MOBILE ? 0.12 : 0.08;   // 폰은 지도 다시 그리기를 조금 드물게(초당 8번)
     const cv = $("minimap"), g = cv.getContext("2d"), W = cv.width, w = st.world;
-    const baseBig = st.duel ? 48 : (w.town ? 150 : 285);
-    const viewR = mapBig ? baseBig / mapZoom : (st.duel ? 44 : (w.town ? 70 : 90));
+    const dm = st.duel ? S.duelMapOf(st) : null;
+    const baseBig = dm ? dm.r0 + 10 : (w.town ? 150 : 285);
+    const viewR = mapBig ? baseBig / mapZoom : (dm ? dm.r0 + 6 : (w.town ? 70 : 90));
     const px0 = player.alive ? player.x : (spectate ? spectate.x : player.x), pz0 = player.alive ? player.z : (spectate ? spectate.z : player.z);
     const zFocus = mapBig ? 1 - 1 / mapZoom : 1;
-    const cx = st.duel ? S.DUEL.CX + (px0 - S.DUEL.CX) * (mapBig ? zFocus : 0.25) : px0 * zFocus;
-    const cz = st.duel ? S.DUEL.CZ + (pz0 - S.DUEL.CZ) * (mapBig ? zFocus : 0.25) : pz0 * zFocus;
+    const cx = dm ? dm.cx + (px0 - dm.cx) * (mapBig ? zFocus : 0.25) : px0 * zFocus;
+    const cz = dm ? dm.cz + (pz0 - dm.cz) * (mapBig ? zFocus : 0.25) : pz0 * zFocus;
     const sc = W / (viewR * 2);
     const toX = x => (x - cx) * sc + W / 2, toY = z => (z - cz) * sc + W / 2;
     g.fillStyle = "#12485a"; g.fillRect(0, 0, W, W);
@@ -5397,9 +5417,10 @@ vec3 isleSkin(vec3 c, out float met) {
   function stepSound(f, spd) {
     const w = st.world, gh = S.heightAt(w, f.x, f.z);
     if (-gh > 0.15 && f.y < 0.3) return { range: 22, surf: "water" };
+    if (w.arena && w.arena.pools && w.arena.pools.some(r => f.x > r[0] && f.x < r[1] && f.z > r[2] && f.z < r[3])) return { range: 22, surf: "water" };
     const range = f.quiet ? 0 : f.sprint ? 26 : f.ads ? 10 : 18;   // island-sim noiseRange 와 같은 표(봇이 듣는 거리 = 내가 듣는 거리)
     const inRoom = S.roomAt && S.roomAt(w, f.x, f.z, 0) >= 0;
-    const surf = inRoom ? "wood" : w.town ? "stone" : f.y - gh > 0.4 ? "wood" : "soft";   // 집 안 = 나무 마루, 소금장터 길·옥상 = 돌, 섬 = 풀·모래(상자·바위 위 = 나무)
+    const surf = inRoom ? "wood" : (w.town || w.arena) ? "stone" : f.y - gh > 0.4 ? "wood" : "soft";   // 집 안 = 나무 마루, 소금장터 길·옥상 = 돌, 섬 = 풀·모래(상자·바위 위 = 나무)
     return { range, surf };
   }
   // 소리 난 곳의 방향: pan 좌우(-1 왼쪽 ~ 1 오른쪽) · back 0~1(뒤일수록) · thru = 높이 차 2.2m 넘음(위·아래층)
@@ -5476,7 +5497,8 @@ vec3 isleSkin(vec3 c, out float met) {
       // 물 평면과 완만한 모래사장이 서로 앞뒤를 다퉈 물가 선이 매 프레임 춤춘다 → 첫 화면에서만 near 3m(정밀도 ~0.006m).
       if (camera.near !== 3) { camera.near = 3; camera.updateProjectionMatrix(); }
       const a = t * 0.04;
-      if (st && st.world.town) { camera.position.set(Math.cos(a) * 175, 62, Math.sin(a) * 160 - 6); camera.lookAt(0, 2, -6); }   // 소금장터: 마을 위를 낮게
+      if (st && st.world.arena) { const A = st.world.arena, rr = A.kind === "bath" ? 18 : 48; camera.position.set(Math.cos(a) * rr, A.G + (A.kind === "bath" ? 4.0 : 20), Math.sin(a) * rr); camera.lookAt(0, A.G + 1.2, 0); }
+      else if (st && st.world.town) { camera.position.set(Math.cos(a) * 175, 62, Math.sin(a) * 160 - 6); camera.lookAt(0, 2, -6); }   // 소금장터: 마을 위를 낮게
       else { camera.position.set(Math.cos(a) * 265, 82, Math.sin(a) * 265);
       camera.lookAt(0, 4, 0); }
     }
@@ -5595,7 +5617,7 @@ vec3 isleSkin(vec3 c, out float met) {
     botHp(i) { const b = st.fighters[i]; return b ? b.hp : null; },
     advance(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { S.step(st, 1 / 60); kickRecover(1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return st.time; },
     shots() { return shotsFired; },
-    state() { if (!st || !st.world || !player) return { ready: false, started, seed: window.__isleSeed == null ? null : window.__isleSeed }; return { ready: true, seed: st.seed, mode: st.mode, duel: st.duel ? { round: st.duel.round, stage: st.duel.stage, t: +st.duel.t.toFixed(2), rt: +st.duel.rt.toFixed(2), score: st.duel.score.slice() } : null, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
+    state() { if (!st || !st.world || !player) return { ready: false, started, seed: window.__isleSeed == null ? null : window.__isleSeed }; return { ready: true, seed: st.seed, mode: st.mode, duel: st.duel ? { map: st.duel.map, round: st.duel.round, stage: st.duel.stage, t: +st.duel.t.toFixed(2), rt: +st.duel.rt.toFixed(2), score: st.duel.score.slice() } : null, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
     teleport(x, z, faceX, faceZ) { player.x = x; player.z = z; player.y = S.groundAt(st.world, x, z, 99); player.vy = 0; player.fallT = 0; player.onGround = true; if (faceX != null) yaw = Math.atan2(-(faceX - x), -(faceZ - z)); return [player.x, player.y, player.z]; },
     look(y, p) { if (y != null && isFinite(y)) yaw = y; if (p != null && isFinite(p)) pitch = p; },
     step(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) S.step(st, 1 / 60); processEvents(); return st.time; },

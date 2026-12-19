@@ -656,7 +656,8 @@ body.mob #armor-badge svg { width: 11px; height: 11px; }
   body.mob #start .how { padding: 4px 12px; }
 }
 #mode-box:not(.team) #loadp-btn, #mode-box:not(.team) #loads-btn { display: none; }   /* 12/16 팀전에서만 시작 무기 고르기 */
-#mode-box.duel #map-btn, #mode-box.duel #rule-btn { display: none; }   /* 12/19 결투장: 소금장터 느티나무 마당 고정 */
+#mode-box.duel #map-btn, #mode-box.duel #rule-btn { display: none; }   /* 12/19 결투장: 맵·규칙 대신 결투장 고르기 */
+#mode-box:not(.duel) #dmap-btn { display: none; }
 #mode-seg { flex-wrap: wrap; justify-content: center; }
 
 /* 12/19 결투장 상단 점수판 + 3초 준비 카운트다운 */
