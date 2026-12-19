@@ -9,13 +9,15 @@
   "use strict";
   const QS = new URLSearchParams(location.search);
   const core = () => window.__isleCore, SIM = () => window.ISLE_SIM;
-  const NET = window.ISLE_NET = { active: false, role: null, guestStep, hostInputs, hostAfter };
+  const NET = window.ISLE_NET = { active: false, role: null, guestStep, hostInputs, hostAfter, leave: () => leaveRoom() };
   NET.loadChanged = () => { if (ws && !NET.active) sendCos(); };   // 팀전 시작 무기를 바꾸면 방 사람들에게 다시 알림
   NET.alpha = () => Math.max(0, Math.min(1, acc * 60));   // 그림 보간: 다음 계산까지 남은 비율(island.js riApply)
   let ws = null, myId = null, hostId = null, code = "", nick = "", peers = [], H = [], seed = 0, openSent = false, lbWait = false;
-  // 팀전(12/13): 방장이 방식(혼자/듀오/4대4)을 고름. 팀 = 방 목록 순서대로(친구끼리 앞자리부터 한 팀), 빈 자리는 봇
-  let mode = (() => { try { const m = localStorage.getItem("isleMode"); if (m === "duo" || m === "squad4") return m; } catch (e) {} return "ffa"; })(), lbOrder = null;
-  const TEAM_SZ = { ffa: 1, duo: 2, squad4: 4 }, MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4" }, MODE_DESC = { ffa: "8명 각자", duo: "2명씩 4팀", squad4: "4명씩 2팀" };
+  // 팀전(12/13): 방장이 방식(혼자/듀오/4대4/결투 1대1·2대2)을 고름. 팀 = 방 목록 순서대로(친구끼리 앞자리부터 한 팀), 빈 자리는 봇
+  let mode = (() => { try { const m = localStorage.getItem("isleMode"); if (m === "duo" || m === "squad4" || m === "duel1" || m === "duel2") return m; } catch (e) {} return "ffa"; })(), lbOrder = null;
+  const TEAM_SZ = { ffa: 1, duo: 2, squad4: 4, duel1: 1, duel2: 2 }, MODE_NAME = { ffa: "혼자", duo: "듀오", squad4: "4대4", duel1: "결투 1대1", duel2: "결투 2대2" }, MODE_DESC = { ffa: "8명 각자", duo: "2명씩 4팀", squad4: "4명씩 2팀", duel1: "1대1 · 먼저 4승", duel2: "2대2 · 먼저 4승" };
+  const isDuelM = m => m === "duel1" || m === "duel2";
+  const capOf = m => m === "duel1" ? 2 : m === "duel2" ? 4 : 8;
   const TEAM_COL = ["#3fe0c5", "#ff8a6a", "#ffd36b", "#c9a2ff"];
   // 12/15 날씨(같은 섬 변형): 방장이 고름(랜덤이면 시작할 때 하나로 정해 {k:"start", v} 로 보냄 → 모두 같은 하늘). 예전 손님은 v 를 모르고 한낮으로 봄(판 규칙은 같음)
   const VARS = ["rnd", "day", "dawn", "sunset", "rain"], VAR_NAME = { rnd: "랜덤", day: "한낮", dawn: "새벽", sunset: "노을", rain: "비안개" };
@@ -23,7 +25,7 @@
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
   // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
-  const PROTO = 8;   // 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
+  const PROTO = 9;   // 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
   function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   // r3(12/16 감독관): 로비 dev 통에 pv 를 실어 보냄. 방장은 번호가 다른 사람을 계산 방장 후보·사람 명단(H)에서 빼고(그 자리는 봇) 로비에 '새로고침 필요'.
   // 예전 판(pv 없음 = 0)은 섬이면 같이 놀 수 있음(섬 만드는 법은 그대로). 아직 dev 를 못 받은 사람은 일단 넣고, 시작을 거절하면 {k:"nostart"} → 봇.
@@ -128,7 +130,7 @@
     again && again.addEventListener("click", ev => {
       if (!NET.active) return;
       ev.stopImmediatePropagation(); ev.preventDefault();
-      if (hostId === myId) { const st = core().st(); if (st && !st.over) { again.textContent = "아직 싸우는 사람이 있어요 · 판이 끝나면 한 판 더"; return; } hostStart(); } else { again.textContent = "방장이 새 판을 열면 바로 시작"; again.disabled = true; }
+      if (hostId === myId) { const st = core().st(); if (st && !st.over) { again.textContent = "아직 싸우는 사람이 있어요 · 판이 끝나면 한 판 더"; return; } hostStart(); } else { again.textContent = isDuelM(mode) ? "방장이 재대결을 누르면 바로 시작" : "방장이 새 판을 열면 바로 시작"; again.disabled = true; }
     }, true);
   }
   const $ = id => document.getElementById(id);
@@ -227,27 +229,28 @@
   function waitNote() {   // 방장 결과 화면: 판이 끝난 뒤 새로 들어와 기다리는 사람 수를 '한 판 더' 단추에 보임(12/15)
     const ag = $("btn-again"), st = core() && core().st(); if (!ag || hostId !== myId || !st || !st.over) return;
     const n = peers.filter(p => !H.some(h => h[0] === p.id)).length;
-    ag.textContent = n ? `한 판 더 · 새로 온 친구 ${n}명이 기다려요` : "한 판 더";
+    const baseLbl = isDuelM(mode) ? "재대결" : "한 판 더";
+    ag.textContent = n ? `${baseLbl} · 새로 온 친구 ${n}명이 기다려요` : baseLbl;
   }
   function loadRow() {   // 12/16 팀전 시작 무기(누구나 자기 것)
     const c = core(), W = SIM().WEAPONS, a = (c && c.loadCode ? c.loadCode() : "rifle.pistol").split(".");
     return `<div class="seg"><button id="lb-lp" class="on">주무기 · ${W[a[0]].kind} ›</button><button id="lb-ls" class="on">보조무기 · ${W[a[1]].kind} ›</button></div>`;
   }
   function lobbyView() {
-    const isHost = hostId === myId, list = roster(), sz = TEAM_SZ[mode] || 1;
+    const isHost = hostId === myId, cap = capOf(mode), duel = isDuelM(mode), list = roster(), sz = TEAM_SZ[mode] || 1;
     const teamOf = i => Math.floor(i / sz), myTeam = teamOf(Math.max(0, list.findIndex(p => p.id === myId)));
-    const tm = i => sz > 1 ? `<b class="tm" style="background:${TEAM_COL[teamOf(i) % 4]}">팀 ${teamOf(i) + 1}</b>` : "";
-    const bots = 8 - list.filter(p => !pvBad(p.id)).length;
-    const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div><div class="seg"><button id="lb-map" class="on">맵 · ${MAP_NAME[mp]} ›</button><button id="lb-rule" class="on">규칙 · ${RULE_NAME[rule]} ›</button><button id="lb-var" class="on">날씨 · ${VAR_NAME[vr]} ›</button></div>` : "";
-    show(`<div class="hint">친구를 부르려면 링크를 보내거나 코드를 알려 주세요 · 최대 8명(빈 자리는 봇)</div><div class="code">${code}</div><div class="row"><button class="ghost" id="lb-link">초대 링크 보내기</button></div>
-      ${pick}${sz > 1 ? loadRow() : ""}<div class="modeline">맵: ${MAP_NAME[mp]} · 방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]} · 규칙: ${RULE_NAME[rule]} · 날씨: ${VAR_NAME[vr]}${sz > 1 ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
-      <ul>${list.map((p, i) => `<li>${tm(i)}${esc(p.name)}${p.id === hostId ? "<i>방장</i>" : ""}${p.id === myId ? "<i>나</i>" : ""}${pvBad(p.id) ? '<i class="pvx">새로고침 필요 · 이번 판은 봇이 대신</i>' : ""}</li>`).join("")}${bots > 0 ? `<li class="bot">${sz > 1 ? "남은 자리" : ""} 봇 ${bots}명${sz > 1 ? " (팀 빈자리를 채움)" : ""}</li>` : ""}</ul>
-      <div class="row">${isHost ? '<button class="go" id="lb-start">시작</button>' : `<div class="hint">${lbWait ? "방장이 앞 판 결과를 보고 있어요 · '한 판 더'를 누르면 같이 시작해요" : "방장이 시작하면 바로 섬으로 갑니다"}</div>`}<button class="ghost" id="lb-leave">나가기</button></div>`);
+    const tm = i => (sz > 1 || duel) && i < cap ? `<b class="tm" style="background:${TEAM_COL[teamOf(i) % 4]}">팀 ${teamOf(i) + 1}</b>` : "";
+    const bots = Math.max(0, cap - Math.min(cap, list.filter(p => !pvBad(p.id)).length));
+    const pick = isHost ? `<div class="seg" id="lb-mode">${["ffa", "duo", "squad4", "duel1", "duel2"].map(m => `<button data-m="${m}" class="${m === mode ? "on" : ""}">${MODE_NAME[m]}</button>`).join("")}</div><div class="seg">${duel ? "" : `<button id="lb-map" class="on">맵 · ${MAP_NAME[mp]} ›</button><button id="lb-rule" class="on">규칙 · ${RULE_NAME[rule]} ›</button>`}<button id="lb-var" class="on">날씨 · ${VAR_NAME[vr]} ›</button></div>` : "";
+    show(`<div class="hint">친구를 부르려면 링크를 보내거나 코드를 알려 주세요 · 최대 ${cap}명(빈 자리는 봇)</div><div class="code">${code}</div><div class="row"><button class="ghost" id="lb-link">초대 링크 보내기</button></div>
+      ${pick}${sz > 1 || duel ? loadRow() : ""}<div class="modeline">${duel ? "무대: 느티나무 마당" : `맵: ${MAP_NAME[mp]}`} · 방식: ${MODE_NAME[mode]} · ${MODE_DESC[mode]}${duel ? "" : ` · 규칙: ${RULE_NAME[rule]}`} · 날씨: ${VAR_NAME[vr]}${sz > 1 || duel ? ` · 나는 <span style="color:${TEAM_COL[myTeam % 4]}">팀 ${myTeam + 1}</span>` : ""}</div>
+      <ul>${list.map((p, i) => `<li>${tm(i)}${esc(p.name)}${p.id === hostId ? "<i>방장</i>" : ""}${p.id === myId ? "<i>나</i>" : ""}${i >= cap ? '<i class="pvx">정원 초과 · 다음 판 대기</i>' : ""}${pvBad(p.id) ? '<i class="pvx">새로고침 필요 · 이번 판은 봇이 대신</i>' : ""}</li>`).join("")}${bots > 0 ? `<li class="bot">${sz > 1 || duel ? "남은 자리" : ""} 봇 ${bots}명${sz > 1 || duel ? " (팀 빈자리를 채움)" : ""}</li>` : ""}</ul>
+      <div class="row">${isHost ? '<button class="go" id="lb-start">시작</button>' : `<div class="hint">${lbWait ? "방장이 앞 판 결과를 보고 있어요 · '한 판 더'를 누르면 같이 시작해요" : "방장이 시작하면 바로 시작합니다"}</div>`}<button class="ghost" id="lb-leave">나가기</button></div>`);
     if (isHost) {
       $("lb-start").onclick = hostStart;
       $("lb-mode").querySelectorAll("button").forEach(b => b.onclick = () => { mode = b.dataset.m; try { localStorage.setItem("isleMode", mode); } catch (e) {} sendLobby(); lobbyView(); });
-      $("lb-map").onclick = () => { mp = MAPS[(MAPS.indexOf(mp) + 1) % MAPS.length]; try { localStorage.setItem("isleMap", mp); } catch (e) {} sendLobby(); lobbyView(); };
-      $("lb-rule").onclick = () => { rule = RULES[(RULES.indexOf(rule) + 1) % RULES.length]; try { localStorage.setItem("isleRule", rule); } catch (e) {} sendLobby(); lobbyView(); };
+      if ($("lb-map")) $("lb-map").onclick = () => { mp = MAPS[(MAPS.indexOf(mp) + 1) % MAPS.length]; try { localStorage.setItem("isleMap", mp); } catch (e) {} sendLobby(); lobbyView(); };
+      if ($("lb-rule")) $("lb-rule").onclick = () => { rule = RULES[(RULES.indexOf(rule) + 1) % RULES.length]; try { localStorage.setItem("isleRule", rule); } catch (e) {} sendLobby(); lobbyView(); };
       $("lb-var").onclick = () => { vr = VARS[(VARS.indexOf(vr) + 1) % VARS.length]; try { localStorage.setItem("isleVar", vr); } catch (e) {} sendLobby(); lobbyView(); };
     }
     for (const k of ["p", "s"]) { const b = $("lb-l" + k); if (b) b.onclick = () => { const c = core(); if (c && c.cycleLoad) { c.cycleLoad(k); sendCos(); lobbyView(lbOrder); } }; }
@@ -315,7 +318,7 @@
   }
   function hostStart() {
     if (hostId !== myId) return;
-    H = roster().filter(p => !pvBad(p.id)).map(p => [p.id, p.name]);   // 판 번호가 다른 사람은 빼고 봇으로
+    H = roster().filter(p => !pvBad(p.id)).slice(0, capOf(mode)).map(p => [p.id, p.name]);   // 판 번호가 다른 사람·정원 초과 빼고 봇으로
     seed = (Math.random() * 1e9) >>> 0;
     const v = vr === "rnd" ? VARS[1 + Math.floor(Math.random() * (VARS.length - 1))] : vr;
     // 12/16 계산 방장 = 방에서 가장 좋은 기기(같으면 방장). 점수를 못 받은 사람(예전 판)이 있으면 방장이 그대로
@@ -323,8 +326,9 @@
     // 계산 방장 후보는 나와 판 번호가 똑같은 사람만(예전 판·모르는 사람은 후보 아님)
     const D = H.map(h => devMap[h[0]]), sh = D.some(x => x == null) ? myId : H.reduce((b, h, i) => D[i] > devMap[b] && pvOf(h[0]) === PROTO ? h[0] : b, myId);
     touchMap[myId] = MY_TOUCH; const T = H.map(h => touchMap[h[0]] ? 1 : 0);
-    openSent = false; send({ k: "start", seed, H, m: mode, v, r: rule, sh, D, mp, pv: PROTO, T });
-    begin(seed, H, mode, v, rule, sh, D, mp, T);
+    const useMp = isDuelM(mode) ? "town" : mp, useR = isDuelM(mode) ? "" : rule;
+    openSent = false; send({ k: "start", seed, H, m: mode, v, r: useR, sh, D, mp: useMp, pv: PROTO, T });
+    begin(seed, H, mode, v, useR, sh, D, useMp, T);
   }
   function begin(sd, list, m, v, r, sh, D, p, T) {
     rule = RULES.includes(r) ? r : "";
@@ -339,12 +343,12 @@
     guests.clear(); H.forEach((h, i) => { if (h[0] !== simHost) guests.set(h[0], { idx: i, inp: null, q: -1, one: {}, mk: null, mT: 0, shots: 0 }); });
     evQ = []; hist = []; corr = { x: 0, z: 0 }; srvMe = null; ackQ = -1; pend = null; acc = 0; inSeq = 0; sendT = snapT = 0; snapOff = null;
     hideLobby();
-    const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = hostId === myId ? "한 판 더" : "다시 하기"; }
+    const again = $("btn-again"); if (again) { again.disabled = false; again.textContent = isDuelM(mode) ? (hostId === myId ? "재대결" : "방장 재대결 대기") : (hostId === myId ? "한 판 더" : "다시 하기"); }
     c.newMatch(sd, { humans: H.map(h => h[1]), me, mode, rule, map: mp, cos: H.map(h => cosMap[h[0]] || ""), loadout: H.map(h => h[0] === myId ? c.loadCode() : loMap[h[0]] || ""), touch: Array.isArray(T) ? T.map(x => x ? 1 : 0) : H.map(() => 0), v: VAR_NAME[v] && v !== "rnd" ? v : "day" });
     if (NET.role === "guest") { const st = c.st(); st.guest = true; st.fighters.forEach(f => { f._buf = []; }); }
     c.startPlay();
-    const sz = TEAM_SZ[mode];
-    c.banner((sz > 1 ? `같이 하기 · ${MODE_NAME[mode]}` : "같이 하기") + (mp ? ` · ${MAP_NAME[mp]}` : "") + (rule ? ` · ${RULE_NAME[rule]}` : ""), `방 ${code} · 사람 ${H.length}명 + 봇 ${8 - H.length}` + (sz > 1 ? ` · 나는 팀 ${Math.floor(me / sz) + 1} · 청록 = 우리 편` : ""), 4);
+    const sz = TEAM_SZ[mode], duel = isDuelM(mode), cap = capOf(mode);
+    c.banner((sz > 1 || duel ? `같이 하기 · ${MODE_NAME[mode]}` : "같이 하기") + (!duel && mp ? ` · ${MAP_NAME[mp]}` : "") + (!duel && rule ? ` · ${RULE_NAME[rule]}` : ""), `방 ${code} · 사람 ${H.length}명 + 봇 ${Math.max(0, cap - H.length)}` + (sz > 1 || duel ? ` · 나는 팀 ${Math.floor(me / sz) + 1}` : ""), 4);
   }
   function endByLeave(t) {
     NET.active = false; NET.role = null;
@@ -534,6 +538,7 @@
     });
     const z = st.zone;
     const snap = { k: "s", t: st.time, n: st.aliveCount, tn: st.teamsLeft, F, Z: [z.x, z.z, z.r, z.tx, z.tz, z.tr, z.stage === "shrink" ? 1 : 0, z.t, z.phase, z.fx, z.fz, z.fr, z.dps], G: st.grenades.slice(0, 40).map(g => g.kind === "smoke" ? [g.id, g.x, g.y, g.z, 1] : [g.id, g.x, g.y, g.z]) };
+    if (st.duel) { const d = st.duel; snap.D = [d.round, d.stage === "prep" ? 0 : d.stage === "fight" ? 1 : 2, Math.round(d.t * 10) / 10, Math.round(d.rt * 10) / 10, d.score[0], d.score[1], d.side]; }
     // 12/16 연막탄 구름: [id, x, z, 나이](소수 한 자리) — 16개라도 ≈0.4천 자
     if (st.smokes && st.smokes.length) snap.SM = st.smokes.map(c => [c.id, Math.round(c.x * 10) / 10, Math.round(c.z * 10) / 10, Math.round((st.time - c.t0) * 10) / 10]);
     // 탈것(12/13): [x·10, z·10, y·10, 방향·100, 속도·10, 체력, 꺾음·10, 자리(9진수: 사람 번호+1)] — 14대 ≈ 0.5천 자
@@ -559,7 +564,7 @@
       const mk = J([f.slots.map(sl => sl && [sl.w, sl.tier]), mag, f.cur, f.ammo, f.frags, f.smokes, f.healUsed ? -1 : f.bandages, f.reloadT > 0, f.healT > 0, f.fallT > 0, f.kills, f.placement, f.killedBy, f.killInfo || null]);
       if (mk === g.mk && g.mT < M_SYNC) continue;
       g.mk = mk; g.mT = 0; g.shots = 0;
-      send({ k: "m", to: id, d: [f.slots, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT, f.healT, f.fallT, f.kills, f.dmgDone, f.placement, f.killedBy, f.killInfo || null, f.fireCd, f.smokes] });
+      send({ k: "m", to: id, d: [f.slots, f.cur, f.ammo, f.frags, f.healUsed ? -1 : f.bandages, f.reloadT, f.healT, f.fallT, f.kills, f.dmgDone, f.placement, f.killedBy, f.killInfo || null, f.fireCd, f.smokes, f.shotsFired || 0, f.shotsHit || 0] });
     }
   }
 
@@ -574,7 +579,9 @@
       if (e.type === "end" && e.team != null) { st.winTeam = e.team; st.teamPlace[e.team] = 1; st.fighters.forEach(f => { if (f.team === e.team) f.placement = 1; }); }
       if (e.type === "revived") { const tg = st.fighters[e.f]; if (tg) { tg.downed = false; tg.reviveT = 0; tg.revivedOnce = true; } }
       if (e.type === "kill") { const f = st.fighters[e.tgt]; if (f) { f.alive = false; f.downed = false; f.deathT = st.time; if (!st.teamMode) f.placement = e.place; if (e.att >= 0) { f.killedBy = e.att; const a = st.fighters[e.att]; if (a) a.kills = (a.kills || 0) + (e.att === me ? 0 : 1); } f.killInfo = { w: e.how === "zone" ? "zone" : (e.w || null), dist: e.dist || 0, hits: e.hits || 0, heads: e.heads || 0, pen: !!e.pen, ax: e.ax != null ? e.ax : null, az: e.az != null ? e.az : null }; } }
-      if (e.type === "end") { st.over = true; st.winner = e.winner; }
+      if (e.type === "duelPrep" && st.duel) { st.duel.round = e.round; st.duel.stage = "prep"; st.duel.t = e.t || 3; st.duel.side = e.side || 0; if (e.score) st.duel.score = e.score.slice(); pendSnap = true; hist = []; corr.x = corr.z = 0; st.fighters.forEach(f => { f.alive = true; f.hp = 100; f.armor = 50; f._buf = []; }); }
+      if (e.type === "duelRoundEnd" && st.duel) { st.duel.stage = "end"; st.duel.t = 2; if (e.score) st.duel.score = e.score.slice(); st.duel.rounds.push({ round: e.round, win: e.winTeam, reason: e.reason }); }
+      if (e.type === "end") { st.over = true; st.winner = e.winner; if (e.score && st.duel) st.duel.score = e.score.slice(); }
       if (e.type === "hit" && e.tgt === me && !e.zone) { const mf = st.fighters[me]; if (mf && !mf.downed) mf.slowT = 0.3; }
       if (e.type === "shot" && e.f === me) { const f = st.fighters[me], sl = f && f.slots[f.cur], W = SIM().WEAPONS[e.w]; if (sl && sl.mag > 0) sl.mag--; if (W) f.fireCd = 60 / W.rpm; if (f) { f.rcK = Math.min(60, (f.rcK || 0) + 1); f.rcT = 0; f.bloom = Math.min(0.035, (f.bloom || 0) + (W && W.auto ? 0.0035 : 0.008)); } }   // 12/17 내 반동 무늬 칸(조준점 오름)도 바로 · 탄창은 m 을 기다리지 않고 바로(방장은 이 몫은 m 을 다시 안 보냄)
       st.events.push(e);
@@ -588,6 +595,7 @@
     if (snapOff == null || Math.abs(arr - ht - snapOff) > 1500) snapOff = arr - ht; else snapOff = Math.min(arr - ht, snapOff + 0.6);
     const now = ht + snapOff;
     st.time = o.t; st.aliveCount = o.n; if (o.tn != null) st.teamsLeft = o.tn;
+    if (o.D && st.duel) { const D = o.D; st.duel.round = D[0]; st.duel.stage = D[1] === 0 ? "prep" : D[1] === 1 ? "fight" : "end"; st.duel.t = D[2]; st.duel.rt = D[3]; st.duel.score[0] = D[4]; st.duel.score[1] = D[5]; st.duel.side = D[6]; }
     const Z = o.Z, z = st.zone; if (Z) { z.x = Z[0]; z.z = Z[1]; z.r = Z[2]; z.tx = Z[3]; z.tz = Z[4]; z.tr = Z[5]; z.stage = Z[6] ? "shrink" : "wait"; z.t = Z[7]; z.phase = Z[8]; z.fx = Z[9]; z.fz = Z[10]; z.fr = Z[11]; z.dps = Z[12]; }
     st.grenades = (o.G || []).map(g => g[4] === 1 ? { id: g[0], x: g[1], y: g[2], z: g[3], kind: "smoke" } : { id: g[0], x: g[1], y: g[2], z: g[3] });
     { const old = st.smokes || [], S = SIM();   // 연기 구름(손님 쪽 봇은 없지만 이름표 가림·그림에 씀)
@@ -597,6 +605,7 @@
       const f = st.fighters[i]; if (!f) return;
       const fl = a[5];
       if (!(fl & 1) && f.alive) f.alive = false;
+      else if ((fl & 1) && !f.alive && st.duel) f.alive = true;
       f.hp = a[6]; f.armor = a[7];
       f.downed = !!(fl & 256) && f.alive; f.revivedOnce = !!(fl & 2048); if (a.length > 11) { f.team = a[11]; f.reviveT = a[12] || 0; f.revBy = a[13] == null ? -1 : a[13]; if (i !== me && a[14] != null) f.dmgDone = a[14]; }
       if (i === me) { if (fl & 1024) f.slowT = Math.max(f.slowT || 0, 0.12); srvMe = { x: a[0], y: a[1], z: a[2] }; if (pendSnap) { pendSnap = false; f.x = a[0]; f.y = a[1]; f.z = a[2]; f.vx = f.vz = f.vy = 0; } return; }
@@ -631,6 +640,7 @@
     f.slots = d[0]; f.cur = d[1]; f.ammo = d[2]; f.frags = d[3]; f.bandages = Math.max(0, d[4]); f.healUsed = d[4] < 0;   /* -1 = 이번 판 붕대 이미 씀 */ f.reloadT = d[5]; f.healT = d[6];
     if (d[7] <= 0 && f.fallT > 0 && srvMe) f.fallT = 0;   // 방장 쪽에서 이미 내려섰음
     f.kills = d[8]; f.dmgDone = d[9]; if (d[10] || !st_().teamMode) f.placement = d[10]; f.killedBy = d[11]; if (d[12]) f.killInfo = d[12]; f.fireCd = d[13]; f.smokes = d[14] | 0;
+    if (d[15] != null) f.shotsFired = d[15] | 0; if (d[16] != null) f.shotsHit = d[16] | 0;
     if (o.q != null) reconcile(+o.q);   // 예전 방장(m 에 q 를 싣던 판)과도 맞춤
   }
   function reconcile(q) {

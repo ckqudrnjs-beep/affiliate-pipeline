@@ -215,7 +215,7 @@ body.mob #out-warn, body.mob #drop-msg { top: 26%; font-size: 14px; }
 }
 
 /* 결과 화면이 뜨면 HUD 알림은 숨김 */
-body.result #banner, body.result #drop-msg, body.result #out-warn, body.result #prompt, body.result #center-msg, body.result #crosshair, body.result #death-recap { display: none !important; }
+body.result #banner, body.result #drop-msg, body.result #out-warn, body.result #prompt, body.result #center-msg, body.result #crosshair, body.result #death-recap, body.result #duel-bar, body.result #duel-count { display: none !important; }
 /* 휴대폰: 생존·밀물 칸을 지도 왼쪽으로(오른쪽 버튼과 안 겹치게) */
 body.mob #topright { display: grid; grid-template-columns: 96px 124px; grid-template-rows: auto auto 1fr; width: auto; column-gap: 6px; row-gap: 4px; }
 body.mob #minimap { grid-column: 2; grid-row: 1 / span 3; }
@@ -656,6 +656,25 @@ body.mob #armor-badge svg { width: 11px; height: 11px; }
   body.mob #start .how { padding: 4px 12px; }
 }
 #mode-box:not(.team) #loadp-btn, #mode-box:not(.team) #loads-btn { display: none; }   /* 12/16 팀전에서만 시작 무기 고르기 */
+#mode-box.duel #map-btn, #mode-box.duel #rule-btn { display: none; }   /* 12/19 결투장: 소금장터 느티나무 마당 고정 */
+#mode-seg { flex-wrap: wrap; justify-content: center; }
+
+/* 12/19 결투장 상단 점수판 + 3초 준비 카운트다운 */
+#duel-bar { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px; border-radius: 20px; background: rgba(6, 22, 28, .78); border: 1px solid rgba(255, 255, 255, .22); color: #fff; font-weight: 800; font-size: 16px; letter-spacing: .5px; box-shadow: 0 4px 16px rgba(0, 0, 0, .35); pointer-events: none; z-index: 6; white-space: nowrap; }
+#duel-bar.hidden { display: none; }
+#duel-bar .dl { color: #5fe0c8; }
+#duel-bar .ds { font-size: 22px; color: #ffd36b; font-variant-numeric: tabular-nums; padding: 0 4px; }
+#duel-bar .dr { color: #ff8a6a; }
+#duel-bar .dt { font-size: 12px; opacity: .8; padding: 2px 7px; border-radius: 10px; background: rgba(255, 255, 255, .12); }
+#duel-count { position: absolute; top: 36%; left: 50%; transform: translate(-50%, -50%); font-size: 76px; font-weight: 900; color: #fff8e6; text-shadow: 0 4px 0 rgba(12, 48, 56, .9), 0 0 28px rgba(255, 211, 107, .75); pointer-events: none; z-index: 12; }
+#duel-count.hidden { display: none; }
+#duel-count.go { font-size: 52px; color: #5fe0c8; text-shadow: 0 3px 0 rgba(8, 36, 40, .9), 0 0 24px rgba(95, 224, 200, .85); }
+body.mob #duel-bar { top: 36px; left: 42%; padding: 4px 12px; font-size: 13px; gap: 7px; }
+body.mob #duel-bar .ds { font-size: 17px; }
+body.mob #duel-count { font-size: 54px; top: 38%; }
+body.mob #duel-count.go { font-size: 38px; }
+#result.duel #btn-again { min-width: 196px; font-size: 21px; }
+#result .btns button.hidden { display: none; }
 
 /* 12/16 감도 설정 */
 #sens-open { position: absolute; top: 12px; left: 12px; width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35); background: var(--panel); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; pointer-events: auto; z-index: 5; }
