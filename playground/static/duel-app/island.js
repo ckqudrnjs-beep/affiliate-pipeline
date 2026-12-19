@@ -2723,8 +2723,19 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     }
     return out;
   }
+  // 12/19 BK '점프할 때 다리를 벌리고 뛰는 게 멋이 안 남': 뛰는 동작(run)의 한 걸음 자세를 천천히 오가는 짧은 조각을 점프로 씀(다리 앞뒤로, 옆으로 안 벌림)
+  function jumpAct(rig) {
+    const a = rig.actions;
+    if (a._jp !== undefined) return a._jp;
+    a._jp = null;
+    try { const run = a.run && rig.mixer && a.run.getClip(); if (run && THREE.AnimationUtils) { const fps = 30, n = Math.max(2, Math.round(run.duration * fps)), f0 = Math.round(n * JUMP_F0), f1 = Math.min(n, f0 + 3); const c = THREE.AnimationUtils.subclip(run, "isleJumpPose", f0, f1, fps); const act = rig.mixer.clipAction(c); act.setLoop(THREE.LoopPingPong, Infinity); act.timeScale = 0.25; a._jp = act; } } catch (e) {}
+    return a._jp;
+  }
+  const JUMP_F0 = Math.min(0.9, Math.max(0, +(QS.get("jf0") || 0.05)));   // 걸음 중 어느 자세를 쓸지(시험용 ?jf0=)
   function playAnim(fv, name) {
     const a = fv.rig.actions; if (!a || fv.anim === name || !a[name]) return;
+    if (name === "jump") { const j = jumpAct(fv.rig); if (j) { const prev = a[fv.anim]; j.reset().fadeIn(0.12).play(); if (prev && prev !== j) prev.fadeOut(0.12); fv.anim = name; fv._jpOn = true; return; } }
+    if (fv._jpOn && a._jp) { a._jp.fadeOut(0.18); fv._jpOn = false; }
     const prev = a[fv.anim];
     a[name].reset().fadeIn(0.18).play();
     if (prev && prev !== a[name]) prev.fadeOut(0.18);
