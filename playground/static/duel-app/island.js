@@ -463,10 +463,58 @@ ${orig}
   // 시작 화면: 화질 고르기(자동·높음·낮음). 바꾸면 다시 불러옴(안티에일리어싱·섬 무게는 처음에 정해짐)
   // 12/14 폰 렉: 총소리 파형은 처음 쏠 때 만들어져 첫 발마다 잠깐 멈췄음(폰에서 수십 ms) → 판 시작 뒤 한 종류씩 미리 만듦(들리지 않을 만큼 먼 소리로)
   let gunAudioWarm = false;
-  // 12/16 BK '마우스 감도 조절 및 옵션': 감도(PC 마우스·휴대폰 끌기 따로)·조준 감도·상하 반전. 기기에 저장(isleSens), 경기 중에도 ⚙ 로 바꿈
-  const SENS = { ms: 1, ts: 1, ad: 1, inv: false };
-  try { const o = JSON.parse(localStorage.getItem("isleSens") || "{}"); const cl = (v, a, b) => (typeof v === "number" && isFinite(v)) ? Math.max(a, Math.min(b, v)) : 1; SENS.ms = cl(o.ms, 0.3, 3); SENS.ts = cl(o.ts, 0.3, 3); SENS.ad = cl(o.ad, 0.5, 1.5); SENS.inv = o.inv === true; } catch (e) {}
+  // 12/16 BK '마우스 감도 조절 및 옵션' + 12/19 5차 E 폰 조작 도움(자동 사격 기본 켜짐 · 자이로 기본 꺼짐, PC 미적용)
+  const SENS = { ms: 1, ts: 1, ad: 1, inv: false, autoFire: true, gyro: false };
+  try {
+    const o = JSON.parse(localStorage.getItem("isleSens") || "{}");
+    const cl = (v, a, b) => (typeof v === "number" && isFinite(v)) ? Math.max(a, Math.min(b, v)) : 1;
+    SENS.ms = cl(o.ms, 0.3, 3); SENS.ts = cl(o.ts, 0.3, 3); SENS.ad = cl(o.ad, 0.5, 1.5);
+    SENS.inv = o.inv === true;
+    SENS.autoFire = o.autoFire === false ? false : true;
+    SENS.gyro = o.gyro === true && TOUCH;
+  } catch (e) {}
   const saveSens = () => { try { localStorage.setItem("isleSens", JSON.stringify(SENS)); } catch (e) {} };
+  // 12/19 5차 E(14): 폰 기울여 조준(자이로) — 기본 꺼짐, iOS 권한 요청 포함, 폰(터치)에서만 동작
+  const gyroSt = { on: false, a: null, b: null, g: null };
+  function wrapDeg(d) { while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
+  function onDeviceOrientation(ev) {
+    if (!TOUCH || !SENS.gyro || !started || !inMatch || !player || !player.alive || player.downed || document.hidden) { gyroSt.a = gyroSt.b = gyroSt.g = null; return; }
+    if (ev.alpha == null || ev.beta == null || ev.gamma == null) return;
+    if (gyroSt.a == null) { gyroSt.a = ev.alpha; gyroSt.b = ev.beta; gyroSt.g = ev.gamma; return; }
+    const da = wrapDeg(ev.alpha - gyroSt.a), db = wrapDeg(ev.beta - gyroSt.b), dg = wrapDeg(ev.gamma - gyroSt.g);
+    gyroSt.a = ev.alpha; gyroSt.b = ev.beta; gyroSt.g = ev.gamma;
+    if (Math.abs(da) > 25 || Math.abs(db) > 25 || Math.abs(dg) > 25) return;   // 센서 튐 무시
+    const ang = (screen.orientation && typeof screen.orientation.angle === "number") ? screen.orientation.angle : (typeof window.orientation === "number" ? window.orientation : 90);
+    const landSign = (ang === 270 || ang === -90) ? -1 : 1;
+    const rad = Math.PI / 180, sp = SENS.ts * (adsAmt > 0.3 ? SENS.ad : 1) * 1.15;
+    const dyaw = Math.max(-0.12, Math.min(0.12, da * rad * sp));
+    const dpitch = Math.max(-0.12, Math.min(0.12, (ang === 0 || ang === 180 ? db : dg * landSign) * rad * sp * (SENS.inv ? -1 : 1)));
+    if (Math.abs(dyaw) > 1e-4 || Math.abs(dpitch) > 1e-4) {
+      yaw += dyaw;
+      pitch = Math.max(-1.45, Math.min(1.45, pitch + dpitch));
+      touch.lookAt = performance.now();
+    }
+  }
+  function syncGyroListener(on) {
+    if (on && !gyroSt.on) { gyroSt.on = true; gyroSt.a = gyroSt.b = gyroSt.g = null; addEventListener("deviceorientation", onDeviceOrientation, true); }
+    else if (!on && gyroSt.on) { gyroSt.on = false; gyroSt.a = gyroSt.b = gyroSt.g = null; removeEventListener("deviceorientation", onDeviceOrientation, true); }
+  }
+  if (TOUCH && SENS.gyro && !(typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function")) syncGyroListener(true);
+  function toggleGyro(btn) {
+    if (!TOUCH) return;
+    const paintBtn = () => { if (btn) { btn.classList.toggle("on", SENS.gyro); btn.textContent = "기울여 조준(자이로) " + (SENS.gyro ? "켜짐" : "꺼짐"); } };
+    if (SENS.gyro) { SENS.gyro = false; syncGyroListener(false); saveSens(); paintBtn(); return; }
+    if (typeof DeviceOrientationEvent === "undefined") { showNotice("이 기기에서는 자이로 센서를 지원하지 않아요"); return; }
+    const enable = () => { SENS.gyro = true; syncGyroListener(true); saveSens(); paintBtn(); };
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+      try {
+        DeviceOrientationEvent.requestPermission().then(res => {
+          if (res === "granted") enable();
+          else showNotice("자이로 센서 권한이 거부되었어요");
+        }).catch(() => showNotice("자이로 센서 권한을 확인할 수 없어요"));
+      } catch (e) { showNotice("자이로 센서 권한을 확인할 수 없어요"); }
+    } else enable();
+  }
   // 12/19 5차 D: 코드로 그린 무기 옆모습 아이콘(새 이미지 파일 없음) + 소모품 아이콘
   const GUN_SVG = {
     rifle: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M6 16h18l5-4h48l3 2h14v-3h4v3h14v4H92v3H76l-3 2H59l5 14h-7l-5-14H40l-4 13h-7l3-13H24l-14 6H6z"/><rect x="36" y="8" width="22" height="3" rx="1" fill="currentColor" opacity=".75"/></svg>',
@@ -502,7 +550,9 @@ ${orig}
             ["M / F", "큰 지도 / FPS"], ["V / Esc", "운전 시점 / 설정"],
           ].map(([k, v]) => `<div><kbd>${k}</kbd><span>${v}</span></div>`).join("") + '</div>';
       pn.innerHTML = '<h3>설정</h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
-        `<button data-inv="1" class="${SENS.inv ? "on" : ""}">위아래 반전 ${SENS.inv ? "켜짐" : "꺼짐"}</button>` +
+        `<button data-inv="1" class="tog ${SENS.inv ? "on" : ""}">위아래 반전 ${SENS.inv ? "켜짐" : "꺼짐"}</button>` +
+        (TOUCH ? `<button data-af="1" class="tog ${SENS.autoFire ? "on" : ""}">자동 사격 ${SENS.autoFire ? "켜짐" : "꺼짐"}</button>` +
+                 `<button data-gyro="1" class="tog ${SENS.gyro ? "on" : ""}">기울여 조준(자이로) ${SENS.gyro ? "켜짐" : "꺼짐"}</button>` : "") +
         `<div class="keys-sec"><h4>조작 키</h4>${keyRows}</div>` +
         `<div class="row"><button data-reset="1">처음대로</button><button data-close="1" class="ok">닫기</button></div>`;
       document.body.appendChild(pn);
@@ -510,7 +560,16 @@ ${orig}
       pn.addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; SENS[k] = +e.target.value; paint(); saveSens(); });
       pn.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
         if (b.dataset.inv) { SENS.inv = !SENS.inv; b.classList.toggle("on", SENS.inv); b.textContent = "위아래 반전 " + (SENS.inv ? "켜짐" : "꺼짐"); saveSens(); }
-        if (b.dataset.reset) { SENS.ms = SENS.ts = SENS.ad = 1; SENS.inv = false; pn.querySelectorAll("input[data-k]").forEach(i => { i.value = 1; }); const ib = pn.querySelector("[data-inv]"); ib.classList.remove("on"); ib.textContent = "위아래 반전 꺼짐"; paint(); saveSens(); }
+        if (b.dataset.af) { SENS.autoFire = !SENS.autoFire; b.classList.toggle("on", SENS.autoFire); b.textContent = "자동 사격 " + (SENS.autoFire ? "켜짐" : "꺼짐"); saveSens(); }
+        if (b.dataset.gyro) { toggleGyro(b); return; }
+        if (b.dataset.reset) {
+          SENS.ms = SENS.ts = SENS.ad = 1; SENS.inv = false; SENS.autoFire = true; SENS.gyro = false; syncGyroListener(false);
+          pn.querySelectorAll("input[data-k]").forEach(i => { i.value = 1; });
+          const ib = pn.querySelector("[data-inv]"); if (ib) { ib.classList.remove("on"); ib.textContent = "위아래 반전 꺼짐"; }
+          const af = pn.querySelector("[data-af]"); if (af) { af.classList.add("on"); af.textContent = "자동 사격 켜짐"; }
+          const gy = pn.querySelector("[data-gyro]"); if (gy) { gy.classList.remove("on"); gy.textContent = "기울여 조준(자이로) 꺼짐"; }
+          paint(); saveSens();
+        }
         if (b.dataset.close) sensPanel(false); });
       ["mousedown", "touchstart", "touchmove", "touchend"].forEach(t => pn.addEventListener(t, e => e.stopPropagation(), { passive: true }));
       paint();
@@ -3993,7 +4052,7 @@ vec3 isleSkin(vec3 c, out float met) {
     inp.mx = mx; inp.mz = mz;
     // 반동이 조준에 들어감(쏠 때 위로 튐 → 천천히 돌아옴)
     inp.yaw = yaw + yawKick; inp.pitch = pitch + pitchKick;
-    inp.fire = mouseDown || touch.fire || firePress; firePress = false;
+    inp.fire = mouseDown || touch.fire || firePress || shouldAutoFire(); firePress = false;
     inp.ads = rmb || touch.ads;
     inp.sprint = !!keys.ShiftLeft || !!keys.ShiftRight || !!touch.sprint;
     inp.walk = !!keys.KeyX;   // 12/17 조용히 걷기(누르고 있기). 휴대폰은 스틱을 살살(55% 안) 밀면 저절로 조용(빠르기 3.0 이하)
@@ -4013,25 +4072,44 @@ vec3 isleSkin(vec3 c, out float met) {
     inp.smoke = smokeReq; smokeReq = false;
     inp.revive = !!keys.KeyE || !!touch.revive;   // 쓰러진 동료 옆에서 누르고 있기
   }
-  // 휴대폰 조준 보정(스스로 시점을 돌릴 때만 살짝 끌림)
+  // 12/19 5차 E(12): 폰 자동 사격(터치 전용, 조준점이 적 몸에 닿고 벽·연기에 막히지 않으면 발사, 머리 조준 보정 없음)
+  const _afLo = [0, 0, 0];
+  function shouldAutoFire() {
+    if (!TOUCH || !SENS.autoFire || !st || !player || !player.alive || player.downed) return false;
+    if (st.duel && st.duel.stage === "prep") return false;
+    if ((player.veh >= 0 && player.seat === 0) || fragHeld || player.reloadT > 0 || player.healT > 0) return false;
+    const sl = player.slots[player.cur], W = sl && S.WEAPONS[sl.w];
+    if (!sl || !W || W.melee || sl.mag <= 0) return false;
+    const lo = S.leanOffset ? S.leanOffset(st, player, _afLo) : _afLo;
+    const ox = player.x + lo[0], oy = S.eyeOf(player) + lo[1], oz = player.z + lo[2];
+    const ay = yaw + yawKick, ap = pitch + pitchKick;
+    const cp = Math.cos(ap), fx = -Math.sin(ay) * cp, fy = Math.sin(ap), fz = -Math.cos(ay) * cp;
+    const maxR = Math.min(95, (W.range || 80) * 0.92);
+    const r = S.castRay(st, ox, oy, oz, fx, fy, fz, maxR, player.id, true);
+    if (!r || !r.hit || r.hit.kind !== "fighter" || !r.hit.target || !r.hit.target.alive || r.hit.target._mate) return false;
+    if (st.smokes && st.smokes.length && S.smokeBlocks(st, ox, oy, oz, r.x, r.y, r.z)) return false;
+    return true;
+  }
+  // 12/19 5차 E(13): 휴대폰 조준 보정(터치 전용, 벽 뒤 적 제외, 몸통 중심으로 살짝 강화, 머리 조준 보정 없음)
   function aimAssist(dt) {
-    if (!TOUCH || !player.alive || player.downed || performance.now() - touch.lookAt > 180) return;
-    let best = null, bestA = 0.09;
-    const rc = rcTarget(player), ey_ = yaw - rc[1], ep_ = pitch + rc[0];   // 12/17: 실제 총알 방향(반동 무늬 포함)으로 견줌 → 조준 보정이 무늬도 살살 되당김
+    if (!TOUCH || !player.alive || player.downed || performance.now() - touch.lookAt > 260) return;
+    let best = null, bestA = adsAmt > 0.3 ? 0.13 : 0.115;
+    const rc = rcTarget(player), ey_ = yaw - rc[1], ep_ = pitch + rc[0];   // 12/17: 실제 총알 방향(반동 무늬 포함)으로 견줌
     const fx_ = -Math.sin(ey_) * Math.cos(ep_), fy = Math.sin(ep_), fz = -Math.cos(ey_) * Math.cos(ep_);
     const ex = player.x, ey = S.eyeOf(player), ez = player.z;
     for (const o of st.fighters) {
       if (o === player || !o.alive || o._mate) continue;
       const fv = fighterVis[o.id]; if (!fv || !fv.visible) continue;
-      let dx = o.x - ex, dy = o.y + 1.2 - ey, dz = o.z - ez; const d = Math.hypot(dx, dy, dz); if (d > 70) continue;
+      const ty = o.y + (o.downed ? 0.42 : o.crouch ? 0.78 : 1.12);   // 몸통 중심만(머리 조준 보정 금지)
+      let dx = o.x - ex, dy = ty - ey, dz = o.z - ez; const d = Math.hypot(dx, dy, dz); if (d > 75 || d < 0.5) continue;
       dx /= d; dy /= d; dz /= d;
       const a = Math.acos(Math.min(1, dx * fx_ + dy * fy + dz * fz));
-      if (a < bestA) { bestA = a; best = { y: Math.atan2(-dx, -dz), p: Math.asin(dy) }; }
+      if (a < bestA && S.canSee(st, player, o)) { bestA = a; best = { y: Math.atan2(-dx, -dz), p: Math.asin(dy) }; }
     }
     if (!best) return;
     let dy_ = best.y - ey_; while (dy_ > Math.PI) dy_ -= Math.PI * 2; while (dy_ < -Math.PI) dy_ += Math.PI * 2;
-    const k = Math.min(1, dt * 2.2);
-    yaw += dy_ * k * 0.5; pitch += (best.p - ep_) * k * 0.3;
+    const k = Math.min(1, dt * 3.1);
+    yaw += dy_ * k * 0.62; pitch += (best.p - ep_) * k * 0.36;
   }
 
   // ───────── 사건 처리 ─────────
@@ -5634,7 +5712,7 @@ vec3 isleSkin(vec3 c, out float met) {
       const mySc = D.score[f.team] || 0, opSc = D.score[1 - f.team] || 0;
       st._xpRes = PG.award({ duel: true, mode: st.mode, duelWins: mySc, duelOpp: opSc, surv: st.time, place: win ? 1 : 2, places: 2, win, kills: f.kills | 0, assists: xpAssists, revives: 0, dmg: f.dmgDone || 0, dev: MOBILE ? "phone" : "pc" });
     } else {
-      st._xpRes = PG.award({ surv: f.alive ? st.time : f.deathT, place: win ? 1 : Math.max(win ? 1 : 2, place || nTeams), places: nTeams, win, kills: f.kills | 0, assists: xpAssists, revives: xpRevives, dmg: f.dmgDone || 0 });
+      st._xpRes = PG.award({ surv: f.alive ? st.time : f.deathT, place: win ? 1 : Math.max(win ? 1 : 2, place || nTeams), places: nTeams, win, kills: f.kills | 0, assists: xpAssists, revives: xpRevives, dmg: f.dmgDone || 0, dev: MOBILE ? "phone" : "pc" });
     }
     return st._xpRes;
   }
