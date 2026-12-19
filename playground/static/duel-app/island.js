@@ -59,7 +59,7 @@
   function farLook(rimU, liftU, cd) { const u = rigTop(rimU); if (!TOWN_LOOK.on) { u.value = 0; return; } const k = Math.min(1, Math.max(0, (cd - 25) / 5)); rimU.value += 0.35 * k; liftU.value = 0.25 * k; u.value = 0.32 * k; }
   const RIM_C = { value: null };   // 적 테두리 빛 색·세기(변형마다: 어두운 새벽·비안개에서도 30m 적이 보이게)
   const FOG_CAP = 0.0068;          // 안개 위 한도: 120m 에서 물체가 반쯤(≈50%) 보임(가장 낮은 단계·비안개 모두)
-  let started = false, inMatch = false, assetsReady = false, botsOn = QS.get("bots") !== "0";
+  let started = false, inMatch = false, assetsReady = false, startingMatch = false, bg3dReady = false, botsOn = QS.get("bots") !== "0";
   const fighterVis = [];
   let pickupVis = new Map();
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
@@ -316,47 +316,68 @@ ${orig}
     showNotice._t1 = setTimeout(() => el.classList.add("fade"), Math.max(800, sec * 1000 - 400));
     showNotice._t2 = setTimeout(() => el.classList.add("hidden"), Math.max(1200, sec * 1000));
   }
+  function setStartProg(pct) {
+    const bar = $("start-bar"), fill = bar && bar.firstElementChild;
+    if (fill) fill.style.width = Math.min(100, Math.max(8, pct)) + "%";
+    if (bar && pct >= 100) bar.classList.add("done");
+  }
+  function ensureVehicles(need) {
+    if (!need || !window.ISLE_VEH || window.ISLE_VEH.ready) return Promise.resolve(!!(window.ISLE_VEH && window.ISLE_VEH.ready));
+    return Promise.race([window.ISLE_VEH.load(), new Promise(r => setTimeout(() => r(false), 8000))]);
+  }
   function boot() {
     THREE = window.THREE;
-    if (Q.ultra && !MOBILE) installUltraPCSS();
-    renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
-    setupContextRecovery($("c"));
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
-    renderer.setSize(innerWidth, innerHeight, false);
-    renderer.debug.checkShaderErrors = QS.get("debug") === "1";   // 12/16 BK '플래그십 폰도 초반 렉': 그림자 판 오류 검사가 판마다 셰이더 번역을 기다리게 해서(폰 수백 ms) 평소엔 끔
-    renderer.localClippingEnabled = true;   // 내 지프 위쪽 자르기(island-veh cut)
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-    camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 2500);
-    camera.rotation.order = "YXZ";
-    clock = new THREE.Clock();
-    addEventListener("resize", onResize);
-    onResize();
-    // '섬으로 가는 중…' 막대(HTML 은 그대로 두고 여기서 만듦)
+    // 12/19 9차: 첫 화면 UI(제목·모드·화질·조작 키·준비 막대)를 WebGL·모델보다 먼저 그려 즉시 보이게
     const lg = document.createElement("div"); lg.id = "loading-go"; lg.className = "hidden";
     lg.innerHTML = '섬으로 가는 중…<div class="bar"><i></i></div>'; document.body.appendChild(lg);
     setupInput();
     paintStartKeys();
-    // 모델 불러오기(실패해도 진행)
-    const A = window.GAME_ASSETS;
-    Promise.race([
-      Promise.all([A.preloadGunModels(), A.preloadSoldierModel(), preloadSoldier(), window.ISLE_VEH ? window.ISLE_VEH.load() : null]),
-      new Promise(r => setTimeout(r, 12000)),
-    ]).then(() => {
-      assetsReady = true;
-      const b = $("btn-start"); b.disabled = false; b.textContent = "시작";
-      newMatch(QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);
-      if (QS.get("autostart") === "1") startPlay();
-      idleWarm();
-    });
-    $("btn-start").addEventListener("click", startPlay);
     buildModeSeg(); buildQualitySeg();
+    $("btn-start").addEventListener("click", startPlay);
     $("btn-again").addEventListener("click", () => { $("loading-go").classList.remove("hidden"); setTimeout(() => { newMatch((Math.random() * 1e9) >>> 0); startPlay(); }, 30); });
     $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
     if ($("btn-exit")) $("btn-exit").addEventListener("click", () => { if (window.ISLE_NET && window.ISLE_NET.leave) window.ISLE_NET.leave(); window.__isleCore.toStart(); });
-    requestAnimationFrame(loop);
+    addEventListener("resize", onResize);
+    setStartProg(18);
+    // 첫 화면 페인트 이후 WebGL 초기화 및 필수 모델(총·병사만; 차는 뒤에서/필요한 맵에서만) 비동기 불러오기
+    requestAnimationFrame(() => setTimeout(() => {
+      if (Q.ultra && !MOBILE) installUltraPCSS();
+      renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
+      setupContextRecovery($("c"));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
+      renderer.setSize(innerWidth, innerHeight, false);
+      renderer.debug.checkShaderErrors = QS.get("debug") === "1";   // 12/16 BK '플래그십 폰도 초반 렉': 그림자 판 오류 검사가 판마다 셰이더 번역을 기다리게 해서(폰 수백 ms) 평소엔 끔
+      renderer.localClippingEnabled = true;   // 내 지프 위쪽 자르기(island-veh cut)
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.0;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+      camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 2500);
+      camera.rotation.order = "YXZ";
+      clock = new THREE.Clock();
+      onResize();
+      setStartProg(32);
+      const A = window.GAME_ASSETS;
+      let doneN = 0;
+      const track = p => Promise.resolve(p).finally(() => { doneN++; setStartProg(32 + Math.round((doneN / 3) * 62)); });
+      Promise.race([
+        Promise.all([track(A.preloadGunModels()), track(A.preloadSoldierModel()), track(preloadSoldier())]),
+        new Promise(r => setTimeout(r, 12000)),
+      ]).then(() => {
+        assetsReady = true;
+        setStartProg(100);
+        const b = $("btn-start"); b.disabled = false; b.textContent = "시작";
+        if (QS.get("autostart") === "1") { startPlay(); return; }
+        // 버튼 활성화 후 다음 프레임에 배경 3D 장면 구성(옛 노트북에서 버튼을 셰이더 번역이 막지 않게)
+        setTimeout(() => {
+          if (!started && !startingMatch && !st) {
+            newMatch(QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);
+          }
+          idleWarm();
+        }, 40);
+      });
+      requestAnimationFrame(loop);
+    }, 0));
   }
   function onResize() {
     document.documentElement.style.setProperty("--hs", Math.max(1, Math.min(1.5, innerWidth / 1280)).toFixed(3));
@@ -746,7 +767,9 @@ ${orig}
       if (!gunAudioWarm && audioGestured) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach(a => warmJobs.push(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); })); }
       Object.keys(S.WEAPONS).filter(w => w !== "fist" && S.WEAPONS[w].model).forEach(w => warmJobs.push(() => botGunTpl(w)));
       // 결투장 기본 무기(주무기·보조무기) 1인칭 모델·셰이더도 시작 화면 유휴 시간에 미리 준비
-      warmJobs.push(() => { if (!started && st && st.duel && player && !vm) { const w0 = player.slots[0] && player.slots[0].w; if (w0) { setViewModel(w0); if (vm) vm.visible = false; warmCompile(); } } });
+      warmJobs.push(() => { if (!started && st && st.duel && player && !vm) { const w0 = player.slots[0] && player.slots[0].w; if (w0) { setViewModel(w0); if (vm) vm.visible = false; warmCompile(false, true); } } });
+      // 12/19 9차: 차 모델(jeep/moto)은 시작 버튼을 막지 않고, 차가 있는 모드(섬·소금장터)일 때만 뒤에서 받음
+      warmJobs.push(() => { if (!S.isDuelMode(soloMode) && window.ISLE_VEH && !window.ISLE_VEH.ready) window.ISLE_VEH.load().then(ok => { if (ok && st && !st.duel && scene && window.ISLE_VEH && !window.ISLE_VEH.root()) window.ISLE_VEH.build(st, scene, { mobile: LIGHT }); }); });
       const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
       const run = dl => { let n = 0; while (warmJobs.length && (n++ === 0 || dl.timeRemaining() > 6)) { try { warmJobs.shift()(); } catch (e) {} } if (warmJobs.length) ric(run, { timeout: 300 }); };
       ric(run, { timeout: 300 });
@@ -756,13 +779,24 @@ ${orig}
   window.__isleWarm = () => warmShaders();
   // 12/17: 후처리를 켠 판은 장면을 렌더 타깃(선형 색·톤매핑 없음)에 그림 → 셰이더도 그 타깃을 묶고 번역해야 같은 셰이더가 됨(전엔 화면용으로 번역돼 숨은 연기·폭발이 처음 보일 때 다시 번역 = 멈춤)
   function fxLights() { scene.traverse(o => { if (o.isLight) { o.layers.enable(FX_LAYER); o.layers.enable(VM_LAYER); } }); }   // 연기·1인칭 패스도 같은 빛 수 → 같은 셰이더(새로 번역 안 함)
-  function warmCompile(screen) {
+  function warmCompile(screen, asyncMode) {
     fxLights();
     const pp = !screen && !Q.noPost && renderer.capabilities.isWebGL2 ? ensurePost() : null;
     if (pp) renderer.setRenderTarget(pp.rt);
+    const fin = () => {
+      if (pp) renderer.setRenderTarget(null);
+      if (pp && Q.ultra) { try { renderer.compile(pp.qs, pp.qc); if (pp.taaQs) { renderer.setRenderTarget(pp.taaRT[0]); renderer.compile(pp.taaQs, pp.qc); renderer.setRenderTarget(null); } if (pp.aoQs) { renderer.setRenderTarget(pp.aoRT); renderer.compile(pp.aoQs, pp.qc); renderer.setRenderTarget(null); maskPass(); renderer.setRenderTarget(null); } } catch (e) {} }   // 최상 후처리 셰이더(AO·TAA)도 미리 번역
+    };
+    // 12/19 9차: three.js r160 compileAsync(KHR_parallel_shader_compile) 지원 시 비동기 번역으로 화면 멈춤 방지
+    if (asyncMode && typeof renderer.compileAsync === "function") {
+      try {
+        const p = renderer.compileAsync(scene, camera);
+        if (p && typeof p.then === "function") return p.then(fin, fin);
+      } catch (e) {}
+    }
     try { renderer.compile(scene, camera); } catch (e) {}
-    if (pp) renderer.setRenderTarget(null);
-    if (pp && Q.ultra) { try { renderer.compile(pp.qs, pp.qc); if (pp.taaQs) { renderer.setRenderTarget(pp.taaRT[0]); renderer.compile(pp.taaQs, pp.qc); renderer.setRenderTarget(null); } if (pp.aoQs) { renderer.setRenderTarget(pp.aoRT); renderer.compile(pp.aoQs, pp.qc); renderer.setRenderTarget(null); maskPass(); renderer.setRenderTarget(null); } } catch (e) {} }   // 최상 후처리 셰이더(AO·TAA)도 미리 번역
+    fin();
+    return null;
   }
   // 12/19 PC 최상 3단계: 땅·돌·벽·나무판 텍스처에서 코드로 Sobel 노멀맵 생성(새 이미지 파일 0, 기존 색 유지, 폰 미적용)
   const _nmCache = new WeakMap(), _ultraRelief = [];
@@ -835,15 +869,52 @@ ${orig}
     if (Q.ultra && !Q.aniso) { Q.aniso = 1; const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.map && m.map.anisotropy < an) m.map.anisotropy = an; }); }   // 최상: 땅·건물 무늬를 비스듬히 봐도 또렷(첫 그림 전이라 다시 올리는 비용 없음)
     if (Q.ultra && !MOBILE) applyUltraRelief();
     const hid = []; scene.traverse(o => { if (o.visible === false) { hid.push(o); o.visible = true; } });
-    warmCompile();
-    // (조금 뒤: 화질이 내려가 후처리를 끄면 화면용 셰이더를 쓰니 그것도 두 벌)
-    // 자동 화질이 가장 낮음(그림자 끔)으로 오가면 셰이더가 통째로 바뀌어 2초 가까이 멈췄음 → 그림자 켬/끔 두 벌 다 미리(조금 뒤, 한가할 때)
-    if (Q.mode === "auto" && sun) { clearTimeout(warmShaders.t); warmShaders.t = setTimeout(() => { if (!scene || !sun) return; const hid2 = []; scene.traverse(o => { if (o.visible === false) { hid2.push(o); o.visible = true; } }); const cs = sun.castShadow; sun.castShadow = !cs; warmCompile(); if (!Q.noPost) { warmCompile(true); sun.castShadow = cs; warmCompile(true); } sun.castShadow = cs; for (const o of hid2) o.visible = false; }, 1200); }
-    for (const o of hid) o.visible = false;
+    const restore = () => { for (const o of hid) o.visible = false; };
+    const p = warmCompile(false, true);
+    if (p) p.then(restore, restore); else restore();
+    // 12/19 9차: 약한 PC(LIGHT)에서 그림자가 이미 꺼진 단계면 한 벌만 번역(두 벌 미리 번역 생략)
+    if (Q.mode === "auto" && sun && !(LIGHT && !sun.castShadow)) {
+      clearTimeout(warmShaders.t);
+      warmShaders.t = setTimeout(() => {
+        if (!scene || !sun) return;
+        const hid2 = []; scene.traverse(o => { if (o.visible === false) { hid2.push(o); o.visible = true; } });
+        const cs = sun.castShadow; sun.castShadow = !cs;
+        const done2 = () => {
+          if (!Q.noPost) { warmCompile(true, false); sun.castShadow = cs; warmCompile(true, false); }
+          sun.castShadow = cs;
+          for (const o of hid2) o.visible = false;
+        };
+        const p2 = warmCompile(false, true);
+        if (p2) p2.then(done2, done2); else done2();
+      }, 1400);
+    }
   }
   function startPlay() {
-    if (!assetsReady) return;
-    if (!(window.ISLE_NET && window.ISLE_NET.active) && st && (st.mode !== soloMode || (S.isDuelMode(soloMode) ? st._dmap !== soloDuelMap : (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar))) newMatch(st.seed);   // 고른 방식과 다른 판이 만들어져 있으면 같은 섬으로 다시
+    if (!assetsReady || startingMatch || inMatch) return;
+    const netOn = !!(window.ISLE_NET && window.ISLE_NET.active);
+    const needVeh = netOn ? !!(st && !st.duel) : !S.isDuelMode(soloMode);
+    const needNew = !st || (!netOn && (st.mode !== soloMode || (S.isDuelMode(soloMode) ? st._dmap !== soloDuelMap : (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar)));
+    const waitVeh = needVeh && window.ISLE_VEH && !window.ISLE_VEH.ready;
+    if (needNew || waitVeh) {
+      startingMatch = true;
+      SFX.unlock();
+      $("start").classList.add("hidden");
+      $("loading-go").classList.remove("hidden");
+      const finishStart = () => {
+        const sd = st ? st.seed : (QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);
+        if (needNew) newMatch(sd);
+        else if (needVeh && window.ISLE_VEH && window.ISLE_VEH.ready && !window.ISLE_VEH.root()) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });
+        startingMatch = false;
+        enterMatch();
+      };
+      if (waitVeh) ensureVehicles(true).then(() => setTimeout(finishStart, 16));
+      else setTimeout(finishStart, 16);
+      return;
+    }
+    enterMatch();
+  }
+  function enterMatch() {
+    if (!st) return;
     SFX.unlock();
     $("start").classList.add("hidden");
     $("result").classList.add("hidden");
@@ -922,7 +993,7 @@ ${orig}
     TOWN_LOOK.on = (vis.town && !st.duel) ? 1 : 0; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터 먼 적 강조(결투 모드에선 가까우므로 끔)
     for (const f of st.fighters) addFighterVis(f);
     for (const p of st.pickups) addPickupVis(p);
-    if (window.ISLE_VEH) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(island-veh.js)
+    if (!st.duel && window.ISLE_VEH && window.ISLE_VEH.ready) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(결투장 제외, 준비됐을 때만)
     if (driveRig) { scene.remove(driveRig.group); driveRig = null; }
     st.events.length = 0;
     feedEl.innerHTML = "";
@@ -6239,6 +6310,7 @@ vec3 isleSkin(vec3 c, out float met) {
     if (pvHold) return;   // 꾸미기 창이 열린 동안(미리보기가 본 렌더러를 씀) 섬 그리기 쉼
     if (Q.cap && now) { if (now - Q.lastDraw < 1000 / Q.cap - 4) return; Q.lastDraw = now; }   // 30fps 고정: 이번 장은 건너뜀(시간은 다음 장에 한꺼번에 셈)
     frameNo++;
+    if (!bg3dReady) { bg3dReady = true; const se = $("start"); if (se) se.classList.remove("bg-fast"); }
     if (goFrames < 99 && ++goFrames === 3) $("loading-go").classList.add("hidden");
     // 느린 기기에서도 게임 시간은 실제 시간대로(고정 1/60초 간격을 여러 번), 그림 쪽 흔들림만 0.05초로 자름
     const realDt = Math.min(0.5, clock.getDelta());

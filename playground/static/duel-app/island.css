@@ -176,8 +176,12 @@ body.mob #banner .b2 { font-size: 13px; }
 body.mob #prompt { top: 66%; font-size: 13px; }
 body.mob #out-warn, body.mob #drop-msg { top: 26%; font-size: 14px; }
 
-/* 시작 화면 */
-#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: linear-gradient(180deg, rgba(20, 60, 90, .55), rgba(220, 150, 90, .35) 60%, rgba(10, 40, 50, .8)); text-align: center; padding: 20px; }
+/* 시작 화면 (9차: 3D 준비 전 가벼운 CSS 배경으로 즉시 표시, 3D 준비되면 부드럽게 전환) */
+#start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: linear-gradient(180deg, rgba(20, 60, 90, .55), rgba(220, 150, 90, .35) 60%, rgba(10, 40, 50, .8)); text-align: center; padding: 20px; transition: background .45s ease; }
+#start.bg-fast { background: radial-gradient(ellipse 90% 55% at 50% 24%, rgba(255, 204, 136, .42), transparent 65%), radial-gradient(ellipse 110% 45% at 50% 96%, rgba(18, 72, 74, .95), transparent 70%), linear-gradient(180deg, #1b4d6e 0%, #3a7c8c 34%, #d69868 62%, #1d5a66 76%, #0c2c38 100%); }
+#start-bar { width: 210px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, .18); overflow: hidden; margin-top: -6px; transition: opacity .3s ease; }
+#start-bar i { display: block; height: 100%; width: 12%; border-radius: inherit; background: linear-gradient(90deg, var(--sea), var(--sand)); transition: width .22s ease-out; }
+#start-bar.done { opacity: 0; pointer-events: none; }
 #start .logo .ko { font-size: 86px; font-weight: 900; letter-spacing: 4px; color: #fff8e6; text-shadow: 0 4px 0 #2a7f86, 0 8px 30px rgba(0, 0, 0, .45); line-height: 1; }
 #start .logo .en { font-size: 20px; letter-spacing: .3em; color: var(--sea); font-weight: 800; margin-top: 8px; text-shadow: 0 2px 6px rgba(0, 0, 0, .5); }
 #start .tag { font-size: 17px; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
