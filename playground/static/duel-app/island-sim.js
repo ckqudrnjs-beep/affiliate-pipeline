@@ -1974,6 +1974,16 @@ window.ISLE_SIM = (() => {
       const a = R() * 6.28; let lr;
       spawnPickup(st, { kind: "weapon", w: (lr = R()) < 0.33 ? "rifle" : lr < 0.5 ? "battle" : (R() < 0.5 ? "sniper" : "carbine"), tier: 2 + (R() < 0.3 ? 1 : 0) }, lm.x + Math.cos(a) * (lm.r * 0.6), lm.z + Math.sin(a) * (lm.r * 0.6));
     }
+    // 12/19 BK '밖에 두기(위험한 보물 자리)': 첫 밀물 원 밖 빈등대·소금부두에 좋은 물건을 더 둠(밀물에 쫓기며 가져오는 자리). 따로 정한 난수라 다른 물건 자리는 그대로
+    { const RT = rng(st.seed * 131 + 7);
+      for (const lm of w.landmarks) {
+        if (lm.id !== "lighthouse" && lm.id !== "pier") continue;
+        const spot = (k) => { const a = RT() * 6.28, d = 2 + RT() * lm.r * 0.5; return [lm.x + Math.cos(a) * d, lm.z + Math.sin(a) * d]; };
+        let [x, z] = spot(); const g = RT() < 0.5 ? "sniper" : "battle";
+        spawnPickup(st, { kind: "weapon", w: g, tier: 3 }, x, z); spawnPickup(st, { kind: "ammo", ammo: WEAPONS[g].ammo, n: AMMO_BOX[WEAPONS[g].ammo] * 2 }, x + 0.9, z + 0.5);
+        [x, z] = spot(); spawnPickup(st, { kind: "vest", n: 50 }, x, z);
+        [x, z] = spot(); spawnPickup(st, { kind: "frag", n: 2 }, x, z);
+      } }
     // 집 안(12/14): 방마다 1~2개(따로 정한 난수라 다른 물건 자리는 그대로). 집 안은 좋은 물건이 조금 더 잘 나옴
     { const RR = rng(st.seed * 97 + 5);
       for (const r of w.rooms) r.loot.forEach(([x, z], i) => {
