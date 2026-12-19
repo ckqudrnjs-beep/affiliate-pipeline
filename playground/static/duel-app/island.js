@@ -412,14 +412,21 @@ ${orig}
     if (vis && vis.fog) { vis.fogQ = low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * vis.fogQ); }
   }
   function setLv(lv) { Q.lv = lv; Q.good = Q.bad = 0; applyQuality(); }   // 내릴 때는 지금 해상도 배율을 그대로 둠(단계를 내렸는데 화면이 오히려 선명해지지 않게)
-  // 12/17 PC 최상: 중간 fps 가 45 아래인 구간이 2번 연속이면 한 판 내내 '높음'으로 내림(되돌아가지 않음, 알림 없음)
+  // 12/17 PC 최상: 중간 fps 가 45 아래인 구간이 2번 연속이면 한 판 내내 '높음'으로 내림(되돌아가지 않음) + 12/19 5차: 1회 작은 알림
   function ultraWatch(dt) {
     if (Q.ultraLock) return;
     if (!inMatch || document.hidden) { Q.uft.length = 0; return; }
     if (Q.grace > 0) { Q.uft.length = 0; return; }
     Q.uft.push(dt); let sum = 0; for (const x of Q.uft) sum += x; if (sum < 1) return;
     const sr = Q.uft.slice().sort((a, b) => a - b), fps = 1 / Math.max(1e-3, sr[sr.length >> 1]); Q.uft.length = 0;
-    if (fps < 45) { if (++Q.ubad >= 2) { Q.ultra = false; Q.ultraSh = false; if (post) { post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; post.taaOn = false; post.mat.uniforms.tDiffuse.value = post.rt.texture; } setUltraRelief(false); applyQuality(); } } else Q.ubad = 0;
+    if (fps < 45) {
+      if (++Q.ubad >= 2) {
+        Q.ultra = false; Q.ultraSh = false;
+        if (post) { post.mat.uniforms.uAO.value = post.mat.uniforms.uBL.value = 0; post.taaOn = false; post.mat.uniforms.tDiffuse.value = post.rt.texture; }
+        setUltraRelief(false); applyQuality();
+        if (!Q.uNotified) { Q.uNotified = 1; showNotice("프레임이 낮아져 화질을 '높음'으로 조정했어요", 3.6); }
+      }
+    } else Q.ubad = 0;
   }
   function autoQuality(dt) {
     if (Q.ultra) ultraWatch(dt);
@@ -480,12 +487,79 @@ ${orig}
     pn.classList.toggle("hidden", !show);
     if (show && document.pointerLockElement) document.exitPointerLock();
   }
+  let ultraBench = null;
+  function startUltraBench(box) {
+    if (MOBILE || ultraBench || !renderer || !scene || !vis) return;
+    const prev = { ultra: Q.ultra, ultraSh: Q.ultraSh, lv: Q.lv, noPost: Q.noPost, drs: Q.drs };
+    installUltraPCSS();
+    Q.ultra = true; Q.ultraSh = true; Q.lv = 0; Q.noPost = false; Q.drs = 1;
+    disposePost();
+    applyQuality();
+    applyUltraRelief();
+    ensurePost();
+    if (post) { post.mat.uniforms.uAO.value = 1; post.mat.uniforms.uBL.value = 1; post.taaOn = true; post.taaReset = 1; }
+    warmCompile();
+    ultraBench = { t: 0, warm: 0.3, dur: 3.0, frames: 0, measT: 0, prev, box };
+    showNotice("최상 화질 성능 측정 중… 3.0초", 4.0);
+  }
+  function tickUltraBench(realDt) {
+    if (!ultraBench) return false;
+    const ub = ultraBench;
+    ub.t += realDt;
+    if (ub.t > ub.warm) { ub.frames++; ub.measT += realDt; }
+    const rem = Math.max(0, ub.dur - ub.t);
+    const el = $("isle-notice");
+    if (el) { el.textContent = `최상 화질 성능 측정 중… ${rem.toFixed(1)}초`; el.classList.remove("hidden", "fade"); }
+    // 정해진 카메라 궤도로 일관된 장면 측정
+    const a = ub.t * 0.45;
+    if (st && st.world && st.world.arena) {
+      const A = st.world.arena, rr = A.kind === "bath" ? 16 : 42;
+      camera.position.set(Math.cos(a) * rr, A.G + (A.kind === "bath" ? 3.8 : 18), Math.sin(a) * rr);
+      camera.lookAt(0, A.G + 1.2, 0);
+    } else if (st && st.world && st.world.town) {
+      camera.position.set(Math.cos(a) * 32, 8.5, -15 + Math.sin(a) * 32);
+      camera.lookAt(0, 3.0, -15);
+    } else {
+      camera.position.set(Math.cos(a) * 140, 48, Math.sin(a) * 140);
+      camera.lookAt(0, 6, 0);
+    }
+    if (ub.t >= ub.dur) {
+      const avg = ub.measT > 0.1 ? ub.frames / ub.measT : 0;
+      const box = ub.box, prev = ub.prev;
+      ultraBench = null;
+      if (avg >= 55) {
+        try { localStorage.setItem("isleQ", "ultra"); localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } catch (e) {}
+        showNotice(`최상 화질 켜짐 (평균 ${Math.round(avg)}fps)`, 2.2);
+        setTimeout(() => { const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); }, 450);
+      } else {
+        Q.ultra = false; Q.ultraSh = false; Q.ultraPref = false; Q.mode = "high"; Q.lv = 0; Q.drs = prev.drs;
+        setUltraRelief(false);
+        disposePost();
+        applyQuality();
+        ensurePost();
+        try { localStorage.setItem("isleQ", "high"); localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } catch (e) {}
+        if (box) box.querySelectorAll("button[data-q]").forEach(btn => btn.classList.toggle("on", btn.dataset.q === "high"));
+        showNotice(`이 PC 에서는 높음을 추천해요 (측정 평균 ${Math.round(avg)}fps)`, 4.2);
+      }
+    }
+    return true;
+  }
   function buildQualitySeg() {
     const bs = $("btn-start"); if (!bs || $("q-seg")) return;
     const box = document.createElement("div"); box.id = "q-seg";
-    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ...(MOBILE ? [] : [["ultra", "최상(PC)"]]), ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${(m === "ultra" ? Q.ultra || (Q.ultraPref && Q.mode === "high") : Q.mode === m && !(m === "high" && (Q.ultra || Q.ultraPref))) ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>') + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">♪ 음악</button>` + '<button data-sens="1">⚙ 감도</button>';
+    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ...(MOBILE ? [] : [["ultra", "최상(PC)"]]), ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${(m === "ultra" ? Q.ultra || (Q.ultraPref && Q.mode === "high") : Q.mode === m && !(m === "high" && (Q.ultra || Q.ultraPref))) ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>') + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">♪ 음악</button>` + '<button data-sens="1">⚙ 설정</button>';
     bs.insertAdjacentElement("afterend", box);
-    box.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.sens) { sensPanel(true); return; } if (b && b.dataset.bgm) { b.classList.toggle("on", BGM.toggle()); return; } if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; } if (!b || (b.dataset.q === (Q.ultra || Q.ultraPref ? "ultra" : Q.mode) && !(Q.cap && Q.mode === "auto"))) return; try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {} const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); });
+    box.addEventListener("click", e => {
+      const b = e.target.closest("button");
+      if (b && b.dataset.sens) { sensPanel(true); return; }
+      if (b && b.dataset.bgm) { b.classList.toggle("on", BGM.toggle()); return; }
+      if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; }
+      if (!b || !b.dataset.q) return;
+      if (b.dataset.q === (Q.ultra || Q.ultraPref ? "ultra" : Q.mode) && !(Q.cap && Q.mode === "auto")) return;
+      if (b.dataset.q === "ultra" && !MOBILE) { startUltraBench(box); return; }
+      try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {}
+      const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString();
+    });
   }
   function buildModeSeg() {
     const bs = $("btn-start"); if (!bs || $("mode-seg")) return;
@@ -5587,14 +5661,14 @@ vec3 isleSkin(vec3 c, out float met) {
       // 시작 화면 뒤: 섬 위를 천천히 도는 사진기
       if (vm) vm.visible = false;
       if (vis && vis.setMenu) vis.setMenu(true);
-      // 12/15 BK '시작하면 섬 외곽 흔들림'(PC 영상): 멀리서 도는 사진기에 near 0.05m 면 깊이 정밀도가 500m 밖에서 ~0.36m 라
-      // 물 평면과 완만한 모래사장이 서로 앞뒤를 다퉈 물가 선이 매 프레임 춤춘다 → 첫 화면에서만 near 3m(정밀도 ~0.006m).
       if (camera.near !== 3) { camera.near = 3; camera.updateProjectionMatrix(); }
-      const a = t * 0.04;
-      if (st && st.world.arena) { const A = st.world.arena, rr = A.kind === "bath" ? 18 : 48; camera.position.set(Math.cos(a) * rr, A.G + (A.kind === "bath" ? 4.0 : 20), Math.sin(a) * rr); camera.lookAt(0, A.G + 1.2, 0); }
-      else if (st && st.world.town) { camera.position.set(Math.cos(a) * 175, 62, Math.sin(a) * 160 - 6); camera.lookAt(0, 2, -6); }   // 소금장터: 마을 위를 낮게
-      else { camera.position.set(Math.cos(a) * 265, 82, Math.sin(a) * 265);
-      camera.lookAt(0, 4, 0); }
+      if (!tickUltraBench(realDt)) {
+        const a = t * 0.04;
+        if (st && st.world.arena) { const A = st.world.arena, rr = A.kind === "bath" ? 18 : 48; camera.position.set(Math.cos(a) * rr, A.G + (A.kind === "bath" ? 4.0 : 20), Math.sin(a) * rr); camera.lookAt(0, A.G + 1.2, 0); }
+        else if (st && st.world.town) { camera.position.set(Math.cos(a) * 175, 62, Math.sin(a) * 160 - 6); camera.lookAt(0, 2, -6); }   // 소금장터: 마을 위를 낮게
+        else { camera.position.set(Math.cos(a) * 265, 82, Math.sin(a) * 265);
+        camera.lookAt(0, 4, 0); }
+      }
     }
     hurtFlash = Math.max(0, hurtFlash - rawDt * 1.4);
     if (killFlash > 0) killFlash = Math.max(0, killFlash - rawDt * 4.5);

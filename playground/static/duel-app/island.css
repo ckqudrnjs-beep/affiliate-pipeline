@@ -705,3 +705,8 @@ body.mob .wn-hint { display: none; }
 /* 12/17 첫 화면 안내: 낱말 중간에서 끊지 않고, 낮은 화면(1366×768 등)에선 글씨를 조금 줄여 스크롤 없이 */
 #start .how { word-break: keep-all; }
 @media (max-height: 820px) and (min-width: 900px) { body:not(.mob) #start .how { font-size: 13px; line-height: 1.45; } }
+
+/* 12/19 5차: 최상 화질 측정/자동 조정/복구 작은 알림 띠 */
+#isle-notice { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 120; padding: 8px 18px; border-radius: 20px; background: rgba(10, 28, 36, .9); border: 1px solid rgba(255, 211, 107, .55); color: #fff6dc; font-size: 14px; font-weight: 700; box-shadow: 0 6px 22px rgba(0, 0, 0, .45); pointer-events: none; transition: opacity .35s; white-space: nowrap; }
+#isle-notice.fade { opacity: 0; }
+#isle-notice.hidden { display: none; }
