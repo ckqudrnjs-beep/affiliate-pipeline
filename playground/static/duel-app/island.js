@@ -810,7 +810,7 @@ ${orig}
     document.body.classList.remove("result");
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
-    started = true; inMatch = true;
+    started = true; inMatch = true; clearKeys(); grabFocus();
     wSwapT = 0;
     if (!MOBILE) {
       let seen = false; try { seen = localStorage.getItem("isleKeyTipSeen") === "1"; if (!seen) localStorage.setItem("isleKeyTipSeen", "1"); } catch (e) {}
@@ -830,7 +830,10 @@ ${orig}
     requestLock();
     if (MOBILE) { try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }
   }
+  function clearKeys() { for (const k in keys) keys[k] = false; mouseDown = false; rmb = false; }   // 12/19 BK 둘째 판 키 먹통: 판·라운드 시작과 창 포커스 잃을 때 눌린 키 비움
+  function grabFocus() { try { window.focus(); const c = $("c"); if (c) { if (!c.hasAttribute("tabindex")) c.setAttribute("tabindex", "-1"); c.focus({ preventScroll: true }); } } catch (e) {} }
   function requestLock() {
+    grabFocus();
     if (!MOBILE && QS.get("autostart") !== "1" && $("c") && $("c").requestPointerLock) {
       try { const p = $("c").requestPointerLock(); if (p && typeof p.catch === "function") p.catch(() => {}); } catch (e) {}
     }
@@ -3844,6 +3847,8 @@ vec3 isleSkin(vec3 c, out float met) {
       if (mapBig && (e.code === "Minus" || e.code === "NumpadSubtract")) { mapZoom = Math.max(1, +(mapZoom / 1.25).toFixed(2)); mapT = 0; }
       if (e.code === "KeyC" || e.code === "ControlLeft") crouchToggle = !crouchToggle;
     });
+    addEventListener("blur", clearKeys);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) clearKeys(); });
     addEventListener("keyup", e => { keys[e.code] = false; if ((e.code === "Digit3" || e.code === "KeyG" || e.code === "Digit4") && fragAim && fragAim.key === e.code) fragAimEnd(true); });
     const cv = $("c");
     cv.addEventListener("mousedown", e => {
@@ -4191,7 +4196,7 @@ vec3 isleSkin(vec3 c, out float met) {
   }
   let duelTickN = 0, duelGoT = 0;
   function duelResetRoundVis() {
-    inMatch = true; deathT = 0; spectating(false);
+    inMatch = true; deathT = 0; spectating(false); clearKeys(); grabFocus();
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if ($("death-recap")) $("death-recap").classList.add("hidden");
     deathCam = null; hurtFlash = 0; pitchKick = 0; yawKick = 0;
@@ -5908,7 +5913,7 @@ vec3 isleSkin(vec3 c, out float met) {
     downMe() { const e = st.fighters.find(o => o.team !== player.team && o.alive) || null; player.armor = 0; S.applyDamage(st, e, player, 9999, { w: "rifle" }); processEvents(); return player.downed; },
     downBot(i) { const b = st.fighters[i], e = st.fighters.find(o => o.team !== b.team && o.alive); b.armor = 0; S.applyDamage(st, e, b, 9999, { w: "rifle" }); processEvents(); return b.downed; },
     revive(on) { keys.KeyE = !!on; },
-    restart(seed) { newMatch(seed == null ? (Math.random() * 1e9) >>> 0 : seed >>> 0); if (started) { st.paused = false; inMatch = true; $("result").classList.add("hidden"); document.body.classList.remove("result"); $("hud").classList.remove("hidden"); if (MOBILE) $("touch").classList.remove("hidden"); } return window.__isleSeed; },
+    restart(seed) { newMatch(seed == null ? (Math.random() * 1e9) >>> 0 : seed >>> 0); clearKeys(); if (started) { st.paused = false; inMatch = true; $("result").classList.add("hidden"); document.body.classList.remove("result"); $("hud").classList.remove("hidden"); if (MOBILE) $("touch").classList.remove("hidden"); } return window.__isleSeed; },
     start() { startPlay(); },
     lean() { return player ? +(player.lean || 0).toFixed(2) : null; },
     frames() { return frameNo; },
