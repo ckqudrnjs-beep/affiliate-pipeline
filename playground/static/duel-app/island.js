@@ -3848,6 +3848,9 @@ vec3 isleSkin(vec3 c, out float met) {
       if (e.code === "KeyC" || e.code === "ControlLeft") crouchToggle = !crouchToggle;
     });
     addEventListener("blur", clearKeys);
+    // 12/19 BK: 둘째 판에 마우스 잠금이 풀린 채 쏘다 부모 ✕를 눌러 나가짐 → 경기 중 잠금이 풀리면 바로 알림, 잠금 실패는 콘솔에 남김
+    document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) clearKeys(); if (!MOBILE && inMatch && !document.pointerLockElement && !document.body.classList.contains("result")) showNotice("마우스가 풀렸어요 · 화면을 클릭하면 다시 조준해요", 2.6); });
+    document.addEventListener("pointerlockerror", () => { console.warn("[Eightsome] pointer lock request failed"); if (!MOBILE && inMatch) showNotice("화면을 한 번 더 클릭해 주세요 (마우스 잠금)", 2.2); });
     document.addEventListener("visibilitychange", () => { if (document.hidden) clearKeys(); });
     addEventListener("keyup", e => { keys[e.code] = false; if ((e.code === "Digit3" || e.code === "KeyG" || e.code === "Digit4") && fragAim && fragAim.key === e.code) fragAimEnd(true); });
     const cv = $("c");
