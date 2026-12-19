@@ -49,7 +49,7 @@
     { id: "mudflat", slot: "suit", lv: 14, name: "갯벌 군복", a: "#75695a", b: "#3c342c", c: "#a09582", pat: "brush" },
     { id: "hunter", slot: "tag", lv: 16, name: "밀물 사냥꾼", col: "#4cc3ff" },
     { id: "tidegun", slot: "gun", lv: 12, name: "청록 물결", a: "#2fa39a", b: "#155e5a", c: "#7fd6c8", d: "#0d3b39", pat: "wave", col: "#2fa39a", amt: 0.9 },   // 12/18 기존 보유자 유지(밀물 색)
-    { id: "silvergun", slot: "gun", lv: 17, name: "은 도금", a: "#b8c2ce", b: "#687280", c: "#eef4fa", d: "#39414c", pat: "metal", col: "#c4cdd8", amt: 0.96, metal: 1, star: 1 },
+    { id: "silvergun", slot: "gun", lv: 17, name: "은 도금", a: "#98aec2", b: "#506072", c: "#cce0f5", d: "#303c4a", pat: "metal", col: "#a4b8cc", amt: 0.96, metal: 1, star: 1 },
     { id: "whitehelm", slot: "helmet", lv: 18, name: "흰 헬멧", col: "#d5dade" },
     { id: "snow", slot: "suit", lv: 20, name: "설원 군복", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", star: 1, pat: "speck" },
     { id: "silver", slot: "suit", lv: 22, name: "은빛 군복", a: "#5c6570", b: "#2f363f", c: "#b4bfcb", d: "#1b2027", star: 1, pat: "metal" },

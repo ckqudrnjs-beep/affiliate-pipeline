@@ -541,48 +541,110 @@ window.ISLE_ARENA = (() => {
       // ════════════════════════════════════════════════════════════════
       const extraM = {};
 
-      // 우레탄 방수 옥상 바닥 (실사 콘크리트 법선/거칠기 + 2.4m 신축줄눈 + 생활 얼룩)
-      const roofColTex = cTex(512, 512, (g, w, h) => {
+      // 우레탄 방수 옥상 바닥 (방수 도장 얼룩·보수 덧칠·배수구·신축줄눈·실금·낡은 자국)
+      const rSz = tier >= 1024 ? 1024 : 512;
+      const roofColTex = cTex(rSz, rSz, (g, w, h) => {
         const R = window.ISLE_SIM ? window.ISLE_SIM.rng(410) : () => 0.5;
-        g.fillStyle = "#3c6f58"; g.fillRect(0, 0, w, h);
-        // 롤러 도장 미세 얼룩
-        for (let i = 0; i < 42; i++) {
-          const x = R() * w, y = R() * h, rad = 32 + R() * 88;
-          const gr = g.createRadialGradient(x, y, 2, x, y, rad);
-          gr.addColorStop(0, i % 2 ? "rgba(28,58,44,0.16)" : "rgba(92,146,118,0.12)");
+        const sc = w / 512;
+        g.fillStyle = "#3a6b55"; g.fillRect(0, 0, w, h);
+        // 넓은 롤러 도장 띠 + 햇빛 바램
+        for (let i = 0; i < 16; i++) {
+          const y0 = R() * h, bh = (22 + R() * 54) * sc;
+          g.fillStyle = i % 2 ? "rgba(26,56,42,0.10)" : "rgba(86,142,114,0.09)";
+          g.fillRect(0, y0, w, bh);
+        }
+        // 보수 방수 덧칠 패치(사각형 얼룩)
+        const patches = [
+          [0.08, 0.12, 0.34, 0.28, "rgba(44,96,72,0.34)"],
+          [0.56, 0.16, 0.32, 0.24, "rgba(74,126,100,0.26)"],
+          [0.14, 0.62, 0.28, 0.26, "rgba(30,62,48,0.30)"],
+          [0.58, 0.58, 0.30, 0.30, "rgba(56,108,84,0.28)"],
+        ];
+        for (const [px, py, pw, ph, col] of patches) {
+          g.fillStyle = col; g.fillRect(px * w, py * h, pw * w, ph * h);
+          g.strokeStyle = "rgba(22,46,36,0.22)"; g.lineWidth = 2 * sc;
+          g.strokeRect(px * w, py * h, pw * w, ph * h);
+        }
+        // 빗물 고임·먼지·이끼 얼룩
+        for (let i = 0; i < 64; i++) {
+          const x = R() * w, y = R() * h, rad = (24 + R() * 82) * sc;
+          const gr = g.createRadialGradient(x, y, 2 * sc, x, y, rad);
+          const pick = i % 4;
+          gr.addColorStop(0, pick === 0 ? "rgba(22,42,32,0.24)" : pick === 1 ? "rgba(96,146,118,0.16)" : pick === 2 ? "rgba(82,78,64,0.18)" : "rgba(28,54,40,0.18)");
           gr.addColorStop(1, "rgba(0,0,0,0)");
           g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
         }
-        // 큰 우레탄 구획 줄눈(2×2)
-        g.strokeStyle = "rgba(22,48,36,0.45)"; g.lineWidth = 4;
+        // 큰 우레탄 구획 줄눈(2×2) + 타르 실란트 + 가장자리 까짐
         for (const p of [0, w / 2]) {
+          g.strokeStyle = "rgba(18,36,28,0.68)"; g.lineWidth = 5 * sc;
           g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.moveTo(0, p); g.lineTo(w, p); g.stroke();
+          g.strokeStyle = "rgba(148,154,142,0.22)"; g.lineWidth = 1.6 * sc;
+          g.beginPath(); g.moveTo(p + 3.5 * sc, 0); g.lineTo(p + 3.5 * sc, h); g.moveTo(0, p + 3.5 * sc); g.lineTo(w, p + 3.5 * sc); g.stroke();
         }
-        g.strokeStyle = "rgba(255,255,255,0.06)"; g.lineWidth = 2;
-        for (const p of [3, w / 2 + 3]) {
-          g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.moveTo(0, p); g.lineTo(w, p); g.stroke();
+        // 실금(미세 균열) + 낡은 긁힘 자국
+        g.strokeStyle = "rgba(20,38,30,0.42)"; g.lineWidth = 1.3 * sc;
+        for (let i = 0; i < 12; i++) {
+          let cx = R() * w, cy = R() * h;
+          g.beginPath(); g.moveTo(cx, cy);
+          for (let s = 0; s < 5; s++) { cx += (R() - 0.5) * 44 * sc; cy += (R() - 0.5) * 44 * sc; g.lineTo(cx, cy); }
+          g.stroke();
         }
+        // 발자국·장비 끌림 낡은 자국
+        for (let i = 0; i < 28; i++) {
+          const x = R() * w, y = R() * h, l = (14 + R() * 34) * sc, a = R() * 6.28;
+          g.strokeStyle = i % 2 ? "rgba(162,168,156,0.14)" : "rgba(24,42,32,0.18)";
+          g.lineWidth = (1.5 + R() * 2.5) * sc;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+        }
+        // 구석 작은 배수구 패턴 + 물때 고리(반복 타일 한 귀퉁이)
+        const dx = w * 0.76, dy = h * 0.24, dr = 16 * sc;
+        const dg = g.createRadialGradient(dx, dy, dr * 0.6, dx, dy, dr * 3.1);
+        dg.addColorStop(0, "rgba(20,34,26,0.45)"); dg.addColorStop(0.55, "rgba(32,48,38,0.18)"); dg.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = dg; g.beginPath(); g.arc(dx, dy, dr * 3.1, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#3a444a"; g.fillRect(dx - dr, dy - dr, dr * 2, dr * 2);
+        g.fillStyle = "#161d22";
+        for (let sx = -dr + 4 * sc; sx < dr - 3 * sc; sx += 6 * sc) g.fillRect(dx + sx, dy - dr + 4 * sc, 3 * sc, dr * 2 - 8 * sc);
         // 잔입자 미끄럼방지 골재
-        for (let i = 0; i < 1600; i++) {
-          g.fillStyle = i % 3 ? "rgba(0,0,0,0.055)" : "rgba(255,255,255,0.045)";
-          g.fillRect((R() * w) | 0, (R() * h) | 0, 2, 2);
+        for (let i = 0; i < (tier >= 1024 ? 3200 : 1600); i++) {
+          g.fillStyle = i % 3 ? "rgba(0,0,0,0.065)" : "rgba(255,255,255,0.05)";
+          g.fillRect((R() * w) | 0, (R() * h) | 0, 2 * sc, 2 * sc);
         }
       });
       const roofH = cvs(512, 512, (g, w, h) => {
-        g.fillStyle = "#888888"; g.fillRect(0, 0, w, h);
-        g.strokeStyle = "#323232"; g.lineWidth = 5;
+        const R = window.ISLE_SIM ? window.ISLE_SIM.rng(411) : () => 0.5;
+        g.fillStyle = "#848484"; g.fillRect(0, 0, w, h);
+        // 보수 패치 미세 단차
+        g.fillStyle = "#929292"; g.fillRect(0.08 * w, 0.12 * h, 0.34 * w, 0.28 * h);
+        g.fillStyle = "#7a7a7a"; g.fillRect(0.58 * w, 0.58 * h, 0.30 * w, 0.30 * h);
+        // 신축줄눈 깊은 홈
+        g.strokeStyle = "#262626"; g.lineWidth = 6;
         for (const p of [0, w / 2]) {
           g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.moveTo(0, p); g.lineTo(w, p); g.stroke();
         }
+        // 배수구 홈
+        g.fillStyle = "#202020"; g.fillRect(w * 0.76 - 16, h * 0.24 - 16, 32, 32);
+        // 골재 미세 요철
+        for (let i = 0; i < 2200; i++) {
+          g.fillStyle = i % 2 ? "#949494" : "#707070";
+          g.fillRect((R() * w) | 0, (R() * h) | 0, 2, 2);
+        }
       });
+      const roofR = cTex(256, 256, (g, w, h) => {
+        g.fillStyle = "#dedede"; g.fillRect(0, 0, w, h);   // 기본 거칠기 ~0.87
+        g.fillStyle = "#a8a8a8"; g.fillRect(0.08 * w, 0.12 * h, 0.34 * w, 0.28 * h);   // 보수 덧칠: 약간 매끈
+        g.fillStyle = "#b4b4b4"; g.fillRect(0.58 * w, 0.58 * h, 0.30 * w, 0.30 * h);
+        g.strokeStyle = "#f4f4f4"; g.lineWidth = 4;
+        for (const p of [0, w / 2]) { g.beginPath(); g.moveTo(p, 0); g.lineTo(p, h); g.moveTo(0, p); g.lineTo(w, p); g.stroke(); }
+      }, false);
       extraM.rooffloor = H.lit(new THREE.MeshStandardMaterial({
         map: roofColTex,
-        normalMap: heightToNormal(roofH, 1.5),
-        normalScale: new THREE.Vector2(0.55, 0.55),
-        aoMap: loadTownTex("concrete", "r", tier, false), aoMapIntensity: 0.4,
-        vertexColors: true, roughness: 0.88, metalness: 0.02,
-      }), 0.07, 0.12);
-      applyGrime(H, extraM.rooffloor, 0.24, true);
+        normalMap: heightToNormal(roofH, 2.0),
+        normalScale: new THREE.Vector2(0.82, 0.82),
+        roughnessMap: roofR,
+        aoMap: loadTownTex("concrete", "r", tier, false), aoMapIntensity: 0.45,
+        vertexColors: true, roughness: 0.92, metalness: 0.03,
+      }), 0.07, 0.14);
+      applyGrime(H, extraM.rooffloor, 0.28, true);
 
       // 스테인리스 물탱크 리브 텍스처 + 법선맵
       const tankColTex = cTex(512, 512, (g, w, h) => {
@@ -656,8 +718,10 @@ window.ISLE_ARENA = (() => {
       box(gb("matte"), 0, sy, sz0, sx0, 0.008, 0.14, 0, 2, YEL, { skip: "-y" });
       box(gb("matte"), -sx0, sy, 0, 0.14, 0.008, sz0, 0, 2, YEL, { skip: "-y" });
       box(gb("matte"), sx0, sy, 0, 0.14, 0.008, sz0, 0, 2, YEL, { skip: "-y" });
-      // 코너 옥상 배수구 4개
-      for (const [dx, dz] of [[-27.5, -21.5], [27.5, -21.5], [-27.5, 21.5], [27.5, 21.5]]) {
+      // 코너 옥상 배수구 4개 (+ PC 중앙 통로 배수구 2개, 폰 삼각형 수 유지)
+      const drains = [[-27.5, -21.5], [27.5, -21.5], [-27.5, 21.5], [27.5, 21.5]];
+      if (!mobile) drains.push([-11.5, 0], [11.5, 0]);
+      for (const [dx, dz] of drains) {
         box(gb("drain"), dx, G + 0.014, dz, 0.38, 0.014, 0.38, 0, 0.8, W, { skip: "-y", unit: [1, 1] });
       }
       // 4층 학교 외벽(바닥 아래)
