@@ -348,11 +348,12 @@ window.ISLE_TOWN = (() => {
   const WHITE = [1, 1, 1];
 
   // 칸(3×3)마다 재질별 묶음
-  function Bins(T) {
+  function Bins(T, mergeTrim) {
     const X0 = -150, Z0 = -140, CW = 300 / 3, CH = 270 / 3, map = new Map();
     return {
       CW, CH, X0, Z0,
-      get(mat, x, z, layer = "core") {   // r2: 벽·지붕(core)도 땅처럼 재질마다 한 덩어리(마을 전체 core 삼각형 7.5만 → 칸 나눔이 그리기 호출만 늘림). 잔 장식(trim)만 칸마다(거리로 숨김)
+      get(mat, x, z, layer = "core") {   // r2: 벽·지붕(core)도 땅처럼 재질마다 한 덩어리. 약한 기기 결투장은 trim 도 core 에 합쳐 호출 절감
+        if (mergeTrim && layer === "trim") layer = "core";
         const one = layer !== "trim", ci = one ? 1 : Math.max(0, Math.min(2, Math.floor((x - X0) / CW))), cj = one ? 1 : Math.max(0, Math.min(2, Math.floor((z - Z0) / CH)));   // 땅은 한 덩어리(늘 보임)
         const k = layer + "|" + mat + "|" + ci + "," + cj;
         let b = map.get(k); if (!b) map.set(k, b = { g: new GB(), mat, layer, ci, cj }); return b.g;
@@ -382,8 +383,9 @@ window.ISLE_TOWN = (() => {
     }
   }
   function buildTownMeshes(world, opts, M, root, signTex, innerOnly) {
-    const T = world.town, G = ISLE_SIM.TOWN.G, B = Bins(T), LOW = !!opts.mobile;
-    const D = opts.duel, nearD = (x, z, pad = 26) => !D || Math.hypot(x - D.cx, z - D.cz) <= D.r + pad;
+    const D = opts.duel, QL0D = !!(D && opts.qual === 0);
+    const T = world.town, G = ISLE_SIM.TOWN.G, B = Bins(T, QL0D), LOW = !!opts.mobile;
+    const qPad = QL0D ? 10 : 26, nearD = (x, z, pad = qPad) => !D || Math.hypot(x - D.cx, z - D.cz) <= D.r + Math.min(pad, qPad);
     const farBox = new GB();
     const putFarB = b => {
       const col = skinCol(b), cy = G + b.h / 2 - 0.1, hy = b.h / 2 + 0.1, fl = Math.max(1, Math.round((b.h + 0.2) / 3.1));
@@ -1328,10 +1330,10 @@ window.ISLE_TOWN = (() => {
       img.src = "tex/town/env_harbor_1k.jpg?v=20261216";
     }
     const LOW = !!opts.mobile, QL = opts.qual != null ? opts.qual : LOW ? 1 : 2, trims = [];   // QL: 0 아주 낮음 · 1 낮음(폰) · 2 높음
-    const D = opts.duel, nearD = (x, z, pad = 24) => !D || Math.hypot(x - D.cx, z - D.cz) <= D.r + pad;
+    const D = opts.duel, qPad = (D && QL === 0) ? 10 : 24, nearD = (x, z, pad = qPad) => !D || Math.hypot(x - D.cx, z - D.cz) <= D.r + Math.min(pad, qPad);
     loadFurn(); loadStreet();
     const { B, inner, signs, glowG, poolG, coverG, coverHC, streetP, FB, farBox } = buildTownMeshes(world, opts, M, root, signTex);
-    if (farBox && farBox.v) { const fm = new THREE.Mesh(farBox.geo(), M.farwin); fm.castShadow = false; fm.receiveShadow = false; root.add(fm); }
+    if (farBox && farBox.v && !(D && QL === 0)) { const fm = new THREE.Mesh(farBox.geo(), M.farwin); fm.castShadow = false; fm.receiveShadow = false; root.add(fm); }
     const paint = buildGround(world, M, B);
     const cardG = new GB();   // 5차: 화단 덤불·산울타리 잎 카드(M.cards, 그리기 1)
     // r1: 마당 돌담 · 정자(묶음에 넣으므로 묶음→그물 앞에서)
@@ -1400,14 +1402,16 @@ window.ISLE_TOWN = (() => {
           const ox = nx * cb + nz * sb, oz = -nx * sb + nz * cb, mx = b.x + ox * (off + 0.3), mz = b.z + oz * (off + 0.3);
           const y = T.streets.some(r => inR(r, mx, mz)) ? G - 0.03 : inR(T.square, mx, mz) || inR(T.quay, mx, mz) ? G + 0.012 : G + 0.085;
           strips.push({ x: mx, z: mz, y, a: Math.atan2(ox, oz), len }); } }
-      const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
-      const sm = instancedList(g, M.contact, strips, (o, q) => { o.position.set(q.x, q.y, q.z); o.rotation.set(0, q.a, 0); o.scale.set(q.len + 0.2, 1, 0.6); }, false); sm.receiveShadow = false; sm.renderOrder = 1; sm.userData.cat = "contact"; root.add(sm); }
+      if (!(D && QL === 0)) {
+        const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
+        const sm = instancedList(g, M.contact, strips, (o, q) => { o.position.set(q.x, q.y, q.z); o.rotation.set(0, q.a, 0); o.scale.set(q.len + 0.2, 1, 0.6); }, false); sm.receiveShadow = false; sm.renderOrder = 1; sm.userData.cat = "contact"; root.add(sm);
+      } }
     // 마을 밖 땅(먼 쪽은 안개) + 먼 건물 윤곽
     { const g = B.get("yard", 0, 0, "ground"), c = hex("#b0aca4"); for (const r of [[-700, -140, -700, 119], [140, 700, -700, 119], [-140, 140, -700, -130]]) face(g, [[r[0], G - 0.06, r[3]], [r[1], G - 0.06, r[3]], [r[1], G - 0.06, r[2]], [r[0], G - 0.06, r[2]]], 6, c, { ax: [1, 0] });
-      const o = new THREE.Mesh(outskirts(world, G, B).geo(), M.farwin); o.castShadow = false; o.receiveShadow = false; root.add(o); }
-    // 방 안 살림(가까운 집만 그림)
+      if (!(D && QL === 0)) { const o = new THREE.Mesh(outskirts(world, G, B).geo(), M.farwin); o.castShadow = false; o.receiveShadow = false; root.add(o); } }
+    // 방 안 살림(가까운 집만 그림, 결투장 약한 기기는 생략)
     const inMeshes = [], MIN = {};
-    const mkInner = inner => { const cell = new Map(); for (const q of inner) { const k = Math.floor(q.x / 40) + "," + Math.floor(q.z / 40); (cell.get(k) || cell.set(k, []).get(k)).push(q); }
+    const mkInner = inner => { if (D && QL === 0) return; const cell = new Map(); for (const q of inner) { const k = Math.floor(q.x / 40) + "," + Math.floor(q.z / 40); (cell.get(k) || cell.set(k, []).get(k)).push(q); }
       for (const [, list] of cell) {
         const grp = new THREE.Group(); grp.visible = false; grp.userData.cat = "interior";
         for (const mat of ["planks", "paintwood", "metal", "fabric", "furn"]) {
@@ -1569,8 +1573,10 @@ window.ISLE_TOWN = (() => {
       for (const [a, e, sg] of quayLines) for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6, s0 = (sg || 0) * 4 * t0 * (1 - t0), s1 = (sg || 0) * 4 * t1 * (1 - t1); pos.push(a[0] + (e[0] - a[0]) * t0, a[1] + (e[1] - a[1]) * t0 - s0, a[2] + (e[2] - a[2]) * t0, a[0] + (e[0] - a[0]) * t1, a[1] + (e[1] - a[1]) * t1 - s1, a[2] + (e[2] - a[2]) * t1); }
       for (const p of by("net")) { const c = Math.cos(p.rot || 0), sn = Math.sin(p.rot || 0); for (const q of PG.netLines) pos.push(p.x + q[0] * c + q[2] * sn, G + q[1], p.z - q[0] * sn + q[2] * c); }   // r3: 그물코
       if (!D) { const zq = T.quay[3]; for (let x = -128; x < 128; x += 8) { if (x % 32 === 0) continue; const a = [x, G + 0.42, zq - 0.5], e = [x + 8, G + 0.42, zq - 0.5]; for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6; pos.push(a[0] + 8 * t0, a[1] - 0.22 * 4 * t0 * (1 - t0), a[2], a[0] + 8 * t1, a[1] - 0.22 * 4 * t1 * (1 - t1), a[2]); } } }   // 계류 기둥 사이 처진 밧줄(가끔 끊김)
-      const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-      const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: "#1c1e20", transparent: true, opacity: 0.85 })); lines.userData.cat = "wires"; root.add(lines);
+      if (!(D && QL === 0)) {
+        const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        const lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: "#1c1e20", transparent: true, opacity: 0.85 })); lines.userData.cat = "wires"; root.add(lines);
+      }
       // 빨래(빨랫줄에 몇 장)
       const cg = new GB(), R = ISLE_SIM.rng(31);
       for (const l of by("line")) { const n = 3 + Math.floor(R() * 4); for (let k = 0; k < n; k++) { const t = (k + 0.7) / (n + 1), x = l.x0 + (l.x1 - l.x0) * t, z = l.z0 + (l.z1 - l.z0) * t, y = G + 2.3 - 0.3 * 4 * t * (1 - t), a = Math.atan2(l.z1 - l.z0, l.x1 - l.x0); box(cg, x, y - 0.35, z, 0.3, 0.35, 0.01, -a, 1, hex(["#f2f2ee", "#8ab0d8", "#e8a0a0", "#f0d890", "#a8c8a0"][Math.floor(R() * 5)]), { unit: [1, 1] }); } }

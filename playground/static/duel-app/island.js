@@ -334,8 +334,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261219_5a"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261219_7b"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261219_10b"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261219_10b"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -436,7 +436,8 @@ ${orig}
   if (LIGHT && !MOBILE && Q.mode === "auto") { Q.lv = 2; Q.qStart = 2; }
   if (!MOBILE && Q.mode === "auto") { try { if (localStorage.getItem("isleCap") === "1") { Q.lv = 4; Q.qStart = 4; Q.cap = 30; } } catch (e) {} }
   // 12/19 BK '사양 낮은 컴퓨터는 안 될 듯(30~40 오락가락 끊김)': 옛 인텔 내장 그래픽(HD·UHD, Iris·Arc 제외)은 처음부터 가장 낮은 단계 + 30fps 고정으로 시작 → 숫자는 낮아도 고르게(끊김 없음). 설정에서 화질을 고르면 풀림. 게임 계산은 그대로라 공정
-  if (!MOBILE && (Q.mode === "auto" || Q.mode === "low") && /intel/i.test(Q.gpu || "") && /\b(u?hd) graphics\b/i.test(Q.gpu || "") && !/iris|arc/i.test(Q.gpu || "")) { Q.lv = 4; Q.qStart = 4; Q.cap = 30; Q.oldGpu = 1; }   /* 12/19 낮음을 골라도 옛 내장그래픽은 가장 가볍게 */   // 12/19 지난 판에 30fps 로 묶였던 PC 는 처음부터 묶고 시작(화질 버튼을 다시 고르면 풀림)
+  if (!MOBILE && (Q.mode === "auto" || Q.mode === "low") && /intel/i.test(Q.gpu || "") && /\b(u?hd) graphics\b/i.test(Q.gpu || "") && !/iris|arc/i.test(Q.gpu || "")) { Q.lv = 4; Q.qStart = 4; Q.cap = 30; Q.oldGpu = 1; }   /* 12/19 낮음을 골라도 옛 내장그래픽은 가장 가볍게 */
+  const isLowDev = () => !!(Q.oldGpu || (MOBILE && Q.lv >= 4));   // 12/19 10차 3번: 약한 기기(옛 내장그래픽 · 폰 가장 낮음) 전용 경량화 조건
   const KIDS = Q.mode === "min";   // 아주 낮음(12/15 BK '해상도로만 낮출 수 있어? 품질 많이 떨어짐'): 그림은 폰 기본(2단계)과 같고 해상도 1.0, 가벼움은 30fps 고정으로만
   function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q.ultra ? 2 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
   function applyQuality() {
@@ -1023,10 +1024,11 @@ ${orig}
       (RIM_C.value || (RIM_C.value = new THREE.Vector3())).set(L.rim[0], L.rim[1], L.rim[2]).multiplyScalar(L.rimK); }
     TOWN_LOOK.on = (vis.town && !st.duel) ? 1 : 0; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터 먼 적 강조(결투 모드에선 가까우므로 끔)
     for (const f of st.fighters) addFighterVis(f);
-    // 12/19 10차: 판 시작 멈춤 제거 — 75m 안의 줍는 물건만 먼저 만들고, 먼 물건은 가까워질 때 프레임당 2개씩 지연 생성
+    // 12/19 10차: 판 시작 멈춤 제거 — 가까운 줍는 물건만 먼저 만들고(약한 기기 24m / 일반 75m), 먼 물건은 가까워질 때 프레임당 2개씩 지연 생성
+    const pR0 = isLowDev() ? 24 : 75;
     for (const p of st.pickups) {
       const dx = p.x - player.x, dz = p.z - player.z;
-      if (dx * dx + dz * dz <= 75 * 75) addPickupVis(p);
+      if (dx * dx + dz * dz <= pR0 * pR0) addPickupVis(p);
     }
     if (!st.duel && window.ISLE_VEH && window.ISLE_VEH.ready) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });   // 지프·오토바이(결투장 제외, 준비됐을 때만)
     if (driveRig) { scene.remove(driveRig.group); driveRig = null; }
@@ -1127,8 +1129,8 @@ ${orig}
         const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: teamCol(f) }));
         mk.scale.y = 1.5; mk.position.y = 2.25; rig.group.add(mk); fv.marker = mk;
         if (rig.muzzleFlash) { rig.muzzleFlash.material = new THREE.SpriteMaterial({ map: flashTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); rig.muzzleFlash.scale.set(0.5, 0.5, 1); }
-        // 발밑 접지 그림자 원
-        rig.group.add(contactShadow());
+        // 발밑 접지 그림자 원(약한 기기는 그림자 끔 + 그리기 호출 절감 위해 생략)
+        if (!isLowDev()) rig.group.add(contactShadow());
         scene.add(rig.group);
         fv.rig = rig;
       } else {
@@ -2800,8 +2802,39 @@ vec3 isleSkin(vec3 c, out float met) {
   };
   // 관절 장갑 손(손목 밴드 + 손바닥/손등 굴곡 + 너클 보호대 + 봉제선 + 3마디 손가락 4개 + 엄지)
   // 로컬 축: +z = 손가락 방향(along), -y = 손바닥 쪽(palm), +y = 손등, +x = 바깥/안쪽(left ? -1 : 1)
-  function buildSculptedHand(left, pose) {
+  // 12/19 10차 3번: 약한 기기(옛 내장그래픽·폰 가장 낮음) 전용 — 손·손가락 전체를 자세별 1메시로 합쳐 그리기 호출 54 → 4로 절감
+  function bakedHandGeo(left, pose) {
+    const pk = pose || "grip";
+    return aGeo(`bhand_${left ? "L" : "R"}_${pk}`, () => {
+      const U = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils;
+      const tmp = buildSculptedHand(left, pk, true);
+      tmp.group.updateMatrixWorld(true);
+      const list = [];
+      tmp.group.traverse(o => {
+        if (!o.isMesh || !o.geometry) return;
+        let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
+        if (!g.attributes.normal) g.computeVertexNormals();
+        g.applyMatrix4(o.matrixWorld);
+        const c = o.material && o.material.color ? o.material.color : new THREE.Color("#2a2723");
+        const n = g.attributes.position.count, arr = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
+        g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+        list.push(g);
+      });
+      return U && list.length > 1 ? U.mergeGeometries(list) : list[0];
+    });
+  }
+  function buildSculptedHand(left, pose, raw) {
     const M = getArmMat(), sx = left ? 1 : -1;   // 오른손: +hx = 엄지/검지(위), 왼손: -hx = 엄지/검지(바깥)
+    if (!raw && isLowDev() && window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils) {
+      const h = new THREE.Group();
+      const bm = M.bakedGlove || (M.bakedGlove = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.03, envMap: envMap || null, envMapIntensity: 0.24 }));
+      const m = new THREE.Mesh(bakedHandGeo(left, pose || "grip"), bm);
+      m.userData.palm = true; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false;
+      h.add(m);
+      return { group: h, fing: [], thumb: [], left, sx, mergedMesh: m, curPose: pose || "grip" };
+    }
     const h = new THREE.Group();
     const rs = LIGHT ? 10 : 16, hs = LIGHT ? 7 : 10;
     // 손목 장갑 덮개 + 손목 조임 밴드(벨크로)
@@ -2870,7 +2903,12 @@ vec3 isleSkin(vec3 c, out float met) {
     return handObj;
   }
   function applyHandPose(handObj, pose) {
-    const P = HAND_POSE[pose] || HAND_POSE.grip, sx = handObj.sx;
+    const pk = pose || "grip";
+    if (handObj.mergedMesh) {
+      if (handObj.curPose !== pk) { handObj.curPose = pk; handObj.mergedMesh.geometry = bakedHandGeo(handObj.left, pk); }
+      return;
+    }
+    const P = HAND_POSE[pk] || HAND_POSE.grip, sx = handObj.sx;
     for (let i = 0; i < 4; i++) {
       const ch = handObj.fing[i], ang = P.f[i];
       ch[0].rotation.set(ang[0], (P.sp[i] || 0) * sx, 0);
@@ -3086,7 +3124,7 @@ vec3 isleSkin(vec3 c, out float met) {
       const g = new THREE.Group();
       const m = new THREE.Mesh(geo(len), mat); m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false;
       g.add(m);
-      if (cuff) {
+      if (cuff && !isLowDev()) {
         const cf = new THREE.Mesh(aGeo("fpCuff", () => new THREE.TorusGeometry(0.032, 0.0072, LIGHT ? 7 : 10, LIGHT ? 16 : 22)), M.cuff);
         cf.position.z = len - 0.022; cf.frustumCulled = false; g.add(cf); meshes.push(cf);
         const cap = new THREE.Mesh(aGeo("fpCap", () => new THREE.CircleGeometry(0.044, 16)), M.capDark);
@@ -3103,8 +3141,8 @@ vec3 isleSkin(vec3 c, out float met) {
       const ep = fa.getWorldPosition(new THREE.Vector3()), hp = hd.getWorldPosition(new THREE.Vector3());
       const along = hp.clone().sub(ep).normalize();
       const palm = new THREE.Vector3(-sx, 0, 0).addScaledVector(along, sx * along.x).normalize();
-      // 윗팔·아래팔 둥근 주름 소매 부착(각진 평면 제거, 원통 16~24각)
-      attachSeg(ua, fa, l => sleeveGeo("ua" + S, l * 1.04, 0.048, 0.042, false), M.sleeve, false);
+      // 윗팔·아래팔 둥근 주름 소매 부착(약한 기기는 아래팔 1메시만, 윗팔은 화면 밖이라 생략해 그리기 호출 절감)
+      if (!isLowDev()) attachSeg(ua, fa, l => sleeveGeo("ua" + S, l * 1.04, 0.048, 0.042, false), M.sleeve, false);
       attachSeg(fa, hd, l => sleeveGeo("fa" + S, Math.max(0.14, l - 0.015), 0.042, 0.030, true), M.sleeve, true);
       // 관절 장갑 손 부착(로컬 +z = along, -y = palm 로 정렬)
       const handObj = buildSculptedHand(left, left ? "fore" : "trig");
@@ -3763,22 +3801,23 @@ vec3 isleSkin(vec3 c, out float met) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   function initFx() {
+    const ld = isLowDev();
     const tracerMat = new THREE.MeshBasicMaterial({ color: "#ffe6a8", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
     const tracerGeo = new THREE.BoxGeometry(0.006, 0.006, 1); tracerGeo.translate(0, 0, -0.5);
-    const tracers = [];
-    for (let i = 0; i < 48; i++) { const m = new THREE.Mesh(tracerGeo, tracerMat.clone()); m.visible = false; m.frustumCulled = false; scene.add(m); tracers.push({ m, life: 0 }); }
+    const tracers = [], nTr = ld ? 8 : 48;
+    for (let i = 0; i < nTr; i++) { const m = new THREE.Mesh(tracerGeo, tracerMat.clone()); m.visible = false; m.frustumCulled = false; scene.add(m); tracers.push({ m, life: 0 }); }
     const puffTex = smokeTexs().puff;   // 12/17: 동그란 흐림 대신 뭉게 무늬(돌려 씀)
-    const puffs = [];
-    for (let i = 0; i < 90; i++) {
+    const puffs = [], nPf = ld ? 4 : 90;
+    for (let i = 0; i < nPf; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false }));
       s.visible = false; scene.add(s); puffs.push({ s, life: 0, max: 1, v: new THREE.Vector3(), g: 0, s0: 0.2, s1: 1 });
     }
-    // 불티 160개를 그리기 1번으로(12/15 손맛: 예전엔 불티 하나 = 스프라이트 하나 = 그리기 1번 → 연사 중 폰에서 +30~60번). 모양·색·크기는 예전 스프라이트와 같음
-    const sparks = [];
-    for (let i = 0; i < 160; i++) sparks.push({ p: new THREE.Vector3(), c: new THREE.Color(), life: 0, max: 1, v: new THREE.Vector3(), g: 0, size: 0.1, a: 0, sz: 0 });
+    // 불티 160개를 그리기 1번으로(약한 기기는 48개 상한)
+    const sparks = [], nSp = ld ? 48 : 160;
+    for (let i = 0; i < nSp; i++) sparks.push({ p: new THREE.Vector3(), c: new THREE.Color(), life: 0, max: 1, v: new THREE.Vector3(), g: 0, size: 0.1, a: 0, sz: 0 });
     const sGeo = new THREE.InstancedBufferGeometry(); const sq = new THREE.PlaneGeometry(1, 1);
     sGeo.index = sq.index; sGeo.setAttribute("position", sq.attributes.position); sGeo.setAttribute("uv", sq.attributes.uv);
-    const sPos = new THREE.InstancedBufferAttribute(new Float32Array(160 * 4), 4), sCol = new THREE.InstancedBufferAttribute(new Float32Array(160 * 4), 4);
+    const sPos = new THREE.InstancedBufferAttribute(new Float32Array(nSp * 4), 4), sCol = new THREE.InstancedBufferAttribute(new Float32Array(nSp * 4), 4);
     sPos.setUsage(THREE.DynamicDrawUsage); sCol.setUsage(THREE.DynamicDrawUsage);
     sGeo.setAttribute("iPos", sPos); sGeo.setAttribute("iCol", sCol); sGeo.instanceCount = 0;
     const sMat = new THREE.ShaderMaterial({
@@ -3799,13 +3838,12 @@ vec3 isleSkin(vec3 c, out float met) {
     sparks.batch = { mesh: sMesh, geo: sGeo, pos: sPos, col: sCol };
     const grenades = new Map();
     const flashLight = new THREE.PointLight("#ffc070", 0, 14, 2); scene.add(flashLight);
-    const casings = [];
+    const casings = [], nCs = ld ? 6 : 16;
     const cGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.028, 6), cMat = new THREE.MeshStandardMaterial({ color: "#d9a845", metalness: 0.8, roughness: 0.3 });
-    // 탄피 16개 = 그리기 1번(12/15 손맛: 예전엔 하나씩 그려 연사 중 폰 +8번). 샷건은 붉은 껍데기(굵고 짧게)
     cMat.color.set("#ffffff");
-    const cInst = new THREE.InstancedMesh(cGeo, cMat, 16); cInst.count = 0; cInst.visible = false; cInst.frustumCulled = false; cInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const cInst = new THREE.InstancedMesh(cGeo, cMat, nCs); cInst.count = 0; cInst.visible = false; cInst.frustumCulled = false; cInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     cInst.setColorAt(0, new THREE.Color()); scene.add(cInst);
-    for (let i = 0; i < 16; i++) casings.push({ m: new THREE.Object3D(), life: 0, v: new THREE.Vector3(), r: new THREE.Vector3(), col: new THREE.Color("#d9a845"), shell: false });
+    for (let i = 0; i < nCs; i++) casings.push({ m: new THREE.Object3D(), life: 0, v: new THREE.Vector3(), r: new THREE.Vector3(), col: new THREE.Color("#d9a845"), shell: false });
     casings.inst = cInst;
     // 12/17 탄흔(내 총알만, 벽·땅에 남음): 64개 = 그리기 1번. 반동 무늬를 눈으로 익히게(반동 연습)
     const hTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d"), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, "rgba(8,7,6,1)"); gr.addColorStop(0.35, "rgba(20,17,14,0.95)"); gr.addColorStop(0.6, "rgba(60,52,44,0.45)"); gr.addColorStop(1, "rgba(60,52,44,0)"); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
@@ -4059,8 +4097,8 @@ vec3 isleSkin(vec3 c, out float met) {
   let smokeFx = null;
   function smokeInit() {
     if (smokeFx) return smokeFx;
-    // 12/17 2차(비평 6): 폰은 10장(가까운 판은 덮개로 대신) · PC 22장, 깡통 줄기 PC 6 · 폰 4
-    const K = MOBILE || LIGHT || KIDS || Q.lv >= 4 ? 12 : 36, SK = K > 12 ? 6 : 4, N = (K + SK) * 16;
+    // 12/19 10차 3번: 약한 기기는 연막 판 수를 8장으로 줄이고 big 배율로 같은 가림 면적 유지(공정성 유지 + 과다 그리기 방지)
+    const K = isLowDev() ? 8 : (MOBILE || LIGHT || KIDS || Q.lv >= 4 ? 12 : 36), SK = isLowDev() ? 2 : (K > 12 ? 6 : 4), N = (K + SK) * 16;
     const B = billboardBatch(N, !(MOBILE || LIGHT), 4);   // 다른 반투명(바닥 물건·빛기둥·불꽃)보다 뒤에 그려 연기 너머가 비치지 않게
     const h = (a, b) => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v); };
     // 연기 속 덮개(비평 2): 사진기가 시뮬 연기 공 안이면 화면 전체를 연기색으로(경계 1m 에서 서서히). 사진기에 붙은 판, 1인칭 총보다 뒤
@@ -4149,7 +4187,7 @@ vec3 isleSkin(vec3 c, out float met) {
   let blast = null;
   function blastInit() {
     if (blast) return blast;
-    const N = MOBILE ? 110 : 200, geo = new THREE.IcosahedronGeometry(1, 0);   // 12/18 돌·흙 파편: 정다면체 보석 느낌 제거(거칠게 찌그러뜨림)
+    const N = isLowDev() ? 48 : (MOBILE ? 110 : 200), geo = new THREE.IcosahedronGeometry(1, 0);   // 12/19 약한 기기 큰 전투 파티클 상한
     { const pa = geo.attributes.position;
       for (let i = 0; i < pa.count; i++) {
         const vx = pa.getX(i), vy = pa.getY(i), vz = pa.getZ(i);
@@ -5474,11 +5512,35 @@ vec3 isleSkin(vec3 c, out float met) {
     _lowGeo.set(g, lg); return lg;
   }
   function gunLod(wa, far) { wa.traverse(o => { if (!o.isMesh || o.isSprite) return; o.castShadow = !far; if (!_hiGeo.has(o)) _hiGeo.set(o, o.geometry); o.geometry = far ? lowGeo(_hiGeo.get(o)) : _hiGeo.get(o); }); }   // 먼 병사 총도 가벼운 모양·그림자 없음
+  let _proxyGeo = null, _proxyMat = null;
+  function botProxy(rig) {
+    if (rig.proxy) return rig.proxy;
+    if (!_proxyGeo) {
+      const U = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils;
+      const b1 = new THREE.CylinderGeometry(0.18, 0.22, 0.72, 6); b1.translate(0, 1.12, 0);
+      const b2 = new THREE.CylinderGeometry(0.15, 0.14, 0.76, 6); b2.translate(0, 0.38, 0);
+      const hd = new THREE.SphereGeometry(0.16, 6, 5); hd.translate(0, 1.62, 0);
+      const gs = [b1, b2, hd].map(g => { const ng = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(ng.attributes)) if (k !== "position" && k !== "normal") ng.deleteAttribute(k); return ng; });
+      _proxyGeo = U ? U.mergeGeometries(gs) : b1;
+      _proxyMat = new THREE.MeshStandardMaterial({ color: "#4e5736", roughness: 0.88, metalness: 0 });
+    }
+    const m = new THREE.Mesh(_proxyGeo, _proxyMat); m.castShadow = false; m.receiveShadow = false; m.visible = false;
+    rig.group.add(m);
+    return (rig.proxy = m);
+  }
   function botLod(rig, far) {
     if (rig.lodFar === far) return; rig.lodFar = far;
+    const useProxy = far && isLowDev();
+    if (rig.soldier) rig.soldier.visible = !useProxy;
     if (rig.gear) for (const m of rig.gear) m.visible = !far;
-    if (rig.skins) for (const m of rig.skins) { m.castShadow = !far && !/Eye|Belt/.test(m.name); if (!_hiGeo.has(m)) _hiGeo.set(m, m.geometry); m.geometry = far ? lowGeo(_hiGeo.get(m)) : _hiGeo.get(m); }
-    if (rig.weaponAnchor) gunLod(rig.weaponAnchor, far);
+    if (rig.skins) for (const m of rig.skins) {
+      m.visible = !useProxy;
+      m.castShadow = !far && !/Eye|Belt/.test(m.name);
+      if (!useProxy) { if (!_hiGeo.has(m)) _hiGeo.set(m, m.geometry); m.geometry = far ? lowGeo(_hiGeo.get(m)) : _hiGeo.get(m); }
+    }
+    if (rig.vest && useProxy) rig.vest.visible = false;
+    if (rig.weaponAnchor) { rig.weaponAnchor.visible = !useProxy; if (!useProxy) gunLod(rig.weaponAnchor, far); }
+    if (useProxy || rig.proxy) botProxy(rig).visible = useProxy;
   }
   function updateFighters(dt) {
     losT -= dt;
@@ -5544,8 +5606,10 @@ vec3 isleSkin(vec3 c, out float met) {
       // 렉 줄이기: 화면 밖(가까운 8m 제외) 봇은 그리지 않고, 35m 넘으면 장비 조각·그림자 끔
       const inView = dist < 8 || botFrustum().intersectsSphere(_bs.set(_bsC.set(f.x, f.y + 1, f.z), 1.6));
       rig.group.visible = inView; rig.group.matrixWorldAutoUpdate = inView;   // 보이게 되는 장면에서 바로 행렬이 맞게(손 위치 계산 전)
-      if (rig.vest) rig.vest.visible = f.alive && f.armor > 0;
-      botLod(rig, dist > (LIGHT ? 25 : 35));   // 먼 병사: 가벼운 몸·그림자 없음(폰은 25m 부터)
+      const farBot = dist > (isLowDev() ? 18 : LIGHT ? 25 : 35);
+      if (rig.vest) rig.vest.visible = f.alive && f.armor > 0 && !(farBot && isLowDev());
+      if (fv.marker && isLowDev() && !f._mate) fv.marker.visible = !farBot;
+      botLod(rig, farBot);   // 먼 병사: 가벼운 몸·그림자 없음(약한 기기 18m / 폰 25m 부터)
       if (!inView) { if (rig.mixer && Math.random() < 0.25) rig.mixer.update(dt * 4); }   // 화면 밖: 동작은 가끔만
       else {
         if (rig.mixer && (dist < 80 || Math.random() < 0.3)) rig.mixer.update(dist < 80 ? dt : dt / 0.3);
@@ -6343,14 +6407,14 @@ vec3 isleSkin(vec3 c, out float met) {
     if (!st || !st.pickups || !player) return;
     let built = 0;
     const px = camera ? camera.position.x : player.x, pz = camera ? camera.position.z : player.z;
+    const ld = isLowDev(), rBuild = ld ? 26 : 95, rHide = 32;
     for (let i = 0; i < st.pickups.length; i++) {
       const p = st.pickups[i];
-      if (p.taken || pickupVis.has(p.id)) continue;
-      const dx = p.x - px, dz = p.z - pz;
-      if (dx * dx + dz * dz <= 95 * 95) {
-        addPickupVis(p);
-        if (++built >= 2) break;
-      }
+      if (p.taken) continue;
+      const dx = p.x - px, dz = p.z - pz, d2 = dx * dx + dz * dz;
+      const m = pickupVis.get(p.id);
+      if (m) { if (ld) m.visible = d2 <= rHide * rHide; continue; }
+      if (d2 <= rBuild * rBuild && built < 2) { addPickupVis(p); built++; }
     }
   }
   function loop(now) {
