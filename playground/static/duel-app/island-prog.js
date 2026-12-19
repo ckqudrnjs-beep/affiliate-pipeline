@@ -40,26 +40,37 @@
   const ITEMS = [
     { id: "desert", slot: "suit", lv: 2, name: "사막 군복", a: "#a08658", b: "#5e4a30", c: "#bba071", pat: "speck" },
     { id: "sandhelm", slot: "helmet", lv: 3, name: "모래 헬멧", col: "#9c8558" },
+    { id: "deserthelm", slot: "helmet", lv: 4, name: "사막 점박이 헬멧", a: "#a08658", b: "#5e4a30", c: "#bba071", pat: "speck", col: "#a08658" },
     { id: "sandgun", slot: "gun", lv: 4, name: "사막 모래", a: "#b39a6c", b: "#6c5737", c: "#d1ba8a", pat: "speck", col: "#b39a6c", amt: 0.88 },
     { id: "rookie", slot: "tag", lv: 5, name: "섬 신병", col: "#9be15d" },
     { id: "forest", slot: "suit", lv: 6, name: "야자잎 군복", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", pat: "frond" },
+    { id: "frondhelm", slot: "helmet", lv: 7, name: "야자잎 헬멧", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", pat: "frond", col: "#5f7547", sprigs: 1 },
     { id: "navyhelm", slot: "helmet", lv: 8, name: "남색 헬멧", col: "#33456b" },
     { id: "forestgun", slot: "gun", lv: 9, name: "숲 녹색", a: "#4f6d42", b: "#264638", c: "#88a35f", d: "#1c2e24", pat: "frond", col: "#4f6d42", amt: 0.88 },
     { id: "nightsea", slot: "suit", lv: 10, name: "밤바다 군복", a: "#34507a", b: "#18243c", c: "#6d9cc9", star: 1, pat: "wave" },
+    { id: "nightseahelm", slot: "helmet", lv: 11, name: "밤바다 헬멧", a: "#34507a", b: "#18243c", c: "#6d9cc9", pat: "wave", col: "#34507a" },
     { id: "mudflat", slot: "suit", lv: 14, name: "갯벌 군복", a: "#75695a", b: "#3c342c", c: "#a09582", pat: "brush" },
+    { id: "mudflathelm", slot: "helmet", lv: 15, name: "갯벌 헬멧", a: "#75695a", b: "#3c342c", c: "#a09582", pat: "brush", col: "#75695a" },
     { id: "hunter", slot: "tag", lv: 16, name: "밀물 사냥꾼", col: "#4cc3ff" },
     { id: "tidegun", slot: "gun", lv: 12, name: "청록 물결", a: "#2fa39a", b: "#155e5a", c: "#7fd6c8", d: "#0d3b39", pat: "wave", col: "#2fa39a", amt: 0.9 },   // 12/18 기존 보유자 유지(밀물 색)
     { id: "silvergun", slot: "gun", lv: 17, name: "은 도금", a: "#98aec2", b: "#506072", c: "#cce0f5", d: "#303c4a", pat: "metal", col: "#a4b8cc", amt: 0.96, metal: 1, star: 1 },
     { id: "whitehelm", slot: "helmet", lv: 18, name: "흰 헬멧", col: "#d5dade" },
+    { id: "snowhelm", slot: "helmet", lv: 19, name: "설원 헬멧", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", pat: "speck", col: "#aab4bf" },
     { id: "snow", slot: "suit", lv: 20, name: "설원 군복", a: "#aab4bf", b: "#5f6b78", c: "#dfe5ea", star: 1, pat: "speck" },
+    { id: "dancheonggun", slot: "gun", lv: 21, name: "단청", a: "#2c7a64", b: "#c83b2b", c: "#e6b432", d: "#ece8dc", pat: "dancheong", col: "#2c7a64", amt: 0.95, star: 1 },
     { id: "silver", slot: "suit", lv: 22, name: "은빛 군복", a: "#5c6570", b: "#2f363f", c: "#b4bfcb", d: "#1b2027", star: 1, pat: "metal" },
     { id: "goldgun", slot: "gun", lv: 24, name: "금 도금", a: "#d8a836", b: "#785615", c: "#ffe384", d: "#473108", pat: "metal", col: "#d9a62e", amt: 1, metal: 1, star: 1 },
     { id: "tiger", slot: "suit", lv: 25, name: "호랑이 군복", a: "#d48430", b: "#261c16", c: "#f2ba6d", d: "#5c3416", star: 1, pat: "tiger" },
+    { id: "tigerhelm", slot: "helmet", lv: 25, name: "호랑이 헬멧", a: "#d48430", b: "#261c16", c: "#f2ba6d", d: "#5c3416", star: 1, pat: "tiger", col: "#d48430" },
+    { id: "jagaegun", slot: "gun", lv: 26, name: "자개 (나전)", a: "#121316", b: "#1d2228", c: "#6ae6d2", d: "#c986f2", pat: "jagae", col: "#182428", amt: 0.96, star: 1 },
     { id: "ace", slot: "tag", lv: 27, name: "에잇섬 고수", col: "#ffc93c" },
+    { id: "goldrimhelm", slot: "helmet", lv: 27, name: "금테 헬멧", a: "#262a2e", b: "#16191c", c: "#e6be58", d: "#8a681c", star: 1, pat: "goldrim", col: "#262a2e" },
     { id: "gold", slot: "suit", lv: 28, name: "황금 군복", a: "#94691a", b: "#45300a", c: "#e0b84e", d: "#241805", star: 1, pat: "metal" },
     { id: "tigergun", slot: "gun", lv: 29, name: "호랑이 무늬", a: "#d6842c", b: "#241912", c: "#f4bc6c", d: "#5a3214", pat: "tiger", col: "#d6842c", amt: 0.94, star: 1 },
+    { id: "dragonhelm", slot: "helmet", lv: 29, name: "용비늘 헬멧", a: "#2b5e4e", b: "#132924", c: "#d9b04a", d: "#0c1b18", star: 1, pat: "dragon", col: "#2b5e4e" },
     { id: "sunset", slot: "suit", lv: 30, name: "노을 군복", a: "#b4552e", b: "#5a2418", c: "#eb9a58", d: "#2e1610", star: 1, pat: "frag" },
     { id: "dragon", slot: "suit", lv: 30, name: "용비늘 군복", a: "#2b5e4e", b: "#132924", c: "#d9b04a", d: "#0c1b18", star: 1, pat: "dragon" },
+    { id: "embergun", slot: "gun", lv: 30, name: "불씨 숯", a: "#1c1a19", b: "#0f0e0d", c: "#ff6a1a", d: "#ffb838", pat: "ember", col: "#261a14", amt: 0.95, star: 1 },
     { id: "legend", slot: "tag", lv: 30, name: "섬의 전설", col: "#ff8a5c", star: 1 },
   ];
   const BY_ID = {}; for (const it of ITEMS) BY_ID[it.id] = it;
@@ -208,13 +219,13 @@
   // island.js 의 window.__islePreview 가 있으면 본 렌더러로 병사·총을 그림(판과 같은 무늬 셰이더). 없거나 준비 전이면 예전 2D 그림·색 점.
   function swatch(it) {
     if (!it) return "background:#4f5a36";
-    if (it.slot === "suit") return `background:radial-gradient(circle at 25% 30%, ${it.b} 0 18%, transparent 19%),radial-gradient(circle at 70% 65%, ${it.b} 0 20%, transparent 21%),radial-gradient(circle at 70% 20%, ${it.c} 0 12%, transparent 13%),radial-gradient(circle at 30% 80%, ${it.c} 0 11%, transparent 12%),${it.a}`;
+    if (it.slot === "suit" || (it.slot === "helmet" && it.a && it.b)) return `background:radial-gradient(circle at 25% 30%, ${it.b} 0 18%, transparent 19%),radial-gradient(circle at 70% 65%, ${it.b} 0 20%, transparent 21%),radial-gradient(circle at 70% 20%, ${it.c} 0 12%, transparent 13%),radial-gradient(circle at 30% 80%, ${it.c} 0 11%, transparent 12%),${it.a}`;
     if (it.slot === "gun") return it.a && it.b ? `background:linear-gradient(135deg, ${it.a} 0%, ${it.c || it.a} 45%, ${it.b} 100%)` : `background:linear-gradient(160deg, ${it.col}, #2b2d2f 140%)`;
     return `background:${it.col}`;
   }
   let eqSlot = "suit", eqPeek = null, eq3d = false, eqThumbs = null;
   const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본", tag: "칭호 없음" };
-  const PAT_NAME = { frond: "야자잎 조각", brush: "붓질 무늬", wave: "물결 띠", speck: "고운 알갱이", frag: "각진 조각", metal: "금속 결", tiger: "호랑이 줄무늬", dragon: "용 비늘" };
+  const PAT_NAME = { frond: "야자잎 조각", brush: "붓질 무늬", wave: "물결 띠", speck: "고운 알갱이", frag: "각진 조각", metal: "금속 결", tiger: "호랑이 줄무늬", dragon: "용 비늘", goldrim: "금테 장식", jagae: "자개 나전", dancheong: "단청 문양", ember: "불씨 숯" };
   const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>';
   function drawPreview(cv) {   // 예전 2D 그림(미리보기 엔진이 없을 때만)
     const g = cv.getContext("2d"), W = cv.width, H = cv.height, c = viewCos();
@@ -304,7 +315,7 @@
     // 무대: 칭호 명찰 + 지금 고른 것 설명
     ov.querySelector(".eqplate").innerHTML = vc.tag ? plate(vc.tag) : "";
     const show = pk || (cur && BY_ID[cur]) || null;
-    const desc = !show ? DEF_NAME[eqSlot] : (show.slot === "suit" || show.slot === "gun") ? `${show.name}<small>${PAT_NAME[show.pat] || (show.slot === "gun" ? "총 스킨" : "얼룩무늬")}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", tag: "칭호" }[show.slot]}</small>`;
+    const desc = !show ? DEF_NAME[eqSlot] : (show.slot === "suit" || show.slot === "gun" || (show.slot === "helmet" && show.pat)) ? `${show.name}<small>${PAT_NAME[show.pat] || (show.slot === "gun" ? "총 스킨" : show.slot === "helmet" ? "헬멧 천" : "얼룩무늬")}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", tag: "칭호" }[show.slot]}</small>`;
     ov.querySelector(".eqcap").innerHTML = `${pk ? `<span class="pv">${LOCK_SVG}입어 보는 중 · Lv ${pk.lv}에 열림</span>` : ""}<b>${desc}</b>`;
     if (eq3d) { window.__islePreview.set(vc, null, eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "full"); fillThumbs(); }
     else { const cv = $("eq-prev"); if (cv) drawPreview(cv); }
