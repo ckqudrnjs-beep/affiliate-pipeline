@@ -2207,10 +2207,10 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       W = { sc, cam, rig, F, gunPiv, gunG, floor, gunId: undefined };
       return W;
     }
-    function gunInto(parent, it) {   // 적 손 총 틀(소총)을 복사해 마감 입히기
+    function gunInto(parent, it, fwd) {   // 적 손 총 틀(소총)을 복사해 마감 입히기
       for (const c of parent.children.slice()) if (!c.isSprite) parent.remove(c);
       const T = botGunTpl("rifle"); if (!T) return;
-      const c = T.clone(true); while (c.children.length) parent.add(c.children[0]);
+      const c = T.clone(true); while (c.children.length) { const k = c.children[0]; if (fwd) k.position.z -= fwd; parent.add(k); }   // 12/19 BK '총이 캐릭터를 통해 비침': 미리보기 자세에선 개머리판이 등 뒤로 뚫고 나옴 → 총을 앞으로 20cm
       applyGunFinish(parent, it, true);
     }
     function fitGun() {   // 총만 찍을 때: 옆모습, 피벗(0,1.1,0) 기준 길이 0.76m 로 중심 정렬(회전 시 매 프레임 할당 없음)
@@ -2224,7 +2224,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       setSkin(W.rig.skU, c);
       if (W.rig.helmSprigs) W.rig.helmSprigs.visible = !!(c.helmet && c.helmet.sprigs);
       const gid = c.gun ? c.gun.id : "";
-      if (W.gunId !== gid) { W.gunId = gid; gunInto(W.rig.weaponAnchor, c.gun); gunInto(W.gunG, c.gun); fitGun(); }
+      if (W.gunId !== gid) { W.gunId = gid; gunInto(W.rig.weaponAnchor, c.gun, 0.2); gunInto(W.gunG, c.gun); fitGun(); }
     }
     function pose(dt) {   // 마네킹 동작 → 병사 뼈(판과 같은 길). 테두리 빛 거리 계산이 본 사진기를 보므로 잠깐 미리보기 사진기 자리로
       const r = W.rig, cp = camera.position.clone();
