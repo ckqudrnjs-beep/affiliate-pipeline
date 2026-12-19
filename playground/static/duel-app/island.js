@@ -65,7 +65,7 @@
   let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
-  let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, armorBrkT = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, mapZoom = 1, crossGap = 12, lastCrossGap = -1;
+  let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, armorBrkT = 0, wSwapT = 0, keyTipT = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, mapZoom = 1, crossGap = 12, lastCrossGap = -1;
   const keys = {};
   let fragAim = null;   // 콩알탄·연막탄 겨누기 { key | tid | mouse, k: "frag" | "smoke" }
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄 → 연막탄. 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐. fragHeld = false | "frag" | "smoke"(12/16)
@@ -467,13 +467,44 @@ ${orig}
   const SENS = { ms: 1, ts: 1, ad: 1, inv: false };
   try { const o = JSON.parse(localStorage.getItem("isleSens") || "{}"); const cl = (v, a, b) => (typeof v === "number" && isFinite(v)) ? Math.max(a, Math.min(b, v)) : 1; SENS.ms = cl(o.ms, 0.3, 3); SENS.ts = cl(o.ts, 0.3, 3); SENS.ad = cl(o.ad, 0.5, 1.5); SENS.inv = o.inv === true; } catch (e) {}
   const saveSens = () => { try { localStorage.setItem("isleSens", JSON.stringify(SENS)); } catch (e) {} };
+  // 12/19 5차 D: 코드로 그린 무기 옆모습 아이콘(새 이미지 파일 없음) + 소모품 아이콘
+  const GUN_SVG = {
+    rifle: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M6 16h18l5-4h48l3 2h14v-3h4v3h14v4H92v3H76l-3 2H59l5 14h-7l-5-14H40l-4 13h-7l3-13H24l-14 6H6z"/><rect x="36" y="8" width="22" height="3" rx="1" fill="currentColor" opacity=".75"/></svg>',
+    carbine: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M10 15h16l4-3h40l4 2h28v4H76v3H62l3 13h-7l-3-13H43l-3 11h-6l2-11H24l-10 5h-4z"/><path fill="currentColor" opacity=".8" d="M36 9h20v3H36zm38 2h6v3h-6z"/></svg>',
+    battle: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M4 17l18-3 6-2h50l4 2h30v4H82v3H68l4 15h-7l-4-15H44l-4 12h-7l3-12H24L4 27z"/><rect x="52" y="10" width="24" height="2.5" rx="1" fill="currentColor" opacity=".7"/></svg>',
+    smg: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M22 15h14v-3h38v4h18v4H74v3H64l-1 15h-7l1-15H46l-3 12h-7l2-12H22v6h-4V15z"/><rect x="44" y="9" width="14" height="3" rx="1" fill="currentColor" opacity=".75"/></svg>',
+    shotgun: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M5 24l18-9h14l4-2h70v4H88v4H62v-3H40l-12 6-20 8z"/><rect x="64" y="18" width="24" height="5" rx="2" fill="currentColor" opacity=".85"/></svg>',
+    sniper: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M3 16h20l6-3h44v2h43v3h-4v2H74v3H54l-2 10h-6l2-10H36l-4 11h-6l3-11H18l-11 6H3z"/><path fill="currentColor" opacity=".88" d="M34 6h28v5H34zm7 5h3v3h-3zm13 0h3v3h-3z"/><path stroke="currentColor" stroke-width="2.2" d="M84 20l-6 12m6-12l6 12"/></svg>',
+    pistol: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M32 12h48v8H64v3H52l-6 15H36l5-15h-9z"/><path fill="none" stroke="currentColor" stroke-width="2" d="M53 21h9v5h-9z"/></svg>',
+    revolver: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M28 24l9-9h12l4-3h40v5H68v3H56l-5 3-6 13h-9l4-11-12 3z"/><rect x="47" y="13" width="13" height="9" rx="3" fill="currentColor" opacity=".85"/></svg>',
+    frag: '<svg viewBox="0 0 120 42"><circle cx="60" cy="24" r="11" fill="currentColor"/><rect x="55" y="9" width="10" height="5" rx="1" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2.5" d="M64 10h8l4 10M54 11a4 4 0 1 1-6 0"/></svg>',
+    smoke: '<svg viewBox="0 0 120 42"><rect x="51" y="13" width="18" height="23" rx="3" fill="currentColor"/><rect x="55" y="8" width="10" height="5" rx="1" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="2.2" d="M64 9h6l3 7"/></svg>',
+    fist: '<svg viewBox="0 0 120 42"><rect x="45" y="13" width="30" height="20" rx="6" fill="currentColor"/><rect x="49" y="10" width="22" height="5" rx="2" fill="currentColor" opacity=".8"/></svg>',
+  };
+  const ITEM_SVG = {
+    band: '<svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M8.5 5.5h3v3h3v3h-3v3h-3v-3h-3v-3h3z"/></svg>',
+    frag: '<svg viewBox="0 0 20 20"><circle cx="10" cy="12" r="5.5" fill="currentColor"/><rect x="8" y="4" width="4" height="3" rx="1" fill="currentColor"/><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 5h3l1.5 4"/></svg>',
+    smoke: '<svg viewBox="0 0 20 20"><rect x="6" y="6" width="8" height="11" rx="2" fill="currentColor"/><rect x="8" y="3" width="4" height="3" rx="1" fill="currentColor"/></svg>',
+  };
   function sensPanel(show) {
     let pn = $("sens-panel");
     if (!pn) {
       pn = document.createElement("div"); pn.id = "sens-panel"; pn.className = "hidden";
       const row = (k, t, a, b, st) => `<label><span>${t}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${SENS[k]}"><b data-v="${k}"></b></label>`;
-      pn.innerHTML = '<h3>조작 설정</h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
-        `<button data-inv="1" class="${SENS.inv ? "on" : ""}">위아래 반전 ${SENS.inv ? "켜짐" : "꺼짐"}</button><div class="row"><button data-reset="1">처음대로</button><button data-close="1" class="ok">닫기</button></div>`;
+      const keyRows = MOBILE
+        ? '<div class="keys-mob"><div><b>왼쪽 스틱</b> 이동 (안쪽 고리 = 조용히)</div><div><b>오른쪽 끌기</b> 시점·조준</div><div><b>◀ / ▶</b> 좌우 기울이기 · <b>무기</b> 교체</div></div>'
+        : '<div class="keys-grid">' + [
+            ["WASD", "이동"], ["마우스", "보기·사격/조준"],
+            ["Shift / X", "달리기 / 조용히"], ["Space / C", "점프 / 앉기"],
+            ["Q / E", "좌우 기울이기"], ["R", "장전"],
+            ["E", "줍기·타기·살리기"], ["1 / 2", "주무기 / 보조무기"],
+            ["3·G / 4", "수류탄 / 연막탄"], ["H", "붕대 (한 판 1회)"],
+            ["M / F", "큰 지도 / FPS"], ["V / Esc", "운전 시점 / 설정"],
+          ].map(([k, v]) => `<div><kbd>${k}</kbd><span>${v}</span></div>`).join("") + '</div>';
+      pn.innerHTML = '<h3>설정</h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
+        `<button data-inv="1" class="${SENS.inv ? "on" : ""}">위아래 반전 ${SENS.inv ? "켜짐" : "꺼짐"}</button>` +
+        `<div class="keys-sec"><h4>조작 키</h4>${keyRows}</div>` +
+        `<div class="row"><button data-reset="1">처음대로</button><button data-close="1" class="ok">닫기</button></div>`;
       document.body.appendChild(pn);
       const paint = () => pn.querySelectorAll("[data-v]").forEach(b => { b.textContent = SENS[b.dataset.v].toFixed(2) + "배"; });
       pn.addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; SENS[k] = +e.target.value; paint(); saveSens(); });
@@ -721,6 +752,15 @@ ${orig}
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true;
+    wSwapT = 0;
+    if (!MOBILE) {
+      let seen = false; try { seen = localStorage.getItem("isleKeyTipSeen") === "1"; if (!seen) localStorage.setItem("isleKeyTipSeen", "1"); } catch (e) {}
+      const kh = $("keys-hint");
+      if (kh) {
+        if (!seen) { kh.textContent = "WASD 이동 · 마우스 사격/조준 · ⚙ 설정에서 전체 조작 키 확인"; kh.classList.remove("hidden", "dim"); keyTipT = 5.0; }
+        else { kh.classList.add("hidden"); keyTipT = 0; }
+      }
+    }
     if (post) post.taaReset = 1;
     idleWarm();   // 시작 화면에서 다 못 끝냈으면 이어서
     Q.grace = 5;   // 시작 직후 5초는 자동 화질이 단계를 바꾸지 않음(첫 장면 준비로 잠깐 느린 걸 '느린 폰'으로 오해해 그림자를 껐다 켜며 더 끊기던 것)
@@ -4587,35 +4627,66 @@ vec3 isleSkin(vec3 c, out float met) {
       lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar;
       const ab = $("armor-badge");
       if (ab) {
-        if (ar > 0) { ab.classList.remove("hidden", "brk"); setText("armor-badge-txt", `방탄복 ${ar}`); armorBrkT = 0; }
-        else if (prevAr > 0) { ab.classList.remove("hidden"); ab.classList.add("brk"); setText("armor-badge-txt", "방탄 깨짐"); armorBrkT = 2.0; }
-        else if (!(armorBrkT > 0)) ab.classList.add("hidden");
+        if (ar <= 0 && prevAr > 0) { ab.classList.remove("hidden"); ab.classList.add("brk"); setText("armor-badge-txt", "방탄 깨짐"); armorBrkT = 2.0; }
+        else if (ar > 0 || !(armorBrkT > 0)) { ab.classList.add("hidden"); ab.classList.remove("brk"); armorBrkT = 0; }
       }
     }
     if (armorBrkT > 0 && (armorBrkT -= dt) <= 0 && lastHud.ar <= 0) { const ab = $("armor-badge"); if (ab) ab.classList.add("hidden"); }
-    setText("it-band", D ? "" : (f.healUsed ? "붕대 씀" : `붕대 ${f.bandages}`)); if ($("it-band")) $("it-band").style.display = D ? "none" : "";
+    // 소모품: 아이콘 + 숫자만(보유 중일 때만 표시, 불필요한 글자 제거)
+    const bandEl = $("it-band"), fragEl = $("it-frag"), smokeEl = $("it-smoke");
+    if (bandEl) { const showB = !D && !f.healUsed && f.bandages > 0; bandEl.style.display = showB ? "" : "none"; if (showB) setHTML("it-band", `${ITEM_SVG.band}<b>${f.bandages}</b>`); }
     if (MOBILE && $("tb-heal")) $("tb-heal").classList.toggle("hidden", !!D);
-    setText("it-frag", `수류탄 ${f.frags}`); setText("it-smoke", `연막탄 ${f.smokes || 0}`);
+    if (fragEl) { fragEl.style.display = f.frags > 0 ? "" : "none"; if (f.frags > 0) setHTML("it-frag", `${ITEM_SVG.frag}<b>${f.frags}</b>`); }
+    if (smokeEl) { const sm = f.smokes || 0; smokeEl.style.display = sm > 0 ? "" : "none"; if (sm > 0) setHTML("it-smoke", `${ITEM_SVG.smoke}<b>${sm}</b>`); }
     if (MOBILE && lastHud.sm !== (f.smokes > 0)) { lastHud.sm = f.smokes > 0; const b = $("tb-smoke"); if (b) b.classList.toggle("hidden", !lastHud.sm); }
     const slot = f.slots[f.cur];
-    if (slot) {
+    if (fragHeld && (nadeN(fragHeld) <= 0 || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0))) fragHeld = false;
+    const activeW = fragHeld ? fragHeld : (slot ? slot.w : "fist");
+    const activeTier = fragHeld ? -1 : (slot ? slot.tier : -1);
+    const wKey = activeW + ":" + activeTier;
+    if (lastHud.wKey !== wKey) {
+      const hadPrev = lastHud.wKey != null;
+      lastHud.wKey = wKey;
+      const gi = $("gun-icon");
+      if (gi) {
+        gi.innerHTML = GUN_SVG[activeW] || GUN_SVG.rifle;
+        gi.style.setProperty("--tc", activeTier >= 0 ? S.TIERS[activeTier].color : "#e6edf0");
+      }
+      if (hadPrev) wSwapT = 1.6;
+    }
+    if (wSwapT > 0) wSwapT = Math.max(0, wSwapT - dt);
+    if (fragHeld) {
+      setText("ammo-mag", String(nadeN(fragHeld))); setText("ammo-res", "");
+      $("ammo-mag").classList.remove("low");
+      setHTML("wname", fragHeld === "smoke" ? "연막탄" : "수류탄");
+    } else if (slot) {
       const W = S.WEAPONS[slot.w];
       setText("ammo-mag", String(slot.mag)); setText("ammo-res", `/ ${f.ammo[W.ammo]}`);
       $("ammo-mag").classList.toggle("low", slot.mag <= Math.ceil(W.mag * 0.25));
-      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:5px;box-shadow:0 0 0 1px rgba(0,0,0,.5)"></i>${W.kind} <span style="opacity:.72;font-weight:500">${W.name}</span>`);   // 폰(12px 아래로 줄이지 않음): 등급은 색 점, 종류 먼저 별명 작게
-      else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.6;font-size:.8em;font-weight:500">${W.name}</span>`);
-    } else { setText("ammo-mag", "-"); setText("ammo-res", ""); setHTML("wname", "맨손 <span class=\"wn-hint\" style=\"opacity:.75;font-weight:700\">· 빛기둥 = 무기</span>"); }
-    if (fragHeld && (nadeN(fragHeld) <= 0 || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0))) fragHeld = false;
-    const slotKey = f.slots.map(s => s ? s.w + s.tier + s.mag : "-").join() + f.cur + f.frags + "." + (f.smokes || 0) + fragHeld;
+      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:4px"></i>${W.kind} <span style="opacity:.75;font-weight:500">${W.name}</span>`);
+      else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.7;font-size:.86em;font-weight:500">${W.name}</span>`);
+    } else {
+      setText("ammo-mag", "-"); setText("ammo-res", "");
+      setHTML("wname", "맨손");
+    }
+    const wnEl = $("wname");
+    if (wnEl) wnEl.classList.toggle("show", wSwapT > 0);
+    const slotKey = f.slots.map(s => s ? s.w + s.tier : "-").join() + f.cur + f.frags + "." + (f.smokes || 0) + fragHeld;
     if (lastHud.slots !== slotKey) {
       lastHud.slots = slotKey;
       document.querySelectorAll("#slots .slot").forEach((el, i) => {
         if (i < 2) {
           const s = f.slots[i];
           el.className = "slot" + (s ? "" : " empty") + (f.cur === i && !fragHeld ? " on" : "");
-          el.innerHTML = s ? `<span class="k">${i + 1}</span><div class="n" style="color:${S.TIERS[s.tier].color}">${S.WEAPONS[s.w].kind}</div>${S.WEAPONS[s.w].name}` : `<span class="k">${i + 1}</span><div class="n">빈 칸</div>${i ? "보조무기" : "주무기"}`;
-        } else if (i === 2) { el.className = "slot frag" + (f.frags ? "" : " empty") + (fragHeld === "frag" ? " on" : ""); el.innerHTML = `<span class="k">3</span><div class="n">수류탄</div>${f.frags}개`; }
-        else { el.className = "slot frag smoke" + (f.smokes ? "" : " empty") + (fragHeld === "smoke" ? " on" : ""); el.innerHTML = `<span class="k">4</span><div class="n">연막탄</div>${f.smokes || 0}개`; }
+          el.innerHTML = `<span class="k">${i + 1}</span>` + (s ? `<i class="ico" style="color:${S.TIERS[s.tier].color}">${GUN_SVG[s.w] || GUN_SVG.rifle}</i>` : `<i class="dot"></i>`);
+        } else if (i === 2) {
+          el.className = "slot frag" + (f.frags ? "" : " empty") + (fragHeld === "frag" ? " on" : "");
+          el.innerHTML = `<span class="k">3</span><i class="ico sm">${ITEM_SVG.frag}</i><b>${f.frags}</b>`;
+        } else {
+          const sm = f.smokes || 0;
+          el.className = "slot frag smoke" + (sm ? "" : " empty") + (fragHeld === "smoke" ? " on" : "");
+          el.innerHTML = `<span class="k">4</span><i class="ico sm">${ITEM_SVG.smoke}</i><b>${sm}</b>`;
+        }
       });
     }
     // 진행 막대(장전·붕대)
@@ -4678,7 +4749,7 @@ vec3 isleSkin(vec3 c, out float met) {
     $("out-warn").classList.toggle("hidden", !out);
     $("zone-tint").style.opacity = out && f.alive ? 1 : 0;
     $("drop-msg").classList.add("hidden");
-    $("keys-hint").classList.toggle("dim", st.time > 20);
+    if (keyTipT > 0) { keyTipT -= dt; if (keyTipT <= 0) { const kh = $("keys-hint"); if (kh) kh.classList.add("hidden"); } }
     $("banner").style.visibility = out ? "hidden" : "";
     // 조준점 벌어짐: 실제 탄 퍼짐(라디안)을 현재 시야각(fovNow)·화면 높이에 정확히 투영
     const W = S.curWeapon(f);
