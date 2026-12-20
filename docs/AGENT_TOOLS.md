@@ -114,3 +114,16 @@ BK 연결 순서: plan/TOOLS_SETUP_BK.md.
 | raea | shinyobjectz/raea | FSL-1.1 | 안 씀: 경쟁 사용 금지 조건 + 자기 GPU 렌더 |
 | Blender MCP | ahujasid/mcp-for-blender | GPL-3.0 | 안 씀: 블렌더를 띄워 둬야 함, 12/8 자체 모델 검토기 있음 |
 | Just Add Z | lurkar/just-add-z | MIT | 안 씀: 무료 엔진은 NVIDIA 16GB+ 필요, 뼈대·동작은 Meshy 로 됨 |
+
+## 9차: 3D 제작 도구 5종 (2026-12-20, BK 사진 "쓸만한 플러그인")
+
+검토만 했고 설치는 하지 않았다. 기준은 8차와 같다(상업 사용 가능, 0원·저비용, GPU 없는 클라우드 컨테이너). 그림은 코드로 그리는 0원 방식이 기본이고, 3D 모델·뼈대·동작이 꼭 필요하면 Meshy Pro 를 쓴다. 판정은 `config/oss_radar.json` `known` 에도 넣었다.
+
+| 이름 | 저장소 | 라이선스 | 판정 |
+|---|---|---|---|
+| Poly Haven | polyhaven.com (자산 사이트) | CC0 | 이미 적용(에잇섬 소금장터 무늬 11벌·가구 7종·하늘 반사) |
+| UniRig | VAST-AI-Research/UniRig | MIT(코드) | 나중: Meshy 자동 뼈대가 사람 모양 아닌 모델에서 안 될 때만. CUDA GPU 8GB+ 필요, 쓰기 전 가중치 라이선스 확인 |
+| MapAnything | facebookresearch/map-anything | Apache-2.0(코드) | 안 씀: 기본 가중치 CC-BY-NC(상업 금지), 상업용은 map-anything-apache 따로. 결과가 깊이·점 덩어리라 게임 모델이 아님, GPU 필요 |
+| TRELLIS.2 | microsoft/TRELLIS.2 | MIT | 안 씀: 안에서 쓰는 nvdiffrast·nvdiffrec 가 NVIDIA '연구·평가용만' 라이선스 + GPU 24GB 필요. 사진→3D 는 Meshy 로 됨 |
+| Hunyuan3D | Tencent-Hunyuan/Hunyuan3D-2·2.1 | Tencent 커뮤니티 라이선스 | 안 씀: 사용 지역에서 한국 제외 |
+| Blender MCP | ahujasid/mcp-for-blender | GPL-3.0 | 안 씀(8차 판정 유지): 같은 도구 |
