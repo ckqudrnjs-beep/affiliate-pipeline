@@ -1269,7 +1269,10 @@ def hold_video(vid: str) -> int:
     st = get_video(tok, vid)["status"]
     keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
                                "containsSyntheticMedia") if k in st}
-    # publishAt: None 은 유튜브가 무시해 예약이 남음(12/20 확인) → 키를 아예 빼고 PUT 하면 예약이 지워짐
+    # 비공개 상태에서는 publishAt 을 빼도(None 이든 키를 빼든) 유튜브가 예약을 남김(12/20 두 번 확인).
+    # publishAt 은 비공개에만 붙으므로 잠깐 '일부 공개'로 바꿔 예약을 지우고 곧바로 비공개로 되돌림(링크 없는 사람은 못 봄, 몇 초).
+    if st.get("publishAt"):
+        api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "unlisted"}})
     res = api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private"}})
     st = res.get("status") or get_video(tok, vid)["status"]   # 다시 읽기는 캐시라 옛 예약이 보일 수 있어 PUT 응답으로 확인 (12/16)
     print(f"보류 뒤 상태: {st.get('privacyStatus')} / 예약 {st.get('publishAt')}")
