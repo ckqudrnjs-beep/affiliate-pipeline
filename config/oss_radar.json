@@ -178,7 +178,11 @@
       "hi-godot/godot-ai",
       "shinyobjectz/raea",
       "ahujasid/mcp-for-blender",
-      "lurkar/just-add-z"
+      "lurkar/just-add-z",
+      "facebookresearch/map-anything",
+      "microsoft/TRELLIS.2",
+      "Tencent-Hunyuan/Hunyuan3D-2",
+      "Tencent-Hunyuan/Hunyuan3D-2.1"
     ],
     "held": [
       "FunAudioLLM/CosyVoice",
@@ -203,7 +207,8 @@
       "vercel-labs/agent-desktop",
       "xikhar/pixelcore",
       "MengTo/Skills",
-      "wrong-nebula/sculta"
+      "wrong-nebula/sculta",
+      "VAST-AI-Research/UniRig"
     ]
   }
 }
