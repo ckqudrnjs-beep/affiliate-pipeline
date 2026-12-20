@@ -402,6 +402,7 @@ ${orig}
     document.documentElement.style.setProperty("--hs", Math.max(1, Math.min(1.5, innerWidth / 1280)).toFixed(3));
     if (!renderer) return;
     renderer.setSize(innerWidth, innerHeight, false);
+    applyPR();   // 12/20: 창을 큰 모니터로 옮기거나 키우면 점 수 상한을 다시 계산
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
   }
@@ -439,7 +440,7 @@ ${orig}
   if (!MOBILE && (Q.mode === "auto" || Q.mode === "low") && /intel/i.test(Q.gpu || "") && /\b(u?hd) graphics\b/i.test(Q.gpu || "") && !/iris|arc/i.test(Q.gpu || "")) { Q.lv = 4; Q.qStart = 4; Q.cap = 30; Q.oldGpu = 1; }   /* 12/19 낮음을 골라도 옛 내장그래픽은 가장 가볍게 */
   const isLowDev = () => !!(Q.oldGpu || (MOBILE && Q.lv >= 4));   // 12/19 10차 3번: 약한 기기(옛 내장그래픽 · 폰 가장 낮음) 전용 경량화 조건
   const KIDS = Q.mode === "min";   // 아주 낮음(12/15 BK '해상도로만 낮출 수 있어? 품질 많이 떨어짐'): 그림은 폰 기본(2단계)과 같고 해상도 1.0, 가벼움은 30fps 고정으로만
-  function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q.ultra ? 2 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
+  function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q.ultra ? 2 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ /* 12/20 BK '노트북을 HDMI 로 큰 모니터에 연결하니 많이 느림': 그릴 점 수에 상한(노트북 화면 1080p 정도). 큰·고해상도 화면에서만 걸리고, 글자·단추(HTML)는 그대로 또렷 */ { const css = Math.max(1, innerWidth * innerHeight), mp = (Q.ultra ? 4.2 : [2.4, 2.2, 2.0, 1.7, 1.4][Math.min(Q.lv, 4)]) * 1e6 * Math.max(0.6, Q.drs * Q.drs); pr = Math.max(0.45, Math.min(pr, Math.sqrt(mp / css))); } if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
   function applyQuality() {
     if (!renderer) return;
     applyPR();
