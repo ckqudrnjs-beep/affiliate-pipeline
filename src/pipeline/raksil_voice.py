@@ -1269,7 +1269,8 @@ def hold_video(vid: str) -> int:
     st = get_video(tok, vid)["status"]
     keep = {k: st[k] for k in ("embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
                                "containsSyntheticMedia") if k in st}
-    res = api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private", "publishAt": None}})
+    # publishAt: None 은 유튜브가 무시해 예약이 남음(12/20 확인) → 키를 아예 빼고 PUT 하면 예약이 지워짐
+    res = api(tok, "PUT", f"{VIDEOS_URL}?part=status", {"id": vid, "status": {**keep, "privacyStatus": "private"}})
     st = res.get("status") or get_video(tok, vid)["status"]   # 다시 읽기는 캐시라 옛 예약이 보일 수 있어 PUT 응답으로 확인 (12/16)
     print(f"보류 뒤 상태: {st.get('privacyStatus')} / 예약 {st.get('publishAt')}")
     ok = st.get("privacyStatus") == "private" and not st.get("publishAt")
