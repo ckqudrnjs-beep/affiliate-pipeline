@@ -139,7 +139,7 @@
       const o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(420 + Math.random() * 120, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.06); env(c, g, t, 0.001, v, 0.06, 3); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.15);
       const s = nsrc(c, t, 0.05), f = c.createBiquadFilter(), g2 = c.createGain(); f.type = "lowpass"; f.frequency.value = 1200; env(c, g2, t, 0.001, v * 0.8, 0.05, 3); s.connect(f); f.connect(g2); g2.connect(bus); }
     return {
-      unlock: ctx, boom, pin, toss, clunk,
+      unlock: ctx, warmBoom: setup, boom, pin, toss, clunk,
       duck(dist) { const c = setup(); if (!c) return; const near = Math.max(0, 1 - dist / 14); if (near <= 0.15) return; const t = c.currentTime + 0.02 + dist / 343; duck.gain.cancelScheduledValues(t); duck.gain.setValueAtTime(1, t); duck.gain.linearRampToValueAtTime(1 - 0.5 * near, t + 0.03); duck.gain.setTargetAtTime(1, t + 0.25, 0.3); },   // 가까운 폭발: 이 섬 소리를 잠깐 낮춤
       pickup() { tone(660, 990, 0.09, "triangle", 0.08); tone(990, 1320, 0.1, "triangle", 0.06, 0.06); },
       zone() { tone(110, 82, 1.4, "sawtooth", 0.05); tone(220, 165, 1.4, "triangle", 0.05); tone(330, 247, 1.2, "sine", 0.04, 0.2); },
@@ -779,7 +779,7 @@ ${orig}
       let ok = true;
       try { const c = SFX.unlock(); if (!c || c.state !== "running") ok = false; } catch (e) { ok = false; }
       try { const A = AUD(); if (A && A.unlockAudio && A.unlockAudio() !== "running") ok = false; } catch (e) { ok = false; }
-      if (!gunAudioWarm) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach((a, i) => setTimeout(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); }, 120 + i * 90)); }   // 총소리 파형 미리(한 번에 하나씩 띄엄띄엄)
+      if (!gunAudioWarm) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach((a, i) => setTimeout(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); }, 120 + i * 90)); setTimeout(() => { try { SFX.warmBoom(); } catch (e) {} }, 60); }   // 12/20: 첫 수류탄 폭발 소리판(잡음·메아리 파형)도 미리 — 첫 폭발 때 18ms 멈춤   // 총소리 파형 미리(한 번에 하나씩 띄엄띄엄)
       if (ok) ["pointerdown", "keydown", "touchend", "click"].forEach(ev => window.removeEventListener(ev, wake, true));
     };
     ["pointerdown", "keydown", "touchend", "click"].forEach(ev => window.addEventListener(ev, wake, true));
@@ -791,7 +791,7 @@ ${orig}
     if (!warmJobs) {
       warmJobs = [];
       // 총소리 미리 만들기는 첫 클릭·터치 뒤에만(그 전에 소리판을 만들면 사파리 등에서 '멈춤'으로 굳어 소리가 안 남 — 12/17 BK)
-      if (!gunAudioWarm && audioGestured) { gunAudioWarm = true; [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach(a => warmJobs.push(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); })); }
+      if (!gunAudioWarm && audioGestured) { gunAudioWarm = true; warmJobs.push(() => { try { SFX.warmBoom(); } catch (e) {} }); [...new Set(S.GUN_IDS.map(w => S.WEAPONS[w].audio))].forEach(a => warmJobs.push(() => { const A = AUD(); if (A && A.shootAt) A.shootAt(a, 1e7); })); }
       Object.keys(S.WEAPONS).filter(w => w !== "fist" && S.WEAPONS[w].model).forEach(w => warmJobs.push(() => botGunTpl(w)));
       // 결투장 기본 무기(주무기·보조무기) 1인칭 모델·셰이더도 시작 화면 유휴 시간에 미리 준비
       warmJobs.push(() => { if (!started && st && st.duel && player && !vm) { const w0 = player.slots[0] && player.slots[0].w; if (w0) { setViewModel(w0); if (vm) vm.visible = false; warmCompile(false, true); } } });
@@ -898,7 +898,13 @@ ${orig}
     if (Q.ultra && !MOBILE) applyUltraRelief();
     const hid = []; scene.traverse(o => { if (o.visible === false) { hid.push(o); o.visible = true; } });
     const restore = () => { for (const o of hid) o.visible = false; };
-    const p = warmCompile(false, true);
+    let p = warmCompile(false, true);
+    // 12/20 BK 'S25 결투·소금장터 특정 순간 렉': 폰 자동 화질은 2단계(후처리 끔)로 시작해 빠른 폰이면 몇 초 뒤 1단계로 올라가며 후처리를 켬 → 그때 모든 물체 셰이더를
+    // 후처리 대상용으로 한꺼번에 새로 번역해 화면이 굳었음(시험: 셰이더 +117개, 한 번에 멈춤). 시작 전에 후처리용도 미리 번역해 둠(빠른 폰만 해당, 30fps 고정 폰은 안 올라가니 생략)
+    if (MOBILE && Q.mode === "auto" && !Q.cap && Q.noPost && renderer.capabilities.isWebGL2) {
+      const postWarm = () => { const np = Q.noPost; Q.noPost = false; let p2 = null; try { p2 = warmCompile(false, true); } finally { Q.noPost = np; renderer.setRenderTarget(null); } return p2; };   // 번역 요청은 바로 끝나므로 화면 대상은 곧장 되돌림(기다리는 동안 화면이 후처리 판에 그려지지 않게)
+      p = p ? p.then(postWarm, postWarm) : postWarm();
+    }
     warmP = p ? p.then(restore, restore) : (restore(), null);
     // 12/19 9차: 약한 PC(LIGHT)에서 그림자가 이미 꺼진 단계면 한 벌만 번역(두 벌 미리 번역 생략)
     if (Q.mode === "auto" && sun && !(LIGHT && !sun.castShadow)) {
