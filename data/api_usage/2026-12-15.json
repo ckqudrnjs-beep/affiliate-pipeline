@@ -3461,5 +3461,16 @@
   "cache": 0,
   "cache_w": 0,
   "usd": 0.0015
+ },
+ {
+  "date": "2026-12-20",
+  "job": "adsense",
+  "model": "claude-opus-5-5",
+  "in": 46630,
+  "out": 9422,
+  "cache": 0,
+  "cache_w": 0,
+  "batch": true,
+  "usd": 0.1875
  }
 ]
