@@ -126,10 +126,12 @@ export async function onRequestPost({ request, env }) {
   let left = 0;
   if (isle) {   // 하루 ISLE_TRIES 번까지: 한 줄(사람) = 순위 줄과 같은 열쇠(프로필이면 프로필, 아니면 IP+별명). 넘으면 저장하지 않음
     await ensureTries(env.DB);
-    const r = await env.DB.prepare("INSERT INTO stries (day, game, h, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, game, h) DO UPDATE SET n = n + 1 WHERE n < ?").bind(day, game, h, ISLE_TRIES).run();
-    if (!(r.meta && r.meta.changes)) return json({ error: "limit", left: 0 }, 429);
+    // 먼저 읽고 나서 올림: D1 이 알려 주는 '바뀐 줄 수'에 기대지 않음(같은 순간 두 번 보내면 한 번 더 받을 수 있지만 순위에는 최고 점수만 남음)
     const t = await env.DB.prepare("SELECT n FROM stries WHERE day = ? AND game = ? AND h = ?").bind(day, game, h).first();
-    left = Math.max(0, ISLE_TRIES - ((t && t.n) || ISLE_TRIES));
+    const used = (t && t.n) || 0;
+    if (used >= ISLE_TRIES) return json({ error: "limit", left: 0 }, 429);
+    await env.DB.prepare("INSERT INTO stries (day, game, h, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, game, h) DO UPDATE SET n = n + 1 WHERE n < ?").bind(day, game, h, ISLE_TRIES).run();
+    left = Math.max(0, ISLE_TRIES - used - 1);
     if (Math.random() < 0.02) await env.DB.prepare("DELETE FROM stries WHERE day < ?").bind(day).run();
   }
   const have = await env.DB.prepare("SELECT 1 AS x FROM scores WHERE day = ? AND game = ? AND h = ?").bind(day, game, h).first();
