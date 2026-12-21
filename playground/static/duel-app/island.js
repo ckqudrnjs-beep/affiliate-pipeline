@@ -1325,7 +1325,9 @@ ${orig}
     return gunEnvTex;
   }
   const GN_VS_PARS = "varying vec3 vGnP; varying vec3 vGnN;\n#ifdef GN_FP\nattribute vec3 aEd; attribute vec4 aNsO; varying vec3 vGnE; varying vec4 vGnS;\n#endif\n";
-  const GN_FS_PARS = `uniform sampler2D uGnT; uniform vec4 uGnK; uniform vec4 uGnW; uniform vec4 uGnM; uniform mat3 normalMatrix;
+  // 12/22 uGnF: 내 총구 불빛이 켜진 한두 장 동안 1. 코앞 불빛이 긁힘 무늬에 부딪혀 금가루처럼 반짝이던 것을 막음(그 순간만 무늬 요철을 끄고 거칠게)
+  const GN_FLASH = { value: 0 };
+  const GN_FS_PARS = `uniform sampler2D uGnT; uniform float uGnF; uniform vec4 uGnK; uniform vec4 uGnW; uniform vec4 uGnM; uniform mat3 normalMatrix;
 #ifdef GN_WOOD
 uniform sampler2D uGnA;
 #endif
@@ -1402,6 +1404,7 @@ vec3 gnAlbedo(vec3 c) {
       // x 나무 무늬 배율 · y 굵은 긁힘(금속 1) · z 손때 · w 틈새 때
       uGnM: { value: new THREE.Vector4(0.8, metalK ? 1 : 0, kind === "poly" ? 1 : wood ? 0.8 : 0.35, 1) },
     };
+    U.uGnF = GN_FLASH;
     if (wood) U.uGnA = T.wood;
     if (kind === "steel") U.uGnW.value.set(0.56, 0.57, 0.575, 0.0022);
     if (!metalK) U.uGnW.value.set(0.30, 0.30, 0.28, 0.0018);
@@ -1419,18 +1422,19 @@ roughnessFactor = clamp(roughnessFactor * (1.0 + (gnT.z - 0.5) * uGnK.z), 0.1, 1
 roughnessFactor = clamp(roughnessFactor * (1.12 - 0.5 * dot(gnC, vec3(0.5, 0.35, 0.15))), 0.2, 1.0);
 #endif
 #ifdef GN_METAL
-{ float sc2 = smoothstep(0.7, 0.98, gnT.z); float ek = clamp(gnE + sc2 * 0.25, 0.0, 1.0); metalnessFactor = mix(metalnessFactor, 1.0, ek * 0.92); roughnessFactor = mix(roughnessFactor, 0.36, ek * 0.8); }
+{ float sc2 = smoothstep(0.7, 0.98, gnT.z); float ek = clamp(gnE + sc2 * 0.25, 0.0, 1.0) * (1.0 - 0.9 * uGnF); metalnessFactor = mix(metalnessFactor, 1.0, ek * 0.92); roughnessFactor = mix(roughnessFactor, 0.36, ek * 0.8); }
 #else
 roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.6, gnE * 0.8);
 #endif
 roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.62, gnH);
-roughnessFactor = mix(roughnessFactor, 0.96, gnD * 0.8); metalnessFactor *= 1.0 - gnD * 0.7;`)
+roughnessFactor = mix(roughnessFactor, 0.96, gnD * 0.8); metalnessFactor *= 1.0 - gnD * 0.7;
+roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.84), uGnF);`)
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 #ifdef GN_FP
 { float bk = 1.0 - smoothstep(0.0004, 0.0019, gnDe); vec3 ns = vGnS.xyz; float nl = dot(ns, ns); if (nl > 0.0001) normal = normalize(mix(normal, ns * inversesqrt(nl), bk * 0.88)); }
 #endif
 #ifndef GN_LITE
-normal = normalize(normal + (normalMatrix * gnO) * uGnK.y);
+normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
 #endif`);
     };
     m.onBeforeCompile = m.gnHook; m.gnKey = "gunFxV1" + defs;
@@ -5233,7 +5237,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       }
       CI.count = n; CI.visible = n > 0; if (n) { CI.instanceMatrix.needsUpdate = true; CI.instanceColor.needsUpdate = true; }
     }
-    if (fx.flashT > 0) { if (fx.flashFresh) fx.flashFresh = false; else { fx.flashT -= dt; if (fx.flashT <= 0) fx.flashLight.intensity = 0; } }
+    if (fx.flashT > 0) { if (fx.flashFresh) fx.flashFresh = false; else { fx.flashT -= dt; if (fx.flashT <= 0) { fx.flashLight.intensity = 0; GN_FLASH.value = 0; } } }
     // 콩알탄·연막탄(날아가는 것): 새 모델, 구르며 돎
     const live = _liveN; live.clear();
     for (const g of st.grenades) {
@@ -5336,6 +5340,13 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
         if (tapN === 1 && e.touches.length === 0 && performance.now() - tap0 < 350 && performance.now() - pinchAt > 350) { e.stopPropagation(); tapAt = performance.now(); setMapBig(!mapBig); }
         if (e.touches.length === 0) tapN = 0;
       });
+      // 12/22 폰: 큰 지도 바깥 아무 데나 누르면 닫힘(닫는 법이 안 보인다는 지적). 오른쪽 위 ✕ 는 보이기만 하는 표시
+      const mx = document.createElement("div"); mx.id = "map-x"; mx.textContent = "✕"; mx.setAttribute("aria-hidden", "true"); document.body.appendChild(mx);
+      addEventListener("touchend", e => {
+        if (!mapBig || e.target === mm || e.touches.length > 0) return;
+        const now = performance.now(); if (now - tapAt < 400 || now - pinchAt < 350) return;
+        if (e.cancelable) e.preventDefault(); e.stopPropagation(); tapAt = now; setMapBig(false);
+      }, { capture: true, passive: false });
     }
     $("sens-open").addEventListener("click", e => { e.stopPropagation(); const pn = $("sens-panel"); sensPanel(!pn || pn.classList.contains("hidden")); });
     if (TOUCH) setupTouch();
@@ -5729,7 +5740,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
             }
             if (W.noEject) {} else if (!W.cycle) ejectCasing(); else setTimeout(ejectCasing, 280);   // 리볼버는 탄피를 안 뱉음
             const mw = muzzleWorld();
-            fx.flashLight.position.copy(mw); fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = MOBILE ? 0 : FL.li; fx.flashLight.distance = 14;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
+            fx.flashLight.position.copy(mw); fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = MOBILE ? 0 : FL.li; fx.flashLight.distance = 14; GN_FLASH.value = MOBILE ? 0 : 1;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
             if (FL.smoke && adsAmt < 0.5) { const cp = Math.cos(pitch) * 0.25; puff(mw.x - Math.sin(yaw) * cp, mw.y + Math.sin(pitch) * 0.25, mw.z - Math.cos(yaw) * cp, "#d9d5cc", FL.smoke, 0.09, 0.3); wisp(mw.x - Math.sin(yaw) * cp * 0.4, mw.y + 0.02, mw.z - Math.cos(yaw) * cp * 0.4, FL.smoke); }   // 큰 총은 총구에서 옅은 연기 한 줌(스프라이트 1~2개, 잠깐)
             for (const s of e.shots) { if (s.pen && s.kind === "collider") continue; if (W.pellets && Math.random() < 0.5) continue; tracer(mw.x, mw.y, mw.z, s.x, s.y, s.z); }
             for (const s of e.shots) if (s.kind === "collider" || s.kind === "terrain") bulletHole(s.x, s.y, s.z, e.ox, e.oy, e.oz);
