@@ -116,5 +116,18 @@
   "tts": "elevenlabs",
   "series": "toon",
   "comment": "여러분도 게임할 때 몸이 같이 움직이나요? ㅋㅋ 너라면?"
+ },
+ "2026-12-21": {
+  "id": "HczJSDVrBds",
+  "slug": "starcandy",
+  "title": "옛날 오락실 감성 합치기 게임 853점 | 그 시절 오락실 #2 #shorts",
+  "visibility": "schedule",
+  "lines": [
+   "형들 뒤에서 구경만 했지",
+   "당장 5락실로 와! 프로필 링크 ▶"
+  ],
+  "tts": "elevenlabs",
+  "comment": "여러분의 오락실 추억 한 줄 남겨 주세요",
+  "series": 2
  }
 }
