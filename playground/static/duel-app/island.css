@@ -365,6 +365,8 @@ body:not(.mob) #mode-desc { font-size: 15px; }
 #fragaim span { position: absolute; left: 50%; top: 74%; transform: translateX(-50%); white-space: nowrap; background: rgba(0, 0, 0, .35); padding: 3px 10px; border-radius: 10px; }
 #fragaim span { font-size: 13px; opacity: .9; }
 #fragaim .mob { display: none; }
+body.cooking #fragaim b { color: #ff8a5c; animation: cookPulse .4s steps(2) infinite; }   /* 12/21 콩알탄 익히는 중: 남은 초가 붉게 깜빡 */
+@keyframes cookPulse { 50% { opacity: .72; } }
 body.mob #fragaim .pc { display: none; }
 body.mob #fragaim .mob { display: inline; }
 body.mob #fragaim span { top: 13%; font-size: 12px; }

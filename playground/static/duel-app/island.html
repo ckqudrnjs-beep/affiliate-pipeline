@@ -15,7 +15,7 @@
   -->
   <!-- 테스터 전용 체험판(BK 12/13): 이 주소를 직접 열어도 테스터·관리자 기기가 아니면 게임 소개 페이지로 돌려보낸다. localhost 는 통과(개발용). -->
   <script>(function(){if(/^(localhost|127\.)/.test(location.hostname))return;var s=document.createElement('script');s.src='/js/tester.js';s.onload=function(){window.nrTester().then(function(ok){if(!ok)(window.top||window).location.replace('/games/eightsome')})};document.head.appendChild(s)})()</script>
-  <link rel="stylesheet" href="island.css?v=20261221_mm4" />
+  <link rel="stylesheet" href="island.css?v=20261221_det1mm" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -41,7 +41,7 @@
     <div id="dmg-layer"></div>
     <div id="hurt-layer"></div>
     <div id="fps-show" class="hidden"></div>
-    <div id="fragaim" class="hidden"><b>0m</b><span class="pc">떼면 던짐 · 위아래로 거리 · 오른쪽 클릭 취소</span><span class="mob">손 떼면 던짐 · 위아래로 거리 · 취소</span></div>
+    <div id="fragaim" class="hidden"><b>0m</b><span class="pc">떼면 던짐 · 위아래로 거리 · 달리며 던지면 멀리 · 1초 넘게 쥐면 빨리 터짐 · 오른쪽 클릭 취소</span><span class="mob">손 떼면 던짐 · 달리면 멀리 · 오래 쥐면 빨리 터짐 · 취소</span></div>
     <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
     <div id="hitmark"><i></i><i></i><i></i><i></i></div>
     <div id="scope" class="hidden"><div class="ring"></div></div>
@@ -131,10 +131,10 @@
   <script defer src="assets.js?v=20261211_4"></script>
   <script defer src="audio.js?v=20261221_feel1"></script>
   <script defer src="island-prog.js?v=20261219_11"></script>
-  <script defer src="island-sim.js?v=20261219_tr1"></script>
+  <script defer src="island-sim.js?v=20261221_det1"></script>
   <script defer src="island-world.js?v=20261221_wet1"></script>
   <script defer src="island-veh.js?v=20261215_map1"></script>
-  <script defer src="island.js?v=20261221_aa1"></script>
-  <script defer src="island-net.js?v=20261221_qa2"></script>
+  <script defer src="island.js?v=20261221_det1aa"></script>
+  <script defer src="island-net.js?v=20261221_det1"></script>
 </body>
 </html>

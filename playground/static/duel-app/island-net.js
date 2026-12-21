@@ -25,7 +25,7 @@
   const RULES = ["", "tide", "snipe"], RULE_NAME = { "": "보통", tide: "빠른 밀물", snipe: "저격수 섬" };
   // r2(12/16 감독관): 판 만들기 규약 번호. 지도(소금장터) 만드는 법이 바뀌면 올림. 손님 번호가 방장과 다르면 엉뚱한 지도를 몰래 만들지 않고 '새로고침' 안내.
   // 예전 방장(번호 없음)이 섬을 열면 섬은 예전과 같으므로 그대로 들어감.
-  const PROTO = 12;   // 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
+  const PROTO = 13;   // 13 = 12/21 세밀함(달리며 던지기·콩알탄 익히기·바닥별 튐·숨참·착지 퍼짐) · 12 = 12/19 빈등대·소금부두 보물 · 11 = 12/19 산탄총 너프(먼 거리 피해) · 10 = 12/19 결투장 새 맵 2종(학교 옥상·목욕탕) · 9 = 12/19 결투장 모드(duel1·duel2) · 8 = 12/19 첫 밀물 2/3 원·중앙 착지(섬·소금장터) · 7 = 12/18 첫발 정확도·피격 감속·판자벽 관통·부활 1회 · 6 = 12/17 총마다 고정 반동 무늬 · 5 = 소금장터 소품 충돌체 · 4 = 조용히 걷기 · 3 = 소금장터 배치
   function protoOK(o) { const pv = +o.pv || 0; return pv === PROTO || (!pv && !o.mp); }
   // r3(12/16 감독관): 로비 dev 통에 pv 를 실어 보냄. 방장은 번호가 다른 사람을 계산 방장 후보·사람 명단(H)에서 빼고(그 자리는 봇) 로비에 '새로고침 필요'.
   // 예전 판(pv 없음 = 0)은 섬이면 같이 놀 수 있음(섬 만드는 법은 그대로). 아직 dev 를 못 받은 사람은 일단 넣고, 시작을 거절하면 {k:"nostart"} → 봇.
@@ -497,7 +497,7 @@
     const g = guests.get(o.f); if (!g || !Array.isArray(o.a)) return;
     const b = o.b | 0;
     g.inp = { mx: +o.a[0] || 0, mz: +o.a[1] || 0, yaw: +o.a[2] || 0, pitch: +o.a[3] || 0, fire: !!(b & 1), ads: !!(b & 2), sprint: !!(b & 4), crouch: !!(b & 8), revive: !!(b & 512), walk: !!(b & 2048), lean: (b & 4096 ? 1 : 0) - (b & 8192 ? 1 : 0) };
-    if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) g.one.throw = true; if (b & 1024) g.one.smoke = true;
+    if (b & 16) g.one.jump = true; if (b & 32) g.one.use = true; if (b & 64) g.one.reload = true; if (b & 128) g.one.heal = true; if (b & 256) { g.one.throw = true; g.one.cook = Math.max(0, Math.min(2, +o.ck || 0)); } if (b & 1024) g.one.smoke = true;
     if (o.sl != null && o.sl >= 0) g.one.slot = o.sl | 0;
     g.q = o.q | 0;
   }
@@ -510,7 +510,7 @@
       i.mx = Math.max(-1, Math.min(1, I.mx)); i.mz = Math.max(-1, Math.min(1, I.mz)); i.yaw = I.yaw; i.pitch = I.pitch;
       i.fire = I.fire; i.ads = I.ads; i.sprint = I.sprint; i.crouch = I.crouch; i.revive = I.revive; i.walk = !!I.walk; i.lean = I.lean || 0;   // 12/18 손님 기울이기도 방장에 전달
       i.jump = !!g.one.jump; i.use = !!g.one.use; i.enter = i.use;   // 같은 E: 줍기 아니면 차 타기·내리기
-      i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.smoke = !!g.one.smoke; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
+      i.reload = !!g.one.reload; i.heal = !!g.one.heal; i.throw = !!g.one.throw; i.cook = g.one.cook || 0; i.smoke = !!g.one.smoke; i.slot = g.one.slot != null ? g.one.slot : -1;   // (12/13 탈것 때 위 주석 뒤로 밀려 손님 장전·붕대·콩알탄·무기 바꾸기가 안 먹던 것 고침)
       g.one = {};
     }
   }
@@ -581,7 +581,7 @@
   function onEvents(E) {
     const c = core(), st = c.st(), me = c.me();
     for (const e of E) {
-      if ((e.type === "jump" || e.type === "land" || e.type === "landed") && e.f === me) continue;   // 내 몸은 여기서 직접 움직임
+      if ((e.type === "jump" || e.type === "land" || e.type === "landed" || e.type === "hop") && e.f === me) continue;   // 내 몸은 여기서 직접 움직임
       if (e.type === "pickupSpawn" && e.p) { if (!st.pickups.find(p => p.id === e.p.id)) st.pickups.push(e.p); else continue; }
       if (e.type === "pickup" && e.p) { const p = st.pickups.find(q => q.id === e.p.id); if (p) { p.taken = true; e.p = p; } }
       if (e.type === "teamOut") { st.teamPlace[e.team] = e.place; st.fighters.forEach(f => { if (f.team === e.team) f.placement = e.place; }); }
@@ -688,7 +688,7 @@
     // 한 번만 눌리는 입력은 다음 보낼 때까지 모아 둠
     const i = me.input; pend = pend || { b: 0, sl: -1 };
     if (i.fire) { if (!fireWas) sendT = 1; pend.b |= 1; } fireWas = !!i.fire;   // 짧게 누른 사격(50ms 미만)도 놓치지 않고, 누른 그 순간의 조준으로 바로 보냄
-    if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) pend.b |= 256; if (i.smoke) pend.b |= 1024; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
+    if (i.jump) pend.b |= 16; if (i.use) pend.b |= 32; if (i.reload) pend.b |= 64; if (i.heal) pend.b |= 128; if (i.throw) { pend.b |= 256; pend.ck = i.cook || 0; } if (i.smoke) pend.b |= 1024; if (i.slot != null && i.slot >= 0) pend.sl = i.slot;
     // 내 몸: 같은 물리로 미리 움직임
     acc += dt; let n = 0;
     const myV = me.veh >= 0 && st.vehicles ? st.vehicles[me.veh] : null;
@@ -743,7 +743,7 @@
     if (sendT >= 0.05) {
       sendT = 0; inSeq++;
       const b = (i.fire ? 1 : 0) | (i.ads ? 2 : 0) | (i.sprint ? 4 : 0) | (i.crouch ? 8 : 0) | (i.revive ? 512 : 0) | (i.walk ? 2048 : 0) | ((i.lean || 0) > 0.25 ? 4096 : 0) | ((i.lean || 0) < -0.25 ? 8192 : 0) | pend.b;
-      send({ k: "i", to: simHost, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl });
+      send({ k: "i", to: simHost, q: inSeq, a: [i.mx, i.mz, i.yaw, i.pitch], b, sl: pend.sl, ck: pend.ck ? Math.round(pend.ck * 100) / 100 : undefined });
       const hv = me.veh >= 0 && me.seat === 0 && st.vehicles ? st.vehicles[me.veh] : null;
       hist.push(hv ? { q: inSeq, x: me.x, z: me.z, vx: hv.x, vz: hv.z, vyaw: hv.yaw } : { q: inSeq, x: me.x, z: me.z }); if (hist.length > 60) hist.shift();
       pend = { b: 0, sl: -1 };

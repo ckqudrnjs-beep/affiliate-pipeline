@@ -1553,7 +1553,7 @@ window.ISLE_SIM = (() => {
       shotsFired: 0, shotsHit: 0,
     };
   }
-  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, walk: false, lean: 0, reload: false, use: false, heal: false, throw: false, smoke: false, slot: -1, revive: false, enter: false }; }
+  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, walk: false, lean: 0, reload: false, use: false, heal: false, throw: false, smoke: false, cook: 0, slot: -1, revive: false, enter: false }; }
 
   function createMatch(seed, opts = {}) {
     seed = (seed >>> 0) || 1;
@@ -1823,7 +1823,7 @@ window.ISLE_SIM = (() => {
       const sIdx = f.team ^ d.side, pt = sp[sIdx][i % st.teamSize];
       f.x = pt[0]; f.z = pt[1]; f.y = groundAt(w, f.x, f.z, dm.g + 1.5);
       f.vx = f.vy = f.vz = 0; f.onGround = true; f.fallT = 0;
-      f.crouch = false; f.sprint = false; f.ads = false; f.lean = 0; f.moveSpd = 0; f.quiet = false;
+      f.crouch = false; f.sprint = false; f.ads = false; f.lean = 0; f.moveSpd = 0; f.quiet = false; f.wind = 0; f.runT = 0; f.landT = 0;
       f.yaw = Math.atan2(-(dm.cx - f.x), -(dm.cz - f.z)); f.pitch = 0;
       f.hp = 100; f.armor = DUEL.ARMOR; f.alive = true; f.downed = false; f.revivedOnce = true;
       f.reviveT = 0; f.revBy = -1; f.reviving = -1; f.downBy = null; f.downT = 0;
@@ -2236,7 +2236,7 @@ window.ISLE_SIM = (() => {
     const qSpd = spd;
     if (f.slowT > 0) { f.slowT = Math.max(0, f.slowT - dt); spd *= 0.72; }
     const depth = -heightAt(w, f.x, f.z);
-    if (depth > 0.3) spd *= 0.6;
+    if (depth > 0.3) spd *= 0.6; else if (depth > 0.12) spd *= 0.85;   // 12/21 얕은 물(발목)도 조금 느림 + 물보라·'철벅'
     if (w.arena && w.arena.pools && w.arena.pools.some(r => inRect(r, f.x, f.z))) spd *= 0.68;   // 목욕탕 큰 탕 물 속 이동 감속
     const sy = Math.sin(f.yaw), cy = Math.cos(f.yaw);
     if (st.duel && st.duel.stage === "prep") {   // 결투 3초 준비: 둘러보기·무기 전환만, 이동·점프 금지
@@ -2276,19 +2276,29 @@ window.ISLE_SIM = (() => {
       if (ri >= 0) { const r = w.rooms[ri], cl = roomLocal(r, nx, nz)[1] > r.hd ? r.lintel : r.ceil; if (f.y + 0.3 < cl && ny + hgt > cl && !(r.hole && inHole(r, nx, nz))) { ny = cl - hgt; if (f.vy > 0) f.vy = 0; } } }   // 2층 계단 위(바닥 구멍)는 천장 없음
     f.moveSpd = Math.hypot(nx - f.x, nz - f.z) / Math.max(dt, 1e-4);
     f.x = nx; f.z = nz;
+    // 12/21 숨참(세밀함): 2.5초 넘게 달리면 숨이 차올라(wind 0→1, 2초) 총이 퍼짐(currentSpread). 멈추면 약 1.5초에 가라앉고 앉으면 두 배 빨리
+    if (sprint && f.moveSpd > 5) { f.runT = (f.runT || 0) + dt; if (f.runT > WIND_AT) f.wind = Math.min(1, (f.wind || 0) + dt * 0.5); }
+    else { f.runT = Math.max(0, (f.runT || 0) - dt * 2); if (f.wind > 0) f.wind = Math.max(0, f.wind - dt * (f.crouch ? 1.4 : 0.67)); }
+    if (f.landT > 0) f.landT = Math.max(0, f.landT - dt);
     f.quiet = qSpd * Math.min(1, ml) <= WALK_Q + 0.05 && f.fallT <= 0;
-    const g = groundAt(w, f.x, f.z, f.y);
+    const g = groundAt(w, f.x, f.z, f.y), air0 = !f.onGround, vy0 = f.vy, fall0 = f.fallT > 0;
     if (ny <= g) {
       if (!f.onGround && f.vy < -7) { st.events.push({ type: "land", f: f.id, v: -f.vy }); if (f.fallT <= 0) for (const o of st.fighters) if (o.ai && o !== f && o.alive && !(st.teamMode && o.team === f.team) && Math.hypot(o.x - f.x, o.z - f.z) < 20) o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id, step: 1 }; }   // 12/17 쿵 착지 20m
       ny = g; f.vy = 0; f.onGround = true; if (f.fallT > 0) { f.fallT = 0; st.events.push({ type: "landed", f: f.id }); }
     } else if (ny - g > 0.25 || f.vy > 0) f.onGround = false;
     else { ny = g; f.vy = 0; f.onGround = true; }   // 내리막에 붙어서(땅 위로 인정해야 달리며 내리막에서도 점프됨, 12/13 BK)
     f.y = ny;
+    // 12/21 착지(세밀함): 뛰어내리거나 점프 뒤 땅에 닿으면 0.35초 총이 퍼짐(currentSpread) + 작은 착지는 '탁'(14m, 봇도 들음). 큰 착지는 위 'land'(20m)
+    if (air0 && f.onGround && vy0 < -4.5 && !fall0 && !f.downed) {
+      f.landT = LAND_T;
+      if (vy0 >= -7) { st.events.push({ type: "hop", f: f.id }); for (const o of st.fighters) if (o.ai && o !== f && o.alive && !(st.teamMode && o.team === f.team) && Math.hypot(o.x - f.x, o.z - f.z) < 14 && !(o.ai.heard && o.ai.heard.t === st.time)) o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id, step: 1 }; }
+    }
     stepNoise(st, f, dt);
   }
   // 12/17 소리 규칙(기획 '조용히 걷기·소리 방향'): 남에게 들리는 발소리 거리(m). 0 = 안 들림.
   // 물(깊이 0.15m 넘음)에선 어떤 걸음이든 '철벅' 22m → 밀물·바닷가는 조용한 길이 아님
   const WALK_Q = 3.0;
+  const WIND_AT = 2.5, LAND_T = 0.35;
   function noiseRange(st, f) {
     if (!f.alive || f.veh >= 0 || !f.onGround || f.fallT > 0 || f.moveSpd < 1) return 0;
     if (-heightAt(st.world, f.x, f.z) > 0.15 && f.y < 0.3) return 22;
@@ -2457,6 +2467,8 @@ window.ISLE_SIM = (() => {
     s *= 1 + mv * (f.ads ? 1.2 : 0.7);
     if (!f.onGround) s *= 1.8;
     if (f.crouch) s *= 0.75;
+    if (f.wind > 0) s *= 1 + 0.6 * f.wind;   // 12/21 숨참: 오래 달린 직후(최대 1.6배)
+    if (f.landT > 0) s *= 1 + 1.2 * f.landT / LAND_T;   // 12/21 착지 직후 0.35초(최대 2.2배)
     if (def.scope && !f.ads) s = def.spread;
     // 12/18 첫발 정확도·끊어 쏘기 보상: 멈춰서 1~2발 끊어 쏘면 더 정확(산탄·비조준 저격 제외), 3발째(연사)부터는 원래대로
     if (!def.pellets && !(def.scope && !f.ads) && f.onGround) {
@@ -2544,29 +2556,47 @@ window.ISLE_SIM = (() => {
   // 콩알탄 던지기(12/13 BK '누르고 거리를 정하고 던지는 방식'): 누르는 동안 궤적을 보여 주고 놓으면 던짐.
   // 거리는 보는 높낮이(pitch)로 정함 → 입력에 이미 있는 값이라 같이 하기에서도 따로 보낼 것이 없음. 궤적 미리보기도 같은 계산(fragMove)
   const FRAG_V = 21, FRAG_UP = 0.2;
+  // 12/21 BK '뛰면서 던지면 더 멀리'(세밀함): 던질 때 내 몸 빠르기의 70%(MOM_K, 예전 50%)가 실림(앞으로 달리면 멀리, 옆으로 걸으면 그쪽으로 휨, 뒷걸음은 짧게)
+  // + 달리며(sprint) 던지면 도움닫기로 팔 힘 RUNUP 배. 미리보기 궤적(fragPath)·봇(fragPitchFor)도 같은 식
+  const MOM_K = 0.7, RUNUP = 1.06;
+  // 12/21 콩알탄 익히기: 손에서 오래 쥐면(핀 뽑힌 뒤) 던진 뒤 남은 시간이 그만큼 짧아짐. 최대 COOK_MAX 초(남는 시간 최소 0.8초, 손에서 터지지는 않음)
+  const COOK_MAX = 1.6;
+  function runUp(f) { return f.sprint && f.veh < 0 ? RUNUP : 1; }
   function fragLaunch(f, out) {
-    const a = clamp(f.pitch + FRAG_UP, -1.2, 1.35), cp = Math.cos(a);
+    const a = clamp(f.pitch + FRAG_UP, -1.2, 1.35), cp = Math.cos(a), V = FRAG_V * runUp(f);
     out.x = f.x; out.y = eyeOf(f) - 0.1; out.z = f.z;
-    out.vx = -Math.sin(f.yaw) * cp * FRAG_V + f.vx * 0.5; out.vy = Math.sin(a) * FRAG_V + 1; out.vz = -Math.cos(f.yaw) * cp * FRAG_V + f.vz * 0.5;
+    out.vx = -Math.sin(f.yaw) * cp * V + (f.vx || 0) * MOM_K; out.vy = Math.sin(a) * V + 1; out.vz = -Math.cos(f.yaw) * cp * V + (f.vz || 0) * MOM_K;
     return out;
   }
+  function cookOf(f) { const c = +(f.input && f.input.cook) || 0; return c > 0 ? Math.min(COOK_MAX, c) : 0; }
   function throwFrag(st, f) {
     f.frags--; f.throwCd = 1.0; f.fireCd = Math.max(f.fireCd, 0.5);
-    const g = fragLaunch(f, { id: st.time + f.id * 0.001, by: f.id, t: THROW.fuse });
+    const ck = cookOf(f), g = fragLaunch(f, { id: st.time + f.id * 0.001, by: f.id, t: THROW.fuse - ck });
     st.grenades.push(g);
-    st.events.push({ type: "throw", f: f.id, g });
+    st.events.push({ type: "throw", f: f.id, g, ck: Math.round(ck * 10) / 10, run: runUp(f) > 1 ? 1 : 0 });
   }
   // 연막탄: 같은 길(같은 던지기 계산), 1.6초 뒤 연기
   function throwSmoke(st, f) {
     f.smokes--; f.throwCd = 1.0; f.fireCd = Math.max(f.fireCd, 0.5);
     const g = fragLaunch(f, { id: st.time + f.id * 0.001 + 0.0005, by: f.id, t: SMOKE.fuse, kind: "smoke" });
     st.grenades.push(g);
-    st.events.push({ type: "throw", f: f.id, g, smoke: 1 });
+    st.events.push({ type: "throw", f: f.id, g, smoke: 1, run: runUp(f) > 1 ? 1 : 0 });
   }
   // 한 단계 움직임(벽에 튕김·땅에 통통). 반환: 이번에 땅·벽에 닿았는지
+  // 12/21 바닥마다 다르게 튐(세밀함): [튀는 정도, 구를 때 남는 빠르기]. 0 풀 · 1 모래(푹 박혀 거의 멈춤) · 2 나무(통) · 3 돌(딱 튕김) · 4 물(첨벙, 가라앉음)
+  const NADE_B = [[0.3, 0.55], [0.1, 0.3], [0.42, 0.7], [0.52, 0.78], [0, 0.2]];
+  function nadeSurf(w, x, z, gh) {
+    const h = heightAt(w, x, z);
+    if (h < -0.15 && gh < 0.05) return 4;
+    if (roomAt(w, x, z, 0) >= 0) return 2;
+    if (w.town || w.arena || gh > h + 0.25) return 3;
+    return h < 1.8 ? 1 : 0;
+  }
   function fragMove(w, g, dt) {
     g.vy -= 20 * dt;
+    if (g.wet) { const k = Math.max(0, 1 - 4 * dt); g.vx *= k; g.vz *= k; if (g.vy < -2.5) g.vy = -2.5; }   // 물속: 느리게 가라앉음
     let nx = g.x + g.vx * dt, ny = g.y + g.vy * dt, nz = g.z + g.vz * dt, bump = false;
+    if (!g.wet && g.y >= 0 && ny < 0 && heightAt(w, nx, nz) < -0.15) { g.wet = 1; g.sf = 4; g.vx *= 0.25; g.vz *= 0.25; g.vy *= 0.15; ny = -0.01; bump = true; }   // 물 위에 떨어짐: 첨벙(튀지 않음)
     { const ri = roomAt(w, nx, nz, 0);   // 집 안: 천장에 튕김(지붕 속으로 들어가 사라지거나 지붕 위로 빠져나가던 것, 12/14)
       if (ri >= 0) { const r = w.rooms[ri]; if (g.y < r.ceil && ny > r.ceil - 0.1 && !(r.hole && inHole(r, nx, nz))) { ny = r.ceil - 0.1; if (g.vy > 0) g.vy = -g.vy * 0.35; bump = true; } } }
     for (const idx of collidersNear(w, nx, nz)) {
@@ -2576,7 +2606,7 @@ window.ISLE_SIM = (() => {
       if (pushOut(c, nx, nz, 0.1)) { nx = g.x; nz = g.z; g.vx *= -0.4; g.vz *= -0.4; bump = true; break; }
     }
     const gh = groundAt(w, nx, nz, ny + 0.3);
-    if (ny < gh + 0.08) { if (g.vy < -2) bump = true; ny = gh + 0.08; g.vy = Math.abs(g.vy) * 0.35; g.vx *= 0.6; g.vz *= 0.6; if (g.vy < 0.8) g.vy = 0; }
+    if (ny < gh + 0.08) { const sf = g.wet ? 4 : nadeSurf(w, nx, nz, gh), B = NADE_B[sf]; if (g.vy < -2) { bump = true; g.sf = sf; } ny = gh + 0.08; g.vy = Math.abs(g.vy) * B[0]; g.vx *= B[1]; g.vz *= B[1]; if (g.vy < 0.8) g.vy = 0; }
     g.x = nx; g.y = ny; g.z = nz;
     return bump;
   }
@@ -2593,10 +2623,12 @@ window.ISLE_SIM = (() => {
     return { land, end: { x: g.x, y: g.y, z: g.z } };
   }
   // 봇: 이 거리·높이 차에 떨어지려면 얼마나 위를 보고 던질지(평지 근사, 가장 낮은 궤적)
-  function fragPitchFor(d, dh) {
+  // vf = 내 몸 빠르기 중 과녁 쪽 몫(m/s), run = 도움닫기 배(사람과 같은 던지기 규칙)
+  function nadeVf(f, tx, tz) { const dx = tx - f.x, dz = tz - f.z, l = Math.hypot(dx, dz) || 1; return ((f.vx || 0) * dx + (f.vz || 0) * dz) / l; }
+  function fragPitchFor(d, dh, vf = 0, run = 1) {
     let best = 0, be = 1e9;
     for (let p = -0.6; p <= 0.9; p += 0.02) {
-      const a = p + FRAG_UP, vx = Math.cos(a) * FRAG_V, vy = Math.sin(a) * FRAG_V + 1;
+      const a = p + FRAG_UP, vx = Math.cos(a) * FRAG_V * run + vf * MOM_K, vy = Math.sin(a) * FRAG_V * run + 1;
       const disc = vy * vy + 2 * 20 * (1.5 - dh); if (disc < 0) continue;
       const t = (vy + Math.sqrt(disc)) / 20, e = Math.abs(vx * t - d);
       if (e < be) { be = e; best = p; }
@@ -2607,7 +2639,7 @@ window.ISLE_SIM = (() => {
     const w = st.world;
     for (let i = st.grenades.length - 1; i >= 0; i--) {
       const g = st.grenades[i];
-      if (fragMove(w, g, dt) && !g.quiet) st.events.push({ type: "fragBounce", x: g.x, y: g.y, z: g.z });
+      if (fragMove(w, g, dt) && !g.quiet) st.events.push({ type: "fragBounce", x: g.x, y: g.y, z: g.z, s: g.sf || 0 });
       g.t -= dt;
       if (g.t <= 0 && g.kind === "smoke") {   // 연기: 피해 없음
         st.grenades.splice(i, 1);
@@ -2727,6 +2759,7 @@ window.ISLE_SIM = (() => {
     const inp = f.input;
     f.yaw = inp.yaw; f.pitch = clamp(inp.pitch, -1.2, 1.0);
     const sv = st.vehicles[f.veh];
+    if (f.wind > 0) f.wind = Math.max(0, f.wind - dt * 0.67); f.runT = 0; f.landT = 0;
     f.crouch = !(sv && sv.kind === "jeep" && f.seat >= 2); f.sprint = false; f.ads = !!inp.ads && f.seat > 0 && f.healT <= 0;
     f.onGround = true; f.fallT = 0; f.vy = 0;
     const v = st.vehicles[f.veh]; f.moveSpd = v ? Math.abs(v.v) : 0;
@@ -2905,7 +2938,7 @@ window.ISLE_SIM = (() => {
   function botThink(st, f, dt) {
     if (st.duel) { duelBotThink(st, f, dt); return; }
     const ai = f.ai, inp = f.input, w = st.world, R = st.R;
-    inp.fire = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.slot = -1; inp.lean = 0;
+    inp.fire = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.cook = 0; inp.slot = -1; inp.lean = 0;
     if (f.fallT > 0) { inp.mx = 0; inp.mz = 0; inp.yaw = f.yaw; inp.pitch = 0; return; }
     inp.revive = false;
     if (f.downed) { botDowned(st, f, dt); return; }
@@ -3079,7 +3112,7 @@ window.ISLE_SIM = (() => {
           }
         }
         // 콩알탄
-        if (f.frags > 0 && d > 10 && d < 24 && R() < 0.004) { inp.throw = true; inp.fire = false; ai.throwP = fragPitchFor(d, tgt.y - f.y); }   // 거리에 맞춘 높이로 던짐(사람과 같은 계산)
+        if (f.frags > 0 && d > 10 && d < 24 && R() < 0.004) { inp.throw = true; inp.fire = false; ai.throwP = fragPitchFor(d, tgt.y - f.y, nadeVf(f, tgt.x, tgt.z), runUp(f)); inp.cook = d > 17 ? 0.6 : 0; }   // 거리에 맞춘 높이로 던짐(사람과 같은 계산)
       }
       if (ai.jumpT > 0) { inp.jump = true; ai.jumpT = 0; }
       inp.crouch = ai.crouchT > 0 && d > 15; ai.crouchT -= dt;
@@ -3328,7 +3361,7 @@ window.ISLE_SIM = (() => {
   // 12/19 결투장 전용 봇 AI: 줍기·원거리 밀물 대신 마당 엄폐물 사이로 기동하며 각 잡기·교전, 연막·수류탄 활용, 멍때림 최소화(기본 실력 유지)
   function duelBotThink(st, f, dt) {
     const ai = f.ai, inp = f.input, w = st.world, R = st.R, z = st.zone, dSt = st.duel;
-    inp.fire = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.smoke = false; inp.slot = -1; inp.lean = 0; inp.revive = false; inp.walk = false;
+    inp.fire = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.smoke = false; inp.cook = 0; inp.slot = -1; inp.lean = 0; inp.revive = false; inp.walk = false;
     if (dSt.stage !== "fight") {
       inp.mx = 0; inp.mz = 0; inp.sprint = false; inp.crouch = false; inp.ads = false;
       inp.yaw = f.yaw; inp.pitch = 0;
@@ -3395,9 +3428,9 @@ window.ISLE_SIM = (() => {
       if (slot && slot.mag === 0) { inp.fire = false; inp.reload = true; }
       // 연막·수류탄 가끔 사용
       if (f.smokes > 0 && f.throwCd <= 0 && d > 9 && st.time - f.hurtT < 1.2 && f.hp < 78 && R() < 0.03) {
-        inp.smoke = true; inp.fire = false; ai.throwP = fragPitchFor(Math.min(12, d * 0.55), 0);
+        inp.smoke = true; inp.fire = false; ai.throwP = fragPitchFor(Math.min(12, d * 0.55), 0, nadeVf(f, tgt.x, tgt.z), runUp(f));
       } else if (f.frags > 0 && f.throwCd <= 0 && d > 10 && d < 24 && R() < 0.008) {
-        inp.throw = true; inp.fire = false; ai.throwP = fragPitchFor(d, tgt.y - f.y);
+        inp.throw = true; inp.fire = false; ai.throwP = fragPitchFor(d, tgt.y - f.y, nadeVf(f, tgt.x, tgt.z), runUp(f)); inp.cook = d > 17 ? 0.6 : 0;
       }
       // 엄폐물 사이로 이동하며 각 잡고 쏘기 + 모서리 기울이기
       ai.strafeT -= dt;
@@ -3449,7 +3482,7 @@ window.ISLE_SIM = (() => {
         const ld = Math.hypot(ai.lastSeen.x - f.x, ai.lastSeen.z - f.z);
         if (ld > 10 && ld < 23 && R() < 0.015) {
           faceYaw = Math.atan2(-(ai.lastSeen.x - f.x), -(ai.lastSeen.z - f.z));
-          inp.throw = true; ai.throwP = fragPitchFor(ld, 0);
+          inp.throw = true; ai.throwP = fragPitchFor(ld, 0, nadeVf(f, ai.lastSeen.x, ai.lastSeen.z), runUp(f)); inp.cook = 0.9;   // 숨은 적: 익혀서 빨리 터지게(도망칠 틈 줄임)
         }
       }
       ai.duelT = (ai.duelT || 0) - dt;
@@ -3601,7 +3634,7 @@ window.ISLE_SIM = (() => {
   // 쓰러진 봇: 서 있는 동료 쪽으로 기어감(못 쏨)
   function botDowned(st, f, dt) {
     const inp = f.input, ai = f.ai;
-    inp.fire = false; inp.ads = false; inp.sprint = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.slot = -1;
+    inp.fire = false; inp.ads = false; inp.sprint = false; inp.jump = false; inp.use = false; inp.reload = false; inp.heal = false; inp.throw = false; inp.cook = 0; inp.slot = -1;
     ai.state = "downed"; ai.target = null;
     const m = nearMate(st, f);
     const zh = zoneHitT(st, f.x, f.z), z = st.zone;
@@ -3718,7 +3751,7 @@ window.ISLE_SIM = (() => {
   return {
     WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, DUEL_MAPS, DUEL_MAP_IDS, duelMapOf, isDuelMode,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
-    createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
+    createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     snapshotFull, restoreFull, zph, recoilAt, recoilTick, RC_TOUCH, TOWN, inHole, blockedAt,

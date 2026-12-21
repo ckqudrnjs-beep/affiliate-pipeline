@@ -62,7 +62,7 @@
   let started = false, inMatch = false, assetsReady = false, startingMatch = false, bg3dReady = false, botsOn = QS.get("bots") !== "0";
   const fighterVis = [];
   let pickupVis = new Map();
-  let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0;
+  let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0, breathT = 0, breathIn = false;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
   let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, armorBrkT = 0, wSwapT = 0, keyTipT = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, mapZoom = 1, crossGap = 12, lastCrossGap = -1;
@@ -138,8 +138,16 @@
     function clunk(dist) { const c = setup(); if (!c || dist > 45) return; const t = c.currentTime + dist / 343, v = 0.3 / (1 + dist / 6);
       const o = c.createOscillator(), g = c.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(420 + Math.random() * 120, t); o.frequency.exponentialRampToValueAtTime(180, t + 0.06); env(c, g, t, 0.001, v, 0.06, 3); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.15);
       const s = nsrc(c, t, 0.05), f = c.createBiquadFilter(), g2 = c.createGain(); f.type = "lowpass"; f.frequency.value = 1200; env(c, g2, t, 0.001, v * 0.8, 0.05, 3); s.connect(f); f.connect(g2); g2.connect(bus); }
+    // 12/21 세밀함 소리: 콩알탄 바닥별 '툭'(모래 = 푹, 나무 = 통, 돌 = 딱 + 쨍, 물 = 첨벙) · 익히기 째깍 · 숨참 · 착지 '탁'
+    function nadeHit(sf, dist) { const c = setup(); if (!c || dist > 45) return; if (!sf) { clunk(dist); return; }
+      const t = c.currentTime + dist / 343, v = 0.3 / (1 + dist / 6), o = c.createOscillator(), g = c.createGain(), s = nsrc(c, t, 0.2), f = c.createBiquadFilter(), g2 = c.createGain();
+      const P = sf === 1 ? [160, 90, 0.05, 500, 0.12, 0.08] : sf === 2 ? [300, 150, 0.09, 900, 0.07, 0.6] : sf === 3 ? [1500 + Math.random() * 500, 1100, 0.05, 4200, 0.04, 0.5] : [220, 120, 0.06, 1500, 0.22, 0.25];
+      o.type = sf === 3 ? "triangle" : "sine"; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(P[1], t + P[2]); env(c, g, t, 0.001, v * (sf === 1 ? 0.6 : 1), P[2], 3); o.connect(g); g.connect(bus); o.start(t); o.stop(t + P[2] + 0.1);
+      f.type = sf === 4 ? "bandpass" : "lowpass"; f.frequency.value = P[3]; f.Q.value = sf === 4 ? 0.8 : 0.7; env(c, g2, t, 0.002, v * P[5] * 1.4, P[4], 3); s.connect(f); f.connect(g2); g2.connect(bus); }
+    function cookTick(k) { const c = setup(); if (!c) return; const t = c.currentTime + 0.005, s = nsrc(c, t, 0.02), f = c.createBiquadFilter(), g = c.createGain(); f.type = "bandpass"; f.frequency.value = 4200 + k * 900; f.Q.value = 8; env(c, g, t, 0.001, 0.16 + k * 0.08, 0.02, 3); s.connect(f); f.connect(g); g.connect(bus); tone(1700 + k * 500, 1600 + k * 500, 0.03, "square", 0.018); }
+    function breath(k, inh) { const c = setup(); if (!c) return; const t = c.currentTime, d = inh ? 0.42 : 0.55, s = nsrc(c, t, d), f = c.createBiquadFilter(), g = c.createGain(); f.type = "bandpass"; f.Q.value = 1.1; f.frequency.setValueAtTime(inh ? 1300 : 900, t); f.frequency.linearRampToValueAtTime(inh ? 1800 : 600, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.055 * k, t + d * 0.3); g.gain.linearRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(bus); }
     return {
-      unlock: ctx, warmBoom: setup, boom, pin, toss, clunk,
+      unlock: ctx, warmBoom: setup, boom, pin, toss, clunk, nadeHit, cookTick, breath,
       duck(dist) { const c = setup(); if (!c) return; const near = Math.max(0, 1 - dist / 14); if (near <= 0.15) return; const t = c.currentTime + 0.02 + dist / 343; duck.gain.cancelScheduledValues(t); duck.gain.setValueAtTime(1, t); duck.gain.linearRampToValueAtTime(1 - 0.5 * near, t + 0.03); duck.gain.setTargetAtTime(1, t + 0.25, 0.3); },   // 가까운 폭발: 이 섬 소리를 잠깐 낮춤
       pickup() { tone(660, 990, 0.09, "triangle", 0.08); tone(990, 1320, 0.1, "triangle", 0.06, 0.06); },
       zone() { tone(110, 82, 1.4, "sawtooth", 0.05); tone(220, 165, 1.4, "triangle", 0.05); tone(330, 247, 1.2, "sine", 0.04, 0.2); },
@@ -4683,6 +4691,8 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     const px = 2 * d * Math.tan(camera.fov * Math.PI / 360) / Math.max(200, innerHeight);
     const w = (3 * px) / 0.006; t.m.scale.x = w; t.m.scale.y = w;
   }
+  // 12/21 물 건너기: 걸음마다 발목에 흰 물보라(풀에서 빌려 씀, 새 물건 없음) — 물에선 느려지고 '철벅' 22m 로 들림을 눈으로도
+  function wadeSplash(f) { const a = f.yaw, ox = -Math.sin(a) * 0.35, oz = -Math.cos(a) * 0.35; puff(f.x + ox, 0.04, f.z + oz, "#f2f9ff", 1, 0.45, 1.1); spark(f.x + ox, 0.05, f.z + oz, "#e8f6ff", MOBILE ? 2 : 4, 2.2, 0.05, 0.4, -12); }
   function puff(x, y, z, col, n, size, up) {
     for (let i = 0; i < n; i++) {
       const p = fx.puffs[fx.pi++ % fx.puffs.length];
@@ -4947,13 +4957,20 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
   function fragAimStart(tid, k = "frag") {
     if (fragAim) return;
     if (!player || !player.alive || player.downed || !inMatch || nadeN(k) <= 0 || (player.veh >= 0 && player.seat === 0)) { if (player && nadeN(k) <= 0 && inMatch) showBanner(k === "smoke" ? "연막탄 없음" : "콩알탄 없음", "", 0.9, "", 1); return; }
-    fragAim = tid == null ? { key: k === "smoke" ? "Digit4" : (keys.KeyG ? "KeyG" : "Digit3") } : tid === "mouse" ? { mouse: true } : { tid }; fragAim.k = k;
+    fragAim = tid == null ? { key: k === "smoke" ? "Digit4" : (keys.KeyG ? "KeyG" : "Digit3") } : tid === "mouse" ? { mouse: true } : { tid }; fragAim.k = k; fragAim.t0 = performance.now(); fragAim.ckN = -1;
     document.body.classList.add("fragaim"); document.body.classList.toggle("smokeaim", k === "smoke"); SFX.pin();
   }
   function fragAimEnd(doThrow) {
     if (!fragAim) return;
-    const k = fragAim.k; fragAim = null; document.body.classList.remove("fragaim", "smokeaim");
-    if (doThrow && player && player.alive && nadeN(k) > 0) { if (k === "smoke") smokeReq = true; else fragReq = true; }
+    const k = fragAim.k, ck = cookNow(); fragAim = null; document.body.classList.remove("fragaim", "smokeaim", "cooking");
+    if (doThrow && player && player.alive && nadeN(k) > 0) { if (k === "smoke") smokeReq = true; else { fragReq = true; fragCook = ck; } }
+  }
+  // 12/21 콩알탄 익히기: 겨누고 1초 지나면 핀이 '팅' 뽑히고(그 뒤로 0.4초마다 째깍) 쥔 만큼 던진 뒤 터질 때까지가 짧아짐(최대 1.6초, 손에서 터지지는 않음)
+  const COOK_GRACE = 1.0; let fragCook = 0;
+  function cookNow() {
+    if (!fragAim || fragAim.k !== "frag") return 0;
+    const c = (performance.now() - fragAim.t0) / 1000 - COOK_GRACE;
+    return c > 0 ? Math.min(S.COOK_MAX || 1.6, Math.round(c * 20) / 20) : 0;
   }
   let fragVis = null; const _fpath = [];
   // 12/17: 던지기 조준 표시를 시작 화면 미리 번역 때 만들어 둠(첫 조준 때 셰이더 3~4개가 새로 번역돼 잠깐 끊기던 것)
@@ -4980,9 +4997,13 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     if (on && V.k !== fragAim.k) { V.k = fragAim.k; V.blast.material.color.set(sm ? "#d8dee6" : "#ff7a5c"); V.disc.material.color.set(sm ? "#c8d0da" : "#ff6a4a"); }   // 연막탄: 퍼질 범위를 회색으로
     const lab = $("fragaim"); if (lab) lab.classList.toggle("hidden", !on);
     if (!on) return;
-    const pr = V.probe; pr.x = player.x; pr.y = player.y; pr.z = player.z; pr.vx = player.vx; pr.vz = player.vz; pr.veh = player.veh; pr.crouch = player.crouch; pr.downed = false;
+    const pr = V.probe; pr.x = player.x; pr.y = player.y; pr.z = player.z; pr.vx = player.vx; pr.vz = player.vz; pr.veh = player.veh; pr.crouch = player.crouch; pr.downed = false; pr.sprint = player.sprint;
     pr.yaw = yaw + yawKick; pr.pitch = Math.max(-1.45, Math.min(1.45, pitch + pitchKick));
-    const r = S.fragPath(st, pr, _fpath, 1 / 30, sm ? S.SMOKE.fuse : S.THROW.fuse);
+    // 12/21 세밀함: 달리며(도움닫기) 겨누면 궤적이 주황 · 익히는 중이면 남은 시간만큼 짧은 궤적(공중에서 터질 수도)
+    const ck = sm ? 0 : cookNow(), run = !!(player.sprint && player.veh < 0);
+    if (!sm && fragAim) { const n = ck > 0 ? Math.floor(ck / 0.4) : -1; if (n !== fragAim.ckN) { if (fragAim.ckN < 0 && n >= 0) SFX.pin(); SFX.cookTick(Math.min(1, Math.max(0, n) / 4)); fragAim.ckN = n; document.body.classList.toggle("cooking", n >= 0); } }
+    const dcol = run ? "#ffb35a" : "#fff0b0"; if (V.dcol !== dcol) { V.dcol = dcol; V.dots.material.color.set(dcol); }
+    const r = S.fragPath(st, pr, _fpath, 1 / 30, (sm ? S.SMOKE.fuse : S.THROW.fuse) - ck);
     const n = _fpath.length / 3, cam = camera.position; let k = 0;
     for (let i = 2; i < n && k < 80; i++) {
       const x = _fpath[i * 3], y = _fpath[i * 3 + 1], z = _fpath[i * 3 + 2];
@@ -4995,7 +5016,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     V.ring.scale.setScalar(Math.max(0.7, ed * 0.05) * (1 + 0.08 * Math.sin(performance.now() / 140)));   // 멀어도 보이는 크기, 살짝 숨 쉼
     V.blast.position.set(e.x, gy + 0.05, e.z); V.blast.scale.setScalar(sm ? S.SMOKE.radius : S.THROW.radius); V.disc.position.set(e.x, gy + 0.04, e.z); V.disc.scale.setScalar(sm ? S.SMOKE.radius : S.THROW.radius);
     if (lab) {
-      const dist = Math.hypot(e.x - player.x, e.z - player.z); const t = `${Math.round(dist)}m`; if (lab._t !== t) { lab._t = t; lab.firstChild.textContent = t; }
+      const dist = Math.hypot(e.x - player.x, e.z - player.z); const t = `${Math.round(dist)}m` + (run ? " 도움닫기" : "") + (ck > 0 ? ` · ${(S.THROW.fuse - ck).toFixed(1)}초` : ""); if (lab._t !== t) { lab._t = t; lab.firstChild.textContent = t; }
       V.p.set(e.x, gy + 0.3, e.z).project(camera);   // 거리 숫자는 떨어질 곳 바로 위에(화면 밖이면 가장자리에 붙임)
       const sx = Math.max(6, Math.min(94, (V.p.x * 0.5 + 0.5) * 100)), sy = Math.max(14, Math.min(92, (0.5 - V.p.y * 0.5) * 100));
       const ls = lab.firstChild.style; ls.left = sx.toFixed(1) + "%"; ls.top = (V.p.z > 1 ? 92 : sy).toFixed(1) + "%";
@@ -5036,6 +5057,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     inp.reload = reloadReq; reloadReq = false;
     inp.slot = slotReq; slotReq = -1;
     inp.heal = healReq; healReq = false;
+    inp.cook = fragReq ? fragCook : 0;
     inp.throw = fragReq; fragReq = false;
     inp.smoke = smokeReq; smokeReq = false;
     inp.revive = !!keys.KeyE || !!touch.revive;   // 쓰러진 동료 옆에서 누르고 있기
@@ -5363,7 +5385,20 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
           puff(e.x, e.y + 0.2, e.z, "#e8eaec", 6, 1.6, 1.6);
           break;
         }
-        case "fragBounce": SFX.clunk(Math.hypot(e.x - camera.position.x, e.z - camera.position.z)); break;
+        case "fragBounce": {   // 12/21 바닥별 소리·튐(물 = 첨벙 물보라, 모래 = 흙먼지)
+          const d = Math.hypot(e.x - camera.position.x, e.z - camera.position.z);
+          SFX.nadeHit(e.s || 0, d);
+          if (d < 60) { if (e.s === 4) { puff(e.x, 0.05, e.z, "#f4fbff", 2, 0.6, 1.8); spark(e.x, 0.05, e.z, "#e8f6ff", 6, 3.4, 0.06, 0.55, -12); } else if (e.s === 1) puff(e.x, e.y, e.z, "#e2cf9e", 1, 0.45, 1.2); else if (e.s === 3) spark(e.x, e.y + 0.05, e.z, "#fff1c4", 2, 3, 0.04, 0.2, -6); }
+          break;
+        }
+        case "hop": {   // 12/21 점프 착지 '탁'(바닥별) — 0.35초 총 퍼짐(조준점이 벌어짐)
+          const o = st.fighters[e.f]; if (!o) break;
+          const so = stepSound(o, 5);
+          if (e.f === ME) { landDip = Math.max(landDip, 0.12); AUD() && AUD().stepSurf && (AUD().stepSurf(so.surf, 0), AUD().stepSurf(so.surf, 0)); }
+          else { const dd = Math.hypot(o.x - player.x, o.z - player.z); if (dd < 14 && player.alive) { const d3 = dirTo(o.x, o.y, o.z); AUD() && AUD().stepSurf && AUD().stepSurf(so.surf, dd, 14, d3.pan, d3.back, d3.thru); } }
+          if (so.surf === "water") puff(o.x, 0.05, o.z, "#f4fbff", 2, 0.7, 1.6);
+          break;
+        }
         case "boom": {
           const d = Math.hypot(e.x - camera.position.x, e.y - camera.position.y, e.z - camera.position.z);
           const bp = Math.sin(Math.atan2(-(e.x - camera.position.x), -(e.z - camera.position.z)) - yaw) * -1;
@@ -6103,7 +6138,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       // 발소리(12/17 소리 방향): 상태별 들리는 거리(조용히 걷기·앉기 = 안 들림, 물은 '철벅' 22m) · 바닥 4가지 · 좌우·뒤·위아래층
       if (f.onGround && spd > 1 && dist < 26 && player.alive && f.veh < 0) {
         fv.stepT -= dt * (spd > 5.8 ? 1.4 : 1);
-        if (fv.stepT <= 0) { fv.stepT = 0.42; const so = stepSound(f, spd); if (so.range && dist < so.range) { const d3 = dirTo(f.x, f.y, f.z); AUD() && AUD().stepSurf && AUD().stepSurf(so.surf, dist, so.range, d3.pan, d3.back, d3.thru); } }
+        if (fv.stepT <= 0) { fv.stepT = 0.42; const so = stepSound(f, spd); if (so.range && dist < so.range) { const d3 = dirTo(f.x, f.y, f.z); AUD() && AUD().stepSurf && AUD().stepSurf(so.surf, dist, so.range, d3.pan, d3.back, d3.thru); if (so.surf === "water" && inView) wadeSplash(f); } }
       }
       // 이름표: 보이는(가리지 않은) 상대만
       if (doLos) fv.visible = f._mate || (dist < 90 && (spectate ? true : S.canSee(st, spectate || player, f)));
@@ -6366,11 +6401,15 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       const lo = S.leanOffset(st, f);
       camera.position.set(f.x + lo[0], camY + lo[1], f.z + lo[2]);
       rcUpdate(dt);
-      camera.rotation.set(pitch + pitchKick + rcShow[0] + viewPunch + (Math.random() - 0.5) * sh * 0.05, yaw + yawKick - rcShow[1] + (Math.random() - 0.5) * sh * 0.05, Math.sin(bobT * 0.5) * 0.004 - (f.lean || 0) * 0.13);
+      // 12/21 숨참: 오래 달린 뒤 숨소리(들숨·날숨) + 화면이 숨 따라 살짝 오르내림·기욺(가운데 조준점은 그대로, 퍼짐은 시뮬레이션이 정함)
+      const wd = f.wind || 0; if (wd > 0.02) { breathT += dt * (2.2 + wd * 1.6); if (breathT > Math.PI) { breathT -= Math.PI; breathIn = !breathIn; if (wd > 0.15) SFX.breath(Math.min(1, wd * 1.3), breathIn); } } else breathT = 0;
+      const bw = wd * Math.sin(breathT) * (1 - adsAmt * 0.5);
+      camera.position.y += bw * 0.022;
+      camera.rotation.set(pitch + pitchKick + rcShow[0] + viewPunch + (Math.random() - 0.5) * sh * 0.05, yaw + yawKick - rcShow[1] + (Math.random() - 0.5) * sh * 0.05, Math.sin(bobT * 0.5) * 0.004 - (f.lean || 0) * 0.13 + bw * 0.012);
       // 발소리
       if (f.onGround && spd > 1.2 && f.alive) {
         stepAcc += dt * (spd > 5.8 ? 1.45 : 1);
-        if (stepAcc > 0.45) { stepAcc = 0; const so = stepSound(f, spd); if (so.range) AUD() && AUD().stepSurf && AUD().stepSurf(so.surf, 0); }   // 내 발도 조용히 걸으면 안 남(조용한지 귀로 앎)
+        if (stepAcc > 0.45) { stepAcc = 0; const so = stepSound(f, spd); if (so.range) AUD() && AUD().stepSurf && AUD().stepSurf(so.surf, 0); if (so.surf === "water") wadeSplash(f); }   // 내 발도 조용히 걸으면 안 남(조용한지 귀로 앎)
       }
     } else if (spectate) {
       const o = spectate;
