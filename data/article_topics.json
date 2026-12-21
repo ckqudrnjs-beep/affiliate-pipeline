@@ -243,10 +243,10 @@
  },
  {
   "q": "창문 단열 뽁뽁이 효과",
-  "done": false,
+  "done": true,
   "format": "정보",
-  "draft": "window-bubble-wrap-insulation-how-to",
-  "search": "뽁뽁이 단열"
+  "search": "뽁뽁이 단열",
+  "slug": "window-bubble-wrap-insulation-single-vs-double"
  },
  {
   "q": "대기전력 한 달 전기요금",
