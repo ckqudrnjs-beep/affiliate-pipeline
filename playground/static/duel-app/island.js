@@ -1153,7 +1153,7 @@ ${orig}
 
   // ───────── 사람 모양(봇) ─────────
   function addFighterVis(f) {
-    const fv = { f, rig: null, tag: null, gunW: undefined, anim: "idle", deadT: -1, fade: 1, stepT: 0, seeT: 0, visible: false, flashT: 0, hpShowT: 0, idx: f.id };
+    const fv = { f, rig: null, tag: null, gunW: undefined, anim: "idle", deadT: -1, fade: 1, stepT: 0, seeT: 0, visible: false, flashT: 0, idx: f.id };
     if (f.id !== ME) {   // 봇 + (같이 하기) 다른 사람
       const rig = window.GAME_ASSETS.createRiggedSoldierMesh("enemy", "bot");
       if (rig) {
@@ -6014,7 +6014,7 @@ float clRough(float r0) {
         case "punch": if (e.f === ME) { reloadAnim = 0; punchT = 0.24; ACT.punchN++; ACT.punchHook = ACT.punchN % 2 === 0; vmSpring.vz -= 1.2; pitchKick = Math.min(0.35, pitchKick + 0.012); yawKick += 0.01; camShake = Math.min(0.5, camShake + 0.08); if (!e.hit) SFX.swish(); } break;
         case "hit": {
           const fv = fighterVis[e.tgt];
-          if (fv && fv.rig && e.tgt !== ME) { fv.rig.playHit(); fv.hpShowT = 3; }
+          if (fv && fv.rig && e.tgt !== ME) fv.rig.playHit();
           if (e.att === ME && e.tgt !== ME) {
             // 12/15 손맛: 연속 맞힘은 '틱'이 반음씩 오름, 조끼 맞힘 '톡' + 파란 표시, 조끼가 깨지면 '차랑' + 밝은 파란 조각
             xpLastHit[e.tgt] = st.time;
@@ -6791,7 +6791,7 @@ float clRough(float r0) {
             if (fv.deadT < 3) {
               const p = project(f.x, f.y + 1.6, f.z);
               const okT = p.ok && !(p.x > innerWidth - (MOBILE ? 300 : 360) && p.y < (MOBILE ? 230 : 450));
-              fv.tag.style.display = okT ? "" : "none"; fv.tag.classList.remove("far");
+              fv.tag.style.display = okT ? "" : "none";
               if (okT) tagList.push({ fv, x: p.x, y: p.y, d: 1e3 + Math.hypot(f.x - camPos.x, f.z - camPos.z) });
               fv.tagName.textContent = `${f.name} · 탈락`; fv.tag.classList.add("out"); fv.tagHpBox.style.display = "none";
             } else fv.tag.style.display = "none";
@@ -6829,7 +6829,7 @@ float clRough(float r0) {
       rig.group.visible = inView; rig.group.matrixWorldAutoUpdate = inView;   // 보이게 되는 장면에서 바로 행렬이 맞게(손 위치 계산 전)
       const farBot = dist > (isLowDev() ? 18 : LIGHT ? 25 : 35);
       if (rig.vest) rig.vest.visible = f.alive && f.armor > 0 && !(farBot && isLowDev());
-      if (fv.marker && isLowDev() && !f._mate) fv.marker.visible = !farBot;
+      if (fv.marker && !f._mate) fv.marker.visible = false;   // 12/22 BK: 적 머리 위 색 조각도 없앰(우리 편만 표시)
       botLod(rig, farBot);   // 먼 병사: 가벼운 몸·그림자 없음(약한 기기 18m / 폰 25m 부터)
       if (!inView) { if (rig.mixer && Math.random() < 0.25) rig.mixer.update(dt * 4); }   // 화면 밖: 동작은 가끔만
       else {
@@ -6863,18 +6863,14 @@ float clRough(float r0) {
         }
       } else if (fv.tag) {
         const p = project(f.x, f.y + (f.downed ? 1.2 : f.crouch ? 1.45 : 2.05), f.z);
-        // 오른쪽 위 HUD(지도·생존 수) 영역에선 숨김, 30m 넘으면 이름 대신 색 점
+        // 12/22 BK: 적 위에는 이름·점·선·체력 막대를 띄우지 않음(우리 편만 이름 — 군복으로 숨는 맛). 쓰러져 지켜보는 중에만 이름이 보임
         const hudZone = p.x > innerWidth - (MOBILE ? 300 : 360) && p.y < (MOBILE ? 230 : 450);
-        const show = p.ok && fv.visible && dist < 70 && !hudZone;
+        const show = !!spectate && p.ok && fv.visible && dist < 70 && !hudZone;
         fv.tag.style.display = show ? "" : "none";
         if (show) {
           tagList.push({ fv, x: p.x, y: p.y, d: dist });
-          if (!fv.tagCol) { fv.tagCol = true; fv.tag.style.setProperty("--c", teamCol(f)); }
-          fv.tag.classList.toggle("far", dist > 30);
-          fv.tag.style.opacity = dist < 55 ? 1 : Math.max(0, 1 - (dist - 55) / 15);   // 12/22: 색 점이 55m 까지 또렷(예전 45m 부터 흐려짐). 보이는 거리(70m)는 그대로
-          fv.hpShowT -= dt;
-          fv.tagHpBox.style.display = fv.hpShowT > 0 ? "" : "none";
-          if (fv.hpShowT > 0) fv.tagHp.style.width = f.hp + "%";
+          fv.tag.style.opacity = dist < 55 ? 1 : Math.max(0, 1 - (dist - 55) / 15);
+          if (!fv.tagNoHp) { fv.tagNoHp = true; fv.tagHpBox.style.display = "none"; }
         }
       }
     }

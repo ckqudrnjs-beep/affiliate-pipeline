@@ -307,10 +307,6 @@ body.mob #status { right: 300px; width: 170px; }
 @keyframes goBar { from { transform: scaleX(0); } to { transform: scaleX(.95); } }
 
 /* ── 라운드 5 고침 ── */
-/* 이름표: 30m 넘으면 이름 대신 봇 색 점 */
-.tag.far span, .tag.far .hp { display: none !important; }
-/* 12/22 BK '동그란 주황 단색 원은 유치해 보일 수 있음' → 속이 찬 원 대신 가는 아래 화살 꺾쇠(팀 색 선 + 옅은 그림자) */
-.tag.far::before { content: ""; display: block; width: 7px; height: 7px; margin: 0 auto 4px; border-right: 2px solid var(--c, #fff); border-bottom: 2px solid var(--c, #fff); border-radius: 1px; transform: rotate(45deg); filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .95)); }
 /* 키 안내: 20초 뒤 사라짐 */
 #keys-hint.dim { display: none; }
 /* 첫 화면: 글 묶음을 왼쪽 1/3 로(섬 풍경이 오른쪽에 보이게), 안내 14px 이상 */
