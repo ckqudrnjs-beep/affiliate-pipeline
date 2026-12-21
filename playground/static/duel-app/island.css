@@ -478,7 +478,7 @@ body.mob #death-recap .dr-item b { font-size: 12px; }
 body.mob #armor-badge { padding: 2px 7px; font-size: 11px; margin-bottom: 3px; }
 body.mob #armor-badge svg { width: 11px; height: 11px; }
 /* 12/18 휴대폰 기울여 보기 버튼 */
-#tb-lean-l, #tb-lean-r { width: 42px; height: 42px; font-size: 14px; padding: 0; border-radius: 50%; top: 44%; }
+#tb-lean-l, #tb-lean-r { width: 48px; height: 48px; font-size: 14px; padding: 0; border-radius: 50%; top: 166px; }   /* 12/21: 쏘기(왼쪽) 바로 아래 고정, 이동 판은 그 아래부터(고리와 안 겹침) */
 #tb-lean-l { left: 16px; }
 #tb-lean-r { left: 66px; }
 #tb-lean-l.on, #tb-lean-r.on { background: rgba(63, 224, 197, .42); border-color: #3fe0c5; color: #fff; }
@@ -756,3 +756,17 @@ body.mob #wname { text-align: left; max-width: 150px; min-height: 15px; font-siz
 #sens-panel .keys-grid .kbb.wait { background: #ffd23f; color: #1a0f00; border-color: #ffd23f; }
 #sens-panel .kb-hint { font-size: 11px; opacity: .7; margin: 6px 0 4px; }
 #sens-panel .kbr { font-size: 12px; padding: 4px 10px; }
+
+/* 12/21 감독관: 기울이기 ◀▶가 이동 고리 위에 겹침 → 이동 판(고리가 생기는 곳)을 기울이기 줄 아래(220px~)로, 쉴 때 고리도 아래로 */
+#t-move { top: 220px; height: auto; }
+#t-stick-base { bottom: 20px; }
+/* 죽은 뒤(처치 카드·관전·결과): 터치 버튼·체력 칸 숨김 */
+body.deadview #touch { visibility: hidden; }
+body.deadview #touch * { visibility: hidden !important; }
+body.mob.deadview #status, body.mob.deadview #weapons { visibility: hidden; }
+/* 12/21 감독관: 첫 화면 키 목록이 길어 → '조작 보기'로 접음(내용 그대로) */
+#start .how details.keys > summary { cursor: pointer; font-weight: 700; color: #bff6ea; list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid rgba(191, 246, 234, .4); background: rgba(8, 30, 38, .45); }
+#start .how details.keys > summary::-webkit-details-marker { display: none; }
+#start .how details.keys > summary::after { content: "▾"; font-size: .9em; transition: transform .15s; }
+#start .how details.keys[open] > summary::after { transform: rotate(180deg); }
+#start .how details.keys[open] > summary { margin-bottom: 4px; }

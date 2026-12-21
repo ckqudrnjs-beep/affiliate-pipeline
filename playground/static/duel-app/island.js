@@ -5459,8 +5459,10 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
   function setText(id, v) { if (lastHud[id] !== v) { lastHud[id] = v; $(id).textContent = v; } }
   function setHTML(id, v) { if (lastHud[id] !== v) { lastHud[id] = v; $(id).innerHTML = v; } }
   const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+  let deadView = false;
   function updateHud(dt) {
     const f = player, D = st.duel;
+    if (deadView !== !f.alive) { deadView = !f.alive; document.body.classList.toggle("deadview", deadView); }   // 12/21: 죽은 뒤(처치 카드·관전)엔 터치 버튼을 숨김(카드 가림)
     if (D) {
       const myT = f.team, opT = 1 - myT, aMy = st.fighters.filter(o => o.alive && o.team === myT).length, aOp = st.fighters.filter(o => o.alive && o.team === opT).length;
       setText("alive", st.teamSize === 1 ? `${aMy} vs ${aOp}` : `${aMy} vs ${aOp}`); document.body.classList.add("duelm");
@@ -5938,6 +5940,32 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     if (r.hit && r.t < L) { const k = Math.max(0.15, r.t - 0.4); P.x = ax + dx * k; P.y = ay + dy * k; P.z = az + dz * k; }
     const ri = S.roomAt(st.world, P.x, P.z, 0); if (ri >= 0 && ri === S.roomAt(st.world, ax, az, 0)) { const r = st.world.rooms[ri]; if (r.up && ay > r.ceil) P.y = Math.min(P.y, r.up.ceil - 0.25); else if (!(r.hole && S.inHole(r, P.x, P.z))) P.y = Math.min(P.y, r.ceil - 0.25); }   // 소금장터 2층·계단 구멍
   }
+  // 죽은 뒤 사진기 자리 고르기: ty 쪽(몸 뒤) 거리·높이·옆 각도 후보를 차례로 보고 처음으로 다 트인 곳, 없으면 점수 높은 곳
+  function inLeaf(x, y, z, cr, bushes) {
+    for (const q of cr) { const ex = (x - q.x) / (q.rx + 0.6), ey = (y - q.y) / (q.ry + 0.6), ez = (z - q.z) / (q.rx + 0.6); if (ex * ex + ey * ey + ez * ez < 1) return true; }
+    for (const b of bushes) if (y < b.y + 1.9 * b.s && Math.hypot(x - b.x, z - b.z) < 1.4 * b.s + 0.4) return true;
+    return false;
+  }
+  function deathPick(D, ty, killer) {
+    const C = vis && vis.crowns, cr = C ? C.near(D.x, D.z) : [];
+    if (!D.bushes) D.bushes = st.world.props.filter(p => p.k === "bush" && Math.abs(p.x - D.x) < 14 && Math.abs(p.z - D.z) < 14);
+    const ax = D.x, ay = D.y + 1.0, az = D.z, ri0 = S.roomAt(st.world, ax, az, 0);
+    const kx = killer && killer !== player ? killer.x : null, ky = kx != null ? killer.y + 1.3 : 0, kz = kx != null ? killer.z : 0;
+    const clear = (x, y, z, tx, tyy, tz) => { const dx = tx - x, dy = tyy - y, dz = tz - z, L = Math.hypot(dx, dy, dz); if (L < 0.3) return true; const r = S.castRay(st, x, y, z, dx / L, dy / L, dz / L, L - 0.3, -1, false); return !(r && r.hit); };
+    const leafLine = (x, y, z) => { if (!cr.length) return false; const n = 8; for (let i = 1; i < n; i++) { const t = i / n; if (inLeaf(x + (ax - x) * t, y + (ay - y) * t, z + (az - z) * t, cr, [])) return true; } return false; };
+    let best = null, bs = -1;
+    for (const [dist, h] of [[6, 4], [5, 5.5], [4, 3], [3.5, 6.5], [2.5, 2.2]]) for (const off of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6]) {
+      const a = ty + off, x = ax + Math.sin(a) * dist, z = az + Math.cos(a) * dist;
+      let y = Math.max(ay + h - 1, S.heightAt(st.world, x, z) + 1.6);
+      if (ri0 >= 0) { const r = st.world.rooms[ri0]; y = Math.min(y, (r.up && ay > r.ceil ? r.up.ceil : r.ceil) - 0.35); }
+      if (inLeaf(x, y, z, cr, D.bushes)) continue;
+      const sb = clear(ax, ay, az, x, y, z) && !leafLine(x, y, z) ? 2 : 0;
+      const sk = kx == null ? 1 : (Math.hypot(kx - ax, kz - az) > 90 || clear(kx, ky, kz, x, y, z)) ? 1 : 0;
+      const sc = sb + sk;
+      if (sc > bs) { bs = sc; best = [x, y, z]; if (sc >= 3) return best; }
+    }
+    return best || [ax + Math.sin(ty) * 3, ay + 3, az + Math.cos(ty) * 3];
+  }
   function updateCamera(dt, t) {
     if (window.ISLE_VEH) window.ISLE_VEH.cut = null;   // 1인칭 운전 칸에서만 다시 켬
     if (vis && vis.setClear) vis.setClear(0, 0, 0, 0, 0);   // 12/15 덤불 눌림은 3인칭 운전 칸에서만 다시 켬
@@ -5954,29 +5982,27 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
         let dA = ka - D.yaw; while (dA > Math.PI) dA -= Math.PI * 2; while (dA < -Math.PI) dA += Math.PI * 2;
         const turn = Math.min(1, Math.max(0, (deathT - 1.2) / 3.5)); ty = D.yaw + dA * turn * turn * (3 - 2 * turn);
       }
-      let dist = 6, lift = 0;
-      // 카메라 자리 근처에 야자(잎)·벽이 있거나, 카메라→나 사이가 막히면 높이 +3m·거리 줄이기(0.5초마다 다시 봄)
-      if (!D.chkT || deathT - D.chkT > 0.5) {
-        D.chkT = deathT;
-        const cx = D.x + Math.sin(ty) * 6, cz = D.z + Math.cos(ty) * 6, cy = D.y + 4;
-        const palm = st.world.props.some(p => p.k === "palm" && Math.hypot(p.x - cx, p.z - cz) < 4.5);
-        const dx = D.x - cx, dy = D.y + 1 - cy, dz = D.z - cz, L = Math.hypot(dx, dy, dz);
-        const r = S.castRay(st, cx, cy, cz, dx / L, dy / L, dz / L, L - 0.5, 0, false);
-        D.blocked = palm || !!(r && r.hit);
-      }
-      if (D.blocked) { dist = 3.5; lift = 3; }
-      D.dist = D.dist == null ? dist : D.dist + (dist - D.dist) * Math.min(1, dt * 3);
-      D.lift = D.lift == null ? lift : D.lift + (lift - D.lift) * Math.min(1, dt * 3);
-      let bx = D.x + Math.sin(ty) * D.dist, bz = D.z + Math.cos(ty) * D.dist;
+      // 12/21 감독관 '죽으면 화면이 덤불·잎 다각형으로 가득, 처치한 사람이 안 보임': 몸 뒤·위 후보 자리 여러 곳 중
+      //  잎·덤불 속이 아니고 몸·처치한 사람까지 광선이 트인 곳을 고름(0.25초마다, 그리기만). 그다음 벽·잎에 박히면 몸 쪽으로 당기고 땅 +1.5m 위
+      if (!D.chkT || deathT - D.chkT > 0.25) { D.chkT = deathT; D.pick = deathPick(D, ty, killer); }
+      const pk = D.pick;
+      if (D.cx == null) { D.cx = pk[0]; D.cy = pk[1]; D.cz = pk[2]; }
+      const kf = Math.min(1, dt * 3); D.cx += (pk[0] - D.cx) * kf; D.cy += (pk[1] - D.cy) * kf; D.cz += (pk[2] - D.cz) * kf;
+      let bx = D.cx, bz = D.cz;
       // 밀물 벽에 박히지 않게 안쪽으로
       const zz = st.zone, zd = Math.hypot(bx - zz.x, bz - zz.z);
       if (zd > zz.r - 2 && zd < zz.r + 4) { const k = (zz.r - 2.5) / zd; bx = zz.x + (bx - zz.x) * k; bz = zz.z + (bz - zz.z) * k; }
-      const by = Math.max(D.y + 3 + 1.0 + D.lift, S.heightAt(st.world, bx, bz) + 1.6);
+      const by = Math.max(D.cy, S.heightAt(st.world, bx, bz) + 1.6);
       camera.position.set(D.from.x + (bx - D.from.x) * e, D.from.y + (by - D.from.y) * e, D.from.z + (bz - D.from.z) * e);
       camClamp(D.x, D.y + 1.0, D.z, camera.position, -1);   // 집 안·벽 옆에서 쓰러지면 사진기가 벽·지붕 속에 들던 것
-      // 처음엔 쓰러진 자리, 돌면서 처치한 쪽을 함께 봄
-      const lx = D.x - Math.sin(ty) * 4 * Math.min(1, Math.max(0, deathT - 1.2) / 3), lz = D.z - Math.cos(ty) * 4 * Math.min(1, Math.max(0, deathT - 1.2) / 3);
-      camera.lookAt(lx, D.y + 0.7, lz);
+      { const C = vis && vis.crowns, cr = C ? C.near(D.x, D.z) : [], P = camera.position, ax = D.x, ay = D.y + 1.0, az = D.z;   // 그래도(옮겨 가는 길에) 잎 덩어리 속이면 바로 몸 쪽 잎 밖으로
+        if (cr.length && inLeaf(P.x, P.y, P.z, cr, [])) for (let i = 1; i <= 20; i++) { const t = 1 - i / 20; if (!inLeaf(ax + (P.x - ax) * t, ay + (P.y - ay) * t, az + (P.z - az) * t, cr, [])) { P.set(ax + (P.x - ax) * t, ay + (P.y - ay) * t, az + (P.z - az) * t); break; } } }
+      if (S.roomAt(st.world, camera.position.x, camera.position.z, 0) < 0) camera.position.y = Math.max(camera.position.y, S.heightAt(st.world, camera.position.x, camera.position.z) + 1.5);
+      // 처음엔 쓰러진 자리, 돌면서 처치한 쪽을 함께 봄(멀리 있으면 몸과 처치한 사람 사이 쪽을 봐서 둘 다 화면에)
+      const tw = Math.min(1, Math.max(0, deathT - 1.2) / 3), kd = killer && killer !== f ? Math.hypot(killer.x - D.x, killer.z - D.z) : 0;
+      const ahead = 4 + Math.min(6, kd * 0.15) * tw, lx = D.x - Math.sin(ty) * ahead * tw, lz = D.z - Math.cos(ty) * ahead * tw;
+      const ly = D.y + 0.7 + (killer && killer !== f ? Math.max(-2, Math.min(2, killer.y - D.y)) * 0.3 * tw : 0);
+      camera.lookAt(lx, ly, lz);
     } else if (f.alive && f.veh >= 0 && f.seat === 0 && st.vehicles[f.veh] && !driveTP) {
       // 12/14 BK: 운전 = 1인칭. 눈은 운전석 위(그려진 차의 기울기를 따름), 차가 돌면 보는 방향도 같이 돎, 마우스로 고개만 돌림(앞 ±110°)
       const v = st.vehicles[f.veh], D = S.VEH[v.kind], sl = D.seats[0];
@@ -6613,7 +6639,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     if (pvHold) return;   // 꾸미기 창이 열린 동안(미리보기가 본 렌더러를 씀) 섬 그리기 쉼
     if (Q.cap && now) { if (now - Q.lastDraw < 1000 / Q.cap - 4) return; Q.lastDraw = now; }   // 30fps 고정: 이번 장은 건너뜀(시간은 다음 장에 한꺼번에 셈)
     frameNo++;
-    if (!bg3dReady) { bg3dReady = true; const se = $("start"); if (se) se.classList.remove("bg-fast"); }
+    if (!bg3dReady && !$("c").classList.contains("warming")) { bg3dReady = true; const se = $("start"); if (se) se.classList.remove("bg-fast"); }   // 12/21: 3D 섬이 실제로 보일 때까지 그린 하늘 배경을 유지(PC 첫 화면 오른쪽이 비어 보이던 것)
     if (goFrames < 99 && ++goFrames === 3) $("loading-go").classList.add("hidden");
     // 느린 기기에서도 게임 시간은 실제 시간대로(고정 1/60초 간격을 여러 번), 그림 쪽 흔들림만 0.05초로 자름
     const realDt = Math.min(0.5, clock.getDelta());
@@ -6758,7 +6784,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     snapShot(dt = 0.05) { frozen = true; player.fireCd = 0; player.prevFire = false; player.input.fire = true; player.input.yaw = yaw; player.input.pitch = pitch; S.step(st, 1 / 60); player.input.fire = false; processEvents(); this.advance(dt); return shotsFired; },
     // 실제 입력(마우스·터치)을 그대로 읽으며 시간을 sec 만큼 1/60 씩 진행(사진용, 멈춤 상태 유지)
     stepInput(sec) { frozen = true; const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { buildPlayerInput(1 / 60); S.step(st, 1 / 60); kickRecover(1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return { time: st.time, shots: shotsFired }; },
-    deathT() { return deathT; },
+    deathT(v) { if (v != null) deathT = v; return deathT; },
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = (m.getObjectByName('DEF-handR') || m.getObjectByName('mixamorigRightHand')).getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     progs() { return renderer.info.programs ? renderer.info.programs.length : -1; },   // 셰이더 수(초반 렉 시험)
