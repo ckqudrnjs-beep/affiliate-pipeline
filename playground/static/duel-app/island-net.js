@@ -214,7 +214,7 @@
   }
   function msg(t) { $("lb-msg").textContent = t; if (t) { const c = $("lobby").querySelector(".card"); if (c) c.scrollTop = 0; } }
   function joinForm(back) {
-    stopPoll();
+    stopPoll(); view = null;   // 12/21 QA: 아직 오는 중인 목록(refresh)이 코드 입력 칸을 서버 목록으로 덮어쓰지 않게
     show('<div class="hint">친구가 알려 준 방 코드(4~6자)</div><input id="lb-code" maxlength="6" autocomplete="off"><div class="row"><button class="go" id="lb-go">들어가기</button><button class="ghost" id="lb-x">닫기</button></div>');
     const inp = $("lb-code"); inp.focus();
     const go = () => { const c = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); if (!/^[A-Z0-9]{4,6}$/.test(c)) { msg("코드는 영문·숫자 4~6자예요"); return; } connect(c, false); };
@@ -304,6 +304,7 @@
         if (NET.active) {   // 12/16 판 중: 계산 방장이 나가면 남은 사람 중 가장 좋은 기기가 이어받음(판은 계속)
           if (o.id === simHost) simLeft(o.id);
           else if (NET.role === "host") dropGuest(o.id);
+          if (wasHost && hostId === myId) { const ag = $("btn-again"); if (ag) { ag.disabled = false; ag.textContent = isDuelM(mode) ? "재대결" : "한 판 더"; } }   // 12/21 QA: 방 주인이 판 중에 나가 내가 주인 → 손님 때 눌러 꺼 둔 '다시 하기'를 다시 켬(안 켜면 아무도 새 판을 못 엶)
           waitNote(); openChk();
         } else { if (wasHost && hostId !== myId) msg("방장이 나갔어요"); if (wasHost) { lbOrder = null; lbWait = false; } sendLobby(); lobbyView(); }
         break;
@@ -335,7 +336,7 @@
     begin(seed, H, mode, v, useR, sh, D, useMp, T, useDm);
   }
   // 12/19 10차 뒤: 소금장터·결투장 그림 파일은 늦게 받으므로, 같이 하기 판도 먼저 받은 뒤 시작(안 받으면 섬으로 잘못 그려짐)
-  function begin(...a) { const c = core(); if (c && c.prepMap) c.prepMap(a[2], a[7] || "", a[9] || "square").then(() => begin0(...a)); else begin0(...a); }
+  function begin(...a) { const c = core(), w = ws; if (c && c.prepMap) c.prepMap(a[2], a[7] || "", a[9] || "square").then(() => { if (ws === w && w) begin0(...a); }); else begin0(...a); }   // 12/21 QA: 받는 사이 방을 나갔으면 시작하지 않음
   function begin0(sd, list, m, v, r, sh, D, p, T, dm) {
     rule = RULES.includes(r) ? r : "";
     mp = MAPS.includes(p || "") ? p || "" : "";
