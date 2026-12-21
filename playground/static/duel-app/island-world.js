@@ -225,7 +225,7 @@ window.ISLE_WORLD = (() => {
     }); t.repeat.set(kind === "tin" ? 3 : 2, kind === "tin" ? 1 : 1); return t; });
   }
   function crateTex() {
-    return M("crateTex", () => { const R = ISLE_SIM.rng(98); return canvasTex(256, (g, s) => {
+    return M("crateTex", () => { const R = ISLE_SIM.rng(98); let cv = null; const tex = canvasTex(256, (g, s) => { cv = g.canvas;
       for (let i = 0; i < 6; i++) { const k = 150 + Math.floor(R() * 50); g.fillStyle = `rgb(${k},${Math.floor(k * 0.76)},${Math.floor(k * 0.5)})`; g.fillRect(0, i * s / 6, s, s / 6); g.fillStyle = "rgba(30,18,8,0.6)"; g.fillRect(0, i * s / 6, s, 2); }
       for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(50,30,12,${0.08 + R() * 0.2})`; g.fillRect(R() * s, R() * s, 12 + R() * 50, 1); }
       const b = s * 0.11; g.fillStyle = "#7d5a36";
@@ -235,7 +235,22 @@ window.ISLE_WORLD = (() => {
       g.fillStyle = "rgba(255,255,255,0.14)"; g.fillRect(0, 0, s, 3); g.fillRect(0, 0, 3, s);
       g.fillStyle = "#2b2118"; for (const [x, y] of [[b / 2, b / 2], [s - b / 2, b / 2], [b / 2, s - b / 2], [s - b / 2, s - b / 2]]) { g.beginPath(); g.arc(x, y, 3, 0, 6.28); g.fill(); }
       const gr = g.createLinearGradient(0, s, 0, s * 0.72); gr.addColorStop(0, "rgba(40,28,14,0.5)"); gr.addColorStop(1, "rgba(40,28,14,0)"); g.fillStyle = gr; g.fillRect(0, 0, s, s);
-    }); });
+    });
+    // 12/22 BK '주황 단색으로 보이는 것은 유치해 보일 수 있음': 그린 주황 상자 → 실사 낡은 널빤지(이미 있는 tex/town/planks, Poly Haven CC0)로 다시 그림. 사진을 못 받으면 위 그림 그대로.
+    const img = new Image();
+    img.onload = () => { try {
+      const g = cv.getContext("2d"), s = cv.width, b = s * 0.12;
+      const plank = (cx, cy, w, h, ang, sx, lift) => { g.save(); g.translate(cx, cy); g.rotate(ang); g.drawImage(img, sx, 0, 56, 512, -w / 2, -h / 2, w, h); g.fillStyle = `rgba(214,176,128,${lift})`; g.fillRect(-w / 2, -h / 2, w, h); g.strokeStyle = "rgba(14,9,5,0.75)"; g.lineWidth = 1.5; g.strokeRect(-w / 2, -h / 2, w, h); g.restore(); };
+      for (let i = 0; i < 5; i++) plank(s / 2, (i + 0.5) * s / 5, s / 5, s, Math.PI / 2, [88, 204, 318, 30, 262][i], 0.2 + (i % 2) * 0.05);   // 바탕: 가로 널 다섯
+      g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(b, b, s - 2 * b, 4); g.fillRect(b, b, 4, s - 2 * b);   // 테두리 널 그늘
+      plank(s / 2, s / 2, b, s * 1.24, Math.PI / 4, 146, 0.14);   // 빗댄 널
+      plank(b / 2, s / 2, b, s, 0, 374, 0.16); plank(s - b / 2, s / 2, b, s, 0, 430, 0.16); plank(s / 2, b / 2, b, s, Math.PI / 2, 146, 0.18); plank(s / 2, s - b / 2, b, s, Math.PI / 2, 204, 0.12);   // 테두리 널 넷
+      g.fillStyle = "#17110c"; for (const [x, y] of [[b / 2, b / 2], [s - b / 2, b / 2], [b / 2, s - b / 2], [s - b / 2, s - b / 2], [s / 2, b / 2], [s / 2, s - b / 2]]) { g.beginPath(); g.arc(x, y, 2.6, 0, 6.28); g.fill(); }   // 못
+      const gr = g.createLinearGradient(0, s, 0, s * 0.7); gr.addColorStop(0, "rgba(24,17,10,0.55)"); gr.addColorStop(1, "rgba(24,17,10,0)"); g.fillStyle = gr; g.fillRect(0, 0, s, s);   // 바닥 쪽 때
+      tex.needsUpdate = true;
+    } catch (e) {} };
+    img.src = "tex/town/planks_d_512.jpg?v=20261216";
+    return tex; });
   }
   function barrelTex() {
     return M("barrelTex", () => { const R = ISLE_SIM.rng(99); return canvasTex(128, (g, s) => {
@@ -1706,11 +1721,18 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     return shadowAll(g);
   }
   // 귤나무: 짧은 줄기 + 둥근 잎 덩어리 + 주황 열매(버텍스 색, 한 번에 그림)
-  function citrusGeo() {
-    const list = [cg(new THREE.CylinderGeometry(0.1, 0.15, 0.9, 6).translate(0, 0.45, 0), "#6b4a30")];
-    const crown = new THREE.IcosahedronGeometry(0.95, 1); jitter(crown, 0.12, 5); crown.computeVertexNormals(); crown.scale(1, 0.82, 1); crown.translate(0, 1.45, 0); list.push(cg(crown, "#4f7f34"));
-    const R = ISLE_SIM.rng(17);
-    for (let i = 0; i < 9; i++) { const a = R() * 6.283, y = 1.1 + R() * 0.75, r = 0.82 + R() * 0.12; list.push(cg(new THREE.IcosahedronGeometry(0.11, 0).translate(Math.cos(a) * r, y, Math.sin(a) * r), "#ff9a2a")); }
+  function citrusGeo(lite) {
+    // 12/22 BK '주황 단색은 유치해 보일 수 있음': 열매를 각진 단색 덩어리 → 작고 둥근 알(위는 밝고 아래는 짙게, 알마다 익은 정도가 다름) + 잎 덩어리도 위·아래 명암
+    const list = [cg(new THREE.CylinderGeometry(0.1, 0.15, 0.9, 6).translate(0, 0.45, 0), (c, x, y) => { c.set("#6b4a30").multiplyScalar(0.8 + y * 0.3); })];
+    const crown = new THREE.IcosahedronGeometry(0.95, 1); jitter(crown, 0.12, 5); crown.computeVertexNormals(); crown.scale(1, 0.82, 1); crown.translate(0, 1.45, 0);
+    const lo = new THREE.Color("#2f5626"), hi = new THREE.Color("#5c8a3a");
+    list.push(cg(crown, (c, x, y, z) => { const k = Math.min(1, Math.max(0, (y - 0.75) / 1.3)), n = Math.sin(x * 7.1 + z * 5.3) * 0.5 + 0.5; c.copy(lo).lerp(hi, k * 0.85 + n * 0.15); }));
+    const R = ISLE_SIM.rng(17), ripe = new THREE.Color("#e58a24"), deep = new THREE.Color("#b85f17"), green = new THREE.Color("#93a03a");
+    for (let i = 0; i < 9; i++) {
+      const a = R() * 6.283, y0 = 1.1 + R() * 0.75, r = 0.86 + R() * 0.1, rad = 0.062 + R() * 0.022, un = R() < 0.25 ? 0.55 : R() * 0.12;   // 넷 중 하나는 덜 익은 알
+      const g = new THREE.IcosahedronGeometry(rad, lite ? 0 : 1); if (lite) g.computeVertexNormals(); g.scale(1, 0.9, 1); g.translate(Math.cos(a) * r, y0, Math.sin(a) * r);
+      list.push(cg(g, (c, x, y) => { const k = Math.min(1, Math.max(0, (y - y0) / rad * 0.5 + 0.5)); c.copy(deep).lerp(ripe, k).lerp(green, un); }));
+    }
     return join(list);
   }
   function baleGeo() { const g = new THREE.CylinderGeometry(0.75, 0.75, 1.2, 14); g.rotateZ(Math.PI / 2); g.translate(0, 0.72, 0); return cg(g, "#d8bf6a"); }
@@ -2437,7 +2459,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
       }
     }
     // 귤나무·짚단·잘라 둔 돌(새 장소, 종류마다 한 번에)
-    { const ct = by("citrus"); if (ct.length) root.add(instanced(citrusGeo(), propMat, ct, (o, p) => { o.position.set(p.x, p.y - 0.05, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }));
+    { const ct = by("citrus"); if (ct.length) root.add(instanced(citrusGeo(!!opts.mobile), propMat, ct, (o, p) => { o.position.set(p.x, p.y - 0.05, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }));
       for (const p of ct) blobs.push([p.x, p.z, 1.1 * p.s, 1.1 * p.s, 0, 1]);
       const bl = by("bale"); if (bl.length) root.add(instanced(baleGeo(), propMat, bl, (o, p) => { o.position.set(p.x, p.y - 0.1, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(1); }));
       for (const p of bl) blobs.push([p.x, p.z, 1.0, 0.8, p.rot, 1]);
