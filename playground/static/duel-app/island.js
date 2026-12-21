@@ -359,7 +359,7 @@ ${orig}
     // 첫 화면 페인트 이후 WebGL 초기화 및 필수 모델(총·병사만; 차는 뒤에서/필요한 맵에서만) 비동기 불러오기
     requestAnimationFrame(() => setTimeout(() => {
       if (Q.ultra && !MOBILE) installUltraPCSS();
-      renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT, powerPreference: "high-performance" });
+      renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT || STRONG_PHONE, powerPreference: "high-performance" });   // 12/21 비평 '폰 화면이 계단처럼 깨짐': 센 폰(8코어·메모리 8GB)은 계단 방지(MSAA) 켬 — 폰 GPU는 칸 단위라 값이 싸고, 느려지면 자동 해상도가 받쳐 줌
       setupContextRecovery($("c"));
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
       renderer.setSize(innerWidth, innerHeight, false);
@@ -438,6 +438,7 @@ ${orig}
   if (!MOBILE && Q.mode === "auto") { try { if (localStorage.getItem("isleCap") === "1") { Q.lv = 4; Q.qStart = 4; Q.cap = 30; } } catch (e) {} }
   // 12/19 BK '사양 낮은 컴퓨터는 안 될 듯(30~40 오락가락 끊김)': 옛 인텔 내장 그래픽(HD·UHD, Iris·Arc 제외)은 처음부터 가장 낮은 단계 + 30fps 고정으로 시작 → 숫자는 낮아도 고르게(끊김 없음). 설정에서 화질을 고르면 풀림. 게임 계산은 그대로라 공정
   if (!MOBILE && (Q.mode === "auto" || Q.mode === "low") && /intel/i.test(Q.gpu || "") && /\b(u?hd) graphics\b/i.test(Q.gpu || "") && !/iris|arc/i.test(Q.gpu || "")) { Q.lv = 4; Q.qStart = 4; Q.cap = 30; Q.oldGpu = 1; }   /* 12/19 낮음을 골라도 옛 내장그래픽은 가장 가볍게 */
+  const STRONG_PHONE = MOBILE && Q.mode === "auto" && (navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 0) >= 8 && !/[?&]aa=0/.test(location.search);
   const isLowDev = () => !!(Q.oldGpu || (MOBILE && Q.lv >= 4));   // 12/19 10차 3번: 약한 기기(옛 내장그래픽 · 폰 가장 낮음) 전용 경량화 조건
   const KIDS = Q.mode === "min";   // 아주 낮음(12/15 BK '해상도로만 낮출 수 있어? 품질 많이 떨어짐'): 그림은 폰 기본(2단계)과 같고 해상도 1.0, 가벼움은 30fps 고정으로만
   function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q.ultra ? 2 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ /* 12/20 BK '노트북을 HDMI 로 큰 모니터에 연결하니 많이 느림': 그릴 점 수에 상한(노트북 화면 1080p 정도). 큰·고해상도 화면에서만 걸리고, 글자·단추(HTML)는 그대로 또렷 */ { const css = Math.max(1, innerWidth * innerHeight), mp = (Q.ultra ? 4.2 : [2.4, 2.2, 2.0, 1.7, 1.4][Math.min(Q.lv, 4)]) * 1e6 * Math.max(0.6, Q.drs * Q.drs); pr = Math.max(0.45, Math.min(pr, Math.sqrt(mp / css))); } if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
