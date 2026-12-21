@@ -527,17 +527,18 @@ window.ISLE_WORLD = (() => {
           float tA = texture2D(map, vMapUv).r, tB = texture2D(map, vMapUv * 0.137 + 0.31).r, tC = texture2D(map, vMapUv * 0.031 + 0.7).r;
           diffuseColor.rgb *= mix(1.0, (tA * 0.55 + tB * 0.45) / 0.30, 0.85) * (0.78 + 0.22 * tC / 0.30) * 0.72;
         #endif
+        float zOut = smoothstep(0.0, 0.6, length(vZp.xz - uZone.xy) - uZone.z);          // 밀물 경계 밖 = 물에 잠긴 색
+        float dryK = 1.0 - zOut;                                                          // 12/21 비평 '물속 바닥에 낙엽 무늬': 잠긴 땅엔 낙엽·잔가지 안 깔림
         vec4 lt = texture2D(uLitter, vZp.xz * 0.16);                                     // 낙엽·잔돌·잔가지(땅 위에만)
-        diffuseColor.rgb = mix(diffuseColor.rgb, lt.rgb, lt.a * 0.9 * smoothstep(0.6, 1.2, vZp.y));
+        diffuseColor.rgb = mix(diffuseColor.rgb, lt.rgb, lt.a * 0.9 * smoothstep(0.6, 1.2, vZp.y) * dryK);
         #ifdef USE_MAP
           float pd = texture2D(map, vZp.xz * 0.043 + 0.53).r / 0.30 * 0.6 + tC / 0.30 * 0.4, land = smoothstep(1.2, 2.2, vZp.y);   // 큰 얼룩: 낙엽이 몰린 자리 / 풀빛이 도는 자리
-          float drift = smoothstep(1.04, 1.26, pd) * land, lush = smoothstep(0.97, 0.80, pd) * land;
+          float drift = smoothstep(1.04, 1.26, pd) * land * dryK, lush = smoothstep(0.97, 0.80, pd) * land;
           vec4 lt2 = texture2D(uLitter, vZp.zx * 0.23 + 0.41);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.33, 0.13) * (0.75 + 0.5 * tA / 0.30), drift * 0.34);
           diffuseColor.rgb = mix(diffuseColor.rgb, lt2.rgb, lt2.a * drift * 0.9);
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.98, 0.70), lush * 0.55);
         #endif
-        float zOut = smoothstep(0.0, 0.6, length(vZp.xz - uZone.xy) - uZone.z);          // 밀물 경계 밖 = 물에 잠긴 색
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);
         // 12/15 물가 젖은 모래 띠: 물 닿는 곳에서 위로 갈수록 마름(가장자리는 무늬로 들쭉날쭉) + 젖은 곳은 반들
         float wetE = texture2D(uLitter, vZp.xz * 0.05 + 0.13).a * 0.5 + 0.25 * sin(vZp.x * 0.21 + vZp.z * 0.17);
