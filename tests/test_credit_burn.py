@@ -84,10 +84,12 @@ class CreditBurnTest(unittest.TestCase):
                  mock.patch.object(cj, "open_pr") as pr, mock.patch.object(cj, "spent", return_value=0.0):
                 self.assertEqual(B.econ(dt.date(2026, 12, 17)), 0)
             self.assertEqual(sorted(p.name for p in (root / "tools/uncle_econ/episodes").glob("*.json")), before)
-            out = json.loads((root / "tools/uncle_econ/candidates/10-tip.json").read_text(encoding="utf-8"))
-            self.assertEqual(out["id"], "econ-10-tip")
+            nxt = max(json.loads(p.read_text(encoding="utf-8"))["no"] for p in (root / "tools/uncle_econ/episodes").glob("*.json")) + 1
+            name = f"{nxt:02d}-tip"   # 방송 목록에 편이 늘면 다음 번호도 바뀐다(12/18 #10 추가로 고정 '10-tip' 이 깨짐)
+            out = json.loads((root / f"tools/uncle_econ/candidates/{name}.json").read_text(encoding="utf-8"))
+            self.assertEqual(out["id"], f"econ-{name}")
             self.assertEqual(out["_draft"]["dead_sources"], ["https://www.chicagobooth.edu/review/yours-only-1999"])
-            self.assertIn("10-tip.json", (root / "tools/uncle_econ/candidates/README.md").read_text(encoding="utf-8"))
+            self.assertIn(f"{name}.json", (root / "tools/uncle_econ/candidates/README.md").read_text(encoding="utf-8"))
             self.assertTrue(all(p.startswith("tools/uncle_econ/candidates/") for p in pr.call_args[0][3]))
 
     def test_url_ok_doi_uses_handle_api(self):

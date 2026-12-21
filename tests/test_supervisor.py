@@ -10,7 +10,7 @@ spec = importlib.util.spec_from_file_location("supervisor_frames", ROOT / "tools
 sf = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(sf)
 
-NEED_FFMPEG = unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "ffmpeg 없음")
+NEED_FFMPEG = unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe") and importlib.util.find_spec("PIL"), "ffmpeg·PIL 없음")
 
 
 class Points(unittest.TestCase):

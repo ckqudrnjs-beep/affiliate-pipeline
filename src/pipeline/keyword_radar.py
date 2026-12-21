@@ -68,9 +68,10 @@ def covered(q: str, arts: list[dict], by: str = "") -> str:
         return by
     nq = _norm(q)
     words = [_norm(w) for w in q.split() if w not in FILLER] or [nq]
-    for a in arts:
+    for a in arts:  # 정확한 짝(search 칸·주 검색어)을 먼저 본다. 제목 낱말 맞춤과 한 바퀴에 섞으면 글 순서에 따라 답이 바뀐다(12/20 daily 실패)
         if a.get("search") == q or _norm((a.get("keywords") or [""])[0]) == nq:
             return a.get("slug", "")
+    for a in arts:
         title = _norm(a.get("title", ""))
         if all(w in title for w in words):
             return a.get("slug", "")
@@ -184,7 +185,7 @@ def promote_topics(rows: list[dict], topics: list[dict], n: int = PROMOTE) -> li
 
 
 def load_articles(d: str = "data/articles") -> list[dict]:
-    return [json.loads(f.read_text(encoding="utf-8")) for f in pathlib.Path(d).glob("*.json")]
+    return [json.loads(f.read_text(encoding="utf-8")) for f in sorted(pathlib.Path(d).glob("*.json"))]
 
 
 def main(argv: list[str] | None = None) -> int:
