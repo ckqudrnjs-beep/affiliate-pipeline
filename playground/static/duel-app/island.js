@@ -6305,7 +6305,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     scene.add(farBeams); return farBeams;
   }
   // 12/21: 빛기둥은 가늘고 옅게 — 멀리선 찾기 쉽게, 다가가면(3~12m) 사라져 땅에 놓인 물건만 보임
-  const beamK = u => u.beam.scale.y > 2 ? 0.36 : 0.17;
+  const beamK = u => u.beam.scale.y > 2 ? 0.52 : 0.3;   // 12/21 감독: 가는 기둥이라 예전(0.45/0.2)보다 조금 세게 — 6m 밖에서 물건 자리가 한눈에
   function updatePickups(t) {
     const cp = camera.position, fb = farBeamMesh(), mt = _fbMat || (_fbMat = new THREE.Matrix4()), cc = _fbCol || (_fbCol = new THREE.Color());
     let nFar = 0; nPed = 0;
@@ -6323,14 +6323,14 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
         return;
       }
       u.item.visible = true; if (u.ring) u.ring.visible = true; u.ped.visible = true;
-      const fade = Math.min(1, Math.max(0, (d - 3) / 9));
+      const fade = Math.min(1, Math.max(0, (d - 2.5) / 4));   // 2.5m 안 = 안 보임, 6.5m 밖 = 온전히(예전 3~12m 는 마을에서 물건을 못 찾음)
       u.beam.material.opacity = beamK(u) * fade;
       // 가까운 물건도 그늘·빛 원·빛기둥은 모아서 한 번에(물건마다 3번 → 전체 3번, 12/13 폰 렉)
       const pi = pedInst(u);
       if (pi && fb && nFar < 900 && nPed < 400) {
         if (fade > 0.01) { m.updateMatrix(); u.beam.updateMatrix(); mt.multiplyMatrices(m.matrix, u.beam.matrix); fb.setMatrixAt(nFar, mt); cc.copy(u.beam.material.color).multiplyScalar(u.beam.material.opacity); fb.setColorAt(nFar, cc); nFar++; }
         m.updateMatrix(); u.ped.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ped.matrix); pi.ped.setMatrixAt(nPed, mt);
-        if (u.ring) { u.ring.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ring.matrix); pi.ring.setMatrixAt(nPed, mt); cc.copy(u.ring.material.color).multiplyScalar(0.06 + 0.3 * Math.min(1, Math.max(0, (d - 2) / 16))); pi.ring.setColorAt(nPed, cc); }   // 빛 원: 가까이선 옅게
+        if (u.ring) { u.ring.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ring.matrix); pi.ring.setMatrixAt(nPed, mt); cc.copy(u.ring.material.color).multiplyScalar(0.08 + 0.5 * Math.min(1, Math.max(0, (d - 2) / 7))); pi.ring.setColorAt(nPed, cc); }   // 빛 원: 가까이선 옅게
         else pi.ring.setMatrixAt(nPed, mt.makeScale(0, 0, 0));
         nPed++; u.beam.visible = false; u.ped.visible = false; if (u.ring) u.ring.visible = false;
       }
