@@ -741,6 +741,8 @@ THEMES = [  # 게임 배경 테마. own 키 h:<게임>:<id>
     {"g": "starcandy", "id": "berry", "name": "딸기 우유 병", "icon": "🍓", "p": 10},
     {"g": "starcandy", "id": "sea", "name": "바닷속 병", "icon": "🫧", "p": 15},
     {"g": "starcandy", "id": "snow", "name": "눈꽃 병", "icon": "❄️", "p": 20},
+    {"g": "starcandy", "id": "sunset", "name": "노을 병", "icon": "🌇", "p": 10},  # 12/21 격주
+    {"g": "starcandy", "id": "firefly", "name": "반딧불 숲 병", "icon": "✨", "p": 12},
     {"g": "survivor", "id": "desert", "name": "신기루 사막", "icon": "🏜️", "p": 10},
     {"g": "survivor", "id": "deep", "name": "심해 네온", "icon": "🌊", "p": 15},
     {"g": "survivor", "id": "sakura", "name": "벚꽃 밤", "icon": "🌸", "p": 20},
@@ -804,12 +806,16 @@ GAME_ITEMS = [
     {"g": "reaction", "k": "cheer", "kn": "끝났을 때 축하", "id": "stars", "name": "별 비", "icon": "🌟", "p": 6},
     {"g": "spot", "k": "cheer", "kn": "다 찾았을 때 축하", "id": "confetti", "name": "꽃가루", "icon": "🎉", "p": 4},
     {"g": "spot", "k": "cheer", "kn": "다 찾았을 때 축하", "id": "hearts", "name": "하트 비", "icon": "💗", "p": 6},
+    {"g": "spot", "k": "cheer", "kn": "다 찾았을 때 축하", "id": "loupe", "name": "돋보기 비", "icon": "🔍", "p": 5},  # 12/21 격주
+    {"g": "spot", "k": "cheer", "kn": "다 찾았을 때 축하", "id": "stars", "name": "별 비", "icon": "🌟", "p": 6},
     {"g": "chosung", "k": "cheer", "kn": "끝났을 때 축하", "id": "confetti", "name": "꽃가루", "icon": "🎉", "p": 4},
     {"g": "chosung", "k": "cheer", "kn": "끝났을 때 축하", "id": "stars", "name": "별 비", "icon": "⭐", "p": 6},
     {"g": "chosung", "k": "cheer", "kn": "끝났을 때 축하", "id": "snow", "name": "눈송이", "icon": "❄️", "p": 5},  # 12/7 격주
     {"g": "chosung", "k": "cheer", "kn": "끝났을 때 축하", "id": "letters", "name": "한글 비", "icon": "🔤", "p": 7},
     {"g": "majority", "k": "cheer", "kn": "끝났을 때 축하", "id": "confetti", "name": "꽃가루", "icon": "🎉", "p": 4},
     {"g": "majority", "k": "cheer", "kn": "끝났을 때 축하", "id": "hearts", "name": "하트 비", "icon": "💗", "p": 6},
+    {"g": "majority", "k": "cheer", "kn": "끝났을 때 축하", "id": "votes", "name": "O·X 비", "icon": "⭕", "p": 5},  # 12/21 격주
+    {"g": "majority", "k": "cheer", "kn": "끝났을 때 축하", "id": "snow", "name": "눈송이", "icon": "❄️", "p": 5},
     # 게이머 면허증(도구, 2026-11-16): 카드 테두리. 기본·체리 핑크는 무료(코드 안), 아래 둘만 코인
     {"g": "pixelcard", "k": "fr", "kn": "카드 테두리", "id": "aurora", "name": "오로라 그린", "icon": "🟢", "p": 4},
     {"g": "pixelcard", "k": "fr", "kn": "카드 테두리", "id": "gold", "name": "황금 홀로그램", "icon": "👑", "p": 8},
@@ -928,7 +934,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
  gitem(g,k){ld();const id=(s.gi||{})[g+':'+k],d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);return d&&own('g:'+g+':'+k+':'+id,d.p)?id:''},
  setGitem(g,k,id){ld();if(id){const d=GITEMS.find(x=>x.g===g&&x.k===k&&x.id===id);if(!d||!B.buy('g:'+g+':'+k+':'+id,d.p,d.name))return false}s.gi=s.gi||{};if(id)s.gi[g+':'+k]=id;else delete s.gi[g+':'+k];sv();B.render();return true},
  // 끝났을 때 축하(퀴즈형 게임): 화면 위에서 꽃가루·하트·별이 떨어짐. 3초
- cheer(g){const id=B.gitem(g,'cheer');if(!id)return;const ch=id==='hearts'?['💗','💖','💕']:id==='stars'?['⭐','🌟','✨']:id==='snow'?['❄️','❅','❆']:id==='letters'?['ㄱ','ㄴ','ㄷ','ㅁ','ㅅ','ㅇ','ㅎ']:['🟥','🟨','🟩','🟦','🟪'],box=document.createElement('div');box.className='cheer';
+ cheer(g){const id=B.gitem(g,'cheer');if(!id)return;const ch=id==='hearts'?['💗','💖','💕']:id==='stars'?['⭐','🌟','✨']:id==='snow'?['❄️','❅','❆']:id==='loupe'?['🔍','🔎','✨']:id==='votes'?['⭕','❌','👍']:id==='letters'?['ㄱ','ㄴ','ㄷ','ㅁ','ㅅ','ㅇ','ㅎ']:['🟥','🟨','🟩','🟦','🟪'],box=document.createElement('div');box.className='cheer';
   for(let i=0;i<34;i++){const e=document.createElement('i');e.textContent=ch[i%ch.length];e.style.left=(Math.random()*100)+'%';e.style.animationDelay=(Math.random()*0.9)+'s';e.style.fontSize=(id==='confetti'?8+Math.random()*8:16+Math.random()*14)+'px';if(id==='letters'){e.style.color=['#ffd23f','#22d3ee','#ff7ad9','#7cff4f'][i%4];e.style.fontWeight='900';e.style.textShadow='0 0 8px currentColor'}box.appendChild(e)}
   document.body.appendChild(box);setTimeout(()=>box.remove(),3200)},
  // 게임 화면 안 미니 상점(<details class="gshop" data-g>): 그 게임 아이템만 보여 주고 판다

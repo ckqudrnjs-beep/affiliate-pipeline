@@ -96,11 +96,12 @@ function sprites(){const d=design(),key=d+'|'+S+'|'+dpr;if(key===sprKey)return;s
   for(let f=0;f<fr;f++){const o=document.createElement('canvas');o.width=o.height=p*2;const c=o.getContext('2d');c.translate(p,p);drawPiece(c,t,r,d,f*Math.PI*2/LEGF);spr[t].push(o)}
   const o=document.createElement('canvas');o.width=o.height=p*2;const c=o.getContext('2d');c.translate(p,p);drawGloss(c,t,r);gls[t]=o}}
 // ── 병 배경 테마(겉모습만) + 유리병 뒤 비네트·바닥 안쪽 빛(캐시)
-const THM={base:['#0b1030','#1c0f3f','#ffffff'],berry:['#2a0b22','#6b1f4a','#ffc2dc'],sea:['#021a2e','#0a4f73','#9fe8ff'],snow:['#0c1830','#2b4a78','#ffffff']};
+const THM={base:['#0b1030','#1c0f3f','#ffffff'],berry:['#2a0b22','#6b1f4a','#ffc2dc'],sea:['#021a2e','#0a4f73','#9fe8ff'],snow:['#0c1830','#2b4a78','#ffffff'],firefly:['#04140c','#0f3a24','#d8ff7a'],sunset:['#2a0f3a','#ff8a4c','#fff1c8']};
 let parts=[];
 function background(){const th=theme(),N=neon(),key=th+'|'+CW+'|'+CH+'|'+LAND+'|'+dpr+'|'+N[1];if(key===bgKey)return;bgKey=key;const T=THM[th]||THM.base;
  bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;const c=bg.getContext('2d');const g=c.createLinearGradient(0,0,0,bg.height);g.addColorStop(0,T[0]);g.addColorStop(1,T[1]);c.fillStyle=g;c.fillRect(0,0,bg.width,bg.height);
  const r=seeded('scbg'+th);c.fillStyle=T[2];for(let i=0;i<70;i++){c.globalAlpha=.15+r()*.5;c.beginPath();c.arc(r()*bg.width,r()*bg.height,(.4+r()*1.2)*dpr,0,7);c.fill()}c.globalAlpha=1;
+ if(th==='sunset'){const h=c.createLinearGradient(0,bg.height*.55,0,bg.height);h.addColorStop(0,'rgba(255,170,90,0)');h.addColorStop(1,'rgba(255,120,80,.35)');c.fillStyle=h;c.fillRect(0,0,bg.width,bg.height)}
  if(th==='berry'){c.font=(14*dpr)+'px sans-serif';c.globalAlpha=.12;for(let i=0;i<12;i++)c.fillText('♥',r()*bg.width,r()*bg.height);c.globalAlpha=1}
  const K=S*dpr;
  // 병 뒤 흐린 큰 달(네온 테)
@@ -122,7 +123,7 @@ function background(){const th=theme(),N=neon(),key=th+'|'+CW+'|'+CH+'|'+LAND+'|
   f.shadowColor=N[1];f.shadowBlur=12*dpr;f.strokeStyle=N[1];f.lineWidth=2.6*dpr;f.stroke();f.shadowBlur=0;f.strokeStyle=N[0];f.lineWidth=1*dpr;f.stroke();
   f.lineWidth=2.4*K;f.strokeStyle=N[1];f.beginPath();f.moveTo(wx(-4.2),wy(-4.6));f.lineTo(wx(1.2),wy(-4.6));f.moveTo(wx(JW-1.2),wy(-4.6));f.lineTo(wx(JW+4.2),wy(-4.6));f.stroke();
   f.lineWidth=.7*K;f.strokeStyle='rgba(255,255,255,.75)';f.beginPath();f.moveTo(wx(-3.8),wy(-5.2));f.lineTo(wx(.8),wy(-5.2));f.moveTo(wx(JW-.8),wy(-5.2));f.lineTo(wx(JW+3.8),wy(-5.2));f.stroke()}
- parts=[];const n=th==='snow'?40:th==='sea'?18:th==='berry'?10:0;for(let i=0;i<n;i++)parts.push({x:X0+r()*WW,y:Y0+r()*WH,v:4+r()*8,s:.4+r()*.9,p:r()*7})}
+ parts=[];const n=th==='snow'?40:th==='sea'?18:th==='berry'?10:th==='firefly'?22:0;for(let i=0;i<n;i++)parts.push({x:X0+r()*WW,y:Y0+r()*WH,v:4+r()*8,s:.4+r()*.9,p:r()*7})}
 // ── 판 시작
 function pick(){const W=dropW(),r=R(),tw=W.reduce((a,b)=>a+b,0);let x=r*tw;for(let i=0;i<W.length;i++){if((x-=W[i])<0)return i}return 0}
 function reset(){gal=0;LINE=LINE0;R=seeded('starcandy'+KST);balls=[];fx=[];seq=0;cur=pick();nxt=pick();aim=JW/2;cool=0;score=0;over=false;overT=0;combo=0;comboT=0;maxT=0;acc=0;tm=0;merges=0;dropped=0;shk=0;endT=0;endBtn=false}
@@ -180,7 +181,7 @@ function spring(e){if(e<.07)return 0;const u=(e-.07)/.25;if(u>=1)return 1;if(u<.
 function txt(s,x,y,font,fill,lw){const c=cx;c.font=font;c.lineJoin='round';c.lineWidth=lw;c.strokeStyle='#160a2e';c.strokeText(s,x,y);c.fillStyle=fill;c.fillText(s,x,y)}
 function draw(){sprites();background();const c=cx,K=S*dpr;c.setTransform(1,0,0,1,0,0);c.drawImage(bg,0,0);
  if(shk>0)c.setTransform(1,0,0,1,(Math.random()*2-1)*shkA*K*(shk/.12),(Math.random()*2-1)*shkA*K*(shk/.12));
- const th=theme();if(parts.length){c.fillStyle=(THM[th]||THM.base)[2];for(const p of parts){c.globalAlpha=th==='sea'?.35:.7;c.beginPath();if(th==='sea'){c.lineWidth=K*.25;c.strokeStyle=c.fillStyle;c.arc(wx(p.x),wy(p.y),p.s*K*1.2,0,7);c.stroke()}else{c.arc(wx(p.x),wy(p.y),p.s*K*.6,0,7);c.fill()}}c.globalAlpha=1}
+ const th=theme();if(parts.length){c.fillStyle=(THM[th]||THM.base)[2];for(const p of parts){c.globalAlpha=th==='sea'?.35:th==='firefly'?.45+.45*Math.sin(tm*3+p.p):.7;c.beginPath();if(th==='sea'){c.lineWidth=K*.25;c.strokeStyle=c.fillStyle;c.arc(wx(p.x),wy(p.y),p.s*K*1.2,0,7);c.stroke()}else{c.arc(wx(p.x),wy(p.y),p.s*K*.6,0,7);c.fill()}}c.globalAlpha=1}
  const N=neon();
  // 넘침선
  const warn=overT>0||(over&&endT<.6);c.save();if(over&&endT<.6){c.strokeStyle='#ff3d5a';c.lineWidth=4*dpr;c.shadowColor='#ff3d5a';c.shadowBlur=LOWQ?0:10*dpr}else{c.setLineDash([6*dpr,6*dpr]);c.strokeStyle=warn?(Math.floor(tm*8)%2?'#ff3d5a':'#ffd23f'):'#ffffff40';c.lineWidth=(warn?2.2:1.2)*dpr}c.beginPath();c.moveTo(wx(0),wy(LINE));c.lineTo(wx(JW),wy(LINE));c.stroke();c.restore();
