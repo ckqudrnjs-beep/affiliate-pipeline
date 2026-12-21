@@ -1053,7 +1053,7 @@ ${orig}
     duelTickN = 0; duelGoT = 0;
     st.fighters.forEach(f => { f._mate = isMate(f); });
     warmShaders();
-    window.__isleSeed = seed;
+    window.__isleSeed = seed; window.__isleMapShotMs = mapShotMs; window.__isleShotAgain = () => { const c = document.createElement("canvas"); c.width = c.height = 384; const t = performance.now(); islandShot(c.getContext("2d"), st.world, 384); return performance.now() - t; };
   }
   // island-net.js 가 쓰는 최소 연결
   window.__isleCore = {
@@ -5520,6 +5520,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       const o = k * 4; img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
     }
     g.putImageData(img, 0, 0);
+    if (!w.town && !w.arena && !st.duel && QS.get("mapshot") !== "0") { const t0 = performance.now(); if (islandShot(g, w, SZ, H, img)) { mapShotMs = Math.round(performance.now() - t0); mapBase = c; return; } }   // 실제 섬을 위에서 찍은 항공사진(실패하면 아래 그린 지도)
     if (w.town) { townMapBase(g, w, SZ); mapBase = c; return; }
     if (w.arena) { arenaMapBase(g, w, SZ); mapBase = c; return; }
     const P = v => (v + w.MAP / 2) / w.MAP * SZ;
@@ -5537,6 +5538,51 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       g.fillStyle = "#b24f3a"; g.fillRect(x - r + 0.6, z - r + 0.6, r * 2 - 1.2, r * 2 - 1.2);
     }
     mapBase = c;
+  }
+  let mapShotMs = -1;
+  function islandShot(g, w, SZ, H, base) {   // 12/21: 판 시작 때 한 번만. 기본 화면 버퍼 왼쪽 아래 정사각형에 그리고 곧바로 2D 지도로 옮김(같은 작업 안이라 화면엔 안 남음)
+    if (!vis || !vis.mapShot || !renderer) return false;
+    const cvs = renderer.domElement, D = Math.min(cvs.width, cvs.height, 1024);
+    if (D < 256) return false;
+    const half = w.MAP / 2, cam = new THREE.OrthographicCamera(-half, half, half, -half, 10, 900);
+    cam.position.set(0, 450, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); cam.layers.set(0);
+    const hid = []; for (const o of scene.children) if (o !== vis.root && !o.isLight && o.visible) { o.visible = false; hid.push(o); }
+    const restoreW = vis.mapShot(cam), fog = scene.fog, bg = scene.background;
+    const sc = sun.shadow.camera, sh0 = [sc.left, sc.right, sc.top, sc.bottom, sc.far], sp = sun.position.clone(), stp = sun.target.position.clone();
+    const pr = renderer.getPixelRatio(), vp = renderer.getViewport(new THREE.Vector4()), sci = renderer.getScissor(new THREE.Vector4()), st0 = renderer.getScissorTest(), au = renderer.shadowMap.autoUpdate;
+    let ok = false;
+    try {
+      scene.fog = null; scene.background = new THREE.Color("#0e3a4e");
+      Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, far: 1200 }); sc.updateProjectionMatrix();   // 그림자도 섬 전체(나무 그림자가 입체감)
+      sun.target.position.set(0, 0, 0); sun.position.set(vis.sunDir.x * 500, vis.sunDir.y * 500, vis.sunDir.z * 500); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+      renderer.shadowMap.autoUpdate = true;
+      renderer.setRenderTarget(null);
+      renderer.setViewport(0, 0, D / pr, D / pr); renderer.setScissor(0, 0, D / pr, D / pr); renderer.setScissorTest(true);
+      renderer.render(scene, cam);
+      g.drawImage(cvs, 0, cvs.height - D, D, D, 0, 0, SZ, SZ);
+      if (H && base) {   // 바다는 위에서 보면 하늘빛에 허옇게 뜸 → 깊이 색(그린 지도)과 섞어 진한 바다·물가 띠로
+        const im = g.getImageData(0, 0, SZ, SZ), a = im.data, b = base.data;
+        for (let k = 0; k < SZ * SZ; k++) { const h = H[k]; if (h > 0.6) continue; const t = h < -1.2 ? 0.8 : Math.max(0, Math.min(0.8, (0.6 - h) / 1.8 * 0.8)), o = k * 4;
+          a[o] += (b[o] - a[o]) * t; a[o + 1] += (b[o + 1] - a[o + 1]) * t; a[o + 2] += (b[o + 2] - a[o + 2]) * t; }
+        g.putImageData(im, 0, 0);
+      }
+      ok = true;
+    } catch (e) { ok = false; }
+    finally {
+      renderer.setScissorTest(st0); renderer.setScissor(sci); renderer.setViewport(vp); renderer.shadowMap.autoUpdate = au; renderer.shadowMap.needsUpdate = true;
+      Object.assign(sc, { left: sh0[0], right: sh0[1], top: sh0[2], bottom: sh0[3], far: sh0[4] }); sc.updateProjectionMatrix();
+      sun.position.copy(sp); sun.target.position.copy(stp); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+      scene.fog = fog; scene.background = bg; restoreW(); for (const o of hid) o.visible = true;
+    }
+    if (!ok) return false;
+    // 길(두 겹)을 위에 얹어 길이 잘 읽히게
+    const P = v => (v + half) / w.MAP * SZ;
+    g.lineCap = "round"; g.lineJoin = "round";
+    for (const [lw, col] of [[2.6, "rgba(60,44,28,.35)"], [1.1, "rgba(236,218,172,.75)"]]) {
+      g.strokeStyle = col; g.lineWidth = lw;
+      for (const rd of (w.roads || [])) { g.beginPath(); rd.pts.forEach((p, i) => i ? g.lineTo(P(p[0]), P(p[1])) : g.moveTo(P(p[0]), P(p[1]))); g.stroke(); }
+    }
+    return true;
   }
   function townMapBase(g, w, SZ) {   // 소금장터 지도: 길·마당·둑·건물(들어가는 집은 밝게)
     const T = w.town, P = v => (v + w.MAP / 2) / w.MAP * SZ, rect = (r, col) => { g.fillStyle = col; g.fillRect(P(r[0]), P(r[2]), P(r[1]) - P(r[0]), P(r[3]) - P(r[2])); };
@@ -5593,11 +5639,29 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     const cssW = cv.clientWidth || W, fpx = Math.max(11, Math.round(12 * W / cssW)), one = MOBILE && !mapBig;
     g.font = `600 ${fpx}px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif`; g.textAlign = "center"; g.fillStyle = "#fbf6e8"; g.strokeStyle = "rgba(8,20,24,.62)"; g.lineWidth = Math.max(2.5, fpx / 4.5); g.lineJoin = "round";
     const near1 = one ? w.landmarks.reduce((b, lm) => !b || Math.hypot(lm.x - cx, lm.z - cz) < Math.hypot(b.x - cx, b.z - cz) ? lm : b, null) : null;
-    for (const lm of w.landmarks) {
-      if (one && lm !== near1) continue;
+    // 큰 지도: 칸 좌표(가로 A~H, 세로 1~8, 섬 전체 8×8) — 메이저 FPS처럼 '갈매기 마을 C5' 식으로 부르기 쉽게(12/21)
+    if (mapBig && !dm) {
+      const n = 8, cs = w.MAP / n, x0 = -w.MAP / 2;
+      g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = 1; g.beginPath();
+      for (let i = 1; i < n; i++) { const X = toX(x0 + i * cs), Y = toY(x0 + i * cs); g.moveTo(X, 0); g.lineTo(X, W); g.moveTo(0, Y); g.lineTo(W, Y); }
+      g.stroke();
+      g.font = '700 8.5px "Noto Sans KR", sans-serif'; g.fillStyle = "rgba(255,255,255,.75)";
+      for (let i = 0; i < n; i++) { const X = toX(x0 + (i + 0.5) * cs), Y = toY(x0 + (i + 0.5) * cs);
+        if (X > 8 && X < W - 8) { g.textAlign = "center"; g.fillText("ABCDEFGH"[i], X, 27); }
+        if (Y > 26 && Y < W - 26) { g.textAlign = "left"; g.fillText(String(i + 1), 4, Y + 3); } }
+      g.textAlign = "center"; g.font = `600 ${fpx}px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif`; g.fillStyle = "#fbf6e8";
+    }
+    // 이름 겹침 없애기: 나와 가까운 곳부터 놓고, 이미 놓인 이름과 겹치면 점만 찍음
+    const boxes = [], order = one ? [near1] : w.landmarks.slice().sort((a, b) => Math.hypot(a.x - px0, a.z - pz0) - Math.hypot(b.x - px0, b.z - pz0));
+    if (mapBig) { const bf = Math.max(9, Math.round(fpx * 0.82)); g.font = `600 ${bf}px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif`; }
+    for (const lm of order) {
+      if (!lm) continue;
       let x = toX(lm.x), y = toY(lm.z);
       if (x < -20 || y < -10 || x > W + 20 || y > W + 10) continue;
       if (one) { const tw = g.measureText(lm.name).width / 2 + 2; x = Math.min(W - tw, Math.max(tw, x)); y = Math.min(W - 4, Math.max(fpx + 2, y)); }
+      const hw = g.measureText(lm.name).width / 2 + 1.5, fh = parseFloat(g.font.split("px")[0].split(" ").pop()) || fpx, bx = [x - hw, y - 4 - fh, x + hw, y - 2];
+      if (boxes.some(b => bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1])) { g.fillStyle = "rgba(251,246,232,.9)"; g.beginPath(); g.arc(toX(lm.x), toY(lm.z), 1.6, 0, Math.PI * 2); g.fill(); g.fillStyle = "#fbf6e8"; continue; }
+      boxes.push(bx);
       g.strokeText(lm.name, x, y - 4); g.fillText(lm.name, x, y - 4);
     }
     // 탈것: 가까운(150m) 것만 작은 네모(지프 넓게, 오토바이 좁게), 부서지면 회색

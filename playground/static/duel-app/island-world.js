@@ -166,28 +166,42 @@ window.ISLE_WORLD = (() => {
       cell(2, () => { for (let i = 0; i < 17; i++) { const a = R() * 6.283, d = Math.sqrt(R()) * 0.6, L = 0.3 + R() * 0.2; blade(Math.cos(a) * d - Math.cos(a + 0.6) * L * 0.5, Math.sin(a) * d - Math.sin(a + 0.6) * L * 0.5, a + 0.6 + (R() - 0.5), L, L * (0.34 + R() * 0.14), 112 + R() * 66); } });
     }); });
   }
-  // 야자: 왼쪽 반 = 줄기 껍질(고리), 오른쪽 반 = 잎(갈라진 잎살, 틈은 뚫림)
+  // 야자(12/21 블라인드 '잎이 납작한 카드에 딱딱한 줄무늬'): 왼쪽 반 = 줄기(가로 잎자국 고리 + 세로 섬유, 세로로 이어 붙음), 오른쪽 반 = 깃꼴 잎 한 장
+  //  잎: 가운데 잎줄기에서 앞으로 비스듬히 뻗는 뾰족한 작은잎이 안쪽은 서로 겹치고(막힘) 바깥쪽 끝만 톱니처럼 갈라짐 → 줄무늬 구멍이 아니라 깃털 윤곽.
+  //  투명한 점의 색을 잎 색으로 채워 둠(무늬가 줄어들 때 가장자리가 검게 번지지 않게) → 캔버스 대신 점 배열로 올림
   function palmTex() {
-    return M("palmTex", () => { const R = ISLE_SIM.rng(95); const t = canvasTex(TS(256), (g, s) => {
+    return M("palmTex2", () => { const R = ISLE_SIM.rng(95), s = TS(512), c = document.createElement("canvas"); c.width = c.height = s;
+      const g = c.getContext("2d"), h = s / 2, u = s / 256;
       g.clearRect(0, 0, s, s);
-      const h = s / 2;
-      g.fillStyle = "#cfcfcf"; g.fillRect(0, 0, h, s);
-      for (let i = 0; i < 700; i++) { g.fillStyle = `rgba(${R() < 0.5 ? "0,0,0" : "255,255,255"},${0.05 + R() * 0.14})`; g.fillRect(R() * h, R() * s, 1 + R() * 2, 4 + R() * 16); }
-      const gr = g.createLinearGradient(0, 0, 0, s); gr.addColorStop(0, "rgba(0,0,0,0.45)"); gr.addColorStop(0.18, "rgba(0,0,0,0)"); gr.addColorStop(0.8, "rgba(255,255,255,0.12)"); gr.addColorStop(1, "rgba(0,0,0,0.35)");
-      g.fillStyle = gr; g.fillRect(0, 0, h, s);
-      // 잎: 가운데 잎줄기에서 비스듬히 뻗는 잎살
-      const cx = h + h / 2, nF = 20;
-      for (let k = 0; k < nF; k++) {
-        const y0 = s - (k + 0.2) * s / nF, wv = 0.72 * s / nF;
+      // 줄기: 바탕 + 세로 섬유 + 고리 5개(위아래 이어짐)
+      g.fillStyle = "#c4c0b6"; g.fillRect(0, 0, h, s);
+      for (let i = 0; i < 900; i++) { const x = R() * h, y = R() * s, L = (6 + R() * 22) * u; g.fillStyle = `rgba(${R() < 0.55 ? "30,22,12" : "255,250,235"},${0.05 + R() * 0.12})`; for (const oy of [0, -s]) g.fillRect(x, y + oy, (0.6 + R() * 1.4) * u, L); }
+      for (let k = 0; k < 5; k++) { const y0 = (k + 0.5) * s / 5, ph = R() * 6.28, amp = (1.5 + R() * 2.5) * u, wy = x => y0 + Math.sin(x / h * 6.283 * 2 + ph) * amp + Math.sin(x / h * 6.283 * 5 + ph * 2) * amp * 0.35;
+        const band = (dy, w, col) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); for (let x = -2; x <= h + 2; x += 2) { const y = wy(Math.max(0, Math.min(h, x))) + dy; x < 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); };
+        band(3.2 * u, 5 * u, "rgba(255,246,226,0.20)"); band(0, 2.6 * u, "rgba(34,24,14,0.42)"); band(-2.6 * u, 4 * u, "rgba(34,24,14,0.16)"); }
+      // 잎
+      g.save(); g.beginPath(); g.rect(h, 0, h, s); g.clip();
+      const cx = h * 1.5, nP = 30, half = h * 0.485;
+      for (let k = nP - 1; k >= 0; k--) {   // 끝 → 밑동 순서로(밑동 쪽 작은잎이 위에 겹침)
+        const t = (k + 0.5) / nP, yb = s - (0.015 + 0.95 * t) * s, sp = 0.95 * s / nP;
         for (const sd of [-1, 1]) {
-          const sh = 205 + Math.floor(R() * 50);
-          g.fillStyle = `rgb(${sh},${sh},${sh - 20})`;
-          g.beginPath(); g.moveTo(cx, y0); g.lineTo(cx, y0 - wv); g.lineTo(cx + sd * h * 0.5, y0 - wv * 0.6 - s * 0.07); g.lineTo(cx + sd * h * 0.5, y0 - s * 0.045); g.closePath(); g.fill();
-          g.strokeStyle = "rgba(0,0,0,0.22)"; g.lineWidth = 1; g.beginPath(); g.moveTo(cx, y0 - wv * 0.5); g.lineTo(cx + sd * h * 0.5, y0 - wv * 0.5 - s * 0.06); g.stroke();
+          const fw = (0.36 + 0.5 * t + (R() - 0.5) * 0.16), torn = R() < 0.07, reach = half * (torn ? 0.55 + R() * 0.2 : 0.9 + R() * 0.1), ex = cx + sd * reach, ey = yb - reach * fw, wb = sp * (0.78 + R() * 0.12);
+          const v = 168 + Math.floor(R() * 80), warm = R(), col = (m) => `rgb(${Math.round(v * m * (0.96 + warm * 0.08))},${Math.round(v * m)},${Math.round(v * m * (0.86 - warm * 0.2))})`;
+          const dx = ex - cx, dy = ey - yb, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;   // 작은잎 축과 그 수직
+          const gr = g.createLinearGradient(cx, yb, ex, ey); gr.addColorStop(0, col(0.62)); gr.addColorStop(0.25, col(0.9)); gr.addColorStop(0.7, col(1)); gr.addColorStop(1, col(0.9));
+          g.fillStyle = gr; g.beginPath(); g.moveTo(cx, yb + wb); g.quadraticCurveTo(cx + dx * 0.55 + nx * wb * 1.05 * sd, yb + dy * 0.55 + ny * wb * 1.05 * sd, ex, ey); g.quadraticCurveTo(cx + dx * 0.5 - nx * wb * 0.95 * sd, yb + dy * 0.5 - ny * wb * 0.95 * sd, cx, yb - wb); g.closePath(); g.fill();
+          g.strokeStyle = "rgba(20,30,8,0.30)"; g.lineWidth = 1.1 * u; g.beginPath(); g.moveTo(cx, yb + wb); g.quadraticCurveTo(cx + dx * 0.55 + nx * wb * 1.05 * sd, yb + dy * 0.55 + ny * wb * 1.05 * sd, ex, ey); g.stroke();   // 아래 작은잎에 지는 그늘 선
+          g.strokeStyle = "rgba(255,255,220,0.22)"; g.lineWidth = 0.8 * u; g.beginPath(); g.moveTo(cx, yb); g.lineTo(cx + dx * 0.92, yb + dy * 0.92); g.stroke();   // 작은잎 가운데 맥
         }
       }
-      g.fillStyle = "#f4f0c8"; g.fillRect(cx - s / 64, 0, s / 32, s);
-    }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; });
+      g.fillStyle = "#e9e2b4"; g.beginPath(); g.moveTo(cx - s / 90, s); g.lineTo(cx + s / 90, s); g.lineTo(cx + 0.5 * u, 0); g.lineTo(cx - 0.5 * u, 0); g.closePath(); g.fill();   // 잎줄기(끝으로 가늘어짐)
+      g.restore();
+      const im = g.getImageData(0, 0, s, s).data, out = new Uint8Array(s * s * 4);
+      for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const i = (y * s + x) * 4, o = ((s - 1 - y) * s + x) * 4, al = im[i + 3];
+        if (al < 8) { out[o] = 196; out[o + 1] = 204; out[o + 2] = 160; out[o + 3] = 0; } else { out[o] = im[i]; out[o + 1] = im[i + 1]; out[o + 2] = im[i + 2]; out[o + 3] = al; } }
+      const t = new THREE.DataTexture(out, s, s, THREE.RGBAFormat);
+      t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+      return t; });
   }
   // 지붕: 기와 줄(밝기만, 색은 재질 색으로 입힘)
   function roofTex(kind) {
@@ -282,6 +296,22 @@ window.ISLE_WORLD = (() => {
           float rimV = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
           totalEmissiveRadiance += vec3(1.0, 0.78, 0.5) * diffuseColor.rgb * rimV * clamp(dot(normal, directionalLights[0].direction) * 0.5 + 0.5, 0.0, 1.0) * ${rim.toFixed(3)};
         #endif`);
+    });
+  }
+  // 잎 가장자리·빛(12/21 블라인드 '딱딱한 알파 줄무늬'): 같은 재질의 셰이더만 바꿈(셰이더 수 그대로).
+  //  a2c = 여러 점 표본(PC)에서는 알파를 가장자리 한 점 폭으로 다듬어 표본 덮임으로 넘김(부드러운 윤곽), 아니면(폰) 문턱을 점마다 흩뜨려 계단을 풂.
+  //  잎(uv.x > uMin)은 해를 등진 면에 비쳐 드는 빛을 조금 더함(뒷면이 검게 죽지 않게). 그림자 그리기는 재질의 alphaTest 그대로
+  function leafSoft(mat, a2c, uMin) {
+    if (a2c) mat.alphaToCoverage = true;
+    return patch(mat, "leafsoft" + (a2c ? 1 : 0) + uMin, sh => {
+      sh.fragmentShader = sh.fragmentShader.replace("#include <alphatest_fragment>", a2c ? `
+        { float la = diffuseColor.a; diffuseColor.a = clamp((la - 0.42) / max(fwidth(la), 0.02) + 0.5, 0.0, 1.0); if (diffuseColor.a < 0.04) discard; }` : `
+        { float ld = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if (diffuseColor.a < 0.30 + 0.28 * ld) discard; }`)
+        .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+        #if NUM_DIR_LIGHTS > 0
+          if (vMapUv.x > ${uMin.toFixed(2)}) totalEmissiveRadiance += diffuseColor.rgb * directionalLights[0].color * vec3(0.80, 1.0, 0.36) * clamp(dot(-normal, directionalLights[0].direction), 0.0, 1.0) * 0.17;
+        #endif`);
+      if (a2c) sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", "gl_FragColor = vec4(outgoingLight, diffuseColor.a);");
     });
   }
   // 바람에 흔들림(야자 잎·풀): 높이 제곱에 비례해 살랑
@@ -726,48 +756,55 @@ window.ISLE_WORLD = (() => {
   }
 
   // ───────── 식물·바위 모양 ─────────
-  // 야자: 줄기는 껍질 고리 무늬(uv 왼쪽 반), 잎은 갈라진 잎살 무늬(uv 오른쪽 반)
-  function palmGeo(lean, seed, far) {   // far = 먼 칸용(줄기 각·마디 줄이고 잎 6장·열매 없음, 섬 1.7배 12/13)
-    const R = ISLE_SIM.rng(seed);
+  // 야자(12/21): 줄기는 밑동이 굵고 고리 무늬가 이어짐(uv 왼쪽 반, 세로 되풀이), 잎은 가운데가 접힌(V) 깃꼴 띠가 휘어 늘어짐(uv 오른쪽 반)
+  //  줄기 선은 그대로(x = lean·7·t², 충돌 모양 palmShape 과 같음), 잎 뻗는 범위도 그대로(운전 사진기용 crowns 값과 같음). 삼각형은 예전보다 적음(가까이 556 ≤ 560, 멀리 80 ≤ 82)
+  function palmGeo(lean, seed, far) {   // far = 먼 칸용(줄기 3마디·4각, 잎 7장·2마디, 열매 없음)
+    const R = ISLE_SIM.rng(seed), V = THREE.Vector3;
     const parts = [];
-    const segs = far ? 4 : 10, H = 7;
-    let top = new THREE.Vector3();
-    const rad = t => 0.21 + 0.2 * Math.pow(1 - t, 3) - t * 0.05;
+    const segs = far ? 3 : 10, H = 7, sides = far ? 4 : 8;
+    let top = new V();
+    const rad = t => 0.2 + 0.24 * Math.pow(1 - t, 4) - t * 0.045 + 0.05 * smooth(0.9, 1, t);   // 밑동이 굵고 잎 밑에서 살짝 다시 굵어짐
+    const cT = new THREE.Color();
     for (let i = 0; i < segs; i++) {
       const t0 = i / segs, t1 = (i + 1) / segs;
-      const bend = t => new THREE.Vector3(lean * H * t * t, H * t, 0);
+      const bend = t => new V(lean * H * t * t, H * t, 0);
       const a = bend(t0), b = bend(t1);
-      const g = new THREE.CylinderGeometry(rad(t1) * 1.06, rad(t0), a.distanceTo(b) * 1.03, far ? 5 : 10, 1, true);
+      const g = new THREE.CylinderGeometry(rad(t1), rad(t0), a.distanceTo(b) * 1.02, sides, 1, true);
       const dir = b.clone().sub(a).normalize();
-      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir));
       g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
-      const k = 0.86 + R() * 0.2;
-      parts.push(cg(g, c => c.set(i % 2 ? "#8d7250" : "#a08460").multiplyScalar(k * (i === 0 ? 0.7 : 1)), (u, v) => [0.02 + u * 0.46, 0.02 + v * 0.96]));
+      const k = 0.95 + R() * 0.1;
+      parts.push(cg(g, (c, x, y) => { const t = y / H; c.copy(cT.set("#97806a").lerp(new THREE.Color("#b0a590"), smooth(0.05, 0.9, t))).multiplyScalar(k * (0.62 + 0.38 * smooth(0, 0.14, t))); }, (u, v) => [0.02 + u * 0.46, (t0 + v * (t1 - t0)) * 10]));
       top = b;
     }
-    // 잎(아치 모양 띠)
-    const nLeaf = far ? 7 : 12;
+    // 잎: 위로 솟은 어린 잎 · 옆으로 휘는 잎 · 아래로 늘어진 묵은 잎(누런 기)
+    const nLeaf = far ? 7 : 12, steps = far ? 2 : 7;
+    const young = [new THREE.Color("#5f8a3a"), new THREE.Color("#a3b85c")], mid = [new THREE.Color("#3d6a32"), new THREE.Color("#7fa24a")], old = [new THREE.Color("#4f6a34"), new THREE.Color("#a59c58")];
     for (let k = 0; k < nLeaf; k++) {
       const ang = (k / nLeaf) * Math.PI * 2 + R() * 0.4;
-      const up = k % 3 === 0 ? 1.3 : 0.55;                      // 몇 장은 위로 솟음
-      const len = 3.1 + R() * 1.1, droop = (k % 3 === 0 ? 0.5 : 0.95) + R() * 0.6;
+      const kind = k % 3 === 0 ? 0 : (k % 6 === 4 ? 2 : 1);
+      const up = kind === 0 ? 1.3 : kind === 2 ? 0.3 : 0.55;                      // 몇 장은 위로 솟음
+      const len = 3.1 + R() * 1.1, droop = (kind === 0 ? 0.5 : kind === 2 ? 1.05 : 0.95) + R() * 0.6;
+      const roll = (R() - 0.5) * 0.9, pal = kind === 0 ? young : kind === 2 ? old : mid, tone = 0.9 + R() * 0.2;
       const pos = [], cols = [], uvs = [];
-      const steps = far ? 3 : 7;
-      const cA = new THREE.Color("#3a7a2a"), cB = new THREE.Color("#9cc24e");
+      const side = new V(-Math.sin(ang), 0, Math.cos(ang)), T = new V(), U = new V(), o = new V(), x = new V(), c = new THREE.Color();
+      const P = t => { const r = len * t; return new V(Math.cos(ang) * r, up * t - droop * t * t * 1.6, Math.sin(ang) * r); };
+      const w = t => 0.9 * Math.sin(Math.PI * Math.min(1, t * 0.95 + 0.1));
+      const ring = t => {   // 한 단면: 왼쪽 끝 · 잎줄기 · 오른쪽 끝(양 끝이 아래로 접히고, 끝으로 갈수록 더 처짐·비틀림)
+        const p = P(t), ww = w(t), fold = 0.45 + 0.45 * t, rl = roll * t;
+        T.copy(P(Math.min(1, t + 0.02))).sub(P(Math.max(0, t - 0.02))).normalize(); U.crossVectors(side, T).normalize(); if (U.y < 0) U.negate();
+        return [-1, 0, 1].map(j => { o.copy(side).multiplyScalar(j * ww * Math.cos(fold)).addScaledVector(U, -Math.abs(j) * ww * Math.sin(fold)); x.crossVectors(T, o); o.multiplyScalar(Math.cos(rl)).addScaledVector(x, Math.sin(rl)); return p.clone().add(o).add(top); });
+      };
+      const tt = i => far ? [0, 0.42, 1][i] : Math.pow(i / steps, 0.9);
+      let r0 = ring(tt(0));
       for (let st = 0; st < steps; st++) {
-        const t0 = st / steps, t1 = (st + 1) / steps;
-        const P = t => { const r = len * t; return new THREE.Vector3(Math.cos(ang) * r, up * t - droop * t * t * 1.6, Math.sin(ang) * r); };
-        const w = t => 0.82 * Math.sin(Math.PI * Math.min(1, t * 0.95 + 0.1));
-        const side = new THREE.Vector3(-Math.sin(ang), 0, Math.cos(ang));
-        const p0 = P(t0), p1 = P(t1), w0 = w(t0), w1 = w(t1);
-        const q = [p0.clone().addScaledVector(side, -w0), p0.clone().addScaledVector(side, w0), p1.clone().addScaledVector(side, w1), p1.clone().addScaledVector(side, -w1)];
-        q[0].y -= w0 * 0.3; q[1].y -= w0 * 0.3; q[2].y -= w1 * 0.3; q[3].y -= w1 * 0.3;   // 잎살이 처짐
-        const uu = [0.52, 0.98, 0.98, 0.52];
-        for (const idx of [0, 1, 2, 0, 2, 3]) {
-          pos.push(q[idx].x + top.x, q[idx].y + top.y, q[idx].z + top.z);
-          const c = cA.clone().lerp(cB, (idx < 2 ? t0 : t1) * 0.8 + R() * 0.1); cols.push(c.r, c.g, c.b);
-          uvs.push(uu[idx], 0.02 + (idx < 2 ? t0 : t1) * 0.96);
+        const t0 = tt(st), t1 = tt(st + 1), r1 = ring(t1), uu = [0.52, 0.75, 0.98];
+        for (let j = 0; j < 2; j++) for (const [rr, jj, t] of [[r0, j, t0], [r0, j + 1, t0], [r1, j + 1, t1], [r0, j, t0], [r1, j + 1, t1], [r1, j, t1]]) {
+          const q = rr[jj]; pos.push(q.x, q.y, q.z);
+          c.copy(pal[0]).lerp(pal[1], t * 0.85).multiplyScalar(tone * (jj === 1 ? 0.92 : 1.04) * (0.8 + 0.2 * smooth(0, 0.25, t))); cols.push(c.r, c.g, c.b);
+          uvs.push(uu[jj], 0.02 + t * 0.96);
         }
+        r0 = r1;
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -775,32 +812,48 @@ window.ISLE_WORLD = (() => {
       g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
       parts.push(g);
     }
-    for (let k = 0; k < (far ? 0 : 4); k++) {
-      const g = new THREE.SphereGeometry(0.17, 6, 5);
-      g.translate(top.x + Math.cos(k * 1.7) * 0.26, top.y - 0.25, Math.sin(k * 1.7) * 0.26);
+    for (let k = 0; k < (far ? 0 : 3); k++) {
+      const g = new THREE.SphereGeometry(0.17, 5, 3);
+      g.translate(top.x + Math.cos(k * 2.1) * 0.25, top.y - 0.27, Math.sin(k * 2.1) * 0.25);
       parts.push(cg(g, k % 2 ? "#6a4a26" : "#5d6f2a", () => [0.25, 0.5]));
     }
     parts.forEach(p => { if (p.attributes.normal) p.deleteAttribute("normal"); });
     return merge(parts);
   }
-  function bushGeo(seed, far) {   // far = 먼 칸용 가벼운 모양(같은 자리 덩어리, 잎 카드 없음)
+  // 덤불(12/21 블라인드 '각진 덩어리 덤불이 진짜 무늬 옆에 섞임'): 속은 예전과 같은 자리·크기의 어두운 덩어리(가림은 그대로), 겉은 잎 무리 카드로 촘촘히 덮음(넓은잎 나무와 같은 무늬).
+  //  빛 법선은 덤불 가운데에서 바깥쪽(한 덩어리로 부드럽게 물듦, 각이 안 보임). 카드는 한 장(재질 양면·법선 안 뒤집음). 삼각형: 가까이 774 ≤ 828(폰 360 ≤ 756), 멀리 180 그대로(8면 덩어리 9 + 큰 카드 54)
+  function bushGeo(seed, far) {   // far = 먼 칸용 가벼운 모양(같은 자리 덩어리 + 큰 잎 카드 몇 장)
     const R = ISLE_SIM.rng(seed), parts = [];
     const cols = ["#406430", "#4f7337", "#32552b", "#5a783b", "#688242"], hull = [];   // 채도 20% 낮춤
     for (let i = 0; i < 9; i++) {
-      const g = new THREE.IcosahedronGeometry(0.42 + R() * 0.3, far ? 0 : 1);
-      jitter(g, 0.14, seed * 10 + i);
+      const r = 0.42 + R() * 0.3, g = far ? new THREE.OctahedronGeometry(r * 1.22, 0) : new THREE.IcosahedronGeometry(r * 1.1, 0);
+      jitter(g, 0.1, seed * 10 + i);
       g.scale(1, 0.75, 1);
-      const bx = (R() - 0.5) * 1.5, by = 0.3 + R() * 0.45, bz = (R() - 0.5) * 1.5; g.translate(bx, by, bz); hull.push([bx, by, bz, i]);
-      parts.push(cg(g, (c, x, y) => c.set(cols[i % 5]).multiplyScalar(0.5 + 0.6 * smooth(0, 1.0, y)), (u, v) => [0.04 + (v * 2 % 1 > 0.5 ? 1 - v * 2 % 1 : v * 2 % 1) * 0.84, 20 + u * 4]));   // 밑은 어둡게(접지 그늘)
+      const bx = (R() - 0.5) * 1.5, by = 0.3 + R() * 0.45, bz = (R() - 0.5) * 1.5; g.translate(bx, by, bz); hull.push([bx, by, bz, i, r]);
+      parts.push(cg(g, (c, x, y) => c.set(cols[i % 5]).multiplyScalar(0.36 + 0.4 * smooth(0, 1.0, y)), (u, v) => [0.05 + (v * 2 % 1 > 0.5 ? 1 - v * 2 % 1 : v * 2 % 1) * 0.8, 20 + u * 4]).toNonIndexed());   // 밑은 어둡게(접지 그늘), 가까운 모양은 속이라 더 어둡게
     }
     parts.forEach(p => p.deleteAttribute("normal"));
-    // 가장자리에 잎 무리 카드 조금(넓은잎 나무와 같은 무늬): 둥근 윤곽을 깸
-    const LC = leafCards(), V = THREE.Vector3, d = new V(), t = new V(), c0 = new V(), nn = new V(), ln = new V(), cc = new THREE.Color();
-    for (const [bx, by, bz, i] of hull) for (let j = 0; j < (far ? 0 : LOW ? 1 : 3); j++) { const a = Math.atan2(bz, bx) + (R() - 0.5) * 2.4, yy = 0.15 + R() * 0.75, rr = Math.sqrt(1 - yy * yy); d.set(Math.cos(a) * rr, yy, Math.sin(a) * rr);
-      t.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(d).normalize(); nn.copy(d).addScaledVector(t, 0.3 + R() * 0.5).normalize(); c0.set(bx + d.x * 0.52, by + d.y * 0.42, bz + d.z * 0.52); ln.copy(d).multiplyScalar(0.8); ln.y += 0.3; ln.normalize();
-      cc.set(cols[(i + j) % 5]).multiplyScalar(0.75 + 0.35 * yy + R() * 0.15); LC.add(c0, nn, t, ln, 0.24 + R() * 0.2, cc.r, cc.g, cc.b, Math.floor(R() * 3)); }
-    if (far) return merge(parts).toNonIndexed();
-    return join([merge(parts).toNonIndexed(), LC.geo()]);
+    const core = join(parts), cp = core.attributes.position, cn = new Float32Array(cp.count * 3), V = THREE.Vector3, d = new V();
+    for (let i = 0; i < cp.count; i++) { d.set(cp.getX(i), (cp.getY(i) - 0.15) * 1.3 + 0.25, cp.getZ(i)).normalize(); cn[i * 3] = d.x; cn[i * 3 + 1] = d.y; cn[i * 3 + 2] = d.z; }
+    core.setAttribute("normal", new THREE.BufferAttribute(cn, 3));
+    // 잎 무리 카드: 반은 덩어리 겉에 눕고(잎 면이 보임) 반은 밖으로 솟음(둥근 윤곽을 깸)
+    const pos = [], nor = [], uv = [], col = [], t = new V(), c0 = new V(), fa = new V(), ln = new V(), a = new V(), b = new V(), q = new V(), cc = new THREE.Color(), cs = [[-1, -1, 0.53, 0.04], [1, -1, 0.97, 0.04], [1, 1, 0.97, 0.96], [-1, 1, 0.53, 0.96]];
+    const per = far ? 6 : LOW ? 10 : 33, big = far ? 1.6 : 1;
+    for (const [bx, by, bz, i, r] of hull) for (let j = 0; j < per; j++) {
+      const az = R() * 6.283, yy = -0.2 + R() * 1.2, rr = Math.sqrt(Math.max(0, 1 - Math.min(1, yy) * Math.min(1, yy))); d.set(Math.cos(az) * rr, Math.min(1, yy), Math.sin(az) * rr).normalize();
+      const out = j % 2 === 1, k = r * (out ? 0.95 + R() * 0.2 : 0.8 + R() * 0.2), hs = ((out ? 0.2 : 0.24) + R() * 0.14) * big;
+      c0.set(bx + d.x * k, by + d.y * k * 0.75, bz + d.z * k); if (c0.y < hs * 0.6) c0.y = hs * 0.6;
+      t.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(d).normalize();
+      if (out) fa.copy(t).addScaledVector(d, (R() - 0.5) * 0.7).normalize(); else fa.copy(d).addScaledVector(t, 0.25 + R() * 0.5).normalize();
+      ln.set(c0.x, (c0.y - 0.15) * 1.3 + 0.35, c0.z).normalize();
+      const hgt = smooth(0, 1.15, c0.y), young = R() < 0.12;
+      cc.set(cols[(i + j) % 5]).multiplyScalar((0.62 + 0.55 * hgt) * (0.88 + R() * 0.26)); if (young) cc.lerp(new THREE.Color("#8fa24e"), 0.5);
+      const kind = j % 3 === 0 ? 2 : 1;   // 뾰족한 잎 무리 · 길쭉한 잎 무리
+      a.crossVectors(fa, t).normalize(); b.crossVectors(fa, a).normalize();
+      for (const idx of [0, 1, 2, 0, 2, 3]) { const [sa, sb, u, v] = cs[idx]; q.copy(c0).addScaledVector(a, sa * hs).addScaledVector(b, sb * hs); pos.push(q.x, q.y, q.z); nor.push(ln.x, ln.y, ln.z); uv.push(u, 20 + (kind + v) / 3); col.push(cc.r, cc.g, cc.b); }
+    }
+    const G = new THREE.BufferGeometry(), F = (n, arr, k) => G.setAttribute(n, new THREE.Float32BufferAttribute(arr, k)); F("position", pos, 3); F("normal", nor, 3); F("uv", uv, 2); F("color", col, 3);
+    return join([core, G]);
   }
   // 바위: 잡음으로 울퉁불퉁 + 깎인 면, 위쪽·북쪽에 이끼, 밑동은 어둡게
   function rockGeo(seed, far) {   // far = 먼 칸용(면 80개)
@@ -867,7 +920,7 @@ window.ISLE_WORLD = (() => {
   function grassGeo(nBlade = 7, hMul = 1, wMul = 1) {
     // 잎 하나는 한 장(재질이 양면, 법선은 위)
     const pos = [], cols = [];
-    const cA = new THREE.Color("#708b42"), cB = new THREE.Color("#d6cf8c"), cM = new THREE.Color("#a1ad5b");
+    const cA = new THREE.Color("#5c783a"), cB = new THREE.Color("#c2c67c"), cM = new THREE.Color("#93a655");   // 12/21 끝이 허옇게 뜨던 것을 땅·덤불 빛깔에 맞춤(밑은 어둡게 = 접지 그늘). 모양·크기·개수는 그대로
     for (let i = 0; i < nBlade; i++) {
       const a = i * (nBlade < 6 ? 1.55 : 0.9) + (i % 2) * 0.4, r = 0.06 + (i % 3) * 0.05, h = (0.22 + (i % 3) * 0.1) * hMul;
       const bx = Math.cos(a) * r, bz = Math.sin(a) * r, sx = -Math.sin(a) * 0.03 * wMul, sz = Math.cos(a) * 0.03 * wMul;
@@ -2109,7 +2162,7 @@ window.ISLE_WORLD = (() => {
     const by = k => P.filter(p => p.k === k);
     const blobs = D.blobs.slice();
     // 야자수 3가지 기울기
-    const palmMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, map: palmTex(), alphaTest: 0.35 }), 0.0012), 0.14, 0.3);
+    const palmMat = leafSoft(lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide, map: palmTex(), alphaTest: 0.35 }), 0.0012), 0.14, 0.3), !opts.mobile, 0.5);
     const palms = by("palm");
     if (QL0) {
       chunked(root, palmGeo(0.25, 8), palmMat, palms, (o, p) => { o.position.set(p.x, p.y - 0.2, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }, { cell: 120, shadow: false, sd: 0, cat: "palm", farGeo: palmGeo(0.25, 8, true), lod: LODD + 6, max: 145 });
@@ -2120,7 +2173,7 @@ window.ISLE_WORLD = (() => {
       });
     }
     for (const p of palms) blobs.push([p.x, p.z, 1.3 * p.s, 1.3 * p.s, 0, 1]);
-    const bushMat = lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4, color: "#ffffff" }), 0.01), 0.08, 0.3);
+    const bushMat = leafSoft(grassSide(lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4, color: "#ffffff" }), 0.01), 0.08, 0.3)), !opts.mobile, 0.5);   // 12/21 잎 카드 한 장(양면, 법선 그대로) + 부드러운 가장자리
     clearZone(bushMat, 0.9);
     patch(bushMat, "bushbright", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= 2.0;"); });
     const bushes = by("bush").concat(D.bush);
@@ -2289,6 +2342,19 @@ window.ISLE_WORLD = (() => {
     const MENU = { on: false };
     function setMenu(b) { b = !!b; if (b !== MENU.on) { MENU.on = b; camXZ.t = -1; water.material.uniforms.uCalm.value = b ? 1 : 0; } }
     function setDist(k, max) { DQ.k = k; DQ.max = max || 0; camXZ.t = -1; }   // 다음 update 에서 바로 다시 계산
+    // 12/21 BK '메이저 FPS 지도 수준': 미니맵용 항공사진 한 장 — 잠깐 거리 제한을 풀어 섬 전체 나무·덤불·땅을 다 보이게, 하늘·비·밀물 벽은 숨김. 돌려놓는 함수를 돌려줌
+    function mapShot(cam) {
+      const k0 = DQ.k, m0 = DQ.max, sv = [sky.visible, rain ? rain.visible : false, zone.wall.visible, zone.band.visible];
+      DQ.k = 30; DQ.max = 0; if (_lf.last) _lf.last.fill(1e9);
+      lodUpdate(cam); cellsUpdate(0, 0); terrain.userData.lod(0, 0, 6);
+      for (const q of inner) q.mesh.visible = false;
+      sky.visible = false; if (rain) rain.visible = false; zone.wall.visible = zone.band.visible = false;
+      return () => {
+        DQ.k = k0; DQ.max = m0; if (_lf.last) _lf.last.fill(1e9); camXZ.t = -1;
+        sky.visible = sv[0]; if (rain) rain.visible = sv[1]; zone.wall.visible = sv[2]; zone.band.visible = sv[3];
+        if (opts.camera) lodUpdate(opts.camera);
+      };
+    }
     // 12/15 잎 덩어리(타원체) 목록: 3인칭 운전 사진기가 야자·나무 잎 속에 들지 않게 island.js 가 앞으로 당김. 16m 칸으로 나눔
     const crowns = (() => {
       const CS = 16, cells = new Map(), add = (x, y, z, rx, ry) => { const k = Math.floor(x / CS) + "," + Math.floor(z / CS); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push({ x, y, z, rx, ry }); };
@@ -2301,7 +2367,7 @@ window.ISLE_WORLD = (() => {
     })();
     // 12/15: 차 ↔ 사진기 사이 덤불·풀 낮추기(island.js 가 3인칭 운전 때만 켬, r=0 끔)
     function setClear(ax, az, bx, bz, r) { (CLEAR.value || (CLEAR.value = new THREE.Vector4())).set(ax, az, bx, bz); CLEAR_R.value = r || 0; }
-    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, setMenu, crowns, setClear, variant: vid, look: V.light, rain };
+    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, setMenu, crowns, setClear, variant: vid, look: V.light, rain, mapShot };
   }
   // 12/15 비안개 빗줄기: 선 한 묶음(그리기 1회). 위치는 꼭짓점 셰이더가 시간·사진기로 계산(매 장면 CPU 0, 새로 만드는 것 없음).
   // 사진기 둘레 36m 상자 안에서 떨어지며 돌고 돎. 폰 520줄 · PC 1400줄. 가까울수록 진하고 멀면 옅게(앞을 가리지 않게 아주 가늘고 흐림)
