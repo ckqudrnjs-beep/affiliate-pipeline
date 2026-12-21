@@ -704,6 +704,32 @@ window.FPS_AUDIO = (() => {
       tone(c, m, t + 0.02, a, a, 0.16, "triangle", 0.10);
       tone(c, m, t + 0.10, b, b, 0.26, "triangle", 0.11);
       tone(c, m, t + 0.10, b * 2, b * 2, 0.18, "sine", 0.035);
+    },
+    // ── 12/21 손맛 2차(추가만): 맞힘 확인 '틱' — 둔한 타격음 위에 겹치는 짧고 또렷한 소리 ──
+    // 몸 = 어긋난 두 높은 음(3.3k·5.1k)이 25ms 만에 사라지는 '틱', 머리 = 더 높은 '틱' + 40ms 뒤 작은 메아리 '틱', 조끼 = 낮고 쇳소리 섞인 '탁'
+    hitTickIsle(head = false, armor = false, streak = 0) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return;
+      const t = c.currentTime + 0.004, m = masterGain, up = Math.pow(1.03, Math.min(streak, 6));
+      if (armor) {
+        tone(c, m, t, 2150 * up, 1900 * up, 0.035, "triangle", 0.09);
+        tone(c, m, t, 3720 * up, 3500 * up, 0.022, "sine", 0.05);
+        nb(c, m, t, 0.012, 5200, "highpass", 0.8, 0.07);
+        return;
+      }
+      const f1 = (head ? 4150 : 3300) * up, f2 = (head ? 6350 : 5080) * up;
+      tone(c, m, t, f1, f1 * 0.97, 0.026, "sine", head ? 0.11 : 0.09);
+      tone(c, m, t, f2, f2 * 0.96, 0.018, "sine", head ? 0.06 : 0.045);
+      nb(c, m, t, 0.009, 7400, "highpass", 0.7, head ? 0.09 : 0.07);
+      if (head) { tone(c, m, t + 0.042, f1 * 1.12, f1 * 1.1, 0.03, "sine", 0.045); }
+    },
+    // 처치 확인: 맞힘 '틱' + 짧은 '톡'(나무 막대 두드림 같은 띠 소음) + 위로 짧게 올라가는 맑은 쓸음 — killIsle 위에 겹침
+    killTickIsle(head = false) {
+      const c = ensure(); if (!c || !noiseBuf || !masterGain) return;
+      const t = c.currentTime + 0.004, m = masterGain;
+      tone(c, m, t, head ? 4400 : 3500, head ? 4250 : 3380, 0.03, "sine", 0.1);
+      nb(c, m, t + 0.012, 0.035, 1650, "bandpass", 3.2, 0.16, 1250);
+      tone(c, m, t + 0.03, head ? 1500 : 1180, head ? 3000 : 2360, 0.11, "sine", 0.05);
+      tone(c, m, t + 0.03, head ? 2250 : 1770, head ? 4500 : 3540, 0.09, "triangle", 0.02);
     }
   };
 })();

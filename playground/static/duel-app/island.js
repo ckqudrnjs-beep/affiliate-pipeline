@@ -2986,15 +2986,16 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
   // k = 되돌아오는 빠르기(크면 '탁' 짧게, 작으면 묵직하게 천천히), up = 총이 위로 튐, side = 좌우 떨림, fov = 시야 순간 넓힘(도), shake = 화면 흔들림 배율,
   // fl = 총구 불꽃 크기, fd = 불꽃 시간 배율, li = 순간 빛 세기, smoke = 총구 연기 한 줌
   const FEEL = {
-    pistol:   { k: 1.5, up: 0.022, side: 0.004, fov: 0.7, shake: 0.9, fl: 0.9, fd: 1, li: 8, smoke: 0 },
-    revolver: { k: 1.05, up: 0.05, side: 0.006, fov: 1.6, shake: 1.3, fl: 1.3, fd: 1.4, li: 13, smoke: 1 },
-    smg:      { k: 1.7, up: 0.006, side: 0.007, fov: 0.25, shake: 0.7, fl: 0.8, fd: 0.8, li: 6, smoke: 0 },
-    rifle:    { k: 1.0, up: 0.012, side: 0.005, fov: 0.55, shake: 1, fl: 1, fd: 1, li: 9, smoke: 0 },
-    carbine:  { k: 1.15, up: 0.009, side: 0.004, fov: 0.45, shake: 0.9, fl: 0.95, fd: 1, li: 8, smoke: 0 },
-    battle:   { k: 0.9, up: 0.018, side: 0.006, fov: 0.75, shake: 1.15, fl: 1.1, fd: 1.1, li: 10, smoke: 0 },
-    shotgun:  { k: 0.72, up: 0.045, side: 0.01, fov: 2.4, shake: 1.6, fl: 1.65, fd: 1.7, li: 15, smoke: 2 },
-    sniper:   { k: 0.62, up: 0.05, side: 0.006, fov: 2.6, shake: 1.5, fl: 1.5, fd: 1.5, li: 14, smoke: 1 },
+    pistol:   { k: 1.5, up: 0.022, side: 0.004, fov: 0.7, shake: 0.9, fl: 0.9, fd: 1, li: 8, smoke: 0, roll: 0.05, flip: 0.1, back: 0.8, st: 0.8 },
+    revolver: { k: 1.05, up: 0.05, side: 0.006, fov: 1.6, shake: 1.3, fl: 1.3, fd: 1.4, li: 13, smoke: 1, roll: 0.085, flip: 0.2, back: 1, st: 1.15 },
+    smg:      { k: 1.7, up: 0.006, side: 0.007, fov: 0.25, shake: 0.7, fl: 0.8, fd: 0.8, li: 6, smoke: 0, roll: 0.022, flip: 0.015, back: 0.7, st: 0.75 },
+    rifle:    { k: 1.0, up: 0.012, side: 0.005, fov: 0.55, shake: 1, fl: 1, fd: 1, li: 9, smoke: 0, roll: 0.035, flip: 0.04, back: 1, st: 1 },
+    carbine:  { k: 1.15, up: 0.009, side: 0.004, fov: 0.45, shake: 0.9, fl: 0.95, fd: 1, li: 8, smoke: 0, roll: 0.03, flip: 0.03, back: 0.9, st: 0.95 },
+    battle:   { k: 0.9, up: 0.018, side: 0.006, fov: 0.75, shake: 1.15, fl: 1.1, fd: 1.1, li: 10, smoke: 0, roll: 0.045, flip: 0.06, back: 1.15, st: 1.1 },
+    shotgun:  { k: 0.72, up: 0.045, side: 0.01, fov: 2.4, shake: 1.6, fl: 1.65, fd: 1.7, li: 15, smoke: 2, roll: 0.1, flip: 0.13, back: 1.55, st: 1.5 },
+    sniper:   { k: 0.62, up: 0.05, side: 0.006, fov: 2.6, shake: 1.5, fl: 1.5, fd: 1.5, li: 14, smoke: 1, roll: 0.06, flip: 0.1, back: 1.6, st: 1.35 },
   };
+  // 12/21 손맛 2차: roll = 총이 오른쪽으로 비틀리는 정도(라디안), flip = 총구가 들리는 추가 회전, back = 뒤로 밀림 배율, st = 앞에서 본 별 불꽃 크기
   const FEEL0 = FEEL.rifle;
   // 움직임 줄이기(기기 설정 '동작 줄이기')면 화면 흔들림·시야 튐을 1/3 로
   const CALM = (() => { try { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.35 : 1; } catch (e) { return 1; } })();
@@ -4056,6 +4057,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     vmFlash.scale.set(0.2 / 0.8, 0.2 / 0.8, 1);
     vm.add(vmFlash);
     vmFlash.position.copy(vmMuzzle).add(new THREE.Vector3(0, 0, -0.012));
+    if (vmStar) { vm.add(vmStar); vmStar.position.copy(vmFlash.position); vmStar.position.z -= 0.01; }
     camera.add(vm);
     equipT = 1;
   }
@@ -4080,6 +4082,36 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     m.visible = true;
   }
   let _flashTex = null, _mA = null, _mB = null;
+  // 12/21 손맛 2차: 앞에서 본 별 모양 불꽃(꽃잎 갈래 수·길이가 다른 4장을 한 장 그림에 가로로 나란히) → 매 발 한 칸을 골라 돌려 붙임(같은 모양이 두 번 연달아 안 보이게)
+  let vmStar = null, vmStarN = 0, vmFlashAge = 0, _starTex = null;
+  function starTex() {
+    if (_starTex) return _starTex;
+    const S2 = 128, N = 4, c = document.createElement("canvas"); c.width = S2 * N; c.height = S2;
+    const g = c.getContext("2d"), h = S2 / 2;
+    g.globalCompositeOperation = "lighter";
+    let sd = 7; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let v = 0; v < N; v++) {
+      const cx = v * S2 + h, n = [5, 7, 6, 8][v], a0 = rnd() * 6.28;
+      for (let i = 0; i < n; i++) {
+        const ang = a0 + i / n * 6.283 + (rnd() - 0.5) * 0.5, len = h * (0.45 + rnd() * 0.5), wid = h * (0.07 + rnd() * 0.06);
+        g.save(); g.translate(cx, h); g.rotate(ang);
+        const lg = g.createLinearGradient(0, 0, 0, -len);
+        lg.addColorStop(0, "rgba(255,250,225,1)"); lg.addColorStop(0.4, "rgba(255,190,90,0.85)"); lg.addColorStop(1, "rgba(255,110,30,0)");
+        g.fillStyle = lg; g.beginPath(); g.moveTo(-wid, 0); g.lineTo(0, -len); g.lineTo(wid, 0); g.closePath(); g.fill(); g.restore();
+      }
+      const core = g.createRadialGradient(cx, h, 0, cx, h, h * 0.34); core.addColorStop(0, "rgba(255,255,240,1)"); core.addColorStop(0.5, "rgba(255,215,140,0.7)"); core.addColorStop(1, "rgba(255,160,60,0)");
+      g.fillStyle = core; g.fillRect(v * S2, 0, S2, S2);
+    }
+    _starTex = new THREE.CanvasTexture(c); _starTex.colorSpace = THREE.SRGBColorSpace; _starTex.repeat.set(1 / N, 1);
+    return _starTex;
+  }
+  function flashSpritesInit() {   // 판 시작 때 한 번(장면에 숨겨 두어 warmShaders 가 셰이더·그림을 미리 올림)
+    if (!vmFlash) { vmFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); vmFlash.renderOrder = 20; vmFlash.visible = false; }
+    if (!vmStar) { vmStar = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); vmStar.renderOrder = 21; vmStar.visible = false; }
+    try { renderer.initTexture(flashTex()); renderer.initTexture(starTex()); } catch (e) {}
+    if (vm) { if (!vmFlash.parent) vm.add(vmFlash); if (!vmStar.parent && vmFlash.parent) { vm.add(vmStar); vmStar.position.copy(vmFlash.position); vmStar.position.z -= 0.01; } }
+    else { if (!vmFlash.parent) { camera.add(vmFlash); vmFlash.position.set(0, 0, -3); } if (!vmStar.parent) { camera.add(vmStar); vmStar.position.set(0, 0, -3); } }
+  }
   function flashTex() {
     if (_flashTex) return _flashTex;
     const S2 = 128, c = document.createElement("canvas"); c.width = c.height = S2;
@@ -4160,6 +4192,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     holes.count = 0; holes.frustumCulled = false; holes.instanceMatrix.setUsage(THREE.DynamicDrawUsage); holes.renderOrder = 1; scene.add(holes);
     holes.userData = { i: 0, n: 0, m: new THREE.Matrix4(), o: new THREE.Object3D() };
     fx = { tracers, puffs, sparks, grenades, flashLight, flashT: 0, ti: 0, pi: 0, si: 0, casings, ci: 0, holes };
+    flashSpritesInit();   // 12/21 손맛 2차: 총구 별 불꽃도 판 시작 때
     smokeInit(); blastInit();   // 12/17: 연기·폭발 재질을 판 시작 때 장면에 넣어 둠 → warmShaders 가 미리 번역(첫 폭발 때 멈춤 없음)
   }
   function bulletHole(x, y, z, ox, oy, oz) {
@@ -4656,7 +4689,17 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       p.s.material.color.set(col); p.s.material.opacity = 0.6; p.s.material.rotation = Math.random() * 6.283;
       p.v.set((Math.random() - 0.5) * 1.6, (up || 0.8) + Math.random() * 1.2, (Math.random() - 0.5) * 1.6);
       p.life = p.max = 0.5 + Math.random() * 0.5; p.s0 = size * 0.4; p.s1 = size * (1 + Math.random());
-      p.g = -1.5; p.s.visible = true;
+      p.g = -1.5; p.a = 1; p.s.visible = true;
+    }
+  }
+  // 12/21 손맛 2차: 큰 총(샷건·저격·리볼버) 쏜 뒤 총구에서 가늘게 피어오르는 연기 한 가닥(풀에서 빌려 씀, 새 물건 없음)
+  function wisp(x, y, z, n) {
+    for (let i = 0; i < n; i++) {
+      const p = fx.puffs[fx.pi++ % fx.puffs.length];
+      p.s.position.set(x + (Math.random() - 0.5) * 0.04, y, z + (Math.random() - 0.5) * 0.04);
+      p.s.material.color.set("#e4e0d8"); p.s.material.rotation = Math.random() * 6.283;
+      p.v.set((Math.random() - 0.5) * 0.12, 0.28 + Math.random() * 0.15 + i * 0.1, (Math.random() - 0.5) * 0.12);
+      p.life = p.max = 0.9 + Math.random() * 0.4; p.s0 = 0.03; p.s1 = 0.16 + Math.random() * 0.06; p.g = 0.6; p.a = 0.5 - i * 0.12; p.s.visible = true;
     }
   }
   function spark(x, y, z, col, n, speed, size, life, grav = -6) {
@@ -4672,14 +4715,16 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     if (!vm || !fx) return;
     const c = fx.casings[fx.ci++ % fx.casings.length];
     vm.updateMatrixWorld(true);
-    c.m.position.set(0.02, 0.05, -0.15).applyMatrix4(vm.matrixWorld);
+    c.m.position.set(0.04, 0.05, -0.12).applyMatrix4(vm.matrixWorld);
     const shell = vmId === "shotgun", sp = shell ? 0.75 : 1;   // 샷건 껍데기는 무거워 덜 튐
-    c.v.set(Math.cos(yaw) * (1.6 + Math.random()) * sp + Math.sin(yaw) * 0.4, (1.8 + Math.random()) * sp, -Math.sin(yaw) * (1.6 + Math.random()) * sp + Math.cos(yaw) * 0.4);
-    c.r.set(20 + Math.random() * 20, 0, 15); c.m.rotation.set(0, yaw, 0);
-    c.shell = shell; c.col.set(shell ? "#c2412f" : "#d9a845"); c.m.scale.set(shell ? 2.1 : 1, shell ? 1.5 : 1, shell ? 2.1 : 1);
-    c.life = 0.9;
+    // 12/21 손맛 2차: 오른쪽·조금 뒤로 튀게(눈앞을 가로지르지 않게), 땅에 닿은 뒤 잠깐 남았다가 작아지며 사라짐
+    const rt = (1.7 + Math.random() * 0.9) * sp, bk = 0.25 + Math.random() * 0.3;
+    c.v.set(Math.cos(yaw) * rt + Math.sin(yaw) * bk, (1.7 + Math.random() * 0.8) * sp, -Math.sin(yaw) * rt + Math.cos(yaw) * bk);
+    c.r.set(18 + Math.random() * 22, 0, 10 + Math.random() * 10); c.m.rotation.set(0, yaw, 0);
+    c.shell = shell; c.col.set(shell ? "#c2412f" : "#d9a845"); c.k = shell ? 1.5 : 1; c.m.scale.set(c.k, shell ? 1.25 : 1, c.k);
+    c.life = c.max = 1.5; c.landed = false; c.cyc = !!(S.WEAPONS[vmId] && S.WEAPONS[vmId].cycle);
   }
-  const _liveN = new Set();
+  const _liveN = new Set(); let casTinkT = 0;
   function updateFx(dt) {
     updateBlast(dt);
     for (const t of fx.tracers) if (t.life > 0) { if (t.fresh) { t.fresh = false; continue; } t.life -= dt; if (t.life <= 0) { t.m.visible = false; continue; } const p = 1 - t.life / 0.08; tracerFit(t, p); t.m.material.opacity = 0.75 + 0.25 * (1 - p); }
@@ -4687,7 +4732,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       p.life -= dt; const k = 1 - p.life / p.max;
       p.v.y += p.g * dt * 0.2; p.s.position.addScaledVector(p.v, dt);
       const s = p.s0 + (p.s1 - p.s0) * (1 - (1 - k) * (1 - k)); p.s.scale.set(s, s, 1);
-      p.s.material.opacity = 0.55 * (1 - k);
+      p.s.material.opacity = 0.55 * (1 - k) * (p.a == null ? 1 : p.a);
       if (p.life <= 0) p.s.visible = false;
     }
     { const B = fx.sparks.batch, P = B.pos.array, C = B.col.array; let n = 0;
@@ -4706,7 +4751,9 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
         c.v.y -= 9.8 * dt; c.m.position.addScaledVector(c.v, dt);
         c.m.rotation.x += c.r.x * dt; c.m.rotation.z += c.r.z * dt;
         const gy = S.heightAt(st.world, c.m.position.x, c.m.position.z);
-        if (c.m.position.y < gy + 0.01) { c.m.position.y = gy + 0.01; c.v.multiplyScalar(0.3); c.v.y = Math.abs(c.v.y) * 0.4; }
+        if (c.m.position.y < gy + 0.01) { c.m.position.y = gy + 0.01; c.v.multiplyScalar(0.3); c.v.y = Math.abs(c.v.y) * 0.4; c.r.multiplyScalar(0.5);
+          if (!c.landed) { c.landed = true; const A = AUD(), now = performance.now(); if (!c.cyc && A && A.casing && now - casTinkT > 90 && c.m.position.distanceToSquared(camera.position) < 36) { casTinkT = now; A.casing("brass", 0); } } }
+        if (c.life < 0.3) { const q = c.life / 0.3; c.m.scale.set(c.k * q, (c.shell ? 1.25 : 1) * q, c.k * q); }   // 끝 0.3초: 작아지며 사라짐
         c.m.updateMatrix(); CI.setMatrixAt(n, c.m.matrix); CI.setColorAt(n, c.col); n++;
       }
       CI.count = n; CI.visible = n > 0; if (n) { CI.instanceMatrix.needsUpdate = true; CI.instanceColor.needsUpdate = true; }
@@ -5048,7 +5095,8 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     clearCenter(); bannerPrio = prio;
     bannerKind = kind; const e = $("banner"); e.querySelector(".b1").textContent = a; e.querySelector(".b2").textContent = b; e.classList.remove("hidden"); e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; bannerT = MOBILE && kind !== "start" ? Math.min(t, 2) : t; }   // 폰: 나침반 아래 한 줄, 2초
   let hitT = 0, hitStreak = 0, hitLastT = 0; const arSeen = [];   // arSeen: 지난 그림의 조끼 값(깨짐 알아보기)
-  function hitMarker(kind) { const h = $("hitmark"); h.className = ""; void h.offsetWidth; h.className = (kind || "") + " pop"; h.style.opacity = 1; hitT = kind === "kill" ? 0.4 : 0.22; }
+  let crossPunch = 0;   // 12/21 손맛 2차: 맞히면 조준선이 '툭' 벌어졌다 오므라듦(화면 그림만)
+  function hitMarker(kind) { const h = $("hitmark"); h.className = ""; void h.offsetWidth; h.className = (kind || "") + " pop"; h.style.opacity = 1; hitT = kind === "kill" ? 0.4 : 0.22; crossPunch = Math.min(16, crossPunch + (kind === "kill" ? 12 : kind === "head" ? 9 : 6)); }
   const _proj = { x: 0, y: 0, ok: false };
   let _pv = null;
   function project(x, y, z) {
@@ -5173,12 +5221,18 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
               const a0 = _mA.copy(vmMuzzle).applyMatrix4(vm.matrixWorld).project(camera), a1 = _mB.copy(vmMuzzle); a1.z -= 0.3; a1.applyMatrix4(vm.matrixWorld).project(camera);
               const sa = Math.atan2((a1.y - a0.y) / camera.aspect * 1, (a1.x - a0.x)) ;
               vmFlash.material.rotation = sa - Math.PI / 2 + (Math.random() - 0.5) * 0.7;
-              const k = (0.7 + Math.random() * 0.5) * FL.fl; vmFlash.scale.set(0.24 / 0.8 * k, 0.24 / 0.8 * k, 1);
+              const k = (0.7 + Math.random() * 0.5) * FL.fl; vmFlash.scale.set(0.24 / 0.8 * k * (Math.random() < 0.5 ? -1 : 1), 0.24 / 0.8 * k, 1);   // 좌우 뒤집기도 섞음
+              vmFlash.material.opacity = 1; vmFlashAge = 0;
+              if (vmStar) {   // 앞에서 본 별 불꽃: 4모양 중 지난번과 다른 것 + 아무 각도 + 크기 흔들림
+                vmStarN = (vmStarN + 1 + Math.floor(Math.random() * 3)) % 4; vmStar.material.map.offset.x = vmStarN / 4;
+                vmStar.material.rotation = Math.random() * 6.283; const ks = (0.75 + Math.random() * 0.45) * FL.st * (adsAmt > 0.5 ? 0.55 : 1);
+                vmStar.scale.set(0.13 * ks, 0.13 * ks, 1); vmStar.material.opacity = 1; vmStar.visible = true;
+              }
             }
             if (W.noEject) {} else if (!W.cycle) ejectCasing(); else setTimeout(ejectCasing, 280);   // 리볼버는 탄피를 안 뱉음
             const mw = muzzleWorld();
-            fx.flashLight.position.copy(mw); fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = FL.li; fx.flashLight.distance = 14;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
-            if (FL.smoke && adsAmt < 0.5) { const cp = Math.cos(pitch) * 0.25; puff(mw.x - Math.sin(yaw) * cp, mw.y + Math.sin(pitch) * 0.25, mw.z - Math.cos(yaw) * cp, "#d9d5cc", FL.smoke, 0.09, 0.3); }   // 큰 총은 총구에서 옅은 연기 한 줌(스프라이트 1~2개, 잠깐)
+            fx.flashLight.position.copy(mw); fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = MOBILE ? 0 : FL.li; fx.flashLight.distance = 14;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
+            if (FL.smoke && adsAmt < 0.5) { const cp = Math.cos(pitch) * 0.25; puff(mw.x - Math.sin(yaw) * cp, mw.y + Math.sin(pitch) * 0.25, mw.z - Math.cos(yaw) * cp, "#d9d5cc", FL.smoke, 0.09, 0.3); wisp(mw.x - Math.sin(yaw) * cp * 0.4, mw.y + 0.02, mw.z - Math.cos(yaw) * cp * 0.4, FL.smoke); }   // 큰 총은 총구에서 옅은 연기 한 줌(스프라이트 1~2개, 잠깐)
             for (const s of e.shots) { if (s.pen && s.kind === "collider") continue; if (W.pellets && Math.random() < 0.5) continue; tracer(mw.x, mw.y, mw.z, s.x, s.y, s.z); }
             for (const s of e.shots) if (s.kind === "collider" || s.kind === "terrain") bulletHole(s.x, s.y, s.z, e.ox, e.oy, e.oz);
             if (W.cycle) setTimeout(() => A && A.casing && A.casing(W.cycle === "pump" ? "shell" : "brass", 0.05), 300);
@@ -5204,6 +5258,10 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
           if (nearMe) for (const s of e.shots) {
             const n = e.shots.length > 1 ? 2 : 7;
             // 맞은 곳마다 다르게(12/13 BK '무기들 이펙트도 확인'): 물 = 물보라, 모래·흙 = 먼지, 나무 = 나뭇조각, 돌 = 돌가루 + 불티, 쇠·차 = 밝은 불티
+            // 12/21 손맛 2차: 맞은 곳에 '번쩍'(빛 점 1개, 0.06초) + 흙은 위로 솟는 먼지 줄기(PC만, 폰은 그리기 수 아낌) — 모두 이미 있는 풀(불티·먼지)에서 빌려 씀
+            const hard = s.kind === "veh" || (s.kind === "collider" && (IMPACT[s.tag] || "stone") !== "plant");
+            if (hard && e.shots.length < 4) spark(s.x, s.y, s.z, (IMPACT[s.tag] === "metal" || s.kind === "veh") ? "#fff6dc" : "#ffe7b8", 1, 0.1, IMPACT[s.tag] === "wood" ? 0.22 : 0.3, 0.06, 0);
+            if (!MOBILE && s.kind === "terrain" && !(s.y < 0.12 && S.heightAt(st.world, s.x, s.z) < 0.05) && (e.shots.length < 4 || Math.random() < 0.35)) puff(s.x, s.y, s.z, s.y < 2.2 ? "#d8c49a" : "#8a7956", 1, 0.3, 2.4);
             if (s.kind === "terrain" && s.y < 0.12 && S.heightAt(st.world, s.x, s.z) < 0.05) { puff(s.x, 0.05, s.z, "#f4fbff", 2, 0.5, 1.6); spark(s.x, 0.05, s.z, "#e8f6ff", n, 3.2, 0.06, 0.5, -12); }
             else if (s.kind === "terrain") { puff(s.x, s.y, s.z, s.y < 2.2 ? "#e2cf9e" : "#9d8a62", 2, 0.55); spark(s.x, s.y, s.z, s.y < 2.2 ? "#d8c08a" : "#6f5a3a", n, 3, 0.07, 0.45, -9); }
             else if (s.kind === "veh") { spark(s.x, s.y, s.z, "#fff1c4", n, 6, 0.05, 0.22, -4); spark(s.x, s.y, s.z, "#ffb04a", 2, 3, 0.07, 0.3, -6); }
@@ -5229,6 +5287,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
             const tg = st.fighters[e.tgt], brk = !e.zone && (arSeen[e.tgt] || 0) > 0 && tg && tg.armor <= 0;
             if (brk) arSeen[e.tgt] = 0;
             A && (A.hitIsle ? A.hitIsle(e.head, hitStreak, e.armor, e.pen) : A.hit(e.head, hitStreak));
+            A && A.hitTickIsle && A.hitTickIsle(e.head, e.armor && !e.head, hitStreak);   // 12/21 손맛 2차: 둔한 '퍽' 위에 또렷한 '틱'을 겹침
             if (brk) { A && A.armorBreak && A.armorBreak(); if (e.x != null) spark(e.x, e.y, e.z, "#bfe6ff", MOBILE ? 8 : 12, 3.2, 0.07, 0.5, -8); }
             else if (e.armor && !e.head) A && A.armorHit && A.armorHit();
             hitMarker(e.head ? "head" : brk ? "brk" : e.armor ? "ar" : "");
@@ -5250,7 +5309,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
           else if (st.duel) feed(`<b>${nameOf(e.att)}</b><span class="w">→</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
           else feed(`<b>${nameOf(e.att)}</b><span class="w">${wName(e.w)}${e.head ? " · 머리" : ""}</span><b>${nameOf(e.tgt)}</b>`, e.att === ME ? "me" : e.tgt === ME ? "dead" : "");
           if (e.att === ME && e.tgt !== ME) {
-            A && (A.killIsle ? A.killIsle(e.head) : A.kill(e.head)); hitMarker("kill");
+            A && (A.killIsle ? A.killIsle(e.head) : A.kill(e.head)); A && A.killTickIsle && A.killTickIsle(e.head); hitMarker("kill");
             killFlash = 1; killFlashOn = true;
             const kf = $("killflash"); if (kf) { kf.classList.toggle("head", !!e.head); kf.style.opacity = "1"; }
             fovKick = Math.min(3.5, fovKick + (e.head ? 2.2 : 1.6));
@@ -5424,10 +5483,16 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     const F = FEEL[W.id] || FEEL0;
     vmSpring.y = Math.min(F.up * 1.6, vmSpring.y + F.up * 0.5); vmSpring.vy += F.up * 14;
     vmSpring.vx += (Math.random() - 0.5) * F.side * 30;
-    fovKick = Math.min(3.2, fovKick + F.fov * CALM);
+    // 12/21 손맛 2차: 총 종류마다 다른 '탁' — 쏜 순간 바로 뒤로·위로 꺾이고(첫 그림에 보이게) 오른쪽으로 살짝 비틀린 뒤 용수철로 돌아옴. 조준 중엔 비틀림 절반
+    const ak = 1 - adsAmt * 0.5, rs = Math.random() < 0.8 ? 1 : -1;
+    vmSpring.z = Math.min(rz * 2.4, vmSpring.z + rz * 0.35 * (F.back - 0.6)); vmSpring.vz += rz * 6 * F.back;
+    vmSpring.rx = Math.min(rr * 2.2 + F.flip, vmSpring.rx + F.flip * 0.45 * ak); vmSpring.vrx += F.flip * 9 * ak;
+    vmSpring.rz = Math.max(-0.25, Math.min(0.25, vmSpring.rz - rs * F.roll * 0.4 * ak)); vmSpring.vrz -= rs * F.roll * (8 + Math.random() * 4) * ak;
+    const SH = CALM * (MOBILE ? 0.6 : 1);   // 폰은 화면이 작아 흔들림을 덜(멀미 방지)
+    fovKick = Math.min(3.2, fovKick + F.fov * SH);
     // 12/17: 총알이 가는 반동은 판(island-sim 고정 무늬, f.rcK)이 정함 → 여기선 조준에 안 들어가는 순간 '탁' 떨림만(사진기 그림)
-    viewPunch = Math.min(0.06, viewPunch + W.recPitch * 0.22 * (adsAmt > 0.5 ? 0.6 : 1) * CALM);
-    camShake = Math.min(0.3, camShake + rz * 0.25 * F.shake * CALM);
+    viewPunch = Math.min(0.06, viewPunch + W.recPitch * 0.22 * (adsAmt > 0.5 ? 0.6 : 1) * SH);
+    camShake = Math.min(0.3, camShake + rz * 0.25 * F.shake * SH);
   }
 
   // ───────── 미니맵 ─────────
@@ -5786,8 +5851,9 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     const spread = W.melee ? 0.015 : S.currentSpread(f, W);
     const halfH = innerHeight * 0.5;
     const rawGap = Math.tan(Math.min(0.45, spread)) / Math.tan(fovNow * Math.PI / 360) * halfH;
-    const targetGap = Math.max(3, Math.min(halfH * 0.34, rawGap));
-    const rate = targetGap > crossGap ? 36 : 18;
+    crossPunch = dt > 0 ? crossPunch * Math.exp(-dt * 13) : crossPunch; if (crossPunch < 0.3) crossPunch = 0;
+    const targetGap = Math.max(3, Math.min(halfH * 0.34, rawGap)) + crossPunch;
+    const rate = targetGap > crossGap ? (crossPunch > 1 ? 60 : 36) : 18;
     crossGap = dt > 0 ? crossGap + (targetGap - crossGap) * Math.min(1, dt * rate) : targetGap;
     const ch = $("crosshair");
     if (Math.abs(crossGap - lastCrossGap) >= 0.25) {
@@ -6294,7 +6360,11 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       fpAct(dt, f);   // 12/17 장전·투척·붕대·줍기·바꾸기 손동작
       actPunch(dt);   // 맨손: 잽·훅 번갈아
       updateFpRig();
-      if (vmFlashFresh) vmFlashFresh = false; else if (vmFlashT > 0 && (vmFlashT -= dt) <= 0) vmFlash.visible = false;
+      if (vmFlashFresh) vmFlashFresh = false; else if (vmFlashT > 0) {
+        vmFlashAge += dt;   // 첫 그림은 꽉 차게, 둘째 그림부터 작고 옅게 사그라듦
+        const fk = Math.max(0.25, 1 - vmFlashAge * 22); vmFlash.material.opacity = fk; if (vmStar) { vmStar.material.opacity = fk * 0.8; vmStar.scale.multiplyScalar(0.78); }
+        if ((vmFlashT -= dt) <= 0) { vmFlash.visible = false; if (vmStar) vmStar.visible = false; }
+      }
     }
     // 해 그림자: 나를 따라다님(픽셀 단위로 맞춰 떨림 방지)
     const sr = sun.shadow.camera.right * 2 / sun.shadow.mapSize.x;
@@ -6973,6 +7043,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     botHp(i) { const b = st.fighters[i]; return b ? b.hp : null; },
     advance(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { S.step(st, 1 / 60); kickRecover(1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return st.time; },
     shots() { return shotsFired; },
+    feelInfo() { const v = o => o ? { vis: o.visible, par: o.parent ? (o.parent === vm ? "vm" : o.parent.type) : null, s: +o.scale.y.toFixed(3), op: +o.material.opacity.toFixed(2), p: o.position.toArray().map(x => +x.toFixed(3)) } : null; return { flash: v(vmFlash), star: v(vmStar), spring: Object.fromEntries(Object.entries(vmSpring).map(([k, x]) => [k, +x.toFixed(3)])), cross: +crossPunch.toFixed(1), cas: fx.casings.filter(c => c.life > 0).length, light: fx.flashLight.intensity }; },   // 시험용(12/21 손맛)
     state() { if (!st || !st.world || !player) return { ready: false, started, seed: window.__isleSeed == null ? null : window.__isleSeed }; return { ready: true, seed: st.seed, mode: st.mode, duel: st.duel ? { map: st.duel.map, round: st.duel.round, stage: st.duel.stage, t: +st.duel.t.toFixed(2), rt: +st.duel.rt.toFixed(2), score: st.duel.score.slice() } : null, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
     teleport(x, z, faceX, faceZ) { player.x = x; player.z = z; player.y = S.groundAt(st.world, x, z, 99); player.vy = 0; player.fallT = 0; player.onGround = true; if (faceX != null) yaw = Math.atan2(-(faceX - x), -(faceZ - z)); return [player.x, player.y, player.z]; },
     look(y, p) { if (y != null && isFinite(y)) yaw = y; if (p != null && isFinite(p)) pitch = p; },
