@@ -4791,7 +4791,8 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       if (code === "Digit3" || code === "KeyG") fragAimStart();   // 누르는 동안 궤적, 떼면 던짐
       if (code === "Digit4") fragAimStart(null, "smoke");   // 12/16 BK: 4번 = 연막탄(같은 방식)
       if (code === "KeyH") healReq = true;   // 12/16 BK: 4번은 나중 '기타 무기' 칸(붕대는 H)
-      if (code === "KeyM") { mapBig = !mapBig; if (mapBig) { mapZoom = 1; mapT = 0; } }
+      if (code === "KeyM") setMapBig(!mapBig);
+      if (code === "Escape" && mapBig) setMapBig(false);
       if (mapBig && (code === "Equal" || code === "NumpadAdd")) { mapZoom = Math.min(4, +(mapZoom * 1.25).toFixed(2)); mapT = 0; }
       if (mapBig && (code === "Minus" || code === "NumpadSubtract")) { mapZoom = Math.max(1, +(mapZoom / 1.25).toFixed(2)); mapT = 0; }
       if (code === "KeyC" || code === "ControlLeft") crouchToggle = !crouchToggle;
@@ -4837,8 +4838,10 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     }, { passive: false });
     { const mm = $("minimap");
       let pinchD0 = 0, pinchZ0 = 1, pinchAt = 0;
-      mm.addEventListener("click", () => { if (performance.now() - pinchAt < 350) return; mapBig = !mapBig; if (mapBig) { mapZoom = 1; mapT = 0; } });
+      let tapAt = 0, tap0 = 0, tapN = 0;
+      mm.addEventListener("click", () => { if (performance.now() - pinchAt < 350 || performance.now() - tapAt < 600) return; setMapBig(!mapBig); });
       mm.addEventListener("touchstart", e => {
+        if (e.touches.length === 1) { tap0 = performance.now(); tapN = 1; } else tapN = 2;   // 12/21: 폰은 화면 터치 처리 때문에 click 이 안 올 때가 있음 → 짧은 한 손가락 탭으로 직접 열고 닫음
         if (mapBig && e.touches.length === 2) {
           e.preventDefault(); e.stopPropagation();
           pinchD0 = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
@@ -4853,7 +4856,11 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
           pinchAt = performance.now(); mapT = 0;
         }
       }, { passive: false });
-      mm.addEventListener("touchend", e => { if (e.touches.length < 2) pinchD0 = 0; });
+      mm.addEventListener("touchend", e => {
+        if (e.touches.length < 2) pinchD0 = 0;
+        if (tapN === 1 && e.touches.length === 0 && performance.now() - tap0 < 350 && performance.now() - pinchAt > 350) { e.stopPropagation(); tapAt = performance.now(); setMapBig(!mapBig); }
+        if (e.touches.length === 0) tapN = 0;
+      });
     }
     $("sens-open").addEventListener("click", e => { e.stopPropagation(); const pn = $("sens-panel"); sensPanel(!pn || pn.classList.contains("hidden")); });
     if (TOUCH) setupTouch();
@@ -4892,7 +4899,10 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
         if (t.identifier === touch.lookId) touch.lookId = null;
       }
     };
-    lk.addEventListener("touchstart", e => { e.preventDefault(); const t = e.changedTouches[0]; touch.lookId = t.identifier; touch.lx = t.clientX; touch.ly = t.clientY; }, { passive: false });
+    lk.addEventListener("touchstart", e => { e.preventDefault(); const t = e.changedTouches[0];
+      { const r = $("minimap").getBoundingClientRect(); if (started && t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom) { mapTapAt = performance.now(); return; } }   // 12/21: 폰은 보기 판이 작은 지도를 덮음 → 지도 자리 짧은 탭 = 큰 지도
+      touch.lookId = t.identifier; touch.lx = t.clientX; touch.ly = t.clientY; }, { passive: false });
+    lk.addEventListener("touchend", e => { if (mapTapAt && performance.now() - mapTapAt < 400) { const t = e.changedTouches[0], r = $("minimap").getBoundingClientRect(); if (t.clientX >= r.left - 8 && t.clientX <= r.right + 8 && t.clientY >= r.top - 8 && t.clientY <= r.bottom + 8) setMapBig(true); } mapTapAt = 0; });
     addEventListener("touchmove", e => { moveH(e); }, { passive: false });
     addEventListener("touchend", endH); addEventListener("touchcancel", endH);
     // 쏘기 버튼은 누른 채 끌면 보기도 됨
@@ -5498,7 +5508,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
   // ───────── 미니맵 ─────────
   let mapBase = null;
   function buildMinimapBase() {   // 12/21 BK '미니맵 세련되게': 높이 그늘(북서 빛)·등고선·물 깊이·물가 거품·부드러운 경계
-    const w = st.world, SZ = 384;
+    const w = st.world, SZ = (w.town || w.arena || st.duel) ? 384 : MOBILE ? 512 : 768;   // 12/21 큰 지도가 화면 가운데 크게 → 섬 바탕을 더 촘촘히
     const c = document.createElement("canvas"); c.width = c.height = SZ;
     const g = c.getContext("2d"), img = g.createImageData(SZ, SZ), H = new Float32Array(SZ * SZ);
     for (let j = 0; j < SZ; j++) for (let i = 0; i < SZ; i++) H[j * SZ + i] = S.heightAt(w, -w.MAP / 2 + (i + 0.5) / SZ * w.MAP, -w.MAP / 2 + (j + 0.5) / SZ * w.MAP);
@@ -5606,10 +5616,13 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       else if (it.hw && it.hd) rect(it.x, it.z, it.hw, it.hd, it.k === "container" ? "#2c6172" : it.k === "saunawall" || it.k === "platform" || it.k === "counter" ? "#b9844e" : it.k === "locker" ? "#b6aa92" : "#556068");
     }
   }
-  let mapT = 0;
+  let mapT = 0, mapTapAt = 0;
+  function setMapBig(b) {   // 12/21 비평 '큰 지도가 없다': 큰 지도 = 화면 가운데 크게(지도 다시 누르기·M·Esc 로 닫힘)
+    mapBig = !!b; document.body.classList.toggle("mapbig", mapBig); mapZoom = 1; mapT = 0;
+  }
   function drawMinimap(dt) {
     mapT -= dt; if (mapT > 0) return; mapT = MOBILE ? 0.12 : 0.08;   // 폰은 지도 다시 그리기를 조금 드물게(초당 8번)
-    const cv = $("minimap"), g = cv.getContext("2d"), W = 200, w = st.world;
+    const cv = $("minimap"), g = cv.getContext("2d"), W = mapBig ? Math.max(200, Math.round(cv.clientWidth || 200)) : 200, w = st.world;   // 큰 지도는 CSS 크기 그대로(글자·화살 크기 같게)
     { const cssW = cv.clientWidth || 200, bw = Math.max(200, Math.round(cssW * Math.min(2, devicePixelRatio || 1)));   // 12/21: 화면 크기×화면 밀도로 그려 또렷하게(최대 2배)
       if (cv.width !== bw) { cv.width = cv.height = bw; } g.setTransform(bw / W, 0, 0, bw / W, 0, 0); }
     const dm = st.duel ? S.duelMapOf(st) : null;
@@ -5645,10 +5658,10 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = 1; g.beginPath();
       for (let i = 1; i < n; i++) { const X = toX(x0 + i * cs), Y = toY(x0 + i * cs); g.moveTo(X, 0); g.lineTo(X, W); g.moveTo(0, Y); g.lineTo(W, Y); }
       g.stroke();
-      g.font = '700 8.5px "Noto Sans KR", sans-serif'; g.fillStyle = "rgba(255,255,255,.75)";
+      g.font = '700 11px "Noto Sans KR", sans-serif'; g.fillStyle = "rgba(255,255,255,.8)";
       for (let i = 0; i < n; i++) { const X = toX(x0 + (i + 0.5) * cs), Y = toY(x0 + (i + 0.5) * cs);
-        if (X > 8 && X < W - 8) { g.textAlign = "center"; g.fillText("ABCDEFGH"[i], X, 27); }
-        if (Y > 26 && Y < W - 26) { g.textAlign = "left"; g.fillText(String(i + 1), 4, Y + 3); } }
+        if (X > 8 && X < W - 8) { g.textAlign = "center"; g.fillText("ABCDEFGH"[i], X, 32); }
+        if (Y > 26 && Y < W - 26) { g.textAlign = "left"; g.fillText(String(i + 1), 6, Y + 4); } }
       g.textAlign = "center"; g.font = `600 ${fpx}px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif`; g.fillStyle = "#fbf6e8";
     }
     // 이름 겹침 없애기: 나와 가까운 곳부터 놓고, 이미 놓인 이름과 겹치면 점만 찍음
