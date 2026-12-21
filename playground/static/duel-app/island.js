@@ -5520,7 +5520,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       const o = k * 4; img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
     }
     g.putImageData(img, 0, 0);
-    if (!w.town && !w.arena && !st.duel && QS.get("mapshot") !== "0") { const t0 = performance.now(); if (islandShot(g, w, SZ)) { mapShotMs = Math.round(performance.now() - t0); mapBase = c; return; } }   // 실제 섬을 위에서 찍은 항공사진(실패하면 아래 그린 지도)
+    if (!w.town && !w.arena && !st.duel && QS.get("mapshot") !== "0") { const t0 = performance.now(); if (islandShot(g, w, SZ, H, img)) { mapShotMs = Math.round(performance.now() - t0); mapBase = c; return; } }   // 실제 섬을 위에서 찍은 항공사진(실패하면 아래 그린 지도)
     if (w.town) { townMapBase(g, w, SZ); mapBase = c; return; }
     if (w.arena) { arenaMapBase(g, w, SZ); mapBase = c; return; }
     const P = v => (v + w.MAP / 2) / w.MAP * SZ;
@@ -5540,7 +5540,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     mapBase = c;
   }
   let mapShotMs = -1;
-  function islandShot(g, w, SZ) {   // 12/21: 판 시작 때 한 번만. 기본 화면 버퍼 왼쪽 아래 정사각형에 그리고 곧바로 2D 지도로 옮김(같은 작업 안이라 화면엔 안 남음)
+  function islandShot(g, w, SZ, H, base) {   // 12/21: 판 시작 때 한 번만. 기본 화면 버퍼 왼쪽 아래 정사각형에 그리고 곧바로 2D 지도로 옮김(같은 작업 안이라 화면엔 안 남음)
     if (!vis || !vis.mapShot || !renderer) return false;
     const cvs = renderer.domElement, D = Math.min(cvs.width, cvs.height, 1024);
     if (D < 256) return false;
@@ -5560,6 +5560,12 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       renderer.setViewport(0, 0, D / pr, D / pr); renderer.setScissor(0, 0, D / pr, D / pr); renderer.setScissorTest(true);
       renderer.render(scene, cam);
       g.drawImage(cvs, 0, cvs.height - D, D, D, 0, 0, SZ, SZ);
+      if (H && base) {   // 바다는 위에서 보면 하늘빛에 허옇게 뜸 → 깊이 색(그린 지도)과 섞어 진한 바다·물가 띠로
+        const im = g.getImageData(0, 0, SZ, SZ), a = im.data, b = base.data;
+        for (let k = 0; k < SZ * SZ; k++) { const h = H[k]; if (h > 0.6) continue; const t = h < -1.2 ? 0.8 : Math.max(0, Math.min(0.8, (0.6 - h) / 1.8 * 0.8)), o = k * 4;
+          a[o] += (b[o] - a[o]) * t; a[o + 1] += (b[o + 1] - a[o + 1]) * t; a[o + 2] += (b[o + 2] - a[o + 2]) * t; }
+        g.putImageData(im, 0, 0);
+      }
       ok = true;
     } catch (e) { ok = false; }
     finally {
