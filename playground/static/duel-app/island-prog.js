@@ -78,7 +78,20 @@
   // ───────── 저장(망가져도 버팀) ─────────
   const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo);
-  function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0, w: 0, t: 0 }; }
+  function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0, w: 0, t: 0, ft: 0 }; }
+  // 첫 물때 배지(12/21 BK 랭킹 1단계): 공개 첫 2주(2026-12-25 00:00 ~ 2027-01-07 23:59 한국 시간)에 어느 방식이든 한 판을 끝낸 사람 → 영구 표시 ft=1.
+  //  겉표시뿐(능력·경험치와 무관). 한 번 붙으면 합치기(merge·서버 mergeIsle·사이트 MI)에서 절대 안 떨어짐.
+  const FT_FROM = Date.UTC(2026, 11, 24, 15), FT_TO = Date.UTC(2027, 0, 7, 15);   // 한국 시간 = UTC+9
+  const inFirstTide = ms => ms >= FT_FROM && ms < FT_TO;
+  // 시험용 시각 ?now=2026-12-26T12:00(한국 시간): ?seed= 시험 주소나 localhost 에서만 받음. 배지 판정에만 쓰고, 순위 기록(island-daily.js)은 늘 진짜 시계
+  function nowMs() {
+    try {
+      const q = new URLSearchParams(location.search), n = q.get("now");
+      if (n && (q.get("seed") || /^(localhost|127\.)/.test(location.hostname))) { const t = Date.parse(/(z|[+-]\d\d:?\d\d)$/i.test(n) ? n : n + "+09:00"); if (isFinite(t)) return t; }
+    } catch (e) {}
+    return Date.now();
+  }
+  const FT_MARK = '<span class="ftm" title="공개 첫 2주(12/25~1/7)에 함께한 사람">첫 물때</span>';
   // 기록 지키기(BK 12/15 '데이터가 날아가면 게임과 사이트는 망하는겁니다'): 세 곳에 둠
   //  ① isleProg(게임 쪽 저장) ② nr_bonus.isle(5락실 프로필 꾸러미 → 프로필이 있으면 서버로 동기화) ③ isleProgBak(최근 3개 사본)
   //  읽을 때는 셋을 합치고(경험치·1위·판 수는 큰 쪽, 꾸미기는 나중 것), 쓸 때도 경험치는 절대 줄이지 않음. 서버 profile.js mergeIsle 과 같은 규칙.
@@ -101,17 +114,17 @@
   let P = null;
   function sane(o) {   // 아무 값 → 깨끗한 P(모르는 것은 0)
     const p = fresh(); if (!o || typeof o !== "object") return p;
-    p.xp = num(o.xp, 0, 5000000); p.streak = num(o.streak, 0, 9999); p.top3 = num(o.top3, 0, 9999); p.day = num(o.day, 0, 99991231); p.dayWin = num(o.dayWin, 0, 1); p.n = num(o.n, 0, 1e6); p.w = num(o.w, 0, 1e6); p.t = num(o.t, 0, 9e12);
+    p.xp = num(o.xp, 0, 5000000); p.streak = num(o.streak, 0, 9999); p.top3 = num(o.top3, 0, 9999); p.day = num(o.day, 0, 99991231); p.dayWin = num(o.dayWin, 0, 1); p.n = num(o.n, 0, 1e6); p.w = num(o.w, 0, 1e6); p.t = num(o.t, 0, 9e12); p.ft = o.ft ? 1 : 0;
     const lv = levelOf(p.xp);
     if (o.eq && typeof o.eq === "object") for (const [s] of SLOTS) { const it = BY_ID[o.eq[s]]; if (it && it.slot === s && it.lv <= lv) p.eq[s] = it.id; }
     return p;
   }
-  const toIsle = p => ({ v: VERSION, xp: p.xp, lv: levelOf(p.xp), st: p.streak, t3: p.top3, w: p.w, m: p.n, eq: Object.fromEntries(SLOTS.map(([s]) => [s, p.eq[s]]).filter(e => e[1])), d: p.day, dw: p.dayWin, t: p.t });
-  const fromIsle = i => (i && typeof i === "object" ? sane({ xp: i.xp, streak: i.st, top3: i.t3, w: i.w, n: i.m, eq: i.eq, day: i.d, dayWin: i.dw, t: i.t }) : null);
+  const toIsle = p => ({ v: VERSION, xp: p.xp, lv: levelOf(p.xp), st: p.streak, t3: p.top3, w: p.w, m: p.n, eq: Object.fromEntries(SLOTS.map(([s]) => [s, p.eq[s]]).filter(e => e[1])), d: p.day, dw: p.dayWin, t: p.t, ...(p.ft ? { ft: 1 } : {}) });
+  const fromIsle = i => (i && typeof i === "object" ? sane({ xp: i.xp, streak: i.st, top3: i.t3, w: i.w, n: i.m, eq: i.eq, day: i.d, dayWin: i.dw, t: i.t, ft: i.ft }) : null);
   function merge(a, b) {   // 둘 다 P 모양
     if (!a) return b; if (!b) return a;
     const hi = b.xp > a.xp || (b.xp === a.xp && b.t >= a.t) ? b : a, nw = b.t >= a.t ? b : a;
-    const o = sane({ ...hi, xp: Math.max(a.xp, b.xp), w: Math.max(a.w, b.w), n: Math.max(a.n, b.n), t: Math.max(a.t, b.t), eq: nw.eq });
+    const o = sane({ ...hi, xp: Math.max(a.xp, b.xp), w: Math.max(a.w, b.w), n: Math.max(a.n, b.n), t: Math.max(a.t, b.t), eq: nw.eq, ft: a.ft || b.ft });
     return o;
   }
   const myPc = () => { try { return localStorage.getItem("nr_pcode") || ""; } catch (e) { return ""; } };
@@ -129,13 +142,13 @@
     P = p || fresh();
     // 다른 곳(프로필 꾸러미·사본)에서 더 큰 기록을 찾았으면 게임 쪽 저장·사본에도 바로 적어 둠(다음에 그 칸이 바뀌어도 안 잃게)
     const m0 = main && typeof main === "object" ? sane(main) : null;
-    if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w)) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
+    if (P.xp > 0 && (!m0 || P.xp > m0.xp || P.w > m0.w || (P.ft && !m0.ft))) { try { const lv = levelOf(P.xp); localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
     return P;
   }
   function save(snap) {
     P.t = Date.now();
     // 다른 창(사이트·다른 탭)이 그새 더 많이 쌓았으면 그것과 합침 → 절대 줄지 않음
-    const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.xp > P.xp || m.w > P.w || m.n > P.n) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
+    const nr = rd(NR); if (nr && nr.isle) { const m = merge(P, fromIsle(nr.isle)); if (m.ft) P.ft = 1; if (m.xp > P.xp || m.w > P.w || m.n > P.n) { const eq = P.eq; P = m; P.eq = sane({ xp: P.xp, eq }).eq; } }
     const lv = levelOf(P.xp);
     try { localStorage.setItem(KEY, JSON.stringify({ ...P, pc: myPc(), lv, unlocked: ITEMS.filter(i => i.lv <= lv).map(i => i.id) })); } catch (e) {}
     // 5락실 프로필 꾸러미: isle 칸만 고쳐 씀(코인 등 다른 칸은 그대로). 꾸러미가 깨져 읽히지 않으면 건드리지 않음
@@ -174,10 +187,11 @@
     total += bonus;
     const before = p.xp, lv0 = levelOf(before);
     p.xp = before + total; p.streak = m.streak; p.top3 = m.top3; p.n++; if (m.win) p.w++; if (m.firstWinToday) p.dayWin = 1;
+    const ftNew = !p.ft && inFirstTide(nowMs()); if (ftNew) p.ft = 1;   // 첫 물때: 기간 안에 끝낸 첫 판
     const lv1 = levelOf(p.xp);
     save(true);
     if (m.duel) recordDuel(m);
-    return { lines, total, capped, before, after: p.xp, lv0, lv1, streak: m.streak, unlocked: ITEMS.filter(i => i.lv > lv0 && i.lv <= lv1) };
+    return { lines, total, capped, before, after: p.xp, lv0, lv1, streak: m.streak, unlocked: ITEMS.filter(i => i.lv > lv0 && i.lv <= lv1), ft: !!P.ft, ftNew };
   }
   function addXp(n) { const p = load(), lv0 = levelOf(p.xp); p.xp = Math.max(0, p.xp + Math.max(0, n | 0)); save(true); badge(); return { xp: p.xp, lv0, lv: levelOf(p.xp) }; }   // 시험용: 더하기만(빼기 없음)
 
@@ -192,7 +206,7 @@
     }
     keepBtn(b);
     const p = get(), I = lvInfo(p.xp), t = p.eq.tag && BY_ID[p.eq.tag];
-    b.innerHTML = `<span class="lv">Lv ${I.lv}</span><span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? "최고 레벨" : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb">꾸미기</span>`;
+    b.innerHTML = `<span class="lv">Lv ${I.lv}</span>${p.ft ? FT_MARK : ""}<span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? "최고 레벨" : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb">꾸미기</span>`;
   }
 
   // ───────── 화면: 별명·기록 지키기(5락실 프로필 = 별명 + 복구 코드. 두 번째 프로필 체계는 만들지 않음) ─────────
@@ -328,8 +342,8 @@
     if (!res) { box.innerHTML = '<div class="xpwait">팀 결과가 나오면 경험치가 들어와요</div>'; return; }
     const i0 = lvInfo(res.before), i1 = lvInfo(res.after), up = res.lv1 > res.lv0;
     box.innerHTML = `<div class="xprow">${res.lines.map(l => `<span class="${l.pct ? "mul" : l.bonus ? "bon" : ""}">${esc(l.label)} <b>+${l.v}${l.pct ? ` (${l.pct}%)` : ""}</b></span>`).join("")}</div>
-      <div class="xpbar"><span class="lv">Lv <b>${i0.lv}</b></span><span class="pb"><i style="width:${(i0.k * 100).toFixed(1)}%"></i></span><span class="tot">+${res.total} XP</span></div>
-      <div class="xpup hidden"></div>`;
+      <div class="xpbar"><span class="lv">Lv <b>${i0.lv}</b></span>${get().ft ? FT_MARK : ""}<span class="pb"><i style="width:${(i0.k * 100).toFixed(1)}%"></i></span><span class="tot">+${res.total} XP</span></div>
+      ${res.ftNew ? '<div class="xpft"><b>첫 물때</b> 표시를 받았어요 · 공개 첫 2주에 함께한 사람에게만 남아요</div>' : ""}<div class="xpup hidden"></div>`;
     const bar = box.querySelector(".pb i"), lvb = box.querySelector(".lv b"), upEl = box.querySelector(".xpup");
     // 막대가 차오름: 레벨이 오르면 끝까지 채우고 다음 레벨에서 다시
     let lvNow = i0.lv; const steps = [];
@@ -354,7 +368,7 @@
 
   // 다른 창(5락실 페이지가 서버에서 받아 합친 기록 등)이 저장소를 바꾸면 다시 읽음
   addEventListener("storage", e => { if (e.key === KEY || e.key === NR || e.key === null) { load(); badge(); fire(); } });
-  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, get, load, equip, merge, toIsle, fromIsle, cosCode, parseCos, myCos, award, addXp, duelHist, badge, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
+  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
   load();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", badge); else badge();
 })();
