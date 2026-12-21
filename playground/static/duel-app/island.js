@@ -56,7 +56,8 @@
   // 보는 사람과 적 사이 거리로만 정해짐(모든 사람에게 같음). 섬은 TOWN_LOOK.on = 0 이라 그대로.
   const TOWN_LOOK = { on: 0 }, TOP_U = new Map();
   function rigTop(rimU) { let u = TOP_U.get(rimU); if (!u) TOP_U.set(rimU, u = { value: 0 }); return u; }
-  function farLook(rimU, liftU, cd) { const u = rigTop(rimU); if (!TOWN_LOOK.on) { u.value = 0; return; } const k = Math.min(1, Math.max(0, (cd - 25) / 5)); rimU.value += 0.35 * k; liftU.value = 0.25 * k; u.value = 0.32 * k; }
+  // 12/22 재채점 '40m 적이 풀색에 묻혀 거의 안 보임': 섬에서도 켬(풀·나무 배경이 어수선해 세기 1.3). 40m 밖은 밝기·윗면 빛을 조금 더(70m 에서 최대) — 멀수록 몸이 몇 화소뿐이라 색 대비로만 보임
+  function farLook(rimU, liftU, cd) { const u = rigTop(rimU), K = TOWN_LOOK.on; if (!K) { u.value = 0; return; } const k = Math.min(1, Math.max(0, (cd - 25) / 5)) * K, k2 = Math.min(1, Math.max(0, (cd - 40) / 30)) * K; rimU.value += 0.35 * k + 0.4 * k2; liftU.value = 0.25 * k + 0.25 * k2; u.value = 0.32 * k + 0.25 * k2; }
   const RIM_C = { value: null };   // 적 테두리 빛 색·세기(변형마다: 어두운 새벽·비안개에서도 30m 적이 보이게)
   const FOG_CAP = 0.0068;          // 안개 위 한도: 120m 에서 물체가 반쯤(≈50%) 보임(가장 낮은 단계·비안개 모두)
   let started = false, inMatch = false, assetsReady = false, startingMatch = false, bg3dReady = false, botsOn = QS.get("bots") !== "0";
@@ -1060,7 +1061,7 @@ ${orig}
     sun.position.copy(vis.sunDir).multiplyScalar(120);
     { const L = vis.look; hemi.color.set(L.sky); hemi.groundColor.set(L.gnd); hemi.intensity = L.hemiI; sun.color.set(L.sun); sun.intensity = L.sunI; fillL.color.set(L.fill); fillL.intensity = L.fillI; renderer.toneMappingExposure = L.exp;
       (RIM_C.value || (RIM_C.value = new THREE.Vector3())).set(L.rim[0], L.rim[1], L.rim[2]).multiplyScalar(L.rimK); }
-    TOWN_LOOK.on = (vis.town && !st.duel) ? 1 : 0; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터 먼 적 강조(결투 모드에선 가까우므로 끔)
+    TOWN_LOOK.on = st.duel ? 0 : vis.town ? 1 : 1.3; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터 먼 적 강조(결투 모드에선 가까우므로 끔)
     for (const f of st.fighters) addFighterVis(f);
     // 12/19 10차: 판 시작 멈춤 제거 — 가까운 줍는 물건만 먼저 만들고(약한 기기 24m / 일반 75m), 먼 물건은 가까워질 때 프레임당 2개씩 지연 생성
     const pR0 = isLowDev() ? 24 : 75;
@@ -3352,7 +3353,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       const side = new THREE.Group(); side.add(hold);
       if (sz.y > sz.z && sz.y > sz.x) hold.rotation.x = Math.PI / 2; else if (sz.x > sz.z) hold.rotation.y = Math.PI / 2;
       side.rotation.z = Math.PI / 2 - 0.08;   // 옆으로 눕힘(옆모습이 위로) — 손잡이·탄창 때문에 살짝 기움
-      const g = new THREE.Group(); g.add(side); g.scale.setScalar(1.1);
+      const g = new THREE.Group(); g.add(side); g.scale.setScalar(w === "pistol" || w === "revolver" ? 1.5 : 1.3);   // 12/22 재채점: 3m 에서도 어두운 덩어리 → 조금 키움(권총류 1.5배, 긴 총 1.3배. 예전 1.1배)
       try { window.ISLE_WORLD.mergeByMat(g); } catch (e) {}
       return g;
     }
@@ -5625,7 +5626,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     let rel = ang - yaw; // 0 = 앞
     const d = document.createElement("div"); d.className = "hurt";
     d.style.transform = `rotate(${-rel}rad)`;
-    $("hurt-layer").appendChild(d); setTimeout(() => d.remove(), 1000);
+    $("hurt-layer").appendChild(d); setTimeout(() => d.remove(), 1350);   // 12/22: 0.45초 또렷하다가 사라짐(예전엔 바로 흐려져 방향을 못 읽음)
   }
   const DIR8 = ["앞쪽", "오른쪽 앞", "오른쪽", "오른쪽 뒤", "뒤쪽", "왼쪽 뒤", "왼쪽", "왼쪽 앞"];
   function relDirText(fromX, fromZ) {
@@ -5740,7 +5741,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
             }
             if (W.noEject) {} else if (!W.cycle) ejectCasing(); else setTimeout(ejectCasing, 280);   // 리볼버는 탄피를 안 뱉음
             const mw = muzzleWorld();
-            fx.flashLight.position.copy(mw); fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = MOBILE ? 0 : FL.li; fx.flashLight.distance = 14; GN_FLASH.value = MOBILE ? 0 : 1;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
+            fx.flashLight.position.copy(mw); fx.flashT = 0.02 * FL.fd; fx.flashFresh = true; fx.flashLight.intensity = MOBILE ? 0 : FL.li * 0.55; fx.flashLight.distance = 10;   /* 12/22 재채점: 불빛이 벽 전체를 주황으로 덮음 → 세기 0.55배, 닿는 거리 14→10m */ GN_FLASH.value = MOBILE ? 0 : 1;   // 쏠 때 주변을 한 프레임 밝힘(총마다 세기 다름)
             if (FL.smoke && adsAmt < 0.5) { const cp = Math.cos(pitch) * 0.25; puff(mw.x - Math.sin(yaw) * cp, mw.y + Math.sin(pitch) * 0.25, mw.z - Math.cos(yaw) * cp, "#d9d5cc", FL.smoke, 0.09, 0.3); wisp(mw.x - Math.sin(yaw) * cp * 0.4, mw.y + 0.02, mw.z - Math.cos(yaw) * cp * 0.4, FL.smoke); }   // 큰 총은 총구에서 옅은 연기 한 줌(스프라이트 1~2개, 잠깐)
             for (const s of e.shots) { if (s.pen && s.kind === "collider") continue; if (W.pellets && Math.random() < 0.5) continue; tracer(mw.x, mw.y, mw.z, s.x, s.y, s.z); }
             for (const s of e.shots) if (s.kind === "collider" || s.kind === "terrain") bulletHole(s.x, s.y, s.z, e.ox, e.oy, e.oz);
@@ -6645,7 +6646,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
           tagList.push({ fv, x: p.x, y: p.y, d: dist });
           if (!fv.tagCol) { fv.tagCol = true; fv.tag.style.setProperty("--c", teamCol(f)); }
           fv.tag.classList.toggle("far", dist > 30);
-          fv.tag.style.opacity = dist < 45 ? 1 : Math.max(0, 1 - (dist - 45) / 25);
+          fv.tag.style.opacity = dist < 55 ? 1 : Math.max(0, 1 - (dist - 55) / 15);   // 12/22: 색 점이 55m 까지 또렷(예전 45m 부터 흐려짐). 보이는 거리(70m)는 그대로
           fv.hpShowT -= dt;
           fv.tagHpBox.style.display = fv.hpShowT > 0 ? "" : "none";
           if (fv.hpShowT > 0) fv.tagHp.style.width = f.hp + "%";
@@ -6655,10 +6656,15 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     // 이름표 겹침: 가까운 사람 먼저, 이미 놓인 것과 60px 안이면 위로 16px씩 밀기
     tagList.sort((a, b) => a.d - b.d);
     const bnR = bannerT > 0 ? $("banner").getBoundingClientRect() : null;
+    const cmR = centerT > 0 ? $("center-msg").getBoundingClientRect() : null;   // 12/22: '처치! 이름' 큰 글자와 이름표가 겹치지 않게
     for (let i = 0; i < tagList.length; i++) {
       const t = tagList[i];
       for (let n = 0; n < 4; n++) { let hit = false; for (let j = 0; j < i; j++) { const o = tagList[j]; if (Math.abs(o.x - t.x) < 60 && Math.abs(o.y - t.y) < 16) { t.y -= 16; hit = true; } } if (!hit) break; }
       if (bnR && t.y > bnR.top - 4 && t.y - 34 < bnR.bottom + 4 && Math.abs(t.x - (bnR.left + bnR.right) / 2) < (bnR.right - bnR.left) / 2 + 40) t.y = bnR.bottom + 40;   // 알림 띠와 겹치면 이름표를 띠 아래로
+      if (cmR && cmR.width > 0 && t.y > cmR.top - 6 && t.y - 34 < cmR.bottom + 6 && Math.abs(t.x - (cmR.left + cmR.right) / 2) < (cmR.right - cmR.left) / 2 + 50) {
+        if (t.d >= 1e3) { t.fv.tag.style.display = "none"; continue; }   // 방금 쓰러진 사람의 '이름 · 탈락'은 큰 글자가 이미 말해 줌 → 숨김
+        t.y = cmR.bottom + 40;
+      }
       t.fv.tag.style.left = t.x.toFixed(0) + "px"; t.fv.tag.style.top = t.y.toFixed(0) + "px";
     }
     tagList.length = 0;
@@ -6680,7 +6686,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     scene.add(farBeams); return farBeams;
   }
   // 12/21: 빛기둥은 가늘고 옅게 — 멀리선 찾기 쉽게, 다가가면(3~12m) 사라져 땅에 놓인 물건만 보임
-  const beamK = u => u.beam.scale.y > 2 ? 0.52 : 0.3;   // 12/21 감독: 가는 기둥이라 예전(0.45/0.2)보다 조금 세게 — 6m 밖에서 물건 자리가 한눈에
+  const beamK = u => u.beam.scale.y > 2 ? 0.62 : 0.36;   // 12/21 감독: 가는 기둥이라 예전(0.45/0.2)보다 조금 세게 — 6m 밖에서 물건 자리가 한눈에
   function updatePickups(t) {
     const cp = camera.position, fb = farBeamMesh(), mt = _fbMat || (_fbMat = new THREE.Matrix4()), cc = _fbCol || (_fbCol = new THREE.Color());
     let nFar = 0; nPed = 0;
@@ -6705,7 +6711,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       if (pi && fb && nFar < 900 && nPed < 400) {
         if (fade > 0.01) { m.updateMatrix(); u.beam.updateMatrix(); mt.multiplyMatrices(m.matrix, u.beam.matrix); fb.setMatrixAt(nFar, mt); cc.copy(u.beam.material.color).multiplyScalar(u.beam.material.opacity); fb.setColorAt(nFar, cc); nFar++; }
         m.updateMatrix(); u.ped.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ped.matrix); pi.ped.setMatrixAt(nPed, mt);
-        if (u.ring) { u.ring.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ring.matrix); pi.ring.setMatrixAt(nPed, mt); cc.copy(u.ring.material.color).multiplyScalar(0.08 + 0.5 * Math.min(1, Math.max(0, (d - 2) / 7))); pi.ring.setColorAt(nPed, cc); }   // 빛 원: 가까이선 옅게
+        if (u.ring) { u.ring.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ring.matrix); pi.ring.setMatrixAt(nPed, mt); cc.copy(u.ring.material.color).multiplyScalar(0.24 + 0.36 * Math.min(1, Math.max(0, (d - 2) / 7))); pi.ring.setColorAt(nPed, cc); }   // 빛 원: 가까이선 옅게
         else pi.ring.setMatrixAt(nPed, mt.makeScale(0, 0, 0));
         nPed++; u.beam.visible = false; u.ped.visible = false; if (u.ring) u.ring.visible = false;
       }

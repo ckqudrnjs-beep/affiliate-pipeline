@@ -47,7 +47,7 @@ body { background: radial-gradient(ellipse at 50% 30%, #1d4250 0%, #0d1b22 70%);
 #banner .b1 { font-size: 26px; font-weight: 900; color: #bff7ff; letter-spacing: 1px; text-shadow: 0 2px 10px rgba(0, 0, 0, .4); }
 #banner .b2 { font-size: 15px; color: #fff; opacity: .9; margin-top: 2px; }
 @keyframes bannerIn { from { opacity: 0; transform: translate(-50%, -10px); } }
-#center-msg { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); font-size: 24px; font-weight: 900; color: #ffd36b; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); text-align: center; opacity: 0; transition: opacity .25s; }
+#center-msg { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); font-size: 24px; font-weight: 900; color: #ffd36b; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); text-align: center; opacity: 0; transition: opacity .25s; }
 #center-msg.on { opacity: 1; }
 #center-msg small { display: block; font-size: 15px; color: #fff; font-weight: 600; }
 
@@ -77,10 +77,10 @@ body { background: radial-gradient(ellipse at 50% 30%, #1d4250 0%, #0d1b22 70%);
 .tag .hp i { display: block; height: 100%; background: #ff7a5c; }
 .tag.out { color: #ffb4a3; font-size: 15px; }
 .hurt { position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; border: 5px solid transparent; border-top-color: rgba(255, 90, 60, .9); animation: hurtFade 1s ease-out forwards; }
-@keyframes hurtFade { to { opacity: 0; } }
+@keyframes hurtFade { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
 
-#scope { position: absolute; inset: 0; background: radial-gradient(circle at center, transparent 0, transparent 33vh, rgba(0, 0, 0, .96) calc(33vh + 2px)); }
-#scope .ring { position: absolute; left: 50%; top: 50%; width: 66vh; height: 66vh; margin: -33vh 0 0 -33vh; border-radius: 50%; border: 3px solid #111; background: linear-gradient(#111, #111) center / 100% 1px no-repeat, linear-gradient(#111, #111) center / 1px 100% no-repeat; }
+#scope { position: absolute; inset: 0; background: radial-gradient(circle at center, transparent 0, transparent 41vh, rgba(0, 0, 0, .96) calc(41vh + 2px)); }
+#scope .ring { position: absolute; left: 50%; top: 50%; width: 82vh; height: 82vh; margin: -41vh 0 0 -41vh; border-radius: 50%; border: 3px solid #111; background: linear-gradient(#111, #111) center / 100% 1px no-repeat, linear-gradient(#111, #111) center / 1px 100% no-repeat; }
 #scope .ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #ff5040; }
 
 #prompt { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; font-size: 15px; }
@@ -291,7 +291,7 @@ body:not(.mob) #btn-start { min-width: 280px; min-height: 72px; font-size: 28px;
 
 /* ── 라운드 4 고침 ── */
 /* 맞은 방향: 쏜 쪽을 가리키는 굵은 호(지름 340px, 0.8초) */
-.hurt { width: 340px; height: 340px; margin: -170px 0 0 -170px; border-width: 12px; border-top-color: rgba(255, 70, 45, .95); filter: drop-shadow(0 0 8px rgba(255, 60, 40, .9)); animation: hurtFade .8s ease-out forwards; }
+.hurt { width: 340px; height: 340px; margin: -170px 0 0 -170px; border-width: 12px; border-top-color: rgba(255, 70, 45, .95); filter: drop-shadow(0 0 8px rgba(255, 60, 40, .9)); animation: hurtFade 1.3s ease-out forwards; }
 /* 휴대폰: 체력·방어 칸을 앉기 버튼에서 떼어 왼쪽으로, 폭 줄임 */
 body.mob #status { right: 300px; width: 170px; }
 /* 왼쪽 아래 키 안내: 20초 뒤 흐리게 */
