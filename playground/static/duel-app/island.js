@@ -1785,6 +1785,33 @@ ${orig}
   // 12/13 Meshy 병사(models/island/soldier-m.glb, 우리가 Meshy 로 만든 모델): 군복·헬멧·멜빵·주머니·장화·장갑이 모델에 있어 코드 장비 없이 완장만 붙임.
   // Mixamo 뼈대(손가락 뼈 없음) → 마네킹 동작을 '뼈 방향 맞춤' 재지정으로 옮김(dressMeshy). ?char=old 면 예전 soldier.glb, 새 파일을 못 불러와도 예전 것으로.
   let SOLDIER = null, SOLDIER_MIX = false;
+  // 12/21 '거울 조각' 금속 군복: soldier-m.glb 에는 법선이 없어 GLTFLoader 가 면마다 평평하게(flatShading) 칠했다 → 삼각형마다 반사가 따로 번쩍임.
+  // 불러올 때 한 번만, 같은 자리 꼭짓점(UV 이음매로 갈라진 것 포함)을 묶어 넓이·각도 가중 평균 법선을 만들고 flatShading 을 끈다. UV·뼈 가중치·삼각형 수는 그대로.
+  function smoothSoldierNormals(root) {
+    root.traverse(o => {
+      const g = o.isMesh && o.geometry; if (!g || g.attributes.normal || !g.attributes.position) return;
+      const pa = g.attributes.position, ix = g.index, n = pa.count, nt = (ix ? ix.count : n) / 3;
+      const P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { P[i * 3] = pa.getX(i); P[i * 3 + 1] = pa.getY(i); P[i * 3 + 2] = pa.getZ(i); }
+      const ids = new Map(), gid = new Uint32Array(n); let ng = 0;
+      for (let i = 0; i < n; i++) { const k = P[i * 3] + "," + P[i * 3 + 1] + "," + P[i * 3 + 2]; let id = ids.get(k); if (id === undefined) { id = ng++; ids.set(k, id); } gid[i] = id; }
+      const acc = new Float32Array(ng * 3), e = [0, 0, 0, 0, 0, 0, 0, 0, 0];
+      for (let t = 0; t < nt; t++) {
+        const v = [ix ? ix.getX(t * 3) : t * 3, ix ? ix.getX(t * 3 + 1) : t * 3 + 1, ix ? ix.getX(t * 3 + 2) : t * 3 + 2];
+        for (let k = 0; k < 3; k++) { const a = v[k] * 3, b = v[(k + 1) % 3] * 3; e[k * 3] = P[b] - P[a]; e[k * 3 + 1] = P[b + 1] - P[a + 1]; e[k * 3 + 2] = P[b + 2] - P[a + 2]; }
+        let nx = e[1] * e[5] - e[2] * e[4], ny = e[2] * e[3] - e[0] * e[5], nz = e[0] * e[4] - e[1] * e[3];   // 면 법선(길이 = 넓이×2)
+        const nl = Math.hypot(nx, ny, nz); if (!(nl > 0)) continue;
+        for (let k = 0; k < 3; k++) {   // 꼭짓점 안쪽 각으로도 가중(가늘고 긴 삼각형이 법선을 끌고 가지 않게)
+          const a = k * 3, b = ((k + 2) % 3) * 3, la = Math.hypot(e[a], e[a + 1], e[a + 2]), lb = Math.hypot(e[b], e[b + 1], e[b + 2]);
+          const ang = la > 0 && lb > 0 ? Math.acos(Math.max(-1, Math.min(1, -(e[a] * e[b] + e[a + 1] * e[b + 1] + e[a + 2] * e[b + 2]) / (la * lb)))) : 0;
+          const w = ang * Math.sqrt(nl) / nl, q = gid[v[k]] * 3; acc[q] += nx * w; acc[q + 1] += ny * w; acc[q + 2] += nz * w;
+        }
+      }
+      const N = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { const q = gid[i] * 3, l = Math.hypot(acc[q], acc[q + 1], acc[q + 2]) || 1; N[i * 3] = acc[q] / l; N[i * 3 + 1] = acc[q + 1] / l; N[i * 3 + 2] = acc[q + 2] / l; }
+      g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && m.flatShading) { m.flatShading = false; m.needsUpdate = true; }
+    });
+  }
   function preloadSoldier() {
     return new Promise(res => {
       try {
@@ -1792,7 +1819,7 @@ ${orig}
         const L = new window.THREE_EXT.GLTFLoader();
         const old = () => L.load("models/island/soldier.glb", g => { SOLDIER = g; res(g); }, undefined, () => res(null));
         if (QS.get("char") === "old") return old();
-        L.load("models/island/soldier-m.glb?v=20261213_1", g => { SOLDIER = g; SOLDIER_MIX = true; res(g); }, undefined, old);
+        L.load("models/island/soldier-m.glb?v=20261213_1", g => { try { smoothSoldierNormals(g.scene); } catch (e) { console.warn("soldier normals", e); } SOLDIER = g; SOLDIER_MIX = true; res(g); }, undefined, old);
       } catch (e) { res(null); }
     });
   }
