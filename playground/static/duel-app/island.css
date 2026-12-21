@@ -773,3 +773,8 @@ body.mob.deadview #status, body.mob.deadview #weapons { visibility: hidden; }
 /* 12/21: 맨손일 때 탄 숫자 대신 '맨손' 글자(작게) */
 #ammo b.bare { font-size: 20px; font-weight: 800; letter-spacing: 1px; }
 body.mob #ammo b.bare { font-size: 14px; }
+
+/* 12/21 큰 지도: 화면 가운데 크게(지도 다시 누르기·M·Esc 로 닫힘) */
+body.mapbig #minimap { position: fixed; z-index: 60; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(76vh, 76vw); height: min(76vh, 76vw); border-radius: 18px; box-shadow: 0 0 0 2px rgba(6, 18, 24, .6), 0 0 0 100vmax rgba(4, 12, 16, .45), 0 10px 40px rgba(0, 0, 0, .5); }
+body.mob.mapbig #minimap { width: min(84vh, 70vw); height: min(84vh, 70vw); }
+body.mapbig #touch, body.mapbig #touch * { pointer-events: none !important; }   /* 큰 지도 동안 터치는 지도로(두 손가락 확대·탭으로 닫기) */
