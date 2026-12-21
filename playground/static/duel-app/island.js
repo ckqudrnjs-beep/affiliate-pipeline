@@ -3499,6 +3499,7 @@ float clRough(float r0) {
     // 12/16 비평 r4 '2층 계단 위 빛기둥 둘(흰·파랑)이 겹침': 1m 안에 빛기둥이 이미 있으면(총 옆 탄약 등) 하나만 — 먼저 놓인 것이 주워지면 되살림
     if (u.beam) { u.beamY = u.beam.scale.y; pickupVis.forEach((o, id) => { const v = o.userData; if (!u.beamOff && v.beam && !v.beamOff && Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1.0 && Math.abs(o.position.y - p.y) < 0.6) { u.beamOff = id; u.beam.scale.y = 0.0001; } }); }
     // 12/21: 물건 모양은 종류별 본을 복사(본을 만들 때 재질마다 이미 합침) — 물건마다 합치기·기하 만들기 없음
+    u.ico = ICO_KEYS.indexOf(p.kind === "weapon" ? p.w : p.kind);   // 12/22: 종류 그림 딱지 칸(없으면 -1 = 안 띄움)
     scene.add(m);
     pickupVis.set(p.id, m);
   }
@@ -4879,7 +4880,7 @@ float clRough(float r0) {
     const grenades = new Map();
     const flashLight = new THREE.PointLight("#ffc070", 0, 14, 2); scene.add(flashLight);
     const casings = [], nCs = ld ? 6 : 16;
-    const cGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.028, 6), cMat = new THREE.MeshStandardMaterial({ color: "#d9a845", metalness: 0.8, roughness: 0.3 });
+    const cGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.028, 6), cMat = new THREE.MeshStandardMaterial({ color: "#d9a845", metalness: 0.7, roughness: 0.48 });   // 12/22 재채점2 '탄피가 너무 크고 빛남' → 덜 번쩍이게
     cMat.color.set("#ffffff");
     const cInst = new THREE.InstancedMesh(cGeo, cMat, nCs); cInst.count = 0; cInst.visible = false; cInst.frustumCulled = false; cInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     cInst.setColorAt(0, new THREE.Color()); scene.add(cInst);
@@ -5422,7 +5423,7 @@ float clRough(float r0) {
     const rt = (1.7 + Math.random() * 0.9) * sp, bk = 0.25 + Math.random() * 0.3;
     c.v.set(Math.cos(yaw) * rt + Math.sin(yaw) * bk, (1.7 + Math.random() * 0.8) * sp, -Math.sin(yaw) * rt + Math.cos(yaw) * bk);
     c.r.set(18 + Math.random() * 22, 0, 10 + Math.random() * 10); c.m.rotation.set(0, yaw, 0);
-    c.shell = shell; c.col.set(shell ? "#c2412f" : "#d9a845"); c.k = shell ? 1.5 : 1; c.m.scale.set(c.k, shell ? 1.25 : 1, c.k);
+    c.shell = shell; c.col.set(shell ? "#c2412f" : "#b98f3a"); c.k = shell ? 1.3 : 0.8; c.m.scale.set(c.k, shell ? 1.25 : 1, c.k);   // 12/22: 눈앞을 지나는 탄피가 굵어 보임 → 가늘게·조금 어둡게
     c.life = c.max = 1.5; c.landed = false; c.cyc = !!(S.WEAPONS[vmId] && S.WEAPONS[vmId].cycle);
   }
   const _liveN = new Set(); let casTinkT = 0;
@@ -6642,7 +6643,7 @@ float clRough(float r0) {
       if (MOBILE && $("tb-use").textContent !== "줍기") $("tb-use").textContent = "줍기";
       const W = S.WEAPONS[near.w], T = S.TIERS[near.tier || 0];
       const cur = f.slots[S.slotOf(near.w)];   // 12/16: 주운 총은 제 칸(주무기/보조무기)의 총과 바뀜
-      const swap = cur ? ` <span style="opacity:.7">(${S.WEAPONS[cur.w].kind}와 바꾸기)</span>` : "";
+      const swap = cur ? ` <span style="opacity:.7">(${S.WEAPONS[cur.w].kind}${wa(S.WEAPONS[cur.w].kind)} 바꾸기)</span>` : "";   // 12/22: 받침 있으면 '과'(권총과), 없으면 '와'(리볼버와)
       setHTML("prompt", `${MOBILE ? "" : "<kbd>E</kbd>"}줍기 · <span class="tier" style="color:${T.color}">${T.name}</span> ${W.kind} <span style="opacity:.65;font-size:.85em">${W.name}</span>${swap}`);
       pe.classList.remove("hidden");
       if (MOBILE) $("tb-use").classList.remove("hidden");
@@ -6898,6 +6899,7 @@ float clRough(float r0) {
   }
   const tagList = [], pendTr = []; let _trP = null;
   // 먼 빛기둥은 한 번에(인스턴스 하나): 섬 1.7배로 물건이 약 2.9배 → 물건마다 그리면 호출이 수백 개(12/13)
+  const wa = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "과" : "와"; };
   let farBeams = null, _fbMat = null, _fbCol = null;
   function farBeamMesh() {
     if (farBeams || !pickGeo) return farBeams;
@@ -6910,9 +6912,15 @@ float clRough(float r0) {
   const beamK = u => u.beam.scale.y > 2 ? 0.62 : 0.36;   // 12/21 감독: 가는 기둥이라 예전(0.45/0.2)보다 조금 세게 — 6m 밖에서 물건 자리가 한눈에
   function updatePickups(t) {
     const cp = camera.position, fb = farBeamMesh(), mt = _fbMat || (_fbMat = new THREE.Matrix4()), cc = _fbCol || (_fbCol = new THREE.Color());
-    let nFar = 0; nPed = 0;
+    let nFar = 0; nPed = 0; nIco = 0; const pk = pickIcons();
     pickupVis.forEach(m => {
       const u = m.userData, d = m.position.distanceTo(cp);
+      if (d > 1.7 && d < 14.5 && u.ico >= 0 && nIco < 96) {   // 종류 그림 딱지: 1.7~2.6m 에서 나타나고 11.5~14.5m 에서 사라짐. 멀수록 조금 크게(10m 에서도 읽히게)
+        const fa = Math.min(1, (d - 1.7) / 0.9) * Math.min(1, (14.5 - d) / 3), k = Math.min(2.1, Math.max(1, d / 5.5)) * 0.34;
+        mt.compose(_icoP.set(m.position.x, m.position.y + 0.36 + 0.035 * d, m.position.z), camera.quaternion, _icoS.set(k, k, k)); pk.mesh.setMatrixAt(nIco, mt);
+        pk.mesh.setColorAt(nIco, _icoC.copy(u.beam ? u.beam.material.color : _icoW).lerp(_icoW, 0.45));
+        pk.cell.setXYZ(nIco, u.ico % 4, 3 - (u.ico >> 2), fa * 0.92); nIco++;
+      }
       // 렉 줄이기(12/13): 멀리 있는 물건은 빛기둥만(물건·그늘은 가까이서만) — 먼 빛기둥은 모아서 한 번에 그림
       const near = d < (MOBILE ? 26 : 32);
       m.visible = d < 140 && (near || !fb);
@@ -6938,6 +6946,7 @@ float clRough(float r0) {
       }
     });
     if (fb) { fb.count = nFar; fb.instanceMatrix.needsUpdate = true; if (fb.instanceColor) fb.instanceColor.needsUpdate = true; fb.visible = nFar > 0; }
+    pk.mesh.count = nIco; pk.mesh.visible = nIco > 0; if (nIco) { pk.mesh.instanceMatrix.needsUpdate = true; pk.mesh.instanceColor.needsUpdate = true; pk.cell.needsUpdate = true; }
     if (pedI) { for (const k of ["ped", "ring"]) { const q = pedI[k]; q.count = nPed; q.visible = nPed > 0; q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; } }
   }
   let pedI = null, nPed = 0;
@@ -6952,6 +6961,40 @@ float clRough(float r0) {
       scene.add(ped, ring); pedI = { ped, ring };
     }
     return pedI;
+  }
+  // 12/22 재채점2 '바닥 물건이 3m 에서도 작고 어둡고 10m 에선 가는 빛기둥만': 2~14m 안 물건 위에 종류 그림 딱지(등급 색)를 띄움.
+  // 한 장 그림(4×4칸)에 총 8자루·콩알탄·연막탄·붕대·조끼·탄약을 그려 두고 인스턴스로 한 번에 그림(그리기 +1). 벽 뒤 물건은 가려짐(깊이 검사).
+  const ICO_KEYS = ["pistol", "revolver", "smg", "carbine", "rifle", "battle", "shotgun", "sniper", "frag", "smoke", "bandage", "vest", "ammo"];
+  const ICO_EXTRA = {
+    bandage: '<svg viewBox="0 0 120 42"><rect x="44" y="6" width="32" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path fill="currentColor" d="M56 11h8v6h6v8h-6v6h-8v-6h-6v-8h6z"/></svg>',
+    vest: '<svg viewBox="0 0 120 42"><path fill="currentColor" d="M44 4h9c1 5 4 8 7 8s6-3 7-8h9l4 9-5 4v19c-6 3-24 3-30 0V17l-5-4z"/></svg>',
+    ammo: '<svg viewBox="0 0 120 42"><g fill="currentColor"><path d="M40 36V16c0-5 2-9 5-12 3 3 5 7 5 12v20z"/><path d="M55 36V16c0-5 2-9 5-12 3 3 5 7 5 12v20z"/><path d="M70 36V16c0-5 2-9 5-12 3 3 5 7 5 12v20z"/></g></svg>'
+  };
+  let pickIco = null, nIco = 0, _icoP = null, _icoS = null, _icoC = null, _icoW = null;   // THREE 는 늦게 불러오므로 벡터·색은 처음 쓸 때 만듦
+  function pickIcons() {
+    if (pickIco) return pickIco;
+    _icoP = new THREE.Vector3(); _icoS = new THREE.Vector3(); _icoC = new THREE.Color(); _icoW = new THREE.Color("#ffffff");
+    const cv = document.createElement("canvas"); cv.width = 512; cv.height = 256; const g = cv.getContext("2d");
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 2;
+    ICO_KEYS.forEach((k, i) => {
+      const x = (i % 4) * 128, y = (i >> 2) * 64;
+      const rr = () => { g.beginPath(); if (g.roundRect) g.roundRect(x + 5, y + 5, 118, 54, 12); else g.rect(x + 5, y + 5, 118, 54); };   // 옛 브라우저엔 roundRect 가 없음
+      g.fillStyle = "rgba(8,12,14,0.62)"; rr(); g.fill();
+      g.strokeStyle = "rgba(255,255,255,0.85)"; g.lineWidth = 2.5; rr(); g.stroke();
+      const svg = (ICO_EXTRA[k] || GUN_SVG[k] || GUN_SVG.rifle).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="42" ').replace(/currentColor/g, "#ffffff");
+      const img = new Image(); img.onload = () => { g.drawImage(img, x + 14, y + 13, 100, 35); tex.needsUpdate = true; }; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+    const geo = new THREE.PlaneGeometry(1, 0.5);
+    const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false });
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 aIco; varying float vIcoF;").replace("#include <uv_vertex>", "#include <uv_vertex>\n vMapUv = (uv + aIco.xy) * vec2(0.25, 0.25); vIcoF = aIco.z;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vIcoF;").replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.a *= vIcoF;");
+    };
+    const mesh = new THREE.InstancedMesh(geo, mat, 96); mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 4;
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3);
+    const cell = new THREE.InstancedBufferAttribute(new Float32Array(96 * 3), 3); cell.setUsage(THREE.DynamicDrawUsage); geo.setAttribute("aIco", cell);
+    scene.add(mesh); pickIco = { mesh, cell };
+    return pickIco;
   }
   // 12/21: 판 도중 처음 보는 물건 종류에서 셰이더를 새로 번역하지 않게, 시작 전 미리 그림(숨긴 진열대 — warmShaders 가 숨긴 것도 번역)
   let pickWarmG = null;
