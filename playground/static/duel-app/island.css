@@ -25,7 +25,7 @@ body { background: radial-gradient(ellipse at 50% 30%, #1d4250 0%, #0d1b22 70%);
 
 /* 오른쪽 위: 지도·생존·밀물 */
 #topright { position: absolute; top: 12px; right: 12px; width: 200px; display: flex; flex-direction: column; gap: 6px; }
-#minimap { width: 200px; height: 200px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .35); background: #0b3a4a; box-shadow: 0 4px 18px rgba(0, 0, 0, .35); pointer-events: auto; }
+#minimap { width: 200px; height: 200px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .28); background: #0b3a4a; box-shadow: 0 0 0 2px rgba(6, 18, 24, .55), 0 6px 22px rgba(0, 0, 0, .38); pointer-events: auto; }
 #infobar { display: flex; gap: 6px; }
 #infobar span { flex: 1; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 5px 0; font-weight: 800; font-size: 15px; }
 #alive { color: var(--sand); }
