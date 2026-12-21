@@ -460,6 +460,117 @@ window.ISLE_WORLD = (() => {
     return (world.__plan = { path, inHouse, grid, houses });
   }
 
+  // ───────── 12/22 땅 실사 질감(가까이만): 풀·흙·모래·바위 진짜 겉면 무늬 ─────────
+  // 무늬 9장(tex/gnd_*_512.jpg, Poly Haven CC0 — 출처는 tex/LICENSE.md). _c = 색 변화 비율(평균 1 을 0.5 로 저장 → 땅 꼭짓점 색에 곱하므로 섬 색·먼 풍경은 그대로),
+  // _n = 빨강·초록 울퉁불퉁(normal) + 파랑 높이. 사진기 가까운 땅에만 입히고 멀어지면 예전 모습으로 스르르 넘어감(그리기 호출·삼각형·셰이더 수 그대로).
+  // 땅 종류는 꼭짓점 속성 aGw(풀·흙·모래·바위 몫)로 넘기고, 경계는 무늬 높이로 맞물려 섞음(흙 알갱이 사이로 풀이 파고듦 → 이음매 없음).
+  // 화질: 보통 PC = 색 + 울퉁불퉁 + 중간 거리 큰 무늬(반복 가림) · 가장 낮음(qual 0)·WebGL1 = 없음
+  // 폰·약한 PC(opts.mobile) = gnd_lite 한 장(빨강 풀 · 초록 흙 · 파랑 모래 밝기 변화)을 한 번만 읽음 + 바위 땅에서만 바위 색 한 번 더(갈림 없이 값이 정해져 있어 폰에서도 가벼움)
+  const GND_TEX_V = "20261222";
+  const GND_KEYS = ["grass", "dirt", "sand", "rock"], GND_SC = [0.5, 0.66, 0.5, 0.42];   // 1 / 무늬 한 장 크기(m): 풀 2.0 · 흙 1.5 · 모래 2.0 · 바위 2.4
+  let GND = null;
+  function gndDetail(opts) {
+    const r = opts && opts.renderer;
+    if (!r || opts.qual === 0 || !r.capabilities.isWebGL2) return null;
+    const lite = !!opts.mobile, small = opts.tex === 256;
+    if (r.capabilities.maxTextures < (lite ? 8 : 16)) return null;
+    if (GND && GND.lite === lite) return GND;
+    const ph = (v, srgb) => { const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+    const mk = (name, srgb) => {
+      const U = { value: ph(srgb ? 188 : 128, srgb) };   // 받기 전: 색 비율 1(변화 없음) · 평평
+      const img = new Image();
+      img.onload = () => {
+        let src = img;
+        if (small) { const c = document.createElement("canvas"); c.width = c.height = 256; c.getContext("2d").drawImage(img, 0, 0, 256, 256); src = c; }
+        const t = new THREE.Texture(src); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = lite ? 2 : Math.min(4, r.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
+        if (r.initTexture) { try { r.initTexture(t); } catch (e) {} }   // 받자마자 올려 둠(판 도중 멈칫 없음)
+        U.value = t;
+      };
+      img.src = "tex/gnd_" + name + "_512.jpg?v=" + GND_TEX_V;
+      return U;
+    };
+    GND = { lite, c: GND_KEYS.map(k => lite && k !== "rock" ? null : mk(k + "_c", true)), n: lite ? null : GND_KEYS.map(k => mk(k + "_n", false)), l: lite ? mk("lite", true) : null,
+      // x 색 무늬 세기 · y 울퉁불퉁 세기 · z 틈새 그늘 · w 가까운 그림 낙엽 지우는 정도
+      s: { value: new THREE.Vector4(lite ? 1.15 : 1.0, 1.15, 0.8, 0.85) } };
+    return GND;
+  }
+  const GND_FS_PARS = `
+vec3 gdCol = vec3(1.0); vec3 gdNrm = vec3(0.0, 0.0, 0.5); float gdK = 0.0; float gdKn = 0.0; float gdLt = 1.0;
+#ifdef GND_DET
+uniform sampler2D uGdC3; uniform vec4 uGdS; varying vec4 vGw;
+#ifndef GND_NRM
+uniform sampler2D uGdL;
+#endif
+#ifdef GND_NRM
+uniform sampler2D uGdC0, uGdC1, uGdC2; uniform sampler2D uGdN0, uGdN1, uGdN2, uGdN3; varying vec3 vGdN;
+// 바위: 평평한 곳은 위에서, 가파른 비탈(st→1)은 옆 두 방향에서 본 무늬(위에서만 입히면 비탈에서 줄줄 늘어남)
+vec3 gdRock(sampler2D t, vec3 p, vec3 dx, vec3 dy, float st, vec2 sw) {
+  vec3 c = vec3(0.0);
+  if (st < 0.99) c += (1.0 - st) * textureGrad(t, p.xz, dx.xz, dy.xz).rgb;
+  if (st > 0.01) { if (sw.x > 0.01) c += st * sw.x * textureGrad(t, p.zy, dx.zy, dy.zy).rgb; if (sw.y > 0.01) c += st * sw.y * textureGrad(t, p.xy, dx.xy, dy.xy).rgb; }
+  return c;
+}
+#endif
+#endif
+`;
+  function gndFsMain(lite) {
+    const S = GND_SC.map(v => v.toFixed(3)), ch = ["x", "y", "z", "w"];
+    const each = f => [0, 1, 2, 3].map(f).join("\n      ");
+    return `
+#ifdef GND_DET
+{
+  float gdD = length(vViewPosition);
+  gdK = 1.0 - smoothstep(${lite ? "12.0, 24.0" : "22.0, 36.0"}, gdD);
+  #ifndef GND_NRM
+  vec3 gl = texture2D(uGdL, vZp.xz * 0.5).rgb;   // 풀·흙·모래를 한 번에(갈림 밖에서 읽음)
+  #endif
+  if (gdK > 0.004 && vGw.x + vGw.y + vGw.z + vGw.w > 0.5) {
+    gdLt = 1.0 - uGdS.w * (1.0 - smoothstep(6.0, 20.0, gdD));
+    vec2 gp = vZp.xz, gx = dFdx(gp), gy = dFdy(gp);
+    vec4 gw = vGw / (vGw.x + vGw.y + vGw.z + vGw.w);
+  #ifdef GND_NRM
+    vec3 a0 = vec3(0.5), a1 = a0, a2 = a0, a3 = a0;
+    vec3 k0 = vec3(0.5), k1 = k0, k2 = k0, k3 = k0;
+    vec3 gN = normalize(vGdN), g3 = vZp * ${S[3]}, g3x = dFdx(g3), g3y = dFdy(g3);
+    float gSt = smoothstep(0.88, 0.70, gN.y); vec2 gSw = gN.xz * gN.xz / max(dot(gN.xz, gN.xz), 0.0001);
+      ${[0, 1, 2].map(i => `if (gw.${ch[i]} > 0.004) k${i} = textureGrad(uGdN${i}, gp * ${S[i]}, gx * ${S[i]}, gy * ${S[i]}).rgb;`).join("\n      ")}
+      if (gw.w > 0.004) k3 = gdRock(uGdN3, g3, g3x, g3y, gSt, gSw);
+    vec4 gb = (vec4(k0.z, k1.z, k2.z, k3.z) * 0.6 + gw * 1.4) * step(vec4(0.004), gw);
+  #else
+    vec4 ga = vec4(gl, 0.5);
+    if (gw.w > 0.02) ga.w = textureGrad(uGdC3, gp * ${S[3]}, gx * ${S[3]}, gy * ${S[3]}).g;
+    vec4 gb = (ga * 1.2 + gw * 1.4) * step(vec4(0.02), gw);
+  #endif
+    gb = max(gb - (max(max(gb.x, gb.y), max(gb.z, gb.w)) - 0.25), 0.0);   // 높이로 맞물려 섞기
+    gw = gb / max(gb.x + gb.y + gb.z + gb.w, 0.0001);
+  #ifdef GND_NRM
+      ${[0, 1, 2].map(i => `if (gw.${ch[i]} > 0.01) a${i} = textureGrad(uGdC${i}, gp * ${S[i]}, gx * ${S[i]}, gy * ${S[i]}).rgb;`).join("\n      ")}
+      if (gw.w > 0.01) a3 = gdRock(uGdC3, g3, g3x, g3y, gSt, gSw);
+    // 중간 거리: 같은 무늬를 4.3배 크게·비스듬히 한 번 더(가까이선 옅게 곱해 반복을 가리고, 7~18m 에서 가까운 무늬를 넘겨받음)
+    vec2 gq = vec2(gp.x * 0.8 + gp.y * 0.6, gp.y * 0.8 - gp.x * 0.6) * 0.23, qx = vec2(gx.x * 0.8 + gx.y * 0.6, gx.y * 0.8 - gx.x * 0.6) * 0.23, qy = vec2(gy.x * 0.8 + gy.y * 0.6, gy.y * 0.8 - gy.x * 0.6) * 0.23;
+    vec3 gm = vec3(0.0); float gs = 0.0;
+      ${[0, 1, 2].map(i => `if (gw.${ch[i]} > 0.01) { gm += gw.${ch[i]} * textureGrad(uGdC${i}, gq * ${S[i]} + 0.37, qx * ${S[i]}, qy * ${S[i]}).rgb; gs += gw.${ch[i]}; }`).join("\n      ")}
+      if (gw.w > 0.01) { vec2 nq = vec2(gN.x * 0.8 + gN.z * 0.6, gN.z * 0.8 - gN.x * 0.6); float hy = vZp.y * ${(0.23 * GND_SC[3]).toFixed(4)};
+        gm += gw.w * gdRock(uGdC3, vec3(gq.x * ${S[3]} + 0.37, hy, gq.y * ${S[3]} + 0.37), vec3(qx.x * ${S[3]}, dFdx(hy), qx.y * ${S[3]}), vec3(qy.x * ${S[3]}, dFdy(hy), qy.y * ${S[3]}), gSt, nq * nq / max(dot(nq, nq), 0.0001)); gs += gw.w; }
+    gm = mix(vec3(1.0), gm * 2.0 / max(gs, 0.01), 0.75);
+    float gkN = 1.0 - smoothstep(7.0, 18.0, gdD);
+    vec3 gc = (a0 * gw.x + a1 * gw.y + a2 * gw.z + a3 * gw.w) * 2.0;
+    gdCol = mix(gm, gc * mix(vec3(1.0), gm, 0.4), gkN);
+    vec3 gk = k0 * gw.x + k1 * gw.y + k2 * gw.z + k3 * gw.w;
+    gdNrm = vec3(gk.xy * 2.0 - 1.0, gk.z);
+    gdKn = 1.0 - smoothstep(10.0, 26.0, gdD);
+    gdCol *= mix(1.0, 0.82 + 0.36 * gk.z, gdKn * uGdS.z);   // 틈새는 조금 어둡게
+  #else
+    gdCol = vec3(dot(ga, gw) * 2.0);
+  #endif
+    gdCol = mix(vec3(1.0), gdCol, gdK * uGdS.x);
+  }
+}
+#endif
+`;
+  }
+
   // ───────── 지형 ─────────
   function makeTerrain(world, opts) {
     const { N, RES, MAP, H } = world;
@@ -474,12 +585,16 @@ window.ISLE_WORLD = (() => {
     const rock = new THREE.Color("#a0968a"), rockD = new THREE.Color("#766d63"), dirt = new THREE.Color("#9a7850"), dirtD = new THREE.Color("#7a5c3c"), moss = new THREE.Color("#66793a");
     const farm = world.landmarks.find(l => l.id === "farm"), ffx = farm ? Math.cos(farm.face) : 0, ffz = farm ? -Math.sin(farm.face) : 0, fux = farm ? Math.sin(farm.face) : 0, fuz = farm ? Math.cos(farm.face) : 0;
     const tmp = new THREE.Color(), t2 = new THREE.Color(), ochre = new THREE.Color("#baa660"), rust = new THREE.Color("#a18151"), bare = new THREE.Color("#8a7355"), worn = new THREE.Color("#a69a62");
+    // 12/22 땅 종류 몫(풀 0 · 흙 1 · 모래 2 · 바위 3): 아래 색 섞는 순서 그대로 따라가되, 무늬는 색보다 또렷이 갈리게 몫을 조금 키움. 그리기 전용(높이·충돌 무관)
+    const gd = gndDetail(opts), gwA = gd ? new Uint8Array(pos.count * 4) : null, W4 = [0, 0, 0, 0];
+    const wTo = (k, a) => { if (!(a > 0)) return; if (a > 1) a = 1; W4[0] *= 1 - a; W4[1] *= 1 - a; W4[2] *= 1 - a; W4[3] *= 1 - a; W4[k] += a; };
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       const h = H[i];
       pos.setY(i, h);
       const s = ISLE_SIM.slopeAt(world, x, z);
       const n1 = nz.fbm(x * 0.05, z * 0.05, 3), n2 = nz.n2(x * 0.3, z * 0.3), n3 = nz.n2(x * 0.11 + 5, z * 0.11 - 3);
+      W4[0] = W4[1] = W4[3] = 0; W4[2] = 1;
       if (h < -0.2) tmp.copy(sea).lerp(wet, Math.max(0, 1 + h / 3) * 0.6);
       else if (h < 0.35) tmp.copy(wet);
       else if (h < 1.9 + n1 * 0.8) { tmp.copy(sand).lerp(wet, Math.max(0, 0.75 - h) * 0.9); tmp.lerp(shell, Math.max(0, n3) * 0.35); }
@@ -491,18 +606,19 @@ window.ISLE_WORLD = (() => {
         tmp.lerp(ochre, smooth(0.55, 0.9, pt) * 0.55); tmp.lerp(rust, smooth(0.7, 0.95, pt2) * 0.35); tmp.lerp(bare, smooth(0.80, 1.0, (n2 * 0.5 + 0.5) * (0.6 + pt2 * 0.5)) * 0.5);   // 누런 풀 · 붉은 기 · 맨흙 얼룩
         if (h < 2.6) tmp.lerp(sand, (2.6 - h) / 1.2 * 0.6);
         tmp.lerp(dirtD, smooth(0.28, 0.45, s) * 0.5);          // 비탈은 흙이 드러남
+        W4[0] = 1; W4[2] = 0; wTo(1, smooth(0.80, 1.0, (n2 * 0.5 + 0.5) * (0.6 + pt2 * 0.5)) * 0.7); if (h < 2.6) wTo(2, (2.6 - h) / 1.2 * 0.9); wTo(1, smooth(0.28, 0.45, s) * 0.9);
       }
       const rk = Math.max(Math.min(1, (s - 0.45) * 3), Math.min(1, (h - 14 - n1 * 3) * 0.4));
-      if (rk > 0 && h > 0.5) { t2.copy(rock).lerp(rockD, Math.max(0, n2)).lerp(moss, Math.max(0, n3) * 0.5); tmp.lerp(t2, Math.min(1, rk)); }
+      if (rk > 0 && h > 0.5) { t2.copy(rock).lerp(rockD, Math.max(0, n2)).lerp(moss, Math.max(0, n3) * 0.5); tmp.lerp(t2, Math.min(1, rk)); wTo(3, rk * 1.2); }
       // 장소 주변 다져진 흙 + 흙길
       if (h > 0.4) {
         for (const lm of world.landmarks) {
           const d = Math.hypot(x - lm.x, z - lm.z);
-          if (d < lm.r * 1.2 && lm.id !== "pier") tmp.lerp(dirt, Math.max(0, 1 - d / (lm.r * 1.2)) * 0.4 * (0.6 + n2 * 0.4));
+          if (d < lm.r * 1.2 && lm.id !== "pier") { const la = Math.max(0, 1 - d / (lm.r * 1.2)) * 0.4 * (0.6 + n2 * 0.4); tmp.lerp(dirt, la); wTo(1, smooth(0.06, 0.26, la)); }
         }
         if (farm) {   // 귤밭: 줄지어 갈아 둔 흙(나무 줄 사이)
           const dx = x - farm.x, dz = z - farm.z, lf = dx * ffx + dz * ffz, lu = dx * fux + dz * fuz;
-          if (lf < -1.5 && lf > -21 && lu < -0.5 && lu > -14.5) { const st = 0.5 + 0.5 * Math.sin((lu + 3) / 4.2 * Math.PI * 2); tmp.lerp(st > 0.55 ? dirtD : dirt, 0.55 * smooth(-21, -18, lf) * smooth(-1.5, -3, lf)); }
+          if (lf < -1.5 && lf > -21 && lu < -0.5 && lu > -14.5) { const st = 0.5 + 0.5 * Math.sin((lu + 3) / 4.2 * Math.PI * 2); const fa = 0.55 * smooth(-21, -18, lf) * smooth(-1.5, -3, lf); tmp.lerp(st > 0.55 ? dirtD : dirt, fa); wTo(1, fa * 1.7); }
         }
         const pa = plan.grid[i];
         if (pa > 0.02) {   // 12/15 흙길 가장자리: 무늬로 들쭉날쭉 + 밟혀 누렇게 바랜 풀 띠(경계가 칼로 자른 듯 보이지 않게, 꼭짓점 색만)
@@ -510,33 +626,39 @@ window.ISLE_WORLD = (() => {
           tmp.lerp(worn, edge * 0.45);
           t2.copy(dirt).lerp(dirtD, 0.3 + n2 * 0.3); if (pa > 0.6) t2.lerp(dirtD, 0.18 * (0.5 + 0.5 * Math.sin(x * 0.9 + z * 0.4)) * (pa - 0.6) * 2.5);   // 바큇자국 얼룩
           tmp.lerp(t2, pe * (h < 1.6 ? 0.5 : 0.92));
+          wTo(1, pe * (h < 1.6 ? 0.5 : 1));
         }
       }
       const v = 0.94 + n2 * 0.06;
       col[i * 3] = tmp.r * v; col[i * 3 + 1] = tmp.g * v; col[i * 3 + 2] = tmp.b * v;
+      if (gwA) { gwA[i * 4] = Math.round(W4[0] * 255); gwA[i * 4 + 1] = Math.round(W4[1] * 255); gwA[i * 4 + 2] = Math.round(W4[2] * 255); gwA[i * 4 + 3] = Math.round(W4[3] * 255); }
     }
     geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    if (gwA) geo.setAttribute("aGw", new THREE.BufferAttribute(gwA, 4, true));
     geo.computeVertexNormals();
     const detail = groundTex(); detail.repeat.set(MAP / 6, MAP / 6);
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: detail, roughness: 0.95, metalness: 0 });
     if (!opts.mobile) { mat.bumpMap = detail; mat.bumpScale = 1.2; }
     // 무늬를 세 가지 크기로 겹쳐 반복이 안 보이게(가까이: 알갱이, 멀리: 얼룩)
-    patch(mat, "terr", sh => {
-      sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `
+    const gdDefs = gd ? "#define GND_DET\n" + (gd.lite ? "" : "#define GND_NRM\n") : "";
+    patch(mat, "terr" + (gd ? (gd.lite ? "_gdL2" : "_gdF2") : ""), sh => {
+      sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", (gd ? gndFsMain(gd.lite) : "") + `
         #ifdef USE_MAP
           float tA = texture2D(map, vMapUv).r, tB = texture2D(map, vMapUv * 0.137 + 0.31).r, tC = texture2D(map, vMapUv * 0.031 + 0.7).r;
+          tA = mix(tA, 0.30, gdK * 0.8);                                                   // 12/22 가까이는 흐릿한 그린 얼룩 대신 실사 무늬(gdCol)
           diffuseColor.rgb *= mix(1.0, (tA * 0.55 + tB * 0.45) / 0.30, 0.85) * (0.78 + 0.22 * tC / 0.30) * 0.72;
         #endif
+        diffuseColor.rgb *= gdCol;
         float zOut = smoothstep(0.0, 0.6, length(vZp.xz - uZone.xy) - uZone.z);          // 밀물 경계 밖 = 물에 잠긴 색
         float dryK = 1.0 - zOut;                                                          // 12/21 비평 '물속 바닥에 낙엽 무늬': 잠긴 땅엔 낙엽·잔가지 안 깔림
         vec4 lt = texture2D(uLitter, vZp.xz * 0.16);                                     // 낙엽·잔돌·잔가지(땅 위에만)
-        diffuseColor.rgb = mix(diffuseColor.rgb, lt.rgb, lt.a * 0.9 * smoothstep(0.6, 1.2, vZp.y) * dryK);
+        diffuseColor.rgb = mix(diffuseColor.rgb, lt.rgb, lt.a * 0.9 * smoothstep(0.6, 1.2, vZp.y) * dryK * gdLt);   // gdLt: 코앞에선 그린 낙엽을 지움(실사 무늬에 진짜 낙엽·잔돌이 있음)
         #ifdef USE_MAP
           float pd = texture2D(map, vZp.xz * 0.043 + 0.53).r / 0.30 * 0.6 + tC / 0.30 * 0.4, land = smoothstep(1.2, 2.2, vZp.y);   // 큰 얼룩: 낙엽이 몰린 자리 / 풀빛이 도는 자리
           float drift = smoothstep(1.04, 1.26, pd) * land * dryK, lush = smoothstep(0.97, 0.80, pd) * land;
           vec4 lt2 = texture2D(uLitter, vZp.zx * 0.23 + 0.41);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.33, 0.13) * (0.75 + 0.5 * tA / 0.30), drift * 0.34);
-          diffuseColor.rgb = mix(diffuseColor.rgb, lt2.rgb, lt2.a * drift * 0.9);
+          diffuseColor.rgb = mix(diffuseColor.rgb, lt2.rgb, lt2.a * drift * 0.9 * gdLt);
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.98, 0.70), lush * 0.55);
         #endif
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);
@@ -548,10 +670,24 @@ window.ISLE_WORLD = (() => {
         diffuseColor.rgb *= 1.0 + 0.12 * wetPx * smoothstep(0.3, 0.0, abs(vZp.y - 1.95 - wetE * 0.6)) * smoothstep(-0.5, 0.5, vZp.y);   // 마른 쪽 경계에 밀려온 소금·흰 모래 선
         float wetR = uWet * (1.0 - zOut);                                                 // 12/15 비안개: 온 땅이 젖어 어둡고 반들(흙길·모래가 더 진하게)
         diffuseColor.rgb *= 1.0 - wetR * (0.20 + 0.10 * (1.0 - dot(diffuseColor.rgb, vec3(0.5))));`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, max(wetB, wetR * 0.55));").replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter; uniform float uWet;");
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, max(wetB, wetR * 0.55));").replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter; uniform float uWet;" + GND_FS_PARS);
       sh.uniforms.uLitter = { value: litterTex() };
       sh.uniforms.uZone = ZONE_U; sh.uniforms.uWet = WET_U;
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vZp;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vZp = position;");
+      if (gd) {   // 12/22 가까운 땅 실사 무늬: 그린 울퉁불퉁(bump)은 코앞에서 빼고 진짜 울퉁불퉁을 얹음
+        gd.c.forEach((u, k) => { if (u) sh.uniforms["uGdC" + k] = u; }); if (gd.n) gd.n.forEach((u, k) => { sh.uniforms["uGdN" + k] = u; }); if (gd.l) sh.uniforms.uGdL = gd.l;
+        sh.uniforms.uGdS = gd.s;
+        sh.vertexShader = gdDefs + sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aGw; varying vec4 vGw;\n#ifdef GND_NRM\nvarying vec3 vGdN;\n#endif").replace("#include <begin_vertex>", "#include <begin_vertex>\n vGw = aGw;\n#ifdef GND_NRM\n vGdN = normal;\n#endif");
+        sh.fragmentShader = gdDefs + sh.fragmentShader.replace("#include <normal_fragment_maps>", `vec3 gdNb = normal;
+#include <normal_fragment_maps>
+#ifdef USE_BUMPMAP
+normal = normalize(mix(normal, gdNb, gdK * 0.85));
+#endif
+#ifdef GND_NRM
+normal = normalize(normal + mat3(viewMatrix) * vec3(gdNrm.x, 0.0, gdNrm.y) * (uGdS.y * gdKn * (1.0 - 0.5 * wetR)));
+roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0);
+#endif`);
+      }
     });
     lit(mat, 0.09, 0.10);
     return terrainChunks(world, geo, mat, opts);
@@ -559,7 +695,7 @@ window.ISLE_WORLD = (() => {
   // 지형을 칸(약 96m)으로 나눠 그림(12/13 폰 렉): 화면 밖 칸은 안 그리고, 먼 칸은 꼭짓점을 2·4·8칸 건너뛴 가벼운 모양으로.
   // 높이·색·법선은 전체 격자에서 계산한 값을 그대로 집어 씀(가까이선 예전과 똑같음). 단계가 다른 칸 사이 틈은 아래로 내린 치마로 가림.
   function terrainChunks(world, geo, mat, opts) {
-    const { N } = world, QL0 = opts && opts.qual === 0, CC = QL0 ? (N - 1) : 48, P = geo.attributes.position.array, C = geo.attributes.color.array, NR = geo.attributes.normal.array, UV = geo.attributes.uv.array;
+    const { N } = world, QL0 = opts && opts.qual === 0, CC = QL0 ? (N - 1) : 48, P = geo.attributes.position.array, C = geo.attributes.color.array, NR = geo.attributes.normal.array, UV = geo.attributes.uv.array, GW = geo.attributes.aGw ? geo.attributes.aGw.array : null;
     const root = new THREE.Group(), chunks = [], edges = [];
     for (let a = 0; a < N - 1; a += CC) edges.push(a); edges.push(N - 1);
     if (edges.length > 2 && edges[edges.length - 1] - edges[edges.length - 2] < CC / 3) edges.splice(edges.length - 2, 1);   // 끝 칸이 너무 좁으면 앞 칸에 붙임
@@ -571,9 +707,9 @@ window.ISLE_WORLD = (() => {
       const nx = xs.length, nz = zs.length, ring = [];
       for (let a = 0; a < nx; a++) ring.push([a, 0]); for (let b = 1; b < nz; b++) ring.push([nx - 1, b]);
       for (let a = nx - 2; a >= 0; a--) ring.push([a, nz - 1]); for (let b = nz - 2; b > 0; b--) ring.push([0, b]);
-      const nv = nx * nz + ring.length, pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+      const nv = nx * nz + ring.length, pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), gw = GW ? new Uint8Array(nv * 4) : null;
       const put = (k, src, dy) => { pos[k * 3] = P[src * 3]; pos[k * 3 + 1] = P[src * 3 + 1] - dy; pos[k * 3 + 2] = P[src * 3 + 2];
-        for (let c = 0; c < 3; c++) { col[k * 3 + c] = C[src * 3 + c]; nrm[k * 3 + c] = NR[src * 3 + c]; } uv[k * 2] = UV[src * 2]; uv[k * 2 + 1] = UV[src * 2 + 1]; };
+        for (let c = 0; c < 3; c++) { col[k * 3 + c] = C[src * 3 + c]; nrm[k * 3 + c] = NR[src * 3 + c]; } uv[k * 2] = UV[src * 2]; uv[k * 2 + 1] = UV[src * 2 + 1]; if (gw) for (let c = 0; c < 4; c++) gw[k * 4 + c] = GW[src * 4 + c]; };
       for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) put(b * nx + a, zs[b] * N + xs[a], 0);
       ring.forEach(([a, b], r) => put(nx * nz + r, zs[b] * N + xs[a], SK));
       const idx = [];
@@ -588,6 +724,7 @@ window.ISLE_WORLD = (() => {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3));
       g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3)); g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+      if (gw) g.setAttribute("aGw", new THREE.BufferAttribute(gw, 4, true));
       g.setIndex(idx); g.computeBoundingSphere(); g.computeBoundingBox();
       return g;
     }
@@ -890,8 +1027,9 @@ window.ISLE_WORLD = (() => {
     return g;
   }
   function rockMaterial() {   // 무늬를 세 방향에서 입혀(월드 좌표) 큰 바위에서도 늘어나지 않게
-    return M("rockMat4", () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map: rockTex(), color: "#f2f2f2" });
-      patch(m, "rocktri2", sh => {
+    const gd = GND, gk = gd ? (gd.lite ? "_gdL1" : "_gdF1") : "";   // 12/22 가까이선 땅과 같은 실사 바위 무늬(색 비율 + 울퉁불퉁). 폰·약한 PC 는 가장 센 방향 한 번만 읽음
+    return M("rockMat4" + gk, () => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, map: rockTex(), color: "#f2f2f2" });
+      patch(m, "rocktri2" + gk, sh => {
         sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vTp; varying vec3 vTn;").replace("#include <begin_vertex>", `#include <begin_vertex>
           #ifdef USE_INSTANCING
             mat4 tm = modelMatrix * instanceMatrix;
@@ -902,7 +1040,27 @@ window.ISLE_WORLD = (() => {
         sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vTp; varying vec3 vTn;\n" + NOISE_GLSL).replace("#include <map_fragment>", `
           vec3 bw = pow(abs(normalize(vTn)), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
           vec3 tp = vTp * 0.33;
-          diffuseColor.rgb *= (texture2D(map, tp.zy).rgb * bw.x + texture2D(map, tp.xz).rgb * bw.y + texture2D(map, tp.xy).rgb * bw.z) * 1.9;
+          vec3 rkF = (texture2D(map, tp.zy).rgb * bw.x + texture2D(map, tp.xz).rgb * bw.y + texture2D(map, tp.xy).rgb * bw.z) * 1.9;
+          vec3 rkO = vec3(0.0); float rkN = 0.0;
+          #ifdef GND_DET
+          { float rD = length(vViewPosition), rK = 1.0 - smoothstep(${gd && gd.lite ? "10.0, 20.0" : "16.0, 30.0"}, rD);
+            if (rK > 0.004) {
+              vec3 rp = vTp * 0.42, rx = dFdx(rp), ry = dFdy(rp); vec3 rc;
+            #ifdef GND_NRM
+              rc = (textureGrad(uGdC3, rp.zy, rx.zy, ry.zy).rgb * bw.x + textureGrad(uGdC3, rp.xz, rx.xz, ry.xz).rgb * bw.y + textureGrad(uGdC3, rp.xy, rx.xy, ry.xy).rgb * bw.z) * 2.0;
+              vec3 ka = textureGrad(uGdN3, rp.zy, rx.zy, ry.zy).rgb, kb = textureGrad(uGdN3, rp.xz, rx.xz, ry.xz).rgb, kc = textureGrad(uGdN3, rp.xy, rx.xy, ry.xy).rgb;
+              vec2 na = ka.xy * 2.0 - 1.0, nb = kb.xy * 2.0 - 1.0, nc = kc.xy * 2.0 - 1.0;
+              rkO = vec3(0.0, na.y, na.x) * bw.x + vec3(nb.x, 0.0, nb.y) * bw.y + vec3(nc.x, nc.y, 0.0) * bw.z;
+              rkN = 1.0 - smoothstep(9.0, 22.0, rD);
+              rc *= mix(1.0, 0.82 + 0.36 * (ka.z * bw.x + kb.z * bw.y + kc.z * bw.z), rkN * uGdS.z);
+            #else
+              if (bw.x > bw.y && bw.x > bw.z) rc = textureGrad(uGdC3, rp.zy, rx.zy, ry.zy).rgb; else if (bw.y > bw.z) rc = textureGrad(uGdC3, rp.xz, rx.xz, ry.xz).rgb; else rc = textureGrad(uGdC3, rp.xy, rx.xy, ry.xy).rgb;
+              rc *= 2.0;
+            #endif
+              rkF = mix(rkF, vec3(0.60), rK * 0.6) * mix(vec3(1.0), rc, rK * uGdS.x);   // 가까이: 흐릿한 그린 얼룩을 줄이고 실사 무늬
+            } }
+          #endif
+          diffuseColor.rgb *= rkF;
           {   // 12/15 결(지층 띠: 따뜻한·차가운 켜가 번갈아, 무늬로 일렁임) + 땅에 묻힌 밑동 그늘
             float sw = wNoise(vTp.xz * 0.35) * 2.2 + wNoise(vTp.xz * 1.3) * 0.5;
             float sb = sin(vTp.y * 3.4 + sw * 2.0), sb2 = sin(vTp.y * 9.0 + sw * 3.0);
@@ -910,6 +1068,11 @@ window.ISLE_WORLD = (() => {
             diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(-0.2, 0.8, vTp.y - wGround(vTp)));
           }`);
         Object.assign(sh.uniforms, WEATHER_U);
+        if (gd) {
+          sh.uniforms.uGdC3 = gd.c[3]; sh.uniforms.uGdS = gd.s; if (gd.n) sh.uniforms.uGdN3 = gd.n[3];
+          sh.fragmentShader = "#define GND_DET\n" + (gd.lite ? "" : "#define GND_NRM\n") + sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uGdC3; uniform vec4 uGdS;\n#ifdef GND_NRM\nuniform sampler2D uGdN3;\n#endif")
+            .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n#ifdef GND_NRM\nnormal = normalize(normal + mat3(viewMatrix) * rkO * (uGdS.y * rkN));\n#endif");
+        }
       });
       return lit(m, 0.08, 0.3); });
   }

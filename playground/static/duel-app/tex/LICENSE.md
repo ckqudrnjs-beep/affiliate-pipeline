@@ -16,3 +16,21 @@ All files below come from Poly Haven and are licensed **CC0 1.0 Universal** (htt
 | `cloth_fold_512.jpg` | 빨강·초록 = 울퉁불퉁(normal, OpenGL), 파랑 = 거칠기 × 가림(rough × ao, 대비 고름). 군복·소매 구김·주름과 닳은 결. 잔 올은 흐리게 걸러 부드러운 주름만 남기고(가우시안 3.5px) 대비를 2.6배 키움 | Denim Fabric 02 (`denmin_fabric_02`) — `nor_gl` + `rough` + `ao` | Rob Tuytel | https://polyhaven.com/a/denmin_fabric_02 (files: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/denmin_fabric_02/) |
 
 License: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+## 에잇섬 땅·바위 겉면 무늬 / Ground & rock surface textures — CC0 1.0
+
+에잇섬(island-world.js) 섬 땅(풀·흙·모래·바위)과 큰 바위가 가까이에서 쓰는 실사 무늬 9장. 모두 Poly Haven(https://polyhaven.com) 자료이고 라이선스는 **CC0 1.0**.
+All files below come from Poly Haven and are licensed **CC0 1.0 Universal**. Downloaded 2026-12-22 as 1K JPEG, then resized to 512 px and repacked/re-encoded:
+`_c` = diffuse converted to a colour-variation ratio (linear colour ÷ wrap-blurred local mean, stored ×0.5 so 0.5 = no change; multiplied onto the island's own vertex colours), `_n` = normal (`nor_gl`, slightly blurred) in R·G + height (`disp`, large-scale flattened) in B.
+
+가까운 땅(보통 PC 약 36m, 폰 약 24m 안)에만 입히고 멀리는 예전 그림 그대로다. 폰·약한 PC 는 `gnd_lite_512.jpg` + `gnd_rock_c_512.jpg` 두 장만 받고, 가장 낮은 화질 단계는 받지 않는다.
+
+| 파일 | 내용 | Poly Haven asset | Authors | Source |
+|---|---|---|---|---|
+| `gnd_grass_c_512.jpg`, `gnd_grass_n_512.jpg` | 풀밭 바닥(잔풀·마른 잎). 색 비율 / 울퉁불퉁+높이 | Leafy Grass (`leafy_grass`) — `diff` + `nor_gl` + `disp` | Charlotte Baglioni | https://polyhaven.com/a/leafy_grass (files: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leafy_grass/) |
+| `gnd_dirt_c_512.jpg`, `gnd_dirt_n_512.jpg` | 흙길·다져진 흙·비탈 흙(마른 흙덩이·잔돌). 색 비율(대비 0.6배) / 울퉁불퉁+높이 | Brown Mud Dry (`brown_mud_dry`) — `diff` + `nor_gl` + `disp` | Rob Tuytel | https://polyhaven.com/a/brown_mud_dry (files: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_dry/) |
+| `gnd_sand_c_512.jpg`, `gnd_sand_n_512.jpg` | 모래밭(밟힌 모래 결). 색 비율 / 울퉁불퉁+높이 | Playground Sand (`playground_sand`) — `diff` + `nor_gl` + `disp` | eye-candy.xyz | https://polyhaven.com/a/playground_sand (files: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/playground_sand/) |
+| `gnd_rock_c_512.jpg`, `gnd_rock_n_512.jpg` | 봉우리·비탈 바위 땅 + 큰 바위(세 방향 투영). 색 비율 / 울퉁불퉁(1.4배)+높이 | Rock Boulder Dry (`rock_boulder_dry`) — `diff` + `nor_gl` + `disp` | Dimitrios Savva, Rico Cilliers | https://polyhaven.com/a/rock_boulder_dry (files: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_boulder_dry/) |
+| `gnd_lite_512.jpg` | 폰·약한 PC 용 한 장: 빨강 = 풀, 초록 = 흙, 파랑 = 모래의 밝기 변화 비율(위 `_c` 세 장을 흑백으로 묶음) | Leafy Grass + Brown Mud Dry + Playground Sand — `diff` | Charlotte Baglioni; Rob Tuytel; eye-candy.xyz | (위 세 자료와 같음 / same three assets as above) |
+
+License: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/legalcode
