@@ -1584,54 +1584,32 @@ window.ISLE_WORLD = (() => {
     gr.addColorStop(0, "rgba(255,255,255,0.9)"); gr.addColorStop(0.3, "rgba(255,255,255,0.6)"); gr.addColorStop(0.62, "rgba(255,255,255,0.16)"); gr.addColorStop(1, "rgba(255,255,255,0)");
     g.fillStyle = gr; g.fillRect(0, 0, 64, 64); _glowDisc = new THREE.CanvasTexture(c); _glowDisc.colorSpace = THREE.SRGBColorSpace; return _glowDisc;
   }
+  // 12/21 BK '혼자 할 때 곳곳의 물건 사실감': 떠서 도는 물건 + 육각 받침 → 땅에 실제 크기로 놓인 물건 + 밑 그늘(접지 그림자) + 옅은 등급 빛.
+  //  물건 모양은 island.js restylePickup 이 종류마다 한 번 만든 본을 복사해 넣음(여기선 빈 묶음). 그늘·빛 원·빛기둥은 island.js 가 모아서 한 번에 그림
+  let _blobDisc = null;
+  function blobDiscTex() {   // 접지 그늘: 가운데 짙고 가장자리로 사라지는 흰 원(색은 인스턴스 색 = 검정)
+    if (_blobDisc) return _blobDisc;
+    const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(255,255,255,0.85)"); gr.addColorStop(0.45, "rgba(255,255,255,0.6)"); gr.addColorStop(0.8, "rgba(255,255,255,0.12)"); gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64); _blobDisc = new THREE.CanvasTexture(c); _blobDisc.colorSpace = THREE.SRGBColorSpace; return _blobDisc;
+  }
   function pickupMesh(p) {
     const S = ISLE_SIM, g = new THREE.Group();
-    const tierCol = p.kind === "weapon" ? S.TIERS[p.tier || 0].color : p.kind === "ammo" ? AMMO_COL[p.ammo] : p.kind === "vest" ? "#7fb2ff" : p.kind === "bandage" ? "#9be8c8" : "#ffd36b";
-    // 받침: 낮은 육각 돌 + 빛 테두리
-    const ped = new THREE.Mesh(M("pedGeo", () => new THREE.CylinderGeometry(0.55, 0.65, 0.18, 6)), M("pedMat", () => stdMat("#3a3e42", 0.6, { metalness: 0.3 })));
-    ped.position.y = 0.09; ped.receiveShadow = true; g.add(ped);
-    // r3(비평 '분홍·파랑 네모 테두리가 디버그 표시 같음'): 각진 테두리 → 바닥에 번지는 부드러운 빛 원(가운데는 받침이 가림)
+    const tierCol = p.kind === "weapon" ? S.TIERS[p.tier || 0].color : p.kind === "ammo" ? AMMO_COL[p.ammo] : p.kind === "vest" ? "#7fb2ff" : p.kind === "bandage" ? "#9be8c8" : p.kind === "smoke" ? "#cfd8e2" : "#ffd36b";
+    // 접지 그늘(물건 크기에 맞춰 island.js 가 늘림)
+    const ped = new THREE.Mesh(M("pickBlobGeo", () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; }), M("pickBlobMat", () => new THREE.MeshBasicMaterial({ color: "#000000", map: blobDiscTex(), transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 })));
+    ped.position.y = 0.05; ped.renderOrder = 1; g.add(ped);   // 땅 그물(삼각형)과 높이 함수의 몇 cm 차이에 묻히지 않게 살짝 띄움
+    // 바닥에 옅게 번지는 등급 빛 원(무기는 조금 더 크게) — r3 '디버그 표시 같음' 이후 각진 테두리 없이
     const ringMat = new THREE.MeshBasicMaterial({ color: tierCol, map: glowDiscTex(), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    const ring = new THREE.Mesh(M("pedGlow", () => { const q = new THREE.PlaneGeometry(2.2, 2.2); q.rotateX(-Math.PI / 2); return q; }), ringMat); ring.position.y = 0.03; ring.renderOrder = 1; g.add(ring);
-    // 12/16 감독관 r3: 밝은 풀·모래에서도 읽히게 예전 등급 색 육각 테두리(보통 섞기)를 빛 원과 함께
-    const rim = new THREE.Mesh(M("pedRing", () => new THREE.TorusGeometry(0.6, 0.035, 4, 6)), new THREE.MeshBasicMaterial({ color: tierCol, transparent: true, opacity: 0.9 })); rim.rotation.x = Math.PI / 2; rim.rotation.z = Math.PI / 6; rim.position.y = 0.19; g.add(rim);
-    // 빛기둥(멀리서도 보이게, 무기만 크게)
+    const ring = new THREE.Mesh(M("pedGlow", () => { const q = new THREE.PlaneGeometry(1, 1); q.rotateX(-Math.PI / 2); return q; }), ringMat); ring.position.y = 0.07; ring.renderOrder = 1;
+    ring.scale.setScalar(p.kind === "weapon" ? 1.3 : 0.95); g.add(ring);
+    // 빛기둥: 가늘고 옅게(가까이 오면 사라짐, island.js updatePickups)
     const beamMat = new THREE.MeshBasicMaterial({ color: tierCol, transparent: true, opacity: p.kind === "weapon" ? 0.32 : 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const beam = new THREE.Mesh(M("beamGeo", () => { const b = new THREE.CylinderGeometry(0.025, 0.04, 1, 6, 1, true); b.translate(0, 0.5, 0); return b; }), beamMat);
-    beam.scale.set(1, p.kind === "weapon" ? 4.5 : 1.6, 1); beam.position.y = 0.18; g.add(beam);
-    // 물건
-    const item = new THREE.Group(); item.position.y = 1.1; g.add(item);
-    if (p.kind === "weapon") {
-      const def = S.WEAPONS[p.w];
-      const len = { pistol: 0.32, smg: 0.55, rifle: 0.95, carbine: 0.85, shotgun: 0.95, sniper: 1.25, revolver: 0.37, battle: 1.0 }[p.w] || 0.8;
-      const gm = window.GAME_ASSETS.cloneGunModel(def.model, len);
-      if (gm) { gm.obj.position.set(-(gm.box.min.x + gm.box.max.x) / 2, -(gm.box.min.y + gm.box.max.y) / 2, -(gm.box.min.z + gm.box.max.z) / 2); paintGun(gm.obj, p.w); const hold = new THREE.Group(); hold.add(gm.obj); if (p.w === "rifle") addRifleParts(hold, len); hold.scale.setScalar(1.3); item.add(hold); }
-      else item.add(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.15, len), stdMat("#333")));
-      item.rotation.z = 0.12;
-    } else if (p.kind === "ammo") {
-      const b = new THREE.Mesh(M("ammoGeo", () => new THREE.BoxGeometry(0.45, 0.28, 0.3)), M("ammo" + p.ammo, () => stdMat("#4b5a3a", 0.7)));
-      const band = new THREE.Mesh(M("ammoBand", () => new THREE.BoxGeometry(0.46, 0.07, 0.31)), M("band" + p.ammo, () => stdMat(AMMO_COL[p.ammo], 0.5, { emissive: AMMO_COL[p.ammo], emissiveIntensity: 0.25 })));
-      item.add(b, band);
-    } else if (p.kind === "bandage") {
-      const r = new THREE.Mesh(M("bandGeo", () => new THREE.CylinderGeometry(0.16, 0.16, 0.22, 14)), M("bandMat", () => stdMat("#f4f1e8", 0.9)));
-      r.rotation.z = Math.PI / 2;
-      const r2 = r.clone(); r2.position.set(0, 0, 0.3);
-      const st = new THREE.Mesh(M("bandStr", () => new THREE.CylinderGeometry(0.165, 0.165, 0.05, 14)), M("bandStrM", () => stdMat("#3fae8c", 0.6)));
-      st.rotation.z = Math.PI / 2;
-      item.add(r, r2, st);
-    } else if (p.kind === "vest") {
-      const v = new THREE.Mesh(M("vestGeo", () => { const gg = new THREE.BoxGeometry(0.55, 0.62, 0.2, 2, 2, 1); return gg; }), M("vestMat", () => stdMat("#2f4a6a", 0.7)));
-      const pl = new THREE.Mesh(M("vestPl", () => new THREE.BoxGeometry(0.4, 0.35, 0.06)), M("vestPlM", () => stdMat("#7fb2ff", 0.4, { emissive: "#2c5fa8", emissiveIntensity: 0.4 })));
-      pl.position.z = 0.12; item.add(v, pl);
-    } else {
-      const s = new THREE.Mesh(M("fragGeo", () => new THREE.SphereGeometry(0.15, 12, 10)), M("fragMat", () => stdMat("#5a6a3a", 0.6)));
-      const s2 = s.clone(); s2.position.x = 0.32;
-      const cap = new THREE.Mesh(M("fragCap", () => new THREE.CylinderGeometry(0.06, 0.06, 0.1, 8)), M("fragCapM", () => stdMat("#ffd36b", 0.4, { emissive: "#a07a20", emissiveIntensity: 0.4 })));
-      cap.position.y = 0.17; item.add(s, s2, cap);
-    }
-    item.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    beam.scale.set(1, p.kind === "weapon" ? 3.6 : 1.5, 1); beam.position.y = 0.05; g.add(beam);
+    const item = new THREE.Group(); g.add(item);
     g.position.set(p.x, p.y, p.z);
-    g.userData = { item, beam, ring, rim, ped, phase: Math.random() * 6 };
+    g.userData = { item, beam, ring, ped, rim: null, phase: Math.random() * 6 };
     return g;
   }
 

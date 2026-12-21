@@ -905,6 +905,7 @@ ${orig}
   function warmShaders() {
     if (!renderer || !scene) return null;
     try { makeFragVis(); } catch (e) {}
+    pickWarm();
     if (Q.ultra && !Q.aniso) { Q.aniso = 1; const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.map && m.map.anisotropy < an) m.map.anisotropy = an; }); }   // 최상: 땅·건물 무늬를 비스듬히 봐도 또렷(첫 그림 전이라 다시 올리는 비용 없음)
     if (Q.ultra && !MOBILE) applyUltraRelief();
     const hid = []; scene.traverse(o => { if (o.visible === false) { hid.push(o); o.visible = true; } });
@@ -2917,74 +2918,173 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     if (u.beam) { const ri = S.roomAt(st.world, p.x, p.z, 0.05); if (ri >= 0) { const r = st.world.rooms[ri], ceil = r.up && p.y > r.ceil - 0.3 ? r.up.ceil : r.ceil; if (p.y < ceil) u.beam.scale.y = Math.max(0.3, Math.min(u.beam.scale.y, ceil - 0.2 - p.y - u.beam.position.y)); } }   // 12/16 비평 r4: 천장 − 0.2m 까지
     // 12/16 비평 r4 '2층 계단 위 빛기둥 둘(흰·파랑)이 겹침': 1m 안에 빛기둥이 이미 있으면(총 옆 탄약 등) 하나만 — 먼저 놓인 것이 주워지면 되살림
     if (u.beam) { u.beamY = u.beam.scale.y; pickupVis.forEach((o, id) => { const v = o.userData; if (!u.beamOff && v.beam && !v.beamOff && Math.hypot(o.position.x - p.x, o.position.z - p.z) < 1.0 && Math.abs(o.position.y - p.y) < 0.6) { u.beamOff = id; u.beam.scale.y = 0.0001; } }); }
-    if (!u._tpl) { try { window.ISLE_WORLD.mergeByMat(u.item); } catch (e) { console.warn(e); }   // 총 조각을 재질마다 하나로(그리기 호출 줄이기)
-      if (p.kind === "weapon" && u.item && !PICK_TPL.has(p.w)) { const g = new THREE.Group(); for (const ch of u.item.children) g.add(ch.clone(true)); PICK_TPL.set(p.w, g); } }
+    // 12/21: 물건 모양은 종류별 본을 복사(본을 만들 때 재질마다 이미 합침) — 물건마다 합치기·기하 만들기 없음
     scene.add(m);
     pickupVis.set(p.id, m);
   }
-  // 줍는 물건: 총은 1인칭과 같은 모델, 나머지는 물건 모양(조끼·탄약통·구급낭)으로 작게. 빛기둥은 넓게 + 위로 갈수록 투명 + 등급 색
+  // 줍는 물건(12/21 BK '혼자 할 때 곳곳의 물건 사실감·품질'): 떠서 도는 장난감 → 땅에 실제 크기로 놓인 물건.
+  //  종류마다 본(template)을 처음 한 번만 만들고 그 뒤로는 복사(기하·재질 공유, 물건마다 새 기하 없음). 총 말고는 재질 두 벌(무광 = 천·나무·종이, 금속)을
+  //  꼭짓점 색으로 칠해 물건 하나 = 그리기 2번. 상표·실제 총 이름·글자 없음(색 띠·민무늬 딱지만)
   const PICK_LEN = { pistol: 0.32, smg: 0.55, rifle: 0.95, carbine: 0.85, shotgun: 0.95, sniper: 1.25, revolver: 0.37, battle: 1.0 };
-  let pickGeo = null, pickMat = null; const PICK_TPL = new Map();
+  let pickGeo = null, PK = null; const PICK_TPL = new Map();
+  function pickKit() {
+    if (PK) return PK;
+    // 결 무늬 128²(회색): 성긴 천 짜임 + 섬유 + 얼룩 — 무광 재질 하나가 천·나무·종이 모두에 깔림(색은 꼭짓점 색)
+    const N = 128, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), im = g.createImageData(N, N);
+    let sd = 424243; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const blot = new Float32Array(N * N); for (let k = 0; k < 18; k++) { const bx = rnd() * N, by = rnd() * N, br = 6 + rnd() * 18, bv = (rnd() - 0.5) * 0.16; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let dx = Math.abs(x - bx), dy = Math.abs(y - by); dx = Math.min(dx, N - dx); dy = Math.min(dy, N - dy); const q = (dx * dx + dy * dy) / (br * br); if (q < 1) blot[y * N + x] += bv * (1 - q); } }
+    const fib = new Float32Array(N); for (let x = 0; x < N; x++) fib[x] = (rnd() - 0.5) * 0.1;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const weave = (((x >> 1) + (y >> 1)) & 1) ? 0.045 : -0.045;
+      const v = Math.max(0, Math.min(1, 0.86 + weave + fib[x] * 0.8 + (rnd() - 0.5) * 0.1 + blot[y * N + x])), o = (y * N + x) * 4;
+      im.data[o] = im.data[o + 1] = im.data[o + 2] = Math.round(v * 255); im.data[o + 3] = 255;
+    }
+    g.putImageData(im, 0, 0);
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.colorSpace = THREE.SRGBColorSpace;
+    const matte = new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, map: tex, roughness: 0.9, metalness: 0.02 });
+    const metal = new THREE.MeshStandardMaterial({ color: "#ffffff", vertexColors: true, roughness: 0.42, metalness: 0.65 });
+    if (envMap) { matte.envMap = metal.envMap = envMap; matte.envMapIntensity = 0.3; metal.envMapIntensity = 0.8; }
+    PK = { matte, metal };
+    return PK;
+  }
+  // 상자·원통·고리를 모아 재질별로 하나로 합침. 바닥에 닿는 쪽을 살짝 어둡게(접지 그늘 느낌), 조각마다 색을 조금씩 달리(새 것 같지 않게)
+  function pickBuilder(seed) {
+    const parts = { matte: [], metal: [] }, col = new THREE.Color();
+    let sd = seed * 7919 + 17; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const put = (geo, c, x, y, z, rx = 0, ry = 0, rz = 0, kind = "matte", jit = 0.06) => {
+      geo.rotateX(rx); geo.rotateY(ry); geo.rotateZ(rz); geo.translate(x, y, z);
+      col.set(c); const k = 1 + (rnd() - 0.5) * jit * 2, n = geo.attributes.position.count, arr = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { arr[i * 3] = col.r * k; arr[i * 3 + 1] = col.g * k; arr[i * 3 + 2] = col.b * k; }
+      geo.setAttribute("color", new THREE.BufferAttribute(arr, 3)); parts[kind].push(geo); return geo;
+    };
+    const B = { box: (w, h, d, c, x, y, z, rx, ry, rz, kind, jit) => put(new THREE.BoxGeometry(w, h, d), c, x, y, z, rx, ry, rz, kind, jit),
+      cyl: (r, h, c, x, y, z, rx, ry, rz, kind, seg = 12, r2) => put(new THREE.CylinderGeometry(r, r2 == null ? r : r2, h, seg), c, x, y, z, rx, ry, rz, kind),
+      tor: (R, r, arc, c, x, y, z, rx, ry, rz, kind) => put(new THREE.TorusGeometry(R, r, 5, 10, arc), c, x, y, z, rx, ry, rz, kind),
+      rnd,
+      done() {
+        const U = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils, P = pickKit(), grp = new THREE.Group();
+        for (const kind of ["matte", "metal"]) {
+          const L = parts[kind]; if (!L.length) continue;
+          const geo = L.length > 1 && U ? U.mergeGeometries(L, false) : L[0];
+          const pos = geo.attributes.position, cl = geo.attributes.color;
+          for (let i = 0; i < pos.count; i++) { const f = 0.62 + 0.38 * Math.min(1, Math.max(0, pos.getY(i) / 0.07)); cl.setXYZ(i, cl.getX(i) * f, cl.getY(i) * f, cl.getZ(i) * f); }
+          const m = new THREE.Mesh(geo, P[kind]); m.castShadow = true; m.receiveShadow = true; grp.add(m);
+        }
+        return grp;
+      } };
+    return B;
+  }
+  // 종류별 본(실제 크기, m). 바닥 = y 0
+  function buildPickTpl(key, p) {
+    if (key === "frag" || key === "smoke") {
+      const g = new THREE.Group();
+      if (key === "frag") { for (const s2 of [-1, 1]) { const m2 = nadeModel("frag", 1.45); m2.rotation.set(0, s2 * 0.5 + 0.3, Math.PI / 2); m2.position.set(s2 * 0.06, 0, s2 * 0.045); g.add(m2); } }
+      else { const m2 = nadeModel("smoke", 1.45); m2.rotation.set(0, 0.5, Math.PI / 2); g.add(m2); }
+      try { window.ISLE_WORLD.mergeByMat(g); } catch (e) {}   // 조각을 재질마다 하나로(그리기 호출 줄이기)
+      return g;
+    }
+    if (key.startsWith("w:")) {
+      const w = key.slice(2), def = S.WEAPONS[w], len = PICK_LEN[w] || 0.8;
+      const gm = window.GAME_ASSETS.cloneGunModel(def.model, len); if (!gm) return new THREE.Group();
+      const hold = new THREE.Group();
+      gm.obj.position.set(-(gm.box.min.x + gm.box.max.x) / 2, -(gm.box.min.y + gm.box.max.y) / 2, -(gm.box.min.z + gm.box.max.z) / 2);
+      hold.add(gm.obj); styleGun(hold, w, gm);
+      const bx = new THREE.Box3().setFromObject(hold), sz = bx.getSize(new THREE.Vector3());
+      const side = new THREE.Group(); side.add(hold);
+      if (sz.y > sz.z && sz.y > sz.x) hold.rotation.x = Math.PI / 2; else if (sz.x > sz.z) hold.rotation.y = Math.PI / 2;
+      side.rotation.z = Math.PI / 2 - 0.08;   // 옆으로 눕힘(옆모습이 위로) — 손잡이·탄창 때문에 살짝 기움
+      const g = new THREE.Group(); g.add(side); g.scale.setScalar(1.1);
+      try { window.ISLE_WORLD.mergeByMat(g); } catch (e) {}
+      return g;
+    }
+    const B = pickBuilder(key.length * 31 + key.charCodeAt(0));
+    if (key === "vest") {
+      // 판 조끼를 앞면이 위로 오게 바닥에 펼쳐 놓음: 뒤판(살짝 밀림) + 앞판 + 탄창 주머니 셋 + 가로 끈 줄 + 어깨끈 + 옆 날개(벌어짐) + 끌개 고리
+      const O = "#59613f", O2 = "#4a5236", W = "#3b4130";
+      B.box(0.31, 0.04, 0.37, O2, 0.012, 0.02, -0.02, 0, 0.04);
+      B.box(0.30, 0.05, 0.36, O, 0, 0.055, 0.0);
+      for (let i = 0; i < 3; i++) { B.box(0.076, 0.055, 0.11, O, -0.09 + i * 0.09, 0.105, 0.1); B.box(0.08, 0.012, 0.045, O2, -0.09 + i * 0.09, 0.136, 0.07); }
+      for (let i = 0; i < 4; i++) B.box(0.27, 0.006, 0.016, W, 0, 0.083, -0.12 + i * 0.04, 0, 0, 0, "matte", 0.02);
+      for (const s of [-1, 1]) { B.box(0.05, 0.016, 0.15, W, s * 0.1, 0.04, -0.24, -0.05); B.box(0.14, 0.014, 0.17, O2, s * 0.21, 0.012, 0.03, 0, s * 0.25); B.box(0.04, 0.02, 0.03, "#2a2d26", s * 0.24, 0.022, 0.08, 0, s * 0.25, 0, "metal"); }
+      B.tor(0.035, 0.008, Math.PI, W, 0, 0.085, -0.17, -Math.PI / 2 + 0.3, 0, 0);
+    } else if (key === "bandage") {
+      // 구급 주머니(올리브 천, 덮개·띠·고리) + 흰 붕대 두루마리 둘(하나는 조금 풀림). 붉은 십자 없음 — 덮개에 청록 띠
+      const O = "#5c6343", O2 = "#4d5438";
+      B.box(0.24, 0.09, 0.16, O, 0, 0.045, 0); B.box(0.246, 0.016, 0.12, O2, 0, 0.096, 0.022); B.box(0.246, 0.05, 0.014, O2, 0, 0.07, 0.084);
+      B.box(0.036, 0.096, 0.168, "#3a3f2e", 0.05, 0.048, 0, 0, 0, 0, "matte", 0.02); B.box(0.04, 0.014, 0.018, "#2c2f2a", 0.05, 0.092, 0.088, 0, 0, 0, "metal");
+      B.box(0.11, 0.004, 0.07, "#3fae8c", -0.06, 0.106, 0.02, 0, 0, 0, "matte", 0.01); B.box(0.2, 0.012, 0.012, "#3a3f2e", 0, 0.004, -0.086);
+      B.cyl(0.04, 0.09, "#efeadc", 0.2, 0.04, -0.03, 0, 0.3, Math.PI / 2); B.cyl(0.014, 0.092, "#d8d2c2", 0.2, 0.04, -0.03, 0, 0.3, Math.PI / 2, "matte", 8);
+      B.cyl(0.034, 0.09, "#f2eee4", 0.17, 0.034, 0.1, 0, -0.5, Math.PI / 2); B.box(0.08, 0.002, 0.2, "#ece7da", 0.22, 0.001, 0.21, 0, -0.5, 0);
+    } else if (key === "a:heavy") {
+      // 나무 탄약 상자: 판자 셋(틈) + 위 띠 나무 둘 + 끝 받침 + 밧줄 손잡이 + 탄 종류 색 페인트 띠 + 민무늬 딱지
+      const Wd = "#8a6a46", Wd2 = "#6f5338", col = AMMO_COL_UI.heavy;
+      for (let i = 0; i < 3; i++) B.box(0.48, 0.062, 0.296, i === 1 ? "#93724c" : Wd, 0, 0.034 + i * 0.066, 0, 0, 0, 0, "matte", 0.08);
+      for (const s of [-1, 1]) { B.box(0.035, 0.012, 0.3, Wd2, s * 0.17, 0.206, 0); B.box(0.03, 0.2, 0.31, Wd2, s * 0.25, 0.1, 0); B.tor(0.035, 0.007, Math.PI, "#b49a6a", s * 0.268, 0.13, 0, 0, Math.PI / 2, 0); }
+      B.box(0.06, 0.004, 0.3, col, 0, 0.202, 0, 0, 0, 0, "matte", 0.02); B.box(0.12, 0.07, 0.003, "#d9cfb4", -0.07, 0.12, 0.149, 0, 0, 0, "matte", 0.02);
+      B.box(0.02, 0.03, 0.012, "#3a3c3a", 0.1, 0.17, 0.152, 0, 0, 0, "metal"); B.box(0.02, 0.03, 0.012, "#3a3c3a", -0.1, 0.17, 0.152, 0, 0, 0, "metal");
+    } else if (key === "a:shell") {
+      // 종이 탄 상자 둘(하나 비스듬히 겹침) + 굴러 나온 탄 셋(붉은 몸 + 놋쇠 밑)
+      const K = "#b48d5e", col = AMMO_COL_UI.shell;
+      const box2 = (x, y, z, ry) => { B.box(0.16, 0.085, 0.11, K, x, y + 0.0425, z, 0, ry); B.box(0.162, 0.02, 0.112, col, x, y + 0.06, z, 0, ry, 0, "matte", 0.02); B.box(0.07, 0.04, 0.002, "#efe6d0", x + Math.cos(ry) * 0.0 + Math.sin(ry) * 0.056, y + 0.032, z + Math.cos(ry) * 0.056, 0, ry, 0, "matte", 0.01); };
+      box2(0, 0, 0, 0.1); box2(0.03, 0.085, -0.005, -0.35);
+      for (let i = 0; i < 3; i++) { const x = 0.13 + i * 0.03, z = 0.05 - i * 0.045, ry = 0.6 + i * 0.9; B.cyl(0.0105, 0.055, col, x, 0.0105, z, 0, ry, Math.PI / 2, "matte", 10); B.cyl(0.0115, 0.012, "#c9a24a", x + Math.cos(ry) * 0.033, 0.0115, z - Math.sin(ry) * 0.033, 0, ry, Math.PI / 2, "metal", 10); }
+    } else {
+      // 작은 금속 탄약 통(올리브 도장): 몸통 + 뚜껑 + 접힌 손잡이 + 걸쇠 + 탄 종류 색 띠 + 민무늬 딱지. 하나 더 옆에 눕힘
+      const O = "#4f5a3c", D = "#353c2a", col = AMMO_COL_UI.light, h = 0.17;
+      B.box(0.28, h, 0.1, O, 0, h / 2, 0, 0, 0, 0, "metal", 0.04); B.box(0.29, 0.025, 0.11, D, 0, h + 0.012, 0, 0, 0, 0, "metal");
+      B.box(0.12, 0.01, 0.022, D, 0, h + 0.03, 0, 0, 0, 0, "metal"); for (const x of [-0.06, 0.06]) B.box(0.012, 0.02, 0.022, D, x, h + 0.02, 0, 0, 0, 0, "metal");
+      B.box(0.02, 0.06, 0.05, D, 0.146, h - 0.02, 0, 0, 0, 0, "metal"); B.box(0.282, 0.022, 0.102, col, 0, h - 0.045, 0, 0, 0, 0, "matte", 0.02);
+      B.box(0.08, 0.045, 0.003, "#d9cfb4", -0.05, 0.075, 0.051, 0, 0, 0, "matte", 0.02);
+      // 옆에 하나 더 눕힘(뚜껑이 옆을 봄)
+      B.box(0.28, 0.1, h, O, 0.02, 0.05, 0.17, 0, 0, 0, "metal", 0.04); B.box(0.29, 0.11, 0.025, D, 0.02, 0.055, 0.17 + h / 2 + 0.012, 0, 0, 0, "metal");
+      B.box(0.282, 0.102, 0.022, col, 0.02, 0.05, 0.17 + h / 2 - 0.045, 0, 0, 0, "matte", 0.02);
+    }
+    return B.done();
+  }
+  const AMMO_COL_UI = { light: "#d9a843", heavy: "#4f8fc4", shell: "#c44f3a" };
+  function pickKey(p) { return p.kind === "weapon" ? "w:" + p.w : p.kind === "ammo" ? "a:" + (p.ammo === "heavy" || p.ammo === "shell" ? p.ammo : "light") : p.kind === "vest" || p.kind === "bandage" || p.kind === "frag" || p.kind === "smoke" ? p.kind : "a:light"; }
+  const PICK_FOOT = { vest: [0.62, 0.6], bandage: [0.6, 0.5], frag: [0.32, 0.32], smoke: [0.3, 0.26], "a:heavy": [0.75, 0.55], "a:shell": [0.45, 0.4], "a:light": [0.5, 0.32] };
+  const PICK_UP = { frag: 1.2, smoke: 1.3, "a:shell": 1.25, "a:light": 1.15, bandage: 1.15 };
   function restylePickup(m, p) {
     const u = m.userData; if (!u || !u.item) return;
     if (!pickGeo) {
-      const b = new THREE.CylinderGeometry(0.075, 0.12, 1, 10, 1, true); b.translate(0, 0.5, 0);
-      const fade = new THREE.CanvasTexture((() => { const c = document.createElement("canvas"); c.width = 4; c.height = 64; const g = c.getContext("2d"); const gr = g.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.35, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 4, 64); return c; })());
+      const b = new THREE.CylinderGeometry(0.03, 0.055, 1, 8, 1, true); b.translate(0, 0.5, 0);   // 12/21: 가는 빛기둥(예전 0.075~0.12)
+      const fade = new THREE.CanvasTexture((() => { const c = document.createElement("canvas"); c.width = 4; c.height = 64; const g = c.getContext("2d"); const gr = g.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.3, "rgba(255,255,255,.45)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 4, 64); return c; })());
       pickGeo = { beam: b, fade };
-      const S2 = (c, r, x) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: 0.05 }, x || {}));
-      pickMat = { vest: S2("#4d5638", 0.9), vest2: S2("#3c4430", 0.9), strap: S2("#2f3326", 0.85), can: S2("#4f5a3a", 0.6, { metalness: 0.4 }), canDark: S2("#2f3527", 0.55, { metalness: 0.5 }), pouch: S2("#5e6447", 0.92), white: S2("#efeadc", 0.9), teal: S2("#3fae8c", 0.6, { emissive: "#1a5a48", emissiveIntensity: 0.3 }) };
     }
-    if (p.kind === "smoke") { if (u.beam) u.beam.material.color.set("#cfd8e2"); if (u.ring) u.ring.material.color.set("#cfd8e2"); if (u.rim) u.rim.material.color.set("#cfd8e2"); }   // 연막탄: 연기색 빛
     if (u.beam) {
       const col = u.beam.material.color.clone();
       u.beam.geometry = pickGeo.beam;
-      u.beam.material = new THREE.MeshBasicMaterial({ color: col, map: pickGeo.fade, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      u.beam.material = new THREE.MeshBasicMaterial({ color: col, map: pickGeo.fade, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     }
-    const it = u.item;
+    const it = u.item, key = pickKey(p);
     it.clear();
-    if (p.kind === "frag" || p.kind === "smoke") {   // 12/16: 새 투척물 모델(수류탄 2개 · 연막탄 1개), 비스듬히 눕혀 옆모습이 보이게
-      if (p.kind === "frag") { for (const s2 of [-1, 1]) { const m2 = nadeModel("frag", 2.6); m2.position.set(s2 * 0.12, 0, s2 * 0.03); m2.rotation.set(0.25, s2 * 0.6, s2 * 0.35); it.add(m2); } }
-      else { const m2 = nadeModel("smoke", 2.6); m2.rotation.set(0.3, 0.4, 0.5); it.add(m2); }
-      return;
+    let T = PICK_TPL.get(key);
+    if (!T) {
+      T = buildPickTpl(key, p);
+      const up = PICK_UP[key] || 1; if (up !== 1) T.scale.multiplyScalar(up);   // 작은 물건은 조금 키움(멀리서도 알아보게, 실제 크기의 1.2~1.3배)
+      T.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(T);
+      if (!bx.isEmpty()) { T.position.y -= bx.min.y - 0.004; T.position.x -= (bx.min.x + bx.max.x) / 2; T.position.z -= (bx.min.z + bx.max.z) / 2; }   // 바닥에 닿게, 가운데 맞춤
+      T.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(T), sz = b2.getSize(new THREE.Vector3());
+      T.userData.foot = PICK_FOOT[key] ? PICK_FOOT[key].map(v => v * up) : [sz.x * 1.25 + 0.12, sz.z * 1.25 + 0.12];
+      PICK_TPL.set(key, T);
     }
-    if (p.kind === "weapon") {
-      // 12/15 밤: 바닥 총도 무기마다 처음 한 번 만든 모양(병합까지 끝난 것)을 복사(쓰러진 사람 총이 떨어질 때 약한 폰 멈춤 방지)
-      const T = PICK_TPL.get(p.w); if (T) { const c = T.clone(true); while (c.children.length) it.add(c.children[0]); u._tpl = true; return; }
-      const def = S.WEAPONS[p.w], len = PICK_LEN[p.w] || 0.8;
-      const gm = window.GAME_ASSETS.cloneGunModel(def.model, len); if (!gm) return;
-      const hold = new THREE.Group();
-      gm.obj.position.set(-(gm.box.min.x + gm.box.max.x) / 2, -(gm.box.min.y + gm.box.max.y) / 2, -(gm.box.min.z + gm.box.max.z) / 2);
-      hold.add(gm.obj); styleGun(hold, p.w, gm);
-      // 바닥 총: 세로로 서 있지 않게 눕히고 옆모습이 위로 보이게 기울임, 1.3배
-      const bx = new THREE.Box3().setFromObject(hold), sz = bx.getSize(new THREE.Vector3());
-      const tilt = new THREE.Group(); tilt.add(hold);
-      if (sz.y > sz.z && sz.y > sz.x) hold.rotation.x = Math.PI / 2; else if (sz.x > sz.z) hold.rotation.y = Math.PI / 2;
-      tilt.rotation.set(-0.7, 0, 0.25); tilt.scale.setScalar(1.5); it.add(tilt);   // 총구 쪽을 40도 들어 돌면서도 늘 옆 길이가 보이게
-      return;
-    }
-    const g = new THREE.Group(), P = pickMat;
-    const B = (w, h, d, mat, x, y, z, rx = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); o.position.set(x, y, z); o.rotation.x = rx; o.castShadow = true; g.add(o); return o; };
-    if (p.kind === "vest") {
-      // 조끼 모양: 앞판 둘(목 파임) + 어깨끈 + 주머니 3 + 허리 띠
-      for (const s of [-1, 1]) { B(0.24, 0.5, 0.08, P.vest, s * 0.135, 0, 0); B(0.08, 0.16, 0.07, P.vest, s * 0.17, 0.32, 0); }
-      B(0.52, 0.08, 0.09, P.vest2, 0, -0.2, 0);
-      for (const x of [-0.16, 0, 0.16]) B(0.12, 0.14, 0.05, P.vest2, x, -0.06, 0.06);
-      B(0.5, 0.3, 0.07, P.vest2, 0, 0.0, -0.08);
-    } else if (p.kind === "ammo") {
-      // 탄약통: 몸통 + 뚜껑 + 손잡이 + 걸쇠 + 탄 종류 색 띠
-      B(0.46, 0.26, 0.24, P.can, 0, 0, 0); B(0.48, 0.05, 0.26, P.canDark, 0, 0.15, 0);
-      B(0.2, 0.025, 0.03, P.canDark, 0, 0.2, 0); for (const x of [-0.07, 0.07]) B(0.02, 0.04, 0.03, P.canDark, x, 0.18, 0);
-      B(0.04, 0.08, 0.02, P.canDark, 0.22, 0.08, 0.13);
-      const band = u.beam ? new THREE.MeshStandardMaterial({ color: u.beam.material.color, roughness: 0.5, emissive: u.beam.material.color, emissiveIntensity: 0.25 }) : P.teal;
-      B(0.465, 0.05, 0.245, band, 0, -0.05, 0);
-    } else if (p.kind === "bandage") {
-      // 구급낭: 둥근 천 주머니 + 덮개 + 흰 붕대 두루마리 + 청록 띠
-      const bag = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.22, 4, 10), P.pouch); bag.rotation.z = Math.PI / 2; bag.scale.set(1, 1, 0.75); bag.castShadow = true; g.add(bag);
-      B(0.36, 0.05, 0.2, P.pouch, 0, 0.12, 0);
-      B(0.08, 0.08, 0.205, P.teal, 0, 0.02, 0.0);
-      const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.12, 12), P.white); roll.rotation.x = Math.PI / 2; roll.position.set(0.24, 0.12, 0.05); g.add(roll);
-    }
-    g.scale.setScalar(0.62); it.add(g);
+    it.add(T.clone(true)); u._tpl = true;
+    const ft = T.userData.foot; if (u.ped) u.ped.scale.set(ft[0], 1, ft[1]);
+    // 놓인 방향(물건마다 다르게, 같은 물건은 늘 같게) + 땅 기울기(방·건물 바닥은 평평)
+    const yawQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (p.id * 2.39996) % 6.2832);
+    let q = yawQ;
+    try {
+      const w = st && st.world, h0 = w && S.heightAt(w, p.x, p.z);
+      if (w && p.room == null && Math.abs(h0 - p.y) < 0.12) {
+        const e = 0.3, hx = (S.heightAt(w, p.x + e, p.z) - S.heightAt(w, p.x - e, p.z)) / (2 * e), hz = (S.heightAt(w, p.x, p.z + e) - S.heightAt(w, p.x, p.z - e)) / (2 * e);
+        const n = new THREE.Vector3(-hx, 1, -hz).normalize(), up = new THREE.Vector3(0, 1, 0), ang = Math.acos(Math.min(1, n.y));
+        if (ang > 0.01) { if (ang > 0.4) n.lerpVectors(up, n, 0.4 / ang).normalize(); q = new THREE.Quaternion().setFromUnitVectors(up, n).multiply(yawQ); }
+      }
+    } catch (e) {}
+    it.quaternion.copy(q); it.position.y = 0;
+    if (u.ped) u.ped.quaternion.copy(q);
+    if (u.ring) u.ring.quaternion.copy(q);
   }
   function removePickupVis(p) { const m = pickupVis.get(p.id); if (m) { scene.remove(m); pickupVis.delete(p.id); let back = false; pickupVis.forEach(o => { const v = o.userData; if (!back && v.beamOff === p.id) { v.beamOff = 0; v.beam.scale.y = v.beamY; back = true; } }); } }
 
@@ -6204,53 +6304,66 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     farBeams.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(900 * 3), 3);
     scene.add(farBeams); return farBeams;
   }
+  // 12/21: 빛기둥은 가늘고 옅게 — 멀리선 찾기 쉽게, 다가가면(3~12m) 사라져 땅에 놓인 물건만 보임
+  const beamK = u => u.beam.scale.y > 2 ? 0.52 : 0.3;   // 12/21 감독: 가는 기둥이라 예전(0.45/0.2)보다 조금 세게 — 6m 밖에서 물건 자리가 한눈에
   function updatePickups(t) {
     const cp = camera.position, fb = farBeamMesh(), mt = _fbMat || (_fbMat = new THREE.Matrix4()), cc = _fbCol || (_fbCol = new THREE.Color());
     let nFar = 0; nPed = 0;
     pickupVis.forEach(m => {
       const u = m.userData, d = m.position.distanceTo(cp);
-      // 렉 줄이기(12/13): 멀리 있는 물건은 빛기둥만(물건·받침은 가까이서만) — 먼 빛기둥은 모아서 한 번에 그림
-      const near = d < (MOBILE ? 24 : 32);   // 섬 1.7배(물건 2.9배): 물건 모양은 더 가까이서만, 그 밖은 모은 빛기둥
+      // 렉 줄이기(12/13): 멀리 있는 물건은 빛기둥만(물건·그늘은 가까이서만) — 먼 빛기둥은 모아서 한 번에 그림
+      const near = d < (MOBILE ? 26 : 32);
       m.visible = d < 140 && (near || !fb);
       m.matrixWorldAutoUpdate = m.visible;   // 안 보이는 물건(수백 개)은 매 장면 행렬 갱신을 건너뜀(CPU)
       const sh = d < 12; if (u.sh !== sh) { u.sh = sh; u.item.traverse(o => { if (o.isMesh) o.castShadow = sh; }); }
       if (d >= 140) return;
       if (!near) {
-        if (fb && nFar < 900) { m.updateMatrix(); u.beam.updateMatrix(); mt.multiplyMatrices(m.matrix, u.beam.matrix); fb.setMatrixAt(nFar, mt); cc.copy(u.beam.material.color).multiplyScalar(u.beam.scale.y > 2 ? 0.45 : 0.2); fb.setColorAt(nFar, cc); nFar++; }
-        else { u.item.visible = false; if (u.ring) u.ring.visible = false; if (u.rim) u.rim.visible = false; u.beam.material.opacity = u.beam.scale.y > 2 ? 0.45 : 0.2; }
+        if (fb && nFar < 900) { m.updateMatrix(); u.beam.updateMatrix(); mt.multiplyMatrices(m.matrix, u.beam.matrix); fb.setMatrixAt(nFar, mt); cc.copy(u.beam.material.color).multiplyScalar(beamK(u)); fb.setColorAt(nFar, cc); nFar++; }
+        else { u.item.visible = false; if (u.ring) u.ring.visible = false; u.ped.visible = false; u.beam.material.opacity = beamK(u); }
         return;
       }
-      u.item.visible = true; if (u.ring) u.ring.visible = true; if (u.rim) u.rim.visible = true;
-      u.item.rotation.y = t * 0.6 + u.phase;
-      u.item.position.y = 1.1 + Math.sin(t * 2 + u.phase) * 0.06;
-      u.beam.material.opacity = (u.beam.scale.y > 2 ? 0.45 : 0.2) * Math.min(1, d / 10 + 0.15);
-      // 가까운 물건도 받침·빛 테두리·빛기둥은 모아서 한 번에(물건마다 3번 → 전체 3번, 12/13 폰 렉). 보이는 모양·색은 그대로
+      u.item.visible = true; if (u.ring) u.ring.visible = true; u.ped.visible = true;
+      const fade = Math.min(1, Math.max(0, (d - 2.5) / 4));   // 2.5m 안 = 안 보임, 6.5m 밖 = 온전히(예전 3~12m 는 마을에서 물건을 못 찾음)
+      u.beam.material.opacity = beamK(u) * fade;
+      // 가까운 물건도 그늘·빛 원·빛기둥은 모아서 한 번에(물건마다 3번 → 전체 3번, 12/13 폰 렉)
       const pi = pedInst(u);
       if (pi && fb && nFar < 900 && nPed < 400) {
-        m.updateMatrix(); u.beam.updateMatrix(); mt.multiplyMatrices(m.matrix, u.beam.matrix); fb.setMatrixAt(nFar, mt); cc.copy(u.beam.material.color).multiplyScalar(u.beam.material.opacity); fb.setColorAt(nFar, cc); nFar++;
-        u.ped.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ped.matrix); pi.ped.setMatrixAt(nPed, mt);
-        if (u.ring) { u.ring.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ring.matrix); pi.ring.setMatrixAt(nPed, mt); pi.ring.setColorAt(nPed, u.ring.material.color); }
+        if (fade > 0.01) { m.updateMatrix(); u.beam.updateMatrix(); mt.multiplyMatrices(m.matrix, u.beam.matrix); fb.setMatrixAt(nFar, mt); cc.copy(u.beam.material.color).multiplyScalar(u.beam.material.opacity); fb.setColorAt(nFar, cc); nFar++; }
+        m.updateMatrix(); u.ped.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ped.matrix); pi.ped.setMatrixAt(nPed, mt);
+        if (u.ring) { u.ring.updateMatrix(); mt.multiplyMatrices(m.matrix, u.ring.matrix); pi.ring.setMatrixAt(nPed, mt); cc.copy(u.ring.material.color).multiplyScalar(0.08 + 0.5 * Math.min(1, Math.max(0, (d - 2) / 7))); pi.ring.setColorAt(nPed, cc); }   // 빛 원: 가까이선 옅게
         else pi.ring.setMatrixAt(nPed, mt.makeScale(0, 0, 0));
-        if (u.rim) { u.rim.updateMatrix(); mt.multiplyMatrices(m.matrix, u.rim.matrix); pi.rim.setMatrixAt(nPed, mt); pi.rim.setColorAt(nPed, u.rim.material.color); } else pi.rim.setMatrixAt(nPed, mt.makeScale(0, 0, 0));
-        nPed++; u.beam.visible = false; u.ped.visible = false; if (u.ring) u.ring.visible = false; if (u.rim) u.rim.visible = false;
+        nPed++; u.beam.visible = false; u.ped.visible = false; if (u.ring) u.ring.visible = false;
       }
     });
     if (fb) { fb.count = nFar; fb.instanceMatrix.needsUpdate = true; if (fb.instanceColor) fb.instanceColor.needsUpdate = true; fb.visible = nFar > 0; }
-    if (pedI) { for (const k of ["ped", "ring", "rim"]) { const q = pedI[k]; q.count = nPed; q.visible = nPed > 0; q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; } }
+    if (pedI) { for (const k of ["ped", "ring"]) { const q = pedI[k]; q.count = nPed; q.visible = nPed > 0; q.instanceMatrix.needsUpdate = true; if (q.instanceColor) q.instanceColor.needsUpdate = true; } }
   }
   let pedI = null, nPed = 0;
   function pedInst(u) {
-    if (!u.ped) return null;
+    if (!u || !u.ped) return null;
     if (!pedI) {
-      const ped = new THREE.InstancedMesh(u.ped.geometry, u.ped.material, 400); ped.receiveShadow = true; ped.frustumCulled = false; ped.count = 0;
-      const ring = new THREE.InstancedMesh(u.ring.geometry, new THREE.MeshBasicMaterial({ color: "#ffffff", map: u.ring.material.map, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 400); ring.frustumCulled = false; ring.count = 0; ring.renderOrder = 1;   // r3: 빛 원(더하기)
+      // 접지 그늘(보통 섞기, 검정) · 등급 빛 원(더하기) — 같은 셰이더(인스턴스 색 + 무늬)를 같이 씀
+      const ped = new THREE.InstancedMesh(u.ped.geometry, new THREE.MeshBasicMaterial({ color: "#ffffff", map: u.ped.material.map, transparent: true, opacity: 0.75, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 }), 400); ped.frustumCulled = false; ped.count = 0; ped.renderOrder = 1;
+      ped.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(400 * 3), 3);   // 0 = 검정
+      const ring = new THREE.InstancedMesh(u.ring.geometry, new THREE.MeshBasicMaterial({ color: "#ffffff", map: u.ring.material.map, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }), 400); ring.frustumCulled = false; ring.count = 0; ring.renderOrder = 2;
       ring.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(400 * 3), 3);
-      // 12/16 감독관 r3: 밝은 풀·모래 위에선 빛 원(더하기)이 거의 안 보임 → 예전 등급 색 육각 테두리(보통 섞기)를 함께
-      const rim = new THREE.InstancedMesh(u.rim.geometry, new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.9 }), 400); rim.frustumCulled = false; rim.count = 0;
-      rim.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(400 * 3), 3);
-      scene.add(ped, ring, rim); pedI = { ped, ring, rim };
+      scene.add(ped, ring); pedI = { ped, ring };
     }
     return pedI;
+  }
+  // 12/21: 판 도중 처음 보는 물건 종류에서 셰이더를 새로 번역하지 않게, 시작 전 미리 그림(숨긴 진열대 — warmShaders 가 숨긴 것도 번역)
+  let pickWarmG = null;
+  function pickWarm() {
+    if (!scene || !st) return;
+    if (pickWarmG && pickWarmG.parent === scene) return;
+    try {
+      const g = new THREE.Group(); g.visible = false; g.name = "pickWarm";
+      const kinds = [{ kind: "vest" }, { kind: "bandage" }, { kind: "frag" }, { kind: "smoke" }, { kind: "ammo", ammo: "light" }, { kind: "ammo", ammo: "heavy" }, { kind: "ammo", ammo: "shell" }].concat(Object.keys(PICK_LEN).filter(w => S.WEAPONS[w]).map(w => ({ kind: "weapon", w, tier: 0 })));
+      let i = 0; for (const k of kinds) { const p = Object.assign({ id: -1 - i, x: i, y: -50, z: 0, room: 0 }, k); const m = vis.pickupMesh(p); restylePickup(m, p); g.add(m); if (!i) pedInst(m.userData); i++; }
+      farBeamMesh();
+      for (const k of ["ped", "ring"]) if (pedI) { pedI[k].count = Math.max(pedI[k].count, 1); }
+      scene.add(g); pickWarmG = g;
+    } catch (e) { console.warn(e); }
   }
 
   // ───────── 카메라·1인칭 ─────────
@@ -7186,7 +7299,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     zoneTo(r) { const z = st.zone; z.r = r; z.fr = r; },
     result() { showResult(); },
     bgm() { return { want: BGM.want, on: BGM.on, playing: BGM.playing }; },
-    pickups(kind) { return st.pickups.filter(p => !p.taken && (!kind || p.kind === kind)).map(p => ({ id: p.id, kind: p.kind, w: p.w, tier: p.tier, x: p.x, y: p.y, z: p.z })); },
+    pickups(kind) { return st.pickups.filter(p => !p.taken && (!kind || p.kind === kind)).map(p => ({ id: p.id, kind: p.kind, w: p.w, tier: p.tier, ammo: p.ammo, room: p.room, x: p.x, y: p.y, z: p.z })); },
     nearestWeapon() { let b = null, bd = 1e9; for (const p of st.pickups) if (!p.taken && p.kind === "weapon") { const d = Math.hypot(p.x - player.x, p.z - player.z); if (d < bd) { bd = d; b = p; } } return b && { x: b.x, z: b.z, w: b.w, d: bd }; },
     gunRow(x, z, ids, h = 0.35, gap = 1.35) {   // 사진용: 총 8종(또는 ids)을 옆모습으로 2줄 세워 둠(h: 땅 위 높이, gap: 옆 간격)
       const g = new THREE.Group(), y = S.groundAt(st.world, x, z, 99), list = ids || S.GUN_IDS, cols = Math.min(4, list.length);
