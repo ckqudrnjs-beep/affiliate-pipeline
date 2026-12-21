@@ -12,6 +12,8 @@ CREATE TABLE IF NOT EXISTS ptries (h TEXT PRIMARY KEY, day TEXT NOT NULL, n INTE
 -- 프로필 7일 기록(score.js 가 처음 호출될 때 자동으로 만든다). 게임·날짜 색인: 최근 7일 순위·삭제가 표 전체를 읽지 않게(2026-11-14)
 CREATE TABLE IF NOT EXISTS pscores (h TEXT NOT NULL, game TEXT NOT NULL, day TEXT NOT NULL, nick TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER, PRIMARY KEY (h, game, day));
 CREATE INDEX IF NOT EXISTS pscores_gd ON pscores(game, day);
+-- 에잇섬 '오늘의 섬' 하루 도전 수(2026-12-21, score.js 가 isle 기록을 처음 받을 때 자동으로 만든다): (날짜, 게임, 사람 열쇠)별 받은 기록 수. 3번까지만 받고, 지난날 줄은 가끔 삭제
+CREATE TABLE IF NOT EXISTS stries (day TEXT NOT NULL, game TEXT NOT NULL, h TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, game, h)) WITHOUT ROWID;
 -- 끊어진 하늘 기록(프로필 복구 코드 해시별, 직업별) 2026-11-15
 CREATE TABLE IF NOT EXISTS sky_saves (h TEXT NOT NULL, cls TEXT NOT NULL, data TEXT NOT NULL, t INTEGER NOT NULL, updated TEXT NOT NULL, PRIMARY KEY (h, cls));
 -- 순 방문자 수(2026-11-15, visit.js 가 처음 호출될 때 자동으로 만든다): 오늘 방문자 해시(IP+날짜+비밀값, 앞 16자리)만 하루 두고, 지난날은 날짜별 숫자로 접은 뒤 해시 삭제

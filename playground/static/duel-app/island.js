@@ -360,9 +360,10 @@ ${orig}
     paintStartKeys();
     buildModeSeg(); buildQualitySeg();
     $("btn-start").addEventListener("click", startPlay);
-    $("btn-again").addEventListener("click", () => { $("loading-go").classList.remove("hidden"); setTimeout(() => { newMatch((Math.random() * 1e9) >>> 0); startPlay(); }, 30); });
+    $("btn-again").addEventListener("click", () => { if (st && st._daily && window.ISLE_DAILY) { window.ISLE_DAILY.again(); return; }   // 12/21 오늘의 섬: 같은 섬으로 다시(남은 도전을 씀)
+      $("loading-go").classList.remove("hidden"); setTimeout(() => { newMatch((Math.random() * 1e9) >>> 0); startPlay(); }, 30); });
     $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
-    if ($("btn-exit")) $("btn-exit").addEventListener("click", () => { if (window.ISLE_NET && window.ISLE_NET.leave) window.ISLE_NET.leave(); window.__isleCore.toStart(); });
+    if ($("btn-exit")) $("btn-exit").addEventListener("click", () => { const dz = !!(st && st._daily); if (window.ISLE_NET && window.ISLE_NET.leave) window.ISLE_NET.leave(); window.__isleCore.toStart(); if (dz) { newMatch((Math.random() * 1e9) >>> 0); if (window.ISLE_DAILY) window.ISLE_DAILY.paint(); } });   // 12/21 오늘의 섬 뒤: 시작 화면 배경·다음 판은 보통 판으로
     addEventListener("resize", onResize);
     setStartProg(18);
     // 첫 화면 페인트 이후 WebGL 초기화 및 필수 모델(총·병사만; 차는 뒤에서/필요한 맵에서만) 비동기 불러오기
@@ -393,6 +394,7 @@ ${orig}
         assetsReady = true;
         setStartProg(100);
         const b = $("btn-start"); b.disabled = false; b.textContent = "시작";
+        if (window.ISLE_DAILY) window.ISLE_DAILY.paint();
         if (QS.get("autostart") === "1") { startPlay(); return; }
         // 버튼 활성화 후 다음 프레임에 배경 3D 장면 구성(옛 노트북에서 버튼을 셰이더 번역이 막지 않게)
         setTimeout(() => {
@@ -940,7 +942,7 @@ ${orig}
     if (!assetsReady || startingMatch || inMatch) return;
     const netOn = !!(window.ISLE_NET && window.ISLE_NET.active);
     const needVeh = netOn ? !!(st && !st.duel) : !S.isDuelMode(soloMode);
-    const needNew = !st || (!netOn && (st.mode !== soloMode || (S.isDuelMode(soloMode) ? st._dmap !== soloDuelMap : (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar)));
+    const needNew = !st || (!netOn && (!!st._daily || st.mode !== soloMode || (S.isDuelMode(soloMode) ? st._dmap !== soloDuelMap : (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar)));
     const waitVeh = needVeh && window.ISLE_VEH && !window.ISLE_VEH.ready;
     if (needNew || waitVeh || warmP) {
       startingMatch = true;
@@ -950,7 +952,7 @@ ${orig}
       const prep = [ensureMapScripts(soloMode, soloMap, soloDuelMap)];
       if (waitVeh) prep.push(ensureVehicles(true));
       Promise.all(prep).then(() => requestAnimationFrame(() => {
-        const sd = st ? st.seed : (QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);
+        const sd = st && !st._daily ? st.seed : (QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);   // 오늘의 섬 씨앗은 보통 판에 다시 쓰지 않음
         if (needNew) newMatch(sd);
         else if (needVeh && window.ISLE_VEH && window.ISLE_VEH.ready && !window.ISLE_VEH.root()) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });
         const wp = warmP ? Promise.race([warmP, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
@@ -962,6 +964,22 @@ ${orig}
       return;
     }
     enterMatch();
+  }
+  // 12/21 오늘의 섬(island-daily.js): 날짜로 정한 씨앗 하나로 혼자 + 봇 7명, 섬·보통 규칙·날씨까지 모두 같게(주소 옵션 ?bots=0·?nodrop=1·?rule= 등은 안 먹음)
+  function startDaily(run) {
+    if (!run || !assetsReady || startingMatch || inMatch || (window.ISLE_NET && window.ISLE_NET.active)) return false;
+    startingMatch = true;
+    SFX.unlock();
+    $("start").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result");
+    $("loading-go").classList.remove("hidden");
+    const prep = [ensureMapScripts("ffa", "", soloDuelMap)];
+    if (window.ISLE_VEH && !window.ISLE_VEH.ready) prep.push(ensureVehicles(true));
+    Promise.all(prep).then(() => requestAnimationFrame(() => {
+      newMatch(run.seed >>> 0, null, run);
+      const wp = warmP ? Promise.race([warmP, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+      wp.then(() => requestAnimationFrame(() => { startingMatch = false; enterMatch(); }));
+    }));
+    return true;
   }
   function enterMatch() {
     if (!st) return;
@@ -1002,7 +1020,8 @@ ${orig}
 
   // ───────── 경기 만들기 ─────────
   let ME = 0;   // 내 사람 번호(같이 하기 손님이면 1..3)
-  function newMatch(seed, net) {
+  function newMatch(seed, net, daily) {
+    const dz = !net && daily ? daily : null;   // 오늘의 섬 판
     if (st && resultShown && !st._xpDone) tryAward(true);   // 결과를 보다가 바로 다음 판: 아직 못 준 경험치(팀 결과 대기)를 지금 정보로
     winOrbitT = 0; if (winRig) { scene.remove(winRig.group); winRig = null; }
     if (vis) { scene.remove(vis.root); disposeTree(vis.root); vis = null; }
@@ -1011,8 +1030,9 @@ ${orig}
     fighterVis.length = 0;
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
-    st = S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, map: net ? net.map || "" : soloMap, dmap: net ? net.dmap : soloDuelMap, loadout: net ? net.loadout : [loadCode()], touch: net ? net.touch : [MOBILE ? 1 : 0] });
+    st = dz ? S.createMatch(seed, { mode: "ffa", rule: "", map: "", touch: [MOBILE ? 1 : 0] }) : S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, map: net ? net.map || "" : soloMap, dmap: net ? net.dmap : soloDuelMap, loadout: net ? net.loadout : [loadCode()], touch: net ? net.touch : [MOBILE ? 1 : 0] });
     st.paused = true; st._lo = net ? "" : loadCode(); st._dmap = net ? (net.dmap || "square") : soloDuelMap;
+    if (dz) st._daily = dz;
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
     { const PG = window.ISLE_PROG;
@@ -1033,7 +1053,7 @@ ${orig}
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
     const dmObj = st.duel ? S.duelMapOf(st) : null;
-    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || ((MOBILE || Q.oldGpu) && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.oldGpu || Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: net && net.v ? pickVar(net.v) : pickVar(soloVar), duel: dmObj ? { cx: dmObj.cx, cz: dmObj.cz, r: dmObj.r0 } : null });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
+    vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || ((MOBILE || Q.oldGpu) && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.oldGpu || Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: dz ? pickVar(dz.v) : net && net.v ? pickVar(net.v) : pickVar(soloVar), duel: dmObj ? { cx: dmObj.cx, cz: dmObj.cz, r: dmObj.r0 } : null });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
     scene.add(vis.root);
     scene.fog = vis.fog;
@@ -1059,7 +1079,8 @@ ${orig}
       const dm = S.duelMapOf(st);
       showBanner(`결투장 · ${S.MODE_NAME[st.mode]}`, (QS.get("seed") ? `씨앗 ${seed} · ` : "") + `${dm.name} · 먼저 4라운드 승리 · 30초 후 밀물 축소`, 4);
     } else {
-      showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${st.fighters.length / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
+      if (dz) showBanner("에잇섬 · 오늘의 섬", (dz.scored ? `오늘 ${dz.n}번째 도전 · ` : "연습 판(순위에 안 올라가요) · ") + "모두 같은 섬 · 여덟 명 중 마지막 한 사람", 30, "start");
+      else showBanner((st.teamMode ? `에잇섬 · ${S.MODE_NAME[st.mode]}` : "에잇섬") + (st.map ? ` · ${MAP_NAME[st.map]}` : "") + (st.rule ? ` · ${S.RULE_NAME[st.rule]}` : ""), (QS.get("seed") ? `씨앗 ${seed} · ` : "") + (st.teamMode ? `${st.fighters.length / st.teamSize}팀 중 마지막 한 팀 · 청록 = 우리 편 · 빛기둥 = 무기` : "여덟 명 중 마지막 한 사람 · 빛기둥 = 무기"), 30, "start");
     }
     duelTickN = 0; duelGoT = 0;
     st.fighters.forEach(f => { f._mate = isMate(f); });
@@ -1072,7 +1093,7 @@ ${orig}
     st: () => st, player: () => player, me: () => ME, gfx: () => ({ scene, camera, renderer, sun, hemi }), ready: () => assetsReady, mobile: MOBILE,
     dev: () => ({ mobile: MOBILE, light: LIGHT, lv: Q.lv, cap: !!Q.cap, fps: fpsNow }),   // 12/16 방장 넘기기: 기기 점수(island-net devScore)
     syncPickups: () => { for (const p of st.pickups) if (!p.taken) addPickupVis(p); pickupVis.forEach((m, id) => { const p = st.pickups.find(q => q.id === id); if (!p || p.taken) removePickupVis({ id }); }); },   // 백업으로 되살린 뒤 물건 그림 맞춤
-    newMatch: (seed, net) => newMatch(seed, net), prepMap: (m, mp, dm) => ensureMapScripts(m, mp, dm), loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
+    newMatch: (seed, net) => newMatch(seed, net), startDaily: run => startDaily(run), daily: () => (st && st._daily) || null, prepMap: (m, mp, dm) => ensureMapScripts(m, mp, dm), loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
     toStart: () => { inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
   };
   function disposeTree(o) {
@@ -4890,7 +4911,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       if (keyCap(e)) return;
       const code = kc(e.code);
       if ((code === "Space" || code === "Enter") && !started && assetsReady && !$("start").classList.contains("hidden")) { e.preventDefault(); startPlay(); return; }
-      if (code === "Enter" && resultShown && !$("result").classList.contains("hidden")) { e.preventDefault(); $("btn-again").click(); return; }
+      if (code === "Enter" && resultShown && !$("result").classList.contains("hidden")) { e.preventDefault(); if (!(st && st._daily)) $("btn-again").click(); return; }   // 오늘의 섬 결과: Enter 로 남은 도전을 실수로 쓰지 않게
       if (e.repeat) return;
       keys[code] = true;
       if (code === "KeyE") { usePress = true; eDownAt = performance.now(); }
@@ -6995,6 +7016,8 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       if ($("btn-exit")) $("btn-exit").classList.add("hidden");
     }
     if (window.ISLE_PROG) { tryAward(false); window.ISLE_PROG.showResult(st._xpRes || null, $("r-by")); }
+    // 12/21 오늘의 섬: 판이 끝났을 때(1위 또는 탈락)만 점수를 내고 한 번 올림. 보통 판이면 오늘의 섬 칸을 치움
+    if (window.ISLE_DAILY) window.ISLE_DAILY.result(st._daily && !D && !TM ? { run: st._daily, done: st.over || !f.alive, win: !!win, place: f.alive ? (st.over ? 1 : st.aliveCount) : f.placement, kills: f.kills | 0, secs: f.alive ? st.time : f.deathT, hp: f.alive ? f.hp : 0 } : null);
     $("result").classList.remove("hidden");
     if ($("death-recap")) $("death-recap").classList.add("hidden");
     $("result").classList.toggle("win", !!win);

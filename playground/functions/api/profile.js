@@ -27,7 +27,8 @@ function newCode() {
   return [...r].map((x) => ABC[x & 31]).join("");
 }
 // 에잇섬 경험치·꾸미기(2026-12-15 BK '데이터가 날아가면 게임과 사이트는 망하는겁니다'). 기준 docs/EIGHTSOME_PROGRESS.md 7장
-// {v, xp, lv, st 연승, t3 윗자리 연속, w 1위 수, m 판 수, eq{suit,helmet,gun,tag}, d 날짜 yyyymmdd, dw 오늘 첫 1위 받음, t 마지막 저장 ms}
+// {v, xp, lv, st 연승, t3 윗자리 연속, w 1위 수, m 판 수, eq{suit,helmet,gun,tag}, d 날짜 yyyymmdd, dw 오늘 첫 1위 받음, t 마지막 저장 ms, ft 첫 물때 배지(있을 때만 1)}
+// ft(2026-12-21): 공개 첫 2주(12/25~1/7 KST)에 한 판이라도 끝낸 사람의 영구 표시. 한 번 붙으면 어느 쪽 기록과 합쳐도 안 떨어진다(없는 사람 기록에는 칸 자체가 없음)
 const ISLE_MAX_XP = 5000000;
 const int = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo);
 export function cleanIsle(i) {
@@ -35,14 +36,14 @@ export function cleanIsle(i) {
   const eq = {};
   if (i.eq && typeof i.eq === "object") for (const k of ["suit", "helmet", "gun", "tag"]) if (typeof i.eq[k] === "string" && /^[a-z0-9]{1,12}$/.test(i.eq[k])) eq[k] = i.eq[k];
   return { v: int(i.v, 1, 99), xp: int(i.xp, 0, ISLE_MAX_XP), lv: int(i.lv, 1, 99), st: int(i.st, 0, 9999), t3: int(i.t3, 0, 9999), w: int(i.w, 0, 1e6), m: int(i.m, 0, 1e6), eq,
-    d: int(i.d, 0, 99991231), dw: i.dw ? 1 : 0, t: int(i.t, 0, Date.now() + 864e5) };   // 시계가 앞선 기기가 꾸미기를 붙잡지 않게 하루 뒤까지만
+    d: int(i.d, 0, 99991231), dw: i.dw ? 1 : 0, t: int(i.t, 0, Date.now() + 864e5), ...(i.ft ? { ft: 1 } : {}) };   // 시계가 앞선 기기가 꾸미기를 붙잡지 않게 하루 뒤까지만
 }
-// 두 기기·서버 기록 합치기: 경험치·1위 수·판 수·레벨은 큰 쪽(절대 줄지 않음), 연승·오늘 보너스는 경험치 많은 쪽, 꾸미기는 나중에 고른 쪽
+// 두 기기·서버 기록 합치기: 경험치·1위 수·판 수·레벨은 큰 쪽(절대 줄지 않음), 연승·오늘 보너스는 경험치 많은 쪽, 꾸미기는 나중에 고른 쪽, 첫 물때 배지는 한쪽에만 있어도 남음
 export function mergeIsle(a, b) {
   a = cleanIsle(a); b = cleanIsle(b);
   if (!a) return b; if (!b) return a;
   const hi = b.xp > a.xp || (b.xp === a.xp && b.t >= a.t) ? b : a, nw = b.t >= a.t ? b : a;
-  return { ...hi, xp: Math.max(a.xp, b.xp), lv: Math.max(a.lv, b.lv), w: Math.max(a.w, b.w), m: Math.max(a.m, b.m), eq: { ...nw.eq }, t: Math.max(a.t, b.t), v: Math.max(a.v, b.v) };
+  return { ...hi, xp: Math.max(a.xp, b.xp), lv: Math.max(a.lv, b.lv), w: Math.max(a.w, b.w), m: Math.max(a.m, b.m), eq: { ...nw.eq }, t: Math.max(a.t, b.t), v: Math.max(a.v, b.v), ...(a.ft || b.ft ? { ft: 1 } : {}) };
 }
 // 저장 데이터 정리: 알려진 칸만, 숫자 범위 제한, 4KB 이하
 export function clean(d) {
