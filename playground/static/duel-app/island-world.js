@@ -920,7 +920,7 @@ window.ISLE_WORLD = (() => {
   function grassGeo(nBlade = 7, hMul = 1, wMul = 1) {
     // 잎 하나는 한 장(재질이 양면, 법선은 위)
     const pos = [], cols = [];
-    const cA = new THREE.Color("#708b42"), cB = new THREE.Color("#d6cf8c"), cM = new THREE.Color("#a1ad5b");
+    const cA = new THREE.Color("#5c783a"), cB = new THREE.Color("#c2c67c"), cM = new THREE.Color("#93a655");   // 12/21 끝이 허옇게 뜨던 것을 땅·덤불 빛깔에 맞춤(밑은 어둡게 = 접지 그늘). 모양·크기·개수는 그대로
     for (let i = 0; i < nBlade; i++) {
       const a = i * (nBlade < 6 ? 1.55 : 0.9) + (i % 2) * 0.4, r = 0.06 + (i % 3) * 0.05, h = (0.22 + (i % 3) * 0.1) * hMul;
       const bx = Math.cos(a) * r, bz = Math.sin(a) * r, sx = -Math.sin(a) * 0.03 * wMul, sz = Math.cos(a) * 0.03 * wMul;
