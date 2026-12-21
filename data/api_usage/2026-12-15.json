@@ -3574,5 +3574,15 @@
   "cache_w": 0,
   "batch": true,
   "usd": 0.0155
+ },
+ {
+  "date": "2026-12-21",
+  "job": "english",
+  "model": "claude-sonnet-5-5",
+  "in": 915,
+  "out": 269,
+  "cache": 0,
+  "cache_w": 0,
+  "usd": 0.0045
  }
 ]
