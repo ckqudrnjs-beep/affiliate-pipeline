@@ -2289,6 +2289,19 @@ window.ISLE_WORLD = (() => {
     const MENU = { on: false };
     function setMenu(b) { b = !!b; if (b !== MENU.on) { MENU.on = b; camXZ.t = -1; water.material.uniforms.uCalm.value = b ? 1 : 0; } }
     function setDist(k, max) { DQ.k = k; DQ.max = max || 0; camXZ.t = -1; }   // 다음 update 에서 바로 다시 계산
+    // 12/21 BK '메이저 FPS 지도 수준': 미니맵용 항공사진 한 장 — 잠깐 거리 제한을 풀어 섬 전체 나무·덤불·땅을 다 보이게, 하늘·비·밀물 벽은 숨김. 돌려놓는 함수를 돌려줌
+    function mapShot(cam) {
+      const k0 = DQ.k, m0 = DQ.max, sv = [sky.visible, rain ? rain.visible : false, zone.wall.visible, zone.band.visible];
+      DQ.k = 30; DQ.max = 0; if (_lf.last) _lf.last.fill(1e9);
+      lodUpdate(cam); cellsUpdate(0, 0); terrain.userData.lod(0, 0, 6);
+      for (const q of inner) q.mesh.visible = false;
+      sky.visible = false; if (rain) rain.visible = false; zone.wall.visible = zone.band.visible = false;
+      return () => {
+        DQ.k = k0; DQ.max = m0; if (_lf.last) _lf.last.fill(1e9); camXZ.t = -1;
+        sky.visible = sv[0]; if (rain) rain.visible = sv[1]; zone.wall.visible = sv[2]; zone.band.visible = sv[3];
+        if (opts.camera) lodUpdate(opts.camera);
+      };
+    }
     // 12/15 잎 덩어리(타원체) 목록: 3인칭 운전 사진기가 야자·나무 잎 속에 들지 않게 island.js 가 앞으로 당김. 16m 칸으로 나눔
     const crowns = (() => {
       const CS = 16, cells = new Map(), add = (x, y, z, rx, ry) => { const k = Math.floor(x / CS) + "," + Math.floor(z / CS); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push({ x, y, z, rx, ry }); };
@@ -2301,7 +2314,7 @@ window.ISLE_WORLD = (() => {
     })();
     // 12/15: 차 ↔ 사진기 사이 덤불·풀 낮추기(island.js 가 3인칭 운전 때만 켬, r=0 끔)
     function setClear(ax, az, bx, bz, r) { (CLEAR.value || (CLEAR.value = new THREE.Vector4())).set(ax, az, bx, bz); CLEAR_R.value = r || 0; }
-    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, setMenu, crowns, setClear, variant: vid, look: V.light, rain };
+    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, setMenu, crowns, setClear, variant: vid, look: V.light, rain, mapShot };
   }
   // 12/15 비안개 빗줄기: 선 한 묶음(그리기 1회). 위치는 꼭짓점 셰이더가 시간·사진기로 계산(매 장면 CPU 0, 새로 만드는 것 없음).
   // 사진기 둘레 36m 상자 안에서 떨어지며 돌고 돎. 폰 520줄 · PC 1400줄. 가까울수록 진하고 멀면 옅게(앞을 가리지 않게 아주 가늘고 흐림)
