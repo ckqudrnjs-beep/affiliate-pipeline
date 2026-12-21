@@ -146,8 +146,9 @@
       f.type = sf === 4 ? "bandpass" : "lowpass"; f.frequency.value = P[3]; f.Q.value = sf === 4 ? 0.8 : 0.7; env(c, g2, t, 0.002, v * P[5] * 1.4, P[4], 3); s.connect(f); f.connect(g2); g2.connect(bus); }
     function cookTick(k) { const c = setup(); if (!c) return; const t = c.currentTime + 0.005, s = nsrc(c, t, 0.02), f = c.createBiquadFilter(), g = c.createGain(); f.type = "bandpass"; f.frequency.value = 4200 + k * 900; f.Q.value = 8; env(c, g, t, 0.001, 0.16 + k * 0.08, 0.02, 3); s.connect(f); f.connect(g); g.connect(bus); tone(1700 + k * 500, 1600 + k * 500, 0.03, "square", 0.018); }
     function breath(k, inh) { const c = setup(); if (!c) return; const t = c.currentTime, d = inh ? 0.42 : 0.55, s = nsrc(c, t, d), f = c.createBiquadFilter(), g = c.createGain(); f.type = "bandpass"; f.Q.value = 1.1; f.frequency.setValueAtTime(inh ? 1300 : 900, t); f.frequency.linearRampToValueAtTime(inh ? 1800 : 600, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.055 * k, t + d * 0.3); g.gain.linearRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(bus); }
+    function breathAt(k, inh, pan, back) { const c = setup(); if (!c || k <= 0.02) return; const t = c.currentTime, d = inh ? 0.4 : 0.5, s = nsrc(c, t, d), f = c.createBiquadFilter(), g = c.createGain(), lp = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.3; f.frequency.setValueAtTime(inh ? 1200 : 820, t); f.frequency.linearRampToValueAtTime(inh ? 1650 : 560, t + d); lp.type = "lowpass"; lp.frequency.value = 3200 - (back || 0) * 1800; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05 * k, t + d * 0.3); g.gain.linearRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(lp); lp.connect(g); let out = g; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan || 0)) * 0.85; g.connect(p); out = p; } out.connect(bus); }   // 12/21 남의 숨소리: 조금 다른 결 + 좌우·뒤(뒤는 먹먹하게)
     return {
-      unlock: ctx, warmBoom: setup, boom, pin, toss, clunk, nadeHit, cookTick, breath,
+      unlock: ctx, warmBoom: setup, boom, pin, toss, clunk, nadeHit, cookTick, breath, breathAt,
       duck(dist) { const c = setup(); if (!c) return; const near = Math.max(0, 1 - dist / 14); if (near <= 0.15) return; const t = c.currentTime + 0.02 + dist / 343; duck.gain.cancelScheduledValues(t); duck.gain.setValueAtTime(1, t); duck.gain.linearRampToValueAtTime(1 - 0.5 * near, t + 0.03); duck.gain.setTargetAtTime(1, t + 0.25, 0.3); },   // 가까운 폭발: 이 섬 소리를 잠깐 낮춤
       pickup() { tone(660, 990, 0.09, "triangle", 0.08); tone(990, 1320, 0.1, "triangle", 0.06, 0.06); },
       zone() { tone(110, 82, 1.4, "sawtooth", 0.05); tone(220, 165, 1.4, "triangle", 0.05); tone(330, 247, 1.2, "sine", 0.04, 0.2); },
@@ -6135,6 +6136,11 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
         rig.postAnimate(dt, !W.melee, 0);
       }
       if (fv.flashT > 0 && (fv.flashT -= dt) <= 0 && rig.muzzleFlash) rig.muzzleFlash.visible = false;
+      // 12/21 숨소리 들킴: 숨찬 적(wind > 0.3)이 6m 안이면 헐떡임이 좌우로 들림(봇이 듣는 거리와 같음, island-sim BREATH_R)
+      if ((f.wind || 0) > 0.3 && dist < 6 && player.alive && f.alive && !f.downed && f.veh < 0 && !(st.teamMode && f.team === player.team)) {
+        fv.brT = (fv.brT || 0) - dt;
+        if (fv.brT <= 0) { fv.brT = 0.62; fv.brIn = !fv.brIn; const d3 = dirTo(f.x, f.y, f.z); SFX.breathAt && SFX.breathAt(Math.min(1, f.wind * 1.3) * (1 - dist / 7), fv.brIn, d3.pan, d3.back); }
+      }
       // 발소리(12/17 소리 방향): 상태별 들리는 거리(조용히 걷기·앉기 = 안 들림, 물은 '철벅' 22m) · 바닥 4가지 · 좌우·뒤·위아래층
       if (f.onGround && spd > 1 && dist < 26 && player.alive && f.veh < 0) {
         fv.stepT -= dt * (spd > 5.8 ? 1.4 : 1);

@@ -2279,6 +2279,8 @@ window.ISLE_SIM = (() => {
     // 12/21 숨참(세밀함): 2.5초 넘게 달리면 숨이 차올라(wind 0→1, 2초) 총이 퍼짐(currentSpread). 멈추면 약 1.5초에 가라앉고 앉으면 두 배 빨리
     if (sprint && f.moveSpd > 5) { f.runT = (f.runT || 0) + dt; if (f.runT > WIND_AT) f.wind = Math.min(1, (f.wind || 0) + dt * 0.5); }
     else { f.runT = Math.max(0, (f.runT || 0) - dt * 2); if (f.wind > 0) f.wind = Math.max(0, f.wind - dt * (f.crouch ? 1.4 : 0.67)); }
+    // 12/21 숨소리 들킴(BK '네'): 숨이 찬(wind > 0.3) 사람의 헐떡임은 6m 안 적에게 들린다(0.9초마다, 봇도 그쪽을 봄). 숨 고르고(앉으면 빨리) 들어가는 게 실력
+    if (f.wind > 0.3 && !f.downed) { f.puffAcc = (f.puffAcc || 0) + dt; if (f.puffAcc >= 0.9) { f.puffAcc = 0; for (const o of st.fighters) if (o.ai && o !== f && o.alive && !(st.teamMode && o.team === f.team) && Math.abs(o.x - f.x) < BREATH_R && Math.hypot(o.x - f.x, o.z - f.z) < BREATH_R && Math.abs(o.y - f.y) < 2.2 && !(o.ai.heard && o.ai.heard.t === st.time)) o.ai.heard = { x: f.x, z: f.z, t: st.time, id: f.id, step: 1 }; } } else f.puffAcc = 0;
     if (f.landT > 0) f.landT = Math.max(0, f.landT - dt);
     f.quiet = qSpd * Math.min(1, ml) <= WALK_Q + 0.05 && f.fallT <= 0;
     const g = groundAt(w, f.x, f.z, f.y), air0 = !f.onGround, vy0 = f.vy, fall0 = f.fallT > 0;
@@ -2298,7 +2300,7 @@ window.ISLE_SIM = (() => {
   // 12/17 소리 규칙(기획 '조용히 걷기·소리 방향'): 남에게 들리는 발소리 거리(m). 0 = 안 들림.
   // 물(깊이 0.15m 넘음)에선 어떤 걸음이든 '철벅' 22m → 밀물·바닷가는 조용한 길이 아님
   const WALK_Q = 3.0;
-  const WIND_AT = 2.5, LAND_T = 0.35;
+  const WIND_AT = 2.5, LAND_T = 0.35, BREATH_R = 6;
   function noiseRange(st, f) {
     if (!f.alive || f.veh >= 0 || !f.onGround || f.fallT > 0 || f.moveSpd < 1) return 0;
     if (-heightAt(st.world, f.x, f.z) > 0.15 && f.y < 0.3) return 22;
@@ -3752,7 +3754,7 @@ window.ISLE_SIM = (() => {
     WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, DUEL_MAPS, DUEL_MAP_IDS, duelMapOf, isDuelMode,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
-    pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q,
+    pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q, BREATH_R,
     VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     snapshotFull, restoreFull, zph, recoilAt, recoilTick, RC_TOUCH, TOWN, inHole, blockedAt,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
