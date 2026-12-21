@@ -20,7 +20,7 @@ function tap(e){ac();
  if(st==='idle'||st==='done'){kick=.5;if(st==='done'){rs=[];again.hidden=true;sh.hidden=true;log.textContent=''}arm();return}
  if(st==='wait'){clearTimeout(tm);st='idle';shake=1;msg='foul';msgT=0;S.foul();try{navigator.vibrate&&navigator.vibrate([40,40,40])}catch(er){}return}
  if(st==='go'){if(goPend)return;const ms=Math.max(1,Math.round((e&&e.timeStamp&&e.timeStamp>t0?e.timeStamp:performance.now())-t0));rs.push(ms);S.hit(ms);burst(pc[1],26);flash=rs.length>=4?.45:.75;kick=1;shake=Math.max(shake,.3);try{navigator.vibrate&&navigator.vibrate(12)}catch(er){}msg='ms';msgT=0;
-  log.textContent=rs.map((v,i)=>(i+1)+'회 '+v+'ms').join(' · ');
+  log.textContent=rs.map((v,i)=>(i+1)+'회 '+v).join(' · ')+' (ms)'; // 휴대폰 한 줄에 5회째까지 다 보이게(12/21 BK: 마지막 기록이 '5…'로 잘림)
   if(rs.length>=5){const avg=Math.round(rs.reduce((a,b)=>a+b)/5);st='done';doneAt=performance.now();newBest=false;if(window.Bonus)Bonus.played('reaction');sh.hidden=false;again.hidden=false;sh.dataset.r=avg;
    if(!best||avg<best){newBest=best>0;best=avg;msg='best';if(newBest)S.best();try{localStorage.setItem('rx_best',avg)}catch(er){}}setTimeout(()=>{S.done();burst('#ffd23f',40,1.4);burst('#ff3d9a',30,1.2)},250)}
   else st='idle'}}
