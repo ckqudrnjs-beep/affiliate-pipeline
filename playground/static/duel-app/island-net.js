@@ -263,8 +263,9 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
   // ───────── 연결 ─────────
+  let quickIn = 0;   // 12/21 QA: 빠른 입장으로 들어온 방(서버 번호) — 들어가 보니 결투 방 정원이 찼으면 새 방으로
   function connect(c, make, quickSv) {
-    leaveRoom(); stopPoll(); view = null; nick = getNick(); code = c; closedByMe = false;
+    leaveRoom(); stopPoll(); view = null; nick = getNick(); code = c; closedByMe = false; quickIn = quickSv || 0;
     show(`<div class="hint">${make ? "방을 만드는 중…" : "들어가는 중…"}</div><div class="code">${c}</div>`);
     try { ws = new WebSocket(wsUrl(c)); } catch (e) { msg("연결할 수 없어요"); return; }
     const me = ws;
@@ -298,7 +299,7 @@
       case "cos": if (typeof o.c === "string" && o.c.length <= 80) cosMap[o.f] = o.c; break;   // 꾸미기(겉모습만): 'suit.helmet.gun.tag'
       case "hello": sendCos(); myId = o.id; hostId = o.host || o.id; peers = (o.peers || []).map(p => ({ id: p.id, name: p.name })); lbOrder = null; lbWait = false; lobbyView(); break;
       case "join": sendCos(); if (!peers.find(p => p.id === o.id)) peers.push({ id: o.id, name: o.name }); hostId = o.host; if (!NET.active) { sendLobby(); lobbyView(); } else if (hostId === myId && core().st().over) { sendLobby(); waitNote(); } break;   // 판 끝난 결과 화면에서 새로 온 사람(12/15): 방식·자리 순서를 알려 주고 방장 단추에 표시
-      case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; if (MAPS.includes(o.mp || "")) mp = o.mp || ""; if (DMAPS.includes(o.dm)) dmap = o.dm; lbWait = !!o.w; if (Array.isArray(o.L)) lobbyView(lbOrder = o.L); } break;
+      case "lb": if (o.f === hostId && !NET.active) { if (TEAM_SZ[o.m]) mode = o.m; if (VAR_NAME[o.vr]) vr = o.vr; if (RULES.includes(o.r)) rule = o.r; if (MAPS.includes(o.mp || "")) mp = o.mp || ""; if (DMAPS.includes(o.dm)) dmap = o.dm; lbWait = !!o.w; if (Array.isArray(o.L)) { lobbyView(lbOrder = o.L); if (quickIn && myId) { const sv = quickIn; quickIn = 0; if (roster().findIndex(p => p.id === myId) >= capOf(mode)) { connect(newCode(sv), true); return; } } } } break;   // 12/21 QA: 빠른 입장 서버는 방 모드를 몰라 꽉 찬 결투 방(2·4명)에 넣을 수 있음 → 바로 새 방
       case "leave": {
         const wasHost = o.id === hostId; peers = peers.filter(p => p.id !== o.id); hostId = o.host;
         if (NET.active) {   // 12/16 판 중: 계산 방장이 나가면 남은 사람 중 가장 좋은 기기가 이어받음(판은 계속)
