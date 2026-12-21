@@ -5432,27 +5432,45 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
 
   // ───────── 미니맵 ─────────
   let mapBase = null;
-  function buildMinimapBase() {
+  function buildMinimapBase() {   // 12/21 BK '미니맵 세련되게': 높이 그늘(북서 빛)·등고선·물 깊이·물가 거품·부드러운 경계
     const w = st.world, SZ = 384;
     const c = document.createElement("canvas"); c.width = c.height = SZ;
-    const g = c.getContext("2d"), img = g.createImageData(SZ, SZ);
+    const g = c.getContext("2d"), img = g.createImageData(SZ, SZ), H = new Float32Array(SZ * SZ);
+    for (let j = 0; j < SZ; j++) for (let i = 0; i < SZ; i++) H[j * SZ + i] = S.heightAt(w, -w.MAP / 2 + (i + 0.5) / SZ * w.MAP, -w.MAP / 2 + (j + 0.5) / SZ * w.MAP);
+    const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const mix = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t];
+    const DEEP = [14, 52, 74], SHAL = [38, 122, 140], SAND = [214, 196, 150], GR1 = [104, 140, 78], GR2 = [72, 108, 62], ROCK = [150, 140, 112], cell = w.MAP / SZ;
     for (let j = 0; j < SZ; j++) for (let i = 0; i < SZ; i++) {
-      const x = -w.MAP / 2 + (i + 0.5) / SZ * w.MAP, z = -w.MAP / 2 + (j + 0.5) / SZ * w.MAP;
-      const h = S.heightAt(w, x, z);
-      let r, gg, b;
-      if (h < -3) { r = 18; gg = 78; b = 110; } else if (h < 0) { r = 40; gg = 150; b = 160; }
-      else if (h < 1.9) { r = 220; gg = 200; b = 150; } else if (h < 13) { const k = (h - 2) / 11; r = 95 - k * 20; gg = 140 - k * 25; b = 70 - k * 10; } else { r = 130; gg = 122; b = 110; }
-      const o = (j * SZ + i) * 4; img.data[o] = r; img.data[o + 1] = gg; img.data[o + 2] = b; img.data[o + 3] = 255;
+      const k = j * SZ + i, h = H[k];
+      let col;
+      if (h < 0.15) col = mix(DEEP, SHAL, ss(-7, -0.3, h));
+      else { col = mix(SAND, GR1, ss(1.4, 2.6, h)); col = mix(col, GR2, ss(3, 12, h)); col = mix(col, ROCK, ss(11, 15, h)); }
+      if (h > -0.6 && h < 0.45) { const f = 1 - Math.abs(h + 0.08) / 0.53; col = mix(col, [236, 244, 238], Math.max(0, f) * 0.55); }   // 물가 거품 띠
+      if (h >= 0.15) {   // 북서에서 오는 빛 그늘 + 4 m 등고선
+        const hl = H[k - (i > 0 ? 1 : 0)], hr = H[k + (i < SZ - 1 ? 1 : 0)], hu = H[k - (j > 0 ? SZ : 0)], hd = H[k + (j < SZ - 1 ? SZ : 0)];
+        const dx = (hr - hl) / (2 * cell), dz = (hd - hu) / (2 * cell), sh = Math.max(-0.35, Math.min(0.35, (dx + dz) * 0.55));
+        col = sh >= 0 ? mix(col, [255, 250, 232], sh * 0.55) : mix(col, [20, 30, 24], -sh * 0.9);
+        if (h > 2.5 && (Math.floor(h / 4) !== Math.floor(hr / 4) || Math.floor(h / 4) !== Math.floor(hd / 4))) col = mix(col, [30, 40, 30], 0.11);
+      }
+      const o = k * 4; img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
     }
     g.putImageData(img, 0, 0);
     if (w.town) { townMapBase(g, w, SZ); mapBase = c; return; }
     if (w.arena) { arenaMapBase(g, w, SZ); mapBase = c; return; }
-    g.fillStyle = "rgba(50,30,20,.6)";
-    // 흙길(차 다니는 길)
-    g.strokeStyle = "rgba(150,112,70,.85)"; g.lineWidth = 1.6; g.lineCap = "round"; g.lineJoin = "round";
-    for (const rd of (w.roads || [])) { g.beginPath(); rd.pts.forEach((p, i) => { const px = (p[0] + w.MAP / 2) / w.MAP * SZ, pz = (p[1] + w.MAP / 2) / w.MAP * SZ; if (i) g.lineTo(px, pz); else g.moveTo(px, pz); }); g.stroke(); }
-    g.fillStyle = "rgba(50,30,20,.6)";
-    for (const p of w.props) if (p.k === "hut" || p.k === "warehouse" || p.k === "lighthouse" || p.k === "radio" || p.k === "obsdome") { const px = (p.x + w.MAP / 2) / w.MAP * SZ, pz = (p.z + w.MAP / 2) / w.MAP * SZ; g.beginPath(); g.arc(px, pz, 2.4, 0, Math.PI * 2); g.fill(); }
+    const P = v => (v + w.MAP / 2) / w.MAP * SZ;
+    // 흙길: 어두운 가장자리 + 밝은 가운데(두 겹)
+    g.lineCap = "round"; g.lineJoin = "round";
+    for (const [lw, col] of [[3.2, "rgba(70,52,34,.42)"], [1.5, "rgba(226,206,160,.9)"]]) {
+      g.strokeStyle = col; g.lineWidth = lw;
+      for (const rd of (w.roads || [])) { g.beginPath(); rd.pts.forEach((p, i) => i ? g.lineTo(P(p[0]), P(p[1])) : g.moveTo(P(p[0]), P(p[1]))); g.stroke(); }
+    }
+    // 건물: 작은 네모(그림자 + 지붕)
+    for (const p of w.props) if (p.k === "hut" || p.k === "warehouse" || p.k === "lighthouse" || p.k === "radio" || p.k === "obsdome") {
+      const r = p.k === "warehouse" ? 3.2 : 2.3, x = P(p.x), z = P(p.z);
+      g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x - r + 0.8, z - r + 0.8, r * 2, r * 2);
+      g.fillStyle = "#efe6d2"; g.fillRect(x - r, z - r, r * 2, r * 2);
+      g.fillStyle = "#b24f3a"; g.fillRect(x - r + 0.6, z - r + 0.6, r * 2 - 1.2, r * 2 - 1.2);
+    }
     mapBase = c;
   }
   function townMapBase(g, w, SZ) {   // 소금장터 지도: 길·마당·둑·건물(들어가는 집은 밝게)
@@ -5480,7 +5498,9 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
   let mapT = 0;
   function drawMinimap(dt) {
     mapT -= dt; if (mapT > 0) return; mapT = MOBILE ? 0.12 : 0.08;   // 폰은 지도 다시 그리기를 조금 드물게(초당 8번)
-    const cv = $("minimap"), g = cv.getContext("2d"), W = cv.width, w = st.world;
+    const cv = $("minimap"), g = cv.getContext("2d"), W = 200, w = st.world;
+    { const cssW = cv.clientWidth || 200, bw = Math.max(200, Math.round(cssW * Math.min(2, devicePixelRatio || 1)));   // 12/21: 화면 크기×화면 밀도로 그려 또렷하게(최대 2배)
+      if (cv.width !== bw) { cv.width = cv.height = bw; } g.setTransform(bw / W, 0, 0, bw / W, 0, 0); }
     const dm = st.duel ? S.duelMapOf(st) : null;
     const baseBig = dm ? dm.r0 + 10 : (w.town ? 150 : 285);
     const viewR = mapBig ? baseBig / mapZoom : (dm ? dm.r0 + 6 : (w.town ? 70 : 90));
@@ -5490,7 +5510,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     const cz = dm ? dm.cz + (pz0 - dm.cz) * (mapBig ? zFocus : 0.25) : pz0 * zFocus;
     const sc = W / (viewR * 2);
     const toX = x => (x - cx) * sc + W / 2, toY = z => (z - cz) * sc + W / 2;
-    g.fillStyle = "#12485a"; g.fillRect(0, 0, W, W);
+    g.fillStyle = "#0e3a4e"; g.fillRect(0, 0, W, W);
     const sx = (cx - viewR + w.MAP / 2) / w.MAP * mapBase.width, sw = viewR * 2 / w.MAP * mapBase.width;
     g.imageSmoothingEnabled = true;
     g.drawImage(mapBase, sx, (cz - viewR + w.MAP / 2) / w.MAP * mapBase.width, sw, sw, 0, 0, W, W);
@@ -5500,12 +5520,13 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     g.beginPath(); g.rect(0, 0, W, W); g.arc(toX(z.x), toY(z.z), Math.max(0, z.r * sc), 0, Math.PI * 2, true);
     g.fillStyle = "rgba(40,170,210,.38)"; g.fill("evenodd");
     g.restore();
-    g.lineWidth = 2; g.strokeStyle = "#7ff0ff"; g.beginPath(); g.arc(toX(z.x), toY(z.z), Math.max(0, z.r * sc), 0, Math.PI * 2); g.stroke();
-    if (z.stage !== "done") { g.setLineDash([5, 4]); g.strokeStyle = "#fff"; g.beginPath(); g.arc(toX(z.tx), toY(z.tz), Math.max(0, z.tr * sc), 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
+    g.lineWidth = 5; g.strokeStyle = "rgba(127,240,255,.22)"; g.beginPath(); g.arc(toX(z.x), toY(z.z), Math.max(0, z.r * sc), 0, Math.PI * 2); g.stroke();   // 은은한 빛 테
+    g.lineWidth = 1.8; g.strokeStyle = "#8ff3ff"; g.stroke();
+    if (z.stage !== "done") { g.setLineDash([4, 3.5]); g.lineWidth = 1.4; g.strokeStyle = "rgba(255,255,255,.92)"; g.beginPath(); g.arc(toX(z.tx), toY(z.tz), Math.max(0, z.tr * sc), 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
     // 장소 이름
     // r2(12/16 비평 '폰 작은 지도 글자 9px'): 화면에 실제로 12px 넘게(그림판 크기 ÷ 보이는 크기로 키움). 폰 작은 지도는 가장 가까운 이름 하나만(겹침 없음)
-    const cssW = cv.clientWidth || W, fpx = Math.max(12, Math.round(12.5 * W / cssW)), one = MOBILE && !mapBig;
-    g.font = `bold ${fpx}px sans-serif`; g.textAlign = "center"; g.fillStyle = "#fff"; g.strokeStyle = "rgba(0,0,0,.7)"; g.lineWidth = Math.max(3, fpx / 4);
+    const cssW = cv.clientWidth || W, fpx = Math.max(11, Math.round(12 * W / cssW)), one = MOBILE && !mapBig;
+    g.font = `600 ${fpx}px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif`; g.textAlign = "center"; g.fillStyle = "#fbf6e8"; g.strokeStyle = "rgba(8,20,24,.62)"; g.lineWidth = Math.max(2.5, fpx / 4.5); g.lineJoin = "round";
     const near1 = one ? w.landmarks.reduce((b, lm) => !b || Math.hypot(lm.x - cx, lm.z - cz) < Math.hypot(b.x - cx, b.z - cz) ? lm : b, null) : null;
     for (const lm of w.landmarks) {
       if (one && lm !== near1) continue;
@@ -5537,14 +5558,21 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       g.fillStyle = MATE_COL; g.strokeStyle = "#000"; g.lineWidth = 1.5;
       g.beginPath(); g.arc(cx, cy, mapBig ? 4.5 : 5, 0, Math.PI * 2); g.fill(); g.stroke();
     }
-    // 나
+    // 나: 보는 쪽 부채꼴(옅게) + 흰 테 화살
     const px = toX(player.x), py = toY(player.z);
     g.save(); g.translate(px, py); g.rotate(-yaw);
-    g.fillStyle = player.alive ? "#ffd36b" : "#888"; g.strokeStyle = "#000"; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(0, -8); g.lineTo(5.5, 6); g.lineTo(0, 3); g.lineTo(-5.5, 6); g.closePath(); g.fill(); g.stroke();
+    if (player.alive) { const cg = g.createRadialGradient(0, 0, 2, 0, 0, 38); cg.addColorStop(0, "rgba(255,236,170,.42)"); cg.addColorStop(1, "rgba(255,236,170,0)");
+      g.fillStyle = cg; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 38, -Math.PI / 2 - 0.6, -Math.PI / 2 + 0.6); g.closePath(); g.fill(); }
+    g.fillStyle = player.alive ? "#ffcf5a" : "#888"; g.strokeStyle = "#fff"; g.lineWidth = 1.6; g.lineJoin = "round";
+    g.beginPath(); g.moveTo(0, -7.5); g.lineTo(5, 5.5); g.lineTo(0, 2.8); g.lineTo(-5, 5.5); g.closePath(); g.fill(); g.stroke();
     g.restore();
-    // 북쪽 표시
-    g.fillStyle = "#fff"; g.font = "bold 12px sans-serif"; g.fillText("북", W / 2, 13);
+    // 가장자리 어둡게(유리판 느낌) + 북쪽 알약 + 거리 막대
+    { const vg = g.createRadialGradient(W / 2, W / 2, W * 0.44, W / 2, W / 2, W * 0.74); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(4,16,22,.3)"); g.fillStyle = vg; g.fillRect(0, 0, W, W); }
+    g.fillStyle = "rgba(10,24,30,.72)"; if (g.roundRect) { g.beginPath(); g.roundRect(W / 2 - 13, 3, 26, 15, 7.5); g.fill(); } else g.fillRect(W / 2 - 13, 3, 26, 15);
+    g.fillStyle = "#ffd36b"; g.font = '700 11px "Noto Sans KR", sans-serif'; g.textAlign = "center"; g.fillText("북", W / 2, 14.5);
+    if (!mapBig) { const m = viewR > 60 ? 50 : 20, L = m * sc, x0 = W - 10 - L, y0 = W - 10;
+      g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, y0 - 3); g.lineTo(x0, y0); g.lineTo(x0 + L, y0); g.lineTo(x0 + L, y0 - 3); g.stroke();
+      g.fillStyle = "rgba(255,255,255,.9)"; g.font = '600 9px "Noto Sans KR", sans-serif'; g.fillText(`${m}m`, x0 + L / 2, y0 - 3); }
     if (mapBig) {
       g.fillStyle = "rgba(10,24,30,.72)"; g.fillRect(6, W - 22, MOBILE ? 104 : 112, 17);
       g.fillStyle = "#e8f6ff"; g.font = "bold 11px sans-serif"; g.textAlign = "left";
