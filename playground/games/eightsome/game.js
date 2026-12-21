@@ -3,7 +3,11 @@
 // 테스터 전용 체험판(BK 12/13 '관리자 테스터만'): /js/tester.js 로 테스터 프로필이나 관리자 로그인 기기만 연다.
 const $=id=>document.getElementById(id);
 // 12/16 초대 링크(?room=코드): 본체에 넘겨 '들어가기' 뒤 바로 그 방으로
-const ROOM=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);const SRC='/duel-app/island.html'+(ROOM.length>=4?'?room='+ROOM:'');
+const ROOM=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
+// 12/21 오늘의 섬 도전 링크(?c=점수&n=별명&d=날짜 — 공용 challengeUrl 과 같은 모양, 위 주황 띠도 공용 코드가 그림): 별명 규칙(nickOk)을 통과한 것만 본체에 넘겨
+// 시작 화면 '오늘의 섬' 카드에 "○○의 기록 4,200점에 도전"으로 보여 준다. 보여 주기만 하고 기록으로는 올라가지 않음(점수 상한 9389 = score.js MAX.isle).
+const CH=(()=>{try{const q=new URLSearchParams(location.search),c=parseInt(q.get('c'),10),n=q.get('n'),d=q.get('d')||'';return c>0&&nickOk(n)&&/^\d{4}-\d{2}-\d{2}$/.test(d)?'c='+Math.min(9389,c)+'&n='+encodeURIComponent(n)+'&d='+d:''}catch(e){return ''}})();
+const SRC='/duel-app/island.html'+(ROOM.length>=4?'?room='+ROOM:CH?'?'+CH:'');
 const COARSE=matchMedia('(pointer: coarse)').matches;
 function webgl(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
 function full(el){if(!COARSE)return;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
@@ -24,5 +28,6 @@ function watch(f){let was=false,xp=-1;const t=setInterval(()=>{if(!f.isConnected
 function gate(cb){const m=$('es-msg');const run=()=>window.nrTester().then(ok=>{if(ok)cb();else m.textContent='아직 테스터 전용이에요. 테스터 프로필이나 관리자 기기에서만 열려요.'});
  if(window.nrTester)return run();const s=document.createElement('script');s.src='/js/tester.js';s.onload=run;s.onerror=()=>{m.textContent='확인 중 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요.'};document.head.appendChild(s)}
 if(ROOM.length>=4&&$('es-msg'))$('es-msg').textContent='친구가 방 '+ROOM+'(으)로 초대했어요 · 들어가기를 누르면 그 방으로 가요';
+else if(CH&&$('es-msg'))$('es-msg').textContent='친구가 오늘의 섬 기록에 도전장을 보냈어요 · 들어가서 \'오늘의 섬\'을 누르면 같은 섬에서 겨뤄요';
 $('es-go').addEventListener('click',()=>{$('es-msg').textContent='확인 중…';gate(()=>{$('es-msg').textContent='테스터·관리자 기기에서만 열려요. PC는 키보드·마우스, 휴대폰은 가로 화면 터치로 해요.';open()})});
 })();

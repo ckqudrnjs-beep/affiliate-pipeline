@@ -11,11 +11,12 @@
     새 지도 '소금장터'(?map=town, island-town.js): 건물·길·소품 모양은 코드, 겉면 무늬 tex/town/*.jpg = Poly Haven(CC0), 목록 tex/town/LICENSE.md.
     총 모델 models/guns.glb, 사람 모델 models/Mannequin.glb = Quaternius(CC0), 네온 듀얼과 같이 씀(assets.js).
     총소리·발소리 = audio.js 코드 합성(녹음 파일 없음).
+    오늘의 섬(island-daily.js, 12/21): 한국 날짜로 정한 씨앗 하나로 그날 모두 같은 섬 · 하루 3번 기록 · 순위는 /api/score 게임 열쇠 isle. 도전 링크 ?c=점수&n=별명&d=날짜(보여 주기만).
     주소 옵션: ?mode=ffa|duo|squad4(혼자 하기 방식) ?seed=숫자(섬·물건 고정) &autostart=1(바로 시작) &nodrop=1(하늘 낙하 없이 바로 땅) &bots=0(봇 멈춤) &v=day|dawn|sunset|rain(날씨) &rule=tide|snipe(규칙) &map=town(소금장터)
   -->
   <!-- 테스터 전용 체험판(BK 12/13): 이 주소를 직접 열어도 테스터·관리자 기기가 아니면 게임 소개 페이지로 돌려보낸다. localhost 는 통과(개발용). -->
   <script>(function(){if(/^(localhost|127\.)/.test(location.hostname))return;var s=document.createElement('script');s.src='/js/tester.js';s.onload=function(){window.nrTester().then(function(ok){if(!ok)(window.top||window).location.replace('/games/eightsome')})};document.head.appendChild(s)})()</script>
-  <link rel="stylesheet" href="island.css?v=20261221_det1mm" />
+  <link rel="stylesheet" href="island.css?v=20261222_map1" />
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
@@ -130,11 +131,12 @@
   </script>
   <script defer src="assets.js?v=20261211_4"></script>
   <script defer src="audio.js?v=20261221_feel1"></script>
-  <script defer src="island-prog.js?v=20261219_11"></script>
+  <script defer src="island-prog.js?v=20261221_rank1"></script>
+  <script defer src="island-daily.js?v=20261221_rank1"></script>
   <script defer src="island-sim.js?v=20261221_br1"></script>
   <script defer src="island-world.js?v=20261221_item1"></script>
   <script defer src="island-veh.js?v=20261215_map1"></script>
-  <script defer src="island.js?v=20261221_item1b"></script>
+  <script defer src="island.js?v=20261222_gun2"></script>
   <script defer src="island-net.js?v=20261221_br1"></script>
 </body>
 </html>
