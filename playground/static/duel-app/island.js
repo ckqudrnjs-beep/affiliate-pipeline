@@ -457,6 +457,7 @@ ${orig}
   function applyQuality() {
     if (!renderer) return;
     applyPR();
+    CL_ON.value = isLowDev() ? 0 : 1;   // 12/22 가장 낮은 단계는 병사 옷감 무늬를 읽지 않음
     const sm = Q.lv >= 3 ? 512 : (LIGHT ? 1024 : Q.ultraSh ? 4096 : 2048);
     if (sun && sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     if (sun) {
@@ -1145,6 +1146,7 @@ ${orig}
     const vmLight = vmLightRef = new THREE.PointLight("#fff1dc", 1.6, 1.3, 1.5); vmLight.position.set(0.15, 0.25, 0.1); camera.add(vmLight);
     try { const env = window.GAME_ASSETS.createEnvironmentMap(renderer); if (env) envMap = env; } catch (e) {}
     try { gunTex(); gunEnv(); } catch (e) {}   // 12/21 총 실사 무늬·총 전용 반사 그림을 미리 받아 둠(첫 총 그릴 때 멈칫 없음)
+    try { clothTex(); } catch (e) {}   // 12/22 병사 옷감 무늬도 미리 받아 둠
     initFx();
   }
   let envMap = null;
@@ -2880,6 +2882,223 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       close() { stop(); cv = null; cx = null; fz = null; },
     };
   })();
+  // ───────── 12/22 병사 옷·장구·1인칭 팔 실사 재질(BK 평가 '총은 사실적인 금속인데 병사는 만화풍이라 화풍이 섞임') ─────────
+  // 무늬 2장(tex/cloth_*_512.jpg, Poly Haven CC0 — 출처는 tex/LICENSE.md): weave = 천 직조(빨강·초록 울퉁불퉁 + 파랑 거칠기·그늘), fold = 구김·주름.
+  // 총 무늬 2장을 다시 씀(추가 내려받기 0): 헬멧 = 금속 긁힘(gun_metal), 장화·장갑·멜빵 끈·피부 = 가죽 알갱이(gun_poly).
+  // 병사는 뼈로 움직이므로 '쉬는 자세 몸 좌표'(position·objectNormal)로 세 방향에서 입힘 → 뛰어도 무늬가 옷에 붙어 있음. 울퉁불퉁은 뼈 회전 행렬로 화면 쪽에 옮김.
+  // 부위는 원래 그림 색으로 가름(올리브 = 군복, 밝은 카키 = 멜빵·주머니, 어두운 갈색 = 가죽, 살색 = 피부, 몸 높이 위쪽 올리브 = 헬멧). 색·무늬·꾸미기는 그대로 두고 그 위에 곱함(평균 밝기 유지).
+  // 솔기·접힌 곳 그늘(aClC): 몸 기하에서 한 번만 오목한 정도를 재어 꼭짓점에 구움. 삼각형·그리기 호출·화면 그리기 +0.
+  // 가벼운 길(폰·약한 PC, CL_LITE): 가장 센 한 방향만 읽고 울퉁불퉁 대신 위쪽 빛 흉내 명암. 가장 낮은 단계(isLowDev)는 CL_ON 0 → 무늬를 읽지 않음. 7~12m 에서 서서히 사라짐(먼 곳 반짝임·비용 없음).
+  const CL_TEX_V = "20261222";
+  const CL_ON = { value: 1 };
+  let CTX = null;
+  function clothTex() {
+    if (CTX) return CTX;
+    const G = gunTex();
+    const ph = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); ph.needsUpdate = true;
+    const mk = name => {
+      const U = { value: ph }, img = new Image();
+      img.onload = () => {
+        const t = new THREE.Texture(img); t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = LIGHT || !renderer ? 1 : Math.min(2, renderer.capabilities.getMaxAnisotropy()); t.needsUpdate = true;
+        if (renderer && renderer.initTexture) { try { renderer.initTexture(t); } catch (e) {} }
+        U.value = t;
+      };
+      img.src = "tex/cloth_" + name + "_512.jpg?v=" + CL_TEX_V;
+      return U;
+    };
+    CTX = { weave: mk("weave"), fold: mk("fold"), metal: G.metal, leather: G.poly };
+    return CTX;
+  }
+  const CL_VS_PARS = `varying vec3 vClP; varying vec3 vClN; varying vec2 vClF; uniform float uClS; uniform float uClOn; uniform vec2 uClD;
+#ifdef CL_VR
+varying mat3 vClR;
+#endif
+#ifdef CL_CAV
+attribute float aClC; varying float vClC;
+#endif
+#ifdef CL_UV
+varying vec2 vClU;
+#endif
+`;
+  // clT 부위: 0 군복 천 · 1 가죽(장화·장갑·끈) · 2 헬멧(칠한 금속) · 3 피부 · 4 멜빵·주머니(굵은 캔버스)
+  const CL_FS_PARS = `uniform sampler2D uClW; uniform sampler2D uClFo; uniform sampler2D uClMe; uniform sampler2D uClLe; uniform vec4 uClK; uniform vec4 uClA;
+varying vec3 vClP; varying vec3 vClN; varying vec2 vClF;
+#ifdef CL_VR
+varying mat3 vClR;
+#endif
+#ifdef CL_CAV
+varying float vClC;
+#endif
+#ifdef CL_UV
+varying vec2 vClU;
+#endif
+#if defined(CL_NRM) && !defined(CL_VR)
+uniform mat3 normalMatrix;
+#endif
+vec3 clO = vec3(0.0); float clB = 0.5; float clG = 0.5; float clT = 0.0; float clAmt = 0.0; float clCv = 0.0; float clUpK = 0.0;
+void clOne(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 an, out float b, out vec3 o) {
+  vec3 s; vec2 a;
+  if (an.x > an.y && an.x > an.z) { s = textureGrad(t, p.zy, dx.zy, dy.zy).rgb; a = s.rg * 2.0 - 1.0; o = vec3(0.0, a.y, a.x); }
+  else if (an.y > an.z) { s = textureGrad(t, p.zx, dx.zx, dy.zx).rgb; a = s.rg * 2.0 - 1.0; o = vec3(a.y, 0.0, a.x); }
+  else { s = textureGrad(t, p.xy, dx.xy, dy.xy).rgb; a = s.rg * 2.0 - 1.0; o = vec3(a.x, a.y, 0.0); }
+  b = s.b;
+}
+void clTri(sampler2D t, vec3 p, vec3 dx, vec3 dy, vec3 an, out float b, out vec3 o) {
+#ifdef CL_LITE
+  clOne(t, p, dx, dy, an, b, o);
+#else
+  vec3 w = an * an; w = w * w; w /= (w.x + w.y + w.z);
+  vec3 tx = textureGrad(t, p.zy, dx.zy, dy.zy).rgb, ty = textureGrad(t, p.zx, dx.zx, dy.zx).rgb, tz = textureGrad(t, p.xy, dx.xy, dy.xy).rgb;
+  b = tx.b * w.x + ty.b * w.y + tz.b * w.z;
+  vec2 a = tx.rg * 2.0 - 1.0, c = ty.rg * 2.0 - 1.0, d = tz.rg * 2.0 - 1.0;
+  o = vec3(0.0, a.y, a.x) * w.x + vec3(c.y, 0.0, c.x) * w.y + vec3(d.x, d.y, 0.0) * w.z;
+#endif
+}
+void clSample(vec3 c0, float hel, float met, vec3 up) {
+  vec3 p = vClP; vec3 dx = dFdx(p), dy = dFdy(p);
+#ifdef CL_UV
+  vec2 ux = dFdx(vClU), uy = dFdy(vClU);
+#endif
+  clAmt = vClF.x * (1.0 - 0.7 * met);
+  if (clAmt < 0.004) return;
+#ifdef CL_CAV
+  clCv = vClC;
+#endif
+  vec3 nn = normalize(vClN), an = abs(nn);
+#ifdef CL_FIX
+  clT = float(CL_FIX);
+#else
+  float lum = dot(c0, vec3(0.2126, 0.7152, 0.0722));
+  if (c0.r > 0.5 && c0.r > c0.g * 1.4) clT = 3.0;
+  else if (lum < 0.03 || (c0.r > c0.g * 1.5 && lum < 0.2)) clT = 1.0;
+  else if (hel > 0.0 && lum < 0.16) clT = 2.0;
+  else if (lum > 0.235) clT = 4.0;
+#endif
+  float b2 = 0.5; vec3 o2 = vec3(0.0);
+  if (clT < 0.5 || clT > 3.5) {
+#ifdef CL_UV
+    vec3 tt = cross(vec3(0.0, 0.0, 1.0), nn); tt /= max(length(tt), 0.0001);
+    vec3 s = textureGrad(uClW, vClU, ux, uy).rgb, f = textureGrad(uClFo, vClU.yx + 0.37, ux.yx, uy.yx).rgb;
+    vec2 a = s.rg * 2.0 - 1.0, c = f.rg * 2.0 - 1.0;
+    clB = s.b; b2 = f.b; clO = tt * a.x + vec3(0.0, 0.0, a.y); o2 = vec3(0.0, 0.0, c.x) + tt * c.y;
+#else
+    float ws = clT > 3.5 ? uClK.x * 0.62 : uClK.x;
+    if (vClF.y > 0.01) { clOne(uClW, p * ws, dx * ws * 1.4, dy * ws * 1.4, an, clB, clO); clB = mix(0.5, clB, vClF.y); clO *= vClF.y; }   // 직조는 가까이(약 6m 안)서만, 가장 센 한 방향으로 읽음(올이 잘아 이음매가 안 보임) · 살짝 흐린 단계로(자글거림 방지)
+    if (clT < 0.5) clTri(uClFo, p * uClK.y + 0.37, dx * uClK.y, dy * uClK.y, an, b2, o2);
+#endif
+    clG = b2; clO = clO * (clT > 3.5 ? 1.35 : 1.0) * uClA.x + o2 * uClA.y;
+  } else if (clT < 1.5) { clTri(uClLe, p * uClK.z, dx * uClK.z, dy * uClK.z, an, clB, clO); clO *= uClA.z; }
+  else if (clT < 2.5) { clTri(uClMe, p * 4.6, dx * 4.6, dy * 4.6, an, clB, clO); clO *= uClA.w; }
+  else { clTri(uClLe, p * 12.0, dx * 12.0, dy * 12.0, an, clB, clO); clO *= 0.22; }
+  clUpK = dot(clO, up);
+}
+vec3 clAlbedo(vec3 c) {
+  if (clAmt < 0.004) return c;
+  float k = 1.0;
+  if (clT < 0.5 || clT > 3.5) k = 1.0 + (clB - 0.5) * uClK.w + (clG - 0.5) * uClK.w * 0.8;
+  else if (clT < 1.5) k = 1.0 + (clB - 0.5) * 0.75;
+  else if (clT < 2.5) k = 1.0 + (clB - 0.5) * 0.55;
+  else k = 1.0 + (clB - 0.5) * 0.16;
+  vec3 o = c * k;
+  if (clT > 1.5 && clT < 2.5) { float sc = smoothstep(0.7, 0.96, clB); o = mix(o, o * 1.45 + vec3(0.025), sc * 0.7); o = mix(o, o * 1.3 + vec3(0.015), clamp(-clCv, 0.0, 1.0) * 0.5); }
+  o *= 1.03 - 0.30 * max(clCv, 0.0) + 0.10 * max(-clCv, 0.0);
+#ifdef CL_FAKE
+  o *= 1.0 + clamp(clUpK * 1.1, -0.3, 0.3);
+#endif
+  return mix(c, o, clAmt);
+}
+float clRough(float r0) {
+  if (clAmt < 0.004) return r0;
+  float r = r0;
+  if (clT < 0.5 || clT > 3.5) r = r0 + (clB - 0.5) * 0.24 + (clG - 0.5) * 0.14;
+  else if (clT < 1.5) r = min(r0, 0.5) + (clB - 0.5) * 0.5;
+  else if (clT < 2.5) r = min(r0, 0.45) + (clB - 0.5) * 0.6;
+  else r = min(r0, 0.62) + (clB - 0.5) * 0.3;
+  r += max(clCv, 0.0) * 0.2;
+  return mix(r0, clamp(r, 0.22, 1.0), clAmt);
+}
+`;
+  const CL_SKIN_KEY = "diffuseColor.rgb = isleSkin(diffuseColor.rgb, skMetM, skMetC);";
+  function clothHook(sh, U, defs, body) {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = defs + CL_VS_PARS + sh.vertexShader
+      .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvClN = objectNormal;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvClP = position * uClS;\n#ifdef CL_CAV\nvClC = aClC;\n#endif\n#ifdef CL_UV\nvClU = uv;\n#endif")
+      .replace("#include <defaultnormal_vertex>", "#include <defaultnormal_vertex>\n#ifdef CL_VR\n{ mat3 clM = normalMatrix;\n#ifdef USE_SKINNING\nclM = clM * mat3(skinMatrix);\n#endif\nvClR = mat3(normalize(clM[0]), normalize(clM[1]), normalize(clM[2])); }\n#endif")
+      .replace("#include <project_vertex>", "#include <project_vertex>\n{ float clD = -mvPosition.z * 1.3032 / projectionMatrix[1][1]; vClF = uClOn * vec2(1.0 - smoothstep(uClD.x, uClD.y, clD), 1.0 - smoothstep(uClD.x * 0.5, uClD.x * 0.86, clD)); }");
+    let fs = sh.fragmentShader;
+    const use = "diffuseColor.rgb = clAlbedo(diffuseColor.rgb);";
+    if (fs.includes(CL_SKIN_KEY)) fs = fs.replace(CL_SKIN_KEY, "vec3 clC0 = diffuseColor.rgb; " + CL_SKIN_KEY + "\n" + (body ? "clSample(clC0, (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y - uSkHel, skMetM, uSkUp); " : "clSample(clC0, 0.0, skMetM, vec3(0.0, 1.0, 0.0)); ") + use);
+    else fs = fs.replace("#include <color_fragment>", "#include <color_fragment>\nclSample(diffuseColor.rgb, 0.0, 0.0, vec3(0.0, 1.0, 0.0)); " + use);
+    sh.fragmentShader = defs + CL_FS_PARS + fs
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nroughnessFactor = clRough(roughnessFactor);")
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nvec3 clN0 = normal;\n#ifdef CL_NRM\nif (clAmt > 0.004) {\n#ifdef CL_VR\nnormal = normalize(normal + vClR * clO * clAmt);\n#else\nnormal = normalize(normal + normalMatrix * clO * clAmt);\n#endif\n}\n#endif")
+      .replace("{ float frn = pow(", "normal = clN0; { float frn = pow(");   // 테두리 빛은 예전처럼 매끈한 몸 법선으로(무늬 요철이 테두리 빛을 흩뜨리지 않게)
+  }
+  // 오목한 정도(솔기·접힌 곳 +, 볼록한 모서리 -)를 꼭짓점마다 한 번 재어 aClC 로 구움(같은 자리 꼭짓점은 묶어 계산, 평균 0 으로 맞춤)
+  function clothCavity(geo) {
+    if (!geo || geo.attributes.aClC || !geo.attributes.position || !geo.attributes.normal) return;
+    const P = geo.attributes.position, N = geo.attributes.normal, ix = geo.index, n = P.count, nt = ((ix ? ix.count : n) / 3) | 0;
+    const X = new Float32Array(n * 3); let mn = Infinity, mx = -Infinity;
+    for (let i = 0; i < n; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i); X[i * 3] = x; X[i * 3 + 1] = y; X[i * 3 + 2] = z; mn = Math.min(mn, x, y, z); mx = Math.max(mx, x, y, z); }
+    const q = 20000 / Math.max(1e-9, mx - mn), ids = new Map(), gid = new Int32Array(n); let ng = 0;
+    for (let i = 0; i < n; i++) { const k = (Math.round((X[i * 3] - mn) * q) * 20011 + Math.round((X[i * 3 + 1] - mn) * q)) * 20011 + Math.round((X[i * 3 + 2] - mn) * q); let g = ids.get(k); if (g === undefined) { g = ng++; ids.set(k, g); } gid[i] = g; }
+    const gp = new Float32Array(ng * 3), gn = new Float32Array(ng * 3), acc = new Float32Array(ng), cnt = new Float32Array(ng);
+    for (let i = 0; i < n; i++) { const g = gid[i] * 3; gp[g] = X[i * 3]; gp[g + 1] = X[i * 3 + 1]; gp[g + 2] = X[i * 3 + 2]; gn[g] += N.getX(i); gn[g + 1] += N.getY(i); gn[g + 2] += N.getZ(i); }
+    for (let g = 0; g < ng; g++) { const l = Math.hypot(gn[g * 3], gn[g * 3 + 1], gn[g * 3 + 2]) || 1; gn[g * 3] /= l; gn[g * 3 + 1] /= l; gn[g * 3 + 2] /= l; }
+    const E = [];
+    for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) {
+      const a = gid[ix ? ix.getX(t * 3 + k) : t * 3 + k], b = gid[ix ? ix.getX(t * 3 + (k + 1) % 3) : t * 3 + (k + 1) % 3]; if (a === b) continue;
+      const dx = gp[b * 3] - gp[a * 3], dy = gp[b * 3 + 1] - gp[a * 3 + 1], dz = gp[b * 3 + 2] - gp[a * 3 + 2], l = Math.hypot(dx, dy, dz); if (!(l > 0)) continue;
+      acc[a] += (gn[a * 3] * dx + gn[a * 3 + 1] * dy + gn[a * 3 + 2] * dz) / l; cnt[a]++;
+      acc[b] -= (gn[b * 3] * dx + gn[b * 3 + 1] * dy + gn[b * 3 + 2] * dz) / l; cnt[b]++;
+      E.push(a, b);
+    }
+    const cv = new Float32Array(ng), sm = new Float32Array(ng), dg = new Float32Array(ng);
+    for (let g = 0; g < ng; g++) cv[g] = cnt[g] ? acc[g] / cnt[g] : 0;
+    for (let i = 0; i < E.length; i += 2) { sm[E[i]] += cv[E[i + 1]]; dg[E[i]]++; sm[E[i + 1]] += cv[E[i]]; dg[E[i + 1]]++; }
+    let mean = 0, sd = 0;
+    for (let g = 0; g < ng; g++) { cv[g] = (cv[g] * 2 + (dg[g] ? sm[g] / dg[g] : cv[g])) / 3; mean += cv[g]; }
+    mean /= Math.max(1, ng); for (let g = 0; g < ng; g++) sd += (cv[g] - mean) * (cv[g] - mean); sd = Math.sqrt(sd / Math.max(1, ng)) || 1;
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i++) out[i] = Math.max(-1, Math.min(1, (cv[gid[i]] - mean) / (2.2 * sd)));
+    geo.setAttribute("aClC", new THREE.BufferAttribute(out, 1));
+  }
+  const clothOk = () => !!(renderer && renderer.capabilities && renderer.capabilities.isWebGL2);
+  const clothUni = (k, a, s, d0, d1) => { const T = clothTex(); return { uClW: T.weave, uClFo: T.fold, uClMe: T.metal, uClLe: T.leather, uClK: { value: new THREE.Vector4(k[0], k[1], k[2], k[3]) }, uClA: { value: new THREE.Vector4(a[0], a[1], a[2], a[3]) }, uClS: { value: s }, uClD: { value: new THREE.Vector2(d0, d1) }, uClOn: CL_ON }; };
+  const clothWrap = (m, U, defs, body) => {
+    const prev = m.onBeforeCompile, pk = m.customProgramCacheKey, key = (typeof pk === "function" && pk !== THREE.Material.prototype.customProgramCacheKey ? pk.call(m) : "std") + "|clothV1|" + defs;
+    m.onBeforeCompile = (sh, r) => { prev.call(m, sh, r); clothHook(sh, U, defs, body); };
+    m.customProgramCacheKey = () => key; m.needsUpdate = true;
+  };
+  // 3인칭 병사(봇·다른 사람·꾸미기 미리보기): 재질은 봇마다 따로지만 셰이더 하나를 같이 씀(프로그램 +0). uniform 은 모두 공유
+  let CL_U3 = null;
+  function clothFx3p(mats, body) {
+    if (!clothOk()) return;
+    let geo = null; body.traverse(o => { if (!geo && o.isSkinnedMesh) geo = o.geometry; });
+    if (!geo) return;
+    const t0 = performance.now();
+    clothCavity(geo); CL_ON.value = isLowDev() ? 0 : 1;
+    // uClK: x 직조 촘촘함(1/m) · y 주름 촘촘함 · z 가죽 촘촘함 · w 색 흔들림 / uClA: 울퉁불퉁 세기 x 직조 · y 주름 · z 가죽 · w 헬멧
+    const U = CL_U3 || (CL_U3 = clothUni([2.6, 2.1, 6.5, 0.36], [1.1, 2.2, 1.0, 0.75], 1.8 / ((geo.userData.skBox && geo.userData.skBox.len) || 1.8), 7, 12));
+    const defs = "#define CL_CAV\n" + (LIGHT ? "#define CL_LITE\n#define CL_FAKE\n" : "#define CL_NRM\n#define CL_VR\n");
+    for (const m of mats) clothWrap(m, U, defs, true);
+    CL_ON.ms = (CL_ON.ms || 0) + performance.now() - t0;   // 판 시작 때 든 시간(시험용 __isle.clothMs)
+  }
+  // 1인칭 소매·커프스·장갑: 소매는 원통 UV(이음매 없음) + 접힌 단 그늘, 장갑·손바닥·손등 보호대·손목 띠는 가죽 알갱이. 폰도 울퉁불퉁(한 방향 읽기)
+  function clothFxArms(M, meshes) {
+    if (!clothOk() || M._cl) return; M._cl = 1;
+    const t0 = performance.now();
+    CL_ON.value = isLowDev() ? 0 : 1;
+    const base = "#define CL_NRM\n" + (LIGHT ? "#define CL_LITE\n" : "");
+    const UC = clothUni([4.4, 4.4, 9.0, 0.45], [1.25, 1.9, 0.9, 0.5], 1, 900, 999), UL = clothUni([4.4, 4.4, 16.0, 0.5], [1.5, 2.6, 1.4, 0.5], 1, 900, 999);
+    clothWrap(M.sleeve, UC, base + "#define CL_FIX 0\n#define CL_UV\n#define CL_CAV\n", false);
+    clothWrap(M.cuff, UC, base + "#define CL_FIX 0\n", false);
+    for (const k of ["glove", "palm", "knuckle", "band"]) clothWrap(M[k], UL, base + "#define CL_FIX 1\n", false);
+    for (const o of meshes) if (o.material === M.sleeve) clothCavity(o.geometry);
+    CL_ON.ms = (CL_ON.ms || 0) + performance.now() - t0;
+  }
   function dressMeshy(rig, id, bandHex, f) {
     const model = rig.group.children[0], G = rig.group;
     const src = {}; model.traverse(o => { if (o.isBone) src[o.name.replace(/\./g, "")] = o; });
@@ -2927,6 +3146,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       if (o.isSkinnedMesh) ref = o;
     });
     if (!ref) { G.remove(body); return false; }
+    try { clothFx3p(mats, body); } catch (e) { console.warn("cloth", e); }   // 12/22 옷·헬멧·장화·피부 실사 무늬(같은 셰이더에 덧붙임)
     model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
     rig.skU = skU;   // 꾸미기 미리보기(__islePreview)가 무늬만 바꿀 때
     rig.gear = addMeshyBand(body, ref, T, bandHex);
@@ -3943,6 +4163,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     root.userData.fp = true; root.visible = false;
     camera.add(root);
     const r = fpRig = { root, R, L, meshes };
+    try { clothFxArms(M, meshes); } catch (e) { console.warn("cloth arms", e); }   // 12/22 소매 직조·접힌 단 그늘 + 가죽 장갑
     placeFpRig();
     return r;
   }
@@ -7627,6 +7848,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     botArm(i) { const fv = fighterVis[i]; if (!fv || !fv.rig) return null; const m = fv.rig.soldier || fv.rig.group.children[0]; m.updateMatrixWorld(true); const h = (m.getObjectByName('DEF-handR') || m.getObjectByName('mixamorigRightHand')).getWorldPosition(new THREE.Vector3()); const f = fv.f; return { hand: [+(h.x - f.x).toFixed(2), +(h.y - f.y).toFixed(2), +(h.z - f.z).toFixed(2)], anim: fv.anim, gun: fv.gunW, w: f.slots[f.cur] && f.slots[f.cur].w, vis: fv.rig.group.visible, state: f.ai && f.ai.state }; },
     tracers() { return fx.tracers.filter(t => t.life > 0).map(t => ({ life: +t.life.toFixed(3), vis: t.m.visible, p: t.m.position.toArray().map(v => +v.toFixed(2)), s: t.m.scale.toArray().map(v => +v.toFixed(3)), ndc: t.m.position.clone().project(camera).toArray().map(v => +v.toFixed(2)) })); },
     progs() { return renderer.info.programs ? renderer.info.programs.length : -1; },   // 셰이더 수(초반 렉 시험)
+    clothMs() { return +(CL_ON.ms || 0).toFixed(2); },   // 12/22 병사 옷감 준비에 든 시간(ms, 시험용)
     setUltra(on, ao = true) { Q.ultraLock = true; Q.ultra = !!on && !MOBILE; Q.ultraSh = Q.ultra; if (post) { post.mat.uniforms.uAO.value = Q.ultra && ao ? 1 : 0; post.mat.uniforms.uBL.value = Q.ultra ? 1 : 0; post.taaOn = Q.ultra; post.taaReset = 1; if (!Q.ultra) post.mat.uniforms.tDiffuse.value = post.rt.texture; } if (Q.ultra) applyUltraRelief(); else setUltraRelief(false); applyQuality(); return Q.ultra; },   // 시험용: 최상 켬/끔(AO 만 끄기 가능). 자동 강등 잠금
     perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, qStart: Q.qStart, drs: Q.drs, mode: Q.mode, ultra: Q.ultra, depthTex: !!(post && post.rt.depthTexture), pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
     // 한 장면 그리기 호출을 종류별로(성능 점검용): S: = 그림자 그리기
