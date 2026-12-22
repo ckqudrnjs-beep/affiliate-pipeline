@@ -1080,3 +1080,60 @@ body.mob #sens-panel input[type=range] { min-height: 44px; }
 body:has(#s-foot details[open]) #gpu-help, body:has(#q-seg .q-pop:not(.hidden)) #gpu-help { visibility: hidden; }
 @media (max-width: 920px), (max-height: 500px) { body.mob #mode-seg button { min-width: 46px; } }
 @media (max-height: 400px) { #r-xp:has(.xpup:not(.hidden)) .xprow { display: none; } }
+
+/* 12/23 판 안 화면 표시(HUD)도 첫 화면과 같은 모양으로: 둥근 알약·청록 → 네모난 어두운 판 + 주황 하나. 자리·크기는 그대로 */
+#hud { --panel: rgba(9, 14, 17, .56); --line: rgba(255, 255, 255, .12); }
+#compass { border-radius: 0; }
+#compass-strip span.big { color: #fff; }
+#compass-mark { border-bottom-color: var(--hot); }
+#minimap { border-radius: 2px; border: 1px solid rgba(255, 255, 255, .22); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); }
+#topright { gap: 4px; }
+#infobar { gap: 0; background: var(--panel); border: 0; }
+#infobar span { background: none; border: 0; border-radius: 0; color: #f4f1e8; }
+#infobar span + span { box-shadow: 1px 0 0 rgba(255, 255, 255, .16) inset; }
+#zoneinfo { border: 0; border-radius: 0; border-left: 3px solid rgba(255, 255, 255, .35); }
+#zoneinfo b { color: #fff; }
+#zoneinfo.moving { border-left-color: #8fd8e8; }
+#zoneinfo.moving b, #zoneinfo.moving span { color: #bdeaf3; }
+#zoneinfo .wave, body.mob #zoneinfo .wave { display: none; }
+#sens-open { border-radius: 2px; border-color: rgba(255, 255, 255, .22); }
+#feed div { border-radius: 0; border-left-color: rgba(255, 255, 255, .35); }
+#feed div.me { border-left-color: var(--hot); background: rgba(9, 14, 17, .72); }
+#status .bar { height: 9px; border-radius: 0; border: 0; background: rgba(6, 10, 12, .58); box-shadow: 0 0 0 1px rgba(0, 0, 0, .25); }
+#status .bar.ar { height: 5px; }
+#status .bar i { border-radius: 0; background: #f1ede2; }
+#status .bar.hp i.low { background: #e2543a; }
+#status .bar.ar i { background: #8fb6d6; }
+#status .ico { display: inline-flex; justify-content: center; color: #f1ede2; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .7)); }
+#status .ico svg { width: 14px; height: 14px; display: block; }
+#items span { border-radius: 0; }
+.slot { border-radius: 0; border: 0; box-shadow: 0 -2px 0 rgba(255, 255, 255, .14) inset; }
+.slot.on { background: rgba(9, 14, 17, .78); box-shadow: 0 -2px 0 var(--hot) inset; }
+body:not(.mob) .slot .k { color: #f1ede2; }
+#ammo { border-radius: 0; }
+#keys-hint { border-radius: 0; border: 0; background: rgba(9, 14, 17, .6); }
+#isle-notice { border-radius: 0; border: 0; border-left: 3px solid var(--hot); background: rgba(9, 14, 17, .9); color: #f4f1e8; }
+#hud { --sea: #a9d6e0; --sand: #f4f1e8; }
+#center-msg { color: #fff; font-size: 23px; font-weight: 800; }
+#center-msg small { font-size: 14px; opacity: .85; margin-top: 2px; }
+#prompt, #drop-msg { border: 0; border-radius: 0; background: rgba(9, 14, 17, .66); }
+#prompt kbd { border-radius: 2px; background: #f1ede2; }
+#prompt .vhp, #prompt .vhp i { border-radius: 0; background-color: #f1ede2; }
+#prompt .vhp { background-color: rgba(0, 0, 0, .4); }
+#progress .bar { border-radius: 0; }
+#progress .bar i { background: #f1ede2; }
+#duel-bar { border: 0; border-radius: 0; background: rgba(9, 14, 17, .72); }
+#duel-bar .dl, #duel-bar .ds { color: #fff; }
+#duel-bar .dr { color: rgba(255, 255, 255, .72); }
+#duel-bar .dt { border-radius: 0; }
+#duel-count, #duel-count.go { color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .55); }
+#armor-badge { border: 0; border-radius: 0; background: rgba(9, 14, 17, .66); color: #d5e4ef; }
+#armor-badge.brk { background: rgba(140, 34, 24, .72); color: #fff; }
+/* 12/23 폰 겹침 정리: 없는 물건 단추는 흐리게, 운전 단추도 다른 단추와 같은 어두운 판 + 가는 고리 */
+.tb.none { opacity: .34; }
+body:not(.mob) #progress { top: 63%; }
+#tb-use, body.driving #tb-use { background: rgba(7, 14, 18, .6); color: #fff; border-color: #f1ede2; }
+body.driving #tb-gas { background: rgba(24, 12, 8, .44); border: 2px solid rgba(255, 176, 140, .9); }
+body.driving #tb-gas.on { background: rgba(232, 137, 58, .5); }
+body.driving #tb-jump { background: rgba(7, 14, 18, .5); }
+body.driving #tb-jump.on { background: rgba(243, 240, 230, .35); }

@@ -40,9 +40,11 @@ https://www.patreon.com/quaternius
 - 삼각형을 60% 로 줄이고 좌표를 양자화(KHR_mesh_quantization). 파일 약 0.62MB. 만드는 스크립트: tools/island_char_build.mjs
 - 헬멧·전투모·조끼·배낭·색 띠는 파일에 없고 island.js 가 코드로 붙인다(실제 나라·부대 표지 없음).
 
-## jeep.glb · moto.glb (에잇섬 탈것: 지프 · 오토바이, 2026-12-13)
+## jeep · moto · truck (.glb = PC, _lite.glb = 폰·약한 기기) — 에잇섬 탈것, 2026-12-23~
 
-- 만든 사람: 운영자(BK)가 **Meshy**(유료 요금제)로 직접 만든 모델. Meshy 유료 요금제 결과물은 상업적 사용 가능(요금제 약관). 외부에서 받아 온 남의 모델이 아님.
-- 원본: Meshy 내보내기 FBX(Low Poly Military Jeep / Military Offroad Motorcycle, 각 약 5천 삼각형, 2K PBR 그림 4장) → glb 변환.
-- 우리가 바꾼 것: 노멀·금속·거칠기 그림은 빼고(거칠기 0.82·금속 0 숫자로) 바탕색 그림만 1024 JPEG(품질 80)로, 좌표 양자화(KHR_mesh_quantization). 파일 지프 약 0.35MB · 오토바이 약 0.40MB. 바퀴는 island.js 가 불러올 때 위치로 잘라 따로 돌림(파일은 그대로 한 덩어리).
-- 실제 나라·부대 표지·상표 없음(민무늬 올리브색).
+- 만든 사람: 5락실. 모양·무늬 모두 **우리 코드로 지은 것**이다(외부 모델·사진 없음, 비용 0). 만드는 스크립트: `tools/isle_veh_lib.py`(공통) + `isle_veh_jeep.py` · `isle_veh_moto.py` · `isle_veh_truck.py`(마을 1톤 트럭 + 승합차).
+- 방법: Blender 파이썬 모듈(bpy, GPL 도구. 결과물에는 도구 라이선스가 걸리지 않음)로 낮은 삼각형 모양을 만들고, 철판 틈·볼트·바느질·계기판 같은 잔 부품이 붙은 자세한 모양에서 색·법선·거칠기를 구움(`tex/veh/*`). 좌표는 양자화(KHR_mesh_quantization).
+- 다시 만들기: `pip install bpy numpy pillow` → `python tools/isle_veh_jeep.py 1 2048 <폴더>`(PC) / `0 1024`(폰) → `python tools/isle_veh_pack.py <폴더>/jeep1.npz playground/static/duel-app/tex/veh/jeep 1024`(폰은 `jeep0.npz … 512`) → `<폴더>/jeep1.glb` 를 `jeep.glb`, `jeep0.glb` 를 `jeep_lite.glb` 로 복사 → `island-veh.js` 의 `VER` 올림.
+- 바퀴 자리·반지름·운전대·핸들·의자 자리와 바깥 크기는 예전 모델과 같게 맞춤(`island-sim.js` 충돌·탑승 자리 그대로).
+- 실제 나라·부대 표지·상표·읽히는 글자 없음(번호판 자리는 빈 판).
+- 2026-12-13~12-22 에 쓰던 Meshy 지프·오토바이 파일은 뺐다(git 기록에 있음).

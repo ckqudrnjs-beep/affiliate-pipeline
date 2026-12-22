@@ -4,7 +4,7 @@
 //   2) NODE_PATH=$(npm root -g) node tools/isle_grip_fit.mjs dump 8866 guns.json      ← 게임에서 총 삼각형 꺼내기
 //   3) CFG='{"smg":{"zo":[0,0.01]}}' node tools/isle_grip_fit.mjs fit guns.json out.json [총,총]
 // 방법: 총 둘레 거리장(1.5mm 칸)을 만들고 손바닥을 닿을 때까지 밀어 넣은 뒤 손가락 마디를 하나씩 닿을 때까지 굽힌다. 엄지는 격자로 찾는다.
-// CFG(총별): phi 손바닥 기울기, psi 손가락을 앞으로 눕힌 각, s 옆 자리, zo 앞뒤 자리, tw 엄지가 볼 쪽, zmin 엄지가 넘지 말 앞쪽 끝. fa = 아래팔 방향(손목이 꺾이지 않게)
+// CFG(총별): phi 손바닥 기울기, psi 손가락을 앞으로 눕힌 각, s 옆 자리, zo 앞뒤 자리, tw 엄지가 볼 쪽, zmin 엄지가 넘지 말 앞쪽 끝, ymax 엄지 끝이 넘지 말 높이(m, 총 배율 곱한 값: 조준선을 가리지 않게). fa = 아래팔 방향(손목이 꺾이지 않게)
 // 12/22 저녁(사수 눈에 '쥔 손'으로 읽히게 손바닥을 왼옆으로 돌리고 엄지를 총 옆면에 세움) CFG: fa [.45,.1,-.88], 총마다 phi .65~.95 · psi .8~1 · s -.02~.01, 엄지 tw [.3,.5,-.8](산탄·저격·물총새) / [.55,.75,-.35](파도·벌떼·너울).
 //   점수 1등이 아니라 화면에서 엄지가 옆면 위로 보이는 것을 고름(너울 엄지는 손으로 다듬음). 쥐는 자리를 옮기려면 dump 한 guns.json 의 rest 를 바꿔 잼
 // 손 치수는 island.js HAND_SPEC 과 같아야 한다(GF·GT = 장갑 두께 배율).
@@ -60,7 +60,7 @@ function fit(sd,phi,psi,s,zo){const pa=V(Math.sin(phi),Math.cos(phi),0),t=V(Math
 function thumb(e,c0){let best=null;const W=V(...(c0.tw||CFG.tw||[0,.42,-.9])).normalize(),al=e.al,sg=e.sg,d=V();
  for(let rx=-1;rx<=1.21;rx+=.1)for(let ry=-1.6;ry<=1.61;ry+=.1){th[0].rotation.set(rx,ry,0);th[1].rotation.set(0,0,0);th[2].rotation.set(0,0,0);th[0].updateMatrixWorld(true);const q0=sg(th[0],TR[0],TL[0],1);if(q0<-.0045)continue;const an=Math.acos(Math.min(1,d.set(0,0,1).transformDirection(th[0].matrixWorld).dot(al)));if(an>1.3)continue;
   for(let a1=-.4;a1<=.71;a1+=.1)for(let b1=-.6;b1<=.61;b1+=.1){th[1].rotation.set(a1,b1,0);th[1].updateMatrixWorld(true);const q1=sg(th[1],TR[1],TL[1],1);if(q1<-.003||q1>.006)continue;const w1=d.set(0,0,1).transformDirection(th[1].matrixWorld).dot(W);
-   for(let a2=-.2;a2<=.71;a2+=.1){const b2=b1*.5;th[2].rotation.set(a2,b2,0);th[2].updateMatrixWorld(true);const q2=sg(th[2],TR[2],TL[2],1);if(q2<-.0025||q2>.004)continue;const w2=d.set(0,0,1).transformDirection(th[2].matrixWorld).dot(W);if(c0.zmin!=null&&q.set(0,0,TL[2]).applyMatrix4(th[2].matrixWorld).z<e.zc+c0.zmin)continue;
+   for(let a2=-.2;a2<=.71;a2+=.1){const b2=b1*.5;th[2].rotation.set(a2,b2,0);th[2].updateMatrixWorld(true);const q2=sg(th[2],TR[2],TL[2],1);if(q2<-.0025||q2>.004)continue;const w2=d.set(0,0,1).transformDirection(th[2].matrixWorld).dot(W);if(c0.ymax!=null&&q.set(0,0,TL[2]).applyMatrix4(th[2].matrixWorld).y>c0.ymax)continue;if(c0.zmin!=null&&q.set(0,0,TL[2]).applyMatrix4(th[2].matrixWorld).z<e.zc+c0.zmin)continue;
     const c=Math.abs(q2+.001)*350+Math.abs(q1+.001)*250+Math.max(0,q0)*50+(1-w2)*1.6+(1-w1)*1.1+(Math.abs(a1)+Math.abs(b1)+Math.abs(a2))*.25+Math.max(0,an-.9)*.8;if(!best||c<best.c)best={c:+c.toFixed(3),tr:[[rx,ry,0],[a1,b1,0],[a2,b2,0]].map(x=>x.map(y=>+y.toFixed(2)+0)),d:[q0,q1,q2].map(x=>+(x*1000).toFixed(1)),an:+an.toFixed(2)};}}}
  return best;}
 const rg=(a,b,s)=>{const r=[];for(let x=a;x<=b+1e-9;x+=s)r.push(+x.toFixed(4));return r;};
