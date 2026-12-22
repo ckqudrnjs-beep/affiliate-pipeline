@@ -4263,14 +4263,15 @@ vec3 sbForm(vec3 c, vec3 c0) {
   function restylePickup(m, p) {
     const u = m.userData; if (!u || !u.item) return;
     if (!pickGeo) {
-      const b = new THREE.CylinderGeometry(0.03, 0.055, 1, 8, 1, true); b.translate(0, 0.5, 0);   // 12/21: 가는 빛기둥(예전 0.075~0.12)
+      // 12/21: 가는 빛기둥. 12/23: 가장자리가 칼로 자른 듯한 막대로 보여 세 겹(가운데 진하고 바깥 옅음)으로 부드럽게. 한 도형이라 그리기 호출 그대로
+      const b = window.THREE_EXT.BufferGeometryUtils.mergeGeometries([[0.012, 0.02, 0.5], [0.028, 0.045, 0.3], [0.048, 0.08, 0.17]].map(([r1, r0, k]) => { const g = new THREE.CylinderGeometry(r1, r0, 1, 8, 1, true); g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(k), 3)); return g; })); b.translate(0, 0.5, 0);
       const fade = new THREE.CanvasTexture((() => { const c = document.createElement("canvas"); c.width = 4; c.height = 64; const g = c.getContext("2d"); const gr = g.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.3, "rgba(255,255,255,.45)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 4, 64); return c; })());
       pickGeo = { beam: b, fade };
     }
     if (u.beam) {
       const col = u.beam.material.color.clone();
       u.beam.geometry = pickGeo.beam;
-      u.beam.material = new THREE.MeshBasicMaterial({ color: col, map: pickGeo.fade, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      u.beam.material = new THREE.MeshBasicMaterial({ color: col, vertexColors: true, map: pickGeo.fade, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     }
     const it = u.item, key = pickKey(p);
     it.clear();
@@ -7731,7 +7732,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   let farBeams = null, _fbMat = null, _fbCol = null;
   function farBeamMesh() {
     if (farBeams || !pickGeo) return farBeams;
-    const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", map: pickGeo.fade, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true });
+    const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", vertexColors: true, map: pickGeo.fade, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true });
     farBeams = new THREE.InstancedMesh(pickGeo.beam, mat, 900); farBeams.count = 0; farBeams.frustumCulled = false; farBeams.renderOrder = 3;
     farBeams.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(900 * 3), 3);
     scene.add(farBeams); return farBeams;

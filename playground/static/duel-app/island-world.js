@@ -2039,7 +2039,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     const ripe = new THREE.Color("#dc8428"), deep = new THREE.Color("#9a4a1b"), green = new THREE.Color("#8f9c3a"), stem = new THREE.Color("#4d5a26");
     for (let i = 0, tries = 0, nF = lite ? 6 : 10; i < nF && tries < 200; tries++) {
       const [x, y, z, r] = lumps[(i + tries) % lumps.length], yy = -0.6 + R() * 0.95, az = R() * 6.283, rr = Math.sqrt(1 - yy * yy), rad = (lite ? 0.07 : 0.064) + R() * 0.018, un = R() < 0.25 ? 0.5 : R() * 0.12;   // 넷 중 하나는 덜 익은 알
-      const fx = x + Math.cos(az) * rr * r * 1.04, fy = y + yy * r * SY * 1.04 - 0.02, fz = z + Math.sin(az) * rr * r * 1.04;
+      const fx = x + Math.cos(az) * rr * r * 1.2, fy = y + yy * r * SY * 1.18 - 0.03, fz = z + Math.sin(az) * rr * r * 1.2;   // 12/23 새 잎이 커져 열매가 묻힘 → 조금 바깥으로
       if (inside(fx, fy, fz, -1, 0.97) || Math.hypot(fx, fz) < 0.45) continue;
       const g = lite ? new THREE.IcosahedronGeometry(rad, 0) : new THREE.SphereGeometry(rad, 7, 5), ox = fx, oz = fz, ol = Math.hypot(ox, oz) || 1, u0 = LU.flat, v0 = 20 + R();
       g.scale(1, 0.9, 1); g.translate(fx, fy, fz);
