@@ -94,5 +94,80 @@ class IslePerfClient(unittest.TestCase):
         self.assertIn('location.hostname !== "5raksil.com"', m.group(1))
 
 
+# 폰 자동 해상도(island.js phoneRes·autoQuality)를 글자 그대로 떼어 와 가짜 그림 간격으로 돌린다. 비용(ms) = b + k·pr² + 단계별
+SIM_JS = r"""
+const fs = require("fs"), src = fs.readFileSync(process.argv[1], "utf8");
+const grab = (a, b) => { const i = src.indexOf(a), j = src.indexOf(b, i); if (i < 0 || j < 0) throw new Error("없음: " + a); return src.slice(i, j); };
+const head = grab("  const Q_PR = MOBILE", "  const PF = {"), top = grab("  const RES_TOP", "  Q.rs = resStart()"), base = grab("  const basePR", "  function applyPR"),
+  lvf = grab("  function setLv(", "  // 12/17 PC 최상: 중간"), auto = grab("  function setRes(", "  function baseFov()");
+function run({ aa = false, start = 2, mode = "auto", cap = 0, hz = 60, secs = 240, cost, store = {} }) {
+  const ls = { getItem: k => k in store ? store[k] : null, setItem: (k, v) => { store[k] = v; } }; let t = 0; const ev = [];
+  const S = new Function("window", "localStorage", "document", "AA_PHONE", "log", `const MOBILE = true, inMatch = true;${head}\nQ.lv=${start};Q.mode="${mode}";Q.cap=${cap};${top}\nQ.rs=resStart();${base}
+    function applyPR(){log();} function applyQuality(){log();} function ultraWatch(){}\n${lvf}\n${auto}\nreturn {Q,autoQuality,pr:()=>basePR()*Q.drs};`)({ devicePixelRatio: 3 }, ls, { hidden: false }, aa, () => ev.push(t));
+  const p0 = S.pr(); let slow = 0, pk = 0, r = 9; const at = {}, pr3 = new Set();
+  while (t < secs) {
+    r = r * 16807 % 2147483647; const v = 1000 / hz, ms = cost(S.pr(), S.Q.lv, t) * (0.93 + 0.14 * r / 2147483647);
+    const dt = Math.max(Math.ceil(ms / v - 0.02) * v, S.Q.cap ? 33.3 : 0) / 1000; t += dt; S.autoQuality(dt); if (dt > 1 / 54) slow += dt; pk = Math.max(pk, S.pr());
+    if (S.Q.lv >= 3) pr3.add(+S.pr().toFixed(3)); at[Math.floor(t)] = +S.pr().toFixed(3);
+  }
+  return { p0, end: +S.pr().toFixed(3), lv: S.Q.lv, cap: S.Q.cap, rs: S.Q.rs, pk, n: ev.length, gap: Math.min(...ev.slice(1).map((x, i) => x - ev[i]), 99), slow: slow / t, at, pr3: [...pr3], store };
+}
+const c = (b, k) => (pr, lv) => b + k * pr * pr + [2.2, 1, 0, -1.5, -3][lv];
+const mid = run({ cost: c(7, 5.2) });
+console.log(JSON.stringify({
+  strong: run({ aa: true, cost: c(6, 2.4) }), mid, midNext: run({ cost: c(7, 5.2), store: { ...mid.store } }), hz120: run({ aa: true, hz: 120, cost: c(4, 1.9) }),
+  weak: run({ start: 3, cost: c(16, 4) }), worst: run({ cost: c(26, 6) }), capped: run({ start: 4, cap: 30, cost: c(26, 6) }), kids: run({ mode: "min", cap: 30, cost: c(5, 1) }),
+  heat: run({ aa: true, secs: 420, cost: (pr, lv, t) => c(6, 2.4)(pr, lv) * (t < 90 ? 1 : t < 200 ? 1 + (t - 90) / 110 * 0.75 : 1.2) }),
+}));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node 없음")
+class IslePhoneResolution(unittest.TestCase):
+    """폰은 해상도를 먼저 올리고 먼저 내린다. 오르내림이 눈에 띄게 되풀이되면 안 되고, 가장 약한 길(3·4단계·아주 낮음)은 그대로여야 한다."""
+
+    @classmethod
+    def setUpClass(cls):
+        r = subprocess.run(["node", "-e", SIM_JS, str(PG / "static/duel-app/island.js")], capture_output=True, text=True, timeout=120)
+        if r.returncode:
+            raise AssertionError(r.stderr[-1500:])
+        cls.o = json.loads(r.stdout)
+
+    def test_strong_phone_reaches_top(self):
+        s = self.o["strong"]
+        self.assertEqual((s["p0"], s["end"], s["lv"]), (1.2, 1.75, 0))
+        self.assertLessEqual(s["n"], 6)
+        self.assertGreaterEqual(s["gap"], 3.9)
+        self.assertEqual(s["slow"], 0)
+
+    def test_mid_phone_settles_once(self):
+        m = self.o["mid"]
+        self.assertEqual(m["p0"], 0.9)
+        self.assertEqual(m["end"], 1.2)
+        self.assertLessEqual(m["n"], 5)          # 실패한 칸을 한 판에 되풀이하지 않음
+        self.assertLess(m["slow"], 0.02)
+        self.assertEqual(self.o["midNext"]["p0"], 1.2)   # 다음 판은 버틴 해상도에서 시작
+
+    def test_fast_screen_keeps_smoothness(self):
+        h = self.o["hz120"]
+        self.assertGreater(h["end"], 1.3)
+        self.assertLessEqual(h["n"], 8)
+        self.assertEqual(h["slow"], 0)
+
+    def test_heat_gives_resolution_back_first(self):
+        h = self.o["heat"]
+        self.assertEqual(h["pk"], 1.75)
+        self.assertLess(h["at"]["150"], 1.3)
+        self.assertGreater(h["at"]["419"], 1.3)  # 식으면 다시 또렷
+        self.assertLess(h["slow"], 0.05)
+
+    def test_weakest_path_unchanged(self):
+        for k in ("weak", "worst", "capped"):
+            self.assertEqual([p for p in self.o[k]["pr3"] if p > 0.8], [], k)
+        self.assertEqual((self.o["worst"]["lv"], self.o["worst"]["cap"]), (4, 30))
+        self.assertEqual((self.o["capped"]["n"], self.o["capped"]["end"]), (0, 0.8))
+        self.assertEqual((self.o["kids"]["n"], self.o["kids"]["rs"]), (0, 0))
+
+
 if __name__ == "__main__":
     unittest.main()
