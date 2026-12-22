@@ -144,9 +144,9 @@
         // 흙먼지: 길 밖을 달리거나 옆으로 미끄러질 때 뒷바퀴에서(폰은 절반만)
         const sp = Math.abs(v.v), slip = Math.abs(v.lat || 0);
         P.dustT -= dt;
-        if (v.alive && puff && d < 70 && P.dustT <= 0 && v.y > 0.3 && sp > 4 && (slip > 2.5 || P.acc > 5 || S.roadDist(w, v.x, v.z) > 3.2)) {
-          P.dustT = (mobile ? 0.16 : 0.08) + (slip > 2.5 ? 0 : 0.06); const o = moto ? 0 : (P.side = -(P.side || 1)) * D.hw * 0.8;
-          puff(v.x - fx * D.hd * 0.8 + c * o, v.y + 0.18, v.z - fz * D.hd * 0.8 - s * o, "#b3a07f", 1, 0.55 + Math.min(0.7, slip * 0.08 + sp * 0.015), 0.35);
+        if (v.alive && puff && puff.dust && d < 70 && P.dustT <= 0 && v.y > 0.3 && sp > 4 && (slip > 2.5 || P.acc > 5 || S.roadDist(w, v.x, v.z) > 3.2)) {
+          P.dustT = (mobile ? 0.1 : 0.05) + (slip > 2.5 ? 0 : 0.03); const o = moto ? 0 : (P.side = -(P.side || 1)) * D.hw * 0.8;
+          puff.dust(v.x - fx * D.hd * 0.8 + c * o, v.y + 0.2, v.z - fz * D.hd * 0.8 - s * o, 0.6 + Math.min(0.8, slip * 0.08 + sp * 0.015));
         }
       }
       // 부서진 차: 검게 + 연기(처음 20초 짙게, 그 뒤 옅게)

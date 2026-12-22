@@ -5676,6 +5676,16 @@ vec3 sbForm(vec3 c, vec3 c0) {
       p.g = -1.5; p.a = 1; p.s.visible = true;
     }
   }
+  // 12/22 탈것 흙먼지: 옅고 넓게 번지는 것 여러 장이 겹쳐 뿌옇게 이어짐(한 덩어리가 또렷하게 보이면 종이 조각 같음)
+  puff.dust = (x, y, z, size) => {
+    for (let i = 0; i < (MOBILE ? 1 : 2); i++) {
+      const p = fx.puffs[fx.pi++ % fx.puffs.length];
+      p.s.position.set(x + (Math.random() - 0.5) * 0.5, y + Math.random() * 0.15, z + (Math.random() - 0.5) * 0.5);
+      p.s.material.color.set("#a8967a"); p.s.material.opacity = 0; p.s.material.rotation = Math.random() * 6.283;
+      p.v.set((Math.random() - 0.5) * 0.9, 0.25 + Math.random() * 0.4, (Math.random() - 0.5) * 0.9);
+      p.life = p.max = 0.7 + Math.random() * 0.5; p.s0 = size * 0.7; p.s1 = size * (1.9 + Math.random() * 0.7); p.g = -0.2; p.a = MOBILE ? 0.34 : 0.26; p.s.visible = true;
+    }
+  };
   // 12/21 손맛 2차: 큰 총(샷건·저격·리볼버) 쏜 뒤 총구에서 가늘게 피어오르는 연기 한 가닥(풀에서 빌려 씀, 새 물건 없음)
   function wisp(x, y, z, n) {
     for (let i = 0; i < n; i++) {
@@ -7494,7 +7504,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       _sv.set(sl[0], sl[1] + (v.kind === "moto" ? 0.86 : 0.92), sl[2] + 0.34).applyQuaternion(_sqv);
       camera.position.set(v.x + _sv.x, v.y + _sv.y, v.z + _sv.z);
       camShake = Math.max(0, camShake - dt * 2.2);
-      camera.rotation.set(pitch + pt * 0.6, yaw, rl * 0.5);   // 차 기울기는 일부만(어지럼 줄임)
+      camera.rotation.set(pitch + pt * 0.6, yaw, rl * (v.kind === "moto" ? 0.42 : 0.5));   // 차 기울기는 일부만(어지럼 줄임)
       if (driveRig) driveRig.group.visible = false;
       driveCam = null;
       if (window.ISLE_VEH) window.ISLE_VEH.cut = v.kind === "jeep" ? { id: v.id, h: 1.68 } : null;   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림. 12/15: 1.5 → 1.68(운전대 윗반이 잘려 안 보이던 것, 앞유리 윗틀 1.8 은 그대로 잘림)
