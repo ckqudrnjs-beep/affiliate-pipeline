@@ -71,7 +71,8 @@
     const mat = mesh.material.clone();
     mat.roughness = 0.82; mat.metalness = 0; mat.envMapIntensity = 0.6;
     if (mat.map) { mat.map.anisotropy = 4; }
-    return { body: bodyGeo, mat, wheelGeos, wheelAt, R: S.wheels.map(w => w.R * sc), front: S.wheels.map(w => !!w.front), tri: { body: body.length / 3, wheels: sets.map(s => s.length / 3) } };
+    const steer = kind === "moto" ? splitBar(bodyGeo) : null;
+    return { body: bodyGeo, steer, mat, wheelGeos, wheelAt, R: S.wheels.map(w => w.R * sc), front: S.wheels.map(w => !!w.front), tri: { body: body.length / 3, wheels: sets.map(s => s.length / 3) } };
   }
   function load() {
     if (V._p) return V._p;
@@ -81,6 +82,20 @@
       for (const kind of ["jeep", "moto"]) new L().load(SPEC[kind].file, g => { try { out[kind] = prep(kind, g); } catch (e) { console.warn("veh", kind, e); } if (--left === 0) { T = out; V.ready = !!(out.jeep && out.moto); res(V.ready); } }, undefined, () => { if (--left === 0) { T = out; V.ready = !!(out.jeep && out.moto); res(V.ready); } });
     });
     return V._p;
+  }
+  // 12/22 1인칭 운전 손: 오토바이 핸들 뭉치(핸들·거울·전조등·앞갈퀴)만 따로 떼어 내 오토바이에서만 꺾이게 그림.
+  // 이어진 덩이 중 통째로 조향축 앞(z < -0.19)에 있는 것 = 핸들 뭉치
+  const BAR = { z: -0.19, px: 0.01, pz: -0.36, k: 0.34 };   // k = 조향 1 일 때 꺾임(라디안). 앞바퀴와 비슷하게
+  V.BAR = BAR;
+  function splitBar(geo) {
+    const P = geo.attributes.position.array, n = P.length / 3, id = new Int32Array(n), key = new Map(), par = [];
+    const find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+    for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 2500) + "," + Math.round(P[i * 3 + 1] * 2500) + "," + Math.round(P[i * 3 + 2] * 2500); let v = key.get(k); if (v === undefined) { v = par.length; par.push(v); key.set(k, v); } id[i] = v; }
+    for (let i = 0; i < n; i += 3) { const a = find(id[i]); par[find(id[i + 1])] = a; par[find(id[i + 2])] = a; }
+    const mz = new Float32Array(par.length).fill(-9); for (let i = 0; i < n; i++) { const a = find(id[i]); mz[a] = Math.max(mz[a], P[i * 3 + 2]); }
+    const bar = [], rest = []; for (let i = 0; i < n; i++) (mz[find(id[i])] < BAR.z ? bar : rest).push(i);
+    const pick = (list, dx, dz) => { const g = new THREE.BufferGeometry(); for (const name in geo.attributes) { const a = geo.attributes[name], s = a.itemSize, out = new Float32Array(list.length * s); for (let i = 0; i < list.length; i++) for (let k = 0; k < s; k++) out[i * s + k] = a.array[list[i] * s + k]; g.setAttribute(name, new THREE.BufferAttribute(out, s)); } g.translate(dx, 0, dz); return g; };
+    return bar.length && rest.length ? { bar: pick(bar, -BAR.px, -BAR.pz), rest: pick(rest, 0, 0) } : null;
   }
   // ───────── 한 판 ─────────
   let R = null;   // { root, kinds: { jeep: { body, wheels[], ids[] } }, st }
@@ -104,8 +119,10 @@
       const wheels = shapes.map(j => { const w = new THREE.InstancedMesh(t.wheelGeos[j], t.mat, n * per); w.castShadow = false; w.frustumCulled = false; w.count = 0; w.instanceMatrix.setUsage(THREE.DynamicDrawUsage); w.setColorAt(0, _c.set(1, 1, 1)); root.add(w); return w; });   // 바퀴도 색(부서지면 몸통처럼 검게)
       // 12/14 BK: 1인칭 운전 때 내 지프는 앞유리 틀·거울·철봉(높이 h 위)을 잘라 그림(시야를 안 가리게). 다른 차는 그대로
       const cutMat = t.mat.clone(); cutMat.clippingPlanes = [new THREE.Plane()];
-      const cutMesh = new THREE.Mesh(t.body, cutMat); cutMesh.matrixAutoUpdate = false; cutMesh.visible = false; cutMesh.frustumCulled = false; root.add(cutMesh);
-      kinds[kind] = { t, body, wheels, cutMesh };
+      const cutMesh = new THREE.Mesh(t.steer ? t.steer.rest : t.body, cutMat); cutMesh.matrixAutoUpdate = false; cutMesh.visible = false; cutMesh.frustumCulled = false; root.add(cutMesh);
+      let barMesh = null;
+      if (t.steer) { barMesh = new THREE.Mesh(t.steer.bar, t.mat); barMesh.matrixAutoUpdate = false; barMesh.visible = false; barMesh.frustumCulled = false; barMesh.castShadow = cutMesh.castShadow = !opt.mobile; root.add(barMesh); }
+      kinds[kind] = { t, body, wheels, cutMesh, barMesh };
     }
     scene.add(root);
     R = { root, kinds, st, pose: st.vehicles.map(v => ({ pitch: 0, roll: 0, steer: 0, smokeT: 0, gp: 0, gr: 0, sp: 0, svp: 0, sr: 0, svr: 0, v0: v.v || 0, acc: 0, dustT: 0 })) };
@@ -116,7 +133,7 @@
   function update(st, dt, cam, puff, mobile) {
     if (!R || R.st !== st || !st.vehicles) return;
     const S = window.ISLE_SIM, w = st.world, maxD = mobile ? 110 : 170;
-    for (const k in R.kinds) { const K = R.kinds[k]; K.body.count = 0; K.wheels.forEach(m => { m.count = 0; }); K.n = 0; K.cutMesh.visible = false; }
+    for (const k in R.kinds) { const K = R.kinds[k]; K.body.count = 0; K.wheels.forEach(m => { m.count = 0; }); K.n = 0; K.cutMesh.visible = false; if (K.barMesh) K.barMesh.visible = false; }
     st.vehicles.forEach((v, i) => {
       const K = R.kinds[v.kind]; if (!K) return;
       const D = S.VEH[v.kind], P = R.pose[i];
@@ -162,6 +179,7 @@
       if (V.cut && V.cut.id === v.id && v.alive) {
         K.cutMesh.matrix.copy(_m); K.cutMesh.matrixWorldNeedsUpdate = true; K.cutMesh.visible = true;
         K.cutMesh.material.clippingPlanes[0].set(_p.set(0, -1, 0), V.cut.h).applyMatrix4(_m);   // 차 기준 높이 h 아래만 남김
+        if (K.barMesh) { const b = K.barMesh; b.matrix.copy(_m).multiply(_w.makeRotationY(P.steer * BAR.k).setPosition(BAR.px, 0, BAR.pz)); b.matrixWorldNeedsUpdate = true; b.visible = true; }   // 내 오토바이 핸들은 조향대로 꺾임
       } else {
         const n = K.n++;
         K.body.setMatrixAt(n, _m);

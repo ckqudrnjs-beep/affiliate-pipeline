@@ -1500,6 +1500,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
   const GUN_POLY = { pistol: "olive", smg: "olive", rifle: "sand", carbine: "olive", shotgun: "sand", sniper: "olive", revolver: "sand", battle: "olive" };
   const VM_LEN = { pistol: 0.25, smg: 0.46, rifle: 0.78, carbine: 0.72, shotgun: 0.8, sniper: 1.12, revolver: 0.3, battle: 0.86 };
   const CODE_ONLY = { pistol: 1, smg: 1, revolver: 1 };   // 바탕 모델 없이 코드 부품만
+  const FP_CODE = { sniper: 1, carbine: 1, rifle: 1, battle: 1, shotgun: 1 };   // 12/22 1인칭만 바탕 모델 없이 새로 깎음(바탕 모델이 상자처럼 높아 왼손을 가리던 총). 3인칭·바닥 총은 그대로
   const GUN_WOODY = { rifle: 1, shotgun: 1, revolver: 1 };   // 12/21 나무 부품을 쓰는 총(파도: 총열 덮개·개머리, 바위깨기: 펌프·개머리, 소라: 손잡이 판)
   const TONE = { dark: "#2a2d2f", mid: "#3f4347", top: "#585d61", pin: "#9a9fa3", hole: "#0b0c0d", olive: "#4f5440", olive2: "#41452f", sand: "#6e6650", sand2: "#5a5342", poly: "#2b2d2f", poly2: "#222426", glass: "#1f4448", steel: "#74787b", blued: "#34373b", worn: "#8e9295", woodT: "#c9c5c0", woodF: "#4d382c" };
   let GM = null;
@@ -1638,6 +1639,9 @@ void gnSample() {
   float wv = max(ww, fw);
   gnE = (1.0 - smoothstep(wv * 0.25, wv, gnDe)) * min(1.0, ww / wv + 0.15);
   gnE *= 0.1 + 0.9 * smoothstep(0.34, 0.66, n2 * 0.6 + n3 * 0.4 + (gnT.z - 0.5) * 0.6);
+#ifdef GN_FP
+  gnE *= 0.42;
+#endif
   gnD = clamp(vGnS.w * (0.5 + 0.8 * n2), 0.0, 1.0) * uGnM.w;
   gnH = smoothstep(0.52, 0.8, gnN3(vGnP * 9.0 + 3.1) * 0.75 + n2 * 0.25) * uGnM.z;
 #endif
@@ -1678,6 +1682,8 @@ vec3 gnAlbedo(vec3 c) {
     if (wood) U.uGnA = T.wood;
     if (kind === "steel") U.uGnW.value.set(0.56, 0.57, 0.575, 0.0022);
     if (!metalK) U.uGnW.value.set(0.30, 0.30, 0.28, 0.0018);
+    // 12/22 1인칭: 닳은 모서리가 하얀 테(철사 그림)처럼 보여 띠를 반으로·속 쇠를 어둡게·굵은 긁힘을 약하게(세기는 셰이더 GN_FP 에서 0.42배)
+    if (fp) { U.uGnW.value.multiplyScalar(kind === "steel" ? 0.7 : 0.85); U.uGnW.value.w = metalK ? 0.0012 : 0.001; if (metalK) { U.uGnM.value.y = 0.3; if (!lite) U.uGnK.value.y = 0.22; } }
     const defs = (fp ? "#define GN_FP\n" : "") + (lite ? "#define GN_LITE\n" : "") + (wood ? "#define GN_WOOD\n" : "") + (metalK ? "#define GN_METAL\n" : "");
     m.gnHook = sh => {
       Object.assign(sh.uniforms, U);
@@ -1692,7 +1698,7 @@ roughnessFactor = clamp(roughnessFactor * (1.0 + (gnT.z - 0.5) * uGnK.z), 0.1, 1
 roughnessFactor = clamp(roughnessFactor * (1.12 - 0.5 * dot(gnC, vec3(0.5, 0.35, 0.15))), 0.2, 1.0);
 #endif
 #ifdef GN_METAL
-{ float sc2 = smoothstep(0.7, 0.98, gnT.z); float ek = clamp(gnE + sc2 * 0.25, 0.0, 1.0) * (1.0 - 0.9 * uGnF); metalnessFactor = mix(metalnessFactor, 1.0, ek * 0.92); roughnessFactor = mix(roughnessFactor, 0.36, ek * 0.8); }
+{ float sc2 = smoothstep(0.7, 0.98, gnT.z); float ek = clamp(gnE + sc2 * 0.25 * uGnM.y, 0.0, 1.0) * (1.0 - 0.9 * uGnF); metalnessFactor = mix(metalnessFactor, 1.0, ek * 0.92); roughnessFactor = mix(roughnessFactor, 0.36, ek * 0.8); }
 #else
 roughnessFactor = mix(roughnessFactor, roughnessFactor * 0.6, gnE * 0.8);
 #endif
@@ -1825,7 +1831,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       poly: S2(0.84, 0.06, { normalMap: gripN, normalScale: new THREE.Vector2(0.38, 0.38) }),
       glass: new THREE.MeshStandardMaterial({ color: "#0b1114", roughness: 0.04, metalness: 0.9, emissive: "#06191c", emissiveIntensity: 0.25 }),   // 어두운 유리
       edge: new THREE.LineBasicMaterial({ color: "#b4b8ba", transparent: true, opacity: LIGHT ? 0.18 : 0.25 }),
-      dot: new THREE.MeshBasicMaterial({ color: "#6dfff0" }),
+      dot: new THREE.MeshBasicMaterial({ color: "#b7c9a0" }),
     };
     GM.metal.userData.metEnv = 0.55; GM.steel.userData.metEnv = 0.85; GM.poly.userData.metEnv = 0.5;
     // 12/21 실사 재질: 나무(호두색 무늬) 추가 + 재질마다 1인칭 전용 변형(F: 모서리 둥근 빛·닳음·틈새 때 속성 사용). 3인칭·바닥 총은 기하 그대로 같은 무늬만
@@ -1834,8 +1840,9 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
     for (const k of ["metal", "steel", "poly", "wood"]) {
       const b = GM[k], f = GM[k + "F"] = b.clone(); f.userData = { metEnv: b.userData.metEnv };
       b.userData.gunKind = f.userData.gunKind = k; f.userData.gunFp = true;
+      if (k === "metal") { f.metalness = 0.35; f.roughness = 0.66; f.userData.metEnv = 1.1; } else if (k === "steel") f.userData.metEnv = 1.2;   // 12/22 1인칭 몸통: 새까만 덩어리 → 은은한 반광 쇠
       gunFx(b, k, false); gunFx(f, k, true);
-      if (ge || envMap) { b.envMap = f.envMap = ge || envMap; b.envMapIntensity = f.envMapIntensity = b.userData.metEnv; }
+      if (ge || envMap) { b.envMap = f.envMap = ge || envMap; b.envMapIntensity = b.userData.metEnv; f.envMapIntensity = f.userData.metEnv; }
     }
     return GM;
   }
@@ -1854,6 +1861,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       try { const w = new THREE.TorusGeometry(0.05, 0.02, 14, 28).toNonIndexed(), c = w.attributes.position.count; for (let i = 0; i < 2; i++) gunFpAttrs(w, new Float32Array(c), new Int32Array(c), [[-0.01, -0.01, -0.01, 0.01, 0.01, 0.01, 9]]); w.dispose(); } catch (e) {}
       // 총 8종의 1인칭 모양을 판 시작(불러오는 동안)에 한 번씩 구워 둠 → 처음 줍거나 바꿀 때 굽느라 멈칫하지 않음
       for (const id of ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper", "revolver", "battle"]) { try { const b = window.GAME_ASSETS.createWeaponModel(VM_MODEL[id], 0x3fd0c4); styleGun(b.group, id, null, b.group.children[0], true); } catch (e) {} }   // 굽기 함수를 한 번 돌려 둠(첫 총 만들 때 느린 첫 실행 없음)
+      try { handBind(); } catch (e) {}   // 12/22 장갑 손 모양도 미리 구워 둠
     }
     const mats = [M.metalF, M.polyF, M.woodF, M.metal, M.poly, M.wood], it = cosOf[ME] && cosOf[ME].gun;
     if (it) { const F = finMats(it, true); mats.push(F.polyF, F.metalF); }
@@ -1881,11 +1889,12 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       _c.set(TONE[tone] || tone);
       const col = new Float32Array(cnt * 3);
       // 12/21 부품마다 톤을 ±5% 흔들고(한 덩어리처럼 안 보이게), 모따기 면은 닳아서 밝은 쇠가 드러남(금속) / 살짝 바램(폴리머). 삼각형·그리기 +0
+      const lift = !fx || tone === "hole" || kind === "glass" ? 1 : kind === "metal" || kind === "steel" ? 2.8 : 1.5;   // 12/22 1인칭 총이 새까만 덩어리로 보여 면이 읽히게 바탕을 올림
       partNo++; const jit = tone === "hole" || kind === "glass" ? 1 : 0.95 + 0.1 * (Math.abs(Math.sin(partNo * 12.9898) * 43758.5453) % 1);
-      const wearK = tone === "hole" || kind === "glass" ? 0 : kind === "poly" || kind === "wood" ? 0.2 : kind === "steel" ? 0.3 : 0.46, P3 = g.attributes.position;
+      const wearK = tone === "hole" || kind === "glass" ? 0 : kind === "poly" || kind === "wood" ? 0.2 : kind === "steel" ? (fx ? 0.14 : 0.3) : fx ? 0.13 : 0.46, P3 = g.attributes.position;
       const wc = kind === "wood" ? _c2.copy(_c).multiplyScalar(1.25) : kind === "poly" ? _c2.copy(_c).lerp(_c3.set("#8b8c80"), 0.5) : _c2.set(TONE.worn);
       for (let i = 0; i < cnt; i++) {
-        const ny = n.getY(i), k = (0.8 + 0.32 * Math.max(0, ny) - 0.26 * Math.max(0, -ny)) * jit;
+        const ny = n.getY(i), k = (0.8 + 0.32 * Math.max(0, ny) - 0.26 * Math.max(0, -ny)) * jit * lift;
         let r = _c.r * k, gg = _c.g * k, b = _c.b * k;
         if (wr && wearK && wr[i] > 0.5) { const h = Math.abs(Math.sin(P3.getX(i) * 191.3 + P3.getY(i) * 157.7 + P3.getZ(i) * 113.9) * 43758.5453) % 1, w = wearK * (0.35 + 0.65 * h); r += (wc.r - r) * w; gg += (wc.g - gg) * w; b += (wc.b - b) * w; }
         col[i * 3] = r; col[i * 3 + 1] = gg; col[i * 3 + 2] = b;
@@ -1921,6 +1930,14 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       oct(w, h, len, kind, tone, x, y, z, c = 0.28) { const cx = Math.min(w, h) * c, a = w / 2, bb = h / 2; k.sect([[-a + cx, -bb], [a - cx, -bb], [a, -bb + cx], [a, bb - cx], [a - cx, bb], [-a + cx, bb], [-a, bb - cx], [-a, -bb + cx]].map(p => [p[0] + x, p[1] + y]), len, kind, tone, z); },
       tube(r1, r2, len, kind, tone, x, y, z, seg = 14, rx = Math.PI / 2, rz = 0) { push(new THREE.CylinderGeometry(r1, r2, len, seg), kind, tone, x, y, z, rx, 0, rz, 40); },
       box(w, h, d, kind, tone, x, y, z, rx = 0) { push(new THREE.BoxGeometry(w, h, d), kind, tone, x, y, z, rx, 0, 0, 0); },
+      // 12/22 둥근 네모 단면을 z 방향으로 이어 만든 매끈한 덩이(1인칭 개머리·총열 덮개: 네모 상자처럼 보이지 않게). secs = [z, 가운데 y, 폭, 높이, 네모짐(2 = 타원, 4 = 거의 네모)]
+      loft(secs, kind, tone, x = 0, seg = LIGHT ? 16 : 24) {
+        const P = [], I = [], n = secs.length, pt = (q, j) => { const a = (j + 0.5) / seg * Math.PI * 2, c = Math.cos(a), t = Math.sin(a), e = 2 / (q[4] || 3); P.push(x + Math.sign(c) * Math.pow(Math.abs(c), e) * q[2] / 2, q[1] + Math.sign(t) * Math.pow(Math.abs(t), e) * q[3] / 2, q[0]); };
+        for (const q of secs) for (let j = 0; j < seg; j++) pt(q, j);
+        for (let i = 0; i < n - 1; i++) for (let j = 0; j < seg; j++) { const a = i * seg + j, b = i * seg + (j + 1) % seg; I.push(a, b, a + seg, b, b + seg, a + seg); }
+        for (const [q, f] of [[secs[0], 0], [secs[n - 1], 1]]) { const c = P.length / 3; P.push(x, q[1], q[0]); for (let j = 0; j < seg; j++) pt(q, j); for (let j = 0; j < seg; j++) { const u = c + 1 + j, v = c + 1 + (j + 1) % seg; if (f) I.push(c, u, v); else I.push(c, v, u); } }
+        const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); push(g, kind, tone, 0, 0, 0, 0, 0, 0, 0);
+      },
       pin(x, y, z, r = 0.0035) { push(new THREE.CylinderGeometry(r, r, 0.004, 8), "steel", GUN_STEEL ? "steel" : "pin", x, y, z, 0, 0, Math.PI / 2, 0); },
       rail(len, y, z, w = 0.016) { k.oct(w, 0.005, len, "metal", "dark", 0, y, z); const n = Math.max(3, Math.floor(len / 0.012)); for (let i = 0; i < n; i++) k.box(w * 1.12, 0.004, 0.005, "metal", "mid", 0, y + 0.004, z - len / 2 + (i + 0.5) * len / n); },
       // 방아쇠울: 아래쪽 반원 고리
@@ -1962,10 +1979,10 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
     if (gm) box = gm.box.clone().translate(gm.obj.position);
     else box = new THREE.Box3().setFromObject(obj);
     if (box.isEmpty()) return;
-    const vm = !!vmOpt, fx = vm ? { boxes: [], n: 0, id: wid } : null, a = gunKit(vm, fx), r = vm ? gunKit(false, fx) : a;
+    const vm = !!vmOpt, fx = vm ? { boxes: [], n: 0, id: wid } : null, a = gunKit(false, fx), r = vm ? gunKit(false, fx) : a;
     // 바탕 모델은 기하만 가져와 같은 병합에 넣고(색은 원래 재질 이름별 톤), 원래 메시는 뺌
     const baseQ = [];   // 1인칭: 바탕 모델 기하를 잠깐 모아 두었다가 우리 탄창 자리(따로 움직임)와 겹치는 삼각형을 빼고 넣음
-    if (!CODE_ONLY[wid]) {
+    if (!CODE_ONLY[wid] && !(vm && FP_CODE[wid])) {
       const inv = new THREE.Matrix4().copy(parent.matrixWorld).invert(), m4 = new THREE.Matrix4();
       obj.traverse(o => {
         if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
@@ -2057,7 +2074,117 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
     const trig = (z, yT, K = a) => { K.side([[z, yT], [z + 0.0055 * s, yT], [z + 0.0046 * s, yT - 0.0105 * s], [z + 0.0012 * s, yT - 0.0185 * s], [z - 0.0018 * s, yT - 0.017 * s], [z + 0.0008 * s, yT - 0.01 * s]], 0.0046 * s, "steel", "blued", 0, 0.0008 * s); both(sg => K.push(new THREE.CylinderGeometry(0.0016 * s, 0.0016 * s, 0.0016, 8), "steel", "steel", sg * 0.0124 * s, yT + 0.004 * s, z + 0.003 * s, 0, 0, Math.PI / 2, 0)); };   // 12/21 1인칭: 휜 방아쇠 + 축 핀
     const padRibs = (x, yA, yB, z, n = 4) => { for (let i = 0; i < n; i++) both(sg => r.box(0.0012, 0.0016 * s, 0.013 * s, "metal", "hole", sg * x, yA + (i + 0.5) * (yB - yA) / n, z)); };
 
-    if (wid === "pistol") {
+    if (vm && wid === "sniper") {
+      // 12/22 1인칭 수평선 다시 깎음(눈가림 '저격총이 나무 상자 같다', 왼손이 총몸 뒤에 숨음): 드러난 굵은 총열 + 손으로 감싸지는 얇은 둥근 앞총몸 + 뼈대 개머리. 총 길이·손잡이·조준경 자리는 그대로
+      const by = 0.02, sy = 0.103;
+      a.tube(0.0135, 0.0108, 0.53, "steel", "blued", 0, by, -0.56, 20);
+      for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3 + 0.5; a.push(new THREE.BoxGeometry(0.0042, 0.0012, 0.30), "metal", "hole", Math.cos(an) * 0.0117, by + Math.sin(an) * 0.0117, -0.60, 0, 0, an + Math.PI / 2, 0); }   // 총열 홈
+      a.oct(0.032, 0.03, 0.068, "steel", "blued", 0, by, -0.845, 0.32);
+      both(sg => { for (let i = 0; i < 3; i++) a.box(0.002, 0.015, 0.009, "metal", "hole", sg * 0.0161, by, -0.865 + i * 0.017); });
+      a.tube(0.0165, 0.0165, 0.006, "steel", "steel", 0, by, -0.806, 16); a.tube(0.0055, 0.0055, 0.002, "metal", "hole", 0, by, -0.8795, 12);
+      a.loft([[-0.312, by, 0.030, 0.032, 2.4], [-0.300, by + 0.001, 0.038, 0.042, 3], [-0.07, by + 0.001, 0.038, 0.042, 3], [-0.058, by, 0.032, 0.034, 2.6]], "metal", "mid");   // 노리쇠 통
+      a.rail(0.225, 0.0435, -0.188, 0.019);
+      a.box(0.003, 0.015, 0.07, "metal", "hole", 0.0186, by + 0.005, -0.18); BK.box(0.003, 0.012, 0.06, "steel", "steel", 0.0178, by + 0.005, -0.18);
+      both(sg => { groove(sg * 0.0192, by - 0.008, -0.29, -0.09, 0.0014); a.pin(sg * 0.0192, by + 0.004, -0.275, 0.0024); a.pin(sg * 0.0192, by + 0.004, -0.085, 0.0024); });
+      // 앞총몸: 둥근 네모, 앞으로 갈수록 가늘게. 옆 홈 + 아래 고정 띠 + 접은 두발 받침
+      a.loft([[-0.604, -0.004, 0.026, 0.018, 2.4], [-0.596, -0.005, 0.038, 0.028, 2.8], [-0.56, -0.006, 0.043, 0.034, 3], [-0.42, -0.009, 0.046, 0.040, 3], [-0.31, -0.012, 0.047, 0.046, 3.2], [-0.245, -0.013, 0.043, 0.046, 3.2]], "poly", ACC);
+      both(sg => { for (let i = 0; i < 4; i++) a.oct(0.0022, 0.009, 0.026, "metal", "hole", sg * 0.0222, -0.004, -0.55 + i * 0.038, 0.45); screw(sg * 0.0232, -0.018, -0.275, 0.003); });
+      a.oct(0.022, 0.006, 0.12, "metal", "dark", 0, -0.0265, -0.50, 0.3); a.oct(0.026, 0.013, 0.02, "steel", "blued", 0, -0.0285, -0.583, 0.3);
+      both(sg => { a.tube(0.0042, 0.0036, 0.17, "steel", "blued", sg * 0.0125, -0.0345, -0.49, 10); a.tube(0.0056, 0.0056, 0.018, "poly", "dark", sg * 0.0125, -0.0345, -0.402, 10); });
+      // 아래 몸통·탄창·방아쇠
+      a.side([[-0.25, 0.002], [-0.045, 0.002], [-0.045, -0.026], [-0.105, -0.032], [-0.125, -0.036], [-0.215, -0.036], [-0.25, -0.026]], 0.039, "poly", P, 0, 0.004);
+      a.side([[-0.207, -0.03], [-0.139, -0.03], [-0.136, -0.079], [-0.204, -0.073]], 0.027, "metal", "dark", 0, 0.003); a.side([[-0.209, -0.072], [-0.133, -0.0785], [-0.133, -0.0845], [-0.209, -0.078]], 0.03, "poly", P2, 0, 0.002);
+      both(sg => { groove(sg * 0.0137, -0.05, -0.198, -0.145, 0.002); screw(sg * 0.0198, -0.012, -0.225, 0.003); screw(sg * 0.0198, -0.012, -0.068, 0.003); });
+      a.guard(0.017, 0.0028, -0.029, gz - 0.038); trig(gz - 0.041, -0.028);
+      selector(-0.0198, -0.008, gz + 0.006);
+      a.loft([[-0.052, -0.012, 0.034, 0.030, 3], [-0.03, -0.016, 0.034, 0.036, 3]], "poly", P);
+      grip(gz, -0.024, -0.128, 0.037, 0.029, "poly", P, 0.3);
+      // 조준경(전보다 가늘고 낮게): 앞 나팔·몸통·접안부 + 조절 손잡이 셋 + 고리 둘
+      a.tube(0.0158, 0.0158, 0.27, "metal", "mid", 0, sy, -0.19, 20);
+      a.tube(0.0158, 0.0255, 0.05, "metal", "mid", 0, sy, -0.35, 24); a.tube(0.0255, 0.0262, 0.06, "metal", "mid", 0, sy, -0.405, 24);
+      a.tube(0.0208, 0.0158, 0.03, "metal", "mid", 0, sy, -0.045, 24); a.tube(0.0215, 0.0208, 0.055, "metal", "dark", 0, sy, -0.0025, 24);
+      for (let i = 0; i < 9; i++) { const an = i * Math.PI * 2 / 9; a.push(new THREE.BoxGeometry(0.0035, 0.0014, 0.03), "metal", "hole", Math.cos(an) * 0.0212, sy + Math.sin(an) * 0.0212, 0.0, 0, 0, an + Math.PI / 2, 0); }   // 접안부 미끄럼 막이
+      a.tube(0.0238, 0.0238, 0.002, "glass", "glass", 0, sy, -0.4345, 24); a.tube(0.0175, 0.0175, 0.002, "glass", "glass", 0, sy, 0.0252, 24);
+      for (const [rr, zz] of [[0.0252, -0.435], [0.0196, 0.0252]]) a.push(new THREE.TorusGeometry(rr, 0.0019, 8, 28), "metal", "dark", 0, sy, zz);
+      a.oct(0.032, 0.03, 0.034, "metal", "mid", 0, sy, -0.2, 0.3);
+      a.tube(0.0105, 0.0105, 0.017, "metal", "dark", 0, sy + 0.023, -0.2, 16, 0); a.tube(0.0088, 0.0098, 0.004, "metal", "top", 0, sy + 0.0335, -0.2, 16, 0);
+      both(sg => { a.tube(0.0095, 0.0095, 0.014, "metal", "dark", sg * 0.0225, sy, -0.2, 16, 0, Math.PI / 2); a.tube(0.0035, 0.0035, 0.0012, "metal", "hole", sg * 0.0299, sy, -0.2, 10, 0, Math.PI / 2); });
+      for (const zz of [-0.275, -0.115]) {
+        a.tube(0.0188, 0.0188, 0.016, "metal", "dark", 0, sy, zz, 22); a.side([[zz - 0.009, 0.046], [zz + 0.009, 0.046], [zz + 0.0075, sy - 0.012], [zz - 0.0075, sy - 0.012]], 0.017, "metal", "dark", 0, 0.002); a.oct(0.031, 0.01, 0.02, "metal", "dark", 0, 0.049, zz, 0.3);
+        both(sg => { a.oct(0.007, 0.009, 0.014, "metal", "dark", sg * 0.0195, sy, zz, 0.3); a.tube(0.002, 0.002, 0.0016, "steel", "steel", sg * 0.0195, sy + 0.005, zz, 8, 0); });
+      }
+      // 노리쇠: 몸 뒤 마개 + 아래로 비스듬한 손잡이
+      BK.tube(0.0115, 0.0105, 0.034, "steel", "steel", 0, by + 0.001, -0.046, 18); BK.tube(0.0045, 0.0045, 0.003, "metal", "hole", 0, by + 0.001, -0.028, 10);
+      BK.push(new THREE.CylinderGeometry(0.0042, 0.0048, 0.036, 10), "steel", "steel", 0.032, by - 0.008, -0.10, 0, 0, Math.PI / 2 - 0.45, 0); BK.push(new THREE.SphereGeometry(0.0085, 14, 10), "steel", "blued", 0.0495, by - 0.0165, -0.10);
+      info.ch = { x: 0.0495, y: by - 0.0165, z: -0.10, slide: 0.075 }; info.load = { y: 0.045, z: -0.18 };
+      // 뼈대 개머리: 가운데 뚫린 틀 + 볼받침 + 패드
+      r.side([[-0.045, 0.012], [0.03, 0.008], [0.262, 0.004], [0.284, -0.004], [0.284, -0.108], [0.262, -0.116], [0.232, -0.108], [0.165, -0.067], [0.055, -0.046], [-0.02, -0.036], [-0.045, -0.028]], 0.038, "poly", ACC, 0, 0.006,
+        [[[0.05, -0.013], [0.236, -0.016], [0.24, -0.022], [0.24, -0.082], [0.232, -0.086], [0.172, -0.050], [0.058, -0.032]]]);
+      r.loft([[0.058, 0.014, 0.028, 0.014, 2.6], [0.072, 0.019, 0.036, 0.026, 2.8], [0.205, 0.018, 0.036, 0.026, 2.8], [0.222, 0.013, 0.028, 0.014, 2.6]], "poly", P2);
+      both(sg => { r.tube(0.0045, 0.0045, 0.014, "steel", "blued", sg * 0.0175, 0.006, 0.10, 10, 0, Math.PI / 2); screw(sg * 0.0195, -0.095, 0.262, 0.003, r); });
+      r.side([[0.283, 0.002], [0.30, -0.001], [0.303, -0.01], [0.303, -0.102], [0.298, -0.112], [0.283, -0.114]], 0.041, "poly", "dark", 0, 0.005); padRibs(0.0207, -0.10, -0.01, 0.294, 5);
+    } else if (vm && wid === "rifle") {
+      // 12/22 1인칭 파도 다시 깎음(바탕 모델과 덧붙인 부품이 겹쳐 손잡이가 둘·탄창이 떠 있고 옆면이 상자 같던 것): 나무 덮개·나무 개머리의 보병 소총
+      const by = 0.024;
+      a.tube(0.0092, 0.0084, 0.13, "steel", "blued", 0, by, -0.425, 16); hider(by, -0.474, 0.012, 0.05);
+      a.side([[-0.442, 0.052], [-0.418, 0.052], [-0.414, by - 0.004], [-0.42, by - 0.013], [-0.44, by - 0.013], [-0.446, by - 0.002]], 0.023, "metal", "dark", 0, 0.0025);   // 가늠쇠 받침
+      a.tube(0.0062, 0.0062, 0.06, "steel", "blued", 0, 0.0475, -0.392, 12);
+      a.loft([[-0.392, 0.017, 0.030, 0.030, 2.5], [-0.384, 0.0155, 0.041, 0.040, 2.7], [-0.31, 0.014, 0.045, 0.047, 2.8], [-0.215, 0.014, 0.046, 0.050, 2.9], [-0.202, 0.014, 0.044, 0.048, 3]], "poly", ACC);   // 아래 나무 덮개
+      a.loft([[-0.374, 0.046, 0.026, 0.018, 2.4], [-0.366, 0.0465, 0.034, 0.025, 2.6], [-0.214, 0.0465, 0.036, 0.027, 2.6], [-0.204, 0.046, 0.033, 0.024, 2.6]], "poly", ACC);                                            // 위 나무 덮개
+      a.oct(0.047, 0.004, 0.158, "metal", "hole", 0, 0.0355, -0.29, 0.2);                                                                                                                                       // 두 덮개 사이 홈
+      a.loft([[-0.398, 0.018, 0.034, 0.036, 2.8], [-0.390, 0.018, 0.036, 0.038, 2.8]], "steel", "blued"); a.loft([[-0.206, 0.024, 0.047, 0.062, 3], [-0.193, 0.024, 0.047, 0.062, 3]], "metal", "dark");
+      both(sg => { for (let i = 0; i < 4; i++) a.oct(0.002, 0.0055, 0.022, "metal", "hole", sg * 0.0172, 0.048, -0.352 + i * 0.036, 0.45); });
+      a.sect([[-0.0195, 0.004], [0.0195, 0.004], [0.0195, 0.046], [0.013, 0.0605], [-0.013, 0.0605], [-0.0195, 0.046]], 0.288, "metal", "mid", -0.052, 0.0034);   // 위 몸통
+      a.side([[-0.196, 0.012], [0.09, 0.012], [0.09, -0.002], [0.066, -0.021], [-0.088, -0.021], [-0.098, -0.034], [-0.184, -0.034], [-0.196, -0.012]], 0.034, "metal", "dark", 0, 0.003);      // 아래 몸통
+      a.rail(0.17, 0.0615, -0.105, 0.017); ribs(4, 0.02, 0.002, 0.0612, 0.0, 0.05); a.oct(0.022, 0.006, 0.016, "metal", "dark", 0, 0.0615, 0.078, 0.3); screw(0, 0.0648, 0.078, 0.003);
+      both(sg => {
+        groove(sg * 0.0197, 0.0125, -0.185, 0.082, 0.0014); a.pin(sg * 0.0175, 0.002, 0.07, 0.0028); a.pin(sg * 0.0175, 0.002, -0.182, 0.0028); a.pin(sg * 0.0175, -0.013, -0.062, 0.002); a.pin(sg * 0.0175, -0.013, -0.036, 0.002);
+        a.side([[-0.178, -0.006], [-0.104, -0.006], [-0.108, -0.027], [-0.174, -0.027]], 0.0026, "metal", "mid", sg * 0.0174, 0.0008);
+        a.side([[-0.15, 0.047], [0.07, 0.047], [0.078, 0.038], [0.07, 0.028], [-0.14, 0.028], [-0.15, 0.036]], 0.0026, "metal", "top", sg * 0.0198, 0.0009);   // 옆 덧판
+      });
+      a.box(0.003, 0.015, 0.066, "metal", "hole", 0.0208, 0.0375, -0.085); BK.box(0.003, 0.012, 0.056, "steel", "steel", 0.0204, 0.0375, -0.085);
+      BK.push(new THREE.CylinderGeometry(0.0044, 0.0044, 0.022, 10), "steel", "blued", 0.029, 0.048, -0.058, 0, 0, Math.PI / 2, 0); BK.push(new THREE.BoxGeometry(0.0085, 0.0105, 0.013), "steel", "steel", 0.0415, 0.048, -0.058);
+      info.ch = { x: 0.0415, y: 0.048, z: -0.058, slide: 0.06 };
+      selector(-0.0177, -0.004, gz + 0.012); a.push(new THREE.BoxGeometry(0.003, 0.016, 0.009), "steel", "blued", -0.0186, 0.0, -0.094, 0, 0, 0, 0);
+      mag(-0.142, -0.026, 0.146, 0.056, 0.027, 0.036); both(sg => { for (let i = 0; i < 3; i++) { const t = 0.28 + i * 0.22; MK.oct(0.0018, 0.005, 0.036, "metal", "mid", sg * 0.0141, -0.026 - 0.146 * t, -0.142 - 0.036 * t * t, 0.3); } });
+      a.guard(0.0165, 0.0028, -0.0205, gz - 0.037); trig(gz - 0.041, -0.019);
+      grip(gz, -0.015, -0.125, 0.036, 0.029, "poly", ACC, 0.3);
+      r.loft([[0.086, 0.020, 0.030, 0.044, 3], [0.10, 0.018, 0.034, 0.048, 2.7], [0.15, 0.010, 0.036, 0.058, 2.5], [0.21, -0.005, 0.039, 0.080, 2.5], [0.26, -0.019, 0.041, 0.106, 2.6], [0.286, -0.024, 0.041, 0.114, 2.8]], "poly", ACC);   // 나무 개머리
+      r.loft([[0.285, -0.024, 0.043, 0.117, 2.9], [0.298, -0.025, 0.043, 0.117, 2.9], [0.303, -0.026, 0.038, 0.108, 2.8]], "poly", "dark"); padRibs(0.0216, -0.07, 0.022, 0.294, 5);
+      loop(-0.077, 0.262, 0.009, r); loop(-0.011, -0.372, 0.008); both(sg => screw(sg * 0.0188, 0.004, 0.17, 0.003, r));
+      sightZ = { r: z0 + L * 0.5, f: z0 + Math.min(0.05, L * 0.08), rise: 0.02 * s, fy: 0.05 };
+    } else if (vm && wid === "carbine") {
+      // 12/22 1인칭 물총새 다시 깎음: 바탕 모델이 세로로 0.38 이라 왼손이 탄창 옆 아래로 숨던 것 → 둥근 골 덮개를 왼손이 감싸는 짧은 소총. 운반 손잡이·올리브 덮개는 물총새 그대로
+      const by = 0.024;
+      a.tube(0.0088, 0.0082, 0.12, "steel", "blued", 0, by, -0.375, 16); hider(by, -0.422, 0.0118, 0.046);
+      a.side([[-0.385, by + 0.012], [-0.371, by + 0.012], [-0.369, by - 0.012], [-0.387, by - 0.012]], 0.022, "metal", "dark", 0, 0.002);
+      a.loft([[-0.362, by, 0.034, 0.038, 2.6], [-0.354, by, 0.043, 0.050, 3], [-0.20, by, 0.045, 0.054, 3], [-0.176, by, 0.043, 0.052, 3]], "poly", ACC);
+      for (let i = 0; i < 6; i++) { const zz = -0.338 + i * 0.027; a.loft([[zz - 0.0045, by, 0.044, 0.052, 3], [zz - 0.003, by, 0.0468, 0.0555, 3], [zz + 0.003, by, 0.0468, 0.0555, 3], [zz + 0.0045, by, 0.044, 0.052, 3]], "poly", P2); }
+      a.loft([[-0.177, by, 0.046, 0.055, 2.8], [-0.164, by, 0.046, 0.055, 2.8]], "metal", "dark");
+      a.rail(0.17, 0.0545, -0.268, 0.016);
+      a.sect([[-0.0185, 0.004], [0.0185, 0.004], [0.0185, 0.044], [0.0115, 0.0605], [-0.0115, 0.0605], [-0.0185, 0.044]], 0.242, "metal", "mid", -0.044, 0.0032);   // 위 몸통
+      a.side([[-0.164, 0.012], [0.074, 0.012], [0.074, -0.006], [0.05, -0.02], [-0.045, -0.02], [-0.052, -0.044], [-0.126, -0.044], [-0.134, -0.018], [-0.164, -0.008]], 0.033, "metal", "dark", 0, 0.003);   // 아래 몸통 + 탄창 구멍
+      both(sg => {
+        groove(sg * 0.0187, 0.0125, -0.155, 0.068, 0.0014); a.pin(sg * 0.017, 0.003, 0.058, 0.0028); a.pin(sg * 0.017, 0.003, -0.146, 0.0028); a.pin(sg * 0.017, -0.012, 0.03, 0.002);
+        a.side([[-0.128, -0.018], [-0.056, -0.018], [-0.058, -0.038], [-0.124, -0.038]], 0.0026, "metal", "mid", sg * 0.0168, 0.0008);   // 탄창 구멍 옆 덧판
+        a.box(0.0016, 0.0018, 0.10, "metal", "hole", sg * 0.0187, 0.034, 0.0);
+      });
+      a.box(0.003, 0.016, 0.062, "metal", "hole", 0.0182, 0.032, -0.055); BK.box(0.003, 0.013, 0.052, "steel", "steel", 0.0176, 0.032, -0.055);
+      BK.push(new THREE.CylinderGeometry(0.0044, 0.0044, 0.02, 10), "steel", "blued", 0.027, 0.045, -0.03, 0, 0, Math.PI / 2, 0); BK.push(new THREE.BoxGeometry(0.008, 0.01, 0.013), "steel", "steel", 0.0385, 0.045, -0.03);
+      info.ch = { x: 0.0385, y: 0.045, z: -0.03, slide: 0.06 };
+      selector(-0.017, -0.004, gz + 0.006); a.push(new THREE.BoxGeometry(0.003, 0.016, 0.009), "steel", "blued", -0.0178, 0.0, -0.045, 0, 0, 0, 0);
+      mag(-0.09, -0.036, 0.135, 0.052, 0.026, 0.03); both(sg => { for (let i = 0; i < 3; i++) { const t = 0.3 + i * 0.22; MK.oct(0.0018, 0.005, 0.034, "metal", "mid", sg * 0.0136, -0.036 - 0.135 * t, -0.09 - 0.03 * t * t, 0.3); } });
+      a.guard(0.0155, 0.0027, -0.0195, gz - 0.034); trig(gz - 0.038, -0.018);
+      grip(gz, -0.014, -0.122, 0.035, 0.028, "poly", ACC, 0.3);
+      // 운반 손잡이(조준 땐 숨김): 얇은 아치
+      r.side([[-0.115, 0.058], [0.052, 0.058], [0.058, 0.082], [0.048, 0.1], [-0.098, 0.1], [-0.112, 0.088]], 0.0135, "metal", "mid", 0, 0.003, [[[-0.096, 0.066], [0.036, 0.066], [0.038, 0.086], [0.03, 0.0895], [-0.088, 0.0895], [-0.096, 0.082]]]);
+      // 늘이는 개머리: 관 + 삼각 뼈대
+      r.tube(0.0135, 0.0135, 0.14, "metal", "dark", 0, 0.03, 0.14, 18); r.tube(0.0165, 0.0165, 0.007, "steel", "blued", 0, 0.03, 0.08, 18);
+      r.side([[0.142, 0.05], [0.27, 0.05], [0.284, 0.042], [0.284, -0.062], [0.266, -0.07], [0.246, -0.062], [0.206, -0.008], [0.142, 0.006]], 0.035, "poly", P, 0, 0.005, [[[0.226, 0.008], [0.262, 0.01], [0.262, -0.044], [0.252, -0.044]]]);
+      r.side([[0.283, 0.048], [0.298, 0.045], [0.3, 0.036], [0.3, -0.058], [0.283, -0.066]], 0.038, "poly", "dark", 0, 0.004); padRibs(0.0192, -0.05, 0.035, 0.292, 5);
+      loop(-0.002, 0.066, 0.008);
+      sightZ = { r: z0 + L * 0.5, f: z0 + Math.min(0.05, L * 0.08), rise: 0.02 * s, fy: by + 0.012 };
+    } else if (wid === "pistol") {
       // 참새: 위 슬라이드(밝은 회색)·아래 프레임(올리브) 두 톤, 앞은 비스듬히, 뒤쪽 홈 줄, 총구 구멍, 휜 방아쇠울, 기운 손잡이
       const hs = Math.min(H * 0.3, 0.05 * s), ys = top - hs, ws = 0.022 * s;
       BK.side([[z1, ys], [z1, top - 0.004 * s], [z1 - 0.005 * s, top], [z0 + 0.04 * s, top], [z0, top - hs * 0.45], [z0, ys]], ws, "metal", "mid", 0, 0.0022 * s);
@@ -2198,32 +2325,38 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       // 바위깨기: 굵은 관 탄창 + 골 진 펌프(왼손 자리) + 모따기 몸통 덮개 + 위 통풍 띠 + 테이퍼 개머리와 패드
       const ty = top - H * 0.42;
       a.tube(0.015 * s, 0.015 * s, 0.56 * L, "steel", "blued", 0, ty, z0 + 0.34 * L, 12);
-      const pz = z0 + 0.4 * L;
+      const pz = z0 + 0.4 * L, RW = vm ? 0.0215 : W * 0.66;   // RW = 몸통 반폭(1인칭은 얇게)
       BK.tube(0.026 * s, 0.026 * s, 0.2 * L, "poly", ACC, 0, ty, pz, 14);
       for (let i = 0; i < 6; i++) BK.tube(0.0272 * s, 0.0272 * s, 0.005 * s, "poly", P2, 0, ty, pz - 0.08 * L + i * 0.032 * L, 14);
       info.pump = { z: pz, y: ty, slide: 0.075 * s }; info.port = { x: 0, y: top - H * 0.5, z: z1 - 0.37 * L };   // 아래 탄 넣는 곳(실제 펌프 산탄총처럼 아래에서 밀어 넣음)
-      a.side([[z1 - 0.46 * L, top - H * 0.02], [z1 - 0.2 * L, top - H * 0.02], [z1 - 0.18 * L, top - H * 0.15], [z1 - 0.18 * L, top - H * 0.5], [z1 - 0.46 * L, top - H * 0.5], [z1 - 0.48 * L, top - H * 0.2]], W * 1.32, "metal", "mid", 0, 0.003 * s);
-      a.box(0.003, H * 0.14, 0.05 * s, "metal", "hole", W * 0.66 + 0.0005, top - H * 0.2, z1 - 0.34 * L);   // 탄 넣는 창
+      a.side([[z1 - 0.46 * L, top - H * 0.02], [z1 - 0.2 * L, top - H * 0.02], [z1 - 0.18 * L, top - H * 0.15], [z1 - 0.18 * L, top - H * 0.5], [z1 - 0.46 * L, top - H * 0.5], [z1 - 0.48 * L, top - H * 0.2]], RW * 2, "metal", "mid", 0, vm ? 0.006 : 0.003 * s);
+      if (vm) { a.tube(0.0122, 0.0112, 0.45, "steel", "blued", 0, top - H * 0.15, -0.405, 20); for (const zz of [-0.60, -0.50, -0.40, -0.30]) a.box(0.005, 0.012, 0.006, "metal", "dark", 0, top - 0.0065, zz); }   // 총열 + 띠 받침
+      a.box(0.003, H * 0.14, 0.05 * s, "metal", "hole", RW + 0.0005, top - H * 0.2, z1 - 0.34 * L);   // 탄 넣는 창
       a.rail(0.6 * L, top + 0.002, z0 + 0.36 * L, 0.01 * s);
       a.tube(0.019 * s, 0.019 * s, 0.03 * s, "steel", "blued", 0, top - H * 0.15, z0 - 0.008 * s, 12);
       a.tube(0.008 * s, 0.008 * s, 0.002, "metal", "hole", 0, top - H * 0.15, z0 - 0.024 * s);
-      both(sg => { a.pin(sg * (W * 0.66 + 0.0006), top - H * 0.14, z1 - 0.42 * L); a.pin(sg * (W * 0.66 + 0.0006), top - H * 0.38, z1 - 0.26 * L); });
+      both(sg => { a.pin(sg * (RW + 0.0006), top - H * 0.14, z1 - 0.42 * L); a.pin(sg * (RW + 0.0006), top - H * 0.38, z1 - 0.26 * L); });
+      if (vm) {
+        r.loft([[0.026, 0.020, 0.036, 0.056, 3], [0.036, 0.016, 0.034, 0.052, 2.7], [0.062, 0.002, 0.031, 0.045, 2.3], [0.092, -0.010, 0.032, 0.050, 2.3], [0.125, -0.016, 0.037, 0.078, 2.5], [0.155, -0.021, 0.041, 0.104, 2.6], [0.176, -0.023, 0.042, 0.112, 2.8]], "poly", STK);   // 잡는 목이 잘록한 나무 개머리
+        r.loft([[0.175, -0.023, 0.044, 0.115, 2.9], [0.188, -0.024, 0.044, 0.115, 2.9], [0.194, -0.025, 0.038, 0.105, 2.8]], "poly", "dark");
+      } else {
       r.side([[z1 - 0.18 * L, top - H * 0.15], [z1, top - H * 0.08], [z1, bot + H * 0.02], [z1 - 0.06 * L, bot], [z1 - 0.18 * L, top - H * 0.6]], W * 1.3, "poly", STK, 0, 0.004 * s);
       r.side([[z1 - 0.004, top - H * 0.08], [z1 + 0.016 * s, top - H * 0.08], [z1 + 0.016 * s, bot + H * 0.04], [z1 - 0.004, bot]], W * 1.36, "poly", "dark", 0, 0.004 * s);
+      }
       if (D) {
-        const xr = W * 0.66 + 0.0006, rA = z1 - 0.46 * L, rB = z1 - 0.19 * L;
+        const xr = RW + 0.0006, rA = z1 - 0.46 * L, rB = z1 - 0.19 * L;
         a.side([[z0 + 0.05 * L - 0.008 * s, top - H * 0.02], [z0 + 0.05 * L + 0.008 * s, top - H * 0.02], [z0 + 0.05 * L + 0.008 * s, ty - 0.017 * s], [z0 + 0.05 * L - 0.008 * s, ty - 0.017 * s]], 0.012 * s, "steel", "blued", 0, 0.002 * s);   // 총열·관 탄창 묶음쇠
         a.tube(0.0165 * s, 0.0165 * s, 0.012 * s, "steel", "steel", 0, ty, z0 + 0.06 * L - 0.012 * s, 12);                   // 관 탄창 마개
-        BK.box(0.0024, H * 0.1, 0.044 * s, "steel", "steel", W * 0.66 - 0.0008, top - H * 0.2, z1 - 0.34 * L);               // 창 속 노리쇠
+        BK.box(0.0024, H * 0.1, 0.044 * s, "steel", "steel", RW - 0.0008, top - H * 0.2, z1 - 0.34 * L);               // 창 속 노리쇠
         a.guard(0.016 * s, 0.003 * s, top - H * 0.5 + 0.001 * s, z1 - 0.235 * L);
         a.side([[z1 - 0.225 * L, top - H * 0.5], [z1 - 0.215 * L, top - H * 0.5], [z1 - 0.212 * L, top - H * 0.5 - 0.011 * s], [z1 - 0.22 * L, top - H * 0.5 - 0.013 * s]], 0.003 * s, "steel", "blued", 0, 0.0008 * s);   // 방아쇠
-        a.push(new THREE.CylinderGeometry(0.0036 * s, 0.0036 * s, W * 1.36, 10), "steel", "steel", 0, top - H * 0.44, z1 - 0.2 * L, 0, 0, Math.PI / 2, 0);   // 가로 안전 단추
+        a.push(new THREE.CylinderGeometry(0.0036 * s, 0.0036 * s, RW * 2 + 0.002, 10), "steel", "steel", 0, top - H * 0.44, z1 - 0.2 * L, 0, 0, Math.PI / 2, 0);   // 가로 안전 단추
         both(sg => { groove(sg * xr, top - H * 0.3, rA + 0.01 * s, rB - 0.006 * s); screw(sg * xr, top - H * 0.42, rA + 0.02 * s, 0.003 * s); });
-        ribs(5, W * 0.7, 0.0018 * s, top - H * 0.02 + 0.0006 * s, rB - 0.07 * s, rB - 0.012 * s);                            // 몸통 위 뒤쪽 골
+        ribs(5, RW, 0.0018 * s, top - H * 0.02 + 0.0006 * s, rB - 0.07 * s, rB - 0.012 * s);                            // 몸통 위 뒤쪽 골
         loop(ty - 0.016 * s, z0 + 0.05 * L, 0.008 * s);
-        loop(bot + H * 0.03, z1 - 0.07 * L, 0.009 * s, r);
-        both(sg => screw(sg * (W * 0.65 + 0.0006), top - H * 0.3, z1 - 0.12 * L, 0.0032 * s, r));
-        padRibs(W * 0.68 + 0.0004, bot + H * 0.12, top - H * 0.14, z1 + 0.007 * s, 5);
+        loop(vm ? -0.0735 : bot + H * 0.03, vm ? 0.16 : z1 - 0.07 * L, 0.009 * s, r);
+        both(sg => screw(sg * (vm ? 0.0195 : W * 0.65 + 0.0006), vm ? -0.03 : top - H * 0.3, z1 - (vm ? 0.03 : 0.12) * L, 0.0032 * s, r));
+        padRibs(vm ? 0.0221 : W * 0.68 + 0.0004, bot + H * (vm ? 0.18 : 0.12), top - H * (vm ? 0.25 : 0.14), z1 + 0.007 * s, 5);
       }
       fore = { z: pz, y: ty - 0.026 * s };
       sightZ = { r: z1 - 0.32 * L, f: z0 + 0.02 * s, rise: 0.01 * s };
@@ -2275,9 +2408,9 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
     } else if (wid === "battle") {
       // 너울(12/14): 리브 감은 올리브 덮개 + 위로 드러난 가스관·가스 받침 + 굵은 각진 제동기(옆 구멍) + 골 진 위 덮개·긴 조정간 + 크게 휜 탄창 + 볼받침 달린 통 개머리
       const f = t => z0 + t * L, hy = top - 0.14 * H;
-      const hA = f(0.24), hB = f(0.45), hw = W * 1.75, hh = H * 0.24, hy2 = hy - 0.004 * s;
+      const hA = f(0.24), hB = f(0.45), hw = vm ? 0.046 : W * 1.75, hh = vm ? 0.052 : H * 0.24, hy2 = hy - 0.004 * s;
       a.oct(hw, hh, hB - hA, "poly", ACC, 0, hy2, (hA + hB) / 2, 0.34);
-      for (let i = 0; i < 5; i++) a.oct(hw * 1.05, hh * 1.05, 0.007 * s, "poly", P2, 0, hy2, hA + 0.022 * s + i * (hB - hA - 0.044 * s) / 4, 0.34);   // 손 미끄럼 막는 띠
+      for (let i = 0; i < (vm ? 9 : 5); i++) a.oct(hw * 1.05, hh * 1.05, 0.007 * s, "poly", P2, 0, hy2, hA + 0.022 * s + i * (hB - hA - 0.044 * s) / (vm ? 8 : 4), 0.34);   // 손 미끄럼 막는 띠
       slots(3, hw / 2 + 0.0003, hy2 - hh * 0.12, hA + 0.03 * s, (hB - hA - 0.06 * s) / 3 + 0.004 * s, hh * 0.18, 0.026 * s);
       a.oct(hw * 0.82, hh * 0.82, 0.012 * s, "metal", "dark", 0, hy2, hA - 0.005 * s);   // 덮개 앞 테
       a.oct(hw * 0.86, hh * 0.86, 0.01 * s, "metal", "dark", 0, hy2, hB + 0.004 * s);
@@ -2295,7 +2428,11 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       a.tube(0.0055 * s, 0.0055 * s, 0.002, "metal", "hole", 0, hy, z0 - 0.0045 * s, 10);
       // 몸통: 위 덮개(골) + 아래 몸(탄창 구멍) + 조정간 + 장전 손잡이
       const rE = f(0.74), tw = W * 1.3, tt = top + 0.002 * s, tb = top - H * 0.28, yR = top - H * 0.42;
-      a.sect([[-tw / 2, tb], [tw / 2, tb], [tw / 2, tt - 0.012 * s], [tw * 0.32, tt], [-tw * 0.32, tt], [-tw / 2, tt - 0.012 * s]], rE - hB - 0.012 * s, "metal", "mid", (hB + rE) / 2 + 0.002 * s);
+      if (vm) {   // 12/22 1인칭: 둥근 윗덮개(가로 골) + 옆 덧판
+        const cap = [[-tw / 2, tb], [tw / 2, tb], [tw / 2, tt - 0.03]]; for (let i = 0; i <= 8; i++) { const q = i / 8 * Math.PI; cap.push([Math.cos(q) * tw * 0.47, tt - 0.027 + Math.sin(q) * 0.025]); } cap.push([-tw / 2, tt - 0.03]);
+        a.sect(cap, rE - hB - 0.012, "metal", "mid", (hB + rE) / 2 + 0.002, 0.002);
+        both(sg => a.side([[hB + 0.03, tb + 0.034], [rE - 0.03, tb + 0.034], [rE - 0.022, tb + 0.022], [rE - 0.03, tb + 0.01], [hB + 0.045, tb + 0.01], [hB + 0.03, tb + 0.02]], 0.0026, "metal", "top", sg * (tw / 2 + 0.0002), 0.0009));
+      } else a.sect([[-tw / 2, tb], [tw / 2, tb], [tw / 2, tt - 0.012 * s], [tw * 0.32, tt], [-tw * 0.32, tt], [-tw / 2, tt - 0.012 * s]], rE - hB - 0.012 * s, "metal", "mid", (hB + rE) / 2 + 0.002 * s);
       for (let i = 0; i < 4; i++) a.box(tw * 0.66, 0.003 * s, 0.006 * s, "metal", "dark", 0, tt + 0.0008 * s, rE - 0.04 * s - i * 0.014 * s);
       a.side([[hB, tb + 0.002 * s], [rE, tb + 0.002 * s], [rE, yR + 0.012 * s], [rE - 0.02 * s, yR], [hB + 0.03 * s, yR], [hB, yR + 0.018 * s]], W * 1.16, "metal", "dark", 0, 0.002 * s);
       const xR = W * 0.58 + 0.0016 * s;
@@ -2319,11 +2456,17 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       a.guard(0.017 * s, 0.003 * s, yR + 0.001 * s, gz - 0.046 * s);
       // 통 개머리 + 모래색 볼받침 + 옆 파인 판 + 패드
       const sTop = top - H * 0.11, sBot = bot + H * 0.27;
+      if (vm) {
+        r.loft([[rE - 0.008, 0.008, 0.032, 0.050, 3], [rE + 0.012, 0.004, 0.036, 0.054, 2.8], [rE + 0.07, -0.006, 0.038, 0.064, 2.7], [rE + 0.14, -0.022, 0.041, 0.096, 2.7], [z1 - 0.004, -0.030, 0.042, 0.112, 2.9]], "poly", P);
+        r.loft([[rE + 0.07, 0.024, 0.026, 0.014, 2.5], [rE + 0.085, 0.028, 0.034, 0.026, 2.7], [z1 - 0.075, 0.026, 0.034, 0.026, 2.7], [z1 - 0.06, 0.021, 0.026, 0.014, 2.5]], "poly", ACC);
+        r.loft([[z1 - 0.005, -0.030, 0.044, 0.115, 2.9], [z1 + 0.010, -0.031, 0.044, 0.115, 2.9], [z1 + 0.015, -0.032, 0.038, 0.106, 2.8]], "poly", "dark");
+      } else {
       r.side([[rE - 0.006 * s, tb + 0.004 * s], [rE + 0.05 * L, sTop], [z1 - 0.01 * L, sTop], [z1, sTop - 0.006 * s], [z1, sBot], [z1 - 0.06 * L, sBot - H * 0.015], [rE + 0.05 * L, yR - 0.004 * s], [rE - 0.006 * s, yR + 0.008 * s]], W * 1.38, "poly", P, 0, 0.004 * s);
       r.side([[rE + 0.09 * L, sTop - 0.002 * s], [z1 - 0.07 * L, sTop - 0.002 * s], [z1 - 0.08 * L, sTop + 0.014 * s], [rE + 0.11 * L, sTop + 0.014 * s]], W * 1.1, "poly", ACC, 0, 0.003 * s);
       both(sg => r.side([[rE + 0.08 * L, sTop - H * 0.08], [z1 - 0.06 * L, sTop - H * 0.07], [z1 - 0.06 * L, sBot + H * 0.08], [rE + 0.1 * L, yR + H * 0.02]], 0.004, "poly", P2, sg * (W * 0.69 + 0.002), 0.001));
       r.side([[z1 - 0.004, sTop - 0.004 * s], [z1 + 0.014 * s, sTop - 0.004 * s], [z1 + 0.014 * s, sBot + 0.003 * s], [z1 - 0.004, sBot]], W * 1.44, "poly", "dark", 0, 0.003 * s);
-      { const lg = new THREE.TorusGeometry(0.009 * s, 0.0022 * s, 5, 12, Math.PI); lg.rotateZ(Math.PI); lg.rotateY(-Math.PI / 2); a.push(lg, "metal", "dark", 0, sBot - 0.004 * s, z1 - 0.1 * L, 0, 0, 0, 0); }   // 멜빵 고리
+      }
+      { const lg = new THREE.TorusGeometry(0.009 * s, 0.0022 * s, 5, 12, Math.PI); lg.rotateZ(Math.PI); lg.rotateY(-Math.PI / 2); a.push(lg, "metal", "dark", 0, vm ? -0.077 : sBot - 0.004 * s, z1 - (vm ? 0.045 : 0.1) * L, 0, 0, 0, 0); }   // 멜빵 고리
       if (D) {
         const xb = W * 0.58 + 0.0006;
         selector(-xb, yR + 0.02 * s, gz - 0.004 * s);
@@ -2332,8 +2475,8 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
         a.oct(tw * 0.5, 0.008 * s, 0.018 * s, "metal", "dark", 0, tt + 0.003 * s, rE - 0.012 * s, 0.3); screw(0, tt + 0.0072 * s, rE - 0.012 * s, 0.003 * s);   // 덮개 뒤 걸쇠
         a.oct(hw * 0.5, 0.006 * s, 0.012 * s, "steel", "blued", 0, hy2 - hh / 2 - 0.002 * s, hA + 0.012 * s, 0.3);
         loop(hy2 - hh / 2 - 0.004 * s, hA + 0.012 * s, 0.008 * s);
-        both(sg => { screw(sg * (W * 0.69 + 0.0026), sTop - H * 0.14, rE + 0.1 * L, 0.0032 * s, r); screw(sg * (W * 0.69 + 0.0026), sBot + H * 0.1, z1 - 0.075 * L, 0.0032 * s, r); });
-        padRibs(W * 0.72 + 0.0004, sBot + H * 0.06, sTop - H * 0.05, z1 + 0.006 * s, 5);
+        both(sg => { screw(sg * (vm ? 0.0192 : W * 0.69 + 0.0026), sTop - H * (vm ? 0.2 : 0.14), rE + 0.1 * L, 0.0032 * s, r); if (!vm) screw(sg * (W * 0.69 + 0.0026), sBot + H * 0.1, z1 - 0.075 * L, 0.0032 * s, r); });
+        padRibs(vm ? 0.0222 : W * 0.72 + 0.0004, sBot + H * 0.06, sTop - H * 0.05, z1 + 0.006 * s, 5);
       }
       fore = { z: (hA + hB) / 2, y: hy2 - hh / 2 };
       sightZ = { r: hB + 0.02 * s, f: gzB, rise: 0.02 * s, fy: gTop };
@@ -2384,7 +2527,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       SK.oct(0.012, RISE + 0.004, 0.012, "metal", "dark", 0, tp + RISE / 2 - 0.002, sightZ.r);
       SK.oct(0.032, 0.005, 0.009, "metal", "dark", 0, tp + RISE + 0.0025, sightZ.r);
       both(sg => SK.oct(0.0045, 0.012, 0.008, "metal", "mid", sg * 0.0135, tp + RISE + 0.011, sightZ.r));
-      const fy0 = sightZ.fy != null ? sightZ.fy : tp;
+      const fy0 = sightZ.fy != null ? sightZ.fy : wid === "pistol" ? top - Math.min(H * 0.3, 0.05 * s) * 0.45 * Math.max(0, 1 - (sightZ.f - z0) / (0.04 * s)) - 0.0015 : tp;   // 12/22 권총: 슬라이드 앞이 기울어 가늠쇠가 떠 있던 것
       SK.oct(0.007, lineY - fy0 - 0.004, 0.009, "metal", "dark", 0, (lineY - 0.004 + fy0) / 2, sightZ.f);
       SK.oct(0.0035, 0.009, 0.005, "metal", "mid", 0, lineY - 0.003, sightZ.f);
       {   // 12/21 가늠 세부(조준선보다 낮음 → 조준 그림 그대로): 가늠자 보호 날개·좌우 조절 손잡이·눈금 홈, 가늠쇠 보호 날개·받침 테
@@ -2398,10 +2541,9 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
         SK.oct(0.018, 0.004, 0.012, "metal", "dark", 0, fy0 + 0.0012, zf, 0.3);
         SK.push(new THREE.CylinderGeometry(0.0016, 0.0016, 0.0186, 8), "steel", "steel", 0, fy0 + 0.0012, zf, 0, 0, Math.PI / 2, 0);
       }
-      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 10, 8), gunMats().dot); dot.position.set(0, lineY, sightZ.f); parent.add(dot);
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex("rgba(95,245,224,0.9)", "rgba(95,245,224,0)"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); halo.scale.set(0.02, 0.02, 1); halo.position.copy(dot.position); parent.add(halo);
-      dot.userData.adsHide = true; halo.userData.adsHide = true;
-      if (SK !== a) info.sightObjs = [dot, halo];
+      const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 0.0008, 10).rotateX(Math.PI / 2), gunMats().dot); dot.position.set(0, lineY - 0.0002, sightZ.f + 0.0027); parent.add(dot);   // 12/22 빛나는 청록 공(장난감 같다) → 기둥 끝의 작은 점
+      dot.userData.adsHide = true;
+      if (SK !== a) info.sightObjs = [dot];
       // 조준 전용 가늠(3차 방식 바꿈): 눈높이를 총 윗면보다 훨씬 높게 잡아 총 몸통은 화면 아래로 내려가고,
       // 화면 가운데 위로는 가늠쇠 기둥 하나만. 가늠자는 가운데가 뚫린 고리. 조준할 때만 보임
       const adsY = lineY + 0.09 * Math.max(0.7, s), sm = new THREE.MeshStandardMaterial({ color: "#2f3336", roughness: 0.55, metalness: 0.5 });
@@ -2411,7 +2553,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       const gs = [new THREE.TorusGeometry(0.0095, 0.0026, 8, 20).translate(0, adsY, sightZ.r), new THREE.BoxGeometry(0.005, rp, 0.006).translate(0, tp + rp / 2, sightZ.r), new THREE.BoxGeometry(0.0016, fh, 0.0022).translate(0, fy0 + fh / 2, sightZ.f)].map(g => { g = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k); return g; });
       const U = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils;
       if (U) ag.add(new THREE.Mesh(U.mergeGeometries(gs), sm)); else gs.forEach(g => ag.add(new THREE.Mesh(g, sm)));
-      const adot = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 8, 6), gunMats().dot); adot.position.set(0, tip, sightZ.f); ag.add(adot);
+      const adot = new THREE.Mesh(new THREE.SphereGeometry(0.0019, 8, 6), gunMats().dot); adot.position.set(0, tip, sightZ.f); ag.add(adot);
       parent.userData.sightY = adsY;
     }
     if (fore) parent.userData.fore = fore;
@@ -2747,8 +2889,8 @@ vec3 skPatC(vec3 p, float h, float pat, vec3 A, vec3 B, vec3 C, vec3 D) {
     float brush = skG(hz / 0.016 + uSkUp * (h / 0.22)) * 0.5 + skG(hz / 0.007 + uSkUp * (h / 0.09)) * 0.25;
     float band = sin(6.2832 * (h * 1.15 + dot(hz, vec3(0.65, 0.0, 0.76)) * 0.9 + 0.25 * skG(p / 0.35)));
     vec3 c = mix(A, C, smoothstep(0.15, 0.92, band + brush * 0.25) * 0.85);
-    c = mix(c, B, smoothstep(0.1, 0.88, -band - brush * 0.2) * 0.75);
-    return mix(c, D, smoothstep(0.55, 0.9, -band) * 0.35);
+    c = mix(c, B, smoothstep(0.1, 0.88, -band - brush * 0.2) * 0.45);
+    return mix(c, D, smoothstep(0.55, 0.9, -band) * 0.15);
   }
   if (pat < 6.5) {   // tiger: 유기적 호랑이 줄무늬(곡선 띠 + 끝이 가늘어지는 갈래)
     vec3 hz = p - uSkUp * h;
@@ -2853,8 +2995,8 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     sh.vertexShader = "varying vec3 vSkP, vSkN;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position; vSkN = normal;");
     sh.fragmentShader = SKIN_GLSL + sh.fragmentShader
       .replace("#include <color_fragment>", "#include <color_fragment>\nfloat skMetM = 0.0; vec3 skMetC = uSkC;\nif (uSkMsk > 0.5) { gSkW = clamp(diffuseColor.a * 2.008 - 1.008, 0.0, 1.0); diffuseColor.a = opacity; }\ndiffuseColor.rgb = isleSkin(diffuseColor.rgb, skMetM, skMetC);")
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.26, skMetM);")
-      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.86, skMetM);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.4, skMetM);")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.4, skMetM);")
       .replace("#include <opaque_fragment>", "if (skMetM > 0.01) outgoingLight += skMetalSheen(normalize(normal), normalize(vViewPosition), vSkP * uSkS, skMetC, skMetM);\n#include <opaque_fragment>");
   }
   // 몸 기하(쉬는 자세 좌표)에서 위 방향·키를 재서 얼룩 크기(약 20cm)와 헬멧 높이를 정함. 한 번 재서 기하에 기억
@@ -3403,6 +3545,7 @@ float clRough(float r0) {
     clothWrap(M.sleeve, UC, base + "#define CL_FIX 0\n#define CL_UV\n#define CL_CAV\n", false);
     clothWrap(M.cuff, UC, base + "#define CL_FIX 0\n", false);
     for (const k of ["glove", "palm", "knuckle", "band"]) clothWrap(M[k], UL, base + "#define CL_FIX 1\n", false);
+    clothWrap(M.hand, UL, base + "#define CL_FIX 1\n#define CL_CAV\n", false);
     for (const o of meshes) if (o.material === M.sleeve) clothCavity(o.geometry);
     CL_ON.ms = (CL_ON.ms || 0) + performance.now() - t0;
   }
@@ -4263,14 +4406,15 @@ vec3 sbForm(vec3 c, vec3 c0) {
   function restylePickup(m, p) {
     const u = m.userData; if (!u || !u.item) return;
     if (!pickGeo) {
-      const b = new THREE.CylinderGeometry(0.03, 0.055, 1, 8, 1, true); b.translate(0, 0.5, 0);   // 12/21: 가는 빛기둥(예전 0.075~0.12)
+      // 12/21: 가는 빛기둥. 12/23: 가장자리가 칼로 자른 듯한 막대로 보여 세 겹(가운데 진하고 바깥 옅음)으로 부드럽게. 한 도형이라 그리기 호출 그대로
+      const b = window.THREE_EXT.BufferGeometryUtils.mergeGeometries([[0.012, 0.02, 0.5], [0.028, 0.045, 0.3], [0.048, 0.08, 0.17]].map(([r1, r0, k]) => { const g = new THREE.CylinderGeometry(r1, r0, 1, 8, 1, true); g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(k), 3)); return g; })); b.translate(0, 0.5, 0);
       const fade = new THREE.CanvasTexture((() => { const c = document.createElement("canvas"); c.width = 4; c.height = 64; const g = c.getContext("2d"); const gr = g.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.3, "rgba(255,255,255,.45)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 4, 64); return c; })());
       pickGeo = { beam: b, fade };
     }
     if (u.beam) {
       const col = u.beam.material.color.clone();
       u.beam.geometry = pickGeo.beam;
-      u.beam.material = new THREE.MeshBasicMaterial({ color: col, map: pickGeo.fade, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      u.beam.material = new THREE.MeshBasicMaterial({ color: col, vertexColors: true, map: pickGeo.fade, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     }
     const it = u.item, key = pickKey(p);
     it.clear();
@@ -4389,9 +4533,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
       knuckle: M("#1d1c1a", 0.72, 0.06, { normalMap: gloveNorm, normalScale: new THREE.Vector2(0.65, 0.65) }),
       band: M("#1c1d18", 0.86, 0.03, { normalMap: gloveNorm, normalScale: new THREE.Vector2(0.75, 0.75) }),
       seam: M("#141411", 0.90, 0.02),
+      hand: M("#ffffff", 0.82, 0.02, { vertexColors: true }),   // 손 한 메시(색은 꼭짓점)
       capDark: new THREE.MeshBasicMaterial({ color: "#11120d", side: THREE.DoubleSide }),
     };
-    if (envMap) { for (const k of ["sleeve", "cuff", "glove", "palm", "knuckle", "band"]) { armMat[k].envMap = envMap; armMat[k].envMapIntensity = 0.24; } }
+    if (envMap) { for (const k of ["sleeve", "cuff", "glove", "palm", "knuckle", "band", "hand"]) { armMat[k].envMap = envMap; armMat[k].envMapIntensity = 0.24; } }
     return armMat;
   }
   const _armGeo = {};
@@ -4442,130 +4587,198 @@ vec3 sbForm(vec3 c, vec3 c0) {
     fore:  { f: [[0.50, 1.05, 0.80], [0.55, 1.10, 0.80], [0.60, 1.10, 0.85], [0.70, 1.10, 0.85]], t: [0.56, 0.46, 0.34], sp: [0.05, 0.01, -0.02, -0.05], tr: [[-0.20, 0.95, -0.20], [0.15, 0.10, 0], [0.20, 0, 0]] },   // 12/22 총열 덮개를 밑에서 감싸기(tr = 엄지 세 마디: 옆면을 따라 앞으로)
     wrap:  { f: [[1.05, 1.16, 0.76], [1.14, 1.24, 0.80], [1.20, 1.28, 0.84], [1.26, 1.32, 0.86]], t: [0.56, 0.46, 0.34], sp: [0.05, 0.01, -0.02, -0.05] },
     mag:   { f: [[0.92, 1.04, 0.64], [0.98, 1.10, 0.68], [1.02, 1.12, 0.70], [1.08, 1.16, 0.72]], t: [0.62, 0.48, 0.32], sp: [0.06, 0.02, -0.02, -0.06] },
+    pinch: { f: [[0.62, 0.62, 0.42], [0.66, 0.66, 0.46], [1.05, 1.15, 0.7], [1.2, 1.25, 0.8]], tr: [[0.35, 0.42, 0], [0.2, 0.3, 0], [0.15, 0.1, 0]], sp: [0.02, 0, -0.02, -0.05] },   // 산탄 한 발 집기
+    bar:   { f: [[0.62, 1.10, 0.62], [0.66, 1.12, 0.64], [0.70, 1.14, 0.66], [0.76, 1.16, 0.70]], tr: [[0.05, 0.10, 0], [0.30, 0.25, 0], [0.35, 0.10, 0]], sp: [0.03, 0, -0.02, -0.04] },   // 오토바이 손잡이 쥐기
+    wheel: { f: [[0.50, 1.00, 0.80], [0.54, 1.04, 0.84], [0.58, 1.06, 0.86], [0.64, 1.10, 0.88]], tr: [[0.10, -0.20, 0], [0.20, 0.10, 0], [0.15, 0.05, 0]], sp: [0.05, 0.01, -0.03, -0.07] },   // 지프 운전대 쥐기
     fist:  { f: [[1.48, 1.62, 1.08], [1.52, 1.66, 1.10], [1.56, 1.68, 1.12], [1.58, 1.70, 1.14]], t: [0.96, 0.86, 0.66], sp: [0.03, 0.0, -0.02, -0.04] },
     nade:  { f: [[0.66, 0.78, 0.56], [0.74, 0.84, 0.60], [0.80, 0.90, 0.64], [0.86, 0.94, 0.66]], t: [0.46, 0.44, 0.34], sp: [0.11, 0.03, -0.04, -0.10] },
   };
-  // 관절 장갑 손(손목 밴드 + 손바닥/손등 굴곡 + 너클 보호대 + 봉제선 + 3마디 손가락 4개 + 엄지)
-  // 로컬 축: +z = 손가락 방향(along), -y = 손바닥 쪽(palm), +y = 손등, +x = 바깥/안쪽(left ? -1 : 1)
-  // 12/19 10차 3번: 약한 기기(옛 내장그래픽·폰 가장 낮음) 전용 — 손·손가락 전체를 자세별 1메시로 합쳐 그리기 호출 54 → 4로 절감
-  function bakedHandGeo(left, pose) {
-    const pk = pose || "grip";
-    return aGeo(`bhand_${left ? "L" : "R"}_${pk}`, () => {
-      const U = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils;
-      const tmp = buildSculptedHand(left, pk, true);
-      tmp.group.updateMatrixWorld(true);
-      const list = [];
-      tmp.group.traverse(o => {
-        if (!o.isMesh || !o.geometry) return;
-        let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-        for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
-        if (!g.attributes.normal) g.computeVertexNormals();
-        g.applyMatrix4(o.matrixWorld);
-        const c = o.material && o.material.color ? o.material.color : new THREE.Color("#2a2723");
-        const n = g.attributes.position.count, arr = new Float32Array(n * 3);
-        for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
-        g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
-        list.push(g);
-      });
-      return U && list.length > 1 ? U.mergeGeometries(list) : list[0];
-    });
-  }
-  function buildSculptedHand(left, pose, raw) {
-    const M = getArmMat(), sx = left ? 1 : -1;   // 오른손: +hx = 엄지/검지(위), 왼손: -hx = 엄지/검지(바깥)
-    if (!raw && isLowDev() && window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils) {
-      const h = new THREE.Group();
-      const bm = M.bakedGlove || (M.bakedGlove = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.03, envMap: envMap || null, envMapIntensity: 0.24 }));
-      const m = new THREE.Mesh(bakedHandGeo(left, pose || "grip"), bm);
-      m.userData.palm = true; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false;
-      h.add(m);
-      return { group: h, fing: [], thumb: [], left, sx, mergedMesh: m, curPose: pose || "grip" };
-    }
-    const h = new THREE.Group();
-    const rs = LIGHT ? 10 : 16, hs = LIGHT ? 7 : 10;
-    // 손목 장갑 덮개 + 손목 조임 밴드(벨크로)
-    const wCov = new THREE.Mesh(aGeo(`wcov_${rs}`, () => { const g = new THREE.CylinderGeometry(0.0285, 0.0285, 0.036, rs, 1, true); g.rotateX(Math.PI / 2); return g; }), M.glove);
-    wCov.position.z = -0.008; h.add(wCov);
-    const band = new THREE.Mesh(aGeo(`wband_${rs}`, () => { const g = new THREE.CylinderGeometry(0.0298, 0.0298, 0.013, rs, 1, true); g.rotateX(Math.PI / 2); return g; }), M.band);
-    band.position.z = -0.012; h.add(band);
-    const tab = new THREE.Mesh(aGeo("wtab", () => new THREE.BoxGeometry(0.024, 0.005, 0.013)), M.knuckle);
-    tab.position.set(0, 0.0288, -0.012); h.add(tab);
-    // 손바닥 + 손등 굴곡(윗면 둥근 손등, 아랫면 짙은 손바닥 패드)
-    const palm = new THREE.Mesh(aGeo(`palm_${rs}`, () => {
-      const g = new THREE.SphereGeometry(0.037, rs, hs); g.scale(0.96, 0.46, 1.06); return g;
-    }), M.glove);
-    palm.position.set(0, 0.001, 0.028); palm.userData.palm = true; h.add(palm);
-    const pad = new THREE.Mesh(aGeo(`ppad_${rs}`, () => {
-      const g = new THREE.SphereGeometry(0.031, rs, 6, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55); g.scale(0.92, 0.44, 0.96); return g;
-    }), M.palm);
-    pad.position.set(0, -0.002, 0.030); h.add(pad);
-    // 손등 보호대(살짝 볼록한 판) + 봉제선 띠
-    const guard = new THREE.Mesh(aGeo(`kgrd_${rs}`, () => {
-      const g = new THREE.SphereGeometry(0.032, rs, 6, 0, Math.PI * 2, 0, Math.PI * 0.5); g.scale(1.04, 0.30, 0.56); return g;
-    }), M.knuckle);
-    guard.position.set(0, 0.0155, 0.044); guard.rotation.x = -0.08; h.add(guard);
-    const seam = new THREE.Mesh(aGeo("hseam", () => new THREE.BoxGeometry(0.056, 0.0024, 0.004)), M.seam);
-    seam.position.set(0, 0.0165, 0.024); h.add(seam);
-    // 손가락 4개(검지·중지·약지·소지): 각 3마디 + 마디 관절 굵게 + 손가락 사이 틈 확보
-    const specs = [
+  // 관절 장갑 손: 로컬 축 +z = 손가락 방향(along), -y = 손바닥 쪽(palm), +y = 손등, 엄지 = 왼손 -x·오른손 +x
+  // 12/22 다시(눈가림 평가 '왼손이 쥔 것처럼 안 보임', 캡슐·공 50여 개를 이어 붙인 손): 손바닥 = 거리장(둥근 덩이들의 매끈한 합집합)을 한 번 면으로 뜬 것,
+  // 손가락·엄지 = 마디를 따라가는 고리 관. 전부 한 메시라 손 하나 그리기 1번(예전 약 27번). 자세가 바뀔 때만 꼭짓점을 CPU 로 옮김(셰이더 추가 없음).
+  // 뼈 치수(HAND_SPEC)는 tools/isle_grip_fit.mjs 와 같아야 함
+  const HAND_SPEC = {
+    f: [
       { x: -0.0255, z: 0.060, r: 0.0078, l: [0.024, 0.017, 0.013] },   // 검지
       { x: -0.0085, z: 0.063, r: 0.0081, l: [0.026, 0.019, 0.014] },   // 중지
       { x:  0.0085, z: 0.061, r: 0.0077, l: [0.024, 0.017, 0.013] },   // 약지
       { x:  0.0245, z: 0.056, r: 0.0068, l: [0.019, 0.014, 0.011] },   // 소지
-    ];
-    const fing = [];
-    const THIN = MOBILE || LIGHT;   // 폰·약한 PC: 마디 구슬(손가락 하나에 3개)을 빼 그리기 횟수를 줄임(손 둘에 +80 → +50). 마디는 캡슐 끝이 둥글어 틈이 안 보임
-    const knGeo = aGeo(`knk_${LIGHT ? 6 : 10}`, () => new THREE.SphereGeometry(0.0096, LIGHT ? 6 : 10, LIGHT ? 5 : 7));
-    const jnGeo = aGeo(`jnt_${LIGHT ? 6 : 8}`, () => new THREE.SphereGeometry(0.0084, LIGHT ? 6 : 8, LIGHT ? 4 : 6));
-    for (let i = 0; i < 4; i++) {
-      const sp = specs[i], fx = sp.x * sx;
-      if (!THIN) { const kn = new THREE.Mesh(knGeo, M.knuckle); kn.position.set(fx, 0.0075, sp.z - 0.004); h.add(kn); }
-      const j1 = new THREE.Group(); j1.position.set(fx, 0.003, sp.z); h.add(j1);
-      j1.add(new THREE.Mesh(seg(sp.r, sp.l[0]), M.glove));
-      const p1 = sp.l[0] + sp.r * 0.95;
-      if (!THIN) { const m1 = new THREE.Mesh(jnGeo, M.knuckle); m1.scale.setScalar(sp.r / 0.0082); m1.position.z = p1; j1.add(m1); }
-      const j2 = new THREE.Group(); j2.position.z = p1; j1.add(j2);
-      j2.add(new THREE.Mesh(seg(sp.r * 0.92, sp.l[1]), M.glove));
-      const p2 = sp.l[1] + sp.r * 0.85;
-      if (!THIN) { const m2 = new THREE.Mesh(jnGeo, M.palm); m2.scale.setScalar(sp.r / 0.0092); m2.position.z = p2; j2.add(m2); }
-      const j3 = new THREE.Group(); j3.position.z = p2; j2.add(j3);
-      j3.add(new THREE.Mesh(seg(sp.r * 0.84, sp.l[2]), M.palm));
-      fing.push([j1, j2, j3]);
+    ],
+    t: { p: [-0.032, -0.005, 0.020], r: 0.0098, d: [0.025, 0.023], l: 0.013 },
+  };
+  const HAND_COL = { glove: "#474b4c", back: "#53585a", palm: "#2b2c2c", pad: "#26282a", strap: "#1d1e20", hem: "#33363a" };
+  let HAND_BIND = null;
+  // 왼손 기준 쉬는 손: 고리(뼈 번호·자리·섞임)와 꼭짓점(고리 번호, 고리 안 자리·법선), 손바닥 꼭짓점(손 좌표 그대로)
+  function handBind() {
+    if (HAND_BIND) return HAND_BIND;
+    const low = isLowDev(), NS = low ? 7 : LIGHT ? 9 : 14, cell = low ? 0.0052 : LIGHT ? 0.0042 : 0.003;
+    const col = {}; for (const k in HAND_COL) col[k] = new THREE.Color(HAND_COL[k]);
+    const mc = new THREE.Color(), rings = [], P = [], N = [], C = [], K = [], R = [], I = [], tw = [];   // R = 고리 번호(-1 = 손바닥)
+    const put = (x, y, z, nx, ny, nz, c, sh, cav, r, t) => { P.push(x, y, z); N.push(nx, ny, nz); C.push(c.r * sh, c.g * sh, c.b * sh); K.push(cav); R.push(r); tw.push(t || 0); return P.length / 3 - 1; };
+    // 손가락 관: chain = 뼈 3개(각 길이 d0, d1, 끝 e), prof(마디, 마디 안 자리 0~1) → 고리
+    const tube = (chain, r0, d0, d1, end, thumb) => {
+      const L = [0, d0, d0 + d1, d0 + d1 + end], tot = L[3], S = [];
+      const add = (s, k, o) => S.push([s, k, o || 0]);
+      // [자리 m, 굵기 배율, 손등 덧판 두께]
+      if (thumb) { add(-0.0075, 0.4); add(-0.0055, 0.78); } else add(-0.010, 0.98);   // 엄지 뿌리는 둥글게 닫음(크게 돌리면 뒤끝이 뾰족하게 삐져나옴)
+      add(0.000, 1.05); add(d0 * 0.24, 1.0); if (!low) add(d0 * 0.27, 1.0, 1); add(d0 * 0.72, 0.97, low ? 0 : 1); if (!low) add(d0 * 0.75, 0.97);
+      add(d0 - 0.0035, 1.0); add(d0, 1.05); add(d0 + 0.0035, 0.98);
+      if (!low) { add(d0 + d1 * 0.32, 0.93); add(d0 + d1 * 0.35, 0.93, 1); add(d0 + d1 * 0.72, 0.91, 1); add(d0 + d1 * 0.75, 0.91); } else add(d0 + d1 * 0.5, 0.92);
+      add(L[2] - 0.003, 0.93); add(L[2], 0.96); add(L[2] + 0.003, 0.90);
+      add(L[2] + end * 0.45, 0.90); add(L[2] + end * 0.72, 0.84); add(L[2] + end * 0.9, 0.62); add(tot, 0.30);
+      const base = rings.length;
+      S.forEach(([s, k, plate], si) => {
+        const b = s < L[1] ? 0 : s < L[2] ? 1 : 2, ri = rings.length;
+        let j = -1, w = 0; for (let q = 1; q < 3; q++) if (Math.abs(s - L[q]) < 0.0036) { j = q; w = 0.5 + (s - L[q]) / 0.0072; }   // 마디 근처 고리: 앞뒤 뼈를 반반 섞어 돌림(굽혀도 찌그러지지 않음)
+        rings.push(j > 0 ? { a: chain + j - 1, za: s - L[j - 1], b: chain + j, zb: s - L[j], w } : { a: chain + b, za: s - L[b], b: -1, zb: 0, w: 0 });
+        const r = r0 * k, tip = s > L[2] + end * 0.3, nz = si >= S.length - 3 ? [0.45, 0.8, 0.97][si - S.length + 3] : 0, nr = Math.sqrt(1 - nz * nz);
+        for (let i = 0; i < NS; i++) {
+          const a = i / NS * Math.PI * 2, cx = Math.cos(a), cy = Math.sin(a), up = cy > 0.25;   // 단면: 손바닥 쪽은 조금 납작
+          let rr = r * (cy < -0.4 ? 0.95 : 1), c = cy < -0.35 ? col.palm : tip ? col.palm : col.glove, cav = 0, sh = 1;
+          if (plate && up) { rr += 0.0011; c = col.pad; cav = -0.4; }
+          if (j > 0) { sh *= 0.84; cav = 0.35; if (up) rr += 0.0006; }
+          if (s < 0.012) sh *= 0.78 + 0.22 * Math.max(0, s / 0.012); 
+          if (Math.abs(cx) > 0.8) sh *= thumb ? 0.95 : 0.8;   // 손가락 사이 그늘
+          put(cx * rr, cy * rr, 0, cx * nr, cy * nr, nz, c, sh, cav, ri);
+        }
+      });
+      const n = rings.length - base, v0 = P.length / 3 - n * NS;
+      for (let q = 0; q < n - 1; q++) for (let i = 0; i < NS; i++) { const a = v0 + q * NS + i, b = v0 + q * NS + (i + 1) % NS, c = a + NS, d = b + NS; I.push(a, b, c, b, d, c); }
+      const cap = put(0, 0, r0 * 0.12, 0, 0, 1, col.palm, 1, 0, rings.length - 1), last = v0 + (n - 1) * NS;
+      for (let i = 0; i < NS; i++) I.push(last + i, last + (i + 1) % NS, cap);
+    };
+    HAND_SPEC.f.forEach((s, i) => tube(i * 3, s.r * 1.1, s.l[0] + s.r * 0.95, s.l[1] + s.r * 0.85, s.l[2] + s.r * 0.95, false));
+    { const t = HAND_SPEC.t; tube(12, t.r * 1.06, t.d[0], t.d[1], t.l + t.r * 0.75, true); }
+    // 손바닥 거리장: 끝이 둥근 원뿔들의 매끈한 합
+    const cone = (x, y, z, a, b, r1, r2) => { const bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], t = Math.max(0, Math.min(1, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz))); return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - (r1 + (r2 - r1) * t); };
+    const sm = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + 0.5 * (b - a) / k)); return b + (a - b) * h - k * h * (1 - h); };
+    const F = HAND_SPEC.f, T = HAND_SPEC.t;
+    const body = (x, y, z) => {
+      let d = cone(x, y, z, [-0.0075, 0, -0.017], [-0.0085, 0, 0.004], 0.0205, 0.0185); d = sm(d, cone(x, y, z, [0.0075, 0, -0.017], [0.0085, 0, 0.004], 0.0205, 0.018), 0.008);
+      for (let i = 0; i < 4; i++) { const s = F[i]; d = sm(d, cone(x, y, z, [s.x * 0.62, 0.0005, 0.006], [s.x, 0.0025, s.z - 0.003], 0.0148, s.r * 1.42), 0.009); }
+      d = sm(d, cone(x, y, z, [0.0175, -0.006, 0.006], [0.0235, -0.004, 0.044], 0.0135, 0.0105), 0.008);                              // 새끼손가락 쪽 두덩
+      d = sm(d, cone(x, y, z, [-0.013, -0.006, 0.004], [T.p[0] + 0.004, T.p[1], T.p[2] + 0.002], 0.0135, 0.0112), 0.013);            // 엄지 두덩
+      d = sm(d, cone(x, y, z, [T.p[0] + 0.006, -0.002, 0.026], [-0.0235, 0, 0.050], 0.0085, 0.0085), 0.014);                         // 엄지·검지 사이 살
+      return d;
+    };
+    const guard = (x, y, z) => { let d = cone(x, y, z, [-0.0245, 0.0135, 0.050], [0.0235, 0.0125, 0.047], 0.0062, 0.0056); for (let i = 0; i < 4; i++) d = sm(d, cone(x, y, z, [F[i].x, 0.0115, F[i].z - 0.012], [F[i].x, 0.0105, F[i].z + 0.001], 0.0072, 0.0062), 0.003); return Math.max(d, 0.0085 - y); };   // 손마디 보호대
+    const strap = z => { const t = Math.max(0, 1 - Math.abs(z + 0.011) / 0.0085); return Math.min(1, t * 4) * 0.0018; };
+    const sdf = (x, y, z) => sm(body(x, y, z) - strap(z), guard(x, y, z), 0.0016);
+    const lo = [-0.062, -0.034, -0.046], hi = [0.05, 0.034, 0.078], n = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1), D = new Float32Array(n[0] * n[1] * n[2]), id = (i, j, k) => i + n[0] * (j + n[1] * k);
+    for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) D[id(i, j, k)] = sdf(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+    const vid = new Int32Array(D.length).fill(-1), e = 0.0006;
+    for (let k = 0; k < n[2] - 1; k++) for (let j = 0; j < n[1] - 1; j++) for (let i = 0; i < n[0] - 1; i++) {   // 면 뜨기(칸마다 꼭짓점 하나 → 거리장 위로 두 번 당김)
+      let sx = 0, sy = 0, sz = 0, m = 0;
+      for (let a = 0; a < 8; a++) for (let ax = 0; ax < 3; ax++) { if (a >> ax & 1) continue; const b = a | 1 << ax, da = D[id(i + (a & 1), j + (a >> 1 & 1), k + (a >> 2))], db = D[id(i + (b & 1), j + (b >> 1 & 1), k + (b >> 2))]; if ((da < 0) === (db < 0)) continue; const t = da / (da - db); sx += (a & 1) + (ax === 0 ? t : 0); sy += (a >> 1 & 1) + (ax === 1 ? t : 0); sz += (a >> 2) + (ax === 2 ? t : 0); m++; }
+      if (!m) continue;
+      let x = lo[0] + (i + sx / m) * cell, y = lo[1] + (j + sy / m) * cell, z = lo[2] + (k + sz / m) * cell, gx = 0, gy = 0, gz = 0;
+      for (let q = 0; q < 3; q++) { const d = sdf(x, y, z); gx = sdf(x + e, y, z) - sdf(x - e, y, z); gy = sdf(x, y + e, z) - sdf(x, y - e, z); gz = sdf(x, y, z + e) - sdf(x, y, z - e); const l = Math.hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l; if (q < 2) { x -= gx * d; y -= gy * d; z -= gz * d; } }
+      const g = guard(x, y, z), bd = body(x, y, z), onG = g < bd - 0.0002, onS = strap(z) > 0.0009;
+      const c = onG ? col.pad : onS ? (y > 0.012 && Math.abs(x) < 0.013 ? col.pad : col.strap) : z < -0.026 ? col.hem : gy < 0 ? mc.copy(col.glove).lerp(col.palm, Math.min(1, Math.max(0, (-gy - 0.18) / 0.24))) : gy > 0.55 ? col.back : col.glove;
+      const ao = Math.max(0.55, Math.min(1, 0.5 + 0.5 * sdf(x + gx * 0.009, y + gy * 0.009, z + gz * 0.009) / 0.009)), near = Math.min(1, Math.max(0, (g - bd + 0.0025) / 0.0025));
+      const dt = Math.hypot(x - T.p[0], y - T.p[1], z - T.p[2]);
+      vid[id(i, j, k)] = put(x, y, z, gx, gy, gz, c, ao * (onG ? 1 : 0.8 + 0.2 * (1 - near * 0.8)), onG ? -0.3 : 0, -1, 0.55 * Math.max(0, 1 - dt / 0.021));
     }
-    // 엄지(손바닥 옆에서 비스듬히: 두툼한 엄지 두덩 + 3마디 관절)
-    const thenar = new THREE.Mesh(aGeo("thenar", () => { const g = new THREE.SphereGeometry(0.017, 8, 6); g.scale(0.85, 0.72, 1.3); return g; }), M.palm);
-    thenar.position.set(-0.026 * sx, -0.005, 0.022); h.add(thenar);
-    const t0 = new THREE.Group(); t0.position.set(-0.032 * sx, -0.005, 0.020); h.add(t0);
-    t0.add(new THREE.Mesh(seg(0.0098, 0.018), M.glove));
-    if (!THIN) { const tk1 = new THREE.Mesh(jnGeo, M.knuckle); tk1.scale.setScalar(1.15); tk1.position.z = 0.025; t0.add(tk1); }
-    const t1 = new THREE.Group(); t1.position.z = 0.025; t0.add(t1);
-    t1.add(new THREE.Mesh(seg(0.0090, 0.017), M.glove));
-    if (!THIN) { const tk2 = new THREE.Mesh(jnGeo, M.palm); tk2.scale.setScalar(1.0); tk2.position.z = 0.023; t1.add(tk2); }
-    const t2 = new THREE.Group(); t2.position.z = 0.023; t1.add(t2);
-    t2.add(new THREE.Mesh(seg(0.0082, 0.013), M.palm));
-    const thumb = [t0, t1, t2];
-    const handObj = { group: h, fing, thumb, left, sx };
+    for (let k = 1; k < n[2] - 1; k++) for (let j = 1; j < n[1] - 1; j++) for (let i = 1; i < n[0] - 1; i++) {
+      const s0 = D[id(i, j, k)] < 0;
+      for (let ax = 0; ax < 3; ax++) {
+        const s1 = D[id(i + (ax === 0), j + (ax === 1), k + (ax === 2))] < 0; if (s0 === s1) continue;
+        const q = ax === 0 ? [id(i, j - 1, k - 1), id(i, j, k - 1), id(i, j, k), id(i, j - 1, k)] : ax === 1 ? [id(i - 1, j, k - 1), id(i - 1, j, k), id(i, j, k), id(i, j, k - 1)] : [id(i - 1, j - 1, k), id(i, j - 1, k), id(i, j, k), id(i - 1, j, k)], v = q.map(t => vid[t]);
+        if (v.some(t => t < 0)) continue;
+        if (s0) I.push(v[0], v[1], v[2], v[0], v[2], v[3]); else I.push(v[0], v[2], v[1], v[0], v[3], v[2]);
+      }
+    }
+    const fa = a => new Float32Array(a), wi = [];
+    for (let i = 0; i < R.length; i++) if (R[i] < 0 && P[i * 3 + 2] < 0.02) wi.push(i);   // 손목 쪽 꼭짓점: 아래팔 방향을 따라 휨(bendWrist)
+    HAND_BIND = { rings, W: Uint16Array.from(wi), P: fa(P), N: fa(N), C: fa(C), K: fa(K), R: Int16Array.from(R), tw: fa(tw), I: Uint16Array.from(I), RM: fa(rings.length * 12), JM: Array.from({ length: 15 }, () => new THREE.Matrix4()), q: [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()], m: new THREE.Matrix4(), v: new THREE.Vector3() };
+    return HAND_BIND;
+  }
+  // 장갑 목(아래팔에 붙음): 손목에서 소매까지, 조임 띠 자국·단 접힘
+  function gauntGeo() {
+    return aGeo("fpGaunt" + (LIGHT ? 0 : 1), () => {
+      const pts = [[0.0292, -0.104, "hem"], [0.0300, -0.095, "hem"], [0.0296, -0.088, "hem"], [0.0280, -0.0865, "glove"], [0.0272, -0.074, "glove"], [0.0262, -0.060, "glove"], [0.0258, -0.0465, "glove"], [0.0268, -0.0455, "strap"], [0.0266, -0.034, "strap"], [0.0252, -0.033, "glove"], [0.0244, -0.015, "glove"], [0.0238, 0.002, "glove"], [0.018, 0.014, "glove"], [0, 0.018, "glove"]];
+      const n = LIGHT ? 12 : 20, g = new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(q[0], q[1])), n), P = g.attributes.position, c = new Float32Array(P.count * 3), t = new THREE.Color();
+      for (let i = 0; i < P.count; i++) { t.set(HAND_COL[pts[i % pts.length][2]]); c[i * 3] = t.r; c[i * 3 + 1] = t.g; c[i * 3 + 2] = t.b; P.setZ(i, P.getZ(i) * 0.93); }
+      g.setAttribute("color", new THREE.BufferAttribute(c, 3)); g.setAttribute("aClC", new THREE.BufferAttribute(new Float32Array(P.count), 1));
+      g.rotateX(Math.PI / 2); g.computeVertexNormals(); return g;
+    });
+  }
+  function buildSculptedHand(left, pose) {
+    const M = getArmMat(), B = handBind(), nv = B.P.length / 3, h = new THREE.Group(), sx = left ? 1 : -1;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    g.setAttribute("color", new THREE.BufferAttribute(B.C, 3)); g.setAttribute("aClC", new THREE.BufferAttribute(B.K, 1));
+    let ix = B.I; if (!left) { ix = B.I.slice(); for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } }   // 오른손 = 왼손을 뒤집은 것
+    g.setIndex(new THREE.BufferAttribute(ix, 1));
+    const m = new THREE.Mesh(g, M.hand); m.userData.palm = true; m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false; h.add(m);
+    const handObj = { group: h, mesh: m, left, sx, A: new Float32Array(25), to: new Float32Array(25), pk: null, t: 0 };
     applyHandPose(handObj, pose || "grip");
     return handObj;
   }
-  function applyHandPose(handObj, pose) {
-    const pk = pose || "grip";
-    if (handObj.mergedMesh) {
-      if (handObj.curPose !== pk) { handObj.curPose = pk; handObj.mergedMesh.geometry = bakedHandGeo(handObj.left, pk); }
-      return;
+  // A = [손가락 넷 x (굽힘 셋 + 벌림), 엄지 셋 x (x, y, z)]. 자세가 바뀌면 0.1초쯤 이어 움직임(예전엔 한 장 만에 뚝 바뀜)
+  function applyHandPose(H, pose) {
+    const pk = HAND_POSE[pose] ? pose : "grip", clk = ACT.clk || 0;
+    if (H.pk !== pk) {
+      const P = HAND_POSE[pk], a = H.to, fist = pk === "fist", nade = pk === "nade";
+      for (let i = 0; i < 4; i++) { for (let j = 0; j < 3; j++) a[i * 4 + j] = P.f[i][j]; a[i * 4 + 3] = P.sp[i] || 0; }
+      const tr = P.tr || [[P.t[0] * (fist ? 0.55 : 0.75), fist ? 0.92 : nade ? 0.52 : 0.68, fist ? -0.45 : -0.25], [P.t[1] * 0.7, fist ? 0.45 : 0.32, 0], [P.t[2] * 0.85, fist ? 0.25 : 0.15, 0]];
+      for (let i = 0; i < 9; i++) a[16 + i] = tr[(i / 3) | 0][i % 3];
+      if (H.pk === null) { H.A.set(a); H.live = 2; } else H.live = 1;
+      H.pk = pk; H.t = clk;
     }
-    const P = HAND_POSE[pk] || HAND_POSE.grip, sx = handObj.sx;
-    for (let i = 0; i < 4; i++) {
-      const ch = handObj.fing[i], ang = P.f[i];
-      ch[0].rotation.set(ang[0], (P.sp[i] || 0) * sx, 0);
-      ch[1].rotation.set(ang[1], 0, 0);
-      ch[2].rotation.set(ang[2], 0, 0);
-    }
-    if (P.tr) { for (let i = 0; i < 3; i++) handObj.thumb[i].rotation.set(P.tr[i][0], P.tr[i][1] * sx, P.tr[i][2] * sx); return; }
-    const fist = pose === "fist", nade = pose === "nade";
-    handObj.thumb[0].rotation.set(P.t[0] * (fist ? 0.55 : 0.75), (fist ? 0.92 : nade ? 0.52 : 0.68) * sx, (fist ? -0.45 : -0.25) * sx);
-    handObj.thumb[1].rotation.set(P.t[1] * 0.7, (fist ? 0.45 : 0.32) * sx, 0);
-    handObj.thumb[2].rotation.set(P.t[2] * 0.85, (fist ? 0.25 : 0.15) * sx, 0);
+    if (!H.live) return;
+    let far = 0; const k = 1 - Math.exp(-Math.max(0, Math.min(0.1, clk - H.t)) * 26); H.t = clk;
+    if (H.live === 1) for (let i = 0; i < 25; i++) { H.A[i] += (H.to[i] - H.A[i]) * k; far = Math.max(far, Math.abs(H.to[i] - H.A[i])); }
+    if (far < 0.004) { H.A.set(H.to); H.live = 0; }
+    skinHand(H);
   }
+  function skinHand(H) {
+    const B = handBind(), A = H.A, J = B.JM, m = B.m, v = B.v, [q0, q1, q2] = B.q, RM = B.RM, one = _hOne || (_hOne = new THREE.Vector3(1, 1, 1)), eu = _hE || (_hE = new THREE.Euler());
+    for (let i = 0; i < 5; i++) {
+      const th = i === 4, s = th ? null : HAND_SPEC.f[i], t = HAND_SPEC.t;
+      const d = th ? t.d : _hD; if (!th) { _hD[0] = s.l[0] + s.r * 0.95; _hD[1] = s.l[1] + s.r * 0.85; }
+      for (let j = 0; j < 3; j++) {
+        if (th) eu.set(A[16 + j * 3], A[17 + j * 3], A[18 + j * 3]); else eu.set(A[i * 4 + j], j ? 0 : A[i * 4 + 3], 0);
+        if (j) v.set(0, 0, d[j - 1]); else if (th) v.set(t.p[0], t.p[1], t.p[2]); else v.set(s.x, 0.003, s.z);
+        J[i * 3 + j].compose(v, q0.setFromEuler(eu), one); if (j) J[i * 3 + j].premultiply(J[i * 3 + j - 1]);
+      }
+    }
+    for (let r = 0; r < B.rings.length; r++) {
+      const g = B.rings[r], a = J[g.a].elements; let e = a, x = a[8] * g.za + a[12], y = a[9] * g.za + a[13], z = a[10] * g.za + a[14];
+      if (g.b >= 0) { const b = J[g.b].elements; x += (b[8] * g.zb + b[12] - x) * g.w; y += (b[9] * g.zb + b[13] - y) * g.w; z += (b[10] * g.zb + b[14] - z) * g.w; q0.setFromRotationMatrix(J[g.a]); q1.setFromRotationMatrix(J[g.b]); e = m.makeRotationFromQuaternion(q0.slerp(q1, g.w)).elements; }
+      const o = r * 12; RM[o] = e[0]; RM[o + 1] = e[1]; RM[o + 2] = e[2]; RM[o + 3] = e[4]; RM[o + 4] = e[5]; RM[o + 5] = e[6]; RM[o + 6] = e[8]; RM[o + 7] = e[9]; RM[o + 8] = e[10]; RM[o + 9] = x; RM[o + 10] = y; RM[o + 11] = z;
+    }
+    // 손바닥에서 엄지 뿌리 근처는 엄지를 절반쯤 따라감
+    const T = HAND_SPEC.t.p, te = J[12].elements, g = H.mesh.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, sx = H.sx, bp = B.P, bn = B.N; q2.identity();
+    for (let i = 0, n = B.R.length; i < n; i++) {
+      const o = i * 3, r = B.R[i]; let x = bp[o], y = bp[o + 1], z = bp[o + 2], a = bn[o], b = bn[o + 1], c = bn[o + 2];
+      if (r >= 0) { const k = r * 12, x0 = x, y0 = y, z0 = z, a0 = a, b0 = b, c0 = c; x = RM[k] * x0 + RM[k + 3] * y0 + RM[k + 6] * z0 + RM[k + 9]; y = RM[k + 1] * x0 + RM[k + 4] * y0 + RM[k + 7] * z0 + RM[k + 10]; z = RM[k + 2] * x0 + RM[k + 5] * y0 + RM[k + 8] * z0 + RM[k + 11]; a = RM[k] * a0 + RM[k + 3] * b0 + RM[k + 6] * c0; b = RM[k + 1] * a0 + RM[k + 4] * b0 + RM[k + 7] * c0; c = RM[k + 2] * a0 + RM[k + 5] * b0 + RM[k + 8] * c0; }
+      else if (B.tw[i] > 0) { const w = B.tw[i] * 0.0085; x += te[8] * w; y += te[9] * w; z += te[10] * w; }   // 두덩이 엄지 쪽으로 볼록
+      P[o] = x * sx; P[o + 1] = y; P[o + 2] = z; N[o] = a * sx; N[o + 1] = b; N[o + 2] = c;
+    }
+    const W = B.W, S = H.wb || (H.wb = new Float32Array(W.length * 6));
+    for (let i = 0; i < W.length; i++) { const o = W[i] * 3, k = i * 6; S[k] = P[o]; S[k + 1] = P[o + 1]; S[k + 2] = P[o + 2]; S[k + 3] = N[o]; S[k + 4] = N[o + 1]; S[k + 5] = N[o + 2]; }
+    if (H.ax) { const t = H.ax; H.wx = 9; bendWrist(H, t[0], t[1], t[2]); }
+    g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
+  }
+  // 손목 휨: (ax, ay, az) = 손 좌표에서 본 아래팔 방향. 손바닥 뒤쪽이 공처럼 튀어나오지 않게 장갑 목과 한 줄로 이음(손목이 1도 넘게 움직인 때만 계산)
+  function bendWrist(H, ax, ay, az) {
+    const t = H.ax || (H.ax = [0, 0, 1]);
+    if (Math.abs(ax - t[0]) + Math.abs(ay - t[1]) + Math.abs(az - t[2]) < 0.018 && H.wx !== 9) return;
+    H.wx = 0; t[0] = ax; t[1] = ay; t[2] = az;
+    const W = handBind().W, S = H.wb, g = H.mesh.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, l = Math.hypot(ax, ay), nx = l > 1e-4 ? -ay / l : 1, ny = l > 1e-4 ? ax / l : 0, th = Math.min(1.25, Math.atan2(l, az));
+    for (let i = 0; i < W.length; i++) {
+      const o = W[i] * 3, k = i * 6, z0 = S[k + 2]; let w = Math.max(0, Math.min(1, (0.02 - z0) / 0.034)); w = w * w * (3 - 2 * w);
+      const c = Math.cos(th * w), s = Math.sin(th * w), c1 = 1 - c;
+      for (let q = 0; q < 6; q += 3) {
+        const x = S[k + q], y = S[k + q + 1], z = S[k + q + 2], d = (nx * x + ny * y) * c1, X = x * c + ny * z * s + nx * d, Y = y * c - nx * z * s + ny * d, Z = z * c + (nx * y - ny * x) * s;
+        if (q) { N[o] = X; N[o + 1] = Y; N[o + 2] = Z; } else { P[o] = X; P[o + 1] = Y; P[o + 2] = Z; }
+      }
+    }
+    g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
+  }
+  let _hOne = null, _hE = null;
+  const _hD = [0, 0];
   // pose: grip(손잡이) · fore(총열 덮개 받침) · fist(주먹) · nade(수류탄 감싸기)
   function buildArm(parent, hand, elbow, left, pose) {
     const M = getArmMat();
@@ -4594,12 +4807,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 12/22 BK '총열에 손이 왜 완벽하게 안 붙지?': 손가락 각도 하나를 여섯 총이 같이 쓰니 손끝만 닿고 손바닥이 떴음 → 총마다 표면을 재서 맞춘 값.
   // p = 쥐는 자리, al = 손가락 방향, pa = 손바닥이 보는 쪽, f = 손가락 넷의 마디 굽힘, tr = 엄지 세 마디. 총 모양이 바뀌면 tools/isle_grip_fit.mjs 로 다시 잼
   const LEFT_GRIP = {
-    rifle: { p: [0.0393, -0.0045, -0.3145], al: [0.824, -0.301, -0.479], pa: [0.343, 0.939, 0], f: [[1.23, 0.12, 1.08], [1.45, 0.28, 0.54], [1.45, 0.56, 0.08], [1.45, 0.6, 0.08]], tr: [[0.2, -0.9, 0], [0.2, -0.2, 0], [0, -0.1, 0]] },
-    smg: { p: [0.0415, 0.0167, -0.2013], al: [0.921, -0.187, -0.343], pa: [0.199, 0.98, 0], f: [[1.39, 0.52, 0.08], [1.45, 0.68, 0.08], [1.45, 0.72, 0.08], [1.45, 0.7, 0.08]], tr: [[-0.1, 0.6, 0], [0.7, -0.5, 0], [0.6, -0.25, 0]] },
-    battle: { p: [0.0372, 0.0095, -0.285], al: [0.824, -0.301, -0.479], pa: [0.343, 0.939, 0], f: [[1.19, 0.12, 1.1], [1.45, 0.12, 1.1], [1.45, 0.58, 0.08], [1.45, 0.64, 0.08]], tr: [[0.2, -0.9, 0], [0, -0.1, 0], [0, -0.05, 0]] },
-    carbine: { p: [0.0492, -0.1326, -0.2098], al: [0.78, -0.158, -0.605], pa: [0.199, 0.98, 0], f: [[1.45, 0.52, 0.08], [1.45, 0.74, 0.08], [1.45, 1.04, 0.08], [1.45, 1.54, 0.08]], tr: [[0.5, -0.1, 0], [0.7, -0.3, 0], [0.1, -0.15, 0]] },
-    shotgun: { p: [0.0413, -0.0151, -0.3195], al: [0.921, -0.187, -0.343], pa: [0.199, 0.98, 0], f: [[1.37, 0.12, 1.1], [1.45, 0.6, 0.38], [1.45, 0.72, 0.08], [1.45, 0.58, 0.08]], tr: [[-0.2, -0.9, 0], [0.4, -0.3, 0], [0, -0.15, 0]] },
-    sniper: { p: [0.0664, -0.1028, -0.3651], al: [0.921, -0.187, -0.343], pa: [0.199, 0.98, 0], f: [[1.27, 0.12, 1.1], [1.45, 0.4, 0.08], [1.45, 0.5, 0.08], [1.45, 0.5, 0.08]], tr: [[-0.1, -0.5, 0], [0.6, -0.4, 0], [0, -0.2, 0]] },
+    rifle: { p: [0.0012, 0.0127, -0.3231], al: [0.314, -0.439, -0.841], pa: [0.813, 0.582, 0], f: [[0.19, 0.12, 0.08], [0.17, 0.12, 0.08], [0.59, 0.18, 1.1], [0.93, 0.12, 1.1]], tr: [[0.9, -0.1, 0], [0.3, -0.1, 0], [0, -0.05, 0]] },
+    smg: { p: [0.0072, 0.0191, -0.2244], al: [0.43, -0.327, -0.841], pa: [0.605, 0.796, 0], f: [[0.71, 0.12, 0.08], [0.71, 1.1, 0.08], [0.79, 0.12, 1.1], [1.17, 0.12, 1.1]], tr: [[0.9, 0.1, 0], [0.5, -0.3, 0], [0.1, -0.15, 0]] },
+    battle: { p: [0.0044, 0.0231, -0.3406], al: [0.314, -0.439, -0.841], pa: [0.813, 0.582, 0], f: [[0.55, 0.12, 0.08], [0.49, 0.88, 0.8], [0.41, 1.14, 0.36], [0.59, 0.12, 1.1]], tr: [[0.9, -0.1, 0], [0.3, -0.1, 0], [0, -0.05, 0]] },
+    carbine: { p: [0.0074, 0.0078, -0.3101], al: [0.314, -0.439, -0.841], pa: [0.813, 0.582, 0], f: [[0.29, 0.12, 1.1], [0.49, 0.3, 1.1], [0.97, 0.12, 1.1], [1.43, 0.12, 1.1]], tr: [[1.2, 0.1, 0], [0.2, -0.6, 0], [-0.2, -0.3, 0]] },
+    shotgun: { p: [0.0036, -0.0092, -0.3576], al: [0.376, -0.388, -0.841], pa: [0.717, 0.697, 0], f: [[0.35, 0.12, 0.08], [0.37, 0.8, 0.8], [0.65, 0.12, 1.1], [1.07, 0.12, 1.1]], tr: [[0.7, 0.2, 0], [0, -0.6, 0], [0, -0.3, 0]] },
+    sniper: { p: [0.0011, -0.0103, -0.4381], al: [0.314, -0.439, -0.841], pa: [0.813, 0.582, 0], f: [[0.01, 0.12, 0.08], [0.09, 0.12, 1.1], [0.21, 0.56, 0.08], [0.65, 0.12, 0.88]], tr: [[1, 0.3, 0], [0.2, -0.6, 0], [-0.1, -0.3, 0]] },
   };
   for (const id of Object.keys(LEFT_GRIP)) HAND_POSE["fore_" + id] = { f: LEFT_GRIP[id].f, tr: LEFT_GRIP[id].tr, sp: HAND_POSE.fore.sp };
   // 기존 모델의 팔(남색)은 떼고, 손이 있던 자리에 우리 팔을 붙임. 총구 끝은 실제 총 끝 꼭짓점으로 계산
@@ -4783,13 +4996,15 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const g = new THREE.Group();
       const m = new THREE.Mesh(geo(len), mat); m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false;
       g.add(m);
-      if (cuff && !isLowDev()) {
-        // 12/22 소매 끝을 손목 앞 5cm 에서 끊고 그 사이는 장갑 목(소매가 손을 덮어 손 모양이 안 보이던 것)
-        const gl = new THREE.Mesh(aGeo("fpGaunt" + (LIGHT ? 0 : 1), () => {
-          const pts = [[0.0262, -0.066], [0.0268, -0.03], [0.0262, -0.006], [0.0262, 0.004], [0.022, 0.016], [0.013, 0.024], [0, 0.0265]].map(q => new THREE.Vector2(q[0], q[1])), q = new THREE.LatheGeometry(pts, LIGHT ? 12 : 18); q.rotateX(Math.PI / 2); return q; }), M.glove);
+      if (!cuff) { m.scale.z = 1.9; m.position.z = -len * 0.9; }   // 12/22 윗팔은 어깨 뒤로 더 길게: 팔을 뻗을 때(핸들·저격) 어깨 쪽 뚫린 단면이 화면에 보이던 것
+      if (cuff) {
+        // 12/22 소매 끝을 손목 앞 9cm 에서 끊고 그 사이는 장갑 목(사수 눈에 장갑·손목이 먼저 보이게)
+        const gl = new THREE.Mesh(gauntGeo(), M.hand);
         gl.position.z = len; gl.castShadow = false; gl.receiveShadow = false; gl.frustumCulled = false; g.add(gl);
+      }
+      if (cuff && !isLowDev()) {
         const cf = new THREE.Mesh(aGeo("fpCuff", () => new THREE.TorusGeometry(0.0305, 0.0066, LIGHT ? 7 : 10, LIGHT ? 16 : 22)), M.cuff);
-        cf.position.z = len - 0.056; cf.frustumCulled = false; g.add(cf); meshes.push(cf);
+        cf.position.z = len - 0.092; cf.frustumCulled = false; g.add(cf); meshes.push(cf);
         const cap = new THREE.Mesh(aGeo("fpCap", () => new THREE.CircleGeometry(0.044, 16)), M.capDark);
         cap.position.z = 0.001; cap.frustumCulled = false; g.add(cap);
       }
@@ -4806,7 +5021,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const palm = new THREE.Vector3(-sx, 0, 0).addScaledVector(along, sx * along.x).normalize();
       // 윗팔·아래팔 둥근 주름 소매 부착(약한 기기는 아래팔 1메시만, 윗팔은 화면 밖이라 생략해 그리기 호출 절감)
       if (!isLowDev()) attachSeg(ua, fa, l => sleeveGeo("ua" + S, l * 1.04, 0.048, 0.042, false), M.sleeve, false);
-      attachSeg(fa, hd, l => sleeveGeo("fa" + S, Math.max(0.14, l - (isLowDev() ? 0.015 : 0.05)), 0.042, 0.030, true), M.sleeve, true);
+      attachSeg(fa, hd, l => sleeveGeo("fa" + S, Math.max(0.12, l - 0.086), 0.042, 0.030, true), M.sleeve, true);
       // 관절 장갑 손 부착(로컬 +z = along, -y = palm 로 정렬)
       const handObj = buildSculptedHand(left, left ? "fore" : "trig");
       const hGrp = handObj.group;
@@ -5041,6 +5256,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     // 손가락: 자세별 굽힘(관절 장갑 손 handObj 또는 기존 스켈레톤 손가락 뼈)
     if (a.handObj) {
       applyHandPose(a.handObj, mk.pose || "grip");
+      const ax = _v3.copy(axis).applyQuaternion(a.handObj.group.getWorldQuaternion(_q1).invert()); bendWrist(a.handObj, ax.x, ax.y, ax.z);
     } else {
       const n = _v3.crossVectors(along, palm).normalize(), cv = CURL[mk.pose] || CURL.wrap;
       a.fing.forEach((ch, fi) => ch.forEach((b, j) => { b.getWorldQuaternion(_q2).premultiply(_q1.setFromAxisAngle(n, cv[fi][j])); setWQ(b, _q2); }));
@@ -5054,8 +5270,44 @@ vec3 sbForm(vec3 c, vec3 c0) {
       });
     }
   }
+  // 12/22 1인칭 운전 손(눈가림 평가 '오토바이에 손이 없다'): 걸을 때 쓰는 팔 뼈대를 그대로 써서 핸들·운전대를 잡고 조향대로 같이 돎(새 모델 없음)
+  // 자리 = 차 좌표(m, 앞 -z). 오토바이 손잡이 가운데·지프 운전대(가운데 C, 고리 반지름 r, 사수 쪽 법선 n)는 모델에서 잰 값(island-veh.js SPEC 과 같은 크기)
+  const DRIVE = { cut: { id: 0, h: 9 }, moto: { R: [0.485, 1.178, -0.262], L: [-0.478, 1.127, -0.258] }, jeep: { C: [-0.31, 1.451, -0.3155], r: 0.196, a: 0.42, k: 0.85, sp: 0.77, cp: 0.64, up: 0.024 } };
+  let DRV = null;
+  function driveHands(r, v) {
+    if (!DRV) { const mk = () => ({ o: new THREE.Object3D(), along: new THREE.Vector3(), palm: new THREE.Vector3(), pose: "bar" }); DRV = { R: mk(), L: mk(), q: new THREE.Quaternion(), qs: new THREE.Quaternion(), e: new THREE.Euler(), n: new THREE.Vector3(), p: new THREE.Vector3(), poR: new THREE.Vector3(), poL: new THREE.Vector3() }; }
+    const D = DRV, V = window.ISLE_VEH, P = V && V.pose ? V.pose(v.id) : null, moto = v.kind === "moto", stv = P ? P.steer : v.steer || 0;
+    D.e.set(P ? P.pitch : 0, v.yaw, P ? P.roll : 0, "YXZ"); D.q.setFromEuler(D.e);
+    const B = V && V.BAR;
+    if (moto) D.qs.setFromAxisAngle(D.n.set(0, 1, 0), stv * (B ? B.k : 0)); else D.qs.setFromAxisAngle(D.n.set(0, 0.612, 0.791), stv * DRIVE.jeep.k);
+    for (let i = 0; i < 2; i++) {
+      const m = i ? D.L : D.R, sx = i ? -1 : 1, p = m.o.position;
+      if (moto) {
+        const g = i ? DRIVE.moto.L : DRIVE.moto.R, bx = B ? B.px : 0, bz = B ? B.pz : 0;
+        p.set(g[0] - bx, g[1], g[2] - bz).applyQuaternion(D.qs); p.x += bx; p.z += bz;
+        m.along.set(-0.1 * sx, -0.42, -0.9).normalize(); m.palm.set(0, -0.9, 0.42).normalize(); p.y += 0.012; m.pose = "bar";
+      } else {
+        const J = DRIVE.jeep, c = Math.cos(J.a) * sx, s = Math.sin(J.a);   // 고리 위 자리: 옆으로 c, 고리 면 안의 위로 s
+        p.set(c * J.r, s * J.r * 0.791, -s * J.r * 0.612); m.palm.copy(p).normalize(); m.along.copy(m.palm).multiplyScalar(J.sp).addScaledVector(D.n, -J.cp); m.palm.multiplyScalar(-J.cp).addScaledVector(D.n, -J.sp);   // 손바닥은 사수 쪽 바깥 모서리에, 손가락은 바깥 테를 넘어 앞으로
+        p.addScaledVector(m.palm, -J.up).applyQuaternion(D.qs); p.x += J.C[0]; p.y += J.C[1]; p.z += J.C[2]; m.pose = "wheel";
+      }
+      p.applyQuaternion(D.q); p.x += v.x; p.y += v.y; p.z += v.z;
+      m.o.quaternion.copy(D.q).multiply(D.qs); m.o.updateMatrixWorld(true);
+    }
+    // 어깨는 고개가 아니라 몸(차)에 붙임: 고개를 돌려도 손이 핸들에 남음
+    camera.updateMatrixWorld(true);
+    const cq = _q1.copy(camera.quaternion).invert(), sl = S.VEH[v.kind].seats[0], s = r.R.sh;
+    r.root.quaternion.copy(cq).multiply(D.q).multiply(_q2.setFromAxisAngle(D.n.set(0, 1, 0), Math.PI));
+    D.p.set(sl[0] + 0.21 + s.x * FP_S, sl[1] + (moto ? 0.53 : 0.5) - s.y * FP_S, sl[2] + (moto ? 0.2 : 0.3) + s.z * FP_S).applyQuaternion(D.q); D.p.x += v.x; D.p.y += v.y; D.p.z += v.z;
+    r.root.position.copy(camera.worldToLocal(D.p)); r.root.visible = true; r.root.updateMatrixWorld(true);
+    cq.multiply(D.q); D.poR.copy(POLE_R).applyQuaternion(cq); D.poL.copy(POLE_L).applyQuaternion(cq); r.drv = 1;
+    solveArm(r.R, D.R, D.poR, false); solveArm(r.L, D.L, D.poL, false);
+  }
   function updateFpRig() {
     const r = fpRig; if (!r) return;
+    const f = player, v = f && f.alive && !f.downed && f.veh >= 0 && f.seat === 0 && !driveTP && !spectate && winOrbitT <= 0 ? st.vehicles[f.veh] : null;
+    if (v && v.alive) { driveHands(r, v); return; }
+    if (r.drv) { r.drv = 0; r.root.rotation.set(0, Math.PI, 0); }
     const ik = vm && vm.userData.ik;
     r.root.visible = !!(ik && vm.visible);
     if (!r.root.visible) return;
@@ -5081,20 +5333,21 @@ vec3 sbForm(vec3 c, vec3 c0) {
   const ARM_DROP = { x: 0.03, y: 0.14, z: 0.06, ly: -0.07, lz: -0.03, lrx: 0.14 };   // 어깨 내림 · 장전 중 총 내림(ly·lz·lrx)
   // 12/22 손 보이기(눈가림 평가 '평소엔 손 없이 총만 떠 있음'): 허리 자세(조준 아님)에 더하는 총 자세 [x, y, z, rx, ry, rz]. d = 기본, 총 이름 = 그 총만.
   const HIP0 = [0, 0, 0, 0, 0, 0];
-  const HIP = { pc: { d: [-0.02, 0.025, -0.035, 0, 0, 0], pistol: [-0.05, 0.05, -0.1, 0, 0, 0], revolver: [-0.05, 0.05, -0.1, 0, 0, 0] }, ph: { d: [0, 0, 0, 0, 0, 0], sniper: [0.04, -0.05, -0.18, 0, 0, 0], fist: [0.03, -0.06, 0, 0, 0, 0], pistol: [0.05, -0.035, -0.14, 0, 0, 0], revolver: [0.05, -0.035, -0.14, 0, 0, 0] } };   // 12/22 폰: 저격총은 더 멀리·아래로(오른쪽 버튼 밑을 덜 덮음), 맨주먹은 체력 막대 아래로
-  const MAG_REL = { low: [0.06, -0.24, 0.1], up: [-0.04, 0, -0.2, -0.03, 0.05, -0.14] };   // 12/22 탄창 갈기(파도·물총새·너울·벌떼)가 화면 안에서 보이게: 손이 내려가는 깊이 · 장전 중 총을 덜 내리는 자세
+  const HIP = { pc: { d: [-0.055, 0.015, 0.13, 0, 0.1, -0.06], pistol: [-0.05, 0.05, -0.1, 0, 0, 0], revolver: [-0.05, 0.05, -0.1, 0, 0, 0] }, ph: { d: [-0.02, 0, 0.1, 0, 0.08, -0.05], sniper: [0, -0.02, 0.03, 0, 0.1, -0.04], fist: [0.03, -0.06, 0, 0, 0, 0], pistol: [0.05, -0.035, -0.14, 0, 0, 0], revolver: [0.05, -0.035, -0.14, 0, 0, 0] } };   // 12/22 긴 총: 몸 쪽으로 13cm 당기고 총구를 안쪽으로 돌림 → 총열을 받친 왼손이 크게 보이고 개머리는 화면 밖(상용 1인칭 자세). 폰: 권총·저격은 오른쪽 버튼 밑을 덜 덮게, 맨주먹은 체력 막대 아래로
+  const MAG_REL = { low: [0.02, -0.25, 0.08], up: [-0.04, 0, -0.2, -0.03, 0.05, -0.14] };   // 12/22 탄창 갈기(파도·물총새·너울·벌떼)가 화면 안에서 보이게: 손이 내려가는 깊이 · 장전 중 총을 덜 내리는 자세
   // 12/22 폰 장전(가로로 긴 화면은 아래가 일찍 잘리고, 가운데 아래엔 체력·탄 숫자가 있음): 장전 중 총 자세에 더하는 값 up [rx, ry, rz, x, y, z] · 새 탄을 꺼내러 내려가는 손 깊이 low. 그림만(장전 시간·판 계산 그대로)
-  const REL_LOW = { pistol: [-0.12, -0.36, 0.14], shotgun: [-0.1, -0.4, 0.22], revolver: [-0.1, -0.38, 0.2], sniper: [-0.1, -0.4, 0.2] };   // PC 값(예전 그대로, 매 그림 새 배열을 만들지 않게 밖으로)
+  const SHELL_AT = [0.005, 0.013, -0.041];
+  const REL_LOW = { pistol: [-0.12, -0.36, 0.14], shotgun: [-0.05, -0.145, 0.04], revolver: [-0.1, -0.38, 0.2], sniper: [-0.1, -0.32, 0.16] };   // PC 값(예전 그대로, 매 그림 새 배열을 만들지 않게 밖으로)
   const REL_PH = {
     mag: { up: [-0.12, 0, -0.2, 0.09, 0.13, -0.23], low: [0.04, -0.25, 0.08] },
     carbine: { up: [-0.12, 0, -0.2, 0.09, 0.21, -0.26], low: [0.04, -0.25, 0.08] },   // 물총새는 탄창이 길고 뒤에 있어 더 들어 올림(총 이름 = 그 총만, 없으면 종류 값)
     pistol: { up: [-0.2, -0.14, 0, 0.13, 0.03, -0.08], low: [-0.04, -0.12, 0.06] },
     revolver: { up: [-0.1, -0.1, 0, 0.13, -0.01, -0.08], low: [-0.04, -0.1, 0.07] },
-    shotgun: { up: [-0.06, -0.1, 0, 0.08, 0.07, -0.1], low: [-0.06, -0.2, 0.14] },
+    shotgun: { up: [-0.06, -0.1, 0, 0.08, 0.07, -0.1], low: [-0.05, -0.15, 0.05], al: [0.45, 0.45, -0.77] },
     sniper: { up: [0, -0.12, 0, 0.09, 0, 0.28], low: [-0.06, -0.22, 0.12] },
   };
   const BOLT_DUR = { pistol: 0.09, smg: 0.06, rifle: 0.075, carbine: 0.07, battle: 0.09, revolver: 0.13 };   // 12/21 한 발마다 노리쇠·슬라이드 왕복 시간(초)
-  const ACT = { armK: 0, relOn: false, relT: 0, relDur: 1, relW: null, relNeed: 1, relU: 0, relFade: 0, cue: 0, cycT: -1, cycW: null, boltT: -1, boltW: null, pickT: 0, healK: 0, healT: 0, tapeT: 0, aimT: -1, throwT: 0, punchN: 0, punchHook: false };
+  const ACT = { clk: 0, armK: 0, relOn: false, relT: 0, relDur: 1, relW: null, relNeed: 1, relU: 0, relFade: 0, cue: 0, cycT: -1, cycW: null, boltT: -1, boltW: null, pickT: 0, healK: 0, healT: 0, tapeT: 0, aimT: -1, throwT: 0, punchN: 0, punchHook: false };
   const ACT_CUES = {
     mag: [[0.17, "magOut"], [0.585, "magIn"], [0.8, "bolt"]],
     pistol: [[0.09, "magOut"], [0.56, "magIn"], [0.8, "bolt"]],
@@ -5121,8 +5374,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
   const PROP = {};
   function prop(k) {
     if (PROP[k]) return PROP[k];
-    const kit = gunKit(false), tmp = new THREE.Group(), BR = "#b8913f", RED = "#8e2a22", WH = "#e6e1d3";
-    if (k === "shell") { kit.tube(0.0105, 0.0105, 0.05, "poly", RED, 0, 0, -0.004, 12); kit.tube(0.0113, 0.0113, 0.012, "metal", BR, 0, 0, 0.026, 12); }
+    const kit = gunKit(false), tmp = new THREE.Group(), BR = "#d2a546", RED = "#c23527", WH = "#e6e1d3";
+    if (k === "shell") { kit.tube(0.0118, 0.0118, 0.054, "poly", RED, 0, 0, -0.006, 12); kit.tube(0.0126, 0.0126, 0.013, "metal", BR, 0, 0, 0.0265, 12); }
     else if (k === "loader") {   // 빠른 장전기: 6발 고리 + 뒤 손잡이
       for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 2; kit.tube(0.0042, 0.0042, 0.03, "metal", BR, Math.cos(a) * 0.0125, Math.sin(a) * 0.0125, -0.012, 8); kit.tube(0.0026, 0.0042, 0.006, "metal", "#8d8a80", Math.cos(a) * 0.0125, Math.sin(a) * 0.0125, -0.03, 8); }
       kit.tube(0.02, 0.02, 0.008, "poly", "#2b2d2f", 0, 0, 0.007, 16); kit.tube(0.007, 0.006, 0.02, "poly", "#2b2d2f", 0, 0, 0.02, 10);
@@ -5169,12 +5422,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const Ral = R ? [R.along0.x, R.along0.y, R.along0.z] : [0, 0, -1], Rpl = R ? [R.palm0.x, R.palm0.y, R.palm0.z] : [-1, 0, 0];
     let pose = [0, 0, 0, 0, 0, 0];
     if (kind === "mag" && mi) {
-      const G = [-0.019, mi.y - mi.len * 0.55, mi.z - mi.curve * 0.3], OUT = v3(G, [-0.012, -mi.len * 0.95 - 0.03, 0.03]), LOW = v3(G, MOBILE ? (REL_PH[ACT.relW] || REL_PH.mag).low : MAG_REL.low);
+      const G = [-0.019, mi.y - mi.len * 0.55, mi.z - mi.curve * 0.3], OUT = v3(G, [-0.012, -mi.len * 0.95 - 0.03, 0.03]), OUTN = v3(G, [-0.004, -mi.len * 0.5 - 0.02, 0.012]), LOW = v3(G, MOBILE ? (REL_PH[ACT.relW] || REL_PH.mag).low : MAG_REL.low);   // 12/22 손이 총에서 떨어져 있는 동안을 짧게: 새 탄창을 바로 가져와 넣는 입구 앞에서 맞춤
       const CH = ch ? [ch.x + (ch.x > 0.005 ? 0.012 : 0), ch.y + (ch.x > 0.005 ? 0.004 : 0.012), ch.z + 0.012] : v3(L0, [0, 0.05, 0.1]), CHB = ch ? v3(CH, [0, 0, ch.slide]) : CH;
       const side = ch && ch.x > 0.005;   // 장전 손잡이가 오른쪽(왼손이 총 위로 넘어감) / 위(바로 잡음)
       // 장전 손잡이: 위(벌떼) = 왼손이 바로 당김 / 오른쪽(파도·물총새·너울) = 오른손이 손잡이를 놓고 넘어가 당김(왼팔이 화면을 가로지르지 않게)
-      const lp = side ? trk(u, [[0, L0], [0.12, G], [0.2, OUT], [0.3, LOW], [0.38, LOW], [0.5, OUT], [0.6, G], [0.63, v3(G, [0, 0.006, 0])], [0.66, G], [0.76, L0]])
-        : trk(u, [[0, L0], [0.12, G], [0.2, OUT], [0.3, LOW], [0.38, LOW], [0.5, OUT], [0.6, G], [0.63, v3(G, [0, 0.006, 0])], [0.66, G], [0.72, CH], [0.79, CHB], [0.81, CHB], [0.9, L0]]);
+      const lp = side ? trk(u, [[0, L0], [0.12, G], [0.2, OUT], [0.26, LOW], [0.285, LOW], [0.36, OUT], [0.5, OUTN], [0.6, G], [0.63, v3(G, [0, 0.006, 0])], [0.66, G], [0.76, L0]])
+        : trk(u, [[0, L0], [0.12, G], [0.2, OUT], [0.26, LOW], [0.285, LOW], [0.36, OUT], [0.5, OUTN], [0.6, G], [0.63, v3(G, [0, 0.006, 0])], [0.66, G], [0.72, CH], [0.79, CHB], [0.81, CHB], [0.9, L0]]);
       const MAL = [0.25, 0.45, -1], MPL = [1, -0.05, 0.1], CAL = [0.25, -0.35, -1], CPL = [0, -1, 0.2];
       const la = side ? trk(u, [[0, Lal], [0.1, MAL], [0.66, MAL], [0.74, Lal]]) : trk(u, [[0, Lal], [0.1, MAL], [0.66, MAL], [0.71, CAL], [0.82, CAL], [0.9, Lal]]);
       const lpm = side ? trk(u, [[0, Lpl], [0.1, MPL], [0.66, MPL], [0.74, Lpl]]) : trk(u, [[0, Lpl], [0.1, MPL], [0.66, MPL], [0.71, CPL], [0.82, CPL], [0.9, Lpl]]);
@@ -5188,7 +5441,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (mag) {   // 탄창: 0.14~0.6 은 손에 붙음(손이 화면 밖일 땐 숨김 = 새 탄창으로 바뀜)
         const on = u > 0.135 && u < 0.6;
         if (on) { mag.position.set((lp[0] - G[0]) * w, (lp[1] - G[1]) * w, (lp[2] - G[2]) * w); mag.rotation.x = -0.25 * smo((G[1] - lp[1]) / 0.2) * w; }
-        mag.visible = !(u > 0.295 && u < 0.385);
+        mag.visible = !(u > 0.25 && u < 0.29);
       }
       if (bolt && ch) bolt.position.z = trk(u, [[0, [0]], [0.72, [0]], [0.79, [ch.slide]], [0.805, [ch.slide]], [0.815, [0]]])[0] * w;
       pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.1, [0.2, 0.08, -0.42, -0.05, 0.035, 0.02]], [0.6, [0.2, 0.08, -0.42, -0.05, 0.035, 0.02]], [0.64, [0.24, 0.08, -0.5, -0.05, 0.05, 0.02]], [0.7, side ? [0.1, 0.25, 0.5, -0.06, 0.0, -0.16] : [0.12, 0.1, -0.1, -0.06, 0.03, -0.03]], [0.82, side ? [0.1, 0.25, 0.5, -0.06, 0.0, -0.16] : [0.12, 0.1, -0.1, -0.06, 0.03, -0.03]], [0.95, [0, 0, 0, 0, 0, 0]]]);
@@ -5208,18 +5461,19 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (bolt && ch) bolt.position.z = trk(u, [[0, [0]], [0.7, [0]], [0.78, [ch.slide]], [0.79, [ch.slide]], [0.8, [0]]])[0] * w;
       pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.08, [0.3, 0.3, 0.3, -0.08, 0.11, -0.04]], [0.62, [0.28, 0.3, 0.3, -0.08, 0.11, -0.04]], [0.7, [0.05, 0.4, 0.15, -0.04, 0.04, -0.24]], [0.82, [0.05, 0.4, 0.15, -0.04, 0.04, -0.24]], [0.95, [0, 0, 0, 0, 0, 0]]]);
     } else if (kind === "shotgun" && info.port) {
-      const P = [0, info.port.y - 0.012, info.port.z], AP = v3(P, [-0.01, -0.07, 0.03]), IN = v3(P, [0, 0.02, -0.03]), LOW = v3(L0, MOBILE ? REL_PH.shotgun.low : REL_LOW.shotgun);
+      const P = [0, info.port.y - 0.012, info.port.z], AP = v3(P, [-0.01, -0.07, 0.03]), IN = v3(P, [0, 0.02, -0.03]), LOW = v3(P, MOBILE ? REL_PH.shotgun.low : REL_LOW.shotgun);
       const n = Math.max(1, Math.min(5, ACT.relNeed)), a0 = 0.1, a1 = 0.84, span = (a1 - a0) / n;
       let lp = L0, la = Lal, lpm = Lpl, shell = false;
-      const SAL = [0.05, 0.2, -1], SPL = [0.15, 1, 0];
+      const SAL = MOBILE ? REL_PH.shotgun.al : [0.05, 0.2, -1], SPL = [0.15, 1, 0];
       if (u < a0) { const t = u / a0; lp = trk(t, [[0, L0], [1, LOW]]); }
       else if (u < a1) {
         const i = Math.floor((u - a0) / span), t = (u - a0 - i * span) / span;
-        lp = trk(t, [[0, LOW], [0.35, AP], [0.6, IN], [0.68, IN], [1, LOW]]); la = SAL; lpm = SPL; shell = t < 0.62;
+        lp = trk(t, [[0, LOW], [0.3, AP], [0.56, IN], [0.64, IN], [0.88, LOW], [1, LOW]]); la = SAL; lpm = SPL; shell = t < 0.6 || (t > 0.86 && i < n - 1);
         if (ACT.cueShell !== i && t >= 0.55) { ACT.cueShell = i; const A = AUD(); A && A.foley && A.foley("shell"); }
       } else { const t = (u - a1) / (1 - a1); lp = trk(t, [[0, LOW], [0.3, L0], [0.45, v3(L0, [0, 0, info.pump ? info.pump.slide : 0.07])], [0.62, L0]]); }
       if (u < a1 && u >= a0) { mkSet(L, lp, la, lpm, w); } else mkSet(L, lp, Lal, Lpl, w);
-      if (shell && L && w > 0.5) { L.pose = "mag"; propOn("shell", L.o, 0, 0.012, -0.012); }   // 산탄 한 발은 손가락을 오므려 쥠
+      if (L && w > 0.5 && u > a0 * 0.5 && u < a1) L.pose = "pinch";
+      if (shell && L && w > 0.5) propOn("shell", L.o, SHELL_AT[0], SHELL_AT[1], SHELL_AT[2]);   // 12/22 산탄 한 발은 엄지·검지·중지 끝으로 집음(손끝 앞으로 반쯤 나와 보이게)
       if (bolt && info.pump && u > a1) bolt.position.z = (lp[2] - L0[2]) * w;
       pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.1, [0.2, 0.1, -0.85, -0.06, 0.07, -0.02]], [0.84, [0.2, 0.1, -0.85, -0.06, 0.07, -0.02]], [0.9, [0.05, 0, 0, 0, 0, 0]], [1, [0, 0, 0, 0, 0, 0]]]);
       if (u > a0 && u < a1) { const t = ((u - a0) % span) / span; pose[0] += 0.025 * Math.sin(Math.min(1, Math.max(0, (t - 0.55) / 0.15)) * Math.PI); }
@@ -5241,10 +5495,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
       mkSet(R, rp, trk(u, [[0, Ral], [0.08, RAL], [0.85, RAL], [0.94, Ral]]), trk(u, [[0, Rpl], [0.08, RPL], [0.85, RPL], [0.94, Rpl]]), w);
       if (bolt) { const bz = (rp[2] - K[2]), by_ = (rp[1] - K[1]); bolt.position.set(0, u > 0.08 && u < 0.86 ? Math.max(0, by_) * w : 0, u > 0.12 && u < 0.84 ? Math.max(0, bz) * w : 0); }
       const ld = info.load || { y: K[1] + 0.03, z: K[2] - 0.05 }, TOP = [0.004, ld.y + 0.05, ld.z + 0.01], SEAT = [0.004, ld.y + 0.012, ld.z + 0.01], LOW = v3(L0, MOBILE ? REL_PH.sniper.low : REL_LOW.sniper);
-      const lp = trk(u, [[0, L0], [0.16, L0], [0.28, LOW], [0.36, LOW], [0.45, TOP], [0.54, SEAT], [0.58, SEAT], [0.66, v3(TOP, [-0.05, 0.02, 0])], [0.76, L0]]);
+      const lp = trk(u, [[0, L0], [0.19, L0], [0.28, LOW], [0.31, LOW], [0.42, TOP], [0.54, SEAT], [0.58, SEAT], [0.66, v3(TOP, [-0.05, 0.02, 0])], [0.76, L0]]);
       const LAL = [0.1, -0.2, -1], LPL = [0, -1, 0];
-      mkSet(L, lp, trk(u, [[0, Lal], [0.32, Lal], [0.42, LAL], [0.6, LAL], [0.7, Lal]]), trk(u, [[0, Lpl], [0.32, Lpl], [0.42, LPL], [0.6, LPL], [0.7, Lpl]]), w);
-      if (u > 0.34 && u < 0.6 && L && w > 0.5) propOn("clip", L.o, 0, -0.006, 0.0);
+      mkSet(L, lp, trk(u, [[0, Lal], [0.29, Lal], [0.38, LAL], [0.6, LAL], [0.7, Lal]]), trk(u, [[0, Lpl], [0.29, Lpl], [0.38, LPL], [0.6, LPL], [0.7, Lpl]]), w);
+      if (u > 0.29 && u < 0.6 && L && w > 0.5) propOn("clip", L.o, 0, -0.006, 0.0);
       pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.1, [0.04, 0.22, 0.3, -0.05, -0.05, -0.36]], [0.84, [0.04, 0.22, 0.3, -0.05, -0.05, -0.36]], [0.95, [0, 0, 0, 0, 0, 0]]]);
     }
     // 소리 박자
@@ -5272,6 +5526,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 매 그림: 손·총·탄창 자세를 정함(updateFpRig 바로 앞). f = 나
   function fpAct(dt, f) {
     if (!_v6a) { _v6a = new THREE.Vector3(); _v6b = new THREE.Vector3(); _q6 = new THREE.Quaternion(); }
+    ACT.clk += dt;
     const ik = vm.userData.ik || {}, info = vm.userData.act || {};
     mkReset(ik.L); mkReset(ik.R); propsOff();
     if (info.magG) { info.magG.position.set(0, 0, 0); info.magG.rotation.set(0, 0, 0); info.magG.visible = true; }
@@ -7731,7 +7986,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   let farBeams = null, _fbMat = null, _fbCol = null;
   function farBeamMesh() {
     if (farBeams || !pickGeo) return farBeams;
-    const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", map: pickGeo.fade, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true });
+    const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", vertexColors: true, map: pickGeo.fade, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true });
     farBeams = new THREE.InstancedMesh(pickGeo.beam, mat, 900); farBeams.count = 0; farBeams.frustumCulled = false; farBeams.renderOrder = 3;
     farBeams.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(900 * 3), 3);
     scene.add(farBeams); return farBeams;
@@ -7970,7 +8225,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       camera.rotation.set(pitch + pt * 0.6, yaw, camLean);
       if (driveRig) driveRig.group.visible = false;
       driveCam = null;
-      if (window.ISLE_VEH) window.ISLE_VEH.cut = v.kind === "jeep" ? { id: v.id, h: 1.68 } : null;   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림. 12/15: 1.5 → 1.68(운전대 윗반이 잘려 안 보이던 것, 앞유리 윗틀 1.8 은 그대로 잘림)
+      if (window.ISLE_VEH) { DRIVE.cut.id = v.id; DRIVE.cut.h = v.kind === "jeep" ? 1.68 : 9; window.ISLE_VEH.cut = DRIVE.cut; }   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림. 12/15: 1.5 → 1.68(운전대 윗반이 잘려 안 보이던 것, 앞유리 윗틀 1.8 은 그대로 잘림)
     } else if (f.alive && f.veh >= 0 && f.seat === 0 && st.vehicles[f.veh]) {
       // 12/15 BK '조작이 쉽지 않다': 3인칭도 차가 돌면 사진기가 같이 돎(전엔 그대로 있어 1.5초 꺾으면 차를 옆에서 보게 됨, 오토바이 94°), 둘러본 건 놓으면 뒤로 돌아옴
       { const v = st.vehicles[f.veh], wrap = a => Math.atan2(Math.sin(a), Math.cos(a)); if (drvYawPrev == null) { yaw = v.yaw; pitch = -0.1; } else yaw += wrap(v.yaw - drvYawPrev); drvYawPrev = v.yaw; drvRecenter(v, dt, -0.1); }
