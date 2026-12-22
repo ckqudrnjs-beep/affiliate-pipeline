@@ -108,7 +108,7 @@
       kinds[kind] = { t, body, wheels, cutMesh };
     }
     scene.add(root);
-    R = { root, kinds, st, pose: st.vehicles.map(v => ({ pitch: 0, roll: 0, steer: 0, smokeT: 0 })) };
+    R = { root, kinds, st, pose: st.vehicles.map(v => ({ pitch: 0, roll: 0, steer: 0, smokeT: 0, gp: 0, gr: 0, sp: 0, svp: 0, sr: 0, svr: 0, v0: v.v || 0, acc: 0, dustT: 0 })) };
   }
   function clear(scene) { if (R) { scene.remove(R.root); R.root.traverse(o => { if (o.isInstancedMesh) o.dispose && o.dispose(); }); R = null; } }
   const WHEEL_MAP = { jeep: [0, 0, 0, 0], moto: [0, 1] };   // 바퀴 자리 → 모양 번호
@@ -128,12 +128,26 @@
         const hF = S.heightAt(w, v.x + fx * hd, v.z + fz * hd), hB = S.heightAt(w, v.x - fx * hd, v.z - fz * hd);
         const hR = S.heightAt(w, v.x + c * hw, v.z - s * hw), hL = S.heightAt(w, v.x - c * hw, v.z + s * hw);
         const onDeck = v.y > Math.max(hF, hB, hR, hL) + 0.3;   // 부두 널빤지 위: 평평
-        const tp = onDeck ? 0 : Math.atan2(hF - hB, hd * 2), tr = onDeck ? 0 : Math.atan2(hR - hL, hw * 2) * (v.kind === "moto" ? 0 : 1);
+        const moto = v.kind === "moto", tp = onDeck ? 0 : Math.atan2(hF - hB, hd * 2), tr = onDeck || moto ? 0 : Math.atan2(hR - hL, hw * 2);
         const k = Math.min(1, dt * 8);
-        P.pitch += (Math.max(-0.5, Math.min(0.5, tp)) - P.pitch) * k; P.roll += (Math.max(-0.4, Math.min(0.4, tr)) - P.roll) * k;
-        // 오토바이는 꺾을 때 안쪽으로 눕힘
-        if (v.kind === "moto") P.roll += (-v.steer * Math.min(1, Math.abs(v.v) / 14) * 0.32 * Math.sign(v.v || 1) - P.roll) * k * 0.5;
-        P.steer += (v.steer - P.steer) * Math.min(1, dt * 10);
+        P.gp += (Math.max(-0.5, Math.min(0.5, tp)) - P.gp) * k; P.gr += (Math.max(-0.4, Math.min(0.4, tr)) - P.gr) * k;
+        // 12/22 주행감: 출발하면 앞이 들리고 브레이크 잡으면 앞이 숙음, 지프는 코너에서 차체가 바깥으로 쏠림(용수철처럼 한 번 출렁), 오토바이는 안쪽으로 누움(맞는 자리와 같은 각)
+        if (dt > 0) {
+          const a = v.alive ? Math.max(-16, Math.min(12, (v.v - P.v0) / dt)) : 0; P.v0 = v.v; P.acc += (a - P.acc) * Math.min(1, dt * 9);
+          const lat = v.steer * S.turnRate(v) * Math.abs(v.v), wp = P.acc * (moto ? 0.0075 : 0.006), wr = moto ? 0 : -lat * 0.0062, h = Math.min(dt, 0.04), W2 = moto ? 170 : 90, C = moto ? 15 : 9;
+          P.svp += ((wp - P.sp) * W2 - P.svp * C) * h; P.sp += P.svp * h; P.svr += ((wr - P.sr) * W2 - P.svr * C) * h; P.sr += P.svr * h;
+          P.sp = Math.max(-0.16, Math.min(0.13, P.sp)); P.sr = Math.max(-0.12, Math.min(0.12, P.sr));
+        }
+        if (moto) P.gr = v.alive ? S.leanOf(v) * Math.sign(v.v || 1) : 0;
+        P.pitch = P.gp + P.sp; P.roll = P.gr + P.sr;
+        P.steer += (v.steer * (moto ? Math.max(0.25, 1 - Math.abs(v.v) / 16) : 1) - P.steer) * Math.min(1, dt * 10);   // 오토바이는 빠르면 핸들보다 몸으로 꺾음
+        // 흙먼지: 길 밖을 달리거나 옆으로 미끄러질 때 뒷바퀴에서(폰은 절반만)
+        const sp = Math.abs(v.v), slip = Math.abs(v.lat || 0);
+        P.dustT -= dt;
+        if (v.alive && puff && puff.dust && d < 70 && P.dustT <= 0 && v.y > 0.3 && sp > 4 && (slip > 2.5 || P.acc > 5 || S.roadDist(w, v.x, v.z) > 3.2)) {
+          P.dustT = (mobile ? 0.1 : 0.05) + (slip > 2.5 ? 0 : 0.03); const o = moto ? 0 : (P.side = -(P.side || 1)) * D.hw * 0.8;
+          puff.dust(v.x - fx * D.hd * 0.8 + c * o, v.y + 0.2, v.z - fz * D.hd * 0.8 - s * o, 0.6 + Math.min(0.8, slip * 0.08 + sp * 0.015));
+        }
       }
       // 부서진 차: 검게 + 연기(처음 20초 짙게, 그 뒤 옅게)
       if (!v.alive) {
@@ -153,7 +167,8 @@
         K.body.setMatrixAt(n, _m);
         K.body.setColorAt(n, v.alive ? _c.setRGB(1, 1, 1) : _c.setRGB(0.22, 0.2, 0.19));
       }
-      // 바퀴
+      // 바퀴: 차체 출렁임은 빼고 땅에 붙어 있게(오토바이 누움은 같이)
+      _e.set(P.gp, v.yaw, P.gr, "YXZ"); _q.setFromEuler(_e); _m.compose(_p.set(v.x, v.y, v.z), _q, _s);
       const t = K.t, map = WHEEL_MAP[v.kind];
       map.forEach((shape, j) => {
         const m = K.wheels[shape]; const wi = m.count++;
@@ -210,6 +225,14 @@
     return vc;
   }
   function silence(t) { if (voices) for (const k in voices) for (const vc of Object.values(voices[k])) vc.out.gain.setTargetAtTime(0, t, 0.1); }
+  // 지금 단과 단 안의 자리(0~1). 단 경계는 island-sim VEH.gears, 내릴 땐 1.6m/s 더 느려져야(경계에서 오르락내리락 안 하게)
+  function gearAt(v, D, vc) {
+    const s = Math.abs(v.v), G = D.gears; let g = Math.min(vc.gear || 0, G.length);
+    while (g < G.length && s > G[g]) g++;
+    while (g > 0 && s < G[g - 1] - 1.6) g--;
+    const lo = g ? G[g - 1] : 0, hi = g < G.length ? G[g] : D.maxV;
+    return [g, Math.max(0, Math.min(1, (s - lo) / (hi - lo)))];
+  }
   // 내 차(가장 크게) + 가장 가까운 다른 움직이는 차 하나
   function engine(st, me, cam, camYaw, dt) {
     const A = window.FPS_AUDIO; if (A && A.isEnabled && !A.isEnabled()) { stopEngine(); return; }
@@ -226,24 +249,27 @@
       if (!v || !v.alive) return;
       const vc = voices[slot][v.kind], D = window.ISLE_SIM.VEH[v.kind], drv = v.seats[0] >= 0 ? st.fighters[v.seats[0]] : null, inp = drv ? drv.input : null;
       const thr = inp ? Math.max(0, Math.abs(inp.mz || 0)) : 0, sp = Math.abs(v.v) / D.maxV;
-      const braking = inp && ((inp.mz || 0) * -Math.sign(v.v || 0) < -0.3 || inp.jump) && Math.abs(v.v) > 5;
+      const braking = inp && ((inp.mz || 0) * -Math.sign(v.v || 0) < -0.3 || inp.jump || inp.hand) && Math.abs(v.v) > 5;
       if (thr > 0.5 && vc.thr0 <= 0.5) vc.blip = 1; vc.thr0 = thr; vc.blip = Math.max(0, vc.blip - dt * 3);
       let pitch, fire, cut, g;
       if (v.kind === "jeep") {
-        // 4단: 단 안에서 회전수가 올라가다 다음 단에서 뚝 떨어짐(가속 중 단 바뀜 = 0.15초 힘 빠짐)
-        const gear = Math.min(3, Math.floor(sp * 4.2)), inG = Math.min(1, sp * 4.2 - gear);
-        if (gear > vc.gear && thr > 0.3) vc.dip = 0.16; vc.gear = gear; vc.dip = Math.max(0, vc.dip - dt);
+        // 4단: 단 안에서 회전수가 올라가다 다음 단에서 뚝 떨어짐(가속 중 단 바뀜 = 힘 빠짐, 주행 계산의 단·쉬는 시간과 같음)
+        const [gear, inG] = gearAt(v, D, vc);
+        if (gear > vc.gear && thr > 0.3) vc.dip = D.shift; vc.gear = gear; vc.dip = Math.max(0, vc.dip - dt);
         const target = sp < 0.03 ? 0.05 + thr * 0.25 : 0.25 + inG * 0.6 + gear * 0.06 + thr * 0.08;
         vc.rpm += (target - vc.rpm) * Math.min(1, dt * (vc.dip > 0 ? 9 : 4));
         pitch = 34 * (1 + vc.rpm * 1.9); fire = pitch * 0.5; cut = 220 + vc.rpm * 700 + thr * 150;
         g = vol * (0.65 + vc.rpm * 0.45 + thr * 0.15) * (vc.dip > 0 ? 0.55 : 1);
         vc.lfoG.gain.setTargetAtTime(0.32 - vc.rpm * 0.15, t, 0.05);
       } else {
-        const target = sp < 0.03 ? 0.04 + thr * 0.35 : 0.2 + sp * 0.8 + thr * 0.12;
-        vc.rpm += (target - vc.rpm) * Math.min(1, dt * 6);
+        // 12/22: 5단 변속. 단마다 '부아앙' 올라갔다 뚝 떨어져 다시 올라감
+        const [gear, inG] = gearAt(v, D, vc);
+        if (gear > vc.gear && thr > 0.3) vc.dip = D.shift; vc.gear = gear; vc.dip = Math.max(0, vc.dip - dt);
+        const target = sp < 0.03 ? 0.04 + thr * 0.35 : 0.24 + inG * (0.5 - gear * 0.03) + gear * 0.07 + thr * 0.12;
+        vc.rpm += (target - vc.rpm) * Math.min(1, dt * (vc.dip > 0 ? 12 : 6));
         const r = Math.min(1.3, vc.rpm + vc.blip * 0.35);
         pitch = 70 * (1 + r * 2.8); fire = 9 + r * 50; cut = 600 + r * 2600;
-        g = vol * (0.55 + r * 0.5);
+        g = vol * (0.55 + r * 0.5) * (vc.dip > 0 ? 0.6 : 1);
         vc.lfoG.gain.setTargetAtTime(r < 0.3 ? 0.5 : 0.5 - (r - 0.3) * 0.35, t, 0.05);   // 공회전은 또렷이 툭툭, 높으면 이어짐
       }
       for (const o of vc.osc) o.frequency.setTargetAtTime(pitch * o.k, t, 0.04);
@@ -251,7 +277,7 @@
       vc.f.frequency.setTargetAtTime(cut, t, 0.05);
       vc.out.gain.setTargetAtTime(g, t, 0.08);
       vc.tg.gain.setTargetAtTime(Math.min(1, sp * 1.3) * 0.9 * (v.kind === "moto" ? 0.6 : 1), t, 0.1); vc.tf.frequency.setTargetAtTime(400 + sp * 900, t, 0.1);
-      vc.sg.gain.setTargetAtTime(braking ? Math.min(1, Math.abs(v.v) / 14) * 0.8 : 0, t, 0.05);
+      vc.sg.gain.setTargetAtTime(Math.max(braking ? Math.min(1, Math.abs(v.v) / 14) * 0.8 : 0, Math.min(1, Math.max(0, Math.abs(v.lat || 0) - 1.8) / 5) * 0.9), t, 0.05);
       if (vc.pan) vc.pan.pan.setTargetAtTime(pan, t, 0.1);
     };
     set("mine", mine, 0.055, 0);

@@ -72,7 +72,7 @@
   let fragHeld = false, wheelT = 0;   // 12/14 BK: PC 휠로 주무기 → 보조무기 → 수류탄 → 연막탄. 든 동안 왼쪽 클릭 누름 = 겨눔, 뗌 = 던짐. fragHeld = false | "frag" | "smoke"(12/16)
   let smokeReq = false;
   const nadeN = k => !player ? 0 : k === "smoke" ? (player.smokes || 0) : player.frags;   // 든 투척물 개수
-  let driveTP = false, drvYawPrev = null, lookT = 0;
+  let driveTP = false, drvYawPrev = null, lookT = 0, rideFov = 0, drvAt = 0;
   let fpsShow = (function () { try { return QS.get("fps") === "1" || localStorage.getItem("isleFps") === "1"; } catch (e) { return false; } })(), fpsSA = 0, fpsSN = 0;   // F 키: 화면 왼쪽 위에 FPS·화질 단계   // 12/14 BK: 운전은 1인칭(V 로 3인칭 전환)
   let mouseDown = false, firePress = false, rmb = false, usePress = false, jumpPress = false, crouchToggle = false, slotReq = -1, healReq = false, fragReq = false, reloadReq = false;
 
@@ -5676,6 +5676,16 @@ vec3 sbForm(vec3 c, vec3 c0) {
       p.g = -1.5; p.a = 1; p.s.visible = true;
     }
   }
+  // 12/22 탈것 흙먼지: 옅고 넓게 번지는 것 여러 장이 겹쳐 뿌옇게 이어짐(한 덩어리가 또렷하게 보이면 종이 조각 같음)
+  puff.dust = (x, y, z, size) => {
+    for (let i = 0; i < (MOBILE ? 1 : 2); i++) {
+      const p = fx.puffs[fx.pi++ % fx.puffs.length];
+      p.s.position.set(x + (Math.random() - 0.5) * 0.5, y + Math.random() * 0.15, z + (Math.random() - 0.5) * 0.5);
+      p.s.material.color.set("#a8967a"); p.s.material.opacity = 0; p.s.material.rotation = Math.random() * 6.283;
+      p.v.set((Math.random() - 0.5) * 0.9, 0.25 + Math.random() * 0.4, (Math.random() - 0.5) * 0.9);
+      p.life = p.max = 0.7 + Math.random() * 0.5; p.s0 = size * 0.7; p.s1 = size * (1.9 + Math.random() * 0.7); p.g = -0.2; p.a = MOBILE ? 0.34 : 0.26; p.s.visible = true;
+    }
+  };
   // 12/21 손맛 2차: 큰 총(샷건·저격·리볼버) 쏜 뒤 총구에서 가늘게 피어오르는 연기 한 가닥(풀에서 빌려 씀, 새 물건 없음)
   function wisp(x, y, z, n) {
     for (let i = 0; i < n; i++) {
@@ -6029,7 +6039,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const canLeanE = !!(keys.KeyE && performance.now() - eDownAt > 280 && !(st.teamMode && S.downedMateNear(st, player)));   // 12/18 E 짧게 = 줍기·타기, 0.28초 넘게 누르면 기울이기
     inp.lean = TOUCH ? touch.lean : ((canLeanE ? 1 : 0) - (keys.KeyQ ? 1 : 0));
     inp.jump = jumpPress; jumpPress = false;
-    if (driving && (keys.Space || touch.brake)) inp.jump = true;   // 운전 중 Space·'멈춤'은 누르고 있는 동안 계속 멈춤(한 번 눌림 → 1/60초만 걸리던 것)
+    inp.hand = !!(driving && (keys.Space || touch.brake)); if (inp.hand) inp.jump = true;   // 운전 중 Space·'멈춤'은 누르고 있는 동안 계속 멈춤(한 번 눌림 → 1/60초만 걸리던 것)
     if (inp.jump) { crouchToggle = false; $("tb-crouch") && $("tb-crouch").classList.remove("on"); }
     inp.crouch = crouchToggle;   // 앉은 채 점프 누르면 같은 순간에 일어나서 바로 뜀
     inp.use = usePress; usePress = false;
@@ -6997,7 +7007,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
     // 줍기 안내
     const inV = f.alive && f.veh >= 0 ? st.vehicles[f.veh] : null;
     const drv = !!(inV && f.seat === 0);
-    if (lastHud.drv !== drv) { lastHud.drv = drv; document.body.classList.toggle("driving", drv); const jb = $("tb-jump"); if (jb) jb.textContent = drv ? "멈춤" : "점프"; }
+    if (lastHud.drv !== drv) { lastHud.drv = drv; document.body.classList.toggle("driving", drv); const jb = $("tb-jump"); if (jb) jb.textContent = drv ? "멈춤" : "점프"; if (drv) drvAt = performance.now(); }
+    if (drv) {
+      const kmh = Math.round(Math.hypot(inV.v, inV.lat || 0) * 3.6), h = inV.hp / S.VEH[inV.kind].hp;
+      if (lastHud.kmh !== kmh) { lastHud.kmh = kmh; $("spd-n").textContent = kmh; }
+      if (lastHud.vhp !== h) { lastHud.vhp = h; const e = $("spd-hp"); e.style.width = Math.max(0, h * 100).toFixed(0) + "%"; e.classList.toggle("low", h < 0.35); }
+    }
     const near = f.alive && !f.downed && !inV ? S.nearestPickup(st, f, 2.6, q => q.kind === "weapon") : null;
     const vNear = f.alive && !f.downed && !inV && !(near && Math.hypot(near.x - f.x, near.z - f.z) < 2.0) ? S.vehicleNear(st, f) : null;
     const pe = $("prompt");
@@ -7007,12 +7022,13 @@ vec3 sbForm(vec3 c, vec3 c0) {
       pe.classList.remove("hidden");
       if (MOBILE) $("tb-use").classList.add("hidden");
     } else if (mateDown) { pe.classList.add("hidden"); if (MOBILE) $("tb-use").classList.add("hidden"); }
+    else if (drv && performance.now() - drvAt > 7000) { pe.classList.add("hidden"); if (MOBILE) { const b = $("tb-use"); b.classList.remove("hidden"); if (b.textContent !== "내리기") b.textContent = "내리기"; } }   // 조작 안내는 타고 7초만
     else if (inV || (vNear && f.fallT <= 0)) {
       // 탈것: 타기·내리기(E / 폰 '타기'·'내리기')
       const v = inV || vNear, nm = v.kind === "jeep" ? "지프" : "오토바이", D = S.VEH[v.kind];
       const hp = `<span class="vhp"><i style="width:${Math.max(0, v.hp / D.hp * 100).toFixed(0)}%"></i></span>`;
       const free = v.seats.filter(x => x < 0).length;
-      const html = inV ? `${MOBILE ? "" : "<kbd>E</kbd>"}내리기 · ${nm} ${f.seat === 0 ? (MOBILE ? "운전 · 막대 민 쪽으로 감 · 당기면 섬·뒤로" : "운전 · <kbd>W</kbd> 가기 <kbd>S</kbd> 서기·뒤로 · <kbd>A</kbd><kbd>D</kbd> 꺾기 · <kbd>Space</kbd> 멈춤 · 마우스 둘러보기(놓으면 앞) · <kbd>V</kbd> " + (driveTP ? "1인칭" : "3인칭")) : "뒷자리 · 쏠 수 있음"} ${hp}`
+      const html = inV ? `${MOBILE ? "" : "<kbd>E</kbd>"}내리기 · ${nm} ${f.seat === 0 ? (MOBILE ? "운전 · 막대 민 쪽으로 감 · 당기면 섬·뒤로" : "운전 · <kbd>W</kbd> 가기 <kbd>S</kbd> 서기·뒤로 · <kbd>A</kbd><kbd>D</kbd> 꺾기 · <kbd>Space</kbd> 멈춤(꺾으면서 누르면 미끄러짐) · 마우스 둘러보기(놓으면 앞) · <kbd>V</kbd> " + (driveTP ? "1인칭" : "3인칭")) : "뒷자리 · 쏠 수 있음"} ${hp}`
         : `${MOBILE ? "" : "<kbd>E</kbd>"}타기 · ${nm} <span style="opacity:.7">(${v.seats[0] < 0 ? "운전석" : "빈 자리 " + free})</span> ${hp}`;
       setHTML("prompt", html);
       pe.classList.remove("hidden"); pe.classList.toggle("drv", !!inV);
@@ -7488,7 +7504,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       _sv.set(sl[0], sl[1] + (v.kind === "moto" ? 0.86 : 0.92), sl[2] + 0.34).applyQuaternion(_sqv);
       camera.position.set(v.x + _sv.x, v.y + _sv.y, v.z + _sv.z);
       camShake = Math.max(0, camShake - dt * 2.2);
-      camera.rotation.set(pitch + pt * 0.6, yaw, rl * 0.5);   // 차 기울기는 일부만(어지럼 줄임)
+      camera.rotation.set(pitch + pt * 0.6, yaw, rl * (v.kind === "moto" ? 0.42 : 0.5));   // 차 기울기는 일부만(어지럼 줄임)
       if (driveRig) driveRig.group.visible = false;
       driveCam = null;
       if (window.ISLE_VEH) window.ISLE_VEH.cut = v.kind === "jeep" ? { id: v.id, h: 1.68 } : null;   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림. 12/15: 1.5 → 1.68(운전대 윗반이 잘려 안 보이던 것, 앞유리 윗틀 1.8 은 그대로 잘림)
@@ -7572,7 +7588,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
     adsAmt += (wantAds - adsAmt) * Math.min(1, dt * (wantAds ? 18 : 16));   // 약 0.12초에 거의 다 당김
     const base = baseFov();
     const zf = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(base / 2)) / adsZoom()));
-    const target = (W.scope ? base * (1 - adsAmt * 0.78) : base + (zf - base) * adsAmt) * (f.sprint ? 1.04 : 1);
+    // 12/22 주행감: 빨라질수록 시야가 넓어짐(최고 속도에서 +14%, 운전석만. 뒷자리는 조준해야 하므로 그대로)
+    const rv = f.alive && f.veh >= 0 && f.seat === 0 ? st.vehicles[f.veh] : null, rk = rv ? Math.min(1, Math.abs(rv.v) / S.VEH[rv.kind].maxV) : 0;
+    rideFov += (rk * Math.sqrt(rk) * 0.14 - rideFov) * Math.min(1, dt * 3);
+    const target = (W.scope ? base * (1 - adsAmt * 0.78) : base + (zf - base) * adsAmt) * (f.sprint ? 1.04 : 1) * (1 + rideFov);
     if (Math.abs(target - fovNow) > 0.05) fovNow += (target - fovNow) * Math.min(1, dt * 30);
     fovKick *= Math.exp(-dt * 16); if (fovKick < 0.02) fovKick = 0;   // 쏠 때 시야가 순간 넓어졌다 돌아옴(그림만, 0.15초)
     const fovWant = fovNow + fovKick * (W.scope ? 1 - adsAmt * 0.78 : 1 - adsAmt * 0.7);   // 12/22: 조준경 안에서도 쏘면 '쿵' 하고 조금 넓어졌다 돌아옴(가운데는 그대로)
