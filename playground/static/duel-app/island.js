@@ -6572,7 +6572,7 @@ float clRough(float r0) {
       const W = S.WEAPONS[slot.w];
       setText("ammo-mag", String(slot.mag)); setText("ammo-res", `/ ${f.ammo[W.ammo]}`);
       $("ammo-mag").classList.toggle("low", slot.mag <= Math.ceil(W.mag * 0.25));
-      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${S.TIERS[slot.tier].color};margin-right:4px"></i>${W.kind} <span style="opacity:.75;font-weight:500">${W.name}</span>`);
+      if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:3px;height:11px;border-radius:1px;background:${S.TIERS[slot.tier].color};margin-right:5px;vertical-align:-1px;box-shadow:0 0 2px rgba(0,0,0,.8)"></i>${W.kind} <span style="opacity:.75;font-weight:500">${W.name}</span>`);
       else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.7;font-size:.86em;font-weight:500">${W.name}</span>`);
     } else {
       setText("ammo-mag", "맨손"); setText("ammo-res", "");   // 12/21: '-' 대신 맨손(탄 숫자 없음)
