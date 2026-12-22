@@ -3122,11 +3122,25 @@ float clRough(float r0) {
     hd.scale.multiplyScalar(K); hip.parent.scale.multiplyScalar(k);
     G.updateMatrixWorld(true);
   }
+  // 12/22 2차(장화·장갑·살·헬멧·무릎 보호대): 모델 그림이 단색 칠(장화·장갑 = 검붉은 한 색, 살 = 진한 살구색)이라 장난감처럼 보였다 → 쉬는 자세 좌표로 부위를 나눠
+  //  장화 = 무광 갈색 가죽 + 아래쪽 흙먼지 + 검은 고무 밑창·테두리 선 + 앞코 덧댐 + 목 패딩, 장갑 = 손등 천(회갈색)·손바닥/손끝 어두운 덧댐·너클 보호대·손목 띠,
+  //  살 = 채도·광택 낮춤 + 턱 그늘, 헬멧 = 아래 테두리 그늘·고무 띠·덮개 이음선, 무릎 = 군복색을 어둡게 누른 보호대(가운데 밝고 가장자리 그늘) + 뒤 끈. 볼록한 모서리는 닳아 밝게, 오목한 곳은 때(aClC).
+  //  전부 색 계산뿐(삼각형·그리기 호출·무늬 읽기 +0), 거리와 무관(12~30m 에서도 남음). sbR = 거칠기 덮어쓰기(장화·장갑 번들거림 없앰).
   const SB_GLSL = `uniform vec4 uSbL; varying vec3 vSbN;
+float sbR = -1.0;
 vec3 sbForm(vec3 c, vec3 c0) {
   float h = (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y;
   vec3 n = normalize(vSbN);
   float ny = dot(n, uSkUp), nl = dot(n, uSbL.xyz), dl = (dot(vSkP, uSbL.xyz) - uSbL.w) * uSkBox.y, inw = -sign(dl) * nl, al = abs(dl);
+  vec3 fA = cross(uSbL.xyz, uSkUp); float pf = dot(vSkP, fA) * uSkBox.y, nf = dot(n, fA);
+  const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+  float l0 = dot(c0, LW), km = clamp(dot(c, LW) / max(l0, 0.004), 0.45, 1.7);
+  float dk = 1.0 - smoothstep(0.03, 0.055, l0), skn = step(0.5, c0.r) * step(c0.g * 1.4, c0.r);
+  float grn = step(c0.r * 0.92, c0.g) * step(c0.b * 1.15, c0.g) * step(0.03, l0);
+  float cv = 0.0;
+#ifdef CL_CAV
+  cv = vClC;
+#endif
   float ao = 1.0 - 0.24 * clamp(-ny, 0.0, 1.0);
   float leg = 1.0 - smoothstep(0.45, 0.52, h);
   ao -= 0.40 * leg * smoothstep(0.05, 0.75, inw) * smoothstep(0.03, 0.10, h) * (0.55 + 0.45 * smoothstep(0.2, 0.46, h));
@@ -3135,16 +3149,87 @@ vec3 sbForm(vec3 c, vec3 c0) {
   ao -= 0.22 * tor * smoothstep(0.55, 0.95, abs(nl)) * (1.0 - smoothstep(0.085, 0.12, al));
   ao -= 0.14 * smoothstep(0.10, 0.14, al) * clamp(-ny, 0.0, 1.0);
   ao *= 0.86 + 0.14 * smoothstep(0.0, 0.42, h);
-  float fz = smoothstep(0.80, 0.815, h) * (1.0 - smoothstep(uSkHel + 0.004, uSkHel + 0.012, h));
+  if (h < 0.19 && dk > 0.01) {   // ── 장화
+    float nz = skG(vSkP * uSkS * 24.0);
+    float so = max(1.0 - smoothstep(0.012, 0.016, h), smoothstep(0.55, 0.8, -ny) * (1.0 - smoothstep(0.02, 0.03, h)));
+    float dust = clamp((1.0 - smoothstep(0.014, 0.085, h)) * 0.50 + 0.15 * max(ny, 0.0) + 0.15 * nz + 0.03, 0.0, 0.7);
+    vec3 o = mix(vec3(0.040, 0.028, 0.020), vec3(0.190, 0.155, 0.110), dust);
+    float tc = smoothstep(0.044, 0.047, pf) * (1.0 - smoothstep(0.052, 0.060, h));
+    o *= 1.0 - 0.30 * tc;
+    o *= 1.0 - 0.60 * (1.0 - smoothstep(0.0, 0.0035, abs(pf - 0.0445))) * (1.0 - smoothstep(0.045, 0.06, h)) * step(0.016, h);
+    float cf = smoothstep(0.112, 0.118, h);
+    o = mix(o, vec3(0.090, 0.073, 0.054) * (0.70 + 0.6 * smoothstep(0.116, 0.146, h)), cf * 0.85);
+    o *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.004, abs(h - 0.114)));
+    o = mix(o, o * 1.9 + vec3(0.03, 0.026, 0.02), clamp(-cv * 1.6 - 0.15, 0.0, 1.0) * 0.75);
+    o *= 1.0 - 0.45 * clamp(cv * 1.4, 0.0, 1.0);
+    o = mix(o, vec3(0.105, 0.085, 0.06), smoothstep(0.016, 0.018, h) * (1.0 - smoothstep(0.022, 0.026, h)) * 0.55);
+    o = mix(o, vec3(0.013, 0.013, 0.014) * (0.75 + 0.5 * step(0.5, fract(pf * 62.0))), so);
+    o *= km;
+    c = mix(c, o, dk); sbR = mix(0.84, 0.95, so);
+  } else if (dk > 0.01 && al > 0.185 && h > 0.36 && h < 0.535) {   // ── 장갑
+    float s = (al - 0.208) * 0.42 + (0.512 - h) * 0.91, bk = smoothstep(-0.15, 0.4, sign(dl) * nl + 0.35 * nf);
+    vec3 o = mix(vec3(0.030, 0.028, 0.026), vec3(0.185, 0.158, 0.112) * (0.9 + 0.12 * skG(vSkP * uSkS * 60.0)), bk);
+    o = mix(o, vec3(0.028, 0.027, 0.026), smoothstep(0.108, 0.126, s) * 0.85);
+    float kp = smoothstep(0.052, 0.057, s) * (1.0 - smoothstep(0.078, 0.083, s)) * smoothstep(0.25, 0.6, bk);
+    o = mix(o, vec3(0.020, 0.020, 0.021) * (0.8 + 1.3 * smoothstep(0.058, 0.072, s)), kp);
+    float cu = 1.0 - smoothstep(0.024, 0.029, s);
+    o = mix(o, vec3(0.062, 0.058, 0.046) * (0.75 + 0.6 * smoothstep(-0.005, 0.024, s)), cu);
+    o *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.0035, abs(s - 0.0265)));
+    o *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.003, abs(s - 0.011))) * cu;
+    o = mix(o, o * 1.5 + vec3(0.012), clamp(-cv * 1.5 - 0.2, 0.0, 1.0) * 0.6);
+    o *= (1.0 - 0.55 * clamp(cv * 1.5, 0.0, 1.0)) * km;
+    c = mix(c, o, dk); sbR = 0.9;
+  }
+  if (skn > 0.5) {   // ── 살(팔·목·얼굴): 살구색 플라스틱 → 탁한 살색, 무광
+    float lum = dot(c, LW);
+    c = mix(c, lum * vec3(1.20, 0.95, 0.80), 0.50) * (0.86 + 0.05 * skG(vSkP * uSkS * 34.0));
+    c *= 1.0 - 0.30 * clamp(cv * 1.4, 0.0, 1.0);
+    sbR = 0.80;
+  }
+  float kz = (1.0 - smoothstep(0.03, 0.045, abs(h - 0.300))) * grn * step(al, 0.19);
+  if (kz > 0.001) {   // ── 무릎 보호대(군복색을 어둡고 탁하게 → 어떤 꾸미기에도 어울림)
+    float ex = (h - 0.300) / 0.034, ey = (1.0 - nf) / 0.58, e = ex * ex + ey * ey;
+    float pad = (1.0 - smoothstep(0.80, 1.0, e)) * step(0.0, nf);
+    float lum = dot(c, LW);
+    vec3 pc = mix(vec3(lum), c, 0.45) * (0.34 + 0.34 * (1.0 - smoothstep(0.0, 0.7, e))) + vec3(0.006);
+    pc *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.10, abs(ex)));
+    c = mix(c, pc, pad);
+    c *= 1.0 - 0.34 * smoothstep(0.80, 1.0, e) * (1.0 - smoothstep(1.0, 1.55, e)) * step(0.0, nf);
+    float stp = (1.0 - smoothstep(0.004, 0.007, abs(abs(h - 0.300) - 0.017))) * (1.0 - pad) * (1.0 - smoothstep(0.75, 1.0, e) * step(0.0, nf));
+    c *= 1.0 - 0.42 * stp;
+  }
+  float fz = smoothstep(0.80, 0.815, h) * (1.0 - smoothstep(uSkHel + 0.043, uSkHel + 0.051, h)) * (1.0 - grn * smoothstep(uSkHel + 0.004, uSkHel + 0.012, h));
   if (fz > 0.001) {
-    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    float wht = smoothstep(0.30, 0.52, min(c0.r, min(c0.g, c0.b)));
-    float skn = step(0.5, c0.r) * step(c0.g * 1.4, c0.r);
-    vec3 o = mix(c, vec3(lum) * vec3(1.06, 0.97, 0.90), 0.22 * skn);
-    o = mix(o, vec3(0.50, 0.33, 0.25), wht * 0.88);
-    o = mix(o, vec3(0.30, 0.20, 0.15), (1.0 - smoothstep(0.015, 0.09, dot(c0, vec3(0.2126, 0.7152, 0.0722)))) * smoothstep(0.835, 0.85, h) * 0.45);
-    o *= 1.0 - 0.52 * smoothstep(uSkHel - 0.050, uSkHel + 0.004, h);
+    float mn = min(c0.r, min(c0.g, c0.b)), wht = smoothstep(0.14, 0.30, mn) * (1.0 - smoothstep(0.2, 0.4, max(c0.r, max(c0.g, c0.b)) - mn));
+    vec3 o = mix(c, vec3(0.27, 0.185, 0.145), wht * 0.92);
+    o = mix(o, vec3(0.26, 0.18, 0.14), (1.0 - smoothstep(0.015, 0.09, l0)) * smoothstep(0.835, 0.85, h) * 0.5);
+    float br = step(c0.g * 1.35, c0.r) * (1.0 - step(0.5, c0.r)) * step(0.02, l0);
+    o = mix(o, vec3(dot(o, LW)) * vec3(0.62, 0.52, 0.45), br * 0.7);
+    o *= 1.0 - 0.16 * skn * smoothstep(0.35, 0.95, abs(nl));
+    o *= 1.0 - 0.22 * (1.0 - smoothstep(0.012, 0.024, abs(h - 0.893))) * smoothstep(0.02, 0.05, pf);
+    o = mix(o, o * vec3(0.80, 0.82, 0.86), skn * (1.0 - smoothstep(0.826, 0.850, h)) * smoothstep(-0.2, 0.3, nf) * 0.55);
+    o *= 1.0 - 0.48 * smoothstep(uSkHel - 0.055, uSkHel + 0.004, h);
     c = mix(c, o, fz);
+  }
+  if (h > uSkHel && grn > 0.5) {   // ── 헬멧: 아래 테두리 말린 그늘 + 고무 띠 + 덮개 이음선·얼룩(표지·글씨 없음)
+    float hh = h - uSkHel - 0.017;
+    float k = 1.0 - 0.34 * (1.0 - smoothstep(0.002, 0.012, hh));
+    float bd = smoothstep(0.034, 0.037, hh) * (1.0 - smoothstep(0.049, 0.052, hh));
+    k *= 1.0 - bd * (0.50 - 0.26 * smoothstep(0.037, 0.050, hh));
+    k *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.004, abs(hh - 0.0325)));
+    float sm = min(abs(dl), abs(pf - 0.012));
+    k *= 1.0 - 0.26 * (1.0 - smoothstep(0.0015, 0.0045, sm)) * (1.0 - bd) * smoothstep(0.052, 0.06, hh);
+    k *= 0.93 + 0.11 * skG(vSkP * uSkS * 17.0);
+    if (uHelPat < 7.5 || uHelPat > 8.5) {   // 위장 그물(마름모 눈 약 2.5cm): 가까이서는 그물코, 멀면 고르게 살짝 어두움(자글거림 없음). 금테 헬멧은 뺌
+      float q = abs(nl) > abs(nf) ? pf : dl, u1 = (q + h) * 74.0, u2 = (q - h) * 74.0, nt = 0.0, fd = 0.0;
+#if __VERSION__ >= 300
+      float w1 = fwidth(u1), w2 = fwidth(u2);
+      nt = max(smoothstep(0.38 - w1, 0.38 + w1, abs(fract(u1) - 0.5)), smoothstep(0.38 - w2, 0.38 + w2, abs(fract(u2) - 0.5)));
+      fd = smoothstep(0.22, 0.55, max(w1, w2));
+#endif
+      k *= 1.0 - (1.0 - bd) * smoothstep(0.004, 0.012, hh) * mix(0.30 * nt, 0.11, fd);
+    }
+    c *= k;
   }
   return c * clamp(ao, 0.3, 1.0);
 }
@@ -3164,7 +3249,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
     sh.fragmentShader = sh.fragmentShader
       .replace("void main() {", SB_GLSL + "void main() {")
       .replace("float skMetM = 0.0;", "vec3 sbC0 = diffuseColor.rgb; float skMetM = 0.0;")
-      .replace(CL_SKIN_KEY, CL_SKIN_KEY + " diffuseColor.rgb = sbForm(diffuseColor.rgb, sbC0);");
+      .replace(CL_SKIN_KEY, CL_SKIN_KEY + " diffuseColor.rgb = sbForm(diffuseColor.rgb, sbC0);")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nif (sbR >= 0.0) roughnessFactor = sbR;");
   }
   function dressMeshy(rig, id, bandHex, f) {
     const model = rig.group.children[0], G = rig.group;
@@ -3209,7 +3295,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (!m.normalMap) { m.normalMap = soldierClothNorm(); m.normalScale = new THREE.Vector2(0.55, 0.55); }   // 12/19 군복 천 주름·봉제선 법선맵(삼각형 +0)
       if (envMap && fMet) { m.envMap = envMap; m.envMapIntensity = 1.15; }
       m.onBeforeCompile = sh => { skinShader(sh, skU); soldierFormHook(sh, sbU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.uniforms.uTop = rigTop(rimU); sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC; uniform float uTop;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift + vec3(1.0, 0.96, 0.88) * pow(clamp(normalize(normal).y, 0.0, 1.0), 2.0) * uTop; }\n#include <opaque_fragment>"); };
-      m.customProgramCacheKey = () => "soldierRimMskV4" + (sbU ? "|form1" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
+      m.customProgramCacheKey = () => "soldierRimMskV4" + (sbU ? "|form2" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -3253,6 +3339,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const A = MESHY_AIM;
       rig.weaponAnchor.position.set(_v.x + A.gx + 0.03 * ready, _v.y + A.gy - (rlOn ? 0.04 : 0), _v.z + A.gz - (kick || 0) * 0.12);
       rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready + (rlOn ? 0.25 : 0), Math.PI - 0.38 * ready + (rlOn ? 0.32 : 0), rlOn ? 0.45 + rlP * 0.12 : 0);
+      if (rig.pack) { if (rig.sit) rig.pack.visible = false; else if (!rig.pack.visible && !rig.lodFar) rig.pack.visible = true; }   // 12/22 2차: 차에 앉으면 등짐이 등받이·뒷사람을 뚫어 숨김(내리면 다시)
       if (rig.sit) sitBones(G, T, rig.sit);   // 차에 앉음: 다리를 앞으로 접고(허벅지 수평·종아리 아래) 운전하면 두 손을 앞으로
       if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
     };
@@ -3263,7 +3350,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 총 든 팔 보정(라디안·m): 윗팔을 몸 가로축으로 내리는 각도, 총 위치 덧셈
   const MESHY_AIM = { r: 0.62, r0: 0.1, l: 0.5, l0: 0.1, gx: 0, gy: 0.02, gz: 0.06 };
   const MESHY_BAND = { at: 0.3, w: 0.04 };   // 윗팔 길이의 몇 % 자리, 띠 폭(m)
-  let _clothN = null;
+  let _clothN = null, _hipMat = null;
   function soldierClothNorm() {
     if (_clothN) return _clothN;
     const c = document.createElement("canvas"); c.width = c.height = 256;
@@ -3305,50 +3392,73 @@ vec3 sbForm(vec3 c, vec3 c0) {
       m.position.copy(a).addScaledVector(ax, at * len); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
       body.add(m); m.updateMatrixWorld(true); ua.attach(m); made.push(m);
     }
-    // 12/19 병사 장비 세부(허리 탄띠·주머니·군화 밑창, PC 전용 → 폰 낮은 화질 삼각형 수 +0)
-    if (!LIGHT && T.Hips) {
-      const pouchM = new THREE.MeshStandardMaterial({ color: "#3b3c28", roughness: 0.88, metalness: 0.04 });
-      const bootM = new THREE.MeshStandardMaterial({ color: "#201a14", roughness: 0.82, metalness: 0.06 });
-      const hp = T.Hips.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
-      const addG = (geo, mat, x, y, z, bone, ry = 0) => {
-        const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = false;
-        body.add(m); m.updateMatrixWorld(true); bone.attach(m); made.push(m);
+    // 12/19 병사 장비 세부(허리 탄띠·주머니, PC 전용 → 폰 낮은 화질 삼각형 수 +0)
+    // 12/22 2차: 단색 상자 넷(그리기 4번)을 꼭짓점 색으로 아래쪽을 어둡게 한 조각 하나로 합침(그리기 1번). 군화 밑창 상자 둘은 없앰 — 밑창·앞코는 몸 셰이더(sbForm)가 그려 발이 굽 높은 나막신처럼 보이던 것이 사라짐.
+    const BU = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils;
+    if (!LIGHT && T.Hips && BU) {
+      const hp = T.Hips.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), parts = [], col = new THREE.Color();
+      const addB = (w, h, d, hex, x, y, z, ry = 0) => {
+        const b = new THREE.BoxGeometry(w, h, d), g = b.toNonIndexed(); b.dispose(); g.deleteAttribute("uv");
+        const P = g.attributes.position, n = P.count, arr = new Float32Array(n * 3); col.set(hex);
+        for (let i = 0; i < n; i++) { const k = 0.58 + 0.42 * (P.getY(i) / h + 0.5); arr[i * 3] = col.r * k; arr[i * 3 + 1] = col.g * k; arr[i * 3 + 2] = col.b * k; }
+        g.setAttribute("color", new THREE.BufferAttribute(arr, 3)); if (ry) g.rotateY(ry); g.translate(x, y, z); parts.push(g);
       };
-      addG(new THREE.BoxGeometry(0.32, 0.045, 0.22), bootM, hp.x, hp.y + 0.02, hp.z, T.Hips);
-      for (const sx of [-1, 1]) addG(new THREE.BoxGeometry(0.075, 0.105, 0.048), pouchM, hp.x + sx * 0.105, hp.y + 0.015, hp.z + 0.118, T.Hips, sx * -0.25);
-      addG(new THREE.BoxGeometry(0.055, 0.095, 0.075), pouchM, hp.x + 0.17, hp.y + 0.01, hp.z - 0.01, T.Hips);
-      for (const s of ["Left", "Right"]) {
-        const ft = T[s + "Foot"]; if (!ft) continue;
-        const fp = ft.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
-        addG(new THREE.BoxGeometry(0.095, 0.042, 0.18), bootM, fp.x, Math.max(0.022, fp.y - 0.03), fp.z + 0.03, ft);
-      }
+      addB(0.32, 0.045, 0.22, "#2b241c", hp.x, hp.y + 0.02, hp.z);
+      for (const sx of [-1, 1]) addB(0.075, 0.105, 0.048, "#4d4e35", hp.x + sx * 0.105, hp.y + 0.015, hp.z + 0.118, sx * -0.25);
+      addB(0.055, 0.095, 0.075, "#4d4e35", hp.x + 0.17, hp.y + 0.01, hp.z - 0.01);
+      const m = new THREE.Mesh(BU.mergeGeometries(parts), _hipMat || (_hipMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.03 })));
+      for (const g of parts) g.dispose();
+      body.add(m); m.updateMatrixWorld(true); T.Hips.attach(m); made.push(m);
     }
     for (const m of made) m.castShadow = false;   // 뼈에 바로 붙임(양자화 파일에선 skinGear 합치기가 자리를 못 잡음) · 그림자 없음
     return made;
   }
   // 12/18 방탄복 보이기: 방탄 수치 > 0 일 때만 가슴·등 방탄판 조끼 표시(깨지면 숨김). 기하·재질 공유, 그리기 1회, 그림자 없음
+  // 12/22 2차: 파란 상자 → 어두운 회녹색 천 방탄판 조끼(가상의 평범한 모양, 표지 없음). 앞·뒤 판 주머니는 가운데가 도톰한 둥근 면, 탄창 주머니 셋·가로 끈·옆구리 띠·옆 주머니·어깨끈·어깨 덧댐.
+  //  조각마다 꼭짓점 색으로 아래·몸 쪽을 어둡게(틈새 그늘) → 단색 상자가 아니라 덩어리로 읽힘. 어느 군복 위에서도 가슴이 어둡고 두꺼워져 10m 에서 '방탄 있음'이 보임. 삼각형 72 → 220.
   let _vestGeo = null, _vestMat = null;
   function getArmorVestParts() {
     if (_vestGeo) return { geo: _vestGeo, mat: _vestMat };
-    const parts = [];
-    const addP = (w, h, d, x, y, z, rx, col) => {
-      const g = new THREE.BoxGeometry(w, h, d);
-      if (rx) g.rotateX(rx);
-      g.translate(x, y, z);
-      const n = g.attributes.position.count, arr = new Float32Array(n * 3), c = new THREE.Color(col);
-      for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
-      g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
-      parts.push(g.index ? g.toNonIndexed() : g);
+    const U = window.THREE_EXT.BufferGeometryUtils, parts = [], col = new THREE.Color();
+    // o: rx 기울기 · tp 위쪽 너비 배율 · bg 바깥 면 가운데 도톰하게(m, z 방향) · sm 둥근 면 · k0 아래 밝기 · zi 몸 쪽 밝기
+    const addP = (w, h, d, x, y, z, hex, o = {}) => {
+      let g = new THREE.BoxGeometry(w, h, d, o.bg ? 2 : 1, o.bg ? 2 : 1, 1);
+      const P = g.attributes.position, sz = Math.sign(z) || 1;
+      for (let i = 0; i < P.count; i++) {
+        let px = P.getX(i), py = P.getY(i), pz = P.getZ(i);
+        if (o.tp) px *= 1 + (o.tp - 1) * (py / h + 0.5);
+        if (o.bg && Math.abs(px) < 1e-4 && Math.abs(py) < 1e-4 && pz * sz > 0) pz += o.bg * sz;
+        P.setXYZ(i, px, py, pz);
+      }
+      if (o.sm) { g.deleteAttribute("normal"); g.deleteAttribute("uv"); const m = U.mergeVertices(g, 1e-4); g.dispose(); g = m; g.computeVertexNormals(); }
+      const ng = g.index ? g.toNonIndexed() : g; if (ng !== g) g.dispose();
+      for (const k of Object.keys(ng.attributes)) if (k !== "position" && k !== "normal") ng.deleteAttribute(k);
+      if (!o.sm) ng.computeVertexNormals();
+      const Q = ng.attributes.position, n = Q.count, arr = new Float32Array(n * 3), k0 = o.k0 == null ? 0.6 : o.k0, zi = o.zi == null ? 0.78 : o.zi; col.set(hex);
+      for (let i = 0; i < n; i++) {
+        const t = Q.getY(i) / h + 0.5, tz = d > 1e-4 ? Q.getZ(i) * sz / d + 0.5 : 1, k = (k0 + (1 - k0) * Math.min(1, Math.max(0, t))) * (zi + (1 - zi) * Math.min(1, Math.max(0, tz)));
+        arr[i * 3] = col.r * k; arr[i * 3 + 1] = col.g * k; arr[i * 3 + 2] = col.b * k;
+      }
+      ng.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+      if (o.rx) ng.rotateX(o.rx);
+      ng.translate(x, y, z); parts.push(ng);
     };
-    addP(0.32, 0.34, 0.055, 0, 0.02, 0.135, 0.04, "#4a5e74");   // 앞 방탄판
-    addP(0.24, 0.11, 0.03, 0, -0.06, 0.168, 0, "#617b97");      // 앞 탄창 주머니
-    addP(0.30, 0.34, 0.05, 0, 0.02, -0.13, -0.04, "#425569");   // 뒤 방탄판
-    addP(0.065, 0.05, 0.28, -0.11, 0.20, 0, 0, "#3c4a58");      // 왼 어깨끈
-    addP(0.065, 0.05, 0.28, 0.11, 0.20, 0, 0, "#3c4a58");       // 오른 어깨끈
-    addP(0.37, 0.08, 0.25, 0, -0.11, 0, 0, "#3f5061");          // 옆구리 밴드
-    _vestGeo = window.THREE_EXT.BufferGeometryUtils.mergeGeometries(parts, false);
+    const C1 = "#b09a6c", C2 = "#8f7d56", C3 = "#4b4334", C4 = "#c2ad7e";   // 판 주머니 모래 갈색(어두운 올리브 군복 위에서 폰 10m 에서도 방탄복이 덩어리로 읽힘) · 탄창 주머니 짙은 모래빛 · 끈 · 덧판
+    addP(0.300, 0.330, 0.050, 0, 0.030, 0.134, C1, { rx: 0.04, tp: 0.84, bg: 0.016, sm: 1, k0: 0.7 });     // 앞 방탄판 주머니
+    addP(0.170, 0.075, 0.012, 0, 0.118, 0.170, C4, { rx: 0.04, k0: 0.8 });                                  // 앞 위 덧판
+    for (const sx of [-1, 0, 1]) addP(0.074, 0.122, 0.040, sx * 0.084, -0.062, 0.176, C2, { tp: 1.06, k0: 0.5 });   // 탄창 주머니 셋
+    addP(0.262, 0.016, 0.008, 0, -0.030, 0.198, C3, { k0: 0.85 });                                           // 주머니 가로 끈
+    addP(0.376, 0.110, 0.236, 0, -0.085, 0, C3, { k0: 0.62, zi: 1 });                                        // 옆구리 띠
+    for (const sx of [-1, 1]) addP(0.042, 0.098, 0.092, sx * 0.199, -0.085, 0.006, C2, { k0: 0.5, zi: 1 }); // 옆 주머니
+    for (const sx of [-1, 1]) {
+      addP(0.058, 0.030, 0.262, sx * 0.108, 0.196, 0, C3, { k0: 0.7, zi: 1 });                               // 어깨끈
+      addP(0.072, 0.020, 0.116, sx * 0.108, 0.212, -0.004, C1, { k0: 0.75, zi: 1 });                         // 어깨 덧댐
+    }
+    addP(0.290, 0.330, 0.046, 0, 0.030, -0.128, C1, { rx: -0.04, tp: 0.86, bg: 0.012, sm: 1, k0: 0.7 });    // 뒤 방탄판 주머니
+    addP(0.070, 0.022, 0.020, 0, 0.196, -0.142, C3, { k0: 0.8 });                                            // 끌 손잡이
+    _vestGeo = U.mergeGeometries(parts, false);
     for (const p of parts) p.dispose();
-    _vestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.22 });
+    _vestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
     return { geo: _vestGeo, mat: _vestMat };
   }
   // 12/22 등짐: 등에 멘 작은 배낭 + 위에 만 모포 + 옆 주머니 + 수통(가상의 평범한 보병 장구, 표지·글씨 없음). 옆·뒤 윤곽이 '맨몸 인형'에서 '짐 진 보병'으로.
@@ -3368,8 +3478,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const box = (w, h, d, x, y, z, hex, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); fin(g, hex, y - h / 2, y + h / 2); };
       box(0.25, 0.29, 0.14, 0, -0.035, -0.19, "#77744c", 0.05);            // 배낭 몸통
       box(0.262, 0.10, 0.15, 0, 0.075, -0.194, "#858257", 0.05);           // 덮개
-      box(0.03, 0.12, 0.012, -0.06, 0.02, -0.268, "#40372a");              // 덮개 끈 2
-      box(0.03, 0.12, 0.012, 0.06, 0.02, -0.268, "#40372a");
+      for (const sx of [-1, 1]) {   // 12/22 2차: 덮개 끈 둘이 어두운 세로 막대라 뒤에서 '눈'처럼 보였음 → 밝은 천 끈을 길게 + 작은 조임쇠
+        box(0.026, 0.215, 0.014, sx * 0.062, -0.012, -0.268, "#a39b79", 0.05);
+        box(0.036, 0.024, 0.014, sx * 0.062, -0.058, -0.271, "#3a372d", 0.05);
+      }
       box(0.05, 0.13, 0.095, -0.15, -0.075, -0.185, "#6d6b45");            // 옆 주머니 2
       box(0.05, 0.13, 0.095, 0.15, -0.075, -0.185, "#6d6b45");
       { const g = new THREE.CylinderGeometry(0.052, 0.052, 0.33, 8, 1); g.rotateZ(Math.PI / 2); g.translate(0, 0.165, -0.185); fin(g, "#8f8a64", 0.113, 0.217); }   // 만 모포
@@ -3635,13 +3747,15 @@ vec3 sbForm(vec3 c, vec3 c0) {
   function pickBuilder(seed) {
     const parts = { matte: [], metal: [] }, col = new THREE.Color();
     let sd = seed * 7919 + 17; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    const put = (geo, c, x, y, z, rx = 0, ry = 0, rz = 0, kind = "matte", jit = 0.06) => {
+    const put = (geo, c, x, y, z, rx = 0, ry = 0, rz = 0, kind = "matte", jit = 0.06, grad = 1) => {
+      const P0 = geo.attributes.position, n = P0.count, gy = new Float32Array(n);   // 12/22 grad < 1: 아래로 갈수록 어둡게(조각 안에서 명암 — 단색 면으로 안 보이게)
+      if (grad !== 1) { let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) { lo = Math.min(lo, P0.getY(i)); hi = Math.max(hi, P0.getY(i)); } for (let i = 0; i < n; i++) gy[i] = (P0.getY(i) - lo) / Math.max(1e-6, hi - lo); }
       geo.rotateX(rx); geo.rotateY(ry); geo.rotateZ(rz); geo.translate(x, y, z);
-      col.set(c); const k = 1 + (rnd() - 0.5) * jit * 2, n = geo.attributes.position.count, arr = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { arr[i * 3] = col.r * k; arr[i * 3 + 1] = col.g * k; arr[i * 3 + 2] = col.b * k; }
+      col.set(c); const k = 1 + (rnd() - 0.5) * jit * 2, arr = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { const f = grad === 1 ? k : k * (grad + (1 - grad) * gy[i]); arr[i * 3] = col.r * f; arr[i * 3 + 1] = col.g * f; arr[i * 3 + 2] = col.b * f; }
       geo.setAttribute("color", new THREE.BufferAttribute(arr, 3)); parts[kind].push(geo); return geo;
     };
-    const B = { box: (w, h, d, c, x, y, z, rx, ry, rz, kind, jit) => put(new THREE.BoxGeometry(w, h, d), c, x, y, z, rx, ry, rz, kind, jit),
+    const B = { box: (w, h, d, c, x, y, z, rx, ry, rz, kind, jit, grad) => put(new THREE.BoxGeometry(w, h, d), c, x, y, z, rx, ry, rz, kind, jit, grad),
       cyl: (r, h, c, x, y, z, rx, ry, rz, kind, seg = 12, r2) => put(new THREE.CylinderGeometry(r, r2 == null ? r : r2, h, seg), c, x, y, z, rx, ry, rz, kind),
       tor: (R, r, arc, c, x, y, z, rx, ry, rz, kind) => put(new THREE.TorusGeometry(R, r, 5, 10, arc), c, x, y, z, rx, ry, rz, kind),
       rnd,
@@ -3702,25 +3816,44 @@ vec3 sbForm(vec3 c, vec3 c0) {
     } else if (key === "a:heavy") {
       // 나무 탄약 상자: 판자 셋(틈) + 위 띠 나무 둘 + 끝 받침 + 밧줄 손잡이 + 탄 종류 색 페인트 띠 + 민무늬 딱지
       const Wd = "#8a6a46", Wd2 = "#6f5338", col = AMMO_COL_UI.heavy;
-      for (let i = 0; i < 3; i++) B.box(0.48, 0.062, 0.296, i === 1 ? "#93724c" : Wd, 0, 0.034 + i * 0.066, 0, 0, 0, 0, "matte", 0.08);
+      for (let i = 0; i < 3; i++) B.box(0.48, 0.062, 0.296, i === 1 ? "#93724c" : Wd, 0, 0.034 + i * 0.066, 0, 0, 0, 0, "matte", 0.08, 0.74);
+      // 12/22 '납작한 상자로 읽힘': 널마다 아래가 어두운 명암 + 모서리 쇠 띠 넷 + 닳아 밝은 위 모서리 + 스텐실 같은 민무늬 표시(동그라미·막대, 글자 없음) + 뚜껑 이음
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(0.014, 0.2, 0.014, "#2f3130", sx * 0.236, 0.1, sz * 0.144, 0, 0, 0, "metal", 0.03, 0.7);
+      for (const sz of [-1, 1]) B.box(0.44, 0.004, 0.012, "#bda274", 0, 0.2, sz * 0.141, 0, 0, 0, "matte", 0.03);
+      B.box(0.3, 0.003, 0.004, "#3a2c1c", 0, 0.2, 0.0, 0, 0, 0, "matte", 0.01);
+      B.cyl(0.032, 0.003, "#2c2a24", -0.095, 0.2005, -0.075, 0, 0, 0, "matte", 8); B.cyl(0.018, 0.004, "#8a6a46", -0.095, 0.2008, -0.075, 0, 0, 0, "matte", 8);
+      for (let i = 0; i < 3; i++) B.box(0.012, 0.003, 0.05, "#2c2a24", -0.125 + i * 0.03, 0.2005, 0.07, 0, 0, 0, "matte", 0.01);
+      B.box(0.08, 0.003, 0.01, "#2c2a24", 0.1, 0.2005, 0.075, 0, 0, 0, "matte", 0.01);
+      for (let i = 0; i < 3; i++) B.box(0.014, 0.05, 0.003, "#2c2a24", 0.07 + i * 0.03, 0.105, 0.149, 0, 0, 0, "matte", 0.01);
       for (const s of [-1, 1]) { B.box(0.035, 0.012, 0.3, Wd2, s * 0.17, 0.206, 0); B.box(0.03, 0.2, 0.31, Wd2, s * 0.25, 0.1, 0); B.tor(0.035, 0.007, Math.PI, "#b49a6a", s * 0.268, 0.13, 0, 0, Math.PI / 2, 0); }
       B.box(0.06, 0.004, 0.3, col, 0, 0.202, 0, 0, 0, 0, "matte", 0.02); B.box(0.12, 0.07, 0.003, "#d9cfb4", -0.07, 0.12, 0.149, 0, 0, 0, "matte", 0.02);
       B.box(0.02, 0.03, 0.012, "#3a3c3a", 0.1, 0.17, 0.152, 0, 0, 0, "metal"); B.box(0.02, 0.03, 0.012, "#3a3c3a", -0.1, 0.17, 0.152, 0, 0, 0, "metal");
     } else if (key === "a:shell") {
       // 종이 탄 상자 둘(하나 비스듬히 겹침) + 굴러 나온 탄 셋(붉은 몸 + 놋쇠 밑)
       const K = "#b48d5e", col = AMMO_COL_UI.shell;
-      const box2 = (x, y, z, ry) => { B.box(0.16, 0.085, 0.11, K, x, y + 0.0425, z, 0, ry); B.box(0.162, 0.02, 0.112, col, x, y + 0.06, z, 0, ry, 0, "matte", 0.02); B.box(0.07, 0.04, 0.002, "#efe6d0", x + Math.cos(ry) * 0.0 + Math.sin(ry) * 0.056, y + 0.032, z + Math.cos(ry) * 0.056, 0, ry, 0, "matte", 0.01); };
+      const box2 = (x, y, z, ry) => { B.box(0.16, 0.085, 0.11, K, x, y + 0.0425, z, 0, ry, 0, "matte", 0.06, 0.78); B.box(0.164, 0.004, 0.006, "#7a5c3a", x, y + 0.086, z, 0, ry, 0, "matte", 0.02); B.box(0.162, 0.02, 0.112, col, x, y + 0.06, z, 0, ry, 0, "matte", 0.02); B.box(0.07, 0.04, 0.002, "#efe6d0", x + Math.cos(ry) * 0.0 + Math.sin(ry) * 0.056, y + 0.032, z + Math.cos(ry) * 0.056, 0, ry, 0, "matte", 0.01); };
       box2(0, 0, 0, 0.1); box2(0.03, 0.085, -0.005, -0.35);
       for (let i = 0; i < 3; i++) { const x = 0.13 + i * 0.03, z = 0.05 - i * 0.045, ry = 0.6 + i * 0.9; B.cyl(0.0105, 0.055, col, x, 0.0105, z, 0, ry, Math.PI / 2, "matte", 10); B.cyl(0.0115, 0.012, "#c9a24a", x + Math.cos(ry) * 0.033, 0.0115, z - Math.sin(ry) * 0.033, 0, ry, Math.PI / 2, "metal", 10); }
     } else {
       // 작은 금속 탄약 통(올리브 도장): 몸통 + 뚜껑 + 접힌 손잡이 + 걸쇠 + 탄 종류 색 띠 + 민무늬 딱지. 하나 더 옆에 눕힘
       const O = "#4f5a3c", D = "#353c2a", col = AMMO_COL_UI.light, h = 0.17;
-      B.box(0.28, h, 0.1, O, 0, h / 2, 0, 0, 0, 0, "metal", 0.04); B.box(0.29, 0.025, 0.11, D, 0, h + 0.012, 0, 0, 0, 0, "metal");
+      B.box(0.28, h, 0.1, O, 0, h / 2, 0, 0, 0, 0, "metal", 0.04, 0.7); B.box(0.29, 0.025, 0.11, D, 0, h + 0.012, 0, 0, 0, 0, "metal");
+      // 12/22 '납작한 상자로 읽힘': 몸통 명암 + 옆면 눌러 찍은 판(양쪽) + 칠이 벗겨져 밝은 모서리 넷·뚜껑 테 + 스텐실 같은 민무늬 표시(막대, 글자 없음) + 경첩
+      const Wn = "#8f977c", St = "#d6cc94";
+      for (const sz of [-1, 1]) B.box(0.2, 0.085, 0.004, "#5b6746", 0.01, 0.062, sz * 0.051, 0, 0, 0, "metal", 0.03, 0.8);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(0.007, h, 0.007, Wn, sx * 0.1385, h / 2, sz * 0.0485, 0, 0, 0, "metal", 0.03, 0.75);
+      for (const sz of [-1, 1]) B.box(0.286, 0.004, 0.006, Wn, 0, h + 0.0245, sz * 0.053, 0, 0, 0, "metal", 0.03);
+      for (let i = 0; i < 3; i++) B.box(0.01, 0.036, 0.002, St, 0.045 + i * 0.02, 0.066, 0.0535, 0, 0, 0, "matte", 0.01);
+      for (let i = 0; i < 3; i++) B.box(0.01, 0.002, 0.03, St, -0.115 + i * 0.02, h + 0.0255, 0.0, 0, 0, 0, "matte", 0.01);
+      B.box(0.016, 0.03, 0.06, D, -0.146, h - 0.005, 0, 0, 0, 0, "metal");
       B.box(0.12, 0.01, 0.022, D, 0, h + 0.03, 0, 0, 0, 0, "metal"); for (const x of [-0.06, 0.06]) B.box(0.012, 0.02, 0.022, D, x, h + 0.02, 0, 0, 0, 0, "metal");
       B.box(0.02, 0.06, 0.05, D, 0.146, h - 0.02, 0, 0, 0, 0, "metal"); B.box(0.282, 0.022, 0.102, col, 0, h - 0.045, 0, 0, 0, 0, "matte", 0.02);
       B.box(0.08, 0.045, 0.003, "#d9cfb4", -0.05, 0.075, 0.051, 0, 0, 0, "matte", 0.02);
       // 옆에 하나 더 눕힘(뚜껑이 옆을 봄)
-      B.box(0.28, 0.1, h, O, 0.02, 0.05, 0.17, 0, 0, 0, "metal", 0.04); B.box(0.29, 0.11, 0.025, D, 0.02, 0.055, 0.17 + h / 2 + 0.012, 0, 0, 0, "metal");
+      B.box(0.28, 0.1, h, O, 0.02, 0.05, 0.17, 0, 0, 0, "metal", 0.04, 0.72); B.box(0.29, 0.11, 0.025, D, 0.02, 0.055, 0.17 + h / 2 + 0.012, 0, 0, 0, "metal");
+      B.box(0.2, 0.004, 0.085, "#5b6746", 0.03, 0.101, 0.155, 0, 0, 0, "metal", 0.03);
+      for (let i = 0; i < 3; i++) B.box(0.01, 0.002, 0.036, St, 0.065 + i * 0.02, 0.1035, 0.15, 0, 0, 0, "matte", 0.01);
+      for (const sx of [-1, 1]) B.box(0.007, 0.006, h, Wn, 0.02 + sx * 0.1385, 0.099, 0.17, 0, 0, 0, "metal", 0.03);
       B.box(0.282, 0.102, 0.022, col, 0.02, 0.05, 0.17 + h / 2 - 0.045, 0, 0, 0, "matte", 0.02);
     }
     return B.done();
@@ -3797,12 +3930,22 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 12/22 쏘는 손맛 3차(눈가림 '쏘는 순간이 평소 그림과 거의 같다'): 그림만 — 총알 방향·퍼짐·반동 무늬·연사는 그대로. 모두 dt 로 줄어 30fps 폰·144fps PC 가 같은 길이로 봄
   // vmSnap = 쏜 순간 총이 뒤·위로 '탁' 꺾이는 양(용수철과 따로, 바로 보임), shotRoll = 화면이 살짝 기욺(가운데 조준점은 안 움직임), vmLit = 총·손이 불빛에 물드는 양(새 빛 없음: 있던 손 빛의 세기·색만), vmGlow = 총구 둘레 부드러운 빛무리(폰은 순간 빛 대신 이것)
   let vmSnap = 0, shotRoll = 0, vmLit = 0, vmGlow = null, _glowTex = null;
-  const FLASH_M = [1.5, 0.8], GLOW_M = [0.85, 0.4];   // 불꽃·빛무리 크기 배율 [허리, 조준]
-  function glowTex() {
+  const FLASH_M = [1.5, 0.8], GLOW_M = [0.85, 0.4], GLOW_PH = [0.34, 0.17];   // 불꽃·빛무리(PC) 크기 배율 · 폰 빛무리 반지름(화면 높이 절반에 대한 비율: 총구가 가깝든 멀든 화면에서 같은 크기) [허리, 조준]
+  function glowTex() {   // 12/22 폰 '가운데를 덮는 흰 덩이' 고침: 폰은 둥근 판 대신 작은 흰 속 + 빨리 옅어지는 주황 번짐 + 가는 빛살 몇 가닥(매 발 돌려 씀). 그림은 그대로 1장(폰 128px)
     if (_glowTex) return _glowTex;
-    const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    rg.addColorStop(0, "rgba(255,244,214,1)"); rg.addColorStop(0.18, "rgba(255,214,140,0.62)"); rg.addColorStop(0.45, "rgba(255,170,80,0.2)"); rg.addColorStop(1, "rgba(255,130,40,0)");
-    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    if (!MOBILE) {   // PC 는 예전 그림 그대로(PC 사진으로 다시 확인하지 못해 건드리지 않음)
+      const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      rg.addColorStop(0, "rgba(255,244,214,1)"); rg.addColorStop(0.18, "rgba(255,214,140,0.62)"); rg.addColorStop(0.45, "rgba(255,170,80,0.2)"); rg.addColorStop(1, "rgba(255,130,40,0)");
+      g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+      _glowTex = new THREE.CanvasTexture(c); _glowTex.colorSpace = THREE.SRGBColorSpace; return _glowTex;
+    }
+    const N = 128, h = N / 2, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), rg = g.createRadialGradient(h, h, 0, h, h, h);
+    rg.addColorStop(0, "rgba(255,246,222,.95)"); rg.addColorStop(0.06, "rgba(255,226,160,.6)"); rg.addColorStop(0.16, "rgba(255,186,96,.26)"); rg.addColorStop(0.36, "rgba(255,150,60,.1)"); rg.addColorStop(0.68, "rgba(255,120,40,.03)"); rg.addColorStop(1, "rgba(255,110,30,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, N, N);
+    g.globalCompositeOperation = "lighter";
+    const RAY = [[0.2, 0.92, 2.6], [1.15, 0.6, 2], [2.05, 0.8, 2.4], [2.9, 0.5, 1.8], [3.75, 0.86, 2.6], [4.6, 0.56, 2], [5.5, 0.7, 2.2]];   // [각도, 길이(반지름 비율), 밑 너비 px]
+    for (const [a, len, wd] of RAY) { g.save(); g.translate(h, h); g.rotate(a); const lg = g.createLinearGradient(0, 0, h * len, 0); lg.addColorStop(0, "rgba(255,232,180,.42)"); lg.addColorStop(0.3, "rgba(255,190,110,.2)"); lg.addColorStop(1, "rgba(255,140,60,0)");
+      g.fillStyle = lg; g.beginPath(); g.moveTo(0, -wd); g.lineTo(h * len, 0); g.lineTo(0, wd); g.closePath(); g.fill(); g.restore(); }
     _glowTex = new THREE.CanvasTexture(c); _glowTex.colorSpace = THREE.SRGBColorSpace; return _glowTex;
   }
   let bobT = 0;
@@ -4533,8 +4676,18 @@ vec3 sbForm(vec3 c, vec3 c0) {
   const ARM_DROP = { x: 0.03, y: 0.14, z: 0.06, ly: -0.07, lz: -0.03, lrx: 0.14 };   // 어깨 내림 · 장전 중 총 내림(ly·lz·lrx)
   // 12/22 손 보이기(눈가림 평가 '평소엔 손 없이 총만 떠 있음'): 허리 자세(조준 아님)에 더하는 총 자세 [x, y, z, rx, ry, rz]. d = 기본, 총 이름 = 그 총만.
   const HIP0 = [0, 0, 0, 0, 0, 0];
-  const HIP = { pc: { d: [-0.02, 0.025, -0.035, 0, 0, 0], pistol: [-0.05, 0.05, -0.1, 0, 0, 0], revolver: [-0.05, 0.05, -0.1, 0, 0, 0] }, ph: { d: [0, 0, 0, 0, 0, 0], sniper: [0.04, -0.05, -0.18, 0, 0, 0], fist: [0.03, -0.06, 0, 0, 0, 0] } };   // 12/22 폰: 저격총은 더 멀리·아래로(오른쪽 버튼 밑을 덜 덮음), 맨주먹은 체력 막대 아래로
+  const HIP = { pc: { d: [-0.02, 0.025, -0.035, 0, 0, 0], pistol: [-0.05, 0.05, -0.1, 0, 0, 0], revolver: [-0.05, 0.05, -0.1, 0, 0, 0] }, ph: { d: [0, 0, 0, 0, 0, 0], sniper: [0.04, -0.05, -0.18, 0, 0, 0], fist: [0.03, -0.06, 0, 0, 0, 0], pistol: [0.05, -0.035, -0.14, 0, 0, 0], revolver: [0.05, -0.035, -0.14, 0, 0, 0] } };   // 12/22 폰: 저격총은 더 멀리·아래로(오른쪽 버튼 밑을 덜 덮음), 맨주먹은 체력 막대 아래로
   const MAG_REL = { low: [0.06, -0.24, 0.1], up: [-0.04, 0, -0.2, -0.03, 0.05, -0.14] };   // 12/22 탄창 갈기(파도·물총새·너울·벌떼)가 화면 안에서 보이게: 손이 내려가는 깊이 · 장전 중 총을 덜 내리는 자세
+  // 12/22 폰 장전(가로로 긴 화면은 아래가 일찍 잘리고, 가운데 아래엔 체력·탄 숫자가 있음): 장전 중 총 자세에 더하는 값 up [rx, ry, rz, x, y, z] · 새 탄을 꺼내러 내려가는 손 깊이 low. 그림만(장전 시간·판 계산 그대로)
+  const REL_LOW = { pistol: [-0.12, -0.36, 0.14], shotgun: [-0.1, -0.4, 0.22], revolver: [-0.1, -0.38, 0.2], sniper: [-0.1, -0.4, 0.2] };   // PC 값(예전 그대로, 매 그림 새 배열을 만들지 않게 밖으로)
+  const REL_PH = {
+    mag: { up: [-0.12, 0, -0.2, 0.09, 0.13, -0.23], low: [0.04, -0.25, 0.08] },
+    carbine: { up: [-0.12, 0, -0.2, 0.09, 0.21, -0.26], low: [0.04, -0.25, 0.08] },   // 물총새는 탄창이 길고 뒤에 있어 더 들어 올림(총 이름 = 그 총만, 없으면 종류 값)
+    pistol: { up: [-0.2, -0.14, 0, 0.13, 0.03, -0.08], low: [-0.04, -0.12, 0.06] },
+    revolver: { up: [-0.1, -0.1, 0, 0.13, -0.01, -0.08], low: [-0.04, -0.1, 0.07] },
+    shotgun: { up: [-0.06, -0.1, 0, 0.08, 0.07, -0.1], low: [-0.06, -0.2, 0.14] },
+    sniper: { up: [0, -0.12, 0, 0.09, 0, 0.28], low: [-0.06, -0.22, 0.12] },
+  };
   const BOLT_DUR = { pistol: 0.09, smg: 0.06, rifle: 0.075, carbine: 0.07, battle: 0.09, revolver: 0.13 };   // 12/21 한 발마다 노리쇠·슬라이드 왕복 시간(초)
   const ACT = { armK: 0, relOn: false, relT: 0, relDur: 1, relW: null, relNeed: 1, relU: 0, relFade: 0, cue: 0, cycT: -1, cycW: null, boltT: -1, boltW: null, pickT: 0, healK: 0, healT: 0, tapeT: 0, aimT: -1, throwT: 0, punchN: 0, punchHook: false };
   const ACT_CUES = {
@@ -4611,7 +4764,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const Ral = R ? [R.along0.x, R.along0.y, R.along0.z] : [0, 0, -1], Rpl = R ? [R.palm0.x, R.palm0.y, R.palm0.z] : [-1, 0, 0];
     let pose = [0, 0, 0, 0, 0, 0];
     if (kind === "mag" && mi) {
-      const G = [-0.019, mi.y - mi.len * 0.55, mi.z - mi.curve * 0.3], OUT = v3(G, [-0.012, -mi.len * 0.95 - 0.03, 0.03]), LOW = v3(G, MAG_REL.low);
+      const G = [-0.019, mi.y - mi.len * 0.55, mi.z - mi.curve * 0.3], OUT = v3(G, [-0.012, -mi.len * 0.95 - 0.03, 0.03]), LOW = v3(G, MOBILE ? (REL_PH[ACT.relW] || REL_PH.mag).low : MAG_REL.low);
       const CH = ch ? [ch.x + (ch.x > 0.005 ? 0.012 : 0), ch.y + (ch.x > 0.005 ? 0.004 : 0.012), ch.z + 0.012] : v3(L0, [0, 0.05, 0.1]), CHB = ch ? v3(CH, [0, 0, ch.slide]) : CH;
       const side = ch && ch.x > 0.005;   // 장전 손잡이가 오른쪽(왼손이 총 위로 넘어감) / 위(바로 잡음)
       // 장전 손잡이: 위(벌떼) = 왼손이 바로 당김 / 오른쪽(파도·물총새·너울) = 오른손이 손잡이를 놓고 넘어가 당김(왼팔이 화면을 가로지르지 않게)
@@ -4638,7 +4791,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     } else if (kind === "pistol" && mi) {
       const dir = [0, -mi.len, -mi.curve], dl = Math.hypot(dir[1], dir[2]); dir[1] /= dl; dir[2] /= dl;
       const B = [0, mi.y - mi.len - 0.006, mi.z - mi.curve];   // 밑판(손바닥이 밀어 올리는 곳)
-      const BELOW = v3(B, dir, 0.075), LOW = v3(B, [-0.12, -0.36, 0.14]);
+      const BELOW = v3(B, dir, 0.075), LOW = v3(B, MOBILE ? REL_PH.pistol.low : REL_LOW.pistol);
       const SL = ch ? [ch.x, ch.y + 0.004, ch.z - 0.015] : v3(L0, [0, 0.06, 0.05]), SLB = ch ? v3(SL, [0, 0, ch.slide]) : SL;
       const lp = trk(u, [[0, L0], [0.06, v3(L0, [-0.03, -0.04, 0.02])], [0.2, LOW], [0.32, LOW], [0.46, BELOW], [0.56, B], [0.6, v3(B, [0, 0.004, 0])], [0.64, B], [0.7, SL], [0.78, SLB], [0.8, SLB], [0.9, L0]]);
       const IAL = [0.2, 0.2, -1], IPL = [0, 1, 0.15], SAL = [1, -0.1, 0.2], SPL = [0, -1, 0];
@@ -4650,7 +4803,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (bolt && ch) bolt.position.z = trk(u, [[0, [0]], [0.7, [0]], [0.78, [ch.slide]], [0.79, [ch.slide]], [0.8, [0]]])[0] * w;
       pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.08, [0.3, 0.3, 0.3, -0.08, 0.11, -0.04]], [0.62, [0.28, 0.3, 0.3, -0.08, 0.11, -0.04]], [0.7, [0.05, 0.4, 0.15, -0.04, 0.04, -0.24]], [0.82, [0.05, 0.4, 0.15, -0.04, 0.04, -0.24]], [0.95, [0, 0, 0, 0, 0, 0]]]);
     } else if (kind === "shotgun" && info.port) {
-      const P = [0, info.port.y - 0.012, info.port.z], AP = v3(P, [-0.01, -0.07, 0.03]), IN = v3(P, [0, 0.02, -0.03]), LOW = v3(L0, [-0.1, -0.4, 0.22]);
+      const P = [0, info.port.y - 0.012, info.port.z], AP = v3(P, [-0.01, -0.07, 0.03]), IN = v3(P, [0, 0.02, -0.03]), LOW = v3(L0, MOBILE ? REL_PH.shotgun.low : REL_LOW.shotgun);
       const n = Math.max(1, Math.min(5, ACT.relNeed)), a0 = 0.1, a1 = 0.84, span = (a1 - a0) / n;
       let lp = L0, la = Lal, lpm = Lpl, shell = false;
       const SAL = [0.05, 0.2, -1], SPL = [0.15, 1, 0];
@@ -4669,7 +4822,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const c = info.cyl, py = c.y - c.r * 1.25, th = trk(u, [[0, [0]], [0.12, [0]], [0.2, [1.35]], [0.76, [1.35]], [0.82, [0]]])[0] * w;
       bolt.rotation.z = th; bolt.position.set(py * Math.sin(th), py * (1 - Math.cos(th)), 0);
       const OC = [-(c.y - py) * Math.sin(1.35), py + (c.y - py) * Math.cos(1.35), c.z], BACK = [OC[0], OC[1], c.z1 + 0.035], SEAT = [OC[0], OC[1], c.z1 + 0.016];
-      const NEAR = v3(OC, [-0.03, -0.025, 0.01]), LOW = v3(L0, [-0.1, -0.38, 0.2]);
+      const NEAR = v3(OC, [-0.03, -0.025, 0.01]), LOW = v3(L0, MOBILE ? REL_PH.revolver.low : REL_LOW.revolver);
       const lp = trk(u, [[0, L0], [0.1, v3(L0, [-0.02, 0.01, -0.01])], [0.22, NEAR], [0.34, NEAR], [0.42, LOW], [0.5, LOW], [0.58, BACK], [0.63, SEAT], [0.68, SEAT], [0.74, v3(NEAR, [0.0, 0.0, 0.0])], [0.82, v3(L0, [-0.01, 0.01, 0])], [0.92, L0]]);
       const LAL = [0.1, 1, -0.2], LPL = [0, 0.1, -1];
       mkSet(L, lp, trk(u, [[0, Lal], [0.45, Lal], [0.54, LAL], [0.7, LAL], [0.78, Lal]]), trk(u, [[0, Lpl], [0.45, Lpl], [0.54, LPL], [0.7, LPL], [0.78, Lpl]]), w);
@@ -4682,7 +4835,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const RAL = [-0.3, -0.5, -1], RPL = [-0.6, -0.8, 0];
       mkSet(R, rp, trk(u, [[0, Ral], [0.08, RAL], [0.85, RAL], [0.94, Ral]]), trk(u, [[0, Rpl], [0.08, RPL], [0.85, RPL], [0.94, Rpl]]), w);
       if (bolt) { const bz = (rp[2] - K[2]), by_ = (rp[1] - K[1]); bolt.position.set(0, u > 0.08 && u < 0.86 ? Math.max(0, by_) * w : 0, u > 0.12 && u < 0.84 ? Math.max(0, bz) * w : 0); }
-      const ld = info.load || { y: K[1] + 0.03, z: K[2] - 0.05 }, TOP = [0.004, ld.y + 0.05, ld.z + 0.01], SEAT = [0.004, ld.y + 0.012, ld.z + 0.01], LOW = v3(L0, [-0.1, -0.4, 0.2]);
+      const ld = info.load || { y: K[1] + 0.03, z: K[2] - 0.05 }, TOP = [0.004, ld.y + 0.05, ld.z + 0.01], SEAT = [0.004, ld.y + 0.012, ld.z + 0.01], LOW = v3(L0, MOBILE ? REL_PH.sniper.low : REL_LOW.sniper);
       const lp = trk(u, [[0, L0], [0.16, L0], [0.28, LOW], [0.36, LOW], [0.45, TOP], [0.54, SEAT], [0.58, SEAT], [0.66, v3(TOP, [-0.05, 0.02, 0])], [0.76, L0]]);
       const LAL = [0.1, -0.2, -1], LPL = [0, -1, 0];
       mkSet(L, lp, trk(u, [[0, Lal], [0.32, Lal], [0.42, LAL], [0.6, LAL], [0.7, Lal]]), trk(u, [[0, Lpl], [0.32, Lpl], [0.42, LPL], [0.6, LPL], [0.7, Lpl]]), w);
@@ -4723,7 +4876,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     // 장전
     if (ACT.relOn) { if (f.reloadT > 0 && f.alive && vmId === ACT.relW) { ACT.relT += dt; ACT.relU = Math.min(1, ACT.relT / ACT.relDur); ACT.relFade = 1; } else ACT.relOn = false; }
     if (!ACT.relOn && ACT.relFade > 0) ACT.relFade = vmId === ACT.relW ? Math.max(0, ACT.relFade - dt * 6) : 0;
-    if (ACT.relFade > 0 && vmId === ACT.relW && vmId !== "fist") { const k = ACT.relOn ? smo(Math.min(1, ACT.relU / 0.1, (1 - ACT.relU) / 0.1)) : 0; add([ARM_DROP.lrx, 0, 0, 0, ARM_DROP.ly, ARM_DROP.lz], k * ACT.relFade); if (actKind(vmId) === "mag") add(MAG_REL.up, k * ACT.relFade * (1 - adsAmt)); }   // 장전 중엔 총을 화면 아래로(손이 화면 아래에서 일함)
+    if (ACT.relFade > 0 && vmId === ACT.relW && vmId !== "fist") { const k = ACT.relOn ? smo(Math.min(1, ACT.relU / 0.1, (1 - ACT.relU) / 0.1)) : 0; add([ARM_DROP.lrx, 0, 0, 0, ARM_DROP.ly, ARM_DROP.lz], k * ACT.relFade); { const kd = actKind(vmId), up = MOBILE ? (REL_PH[vmId] || REL_PH[kd]).up : kd === "mag" ? MAG_REL.up : null; if (up) add(up, k * ACT.relFade * (1 - adsAmt)); } }   // 장전 중엔 총을 화면 아래로(손이 화면 아래에서 일함)
     if (ACT.relFade > 0 && vmId === ACT.relW && vmId !== "fist") add(actReload(ACT.relOn ? ACT.relU : Math.max(ACT.relU, 0), ik, info, ACT.relFade * (ACT.relOn ? 1 : smo(ACT.relFade))));
     // 쏜 뒤 펌프·노리쇠
     if (ACT.cycT >= 0) { ACT.cycT += dt; if (ACT.cycT > 1.2 || ACT.cycW !== vmId || f.reloadT > 0) ACT.cycT = -1; else add(actCycle(ACT.cycT, ik, info, vmId)); }
@@ -6091,7 +6244,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
               vmFlash.material.rotation = sa - Math.PI / 2 + (Math.random() - 0.5) * 0.7;
               const FM = FLASH_M[0] + (FLASH_M[1] - FLASH_M[0]) * adsAmt, k = (0.8 + Math.random() * 0.4) * FL.fl * FM; vmFlash.scale.set(0.24 / 0.8 * k * (0.8 + Math.random() * 0.45) * (Math.random() < 0.5 ? -1 : 1), 0.24 / 0.8 * k * (0.85 + Math.random() * 0.5), 1);   // 좌우 뒤집기도 섞음. 12/22: 허리에선 더 크게·조준 중엔 작게(가늠쇠 그림을 덜 가림), 길이·너비를 따로 흔들어 매 발 모양이 다름
               vmFlash.material.opacity = 1; vmFlashAge = 0;
-              if (vmGlow) { const gs = Math.sqrt(FL.fl) * (GLOW_M[0] + (GLOW_M[1] - GLOW_M[0]) * adsAmt) * (0.9 + Math.random() * 0.25); vmGlow.scale.set(gs, gs, 1); vmGlow.material.opacity = (MOBILE ? 0.85 : 0.7) * (1 - adsAmt * 0.45); vmGlow.visible = true; }
+              if (vmGlow) { const GM = MOBILE ? GLOW_PH : GLOW_M, md = MOBILE ? 2 * _mB.copy(vmMuzzle).applyMatrix4(vm.matrixWorld).distanceTo(camera.position) * Math.tan(camera.fov * Math.PI / 360) / (vm.scale.x || 1) : 1, gs = md * Math.sqrt(FL.fl) * (GM[0] + (GM[1] - GM[0]) * adsAmt) * (0.9 + Math.random() * 0.25); vmGlow.scale.set(gs, gs, 1); if (MOBILE) vmGlow.material.rotation = Math.random() * 6.283; vmGlow.material.opacity = (MOBILE ? 0.9 : 0.7) * (1 - adsAmt * 0.45); vmGlow.visible = true; }   // 12/22: 크기를 화면 기준으로(권총처럼 총구가 눈앞인 총이 화면 절반을 허옇게 덮던 것)
               vmLit = Math.min(2, FL.li / 9);
               if (vmStar) {   // 앞에서 본 별 불꽃: 4모양 중 지난번과 다른 것 + 아무 각도 + 크기 흔들림
                 vmStarN = (vmStarN + 1 + Math.floor(Math.random() * 3)) % 4; vmStar.material.map.offset.x = vmStarN / 4;
@@ -6389,7 +6542,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // ───────── 미니맵 ─────────
   let mapBase = null;
   function buildMinimapBase() {   // 12/21 BK '미니맵 세련되게': 높이 그늘(북서 빛)·등고선·물 깊이·물가 거품·부드러운 경계
-    const w = st.world, SZ = (w.town || w.arena || st.duel) ? 384 : MOBILE ? 512 : 768;   // 12/21 큰 지도가 화면 가운데 크게 → 섬 바탕을 더 촘촘히
+    const w = st.world, SZ = w.town ? (MOBILE ? 768 : 1024) : (w.arena || st.duel) ? 384 : MOBILE ? 512 : 768;   // 12/21 큰 지도가 화면 가운데 크게 → 섬 바탕을 더 촘촘히
     const c = document.createElement("canvas"); c.width = c.height = SZ;
     const g = c.getContext("2d"), img = g.createImageData(SZ, SZ), H = new Float32Array(SZ * SZ);
     for (let j = 0; j < SZ; j++) for (let i = 0; i < SZ; i++) H[j * SZ + i] = S.heightAt(w, -w.MAP / 2 + (i + 0.5) / SZ * w.MAP, -w.MAP / 2 + (j + 0.5) / SZ * w.MAP);
@@ -6475,15 +6628,92 @@ vec3 sbForm(vec3 c, vec3 c0) {
     }
     return true;
   }
-  function townMapBase(g, w, SZ) {   // 소금장터 지도: 길·마당·둑·건물(들어가는 집은 밝게)
-    const T = w.town, P = v => (v + w.MAP / 2) / w.MAP * SZ, rect = (r, col) => { g.fillStyle = col; g.fillRect(P(r[0]), P(r[2]), P(r[1]) - P(r[0]), P(r[3]) - P(r[2])); };
-    rect([T.blocks[0][0] - 60, T.blocks[3][1] + 60, -200, 119], "#8a8a82");
-    for (const b of T.blocks) rect(b, "#b9b2a4");
-    for (const s of T.streets) rect(s, "#55595c");
-    rect(T.square, "#9a8f7e"); rect(T.quay, "#a8a49a");
-    for (const y of T.yards) rect(y.r, "#c4bdb0");
-    for (const b of T.bl) { const c = Math.cos(b.rot), s2 = Math.sin(b.rot), pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [P(b.x + sx * b.w / 2 * c + sz * b.d / 2 * s2), P(b.z - sx * b.w / 2 * s2 + sz * b.d / 2 * c)]);
-      g.fillStyle = b.kind === "room" ? "#e8d9b8" : b.kind === "roof" ? "#d0b8a0" : b.closed ? "#6e6a64" : "#8e877c"; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
+  function townMapBase(g, w, SZ) {   // 12/22 소금장터 지도를 섬 지도처럼 항공사진 느낌으로(판 시작 때 한 번, 그림판에만): 아스팔트 길·가운뎃줄, 마당·둑 바닥 결, 지붕(종류별 색·용마루 명암·그림자·난간 줄), 느티나무·정자·어시장·컨테이너. 들어가는 집 = 밝은 지붕 + 가는 밝은 테
+    const T = w.town, K = SZ / w.MAP, P = v => (v + w.MAP / 2) * K, R = S.rng(20261222), px = Math.max(1, K * 0.55);
+    const rect = (r, col) => { g.fillStyle = col; g.fillRect(P(r[0]), P(r[2]), (r[1] - r[0]) * K, (r[3] - r[2]) * K); };
+    const X0 = T.quay[0], X1 = T.quay[1], Z0 = T.blocks[0][2], Z1 = T.quay[3];
+    // 마을 밖(못 가는 곳)은 어둡게 눌러 마을 모양이 읽히게, 포구 남쪽은 바다 그대로
+    g.fillStyle = "#27302f"; g.fillRect(0, 0, SZ, P(Z1 + 1));
+    rect([X0, X1, Z0, Z1], "#9d9585");
+    for (const b of T.blocks) rect(b, "#a9a08c");
+    for (const l of (T.lots || [])) rect(l.r, l.k === "park" ? "#6c6f6e" : "#b7ae9a");
+    for (const y of T.yards) rect(y.r, y.lot ? "#b3a78d" : "#b9ae96");
+    for (const s of T.streets) rect(s, "#4b4f52");
+    rect(T.square, "#b3a78c"); rect(T.quay, "#aba69a");
+    g.lineCap = "butt"; g.lineJoin = "miter";
+    // 주차 칸 줄 · 마당 돌 결 · 둑 이음 줄(아주 옅게)
+    g.lineWidth = px; g.strokeStyle = "rgba(236,232,214,.5)"; g.beginPath();
+    for (const l of (T.lots || [])) if (l.k === "park") for (let x = l.r[0] + 4; x < l.r[1] - 3; x += 2.9) { g.moveTo(P(x), P(l.r[2] + 1.5)); g.lineTo(P(x), P(l.r[2] + 6.5)); g.moveTo(P(x), P(l.r[3] - 6.5)); g.lineTo(P(x), P(l.r[3] - 1.5)); }
+    g.stroke();
+    g.strokeStyle = "rgba(60,50,36,.13)"; g.beginPath();
+    for (let x = T.square[0] + 5; x < T.square[1]; x += 5) { g.moveTo(P(x), P(T.square[2])); g.lineTo(P(x), P(T.square[3])); }
+    for (let z = T.square[2] + 5; z < T.square[3]; z += 5) { g.moveTo(P(T.square[0]), P(z)); g.lineTo(P(T.square[1]), P(z)); }
+    for (let x = X0 + 8; x < X1; x += 8) { g.moveTo(P(x), P(T.quay[2])); g.lineTo(P(x), P(T.quay[3])); }
+    g.stroke();
+    // 길: 가장자리 연석(밝은 가는 줄) + 넓은 길 가운뎃줄(끊긴 줄)
+    g.strokeStyle = "rgba(226,220,204,.55)"; g.lineWidth = px;
+    for (const b of T.blocks) g.strokeRect(P(b[0]), P(b[2]), (b[1] - b[0]) * K, (b[3] - b[2]) * K);
+    g.strokeRect(P(T.square[0]), P(T.square[2]), (T.square[1] - T.square[0]) * K, (T.square[3] - T.square[2]) * K);
+    g.strokeStyle = "rgba(240,226,170,.7)"; g.setLineDash([3 * K, 3.5 * K]); g.beginPath();
+    for (const s of T.streets) { const v = (s[1] - s[0]) < (s[3] - s[2]); if (Math.min(s[1] - s[0], s[3] - s[2]) < 8) continue;
+      if (v) { g.moveTo(P((s[0] + s[1]) / 2), P(s[2])); g.lineTo(P((s[0] + s[1]) / 2), P(s[3])); } else { g.moveTo(P(s[0]), P((s[2] + s[3]) / 2)); g.lineTo(P(s[1]), P((s[2] + s[3]) / 2)); } }
+    g.stroke(); g.setLineDash([]);
+    // 둑 끝: 어두운 벽 줄 + 물가 흰 거품 줄
+    g.fillStyle = "rgba(30,34,34,.8)"; g.fillRect(P(X0), P(Z1) - px * 0.5, (X1 - X0) * K, px * 1.6);
+    g.fillStyle = "rgba(232,244,240,.5)"; g.fillRect(P(X0), P(Z1) + px * 1.4, (X1 - X0) * K, px);
+    // 네모 물건(로컬 좌표 → 지도): 그림자는 남동쪽으로 높이만큼
+    const quad = (b, x0, x1, z0, z1, dx = 0, dz = 0) => { const c = Math.cos(b.rot || 0), s = Math.sin(b.rot || 0); g.beginPath();
+      [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].forEach(([lx, lz], i) => { const X = P(b.x + lx * c + lz * s + dx), Y = P(b.z - lx * s + lz * c + dz); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); };
+    const box = (o, hw, hd, h, col, edge) => { g.fillStyle = "rgba(18,22,26,.42)"; quad(o, -hw, hw, -hd, hd, h * 0.3, h * 0.3); g.fill(); g.fillStyle = col; quad(o, -hw, hw, -hd, hd); g.fill(); if (edge) { g.strokeStyle = edge; g.lineWidth = px * 0.8; g.stroke(); } };
+    const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+    // 길·마당 물건: 좌판 차양·컨테이너·차·뭍에 올린 배
+    const AWN = ["#b8493c", "#3f7f96", "#c9a443", "#5c8a58", "#d8d2c2"], CON = ["#9a4a34", "#2f6b78", "#c08a2e", "#55705a", "#7a7d82"];
+    for (const o of T.it) {
+      if (o.k === "stall") box(o, 1.5, 0.8, 2.2, AWN[o.col % 5]);
+      else if (o.k === "container") box(o, 1.22, 3.05, 2.6 * (o.n || 1), CON[(o.col || 0) % 5], "rgba(20,24,26,.5)");
+      else if (o.k === "truck") box(o, 1.1, 3.1, 2.4, ["#d9d4c6", "#4f7a8c", "#a7533f", "#6d7a52", "#c9b26a"][(o.col || 0) % 5]);
+      else if (o.k === "van") box(o, 0.9, 2.35, 1.9, "#d6d1c4");
+      else if (o.k === "dryboat") box(o, 1.0, 2.8, 1.0, ["#d8cfb8", "#5d8fa0", "#b6573f", "#e2dccb"][(o.c || 0) & 3]);
+      else if (o.k === "swall" || o.k === "hedge") box(o, o.hw, o.k === "hedge" ? 0.6 : 0.4, 1.2, o.k === "hedge" ? "#56733f" : "#8c8676");
+    }
+    // 건물: 그림자 → 지붕. 막힌 높은 건물 = 어두운 슬래브, 낮은 집 = 기와·함석(맞배는 두 면 명암 + 용마루), 들어가는 집 = 밝은 지붕
+    const FLAT = ["#8b857a", "#979080", "#827d76", "#a0978a", "#8f8a84"], DARK = ["#6a6863", "#726e68", "#62605c", "#787269"], TILE = ["#8d5846", "#7d5f50", "#6d6a67", "#5c6f78", "#94694a", "#7a4f44"];
+    for (const b of T.bl) { const h = b.h || 4, hw = b.w / 2, hd = b.d / 2; g.fillStyle = "rgba(14,18,22,.46)"; quad(b, -hw, hw, -hd, hd, h * 0.32, h * 0.32); g.fill(); quad(b, -hw, hw, -hd, hd, h * 0.16, h * 0.16); g.fill(); }
+    for (const b of T.bl) {
+      const hw = b.w / 2, hd = b.d / 2, t = (b.tint || 0) + ((b.seed || 0) % 7), enter = b.kind === "room" || b.kind === "roof", c = Math.cos(b.rot), s = Math.sin(b.rot);
+      const base = b.kind === "room" ? (b.roof === "gable" ? ["#cf9460", "#d9a36c", "#c98a5a"][t % 3] : ["#e4d5b2", "#dccba6", "#e9dcc0"][t % 3]) : b.kind === "roof" ? ["#d9c8a4", "#d2c09c"][t % 2] : b.closed ? DARK[t % 4] : b.roof === "gable" ? TILE[t % 6] : FLAT[t % 5];
+      if (b.roof === "gable") {   // 용마루는 집 너비 방향: 북서(빛)를 보는 면이 밝음
+        const lit = (-s - c) < 0 ? 1 : -1;   // 로컬 +z 면의 바깥 방향 (s, c) 이 남동이면 -z 면이 밝음
+        g.fillStyle = shade(base, 1.13); quad(b, -hw, hw, lit > 0 ? -hd : 0, lit > 0 ? 0 : hd); g.fill();
+        g.fillStyle = shade(base, 0.8); quad(b, -hw, hw, lit > 0 ? 0 : -hd, lit > 0 ? hd : 0); g.fill();
+        g.strokeStyle = "rgba(255,244,220,.5)"; g.lineWidth = px * 0.7; g.beginPath(); g.moveTo(P(b.x - hw * c), P(b.z + hw * s)); g.lineTo(P(b.x + hw * c), P(b.z - hw * s)); g.stroke();
+      } else {
+        g.fillStyle = base; quad(b, -hw, hw, -hd, hd); g.fill();
+        g.strokeStyle = enter ? "rgba(120,96,60,.5)" : "rgba(255,255,255,.14)"; g.lineWidth = px * 0.7; quad(b, -hw + 0.7, hw - 0.7, -hd + 0.7, hd - 0.7); g.stroke();   // 옥상 난간 안쪽 줄
+        if (b.roofKit) { g.fillStyle = "#8f8676"; quad(b, b.roofKit.hut[0] - 0.9, b.roofKit.hut[0] + 0.9, b.roofKit.hut[1] - 0.8, b.roofKit.hut[1] + 0.8); g.fill(); g.fillStyle = "#6f8894"; quad(b, b.roofKit.tank[0] - 0.6, b.roofKit.tank[0] + 0.6, b.roofKit.tank[1] - 0.6, b.roofKit.tank[1] + 0.6); g.fill(); }
+        else if (!enter) { const n = 1 + (t % 3); g.fillStyle = shade(base, 0.72); for (let k = 0; k < n; k++) { const lx = (R() - 0.5) * (b.w - 3), lz = (R() - 0.5) * (b.d - 3); quad(b, lx - 0.7, lx + 0.7, lz - 0.5, lz + 0.5); g.fill(); } }   // 실외기·환기구
+      }
+      g.strokeStyle = enter ? "rgba(255,246,216,.95)" : "rgba(20,22,24,.55)"; g.lineWidth = enter ? px * 1.05 : px * 0.7; quad(b, -hw, hw, -hd, hd); g.stroke();
+    }
+    // 정자·어시장 지붕(골함석 줄)·느티나무(겹친 잎 덩이 + 그림자)
+    for (const o of T.it) {
+      if (o.k === "pavilion") { box(o, o.hw + 0.6, o.hd + 0.6, 3.5, "#7d5a44", "rgba(30,22,16,.6)"); g.strokeStyle = "rgba(255,236,200,.45)"; g.lineWidth = px * 0.7; g.beginPath(); g.moveTo(P(o.x - o.hw), P(o.z)); g.lineTo(P(o.x + o.hw), P(o.z)); g.stroke(); }
+      else if (o.k === "fishshed") { box(o, 9.6, 5.6, 4.5, "#5f7c88", "rgba(18,26,30,.6)"); g.strokeStyle = "rgba(220,236,240,.28)"; g.lineWidth = px * 0.6; g.beginPath(); for (let x = -8.4; x <= 8.4; x += 1.4) { g.moveTo(P(o.x + x), P(o.z - 5.6)); g.lineTo(P(o.x + x), P(o.z + 5.6)); } g.stroke(); g.strokeStyle = "rgba(240,248,250,.55)"; g.beginPath(); g.moveTo(P(o.x - 9.6), P(o.z)); g.lineTo(P(o.x + 9.6), P(o.z)); g.stroke(); }
+    }
+    for (const o of T.it) if (o.k === "bigtree") {
+      const sh = g.createRadialGradient(P(o.x + 3.2), P(o.z + 3.2), 0, P(o.x + 3.2), P(o.z + 3.2), 9.5 * K); sh.addColorStop(0, "rgba(10,18,14,.5)"); sh.addColorStop(0.7, "rgba(10,18,14,.3)"); sh.addColorStop(1, "rgba(10,18,14,0)");
+      g.fillStyle = sh; g.fillRect(P(o.x - 8), P(o.z - 8), 22 * K, 22 * K);
+      for (let k = 0; k < 26; k++) { const a = R() * 6.283, d = Math.sqrt(R()) * 6.2, x = P(o.x + Math.cos(a) * d), y = P(o.z + Math.sin(a) * d), r = (1.6 + R() * 1.8) * K, li = 0.75 + R() * 0.5 - (Math.cos(a) + Math.sin(a)) * d * 0.035;
+        const cg = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); cg.addColorStop(0, shade("#7fa055", li)); cg.addColorStop(0.65, shade("#4f7a3c", li)); cg.addColorStop(1, "rgba(40,70,36,0)");
+        g.fillStyle = cg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    }
+    // 사진 결: 마을 안쪽만 잔 얼룩(큰 얼룩 + 낟알)
+    { const ix = Math.floor(P(X0)), iy = Math.floor(P(Z0)), iw = Math.ceil((X1 - X0) * K), ih = Math.ceil((Z1 - Z0) * K), im = g.getImageData(ix, iy, iw, ih), a = im.data;
+      const hs = (x, y) => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+      for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) { const o = (y * iw + x) * 4, bx = x / 9, by = y / 9, fx = bx - Math.floor(bx), fy = by - Math.floor(by), X = Math.floor(bx), Y = Math.floor(by);
+        const lo = (hs(X, Y) * (1 - fx) + hs(X + 1, Y) * fx) * (1 - fy) + (hs(X, Y + 1) * (1 - fx) + hs(X + 1, Y + 1) * fx) * fy, k = 0.93 + lo * 0.1 + (hs(x + 7, y + 3) - 0.5) * 0.09;
+        a[o] = Math.min(255, a[o] * k); a[o + 1] = Math.min(255, a[o + 1] * k); a[o + 2] = Math.min(255, a[o + 2] * k); }
+      g.putImageData(im, ix, iy); }
   }
   function arenaMapBase(g, w, SZ) {   // 결투장 새 맵(학교 옥상·목욕탕) 미니맵
     const A = w.arena, P = v => (v + w.MAP / 2) / w.MAP * SZ;
@@ -6594,9 +6824,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
     g.restore();
     // 가장자리 어둡게(유리판 느낌) + 북쪽 알약 + 거리 막대
     { const vg = g.createRadialGradient(W / 2, W / 2, W * 0.44, W / 2, W / 2, W * 0.74); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(4,16,22,.3)"); g.fillStyle = vg; g.fillRect(0, 0, W, W); }
-    g.fillStyle = "rgba(10,24,30,.72)"; if (g.roundRect) { g.beginPath(); g.roundRect(W / 2 - 13, 3, 26, 15, 7.5); g.fill(); } else g.fillRect(W / 2 - 13, 3, 26, 15);
-    g.fillStyle = "#ffd36b"; g.font = '700 11px "Noto Sans KR", sans-serif'; g.textAlign = "center"; g.fillText("북", W / 2, 14.5);
-    if (!mapBig) { const m = viewR > 60 ? 50 : 20, L = m * sc, x0 = W - 10 - L, y0 = W - 10;
+    { const nf = one ? Math.round(fpx * 0.92) : 11, nw = one ? nf * 2.3 : 26, nh = one ? nf + 5 : 15;   // 12/22 폰 작은 지도: '북' 글자가 화면에서 7px 이던 것 → 11px(지도 그림판 200 → 화면 124px 로 줄어드는 만큼 키움)
+      g.fillStyle = "rgba(10,24,30,.72)"; if (g.roundRect) { g.beginPath(); g.roundRect(W / 2 - nw / 2, 3, nw, nh, nh / 2); g.fill(); } else g.fillRect(W / 2 - nw / 2, 3, nw, nh);
+      g.fillStyle = "#ffd36b"; g.font = `700 ${nf}px "Noto Sans KR", sans-serif`; g.textAlign = "center"; g.fillText("북", W / 2, one ? 3 + nh / 2 + nf * 0.36 : 14.5); }
+    if (!mapBig && !MOBILE) { const m = viewR > 60 ? 50 : 20, L = m * sc, x0 = W - 10 - L, y0 = W - 10;
       g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, y0 - 3); g.lineTo(x0, y0); g.lineTo(x0 + L, y0); g.lineTo(x0 + L, y0 - 3); g.stroke();
       g.fillStyle = "rgba(255,255,255,.9)"; g.font = '600 9px "Noto Sans KR", sans-serif'; g.fillText(`${m}m`, x0 + L / 2, y0 - 3); }
     if (mapBig) {
@@ -6673,7 +6904,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const zi = $("zoneinfo");
     if (D && D.stage === "prep") { setText("zone-label", "준비"); setText("zone-time", `${Math.max(1, Math.ceil(D.t))}초`); zi.classList.remove("moving"); }
     else if (z.stage === "wait") { setText("zone-label", D ? (MOBILE ? "축소까지" : "밀물 축소까지") : "밀물까지"); setText("zone-time", fmt(z.t)); zi.classList.remove("moving"); }
-    else if (z.stage === "shrink") { setText("zone-label", D ? "밀물 축소 중" : "밀물 차오르는 중"); setText("zone-time", fmt(z.t)); zi.classList.add("moving"); }
+    else if (z.stage === "shrink") { setText("zone-label", D ? (MOBILE ? "축소 중" : "밀물 축소 중") : MOBILE ? "밀물 중" : "밀물 차오르는 중"); /* 12/22 폰: 긴 글자가 96px 칸을 넘어 작은 지도 위로 삐져나오던 것 */ setText("zone-time", fmt(z.t)); zi.classList.add("moving"); }
     else { setText("zone-label", D ? "라운드 종료" : "마지막 밀물"); setText("zone-time", D ? fmt(z.t) : "-"); zi.classList.toggle("moving", !!D); }
     const hp = f.downed ? 0 : Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);   // 쓰러짐: 체력 0(버티는 막대는 가운데 진행 막대)
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
@@ -8149,7 +8380,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     giveBot(id, w, tier = 1) { const b = st.fighters[id]; if (!b) return null; S.pickUp(st, b, { id: -1, kind: "weapon", w, tier, x: b.x, z: b.z, y: b.y, taken: false }); return b.slots; },   // 사진용: 봇 손에 총
     get mobile() { return MOBILE; },
     act() { return { ...ACT, vm: vmId, info: vm && vm.userData.act ? Object.keys(vm.userData.act) : null, L: vm && vm.userData.ik && vm.userData.ik.L ? vm.userData.ik.L.o.position.toArray().map(v => +v.toFixed(3)) : null }; },   // 시험용(손동작 상태)
-    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player, fx: () => ({ blast, smokeFx }), clearFx, renderer, rig: () => fpRig, vm: () => vm, ACT, ARM_DROP, HIP, HAND_POSE, MAG_REL, NADE_IN, heldNadeShow }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
+    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player, fx: () => ({ blast, smokeFx }), clearFx, renderer, rig: () => fpRig, vm: () => vm, ACT, ARM_DROP, HIP, HAND_POSE, MAG_REL, REL_PH, GLOW_M, NADE_IN, heldNadeShow }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
     // 탈것 시험·사진용
     vehicles() { return (st.vehicles || []).map(v => ({ id: v.id, kind: v.kind, x: +v.x.toFixed(1), y: +v.y.toFixed(2), z: +v.z.toFixed(1), yaw: +v.yaw.toFixed(2), v: +v.v.toFixed(1), hp: Math.round(v.hp), alive: v.alive, seats: v.seats.slice() })); },
     toVehicle(i, seat = 0) { const v = st.vehicles[i]; if (!v) return null; if (player.veh >= 0) S.exitVehicle(st, player); player.fallT = 0; player.onGround = true; player.x = v.x; player.z = v.z; let ok = S.enterVehicle(st, player, v); if (ok && seat > 0 && player.seat !== seat && v.seats[seat] < 0) { v.seats[player.seat] = -1; v.seats[seat] = player.id; player.seat = seat; S.placeOccupants(st, v); } yaw = v.yaw; pitch = -0.12; processEvents(); return ok && { veh: player.veh, seat: player.seat }; },
