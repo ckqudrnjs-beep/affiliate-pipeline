@@ -77,3 +77,9 @@ nk 3, realty 1, market 2, home 1, cafe 3, hospital 2, (뒤따름) 3
 통과
 
 ```
+
+## 12/22 손봄 (감독관 3회)
+
+- 갈림길 `ch2_core_fork2` 에 `must`·`actTo: 4`. 세 갈래가 뒤 카드 숫자와 결말에 닿게 함: 지킨다 → 받을 돈 확률 +0.15, 넓은 방 → 대환 확률 -0.1·이자 더 붙음·장 목표 3(집 한 칸 위)으로 결말 조건에 들어감, 합가 → `c2end_together`(고향 묶음은 엄마를 모시는 글).
+- 고친 카드: steady_buyout(위로금 80만, 생활비 빚), x_work_junior_offer(기술 묶음 제외), x_live_fixedcost·x_money_autopay(한 판에 하나), x_work_night(셋째 선택지 글), x_money_jeonse(신용 +5 뺌), steady_renew·home_ward·people_signboard(기대값 맞춤), 날짜·주어 문장 몇 곳.
+- 친구 결혼식 하객 카드 2장은 둠(BK 결정은 '내 결혼·자녀 카드 없음').
