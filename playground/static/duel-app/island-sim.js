@@ -1553,7 +1553,7 @@ window.ISLE_SIM = (() => {
       shotsFired: 0, shotsHit: 0,
     };
   }
-  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, walk: false, lean: 0, reload: false, use: false, heal: false, throw: false, smoke: false, cook: 0, slot: -1, revive: false, enter: false }; }
+  function blankInput() { return { mx: 0, mz: 0, yaw: 0, pitch: 0, fire: false, ads: false, jump: false, crouch: false, sprint: false, walk: false, lean: 0, reload: false, use: false, heal: false, throw: false, smoke: false, cook: 0, slot: -1, revive: false, enter: false, hand: false }; }
 
   function createMatch(seed, opts = {}) {
     seed = (seed >>> 0) || 1;
@@ -2676,11 +2676,13 @@ window.ISLE_SIM = (() => {
 
   // ───────── 탈것: 지프·오토바이(12/13 BK '1.7배 넓히고 차·오토바이'). 방장 쪽 시뮬레이션이 정함 ─────────
   // 자리: 지프 4(운전 + 셋, 손님은 쏠 수 있음) · 오토바이 2(운전 + 뒷자리, 뒷자리만 쏨). 지붕·문 없음: 허리 위로는 탄 사람이 맞음.
+  // 12/22 BK '서서히 가속되면서 자동차·모터사이클 게임처럼': 밟는 힘이 차오르고(thUp) 단(gears)마다 힘이 빠졌다 붙고 최고 속도에 가까울수록 더디게 오름.
+  // 꺾으면 몸이 옆으로 밀리고(v.lat) 바퀴가 붙잡음(grip). 멈춤을 누른 채 꺾으면 뒤가 미끄러짐. 오토바이는 빠르기·꺾기만큼 안쪽으로 누움(leanOf).
   // 물리는 오락실식: 땅을 따라 미끄러지듯, 뒤집힘 없음. 비탈은 느려지고 물은 멈추고 건물·나무·바위·사람에 막힘.
   const VEH = {
-    jeep: { len: 3.6, hw: 0.92, hd: 1.8, bodyH: 1.05, maxV: 21, rev: 6, acc: 7.5, brake: 16, turn: 1.25, hp: 900, circ: [-1.0, 0, 1.0], cr: 0.95,
+    jeep: { len: 3.6, hw: 0.92, hd: 1.8, bodyH: 1.05, maxV: 22, rev: 6, acc: 7.2, brake: 15, turn: 1.2, hp: 900, gears: [6, 11.5, 17], shift: 0.24, thUp: 1.7, grip: 9, latA: 11.5, stK: 4.2, circ: [-1.0, 0, 1.0], cr: 0.95,
       seats: [[-0.42, 0.95, -0.05], [0.42, 0.95, -0.05], [-0.42, 0.75, 1.0], [0.42, 0.75, 1.0]], exitR: 1.9 },   // 자리 높이 = 방석 윗면(m). 지프 뒤 둘은 짐칸 바닥에 서서 쏨(앉으면 뒤 철봉에 눈앞이 가림)
-    moto: { len: 2.1, hw: 0.36, hd: 1.0, bodyH: 0.78, maxV: 25, rev: 4, acc: 9.5, brake: 14, turn: 1.75, hp: 350, circ: [-0.55, 0.55], cr: 0.48,
+    moto: { len: 2.1, hw: 0.36, hd: 1.0, bodyH: 0.78, maxV: 28, rev: 4, acc: 8.8, brake: 14, turn: 1.75, hp: 350, gears: [5.5, 10.5, 16, 21.5], shift: 0.13, thUp: 2.0, grip: 10, latA: 14.5, stK: 5, circ: [-0.55, 0.55], cr: 0.48,
       seats: [[0, 0.85, 0.05], [0, 0.92, 0.55]], exitR: 1.2 },
   };
   const RUN_CD = 1.2;
@@ -2766,12 +2768,16 @@ window.ISLE_SIM = (() => {
     f.onGround = true; f.fallT = 0; f.vy = 0;
     const v = st.vehicles[f.veh]; f.moveSpd = v ? Math.abs(v.v) : 0;
   }
+  // 지금 빠르기에서 꺾을 수 있는 빠르기(라디안/초): 느리면 핸들 각, 빠르면 옆으로 버티는 힘(latA)이 정함
+  function turnRate(v) { const D = VEH[v.kind], sp = Math.abs(v.v); return Math.min(D.turn * Math.min(1, sp / 4.5), D.latA / Math.max(1, sp)); }
+  // 오토바이가 누운 각(왼쪽 +). 꺾기·빠르기에서 바로 나오는 값이라 방장·친구 화면이 같고, 그림·탄 사람 맞는 자리가 같이 씀
+  function leanOf(v) { return v.kind === "moto" ? clamp(Math.atan(v.steer * turnRate(v) * Math.abs(v.v) / 17), -0.62, 0.62) : 0; }
   function placeOccupants(st, v) {
-    const D = VEH[v.kind], c = Math.cos(v.yaw), s = Math.sin(v.yaw);
+    const D = VEH[v.kind], c = Math.cos(v.yaw), s = Math.sin(v.yaw), ln = leanOf(v), lnX = -Math.sin(ln) * 1.25, lnY = (1 - Math.cos(ln)) * 1.25;   // 누우면 몸통도 같이 옮겨 맞는 자리 = 그려진 자리
     for (let i = 0; i < v.seats.length; i++) {
       const id = v.seats[i]; if (id < 0) continue;
-      const f = st.fighters[id], [lx, ly, lz] = D.seats[i];
-      f.x = v.x + lx * c + lz * s; f.z = v.z - lx * s + lz * c; f.y = v.y + ly;
+      const f = st.fighters[id], [sx, ly, lz] = D.seats[i], lx = sx + lnX;
+      f.x = v.x + lx * c + lz * s; f.z = v.z - lx * s + lz * c; f.y = v.y + ly - lnY;
       f.vx = -Math.sin(v.yaw) * v.v; f.vz = -Math.cos(v.yaw) * v.v;
     }
   }
@@ -2798,15 +2804,27 @@ window.ISLE_SIM = (() => {
   function driveVehicle(st, v, dt) {
     const w = st.world, D = VEH[v.kind];
     const drv = v.seats[0] >= 0 ? st.fighters[v.seats[0]] : null, inp = drv ? drv.input : null;
-    const thr = inp ? clamp(-inp.mz, -1, 1) : 0, str = inp ? clamp(-inp.mx, -1, 1) : 0, hand = inp ? !!inp.jump : false;
+    const thr = inp ? clamp(-inp.mz, -1, 1) : 0, str = inp ? clamp(-inp.mx, -1, 1) : 0, hand = inp ? !!(inp.hand || inp.jump) : false;
     const fx = -Math.sin(v.yaw), fz = -Math.cos(v.yaw);
-    const off = roadDist(w, v.x, v.z) > 3.2;
+    const off = roadDist(w, v.x, v.z) > 3.2, now = Math.abs(v.v);
     const hc = heightAt(w, v.x, v.z), inWater = hc < -0.25;
-    let maxV = D.maxV * (off ? (v.kind === "jeep" ? 0.78 : 0.72) : 1) * (inWater ? 0.15 : 1);
-    if (thr > 0.05) { if (v.v < -0.5) v.v += D.brake * dt; else v.v += D.acc * thr * (1 - Math.max(0, v.v) / (maxV + 0.01) * 0.55) * dt; }
-    else if (thr < -0.05) { if (v.v > 0.5) v.v -= D.brake * dt; else v.v -= D.acc * 0.6 * -thr * dt; }
-    else v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), 4.5 * dt);   // 굴러가다 섬
-    if (hand) v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), D.brake * 1.2 * dt);
+    v.lat = v.lat || 0; v.th = v.th || 0; v.brk = v.brk || 0; v.gear = v.gear || 0; v.shT = Math.max(0, (v.shT || 0) - dt);
+    v.offK = (v.offK || 0) + ((off ? 1 : 0) - (v.offK || 0)) * Math.min(1, dt * 3);   // 길섶을 스칠 때 최고 속도가 툭 꺾이지 않게
+    let maxV = D.maxV * (1 - v.offK * (v.kind === "jeep" ? 0.22 : 0.28)) * (inWater ? 0.15 : 1);
+    // 밟는 힘: 천천히 차오르고 놓으면 빨리 빠짐
+    const wantTh = thr > 0.05 ? thr : 0; v.th += clamp(wantTh - v.th, -6 * dt, D.thUp * dt);
+    // 단: 올릴 때 잠깐 힘이 빠짐(소리도 여기에 맞춤). 내릴 때는 조금 낮은 속도에서
+    if (v.v > 0 && v.gear < D.gears.length && now > D.gears[v.gear]) { v.gear++; if (v.th > 0.3) v.shT = D.shift; }
+    else if (v.gear > 0 && now < D.gears[v.gear - 1] - 1.6) v.gear--;
+    const slide = hand && Math.abs(v.steer) > 0.3 && now > 7, braking = (thr < -0.05 && v.v > 0.5) || (thr > 0.05 && v.v < -0.5) || hand;
+    v.brk += clamp((braking ? 1 : 0) - v.brk, -8 * dt, 4.5 * dt);
+    const bk = D.brake * (0.4 + 0.6 * v.brk);
+    if (thr > 0.05) {
+      if (v.v < -0.5) v.v += bk * dt;
+      else { const r = Math.max(0, v.v) / (maxV + 0.01); v.v += D.acc * v.th * (1 - 0.09 * v.gear) * Math.max(0, 1 - r * r) * (v.shT > 0 ? 0.12 : 1) * dt; }
+    } else if (thr < -0.05) { if (v.v > 0.5) v.v = Math.max(0, v.v - bk * -thr * dt); else v.v -= D.acc * 0.6 * -thr * dt; }
+    else v.v -= Math.sign(v.v) * Math.min(now, (2.4 + 0.004 * now * now) * dt);   // 굴러가다 섬(엔진·바람이 붙잡음)
+    if (hand) v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), (slide ? 5.5 : bk * 1.2) * dt);
     if (!drv) v.v -= Math.sign(v.v) * Math.min(Math.abs(v.v), 5 * dt);
     // 비탈: 오르막은 느려지고(너무 가파르면 못 오름) 내리막은 조금 빨라짐
     const hf = heightAt(w, v.x + fx * D.hd, v.z + fz * D.hd), hb = heightAt(w, v.x - fx * D.hd, v.z - fz * D.hd);
@@ -2814,7 +2832,7 @@ window.ISLE_SIM = (() => {
     v.v -= 9.8 * grade * 0.5 * dt;
     if (grade > 0.62 && v.v > 0) v.v *= Math.exp(-4 * dt);
     if (grade < -0.62 && v.v < 0) v.v *= Math.exp(-4 * dt);
-    if (Math.abs(v.v) > maxV) v.v = Math.sign(v.v) * (Math.abs(v.v) - Math.min(Math.abs(v.v) - maxV, 12 * dt));
+    if (Math.abs(v.v) > maxV) v.v = Math.sign(v.v) * (Math.abs(v.v) - Math.min(Math.abs(v.v) - maxV, (inWater ? 14 : 5) * dt));
     if (v.v < -D.rev) v.v = -D.rev;
     // 12/15 검수: 밟고 있는데 1초 넘게 거의 못 움직이면(나무 줄기·바위·바다에 박힘) 잠깐 뒤로 물러나며 비틀어 빼냄(난수 없이: 꺾던 쪽, 아니면 번갈아)
     if (Math.abs(thr) > 0.5 && !(v.nudgeT > 0)) {
@@ -2822,18 +2840,22 @@ window.ISLE_SIM = (() => {
       else if ((v.stk.t += dt) > 1) { v.nudgeN = (v.nudgeN || 0) + 1; v.nudgeT = 0.9; v.nudgeS = Math.abs(str) > 0.2 ? Math.sign(str) : (v.nudgeN % 2 ? 1 : -1); v.nudgeD = v.stk.d; v.stk = null; }
     } else if (!(v.nudgeT > 0)) v.stk = null;
     if (v.nudgeT > 0) { v.nudgeT -= dt; v.v = -v.nudgeD * 3.2; v.yaw += v.nudgeS * 1.2 * dt * v.nudgeD; }
-    // 꺾기: 빠를수록 덜 꺾이고, 서 있으면 안 돎
-    // 12/15 BK '조작이 쉽지 않다': 빠를수록 핸들이 천천히 감기고(툭 건드려도 휙 안 돎), 손을 떼면 빨리 가운데로 돌아옴. 빠를 때 덜 꺾임(최고 속도에서 60%)
+    // 꺾기: 핸들은 천천히 감기고(빠를수록 더) 놓으면 빨리 가운데로. 꺾이는 빠르기는 turnRate
     const sp = Math.abs(v.v), spF = Math.min(1, sp / D.maxV);
     const back = Math.abs(str) < Math.abs(v.steer) - 0.01 || str * v.steer < 0;
-    v.steer += (str - v.steer) * Math.min(1, dt * (back ? 10 : 6.5 - 3 * spF));
-    v.yaw += v.steer * D.turn * Math.min(1, sp / 5) * (1 - 0.6 * spF) * Math.sign(v.v) * dt * (hand ? 1.5 : 1);
-    let nx = v.x + fx * v.v * dt, nz = v.z + fz * v.v * dt;
+    v.steer += (str - v.steer) * Math.min(1, dt * (back ? 8 : D.stK - 1.4 * spF));
+    const dy = v.steer * turnRate(v) * Math.sign(v.v) * dt * (slide ? 1.55 : 1);
+    v.yaw += dy;
+    // 몸은 가던 쪽으로 계속 가려 하고(옆 밀림) 바퀴가 붙잡음. 길 밖은 덜 붙잡고, 미끄러질 땐 훨씬 덜
+    { const cd = Math.cos(dy), sd = Math.sin(dy), v0 = v.v; v.v = v0 * cd - v.lat * sd; v.lat = v0 * sd + v.lat * cd; }
+    const grip = slide ? 1.6 : D.grip * (1 - 0.4 * v.offK), hold = slide ? 8 : 26 - 8 * v.offK;
+    v.lat -= clamp(v.lat * Math.min(1, grip * dt), -hold * dt, hold * dt);
+    const nfx = -Math.sin(v.yaw), nfz = -Math.cos(v.yaw), wx = nfx * v.v - nfz * v.lat, wz = nfz * v.v + nfx * v.lat;   // 오른쪽 = (cos, -sin) = (-nfz, nfx)
+    let nx = v.x + wx * dt, nz = v.z + wz * dt;
     // 깊은 바다·섬 끝
-    if (heightAt(w, nx, nz) < -1.1 || Math.hypot(nx, nz) > MAP / 2 - 12) { nx = v.x; nz = v.z; v.v *= -0.2; }
+    if (heightAt(w, nx, nz) < -1.1 || Math.hypot(nx, nz) > MAP / 2 - 12) { nx = v.x; nz = v.z; v.v *= -0.2; v.lat = 0; }
     // 충돌(몸통 따라 원 몇 개): 낮은 것(0.5m 아래)은 넘어감
-    const nfx = -Math.sin(v.yaw), nfz = -Math.cos(v.yaw);
-    let hitV = 0;
+    let hitV = 0, hx = 0, hz = 0;
     for (let it = 0; it < 2; it++) for (const o of D.circ) {
       const cx = nx + nfx * o, cz = nz + nfz * o;
       for (const idx of collidersNear(w, cx, cz)) {
@@ -2845,7 +2867,7 @@ window.ISLE_SIM = (() => {
         if (VEH_PASS[c.tag]) continue;   // 12/15 검수: 상자·드럼통·짚단·선반 같은 작은 살림은 차를 세우지 않음(밀고 지나감). 벽·바위·나무 줄기는 그대로 막음
         if (c.room == null && ((c.y1 < v.y + 0.5 && ((c.vh < 0.5 && c.tag !== "rock") || c.tag === "pier")) || c.y1 < v.y + 0.1)) continue;
         const p = pushOut(c, cx, cz, D.cr);
-        if (p) { nx += p[0]; nz += p[1]; const n = Math.hypot(p[0], p[1]) || 1; hitV = Math.max(hitV, Math.abs((nfx * p[0] + nfz * p[1]) / n * v.v)); }
+        if (p) { nx += p[0]; nz += p[1]; const n = Math.hypot(p[0], p[1]) || 1; const h = -(wx * p[0] + wz * p[1]) / n; if (h > hitV) { hitV = h; hx = p[0] / n; hz = p[1] / n; } }
       }
     }
     // 다른 차
@@ -2855,10 +2877,25 @@ window.ISLE_SIM = (() => {
       for (const a of D.circ) for (const b of OD.circ) {
         const ax = nx + nfx * a, az = nz + nfz * a, bx = o.x - Math.sin(o.yaw) * b, bz = o.z - Math.cos(o.yaw) * b;
         const dx = ax - bx, dz = az - bz, d = Math.hypot(dx, dz), m = D.cr + OD.cr;
-        if (d < m && d > 1e-4) { const k = (m - d) / d; nx += dx * k * 0.6; nz += dz * k * 0.6; if (o.alive) { o.x -= dx * k * 0.4; o.z -= dz * k * 0.4; o.v *= 0.9; } hitV = Math.max(hitV, Math.abs(v.v) * 0.5); }
+        if (d < m && d > 1e-4) { const k = (m - d) / d; nx += dx * k * 0.6; nz += dz * k * 0.6; if (o.alive) { o.x -= dx * k * 0.4; o.z -= dz * k * 0.4; o.v *= 0.9; } if (sp * 0.5 > hitV) { hitV = sp * 0.5; hx = dx / d; hz = dz / d; } }
       }
     }
-    if (hitV > 2) { v.v *= -0.25; if (hitV > 9 && !st.guest) vehDamage(st, v, (hitV - 9) * (v.kind === "jeep" ? 14 : 7), null, { x: nx, y: v.y + 0.8, z: nz }); st.events.push({ type: "vBump", v: v.id, s: Math.round(hitV) }); }
+    // 정면이면 튕기고, 비스듬히 스치면 벽을 따라 미끄러지며 조금 느려짐(예전엔 살짝 닿아도 튕겨 멈췄음). 피해·소리는 0.35초에 한 번
+    v.bumpT = Math.max(0, (v.bumpT || 0) - dt);
+    if (hitV > 2) {
+      const all = Math.hypot(v.v, v.lat) || 1;
+      if (hitV / all > 0.72) { v.v *= -0.25; v.lat = 0; v.th = 0; }
+      else {
+        const ux = wx + hx * hitV, uz = wz + hz * hitV;   // 벽 쪽 성분만 뺌
+        v.v = ux * nfx + uz * nfz; v.lat = 0;
+        const a = (ux * -nfz + uz * nfx) * Math.sign(v.v || 1); v.yaw -= clamp(a, -1, 1) * 2.6 * dt;   // 코가 벽을 따라 돌아감
+      }
+      if (v.bumpT <= 0) {
+        v.bumpT = 0.35;
+        if (hitV > 9 && !st.guest) vehDamage(st, v, (hitV - 9) * (v.kind === "jeep" ? 14 : 7), null, { x: nx, y: v.y + 0.8, z: nz });
+        st.events.push({ type: "vBump", v: v.id, s: Math.round(hitV) });
+      }
+    }
     v.x = nx; v.z = nz;
     // 높이: 바퀴 자리 넷의 바닥(부두 널빤지 위도 됨)
     // 높이: 바퀴 자리 넷 바닥의 평균(비탈에선 기울여 그리므로 가운데 높이 = 평균). 부두 널빤지 위도 됨. 가운데가 더 높으면(둔덕) 그 높이
@@ -3755,7 +3792,7 @@ window.ISLE_SIM = (() => {
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q, BREATH_R,
-    VEH, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
+    VEH, leanOf, turnRate, stepVehicles, driveVehicle, placeOccupants, vehicleNear, vehBox, enterVehicle, exitVehicle, vehDamage,
     snapshotFull, restoreFull, zph, recoilAt, recoilTick, RC_TOUCH, TOWN, inHole, blockedAt,
     _botThink: (st, f, dt) => botThink(st, f, dt), _newAI: R => newAI(R),   // 시험용(사람 대역)
   };
