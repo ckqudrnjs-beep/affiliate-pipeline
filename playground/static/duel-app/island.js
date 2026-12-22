@@ -7725,7 +7725,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     else if (!isLowDev() && st.time - wispT > (MOBILE ? 0.3 : 0.16)) { wispT = st.time; wisp(mw.x + sx * 0.04, mw.y + 0.005, mw.z + sz * 0.04, 1, 0.55); }
   }
   const tagList = [], pendTr = []; let _trP = null, pendOwn = null, smkFL = null;
-  const FAR_FLASH = 0.1;   // 남의 총구 불꽃 그림 너비(번짐까지) / 화면 높이. 밝은 속은 그 1/3쯤
+  const FAR_FLASH = 0.065;   // 12/23 0.1 → 0.065: 40~60m 에서 불꽃이 쏜 사람 몸을 통째로 가리던 것. // 남의 총구 불꽃 그림 너비(번짐까지) / 화면 높이. 밝은 속은 그 1/3쯤
   // 먼 빛기둥은 한 번에(인스턴스 하나): 섬 1.7배로 물건이 약 2.9배 → 물건마다 그리면 호출이 수백 개(12/13)
   const wa = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "과" : "와"; };
   let farBeams = null, _fbMat = null, _fbCol = null;
