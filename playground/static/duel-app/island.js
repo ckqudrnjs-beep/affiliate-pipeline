@@ -3099,6 +3099,72 @@ float clRough(float r0) {
     for (const o of meshes) if (o.material === M.sleeve) clothCavity(o.geometry);
     CL_ON.ms = (CL_ON.ms || 0) + performance.now() - t0;
   }
+  // ───────── 12/22 병사 몸 비율·얼굴·몸 그늘(눈가림 평가 '사진 같은 땅 옆에 만화 같은 장난감 병사') ─────────
+  // ① 비율: 헬멧 쓴 머리가 키의 18%(약 5.5등신)라 인형처럼 보였다 → 머리 뼈만 0.82배로 줄이고 뼈대 전체를 그만큼 키워 헬멧 꼭대기는 그대로(키 1.8m, 약 6.6등신).
+  //    3인칭 복제본의 뼈 크기만 바꿈(쉬는 자세 좌표는 그대로라 군복 무늬·헬멧 경계가 안 움직임). 1인칭 팔·맞는 범위(island-sim)는 건드리지 않음.
+  // ② 얼굴: 큰 만화 눈의 흰자를 그늘진 살색으로 눌러 눈동자만 작게 남기고, 헬멧 챙 아래로 그늘을 내림. 살색은 채도를 조금 낮춤.
+  // ③ 몸 그늘: 쉬는 자세 좌표·법선으로 다리 안쪽·겨드랑이·옆구리·아래 보는 면을 어둡게(거리와 무관 → 12~30m 에서도 덩어리가 읽힘). 삼각형·그리기 호출·무늬 읽기 +0.
+  const SOLDIER_SHAPE = { head: 0.82 };
+  function soldierRestBox(body, ref, T, G) {   // 쉬는 자세 몸의 아래·위 높이(G 좌표), 기하에 한 번만 기억
+    const g = ref.geometry; if (g.userData.sbBox) return g.userData.sbBox;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const bb = g.boundingBox, M = G.matrixWorld.clone().invert().multiply(restMat(ref, T.Hips)), v = new THREE.Vector3(); let y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i < 8; i++) { v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(M); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    return (g.userData.sbBox = { y0, y1 });
+  }
+  function soldierShape(body, T, G) {
+    const hd = T.Head, hip = T.Hips; if (!hd || !hip || !hip.parent) return;
+    let ref = null; body.traverse(o => { if (!ref && o.isSkinnedMesh) ref = o; }); if (!ref) return;
+    const B = soldierRestBox(body, ref, T, G), hy = upP(hd, G, new THREE.Vector3()).y, top = B.y1, K = SOLDIER_SHAPE.head;
+    if (!(top > hy + 0.1 && hy > 0.8 && Math.abs(B.y0) < 0.08)) return;   // 예상과 다른 모델이면 그대로 둠
+    const k = top / (hy + (top - hy) * K);
+    hd.scale.multiplyScalar(K); hip.parent.scale.multiplyScalar(k);
+    G.updateMatrixWorld(true);
+  }
+  const SB_GLSL = `uniform vec4 uSbL; varying vec3 vSbN;
+vec3 sbForm(vec3 c, vec3 c0) {
+  float h = (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y;
+  vec3 n = normalize(vSbN);
+  float ny = dot(n, uSkUp), nl = dot(n, uSbL.xyz), dl = (dot(vSkP, uSbL.xyz) - uSbL.w) * uSkBox.y, inw = -sign(dl) * nl, al = abs(dl);
+  float ao = 1.0 - 0.24 * clamp(-ny, 0.0, 1.0);
+  float leg = 1.0 - smoothstep(0.45, 0.52, h);
+  ao -= 0.40 * leg * smoothstep(0.05, 0.75, inw) * smoothstep(0.03, 0.10, h) * (0.55 + 0.45 * smoothstep(0.2, 0.46, h));
+  float tor = smoothstep(0.52, 0.58, h) * (1.0 - smoothstep(0.75, 0.81, h));
+  ao -= 0.30 * tor * smoothstep(0.2, 0.8, inw) * smoothstep(0.085, 0.12, al);
+  ao -= 0.22 * tor * smoothstep(0.55, 0.95, abs(nl)) * (1.0 - smoothstep(0.085, 0.12, al));
+  ao -= 0.14 * smoothstep(0.10, 0.14, al) * clamp(-ny, 0.0, 1.0);
+  ao *= 0.86 + 0.14 * smoothstep(0.0, 0.42, h);
+  float fz = smoothstep(0.80, 0.815, h) * (1.0 - smoothstep(uSkHel + 0.004, uSkHel + 0.012, h));
+  if (fz > 0.001) {
+    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    float wht = smoothstep(0.30, 0.52, min(c0.r, min(c0.g, c0.b)));
+    float skn = step(0.5, c0.r) * step(c0.g * 1.4, c0.r);
+    vec3 o = mix(c, vec3(lum) * vec3(1.06, 0.97, 0.90), 0.22 * skn);
+    o = mix(o, vec3(0.50, 0.33, 0.25), wht * 0.88);
+    o = mix(o, vec3(0.30, 0.20, 0.15), (1.0 - smoothstep(0.015, 0.09, dot(c0, vec3(0.2126, 0.7152, 0.0722)))) * smoothstep(0.835, 0.85, h) * 0.45);
+    o *= 1.0 - 0.52 * smoothstep(uSkHel - 0.050, uSkHel + 0.004, h);
+    c = mix(c, o, fz);
+  }
+  return c * clamp(ao, 0.3, 1.0);
+}
+`;
+  function soldierFormUni(body) {   // 옆 방향 = 키 다음으로 긴 축(팔 벌린 쉬는 자세), 가운데 = 상자 중심. 기하에 한 번만 기억
+    let geo = null; body.traverse(o => { if (!geo && o.isSkinnedMesh) geo = o.geometry; });
+    if (!geo || !geo.userData.skBox) return null;
+    if (geo.userData.sbL) return geo.userData.sbL;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const bb = geo.boundingBox, e = bb.getSize(new THREE.Vector3()), up = geo.userData.skBox.up, ax = ["x", "y", "z"].filter(a => up[a] < 0.5).sort((a, b) => e[b] - e[a])[0];
+    return (geo.userData.sbL = { value: new THREE.Vector4(ax === "x" ? 1 : 0, ax === "y" ? 1 : 0, ax === "z" ? 1 : 0, (bb.min[ax] + bb.max[ax]) / 2) });
+  }
+  function soldierFormHook(sh, U) {   // skinShader 뒤에 부름(vSkP·uSkUp·uSkBox·uSkHel 을 같이 씀)
+    if (!U) return;
+    sh.uniforms.uSbL = U;
+    sh.vertexShader = "varying vec3 vSbN;\n" + sh.vertexShader.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nvSbN = objectNormal;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("void main() {", SB_GLSL + "void main() {")
+      .replace("float skMetM = 0.0;", "vec3 sbC0 = diffuseColor.rgb; float skMetM = 0.0;")
+      .replace(CL_SKIN_KEY, CL_SKIN_KEY + " diffuseColor.rgb = sbForm(diffuseColor.rgb, sbC0);");
+  }
   function dressMeshy(rig, id, bandHex, f) {
     const model = rig.group.children[0], G = rig.group;
     const src = {}; model.traverse(o => { if (o.isBone) src[o.name.replace(/\./g, "")] = o; });
@@ -3106,6 +3172,7 @@ float clRough(float r0) {
     const body = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
     const T = mixBones(body);
     G.add(body); G.updateMatrixWorld(true);
+    try { soldierShape(body, T, G); } catch (e) { console.warn("soldier shape", e); }   // 12/22 머리 작게 + 몸 길게(키 1.8m 그대로)
     // 쉬는 자세에서 짝마다 off = Ws0⁻¹·A·Wt0 (A: 새 뼈의 길이 방향 +Y 를 마네킹 뼈 방향으로 돌림 → A자세·T자세 차이를 없앰)
     const P = [], qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), ya = new THREE.Vector3(), yb = new THREE.Vector3();
     for (const [tn, sn] of MIX_PAIRS) {
@@ -3133,15 +3200,15 @@ float clRough(float r0) {
     };
     const mats = [], rimU = { value: 1 }, liftU = { value: 0 };
     const fCos = f ? cosOf[f.id] : cosOf[ME], fMet = !!(fCos && fCos.suit && fCos.suit.pat === "metal");
-    let ref = null; const skU = skinUniforms(body, 0.09, fCos);   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
+    let ref = null; const skU = skinUniforms(body, 0.09, fCos), sbU = soldierFormUni(body);   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
     body.traverse(o => {
       if (!o.isMesh) return;
       const m = o.material.clone(); mats.push(m);   // 봇마다 재질(맞을 때 번쩍임·테두리 빛), 기하·그림은 공유
       m.roughness = 0.82; m.metalness = 0;
       if (!m.normalMap) { m.normalMap = soldierClothNorm(); m.normalScale = new THREE.Vector2(0.55, 0.55); }   // 12/19 군복 천 주름·봉제선 법선맵(삼각형 +0)
       if (envMap && fMet) { m.envMap = envMap; m.envMapIntensity = 1.15; }
-      m.onBeforeCompile = sh => { skinShader(sh, skU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.uniforms.uTop = rigTop(rimU); sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC; uniform float uTop;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift + vec3(1.0, 0.96, 0.88) * pow(clamp(normalize(normal).y, 0.0, 1.0), 2.0) * uTop; }\n#include <opaque_fragment>"); };
-      m.customProgramCacheKey = () => "soldierRimMskV4";   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
+      m.onBeforeCompile = sh => { skinShader(sh, skU); soldierFormHook(sh, sbU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.uniforms.uTop = rigTop(rimU); sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC; uniform float uTop;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift + vec3(1.0, 0.96, 0.88) * pow(clamp(normalize(normal).y, 0.0, 1.0), 2.0) * uTop; }\n#include <opaque_fragment>"); };
+      m.customProgramCacheKey = () => "soldierRimMskV4" + (sbU ? "|form1" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -3150,7 +3217,8 @@ float clRough(float r0) {
     model.traverse(o => { if (o.isMesh) o.visible = false; });   // 마네킹 몸은 숨김(뼈대만 씀)
     rig.skU = skU;   // 꾸미기 미리보기(__islePreview)가 무늬만 바꿀 때
     rig.gear = addMeshyBand(body, ref, T, bandHex);
-    rig.vest = addArmorVest(body, T.Spine2 || T.Spine1 || T.Spine);
+    rig.vest = addArmorVest(body, T.Spine2 || T.Spine1 || T.Spine, -0.125);   // 12/22: 이 뼈대는 뼈 크기가 0.01 이라 조끼가 100분의 1 크기로 몸속에 숨어 있었음(뼈대를 1.03배 하며 드러남) → 가슴 높이로 내림
+    { const pk = addSoldierPack(T.Spine2 || T.Spine1 || T.Spine); if (pk) { rig.pack = pk; (rig.gear || (rig.gear = [])).push(pk); } }
     rig.helmSprigs = addHelmSprigs(T.Head);
     if (rig.helmSprigs) rig.helmSprigs.visible = !!(fCos && fCos.helmet && fCos.helmet.sprigs);
     rig.skins = [ref];
@@ -3282,7 +3350,41 @@ float clRough(float r0) {
     _vestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.22 });
     return { geo: _vestGeo, mat: _vestMat };
   }
-  function addArmorVest(body, bone) {
+  // 12/22 등짐: 등에 멘 작은 배낭 + 위에 만 모포 + 옆 주머니 + 수통(가상의 평범한 보병 장구, 표지·글씨 없음). 옆·뒤 윤곽이 '맨몸 인형'에서 '짐 진 보병'으로.
+  // 기하·재질 하나를 모든 병사가 같이 씀(병사당 그리기 +1, 삼각형 136, 그림자 없음). 등뼈 위쪽 뼈에 붙어 몸과 같이 움직임. 몸통 맞는 범위(반지름 0.36m) 안쪽.
+  let _packGeo = null, _packMat = null;
+  function addSoldierPack(bone) {
+    if (!bone) return null;
+    if (!_packGeo) {
+      const U = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils; if (!U) return null;
+      const parts = [], col = new THREE.Color();
+      const fin = (g, hex, y0, y1) => {   // 꼭짓점 색: 아래로 갈수록 어둡게(틈새 그늘 흉내)
+        const ng = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(ng.attributes)) if (k !== "position" && k !== "normal") ng.deleteAttribute(k);
+        const P = ng.attributes.position, n = P.count, arr = new Float32Array(n * 3); col.set(hex);
+        for (let i = 0; i < n; i++) { const t = Math.min(1, Math.max(0, (P.getY(i) - y0) / Math.max(1e-4, y1 - y0))), k = 0.7 + 0.3 * t; arr[i * 3] = col.r * k; arr[i * 3 + 1] = col.g * k; arr[i * 3 + 2] = col.b * k; }
+        ng.setAttribute("color", new THREE.BufferAttribute(arr, 3)); parts.push(ng);
+      };
+      const box = (w, h, d, x, y, z, hex, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); fin(g, hex, y - h / 2, y + h / 2); };
+      box(0.25, 0.29, 0.14, 0, -0.035, -0.19, "#77744c", 0.05);            // 배낭 몸통
+      box(0.262, 0.10, 0.15, 0, 0.075, -0.194, "#858257", 0.05);           // 덮개
+      box(0.03, 0.12, 0.012, -0.06, 0.02, -0.268, "#40372a");              // 덮개 끈 2
+      box(0.03, 0.12, 0.012, 0.06, 0.02, -0.268, "#40372a");
+      box(0.05, 0.13, 0.095, -0.15, -0.075, -0.185, "#6d6b45");            // 옆 주머니 2
+      box(0.05, 0.13, 0.095, 0.15, -0.075, -0.185, "#6d6b45");
+      { const g = new THREE.CylinderGeometry(0.052, 0.052, 0.33, 8, 1); g.rotateZ(Math.PI / 2); g.translate(0, 0.165, -0.185); fin(g, "#8f8a64", 0.113, 0.217); }   // 만 모포
+      { const g = new THREE.CylinderGeometry(0.05, 0.05, 0.036, 8, 1); g.rotateX(Math.PI / 2); g.translate(-0.085, -0.215, -0.215); fin(g, "#566049", -0.265, -0.165); }   // 수통
+      _packGeo = U.mergeGeometries(parts);
+      _packMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
+    }
+    const m = new THREE.Mesh(_packGeo, _packMat);
+    m.castShadow = false; m.receiveShadow = false;
+    const ws = new THREE.Vector3(); bone.getWorldScale(ws);
+    const s = ws.y > 1e-6 ? 1 / ws.y : 1;
+    m.scale.setScalar(s); m.position.set(0, -0.105 * s, 0);   // 뼈 관절(빗장뼈 높이)에서 내려 등 한가운데에
+    bone.add(m);
+    return m;
+  }
+  function addArmorVest(body, bone, yOff = 0.04) {
     if (!bone) return null;
     const { geo, mat } = getArmorVestParts();
     const m = new THREE.Mesh(geo, mat);
@@ -3290,7 +3392,7 @@ float clRough(float r0) {
     const ws = new THREE.Vector3(); bone.getWorldScale(ws);
     const s = ws.y > 0.01 ? 1 / ws.y : 1;
     m.scale.setScalar(s);
-    m.position.set(0, 0.04 * s, 0);
+    m.position.set(0, yOff * s, 0);
     bone.add(m);
     return m;
   }
