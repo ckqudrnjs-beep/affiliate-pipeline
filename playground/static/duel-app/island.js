@@ -5500,7 +5500,13 @@ vec3 sbForm(vec3 c, vec3 c0) {
     t.m.position.set(t.ax + t.dx * tail, t.ay + t.dy * tail, t.az + t.dz * tail);
     t.m.scale.z = len;
     const mx = t.m.position.x + t.dx * len * 0.5, my = t.m.position.y + t.dy * len * 0.5, mz = t.m.position.z + t.dz * len * 0.5;
-    const d = Math.max(0.3, Math.hypot(mx - camera.position.x, my - camera.position.y, mz - camera.position.z));
+    let d = Math.max(0.3, Math.hypot(mx - camera.position.x, my - camera.position.y, mz - camera.position.z));
+    if (t.run) {   // 날아가는 줄: 굵기를 '카메라에 가장 가까운 끝' 기준으로(가운데 기준이면 나를 스치는 줄의 가까운 끝이 굵은 빛기둥이 됨)
+      const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z, px0 = t.m.position.x, py0 = t.m.position.y, pz0 = t.m.position.z;
+      const u = Math.min(len, Math.max(0, (cx - px0) * t.dx + (cy - py0) * t.dy + (cz - pz0) * t.dz));
+      d = Math.max(0.3, Math.hypot(px0 + t.dx * u - cx, py0 + t.dy * u - cy, pz0 + t.dz * u - cz));
+      if (d < 9) { t.life = 0; t.m.visible = false; return; }   // 나를 향해 오는 줄은 9 m 앞에서 사라짐(머리 위를 지나는 줄이 화면 끝까지 뻗는 긴 선이 되지 않게)
+    }
     const px = 2 * d * Math.tan(camera.fov * Math.PI / 360) / Math.max(200, innerHeight);
     const w = (3 * px) / 0.006; t.m.scale.x = w; t.m.scale.y = w;
   }
@@ -6103,10 +6109,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
             const dist = Math.hypot(f.x - ex, f.z - ez);
             if (A && A.shootDir && player.alive) { const d3 = dirTo(f.x, f.y, f.z); A.shootDir(W.audio, dist, d3.pan, d3.back, d3.thru); } else A && A.shootAt(W.audio, dist);
             if (fv && fv.rig && fv.rig.muzzleFlash) {
-              // 12/22 먼 적 찾기(적 머리 위 표시 없음): 쏘는 순간 총구 불꽃이 멀어도 화면 높이의 2.6%(폰 3.4%)보다 작아지지 않게 — 40 m 에서 4px 이던 불꽃이 눈에 띔.
-              // 보는 거리·시야각으로만 정함(모두에게 같음, 조준경으로 당겨 보면 그만큼 덜 키움). 가까이(약 20 m 안)는 그대로 0.5 m.
+              // 12/22 먼 적 찾기(적 머리 위 표시 없음): 쏘는 순간 총구 불꽃의 밝은 속이 멀어도 화면 높이의 약 2.3%(폰 3%)보다 작아지지 않게 — 40 m 에서 4px 이던 불꽃이 눈에 띔.
+              // 보는 거리·시야각으로만 정함(모두에게 같음, 조준경으로 당겨 보면 그만큼 덜 키움). 가까이(약 10 m 안)는 그대로 0.5 m.
               const mf = fv.rig.muzzleFlash; if (!fv.mfK) { mf.scale.set(0.5, 0.5, 1); mf.updateWorldMatrix(true, false); fv.mfK = Math.max(0.05, Math.hypot(mf.matrixWorld.elements[0], mf.matrixWorld.elements[1], mf.matrixWorld.elements[2]) / 0.5); }
-              const mfW = Math.max(0.5, dist * 2 * Math.tan(camera.fov * Math.PI / 360) * (MOBILE ? 0.034 : 0.026)) / fv.mfK;
+              const mfW = Math.max(0.5, dist * 2 * Math.tan(camera.fov * Math.PI / 360) * (MOBILE ? 0.06 : 0.045)) / fv.mfK;   // 불꽃 그림은 가장자리가 흐려 밝은 속은 절반쯤 → 그림 크기는 4.5%(폰 6%)
               mf.scale.set(mfW, mfW, 1); mf.material.rotation = Math.random() * 6.283; mf.visible = true; fv.flashT = dist > 25 ? 0.075 : 0.05;
             }
             // 총알 줄 시작점: 이번 그림에서 그 사람이 그려진 총구(차가 달리는 중이면 한 그림 전 자리와 0.3~0.7m 차이) → updateFighters 끝에서 그음
