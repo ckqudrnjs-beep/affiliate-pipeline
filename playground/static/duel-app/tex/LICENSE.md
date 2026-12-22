@@ -34,3 +34,12 @@ All files below come from Poly Haven and are licensed **CC0 1.0 Universal**. Dow
 | `gnd_lite_512.jpg` | 폰·약한 PC 용 한 장: 빨강 = 풀, 초록 = 흙, 파랑 = 모래의 밝기 변화 비율(위 `_c` 세 장을 흑백으로 묶음) | Leafy Grass + Brown Mud Dry + Playground Sand — `diff` | Charlotte Baglioni; Rob Tuytel; eye-candy.xyz | (위 세 자료와 같음 / same three assets as above) |
 
 License: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+## 12/22 추가: 첫 화면 그림(생성형 AI)
+
+| 파일 | 내용 | 만든 방법 |
+|---|---|---|
+| `menu.jpg`(PC), `menu_m.jpg`(폰·자랑 카드) | 첫 화면 정지 그림: 빗속 병사, 멀리 등대와 밀물 | 우리가 3D(Blender)로 만든 구도 그림을 BK 가 ChatGPT(GPT 이미지)로 다시 그림, 2026-12-22. 크기·선명도만 손봄 |
+| `/img/eightsome-key.jpg`, `/img/eightsome-poster.jpg`, `/og/eightsome.jpg` | 게임 페이지 대문 그림: 병사 셋과 밀물(포스터·공유 그림은 우리 글자 로고를 얹음) | 같음 |
+
+실제 인물·부대 표지·상표는 없다. 원본 PNG 는 저장소 밖(프로젝트 파일 5raksil-island/gpt-원본/)에 보관.

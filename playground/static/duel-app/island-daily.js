@@ -165,7 +165,7 @@
     card = document.createElement("div"); card.id = "daily-card";
     card.innerHTML = '<div class="dc-h"><b>오늘의 섬</b><span class="dc-d"></span></div><div class="dc-s">오늘은 모두 같은 섬 · 혼자 + 봇 7명</div><div class="dc-ch hidden"></div>'
       + '<button type="button" id="daily-go" disabled><b>준비 중…</b><small></small></button><div class="dc-top"></div><div class="dc-r"><span class="dc-my"></span><button type="button" id="daily-rank">오늘 순위</button></div>';
-    const how = st.querySelector(".how"); if (how) how.insertAdjacentElement("beforebegin", card); else st.appendChild(card);
+    ($("s-side") || st).appendChild(card);
     card.addEventListener("click", e => {
       e.stopPropagation();
       const b = e.target.closest("button"); if (!b) return;
@@ -260,7 +260,7 @@
       : MSG[run.sent] || MSG.send;
     rSide.querySelector(".rr-h span").textContent = dayLabel(run.day);
     const ag = $("btn-again");
-    if (ag) { ag.disabled = false; ag.textContent = left > 0 ? `다시 도전 (${left}번 남음)` : "연습으로 한 번 더"; }
+    if (ag) { ag.disabled = false; ag.textContent = left > 0 ? `다시 도전 (${left}번)` : "연습으로 한 번 더"; }
     const ex = $("btn-exit"); if (ex) ex.classList.remove("hidden");
   }
   async function submit(run) {
@@ -295,49 +295,39 @@
     try { if (parent !== window && /^\/games\//.test(parent.location.pathname)) base = parent.location.origin + parent.location.pathname; } catch (e) {}
     return `${base}?c=${run.score}&n=${encodeURIComponent(myNick())}&d=${run.day}`;
   }
-  function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  // 12/22 자랑 카드: 그라데이션 하늘·야자 그림자 → 첫 화면과 같은 정지 그림 + 우리 글자 로고(섬 = 팔각형 ㅇ). 그림이 아직이면 어두운 바탕으로 먼저 그리고, 오면 다시 그림
+  const ART = {}; const art = u => { let i = ART[u]; if (!i && typeof Image === "function") { i = ART[u] = new Image(); i.src = u; } return i; }, okImg = i => i && i.complete && i.naturalWidth > 0;
+  const LOGO = [["M15.478,31L34.522,31L48,45.064L48,64.936L34.522,79L15.478,79L2,64.936L2,45.064ZM48,55H67M67,4V106M91,0V110", 0], ["M21.064,6.5L40.936,6.5L55,19.1L55,36.9L40.936,49.5L21.064,49.5L7,36.9L7,19.1ZM85,0V60M51,63V77L12,116M51,77L90,116", 114], ["M58,25H84M84,0V60M22.5,75H84V103.2H22.5Z", 227], ["M31,0V20L-3,64M31,20L65,64", 227, 1]];
+  function drawLogo(g, x, y, k, col) {
+    g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = col; g.lineWidth = 13.5; g.miterLimit = 6; g.lineCap = "butt"; g.lineJoin = "miter";
+    for (const [d, dx, feet] of LOGO) { g.save(); g.beginPath(); g.rect(-4, 0, 334, 110); g.clip(); g.translate(dx, 0); if (feet) { g.beginPath(); g.rect(-9, 0, 109, 54); g.clip(); } g.stroke(new Path2D(d)); g.restore(); }
+    g.restore();
+  }
   function drawCard(cv, run) {
     const W = 1080, H = 1080, g = cv.getContext("2d"), s = state(), F = '"Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif';
-    cv.width = W; cv.height = H;
-    // 하늘·바다(시작 화면과 같은 색)
-    let gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, "#1b4d6e"); gr.addColorStop(0.36, "#3a7c8c"); gr.addColorStop(0.6, "#e0a070"); gr.addColorStop(0.64, "#1d5a66"); gr.addColorStop(1, "#0c2c38");
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    gr = g.createRadialGradient(760, 600, 10, 760, 600, 420); gr.addColorStop(0, "rgba(255, 226, 160, .95)"); gr.addColorStop(0.18, "rgba(255, 204, 136, .5)"); gr.addColorStop(1, "rgba(255, 204, 136, 0)");
-    g.fillStyle = gr; g.fillRect(0, 0, W, 648);
-    // 섬 + 야자 두 그루(그림자 모양)
-    g.fillStyle = "#0e3a40"; g.beginPath(); g.moveTo(470, 652); g.bezierCurveTo(600, 560, 760, 548, 880, 590); g.bezierCurveTo(960, 616, 1010, 640, 1050, 652); g.closePath(); g.fill();
-    const palm = (x, y, h, lean) => {
-      g.strokeStyle = "#0e3a40"; g.lineWidth = 9; g.lineCap = "round"; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + lean * 0.4, y - h * 0.6, x + lean, y - h); g.stroke();
-      g.lineWidth = 7; for (let i = 0; i < 6; i++) { const a = -Math.PI * (0.08 + i * 0.17), L = 62; g.beginPath(); g.moveTo(x + lean, y - h); g.quadraticCurveTo(x + lean + Math.cos(a) * L * 0.6, y - h + Math.sin(a) * L * 0.6 - 16, x + lean + Math.cos(a) * L, y - h + Math.sin(a) * L + 14); g.stroke(); }
-    };
-    palm(690, 578, 120, 26); palm(790, 566, 92, -18);
-    // 밀물 물결
-    g.strokeStyle = "rgba(63, 224, 197, .55)"; g.lineWidth = 5;
-    for (let k = 0; k < 3; k++) { g.beginPath(); for (let x = 0; x <= W; x += 20) { const y = 676 + k * 22 + Math.sin(x / 70 + k * 1.7) * 6; if (x) g.lineTo(x, y); else g.moveTo(x, y); } g.globalAlpha = 0.7 - k * 0.2; g.stroke(); }
-    g.globalAlpha = 1;
-    // 제목
-    g.textBaseline = "alphabetic"; g.textAlign = "left";
-    g.font = `900 132px ${F}`; g.fillStyle = "#2a7f86"; g.fillText("에잇섬", 70, 198); g.fillStyle = "#fff8e6"; g.fillText("에잇섬", 70, 190);
-    g.font = `800 34px ${F}`; g.fillStyle = "#3fd0c4"; g.fillText("E I G H T S O M E", 76, 244);
-    g.font = `800 36px ${F}`; const tag = `오늘의 섬 · ${run.day.replace(/-/g, ".")}`, tw = g.measureText(tag).width;
-    g.fillStyle = "rgba(6, 20, 26, .62)"; rr(g, 70, 280, tw + 48, 64, 32); g.fill(); g.fillStyle = "#fff"; g.fillText(tag, 94, 325);
-    // 기록 판
-    g.fillStyle = "rgba(8, 30, 38, .86)"; rr(g, 60, 700, W - 120, 250, 34); g.fill();
-    g.strokeStyle = "rgba(255, 255, 255, .22)"; g.lineWidth = 2; rr(g, 60, 700, W - 120, 250, 34); g.stroke();
-    const nick = cleanNick(myNick()) || "섬사람", PG = window.ISLE_PROG, ft = !!(PG && PG.get && PG.get().ft);
-    g.font = `800 40px ${F}`; g.fillStyle = "#bff6ea"; g.fillText(nick, 100, 764);
-    if (ft) { const nw = g.measureText(nick).width; g.font = `800 26px ${F}`; const w2 = g.measureText("첫 물때").width; g.strokeStyle = "#3fe0c5"; g.lineWidth = 3; rr(g, 118 + nw, 730, w2 + 30, 44, 22); g.stroke(); g.fillStyle = "#9ff3e3"; g.fillText("첫 물때", 133 + nw, 762); }
-    g.font = `900 112px ${F}`; g.fillStyle = "#ffd36b"; const sc = num(run.score); g.fillText(sc, 96, 896);
-    const sw = g.measureText(sc).width; g.font = `800 46px ${F}`; g.fillStyle = "#fff"; g.fillText("점", 104 + sw, 896);
-    const rank = run.sent === "ok" && s.rank > 0 ? s.rank : 0;
-    const cells = [[`${run.f.place}위`, "여덟 명 중"], [`${run.f.kills}`, "처치"]]; if (rank) cells.unshift([`${num(rank)}위`, "오늘 순위"]);
-    g.textAlign = "center";
-    cells.forEach((c, i) => { const cx = W - 96 - (cells.length - 1 - i) * 156 - 70; g.fillStyle = "rgba(255, 255, 255, .08)"; rr(g, cx - 70, 772, 140, 138, 20); g.fill(); g.font = `900 50px ${F}`; g.fillStyle = "#fff"; g.fillText(c[0], cx, 842, 126); g.font = `700 25px ${F}`; g.fillStyle = "rgba(255, 255, 255, .75)"; g.fillText(c[1], cx, 886, 126); });
+    cv.width = W; cv.height = H; g.textBaseline = "alphabetic"; g.textAlign = "left";
+    g.fillStyle = "#0c1518"; g.fillRect(0, 0, W, H);
+    const bg = art("tex/menu_m.jpg?v=1"), PH = 800;
+    if (okImg(bg)) { const k = PH / bg.naturalHeight, w = bg.naturalWidth * k; g.drawImage(bg, Math.min(0, W * 0.6 - w * 0.68), 0, w, PH); }
+    let gr = g.createLinearGradient(0, 330, 0, PH); gr.addColorStop(0, "rgba(12, 21, 24, 0)"); gr.addColorStop(0.75, "rgba(12, 21, 24, .8)"); gr.addColorStop(1, "#0c1518"); g.fillStyle = gr; g.fillRect(0, 330, W, PH - 329);
+    gr = g.createLinearGradient(0, 0, 720, 0); gr.addColorStop(0, "rgba(12, 21, 24, .62)"); gr.addColorStop(1, "rgba(12, 21, 24, 0)"); g.fillStyle = gr; g.fillRect(0, 0, W, PH);
+    drawLogo(g, 74, 74, 1.12, "#f4f1e8");
+    g.font = `600 30px ${F}`; g.fillStyle = "rgba(244, 241, 232, .8)"; g.fillText("오늘의 섬", 72, 262); g.fillText(run.day.replace(/-/g, "."), 72, 302);
+    // 별명(+ 첫 물때 휘장)과 점수
+    const nick = cleanNick(myNick()) || "섬사람", PG = window.ISLE_PROG, ft = !!(PG && PG.get && PG.get().ft), em = ft ? art("tex/ui/ft.webp") : null, ex = okImg(em) ? 66 : 0;
+    if (ex) g.drawImage(em, 70, 588, 56, 64);
+    g.font = `700 42px ${F}`; g.fillStyle = "#fff"; g.fillText(nick, 72 + ex, 636, 620);
+    if (ft && !ex) { const nw = Math.min(620, g.measureText(nick).width); g.font = `700 26px ${F}`; g.fillStyle = "rgba(244, 241, 232, .8)"; g.fillText("첫 물때", 90 + nw, 634); }
+    g.font = `800 168px ${F}`; const sc = num(run.score); g.fillStyle = "#fff"; g.fillText(sc, 64, 806);
+    const sw = g.measureText(sc).width; g.font = `700 48px ${F}`; g.fillStyle = "rgba(255, 255, 255, .8)"; g.fillText("점", 76 + sw, 804);
+    // 순위·등수·처치: 얇은 줄로 나눈 세 칸
+    const rank = run.sent === "ok" && s.rank > 0 ? s.rank : 0, cells = [[`${run.f.place}위`, "여덟 명 중"], [`${run.f.kills}명`, "처치"]]; if (rank) cells.unshift([`${num(rank)}위`, "오늘 순위"]);
+    const cw = (W - 144) / cells.length; g.fillStyle = "rgba(255, 255, 255, .26)"; g.fillRect(72, 848, W - 144, 2);
+    cells.forEach((c, i) => { const x = 72 + i * cw; if (i) { g.fillStyle = "rgba(255, 255, 255, .26)"; g.fillRect(x, 872, 2, 74); } const tx = x + (i ? 28 : 0); g.font = `600 25px ${F}`; g.fillStyle = "rgba(255, 255, 255, .66)"; g.fillText(c[1], tx, 894); g.font = `800 50px ${F}`; g.fillStyle = "#fff"; g.fillText(c[0], tx, 948, cw - 40); });
     // 한마디 + 주소
-    g.font = `900 50px ${F}`; g.fillStyle = "#f3e2b8"; g.fillText("같은 섬에서 내 기록 깨 봐", W / 2, 1012);
-    g.font = `700 26px ${F}`; g.fillStyle = "rgba(255, 255, 255, .7)"; g.fillText("5raksil.com/games/eightsome", W / 2, 1054);
-    g.textAlign = "left";
+    g.fillStyle = "#e8893a"; g.fillRect(0, 984, W, 96);
+    g.font = `800 38px ${F}`; g.fillStyle = "#12181a"; g.fillText("같은 섬에서 내 기록 깨 봐", 72, 1046);
+    g.font = `600 25px ${F}`; g.textAlign = "right"; g.fillText("5raksil.com/games/eightsome", W - 72, 1043); g.textAlign = "left";
   }
   let shareEl = null, shareBlob = null, shareRun = null;
   function tip(t) { if (!shareEl) return; const e = shareEl.querySelector(".ds-tip"); e.textContent = t; }
@@ -367,8 +357,8 @@
     }
     shareRun = run; shareBlob = null; tip("");
     const cv = shareEl.querySelector("canvas");
-    drawCard(cv, run);
-    try { cv.toBlob(b => { shareBlob = b; }, "image/png"); } catch (e) {}
+    const paintCard = () => { if (shareRun !== run) return; drawCard(cv, run); try { cv.toBlob(b => { shareBlob = b; }, "image/png"); } catch (e) {} };
+    paintCard(); for (const i of [art("tex/menu_m.jpg?v=1"), art("tex/ui/ft.webp")]) if (i && !okImg(i)) i.addEventListener("load", paintCard, { once: true });
     shareEl.classList.remove("hidden");
   }
   function save(name, link) {

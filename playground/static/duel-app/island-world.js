@@ -229,6 +229,14 @@ window.ISLE_WORLD = (() => {
     fn(im.data, s); g.putImageData(im, 0, 0); if (after) after(g, s); tex.needsUpdate = true;
   }
   const lumAt = (p, j) => (p.d[j] * 0.3 + p.d[j + 1] * 0.55 + p.d[j + 2] * 0.15) / p.mean;
+  // 12/22 BK 가 GPT 로 그려 준 마을 겉면(tex/town/{slate,tingate}_*, 출처 tex/town/LICENSE.md): 색까지 그대로 쓰는 무늬 한 장. 사진이 오기 전·가장 낮은 화질은 평균 색 줄무늬
+  function sheetTex(name, rx, ry) {
+    return M("sheet" + name + rx + "_" + ry, () => { const [cr, cg, cb] = name === "slate" ? [136, 135, 126] : [89, 119, 138], n = name === "slate" ? 10 : 16;
+      const t = canvasTex(LOW ? 256 : 512, (g, s) => { g.fillStyle = `rgb(${cr},${cg},${cb})`; g.fillRect(0, 0, s, s); for (let i = 0; i < n; i++) { const x = i * s / n, w = s / n, gr = g.createLinearGradient(x, 0, x + w, 0); gr.addColorStop(0, "rgba(0,0,0,0.3)"); gr.addColorStop(0.5, "rgba(255,255,255,0.14)"); gr.addColorStop(1, "rgba(0,0,0,0.3)"); g.fillStyle = gr; g.fillRect(x, 0, w, s); } });
+      t.repeat.set(rx, ry);
+      photos([name], t.image.width, ([A]) => repaint(t, d => { for (let i = 0; i < d.length; i += 4) { d[i] = A.d[i]; d[i + 1] = A.d[i + 1]; d[i + 2] = A.d[i + 2]; } }));
+      return t; });
+  }
   // 지붕: 밝기만(색은 재질 색으로 입힘). 기와 = 실사 돌기와 줄 + 이끼 낀 줄눈, 골함석 = 실사 골 + 벗겨져 녹슨 자리
   function roofTex(kind) {
     return M("roofTex" + kind, () => { const R = ISLE_SIM.rng(kind === "tin" ? 97 : 96), tin = kind === "tin"; const t = canvasTex(LOW ? 256 : 512, (g, s) => {
@@ -1707,7 +1715,8 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     const ov = 0.6;
     const roofG = new THREE.Group(); roofG.position.y = h + 0.1; g.add(roofG);
     const tin = R() < 0.5;   // 절반은 녹슨 골함석 지붕
-    const roofMat = tin ? M("roofTinM" + (p.roof || ""), () => lit(stdMat(new THREE.Color(p.roof || "#7b4a3a").lerp(new THREE.Color("#8a8f8c"), 0.45).multiplyScalar(1.5), 0.6, { metalness: 0.25, map: roofTex("tin") }), 0.06, 0.25)) : M("roofM" + (p.roof || ""), () => lit(stdMat(new THREE.Color(p.roof || "#7b4a3a").multiplyScalar(1.9), 0.8, { map: roofTex("tile") }), 0.06, 0.25));
+    const slate = tin && (Math.round(p.x * 5 + p.z * 3) & 1) === 0;   // 12/22 함석 집의 절반은 골 시멘트(슬레이트) 지붕: 시골 마을에 가장 흔한 지붕
+    const roofMat = slate ? M("roofSlateM", () => lit(stdMat("#ffffff", 0.92, { map: sheetTex("slate", 3.6, 1.7) }), 0.06, 0.2)) : tin ? M("roofTinM" + (p.roof || ""), () => lit(stdMat(new THREE.Color(p.roof || "#7b4a3a").lerp(new THREE.Color("#8a8f8c"), 0.45).multiplyScalar(1.5), 0.6, { metalness: 0.25, map: roofTex("tin") }), 0.06, 0.25)) : M("roofM" + (p.roof || ""), () => lit(stdMat(new THREE.Color(p.roof || "#7b4a3a").multiplyScalar(1.9), 0.8, { map: roofTex("tile") }), 0.06, 0.25));
     // 12/22 나무 부품은 모두 나뭇결 무늬 재질 하나(trimM, 꼭짓점 색): 기둥·처마 띠·처마 판·문틀·창틀·문짝·덧문·집 옆 통·긴 의자 → 그리기 호출 1
     const TW = trimM(), woodC = "#9a7650", whiteC = "#f4efe4", iron = "#2b2d2f";
     const postC = (c, x, y) => c.set(woodC).multiplyScalar(0.82 + 0.18 * smooth(-h / 2, -h / 2 + 0.9, y) - 0.14 * smooth(h / 2 - 0.5, h / 2, y));   // 기둥: 밑동은 흙때, 처마 밑은 그늘
@@ -1874,12 +1883,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
   }
   function warehouse(p) {
     const g = new THREE.Group();
-    const tin = canvasTex(128, (c, s) => {
-      c.fillStyle = "#6f8790"; c.fillRect(0, 0, s, s);
-      for (let x = 0; x < s; x += 8) { c.fillStyle = "rgba(255,255,255,0.12)"; c.fillRect(x, 0, 3, s); c.fillStyle = "rgba(0,0,0,0.15)"; c.fillRect(x + 4, 0, 2, s); }
-      for (let i = 0; i < 40; i++) { c.fillStyle = `rgba(150,80,30,${Math.random() * 0.35})`; c.fillRect(Math.random() * s, Math.random() * s * 0.4 + s * 0.6, 4 + Math.random() * 10, 3 + Math.random() * 30); }
-    }, 1);
-    tin.repeat.set(3, 1);
+    const tin = sheetTex("tingate", 1, 1);   // 12/22 소금창고 벽: 코드로 그린 줄무늬 128칸 → 바랜 푸른 골함석(벗겨진 칠·녹)
     const rm = p.room;   // 12/14: 들어감. 벽 조각 + 열어 둔 미닫이문 + 바닥·천장
     const body = new THREE.Mesh(rm ? roomWallGeo(p) : new THREE.BoxGeometry(p.w, p.h, p.d), stdMat(0xffffff, 0.6, { map: tin, metalness: 0.3, side: rm ? THREE.DoubleSide : THREE.FrontSide }));
     if (!rm) body.position.y = p.h / 2; g.add(body);
@@ -1893,14 +1897,16 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
       const step = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.18, 0.6), M("stoneTexM", () => lit(stdMat("#ffffff", 0.95, { map: stoneTex() })))); step.position.set(0, 0.09, p.d / 2 + 0.35); g.add(step);
     }
     const roofG = new THREE.Group(); roofG.position.y = p.h; g.add(roofG);
-    gableRoof(roofG, p.w, p.d, 0.5, 1.6, M("whRoof", () => lit(stdMat("#c98a66", 0.55, { metalness: 0.25, map: roofTex("tin") }), 0.06, 0.25)), null, M("whTrim", () => stdMat("#3d4a50", 0.6, { metalness: 0.3 })));
+    gableRoof(roofG, p.w, p.d, 0.5, 1.6, M("roofSlateM", () => lit(stdMat("#ffffff", 0.92, { map: sheetTex("slate", 3.6, 1.7) }), 0.06, 0.2)), null, M("whTrim", () => stdMat("#3d4a50", 0.6, { metalness: 0.3 })));
     const gsh = new THREE.Shape(); gsh.moveTo(-p.d / 2, 0); gsh.lineTo(0, 1.5); gsh.lineTo(p.d / 2, 0);
-    for (const sx of [-1, 1]) { const gm = new THREE.Mesh(new THREE.ShapeGeometry(gsh), M("whGable", () => stdMat("#6f8790", 0.6, { metalness: 0.3, side: THREE.DoubleSide }))); gm.rotation.y = Math.PI / 2; gm.position.set(sx * p.w / 2, p.h, 0); g.add(gm); }
+    for (const sx of [-1, 1]) { const gsg = new THREE.ShapeGeometry(gsh); { const U = gsg.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getX(i) / WALL_TILE + 0.5, (U.getY(i) + p.h) / WALL_TILE); } const gm = new THREE.Mesh(gsg, M("whGable", () => stdMat("#ffffff", 0.6, { map: tin, metalness: 0.2, side: THREE.DoubleSide }))); gm.rotation.y = Math.PI / 2; gm.position.set(sx * p.w / 2, p.h, 0); g.add(gm); }
     const door = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.2, 0.1), stdMat("#3d4a50", 0.6, { metalness: 0.3 })); door.position.set(rm ? -rm.DW / 2 - 1.75 : 0, 1.6 + (rm ? 0.05 : 0), p.d / 2 + 0.05 + (rm ? 0.06 : 0)); g.add(door);   // 들어가는 창고: 미닫이문을 왼쪽으로 열어 둠
     // 간판(우리 이름)
-    const sign = canvasTex(256, (c, s) => { c.fillStyle = "#efe6cf"; c.fillRect(0, 0, s, s); c.fillStyle = "#2b4a5a"; c.font = "bold 64px sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("소금창고", s / 2, s / 2); });
+    const sText = (c, s) => { c.save(); c.scale(1, 2.6 / 0.9); c.globalAlpha = 0.82; c.fillStyle = "#22404f"; c.font = `800 ${s * 0.2}px "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("소금창고", s / 2, s / 2 / (2.6 / 0.9)); c.restore(); };   // 글자가 판 비율(2.6×0.9m)에서 바르게 보이게
+    const sign = canvasTex(256, (c, s) => { c.fillStyle = "#dcdad2"; c.fillRect(0, 0, s, s); sText(c, s); });
+    if (typeof Image !== "undefined" && !PHOTO_OFF) { const im = new Image(); im.onload = () => { const s = sign.image.width, c = sign.image.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, s, s); sText(c, s); c.globalCompositeOperation = "multiply"; c.drawImage(im, 0, 0, s, s); c.globalCompositeOperation = "source-over"; sign.needsUpdate = true; }; im.src = "tex/town/signplate_512.jpg?v=1"; }   // 12/22 낡은 함석 간판(BK·GPT 그림): 글자 위에 벗겨짐·녹물이 겹침
     sign.wrapS = sign.wrapT = THREE.ClampToEdgeWrapping;
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.9), stdMat(0xffffff, 0.8, { map: sign })); sg.position.set(0, p.h - 0.4, p.d / 2 + 0.11); g.add(sg);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.9), stdMat(0xffffff, 0.8, { map: sign })); sg.position.set(0, p.h - 0.72, p.d / 2 + 0.11); g.add(sg);
     g.position.set(p.x, p.y - 0.2, p.z); g.rotation.y = p.rot;
     return shadowAll(g);
   }

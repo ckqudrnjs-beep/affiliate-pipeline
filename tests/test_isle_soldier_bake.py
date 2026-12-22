@@ -57,6 +57,7 @@ class RewriteGlb(unittest.TestCase):
             for j in (j0, j1):
                 j["bufferViews"][iv] = None
                 j["buffers"][0]["byteLength"] = 0
+            self.assertEqual((j0["images"][0].pop("mimeType"), j1["images"][0].pop("mimeType")), ("image/webp", "image/jpeg"))   # 지금 모델은 무늬 자리표를 넣은 WebP
             self.assertEqual(j0, j1)
 
 

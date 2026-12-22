@@ -2771,7 +2771,9 @@ window.ISLE_SIM = (() => {
   // 지금 빠르기에서 꺾을 수 있는 빠르기(라디안/초): 느리면 핸들 각, 빠르면 옆으로 버티는 힘(latA)이 정함
   function turnRate(v) { const D = VEH[v.kind], sp = Math.abs(v.v); return Math.min(D.turn * Math.min(1, sp / 4.5), D.latA / Math.max(1, sp)); }
   // 오토바이가 누운 각(왼쪽 +). 꺾기·빠르기에서 바로 나오는 값이라 방장·친구 화면이 같고, 그림·탄 사람 맞는 자리가 같이 씀
-  function leanOf(v) { return v.kind === "moto" ? clamp(Math.atan(v.steer * turnRate(v) * Math.abs(v.v) / 17), -0.62, 0.62) : 0; }
+  // 12/22 23:06 BK '오토바이가 엄청 기울던데 적응이 안되더라': 조금만 꺾어도 바로 35° 눕던 것 → 옆으로 버티는 힘에 비례해 천천히, 가장 세게 꺾어도 16°
+  const LEAN_MAX = 0.28;
+  function leanOf(v) { return v.kind === "moto" ? clamp(v.steer * turnRate(v) * Math.abs(v.v) / VEH.moto.latA, -1, 1) * LEAN_MAX : 0; }
   function placeOccupants(st, v) {
     const D = VEH[v.kind], c = Math.cos(v.yaw), s = Math.sin(v.yaw), ln = leanOf(v), lnX = -Math.sin(ln) * 1.25, lnY = (1 - Math.cos(ln)) * 1.25;   // 누우면 몸통도 같이 옮겨 맞는 자리 = 그려진 자리
     for (let i = 0; i < v.seats.length; i++) {

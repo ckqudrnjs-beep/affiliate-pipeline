@@ -160,7 +160,7 @@ const src = fs.readFileSync(process.argv[1], "utf8");
 const boot = (search, host) => { delete window.ISLE_PROG; global.location = { search, hostname: host || "5raksil.com" }; eval(src); return window.ISLE_PROG; };
 const out = {};
 const play = (search, host) => { store = {}; const P = boot(search, host); const r = P.award({ surv: 100, place: 4, places: 8, kills: 1 }); return { ft: P.get().ft, isNew: r.ftNew, nr: JSON.parse(store.nr_bonus || "{}").isle || null, main: JSON.parse(store.isleProg).ft }; };
-out.before = play("?seed=1&now=2026-12-24T23:59");
+out.before = play("?seed=1&now=2026-12-24T17:59");
 out.first = play("?seed=1&now=2026-12-25T00:00");
 out.last = play("?seed=1&now=2027-01-07T23:59");
 out.after = play("?seed=1&now=2027-01-08T00:00");
@@ -168,7 +168,7 @@ out.local = play("?now=2026-12-30T12:00", "localhost");
 out.duel = (() => { store = {}; const P = boot("?seed=1&now=2026-12-30T12:00"); P.award({ duel: true, mode: "duel1", duelWins: 1, duelOpp: 4, surv: 90, place: 2, places: 2 }); return P.get().ft; })();
 // 실제 주소(?seed 없음, localhost 아님)에서는 ?now 를 안 받음 → 진짜 시계
 { store = {}; const P = boot("?now=2026-12-30T12:00", "5raksil.com"); out.prodIgnores = Math.abs(P.nowMs() - Date.now()) < 5000; out.testNow = boot("?seed=1&now=2026-12-30T12:00").nowMs() === Date.parse("2026-12-30T12:00+09:00"); }
-out.window = (() => { const P = boot(""); return [P.inFirstTide(Date.parse("2026-12-24T23:59:59+09:00")), P.inFirstTide(Date.parse("2026-12-25T00:00:00+09:00")), P.inFirstTide(Date.parse("2027-01-07T23:59:59+09:00")), P.inFirstTide(Date.parse("2027-01-08T00:00:00+09:00"))]; })();
+out.window = (() => { const P = boot(""); return [P.inFirstTide(Date.parse("2026-12-24T17:59:59+09:00")), P.inFirstTide(Date.parse("2026-12-24T18:00:00+09:00")), P.inFirstTide(Date.parse("2027-01-07T23:59:59+09:00")), P.inFirstTide(Date.parse("2027-01-08T00:00:00+09:00"))]; })();
 // 한 번 받은 배지는 기간이 지난 뒤 판을 해도, 더 큰 기록과 합쳐도 그대로
 { store = {}; let P = boot("?seed=1&now=2026-12-30T12:00"); P.award({ surv: 100, place: 4, places: 8 }); const again = boot("?seed=1&now=2027-03-01T12:00"); const r2 = again.award({ surv: 100, place: 4, places: 8 }); out.keeps = again.get().ft; out.notNewTwice = r2.ftNew;
   // 사이트가 서버에서 받은 더 큰 기록(배지 없음)을 nr_bonus.isle 에 씀 → 다시 읽어도, 다음 판을 저장해도 배지 유지

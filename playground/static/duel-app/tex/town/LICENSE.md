@@ -21,3 +21,14 @@ All files below come from Poly Haven and are licensed **CC0 1.0 Universal** (htt
 | `env_harbor_1k.jpg` | Small Harbor 01 (`small_harbor_01`) HDRI — tonemapped JPG, 1024×512 로 줄임(반사·환경광 전용, PMREM) | Greg Zaal | https://polyhaven.com/a/small_harbor_01 (file: https://dl.polyhaven.org/file/ph-assets/HDRIs/extra/Tonemapped%20JPG/small_harbor_01.jpg) |
 
 License: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+## 12/22 추가: 직접 만든 그림(생성형 AI)
+
+| 파일 | 내용 | 만든 방법 |
+|---|---|---|
+| `slate_*` | 이끼 낀 골 시멘트(슬레이트) 지붕 | BK 가 ChatGPT(GPT 이미지)로 생성, 2026-12-22. 이음·거칠기·울퉁불퉁은 코드로 만듦 |
+| `tingate_*` | 바랜 푸른 골함석(벗겨진 칠·녹) | 같음 |
+| `block_*` | 시멘트 블록 담장 | 같음 |
+| `signplate_512.jpg` | 낡은 함석 빈 간판 | 같음 |
+
+원본 PNG 는 저장소 밖(프로젝트 파일 5raksil-island/gpt-원본/)에 보관.
