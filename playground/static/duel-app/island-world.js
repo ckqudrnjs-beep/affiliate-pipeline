@@ -10,7 +10,7 @@ window.ISLE_WORLD = (() => {
   // water: 물빛 곱·하늘 비침 아래·위·반짝임 색 · light: island.js 가 해·반구광·보조광·노출·적 테두리 빛에 씀 · wet = 땅·벽 젖음(0~1)
   const VARIANTS = {
     day: { name: "한낮", sun: SUN_DIR_ARR, fog: ["#c7cfc9", 0.0036],
-      sky: { zen: [0.24, 0.45, 0.72], hor: [0.92, 0.80, 0.64], warm: [1.0, 0.64, 0.34], cB: [1.0, 0.97, 0.93], cS: [0.60, 0.67, 0.78], band: [0.86, 0.84, 0.78], below: [0.70, 0.76, 0.78], cov: 0, disc: 1 },
+      sky: { zen: [0.15, 0.36, 0.70], hor: [0.92, 0.80, 0.64], warm: [1.0, 0.64, 0.34], cB: [1.0, 0.97, 0.93], cS: [0.52, 0.60, 0.74], band: [0.86, 0.84, 0.78], below: [0.70, 0.76, 0.78], cov: 0, disc: 1 },
       water: { tint: [1, 1, 1], lo: [0.62, 0.76, 0.84], hi: [0.34, 0.54, 0.78], spec: [1.0, 0.82, 0.55] },
       light: { sun: "#ffc88c", sunI: 3.9, sky: "#bcd6e8", gnd: "#8f9a78", hemiI: 1.2, fill: "#9ec4e6", fillI: 0.55, exp: 1.0, rim: [0.62, 0.66, 0.52], rimK: 1 }, wet: 0, far: ["#cdd5d1", 1] },
     dawn: { name: "새벽", sun: [0.74, 0.17, -0.42], fog: ["#c3c2d4", 0.0046],
@@ -380,7 +380,7 @@ window.ISLE_WORLD = (() => {
   function makeSky(sunDir, V) {
     const v3 = a => ({ value: new THREE.Vector3(...a) }), K = V.sky;
     const mat = new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false,
+      side: THREE.BackSide, depthWrite: false, fog: false, defines: LOW ? {} : { SKY_HI: 1 },   // 12/22: PC 는 구름 가장자리에 잔결 한 겹 더(폰·약한 PC 는 그대로 3겹)
       uniforms: { uSun: { value: sunDir }, uTime: { value: 0 }, uZen: v3(K.zen), uHor: v3(K.hor), uWarm: v3(K.warm), uCB: v3(K.cB), uCS: v3(K.cS), uBand: v3(K.band), uBelow: v3(K.below), uCov: { value: K.cov }, uDisc: { value: K.disc } },
       vertexShader: "varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }",
       fragmentShader: `
@@ -402,14 +402,19 @@ window.ISLE_WORLD = (() => {
             vec2 uv = d.xz / (y + 0.32) * 1.5 + vec2(uTime * 0.005, uTime * 0.002);
             float big = fbm(uv * 0.62);
             float det = fbm(uv * 2.6 + 7.0);
-            float dn = big + (det - 0.5) * 0.30;
-            float dens = smoothstep(0.50 - uCov, 0.64 - uCov * 0.6, dn);
-            float big2 = fbm((uv + normalize(uSun.xz) * 0.22) * 0.62);
-            float lite = clamp((big - big2) * 5.0 + 0.55, 0.0, 1.0);          // 해 쪽 가장자리가 밝다
+            // 12/22(3차 눈가림 평가 '하늘이 밋밋한 회백색'): 구름 가장자리를 또렷하게(흐린 범위 0.14 → 0.09), 해 쪽 밝음·속 그늘 대비를 키워 덩어리감을 냄
+            #ifdef SKY_HI
+            float dn = big + (det - 0.5) * 0.34 + (fbm(uv * 7.3 + 3.0) - 0.5) * 0.10;
+            #else
+            float dn = big + (det - 0.5) * 0.32;
+            #endif
+            float dens = smoothstep(0.525 - uCov, 0.615 - uCov * 0.6, dn);
+            float big2 = fbm((uv + normalize(uSun.xz) * 0.30) * 0.62);
+            float lite = clamp((big - big2) * 11.0 + 0.45, 0.0, 1.0);          // 해 쪽 가장자리가 밝다
             float core = smoothstep(0.58, 0.80, dn);                           // 두꺼운 속은 그늘
             vec3 cB = mix(uCB, uCB * vec3(1.0, 0.89, 0.71), pow(sd, 2.0) * uDisc);
             vec3 cS = mix(uCS, uCS * vec3(1.3, 0.93, 0.71), pow(sd, 2.0) * 0.6 * uDisc);
-            vec3 ccol = mix(cS, cB, clamp(lite * (1.0 - core * 0.45), 0.0, 1.0));
+            vec3 ccol = mix(cS, cB, clamp(lite * (1.0 - core * 0.6) * (0.70 + 0.30 * smoothstep(0.34, 0.70, det)), 0.0, 1.0));   // 잔결로 뭉게뭉게한 음영
             c = mix(c, ccol, dens * smoothstep(0.03, 0.20, y) * 0.94);
           }
           // 수평선 바로 위 옅은 안개 띠(먼 섬 뒤)
