@@ -726,5 +726,31 @@
    "views": 1334,
    "videos": 20
   }
+ },
+ "2026-12-23": {
+  "uncle": {
+   "id": "UCJP54ReVRA9V2J1sWBNrdKA",
+   "subs": 12,
+   "views": 16765,
+   "videos": 48
+  },
+  "webnovel": {
+   "id": "UCYJMna3zz6P5TYJ62Ad4DqA",
+   "subs": 3,
+   "views": 5857,
+   "videos": 21
+  },
+  "5raksil": {
+   "id": "UCRG8BNgqW9sJ7gmWju5ZLDw",
+   "subs": 19,
+   "views": 31197,
+   "videos": 60
+  },
+  "music": {
+   "id": "UC9QfcJmskQ2QJETKejujFyQ",
+   "subs": 4,
+   "views": 1334,
+   "videos": 20
+  }
  }
 }
