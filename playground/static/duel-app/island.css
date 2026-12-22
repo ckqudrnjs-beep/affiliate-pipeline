@@ -93,7 +93,7 @@ body.mob #crosshair .d { width: 2px; height: 2px; left: -1px; top: -1px; box-sha
 #prompt .tier { font-weight: 800; }
 body.driving #tb-fire, body.driving #tb-fire2, body.driving #tb-ads, body.driving #tb-reload, body.driving #tb-crouch, body.driving #tb-frag, body.driving #tb-smoke, body.driving #tb-heal, body.driving #tb-swap { display: none; }
 #prompt.drv { top: auto; bottom: 108px; font-size: 13px; opacity: .9; }
-body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; max-width: 44vw; font-size: 12px; padding: 4px 10px; }
+body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; transform: translateX(-50%); white-space: normal; max-width: 44vw; font-size: 12px; padding: 4px 10px; }
 /* 12/22 운전 중: 못 쏘는 총 칸 대신 속도와 차 내구. 조작 안내는 처음 7초만 */
 #speedo { display: none; position: absolute; right: 22px; bottom: 18px; text-align: right; text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 10px rgba(0, 0, 0, .45); font-variant-numeric: tabular-nums; }
 body.driving #speedo { display: block; }
@@ -112,9 +112,10 @@ body.mob #speedo i { width: 84px; margin: 4px 0 0; }
 #progress { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); width: 180px; text-align: center; font-size: 13px; }
 #progress .bar { height: 5px; background: rgba(0, 0, 0, .45); border-radius: 999px; overflow: hidden; margin-top: 3px; }
 #progress .bar i { display: block; height: 100%; width: 0; background: var(--sea); }
-#out-warn { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); color: #bff7ff; font-weight: 800; font-size: 17px; background: rgba(12, 70, 86, .7); padding: 6px 14px; border-radius: 8px; animation: pulse 1s infinite alternate; }
+#out-warn { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); color: #f4fdff; font-weight: 700; font-size: 17px; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, .9); background: linear-gradient(90deg, rgba(6, 18, 24, 0), rgba(6, 18, 24, .8) 16%, rgba(6, 18, 24, .8) 84%, rgba(6, 18, 24, 0)); padding: 6px 44px; }   /* 12/22: 글자까지 깜박여 흐려 보임 → 글자·어두운 유리띠는 그대로 두고 밑줄만 숨 쉼 */
+#out-warn::after { content: ""; position: absolute; left: 16%; right: 16%; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--sea) 20%, var(--sea) 80%, transparent); animation: pulse .9s infinite alternate; }
 #drop-msg { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); color: var(--sand); font-weight: 800; font-size: 17px; background: var(--panel); padding: 6px 14px; border-radius: 8px; }
-@keyframes pulse { to { opacity: .6; } }
+@keyframes pulse { to { opacity: .35; } }
 
 /* 체력·조끼 */
 #status { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: 360px; max-width: 38vw; }
@@ -196,8 +197,11 @@ body.mob #slots { display: none; }
 body.mob #banner { top: 78px; }
 body.mob #banner .b1 { font-size: 19px; }
 body.mob #banner .b2 { font-size: 13px; }
-body.mob #prompt { top: 66%; font-size: 13px; }
-body.mob #out-warn, body.mob #drop-msg { top: 26%; font-size: 14px; }
+body.mob #prompt { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); left: 322px; transform: none; font-size: 12px; padding: 5px 11px; white-space: nowrap; }   /* 12/22: 가운데 아래에선 체력 숫자·단추에 닿음 → 탄약 오른쪽 맨 아랫줄(앉기 단추 밑)로 */
+body.scoping #prompt, body.mob.scoping #tb-use { display: none; }   /* 조준경 안에서는 줍기·타기 안내를 감춤 */
+body.mob #drop-msg { top: 26%; font-size: 14px; }
+body.mob #out-warn { top: 70px; left: 49%; font-size: 14px; padding: 4px 36px; }   /* 12/22 폰: 왼쪽 단추 줄(104px~)과 나침반 사이 */
+@media (max-width: 720px) { body.mob #out-warn { font-size: 13px; } }
 
 /* 시작 화면 (9차: 3D 준비 전 가벼운 CSS 배경으로 즉시 표시, 3D 준비되면 부드럽게 전환) */
 #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: linear-gradient(180deg, rgba(20, 60, 90, .55), rgba(220, 150, 90, .35) 60%, rgba(10, 40, 50, .8)); text-align: center; padding: 20px; transition: background .45s ease; }
