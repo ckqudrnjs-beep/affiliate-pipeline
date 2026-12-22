@@ -97,7 +97,7 @@ body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; max-width: 44vw; font
 /* 12/22 운전 중: 못 쏘는 총 칸 대신 속도와 차 내구. 조작 안내는 처음 7초만 */
 #speedo { display: none; position: absolute; right: 22px; bottom: 18px; text-align: right; text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 10px rgba(0, 0, 0, .45); font-variant-numeric: tabular-nums; }
 body.driving #speedo { display: block; }
-body.driving #weapons { display: none; }
+body.driving #weapons, body.driving #tb-lean-l, body.driving #tb-lean-r { display: none !important; }
 #speedo b { font-size: 46px; font-weight: 900; line-height: 1; }
 #speedo span { font-size: 14px; opacity: .75; margin-left: 5px; }
 #speedo i { display: block; width: 120px; height: 3px; margin: 6px 0 0 auto; background: rgba(0, 0, 0, .4); }
