@@ -1137,3 +1137,19 @@ body.driving #tb-gas { background: rgba(24, 12, 8, .44); border: 2px solid rgba(
 body.driving #tb-gas.on { background: rgba(232, 137, 58, .5); }
 body.driving #tb-jump { background: rgba(7, 14, 18, .5); }
 body.driving #tb-jump.on { background: rgba(243, 240, 230, .35); }
+/* 12/23 가운데 알림: 밝은 하늘·해 위에서도 읽히게 옆으로 스러지는 어두운 띠 */
+#center-msg { padding: 7px 64px 8px; background: linear-gradient(90deg, rgba(9, 14, 17, 0), rgba(9, 14, 17, .56) 24%, rgba(9, 14, 17, .56) 76%, rgba(9, 14, 17, 0)); white-space: nowrap; }
+#center-msg small { opacity: 1; }
+body.scoping #center-msg { padding: 3px 34px; }
+/* 12/23 장전 글자: 밝은 풀·모래 위에서도 읽히게 얇은 어두운 바탕 */
+#progress .lbl { display: inline-block; padding: 2px 12px; background: rgba(9, 14, 17, .5); }
+/* 12/23 결투 점수판: 나침반이 화면 크기에 따라 커지는 만큼 아래로 */
+body:not(.mob) #duel-bar { top: calc(50px * var(--hs, 1)); }
+/* 수류탄·연막 개수는 PC 에선 무기 칸 3·4 에 이미 있음 */
+body:not(.mob) #it-frag, body:not(.mob) #it-smoke { display: none !important; }
+/* 처치 빛: 내가 맞은 빨강과 헷갈리지 않게 흰 숨 한 번 */
+#killflash { background: radial-gradient(circle at center, transparent 62%, rgba(236, 242, 244, .16) 100%); box-shadow: none; }
+#killflash.head { background: radial-gradient(circle at center, transparent 56%, rgba(236, 242, 244, .26) 100%); box-shadow: none; }
+/* 폰 팀전 메뉴: 칸이 다섯이면 화살표를 빼고 글자를 다 보임 */
+body.mob #mode-box.team:not(.duel) #opt-row .opt i { display: none; }
+body.mob #mode-box.team:not(.duel) #opt-row .opt { padding-left: 8px; padding-right: 2px; }

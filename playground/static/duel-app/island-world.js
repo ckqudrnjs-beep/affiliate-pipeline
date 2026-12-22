@@ -20,7 +20,7 @@ window.ISLE_WORLD = (() => {
     sunset: { name: "노을", sun: [-0.84, 0.115, 0.30], fog: ["#d6b49c", 0.0040],
       sky: { zen: [0.20, 0.28, 0.54], hor: [1.0, 0.64, 0.38], warm: [1.0, 0.44, 0.18], cB: [1.0, 0.78, 0.55], cS: [0.52, 0.44, 0.56], band: [0.96, 0.72, 0.56], below: [0.80, 0.66, 0.58], cov: 0.03, disc: 1.2 },
       water: { tint: [1.0, 0.86, 0.80], lo: [0.96, 0.70, 0.50], hi: [0.38, 0.40, 0.62], spec: [1.0, 0.58, 0.28] },
-      light: { sun: "#ff9850", sunI: 3.6, sky: "#c6b2b4", gnd: "#7e6c58", hemiI: 1.05, fill: "#8ea4da", fillI: 0.55, exp: 1.0, rim: [0.84, 0.74, 0.62], rimK: 1.3 }, wet: 0, far: ["#dcbca6", 1] },
+      light: { sun: "#ffab6e", sunI: 2.9, sky: "#c6b2b4", gnd: "#7e6c58", hemiI: 1.2, fill: "#8ea4da", fillI: 0.55, exp: 1.0, rim: [0.84, 0.74, 0.62], rimK: 1.3 }, wet: 0, far: ["#dcbca6", 1] },
     rain: { name: "비안개", sun: [-0.42, 0.78, 0.30], fog: ["#9da8ad", 0.0056],
       sky: { zen: [0.48, 0.54, 0.60], hor: [0.68, 0.72, 0.74], warm: [0.70, 0.73, 0.75], cB: [0.74, 0.77, 0.80], cS: [0.44, 0.48, 0.53], band: [0.62, 0.67, 0.70], below: [0.60, 0.66, 0.69], cov: 0.16, disc: 0 },
       water: { tint: [0.66, 0.74, 0.76], lo: [0.60, 0.66, 0.69], hi: [0.48, 0.54, 0.58], spec: [0.55, 0.60, 0.64] },
@@ -199,7 +199,7 @@ window.ISLE_WORLD = (() => {
     return g;
   }
   // 마을(island-town)·결투장(island-arena) 나무·산울타리도 같은 잎 무늬·같은 부드러운 가장자리(무늬 한 장을 같이 씀, 따로 받지 않음)
-  const leafMat = mobile => patch(leafSoft(grassSide(lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4 }), 0.08, 0.3)), !mobile, LU.card, LU.fade), "townleaf", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= 2.2;"); });
+  const leafMat = mobile => patch(leafSoft(grassSide(lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4 }), mobile ? 0.17 : 0.09, 0.3)), !mobile, LU.card, LU.fade), "townleaf", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", "#include <map_fragment>\n diffuseColor.rgb *= 2.2;"); });
   // 야자(12/23): 왼쪽 반 = 줄기(실제 야자 껍질 사진, 세로로 이어 붙음, 가로는 거울처럼 접어 씀), 오른쪽 반 = 깃꼴 잎 한 장(가는 작은잎 108장, 나란한 잎맥, 테두리 선 없음. tex/palm_*.webp 로 구워 둠)
   function palmTex() {
     return bakedTex("palm", LOW ? 512 : 1024, (g, s) => { const R = ISLE_SIM.rng(95), h = s / 2;
@@ -408,7 +408,7 @@ window.ISLE_WORLD = (() => {
         // PC: 가까운 잎은 무늬 밝기 차이로 잎맥·잎 끝이 도드라지게(무늬를 더 읽지 않음, 이웃 점과의 차이만)
         .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
         { float lpx = length(dFdx(vViewPosition)) + 1e-5, lk = 1.0 - smoothstep(0.003, 0.008, lpx), ll = dot(sampledDiffuseColor.rgb, vec3(0.3, 0.55, 0.15)); vec2 lg = vec2(dFdx(ll), dFdy(ll));
-          if (lk > 0.0) normal = normalize(normal - vec3(clamp(lg * 0.012 / lpx, -0.7, 0.7), 0.0) * lk); }`);
+          if (lk > 0.0) normal = normalize(normal - vec3(clamp(lg * 0.0055 / lpx, -0.32, 0.32), 0.0) * lk); }`);
     });
   }
   // 바람에 흔들림(야자 잎·풀): 높이 제곱에 비례해 살랑
@@ -1723,12 +1723,33 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     geo.applyMatrix4(new THREE.Matrix4().makeRotationY(p.rot).setPosition(p.x, p.y - 0.15, p.z));
     return geo;
   }
-  function hut(p) {
+  // 바랜 칠(12/23): 집 벽·지붕의 원색을 햇볕과 소금기에 바랜 색으로 눌러 풀·돌·총의 사진 같은 색과 한 벌이 되게 함. 색 이름(집마다 다른 색)은 남김
+  const FADED = new Map();
+  function faded(hex, to, k) {
+    const id = hex + to + k; let v = FADED.get(id);
+    if (!v) { const a = new THREE.Color(hex), b = new THREE.Color(to), l = (a.r * 0.3 + a.g * 0.59 + a.b * 0.11) / Math.max(0.01, b.r * 0.3 + b.g * 0.59 + b.b * 0.11); FADED.set(id, v = "#" + a.lerp(b.multiplyScalar(Math.min(1.25, l)), k).getHexString()); }
+    return v;
+  }
+  // 벽의 흙때·빗물 자국: 벽 무늬 세로 좌표가 땅에서 잰 높이라(WALL_TILE) 그것만으로 밑동은 흙빛, 위에서 내린 옅은 물줄기. 무늬를 더 읽지 않음
+  function wallAge(mat) {
+    return patch(mat, "wallage1", sh => {
+      sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+        #ifdef USE_MAP
+        { float hy = vMapUv.y * ${WALL_TILE.toFixed(2)}, wx = vMapUv.x * ${WALL_TILE.toFixed(2)};
+          float wv = sin(wx * 5.1) * 0.5 + sin(wx * 12.7 + 1.3) * 0.3 + sin(wx * 27.0 + hy * 2.0) * 0.2, lm0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+          float mud = 1.0 - smoothstep(0.12, 0.95 + wv * 0.35, hy), run = smoothstep(0.35, 0.95, wv) * smoothstep(0.6, 2.6, hy);
+          diffuseColor.rgb = mix(diffuseColor.rgb, lm0 * vec3(0.62, 0.52, 0.38), mud * 0.62);
+          diffuseColor.rgb *= 1.0 - run * 0.16; }
+        #endif`);
+    });
+  }
+  function hut(p0) {
+    const p = Object.assign({}, p0, { wall: faded(p0.wall || "#d8d0bf", "#cbbfa6", 0.5), roof: p0.roof ? faded(p0.roof, "#6f6a60", 0.68) : p0.roof });
     const g = new THREE.Group();
     const w = p.w, d = p.d, h = p.h;
     const R = ISLE_SIM.rng(Math.round(p.x * 13 + p.z * 7) >>> 0);
     const kind = R() < 0.55 ? "plank" : "plaster";
-    const wallM = M("wallM" + (p.wall || "") + kind, () => lit(stdMat(0xffffff, 0.9, { map: wallTex(p.wall || "#d8d0bf", kind), side: THREE.DoubleSide }), 0.07, 0.15));
+    const wallM = M("wallM" + (p.wall || "") + kind, () => wallAge(lit(stdMat(0xffffff, 0.9, { map: wallTex(p.wall || "#d8d0bf", kind), side: THREE.DoubleSide }), 0.07, 0.15)));
     const rm = p.room;   // 들어갈 수 있는 집(12/14): 두께 있는 벽 조각(문·창 구멍) + 바닥·천장. 수치는 island-sim.js addRoom 과 같음
     const wall = new THREE.Mesh(rm ? roomWallGeo(p) : wallUV(new THREE.BoxGeometry(w, h, d), h / 2), wallM);
     if (!rm) wall.position.y = h / 2; g.add(wall);
