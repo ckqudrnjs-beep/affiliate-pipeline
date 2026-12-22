@@ -6942,7 +6942,8 @@ float clRough(float r0) {
         return;
       }
       u.item.visible = true; if (u.ring) u.ring.visible = true; u.ped.visible = true;
-      const fade = Math.min(1, Math.max(0, (d - 2.5) / 4));   // 2.5m 안 = 안 보임, 6.5m 밖 = 온전히(예전 3~12m 는 마을에서 물건을 못 찾음)
+      const nz = adsAmt > 0.5 && vmId === "sniper" ? 6 : 1;   // 12/22: 6배 조준경으로 가까운 물건을 보면 빛기둥이 화면을 세로로 가르는 흰 띠가 됨 → 배율만큼 멀리서부터 흐리게
+      const fade = Math.min(1, Math.max(0, (d - 2.5 * nz) / (4 * nz)));   // 2.5m 안 = 안 보임, 6.5m 밖 = 온전히(예전 3~12m 는 마을에서 물건을 못 찾음)
       u.beam.material.opacity = beamK(u) * fade;
       // 가까운 물건도 그늘·빛 원·빛기둥은 모아서 한 번에(물건마다 3번 → 전체 3번, 12/13 폰 렉)
       const pi = pedInst(u);

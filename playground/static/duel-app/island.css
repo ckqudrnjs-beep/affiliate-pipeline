@@ -50,7 +50,8 @@ body { background: radial-gradient(ellipse at 50% 30%, #1d4250 0%, #0d1b22 70%);
 #center-msg { position: absolute; top: 22%; left: 50%; transform: translateX(-50%); font-size: 24px; font-weight: 900; color: #ffd36b; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); text-align: center; opacity: 0; transition: opacity .25s; }
 #center-msg.on { opacity: 1; }
 /* 12/22: 저격 조준경을 볼 때는 처치 알림이 조준경 원 안(표적 위)에 뜨지 않게 위쪽 어두운 띠에 한 줄로 */
-body.scoping #center-msg { top: 1.4vh; font-size: 18px; white-space: nowrap; z-index: 3; }
+body.scoping #center-msg { top: 1.4vh; font-size: 20px; white-space: nowrap; z-index: 3; }
+body.mob.scoping #center-msg { font-size: 18px; }
 body.scoping #center-msg small { display: inline; margin-left: 10px; font-size: 13px; }
 #center-msg small { display: block; font-size: 15px; color: #fff; font-weight: 600; }
 
