@@ -1211,7 +1211,7 @@ ${orig}
   }
   function setBotGun(fv, wid) {
     if (fv.gunW === wid || !fv.rig || !fv.rig.weaponAnchor) return;
-    fv.gunW = wid;
+    fv.gunW = wid; fv.rig.holdId = wid;
     const wa = fv.rig.weaponAnchor;
     for (const c of wa.children.slice()) if (!c.isSprite) wa.remove(c);
     if (!wid || wid === "fist") return;
@@ -2345,6 +2345,26 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       }
     }
   }
+  // 12/22 3차 총 쥐기: 손이 총 몸통 한가운데를 잡고 손잡이는 비어 있던 것 → 총을 어깨에 대고(개머리판 끝 = 오른 어깨) 두 손을 손잡이·앞손잡이로 보냄(두 마디 팔 계산).
+  // 총 틀(botGunTpl) 좌표(m): [개머리판 끝 뒤로, 손잡이 앞(+)·위, 앞손 앞·위, 탄창 앞·위]. 권총류(one)는 두 손을 모아 앞으로 뻗음
+  const GUN_HOLD = {
+    rifle: { b: 0.55, r: [-0.14, -0.10], l: [0.06, -0.055], m: [0.0, -0.20] }, carbine: { b: 0.49, r: [-0.215, -0.15], l: [0.09, -0.10], m: [-0.08, -0.33] },
+    shotgun: { b: 0.53, r: [-0.30, -0.055], l: [-0.03, -0.045], m: [-0.12, -0.06] }, sniper: { b: 0.70, r: [-0.35, -0.11], l: [-0.10, -0.13], m: [-0.22, -0.12] },
+    battle: { b: 0.58, r: [-0.275, -0.10], l: [0.0, -0.04], m: [-0.12, -0.17] }, smg: { b: 0.40, r: [-0.095, -0.10], l: [0.0, -0.10], m: [0.0, -0.18] },
+    pistol: { one: 1, r: [-0.165, -0.07], l: [-0.150, -0.085], m: [-0.16, -0.16] }, revolver: { one: 1, r: [-0.165, -0.07], l: [-0.150, -0.085], m: [-0.12, -0.10] },
+  };
+  let _ik = null;
+  function ikTmp() { const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion(); return _ik || (_ik = { s: v(), d: v(), p: v(), e: v(), w: v(), x: v(), y: v(), z: v(), a: v(), q: q(), r: q(), m: new THREE.Matrix4() }); }
+  // 어깨 → 팔꿈치 → 손목을 목표 W 로(G 좌표). (px,py,pz) = 팔꿈치가 향할 쪽
+  function armReach(G, up, lo, L1, L2, W, px, py, pz) {
+    const K = ikTmp(); upP(up, G, K.s); K.d.copy(W).sub(K.s); const D = Math.min(Math.max(K.d.length(), 0.08), (L1 + L2) * 0.995); K.d.normalize();
+    K.p.set(px, py, pz).addScaledVector(K.d, -(px * K.d.x + py * K.d.y + pz * K.d.z)).normalize();
+    const c = Math.max(-1, Math.min(1, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D))), sn = Math.sqrt(1 - c * c);
+    pointBone(up, G, K.d.x * c + K.p.x * sn, K.d.y * c + K.p.y * sn, K.d.z * c + K.p.z * sn);
+    upP(lo, G, K.e); K.w.copy(K.s).addScaledVector(K.d, D).sub(K.e); pointBone(lo, G, K.w.x, K.w.y, K.w.z);
+  }
+  // 손가락 방향 y · 엄지 방향 t 로 손 방향 회전(직교 틀)
+  function handBasis(y, t, out) { const K = ikTmp(); K.y.copy(y).normalize(); K.x.crossVectors(K.y, t).normalize(); K.z.crossVectors(K.x, K.y); return out.setFromRotationMatrix(K.m.makeBasis(K.x, K.y, K.z)); }
   // ───────── 꾸미기(12/15 BK '오래 한 사람에게 메리트, 플레이 메리트는 안 됨') ─────────
   // 군복 그림에서 올리브(초록 쪽) 부분만 골라 새 색·얼룩무늬로 바꿈(밝기는 원래 그림에서 → 주름·그늘 유지). 얼굴·장화·장갑·완장은 그대로.
   // 헬멧 = 몸 높이 위쪽 끝의 올리브 부분. 모두 같은 셰이더 하나(uniform 만 다름) → 새 프로그램·그리기 호출 없음.
@@ -2736,10 +2756,11 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       W = { sc, cam, rig, F, gunPiv, gunG, floor, gunId: undefined };
       return W;
     }
-    function gunInto(parent, it, fwd) {   // 적 손 총 틀(소총)을 복사해 마감 입히기
+    function gunInto(parent, it, held) {   // 적 손 총 틀(소총)을 복사해 마감 입히기
       for (const c of parent.children.slice()) if (!c.isSprite) parent.remove(c);
       const T = botGunTpl("rifle"); if (!T) return;
-      const c = T.clone(true); while (c.children.length) { const k = c.children[0]; if (fwd) k.position.z -= fwd; parent.add(k); }   // 12/19 BK '총이 캐릭터를 통해 비침': 미리보기 자세에선 개머리판이 등 뒤로 뚫고 나옴 → 총을 앞으로 20cm
+      const c = T.clone(true); while (c.children.length) { const k = c.children[0]; parent.add(k); }
+      if (held) W.rig.holdId = "rifle";   // 판과 같은 자세(개머리판을 어깨에 대고 두 손으로 쥠)
       applyGunFinish(parent, it, true);
     }
     function fitGun() {   // 총만 찍을 때: 옆모습, 피벗(0,1.1,0) 기준 길이 0.76m 로 중심 정렬(회전 시 매 프레임 할당 없음)
@@ -2753,7 +2774,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       setSkin(W.rig.skU, c);
       if (W.rig.helmSprigs) W.rig.helmSprigs.visible = !!(c.helmet && c.helmet.sprigs);
       const gid = c.gun ? c.gun.id : "";
-      if (W.gunId !== gid) { W.gunId = gid; gunInto(W.rig.weaponAnchor, c.gun, 0.2); gunInto(W.gunG, c.gun); fitGun(); }
+      if (W.gunId !== gid) { W.gunId = gid; gunInto(W.rig.weaponAnchor, c.gun, true); gunInto(W.gunG, c.gun); fitGun(); }
     }
     function pose(dt) {   // 마네킹 동작 → 병사 뼈(판과 같은 길). 테두리 빛 거리 계산이 본 사진기를 보므로 잠깐 미리보기 사진기 자리로
       const r = W.rig, cp = camera.position.clone();
@@ -3101,11 +3122,17 @@ float clRough(float r0) {
     CL_ON.ms = (CL_ON.ms || 0) + performance.now() - t0;
   }
   // ───────── 12/22 병사 몸 비율·얼굴·몸 그늘(눈가림 평가 '사진 같은 땅 옆에 만화 같은 장난감 병사') ─────────
-  // ① 비율: 헬멧 쓴 머리가 키의 18%(약 5.5등신)라 인형처럼 보였다 → 머리 뼈만 0.82배로 줄이고 뼈대 전체를 그만큼 키워 헬멧 꼭대기는 그대로(키 1.8m, 약 6.6등신).
-  //    3인칭 복제본의 뼈 크기만 바꿈(쉬는 자세 좌표는 그대로라 군복 무늬·헬멧 경계가 안 움직임). 1인칭 팔·맞는 범위(island-sim)는 건드리지 않음.
+  // ① 비율(12/22 3차): 머리만 줄이던 것을 뼈마다 다시 맞춤 → 손·장화 작게, 팔뚝·목 가늘게, 어깨 좁게, 다리·윗팔 길게, 몸통 짧게(약 7.5등신). 키 1.8m·발바닥 높이는 그대로.
+  //    꼭짓점 좌표는 두고 '뼈 역행렬'(쉬는 자세 → 뼈)에만 뼈별 배율을 곱함 → 군복 무늬·부위 경계(쉬는 좌표로 정함)가 안 움직이고, 매 프레임 비용 0, 동작이 덮어쓰지 못함.
+  //    3인칭 복제본만 바꿈. 1인칭 팔·맞는 범위(island-sim)는 건드리지 않음.
   // ② 얼굴: 큰 만화 눈의 흰자를 그늘진 살색으로 눌러 눈동자만 작게 남기고, 헬멧 챙 아래로 그늘을 내림. 살색은 채도를 조금 낮춤.
   // ③ 몸 그늘: 쉬는 자세 좌표·법선으로 다리 안쪽·겨드랑이·옆구리·아래 보는 면을 어둡게(거리와 무관 → 12~30m 에서도 덩어리가 읽힘). 삼각형·그리기 호출·무늬 읽기 +0.
-  const SOLDIER_SHAPE = { head: 0.82 };
+  // 뼈: [옆, 길이(뼈 방향), 앞뒤] 배율. 관절 위치는 부모 배율만큼 따라감(이음매가 벌어지지 않음). 어깨 뼈는 길이 = 몸 옆 방향
+  const SOLDIER_SHAPE = {
+    Hips: [0.90, 0.92, 0.94], Spine: [0.90, 0.92, 0.94], Spine1: [0.90, 0.92, 0.94], Spine2: [0.90, 0.92, 0.94], Neck: [0.88, 0.95, 0.88], Head: [0.78, 0.78, 0.78], headfront: [0.78, 0.78, 0.78],
+    Shoulder: [0.92, 0.82, 0.92], Arm: [0.86, 1.12, 0.86], ForeArm: [0.82, 1.05, 0.82], Hand: [0.78, 0.80, 0.78],
+    UpLeg: [0.84, 1.10, 0.86], Leg: [0.80, 1.05, 0.82], Foot: [0.82, 0.84, 0.84], ToeBase: [0.84, 0.84, 0.84],
+  };
   function soldierRestBox(body, ref, T, G) {   // 쉬는 자세 몸의 아래·위 높이(G 좌표), 기하에 한 번만 기억
     const g = ref.geometry; if (g.userData.sbBox) return g.userData.sbBox;
     if (!g.boundingBox) g.computeBoundingBox();
@@ -3114,12 +3141,21 @@ float clRough(float r0) {
     return (g.userData.sbBox = { y0, y1 });
   }
   function soldierShape(body, T, G) {
-    const hd = T.Head, hip = T.Hips; if (!hd || !hip || !hip.parent) return;
+    const hip = T.Hips; if (!T.Head || !hip || !hip.parent) return;
     let ref = null; body.traverse(o => { if (!ref && o.isSkinnedMesh) ref = o; }); if (!ref) return;
-    const B = soldierRestBox(body, ref, T, G), hy = upP(hd, G, new THREE.Vector3()).y, top = B.y1, K = SOLDIER_SHAPE.head;
-    if (!(top > hy + 0.1 && hy > 0.8 && Math.abs(B.y0) < 0.08)) return;   // 예상과 다른 모델이면 그대로 둠
-    const k = top / (hy + (top - hy) * K);
-    hd.scale.multiplyScalar(K); hip.parent.scale.multiplyScalar(k);
+    const g = ref.geometry, B = soldierRestBox(body, ref, T, G), sk = ref.skeleton, arm = hip.parent;
+    if (!(B.y1 > 1.5 && Math.abs(B.y0) < 0.08)) return;   // 예상과 다른 모델이면 그대로 둠
+    const of = b => SOLDIER_SHAPE[mixName(b.name).replace(/^(Left|Right)/, "")];
+    for (const b of sk.bones) { const p = b !== hip && of(b.parent); if (p) b.position.set(b.position.x * p[0], b.position.y * p[1], b.position.z * p[2]); }
+    let C = g.userData.sbShape;   // 역행렬·키 맞춤은 기하에 한 번만 셈(병사마다 다시 안 함)
+    if (!C) C = g.userData.sbShape = { inv: sk.boneInverses.map((m, i) => { const k = of(sk.bones[i]); return k ? new THREE.Matrix4().makeScale(k[0], k[1], k[2]).multiply(m) : m; }), k: 0, y: 0 };
+    sk.boneInverses = C.inv; G.updateMatrixWorld(true);
+    if (!C.k) {   // 바꾼 뒤 쉬는 자세의 발바닥·꼭대기를 재서 키와 발 높이를 원래대로
+      sk.update(); const M = G.matrixWorld.clone().invert().multiply(ref.matrixWorld), v = new THREE.Vector3(), pa = g.attributes.position; let y0 = Infinity, y1 = -Infinity;
+      for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i); ref.applyBoneTransform(i, v); v.applyMatrix4(M); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+      C.k = (B.y1 - B.y0) / (y1 - y0); C.y = B.y0 / C.k - y0;
+    }
+    hip.position.add(new THREE.Vector3(0, C.y, 0).divide(arm.scale).applyQuaternion(arm.quaternion.clone().invert())); arm.scale.multiplyScalar(C.k);
     G.updateMatrixWorld(true);
   }
   // 12/22 2차(장화·장갑·살·헬멧·무릎 보호대): 모델 그림이 단색 칠(장화·장갑 = 검붉은 한 색, 살 = 진한 살구색)이라 장난감처럼 보였다 → 쉬는 자세 좌표로 부위를 나눠
@@ -3259,7 +3295,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const body = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
     const T = mixBones(body);
     G.add(body); G.updateMatrixWorld(true);
-    try { soldierShape(body, T, G); } catch (e) { console.warn("soldier shape", e); }   // 12/22 머리 작게 + 몸 길게(키 1.8m 그대로)
+    try { soldierShape(body, T, G); } catch (e) { console.warn("soldier shape", e); }   // 12/22 어른 비율로(키 1.8m 그대로)
     // 쉬는 자세에서 짝마다 off = Ws0⁻¹·A·Wt0 (A: 새 뼈의 길이 방향 +Y 를 마네킹 뼈 방향으로 돌림 → A자세·T자세 차이를 없앰)
     const P = [], qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), ya = new THREE.Vector3(), yb = new THREE.Vector3();
     for (const [tn, sn] of MIX_PAIRS) {
@@ -3273,6 +3309,14 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const hipT = T.Hips, hipS = src["DEF-hips"], arm = hipT.parent;
     const hipT0 = upP(hipT, G, new THREE.Vector3()), hipS0 = upP(hipS, G, new THREE.Vector3()), hipK = hipT0.y / hipS0.y;
     rig.hipRestY = hipT0.y; rig.canSit = true;
+    // 12/22 3차: 다리 비율이 마네킹과 달라 발이 땅에 5cm 묻히던 것 → 두 몸의 발바닥(뒤꿈치·앞꿈치) 가장 낮은 점을 맞춰 엉덩이 높이를 바로잡음(머리도 맞는 공 가운데로 올라옴)
+    const soles = pick => ["Left", "Right"].flatMap(sd => [["Foot", "foot", -0.05], ["ToeBase", "toe", 0.03]].map(([tn, sn, dz]) => {
+      const b = pick(sd + tn, sn + sd[0]); if (!b) return null;
+      const o = upP(b, G, new THREE.Vector3()); return { b, o: new THREE.Vector3(0, -o.y, dz).applyQuaternion(upQ(b, G, new THREE.Quaternion()).invert()) };
+    })).filter(Boolean);
+    const solT = soles(tn => T[tn]), solS = soles((tn, sn) => src["DEF-" + sn]), _sp = new THREE.Vector3(), _so = new THREE.Vector3(), _sq = new THREE.Quaternion();
+    const lowSole = A => { let y = Infinity; for (const e of A) y = Math.min(y, upP(e.b, G, _sp).y + _so.copy(e.o).applyQuaternion(upQ(e.b, G, _sq)).y); return y; };
+    const setHip = () => hipT.position.copy(_iv.copy(_hp).sub(arm.position).applyQuaternion(invArmQ).divide(arm.scale)), _iv = new THREE.Vector3();
     const baseQ = upQ(arm, G, new THREE.Quaternion()), invArmQ = arm.quaternion.clone().invert(), _hp = new THREE.Vector3(), _iq = new THREE.Quaternion();
     const sync = () => {
       for (let i = 0; i < P.length; i++) {
@@ -3283,7 +3327,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
       }
       // 엉덩이 위치: 마네킹이 쉬는 자세에서 움직인 만큼(키 비율로) 옮김 → 쪼그려 앉기·쓰러짐
       upP(hipS, G, _hp).sub(hipS0).multiplyScalar(hipK).add(hipT0);
-      hipT.position.copy(_hp.sub(arm.position).applyQuaternion(invArmQ).divide(arm.scale));
+      setHip();
+      if (solT.length === 4 && solS.length === 4) { _hp.y += Math.max(-0.12, Math.min(0.16, lowSole(solS) - lowSole(solT))); setHip(); }
     };
     const mats = [], rimU = { value: 1 }, liftU = { value: 0 };
     const fCos = f ? cosOf[f.id] : cosOf[ME], fMet = !!(fCos && fCos.suit && fCos.suit.pat === "metal");
@@ -3305,23 +3350,89 @@ vec3 sbForm(vec3 c, vec3 c0) {
     rig.skU = skU;   // 꾸미기 미리보기(__islePreview)가 무늬만 바꿀 때
     rig.gear = addMeshyBand(body, ref, T, bandHex);
     rig.vest = addArmorVest(body, T.Spine2 || T.Spine1 || T.Spine, -0.125);   // 12/22: 이 뼈대는 뼈 크기가 0.01 이라 조끼가 100분의 1 크기로 몸속에 숨어 있었음(뼈대를 1.03배 하며 드러남) → 가슴 높이로 내림
+    if (rig.vest) { rig.vest.scale.x *= 0.92; rig.vest.scale.z *= 0.97; }   // 좁아진 몸통에 맞춤
     { const pk = addSoldierPack(T.Spine2 || T.Spine1 || T.Spine); if (pk) { rig.pack = pk; (rig.gear || (rig.gear = [])).push(pk); } }
     rig.helmSprigs = addHelmSprigs(T.Head);
     if (rig.helmSprigs) rig.helmSprigs.visible = !!(fCos && fCos.helmet && fCos.helmet.sprigs);
     rig.skins = [ref];
     const handR = T.RightHand, armL = T.LeftArm, armR = T.RightArm;
-    const mixU = rig.mixer.update.bind(rig.mixer); rig.mixer.update = dt => { const r = mixU(dt); sync(); return r; };
+    const mixU = rig.mixer.update.bind(rig.mixer); rig.mixer.update = dt => { const r = mixU(dt); sync(); if (dying > 0) { dying = Math.max(0, dying - dt * 4); alignHead(0, dying); } return r; };   // 쓰러지는 순간 자세가 툭 튀지 않게 맞춤을 스르르 풂
     const post = rig.postAnimate, hit = rig.playHit, _v = new THREE.Vector3(); let hitT = 0;
     rig.playHit = () => { hit(); hitT = 0.2; };
-    const die = rig.playDeath; rig.playDeath = () => { hitT = 0; for (const m of mats) m.emissiveIntensity = 0; return die(); };
+    const die = rig.playDeath; rig.playDeath = () => { hitT = 0; dying = 1; for (const m of mats) m.emissiveIntensity = 0; return die(); };
     const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _gq = new THREE.Quaternion(), _ax = new THREE.Vector3(); let ready = 1;
     const lower = (bone, ang) => { bone.parent.getWorldQuaternion(_pq); _q.setFromAxisAngle(_ax, ang); bone.quaternion.premultiply(_pq).premultiply(_q).premultiply(_pq.invert()); };
+    // 12/22 3차 '보이는 머리 = 맞는 머리': 달리기·앉기 동작은 상체를 숙여 머리가 판정 공(island-sim rayBody: 서기 1.62m · 앉기 1.02m · 쓰러짐 0.62m)보다 20cm 앞·아래로 나가
+    //  옆에서 보이는 머리를 쏘면 84% 가 빗나갔음 → 허리를 세워 앞뒤를 맞추고, 남은 몇 cm 는 엉덩이로 옮긴 뒤 무릎을 다시 굽혀 발은 제자리에 둠. 판정은 그대로, 그림만 맞춤.
+    const hdC = new THREE.Vector3(), _c = new THREE.Vector3(), _k = new THREE.Vector3(), _an = new THREE.Vector3(), _fq = new THREE.Quaternion(), _x1 = new THREE.Vector3(1, 0, 0);
+    { const gg = ref.geometry.userData; if (!gg.sbHead) {   // 머리(헬멧 포함) 가운데: 머리 뼈 기준 G 방향 거리, 기하에 한 번만
+        const hi = ref.skeleton.bones.indexOf(T.Head), g = ref.geometry.attributes, lo = new THREE.Vector3(9, 9, 9), up = new THREE.Vector3(-9, -9, -9), M = G.matrixWorld.clone().invert(); ref.skeleton.update();
+        for (let i = 0; i < g.position.count; i++) if (g.skinIndex.getX(i) === hi && g.skinWeight.getX(i) > 0.6) { ref.applyBoneTransform(i, _c.fromBufferAttribute(g.position, i)); _c.applyMatrix4(ref.matrixWorld).applyMatrix4(M); lo.min(_c); up.max(_c); }
+        gg.sbHead = lo.add(up).multiplyScalar(0.5).sub(upP(T.Head, G, _c));
+      }
+      hdC.copy(gg.sbHead).applyQuaternion(upQ(T.Head, G, new THREE.Quaternion()).invert()); }
+    const headAt = out => { upP(T.Head, G, out); return out.add(_k.copy(hdC).applyQuaternion(upQ(T.Head, G, _q))); };
+    const LG = ["Left", "Right"].map(sd => ({ u: T[sd + "UpLeg"], l: T[sd + "Leg"], f: T[sd + "Foot"], a: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion() }));
+    const G1 = upP(LG[0].u, G, new THREE.Vector3()).distanceTo(upP(LG[0].l, G, _c)), G2 = upP(LG[0].l, G, new THREE.Vector3()).distanceTo(upP(LG[0].f, G, _c)), clp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const bend = (b, a) => { if (b) { upQ(b.parent, G, _q); _fq.copy(_q).invert(); b.quaternion.premultiply(_q).premultiply(_hq.setFromAxisAngle(_x1, a)).premultiply(_fq); } };
+    let hyS = 1.62, dnS = 0, dying = 0, crP = 0;
+    // 쓰러짐: 무릎 꿇고 두 손으로 땅을 짚은 자세(예전: 웅크린 동작을 통째로 숙여 머리가 판정에서 60cm 앞, 발이 뜸). W* = 땅 기준 좌표 → 0.5 라디안 숙인 G 좌표
+    const downPose = (dt, ty, tz, cs, sn) => {
+      const W = (o, x, y, z) => o.set(x, y * cs + z * sn, z * cs - y * sn), pt = (b, x, y, z) => { W(_an, x, y, z); pointBone(b, G, _an.x, _an.y, _an.z); };
+      if (f && f.moveSpd > 0.3) crP += dt * 7; const cr = Math.sin(crP) * 0.09;
+      W(_hp, 0, 0.40, -0.46); setHip();
+      pt(hipT, 0, 0.60, 0.80); for (const b of [T.Spine, T.Spine1, T.Spine2]) pt(b, 0, 0.26, 0.96); pt(T.Neck, 0, 0.60, 0.80); pt(T.Head, 0, 0.98, 0.18);
+      headAt(_c); _hp.x += clp(-_c.x, -0.05, 0.05); _hp.y += clp(ty - _c.y, -0.04, 0.08); _hp.z += clp(tz - _c.z, -0.15, 0.15); setHip();
+      LG.forEach((g, i) => { const sx = i ? -1 : 1; W(g.a, sx * 0.13, 0.11, -0.60 + sx * cr); W(g.p, sx * 0.12, -0.1, 1); armReach(G, g.u, g.l, G1, G2, g.a, g.p.x, g.p.y, g.p.z); pt(g.f, sx * 0.1, -0.12, -1); });
+    };
+    const downArms = () => {
+      const cs = Math.cos(0.5 * dnS), sn = Math.sin(0.5 * dnS), W = (o, x, y, z) => o.set(x, y * cs + z * sn, z * cs - y * sn), cr = Math.sin(crP) * 0.10;
+      for (const [sd, sx] of [["Left", 1], ["Right", -1]]) {
+        W(_w, sx * 0.23, 0.10, 0.20 - sx * cr); W(_an, sx * 0.7, 0.1, -0.7); armReach(G, T[sd + "Arm"], T[sd + "ForeArm"], L1, L2, _w, _an.x, _an.y, _an.z);
+        const h = T[sd + "Hand"]; W(_y, sx * 0.12, -0.25, 1); W(_t, -sx, 0, 0.1); handBasis(_y, _t, _hq).multiply(restH[sd]); h.quaternion.copy(upQ(h.parent, G, _q).invert().multiply(_hq));
+      }
+    };
+    const alignHead = (dt, w) => {
+      const dn = !!(f && f.downed), e = Math.min(1, dt * 12); hyS += ((dn ? 0.62 : f && f.crouch ? 1.02 : 1.62) - hyS) * e; dnS += ((dn ? 1 : 0) - dnS) * e;
+      const cs = Math.cos(0.5 * dnS), sn = Math.sin(0.5 * dnS), ty = hyS * cs + 0.04 * sn, tz = 0.04 * cs - hyS * sn;   // 쓰러지면 몸 전체가 0.5 라디안 숙여져 있음(updateFighters)
+      if (dnS > 0.5) return downPose(dt, ty, tz, cs, sn);
+      upP(hipT, G, _hp);
+      headAt(_c); upP(T.Spine, G, _an); const dy = _c.y - _an.y, dz = _c.z - _an.z, R = Math.hypot(dy, dz);
+      const a = clp(Math.asin(clp((tz - _an.z) / R, -0.95, 0.95)) - Math.atan2(dz, dy), -0.9, 0.5) * w;
+      if (Math.abs(a) > 0.01) { bend(T.Spine, a / 3); bend(T.Spine1, a / 3); bend(T.Spine2, a / 3); bend(T.Neck, -a * 0.9); headAt(_c); }
+      for (const g of LG) { upP(g.f, G, g.a); upQ(g.f, G, g.q); upP(g.l, G, g.p).sub(upP(g.u, G, _an)); }
+      _hp.x += clp(-_c.x, -0.05, 0.05) * w; _hp.y += clp(ty - _c.y, -0.14, 0.12) * w; _hp.z += clp(tz - _c.z, -0.08, 0.08) * w; setHip();
+      for (const g of LG) { armReach(G, g.u, g.l, G1, G2, g.a, g.p.x, g.p.y, g.p.z + 0.03); g.f.quaternion.copy(upQ(g.l, G, _q).invert().multiply(g.q)); }
+    };
+    // 총 쥐기: 가슴을 조금 틀어 왼 어깨를 앞으로 → 총을 어깨에 대고 → 두 손을 손잡이·앞손잡이(장전 중 왼손은 탄창)로
+    const dist3 = (a, b) => upP(a, G, new THREE.Vector3()).distanceTo(upP(b, G, new THREE.Vector3()));
+    const L1 = dist3(T.LeftArm, T.LeftForeArm), L2 = dist3(T.LeftForeArm, T.LeftHand), _w = new THREE.Vector3(), _y = new THREE.Vector3(), _t = new THREE.Vector3(), _hq = new THREE.Quaternion(), _aq = new THREE.Quaternion();
+    const restH = {}; for (const sd of ["Left", "Right"]) { const h = T[sd + "Hand"], q0 = upQ(h, G, new THREE.Quaternion()); restH[sd] = handBasis(_y.set(0, 1, 0).applyQuaternion(q0), _t.set(0, 0, 1), new THREE.Quaternion()).invert().multiply(q0); }
+    const gp = (l, u, fw, out) => out.set(-l, u, -fw).applyQuaternion(_aq);   // 총 기준 (왼쪽, 위, 앞) → G 방향
+    const setHand = (sd, l, u, fw, tl, tu, tf) => { const h = T[sd + "Hand"]; gp(l, u, fw, _y); gp(tl, tu, tf, _t); handBasis(_y, _t, _hq).multiply(restH[sd]); h.quaternion.copy(upQ(h.parent, G, _q).invert().multiply(_hq)); };
+    const twist = (b, a) => { if (b) { upQ(b.parent, G, _q); _gq.copy(_q).invert(); b.quaternion.premultiply(_q).premultiply(_hq.setFromAxisAngle(_y.set(0, 1, 0), a)).premultiply(_gq); } };
+    const holdGun = (H, kick, rl, rlP) => {
+      const rd = ready, A = rig.weaponAnchor;
+      if (!H.one) { twist(T.Spine1, -0.18); twist(T.Spine2, -0.18); twist(T.Neck, 0.34); }   // 머리는 앞을 그대로 봄
+      upP(armR, G, _v);
+      A.rotation.set(-kick * 0.3 + 0.5 * rd + rl * 0.18, Math.PI - 0.38 * rd + rl * 0.2, rl * (0.35 + rlP * 0.06)); _aq.setFromEuler(A.rotation);
+      if (H.one) A.position.set(0.02, _v.y + 0.02 - 0.2 * rd - rl * 0.08, _v.z + 0.46 - 0.10 * rd - rl * 0.1).sub(gp(0, H.r[1], H.r[0], _w));
+      else A.position.set(_v.x + 0.065, _v.y - 0.005 - 0.07 * rd - rl * 0.05, _v.z + 0.045 - kick * 0.12).sub(gp(0, 0, -H.b, _w));
+      // 오른손: 손바닥이 손잡이 오른쪽 면, 손가락은 앞으로
+      _w.copy(gp(-0.026, H.r[1] + (H.one ? 0.045 : 0.035), H.r[0] - (H.one ? 0.075 : 0.092), _y)).add(A.position);
+      armReach(G, armR, T.RightForeArm, L1, L2, _w, -0.55, -1, -0.15); setHand("Right", 0.12, -0.22, 1, 0.1, 1, 0.2);
+      // 왼손: 앞손잡이를 아래에서 받침. 장전 중에는 탄창을 뺐다 끼움
+      const k = rl * (0.5 + 0.5 * rlP), lf = H.l[0] + (H.m[0] - H.l[0]) * rl, lu = H.l[1] + (H.m[1] - H.l[1]) * rl - 0.13 * k;
+      if (H.one && !rl) { _w.copy(gp(0.040, lu + 0.035, lf - 0.075, _y)).add(A.position); armReach(G, armL, T.LeftForeArm, L1, L2, _w, 0.55, -1, -0.15); setHand("Left", -0.3, -0.25, 1, -0.1, 1, 0.2); }
+      else { _w.copy(gp(0.050, lu - 0.028, lf - 0.07, _y)).add(A.position); armReach(G, armL, T.LeftForeArm, L1, L2, _w, 0.5, -1, 0); setHand("Left", -0.55, 0.3, 0.8, 1, 0.35, 0.45); }
+    };
     rig.postAnimate = (dt, gunVisible, kick) => {
       post(dt, gunVisible, kick); sync();
       if (rig.sit) {   // 12/15 앉은 자세(쪼그려 앉기처럼 보이던 것): 웅크린 동작이 내린 엉덩이를 쉬는 높이(= 방석 위)로 되돌리고, 몰 때는 허리를 세움
         hipT.position.copy(_hp.copy(hipT0).sub(arm.position).applyQuaternion(invArmQ).divide(arm.scale));
         if (rig.sit !== "seat") { const lean = rig.sit === "moto" ? 0.42 : 0.1; pointBone(T.Spine, G, 0, 1, lean + 0.06); pointBone(T.Spine1, G, 0, 1, lean); pointBone(T.Spine2, G, 0, 1, lean - 0.04); pointBone(T.Neck, G, 0, 1, 0.12); pointBone(T.Head, G, 0, 1, rig.sit === "moto" ? -0.1 : 0.02); }
       }
+      else alignHead(dt, 1);
       const fight = !f || !f.ai || f.ai.state === "fight";
       ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
       body.updateMatrixWorld(true);
@@ -3331,14 +3442,19 @@ vec3 sbForm(vec3 c, vec3 c0) {
       G.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
       const rlOn = !!(f && f.reloadT > 0 && gunVisible && !rig.sit);
       const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
-      lower(armR, MESHY_AIM.r * ready + MESHY_AIM.r0 + (rlOn ? 0.28 : 0));
-      lower(armL, MESHY_AIM.l * ready + MESHY_AIM.l0 + (rlOn ? 0.42 + rlP * 0.26 : 0));
-      body.updateMatrixWorld(true);
-      // 총은 새 몸의 오른손에(손가락 뼈가 없어 손목에서 손바닥 쪽으로 조금)
-      handR.getWorldPosition(_v); G.worldToLocal(_v);
-      const A = MESHY_AIM;
-      rig.weaponAnchor.position.set(_v.x + A.gx + 0.03 * ready, _v.y + A.gy - (rlOn ? 0.04 : 0), _v.z + A.gz - (kick || 0) * 0.12);
-      rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready + (rlOn ? 0.25 : 0), Math.PI - 0.38 * ready + (rlOn ? 0.32 : 0), rlOn ? 0.45 + rlP * 0.12 : 0);
+      const H = gunVisible && rig.sit !== "drive" && rig.sit !== "moto" && GUN_HOLD[rig.holdId];
+      if (dnS > 0.5 && !rig.sit) downArms();
+      else if (H) holdGun(H, kick || 0, f && rlOn ? 1 : 0, rlP);
+      else {
+        lower(armR, MESHY_AIM.r * ready + MESHY_AIM.r0 + (rlOn ? 0.28 : 0));
+        lower(armL, MESHY_AIM.l * ready + MESHY_AIM.l0 + (rlOn ? 0.42 + rlP * 0.26 : 0));
+        body.updateMatrixWorld(true);
+        // 총은 새 몸의 오른손에(손가락 뼈가 없어 손목에서 손바닥 쪽으로 조금)
+        handR.getWorldPosition(_v); G.worldToLocal(_v);
+        const A = MESHY_AIM;
+        rig.weaponAnchor.position.set(_v.x + A.gx + 0.03 * ready, _v.y + A.gy - (rlOn ? 0.04 : 0), _v.z + A.gz - (kick || 0) * 0.12);
+        rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready + (rlOn ? 0.25 : 0), Math.PI - 0.38 * ready + (rlOn ? 0.32 : 0), rlOn ? 0.45 + rlP * 0.12 : 0);
+      }
       if (rig.pack) { if (rig.sit) rig.pack.visible = false; else if (!rig.pack.visible && !rig.lodFar) rig.pack.visible = true; }   // 12/22 2차: 차에 앉으면 등짐이 등받이·뒷사람을 뚫어 숨김(내리면 다시)
       if (rig.sit) sitBones(G, T, rig.sit);   // 차에 앉음: 다리를 앞으로 접고(허벅지 수평·종아리 아래) 운전하면 두 손을 앞으로
       if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
@@ -3372,24 +3488,24 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 완장: 양 윗팔 소매 위 좁은 띠(봇 색). 소매 굵기는 그 높이의 윗팔 꼭짓점으로 잼. 뼈 하나에 묶인 피부 메시 하나(그리기 1번)
   function addMeshyBand(body, ref, T, bandHex) {
     const made = [], bandM = new THREE.MeshStandardMaterial({ color: new THREE.Color(bandHex), roughness: 0.7, metalness: 0, emissive: new THREE.Color(bandHex), emissiveIntensity: 0.35, side: THREE.DoubleSide });
-    body.updateMatrixWorld(true);
+    body.updateMatrixWorld(true); ref.skeleton.update();
     const g = ref.geometry, pa = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = ref.skeleton.bones, v = new THREE.Vector3();
-    const inv = body.matrixWorld.clone().invert(), toBody = inv.clone().multiply(restMat(ref, T.Hips));   // 몸(body) 좌표로 잼(봇 위치·방향과 무관)
+    const inv = body.matrixWorld.clone().invert();   // 몸(body) 좌표로 잼(봇 위치·방향과 무관)
     for (const s of ["Left", "Right"]) {
       const ua = T[s + "Arm"], fa = T[s + "ForeArm"]; if (!ua || !fa) continue;
       const a = ua.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), b = fa.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), ax = b.clone().sub(a), len = ax.length(); ax.normalize();
-      const bi = bones.indexOf(ua), at = MESHY_BAND.at;
-      let r = 0;
-      for (let i = 0; i < pa.count; i++) {
-        let w = 0; for (let k = 0; k < 4; k++) if (si["get" + "XYZW"[k]](i) === bi) w += sw["get" + "XYZW"[k]](i);
-        if (w < 0.3) continue;
-        v.fromBufferAttribute(pa, i).applyMatrix4(toBody);
-        const tt = v.clone().sub(a).dot(ax) / len; if (Math.abs(tt - at) > 0.06) continue;
-        const rr = v.clone().sub(a).addScaledVector(ax, -tt * len).length(); if (rr < 0.12) r = Math.max(r, rr);   // 소매 겉면(몸통 꼭짓점은 뺌)
-      }
-      if (!r) r = 0.065;
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.04, r * 1.04, MESHY_BAND.w, 14, 1, true), bandM);
-      m.position.copy(a).addScaledVector(ax, at * len); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
+      const at = MESHY_BAND.at, q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax), iq = q.clone().invert(), lo = [1, 1], hi = [-1, -1];
+      const BC = g.userData.sbBand || (g.userData.sbBand = {});   // 재는 건 기하에 한 번만
+      if (!BC[s]) { for (let i = 0; i < pa.count; i++) {   // 12/22 3차: 소매 겉면의 가로·세로 폭을 따로 재서 납작한 고리로(예전: 가장 먼 점 반지름의 원 → 팔에서 떠 있었음)
+        let w = 0; for (let k = 0; k < 4; k++) { const gk = "get" + "XYZW"[k]; if (/Arm$/.test(bones[si[gk](i)].name)) w += sw[gk](i); }
+        if (w < 0.55) continue;
+        ref.applyBoneTransform(i, v.fromBufferAttribute(pa, i)); v.applyMatrix4(ref.matrixWorld).applyMatrix4(inv).sub(a).applyQuaternion(iq);
+        if (Math.abs(v.y / len - at) > 0.09 || Math.hypot(v.x, v.z) > 0.12) continue;
+        lo[0] = Math.min(lo[0], v.x); hi[0] = Math.max(hi[0], v.x); lo[1] = Math.min(lo[1], v.z); hi[1] = Math.max(hi[1], v.z);
+      } BC[s] = hi[0] > lo[0] && hi[1] > lo[1] ? [(hi[0] - lo[0]) / 2, (hi[1] - lo[1]) / 2, (hi[0] + lo[0]) / 2, (hi[1] + lo[1]) / 2] : [0.06, 0.06, 0, 0]; }
+      const [rx, rz, cx, cz] = BC[s];
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, MESHY_BAND.w, 14, 1, true), bandM); m.scale.set(rx * 1.05, 1, rz * 1.05);
+      m.position.set(cx, at * len, cz).applyQuaternion(q).add(a); m.quaternion.copy(q);
       body.add(m); m.updateMatrixWorld(true); ua.attach(m); made.push(m);
     }
     // 12/19 병사 장비 세부(허리 탄띠·주머니, PC 전용 → 폰 낮은 화질 삼각형 수 +0)
@@ -3401,7 +3517,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
         const b = new THREE.BoxGeometry(w, h, d), g = b.toNonIndexed(); b.dispose(); g.deleteAttribute("uv");
         const P = g.attributes.position, n = P.count, arr = new Float32Array(n * 3); col.set(hex);
         for (let i = 0; i < n; i++) { const k = 0.58 + 0.42 * (P.getY(i) / h + 0.5); arr[i * 3] = col.r * k; arr[i * 3 + 1] = col.g * k; arr[i * 3 + 2] = col.b * k; }
-        g.setAttribute("color", new THREE.BufferAttribute(arr, 3)); if (ry) g.rotateY(ry); g.translate(x, y, z); parts.push(g);
+        g.setAttribute("color", new THREE.BufferAttribute(arr, 3)); if (ry) g.rotateY(ry);
+        const k = SOLDIER_SHAPE.Hips; g.translate(x - hp.x, y - hp.y, z - hp.z); g.scale(k[0], k[1], k[2]); g.translate(hp.x, hp.y, hp.z); parts.push(g);   // 허리 배율에 맞춤(모델 주머니를 뚫지 않게)
       };
       addB(0.32, 0.045, 0.22, "#2b241c", hp.x, hp.y + 0.02, hp.z);
       for (const sx of [-1, 1]) addB(0.075, 0.105, 0.048, "#4d4e35", hp.x + sx * 0.105, hp.y + 0.015, hp.z + 0.118, sx * -0.25);
@@ -3493,7 +3610,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     m.castShadow = false; m.receiveShadow = false;
     const ws = new THREE.Vector3(); bone.getWorldScale(ws);
     const s = ws.y > 1e-6 ? 1 / ws.y : 1;
-    m.scale.setScalar(s); m.position.set(0, -0.105 * s, 0);   // 뼈 관절(빗장뼈 높이)에서 내려 등 한가운데에
+    m.scale.setScalar(s * 0.9); m.position.set(0, -0.105 * s, 0.008 * s);   // 뼈 관절(빗장뼈 높이)에서 내려 등 한가운데에 · 12/22 3차: 좁아진 등에 맞춰 0.9배
     bone.add(m);
     return m;
   }
