@@ -5846,12 +5846,19 @@ float clRough(float r0) {
     d.style.left = (p.x + (Math.random() - 0.5) * 20) + "px"; d.style.top = (p.y - 10) + "px";
     $("dmg-layer").appendChild(d); setTimeout(() => d.remove(), 800);
   }
+  // 12/22: 적 위 표시가 없어져 맞은 방향이 더 중요 → 2.4초 유지, 몸을 돌리면 호도 따라 돌고(쏜 쪽을 계속 가리킴), 같은 쪽에서 또 맞으면 새로 쌓지 않고 되살림
+  const _hurts = [];
+  function hurtAim(h) { const rel = Math.atan2(-(h.x - player.x), -(h.z - player.z)) - yaw; h.el.style.transform = `rotate(${-rel}rad)`; }
+  function hurtTick() {
+    const now = performance.now();
+    for (let i = _hurts.length - 1; i >= 0; i--) { const h = _hurts[i]; if (now > h.end) { h.el.remove(); _hurts.splice(i, 1); } else hurtAim(h); }
+    if (_hurts.length) requestAnimationFrame(hurtTick);
+  }
   function hurtArc(fromX, fromZ) {
-    const ang = Math.atan2(-(fromX - player.x), -(fromZ - player.z));
-    let rel = ang - yaw; // 0 = 앞
-    const d = document.createElement("div"); d.className = "hurt";
-    d.style.transform = `rotate(${-rel}rad)`;
-    $("hurt-layer").appendChild(d); setTimeout(() => d.remove(), 1350);   // 12/22: 0.45초 또렷하다가 사라짐(예전엔 바로 흐려져 방향을 못 읽음)
+    let h = _hurts.find(o => Math.hypot(o.x - fromX, o.z - fromZ) < 6);
+    if (!h) { const d = document.createElement("div"); d.className = "hurt"; $("hurt-layer").appendChild(d); h = { el: d }; _hurts.push(h); if (_hurts.length === 1) requestAnimationFrame(hurtTick); }
+    else { h.el.style.animation = "none"; void h.el.offsetWidth; h.el.style.animation = ""; }
+    h.x = fromX; h.z = fromZ; h.end = performance.now() + 2400; hurtAim(h);
   }
   const DIR8 = ["앞쪽", "오른쪽 앞", "오른쪽", "오른쪽 뒤", "뒤쪽", "왼쪽 뒤", "왼쪽", "왼쪽 앞"];
   function relDirText(fromX, fromZ) {
@@ -6067,7 +6074,7 @@ float clRough(float r0) {
             const p = e.p;
             SFX.pickup();
             if (!(player.reloadT > 0)) { ACT.pickT = 0.5; const A2 = AUD(); A2 && A2.foley && A2.foley("reach"); }   // 12/17 왼손이 집어 듦
-            const txt = p.kind === "weapon" ? `${S.WEAPONS[p.w].name} <span style="color:${S.TIERS[p.tier || 0].color}">${S.TIERS[p.tier || 0].name}</span>` : p.kind === "ammo" ? `${S.AMMO_NAME[p.ammo]} +${p.n}` : p.kind === "vest" ? "방어 조끼 50" : `${S.ITEM_NAME[p.kind]} +${p.n}`;
+            const txt = p.kind === "weapon" ? `${S.WEAPONS[p.w].kind} ${S.WEAPONS[p.w].name} <span style="color:${S.TIERS[p.tier || 0].color}">${S.TIERS[p.tier || 0].name}급</span>` : p.kind === "ammo" ? `${S.AMMO_NAME[p.ammo]} +${p.n}` : p.kind === "vest" ? "방어 조끼 50" : `${S.ITEM_NAME[p.kind]} +${p.n}`;
             feed(`+ ${txt}`, "me");
           }
           removePickupVis(e.p);
@@ -6573,7 +6580,7 @@ float clRough(float r0) {
       setText("ammo-mag", String(slot.mag)); setText("ammo-res", `/ ${f.ammo[W.ammo]}`);
       $("ammo-mag").classList.toggle("low", slot.mag <= Math.ceil(W.mag * 0.25));
       if (MOBILE) setHTML("wname", `<i style="display:inline-block;width:3px;height:11px;border-radius:1px;background:${S.TIERS[slot.tier].color};margin-right:5px;vertical-align:-1px;box-shadow:0 0 2px rgba(0,0,0,.8)"></i>${W.kind} <span style="opacity:.75;font-weight:500">${W.name}</span>`);
-      else setHTML("wname", `<span style="color:${S.TIERS[slot.tier].color}">${S.TIERS[slot.tier].name}</span> ${W.kind} <span style="opacity:.7;font-size:.86em;font-weight:500">${W.name}</span>`);
+      else setHTML("wname", `${W.kind} <span style="opacity:.75;font-weight:500">${W.name}</span> <span style="color:${S.TIERS[slot.tier].color};font-size:.86em">${S.TIERS[slot.tier].name}급</span>`);   // 12/22: 종류 → 이름 → 등급 순서(등급은 색 + '급')
     } else {
       setText("ammo-mag", "맨손"); setText("ammo-res", "");   // 12/21: '-' 대신 맨손(탄 숫자 없음)
       setHTML("wname", "맨손");
@@ -6914,9 +6921,9 @@ float clRough(float r0) {
     let nFar = 0; nPed = 0; nIco = 0; const pk = pickIcons();
     pickupVis.forEach(m => {
       const u = m.userData, d = m.position.distanceTo(cp);
-      if (d > 1.7 && d < 14.5 && u.ico >= 0 && nIco < 96) {   // 종류 그림 딱지: 1.7~2.6m 에서 나타나고 11.5~14.5m 에서 사라짐. 멀수록 조금 크게(10m 에서도 읽히게)
-        const fa = Math.min(1, (d - 1.7) / 0.9) * Math.min(1, (14.5 - d) / 3), k = Math.min(2.1, Math.max(1, d / 5.5)) * 0.34;
-        mt.compose(_icoP.set(m.position.x, m.position.y + 0.36 + 0.035 * d, m.position.z), camera.quaternion, _icoS.set(k, k, k)); pk.mesh.setMatrixAt(nIco, mt);
+      if (d > 1.7 && d < 16.5 && u.ico >= 0 && nIco < 96) {   // 종류 그림 딱지: 1.7~2.6m 에서 나타나고 13.5~16.5m 에서 사라짐. 12/22: 멀어져도 화면에서 같은 크기(PC 폭 56px·폰 46px)로 보이게 거리에 비례해 키움
+        const fa = Math.min(1, (d - 1.7) / 0.9) * Math.min(1, (16.5 - d) / 3), k = Math.min(3.2, Math.max(0.34, (MOBILE ? 46 : 56) * d * Math.tan(camera.fov * 0.00872665) / (innerHeight * 0.5)));
+        mt.compose(_icoP.set(m.position.x, m.position.y + 0.3 + 0.42 * k, m.position.z), camera.quaternion, _icoS.set(k, k, k)); pk.mesh.setMatrixAt(nIco, mt);
         pk.mesh.setColorAt(nIco, _icoC.copy(u.beam ? u.beam.material.color : _icoW).lerp(_icoW, 0.45));
         pk.cell.setXYZ(nIco, u.ico % 4, 3 - (u.ico >> 2), fa * 0.92); nIco++;
       }

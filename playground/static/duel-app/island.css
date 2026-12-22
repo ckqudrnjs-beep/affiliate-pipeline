@@ -77,7 +77,7 @@ body { background: radial-gradient(ellipse at 50% 30%, #1d4250 0%, #0d1b22 70%);
 .tag .hp i { display: block; height: 100%; background: #ff7a5c; }
 .tag.out { color: #ffb4a3; font-size: 15px; }
 .hurt { position: absolute; left: 50%; top: 50%; width: 220px; height: 220px; margin: -110px 0 0 -110px; border-radius: 50%; border: 5px solid transparent; border-top-color: rgba(255, 90, 60, .9); animation: hurtFade 1s ease-out forwards; }
-@keyframes hurtFade { 0%, 35% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes hurtFade { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
 
 #scope { position: absolute; inset: 0; background: radial-gradient(circle at center, transparent 0, transparent 41vh, rgba(0, 0, 0, .96) calc(41vh + 2px)); }
 #scope .ring { position: absolute; left: 50%; top: 50%; width: 82vh; height: 82vh; margin: -41vh 0 0 -41vh; border-radius: 50%; border: 3px solid #111; background: linear-gradient(#111, #111) center / 100% 1px no-repeat, linear-gradient(#111, #111) center / 1px 100% no-repeat; }
@@ -122,7 +122,7 @@ body.mob #prompt.drv { bottom: auto; top: 54px; left: 42%; max-width: 44vw; font
 .slot.on { border-color: var(--sand); background: rgba(60, 50, 25, .6); }
 .slot .n { font-size: 14px; font-weight: 800; }
 .slot .k { position: absolute; top: 2px; right: 6px; opacity: .55; }
-.slot.empty { opacity: .45; }
+.slot.empty { opacity: .62; }
 #keys-hint { position: absolute; left: 12px; bottom: 12px; font-size: 12px; opacity: .6; max-width: calc(26vw / var(--hs, 1)); line-height: 1.4; word-break: keep-all; }
 
 /* 휴대폰 조작 */
@@ -292,7 +292,8 @@ body:not(.mob) #btn-start { min-width: 280px; min-height: 72px; font-size: 28px;
 
 /* ── 라운드 4 고침 ── */
 /* 맞은 방향: 쏜 쪽을 가리키는 굵은 호(지름 340px, 0.8초) */
-.hurt { width: 340px; height: 340px; margin: -170px 0 0 -170px; border-width: 12px; border-top-color: rgba(255, 70, 45, .95); filter: drop-shadow(0 0 8px rgba(255, 60, 40, .9)); animation: hurtFade 1.3s ease-out forwards; }
+.hurt { width: 340px; height: 340px; margin: -170px 0 0 -170px; border-width: 12px; border-top-color: rgba(255, 70, 45, .95); filter: drop-shadow(0 0 8px rgba(255, 60, 40, .9)); animation: hurtFade 2.4s ease-out forwards; }
+.hurt::after { content: ""; position: absolute; left: 50%; top: -30px; margin-left: -10px; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 16px solid rgba(255, 70, 45, .95); }   /* 12/22: 쏜 쪽을 짚는 작은 화살(호 가운데 바깥) */
 /* 휴대폰: 체력·방어 칸을 앉기 버튼에서 떼어 왼쪽으로, 폭 줄임 */
 body.mob #status { right: 300px; width: 170px; }
 /* 왼쪽 아래 키 안내: 20초 뒤 흐리게 */
@@ -726,7 +727,7 @@ body.mob .wn-hint { display: none; }
 #wname.show { opacity: 1; }
 #slots { gap: 5px; margin-top: 6px; }
 .slot { min-width: 52px; height: 30px; padding: 2px 7px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-.slot .k { position: static; font-size: 11px; font-weight: 800; opacity: .7; }
+.slot .k { position: static; font-size: 11px; font-weight: 800; opacity: .9; }
 .slot .ico { display: inline-flex; align-items: center; width: 34px; height: 16px; }
 .slot .ico.sm { width: 15px; height: 15px; color: #e8f0f4; }
 .slot .ico svg { width: 100%; height: 100%; display: block; }
