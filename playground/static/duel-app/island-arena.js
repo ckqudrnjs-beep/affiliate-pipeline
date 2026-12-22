@@ -240,30 +240,25 @@ window.ISLE_ARENA = (() => {
     contactStrip(g, cx - hx, cz - hz, cx - hx, cz + hz, y, w, -1, 0);
   }
 
-  // 교차 잎 카드 뭉치(화분 관목 — 각진 도데카헤드론 제거)
-  function shrubCards(g, cx, y0, cz, rx, ry, rz, seed) {
+  // 화분 관목(12/23): 섬 나무와 같은 잎(실제 잎 사진으로 엮은 가지 무늬, island-world.js LU 칸). 어두운 막힌 속심 + 사방으로 덮는 가지 카드 → 예전 7장 교차 카드와 같은 자리·높이를 더 촘촘히 가림
+  function shrubCards(g, cx, y0, cz, rx, ry, rz, seed, LU, mobile) {
     const R = window.ISLE_SIM && window.ISLE_SIM.rng ? window.ISLE_SIM.rng(seed) : () => 0.5;
-    const palette = [hex("#dce8c4"), hex("#cfe0b6"), hex("#eaf2d2"), hex("#c2d6aa")];
-    const nCards = 7;
-    for (let k = 0; k < nCards; k++) {
-      const ang = (k / nCards) * Math.PI + R() * 0.4;
-      const ox = (R() - 0.5) * rx * 0.55;
-      const oz = (R() - 0.5) * rz * 0.55;
-      const oy = (R() - 0.35) * ry * 0.35;
-      const hw = rx * (0.48 + R() * 0.28);
-      const hh = ry * (0.52 + R() * 0.25);
-      const ca = Math.cos(ang), sa = Math.sin(ang);
-      const tilt = (R() - 0.5) * 0.22;
-      const bx = cx + ox, by = y0 + hh * 0.8 + oy, bz = cz + oz;
-      const col = palette[k % palette.length];
-      const bot = tint(col, 0.72), top = tint(col, 1.12);
-      const P = [
-        [bx - ca * hw, by - hh, bz - sa * hw],
-        [bx + ca * hw, by - hh, bz + sa * hw],
-        [bx + ca * hw + sa * tilt, by + hh, bz + sa * hw - ca * tilt],
-        [bx - ca * hw + sa * tilt, by + hh, bz - sa * hw - ca * tilt],
-      ];
-      g.tri4(P, [-sa, 0.35, ca], [[0, 0], [1, 0], [1, 1], [0, 1]], [bot, bot, top, top]);
+    const cy = y0 + ry * 0.72, tone = 0.9 + R() * 0.2, warm = 0.94 + R() * 0.16, U0 = LU.core[0], UK = LU.core[1] - LU.core[0];
+    const col = (q, k) => { const h = Math.max(0, Math.min(1, (q[1] - y0) / (ry * 1.9))), o = Math.min(1, Math.hypot((q[0] - cx) / rx, (q[1] - cy) / ry, (q[2] - cz) / rz)), b = k * tone * (0.36 + 0.44 * h + 0.30 * o * h); return [0.135 * b * warm, 0.222 * b, 0.066 * b]; };
+    // 속심: 아래가 좁은 여섯 모 덤불
+    const ring = (y, k) => { const o = []; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3, j = k * (0.9 + R() * 0.2); o.push([cx + Math.cos(a) * rx * j, y, cz + Math.sin(a) * rz * j]); } return o; };
+    const rs = [ring(y0, 0.60), ring(cy, 0.74), ring(cy + ry * 0.62, 0.42)], v0 = R() * 3;
+    for (let s = 0; s < 2; s++) for (let i = 0; i < 6; i++) { const j = (i + 1) % 6, P = [rs[s][j], rs[s][i], rs[s + 1][i], rs[s + 1][j]], a = (i + 0.5) / 6 * Math.PI * 2 + 0.3, u = i / 6 * 0.6;
+      g.tri4(P, norm([Math.cos(a), 0.3 + s * 0.6, Math.sin(a)]), [[U0 + (u + 0.36) * UK, v0 + s * 0.08], [U0 + u * UK, v0 + s * 0.08], [U0 + u * UK, v0 + 0.07 + s * 0.08], [U0 + (u + 0.36) * UK, v0 + 0.07 + s * 0.08]], P.map(q => col(q, 0.55))); }
+    { const q = rs[2], c = q.map(p => col(p, 0.6)), uv = p => [U0 + UK * (0.5 + (p[0] - cx) / rx * 0.5), v0 + (p[2] - cz) / 5.4]; for (const [a, b, d, e] of [[5, 2, 1, 0], [5, 4, 3, 2]]) g.tri4([q[a], q[b], q[d], q[e]], [0, 1, 0], [uv(q[a]), uv(q[b]), uv(q[d]), uv(q[e])], [c[a], c[b], c[d], c[e]]); }
+    // 겉: 고르게 두른 가지 카드(셋 중 하나는 밖으로 삐져나옴)
+    const n = mobile ? 14 : 34, hs0 = Math.min(rx, ry * 1.3) * (mobile ? 0.62 : 0.44);
+    for (let j = 0; j < n; j++) {
+      const yy = 1 - 1.55 * (j + 0.5) / n, an = j * 2.39996 + R() * 0.6, rr = Math.sqrt(Math.max(0, 1 - yy * yy)), d = [Math.cos(an) * rr, yy, Math.sin(an) * rr], out = j % 3 === 1, rad = out ? 0.92 + R() * 0.14 : 0.74 + R() * 0.2;
+      const c = [cx + d[0] * rx * rad, Math.max(y0 + 0.06, cy + d[1] * ry * rad), cz + d[2] * rz * rad], t = norm(cross([R() - 0.5, R() - 0.5, R() - 0.5], d)), f = norm(out ? [t[0] + d[0] * 0.3, t[1] + d[1] * 0.3, t[2] + d[2] * 0.3] : [d[0] + t[0] * 0.6, d[1] + t[1] * 0.6, d[2] + t[2] * 0.6]);
+      const a = norm(cross(f, out ? d : t)), b = cross(f, a), hs = hs0 * (0.75 + R() * 0.5), row = R() < 0.55 ? 1 : 0, k = 0.86 + R() * 0.3, P = [], U = [];
+      for (let i = 0; i < 4; i++) { const sa = i === 0 || i === 3 ? -1 : 1, sb = i < 2 ? -1 : 1, bd = (i % 2 ? -0.3 : 0.08) * hs; P.push([0, 1, 2].map(m => c[m] + (a[m] * sa + b[m] * sb) * hs + f[m] * bd)); U.push([0.375 + (sa < 0 ? 0.004 : 0.996) * 0.3125, (row + (sb < 0 ? 0.008 : 0.992)) / 3]); }
+      g.tri4(P, norm([d[0] * 0.8, d[1] * 0.7 + 0.35, d[2] * 0.8]), U, P.map(q => col(q, k)));
     }
   }
 
@@ -299,31 +294,6 @@ window.ISLE_ARENA = (() => {
         g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, rx, ry, R() * 3, 0, Math.PI * 2); g.fill();
       }
     }, 1, 1, false);
-  }
-  function leafAtlas() {
-    const R = window.ISLE_SIM ? window.ISLE_SIM.rng(9091) : () => 0.5;
-    const c = cvs(256, 256, (g) => {
-      g.clearRect(0, 0, 256, 256);
-      g.strokeStyle = "rgba(62,46,32,0.9)"; g.lineWidth = 3;
-      for (let k = 0; k < 7; k++) {
-        g.beginPath(); g.moveTo(128, 148);
-        const a = (k / 7) * Math.PI * 2 + 0.3;
-        g.quadraticCurveTo(128 + Math.cos(a) * 42, 132 + Math.sin(a) * 32, 128 + Math.cos(a + 0.25) * 86, 128 + Math.sin(a + 0.25) * 68);
-        g.stroke();
-      }
-      for (let k = 0; k < 920; k++) {
-        const a = R() * Math.PI * 2, d = Math.pow(R(), 0.72) * 114;
-        const x = 128 + Math.cos(a) * d, y = 128 + Math.sin(a) * d * 0.86;
-        const l = 0.28 + R() * 0.32 + (1 - d / 114) * 0.12, hue = 88 + R() * 34;
-        g.fillStyle = `hsl(${hue}, ${36 + R() * 22}%, ${l * 52}%)`;
-        g.save(); g.translate(x, y); g.rotate(R() * Math.PI * 2);
-        g.beginPath(); g.ellipse(0, 0, 7 + R() * 5.5, 3 + R() * 2.2, 0, 0, Math.PI * 2); g.fill();
-        g.restore();
-      }
-    });
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    return t;
   }
   function farWinTex() {
     return cTex(64, 64, g => {
@@ -426,7 +396,7 @@ window.ISLE_ARENA = (() => {
   }
 
   // ───────── 공통 CC0 PBR 재질 세트 ─────────
-  function makePBRMats(H, tier, isBath) {
+  function makePBRMats(H, tier, isBath, mobile) {
     const M = {};
     const defs = {
       concrete: ["concrete", 0.07, 0.16, 0, [0.86, 0.91, 1.24], 0.22],
@@ -476,9 +446,7 @@ window.ISLE_ARENA = (() => {
       depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3,
     });
     M.farwin = H.lit(new THREE.MeshStandardMaterial({ map: farWinTex(), vertexColors: true, roughness: 0.9 }), 0.07, 0.1);
-    M.cards = H.lit(new THREE.MeshStandardMaterial({
-      map: leafAtlas(), vertexColors: true, roughness: 0.85, alphaTest: 0.45, side: THREE.DoubleSide,
-    }), 0.09, 0.28);
+    M.cards = H.leafMat(mobile);   // 12/23 섬 나무와 같은 잎 무늬(한 장을 같이 씀)
     M.puddle = new THREE.MeshStandardMaterial({
       color: "#36444e", roughness: 0.04, metalness: 0.58, alphaMap: puddleTex(),
       transparent: true, opacity: 0.72, depthWrite: false,
@@ -508,7 +476,7 @@ window.ISLE_ARENA = (() => {
     const sky = H.makeSky(sunDir, V);
     root.add(sky);
 
-    const M = makePBRMats(H, tier, kind === "bath");
+    const M = makePBRMats(H, tier, kind === "bath", mobile);
     const B = {};
     const gb = k => (B[k] || (B[k] = new GB()));
     const flush = (extraMats = {}, noCast = {}) => {
@@ -945,7 +913,7 @@ window.ISLE_ARENA = (() => {
           for (let k = 0; k < nShrub; k++) {
             const f = nShrub === 1 ? 0 : (k / (nShrub - 1) - 0.5) * 2;
             const sz = it.z + f * (it.hd - 0.52);
-            shrubCards(gb("cards"), it.x, G + it.h - 0.02, sz, it.hw * 0.92, 0.44, 0.65, ((it.x * 19 + it.z * 7 + k * 31) | 0) + 100);
+            shrubCards(gb("cards"), it.x, G + it.h - 0.02, sz, it.hw * 0.8, 0.25, 0.5, ((it.x * 19 + it.z * 7 + k * 31) | 0) + 100, H.LU, mobile);
           }
         } else if (it.k === "clothesline") {
           // 아연도금 T형 기둥 + 콘크리트 밑받침 + 와이어 2줄 + 흔들리는 빨래

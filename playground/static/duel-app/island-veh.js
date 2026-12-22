@@ -1,5 +1,5 @@
 // 에잇섬 탈것 그리기·소리(12/13 BK '1.7배 넓히고 차·오토바이'). 움직임·맞음은 island-sim.js(방장) 이 정하고, 여기선 모양만.
-// 모델: models/island/jeep.glb · moto.glb (운영자가 Meshy 로 만든 것, LICENSE.md). 파일은 한 덩어리 → 불러올 때 바퀴 자리 삼각형을 떼어 따로 돌림.
+// 모델: models/island/{jeep,moto}[_lite].glb + tex/veh/*(12/23 부터 우리 코드로 지어 구운 것, tools/isle_veh_*.py, LICENSE.md). 묶음(몸통·바퀴·핸들)이 파일에 나뉘어 있음.
 // 그리기 호출을 아끼려고 종류마다 몸통 1 + 바퀴 1~2 개를 InstancedMesh 로(차 14대 = 5번). 200m 밖·부서진 뒤 오래된 것은 안 그림.
 (function () {
   "use strict";
@@ -7,96 +7,108 @@
   V.root = () => R && R.root;
   V.pose = i => (R && R.pose && R.pose[i]) || null;   // 그려진 기울기(탄 사람 자리를 차에 붙일 때 씀)
   const SPEC = {
-    // 바퀴(내보낸 파일 좌표, 길이 1 기준): 지프는 x 축으로 도는 바퀴 4개(같은 모양 하나를 네 자리에), 오토바이는 z 축으로 도는 바퀴 2개
-    jeep: { file: "models/island/jeep.glb?v=20261213_1", len: 3.6, rotY: Math.PI, axis: "x",
-      wheels: [{ c: [0.2, -0.175, -0.204], R: 0.123 }, { c: [-0.2, -0.175, -0.204], R: 0.123 }, { c: [0.2, -0.175, 0.326], R: 0.123, front: true }, { c: [-0.2, -0.175, 0.326], R: 0.123, front: true }] },
-    moto: { file: "models/island/moto.glb?v=20261213_1", len: 2.1, rotY: Math.PI / 2, axis: "z",
-      wheels: [{ c: [-0.32, -0.18, 0], R: 0.145 }, { c: [0.347, -0.167, 0], R: 0.16, front: true }] },
+    // 12/23 새 모델: 모양·무늬 모두 우리 코드로 지어 구움(tools/isle_veh_*.py). 묶음 = body · (지프) top 앞유리 틀·철봉, steer 운전대, wheel · (오토바이) bar 핸들 뭉치, wheelF·wheelR.
+    // 바퀴 자리·반지름은 예전 모델과 같음(m, 앞 = -z)
+    jeep: { wheels: [{ c: [-0.7203, 0.4417, 0.7348], R: 0.443, g: "wheel" }, { c: [0.7203, 0.4417, 0.7348], R: 0.443, g: "wheel" }, { c: [-0.7203, 0.4417, -1.1742], R: 0.443, g: "wheel", front: true }, { c: [0.7203, 0.4417, -1.1742], R: 0.443, g: "wheel", front: true }] },
+    moto: { wheels: [{ c: [0, 0.3117, 0.6723], R: 0.3046, g: "wheelR" }, { c: [0, 0.339, -0.729], R: 0.3362, g: "wheelF", front: true }] },
   };
-  let T = null;   // 종류별 { body, wheelGeos[], wheelAt[], R[], front[] }
-  function toFloat(geo) {   // 양자화 좌표 → 실수(크기를 바꾸면 범위를 넘으므로)
-    const g = new THREE.BufferGeometry();
+  const VER = "20261223v", JW = { C: [-0.31, 1.451, -0.3155], n: [0, 0.612, 0.791], k: 0.85 };   // 지프 운전대 가운데·축·꺾임(island.js DRIVE.jeep 과 같음)
+  // 속도 바늘(1인칭에서만, 그리기 +1): c 판 가운데 · n 판이 보는 쪽(차 좌표) · v 눈금 끝 속도(m/s) · a 0 일 때와 끝까지의 각(라디안)
+  const DIAL = { jeep: { c: [-0.3452, 1.439, -0.4585], n: [-0.0502, 0.502, 0.8634], v: 33.3, a: [-2.18, 4.36] }, moto: { c: [-0.045, 1.0928, -0.4584], n: [0, 0.8, 0.6], v: 33.3, a: [-2.18, 4.19] } };
+  let T = null, LITE = false;   // 종류별 { body, own, bar, wheelGeos[], wheelAt[], R[], front[] }
+  function toFloat(mesh) {   // 양자화 좌표 → 실수(m)
+    const geo = mesh.geometry, g = new THREE.BufferGeometry(); mesh.updateMatrixWorld(true);
     for (const name of ["position", "normal", "uv"]) {
-      const a = geo.getAttribute(name); if (!a) continue;
-      const out = new Float32Array(a.count * a.itemSize);
-      for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent ? a.getComponent(i, k) : [a.getX(i), a.getY(i), a.getZ(i)][k];
+      const a = geo.getAttribute(name), out = new Float32Array(a.count * a.itemSize);
+      for (let i = 0, k = 0; i < a.count; i++) { out[k++] = a.getX(i); out[k++] = a.getY(i); if (a.itemSize > 2) out[k++] = a.getZ(i); }
       g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
     }
-    if (geo.index) g.setIndex(Array.from(geo.index.array));
-    return g;
+    g.setIndex(Array.from(geo.index.array)); g.applyMatrix4(mesh.matrixWorld); g.computeBoundingSphere(); return g;
+  }
+  // 색(webp) + 법선·거칠기 한 장(빨강 = 법선 x, 초록 = 거칠기, 파랑 = 법선 y)
+  function tex(file, srgb) {
+    const t = new THREE.TextureLoader().load("tex/veh/" + file + "?v=" + VER); t.flipY = false; t.anisotropy = LITE ? 2 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  // 탈것 겉면(지프·오토바이·마을 트럭이 같이 씀): 구운 법선·거칠기 + 하늘빛 비침(칠·유리·거울, 반사 그림 없이 하늘·땅 두 색) + (PC) 가까이서 보이는 잔 알갱이·좌우가 다른 흙 얼룩
+  function skin(name, opt = {}) {
+    const px = LITE ? 512 : 1024, nr = tex(`${name}_n_${px}.jpg`), m = new THREE.MeshStandardMaterial({ map: tex(`${name}_c_${px}.webp`, true), normalMap: nr, roughnessMap: nr, roughness: 1, metalness: 0, vertexColors: !!opt.paint });
+    const lite = LITE; m.customProgramCacheKey = () => "vehskin1" + (lite ? "l" : "") + (opt.paint ? "p" : "");
+    m.onBeforeCompile = sh => {
+      if (!lite) sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOb;").replace("#include <begin_vertex>", `#include <begin_vertex>
+        vOb = position;
+        #ifdef USE_INSTANCING_COLOR
+          vOb += floor(instanceColor.r * 97.0) * 3.7;   // 차마다 얼룩 자리가 다르게
+        #endif`);
+      let f = sh.fragmentShader;
+      if (opt.paint) f = f.replace("#include <color_fragment>", "{ float gy = texture2D(map, vMapUv).a * 2.0 - 1.0; diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - (1.0 - vColor.rgb) * gy * gy); }   // 구운 색에서 칠 몫(알파에 구워 둠)만 차 색으로, 흙·녹·유리는 제 색");
+      f = f.replace("#include <normal_fragment_maps>", `{ vec2 nr = texture2D(normalMap, vNormalMapUv).rb * 2.0 - 1.0; normal = normalize(tbn * vec3(nr * normalScale, sqrt(max(0.05, 1.0 - dot(nr, nr))))); }`)
+        .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+        { vec3 vd = normalize(vViewPosition), rf = inverseTransformDirection(reflect(-vd, normal), viewMatrix); float gl = 1.0 - roughnessFactor, fr = 0.04 + 0.96 * pow(1.0 - clamp(dot(normal, vd), 0.0, 1.0), 5.0);
+          #if NUM_HEMI_LIGHTS > 0
+            vec3 sk = mix(hemisphereLights[0].groundColor * 0.22, hemisphereLights[0].skyColor * mix(1.15, 0.7, smoothstep(0.1, 0.8, rf.y)), smoothstep(-0.12, 0.14, rf.y));
+            totalEmissiveRadiance += sk * (fr * gl * gl * 1.5 + smoothstep(0.72, 0.9, gl) * ${opt.paint ? "0.045" : "0.32"}) + diffuseColor.rgb * hemisphereLights[0].skyColor * 0.05;   // 유리·거울처럼 매끈한 곳은 하늘이 비침 + 그늘이 검게 뭉개지지 않게
+          #endif
+        }`);
+      if (!lite) f = f.replace("#include <common>", `#include <common>
+        varying vec3 vOb;
+        float vhh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+        float vhn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(vhh(i), vhh(i + vec3(1, 0, 0)), f.x), mix(vhh(i + vec3(0, 1, 0)), vhh(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(vhh(i + vec3(0, 0, 1)), vhh(i + vec3(1, 0, 1)), f.x), mix(vhh(i + vec3(0, 1, 1)), vhh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`)
+        .replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+        { float nz = vhn(vOb * 3.1), nd = 1.0 - smoothstep(1.2, 4.0, length(vViewPosition)), up = smoothstep(0.2, 0.55, roughnessFactor);
+          float du = smoothstep(0.52, 0.8, nz * 0.75 + 0.25 * vhn(vOb * 14.0)) * up; diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, 0.86 + 0.28 * nz, up), vec3(0.27, 0.21, 0.14), du * 0.24); roughnessFactor = mix(roughnessFactor, 0.95, du * 0.5);
+          if (nd > 0.0) { float g1 = vhn(vOb * 260.0) - 0.5; diffuseColor.rgb *= 1.0 + g1 * 0.22 * nd * up; roughnessFactor = clamp(roughnessFactor + g1 * 0.22 * nd, 0.04, 1.0); } }`);
+      sh.fragmentShader = f;
+    };
+    return m;
+  }
+  V.skin = (name, opt, lite) => { const k = LITE; if (lite != null) LITE = lite; const m = skin(name, opt); LITE = k; return m; };
+  // 마을 트럭·승합차(island-town.js): 세워 둔 차 전부를 한 덩어리(그리기 1번)로. list = [{ van, x, z, rot, col:"#..", cargo }], 받는 대로 cb(mesh), 못 받으면 cb(null)
+  V.town = function (list, G, lite, cb) {
+    const L = window.THREE_EXT && window.THREE_EXT.GLTFLoader; if (!L || !list.length) return cb(null);
+    const go = P => {
+      const c = new THREE.Color(), parts = []; let nv = 0, ni = 0;
+      for (const o of list) for (const k of o.van ? ["vp", "vf"] : o.cargo ? ["tp", "tf", "cargo"] : ["tp", "tf"]) { const g = P[k]; parts.push([o, g, k[1] === "p"]); nv += g.attributes.position.count; ni += g.index.count; }
+      const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Float32Array(nv * 3), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni); let v = 0, q = 0;
+      for (const [o, g, paint] of parts) {
+        const a = g.attributes.position.array, b = g.attributes.normal.array, u = g.attributes.uv.array, I = g.index.array, n = a.length / 3, cs = Math.cos(o.rot || 0), sn = Math.sin(o.rot || 0); if (paint) c.set(o.col); else c.setRGB(1, 1, 1);
+        for (let i = 0; i < n; i++) { const w = (v + i) * 3, j = i * 3; pos[w] = o.x + a[j] * cs + a[j + 2] * sn; pos[w + 1] = G + a[j + 1]; pos[w + 2] = o.z - a[j] * sn + a[j + 2] * cs; nor[w] = b[j] * cs + b[j + 2] * sn; nor[w + 1] = b[j + 1]; nor[w + 2] = -b[j] * sn + b[j + 2] * cs; col[w] = c.r; col[w + 1] = c.g; col[w + 2] = c.b; }
+        uv.set(u, v * 2); for (let i = 0; i < I.length; i++) idx[q++] = I[i] + v; v += n;
+      }
+      const g = new THREE.BufferGeometry(); for (const [n, a, s] of [["position", pos, 3], ["normal", nor, 3], ["uv", uv, 2], ["color", col, 3]]) g.setAttribute(n, new THREE.BufferAttribute(a, s));
+      g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, P.mat); m.castShadow = !lite; m.receiveShadow = true; m.name = "townveh"; cb(m);
+    };
+    const C = V._tw || (V._tw = {}), k = lite ? "l" : "h"; if (C[k]) return go(C[k]);
+    new L().load(`models/island/truck${lite ? "_lite" : ""}.glb?v=${VER}`, r => { let P = null; try { P = { mat: V.skin("truck", { paint: true }, lite) }; r.scene.traverse(o => { if (o.isMesh) P[o.name] = toFloat(o); }); const n = x => P[x].index.count / 3; P.tri = { truck: n("tp") + n("tf"), van: n("vp") + n("vf"), cargo: n("cargo") }; C[k] = P; V.townTri = P.tri; } catch (e) { console.warn("truck", e); P = null; } if (P) go(P); else cb(null); }, undefined, () => cb(null));
+  };
+  function join(list) {   // 색인 붙은 모양들을 하나로
+    let nv = 0, ni = 0; for (const g of list) { nv += g.attributes.position.count; ni += g.index.count; }
+    const o = new THREE.BufferGeometry(), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni); let v = 0, q = 0;
+    for (const [name, s] of [["position", 3], ["normal", 3], ["uv", 2]]) { const a = new Float32Array(nv * s); let k = 0; for (const g of list) { a.set(g.attributes[name].array, k); k += g.attributes[name].array.length; } o.setAttribute(name, new THREE.BufferAttribute(a, s)); }
+    for (const g of list) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[q++] = a[i] + v; v += g.attributes.position.count; }
+    o.setIndex(new THREE.BufferAttribute(idx, 1)); o.computeBoundingSphere(); return o;
   }
   function prep(kind, gltf) {
-    const S = SPEC[kind];
-    let mesh = null; gltf.scene.updateMatrixWorld(true);
-    gltf.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
-    if (!mesh) return null;
-    const geo = toFloat(mesh.geometry); geo.applyMatrix4(mesh.matrixWorld);
-    const P = geo.attributes.position.array, idx = geo.index.array;
-    // 바퀴 삼각형 고르기(무게중심이 바퀴 원통 안)
-    const sets = S.wheels.map(() => []), body = [];
-    for (let t = 0; t < idx.length; t += 3) {
-      let cx = 0, cy = 0, cz = 0;
-      for (let k = 0; k < 3; k++) { const i = idx[t + k] * 3; cx += P[i]; cy += P[i + 1]; cz += P[i + 2]; }
-      cx /= 3; cy /= 3; cz /= 3;
-      let w = -1;
-      S.wheels.forEach((wh, j) => {
-        if (w >= 0) return;
-        if (S.axis === "x") { if (Math.sign(cx) !== Math.sign(wh.c[0]) || Math.abs(cx) < 0.14) return; if (Math.hypot(cy - wh.c[1], cz - wh.c[2]) < wh.R * 1.06) w = j; }
-        else { const r = Math.hypot(cx - wh.c[0], cy - wh.c[1]); if (Math.abs(cz) < 0.085 && r < wh.R * 1.06 && r > wh.R * 0.5) w = j; }
-      });
-      (w >= 0 ? sets[w] : body).push(idx[t], idx[t + 1], idx[t + 2]);
-    }
-    const sub = (list, center) => {
-      const g = new THREE.BufferGeometry(), n = list.length;
-      for (const name of ["position", "normal", "uv"]) {
-        const a = geo.getAttribute(name); if (!a) continue;
-        const s = a.itemSize, out = new Float32Array(n * s);
-        for (let i = 0; i < n; i++) for (let k = 0; k < s; k++) out[i * s + k] = a.array[list[i] * s + k];
-        g.setAttribute(name, new THREE.BufferAttribute(out, s));
-      }
-      if (center) g.translate(-center[0], -center[1], -center[2]);
-      return g;
-    };
-    // 크기·방향: 길이 → m, 앞 = -z, 바닥 = 0
-    const bb = new THREE.Box3().setFromBufferAttribute(geo.attributes.position);
-    const sc = S.len / (S.axis === "x" ? bb.max.z - bb.min.z : bb.max.x - bb.min.x);
-    const place = g => { g.scale(sc, sc, sc); g.rotateY(S.rotY); return g; };
-    const bodyGeo = place(sub(body)); const yMin = -bb.min.y * sc; bodyGeo.translate(0, yMin, 0); bodyGeo.computeBoundingSphere();
-    const wheelGeos = [], wheelAt = [];
-    S.wheels.forEach((wh, j) => {
-      const g = place(sub(sets[j], wh.c)); g.computeBoundingSphere(); wheelGeos.push(g);
-      const p = new THREE.Vector3(wh.c[0] * sc, wh.c[1] * sc + yMin, wh.c[2] * sc).applyAxisAngle(new THREE.Vector3(0, 1, 0), S.rotY);
-      wheelAt.push(p);
-    });
-    const mat = mesh.material.clone();
-    mat.roughness = 0.82; mat.metalness = 0; mat.envMapIntensity = 0.6;
-    if (mat.map) { mat.map.anisotropy = 4; }
-    const steer = kind === "moto" ? splitBar(bodyGeo) : null;
-    return { body: bodyGeo, steer, mat, wheelGeos, wheelAt, R: S.wheels.map(w => w.R * sc), front: S.wheels.map(w => !!w.front), tri: { body: body.length / 3, wheels: sets.map(s => s.length / 3) } };
+    const S = SPEC[kind], G = {}; gltf.scene.traverse(o => { if (o.isMesh) G[o.name] = toFloat(o); });
+    const jeep = kind === "jeep", list = [G.body];
+    if (jeep) list.push(G.top, G.steer.clone().translate(...JW.C)); else list.push(G.bar);
+    const body = join(list), bar = jeep ? G.steer : G.bar.clone().translate(-BAR.px, 0, -BAR.pz);   // own·bar = 내가 모는 차(지프: 앞유리 틀·철봉 없이 · 운전대/핸들은 따로 꺾임)
+    const n = g => g.index.count / 3;
+    return { body, own: G.body, needle: G.needle, bar, mat: skin(kind), wheelGeos: S.wheels.map(w => G[w.g]), wheelAt: S.wheels.map(w => new THREE.Vector3(...w.c)), R: S.wheels.map(w => w.R), front: S.wheels.map(w => !!w.front), tri: { body: n(body), wheels: S.wheels.map(w => n(G[w.g])) } };
   }
-  function load() {
+  function load(opt = {}) {   // opt.mobile = 폰·약한 기기(가벼운 모양 + 512 무늬)
     if (V._p) return V._p;
+    LITE = !!opt.mobile;
     V._p = new Promise(res => {
       const L = window.THREE_EXT && window.THREE_EXT.GLTFLoader; if (!L) return res(false);
-      const out = {}; let left = 2;
-      for (const kind of ["jeep", "moto"]) new L().load(SPEC[kind].file, g => { try { out[kind] = prep(kind, g); } catch (e) { console.warn("veh", kind, e); } if (--left === 0) { T = out; V.ready = !!(out.jeep && out.moto); res(V.ready); } }, undefined, () => { if (--left === 0) { T = out; V.ready = !!(out.jeep && out.moto); res(V.ready); } });
+      const out = {}; let left = 2; const end = () => { if (--left === 0) { T = out; V.ready = !!(out.jeep && out.moto); res(V.ready); } };
+      for (const kind of ["jeep", "moto"]) new L().load(`models/island/${kind}${LITE ? "_lite" : ""}.glb?v=${VER}`, g => { try { out[kind] = prep(kind, g); } catch (e) { console.warn("veh", kind, e); } end(); }, undefined, end);
     });
     return V._p;
   }
-  // 12/22 1인칭 운전 손: 오토바이 핸들 뭉치(핸들·거울·전조등·앞갈퀴)만 따로 떼어 내 오토바이에서만 꺾이게 그림.
-  // 이어진 덩이 중 통째로 조향축 앞(z < -0.19)에 있는 것 = 핸들 뭉치
+  // 1인칭 운전 손(12/22): 오토바이 핸들 뭉치(핸들·거울·전조등·앞갈퀴)와 지프 운전대는 내 차에서만 따로 꺾이게 그림
   const BAR = { z: -0.19, px: 0.01, pz: -0.36, k: 0.34 };   // k = 조향 1 일 때 꺾임(라디안). 앞바퀴와 비슷하게
   V.BAR = BAR;
-  function splitBar(geo) {
-    const P = geo.attributes.position.array, n = P.length / 3, id = new Int32Array(n), key = new Map(), par = [];
-    const find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
-    for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 2500) + "," + Math.round(P[i * 3 + 1] * 2500) + "," + Math.round(P[i * 3 + 2] * 2500); let v = key.get(k); if (v === undefined) { v = par.length; par.push(v); key.set(k, v); } id[i] = v; }
-    for (let i = 0; i < n; i += 3) { const a = find(id[i]); par[find(id[i + 1])] = a; par[find(id[i + 2])] = a; }
-    const mz = new Float32Array(par.length).fill(-9); for (let i = 0; i < n; i++) { const a = find(id[i]); mz[a] = Math.max(mz[a], P[i * 3 + 2]); }
-    const bar = [], rest = []; for (let i = 0; i < n; i++) (mz[find(id[i])] < BAR.z ? bar : rest).push(i);
-    const pick = (list, dx, dz) => { const g = new THREE.BufferGeometry(); for (const name in geo.attributes) { const a = geo.attributes[name], s = a.itemSize, out = new Float32Array(list.length * s); for (let i = 0; i < list.length; i++) for (let k = 0; k < s; k++) out[i * s + k] = a.array[list[i] * s + k]; g.setAttribute(name, new THREE.BufferAttribute(out, s)); } g.translate(dx, 0, dz); return g; };
-    return bar.length && rest.length ? { bar: pick(bar, -BAR.px, -BAR.pz), rest: pick(rest, 0, 0) } : null;
-  }
   // ───────── 한 판 ─────────
   let R = null;   // { root, kinds: { jeep: { body, wheels[], ids[] } }, st }
   let _m, _w, _q, _e, _p, _s, _c;   // three.js 는 나중에 불러오므로 처음 쓸 때 만듦
@@ -117,12 +129,11 @@
       const shapes = kind === "jeep" ? [0] : [0, 1];
       const per = kind === "jeep" ? 4 : 1;
       const wheels = shapes.map(j => { const w = new THREE.InstancedMesh(t.wheelGeos[j], t.mat, n * per); w.castShadow = false; w.frustumCulled = false; w.count = 0; w.instanceMatrix.setUsage(THREE.DynamicDrawUsage); w.setColorAt(0, _c.set(1, 1, 1)); root.add(w); return w; });   // 바퀴도 색(부서지면 몸통처럼 검게)
-      // 12/14 BK: 1인칭 운전 때 내 지프는 앞유리 틀·거울·철봉(높이 h 위)을 잘라 그림(시야를 안 가리게). 다른 차는 그대로
-      const cutMat = t.mat.clone(); cutMat.clippingPlanes = [new THREE.Plane()];
-      const cutMesh = new THREE.Mesh(t.steer ? t.steer.rest : t.body, cutMat); cutMesh.matrixAutoUpdate = false; cutMesh.visible = false; cutMesh.frustumCulled = false; root.add(cutMesh);
-      let barMesh = null;
-      if (t.steer) { barMesh = new THREE.Mesh(t.steer.bar, t.mat); barMesh.matrixAutoUpdate = false; barMesh.visible = false; barMesh.frustumCulled = false; barMesh.castShadow = cutMesh.castShadow = !opt.mobile; root.add(barMesh); }
-      kinds[kind] = { t, body, wheels, cutMesh, barMesh };
+      // 12/14 BK: 1인칭 운전 때 내 지프는 앞유리 틀·철봉이 시야를 가림 → 12/23 그 묶음을 뺀 모양(own)으로 그림(자른 자국 없음, 잘라 그리는 셰이더도 없앰). 거기에 꺾이는 운전대·핸들(bar)
+      const cutMesh = new THREE.Mesh(t.own, t.mat), barMesh = new THREE.Mesh(t.bar, t.mat), needMesh = new THREE.Mesh(t.needle || t.bar, t.mat);
+      { const q = DIAL[kind], z = new THREE.Vector3(...q.n).normalize(), y = new THREE.Vector3(0, 1, 0).addScaledVector(z, -z.y).normalize(), x = new THREE.Vector3().crossVectors(y, z); needMesh.userData.m0 = new THREE.Matrix4().makeBasis(x, y, z).setPosition(q.c[0] - (kind === "moto" ? BAR.px : 0), q.c[1], q.c[2] - (kind === "moto" ? BAR.pz : 0)); }
+      for (const o of [cutMesh, barMesh, needMesh]) { o.matrixAutoUpdate = false; o.visible = false; o.frustumCulled = false; o.castShadow = !opt.mobile; root.add(o); }
+      kinds[kind] = { t, body, wheels, cutMesh, barMesh, needMesh };
     }
     scene.add(root);
     R = { root, kinds, st, pose: st.vehicles.map(v => ({ pitch: 0, roll: 0, steer: 0, smokeT: 0, gp: 0, gr: 0, sp: 0, svp: 0, sr: 0, svr: 0, v0: v.v || 0, acc: 0, dustT: 0 })) };
@@ -133,7 +144,7 @@
   function update(st, dt, cam, puff, mobile) {
     if (!R || R.st !== st || !st.vehicles) return;
     const S = window.ISLE_SIM, w = st.world, maxD = mobile ? 110 : 170;
-    for (const k in R.kinds) { const K = R.kinds[k]; K.body.count = 0; K.wheels.forEach(m => { m.count = 0; }); K.n = 0; K.cutMesh.visible = false; if (K.barMesh) K.barMesh.visible = false; }
+    for (const k in R.kinds) { const K = R.kinds[k]; K.body.count = 0; K.wheels.forEach(m => { m.count = 0; }); K.n = 0; K.cutMesh.visible = false; K.barMesh.visible = K.needMesh.visible = false; }
     st.vehicles.forEach((v, i) => {
       const K = R.kinds[v.kind]; if (!K) return;
       const D = S.VEH[v.kind], P = R.pose[i];
@@ -178,12 +189,14 @@
       _m.compose(_p.set(v.x, v.y, v.z), _q, _s);
       if (V.cut && V.cut.id === v.id && v.alive) {
         K.cutMesh.matrix.copy(_m); K.cutMesh.matrixWorldNeedsUpdate = true; K.cutMesh.visible = true;
-        K.cutMesh.material.clippingPlanes[0].set(_p.set(0, -1, 0), V.cut.h).applyMatrix4(_m);   // 차 기준 높이 h 아래만 남김
-        if (K.barMesh) { const b = K.barMesh; b.matrix.copy(_m).multiply(_w.makeRotationY(P.steer * BAR.k).setPosition(BAR.px, 0, BAR.pz)); b.matrixWorldNeedsUpdate = true; b.visible = true; }   // 내 오토바이 핸들은 조향대로 꺾임
+        const b = K.barMesh; if (v.kind === "moto") _w.makeRotationY(P.steer * BAR.k).setPosition(BAR.px, 0, BAR.pz); else _w.makeRotationAxis(_p.fromArray(JW.n), P.steer * JW.k).setPosition(JW.C[0], JW.C[1], JW.C[2]);
+        b.matrix.copy(_m).multiply(_w); b.matrixWorldNeedsUpdate = true; b.visible = true;
+        const nd = K.needMesh, dl = DIAL[v.kind], kv = Math.min(1.03, Math.hypot(v.v, v.lat || 0) / dl.v); P.nd = (P.nd || 0) + (kv - (P.nd || 0)) * Math.min(1, dt * 7);   // 바늘은 조금 늦게 따라감
+        nd.matrix.copy(v.kind === "moto" ? b.matrix : _m).multiply(nd.userData.m0).multiply(_w.makeRotationZ(-(dl.a[0] + dl.a[1] * P.nd))); nd.matrixWorldNeedsUpdate = true; nd.visible = true;   // 내 핸들·운전대는 조향대로 꺾임(손과 같은 각)
       } else {
         const n = K.n++;
         K.body.setMatrixAt(n, _m);
-        K.body.setColorAt(n, v.alive ? _c.setRGB(1, 1, 1) : _c.setRGB(0.22, 0.2, 0.19));
+        K.body.setColorAt(n, v.alive ? _c.setRGB(1 - (v.id % 7) * 0.0105, 1, 1) : _c.setRGB(0.22, 0.2, 0.19));   // 빨강의 아주 작은 차이 = 얼룩 자리 번호(눈에 안 띔)
       }
       // 바퀴: 차체 출렁임은 빼고 땅에 붙어 있게(오토바이 누움은 같이)
       _e.set(P.gp, v.yaw, P.gr, "YXZ"); _q.setFromEuler(_e); _m.compose(_p.set(v.x, v.y, v.z), _q, _s);

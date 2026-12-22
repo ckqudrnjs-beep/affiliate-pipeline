@@ -61,3 +61,10 @@ All source files come from Poly Haven (CC0 1.0 Universal). Leaves were cut out, 
 | (같은 파일) | 야자 깃꼴 잎 | 우리가 코드로 그림(사진 아님) | 5락실 |
 
 License: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+## tex/veh — 탈것·마을 차 겉면 (2026-12-23)
+
+| 파일 | 쓰는 곳 | 출처 |
+|---|---|---|
+| `veh/{jeep,moto,truck}_c_{1024,512}.webp` | 색(그늘·먼지·흙·벗겨짐 포함). truck 의 알파 = 칠 몫(차마다 다른 색을 곱하는 자리) | 우리 코드로 구움(`tools/isle_veh_*.py`). 외부 사진·무늬 없음 |
+| `veh/{jeep,moto,truck}_n_{1024,512}.jpg` | 빨강 = 법선 x, 초록 = 거칠기, 파랑 = 법선 y | 위와 같음 |
