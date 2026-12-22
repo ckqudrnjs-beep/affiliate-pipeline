@@ -2747,8 +2747,8 @@ vec3 skPatC(vec3 p, float h, float pat, vec3 A, vec3 B, vec3 C, vec3 D) {
     float brush = skG(hz / 0.016 + uSkUp * (h / 0.22)) * 0.5 + skG(hz / 0.007 + uSkUp * (h / 0.09)) * 0.25;
     float band = sin(6.2832 * (h * 1.15 + dot(hz, vec3(0.65, 0.0, 0.76)) * 0.9 + 0.25 * skG(p / 0.35)));
     vec3 c = mix(A, C, smoothstep(0.15, 0.92, band + brush * 0.25) * 0.85);
-    c = mix(c, B, smoothstep(0.1, 0.88, -band - brush * 0.2) * 0.75);
-    return mix(c, D, smoothstep(0.55, 0.9, -band) * 0.35);
+    c = mix(c, B, smoothstep(0.1, 0.88, -band - brush * 0.2) * 0.45);
+    return mix(c, D, smoothstep(0.55, 0.9, -band) * 0.15);
   }
   if (pat < 6.5) {   // tiger: 유기적 호랑이 줄무늬(곡선 띠 + 끝이 가늘어지는 갈래)
     vec3 hz = p - uSkUp * h;
@@ -2853,8 +2853,8 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     sh.vertexShader = "varying vec3 vSkP, vSkN;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position; vSkN = normal;");
     sh.fragmentShader = SKIN_GLSL + sh.fragmentShader
       .replace("#include <color_fragment>", "#include <color_fragment>\nfloat skMetM = 0.0; vec3 skMetC = uSkC;\nif (uSkMsk > 0.5) { gSkW = clamp(diffuseColor.a * 2.008 - 1.008, 0.0, 1.0); diffuseColor.a = opacity; }\ndiffuseColor.rgb = isleSkin(diffuseColor.rgb, skMetM, skMetC);")
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.26, skMetM);")
-      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.86, skMetM);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.4, skMetM);")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.4, skMetM);")
       .replace("#include <opaque_fragment>", "if (skMetM > 0.01) outgoingLight += skMetalSheen(normalize(normal), normalize(vViewPosition), vSkP * uSkS, skMetC, skMetM);\n#include <opaque_fragment>");
   }
   // 몸 기하(쉬는 자세 좌표)에서 위 방향·키를 재서 얼룩 크기(약 20cm)와 헬멧 높이를 정함. 한 번 재서 기하에 기억
