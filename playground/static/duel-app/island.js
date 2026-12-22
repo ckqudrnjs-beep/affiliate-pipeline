@@ -52,12 +52,64 @@
   let soloDuelMap = (() => { let d = QS.get("dmap"); try { if (!d) d = localStorage.getItem("isleDuelMap"); } catch (e) {} return DUEL_MAP_NAME[d] ? d : "square"; })();
   let soloRule = (() => { let r = QS.get("rule"); try { if (r == null) r = localStorage.getItem("isleRule"); } catch (e) {} return S.RULE_NAME[r] ? r : ""; })();
   const pickVar = v => VAR_IDS.includes(v) ? v : VAR_IDS[Math.floor(Math.random() * VAR_IDS.length)];
-  // r2(12/16 비평 '34m 적이 어두운 벽돌에 묻힘'): 소금장터에서만 25m 밖 적을 더 또렷하게 — 테두리 빛 2.2→2.55, 밝기 +15%→+25%, 어깨·머리 윗면 빛 띠.
-  // 보는 사람과 적 사이 거리로만 정해짐(모든 사람에게 같음). 섬은 TOWN_LOOK.on = 0 이라 그대로.
-  const TOWN_LOOK = { on: 0 }, TOP_U = new Map();
-  function rigTop(rimU) { let u = TOP_U.get(rimU); if (!u) TOP_U.set(rimU, u = { value: 0 }); return u; }
-  // 12/22 재채점 '40m 적이 풀색에 묻혀 거의 안 보임': 섬에서도 켬(풀·나무 배경이 어수선해 세기 1.3). 40m 밖은 밝기·윗면 빛을 조금 더(70m 에서 최대) — 멀수록 몸이 몇 화소뿐이라 색 대비로만 보임
-  function farLook(rimU, liftU, cd) { const u = rigTop(rimU), K = TOWN_LOOK.on; if (!K) { u.value = 0; return; } const k = Math.min(1, Math.max(0, (cd - 25) / 5)) * K, k2 = Math.min(1, Math.max(0, (cd - 40) / 30)) * K; rimU.value += 0.35 * k + 0.4 * k2; liftU.value = 0.25 * k + 0.25 * k2; u.value = 0.32 * k + 0.25 * k2; }
+  // 12/22 재채점 '40~60m 적이 나무에 묻힘': 먼 병사를 밝히던 것(테두리 빛·밝기·윗면 빛)이 오히려 몸을 풀·나무와 같은 밝기로 만들고 흰 점으로 쪼갰음.
+  // → 반대로: 세상(땅·나무·집)은 멀수록 공기빛이 조금 끼고(HAZE_GLSL), 병사는 멀수록 명암이 모여 한 덩어리의 짙은 사람 꼴로 보임(FAR_GLSL).
+  // 사람 눈에서 떨어진 거리로만 정해지고 옷·팀·화질 단계와 무관(모두 같음). 결투장은 가까우므로 끔(FAR_U.x = 0).
+  const FAR_U = { value: null };   // x 세기(0 끔), y 짙은 덩어리의 밝기(선형), z 당겨 보기(조준경으로 크게 보이면 그만큼 가까운 것으로 침 → 옷·얼굴이 다시 보임)
+  const FAR_GLSL = "{ float fk = uFarT.x * smoothstep(11.0, 28.0, length(vViewPosition) * uFarT.z); if (fk > 0.0) { float lu = max(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)), 1e-4); outgoingLight *= mix(1.0, uFarT.y * (0.55 + 0.9 * lu / (lu + 0.09)) / lu, fk); } }\n#include <opaque_fragment>";
+  // 잎(ISLE_HAZE 2: 덤불·나무·야자·풀)은 어두운 속이 더 일찍 옅은 풀빛으로 뜸 → 짙은 덤불 앞의 짙은 병사가 안 묻힘(밝은 잎은 거의 그대로).
+  // 소금장터(ISLE_HAZE 3)는 그늘진 아스팔트·벽돌이 어두워 모든 재질의 어두운 곳을 조금 띄움
+  // 화면에 바로 그릴 때(톤매핑 됨)는 화면 색에서, 후처리 판에 그릴 때는 제곱근 색에서 섞음 → 두 경우 양이 같게
+  const HAZE_GLSL = `
+    #if defined(USE_FOG) && defined(ISLE_HAZE)
+      {
+      #ifdef TONE_MAPPING
+        vec3 hc = gl_FragColor.rgb, hf = fogColor; const float hk = 1.0;
+      #else
+        vec3 hc = sqrt(max(gl_FragColor.rgb, 0.0)), hf = sqrt(fogColor); const float hk = 0.9;
+      #endif
+      #if ISLE_HAZE == 2
+        hc += max(1.0 - hc, 0.0) * hf * vec3(0.125, 0.155, 0.095) * hk * smoothstep(8.0, 24.0, vFogDepth);
+      #elif ISLE_HAZE == 3
+        hc += max(1.0 - hc, 0.0) * hf * 0.10 * hk * smoothstep(9.0, 26.0, vFogDepth);
+      #endif
+        hc = mix(hc, hf, 0.11 * hk * smoothstep(12.0, 60.0, vFogDepth));
+      #ifdef TONE_MAPPING
+        gl_FragColor.rgb = hc;
+      #else
+        gl_FragColor.rgb = hc * hc;
+      #endif
+      }
+    #endif`;
+  function hazeWorld(root, town) {   // 섬·마을 재질에만 표시를 달아 둠(병사·차·총·하늘은 그대로)
+    if (!THREE.ShaderChunk.fog_fragment.includes("ISLE_HAZE")) THREE.ShaderChunk.fog_fragment += HAZE_GLSL;
+    root.traverse(o => { for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) if (m.fog && !m.transparent && !(m.defines && m.defines.ISLE_HAZE)) { m.defines = Object.assign({}, m.defines, { ISLE_HAZE: m.alphaTest > 0 ? 2 : town ? 3 : 1 }); m.needsUpdate = true; } });
+  }
+  // MSAA 폰: 잎 카드의 딱딱한 알파 잘림을 표본 덮임(alpha to coverage)으로 → 잎 끝이 계단 대신 부드럽게. 무늬가 줄어드는 먼 잎은 알파를 조금 키워 성겨지지 않게
+  const LEAF_AA = `{ float la = diffuseColor.a; vec2 lt = vMapUv * vec2(textureSize(map, 0)); vec2 lx = dFdx(lt), ly = dFdy(lt);
+    la *= 1.0 + 0.16 * clamp(0.5 * log2(max(max(dot(lx, lx), dot(ly, ly)), 1.0)), 0.0, 4.0);
+    diffuseColor.a = clamp((la - 0.42) / max(fwidth(la), 0.05) + 0.5, 0.0, 1.0); if (diffuseColor.a < 0.04) discard; }`;
+  function leafAA(root) {
+    const seen = new Set();
+    root.traverse(o => { for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
+      const L = m.userData && m.userData.patches; if (seen.has(m) || !L || !m.map || !(m.alphaTest > 0) || m.transparent || m.alphaToCoverage) continue; seen.add(m);
+      L.push({ key: "leafAA", fn: sh => {
+        const f = sh.fragmentShader; sh.fragmentShader = (f.includes("#include <alphatest_fragment>") ? f.replace("#include <alphatest_fragment>", LEAF_AA) : f.replace(/\{ float ld = [^\n]*discard; \}/, LEAF_AA)).replace("#include <opaque_fragment>", "gl_FragColor = vec4(outgoingLight, diffuseColor.a);");
+      } });
+      m.alphaToCoverage = true; m.needsUpdate = true;
+    } });
+  }
+  function farTone(root, skip) {   // 병사 몸·장비 재질에 덧붙임(총·표시·그림자 원은 빼고, 한 재질에 한 번)
+    root.traverse(o => {
+      const m = o.material; if (!o.isMesh || !m || !m.isMeshStandardMaterial || m.transparent || m.userData._far) return;
+      for (let q = o; q; q = q.parent) if (q === skip) return;
+      m.userData._far = 1; const f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey.bind(m), key = k0();
+      m.onBeforeCompile = (sh, r) => { f0.call(m, sh, r); sh.uniforms.uFarT = FAR_U; sh.fragmentShader = "uniform vec3 uFarT;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", FAR_GLSL); };
+      m.customProgramCacheKey = () => key + "|far1"; m.needsUpdate = true;
+    });
+  }
+  // 12/22 '6~12m 병사 다리·어깨에 흰 점 테두리': 흰빛을 더하지 않고 옷 색을 띤 은은한 빛으로 넓게, 빛 띠가 두 점보다 좁아지는 거리에서는 스스로 사라짐
+  const RIM_GLSL = "{ float nv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0); float frn = pow(1.0 - nv, 2.2) * (1.0 - smoothstep(0.08, 0.30, fwidth(nv))); outgoingLight += (diffuseColor.rgb * 1.5 + 0.012) * uRimC * frn * 0.55 * uRim; }\n#include <opaque_fragment>";
   const RIM_C = { value: null };   // 적 테두리 빛 색·세기(변형마다: 어두운 새벽·비안개에서도 30m 적이 보이게)
   const FOG_CAP = 0.0068;          // 안개 위 한도: 120m 에서 물체가 반쯤(≈50%) 보임(가장 낮은 단계·비안개 모두)
   let started = false, inMatch = false, assetsReady = false, startingMatch = false, bg3dReady = false, botsOn = QS.get("bots") !== "0";
@@ -394,9 +446,9 @@ ${orig}
     // 첫 화면 페인트 이후 WebGL 초기화 및 필수 모델(총·병사만; 차는 뒤에서/필요한 맵에서만) 비동기 불러오기
     requestAnimationFrame(() => setTimeout(() => {
       if (Q.ultra && !MOBILE) installUltraPCSS();
-      renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT || STRONG_PHONE, powerPreference: "high-performance" });   // 12/21 비평 '폰 화면이 계단처럼 깨짐': 센 폰(8코어·메모리 8GB)은 계단 방지(MSAA) 켬 — 폰 GPU는 칸 단위라 값이 싸고, 느려지면 자동 해상도가 받쳐 줌
+      renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT || AA_PHONE, powerPreference: "high-performance" });   // 폰은 AA_PHONE 만 계단 방지(MSAA)
       setupContextRecovery($("c"));
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q_PR[Math.min(Q.lv, 4)]));   // 폰 시작 2단계(자동 화질이 오르내림)
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, basePR()));   // 폰 시작 2단계(자동 화질이 오르내림)
       renderer.setSize(innerWidth, innerHeight, false);
       renderer.debug.checkShaderErrors = QS.get("debug") === "1";   // 12/16 BK '플래그십 폰도 초반 렉': 그림자 판 오류 검사가 판마다 셰이더 번역을 기다리게 해서(폰 수백 ms) 평소엔 끔
       renderer.localClippingEnabled = true;   // 내 지프 위쪽 자르기(island-veh cut)
@@ -454,6 +506,10 @@ ${orig}
   // ?q=low|high|auto 또는 localStorage 'isleQ'. 자동 시험 브라우저(webdriver)는 사진이 바뀌지 않게 '높음' 고정(?q=auto 면 자동).
   const Q_PR = MOBILE ? [1.25, 1.0, 0.9, 0.8, 0.8] : [1.25, 1.0, 0.85, 0.8, 0.8];   // 12/14 BK '폰 렉 심함': 폰 가장 낮음도 0.8(12/14 BK: 0.5·0.65 는 화면이 뭉개짐 → 해상도는 안 내리고 다른 걸 줄임)
   const Q = { mode: "auto", cap: 0, capBad: 0, lastDraw: 0, lv: MOBILE ? 2 : 0, qStart: 0, drs: 1, ft: [], good: 0, bad: 0, block: -1, blockT: 0, noPost: false, ultra: false, uft: [], ubad: 0 };
+  // 12/22 재채점 '폰 3D가 계단처럼 깨짐': 폰은 다른 효과보다 해상도를 먼저 올림. 아래는 CSS 1점당 그리는 점 수(0번 = 단계 기본값 그대로).
+  // 0~2단계에서만 쓰고(3·4단계·아주 낮음·30fps 고정은 예전과 똑같음), 느려지면 가장 먼저 되돌려 줌. phoneRes 참고
+  const RES = [0, 1.05, 1.2, 1.4, 1.6, 1.75];
+  Object.assign(Q, { rs: 0, rBad: 0, ban: 99, banT: 0, banN: 0, chT: 99, tri: "", m0: 0 });
   const PF = { h: null, n: 0, sum: 0, sent: false, skip: true };   // 12/22 기기별 속도 기록(아래 '기기별 속도 기록' 참고). 판 시작 때 pfReset 이 먼저 불리므로 여기서 만든다
   (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; if (m === "ultra" && MOBILE) m = "auto"; /* 폰은 최상을 못 씀 → 기본(자동) */ Q.mode = m === "low" || m === "high" || m === "min" ? m : "auto"; if (m === "ultra") { Q.mode = "high"; Q.ultra = true; Q.ultraSh = true; Q.ultraPref = true; } /* 12/17 PC 최상: 보이는 것만 더함(안개·시야·계산은 높음과 같음). 폰은 높음 */ if (Q.mode === "low") Q.lv = 3; if (Q.mode === "min") { Q.lv = 2; Q.cap = 30; } if (Q.mode === "high") Q.lv = 0;
     // 12/14 BK '폰 렉 심함': 지난 판에 느렸던 폰(isleWeak)·메모리 적은 폰은 낮은 단계에서 시작, 30fps 로 묶였던 폰은 다시 묶고 시작
@@ -475,10 +531,29 @@ ${orig}
   if (!MOBILE && Q.mode === "auto") { try { if (localStorage.getItem("isleCap") === "1") { Q.lv = 4; Q.qStart = 4; Q.cap = 30; } } catch (e) {} }
   // 12/19 BK '사양 낮은 컴퓨터는 안 될 듯(30~40 오락가락 끊김)': 옛 인텔 내장 그래픽(HD·UHD, Iris·Arc 제외)은 처음부터 가장 낮은 단계 + 30fps 고정으로 시작 → 숫자는 낮아도 고르게(끊김 없음). 설정에서 화질을 고르면 풀림. 게임 계산은 그대로라 공정
   if (!MOBILE && (Q.mode === "auto" || Q.mode === "low") && /intel/i.test(Q.gpu || "") && /\b(u?hd) graphics\b/i.test(Q.gpu || "") && !/iris|arc/i.test(Q.gpu || "")) { Q.lv = 4; Q.qStart = 4; Q.cap = 30; Q.oldGpu = 1; }   /* 12/19 낮음을 골라도 옛 내장그래픽은 가장 가볍게 */
-  const STRONG_PHONE = MOBILE && Q.mode === "auto" && (navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 0) >= 8 && !/[?&]aa=0/.test(location.search);
+  // 계단 방지(MSAA)를 켤 폰: 센 안드로이드(8코어·메모리 8GB) + A12 칩 이상 아이폰·아이패드(iOS 17 은 A12 부터, iPadOS 26 도 A12 부터 깔림 — 아이폰은 메모리 값을 안 알려 줘서 OS 판으로 봄).
+  // 폰 GPU 는 칸 단위로 그려 MSAA 값이 쌈. 다만 후처리 판을 거치면 그 이점이 사라지고 MSAA 도 꺼지므로, 이런 폰은 후처리 대신 해상도를 올림. ?aa=0|1 은 시험용
+  const AA_PHONE = (() => {
+    if (!MOBILE || Q.mode === "low" || Q.mode === "min" || Q.lv > 2) return false;
+    const q = /[?&]aa=([01])/.exec(location.search); if (q) return q[1] === "1";
+    if ((navigator.hardwareConcurrency || 0) >= 8 && (navigator.deviceMemory || 0) >= 8) return true;
+    const ua = navigator.userAgent, ip = /iPhone OS (\d+)_/.exec(ua), v = /Version\/(\d+)/.exec(ua);
+    if (ip) return +ip[1] >= 17;
+    return /iPad|Macintosh/.test(ua) && navigator.maxTouchPoints > 1 && !!v && +v[1] >= 26;
+  })();
+  const RES_TOP = AA_PHONE ? 5 : 4;
+  function resStart() {   // 지난 판에 버틴 해상도에서 시작(없으면 센 폰 1.2, 나머지는 예전과 같은 0.9)
+    if (!MOBILE || Q.lv > 2 || Q.cap) return 0;
+    if (Q.mode === "high") return AA_PHONE ? 4 : 0;
+    if (Q.mode === "low" || Q.mode === "min") return 0;
+    let v = null; try { v = localStorage.getItem("isleRs"); } catch (e) {}
+    return v == null || !(+v >= 0) ? (AA_PHONE ? 2 : 0) : Math.min(RES_TOP, +v | 0);
+  }
+  Q.rs = resStart();
   const isLowDev = () => !!(Q.oldGpu || (MOBILE && Q.lv >= 4));   // 12/19 10차 3번: 약한 기기(옛 내장그래픽 · 폰 가장 낮음) 전용 경량화 조건
   const KIDS = Q.mode === "min";   // 아주 낮음(12/15 BK '해상도로만 낮출 수 있어? 품질 많이 떨어짐'): 그림은 폰 기본(2단계)과 같고 해상도 1.0, 가벼움은 30fps 고정으로만
-  function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q.ultra ? 2 : Q_PR[Math.min(Q.lv, 4)]) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ /* 12/20 BK '노트북을 HDMI 로 큰 모니터에 연결하니 많이 느림': 그릴 점 수에 상한(노트북 화면 1080p 정도). 큰·고해상도 화면에서만 걸리고, 글자·단추(HTML)는 그대로 또렷 */ { const css = Math.max(1, innerWidth * innerHeight), mp = (Q.ultra ? 4.2 : [2.4, 2.2, 2.0, 1.7, 1.4][Math.min(Q.lv, 4)]) * 1e6 * Math.max(0.6, Q.drs * Q.drs); pr = Math.max(0.45, Math.min(pr, Math.sqrt(mp / css))); } if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
+  const basePR = () => MOBILE && Q.lv <= 2 ? Math.max(Q_PR[Q.lv], RES[Q.rs]) : Q_PR[Math.min(Q.lv, 4)];
+  function applyPR() { let pr = Math.min(window.devicePixelRatio || 1, KIDS ? 1.0 : Q.ultra ? 2 : basePR()) * Q.drs; pr = Math.max(Math.min(window.devicePixelRatio || 1, 0.7), pr); /* 0.7 밑으로는 안 내림(글자·적이 뭉개짐) */ /* 12/20 BK '노트북을 HDMI 로 큰 모니터에 연결하니 많이 느림': 그릴 점 수에 상한(노트북 화면 1080p 정도). 큰·고해상도 화면에서만 걸리고, 글자·단추(HTML)는 그대로 또렷 */ { const css = Math.max(1, innerWidth * innerHeight), mp = (Q.ultra ? 4.2 : [2.4, 2.2, 2.0, 1.7, 1.4][Math.min(Q.lv, 4)]) * 1e6 * Math.max(0.6, Q.drs * Q.drs); pr = Math.max(0.45, Math.min(pr, Math.sqrt(mp / css))); } if (Math.abs(renderer.getPixelRatio() - pr) > 0.001) renderer.setPixelRatio(pr); }
   function applyQuality() {
     if (!renderer) return;
     applyPR();
@@ -491,14 +566,14 @@ ${orig}
       const SR = (MOBILE ? [40, 40, 34, 28, 28] : [60, 60, 50, 40, 40])[Q.lv];   // 그림자 그리는 범위(반경 m): 낮은 단계는 좁게(맵 한 칸이 덜 커지게)
       const c = sun.shadow.camera; if (c.right !== SR) { Object.assign(c, { left: -SR, right: SR, top: SR, bottom: -SR }); c.updateProjectionMatrix(); }
     }
-    Q.noPost = MOBILE ? Q.lv >= 2 : Q.lv >= 3;   // 폰은 2단계부터 후처리(화면 한 번 더 그리기) 끔
+    Q.noPost = MOBILE ? Q.lv >= 2 || AA_PHONE : Q.lv >= 3;   // 폰은 2단계부터 후처리(화면 한 번 더 그리기) 끔 · MSAA 폰은 늘 끔(켜면 계단이 되살아남)
     // 2단계부터 풀·덤불 거리와 먼 경치를 줄이고 안개를 조금 짙게(먼 칸이 덜 튀어 보이게)
     const low4 = (MOBILE || Q.oldGpu) && Q.lv >= 4;   // 12/19 옛 내장그래픽 PC·아주 낮음도 폰 가장 낮음처럼   // 폰 가장 낮음: 풀·덤불·먼 칸을 더 줄이고 안개로 가림
     // '아주 낮음'(KIDS, 12/14 BK: 테스터 폰이 보급형 키즈폰): 풀·덤불은 가까이만, 해상도는 그대로 0.8(멀리 보이는 거리·안개는 가장 낮음과 같게: 먼 적을 못 보는 불공정 없게)
     if (vis && vis.setDist) vis.setDist(low4 ? 0.42 : ([1, 1, 0.85, 0.7, 0.55][Q.lv] || 0.55), low4 ? 150 : ([0, 0, 0, 260, 190][Q.lv] || 0));
     if (vis && vis.fog) { vis.fogQ = low4 ? 1.9 : ([1, 1, 1, 1.25, 1.55][Q.lv] || 1); if (vis.fogBase && inMatch) scene.fog.density = Math.min(FOG_CAP, vis.fogBase * vis.fogQ); }
   }
-  function setLv(lv) { Q.lv = lv; Q.good = Q.bad = 0; applyQuality(); }   // 내릴 때는 지금 해상도 배율을 그대로 둠(단계를 내렸는데 화면이 오히려 선명해지지 않게)
+  function setLv(lv) { Q.lv = lv; Q.good = Q.bad = 0; if (lv > 2) Q.rs = 0; applyQuality(); }   // 내릴 때는 지금 해상도 배율을 그대로 둠(단계를 내렸는데 화면이 오히려 선명해지지 않게)
   // 12/17 PC 최상: 중간 fps 가 45 아래인 구간이 2번 연속이면 한 판 내내 '높음'으로 내림(되돌아가지 않음) + 12/19 5차: 1회 작은 알림
   function ultraWatch(dt) {
     if (Q.ultraLock) return;
@@ -515,6 +590,32 @@ ${orig}
       }
     } else Q.ubad = 0;
   }
+  // 12/22 폰 해상도 올림·내림(0~2단계). 1초마다 불림, true = 이번 1초는 여기서 끝(아래 예전 규칙으로 안 감)
+  //  올림: 4초(높은 칸은 6초) 넉넉하면 한 칸. 60Hz 화면은 여유가 숫자로 안 보이므로 '올려 보고 느려지면 되돌림' — 느려져 되돌린 칸은 4분, 두 번째부터는 판 내내 다시 안 해 봄.
+  //    90·120Hz 화면은 60 위에서도 재 봄: 올린 뒤 그림 수가 5분의 1 넘게 줄면 되돌리고 2분 쉼(매끄러움을 해상도와 바꾸지 않게).
+  //  내림: 2초 연속 느리면 한 칸, 많이 느리면 한 번에 기본값까지. 해상도를 다 돌려준 뒤에도 느릴 때만 예전 규칙(움직이는 해상도 → 단계)이 이어받음
+  function setRes(rs, tri) { Q.rs = rs; Q.tri = tri; Q.chT = 0; Q.good = Q.rBad = 0; applyPR(); if (!tri) saveRes(); }
+  function saveRes() { try { localStorage.setItem("isleRs", String(Math.max(Q.rs, AA_PHONE ? 1 : 0))); } catch (e) {} }   // 다음 판 시작 값(10초 버틴 칸 또는 내려온 칸)
+  function phoneRes(fps, mean) {
+    Q.chT++; if (Q.banT > 0 && --Q.banT <= 0) Q.ban = 99;
+    const tri = Q.chT <= 8 ? Q.tri : "", late = fps < 50 || mean < 54, slow = late || (tri === "rs" && mean < Q.m0 * 0.8);
+    if (slow && (Q.rs > 0 || tri === "lv")) {
+      Q.good = 0;
+      if (++Q.rBad < 2 && mean >= 35) return true;
+      if (!tri && Q.chT < 3 && mean >= 35) return true;
+      const again = tri && late ? (++Q.banN > 1 ? 1e9 : 240) : tri ? 120 : 90;   // 올려 보다 느려짐 · 매끄러움이 줄어듦 · 나중에 느려짐(열·싸움)
+      if (tri === "lv") { Q.ban = -1; Q.banT = again; Q.tri = ""; Q.chT = Q.rBad = 0; setLv(Q.lv + 1); return true; }   // 방금 올린 단계 탓 → 단계만 되돌림
+      Q.ban = Q.rs; Q.banT = again; setRes(tri || mean >= 42 ? Q.rs - 1 : 0, ""); return true;
+    }
+    if (!slow) Q.rBad = 0;
+    if (Q.chT === 10 && !slow) saveRes();
+    if (fps <= 57 || Q.drs < 1) return false;
+    const next = Q.rs + 1, more = next <= RES_TOP && RES[next] <= (window.devicePixelRatio || 1) + 0.2;
+    if (!more && Q.ban > 0) return false;   // 해상도가 꼭대기 → 이제 다른 효과(단계)를 올려도 됨
+    if (Q.ban <= next) { Q.good = 0; return true; }   // 여유 없는 폰: 해상도도 단계도 그대로
+    if (++Q.good >= (Q.rs >= 3 ? 6 : 4)) { Q.m0 = mean; setRes(next, "rs"); }
+    return true;
+  }
   function autoQuality(dt) {
     if (Q.ultra) ultraWatch(dt);
     if (Q.mode !== "auto" || !inMatch || document.hidden || Q.cap) { Q.ft.length = 0; return; }
@@ -524,7 +625,8 @@ ${orig}
     let sum = 0; for (const x of Q.ft) sum += x;
     if (sum < 1) return;
     const sorted = Q.ft.slice().sort((a, b) => a - b), med = sorted[Math.floor(sorted.length * 0.75)], fps = 1 / Math.max(1e-3, med);   // 느린 쪽 1/4 경계값: 가끔 튀는 한 장(쓰레기 수거 등)엔 안 흔들리고, 12/19 BK 테스터 옛 내장 그래픽 노트북 'FPS 30~70 출렁임'(가운데값은 50~57이라 화질이 안 내려갔음)은 잡음
-    Q.ft.length = 0;
+    const mean = Q.ft.length / sum; Q.ft.length = 0;
+    if (MOBILE && Q.lv <= 2 && phoneRes(fps, mean)) return;
     if (fps < (MOBILE ? 48 : 50)) {
       Q.good = 0;
       if (Q.drs > 0.76 && fps > 30) { Q.drs = Math.max(0.75, Q.drs - 0.125); applyPR(); return; }   // 조금 느림: 해상도만 살짝
@@ -539,7 +641,7 @@ ${orig}
       if (++Q.good >= 4) {
         Q.good = 0;
         if (Q.drs < 1) { Q.drs = Math.min(1, Q.drs + 0.125); applyPR(); }
-        else if (Q.lv > 0 && Q.lv - 1 !== Q.block) setLv(Q.lv - 1);
+        else if (Q.lv > 0 && Q.lv - 1 !== Q.block) { setLv(Q.lv - 1); if (MOBILE && Q.lv < 2) { Q.tri = "lv"; Q.chT = 0; } }
       }
     } else { Q.good = 0; Q.bad = 0; }
   }
@@ -1076,7 +1178,7 @@ ${orig}
     }
     xpLastHit = {}; xpAssists = 0; xpRevives = 0;
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
-    deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = ""; pfReset();
+    deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = ""; pfReset(); Q.ban = 99; Q.banT = Q.banN = 0;
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
     const dmObj = st.duel ? S.duelMapOf(st) : null;
@@ -1087,7 +1189,9 @@ ${orig}
     sun.position.copy(vis.sunDir).multiplyScalar(120);
     { const L = vis.look; hemi.color.set(L.sky); hemi.groundColor.set(L.gnd); hemi.intensity = L.hemiI; sun.color.set(L.sun); sun.intensity = L.sunI; fillL.color.set(L.fill); fillL.intensity = L.fillI; renderer.toneMappingExposure = L.exp;
       (RIM_C.value || (RIM_C.value = new THREE.Vector3())).set(L.rim[0], L.rim[1], L.rim[2]).multiplyScalar(L.rimK); }
-    TOWN_LOOK.on = st.duel ? 0 : vis.town ? 1 : 1.3; if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });   // r2: 소금장터 먼 적 강조(결투 모드에선 가까우므로 끔)
+    (FAR_U.value || (FAR_U.value = new THREE.Vector3())).set(st.duel ? 0 : 1, 0.027, 1); if (!st.duel) hazeWorld(vis.root, !!vis.town);
+    if (AA_PHONE) leafAA(vis.root);
+    if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });
     for (const f of st.fighters) addFighterVis(f);
     // 12/19 10차: 판 시작 멈춤 제거 — 가까운 줍는 물건만 먼저 만들고(약한 기기 24m / 일반 75m), 먼 물건은 가까워질 때 프레임당 2개씩 지연 생성
     const pR0 = isLowDev() ? 24 : 75;
@@ -1194,6 +1298,7 @@ ${orig}
         if (rig.iceCage) rig.iceCage.visible = false;
         for (const c of rig.group.children) if (c.isMesh && /Sphere|Capsule/.test(c.geometry.type)) { c.visible = false; c.castShadow = false; }   // 맞음 판정용 상자는 그리지 않음(판정은 시뮬레이션)
         if (!dressSoldier(rig, f.id, teamCol(f), f)) addBotGear(rig, f.id);
+        farTone(rig.group, rig.weaponAnchor);
         // 머리 위 작은 색 표시(멀리서도 '사람'으로 읽히게). 팀전이면 팀 색
         const mk = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: teamCol(f) }));
         mk.scale.y = 1.5; mk.position.y = 2.25; rig.group.add(mk); fv.marker = mk;
@@ -3354,7 +3459,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       setHip();
       if (solT.length === 4 && solS.length === 4) { _hp.y += Math.max(-0.12, Math.min(0.16, lowSole(solS) - lowSole(solT))); setHip(); }
     };
-    const mats = [], rimU = { value: 1 }, liftU = { value: 0 };
+    const mats = [], rimU = { value: 1 };
     const fCos = f ? cosOf[f.id] : cosOf[ME], fMet = !!(fCos && fCos.suit && fCos.suit.pat === "metal");
     let ref = null; const skU = skinUniforms(body, 0.09, fCos), sbU = soldierFormUni(body);   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
     body.traverse(o => {
@@ -3363,8 +3468,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
       m.roughness = 0.82; m.metalness = 0;
       if (!m.normalMap) { m.normalMap = soldierClothNorm(); m.normalScale = new THREE.Vector2(0.55, 0.55); }   // 12/19 군복 천 주름·봉제선 법선맵(삼각형 +0)
       if (envMap && fMet) { m.envMap = envMap; m.envMapIntensity = 1.15; }
-      m.onBeforeCompile = sh => { skinShader(sh, skU); soldierFormHook(sh, sbU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.uniforms.uTop = rigTop(rimU); sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC; uniform float uTop;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift + vec3(1.0, 0.96, 0.88) * pow(clamp(normalize(normal).y, 0.0, 1.0), 2.0) * uTop; }\n#include <opaque_fragment>"); };
-      m.customProgramCacheKey = () => "soldierRimMskV4" + (sbU ? "|form2" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
+      m.onBeforeCompile = sh => { skinShader(sh, skU); soldierFormHook(sh, sbU); sh.uniforms.uRim = rimU; sh.uniforms.uRimC = RIM_C; sh.fragmentShader = "uniform float uRim; uniform vec3 uRimC;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", RIM_GLSL); };
+      m.customProgramCacheKey = () => "soldierRimMskV5" + (sbU ? "|form2" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -3460,9 +3565,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const fight = !f || !f.ai || f.ai.state === "fight";
       ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
       body.updateMatrixWorld(true);
-      G.getWorldPosition(_v); const cd = _v.distanceTo(camera.position);
-      if (st && st.duel) { rimU.value = 0; liftU.value = 0; rigTop(rimU).value = 0; }
-      else { rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd); }
+      rimU.value = st && st.duel ? 0 : 1;
       G.getWorldQuaternion(_gq); _ax.set(1, 0, 0).applyQuaternion(_gq);
       const rlOn = !!(f && f.reloadT > 0 && gunVisible && !rig.sit);
       const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
@@ -3664,7 +3767,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const body = window.THREE_EXT.SkeletonUtils.clone(SOLDIER.scene);
       const pairs = [], hips = [], mats = [], own = {};
       let handR = null, head = null, chest = null, armL = null, armR = null, waist = null;
-      const tone = UNIFORM_TONE[id % 3], LIFT = 1.75, rimU = { value: 1 }, liftU = { value: 0 };   // liftU: 30m 넘으면 군복을 밝혀 몸이 보이게   // 테두리 빛 세기(15m 넘으면 1.5배)   // 회색 그림(평균 0.55)을 곱하므로 그만큼 올림
+      const tone = UNIFORM_TONE[id % 3], LIFT = 1.75, rimU = { value: 1 };   // LIFT: 회색 그림(평균 0.55)을 곱하므로 그만큼 올림
       body.traverse(o => {
         if (o.isBone) {
           const n = o.name.replace(/_\d+$/, ""), b = src[n];   // 몸통·머리 두 뼈대가 한 파일에 있어 뒤쪽은 이름 끝에 _1 이 붙음
@@ -3685,7 +3788,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
             else if (k === "belt") { m.map = null; m.color.set("#35331f"); }                     // 짙은 탄띠(올리브 옷과 대비)
             else if (k === "skin") m.color.set(SKIN_TINT[(id * 3 + 1) % 4]);
             // 15m 넘어서도 몸 윤곽이 읽히게 약한 테두리 빛(프레넬)
-            if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.uniforms.uTop = rigTop(rimU); sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC; uniform float uTop;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift + vec3(1.0, 0.96, 0.88) * pow(clamp(normalize(normal).y, 0.0, 1.0), 2.0) * uTop; }\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "soldierRim6"; }
+            if (k !== "skin") { m.onBeforeCompile = sh => { sh.uniforms.uRim = rimU; sh.uniforms.uRimC = RIM_C; sh.fragmentShader = "uniform float uRim; uniform vec3 uRimC;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", RIM_GLSL); }; m.customProgramCacheKey = () => "soldierRim7"; }
           }
           o.material = own[k]; o.castShadow = true; o.frustumCulled = false;
         }
@@ -3715,9 +3818,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
         const fight = !f || !f.ai || f.ai.state === "fight";
         ready += ((gunVisible && !fight ? 1 : 0) - ready) * Math.min(1, dt * 7);
         body.updateMatrixWorld(true);
-        rig.group.getWorldPosition(_v); const cd = _v.distanceTo(camera.position);
-        if (st && st.duel) { rimU.value = 0; liftU.value = 0; rigTop(rimU).value = 0; }
-        else { rimU.value = cd > 30 ? 2.2 : cd > 15 ? 1.5 + 0.7 * Math.max(0, (cd - 25) / 5) : 1 + 0.5 * Math.max(0, (cd - 10) / 5); liftU.value = 0.15 * Math.min(1, Math.max(0, (cd - 25) / 5)); farLook(rimU, liftU, cd); }
+        rimU.value = st && st.duel ? 0 : 1;
         const rlOn = !!(f && f.reloadT > 0 && gunVisible);
         const rlP = rlOn ? Math.sin(f.reloadT * 4.5) : 0;
         if (armL && armR) {
@@ -4334,23 +4435,17 @@ vec3 sbForm(vec3 c, vec3 c0) {
     parent.add(root);
     return root;
   }
-  const FORE = { x: 0.004, y: -0.029, al: [0.66, -0.2, -0.72], pa: [0.4, 0.92, 0.05] };   // 왼손 받침: 총 단면 가운데·밑면에서 떨어진 자리, 손가락 방향, 손바닥이 보는 쪽
-  // 총 그룹 안 좌표로 z 근처 단면의 [왼쪽 x, 오른쪽 x, 밑 y, 위 y]
-  function gunBox(g, z, hz) {
-    const b = [9, -9, 9, -9], p = new THREE.Vector3(), q = new THREE.Vector3(), m = new THREE.Matrix4(); g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert();
-    const put = v => { if (v.x < b[0]) b[0] = v.x; if (v.x > b[1]) b[1] = v.x; if (v.y < b[2]) b[2] = v.y; if (v.y > b[3]) b[3] = v.y; };
-    g.traverse(o => {
-      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
-      const a = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : a.count; m.copy(inv).multiply(o.matrixWorld);
-      const at = i => p.fromBufferAttribute(a, ix ? ix.getX(i) : i).applyMatrix4(m);
-      for (let i = 0; i + 2 < n; i += 3) for (let k = 0; k < 3; k++) {   // 긴 면은 꼭짓점이 멀리 있으므로 모서리가 단면을 지나는 점도 잼
-        at(i + (k + 1) % 3); q.copy(p); at(i + k);
-        if (Math.abs(p.z - z) < hz) put(p);
-        if ((p.z - z) * (q.z - z) < 0) put(p.lerp(q, (z - p.z) / (q.z - p.z)));
-      }
-    });
-    return b[1] > b[0] ? b : null;
-  }
+  // 12/22 BK '총열에 손이 왜 완벽하게 안 붙지?': 손가락 각도 하나를 여섯 총이 같이 쓰니 손끝만 닿고 손바닥이 떴음 → 총마다 표면을 재서 맞춘 값.
+  // p = 쥐는 자리, al = 손가락 방향, pa = 손바닥이 보는 쪽, f = 손가락 넷의 마디 굽힘, tr = 엄지 세 마디. 총 모양이 바뀌면 tools/isle_grip_fit.mjs 로 다시 잼
+  const LEFT_GRIP = {
+    rifle: { p: [0.0393, -0.0045, -0.3145], al: [0.824, -0.301, -0.479], pa: [0.343, 0.939, 0], f: [[1.23, 0.12, 1.08], [1.45, 0.28, 0.54], [1.45, 0.56, 0.08], [1.45, 0.6, 0.08]], tr: [[0.2, -0.9, 0], [0.2, -0.2, 0], [0, -0.1, 0]] },
+    smg: { p: [0.0415, 0.0167, -0.2013], al: [0.921, -0.187, -0.343], pa: [0.199, 0.98, 0], f: [[1.39, 0.52, 0.08], [1.45, 0.68, 0.08], [1.45, 0.72, 0.08], [1.45, 0.7, 0.08]], tr: [[-0.1, 0.6, 0], [0.7, -0.5, 0], [0.6, -0.25, 0]] },
+    battle: { p: [0.0372, 0.0095, -0.285], al: [0.824, -0.301, -0.479], pa: [0.343, 0.939, 0], f: [[1.19, 0.12, 1.1], [1.45, 0.12, 1.1], [1.45, 0.58, 0.08], [1.45, 0.64, 0.08]], tr: [[0.2, -0.9, 0], [0, -0.1, 0], [0, -0.05, 0]] },
+    carbine: { p: [0.0492, -0.1326, -0.2098], al: [0.78, -0.158, -0.605], pa: [0.199, 0.98, 0], f: [[1.45, 0.52, 0.08], [1.45, 0.74, 0.08], [1.45, 1.04, 0.08], [1.45, 1.54, 0.08]], tr: [[0.5, -0.1, 0], [0.7, -0.3, 0], [0.1, -0.15, 0]] },
+    shotgun: { p: [0.0413, -0.0151, -0.3195], al: [0.921, -0.187, -0.343], pa: [0.199, 0.98, 0], f: [[1.37, 0.12, 1.1], [1.45, 0.6, 0.38], [1.45, 0.72, 0.08], [1.45, 0.58, 0.08]], tr: [[-0.2, -0.9, 0], [0.4, -0.3, 0], [0, -0.15, 0]] },
+    sniper: { p: [0.0664, -0.1028, -0.3651], al: [0.921, -0.187, -0.343], pa: [0.199, 0.98, 0], f: [[1.27, 0.12, 1.1], [1.45, 0.4, 0.08], [1.45, 0.5, 0.08], [1.45, 0.5, 0.08]], tr: [[-0.1, -0.5, 0], [0.6, -0.4, 0], [0, -0.2, 0]] },
+  };
+  for (const id of Object.keys(LEFT_GRIP)) HAND_POSE["fore_" + id] = { f: LEFT_GRIP[id].f, tr: LEFT_GRIP[id].tr, sp: HAND_POSE.fore.sp };
   // 기존 모델의 팔(남색)은 떼고, 손이 있던 자리에 우리 팔을 붙임. 총구 끝은 실제 총 끝 꼭짓점으로 계산
   function rebuildArms(g, id) {
     const old = [];
@@ -4384,10 +4479,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (hd.left && HANDGUN[id]) { const rh = hands.find(o => !o.left); if (rh) { h.copy(rh.hand).add(new THREE.Vector3(-0.006, -0.006, -0.008)); e.copy(h).add(new THREE.Vector3(-0.12, -0.2, 0.2)); } }   // 권총: 왼손이 오른손 아래를 받치는 두 손 자세
       if (getFpRig()) {   // 뼈대 팔: 손 자리에 표식만 두고, 매 프레임 진짜 팔이 이 표식을 잡음
         const pg = hd.left && HANDGUN[id];
-        if (hd.left && !pg) {   // 12/22 BK '왼쪽 총을 잡은 손모양이 이상해': 주먹이 총 옆에 떠 있었음 → 그 자리 총 단면을 재서 바로 밑에 손바닥을 대고, 손가락은 비스듬히 밑을 지나 오른쪽을 감고 엄지는 왼쪽 옆면을 따라 앞으로
-          const b = gunBox(g, h.z, 0.03); if (b) { h.x = (b[0] + b[1]) / 2 + FORE.x; h.y = (fo && Math.abs(b[2] - fo.y) > 0.03 ? fo.y : b[2]) + FORE.y; }   // 덮개 자리를 아는 총은 탄창·방아쇠울 밑을 재지 않게
-          ikMark(g, "L", h, FORE.al, FORE.pa, "fore"); continue;
-        }
+        const lg = hd.left && !pg && LEFT_GRIP[id];
+        if (lg) { ikMark(g, "L", h.set(...lg.p), lg.al, lg.pa, "fore_" + id); continue; }
         ikMark(g, hd.left ? "L" : "R", h, hd.left ? (pg ? [0.15, 0.25, -1] : [1, 0.12, -0.3]) : [-0.12, 0.12, -1], hd.left ? (pg ? [1, 0.2, 0.15] : [-0.12, 1, 0]) : [-1, 0, -0.12], hd.left ? (pg ? "wrap" : "fore") : "trig");
         continue;
       }
@@ -4970,7 +5063,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
         if (ACT.cueShell !== i && t >= 0.55) { ACT.cueShell = i; const A = AUD(); A && A.foley && A.foley("shell"); }
       } else { const t = (u - a1) / (1 - a1); lp = trk(t, [[0, LOW], [0.3, L0], [0.45, v3(L0, [0, 0, info.pump ? info.pump.slide : 0.07])], [0.62, L0]]); }
       if (u < a1 && u >= a0) { mkSet(L, lp, la, lpm, w); } else mkSet(L, lp, Lal, Lpl, w);
-      if (shell && L && w > 0.5) propOn("shell", L.o, 0, 0.012, -0.012);
+      if (shell && L && w > 0.5) { L.pose = "mag"; propOn("shell", L.o, 0, 0.012, -0.012); }   // 산탄 한 발은 손가락을 오므려 쥠
       if (bolt && info.pump && u > a1) bolt.position.z = (lp[2] - L0[2]) * w;
       pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.1, [0.2, 0.1, -0.85, -0.06, 0.07, -0.02]], [0.84, [0.2, 0.1, -0.85, -0.06, 0.07, -0.02]], [0.9, [0.05, 0, 0, 0, 0, 0]], [1, [0, 0, 0, 0, 0, 0]]]);
       if (u > a0 && u < a1) { const t = ((u - a0) % span) / span; pose[0] += 0.025 * Math.sin(Math.min(1, Math.max(0, (t - 0.55) / 0.15)) * Math.PI); }
@@ -7290,7 +7383,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       _proxyMat = new THREE.MeshStandardMaterial({ color: "#4e5736", roughness: 0.88, metalness: 0 });
     }
     const m = new THREE.Mesh(_proxyGeo, _proxyMat); m.castShadow = false; m.receiveShadow = false; m.visible = false;
-    rig.group.add(m);
+    rig.group.add(m); farTone(m, null);   // 가벼운 몸도 먼 거리 톤은 같게(공정)
     return (rig.proxy = m);
   }
   function botLod(rig, far) {
@@ -8114,6 +8207,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     renderer.autoClear = ac; renderer.setClearColor(cc, ca); scene.background = bg; renderer.shadowMap.autoUpdate = au; renderer.shadowMap.needsUpdate = nu;
   }
   function render() {
+    if (FAR_U.value) FAR_U.value.z = Math.min(1, Math.tan(camera.fov * Math.PI / 360) / Math.tan(baseFov() * Math.PI / 360));
     renderer.info.autoReset = false; renderer.info.reset();   // 한 프레임(본 장면+후처리) 합계를 perf() 로 보게
     // 12/15 밤 BK '키즈폰 렉': 30fps 고정(가장 약한 폰)일 때만 그림자 지도는 두 장에 한 번 다시 그림(해는 안 움직여 땅·나무 그림자는 그대로, 움직이는 사람 그림자만 1/15초 늦음)
     if (Q.cap) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (_shN = (_shN + 1) & 1) === 0; } else renderer.shadowMap.autoUpdate = true;
@@ -8538,7 +8632,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     progs() { return renderer.info.programs ? renderer.info.programs.length : -1; },   // 셰이더 수(초반 렉 시험)
     clothMs() { return +(CL_ON.ms || 0).toFixed(2); },   // 12/22 병사 옷감 준비에 든 시간(ms, 시험용)
     setUltra(on, ao = true) { Q.ultraLock = true; Q.ultra = !!on && !MOBILE; Q.ultraSh = Q.ultra; if (post) { post.mat.uniforms.uAO.value = Q.ultra && ao ? 1 : 0; post.mat.uniforms.uBL.value = Q.ultra ? 1 : 0; post.taaOn = Q.ultra; post.taaReset = 1; if (!Q.ultra) post.mat.uniforms.tDiffuse.value = post.rt.texture; } if (Q.ultra) applyUltraRelief(); else setUltraRelief(false); applyQuality(); return Q.ultra; },   // 시험용: 최상 켬/끔(AO 만 끄기 가능). 자동 강등 잠금
-    perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, qStart: Q.qStart, drs: Q.drs, mode: Q.mode, ultra: Q.ultra, depthTex: !!(post && post.rt.depthTexture), pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
+    perf() { const i = renderer.info.render; return { calls: i.calls, triangles: i.triangles, lv: Q.lv, qStart: Q.qStart, drs: Q.drs, rs: Q.rs, aa: AA_PHONE, mode: Q.mode, ultra: Q.ultra, depthTex: !!(post && post.rt.depthTexture), pr: renderer.getPixelRatio(), shadow: sun.castShadow ? sun.shadow.mapSize.x : 0, post: !Q.noPost, meshes: (() => { let n = 0, sh = 0; scene.traverse(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; } }); return { n, sh }; })(), bots: fighterVis.map(fv => { if (!fv || !fv.rig) return null; let n = 0, sh = 0, tri = 0; fv.rig.group.traverseVisible(o => { if (o.isMesh) { n++; if (o.castShadow) sh++; const g = o.geometry; tri += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); return fv.rig.group.visible ? n + '/' + sh + '/' + Math.round(tri) : 'hid'; }).filter(Boolean).join(' '), bot1: (() => { const fv = fighterVis[1]; const o = []; if (fv && fv.rig) fv.rig.group.traverseVisible(m => { if (m.isMesh || m.isSprite) o.push((m.name || m.geometry.type) + '<' + (m.parent && m.parent.name || m.parent.type) + '<' + (m.parent && m.parent.parent && (m.parent.parent.name || m.parent.parent.type)) + (m.castShadow ? '*' : '')); }); return o.join(','); })() }; },
     // 한 장면 그리기 호출을 종류별로(성능 점검용): S: = 그림자 그리기
     perfBreak() {
       const out = {}, orig = renderer.renderBufferDirect.bind(renderer);
@@ -8558,7 +8652,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     callTop() { const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const m = new Map(); scene.traverseVisible(o => { if (!o.isMesh && !o.isSprite) return; if (o.frustumCulled && o.geometry && !o.isInstancedMesh) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const sp = o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld); if (!fr.intersectsSphere(sp)) return; } let p = o, path = []; while (p && p !== scene && path.length < 3) { path.unshift(p.name || p.type); p = p.parent; } const k = path.join("/"); m.set(k, (m.get(k) || 0) + 1); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, n]) => n + " " + k); },   // 디버그: 그리기 호출 많은 순(대략)
     objTop() { const cnt = o => { if (o.matrixWorldAutoUpdate === false) return 0; let n = 1; for (const c of o.children) n += cnt(c); return n; }; const m = new Map(); let tot = 0; for (const c of scene.children) { const n = cnt(c); if (!n) continue; tot += n; let k = c.name || c.type; if (!c.name) { let g = null; c.traverse(o => { if (!g && o.geometry) g = o.geometry.type + (o.isInstancedMesh ? "[i]" : ""); }); k += ":" + (g || "-") + ":" + n; } m.set(k, (m.get(k) || [0, 0])); m.get(k)[0]++; m.get(k)[1] += n; } return [...m].sort((a, b) => b[1][1] - a[1][1]).slice(0, 14).map(([k, v]) => k + " x" + v[0] + " =" + v[1]).concat(["auto total " + tot]); },   // 디버그: 매 장면 행렬 계산하는 물건(종류별)
     triTop(n = 15) { const m = new Map(); scene.traverseVisible(o => { if (!o.isMesh || !o.geometry) return; const g = o.geometry, t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); let k = o.name || (o.parent && o.parent.name) || g.type; k += o.isInstancedMesh ? "[" + Math.round(t / Math.max(1, o.count)) + "x" + o.count + (o.frustumCulled ? "" : " nocull") + "]" : ""; m.set(k, (m.get(k) || 0) + t); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k, t]) => k + " " + Math.round(t / 1000) + "k"); },   // 디버그: 보이는 삼각형 많은 순(시야 밖 포함)
-    setQuality(lv) { Q.mode = "fixed"; Q.lv = lv; Q.drs = 1; applyQuality(); return Q.lv; },
+    setQuality(lv, rs) { Q.mode = "fixed"; Q.lv = lv; Q.drs = 1; Q.rs = !MOBILE || lv > 2 ? 0 : rs != null ? rs : AA_PHONE ? 2 : 0; applyQuality(); return Q.lv; },
     drawCount() {   // 총 그리기 호출 수(메시·선·스프라이트, 팔 제외)
       const cnt = (root, skipArm) => { let n = 0; if (root) root.traverse(o => { if (!(o.isMesh || o.isLine || o.isSprite)) return; for (let q = o; q && q !== root; q = q.parent) if (!q.visible) return; if (skipArm && armMat && Object.values(armMat).includes(o.material)) return; if (o === vmFlash) return; n++; }); return n; };
       const out = { vm: cnt(vm, true), arms: fpRig && fpRig.root.visible ? fpRig.meshes.length : 0, bots: [], pickups: [] };
