@@ -272,6 +272,8 @@ body.mob #status { left: auto; right: 250px; transform: none; width: 200px; }
 #ammo { background: linear-gradient(90deg, rgba(6, 20, 26, 0), rgba(6, 20, 26, .45)); border-radius: 10px; padding: 0 8px; }
 body.mob #ammo { background: none; padding: 0; }
 body.mob #zoneinfo { white-space: nowrap; flex-wrap: nowrap; }
+body.mob #zoneinfo { padding: 3px 4px; }
+body.mob #zoneinfo .wave { flex: none; width: 3px; height: 12px; border: 0; border-radius: 2px; background: var(--sea); }   /* 12/22 폰: 잔 모양이 글자 'U' 처럼 읽혀 가는 청록 막대로(자리가 좁을 때 찌그러지던 모양으로 고정) */
 /* PC 첫 화면: 1920 에서도 크게 */
 body:not(.mob) #start .logo .ko { font-size: clamp(86px, 7.5vw, 150px); }
 body:not(.mob) #start .logo .en { font-size: clamp(20px, 1.5vw, 30px); }
@@ -423,6 +425,7 @@ body.mob .downmate b { font-size: 13px; }
 /* 폰 가로: 체력·방어 막대를 오른쪽 버튼 무리(앉기·장전·줍기·살리기)에서 떼어 왼쪽 아래 탄약 위로. 막대 폭은 화면 폭에 맞춰 버튼 무리와 안 겹치게 */
 body.mob #status { left: 166px; right: auto; bottom: 56px; transform: none; width: clamp(130px, calc(100vw - 166px - 340px), 190px); max-width: none; }
 body.mob #status b { font-size: 14px; width: 30px; }
+body.mob #status b { text-shadow: 0 1px 3px rgba(0, 0, 0, .85), 0 0 10px rgba(0, 0, 0, .45); }   /* 12/22 폰: 밝은 하늘 위에서 체력·방탄 숫자가 묻히던 것(탄 숫자와 같은 그림자) */
 body.mob #items { justify-content: flex-start; }
 /* 첫 화면: 화면보다 길면 위가 잘리지 않고 아래로 넘김(가운데 맞춤은 남는 자리가 있을 때만) */
 #start { justify-content: flex-start; overflow-y: auto; overflow-x: hidden; max-height: 100vh; max-height: 100dvh; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
@@ -788,7 +791,7 @@ body.mapbig #minimap { position: fixed; z-index: 60; left: 50%; top: 50%; transf
 body.mob.mapbig #minimap { width: min(84vh, 70vw); height: min(84vh, 70vw); }
 body.mapbig #touch, body.mapbig #touch * { pointer-events: none !important; }   /* 큰 지도 동안 터치는 지도로(두 손가락 확대·탭으로 닫기) */
 #map-x { display: none; }
-body.mob.mapbig #map-x { display: flex; align-items: center; justify-content: center; position: fixed; z-index: 61; left: calc(50% + min(42vh, 35vw) + 10px); top: calc(50% - min(42vh, 35vw)); width: 44px; height: 44px; border-radius: 50%; background: rgba(8, 22, 28, .78); border: 1.5px solid rgba(233, 228, 210, .55); color: #f1ecd9; font-size: 20px; font-weight: 700; pointer-events: none; }   /* 12/22 큰 지도 닫기 표시(바깥 아무 데나 눌러도 닫힘) */
+body.mob.mapbig #map-x { display: flex; align-items: center; justify-content: center; position: fixed; z-index: 61; left: calc(50% + min(42vh, 35vw) + 10px); top: max(calc(50% - min(42vh, 35vw)), 104px); width: 44px; height: 44px; border-radius: 50%; background: rgba(8, 22, 28, .78); border: 1.5px solid rgba(233, 228, 210, .55); color: #f1ecd9; font-size: 20px; font-weight: 700; pointer-events: none; }   /* 12/22 큰 지도 닫기 표시(바깥 아무 데나 눌러도 닫힘) */
 
 /* ── 12/21 오늘의 섬(island-daily.js): 시작 화면 카드 · 순위 창 · 결과 화면 점수/순위 · 자랑 카드 · 첫 물때 표시 ── */
 #daily-card { position: absolute; right: max(4vw, 24px); top: 50%; transform: translateY(-50%); width: min(340px, 30vw); box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 16px 18px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .3); background: rgba(8, 30, 38, .8); box-shadow: 0 12px 34px rgba(0, 0, 0, .35); text-align: left; color: #fff; }

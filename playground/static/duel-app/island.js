@@ -3930,12 +3930,22 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 12/22 쏘는 손맛 3차(눈가림 '쏘는 순간이 평소 그림과 거의 같다'): 그림만 — 총알 방향·퍼짐·반동 무늬·연사는 그대로. 모두 dt 로 줄어 30fps 폰·144fps PC 가 같은 길이로 봄
   // vmSnap = 쏜 순간 총이 뒤·위로 '탁' 꺾이는 양(용수철과 따로, 바로 보임), shotRoll = 화면이 살짝 기욺(가운데 조준점은 안 움직임), vmLit = 총·손이 불빛에 물드는 양(새 빛 없음: 있던 손 빛의 세기·색만), vmGlow = 총구 둘레 부드러운 빛무리(폰은 순간 빛 대신 이것)
   let vmSnap = 0, shotRoll = 0, vmLit = 0, vmGlow = null, _glowTex = null;
-  const FLASH_M = [1.5, 0.8], GLOW_M = [0.85, 0.4];   // 불꽃·빛무리 크기 배율 [허리, 조준]
-  function glowTex() {
+  const FLASH_M = [1.5, 0.8], GLOW_M = [0.85, 0.4], GLOW_PH = [0.34, 0.17];   // 불꽃·빛무리(PC) 크기 배율 · 폰 빛무리 반지름(화면 높이 절반에 대한 비율: 총구가 가깝든 멀든 화면에서 같은 크기) [허리, 조준]
+  function glowTex() {   // 12/22 폰 '가운데를 덮는 흰 덩이' 고침: 폰은 둥근 판 대신 작은 흰 속 + 빨리 옅어지는 주황 번짐 + 가는 빛살 몇 가닥(매 발 돌려 씀). 그림은 그대로 1장(폰 128px)
     if (_glowTex) return _glowTex;
-    const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-    rg.addColorStop(0, "rgba(255,244,214,1)"); rg.addColorStop(0.18, "rgba(255,214,140,0.62)"); rg.addColorStop(0.45, "rgba(255,170,80,0.2)"); rg.addColorStop(1, "rgba(255,130,40,0)");
-    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    if (!MOBILE) {   // PC 는 예전 그림 그대로(PC 사진으로 다시 확인하지 못해 건드리지 않음)
+      const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      rg.addColorStop(0, "rgba(255,244,214,1)"); rg.addColorStop(0.18, "rgba(255,214,140,0.62)"); rg.addColorStop(0.45, "rgba(255,170,80,0.2)"); rg.addColorStop(1, "rgba(255,130,40,0)");
+      g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+      _glowTex = new THREE.CanvasTexture(c); _glowTex.colorSpace = THREE.SRGBColorSpace; return _glowTex;
+    }
+    const N = 128, h = N / 2, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d"), rg = g.createRadialGradient(h, h, 0, h, h, h);
+    rg.addColorStop(0, "rgba(255,246,222,.95)"); rg.addColorStop(0.06, "rgba(255,226,160,.6)"); rg.addColorStop(0.16, "rgba(255,186,96,.26)"); rg.addColorStop(0.36, "rgba(255,150,60,.1)"); rg.addColorStop(0.68, "rgba(255,120,40,.03)"); rg.addColorStop(1, "rgba(255,110,30,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, N, N);
+    g.globalCompositeOperation = "lighter";
+    const RAY = [[0.2, 0.92, 2.6], [1.15, 0.6, 2], [2.05, 0.8, 2.4], [2.9, 0.5, 1.8], [3.75, 0.86, 2.6], [4.6, 0.56, 2], [5.5, 0.7, 2.2]];   // [각도, 길이(반지름 비율), 밑 너비 px]
+    for (const [a, len, wd] of RAY) { g.save(); g.translate(h, h); g.rotate(a); const lg = g.createLinearGradient(0, 0, h * len, 0); lg.addColorStop(0, "rgba(255,232,180,.42)"); lg.addColorStop(0.3, "rgba(255,190,110,.2)"); lg.addColorStop(1, "rgba(255,140,60,0)");
+      g.fillStyle = lg; g.beginPath(); g.moveTo(0, -wd); g.lineTo(h * len, 0); g.lineTo(0, wd); g.closePath(); g.fill(); g.restore(); }
     _glowTex = new THREE.CanvasTexture(c); _glowTex.colorSpace = THREE.SRGBColorSpace; return _glowTex;
   }
   let bobT = 0;
@@ -4666,8 +4676,18 @@ vec3 sbForm(vec3 c, vec3 c0) {
   const ARM_DROP = { x: 0.03, y: 0.14, z: 0.06, ly: -0.07, lz: -0.03, lrx: 0.14 };   // 어깨 내림 · 장전 중 총 내림(ly·lz·lrx)
   // 12/22 손 보이기(눈가림 평가 '평소엔 손 없이 총만 떠 있음'): 허리 자세(조준 아님)에 더하는 총 자세 [x, y, z, rx, ry, rz]. d = 기본, 총 이름 = 그 총만.
   const HIP0 = [0, 0, 0, 0, 0, 0];
-  const HIP = { pc: { d: [-0.02, 0.025, -0.035, 0, 0, 0], pistol: [-0.05, 0.05, -0.1, 0, 0, 0], revolver: [-0.05, 0.05, -0.1, 0, 0, 0] }, ph: { d: [0, 0, 0, 0, 0, 0], sniper: [0.04, -0.05, -0.18, 0, 0, 0], fist: [0.03, -0.06, 0, 0, 0, 0] } };   // 12/22 폰: 저격총은 더 멀리·아래로(오른쪽 버튼 밑을 덜 덮음), 맨주먹은 체력 막대 아래로
+  const HIP = { pc: { d: [-0.02, 0.025, -0.035, 0, 0, 0], pistol: [-0.05, 0.05, -0.1, 0, 0, 0], revolver: [-0.05, 0.05, -0.1, 0, 0, 0] }, ph: { d: [0, 0, 0, 0, 0, 0], sniper: [0.04, -0.05, -0.18, 0, 0, 0], fist: [0.03, -0.06, 0, 0, 0, 0], pistol: [0.05, -0.035, -0.14, 0, 0, 0], revolver: [0.05, -0.035, -0.14, 0, 0, 0] } };   // 12/22 폰: 저격총은 더 멀리·아래로(오른쪽 버튼 밑을 덜 덮음), 맨주먹은 체력 막대 아래로
   const MAG_REL = { low: [0.06, -0.24, 0.1], up: [-0.04, 0, -0.2, -0.03, 0.05, -0.14] };   // 12/22 탄창 갈기(파도·물총새·너울·벌떼)가 화면 안에서 보이게: 손이 내려가는 깊이 · 장전 중 총을 덜 내리는 자세
+  // 12/22 폰 장전(가로로 긴 화면은 아래가 일찍 잘리고, 가운데 아래엔 체력·탄 숫자가 있음): 장전 중 총 자세에 더하는 값 up [rx, ry, rz, x, y, z] · 새 탄을 꺼내러 내려가는 손 깊이 low. 그림만(장전 시간·판 계산 그대로)
+  const REL_LOW = { pistol: [-0.12, -0.36, 0.14], shotgun: [-0.1, -0.4, 0.22], revolver: [-0.1, -0.38, 0.2], sniper: [-0.1, -0.4, 0.2] };   // PC 값(예전 그대로, 매 그림 새 배열을 만들지 않게 밖으로)
+  const REL_PH = {
+    mag: { up: [-0.12, 0, -0.2, 0.09, 0.13, -0.23], low: [0.04, -0.25, 0.08] },
+    carbine: { up: [-0.12, 0, -0.2, 0.09, 0.21, -0.26], low: [0.04, -0.25, 0.08] },   // 물총새는 탄창이 길고 뒤에 있어 더 들어 올림(총 이름 = 그 총만, 없으면 종류 값)
+    pistol: { up: [-0.2, -0.14, 0, 0.13, 0.03, -0.08], low: [-0.04, -0.12, 0.06] },
+    revolver: { up: [-0.1, -0.1, 0, 0.13, -0.01, -0.08], low: [-0.04, -0.1, 0.07] },
+    shotgun: { up: [-0.06, -0.1, 0, 0.08, 0.07, -0.1], low: [-0.06, -0.2, 0.14] },
+    sniper: { up: [0, -0.12, 0, 0.09, 0, 0.28], low: [-0.06, -0.22, 0.12] },
+  };
   const BOLT_DUR = { pistol: 0.09, smg: 0.06, rifle: 0.075, carbine: 0.07, battle: 0.09, revolver: 0.13 };   // 12/21 한 발마다 노리쇠·슬라이드 왕복 시간(초)
   const ACT = { armK: 0, relOn: false, relT: 0, relDur: 1, relW: null, relNeed: 1, relU: 0, relFade: 0, cue: 0, cycT: -1, cycW: null, boltT: -1, boltW: null, pickT: 0, healK: 0, healT: 0, tapeT: 0, aimT: -1, throwT: 0, punchN: 0, punchHook: false };
   const ACT_CUES = {
@@ -4744,7 +4764,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const Ral = R ? [R.along0.x, R.along0.y, R.along0.z] : [0, 0, -1], Rpl = R ? [R.palm0.x, R.palm0.y, R.palm0.z] : [-1, 0, 0];
     let pose = [0, 0, 0, 0, 0, 0];
     if (kind === "mag" && mi) {
-      const G = [-0.019, mi.y - mi.len * 0.55, mi.z - mi.curve * 0.3], OUT = v3(G, [-0.012, -mi.len * 0.95 - 0.03, 0.03]), LOW = v3(G, MAG_REL.low);
+      const G = [-0.019, mi.y - mi.len * 0.55, mi.z - mi.curve * 0.3], OUT = v3(G, [-0.012, -mi.len * 0.95 - 0.03, 0.03]), LOW = v3(G, MOBILE ? (REL_PH[ACT.relW] || REL_PH.mag).low : MAG_REL.low);
       const CH = ch ? [ch.x + (ch.x > 0.005 ? 0.012 : 0), ch.y + (ch.x > 0.005 ? 0.004 : 0.012), ch.z + 0.012] : v3(L0, [0, 0.05, 0.1]), CHB = ch ? v3(CH, [0, 0, ch.slide]) : CH;
       const side = ch && ch.x > 0.005;   // 장전 손잡이가 오른쪽(왼손이 총 위로 넘어감) / 위(바로 잡음)
       // 장전 손잡이: 위(벌떼) = 왼손이 바로 당김 / 오른쪽(파도·물총새·너울) = 오른손이 손잡이를 놓고 넘어가 당김(왼팔이 화면을 가로지르지 않게)
@@ -4771,7 +4791,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     } else if (kind === "pistol" && mi) {
       const dir = [0, -mi.len, -mi.curve], dl = Math.hypot(dir[1], dir[2]); dir[1] /= dl; dir[2] /= dl;
       const B = [0, mi.y - mi.len - 0.006, mi.z - mi.curve];   // 밑판(손바닥이 밀어 올리는 곳)
-      const BELOW = v3(B, dir, 0.075), LOW = v3(B, [-0.12, -0.36, 0.14]);
+      const BELOW = v3(B, dir, 0.075), LOW = v3(B, MOBILE ? REL_PH.pistol.low : REL_LOW.pistol);
       const SL = ch ? [ch.x, ch.y + 0.004, ch.z - 0.015] : v3(L0, [0, 0.06, 0.05]), SLB = ch ? v3(SL, [0, 0, ch.slide]) : SL;
       const lp = trk(u, [[0, L0], [0.06, v3(L0, [-0.03, -0.04, 0.02])], [0.2, LOW], [0.32, LOW], [0.46, BELOW], [0.56, B], [0.6, v3(B, [0, 0.004, 0])], [0.64, B], [0.7, SL], [0.78, SLB], [0.8, SLB], [0.9, L0]]);
       const IAL = [0.2, 0.2, -1], IPL = [0, 1, 0.15], SAL = [1, -0.1, 0.2], SPL = [0, -1, 0];
@@ -4783,7 +4803,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (bolt && ch) bolt.position.z = trk(u, [[0, [0]], [0.7, [0]], [0.78, [ch.slide]], [0.79, [ch.slide]], [0.8, [0]]])[0] * w;
       pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.08, [0.3, 0.3, 0.3, -0.08, 0.11, -0.04]], [0.62, [0.28, 0.3, 0.3, -0.08, 0.11, -0.04]], [0.7, [0.05, 0.4, 0.15, -0.04, 0.04, -0.24]], [0.82, [0.05, 0.4, 0.15, -0.04, 0.04, -0.24]], [0.95, [0, 0, 0, 0, 0, 0]]]);
     } else if (kind === "shotgun" && info.port) {
-      const P = [0, info.port.y - 0.012, info.port.z], AP = v3(P, [-0.01, -0.07, 0.03]), IN = v3(P, [0, 0.02, -0.03]), LOW = v3(L0, [-0.1, -0.4, 0.22]);
+      const P = [0, info.port.y - 0.012, info.port.z], AP = v3(P, [-0.01, -0.07, 0.03]), IN = v3(P, [0, 0.02, -0.03]), LOW = v3(L0, MOBILE ? REL_PH.shotgun.low : REL_LOW.shotgun);
       const n = Math.max(1, Math.min(5, ACT.relNeed)), a0 = 0.1, a1 = 0.84, span = (a1 - a0) / n;
       let lp = L0, la = Lal, lpm = Lpl, shell = false;
       const SAL = [0.05, 0.2, -1], SPL = [0.15, 1, 0];
@@ -4802,7 +4822,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const c = info.cyl, py = c.y - c.r * 1.25, th = trk(u, [[0, [0]], [0.12, [0]], [0.2, [1.35]], [0.76, [1.35]], [0.82, [0]]])[0] * w;
       bolt.rotation.z = th; bolt.position.set(py * Math.sin(th), py * (1 - Math.cos(th)), 0);
       const OC = [-(c.y - py) * Math.sin(1.35), py + (c.y - py) * Math.cos(1.35), c.z], BACK = [OC[0], OC[1], c.z1 + 0.035], SEAT = [OC[0], OC[1], c.z1 + 0.016];
-      const NEAR = v3(OC, [-0.03, -0.025, 0.01]), LOW = v3(L0, [-0.1, -0.38, 0.2]);
+      const NEAR = v3(OC, [-0.03, -0.025, 0.01]), LOW = v3(L0, MOBILE ? REL_PH.revolver.low : REL_LOW.revolver);
       const lp = trk(u, [[0, L0], [0.1, v3(L0, [-0.02, 0.01, -0.01])], [0.22, NEAR], [0.34, NEAR], [0.42, LOW], [0.5, LOW], [0.58, BACK], [0.63, SEAT], [0.68, SEAT], [0.74, v3(NEAR, [0.0, 0.0, 0.0])], [0.82, v3(L0, [-0.01, 0.01, 0])], [0.92, L0]]);
       const LAL = [0.1, 1, -0.2], LPL = [0, 0.1, -1];
       mkSet(L, lp, trk(u, [[0, Lal], [0.45, Lal], [0.54, LAL], [0.7, LAL], [0.78, Lal]]), trk(u, [[0, Lpl], [0.45, Lpl], [0.54, LPL], [0.7, LPL], [0.78, Lpl]]), w);
@@ -4815,7 +4835,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const RAL = [-0.3, -0.5, -1], RPL = [-0.6, -0.8, 0];
       mkSet(R, rp, trk(u, [[0, Ral], [0.08, RAL], [0.85, RAL], [0.94, Ral]]), trk(u, [[0, Rpl], [0.08, RPL], [0.85, RPL], [0.94, Rpl]]), w);
       if (bolt) { const bz = (rp[2] - K[2]), by_ = (rp[1] - K[1]); bolt.position.set(0, u > 0.08 && u < 0.86 ? Math.max(0, by_) * w : 0, u > 0.12 && u < 0.84 ? Math.max(0, bz) * w : 0); }
-      const ld = info.load || { y: K[1] + 0.03, z: K[2] - 0.05 }, TOP = [0.004, ld.y + 0.05, ld.z + 0.01], SEAT = [0.004, ld.y + 0.012, ld.z + 0.01], LOW = v3(L0, [-0.1, -0.4, 0.2]);
+      const ld = info.load || { y: K[1] + 0.03, z: K[2] - 0.05 }, TOP = [0.004, ld.y + 0.05, ld.z + 0.01], SEAT = [0.004, ld.y + 0.012, ld.z + 0.01], LOW = v3(L0, MOBILE ? REL_PH.sniper.low : REL_LOW.sniper);
       const lp = trk(u, [[0, L0], [0.16, L0], [0.28, LOW], [0.36, LOW], [0.45, TOP], [0.54, SEAT], [0.58, SEAT], [0.66, v3(TOP, [-0.05, 0.02, 0])], [0.76, L0]]);
       const LAL = [0.1, -0.2, -1], LPL = [0, -1, 0];
       mkSet(L, lp, trk(u, [[0, Lal], [0.32, Lal], [0.42, LAL], [0.6, LAL], [0.7, Lal]]), trk(u, [[0, Lpl], [0.32, Lpl], [0.42, LPL], [0.6, LPL], [0.7, Lpl]]), w);
@@ -4856,7 +4876,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     // 장전
     if (ACT.relOn) { if (f.reloadT > 0 && f.alive && vmId === ACT.relW) { ACT.relT += dt; ACT.relU = Math.min(1, ACT.relT / ACT.relDur); ACT.relFade = 1; } else ACT.relOn = false; }
     if (!ACT.relOn && ACT.relFade > 0) ACT.relFade = vmId === ACT.relW ? Math.max(0, ACT.relFade - dt * 6) : 0;
-    if (ACT.relFade > 0 && vmId === ACT.relW && vmId !== "fist") { const k = ACT.relOn ? smo(Math.min(1, ACT.relU / 0.1, (1 - ACT.relU) / 0.1)) : 0; add([ARM_DROP.lrx, 0, 0, 0, ARM_DROP.ly, ARM_DROP.lz], k * ACT.relFade); if (actKind(vmId) === "mag") add(MAG_REL.up, k * ACT.relFade * (1 - adsAmt)); }   // 장전 중엔 총을 화면 아래로(손이 화면 아래에서 일함)
+    if (ACT.relFade > 0 && vmId === ACT.relW && vmId !== "fist") { const k = ACT.relOn ? smo(Math.min(1, ACT.relU / 0.1, (1 - ACT.relU) / 0.1)) : 0; add([ARM_DROP.lrx, 0, 0, 0, ARM_DROP.ly, ARM_DROP.lz], k * ACT.relFade); { const kd = actKind(vmId), up = MOBILE ? (REL_PH[vmId] || REL_PH[kd]).up : kd === "mag" ? MAG_REL.up : null; if (up) add(up, k * ACT.relFade * (1 - adsAmt)); } }   // 장전 중엔 총을 화면 아래로(손이 화면 아래에서 일함)
     if (ACT.relFade > 0 && vmId === ACT.relW && vmId !== "fist") add(actReload(ACT.relOn ? ACT.relU : Math.max(ACT.relU, 0), ik, info, ACT.relFade * (ACT.relOn ? 1 : smo(ACT.relFade))));
     // 쏜 뒤 펌프·노리쇠
     if (ACT.cycT >= 0) { ACT.cycT += dt; if (ACT.cycT > 1.2 || ACT.cycW !== vmId || f.reloadT > 0) ACT.cycT = -1; else add(actCycle(ACT.cycT, ik, info, vmId)); }
@@ -6224,7 +6244,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
               vmFlash.material.rotation = sa - Math.PI / 2 + (Math.random() - 0.5) * 0.7;
               const FM = FLASH_M[0] + (FLASH_M[1] - FLASH_M[0]) * adsAmt, k = (0.8 + Math.random() * 0.4) * FL.fl * FM; vmFlash.scale.set(0.24 / 0.8 * k * (0.8 + Math.random() * 0.45) * (Math.random() < 0.5 ? -1 : 1), 0.24 / 0.8 * k * (0.85 + Math.random() * 0.5), 1);   // 좌우 뒤집기도 섞음. 12/22: 허리에선 더 크게·조준 중엔 작게(가늠쇠 그림을 덜 가림), 길이·너비를 따로 흔들어 매 발 모양이 다름
               vmFlash.material.opacity = 1; vmFlashAge = 0;
-              if (vmGlow) { const gs = Math.sqrt(FL.fl) * (GLOW_M[0] + (GLOW_M[1] - GLOW_M[0]) * adsAmt) * (0.9 + Math.random() * 0.25); vmGlow.scale.set(gs, gs, 1); vmGlow.material.opacity = (MOBILE ? 0.85 : 0.7) * (1 - adsAmt * 0.45); vmGlow.visible = true; }
+              if (vmGlow) { const GM = MOBILE ? GLOW_PH : GLOW_M, md = MOBILE ? 2 * _mB.copy(vmMuzzle).applyMatrix4(vm.matrixWorld).distanceTo(camera.position) * Math.tan(camera.fov * Math.PI / 360) / (vm.scale.x || 1) : 1, gs = md * Math.sqrt(FL.fl) * (GM[0] + (GM[1] - GM[0]) * adsAmt) * (0.9 + Math.random() * 0.25); vmGlow.scale.set(gs, gs, 1); if (MOBILE) vmGlow.material.rotation = Math.random() * 6.283; vmGlow.material.opacity = (MOBILE ? 0.9 : 0.7) * (1 - adsAmt * 0.45); vmGlow.visible = true; }   // 12/22: 크기를 화면 기준으로(권총처럼 총구가 눈앞인 총이 화면 절반을 허옇게 덮던 것)
               vmLit = Math.min(2, FL.li / 9);
               if (vmStar) {   // 앞에서 본 별 불꽃: 4모양 중 지난번과 다른 것 + 아무 각도 + 크기 흔들림
                 vmStarN = (vmStarN + 1 + Math.floor(Math.random() * 3)) % 4; vmStar.material.map.offset.x = vmStarN / 4;
@@ -6522,7 +6542,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // ───────── 미니맵 ─────────
   let mapBase = null;
   function buildMinimapBase() {   // 12/21 BK '미니맵 세련되게': 높이 그늘(북서 빛)·등고선·물 깊이·물가 거품·부드러운 경계
-    const w = st.world, SZ = (w.town || w.arena || st.duel) ? 384 : MOBILE ? 512 : 768;   // 12/21 큰 지도가 화면 가운데 크게 → 섬 바탕을 더 촘촘히
+    const w = st.world, SZ = w.town ? (MOBILE ? 768 : 1024) : (w.arena || st.duel) ? 384 : MOBILE ? 512 : 768;   // 12/21 큰 지도가 화면 가운데 크게 → 섬 바탕을 더 촘촘히
     const c = document.createElement("canvas"); c.width = c.height = SZ;
     const g = c.getContext("2d"), img = g.createImageData(SZ, SZ), H = new Float32Array(SZ * SZ);
     for (let j = 0; j < SZ; j++) for (let i = 0; i < SZ; i++) H[j * SZ + i] = S.heightAt(w, -w.MAP / 2 + (i + 0.5) / SZ * w.MAP, -w.MAP / 2 + (j + 0.5) / SZ * w.MAP);
@@ -6608,15 +6628,92 @@ vec3 sbForm(vec3 c, vec3 c0) {
     }
     return true;
   }
-  function townMapBase(g, w, SZ) {   // 소금장터 지도: 길·마당·둑·건물(들어가는 집은 밝게)
-    const T = w.town, P = v => (v + w.MAP / 2) / w.MAP * SZ, rect = (r, col) => { g.fillStyle = col; g.fillRect(P(r[0]), P(r[2]), P(r[1]) - P(r[0]), P(r[3]) - P(r[2])); };
-    rect([T.blocks[0][0] - 60, T.blocks[3][1] + 60, -200, 119], "#8a8a82");
-    for (const b of T.blocks) rect(b, "#b9b2a4");
-    for (const s of T.streets) rect(s, "#55595c");
-    rect(T.square, "#9a8f7e"); rect(T.quay, "#a8a49a");
-    for (const y of T.yards) rect(y.r, "#c4bdb0");
-    for (const b of T.bl) { const c = Math.cos(b.rot), s2 = Math.sin(b.rot), pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sz]) => [P(b.x + sx * b.w / 2 * c + sz * b.d / 2 * s2), P(b.z - sx * b.w / 2 * s2 + sz * b.d / 2 * c)]);
-      g.fillStyle = b.kind === "room" ? "#e8d9b8" : b.kind === "roof" ? "#d0b8a0" : b.closed ? "#6e6a64" : "#8e877c"; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
+  function townMapBase(g, w, SZ) {   // 12/22 소금장터 지도를 섬 지도처럼 항공사진 느낌으로(판 시작 때 한 번, 그림판에만): 아스팔트 길·가운뎃줄, 마당·둑 바닥 결, 지붕(종류별 색·용마루 명암·그림자·난간 줄), 느티나무·정자·어시장·컨테이너. 들어가는 집 = 밝은 지붕 + 가는 밝은 테
+    const T = w.town, K = SZ / w.MAP, P = v => (v + w.MAP / 2) * K, R = S.rng(20261222), px = Math.max(1, K * 0.55);
+    const rect = (r, col) => { g.fillStyle = col; g.fillRect(P(r[0]), P(r[2]), (r[1] - r[0]) * K, (r[3] - r[2]) * K); };
+    const X0 = T.quay[0], X1 = T.quay[1], Z0 = T.blocks[0][2], Z1 = T.quay[3];
+    // 마을 밖(못 가는 곳)은 어둡게 눌러 마을 모양이 읽히게, 포구 남쪽은 바다 그대로
+    g.fillStyle = "#27302f"; g.fillRect(0, 0, SZ, P(Z1 + 1));
+    rect([X0, X1, Z0, Z1], "#9d9585");
+    for (const b of T.blocks) rect(b, "#a9a08c");
+    for (const l of (T.lots || [])) rect(l.r, l.k === "park" ? "#6c6f6e" : "#b7ae9a");
+    for (const y of T.yards) rect(y.r, y.lot ? "#b3a78d" : "#b9ae96");
+    for (const s of T.streets) rect(s, "#4b4f52");
+    rect(T.square, "#b3a78c"); rect(T.quay, "#aba69a");
+    g.lineCap = "butt"; g.lineJoin = "miter";
+    // 주차 칸 줄 · 마당 돌 결 · 둑 이음 줄(아주 옅게)
+    g.lineWidth = px; g.strokeStyle = "rgba(236,232,214,.5)"; g.beginPath();
+    for (const l of (T.lots || [])) if (l.k === "park") for (let x = l.r[0] + 4; x < l.r[1] - 3; x += 2.9) { g.moveTo(P(x), P(l.r[2] + 1.5)); g.lineTo(P(x), P(l.r[2] + 6.5)); g.moveTo(P(x), P(l.r[3] - 6.5)); g.lineTo(P(x), P(l.r[3] - 1.5)); }
+    g.stroke();
+    g.strokeStyle = "rgba(60,50,36,.13)"; g.beginPath();
+    for (let x = T.square[0] + 5; x < T.square[1]; x += 5) { g.moveTo(P(x), P(T.square[2])); g.lineTo(P(x), P(T.square[3])); }
+    for (let z = T.square[2] + 5; z < T.square[3]; z += 5) { g.moveTo(P(T.square[0]), P(z)); g.lineTo(P(T.square[1]), P(z)); }
+    for (let x = X0 + 8; x < X1; x += 8) { g.moveTo(P(x), P(T.quay[2])); g.lineTo(P(x), P(T.quay[3])); }
+    g.stroke();
+    // 길: 가장자리 연석(밝은 가는 줄) + 넓은 길 가운뎃줄(끊긴 줄)
+    g.strokeStyle = "rgba(226,220,204,.55)"; g.lineWidth = px;
+    for (const b of T.blocks) g.strokeRect(P(b[0]), P(b[2]), (b[1] - b[0]) * K, (b[3] - b[2]) * K);
+    g.strokeRect(P(T.square[0]), P(T.square[2]), (T.square[1] - T.square[0]) * K, (T.square[3] - T.square[2]) * K);
+    g.strokeStyle = "rgba(240,226,170,.7)"; g.setLineDash([3 * K, 3.5 * K]); g.beginPath();
+    for (const s of T.streets) { const v = (s[1] - s[0]) < (s[3] - s[2]); if (Math.min(s[1] - s[0], s[3] - s[2]) < 8) continue;
+      if (v) { g.moveTo(P((s[0] + s[1]) / 2), P(s[2])); g.lineTo(P((s[0] + s[1]) / 2), P(s[3])); } else { g.moveTo(P(s[0]), P((s[2] + s[3]) / 2)); g.lineTo(P(s[1]), P((s[2] + s[3]) / 2)); } }
+    g.stroke(); g.setLineDash([]);
+    // 둑 끝: 어두운 벽 줄 + 물가 흰 거품 줄
+    g.fillStyle = "rgba(30,34,34,.8)"; g.fillRect(P(X0), P(Z1) - px * 0.5, (X1 - X0) * K, px * 1.6);
+    g.fillStyle = "rgba(232,244,240,.5)"; g.fillRect(P(X0), P(Z1) + px * 1.4, (X1 - X0) * K, px);
+    // 네모 물건(로컬 좌표 → 지도): 그림자는 남동쪽으로 높이만큼
+    const quad = (b, x0, x1, z0, z1, dx = 0, dz = 0) => { const c = Math.cos(b.rot || 0), s = Math.sin(b.rot || 0); g.beginPath();
+      [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].forEach(([lx, lz], i) => { const X = P(b.x + lx * c + lz * s + dx), Y = P(b.z - lx * s + lz * c + dz); i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); };
+    const box = (o, hw, hd, h, col, edge) => { g.fillStyle = "rgba(18,22,26,.42)"; quad(o, -hw, hw, -hd, hd, h * 0.3, h * 0.3); g.fill(); g.fillStyle = col; quad(o, -hw, hw, -hd, hd); g.fill(); if (edge) { g.strokeStyle = edge; g.lineWidth = px * 0.8; g.stroke(); } };
+    const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
+    // 길·마당 물건: 좌판 차양·컨테이너·차·뭍에 올린 배
+    const AWN = ["#b8493c", "#3f7f96", "#c9a443", "#5c8a58", "#d8d2c2"], CON = ["#9a4a34", "#2f6b78", "#c08a2e", "#55705a", "#7a7d82"];
+    for (const o of T.it) {
+      if (o.k === "stall") box(o, 1.5, 0.8, 2.2, AWN[o.col % 5]);
+      else if (o.k === "container") box(o, 1.22, 3.05, 2.6 * (o.n || 1), CON[(o.col || 0) % 5], "rgba(20,24,26,.5)");
+      else if (o.k === "truck") box(o, 1.1, 3.1, 2.4, ["#d9d4c6", "#4f7a8c", "#a7533f", "#6d7a52", "#c9b26a"][(o.col || 0) % 5]);
+      else if (o.k === "van") box(o, 0.9, 2.35, 1.9, "#d6d1c4");
+      else if (o.k === "dryboat") box(o, 1.0, 2.8, 1.0, ["#d8cfb8", "#5d8fa0", "#b6573f", "#e2dccb"][(o.c || 0) & 3]);
+      else if (o.k === "swall" || o.k === "hedge") box(o, o.hw, o.k === "hedge" ? 0.6 : 0.4, 1.2, o.k === "hedge" ? "#56733f" : "#8c8676");
+    }
+    // 건물: 그림자 → 지붕. 막힌 높은 건물 = 어두운 슬래브, 낮은 집 = 기와·함석(맞배는 두 면 명암 + 용마루), 들어가는 집 = 밝은 지붕
+    const FLAT = ["#8b857a", "#979080", "#827d76", "#a0978a", "#8f8a84"], DARK = ["#6a6863", "#726e68", "#62605c", "#787269"], TILE = ["#8d5846", "#7d5f50", "#6d6a67", "#5c6f78", "#94694a", "#7a4f44"];
+    for (const b of T.bl) { const h = b.h || 4, hw = b.w / 2, hd = b.d / 2; g.fillStyle = "rgba(14,18,22,.46)"; quad(b, -hw, hw, -hd, hd, h * 0.32, h * 0.32); g.fill(); quad(b, -hw, hw, -hd, hd, h * 0.16, h * 0.16); g.fill(); }
+    for (const b of T.bl) {
+      const hw = b.w / 2, hd = b.d / 2, t = (b.tint || 0) + ((b.seed || 0) % 7), enter = b.kind === "room" || b.kind === "roof", c = Math.cos(b.rot), s = Math.sin(b.rot);
+      const base = b.kind === "room" ? (b.roof === "gable" ? ["#cf9460", "#d9a36c", "#c98a5a"][t % 3] : ["#e4d5b2", "#dccba6", "#e9dcc0"][t % 3]) : b.kind === "roof" ? ["#d9c8a4", "#d2c09c"][t % 2] : b.closed ? DARK[t % 4] : b.roof === "gable" ? TILE[t % 6] : FLAT[t % 5];
+      if (b.roof === "gable") {   // 용마루는 집 너비 방향: 북서(빛)를 보는 면이 밝음
+        const lit = (-s - c) < 0 ? 1 : -1;   // 로컬 +z 면의 바깥 방향 (s, c) 이 남동이면 -z 면이 밝음
+        g.fillStyle = shade(base, 1.13); quad(b, -hw, hw, lit > 0 ? -hd : 0, lit > 0 ? 0 : hd); g.fill();
+        g.fillStyle = shade(base, 0.8); quad(b, -hw, hw, lit > 0 ? 0 : -hd, lit > 0 ? hd : 0); g.fill();
+        g.strokeStyle = "rgba(255,244,220,.5)"; g.lineWidth = px * 0.7; g.beginPath(); g.moveTo(P(b.x - hw * c), P(b.z + hw * s)); g.lineTo(P(b.x + hw * c), P(b.z - hw * s)); g.stroke();
+      } else {
+        g.fillStyle = base; quad(b, -hw, hw, -hd, hd); g.fill();
+        g.strokeStyle = enter ? "rgba(120,96,60,.5)" : "rgba(255,255,255,.14)"; g.lineWidth = px * 0.7; quad(b, -hw + 0.7, hw - 0.7, -hd + 0.7, hd - 0.7); g.stroke();   // 옥상 난간 안쪽 줄
+        if (b.roofKit) { g.fillStyle = "#8f8676"; quad(b, b.roofKit.hut[0] - 0.9, b.roofKit.hut[0] + 0.9, b.roofKit.hut[1] - 0.8, b.roofKit.hut[1] + 0.8); g.fill(); g.fillStyle = "#6f8894"; quad(b, b.roofKit.tank[0] - 0.6, b.roofKit.tank[0] + 0.6, b.roofKit.tank[1] - 0.6, b.roofKit.tank[1] + 0.6); g.fill(); }
+        else if (!enter) { const n = 1 + (t % 3); g.fillStyle = shade(base, 0.72); for (let k = 0; k < n; k++) { const lx = (R() - 0.5) * (b.w - 3), lz = (R() - 0.5) * (b.d - 3); quad(b, lx - 0.7, lx + 0.7, lz - 0.5, lz + 0.5); g.fill(); } }   // 실외기·환기구
+      }
+      g.strokeStyle = enter ? "rgba(255,246,216,.95)" : "rgba(20,22,24,.55)"; g.lineWidth = enter ? px * 1.05 : px * 0.7; quad(b, -hw, hw, -hd, hd); g.stroke();
+    }
+    // 정자·어시장 지붕(골함석 줄)·느티나무(겹친 잎 덩이 + 그림자)
+    for (const o of T.it) {
+      if (o.k === "pavilion") { box(o, o.hw + 0.6, o.hd + 0.6, 3.5, "#7d5a44", "rgba(30,22,16,.6)"); g.strokeStyle = "rgba(255,236,200,.45)"; g.lineWidth = px * 0.7; g.beginPath(); g.moveTo(P(o.x - o.hw), P(o.z)); g.lineTo(P(o.x + o.hw), P(o.z)); g.stroke(); }
+      else if (o.k === "fishshed") { box(o, 9.6, 5.6, 4.5, "#5f7c88", "rgba(18,26,30,.6)"); g.strokeStyle = "rgba(220,236,240,.28)"; g.lineWidth = px * 0.6; g.beginPath(); for (let x = -8.4; x <= 8.4; x += 1.4) { g.moveTo(P(o.x + x), P(o.z - 5.6)); g.lineTo(P(o.x + x), P(o.z + 5.6)); } g.stroke(); g.strokeStyle = "rgba(240,248,250,.55)"; g.beginPath(); g.moveTo(P(o.x - 9.6), P(o.z)); g.lineTo(P(o.x + 9.6), P(o.z)); g.stroke(); }
+    }
+    for (const o of T.it) if (o.k === "bigtree") {
+      const sh = g.createRadialGradient(P(o.x + 3.2), P(o.z + 3.2), 0, P(o.x + 3.2), P(o.z + 3.2), 9.5 * K); sh.addColorStop(0, "rgba(10,18,14,.5)"); sh.addColorStop(0.7, "rgba(10,18,14,.3)"); sh.addColorStop(1, "rgba(10,18,14,0)");
+      g.fillStyle = sh; g.fillRect(P(o.x - 8), P(o.z - 8), 22 * K, 22 * K);
+      for (let k = 0; k < 26; k++) { const a = R() * 6.283, d = Math.sqrt(R()) * 6.2, x = P(o.x + Math.cos(a) * d), y = P(o.z + Math.sin(a) * d), r = (1.6 + R() * 1.8) * K, li = 0.75 + R() * 0.5 - (Math.cos(a) + Math.sin(a)) * d * 0.035;
+        const cg = g.createRadialGradient(x - r * 0.3, y - r * 0.3, 0, x, y, r); cg.addColorStop(0, shade("#7fa055", li)); cg.addColorStop(0.65, shade("#4f7a3c", li)); cg.addColorStop(1, "rgba(40,70,36,0)");
+        g.fillStyle = cg; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    }
+    // 사진 결: 마을 안쪽만 잔 얼룩(큰 얼룩 + 낟알)
+    { const ix = Math.floor(P(X0)), iy = Math.floor(P(Z0)), iw = Math.ceil((X1 - X0) * K), ih = Math.ceil((Z1 - Z0) * K), im = g.getImageData(ix, iy, iw, ih), a = im.data;
+      const hs = (x, y) => { let n = (x * 374761393 + y * 668265263) | 0; n = (n ^ (n >>> 13)) * 1274126177 | 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
+      for (let y = 0; y < ih; y++) for (let x = 0; x < iw; x++) { const o = (y * iw + x) * 4, bx = x / 9, by = y / 9, fx = bx - Math.floor(bx), fy = by - Math.floor(by), X = Math.floor(bx), Y = Math.floor(by);
+        const lo = (hs(X, Y) * (1 - fx) + hs(X + 1, Y) * fx) * (1 - fy) + (hs(X, Y + 1) * (1 - fx) + hs(X + 1, Y + 1) * fx) * fy, k = 0.93 + lo * 0.1 + (hs(x + 7, y + 3) - 0.5) * 0.09;
+        a[o] = Math.min(255, a[o] * k); a[o + 1] = Math.min(255, a[o + 1] * k); a[o + 2] = Math.min(255, a[o + 2] * k); }
+      g.putImageData(im, ix, iy); }
   }
   function arenaMapBase(g, w, SZ) {   // 결투장 새 맵(학교 옥상·목욕탕) 미니맵
     const A = w.arena, P = v => (v + w.MAP / 2) / w.MAP * SZ;
@@ -6727,9 +6824,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
     g.restore();
     // 가장자리 어둡게(유리판 느낌) + 북쪽 알약 + 거리 막대
     { const vg = g.createRadialGradient(W / 2, W / 2, W * 0.44, W / 2, W / 2, W * 0.74); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(4,16,22,.3)"); g.fillStyle = vg; g.fillRect(0, 0, W, W); }
-    g.fillStyle = "rgba(10,24,30,.72)"; if (g.roundRect) { g.beginPath(); g.roundRect(W / 2 - 13, 3, 26, 15, 7.5); g.fill(); } else g.fillRect(W / 2 - 13, 3, 26, 15);
-    g.fillStyle = "#ffd36b"; g.font = '700 11px "Noto Sans KR", sans-serif'; g.textAlign = "center"; g.fillText("북", W / 2, 14.5);
-    if (!mapBig) { const m = viewR > 60 ? 50 : 20, L = m * sc, x0 = W - 10 - L, y0 = W - 10;
+    { const nf = one ? Math.round(fpx * 0.92) : 11, nw = one ? nf * 2.3 : 26, nh = one ? nf + 5 : 15;   // 12/22 폰 작은 지도: '북' 글자가 화면에서 7px 이던 것 → 11px(지도 그림판 200 → 화면 124px 로 줄어드는 만큼 키움)
+      g.fillStyle = "rgba(10,24,30,.72)"; if (g.roundRect) { g.beginPath(); g.roundRect(W / 2 - nw / 2, 3, nw, nh, nh / 2); g.fill(); } else g.fillRect(W / 2 - nw / 2, 3, nw, nh);
+      g.fillStyle = "#ffd36b"; g.font = `700 ${nf}px "Noto Sans KR", sans-serif`; g.textAlign = "center"; g.fillText("북", W / 2, one ? 3 + nh / 2 + nf * 0.36 : 14.5); }
+    if (!mapBig && !MOBILE) { const m = viewR > 60 ? 50 : 20, L = m * sc, x0 = W - 10 - L, y0 = W - 10;
       g.strokeStyle = "rgba(255,255,255,.85)"; g.lineWidth = 1.4; g.beginPath(); g.moveTo(x0, y0 - 3); g.lineTo(x0, y0); g.lineTo(x0 + L, y0); g.lineTo(x0 + L, y0 - 3); g.stroke();
       g.fillStyle = "rgba(255,255,255,.9)"; g.font = '600 9px "Noto Sans KR", sans-serif'; g.fillText(`${m}m`, x0 + L / 2, y0 - 3); }
     if (mapBig) {
@@ -6806,7 +6904,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const zi = $("zoneinfo");
     if (D && D.stage === "prep") { setText("zone-label", "준비"); setText("zone-time", `${Math.max(1, Math.ceil(D.t))}초`); zi.classList.remove("moving"); }
     else if (z.stage === "wait") { setText("zone-label", D ? (MOBILE ? "축소까지" : "밀물 축소까지") : "밀물까지"); setText("zone-time", fmt(z.t)); zi.classList.remove("moving"); }
-    else if (z.stage === "shrink") { setText("zone-label", D ? "밀물 축소 중" : "밀물 차오르는 중"); setText("zone-time", fmt(z.t)); zi.classList.add("moving"); }
+    else if (z.stage === "shrink") { setText("zone-label", D ? (MOBILE ? "축소 중" : "밀물 축소 중") : MOBILE ? "밀물 중" : "밀물 차오르는 중"); /* 12/22 폰: 긴 글자가 96px 칸을 넘어 작은 지도 위로 삐져나오던 것 */ setText("zone-time", fmt(z.t)); zi.classList.add("moving"); }
     else { setText("zone-label", D ? "라운드 종료" : "마지막 밀물"); setText("zone-time", D ? fmt(z.t) : "-"); zi.classList.toggle("moving", !!D); }
     const hp = f.downed ? 0 : Math.max(0, Math.ceil(f.hp)), ar = Math.ceil(f.armor);   // 쓰러짐: 체력 0(버티는 막대는 가운데 진행 막대)
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
@@ -8282,7 +8380,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     giveBot(id, w, tier = 1) { const b = st.fighters[id]; if (!b) return null; S.pickUp(st, b, { id: -1, kind: "weapon", w, tier, x: b.x, z: b.z, y: b.y, taken: false }); return b.slots; },   // 사진용: 봇 손에 총
     get mobile() { return MOBILE; },
     act() { return { ...ACT, vm: vmId, info: vm && vm.userData.act ? Object.keys(vm.userData.act) : null, L: vm && vm.userData.ik && vm.userData.ik.L ? vm.userData.ik.L.o.position.toArray().map(v => +v.toFixed(3)) : null }; },   // 시험용(손동작 상태)
-    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player, fx: () => ({ blast, smokeFx }), clearFx, renderer, rig: () => fpRig, vm: () => vm, ACT, ARM_DROP, HIP, HAND_POSE, MAG_REL, NADE_IN, heldNadeShow }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
+    _dbg() { return { THREE, scene, camera, st, S, fighterVis, vis, player, fx: () => ({ blast, smokeFx }), clearFx, renderer, rig: () => fpRig, vm: () => vm, ACT, ARM_DROP, HIP, HAND_POSE, MAG_REL, REL_PH, GLOW_M, NADE_IN, heldNadeShow }; },   // 시험용(측정 스크립트가 장면을 직접 봄)
     // 탈것 시험·사진용
     vehicles() { return (st.vehicles || []).map(v => ({ id: v.id, kind: v.kind, x: +v.x.toFixed(1), y: +v.y.toFixed(2), z: +v.z.toFixed(1), yaw: +v.yaw.toFixed(2), v: +v.v.toFixed(1), hp: Math.round(v.hp), alive: v.alive, seats: v.seats.slice() })); },
     toVehicle(i, seat = 0) { const v = st.vehicles[i]; if (!v) return null; if (player.veh >= 0) S.exitVehicle(st, player); player.fallT = 0; player.onGround = true; player.x = v.x; player.z = v.z; let ok = S.enterVehicle(st, player, v); if (ok && seat > 0 && player.seat !== seat && v.seats[seat] < 0) { v.seats[player.seat] = -1; v.seats[seat] = player.id; player.seat = seat; S.placeOccupants(st, v); } yaw = v.yaw; pitch = -0.12; processEvents(); return ok && { veh: player.veh, seat: player.seat }; },
