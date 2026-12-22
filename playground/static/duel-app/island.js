@@ -3339,12 +3339,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
       g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
       parts.push(g.index ? g.toNonIndexed() : g);
     };
-    addP(0.32, 0.34, 0.055, 0, 0.02, 0.135, 0.04, "#2c3947");   // 앞 방탄판
-    addP(0.24, 0.11, 0.03, 0, -0.06, 0.168, 0, "#3b4c5e");      // 앞 탄창 주머니
-    addP(0.30, 0.34, 0.05, 0, 0.02, -0.13, -0.04, "#273340");   // 뒤 방탄판
-    addP(0.065, 0.05, 0.28, -0.11, 0.20, 0, 0, "#232c35");      // 왼 어깨끈
-    addP(0.065, 0.05, 0.28, 0.11, 0.20, 0, 0, "#232c35");       // 오른 어깨끈
-    addP(0.37, 0.08, 0.25, 0, -0.11, 0, 0, "#25303b");          // 옆구리 밴드
+    addP(0.32, 0.34, 0.055, 0, 0.02, 0.135, 0.04, "#4a5e74");   // 앞 방탄판
+    addP(0.24, 0.11, 0.03, 0, -0.06, 0.168, 0, "#617b97");      // 앞 탄창 주머니
+    addP(0.30, 0.34, 0.05, 0, 0.02, -0.13, -0.04, "#425569");   // 뒤 방탄판
+    addP(0.065, 0.05, 0.28, -0.11, 0.20, 0, 0, "#3c4a58");      // 왼 어깨끈
+    addP(0.065, 0.05, 0.28, 0.11, 0.20, 0, 0, "#3c4a58");       // 오른 어깨끈
+    addP(0.37, 0.08, 0.25, 0, -0.11, 0, 0, "#3f5061");          // 옆구리 밴드
     _vestGeo = window.THREE_EXT.BufferGeometryUtils.mergeGeometries(parts, false);
     for (const p of parts) p.dispose();
     _vestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.22 });
