@@ -84,7 +84,7 @@ body.scoping #center-msg small { display: inline; margin-left: 10px; font-size: 
 @keyframes hurtFade { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }
 
 #scope { position: absolute; inset: 0; background: radial-gradient(circle at center, transparent 0, transparent 41vh, rgba(0, 0, 0, .96) calc(41vh + 2px)); }
-#scope .ring { position: absolute; left: 50%; top: 50%; width: 82vh; height: 82vh; margin: -41vh 0 0 -41vh; border-radius: 50%; border: 3px solid #111; background: linear-gradient(#111, #111) center / 100% 1px no-repeat, linear-gradient(#111, #111) center / 1px 100% no-repeat; }
+#scope .ring { position: absolute; left: 50%; top: 50%; width: 82vh; height: 82vh; margin: -41vh 0 0 -41vh; border-radius: 50%; border: 3px solid #111; background: linear-gradient(#111, #111) center / 100% 1px no-repeat, linear-gradient(#111, #111) center / 1px 100% no-repeat, linear-gradient(#111, #111) left center / 33% 5px no-repeat, linear-gradient(#111, #111) right center / 33% 5px no-repeat, linear-gradient(#111, #111) center bottom / 5px 33% no-repeat; }   /* 12/22: 가는 실선만 있던 조준선에 굵은 바깥 기둥 셋(왼·오른·아래) — 어두운 배경에서도 가운데를 바로 찾게 */
 #scope .ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px; border-radius: 50%; background: #ff5040; }
 
 #prompt { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; font-size: 15px; }
@@ -158,7 +158,7 @@ body.driving #tb-gas { display: block; right: 92px; bottom: 30px; width: 88px; h
 body.driving #tb-gas.on { background: rgba(120, 220, 110, .8); }
 body.driving #tb-jump { right: 12px; bottom: 30px; width: 70px; height: 70px; font-size: 15px; background: rgba(255, 110, 90, .4); }
 body.driving #tb-use { right: 14px; bottom: auto; top: 156px; width: 72px; height: 72px; font-size: 16px; border-color: rgba(255, 255, 255, .7); }
-body.mob #feed div:nth-last-child(n+4) { display: none; }
+body.mob #feed div:nth-last-child(n+3) { display: none; }   /* 12/22: 셋째 줄이 왼쪽 쏘기 버튼과 겹쳐서 폰은 두 줄까지 */
 body.mob #keys-hint { display: none; }
 body.mob #topright { width: 124px; top: 6px; right: 8px; gap: 4px; }
 body.mob #minimap { width: 124px; height: 124px; }
@@ -170,7 +170,8 @@ body.mob #compass-strip span { top: 5px; font-size: 12px; }
 body.mob #compass-strip span.big { top: 3px; font-size: 14px; }
 body.mob #compass-strip span.tick { top: 18px; }
 body.mob #feed { top: 8px; left: 8px; max-width: 30vw; }
-body.mob #feed div { font-size: 12px; padding: 3px 8px; }
+body.mob #feed { gap: 2px; }
+body.mob #feed div { font-size: 12px; padding: 2px 8px; }
 body.mob #status { bottom: 8px; width: 240px; }
 body.mob #items { font-size: 12px; margin-top: 3px; }
 body.mob #weapons { right: auto; left: 50%; bottom: auto; top: 44px; transform: translateX(-50%); text-align: center; display: flex; align-items: center; gap: 10px; }
