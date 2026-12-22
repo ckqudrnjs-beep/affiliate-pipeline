@@ -47,16 +47,28 @@ class LockerStatic(unittest.TestCase):
         for i in range(1, 6):
             self.assertTrue((APP / "tex" / "ui" / f"rank{i}.webp").exists())
 
+    def test_lean_reflection_stub(self):   # 12/23: 빈 글로 바꾸면 PMREM 흐림 셰이더가 번역 실패
+        isle = (APP / "island.js").read_text(encoding="utf-8")
+        c = isle[isle.index("C.cube_uv_reflection_fragment = "):][:500]
+        self.assertIn("bilinearCubeUV", c)
+        self.assertIn("textureCubeUV", c)
+
 
 @unittest.skipUnless(shutil.which("node") and Path(PW).exists(), "node+playwright 없음")
 class LockerBrowser(unittest.TestCase):
     def test_first_open_shows_3d_cards(self):
+        self._open("")
+
+    def test_first_open_on_weak_device(self):   # 12/23: 약한 기기(lean)는 첫 화면 3D 가 없어 보관함이 비어 있던 것
+        self._open("&lean=1")
+
+    def _open(self, q):
         h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(APP))
         h.log_message = lambda *a, **k: None
         with socketserver.TCPServer(("127.0.0.1", 0), h) as srv:
             threading.Thread(target=srv.serve_forever, daemon=True).start()
             try:
-                r = subprocess.run(["node", str(ROOT / "tools" / "isle_locker_check.js")], env={**os.environ, "PORT": str(srv.server_address[1])},
+                r = subprocess.run(["node", str(ROOT / "tools" / "isle_locker_check.js")], env={**os.environ, "PORT": str(srv.server_address[1]), "Q": q},
                                    capture_output=True, text=True, timeout=600)
             finally:
                 srv.shutdown()

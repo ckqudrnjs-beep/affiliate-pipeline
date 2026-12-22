@@ -260,7 +260,7 @@
       : MSG[run.sent] || MSG.send;
     rSide.querySelector(".rr-h span").textContent = dayLabel(run.day);
     const ag = $("btn-again");
-    if (ag) { ag.disabled = false; ag.textContent = left > 0 ? `다시 도전 (${left}번 남음)` : "연습으로 한 번 더"; }
+    if (ag) { ag.disabled = false; ag.textContent = left > 0 ? `다시 도전 (${left}번)` : "연습으로 한 번 더"; }
     const ex = $("btn-exit"); if (ex) ex.classList.remove("hidden");
   }
   async function submit(run) {

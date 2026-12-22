@@ -246,6 +246,7 @@
   }
   let eqSlot = "suit", eqPeek = null, eq3d = false, eqThumbs = null;
   const DEF_NAME = { suit: "기본 올리브", helmet: "기본 헬멧", gun: "기본", tag: "칭호 없음" };
+  const TEX_NAME = { palm: "야자잎 그림자", reed: "마른 갈대", net: "그물 물결", rock: "젖은 바위", citrus: "귤나무 잎" };
   const PAT_NAME = { frond: "야자잎 조각", brush: "붓질 무늬", wave: "물결 띠", speck: "고운 알갱이", frag: "각진 조각", metal: "금속 결", tiger: "호랑이 줄무늬", dragon: "용 비늘", goldrim: "금테 장식", jagae: "자개 나전", dancheong: "단청 문양", ember: "불씨 숯" };
   const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>';
   function drawPreview(cv) {   // 예전 2D 그림(미리보기 엔진이 없을 때만)
@@ -304,7 +305,7 @@
     eq3d = !!pr; ov.classList.toggle("flat", !eq3d);
     if (!eq3d) { cv.width = 320; cv.height = 460; return false; }
     sizePrev();
-    pr.then(th => { if (th) { eqThumbs = th; fillThumbs(); } }).catch(() => {});
+    pr.then(th => { if (th) { eqThumbs = th; fillThumbs(); } }).catch(e => { console.warn("꾸미기 3D", e); if (!eq3d) return; try { PV.close(); } catch (e2) {} eq3d = false; ov.classList.add("flat"); cv.width = 320; cv.height = 460; paintEquip(); });   // 3D 가 안 되면 예전 2D 그림으로
     return true;
   }
   function sizePrev() {   // 미리보기 캔버스 = 보이는 크기 × 화면 배율(2 이하)
@@ -336,7 +337,7 @@
     // 무대: 칭호 명찰 + 지금 고른 것 설명
     ov.querySelector(".eqplate").innerHTML = vc.tag ? plate(vc.tag) : "";
     const show = pk || (cur && BY_ID[cur]) || null;
-    const desc = !show ? DEF_NAME[eqSlot] : (show.slot === "suit" || show.slot === "gun" || (show.slot === "helmet" && show.pat)) ? `${show.name}<small>${PAT_NAME[show.pat] || (show.slot === "gun" ? "총 스킨" : show.slot === "helmet" ? "헬멧 천" : "얼룩무늬")}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", tag: "칭호" }[show.slot]}</small>`;
+    const desc = !show ? DEF_NAME[eqSlot] : (show.slot === "suit" || show.slot === "gun" || (show.slot === "helmet" && show.pat)) ? `${show.name}<small>${(show.tex && TEX_NAME[show.tex]) || PAT_NAME[show.pat] || (show.slot === "gun" ? "총 스킨" : show.slot === "helmet" ? "헬멧 천" : "얼룩무늬")}</small>` : `${show.name}<small>${{ helmet: "헬멧 천", tag: "칭호" }[show.slot]}</small>`;
     ov.querySelector(".eqcap").innerHTML = `${pk ? `<span class="pv">${LOCK_SVG}입어 보는 중 · Lv ${pk.lv}에 열림</span>` : ""}<b>${desc}</b>`;
     if (eq3d) { window.__islePreview.set(vc, null, eqSlot === "helmet" || eqSlot === "gun" ? eqSlot : "full"); fillThumbs(); }
     else { const cv = $("eq-prev"); if (cv) drawPreview(cv); }
@@ -349,7 +350,7 @@
     if (!res) { box.innerHTML = '<div class="xpwait">팀 결과가 나오면 경험치가 들어와요</div>'; return; }
     const i0 = lvInfo(res.before), i1 = lvInfo(res.after), up = res.lv1 > res.lv0;
     box.innerHTML = `<div class="xprow">${res.lines.map(l => `<span class="${l.pct ? "mul" : l.bonus ? "bon" : ""}">${esc(l.label)} <b>+${l.v}${l.pct ? ` (${l.pct}%)` : ""}</b></span>`).join("")}</div>
-      <div class="xpbar">${rankImg(i0.lv)}<span class="lv">Lv <b>${i0.lv}</b></span>${get().ft ? FT_MARK : ""}<span class="pb"><i style="width:${(i0.k * 100).toFixed(1)}%"></i></span><span class="tot">+${res.total} XP</span></div>
+      <div class="xpbar">${rankImg(i0.lv)}<span class="lv">Lv <b>${i0.lv}</b></span>${get().ft && !res.ftNew ? FT_MARK : ""}<span class="pb"><i style="width:${(i0.k * 100).toFixed(1)}%"></i></span><span class="tot">+${res.total} XP</span></div>
       ${res.ftNew ? '<div class="xpft"><img src="tex/ui/ft.webp" width="63" height="72" alt=""><span><b>첫 물때</b> 휘장을 받았어요<br>공개 첫 2주에 함께한 사람에게만 남아요</span></div>' : ""}<div class="xpup hidden"></div>`;
     const bar = box.querySelector(".pb i"), lvb = box.querySelector(".lv b"), upEl = box.querySelector(".xpup");
     // 막대가 차오름: 레벨이 오르면 끝까지 채우고 다음 레벨에서 다시

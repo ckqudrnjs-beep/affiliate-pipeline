@@ -108,7 +108,19 @@
   #lobby .row.wrap{flex-wrap:wrap} #lobby .row.wrap button{flex:1 1 auto;min-width:120px}
   #lobby .empty{font-size:14px;opacity:.7;padding:8px}
   @media (max-height:500px){#lobby .srv{grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0} #lobby .srv button{min-height:46px;padding:4px 8px;font-size:14px} #lobby .rooms{max-height:30vh} #lobby .row.wrap button{min-width:96px;padding:6px 10px;font-size:15px}}
-  @media (max-height:500px){#lobby .card{max-height:96vh;padding:8px 14px} #lobby .code{font-size:30px} #lobby li{padding:3px 8px;margin:2px 0} #lobby button{min-height:44px;padding:6px 18px}}`;
+  @media (max-height:500px){#lobby .card{max-height:96vh;padding:8px 14px} #lobby .code{font-size:30px} #lobby li{padding:3px 8px;margin:2px 0} #lobby button{min-height:44px;padding:6px 18px}}
+  #lobby{background:rgba(5,10,12,.7)}
+  #lobby .card{background:rgba(10,17,20,.97);border:0;border-top:3px solid var(--hot);border-radius:0;box-shadow:0 24px 70px rgba(0,0,0,.55)}
+  #lobby button,#lobby input,#lobby li,#lobby li b.tm{border-radius:0}
+  #lobby .go{background:var(--hot);color:#14100b}
+  #lobby .ghost{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.32)}
+  #lobby .srv button,#lobby .rooms button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18)}
+  #lobby .srv button:hover:not(:disabled),#lobby .rooms button:hover:not(:disabled){border-color:var(--hot);background:rgba(255,255,255,.1)}
+  #lobby .lv{padding:0;font-weight:700}
+  #lobby .code,#lobby .rooms .rc{color:#f4f1e8}
+  #lobby .seg{background:none;border:0;border-bottom:1px solid rgba(255,255,255,.2);border-radius:0;padding:0;gap:0}
+  #lobby .seg button,body.mob #lobby .seg button{border-radius:0;border-bottom:3px solid transparent;color:rgba(244,241,232,.65);min-height:44px}
+  #lobby .seg button.on{background:none;color:#fff;border-bottom-color:var(--hot)}`;
   function ui() {
     const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     const start = document.getElementById("start"), bs = document.getElementById("btn-start");
@@ -142,10 +154,10 @@
   let view = null, list = null, listErr = false, pollT = null;
   function level(h, cap) {
     const r = cap ? h / cap : 0;
-    if (r >= 1) return { c: "#9b1c2c", t: "꽉 참", full: true };
-    if (r > 0.85) return { c: "#ff4d5e", t: "붐빔" };
-    if (r >= 0.5) return { c: "#ffd23f", t: "보통" };
-    return { c: "#3fe07a", t: "쾌적" };
+    if (r >= 1) return { c: "#ff7a5c", t: "꽉 참", full: true };
+    if (r > 0.85) return { c: "#ff9a6b", t: "붐빔" };
+    if (r >= 0.5) return { c: "#e9d9b0", t: "보통" };
+    return { c: "#9fd8b4", t: "쾌적" };
   }
   function stopPoll() { if (pollT) { clearInterval(pollT); pollT = null; } }
   function startPoll() { stopPoll(); pollT = setInterval(() => { if (!view || $("lobby").classList.contains("hidden") || document.hidden) return; refresh(); }, 5000); }
@@ -159,8 +171,8 @@
   function drawServers() {
     const S = [1, 2, 3, 4, 5].map(srvInfo), allFull = !!list && S.every(s => level(s.humans, s.cap).full);
     show(`<h2 style="margin-bottom:2px">서버 고르기</h2><div class="hint">${list ? "서버 안에서 방을 만들거나 친구 방에 들어가요" : listErr ? "사람 수를 못 불러왔어요 · 그래도 들어갈 수 있어요" : "사람 수를 불러오는 중…"}</div>
-      <div class="srv">${S.map(s => { const L = level(s.humans, s.cap); return `<button data-s="${s.id}" ${L.full ? "disabled" : ""} aria-label="서버 ${s.id} ${L.t}"><span class="dot" style="background:${list ? L.c : "#888"}"></span><b>서버 ${s.id}</b>${list ? `<span class="lv" style="background:${L.c};color:${L.full ? "#fff" : "#1a1a1a"}">${L.t}</span><span class="cnt">${s.humans}/${s.cap}</span>` : ""}</button>`; }).join("")}</div>
-      ${allFull ? '<div class="msg" style="color:#ffd36b">지금은 모든 서버가 꽉 찼어요. 조금 뒤에 다시 와 주세요!</div>' : ""}
+      <div class="srv">${S.map(s => { const L = level(s.humans, s.cap); return `<button data-s="${s.id}" ${L.full ? "disabled" : ""} aria-label="서버 ${s.id} ${L.t}"><b>서버 ${s.id}</b>${list ? `<span class="lv" style="color:${L.c}">${L.t}</span><span class="cnt">${s.humans}/${s.cap}</span>` : ""}</button>`; }).join("")}</div>
+      ${allFull ? '<div class="msg" style="color:#e9d9b0">지금은 모든 서버가 꽉 찼어요. 조금 뒤에 다시 와 주세요!</div>' : ""}
       <div class="row wrap">${allFull ? '<button class="go" id="lb-bot">봇과 바로 하기</button>' : ""}<button class="ghost" id="lb-code-in">코드로 들어가기</button><button class="ghost" id="lb-x">닫기</button></div>`, true);
     $("lb-body").querySelectorAll(".srv button").forEach(b => b.onclick = () => { view = +b.dataset.s; drawServer(view); });
     $("lb-code-in").onclick = () => joinForm("servers");
@@ -169,9 +181,9 @@
   }
   function drawServer(id) {
     const s = srvInfo(id), L = level(s.humans, s.cap), rooms = s.rooms || [];
-    show(`<h2><span class="dot" style="background:${list ? L.c : "#888"};margin-right:6px"></span>서버 ${id}${list ? ` <span class="cnt">${L.t} · ${s.humans}/${s.cap}명</span>` : ""}</h2>
+    show(`<h2>서버 ${id}${list ? ` <span class="cnt">${L.t} · ${s.humans}/${s.cap}명</span>` : ""}</h2>
       <div class="rooms">${rooms.length ? rooms.map(r => `<button data-c="${esc(r.code)}" ${r.open ? "" : "disabled"}><span class="rc">${esc(r.code)}</span><span class="cnt">${r.humans}/8</span><span class="${r.open ? "wait" : "play"}">${r.open ? "대기 중" : "게임 중"}</span></button>`).join("") : `<div class="empty">${list ? "아직 방이 없어요 · 빠른 입장이나 방 만들기로 첫 방을 열어 보세요" : listErr ? "방 목록을 못 불러왔어요" : "불러오는 중…"}</div>`}</div>
-      ${L.full ? '<div class="msg" style="color:#ffd36b">이 서버는 꽉 찼어요. 다른 서버를 골라 주세요</div>' : ""}
+      ${L.full ? '<div class="msg" style="color:#e9d9b0">이 서버는 꽉 찼어요. 다른 서버를 골라 주세요</div>' : ""}
       <div class="row wrap"><button class="go" id="lb-quick" ${L.full ? "disabled" : ""}>빠른 입장</button><button class="go" id="lb-make" ${L.full ? "disabled" : ""}>방 만들기</button><button class="ghost" id="lb-code-in">코드로 들어가기</button><button class="ghost" id="lb-back">뒤로</button></div>`, true);
     $("lb-body").querySelectorAll(".rooms button").forEach(b => b.onclick = () => connect(b.dataset.c, false));
     $("lb-quick").onclick = () => quickJoin(id);

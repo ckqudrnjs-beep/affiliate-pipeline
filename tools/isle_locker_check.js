@@ -8,7 +8,7 @@ const PORT = process.env.PORT || 8991;
   const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(), errs = [];
   p.on("pageerror", e => errs.push("PE " + e.message));
   await p.addInitScript(() => { localStorage.setItem("isleProg", JSON.stringify({ v: 1, xp: 999999, eq: {} })); });
-  await p.goto(`http://localhost:${PORT}/island.html?seed=1`, { timeout: 180000 });
+  await p.goto(`http://localhost:${PORT}/island.html?seed=1${process.env.Q || ""}`, { timeout: 180000 });
   await p.waitForFunction(() => !document.getElementById("btn-start").disabled, null, { timeout: 300000 });
   // 첫 화면 3D 준비 중에는 그리기가 화면을 잠깐 붙잡아 좌표 누르기가 시간 초과될 수 있어 단추를 바로 누른다
   await p.evaluate(() => document.getElementById("prog-badge").click());

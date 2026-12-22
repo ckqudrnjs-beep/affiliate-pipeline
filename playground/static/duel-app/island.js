@@ -444,7 +444,7 @@ ${orig}
     $("btn-again").addEventListener("click", () => { if (st && st._daily && window.ISLE_DAILY) { window.ISLE_DAILY.again(); return; }   // 12/21 오늘의 섬: 같은 섬으로 다시(남은 도전을 씀)
       $("loading-go").classList.remove("hidden"); setTimeout(() => { if (!LEAN) newMatch((Math.random() * 1e9) >>> 0); else st = null; startPlay(); }, 30); });   // 약한 기기는 startPlay 가 나눠서 만듦
     $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
-    if ($("btn-exit")) $("btn-exit").addEventListener("click", () => { const dz = !!(st && st._daily); if (window.ISLE_NET && window.ISLE_NET.leave) window.ISLE_NET.leave(); window.__isleCore.toStart(); if (dz) { newMatch((Math.random() * 1e9) >>> 0); if (window.ISLE_DAILY) window.ISLE_DAILY.paint(); } });   // 12/21 오늘의 섬 뒤: 시작 화면 배경·다음 판은 보통 판으로
+    if ($("btn-exit")) $("btn-exit").addEventListener("click", () => { const dz = !!(st && st._daily); if (window.ISLE_NET && window.ISLE_NET.leave) window.ISLE_NET.leave(); window.__isleCore.toStart(); st = null; if (dz && window.ISLE_DAILY) window.ISLE_DAILY.paint(); });   // 끝난 판은 버리고 다음 판은 '시작'을 누를 때 만듦(여기서 만들면 약한 기기가 굳음)
     addEventListener("resize", onResize);
     setStartProg(18);
     // 첫 화면 페인트 이후 WebGL 초기화 및 필수 모델(총·병사만; 차는 뒤에서/필요한 맵에서만) 비동기 불러오기
@@ -597,7 +597,11 @@ void RE_IndirectSpecular_Physical(const in vec3 radiance, const in vec3 irradian
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Physical
 #define RE_IndirectSpecular RE_IndirectSpecular_Physical
 float computeSpecularOcclusion(const in float dotNV, const in float ambientOcclusion, const in float roughness) { return ambientOcclusion; }`;
-    C.cube_uv_reflection_fragment = "";
+    // 반사 그림은 아래 두 색 식으로 대신하니 읽지 않음. 빈 글로 두면 PMREM 흐림 셰이더가 함수가 없어 번역 실패(12/23) → 이름만 남긴 짧은 함수
+    C.cube_uv_reflection_fragment = `#ifdef ENVMAP_TYPE_CUBE_UV
+vec3 bilinearCubeUV(sampler2D envMap, vec3 direction, float mipInt) { return vec3(0.7); }
+vec4 textureCubeUV(sampler2D envMap, vec3 sampleDir, float roughness) { return vec4(vec3(0.7), 1.0); }
+#endif`;
     C.envmap_physical_pars_fragment = `#ifdef USE_ENVMAP
 vec3 getIBLIrradiance(const in vec3 normal) { float u = inverseTransformDirection(normal, viewMatrix).y * 0.5 + 0.5; return PI * mix(vec3(0.17, 0.16, 0.13), vec3(0.62, 0.72, 0.84), u) * envMapIntensity; }
 vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float roughness) { float u = inverseTransformDirection(reflect(-viewDir, normal), viewMatrix).y; return mix(vec3(0.15, 0.14, 0.11), vec3(0.70, 0.80, 0.92), smoothstep(-0.25, 0.6, u)) * envMapIntensity; }
@@ -845,13 +849,13 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
         ? '<div class="keys-mob"><div><b>왼쪽 스틱</b> 이동 (안쪽 고리 = 조용히)</div><div><b>오른쪽 끌기</b> 시점·조준</div><div><b>◀ / ▶</b> 좌우 기울이기 · <b>무기</b> 교체</div></div>'
         : '<div class="keys-grid kb">' + KEY_ACT.map(([d, t]) => `<div><button type="button" data-kb="${d}" class="kbb"></button><span>${t}</span></div>`).join("") +
           '<div><kbd>마우스</kbd><span>보기·사격/조준</span></div><div><kbd>Esc</kbd><span>설정</span></div></div><div class="kb-hint">바꿀 동작의 키를 누른 뒤 새 키를 누르세요 · 이미 쓰는 키면 서로 바뀌어요</div><button type="button" data-kbreset="1" class="kbr">조작 키 처음대로</button>';
-      pn.innerHTML = '<h3>설정</h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
+      pn.innerHTML = '<h3>설정<button data-close="1">닫기</button></h3>' + (TOUCH ? row("ts", "화면 끌기 감도", 0.3, 3, 0.05) : "") + (!MOBILE ? row("ms", "마우스 감도", 0.3, 3, 0.05) : "") + row("ad", "조준할 때 감도", 0.5, 1.5, 0.05) +
         `<button data-inv="1" class="tog ${SENS.inv ? "on" : ""}">위아래 반전 ${SENS.inv ? "켜짐" : "꺼짐"}</button>` +
         (TOUCH ? `<button data-af="1" class="tog ${SENS.autoFire ? "on" : ""}">자동 사격 ${SENS.autoFire ? "켜짐" : "꺼짐"}</button>` +
                  `<button data-gyro="1" class="tog ${SENS.gyro ? "on" : ""}">기울여 조준(자이로) ${SENS.gyro ? "켜짐" : "꺼짐"}</button>` : "") +
         `<div class="keys-sec"><h4>조작 키</h4>${keyRows}</div>` +
         (!MOBILE ? `<div class="kb-hint">그래픽: ${String(Q.gpu || "알 수 없음").replace(/[<>&]/g, "").slice(0, 90)} · 화질 ${Q.mode === "auto" ? "자동" : Q.mode} ${Q.lv}단계${Q.cap ? " · 30fps" : ""}</div>` : "") +
-        `<div class="row"><button data-reset="1">처음대로</button><button data-close="1" class="ok">닫기</button></div>`;
+        `<div class="row"><button data-reset="1">처음대로</button></div>`;
       document.body.appendChild(pn);
       const paint = () => pn.querySelectorAll("[data-v]").forEach(b => { b.textContent = SENS[b.dataset.v].toFixed(2) + "배"; });
       pn.addEventListener("input", e => { const k = e.target.dataset.k; if (!k) return; SENS[k] = +e.target.value; paint(); saveSens(); });
@@ -2571,7 +2575,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
         const L = new window.THREE_EXT.GLTFLoader();
         const old = () => L.load("models/island/soldier.glb", g => { SOLDIER = g; res(g); }, undefined, () => res(null));
         if (QS.get("char") === "old") return old();
-        L.load("models/island/soldier-m.glb?v=20261222_1", g => { try { smoothSoldierNormals(g.scene); } catch (e) { console.warn("soldier normals", e); } SOLDIER = g; SOLDIER_MIX = true; res(g); }, undefined, old);
+        L.load("models/island/soldier-m.glb?v=20261223_1", g => { try { smoothSoldierNormals(g.scene); } catch (e) { console.warn("soldier normals", e); } SOLDIER = g; SOLDIER_MIX = true; res(g); }, undefined, old);
       } catch (e) { res(null); }
     });
   }
@@ -2645,7 +2649,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
     return t;
   }
   const SKIN_TIME = { value: 0 };
-  const SKIN_GLSL = `varying vec3 vSkP, vSkN; uniform sampler2D uSkTex; uniform float uSkTs; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uHelA, uHelB, uHelC, uHelD, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat, uHelPat, uSkMet;
+  const SKIN_GLSL = `varying vec3 vSkP, vSkN; uniform sampler2D uSkTex; uniform float uSkTs; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uHelA, uHelB, uHelC, uHelD, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat, uHelPat, uSkMet, uSkMsk; float gSkW = -1.0;
 vec3 skH3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
 float skGd(vec3 i, vec3 f, vec3 o) { return dot(skH3(i + o) * 2.0 - 1.0, f - o); }
 float skG(vec3 p) { vec3 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -2823,6 +2827,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
   met = 0.0; metCol = uSkC;
   if (uSkOn + uHelOn < 0.5) return c;
   float w = smoothstep(0.0, 0.015, c.g - c.r * 0.92) * smoothstep(0.0, 0.015, c.g - c.b * 1.15) * step(0.004, c.g);
+  if (gSkW >= 0.0) w = gSkW;   // 12/23 새 병사 그림은 올리브 빛이 옅어 색만으로는 바지에 군복 무늬가 거의 안 입혀짐 → 그림의 투명 칸(128~255)에 적어 둔 군복 자리표를 씀
   if (w <= 0.0) return c;
   float k = mix(1.0, clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)) / uSkRef, 0.45, 1.7), 0.75);
   vec3 p = vSkP * uSkS; float h = dot(p, uSkUp);
@@ -2847,7 +2852,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = "varying vec3 vSkP, vSkN;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position; vSkN = normal;");
     sh.fragmentShader = SKIN_GLSL + sh.fragmentShader
-      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat skMetM = 0.0; vec3 skMetC = uSkC;\ndiffuseColor.rgb = isleSkin(diffuseColor.rgb, skMetM, skMetC);")
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat skMetM = 0.0; vec3 skMetC = uSkC;\nif (uSkMsk > 0.5) { gSkW = clamp(diffuseColor.a * 2.008 - 1.008, 0.0, 1.0); diffuseColor.a = opacity; }\ndiffuseColor.rgb = isleSkin(diffuseColor.rgb, skMetM, skMetC);")
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.26, skMetM);")
       .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.86, skMetM);")
       .replace("#include <opaque_fragment>", "if (skMetM > 0.01) outgoingLight += skMetalSheen(normalize(normal), normalize(vViewPosition), vSkP * uSkS, skMetC, skMetM);\n#include <opaque_fragment>");
@@ -2863,7 +2868,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     if (!B) B = { up: new THREE.Vector3(0, 1, 0), min: 0, len: 1.8 };
     const U = { uSkA: { value: new THREE.Color() }, uSkB: { value: new THREE.Color() }, uSkC: { value: new THREE.Color() }, uSkD: { value: new THREE.Color() }, uHel: { value: new THREE.Color() },
       uHelA: { value: new THREE.Color() }, uHelB: { value: new THREE.Color() }, uHelC: { value: new THREE.Color() }, uHelD: { value: new THREE.Color() },
-      uSkOn: { value: 0 }, uHelOn: { value: 0 }, uSkRef: { value: ref }, uSkS: { value: 1.8 / B.len }, uSkPat: { value: 0 }, uHelPat: { value: -1 }, uSkMet: { value: 0 }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) }, uSkTex: { value: patNone() }, uSkTs: { value: 2 } };
+      uSkOn: { value: 0 }, uHelOn: { value: 0 }, uSkRef: { value: ref }, uSkS: { value: 1.8 / B.len }, uSkPat: { value: 0 }, uHelPat: { value: -1 }, uSkMet: { value: 0 }, uSkMsk: { value: 0 }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) }, uSkTex: { value: patNone() }, uSkTs: { value: 2 } };
     setSkin(U, cos);
     return U;
   }
@@ -2998,22 +3003,23 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     let W = null, cv = null, cx = null, raf = 0, last = 0, ang = 0.55, spin = 1, drag = null, cos = {}, thumbs = null, busy = null;
     const _v4 = [], _sc = [];
     function ok() { return !!(renderer && SOLDIER && SOLDIER_MIX && assetsReady && window.THREE_EXT && window.THREE_EXT.SkeletonUtils && window.GAME_ASSETS && (!started || resultShown)); }
-    function grad(top, bot) {   // 뒷배경: 위는 밝은 청록 안개 → 아래 짙은 남색, 가운데 은은한 빛
+    function grad(top, bot) {   // 뒷배경: 첫 화면과 같은 어두운 회색(위) → 거의 검정(아래)
       const c = document.createElement("canvas"); c.width = 4; c.height = 256; const g = c.getContext("2d");
       const L = g.createLinearGradient(0, 0, 0, 256); L.addColorStop(0, top); L.addColorStop(0.62, bot); L.addColorStop(1, "#060d12");
       g.fillStyle = L; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     }
-    function disc() {   // 발밑 받침: 가운데 밝고 가장자리로 사라지는 원 + 접지 그림자
+    function disc() {   // 발밑 받침: 옅은 빛이 가장자리로 사라짐 + 접지 그림자
       const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), R = g.createRadialGradient(64, 64, 4, 64, 64, 64);
-      R.addColorStop(0, "rgba(160,220,215,0.55)"); R.addColorStop(0.55, "rgba(90,160,160,0.22)"); R.addColorStop(0.8, "rgba(120,220,210,0.18)"); R.addColorStop(0.84, "rgba(120,220,210,0.02)"); R.addColorStop(1, "rgba(0,0,0,0)");
+      R.addColorStop(0, "rgba(232,214,190,0.34)"); R.addColorStop(0.55, "rgba(190,176,156,0.14)"); R.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = R; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
       const m = new THREE.Mesh(new THREE.CircleGeometry(0.95, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }));
       m.position.y = 0.005; return m;
     }
     function build() {
       if (W) return W;
+      if (!FAR_U.value) FAR_U.value = new THREE.Vector3(0, 0.027, 1); if (!RIM_C.value) RIM_C.value = new THREE.Vector3(0.5, 0.6, 0.65);   // 판을 만들기 전(가벼운 시작)에 꾸미기를 열면 이 두 값이 비어 그림이 하나도 안 나왔음
       const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 0.75, 0.1, 30);
-      sc.background = grad("#2b5a66", "#0f2630"); if (envMap) { sc.environment = envMap; }
+      sc.background = grad("#4a5659", "#1a2326"); if (envMap) { sc.environment = envMap; }
       sc.add(new THREE.HemisphereLight("#d6e8f2", "#3b3a30", 1.1));
       const key = new THREE.DirectionalLight("#fff0da", 3.0); key.position.set(2.2, 3.4, 3.0); sc.add(key);   // 부드러운 앞 왼쪽 위 빛
       const rim = new THREE.DirectionalLight("#9fe6ff", 3.4); rim.position.set(-2.4, 2.6, -3.2); sc.add(rim);   // 뒤에서 테두리 빛
@@ -3064,7 +3070,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       const c = W.cam;
       if (kind === "head") { c.fov = 24; c.position.set(0.55, 1.62, 1.55); c.lookAt(0, 1.5, 0); }
       else if (kind === "gun") { c.fov = 24; c.position.set(0.0, 1.24, 2.85); c.lookAt(0, 1.1, 0); }
-      else if (kind === "card") { c.fov = 25; c.position.set(0.7, 1.2, 4.35); c.lookAt(0, 0.93, 0); }
+      else if (kind === "card") { c.fov = 25; c.position.set(0.55, 1.35, 2.9); c.lookAt(0, 1.08, 0); }
       else { c.fov = 27; c.position.set(0.55, 1.15, 5.0); c.lookAt(0, 0.86, 0); }
     }
     // 큰 무대 사진기: 고른 칸에 따라 부드럽게 다가감(헬멧 = 위쪽, 총 = 가슴 높이)
@@ -3611,7 +3617,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     };
     const mats = [], rimU = { value: 1 };
     const fCos = f ? cosOf[f.id] : cosOf[ME], fMet = !!(fCos && fCos.suit && fCos.suit.pat === "metal");
-    let ref = null; const skU = skinUniforms(body, 0.09, fCos), sbU = soldierFormUni(body);   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
+    let ref = null; const skU = skinUniforms(body, 0.09, fCos), sbU = soldierFormUni(body); skU.uSkMsk.value = SOLDIER_MIX ? 1 : 0;   // 꾸미기(겉모습만, 12/15): 봇마다 이미 따로인 재질에 색 바꾸기만 → 그리기 호출 그대로
     body.traverse(o => {
       if (!o.isMesh) return;
       const m = o.material.clone(); mats.push(m);   // 봇마다 재질(맞을 때 번쩍임·테두리 빛), 기하·그림은 공유
@@ -3619,7 +3625,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (!m.normalMap) { m.normalMap = soldierClothNorm(); m.normalScale = new THREE.Vector2(0.55, 0.55); }   // 12/19 군복 천 주름·봉제선 법선맵(삼각형 +0)
       if (envMap && fMet) { m.envMap = envMap; m.envMapIntensity = 1.15; }
       m.onBeforeCompile = sh => { skinShader(sh, skU); soldierFormHook(sh, sbU); sh.uniforms.uRim = rimU; sh.uniforms.uRimC = RIM_C; sh.fragmentShader = "uniform float uRim; uniform vec3 uRimC;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", RIM_GLSL); };
-      m.customProgramCacheKey = () => "soldierRimMskV5" + (sbU ? "|form2" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
+      m.customProgramCacheKey = () => "soldierRimMskV6" + (sbU ? "|form2" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -6968,7 +6974,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     }
     g.putImageData(img, 0, 0);
     mapShotJob = null;
-    if (!w.town && !w.arena && !st.duel && QS.get("mapshot") !== "0" && !SOFT_GPU) mapShotJob = () => {   // 실제 섬을 위에서 찍은 항공사진. 12/22: 재질 번역이 끝난 뒤에 찍음(전엔 판 만들 때 바로 찍느라 번역을 기다리며 몇 초 굳음). 그 전·실패하면 아래 그린 지도
+    if (!w.town && !w.arena && !st.duel && QS.get("mapshot") !== "0" && !SOFT_GPU && !LEAN) mapShotJob = () => {   // 실제 섬을 위에서 찍은 항공사진. 12/22: 재질 번역이 끝난 뒤에 찍음(전엔 판 만들 때 바로 찍느라 번역을 기다리며 몇 초 굳음). 그 전·실패하면 아래 그린 지도
       if (!st || st.world !== w) return;
       const c2 = document.createElement("canvas"); c2.width = c2.height = SZ; const g2 = c2.getContext("2d"); g2.putImageData(img, 0, 0);
       const t0 = performance.now(); if (islandShot(g2, w, SZ, H, img)) { window.__isleMapShotMs = mapShotMs = Math.round(performance.now() - t0); mapBase = c2; }
@@ -8535,7 +8541,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const ag = $("btn-again");
       if (ag && !(window.ISLE_NET && window.ISLE_NET.active)) { ag.disabled = false; ag.textContent = "다시 하기"; }
       $("btn-watch").classList.toggle("hidden", st.over || f.alive);
-      if ($("btn-exit")) $("btn-exit").classList.add("hidden");
+      if ($("btn-exit")) $("btn-exit").classList.toggle("hidden", !!(window.ISLE_NET && window.ISLE_NET.active));   // 12/23 혼자 한 판 뒤에도 첫 화면으로
     }
     if (window.ISLE_PROG) { tryAward(false); window.ISLE_PROG.showResult(st._xpRes || null, $("r-by")); }
     // 12/21 오늘의 섬: 판이 끝났을 때(1위 또는 탈락)만 점수를 내고 한 번 올림. 보통 판이면 오늘의 섬 칸을 치움
@@ -8697,6 +8703,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
         const cx = player.x + Math.cos(a * 0.7) * 7, cz = player.z + Math.sin(a * 0.7) * 7;
         camera.position.set(cx, Math.max(player.y + 2.6, S.heightAt(st.world, cx, cz) + 1.5), cz);
         if (vm) vm.visible = false;
+        if (fpRig) fpRig.root.visible = false;   // 이긴 병사를 밖에서 볼 때 1인칭 팔이 카메라 앞에 남던 것
         if (winRig) { winRig.mixer && winRig.mixer.update(realDt); winRig.postAnimate && winRig.postAnimate(realDt, false, 0); }
         camera.lookAt(player.x, player.y + 3.6, player.z); // 몸이 결과 카드 아래로 보이게
         if (a < 3 && Math.random() < 0.5) spark(player.x + (Math.random() - 0.5) * 2, player.y + 0.5 + Math.random() * 2, player.z + (Math.random() - 0.5) * 2, Math.random() < 0.5 ? "#ffd36b" : "#fff3c4", 3, 1.6, 0.14, 1.4, 1.2);
@@ -8705,6 +8712,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (scene.fog && vis && vis.fog) scene.fog.density = (vis.fogBase || (vis.fogBase = vis.fog.density)) * 0.3;   // 첫 화면은 안개 30%
       // 시작 화면 뒤: 섬 위를 천천히 도는 사진기
       if (vm) vm.visible = false;
+      if (fpRig) fpRig.root.visible = false;
       if (vis && vis.setMenu) vis.setMenu(true);
       if (camera.near !== 3) { camera.near = 3; camera.updateProjectionMatrix(); }
       if (!tickUltraBench(realDt)) {
