@@ -43,14 +43,17 @@
     { id: "deserthelm", slot: "helmet", lv: 4, name: "사막 점박이 헬멧", a: "#a08658", b: "#5e4a30", c: "#bba071", pat: "speck", col: "#a08658" },
     { id: "sandgun", slot: "gun", lv: 4, name: "사막 모래", a: "#b39a6c", b: "#6c5737", c: "#d1ba8a", pat: "speck", col: "#b39a6c", amt: 0.88 },
     { id: "rookie", slot: "tag", lv: 5, name: "섬 신병", col: "#9be15d" },
-    { id: "forest", slot: "suit", lv: 6, name: "야자잎 군복", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", pat: "frond" },
+    { id: "forest", slot: "suit", lv: 6, name: "야자잎 군복", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", pat: "photo", tex: "palm", tile: 0.62 },
     { id: "frondhelm", slot: "helmet", lv: 7, name: "야자잎 헬멧", a: "#5f7547", b: "#2f5f58", c: "#c4b27c", d: "#86a15b", pat: "frond", col: "#5f7547", sprigs: 1 },
     { id: "navyhelm", slot: "helmet", lv: 8, name: "남색 헬멧", col: "#33456b" },
     { id: "forestgun", slot: "gun", lv: 9, name: "숲 녹색", a: "#4f6d42", b: "#264638", c: "#88a35f", d: "#1c2e24", pat: "frond", col: "#4f6d42", amt: 0.88 },
-    { id: "nightsea", slot: "suit", lv: 10, name: "밤바다 군복", a: "#34507a", b: "#18243c", c: "#6d9cc9", star: 1, pat: "wave" },
+    { id: "reed", slot: "suit", lv: 8, name: "갈대밭 군복", a: "#8a8068", b: "#6d4f38", c: "#a39a80", d: "#6b6a45", pat: "photo", tex: "reed", tile: 0.42 },
+    { id: "nightsea", slot: "suit", lv: 10, name: "밤바다 군복", a: "#34507a", b: "#18243c", c: "#6d9cc9", star: 1, pat: "photo", tex: "net", tile: 0.5 },
     { id: "nightseahelm", slot: "helmet", lv: 11, name: "밤바다 헬멧", a: "#34507a", b: "#18243c", c: "#6d9cc9", pat: "wave", col: "#34507a" },
+    { id: "searock", slot: "suit", lv: 12, name: "갯바위 군복", a: "#4a4846", b: "#1c1b1b", c: "#a8a290", d: "#5d5b58", pat: "photo", tex: "rock", tile: 0.46 },
     { id: "mudflat", slot: "suit", lv: 14, name: "갯벌 군복", a: "#75695a", b: "#3c342c", c: "#a09582", pat: "brush" },
     { id: "mudflathelm", slot: "helmet", lv: 15, name: "갯벌 헬멧", a: "#75695a", b: "#3c342c", c: "#a09582", pat: "brush", col: "#75695a" },
+    { id: "citrus", slot: "suit", lv: 17, name: "귤밭 군복", a: "#4f5c33", b: "#26331f", c: "#a9672f", d: "#75803f", star: 1, pat: "photo", tex: "citrus", tile: 0.4 },
     { id: "hunter", slot: "tag", lv: 16, name: "밀물 사냥꾼", col: "#4cc3ff" },
     { id: "tidegun", slot: "gun", lv: 12, name: "청록 물결", a: "#2fa39a", b: "#155e5a", c: "#7fd6c8", d: "#0d3b39", pat: "wave", col: "#2fa39a", amt: 0.9 },   // 12/18 기존 보유자 유지(밀물 색)
     { id: "silvergun", slot: "gun", lv: 17, name: "은 도금", a: "#98aec2", b: "#506072", c: "#cce0f5", d: "#303c4a", pat: "metal", col: "#a4b8cc", amt: 0.96, metal: 1, star: 1 },
@@ -79,9 +82,9 @@
   const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
   const num = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo);
   function fresh() { return { v: VERSION, xp: 0, eq: { suit: null, helmet: null, gun: null, tag: null }, streak: 0, top3: 0, day: 0, dayWin: 0, n: 0, w: 0, t: 0, ft: 0 }; }
-  // 첫 물때 배지(12/21 BK 랭킹 1단계): 공개 첫 2주(2026-12-25 00:00 ~ 2027-01-07 23:59 한국 시간)에 어느 방식이든 한 판을 끝낸 사람 → 영구 표시 ft=1.
+  // 첫 물때 배지(12/21 BK 랭킹 1단계): 공개 첫 2주(2026-12-24 18:00 ~ 2027-01-07 23:59 한국 시간, 12/22 BK '12/24 저녁에 오픈')에 어느 방식이든 한 판을 끝낸 사람 → 영구 표시 ft=1.
   //  겉표시뿐(능력·경험치와 무관). 한 번 붙으면 합치기(merge·서버 mergeIsle·사이트 MI)에서 절대 안 떨어짐.
-  const FT_FROM = Date.UTC(2026, 11, 24, 15), FT_TO = Date.UTC(2027, 0, 7, 15);   // 한국 시간 = UTC+9
+  const FT_FROM = Date.UTC(2026, 11, 24, 9), FT_TO = Date.UTC(2027, 0, 7, 15);   // 한국 시간 = UTC+9
   const inFirstTide = ms => ms >= FT_FROM && ms < FT_TO;
   // 시험용 시각 ?now=2026-12-26T12:00(한국 시간): ?seed= 시험 주소나 localhost 에서만 받음. 배지 판정에만 쓰고, 순위 기록(island-daily.js)은 늘 진짜 시계
   function nowMs() {
@@ -91,7 +94,11 @@
     } catch (e) {}
     return Date.now();
   }
-  const FT_MARK = '<span class="ftm" title="공개 첫 2주(12/25~1/7)에 함께한 사람">첫 물때</span>';
+  // 레벨 휘장(12/22 BK '레벨 표시로 먼저 쓰기'): 갯벌 → 모래톱 → 방파제 → 등대 → 섬지기. 그림 = tex/ui/rank1~5.webp. 실력 등급(3단계)이 나오면 그때 다시 정함
+  const RANKS = [[1, "갯벌"], [5, "모래톱"], [12, "방파제"], [20, "등대"], [30, "섬지기"]];
+  function rankOf(lv) { let i = 0; while (i + 1 < RANKS.length && lv >= RANKS[i + 1][0]) i++; return { n: i + 1, name: RANKS[i][1], img: `tex/ui/rank${i + 1}.webp`, next: RANKS[i + 1] || null }; }
+  const rankImg = (lv, cls) => { const R = rankOf(lv); return `<img class="rk${cls ? " " + cls : ""}" src="${R.img}" width="31" height="40" alt="${R.name} 휘장" title="${R.name}${R.next ? ` · 다음 ${R.next[1]} Lv ${R.next[0]}` : ""}">`; };
+  const FT_MARK = '<img class="ftm" src="tex/ui/ft.webp" width="35" height="40" alt="첫 물때" title="첫 물때: 공개 첫 2주(12/24~1/7)에 함께한 사람">';
   // 기록 지키기(BK 12/15 '데이터가 날아가면 게임과 사이트는 망하는겁니다'): 세 곳에 둠
   //  ① isleProg(게임 쪽 저장) ② nr_bonus.isle(5락실 프로필 꾸러미 → 프로필이 있으면 서버로 동기화) ③ isleProgBak(최근 3개 사본)
   //  읽을 때는 셋을 합치고(경험치·1위·판 수는 큰 쪽, 꾸미기는 나중 것), 쓸 때도 경험치는 절대 줄이지 않음. 서버 profile.js mergeIsle 과 같은 규칙.
@@ -201,12 +208,12 @@
     let b = $("prog-badge");
     if (!b) {
       b = document.createElement("button"); b.id = "prog-badge"; b.type = "button";
-      const tag = st.querySelector(".tag"); (tag || st.firstChild).insertAdjacentElement("afterend", b);
+      ($("s-prof") || st).appendChild(b);
       b.addEventListener("click", e => { e.stopPropagation(); openEquip(); });
     }
     keepBtn(b);
     const p = get(), I = lvInfo(p.xp), t = p.eq.tag && BY_ID[p.eq.tag];
-    b.innerHTML = `<span class="lv">Lv ${I.lv}</span>${p.ft ? FT_MARK : ""}<span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? "최고 레벨" : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb">꾸미기</span>`;
+    b.innerHTML = `${rankImg(I.lv)}<span class="lv">Lv ${I.lv}</span>${p.ft ? FT_MARK : ""}<span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? "최고 레벨" : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb">꾸미기</span>`;
   }
 
   // ───────── 화면: 별명·기록 지키기(5락실 프로필 = 별명 + 복구 코드. 두 번째 프로필 체계는 만들지 않음) ─────────
@@ -342,8 +349,8 @@
     if (!res) { box.innerHTML = '<div class="xpwait">팀 결과가 나오면 경험치가 들어와요</div>'; return; }
     const i0 = lvInfo(res.before), i1 = lvInfo(res.after), up = res.lv1 > res.lv0;
     box.innerHTML = `<div class="xprow">${res.lines.map(l => `<span class="${l.pct ? "mul" : l.bonus ? "bon" : ""}">${esc(l.label)} <b>+${l.v}${l.pct ? ` (${l.pct}%)` : ""}</b></span>`).join("")}</div>
-      <div class="xpbar"><span class="lv">Lv <b>${i0.lv}</b></span>${get().ft ? FT_MARK : ""}<span class="pb"><i style="width:${(i0.k * 100).toFixed(1)}%"></i></span><span class="tot">+${res.total} XP</span></div>
-      ${res.ftNew ? '<div class="xpft"><b>첫 물때</b> 표시를 받았어요 · 공개 첫 2주에 함께한 사람에게만 남아요</div>' : ""}<div class="xpup hidden"></div>`;
+      <div class="xpbar">${rankImg(i0.lv)}<span class="lv">Lv <b>${i0.lv}</b></span>${get().ft ? FT_MARK : ""}<span class="pb"><i style="width:${(i0.k * 100).toFixed(1)}%"></i></span><span class="tot">+${res.total} XP</span></div>
+      ${res.ftNew ? '<div class="xpft"><img src="tex/ui/ft.webp" width="63" height="72" alt=""><span><b>첫 물때</b> 휘장을 받았어요<br>공개 첫 2주에 함께한 사람에게만 남아요</span></div>' : ""}<div class="xpup hidden"></div>`;
     const bar = box.querySelector(".pb i"), lvb = box.querySelector(".lv b"), upEl = box.querySelector(".xpup");
     // 막대가 차오름: 레벨이 오르면 끝까지 채우고 다음 레벨에서 다시
     let lvNow = i0.lv; const steps = [];
@@ -353,14 +360,15 @@
     const next = () => {
       if (si >= steps.length) return;
       const [l, w] = steps[si++];
-      if (l !== lvNow) { lvNow = l; lvb.textContent = l; bar.style.transition = "none"; bar.style.width = "0%"; void bar.offsetWidth; }
+      if (l !== lvNow) { lvNow = l; lvb.textContent = l; const ri = box.querySelector(".xpbar .rk"), R = rankOf(l); if (ri && ri.getAttribute("src") !== R.img) { ri.src = R.img; ri.alt = R.name + " 휘장"; } bar.style.transition = "none"; bar.style.width = "0%"; void bar.offsetWidth; }
       bar.style.transition = "width .6s ease-out"; bar.style.width = w.toFixed(1) + "%";
       setTimeout(next, 650);
     };
     setTimeout(next, 250);
     if (up) setTimeout(() => {
       upEl.classList.remove("hidden");
-      upEl.innerHTML = `<b>레벨 업! Lv ${res.lv1}</b>${res.unlocked.length ? ` · 새 꾸미기: ${res.unlocked.map(i => esc(i.name)).join(", ")} <button type="button" class="xpeq">꾸미기</button>` : ""}`;
+      const R = rankOf(res.lv1), pro = R.n > rankOf(res.lv0).n; upEl.classList.toggle("pro", pro);
+      upEl.innerHTML = `${pro ? rankImg(res.lv1, "big") : ""}<span><b>레벨 업! Lv ${res.lv1}</b>${pro ? ` · ${R.name} 휘장을 달았어요` : ""}${res.unlocked.length ? ` · 새 꾸미기: ${res.unlocked.map(i => esc(i.name)).join(", ")} <button type="button" class="xpeq">꾸미기</button>` : ""}</span>`;
       const q = upEl.querySelector(".xpeq"); if (q) q.onclick = e => { e.stopPropagation(); openEquip(); };
     }, 650 * steps.length);
     badge();
@@ -368,7 +376,7 @@
 
   // 다른 창(5락실 페이지가 서버에서 받아 합친 기록 등)이 저장소를 바꾸면 다시 읽음
   addEventListener("storage", e => { if (e.key === KEY || e.key === NR || e.key === null) { load(); badge(); fire(); } });
-  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
+  window.ISLE_PROG = { VERSION, XP_RULES, BASE_CAP, MATCH_CAP, NEED, CUM, MAX_LV, ITEMS, SLOTS, levelOf, lvInfo, RANKS, rankOf, get, load, equip, merge, toIsle, fromIsle, FT_FROM, FT_TO, inFirstTide, nowMs, cosCode, parseCos, myCos, award, addXp, duelHist, badge, openEquip, closeEquip, showResult, onChange: f => listeners.push(f) };
   load();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", badge); else badge();
 })();

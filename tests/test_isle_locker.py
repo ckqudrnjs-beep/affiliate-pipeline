@@ -30,10 +30,22 @@ class LockerStatic(unittest.TestCase):
         isle = (APP / "island.js").read_text(encoding="utf-8")
         pats = set(re.findall(r'(\w+): \d', re.search(r"const SKIN_PAT = \{([^}]*)\}", isle).group(1)))
         suits = re.findall(r'slot: "suit".*?pat: "(\w+)"', prog)
-        self.assertEqual(len(suits), 10)
+        self.assertEqual(len(suits), 13)   # 12/22 갈대밭·갯바위·귤밭 추가
         for p in suits:
             self.assertIn(p, pats)
         self.assertIn("window.__islePreview", isle)
+        # 사진 무늬 군복(pat photo)은 그림 파일이 실제로 있어야 함
+        tex = re.findall(r'pat: "photo", tex: "(\w+)"', prog)
+        self.assertEqual(len(tex), 5)
+        for n in tex:
+            self.assertTrue((APP / "tex" / "pat" / f"{n}_512.jpg").exists(), n)
+
+    def test_rank_marks(self):
+        prog = (APP / "island-prog.js").read_text(encoding="utf-8")
+        lv = [int(v) for v in re.findall(r'\[(\d+), "', re.search(r"RANKS = (\[\[.*?\]\])", prog).group(1))]
+        self.assertEqual(lv, [1, 5, 12, 20, 30])   # BK 12/22 레벨 표시로 먼저 쓰기
+        for i in range(1, 6):
+            self.assertTrue((APP / "tex" / "ui" / f"rank{i}.webp").exists())
 
 
 @unittest.skipUnless(shutil.which("node") and Path(PW).exists(), "node+playwright 없음")

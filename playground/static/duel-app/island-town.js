@@ -81,12 +81,13 @@ window.ISLE_TOWN = (() => {
     return t;
   }
   // 무늬 한 장이 덮는 길이(m)
-  const TILE = { plaster: 2.6, brick: 2.2, concrete: 3.2, paintwood: 1.6, corrugated: 2.0, rooftile: 2.4, asphalt: 4.5, pavers: 2.2, cobble: 2.6, shutter: 2.0, planks: 1.8, inwall: 2.6, infloor: 2.0, yard: 3.4 };
+  const TILE = { plaster: 2.6, brick: 2.2, concrete: 3.2, paintwood: 1.6, corrugated: 2.0, rooftile: 2.4, asphalt: 4.5, pavers: 2.2, cobble: 2.6, shutter: 2.0, planks: 1.8, inwall: 2.6, infloor: 2.0, yard: 3.4, slate: 1.7, tingate: 3.0, block: 1.6 };
   // 재질: 무늬 묶음 · 그늘 올림 · 테두리 빛 · 금속
   const MDEF = {
     plaster: ["plaster", 0.07, 0.18], brick: ["brick", 0.07, 0.18], concrete: ["concrete", 0.07, 0.16], paintwood: ["paintwood", 0.08, 0.16],
     corrugated: ["corrugated", 0.07, 0.2, 0.45], rooftile: ["rooftile", 0.06, 0.2], asphalt: ["asphalt", 0.05, 0.08], pavers: ["pavers", 0.06, 0.1],
     cobble: ["cobble", 0.06, 0.1], shutter: ["shutter", 0.08, 0.16, 0.4], planks: ["planks", 0.08, 0.14], inwall: ["plaster", 0.26, 0.06], infloor: ["planks", 0.16, 0.05], yard: ["concrete", 0.06, 0.08],
+    slate: ["slate", 0.06, 0.2], tingate: ["tingate", 0.07, 0.18, 0.25], block: ["block", 0.07, 0.16],   // 12/22 BK 가 GPT 로 그려 준 겉면: 골 시멘트 지붕 · 푸른 철문 · 블록 담장
   };
   const texCache = {};
   function loadTex(name, kind, tier, srgb) {
@@ -248,7 +249,12 @@ window.ISLE_TOWN = (() => {
       g.font = "bold 112px 'Noto Serif KR','Nanum Myeongjo','Batang',serif"; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillStyle = "#3d3a36"; g.fillText("소금장터", x + 256, y + 81);
       g.font = "bold 30px 'Noto Serif KR','Nanum Myeongjo','Batang',serif"; g.fillText("바닷바람 부는 우리 마을", x + 256, y + 158); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    // 12/22 낡은 함석 간판(BK·GPT 그림)의 벗겨짐·녹물을 가로 간판마다 다른 자리로 곱해 겹침 → 새것 같은 단색 판이 아니게(세로 간판은 결만 약하게)
+    const im = new Image(); im.onload = () => { g.save(); g.globalCompositeOperation = "multiply";
+      names.forEach((n, i) => { const x = (i % 4) * cw, y = Math.floor(i / 4) * ch, fx = i & 1, fy = i & 2; g.save(); g.beginPath(); g.rect(x, y, cw, ch); g.clip(); g.translate(x + (fx ? cw : 0), y + (fy ? ch : 0)); g.scale(fx ? -1 : 1, fy ? -1 : 1); g.drawImage(im, 0, 0, cw, ch); g.restore(); });
+      g.globalAlpha = 0.6; names.forEach((n, i) => { const x = (i % 16) * 64, y = 512 + Math.floor(i / 16) * 256; g.drawImage(im, 30 + (i * 53) % 330, 40, 62, 246, x, y, 64, 256); }); g.restore(); t.needsUpdate = true; };
+    im.src = "tex/town/signplate_512.jpg?v=1"; return t;
   }
 
   // ───────── 모양 쌓기(자리·법선·무늬·색) ─────────
@@ -565,7 +571,7 @@ window.ISLE_TOWN = (() => {
       else box(sk, b.x, (G - 0.1 + top) / 2, b.z, hw, (top - G + 0.1) / 2, hd, b.rot, TILE[b.skin], col, { skip: "-y+y", ao: G, uo: hash(b.seed + 1) * 7 });
       const dU = (R - 0.5) * (b.w - 2.2);
       facadeTrim(b, top, b.roof !== "gable", b.shop && !b.closed ? [0, Math.min(b.w - 1.0, 4.6) / 2 + 0.05] : [dU, 0.62]);
-      if (b.roof === "gable") gable(b, top, b.pk, 0.4, hash(b.seed + 5) < 0.3 ? "corrugated" : "rooftile", hash(b.seed + 5) < 0.3 ? hex(["#a85a3a", "#5c7a8a", "#8a8a82"][b.tint % 3]) : hex(["#ffffff", "#e8ded6", "#d6dbe0"][b.tint % 3]));
+      if (b.roof === "gable") gable(b, top, b.pk, 0.4, hash(b.seed + 5) < 0.3 ? "slate" : "rooftile", hash(b.seed + 5) < 0.3 ? hex(["#ffffff", "#eef0ee", "#f2ece2"][b.tint % 3]) : hex(["#ffffff", "#e8ded6", "#d6dbe0"][b.tint % 3]));
       else flatRoof(b, top, b.kind === "roof" ? 0 : 0.55);
       const nf = Math.max(1, Math.floor((b.h - 0.4) / 3.1));
       // 앞면: 1층 가게 또는 문 + 위층 창
@@ -801,10 +807,10 @@ window.ISLE_TOWN = (() => {
     // 둘레 길 끝 벽 + 철문
     for (const e of T.ends) {
       if (D && !nearD(e.x, e.z, 28)) continue;
-      const g = B.get("concrete", e.x, e.z), cc = CONC[2];
-      box(g, e.x, G + 1.75, e.z, e.hw, 1.85, e.hd, 0, TILE.concrete, cc, { skip: "-y", ao: G });
+      const g = B.get("block", e.x, e.z), cc = WHITE;
+      box(g, e.x, G + 1.75, e.z, e.hw, 1.85, e.hd, 0, TILE.block, cc, { skip: "-y", ao: G });
       box(B.get("concrete", e.x, e.z, "trim"), e.x, G + 3.65, e.z, e.hw + 0.05, 0.06, e.hd + 0.06, 0, TILE.concrete, CONC[0], { skip: "-y" });
-      if (e.gate) { const along = e.hw > e.hd, gw = Math.min(5, (along ? e.hw : e.hd) - 1); box(B.get("shutter", e.x, e.z), e.x + (along ? 0 : (e.x < 0 ? 0.32 : -0.32)), G + 1.4, e.z + (along ? (e.z < 0 ? 0.32 : -0.32) : 0), along ? gw : 0.02, 1.4, along ? 0.02 : gw, 0, TILE.shutter, SHUT[3], { skip: "-y" }); }
+      if (e.gate) { const along = e.hw > e.hd, gw = Math.min(5, (along ? e.hw : e.hd) - 1); box(B.get("tingate", e.x, e.z), e.x + (along ? 0 : (e.x < 0 ? 0.32 : -0.32)), G + 1.4, e.z + (along ? (e.z < 0 ? 0.32 : -0.32) : 0), along ? gw : 0.02, 1.4, along ? 0.02 : gw, 0, TILE.tingate, WHITE, { skip: "-y" }); }
     }
     return { B, inner, signs, glowG, poolG, coverG, coverHC, streetP, FB, farBox };
   }

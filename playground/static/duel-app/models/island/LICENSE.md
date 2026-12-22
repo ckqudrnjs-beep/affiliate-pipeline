@@ -4,6 +4,8 @@
 
 우리(5락실)가 Meshy 로 만든 모델이다(유료 구독으로 생성, 원본 `/mnt/project-files/5raksil-island/meshy-원본/병사-리깅-1213.glb`, 기준 그림 `meshy-기준/병사-A자세.png`). 실제 나라·부대 표지 없음. 웹용으로 줄인 방법: gltf-transform 으로 노멀·탄젠트·노멀 그림·거칠기 그림·동작 2개를 빼고(평면 음영이라 노멀 없이 three.js 가 면 음영으로 그림), 같은 점 합치기 → meshoptimizer 단순화 50%(16.8k→8.4k 삼각형) → 색 그림 1024 JPEG → 양자화(KHR_mesh_quantization, 디코더 필요 없음). 예전 Quaternius 병사(아래 soldier.glb)는 `?char=old` 와 불러오기 실패 때 씀.
 
+2026-12-22: 색 그림만 다시 칠함. 이 모델을 앞·뒤·왼쪽·오른쪽·얼굴 다섯 장으로 찍은 그림을 BK 가 ChatGPT(GPT 이미지)로 다시 그리고(천 결·주름·때·가죽), `tools/isle_soldier_bake.js` 로 모델 색 그림에 되돌려 구움. 네 방향의 색은 앞모습에 맞추고 판 안 밝기가 예전 병사와 비슷하도록 군복 1.24배·살 1.14배로 올림. 메시·뼈·움직임은 그대로.
+
 ## soldier.glb (에잇섬 기본 캐릭터: 전투복 병사)
 
 두 CC0 팩을 합쳐 만든 파일이다. 둘 다 **Quaternius** (https://quaternius.com) 작품이고 **CC0 1.0 Universal (퍼블릭 도메인)** 이다.

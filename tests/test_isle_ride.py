@@ -62,8 +62,8 @@ class RideTest(unittest.TestCase):
 
     def test_moto_leans_inside_and_rider_follows(self):
         d = self.d["moto"]
-        self.assertTrue(0.3 < d["lean"] <= 0.62, d["lean"])
-        self.assertLess(d["side"], -0.3)   # 탄 사람(맞는 자리)도 왼쪽으로 옮겨짐
+        self.assertTrue(0.15 < d["lean"] <= 0.3, d["lean"])
+        self.assertLess(d["side"], -0.18)   # 탄 사람(맞는 자리)도 왼쪽으로 옮겨짐
         self.assertEqual(self.d["jeep"]["lean"], 0)
 
 

@@ -70,9 +70,6 @@
 
   // ───────── 화면 ─────────
   const css = `
-  #net-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
-  #net-btns button{font-weight:700;font-size:16px;font-family:inherit;padding:10px 18px;border-radius:22px;border:2px solid rgba(255,255,255,.55);background:rgba(10,40,48,.55);color:#fff;cursor:pointer;min-height:44px}
-  #net-btns button:disabled{opacity:.5}
   #lobby{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(4,22,28,.72);font-family:inherit;color:#fff}
   #lobby.hidden{display:none}
   #lobby .card{width:min(440px,92vw);max-height:92vh;overflow:auto;background:#0d3a44;border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:18px 20px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)}

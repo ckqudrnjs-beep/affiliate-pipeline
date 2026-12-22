@@ -64,9 +64,12 @@
     #if defined(USE_FOG) && defined(ISLE_HAZE)
       {
       #ifdef TONE_MAPPING
-        vec3 hc = gl_FragColor.rgb, hf = fogColor; const float hk = 1.0;
+        vec3 hc = gl_FragColor.rgb, hf = fogColor; float hk = 1.0;
       #else
-        vec3 hc = sqrt(max(gl_FragColor.rgb, 0.0)), hf = sqrt(fogColor); const float hk = 0.9;
+        vec3 hc = sqrt(max(gl_FragColor.rgb, 0.0)), hf = sqrt(fogColor); float hk = 0.9;
+      #endif
+      #ifdef FOG_EXP2
+        hk *= step(1e-7, fogDensity);   // 위에서 찍는 지도(안개 0)에는 공기빛도 없음
       #endif
       #if ISLE_HAZE == 2
         hc += max(1.0 - hc, 0.0) * hf * vec3(0.125, 0.155, 0.095) * hk * smoothstep(8.0, 24.0, vFogDepth);
@@ -420,7 +423,7 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261219_10b"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261222_title1"));
     if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261219_10b"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
@@ -430,15 +433,16 @@ ${orig}
   }
   function boot() {
     THREE = window.THREE;
+    if (LEAN) { try { leanChunks(); } catch (e) {} }
     // 12/19 9차: 첫 화면 UI(제목·모드·화질·조작 키·준비 막대)를 WebGL·모델보다 먼저 그려 즉시 보이게
     const lg = document.createElement("div"); lg.id = "loading-go"; lg.className = "hidden";
-    lg.innerHTML = '섬으로 가는 중…<div class="bar"><i></i></div>'; document.body.appendChild(lg);
+    lg.innerHTML = '<span id="go-txt">섬으로 가는 중…</span><div class="bar"><i></i></div><span id="go-tip"></span>'; document.body.appendChild(lg);
     setupInput();
     paintStartKeys();
     buildModeSeg(); buildQualitySeg();
     $("btn-start").addEventListener("click", startPlay);
     $("btn-again").addEventListener("click", () => { if (st && st._daily && window.ISLE_DAILY) { window.ISLE_DAILY.again(); return; }   // 12/21 오늘의 섬: 같은 섬으로 다시(남은 도전을 씀)
-      $("loading-go").classList.remove("hidden"); setTimeout(() => { newMatch((Math.random() * 1e9) >>> 0); startPlay(); }, 30); });
+      $("loading-go").classList.remove("hidden"); setTimeout(() => { if (!LEAN) newMatch((Math.random() * 1e9) >>> 0); else st = null; startPlay(); }, 30); });   // 약한 기기는 startPlay 가 나눠서 만듦
     $("btn-watch").addEventListener("click", () => { $("result").classList.add("hidden"); document.body.classList.remove("result"); spectating(true); });
     if ($("btn-exit")) $("btn-exit").addEventListener("click", () => { const dz = !!(st && st._daily); if (window.ISLE_NET && window.ISLE_NET.leave) window.ISLE_NET.leave(); window.__isleCore.toStart(); if (dz) { newMatch((Math.random() * 1e9) >>> 0); if (window.ISLE_DAILY) window.ISLE_DAILY.paint(); } });   // 12/21 오늘의 섬 뒤: 시작 화면 배경·다음 판은 보통 판으로
     addEventListener("resize", onResize);
@@ -446,7 +450,9 @@ ${orig}
     // 첫 화면 페인트 이후 WebGL 초기화 및 필수 모델(총·병사만; 차는 뒤에서/필요한 맵에서만) 비동기 불러오기
     requestAnimationFrame(() => setTimeout(() => {
       if (Q.ultra && !MOBILE) installUltraPCSS();
-      renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !LIGHT || AA_PHONE, powerPreference: "high-performance" });   // 폰은 AA_PHONE 만 계단 방지(MSAA)
+      try { renderer = new THREE.WebGLRenderer({ canvas: $("c"), antialias: !(LIGHT || LEAN) || AA_PHONE, powerPreference: "high-performance" }); }   // 폰은 AA_PHONE 만 계단 방지(MSAA)
+      catch (e) { gpuHelp(true); return; }
+      if (SOFT_GPU) gpuHelp(false);
       setupContextRecovery($("c"));
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, basePR()));   // 폰 시작 2단계(자동 화질이 오르내림)
       renderer.setSize(innerWidth, innerHeight, false);
@@ -473,6 +479,7 @@ ${orig}
         const b = $("btn-start"); b.disabled = false; b.textContent = "시작";
         if (window.ISLE_DAILY) window.ISLE_DAILY.paint();
         if (QS.get("autostart") === "1") { startPlay(); return; }
+        if (LEAN) return;   // 12/22 약한 기기: 첫 화면은 정지 그림뿐이니 시작을 누를 때까지 3D 를 만들지 않음
         // 버튼 활성화 후 다음 프레임에 배경 3D 장면 구성(옛 노트북에서 버튼을 셰이더 번역이 막지 않게)
         setTimeout(() => {
           if (!started && !startingMatch && !st) {
@@ -485,6 +492,15 @@ ${orig}
       });
       requestAnimationFrame(loop);
     }, 0));
+  }
+  // 그래픽 가속이 꺼진 브라우저: 무엇을 켜면 되는지 알려 줌(전엔 '준비 중'에서 멈춘 것처럼 보였음)
+  function gpuHelp(dead) {
+    if ($("gpu-help")) return;
+    const d = document.createElement("div"); d.id = "gpu-help";
+    d.innerHTML = `<b>${dead ? "이 브라우저에서 3D 를 켤 수 없어요" : "브라우저의 그래픽 가속이 꺼져 있어 많이 느려요"}</b><span>크롬·엣지 설정 → 시스템 → ‘가능한 경우 그래픽 가속 사용’을 켜고 브라우저를 다시 열어 주세요.</span><button type="button">닫기</button>`;
+    d.querySelector("button").addEventListener("click", () => d.remove());
+    document.body.appendChild(d);
+    if (dead) { const b = $("btn-start"); if (b) b.textContent = "3D 를 켤 수 없음"; }
   }
   function onResize() {
     document.documentElement.style.setProperty("--hs", Math.max(1, Math.min(1.5, innerWidth / 1280)).toFixed(3));
@@ -531,6 +547,62 @@ ${orig}
   if (!MOBILE && Q.mode === "auto") { try { if (localStorage.getItem("isleCap") === "1") { Q.lv = 4; Q.qStart = 4; Q.cap = 30; } } catch (e) {} }
   // 12/19 BK '사양 낮은 컴퓨터는 안 될 듯(30~40 오락가락 끊김)': 옛 인텔 내장 그래픽(HD·UHD, Iris·Arc 제외)은 처음부터 가장 낮은 단계 + 30fps 고정으로 시작 → 숫자는 낮아도 고르게(끊김 없음). 설정에서 화질을 고르면 풀림. 게임 계산은 그대로라 공정
   if (!MOBILE && (Q.mode === "auto" || Q.mode === "low") && /intel/i.test(Q.gpu || "") && /\b(u?hd) graphics\b/i.test(Q.gpu || "") && !/iris|arc/i.test(Q.gpu || "")) { Q.lv = 4; Q.qStart = 4; Q.cap = 30; Q.oldGpu = 1; }   /* 12/19 낮음을 골라도 옛 내장그래픽은 가장 가볍게 */
+  // ───────── 가벼운 재질(12/22 23:08 BK '보급형 노트북은 페이지 자체가 얼어버리더라') ─────────
+  // 원인: 시작 화면에서 재질 80여 벌을 한꺼번에 번역시키고 끝나기도 전에 그려서, 약한 그래픽 칩이 다 끝낼 때까지 페이지가 굳음(구형 노트북 흉내 시험: 한 번에 최대 20초).
+  // → LEAN 기기는 ① 첫 화면에서 3D 를 아예 만들지 않고 ② 시작을 누르면 두 벌씩 번역하며 진행률을 보이고 ③ 빛 계산을 짧은 식으로 바꿈(번역·그리기 모두 가벼움). 맵·규칙·적은 똑같음
+  // 지난번에 준비하다 멈췄던 기기(isleBoot 가 남아 있음)는 무엇을 골랐든 이번엔 가장 가볍게 켬
+  const BOOT = (() => { let o = null; try { o = JSON.parse(localStorage.getItem("isleBoot") || "null"); } catch (e) {} return { crashed: !!(o && Date.now() - o.t < 3 * 864e5 && !navigator.webdriver), on: false }; })();
+  function bootMark(on) { if (BOOT.on === on) return; BOOT.on = on; try { if (on) localStorage.setItem("isleBoot", JSON.stringify({ t: Date.now() })); else localStorage.removeItem("isleBoot"); } catch (e) {} }
+  addEventListener("pagehide", () => bootMark(false));
+  const SOFT_GPU = !navigator.webdriver && /swiftshader|llvmpipe|software|basic render/i.test(Q.gpu || "");   // 브라우저의 '그래픽 가속'이 꺼져 CPU 로 그리는 중
+  if (SOFT_GPU && Q.mode !== "high" && !MOBILE) { Q.lv = 4; Q.cap = 30; Q.oldGpu = 1; Q.qStart = 4; }
+  if (BOOT.crashed) { Q.mode = "auto"; if (MOBILE) { Q.lv = Math.max(3, Q.lv); Q.ultra = false; } else { Q.lv = 4; Q.cap = 30; Q.oldGpu = 1; Q.ultra = false; } Q.qStart = Q.lv; try { localStorage.setItem("isleLean", "1"); } catch (e) {} }
+  const LEAN = (() => {
+    const q = /[?&]lean=([01])/.exec(location.search); if (q) return q[1] === "1";
+    if (BOOT.crashed || SOFT_GPU) return true;
+    const old = !MOBILE && /intel/i.test(Q.gpu || "") && /\b(u?hd) graphics\b/i.test(Q.gpu || "") && !/iris|arc/i.test(Q.gpu || "");
+    if (Q.mode === "high") return old && !navigator.webdriver;   // '높음'을 골라 둔 옛 노트북도 시작할 때 굳지 않게(풀·거리는 고른 대로)
+    try { if (localStorage.getItem("isleLean") === "1") return true; } catch (e) {}
+    if (MOBILE) return Q.mode === "auto" && Q.lv >= 3;
+    if (!LIGHT || navigator.webdriver) return !!Q.oldGpu;
+    return !(/iris.*xe|\barc\b|radeon.*\b[6-9][0-9]0m\b/i.test(Q.gpu || "") && (navigator.hardwareConcurrency || 0) >= 8);
+  })();
+  // 짧은 빛 식: 번들거림은 지수 하나로, 반사 그림(env)은 하늘·땅 두 색으로. 재질마다 덧댄 무늬(땅·옷감·총)는 그대로 붙음
+  function leanChunks() {
+    const C = THREE.ShaderChunk;
+    C.lights_physical_pars_fragment = `struct PhysicalMaterial { vec3 diffuseColor; float roughness; vec3 specularColor; float specularF90;
+  #ifdef USE_CLEARCOAT
+    float clearcoat; float clearcoatRoughness; vec3 clearcoatF0; float clearcoatF90;
+  #endif
+  #ifdef IOR
+    float ior;
+  #endif
+};
+vec3 clearcoatSpecularDirect = vec3(0.0); vec3 clearcoatSpecularIndirect = vec3(0.0); vec3 sheenSpecularDirect = vec3(0.0); vec3 sheenSpecularIndirect = vec3(0.0);
+void RE_Direct_Physical(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+  vec3 irr = saturate(dot(geometryNormal, directLight.direction)) * directLight.color;
+  float a2 = max(pow2(pow2(material.roughness)), 0.004), nh = saturate(dot(geometryNormal, normalize(directLight.direction + geometryViewDir)));
+  reflectedLight.directSpecular += irr * material.specularColor * (0.25 * RECIPROCAL_PI / a2) * exp2((nh - 1.0) * 2.885 / a2);
+  reflectedLight.directDiffuse += irr * RECIPROCAL_PI * material.diffuseColor;
+}
+void RE_IndirectDiffuse_Physical(const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+  reflectedLight.indirectDiffuse += irradiance * RECIPROCAL_PI * material.diffuseColor;
+}
+void RE_IndirectSpecular_Physical(const in vec3 radiance, const in vec3 irradiance, const in vec3 clearcoatRadiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
+  vec3 cw = irradiance * RECIPROCAL_PI;
+  reflectedLight.indirectSpecular += radiance * material.specularColor * (1.0 - 0.3 * material.roughness) + cw * material.specularColor * 0.15;
+  reflectedLight.indirectDiffuse += material.diffuseColor * cw * 0.95;
+}
+#define RE_Direct RE_Direct_Physical
+#define RE_IndirectDiffuse RE_IndirectDiffuse_Physical
+#define RE_IndirectSpecular RE_IndirectSpecular_Physical
+float computeSpecularOcclusion(const in float dotNV, const in float ambientOcclusion, const in float roughness) { return ambientOcclusion; }`;
+    C.cube_uv_reflection_fragment = "";
+    C.envmap_physical_pars_fragment = `#ifdef USE_ENVMAP
+vec3 getIBLIrradiance(const in vec3 normal) { float u = inverseTransformDirection(normal, viewMatrix).y * 0.5 + 0.5; return PI * mix(vec3(0.17, 0.16, 0.13), vec3(0.62, 0.72, 0.84), u) * envMapIntensity; }
+vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float roughness) { float u = inverseTransformDirection(reflect(-viewDir, normal), viewMatrix).y; return mix(vec3(0.15, 0.14, 0.11), vec3(0.70, 0.80, 0.92), smoothstep(-0.25, 0.6, u)) * envMapIntensity; }
+#endif`;
+  }
   // 계단 방지(MSAA)를 켤 폰: 센 안드로이드(8코어·메모리 8GB) + A12 칩 이상 아이폰·아이패드(iOS 17 은 A12 부터, iPadOS 26 도 A12 부터 깔림 — 아이폰은 메모리 값을 안 알려 줘서 OS 판으로 봄).
   // 폰 GPU 는 칸 단위로 그려 MSAA 값이 쌈. 다만 후처리 판을 거치면 그 이점이 사라지고 MSAA 도 꺼지므로, 이런 폰은 후처리 대신 해상도를 올림. ?aa=0|1 은 시험용
   const AA_PHONE = (() => {
@@ -557,6 +629,7 @@ ${orig}
   function applyQuality() {
     if (!renderer) return;
     applyPR();
+    if (!MOBILE && !LIGHT && !LEAN && Q.mode === "auto" && Q.lv === 3 && started && sun && sun.castShadow && warmOther.on !== st) warmOther();
     CL_ON.value = isLowDev() ? 0 : 1;   // 12/22 가장 낮은 단계는 병사 옷감 무늬를 읽지 않음
     const sm = Q.lv >= 3 ? 512 : (LIGHT ? 1024 : Q.ultraSh ? 4096 : 2048);
     if (sun && sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
@@ -753,7 +826,7 @@ ${orig}
     return true;
   }
   function paintStartKeys() {
-    const el = document.querySelector("#start .how .pc"); if (!el) return;
+    const el = document.querySelector("#start .keys .pc"); if (!el) return;
     const kn = d => keyName(keyBind[d] || d);
     const mv = [kn("KeyW"), kn("KeyA"), kn("KeyS"), kn("KeyD")].every(s => s.length === 1) ? kn("KeyW") + kn("KeyA") + kn("KeyS") + kn("KeyD") : `${kn("KeyW")}/${kn("KeyA")}/${kn("KeyS")}/${kn("KeyD")}`;
     el.innerHTML = `<b>PC</b> ${mv}&nbsp;이동 · 마우스&nbsp;보기 · 왼클릭&nbsp;쏘기 · 우클릭&nbsp;조준 · ${kn("ShiftLeft")}&nbsp;달리기 · ${kn("KeyX")}&nbsp;조용히&nbsp;걷기 · ${kn("Space")}&nbsp;점프 · ${kn("KeyC")}&nbsp;앉기 · ${kn("KeyQ")}/${kn("KeyE")}&nbsp;기울이기 · ${kn("KeyR")}&nbsp;장전 · ${kn("KeyE")}&nbsp;줍기·차&nbsp;타기 · ${kn("Digit1")}&nbsp;주무기 · ${kn("Digit2")}&nbsp;보조무기 · ${kn("Digit3")}&nbsp;수류탄 · ${kn("Digit4")}&nbsp;연막탄 · ${kn("KeyH")}&nbsp;붕대(한&nbsp;판&nbsp;한&nbsp;번) · ${kn("KeyM")}&nbsp;큰&nbsp;지도 · 휠&nbsp;무기&nbsp;바꾸기 · ${kn("KeyV")}&nbsp;운전&nbsp;시점 · ${kn("KeyF")}&nbsp;FPS`;
@@ -804,7 +877,7 @@ ${orig}
     pn.classList.toggle("hidden", !show);
     if (show && document.pointerLockElement) document.exitPointerLock();
   }
-  let ultraBench = null;
+  let ultraBench = null, menuDraw = 24; const MENU3D = QS.get("menu3d") === "1";   // ?menu3d=1 = 첫 화면 뒤 3D 를 계속 그림(촬영 도구용)
   function startUltraBench(box) {
     if (MOBILE || ultraBench || !renderer || !scene || !vis) return;
     const prev = { ultra: Q.ultra, ultraSh: Q.ultraSh, lv: Q.lv, noPost: Q.noPost, drs: Q.drs };
@@ -845,7 +918,7 @@ ${orig}
       const box = ub.box, prev = ub.prev;
       ultraBench = null;
       if (avg >= 55) {
-        try { localStorage.setItem("isleQ", "ultra"); localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } catch (e) {}
+        try { localStorage.setItem("isleQ", "ultra"); localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); localStorage.removeItem("isleLean"); } catch (e) {}
         showNotice(`최상 화질 켜짐 (평균 ${Math.round(avg)}fps)`, 2.2);
         setTimeout(() => { const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString(); }, 450);
       } else {
@@ -854,8 +927,8 @@ ${orig}
         disposePost();
         applyQuality();
         ensurePost();
-        try { localStorage.setItem("isleQ", "high"); localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } catch (e) {}
-        if (box) box.querySelectorAll("button[data-q]").forEach(btn => btn.classList.toggle("on", btn.dataset.q === "high"));
+        try { localStorage.setItem("isleQ", "high"); localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); localStorage.removeItem("isleLean"); } catch (e) {}
+        if (box) { box.querySelectorAll("button[data-q]").forEach(btn => btn.classList.toggle("on", btn.dataset.q === "high")); const ob = box.querySelector("[data-open] b"); if (ob) ob.textContent = "높음"; }
         showNotice(`이 PC 에서는 높음을 추천해요 (측정 평균 ${Math.round(avg)}fps)`, 4.2);
       }
     }
@@ -863,18 +936,25 @@ ${orig}
   }
   function buildQualitySeg() {
     const bs = $("btn-start"); if (!bs || $("q-seg")) return;
+    // 12/22 첫 화면: 화질은 단추 하나로 접고 누르면 고르는 판이 뜸
+    const QN = { auto: "자동", high: "높음", ultra: "최상", low: "낮음", min: "아주 낮음" }, cur = Q.ultra || (Q.ultraPref && Q.mode === "high") ? "ultra" : Q.mode;
     const box = document.createElement("div"); box.id = "q-seg";
-    box.innerHTML = '<span>화질</span>' + [["auto", "자동"], ["high", "높음"], ...(MOBILE ? [] : [["ultra", "최상(PC)"]]), ["low", "낮음"], ["min", "아주 낮음(30fps)"]].map(([m, t]) => `<button data-q="${m}" class="${(m === "ultra" ? Q.ultra || (Q.ultraPref && Q.mode === "high") : Q.mode === m && !(m === "high" && (Q.ultra || Q.ultraPref))) ? "on" : ""}">${t}</button>`).join("") + (MOBILE ? `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 보기</button>` : '<small>F 키: FPS 보기</small>') + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">♪ 음악</button>` + '<button data-sens="1">⚙ 설정</button>';
-    bs.insertAdjacentElement("afterend", box);
+    box.innerHTML = `<div class="qw"><button data-open="1" aria-expanded="false">화질 <b>${QN[cur] || "자동"}</b></button><div class="q-pop hidden">` + [["auto", "자동", "기기에 맞춰 알아서"], ["high", "높음", ""], ...(MOBILE ? [] : [["ultra", "최상", "PC 전용 · 먼저 3초 재 봄"]]), ["low", "낮음", ""], ["min", "아주 낮음", "30fps 고정"]].map(([m, t, d]) => `<button data-q="${m}" class="${m === cur ? "on" : ""}">${t}${d ? `<small>${d}</small>` : ""}</button>`).join("") + `<button data-fps="1" class="${fpsShow ? "on" : ""}">FPS 숫자 보기${MOBILE ? "" : "<small>게임 중 F 키</small>"}</button></div></div>`
+      + `<button data-bgm="1" class="${BGM.on ? "on" : ""}">음악 <b>${BGM.on ? "켬" : "끔"}</b></button><button data-sens="1">설정</button>`;
+    const foot = $("s-foot"); if (foot) foot.insertBefore(box, foot.firstChild); else bs.insertAdjacentElement("afterend", box);
+    const pop = box.querySelector(".q-pop"), opn = box.querySelector("[data-open]");
+    const popShow = v => { pop.classList.toggle("hidden", !v); opn.setAttribute("aria-expanded", v); };
+    document.addEventListener("click", e => { if (!e.target.closest("#q-seg .qw")) popShow(false); const kd = document.querySelector("#s-foot details.keys"); if (kd && kd.open && !e.target.closest("details.keys")) kd.open = false; });
     box.addEventListener("click", e => {
       const b = e.target.closest("button");
+      if (b && b.dataset.open) { popShow(pop.classList.contains("hidden")); return; }
       if (b && b.dataset.sens) { sensPanel(true); return; }
-      if (b && b.dataset.bgm) { b.classList.toggle("on", BGM.toggle()); return; }
+      if (b && b.dataset.bgm) { const on = BGM.toggle(); b.classList.toggle("on", on); b.querySelector("b").textContent = on ? "켬" : "끔"; return; }
       if (b && b.dataset.fps) { fpsShow = !fpsShow; b.classList.toggle("on", fpsShow); try { localStorage.setItem("isleFps", fpsShow ? "1" : "0"); } catch (er) {} return; }
       if (!b || !b.dataset.q) return;
       if (b.dataset.q === (Q.ultra || Q.ultraPref ? "ultra" : Q.mode) && !(Q.cap && Q.mode === "auto")) return;
-      if (b.dataset.q === "ultra" && !MOBILE) { startUltraBench(box); return; }
-      try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); } } catch (e) {}
+      if (b.dataset.q === "ultra" && !MOBILE) { popShow(false); startUltraBench(box); return; }
+      try { localStorage.setItem("isleQ", b.dataset.q); if (b.dataset.q !== "auto") { localStorage.removeItem("isleWeak"); localStorage.removeItem("isleCap"); localStorage.removeItem("isleLean"); } } catch (e) {}
       const u = new URL(location.href); u.searchParams.delete("q"); location.href = u.toString();
     });
   }
@@ -938,7 +1018,7 @@ ${orig}
       // 결투장 기본 무기(주무기·보조무기) 1인칭 모델·셰이더도 시작 화면 유휴 시간에 미리 준비
       warmJobs.push(() => { if (!started && st && st.duel && player && !vm) { const w0 = player.slots[0] && player.slots[0].w; if (w0) { setViewModel(w0); if (vm) vm.visible = false; warmCompile(false, true); } } });
       // 12/19 9차: 차 모델(jeep/moto)은 시작 버튼을 막지 않고, 차가 있는 모드(섬·소금장터)일 때만 뒤에서 받음
-      warmJobs.push(() => { if (!S.isDuelMode(soloMode) && window.ISLE_VEH && !window.ISLE_VEH.ready) window.ISLE_VEH.load().then(ok => { if (ok && st && !st.duel && scene && window.ISLE_VEH && !window.ISLE_VEH.root()) window.ISLE_VEH.build(st, scene, { mobile: LIGHT }); }); });
+      warmJobs.push(() => { if (!S.isDuelMode(soloMode) && window.ISLE_VEH && !window.ISLE_VEH.ready) window.ISLE_VEH.load().then(ok => { if (ok && st && !st.duel && scene && window.ISLE_VEH && !window.ISLE_VEH.root()) menuDraw = 24, window.ISLE_VEH.build(st, scene, { mobile: LIGHT }); }); });
       const ric = window.requestIdleCallback || (f => setTimeout(() => f({ timeRemaining: () => 8 }), 60));
       const run = dl => { let n = 0; while (warmJobs.length && (n++ === 0 || dl.timeRemaining() > 6)) { try { warmJobs.shift()(); } catch (e) {} } if (warmJobs.length) ric(run, { timeout: 300 }); else showCanvas(); };
       ric(run, { timeout: 300 });
@@ -1032,9 +1112,44 @@ ${orig}
       if (m.normalScale) m.normalScale.set(sc, sc);
     }
   }
-  let warmP = null;
+  let warmP = null, warmHold = 0, soft = false;   // warmHold: 이 시각까지는 번역이 끝나길 기다리며 그리지 않음(끝나기 전에 그리면 페이지가 굳음). soft: 판을 나눠서 만드는 중
+  const goSay = (txt, k) => { const t = $("go-txt"), i = document.querySelector("#loading-go .bar i"); if (t && t.textContent !== txt) t.textContent = txt; $("loading-go").classList.toggle("real", k != null); if (i) i.style.transform = k == null ? "" : `scaleX(${Math.max(0.02, Math.min(1, k)).toFixed(3)})`; };
+  const TIPS = ["밀물은 바깥에서 안쪽으로 좁혀 와요. 지도의 점선 안으로 먼저 움직이세요.", "뛰다가 던지면 콩알탄이 더 멀리 나가요.", "숨이 차면 조준이 흔들려요. 쏘기 전에 잠깐 멈추세요.", "길가에 선 오토바이와 지프는 누구나 탈 수 있어요.", "우리 편에게만 이름이 떠요. 이름이 없으면 적이에요."];
+  function goTip() { const e = $("go-tip"); if (e) e.textContent = TIPS[Math.floor(Math.random() * TIPS.length)]; }
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  // 재질을 두 벌씩 번역하고, 끝난 걸 확인한 뒤 다음 것을 보냄 → 그 사이 페이지는 계속 움직임
+  async function stepCompile(say) {
+    const seen = new Set(), jobs = [], my = scene;
+    fxLights();
+    scene.traverse(o => { for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
+      const k = m.uuid + (o.isInstancedMesh ? "i" : "") + (o.instanceColor ? "c" : "") + (o.isSkinnedMesh ? "s" : "") + (o.receiveShadow ? "r" : ""); if (seen.has(k)) continue; seen.add(k); jobs.push([o, m]); } });
+    const pp = !Q.noPost && renderer.capabilities.isWebGL2 ? ensurePost() : null, pr = renderer.info.programs, t0 = performance.now(), sent = new Set(pr);
+    let n = 0;
+    for (const [o, m] of jobs) {
+      n++; if (scene !== my) return;
+      const one = { traverse: f => f({ isMesh: o.isMesh, isInstancedMesh: o.isInstancedMesh, instanceMatrix: o.instanceMatrix, instanceColor: o.instanceColor, isSkinnedMesh: o.isSkinnedMesh, isSprite: o.isSprite, isPoints: o.isPoints, isLine: o.isLine, skeleton: o.skeleton, geometry: o.geometry, receiveShadow: o.receiveShadow, layers: o.layers, material: m, morphTargetInfluences: o.morphTargetInfluences }), traverseVisible() {} };
+      if (pp) renderer.setRenderTarget(pp.rt);
+      try { renderer.compile(one, camera, scene); } catch (e) {}
+      if (pp) renderer.setRenderTarget(null);
+      const nw = pr.filter(q => !sent.has(q)); if (!nw.length) continue;
+      for (const q of nw) sent.add(q);
+      if (say) say(n / jobs.length);
+      for (const q of nw) for (let i = 0; i < 1500 && !q.isReady(); i++) await nap(16);
+      for (const q of nw) { try { q.getUniforms(); q.getAttributes(); } catch (e) {} }
+      await nap(0);
+    }
+    warmShaders.ms = Math.round(performance.now() - t0); warmShaders.n = sent.size;
+    if (warmShaders.ms > 12000) { try { localStorage.setItem("isleLean", "1"); } catch (e) {} }
+  }
   function warmShaders() {
     if (!renderer || !scene) return null;
+    if (LEAN) {
+      try { makeFragVis(); } catch (e) {}
+      pickWarm();
+      warmHold = performance.now() + 120000;
+      const p = stepCompile(soft ? k => goSay("그림 준비 중…", 0.35 + 0.65 * k) : null).catch(() => {}).then(() => { if (warmP === p) { warmHold = 0; runMapShot(); } });
+      return warmP = p;
+    }
     try { makeFragVis(); } catch (e) {}
     pickWarm();
     if (Q.ultra && !Q.aniso) { Q.aniso = 1; const an = Math.min(8, renderer.capabilities.getMaxAnisotropy()); scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) if (m.map && m.map.anisotropy < an) m.map.anisotropy = an; }); }   // 최상: 땅·건물 무늬를 비스듬히 봐도 또렷(첫 그림 전이라 다시 올리는 비용 없음)
@@ -1048,9 +1163,16 @@ ${orig}
       const postWarm = () => { const np = Q.noPost; Q.noPost = false; let p2 = null; try { p2 = warmCompile(false, true); } finally { Q.noPost = np; renderer.setRenderTarget(null); } return p2; };   // 번역 요청은 바로 끝나므로 화면 대상은 곧장 되돌림(기다리는 동안 화면이 후처리 판에 그려지지 않게)
       p = p ? p.then(postWarm, postWarm) : postWarm();
     }
-    warmP = p ? p.then(restore, restore) : (restore(), null);
+    if (p) { warmHold = performance.now() + 40000; const mine = p.then(restore, restore).then(() => { if (warmP === mine) { warmHold = 0; runMapShot(); } setTimeout(() => bootMark(false), 4000); }); warmP = mine; bootMark(true); }
+    else { restore(); warmP = null; runMapShot(); }
     // 12/19 9차: 약한 PC(LIGHT)에서 그림자가 이미 꺼진 단계면 한 벌만 번역(두 벌 미리 번역 생략)
-    if (Q.mode === "auto" && sun && !(LIGHT && !sun.castShadow)) {
+    // 12/22: 센 PC(0단계)는 그림자를 끌 일이 거의 없는데도 두 벌을 다 번역하던 것(재질 200여 벌)을 멈춤 → 자동 화질이 3단계까지 내려가면 그때 준비(applyQuality, 그림자는 4단계에서 꺼짐)
+    if (Q.mode === "auto" && sun && !(LIGHT && !sun.castShadow) && (MOBILE || LIGHT || Q.lv >= 2)) warmOther();
+    return warmP;
+  }
+  function warmOther() {
+    warmOther.on = st;
+    {
       clearTimeout(warmShaders.t);
       warmShaders.t = setTimeout(() => {
         if (!scene || !sun) return;
@@ -1065,7 +1187,6 @@ ${orig}
         if (p2) p2.then(done2, done2); else done2();
       }, 1400);
     }
-    return warmP;
   }
   function startPlay() {
     if (!assetsReady || startingMatch || inMatch) return;
@@ -1077,14 +1198,14 @@ ${orig}
       startingMatch = true;
       SFX.unlock();
       $("start").classList.add("hidden");
-      $("loading-go").classList.remove("hidden");
+      goTip(); $("loading-go").classList.remove("hidden");
       const prep = [ensureMapScripts(soloMode, soloMap, soloDuelMap)];
       if (waitVeh) prep.push(ensureVehicles(true));
-      Promise.all(prep).then(() => requestAnimationFrame(() => {
+      Promise.all(prep).then(() => requestAnimationFrame(async () => {
         const sd = st && !st._daily ? st.seed : (QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);   // 오늘의 섬 씨앗은 보통 판에 다시 쓰지 않음
-        if (needNew) newMatch(sd);
+        if (needNew) { if (LEAN) await newMatchSoft(sd); else newMatch(sd); }
         else if (needVeh && window.ISLE_VEH && window.ISLE_VEH.ready && !window.ISLE_VEH.root()) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });
-        const wp = warmP ? Promise.race([warmP, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+        const wp = warmP ? Promise.race([warmP, new Promise(r => setTimeout(r, LEAN ? 120000 : 25000))]) : Promise.resolve();   // 번역이 끝나기 전에 들어가면 첫 장면에서 굳음 → 끝날 때까지 기다림(보통 1~2초)
         wp.then(() => requestAnimationFrame(() => {
           startingMatch = false;
           enterMatch();
@@ -1103,9 +1224,9 @@ ${orig}
     $("loading-go").classList.remove("hidden");
     const prep = [ensureMapScripts("ffa", "", soloDuelMap)];
     if (window.ISLE_VEH && !window.ISLE_VEH.ready) prep.push(ensureVehicles(true));
-    Promise.all(prep).then(() => requestAnimationFrame(() => {
-      newMatch(run.seed >>> 0, null, run);
-      const wp = warmP ? Promise.race([warmP, new Promise(r => setTimeout(r, 1500))]) : Promise.resolve();
+    Promise.all(prep).then(() => requestAnimationFrame(async () => {
+      if (LEAN) await newMatchSoft(run.seed >>> 0, null, run); else newMatch(run.seed >>> 0, null, run);
+      const wp = warmP ? Promise.race([warmP, new Promise(r => setTimeout(r, LEAN ? 120000 : 25000))]) : Promise.resolve();
       wp.then(() => requestAnimationFrame(() => { startingMatch = false; enterMatch(); }));
     }));
     return true;
@@ -1149,7 +1270,14 @@ ${orig}
 
   // ───────── 경기 만들기 ─────────
   let ME = 0;   // 내 사람 번호(같이 하기 손님이면 1..3)
-  function newMatch(seed, net, daily) {
+  function newMatch(seed, net, daily) { for (const _ of matchSteps(seed, net, daily)); }
+  // 약한 기기: 같은 일을 여러 번에 나눠 하고 사이사이 화면에 숨 쉴 틈을 줌(판 내용은 newMatch 와 완전히 같음)
+  async function newMatchSoft(seed, net, daily) {
+    soft = true; bootMark(true);
+    try { let i = 0; for (const t of matchSteps(seed, net, daily)) { goSay(t, 0.03 + 0.05 * i++); await nap(30); } } finally { soft = false; }
+  }
+  function* matchSteps(seed, net, daily) {
+    yield "섬 만드는 중…";
     const dz = !net && daily ? daily : null;   // 오늘의 섬 판
     if (st && resultShown && !st._xpDone) tryAward(true);   // 결과를 보다가 바로 다음 판: 아직 못 준 경험치(팀 결과 대기)를 지금 정보로
     winOrbitT = 0; if (winRig) { scene.remove(winRig.group); winRig = null; }
@@ -1160,7 +1288,7 @@ ${orig}
     pickupVis.forEach(m => scene.remove(m)); pickupVis = new Map();
     clearFx();
     st = dz ? S.createMatch(seed, { mode: "ffa", rule: "", map: "", touch: [MOBILE ? 1 : 0] }) : S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, map: net ? net.map || "" : soloMap, dmap: net ? net.dmap : soloDuelMap, loadout: net ? net.loadout : [loadCode()], touch: net ? net.touch : [MOBILE ? 1 : 0] });
-    st.paused = true; st._lo = net ? "" : loadCode(); st._dmap = net ? (net.dmap || "square") : soloDuelMap;
+    menuDraw = 24; st.paused = true; st._lo = net ? "" : loadCode(); st._dmap = net ? (net.dmap || "square") : soloDuelMap;
     if (dz) st._daily = dz;
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
@@ -1180,7 +1308,8 @@ ${orig}
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = ""; pfReset(); Q.ban = 99; Q.banT = Q.banN = 0;
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
-    if (!scene) buildScene();
+    if (!scene) { yield "섬 만드는 중…"; buildScene(); }
+    yield "섬 만드는 중…";
     const dmObj = st.duel ? S.duelMapOf(st) : null;
     vis = window.ISLE_WORLD.build(st.world, { mobile: LIGHT, qual: Q.mode === "min" || ((MOBILE || Q.oldGpu) && Q.lv >= 4) ? 0 : LIGHT ? 1 : 2, camera, renderer, tex: Q.oldGpu || Q.cap || Q.lv >= 4 ? 256 : LIGHT ? 512 : 1024, variant: dz ? pickVar(dz.v) : net && net.v ? pickVar(net.v) : pickVar(soloVar), duel: dmObj ? { cx: dmObj.cx, cz: dmObj.cz, r: dmObj.r0 } : null });   // camera: 야자·나무 그루별 거리 고르기(island-world lodUpdate)
     applyQuality();   // 낮음(?q=low)·폰 시작 단계가 그림자·거리에도 바로 들어가게
@@ -1192,7 +1321,9 @@ ${orig}
     (FAR_U.value || (FAR_U.value = new THREE.Vector3())).set(st.duel ? 0 : 1, 0.027, 1); if (!st.duel) hazeWorld(vis.root, !!vis.town);
     if (AA_PHONE) leafAA(vis.root);
     if (vis.setLights) vis.setLights({ hemi, sun, fill: fillL });
+    yield "사람과 물건 놓는 중…";
     for (const f of st.fighters) addFighterVis(f);
+    yield "사람과 물건 놓는 중…";
     // 12/19 10차: 판 시작 멈춤 제거 — 가까운 줍는 물건만 먼저 만들고(약한 기기 24m / 일반 75m), 먼 물건은 가까워질 때 프레임당 2개씩 지연 생성
     const pR0 = isLowDev() ? 24 : 75;
     for (const p of st.pickups) {
@@ -1203,7 +1334,9 @@ ${orig}
     if (driveRig) { scene.remove(driveRig.group); driveRig = null; }
     st.events.length = 0;
     feedEl.innerHTML = "";
+    yield "지도 그리는 중…";
     buildMinimapBase();
+    yield "그림 준비 중…";
     setViewModel(null);
     lastHud = {};
     if (st.duel) {
@@ -1223,7 +1356,7 @@ ${orig}
   window.__isleCore = {
     preStep() { riSnap(true); },   // 손님: 내 몸·내가 모는 차를 한 단계 계산하기 직전(그림 보간)
     st: () => st, player: () => player, me: () => ME, gfx: () => ({ scene, camera, renderer, sun, hemi }), ready: () => assetsReady, mobile: MOBILE,
-    dev: () => ({ mobile: MOBILE, light: LIGHT, lv: Q.lv, cap: !!Q.cap, fps: fpsNow }),   // 12/16 방장 넘기기: 기기 점수(island-net devScore)
+    dev: () => ({ mobile: MOBILE, light: LIGHT, lean: LEAN, soft: SOFT_GPU, crashed: BOOT.crashed, lv: Q.lv, cap: !!Q.cap, fps: fpsNow }),   // 12/16 방장 넘기기: 기기 점수(island-net devScore)
     syncPickups: () => { for (const p of st.pickups) if (!p.taken) addPickupVis(p); pickupVis.forEach((m, id) => { const p = st.pickups.find(q => q.id === id); if (!p || p.taken) removePickupVis({ id }); }); },   // 백업으로 되살린 뒤 물건 그림 맞춤
     newMatch: (seed, net) => newMatch(seed, net), startDaily: run => startDaily(run), daily: () => (st && st._daily) || null, prepMap: (m, mp, dm) => ensureMapScripts(m, mp, dm), loadCode: () => loadCode(), cycleLoad: k => cycleLoad(k), startPlay: () => startPlay(), banner: (a, b, t) => showBanner(a, b, t),
     toStart: () => { inMatch = false; started = false; $("hud").classList.add("hidden"); $("touch") && $("touch").classList.add("hidden"); $("result").classList.add("hidden"); document.body.classList.remove("result"); $("start").classList.remove("hidden"); if (document.exitPointerLock) document.exitPointerLock(); },
@@ -2438,7 +2571,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
         const L = new window.THREE_EXT.GLTFLoader();
         const old = () => L.load("models/island/soldier.glb", g => { SOLDIER = g; res(g); }, undefined, () => res(null));
         if (QS.get("char") === "old") return old();
-        L.load("models/island/soldier-m.glb?v=20261213_1", g => { try { smoothSoldierNormals(g.scene); } catch (e) { console.warn("soldier normals", e); } SOLDIER = g; SOLDIER_MIX = true; res(g); }, undefined, old);
+        L.load("models/island/soldier-m.glb?v=20261222_1", g => { try { smoothSoldierNormals(g.scene); } catch (e) { console.warn("soldier normals", e); } SOLDIER = g; SOLDIER_MIX = true; res(g); }, undefined, old);
       } catch (e) { res(null); }
     });
   }
@@ -2500,9 +2633,19 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
   let cosOf = [];   // 사람 번호 → { suit, helmet, gun, tag } (ISLE_PROG 항목). 판(island-sim)에는 안 넘김
   // 12/17 BK '꾸미기 스킨 … 그럴 듯하게': 군복마다 무늬 종류(pat)가 다름 — 모두 우리가 만든 무늬(실제 군·다른 게임 무늬 아님). p = 쉬는 자세 몸 좌표(m) → 솔기 없음, 움직여도 무늬가 천에 붙어 있음
   //  frond 야자잎 조각(섬 잎 모양, 이끼·청록·모래) · brush 붓질(가로로 긴 거친 획) · wave 물결 띠 · speck 고운 알갱이(모래·눈) · frag 각진 조각
-  const SKIN_PAT = { frond: 0, brush: 1, wave: 2, speck: 3, frag: 4, metal: 5, tiger: 6, dragon: 7, goldrim: 8, jagae: 9, dancheong: 10, ember: 11 };
+  const SKIN_PAT = { frond: 0, brush: 1, wave: 2, speck: 3, frag: 4, metal: 5, tiger: 6, dragon: 7, goldrim: 8, jagae: 9, dancheong: 10, ember: 11, photo: 12 };
+  // 12/22 photo: BK 가 GPT 로 그려 준 이음 없는 무늬 그림(tex/pat/*_512.jpg, 야자잎·물그물·갯바위·귤밭·갈대). 쉬는 자세 몸 좌표에 세 방향으로 입힘 → 솔기 없음. 입은 사람이 있을 때만 받고, 오기 전엔 평균 색
+  const PAT_AVG = { palm: "#716c56", net: "#415559", rock: "#4a4846", citrus: "#535435", reed: "#807c61" }, patCache = {}; let _patNone = null;
+  const patNone = () => { if (!_patNone) { _patNone = new THREE.DataTexture(new Uint8Array([90, 90, 80, 255]), 1, 1); _patNone.needsUpdate = true; } return _patNone; };
+  function patTex(n) {
+    if (!n) return patNone(); if (patCache[n]) return patCache[n];
+    const c = document.createElement("canvas"); c.width = c.height = 4; const g = c.getContext("2d"); g.fillStyle = PAT_AVG[n] || "#666"; g.fillRect(0, 0, 4, 4);
+    const t = patCache[n] = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MOBILE ? 2 : 4;
+    t.userData.ready = new Promise(ok => { const im = new Image(); im.onload = () => { t.dispose(); t.image = im; t.needsUpdate = true; ok(true); }; im.onerror = () => ok(false); im.src = `tex/pat/${n}_512.jpg?v=1`; });
+    return t;
+  }
   const SKIN_TIME = { value: 0 };
-  const SKIN_GLSL = `varying vec3 vSkP; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uHelA, uHelB, uHelC, uHelD, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat, uHelPat, uSkMet;
+  const SKIN_GLSL = `varying vec3 vSkP, vSkN; uniform sampler2D uSkTex; uniform float uSkTs; uniform vec3 uSkA, uSkB, uSkC, uSkD, uHel, uHelA, uHelB, uHelC, uHelD, uSkUp; uniform vec2 uSkBox; uniform float uSkOn, uHelOn, uSkRef, uSkS, uSkHel, uSkPat, uHelPat, uSkMet;
 vec3 skH3(vec3 p) { p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6))); return fract(sin(p) * 43758.5453); }
 float skGd(vec3 i, vec3 f, vec3 o) { return dot(skH3(i + o) * 2.0 - 1.0, f - o); }
 float skG(vec3 p) { vec3 i = floor(p), f = fract(p), u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -2546,7 +2689,13 @@ float skEmberCrack(vec3 p) {   // 불씨 숯: 보로노이 갈라진 틈(d2 - d1
   float edge = sqrt(d2) - sqrt(d1);
   return 1.0 - smoothstep(0.035, 0.135, edge);
 }
+vec3 skPhoto(vec3 p, float h) {   // 무늬 그림: 앞뒤·옆은 세로를 위로, 위아래 면은 수평으로
+  vec3 ax = uSkUp.yzx, bx = uSkUp.zxy, n = abs(vSkN); float pa = dot(p, ax), pb = dot(p, bx);
+  vec3 w = vec3(dot(n, ax), dot(n, bx), dot(n, uSkUp)); w *= w; w *= w; w *= w; w /= w.x + w.y + w.z + 1e-5;
+  return texture2D(uSkTex, vec2(pb, h) * uSkTs).rgb * w.x + texture2D(uSkTex, vec2(pa, h) * uSkTs + 0.37).rgb * w.y + texture2D(uSkTex, vec2(pa, pb) * uSkTs + 0.71).rgb * w.z;
+}
 vec3 skPatC(vec3 p, float h, float pat, vec3 A, vec3 B, vec3 C, vec3 D) {
+  if (pat > 11.5) return skPhoto(p, h);
   if (pat < 0.5) {   // frond: 섬 야자잎 조각(잎줄기 따라 톱니 잎, 약 20cm) 세 겹 — 이끼 바탕·청록 잎·연두 잎·모래 잎
     vec3 q = p + 0.05 * vec3(skG(p / 0.25), skG(p / 0.25 + 4.0), skG(p / 0.25 + 8.0));
     vec3 c = mix(A, D, skLeaf(q, 0.3, 0.0, 0.95)); c = mix(c, B, skLeaf(q, 0.27, 13.0, 0.9)); c = mix(c, B, skLeaf(q, 0.23, 41.0, 0.7));
@@ -2696,7 +2845,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
 `;
   function skinShader(sh, U) {
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = "varying vec3 vSkP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position;");
+    sh.vertexShader = "varying vec3 vSkP, vSkN;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position; vSkN = normal;");
     sh.fragmentShader = SKIN_GLSL + sh.fragmentShader
       .replace("#include <color_fragment>", "#include <color_fragment>\nfloat skMetM = 0.0; vec3 skMetC = uSkC;\ndiffuseColor.rgb = isleSkin(diffuseColor.rgb, skMetM, skMetC);")
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.26, skMetM);")
@@ -2714,7 +2863,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
     if (!B) B = { up: new THREE.Vector3(0, 1, 0), min: 0, len: 1.8 };
     const U = { uSkA: { value: new THREE.Color() }, uSkB: { value: new THREE.Color() }, uSkC: { value: new THREE.Color() }, uSkD: { value: new THREE.Color() }, uHel: { value: new THREE.Color() },
       uHelA: { value: new THREE.Color() }, uHelB: { value: new THREE.Color() }, uHelC: { value: new THREE.Color() }, uHelD: { value: new THREE.Color() },
-      uSkOn: { value: 0 }, uHelOn: { value: 0 }, uSkRef: { value: ref }, uSkS: { value: 1.8 / B.len }, uSkPat: { value: 0 }, uHelPat: { value: -1 }, uSkMet: { value: 0 }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) } };
+      uSkOn: { value: 0 }, uHelOn: { value: 0 }, uSkRef: { value: ref }, uSkS: { value: 1.8 / B.len }, uSkPat: { value: 0 }, uHelPat: { value: -1 }, uSkMet: { value: 0 }, uSkHel: { value: SKIN_HELMET_H }, uSkUp: { value: B.up }, uSkBox: { value: new THREE.Vector2(B.min, 1 / B.len) }, uSkTex: { value: patNone() }, uSkTs: { value: 2 } };
     setSkin(U, cos);
     return U;
   }
@@ -2722,7 +2871,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
   function setSkin(U, cos) {
     const s = cos && cos.suit, h = cos && cos.helmet;
     U.uSkOn.value = s ? 1 : 0; U.uHelOn.value = h ? 1 : 0; U.uSkMet.value = s && s.pat === "metal" ? 1 : 0;
-    if (s) { U.uSkA.value.set(s.a); U.uSkB.value.set(s.b); U.uSkC.value.set(s.c); if (s.d) U.uSkD.value.set(s.d); else U.uSkD.value.copy(U.uSkB.value).multiplyScalar(0.42); U.uSkPat.value = SKIN_PAT[s.pat] || 0; }
+    if (s) { U.uSkA.value.set(s.a); U.uSkB.value.set(s.b); U.uSkC.value.set(s.c); if (s.d) U.uSkD.value.set(s.d); else U.uSkD.value.copy(U.uSkB.value).multiplyScalar(0.42); U.uSkPat.value = SKIN_PAT[s.pat] || 0; if (s.tex) { U.uSkTex.value = patTex(s.tex); U.uSkTs.value = 1 / (s.tile || 0.5); } }
     if (h) {
       U.uHel.value.set(h.col || h.a || "#4c5531");
       if (h.pat && SKIN_PAT[h.pat] != null) {
@@ -2755,7 +2904,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
         uHelA: { value: _gunHel }, uHelB: { value: _gunHel }, uHelC: { value: _gunHel }, uHelD: { value: _gunHel }, uHelPat: { value: -1 },
         uSkOn: { value: 1 }, uHelOn: { value: 0 }, uSkRef: { value: 0.08 }, uSkS: { value: 2.6 }, uSkPat: { value: Math.max(0, pat) }, uSkMet: { value: it.metal ? 1 : 0 },
         uSkHel: { value: 9 }, uSkUp: { value: _gunUp || (_gunUp = new THREE.Vector3(0, 1, 0)) }, uSkBox: { value: _gunBox || (_gunBox = new THREE.Vector2(0, 1)) },
-        uFinAmt: { value: amt }, uFinPat: { value: pat >= 0 ? 1 : 0 }, uFinMet: { value: it.metal ? 1 : 0 },
+        uSkTex: { value: patNone() }, uSkTs: { value: 2 }, uFinAmt: { value: amt }, uFinPat: { value: pat >= 0 ? 1 : 0 }, uFinMet: { value: it.metal ? 1 : 0 },
         uFinJagae: { value: isJagae ? 1 : 0 }, uFinEmber: { value: isEmber ? 1 : 0 },
         uFinDyn: { value: weak ? 0 : 1 }, uFinAnim: { value: isEmber && isFp && !weak ? 1 : 0 }, uSkTime: SKIN_TIME,
       };
@@ -2772,7 +2921,7 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
       m.onBeforeCompile = sh => {
         gh(sh);
         Object.assign(sh.uniforms, U);
-        sh.vertexShader = "varying vec3 vSkP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position;");
+        sh.vertexShader = "varying vec3 vSkP, vSkN;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvSkP = position; vSkN = normal;");
         sh.fragmentShader = SKIN_GLSL + "uniform float uFinAmt, uFinPat, uFinMet, uFinJagae, uFinEmber, uFinDyn, uFinAnim, uSkTime;\n" + sh.fragmentShader
           .replace("#include <color_fragment>",
             "#include <color_fragment>\n{ vec3 gp = vSkP * uSkS; vec3 colP = uFinPat > 0.5 ? skPat(gp, dot(gp, uSkUp)) : uSkA; float l = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(diffuseColor.rgb, colP * clamp(l / 0.03, 0.58, 1.75), uFinAmt); }")
@@ -3024,7 +3173,8 @@ vec3 isleSkin(vec3 c, out float met, out vec3 metCol) {
         if (busy) return busy.then(go);
         if (thumbs) return Promise.resolve(go());
         const t0 = performance.now(); frame("full");
-        busy = (renderer.compileAsync ? renderer.compileAsync(W.sc, W.cam).catch(() => {}) : Promise.resolve()).then(() => { P.compileMs = performance.now() - t0; busy = null; });
+        const pats = Promise.race([Promise.all((items || []).filter(e => e.it && e.it.tex).map(e => patTex(e.it.tex).userData.ready)), new Promise(r => setTimeout(r, 2500))]);   // 칸 그림을 찍기 전에 무늬 그림을 기다림(느리면 2.5초까지만)
+        busy = Promise.all([renderer.compileAsync ? renderer.compileAsync(W.sc, W.cam).catch(() => {}) : 0, pats]).then(() => { P.compileMs = performance.now() - t0; busy = null; });
         return busy.then(go);
       },
       set(c, canvas, foc) { cos = c || {}; if (foc) focus = FOC[foc] ? foc : "full"; if (W) dress(cos); if (canvas && canvas !== cv) { cv = canvas; cx = canvas.getContext("2d"); bindDrag(canvas); if (!raf && !busy) { last = 0; raf = requestAnimationFrame(tick); } } },
@@ -6817,7 +6967,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const o = k * 4; img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
     }
     g.putImageData(img, 0, 0);
-    if (!w.town && !w.arena && !st.duel && QS.get("mapshot") !== "0") { const t0 = performance.now(); if (islandShot(g, w, SZ, H, img)) { mapShotMs = Math.round(performance.now() - t0); mapBase = c; return; } }   // 실제 섬을 위에서 찍은 항공사진(실패하면 아래 그린 지도)
+    mapShotJob = null;
+    if (!w.town && !w.arena && !st.duel && QS.get("mapshot") !== "0" && !SOFT_GPU) mapShotJob = () => {   // 실제 섬을 위에서 찍은 항공사진. 12/22: 재질 번역이 끝난 뒤에 찍음(전엔 판 만들 때 바로 찍느라 번역을 기다리며 몇 초 굳음). 그 전·실패하면 아래 그린 지도
+      if (!st || st.world !== w) return;
+      const c2 = document.createElement("canvas"); c2.width = c2.height = SZ; const g2 = c2.getContext("2d"); g2.putImageData(img, 0, 0);
+      const t0 = performance.now(); if (islandShot(g2, w, SZ, H, img)) { window.__isleMapShotMs = mapShotMs = Math.round(performance.now() - t0); mapBase = c2; }
+    };
     if (w.town) { townMapBase(g, w, SZ); mapBase = c; return; }
     if (w.arena) { arenaMapBase(g, w, SZ); mapBase = c; return; }
     const P = v => (v + w.MAP / 2) / w.MAP * SZ;
@@ -6836,20 +6991,23 @@ vec3 sbForm(vec3 c, vec3 c0) {
     }
     mapBase = c;
   }
-  let mapShotMs = -1;
+  let mapShotMs = -1, mapShotJob = null;
+  function runMapShot() { const j = mapShotJob; mapShotJob = null; if (j && !ctxLost) { try { j(); } catch (e) {} } }
   function islandShot(g, w, SZ, H, base) {   // 12/21: 판 시작 때 한 번만. 기본 화면 버퍼 왼쪽 아래 정사각형에 그리고 곧바로 2D 지도로 옮김(같은 작업 안이라 화면엔 안 남음)
     if (!vis || !vis.mapShot || !renderer) return false;
-    const cvs = renderer.domElement, D = Math.min(cvs.width, cvs.height, 1024);
+    const cvs = renderer.domElement, D = Math.min(cvs.width, cvs.height, LEAN ? 512 : 1024);
     if (D < 256) return false;
     const half = w.MAP / 2, cam = new THREE.OrthographicCamera(-half, half, half, -half, 10, 900);
     cam.position.set(0, 450, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); cam.layers.set(0);
-    const hid = []; for (const o of scene.children) if (o !== vis.root && !o.isLight && o.visible) { o.visible = false; hid.push(o); }
-    const restoreW = vis.mapShot(cam), fog = scene.fog, bg = scene.background;
+    // 12/22: 안개를 빼거나(null) 사진기에 붙은 빛을 숨기면 같은 재질을 한 벌 더(20여 벌) 번역함 → 안개는 짙기만 0 으로, 빛은 그대로 두고 그림만 숨김
+    const hid = []; for (const o of scene.children) if (o !== vis.root && !o.isLight) o.traverse(q => { if (q.visible && (q.isMesh || q.isSprite || q.isPoints || q.isLine)) { q.visible = false; hid.push(q); } });
+    const restoreW = vis.mapShot(cam), fog = scene.fog, bg = scene.background, fogD = fog && fog.isFogExp2 ? fog.density : 0;
     const sc = sun.shadow.camera, sh0 = [sc.left, sc.right, sc.top, sc.bottom, sc.far], sp = sun.position.clone(), stp = sun.target.position.clone();
     const pr = renderer.getPixelRatio(), vp = renderer.getViewport(new THREE.Vector4()), sci = renderer.getScissor(new THREE.Vector4()), st0 = renderer.getScissorTest(), au = renderer.shadowMap.autoUpdate;
     let ok = false;
     try {
-      scene.fog = null; scene.background = new THREE.Color("#0e3a4e");
+      if (fog && fog.isFogExp2) fog.density = 0; else scene.fog = null;
+      scene.background = new THREE.Color("#0e3a4e");
       Object.assign(sc, { left: -half, right: half, top: half, bottom: -half, far: 1200 }); sc.updateProjectionMatrix();   // 그림자도 섬 전체(나무 그림자가 입체감)
       sun.target.position.set(0, 0, 0); sun.position.set(vis.sunDir.x * 500, vis.sunDir.y * 500, vis.sunDir.z * 500); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
       renderer.shadowMap.autoUpdate = true;
@@ -6869,7 +7027,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       renderer.setScissorTest(st0); renderer.setScissor(sci); renderer.setViewport(vp); renderer.shadowMap.autoUpdate = au; renderer.shadowMap.needsUpdate = true;
       Object.assign(sc, { left: sh0[0], right: sh0[1], top: sh0[2], bottom: sh0[3], far: sh0[4] }); sc.updateProjectionMatrix();
       sun.position.copy(sp); sun.target.position.copy(stp); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
-      scene.fog = fog; scene.background = bg; restoreW(); for (const o of hid) o.visible = true;
+      scene.fog = fog; if (fog && fog.isFogExp2) fog.density = fogD; scene.background = bg; restoreW(); for (const o of hid) o.visible = true;
     }
     if (!ok) return false;
     // 길(두 겹)을 위에 얹어 길이 잘 읽히게
@@ -7792,7 +7950,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const v = st.vehicles[f.veh], D = S.VEH[v.kind], sl = D.seats[0];
       const P = window.ISLE_VEH && window.ISLE_VEH.pose ? window.ISLE_VEH.pose(v.id) : null, pt = P ? P.pitch : 0, rl = P ? P.roll : 0;
       const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-      if (drvYawPrev == null) { yaw = v.yaw; pitch = v.kind === "moto" ? -0.24 : -0.06; } else yaw += wrap(v.yaw - drvYawPrev);
+      if (drvYawPrev == null) { camLean = 0; yaw = v.yaw; pitch = v.kind === "moto" ? -0.24 : -0.06; } else yaw += wrap(v.yaw - drvYawPrev);
       drvYawPrev = v.yaw;
       const rel = Math.max(-1.9, Math.min(1.9, wrap(yaw - v.yaw))); yaw = v.yaw + rel; pitch = Math.max(-0.7, Math.min(0.55, pitch));
       drvRecenter(v, dt, v.kind === "moto" ? -0.24 : -0.06);
@@ -7801,7 +7959,9 @@ vec3 sbForm(vec3 c, vec3 c0) {
       _sv.set(sl[0], sl[1] + (v.kind === "moto" ? 0.86 : 0.92), sl[2] + 0.34).applyQuaternion(_sqv);
       camera.position.set(v.x + _sv.x, v.y + _sv.y, v.z + _sv.z);
       camShake = Math.max(0, camShake - dt * 2.2);
-      camera.rotation.set(pitch + pt * 0.6, yaw, rl * (v.kind === "moto" ? 0.42 : 0.5));   // 차 기울기는 일부만(어지럼 줄임)
+      // 12/22 BK '엄청 기울어 적응이 안 된다': 눈높이의 지평선은 거의 수평(가장 세게 꺾어도 오토바이 2.5°, 지프 4°), 천천히 따라감. 눕는 느낌은 핸들·몸이 보여 줌(전엔 오토바이 15°)
+      camLean += (Math.max(-0.07, Math.min(0.07, rl * (v.kind === "moto" ? 0.16 : 0.25))) - camLean) * Math.min(1, dt * 5);
+      camera.rotation.set(pitch + pt * 0.6, yaw, camLean);
       if (driveRig) driveRig.group.visible = false;
       driveCam = null;
       if (window.ISLE_VEH) window.ISLE_VEH.cut = v.kind === "jeep" ? { id: v.id, h: 1.68 } : null;   // 12/14 BK: 지프 앞유리 틀이 시야를 가려서 내 차만 위쪽을 잘라 그림. 12/15: 1.5 → 1.68(운전대 윗반이 잘려 안 보이던 것, 앞유리 윗틀 1.8 은 그대로 잘림)
@@ -7966,7 +8126,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const k = Math.min(1, dt * 2.4); let d = yaw - v.yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
     yaw -= d * k; pitch += (p0 - pitch) * k;
   }
-  let driveRig = null, driveCam = null, driveLook = null, seatCamY = null, driveChkT = 0, driveK = 1, driveKs = 1;
+  let camLean = 0, driveRig = null, driveCam = null, driveLook = null, seatCamY = null, driveChkT = 0, driveK = 1, driveKs = 1;
   // 차에 앉은 몸: 웅크린 동작을 엉덩이가 자리에 닿게 내림, 운전석은 차 앞을 봄
   // 탈것에 탄 몸: 그려진 차(기울기 포함)의 자리 위에 붙임. 앉는 자리는 앉은 자세(엉덩이 = 방석 위), 지프 뒤 짐칸은 서 있음
   let _se, _sqv, _sv;
@@ -8474,14 +8634,19 @@ vec3 sbForm(vec3 c, vec3 c0) {
   }
   function loop(now) {
     requestAnimationFrame(loop);
-    if (!st || !vis) return;
+    if (!st || !vis || soft) return;
+    const hold = warmHold > now;   // 재질 번역이 끝날 때까지 그리기만 쉼(판 계산은 그대로)
+    if (hold && !started) return;
     SKIN_TIME.value = now ? now * 0.001 : st.time;
     bgmTick();
     if (pvHold) return;   // 꾸미기 창이 열린 동안(미리보기가 본 렌더러를 씀) 섬 그리기 쉼
     if (Q.cap && now) { if (now - Q.lastDraw < 1000 / Q.cap - 4) return; Q.lastDraw = now; }   // 30fps 고정: 이번 장은 건너뜀(시간은 다음 장에 한꺼번에 셈)
     frameNo++;
-    if (!bg3dReady && !$("c").classList.contains("warming")) { bg3dReady = true; const se = $("start"); if (se) se.classList.remove("bg-fast"); }   // 12/21: 3D 섬이 실제로 보일 때까지 그린 하늘 배경을 유지(PC 첫 화면 오른쪽이 비어 보이던 것)
-    if (goFrames < 99 && ++goFrames === 3) $("loading-go").classList.add("hidden");
+    if (!bg3dReady && !$("c").classList.contains("warming")) bg3dReady = true;
+    // 12/22 첫 화면은 정지 그림: 뒤의 3D 는 새 판마다 몇 장만 그려 첫 장면 준비(무늬·셰이더 올리기)를 끝내고 쉼 → 폰 발열·배터리·PC 팬 소리 줄어듦
+    if (started || ultraBench || MENU3D || !bg3dReady || (warmJobs && warmJobs.length)) menuDraw = 24; else if (--menuDraw < 0) { menuDraw = -1; clock.getDelta(); return; }
+    if (goFrames < 99 && !hold && ++goFrames === 3) { $("loading-go").classList.add("hidden"); goSay("섬으로 가는 중…", null); }
+    if (BOOT.on && started && goFrames < 99 && goFrames > 60) bootMark(false);
     // 느린 기기에서도 게임 시간은 실제 시간대로(고정 1/60초 간격을 여러 번), 그림 쪽 흔들림만 0.05초로 자름
     const realDt = Math.min(0.5, clock.getDelta());
     if (realDt < 0.045) streamPickups();
@@ -8490,7 +8655,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     if (fpsShow) { fpsSA += realDt; fpsSN++; if (fpsSA >= 0.5) { const el = $("fps-show"); if (el) { const pf = QS.get("perf") === "1" && renderer && renderer.info ? ` · ${Math.round(renderer.info.render.triangles / 1000)}k tris (${renderer.info.render.triangles}) · ${renderer.info.render.calls} calls` : ""; el.textContent = `FPS ${Math.round(fpsSN / fpsSA)} · 화질 ${Q.ultra ? "최상" : ["높음", "높음2", "보통", "낮음", "가장 낮음"][Q.lv]}${Q.cap ? " · 30 고정" : ""}${LIGHT ? " · 가벼운 섬" : ""}${pf}`; el.classList.remove("hidden"); } fpsSA = 0; fpsSN = 0; } }
     const rawDt = Math.min(0.05, realDt);
     const t = clock.elapsedTime;
-    if (frozen) { if (started) { updateHud(0); drawMinimap(1); } render(); return; }
+    if (frozen) { if (started) { if (camera.near !== 0.05) { camera.near = 0.05; camera.updateProjectionMatrix(); } if (vis.setMenu) vis.setMenu(false); updateHud(0); drawMinimap(1); } render(); return; }
     fpsAcc += realDt; fpsN++; if (fpsAcc > 1) { fpsNow = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; }
     _tmpV = _tmpV || new THREE.Vector3();
     if (started && !st.paused) {
@@ -8564,7 +8729,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     updatePickups(t);
     updateFx(rawDt);
     if (started) { updateHud(rawDt); drawMinimap(rawDt); updateCompass(); }
-    if (!ctxLost) render();
+    if (!ctxLost && !hold) render();
     riRestore();
   }
   // ───────── 그림 보간(12/13 BK '차·오토바이가 움직일 때 화면이 흔들린다') ─────────

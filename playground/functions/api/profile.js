@@ -28,7 +28,7 @@ function newCode() {
 }
 // 에잇섬 경험치·꾸미기(2026-12-15 BK '데이터가 날아가면 게임과 사이트는 망하는겁니다'). 기준 docs/EIGHTSOME_PROGRESS.md 7장
 // {v, xp, lv, st 연승, t3 윗자리 연속, w 1위 수, m 판 수, eq{suit,helmet,gun,tag}, d 날짜 yyyymmdd, dw 오늘 첫 1위 받음, t 마지막 저장 ms, ft 첫 물때 배지(있을 때만 1)}
-// ft(2026-12-21): 공개 첫 2주(12/25~1/7 KST)에 한 판이라도 끝낸 사람의 영구 표시. 한 번 붙으면 어느 쪽 기록과 합쳐도 안 떨어진다(없는 사람 기록에는 칸 자체가 없음)
+// ft(2026-12-21): 공개 첫 2주(12/24 18시~1/7 KST)에 한 판이라도 끝낸 사람의 영구 표시. 한 번 붙으면 어느 쪽 기록과 합쳐도 안 떨어진다(없는 사람 기록에는 칸 자체가 없음)
 const ISLE_MAX_XP = 5000000;
 const int = (v, lo, hi) => (typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : lo);
 export function cleanIsle(i) {
