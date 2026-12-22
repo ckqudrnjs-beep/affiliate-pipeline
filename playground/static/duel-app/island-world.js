@@ -385,12 +385,12 @@ window.ISLE_WORLD = (() => {
   // 잎 가장자리·빛(12/21 블라인드 '딱딱한 알파 줄무늬'): 같은 재질의 셰이더만 바꿈(셰이더 수 그대로).
   //  a2c = 여러 점 표본(PC)에서는 알파를 가장자리 한 점 폭으로 다듬어 표본 덮임으로 넘김(부드러운 윤곽), 아니면(폰) 문턱을 점마다 흩뜨려 계단을 풂.
   //  잎(uv.x > uMin)은 해를 등진 면에 비쳐 드는 빛을 조금 더함(뒷면이 검게 죽지 않게). 그림자 그리기는 재질의 alphaTest 그대로
-  //  uFade 보다 오른쪽 무늬(잎·열매·속심, 껍질은 빼고)는 내 눈앞 1.2m → 0.5m 에서 흩뿌려 사라짐(12/23 블라인드 '눈앞을 덮는 커다란 잎·귤'). 내 사진기까지 거리로만 정하므로 남에게는 그대로 가려 줌
+  //  uFade 보다 오른쪽 무늬(잎·열매·속심, 껍질은 빼고)는 내 눈앞 0.9m → 0.6m 에서 흩뿌려 사라짐(띠를 좁혀 점무늬가 덜 보이게)(12/23 블라인드 '눈앞을 덮는 커다란 잎·귤'). 내 사진기까지 거리로만 정하므로 남에게는 그대로 가려 줌
   function leafSoft(mat, a2c, uMin, uFade = uMin) {
     if (a2c) mat.alphaToCoverage = true;
     return patch(mat, "leafsoft2" + (a2c ? 1 : 0) + uMin + uFade, sh => {
       sh.fragmentShader = sh.fragmentShader.replace("#include <alphatest_fragment>", `
-        { float ld = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), nf = vMapUv.x > ${uFade.toFixed(3)} ? clamp((length(vViewPosition) - 0.5) / 0.7, 0.0, 1.0) : 1.0; nf = 1.0 - (1.0 - nf) * (1.0 - nf) * (1.0 - nf);` + (a2c ? `
+        { float ld = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), nf = vMapUv.x > ${uFade.toFixed(3)} ? clamp((length(vViewPosition) - 0.6) / 0.3, 0.0, 1.0) : 1.0; nf = 1.0 - (1.0 - nf) * (1.0 - nf) * (1.0 - nf);` + (a2c ? `
           float la = diffuseColor.a; diffuseColor.a = clamp((la - 0.42) / max(fwidth(la), 0.02) + 0.5, 0.0, 1.0) * clamp(nf * 1.6 - 0.6 * ld, 0.0, 1.0); if (diffuseColor.a < 0.04) discard; }` : `
           if (diffuseColor.a < 0.30 + 0.28 * ld || nf <= ld * 0.999) discard; }`))
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
