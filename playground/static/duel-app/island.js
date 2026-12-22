@@ -6692,7 +6692,8 @@ float clRough(float r0) {
     ch.style.display = (adsAmt > 0.85 && W.scope) || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0) ? "none" : "";
     ch.style.opacity = W.scope || W.melee ? 1 : Math.max(0, 1 - adsAmt * 2.2);   // 조준 중엔 가늠쇠로 겨눔
     // 다침 테두리
-    $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80 + (f.downed ? 60 : 0)}px ${hurtFlash * 40 + (f.downed ? 30 : 0)}px rgba(255,60,40,${(hurtFlash * 0.55 + (f.hp < 30 && f.alive ? 0.18 : 0) + (f.downed ? 0.2 : 0)).toFixed(2)})`;
+    { const low = f.hp < 30 && f.alive && !f.downed ? 1 : 0;   // 12/22(4차 눈가림 평가 '체력 18 인데 폰은 막대 색만 바뀜'): 체력 30 아래면 가장자리 붉은 테를 또렷하게(값이 고정이라 매 프레임 다시 그리지 않음)
+      $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80 + low * 50 + (f.downed ? 60 : 0)}px ${hurtFlash * 40 + low * 14 + (f.downed ? 30 : 0)}px rgba(255,60,40,${(hurtFlash * 0.55 + low * 0.32 + (f.downed ? 0.2 : 0)).toFixed(2)})`; }
     if (killFlashOn) {
       const kf = $("killflash");
       if (kf) kf.style.opacity = killFlash > 0.01 ? killFlash.toFixed(2) : "0";
