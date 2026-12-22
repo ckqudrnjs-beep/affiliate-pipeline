@@ -6417,6 +6417,9 @@ float clRough(float r0) {
       let x = toX(lm.x), y = toY(lm.z);
       if (x < -20 || y < -10 || x > W + 20 || y > W + 10) continue;
       if (one) { const tw = g.measureText(lm.name).width / 2 + 2; x = Math.min(W - tw, Math.max(tw, x)); y = Math.min(W - 4, Math.max(fpx + 2, y)); }
+      else {   // 12/22: 가장자리에서 '갈매…' 처럼 잘린 이름 없게 — 지점이 지도 밖이면 건너뛰고, 안이면 글자가 다 들어오게 안쪽으로 당김
+        if (x < 0 || y < 0 || x > W || y > W) continue;
+        const tw = g.measureText(lm.name).width / 2 + 5; x = Math.min(W - tw, Math.max(tw, x)); y = Math.max(fpx + 8, y); }
       const hw = g.measureText(lm.name).width / 2 + 1.5, fh = parseFloat(g.font.split("px")[0].split(" ").pop()) || fpx, bx = [x - hw, y - 4 - fh, x + hw, y - 2];
       if (boxes.some(b => bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1])) { g.fillStyle = "rgba(251,246,232,.9)"; g.beginPath(); g.arc(toX(lm.x), toY(lm.z), 1.6, 0, Math.PI * 2); g.fill(); g.fillStyle = "#fbf6e8"; continue; }
       boxes.push(bx);
@@ -6685,7 +6688,7 @@ float clRough(float r0) {
       ch.children[2].style.left = (-g - 9) + "px"; ch.children[3].style.left = g + "px";
     }
     ch.className = (adsAmt > 0.6 && W.scope) ? "ads" : W.melee ? "fist" : "";
-    $("scope").classList.toggle("hidden", !(adsAmt > 0.85 && W.scope));
+    { const sc_ = adsAmt > 0.85 && !!W.scope; $("scope").classList.toggle("hidden", !sc_); if (document.body.classList.contains("scoping") !== sc_) document.body.classList.toggle("scoping", sc_); }   // 12/22: 조준경 안에서는 가운데 알림을 위 어두운 띠로 올림(조준 가림 없게)
     ch.style.display = (adsAmt > 0.85 && W.scope) || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0) ? "none" : "";
     ch.style.opacity = W.scope || W.melee ? 1 : Math.max(0, 1 - adsAmt * 2.2);   // 조준 중엔 가늠쇠로 겨눔
     // 다침 테두리
