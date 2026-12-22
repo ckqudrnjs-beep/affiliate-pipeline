@@ -14,6 +14,8 @@ export async function ensureFunnel(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS sky_funnel (day TEXT NOT NULL, step TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, step)) WITHOUT ROWID").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS sky_cohort (cohort TEXT NOT NULL, src TEXT NOT NULL, step TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (cohort, src, step)) WITHOUT ROWID").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS sky_perf (day TEXT NOT NULL, dv TEXT NOT NULL, kind TEXT NOT NULL, b TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, dv, kind, b)) WITHOUT ROWID").run();
+  // 2026-12-22 에잇섬 기기별 속도(BK '보급형 폰은 어렵겠지'): 기기 종류·기기 급·맵·끝난 화질 단계·끝난 방식별 프레임 구간 숫자만 센다(사람을 알아볼 값 없음)
+  await db.prepare("CREATE TABLE IF NOT EXISTS isle_perf (day TEXT NOT NULL, dv TEXT NOT NULL, cl TEXT NOT NULL, gm TEXT NOT NULL, q TEXT NOT NULL, e TEXT NOT NULL, kind TEXT NOT NULL, b TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, dv, cl, gm, q, e, kind, b)) WITHOUT ROWID").run();
   ready = true;
 }
 
@@ -30,6 +32,16 @@ export async function onRequestPost({ request, env }) {
     await ensureFunnel(env.DB);
     for (const [kind, b] of [["all", u.get("fa")], ["low", u.get("fl")], ["boss", u.get("fb")]]) if (B.test(b || ""))
       await env.DB.prepare("INSERT INTO sky_perf (day, dv, kind, b, n) VALUES (?, ?, ?, ?, 1) ON CONFLICT(day, dv, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, kind, b).run();
+    return none();
+  }
+  // 2026-12-22 에잇섬: 한 판에 한 번. dv m 휴대폰·d 컴퓨터, cl 기기 급(휴대폰 lo2 메모리 2GB 이하·lo4 4GB 이하 또는 코어 4개 이하·mid·hi 8GB+8코어·unk 모름(아이폰 등) / 컴퓨터 old 옛 내장그래픽·light 가벼운 섬·norm),
+  // gm 맵(i 섬·t 소금장터·d 결투장), q 끝난 화질(a 자동·m 직접 고름·u 최상 + 단계 0~4 + c 30fps 고정), e 끝난 방식(r 결과 화면·q 판 중간에 나감), fa 평균·fl 느린 1% 프레임 구간
+  if (k === "iperf") {
+    const dv = u.get("dv") || "", cl = u.get("cl") || "", gm = u.get("gm") || "", q = u.get("q") || "", e = u.get("e") || "", B = /^(lt20|20|30|45|55)$/;
+    if (!/^[md]$/.test(dv) || !/^(lo2|lo4|mid|hi|unk|old|light|norm)$/.test(cl) || !/^[itd]$/.test(gm) || !/^[amu][0-4]c?$/.test(q) || !/^[rq]$/.test(e)) return none();
+    await ensureFunnel(env.DB);
+    for (const [kind, b] of [["avg", u.get("fa")], ["low", u.get("fl")]]) if (B.test(b || ""))
+      await env.DB.prepare("INSERT INTO isle_perf (day, dv, cl, gm, q, e, kind, b, n) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT(day, dv, cl, gm, q, e, kind, b) DO UPDATE SET n = n + 1").bind(kst(), dv, cl, gm, q, e, kind, b).run();
     return none();
   }
   if (!STEPS.includes(k)) return none();

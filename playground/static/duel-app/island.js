@@ -430,6 +430,7 @@ ${orig}
   // ?q=low|high|auto 또는 localStorage 'isleQ'. 자동 시험 브라우저(webdriver)는 사진이 바뀌지 않게 '높음' 고정(?q=auto 면 자동).
   const Q_PR = MOBILE ? [1.25, 1.0, 0.9, 0.8, 0.8] : [1.25, 1.0, 0.85, 0.8, 0.8];   // 12/14 BK '폰 렉 심함': 폰 가장 낮음도 0.8(12/14 BK: 0.5·0.65 는 화면이 뭉개짐 → 해상도는 안 내리고 다른 걸 줄임)
   const Q = { mode: "auto", cap: 0, capBad: 0, lastDraw: 0, lv: MOBILE ? 2 : 0, qStart: 0, drs: 1, ft: [], good: 0, bad: 0, block: -1, blockT: 0, noPost: false, ultra: false, uft: [], ubad: 0 };
+  const PF = { h: null, n: 0, sum: 0, sent: false, skip: true };   // 12/22 기기별 속도 기록(아래 '기기별 속도 기록' 참고). 판 시작 때 pfReset 이 먼저 불리므로 여기서 만든다
   (function () { let m = QS.get("q"); try { if (!m) m = localStorage.getItem("isleQ"); else localStorage.setItem("isleQ", m); } catch (e) {} if (!m && navigator.webdriver) m = "high"; if (m === "ultra" && MOBILE) m = "auto"; /* 폰은 최상을 못 씀 → 기본(자동) */ Q.mode = m === "low" || m === "high" || m === "min" ? m : "auto"; if (m === "ultra") { Q.mode = "high"; Q.ultra = true; Q.ultraSh = true; Q.ultraPref = true; } /* 12/17 PC 최상: 보이는 것만 더함(안개·시야·계산은 높음과 같음). 폰은 높음 */ if (Q.mode === "low") Q.lv = 3; if (Q.mode === "min") { Q.lv = 2; Q.cap = 30; } if (Q.mode === "high") Q.lv = 0;
     // 12/14 BK '폰 렉 심함': 지난 판에 느렸던 폰(isleWeak)·메모리 적은 폰은 낮은 단계에서 시작, 30fps 로 묶였던 폰은 다시 묶고 시작
     if (MOBILE && Q.mode === "auto") { let w = 0, c = 0; try { w = localStorage.getItem("isleWeak") === "1"; c = localStorage.getItem("isleCap") === "1"; } catch (e) {} const dm = navigator.deviceMemory || 8; if (c || dm <= 2) { Q.lv = 4; Q.cap = 30; } else if (w || dm <= 4) Q.lv = 3; }
@@ -1051,7 +1052,7 @@ ${orig}
     }
     xpLastHit = {}; xpAssists = 0; xpRevives = 0;
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
-    deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = "";
+    deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = ""; pfReset();
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) buildScene();
     const dmObj = st.duel ? S.duelMapOf(st) : null;
@@ -5631,7 +5632,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     // 12/19 BK: 둘째 판에 마우스 잠금이 풀린 채 쏘다 부모 ✕를 눌러 나가짐 → 경기 중 잠금이 풀리면 바로 알림, 잠금 실패는 콘솔에 남김
     document.addEventListener("pointerlockchange", () => { if (!document.pointerLockElement) clearKeys(); if (!MOBILE && inMatch && !document.pointerLockElement && !document.body.classList.contains("result")) showNotice("마우스가 풀렸어요 · 화면을 클릭하면 다시 조준해요", 2.6); });
     document.addEventListener("pointerlockerror", () => { console.warn("[Eightsome] pointer lock request failed"); if (!MOBILE && inMatch) showNotice("화면을 한 번 더 클릭해 주세요 (마우스 잠금)", 2.2); });
-    document.addEventListener("visibilitychange", () => { if (document.hidden) clearKeys(); });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) { clearKeys(); if (inMatch && !resultShown) pfSend("q"); } });
     addEventListener("keyup", e => { const code = kc(e.code); if (!code) return; keys[code] = false; if ((code === "Digit3" || code === "KeyG" || code === "Digit4") && fragAim && fragAim.key === code) fragAimEnd(true); });
     const cv = $("c");
     cv.addEventListener("mousedown", e => {
@@ -7731,6 +7732,38 @@ vec3 sbForm(vec3 c, vec3 c0) {
   }
   let _psV = null;
 
+  // ───────── 기기별 속도 기록(12/22 BK '보급형 폰은 어렵겠지') ─────────
+  // 한 판에 한 번, 숫자 구간만 보낸다: 기기 종류·기기 급(메모리·코어 구간)·맵·끝난 화질 단계·평균과 느린 1% 프레임 구간. 이름·IP·기기 이름 등 사람을 알아볼 값은 없음.
+  // 판 중간에 나간 경우(e=q)도 보낸다(느려서 그만둔 기기가 빠지지 않게). 자동 시험 브라우저·다른 주소에서는 보내지 않음. 게임 계산과 그림에는 영향 없음.
+  function pfReset() { if (PF.h) PF.h.fill(0); PF.n = 0; PF.sum = 0; PF.sent = false; PF.skip = true; }
+  function pfTick(dt) {
+    if (!inMatch || frozen || resultShown || document.hidden) { PF.skip = true; return; }
+    if (PF.skip) { PF.skip = false; return; }   // 멈췄다 돌아온 첫 장은 길게 재지므로 버림
+    if (!PF.h) PF.h = new Uint32Array(126);   // 4ms 칸, 마지막 칸 = 0.5초 이상
+    PF.n++; PF.sum += dt; PF.h[Math.min(125, Math.floor(dt * 250))]++;
+  }
+  function pfBk(f) { return f < 20 ? "lt20" : f < 30 ? "20" : f < 45 ? "30" : f < 55 ? "45" : "55"; }
+  function pfClass() {
+    const dm = navigator.deviceMemory, hc = navigator.hardwareConcurrency || 0;
+    if (MOBILE) return dm == null ? "unk" : dm <= 2 ? "lo2" : (dm <= 4 || (hc && hc <= 4)) ? "lo4" : (dm >= 8 && hc >= 8) ? "hi" : "mid";
+    return Q.oldGpu ? "old" : LIGHT ? "light" : "norm";
+  }
+  function pfStat() {
+    if (!PF.h || PF.n < 30) return null;
+    let need = Math.max(1, Math.floor(PF.n / 100)), i = 125; for (; i > 0; i--) { need -= PF.h[i]; if (need <= 0) break; }
+    return { fps: PF.n / PF.sum, low: 1 / ((i + 0.5) * 0.004), n: PF.n, secs: PF.sum };
+  }
+  function pfUrl(end) {
+    const s = pfStat(); if (!s || !st) return null;
+    return "/api/skyfunnel?k=iperf&dv=" + (MOBILE ? "m" : "d") + "&cl=" + pfClass() + "&gm=" + (st.duel ? "d" : st.map === "town" ? "t" : "i") + "&q=" + (Q.ultra ? "u" : Q.mode === "auto" ? "a" : "m") + Q.lv + (Q.cap ? "c" : "") + "&e=" + (end === "q" ? "q" : "r") + "&fa=" + pfBk(s.fps) + "&fl=" + pfBk(s.low);
+  }
+  function pfSend(end) {
+    if (PF.sent || PF.sum < (end === "q" ? 20 : 45) || navigator.webdriver || location.hostname !== "5raksil.com") return;
+    const u = pfUrl(end); if (!u) return;
+    PF.sent = true;
+    try { fetch(u, { method: "POST", keepalive: true }).catch(() => {}); } catch (e) {}
+  }
+
   // ───────── 결과 ─────────
   let resultTimer = 0, winOrbitT = 0;
   function rememberWeak() {   // 다음 판 그림 무게: 자동 화질이 3단계 아래로 내려갔으면 가볍게, 가벼운데도 0단계에서 넉넉했으면 다시 무겁게
@@ -7739,6 +7772,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   }
   function showResult() {
     rememberWeak();
+    pfSend("r");
     resultShown = true;
     const f = player, D = st.duel, TM = st.teamMode, win = st.over && (TM ? st.winTeam === f.team : st.winner === ME);
     const tp = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : 0;
@@ -7900,6 +7934,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const realDt = Math.min(0.5, clock.getDelta());
     if (realDt < 0.045) streamPickups();
     autoQuality(realDt);
+    pfTick(realDt);
     if (fpsShow) { fpsSA += realDt; fpsSN++; if (fpsSA >= 0.5) { const el = $("fps-show"); if (el) { const pf = QS.get("perf") === "1" && renderer && renderer.info ? ` · ${Math.round(renderer.info.render.triangles / 1000)}k tris (${renderer.info.render.triangles}) · ${renderer.info.render.calls} calls` : ""; el.textContent = `FPS ${Math.round(fpsSN / fpsSA)} · 화질 ${Q.ultra ? "최상" : ["높음", "높음2", "보통", "낮음", "가장 낮음"][Q.lv]}${Q.cap ? " · 30 고정" : ""}${LIGHT ? " · 가벼운 섬" : ""}${pf}`; el.classList.remove("hidden"); } fpsSA = 0; fpsSN = 0; } }
     const rawDt = Math.min(0.05, realDt);
     const t = clock.elapsedTime;
@@ -8079,6 +8114,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     botHp(i) { const b = st.fighters[i]; return b ? b.hp : null; },
     advance(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { S.step(st, 1 / 60); kickRecover(1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return st.time; },
     shots() { return shotsFired; },
+    perfLog(end) { const s = pfStat(); return { url: pfUrl(end), stat: s && { fps: +s.fps.toFixed(1), low: +s.low.toFixed(1), n: s.n, secs: +s.secs.toFixed(1) }, cls: pfClass(), sent: PF.sent }; },
     feelInfo() { const v = o => o ? { vis: o.visible, par: o.parent ? (o.parent === vm ? "vm" : o.parent.type) : null, s: +o.scale.y.toFixed(3), op: +o.material.opacity.toFixed(2), p: o.position.toArray().map(x => +x.toFixed(3)) } : null; return { flash: v(vmFlash), star: v(vmStar), glow: v(vmGlow), snap: +vmSnap.toFixed(3), roll: +shotRoll.toFixed(4), lit: +vmLit.toFixed(2), spring: Object.fromEntries(Object.entries(vmSpring).map(([k, x]) => [k, +x.toFixed(3)])), cross: +crossPunch.toFixed(1), cas: fx.casings.filter(c => c.life > 0).length, light: fx.flashLight.intensity }; },   // 시험용(12/21 손맛)
     state() { if (!st || !st.world || !player) return { ready: false, started, seed: window.__isleSeed == null ? null : window.__isleSeed }; return { ready: true, seed: st.seed, mode: st.mode, duel: st.duel ? { map: st.duel.map, round: st.duel.round, stage: st.duel.stage, t: +st.duel.t.toFixed(2), rt: +st.duel.rt.toFixed(2), score: st.duel.score.slice() } : null, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
     teleport(x, z, faceX, faceZ) { player.x = x; player.z = z; player.y = S.groundAt(st.world, x, z, 99); player.vy = 0; player.fallT = 0; player.onGround = true; if (faceX != null) yaw = Math.atan2(-(faceX - x), -(faceZ - z)); return [player.x, player.y, player.z]; },

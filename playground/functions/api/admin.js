@@ -165,6 +165,12 @@ export async function onRequestPost({ request, env }) {
     const perf = (await env.DB.prepare("SELECT day, dv, kind, b, n FROM sky_perf ORDER BY day DESC LIMIT 600").all()).results;
     return json({ rows: results || [], coh: coh || [], perf: perf || [] });
   }
+  // 에잇섬 기기별 속도(2026-12-22): {a:"isleperf"} → 최근 날짜·기기·화질별 프레임 구간 숫자
+  if (a === "isleperf") {
+    await ensureFunnel(env.DB);
+    const { results } = await env.DB.prepare("SELECT day, dv, cl, gm, q, e, kind, b, n FROM isle_perf ORDER BY day DESC LIMIT 3000").all();
+    return json({ rows: results || [] });
+  }
   if (["skyfb", "fbhide", "fbban"].includes(a)) {
     await ensureFb(env.DB);
     const id = Math.floor(+b.id || 0);
