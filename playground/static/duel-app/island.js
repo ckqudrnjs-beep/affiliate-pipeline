@@ -5357,12 +5357,13 @@ float clRough(float r0) {
     }
     B.decal.count = dtop; B.decal.visible = dtop > 0; if (dtop) { B.decal.instanceMatrix.needsUpdate = true; B.dA.needsUpdate = true; }
   }
-  function tracer(ax, ay, az, bx, by, bz, col) {
+  function tracer(ax, ay, az, bx, by, bz, col, fly) {
     const t = fx.tracers[fx.ti++ % fx.tracers.length];
     const len = Math.hypot(bx - ax, by - ay, bz - az);
     if (len < 1) return;
     // 총구 끝에서 출발하는 3~4m 짧은 빛줄(총알 자국)
-    const L = Math.min(len, 3 + Math.random());
+    // 12/22 먼 적 찾기: 남이 쏜 총알(fly)은 총구 앞 3~4 m 토막이 아니라 10~16 m 빛줄이 맞은 곳까지 날아감 → 옆에서도 멀리서도 어디서 어디로 쏘는지 보임
+    const L = fly ? Math.min(len, 10 + Math.random() * 6) : Math.min(len, 3 + Math.random());
     const k = Math.min(1, (0.4 + Math.random() * 0.8) / len);   // 총구 바로 앞 살짝 떨어져서
     t.m.position.set(ax + (bx - ax) * k, ay + (by - ay) * k, az + (bz - az) * k);
     t.m.lookAt(bx, by, bz);
@@ -5370,14 +5371,15 @@ float clRough(float r0) {
     // lookAt 은 +Z 를 목표로 → 기하가 -Z 로 뻗으므로 뒤집음
     t.m.scale.set(1, 1, L);
     t.m.material.color.set(col || "#fff0c8");
-    t.m.material.opacity = 1; t.m.visible = true; t.life = 0.08; t.fresh = true;
+    t.run = fly ? Math.max(0, len * (1 - k) - L - 1.2) : 0; t.T = fly && t.run > 0 ? Math.min(0.17, 0.06 + len / 600) : 0.08;
+    t.m.material.opacity = 1; t.m.visible = true; t.life = t.T; t.fresh = true;
     t.ax = t.m.position.x; t.ay = t.m.position.y; t.az = t.m.position.z; t.L = L;
     t.dx = (bx - ax) / len; t.dy = (by - ay) / len; t.dz = (bz - az) / len;
     tracerFit(t, 0);
   }
   // 굵기를 화면에서 3px 로(카메라와의 거리에 맞춰), 꼬리(총구 쪽)부터 줄어듦
   function tracerFit(t, p) {
-    const tail = t.L * p, len = Math.max(0.05, t.L * (1 - p));
+    const tail = t.run ? t.run * p : t.L * p, len = t.run ? t.L : Math.max(0.05, t.L * (1 - p));   // 날아가는 줄(run)은 길이 그대로 앞으로, 총구 토막은 꼬리부터 줄어듦
     t.m.position.set(t.ax + t.dx * tail, t.ay + t.dy * tail, t.az + t.dz * tail);
     t.m.scale.z = len;
     const mx = t.m.position.x + t.dx * len * 0.5, my = t.m.position.y + t.dy * len * 0.5, mz = t.m.position.z + t.dz * len * 0.5;
@@ -5432,7 +5434,7 @@ float clRough(float r0) {
   const _liveN = new Set(); let casTinkT = 0;
   function updateFx(dt) {
     updateBlast(dt);
-    for (const t of fx.tracers) if (t.life > 0) { if (t.fresh) { t.fresh = false; continue; } t.life -= dt; if (t.life <= 0) { t.m.visible = false; continue; } const p = 1 - t.life / 0.08; tracerFit(t, p); t.m.material.opacity = 0.75 + 0.25 * (1 - p); }
+    for (const t of fx.tracers) if (t.life > 0) { if (t.fresh) { t.fresh = false; continue; } t.life -= dt; if (t.life <= 0) { t.m.visible = false; continue; } const p = 1 - t.life / (t.T || 0.08); tracerFit(t, p); t.m.material.opacity = 0.75 + 0.25 * (1 - p); }
     for (const p of fx.puffs) if (p.life > 0) {
       p.life -= dt; const k = 1 - p.life / p.max;
       p.v.y += p.g * dt * 0.2; p.s.position.addScaledVector(p.v, dt);
@@ -5981,7 +5983,13 @@ float clRough(float r0) {
           } else {
             const dist = Math.hypot(f.x - ex, f.z - ez);
             if (A && A.shootDir && player.alive) { const d3 = dirTo(f.x, f.y, f.z); A.shootDir(W.audio, dist, d3.pan, d3.back, d3.thru); } else A && A.shootAt(W.audio, dist);
-            if (fv && fv.rig && fv.rig.muzzleFlash) { fv.rig.muzzleFlash.visible = true; fv.flashT = 0.05; }
+            if (fv && fv.rig && fv.rig.muzzleFlash) {
+              // 12/22 먼 적 찾기(적 머리 위 표시 없음): 쏘는 순간 총구 불꽃이 멀어도 화면 높이의 2.6%(폰 3.4%)보다 작아지지 않게 — 40 m 에서 4px 이던 불꽃이 눈에 띔.
+              // 보는 거리·시야각으로만 정함(모두에게 같음, 조준경으로 당겨 보면 그만큼 덜 키움). 가까이(약 20 m 안)는 그대로 0.5 m.
+              const mf = fv.rig.muzzleFlash; if (!fv.mfK) { mf.scale.set(0.5, 0.5, 1); mf.updateWorldMatrix(true, false); fv.mfK = Math.max(0.05, Math.hypot(mf.matrixWorld.elements[0], mf.matrixWorld.elements[1], mf.matrixWorld.elements[2]) / 0.5); }
+              const mfW = Math.max(0.5, dist * 2 * Math.tan(camera.fov * Math.PI / 360) * (MOBILE ? 0.034 : 0.026)) / fv.mfK;
+              mf.scale.set(mfW, mfW, 1); mf.material.rotation = Math.random() * 6.283; mf.visible = true; fv.flashT = dist > 25 ? 0.075 : 0.05;
+            }
             // 총알 줄 시작점: 이번 그림에서 그 사람이 그려진 총구(차가 달리는 중이면 한 그림 전 자리와 0.3~0.7m 차이) → updateFighters 끝에서 그음
             if (dist < 160) pendTr.push({ fv, ox: e.ox, oy: e.oy - 0.25, oz: e.oz, shots: e.shots });
             for (const s of e.shots) {
@@ -6903,7 +6911,7 @@ float clRough(float r0) {
     for (const q of pendTr) {
       let mx = q.ox, my = q.oy, mz = q.oz; const mf = q.fv && q.fv.rig && q.fv.rig.group.visible && q.fv.rig.muzzleFlash;
       if (mf) { mf.updateWorldMatrix(true, false); (_trP || (_trP = new THREE.Vector3())).setFromMatrixPosition(mf.matrixWorld); mx = _trP.x; my = _trP.y; mz = _trP.z; }
-      for (const s of q.shots) tracer(mx, my, mz, s.x, s.y, s.z, "#ffd38a");
+      for (const s of q.shots) tracer(mx, my, mz, s.x, s.y, s.z, "#ffd38a", true);
     }
     pendTr.length = 0;
   }
