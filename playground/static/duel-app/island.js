@@ -423,8 +423,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look2"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look2"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look3"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look3"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -7994,6 +7994,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
     losT -= dt;
     const doLos = losT <= 0; if (doLos) losT = 0.1;   // r3: 가림 확인 0.2 → 0.1초(벽 뒤로 숨은 적의 이름표·점이 늦게 사라지지 않게)
     const camPos = camera.position;
+    // 12/23: 덤불 잎이 병사 몸을 잘게 자르지 않게 병사 자리를 넘김(그리기만, 표시 없음). 차에 탄 사람·나는 뺌
+    const bod = vis && vis.bodies && vis.bodies();
+    if (bod) for (let i = 0; i < 8; i++) {
+      const fv = fighterVis[i], f = fv && fv.f, on = f && fv.rig && f !== player && fv.rig.group.visible && !(f.veh >= 0), p = on && fv.rig.group.position;
+      if (on) bod[i].set(p.x, p.y, p.z, !f.alive || f.downed ? 0.7 : f.crouch ? 1.45 : 2.0); else bod[i].w = 0;
+    }
     for (const fv of fighterVis) {
       if (!fv || !fv.rig || fv.f === player) continue;
       const f = fv.f, rig = fv.rig;
