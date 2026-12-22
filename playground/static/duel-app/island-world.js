@@ -576,13 +576,36 @@ window.ISLE_WORLD = (() => {
     return GND;
   }
   const GND_FS_PARS = `
-vec3 gdCol = vec3(1.0); vec3 gdNrm = vec3(0.0, 0.0, 0.5); float gdK = 0.0; float gdKn = 0.0; float gdLt = 1.0;
+vec3 gdCol = vec3(1.0); vec3 gdNrm = vec3(0.0, 0.0, 0.5); float gdK = 0.0; float gdKn = 0.0; float gdLt = 1.0; vec4 gdSt = vec4(0.0); float gdAo = 1.0; float gdRk = 0.0;
 #ifdef GND_DET
 uniform sampler2D uGdC3; uniform vec4 uGdS; varying vec4 vGw;
 #ifndef GND_NRM
 uniform sampler2D uGdL;
 #endif
+// 12/22 4차 발밑 잔돌(계산만, 무늬 읽기 0): 칸마다 모난 돌 하나. 돌이 칸 밖으로 안 나가게 놓아 이웃 칸을 안 봐도 됨. 돌 색은 gdSt 에 덮고, 둘레 그늘은 gdAo, 기운 면은 nr 로
+vec3 gdH3(vec2 p) { vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yxz + 33.33); return fract((q.xxy + q.yzz) * q.zyx); }
+void gdStone(vec2 p, float cell, float prob, float k, float px, vec3 base, inout vec2 nr) {
+  vec2 q = p / cell, i = floor(q), f = q - i; vec3 r = gdH3(i + cell * 91.7);
+  if (r.x >= prob || k < 0.01) return;
+  vec3 r2 = gdH3(i + 57.3 + cell * 13.0); float rad = mix(0.15, 0.40, r.y * r.y * 0.6 + r2.z * 0.4), m = 1.0 - 2.4 * rad;
+  vec2 d = f - (0.5 + (r2.xy - 0.5) * max(m, 0.0)); float ca = cos(r.z * 6.28), sa = sin(r.z * 6.28); d = vec2(d.x * ca + d.y * sa, (d.y * ca - d.x * sa) * (1.15 + 0.7 * r2.x));
+  vec2 ad = abs(d + vec2(d.y * 0.25, 0.0)); float l = mix(length(d), max(max(ad.x, ad.y), (ad.x + ad.y) * (0.68 + 0.08 * r2.y)), 0.85) / rad, aa = clamp(px / (cell * rad), 0.02, 1.0);
+  float vis = k * (1.0 - smoothstep(0.35, 0.9, aa)), a = (1.0 - smoothstep(1.0 - aa, 1.0 + aa * 0.5, l)) * vis;
+  gdAo = mix(gdAo * (1.0 - 0.45 * smoothstep(1.55, 0.95, l) * vis * (1.0 - min(1.0, aa * 1.5))), 1.0, a);   // 돌 밑 그늘(돌 윗면엔 안 짐)
+  if (a < 0.004) return;
+  vec2 dn = d / max(length(d), 0.0001); dn = vec2(dn.x * ca - dn.y * sa, dn.y * ca + dn.x * sa);
+  float e = smoothstep(0.35, 1.0, l);
+  nr = mix(nr, dn * e * 0.75 + (r2.xy - 0.5) * 0.35, a);
+  vec3 c = base * mix(vec3(0.98, 0.97, 0.98), vec3(1.14, 0.98, 0.80), r2.z) * (0.72 + 0.62 * r.z * r2.x + 0.34 * r2.y) * (1.0 - 0.22 * e);
+  gdSt = mix(gdSt, vec4(c, 1.0), a);
+}
 #ifdef GND_NRM
+// 갈라진 바위 판: 칸 경계까지 거리(x) · 판마다 난수(yz)
+vec3 gdCrack(vec2 p) {
+  vec2 n = floor(p), f = p - n; float a = 8.0, b = 8.0; vec2 id = n;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)); vec2 o = gdH3(n + g).xy * 0.86 + 0.07 + g - f; float d = dot(o, o); if (d < a) { b = a; a = d; id = n + g; } else if (d < b) b = d; }
+  return vec3(sqrt(b) - sqrt(a), gdH3(id + 7.7).xy);
+}
 uniform sampler2D uGdC0, uGdC1, uGdC2; uniform sampler2D uGdN0, uGdN1, uGdN2, uGdN3; varying vec3 vGdN;
 // 바위: 평평한 곳은 위에서, 가파른 비탈(st→1)은 옆 두 방향에서 본 무늬(위에서만 입히면 비탈에서 줄줄 늘어남)
 vec3 gdRock(sampler2D t, vec3 p, vec3 dx, vec3 dy, float st, vec2 sw) {
@@ -617,7 +640,8 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
     vec4 gw0 = gw; float gMx = 1.0 - max(max(gw.x, gw.y), max(gw.z, gw.w));
     if (gMx > 0.01) {
       float gj = gdNz(gp * 0.55) * 0.6 + gdNz(gp * 1.9 + 11.3) * 0.4 - 0.5, gj2 = gdNz(gp * 0.8 + 37.1) - 0.5;
-      gw = max(gw + vec4(gj, -gj, gj2, -gj2) * step(vec4(0.004), gw0) * (1.1 * smoothstep(0.0, 0.22, gMx)), 0.0);   // 그 자리에 있는 땅 종류끼리만 gw /= max(gw.x + gw.y + gw.z + gw.w, 0.0001);
+      gw = max(gw + vec4(gj, -gj, gj2, -gj2) * step(vec4(0.004), gw0) * (1.1 * smoothstep(0.0, 0.22, gMx)), 0.0);   // 그 자리에 있는 땅 종류끼리만
+      gw /= max(gw.x + gw.y + gw.z + gw.w, 0.0001);
     }
     vec3 a0 = vec3(0.5), a1 = a0, a2 = a0, a3 = a0;
     vec3 k0 = vec3(0.5), k1 = k0, k2 = k0, k3 = k0;
@@ -632,11 +656,12 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
     if (gw.w > 0.02) ga.w = textureGrad(uGdC3, gp * ${S[3]}, gx * ${S[3]}, gy * ${S[3]}).g;
     vec4 gb = (ga * 1.2 + gw * 1.4) * step(vec4(0.02), gw);
   #endif
-    gb = max(gb - (max(max(gb.x, gb.y), max(gb.z, gb.w)) - ${lite ? "0.25" : "0.13"}), 0.0);   // 높이로 맞물려 섞기(12/22 2차: 경계를 좁혀 바위면 바위, 흙이면 흙으로 읽히게)
+    gb = max(gb - (max(max(gb.x, gb.y), max(gb.z, gb.w)) - ${lite ? "0.25" : "0.08"}), 0.0);   // 높이로 맞물려 섞기(12/22 2차: 경계를 좁혀 바위면 바위, 흙이면 흙으로 읽히게)
     gw = gb / max(gb.x + gb.y + gb.z + gb.w, 0.0001);
   #ifdef GND_NRM
       ${[0, 1, 2].map(i => `if (gw.${ch[i]} > 0.01) a${i} = textureGrad(uGdC${i}, gp * ${S[i]}, gx * ${S[i]}, gy * ${S[i]}).rgb;`).join("\n      ")}
       if (gw.w > 0.01) a3 = gdRock(uGdC3, g3, g3x, g3y, gSt, gSw);
+    a3 = mix(vec3(dot(a3, vec3(0.3333))), a3, 0.55); a3 = mix(vec3(0.5), a3, 0.62);   // 12/22 4차: 바위 사진의 희고 검은 큰 얼룩이 '번진 물감'으로 보여 누르고, 모양은 아래 판·금·잔돌로 냄
     // 중간 거리: 같은 무늬를 4.3배 크게·비스듬히 한 번 더(가까이선 옅게 곱해 반복을 가리고, 7~18m 에서 가까운 무늬를 넘겨받음)
     vec2 gq = vec2(gp.x * 0.8 + gp.y * 0.6, gp.y * 0.8 - gp.x * 0.6) * 0.23, qx = vec2(gx.x * 0.8 + gx.y * 0.6, gx.y * 0.8 - gx.x * 0.6) * 0.23, qy = vec2(gy.x * 0.8 + gy.y * 0.6, gy.y * 0.8 - gy.x * 0.6) * 0.23;
     vec3 gm = vec3(0.0); float gs = 0.0;
@@ -646,6 +671,8 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
     float gkN = 1.0 - smoothstep(7.0, 18.0, gdD);
     vec3 gc = (a0 * gw.x + a1 * gw.y + a2 * gw.z + a3 * gw.w) * 2.0;
     gdCol = mix(gm, gc * mix(vec3(1.0), gm, 0.4), gkN);
+    gdRk = gw.w * gdK;
+    k1.xy = mix(vec2(0.5), k1.xy, 0.7); k3.xy = mix(vec2(0.5), k3.xy, 0.45);   // 12/22 4차: 바위 울퉁불퉁의 큰 물결이 낮은 해에 주황·청록 얼룩으로 갈려 보이던 것을 누름
     vec3 gk = k0 * gw.x + k1 * gw.y + k2 * gw.z + k3 * gw.w;
     gdNrm = vec3(gk.xy * 2.0 - 1.0, gk.z);
     gdKn = 1.0 - smoothstep(10.0, 26.0, gdD);
@@ -655,6 +682,7 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
       vec3 gTn = clamp((gT * gw).rgb / max((gT * gw0).rgb, vec3(0.01)), vec3(0.55), vec3(1.8));
       gdCol *= mix(vec3(1.0), gTn, 0.8); }
     gdCol *= mix(vec3(1.0), vec3(1.05, 1.0, 0.93), gw.w * 0.9);   // 12/22 2차: 그늘진 바위 땅이 회청색으로만 보이지 않게 가까이선 살짝 따뜻하게
+    gdCol *= mix(vec3(1.0), vec3(0.90, 0.97, 1.18), gw.y * 0.8);   // 12/22 4차: 맨흙이 겨자색 이끼처럼 보이던 것을 마른 흙색으로
     // 12/22 2차 발밑(0~8m) 잔무늬: 같은 색 무늬를 3.7배 촘촘히(약 0.5m 한 장) 한 번 더 곱함 → 코앞에서 확대돼 뭉개지지 않음(그늘진 땅에서도 보이도록 울퉁불퉁이 아니라 색으로)
     float gkF = 1.0 - smoothstep(3.5, 8.0, gdD);
     if (gkF > 0.004) {
@@ -664,8 +692,35 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
       gdCol *= mix(vec3(1.0), gf * 2.0 / max(fs, 0.01), fk);
       gdNrm.xy *= 1.0 + 0.5 * fk;
     }
+    // 12/22 4차 발밑 모양(0~16m): 바위 = 갈라진 판(판마다 밝기·기울기 다름 + 어두운 금 + 금 옆 닳은 밝은 모서리), 흙·바위 위 = 크기 셋의 모난 잔돌
+    float gkS = 1.0 - smoothstep(9.0, 16.0, gdD), gpx = max(length(gx), length(gy)), flt = 1.0 - gSt;
+    if (gkS > 0.004) {
+      vec2 gwp = gp + (vec2(gdNz(gp * 2.3), gdNz(gp * 2.3 + 19.7)) - 0.5) * 0.30 + (vec2(gdNz(gp * 9.0 + 3.1), gdNz(gp * 9.0 + 41.0)) - 0.5) * 0.06;
+      float rk = gw.w * gkS * flt;
+      if (rk > 0.02) {
+        vec3 k1c = gdCrack(gwp * vec2(0.95, 0.60)), k2c = gdCrack(gwp * vec2(2.7, 2.1) + 5.0);
+        // 금은 군데군데만 또렷(다 이어지면 깔아 놓은 돌바닥처럼 보임), 굵기도 자리마다 다름
+        float cn = gdNz(gp * 1.3 + 9.0), con = smoothstep(0.42, 0.72, cn), w1 = 0.008 + 0.022 * con + gpx * 0.9, w2 = 0.020 + gpx * 2.6, on2 = smoothstep(0.55, 0.75, gdNz(gp * 0.9 + 33.0)) * (1.0 - smoothstep(0.02, 0.09, gpx * 2.7));
+        float c1 = (1.0 - smoothstep(w1 * 0.3, w1, k1c.x)) * (0.12 + 0.88 * con), c2 = (1.0 - smoothstep(w2 * 0.3, w2, k2c.x)) * on2;
+        float ed = smoothstep(w1 * 3.5, w1, k1c.x) * (1.0 - c1) * con;
+        // 결: 한쪽으로 누운 얇은 층(바위 결)
+        float ly = gwp.x * 0.62 + gwp.y * 0.78 + (gdNz(gp * 1.1 + 60.0) - 0.5) * 0.5, lf = abs(fract(ly * 5.5) - 0.5) * 2.0, lk = smoothstep(0.35, 0.7, gdNz(gp * vec2(1.7, 0.8) + 14.0)) * (1.0 - smoothstep(0.02, 0.08, gpx * 5.5));
+        gdCol *= mix(1.0, (0.90 + 0.20 * k1c.y) * (0.93 + 0.14 * k2c.y * on2) * (1.0 + 0.20 * ed) * (1.0 + (lf - 0.5) * 0.30 * lk), rk);
+        gdAo *= 1.0 - rk * max(c1 * 0.62, c2 * 0.42);
+        gdNrm.xy += rk * ((k1c.yz - 0.5) * 0.30 + (k2c.yz - 0.5) * 0.22 * on2 + vec2(0.62, 0.78) * (fract(ly * 5.5) - 0.5) * 0.5 * lk);
+      }
+      vec3 sb = mix(vec3(0.30, 0.265, 0.215), vec3(0.285, 0.275, 0.255), gw.w); vec2 sn = gdNrm.xy; float dens = 1.5 * smoothstep(0.25, 0.85, gdNz(gp * 0.7 + 71.0));   // 잔돌은 몰린 자리와 빈 자리가 갈리게
+      float sk = gkS * flt * (gw.y * 0.85 + gw.w * 0.75 + gw.x * 0.12 + gw.z * 0.12);
+      mat2 r1 = mat2(0.921, 0.389, -0.389, 0.921), r2 = mat2(0.697, 0.717, -0.717, 0.697);
+      gdStone(r2 * gp, 0.045, 0.60 * dens, sk * (1.0 - smoothstep(3.5, 6.0, gdD)), gpx, sb, sn);
+      gdStone(r1 * gp, 0.105, 0.34 * dens, sk, gpx, sb, sn);
+      gdStone(gp, 0.27, 0.13 * dens, sk, gpx, sb * 0.86, sn);
+      gdSt.rgb *= 0.62 + 0.76 * gdNrm.z;   // 돌 겉면 결(이미 읽은 높이 무늬)
+      gdNrm.xy = sn;
+    }
   #else
     gdCol = vec3(dot(ga, gw) * 2.0);
+    { float gkS = 1.0 - smoothstep(5.0, 8.0, gdD); if (gkS > 0.004) { vec2 sn = vec2(0.0); gdStone(gp, 0.16, 0.34, gkS * (gw.y * 0.85 + gw.w * 0.9), max(length(gx), length(gy)), vec3(0.27, 0.24, 0.20), sn); gdCol *= 1.0 + sn.x * 0.25; gdSt.rgb *= 1.0 + sn.x * 0.35 + sn.y * 0.2; } }   // 12/22 4차 폰: 잔돌 한 겹(5~8m 안, 무늬 읽기 +0)
   #endif
     gdCol = mix(vec3(1.0), gdCol, gdK * uGdS.x);
   }
@@ -744,7 +799,7 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
     if (!opts.mobile) { mat.bumpMap = detail; mat.bumpScale = 1.2; }
     // 무늬를 세 가지 크기로 겹쳐 반복이 안 보이게(가까이: 알갱이, 멀리: 얼룩)
     const gdDefs = gd ? "#define GND_DET\n" + (gd.lite ? "" : "#define GND_NRM\n") : "";
-    patch(mat, "terr" + (gd ? (gd.lite ? "_gdL3" : "_gdF4") : ""), sh => {
+    patch(mat, "terr" + (gd ? (gd.lite ? "_gdL4" : "_gdF5") : ""), sh => {
       sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", (gd ? gndFsMain(gd.lite) : "") + `
         #ifdef USE_MAP
           float tA = texture2D(map, vMapUv).r, tB = texture2D(map, vMapUv * 0.137 + 0.31).r, tC = texture2D(map, vMapUv * 0.031 + 0.7).r;
@@ -758,12 +813,13 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
         diffuseColor.rgb = mix(diffuseColor.rgb, lt.rgb, lt.a * 0.9 * smoothstep(0.6, 1.2, vZp.y) * dryK * gdLt);   // gdLt: 코앞에선 그린 낙엽을 지움(실사 무늬에 진짜 낙엽·잔돌이 있음)
         #ifdef USE_MAP
           float pd = texture2D(map, vZp.xz * 0.043 + 0.53).r / 0.30 * 0.6 + tC / 0.30 * 0.4, land = smoothstep(1.2, 2.2, vZp.y);   // 큰 얼룩: 낙엽이 몰린 자리 / 풀빛이 도는 자리
-          float drift = smoothstep(1.04, 1.26, pd) * land * dryK, lush = smoothstep(0.97, 0.80, pd) * land;
+          float drift = smoothstep(1.04, 1.26, pd) * land * dryK * (1.0 - 0.8 * gdRk), lush = smoothstep(0.97, 0.80, pd) * land * (1.0 - 0.8 * gdRk);
           vec4 lt2 = texture2D(uLitter, vZp.zx * 0.23 + 0.41);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.33, 0.13) * (0.75 + 0.5 * tA / 0.30), drift * 0.34);
           diffuseColor.rgb = mix(diffuseColor.rgb, lt2.rgb, lt2.a * drift * 0.9 * gdLt);
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.98, 0.70), lush * 0.55);
         #endif
+        diffuseColor.rgb = mix(diffuseColor.rgb, gdSt.rgb / max(vColor.rgb, vec3(0.05)), gdSt.a) * gdAo;   // 12/22 4차 발밑 잔돌·금·그늘(뒤에 땅 꼭짓점 색이 곱해지므로 미리 나눔)
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);
         // 12/15 물가 젖은 모래 띠: 물 닿는 곳에서 위로 갈수록 마름(가장자리는 무늬로 들쭉날쭉) + 젖은 곳은 반들
         float wetE = texture2D(uLitter, vZp.xz * 0.05 + 0.13).a * 0.5 + 0.25 * sin(vZp.x * 0.21 + vZp.z * 0.17);
