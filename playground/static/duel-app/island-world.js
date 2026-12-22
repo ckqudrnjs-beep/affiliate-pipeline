@@ -2435,9 +2435,9 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     }
     const grassMat = addSway(grassSide(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })), 0.6);
     clearZone(grassMat, 0.2);
-    chunked(root, grassGeo(QL0 ? 4 : 7, 1, QL0 ? 1.55 : 1), grassMat, grassList, (o, p) => { o.position.set(p.x, p.y - 0.05, p.z); o.rotation.set(0, p.r, 0); o.scale.setScalar(p.s); }, { cell: QL0 ? 110 : 44, recv: false, hide: HIDE, cat: "grass" });
+    chunked(root, grassGeo(QL0 ? 4 : (LOW ? 7 : 10), 1, QL0 ? 1.55 : (LOW ? 1 : 0.58)), grassMat, grassList, (o, p) => { o.position.set(p.x, p.y - 0.05, p.z); o.rotation.set(0, p.r, 0); o.scale.setScalar(p.s); }, { cell: QL0 ? 110 : 44, recv: false, hide: HIDE, cat: "grass" });
     const field = fieldTexture(world);
-    root.add(nearPatch(world, field, grassGeo(QL0 ? 3 : 5, 0.9, QL0 ? 1.5 : 1), QL0 ? 900 : (opts.mobile ? 2700 : 9500), opts.mobile ? 36 : 58, { ch: "g", s0: 0.7, s1: 0.55, sway: 0.5, vary: true, twoSide: true }));
+    root.add(nearPatch(world, field, grassGeo(QL0 ? 3 : (LOW ? 5 : 7), 0.9, QL0 ? 1.5 : (LOW ? 1 : 0.6)), QL0 ? 900 : (opts.mobile ? 2700 : 9500), opts.mobile ? 36 : 58, { ch: "g", s0: 0.7, s1: 0.55, sway: 0.5, vary: true, twoSide: true }));
     if (!QL0) {
       root.add(nearPatch(world, field, flowerGeo(), opts.mobile ? 350 : 1100, opts.mobile ? 40 : 58, { ch: "g", s0: 0.7, s1: 0.5, sway: 0.3, cut: 2.5, twoSide: true, colors: ["#ffb3c7", "#ffe07a", "#ff9fb5", "#ffd24a", "#ffc0d8", "#ffb070"] }));
       root.add(nearPatch(world, field, pebbleGeo(), opts.mobile ? 500 : 1000, opts.mobile ? 36 : 50, { ch: "b", s0: 0.45, s1: 0.7, sway: 0, vary: true }));
