@@ -3635,13 +3635,15 @@ vec3 sbForm(vec3 c, vec3 c0) {
   function pickBuilder(seed) {
     const parts = { matte: [], metal: [] }, col = new THREE.Color();
     let sd = seed * 7919 + 17; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    const put = (geo, c, x, y, z, rx = 0, ry = 0, rz = 0, kind = "matte", jit = 0.06) => {
+    const put = (geo, c, x, y, z, rx = 0, ry = 0, rz = 0, kind = "matte", jit = 0.06, grad = 1) => {
+      const P0 = geo.attributes.position, n = P0.count, gy = new Float32Array(n);   // 12/22 grad < 1: 아래로 갈수록 어둡게(조각 안에서 명암 — 단색 면으로 안 보이게)
+      if (grad !== 1) { let lo = 1e9, hi = -1e9; for (let i = 0; i < n; i++) { lo = Math.min(lo, P0.getY(i)); hi = Math.max(hi, P0.getY(i)); } for (let i = 0; i < n; i++) gy[i] = (P0.getY(i) - lo) / Math.max(1e-6, hi - lo); }
       geo.rotateX(rx); geo.rotateY(ry); geo.rotateZ(rz); geo.translate(x, y, z);
-      col.set(c); const k = 1 + (rnd() - 0.5) * jit * 2, n = geo.attributes.position.count, arr = new Float32Array(n * 3);
-      for (let i = 0; i < n; i++) { arr[i * 3] = col.r * k; arr[i * 3 + 1] = col.g * k; arr[i * 3 + 2] = col.b * k; }
+      col.set(c); const k = 1 + (rnd() - 0.5) * jit * 2, arr = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { const f = grad === 1 ? k : k * (grad + (1 - grad) * gy[i]); arr[i * 3] = col.r * f; arr[i * 3 + 1] = col.g * f; arr[i * 3 + 2] = col.b * f; }
       geo.setAttribute("color", new THREE.BufferAttribute(arr, 3)); parts[kind].push(geo); return geo;
     };
-    const B = { box: (w, h, d, c, x, y, z, rx, ry, rz, kind, jit) => put(new THREE.BoxGeometry(w, h, d), c, x, y, z, rx, ry, rz, kind, jit),
+    const B = { box: (w, h, d, c, x, y, z, rx, ry, rz, kind, jit, grad) => put(new THREE.BoxGeometry(w, h, d), c, x, y, z, rx, ry, rz, kind, jit, grad),
       cyl: (r, h, c, x, y, z, rx, ry, rz, kind, seg = 12, r2) => put(new THREE.CylinderGeometry(r, r2 == null ? r : r2, h, seg), c, x, y, z, rx, ry, rz, kind),
       tor: (R, r, arc, c, x, y, z, rx, ry, rz, kind) => put(new THREE.TorusGeometry(R, r, 5, 10, arc), c, x, y, z, rx, ry, rz, kind),
       rnd,
@@ -3702,25 +3704,44 @@ vec3 sbForm(vec3 c, vec3 c0) {
     } else if (key === "a:heavy") {
       // 나무 탄약 상자: 판자 셋(틈) + 위 띠 나무 둘 + 끝 받침 + 밧줄 손잡이 + 탄 종류 색 페인트 띠 + 민무늬 딱지
       const Wd = "#8a6a46", Wd2 = "#6f5338", col = AMMO_COL_UI.heavy;
-      for (let i = 0; i < 3; i++) B.box(0.48, 0.062, 0.296, i === 1 ? "#93724c" : Wd, 0, 0.034 + i * 0.066, 0, 0, 0, 0, "matte", 0.08);
+      for (let i = 0; i < 3; i++) B.box(0.48, 0.062, 0.296, i === 1 ? "#93724c" : Wd, 0, 0.034 + i * 0.066, 0, 0, 0, 0, "matte", 0.08, 0.74);
+      // 12/22 '납작한 상자로 읽힘': 널마다 아래가 어두운 명암 + 모서리 쇠 띠 넷 + 닳아 밝은 위 모서리 + 스텐실 같은 민무늬 표시(동그라미·막대, 글자 없음) + 뚜껑 이음
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(0.014, 0.2, 0.014, "#2f3130", sx * 0.236, 0.1, sz * 0.144, 0, 0, 0, "metal", 0.03, 0.7);
+      for (const sz of [-1, 1]) B.box(0.44, 0.004, 0.012, "#bda274", 0, 0.2, sz * 0.141, 0, 0, 0, "matte", 0.03);
+      B.box(0.3, 0.003, 0.004, "#3a2c1c", 0, 0.2, 0.0, 0, 0, 0, "matte", 0.01);
+      B.cyl(0.032, 0.003, "#2c2a24", -0.095, 0.2005, -0.075, 0, 0, 0, "matte", 8); B.cyl(0.018, 0.004, "#8a6a46", -0.095, 0.2008, -0.075, 0, 0, 0, "matte", 8);
+      for (let i = 0; i < 3; i++) B.box(0.012, 0.003, 0.05, "#2c2a24", -0.125 + i * 0.03, 0.2005, 0.07, 0, 0, 0, "matte", 0.01);
+      B.box(0.08, 0.003, 0.01, "#2c2a24", 0.1, 0.2005, 0.075, 0, 0, 0, "matte", 0.01);
+      for (let i = 0; i < 3; i++) B.box(0.014, 0.05, 0.003, "#2c2a24", 0.07 + i * 0.03, 0.105, 0.149, 0, 0, 0, "matte", 0.01);
       for (const s of [-1, 1]) { B.box(0.035, 0.012, 0.3, Wd2, s * 0.17, 0.206, 0); B.box(0.03, 0.2, 0.31, Wd2, s * 0.25, 0.1, 0); B.tor(0.035, 0.007, Math.PI, "#b49a6a", s * 0.268, 0.13, 0, 0, Math.PI / 2, 0); }
       B.box(0.06, 0.004, 0.3, col, 0, 0.202, 0, 0, 0, 0, "matte", 0.02); B.box(0.12, 0.07, 0.003, "#d9cfb4", -0.07, 0.12, 0.149, 0, 0, 0, "matte", 0.02);
       B.box(0.02, 0.03, 0.012, "#3a3c3a", 0.1, 0.17, 0.152, 0, 0, 0, "metal"); B.box(0.02, 0.03, 0.012, "#3a3c3a", -0.1, 0.17, 0.152, 0, 0, 0, "metal");
     } else if (key === "a:shell") {
       // 종이 탄 상자 둘(하나 비스듬히 겹침) + 굴러 나온 탄 셋(붉은 몸 + 놋쇠 밑)
       const K = "#b48d5e", col = AMMO_COL_UI.shell;
-      const box2 = (x, y, z, ry) => { B.box(0.16, 0.085, 0.11, K, x, y + 0.0425, z, 0, ry); B.box(0.162, 0.02, 0.112, col, x, y + 0.06, z, 0, ry, 0, "matte", 0.02); B.box(0.07, 0.04, 0.002, "#efe6d0", x + Math.cos(ry) * 0.0 + Math.sin(ry) * 0.056, y + 0.032, z + Math.cos(ry) * 0.056, 0, ry, 0, "matte", 0.01); };
+      const box2 = (x, y, z, ry) => { B.box(0.16, 0.085, 0.11, K, x, y + 0.0425, z, 0, ry, 0, "matte", 0.06, 0.78); B.box(0.164, 0.004, 0.006, "#7a5c3a", x, y + 0.086, z, 0, ry, 0, "matte", 0.02); B.box(0.162, 0.02, 0.112, col, x, y + 0.06, z, 0, ry, 0, "matte", 0.02); B.box(0.07, 0.04, 0.002, "#efe6d0", x + Math.cos(ry) * 0.0 + Math.sin(ry) * 0.056, y + 0.032, z + Math.cos(ry) * 0.056, 0, ry, 0, "matte", 0.01); };
       box2(0, 0, 0, 0.1); box2(0.03, 0.085, -0.005, -0.35);
       for (let i = 0; i < 3; i++) { const x = 0.13 + i * 0.03, z = 0.05 - i * 0.045, ry = 0.6 + i * 0.9; B.cyl(0.0105, 0.055, col, x, 0.0105, z, 0, ry, Math.PI / 2, "matte", 10); B.cyl(0.0115, 0.012, "#c9a24a", x + Math.cos(ry) * 0.033, 0.0115, z - Math.sin(ry) * 0.033, 0, ry, Math.PI / 2, "metal", 10); }
     } else {
       // 작은 금속 탄약 통(올리브 도장): 몸통 + 뚜껑 + 접힌 손잡이 + 걸쇠 + 탄 종류 색 띠 + 민무늬 딱지. 하나 더 옆에 눕힘
       const O = "#4f5a3c", D = "#353c2a", col = AMMO_COL_UI.light, h = 0.17;
-      B.box(0.28, h, 0.1, O, 0, h / 2, 0, 0, 0, 0, "metal", 0.04); B.box(0.29, 0.025, 0.11, D, 0, h + 0.012, 0, 0, 0, 0, "metal");
+      B.box(0.28, h, 0.1, O, 0, h / 2, 0, 0, 0, 0, "metal", 0.04, 0.7); B.box(0.29, 0.025, 0.11, D, 0, h + 0.012, 0, 0, 0, 0, "metal");
+      // 12/22 '납작한 상자로 읽힘': 몸통 명암 + 옆면 눌러 찍은 판(양쪽) + 칠이 벗겨져 밝은 모서리 넷·뚜껑 테 + 스텐실 같은 민무늬 표시(막대, 글자 없음) + 경첩
+      const Wn = "#8f977c", St = "#d6cc94";
+      for (const sz of [-1, 1]) B.box(0.2, 0.085, 0.004, "#5b6746", 0.01, 0.062, sz * 0.051, 0, 0, 0, "metal", 0.03, 0.8);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) B.box(0.007, h, 0.007, Wn, sx * 0.1385, h / 2, sz * 0.0485, 0, 0, 0, "metal", 0.03, 0.75);
+      for (const sz of [-1, 1]) B.box(0.286, 0.004, 0.006, Wn, 0, h + 0.0245, sz * 0.053, 0, 0, 0, "metal", 0.03);
+      for (let i = 0; i < 3; i++) B.box(0.01, 0.036, 0.002, St, 0.045 + i * 0.02, 0.066, 0.0535, 0, 0, 0, "matte", 0.01);
+      for (let i = 0; i < 3; i++) B.box(0.01, 0.002, 0.03, St, -0.115 + i * 0.02, h + 0.0255, 0.0, 0, 0, 0, "matte", 0.01);
+      B.box(0.016, 0.03, 0.06, D, -0.146, h - 0.005, 0, 0, 0, 0, "metal");
       B.box(0.12, 0.01, 0.022, D, 0, h + 0.03, 0, 0, 0, 0, "metal"); for (const x of [-0.06, 0.06]) B.box(0.012, 0.02, 0.022, D, x, h + 0.02, 0, 0, 0, 0, "metal");
       B.box(0.02, 0.06, 0.05, D, 0.146, h - 0.02, 0, 0, 0, 0, "metal"); B.box(0.282, 0.022, 0.102, col, 0, h - 0.045, 0, 0, 0, 0, "matte", 0.02);
       B.box(0.08, 0.045, 0.003, "#d9cfb4", -0.05, 0.075, 0.051, 0, 0, 0, "matte", 0.02);
       // 옆에 하나 더 눕힘(뚜껑이 옆을 봄)
-      B.box(0.28, 0.1, h, O, 0.02, 0.05, 0.17, 0, 0, 0, "metal", 0.04); B.box(0.29, 0.11, 0.025, D, 0.02, 0.055, 0.17 + h / 2 + 0.012, 0, 0, 0, "metal");
+      B.box(0.28, 0.1, h, O, 0.02, 0.05, 0.17, 0, 0, 0, "metal", 0.04, 0.72); B.box(0.29, 0.11, 0.025, D, 0.02, 0.055, 0.17 + h / 2 + 0.012, 0, 0, 0, "metal");
+      B.box(0.2, 0.004, 0.085, "#5b6746", 0.03, 0.101, 0.155, 0, 0, 0, "metal", 0.03);
+      for (let i = 0; i < 3; i++) B.box(0.01, 0.002, 0.036, St, 0.065 + i * 0.02, 0.1035, 0.15, 0, 0, 0, "matte", 0.01);
+      for (const sx of [-1, 1]) B.box(0.007, 0.006, h, Wn, 0.02 + sx * 0.1385, 0.099, 0.17, 0, 0, 0, "metal", 0.03);
       B.box(0.282, 0.102, 0.022, col, 0.02, 0.05, 0.17 + h / 2 - 0.045, 0, 0, 0, "matte", 0.02);
     }
     return B.done();
