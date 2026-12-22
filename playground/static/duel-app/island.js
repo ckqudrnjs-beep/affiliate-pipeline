@@ -63,7 +63,7 @@
   let started = false, inMatch = false, assetsReady = false, startingMatch = false, bg3dReady = false, botsOn = QS.get("bots") !== "0";
   const fighterVis = [];
   let pickupVis = new Map();
-  let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0, breathT = 0, breathIn = false;
+  let yaw = 0, pitch = 0, pitchKick = 0, yawKick = 0, eyeH = 1.62, landDip = 0, camShake = 0, camRoll = 0, breathT = 0, breathIn = true, breathLv = 0;
   let deathCam = null, selfRig = null, selfBurst = false, goFrames = 99;
   let myDown = null, myDeathHow = "";   // 결과 화면용: 나를 쓰러뜨린 사람·총, 내가 탈락한 까닭(gun/bleed/zone)
   let adsAmt = 0, fovNow = 75, hurtFlash = 0, killFlash = 0, killFlashOn = false, armorBrkT = 0, wSwapT = 0, keyTipT = 0, deathT = 0, spectate = null, resultShown = false, mapBig = false, mapZoom = 1, crossGap = 12, lastCrossGap = -1;
@@ -102,6 +102,7 @@
         for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < L; i++) { const t = i / c.sampleRate; q[i] = (Math.random() * 2 - 1) * Math.exp(-t * 2.3) * (t < 0.012 ? t / 0.012 : 1) * 0.5; }
           for (const [t0, a] of [[0.19 + ch * 0.03, 0.5], [0.43 - ch * 0.02, 0.32], [0.81 + ch * 0.05, 0.2], [1.3, 0.12]]) { const i0 = Math.floor(t0 * c.sampleRate); for (let k = 0; k < 900; k++) q[i0 + k] += (Math.random() * 2 - 1) * a * Math.exp(-k / 260); } }
         verb = c.createConvolver(); verb.buffer = ir; const vlp = c.createBiquadFilter(); vlp.type = "lowpass"; vlp.frequency.value = 2400; verb.connect(vlp); vlp.connect(bus);
+        breathLoad(c);   // 숨 녹음은 첫 소리 때 미리 받아 둠(26KB)
       }
       return c;
     }
@@ -146,8 +147,31 @@
       o.type = sf === 3 ? "triangle" : "sine"; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(P[1], t + P[2]); env(c, g, t, 0.001, v * (sf === 1 ? 0.6 : 1), P[2], 3); o.connect(g); g.connect(bus); o.start(t); o.stop(t + P[2] + 0.1);
       f.type = sf === 4 ? "bandpass" : "lowpass"; f.frequency.value = P[3]; f.Q.value = sf === 4 ? 0.8 : 0.7; env(c, g2, t, 0.002, v * P[5] * 1.4, P[4], 3); s.connect(f); f.connect(g2); g2.connect(bus); }
     function cookTick(k) { const c = setup(); if (!c) return; const t = c.currentTime + 0.005, s = nsrc(c, t, 0.02), f = c.createBiquadFilter(), g = c.createGain(); f.type = "bandpass"; f.frequency.value = 4200 + k * 900; f.Q.value = 8; env(c, g, t, 0.001, 0.16 + k * 0.08, 0.02, 3); s.connect(f); f.connect(g); g.connect(bus); tone(1700 + k * 500, 1600 + k * 500, 0.03, "square", 0.018); }
-    function breath(k, inh) { const c = setup(); if (!c) return; const t = c.currentTime, d = inh ? 0.42 : 0.55, s = nsrc(c, t, d), f = c.createBiquadFilter(), g = c.createGain(); f.type = "bandpass"; f.Q.value = 1.1; f.frequency.setValueAtTime(inh ? 1300 : 900, t); f.frequency.linearRampToValueAtTime(inh ? 1800 : 600, t + d); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.055 * k, t + d * 0.3); g.gain.linearRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(g); g.connect(bus); }
-    function breathAt(k, inh, pan, back) { const c = setup(); if (!c || k <= 0.02) return; const t = c.currentTime, d = inh ? 0.4 : 0.5, s = nsrc(c, t, d), f = c.createBiquadFilter(), g = c.createGain(), lp = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.3; f.frequency.setValueAtTime(inh ? 1200 : 820, t); f.frequency.linearRampToValueAtTime(inh ? 1650 : 560, t + d); lp.type = "lowpass"; lp.frequency.value = 3200 - (back || 0) * 1800; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05 * k, t + d * 0.3); g.gain.linearRampToValueAtTime(0.0001, t + d); s.connect(f); f.connect(lp); lp.connect(g); let out = g; if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan || 0)) * 0.85; g.connect(p); out = p; } out.connect(bus); }   // 12/21 남의 숨소리: 조금 다른 결 + 좌우·뒤(뒤는 먹먹하게)
+    // 12/22 BK '숨소리가 리얼하지 않아': 잡음 합성 → 실제로 달린 사람의 숨 녹음(sfx/breath.mp3, CC0). 날숨 3 + 들숨 2 를 번갈아, 높이·크기를 조금씩 바꿔 같은 소리가 되풀이되지 않게
+    const BR = { buf: null, ask: false, last: -1, out: [[0.08, 0.54], [0.7, 0.51], [1.29, 0.68]], inn: [[2.05, 0.5], [2.63, 0.48]] };
+    function breathLoad(c) {
+      if (BR.ask) return; BR.ask = true;
+      fetch("sfx/breath.mp3").then(r => r.ok ? r.arrayBuffer() : null).then(a => a && new Promise((ok, no) => { const q = c.decodeAudioData(a, ok, no); if (q && q.catch) q.catch(() => {}); })).then(b => { if (b) BR.buf = b; }).catch(() => {});
+    }
+    // k = 숨찬 정도 0~1, inh = 들숨, o = 남의 숨 { pan, back, rate }
+    function breathPlay(k, inh, vol, o) {
+      if (AUD() && AUD().isEnabled && !AUD().isEnabled()) return;
+      const c = setup(); if (!c || k <= 0.02) return; breathLoad(c);
+      const t = c.currentTime + 0.005, g = c.createGain(), lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.5;
+      lp.frequency.value = Math.min(1800 + 5200 * k, o && o.back ? 3400 - o.back * 1900 : 9000);   // 숨이 가라앉으면 부드럽게, 뒤에서 나면 먹먹하게
+      let d;
+      if (BR.buf) {
+        const L = inh ? BR.inn : BR.out; let i = Math.floor(Math.random() * L.length); const id = (inh ? 10 : 0) + i; if (id === BR.last) i = (i + 1) % L.length; BR.last = (inh ? 10 : 0) + i;
+        const s = c.createBufferSource(); s.buffer = BR.buf; s.playbackRate.value = (o && o.rate || 1) * (0.95 + Math.random() * 0.1 + k * 0.03); d = L[i][1];
+        s.start(t, L[i][0], d); s.connect(lp); g.gain.value = vol * (0.3 + 0.7 * k) * (0.85 + Math.random() * 0.3);
+      } else {   // 녹음이 아직 안 왔을 때만: 예전 합성 숨
+        d = inh ? 0.42 : 0.5; const s = nsrc(c, t, d), f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 0.8; f.frequency.setValueAtTime(inh ? 1900 : 1500, t); f.frequency.linearRampToValueAtTime(inh ? 2300 : 900, t + d); s.connect(f); f.connect(lp);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol * 0.42 * k, t + d * 0.25); g.gain.linearRampToValueAtTime(0.0001, t + d);
+      }
+      lp.connect(g); let out = g; if (o && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan || 0)) * 0.85; g.connect(p); out = p; } out.connect(bus);
+    }
+    function breath(k, inh) { breathPlay(k, inh, 0.1); }
+    function breathAt(k, inh, pan, back, rate) { breathPlay(k, inh, 0.1, { pan, back: back || 0, rate }); }   // 남의 숨소리: 좌우·뒤(뒤는 먹먹하게), 사람마다 조금 다른 높이
     return {
       unlock: ctx, warmBoom: setup, boom, pin, toss, clunk, nadeHit, cookTick, breath, breathAt,
       duck(dist) { const c = setup(); if (!c) return; const near = Math.max(0, 1 - dist / 14); if (near <= 0.15) return; const t = c.currentTime + 0.02 + dist / 343; duck.gain.cancelScheduledValues(t); duck.gain.setValueAtTime(1, t); duck.gain.linearRampToValueAtTime(1 - 0.5 * near, t + 0.03); duck.gain.setTargetAtTime(1, t + 0.25, 0.3); },   // 가까운 폭발: 이 섬 소리를 잠깐 낮춤
@@ -4158,7 +4182,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   const HAND_POSE = {
     grip:  { f: [[0.24, 0.28, 0.18], [1.16, 1.28, 0.84], [1.24, 1.34, 0.88], [1.30, 1.38, 0.90]], t: [0.50, 0.42, 0.30], sp: [0.06, 0.01, -0.02, -0.05] },
     trig:  { f: [[0.24, 0.28, 0.18], [1.16, 1.28, 0.84], [1.24, 1.34, 0.88], [1.30, 1.38, 0.90]], t: [0.50, 0.42, 0.30], sp: [0.06, 0.01, -0.02, -0.05] },
-    fore:  { f: [[1.10, 1.20, 0.78], [1.16, 1.24, 0.80], [1.20, 1.28, 0.84], [1.26, 1.32, 0.86]], t: [0.56, 0.46, 0.34], sp: [0.08, 0.02, -0.03, -0.08] },
+    fore:  { f: [[0.50, 1.05, 0.80], [0.55, 1.10, 0.80], [0.60, 1.10, 0.85], [0.70, 1.10, 0.85]], t: [0.56, 0.46, 0.34], sp: [0.05, 0.01, -0.02, -0.05], tr: [[-0.20, 0.95, -0.20], [0.15, 0.10, 0], [0.20, 0, 0]] },   // 12/22 총열 덮개를 밑에서 감싸기(tr = 엄지 세 마디: 옆면을 따라 앞으로)
     wrap:  { f: [[1.05, 1.16, 0.76], [1.14, 1.24, 0.80], [1.20, 1.28, 0.84], [1.26, 1.32, 0.86]], t: [0.56, 0.46, 0.34], sp: [0.05, 0.01, -0.02, -0.05] },
     mag:   { f: [[0.92, 1.04, 0.64], [0.98, 1.10, 0.68], [1.02, 1.12, 0.70], [1.08, 1.16, 0.72]], t: [0.62, 0.48, 0.32], sp: [0.06, 0.02, -0.02, -0.06] },
     fist:  { f: [[1.48, 1.62, 1.08], [1.52, 1.66, 1.10], [1.56, 1.68, 1.12], [1.58, 1.70, 1.14]], t: [0.96, 0.86, 0.66], sp: [0.03, 0.0, -0.02, -0.04] },
@@ -4202,12 +4226,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const h = new THREE.Group();
     const rs = LIGHT ? 10 : 16, hs = LIGHT ? 7 : 10;
     // 손목 장갑 덮개 + 손목 조임 밴드(벨크로)
-    const wCov = new THREE.Mesh(aGeo(`wcov_${rs}`, () => { const g = new THREE.CylinderGeometry(0.028, 0.031, 0.036, rs); g.rotateX(Math.PI / 2); return g; }), M.glove);
+    const wCov = new THREE.Mesh(aGeo(`wcov_${rs}`, () => { const g = new THREE.CylinderGeometry(0.0285, 0.0285, 0.036, rs, 1, true); g.rotateX(Math.PI / 2); return g; }), M.glove);
     wCov.position.z = -0.008; h.add(wCov);
-    const band = new THREE.Mesh(aGeo(`wband_${rs}`, () => { const g = new THREE.CylinderGeometry(0.0315, 0.0315, 0.015, rs); g.rotateX(Math.PI / 2); return g; }), M.band);
+    const band = new THREE.Mesh(aGeo(`wband_${rs}`, () => { const g = new THREE.CylinderGeometry(0.0298, 0.0298, 0.013, rs, 1, true); g.rotateX(Math.PI / 2); return g; }), M.band);
     band.position.z = -0.012; h.add(band);
     const tab = new THREE.Mesh(aGeo("wtab", () => new THREE.BoxGeometry(0.024, 0.005, 0.013)), M.knuckle);
-    tab.position.set(0, 0.0305, -0.012); h.add(tab);
+    tab.position.set(0, 0.0288, -0.012); h.add(tab);
     // 손바닥 + 손등 굴곡(윗면 둥근 손등, 아랫면 짙은 손바닥 패드)
     const palm = new THREE.Mesh(aGeo(`palm_${rs}`, () => {
       const g = new THREE.SphereGeometry(0.037, rs, hs); g.scale(0.96, 0.46, 1.06); return g;
@@ -4279,6 +4303,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       ch[1].rotation.set(ang[1], 0, 0);
       ch[2].rotation.set(ang[2], 0, 0);
     }
+    if (P.tr) { for (let i = 0; i < 3; i++) handObj.thumb[i].rotation.set(P.tr[i][0], P.tr[i][1] * sx, P.tr[i][2] * sx); return; }
     const fist = pose === "fist", nade = pose === "nade";
     handObj.thumb[0].rotation.set(P.t[0] * (fist ? 0.55 : 0.75), (fist ? 0.92 : nade ? 0.52 : 0.68) * sx, (fist ? -0.45 : -0.25) * sx);
     handObj.thumb[1].rotation.set(P.t[1] * 0.7, (fist ? 0.45 : 0.32) * sx, 0);
@@ -4309,6 +4334,23 @@ vec3 sbForm(vec3 c, vec3 c0) {
     parent.add(root);
     return root;
   }
+  const FORE = { x: 0.004, y: -0.029, al: [0.66, -0.2, -0.72], pa: [0.4, 0.92, 0.05] };   // 왼손 받침: 총 단면 가운데·밑면에서 떨어진 자리, 손가락 방향, 손바닥이 보는 쪽
+  // 총 그룹 안 좌표로 z 근처 단면의 [왼쪽 x, 오른쪽 x, 밑 y, 위 y]
+  function gunBox(g, z, hz) {
+    const b = [9, -9, 9, -9], p = new THREE.Vector3(), q = new THREE.Vector3(), m = new THREE.Matrix4(); g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert();
+    const put = v => { if (v.x < b[0]) b[0] = v.x; if (v.x > b[1]) b[1] = v.x; if (v.y < b[2]) b[2] = v.y; if (v.y > b[3]) b[3] = v.y; };
+    g.traverse(o => {
+      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+      const a = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : a.count; m.copy(inv).multiply(o.matrixWorld);
+      const at = i => p.fromBufferAttribute(a, ix ? ix.getX(i) : i).applyMatrix4(m);
+      for (let i = 0; i + 2 < n; i += 3) for (let k = 0; k < 3; k++) {   // 긴 면은 꼭짓점이 멀리 있으므로 모서리가 단면을 지나는 점도 잼
+        at(i + (k + 1) % 3); q.copy(p); at(i + k);
+        if (Math.abs(p.z - z) < hz) put(p);
+        if ((p.z - z) * (q.z - z) < 0) put(p.lerp(q, (z - p.z) / (q.z - p.z)));
+      }
+    });
+    return b[1] > b[0] ? b : null;
+  }
   // 기존 모델의 팔(남색)은 떼고, 손이 있던 자리에 우리 팔을 붙임. 총구 끝은 실제 총 끝 꼭짓점으로 계산
   function rebuildArms(g, id) {
     const old = [];
@@ -4316,24 +4358,24 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const m0 = c.children && c.children[0];
       if (c.isGroup && m0 && m0.isMesh && m0.material && m0.material.color && m0.material.color.getHex() === 0x1e293b) old.push(c);
     }
+    old.forEach(r => g.remove(r));
     const hands = old.map(r => {
       const hg = r.children.find(x => x.isGroup);
       const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(r.quaternion);
       const hand = r.position.clone().addScaledVector(fwd, hg ? hg.position.z : 0.3);
       return { hand, elbow: r.position.clone(), left: hand.x < -0.004 || r.position.x < -0.1 };
     });
-    old.forEach(r => g.remove(r));
     const go = GRIP_OFF[id]; if (go) for (const hd of hands) if (!hd.left) hd.hand.add(new THREE.Vector3(go[0], go[1], go[2]));   // 리볼버: 손을 실린더 아래 손잡이로 내림(실린더가 보이게)
     for (const hd of hands) {
       // 팔꿈치를 화면 아래 바깥쪽으로 조금 더 빼서 팔뚝이 보이게
       const e = hd.elbow.clone(); e.x += 0.12; e.y -= 0.16; e.z += 0.12;
-      const h = hd.hand.clone();
+      const h = hd.hand.clone(), fo = g.userData.fore;
       if (hd.left && !HANDGUN[id]) {
         // 왼 장갑은 총열 덮개 바로 아래, 소매는 화면 왼쪽 아래 모서리에서 비스듬히 들어옴
         // 왼팔: 총 아래로 거의 곧게 내려 장갑+소매 끝만 화면에 남김(팔꿈치는 화면 밖 아래, 저격총에서도 화면을 가로지르지 않게)
         // 손을 손잡이 앞 LEFT_AHEAD m(덮개 아래, 화면에서 가까운 곳)로 당겨, 아래로 내린 팔이 금방 화면 밖으로 나가게
         // 2차: 왼손은 총열 덮개(펌프·앞총몸) 아래 가운데를 받침
-        const fo = g.userData.fore, rh = hands.find(o => !o.left);
+        const rh = hands.find(o => !o.left);
         if (fo) { h.z = fo.z; h.y = fo.y - 0.016; h.x = -0.016; }
         else if (rh) { h.z = rh.hand.z - (LEFT_AHEAD[id] || 0.2); h.x -= 0.012; }
         e.set(h.x - 0.07, h.y - 0.36, h.z + 0.5);
@@ -4342,6 +4384,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (hd.left && HANDGUN[id]) { const rh = hands.find(o => !o.left); if (rh) { h.copy(rh.hand).add(new THREE.Vector3(-0.006, -0.006, -0.008)); e.copy(h).add(new THREE.Vector3(-0.12, -0.2, 0.2)); } }   // 권총: 왼손이 오른손 아래를 받치는 두 손 자세
       if (getFpRig()) {   // 뼈대 팔: 손 자리에 표식만 두고, 매 프레임 진짜 팔이 이 표식을 잡음
         const pg = hd.left && HANDGUN[id];
+        if (hd.left && !pg) {   // 12/22 BK '왼쪽 총을 잡은 손모양이 이상해': 주먹이 총 옆에 떠 있었음 → 그 자리 총 단면을 재서 바로 밑에 손바닥을 대고, 손가락은 비스듬히 밑을 지나 오른쪽을 감고 엄지는 왼쪽 옆면을 따라 앞으로
+          const b = gunBox(g, h.z, 0.03); if (b) { h.x = (b[0] + b[1]) / 2 + FORE.x; h.y = (fo && Math.abs(b[2] - fo.y) > 0.03 ? fo.y : b[2]) + FORE.y; }   // 덮개 자리를 아는 총은 탄창·방아쇠울 밑을 재지 않게
+          ikMark(g, "L", h, FORE.al, FORE.pa, "fore"); continue;
+        }
         ikMark(g, hd.left ? "L" : "R", h, hd.left ? (pg ? [0.15, 0.25, -1] : [1, 0.12, -0.3]) : [-0.12, 0.12, -1], hd.left ? (pg ? [1, 0.2, 0.15] : [-0.12, 1, 0]) : [-1, 0, -0.12], hd.left ? (pg ? "wrap" : "fore") : "trig");
         continue;
       }
@@ -4489,8 +4535,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const m = new THREE.Mesh(geo(len), mat); m.castShadow = false; m.receiveShadow = false; m.frustumCulled = false;
       g.add(m);
       if (cuff && !isLowDev()) {
-        const cf = new THREE.Mesh(aGeo("fpCuff", () => new THREE.TorusGeometry(0.032, 0.0072, LIGHT ? 7 : 10, LIGHT ? 16 : 22)), M.cuff);
-        cf.position.z = len - 0.022; cf.frustumCulled = false; g.add(cf); meshes.push(cf);
+        // 12/22 소매 끝을 손목 앞 5cm 에서 끊고 그 사이는 장갑 목(소매가 손을 덮어 손 모양이 안 보이던 것)
+        const gl = new THREE.Mesh(aGeo("fpGaunt" + (LIGHT ? 0 : 1), () => {
+          const pts = [[0.0262, -0.066], [0.0268, -0.03], [0.0262, -0.006], [0.0262, 0.004], [0.022, 0.016], [0.013, 0.024], [0, 0.0265]].map(q => new THREE.Vector2(q[0], q[1])), q = new THREE.LatheGeometry(pts, LIGHT ? 12 : 18); q.rotateX(Math.PI / 2); return q; }), M.glove);
+        gl.position.z = len; gl.castShadow = false; gl.receiveShadow = false; gl.frustumCulled = false; g.add(gl);
+        const cf = new THREE.Mesh(aGeo("fpCuff", () => new THREE.TorusGeometry(0.0305, 0.0066, LIGHT ? 7 : 10, LIGHT ? 16 : 22)), M.cuff);
+        cf.position.z = len - 0.056; cf.frustumCulled = false; g.add(cf); meshes.push(cf);
         const cap = new THREE.Mesh(aGeo("fpCap", () => new THREE.CircleGeometry(0.044, 16)), M.capDark);
         cap.position.z = 0.001; cap.frustumCulled = false; g.add(cap);
       }
@@ -4507,7 +4557,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const palm = new THREE.Vector3(-sx, 0, 0).addScaledVector(along, sx * along.x).normalize();
       // 윗팔·아래팔 둥근 주름 소매 부착(약한 기기는 아래팔 1메시만, 윗팔은 화면 밖이라 생략해 그리기 호출 절감)
       if (!isLowDev()) attachSeg(ua, fa, l => sleeveGeo("ua" + S, l * 1.04, 0.048, 0.042, false), M.sleeve, false);
-      attachSeg(fa, hd, l => sleeveGeo("fa" + S, Math.max(0.14, l - 0.015), 0.042, 0.030, true), M.sleeve, true);
+      attachSeg(fa, hd, l => sleeveGeo("fa" + S, Math.max(0.14, l - (isLowDev() ? 0.015 : 0.05)), 0.042, 0.030, true), M.sleeve, true);
       // 관절 장갑 손 부착(로컬 +z = along, -y = palm 로 정렬)
       const handObj = buildSculptedHand(left, left ? "fore" : "trig");
       const hGrp = handObj.group;
@@ -7334,7 +7384,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       // 12/21 숨소리 들킴: 숨찬 적(wind > 0.3)이 6m 안이면 헐떡임이 좌우로 들림(봇이 듣는 거리와 같음, island-sim BREATH_R)
       if ((f.wind || 0) > 0.3 && dist < 6 && player.alive && f.alive && !f.downed && f.veh < 0 && !(st.teamMode && f.team === player.team)) {
         fv.brT = (fv.brT || 0) - dt;
-        if (fv.brT <= 0) { fv.brT = 0.62; fv.brIn = !fv.brIn; const d3 = dirTo(f.x, f.y, f.z); SFX.breathAt && SFX.breathAt(Math.min(1, f.wind * 1.3) * (1 - dist / 7), fv.brIn, d3.pan, d3.back); }
+        if (fv.brT <= 0) { fv.brIn = !fv.brIn; fv.brT = (fv.brIn ? 0.62 : 0.48) * (1 + (1 - Math.min(1, f.wind)) * 0.6); const d3 = dirTo(f.x, f.y, f.z); SFX.breathAt && SFX.breathAt(Math.min(1, f.wind * 1.3) * (1 - dist / 7), fv.brIn, d3.pan, d3.back, 0.92 + (f.id % 6) * 0.03); }
       }
       // 발소리(12/17 소리 방향): 상태별 들리는 거리(조용히 걷기·앉기 = 안 들림, 물은 '철벅' 22m) · 바닥 4가지 · 좌우·뒤·위아래층
       if (f.onGround && spd > 1 && dist < 26 && player.alive && f.veh < 0) {
@@ -7714,8 +7764,11 @@ vec3 sbForm(vec3 c, vec3 c0) {
       camera.position.set(f.x + lo[0], camY + lo[1], f.z + lo[2]);
       rcUpdate(dt);
       // 12/21 숨참: 오래 달린 뒤 숨소리(들숨·날숨) + 화면이 숨 따라 살짝 오르내림·기욺(가운데 조준점은 그대로, 퍼짐은 시뮬레이션이 정함)
-      const wd = f.wind || 0; if (wd > 0.02) { breathT += dt * (2.2 + wd * 1.6); if (breathT > Math.PI) { breathT -= Math.PI; breathIn = !breathIn; if (wd > 0.15) SFX.breath(Math.min(1, wd * 1.3), breathIn); } } else breathT = 0;
-      const bw = wd * Math.sin(breathT) * (1 - adsAmt * 0.5);
+      const wd = f.wind || 0;
+      // 12/22: 날숨 0.48초·들숨 0.62초(녹음의 박자). 멈춘 뒤엔 뚝 끊기지 않고 4초쯤에 걸쳐 느려지며 작아짐(내 귀에만 — 적이 듣는 조건은 wind 그대로)
+      breathLv = f.alive && !f.downed ? (wd > breathLv ? wd : Math.max(wd, breathLv - dt * 0.24)) : 0;
+      if (breathLv > 0.12) { breathT += dt / ((breathIn ? 0.62 : 0.48) * (1 + (1 - breathLv) * 0.6)); if (breathT >= 1) { breathT = 0; breathIn = !breathIn; SFX.breath(Math.min(1, breathLv * 1.15), breathIn); } } else { breathT = 0; breathIn = true; }
+      const bw = wd * 0.6 * (breathIn ? -1 : 1) * Math.cos(Math.PI * breathT) * (1 - adsAmt * 0.5);
       camera.position.y += bw * 0.022;
       camera.rotation.set(pitch + pitchKick + rcShow[0] + viewPunch + (Math.random() - 0.5) * sh * 0.05, yaw + yawKick - rcShow[1] + (Math.random() - 0.5) * sh * 0.05, Math.sin(bobT * 0.5) * 0.004 - (f.lean || 0) * 0.13 + bw * 0.012 + shotRoll);
       if (shotRoll) { shotRoll *= Math.exp(-dt * 12); if (Math.abs(shotRoll) < 2e-4) shotRoll = 0; }   // 12/22 쏠 때 화면이 살짝 기울었다 돌아옴(가운데는 그대로)

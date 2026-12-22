@@ -42,3 +42,6 @@ https://:version.:project.pages.dev/*
 
 /duel-app/music/*
   Cache-Control: public, max-age=604800
+
+/duel-app/sfx/*
+  Cache-Control: public, max-age=604800
