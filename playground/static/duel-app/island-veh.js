@@ -27,11 +27,11 @@
   }
   // 색(webp) + 법선·거칠기 한 장(빨강 = 법선 x, 초록 = 거칠기, 파랑 = 법선 y)
   function tex(file, srgb) {
-    const t = new THREE.TextureLoader().load("tex/veh/" + file + "?v=" + VER); t.flipY = false; t.anisotropy = LITE ? 2 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+    const t = new THREE.TextureLoader().load("tex/veh/" + file + "?v=" + VER); t.flipY = false; t.anisotropy = LITE ? 4 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
   }
   // 탈것 겉면(지프·오토바이·마을 트럭이 같이 씀): 구운 법선·거칠기 + 하늘빛 비침(칠·유리·거울, 반사 그림 없이 하늘·땅 두 색) + (PC) 가까이서 보이는 잔 알갱이·좌우가 다른 흙 얼룩
   function skin(name, opt = {}) {
-    const px = LITE ? 512 : 1024, nr = tex(`${name}_n_${px}.jpg`), m = new THREE.MeshStandardMaterial({ map: tex(`${name}_c_${px}.webp`, true), normalMap: nr, roughnessMap: nr, roughness: 1, metalness: 0, vertexColors: !!opt.paint });
+    const px = LITE ? 512 : 1024, nr = tex(`${name}_n_${px}.jpg`), m = new THREE.MeshStandardMaterial({ map: tex(`${name}_${LITE ? "l" : "c"}_1024.webp`, true), normalMap: nr, roughnessMap: nr, roughness: 1, metalness: 0, vertexColors: !!opt.paint });
     const lite = LITE; m.customProgramCacheKey = () => "vehskin1" + (lite ? "l" : "") + (opt.paint ? "p" : "");
     m.onBeforeCompile = sh => {
       if (!lite) sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOb;").replace("#include <begin_vertex>", `#include <begin_vertex>

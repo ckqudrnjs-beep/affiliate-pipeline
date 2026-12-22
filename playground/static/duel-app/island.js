@@ -423,8 +423,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look1"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look1"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look2"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look2"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -4004,7 +4004,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       }
       if (rig.pack) { if (rig.sit) rig.pack.visible = false; else if (!rig.pack.visible && !rig.lodFar) rig.pack.visible = true; }   // 12/22 2차: 차에 앉으면 등짐이 등받이·뒷사람을 뚫어 숨김(내리면 다시)
       if (rig.sit) sitBones(G, T, rig.sit);   // 차에 앉음: 다리를 앞으로 접고(허벅지 수평·종아리 아래) 운전하면 두 손을 앞으로
-      if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
+      if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.13; for (const m of mats) { m.emissive.setHex(0xffd8c8); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
     };
     sync();
     rig.soldier = body;
@@ -4251,7 +4251,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
         rig.weaponAnchor.position.set(_v.x + 0.03 * ready, _v.y + 0.02 - (rlOn ? 0.04 : 0), _v.z + 0.06 - (kick || 0) * 0.12);
         rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready + (rlOn ? 0.25 : 0), Math.PI - 0.38 * ready + (rlOn ? 0.32 : 0), rlOn ? 0.45 + rlP * 0.12 : 0);
         // 맞을 때 번쩍임: 끝나면 반드시 검은 빛으로 되돌림(붉은 몸이 남지 않게)
-        if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
+        if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.13; for (const m of mats) { m.emissive.setHex(0xffd8c8); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
       };
       sync();
       rig.soldier = body;
@@ -4978,8 +4978,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (getFpRig()) {   // 뼈대 팔: 손 자리에 표식만 두고, 매 프레임 진짜 팔이 이 표식을 잡음
         const pg = hd.left && HANDGUN[id];
         const lg = hd.left && !pg && LEFT_GRIP[id];
+        if (HANDGUN[id]) { const sd = hd.left ? "L" : "R", q = PISTOL_GRIP[sd], c = PISTOL_GRIP.c[id], k = 1 / vmScale(id); ikMark(g, sd, h.set((hd.left ? -c[0] : c[0]) + q.o[0] * k, (hd.left ? -0.022 : -0.012) + q.o[1] * k, c[1] + q.o[2] * k), q.al, q.pa, "pg" + sd); continue; }
         if (lg) { ikMark(g, "L", h.set(...lg.p), lg.al, lg.pa, "fore_" + id); continue; }
-        ikMark(g, hd.left ? "L" : "R", h, hd.left ? (pg ? [0.15, 0.25, -1] : [1, 0.12, -0.3]) : [-0.12, 0.12, -1], hd.left ? (pg ? [1, 0.2, 0.15] : [-0.12, 1, 0]) : [-1, 0, -0.12], hd.left ? (pg ? "wrap" : "fore") : "trig");
+        if (id === "shotgun" && !hd.left) { ikMark(g, "R", h.set(-0.002, -0.01, 0.07), [-0.3, -0.6, -0.75], [-0.9, 0.4, 0], "neck"); continue; }   // 12/23: 개머리판 목을 아래로 감아쥠(장전할 때 총이 혼자 떠 보이던 것)
+        ikMark(g, hd.left ? "L" : "R", h, hd.left ? [1, 0.12, -0.3] : [-0.12, 0.12, -1], hd.left ? [-0.12, 1, 0] : [-1, 0, -0.12], hd.left ? "fore" : "trig");
         continue;
       }
       const dir = new THREE.Vector3().subVectors(e, h); dir.y = Math.min(dir.y, -0.12); dir.z = Math.max(dir.z, 0.12); dir.normalize();
@@ -5441,7 +5443,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
     r.root.visible = !!(ik && vm.visible);
     if (!r.root.visible) return;
     placeFpRig(); camera.updateMatrixWorld(true);
+    const lowR = vmId === "shotgun" && ik.R && adsAmt > 0.01 ? SG_ADS * adsAmt : 0;   // 산탄총 조준: 목을 쥔 손등이 눈 바로 앞에 와 갈색 덩어리로 보이던 것 → 조준한 만큼 화면 아래로
+    if (lowR) { ik.R.o.position.y -= lowR; ik.R.o.updateMatrixWorld(true); }
     solveArm(r.R, ik.R, POLE_R, !ik.R);
+    if (lowR) { ik.R.o.position.y += lowR; ik.R.o.updateMatrixWorld(true); }
     solveArm(r.L, ik.L, POLE_L, !ik.L || false);
     // 붕대: 왼 아래팔 손목 쪽에 감기는 흰 띠(감은 만큼 넓어짐)
     const band = PROP.band || (ACT.bandOn >= 0 ? prop("band") : null);
@@ -5459,6 +5464,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 그림만: 판 시간(장전 시간·붕대 시간)은 그대로, 그 시간 안에서 손 표식(IK 목표점)·총·탄창 덩이를 시간 곡선으로 옮김.
   // 총 종류별 장전: 탄창(파도·물총새·너울·벌떼) · 권총 탄창 떨굼+슬라이드 · 산탄 한 발씩+펌프 · 리볼버 실린더+빠른 장전기 · 저격 노리쇠+탄 클립.
   // 소리 박자 = audio.js foley(k) 를 그림과 같은 시점에. 손에 드는 작은 물건(산탄·장전기·클립·핀·붕대)은 총 재질(병합 1덩이) → 새 셰이더 없음.
+  const SG_ADS = 0.07;
   const ARM_DROP = { x: 0.03, y: 0.14, z: 0.06, ly: -0.07, lz: -0.03, lrx: 0.14 };   // 어깨 내림 · 장전 중 총 내림(ly·lz·lrx)
   // 12/22 손 보이기(눈가림 평가 '평소엔 손 없이 총만 떠 있음'): 허리 자세(조준 아님)에 더하는 총 자세 [x, y, z, rx, ry, rz]. d = 기본, 총 이름 = 그 총만.
   const HIP0 = [0, 0, 0, 0, 0, 0];
@@ -5603,7 +5609,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (u < a1 && u >= a0) { mkSet(L, lp, la, lpm, w); } else mkSet(L, lp, Lal, Lpl, w);
       if (L && w > 0.5 && u > a0 * 0.5 && u < a1) L.pose = "pinch";
       if (shell && L && w > 0.5) propOn("shell", L.o, SHELL_AT[0], SHELL_AT[1], SHELL_AT[2]);   // 12/22 산탄 한 발은 엄지·검지·중지 끝으로 집음(손끝 앞으로 반쯤 나와 보이게)
-      if (bolt && info.pump && u > a1) bolt.position.z = (lp[2] - L0[2]) * w;
+      if (bolt && info.pump && u > a1) bolt.position.z = trk((u - a1) / (1 - a1), [[0.3, [0]], [0.45, [info.pump.slide]], [0.62, [0]]])[0] * w;   // 12/23: 손이 앞손잡이에 닿은 뒤에만 같이 밀림(손이 돌아오는 동안 혼자 밀리던 것)
       pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.1, [0.2, 0.1, -0.85, -0.06, 0.07, -0.02]], [0.84, [0.2, 0.1, -0.85, -0.06, 0.07, -0.02]], [0.9, [0.05, 0, 0, 0, 0, 0]], [1, [0, 0, 0, 0, 0, 0]]]);
       if (u > a0 && u < a1) { const t = ((u - a0) % span) / span; pose[0] += 0.025 * Math.sin(Math.min(1, Math.max(0, (t - 0.55) / 0.15)) * Math.PI); }
     } else if (kind === "revolver" && info.cyl && bolt) {
@@ -5737,6 +5743,16 @@ vec3 sbForm(vec3 c, vec3 c0) {
     fr.position.set(P[0], P[1], P[2]); fr.rotation.set(P[3], P[4], P[5]);
     if (ACT.punchHook) { const k = trk(tt, [[0, [0]], [0.05, [-0.6]], [0.115, [1]], [0.24, [0]]])[0]; vm.rotation.y += 0.05 * k; vm.rotation.z += -0.04 * k; }
   }
+  // 12/23 여덟 번째 채점 '권총 손: 손끝이 갈색 공처럼 뭉치고 손잡이를 감싸지 않음': 두 손바닥을 손잡이 옆면에 붙이고 손가락은 앞쪽에서 감음(손끝이 손잡이 뒤로 뚫고 나오지 않음).
+  // c = 손잡이 앞 모서리(총 좌표), o = 거기서 손까지(m, 손 크기는 총 배율과 상관없이 같으므로 배율로 나눔)
+  const PISTOL_GRIP = {
+    R: { o: [-0.024, -0.016, 0.008], al: [0.16, -0.22, -1], pa: [-1, 0, -0.16], f: [[0.35, 0.3, 0.2], [1.3, 1.3, 0.35], [1.35, 1.3, 0.35], [1.4, 1.3, 0.35]], tr: [[0.7, 0.5, 0], [0.1, -0.3, 0], [0, -0.2, 0]], sp: [0.03, 0, -0.02, -0.04] },
+    L: { o: [0.012, -0.018, -0.012], al: [0.1, -0.35, -1], pa: [1, 0, 0.1], f: [[1.05, 1.15, 0.4], [1.1, 1.15, 0.4], [1.1, 1.15, 0.4], [1.15, 1.15, 0.4]], tr: [[0.45, 0.5, 0], [-0.1, -0.4, 0], [0, -0.25, 0]], sp: [0.03, 0, -0.02, -0.04] },
+    c: { pistol: [0.013, 0.058], revolver: [0.016, 0.042] },
+  };
+  HAND_POSE.neck = { f: [[0.5, 0.5, 0.3], [1.0, 1.0, 0.5], [1.05, 1.0, 0.5], [1.1, 1.0, 0.5]], tr: PISTOL_GRIP.R.tr, sp: PISTOL_GRIP.R.sp };
+  HAND_POSE.pgR = PISTOL_GRIP.R; HAND_POSE.pgL = PISTOL_GRIP.L;
+  const vmScale = id => id === "revolver" ? (MOBILE ? 1.0 : 0.8) : HANDGUN[id] ? (MOBILE ? 0.94 : 0.74) : 0.8;   // 권총은 손에 비해 작아 보이지 않게, 화면 차지 폭은 줄임
   const HANDGUN = { pistol: 1, revolver: 1 };
   const GRIP_OFF = { revolver: [0, -0.012, 0.004] };
   const LEFT_AHEAD = { rifle: 0.2, carbine: 0.2, sniper: 0.26, shotgun: 0.3, smg: 0.13, battle: 0.22 };
@@ -5803,7 +5819,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const tip = muzzleTip(built.group); if (tip) built.muzzlePos = tip;
     }
     vm = built.group; vmMuzzle = built.muzzlePos;
-    vm.scale.setScalar(id === "revolver" ? (MOBILE ? 1.0 : 0.8) : HANDGUN[id] ? (MOBILE ? 0.94 : 0.74) : 0.8);   // 권총은 손에 비해 작아 보이지 않게 1.15배   // 권총은 화면 차지 폭을 줄임
+    vm.scale.setScalar(vmScale(id));
     vm.traverse(o => {
       if (!o.isMesh) return;
       o.castShadow = false; o.receiveShadow = false;
@@ -5919,8 +5935,9 @@ vec3 sbForm(vec3 c, vec3 c0) {
   }
   function initFx() {
     const ld = isLowDev();
-    const tracerMat = new THREE.MeshBasicMaterial({ color: "#ffe6a8", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-    const tracerGeo = new THREE.BoxGeometry(0.006, 0.006, 1); tracerGeo.translate(0, 0, -0.5);
+    const tracerMat = new THREE.MeshBasicMaterial({ color: "#ffe6a8", vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    const tracerGeo = new THREE.BoxGeometry(0.006, 0.006, 1, 1, 1, 6); tracerGeo.translate(0, 0, -0.5);
+    { const P = tracerGeo.attributes.position, C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const u = -P.getZ(i), v = Math.max(0, Math.min(1, u / 0.82)) ** 1.6 * (u > 0.99 ? 0 : u > 0.82 ? 0.8 : 1); C[i * 3] = v; C[i * 3 + 1] = v * (0.62 + 0.3 * v); C[i * 3 + 2] = v * (0.3 + 0.5 * v); } tracerGeo.setAttribute("color", new THREE.BufferAttribute(C, 3)); }   // 12/23 여덟 번째 채점 '총구와 떨어진 흰 막대': 꼬리(총구 쪽)는 붉게 스러지고 머리만 밝은 빛줄(더하기 섞기라 검정 = 안 보임)
     const tracers = [], nTr = ld ? 8 : 48;
     for (let i = 0; i < nTr; i++) { const m = new THREE.Mesh(tracerGeo, tracerMat.clone()); m.visible = false; m.frustumCulled = false; scene.add(m); tracers.push({ m, life: 0 }); }
     const puffTex = smokeTexs().puff;   // 12/17: 동그란 흐림 대신 뭉게 무늬(돌려 씀)
@@ -6438,14 +6455,14 @@ vec3 sbForm(vec3 c, vec3 c0) {
     if (len < 1) return;
     // 총구 끝에서 출발하는 3~4m 짧은 빛줄(총알 자국)
     // 12/22 먼 적 찾기: 남이 쏜 총알(fly)은 총구 앞 3~4 m 토막이 아니라 10~16 m 빛줄이 맞은 곳까지 날아감 → 옆에서도 멀리서도 어디서 어디로 쏘는지 보임
-    const L = fly ? Math.min(len, 10 + Math.random() * 6) : Math.min(len, 3 + Math.random());
-    const k = Math.min(1, (0.4 + Math.random() * 0.8) / len);   // 총구 바로 앞 살짝 떨어져서
+    const L = fly ? Math.min(len, 10 + Math.random() * 6) : Math.min(len * 0.96, 9 + Math.random() * 5);   // 내 총알: 총구에서 바로 시작해 길게(꼬리는 스러짐)
+    const k = fly ? Math.min(1, (0.4 + Math.random() * 0.8) / len) : Math.min(1, 0.05 / len);   // 총구 바로 앞 살짝 떨어져서
     t.m.position.set(ax + (bx - ax) * k, ay + (by - ay) * k, az + (bz - az) * k);
     t.m.lookAt(bx, by, bz);
     t.m.rotateY(Math.PI);
     // lookAt 은 +Z 를 목표로 → 기하가 -Z 로 뻗으므로 뒤집음
     t.m.scale.set(1, 1, L);
-    t.m.material.color.set(col || "#fff0c8");
+    t.m.material.color.set(col || "#ffd9a0");
     t.run = fly ? Math.max(0, len * (1 - k) - L - 1.2) : 0; t.T = fly && t.run > 0 ? Math.min(0.17, 0.06 + len / 600) : 0.08;
     t.m.material.opacity = 1; t.m.visible = true; t.life = t.T; t.fresh = true;
     t.ax = t.m.position.x; t.ay = t.m.position.y; t.az = t.m.position.z; t.L = L;
@@ -6468,7 +6485,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     }
     const px = 2 * d * Math.tan(camera.fov * Math.PI / 360) / Math.max(200, innerHeight);
     // 12/22 재채점 '60m 적이 안 보임': 내 쪽으로 오는 줄은 짧고 굵은 흰 덩이로 겹쳐 쏜 사람 몸통을 덮음 → 정면일수록 3px 를 1.4px 까지 가늘게
-    let wpx = 3; if (t.run) { const vx = mx - camera.position.x, vy = my - camera.position.y, vz = mz - camera.position.z, c = Math.abs(vx * t.dx + vy * t.dy + vz * t.dz) / (Math.hypot(vx, vy, vz) || 1); wpx = 3 - 1.6 * Math.min(1, Math.max(0, (c - 0.93) / 0.06)); }
+    let wpx = t.run ? 3 : MOBILE ? 1.2 : 1.5; if (t.run) { const vx = mx - camera.position.x, vy = my - camera.position.y, vz = mz - camera.position.z, c = Math.abs(vx * t.dx + vy * t.dy + vz * t.dz) / (Math.hypot(vx, vy, vz) || 1); wpx = 3 - 1.6 * Math.min(1, Math.max(0, (c - 0.93) / 0.06)); }
     const w = (wpx * px) / 0.006; t.m.scale.x = w; t.m.scale.y = w;
   }
   // 12/21 물 건너기: 걸음마다 발목에 흰 물보라(풀에서 빌려 씀, 새 물건 없음) — 물에선 느려지고 '철벅' 22m 로 들림을 눈으로도
@@ -7607,6 +7624,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
         if (x < 0 || y < 0 || x > W || y > W) continue;
         const tw = g.measureText(lm.name).width / 2 + 5; x = Math.min(W - tw, Math.max(tw, x)); y = Math.max(fpx + 8, y); }
       const hw = g.measureText(lm.name).width / 2 + 1.5, fh = parseFloat(g.font.split("px")[0].split(" ").pop()) || fpx; if (x - hw < nBox[2] && x + hw > nBox[0] && y - 4 - fh < nBox[3]) y = nBox[3] + fh + 6;   // 12/23: 위 가운데 '북' 표시와 겹치면 그 아래로
+      if (!one && !mapBig && !MOBILE && y > W - 24 && x + hw > W - 16 - (viewR > 60 ? 50 : 20) * sc) y = W - 24;   // 오른쪽 아래 거리 막대와도 겹치지 않게
+      { const ax = toX(player.x), ay = toY(player.z), ar = mapBig ? 11 : 9; if (x - hw < ax + ar && x + hw > ax - ar && y - 4 - fh < ay + ar && y - 2 > ay - ar) y = y - 4 - fh / 2 < ay && ay - ar - fh > nBox[3] + 4 ? ay - ar + 1 : ay + ar + fh + 5; }   // 12/23: 이름이 내 화살표를 덮지 않게 위나 아래로 비킴
       const bx = [x - hw, y - 4 - fh, x + hw, y - 2];
       if (boxes.some(b => bx[0] < b[2] && bx[2] > b[0] && bx[1] < b[3] && bx[3] > b[1])) { g.fillStyle = "rgba(251,246,232,.9)"; g.beginPath(); g.arc(toX(lm.x), toY(lm.z), 1.6, 0, Math.PI * 2); g.fill(); g.fillStyle = "#fbf6e8"; continue; }
       boxes.push(bx);
@@ -7888,7 +7907,9 @@ vec3 sbForm(vec3 c, vec3 c0) {
     ch.style.opacity = W.scope || W.melee ? 1 : Math.max(0, 1 - adsAmt * 2.2);   // 조준 중엔 가늠쇠로 겨눔
     // 다침 테두리
     { const low = f.hp < 30 && f.alive && !f.downed ? 1 : 0;   // 12/22(4차 눈가림 평가 '체력 18 인데 폰은 막대 색만 바뀜'): 체력 30 아래면 가장자리 붉은 테를 또렷하게(값이 고정이라 매 프레임 다시 그리지 않음)
-      $("vign").style.boxShadow = `inset 0 0 ${60 + hurtFlash * 80 + low * 50 + (f.downed ? 60 : 0)}px ${hurtFlash * 40 + low * 14 + (f.downed ? 30 : 0)}px rgba(255,60,40,${(hurtFlash * 0.55 + low * 0.32 + (f.downed ? 0.2 : 0)).toFixed(2)})`; }
+      // 12/23(여덟 번째 채점 '폰에서 한 대 맞으면 온 화면이 빨강'): 테 굵기를 화면 높이에 맞추고(폰 390 = 약 0.43배), 맞은 순간은 가장자리만 절반 진하기. 방향은 붉은 활 표시가 알림
+      const vk = Math.min(1, Math.max(0.4, innerHeight / 900));
+      $("vign").style.boxShadow = `inset 0 0 ${((60 + hurtFlash * 60 + low * 50 + (f.downed ? 60 : 0)) * vk).toFixed(0)}px ${((hurtFlash * 14 + low * 14 + (f.downed ? 30 : 0)) * vk).toFixed(0)}px rgba(214,44,30,${(hurtFlash * 0.34 + low * 0.36 + (f.downed ? 0.2 : 0)).toFixed(2)})`; }
     if (killFlashOn) {
       const kf = $("killflash");
       if (kf) kf.style.opacity = killFlash > 0.01 ? killFlash.toFixed(2) : "0";
@@ -8649,7 +8670,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
           c *= mix(vec3(0.94, 0.99, 1.06), vec3(1.06, 1.0, 0.92), smoothstep(0.1, 0.9, l));
           vec2 q = vUv - 0.5; float v = dot(q, q);
           c *= 1.0 - 0.3 * smoothstep(0.1, 0.6, v);
-          c = mix(c, c * vec3(1.25, 0.55, 0.5), uHit * smoothstep(0.06, 0.45, v));
+          c = mix(c, c * vec3(1.12, 0.62, 0.56), uHit * 0.5 * smoothstep(0.16, 0.5, v));
           c = mix(c, c * vec3(0.6, 1.05, 1.2) + vec3(0.0, 0.05, 0.08), uZone * (0.35 + 0.4 * smoothstep(0.05, 0.4, v)));
           c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))), uLow * 0.6);
           c += (hash(vUv * 1000.0 + fract(uTime) * 61.0) - 0.5) * 0.012;
