@@ -3691,6 +3691,17 @@ float clRough(float r0) {
   // 움직임 줄이기(기기 설정 '동작 줄이기')면 화면 흔들림·시야 튐을 1/3 로
   const CALM = (() => { try { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? 0.35 : 1; } catch (e) { return 1; } })();
   let fovKick = 0, fovShown = 0;
+  // 12/22 쏘는 손맛 3차(눈가림 '쏘는 순간이 평소 그림과 거의 같다'): 그림만 — 총알 방향·퍼짐·반동 무늬·연사는 그대로. 모두 dt 로 줄어 30fps 폰·144fps PC 가 같은 길이로 봄
+  // vmSnap = 쏜 순간 총이 뒤·위로 '탁' 꺾이는 양(용수철과 따로, 바로 보임), shotRoll = 화면이 살짝 기욺(가운데 조준점은 안 움직임), vmLit = 총·손이 불빛에 물드는 양(새 빛 없음: 있던 손 빛의 세기·색만), vmGlow = 총구 둘레 부드러운 빛무리(폰은 순간 빛 대신 이것)
+  let vmSnap = 0, shotRoll = 0, vmLit = 0, vmGlow = null, _glowTex = null;
+  const FLASH_M = [1.5, 0.8], GLOW_M = [0.85, 0.4];   // 불꽃·빛무리 크기 배율 [허리, 조준]
+  function glowTex() {
+    if (_glowTex) return _glowTex;
+    const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    rg.addColorStop(0, "rgba(255,244,214,1)"); rg.addColorStop(0.18, "rgba(255,214,140,0.62)"); rg.addColorStop(0.45, "rgba(255,170,80,0.2)"); rg.addColorStop(1, "rgba(255,130,40,0)");
+    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    _glowTex = new THREE.CanvasTexture(c); _glowTex.colorSpace = THREE.SRGBColorSpace; return _glowTex;
+  }
   let bobT = 0;
   // 12/19 8차 1인칭 팔·손 전면 개편: 둥근 주름 소매(16~24각) + 3마디 4손가락·엄지 전술 장갑 + 자세별(grip/fore/mag/fist/nade) 손가락 굽힘
   let armMat = null;
@@ -4418,7 +4429,8 @@ float clRough(float r0) {
   // 소리 박자 = audio.js foley(k) 를 그림과 같은 시점에. 손에 드는 작은 물건(산탄·장전기·클립·핀·붕대)은 총 재질(병합 1덩이) → 새 셰이더 없음.
   const ARM_DROP = { x: 0.03, y: 0.14, z: 0.06, ly: -0.07, lz: -0.03, lrx: 0.14 };   // 어깨 내림 · 장전 중 총 내림(ly·lz·lrx)
   // 12/22 손 보이기(눈가림 평가 '평소엔 손 없이 총만 떠 있음'): 허리 자세(조준 아님)에 더하는 총 자세 [x, y, z, rx, ry, rz]. d = 기본, 총 이름 = 그 총만.
-  const HIP = { pc: { d: [-0.02, 0.025, -0.035, 0, 0, 0], pistol: [-0.05, 0.05, -0.1, 0, 0, 0], revolver: [-0.05, 0.05, -0.1, 0, 0, 0] }, ph: { d: [0, 0, 0, 0, 0, 0] } };
+  const HIP0 = [0, 0, 0, 0, 0, 0];
+  const HIP = { pc: { d: [-0.02, 0.025, -0.035, 0, 0, 0], pistol: [-0.05, 0.05, -0.1, 0, 0, 0], revolver: [-0.05, 0.05, -0.1, 0, 0, 0] }, ph: { d: [0, 0, 0, 0, 0, 0], sniper: [0.04, -0.05, -0.18, 0, 0, 0], fist: [0.03, -0.06, 0, 0, 0, 0] } };   // 12/22 폰: 저격총은 더 멀리·아래로(오른쪽 버튼 밑을 덜 덮음), 맨주먹은 체력 막대 아래로
   const MAG_REL = { low: [0.06, -0.24, 0.1], up: [-0.04, 0, -0.2, -0.03, 0.05, -0.14] };   // 12/22 탄창 갈기(파도·물총새·너울·벌떼)가 화면 안에서 보이게: 손이 내려가는 깊이 · 장전 중 총을 덜 내리는 자세
   const BOLT_DUR = { pistol: 0.09, smg: 0.06, rifle: 0.075, carbine: 0.07, battle: 0.09, revolver: 0.13 };   // 12/21 한 발마다 노리쇠·슬라이드 왕복 시간(초)
   const ACT = { armK: 0, relOn: false, relT: 0, relDur: 1, relW: null, relNeed: 1, relU: 0, relFade: 0, cue: 0, cycT: -1, cycW: null, boltT: -1, boltW: null, pickT: 0, healK: 0, healT: 0, tapeT: 0, aimT: -1, throwT: 0, punchN: 0, punchHook: false };
@@ -4761,6 +4773,7 @@ float clRough(float r0) {
     vm.add(vmFlash);
     vmFlash.position.copy(vmMuzzle).add(new THREE.Vector3(0, 0, -0.012));
     if (vmStar) { vm.add(vmStar); vmStar.position.copy(vmFlash.position); vmStar.position.z -= 0.01; }
+    if (vmGlow) { vm.add(vmGlow); vmGlow.position.copy(vmFlash.position); vmGlow.visible = false; }
     camera.add(vm);
     equipT = 1;
   }
@@ -4812,6 +4825,8 @@ float clRough(float r0) {
     if (!vmFlash) { vmFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: flashTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); vmFlash.renderOrder = 20; vmFlash.visible = false; }
     if (!vmStar) { vmStar = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); vmStar.renderOrder = 21; vmStar.visible = false; }
     try { renderer.initTexture(flashTex()); renderer.initTexture(starTex()); } catch (e) {}
+    if (!vmGlow) { vmGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); vmGlow.renderOrder = 19; vmGlow.visible = false; try { renderer.initTexture(glowTex()); } catch (e) {} }
+    if (!vmGlow.parent) { (vm || camera).add(vmGlow); if (vm && vmFlash.parent === vm) vmGlow.position.copy(vmFlash.position); else vmGlow.position.set(0, 0, -3); }
     if (vm) { if (!vmFlash.parent) vm.add(vmFlash); if (!vmStar.parent && vmFlash.parent) { vm.add(vmStar); vmStar.position.copy(vmFlash.position); vmStar.position.z -= 0.01; } }
     else { if (!vmFlash.parent) { camera.add(vmFlash); vmFlash.position.set(0, 0, -3); } if (!vmStar.parent) { camera.add(vmStar); vmStar.position.set(0, 0, -3); } }
   }
@@ -5965,8 +5980,10 @@ float clRough(float r0) {
               const a0 = _mA.copy(vmMuzzle).applyMatrix4(vm.matrixWorld).project(camera), a1 = _mB.copy(vmMuzzle); a1.z -= 0.3; a1.applyMatrix4(vm.matrixWorld).project(camera);
               const sa = Math.atan2((a1.y - a0.y) / camera.aspect * 1, (a1.x - a0.x)) ;
               vmFlash.material.rotation = sa - Math.PI / 2 + (Math.random() - 0.5) * 0.7;
-              const k = (0.7 + Math.random() * 0.5) * FL.fl; vmFlash.scale.set(0.24 / 0.8 * k * (Math.random() < 0.5 ? -1 : 1), 0.24 / 0.8 * k, 1);   // 좌우 뒤집기도 섞음
+              const FM = FLASH_M[0] + (FLASH_M[1] - FLASH_M[0]) * adsAmt, k = (0.8 + Math.random() * 0.4) * FL.fl * FM; vmFlash.scale.set(0.24 / 0.8 * k * (0.8 + Math.random() * 0.45) * (Math.random() < 0.5 ? -1 : 1), 0.24 / 0.8 * k * (0.85 + Math.random() * 0.5), 1);   // 좌우 뒤집기도 섞음. 12/22: 허리에선 더 크게·조준 중엔 작게(가늠쇠 그림을 덜 가림), 길이·너비를 따로 흔들어 매 발 모양이 다름
               vmFlash.material.opacity = 1; vmFlashAge = 0;
+              if (vmGlow) { const gs = Math.sqrt(FL.fl) * (GLOW_M[0] + (GLOW_M[1] - GLOW_M[0]) * adsAmt) * (0.9 + Math.random() * 0.25); vmGlow.scale.set(gs, gs, 1); vmGlow.material.opacity = (MOBILE ? 0.85 : 0.7) * (1 - adsAmt * 0.45); vmGlow.visible = true; }
+              vmLit = Math.min(2, FL.li / 9);
               if (vmStar) {   // 앞에서 본 별 불꽃: 4모양 중 지난번과 다른 것 + 아무 각도 + 크기 흔들림
                 vmStarN = (vmStarN + 1 + Math.floor(Math.random() * 3)) % 4; vmStar.material.map.offset.x = vmStarN / 4;
                 vmStar.material.rotation = Math.random() * 6.283; const ks = (0.75 + Math.random() * 0.45) * FL.st * (adsAmt > 0.5 ? 0.55 : 1);
@@ -6252,7 +6269,9 @@ float clRough(float r0) {
     vmSpring.rx = Math.min(rr * 2.2 + F.flip, vmSpring.rx + F.flip * 0.45 * ak); vmSpring.vrx += F.flip * 9 * ak;
     vmSpring.rz = Math.max(-0.25, Math.min(0.25, vmSpring.rz - rs * F.roll * 0.4 * ak)); vmSpring.vrz -= rs * F.roll * (8 + Math.random() * 4) * ak;
     const SH = CALM * (MOBILE ? 0.6 : 1);   // 폰은 화면이 작아 흔들림을 덜(멀미 방지)
-    fovKick = Math.min(3.2, fovKick + F.fov * SH);
+    fovKick = Math.min(4, fovKick + F.fov * 1.4 * SH);
+    vmSnap = Math.min(F.back * 1.5, vmSnap * 0.5 + F.back);   // 12/22: 쏜 그림에 바로 보이는 '탁'(연사 중엔 반쯤 쌓임)
+    shotRoll = Math.max(-0.03, Math.min(0.03, shotRoll + (Math.random() < 0.5 ? -1 : 1) * 0.006 * F.back * F.shake * SH));
     // 12/17: 총알이 가는 반동은 판(island-sim 고정 무늬, f.rcK)이 정함 → 여기선 조준에 안 들어가는 순간 '탁' 떨림만(사진기 그림)
     viewPunch = Math.min(0.06, viewPunch + W.recPitch * 0.22 * (adsAmt > 0.5 ? 0.6 : 1) * SH);
     camShake = Math.min(0.3, camShake + rz * 0.25 * F.shake * SH);
@@ -7188,7 +7207,8 @@ float clRough(float r0) {
       const wd = f.wind || 0; if (wd > 0.02) { breathT += dt * (2.2 + wd * 1.6); if (breathT > Math.PI) { breathT -= Math.PI; breathIn = !breathIn; if (wd > 0.15) SFX.breath(Math.min(1, wd * 1.3), breathIn); } } else breathT = 0;
       const bw = wd * Math.sin(breathT) * (1 - adsAmt * 0.5);
       camera.position.y += bw * 0.022;
-      camera.rotation.set(pitch + pitchKick + rcShow[0] + viewPunch + (Math.random() - 0.5) * sh * 0.05, yaw + yawKick - rcShow[1] + (Math.random() - 0.5) * sh * 0.05, Math.sin(bobT * 0.5) * 0.004 - (f.lean || 0) * 0.13 + bw * 0.012);
+      camera.rotation.set(pitch + pitchKick + rcShow[0] + viewPunch + (Math.random() - 0.5) * sh * 0.05, yaw + yawKick - rcShow[1] + (Math.random() - 0.5) * sh * 0.05, Math.sin(bobT * 0.5) * 0.004 - (f.lean || 0) * 0.13 + bw * 0.012 + shotRoll);
+      if (shotRoll) { shotRoll *= Math.exp(-dt * 12); if (Math.abs(shotRoll) < 2e-4) shotRoll = 0; }   // 12/22 쏠 때 화면이 살짝 기울었다 돌아옴(가운데는 그대로)
       // 발소리
       if (f.onGround && spd > 1.2 && f.alive) {
         stepAcc += dt * (spd > 5.8 ? 1.45 : 1);
@@ -7215,9 +7235,10 @@ float clRough(float r0) {
     const target = (W.scope ? base * (1 - adsAmt * 0.78) : base + (zf - base) * adsAmt) * (f.sprint ? 1.04 : 1);
     if (Math.abs(target - fovNow) > 0.05) fovNow += (target - fovNow) * Math.min(1, dt * 30);
     fovKick *= Math.exp(-dt * 16); if (fovKick < 0.02) fovKick = 0;   // 쏠 때 시야가 순간 넓어졌다 돌아옴(그림만, 0.15초)
-    const fovWant = fovNow + fovKick * (W.scope ? 1 - adsAmt : 1 - adsAmt * 0.7);
+    const fovWant = fovNow + fovKick * (W.scope ? 1 - adsAmt * 0.78 : 1 - adsAmt * 0.7);   // 12/22: 조준경 안에서도 쏘면 '쿵' 하고 조금 넓어졌다 돌아옴(가운데는 그대로)
     if (Math.abs(fovWant - fovShown) > 0.01) { fovShown = fovWant; camera.fov = fovWant; camera.updateProjectionMatrix(); }
-    if (vmLightRef) vmLightRef.intensity = 1.6 * (1 - 0.8 * adsAmt);   // 조준 중엔 총 윗면이 밝게 뜨지 않게
+    if (vmLit > 0) { vmLit *= Math.exp(-dt * 30); if (vmLit < 0.02) vmLit = 0; if (vmLightRef) { const l = Math.min(1, vmLit); vmLightRef.color.setRGB(1, 0.945 - 0.2 * l, 0.863 - 0.45 * l, THREE.SRGBColorSpace); } }   // 12/22 쏘는 순간 총·손이 불빛에 물듦(있던 빛의 세기·색만 잠깐)
+    if (vmLightRef) vmLightRef.intensity = 1.6 * (1 - 0.8 * adsAmt) * (1 + vmLit * (MOBILE ? 3 : 1.4));   // 조준 중엔 총 윗면이 밝게 뜨지 않게
     // 1인칭 총
     const holdK = fragAim ? fragAim.k : fragHeld || null;   // 12/16: 겨누는 동안(키·버튼)도 손에 든 투척물을 보여 줌
     const wid = holdK ? "fist" : f.slots[f.cur] ? f.slots[f.cur].w : "fist";   // 수류탄·연막탄을 든 동안은 빈손(던지는 손)
@@ -7244,7 +7265,8 @@ float clRough(float r0) {
       vm.position.y = (-0.2 + (sy + 0.2) * adsAmt) + ((MOBILE ? 0 : -0.02) + (MOBILE ? (HANDGUN[vmId] ? 0.075 : vmId === "fist" ? 0.05 : 0.02) : 0) + (vmId === "sniper" || vmId === "carbine" ? 0.035 : 0)) * (1 - adsAmt) + by - equipT * 0.25 - reloadAnim * 0.12 - healDip * 0.3 - landDip * 0.15 - sprintK * 0.03;
       vm.rotation.set(vmSpring.rx + reloadAnim * 0.5 + equipT * -0.6 + sprintK * -0.15, vmSpring.ry + sprintK * 0.5, vmSpring.rz + reloadAnim * 0.35 + sprintK * 0.25);
       vm.position.x += vmSpring.x * (1 - adsAmt * 0.6); vm.position.y += vmSpring.y * (1 - adsAmt * 0.5);   // 총 종류별 위로 튐·좌우 떨림(조준 중엔 덜)
-      if (vmId !== "fist") { const T = MOBILE ? HIP.ph : HIP.pc, h = T[vmId] || T.d, k = 1 - adsAmt; vm.position.x += h[0] * k; vm.position.y += h[1] * k; vm.position.z += h[2] * k; vm.rotation.x += h[3] * k; vm.rotation.y += h[4] * k; vm.rotation.z += h[5] * k; }   // 12/22 허리 자세: 손이 화면 안에 보이게
+      { const T = MOBILE ? HIP.ph : HIP.pc, h = T[vmId] || (vmId === "fist" ? HIP0 : T.d), k = 1 - adsAmt; vm.position.x += h[0] * k; vm.position.y += h[1] * k; vm.position.z += h[2] * k; vm.rotation.x += h[3] * k; vm.rotation.y += h[4] * k; vm.rotation.z += h[5] * k; }   // 12/22 허리 자세: 손이 화면 안에 보이게
+      if (vmSnap > 0) { const q = vmSnap * (1 - adsAmt * 0.7); vm.position.z += q * 0.034; vm.position.y += q * 0.012; vm.rotation.x += Math.min(1.1, q) * 0.055; }   // 12/22 쏜 순간 '탁': 뒤로·위로·총구 들림(조준 중엔 30%)
       // 벽에 붙으면 총을 세워 당김(12/14 들어가는 집: 총구가 벽 속에 묻혀 안 보이던 것). 눈앞 1m 를 광선 하나로 봄
       { const cpp = Math.cos(pitch), r = f.alive && !f.downed ? S.castRay(st, f.x, camera.position.y, f.z, -Math.sin(yaw) * cpp, Math.sin(pitch), -Math.cos(yaw) * cpp, 1.0, f.id, false) : null;
         const want = r && r.hit ? Math.min(1, Math.max(0, (1.0 - r.t) / 0.45)) : 0; wallTuck += (want - wallTuck) * Math.min(1, dt * 10);
@@ -7264,8 +7286,10 @@ float clRough(float r0) {
       if (vmFlashFresh) vmFlashFresh = false; else if (vmFlashT > 0) {
         vmFlashAge += dt;   // 첫 그림은 꽉 차게, 둘째 그림부터 작고 옅게 사그라듦
         const fk = Math.max(0.25, 1 - vmFlashAge * 22); vmFlash.material.opacity = fk; if (vmStar) { vmStar.material.opacity = fk * 0.8; vmStar.scale.multiplyScalar(0.78); }
-        if ((vmFlashT -= dt) <= 0) { vmFlash.visible = false; if (vmStar) vmStar.visible = false; }
+        if (vmGlow && vmGlow.visible) { vmGlow.material.opacity *= Math.exp(-dt * 45); if (vmFlashAge > 0.034) vmGlow.visible = false; }   // 빛무리는 2그림 안에 사라짐(조준점 둘레를 오래 덮지 않게)
+        if ((vmFlashT -= dt) <= 0) { vmFlash.visible = false; if (vmStar) vmStar.visible = false; if (vmGlow) vmGlow.visible = false; }
       }
+      if (vmSnap > 0) { vmSnap *= Math.exp(-dt * 13); if (vmSnap < 0.004) vmSnap = 0; }
     }
     // 해 그림자: 나를 따라다님(픽셀 단위로 맞춰 떨림 방지)
     const sr = sun.shadow.camera.right * 2 / sun.shadow.mapSize.x;
@@ -7947,7 +7971,7 @@ float clRough(float r0) {
     botHp(i) { const b = st.fighters[i]; return b ? b.hp : null; },
     advance(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { S.step(st, 1 / 60); kickRecover(1 / 60); processEvents(); updateCamera(1 / 60, 0); updateFx(1 / 60); updateFighters(1 / 60); } updateHud(1 / 60); return st.time; },
     shots() { return shotsFired; },
-    feelInfo() { const v = o => o ? { vis: o.visible, par: o.parent ? (o.parent === vm ? "vm" : o.parent.type) : null, s: +o.scale.y.toFixed(3), op: +o.material.opacity.toFixed(2), p: o.position.toArray().map(x => +x.toFixed(3)) } : null; return { flash: v(vmFlash), star: v(vmStar), spring: Object.fromEntries(Object.entries(vmSpring).map(([k, x]) => [k, +x.toFixed(3)])), cross: +crossPunch.toFixed(1), cas: fx.casings.filter(c => c.life > 0).length, light: fx.flashLight.intensity }; },   // 시험용(12/21 손맛)
+    feelInfo() { const v = o => o ? { vis: o.visible, par: o.parent ? (o.parent === vm ? "vm" : o.parent.type) : null, s: +o.scale.y.toFixed(3), op: +o.material.opacity.toFixed(2), p: o.position.toArray().map(x => +x.toFixed(3)) } : null; return { flash: v(vmFlash), star: v(vmStar), glow: v(vmGlow), snap: +vmSnap.toFixed(3), roll: +shotRoll.toFixed(4), lit: +vmLit.toFixed(2), spring: Object.fromEntries(Object.entries(vmSpring).map(([k, x]) => [k, +x.toFixed(3)])), cross: +crossPunch.toFixed(1), cas: fx.casings.filter(c => c.life > 0).length, light: fx.flashLight.intensity }; },   // 시험용(12/21 손맛)
     state() { if (!st || !st.world || !player) return { ready: false, started, seed: window.__isleSeed == null ? null : window.__isleSeed }; return { ready: true, seed: st.seed, mode: st.mode, duel: st.duel ? { map: st.duel.map, round: st.duel.round, stage: st.duel.stage, t: +st.duel.t.toFixed(2), rt: +st.duel.rt.toFixed(2), score: st.duel.score.slice() } : null, frame: frameNo, time: +st.time.toFixed(2), alive: st.aliveCount, over: st.over, winner: st.winner, zone: { ...st.zone }, fps: Math.round(fpsNow), player: { x: player.x, y: player.y, z: player.z, hp: player.hp, armor: player.armor, alive: player.alive, kills: player.kills, slots: player.slots, cur: player.cur, yaw, pitch }, bots: st.fighters.filter(f => f.isBot).map(f => ({ id: f.id, name: f.name, x: +f.x.toFixed(1), z: +f.z.toFixed(1), hp: Math.round(f.hp), alive: f.alive, state: f.ai && f.ai.state, gun: f.slots[f.cur] && f.slots[f.cur].w })), landmarks: st.world.landmarks.map(l => ({ id: l.id, name: l.name, x: l.x, z: l.z, y: l.y })) }; },
     teleport(x, z, faceX, faceZ) { player.x = x; player.z = z; player.y = S.groundAt(st.world, x, z, 99); player.vy = 0; player.fallT = 0; player.onGround = true; if (faceX != null) yaw = Math.atan2(-(faceX - x), -(faceZ - z)); return [player.x, player.y, player.z]; },
     look(y, p) { if (y != null && isFinite(y)) yaw = y; if (p != null && isFinite(p)) pitch = p; },
