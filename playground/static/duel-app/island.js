@@ -2354,7 +2354,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
         both(sg => { groove(sg * xr, top - H * 0.3, rA + 0.01 * s, rB - 0.006 * s); screw(sg * xr, top - H * 0.42, rA + 0.02 * s, 0.003 * s); });
         ribs(5, RW, 0.0018 * s, top - H * 0.02 + 0.0006 * s, rB - 0.07 * s, rB - 0.012 * s);                            // 몸통 위 뒤쪽 골
         loop(ty - 0.016 * s, z0 + 0.05 * L, 0.008 * s);
-        loop(bot + H * 0.03 + (vm ? 0.012 : 0), z1 - (vm ? 0.02 : 0.07) * L, 0.009 * s, r);
+        loop(vm ? -0.0735 : bot + H * 0.03, vm ? 0.16 : z1 - 0.07 * L, 0.009 * s, r);
         both(sg => screw(sg * (vm ? 0.0195 : W * 0.65 + 0.0006), vm ? -0.03 : top - H * 0.3, z1 - (vm ? 0.03 : 0.12) * L, 0.0032 * s, r));
         padRibs(vm ? 0.0221 : W * 0.68 + 0.0004, bot + H * (vm ? 0.18 : 0.12), top - H * (vm ? 0.25 : 0.14), z1 + 0.007 * s, 5);
       }
@@ -5343,7 +5343,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     carbine: { up: [-0.12, 0, -0.2, 0.09, 0.21, -0.26], low: [0.04, -0.25, 0.08] },   // 물총새는 탄창이 길고 뒤에 있어 더 들어 올림(총 이름 = 그 총만, 없으면 종류 값)
     pistol: { up: [-0.2, -0.14, 0, 0.13, 0.03, -0.08], low: [-0.04, -0.12, 0.06] },
     revolver: { up: [-0.1, -0.1, 0, 0.13, -0.01, -0.08], low: [-0.04, -0.1, 0.07] },
-    shotgun: { up: [-0.06, -0.1, 0, 0.08, 0.07, -0.1], low: [-0.05, -0.15, 0.05] },
+    shotgun: { up: [-0.06, -0.1, 0, 0.08, 0.07, -0.1], low: [-0.05, -0.15, 0.05], al: [0.45, 0.45, -0.77] },
     sniper: { up: [0, -0.12, 0, 0.09, 0, 0.28], low: [-0.06, -0.22, 0.12] },
   };
   const BOLT_DUR = { pistol: 0.09, smg: 0.06, rifle: 0.075, carbine: 0.07, battle: 0.09, revolver: 0.13 };   // 12/21 한 발마다 노리쇠·슬라이드 왕복 시간(초)
@@ -5464,7 +5464,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const P = [0, info.port.y - 0.012, info.port.z], AP = v3(P, [-0.01, -0.07, 0.03]), IN = v3(P, [0, 0.02, -0.03]), LOW = v3(P, MOBILE ? REL_PH.shotgun.low : REL_LOW.shotgun);
       const n = Math.max(1, Math.min(5, ACT.relNeed)), a0 = 0.1, a1 = 0.84, span = (a1 - a0) / n;
       let lp = L0, la = Lal, lpm = Lpl, shell = false;
-      const SAL = [0.05, 0.2, -1], SPL = [0.15, 1, 0];
+      const SAL = MOBILE ? REL_PH.shotgun.al : [0.05, 0.2, -1], SPL = [0.15, 1, 0];
       if (u < a0) { const t = u / a0; lp = trk(t, [[0, L0], [1, LOW]]); }
       else if (u < a1) {
         const i = Math.floor((u - a0) / span), t = (u - a0 - i * span) / span;
