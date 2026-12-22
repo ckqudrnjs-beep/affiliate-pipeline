@@ -445,6 +445,24 @@ window.ISLE_WORLD = (() => {
         #include <project_vertex>`);
     });
   }
+  // 12/23 여덟 번째 채점 '덤불 앞 40m 적이 잎에 잘려 점 몇 개만 남음': 병사 몸 둘레(0.45m 안팎) 잎만 비켜 그림. 몸보다 앞에 있는 잎은 그대로라 덤불 뒤·속에 깊이 숨으면 여전히 가려짐.
+  // 덤불마다 가장 가까운 병사 한 명만 꼭짓점 단계에서 고름(칸마다는 거리 한 번) → 그리기 호출·인스턴스 버퍼 그대로. xyz = 발 자리, w = 키(0 = 없음)
+  const BODIES = { value: null };
+  function bodyGap(mat) {
+    return patch(mat, "bodygap1", sh => {
+      sh.uniforms.uBod = BODIES;
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nuniform vec4 uBod[8]; varying vec4 vBod;")
+        .replace("#include <project_vertex>", `vBod = vec4(9.0, 9.0, 9.0, 0.0);
+        #ifdef USE_INSTANCING
+          { float bd = 7.5; vec4 bn = vec4(0.0); for (int i = 0; i < 8; i++) { vec2 q = uBod[i].xz - instanceMatrix[3].xz; float d = dot(q, q); if (uBod[i].w > 0.0 && d < bd) { bd = d; bn = uBod[i]; } }
+            if (bn.w > 0.0) vBod = vec4((instanceMatrix * vec4(transformed, 1.0)).xyz - bn.xyz, bn.w); }
+        #endif
+        #include <project_vertex>`);
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vBod;")
+        .replace("#include <map_fragment>", `if (vBod.w > 0.0 && vBod.y > -0.2 && vBod.y < vBod.w && length(vBod.xz) < 0.47 + 0.09 * sin(vBod.y * 11.0 + atan(vBod.z, vBod.x) * 5.0)) discard;
+        #include <map_fragment>`);
+    });
+  }
   // 색을 입히되 uv·법선은 남김(무늬 입힐 물체용)
   function cg(geo, col, uvFn) {
     geo = geo.index ? geo.toNonIndexed() : geo;
@@ -2675,7 +2693,8 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
   // ───────── 다 모아서 ─────────
   function build(world, opts) {
     THREE = window.THREE;
-    if (!CLEAR.value) CLEAR.value = new THREE.Vector4(0, 0, 0, 0);   // 12/15 덤불 눌림 균일값(THREE 가 준비된 뒤 만듦)
+    if (!CLEAR.value) CLEAR.value = new THREE.Vector4(0, 0, 0, 0);
+    if (!BODIES.value) BODIES.value = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0));   // 12/15 덤불 눌림 균일값(THREE 가 준비된 뒤 만듦)
     LOW = !!opts.mobile; PHOTO_OFF = !!(opts && opts.qual === 0);
     if (!PHOTO_OFF) for (const a of PHOTO_WAIT.splice(0)) photoPx(a[0], a[1], a[2]);
     if (world.arena && window.ISLE_ARENA) return window.ISLE_ARENA.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU });   // 12/19 결투장 새 맵(학교 옥상·목욕탕)
@@ -2712,7 +2731,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     }
     for (const p of palms) blobs.push([p.x, p.z, 1.3 * p.s, 1.3 * p.s, 0, 1]);
     const bushMat = leafSoft(grassSide(lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4 }), 0.01), 0.08, 0.3)), !opts.mobile, LU.card, LU.fade);   // 12/21 잎 카드 한 장(양면, 법선 그대로) + 부드러운 가장자리
-    clearZone(bushMat, 0.9);
+    clearZone(bushMat, 0.9); bodyGap(bushMat);
     const kindShift = (sh, n) => { sh.vertexShader = sh.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>
       #ifdef USE_INSTANCING
         if (uv.x > ${LU.card.toFixed(3)} && uv.y > 0.0) vMapUv.y += floor(fract(sin(dot(floor(instanceMatrix[3].xz * 4.0), vec2(12.9898, 78.233))) * 4375.85) * ${n.toFixed(1)}) / 3.0;
@@ -2915,7 +2934,8 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     })();
     // 12/15: 차 ↔ 사진기 사이 덤불·풀 낮추기(island.js 가 3인칭 운전 때만 켬, r=0 끔)
     function setClear(ax, az, bx, bz, r) { (CLEAR.value || (CLEAR.value = new THREE.Vector4())).set(ax, az, bx, bz); CLEAR_R.value = r || 0; }
-    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, setMenu, crowns, setClear, variant: vid, look: V.light, rain, mapShot };
+    const bodies = () => BODIES.value;   // 덤불 잎을 비켜 그릴 병사 자리(island.js 가 매 장면 채움)
+    return { root, sunDir, fog, update, pickupMesh, sky, water, terrain, setDist, setMenu, crowns, setClear, bodies, variant: vid, look: V.light, rain, mapShot };
   }
   // 12/15 비안개 빗줄기: 선 한 묶음(그리기 1회). 위치는 꼭짓점 셰이더가 시간·사진기로 계산(매 장면 CPU 0, 새로 만드는 것 없음).
   // 사진기 둘레 36m 상자 안에서 떨어지며 돌고 돎. 폰 520줄 · PC 1400줄. 가까울수록 진하고 멀면 옅게(앞을 가리지 않게 아주 가늘고 흐림)

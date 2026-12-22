@@ -141,6 +141,14 @@ window.ISLE_TOWN = (() => {
     M.pool = new THREE.MeshBasicMaterial({ map: radialTex(), vertexColors: true, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });   // 빛 웅덩이(바닥·벽)
     M.contact = new THREE.MeshBasicMaterial({ map: stripTex(), color: "#0a0b0c", transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 });   // 건물 밑동 접지 그늘
     M.farwin = H.lit(new THREE.MeshStandardMaterial({ map: farWinTex(), vertexColors: true, roughness: 0.92 }), 0.07, 0.1);   // r3: 먼 건물 창 줄
+    // 12/23: 창마다 다르게(커튼 친 집·어두운 집·창틀 색) + 벽 물때. 무늬 자리로 정해 늘 같음, 그림 파일 없음
+    H.patch(M.farwin, "farwin2", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+      { vec2 fc = floor(vMapUv), ff = vMapUv - fc; float bs = dot(vColor.rgb, vec3(37.1, 91.7, 53.3)), fh = fract(sin(dot(fc, vec2(127.1, 311.7)) + bs) * 43758.5453), f2 = fract(fh * 17.3);
+        float win = step(0.22, ff.x) * step(ff.x, 0.78) * step(0.285, ff.y) * step(ff.y, 0.75), av = 1.0 - smoothstep(0.25, 0.9, max(fwidth(vMapUv.x), fwidth(vMapUv.y)));
+        vec3 cur = mix(vec3(0.62, 0.56, 0.46), vec3(0.50, 0.42, 0.40), step(0.6, f2)), wc = diffuseColor.rgb;
+        if (fh < 0.34) wc = mix(wc, cur, 0.55 * step(ff.x, 0.22 + 0.56 * (0.35 + 0.65 * f2))); else if (fh > 0.80) wc *= 0.55;
+        diffuseColor.rgb = mix(diffuseColor.rgb, wc, win * av);
+        diffuseColor.rgb *= 1.0 - (1.0 - win) * 0.14 * smoothstep(0.35, 1.0, fract(sin(floor(vMapUv.x * 3.0) * 12.9 + bs) * 4375.8)) * smoothstep(0.0, 1.0, ff.y); }`); });
     M.furn = H.lit(new THREE.MeshStandardMaterial({ map: furnAtlas(tier), vertexColors: true, roughness: 0.8, normalMap: loadTex("planks", "n", Math.min(tier, 512), false), normalScale: new THREE.Vector2(0.35, 0.35) }), 0.1, 0.12);   // r3: 가구 모델·깔개·벽 그림
     M.fabric = sunKill(H.lit(new THREE.MeshStandardMaterial({ map: fabricTex(), vertexColors: true, roughness: 0.95 }), 0.1, 0.1));
     sunKill(M.furn);
@@ -1260,13 +1268,28 @@ window.ISLE_TOWN = (() => {
   // ───────── 마을 밖: 둘레 너머 먼 건물 덩어리(안개 속 윤곽) + 바깥 땅 ─────────
   function outskirts(world, G, B) {
     const g = new GB(), R = ISLE_SIM.rng(9191);
-    // r3(비평 '먼 건물이 회색 상자'): 옆면은 창 줄 무늬(한 칸 3.2 × 3.1m, 같은 그림 한 장), 지붕은 무늬의 벽 부분만
-    const put = (x, z, w, d, h) => { const col = hex(["#b8b6ae", "#a8aaa6", "#c4bcb0", "#9ea4a8"][Math.floor(R() * 4)]), cy = G + h / 2 - 0.5, hy = h / 2 + 0.5, fl = Math.max(1, Math.round((h + 0.5) / 3.1));
-      box(g, x, cy, z, w / 2, hy, d / 2, 0, 3, col, { skip: "-y+y-x+x", unit: [Math.max(1, Math.round(w / 3.2)), fl] });
-      box(g, x, cy, z, w / 2, hy, d / 2, 0, 3, col, { skip: "-y+y-z+z", unit: [Math.max(1, Math.round(d / 3.2)), fl] });
-      box(g, x, cy, z, w / 2, hy, d / 2, 0, 3, [col[0] * 0.9, col[1] * 0.9, col[2] * 0.9], { skip: "-y-x+x-z+z", unit: [0.02, 0.02] }); };
-    for (let x = -260; x <= 260; x += 14 + R() * 10) { put(x, -150 - R() * 40, 10 + R() * 10, 10 + R() * 10, 10 + R() * 26); if (R() < 0.6) put(x, -205 - R() * 40, 12 + R() * 12, 12 + R() * 12, 14 + R() * 30); }
-    for (const sx of [-1, 1]) for (let z = -140; z <= 110; z += 14 + R() * 10) { put(sx * (152 + R() * 30), z, 10 + R() * 10, 10 + R() * 10, 9 + R() * 22); if (R() < 0.6) put(sx * (200 + R() * 40), z, 12 + R() * 12, 12 + R() * 12, 14 + R() * 26); }
+    // 12/23(여덟 번째 채점 '마을 뒤가 창문까지 똑같은 흰 상자'): 세 갈래 = 낮은 다세대(옥상 물탱크·계단실) · 상가(허리 띠) · 판상 아파트(옆벽은 창 없이 칠 띠). 한 덩이 그대로라 그리기 1번
+    const pick = a => a[Math.floor(R() * a.length)], solid = { skip: "-y", unit: [0.02, 0.02] }, mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+    const body = (x, z, w, d, h, col, uw, uh, blank) => { const cy = G + h / 2 - 0.5, hy = h / 2 + 0.5, fl = Math.max(1, Math.round((h + 0.5) / uh)), n = q => Math.max(1, Math.round(q / uw));
+      box(g, x, cy, z, w / 2, hy, d / 2, 0, 3, col, { skip: "-y+y-x+x", unit: blank === "z" ? [0.02, 0.02] : [n(w), fl] });
+      box(g, x, cy, z, w / 2, hy, d / 2, 0, 3, col, { skip: "-y+y-z+z", unit: blank === "x" ? [0.02, 0.02] : [n(d), fl] });
+      box(g, x, cy, z, w / 2, hy, d / 2, 0, 3, mul(col, 0.82), { skip: "-y-x+x-z+z", unit: [0.02, 0.02] });
+      box(g, x, G + h + 0.35, z, w / 2 + 0.12, 0.35, d / 2 + 0.12, 0, 3, mul(col, 0.9), solid); };   // 옥상 난간 띠
+    const tank = (x, z, top) => { const t = 0.55 + R() * 0.3; box(g, x, top + 0.9 + t, z, t, t, t, 0, 3, hex(pick(["#4a6f8c", "#a08c4e", "#858c90"])), solid); box(g, x, top + 0.5, z, t * 0.7, 0.5, t * 0.7, 0, 3, hex("#6a6c6c"), solid); };
+    const low = (x, z, w, d) => { const h = 7 + Math.floor(R() * 4) * 2.9, col = hex(pick(["#94705f", "#836355", "#bfae92", "#c9c2b2", "#9fae9d", "#a99a86", "#b98f72"])); body(x, z, w, d, h, col, 2.7 + R() * 0.9, 2.9);
+      box(g, x + (R() - 0.5) * w * 0.5, G + h + 1.4, z, 1.6, 1.4, 1.8, 0, 3, mul(col, 0.94), solid); if (R() < 0.75) tank(x + (R() < 0.5 ? -1 : 1) * w * 0.3, z + (R() - 0.5) * d * 0.4, G + h); };
+    const shop = (x, z, w, d) => { const h = 16 + Math.floor(R() * 4) * 3.3, col = hex(pick(["#b8b6ae", "#8f9aa0", "#c2b49c", "#a8a49c", "#7f8a86"])); body(x, z, w, d, h, col, 2.4 + R() * 1.6, 3.3);
+      box(g, x, G + 4.2, z, w / 2 + 0.18, 0.5, d / 2 + 0.18, 0, 3, hex(pick(["#9c4a38", "#3f6a72", "#7a6a48", "#54705a"])), solid); box(g, x + (R() - 0.5) * w * 0.4, G + h + 1.7, z, 2.2, 1.7, 2.0, 0, 3, mul(col, 0.88), solid); if (R() < 0.4) tank(x - w * 0.3, z, G + h); };
+    const slab = (x, z, len, alongZ) => { const h = 27 + Math.floor(R() * 5) * 2.8, col = hex(pick(["#b9b3a5", "#a9aeac", "#bdae96", "#a2abb0"])), acc = hex(pick(["#7a96a4", "#a8715a", "#7f957c", "#a08a62"])), w = alongZ ? 11 : len, d = alongZ ? len : 11; body(x, z, w, d, h, col, 3.6, 2.8, alongZ ? "z" : "x");
+      const e = len / 2 + 0.08; for (const s of [-1, 1]) { const o = alongZ ? [x, z + s * e, 2.1, 0.1] : [x + s * e, z, 0.1, 2.1]; box(g, o[0], G + h / 2, o[1], o[2], h / 2, o[3], 0, 3, acc, solid); }   // 옆벽 세로 칠 띠
+      const k = Math.max(2, Math.round(len / 15)); for (let q = 0; q < k; q++) { const u = ((q + 0.5) / k - 0.5) * len; box(g, alongZ ? x : x + u, G + h + 1.6, alongZ ? z + u : z, 2.0, 1.6, 2.4, 0, 3, mul(col, 0.92), solid); } };   // 계단실 옥탑
+    // 북쪽: 앞줄은 낮고 뒤로 갈수록 높게
+    for (let x = -260; x <= 260;) { const w = 10 + R() * 9; if (R() < 0.72) low(x + w / 2, -148 - R() * 16, w, 9 + R() * 5); else shop(x + w / 2, -152 - R() * 14, w, 11 + R() * 4); x += w + 2 + R() * 7; }
+    for (let x = -250; x <= 260;) { const len = 26 + R() * 16; if (R() < 0.62) { slab(x + len / 2, -205 - R() * 40, len, false); x += len + 8 + R() * 16; } else { shop(x + 8, -192 - R() * 25, 13 + R() * 6, 12); x += 22 + R() * 14; } }
+    for (const sx of [-1, 1]) {
+      for (let z = -140; z <= 110;) { const d = 10 + R() * 8; if (R() < 0.74) low(sx * (150 + R() * 14), z + d / 2, 9 + R() * 5, d); else shop(sx * (154 + R() * 12), z + d / 2, 11 + R() * 4, d); z += d + 2 + R() * 7; }
+      for (let z = -130; z <= 100;) { const len = 24 + R() * 14; if (R() < 0.55) { slab(sx * (205 + R() * 35), z + len / 2, len, true); z += len + 8 + R() * 18; } else { shop(sx * (192 + R() * 24), z + 7, 12, 12 + R() * 6); z += 20 + R() * 16; } }
+    }
     // 남쪽 바다 건너 방파제 + 등대 대신 붉은 등표(지어낸 것)
     box(g, 30, 0.6, 205, 120, 1.2, 4, 0, 3, hex("#a8a49a"), { skip: "-y", unit: [0.02, 0.02] });
     cyl(B.get("concrete", 0, 0), 150, 1.8, 205, 1.4, 7, 10, hex("#c8402e"), 2);
