@@ -1062,3 +1062,21 @@ body.mob #sens-panel input[type=range] { min-height: 44px; }
 #r-team b { color: #f4f1e8; }
 #r-xp .xprow span.bon, #r-xp .xprow span.mul { background: rgba(232, 137, 58, .22); }
 @media (max-height: 500px) { #result .game { display: none; } }
+/* 낮은 화면 결과: 모든 방식에서 제목·순위 한 줄, 단추는 카드 아래에 붙여 늘 보이게 */
+@media (max-height: 500px) {
+  #result #r-title, #result #r-place { display: inline; vertical-align: baseline; }
+  #result #r-title { font-size: 20px; margin-right: 8px; }
+  #result #r-place, #result.win #r-place { font-size: 26px; }
+  #result .card .btns, #result.daily .card .btns, #result.daily.win .card .btns { position: sticky; bottom: -10px; z-index: 1; margin: 4px -18px -10px; padding: 6px 18px 10px; background: #0b1316; border-radius: 0; }
+  #result:not(.daily) .stats { margin: 2px 0 4px; }
+  #result .stats span { margin-top: 0; }
+  #r-xp .xpup { margin-top: 2px; }
+  #r-xp .xpup .xpeq { min-height: 40px; }
+}
+#daily-panel .dp { border: 0; border-top: 3px solid var(--hot); border-radius: 0; background: #0b1316; }
+#daily-panel .dp-h span { color: rgba(238, 240, 234, .75); }
+#daily-panel .dp-h button { border-radius: 0; }
+@media (max-width: 1000px), (max-height: 500px) { #gpu-help { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; padding: 6px 16px; font-size: 13px; } }
+body:has(#s-foot details[open]) #gpu-help, body:has(#q-seg .q-pop:not(.hidden)) #gpu-help { visibility: hidden; }
+@media (max-width: 920px), (max-height: 500px) { body.mob #mode-seg button { min-width: 46px; } }
+@media (max-height: 400px) { #r-xp:has(.xpup:not(.hidden)) .xprow { display: none; } }

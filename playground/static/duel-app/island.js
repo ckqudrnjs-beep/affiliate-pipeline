@@ -8517,7 +8517,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     } else {
       if ($("r-dmg-lbl")) $("r-dmg-lbl").textContent = "준 피해";
       if ($("r-time-lbl")) $("r-time-lbl").textContent = "버틴 시간";
-      $("r-title").textContent = TM ? (win ? "우리 팀 승리!" : st.teamPlace[f.team] != null ? `우리 팀 ${tp}위` : f.alive ? "아직 경기 중" : "나는 탈락 · 동료는 싸우는 중") : win ? "마지막 한 사람!" : f.alive ? "아직 경기 중" : "탈락";
+      $("r-title").textContent = TM ? (win ? "우리 팀 승리!" : st.teamPlace[f.team] != null ? "우리 팀 탈락" : f.alive ? "아직 경기 중" : "나는 탈락 · 동료는 싸우는 중") : win ? "마지막 한 사람!" : f.alive ? "아직 경기 중" : "탈락";
       const place = f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;
       $("r-place").innerHTML = TM ? `${tp}위 <small>/ ${nTeams}팀</small>` : `${place}위 <small>/ ${st.fighters.length}</small>`;
       let rt = $("r-team"); if (!rt) { rt = document.createElement("div"); rt.id = "r-team"; $("r-by").insertAdjacentElement("beforebegin", rt); }
