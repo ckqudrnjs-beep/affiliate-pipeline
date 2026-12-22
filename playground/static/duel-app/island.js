@@ -4435,23 +4435,17 @@ vec3 sbForm(vec3 c, vec3 c0) {
     parent.add(root);
     return root;
   }
-  const FORE = { x: 0.004, y: -0.029, al: [0.66, -0.2, -0.72], pa: [0.4, 0.92, 0.05] };   // 왼손 받침: 총 단면 가운데·밑면에서 떨어진 자리, 손가락 방향, 손바닥이 보는 쪽
-  // 총 그룹 안 좌표로 z 근처 단면의 [왼쪽 x, 오른쪽 x, 밑 y, 위 y]
-  function gunBox(g, z, hz) {
-    const b = [9, -9, 9, -9], p = new THREE.Vector3(), q = new THREE.Vector3(), m = new THREE.Matrix4(); g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert();
-    const put = v => { if (v.x < b[0]) b[0] = v.x; if (v.x > b[1]) b[1] = v.x; if (v.y < b[2]) b[2] = v.y; if (v.y > b[3]) b[3] = v.y; };
-    g.traverse(o => {
-      if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
-      const a = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : a.count; m.copy(inv).multiply(o.matrixWorld);
-      const at = i => p.fromBufferAttribute(a, ix ? ix.getX(i) : i).applyMatrix4(m);
-      for (let i = 0; i + 2 < n; i += 3) for (let k = 0; k < 3; k++) {   // 긴 면은 꼭짓점이 멀리 있으므로 모서리가 단면을 지나는 점도 잼
-        at(i + (k + 1) % 3); q.copy(p); at(i + k);
-        if (Math.abs(p.z - z) < hz) put(p);
-        if ((p.z - z) * (q.z - z) < 0) put(p.lerp(q, (z - p.z) / (q.z - p.z)));
-      }
-    });
-    return b[1] > b[0] ? b : null;
-  }
+  // 12/22 BK '총열에 손이 왜 완벽하게 안 붙지?': 손가락 각도 하나를 여섯 총이 같이 쓰니 손끝만 닿고 손바닥이 떴음 → 총마다 표면을 재서 맞춘 값.
+  // p = 쥐는 자리, al = 손가락 방향, pa = 손바닥이 보는 쪽, f = 손가락 넷의 마디 굽힘, tr = 엄지 세 마디. 총 모양이 바뀌면 tools/isle_grip_fit.mjs 로 다시 잼
+  const LEFT_GRIP = {
+    rifle: { p: [0.0393, -0.0045, -0.3145], al: [0.824, -0.301, -0.479], pa: [0.343, 0.939, 0], f: [[1.23, 0.12, 1.08], [1.45, 0.28, 0.54], [1.45, 0.56, 0.08], [1.45, 0.6, 0.08]], tr: [[0.2, -0.9, 0], [0.2, -0.2, 0], [0, -0.1, 0]] },
+    smg: { p: [0.0415, 0.0167, -0.2013], al: [0.921, -0.187, -0.343], pa: [0.199, 0.98, 0], f: [[1.39, 0.52, 0.08], [1.45, 0.68, 0.08], [1.45, 0.72, 0.08], [1.45, 0.7, 0.08]], tr: [[-0.1, 0.6, 0], [0.7, -0.5, 0], [0.6, -0.25, 0]] },
+    battle: { p: [0.0372, 0.0095, -0.285], al: [0.824, -0.301, -0.479], pa: [0.343, 0.939, 0], f: [[1.19, 0.12, 1.1], [1.45, 0.12, 1.1], [1.45, 0.58, 0.08], [1.45, 0.64, 0.08]], tr: [[0.2, -0.9, 0], [0, -0.1, 0], [0, -0.05, 0]] },
+    carbine: { p: [0.0492, -0.1326, -0.2098], al: [0.78, -0.158, -0.605], pa: [0.199, 0.98, 0], f: [[1.45, 0.52, 0.08], [1.45, 0.74, 0.08], [1.45, 1.04, 0.08], [1.45, 1.54, 0.08]], tr: [[0.5, -0.1, 0], [0.7, -0.3, 0], [0.1, -0.15, 0]] },
+    shotgun: { p: [0.0413, -0.0151, -0.3195], al: [0.921, -0.187, -0.343], pa: [0.199, 0.98, 0], f: [[1.37, 0.12, 1.1], [1.45, 0.6, 0.38], [1.45, 0.72, 0.08], [1.45, 0.58, 0.08]], tr: [[-0.2, -0.9, 0], [0.4, -0.3, 0], [0, -0.15, 0]] },
+    sniper: { p: [0.0664, -0.1028, -0.3651], al: [0.921, -0.187, -0.343], pa: [0.199, 0.98, 0], f: [[1.27, 0.12, 1.1], [1.45, 0.4, 0.08], [1.45, 0.5, 0.08], [1.45, 0.5, 0.08]], tr: [[-0.1, -0.5, 0], [0.6, -0.4, 0], [0, -0.2, 0]] },
+  };
+  for (const id of Object.keys(LEFT_GRIP)) HAND_POSE["fore_" + id] = { f: LEFT_GRIP[id].f, tr: LEFT_GRIP[id].tr, sp: HAND_POSE.fore.sp };
   // 기존 모델의 팔(남색)은 떼고, 손이 있던 자리에 우리 팔을 붙임. 총구 끝은 실제 총 끝 꼭짓점으로 계산
   function rebuildArms(g, id) {
     const old = [];
@@ -4485,10 +4479,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (hd.left && HANDGUN[id]) { const rh = hands.find(o => !o.left); if (rh) { h.copy(rh.hand).add(new THREE.Vector3(-0.006, -0.006, -0.008)); e.copy(h).add(new THREE.Vector3(-0.12, -0.2, 0.2)); } }   // 권총: 왼손이 오른손 아래를 받치는 두 손 자세
       if (getFpRig()) {   // 뼈대 팔: 손 자리에 표식만 두고, 매 프레임 진짜 팔이 이 표식을 잡음
         const pg = hd.left && HANDGUN[id];
-        if (hd.left && !pg) {   // 12/22 BK '왼쪽 총을 잡은 손모양이 이상해': 주먹이 총 옆에 떠 있었음 → 그 자리 총 단면을 재서 바로 밑에 손바닥을 대고, 손가락은 비스듬히 밑을 지나 오른쪽을 감고 엄지는 왼쪽 옆면을 따라 앞으로
-          const b = gunBox(g, h.z, 0.03); if (b) { h.x = (b[0] + b[1]) / 2 + FORE.x; h.y = (fo && Math.abs(b[2] - fo.y) > 0.03 ? fo.y : b[2]) + FORE.y; }   // 덮개 자리를 아는 총은 탄창·방아쇠울 밑을 재지 않게
-          ikMark(g, "L", h, FORE.al, FORE.pa, "fore"); continue;
-        }
+        const lg = hd.left && !pg && LEFT_GRIP[id];
+        if (lg) { ikMark(g, "L", h.set(...lg.p), lg.al, lg.pa, "fore_" + id); continue; }
         ikMark(g, hd.left ? "L" : "R", h, hd.left ? (pg ? [0.15, 0.25, -1] : [1, 0.12, -0.3]) : [-0.12, 0.12, -1], hd.left ? (pg ? [1, 0.2, 0.15] : [-0.12, 1, 0]) : [-1, 0, -0.12], hd.left ? (pg ? "wrap" : "fore") : "trig");
         continue;
       }
@@ -5071,7 +5063,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
         if (ACT.cueShell !== i && t >= 0.55) { ACT.cueShell = i; const A = AUD(); A && A.foley && A.foley("shell"); }
       } else { const t = (u - a1) / (1 - a1); lp = trk(t, [[0, LOW], [0.3, L0], [0.45, v3(L0, [0, 0, info.pump ? info.pump.slide : 0.07])], [0.62, L0]]); }
       if (u < a1 && u >= a0) { mkSet(L, lp, la, lpm, w); } else mkSet(L, lp, Lal, Lpl, w);
-      if (shell && L && w > 0.5) propOn("shell", L.o, 0, 0.012, -0.012);
+      if (shell && L && w > 0.5) { L.pose = "mag"; propOn("shell", L.o, 0, 0.012, -0.012); }   // 산탄 한 발은 손가락을 오므려 쥠
       if (bolt && info.pump && u > a1) bolt.position.z = (lp[2] - L0[2]) * w;
       pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.1, [0.2, 0.1, -0.85, -0.06, 0.07, -0.02]], [0.84, [0.2, 0.1, -0.85, -0.06, 0.07, -0.02]], [0.9, [0.05, 0, 0, 0, 0, 0]], [1, [0, 0, 0, 0, 0, 0]]]);
       if (u > a0 && u < a1) { const t = ((u - a0) % span) / span; pose[0] += 0.025 * Math.sin(Math.min(1, Math.max(0, (t - 0.55) / 0.15)) * Math.PI); }
