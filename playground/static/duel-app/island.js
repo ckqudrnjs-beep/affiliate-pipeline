@@ -3122,11 +3122,25 @@ float clRough(float r0) {
     hd.scale.multiplyScalar(K); hip.parent.scale.multiplyScalar(k);
     G.updateMatrixWorld(true);
   }
+  // 12/22 2차(장화·장갑·살·헬멧·무릎 보호대): 모델 그림이 단색 칠(장화·장갑 = 검붉은 한 색, 살 = 진한 살구색)이라 장난감처럼 보였다 → 쉬는 자세 좌표로 부위를 나눠
+  //  장화 = 무광 갈색 가죽 + 아래쪽 흙먼지 + 검은 고무 밑창·테두리 선 + 앞코 덧댐 + 목 패딩, 장갑 = 손등 천(회갈색)·손바닥/손끝 어두운 덧댐·너클 보호대·손목 띠,
+  //  살 = 채도·광택 낮춤 + 턱 그늘, 헬멧 = 아래 테두리 그늘·고무 띠·덮개 이음선, 무릎 = 군복색을 어둡게 누른 보호대(가운데 밝고 가장자리 그늘) + 뒤 끈. 볼록한 모서리는 닳아 밝게, 오목한 곳은 때(aClC).
+  //  전부 색 계산뿐(삼각형·그리기 호출·무늬 읽기 +0), 거리와 무관(12~30m 에서도 남음). sbR = 거칠기 덮어쓰기(장화·장갑 번들거림 없앰).
   const SB_GLSL = `uniform vec4 uSbL; varying vec3 vSbN;
+float sbR = -1.0;
 vec3 sbForm(vec3 c, vec3 c0) {
   float h = (dot(vSkP, uSkUp) - uSkBox.x) * uSkBox.y;
   vec3 n = normalize(vSbN);
   float ny = dot(n, uSkUp), nl = dot(n, uSbL.xyz), dl = (dot(vSkP, uSbL.xyz) - uSbL.w) * uSkBox.y, inw = -sign(dl) * nl, al = abs(dl);
+  vec3 fA = cross(uSbL.xyz, uSkUp); float pf = dot(vSkP, fA) * uSkBox.y, nf = dot(n, fA);
+  const vec3 LW = vec3(0.2126, 0.7152, 0.0722);
+  float l0 = dot(c0, LW), km = clamp(dot(c, LW) / max(l0, 0.004), 0.45, 1.7);
+  float dk = 1.0 - smoothstep(0.03, 0.055, l0), skn = step(0.5, c0.r) * step(c0.g * 1.4, c0.r);
+  float grn = step(c0.r * 0.92, c0.g) * step(c0.b * 1.15, c0.g) * step(0.03, l0);
+  float cv = 0.0;
+#ifdef CL_CAV
+  cv = vClC;
+#endif
   float ao = 1.0 - 0.24 * clamp(-ny, 0.0, 1.0);
   float leg = 1.0 - smoothstep(0.45, 0.52, h);
   ao -= 0.40 * leg * smoothstep(0.05, 0.75, inw) * smoothstep(0.03, 0.10, h) * (0.55 + 0.45 * smoothstep(0.2, 0.46, h));
@@ -3135,16 +3149,87 @@ vec3 sbForm(vec3 c, vec3 c0) {
   ao -= 0.22 * tor * smoothstep(0.55, 0.95, abs(nl)) * (1.0 - smoothstep(0.085, 0.12, al));
   ao -= 0.14 * smoothstep(0.10, 0.14, al) * clamp(-ny, 0.0, 1.0);
   ao *= 0.86 + 0.14 * smoothstep(0.0, 0.42, h);
-  float fz = smoothstep(0.80, 0.815, h) * (1.0 - smoothstep(uSkHel + 0.004, uSkHel + 0.012, h));
+  if (h < 0.19 && dk > 0.01) {   // ── 장화
+    float nz = skG(vSkP * uSkS * 24.0);
+    float so = max(1.0 - smoothstep(0.012, 0.016, h), smoothstep(0.55, 0.8, -ny) * (1.0 - smoothstep(0.02, 0.03, h)));
+    float dust = clamp((1.0 - smoothstep(0.014, 0.085, h)) * 0.50 + 0.15 * max(ny, 0.0) + 0.15 * nz + 0.03, 0.0, 0.7);
+    vec3 o = mix(vec3(0.040, 0.028, 0.020), vec3(0.190, 0.155, 0.110), dust);
+    float tc = smoothstep(0.044, 0.047, pf) * (1.0 - smoothstep(0.052, 0.060, h));
+    o *= 1.0 - 0.30 * tc;
+    o *= 1.0 - 0.60 * (1.0 - smoothstep(0.0, 0.0035, abs(pf - 0.0445))) * (1.0 - smoothstep(0.045, 0.06, h)) * step(0.016, h);
+    float cf = smoothstep(0.112, 0.118, h);
+    o = mix(o, vec3(0.090, 0.073, 0.054) * (0.70 + 0.6 * smoothstep(0.116, 0.146, h)), cf * 0.85);
+    o *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.004, abs(h - 0.114)));
+    o = mix(o, o * 1.9 + vec3(0.03, 0.026, 0.02), clamp(-cv * 1.6 - 0.15, 0.0, 1.0) * 0.75);
+    o *= 1.0 - 0.45 * clamp(cv * 1.4, 0.0, 1.0);
+    o = mix(o, vec3(0.105, 0.085, 0.06), smoothstep(0.016, 0.018, h) * (1.0 - smoothstep(0.022, 0.026, h)) * 0.55);
+    o = mix(o, vec3(0.013, 0.013, 0.014) * (0.75 + 0.5 * step(0.5, fract(pf * 62.0))), so);
+    o *= km;
+    c = mix(c, o, dk); sbR = mix(0.84, 0.95, so);
+  } else if (dk > 0.01 && al > 0.185 && h > 0.36 && h < 0.535) {   // ── 장갑
+    float s = (al - 0.208) * 0.42 + (0.512 - h) * 0.91, bk = smoothstep(-0.15, 0.4, sign(dl) * nl + 0.35 * nf);
+    vec3 o = mix(vec3(0.030, 0.028, 0.026), vec3(0.185, 0.158, 0.112) * (0.9 + 0.12 * skG(vSkP * uSkS * 60.0)), bk);
+    o = mix(o, vec3(0.028, 0.027, 0.026), smoothstep(0.108, 0.126, s) * 0.85);
+    float kp = smoothstep(0.052, 0.057, s) * (1.0 - smoothstep(0.078, 0.083, s)) * smoothstep(0.25, 0.6, bk);
+    o = mix(o, vec3(0.020, 0.020, 0.021) * (0.8 + 1.3 * smoothstep(0.058, 0.072, s)), kp);
+    float cu = 1.0 - smoothstep(0.024, 0.029, s);
+    o = mix(o, vec3(0.062, 0.058, 0.046) * (0.75 + 0.6 * smoothstep(-0.005, 0.024, s)), cu);
+    o *= 1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.0035, abs(s - 0.0265)));
+    o *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.003, abs(s - 0.011))) * cu;
+    o = mix(o, o * 1.5 + vec3(0.012), clamp(-cv * 1.5 - 0.2, 0.0, 1.0) * 0.6);
+    o *= (1.0 - 0.55 * clamp(cv * 1.5, 0.0, 1.0)) * km;
+    c = mix(c, o, dk); sbR = 0.9;
+  }
+  if (skn > 0.5) {   // ── 살(팔·목·얼굴): 살구색 플라스틱 → 탁한 살색, 무광
+    float lum = dot(c, LW);
+    c = mix(c, lum * vec3(1.20, 0.95, 0.80), 0.50) * (0.86 + 0.05 * skG(vSkP * uSkS * 34.0));
+    c *= 1.0 - 0.30 * clamp(cv * 1.4, 0.0, 1.0);
+    sbR = 0.80;
+  }
+  float kz = (1.0 - smoothstep(0.03, 0.045, abs(h - 0.300))) * grn * step(al, 0.19);
+  if (kz > 0.001) {   // ── 무릎 보호대(군복색을 어둡고 탁하게 → 어떤 꾸미기에도 어울림)
+    float ex = (h - 0.300) / 0.034, ey = (1.0 - nf) / 0.58, e = ex * ex + ey * ey;
+    float pad = (1.0 - smoothstep(0.80, 1.0, e)) * step(0.0, nf);
+    float lum = dot(c, LW);
+    vec3 pc = mix(vec3(lum), c, 0.45) * (0.34 + 0.34 * (1.0 - smoothstep(0.0, 0.7, e))) + vec3(0.006);
+    pc *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.10, abs(ex)));
+    c = mix(c, pc, pad);
+    c *= 1.0 - 0.34 * smoothstep(0.80, 1.0, e) * (1.0 - smoothstep(1.0, 1.55, e)) * step(0.0, nf);
+    float stp = (1.0 - smoothstep(0.004, 0.007, abs(abs(h - 0.300) - 0.017))) * (1.0 - pad) * (1.0 - smoothstep(0.75, 1.0, e) * step(0.0, nf));
+    c *= 1.0 - 0.42 * stp;
+  }
+  float fz = smoothstep(0.80, 0.815, h) * (1.0 - smoothstep(uSkHel + 0.043, uSkHel + 0.051, h)) * (1.0 - grn * smoothstep(uSkHel + 0.004, uSkHel + 0.012, h));
   if (fz > 0.001) {
-    float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-    float wht = smoothstep(0.30, 0.52, min(c0.r, min(c0.g, c0.b)));
-    float skn = step(0.5, c0.r) * step(c0.g * 1.4, c0.r);
-    vec3 o = mix(c, vec3(lum) * vec3(1.06, 0.97, 0.90), 0.22 * skn);
-    o = mix(o, vec3(0.50, 0.33, 0.25), wht * 0.88);
-    o = mix(o, vec3(0.30, 0.20, 0.15), (1.0 - smoothstep(0.015, 0.09, dot(c0, vec3(0.2126, 0.7152, 0.0722)))) * smoothstep(0.835, 0.85, h) * 0.45);
-    o *= 1.0 - 0.52 * smoothstep(uSkHel - 0.050, uSkHel + 0.004, h);
+    float mn = min(c0.r, min(c0.g, c0.b)), wht = smoothstep(0.14, 0.30, mn) * (1.0 - smoothstep(0.2, 0.4, max(c0.r, max(c0.g, c0.b)) - mn));
+    vec3 o = mix(c, vec3(0.27, 0.185, 0.145), wht * 0.92);
+    o = mix(o, vec3(0.26, 0.18, 0.14), (1.0 - smoothstep(0.015, 0.09, l0)) * smoothstep(0.835, 0.85, h) * 0.5);
+    float br = step(c0.g * 1.35, c0.r) * (1.0 - step(0.5, c0.r)) * step(0.02, l0);
+    o = mix(o, vec3(dot(o, LW)) * vec3(0.62, 0.52, 0.45), br * 0.7);
+    o *= 1.0 - 0.16 * skn * smoothstep(0.35, 0.95, abs(nl));
+    o *= 1.0 - 0.22 * (1.0 - smoothstep(0.012, 0.024, abs(h - 0.893))) * smoothstep(0.02, 0.05, pf);
+    o = mix(o, o * vec3(0.80, 0.82, 0.86), skn * (1.0 - smoothstep(0.826, 0.850, h)) * smoothstep(-0.2, 0.3, nf) * 0.55);
+    o *= 1.0 - 0.48 * smoothstep(uSkHel - 0.055, uSkHel + 0.004, h);
     c = mix(c, o, fz);
+  }
+  if (h > uSkHel && grn > 0.5) {   // ── 헬멧: 아래 테두리 말린 그늘 + 고무 띠 + 덮개 이음선·얼룩(표지·글씨 없음)
+    float hh = h - uSkHel - 0.017;
+    float k = 1.0 - 0.34 * (1.0 - smoothstep(0.002, 0.012, hh));
+    float bd = smoothstep(0.034, 0.037, hh) * (1.0 - smoothstep(0.049, 0.052, hh));
+    k *= 1.0 - bd * (0.50 - 0.26 * smoothstep(0.037, 0.050, hh));
+    k *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.004, abs(hh - 0.0325)));
+    float sm = min(abs(dl), abs(pf - 0.012));
+    k *= 1.0 - 0.26 * (1.0 - smoothstep(0.0015, 0.0045, sm)) * (1.0 - bd) * smoothstep(0.052, 0.06, hh);
+    k *= 0.93 + 0.11 * skG(vSkP * uSkS * 17.0);
+    if (uHelPat < 7.5 || uHelPat > 8.5) {   // 위장 그물(마름모 눈 약 2.5cm): 가까이서는 그물코, 멀면 고르게 살짝 어두움(자글거림 없음). 금테 헬멧은 뺌
+      float q = abs(nl) > abs(nf) ? pf : dl, u1 = (q + h) * 74.0, u2 = (q - h) * 74.0, nt = 0.0, fd = 0.0;
+#if __VERSION__ >= 300
+      float w1 = fwidth(u1), w2 = fwidth(u2);
+      nt = max(smoothstep(0.38 - w1, 0.38 + w1, abs(fract(u1) - 0.5)), smoothstep(0.38 - w2, 0.38 + w2, abs(fract(u2) - 0.5)));
+      fd = smoothstep(0.22, 0.55, max(w1, w2));
+#endif
+      k *= 1.0 - (1.0 - bd) * smoothstep(0.004, 0.012, hh) * mix(0.30 * nt, 0.11, fd);
+    }
+    c *= k;
   }
   return c * clamp(ao, 0.3, 1.0);
 }
@@ -3164,7 +3249,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
     sh.fragmentShader = sh.fragmentShader
       .replace("void main() {", SB_GLSL + "void main() {")
       .replace("float skMetM = 0.0;", "vec3 sbC0 = diffuseColor.rgb; float skMetM = 0.0;")
-      .replace(CL_SKIN_KEY, CL_SKIN_KEY + " diffuseColor.rgb = sbForm(diffuseColor.rgb, sbC0);");
+      .replace(CL_SKIN_KEY, CL_SKIN_KEY + " diffuseColor.rgb = sbForm(diffuseColor.rgb, sbC0);")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nif (sbR >= 0.0) roughnessFactor = sbR;");
   }
   function dressMeshy(rig, id, bandHex, f) {
     const model = rig.group.children[0], G = rig.group;
@@ -3209,7 +3295,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       if (!m.normalMap) { m.normalMap = soldierClothNorm(); m.normalScale = new THREE.Vector2(0.55, 0.55); }   // 12/19 군복 천 주름·봉제선 법선맵(삼각형 +0)
       if (envMap && fMet) { m.envMap = envMap; m.envMapIntensity = 1.15; }
       m.onBeforeCompile = sh => { skinShader(sh, skU); soldierFormHook(sh, sbU); sh.uniforms.uRim = rimU; sh.uniforms.uLift = liftU; sh.uniforms.uRimC = RIM_C; sh.uniforms.uTop = rigTop(rimU); sh.fragmentShader = "uniform float uRim; uniform float uLift; uniform vec3 uRimC; uniform float uTop;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", "{ float frn = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0); outgoingLight += uRimC * frn * 0.32 * uRim + vec3(1.0, 0.97, 0.9) * frn * 0.35 * clamp((uRim - 1.0) / 1.2, 0.0, 1.0) + diffuseColor.rgb * uLift + vec3(1.0, 0.96, 0.88) * pow(clamp(normalize(normal).y, 0.0, 1.0), 2.0) * uTop; }\n#include <opaque_fragment>"); };
-      m.customProgramCacheKey = () => "soldierRimMskV4" + (sbU ? "|form1" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
+      m.customProgramCacheKey = () => "soldierRimMskV4" + (sbU ? "|form2" : "");   // r1(12/16): 밝은 테두리 빛 + 금속 군복 반짝임(은·금)
       o.material = m; o.castShadow = true; o.frustumCulled = false;
       if (o.isSkinnedMesh) ref = o;
     });
@@ -3253,6 +3339,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const A = MESHY_AIM;
       rig.weaponAnchor.position.set(_v.x + A.gx + 0.03 * ready, _v.y + A.gy - (rlOn ? 0.04 : 0), _v.z + A.gz - (kick || 0) * 0.12);
       rig.weaponAnchor.rotation.set(-(kick || 0) * 0.3 + 0.5 * ready + (rlOn ? 0.25 : 0), Math.PI - 0.38 * ready + (rlOn ? 0.32 : 0), rlOn ? 0.45 + rlP * 0.12 : 0);
+      if (rig.pack) { if (rig.sit) rig.pack.visible = false; else if (!rig.pack.visible && !rig.lodFar) rig.pack.visible = true; }   // 12/22 2차: 차에 앉으면 등짐이 등받이·뒷사람을 뚫어 숨김(내리면 다시)
       if (rig.sit) sitBones(G, T, rig.sit);   // 차에 앉음: 다리를 앞으로 접고(허벅지 수평·종아리 아래) 운전하면 두 손을 앞으로
       if (hitT > 0) { hitT = Math.max(0, hitT - dt); const k = (hitT / 0.2) ** 2 * 0.45; for (const m of mats) { m.emissive.setHex(0xff6a5a); m.emissiveIntensity = k; } if (hitT === 0) for (const m of mats) { m.emissive.setHex(0x000000); m.emissiveIntensity = 0; } }
     };
@@ -3263,7 +3350,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 총 든 팔 보정(라디안·m): 윗팔을 몸 가로축으로 내리는 각도, 총 위치 덧셈
   const MESHY_AIM = { r: 0.62, r0: 0.1, l: 0.5, l0: 0.1, gx: 0, gy: 0.02, gz: 0.06 };
   const MESHY_BAND = { at: 0.3, w: 0.04 };   // 윗팔 길이의 몇 % 자리, 띠 폭(m)
-  let _clothN = null;
+  let _clothN = null, _hipMat = null;
   function soldierClothNorm() {
     if (_clothN) return _clothN;
     const c = document.createElement("canvas"); c.width = c.height = 256;
@@ -3305,50 +3392,73 @@ vec3 sbForm(vec3 c, vec3 c0) {
       m.position.copy(a).addScaledVector(ax, at * len); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), ax);
       body.add(m); m.updateMatrixWorld(true); ua.attach(m); made.push(m);
     }
-    // 12/19 병사 장비 세부(허리 탄띠·주머니·군화 밑창, PC 전용 → 폰 낮은 화질 삼각형 수 +0)
-    if (!LIGHT && T.Hips) {
-      const pouchM = new THREE.MeshStandardMaterial({ color: "#3b3c28", roughness: 0.88, metalness: 0.04 });
-      const bootM = new THREE.MeshStandardMaterial({ color: "#201a14", roughness: 0.82, metalness: 0.06 });
-      const hp = T.Hips.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
-      const addG = (geo, mat, x, y, z, bone, ry = 0) => {
-        const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.castShadow = false;
-        body.add(m); m.updateMatrixWorld(true); bone.attach(m); made.push(m);
+    // 12/19 병사 장비 세부(허리 탄띠·주머니, PC 전용 → 폰 낮은 화질 삼각형 수 +0)
+    // 12/22 2차: 단색 상자 넷(그리기 4번)을 꼭짓점 색으로 아래쪽을 어둡게 한 조각 하나로 합침(그리기 1번). 군화 밑창 상자 둘은 없앰 — 밑창·앞코는 몸 셰이더(sbForm)가 그려 발이 굽 높은 나막신처럼 보이던 것이 사라짐.
+    const BU = window.THREE_EXT && window.THREE_EXT.BufferGeometryUtils;
+    if (!LIGHT && T.Hips && BU) {
+      const hp = T.Hips.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv), parts = [], col = new THREE.Color();
+      const addB = (w, h, d, hex, x, y, z, ry = 0) => {
+        const b = new THREE.BoxGeometry(w, h, d), g = b.toNonIndexed(); b.dispose(); g.deleteAttribute("uv");
+        const P = g.attributes.position, n = P.count, arr = new Float32Array(n * 3); col.set(hex);
+        for (let i = 0; i < n; i++) { const k = 0.58 + 0.42 * (P.getY(i) / h + 0.5); arr[i * 3] = col.r * k; arr[i * 3 + 1] = col.g * k; arr[i * 3 + 2] = col.b * k; }
+        g.setAttribute("color", new THREE.BufferAttribute(arr, 3)); if (ry) g.rotateY(ry); g.translate(x, y, z); parts.push(g);
       };
-      addG(new THREE.BoxGeometry(0.32, 0.045, 0.22), bootM, hp.x, hp.y + 0.02, hp.z, T.Hips);
-      for (const sx of [-1, 1]) addG(new THREE.BoxGeometry(0.075, 0.105, 0.048), pouchM, hp.x + sx * 0.105, hp.y + 0.015, hp.z + 0.118, T.Hips, sx * -0.25);
-      addG(new THREE.BoxGeometry(0.055, 0.095, 0.075), pouchM, hp.x + 0.17, hp.y + 0.01, hp.z - 0.01, T.Hips);
-      for (const s of ["Left", "Right"]) {
-        const ft = T[s + "Foot"]; if (!ft) continue;
-        const fp = ft.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
-        addG(new THREE.BoxGeometry(0.095, 0.042, 0.18), bootM, fp.x, Math.max(0.022, fp.y - 0.03), fp.z + 0.03, ft);
-      }
+      addB(0.32, 0.045, 0.22, "#2b241c", hp.x, hp.y + 0.02, hp.z);
+      for (const sx of [-1, 1]) addB(0.075, 0.105, 0.048, "#4d4e35", hp.x + sx * 0.105, hp.y + 0.015, hp.z + 0.118, sx * -0.25);
+      addB(0.055, 0.095, 0.075, "#4d4e35", hp.x + 0.17, hp.y + 0.01, hp.z - 0.01);
+      const m = new THREE.Mesh(BU.mergeGeometries(parts), _hipMat || (_hipMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.03 })));
+      for (const g of parts) g.dispose();
+      body.add(m); m.updateMatrixWorld(true); T.Hips.attach(m); made.push(m);
     }
     for (const m of made) m.castShadow = false;   // 뼈에 바로 붙임(양자화 파일에선 skinGear 합치기가 자리를 못 잡음) · 그림자 없음
     return made;
   }
   // 12/18 방탄복 보이기: 방탄 수치 > 0 일 때만 가슴·등 방탄판 조끼 표시(깨지면 숨김). 기하·재질 공유, 그리기 1회, 그림자 없음
+  // 12/22 2차: 파란 상자 → 어두운 회녹색 천 방탄판 조끼(가상의 평범한 모양, 표지 없음). 앞·뒤 판 주머니는 가운데가 도톰한 둥근 면, 탄창 주머니 셋·가로 끈·옆구리 띠·옆 주머니·어깨끈·어깨 덧댐.
+  //  조각마다 꼭짓점 색으로 아래·몸 쪽을 어둡게(틈새 그늘) → 단색 상자가 아니라 덩어리로 읽힘. 어느 군복 위에서도 가슴이 어둡고 두꺼워져 10m 에서 '방탄 있음'이 보임. 삼각형 72 → 220.
   let _vestGeo = null, _vestMat = null;
   function getArmorVestParts() {
     if (_vestGeo) return { geo: _vestGeo, mat: _vestMat };
-    const parts = [];
-    const addP = (w, h, d, x, y, z, rx, col) => {
-      const g = new THREE.BoxGeometry(w, h, d);
-      if (rx) g.rotateX(rx);
-      g.translate(x, y, z);
-      const n = g.attributes.position.count, arr = new Float32Array(n * 3), c = new THREE.Color(col);
-      for (let i = 0; i < n; i++) { arr[i * 3] = c.r; arr[i * 3 + 1] = c.g; arr[i * 3 + 2] = c.b; }
-      g.setAttribute("color", new THREE.BufferAttribute(arr, 3));
-      parts.push(g.index ? g.toNonIndexed() : g);
+    const U = window.THREE_EXT.BufferGeometryUtils, parts = [], col = new THREE.Color();
+    // o: rx 기울기 · tp 위쪽 너비 배율 · bg 바깥 면 가운데 도톰하게(m, z 방향) · sm 둥근 면 · k0 아래 밝기 · zi 몸 쪽 밝기
+    const addP = (w, h, d, x, y, z, hex, o = {}) => {
+      let g = new THREE.BoxGeometry(w, h, d, o.bg ? 2 : 1, o.bg ? 2 : 1, 1);
+      const P = g.attributes.position, sz = Math.sign(z) || 1;
+      for (let i = 0; i < P.count; i++) {
+        let px = P.getX(i), py = P.getY(i), pz = P.getZ(i);
+        if (o.tp) px *= 1 + (o.tp - 1) * (py / h + 0.5);
+        if (o.bg && Math.abs(px) < 1e-4 && Math.abs(py) < 1e-4 && pz * sz > 0) pz += o.bg * sz;
+        P.setXYZ(i, px, py, pz);
+      }
+      if (o.sm) { g.deleteAttribute("normal"); g.deleteAttribute("uv"); const m = U.mergeVertices(g, 1e-4); g.dispose(); g = m; g.computeVertexNormals(); }
+      const ng = g.index ? g.toNonIndexed() : g; if (ng !== g) g.dispose();
+      for (const k of Object.keys(ng.attributes)) if (k !== "position" && k !== "normal") ng.deleteAttribute(k);
+      if (!o.sm) ng.computeVertexNormals();
+      const Q = ng.attributes.position, n = Q.count, arr = new Float32Array(n * 3), k0 = o.k0 == null ? 0.6 : o.k0, zi = o.zi == null ? 0.78 : o.zi; col.set(hex);
+      for (let i = 0; i < n; i++) {
+        const t = Q.getY(i) / h + 0.5, tz = d > 1e-4 ? Q.getZ(i) * sz / d + 0.5 : 1, k = (k0 + (1 - k0) * Math.min(1, Math.max(0, t))) * (zi + (1 - zi) * Math.min(1, Math.max(0, tz)));
+        arr[i * 3] = col.r * k; arr[i * 3 + 1] = col.g * k; arr[i * 3 + 2] = col.b * k;
+      }
+      ng.setAttribute("color", new THREE.BufferAttribute(arr, 3));
+      if (o.rx) ng.rotateX(o.rx);
+      ng.translate(x, y, z); parts.push(ng);
     };
-    addP(0.32, 0.34, 0.055, 0, 0.02, 0.135, 0.04, "#4a5e74");   // 앞 방탄판
-    addP(0.24, 0.11, 0.03, 0, -0.06, 0.168, 0, "#617b97");      // 앞 탄창 주머니
-    addP(0.30, 0.34, 0.05, 0, 0.02, -0.13, -0.04, "#425569");   // 뒤 방탄판
-    addP(0.065, 0.05, 0.28, -0.11, 0.20, 0, 0, "#3c4a58");      // 왼 어깨끈
-    addP(0.065, 0.05, 0.28, 0.11, 0.20, 0, 0, "#3c4a58");       // 오른 어깨끈
-    addP(0.37, 0.08, 0.25, 0, -0.11, 0, 0, "#3f5061");          // 옆구리 밴드
-    _vestGeo = window.THREE_EXT.BufferGeometryUtils.mergeGeometries(parts, false);
+    const C1 = "#5c6055", C2 = "#8d8667", C3 = "#383b34", C4 = "#77796b";   // 판 주머니 회녹색 · 탄창 주머니 모래빛(어두운 군복 위에서도 띠로 보임) · 끈 · 덧판
+    addP(0.300, 0.330, 0.050, 0, 0.030, 0.134, C1, { rx: 0.04, tp: 0.84, bg: 0.016, sm: 1, k0: 0.7 });     // 앞 방탄판 주머니
+    addP(0.170, 0.075, 0.012, 0, 0.118, 0.170, C4, { rx: 0.04, k0: 0.8 });                                  // 앞 위 덧판
+    for (const sx of [-1, 0, 1]) addP(0.074, 0.122, 0.040, sx * 0.084, -0.062, 0.176, C2, { tp: 1.06, k0: 0.5 });   // 탄창 주머니 셋
+    addP(0.262, 0.016, 0.008, 0, -0.030, 0.198, C3, { k0: 0.85 });                                           // 주머니 가로 끈
+    addP(0.376, 0.110, 0.236, 0, -0.085, 0, C3, { k0: 0.62, zi: 1 });                                        // 옆구리 띠
+    for (const sx of [-1, 1]) addP(0.042, 0.098, 0.092, sx * 0.199, -0.085, 0.006, C2, { k0: 0.5, zi: 1 }); // 옆 주머니
+    for (const sx of [-1, 1]) {
+      addP(0.058, 0.030, 0.262, sx * 0.108, 0.196, 0, C3, { k0: 0.7, zi: 1 });                               // 어깨끈
+      addP(0.072, 0.020, 0.116, sx * 0.108, 0.212, -0.004, C1, { k0: 0.75, zi: 1 });                         // 어깨 덧댐
+    }
+    addP(0.290, 0.330, 0.046, 0, 0.030, -0.128, C1, { rx: -0.04, tp: 0.86, bg: 0.012, sm: 1, k0: 0.7 });    // 뒤 방탄판 주머니
+    addP(0.070, 0.022, 0.020, 0, 0.196, -0.142, C3, { k0: 0.8 });                                            // 끌 손잡이
+    _vestGeo = U.mergeGeometries(parts, false);
     for (const p of parts) p.dispose();
-    _vestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.22 });
+    _vestMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
     return { geo: _vestGeo, mat: _vestMat };
   }
   // 12/22 등짐: 등에 멘 작은 배낭 + 위에 만 모포 + 옆 주머니 + 수통(가상의 평범한 보병 장구, 표지·글씨 없음). 옆·뒤 윤곽이 '맨몸 인형'에서 '짐 진 보병'으로.
@@ -3368,8 +3478,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const box = (w, h, d, x, y, z, hex, rx = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); fin(g, hex, y - h / 2, y + h / 2); };
       box(0.25, 0.29, 0.14, 0, -0.035, -0.19, "#77744c", 0.05);            // 배낭 몸통
       box(0.262, 0.10, 0.15, 0, 0.075, -0.194, "#858257", 0.05);           // 덮개
-      box(0.03, 0.12, 0.012, -0.06, 0.02, -0.268, "#40372a");              // 덮개 끈 2
-      box(0.03, 0.12, 0.012, 0.06, 0.02, -0.268, "#40372a");
+      for (const sx of [-1, 1]) {   // 12/22 2차: 덮개 끈 둘이 어두운 세로 막대라 뒤에서 '눈'처럼 보였음 → 밝은 천 끈을 길게 + 작은 조임쇠
+        box(0.026, 0.215, 0.014, sx * 0.062, -0.012, -0.268, "#a39b79", 0.05);
+        box(0.036, 0.024, 0.014, sx * 0.062, -0.058, -0.271, "#3a372d", 0.05);
+      }
       box(0.05, 0.13, 0.095, -0.15, -0.075, -0.185, "#6d6b45");            // 옆 주머니 2
       box(0.05, 0.13, 0.095, 0.15, -0.075, -0.185, "#6d6b45");
       { const g = new THREE.CylinderGeometry(0.052, 0.052, 0.33, 8, 1); g.rotateZ(Math.PI / 2); g.translate(0, 0.165, -0.185); fin(g, "#8f8a64", 0.113, 0.217); }   // 만 모포
