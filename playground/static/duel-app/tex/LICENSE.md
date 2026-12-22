@@ -43,3 +43,21 @@ License: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0
 | `/img/eightsome-key.jpg`, `/img/eightsome-poster.jpg`, `/og/eightsome.jpg` | 게임 페이지 대문 그림: 병사 셋과 밀물(포스터·공유 그림은 우리 글자 로고를 얹음) | 같음 |
 
 실제 인물·부대 표지·상표는 없다. 원본 PNG 는 저장소 밖(프로젝트 파일 5raksil-island/gpt-원본/)에 보관.
+
+## 12/23 추가: 식물 무늬 / Foliage textures — CC0 1.0
+
+에잇섬(island-world.js) 나무·덤불·귤나무·야자가 쓰는 무늬. 모두 Poly Haven(https://polyhaven.com) 자료이고 라이선스는 **CC0 1.0**. 2026-12-22 내려받아(1K·2K JPEG) 우리가 잎을 한 장씩 오려 가지 뭉치로 다시 엮고, 색은 '평균 대비 비율'만 남겨(색은 게임 안 꼭짓점 색이 정함) 한 장에 모았다. 파일 = 왼쪽 큰 그림 + 오른쪽 줄인 그림(멀리서 잎 덮는 넓이가 그대로이게 미리 구움), 위 절반 = 색, 아래 절반 = 뚫림.
+All source files come from Poly Haven (CC0 1.0 Universal). Leaves were cut out, re-composed into branch clusters, normalised to a colour ratio and packed with pre-baked, alpha-coverage-preserving mip levels (top half = colour, bottom half = alpha).
+
+| 파일 | 쓰는 곳 | Poly Haven asset | Authors |
+|---|---|---|---|
+| `leaf_1024.webp`(PC), `leaf_512.webp`(폰·약한 기기) | 넓은잎 나무·귤나무 잎, 속심 잎 바닥 | Island Tree 01 (`island_tree_01`) — leaves diff + alpha, https://polyhaven.com/a/island_tree_01 | Rob Tuytel, Rico Cilliers |
+| (같은 파일) | 둥근 잎 | Searsia Lucida (`searsia_lucida`) — diff + alpha, https://polyhaven.com/a/searsia_lucida | James Ray Cock, Jenelle van Heerden |
+| (같은 파일) | 덤불 손바닥 잎 | Pachira Aquatica 01 (`pachira_aquatica_01`) — leaves diff + alpha, https://polyhaven.com/a/pachira_aquatica_01 | Rob Tuytel, Rico Cilliers |
+| (같은 파일) | 덤불 길쭉한 큰 잎 | Anthurium Botany 01 (`anthurium_botany_01`) — diff + alpha, https://polyhaven.com/a/anthurium_botany_01 | Rob Tuytel, Rico Cilliers |
+| (같은 파일) | 덤불 깃꼴 잎 | Jacaranda Tree (`jacaranda_tree`) — leaves diff + alpha, https://polyhaven.com/a/jacaranda_tree | Rob Tuytel, Rico Cilliers |
+| (같은 파일) | 나무껍질 | Bark Willow (`bark_willow`) — diff, https://polyhaven.com/a/bark_willow | Dario Barresi, Dimitrios Savva |
+| `palm_1024.webp`(PC), `palm_512.webp`(폰·약한 기기) | 야자 줄기 | Palm Tree Bark (`palm_tree_bark`) — diff, https://polyhaven.com/a/palm_tree_bark | Dimitrios Savva, Rico Cilliers |
+| (같은 파일) | 야자 깃꼴 잎 | 우리가 코드로 그림(사진 아님) | 5락실 |
+
+License: CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/legalcode
