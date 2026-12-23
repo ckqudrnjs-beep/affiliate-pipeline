@@ -65,13 +65,13 @@ body.scoping #center-msg small { display: inline; margin-left: 10px; font-size: 
 body.mob #crosshair .d { width: 2px; height: 2px; left: -1px; top: -1px; box-shadow: 0 0 1px rgba(0, 0, 0, .75); }   /* 12/22: 폰에서 가운데 흰 점과 그림자(지름 7px)가 40 m 적의 몸 너비를 통째로 가림 → 점 2px, 그림자 1px */
 #crosshair.fist i:not(.d) { opacity: .4; }
 #hitmark { position: absolute; left: 50%; top: 50%; width: 0; height: 0; opacity: 0; }
-#hitmark i { position: absolute; width: 11px; height: 2.5px; background: #fff; left: -5.5px; top: -1.25px; box-shadow: 0 0 3px rgba(0, 0, 0, .7); }
-#hitmark i:nth-child(1) { transform: rotate(45deg) translateX(10px); }
-#hitmark i:nth-child(2) { transform: rotate(135deg) translateX(10px); }
-#hitmark i:nth-child(3) { transform: rotate(225deg) translateX(10px); }
-#hitmark i:nth-child(4) { transform: rotate(315deg) translateX(10px); }
+#hitmark i { position: absolute; width: 9px; height: 2px; background: #fff; left: -4.5px; top: -1px; box-shadow: 0 0 3px rgba(0, 0, 0, .7); }
+#hitmark i:nth-child(1) { transform: rotate(45deg) translateX(15px); }
+#hitmark i:nth-child(2) { transform: rotate(135deg) translateX(15px); }
+#hitmark i:nth-child(3) { transform: rotate(225deg) translateX(15px); }
+#hitmark i:nth-child(4) { transform: rotate(315deg) translateX(15px); }
 #hitmark.head i { background: #ffd36b; }
-#hitmark.kill i { background: #ff6a4d; width: 15px; }
+#hitmark.kill i { background: #ff6a4d; width: 12px; left: -4.5px; }
 #dmg-layer, #tags, #hurt-layer { position: absolute; inset: 0; }
 .dmg { position: absolute; font-weight: 900; font-size: 18px; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); animation: dmgUp .75s ease-out forwards; }
 .dmg.head { color: #ffd36b; font-size: 22px; }
@@ -166,7 +166,7 @@ body.mob #speedo i { width: 84px; margin: 4px 0 0; }
 #tb-swap { right: 108px; bottom: 146px; width: 50px; height: 50px; }
 #tb-reload { right: 186px; bottom: 112px; width: 50px; height: 50px; }
 #tb-crouch { right: 186px; bottom: 40px; width: 50px; height: 50px; }
-#tb-use { right: 250px; bottom: 76px; width: 60px; height: 60px; background: rgba(243, 226, 184, .55); color: var(--ink); }
+#tb-use { right: 180px; bottom: 178px; width: 60px; height: 60px; background: rgba(243, 226, 184, .55); color: var(--ink); }
 /* 12/15 운전(폰): 오른쪽 아래 '가속'(누르고 있기)·'멈춤'(누르고 있기), '내리기'는 엄지 자리에서 떨어진 오른쪽 위(잘못 눌러 내리지 않게) */
 #tb-gas { display: none; }
 body.driving #tb-gas { display: block; right: 92px; bottom: 30px; width: 88px; height: 88px; font-size: 17px; background: rgba(120, 220, 110, .45); }
@@ -395,7 +395,7 @@ body.mob #compass { left: 42%; width: 240px; }
 /* 맞음 표시: 0.12초 1.4배 → 1배, 처치는 주황빨강 */
 #hitmark.pop { animation: hmPop .12s ease-out; }
 @keyframes hmPop { from { transform: scale(1.4); } to { transform: scale(1); } }
-#hitmark.kill i { background: #ff5a3c; box-shadow: 0 0 6px rgba(255, 90, 60, .9); }
+#hitmark.kill i { background: #ff5a3c; box-shadow: 0 0 3px rgba(90, 20, 10, .7); }
 /* 밀물 피해 때 체력 막대 붉게 깜박 */
 #status .bar.hp.flash { animation: hpFlash .45s ease-out; }
 @keyframes hpFlash { 0% { box-shadow: 0 0 0 2px #ff5a3c, 0 0 14px #ff5a3c; background: rgba(255, 60, 40, .5); } 100% { box-shadow: none; } }
@@ -1153,3 +1153,8 @@ body:not(.mob) #it-frag, body:not(.mob) #it-smoke { display: none !important; }
 /* 폰 팀전 메뉴: 칸이 다섯이면 화살표를 빼고 글자를 다 보임 */
 body.mob #mode-box.team:not(.duel) #opt-row .opt i { display: none; }
 body.mob #mode-box.team:not(.duel) #opt-row .opt { padding-left: 8px; padding-right: 2px; }
+/* 12/23 9차 채점: 폰에서 '처치! 이름' 판이 조준점 바로 위를 덮어 다음 적을 가림 → 나침반 밑 한 줄로 얇게. '타기' 단추는 권총 위에서 장전 단추 위로 */
+body.mob #center-msg { top: 62px; font-size: 16px; padding: 3px 34px 4px; }
+body.mob #center-msg small { display: inline; margin: 0 0 0 9px; font-size: 13px; }
+body.mob.scoping #center-msg { top: 1.4vh; }
+body.mob.duelm #center-msg { top: 74px; }

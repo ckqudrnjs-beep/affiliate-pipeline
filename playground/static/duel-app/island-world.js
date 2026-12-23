@@ -148,14 +148,14 @@ window.ISLE_WORLD = (() => {
   //  잎 평균 밝기는 예전 회색 바탕과 같음 → 색은 꼭짓점·개체 색이 정함. 줄인 그림(멀리)은 잎이 덮는 넓이가 그대로이게 미리 구워 둠(멀리서 잎이 사라지거나 반짝이지 않게).
   //  파일: 왼쪽 큰 그림 + 오른쪽 줄인 그림들, 위 = 색 · 아래 = 뚫림. 폰·약한 기기는 512 판. 받기 전엔 그린 잎으로 시작
   let RND = null;
-  const LEAF_V = "20261223a", LU = { bark: [0.004, 0.18], core: [0.198, 0.35], flat: 0.3672, fade: 0.19, card: 0.374 };
+  const LEAF_V = "20261223b", LU = { bark: [0.004, 0.18], core: [0.198, 0.35], flat: 0.3672, fade: 0.19, card: 0.374 };
   // 구워 둔 무늬 받기: draw = 받기 전에 쓸 작은 그림(투명한 곳 색은 회색으로 채워 가장자리가 검게 번지지 않게)
   function bakedTex(name, px, draw) {
     return M("baked_" + name + px, () => {
       const s = 128, c = document.createElement("canvas"); c.width = c.height = s; const g = c.getContext("2d"); draw(g, s);
       const d0 = new Uint8Array(g.getImageData(0, 0, s, s).data.buffer.slice(0)); for (let i = 0; i < d0.length; i += 4) if (d0[i + 3] < 8) d0[i] = d0[i + 1] = d0[i + 2] = 143;
       const t = new THREE.DataTexture(d0, s, s, THREE.RGBAFormat);
-      t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = LOW ? 1 : 4; t.needsUpdate = true;
+      t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = LOW && PHOTO_OFF ? 1 : 4; t.needsUpdate = true;
       const img = new Image();
       img.onload = () => { try {
         const W = px * 1.5, k = document.createElement("canvas"); k.width = W; k.height = px * 2; const q = k.getContext("2d", { willReadFrequently: true }); q.drawImage(img, 0, 0);
@@ -172,7 +172,7 @@ window.ISLE_WORLD = (() => {
       return t; });
   }
   function treeTex() {
-    return bakedTex("leaf", LOW ? 512 : 1024, (g, s) => { const R = ISLE_SIM.rng(93);
+    return bakedTex("leaf", LOW && PHOTO_OFF ? 512 : 1024, (g, s) => { const R = ISLE_SIM.rng(93);
       g.fillStyle = "#8f8f8f"; g.fillRect(0, 0, s * 0.375, s);
       for (let cx = 0; cx < 2; cx++) for (let cy = 0; cy < 3; cy++) for (let i = 0; i < 60; i++) {
         const a = R() * 6.283, d = Math.sqrt(R()) * 0.36, v = Math.round(100 + i * 1.1 + R() * 20); g.fillStyle = `rgb(${v},${v + 2},${v - 6})`;
@@ -390,9 +390,13 @@ window.ISLE_WORLD = (() => {
   //  uFade 보다 오른쪽 무늬(잎·열매·속심, 껍질은 빼고)는 내 눈앞 0.68m 안에서 깔끔하게 잘림(12/23 블라인드 '눈앞 잎 점무늬': 흩뿌리기를 없앰). 알파 문턱도 멀리 작은 잎에서만 흩뿌리고, 화면에 크게 보이는 잎은 또렷한 가장자리로. eo = 가까이서 모서리로 서서 길게 늘어져 보이는 카드를 지움. 내 사진기까지 거리로만 정하므로 남에게는 그대로 가려 줌
   function leafSoft(mat, a2c, uMin, uFade = uMin) {
     if (a2c) mat.alphaToCoverage = true;
-    return patch(mat, "leafsoft5" + (a2c ? 1 : 0) + uMin + uFade, sh => {
+    return patch(mat, "leafsoft6" + (a2c ? 1 : 0) + uMin + uFade, sh => {
       sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
-        if (vMapUv.x > ${uMin.toFixed(3)}) reflectedLight.directSpecular *= 0.22;   // 해를 마주 볼 때 잎이 해 색(노을 주황·한낮 크림색) 한 가지로 뜨던 것`);
+        if (vMapUv.x > ${uMin.toFixed(3)}) reflectedLight.directSpecular *= 0.22;   // 해를 마주 볼 때 잎이 해 색(노을 주황·한낮 크림색) 한 가지로 뜨던 것
+        #if NUM_DIR_LIGHTS > 0
+          if (vMapUv.x > ${uMin.toFixed(3)}) { float lowS = 1.0 - smoothstep(0.12, 0.42, dot(directionalLights[0].direction, viewMatrix[1].xyz));   // 12/23 9차 '노을 그늘 잎이 새까맣고 해 받은 야자잎은 겨자색 한 가지': 해가 낮으면 곧은 빛의 주황을 덜고 하늘빛을 더함
+            reflectedLight.directDiffuse *= mix(vec3(1.0), vec3(0.60, 0.84, 1.0), lowS); reflectedLight.indirectDiffuse *= 1.10 + 0.55 * lowS; }
+        #endif`);
       sh.fragmentShader = sh.fragmentShader.replace("#include <alphatest_fragment>", `
         { float ld = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), dv = length(vViewPosition), nf = vMapUv.x > ${uFade.toFixed(3)} ? clamp((dv - 0.68) / max(fwidth(dv), 0.0005) + 0.5, 0.0, 1.0) : 1.0;
           vec3 fnE = cross(dFdx(vViewPosition), dFdy(vViewPosition));
@@ -448,6 +452,16 @@ window.ISLE_WORLD = (() => {
   // 12/23 여덟 번째 채점 '덤불 앞 40m 적이 잎에 잘려 점 몇 개만 남음': 병사 몸 둘레(0.45m 안팎) 잎만 비켜 그림. 몸보다 앞에 있는 잎은 그대로라 덤불 뒤·속에 깊이 숨으면 여전히 가려짐.
   // 덤불마다 가장 가까운 병사 한 명만 꼭짓점 단계에서 고름(칸마다는 거리 한 번) → 그리기 호출·인스턴스 버퍼 그대로. xyz = 발 자리, w = 키(0 = 없음)
   const BODIES = { value: null };
+  // 12/23 9차 채점 '폰: 눈앞 잎이 번진 판·네모나게 잘린 판': 눈에서 a~b m 사이로 들어온 잎 카드는 제 가운데로 통째로 줄어듦(잘린 단면이 안 생김)
+  function cardNear(mat, a, b) {
+    return patch(mat, "cardnear2" + a + b, sh => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aCtr;")
+        .replace("#include <begin_vertex>", `#include <begin_vertex>
+        #ifdef USE_INSTANCING
+          if (aCtr.w > 1.5) { float cd = length((viewMatrix * modelMatrix * instanceMatrix * vec4(aCtr.xyz, 1.0)).xyz); transformed = mix(aCtr.xyz, transformed, aCtr.w > 2.5 ? 0.5 + 0.5 * smoothstep(0.9, 2.2, cd) : smoothstep(${a.toFixed(2)}, ${b.toFixed(2)}, cd)); }
+        #endif`);
+    });
+  }
   function bodyGap(mat) {
     return patch(mat, "bodygap1", sh => {
       sh.uniforms.uBod = BODIES;
@@ -1170,7 +1184,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     const R = ISLE_SIM.rng(seed), parts = [], V = THREE.Vector3, d = new V();
     const cols = ["#486a38", "#50743f", "#426236", "#5b7b42", "#648348"].map(h => new THREE.Color(h)), young = new THREE.Color("#829a56"), hull = [];
     for (let i = 0; i < 9; i++) {
-      const r = 0.42 + R() * 0.3, g = far ? new THREE.OctahedronGeometry(r * 1.22, 0) : new THREE.IcosahedronGeometry(r * 1.1, 0);
+      const r = 0.42 + R() * 0.3, g = far ? new THREE.OctahedronGeometry(r * 0.96, 0) : new THREE.IcosahedronGeometry(r * 1.1, 0);
       jitter(g, 0.1, seed * 10 + i);
       g.scale(1, 0.75, 1);
       const bx = (R() - 0.5) * 1.5, by = 0.3 + R() * 0.45, bz = (R() - 0.5) * 1.5; g.translate(bx, by, bz); hull.push([bx, by, bz, i, r]);
@@ -1181,12 +1195,13 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     const inside = (x, y, z, skip, k) => hull.some(([hx, hy, hz, hi, hr]) => hi !== skip && Math.hypot(x - hx, (y - hy) / 0.75, z - hz) < hr * k);
     if (!far) parts.forEach((g, i) => { const p = g.attributes.position, keep = []; for (let j = 0; j < p.count; j += 3) { const mx = (p.getX(j) + p.getX(j + 1) + p.getX(j + 2)) / 3, my = (p.getY(j) + p.getY(j + 1) + p.getY(j + 2)) / 3, mz = (p.getZ(j) + p.getZ(j + 1) + p.getZ(j + 2)) / 3; let hid = inside(mx, my, mz, i, 0.78); for (let q = 0; q < 3 && hid; q++) hid = inside(p.getX(j + q), p.getY(j + q), p.getZ(j + q), i, 0.8); if (!hid) keep.push(j, j + 1, j + 2); }
       for (const n of ["position", "uv", "color"]) { const a = g.attributes[n], o = new Float32Array(keep.length * a.itemSize); keep.forEach((v, q) => { for (let c = 0; c < a.itemSize; c++) o[q * a.itemSize + c] = a.array[v * a.itemSize + c]; }); g.setAttribute(n, new THREE.BufferAttribute(o, a.itemSize)); } });
+    parts.forEach((g, i) => { const n = g.attributes.position.count, h = hull[i], a = new Float32Array(n * 4); for (let q = 0; q < n; q++) a.set([h[0], h[1], h[2], 3], q * 4); g.setAttribute("aCtr", new THREE.BufferAttribute(a, 4)); });
     const core = join(parts), cp = core.attributes.position, cn = new Float32Array(cp.count * 3);
     for (let i = 0; i < cp.count; i++) { d.set(cp.getX(i), (cp.getY(i) - 0.15) * 1.3 + 0.25, cp.getZ(i)).normalize(); cn[i * 3] = d.x; cn[i * 3 + 1] = d.y; cn[i * 3 + 2] = d.z; }
     core.setAttribute("normal", new THREE.BufferAttribute(cn, 3));
     // 잎 무리 카드: 반은 덩어리 겉에 눕고(잎 면이 보임) 반은 밖으로 솟음(둥근 윤곽을 깸)
     const LC = cardSet(), t = new V(), c0 = new V(), fa = new V(), cc = new THREE.Color();
-    const per = far ? 6 : LOW ? 14 : 36, big = far ? 1.6 : LOW ? 1.15 : 1, tw = R() * 6;
+    const per = far ? (LOW ? 8 : 10) : LOW ? 14 : 36, big = far ? 1.7 : LOW ? 1.15 : 1, tw = R() * 6;
     // 높이와 방향은 서로 다른 비율(0.7549, 0.5698바퀴)로 돌림: 둘 다 황금비로 돌리면 카드가 한 줄 나선에만 놓여 속심이 드러남
     for (const [bx, by, bz, i, r] of hull) for (let j = 0, tries = 0; j < per && tries < per * 6; tries++) {   // 덩어리마다 고르게 돌며 덮되 다른 덩어리 속에 묻히는 자리는 건너뜀(다 겉에서 보이게)
       const f = (tries * 0.754878 + i * 0.37) % 1, yy = 1 - 1.55 * f, az = tries * 3.58041 + tw + R() * 0.5, rr = Math.sqrt(Math.max(0, 1 - yy * yy)); d.set(Math.cos(az) * rr, yy, Math.sin(az) * rr);
@@ -1200,7 +1215,11 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
         (q, n) => n.set(q.x, (q.y - 0.15) * 1.3 + 0.35, q.z), out ? 0.35 : 0.2);
       j++;
     }
-    return join([core, LC.geo()]);
+    // 카드 가운데 자리(w=2): 눈앞에 온 카드를 통째로 줄이는 데 씀(cardNear). 속심(w=3)은 제 덩어리 가운데로 오므라듦
+    const LG = LC.geo(), gp = LG.attributes.position, ct = new Float32Array(gp.count * 4);
+    for (let i = 0; i < gp.count; i += 6) { let x = 0, y = 0, z = 0; for (const k of [0, 1, 2, 5]) { x += gp.getX(i + k) / 4; y += gp.getY(i + k) / 4; z += gp.getZ(i + k) / 4; } for (let k = 0; k < 6; k++) ct.set([x, y, z, 2], (i + k) * 4); }
+    LG.setAttribute("aCtr", new THREE.BufferAttribute(ct, 4));
+    return join([core, LG]);
   }
   // 바위: 잡음으로 울퉁불퉁 + 깎인 면, 위쪽·북쪽에 이끼, 밑동은 어둡게
   function rockGeo(seed, far) {   // far = 먼 칸용(면 80개)
@@ -2731,7 +2750,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     }
     for (const p of palms) blobs.push([p.x, p.z, 1.3 * p.s, 1.3 * p.s, 0, 1]);
     const bushMat = leafSoft(grassSide(lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4 }), 0.01), 0.08, 0.3)), !opts.mobile, LU.card, LU.fade);   // 12/21 잎 카드 한 장(양면, 법선 그대로) + 부드러운 가장자리
-    clearZone(bushMat, 0.9); bodyGap(bushMat);
+    clearZone(bushMat, 0.9); bodyGap(bushMat); cardNear(bushMat, opts.mobile ? 0.62 : 0.55, opts.mobile ? 1.2 : 1.0);
     const kindShift = (sh, n) => { sh.vertexShader = sh.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>
       #ifdef USE_INSTANCING
         if (uv.x > ${LU.card.toFixed(3)} && uv.y > 0.0) vMapUv.y += floor(fract(sin(dot(floor(instanceMatrix[3].xz * 4.0), vec2(12.9898, 78.233))) * 4375.85) * ${n.toFixed(1)}) / 3.0;
