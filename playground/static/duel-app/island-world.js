@@ -2411,7 +2411,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
       list.push(it);
       if (it.c) D.solid.push({ type, it, r });
       const b = BLOB[type];
-      if (b && o.y == null && !o.water) D.blobs.push([x, z, b[0] * s, b[1] * s, rot, type === "bush" ? 0.5 : 1]);
+      if (b && o.y == null && !o.water) D.blobs.push([x, z, b[0] * s, b[1] * s, rot, type === "bush" ? 0.9 : 1]);
       return it;
     };
     const around = (cx, cz, type, n, r0, r1, o) => { let k = 0; for (let t = 0; t < n * 12 && k < n; t++) { const a = R() * 6.283, d = r0 + R() * (r1 - r0); if (put(type, cx + Math.cos(a) * d, cz + Math.sin(a) * d, typeof o === "function" ? o() : (o || {}))) k++; } return k; };
@@ -2550,6 +2550,9 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
       // 뭉치 사이: 위 뭉치와 옆 뭉치를 잇는 카드(동글동글 떨어져 보이지 않게)
       if (bi < 3 && !far) for (let j = 0, m = LOW ? 3 : 8; j < m; j++) { const k = 0.3 + 0.4 * R(), tx = 0.2, ty = 6.2, tz = 0.1; c0.set(x + (tx - x) * k + (R() - 0.5) * 1.1, y + (ty - y) * k + (R() - 0.5) * 0.7, z + (tz - z) * k + (R() - 0.5) * 1.1); fa.set(c0.x + (R() - 0.5), 0.5 + R(), c0.z + (R() - 0.5)).normalize(); t.set(R() - 0.5, R() - 0.5, R() - 0.5).cross(fa).normalize(); put(r * (LOW ? 0.46 : 0.32), 0.95, 0.3); }
     });
+    // 12/23 11차 '가지가 톱으로 자른 듯 줄기 겉에 붙음': 가지 밑동에 굵은 목(줄기 속에서 시작해 가지 굵기로 가늘어짐). 맨 뒤에 둬서 잎 자리(난수)는 그대로
+    if (!far) blobs.forEach(([x, y, z, r], i) => { const a = i < 4 ? [0.05, 3.2, -0.1, 0.17, 0.07] : [0.12, 1.9, 0.05, 0.11, 0.05], b = [x * 0.9, y - (i < 4 ? r * 0.3 : 0.2), z * 0.9]; d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = d.length(), k1 = 0.50 / L, k2 = 0.95 / L, P = k => [a[0] + d.x * k, a[1] - 0.10 * (1 - k / k2) + d.y * k, a[2] + d.z * k], q = P(k1), w = P(k2), p0 = P(0);
+      limb(p0[0], p0[1] - 0.08, p0[2], q[0], q[1], q[2], a[3] * 1.95, a[3] * 1.32); limb(q[0], q[1], q[2], w[0], w[1], w[2], a[3] * 1.32, a[3] * 0.86); });
     parts.push(LC.geo());
     return join(parts);
   }
@@ -2771,7 +2774,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
  diffuseColor.rgb *= 2.3;
  if (vTrk.w > 0.5) { float ang = atan(vTrk.z, vTrk.x); float gr = sin(ang * 9.0 + sin(vTrk.y * 2.3) * 1.4) * 0.5 + 0.5;
    diffuseColor.rgb *= mix(0.62, 1.0, smoothstep(-0.3, 1.3, vTrk.y)) * (0.90 + 0.12 * smoothstep(0.25, 0.85, gr)) * (1.0 + 0.10 * smoothstep(2.0, 4.0, vTrk.y)); }`); });   // 줄기는 잎 색(가을 물)을 안 탐
-    for (const p of by("bush")) blobs.push([p.x, p.z, 1.1 * p.s, 1.1 * p.s, 0, 0.5]);
+    for (const p of by("bush")) blobs.push([p.x, p.z, 1.75 * p.s, 1.75 * p.s, 0, 0.9]);   // 12/23 11차 '길 위 덤불이 떠 보임': 그늘이 덤불보다 작아 안 보였음
     const rockMat = rockMaterial();
     const rocks = by("rock").concat(D.rock);
     if (QL0) {
