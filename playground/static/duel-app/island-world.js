@@ -947,7 +947,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
       let maxH = -1e9; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) maxH = Math.max(maxH, world.H[j * N + i]);
       if (maxH < -2.5) continue;   // 물속 깊은 칸(전부 2.5m 넘게 잠김): 물이 97% 가려 안 보이므로 그리지 않음
       const deep = false;
-      const geos = (QL0 ? [6, 6, 8, 8] : [1, 2, 4, 8]).map(s => build(i0, i1, j0, j1, s));
+      const geos = (QL0 ? [6, 6, 8, 8] : [1, 2, 4, 8]).map(s => build(i0, i1, j0, j1, s)); OWN.push(...geos);
       const m = new THREE.Mesh(geos[3], mat); m.receiveShadow = !deep; m.userData.cat = "terrain";
       const bb = geos[3].boundingBox;
       chunks.push({ m, geos, x0: bb.min.x, x1: bb.max.x, z0: bb.min.z, z1: bb.max.z, lv: 3, deep });
@@ -977,10 +977,12 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
       data[k * 4 + 3] = 1;
     }
     const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat, THREE.FloatType);
-    t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+    t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; OWN.push(t);
     return t;
   }
   let HT_W = null, HT_T = null;
+  const OWN = [];   // 이번 섬만 쓰는 그림·땅 조각(셰이더 균일값에만 걸려 있거나 지금 단계만 장면에 있어 판이 끝나도 안 지워지던 것) → 다음 섬을 지을 때 지움
+  function freeOwn() { for (const o of OWN.splice(0)) o.dispose(); HT_W = HT_T = null; }
   function heightTexture(world) {
     if (HT_W === world && HT_T) return HT_T;   // 바다·건물 때(12/15)가 같은 높이 무늬를 함께 씀
     const { N, H } = world;
@@ -992,7 +994,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter;
     t.needsUpdate = true;
-    HT_W = world; HT_T = t;
+    HT_W = world; HT_T = t; OWN.push(t);
     return t;
   }
   // 12/15 건물 낡음(BK '건물·자연이 확 좋아 보이게, 프레임은 그대로'): 합친 건물 재질에 셰이더만 덧붙임(그리기 호출·삼각형 0).
@@ -2720,7 +2722,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     THREE = window.THREE;
     if (!CLEAR.value) CLEAR.value = new THREE.Vector4(0, 0, 0, 0);
     if (!BODIES.value) BODIES.value = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 0));   // 12/15 덤불 눌림 균일값(THREE 가 준비된 뒤 만듦)
-    LOW = !!opts.mobile; PHOTO_OFF = !!(opts && opts.qual === 0);
+    freeOwn(); LOW = !!opts.mobile; PHOTO_OFF = !!(opts && opts.qual === 0);
     if (!PHOTO_OFF) for (const a of PHOTO_WAIT.splice(0)) photoPx(a[0], a[1], a[2]);
     if (world.arena && window.ISLE_ARENA) return window.ISLE_ARENA.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU });   // 12/19 결투장 새 맵(학교 옥상·목욕탕)
     if (world.town && window.ISLE_TOWN) return window.ISLE_TOWN.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU });   // 12/16 소금장터(island-town.js)
