@@ -415,7 +415,7 @@ ${orig}
     if (_scrCache[src]) return _scrCache[src];
     return (_scrCache[src] = new Promise(res => {
       const s = document.createElement("script"); s.src = src; s.async = true;
-      s.onload = () => res(true); s.onerror = () => res(false);
+      s.onload = () => res(true); s.onerror = () => { delete _scrCache[src]; res(false); };   // 12/24 못 받았으면 다음에 다시 받게
       document.head.appendChild(s);
     }));
   }
@@ -423,8 +423,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look3"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look3"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look4"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look4"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -993,7 +993,8 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
   }
   // r2(12/16 감독관): 시작 화면에서 맵을 바꾸면 뒤 배경도 곧바로 그 맵으로(여러 번 누르면 마지막 것만, 0.35초 뒤 한 번)
   let bgMapT = 0;
-  function bgMap() { clearTimeout(bgMapT); bgMapT = setTimeout(() => { if (inMatch || started || !st || !assetsReady || (window.ISLE_NET && window.ISLE_NET.active)) return; const isD = S.isDuelMode(soloMode); const wantMap = isD ? (soloDuelMap === "square" ? "town" : soloDuelMap) : soloMap; if (st.mode === soloMode && (isD ? (st._dmap === soloDuelMap) : ((st.map || "") === wantMap))) return; newMatch(st.seed); }, 350); }
+  // 12/24 오픈 전날 점검: 결투·소금장터 파일(island-town/arena.js)은 고를 때만 받는데, 여기서는 받기 전에 맵을 만들어 오류 → 반쯤 만든 판이 남아 '시작'이 95%에서 멈췄음. 다 받은 뒤 만들고, 실패하면 판을 비워 시작할 때 새로 만들게
+  function bgMap() { clearTimeout(bgMapT); bgMapT = setTimeout(async () => { const busy = () => inMatch || started || startingMatch || !st || !assetsReady || (window.ISLE_NET && window.ISLE_NET.active); if (busy()) return; await ensureMapScripts(soloMode, soloMap, soloDuelMap); if (busy()) return; const isD = S.isDuelMode(soloMode); const wantMap = isD ? (soloDuelMap === "square" ? "town" : soloDuelMap) : soloMap; if (st.mode === soloMode && (isD ? (st._dmap === soloDuelMap) : ((st.map || "") === wantMap))) return; try { newMatch(st.seed); } catch (e) { console.error(e); st = null; } }, 350); }
   // 12/16 BK '플래그십 폰인데 시작하면 초반에 렉': 첫 몇 초에 하던 무거운 준비(총소리 파형 만들기·적 손 총 틀·처음 보이는 그림의 셰이더 번역)를
   // 시작 화면에서 쉬는 틈에 미리 함. 한 번에 하나씩 짧게(시작 화면 버튼이 굳지 않게)
   let warmJobs = null;
@@ -1197,7 +1198,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     if (!assetsReady || startingMatch || inMatch) return;
     const netOn = !!(window.ISLE_NET && window.ISLE_NET.active);
     const needVeh = netOn ? !!(st && !st.duel) : !S.isDuelMode(soloMode);
-    const needNew = !st || (!netOn && (!!st._daily || st.mode !== soloMode || (S.isDuelMode(soloMode) ? st._dmap !== soloDuelMap : (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar)));
+    const needNew = !st || !vis || (!netOn && (!!st._daily || st.mode !== soloMode || (S.isDuelMode(soloMode) ? st._dmap !== soloDuelMap : (st.rule !== soloRule || (st.map || "") !== soloMap)) || (st.teamMode && st._lo !== loadCode()) || (soloVar !== "rnd" && vis && vis.variant !== soloVar)));
     const waitVeh = needVeh && window.ISLE_VEH && !window.ISLE_VEH.ready;
     if (needNew || waitVeh || warmP) {
       startingMatch = true;
@@ -1206,7 +1207,8 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
       goTip(); $("loading-go").classList.remove("hidden");
       const prep = [ensureMapScripts(soloMode, soloMap, soloDuelMap)];
       if (waitVeh) prep.push(ensureVehicles(true));
-      Promise.all(prep).then(() => requestAnimationFrame(async () => {
+      const fail = e => { console.error(e); startingMatch = false; st = null; $("loading-go").classList.add("hidden"); $("start").classList.remove("hidden"); $("mode-desc").textContent = "맵을 만들지 못했어요. 인터넷 연결을 보고 다시 눌러 주세요."; };   // 12/24 만들다 오류가 나도 로딩 화면에 갇히지 않게
+      Promise.all(prep).then(() => requestAnimationFrame(async () => { try {
         const sd = st && !st._daily ? st.seed : (QS.get("seed") ? (+QS.get("seed") >>> 0) : (Math.random() * 1e9) >>> 0);   // 오늘의 섬 씨앗은 보통 판에 다시 쓰지 않음
         if (needNew) { if (LEAN) await newMatchSoft(sd); else newMatch(sd); }
         else if (needVeh && window.ISLE_VEH && window.ISLE_VEH.ready && !window.ISLE_VEH.root()) window.ISLE_VEH.build(st, scene, { mobile: LIGHT });
@@ -1215,7 +1217,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
           startingMatch = false;
           enterMatch();
         }));
-      }));
+      } catch (e) { fail(e); } }));
       return;
     }
     enterMatch();
