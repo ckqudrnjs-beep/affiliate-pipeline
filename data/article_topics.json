@@ -235,11 +235,12 @@
  },
  {
   "q": "가계부 쓰는 법, 언제·얼마·어떻게 하면 되나요?",
-  "done": false,
+  "done": true,
   "format": "정보",
   "from": "radar",
   "search": "가계부 쓰는 법",
-  "rank": 5
+  "rank": 5,
+  "slug": "household-budget-book-how-to-keep-weekly"
  },
  {
   "q": "창문 단열 뽁뽁이 효과",
