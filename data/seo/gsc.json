@@ -7853,5 +7853,140 @@
     }
    ]
   }
+ },
+ "2026-12-23": {
+  "sc-domain:5raksil.com": {
+   "clicks": 18,
+   "impressions": 95,
+   "position": 5.5,
+   "top_query": [
+    {
+     "key": "락실",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 7.0
+    },
+    {
+     "key": "어려운 초성퀴즈",
+     "clicks": 0,
+     "impressions": 2,
+     "position": 54.5
+    },
+    {
+     "key": "초성체",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 67.0
+    }
+   ],
+   "top_page": [
+    {
+     "key": "https://5raksil.com/",
+     "clicks": 17,
+     "impressions": 59,
+     "position": 2.2
+    },
+    {
+     "key": "https://5raksil.com/en/guide/sky",
+     "clicks": 1,
+     "impressions": 10,
+     "position": 5.8
+    },
+    {
+     "key": "http://5raksil.com/",
+     "clicks": 0,
+     "impressions": 10,
+     "position": 1.9
+    },
+    {
+     "key": "https://5raksil.com/about",
+     "clicks": 0,
+     "impressions": 13,
+     "position": 3.8
+    },
+    {
+     "key": "https://5raksil.com/contact",
+     "clicks": 0,
+     "impressions": 13,
+     "position": 6.6
+    },
+    {
+     "key": "https://5raksil.com/en/sky",
+     "clicks": 0,
+     "impressions": 14,
+     "position": 7.4
+    },
+    {
+     "key": "https://5raksil.com/games",
+     "clicks": 0,
+     "impressions": 15,
+     "position": 2.5
+    },
+    {
+     "key": "https://5raksil.com/games/bag",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 1.0
+    },
+    {
+     "key": "https://5raksil.com/games/chosung",
+     "clicks": 0,
+     "impressions": 3,
+     "position": 26.0
+    },
+    {
+     "key": "https://5raksil.com/games/hansang",
+     "clicks": 0,
+     "impressions": 5,
+     "position": 4.6
+    }
+   ],
+   "sitemaps": [
+    {
+     "path": "https://5raksil.com/feed.xml",
+     "last_read": "2026-12-20",
+     "errors": 0,
+     "submitted": 22,
+     "indexed": 0
+    },
+    {
+     "path": "https://5raksil.com/sitemap.xml",
+     "last_read": "2026-12-21",
+     "errors": 0,
+     "submitted": 48,
+     "indexed": 0
+    }
+   ]
+  },
+  "sc-domain:don3chon.com": {
+   "clicks": 0,
+   "impressions": 1,
+   "position": 4.0,
+   "top_query": [],
+   "top_page": [
+    {
+     "key": "https://don3chon.com/",
+     "clicks": 0,
+     "impressions": 1,
+     "position": 4.0
+    }
+   ],
+   "sitemaps": [
+    {
+     "path": "https://don3chon.com/feed.xml",
+     "last_read": "2026-12-18",
+     "errors": 0,
+     "submitted": 41,
+     "indexed": 0
+    },
+    {
+     "path": "https://don3chon.com/sitemap.xml",
+     "last_read": "2026-12-19",
+     "errors": 0,
+     "submitted": 106,
+     "indexed": 0
+    }
+   ]
+  }
  }
 }
