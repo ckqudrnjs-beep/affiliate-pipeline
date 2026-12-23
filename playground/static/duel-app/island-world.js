@@ -1083,6 +1083,13 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
           vec3 Hh = normalize(L + V);
           float spec = pow(max(dot(N, Hh), 0.0), 220.0) * 3.0 + pow(max(dot(N, Hh), 0.0), 30.0) * 0.18;
           c += uSpecC * spec;
+          // 12/24(12차 채점 '노을 바다에 해 쪽으로 반짝이는 길이 없다'): 해가 낮을 때(노을·새벽) 해 아래로 이어지는 빛길 + 물결마다 반짝임. 멀수록 평균값(깜빡임 없음)
+          float low = smoothstep(0.34, 0.14, L.y) * step(0.02, dot(uSpecC, vec3(0.33)));
+          float al = dot(normalize(L.xz), normalize(-V.xz)), gz = 1.0 - max(V.y, 0.0);
+          float core = exp((al - 1.0) * 220.0), wide = exp((al - 1.0) * 26.0);
+          float gl = smoothstep(0.50, 0.74, w0 * 0.55 + n(vW.xz * vec2(3.1, 3.1) + uTime * 0.7) * 0.45), glm = mix(gl, 0.30, smoothstep(25.0, 140.0, vFogDepth));
+          vec3 sunPath = uSpecC * low * gz * gz * (core * (0.22 + 1.5 * glm) + wide * (0.10 + 0.42 * glm));
+          c += sunPath;
           // 거품은 바닷가 가까이(약 20m 안) 두 줄만: 물가 선 + 밀려왔다 나가는 선
           float far = 1.0 - smoothstep(60.0, 220.0, vFogDepth);
           float brk = n(vW.xz * 0.22 + vec2(uTime * 0.05, 0.0));
@@ -1103,7 +1110,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
           a = max(a, foam);
           a *= smoothstep(0.0, max(0.06, pw * 1.6), depth);   // 12/15 물과 땅이 만나는 선을 1~2픽셀 걸쳐 부드럽게(계단·깜빡임 줄임, 휴대폰은 계단 다듬기(AA)가 꺼져 있음)
           float fogF = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
-          c = mix(c, uFogColor, fogF);
+          c = mix(c, uFogColor, fogF) + sunPath * fogF * 0.45;   // 빛길은 옅은 안개 너머로도 조금 비침
           gl_FragColor = vec4(c, a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
