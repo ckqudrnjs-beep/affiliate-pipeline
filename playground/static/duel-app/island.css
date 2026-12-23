@@ -1159,3 +1159,7 @@ body.mob #center-msg { top: 62px; font-size: 16px; padding: 3px 34px 4px; }
 body.mob #center-msg small { display: inline; margin: 0 0 0 9px; font-size: 13px; }
 body.mob.scoping #center-msg { top: 1.4vh; }
 body.mob.duelm #center-msg { top: 74px; }
+
+/* 12/23 11차: 폰에서 흰 글자가 목욕탕 타일·해 받은 돌바닥에 묻힘 → 왼쪽 아래 체력·던지기·총 묶음 뒤에 어두운 바탕 한 장(오른쪽으로 옅어짐) */
+body.mob #status { bottom: 62px; }
+body.mob #status::before { content: ""; position: absolute; left: -10px; right: -10px; top: -7px; bottom: -59px; background: linear-gradient(90deg, rgba(8, 14, 18, .46), rgba(8, 14, 18, .38) 72%, rgba(8, 14, 18, 0)); z-index: -1; pointer-events: none; }

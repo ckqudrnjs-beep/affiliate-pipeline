@@ -56,7 +56,7 @@
   // → 반대로: 세상(땅·나무·집)은 멀수록 공기빛이 조금 끼고(HAZE_GLSL), 병사는 멀수록 명암이 모여 한 덩어리의 짙은 사람 꼴로 보임(FAR_GLSL).
   // 사람 눈에서 떨어진 거리로만 정해지고 옷·팀·화질 단계와 무관(모두 같음). 결투장은 가까우므로 끔(FAR_U.x = 0).
   const FAR_U = { value: null };   // x 세기(0 끔), y 짙은 덩어리의 밝기(선형), z 당겨 보기(조준경으로 크게 보이면 그만큼 가까운 것으로 침 → 옷·얼굴이 다시 보임)
-  const FAR_GLSL = "{ float fk = uFarT.x * smoothstep(11.0, 28.0, length(vViewPosition) * uFarT.z); if (fk > 0.0) { float lu = max(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)), 1e-4); outgoingLight *= mix(1.0, uFarT.y * (0.55 + 0.9 * lu / (lu + 0.09)) / lu, fk); } }\n#include <opaque_fragment>";
+  const FAR_GLSL = "{ float fk = uFarT.x * smoothstep(11.0, 28.0, length(vViewPosition) * uFarT.z); if (fk > 0.0) { float lu = max(dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722)), 1e-4); outgoingLight *= mix(1.0, uFarT.y * (0.55 + 0.9 * lu / (lu + 0.09)) / lu, fk); outgoingLight += vec3(0.175, 0.165, 0.125) * (fk * smoothstep(0.30, 0.85, dot(normalize(normal), viewMatrix[1].xyz))); } }\n#include <opaque_fragment>";   // 12/23 11차: 몸은 짙게 두고 헬멧·어깨·배낭 윗면만 하늘빛을 받아 밝게(어두운 땅 앞에서도 사람 꼴이 갈림)
   // 잎(ISLE_HAZE 2: 덤불·나무·야자·풀)은 어두운 속이 더 일찍 옅은 풀빛으로 뜸 → 짙은 덤불 앞의 짙은 병사가 안 묻힘(밝은 잎은 거의 그대로).
   // 소금장터(ISLE_HAZE 3)는 그늘진 아스팔트·벽돌이 어두워 모든 재질의 어두운 곳을 조금 띄움
   // 화면에 바로 그릴 때(톤매핑 됨)는 화면 색에서, 후처리 판에 그릴 때는 제곱근 색에서 섞음 → 두 경우 양이 같게
@@ -108,7 +108,7 @@
       for (let q = o; q; q = q.parent) if (q === skip) return;
       m.userData._far = 1; const f0 = m.onBeforeCompile, k0 = m.customProgramCacheKey.bind(m), key = k0();
       m.onBeforeCompile = (sh, r) => { f0.call(m, sh, r); sh.uniforms.uFarT = FAR_U; sh.fragmentShader = "uniform vec3 uFarT;\n" + sh.fragmentShader.replace("#include <opaque_fragment>", FAR_GLSL); };
-      m.customProgramCacheKey = () => key + "|far2"; m.needsUpdate = true;
+      m.customProgramCacheKey = () => key + "|far4"; m.needsUpdate = true;
     });
   }
   // 12/22 '6~12m 병사 다리·어깨에 흰 점 테두리': 흰빛을 더하지 않고 옷 색을 띤 은은한 빛으로 넓게, 빛 띠가 두 점보다 좁아지는 거리에서는 스스로 사라짐
@@ -423,8 +423,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look5"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look5"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look6"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look6"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -1302,14 +1302,19 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
         if (i === ME) return PG ? PG.myCos() : {};
         if (PG && net && net.cos && net.cos[i]) return PG.parseCos(net.cos[i]);
         if (f.isBot && gSkins.length) {
-          const h = ((st.seed * 31 + f.id * 17 + 5) >>> 0) % (gSkins.length + 3);
-          return h < gSkins.length ? { gun: gSkins[h] } : {};
+          // 12/23 11차 '적 총만 녹슨 주황색': 봇 열에 일곱이 호랑이·단청·금 도금 총을 들었음 → 대부분 기본 총, 가끔 수수한 모래·숲 빛깔(화려한 스킨은 사람 것)
+          const h = ((st.seed * 31 + f.id * 17 + 5) >>> 0) % 12, q = h < 2 ? gSkins.find(x => x.id === (h ? "forestgun" : "sandgun")) : null;
+          return q ? { gun: q } : {};
         }
         return {};
       });
     }
     xpLastHit = {}; xpAssists = 0; xpRevives = 0;
     yaw = player.yaw; pitch = player.pitch; pitchKick = 0;
+    if (st.world.town && !st.duel) {   // 12/23 11차 '소금장터는 시작하자마자 벽을 봄': 앞이 12m 안에서 막혔으면 가장 트인 쪽(되도록 마을 가운데 쪽)으로 돌려 세움. 화면 방향만(자리·무기·봇 그대로)
+      const open = a => { let d = 1; while (d < 34 && !S.blockedAt(st.world, player.x - Math.sin(a) * d, player.z - Math.cos(a) * d, 0.7)) d += 0.8; return d; };
+      if (open(yaw) < 12) { const cy = Math.atan2(player.x, player.z); let bv = -1, by = yaw; for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12, d = Math.min(open(a), open(a + 0.12) + 4, open(a - 0.12) + 4), v = d + 5 * Math.cos(a - cy); if (v > bv) { bv = v; by = a; } } yaw = player.yaw = by; pitch = player.pitch = -0.06; }
+    }
     deathT = 0; spectate = null; resultShown = false; resultTimer = 0; deathCam = null; myDown = null; myDeathHow = ""; pfReset(); Q.ban = 99; Q.banT = Q.banN = 0;
     if (selfRig) { scene.remove(selfRig.group); selfRig = null; }
     if (!scene) { yield "섬 만드는 중…"; buildScene(); }
@@ -3772,7 +3777,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     c = mix(c, lum * vec3(1.20, 0.95, 0.80), 0.50) * (0.86 + 0.05 * skG(vSkP * uSkS * 34.0));
     c *= 1.0 - 0.30 * clamp(cv * 1.4, 0.0, 1.0);
     float fa = smoothstep(0.12, 0.16, al);   // 아래팔: 얼굴보다 훨씬 밝아 인형 팔처럼 보이던 것 → 볕에 탄 색 + 옅은 흙때
-    c = mix(c, c * vec3(0.74, 0.70, 0.66) * (0.90 + 0.16 * skG(vSkP * uSkS * 11.0)), fa);
+    c = mix(c, c * vec3(0.60, 0.50, 0.43) * (0.90 + 0.16 * skG(vSkP * uSkS * 11.0)), fa);
     sbR = 0.80;
   }
   float kz = (1.0 - smoothstep(0.03, 0.045, abs(h - 0.300))) * grn * step(al, 0.19);
@@ -3791,13 +3796,13 @@ vec3 sbForm(vec3 c, vec3 c0) {
   if (fz > 0.001) {
     float mn = min(c0.r, min(c0.g, c0.b)), wht = smoothstep(0.14, 0.30, mn) * (1.0 - smoothstep(0.2, 0.4, max(c0.r, max(c0.g, c0.b)) - mn));
     vec3 o = mix(c, vec3(0.27, 0.185, 0.145), wht * 0.92);
-    o = mix(o, vec3(0.26, 0.18, 0.14), (1.0 - smoothstep(0.015, 0.09, l0)) * smoothstep(0.835, 0.85, h) * 0.5);
+    o = mix(o, vec3(0.26, 0.18, 0.14), (1.0 - smoothstep(0.015, 0.09, l0)) * smoothstep(0.835, 0.85, h) * 0.78);
     float br = step(c0.g * 1.35, c0.r) * (1.0 - step(0.5, c0.r)) * step(0.02, l0);
     o = mix(o, vec3(dot(o, LW)) * vec3(0.62, 0.52, 0.45), br * 0.7);
     o *= 1.0 - 0.16 * skn * smoothstep(0.35, 0.95, abs(nl));
     o *= 1.0 - 0.22 * (1.0 - smoothstep(0.012, 0.024, abs(h - 0.893))) * smoothstep(0.02, 0.05, pf);
     o = mix(o, o * vec3(0.80, 0.82, 0.86), skn * (1.0 - smoothstep(0.826, 0.850, h)) * smoothstep(-0.2, 0.3, nf) * 0.55);
-    o *= 1.0 - 0.48 * smoothstep(uSkHel - 0.055, uSkHel + 0.004, h);
+    o *= 1.0 - 0.28 * smoothstep(uSkHel - 0.055, uSkHel + 0.004, h);
     c = mix(c, o, fz);
   }
   if (h > uSkHel && grn > 0.5) {   // ── 헬멧: 아래 테두리 말린 그늘 + 고무 띠 + 덮개 이음선·얼룩(표지·글씨 없음)
@@ -4038,7 +4043,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   }
   // 완장: 양 윗팔 소매 위 좁은 띠(봇 색). 소매 굵기는 그 높이의 윗팔 꼭짓점으로 잼. 뼈 하나에 묶인 피부 메시 하나(그리기 1번)
   function addMeshyBand(body, ref, T, bandHex) {
-    const made = [], bandM = new THREE.MeshStandardMaterial({ color: new THREE.Color(bandHex), roughness: 0.7, metalness: 0, emissive: new THREE.Color(bandHex), emissiveIntensity: 0.35, side: THREE.DoubleSide });
+    const made = [], bandM = new THREE.MeshStandardMaterial({ color: new THREE.Color(bandHex), roughness: 0.7, metalness: 0, emissive: new THREE.Color(bandHex), emissiveIntensity: 0.16, side: THREE.DoubleSide }); bandM.color.multiplyScalar(0.72);   // 12/23 11차: 해를 받으면 빛 번짐 문턱을 넘어 옆에 붉은 안개가 끼던 것
     body.updateMatrixWorld(true); ref.skeleton.update();
     const g = ref.geometry, pa = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, bones = ref.skeleton.bones, v = new THREE.Vector3();
     const inv = body.matrixWorld.clone().invert();   // 몸(body) 좌표로 잼(봇 위치·방향과 무관)
@@ -6554,7 +6559,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     c.v.set(Math.cos(yaw) * rt + Math.sin(yaw) * bk, (1.7 + Math.random() * 0.8) * sp, -Math.sin(yaw) * rt + Math.cos(yaw) * bk);
     // 총열과 나란히 나와, 긴 축이 넘어가는 쪽으로 빙글빙글(축이 매번 조금 다름)
     c.m.quaternion.copy(camera.quaternion); c.ax.set((Math.random() - 0.5) * 0.7, 1, (Math.random() - 0.5) * 0.7).applyQuaternion(camera.quaternion).normalize(); c.w = -(shell ? 14 : 22) - Math.random() * 14;
-    c.k = 1; c.m.scale.setScalar(1); c.col.setScalar(0.86 + Math.random() * 0.24);
+    c.k = shell ? 0.62 : 1; c.m.scale.setScalar(c.k); c.col.setScalar(0.86 + Math.random() * 0.24);
     c.life = c.max = 1.5; c.landed = false; c.cyc = !!(S.WEAPONS[vmId] && S.WEAPONS[vmId].cycle);
   }
   const _liveN = new Set(); let casTinkT = 0;
@@ -7261,7 +7266,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
           if (v) feed(`${e.att >= 0 ? `<b>${nameOf(e.att)}</b> ` : ""}<span class="w">${v.kind === "jeep" ? "지프" : "오토바이"} 부서짐</span>`, e.att === ME ? "me" : "");
           break;
         }
-        case "vEnter": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { centerMsg(e.seat === 0 ? "운전석<small>운전 중엔 못 쏨 · 뒷자리는 쏠 수 있음</small>" : "뒷자리<small>쏠 수 있음</small>", 1.6, "veh", 1); } break;
+        case "vEnter": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { if (!MOBILE || e.seat !== 0) centerMsg(e.seat === 0 ? "운전석<small>운전 중엔 못 쏨 · 뒷자리는 쏠 수 있음</small>" : "뒷자리<small>쏠 수 있음</small>", 1.6, "veh", 1); } break;
         case "vExit": { const vv = st.vehicles[e.v], fd = st.fighters[e.f]; if (vv && fd && window.ISLE_VEH && window.ISLE_VEH.clunk) window.ISLE_VEH.clunk(vv.kind, e.f === ME ? 0 : Math.hypot(fd.x - camera.position.x, fd.z - camera.position.z)); } if (e.f === ME) { if (centerKind === "veh") clearCenter(); if (e.forced) camShake = Math.min(0.6, camShake + 0.3); } break;
         case "vRun": if (e.tgt === ME) camShake = Math.min(0.6, camShake + 0.3); break;
         case "zone": {
