@@ -307,6 +307,13 @@ body.touchdev #start .keys .pc, body.mob #start .keys .pc { display: none; }
   #s-foot { min-height: 48px; }
   #q-seg button, #s-foot summary { min-height: 46px; }
 }
+/* 12/24 브라우저 주소줄·작업표시줄을 뺀 작은 노트북 창(1366×768 → 안쪽 높이 약 620): 방식 다섯 줄이 로고에 붙거나 겹쳤음 → 한 줄로 */
+@media (min-height: 501px) and (max-height: 700px) {
+  #mode-seg { flex-direction: row; }
+  #mode-seg button, #mode-seg button.on { flex: 0 0 auto; font-size: 18px; padding: 0 20px 0 0; margin-right: 2px; white-space: nowrap; }
+  #mode-seg button.on::before { left: 0; right: 20px; top: auto; bottom: 3px; width: auto; height: 3px; }
+  #s-main { min-width: 420px; }
+}
 /* 폰 가로 */
 @media (max-height: 500px) {
   #start { padding: max(8px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left)); column-gap: 12px; }
@@ -374,6 +381,7 @@ body.touchdev #start .keys .pc, body.mob #start .keys .pc { display: none; }
 .btns button.ghost { background: rgba(255, 255, 255, .12); color: #fff; box-shadow: none; border: 1px solid rgba(255, 255, 255, .35); }
 
 #rotate { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #0d1b22; font-size: 22px; font-weight: 800; z-index: 50; }
+#rotate b { margin-top: 8px; font-size: 21px; } #rotate small { margin-top: 14px; padding: 14px 18px 0; border-top: 1px solid rgba(233, 238, 236, .2); font-size: 14px; font-weight: 500; line-height: 1.75; text-align: center; word-break: keep-all; color: rgba(238, 240, 234, .78); } #rotate em { font-style: normal; font-weight: 700; color: #fff; }
 @media (orientation: portrait) and (max-width: 900px) { body.mob #rotate, body.touchdev #rotate { display: flex; } }
 @media (max-height: 500px) {
 

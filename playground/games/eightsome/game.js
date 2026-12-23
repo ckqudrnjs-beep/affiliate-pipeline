@@ -18,6 +18,8 @@ function open(){if($('es-ov'))return;
  const f=document.createElement('iframe');f.id='es-frame';f.src=SRC;f.title='에잇섬';f.allow='fullscreen; autoplay; clipboard-write; web-share';f.setAttribute('allowfullscreen','');
  const x=document.createElement('button');x.id='es-x';x.type='button';x.textContent='✕ 5락실로 돌아가기';x.onclick=()=>{let inm=false;try{const s=f.contentWindow.__isle.state();inm=!!(s&&s.ready&&!s.over)}catch(e){}if(!inm||x.dataset.arm==='1'){close();return}x.dataset.arm='1';x.textContent='한 번 더 누르면 5락실로 나가요';clearTimeout(x._t);x._t=setTimeout(()=>{x.dataset.arm='';x.textContent='✕ 5락실로 돌아가기'},3000)};
  ov.append(f,x);document.body.appendChild(ov);document.documentElement.style.overflow='hidden';
+ // 12/24: 돌아가기 단추가 첫 화면의 레벨 막대와 판 중 나침반을 가렸음 → 첫 화면은 오른쪽 아래, 판 중에는 톱니바퀴 옆(.in)
+ const pl=setInterval(()=>{if(!x.isConnected){clearInterval(pl);return}try{const st=f.contentDocument.getElementById('start');x.classList.toggle('in',!!(st&&st.classList.contains('hidden')))}catch(e){}},400);
  full(ov);f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}});watch(f)}
 // 12/19 BK 결투 중 '섬으로 들어가기'로 튕김: 마우스 잠금이 풀린 채 사격하다 위쪽 ✕를 누르면 바로 닫혔음 → 경기 중에는 두 번 눌러야 닫힘
 // 판 수 기록: 본체(__isle.state)를 2초마다 보고, 판이 끝난 순간 한 번만 Bonus.played 를 부른다(다시 시작하면 다음 판도 잡힘).
