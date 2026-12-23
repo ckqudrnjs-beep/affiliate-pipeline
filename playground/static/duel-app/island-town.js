@@ -52,6 +52,9 @@ window.ISLE_TOWN = (() => {
   }
   // 가구 아틀라스(4×2 칸): 모델 7칸 + 마지막 칸은 그려 넣는 꾸밈 2×2(깔개 둘 · 바다 그림 · 달력). uv 는 glTF 식(위가 0, flipY 끔)
   const DECO = i => { const u0 = 0.75 + (i % 2) * 0.125, v0 = 0.5 + Math.floor(i / 2) * 0.25; return [u0 + 0.004, v0 + 0.25 - 0.004, u0 + 0.125 - 0.004, v0 + 0.004]; };   // box uvr: [좌, 아래, 우, 위]
+  // 12/23 '여러 판 이어 하기': 판마다 새로 받아 올리던 큰 그림(한 장 8MB)이 그래픽 메모리에 쌓였음 → 크기마다 한 장만 두고 같이 씀
+  const ONCE = {};
+  function once(k, f) { if (!ONCE[k]) { ONCE[k] = f(); ONCE[k].userData._shared = 1; } return ONCE[k]; }
   function furnAtlas(tier) {
     const t = new THREE.Texture(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = tier >= 1024 ? 4 : 1;
     const img = new Image();
@@ -130,6 +133,7 @@ window.ISLE_TOWN = (() => {
       if (CC) m.color.setRGB(CC[0], CC[1], CC[2]);
       if (k !== "asphalt" && k !== "pavers" && k !== "cobble" && k !== "yard" && k !== "infloor" && k !== "inwall") H.weather(M[k]);
       const GR = { asphalt: 0.34, pavers: 0.36, cobble: 0.3, yard: 0.34, concrete: 0.2, plaster: 0.18, brick: 0.14 }[k];
+      if (k === "asphalt" || k === "pavers" || k === "cobble" || k === "yard") H.patch(M[k], "spcap", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n reflectedLight.directSpecular /= 1.0 + 3.2 * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.g);"); });   // 12/23 12차 '해를 마주 보면 돌바닥이 하얗게 탐': 번쩍임에 부드러운 상한
       if (GR) grime(M[k], GR, k === "asphalt" || k === "pavers" || k === "cobble" || k === "yard");
     }
     sunKill(M.inwall); sunKill(M.infloor);
@@ -149,10 +153,10 @@ window.ISLE_TOWN = (() => {
         if (fh < 0.34) wc = mix(wc, cur, 0.55 * step(ff.x, 0.22 + 0.56 * (0.35 + 0.65 * f2))); else if (fh > 0.80) wc *= 0.55;
         diffuseColor.rgb = mix(diffuseColor.rgb, wc, win * av);
         diffuseColor.rgb *= 1.0 - (1.0 - win) * 0.14 * smoothstep(0.35, 1.0, fract(sin(floor(vMapUv.x * 3.0) * 12.9 + bs) * 4375.8)) * smoothstep(0.0, 1.0, ff.y); }`); });
-    M.furn = H.lit(new THREE.MeshStandardMaterial({ map: furnAtlas(tier), vertexColors: true, roughness: 0.8, normalMap: loadTex("planks", "n", Math.min(tier, 512), false), normalScale: new THREE.Vector2(0.35, 0.35) }), 0.1, 0.12);   // r3: 가구 모델·깔개·벽 그림
-    M.fabric = sunKill(H.lit(new THREE.MeshStandardMaterial({ map: fabricTex(), vertexColors: true, roughness: 0.95 }), 0.1, 0.1));
+    M.furn = H.lit(new THREE.MeshStandardMaterial({ map: once("furn" + tier, () => furnAtlas(tier)), vertexColors: true, roughness: 0.8, normalMap: loadTex("planks", "n", Math.min(tier, 512), false), normalScale: new THREE.Vector2(0.35, 0.35) }), 0.1, 0.12);   // r3: 가구 모델·깔개·벽 그림
+    M.fabric = sunKill(H.lit(new THREE.MeshStandardMaterial({ map: once("fabric", fabricTex), vertexColors: true, roughness: 0.95 }), 0.1, 0.1));
     sunKill(M.furn);
-    M.street = H.lit(new THREE.MeshStandardMaterial({ map: streetAtlas(tier), vertexColors: true, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide }), 0.08, 0.2);   // 12/17: 거리 소품 모델(해를 받음)
+    M.street = H.lit(new THREE.MeshStandardMaterial({ map: once("street" + tier, () => streetAtlas(tier)), vertexColors: true, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide }), 0.08, 0.2);   // 12/17: 거리 소품 모델(해를 받음)
     M.cards = H.leafMat(LOW);   // 12/23: 섬 나무와 같은 잎 사진 무늬(island-world.js treeTex 한 장을 같이 씀)
     M.paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, roughnessMap: loadTex("asphalt", "r", Math.min(tier, 512), false), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     M.paint.map = loadTex("asphalt", "d", Math.min(tier, 512), true);   // 칠도 아스팔트 결이 비치게(흰색 × 아스팔트 결을 밝게)
@@ -1366,6 +1370,7 @@ window.ISLE_TOWN = (() => {
   }
 
   let lastEnv = null;
+  let lastRoof = null;
   function roofTex(world, G) {   // 지붕 높이(0~20m → 0~1) 위에서 본 그림: x -150~150, z -140~140
     const T = world.town, c = cvs(512, 512, (g) => {
       g.fillStyle = "#000"; g.fillRect(0, 0, 512, 512);
@@ -1390,7 +1395,7 @@ window.ISLE_TOWN = (() => {
     const water = H.makeWater(world, sunDir, fog, V); root.add(water);
     const rain = V.rain ? H.makeRain(opts.mobile) : null; if (rain) root.add(rain);
     if (rain) {   // r1: 지붕 밑에는 비가 안 내림(지붕 높이 그림판으로 거름) + 사진기가 방 안이면 비를 숨김(update)
-      rain.material.uniforms.uRoof = { value: roofTex(world, G) };
+      rain.material.uniforms.uRoof = { value: (lastRoof && lastRoof.dispose(), lastRoof = roofTex(world, G)) };
       rain.material.vertexShader = rain.material.vertexShader.replace("uniform vec3 uCam;", "uniform vec3 uCam; uniform sampler2D uRoof;").replace("gl_Position =", "float rh = texture2D(uRoof, vec2((w.x + 150.0) / 300.0, (w.z + 140.0) / 280.0)).r * 20.0; if (rh > 0.05 && w.y < rh + 0.3) vA = 0.0;\n          gl_Position =");
       rain.material.needsUpdate = true;
     }
@@ -1684,7 +1689,7 @@ window.ISLE_TOWN = (() => {
       const mat = new THREE.MeshBasicMaterial({ map: H.blobTex(), color: "#0c0d0e", transparent: true, opacity: 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const bm = instancedList(g, mat, blobs, (o, b) => { o.position.set(b[0], G + 0.02, b[1]); o.rotation.set(0, b[4], 0); o.scale.set(b[2] * 2, 1, b[3] * 2); }, false); bm.receiveShadow = false; root.add(bm); }
     if (QL > 0) {
-      const sm = new THREE.MeshStandardMaterial({ map: scuffTex(), vertexColors: true, roughness: 0.92, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const sm = new THREE.MeshStandardMaterial({ map: once("scuff", scuffTex), vertexColors: true, roughness: 0.92, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const me = new THREE.Mesh(scuffs(world, (x, z) => !D || nearD(x, z, 20)).geo(), sm); me.receiveShadow = true; me.renderOrder = 0; me.userData.cat = "scuff"; root.add(me); }
     // r2(비평 '포구가 텅 빔 · 같은 무늬'): 물웅덩이(하늘 비침) — 포구·거리, 한 번에 그림. 아주 낮음은 없음
     if (QL > 0 && !D) { const R = ISLE_SIM.rng(4711), pl = [];

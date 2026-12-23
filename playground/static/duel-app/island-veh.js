@@ -32,7 +32,7 @@
   // 탈것 겉면(지프·오토바이·마을 트럭이 같이 씀): 구운 법선·거칠기 + 하늘빛 비침(칠·유리·거울, 반사 그림 없이 하늘·땅 두 색) + (PC) 가까이서 보이는 잔 알갱이·좌우가 다른 흙 얼룩
   function skin(name, opt = {}) {
     const px = LITE ? 512 : 1024, nr = tex(`${name}_n_${px}.jpg`), m = new THREE.MeshStandardMaterial({ map: tex(`${name}_${LITE ? "l" : "c"}_1024.webp`, true), normalMap: nr, roughnessMap: nr, roughness: 1, metalness: 0, vertexColors: !!opt.paint });
-    const lite = LITE; m.customProgramCacheKey = () => "vehskin1" + (lite ? "l" : "") + (opt.paint ? "p" : "");
+    const lite = LITE; m.customProgramCacheKey = () => "vehskin2" + (lite ? "l" : "") + (opt.paint ? "p" : "");
     m.onBeforeCompile = sh => {
       if (!lite) sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOb;").replace("#include <begin_vertex>", `#include <begin_vertex>
         vOb = position;
@@ -40,13 +40,22 @@
           vOb += floor(instanceColor.r * 97.0) * 3.7;   // 차마다 얼룩 자리가 다르게
         #endif`);
       let f = sh.fragmentShader;
-      if (opt.paint) f = f.replace("#include <color_fragment>", "{ float gy = texture2D(map, vMapUv).a * 2.0 - 1.0; diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - (1.0 - vColor.rgb) * gy * gy); }   // 구운 색에서 칠 몫(알파에 구워 둠)만 차 색으로, 흙·녹·유리는 제 색");
-      f = f.replace("#include <normal_fragment_maps>", `{ vec2 nr = texture2D(normalMap, vNormalMapUv).rb * 2.0 - 1.0; normal = normalize(tbn * vec3(nr * normalScale, sqrt(max(0.05, 1.0 - dot(nr, nr))))); }`)
+      if (opt.paint) f = f.replace("#include <color_fragment>", `{ float gy = texture2D(map, vMapUv).a * 2.0 - 1.0; diffuseColor.rgb = max(vec3(0.0), diffuseColor.rgb - (1.0 - vColor.rgb) * gy * gy); }   // 구운 색에서 칠 몫(알파에 구워 둠)만 차 색으로, 흙·녹·유리는 제 색
+        vec2 vgT = 2.2 / vec2(textureSize(map, 0)); float vgG = vgIs(vMapUv), vgE = max(max(vgIs(vMapUv + vec2(vgT.x, 0.0)), vgIs(vMapUv - vec2(vgT.x, 0.0))), max(vgIs(vMapUv + vec2(0.0, vgT.y)), vgIs(vMapUv - vec2(0.0, vgT.y)))) * (1.0 - vgG);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.013), max(vgE, vgG * 0.5));   // 12/23 12차 '차 유리가 회색 판, 테두리가 찢김': 유리 자리 둘레에 곧은 고무 띠, 유리 속은 어둡게(비침은 아래에서)`)
+        .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
+        float vgIs(vec2 uv) { return 1.0 - smoothstep(0.003, 0.008, distance(texture2D(map, uv).rgb, vec3(0.0203, 0.0242, 0.0273))); }   // 구운 유리 색인가
+        float vgH(float x) { return fract(sin(x * 91.7) * 4375.85); }
+        // 유리에 비친 거리: 위는 하늘, 아래는 옅은 건물 줄(높이가 들쭉날쭉), 맨 아래는 땅
+        vec3 vgStreet(vec3 d, vec3 sky, vec3 gnd) { float a = atan(d.x, d.z) * 5.2, i = floor(a), h = 0.08 + 0.13 * vgH(i), w = max(fwidth(d.y), 0.012); vec3 sk = sky * mix(1.25, 0.62, smoothstep(0.05, 0.9, d.y));
+          vec3 b = sky * (0.30 + 0.14 * vgH(i + 7.0)); return mix(gnd * 0.16, mix(b, sk, smoothstep(h - w, h + w, d.y)), smoothstep(-0.05 - w, -0.05 + w, d.y)); }`);
+      f = f.replace("#include <normal_fragment_maps>", `{ vec2 nr = texture2D(normalMap, vNormalMapUv).rb * 2.0 - 1.0; ${opt.paint ? "nr *= 1.0 - max(vgG, vgE); " : ""}normal = normalize(tbn * vec3(nr * normalScale, sqrt(max(0.05, 1.0 - dot(nr, nr))))); }`)
         .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         { vec3 vd = normalize(vViewPosition), rf = inverseTransformDirection(reflect(-vd, normal), viewMatrix); float gl = 1.0 - roughnessFactor, fr = 0.04 + 0.96 * pow(1.0 - clamp(dot(normal, vd), 0.0, 1.0), 5.0);
           #if NUM_HEMI_LIGHTS > 0
             vec3 sk = mix(hemisphereLights[0].groundColor * 0.22, hemisphereLights[0].skyColor * mix(1.15, 0.7, smoothstep(0.1, 0.8, rf.y)), smoothstep(-0.12, 0.14, rf.y));
             totalEmissiveRadiance += sk * (fr * gl * gl * 1.5 + smoothstep(0.72, 0.9, gl) * ${opt.paint ? "0.045" : "0.32"}) + diffuseColor.rgb * hemisphereLights[0].skyColor * 0.05;   // 유리·거울처럼 매끈한 곳은 하늘이 비침 + 그늘이 검게 뭉개지지 않게
+            ${opt.paint ? "totalEmissiveRadiance = mix(totalEmissiveRadiance, vgStreet(rf, hemisphereLights[0].skyColor, hemisphereLights[0].groundColor) * (0.20 + 0.8 * fr), vgG);" : ""}
           #endif
         }`);
       if (!lite) f = f.replace("#include <common>", `#include <common>
