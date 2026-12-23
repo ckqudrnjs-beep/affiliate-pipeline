@@ -1,6 +1,6 @@
 (function(){
 // 에잇섬: 본체는 /duel-app/island.html(three.js, 네온 듀얼과 엔진·모델 같이 씀)을 같은 사이트 안 창(iframe)으로 연다.
-// 테스터 전용 체험판(BK 12/13 '관리자 테스터만'): /js/tester.js 로 테스터 프로필이나 관리자 로그인 기기만 연다.
+// 정식 공개(BK 12/22 23:07 '12/24 저녁에 오픈'): 누구나 바로 연다. 다시 잠그려면 meta.json 에 "hidden": true 와 함께 이 파일·island.html 의 테스터 확인을 되살린다(PR 기록).
 const $=id=>document.getElementById(id);
 // 12/16 초대 링크(?room=코드): 본체에 넘겨 '들어가기' 뒤 바로 그 방으로
 const ROOM=(new URLSearchParams(location.search).get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);
@@ -38,9 +38,7 @@ function open(){if($('es-ov'))return;
 function watch(f){let was=false,xp=-1;const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}
  try{const I=f.contentWindow.__isle,s=I&&I.state();const over=!!(s&&s.ready&&s.over);if(over&&!was&&window.Bonus)Bonus.played('eightsome');was=over;
   const p=I&&I.prog&&I.prog();if(p&&p.xp!==xp){if(xp>=0&&window.Profile)Profile.sync(500);xp=p.xp}}catch(e){}},2000)}
-function gate(cb){const m=$('es-msg');const run=()=>window.nrTester().then(ok=>{if(ok)cb();else m.textContent='아직 테스터 전용이에요. 테스터 프로필이나 관리자 기기에서만 열려요.'});
- if(window.nrTester)return run();const s=document.createElement('script');s.src='/js/tester.js';s.onload=run;s.onerror=()=>{m.textContent='확인 중 문제가 생겼어요. 잠시 뒤 다시 눌러 주세요.'};document.head.appendChild(s)}
 if(ROOM.length>=4&&$('es-msg'))$('es-msg').textContent='친구가 방 '+ROOM+'(으)로 초대했어요 · 들어가기를 누르면 그 방으로 가요';
 else if(CH&&$('es-msg'))$('es-msg').textContent='친구가 오늘의 섬 기록에 도전장을 보냈어요 · 들어가서 \'오늘의 섬\'을 누르면 같은 섬에서 겨뤄요';
-$('es-go').addEventListener('click',()=>{$('es-msg').textContent='확인 중…';gate(()=>{$('es-msg').textContent='테스터·관리자 기기에서만 열려요. PC는 키보드·마우스, 휴대폰은 가로 화면 터치로 해요.';open()})});
+$('es-go').addEventListener('click',()=>open());
 })();
