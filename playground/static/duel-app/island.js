@@ -423,8 +423,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look7"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look7"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look8"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look8"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -7111,7 +7111,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
               vm.updateMatrixWorld(true); if (!_mA) { _mA = new THREE.Vector3(); _mB = new THREE.Vector3(); }
               const a0 = _mA.copy(vmMuzzle).applyMatrix4(vm.matrixWorld).applyMatrix4(camera.matrixWorldInverse), md = 2 * Math.max(0.05, -a0.z) * Math.tan(camera.fov * Math.PI / 360) / (vm.scale.x || 1);
               a0.applyMatrix4(camera.projectionMatrix); const a1 = _mB.copy(vmMuzzle); a1.z -= 0.3; a1.applyMatrix4(vm.matrixWorld).project(camera);
-              const ads = adsAmt > 0.5, dc = Math.hypot(a0.x * camera.aspect, a0.y) / 2, R = Math.min(FL.fr * (ads ? 0.8 : 1) * (Q.noPost ? 1.25 : 1) * (0.84 + Math.random() * 0.42), dc * (ads ? 0.95 : 0.72)), rn = () => Math.random() - 0.5, sd = Math.random() < 0.5 ? -1 : 1, hot = flashHot();
+              const ads = adsAmt > 0.5, dc = Math.hypot(a0.x * camera.aspect, a0.y) / 2, R = Math.min(FL.fr * (ads ? 0.8 : 1) * (Q.noPost ? 1.4 : 1) * (0.84 + Math.random() * 0.42), dc * (ads ? 0.95 : 0.72)), rn = () => Math.random() - 0.5, sd = Math.random() < 0.5 ? -1 : 1, hot = flashHot();
               const cell = (m, v) => { const f = Math.random() < 0.5, t = m.material.map; t.repeat.x = f ? -0.25 : 0.25; t.offset.set((v + (f ? 1 : 0)) / 4, FL.fk / 4); }, sz = 2 * R * md;
               vmFlashN = (vmFlashN + 1 + Math.floor(Math.random() * 3)) % 4;   // 네 모양 중 지난번과 다른 것
               cell(vmFlash, vmFlashN); cell(vmStar, (vmFlashN + 1 + Math.floor(Math.random() * 3)) % 4);
@@ -7120,7 +7120,8 @@ vec3 sbForm(vec3 c, vec3 c0) {
               vmFlash.material.rotation = ads ? sd * (1.5 + Math.random() * 0.5) : sa + rn() * 0.9;
               vmFlash.scale.set(sz * (0.7 + Math.random() * 0.45), sz, 1); vmFlash.material.opacity = 1; vmFlash.material.color.setScalar(hot);
               vmStar.material.rotation = Math.random() * 6.283; const s2 = sz * ((ads ? 0.6 : 0.42) + Math.random() * 0.26); vmStar.scale.set(s2, s2, 1); vmStar.material.opacity = ads ? 0 : 0.9; vmStar.material.color.setScalar(hot);
-              const gs = sz * (1.25 + Math.random() * 0.3); vmGlow.scale.set(gs, gs, 1); vmGlow.material.opacity = ads ? 0.12 : MOBILE ? 0.32 : 0.22;
+              const gs = sz * (1.25 + Math.random() * 0.3); vmGlow.scale.set(gs, gs, 1); vmGlow.material.opacity = ads ? 0.12 : MOBILE ? (Q.noPost ? 0.5 : 0.32) : 0.22;
+              if (Q.noPost) { const fc = vmFlash.material.color; fc.setRGB(1.35, 1.02, 0.78); vmStar.material.color.copy(fc); }   // 12/23 12차: 톤 맞춤 없는 폰은 불꽃이 옅은 노랑으로 뭉개짐 → 속은 희고 갈래는 주황
               heatShot(FL);
               vmLit = Math.min(2, FL.li / 9);
             }
@@ -7784,7 +7785,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     if (lastHud.hp !== hp) { lastHud.hp = hp; $("hp-fill").style.width = hp + "%"; $("hp-fill").classList.toggle("low", hp < 35); $("hp-num").textContent = hp; }
     if (lastHud.ar !== ar) {
       const prevAr = lastHud.ar;
-      lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar;
+      lastHud.ar = ar; $("ar-fill").style.width = (ar * 2) + "%"; $("ar-num").textContent = ar; if (MOBILE) $("ar-num").parentNode.classList.toggle("nil", !(ar > 0));
       const ab = $("armor-badge");
       if (ab) {
         if (ar <= 0 && prevAr > 0) { ab.classList.remove("hidden"); ab.classList.add("brk"); setText("armor-badge-txt", "방탄 깨짐"); armorBrkT = 2.0; }
@@ -7796,9 +7797,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const bandEl = $("it-band"), fragEl = $("it-frag"), smokeEl = $("it-smoke");
     if (bandEl) { const showB = !D && !f.healUsed && f.bandages > 0; bandEl.style.display = showB ? "" : "none"; if (showB) setHTML("it-band", `${ITEM_SVG.band}<b>${f.bandages}</b>`); }
     if (MOBILE && $("tb-heal")) $("tb-heal").classList.toggle("hidden", !!D);
-    if (MOBILE) { const nh = !!(f.healUsed || !(f.bandages > 0)), nf = !(f.frags > 0); if (lastHud.nh !== nh) { lastHud.nh = nh; $("tb-heal").classList.toggle("none", nh); } if (lastHud.nf !== nf) { lastHud.nf = nf; $("tb-frag").classList.toggle("none", nf); } }   // 12/23 폰: 가진 게 없으면 붕대·던지기 단추를 흐리게
+    if (MOBILE) { const nh = !!(f.healUsed || !(f.bandages > 0)), nf = !(f.frags > 0); if (lastHud.nh !== nh) { lastHud.nh = nh; $("tb-heal").classList.toggle("none", nh); } if (lastHud.nf !== nf) { lastHud.nf = nf; $("tb-frag").classList.toggle("none", nf); } }   // 12/23 폰: 가진 게 없으면 붕대·던지기 단추를 숨김
     if (fragEl) { fragEl.style.display = f.frags > 0 ? "" : "none"; if (f.frags > 0) setHTML("it-frag", `${ITEM_SVG.frag}<b>${f.frags}</b>`); }
     if (smokeEl) { const sm = f.smokes || 0; smokeEl.style.display = sm > 0 ? "" : "none"; if (sm > 0) setHTML("it-smoke", `${ITEM_SVG.smoke}<b>${sm}</b>`); }
+    if (MOBILE) { const kn = (D ? 0 : f.bandages) + "." + f.frags + "." + (f.smokes || 0); if (lastHud.kn !== kn) { lastHud.kn = kn; const st = (id, n) => { const b = $(id); if (b) b.dataset.n = n > 0 ? n : ""; }; st("tb-heal", f.bandages); st("tb-frag", f.frags); st("tb-smoke", f.smokes || 0); } }   // 12/23 폰: 남은 개수는 단추 모서리에(왼쪽 아래 판에서 뺌)
     if (MOBILE && lastHud.sm !== (f.smokes > 0)) { lastHud.sm = f.smokes > 0; const b = $("tb-smoke"); if (b) b.classList.toggle("hidden", !lastHud.sm); }
     const slot = f.slots[f.cur];
     if (fragHeld && (nadeN(fragHeld) <= 0 || !f.alive || f.downed || (f.veh >= 0 && f.seat === 0))) fragHeld = false;
