@@ -423,8 +423,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look8"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look8"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look9"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look9"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -1245,12 +1245,12 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
     started = true; inMatch = true; clearKeys(); grabFocus(); showCanvas();
-    wSwapT = 0;
+    wSwapT = 0; coachStart();
     if (!MOBILE) {
       let seen = false; try { seen = localStorage.getItem("isleKeyTipSeen") === "1"; if (!seen) localStorage.setItem("isleKeyTipSeen", "1"); } catch (e) {}
       const kh = $("keys-hint");
       if (kh) {
-        if (!seen) { kh.textContent = "WASD 이동 · 마우스 사격/조준 · ⚙ 설정에서 전체 조작 키 확인"; kh.classList.remove("hidden", "dim"); keyTipT = 5.0; }
+        if (!seen && !coachReady()) { kh.textContent = "WASD 이동 · 마우스 사격/조준 · ⚙ 설정에서 전체 조작 키 확인"; kh.classList.remove("hidden", "dim"); keyTipT = 5.0; }
         else { kh.classList.add("hidden"); keyTipT = 0; }
       }
     }
@@ -7737,6 +7737,63 @@ vec3 sbForm(vec3 c, vec3 c0) {
 
   // ───────── HUD ─────────
   let lastHud = {};
+  // ───────── 첫 판 길잡이 (12/24 공개 준비) ─────────
+  // 처음 온 사람은 폰에서 아무 안내도 못 보고 시작했음 → 지금 필요한 것 하나만 한 줄로 보여 주고, 해 보면 바로 사라짐(다시 안 나옴). 세 판까지만.
+  // 판 규칙은 안 건드림(화면 글자만). 시험·녹화용 autostart 판에는 안 나옴(&coach=1 이면 나옴)
+  let coach = null;
+  function coachLoad() { let c = null; try { c = JSON.parse(localStorage.getItem("isleCoach") || "null"); } catch (e) {} return c && c.d ? c : { n: 0, d: {} }; }
+  function coachReady() { if (QS.get("coach") === "1") return true; return QS.get("autostart") !== "1" && coachLoad().n < 3; }
+  function coachStart() {
+    $("coach").classList.add("hidden"); coach = null;
+    if (!coachReady()) return;
+    const c = coachLoad(); c.n++; coach = { c, id: "", t: 0, wait: 0, cd: 0, seen: {}, mx: null, mz: 0, dist: 0 }; coachSave();
+  }
+  function coachSave() { try { localStorage.setItem("isleCoach", JSON.stringify(coach.c)); } catch (e) {} }
+  function coachDone(k) { if (coach && !coach.c.d[k]) { coach.c.d[k] = 1; coachSave(); } }
+  function coachWay(dx, dz) {   // 지금 보는 방향에서 어느 쪽인가
+    const fw = -Math.sin(yaw) * dx - Math.cos(yaw) * dz, rt = Math.cos(yaw) * dx - Math.sin(yaw) * dz, a = Math.atan2(rt, fw);
+    return Math.abs(a) < 0.5 ? "앞쪽" : Math.abs(a) > 2.4 ? "뒤쪽" : a > 0 ? "오른쪽" : "왼쪽";
+  }
+  function coachPick(f, out) {
+    const d = coach.c.d, sn = coach.seen, K = k => `<kbd>${keyName(keyBind[k] || k)}</kbd>`, ok = (k, cap) => !d[k] && !(sn[k] > cap);
+    const s = f.slots[f.cur], gun = !!(f.slots[0] || f.slots[1]), z = st.zone;
+    if (ok("move", 14)) return ["move", MOBILE ? "왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러봐요" : `${K("KeyW")}${K("KeyA")}${K("KeyS")}${K("KeyD")} 걷기 · ${K("ShiftLeft")} 달리기 · 마우스로 둘러보기`];
+    if (!out && f.hp < 55 && f.bandages > 0 && !(f.healT > 0) && ok("heal", 12)) return ["heal", MOBILE ? "'붕대'를 누르면 체력이 차요 · 숨어서 감으세요" : `${K("KeyH")} 붕대 감기 · 숨어서 감으세요`];
+    if (gun && s && !(f.reloadT > 0) && s.mag <= S.WEAPONS[s.w].mag * 0.25 && f.ammo[S.WEAPONS[s.w].ammo] > 0 && ok("reload", 10)) return ["reload", MOBILE ? "총알이 얼마 없어요 · '장전'" : `총알이 얼마 없어요 · ${K("KeyR")} 장전`];
+    if (!st.duel && !out && z && z.tr > 0 && ok("zone", 16)) {
+      const dx = z.tx - f.x, dz = z.tz - f.z, L = Math.hypot(dx, dz) - z.tr;
+      if (L > 0 && (z.stage === "shrink" || z.t < 30)) return ["zone", `지도의 하얀 원 안이 안전해요 · ${coachWay(dx, dz)} ${Math.max(5, Math.round(L / 5) * 5)}m`];
+    }
+    if (!st.duel && !gun && ok("gun", 40)) {
+      const p = S.nearestPickup(st, f, 90, q => q.kind === "weapon");
+      return ["gun", p ? `총은 다가가면 저절로 주워요 · ${coachWay(p.x - f.x, p.z - f.z)} ${Math.max(1, Math.round(Math.hypot(p.x - f.x, p.z - f.z)))}m` : "빛기둥이 총이에요 · 다가가면 저절로 주워요"];
+    }
+    if (gun && ok("shoot", 9)) return ["shoot", MOBILE ? "'쏘기'로 쏘고 '조준'으로 크게 봐요" : "왼쪽 클릭 쏘기 · 오른쪽 클릭 조준"];
+    return null;
+  }
+  function coachTick(dt, f, out) {
+    if (!coach) return;
+    const el = $("coach"), walk = f.alive && !f.downed && f.fallT <= 0 && f.veh < 0 && !(st.duel && st.duel.stage !== "fight");
+    const s0 = f.slots[f.cur];
+    if (walk) {   // 해 봤는지
+      if (coach.mx != null) { const m = Math.hypot(f.x - coach.mx, f.z - coach.mz); if (m < 2) coach.dist += m; }
+      coach.mx = f.x; coach.mz = f.z;
+      if (coach.dist > 5) coachDone("move");
+      if (!st.duel && (f.slots[0] || f.slots[1])) coachDone("gun");
+      if (adsAmt > 0.8) coachDone("shoot");
+      if (f.reloadT > 0 && s0 && s0.mag > 0) coachDone("reload");
+      if (f.healT > 0) coachDone("heal");
+    } else coach.mx = null;
+    const busy = !walk || out || bannerT > 0 || centerT > 0 || !!fragAim || resultShown || st.paused;
+    if (busy) { if (coach.id) { coach.id = ""; el.classList.add("hidden"); } return; }
+    if (coach.id) { coach.t += dt; coach.seen[coach.id] = (coach.seen[coach.id] || 0) + dt; }
+    if ((coach.wait -= dt) > 0) return;
+    coach.wait = 0.25;
+    const n = coachPick(f, out);
+    if (!n || (n[0] !== coach.id && coach.id)) { if (coach.id && coach.t < 1.4) return; coach.id = ""; el.classList.add("hidden"); if (n) coach.wait = 0.7; return; }   // 하나가 끝나면 잠깐 비웠다가 다음 것
+    if (coach.id !== n[0]) { coach.id = n[0]; coach.t = 0; el.classList.remove("hidden"); }
+    setHTML("coach", n[1]);
+  }
   function setText(id, v) { if (lastHud[id] !== v) { lastHud[id] = v; $(id).textContent = v; } }
   function setHTML(id, v) { if (lastHud[id] !== v) { lastHud[id] = v; $(id).innerHTML = v; } }
   const fmt = s => { s = Math.max(0, Math.ceil(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -7921,6 +7978,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     $("drop-msg").classList.add("hidden");
     if (keyTipT > 0) { keyTipT -= dt; if (keyTipT <= 0) { const kh = $("keys-hint"); if (kh) kh.classList.add("hidden"); } }
     $("banner").style.visibility = out ? "hidden" : "";
+    coachTick(dt, f, out);
     // 조준점 벌어짐: 실제 탄 퍼짐(라디안)을 현재 시야각(fovNow)·화면 높이에 정확히 투영
     const W = S.curWeapon(f);
     const spread = W.melee ? 0.015 : S.currentSpread(f, W);
