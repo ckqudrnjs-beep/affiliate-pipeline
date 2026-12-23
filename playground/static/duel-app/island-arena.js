@@ -991,7 +991,7 @@ window.ISLE_ARENA = (() => {
         } else if (it.k === "clothesline") {
           // 아연도금 T형 기둥 + 콘크리트 밑받침 + 와이어 2줄 + 흔들리는 빨래
           for (const dx of [-it.span / 2, it.span / 2]) {
-            box(gb("concrete"), it.x + dx, G + 0.12, it.z, 0.2, 0.12, 0.2, 0, 1.5, tint(CONC, 0.85), { skip: "-y" });
+            box(gb("concrete"), it.x + dx, G + 0.1, it.z, 0.2, 0.1, 0.2, 0, 1.5, "#d3dbe4", { skip: "-y" }); box(gb("concrete"), it.x + dx, G + 0.215, it.z, 0.15, 0.015, 0.15, 0, 1.5, "#dfe6ee", { skip: "-y" });
             cyl(gb("metal"), it.x + dx, G + 0.22, it.z, 0.042, 1.88, 8, GALV, 2);
             rod(gb("metal"), it.x + dx, G + 2.04, it.z - 0.45, it.x + dx, G + 2.04, it.z + 0.45, 0.028, GALV);
           }
@@ -999,11 +999,26 @@ window.ISLE_ARENA = (() => {
             rod(gb("metal"), it.x - it.span / 2, G + 2.02, it.z + oz, it.x + it.span / 2, G + 2.02, it.z + oz, 0.01, DARK);
           }
           if (opts.qual !== 0) {
-            const cCols = ["#f2efe6", "#8db8d8", "#e2bd90", "#bdd4b8", "#e8c4c0"];
+            // 12/23(12차 채점 '빨래가 색종이 같다'): 단색 판 → 천 그림(올·줄무늬·접힌 그늘·단) + 윗변은 줄에 접혀 걸리고 아래로 갈수록 주름, 가운데 하나는 소매 있는 웃옷
+            const cCols = ["#e9e4d6", "#7f9fb8", "#cfa87c", "#a9bfa3", "#d3b0aa"];
+            const cW = [0.62, 0.94, 0.86, 0.78, 0.62], cH = [0.98, 0.84, 0.86, 0.9, 1.04];
             for (let k = 0; k < 5; k++) {
-              const cm = H.lit(new THREE.MeshStandardMaterial({ color: cCols[k], roughness: 0.92, metalness: 0, side: THREE.DoubleSide }), 0.08, 0.15);
-              const geo = new THREE.PlaneGeometry(0.76 + (k % 2) * 0.18, 0.72 + (k % 3) * 0.12, 2, 3);
-              geo.translate(0, -0.38, 0);
+              const shirt = k === 2, R = window.ISLE_SIM ? window.ISLE_SIM.rng(70 + k) : () => 0.5;
+              const tx = cTex(128, 128, (g, w, h) => {
+                g.clearRect(0, 0, w, h);
+                if (shirt) { g.beginPath(); g.moveTo(44, 0); g.quadraticCurveTo(64, 14, 84, 0); g.lineTo(100, 4); g.lineTo(127, 40); g.lineTo(108, 54); g.lineTo(98, 42); g.lineTo(99, 127); g.lineTo(29, 127); g.lineTo(30, 42); g.lineTo(20, 54); g.lineTo(1, 40); g.lineTo(28, 4); g.closePath(); g.clip(); }
+                g.fillStyle = cCols[k]; g.fillRect(0, 0, w, h);
+                if (k === 1) { g.fillStyle = "rgba(238,236,226,.85)"; for (let x = 6; x < w; x += 22) g.fillRect(x, 0, 7, h); }
+                if (k === 0 || k === 4) { g.fillStyle = k ? "rgba(120,60,56,.5)" : "rgba(58,92,120,.6)"; g.fillRect(0, h - 30, w, 5); g.fillRect(0, h - 21, w, 9); }
+                if (k === 3) { g.strokeStyle = "rgba(70,96,74,.45)"; g.lineWidth = 3; for (let x = 0; x <= w; x += 21) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.moveTo(0, x); g.lineTo(w, x); g.stroke(); } }
+                for (let i = 0; i < 9; i++) { const x = R() * w, q = 5 + R() * 12, gr = g.createLinearGradient(x - q, 0, x + q, 0), d = 0.1 + R() * 0.14; gr.addColorStop(0, "rgba(30,34,44,0)"); gr.addColorStop(0.45, `rgba(30,34,44,${d})`); gr.addColorStop(0.62, "rgba(255,252,240,.16)"); gr.addColorStop(1, "rgba(255,252,240,0)"); g.fillStyle = gr; g.fillRect(x - q, 0, q * 2, h); }
+                g.fillStyle = "rgba(30,30,34,.05)"; for (let y = 0; y < h; y += 2) g.fillRect(0, y, w, 1);
+                g.fillStyle = "rgba(26,28,34,.22)"; g.fillRect(0, 5, w, 2); g.fillRect(0, h - 5, w, 1);
+              });
+              const cm = H.lit(new THREE.MeshStandardMaterial({ map: tx, roughness: 0.94, metalness: 0, side: THREE.DoubleSide, alphaTest: shirt ? 0.5 : 0 }), 0.05, 0.05);
+              const geo = new THREE.PlaneGeometry(cW[k], cH[k], mobile ? 8 : 14, 5);
+              { const q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const v = 0.5 - q.getY(i) / cH[k], u = q.getX(i); q.setZ(i, (Math.sin(u * 17 + k * 2) * 0.03 + Math.sin(u * 31 + k) * 0.012) * (0.12 + v)); q.setY(i, q.getY(i) - Math.cos(u / cW[k] * Math.PI) * 0.025 * (1 - v)); } geo.computeVertexNormals(); }
+              geo.translate(0, -cH[k] / 2 + 0.03, 0);
               const mesh = new THREE.Mesh(geo, cm);
               mesh.position.set(it.x - 2.3 + k * 1.15, G + 2.01, it.z + (k % 2 ? 0.34 : -0.34));
               mesh.castShadow = !mobile; mesh.receiveShadow = true;
