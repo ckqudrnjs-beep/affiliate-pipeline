@@ -1528,11 +1528,15 @@ window.ISLE_TOWN = (() => {
           for (const [lz, yr] of [[0.26, 1.80], [-0.26, 1.80], [0, 1.83]]) for (let u = -hx + 0.1, k = 0; u <= hx - 0.06; k++) { const s0 = hs + lz * 53 + k * 3.7, h1 = hash(s0), h2 = hash(s0 + 1.9), h3 = hash(s0 + 4.2), r = (LOW ? 0.25 : 0.19) * (0.8 + 0.45 * h2), q = W(u, 0, lz + (h3 - 0.5) * 0.16);
             cardBush(cardG, q[0], G + yr + (h1 - 0.5) * 0.10, q[2], r * 1.25, r * 0.75, s0, 0.86 + 0.18 * h3); u += (LOW ? 0.42 : 0.26) * (0.7 + 0.6 * h1); }
           const face = (lx, y, lz, fx, fz, s0) => { const h1 = hash(s0), h2 = hash(s0 + 2.3), h3 = hash(s0 + 5.1), f = norm([(fx * c + fz * sn) + (h1 - 0.5) * 0.9, 0.1 + h2 * 0.5, (-fx * sn + fz * c) + (h3 - 0.5) * 0.9]);
-            leafCard(cardG, W(lx, y, lz), f, norm([h2 - 0.5, 1, h1 - 0.5]), (LOW ? 0.24 : 0.17) * (0.8 + 0.5 * h3), h1 < 0.8 ? 1 : 0, q => LC(q[1], 1.02 + 0.3 * h2), () => [fx * c + fz * sn, 0.45, -fx * sn + fz * c], 0.3); };
-          const st = LOW ? 0.42 : 0.22, nr = LOW ? 3 : 5;
+            leafCard(cardG, W(lx, y, lz), f, norm([h2 - 0.5, 1, h1 - 0.5]), (LOW ? 0.2 : 0.17) * (0.72 + 0.72 * h3), h1 < 0.8 ? 1 : 0, q => LC(q[1], 1.02 + 0.3 * h2), () => [fx * c + fz * sn, 0.45, -fx * sn + fz * c], 0.3); };
+          const st = LOW ? 0.29 : 0.22, nr = LOW ? 4 : 5, bump = s0 => 0.01 + 0.075 * hash(s0 + 7.7) * hash(s0 + 1.3);   // bump: 튀어나온 정도가 송이마다 다름(자로 자른 앞면을 깸)
+          // 네모 윤곽 덮기(9차 채점 '초록 상자'): 앞뒤·옆 윗모서리 줄과 세로 모서리 줄에 밖으로 기운 잎 송이
+          for (const sd of [1, -1]) { for (let u = -hx, k = 0; u <= hx; u += st * 0.8, k++) { const s0 = hs + sd * 61 + k * 2.9; face(u + (hash(s0) - 0.5) * 0.14, y1 - 0.03 + (hash(s0 + 3) - 0.5) * 0.12, sd * (hz + bump(s0)), 0, sd, s0); }
+            for (let d = -hz, k = 0; d <= hz; d += st * 0.8, k++) { const s0 = hs + sd * 71 + k * 3.3; face(sd * (hx + bump(s0)), y1 - 0.03 + (hash(s0 + 3) - 0.5) * 0.12, d, sd, 0, s0); }
+            for (const e of [1, -1]) for (let y = y0 + 0.08, k = 0; y < y1; y += st * 0.8, k++) { const s0 = hs + sd * 81 + e * 7 + k * 4.1; face(e * (hx - 0.02 + bump(s0)), y, sd * (hz - 0.02 + bump(s0 + 2)), e * 0.7, sd * 0.7, s0); } }
           for (const sd of [1, -1]) for (let v = 0; v < nr; v++) { const y = y0 + 0.06 + (y1 - y0 - 0.12) * (v + 0.5) / nr;
-            for (let u = -hx + st * (v % 2 ? 0.2 : 0.7), k = 0; u < hx; u += st, k++) face(u + (hash(hs + v * 9 + k) - 0.5) * 0.12, y + (hash(hs + v * 5 + k * 3) - 0.5) * 0.14, sd * (hz + 0.01), 0, sd, hs + sd * 40 + v * 17 + k * 2.3);
-            for (let d = -hz + st * 0.5, k = 0; d < hz; d += st, k++) face(sd * (hx + 0.01), y + (hash(hs + v * 3 + k * 7) - 0.5) * 0.14, d, sd, 0, hs + sd * 90 + v * 13 + k * 3.1); } } } }
+            for (let u = -hx + st * (v % 2 ? 0.2 : 0.7), k = 0; u < hx; u += st, k++) face(u + (hash(hs + v * 9 + k) - 0.5) * 0.12, y + (hash(hs + v * 5 + k * 3) - 0.5) * 0.14, sd * (hz + bump(hs + v * 11 + k * 1.7)), 0, sd, hs + sd * 40 + v * 17 + k * 2.3);
+            for (let d = -hz + st * 0.5, k = 0; d < hz; d += st, k++) face(sd * (hx + bump(hs + v * 8 + k * 2.9)), y + (hash(hs + v * 3 + k * 7) - 0.5) * 0.14, d, sd, 0, hs + sd * 90 + v * 13 + k * 3.1); } } } }
     if (cardG.v) { const m = new THREE.Mesh(cardG.geo(), M.cards); m.receiveShadow = true; m.castShadow = !LOW; if (!LOW) m.customDepthMaterial = leafDepth(M); root.add(m); }   // 12/16 비평 r4: 잎 뭉치 사이 틈으로 보이는데 총알은 막히던 것 → 충돌 상자(1.8m) 크기의 속 덤불
     bake(PG.net, "leaf", by("net"), (o, p, c) => { rotY(o, p.x, G, p.z, p.rot); return c.set(["#ffffff", "#9ab8ff", "#ffc8a0"][Math.abs(Math.round(p.x)) % 3]); });   // r3: 무늬 없는 무광(잎 재질), 색은 꼭짓점에
     if (!D) bake(PG.crane, "metal", [[-70, 250, 0.1], [10, 262, -0.05], [95, 245, 0.15]].map(([x, z, r]) => ({ x, z, r })), (o, p) => { o.position.set(p.x, -0.5, p.z); o.rotation.set(0, p.r, 0); });

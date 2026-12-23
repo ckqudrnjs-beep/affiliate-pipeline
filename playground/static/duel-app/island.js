@@ -423,8 +423,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look3"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look3"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261223_look4"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261223_look4"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -461,7 +461,7 @@ ${orig}
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.0;
       renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = MOBILE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // 12/23: 폰도 부드러운 끝(읽는 횟수는 17 → 16 으로 같은 값, 벽을 가로지르는 그림자 계단이 사라짐)
       camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 2500);
       camera.rotation.order = "YXZ";
       clock = new THREE.Clock();
@@ -2542,7 +2542,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       both(g => a.pin(g * 0.0107, 0.0655, 0.03, 0.0022)); knob(0.0135, 0.0672, zr + 0.004);
       RS.side([[zr - 0.004, 0.070], [zr + 0.004, 0.070], [zr + 0.0026, Y - 0.0082], [zr - 0.0026, Y - 0.0082]], 0.0072, "metal", "dark", 0, 0.0008); ringG(0.0086, 0.0019, RS, zr, "dark", 1.5);
       SK.side([[zf - 0.014, 0.05], [zf + 0.014, 0.05], [zf + 0.0075, Y - 0.017], [zf - 0.0075, Y - 0.017]], 0.0125, "metal", "dark", 0, 0.0012);
-      uCup([[-0.0098, 0.0044], [-0.0094, -0.002], [-0.0078, -0.0085], [-0.0045, -0.0135], [0, -0.015]], 0.0125, 0.0034); post(0.0036, Y - 0.0168); mark(0.0026, 0.0052);
+      uCup([[-0.0145, 0.0022], [-0.0142, -0.0035], [-0.0122, -0.0098], [-0.0072, -0.0146], [0, -0.0162]], 0.0125, 0.0024); post(0.0021, Y - 0.0175); mark(0.0015, 0.0046);   // 12/23 9차: 20m 적이 기둥·날개 뒤로 숨음 → 기둥 6할, 날개 간격 1.5배
       sd = (x, y) => Math.min(ann(x, y, 0.0086, 0.00175), box2(x, y, 0, -0.0145, 0.0034, 0.0048)); blur = 0.00105;
     } else if (wid === "carbine") {   // 물총새: 운반 손잡이 위 날개 달린 구멍 가늠자 + 세모 탑 위 벌어진 날개
       a.side([[zr - 0.02, 0.0805], [zr + 0.015, 0.0805], [zr + 0.013, 0.0855], [zr - 0.016, 0.0855]], 0.0225, "metal", "dark", 0, 0.0014);
@@ -2550,13 +2550,13 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       RS.oct(0.0225, 0.0026, 0.009, "metal", "dark", 0, 0.0862, zr); knob(0.0148, 0.0885, zr);
       ringG(0.0064, 0.0016, RS, zr, "dark", 1.4); RS.box(0.005, 0.004, 0.0028, "metal", "dark", 0, Y - 0.0088, zr);
       a.side([[-0.399, 0.033], [-0.36, 0.033], [-0.371, 0.0765], [-0.385, 0.0765]], 0.0125, "metal", "dark", 0, 0.0014, [[[-0.390, 0.042], [-0.369, 0.042], [-0.3745, 0.064], [-0.3815, 0.064]]]);
-      uCup([[-0.0112, 0.0042], [-0.0056, -0.013], [0, -0.014]], 0.0115, 0.0036); post(0.0036, Y - 0.0145); mark(0.0026, 0.005);
+      uCup([[-0.0158, 0.0026], [-0.0076, -0.0138], [0, -0.0148]], 0.0115, 0.0025); post(0.0021, Y - 0.0155); mark(0.0015, 0.0046);
       sd = (x, y) => Math.min(ann(x, y, 0.0064, 0.0015), box2(x, y, 0, -0.0088, 0.0024, 0.0022), box2(Math.abs(x), y, 0.0118, -0.0035, 0.0012, 0.0085)); blur = 0.00095;
     } else if (wid === "smg") {   // 벌떼: 돌리는 북 모양 구멍 가늠자 + 둥근 덮개 속 기둥(두 원이 겹침)
       a.side([[zr - 0.013, top - 0.001], [zr + 0.013, top - 0.001], [zr + 0.011, top + 0.0095], [zr - 0.009, top + 0.0095]], 0.019, "metal", "dark", 0, 0.0014);
       RS.oct(0.0085, 0.008, 0.008, "metal", "dark", 0, Y - 0.0125, zr); ringG(0.0088, 0.0022, RS, zr, "dark", 2.2); knob(0.0122, top + 0.006, zr);
       SK.side([[zf - 0.012, top - 0.001], [zf + 0.012, top - 0.001], [zf + 0.0062, Y - 0.0105], [zf - 0.0062, Y - 0.0105]], 0.0105, "metal", "dark", 0, 0.0012);
-      { const h = new THREE.TorusGeometry(0.0108, 0.0015, 8, 28).scale(1, 1, 4); SK.push(h, "metal", "dark", 0, Y, zf, 0, 0, 0, 0); } post(0.0028, Y - 0.0112); mark(0.0021, 0.0046);
+      { const h = new THREE.TorusGeometry(0.0132, 0.0014, 8, 30).scale(1, 1, 4); SK.push(h, "metal", "dark", 0, Y, zf, 0, 0, 0, 0); } post(0.0019, Y - 0.0128); mark(0.0014, 0.0042);
       sd = (x, y) => Math.min(ann(x, y, 0.0088, 0.0021), box2(x, y, 0, -0.0135, 0.0038, 0.0036)); blur = 0.001;
     } else if (wid === "shotgun") {   // 바위깨기: 크고 얇은 고리 + 낮은 경사 위 놋쇠 구슬
       a.side([[zr - 0.03, 0.0655], [zr + 0.012, 0.0655], [zr + 0.01, 0.0735], [zr - 0.006, 0.0745]], 0.0185, "metal", "dark", 0, 0.0014);
@@ -2569,7 +2569,7 @@ normal = normalize(normal + (normalMatrix * gnO) * uGnK.y * (1.0 - uGnF));
       const w = 0.0112, n = 0.0033, U = []; for (let i = 0; i <= 8; i++) { const q = Math.PI * i / 8; U.push([Math.cos(q) * n, Y - 0.0036 - Math.sin(q) * n]); }
       RS.sect([[-w, 0.078], [w, 0.078], [w, Y - 0.001], [w - 0.001, Y], [n, Y], ...U, [-n, Y], [-w + 0.001, Y], [-w, Y - 0.001]], 0.0034, "metal", "dark", zr, 0.0002); knob(0.0138, 0.0815, zr);
       SK.side([[zf - 0.012, Z.fy - 0.002], [zf + 0.012, Z.fy - 0.002], [zf + 0.0075, Y - 0.0145], [zf - 0.0075, Y - 0.0145]], 0.0135, "metal", "dark", 0, 0.0014);
-      both(g => { const e = new THREE.TorusGeometry(0.0122, 0.0018, 6, 14, 2.2).rotateZ(-Math.PI / 2 + 0.12).scale(g, 1, 3.4); if (g < 0) { const ix = e.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } } SK.push(e, "metal", "dark", 0, Y - 0.0015, zf, 0, 0, 0, 0); }); post(0.0034, Y - 0.0145, 0.0055); mark(0.0024, 0.0044);
+      both(g => { const e = new THREE.TorusGeometry(0.0158, 0.0015, 6, 16, 1.9).rotateZ(-Math.PI / 2 + 0.12).scale(g, 1, 3.4); if (g < 0) { const ix = e.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } } SK.push(e, "metal", "dark", 0, Y - 0.0015, zf, 0, 0, 0, 0); }); post(0.0021, Y - 0.0155, 0.0055); mark(0.0015, 0.0042);
       sd = (x, y) => Math.max(box2(x, y, 0, -0.0085, 0.0112, 0.0085), -Math.min(box2(x, y, 0, 0.0008, 0.0033, 0.0044, 0), Math.hypot(x, y + 0.0036) - 0.0033)); blur = 0.00075;
     } else if (wid === "pistol") {   // 참새: 네모 홈 + 넓은 칼날, 흰 점 셋
       RS.sect([[-0.0088, top - 0.0012], [0.0088, top - 0.0012], [0.0082, Y], [0.002, Y], [0.002, Y - 0.0046], [-0.002, Y - 0.0046], [-0.002, Y], [-0.0082, Y]], 0.0085, "metal", "dark", zr, 0.0003);
@@ -5336,11 +5336,11 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const A = new THREE.Vector3(...along).normalize(), P = new THREE.Vector3(...palm).normalize();
     g.userData.ik[side] = { o, along: A, palm: P, along0: A.clone(), palm0: P.clone(), pose };   // along0·palm0 = 쉬는 손 방향(손동작이 매 그림 여기서 시작)
   }
-  let _q1, _q2, _q3, _m1, _m2, _v1, _v2, _v3, _v4, _v5, _v6, POLE_R, POLE_L;   // THREE 가 늦게 들어오므로 처음 만들 때 채움
+  let _q1, _q2, _q3, _m1, _m2, _v1, _v2, _v3, _v4, _v5, _v6, _v7, POLE_R, POLE_L, POLE_UP;   // THREE 가 늦게 들어오므로 처음 만들 때 채움
   function initIkTmp() {
     _q1 = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _q3 = new THREE.Quaternion(); _m1 = new THREE.Matrix4(); _m2 = new THREE.Matrix4();
     _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3(); _v4 = new THREE.Vector3(); _v5 = new THREE.Vector3(); _v6 = new THREE.Vector3();
-    POLE_R = new THREE.Vector3(0.55, -1, 0.25); POLE_L = new THREE.Vector3(-0.55, -1, 0.25);
+    POLE_R = new THREE.Vector3(0.55, -1, 0.25); POLE_L = new THREE.Vector3(-0.55, -1, 0.25); POLE_UP = new THREE.Vector3(1, 0.05, 0.1); _v7 = new THREE.Vector3();
   }
   function setWQ(b, wq) { b.parent.getWorldQuaternion(_q3).invert(); b.quaternion.copy(_q3.multiply(wq)); b.updateMatrixWorld(true); }
   function aimBone(b, child, target) {
@@ -5445,7 +5445,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     placeFpRig(); camera.updateMatrixWorld(true);
     const lowR = vmId === "shotgun" && ik.R && adsAmt > 0.01 ? SG_ADS * adsAmt : 0;   // 산탄총 조준: 목을 쥔 손등이 눈 바로 앞에 와 갈색 덩어리로 보이던 것 → 조준한 만큼 화면 아래로
     if (lowR) { ik.R.o.position.y -= lowR; ik.R.o.updateMatrixWorld(true); }
-    solveArm(r.R, ik.R, POLE_R, !ik.R);
+    solveArm(r.R, ik.R, ACT.elb > 0.01 ? _v7.copy(POLE_R).lerp(POLE_UP, ACT.elb) : POLE_R, !ik.R);   // 장전 손잡이를 당길 땐 오른 팔꿈치를 바깥 위로(개머리판이 팔 속에 박히던 것)
     if (lowR) { ik.R.o.position.y += lowR; ik.R.o.updateMatrixWorld(true); }
     solveArm(r.L, ik.L, POLE_L, !ik.L || false);
     // 붕대: 왼 아래팔 손목 쪽에 감기는 흰 띠(감은 만큼 넓어짐)
@@ -5482,7 +5482,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     sniper: { up: [0, -0.12, 0, 0.09, 0, 0.28], low: [-0.06, -0.22, 0.12] },
   };
   const BOLT_DUR = { pistol: 0.09, smg: 0.06, rifle: 0.075, carbine: 0.07, battle: 0.09, revolver: 0.13 };   // 12/21 한 발마다 노리쇠·슬라이드 왕복 시간(초)
-  const ACT = { clk: 0, armK: 0, relOn: false, relT: 0, relDur: 1, relW: null, relNeed: 1, relU: 0, relFade: 0, cue: 0, cycT: -1, cycW: null, boltT: -1, boltW: null, pickT: 0, healK: 0, healT: 0, tapeT: 0, aimT: -1, throwT: 0, punchN: 0, punchHook: false };
+  const ACT = { elb: 0, clk: 0, armK: 0, relOn: false, relT: 0, relDur: 1, relW: null, relNeed: 1, relU: 0, relFade: 0, cue: 0, cycT: -1, cycW: null, boltT: -1, boltW: null, pickT: 0, healK: 0, healT: 0, tapeT: 0, aimT: -1, throwT: 0, punchN: 0, punchHook: false };
   const ACT_CUES = {
     mag: [[0.17, "magOut"], [0.585, "magIn"], [0.8, "bolt"]],
     pistol: [[0.09, "magOut"], [0.56, "magIn"], [0.8, "bolt"]],
@@ -5572,6 +5572,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
         const RC = [CH[0] + 0.006, CH[1] + 0.006, CH[2] + 0.004], RCB = v3(RC, [0, 0, ch.slide]);
         mkSet(R, trk(u, [[0, R0], [0.66, R0], [0.73, RC], [0.79, RCB], [0.81, RCB], [0.9, R0]]), trk(u, [[0, Ral], [0.66, Ral], [0.72, [-0.25, -0.45, -1]], [0.82, [-0.25, -0.45, -1]], [0.9, Ral]]), trk(u, [[0, Rpl], [0.66, Rpl], [0.72, [-1, -0.1, 0.2]], [0.82, [-1, -0.1, 0.2]], [0.9, Rpl]]), w);
         if (w > 0.35 && u > 0.70 && u < 0.86) R.pose = "mag";
+        ACT.elb = trk(u, [[0.62, [0]], [0.72, [1]], [0.82, [1]], [0.92, [0]]])[0] * w;
       }
       if (mag) {   // 탄창: 0.14~0.6 은 손에 붙음(손이 화면 밖일 땐 숨김 = 새 탄창으로 바뀜)
         const on = u > 0.135 && u < 0.6;
@@ -5579,19 +5580,22 @@ vec3 sbForm(vec3 c, vec3 c0) {
         mag.visible = !(u > 0.25 && u < 0.29);
       }
       if (bolt && ch) bolt.position.z = trk(u, [[0, [0]], [0.72, [0]], [0.79, [ch.slide]], [0.805, [ch.slide]], [0.815, [0]]])[0] * w;
-      pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.1, [0.2, 0.08, -0.42, -0.05, 0.035, 0.02]], [0.6, [0.2, 0.08, -0.42, -0.05, 0.035, 0.02]], [0.64, [0.24, 0.08, -0.5, -0.05, 0.05, 0.02]], [0.7, side ? [0.1, 0.25, 0.5, -0.06, 0.0, -0.16] : [0.12, 0.1, -0.1, -0.06, 0.03, -0.03]], [0.82, side ? [0.1, 0.25, 0.5, -0.06, 0.0, -0.16] : [0.12, 0.1, -0.1, -0.06, 0.03, -0.03]], [0.95, [0, 0, 0, 0, 0, 0]]]);
+      pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.1, [0.2, 0.08, -0.42, -0.05, 0.035, 0.02]], [0.6, [0.2, 0.08, -0.42, -0.05, 0.035, 0.02]], [0.64, [0.24, 0.08, -0.5, -0.05, 0.05, 0.02]], [0.7, side ? [0.1, 0.25, 0.5, -0.12, 0.0, -0.16] : [0.12, 0.1, -0.1, -0.06, 0.03, -0.03]], [0.82, side ? [0.1, 0.25, 0.5, -0.12, 0.0, -0.16] : [0.12, 0.1, -0.1, -0.06, 0.03, -0.03]], [0.95, [0, 0, 0, 0, 0, 0]]]);
       if (u > 0.785 && u < 0.83) pose[0] += 0.04 * Math.sin((u - 0.785) / 0.045 * Math.PI);
     } else if (kind === "pistol" && mi) {
       const dir = [0, -mi.len, -mi.curve], dl = Math.hypot(dir[1], dir[2]); dir[1] /= dl; dir[2] /= dl;
       const B = [0, mi.y - mi.len - 0.006, mi.z - mi.curve];   // 밑판(손바닥이 밀어 올리는 곳)
       const BELOW = v3(B, dir, 0.075), LOW = v3(B, MOBILE ? REL_PH.pistol.low : REL_LOW.pistol);
       const SL = ch ? [ch.x, ch.y + 0.004, ch.z - 0.015] : v3(L0, [0, 0.06, 0.05]), SLB = ch ? v3(SL, [0, 0, ch.slide]) : SL;
-      const lp = trk(u, [[0, L0], [0.06, v3(L0, [-0.03, -0.04, 0.02])], [0.2, LOW], [0.32, LOW], [0.46, BELOW], [0.56, B], [0.6, v3(B, [0, 0.004, 0])], [0.64, B], [0.7, SL], [0.78, SLB], [0.8, SLB], [0.9, L0]]);
+      const HO = [-0.017 - dir[0] * 0.036, -dir[1] * 0.036, -dir[2] * 0.036], mp = trk(u, [[0.32, LOW], [0.46, BELOW], [0.56, B]]);   // 새 탄창은 몸통을 감아쥐고 가져와(HO = 밑판에서 손까지) 끝에서 손바닥으로 밀어 넣음(손끝에 떠 있던 것)
+      const lp = trk(u, [[0, L0], [0.06, v3(L0, [-0.03, -0.04, 0.02])], [0.2, v3(LOW, HO)], [0.32, v3(LOW, HO)], [0.46, v3(BELOW, HO)], [0.5, v3(v3(B, dir, 0.045), HO)], [0.56, B], [0.6, v3(B, [0, 0.004, 0])], [0.64, B], [0.7, SL], [0.78, SLB], [0.8, SLB], [0.9, L0]]);
       const IAL = [0.2, 0.2, -1], IPL = [0, 1, 0.15], SAL = [1, -0.1, 0.2], SPL = [0, -1, 0];
-      mkSet(L, lp, trk(u, [[0, Lal], [0.3, Lal], [0.42, IAL], [0.64, IAL], [0.7, SAL], [0.81, SAL], [0.9, Lal]]), trk(u, [[0, Lpl], [0.3, Lpl], [0.42, IPL], [0.64, IPL], [0.7, SPL], [0.81, SPL], [0.9, Lpl]]), w);
+      const HAL = [0.25, 0.45, -1], HPL = [1, -0.05, 0.1];
+      mkSet(L, lp, trk(u, [[0, Lal], [0.2, HAL], [0.48, HAL], [0.555, IAL], [0.64, IAL], [0.7, SAL], [0.81, SAL], [0.9, Lal]]), trk(u, [[0, Lpl], [0.2, HPL], [0.48, HPL], [0.555, IPL], [0.64, IPL], [0.7, SPL], [0.81, SPL], [0.9, Lpl]]), w);
+      if (L && w > 0.35 && u > 0.2 && u < 0.515) L.pose = "mag";
       if (mag) {
         if (u < 0.3) { const t = Math.max(0, u - 0.08) * ACT.relDur, d = 0.03 * smo(t / 0.04) + 4.9 * t * t; mag.position.set(dir[0] * d * w, dir[1] * d * w, dir[2] * d * w); mag.visible = d < 0.5; }
-        else if (u < 0.56) { mag.position.set((lp[0] - B[0]) * w, (lp[1] - B[1]) * w, (lp[2] - B[2]) * w); mag.visible = u > 0.33; }
+        else if (u < 0.56) { mag.position.set((mp[0] - B[0]) * w, (mp[1] - B[1]) * w, (mp[2] - B[2]) * w); mag.visible = u > 0.33; }
       }
       if (bolt && ch) bolt.position.z = trk(u, [[0, [0]], [0.7, [0]], [0.78, [ch.slide]], [0.79, [ch.slide]], [0.8, [0]]])[0] * w;
       pose = trk(u, [[0, [0, 0, 0, 0, 0, 0]], [0.08, [0.3, 0.3, 0.3, -0.08, 0.11, -0.04]], [0.62, [0.28, 0.3, 0.3, -0.08, 0.11, -0.04]], [0.7, [0.05, 0.4, 0.15, -0.04, 0.04, -0.24]], [0.82, [0.05, 0.4, 0.15, -0.04, 0.04, -0.24]], [0.95, [0, 0, 0, 0, 0, 0]]]);
@@ -5663,7 +5667,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     if (!_v6a) { _v6a = new THREE.Vector3(); _v6b = new THREE.Vector3(); _q6 = new THREE.Quaternion(); }
     ACT.clk += dt;
     const ik = vm.userData.ik || {}, info = vm.userData.act || {};
-    mkReset(ik.L); mkReset(ik.R); propsOff();
+    mkReset(ik.L); mkReset(ik.R); propsOff(); ACT.elb = 0;
     if (info.magG) { info.magG.position.set(0, 0, 0); info.magG.rotation.set(0, 0, 0); info.magG.visible = true; }
     if (info.boltG) { info.boltG.position.set(0, 0, 0); info.boltG.rotation.set(0, 0, 0); }
     const pose = [0, 0, 0, 0, 0, 0], add = (p, k = 1) => { if (p) for (let i = 0; i < 6; i++) pose[i] += p[i] * k; };
@@ -8021,7 +8025,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
           }
           if (rig.mixer) rig.mixer.update(dt);
           if (fv.tag) {
-            if (fv.deadT < 3) {
+            if (fv.deadT < 3 && f._mate) {   // 12/23: 쓰러진 적 위에도 이름을 띄우지 않음(BK 12/22 '적 표시 없음', 조준점 앞을 가림). 우리 편만
               const p = project(f.x, f.y + 1.6, f.z);
               const okT = p.ok && !(p.x > innerWidth - (MOBILE ? 300 : 360) && p.y < (MOBILE ? 230 : 450));
               fv.tag.style.display = okT ? "" : "none";
