@@ -1,8 +1,11 @@
+// 12/24: 기하 자료(위치·색·법선·그림 좌표)에 숫자가 아닌 값(NaN)이 있으면 그 물건이 새까맣게 나옴 → 같이 셈(색을 글자 "#..." 로 넘기면 생김)
 // 셰이더가 깨진 재질이 없는지: node shchk.js  (모드마다 'program not valid' 경고 수)
 const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let bad=0;
 for(const [n,q,mob] of [['섬PC','q=high&mode=ffa'],['마을PC','q=high&mode=ffa&map=town'],['마을비','q=high&mode=ffa&map=town&v=rain'],['결투마당','q=high&mode=duel1&dmap=square'],['결투옥상','q=high&mode=duel1&dmap=roof'],['결투목욕탕','q=high&mode=duel1&dmap=bath'],['섬폰','q=auto&mode=ffa',1],['마을폰','q=auto&mode=ffa&map=town',1],['섬낮음','q=min&mode=ffa',1],['마을낮음','q=min&mode=ffa&map=town',1]]){
 const c=await b.newContext(mob?{viewport:{width:640,height:300},isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (Linux; Android 15; SM-S931N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'}:{viewport:{width:640,height:360}});const p=await c.newPage();let w=0,e=[];p.on('console',m=>{if(/not valid/.test(m.text()))w++;if(/Shader Error|ERROR:/.test(m.text()))e.push(m.text().replace(/\s+/g,' ').slice(0,400));});p.on('pageerror',x=>e.push('PE '+x.message.slice(0,200)));
 await p.goto(`http://localhost:${process.env.PT||8868}/duel-app/island.html?seed=3&autostart=1&debug=1&${q}`,{timeout:180000});await p.waitForFunction(()=>window.__isle&&__isle.state().ready,null,{timeout:400000});await p.evaluate(()=>{__isle.start();const t=__isleCore.player();for(const g of ['rifle','shotgun','pistol'])__isle.give(g);});
 const f=await p.evaluate(()=>__isle.frames());await p.waitForFunction(k=>__isle.frames()>=k,f+6,{timeout:200000,polling:300}).catch(()=>{});
+const nan=await p.evaluate(()=>{const o=[];let g=0;__isleCore.gfx().scene.traverse(m=>{const G=m.geometry;if(!G||!G.attributes)return;g++;for(const k in G.attributes){const a=G.attributes[k].array||(G.attributes[k].data&&G.attributes[k].data.array);if(!a)continue;let c=0;for(let i=0;i<a.length;i++)if(a[i]!==a[i])c++;if(c)o.push((m.name||m.userData.cat||m.type)+'.'+k+' '+c);}});return{g,o};});
+console.log(n,'기하',nan.g,'NaN',nan.o.length,nan.o.slice(0,4).join(' / '));bad+=nan.o.length;
 console.log(n,'깨진 셰이더 경고',w,e.slice(0,2).join(' | '));bad+=w+e.length;await c.close();}
 console.log('합계',bad);await b.close();})();
