@@ -10,17 +10,17 @@ window.ISLE_WORLD = (() => {
   // water: 물빛 곱·하늘 비침 아래·위·반짝임 색 · light: island.js 가 해·반구광·보조광·노출·적 테두리 빛에 씀 · wet = 땅·벽 젖음(0~1)
   const VARIANTS = {
     day: { name: "한낮", sun: SUN_DIR_ARR, fog: ["#c7cfc9", 0.0036],
-      sky: { zen: [0.15, 0.36, 0.70], hor: [0.92, 0.80, 0.64], warm: [1.0, 0.64, 0.34], cB: [1.0, 0.97, 0.93], cS: [0.52, 0.60, 0.74], band: [0.86, 0.84, 0.78], below: [0.70, 0.76, 0.78], cov: 0, disc: 1 },
+      sky: { zen: [0.10, 0.33, 0.74], hor: [0.86, 0.82, 0.72], warm: [1.0, 0.64, 0.34], cB: [1.0, 0.97, 0.93], cS: [0.52, 0.60, 0.74], band: [0.86, 0.84, 0.78], below: [0.70, 0.76, 0.78], cov: 0, disc: 1 },
       water: { tint: [1, 1, 1], lo: [0.62, 0.76, 0.84], hi: [0.34, 0.54, 0.78], spec: [1.0, 0.82, 0.55] },
-      light: { sun: "#ffc88c", sunI: 3.9, sky: "#bcd6e8", gnd: "#8f9a78", hemiI: 1.2, fill: "#9ec4e6", fillI: 0.55, exp: 1.0, rim: [0.62, 0.66, 0.52], rimK: 1 }, wet: 0, far: ["#cdd5d1", 1] },
+      light: { sun: "#ffce98", sunI: 4.6, sky: "#b4d2ea", gnd: "#8f9a78", hemiI: 1.12, fill: "#9ec4e6", fillI: 0.55, exp: 1.0, rim: [0.62, 0.66, 0.52], rimK: 1 }, wet: 0, far: ["#cdd5d1", 1] },
     dawn: { name: "새벽", sun: [0.74, 0.17, -0.42], fog: ["#c3c2d4", 0.0046],
       sky: { zen: [0.27, 0.36, 0.62], hor: [0.95, 0.76, 0.76], warm: [1.0, 0.60, 0.56], cB: [1.0, 0.86, 0.86], cS: [0.56, 0.56, 0.72], band: [0.86, 0.80, 0.86], below: [0.70, 0.70, 0.80], cov: 0.02, disc: 0.8 },
-      water: { tint: [0.86, 0.88, 1.0], lo: [0.78, 0.72, 0.82], hi: [0.36, 0.44, 0.70], spec: [1.0, 0.74, 0.70] },
+      water: { mix: [0.56, 0.52, 0.66, 0.22], tint: [0.90, 0.86, 0.98], lo: [0.78, 0.72, 0.82], hi: [0.36, 0.44, 0.70], spec: [1.0, 0.74, 0.70] },
       light: { sun: "#ffcdb8", sunI: 2.9, sky: "#aebbe2", gnd: "#7c7f8c", hemiI: 1.3, fill: "#b4aee6", fillI: 0.65, exp: 1.02, rim: [0.70, 0.74, 0.90], rimK: 1.5 }, wet: 0.15, far: ["#c7c4d6", 1] },
     sunset: { name: "노을", sun: [-0.84, 0.115, 0.30], fog: ["#d6b49c", 0.0040],
-      sky: { zen: [0.20, 0.28, 0.54], hor: [1.0, 0.64, 0.38], warm: [1.0, 0.44, 0.18], cB: [1.0, 0.78, 0.55], cS: [0.52, 0.44, 0.56], band: [0.96, 0.72, 0.56], below: [0.80, 0.66, 0.58], cov: 0.03, disc: 1.2 },
-      water: { tint: [1.0, 0.86, 0.80], lo: [0.96, 0.70, 0.50], hi: [0.38, 0.40, 0.62], spec: [1.0, 0.58, 0.28] },
-      light: { sun: "#ffab6e", sunI: 2.9, sky: "#c6b2b4", gnd: "#7e6c58", hemiI: 1.2, fill: "#8ea4da", fillI: 0.55, exp: 1.0, rim: [0.84, 0.74, 0.62], rimK: 1.3 }, wet: 0, far: ["#dcbca6", 1] },
+      sky: { zen: [0.17, 0.25, 0.54], hor: [1.0, 0.57, 0.30], warm: [1.0, 0.40, 0.14], cB: [1.0, 0.78, 0.55], cS: [0.52, 0.44, 0.56], band: [0.96, 0.72, 0.56], below: [0.80, 0.66, 0.58], cov: 0.03, disc: 1.2 },
+      water: { mix: [0.68, 0.36, 0.25, 0.50], tint: [1.05, 0.74, 0.72], lo: [0.96, 0.70, 0.50], hi: [0.38, 0.40, 0.62], spec: [1.0, 0.58, 0.28] },
+      light: { sun: "#ffa562", sunI: 3.5, sky: "#c6b0b6", gnd: "#7e6c58", hemiI: 1.2, fill: "#8ea4da", fillI: 0.55, exp: 1.0, rim: [0.84, 0.74, 0.62], rimK: 1.3 }, wet: 0, far: ["#dcbca6", 1] },
     rain: { name: "비안개", sun: [-0.42, 0.78, 0.30], fog: ["#9da8ad", 0.0056],
       sky: { zen: [0.48, 0.54, 0.60], hor: [0.68, 0.72, 0.74], warm: [0.70, 0.73, 0.75], cB: [0.74, 0.77, 0.80], cS: [0.44, 0.48, 0.53], band: [0.62, 0.67, 0.70], below: [0.60, 0.66, 0.69], cov: 0.16, disc: 0 },
       water: { tint: [0.66, 0.74, 0.76], lo: [0.60, 0.66, 0.69], hi: [0.48, 0.54, 0.58], spec: [0.55, 0.60, 0.64] },
@@ -875,7 +875,7 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
           diffuseColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.98, 0.70), lush * 0.55);
         #endif
         diffuseColor.rgb = mix(diffuseColor.rgb, gdSt.rgb / max(vColor.rgb, vec3(0.05)), gdSt.a) * gdAo;   // 12/22 4차 발밑 잔돌·금·그늘(뒤에 땅 꼭짓점 색이 곱해지므로 미리 나눔)
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.42, 0.50) * (0.7 + 0.3 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.62);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.31, 0.37) * (0.55 + 0.75 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.58);
         // 12/15 물가 젖은 모래 띠: 물 닿는 곳에서 위로 갈수록 마름(가장자리는 무늬로 들쭉날쭉) + 젖은 곳은 반들
         float wetE = texture2D(uLitter, vZp.xz * 0.05 + 0.13).a * 0.5 + 0.25 * sin(vZp.x * 0.21 + vZp.z * 0.17);
         float wetB = smoothstep(1.75 + wetE * 0.6, 0.55, vZp.y) * smoothstep(-1.2, -0.1, vZp.y) * (1.0 - zOut);
@@ -1046,12 +1046,12 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
       uniforms: {
         uTime: { value: 0 }, uSun: { value: sunDir }, uH: { value: heightTexture(world) }, uMap: { value: world.MAP },
         uFogColor: { value: fog.color }, uFogDensity: { value: fog.density }, uCalm: { value: 0 },
-        uTint: v3(K.tint), uSkyLo: v3(K.lo), uSkyHi: v3(K.hi), uSpecC: v3(K.spec),
+        uTint: v3(K.tint), uSkyLo: v3(K.lo), uSkyHi: v3(K.hi), uSpecC: v3(K.spec), uMixC: { value: new THREE.Vector4(...(K.mix || [0, 0, 0, 0])) },
       },
       vertexShader: `varying vec3 vW; varying float vFogDepth;
         void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vFogDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `
-        uniform float uTime, uMap, uFogDensity, uCalm; uniform vec3 uSun, uFogColor, uTint, uSkyLo, uSkyHi, uSpecC; uniform sampler2D uH;
+        uniform float uTime, uMap, uFogDensity, uCalm; uniform vec3 uSun, uFogColor, uTint, uSkyLo, uSkyHi, uSpecC; uniform sampler2D uH; uniform vec4 uMixC;
         varying vec3 vW; varying float vFogDepth;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
@@ -1075,6 +1075,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
           c *= 0.94 + 0.12 * (n(vW.xz * 0.021 + uTime * 0.01) * 0.6 + n(vW.xz * 0.008 - 3.0) * 0.4);            // 깊은 곳 얼룩(평평한 한 색 방지)
           c = mix(c, vec3(0.58, 0.80, 0.70), smoothstep(0.7, 0.0, depth) * 0.45);                                  // 12/15 아주 얕은 곳: 모래가 비쳐 밝은 옥빛
           c *= uTint;
+          c = mix(c, uMixC.rgb * (0.46 + 0.62 * dot(c, vec3(0.33))), uMixC.a);   // 12/23 노을·새벽 바다가 한낮 옥색 그대로이던 것: 하늘빛을 물속까지 섞음
           vec3 sky = mix(uSkyLo, uSkyHi, clamp(reflect(-V, N).y * 2.0, 0.0, 1.0));
           c = mix(c, sky, fres * 0.55);
           vec3 Hh = normalize(L + V);
@@ -2226,17 +2227,19 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx);
       const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, uniforms: { uTime: { value: 0 }, uR: { value: 100 } },
-        vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }", fragmentShader: fs });
+        vertexShader: "varying vec2 vUv; varying vec3 vWp; void main(){ vUv = uv; vWp = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }", fragmentShader: fs });
       const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; return m;
     };
-    const wall = mk(null, `varying vec2 vUv; uniform float uTime, uR;
+    const wall = mk(null, `varying vec2 vUv; varying vec3 vWp; uniform float uTime, uR;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
       void main(){
         float y = vUv.y, xm = vUv.x * uR * 6.2831;
         float rip = n(vec2(xm * 0.35, y * 5.0 - uTime * 0.5));                  // 아주 옅은 물결 무늬
-        float a = pow(1.0 - y, 1.6) * 0.46 + (rip - 0.5) * 0.06 * (1.0 - y);
-        vec3 c = mix(vec3(0.03, 0.58, 0.66), vec3(0.45, 0.92, 0.90), y * 0.5 + rip * 0.2);
+        // 12/23 10차 채점 '형광 하늘색 판이 건물을 자른다': 물빛을 바다 회청으로 낮추고 위로 빨리 옅어지게, 멀리서는 더 옅게(경계선은 땅의 띠가 알려 줌). 가까이 가면 진해짐
+        float nearK = 1.0 - smoothstep(10.0, 55.0, distance(cameraPosition, vWp));
+        float a = pow(1.0 - y, 2.4) * mix(0.20, 0.38, nearK) + (rip - 0.5) * 0.10 * pow(1.0 - y, 2.0);
+        vec3 c = mix(vec3(0.10, 0.34, 0.40), vec3(0.58, 0.72, 0.74), y * 0.6 + rip * 0.35);
         gl_FragColor = vec4(c, clamp(a, 0.0, 0.6));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -2249,9 +2252,9 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
         float core = smoothstep(0.32, 0.26, abs(d));                            // 0.6m 굵은 청록 선
         float foam = smoothstep(0.16, 0.08, abs(d + 0.46 + sin(xm * 1.7 + uTime * 2.0) * 0.05)) * (0.7 + 0.3 * sin(xm * 6.0 - uTime * 3.0));   // 안쪽 흰 거품 한 줄
         float glow = pow(max(0.0, 1.0 - abs(d) / ${HALF.toFixed(2)}), 2.0) * 0.35;
-        vec3 c = mix(vec3(0.10, 0.95, 0.90), vec3(1.0), clamp(foam, 0.0, 1.0));
-        float a = max(max(core * 0.95, foam * 0.9), glow);
-        gl_FragColor = vec4(c * 1.2, clamp(a, 0.0, 0.97));
+        vec3 c = mix(vec3(0.16, 0.66, 0.68), vec3(1.0), clamp(foam, 0.0, 1.0));
+        float a = max(max(core * 0.86, foam * 0.92), glow);
+        gl_FragColor = vec4(c * 1.1, clamp(a, 0.0, 0.97));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`);
