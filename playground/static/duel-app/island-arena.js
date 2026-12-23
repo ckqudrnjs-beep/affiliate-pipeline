@@ -991,7 +991,7 @@ window.ISLE_ARENA = (() => {
         } else if (it.k === "clothesline") {
           // 아연도금 T형 기둥 + 콘크리트 밑받침 + 와이어 2줄 + 흔들리는 빨래
           for (const dx of [-it.span / 2, it.span / 2]) {
-            box(gb("concrete"), it.x + dx, G + 0.1, it.z, 0.2, 0.1, 0.2, 0, 1.5, "#d3dbe4", { skip: "-y" }); box(gb("concrete"), it.x + dx, G + 0.215, it.z, 0.15, 0.015, 0.15, 0, 1.5, "#dfe6ee", { skip: "-y" });
+            box(gb("concrete"), it.x + dx, G + 0.1, it.z, 0.2, 0.1, 0.2, 0, 1.5, hex("#d3dbe4"), { skip: "-y" }); box(gb("concrete"), it.x + dx, G + 0.215, it.z, 0.15, 0.015, 0.15, 0, 1.5, hex("#dfe6ee"), { skip: "-y" });
             cyl(gb("metal"), it.x + dx, G + 0.22, it.z, 0.042, 1.88, 8, GALV, 2);
             rod(gb("metal"), it.x + dx, G + 2.04, it.z - 0.45, it.x + dx, G + 2.04, it.z + 0.45, 0.028, GALV);
           }
