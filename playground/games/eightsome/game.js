@@ -9,6 +9,17 @@ const ROOM=(new URLSearchParams(location.search).get('room')||'').toUpperCase().
 const CH=(()=>{try{const q=new URLSearchParams(location.search),c=parseInt(q.get('c'),10),n=q.get('n'),d=q.get('d')||'';return c>0&&nickOk(n)&&/^\d{4}-\d{2}-\d{2}$/.test(d)?'c='+Math.min(9389,c)+'&n='+encodeURIComponent(n)+'&d='+d:''}catch(e){return ''}})();
 const SRC='/duel-app/island.html'+(ROOM.length>=4?'?room='+ROOM:CH?'?'+CH:'');
 const COARSE=matchMedia('(pointer: coarse)').matches;
+// 12/24 카톡·인스타·네이버 앱 안 화면은 전체 화면과 가로 돌리기가 잘 안 됨 → 폰에서만 '다른 브라우저로 열기' 단추를 보여 준다(초대·도전 링크 값은 그대로 따라감).
+// 카톡은 카톡이 알아듣는 주소(kakaotalk://web/openExternal), 안드로이드 다른 앱은 intent 주소, 아이폰 다른 앱은 여는 방법이 없어 메뉴 안내만.
+const UA=navigator.userAgent,AND=/Android/i.test(UA),APP=/KAKAOTALK/i.test(UA)?'카카오톡':/NAVER\(inapp/i.test(UA)?'네이버 앱':/Instagram/i.test(UA)?'인스타그램':/FBAN|FBAV|FB_IAB/.test(UA)?'페이스북':/; wv\)/.test(UA)?'다른 앱':'';
+function outside(say){const u=location.href,kk=APP==='카카오톡',tip='안 열리면 화면 구석의 메뉴(⋮ 또는 공유 그림)에서 \'다른 브라우저로 열기\'를 눌러 주세요.';
+ if(!kk&&!AND){say(tip.replace('안 열리면 ',''));return}
+ setTimeout(()=>{if(!document.hidden)say(tip)},1600);
+ location.href=kk?'kakaotalk://web/openExternal?url='+encodeURIComponent(u):'intent://'+u.replace(/^https?:\/\//,'').replace(/#.*$/,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end'}
+if(APP&&COARSE){window.__esOut=outside;const d=document.createElement('p');d.className='es-help';d.id='es-app';
+ const t=document.createElement('span');t.textContent=APP+' 안에서 열렸어요. 크롬이나 사파리에서 하면 가로 화면이 꽉 차서 훨씬 편해요. ';
+ const b=document.createElement('button');b.type='button';b.textContent='다른 브라우저로 열기';b.style.cssText='display:block;margin:8px 0 0;min-height:44px;padding:0 16px;border:1px solid currentColor;border-radius:3px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer';
+ b.onclick=()=>outside(m=>{t.textContent=m+' '});d.append(t,b);$('es-msg').before(d)}
 function webgl(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
 function full(el){if(!COARSE)return;try{if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{});else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()}catch(e){}}
 function close(){const ov=$('es-ov');if(!ov)return;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}ov.remove();if(window.Profile)Profile.sync(0);document.documentElement.style.overflow='';$('es-go').textContent='다시 들어가기'}

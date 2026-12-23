@@ -423,8 +423,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look4"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look4"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look6"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look6"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -1297,6 +1297,7 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     st = dz ? S.createMatch(seed, { mode: "ffa", rule: "", map: "", touch: [MOBILE ? 1 : 0] }) : S.createMatch(seed, { noDrop: QS.get("nodrop") === "1", botsOn, humans: net && net.humans, mode: net ? net.mode : soloMode, rule: net ? net.rule || "" : soloRule, map: net ? net.map || "" : soloMap, dmap: net ? net.dmap : soloDuelMap, loadout: net ? net.loadout : [loadCode()], touch: net ? net.touch : [MOBILE ? 1 : 0] });
     menuDraw = 24; st.paused = true; st._lo = net ? "" : loadCode(); st._dmap = net ? (net.dmap || "square") : soloDuelMap;
     if (dz) st._daily = dz;
+    else if (!net && !st.duel && coachEasy()) st.easy = 1;
     ME = net ? net.me || 0 : 0;
     player = st.fighters[ME];
     { const PG = window.ISLE_PROG;
@@ -6978,7 +6979,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   function showBanner(a, b, t = 3.5, kind = "", prio = 2) {
     if (prio < msgPrioNow()) return;
     clearCenter(); bannerPrio = prio;
-    bannerKind = kind; const e = $("banner"); e.querySelector(".b1").textContent = a; e.querySelector(".b2").textContent = b; e.classList.remove("hidden"); e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; bannerT = MOBILE && kind !== "start" ? Math.min(t, 2) : t; }   // 폰: 나침반 아래 한 줄, 2초
+    bannerKind = kind; const e = $("banner"); e.querySelector(".b1").textContent = a; e.querySelector(".b2").textContent = b; e.classList.remove("hidden"); e.classList.toggle("start", kind === "start"); e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; bannerT = MOBILE && kind !== "start" ? Math.min(t, 2) : t; }   // 폰: 나침반 아래 한 줄, 2초
   let hitT = 0, hitStreak = 0, hitLastT = 0; const arSeen = [];   // arSeen: 지난 그림의 조끼 값(깨짐 알아보기)
   let crossPunch = 0;   // 12/21 손맛 2차: 맞히면 조준선이 '툭' 벌어졌다 오므라듦(화면 그림만)
   function hitMarker(kind) { const h = $("hitmark"); h.className = ""; void h.offsetWidth; h.className = (kind || "") + " pop"; h.style.opacity = 1; hitT = kind === "kill" ? 0.4 : 0.22; crossPunch = Math.min(16, crossPunch + (kind === "kill" ? 12 : kind === "head" ? 9 : 6)); }
@@ -7744,6 +7745,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 판 규칙은 안 건드림(화면 글자만). 시험·녹화용 autostart 판에는 안 나옴(&coach=1 이면 나옴)
   let coach = null;
   function coachLoad() { let c = null; try { c = JSON.parse(localStorage.getItem("isleCoach") || "null"); } catch (e) {} return c && c.d ? c : { n: 0, d: {} }; }
+  function coachEasy() { if (QS.get("easy") === "1") return true; return QS.get("autostart") !== "1" && coachLoad().n < 2; }   // 첫 두 판(혼자·배틀로얄)만: 봇이 총 없는 사람을 먼저 노리지 않음
   function coachReady() { if (QS.get("coach") === "1") return true; return QS.get("autostart") !== "1" && coachLoad().n < 3; }
   function coachStart() {
     $("coach").classList.add("hidden"); coach = null;
@@ -7759,7 +7761,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
   function coachPick(f, out) {
     const d = coach.c.d, sn = coach.seen, K = k => `<kbd>${keyName(keyBind[k] || k)}</kbd>`, ok = (k, cap) => !d[k] && !(sn[k] > cap);
     const s = f.slots[f.cur], gun = !!(f.slots[0] || f.slots[1]), z = st.zone;
-    if (ok("move", 14)) return ["move", MOBILE ? "왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러봐요" : `${K("KeyW")}${K("KeyA")}${K("KeyS")}${K("KeyD")} 걷기 · ${K("ShiftLeft")} 달리기 · 마우스로 둘러보기`];
+    if (ok("move", 14)) {   // 12/24: 조작만 말하면 무엇을 하러 걷는지 모름 → 총이 있는 쪽을 같이
+      const p = !st.duel && !gun ? S.nearestPickup(st, f, 90, q => q.kind === "weapon") : null, w = p ? `총은 ${coachWay(p.x - f.x, p.z - f.z)} ${Math.max(1, Math.round(Math.hypot(p.x - f.x, p.z - f.z)))}m 빛기둥에` : "";
+      return ["move", MOBILE ? (w ? `왼쪽을 끌어 걷기 · ${w} 있어요` : "왼쪽을 끌면 걷고, 오른쪽을 끌면 둘러봐요") : `${K("KeyW")}${K("KeyA")}${K("KeyS")}${K("KeyD")} 걷기 · ${K("ShiftLeft")} 달리기 · ${w ? w + " 있어요" : "마우스로 둘러보기"}`];
+    }
     if (!out && f.hp < 55 && f.bandages > 0 && !(f.healT > 0) && ok("heal", 12)) return ["heal", MOBILE ? "'붕대'를 누르면 체력이 차요 · 숨어서 감으세요" : `${K("KeyH")} 붕대 감기 · 숨어서 감으세요`];
     if (gun && s && !(f.reloadT > 0) && s.mag <= S.WEAPONS[s.w].mag * 0.25 && f.ammo[S.WEAPONS[s.w].ammo] > 0 && ok("reload", 10)) return ["reload", MOBILE ? "총알이 얼마 없어요 · '장전'" : `총알이 얼마 없어요 · ${K("KeyR")} 장전`];
     if (!st.duel && !out && z && z.tr > 0 && ok("zone", 16)) {
@@ -8303,6 +8308,34 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const v = (_fiV || (_fiV = new THREE.Vector3())).copy(m.position); v.y += 0.5; v.project(camera);
     u.fx = v.x * innerWidth / 2; u.fy = v.y * innerHeight / 2; u.fd = d; u.fs = d < 26 && v.z < 1 && icoPad(u.fx, u.fy) > 0.5 && Math.abs(v.x) < 0.8 && Math.abs(v.y) < 0.8 ? Math.hypot(u.fx, u.fy) : 1e9; u.fon = false; farIco.push(m);
   }
+  // 12/24: 가까운 딱지도 서로 겹치면 하나만(총이 먼저, 그다음 가까운 것 — 총과 그 탄약이 한 띠로 이어지던 것). 싸우는 동안(쏘거나 맞은 뒤 2.5초)과 조준 중엔 옅게
+  const nearIco = []; let nearIcoT = 0, icoHush = 0, icoHotT = -99, icoHotM = null;
+  function nearIcoAdd(m, u, d) {
+    const v = (_fiV || (_fiV = new THREE.Vector3())).copy(m.position); v.y += 0.5; v.project(camera);
+    u.nd = d; u.nx = v.x * innerWidth / 2; u.ny = v.y * innerHeight / 2; u.ns = v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15; u.non = false; nearIco.push(m);
+  }
+  const nearIcoCmp = (a, b) => { const p = a.userData, q = b.userData; return (p.ico < 8 ? 0 : 6) + p.nd - (q.ico < 8 ? 0 : 6) - q.nd; };
+  function nearIcoDraw(pk, mt, t) {
+    const now = performance.now(), dt = Math.min(0.1, (now - nearIcoT) / 1000); nearIcoT = now;
+    const f = player; if (icoHotM !== st) { icoHotM = st; icoHotT = -99; }
+    if (f && ((f.fireCd > 0 && f.slots[f.cur]) || st.time - (f.hurtT == null ? -99 : f.hurtT) < 0.2)) icoHotT = st.time;
+    const hot = st.time - icoHotT < 2.5;
+    icoHush += ((hot ? 0.3 : 1) * (1 - 0.75 * adsAmt) - icoHush) * Math.min(1, dt * 7);
+    const B = MOBILE ? 46 : 56, tn = Math.tan(camera.fov * 0.00872665) / (innerHeight * 0.5);
+    if (nearIco.length > 1) nearIco.sort(nearIcoCmp);
+    for (let i = 0; i < nearIco.length; i++) {
+      const m = nearIco[i], u = m.userData, d = u.nd, k = Math.min(3.2, Math.max(0.34, B * d * tn));
+      if (u.ns) { u.non = true; const w = k / (d * tn); u.nw = w; for (let j = 0; j < i; j++) { const q = nearIco[j].userData; if (q.non && Math.abs(q.nx - u.nx) < (q.nw + w) * 0.5 && Math.abs(q.ny - u.ny) < (q.nw + w) * 0.3) { u.non = false; break; } } }
+      u.na = (u.na || 0) + ((u.non ? 1 : 0) - (u.na || 0)) * Math.min(1, dt * 9); if (!u.non && u.na < 0.02) u.na = 0;
+      const a = u.na * Math.min(1, (d - 1.7) / 0.9) * 0.92 * icoHush * icoPad(u.nx, u.ny);
+      if (a < 0.02 || nIco >= 96) continue;
+      mt.compose(_icoP.set(m.position.x, m.position.y + 0.3 + 0.42 * k, m.position.z), camera.quaternion, _icoS.set(k, k, k)); pk.mesh.setMatrixAt(nIco, mt);
+      pk.mesh.setColorAt(nIco, _icoC.copy(u.beam ? u.beam.material.color : _icoW).lerp(_icoW, 0.45));
+      pk.cell.setXYZ(nIco, u.ico % 4, 3 - (u.ico >> 2), a); nIco++;
+    }
+    for (const m of farIco) { const u = m.userData; for (const n of nearIco) { const q = n.userData; if (q.non && Math.abs(q.nx - u.fx) < (q.nw + B) * 0.5 && Math.abs(q.ny - u.fy) < (q.nw + B) * 0.3) { u.fs = 1e9; break; } } }
+    nearIco.length = 0;
+  }
   function farIcoDraw(pk, mt) {
     const now = performance.now(), dt = Math.min(0.1, (now - farIcoT) / 1000); farIcoT = now;
     const B = MOBILE ? 46 : 56, K = MOBILE ? 3 : 4, tn = Math.tan(camera.fov * 0.00872665) / (innerHeight * 0.5);
@@ -8313,7 +8346,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     }
     for (const m of farIco) {
       const u = m.userData, d = u.fd; u.fa = (u.fa || 0) + ((u.fon ? 1 : 0) - (u.fa || 0)) * Math.min(1, dt * 9); if (!u.fon && u.fa < 0.02) u.fa = 0;
-      const q = Math.min(1, Math.max(0, (d - 13.5) / 6)), a = Math.max(Math.min(1, Math.max(0, (16.5 - d) / 3)) * 0.92, u.fa * (0.92 - 0.3 * q) * Math.min(1, Math.max(0, (26 - d) / 2)) * (1 - adsAmt));
+      const q = Math.min(1, Math.max(0, (d - 13.5) / 6)), a = Math.max(Math.min(1, Math.max(0, (16.5 - d) / 3)) * 0.92, u.fa * (0.92 - 0.3 * q) * Math.min(1, Math.max(0, (26 - d) / 2)) * (1 - adsAmt)) * Math.min(1, icoHush + 0.05);
       if (a < 0.02 || nIco >= 96) continue;
       const k = Math.min(3.2, B * (1 - 0.28 * q) * d * tn);
       mt.compose(_icoP.set(m.position.x, m.position.y + 0.3 + 0.42 * k, m.position.z), camera.quaternion, _icoS.set(k, k, k)); pk.mesh.setMatrixAt(nIco, mt);
@@ -8327,13 +8360,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     pickupVis.forEach(m => {
       const u = m.userData, d = m.position.distanceTo(cp);
       if (d > 13.5 && u.ico >= 0) { if (d < 26 || u.fa > 0) farIcoAdd(m, u, d); }
-      if (d > 1.7 && d < 13.5 && u.ico >= 0 && nIco < 96) {   // 종류 그림 딱지: 1.7~2.6m 에서 나타남(13.5m 밖은 farIcoDraw). 12/22: 멀어져도 화면에서 같은 크기(PC 폭 56px·폰 46px)로 보이게 거리에 비례해 키움
-        let fa = Math.min(1, (d - 1.7) / 0.9); if (MOBILE) { const v = (_fiV || (_fiV = new THREE.Vector3())).copy(m.position); v.y += 0.5; v.project(camera); fa *= icoPad(v.x * innerWidth / 2, v.y * innerHeight / 2); }
-        const k = Math.min(3.2, Math.max(0.34, (MOBILE ? 46 : 56) * d * Math.tan(camera.fov * 0.00872665) / (innerHeight * 0.5)));
-        mt.compose(_icoP.set(m.position.x, m.position.y + 0.3 + 0.42 * k, m.position.z), camera.quaternion, _icoS.set(k, k, k)); pk.mesh.setMatrixAt(nIco, mt);
-        pk.mesh.setColorAt(nIco, _icoC.copy(u.beam ? u.beam.material.color : _icoW).lerp(_icoW, 0.45));
-        pk.cell.setXYZ(nIco, u.ico % 4, 3 - (u.ico >> 2), fa * 0.92); nIco++;
-      }
+      if (d > 1.7 && d < 13.5 && u.ico >= 0) nearIcoAdd(m, u, d); else if (u.na) u.na = 0;   // 종류 그림 딱지: 1.7~2.6m 에서 나타남(13.5m 밖은 farIcoDraw)
       // 렉 줄이기(12/13): 멀리 있는 물건은 빛기둥만(물건·그늘은 가까이서만) — 먼 빛기둥은 모아서 한 번에 그림
       const near = d < (MOBILE ? 26 : 32);
       m.visible = d < 140 && (near || !fb);
@@ -8359,6 +8386,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
         nPed++; u.beam.visible = false; u.ped.visible = false; if (u.ring) u.ring.visible = false;
       }
     });
+    nearIcoDraw(pk, mt, t);
     if (farIco.length) farIcoDraw(pk, mt);
     if (fb) { fb.count = nFar; fb.instanceMatrix.needsUpdate = true; if (fb.instanceColor) fb.instanceColor.needsUpdate = true; fb.visible = nFar > 0; }
     pk.mesh.count = nIco; pk.mesh.visible = nIco > 0; if (nIco) { pk.mesh.instanceMatrix.needsUpdate = true; pk.mesh.instanceColor.needsUpdate = true; pk.cell.needsUpdate = true; }
@@ -8393,11 +8421,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 2;
     ICO_KEYS.forEach((k, i) => {
       const x = (i % 4) * 128, y = (i >> 2) * 64;
-      // 12/23: 둥근 테두리 칸 → 다른 화면 표시와 같은 네모난 어두운 판 + 아래 줄(물건 색은 인스턴스 색이 곱해짐)
-      g.fillStyle = "rgba(8,12,14,0.62)"; g.fillRect(x + 6, y + 6, 116, 52);
-      g.fillStyle = "rgba(255,255,255,0.95)"; g.fillRect(x + 6, y + 54, 116, 4);
+      // 12/24 13차 채점 '어두운 판이 이어져 총 쏘는 적을 가림': 판을 없애고 흰 그림 둘레의 어두운 윤곽과 짧은 아래 줄만(물건 색은 인스턴스 색이 곱해짐)
+      g.fillStyle = "rgba(8,12,14,0.6)"; g.fillRect(x + 42, y + 52, 44, 6); g.fillStyle = "rgba(255,255,255,0.95)"; g.fillRect(x + 43, y + 53, 42, 4);
       const svg = (ICO_EXTRA[k] || GUN_SVG[k] || GUN_SVG.rifle).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="42" ').replace(/currentColor/g, "#ffffff");
-      const img = new Image(); img.onload = () => { g.drawImage(img, x + 14, y + 13, 100, 35); tex.needsUpdate = true; }; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      const img = new Image(); img.onload = () => { g.save(); g.beginPath(); g.rect(x + 2, y + 2, 124, 49); g.clip(); g.shadowColor = "rgba(6,9,11,0.95)"; g.shadowBlur = 4; for (let n = 0; n < 4; n++) g.drawImage(img, x + 14, y + 11, 100, 35); g.shadowBlur = 0; g.shadowColor = "transparent"; g.drawImage(img, x + 14, y + 11, 100, 35); g.restore(); tex.needsUpdate = true; }; img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     });
     const geo = new THREE.PlaneGeometry(1, 0.5);
     const mat = new THREE.MeshBasicMaterial({ color: "#ffffff", map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false });

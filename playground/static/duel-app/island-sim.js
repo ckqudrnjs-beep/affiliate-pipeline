@@ -2052,7 +2052,7 @@ window.ISLE_SIM = (() => {
     if (st.duel && st.duel.stage !== "fight") return 0;
     if (st.teamMode && att && att !== tgt && att.team === tgt.team) return 0;   // 같은 편은 안 다침(자기 수류탄은 다침)
     if (tgt.downed) return hurtDowned(st, att, tgt, dmg, opt);
-    if (att && att.isBot && !tgt.isBot) dmg *= 0.65;   // 봇 → 사람: 약하게(보통 사람이 첫 판 3~5위)
+    if (att && att.isBot && !tgt.isBot) dmg *= st.easy ? 0.45 : 0.65;   // 봇 → 사람: 약하게(보통 사람이 첫 판 3~5위)
     else if (att && att.isBot && tgt.isBot && !opt.zone) dmg *= st.duel ? 0.36 : (st.time < 260 * TS ? 0.2 : 0.25);   // 결투장: 봇끼리 엄폐 교전 20~40초 페이스 · 배틀로얄: 기존 배율 유지
     let toHp = dmg;
     if (tgt.armor > 0 && !opt.zone) {
@@ -2976,6 +2976,12 @@ window.ISLE_SIM = (() => {
     const dd = Math.hypot(f.x - z.tx, f.z - z.tz) || 1, keep = Math.min(dd, z.tr * 0.6);
     return [z.tx + (f.x - z.tx) / dd * keep, z.tz + (f.z - z.tz) / dd * keep];
   }
+  // 12/24 처음 두 판(혼자 하는 배틀로얄만, 오늘의 섬·결투·같이 하기는 아님): 총을 줍기 전에 봇에게 당해 바로 나가지 않게
+  //  총이 없으면 75초까지, 총을 주운 뒤에도 8초 동안은 봇이 먼저 노리지 않음(봇을 먼저 때리거나 쏘면 평소처럼 싸움)
+  function easyPass(st, o, d) {
+    if (o.slots[0] || o.slots[1]) { if (o.easyG == null) o.easyG = st.time; return st.time - o.easyG < 8 && d > 5; }
+    return st.time < 75 && !(o.veh >= 0);
+  }
   function botThink(st, f, dt) {
     if (st.duel) { duelBotThink(st, f, dt); return; }
     const ai = f.ai, inp = f.input, w = st.world, R = st.R;
@@ -2997,10 +3003,11 @@ window.ISLE_SIM = (() => {
         // 봇끼리는 판 초반엔 가까이 와야(또는 먼저 맞아야) 싸움 → 한 판 4~7분
         const threat = ai.threat === o.id && st.time - ai.threatT < 4;
         // 12/13 검수: 사람만 먼저 노려지지 않게 — 초반엔 사람도 가까이 와야 보임, 봇끼리는 조금 더 멀리서 붙음
-        const maxView = o.isBot && !threat ? (st.time < 210 * TS ? 22 : st.time < 320 * TS ? 35 : 90) : threat ? 100 : (st.time < 60 ? 18 : st.time < 150 * TS ? 40 : 100);
+        const maxView = o.isBot && !threat ? (st.time < 210 * TS ? 22 : st.time < 320 * TS ? 35 : 90) : threat ? 100 : (st.time < 60 ? 18 : st.easy && st.time < 120 ? 24 : st.time < 150 * TS ? 40 : 100);
         if (d > maxView) continue;
         if (o.isBot && ai.ignore && ai.ignore[o.id] > st.time && d > 6) continue;
         if (!o.isBot && st.time < 13 && !threat) continue;   // 사람은 막 착지해 무기 줍는 중
+        if (st.easy && !o.isBot && !threat && easyPass(st, o, d)) continue;
         const ang = Math.abs(angDiff(f.yaw, Math.atan2(-(o.x - f.x), -(o.z - f.z))));
         const aware = ang < 1.25 || d < 10 || (ai.threat === o.id && st.time - ai.threatT < 4) || (ai.heard && ai.heard.id === o.id && st.time - ai.heard.t < 2.5);
         if (!aware) continue;
@@ -3227,7 +3234,7 @@ window.ISLE_SIM = (() => {
       if (p) { gx = p.x; gz = p.z; gy = p.y; ai.pick = p.id; if (Math.hypot(p.x - f.x, p.z - f.z) < 2.2) inp.use = true; } else ai.pick = -1;
       // 30~40초 넘게 거의 안 움직인 사람은 가장 가까운 봇(총 있음)이 찾아감
       if (hasGun && !dry) { for (const h of st.fighters) {
-        if (h.isBot || !h.alive || !h.idleA || st.time - h.idleA.t < 25 || sameTeam(st, h, f)) continue;
+        if (h.isBot || !h.alive || !h.idleA || st.time - h.idleA.t < (st.easy ? 60 : 25) || sameTeam(st, h, f)) continue;
         if (zoneHitT(st, h.x, h.z) < 25) continue;   // 12/16 밀물에 잠길(잠긴) 자리에 선 사람은 쫓아가지 않음(밀물이 알아서)
         let near = null, nd = 1e9; for (const o of st.fighters) if (o.isBot && o.alive && !o.downed && !sameTeam(st, o, h) && (o.slots[0] || o.slots[1])) { const dd = Math.hypot(o.x - h.x, o.z - h.z); if (dd < nd) { nd = dd; near = o; } }
         if (near === f && nd < 260) { gx = h.x; gz = h.z; if (nd < 30) { ai.threat = h.id; ai.threatT = st.time; } }
