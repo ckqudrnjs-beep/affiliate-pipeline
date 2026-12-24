@@ -45,7 +45,7 @@ window.ISLE_SIM = (() => {
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const lerp = (a, b, t) => a + (b - a) * t;
   const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  const angDiff = (a, b) => { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+  const angDiff = (a, b) => { let d = b - a; if (d > 40 || d < -40) d %= Math.PI * 2; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 
   // ───────── 무기·물건(이름은 모두 우리가 지은 것) ─────────
   // ammo: light(가벼운 탄)·heavy(무거운 탄)·shell(산탄). audio = FPS_AUDIO 총소리 표의 키. model = guns.glb 안 이름.
@@ -61,7 +61,8 @@ window.ISLE_SIM = (() => {
     battle:  { id: "battle", name: "너울", kind: "전투소총", model: "ak47", audio: "heavy", ammo: "heavy", dmg: 26, head: 1.8, rpm: 450, mag: 25, reload: 2.4, spread: 0.032, adsSpread: 0.0055, range: 130, fall: [30, 100, 0.65], auto: true, recPitch: 0.019, recYaw: 0.017, recZ: 0.11, recRot: 0.14 },
     sniper:  { id: "sniper", name: "수평선", kind: "저격총", model: "sniper", audio: "sniper", ammo: "heavy", dmg: 80, head: 2.5, rpm: 44, mag: 5, reload: 2.8, spread: 0.07, adsSpread: 0.0004, range: 400, fall: [150, 400, 0.85], cycle: "bolt", scope: true, recPitch: 0.06, recYaw: 0.01, recZ: 0.2, recRot: 0.18 },
   };
-  const THROW = { id: "frag", name: "콩알탄", kind: "투척", dmg: 85, radius: 6.5, fuse: 2.4 };
+  const THROW = { id: "frag", name: "콩알탄", kind: "투척", dmg: 140, core: 2, edge: 30, vdmg: 85, radius: 6.5, fuse: 2.4 };   // 12/24 BK '수류탄이 약하지 않나': 85 → 140. core(2m) 안은 그대로 다, 그 밖은 끝(6.5m)의 30 까지 고르게 줄어듦. 차에는 예전 값(vdmg)
+  const fragDmg = d => d <= THROW.core ? THROW.dmg : THROW.edge + (THROW.dmg - THROW.edge) * Math.pow(Math.max(0, 1 - (d - THROW.core) / (THROW.radius - THROW.core)), 1.4);
   // 12/16 BK '4번 칸 = 연막탄': 피해 없음. 터지면 14초 동안 둥근 연기(2초에 5.5m 까지 퍼지고 마지막 2초에 옅어짐). 봇은 연기 너머를 못 봄(총알은 지나감)
   const SMOKE = { id: "smoke", name: "연막탄", fuse: 1.6, life: 14, grow: 2, fade: 2, radius: 5.5, max: 2 };
   const GUN_IDS = ["pistol", "smg", "rifle", "carbine", "shotgun", "sniper", "revolver", "battle"];
@@ -2732,11 +2733,10 @@ window.ISLE_SIM = (() => {
           const dx = f.x - g.x, dy = f.y + 1 - (g.y + 0.3), dz = f.z - g.z, dl = Math.hypot(dx, dy, dz) || 1;
           const r = castRay(st, g.x, g.y + 0.3, g.z, dx / dl, dy / dl, dz / dl, Math.max(0.1, dl - 0.4), -1, false);
           if (r.hit) continue;
-          const k = 1 - d / THROW.radius;
           const inJeep = f.veh >= 0 && st.vehicles[f.veh].kind === "jeep";
-          applyDamage(st, by, f, THROW.dmg * (0.25 + 0.75 * k * k) * (inJeep ? 0.7 : 1), { how: "frag", w: "frag", x: f.x, y: f.y + 1, z: f.z });
+          applyDamage(st, by, f, fragDmg(d) * (inJeep ? 0.7 : 1), { how: "frag", w: "frag", x: f.x, y: f.y + 1, z: f.z });
         }
-        for (const v of st.vehicles || []) { if (!v.alive) continue; const d = Math.hypot(v.x - g.x, v.z - g.z); if (d < THROW.radius + 1) { const k = 1 - d / (THROW.radius + 1); vehDamage(st, v, THROW.dmg * 1.6 * (0.3 + 0.7 * k), by, { x: v.x, y: v.y + 1, z: v.z, w: "frag" }); } }
+        for (const v of st.vehicles || []) { if (!v.alive) continue; const d = Math.hypot(v.x - g.x, v.z - g.z); if (d < THROW.radius + 1) { const k = 1 - d / (THROW.radius + 1); vehDamage(st, v, THROW.vdmg * 1.6 * (0.3 + 0.7 * k), by, { x: v.x, y: v.y + 1, z: v.z, w: "frag" }); } }
         for (const o of st.fighters) if (o.ai) o.ai.heard = { x: g.x, z: g.z, t: st.time, id: g.by };
       }
     }
@@ -3866,7 +3866,7 @@ window.ISLE_SIM = (() => {
   }
 
   return {
-    WEAPONS, THROW, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, DUEL_MAPS, DUEL_MAP_IDS, duelMapOf, isDuelMode,
+    WEAPONS, THROW, fragDmg, SMOKE, smokeBlocks, TIERS, GUN_IDS, AMMO_NAME, ITEM_NAME, ZONE_PHASES, DUEL, DUEL_MAPS, DUEL_MAP_IDS, duelMapOf, isDuelMode,
     MODES, MODE_NAME, RULES, RULE_NAME, RULE_DESC, REVIVE_T, REVIVE_R, BLEED, downedMateNear,
     createMatch, step, moveFighter, roomAt, fragPath, fragPitchFor, FRAG_V, MOM_K, RUNUP, COOK_MAX, WIND_AT, nadeSurf, shapeBox, shapeSeg, rockShape, palmShape, crateShape, heightAt, groundAt, slopeAt, castRay, canSee, eyeOf, leanOffset, curWeapon, currentSpread,
     pickUp, slotOf, PRIMARY_IDS, SECONDARY_IDS, applyDamage, nearestPickup, wants, rng, makeNoise, blankInput, roadDist, noiseRange, WALK_Q, BREATH_R,
