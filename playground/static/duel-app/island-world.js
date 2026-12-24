@@ -2926,7 +2926,7 @@ ${SEA_GLSL}
   }
   function kitMat(mobile) {   // 법선·거칠기 한 장(빨강 = 법선 x, 초록 = 거칠기, 파랑 = 법선 y). 폰은 색 무늬만
     const m = lit(stdMat(0xffffff, mobile ? 0.86 : 1), 0.07, 0.16);
-    if (!mobile) patch(m, "kitnr", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", "{ vec2 nr = texture2D(normalMap, vNormalMapUv).rb * 2.0 - 1.0; normal = normalize(tbn * vec3(nr * normalScale, sqrt(max(0.05, 1.0 - dot(nr, nr))))); }"); });
+    if (!mobile) patch(m, "kitnr", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", "\n#ifdef USE_NORMALMAP_TANGENTSPACE\n" + "{ vec2 nr = texture2D(normalMap, vNormalMapUv).rb * 2.0 - 1.0; normal = normalize(tbn * vec3(nr * normalScale, sqrt(max(0.05, 1.0 - dot(nr, nr))))); }" + "\n#endif\n"); });   // 소품 그림이 오기 전에 번역돼도 깨지지 않게
     return m;
   }
   // swaps = [[InstancedMesh, 종류]], adds = [{ old: 예전 묶음, type, list, setup, cast }] → 받은 뒤 한꺼번에 바꿈

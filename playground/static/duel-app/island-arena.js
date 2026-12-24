@@ -950,7 +950,7 @@ window.ISLE_ARENA = (() => {
             for (let k = 0; k < 6; k++) box(gb("metal"), fx + sx * 0.02, G + 1.44 + k * 0.135, fz, 0.022, 0.03, 0.71, 0, 1.4, tint(GALV, k % 2 ? 0.86 : 0.94), { skip: "-y" });
           }
           // 빗물 얼룩받이 선홈통(양 끝)
-          for (const e of [-1, 1]) rod(gb("metal"), it.x + it.hw + 0.02, G + 0.1, it.z + e * 4.35, it.x + it.hw + 0.02, G + it.h - 0.16, it.z + e * 4.35, 0.035, GALV);
+          for (const e of [-1, 1]) rod(gb("metal"), it.x + it.hw + 0.02, G + 0.1, it.z + e * (it.hd - 0.25), it.x + it.hw + 0.02, G + it.h - 0.16, it.z + e * (it.hd - 0.25), 0.035, GALV);
         } else if (it.k === "stairroof") {
           box(gb("concrete"), it.x, G + it.yOff + it.h / 2, it.z, it.hw, it.h / 2, it.hd, 0, 3.0, CONC);
           // 옥탑 처마 금속 물끊기 테두리 + 낮은 옥탑 난간턱
