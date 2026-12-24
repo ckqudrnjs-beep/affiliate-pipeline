@@ -42,10 +42,19 @@
    "name": "Meshy Pro",
    "krw_month": 31756,
    "since": "2026-12-07",
-   "next_charge": "2027-02-06",
+   "next_charge": "2027-01-06",
+   "next_charge_note": "1/6 은 1,587원, 2/6 부터 31,756원 (2/6 전 해지 예정)",
    "why": "끊어진 하늘 3D (쓸 때마다 BK 확인)",
    "remind": "2027-02-03 해지 알림 예약됨",
    "check": "https://www.meshy.ai/settings/subscription"
+  },
+  {
+   "name": "Higgsfield 월 1달러 플랜",
+   "usd_month": 1,
+   "since": "2026-12-30",
+   "next_charge": "2026-12-30",
+   "why": "BK 12/13 전환. 월 25 크레딧",
+   "check": "Higgsfield balance 도구"
   },
   {
    "name": "ElevenLabs Starter",
