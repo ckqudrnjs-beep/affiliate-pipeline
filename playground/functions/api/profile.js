@@ -52,6 +52,8 @@ export function cleanTb(x) {
   // 깨진 사본이 좋은 사본을 이기지 않게(2026-12-25 시험관): s 가 JSON 객체이고 날짜(day 1~9)가 있어야 받고, p 는 s 의 날짜로 올릴 수 있는 만큼만
   let o; try { o = JSON.parse(x.s); } catch { return undefined; }
   if (!o || typeof o !== "object" || Array.isArray(o) || !Number.isInteger(o.day) || o.day < 1 || o.day > 9) return undefined;
+  // 모양만 맞는 빈 사본('{"day":9}')이 진짜 저장을 이기지 않게: 게임이 꼭 쓰는 칸(밭·바구니·동전·장면)이 있어야 받는다
+  if (!Array.isArray(o.plots) || !o.plots.length || !o.inv || typeof o.inv !== "object" || Array.isArray(o.inv) || !Number.isFinite(o.coins) || typeof o.scene !== "string") return undefined;
   return { v: int(x.v, 1, 99), p: Math.min(int(x.p, 0, 1e7), o.day * 1000 + 1499), t: int(x.t, 0, Date.now() + 864e5), s: x.s };
 }
 export function mergeTb(a, b) {

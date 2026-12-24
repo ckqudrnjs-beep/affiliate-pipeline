@@ -179,6 +179,8 @@ SND.sfx=function(n){if(!SND.ctx||SND.muted)return;const T=SND.tone,N=SND.noise;
  if(n==='hoe'){N(.09,.35,700,'lowpass');T(110,.12,'triangle',.3,60);N(.05,.12,2400,'bandpass',.03,2)}
  else if(n==='water'){const c=SND.ctx,t=c.currentTime,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=SND.noiseBuf;f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(3200,t);f.frequency.exponentialRampToValueAtTime(1200,t+.45);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.5);s.connect(f);f.connect(g);g.connect(SND.master);s.start(t);s.stop(t+.55);for(let i=0;i<4;i++)T(900+i*170,.05,'sine',.06,1500+i*200,.08+i*.08)}
  else if(n==='pull'){T(260,.16,'square',.07,820);N(.12,.25,1800,'bandpass',.12,1.5);T(780,.12,'triangle',.2,1240,.14);T(1560,.08,'sine',.08,null,.2)}
+ else if(n==='thunk'){T(95,.14,'sine',.34,48);N(.03,.2,320,'lowpass')}
+ else if(n==='crumble'){for(let i=0;i<4;i++)N(.035,.09-i*.015,500+i*260,'bandpass',.04+i*.035,1.4)}
  else if(n==='shake'){N(.06,.06,500,'lowpass')}
  else if(n==='coin'){T(1318,.09,'square',.05);T(1318,.2,'sine',.15);T(1976,.28,'sine',.13,null,.07)}
  else if(n==='magpie'){for(let i=0;i<2;i++){T(1900,.07,'sawtooth',.05,1100,i*.13);N(.05,.06,3000,'bandpass',i*.13,3)}}

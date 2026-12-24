@@ -15,7 +15,8 @@ PG = ROOT / "playground"
 SERVER_JS = r"""
 const m = await import(process.argv[1]);
 const out = {};
-const s5 = JSON.stringify({ v: 1, day: 5 }), s2 = JSON.stringify({ v: 1, day: 2 });
+const full = o => JSON.stringify({ v: 1, plots: [{ s: 0 }], inv: {}, coins: 0, scene: "field", ...o });
+const s5 = full({ day: 5 }), s2 = full({ day: 2 });
 out.kept = m.clean({ coins: 1, tb: { v: 1, p: 5012, t: 10, s: s5 } }).tb;
 out.badStr = m.clean({ tb: { v: 1, p: 1, t: 1, s: 5 } }).tb === undefined;
 out.tooLong = m.clean({ tb: { v: 1, p: 1, t: 1, s: "x".repeat(6001) } }).tb === undefined;
@@ -25,10 +26,12 @@ const own = {}; for (let i = 0; i < 500; i++) own["d:game" + i + ":skinname" + i
 const big = m.clean({ coins: 5, own, tb: { v: 1, p: 1, t: 1, s: "y".repeat(5990) } });
 out.bigOk = !!big && big.coins === 5 && big.tb === undefined;
 out.merge = m.mergeTb({ v: 1, p: 5012, t: 1, s: s5 }, { v: 1, p: 2003, t: 99, s: s2 }).p;
-const sA = JSON.stringify({ v: 1, day: 1, n: 1 }), sB = JSON.stringify({ v: 1, day: 1, n: 2 });
+const sA = full({ day: 1, n: 1 }), sB = full({ day: 1, n: 2 });
 out.mergeTie = m.mergeTb({ v: 1, p: 10, t: 1, s: sA }, { v: 1, p: 10, t: 2, s: sB }).s === sB;
 // (새) 깨진 사본이 p 만 크다고 좋은 사본을 이기면 안 됨
-out.mergeBroken = m.mergeTb({ v: 1, p: 3005, t: 1, s: JSON.stringify({ v: 1, day: 3 }) }, { v: 1, p: 9000000, t: 9, s: "{broken" }).p;
+out.mergeBroken = m.mergeTb({ v: 1, p: 3005, t: 1, s: full({ day: 3 }) }, { v: 1, p: 9000000, t: 9, s: "{broken" }).p;
+// (새, 시험관 2) 날짜만 있는 빈 사본은 진짜 저장을 못 이긴다
+out.mergeEmpty = m.mergeTb({ v: 1, p: 3005, t: 1, s: full({ day: 3 }) }, { v: 1, p: 9499, t: 9, s: JSON.stringify({ day: 9 }) }).p;
 out.cleanBroken = m.cleanTb({ v: 1, p: 1, t: 1, s: "{broken" }) === undefined && m.cleanTb({ v: 1, p: 1, t: 1, s: "[1]" }) === undefined;
 out.pCapped = m.cleanTb({ v: 1, p: 9000000, t: 1, s: s2 }).p;
 const rows = { h: { nick: "🐱 테스터", data: JSON.stringify({ coins: 1, tb: { v: 1, p: 5012, t: 10, s: s5 } }), rev: 3, updated: "2026-12-01" } };
@@ -91,6 +94,7 @@ class T(unittest.TestCase):
         self.assertEqual(o["merge"], 5012)
         self.assertTrue(o["mergeTie"])
         self.assertEqual(o["mergeBroken"], 3005, "깨진 사본이 좋은 사본을 이기면 안 됨")
+        self.assertEqual(o["mergeEmpty"], 3005, "(시험관 2-4) 날짜만 있는 빈 사본이 진짜 저장을 이기면 안 됨")
         self.assertTrue(o["cleanBroken"])
         self.assertEqual(o["pCapped"], 3499, "p 는 s 의 날짜로 올릴 수 있는 만큼만")
         self.assertEqual(o["afterStale"], 5012, "옛 기기의 2일째 사본이 5일째 기록을 덮으면 안 됨")
@@ -126,6 +130,32 @@ Date.now = realNow; console.log(JSON.stringify(out));
         o = json.loads(r.stdout.strip().splitlines()[-1])
         self.assertTrue(o["capToday"] and o["capBack"] and o["capReturn"], o)
         self.assertTrue(o["newDay"] and not o["capNext"], o)
+
+    def test_clock_forward_then_back_never_locks(self):
+        """(시험관 2-1) 기기 날짜를 크게 앞으로 돌렸다 되돌려도 다음 실제 날엔 다시 풀린다(아무도 잠기지 않음)"""
+        js = CLIENT_JS.split("const T = window.TeotbatGame._test, out = {};")[0] + r"""
+const T = window.TeotbatGame._test, out = {}; const realNow = Date.now;
+const at = d => { Date.now = () => Date.parse(d + "T03:00:00Z"); };
+at("2026-12-25"); const s = T.fresh(); s.rc = 3; T.set(s);
+at("2028-01-29"); out.fwdNew = T.markReal(); s.rc = 3;             // 400일 뒤로 → 풀림, 다시 3일 함
+at("2026-12-25"); T.markReal(); out.capBackToday = T.capped();     // 되돌린 그날은 안 풀림
+at("2026-12-26"); out.nextNew = T.markReal(); out.capNext = T.capped();   // 다음 실제 날엔 풀림
+at("2026-12-27"); s.rc = 3; out.small = T.markReal();                       // 그다음 날도 정상
+Date.now = realNow; console.log(JSON.stringify(out));
+"""
+        r = subprocess.run(["node", "-e", js, str(PG / "static/js/teotbat.js")], capture_output=True, text=True, check=True)
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertTrue(o["fwdNew"] and o["capBackToday"], o)
+        self.assertTrue(o["nextNew"] and not o["capNext"] and o["small"], o)
+
+    def test_market_regressions_in_source(self):
+        """(시험관 2-2·2-3) '누구 줄까' 더블탭 null 막기, 장 도중 새로고침 때 덤 기록·판 수도 장 시작으로 — 소스에 남아 있는지
+        (실제 동작은 브라우저 스크립트로 확인: 제작-6차 보고)"""
+        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        self.assertIn("const mm=modal;if(!mm||mm.k!=='who')return;", src)
+        self.assertIn("S.dum=JSON.parse(S.mk.dum0)", src)
+        self.assertIn("S.mk.earned=0;S.mk.served=0;", src)
+        self.assertIn("dum0:JSON.stringify(S.dum||{})", src)
 
 
 if __name__ == "__main__":
