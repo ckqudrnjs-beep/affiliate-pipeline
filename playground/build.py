@@ -124,16 +124,16 @@ h2 small{font-family:var(--sans);font-size:14px;font-weight:400}
 .todaybar{display:grid;grid-template-columns:auto 1fr minmax(220px,320px);gap:20px;align-items:center;margin:16px 0 0;padding:14px 18px;border-radius:16px;background:var(--card);border:1px solid #1e2333}.todaybar:empty{display:none}
 .tb-ck{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}.tb-ck small{color:var(--muted);font-size:12px}.tb-btn{padding:10px 18px;font-size:15px}.tb-ok{color:var(--g);font-weight:800}
 .tb-mis,.tb-coin{color:var(--ink);text-decoration:none;min-width:0}.tb-h{font-weight:700;font-size:15px}.tb-h b{color:var(--y)}.tb-bar{display:block;height:6px;border-radius:99px;background:#232838;margin:7px 0;overflow:hidden}.tb-bar i{display:block;height:100%;background:var(--y);border-radius:99px}
-.tb-l{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-mi{margin-right:14px}.tb-l .cb{margin-right:5px;width:16px;height:16px;vertical-align:-3px}
-.tb-coin{border-left:1px solid #232838;padding-left:20px}.tb-coin b{font-size:18px;font-weight:800;color:var(--y);display:flex;align-items:center;gap:6px}.tb-coin small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
-@media(max-width:760px){.todaybar{grid-template-columns:auto minmax(0,1fr);gap:12px 14px;padding:12px 14px}.tb-ck{min-width:0}.tb-coin{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid #232838;padding-top:10px;display:flex;align-items:center;gap:10px}.tb-coin small{margin:0}.tb-l{white-space:normal}.tb-mi{display:block;margin:2px 0}}
+.tb-l{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-mi{margin-right:14px;display:inline-flex;align-items:flex-start;gap:5px}.tb-l .cb{width:16px;height:16px;margin-top:2px}
+nav a{min-height:44px;display:inline-flex;align-items:center}.tb-coin{border-left:1px solid #232838;padding-left:20px}.tb-coin b{font-size:18px;font-weight:800;color:var(--y);display:flex;align-items:center;gap:6px}.tb-coin small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+@media(max-width:760px){.todaybar{grid-template-columns:auto minmax(0,1fr);gap:12px 14px;padding:12px 14px}.tb-ck{min-width:0}.tb-coin{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid #232838;padding-top:10px;display:flex;align-items:center;gap:10px}.tb-coin small{margin:0}.tb-l{white-space:normal}.tb-mi{display:flex;margin:3px 0}.tb-ck{grid-column:1/-1;flex-direction:row;justify-content:space-between}.tb-btn{flex:1;justify-content:center}.tb-ck small{margin-left:10px}.tb-mis{grid-column:1/-1}}
 /* 오늘의 도전 */
 .secx{display:flex;align-items:baseline;gap:12px;margin:44px 0 16px}.secx h2{margin:0}.secx span{color:#747b90;font-size:14px}.secx a{margin-left:auto;color:#9aa0b4;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
 .daily{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .dc{display:flex;gap:14px;align-items:center;padding:12px;border-radius:16px;background:var(--card);border:1px solid #1e2333;color:var(--ink);text-decoration:none;min-width:0}.dc:hover{border-color:#353c52}
 .dc img{width:120px;height:68px;border-radius:10px;object-fit:cover;flex:none}.dc b{display:block;font-size:16px;font-weight:700}.dc .me{color:var(--muted);font-size:13px;margin-top:2px}.dc .top{margin-left:auto;text-align:right;flex:none}.dc .top em{font-style:normal;font-weight:900;font-size:19px;color:var(--y);display:block;line-height:1.2}.dc .top small{color:#6d7488;font-size:12px}.dc .top em.none{color:var(--muted);font-size:15px;font-weight:700}
 @media(max-width:760px){.daily{grid-template-columns:1fr;gap:10px}.dc img{width:88px;height:50px}.secx span{display:none}.secx{margin-top:34px}}
-.gtabs{display:flex;gap:8px;margin:0 0 18px;overflow-x:auto;scrollbar-width:none}.gtabs button{font:inherit;font-size:14px;font-weight:700;white-space:nowrap;padding:8px 16px;border-radius:999px;background:var(--bg2);color:#9aa0b4;border:1px solid var(--line);cursor:pointer}.gtabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gtabs{display:flex;gap:8px;margin:0 0 18px;overflow-x:auto;scrollbar-width:none}.gtabs button{font:inherit;font-size:14px;font-weight:700;white-space:nowrap;min-height:44px;padding:8px 16px;border-radius:999px;background:var(--bg2);color:#9aa0b4;border:1px solid var(--line);cursor:pointer}.gtabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 
 .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .big,.btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-family:var(--hd);font-size:17px;font-weight:800;text-decoration:none;border:0;border-radius:14px;padding:13px 24px;background:var(--btn);color:var(--btn-ink);cursor:pointer;transition:transform .08s,filter .12s}.big:hover,.btn:hover{filter:brightness(1.06)}
@@ -170,19 +170,19 @@ h2 small{font-family:var(--sans);font-size:14px;font-weight:400}
 .bar{display:none;height:12px;border-radius:999px;background:var(--b);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--a);transition:width .6s cubic-bezier(.2,.9,.3,1.2)}
 .done .bar{display:block}.pct{display:none;justify-content:space-between;font-family:var(--hd);font-size:16px;margin-top:8px}.done .pct{display:flex}.pct .pa{color:var(--a)}.pct .pb{color:var(--b)}
 .note{color:var(--muted);font-size:14px;margin:10px 0 0}.re{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.re button,.share{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.re button,.share{min-height:44px;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
 .re button:hover,.share:hover{border-color:var(--y)}
 .more{display:inline-block;margin:6px 0 0;font-weight:700;color:var(--b);text-decoration:none}
 /* ads & stats */
-.ad{margin:30px 0;text-align:center}.ad>small{display:block;font-size:11px;color:var(--muted);letter-spacing:1px;margin-bottom:4px}
-.stat{background:#0a0518;border:2px dashed var(--line);border-radius:14px;padding:12px 14px;margin:14px 0;font-size:15px}.stat small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
+.ad{margin:30px 0;text-align:center}.ad>small{display:block;font-size:12px;color:var(--muted);letter-spacing:1px;margin-bottom:4px}
+.stat{background:var(--card);border:1px solid #1e2333;border-radius:14px;padding:12px 14px;margin:14px 0;font-size:15px}.stat small{display:block;color:var(--muted);font-size:12px;margin-top:4px}
 .next{display:flex;justify-content:flex-end;margin:6px 0 0}
-.ytbox{border:2px dashed var(--line);border-radius:14px;padding:12px 14px;margin:14px 0;font-size:15px}.ytbox a{font-weight:700}
+.ytbox{border:1px solid #1e2333;background:var(--card);border-radius:14px;padding:12px 16px;margin:14px 0;font-size:15px}.ytbox a{font-weight:700}
 /* in-game */
-input.ans{font:inherit;font-size:18px;width:100%;padding:12px;border-radius:12px;border:2px solid var(--b);background:#0a0518;color:var(--ink);box-shadow:inset 0 0 10px #22d3ee33}
-input.ans:focus{outline:none;box-shadow:0 0 0 3px #22d3ee55}
-.cho{font-family:var(--hd);font-size:48px;letter-spacing:10px;text-align:center;margin:12px 0;color:var(--y);text-shadow:0 0 10px #ffd23f99,3px 3px 0 #ff3d7f}
-.pad{height:220px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--hd);font-size:24px;cursor:pointer;user-select:none;background:#0a0518;border:3px solid var(--b);box-shadow:inset 0 0 30px #22d3ee33,0 0 14px #22d3ee33}
+input.ans{font:inherit;font-size:18px;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}
+input.ans:focus{outline:none;border-color:var(--b);box-shadow:0 0 0 3px #5cc8ff33}
+.cho{font-family:var(--hd);font-weight:900;font-size:48px;letter-spacing:10px;text-align:center;margin:12px 0;color:var(--y)}
+.pad{height:220px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-family:var(--hd);font-weight:800;font-size:24px;cursor:pointer;user-select:none;background:var(--card);border:1px solid var(--line)}
 .spot{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}@media(min-width:700px){.spot{grid-template-columns:1fr 1fr}}
 .spot svg{border-radius:10px;border:2px solid #000}
 ul.list{padding-left:20px}ul.list li{margin:5px 0}ul.list li::marker{color:var(--a)}ol.list li::marker{font-family:var(--hd);font-size:15px;color:var(--y)}
@@ -244,7 +244,7 @@ def code_box():
     codes = load_codes()
     if not codes:
         return ""
-    return ("<div class=\"card codebox\" id=\"code\"><h2>🎯 쇼츠 도전 코드</h2><p class=\"muted\">유튜브 쇼츠 끝에 나온 코드를 넣으면 그 게임으로 바로 가요.</p>"
+    return ("<div class=\"card codebox\" id=\"code\"><h2>쇼츠 도전 코드</h2><p class=\"muted\">유튜브 쇼츠 끝에 나온 코드를 넣으면 그 게임으로 바로 가요.</p>"
             "<form id=\"ccf\"><input id=\"cci\" maxlength=\"10\" placeholder=\"예: DUEL\" autocomplete=\"off\" autocapitalize=\"characters\" aria-label=\"도전 코드\">"
             "<button class=\"btn\" type=\"submit\">도전!</button></form><p id=\"ccm\" class=\"muted\"></p></div>"
             "<script>(function(){const C=" + json.dumps(codes) + ",i=document.getElementById('cci'),m=document.getElementById('ccm');"
@@ -393,12 +393,17 @@ GUIDE_CSS = (".rk-i{display:none}@media (max-width:420px){.rk-i{display:inline}.
              ".gtw{overflow-x:auto;margin:12px 0}.gt{border-collapse:collapse;width:100%;font-size:14px}.gt th,.gt td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}.gt th{background:var(--bg2);color:var(--y);white-space:nowrap}"
              ".gplay{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}.glist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:0;list-style:none}"
              ".glist a{display:block;height:100%;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid #1e2333;border-radius:14px;padding:14px 16px}.glist a:hover{border-color:#353c52}"
-             ".glist b{display:block;margin-bottom:4px}.glist small{color:var(--muted);line-height:1.5;display:block}.gcard{display:block;text-decoration:none;color:var(--ink);background:var(--bg2);border:2px solid var(--y);border-radius:12px;padding:12px 14px;margin:18px 0}.gcard b{color:var(--y)}")
+             ".glist b{display:block;margin-bottom:4px}.glist .gimg{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin:0 0 10px}.glist small{color:var(--muted);line-height:1.5;display:block}.gcard{display:block;text-decoration:none;color:var(--ink);background:var(--bg2);border:2px solid var(--y);border-radius:12px;padding:12px 14px;margin:18px 0}.gcard b{color:var(--y)}")
+
+
+def _gimg(slug) -> str:
+    src = _card_img(slug) if slug else ""
+    return f'<img class="gimg" src="{src}" alt="" width="1280" height="720" loading="lazy">' if src else ""
 
 
 def guide_cards(gs: list[dict], games_by: dict) -> str:
     return '<ul class="glist">' + "".join(
-        f'<li><a href="/guide/{g["slug"]}"><b>{(games_by[g["game"]].get("icon", "🎮") + " ") if g.get("game") in games_by else "📖 "}{esc(g["title"])}</b><small>{esc(g["description"])}</small></a></li>' for g in gs) + "</ul>"
+        f'<li><a href="/guide/{g["slug"]}">{_gimg(g.get("game")) if g.get("game") in games_by else ""}<b>{esc(g["title"])}</b><small>{esc(g["description"])}</small></a></li>' for g in gs) + "</ul>"
 
 
 def games_pick(listed: list[dict]) -> str:
@@ -426,14 +431,14 @@ def games_pick(listed: list[dict]) -> str:
 
 # 게임이 GENRE_MIN개 이상이면 홈·게임 목록을 장르별로 나눈다(BK 11/14). meta.json "genre" 값.
 GENRE_MIN = 15
-GENRES = [("action", "⚔️ 액션·슈팅"), ("brain", "🧩 퍼즐·두뇌"), ("timing", "🎵 타이밍·리듬")]
+GENRES = [("action", "액션·슈팅"), ("brain", "퍼즐·두뇌"), ("timing", "타이밍·리듬")]
 
 
 def game_grid(games: list[dict]) -> str:
     if len(games) >= GENRE_MIN:
         known = [k for k, _ in GENRES]
         out = ""
-        for k, label in GENRES + [("etc", "🎮 기타")]:
+        for k, label in GENRES + [("etc", "기타")]:
             part = [g for g in games if (g.get("genre") if g.get("genre") in known else "etc") == k]
             if part:
                 out += f'<h3 class="genre" id="g-{k}">{label}</h3>' + _grid(part)
@@ -569,7 +574,7 @@ def tab_grid(games: list[dict]) -> str:
     """홈 '모든 게임': 장르 단추로 거르는 한 판 목록(2026-12-24 A안). 단추는 화면에서만 거르고 링크·글은 모두 HTML 에 있다."""
     known = [k for k, _ in GENRES]
     gk = lambda g: g.get("genre") if g.get("genre") in known else "etc"
-    tabs = [("all", "전체")] + [(k, l.split(" ", 1)[1]) for k, l in GENRES if any(gk(g) == k for g in games)]
+    tabs = [("all", "전체")] + [(k, l) for k, l in GENRES if any(gk(g) == k for g in games)]
     if any(gk(g) == "etc" for g in games):
         tabs.append(("etc", "기타"))
     btn = "".join(f'<button type="button" data-k="{k}"{" class=on" if k == "all" else ""}>{esc(l)}</button>' for k, l in tabs)
@@ -645,7 +650,7 @@ COMMON_JS = (
     "function myNick(){let n=null;try{n=localStorage.getItem('nr_nick')}catch(e){}if(!n||!(/^\\S+ \\S+ \\d{1,2}$/.test(n)||profileNickOk(n))){n=ADJ[Math.floor(Math.random()*ADJ.length)]+' '+ANI[Math.floor(Math.random()*ANI.length)]+' '+Math.floor(Math.random()*100);try{localStorage.setItem('nr_nick',n)}catch(e){}}return n}"
 )
 
-RANK_HTML = """<div class="card" id="rankbox"><h2 style="margin-top:0">🏆 도전 순위</h2><p class="muted">오늘은 모두 같은 판이에요. 내 별명: <b id="mynick"></b> <button class="share" type="button" id="renick">별명·프로필 설정</button></p><p class="re"><button class="share" type="button" data-w="0" style="font-weight:800">오늘</button> <button class="share" type="button" data-w="1">최근 7일 (프로필)</button></p><ol id="rk" class="list"><li class="muted">불러오는 중…</li></ol><p class="muted rnote">📌 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>돼서 \'최근 7일\' 순위와 내 프로필에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</p><p><a href="/rank">전체 순위 보기 →</a></p><p class="mkp" hidden><a class="btn" href="/profile">✨ 별명 정하고 순위 올리기</a></p></div>"""
+RANK_HTML = """<div class="card" id="rankbox"><h2 style="margin-top:0">도전 순위</h2><p class="muted">오늘은 모두 같은 판이에요. 내 별명: <b id="mynick"></b> <button class="share" type="button" id="renick">별명·프로필 설정</button></p><p class="re"><button class="share" type="button" data-w="0" style="font-weight:800">오늘</button> <button class="share" type="button" data-w="1">최근 7일 (프로필)</button></p><ol id="rk" class="list"><li class="muted">불러오는 중…</li></ol><p class="muted rnote">📌 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>돼서 \'최근 7일\' 순위와 내 프로필에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</p><p><a href="/rank">전체 순위 보기 →</a></p><p class="mkp" hidden><a class="btn" href="/profile">별명 정하고 순위 올리기</a></p></div>"""
 
 RANK_JS = """
 function ttl(id){const t=id&&TITLES.find(x=>x.id===id);return t?' <span class="ttl">「'+t.name+'」</span>':''}
@@ -1071,7 +1076,7 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   const d=document.createElement('div');d.className='btoast';d.textContent=t;const n=Math.min(2,document.querySelectorAll('.btoast').length);if(window.__toastTop){d.style.bottom='auto';const tn=typeof window.__toastTop==='number';/* 숫자면 그 높이(px)에 한 줄로: 머리띠 위에 겹쳐 게임 판을 안 가림(숫자 퍼즐) */d.style.top=(gm?8:tn?window.__toastTop+n*32:70+n*58)+'px';d.style.left='auto';d.style.right='8px';d.style.transform='none';d.style.maxWidth=gm?'40%':tn?'78%':'46%';d.style.fontSize=gm?'12px':'13px';d.style.padding=gm?'5px 9px':tn?'4px 10px':'6px 10px';if(tn&&!gm){d.style.whiteSpace='nowrap';d.style.maxWidth='96%';d.style.fontSize='12px'}d.style.pointerEvents='none'}/* __toastTop: 전체 화면이 아니어도 머리띠 아래로(딱 멈춰: 아래 '다시 도전' 버튼 안 가리게) */else if(gm){d.style.bottom=window.__toastBottom?'calc('+(+window.__toastBottom)+'px + env(safe-area-inset-bottom))':'max(14px, env(safe-area-inset-bottom))';d.style.pointerEvents='none';d.style.fontSize='15px';d.style.maxWidth='min(300px, 90vw)'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
  _tqRun(){if(B._tqT)return;let t0=Date.now();B._tqT=setInterval(()=>{if(window.__toastHold){t0=Date.now();return}if(Date.now()-t0<1500||document.querySelector('.btoast'))return;const n=(B._tq||[]).shift();if(n){B._tgo=1;B.toast(n);B._tgo=0}if(!(B._tq||[]).length){clearInterval(B._tqT);B._tqT=0}},150)},
  page(pg){const done=s.last===day(),st=done?s.streak:(s.last===yday()?s.streak:0),pos=done?((st-1)%7)+1:(st%7);
-  let stamps='';for(let i=1;i<=7;i++)stamps+=`<li class="${i<=pos?'on':''}${i===7?' big':''}"><small>${i}일</small>${i<=pos?'✔':(i===7?'🪙2':'🪙')}</li>`;
+  let stamps='';for(let i=1;i<=7;i++)stamps+=`<li class="${i<=pos?'on':''}${i===7?' d7':''}"><small>${i}일</small>${i<=pos?'✔':(i===7?'🪙2':'🪙')}</li>`;
   pg.querySelector('.stamps').innerHTML=stamps;
   pg.querySelector('.bst').innerHTML=`보유 코인 <b>🪙 ${s.coins}</b> · 연속 <b>${st}일</b> · 누적 <b>${s.days}일</b>`;
   const ck=pg.querySelector('.bigck');ck.disabled=done;ck.textContent=done?'✅ 오늘 출석 완료! 내일 또 와요':'📅 오늘 출석하기';
@@ -1125,40 +1130,40 @@ return B})();
 BONUS_JS = bonus_data() + BONUS_CODE
 
 BONUS_CSS = """
-.leg{border-color:#ffd23f!important;background:linear-gradient(135deg,#2a1a5a,#123a5a)!important;box-shadow:0 0 12px #ffd23f55}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
+.leg{border-color:#ffd23f99!important;background:#2a2412!important}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
 nav a.att{position:relative;color:var(--y);border-color:var(--line);display:flex;align-items:center;gap:5px;background:var(--bg2)}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-5px;right:0;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
-.bonus-mini{margin:10px 0;padding:10px 12px;border:2px dashed #ffd23f66;border-radius:12px;background:#ffd23f0d;font-size:14px;line-height:1.6}.bonus-mini:empty{display:none}.bonus-mini small{color:var(--muted)}
-.bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:5px 12px;border-radius:9px;border:0;background:var(--y);color:#1a0f00;cursor:pointer;box-shadow:0 3px 0 #b8860b}
-.sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);vertical-align:-2px}
-.btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1a1038;color:#fff;border:2px solid var(--y);border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 0 20px #ffd23f55;max-width:90vw;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.bonus-mini{margin:10px 0;padding:10px 14px;border:1px solid #1e2333;border-radius:14px;background:var(--card);font-size:14px;line-height:1.6}.bonus-mini:empty{display:none}.bonus-mini small{color:var(--muted)}
+.bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:8px 14px;min-height:36px;border-radius:10px;border:0;background:var(--y);color:#1a0f00;cursor:pointer}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);vertical-align:-2px}
+.btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1c2131;color:#fff;border:1px solid #353c52;border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 10px 30px #0009;max-width:90vw;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 #bonuspage .stamps{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-#bonuspage .stamps li{min-width:0;overflow:hidden;aspect-ratio:1;border:2px solid var(--line);border-radius:12px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.2;white-space:nowrap}
-#bonuspage .stamps li small{font-size:11px;color:var(--muted)}#bonuspage .stamps li.on{border-color:var(--y);background:#ffd23f22;color:var(--y);box-shadow:0 0 10px #ffd23f55}#bonuspage .stamps li.big{border-color:#ff3d7f88}
-#bonuspage .bigck{display:block;width:100%;font:inherit;font-size:19px;font-weight:800;padding:14px;border-radius:14px;border:0;background:var(--y);color:#1a0f00;box-shadow:0 5px 0 #b8860b,0 0 24px #ffd23f66;cursor:pointer}
+#bonuspage .stamps li{min-width:0;overflow:hidden;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.2;white-space:nowrap}
+#bonuspage .stamps li small{font-size:12px;color:var(--muted)}#bonuspage .stamps li.on{border-color:var(--y);background:#ffd23f1a;color:var(--y)}#bonuspage .stamps li.d7{border-color:#ff4d6d88;color:var(--y)}
+#bonuspage .bigck{display:block;width:100%;font:inherit;font-size:19px;font-weight:800;padding:14px;border-radius:14px;border:0;background:var(--y);color:#1a0f00;cursor:pointer}
 #bonuspage .bigck:disabled{background:var(--soft);color:var(--muted);box-shadow:none;cursor:default}
 #bonuspage .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-#bonuspage .skins button{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
+#bonuspage .skins button{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
 #bonuspage .skins button .sw{grid-row:span 2;width:26px;height:26px}#bonuspage .skins button small{color:var(--muted);font-size:12px}
-#bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage h3{margin:16px 0 8px;font-size:15px;color:var(--y)}
+#bonuspage .di{grid-row:span 2;font-size:26px;line-height:1;width:30px;text-align:center}#bonuspage h3{margin:18px 0 8px;font-size:15px;color:#fff}
 #bonuspage .skins button.lock{border-style:dashed}#bonuspage .skins button .pr{color:var(--y);font-weight:800}
-#bonuspage .skins button.sel{border-color:var(--y);box-shadow:0 0 12px #ffd23f55}#bonuspage .skins button:disabled{opacity:.5;cursor:default}
-#bonuspage .miss{list-style:none;padding:0;margin:8px 0}#bonuspage .miss li{display:flex;gap:6px;align-items:center;padding:9px 10px;margin:5px 0;border:2px solid var(--line);border-radius:12px;background:var(--bg2)}#bonuspage .miss li small{color:var(--muted)}#bonuspage .miss li b{margin-left:auto;color:var(--y);white-space:nowrap}#bonuspage .miss li small{white-space:nowrap}#bonuspage .miss li.ok{border-color:#3ddc8488;opacity:.8}.cb{flex:none;display:inline-block;position:relative;width:20px;height:20px;border-radius:50%;border:2px solid #6f5fb0;background:#0c062066;vertical-align:-4px}.cb.on{background:var(--g);border-color:var(--g)}.cb.on:after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #0c0620;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
-#bonuspage .fps{display:flex;flex-wrap:wrap;gap:6px}#bonuspage .fps a{font-size:13px;padding:5px 10px;border:2px dashed var(--line);border-radius:999px;color:var(--ink);text-decoration:none}#bonuspage .fps a.ok{border-style:solid;border-color:#3ddc8488;color:var(--muted)}
-#bonuspage .avg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#bonuspage .avg button{font:inherit;display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
-#bonuspage .avg button span{font-size:28px;line-height:1.2}#bonuspage .avg button small{font-size:11px;color:var(--muted);white-space:nowrap}#bonuspage .avg button.lock{border-style:dashed}#bonuspage .avg button.lock span{filter:grayscale(1);opacity:.45}#bonuspage .avg button.own small{color:#3ddc84}#bonuspage .avg button.sel{border-color:var(--y);box-shadow:0 0 12px #ffd23f55}
-#bonuspage .titles button{grid-template-columns:1fr}#bonuspage .shield{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;width:100%;max-width:340px}#bonuspage .shield small{color:var(--muted);font-size:12px}#bonuspage .shield .pr{color:var(--y);font-weight:800}
+#bonuspage .skins button.sel{border-color:var(--y)}#bonuspage .skins button:disabled{opacity:.5;cursor:default}
+#bonuspage .miss{list-style:none;padding:0;margin:8px 0}#bonuspage .miss li{display:flex;gap:6px;align-items:center;padding:9px 10px;margin:5px 0;border:1px solid var(--line);border-radius:12px;background:var(--bg2)}#bonuspage .miss li small{color:var(--muted)}#bonuspage .miss li b{margin-left:auto;color:var(--y);white-space:nowrap}#bonuspage .miss li small{white-space:nowrap}#bonuspage .miss li.ok{border-color:#3ddc8488;opacity:.8}.cb{flex:none;display:inline-block;position:relative;width:20px;height:20px;border-radius:50%;border:2px solid #4a5168;background:transparent;vertical-align:-4px}.cb.on{background:var(--g);border-color:var(--g)}.cb.on:after{content:"";position:absolute;left:5px;top:1.5px;width:5px;height:9px;border:solid #0c0620;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+#bonuspage .fps{display:flex;flex-wrap:wrap;gap:6px}#bonuspage .fps a{font-size:13px;padding:5px 10px;border:1px dashed var(--line);border-radius:999px;color:var(--ink);text-decoration:none}#bonuspage .fps a.ok{border-style:solid;border-color:#3ddc8488;color:var(--muted)}
+#bonuspage .avg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#bonuspage .avg button{font:inherit;display:flex;flex-direction:column;align-items:center;padding:8px 2px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
+#bonuspage .avg button span{font-size:28px;line-height:1.2}#bonuspage .avg button small{font-size:12px;color:var(--muted);white-space:nowrap}#bonuspage .avg button.lock{border-style:dashed}#bonuspage .avg button.lock span{filter:grayscale(1);opacity:.45}#bonuspage .avg button.own small{color:#3ddc84}#bonuspage .avg button.sel{border-color:var(--y);box-shadow:0 0 12px #ffd23f55}
+#bonuspage .titles button{grid-template-columns:1fr}#bonuspage .shield{font:inherit;text-align:left;display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;width:100%;max-width:340px}#bonuspage .shield small{color:var(--muted);font-size:12px}#bonuspage .shield .pr{color:var(--y);font-weight:800}
 .ttl{font-size:.78em;color:var(--y);font-weight:700}
-.gshop{margin:12px 0;border:2px solid #ffd23f66;border-radius:14px;background:#ffd23f0a;padding:0 12px}.gshop summary{cursor:pointer;padding:11px 0;font-weight:800;color:var(--y);list-style:none}.gshop summary::-webkit-details-marker{display:none}.gshop summary small{color:var(--muted);font-weight:400}
+.gshop{margin:12px 0;border:1px solid #1e2333;border-radius:14px;background:var(--card);padding:0 14px}.gshop summary{cursor:pointer;padding:11px 0;font-weight:800;color:var(--y);list-style:none}.gshop summary::-webkit-details-marker{display:none}.gshop summary small{color:var(--muted);font-weight:400}
 .gshop h4{margin:10px 0 6px;font-size:14px;color:var(--ink)}.gshop .gsi{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
-.gshop .gsi button{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:center}
+.gshop .gsi button{font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;text-align:center}
 .gshop .gsi button span{font-size:24px;line-height:1.2}.gshop .gsi button .sw{width:22px;height:22px}.gshop .gsi button b{font-size:12.5px}.gshop .gsi button small{font-size:12px;color:var(--muted)}.gshop .gsi button .pr{color:var(--y);font-weight:800}
-.gshop .gsi button.lock{border-style:dashed}.gshop .gsi button.sel{border-color:var(--y);box-shadow:0 0 10px #ffd23f55}.gshop>.gsb>p{font-size:12.5px}
+.gshop .gsi button.lock{border-style:dashed}.gshop .gsi button.sel{border-color:var(--y)}.gshop>.gsb>p{font-size:12.5px}
 .cheer{position:fixed;inset:0;pointer-events:none;z-index:2147483646;overflow:hidden}.cheer i{position:absolute;top:-30px;font-style:normal;animation:cheerfall 2.2s ease-in forwards}@keyframes cheerfall{to{transform:translateY(105vh) rotate(540deg);opacity:.6}}
-#bonuspage .coll{margin:10px 0;padding:10px 12px;border:2px dashed #ffd23f66;border-radius:12px;font-size:14px}#bonuspage .avlim{margin-top:6px}
-#bonuspage .qprop{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#bonuspage .qprop input{flex:1 1 120px;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}#bonuspage .qprop .qmsg{flex-basis:100%;margin:4px 0 0}
+#bonuspage .coll{margin:10px 0;padding:10px 14px;border:1px solid #1e2333;background:var(--bg2);border-radius:12px;font-size:14px}#bonuspage .avlim{margin-top:6px}
+#bonuspage .qprop{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#bonuspage .qprop input{flex:1 1 120px;min-width:0;font:inherit;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}#bonuspage .qprop .qmsg{flex-basis:100%;margin:4px 0 0}
 """
 
-BONUS_BODY = f"""<h1>📅 출석체크 · 코인 상점</h1><p class="lead">출석하고 오늘의 미션을 깨면 🪙 코인이 모여요(하루 최대 🪙 5개쯤). 코인으로 <b>아바타·칭호·스킨</b>을 모으고 이어하기·출석 보호권에 써요. <b>모든 게임은 코인 없이도 처음부터 끝까지 무료</b>예요.</p>
+BONUS_BODY = f"""<h1>출석체크 · 코인 상점</h1><p class="lead">출석하고 오늘의 미션을 깨면 🪙 코인이 모여요(하루 최대 🪙 5개쯤). 코인으로 <b>아바타·칭호·스킨</b>을 모으고 이어하기·출석 보호권에 써요. <b>모든 게임은 코인 없이도 처음부터 끝까지 무료</b>예요.</p>
 <p><a href="/profile">👤 내 프로필·복구 코드 (다른 기기에서 이어 하기) →</a></p><div class="card" id="bonuspage"><p class="bst"></p><ol class="stamps"></ol><button type="button" class="bigck">📅 오늘 출석하기</button>
 <h2>🎯 오늘의 미션</h2><p class="muted">매일 0시(한국 시간)에 새로 시작해요. 하나 깰 때마다 🪙 1개, 셋 다 깨면 🪙 1개 더.</p><ul class="miss"></ul>
 <h2>🎮 첫 플레이 보너스</h2><p class="muted">아직 안 해 본 게임을 한 판 끝까지 하면 게임마다 🪙 1개(한 번씩).</p><div class="fps"></div>
@@ -1179,6 +1184,9 @@ BONUS_BODY = f"""<h1>📅 출석체크 · 코인 상점</h1><p class="lead">출�
 <h2>코인은 어디에 쓰나요?</h2><ul class="list"><li><b>아바타 30종</b>: 일반 🪙 3 · 희귀 🪙 8 · 전설 🪙 20. 전설 둘(🪐⚡)은 업적 달성이 먼저예요.</li><li><b>칭호</b>: 🪙 5~30. '개근상'은 누적 출석 30일, '수집왕'은 아바타 30종 완성, '출제자'는 질문 채택으로 무료.</li><li><b>이달의 한정 아바타</b> 🪙 12 · <b>게임 배경 테마</b> 🪙 10~20 · <b>꼬리 효과</b> 🪙 4~10 · <b>사운드 팩</b> 🪙 6 · <b>별명 색</b> 🪙 15 · <b>질문 제안</b> 🪙 {QPROP_PRICE}.</li><li><b>스킨</b>: 디자인·색을 🪙 2~50개로 사요.</li><li><b>이어하기</b>: 별빛 요격대는 🪙 1개, 통통 네온런은 🪙 3개로 죽은 곳 바로 앞에서 이어 달리기. 모두 한 판에 한 번만.</li><li><b>출석 보호권</b>: 🪙 {SHIELD_PRICE}개. 빼먹은 날 연속 출석을 지켜 줘요.</li><li>코인으로 사는 건 모두 <b>꾸미기와 편의</b>예요. 점수·능력·판정에는 아무 영향이 없어서 코인이 없어도 똑같이 1등 할 수 있어요.</li></ul>
 <h2>출석 규칙</h2><ul class="list"><li>한국 시간 0시가 지나면 다시 출석할 수 있어요. 하루 1번, 🪙 1개. <b>7일 연속</b>이면 그날은 🪙 2개.</li><li>코인은 최대 {BONUS_MAX_COINS}개까지 모여요. 하루 빠지면(보호권이 없으면) 연속 일수만 1일부터 다시 세요.</li><li>코인은 <b>돈으로 살 수 없고, 팔거나 현금·상품으로 바꾸거나 다른 사람에게 줄 수 없으며, 광고를 보거나 누르는 것과도 아무 관계가 없어요.</b> 출석·미션·업적·공유로만 생겨요.</li><li>기록(코인·산 물건)은 이 기기의 브라우저에 저장돼요. <a href="/profile">프로필 복구 코드</a>를 만들면 다른 폰·PC에서도 이어 써요. 코드 없이 브라우저 기록(사이트 데이터)을 지우면 처음부터예요.</li></ul>
 <p><a class="btn" href="/games">🕹️ 게임하러 가기</a></p>"""
+
+# 2026-12-24 A안(감독관): 소제목 앞 이모지는 빼고 보인다(내용·아바타 그림은 그대로).
+BONUS_BODY = re.sub(r"<h2>[^\w<가-힣]+\s", "<h2>", BONUS_BODY)
 
 # 가입 없는 프로필(2026-11-13 BK): 별명·아바타 + 복구 코드로 다른 기기에서 코인·스킨·출석·별명을 이어 쓴다. 개인정보 없음.
 NICK_JS = re.sub(r"^export ", "", (HERE / "lib" / "nick.js").read_text(encoding="utf-8"), flags=re.M)
@@ -1556,7 +1564,7 @@ Profile.page=function(pg){if(pg._busy)return;const own=(window.Bonus&&Bonus.stat
 function confirmBox(t){return window.confirm(t)}
 """
 
-PROFILE_BODY = """<h1>👤 내 프로필</h1><p class="lead">가입 없이 별명과 아바타를 정하고, <b>복구 코드</b> 하나로 다른 기기에서도 코인·스킨·출석 기록을 이어 써요.</p>
+PROFILE_BODY = """<h1>내 프로필</h1><p class="lead">가입 없이 별명과 아바타를 정하고, <b>복구 코드</b> 하나로 다른 기기에서도 코인·스킨·출석 기록을 이어 써요.</p>
 <div class="card" id="profpage"><div class="pv"></div>
 <h2>아바타</h2><div class="avs"></div><p class="muted">🔒 잠긴 아바타는 <a href="/bonus">코인 상점</a>에서 사거나 그 디자인 스킨을 사면 열려요. 아바타 30종을 모아 보세요!</p>
 <h2>별명</h2><input class="nm" maxlength="10" placeholder="예: 냥이왕" autocomplete="off"><p class="nmsg muted"></p><button type="button" class="btn save">💾 저장</button>
@@ -1740,7 +1748,7 @@ def yt_url(cfg: dict) -> str:
 def yt_box(cfg: dict) -> str:
     """질문 페이지 투표 아래 한 줄: 몽글이 쇼츠로 이어 주기."""
     u = yt_url(cfg)
-    return (f'<p class="ytbox">📺 매일 오후 5시, 유튜브 쇼츠로도 새 밸런스게임이 올라와요. '
+    return (f'<p class="ytbox">5락실 유튜브에서 게임 영상도 볼 수 있어요. '
             f'<a href="{esc(u)}" target="_blank" rel="noopener">5락실 유튜브 보기 ▶</a></p>') if u else ""
 
 
@@ -1839,7 +1847,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     # 2026-12-15 검색 노출: 게임 목록 제목을 사람들이 치는 말('무료 웹게임', '브라우저 게임')로, 목록 아래에 장르별 고르는 법 글(GAMES_PICK_HTML)
     write("games", f"무료 웹게임 모음 - 설치 없이 바로 하는 브라우저 미니게임 | {cfg['siteName']}",
           "설치·가입 없이 브라우저에서 바로 하는 무료 웹게임 모음. 3D 총싸움(FPS), 액션 RPG, 우주 슈팅, 자동 공격 생존 게임부터 탑쌓기·틀린그림찾기·초성 퀴즈·숫자 퍼즐·반응속도 테스트까지 PC와 휴대폰에서 모두 됩니다.",
-          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. 🏆 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{games_pick(listed)}{_guide_list(games, gguide)}", wide=True)
+          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. '순위전' 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{games_pick(listed)}{_guide_list(games, gguide)}", wide=True)
 
     inject = {
         "WORDS": json.loads((HERE / "data" / "chosung_words.json").read_text(encoding="utf-8")),
@@ -1891,10 +1899,10 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
 
     if guides:
         base_u = cfg["baseUrl"].rstrip("/")
-        hub = ('<h1>📖 공략·가이드</h1><p class="lead">5락실 게임을 직접 만든 사람이 게임 코드에 들어 있는 실제 규칙(점수 계산, 속도가 빨라지는 방식, 판정 범위)을 바탕으로 쓴 공략입니다. '
+        hub = ('<h1>공략·가이드</h1><p class="lead">5락실 게임을 직접 만든 사람이 게임 코드에 들어 있는 실제 규칙(점수 계산, 속도가 빨라지는 방식, 판정 범위)을 바탕으로 쓴 공략입니다. '
                '처음 하는 분은 각 글의 앞부분만 읽어도 충분하고, 순위를 노린다면 뒤쪽 요령과 숫자 표를 참고하세요.</p>')
         known = [k for k, _ in GENRES]
-        for k, label in GENRES + [("etc", "🎮 기타")]:
+        for k, label in GENRES + [("etc", "기타")]:
             part = [x for x in guides if x.get("game") in games_by and (games_by[x["game"]].get("genre") if games_by[x["game"]].get("genre") in known else "etc") == k]
             if part:
                 hub += f'<h2>{label}</h2>' + guide_cards(part, games_by)
