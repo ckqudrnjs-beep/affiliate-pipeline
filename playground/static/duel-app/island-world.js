@@ -1139,9 +1139,12 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
 ${SEA_GLSL}
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+        // 12/24 BK '티비 지지직 거리는 가로선': 먼 바다에서 잔물결이 한 픽셀보다 작아지면 장면마다 다른 값이 찍혀 가로 띠로 지글거림
+        //  → 물결 크기가 픽셀보다 작아지는 만큼 평균값(0.5)으로 넘기고, 그 자리는 더 큰 너울로 채움. uCalm·날씨와 무관, 가까운 바다는 그대로
+        vec3 wK; float wF;
         float waves(vec2 p){
           float t = uTime;
-          return n(p * 0.35 + vec2(t * 0.15, t * 0.08)) * 0.5 + n(p * 0.9 - vec2(t * 0.22, -t * 0.12)) * 0.3 + n(p * 2.3 + vec2(t * 0.4, t * 0.3)) * 0.2;
+          return mix(0.5, n(p * 0.35 + vec2(t * 0.15, t * 0.08)), wK.x) * 0.5 + mix(0.5, n(p * 0.9 - vec2(t * 0.22, -t * 0.12)), wK.y) * 0.3 + mix(0.5, n(p * 2.3 + vec2(t * 0.4, t * 0.3)), wK.z) * 0.2;
         }
         void main(){
           vec2 uv = (vW.xz + uMap * 0.5) / uMap;
@@ -1149,6 +1152,8 @@ ${SEA_GLSL}
           float th = (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? -10.0 : ht.x > 0.19 ? ht.y * 6.0 - 3.0 : ht.x * 40.0 - 10.0;   // 얕은 곳은 촘촘한 칸(물가 선이 땅과 맞음)
           float depth = max(0.0, -th), fd = uQz > 0.0 ? max(0.0, vW.z - uQz) * 0.5 : depth;   // fd = 거품용 깊이(부두는 벽이 곧아 벽에서 떨어진 거리로)
           float e = 0.15;
+          wF = max(length(dFdx(vW.xz)), length(dFdy(vW.xz)));                              // 이 픽셀이 덮는 바다 너비(m)
+          wK = 1.0 - smoothstep(vec3(0.45), vec3(1.5), wF * vec3(0.35, 0.9, 2.3));
           float w0 = waves(vW.xz), wx = waves(vW.xz + vec2(e, 0.0)), wz = waves(vW.xz + vec2(0.0, e));
           vec3 N = normalize(vec3(-(wx - w0) / e * 0.55, 1.0, -(wz - w0) / e * 0.55));
           vec3 V = normalize(cameraPosition - vW);
@@ -1195,6 +1200,7 @@ ${SEA_GLSL}
           a *= smoothstep(0.0, max(0.03, pw * 1.6), depth);   // 12/15 물과 땅이 만나는 선을 1~2픽셀 걸쳐 부드럽게(계단·깜빡임 줄임, 휴대폰은 계단 다듬기(AA)가 꺼져 있음)
           float fogF = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
           c = mix(c, uFogColor, fogF) + sunPath * fogF * 0.45;   // 빛길은 옅은 안개 너머로도 조금 비침
+          a *= 1.0 - smoothstep(250.0, 1100.0, vFogDepth) * smoothstep(0.97, 1.0, fogF);   // 안개에 다 잠긴 먼 바다는 하늘로 스르르(바다 끝이 자로 그은 선으로 보이던 것)
           gl_FragColor = vec4(c, a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -3200,7 +3206,7 @@ ${SEA_GLSL}
   // 사진기 둘레 36m 상자 안에서 떨어지며 돌고 돎. 폰 520줄 · PC 1400줄. 가까울수록 진하고 멀면 옅게(앞을 가리지 않게 아주 가늘고 흐림)
   function makeRain(mobile) {
     const n = mobile ? 520 : 1400, pos = new Float32Array(n * 6), R = ISLE_SIM.rng(4242);
-    for (let i = 0; i < n; i++) { const x = R(), y = R(), z = R(); pos.set([x, y, z, x, y, z], i * 6); pos[i * 6 + 4] = y + 1e-4; }   // 끝점 표시: y 에 아주 작은 차이(셰이더가 길이로 늘림)
+    for (let i = 0; i < n; i++) { const x = R(), y = R(), z = R(); pos.set([x, y, z, x, y, z], i * 6); }   // 두 끝은 같은 자리(위 끝은 aEnd 로 늘림). 12/24: 끝점 y 를 1e-4 다르게 두었더니 상자를 돌아 나올 때 한 끝만 넘어가 22m 짜리 선이 번쩍였음
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const ends = new Float32Array(n * 2); for (let i = 0; i < n; i++) ends[i * 2 + 1] = 1; g.setAttribute("aEnd", new THREE.BufferAttribute(ends, 1));
     const mat = new THREE.ShaderMaterial({

@@ -2,7 +2,7 @@
 :root { --hot: #e8893a; --sea: #3fd0c4; --sand: #f3e2b8; --ink: #0d1b22; --panel: rgba(10, 26, 32, 0.55); --line: rgba(255, 255, 255, 0.18); --warn: #ff7a5c; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1b22; font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
-#c { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; transition: opacity .7s ease; }
+#c { outline: none; position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; transition: opacity .7s ease; }
 /* 12/19 BK '게임용 노트북도 첫 로딩 때 버벅': 섬을 만들고 그림 준비가 끝날 때까지 3D 는 숨기고 바탕색만(버벅이는 첫 장면을 안 보이게), 끝나면 서서히 나타남 */
 #c.warming { opacity: 0; }
 body { background: radial-gradient(ellipse at 50% 30%, #1d4250 0%, #0d1b22 70%); }
