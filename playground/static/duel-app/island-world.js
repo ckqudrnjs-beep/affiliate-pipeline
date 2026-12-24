@@ -2114,24 +2114,31 @@ ${SEA_GLSL}
   function pier(p) {
     const g = new THREE.Group();
     const deck = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 4.1), stdMat(0xffffff, 0.85, { map: plankTex() }));
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 8, 6), M("post", () => stdMat("#5c4632", 0.9)));
+    // 12/24 '6각 단색 말뚝 + 곧은 막대 밧줄' → 나뭇결 입힌 둥근 말뚝(물때로 아래가 검고, 위는 볕에 바램) + 말뚝마다 감고 늘어진 꼰 밧줄. 자리·굵기 그대로
+    const TW = PHOTO_OFF ? M("post", () => stdMat("#5c4632", 0.9)) : trimM(), sg = LOW ? 8 : 10, strip = (u, v) => [Math.round(u * sg) % 2 ? 0.975 : 0.825, v * 5.3];   // 결은 세로(무늬 폭을 두 면마다 접어 씀)
+    const deckY = p.y, tone = (c, x, y) => c.set("#8a7459").multiplyScalar(0.42 + 0.58 * smooth(-0.6, 1.0, y) + 0.12 * smooth(1.6, 2.4, y));
+    const postGeo = (x, z, r0, r1, y0, y1) => { const q = new THREE.CylinderGeometry(r1, r0, y1 - y0 - 0.03, sg, 1, true), k = new THREE.CylinderGeometry(r1 * 0.8, r1, 0.03, sg, 1); q.translate(x, (y0 + y1) / 2 - 0.015, z); k.translate(x, y1 - 0.015, z); return [q, k].map((t, i) => cg(t, i ? (c, a, b, d) => c.set("#a08a6c").multiplyScalar(0.75 + 0.3 * Math.abs(Math.sin(Math.hypot(a - x, d - z) * 60))) : tone, i ? (u, v) => [0.84 + u * 0.05, v * 0.1] : (u, v) => [strip(u)[0], v * (y1 - y0) / 1.5])); };
+    const wood = [];
     for (let s = -1; s < 9; s++) {
       const x = p.x + p.ox * s * 4, z = p.z + p.oz * s * 4;
       const d = deck.clone(); d.position.set(x, p.y - 0.12, z); d.rotation.y = p.rot; g.add(d);
       for (const side of [-1, 1]) {
-        const q = post.clone(); q.position.set(x + p.oz * side * 1.5, p.y - 3.6, z - p.ox * side * 1.5); g.add(q);
-        if (s >= 0) { const top = post.clone(); top.scale.set(0.7, 0.13, 0.7); top.position.set(x + p.oz * side * 1.55, p.y + 0.5, z - p.ox * side * 1.55); g.add(top); }
+        wood.push(...postGeo(x + p.oz * side * 1.5, z - p.ox * side * 1.5, 0.18, 0.16, p.y - 7.6, p.y + 0.4));
+        if (s >= 0) wood.push(...postGeo(x + p.oz * side * 1.55, z - p.ox * side * 1.55, 0.115, 0.108, p.y, p.y + 1.02));
       }
     }
-    // 밧줄 난간
-    for (const side of [-1, 1]) {
-      const a = new THREE.Vector3(p.x + p.oz * side * 1.55, p.y + 0.9, p.z - p.ox * side * 1.55);
-      const len = 36;
-      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, len, 4), M("rope", () => stdMat("#c9b48a", 0.9)));
-      rope.position.copy(a).add(new THREE.Vector3(p.ox * len / 2, 0, p.oz * len / 2));
-      rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(p.ox, 0, p.oz));
-      g.add(rope);
-    }
+    { const w = new THREE.Mesh(join(wood), TW); g.add(w); }
+    // 밧줄 난간: 말뚝 사이가 살짝 늘어지고, 말뚝에 두 번 감김
+    { const ropeT = M("pierRope", () => { const t = canvasTex(64, (c, s) => { c.fillStyle = "#8f7f5e"; c.fillRect(0, 0, s, s); for (let i = -1; i < 5; i++) { const y = i * s / 4; let gr = c.createLinearGradient(0, y, s * 0.12, y + s / 4); gr.addColorStop(0, "#4a3f2b"); gr.addColorStop(0.35, "#b5a27a"); gr.addColorStop(0.65, "#a8966f"); gr.addColorStop(1, "#4a3f2b"); c.fillStyle = gr; c.beginPath(); c.moveTo(0, y); c.lineTo(s, y + s / 4); c.lineTo(s, y + s / 2); c.lineTo(0, y + s / 4); c.fill(); } }); return t; });
+      const rm = M("pierRopeM", () => stdMat(0xffffff, 0.92, { map: ropeT })), seg = LOW ? 5 : 9, rs = LOW ? 4 : 6, list = [];
+      const at = (s, side, y) => new THREE.Vector3(p.x + p.oz * side * 1.55 + p.ox * s * 4, p.y + y, p.z - p.ox * side * 1.55 + p.oz * s * 4);
+      const tube = (pts, r, closed) => { const cv = new THREE.CatmullRomCurve3(pts, !!closed), L = cv.getLength(), q = new THREE.TubeGeometry(cv, closed ? 10 : seg, r, rs, !!closed), U = q.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, U.getY(i), U.getX(i) * L / 0.16); list.push(q.toNonIndexed()); };
+      for (const side of [-1, 1]) for (let s = 0; s < 9; s++) {
+        if (s < 8) { const a = at(s, side, 0.88), b = at(s + 1, side, 0.88), m1 = at(s + 0.28, side, 0.80), m2 = at(s + 0.72, side, 0.80); tube([a, m1, m2, b], 0.026); }
+        else { const a = at(s, side, 0.88); tube([a, at(s + 0.35, side, 0.82), at(s + 1, side, 0.88)], 0.026); }
+        if (!LOW) for (const k of [0, 1]) { const c = at(s, side, 0.86 + k * 0.045), ring = []; for (let j = 0; j < 8; j++) ring.push(new THREE.Vector3(c.x + Math.cos(j / 8 * 6.283) * 0.125, c.y + 0.012 * Math.sin(j / 8 * 6.283 + k), c.z + Math.sin(j / 8 * 6.283) * 0.125)); tube(ring, 0.023, true); }
+      }
+      g.add(new THREE.Mesh(join(list), rm)); }
     // 끝에 매인 작은 배
     const boat = new THREE.Group();
     const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.5, 4.6, 8, 1, false, 0, Math.PI), stdMat("#2f6f8a", 0.7, { side: THREE.DoubleSide }));
@@ -2140,7 +2147,7 @@ ${SEA_GLSL}
     boat.position.set(p.x + p.ox * 30 + p.oz * 3.2, -0.15, p.z + p.oz * 30 - p.ox * 3.2);
     boat.rotation.y = Math.atan2(p.ox, p.oz) + Math.PI / 2;
     boat.name = "boat";
-    g.add(boat);
+    if (!PHOTO_OFF) { shadowAll(boat); g.userData.boat = boat; } else g.add(boat);   // 12/24: 새 배로 바꿀 수 있게 따로 둠(build 가 장면에 넣음)
     return shadowAll(g);
   }
   function warehouse(p) {
@@ -2897,6 +2904,50 @@ ${SEA_GLSL}
     for (const grp of groups) root.add(grp);
   }
 
+  // ───────── 12/24 소품 다시 만들기(BK '배경 소품을 좀 더 정교하게') ─────────
+  // Blender 로 짓고 한 장 무늬에 구운 소품(tools/isle_props): 배·부두 배·소금 더미·마대·그물·부표·생선 틀·널 더미·전선 드럼·갓등·태양광 판·우물 + 소금장터 부두의 통발·뭍에 올린 배. 재질 하나, 종류마다 그리기 1번(예전과 같음).
+  // 받기 전·못 받으면 예전 코드 소품이 그대로 서 있고, 다 받아(모양 + 무늬) 셰이더까지 준비된 뒤에만 한꺼번에 바뀜. 충돌·총알 모양은 그대로. 낮은 화질(qual 0)은 안 씀.
+  const KIT = { p: null, geos: null, map: null, nrm: null };
+  function kitLoad(mobile, renderer) {
+    if (KIT.p) return KIT.p;
+    const V = "?v=20261224_look9", X = window.THREE_EXT, TL = new THREE.TextureLoader();
+    const tex = (n, srgb) => TL.loadAsync("models/island/" + n + V).then(t => { t.flipY = false; t.anisotropy = mobile ? 4 : 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; });
+    KIT.p = Promise.all([new X.GLTFLoader().loadAsync("models/island/props.glb" + V), tex(mobile ? "props_c_1024.webp" : "props_c_2048.webp", true), mobile ? null : tex("props_n_1024.webp", false)]).then(([g, map, nrm]) => {
+      const G = {};
+      g.scene.updateMatrixWorld(true);
+      g.scene.traverse(o => { if (!o.isMesh) return; const lo = o.name.endsWith("_l"), name = lo ? o.name.slice(0, -2) : o.name; if (lo !== !!mobile && G[name]) return;   // 폰 = 가벼운 모양(_l)이 있으면 그것
+        const out = new THREE.BufferGeometry();
+        for (const k of ["position", "normal", "uv"]) { const a = o.geometry.getAttribute(k), n = a.itemSize, d = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) { d[i * n] = a.getX(i); d[i * n + 1] = a.getY(i); if (n > 2) d[i * n + 2] = a.getZ(i); } out.setAttribute(k, new THREE.BufferAttribute(d, n)); }
+        out.setIndex(new THREE.BufferAttribute(new Uint16Array(o.geometry.index.array), 1)); out.applyMatrix4(o.matrixWorld); G[name] = out; });
+      if (renderer) for (const t of [map, nrm]) if (t) try { renderer.initTexture(t); } catch (e) {}
+      KIT.map = map; KIT.nrm = nrm; KIT.geos = G; return KIT;
+    }).catch(e => { console.warn("props", e); KIT.p = null; return null; });   // 다음 판에 다시 받아 봄
+    return KIT.p;
+  }
+  function kitMat(mobile) {   // 법선·거칠기 한 장(빨강 = 법선 x, 초록 = 거칠기, 파랑 = 법선 y). 폰은 색 무늬만
+    const m = lit(stdMat(0xffffff, mobile ? 0.86 : 1), 0.07, 0.16);
+    if (!mobile) patch(m, "kitnr", sh => { sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_maps>", "{ vec2 nr = texture2D(normalMap, vNormalMapUv).rb * 2.0 - 1.0; normal = normalize(tbn * vec3(nr * normalScale, sqrt(max(0.05, 1.0 - dot(nr, nr))))); }"); });
+    return m;
+  }
+  // swaps = [[InstancedMesh, 종류]], adds = [{ old: 예전 묶음, type, list, setup, cast }] → 받은 뒤 한꺼번에 바꿈
+  function kitApply(root, opts, swaps, adds) {
+    const mob = !!opts.mobile, mat = kitMat(mob), hold = new THREE.InstancedMesh(new THREE.BufferGeometry(), mat, 1); hold.visible = false; hold.setColorAt(0, new THREE.Color(1, 1, 1)); hold.receiveShadow = true; hold.userData.cat = "kit"; root.add(hold);   // 안 보이는 자리: 안개·화질 손질이 이 재질에도 걸리게 미리 끼워 둠
+    const go = () => {
+      const G = KIT.geos;
+      for (const [m, type] of swaps) if (G[type]) { const old = m.geometry; m.geometry = G[type]; m.material = mat; m.computeBoundingSphere(); old.dispose(); if (!m.instanceColor) m.setColorAt(0, new THREE.Color(1, 1, 1)); }
+      for (const a of adds) if (G[a.type]) { const m = instanced(G[a.type], mat, a.list, a.setup, true); a.list.forEach((p, i) => m.setColorAt(i, new THREE.Color(...(a.tint ? a.tint(p) : [1, 1, 1])))); m.userData.cat = "kit-" + a.type; root.add(m); if (a.old && a.old.parent) { a.old.parent.remove(a.old); a.old.traverse(o => { if (o.geometry) o.geometry.dispose(); }); } }
+      root.remove(hold);
+    };
+    const maps = () => { mat.map = KIT.map; if (KIT.nrm && !mob) { mat.normalMap = mat.roughnessMap = KIT.nrm; mat.normalScale.set(1, -1); } mat.needsUpdate = true; hold.geometry = KIT.geos.sack; };
+    if (KIT.geos) { maps(); go(); return; }
+    kitLoad(mob, opts.renderer).then(k => {
+      if (!k || !root.parent) return;   // 못 받음 · 이미 다음 판
+      maps(); let sc = root; while (sc.parent) sc = sc.parent;
+      const r = opts.renderer, c = opts.camera, done = () => { if (root.parent) go(); };
+      if (r && r.compileAsync && c) r.compileAsync(hold, c, sc).then(done, done); else done();
+    });
+  }
+
   // ───────── 다 모아서 ─────────
   function build(world, opts) {
     THREE = window.THREE;
@@ -2905,7 +2956,7 @@ ${SEA_GLSL}
     freeOwn(); LOW = !!opts.mobile; PHOTO_OFF = !!(opts && opts.qual === 0);
     if (!PHOTO_OFF) for (const a of PHOTO_WAIT.splice(0)) photoPx(a[0], a[1], a[2]);
     if (world.arena && window.ISLE_ARENA) return window.ISLE_ARENA.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU });   // 12/19 결투장 새 맵(학교 옥상·목욕탕)
-    if (world.town && window.ISLE_TOWN) return window.ISLE_TOWN.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU, clothGeo, clothMat });   // 12/16 소금장터(island-town.js)
+    if (world.town && window.ISLE_TOWN) return window.ISLE_TOWN.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU, clothGeo, clothMat, kitApply });   // 12/16 소금장터(island-town.js)
     const S = ISLE_SIM, root = new THREE.Group();
     const vid = VARIANTS[opts.variant] ? opts.variant : "day", V = VARIANTS[vid];
     const sunDir = new THREE.Vector3(...V.sun).normalize();
@@ -3026,16 +3077,16 @@ ${SEA_GLSL}
     for (const sd of D.solid) { if (sd.type === "tree" && treeWhere) { const w = treeWhere.get(sd.it); if (w) hide.push({ mesh: w[0], i: w[1], far: w[2], it: sd.it, r: sd.r }); } else if (meshOf[sd.type]) hide.push({ mesh: meshOf[sd.type], i: idxOf.get(sd.it), it: sd.it, r: sd.r }); }
     if (!QL0) { const sg = signMesh(D.signs); if (sg) root.add(sg); }
     // 장소(재질별로 합쳐서 그림)
-    const blinkers = [], groups = [];
+    const blinkers = [], groups = [], kitAdds = [];
     for (const p of P) {
       let m = null;
       if (p.k === "hut") { m = hut(p); blobs.push([p.x, p.z, p.w / 2 + 1.0, p.d / 2 + 1.0, p.rot, 1.2]); }
       else if (p.k === "lighthouse") { m = lighthouse(p); blobs.push([p.x, p.z, 5, 5, 0, 1.2]); }
       else if (p.k === "radio") { m = radioTower(p); blinkers.push(m.getObjectByName("blink")); blobs.push([p.x, p.z, 3, 3, 0, 1]); }
-      else if (p.k === "pier") m = pier(p);
+      else if (p.k === "pier") { m = pier(p); const b = m.userData.boat; if (b) { root.add(b); kitAdds.push({ old: b, type: "boat2", list: [p], setup: o => { o.position.set(b.position.x, 0.14, b.position.z); o.rotation.set(0, b.rotation.y, 0); } }); } }
       else if (p.k === "warehouse") { m = warehouse(p); blobs.push([p.x, p.z, p.w / 2 + 1.2, p.d / 2 + 1.2, p.rot, 1.2]); }
       else if (p.k === "cave") { m = cave(p); blobs.push([p.x, p.z, 6, 6, 0, 1]); }
-      else if (p.k === "well") { m = well(p); blobs.push([p.x, p.z, 1.9, 1.9, 0, 1]); }
+      else if (p.k === "well") { m = well(p); if (!QL0) { root.add(m); kitAdds.push({ old: m, type: "well", list: [p], setup: (o, q) => { o.position.set(q.x, q.y - 0.03, q.z); o.rotation.set(0, 0, 0); } }); m = null; } blobs.push([p.x, p.z, 1.9, 1.9, 0, 1]); }
       else if (p.k === "rack") { m = rack(p); blobs.push([p.x, p.z, 1.6, 0.4, p.rot, 0.8]); }
       else if (p.k === "gantry") { m = gantry(p); blobs.push([p.x, p.z, 4.0, 0.8, p.rot, 1]); }
       else if (p.k === "obsdome") { m = obsDome(p); blobs.push([p.x, p.z, 4.2, 4.2, 0, 1.2]); }
@@ -3043,6 +3094,7 @@ ${SEA_GLSL}
       if (m) groups.push(m);
     }
     bake(root, groups, QL0);
+    if (!QL0) { const sw = []; for (const t of ["boat", "salt", "sack", "net", "buoy", "fish", "planks", "drum", "lamp", "panel"]) if (meshOf[t]) sw.push([meshOf[t], t]); kitApply(root, opts, sw, kitAdds); }
     // 방 안 살림(12/14): 장소마다 한 덩어리, 가까울 때만 그림(폰 35m · PC 55m). 그림자는 안 드리움(지붕 그늘 안)
     const inner = [];
     { const IN = opts.mobile ? 35 : 55, byLm = new Map();
