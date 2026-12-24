@@ -204,11 +204,12 @@
       o.type = sf === 3 ? "triangle" : "sine"; o.frequency.setValueAtTime(P[0], t); o.frequency.exponentialRampToValueAtTime(P[1], t + P[2]); env(c, g, t, 0.001, v * (sf === 1 ? 0.6 : 1), P[2], 3); o.connect(g); g.connect(bus); o.start(t); o.stop(t + P[2] + 0.1);
       f.type = sf === 4 ? "bandpass" : "lowpass"; f.frequency.value = P[3]; f.Q.value = sf === 4 ? 0.8 : 0.7; env(c, g2, t, 0.002, v * P[5] * 1.4, P[4], 3); s.connect(f); f.connect(g2); g2.connect(bus); }
     function cookTick(k) { const c = setup(); if (!c) return; const t = c.currentTime + 0.005, s = nsrc(c, t, 0.02), f = c.createBiquadFilter(), g = c.createGain(); f.type = "bandpass"; f.frequency.value = 4200 + k * 900; f.Q.value = 8; env(c, g, t, 0.001, 0.16 + k * 0.08, 0.02, 3); s.connect(f); f.connect(g); g.connect(bus); tone(1700 + k * 500, 1600 + k * 500, 0.03, "square", 0.018); }
-    // 12/22 BK '숨소리가 리얼하지 않아': 잡음 합성 → 실제로 달린 사람의 숨 녹음(sfx/breath.mp3, CC0). 날숨 3 + 들숨 2 를 번갈아, 높이·크기를 조금씩 바꿔 같은 소리가 되풀이되지 않게
-    const BR = { buf: null, ask: false, last: -1, out: [[0.08, 0.54], [0.7, 0.51], [1.29, 0.68]], inn: [[2.05, 0.5], [2.63, 0.48]] };
+    // 12/22 BK '숨소리가 리얼하지 않아': 잡음 합성 → 실제로 달린 사람의 숨 녹음(CC0). 날숨 5 + 들숨 5 를 번갈아, 높이·크기를 조금씩 바꿔 같은 소리가 되풀이되지 않게.
+    // 12/24 BK '숨소리가 아픈 사람 같다': 길게 끄는 0.6초 날숨 → 짧은(0.3초) 운동 숨으로 바꿈. 들숨은 파일 안에서 이미 절반 크기
+    const BR = { buf: null, ask: false, last: -1, out: [[0.06, 0.3], [0.41, 0.34], [0.79, 0.34], [1.18, 0.32], [1.55, 0.31]], inn: [[1.92, 0.23], [2.19, 0.23], [2.47, 0.21], [2.74, 0.24], [3.03, 0.22]] };
     function breathLoad(c) {
       if (BR.ask) return; BR.ask = true;
-      fetch("sfx/breath.mp3").then(r => r.ok ? r.arrayBuffer() : null).then(a => a && new Promise((ok, no) => { const q = c.decodeAudioData(a, ok, no); if (q && q.catch) q.catch(() => {}); })).then(b => { if (b) BR.buf = b; }).catch(() => {});
+      fetch("sfx/breath-b.mp3").then(r => r.ok ? r.arrayBuffer() : null).then(a => a && new Promise((ok, no) => { const q = c.decodeAudioData(a, ok, no); if (q && q.catch) q.catch(() => {}); })).then(b => { if (b) BR.buf = b; }).catch(() => {});
     }
     // k = 숨찬 정도 0~1, inh = 들숨, o = 남의 숨 { pan, back, rate }
     function breathPlay(k, inh, vol, o) {
@@ -425,8 +426,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look8"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look8"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look9"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look9"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -4967,12 +4968,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // 12/22 BK '총열에 손이 왜 완벽하게 안 붙지?': 손가락 각도 하나를 여섯 총이 같이 쓰니 손끝만 닿고 손바닥이 떴음 → 총마다 표면을 재서 맞춘 값.
   // p = 쥐는 자리, al = 손가락 방향, pa = 손바닥이 보는 쪽, f = 손가락 넷의 마디 굽힘, tr = 엄지 세 마디. 총 모양이 바뀌면 tools/isle_grip_fit.mjs 로 다시 잼
   const LEFT_GRIP = {
-    rifle: { p: [0.001, 0.0158, -0.3181], al: [0.555, -0.422, -0.717], pa: [0.605, 0.796, 0], f: [[0.03, 0.12, 0.08], [0.33, 0.32, 1.1], [0.53, 0.26, 1.1], [0.73, 0.12, 1.1]], tr: [[0.8, 0.2, 0], [-0.2, -0.6, 0], [-0.2, -0.3, 0]] },
-    smg: { p: [0.0012, 0.0303, -0.2194], al: [0.485, -0.5, -0.717], pa: [0.717, 0.697, 0], f: [[0.57, 0.12, 1.04], [0.13, 1.64, 0.08], [0.33, 0.78, 0.9], [0.69, 0.12, 1.1]], tr: [[0.6, 0.2, 0], [-0.1, -0.5, 0], [0, -0.25, 0]] },
-    battle: { p: [0.0037, 0.0298, -0.3356], al: [0.555, -0.422, -0.717], pa: [0.605, 0.796, 0], f: [[0.43, 0.48, 0.62], [0.21, 1.04, 0.74], [-0.01, 1.46, 0.28], [0.77, 0.58, 0.22]], tr: [[0.4, 0.2, 0], [-0.1, -0.5, 0], [0, -0.25, 0]] },
-    carbine: { p: [0.0032, 0.0194, -0.3081], al: [0.495, -0.376, -0.783], pa: [0.605, 0.796, 0], f: [[0.19, 0.12, 1.1], [0.29, 0.3, 1.1], [0.57, 0.34, 1.1], [0.95, 0.12, 1.1]], tr: [[0.7, 0.2, 0], [-0.2, -0.6, 0], [-0.1, -0.3, 0]] },
-    shotgun: { p: [0.0036, -0.0092, -0.3576], al: [0.376, -0.388, -0.841], pa: [0.717, 0.697, 0], f: [[0.35, 0.12, 0.08], [0.37, 0.8, 0.8], [0.65, 0.12, 1.1], [1.07, 0.12, 1.1]], tr: [[0.7, 0.2, 0], [0, -0.6, 0], [0, -0.3, 0]] },
-    sniper: { p: [0.0011, -0.0103, -0.4381], al: [0.314, -0.439, -0.841], pa: [0.813, 0.582, 0], f: [[0.01, 0.12, 0.08], [0.09, 0.12, 1.1], [0.21, 0.56, 0.08], [0.65, 0.12, 0.88]], tr: [[1, 0.3, 0], [0.2, -0.6, 0], [-0.1, -0.3, 0]] },
+    rifle: { p: [0.009, 0.0053, -0.2612], al: [0.51, -0.279, -0.813], pa: [0.479, 0.878, 0], f: [[0.29, 0.12, 0.28], [0.51, 0.12, 1.1], [0.85, 0.12, 1.1], [1.29, 0.12, 1.1]], tr: [[0.9, -0.1, 0], [0.3, -0.1, 0], [0.2, -0.05, 0]] },
+    smg: { p: [0.0002, 0.0304, -0.2], al: [0.405, -0.417, -0.813], pa: [0.717, 0.697, 0], f: [[0.27, 0.12, 1.1], [0.09, 0.82, 1.08], [0.33, 0.12, 1.1], [0.69, 0.12, 0.84]], tr: [[0.8, 0.5, 0], [0.7, -0.6, 0], [0.2, -0.3, 0]] },
+    battle: { p: [0.0097, 0.0237, -0.2781], al: [0.555, -0.422, -0.717], pa: [0.605, 0.796, 0], f: [[0.07, 0.12, 1.1], [0.35, 0.78, 1.04], [0.69, 0.92, 0.84], [1.19, 0.12, 1.1]], tr: [[0.6, -0.2, 0], [0.3, 0, 0], [0.2, 0, 0]] },
+    carbine: { p: [0.0009, 0.0201, -0.2512], al: [0.405, -0.417, -0.813], pa: [0.717, 0.697, 0], f: [[0.13, 0.12, 0.08], [0.25, 0.12, 0.8], [0.51, 0.18, 1.1], [0.87, 0.12, 1.1]], tr: [[0.7, 0.2, 0], [0.1, -0.5, 0], [0, -0.25, 0]] },
+    shotgun: { p: [0.0175, -0.015, -0.3251], al: [0.611, -0.334, -0.717], pa: [0.479, 0.878, 0], f: [[0.43, 0.12, 1.1], [0.73, 0.6, 1.1], [1.19, 0.12, 1.1], [1.45, 0.26, 0.4]], tr: [[0, 0.6, 0], [-0.1, -0.6, 0], [0.3, -0.3, 0]] },
+    sniper: { p: [0.0146, -0.0214, -0.3931], al: [0.611, -0.334, -0.717], pa: [0.479, 0.878, 0], f: [[0.27, 0.24, 1.1], [0.55, 0.12, 1.1], [0.81, 1.14, 0.32], [1.41, 0.12, 0.98]], tr: [[0.9, -0.2, 0], [-0.1, -0.2, 0], [0, -0.1, 0]] },
   };
   for (const id of Object.keys(LEFT_GRIP)) HAND_POSE["fore_" + id] = { f: LEFT_GRIP[id].f, tr: LEFT_GRIP[id].tr, sp: HAND_POSE.fore.sp };
   // 기존 모델의 팔(남색)은 떼고, 손이 있던 자리에 우리 팔을 붙임. 총구 끝은 실제 총 끝 꼭짓점으로 계산
