@@ -48,3 +48,9 @@ https://www.patreon.com/quaternius
 - 바퀴 자리·반지름·운전대·핸들·의자 자리와 바깥 크기는 예전 모델과 같게 맞춤(`island-sim.js` 충돌·탑승 자리 그대로).
 - 실제 나라·부대 표지·상표·읽히는 글자 없음(번호판 자리는 빈 판).
 - 2026-12-13~12-22 에 쓰던 Meshy 지프·오토바이 파일은 뺐다(git 기록에 있음).
+
+## props.glb · props_c_2048.webp(PC) · props_c_1024.webp(폰) · props_n_1024.webp(PC 법선·거칠기) — 에잇섬 배경 소품, 2026-12-24
+
+- 만든 사람: 5락실. 엎어 둔 배·부두 배·뭍에 올린 배·통발·소금 더미·마대·그물·부표·생선 틀·널 더미·전선 드럼·갓등·태양광 판·우물. 모양은 모두 **우리 코드로 지은 것**(외부 모델 없음, 비용 0).
+- 색에 쓴 사진 무늬는 이미 저장소에 있는 Poly Haven CC0(`tex/town/*`, `tex/gnd_rock*`)와 우리 나뭇결(`tex/gun_wood_512.jpg`)뿐. 글자·상표 없음.
+- 다시 만들기: `python tools/isle_props/build.py <폴더> 2048`(모양 + 그늘 굽기, 약 2분 반) → `python tools/isle_props/paint.py <폴더> <폴더>/out`(색만 고칠 때는 이것만, 약 10초) → `<폴더>/props.glb` 와 `out/props_*.webp` 를 여기로 복사. 미리 보기 `python tools/isle_props/preview.py <폴더> <그림.jpg> [이름,…] [lite]`.
