@@ -72,7 +72,20 @@ const CAST={
  v5:{skin:P.skinD,hair:P.ink,style:'band',top:P.blue,apron:P.white,pants:P.soilD,wide:1},
  v6:{skin:P.skin,hair:P.soilD,style:'cap',hat:P.red,hatD:P.redD,top:P.straw,pants:P.navy,stache:1},
  v7:{skin:P.skinD,hair:P.snowS,hairL:P.snow,style:'short',top:P.wood,pants:P.ink,stache:1},
- v8:{skin:P.skin,hair:P.soilD,style:'bun',top:P.orange,flower:P.white,pants:P.navy,smile:1}
+ v8:{skin:P.skin,hair:P.soilD,style:'bun',top:P.orange,flower:P.white,pants:P.navy,smile:1},
+ // 장날 무리 손님(12/25 장날 다시 기획): 등산복 부부·세 자매·학원 형제·경로당 할아버지들, 잔칫집 아주머니·새댁
+ h1:{skin:P.skinD,hair:P.ink,style:'cap',hat:P.orange,hatD:P.red,top:P.orange,scarf:P.navy,pants:P.navy,smile:1},
+ h2:{skin:P.skin,hair:P.soilD,style:'cap',hat:P.leafL,hatD:P.leafD,top:P.leaf,scarf:P.coin,pants:P.navy},
+ s1:{skin:P.skin,hair:P.ink,style:'perm',top:P.red,flower:P.white,pants:P.navy,smile:1},
+ s2:{skin:P.skin,hair:P.soil,hairL:P.soilL,style:'perm',top:P.purple,flower:P.coin,pants:P.ink,smile:1},
+ s3:{skin:P.skinD,hair:P.soilD,style:'bun',top:P.orange,flower:P.red,pants:P.soilD,smile:1},
+ b1:{skin:P.skin,hair:P.ink,style:'cap',hat:P.blue,hatD:P.navy,top:P.blue,pants:P.ink,kid:1,pack:P.red,smile:1},
+ b2:{skin:P.skin,hair:P.soilD,style:'short',top:P.leaf,pants:P.navy,kid:1,pack:P.coin},
+ g1:{skin:P.skinD,hair:P.snowS,style:'cap',hat:P.roof,hatD:P.ink,top:P.wall,pants:P.soilD,stache:1},
+ g2:{skin:P.skin,hair:P.snowS,hairL:P.snow,style:'short',top:P.wood,pants:P.ink,stache:1,smile:1},
+ g3:{skin:P.skinD,hair:P.snow,style:'cap',hat:P.strawD,hatD:P.wood,top:P.roofL,pants:P.navy},
+ party:{skin:P.skin,hair:P.ink,style:'perm',top:P.red,apron:P.coin,flower:P.coin,pants:P.purple,smile:1},
+ bride:{skin:P.skin,hair:P.soilD,style:'bun',top:P.straw,scarf:P.red,flower:P.red,pants:P.navy,smile:1}
 };
 const PEOPLE={};
 function sprites(){for(const k in CAST){const o=CAST[k],m=PEOPLE[k]={};for(let d=0;d<3;d++)for(let f=0;f<3;f++)m[d+''+f]=person(o,d,f,'');m.crouch=person(o,0,0,'crouch');m.crouchB=person(o,1,0,'crouch');m.up=person(o,0,0,'up');m.sit=person(o,0,0,'sit')}}
