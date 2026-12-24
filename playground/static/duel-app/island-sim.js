@@ -75,7 +75,7 @@ window.ISLE_SIM = (() => {
   const AMMO_NAME = { light: "가벼운 탄", heavy: "무거운 탄", shell: "산탄" };
   const AMMO_BOX = { light: 36, heavy: 30, shell: 10 };
   const ITEM_NAME = { bandage: "붕대", vest: "방어 조끼", frag: "수류탄", smoke: "연막탄" };
-  const BOT_NAMES = ["소라게", "갈치구이", "맹그로브", "바닷바람", "노을빛", "해파리", "모래성", "갈매기", "물보라", "조개껍데기", "야자열매", "썰물", "고둥", "파래김"];
+  const BOT_NAMES = ["해무", "북서풍", "먹구름", "샛별", "마파람", "된바람", "검은여", "갯바위", "밤물결", "흰매", "파수꾼", "새벽안개", "솔개", "까치놀"];   // 12/24 BK '소라게 이런 것 이름 바꿀 수 있나': 먹거리·바다 생물 → 바람·물때·새 부름말
 
   // 팀전(BK 12/13 '팀전도 가능하지?' → 방장이 고름): 혼자(각자) / 듀오(2명 4팀) / 4대4(4명 2팀) / 결투 1대1·2대2
   const MODES = { ffa: 1, duo: 2, squad4: 4, duel1: 1, duel2: 2 };
@@ -88,9 +88,9 @@ window.ISLE_SIM = (() => {
     SHRINK_AT: 30, SHRINK_DUR: 20, MAX_T: 60,
     WIN_SCORE: 4, MAX_ROUNDS: 11,
     DPS: 24, ARMOR: 50,
-    // 12/24 시작 자리: 마당 대각선 두 모퉁이(가운데 180도 대칭) — 준비 3초·첫 3m 걸음까지 서로 안 보임
-    SP1: [[[-20, -35]], [[20, 5]]],
-    SP2: [[[-20, -36], [-20, -34]], [[20, 6], [20, 4]]],
+    // 12/24 시작 자리: 마당 대각선 두 모퉁이(가운데 180도 대칭), 담 옆에 붙어서 — 준비 3초·첫 3m 걸음까지 서로 안 보임
+    SP1: [[[-19, 0]], [[19, -30]]],
+    SP2: [[[-19, 1.4], [-20.6, 0]], [[19, -31.4], [20.6, -30]]],
     // 마당 안 전술 이동·각 잡기 거점(모두 r<=32m, 막힘 없음)
     WAY: [
       [-24, -22], [-24, -8], [-18, -32], [-18, 2],
@@ -105,8 +105,8 @@ window.ISLE_SIM = (() => {
     square: { id: "square", name: "느티나무 마당", desc: "소금장터 마당 · 밸런스", cx: DUEL.CX, cz: DUEL.CZ, r0: DUEL.R0, r1: DUEL.R1, g: 2.0, sp1: DUEL.SP1, sp2: DUEL.SP2, way: DUEL.WAY },
     roof: {
       id: "roof", name: "학교 옥상", desc: "물결중학교 4층 옥상 · 중거리 엄폐전", cx: 0, cz: 0, r0: 36, r1: 6, g: 14.0,
-      sp1: [[[-27, 0]], [[27, 0]]],   // 12/24 시작 자리 앞 환기탑 벽 뒤(준비 3초 동안 서로 안 보임)
-      sp2: [[[-27, -2], [-27, 2]], [[27, 2], [27, -2]]],
+      sp1: [[[-26, -14]], [[26, 14]]],   // 12/24 BK '일직선이 아닌 은폐된 곳': 대각선 두 구석, 앞은 환기탑 벽
+      sp2: [[[-26, -15.6], [-26, -12.4]], [[26, 15.6], [26, 12.4]]],
       way: [
         [-21, -11], [-21, 11], [-18.5, 0],
         [-11, -18], [-11, -7.5], [-11, 7.5], [-11, 18],
@@ -118,9 +118,9 @@ window.ISLE_SIM = (() => {
     },
     bath: {
       id: "bath", name: "목욕탕", desc: "바닷바람탕 1층 · 근거리 + 30m 복도", cx: 0, cz: 0, r0: 32, r1: 5.5, g: 2.0,
-      // 12/24 시작 자리 = 좌우 탈의실 안(앞은 칸막이 벽 + 사물함): 준비 3초 동안 서로 안 보임
-      sp1: [[[-23, 0]], [[23, 0]]],
-      sp2: [[[-23, -2.2], [-23, 2.2]], [[23, 2.2], [23, -2.2]]],
+      // 12/24 BK "일직선이 아닌 은폐된 곳": 남서쪽 사우나방 안 / 북동쪽 복도 신발장 옆(자리는 라운드마다 바꿈)
+      sp1: [[[-15, 16]], [[15, -16]]],
+      sp2: [[[-16, 16], [-14, 16]], [[14, -16.4], [19, -16.5]]],
       way: [
         [-20.5, -15.6], [-12.4, -15.8], [-5, -15.8], [5, -15.8], [12.4, -15.8], [20.5, -15.6],
         [-16.4, -8.8], [-16.2, -4.6], [-16.2, 6.4], [-7.3, -8.6], [-7.3, -3.6], [-2.6, -8.6], [-2.2, -1.9],
@@ -1513,21 +1513,44 @@ window.ISLE_SIM = (() => {
     { const RS = rng(st.seed * 71 + 3); let n = 0;
       for (let k = 0; k < 200 && n < 20; k++) { const s = S[Math.floor(RS() * S.length)], x = s[0] + (RS() - 0.5) * 3, z = s[1] + (RS() - 0.5) * 3; if (blockedAt(w, x, z, 0.6, true) || roomAt(w, x, z, 0.5) >= 0) continue; const p = { id: st.nextPickupId++, kind: "smoke", n: 1, x, z, y: groundAt(w, x, z, G + 0.4), taken: false }; st.pickups.push(p); st.events.push({ type: "pickupSpawn", p }); n++; } }
   }
+  // 12/24 BK '일직선이 아닌 은폐된 곳에서 시작': 시작 자리끼리 서로 안 보이고(130m), 6m 안에 몸을 가릴 것이 있는 자리를 고름
+  function spawnSees(st, a, b) {
+    const w = st.world, ay = heightAt(w, a.x, a.z) + 1.62, by = heightAt(w, b.x, b.z), dx = b.x - a.x, dz = b.z - a.z;
+    if (Math.hypot(dx, dz) > 130) return false;
+    for (const h of [1.0, 1.6]) { const dy = by + h - ay, d = Math.hypot(dx, dy, dz); if (!castRay(st, a.x, ay, a.z, dx / d, dy / d, dz / d, d - 0.4, -1, false).hit) return true; }
+    return false;
+  }
+  function spawnCover(st, x, z) {
+    const y = heightAt(st.world, x, z) + 1.0; let n = 0;
+    for (let k = 0; k < 16; k++) { const t = k * Math.PI / 8; if (castRay(st, x, y, z, Math.sin(t), 0, Math.cos(t), 6, -1, false).hit) n++; }
+    return n;
+  }
+  // 후보 점수: 0 = 바로 채택. 보이는 상대 한 명 = 100, 모자란 가림 = 칸마다 8, 모자란 거리 = m 마다 2
+  function spawnBest(st, x, z, foes, minD, best) { const sc = spawnScore(st, x, z, foes, minD, best ? best.sc : 1e9); return !best || sc < best.sc ? { x, z, sc } : best; }
+  function spawnScore(st, x, z, foes, minD, cur) {
+    const md = foes.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.z - z)), 1e9);
+    let v = Math.max(0, minD - md) * 2;
+    if (v >= cur) return v;
+    v += Math.max(0, 5 - spawnCover(st, x, z)) * 8;
+    if (v >= cur) return v;
+    const c = { x, z };
+    for (const q of foes) { if (spawnSees(st, c, q) || spawnSees(st, q, c)) v += 100; if (v >= cur) return v; }
+    return v;
+  }
   // 소금장터 착지: 길 그물 점 중 서로 먼 곳(팀은 동료 옆)
-  function townSpawn(st, f, spots, anchor) {
+  function townSpawn(st, f, foes, anchor) {
     const w = st.world, R = st.R, S = w.town.spots;
     const ok = (x, z) => !blockedAt(w, x, z, 1.0, true) && roomAt(w, x, z, 0.8) < 0 && !w.town.al.some(a => inRect(a.r, x, z));
     const an = st.teamMode ? anchor[f.team] : null;
     let best = null;
-    if (an) { for (let k = 0; k < 40 && !best; k++) { const a = R() * Math.PI * 2, d = 3 + R() * 4, x = an.x + Math.cos(a) * d, z = an.z + Math.sin(a) * d; if (ok(x, z)) best = { x, z }; } if (!best) best = { x: an.x, z: an.z + 1.5 }; }
-    else for (let k = 0; k < 200; k++) {
+    if (an) { for (let k = 0; k < 40 && !(best && !best.sc); k++) { const a = R() * Math.PI * 2, d = 3 + R() * 4, x = an.x + Math.cos(a) * d, z = an.z + Math.sin(a) * d; if (ok(x, z)) best = spawnBest(st, x, z, foes, 0, best); } if (!best) best = { x: an.x, z: an.z + 1.5 }; }
+    else for (let k = 0; k < 400; k++) {
       const s = S[Math.floor(R() * S.length)], x = s[0] + (R() - 0.5) * 2, z = s[1] + (R() - 0.5) * 2;
       if (!ok(x, z) || Math.hypot(x, z) < 22 || Math.hypot(x, z + 6) > (f.isBot ? 92 : 80)) continue;   // 12/19 첫 교전 앞당김: 중앙 약 2/3 원 안쪽 착지
-      const md = spots.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.z - z)), 1e9);
-      if (md > (st.teamMode ? 60 : 50)) { best = { x, z }; break; }   // 12/19 서로 너무 붙지 않는 최소 거리 유지하며 중앙으로 모음
-      if (!best || md > best.md) best = { x, z, md };
+      best = spawnBest(st, x, z, foes, st.teamMode ? 60 : 50, best);   // 12/19 서로 너무 붙지 않는 최소 거리 유지하며 중앙으로 모음
+      if (best.sc === 0) break;
     }
-    if (!an) { spots.push(best); if (st.teamMode) anchor[f.team] = best; }
+    if (!an && st.teamMode) anchor[f.team] = best;
     return best;
   }
   const ZONE_TOWN = [   // 소금장터 밀물: 처음부터 약 2/3 원(138m)으로 시작, 판 길이는 유지
@@ -1577,33 +1600,38 @@ window.ISLE_SIM = (() => {
     // 흩어진 물건
     if (town) scatterLootTown(st, R); else scatterLoot(st, R);
     // 서로 떨어진 무작위 착지점 + 바로 옆 무기
-    const spots = [], anchor = {};
+    const anchor = {};
     for (const f of st.fighters) {
-      let best = town ? townSpawn(st, f, spots, anchor) : null;
+      const foes = st.fighters.filter(o => o.id < f.id && o.team !== f.team);   // 먼저 자리 잡은 상대
+      let best = town ? townSpawn(st, f, foes, anchor) : null;
       const an = st.teamMode && !town ? anchor[f.team] : null;
       if (an) {   // 팀: 먼저 내린 동료 옆 3~7m
-        for (let k = 0; k < 40 && !best; k++) {
+        for (let k = 0; k < 40 && !(best && !best.sc); k++) {
           const a = R() * Math.PI * 2, d = 3 + R() * 4, x = an.x + Math.cos(a) * d, z = an.z + Math.sin(a) * d;
-          if (heightAt(world, x, z) >= 1.2 && slopeAt(world, x, z) <= 0.5 && !blockedAt(world, x, z, 1.0)) best = { x, z };
+          if (heightAt(world, x, z) >= 1.2 && slopeAt(world, x, z) <= 0.5 && !blockedAt(world, x, z, 1.0)) best = spawnBest(st, x, z, foes, 0, best);
         }
         if (!best) best = { x: an.x + 2, z: an.z };
       }
-      if (!best) for (let k = 0; k < 200; k++) {
+      if (!best) for (let k = 0; k < 400; k++) {
         const a = R() * Math.PI * 2, d = 20 + Math.sqrt(R()) * 116;   // 12/19 섬 중앙 약 2/3 원(165m) 안쪽 착지
         const x = Math.cos(a) * d, z = Math.sin(a) * d;
         const h = heightAt(world, x, z);
         if (h < 1.4 || slopeAt(world, x, z) > 0.45 || blockedAt(world, x, z, 1.2)) continue;
-        const md = spots.reduce((m, s) => Math.min(m, Math.hypot(s.x - x, s.z - z)), 1e9);
-        if (md > (st.teamMode ? 74 : 62)) { best = { x, z }; break; }
-        if (!best || md > best.md) best = { x, z, md };
+        best = spawnBest(st, x, z, foes, st.teamMode ? 74 : 62, best);
+        if (best.sc === 0) break;
       }
-      if (!an && !town) { spots.push(best); if (st.teamMode) anchor[f.team] = best; }
+      if (!an && !town && st.teamMode) anchor[f.team] = best;
       f.x = best.x; f.z = best.z;
       f.y = heightAt(world, best.x, best.z) + (opts.noDrop ? 0 : 24);
       f.fallT = opts.noDrop ? 0 : 1;
       // 착지점 앞 7~10m 에 무기 하나 + 탄약 (첫 30초 안 교전)
-      const ga = R() * Math.PI * 2;
-      const gx = f.x + Math.cos(ga) * (6 + R() * 3), gz = f.z + Math.sin(ga) * (6 + R() * 3);
+      // 12/24 가림 옆에서 시작하므로, 막히지 않고 눈에 보이는 쪽으로만 놓음
+      let gx = f.x, gz = f.z;
+      for (let k = 0, y0 = heightAt(world, f.x, f.z) + 1.0; k < 24; k++) {
+        const ga = R() * Math.PI * 2, gd = (6 + R() * 3) * (k < 12 ? 1 : 0.6);
+        gx = f.x + Math.cos(ga) * gd; gz = f.z + Math.sin(ga) * gd;
+        if (!blockedAt(world, gx, gz, 0.6, true) && Math.abs(heightAt(world, gx, gz) + 1.0 - y0) < 2.5 && !castRay(st, f.x, y0, f.z, Math.cos(ga), 0, Math.sin(ga), gd + 0.3, -1, false).hit) break;
+      }
       const gr = R(), gid = gr < 0.42 ? "pistol" : gr < 0.55 ? "revolver" : (R() < 0.5 ? "smg" : "shotgun");
       spawnPickup(st, { kind: "weapon", w: gid, tier: 0 }, gx, gz);
       spawnPickup(st, { kind: "ammo", ammo: WEAPONS[gid].ammo, n: AMMO_BOX[WEAPONS[gid].ammo] }, gx + 1.2, gz + 0.6);
@@ -1700,8 +1728,8 @@ window.ISLE_SIM = (() => {
     for (const [px, pz, pw, pd] of [[-11.5, 0, 0.85, 2.5], [11.5, 0, 0.85, 2.5], [-20, -6.5, 0.75, 2.1], [-20, 6.5, 0.75, 2.1], [20, -6.5, 0.75, 2.1], [20, 6.5, 0.75, 2.1]]) {
       box(px, pz, pw, pd, 1.05, "stone", "planter");
     }
-    // 12/24 BK '시작과 동시에 저격': 시작 자리 앞 환기탑(높이 2.7m, 좌우 대칭)
-    for (const sx of [-1, 1]) box(sx * 23.4, 0, 0.5, 4.6, 2.7, "wall", "ventshaft");
+    // 12/24 BK '시작과 동시에 저격': 시작 자리 앞 환기탑(높이 2.7m, 180도 대칭)
+    for (const sx of [-1, 1]) box(sx * 22.8, sx * 13.6, 0.5, 4.0, 2.7, "wall", "ventshaft");
     // 대칭 빨랫줄 기둥 2쌍 (시각적 빨랫줄 + 얇은 기둥)
     for (const [lx, lz] of [[-18, 18.5], [18, -18.5]]) {
       for (const dx of [-3.2, 3.2]) {
