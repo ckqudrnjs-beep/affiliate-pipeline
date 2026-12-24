@@ -47,7 +47,7 @@
 | 502 | 64.1% | 0 | 1 | 1 | 5락실 | 2026-12-02 | 5raksil-2026-12-02 |
 | 500 | - | - | 2 | 1 | 웹소설 | 2026-12-03 | webnovel-husband-regress/13 |
 | 464 | 31.9% | 0 | 3 | 1 | 5락실 | 2026-12-09 | 5raksil-2026-12-10-special-sky-voice |
-| 452 | 0.0% | 0 | 1 | 0 | 5락실 | 2026-11-17 | 5raksil-2026-11-17-game-survivor-new |
+| 452 | - | - | 1 | 0 | 5락실 | 2026-11-17 | 5raksil-2026-11-17-game-survivor-new |
 | 450 | 69.0% | 0 | 2 | 1 | 5락실 | 2026-11-18 | 5raksil-2026-11-18-game-tower-new |
 | 446 | - | - | 1 | 1 | 웹소설 | 2026-11-28 | webnovel-husband-regress/08 |
 | 351 | - | - | 2 | 1 | 웹소설 | 2026-11-23 | webnovel-husband-regress/03 |
