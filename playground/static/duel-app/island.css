@@ -57,7 +57,7 @@ body.scoping #center-msg small { display: inline; margin-left: 10px; font-size: 
 
 /* 조준점 */
 #crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
-#crosshair i { position: absolute; background: #fff; box-shadow: 0 0 2px rgba(0, 0, 0, .8); }
+#crosshair i { position: absolute; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 0 3px rgba(0, 0, 0, .5); }
 #crosshair .t, #crosshair .b { width: 2px; height: 9px; left: -1px; }
 #crosshair .l, #crosshair .r { width: 9px; height: 2px; top: -1px; }
 #crosshair .d { width: 3px; height: 3px; left: -1.5px; top: -1.5px; border-radius: 50%; }
@@ -398,7 +398,7 @@ body.mob #minimap { grid-column: 2; grid-row: 1 / span 3; }
 body.mob #infobar { grid-column: 1; grid-row: 1; flex-direction: column; gap: 4px; }
 body.mob #zoneinfo { grid-column: 1; grid-row: 2; flex-wrap: wrap; gap: 2px 4px; }
 body.mob #zoneinfo b { margin-left: 0; }
-body.mob #compass { left: 42%; width: 240px; }
+body.mob #compass { left: 50%; width: min(240px, 26vw); }   /* 12/24: 가운데 표시가 조준점보다 왼쪽이던 것 → 정확히 화면 가운데(좁은 폰은 폭을 줄여 오른쪽 숫자와 안 겹침) */
 
 /* ── 라운드 2 고침 ── */
 /* 맞음 표시: 0.12초 1.4배 → 1배, 처치는 주황빨강 */
@@ -798,7 +798,7 @@ body.mob #duel-count.go { font-size: 38px; }
 #sens-open { position: absolute; top: 12px; left: 12px; width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(255,255,255,.35); background: var(--panel); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; pointer-events: auto; z-index: 5; }
 #feed { top: 54px; }
 body.mob #sens-open { top: 8px; left: 8px; width: 44px; height: 44px; z-index: 30; }
-body.mob #feed { top: 58px; }
+body.mob #feed { top: 8px; left: 60px; max-width: 26vw; }   /* 12/24: 왼쪽 쏘기와 겹치던 것 → 톱니 옆 */
 #sens-panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 100; width: min(360px, 92vw); max-height: 92vh; overflow: auto; background: rgba(12, 28, 34, .94); border: 1px solid rgba(255,255,255,.25); border-radius: 16px; padding: 14px 16px; color: #fff; font-size: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.5); pointer-events: auto; }
 #sens-panel.hidden { display: none; }
 #sens-panel h3 { margin: 0 0 10px; font-size: 16px; }
@@ -1195,3 +1195,35 @@ body.duelm #coach { top: 132px; }
 body.mob #coach { left: 42%; top: 42px; font-size: 13px; padding: 5px 12px; }
 body.mob.duelm #coach { top: 80px; }
 body.result #coach, body.scoping #coach, body.deadview #coach { display: none; }
+
+/* 12/24 폰 기울이기 단추: 화살표만 있어 뜻을 알 수 없던 것 → 작은 글자 */
+#tb-lean-l small, #tb-lean-r small { display: block; margin-top: 1px; font-size: 10px; line-height: 1; font-weight: 700; }
+#tb-lean-l, #tb-lean-r { line-height: 1.05; }
+#rot-load { font-size: 14px; font-weight: 600; color: rgba(233, 238, 236, .72); } #rot-load.ok { color: #f0a45c; }
+/* 12/24 PC: 밝은 바닥(목욕탕)·총 고리 위에서도 체력·탄 숫자가 읽히게, 나침반과 같은 옅은 어둠 한 겹 */
+body:not(.mob) #status::before { content: ""; position: absolute; inset: -4px -48px -18px; z-index: -1; background: linear-gradient(90deg, transparent, rgba(9, 14, 17, .4) 14%, rgba(9, 14, 17, .4) 86%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 45%); mask-image: linear-gradient(transparent, #000 45%); }
+body:not(.mob) #weapons::before { content: ""; position: absolute; inset: -10px -16px -16px -56px; z-index: -1; background: linear-gradient(270deg, rgba(9, 14, 17, .46), rgba(9, 14, 17, .34) 55%, transparent); -webkit-mask-image: linear-gradient(transparent, #000 40%); mask-image: linear-gradient(transparent, #000 40%); }
+#status b { text-shadow: 0 1px 3px rgba(0, 0, 0, .85); }
+
+/* 12/24 14차 채점 '폰 단추가 글자뿐': 단추마다 흰 그림(코드로 그린 자체 그림) + 작은 글자. 글자는 JS 가 바꿔 쓰므로 그림은 ::before 에만 */
+#tb-fire::before, #tb-ads::before, #tb-jump::before, #tb-crouch::before, #tb-reload::before, #tb-swap::before, #tb-heal::before, #tb-frag::before, #tb-smoke::before, #tb-fire2::before { content: ""; display: block; width: 23px; height: 23px; margin: 0 auto 2px; background: center / contain no-repeat; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .75)); pointer-events: none; }
+#tb-fire::before, #tb-fire2::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cg transform=%22rotate%2842 12 12%29%22%3E%3Cpath fill=%22%23fff%22 stroke=%22none%22 d=%22M8.6 9.6C8.6 5.6 10.4 2.6 12 1.2c1.6 1.4 3.4 4.4 3.4 8.4z%22/%3E%3Crect fill=%22%23fff%22 stroke=%22none%22 x=%228.6%22 y=%2210.8%22 width=%226.8%22 height=%228.6%22/%3E%3Crect fill=%22%23fff%22 stroke=%22none%22 x=%228%22 y=%2220.6%22 width=%228%22 height=%222.2%22 rx=%22.6%22/%3E%3C/g%3E%3C/svg%3E"); }
+#tb-ads::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%227.4%22/%3E%3Cpath d=%22M12 1.6v5M12 17.4v5M1.6 12h5M17.4 12h5%22/%3E%3Ccircle fill=%22%23fff%22 stroke=%22none%22 cx=%2212%22 cy=%2212%22 r=%221.6%22/%3E%3C/svg%3E"); }
+#tb-jump::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle fill=%22%23fff%22 stroke=%22none%22 cx=%2213.6%22 cy=%223.6%22 r=%222.5%22/%3E%3Cpath stroke-width=%223%22 d=%22M12.4 8.2l-1.6 5%22/%3E%3Cpath stroke-width=%222.4%22 d=%22M12.6 8.4l4.6 1.8 2.6-3.4M12.2 8.4L7.4 9.8 5.2 6.8M11 13.4l4.6 1.6-1.2 4.4M10.6 13.4l-4 2.4-2.4 3.2%22/%3E%3Cpath stroke-width=%221.8%22 opacity=%22.75%22 d=%22M7.5 22.6h9%22/%3E%3C/svg%3E"); }
+#tb-crouch::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle fill=%22%23fff%22 stroke=%22none%22 cx=%2213.4%22 cy=%226%22 r=%222.5%22/%3E%3Cpath stroke-width=%223.2%22 d=%22M11.8 10.4L9 15.4%22/%3E%3Cpath stroke-width=%222.4%22 d=%22M12 10.8l3 3.2 4.4-.6M9.2 15.6l6 .4-.8 5.4M8.8 15.8l-1.4 5h4%22/%3E%3Cpath stroke-width=%221.8%22 opacity=%22.75%22 d=%22M4.5 22.8h15%22/%3E%3C/svg%3E"); }
+#tb-reload::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M19.6 8.2A8.6 8.6 0 1 0 20.6 12%22/%3E%3Cpath fill=%22%23fff%22 stroke=%22none%22 d=%22M21.8 3.2v6.6h-6.6z%22/%3E%3Cpath fill=%22%23fff%22 stroke=%22none%22 d=%22M10.2 11c0-2 .9-3.4 1.8-4.2.9.8 1.8 2.2 1.8 4.2zM10.2 12h3.6v4.6h-3.6z%22/%3E%3C/svg%3E"); }
+#tb-swap::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath stroke-width=%222.4%22 d=%22M4 8.4h14.4M14.6 4.2l4.2 4.2-4.2 4.2M20 16.4H5.6M9.4 12.6l-4.2 3.8 4.2 4.2%22/%3E%3C/svg%3E"); }
+#tb-heal::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath fill=%22%23fff%22 stroke=%22none%22 d=%22M9 3h6v6h6v6h-6v6H9v-6H3V9h6z%22/%3E%3C/svg%3E"); }
+#tb-frag::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath fill=%22%23fff%22 stroke=%22none%22 d=%22M12 8.4c4 0 6.4 3 6.4 6.8S15.800 22.600 12 22.600 5.600 19 5.600 15.200 8 8.400 12 8.400z%22/%3E%3Crect fill=%22%23fff%22 stroke=%22none%22 x=%229.600%22 y=%224.400%22 width=%224.800%22 height=%223.200%22 rx=%22.6%22/%3E%3Cpath d=%22M14 4.600h3.400l2.400 5.600%22/%3E%3Ccircle cx=%227.600%22 cy=%224.600%22 r=%222%22 stroke-width=%221.500%22/%3E%3C/svg%3E"); }
+#tb-smoke::before { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Crect fill=%22%23fff%22 stroke=%22none%22 x=%227%22 y=%228.600%22 width=%2210%22 height=%2214%22 rx=%221.600%22/%3E%3Crect fill=%22%23fff%22 stroke=%22none%22 x=%229.600%22 y=%224.600%22 width=%224.800%22 height=%223.200%22 rx=%22.6%22/%3E%3Cpath d=%22M14 4.800h3.200l1.800 4.600%22/%3E%3C/svg%3E"); }
+#tb-fire::before { width: 34px; height: 34px; margin-bottom: 1px; }
+#tb-ads::before, #tb-jump::before { width: 27px; height: 27px; }
+#tb-swap::before, #tb-heal::before { width: 20px; height: 20px; margin-bottom: 3px; }
+body.mob .tb { font-size: 10.5px; letter-spacing: -.2px; }
+body.mob #tb-fire { font-size: 11.5px; }
+body.mob #tb-use, body.mob #tb-revive, body.mob #tb-fragx, body.driving #tb-gas, body.driving #tb-jump { font-size: 15px; }
+body.driving #tb-jump::before { display: none; }
+/* 겨누는 동안 던지기·연막 단추: 노란 단색 칠 → 어두운 판 + 노란 고리, 취소는 어두운 붉은 판 */
+body.fragaim #tb-frag, body.smokeaim #tb-smoke { background: rgba(62, 46, 14, .62); border-color: #ffd36b; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3), inset 0 0 0 4px rgba(255, 211, 107, .16); }
+body.fragaim.smokeaim #tb-frag { background: rgba(7, 14, 18, .42); border-color: rgba(255, 255, 255, .78); box-shadow: 0 0 0 1px rgba(0, 0, 0, .22); }
+#tb-fragx { background: rgba(74, 22, 18, .68); border-color: rgba(255, 150, 130, .85); }

@@ -118,6 +118,24 @@
   // 1인칭 운전 손(12/22): 오토바이 핸들 뭉치(핸들·거울·전조등·앞갈퀴)와 지프 운전대는 내 차에서만 따로 꺾이게 그림
   const BAR = { z: -0.19, px: 0.01, pz: -0.36, k: 0.34 };   // k = 조향 1 일 때 꺾임(라디안). 앞바퀴와 비슷하게
   V.BAR = BAR;
+  // 12/24 폰 지프(가벼운 모양)는 운전대가 각지고 거울 그림이 네모 칸 → 내가 모는 차에만 둥근 테와 부드러운 거울 그림을 덧씌움(그리기 +3, 삼각형 +600)
+  function jeepNear(t, bar, own) {
+    const c = new THREE.Vector3(), n = new THREE.Vector3(0, 0.612, 0.791).normalize(), P = t.bar.attributes.position, v = new THREE.Vector3();
+    if (!t.ring) {
+      for (let i = 0; i < P.count; i++) { const d = v.fromBufferAttribute(P, i).distanceTo(c); if (d > 0.18 && d < 0.215) { const k = 0.196 / v.length(); v.multiplyScalar(k); P.setXYZ(i, v.x, v.y, v.z); } }   // 옛 각진 테는 둥근 테 속으로 납작하게 넣음
+      P.needsUpdate = true;
+      const g = new THREE.TorusGeometry(0.196, 0.0225, 7, 40); g.lookAt(n); t.ring = g; t.ringM = new THREE.MeshStandardMaterial({ color: 0x1b1a19, roughness: 0.55 });
+      const m = new THREE.PlaneGeometry(0.109, 0.149), cv = document.createElement("canvas"); cv.width = 64; cv.height = 88; const x = cv.getContext("2d");
+      let gr = x.createLinearGradient(0, 0, 0, 42); gr.addColorStop(0, "#8fa3b0"); gr.addColorStop(1, "#cfd4cf"); x.fillStyle = gr; x.fillRect(0, 0, 64, 88);
+      gr = x.createLinearGradient(0, 42, 0, 88); gr.addColorStop(0, "#4d4a34"); gr.addColorStop(1, "#6e5f44"); x.fillStyle = gr; x.fillRect(0, 44, 64, 44);
+      for (const [y, h, col] of [[38, 7, "#56664e"], [42, 6, "#37452c"]]) { x.fillStyle = col; x.beginPath(); x.moveTo(0, 50); for (let i = 0; i <= 64; i += 2) x.lineTo(i, y - h * (0.35 + 0.3 * Math.sin(i * 0.31 + y) + 0.2 * Math.sin(i * 0.83 + y * 2) + 0.12 * Math.sin(i * 1.9))); x.lineTo(64, 50); x.fill(); }
+      gr = x.createLinearGradient(0, 0, 64, 88); gr.addColorStop(0, "rgba(255,255,255,0.16)"); gr.addColorStop(0.45, "rgba(255,255,255,0)"); gr.addColorStop(1, "rgba(0,0,0,0.28)"); x.fillStyle = gr; x.fillRect(0, 0, 64, 88);
+      const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; t.mirG = m; t.mirM = new THREE.MeshBasicMaterial({ map: tx, color: 0xb8b8b8 });
+    }
+    const ring = new THREE.Mesh(t.ring, t.ringM); ring.frustumCulled = false; bar.add(ring);
+    for (const sx of [-1, 1]) { const m = new THREE.Mesh(t.mirG, t.mirM); m.position.set(0.832 * sx, 1.525, -0.5655); m.frustumCulled = false; own.add(m); }
+  }
+
   // ───────── 한 판 ─────────
   let R = null;   // { root, kinds: { jeep: { body, wheels[], ids[] } }, st }
   let _m, _w, _q, _e, _p, _s, _c;   // three.js 는 나중에 불러오므로 처음 쓸 때 만듦
@@ -142,6 +160,7 @@
       const cutMesh = new THREE.Mesh(t.own, t.mat), barMesh = new THREE.Mesh(t.bar, t.mat), needMesh = new THREE.Mesh(t.needle || t.bar, t.mat);
       { const q = DIAL[kind], z = new THREE.Vector3(...q.n).normalize(), y = new THREE.Vector3(0, 1, 0).addScaledVector(z, -z.y).normalize(), x = new THREE.Vector3().crossVectors(y, z); needMesh.userData.m0 = new THREE.Matrix4().makeBasis(x, y, z).setPosition(q.c[0] - (kind === "moto" ? BAR.px : 0), q.c[1], q.c[2] - (kind === "moto" ? BAR.pz : 0)); }
       for (const o of [cutMesh, barMesh, needMesh]) { o.matrixAutoUpdate = false; o.visible = false; o.frustumCulled = false; o.castShadow = !opt.mobile; root.add(o); }
+      if (LITE && kind === "jeep") jeepNear(t, barMesh, cutMesh);
       kinds[kind] = { t, body, wheels, cutMesh, barMesh, needMesh };
     }
     scene.add(root);

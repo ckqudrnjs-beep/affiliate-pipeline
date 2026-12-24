@@ -271,7 +271,7 @@ window.ISLE_WORLD = (() => {
     return t; });
   }
   function crateTex() {
-    return M("crateTex", () => { const R = ISLE_SIM.rng(98); let cv = null; const tex = canvasTex(256, (g, s) => { cv = g.canvas;
+    return M("crateTex", () => { const R = ISLE_SIM.rng(98); let cv = null; const tex = canvasTex(TS(512), (g, s) => { cv = g.canvas;
       for (let i = 0; i < 6; i++) { const k = 150 + Math.floor(R() * 50); g.fillStyle = `rgb(${k},${Math.floor(k * 0.76)},${Math.floor(k * 0.5)})`; g.fillRect(0, i * s / 6, s, s / 6); g.fillStyle = "rgba(30,18,8,0.6)"; g.fillRect(0, i * s / 6, s, 2); }
       for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(50,30,12,${0.08 + R() * 0.2})`; g.fillRect(R() * s, R() * s, 12 + R() * 50, 1); }
       const b = s * 0.11; g.fillStyle = "#7d5a36";
@@ -286,17 +286,52 @@ window.ISLE_WORLD = (() => {
     const img = new Image();
     img.onload = () => { try {
       const g = cv.getContext("2d"), s = cv.width, b = s * 0.12;
-      const plank = (cx, cy, w, h, ang, sx, lift) => { g.save(); g.translate(cx, cy); g.rotate(ang); g.drawImage(img, sx, 0, 56, 512, -w / 2, -h / 2, w, h); g.fillStyle = `rgba(214,176,128,${lift})`; g.fillRect(-w / 2, -h / 2, w, h); g.strokeStyle = "rgba(14,9,5,0.75)"; g.lineWidth = 1.5; g.strokeRect(-w / 2, -h / 2, w, h); g.restore(); };
-      for (let i = 0; i < 5; i++) plank(s / 2, (i + 0.5) * s / 5, s / 5, s, Math.PI / 2, [88, 204, 318, 30, 262][i], 0.2 + (i % 2) * 0.05);   // 바탕: 가로 널 다섯
-      g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(b, b, s - 2 * b, 4); g.fillRect(b, b, 4, s - 2 * b);   // 테두리 널 그늘
-      plank(s / 2, s / 2, b, s * 1.24, Math.PI / 4, 146, 0.14);   // 빗댄 널
-      plank(b / 2, s / 2, b, s, 0, 374, 0.16); plank(s - b / 2, s / 2, b, s, 0, 430, 0.16); plank(s / 2, b / 2, b, s, Math.PI / 2, 146, 0.18); plank(s / 2, s - b / 2, b, s, Math.PI / 2, 204, 0.12);   // 테두리 널 넷
-      g.fillStyle = "#17110c"; for (const [x, y] of [[b / 2, b / 2], [s - b / 2, b / 2], [b / 2, s - b / 2], [s - b / 2, s - b / 2], [s / 2, b / 2], [s / 2, s - b / 2]]) { g.beginPath(); g.arc(x, y, 2.6, 0, 6.28); g.fill(); }   // 못
-      const gr = g.createLinearGradient(0, s, 0, s * 0.7); gr.addColorStop(0, "rgba(24,17,10,0.55)"); gr.addColorStop(1, "rgba(24,17,10,0)"); g.fillStyle = gr; g.fillRect(0, 0, s, s);   // 바닥 쪽 때
+      const u = s / 256;
+      // 널 하나: 사진 결 + 널마다 다른 바램(주황 대신 볕에 바랜 회갈색) + 위 모서리 닳은 빛 · 아래 모서리 그늘(모서리 깎임)
+      const plank = (cx, cy, w, h, ang, sx, lift, tint = "206,180,142") => { g.save(); g.translate(cx, cy); g.rotate(ang); g.drawImage(img, sx, 0, 50, 512, -w / 2, -h / 2, w, h); g.fillStyle = `rgba(${tint},${lift})`; g.fillRect(-w / 2, -h / 2, w, h);
+        g.fillStyle = "rgba(255,236,200,0.20)"; g.fillRect(-w / 2, -h / 2, 1.6 * u, h); g.fillStyle = "rgba(12,8,4,0.40)"; g.fillRect(w / 2 - 1.8 * u, -h / 2, 1.8 * u, h); g.restore(); };
+      const nail = (x, y) => { g.fillStyle = "rgba(20,12,6,0.45)"; g.beginPath(); g.ellipse(x, y + 1.6 * u, 2.6 * u, 3.4 * u, 0, 0, 6.283); g.fill(); g.fillStyle = "#1a1613"; g.beginPath(); g.arc(x, y, 1.7 * u, 0, 6.283); g.fill(); g.fillStyle = "rgba(190,180,165,0.75)"; g.fillRect(x - 0.9 * u, y - 1.0 * u, 1.1 * u, 0.8 * u); };   // 못(머리 빛 + 아래로 번진 녹)
+      g.fillStyle = "#120c07"; g.fillRect(0, 0, s, s);   // 널 사이 틈 = 속 어둠
+      const N = 5, ph = (s - 2 * b) / N, gap = 3.4 * u; for (let i = 0; i < N; i++) plank(s / 2, b + (i + 0.5) * ph, ph - gap, s, -Math.PI / 2, [62, 170, 278, 8, 224][i], [0.42, 0.31, 0.46, 0.36, 0.40][i], ["206,180,142", "186,160,124", "198,184,158", "212,176,130", "190,170,140"][i]);   // 바탕: 가로 널 다섯(사이 틈)
+      for (let i = 0; i < N; i++) for (const x of [b + 7 * u, s - b - 7 * u]) nail(x, b + (i + 0.5) * ph);
+      { const e = 11 * u; for (const [x, y, w, h, x0, y0, x1, y1] of [[b, b, s - 2 * b, e, 0, b, 0, b + e], [b, b, e * 0.8, s - 2 * b, b, 0, b + e * 0.8, 0], [s - b - e * 0.6, b, e * 0.6, s - 2 * b, s - b, 0, s - b - e * 0.6, 0]]) { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, "rgba(0,0,0,0.62)"); q.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = q; g.fillRect(x, y, w, h); } }   // 테두리 각목이 드리운 그늘
+      g.save(); g.translate(s / 2 + 3 * u, s / 2 + 4 * u); g.rotate(Math.PI / 4); g.fillStyle = "rgba(0,0,0,0.38)"; g.fillRect(-b * 0.62, -s * 0.62, b * 1.24, s * 1.24); g.restore();
+      plank(s / 2, s / 2, b, s * 1.24, Math.PI / 4, 332, 0.46, "214,186,144");   // 빗댄 각목
+      const cr = (x, y, w, h, f) => { g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); f(); g.restore(); };
+      cr(0, 0, s, b, () => plank(s / 2, b / 2, b, s, -Math.PI / 2, 116, 0.48, "214,188,148")); cr(0, s - b, s, b, () => plank(s / 2, s - b / 2, b, s, -Math.PI / 2, 386, 0.36, "186,160,122"));
+      cr(0, 0, b, s, () => plank(b / 2, s / 2, b, s, 0, 440, 0.46, "210,184,146")); cr(s - b, 0, b, s, () => plank(s - b / 2, s / 2, b, s, 0, 8, 0.42, "204,176,138"));   // 테두리 각목 넷(세로가 가로 위에 맞닿음)
+      g.fillStyle = "rgba(10,6,3,0.7)"; for (const y of [b, s - b]) { g.fillRect(0, y - 0.7 * u, b, 1.4 * u); g.fillRect(s - b, y - 0.7 * u, b, 1.4 * u); }   // 맞댄 자리 금
+      for (const x of [b / 2, s - b / 2]) for (const y of [b * 0.3, b * 0.72, s - b * 0.72, s - b * 0.3]) nail(x + (y < s / 2 ? 2 : -2) * u, y);
+      g.fillStyle = "rgba(238,214,170,0.42)"; g.fillRect(0, 0, s, 2.2 * u); g.fillRect(0, 0, 2.2 * u, s); g.fillRect(s - 2.2 * u, 0, 2.2 * u, s);   // 바깥 모서리 닳은 빛
+      { const q = g.createLinearGradient(0, s, 0, s * 0.66); q.addColorStop(0, "rgba(30,22,13,0.5)"); q.addColorStop(1, "rgba(30,22,13,0)"); g.fillStyle = q; g.fillRect(0, 0, s, s); }   // 바닥 쪽 때
       tex.needsUpdate = true;
     } catch (e) {} };
     img.src = "tex/town/planks_d_512.jpg?v=20261216";
     return tex; });
+  }
+  // 12/24 나무 궤짝(13차 채점 '무늬만 입힌 네모'): 널은 안으로 들어가고 테두리 각목·빗댄 각목이 튀어나온 모양 + 깎인 바깥 모서리. 겉 크기는 예전 상자와 똑같이 ±1(부딪힘 상자 그대로)
+  //  무늬 자리는 crateTex 의 테두리(12%)·빗댄 각목에 맞춤. lo = 폰·중간 화질(빗댄 각목은 무늬로만, 모서리 깎임 없음, 삼각형 68)
+  function crateGeo(lo) {
+    const pos = [], nr = [], uv = [], idx = [], F = 0.76, D = lo ? 0.94 : 0.925, E = lo ? 1 : 0.968;
+    const push = (P, n, U) => { const v = pos.length / 3; P.forEach((p, i) => { pos.push(...p); nr.push(...n); uv.push(...U[i]); }); for (let i = 1; i < P.length - 1; i++) idx.push(v, v + i, v + i + 1); };
+    const face = (n, u, v, kind) => {   // kind 2 = 빗댄 각목까지, 1 = 테두리만, 0 = 판판
+      const at = (a, b, d) => [0, 1, 2].map(i => u[i] * a + v[i] * b + n[i] * d), T = (a, b) => [(a + 1) / 2, (b + 1) / 2];
+      const q = (L, d) => push(L.map(p => at(p[0], p[1], d)), n, L.map(p => T(p[0], p[1])));
+      const lip = (A, B, m, d0, d1, sh) => { const N = [0, 1, 2].map(i => u[i] * m[0] + v[i] * m[1]), S = p => T(p[0] - m[0] * sh, p[1] - m[1] * sh); push([at(A[0], A[1], d0), at(B[0], B[1], d0), at(B[0], B[1], d1), at(A[0], A[1], d1)], N, [S(A), S(B), T(B[0], B[1]), T(A[0], A[1])]); };
+      if (!kind) return q([[-E, -E], [E, -E], [E, E], [-E, E]], 1);
+      q([[-E, -E], [-F, -E], [-F, E], [-E, E]], 1); q([[F, -E], [E, -E], [E, E], [F, E]], 1); q([[-F, -E], [F, -E], [F, -F], [-F, -F]], 1); q([[-F, F], [F, F], [F, E], [-F, E]], 1);
+      const Q = lo ? D : F; q([[-F, -F], [F, -F], [F, Q], [-F, Q]], D);
+      lip([-F, -F], [-F, F], [1, 0], D, 1, 0.05); lip([F, F], [F, -F], [-1, 0], D, 1, 0.05); lip([F, -F], [-F, -F], [0, 1], D, 1, 0.05); if (!lo) lip([-F, F], [F, F], [0, -1], D, 1, 0.05);   // 폰은 아래를 보는 턱만 뺌(위에서 내려다보면 안 보임)
+      if (kind > 1) { const w = 0.112 * 0.7071, m = F - 0.02, h = 0.7071, d = 0.982;   // 빗댄 각목(왼쪽 아래 → 오른쪽 위), 끝은 테두리 밑으로
+        q([[-m + w, -m - w], [m + w, m - w], [m - w, m + w], [-m - w, -m + w]], d); lip([m + w, m - w], [-m + w, -m - w], [h, -h], D, d, 0.03); lip([-m - w, -m + w], [m - w, m + w], [-h, h], D, d, 0.03); }
+    };
+    const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], M1 = a => a.map(q => -q), k = lo ? 1 : 2;
+    face(Z, X, Y, k); face(M1(Z), M1(X), Y, k); face(X, M1(Z), Y, k); face(M1(X), Z, Y, k); face(Y, X, M1(Z), lo ? 0 : 1); face(M1(Y), X, Z, 0);
+    if (!lo) { const s2 = 0.7071, s3 = 0.57735;
+      const bev = (ax, sa, bx, sb, cx) => { const P = (a, b, c) => { const p = [0, 0, 0]; p[ax] = sa * a; p[bx] = sb * b; p[cx] = c; return p; }, n = [0, 0, 0]; n[ax] = sa * s2; n[bx] = sb * s2; let L = [P(1, E, -E), P(1, E, E), P(E, 1, E), P(E, 1, -E)]; const e = (i, j) => L[i].map((q, t) => L[j][t] - q), a = e(0, 1), b = e(0, 2), cr = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; let U = [[0.996, 0.02], [0.996, 0.98], [0.99, 0.98], [0.99, 0.02]]; if (cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] < 0) { L = L.reverse(); U = U.reverse(); } push(L, n, U); };
+      for (const a of [-1, 1]) for (const b of [-1, 1]) { bev(0, a, 2, b, 1); bev(0, a, 1, b, 2); bev(2, a, 1, b, 0); }
+      for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) { const L = [[a, b * E, c * E], [a * E, b, c * E], [a * E, b * E, c]]; if (a * b * c < 0) L.reverse(); push(L, [a * s3, b * s3, c * s3], [[0.99, 0.99], [0.995, 0.99], [0.995, 0.995]]); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nr, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
   }
   // 12/22 드럼통 무늬: 옅은 회색 줄무늬 → 위 3/4 = 옆면(불룩한 띠 두 줄의 빛·그늘, 위아래 테, 바랜 칠 띠, 녹·빗물 줄·긁힘, 민무늬 표시), 왼쪽 아래 1/4 = 뚜껑(테·마개 둘·고인 물 녹).
   //  색은 재질·인스턴스 색이 곱해짐. 글자·상표 없음(동그라미+막대 표시만). 실사 미장 사진 밝기로 얼룩을 한 번 더(새 파일 0)
@@ -854,7 +889,18 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
     if (!opts.mobile) { mat.bumpMap = detail; mat.bumpScale = 1.2; }
     // 무늬를 세 가지 크기로 겹쳐 반복이 안 보이게(가까이: 알갱이, 멀리: 얼룩)
     const gdDefs = gd ? "#define GND_DET\n" + (gd.lite ? "" : "#define GND_NRM\n") : "";
-    patch(mat, "terr" + (gd ? (gd.lite ? "_gdL4" : "_gdF5") : ""), sh => {
+    const swash = !!(gd && !world.town && !world.arena);   // 가장 낮은 화질은 젖은 모래만(파도 오르내림 없음)
+    const SEA_LAND = swash ? `
+        { vec2 sg = vZp.xz * 0.21, sx = dFdx(sg), sy = dFdy(sg); float sk = (1.0 - smoothstep(38.0, 75.0, length(vViewPosition))) * (1.0 - zOut) * smoothstep(-0.09, 0.0, vZp.y);   // 물속 몫은 바다가 그림(겹치면 두 겹으로 하얘짐)
+          if (vZp.y < 0.42 && vZp.y > -0.09 && sk > 0.01) {                               // 물가 위로 밀려 올라온 파도(바다 셰이더와 같은 식)
+            vec3 ft = textureGrad(uFoam, sg + vec2(sin(uSeaT * 0.31), cos(uSeaT * 0.27)) * 0.012, sx, sy).rgb;
+            float ph = seaPh(vZp.xz), px = min(fwidth(vZp.y), 0.12);
+            vec3 wa = seaWave(fract(ph), vZp.y, ft, px), wb = seaWave(fract(ph + 0.5), vZp.y, ft, px);
+            seaF = max(wa.x, wb.x) * sk; seaW = max(wa.y, wb.y) * sk;
+            diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.10 * seaW), vec3(0.33, 0.55, 0.52) / max(vColor.rgb, vec3(0.05)), seaW * 0.68 * smoothstep(0.20, 0.0, vZp.y));   // 얇은 물막: 물가로 갈수록 얕은 물빛(바다 끝선과 이어짐)
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.06, 1.08, 1.05) / max(vColor.rgb, vec3(0.05)), seaF * 0.94);
+          } }` : "";
+    patch(mat, "terr" + (gd ? (gd.lite ? "_gdL4" : "_gdF5") : "") + (swash ? "_sea1" : "_dry1"), sh => {
       sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", (gd ? gndFsMain(gd.lite) : "") + `
         #ifdef USE_MAP
           float tA = texture2D(map, vMapUv).r, tB = texture2D(map, vMapUv * 0.137 + 0.31).r, tC = texture2D(map, vMapUv * 0.031 + 0.7).r;
@@ -876,15 +922,26 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
         #endif
         diffuseColor.rgb = mix(diffuseColor.rgb, gdSt.rgb / max(vColor.rgb, vec3(0.05)), gdSt.a) * gdAo;   // 12/22 4차 발밑 잔돌·금·그늘(뒤에 땅 꼭짓점 색이 곱해지므로 미리 나눔)
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.31, 0.37) * (0.55 + 0.75 * dot(diffuseColor.rgb, vec3(0.6))), zOut * 0.58);
-        // 12/15 물가 젖은 모래 띠: 물 닿는 곳에서 위로 갈수록 마름(가장자리는 무늬로 들쭉날쭉) + 젖은 곳은 반들
+        // 12/24 물가: 젖은 모래 = 물에서 약 2~3m(높이 0.5m 남짓)까지만, 위로 갈수록 마르고 경계는 무늬로 들쭉날쭉. 예전엔 높이 1.75m(비탈로 8m)까지 어둡게 해 모래밭 전체가 흙색이었음
         float wetE = texture2D(uLitter, vZp.xz * 0.05 + 0.13).a * 0.5 + 0.25 * sin(vZp.x * 0.21 + vZp.z * 0.17);
-        float wetB = smoothstep(1.75 + wetE * 0.6, 0.55, vZp.y) * smoothstep(-1.2, -0.1, vZp.y) * (1.0 - zOut);
         float wetPx = 1.0 - smoothstep(0.35, 1.1, fwidth(vZp.y));                         // 12/15 멀리서 띠가 1~2픽셀로 줄면 어두운 선이 깜빡임 → 그땐 옅게
-        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.66, 0.63, 0.58), wetB * mix(0.45, 1.0, wetPx));
-        diffuseColor.rgb *= 1.0 + 0.12 * wetPx * smoothstep(0.3, 0.0, abs(vZp.y - 1.95 - wetE * 0.6)) * smoothstep(-0.5, 0.5, vZp.y);   // 마른 쪽 경계에 밀려온 소금·흰 모래 선
+        float wetT = 0.46 + wetE * 0.16 + (tA - 0.30) * 0.25, wetIn = smoothstep(-1.2, -0.1, vZp.y) * (1.0 - zOut);
+        float wetB = smoothstep(wetT + 0.09, wetT - 0.10, vZp.y) * wetIn, wetD = smoothstep(wetT + 0.55, wetT - 0.05, vZp.y) * wetIn;   // wetB = 막 젖은 모래, wetD = 그 위 마르는 중인 띠
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(0.55, 0.51, 0.465), wetB * mix(0.45, 1.0, wetPx)) * (1.0 - 0.17 * wetD * wetPx);
+        diffuseColor.rgb *= 1.0 + 0.13 * wetPx * smoothstep(0.10, 0.0, abs(vZp.y - wetT - 0.62)) * wetIn;   // 마른 쪽에 남은 소금·흰 모래 선
+        #ifdef GND_DET
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(1.03, 1.09, 1.24), vGw.z / max(vGw.x + vGw.y + vGw.z + vGw.w, 0.01) * dryK * 0.75);   // 12/24 모래는 흙빛(붉은 갈색)이 아니라 조금 더 희고 덜 붉게
+        #endif
+        ${SEA_LAND}
         float wetR = uWet * (1.0 - zOut);                                                 // 12/15 비안개: 온 땅이 젖어 어둡고 반들(흙길·모래가 더 진하게)
         diffuseColor.rgb *= 1.0 - wetR * (0.20 + 0.10 * (1.0 - dot(diffuseColor.rgb, vec3(0.5))));`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.42, max(wetB, wetR * 0.55));").replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter; uniform float uWet;" + GND_FS_PARS);
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n roughnessFactor = mix(mix(roughnessFactor, 0.30, max(wetB, wetR * 0.55)), 0.16, seaW * (1.0 - seaF)); seaG = max(wetB * 0.8, seaW) * (1.0 - seaF);")
+        .replace("#include <opaque_fragment>", `#ifdef USE_FOG
+        { float sF = 1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0); sF *= sF; outgoingLight = mix(outgoingLight, fogColor * 0.92, seaG * (0.07 + 0.12 * seaW + 0.55 * sF * sF));
+          outgoingLight = mix(outgoingLight, vec3(0.93, 0.945, 0.93) * mix(vec3(1.0), fogColor / max(max(fogColor.r, fogColor.g), max(fogColor.b, 0.001)), 0.25), seaF * 0.62); }   // 젖은 모래·얇은 물막에 하늘빛이 비침(비스듬히 볼수록)
+        #endif
+        #include <opaque_fragment>`).replace("#include <common>", "#include <common>\nvarying vec3 vZp; uniform vec3 uZone; uniform sampler2D uLitter; uniform float uWet; float seaF = 0.0, seaW = 0.0, seaG = 0.0;" + (swash ? SEA_GLSL : "") + GND_FS_PARS);
+      if (swash) { sh.uniforms.uFoam = { value: foamTex() }; sh.uniforms.uSeaT = SEA_T; }
       sh.uniforms.uLitter = { value: litterTex() };
       sh.uniforms.uZone = ZONE_U; sh.uniforms.uWet = WET_U;
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vZp;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vZp = position;");
@@ -898,7 +955,7 @@ float gdNz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f
 normal = normalize(mix(normal, gdNb, gdK * 0.85));
 #endif
 #ifdef GND_NRM
-normal = normalize(normal + mat3(viewMatrix) * vec3(gdNrm.x, 0.0, gdNrm.y) * (uGdS.y * gdKn * (1.0 - 0.5 * wetR)));
+normal = normalize(normal + mat3(viewMatrix) * vec3(gdNrm.x, 0.0, gdNrm.y) * (uGdS.y * gdKn * (1.0 - 0.5 * wetR) * (1.0 - 0.55 * wetB) * (1.0 - 0.8 * seaW)));
 roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0);
 #endif`);
       }
@@ -989,7 +1046,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     const data = new Uint8Array(N * N * 4);
     for (let i = 0; i < N * N; i++) {
       const v = Math.max(0, Math.min(255, Math.round((H[i] + 10) * 255 / 40)));
-      data[i * 4] = v; data[i * 4 + 3] = 255;
+      data[i * 4] = v; data[i * 4 + 1] = Math.max(0, Math.min(255, Math.round((H[i] + 3) * 255 / 6))); data[i * 4 + 3] = 255;   // 초록 칸(12/24) = 물가 -3~3m 만 촘촘히(2.4cm 눈금): 빨강 칸은 16cm 눈금이라 물가 선이 땅과 어긋남
     }
     const t = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
     t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearFilter;
@@ -1041,20 +1098,45 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
   }
 
   // ───────── 바다 ─────────
+  // 12/24(13차 채점 '섬 바닷가가 흙색 비탈에 가는 하늘색 선 하나'): 물거품 무늬 한 장(빨강 = 성긴 거품 그물, 초록 = 잔거품, 파랑 = 큰 얼룩)을 바다와 땅이 같이 읽음.
+  //  파도 하나 = 깊이 0.6m 에서 밀려와 물가를 0.2m(비탈로 약 1m) 올랐다 빠짐. 물 위 몫은 바다 셰이더, 물가 위 몫은 땅 셰이더가 같은 식(seaWave)으로 그려 이어짐. 그림만(높이·밀물·부딪힘 무관)
+  const SEA_T = { value: 0 };
+  function foamTex() {
+    return M("foamTex", () => { const s = TS(256), n = tileNoise(207), R = ISLE_SIM.rng(208), d = new Uint8Array(s * s * 4);
+      const cells = G => { const P = []; for (let i = 0; i < G * G; i++) P.push(0.1 + R() * 0.8, 0.1 + R() * 0.8);
+        return (u, v) => { const x = u * G, y = v * G, i = Math.floor(x), j = Math.floor(y); let a = 9, b = 9; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { const k = (((j + q) % G + G) % G * G + ((i + p) % G + G) % G) * 2, dx = i + p + P[k] - x, dy = j + q + P[k + 1] - y, l = dx * dx + dy * dy; if (l < a) { b = a; a = l; } else if (l < b) b = l; } return Math.sqrt(b) - Math.sqrt(a); }; };
+      const c1 = cells(6), c2 = cells(15);
+      for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const u = x / s, v = y / s, w1 = (n.fbm(u, v, 8, 3) - 0.5) * 0.11, w2 = (n.fbm(u + 0.4, v + 0.7, 8, 3) - 0.5) * 0.11, big = n.fbm(u + 0.2, v + 0.6, 4, 3), k = (y * s + x) * 4;
+        const e1 = c1(u + w1, v + w2), e2 = c2(u + w2 * 0.6, v + w1 * 0.6), t1 = 0.06 + 0.34 * smooth(0.35, 0.72, big), t2 = 0.05 + 0.3 * smooth(0.4, 0.75, n.fbm(u + 0.7, v + 0.1, 8, 2));
+        const web = Math.max((1 - smooth(t1 * 0.25, t1, e1)), (1 - smooth(t2 * 0.25, t2, e2)) * 0.72) * (0.72 + 0.28 * n(u, v, 64));
+        d[k] = Math.round(255 * Math.min(1, web)); d[k + 1] = Math.round(255 * (0.55 * n(u + 0.1, v, 64) + 0.45 * n(u, v + 0.3, 32))); d[k + 2] = Math.round(255 * Math.min(1, Math.max(0, (big - 0.5) * 1.7 + 0.5))); d[k + 3] = 255; }
+      const t = new THREE.DataTexture(d, s, s, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = LOW ? 2 : 4; t.needsUpdate = true; return t; });
+  }
+  const SEA_GLSL = `
+        uniform sampler2D uFoam; uniform float uSeaT;
+        float seaPh(vec2 p) { return uSeaT / 8.5 + 0.17 * sin(p.x * 0.10 + p.y * 0.045) + 0.13 * sin(p.y * 0.15 - p.x * 0.06 + 1.7) + 0.04 * sin(p.x * 0.41 + p.y * 0.33); }
+        // y = 물 높이(0) 기준 땅 높이(m), ft = 거품 무늬, px = 한 화소의 높이 → x 거품 짙기, y 물막(파도가 덮은 자리), z 물마루 바로 앞 그늘
+        vec3 seaWave(float ph, float y, vec3 ft, float px) {
+          float up = 0.13 + 0.10 * ft.z, fr = ph < 0.5 ? mix(-0.62, 0.0, ph * 2.0) : ph < 0.72 ? up * sin((ph - 0.5) / 0.22 * 1.5708) : up * cos((ph - 0.72) / 0.28 * 1.5708);
+          float st = smoothstep(0.0, 0.16, ph) * (1.0 - smoothstep(0.76, 0.98, ph)), b = fr + (ft.z - 0.5) * 0.10 + (ft.y - 0.5) * 0.030 - y;
+          float edge = smoothstep(-px, 0.010 + px, b), crest = smoothstep(0.125 + px, 0.012, b) * (0.42 + 0.50 * ft.y + 0.45 * ft.x), lace = smoothstep(0.58, 0.04, b) * ft.x;
+          return vec3(edge * st * clamp(max(crest, lace * 0.92), 0.0, 1.0), edge * st, smoothstep(-0.075, -0.004, b) * (1.0 - edge) * st);
+        }`;
   function makeWater(world, sunDir, fog, V) {
     const v3 = a => ({ value: new THREE.Vector3(...a) }), K = V.water;
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: true,
       uniforms: {
-        uTime: { value: 0 }, uSun: { value: sunDir }, uH: { value: heightTexture(world) }, uMap: { value: world.MAP },
+        uTime: SEA_T, uSeaT: SEA_T, uFoam: { value: foamTex() }, uQz: { value: world.town && world.town.quay ? world.town.quay[3] + 0.5 : -1 }, uSun: { value: sunDir }, uH: { value: heightTexture(world) }, uMap: { value: world.MAP },
         uFogColor: { value: fog.color }, uFogDensity: { value: fog.density }, uCalm: { value: 0 },
         uTint: v3(K.tint), uSkyLo: v3(K.lo), uSkyHi: v3(K.hi), uSpecC: v3(K.spec), uMixC: { value: new THREE.Vector4(...(K.mix || [0, 0, 0, 0])) },
       },
       vertexShader: `varying vec3 vW; varying float vFogDepth;
         void main(){ vec4 w = modelMatrix * vec4(position,1.0); vW = w.xyz; vec4 mv = viewMatrix * w; vFogDepth = -mv.z; gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `
-        uniform float uTime, uMap, uFogDensity, uCalm; uniform vec3 uSun, uFogColor, uTint, uSkyLo, uSkyHi, uSpecC; uniform sampler2D uH; uniform vec4 uMixC;
+        uniform float uTime, uMap, uFogDensity, uCalm, uQz; uniform vec3 uSun, uFogColor, uTint, uSkyLo, uSkyHi, uSpecC; uniform sampler2D uH; uniform vec4 uMixC;
         varying vec3 vW; varying float vFogDepth;
+${SEA_GLSL}
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         float waves(vec2 p){
@@ -1063,8 +1145,9 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
         }
         void main(){
           vec2 uv = (vW.xz + uMap * 0.5) / uMap;
-          float th = (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? -10.0 : texture2D(uH, uv).r * 40.0 - 10.0;
-          float depth = max(0.0, -th);
+          vec2 ht = texture2D(uH, clamp(uv, 0.0, 1.0)).rg;
+          float th = (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? -10.0 : ht.x > 0.19 ? ht.y * 6.0 - 3.0 : ht.x * 40.0 - 10.0;   // 얕은 곳은 촘촘한 칸(물가 선이 땅과 맞음)
+          float depth = max(0.0, -th), fd = uQz > 0.0 ? max(0.0, vW.z - uQz) * 0.5 : depth;   // fd = 거품용 깊이(부두는 벽이 곧아 벽에서 떨어진 거리로)
           float e = 0.15;
           float w0 = waves(vW.xz), wx = waves(vW.xz + vec2(e, 0.0)), wz = waves(vW.xz + vec2(0.0, e));
           vec3 N = normalize(vec3(-(wx - w0) / e * 0.55, 1.0, -(wz - w0) / e * 0.55));
@@ -1090,25 +1173,26 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
           float gl = smoothstep(0.50, 0.74, w0 * 0.55 + n(vW.xz * vec2(3.1, 3.1) + uTime * 0.7) * 0.45), glm = mix(gl, 0.30, smoothstep(25.0, 140.0, vFogDepth));
           vec3 sunPath = uSpecC * low * gz * gz * (core * (0.22 + 1.5 * glm) + wide * (0.10 + 0.42 * glm));
           c += sunPath;
-          // 거품은 바닷가 가까이(약 20m 안) 두 줄만: 물가 선 + 밀려왔다 나가는 선
-          float far = 1.0 - smoothstep(60.0, 220.0, vFogDepth);
-          float brk = n(vW.xz * 0.22 + vec2(uTime * 0.05, 0.0));
-          // 12/15 BK '시작 화면 섬 외곽선이 흔들려요': 멀리서는 물가 선이 1픽셀보다 가늘어져 사진기가 조금만 움직여도 깜빡임
-          //  → 선 폭을 화면에서 최소 약 2픽셀(fwidth)로 넓히고, 잔물결 무늬는 멀수록 평균값으로(가까이는 그대로)
-          // 12/15 밤 BK 영상(PC): fwidth 는 2x2 픽셀 묶음마다 값이 튀어 사진기가 돌 때 선 굵기가 프레임마다 달라짐(=흔들림)
-          //  → 첫 화면(uCalm=1)은 거리로만 정한 굵기, 게임 중엔 둘 중 큰 값
+          // 12/24 거품: 물가로 밀려오는 물마루 둘(반 박자 어긋남) + 뒤에 남는 성긴 그물 거품 + 물가에 늘 남는 거품. 멀리(50~130m)·첫 화면(uCalm)은 예전처럼 거리로만 굵기를 정한 선 하나
+          //  (12/15 '섬 외곽선이 흔들려요': 멀리서는 물가 선이 1픽셀보다 가늘어져 깜빡임 → 최소 약 2픽셀, 무늬는 평균값)
           float pwD = 0.004 * vFogDepth;
-          float pw = mix(max(fwidth(depth), pwD), pwD, uCalm);
-          float l1 = smoothstep(max(0.30, pw * 2.2), 0.0, depth);
-          float run = 0.85 + sin(uTime * 0.7 + brk * 5.0) * 0.35;        // 둘째 줄이 오가는 깊이
-          float l2 = smoothstep(0.22, 0.0, abs(depth - run)) * smoothstep(0.35, 0.6, brk + 0.25) * step(depth, 1.6) * (1.0 - uCalm);   // 첫 화면은 밀려오는 둘째 줄 없음(멀리서 보면 섬 외곽이 꿈틀대 보임)
-          float fn = n(vW.xz * 2.2 + uTime * 0.5) * 0.6 + n(vW.xz * 5.3 - uTime * 0.7) * 0.4;
-          fn = mix(fn, 0.55, max(smoothstep(30.0, 110.0, vFogDepth), uCalm));
-          float foam = (l1 * 0.85 * smoothstep(0.18, 0.55, fn + l1 * 0.3) + l2 * 0.7 * far * smoothstep(0.25, 0.6, fn)) * (0.65 + 0.35 * fn);   // 12/15 거품을 성긴 레이스처럼(딱딱한 흰 줄 → 부드럽게)
-          c = mix(c, vec3(0.97, 0.98, 0.96), clamp(foam, 0.0, 1.0));
-          float a = mix(0.62, 0.97, smoothstep(0.0, 1.6, depth));
-          a = max(a, foam);
-          a *= smoothstep(0.0, max(0.06, pw * 1.6), depth);   // 12/15 물과 땅이 만나는 선을 1~2픽셀 걸쳐 부드럽게(계단·깜빡임 줄임, 휴대폰은 계단 다듬기(AA)가 꺼져 있음)
+          float pw = mix(max(fwidth(fd), pwD), pwD, uCalm);
+          float l1 = smoothstep(max(0.30, pw * 2.2), 0.0, fd), farK = max(smoothstep(50.0, 130.0, vFogDepth), uCalm);
+          float foam = l1 * 0.85 * smoothstep(0.18, 0.55, 0.55 + l1 * 0.3) * 0.84, dip = 0.0;
+          vec3 ft = texture2D(uFoam, vW.xz * 0.21 + vec2(sin(uTime * 0.31), cos(uTime * 0.27)) * 0.012).rgb;
+          if (fd < 1.25 && farK < 0.99) {
+            float ph = seaPh(vW.xz), px = min(pw, 0.12);
+            vec3 wa = seaWave(fract(ph), -fd, ft, px), wb = seaWave(fract(ph + 0.5), -fd, ft, px);
+            float rest = smoothstep(0.17, 0.0, fd) * smoothstep(0.10, 0.65, ft.x + 0.30 * ft.z) * 0.80;      // 물가에 늘 떠 있는 거품
+            float nearF = max(max(wa.x, wb.x), rest);
+            dip = max(wa.z, wb.z) * (1.0 - farK);
+            foam = mix(nearF, foam, farK);
+          }
+          c *= 1.0 - 0.30 * dip;                                                              // 물마루 앞면 그늘(파도가 납작한 흰 줄로 안 보이게)
+          c = mix(c, vec3(0.98, 0.99, 0.98) * mix(vec3(1.0), uSkyLo / max(max(uSkyLo.r, uSkyLo.g), max(uSkyLo.b, 0.001)), 0.22), clamp(foam, 0.0, 1.0));
+          float a = mix(0.30, 0.97, smoothstep(0.0, 1.4, depth));                             // 물가는 맑게 비침(젖은 모래가 보임) → 1.5m 깊이부터 바다 빛
+          a = max(max(a, foam * 0.96), dip * 0.55);
+          a *= smoothstep(0.0, max(0.03, pw * 1.6), depth);   // 12/15 물과 땅이 만나는 선을 1~2픽셀 걸쳐 부드럽게(계단·깜빡임 줄임, 휴대폰은 계단 다듬기(AA)가 꺼져 있음)
           float fogF = 1.0 - exp(-uFogDensity * uFogDensity * vFogDepth * vFogDepth);
           c = mix(c, uFogColor, fogF) + sunPath * fogF * 0.45;   // 빛길은 옅은 안개 너머로도 조금 비침
           gl_FragColor = vec4(c, a);
@@ -1124,26 +1208,35 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
 
   // ───────── 식물·바위 모양 ─────────
   // 야자(12/21): 줄기는 밑동이 굵고 고리 무늬가 이어짐(uv 왼쪽 반, 세로 되풀이), 잎은 가운데가 접힌(V) 깃꼴 띠가 휘어 늘어짐(uv 오른쪽 반)
-  //  줄기 선은 그대로(x = lean·7·t², 충돌 모양 palmShape 과 같음), 잎 뻗는 범위도 그대로(운전 사진기용 crowns 값과 같음). 삼각형은 예전보다 적음(가까이 556 ≤ 560, 멀리 80 ≤ 82)
+  //  줄기 선은 그대로(x = lean·7·t², 충돌 모양 palmShape 과 같음), 잎 뻗는 범위도 그대로(운전 사진기용 crowns 값과 같음). 삼각형(12/24): 가까이 748(PC)·576(폰, 예전 556), 멀리 80(예전과 같음)
   function palmGeo(lean, seed, far) {   // far = 먼 칸용(줄기 3마디·4각, 잎 7장·2마디, 열매 없음)
     const R = ISLE_SIM.rng(seed), V = THREE.Vector3;
     const parts = [];
-    const segs = far ? 3 : 10, H = 7, sides = far ? 4 : 8;
-    let top = new V();
-    const rad = t => 0.2 + 0.24 * Math.pow(1 - t, 4) - t * 0.045 + 0.05 * smooth(0.9, 1, t);   // 밑동이 굵고 잎 밑에서 살짝 다시 굵어짐
-    const cT = new THREE.Color();
-    for (let i = 0; i < segs; i++) {
-      const t0 = i / segs, t1 = (i + 1) / segs;
-      const bend = t => new V(lean * H * t * t, H * t, 0);
-      const a = bend(t0), b = bend(t1);
-      const g = new THREE.CylinderGeometry(rad(t1), rad(t0), a.distanceTo(b) * 1.02, sides, 1, true);
-      const dir = b.clone().sub(a).normalize();
-      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V(0, 1, 0), dir));
-      g.translate((a.x + b.x) / 2, (a.y + b.y) / 2, 0);
-      const k = 0.95 + R() * 0.1;
-      parts.push(cg(g, (c, x, y) => { const t = y / H; c.copy(cT.set("#97806a").lerp(new THREE.Color("#b0a590"), smooth(0.05, 0.9, t))).multiplyScalar(k * (0.62 + 0.38 * smooth(0, 0.14, t))); }, (u, v) => [0.01 + (1 - Math.abs(u * 2 - 1)) * 0.48, (t0 + v * (t1 - t0)) * 5]));
-      top = b;
-    }
+    // 줄기(12/24 비평 '각진 통이고 이음마다 턱'): 원통 토막 열 개를 겹쳐 세우던 것 → 마디 고리를 위아래가 함께 쓰는 관 하나(반지름·법선·색이 이어짐). 껍질 고리 무늬(높이 1.4m 되풀이)는 그대로.
+    //  굵기는 총알·충돌 모양 palmShape(0.34·0.27·0.23·0.21·0.19)에서 5cm 안. 밑동 0.4m 만 1.3배로 벌어지고 15cm 더 묻힘. 줄기 삼각형: 가까이 312(PC)·180(폰, 예전 160), 멀리 24(예전과 같음)
+    const H = 7, lite = LOW || PHOTO_OFF, sides = far ? 4 : lite ? 10 : 12;
+    const rows = far ? [-0.15, 1.6, 4.2, 7.2] : lite ? [-0.15, 0.2, 0.5, 1.1, 2.1, 3.4, 4.8, 6.2, H, 7.4] : [-0.15, 0.15, 0.38, 0.65, 1.0, 1.7, 2.6, 3.6, 4.6, 5.6, 6.4, 6.9, 7.2, 7.5];
+    const top = new V(lean * H, H, 0), k0 = [];
+    for (let i = 0; i < (far ? 3 : 10); i++) k0.push(R());   // 잎이 예전과 같은 자리에 나게 난수 순서를 맞춤
+    const ringAt = (y, ri) => {
+      const t = Math.max(0, y / H), sl = 2 * lean * t, L = Math.hypot(1, sl), fl = Math.pow(1 - smooth(-0.15, 1.1, y), 1.3);
+      const r = (0.2 + 0.16 * Math.exp(-5.2 * t) - 0.02 * t + 0.045 * smooth(0.9, 1, t)) * (1 + 0.28 * fl) * (far && !ri ? 0.85 : 1) * (y > H ? Math.pow(Math.max(0.02, 1 - (y - H) / 0.52), 0.8) : 1), out = [];   // 줄기 끝 위로는 잎집(섬유로 싸인 눈)이 오므라듦: 예전엔 잘린 통 끝이 그대로 보였음
+      for (let i = 0; i <= sides; i++) {
+        const n = i % sides, a = n / sides * Math.PI * 2, q = far ? r : r * (1 + 0.018 * Math.sin(a * 2 + y * 1.7 + seed)), cx = Math.cos(a) * q;
+        out.push([lean * H * t * t + cx / L, y - cx * sl / L, Math.sin(a) * q, 0.01 + (1 - Math.abs(i / sides * 2 - 1)) * 0.48, y / H * 5]);
+      }
+      const c = new THREE.Color("#97806a").lerp(new THREE.Color("#b0a590"), smooth(0.05, 0.9, t)).multiplyScalar((0.96 + k0[ri % k0.length] * 0.08) * (0.5 + 0.2 * smooth(0.02, 0.06, t) + 0.3 * smooth(0.03, 0.15, t)));
+      if (!far) c.lerp(new THREE.Color("#6d5a38"), 0.85 * smooth(6.3, 6.95, y)).lerp(new THREE.Color("#74803c"), smooth(7.05, 7.4, y));
+      return { out, c };
+    };
+    { const pos = [], uvs = [], cols = [], put = (g, i) => { const q = g.out[i]; pos.push(q[0], q[1], q[2]); uvs.push(q[3], q[4]); cols.push(g.c.r, g.c.g, g.c.b); };
+      let lo = ringAt(rows[0], 0);
+      for (let j = 1; j < rows.length; j++) { const hi = ringAt(rows[j], j);
+        for (let i = 0; i < sides; i++) { put(lo, i); put(hi, i); put(lo, i + 1); put(hi, i); put(hi, i + 1); put(lo, i + 1); }
+        lo = hi; }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(cols, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+      parts.push(g); }
     // 잎: 위로 솟은 어린 잎 · 옆으로 휘는 잎 · 아래로 늘어진 묵은 잎(누런 기)
     const nLeaf = far ? 7 : 12, steps = far ? 2 : 7;
     const young = [new THREE.Color("#5f8a3a"), new THREE.Color("#a3b85c")], mid = [new THREE.Color("#3d6a32"), new THREE.Color("#7fa24a")], old = [new THREE.Color("#4f6a34"), new THREE.Color("#a59c58")];
@@ -1179,10 +1272,12 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
       g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
       parts.push(g);
     }
-    for (let k = 0; k < (far ? 0 : 3); k++) {
-      const g = new THREE.SphereGeometry(0.17, 5, 3);
-      g.translate(top.x + Math.cos(k * 2.1) * 0.25, top.y - 0.27, Math.sin(k * 2.1) * 0.25);
-      parts.push(cg(g, k % 2 ? "#6a4a26" : "#5d6f2a", () => [0.25, 0.5]));
+    // 열매: 잎 밑에 매달린 송이(예전엔 각진 큰 덩어리 셋이 줄기 끝에 파묻혀 있었음). 한 알 20면 + 부드러운 법선, 아래로 갈수록 어둡게
+    for (let k = 0; k < (far ? 0 : lite ? 3 : 5); k++) {
+      const g = new THREE.IcosahedronGeometry(0.135, 0), a = 0.6 + (k < 3 ? k * 0.62 : 3.1 + k * 0.6), dn = 0.24 + (k % 2) * 0.13, rr = 0.33 - (k % 2) * 0.03;
+      g.scale(1, 1.18, 1); g.translate(top.x + Math.cos(a) * rr, top.y - dn, Math.sin(a) * rr);
+      const nc = new THREE.Color(k % 3 === 1 ? "#7a6238" : k % 3 ? "#8a8a45" : "#6f7d3a");
+      parts.push(cg(g, (c, x, y) => c.copy(nc).multiplyScalar(0.62 + 0.38 * smooth(-0.14, 0.12, y - top.y + dn)), () => [0.25, 0.5]));
     }
     parts.forEach(p => { if (p.attributes.normal) p.deleteAttribute("normal"); });
     return merge(parts);
@@ -1790,6 +1885,87 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
         #endif`);
     });
   }
+  // ───────── 빨래(12/24 비평 '색종이 같은 빨강·파랑·노랑 네모가 집마다 같은 순서') ─────────
+  // 물 빠진 여섯 색 × 세 모양(줄에 걸쳐 접힌 수건 · 두 어깨를 집은 셔츠 · 허리를 집은 바지). 모양은 그물 자체로 오림(투명 자르기 없음 → 건물 그림자 묶음에 그대로 들어감).
+  // 천 무늬 한 장(밝기만: 올·접힌 그늘·솔기·단추·단)을 온 섬이 같이 쓰고 색은 꼭짓점 색 → 섬 전체 그리기 호출 +1
+  const DYES = ["#ddd8ca", "#687480", "#b4806f", "#97a58d", "#d0b886", "#aab6ba"];
+  function clothTex() {   // 네 칸: 왼위 수건 · 오른위 셔츠 몸통 · 왼아래 바지 · 오른아래 소매
+    return M("clothTex" + (LOW ? 1 : 0), () => canvasTex(LOW ? 256 : 512, (g, s) => {
+      const R = ISLE_SIM.rng(151), C = 256; g.scale(s / 512, s / 512);
+      const line = (pts, col, lw, dash) => { g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash || []); g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); g.setLineDash([]); };
+      for (let k = 0; k < 4; k++) { const w = C, h = C;
+        g.save(); g.translate((k % 2) * C, k > 1 ? C : 0); g.beginPath(); g.rect(0, 0, w, h); g.clip();
+        g.fillStyle = "#ebe9e4"; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 9; i++) { const x = R() * w, q = 8 + R() * 22, d = 0.05 + R() * 0.12, dx = (R() - 0.5) * 60, gr = g.createLinearGradient(x - q, 0, x + q, 0); gr.addColorStop(0, "rgba(40,42,52,0)"); gr.addColorStop(0.45, `rgba(40,42,52,${d})`); gr.addColorStop(0.65, "rgba(255,255,255,0.28)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.save(); g.transform(1, 0, dx / h, 1, 0, 0); g.fillStyle = gr; g.fillRect(x - q, 0, q * 2, h); g.restore(); }   // 접힌 그늘(살짝 기움)
+        for (let i = 0; i < 26; i++) { const x = R() * w, y = R() * h, r = 16 + R() * 40, gr = g.createRadialGradient(x, y, 0, x, y, r), a = 0.03 + R() * 0.05; gr.addColorStop(0, i % 2 ? `rgba(255,255,250,${a * 1.6})` : `rgba(90,78,58,${a})`); gr.addColorStop(1, "rgba(128,120,110,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }   // 고르지 않게 바랜 자리
+        const DK = "rgba(52,50,54,0.5)", LT = "rgba(255,255,255,0.75)", ST = "rgba(60,56,56,0.42)";
+        if (k === 0) { g.fillStyle = "rgba(58,60,72,0.34)"; g.fillRect(0, 188, w, 7); g.fillRect(0, 200, w, 20); g.fillRect(0, 225, w, 7); g.fillStyle = "rgba(255,255,255,0.4)"; g.fillRect(0, 207, w, 4); for (let i = 0; i < 2600; i++) { g.fillStyle = R() < 0.5 ? "rgba(70,66,66,0.10)" : "rgba(255,255,255,0.18)"; g.fillRect(R() * w, R() * 184, 2, 3); } line([[5, 0], [5, h]], ST, 2); line([[w - 5, 0], [w - 5, h]], ST, 2); g.fillStyle = DK; for (let x = 0; x < w; x += 5) g.fillRect(x, h - 9, 2, 9); }
+        if (k === 1) { line([[128, 22], [128, h]], DK, 2.5); line([[118, 26], [118, h]], ST, 1.4, [4, 3]); line([[138, 26], [138, h]], ST, 1.4, [4, 3]); for (let y = 46; y < 250; y += 40) { g.fillStyle = "rgba(40,36,36,0.55)"; g.beginPath(); g.arc(128.8, y + 1.2, 4.4, 0, 7); g.fill(); g.fillStyle = "#f6f3ea"; g.beginPath(); g.arc(128, y, 3.6, 0, 7); g.fill(); }
+          g.fillStyle = "rgba(60,58,64,0.16)"; g.fillRect(166, 74, 50, 58); line([[166, 74], [166, 126], [191, 134], [216, 126], [216, 74], [166, 74]], DK, 2); line([[166, 82], [216, 82]], ST, 1.4, [4, 3]); line([[82, 2], [96, 30], [128, 44], [160, 30], [174, 2]], DK, 3); line([[70, 2], [88, 38], [126, 56]], ST, 2); line([[186, 2], [168, 38], [130, 56]], ST, 2); line([[0, h - 12], [w, h - 12]], ST, 2, [5, 3]); line([[0, h - 3], [w, h - 3]], DK, 5); }
+        if (k === 2) { g.fillStyle = "rgba(50,50,58,0.26)"; g.fillRect(0, 0, w, 19); line([[0, 20], [w, 20]], DK, 2.5); for (const x of [30, 84, 172, 226]) { g.fillStyle = "rgba(48,46,52,0.42)"; g.fillRect(x - 4, 0, 8, 25); } g.fillStyle = "#e9e4d6"; g.beginPath(); g.arc(131, 10, 4, 0, 7); g.fill(); line([[128, 18], [128, 74]], DK, 2.4); line([[139, 20], [138, 58], [128, 70]], ST, 1.6, [4, 3]);
+          line([[22, 24], [54, 34], [66, 24]], DK, 2.2); line([[234, 24], [202, 34], [190, 24]], DK, 2.2); for (const x of [66, 190]) { const gr = g.createLinearGradient(x - 26, 0, x + 26, 0); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.5, "rgba(255,255,255,0.30)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(x - 26, 60, 52, 180); } line([[4, 20], [4, h]], ST, 2); line([[w - 4, 20], [w - 4, h]], ST, 2); line([[0, h - 13], [w, h - 13]], ST, 2, [5, 3]); line([[0, h - 2], [w, h - 2]], DK, 4); }   // 바지: 허리단·고리·앞트임·주머니·앞줄 바램·단
+        if (k === 3) { line([[0, h - 15], [w, h - 15]], ST, 3, [8, 5]); line([[0, h - 3], [w, h - 3]], DK, 6); line([[3, 0], [3, h]], DK, 5); }
+        if (!LOW) { g.fillStyle = "rgba(40,40,44,0.055)"; for (let y = 0; y < h; y += 2) g.fillRect(0, y, w, 1); g.fillStyle = "rgba(255,255,255,0.07)"; for (let x = 0; x < w; x += 2) g.fillRect(x, 0, 1, h); }
+        g.fillStyle = LT; g.globalAlpha = 0.25; g.fillRect(0, 0, w, 2); g.globalAlpha = 1; g.restore(); }
+    }));
+  }
+  // 천 한 장: 줄 = y 0, 집게 자리에서 매달려 가운데가 처지고 아래로 갈수록 골이 깊어짐. kind 0 수건 · 1 셔츠 · 2 바지
+  const CLOTH = [{ w: 0.46, pin: 0.19 }, { w: 0.8, pin: 0.2 }, { w: 0.48, pin: 0.17 }];
+  function clothGeo(kind, dye) {
+    const lo = LOW || PHOTO_OFF;
+    return M("clothG" + kind + "_" + dye + (lo ? "L" : ""), () => {
+      const list = [], base = new THREE.Color(DYES[dye]), pin = CLOTH[kind].pin, ph = dye * 1.7 + kind;
+      const fold = (x, d) => (Math.sin(x * 34 + ph) * 0.5 + Math.sin(x * 61 + ph * 2.1 + d * 2) * 0.24 + Math.sin(x * 17 - d * 3.2 + ph) * 0.5);   // 세로 골
+      // sheet: (u, v) → [x, 줄에서 내려온 거리, 앞뒤 자리, 무늬 u, 무늬 v]
+      const sheet = (nx, ny, cell, at) => {
+        const pos = [], uv = [], col = [], idx = [], c = new THREE.Color(), cu = (cell % 2) * 0.5, cv = cell > 1 ? 0 : 0.5;
+        for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+          const [x, d, z, tu, tv] = at(i / nx, j / ny), k = Math.min(1, d / 0.5), f = fold(x, d), dp = Math.min(Math.abs(x - pin), Math.abs(x + pin));
+          const drag = 0.012 * Math.sin(dp * 70 + d * 6) * Math.exp(-dp * 9) * Math.exp(-d * 5), inn = Math.max(0, 1 - (x / pin) * (x / pin)), sag = (0.028 * inn + 0.03 * Math.max(0, Math.abs(x) - pin)) * Math.exp(-d * 2);
+          pos.push(x * (1 - 0.05 * k), -d - sag - 0.012 * Math.sin(x * 23 + ph) * k, z + f * (0.005 + 0.026 * k) + drag);
+          uv.push(cu + 0.004 + tu * 0.492, cv + 0.496 - tv * 0.492);
+          c.copy(base).multiplyScalar(0.86 + 0.14 * f * (0.35 + 0.65 * k) - 0.05 * k); col.push(c.r, c.g, c.b);   // 골 그늘
+          if (i < nx && j < ny) { const a = j * (nx + 1) + i, b = a + nx + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+        }
+        const g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+        g.setIndex(idx); g.computeVertexNormals(); list.push(g.toNonIndexed());
+      };
+      if (kind === 0) {   // 수건: 앞자락 0.62 · 줄 너머 뒷자락 0.34
+        sheet(lo ? 6 : 14, lo ? 3 : 7, 0, (u, v) => [(u - 0.5) * 0.46, v * 0.62, 0.012 + 0.012 * v, u, 0.05 + v * 0.95]);
+        sheet(lo ? 6 : 10, lo ? 1 : 4, 0, (u, v) => [(0.5 - u) * 0.45, v * 0.34, -0.012 - 0.03 * v, u, 0.45 + v * 0.55]);
+      } else if (kind === 1) {   // 셔츠: 몸통(목 파임·어깨 기울기) + 늘어진 반소매 둘
+        const topY = x => 0.075 * Math.pow(Math.max(0, 1 - (x / 0.1) * (x / 0.1)), 0.7) + 0.05 * smooth(0.14, 0.26, Math.abs(x));
+        const half = d => 0.262 - 0.018 * smooth(0.1, 0.4, d) + 0.012 * smooth(0.45, 0.7, d);
+        sheet(lo ? 8 : 16, lo ? 4 : 9, 1, (u, v) => { const q = (u - 0.5) * 2, x0 = q * 0.262, t = topY(x0), d = t + v * (0.68 - t + 0.018 * Math.cos(q * 3)); return [q * half(d), d, 0, u, d / 0.7]; });
+        for (const sd of [-1, 1]) sheet(lo ? 2 : 4, lo ? 2 : 4, 3, (u, v) => {   // u = 위(어깨)→아래(겨드랑이), v = 몸통→소맷부리
+          const w = sd > 0 ? u : 1 - u, ax = 0.255, ay = 0.048 + 0.20 * w, bx = 0.405 - 0.075 * w, by = 0.235 + 0.105 * w;
+          return [sd * (ax + (bx - ax) * v), ay + (by - ay) * v + 0.02 * v * (1 - v), -0.004 - 0.02 * v + 0.02 * Math.sin(w * 3.1) * v, w, v]; });
+      } else {   // 바지: 허리는 붙고 가랑이 아래로 두 다리가 갈라짐
+        for (const sd of [-1, 1]) sheet(lo ? 3 : 7, lo ? 4 : 10, 2, (u, v) => {
+          const d = v * 0.9, split = smooth(0.27, 0.34, d), out = 0.2 + 0.035 * smooth(0, 0.3, d) - 0.03 * smooth(0.4, 0.9, d), inn = split * (0.012 + 0.05 * (d - 0.27)), q = sd > 0 ? u : 1 - u, x = sd * (inn + (out - inn) * q);
+          return [x, d, split * 0.022 * Math.sin(q * Math.PI) * (1 + sd * 0.3) + sd * 0.012 * split, 0.5 + sd * q * 0.5, v]; });
+      }
+      return join(list);
+    });
+  }
+  // 두 기둥(z ± 1) 사이 처진 줄 + 빨래 셋(집마다 모양·색·자리가 다름) + 나무 집게
+  const clothMat = () => M("clothM" + (LOW ? 1 : 0), () => lit(stdMat(0xffffff, 0.94, { map: clothTex(), vertexColors: true, side: THREE.DoubleSide }), 0.09, 0.12));
+  function laundry(g, x, z, seed, TW) {
+    const R = ISLE_SIM.rng(seed), sagY = s => 1.84 - 0.09 * (1 - s * s), lo = LOW || PHOTO_OFF;
+    const line = new THREE.Mesh(M("lineG2" + (lo ? "L" : ""), () => { const n = lo ? 4 : 10, pts = []; for (let i = 0; i <= n; i++) { const s = i / n * 2 - 1; pts.push(new THREE.Vector3(0, sagY(s), s)); } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, 0.007, 3, false); }), M("rope", () => stdMat("#c9b48a", 0.9)));
+    line.position.set(x, 0, z); g.add(line);
+    const mat = clothMat();
+    const sets = [[0, 1, 2], [2, 1, 0], [1, 0, 2], [2, 0, 1], [0, 2, 1], [0, 1, 0], [2, 1, 2], [1, 2, 0]], set = sets[Math.floor(R() * sets.length)];
+    let dye = Math.floor(R() * 6); const step = R() < 0.5 ? 1 : 5, wide = set.reduce((a, k) => a + CLOTH[k].w, 0), gap = Math.max(0.01, (1.86 - wide) / 4);
+    let at = -0.93 + gap * (0.6 + R() * 0.8);
+    for (const k of set) {
+      const s = at + CLOTH[k].w / 2, cl = new THREE.Mesh(clothGeo(k, dye), mat), y = sagY(s), flip = R() < 0.4; at += CLOTH[k].w + gap;
+      cl.rotation.y = flip ? -Math.PI / 2 : Math.PI / 2; cl.rotation.order = "YXZ"; cl.rotation.z = (flip ? 1 : -1) * Math.atan(0.18 * s); cl.position.set(x, y, z + s); g.add(cl);
+      for (const e of [-1, 1]) { const pz = s + e * CLOTH[k].pin, pn = new THREE.Mesh(M("clPin", () => trimBox(0.03, 0.075, 0.014, "#b8955f")), TW); pn.position.set(x, sagY(pz) - 0.008, z + pz); pn.rotation.x = e * 0.08; g.add(pn); }
+      dye = (dye + step) % 6;
+    }
+  }
   function hut(p0) {
     const p = Object.assign({}, p0, { wall: faded(p0.wall || "#d8d0bf", "#cbbfa6", 0.5), roof: p0.roof ? faded(p0.roof, "#6f6a60", 0.68) : p0.roof });
     const g = new THREE.Group();
@@ -1869,7 +2045,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     for (let i = 0; i < n; i++) {
       const [x, z] = spots[i];
       const k = Math.floor(R() * 5);
-      if (k === 0) { for (let j = 0; j < 2 + Math.floor(R() * 2); j++) { const c = new THREE.Mesh(M("crG", () => new THREE.BoxGeometry(0.6, 0.6, 0.6)), crateMat); c.position.set(x + (j % 2) * 0.3, 0.3 + (j > 1 ? 0.6 : 0), z + (j === 1 ? 0.55 : 0)); c.rotation.y = R() * 0.5; g.add(c); } }
+      if (k === 0) { for (let j = 0; j < 2 + Math.floor(R() * 2); j++) { const c = new THREE.Mesh(M("crG" + (PHOTO_OFF || LOW ? 0 : 2), () => PHOTO_OFF || LOW ? new THREE.BoxGeometry(0.6, 0.6, 0.6) : crateGeo(false).scale(0.3, 0.3, 0.3)), crateMat); c.position.set(x + (j % 2) * 0.3, 0.3 + (j > 1 ? 0.6 : 0), z + (j === 1 ? 0.55 : 0)); c.rotation.y = R() * 0.5; g.add(c); } }
       else if (k === 1) {   // 12/22 드럼통 둘: 단색 원통 → 불룩한 띠 둘 + 들어간 뚜껑, 바랜 칠·녹(무늬), 띠 아래 그늘·바닥 녹(꼭짓점 색)
         const dg = M("brG", () => drumGeo(0.3, 0.85, 12, 0, (u, v) => [u * 2, 0.262 + v * 0.732], (cx, cz) => [0.125 + cx * 0.118, 0.125 + cz * 0.118], !LOW)), dm = col => M("drumM" + col, () => lit(stdMat(col, 0.6, { metalness: 0.3, map: barrelTex() }), 0.06, 0.2));
         const b = new THREE.Mesh(dg, dm("#4f86a8")); b.position.set(x, 0, z); g.add(b); const b2 = new THREE.Mesh(dg, dm("#b8603a")); b2.position.set(x + 0.62, 0, z + 0.1); b2.rotation.y = 1.3; g.add(b2); }
@@ -1877,10 +2053,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
         const pole = M("poleG", () => new THREE.CylinderGeometry(0.04, 0.05, 1.9, 6));
         const p1 = new THREE.Mesh(pole, wood), p2 = new THREE.Mesh(pole, wood);
         p1.position.set(x, 0.95, z - 1); p2.position.set(x, 0.95, z + 1); g.add(p1, p2);
-        const line = new THREE.Mesh(M("lineG", () => new THREE.CylinderGeometry(0.008, 0.008, 2, 4)), M("rope", () => stdMat("#c9b48a", 0.9))); line.rotation.x = Math.PI / 2; line.position.set(x, 1.82, z); g.add(line);
-        const cols = ["#f4f1e8", "#e8b04a", "#4aa3c8", "#e86a5a"];
-        for (let j = 0; j < 3; j++) { const cl = new THREE.Mesh(M("clG" + j, () => { const base = new THREE.Color(cols[(j + 1) % 4]), q = new THREE.PlaneGeometry(0.42, 0.55, 3, 1), P = q.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(P.getX(i) * 22 + j) * 0.03 * (0.3 + (0.275 - P.getY(i)) * 2.4));   // 12/22 빨래: 단색 판 → 주름(굽은 면 + 골 그늘), 앞뒤 두 장(양면 재질을 따로 안 씀)
-            q.computeVertexNormals(); const f = cg(q, (c, px, py, pz) => c.copy(base).multiplyScalar(0.78 + 0.22 * smooth(-0.02, 0.02, pz) - 0.1 * smooth(0, -0.27, py)), (u, v) => [0.766 + u * 0.03, v * 0.4 + j * 0.27]); return join([f, backFace(f)]); }), TW); cl.rotation.y = Math.PI / 2; cl.position.set(x, 1.52, z - 0.6 + j * 0.6); g.add(cl); }
+        laundry(g, x, z, Math.round(p.x * 31 + p.z * 17 + i * 7) >>> 0, TW);
       } else if (k === 3) { for (const sz of [-0.13, 0, 0.13]) { const bench = new THREE.Mesh(M("bnG" + sz, () => trimBox(1.3, 0.07, 0.118, (c, px, py) => c.set(sz ? "#a98860" : "#96764f").multiplyScalar(0.7 + 0.3 * smooth(-0.03, 0.03, py)))), TW); bench.position.set(x, 0.455, z + sz); g.add(bench); }   // 12/22 긴 의자: 통판 → 널 셋(틈) + 다리
         for (const sx of [-0.5, 0.5]) { const l = new THREE.Mesh(M("bnL", () => trimBox(0.08, 0.42, 0.32, (c, px, py) => c.set("#7a5c40").multiplyScalar(0.7 + 0.3 * smooth(-0.21, 0.1, py)))), TW); l.position.set(x + sx, 0.21, z); g.add(l); } }
       else { const bk = new THREE.Mesh(M("bkG", () => new THREE.CylinderGeometry(0.38, 0.3, 0.45, 12, 1, true)), M("bkM", () => stdMat("#b08a52", 0.95, { side: THREE.DoubleSide }))); bk.position.set(x, 0.23, z); g.add(bk); const net = new THREE.Mesh(M("netG", () => new THREE.SphereGeometry(0.32, 8, 6, 0, Math.PI * 2, 0, 1.2)), M("netM", () => stdMat("#5f7a6a", 1))); net.position.set(x, 0.3, z); g.add(net); }
@@ -2732,7 +2905,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     freeOwn(); LOW = !!opts.mobile; PHOTO_OFF = !!(opts && opts.qual === 0);
     if (!PHOTO_OFF) for (const a of PHOTO_WAIT.splice(0)) photoPx(a[0], a[1], a[2]);
     if (world.arena && window.ISLE_ARENA) return window.ISLE_ARENA.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU });   // 12/19 결투장 새 맵(학교 옥상·목욕탕)
-    if (world.town && window.ISLE_TOWN) return window.ISLE_TOWN.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU });   // 12/16 소금장터(island-town.js)
+    if (world.town && window.ISLE_TOWN) return window.ISLE_TOWN.build(world, opts, { makeSky, makeWater, makeZoneWall, farScene, lit, weather, patch, pickupMesh, makeRain, blobTex, heightTexture, VARIANTS, WET_U, ZONE_U, WEATHER_U, leafMat, LU, clothGeo, clothMat });   // 12/16 소금장터(island-town.js)
     const S = ISLE_SIM, root = new THREE.Group();
     const vid = VARIANTS[opts.variant] ? opts.variant : "day", V = VARIANTS[vid];
     const sunDir = new THREE.Vector3(...V.sun).normalize();
@@ -2763,7 +2936,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
         chunked(root, palmGeo(lean, 7 + vi), palmMat, list, (o, p) => { o.position.set(p.x, p.y - 0.2, p.z); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); }, { cell: 72, shadow: true, sd: SD, cat: "palm", farGeo: palmGeo(lean, 7 + vi, true), lod: LODD + 6 });
       });
     }
-    for (const p of palms) blobs.push([p.x, p.z, 1.3 * p.s, 1.3 * p.s, 0, 1]);
+    for (const p of palms) blobs.push([p.x, p.z, 1.3 * p.s, 1.3 * p.s, 0, 1, 0.02]);   // 끝 값 = 판을 땅에서 띄우는 높이: 5cm 면 줄기 밑동에 검은 테가 둘러져 보였음
     const bushMat = leafSoft(grassSide(lit(addSway(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, map: treeTex(), alphaTest: 0.4 }), 0.01), 0.08, 0.3)), !opts.mobile, LU.card, LU.fade);   // 12/21 잎 카드 한 장(양면, 법선 그대로) + 부드러운 가장자리
     clearZone(bushMat, 0.9); bodyGap(bushMat); cardNear(bushMat, opts.mobile ? 0.62 : 0.55, opts.mobile ? 1.2 : 1.0);
     const kindShift = (sh, n) => { sh.vertexShader = sh.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>
@@ -2819,10 +2992,10 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
     // 비탈에서는 지형 기울기에 맞춰 눕힘(밑이 뜨거나 묻히지 않게)
     const tUp = new THREE.Vector3(0, 1, 0), tN = new THREE.Vector3(), tQ = new THREE.Quaternion(), tQy = new THREE.Quaternion();
     const tilt = (o, x, z, rot) => { const e = 0.7, hx = S.heightAt(world, x + e, z) - S.heightAt(world, x - e, z), hz = S.heightAt(world, x, z + e) - S.heightAt(world, x, z - e); tN.set(-hx, 2 * e, -hz).normalize(); tQ.setFromUnitVectors(tUp, tN); tQy.setFromAxisAngle(tUp, rot || 0); o.quaternion.copy(tQ).multiply(tQy); return tN; };
-    const crateMesh = instanced(new THREE.BoxGeometry(2, 2, 2), crateMat, crates, (o, p) => { const onG = Math.abs(p.y - S.heightAt(world, p.x, p.z)) < 0.01; if (onG) { const n = tilt(o, p.x, p.z, p.rot); o.position.set(p.x + n.x * p.s, p.y + n.y * p.s - 0.06, p.z + n.z * p.s); } else { o.rotation.set(0, p.rot, 0); o.position.set(p.x, p.y + p.s - 0.02, p.z); } o.scale.setScalar(p.s); });
+    const crateMesh = instanced(QL0 ? new THREE.BoxGeometry(2, 2, 2) : crateGeo(!!opts.mobile || (opts.qual != null && opts.qual < 2)), crateMat, crates, (o, p) => { const onG = Math.abs(p.y - S.heightAt(world, p.x, p.z)) < 0.01; if (onG) { const n = tilt(o, p.x, p.z, p.rot); o.position.set(p.x + n.x * p.s, p.y + n.y * p.s - 0.06, p.z + n.z * p.s); } else { o.rotation.set(0, p.rot, 0); o.position.set(p.x, p.y + p.s - 0.02, p.z); } o.scale.setScalar(p.s); });
     root.add(crateMesh);
     const barrelMat = lit(new THREE.MeshStandardMaterial({ color: "#c7624a", roughness: 0.6, metalness: 0.3, map: barrelTex() }), 0.06, 0.2);
-    const barrelMesh = instanced(drumGeo(0.42, 1.15, 12, 0, (u, v) => [u * 2, 0.262 + v * 0.732], (cx, cz) => [0.125 + cx * 0.118, 0.125 + cz * 0.118], !opts.mobile && !QL0).translate(0, -0.575, 0), barrelMat, barrels, (o, p) => { const sk = Math.abs(p.y - S.heightAt(world, p.x, p.z)) < 0.01 ? Math.min(0.25, S.slopeAt(world, p.x, p.z) * 0.42) : 0; o.position.set(p.x, p.y + 0.5 - sk, p.z); o.rotation.set(0, p.rot || 0, 0); o.scale.setScalar(1); });   // 12/15: 비탈 드럼통은 아래쪽 가장자리가 뜨지 않게 기울기만큼 묻음
+    const barrelMesh = instanced(drumGeo(0.42, 1.15, opts.mobile || QL0 ? 12 : 14, opts.mobile || QL0 ? 0 : 1, (u, v) => [u * 2, 0.262 + v * 0.732], (cx, cz) => [0.125 + cx * 0.118, 0.125 + cz * 0.118], !opts.mobile && !QL0).translate(0, -0.575, 0), barrelMat, barrels, (o, p) => { const sk = Math.abs(p.y - S.heightAt(world, p.x, p.z)) < 0.01 ? Math.min(0.25, S.slopeAt(world, p.x, p.z) * 0.42) : 0; o.position.set(p.x, p.y + 0.5 - sk, p.z); o.rotation.set(0, p.rot || 0, 0); o.scale.setScalar(1); });   // 12/15: 비탈 드럼통은 아래쪽 가장자리가 뜨지 않게 기울기만큼 묻음
     const bc = new THREE.Color(), BC = ["#ffffff", "#7fb0d8", "#ffffff", "#e8d07a", "#9fd0a0"];
     barrels.forEach((p, i) => barrelMesh.setColorAt(i, bc.set(BC[i % BC.length])));
     root.add(barrelMesh);
@@ -2902,7 +3075,7 @@ roughnessFactor = clamp(roughnessFactor - (gdNrm.z - 0.5) * 0.2 * gdKn, 0.3, 1.0
         const e = 0.8, hx = S.heightAt(world, b[0] + e, b[1]) - S.heightAt(world, b[0] - e, b[1]), hz = S.heightAt(world, b[0], b[1] + e) - S.heightAt(world, b[0], b[1] - e);
         nrm.set(-hx, 2 * e, -hz).normalize(); q.setFromUnitVectors(up, nrm); qy.setFromAxisAngle(up, b[4] || 0);
         o.quaternion.copy(q).multiply(qy);
-        o.position.set(b[0], S.heightAt(world, b[0], b[1]) + 0.05, b[1]); o.scale.set(b[2] * 2 * (b[5] > 1 ? 1 : 1), 1, b[3] * 2);
+        o.position.set(b[0], S.heightAt(world, b[0], b[1]) + (b[6] || 0.05), b[1]); o.scale.set(b[2] * 2 * (b[5] > 1 ? 1 : 1), 1, b[3] * 2);
       }, false);
       bm.receiveShadow = false; bm.renderOrder = 0;
       root.add(bm);
