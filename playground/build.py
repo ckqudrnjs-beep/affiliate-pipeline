@@ -1017,7 +1017,7 @@ def bonus_data(skip=frozenset()) -> str:
     ach = {k: v for k, v in ACH.items() if ACH_GAME.get(k) not in skip}
     return (
         f"const SKINS={json.dumps(SKINS, ensure_ascii=False)},BONUS_MAX={BONUS_MAX_COINS},DESIGNS={json.dumps(keep(DESIGNS), ensure_ascii=False)},DGAMES={json.dumps(dgames, ensure_ascii=False)},ACH={json.dumps(ach, ensure_ascii=False)},"
-        f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},GNM={json.dumps(game_names(), ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
+        f"MISP={json.dumps(mission_pool(skip), ensure_ascii=False)},COINI_B={json.dumps(UI_ICON['coin'])},GNM={json.dumps(game_names(), ensure_ascii=False)},AVSHOP={json.dumps(AV_SHOP, ensure_ascii=False)},AVTIER={json.dumps(AV_TIER, ensure_ascii=False)},TITLES={json.dumps(TITLES, ensure_ascii=False)},SHIELD=[{SHIELD_PRICE},{SHIELD_MAX}],"
         f"AVLIM={json.dumps(AV_LIMITED, ensure_ascii=False)},THEMES={json.dumps(keep(THEMES), ensure_ascii=False)},TRAILS={json.dumps(TRAILS, ensure_ascii=False)},SOUNDS={json.dumps(SOUNDS, ensure_ascii=False)},NCOLORS={json.dumps(NCOLORS, ensure_ascii=False)},QPROP={QPROP_PRICE},"
         f"GITEMS={json.dumps(keep(GAME_ITEMS), ensure_ascii=False)},GSHARED={json.dumps([g for g in GSHOP_SHARED if g not in skip])};")
 
@@ -1097,19 +1097,22 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   body.querySelectorAll('[data-gs]').forEach(b=>b.onclick=e=>{e.preventDefault();const [key,id]=b.dataset.gs.split('|');let ok;
    if(key==='d')ok=B.setDesign(g,id);else if(key==='h')ok=B.setTheme(g,id);else if(key==='r')ok=B.pick(TRAILS,'r:','trail',id);else if(key==='s')ok=B.pick(SOUNDS,'s:','snd',id);else if(key==='c')ok=B.setSkin(id);else ok=B.setGitem(g,key.slice(2),id);
    if(ok)B.toast('✨ 바꿨어요! 다음 판부터 적용돼요')})},
+ // 코인 표시 하나로(디자인 A안 12/25): 글 속 🪙 이모지를 머리말과 같은 원 아이콘으로. 캔버스 안 글자는 못 바꿈
+ coinify(root){if(!root||!root.ownerDocument&&root!==document)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.indexOf('🪙')<0||/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(n.parentNode.nodeName)?2:1}),L=[];while(w.nextNode())L.push(w.currentNode);
+  for(const n of L){const f=document.createDocumentFragment();n.nodeValue.split('🪙').forEach((t,i)=>{if(i){const sp=document.createElement('span');sp.className='coin-i';sp.innerHTML=COINI_B;f.appendChild(sp)}if(t)f.appendChild(document.createTextNode(t))});n.parentNode.replaceChild(f,n)}},
  // 다음 목표(12/24): 아직 없는 꾸미기 중 가장 싼 것. [이름, 값] 또는 null
  goal(){ld();const L=[],nk=window.Profile&&Profile.nick&&Profile.nick();if(!nk){DESIGNS.forEach(d=>{if(!s.own['d:'+d.g+':'+d.id])L.push([(GNM[d.g]?GNM[d.g]+' ':'')+'스킨 '+d.name,d.p])});THEMES.forEach(d=>{if(!s.own['h:'+d.g+':'+d.id])L.push([(GNM[d.g]?GNM[d.g]+' ':'')+'배경 '+d.name,d.p])})}
   if(nk)AVSHOP.forEach(a=>{if(!s.own['a:'+a[1]]&&!(a[3]&&!s.ach[a[3]]))L.push(['아바타 '+a[0],a[2]])});if(nk)TITLES.forEach(t=>{if(t.p>0&&!t.by&&!s.own['t:'+t.id])L.push(['칭호 「'+t.name+'」',t.p])});
   TRAILS.forEach(t=>{if(!s.own['r:'+t.id])L.push(['꼬리 효과 '+t.icon+' '+t.name,t.p])});if(nk)NCOLORS.forEach(t=>{if(!s.own['n:'+t.id])L.push(['별명 색 '+t.name,t.p])});
   if(!L.length)return null;L.sort((a,b)=>a[1]-b[1]);const ok=L.filter(x=>x[1]<=s.coins);return ok.length?[ok[ok.length-1][0],ok[ok.length-1][1],1]:[L[0][0],L[0][1],0]},
- goalHtml(){const g=B.goal();return g?(g[2]?`🎯 지금 바로 살 수 있어요: <b>${g[0]}</b> <span style="white-space:nowrap">(🪙 ${g[1]})</span>`:`🎯 🪙 <b>${g[1]-s.coins}</b>개만 더 모으면 <b>${g[0]}</b>`):''},
+ goalHtml(){const g=B.goal();return g?(g[2]?`지금 바로 살 수 있어요: <b>${g[0]}</b> <span style="white-space:nowrap">(🪙 ${g[1]})</span>`:`🪙 <b>${g[1]-s.coins}</b>개만 더 모으면 <b>${g[0]}</b>`):''},
  // 기록 지키기(12/24, BK '기록을 최우선으로 보호해야 돼'): 프로필 없이 코인 5개 넘게 모았거나 산 꾸미기가 있으면, 게임 밖 화면에서 한 번 안내(닫으면 7일 뒤 한 번 더, 최대 2번)
  guard(){if(B._gd)return;const P=window.Profile;if(!P||!P.code)return;B._g0=B._g0||{c:s.coins,no:Object.keys(s.own).length};if(document.querySelector('.btoast')){clearTimeout(B._gt);B._gt=setTimeout(()=>B.guard(),3000);return}if(P.code()){B._gd=1;if(!s.ach.prof)B.ach('prof');return}
   const g0=B._g0=B._g0||{c:s.coins,no:Object.keys(s.own).length},no=g0.no;if(g0.c<5&&!no){B._gd=1;return}/* 페이지를 처음 열 때만 본다: 이 화면에서 미션을 깨 5개를 넘는 순간 토스트와 겹치지 않게 */if(/^\/(games|profile|admin|en)(\/|$)/.test(location.pathname))return;
   const pp=s.pp||{};if((pp.n||0)>=2||(pp.d&&Date.parse(day())-Date.parse(pp.d)<7*864e5))return;B._gd=1;
   const d=document.createElement('div');d.className='bguard';d.setAttribute('role','dialog');
-  d.innerHTML=`<b>🛡️ ${no?'모은 코인과 꾸미기가':'모은 코인이'} 지금 이 기기에만 있어요</b><span>별명을 만들고 복구 코드를 적어 두면, 브라우저 기록을 지우거나 폰을 바꿔도 이어져요. <span style="white-space:nowrap">처음 만들면 🪙 +3</span></span><span class="bg-b"><a href="/profile">별명 만들기</a><button type="button">나중에</button></span>`;
-  d.querySelector('button').onclick=()=>{ld();s.pp={n:(pp.n||0)+1,d:day()};sv();d.remove();document.body.classList.remove('has-bguard')};document.body.appendChild(d);document.body.classList.add('has-bguard')},
+  d.innerHTML=`<b>${no?'모은 코인과 꾸미기가':'모은 코인이'} 지금 이 기기에만 있어요</b><span>별명을 만들고 복구 코드를 적어 두면, 브라우저 기록을 지우거나 폰을 바꿔도 이어져요. <span style="white-space:nowrap">처음 만들면 🪙 +3</span></span><span class="bg-b"><a href="/profile">별명 만들기</a><button type="button">나중에</button></span>`;
+  d.querySelector('button').onclick=()=>{ld();s.pp={n:(pp.n||0)+1,d:day()};sv();d.remove();document.body.classList.remove('has-bguard')};document.body.appendChild(d);document.body.classList.add('has-bguard');try{B.coinify(d)}catch(e){}},
  buyLim(id){ld();const a=AVLIM.find(x=>x[1]===id);if(!a)return false;if(!s.own['a:'+id]&&a[3]!==B.month()){B.toast('이 한정 아바타는 '+a[3].slice(5).replace(/^0/,'')+'월에만 살 수 있어요');return false}const ok=B.buy('a:'+id,a[2],'한정 아바타 '+a[0]);if(ok)B.render();return ok},
  render(){ld();const done=s.last===day(),sk=B.skin();
   document.querySelectorAll('.att').forEach(a=>{a.classList.toggle('new',!done);a.querySelector('b').textContent=s.coins});
@@ -1118,17 +1121,17 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
    :`오늘 출석하면 🪙 코인 +1 <small>(${el.dataset.use||'이어하기·스킨 사기에 써요'})</small> <button type="button" class="ck">출석하기</button>`;
    const b=el.querySelector('.ck');if(b)b.onclick=()=>{const g=B.checkin();B.toast(g>0?`🪙 +${g} 출석 완료! (연속 ${s.streak}일)`:'코인이 가득 찼어요(최대 '+BONUS_MAX+'개). 출석 일수는 올라가요!')}});
   document.querySelectorAll('.gshop').forEach(el=>B.gshop(el));
-  const pg=document.getElementById('bonuspage');if(pg)B.page(pg);B.guard()},
- toast(t){if([...document.querySelectorAll('.btoast')].some(e=>e.textContent===t)||(B._tq||[]).includes(t))return;// 같은 알림은 한 번만(게임 끝 알림 겹침, 탑쌓기 비평 12/12)
+  const pg=document.getElementById('bonuspage');if(pg)B.page(pg);B.guard();try{B.coinify(document.querySelector('main')||document.body)}catch(e){}},
+ toast(t){if([...document.querySelectorAll('.btoast')].some(e=>(e.dataset.t||e.textContent)===t)||(B._tq||[]).includes(t))return;// 같은 알림은 한 번만(게임 끝 알림 겹침, 탑쌓기 비평 12/12)
   // 게임 전체 화면에서는 알림을 쌓지 않고 하나씩 차례로(게임 끝 제목·버튼 가림 방지, 탑쌓기 비평 라운드 3)
   const gm=document.fullscreenElement||document.documentElement.style.overflow==='hidden'||document.body.style.overflow==='hidden';
   // window.__toastHold=true 인 동안(판 진행 중)은 큐에만 쌓고, false 가 된 뒤 1.5초부터 하나씩(별똥별 비평 r1). __toastBottom=px 로 아래 여백(통통 r2)
   // 게임 중 알림은 1.5초 뒤에(죽음·결과 연출이 먼저 보이게), 화면 아래쪽(결과 제목·버튼 아래)에 하나씩. 통통 비평 r1 지적 6
   if(gm&&!B._tgo){(B._tq=B._tq||[]).push(t);B._tqRun();return}
-  const d=document.createElement('div');d.className='btoast';d.textContent=t;const n=Math.min(2,document.querySelectorAll('.btoast').length);if(window.__toastTop){d.style.bottom='auto';const tn=typeof window.__toastTop==='number';/* 숫자면 그 높이(px)에 한 줄로: 머리띠 위에 겹쳐 게임 판을 안 가림(숫자 퍼즐) */d.style.top=(gm?8:tn?window.__toastTop+n*32:70+n*58)+'px';d.style.left='auto';d.style.right='8px';d.style.transform='none';d.style.maxWidth=gm?'40%':tn?'78%':'46%';d.style.fontSize=gm?'12px':'13px';d.style.padding=gm?'5px 9px':tn?'4px 10px':'6px 10px';if(tn&&!gm){d.style.whiteSpace='nowrap';d.style.maxWidth='96%';d.style.fontSize='12px'}d.style.pointerEvents='none'}/* __toastTop: 전체 화면이 아니어도 머리띠 아래로(딱 멈춰: 아래 '다시 도전' 버튼 안 가리게) */else if(gm){d.style.bottom=window.__toastBottom?'calc('+(+window.__toastBottom)+'px + env(safe-area-inset-bottom))':'max(14px, env(safe-area-inset-bottom))';d.style.pointerEvents='none';d.style.fontSize='15px';d.style.maxWidth='min(300px, 90vw)'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
+  const d=document.createElement('div');d.className='btoast';d.textContent=t;d.dataset.t=t;try{B.coinify(d)}catch(e){}const n=Math.min(2,document.querySelectorAll('.btoast').length);if(window.__toastTop){d.style.bottom='auto';const tn=typeof window.__toastTop==='number';/* 숫자면 그 높이(px)에 한 줄로: 머리띠 위에 겹쳐 게임 판을 안 가림(숫자 퍼즐) */d.style.top=(gm?8:tn?window.__toastTop+n*32:70+n*58)+'px';d.style.left='auto';d.style.right='8px';d.style.transform='none';d.style.maxWidth=gm?'40%':tn?'78%':'46%';d.style.fontSize=gm?'12px':'13px';d.style.padding=gm?'5px 9px':tn?'4px 10px':'6px 10px';if(tn&&!gm){d.style.whiteSpace='nowrap';d.style.maxWidth='96%';d.style.fontSize='12px'}d.style.pointerEvents='none'}/* __toastTop: 전체 화면이 아니어도 머리띠 아래로(딱 멈춰: 아래 '다시 도전' 버튼 안 가리게) */else if(gm){d.style.bottom=window.__toastBottom?'calc('+(+window.__toastBottom)+'px + env(safe-area-inset-bottom))':'max(14px, env(safe-area-inset-bottom))';d.style.pointerEvents='none';d.style.fontSize='15px';d.style.maxWidth='min(300px, 90vw)'}else d.style.bottom=(24+n*62)+'px';(document.fullscreenElement||document.body).appendChild(d);setTimeout(()=>d.remove(),2600)},
  _tqRun(){if(B._tqT)return;let t0=Date.now();B._tqT=setInterval(()=>{if(window.__toastHold){t0=Date.now();return}if(Date.now()-t0<1500||document.querySelector('.btoast'))return;const n=(B._tq||[]).shift();if(n){B._tgo=1;B.toast(n);B._tgo=0}if(!(B._tq||[]).length){clearInterval(B._tqT);B._tqT=0}},150)},
  page(pg){const done=s.last===day(),st=done?s.streak:(s.last===yday()?s.streak:0),pos=done?((st-1)%7)+1:(st%7);
-  let stamps='';for(let i=1;i<=7;i++)stamps+=`<li class="${i<=pos?'on':''}${i===7?' d7':''}"><small>${i}일</small>${i<=pos?'✔':(i===7?'🪙2':'🪙')}</li>`;
+  let stamps='';for(let i=1;i<=7;i++)stamps+=`<li class="${i<=pos?'on':''}${i===7?' d7':''}"><small>${i}일</small><span class="stc">${i<=pos?'✔':(i===7?'🪙2':'🪙')}</span></li>`;
   pg.querySelector('.stamps').innerHTML=stamps;
   pg.querySelector('.bst').innerHTML=`보유 코인 <b>🪙 ${s.coins}</b> · 연속 <b>${st}일</b> · 누적 <b>${s.days}일</b><br><small>${B.goalHtml()}</small>`;
   const ck=pg.querySelector('.bigck');ck.disabled=done;ck.textContent=done?'오늘 출석 완료! 내일 또 와요':'오늘 출석하기';
@@ -1189,6 +1192,8 @@ nav a.att{position:relative;color:var(--y);border-color:var(--line);display:flex
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);vertical-align:-2px}
 .btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1c2131;color:#fff;border:1px solid #353c52;border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 10px 30px #0009;max-width:90vw;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
 body.has-bguard .btoast{translate:0 -150px}body.has-bguard{padding-bottom:170px}
+.stc{display:inline-flex;align-items:center;gap:1px;white-space:nowrap}.stc .coin-i svg{width:.95em;height:.95em}
+.coin-i{display:inline-flex;vertical-align:-0.2em;line-height:0}.coin-i svg{width:1.05em;height:1.05em}
 .bguard{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000;width:min(440px,calc(100vw - 24px));box-sizing:border-box;background:#1c2131;color:#fff;border:1px solid #ffd23f88;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px #0008;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5;word-break:keep-all}.bguard span{color:#d8d2f0;font-size:13px}.bguard .bg-b{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}.bguard a{background:var(--y);color:#1a0f00;font-weight:800;border-radius:9px;padding:7px 14px;text-decoration:none}.bguard button{font:inherit;background:none;border:1px solid #ffffff44;color:#ccc;border-radius:9px;padding:6px 12px;cursor:pointer}
 #bonuspage .stamps{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 #bonuspage .stamps li{min-width:0;overflow:hidden;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.2;white-space:nowrap}
