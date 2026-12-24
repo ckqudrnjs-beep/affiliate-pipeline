@@ -1194,26 +1194,92 @@ BONUS_BODY = re.sub(r"<h2>[^\w<가-힣]+\s", "<h2>", BONUS_BODY)
 NICK_JS = re.sub(r"^export ", "", (HERE / "lib" / "nick.js").read_text(encoding="utf-8"), flags=re.M)
 PROFILE_JS = NICK_JS + r"""
 window.Profile=(function(){const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
-const api=async b=>{const r=await fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
+// keepalive: 판이 끝나자마자 창을 닫아도 저장 요청은 끝까지 간다(12/24)
+const api=async b=>{const r=await fetch('/api/profile',{method:'POST',credentials:'same-origin',keepalive:b.a==='put'||b.a==='guest',headers:{'content-type':'application/json'},body:JSON.stringify(b),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(15000):undefined});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
 const data=()=>{try{return JSON.parse(localStorage.getItem('nr_bonus')||'{}')}catch(e){return {}}};
 // 에잇섬 기록(nr_bonus.isle) 합치기(2026-12-15 BK '데이터가 날아가면 망한다'): 경험치·1위·판 수는 큰 쪽, 꾸미기는 나중 것. 서버 profile.js mergeIsle 과 같은 규칙. 첫 물때 배지(ft, 12/21)는 한쪽에만 있어도 남음
 const MI=(a,b)=>{const o=x=>x&&typeof x==='object'&&!Array.isArray(x);if(!o(a))return o(b)?b:undefined;if(!o(b))return a;const n=v=>+v||0,hi=n(b.xp)>n(a.xp)||(n(b.xp)===n(a.xp)&&n(b.t)>=n(a.t))?b:a,nw=n(b.t)>=n(a.t)?b:a;return Object.assign({},hi,{xp:Math.max(n(a.xp),n(b.xp)),lv:Math.max(n(a.lv),n(b.lv))||1,w:Math.max(n(a.w),n(b.w)),m:Math.max(n(a.m),n(b.m)),eq:Object.assign({},nw.eq||{}),t:Math.max(n(a.t),n(b.t))},a.ft||b.ft?{ft:1}:{})};
-let t=0,busy=false;
+// 5락실 꾸러미 합치기(2026-12-25): 두 기기가 엇갈려 저장하면(409) 전에는 서버 것으로 통째로 덮어 그 사이 받은 코인·산 꾸미기·미션이 사라졌다.
+// 세 갈래: L 이 기기, S 서버, B 마지막으로 서버와 맞춘 모습(nr_pbase). 산 것·업적은 이 기기에서 새로 얻은 것만 서버 것에 더하고(관리자가 뺀 것은 안 살아남), 코인·보호권은 이 기기에서 바뀐 만큼만 더한다. B 를 모르면 합집합·큰 쪽
+const isO=x=>!!x&&typeof x==='object'&&!Array.isArray(x),same=(a,b)=>ST(a)===ST(b),ST=x=>isO(x)?'{'+Object.keys(x).filter(k=>x[k]!==undefined&&!(isO(x[k])&&!Object.keys(x[k]).length)).sort().map(k=>k+':'+ST(x[k])).join()+'}':JSON.stringify(x);
+const MB=(L,S,B)=>{L=isO(L)?L:{};S=isO(S)?S:{};const N=v=>+v||0,b=isO(B)?B:null,o=Object.assign({},S);
+ for(const k of Object.keys(L)){const l=L[k],s=S[k],p=b?b[k]:undefined;if(k==='isle'||k==='days'||k==='streak'||k==='last'||(same(l,s)&&!(b&&(k==='coins'||k==='shield'))))continue;
+  if(k==='coins')o[k]=b?Math.max(0,Math.min(199,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
+  else if(k==='shield')o[k]=b?Math.max(0,Math.min(2,N(s)+N(l)-N(p))):Math.max(N(l),N(s));
+  else if(k==='mis'&&isO(l)){if(!isO(s)||String(l.d||'')>String(s.d||''))o[k]=l;else if(l.d===s.d){const m=o[k]=Object.assign({},s);for(const i in l)m[i]=isO(l[i])?Object.assign({},s[i],l[i]):typeof l[i]==='number'?Math.max(N(s[i]),l[i]):s[i]===undefined?l[i]:s[i]}}
+  else if(isO(l)){const m=o[k]=Object.assign({},s),q=isO(p)?p:{};for(const i in l)if(!same(l[i],q[i])&&(b||m[i]===undefined))m[i]=l[i]}
+  else if(b?!same(l,p):s===undefined)o[k]=l}
+ const ll=String(L.last||''),sl=String(S.last||'');if(L.days!==undefined||S.days!==undefined)o.days=Math.max(N(L.days),N(S.days));if(ll>=sl&&ll){o.last=L.last;o.streak=ll===sl?Math.max(N(L.streak),N(S.streak)):N(L.streak)}
+ const mi=MI(L.isle,S.isle);if(mi)o.isle=mi;return o};
+const J=k=>{try{return JSON.parse(LS(k)||'null')}catch(e){return null}};
+// 보냈지만 답을 아직(또는 끝내) 못 받은 모습들(nr_ppend, 16개까지). 저장마다 짧은 이름(sid)을 붙이고 서버는 받아 적은 이름을 q 에 남긴다
+// → 서버 것이 어느 모습까지 담고 있는지 알 수 있어서, 답이 끊긴 저장의 코인이 두 번 더해지거나 두 번 빠지지 않는다
+const noq=x=>{const o=Object.assign({},x);delete o.q;return o};
+const baseOf=S=>{const w=J('nr_ppend'),W=Array.isArray(w)?w:[],q=Array.isArray(S.q)?S.q:[];for(let i=q.length;i--;){const m=W.find(x=>x&&x.i===q[i]);if(m)return m.d}
+ const z=LS('nr_psent');if(z){try{return JSON.parse(z.slice(z.indexOf('|')+1)||'{}')}catch(e){}}return J('nr_pbase')};   // nr_psent 먼저: 옛 화면(12/24 이전)을 연 탭은 nr_pbase 를 안 고친다
+const put=(c,n)=>{const d=data(),i=(Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(-6)+Math.random().toString(36).slice(2,6),w=J('nr_ppend');const l=(Array.isArray(w)?w:[]).concat({i,d});if(l.length>16)l.splice(1,1);/* 가장 오래된 것은 남긴다 */LS('nr_ppend',JSON.stringify(l));return {a:'put',code:c,nick:n,data:d,sid:i,rev:+LS('nr_prev')||0}};
+let t=0,tries=0,agn=0,chain=Promise.resolve();
+// 서버와 주고받는 일은 한 번에 하나만(12/25 감독관: 저장이 도는 중에 다른 사람 코드로 바꾸면 기록이 섞이던 것). 다른 탭과도 순서를 지키게 navigator.locks, 없는 브라우저는 이 창 안에서만
+const line=fn=>{const L=typeof navigator!=='undefined'&&navigator.locks;if(!L||typeof AbortController==='undefined'){const p=chain.then(fn,fn);chain=p.catch(()=>{});return p}
+ let on=0;const a=new AbortController(),k=setTimeout(()=>a.abort(),40000);return L.request('nr-prof',{signal:a.signal},()=>{on=1;clearTimeout(k);return fn()}).catch(e=>{if(on)throw e;return fn()})};
+const NET={error:'net',msg:'인터넷 연결을 확인하고 다시 해 주세요.'},job=fn=>line(fn).catch(()=>Object.assign({},NET));
+// 기록 보호(12/24 BK '기록을 최우선으로'): 저장이 실패하면 조금 뒤 다시(5·20·60·180초). 서버에 줄이 없어졌다고 코드를 버리지 않고 같은 코드로 다시 세운다(heal)
+const again=()=>{if(tries<4)P.sync([5000,20000,60000,180000][tries++])};
+const sent=sig=>{LS('nr_psent',sig);LS('nr_pbase',sig.slice(sig.indexOf('|')+1)||'{}');LS('nr_ppend',null)};
+const KEYS=['nr_pcode','nr_prev','nr_psent','nr_pgone','nr_pbase','nr_ppend'],drop=keep=>KEYS.forEach(k=>{if(!keep||!/base|pend/.test(k))LS(k,null)}),fmt=c=>{const x=String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');return x.slice(0,4)+'-'+x.slice(4,8)+'-'+x.slice(8)};
+const bye=async()=>{LS('nr_bye','1');try{const j=await api({a:'bye'});if(j.ok)LS('nr_bye',null)}catch(e){}};
+// 다른 기기에서 지운 프로필(deleted)·관리자가 새 코드를 준 프로필(moved). 이 기기의 기록이 마지막 한 벌일 수 있으니 말없이 버리지 않고 프로필 페이지에서 되살릴지 묻는다
+const gone=j=>{if(j.error==='deleted'&&j.back){if(!LS('nr_pgone')&&window.Bonus&&location.pathname!=='/profile')Bonus.toast('다른 기기에서 지운 프로필이에요. 프로필 페이지에서 되살릴 수 있어요');LS('nr_pgone',JSON.stringify(j.back))}
+ else if(j.error==='deleted'||j.error==='moved'){LS('nr_pown',j.to?'to:'+j.to:LS('nr_pcode'));drop(!!j.to);bye();if(window.Bonus)Bonus.toast(j.msg)}else return false;P.render();return true};
+// 돌려주는 값: again 다시 세움 · gone · fail(조금 뒤 다시. 0.5초마다 되풀이하지 않게)
+const lost=async()=>{const n=P.nick(),c=P.code();if(!n||!c)return 'off';const raw=LS('nr_bonus')||'',j=await api({a:'heal',code:c,nick:n,data:data()});if(P.code()!==c)return 'off';if(j.rev){if(j.healed){LS('nr_nick',j.nick);LS('nr_prev',String(j.rev));sent(j.nick+'|'+raw);P.render()}else P.adopt(j);return 'again'}return gone(j)?'gone':'fail'};
+// 저장 한 번(줄 안에서만 부른다). 코드·별명·보낸 모습을 한 덩어리로 묶고, 답은 그 코드가 아직 이 기기의 코드일 때만 받아 적는다. ok 저장됨 · again 합쳤으니 한 번 더 · gone 서버에 없음 · off 코드 없음 · fail
+const send=async()=>{const c=P.code(),n=P.nick();if(!c)return 'off';if(!n||LS('nr_pgone')){const j=await api({a:'get',code:c});if(P.code()!==c)return 'off';if(j.data){P.adopt(j);if(P.nick())return 'again';clearTimeout(t);t=0;return 'bad'}return gone(j)?'gone':'fail'}   /* 별명만 없어졌거나, 지운 프로필을 다른 기기가 되살렸을 수 있음 */
+ const sig=n+'|'+(LS('nr_bonus')||'');if(sig===LS('nr_psent'))return 'ok';
+ const j=await api(put(c,n));if(P.code()!==c)return 'off';
+ if(j.rev&&!j.data){LS('nr_prev',String(j.rev));sent(sig);return 'ok'}
+ if(j._s===409&&j.data){P.adopt(j);if(j.taken&&window.Bonus)Bonus.toast('이미 누가 쓰는 별명이라 예전 별명으로 돌아갔어요');return 'again'}
+ if(j.error==='nocode')return lost();
+ return gone(j)?'gone':j._s>=500||j._s===429?'fail':'bad'};
+// 다 올리고, 서버에 정말 있는지 다시 물어본다(코드를 지우거나 다른 코드로 바꾸기 전)
+const flush=async()=>{for(let i=0;;i++){const r=await send();if(r==='ok'||r==='off')break;if(r!=='again'||i>3)return r==='gone'?r:'fail'}
+ const c=P.code();if(!c)return 'gone';const j=await api({a:'get',code:c});if(j.data){if(!(j.rev<(+LS('nr_prev')||0)))return 'ok';P.adopt(j);for(let i=0;i<4;i++){const r=await send();if(r!=='again')return r==='ok'?r:'fail'}return 'fail'}if(j.error==='nocode'){const r=await lost();return r==='gone'?r:P.saved()?'ok':'fail'}return gone(j)?'gone':'fail'};
+const GONE={error:'gone',msg:'이 기기의 기록은 지금 서버에 없어요(지운 프로필이거나 복구 코드가 새로 나왔어요). 계속하면 이 기기의 기록이 완전히 사라져요.'};
+const leave=async force=>{if(!P.code())return null;const r=await flush().catch(()=>'fail');return r==='ok'||(r==='gone'&&force)?null:r==='gone'?Object.assign({},GONE):{error:'save',msg:'지금 기록을 서버에 저장하지 못해서 그대로 두었어요. 인터넷을 확인하고 다시 해 주세요.'}};
+// 이 기기 기록의 주인(nr_pown): 프로필을 지우거나 코드가 새로 나온 뒤에도 이 기기에 남은 기록이 누구 것인지. 다른 사람 코드를 불러오면 섞지 않고 비운다(비우기 전에 묻는다). 'to:…' = 새로 나온 코드의 프로필(id)과 같은 사람
+const has=()=>{const d=data();return !!(d.isle&&+d.isle.xp>0||+d.coins>0||d.own&&Object.keys(d.own).length)};
+const orphan=(c,id)=>{const o=LS('nr_pown');return !P.code()&&!!o&&o!==c&&o!=='to:'+id&&has()};
+const own=(c,id)=>{const o=LS('nr_pown')||LS('nr_pcode'),me=!!id&&o==='to:'+id;if(o!==c){drop(me);if(o&&!me)LS('nr_bonus','{}')}LS('nr_pown',null);LS('nr_pgone',null);LS('nr_pcode',c)};
+const swap=(a,code,force)=>job(async()=>{clearTimeout(t);t=0;const c=fmt(code);if(P.code()!==c){const e=await leave(force);if(e){P.sync();return e}}const j=await api({a,code:c});if(!j.data){P.sync();return j}if(!force&&orphan(c,j.id)){await bye();return Object.assign({},GONE)}/* get 이 심은 그 사람 쿠키를 지운다. 안 그러면 취소 뒤 새로 만들 때 그 프로필에 붙는다 */own(c,j.id);P.adopt(j);return j});
+// 프로필이 없는 사람: 에잇섬 기록을 서버가 주는 쿠키에도 한 벌(사파리는 7일 안 오면 localStorage 를 지움)
+let gsent='';const guest=async()=>{if(P.code())return;const i=data().isle;if(!i||!(+i.xp>0))return;const g=JSON.stringify(i);if(g===gsent)return;gsent=g;try{await api({a:'guest',isle:i})}catch(e){gsent=''}};
 const P={code:()=>LS('nr_pcode'),nick:()=>{const n=LS('nr_nick');return profileNickOk(n)?n:null},
  setNick(av,name){const n=av+' '+name;if(!profileNickOk(n))return false;LS('nr_nick',n);P.sync(0);return true},
- adopt(j){let up=false;if(j.data){const si=j.data.isle,mi=MI(data().isle,si);if(mi){j.data.isle=mi;up=!si||(+mi.xp||0)>(+si.xp||0)||(+mi.t||0)>(+si.t||0)||(!!mi.ft&&!si.ft)}LS('nr_bonus',JSON.stringify(j.data))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',up?null:j.nick+'|'+(LS('nr_bonus')||''));if(up)P.sync(2000);if(window.Bonus)Bonus.render();P.render()},mergeIsle:MI,
- async create(){const n=P.nick();if(!n)return {error:'nick'};const j=await api({a:'new',nick:n,data:data()});if(j.code){LS('nr_pcode',j.code);LS('nr_prev',String(j.rev))}P.render();return j},
- async load(code){const j=await api({a:'get',code});if(j.data){const c=code.toUpperCase().trim(),pv=LS('nr_pcode');/* 다른 사람 코드로 바꿔 불러오면 이 기기의 에잇섬 기록을 섞지 않음 */if(pv&&pv!==c){try{const d=data();delete d.isle;LS('nr_bonus',JSON.stringify(d))}catch(e){}}LS('nr_pcode',c);P.adopt(j)}return j},
- async del(){const c=P.code();if(!c)return {};const j=await api({a:'del',code:c});if(j.ok||j.error==='nocode'){LS('nr_pcode',null);LS('nr_prev',null);LS('nr_psent',null)}P.render();return j},
- forget(){LS('nr_pcode',null);LS('nr_prev',null);LS('nr_psent',null);P.render()},
- sync(ms){const c=P.code(),n=P.nick();if(!c||!n)return;clearTimeout(t);t=setTimeout(async()=>{if(busy){P.sync(1000);return}const sig=n+'|'+(LS('nr_bonus')||'');if(sig===LS('nr_psent'))return;busy=true;try{const j=await api({a:'put',code:c,nick:n,data:data(),rev:+LS('nr_prev')||0});
-  if(j.rev&&!j.data){LS('nr_prev',String(j.rev));LS('nr_psent',sig)}else if(j._s===409){P.adopt(j);if(j.taken&&window.Bonus)Bonus.toast('이미 누가 쓰는 별명이라 예전 별명으로 돌아갔어요')}else if(j.error==='nocode')P.forget()}catch(e){}busy=false},ms===undefined?1500:ms)},
- async pull(){const c=P.code();if(!c)return;let last=0;try{last=+sessionStorage.getItem('nr_pget')||0}catch(e){}if(Date.now()-last<6e5)return;try{sessionStorage.setItem('nr_pget',String(Date.now()))}catch(e){}
-  try{const j=await api({a:'get',code:c});if(j.rev&&j.rev>(+LS('nr_prev')||0))P.adopt(j);else if(j.error==='nocode')P.forget();else if(j.rev)P.sync(3000)}catch(e){}},
+ // 서버 rev 가 이 기기가 받은 것보다 낮으면 서버가 옛 백업으로 되돌려졌거나 다시 세워진 것: 맞춘 기준을 버리고 합집합·큰 쪽으로 합친다(덮지 않음. 그새 다른 기기가 산 것도 남게)
+ adopt(j){let up=false;LS('nr_pgone',null);if(j.rev&&j.rev<(+LS('nr_prev')||0))['nr_psent','nr_pbase','nr_ppend'].forEach(k=>LS(k,null));if(j.data){const S=noq(j.data),m=noq(MB(data(),S,baseOf(j.data)));up=!same(m,S);LS('nr_pbase',JSON.stringify(S));LS('nr_ppend',null);LS('nr_bonus',JSON.stringify(m))}if(j.nick)LS('nr_nick',j.nick);if(j.rev)LS('nr_prev',String(j.rev));if(j.data&&j.nick)LS('nr_psent',up?null:j.nick+'|'+(LS('nr_bonus')||''));if(up)P.sync(2000);if(window.Bonus)Bonus.render();P.render()},mergeIsle:MI,mergeAll:MB,
+ // 새로 만들기. 이 브라우저의 쿠키에 살아 있는 프로필이 있으면 서버가 그것을 돌려준다(have) → 새로 만들지 않고 이어 쓴다(back:true)
+ create(){if(!P.nick())return Promise.resolve({error:'nick'});clearTimeout(t);t=0;return job(async()=>{if(P.code()){P.sync(0);return {code:P.code(),nick:P.nick()}}if(LS('nr_bye')||LS('nr_pown')){await bye();if(LS('nr_bye'))return Object.assign({},NET)}const n=P.nick(),raw=LS('nr_bonus')||'',j=await api({a:'new',v:2,nick:n,data:data()});if(j.code){drop();LS('nr_pown',null);LS('nr_pcode',j.code);if(!j.have){LS('nr_prev',String(j.rev));sent(n+'|'+raw)}if(j.data)P.adopt(j);if(j.have)j.back=true}P.render();dispatchEvent(new Event('profile-saved'));return j})},
+ // 다른 코드로 바꾸기: 지금 기록을 서버에 올린 것을 확인한 뒤에만. error 'gone' 이면 이 기기의 기록이 마지막 한 벌이니 사람에게 묻고 force 로 다시 부른다
+ load(code,force){return swap('get',code,force)},
+ undel(code,force){return swap('undel',code,force)},
+ del(){return job(async()=>{const c=P.code();if(!c)return {};clearTimeout(t);t=0;const j=await api({a:'del',code:c});if(j.ok||/^(nocode|deleted|moved)$/.test(j.error)){drop();LS('nr_pown',c)}P.render();return j})},
+ // 이 기기에서 코드 지우기: 서버에 다 올린 것을 확인한 뒤, 다음 사람과 섞이지 않게 이 기기의 기록까지 비운다
+ forget(force){return job(async()=>{clearTimeout(t);t=0;const e=await leave(force);if(e){P.sync();return e}clearTimeout(t);t=0;drop();['nr_pown','nr_nick','isleProg','isleProgBak','isleDuelHist','isleTag'].forEach(k=>LS(k,null));LS('nr_bonus','{}');await bye();if(window.Bonus)Bonus.render();P.render();return {ok:true}})},
+ gone(){return P.code()?J('nr_pgone'):null},
+ saved(){return !!P.code()&&!!P.nick()&&P.nick()+'|'+(LS('nr_bonus')||'')===LS('nr_psent')},
+ sync(ms){clearTimeout(t);t=setTimeout(()=>{t=0;line(async()=>{if(!P.code())return guest();const r=await send();if(r==='ok')tries=0;else if(r==='fail')again();else if(r==='again'){if(++agn>5){agn=0;again()}else P.sync(500)}if(r!=='again')agn=0}).catch(again).then(()=>dispatchEvent(new Event('profile-saved')))},ms===undefined?1500:ms)},
+ // 코드가 없을 때: 이 브라우저에 서버가 둔 쿠키가 있으면 프로필(또는 프로필 없는 사람의 에잇섬 기록)을 되살린다. 에잇섬·프로필·출석·게시판 페이지에서 방문마다 한 번만 묻는다
+ back(){if(P.code()||!/^\/(games\/eightsome|profile|bonus|board)/.test(location.pathname))return;try{if(sessionStorage.getItem('nr_ck'))return;sessionStorage.setItem('nr_ck','1')}catch(e){}
+  return job(async()=>{if(P.code())return;if(LS('nr_bye'))return bye();const j=await api({a:'ck'});if(P.code())return;if(j.code&&j.data){if(orphan(j.code,''))return;own(j.code);P.adopt(j);if(window.Bonus)Bonus.toast('저장해 둔 기록을 되살렸어요 · '+j.nick)}
+   else if(j.isle){const d=data(),m=MI(d.isle,j.isle);if(m&&(!d.isle||(+m.xp||0)>(+d.isle.xp||0))){d.isle=m;LS('nr_bonus',JSON.stringify(d));if(window.Bonus)Bonus.toast('에잇섬 기록을 되살렸어요')}}})},
+ pull(){if(!P.code())return P.back();let l=0;try{l=+sessionStorage.getItem('nr_pget')||0}catch(e){}if(Date.now()-l<6e5)return;try{sessionStorage.setItem('nr_pget',String(Date.now()))}catch(e){}
+  return job(async()=>{const c=P.code();if(!c)return;const j=await api({a:'get',code:c});if(P.code()!==c)return;if(j.rev&&(j.rev!==(+LS('nr_prev')||0)||LS('nr_pgone')))P.adopt(j);else if(j.error==='nocode')await lost();else if(gone(j)){}else if(j.rev)P.sync(3000)})},
  render(){const n=P.nick();document.querySelectorAll('a.me').forEach(a=>{a.classList.toggle('new',!n);{const i=a.querySelector('i');if(n)i.textContent=n.split(' ')[0];else if(!i.querySelector('svg'))i.innerHTML=PERSON_SVG}a.querySelector('b').textContent=n?n.slice(n.indexOf(' ')+1):'프로필 만들기'});
   document.querySelectorAll('.mkp').forEach(e=>e.hidden=!!n);const pg=document.getElementById('profpage');if(pg&&P.page)P.page(pg)}};
 P.render();
 addEventListener('bonus-save',()=>P.sync());
+addEventListener('pagehide',()=>{if(t){clearTimeout(t);t=0;const c=P.code(),n=P.nick();if(c&&n){if(!LS('nr_pgone')&&n+'|'+(LS('nr_bonus')||'')!==LS('nr_psent'))api(put(c,n)).catch(()=>{})}else if(!c)guest()}});
+addEventListener('online',()=>{tries=0;P.sync(500)});
 document.addEventListener('DOMContentLoaded',()=>{P.pull();P.render()});
 return P})();
 """
@@ -1251,7 +1317,7 @@ ADMIN_JS = r"""(function(){const $=i=>document.getElementById(i),ak=$('ak');try{
 const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-key':ak.value},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)$('am').textContent=j.msg||('오류 '+r.status);return r.ok?j:null};
 const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function stats(){if(!ak.value)return;const j=await api({a:'stats'});if(!j)return;visits();api({a:'devtoken'}).then(d=>{if(d&&d.t)try{localStorage.setItem('nr_dev',d.t);localStorage.removeItem('nr_tester')}catch(e){}});const w=(n,t)=>`<span${n?' class="warn"':''}>${t} <b>${n}</b></span>`;
- $('ast').innerHTML=`<span>프로필 <b>${j.profiles}</b>명</span><span>오늘 저장 <b>${j.today}</b>명</span><span>테스터 <b>${j.testers}</b></span>`+w(j.autohid,'🚨 신고로 숨겨진 글')+w(j.secret,'🔒 답변 안 한 비밀글')+w(j.help,'🛟 답변 안 한 문의·복구')+w(j.qprops,'💡 대기 중 질문 제안')+`<span>글쓰기 제한 <b>${j.bans}</b>명</span>`}
+ $('ast').innerHTML=`<span>프로필 <b>${j.profiles}</b>명</span><span>오늘 저장 <b>${j.today}</b>명</span><span>테스터 <b>${j.testers}</b></span>`+w(j.autohid,'🚨 신고로 숨겨진 글')+w(j.secret,'🔒 답변 안 한 비밀글')+w(j.help,'🛟 답변 안 한 문의·복구')+w(j.isle||0,'에잇섬 게시판 답 기다림')+w(j.qprops,'💡 대기 중 질문 제안')+`<span>글쓰기 제한 <b>${j.bans}</b>명</span>`}
 ak.onchange=()=>{try{sessionStorage.setItem('nr_admk',ak.value)}catch(e){}stats()};
 async function srcs(){const j=await api({a:'src'});if(!j)return;const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 $('asrs').innerHTML=Object.entries(j.tot).sort((a,b)=>b[1]-a[1]).map(([k,n])=>'<span>'+e(k)+' <b>'+n+'</b></span>').join('')||'<span>아직 없음</span>';
@@ -1261,7 +1327,7 @@ async function funnel(){const j=await api({a:'skyfunnel'});if(!j)return;const e=
 for(const r of j.coh||[]){const k=r.cohort+' · '+r.src;(G[k]=G[k]||{})[r.step]=r.n}
 const ks=Object.keys(G).sort().reverse();$('afut').innerHTML=ks.length?'<table><tr><th>시작한 날 · 경로</th>'+S.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+ks.map(k=>'<tr><td>'+e(k)+'</td>'+S.map(x=>{const n=G[k][x]||0,b=G[k].start||0;return'<td>'+(n?n+(b&&x!=='start'?' <small>'+Math.round(n*100/b)+'%</small>':''):'')+'</td>'}).join('')+'</tr>').join('')+'</table>':'<p class="muted">아직 없음</p>';const P={};for(const r of j.perf||[]){const k=r.day+' · '+r.dv+' · '+r.kind;(P[k]=P[k]||{})[r.b]=r.n}const pk=Object.keys(P).sort().reverse(),PB=['lt30','30','45','55'];$('afup').innerHTML=pk.length?'<table><tr><th>날 · 기기 · 종류</th>'+PB.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+pk.map(k=>'<tr><td>'+e(k)+'</td>'+PB.map(x=>'<td>'+(P[k][x]||'')+'</td>').join('')+'</tr>').join('')+'</table>':'<p class="muted">프레임 기록 아직 없음</p>'}
 $('afun').onclick=funnel;
-async function isleperf(){const j=await api({a:'isleperf'});if(!j)return;const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),B=['lt20','20','30','45','55'],P={},QQ={},qs={};for(const r of j.rows||[]){const k=r.dv+' · '+r.cl+' · '+r.gm+' · '+r.e,o=P[k]=P[k]||{};o[r.kind+r.b]=(o[r.kind+r.b]||0)+r.n;if(r.kind==='avg'){const k2=r.dv+' · '+r.cl,o2=QQ[k2]=QQ[k2]||{};o2[r.q]=(o2[r.q]||0)+r.n;qs[r.q]=1}}const pk=Object.keys(P).sort(),qk=Object.keys(QQ).sort(),ql=Object.keys(qs).sort();$('aipt').innerHTML=pk.length?'<table><tr><th>기기 · 급 · 맵 · 끝</th>'+B.map(x=>'<th>평균 '+x+'</th>').join('')+B.map(x=>'<th>느린1% '+x+'</th>').join('')+'</tr>'+pk.map(k=>'<tr><td>'+e(k)+'</td>'+B.map(x=>'<td>'+(P[k]['avg'+x]||'')+'</td>').join('')+B.map(x=>'<td>'+(P[k]['low'+x]||'')+'</td>').join('')+'</tr>').join('')+'</table>':'<p class="muted">아직 없음</p>';$('aipq').innerHTML=qk.length?'<table><tr><th>기기 · 급 / 끝난 화질</th>'+ql.map(x=>'<th>'+e(x)+'</th>').join('')+'</tr>'+qk.map(k=>'<tr><td>'+e(k)+'</td>'+ql.map(x=>'<td>'+(QQ[k][x]||'')+'</td>').join('')+'</tr>').join('')+'</table>':''}
+async function isleperf(){const j=await api({a:'isleperf'});if(!j)return;const e=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]),B=['lt20','20','30','45','55'],P={},QQ={},qs={},EV={},H=['0','025','1','3'],EN={'rz-gl':'그래픽이 끊겨 스스로 다시 엶','rz-load':'로딩에 갇혀 다시 엶','rz-raf':'그림이 안 넘어가 다시 엶','rz-err':'오류가 되풀이돼 다시 엶','rz-stall':'판 시간이 안 가 다시 엶','gl-1':'그래픽 끊김','dead-now':'굳은 채 닫고 3분 안에 다시 옴','dead-old':'굳은 채 닫음'};for(const r of j.rows||[]){if(/^(rz|gl|dead)$/.test(r.kind)){const k=r.day+' · '+r.dv+' · '+r.cl+' · '+r.gm+' · '+r.e+'판째부터 · '+(EN[r.kind+'-'+r.b]||r.kind);EV[k]=(EV[k]||0)+r.n;continue}const k=r.dv+' · '+r.cl+' · '+r.gm+' · '+r.e,o=P[k]=P[k]||{};o[r.kind+r.b]=(o[r.kind+r.b]||0)+r.n;if(r.kind==='avg'){const k2=r.dv+' · '+r.cl,o2=QQ[k2]=QQ[k2]||{};o2[r.q]=(o2[r.q]||0)+r.n;qs[r.q]=1}}const pk=Object.keys(P).sort(),qk=Object.keys(QQ).sort(),ql=Object.keys(qs).sort();$('aipt').innerHTML=pk.length?'<table><tr><th>기기 · 급 · 맵 · 끝</th>'+B.map(x=>'<th>평균 '+x+'</th>').join('')+B.map(x=>'<th>느린1% '+x+'</th>').join('')+H.map((x,i)=>'<th>가장 긴 멈춤 '+['0.25초 미만','1초 미만','3초 미만','3초 이상'][i]+'</th>').join('')+'</tr>'+pk.map(k=>'<tr><td>'+e(k)+'</td>'+B.map(x=>'<td>'+(P[k]['avg'+x]||'')+'</td>').join('')+B.map(x=>'<td>'+(P[k]['low'+x]||'')+'</td>').join('')+H.map(x=>'<td>'+(P[k]['hit'+x]||'')+'</td>').join('')+'</tr>').join('')+'</table>':'<p class="muted">아직 없음</p>';$('aipq').innerHTML=qk.length?'<table><tr><th>기기 · 급 / 끝난 화질</th>'+ql.map(x=>'<th>'+e(x)+'</th>').join('')+'</tr>'+qk.map(k=>'<tr><td>'+e(k)+'</td>'+ql.map(x=>'<td>'+(QQ[k][x]||'')+'</td>').join('')+'</tr>').join('')+'</table>':'';const ek=Object.keys(EV).sort().reverse().slice(0,60);$('aipq').innerHTML+='<h4>멈춤·끊김</h4>'+(ek.length?'<table><tr><th>날짜 · 기기 · 급 · 맵 · 몇 판째 · 무슨 일</th><th>수</th></tr>'+ek.map(k=>'<tr><td>'+e(k)+'</td><td>'+EV[k]+'</td></tr>').join('')+'</table>':'<p class="muted">아직 없음</p>')}
 $('aipf').onclick=isleperf;
 async function visits(){if(!ak.value)return;visit1('','');games();pgames()}
 // 게임별 이용자(2026-12-05 BK): play.js gameStats 의 날짜·게임별 숫자를 기간별로 더해 표로. 게임 이름은 window.AGN(빌드 때 게임 목록)
@@ -1387,7 +1453,12 @@ BOARD_RULES = """<h1>📜 게시판 이용 지침</h1><p class="lead">5락실 �
 <li>욕설·링크·개인정보는 글을 올릴 때 자동으로 막혀요.</li>
 <li>서로 다른 3명이 신고하면 글이 <b>자동으로 숨겨지고</b> 관리자가 확인해요.</li>
 <li>위반 정도에 따라 <b>글 숨김·삭제 → 7일 글쓰기 제한 → 영구 제한</b>. 심한 경우 바로 영구 제한해요.</li>
-<li>프로필 하나로 하루 5개까지 글을 쓸 수 있어요.</li></ul></div>
+<li>프로필 하나로 하루 5개까지 글을, 40개까지 댓글을 쓸 수 있어요. 같은 글을 두 번 올릴 수 없어요.</li></ul></div>
+<div class="card"><h2>에잇섬 게시판</h2><ul class="list">
+<li><a href="/board/eightsome">에잇섬 게시판</a>은 공지, 질문, 버그 신고, 건의 칸으로 나뉘어요. 공지는 운영자만 써요.</li>
+<li>댓글에도 위 규칙이 똑같이 적용돼요. 댓글도 서로 다른 3명이 신고하면 자동으로 숨겨져요.</li>
+<li>버그 신고의 기기 정보는 쓴 사람과 운영자만 볼 수 있고, 보내지 않아도 돼요.</li>
+<li>핵이나 버그 악용 방법을 적지 말고, 찾은 버그는 비밀글로 알려 주세요.</li></ul></div>
 <div class="card"><h2>🛟 문의·복구 칸</h2><ul class="list">
 <li>프로필·코인·기록이 이상할 때, 복구 코드를 잃어버렸을 때 쓰는 칸이에요. 이 칸의 글은 <b>모두 비밀글</b>(쓴 사람과 관리자만)이에요.</li>
 <li>별명, 게임, 언제쯤, 무슨 일이 있었는지 적어 주세요. 전화번호·이메일·진짜 이름·학교는 적지 마세요. <b>복구 코드는 글에 쓰지 마세요</b>. 관리자는 복구 코드를 절대 묻지 않아요.</li>
@@ -1399,6 +1470,7 @@ BOARD_BODY = """<h1>💬 게시판</h1><p class="lead">공략 나누기·기록 
 <div class="card"><h2>📌 공지</h2><ul class="list"><li><b>12월 13일 게임 정리:</b> 봉투 꽉!·한 상 콤보·동전탑·네온 사격장은 서비스를 종료했어요. 남은 게임은 하나씩 더 좋게 고쳐 가고 있어요. 모아 둔 코인과 다른 게임 스킨은 그대로예요.</li><li><b>순위 기록 보관:</b> 오늘 순위는 매일 0시(한국 시간)에 새로 시작해요. <b>프로필을 만든 사람의 기록은 7일 동안 보관</b>되고, <a href="/rank">순위</a>의 '최근 7일' 탭과 <a href="/profile">내 프로필</a>에서 볼 수 있어요. 자동 별명 기록은 그날만 보여요.</li><li>프로필을 만들기 전의 기록은 보관되지 않아요. 기록을 남기고 싶다면 먼저 프로필을 만들어 주세요.</li></ul></div>
 <div class="card" id="bv" hidden></div>
 <div class="card" id="bw"><h2>✏️ 글쓰기</h2><div id="bwf"></div></div>
+<p><a class="btn" href="/board/eightsome">에잇섬 게시판 바로 가기</a></p>
 <div class="btabs" id="btabs"></div>
 <div id="bhelp" hidden><div class="card hguide"><h2>🛟 문의·복구 칸 안내</h2><ul class="list">
 <li>이 칸의 글은 <b>모두 비밀글</b>이에요. 쓴 사람과 관리자만 볼 수 있어요.</li>
@@ -1425,6 +1497,7 @@ BOARD_CSS = """.blist li{display:flex;gap:6px;flex-wrap:wrap;align-items:baselin
 .hok .hcode{display:inline-block;font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Noto Sans Mono",monospace;font-weight:700;font-size:20px;letter-spacing:2px;color:var(--y);background:#0b0620;border-radius:10px;padding:8px 12px;margin:4px 0}.btabs button.hb{border-color:#ff8fb188}.btabs button.hb.on{border-color:var(--y)}"""
 BOARD_JS = r"""(function(){const $=i=>document.getElementById(i),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const code=()=>window.Profile&&Profile.code(),post=async b=>{const r=await fetch('/api/board',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}j._s=r.status;return j};
+if(/^isle/.test(new URLSearchParams(location.search).get('c')||''))location.replace('/board/eightsome'+location.search);
 const CAT={help:'🛟 문의·복구','':'전체',guide:'📖 공략',brag:'🏆 뽐내기',make:'🛠️ 게임 만들기 팁',free:'💬 자유'};let cat=(new URLSearchParams(location.search).get('c')||'');if(!(cat in CAT))cat='';
 function tabs(){$('btabs').innerHTML=Object.keys(CAT).map(k=>`<button type="button" data-t="${k}" class="${k===cat?'on':''}${k==='help'?' hb':''}">${CAT[k]}</button>`).join('');$('bhelp').hidden=cat!=='help';$('btabs').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{cat=b.dataset.t;history.replaceState(null,'',cat?'?c='+cat:'/board');tabs();list();const s=$('bc');if(s&&cat){s.value=cat;s.onchange&&s.onchange()}})}
 let pg=0;async function list(more){if(!more){pg=0;$('bl').innerHTML=''}try{const j=await (await fetch('/api/board?page='+pg+(cat?'&cat='+cat:''))).json();
@@ -1508,7 +1581,9 @@ let pg=0;async function load(more){if(!more){pg=0;$('hpa').innerHTML=''}const j=
   $('hpa').appendChild(el)})}
 $('hpl').onclick=()=>load();$('hpm').onclick=()=>load(true);if(ak.value)load()})();"""
 
-ADMIN_BOARD = """<div class="card"><h2>💬 게시판 관리</h2><p class="muted">자동 숨김(신고 3번) 글이 맨 위에 와요. 비밀글 내용도 여기서 보여요.</p><button class="share" type="button" id="bpl">불러오기</button><div id="bpa"></div><button class="share" type="button" id="bpm" hidden>더 보기</button></div>"""
+ADMIN_BOARD = """<div class="card" id="aisle"><h2>에잇섬 유저 현황</h2><p class="muted">병사 등록(프로필)을 하고 경험치가 있는 사람만 보여요. 등록 안 한 사람은 위 '게임별 이용자' 숫자에만 있어요. 별명의 '기록 사본'을 누르면 날짜별로 되돌릴 수 있어요(되돌리기 직전 모습도 남아요).</p><button class="share" type="button" id="iul">불러오기</button> <button class="share" type="button" id="iut">지운 프로필(30일)</button><div id="ius" class="ast"></div><div id="iua" class="agt"></div><button class="share" type="button" id="ium" hidden>더 보기</button><div id="iuh"></div></div>
+<div class="card" id="anote"><h2>에잇섬 공지 쓰기</h2><input id="ant" maxlength="40" placeholder="제목" style="width:100%;box-sizing:border-box;font:inherit;padding:9px;border-radius:9px;border:2px solid #ffffff33;background:#0b0620;color:#fff"><textarea id="anb" maxlength="2000" placeholder="내용" style="width:100%;box-sizing:border-box;min-height:90px;margin:6px 0;font:inherit;padding:9px;border-radius:9px;border:2px solid #ffffff33;background:#0b0620;color:#fff"></textarea><label><input type="checkbox" id="anp" checked> 맨 위에 고정</label> <button class="share" type="button" id="ang">올리기</button> <span id="anm" class="muted"></span></div>
+<div class="card"><h2>💬 게시판 관리</h2><p class="muted">자동 숨김(신고 3번) 글이 맨 위에 와요. 비밀글 내용도 여기서 보여요. 텔레그램에서 '게시판', '답 번호 내용'으로도 볼 수 있어요.</p><select id="bpg" style="font:inherit;padding:6px;border-radius:8px;background:#0b0620;color:#fff"><option value="isle1">에잇섬: 답 기다리는 글</option><option value="isle">에잇섬: 전체</option><option value="">5락실 전체</option></select> <button class="share" type="button" id="bpl">불러오기</button><div id="bpa"></div><button class="share" type="button" id="bpm" hidden>더 보기</button></div>"""
 ADMIN_Q = """<div class="card"><h2>💡 질문 제안</h2><p class="muted">사용자가 🪙10으로 제안한 밸런스 질문이에요. 채택하면 그 사람에게 칭호 「출제자」와 🪙10을 돌려줘요. 사이트에 올리는 건 질문 목록에 따로 넣어야 해요(채택한 질문을 알려 주시면 넣어 드려요).</p><button class="share" type="button" id="aql">불러오기</button><div id="aqa"></div></div>"""
 ADMIN_Q_JS = r"""(function(){const $=i=>document.getElementById(i),ak=$('ak'),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-key':ak.value},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)alert(j.msg||('오류 '+r.status));return r.ok?j:null};
@@ -1517,18 +1592,30 @@ async function load(){const j=await api({a:'qprops'});if(!j)return;$('aqa').inne
 $('aql').onclick=load})();"""
 ADMIN_BOARD_JS = r"""(function(){const $=i=>document.getElementById(i),ak=$('ak'),esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api=async b=>{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json','x-admin-key':ak.value},body:JSON.stringify(b)});let j={};try{j=await r.json()}catch(e){}if(!r.ok)alert(j.msg||('오류 '+r.status));return r.ok?j:null};
-let pg=0;const st=p=>p.hidden===2?'<span class="tag">신고로 자동 숨김</span>':p.hidden?'<span class="tag">숨김</span>':'';
-async function load(more){if(!more){pg=0;$('bpa').innerHTML=''}const j=await api({a:'posts',page:pg});if(!j)return;pg++;$('bpm').hidden=!j.more;
- j.list.forEach(p=>{const el=document.createElement('div');el.className='ap';el.innerHTML=`<h3>#${p.id} ${p.secret?'🔒 ':''}${esc(p.title)} ${st(p)}</h3><small class="muted">${esc(p.nick)} · ${esc(p.created)} · 신고 ${p.reports}${p.ban?' · <b>글쓰기 제한 ~'+esc(p.ban)+'</b>':''}</small><p class="bbody">${esc(p.body)}</p>
+const CN={isleq:'질문',islebug:'버그',isleidea:'건의',islenote:'공지'};let pg=0;const st=p=>p.hidden===2?'<span class="tag">신고로 자동 숨김</span>':p.hidden?'<span class="tag">숨김</span>':'';
+async function load(more){if(!more){pg=0;$('bpa').innerHTML=''}const G=$('bpg').value,j=await api({a:'posts',page:pg,grp:G?'isle':'',open:G==='isle1'});if(!j)return;if(!pg&&!j.list.length)$('bpa').innerHTML='<p class="muted">없어요.</p>';pg++;$('bpm').hidden=!j.more;
+ j.list.forEach(p=>{const el=document.createElement('div');el.className='ap';el.innerHTML=`<h3>#${p.id} ${CN[p.cat]?'<small>['+CN[p.cat]+']</small> ':''}${p.secret?'🔒 ':''}${esc(p.title)} ${st(p)}${p.done?' <span class="tag">해결됨</span>':''}${p.pin?' <span class="tag">고정</span>':''}</h3><small class="muted">${esc(p.nick)} · ${esc(p.created)} · 신고 ${p.reports}${p.up?' · 나도 '+p.up:''}${p.ban?' · <b>글쓰기 제한 ~'+esc(p.ban)+'</b>':''}</small><p class="bbody">${esc(p.body)}</p>${p.info?'<p class="muted" style="font-size:13px">기기: '+esc(p.info)+'</p>':''}${(p.cms||[]).map(c=>`<div style="border-left:3px solid #ffffff33;padding:4px 10px;margin:6px 0"><small class="muted">${esc(c.nick)} · ${esc(c.created)} · 신고 ${c.reports}${c.hidden?' · 숨김':''}${c.ban?' · 제한 ~'+esc(c.ban):''}</small><br>${esc(c.body)}<br><button class="share" data-c="${c.id}" data-k="chide" data-on="${c.hidden?0:1}">${c.hidden?'보이기':'숨기기'}</button> <button class="share" data-c="${c.id}" data-k="cdel">삭제</button> <button class="share" data-c="${c.id}" data-k="cban">7일 제한</button></div>`).join('')}
  <textarea class="rp" maxlength="1000" placeholder="관리자 답변(비밀글이면 작성자만 봐요)" style="width:100%;box-sizing:border-box;min-height:60px;background:#0b0620;color:#fff;border:2px solid #ffffff33;border-radius:9px;padding:8px">${esc(p.reply||'')}</textarea>
- <div class="row"><button class="share" data-x="reply">답변 저장</button><button class="share" data-x="hide">${p.hidden?'다시 보이기':'숨기기'}</button><button class="share" data-x="del">삭제</button><button class="share" data-x="b7">7일 제한</button><button class="share" data-x="b0">영구 제한</button><button class="share" data-x="ub">제한 풀기</button></div>`;
+ <div class="row"><button class="share" data-x="reply">답변 저장</button>${CN[p.cat]?`<button class="share" data-x="done">${p.done?'해결 취소':'해결됨'}</button><button class="share" data-x="pin">${p.pin?'고정 풀기':'맨 위 고정'}</button>`:''}<button class="share" data-x="hide">${p.hidden?'다시 보이기':'숨기기'}</button><button class="share" data-x="del">삭제</button><button class="share" data-x="b7">7일 제한</button><button class="share" data-x="b0">영구 제한</button><button class="share" data-x="ub">제한 풀기</button></div>`;
  el.querySelectorAll('[data-x]').forEach(b=>b.onclick=async()=>{const x=b.dataset.x;let r;
   if(x==='reply')r=await api({a:'reply',id:p.id,text:el.querySelector('.rp').value});
   if(x==='hide')r=await api({a:'phide',id:p.id,on:!p.hidden});
+  if(x==='done')r=await api({a:'pdone',id:p.id,on:!p.done});if(x==='pin')r=await api({a:'pin',id:p.id,on:!p.pin});
   if(x==='del'){if(!confirm('글 #'+p.id+'을 지울까요?'))return;r=await api({a:'pdel',id:p.id})}
   if(x==='b7'||x==='b0'||x==='ub'){if(!confirm(esc(p.nick)+' 님의 글쓰기를 '+(x==='ub'?'풀까요?':x==='b7'?'7일 제한할까요?':'영구 제한할까요?')))return;r=await api({a:'ban',id:p.id,days:x==='ub'?0:x==='b7'?7:9999})}
-  if(r)load()});$('bpa').appendChild(el)})}
-$('bpl').onclick=()=>load();$('bpm').onclick=()=>load(true)})();"""
+  if(r)load()});
+ el.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.k;if(k!=='chide'&&!confirm(k==='cdel'?'댓글을 지울까요?':'이 사람의 글쓰기를 7일 제한할까요?'))return;if(await api({a:k,id:+b.dataset.c,on:b.dataset.on==='1',days:7}))load()});$('bpa').appendChild(el)})}
+$('bpl').onclick=$('bpg').onchange=()=>load();$('bpm').onclick=()=>load(true);
+$('ang').onclick=async()=>{if(!confirm('에잇섬 게시판에 공지를 올릴까요?'))return;const r=await api({a:'notice',title:$('ant').value,body:$('anb').value,pin:$('anp').checked});if(r){$('ant').value=$('anb').value='';$('anm').textContent='올렸어요(#'+r.id+')'}};
+// 에잇섬 유저 현황 + 기록 사본으로 되돌리기
+let ip=0;async function users(more){if(!more)ip=0;const j=await api({a:'isle',page:ip});if(!j)return;ip++;$('ium').hidden=!j.more;const s=j.sum||{},k=j.keep||{};
+ $('ius').innerHTML=`<span>등록 병사 <b>${s.n||0}</b>명</span><span>오늘 <b>${s.today||0}</b></span><span>최근 7일 <b>${s.d7||0}</b></span><span>끝낸 판 합계 <b>${s.m||0}</b></span><span>사본이 있는 사람 <b>${k.k||0}</b>${k.kd?' (마지막 '+esc(k.kd)+')':''}</span><span>휴지통 <b>${k.t||0}</b></span>`+(j.lv||[]).map(l=>`<span>레벨 ${l.lv}: ${l.n}명</span>`).join('');
+ const rows=j.list.map(u=>`<tr><td>${esc(u.nick)}</td><td>${u.lv}</td><td>${u.xp}</td><td>${u.m}</td><td>${u.w}</td><td>${esc(u.updated)}</td><td><button data-h="${u.h}" data-n="${esc(u.nick)}">기록 사본</button></td></tr>`).join('');
+ if(more)$('iua').querySelector('table').insertAdjacentHTML('beforeend',rows);else $('iua').innerHTML=rows?'<table><tr><th>별명</th><th>레벨</th><th>경험치</th><th>판</th><th>1위</th><th>마지막 저장</th><th></th></tr>'+rows+'</table>':'<p class="muted">아직 없어요.</p>'}
+async function hist(h,n){const j=await api({a:'phist',h});if(!j)return;const f=x=>x.isle?`레벨 ${x.isle.lv} · 경험치 ${x.isle.xp} · ${x.isle.m}판`:'에잇섬 기록 없음';$('iuh').innerHTML=`<div class="ap"><h3>${esc(n)} 기록 사본</h3>`+(j.list.length?j.list.map(x=>`<div class="row"><span>${esc(x.day)} ${x.why==='day'?'첫 저장 전':'관리자 작업 전'} · ${f(x)} · 코인 ${x.coins} · 물건 ${x.items}</span><button class="share" data-d="${esc(x.day)}" data-w="${esc(x.why)}">이때로 되돌리기</button></div>`).join(''):'<p class="muted">아직 사본이 없어요. 하루 첫 저장 때마다 그 전날 모습이 한 벌씩 남아요.</p>')+'</div>';
+ $('iuh').querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm(n+' 님의 기록을 '+b.dataset.d+' 모습으로 되돌릴까요? 에잇섬 레벨은 그 사람 기기에 더 높은 기록이 있으면 높은 쪽이 남아요.'))return;const r=await api({a:'prestore',h,day:b.dataset.d,why:b.dataset.w});if(r){alert('되돌렸어요.');hist(h,n)}})}
+$('iul').onclick=()=>users();$('ium').onclick=()=>users(true);$('iua').onclick=e=>{const b=e.target.closest('[data-h]');if(b)hist(b.dataset.h,b.dataset.n)};
+$('iut').onclick=async()=>{const j=await api({a:'trash'});if(!j)return;$('iuh').innerHTML='<div class="ap"><h3>지운 프로필(30일 안)</h3>'+(j.list.map(x=>`<div class="row"><span>${esc(x.nick)} · ${esc(x.day)}에 지움${x.lv?' · 레벨 '+x.lv:''}</span><button class="share" data-u="${x.h}">되살리기</button></div>`).join('')||'<p class="muted">없어요.</p>')+'</div>';$('iuh').querySelectorAll('[data-u]').forEach(b=>b.onclick=async()=>{if(!confirm('되살릴까요?'))return;const r=await api({a:'untrash',h:b.dataset.u});if(r){alert(r.msg);$('iut').onclick()}})}})();"""
 
 # 내 최근 7일 기록(프로필 있는 사람만 서버에 7일 보관, functions/api/score.js pscores)
 MYREC_BODY = """<div class="card" id="myrec"><h2>내 최근 7일 기록</h2><p class="muted">프로필이 있는 상태로 세운 순위 게임 기록이 7일 동안 보관돼요. 8일이 지난 기록은 자동으로 지워져요.</p><div id="mrl" class="muted">불러오는 중…</div></div>"""
@@ -1550,20 +1637,23 @@ Profile.page=function(pg){if(pg._busy)return;const own=(window.Bonus&&Bonus.stat
   try{const r=await fetch('/api/profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'nick',nick:pg.dataset.av+' '+v,code:Profile.code()||''})});const j=await r.json();if(j.taken){msg.textContent='❌ 이미 누가 쓰는 이름이에요. 다른 이름을 골라 주세요';return}}catch(e){}
   Profile.setNick(pg.dataset.av,v);Bonus.toast('✅ 저장했어요! 순위에 새 별명으로 올라가요');Profile.page(pg)};
  const cb=pg.querySelector('.codebox');
- cb.innerHTML=code?`<p>내 복구 코드</p><div class="code">${pg.dataset.show?code:code.slice(0,4)+'-••••-••••'}</div><div class="row"><button type="button" class="share" data-c="show">${pg.dataset.show?'가리기':'보기'}</button><button type="button" class="share" data-c="copy">복사</button></div><p class="muted">이 코드만 있으면 다른 폰·PC에서 코인·스킨·출석·별명을 그대로 이어 써요. <b>잃어버리면 찾아 드릴 수 없으니</b> 메모장이나 사진으로 저장해 두세요. 남에게 알려 주지 마세요.</p>`
+ cb.innerHTML=code?`<p>내 복구 코드</p><div class="code">${pg.dataset.show?code:code.slice(0,4)+'-••••-••••'}</div><div class="row"><button type="button" class="share" data-c="show">${pg.dataset.show?'가리기':'보기'}</button><button type="button" class="share" data-c="copy">복사</button></div><p class="muted">이 코드만 있으면 다른 폰·PC에서 코인·스킨·출석·별명을 그대로 이어 써요. <b>이 코드가 열쇠라서</b> 메모장이나 사진으로 저장해 두세요. 잃어버리면 아래 '복구 요청'으로 확인을 거쳐야 해요. 남에게 알려 주지 마세요.</p>`
   :`<p class="muted">복구 코드를 만들면 기록이 서버에도 저장돼서 폰을 바꾸거나 다른 기기에서도 이어 할 수 있어요. 이메일·전화번호는 받지 않아요.</p><button type="button" class="btn" data-c="new">복구 코드 만들기</button>`;
  cb.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{const k=b.dataset.c;
   if(k==='show'){pg.dataset.show=pg.dataset.show?'':'1';Profile.page(pg)}
   else if(k==='copy'){try{await navigator.clipboard.writeText(code);Bonus.toast('복사했어요. 안전한 곳에 붙여 넣어 두세요')}catch(e){pg.dataset.show='1';Profile.page(pg)}}
   else if(k==='new'){if(!Profile.nick()){Bonus.toast('먼저 별명을 정하고 저장해 주세요');return}pg._busy=1;b.textContent='만드는 중…';const j=await Profile.create();pg._busy=0;
-   if(j.code){pg.dataset.show='1';Bonus.toast('복구 코드가 생겼어요! 꼭 적어 두세요')}else Bonus.toast(j.msg||'지금은 만들 수 없어요. 잠시 뒤 다시 해 주세요');Profile.page(pg)}});
+   if(j.code){pg.dataset.show='1';if(j.back){pg.dataset.av='';inp.dataset.init=''}Bonus.toast(j.back?'이 브라우저에 저장돼 있던 '+j.nick+' 기록을 되살렸어요':'복구 코드가 생겼어요! 꼭 적어 두세요')}else Bonus.toast(j.msg||'지금은 만들 수 없어요. 잠시 뒤 다시 해 주세요');Profile.page(pg)}});
  pg.querySelector('.ld').onclick=async()=>{const v=pg.querySelector('.lc').value.trim();if(v.replace(/[^A-Za-z0-9]/g,'').length!==12){Bonus.toast('복구 코드 12자리를 넣어 주세요');return}
-  if(!confirmBox('이 기기의 코인·스킨 기록이 불러온 기록으로 바뀌어요. 계속할까요?'))return;const j=await Profile.load(v);Bonus.toast(j.data?'✅ 불러왔어요! 반가워요 '+j.nick:(j.msg||'불러오지 못했어요'));pg.dataset.av='';inp.dataset.init='';Profile.page(pg)};
+  if(!confirmBox('이 기기의 코인·스킨 기록이 불러온 기록으로 바뀌어요. 계속할까요?'))return;let fc=false,j=await Profile.load(v);if(j.error==='gone'){if(!confirmBox(j.msg+' 그래도 불러올까요?'))return;fc=true;j=await Profile.load(v,true)}if(j.error==='deleted'&&j.back&&confirmBox('지운 프로필이에요: '+j.back.nick+(j.back.lv?' (에잇섬 Lv '+j.back.lv+')':'')+'. 되살릴까요?')){j=await Profile.undel(v,fc);if(j.error==='gone'&&confirmBox(j.msg+' 그래도 되살릴까요?'))j=await Profile.undel(v,true)}Bonus.toast(j.data?'✅ 불러왔어요! 반가워요 '+j.nick:(j.msg||'불러오지 못했어요'));pg.dataset.av='';inp.dataset.init='';Profile.page(pg)};
  const dz=pg.querySelector('.dz');dz.hidden=!code;
- pg.querySelector('.fg').onclick=()=>{if(confirmBox('이 기기에서만 복구 코드를 지워요(서버 기록은 남아요). 코드를 적어 두셨나요?')){Profile.forget();Bonus.toast('이 기기에서 코드를 지웠어요')}};
- pg.querySelector('.dl').onclick=async()=>{if(!confirmBox('서버에 저장된 내 프로필을 완전히 지워요. 되돌릴 수 없어요. 계속할까요?'))return;const j=await Profile.del();Bonus.toast(j.ok?'프로필을 지웠어요':(j.msg||'지우지 못했어요'))};
+ pg.querySelector('.fg').onclick=()=>{const fb=pg.querySelector('.fg');if(confirmBox('이 기기에서 복구 코드와 기록을 지워요. 서버에는 그대로 남아서 코드를 넣으면 돌아와요. 코드를 적어 두셨나요?')){fb.disabled=true;fb.textContent='서버에 저장됐는지 확인하는 중';Profile.forget().then(j=>j.error==='gone'&&confirmBox(j.msg+' 그래도 지울까요?')?Profile.forget(true):j).then(j=>{fb.disabled=false;fb.textContent='이 기기에서 코드 지우기';Bonus.toast(j.ok?'이 기기에서 지웠어요':j.msg);if(j.ok){pg.dataset.av='';inp.dataset.init=''}Profile.page(pg)})}};
+ const gn=Profile.gone();if(gn){const g=document.createElement('div');g.innerHTML='<p><b>다른 기기에서 지운 프로필이에요.</b> 30일 안에는 되살릴 수 있고, 이 기기의 기록도 함께 이어져요.</p><button type="button" class="btn">되살리기</button>';g.querySelector('button').onclick=async()=>{const j=await Profile.undel(code);Bonus.toast(j.data?'되살렸어요':(j.msg||'지금은 되살리지 못했어요. 잠시 뒤 다시 해 주세요'));Profile.page(pg)};g.className='pgn';pg.querySelectorAll('.pgn').forEach(x=>x.remove());pg.prepend(g)}else pg.querySelectorAll('.pgn').forEach(x=>x.remove());
+ pg.querySelector('.dl').onclick=async()=>{if(!confirmBox('서버에 저장된 내 프로필을 지워요. 순위에서 바로 사라지고, 30일 안에 같은 복구 코드를 넣으면 되살릴 수 있어요. 30일이 지나면 완전히 지워져요. 계속할까요?'))return;const j=await Profile.del();Bonus.toast(j.ok?'프로필을 지웠어요':(j.msg||'지우지 못했어요'))};
 };
 function confirmBox(t){return window.confirm(t)}
+(function(){const m=location.hash.match(/^#k=([A-Za-z0-9-]{12,14})$/);if(!m)return;history.replaceState(null,'',location.pathname);const v=m[1].toUpperCase();
+document.addEventListener('DOMContentLoaded',()=>{const c=(Profile.code()||'').replace(/-/g,'');if(c===v.replace(/-/g,'')){Bonus.toast('이미 이 기기에 연결된 프로필이에요');return}const i=document.querySelector('#profpage .lc');if(!i)return;i.value=v;i.scrollIntoView({block:'center'});if(!c)document.querySelector('#profpage .ld').click();else Bonus.toast("'불러오기'를 누르면 이 코드의 프로필로 바뀌어요")})})();
 """
 
 PROFILE_BODY = """<h1>내 프로필</h1><p class="lead">가입 없이 별명과 아바타를 정하고, <b>복구 코드</b> 하나로 다른 기기에서도 코인·스킨·출석 기록을 이어 써요.</p>
@@ -1574,7 +1664,7 @@ PROFILE_BODY = """<h1>내 프로필</h1><p class="lead">가입 없이 별명과 
 <h2>다른 기기 기록 불러오기</h2><input class="lc" maxlength="16" placeholder="ABCD-EFGH-JKLM" autocomplete="off" autocapitalize="characters"><button type="button" class="btn ghost ld">불러오기</button>
 <p class="lost">🛟 코드를 잃어버렸나요? → <a href="/board?c=help#hreq"><b>복구 요청</b></a> <small class="muted">(로그인 없이 보내면 관리자가 확인하고 새 코드를 드려요)</small></p>
 <div class="dz"><h2>관리</h2><button type="button" class="share fg">이 기기에서 코드 지우기</button> <button type="button" class="share dl">서버의 내 프로필 삭제</button></div></div>
-<h2>알아 두세요</h2><ul class="list"><li>이메일·전화번호·이름 같은 개인정보는 받지 않아요. 서버에는 별명, 아바타, 코인·스킨·출석 기록과 복구 코드를 알아볼 수 없게 바꾼 값(해시)만 저장돼요.</li><li>복구 코드가 곧 열쇠예요. 잃어버리면 다시 찾을 방법이 없고, 남이 알면 내 기록을 불러갈 수 있어요.</li><li>틀린 코드를 하루 10번 넘게 넣으면 그날은 더 넣을 수 없어요.</li><li>별명은 한글·영문·숫자 2~10자. 욕설, 운영자 사칭 단어는 쓸 수 없어요.</li><li>1년 동안 한 번도 쓰지 않은 프로필은 자동으로 지워져요. 언제든 위 '서버의 내 프로필 삭제'로 직접 지울 수 있어요.</li></ul>"""
+<h2>알아 두세요</h2><ul class="list"><li>이메일·전화번호·이름 같은 개인정보는 받지 않아요. 서버에는 별명, 아바타, 코인·스킨·출석 기록과 복구 코드를 알아볼 수 없게 바꾼 값(해시)만 저장돼요.</li><li>복구 코드가 곧 열쇠예요. 잃어버리면 '복구 요청'으로 확인을 거쳐야 새 코드를 받을 수 있고, 남이 알면 내 기록을 불러갈 수 있어요.</li><li>틀린 코드를 하루 60번 넘게 넣으면 그날은 더 넣을 수 없어요.</li><li>별명은 한글·영문·숫자 2~10자. 욕설, 운영자 사칭 단어는 쓸 수 없어요.</li><li>1년 동안 한 번도 쓰지 않은 프로필은 자동으로 지워져요(에잇섬 기록이 있으면 3년). 언제든 위 '서버의 내 프로필 삭제'로 직접 지울 수 있고, 지운 뒤 30일 안에는 복구 코드로 되살릴 수 있어요.</li></ul>"""
 
 PROFILE_CSS = """
 nav a.me{display:flex;align-items:center;gap:5px;max-width:150px;border-color:var(--line);background:var(--bg2);color:#fff}nav a.me i{font-style:normal}nav a.me b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav a.me.new{color:#fff;background:var(--a);border-color:var(--a)}
@@ -1974,6 +2064,13 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     help_games = [g for g in everygame if g["slug"] == "eightsome"] + [g for g in games if g["slug"] != "eightsome"]
     write("board", f"게시판 | {cfg['siteName']}", "5락실 게시판. 게임 이야기, 건의, 오류 제보, 프로필 문의·복구 요청.", BOARD_BODY,
           "window.BGN=" + json.dumps([[g["slug"], g["name"]] for g in help_games], ensure_ascii=False) + ";" + BOARD_JS, noindex=True)
+    # 에잇섬 게시판(2026-12-24 BK): 공지·질문·버그 신고·건의 + 댓글 + 자주 묻는 것. 화면 파일은 playground/isleboard/
+    isle = next((g for g in games if g["slug"] == "eightsome"), None)
+    if isle:
+        (out / "board").mkdir(exist_ok=True)
+        write("board/eightsome", f"에잇섬 게시판 - 질문·버그 신고·건의 | {cfg['siteName']}", "에잇섬 자주 묻는 것과 질문, 버그 신고, 건의. 기록 되찾기, 실행이 안 될 때, 끊길 때 해결 방법.",
+              (HERE / "isleboard" / "body.html").read_text(encoding="utf-8"), (HERE / "isleboard" / "board.js").read_text(encoding="utf-8"), noindex=True,
+              og=f"{isle['og']}?v={static_ver(isle['og'])}" if isle.get("og") and (HERE / "static" / isle["og"]).exists() else None)
     write("board-rules", f"게시판 이용 지침 | {cfg['siteName']}", "5락실 게시판 이용 지침과 제재 기준.", BOARD_RULES, noindex=True)
 
     if has_report:
@@ -2035,7 +2132,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     write("privacy", f"개인정보처리방침 | {cfg['siteName']}", f"{cfg['siteName']} 개인정보처리방침",
           f"<h1>개인정보처리방침</h1><p>시행일: {cfg['privacyDate']}</p><h2>1. 수집하는 정보</h2><p>회원 가입이 없고 이름·연락처를 받지 않습니다. 투표와 반응 버튼을 누르면 '어떤 질문에 어느 쪽을 골랐는지'만 숫자로 집계합니다.</p>"
           "<h2>2. 중복 투표 방지</h2><p>같은 사람의 중복 투표를 막기 위해 접속 IP 주소를 비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 최대 2일 동안 보관한 뒤 자동 삭제합니다. 원래 IP 주소는 저장하지 않습니다. 이용자의 브라우저에는 이미 투표한 질문 목록이 저장됩니다(브라우저에서 언제든 삭제 가능).</p>"
-          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 어디에서 들어왔는지(유튜브·검색·SNS·직접 입력 같은 갈래, 링크 꼬리표, 홈에 입력한 도전 코드, 처음 연 페이지 갈래(홈·게임·투표·공략 등), 어떤 앱이나 기기 종류로 열었는지(유튜브 앱·카카오톡·휴대폰·컴퓨터 같은 갈래))도 같은 방식으로 하루 한 번만 세고 날짜별 숫자만 남깁니다. 들어온 페이지 주소 자체와 브라우저 정보 원문은 보내지 않습니다. 끊어진 하늘은 새로 시작한 사람이 어디까지 진행하는지(시작·첫 처치·첫 임무·5레벨 등 단계) 알기 위해 단계별 날짜별 숫자와, 시작한 날·처음 들어온 갈래(유튜브·검색·SNS·직접·기타·링크 꼬리표)별 단계 숫자만 1씩 올리며, IP·해시·이름 등 사람을 알아볼 값은 저장하지 않습니다(같은 브라우저는 단계마다 한 번만 보내도록 브라우저에 표시와 시작한 날·들어온 갈래만 남깁니다). 또한 3분 넘게 한 판에서 한 번, 기기 종류(휴대폰·컴퓨터)와 화면 움직임 빠르기 구간(초당 장면 수)만 날짜별 숫자로 1씩 올립니다. 에잇섬은 어떤 기기에서 얼마나 매끄럽게 돌아가는지 알기 위해 한 판에 한 번, 기기 종류(휴대폰·컴퓨터)·기기 성능 구간(메모리와 코어 수 구간)·맵·화질 단계·화면 움직임 빠르기 구간만 날짜별 숫자로 1씩 올리며, 기기 이름·IP·해시 등 사람이나 기기를 알아볼 값은 저장하지 않습니다. 네온 듀얼에서 '공개방으로 열기'를 켠 방장은 방 코드·게임 닉네임·맵·인원이 공개방 목록에 보이며, 같은 방장인지 확인하는 해시값(IP·비밀값으로 만든 되돌릴 수 없는 값)과 함께 방을 닫거나 1분 동안 소식이 없으면 바로 삭제합니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 함께 삭제됩니다(복구 코드 원문은 저장하지 않습니다). 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p>"
+          "<h2>3. 방문자 수 집계</h2><p>하루 방문자 수를 알기 위해 접속 IP 주소를 날짜·비밀값과 함께 되돌릴 수 없는 해시값으로 바꿔 그날 하루만 보관하고, 다음 날에는 날짜별 방문자 숫자만 남기고 해시값을 삭제합니다. 원래 IP 주소는 저장하지 않으며, 날짜가 바뀌면 같은 사람인지 알 수 없습니다. 게임별 이용자 수와 플레이 횟수도 같은 방식(게임·날짜·비밀값을 넣은 해시를 그날 하루만 보관한 뒤 게임별 날짜별 숫자만 남김)으로 집계합니다. 어디에서 들어왔는지(유튜브·검색·SNS·직접 입력 같은 갈래, 링크 꼬리표, 홈에 입력한 도전 코드, 처음 연 페이지 갈래(홈·게임·투표·공략 등), 어떤 앱이나 기기 종류로 열었는지(유튜브 앱·카카오톡·휴대폰·컴퓨터 같은 갈래))도 같은 방식으로 하루 한 번만 세고 날짜별 숫자만 남깁니다. 들어온 페이지 주소 자체와 브라우저 정보 원문은 보내지 않습니다. 끊어진 하늘은 새로 시작한 사람이 어디까지 진행하는지(시작·첫 처치·첫 임무·5레벨 등 단계) 알기 위해 단계별 날짜별 숫자와, 시작한 날·처음 들어온 갈래(유튜브·검색·SNS·직접·기타·링크 꼬리표)별 단계 숫자만 1씩 올리며, IP·해시·이름 등 사람을 알아볼 값은 저장하지 않습니다(같은 브라우저는 단계마다 한 번만 보내도록 브라우저에 표시와 시작한 날·들어온 갈래만 남깁니다). 또한 3분 넘게 한 판에서 한 번, 기기 종류(휴대폰·컴퓨터)와 화면 움직임 빠르기 구간(초당 장면 수)만 날짜별 숫자로 1씩 올립니다. 에잇섬은 어떤 기기에서 얼마나 매끄럽게 돌아가는지 알기 위해 한 판에 한 번, 기기 종류(휴대폰·컴퓨터)·기기 성능 구간(메모리와 코어 수 구간)·맵·화질 단계·화면 움직임 빠르기 구간만 날짜별 숫자로 1씩 올리며, 기기 이름·IP·해시 등 사람이나 기기를 알아볼 값은 저장하지 않습니다. 네온 듀얼에서 '공개방으로 열기'를 켠 방장은 방 코드·게임 닉네임·맵·인원이 공개방 목록에 보이며, 같은 방장인지 확인하는 해시값(IP·비밀값으로 만든 되돌릴 수 없는 값)과 함께 방을 닫거나 1분 동안 소식이 없으면 바로 삭제합니다. 프로필(별명)을 만든 이용자는 게임 기록 관리를 위해 프로필 별명·날짜·게임·판 수·최고 점수를 프로필이 있는 동안 보관하며, 프로필을 삭제하면 순위에서는 바로 사라지고 나머지는 실수로 지운 경우를 위해 30일 동안 보관한 뒤 완전히 삭제됩니다(복구 코드 원문은 저장하지 않으며, 같은 코드가 다시 쓰이지 않게 되돌릴 수 없는 해시값만 남깁니다). 기록이 잘못 바뀌었을 때 되돌리려고 프로필 내용의 사본을 하루 한 벌씩 최대 60일 보관합니다. 1년 동안 쓰지 않은 프로필(에잇섬 기록이 있으면 3년)은 같은 절차로 자동 삭제됩니다. 브라우저가 저장 내용을 스스로 지웠을 때 기록을 되살리기 위해 이용자의 브라우저에 복구 코드 또는 에잇섬 기록을 담은 쿠키를 하나 저장하며(이 사이트의 기록 복구에만 쓰고 광고나 추적에는 쓰지 않음), 프로필 화면의 ‘이 기기에서 코드 지우기’로 지울 수 있습니다. 이용자의 브라우저에는 오늘 이미 집계됐는지 표시하는 날짜만 저장됩니다.</p><p>게시판에 글이나 댓글을 쓰면 별명·내용·시각을 글을 지울 때까지 보관하고, 운영자가 빨리 답하도록 새 글의 번호·별명·제목·내용 일부를 운영자의 텔레그램으로 보냅니다(비밀글은 번호와 별명만). 에잇섬 버그 신고는 이용자가 끄지 않으면 보내기 전에 보여 드린 기기 정보(운영체제·브라우저·화면 크기·메모리·그래픽 장치 이름·마지막 판의 빠르기)를 글에 붙이며, 쓴 사람과 운영자만 볼 수 있습니다. 사고에 대비한 전체 백업은 암호화해 매일 만들고 90일 뒤 지웁니다.</p>"
           "<h2>4. 광고와 쿠키</h2><p>이 사이트는 Google 애드센스, 카카오 애드핏 등 제3자 광고를 게재할 수 있으며, 광고 영역에는 ‘광고’라고 표시합니다. Google을 포함한 제3자 공급업체는 쿠키를 사용하여 이용자의 이 사이트 및 다른 사이트 방문 기록을 바탕으로 광고를 게재합니다. "
           "맞춤 광고는 <a href=\"https://adssettings.google.com\" rel=\"nofollow\">Google 광고 설정</a>에서 끌 수 있고, <a href=\"https://www.aboutads.info\" rel=\"nofollow\">aboutads.info</a>에서 제3자 쿠키 사용을 거부할 수 있습니다.</p>"
           f"<h2>5. 문의</h2><p><a href=\"mailto:{esc(email)}\">{esc(email)}</a></p>")

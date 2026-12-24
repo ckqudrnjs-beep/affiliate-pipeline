@@ -33,11 +33,12 @@ function open(){if($('es-ov'))return;
  const pl=setInterval(()=>{if(!x.isConnected){clearInterval(pl);return}try{const st=f.contentDocument.getElementById('start');x.classList.toggle('in',!!(st&&st.classList.contains('hidden')))}catch(e){}},400);
  full(ov);f.addEventListener('load',()=>{try{f.contentWindow.focus()}catch(e){}});watch(f)}
 // 12/19 BK 결투 중 '섬으로 들어가기'로 튕김: 마우스 잠금이 풀린 채 사격하다 위쪽 ✕를 누르면 바로 닫혔음 → 경기 중에는 두 번 눌러야 닫힘
-// 판 수 기록: 본체(__isle.state)를 2초마다 보고, 판이 끝난 순간 한 번만 Bonus.played 를 부른다(다시 시작하면 다음 판도 잡힘).
+// 판 수 기록: 본체(__isle.prog().end)를 2초마다 보고, 내 판이 끝나면 한 번만 Bonus.played 를 부른다. 12/25: 먼저 탈락하고 바로 다시 하는 판이 빠지던 것을 고침(전엔 판 전체가 끝나야 셈).
+// 두 번째 값 {place 등수, places 팀·사람 수, duel, win, mode} = 오늘의 미션용(없어도 됨)
 // 에잇섬 경험치(12/15): 판이 끝나 본체가 nr_bonus.isle 에 기록을 쓰면(경험치가 바뀌면) 프로필 서버 동기화(Profile.sync). 판 사이 기록이 날아가지 않게
-function watch(f){let was=false,xp=-1;const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}
- try{const I=f.contentWindow.__isle,s=I&&I.state();const over=!!(s&&s.ready&&s.over);if(over&&!was&&window.Bonus)Bonus.played('eightsome');was=over;
-  const p=I&&I.prog&&I.prog();if(p&&p.xp!==xp){if(xp>=0&&window.Profile)Profile.sync(500);xp=p.xp}}catch(e){}},2000)}
+function watch(f){let was=0,xp=-1;const t=setInterval(()=>{if(!f.isConnected){clearInterval(t);return}
+ try{const I=f.contentWindow.__isle,s=I&&I.state();const p=I&&I.prog&&I.prog(),e=p&&p.end;if(e&&e.id!==was){was=e.id;if(window.Bonus)Bonus.played('eightsome',e)}
+  if(p&&p.xp!==xp){if(window.Profile)Profile.sync(500);xp=p.xp}}catch(e){}},2000)}
 if(ROOM.length>=4&&$('es-msg'))$('es-msg').textContent='친구가 방 '+ROOM+'(으)로 초대했어요 · 들어가기를 누르면 그 방으로 가요';
 else if(CH&&$('es-msg'))$('es-msg').textContent='친구가 오늘의 섬 기록에 도전장을 보냈어요 · 들어가서 \'오늘의 섬\'을 누르면 같은 섬에서 겨뤄요';
 $('es-go').addEventListener('click',()=>open());

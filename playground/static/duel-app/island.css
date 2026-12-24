@@ -1236,3 +1236,44 @@ body.mob #prompt:not(.hidden):not(.drv) ~ * #wname { opacity: 0 !important; tran
 #tap-go { position: fixed; inset: 0; z-index: 99990; display: grid; place-items: center; background: rgba(9, 14, 17, .42); color: #f4f1e8; cursor: pointer; }
 #tap-go div { padding: 18px 30px 19px; border-left: 3px solid var(--hot); background: rgba(9, 14, 17, .9); }
 #tap-go b { display: block; font-size: 26px; font-weight: 800; letter-spacing: -.02em; } #tap-go span { display: block; margin-top: 5px; font-size: 16px; opacity: .88; }
+
+/* ───────── 12/24 병사 등록·인식표(island-id.js) ───────── */
+#keep .kc { max-height: calc(100vh - 20px); overflow: auto; box-sizing: border-box; padding: 18px 22px 16px; }
+#keep .kc > b { font-size: 21px; font-weight: 800; }
+#keep .kl { display: block; font-size: 13px; font-weight: 700; color: rgba(238, 240, 234, .78); }
+#keep .kl input { display: block; box-sizing: border-box; width: 100%; min-height: 50px; margin-top: 6px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 0; background: #0a1113; color: #fff; font-family: inherit; font-weight: 700; font-size: 20px; user-select: text; -webkit-user-select: text; }
+#keep .kl input:focus { outline: 2px solid var(--hot); outline-offset: 0; }
+#k-code { text-transform: uppercase; letter-spacing: .06em; }
+#keep .km { min-height: 21px; margin: 8px 0; color: #ffc89a; font-size: 14px; }
+#keep .kr { flex-wrap: wrap; justify-content: flex-start; }
+#keep .kgo { flex: 1 1 auto; }
+#keep .kf { margin: 12px 0 0; font-size: 13px; color: rgba(238, 240, 234, .72); }
+#keep .kt { min-height: 44px; padding: 0 4px; border: 0; background: none; font-size: 13px; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+#keep .kst { color: rgba(238, 240, 234, .8); }
+#keep .kst.ok::before, #r-keep .ok::before { content: "✓ "; color: #8fd18a; font-weight: 800; }
+#keep .kw { padding-left: 12px; border-left: 3px solid var(--hot); }
+#keep .k-tag { width: min(560px, 94vw); }
+#keep .kimg img { display: block; width: 100%; height: auto; -webkit-touch-callout: default; user-select: auto; -webkit-user-select: auto; }
+#keep button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#keep button:disabled { opacity: .55; cursor: default; }
+#r-keep { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 2px 0 10px; font-size: 13.5px; color: rgba(238, 240, 234, .85); }
+#r-keep:empty { display: none; }
+#r-keep button { flex: none; min-height: 44px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 0; background: none; color: #fff; font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+@media (max-height: 500px) {
+  #keep .kc { padding: 12px 18px; }
+  #keep p { margin: 5px 0 8px; font-size: 13px; }
+  #keep .k-tag { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 16px; width: min(820px, 96vw); }
+  #keep .k-tag .kimg { grid-column: 1; grid-row: 1 / span 4; align-self: center; }
+  #keep .k-tag > :not(.kimg) { grid-column: 2; }
+  #r-keep { margin: 0 0 5px; font-size: 12.5px; }
+}
+@media (max-height: 400px) {   /* 낮은 폰: 결과 화면에서 '기록 지키기'가 아래 단추에 가려지지 않게 */
+  #r-keep button { min-height: 36px; padding: 0 12px; position: relative; }
+  #r-keep button::after { content: ""; position: absolute; inset: -5px 0; }
+  #r-xp:has(.xpft) .xprow { display: none; }
+}
+#s-foot #q-seg button, #s-foot > details, #s-foot summary { align-self: center; }
+#s-foot #q-seg { align-items: center; }
+#s-board { align-self: center; min-height: 44px; display: flex; align-items: center; font-size: 14.5px; font-weight: 500; color: rgba(238, 240, 234, .7); text-decoration: none; white-space: nowrap; }
+#s-board:hover { color: #fff; }
+#prog-keep { padding: 0 10px; min-height: 40px; background: rgba(9, 17, 20, .5); text-shadow: none; color: #f1f2ec; }   /* 12/25: 밝은 노을 위에서 글자가 묻히던 것 */
