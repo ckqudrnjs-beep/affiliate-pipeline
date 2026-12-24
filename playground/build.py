@@ -532,9 +532,11 @@ def home_hero(cfg: dict, listed: list[dict]) -> str:
 TODAY_JS = """(function(){var el=document.getElementById('todaybar');if(!el||!window.Bonus)return;
 function d(){var B=window.Bonus,st=B.state(),done=B.done(),m=B.mis(),ks=Object.keys(typeof MIS==='object'?MIS:{}),got=ks.filter(function(k){return m.got&&m.got[k]}).length,c=st.coins,own=st.own||{};
 var nx=null;try{(AVSHOP||[]).forEach(function(a){if(!own['a:'+a[1]]&&!a[3]&&(!nx||a[2]<nx[2]))nx=a})}catch(e){}
-var hint=nx?(c>=nx[2]?'지금 코인으로 '+nx[0]+' 아바타를 살 수 있어요':nx[2]-c+'개만 더 모으면 '+nx[0]+' 아바타'):'코인으로 스킨·이어하기를 살 수 있어요';
+var hint=nx?(c>=nx[2]?'지금 코인으로 '+nx[0]+' 아바타를 살 수 있어요':nx[2]-c+'개만 더 모으면 '+nx[0]+' 아바타'):'코인으로 스킨·이어하기를 살 수 있어요';if(B.goalHtml)try{hint=B.goalHtml()||hint}catch(e){}
+var ML=null;if(B.mlist&&B.mprog)try{ML=B.mlist().map(function(it){var p=B.mprog(it,m);return {t:it[1],ok:p[0]>=p[1]}})}catch(e){ML=null}
+if(!ML)ML=ks.map(function(k){return {t:MIS[k],ok:!!(m.got&&m.got[k])}});got=ML.filter(function(x){return x.ok}).length;
 el.innerHTML='<div class="tb-ck">'+(done?'<b class="tb-ok">출석 완료</b><small>연속 '+st.streak+'일</small>':'<button type="button" class="btn tb-btn">오늘 출석하기</button><small>코인 +1</small>')+'</div>'
-+'<a class="tb-mis" href="/bonus"><span class="tb-h">오늘의 미션 <b>'+got+'/'+ks.length+'</b></span><span class="tb-bar"><i style="width:'+(ks.length?got/ks.length*100:0)+'%"></i></span><span class="tb-l">'+ks.map(function(k){return '<span class="tb-mi"><i class="cb'+(m.got&&m.got[k]?' on':'')+'"></i>'+MIS[k]+'</span>'}).join('')+'</span></a>'
++'<a class="tb-mis" href="/bonus"><span class="tb-h">오늘의 미션 <b>'+got+'/'+ML.length+'</b></span><span class="tb-bar"><i style="width:'+(ML.length?got/ML.length*100:0)+'%"></i></span><span class="tb-l">'+ML.map(function(x){return '<span class="tb-mi"><i class="cb'+(x.ok?' on':'')+'"></i>'+x.t+'</span>'}).join('')+'</span></a>'
 +'<a class="tb-coin" href="/bonus"><b>'+COINI+' '+c+'</b><small>'+hint+'</small></a>';
 var b=el.querySelector('.tb-btn');if(b)b.onclick=function(){var g=B.checkin();B.toast(g>0?'출석 완료! 코인 +'+g:'코인이 가득 찼어요. 출석 일수는 올라가요!')}}
 d();addEventListener('bonus-save',function(){setTimeout(d,0)})})()"""
