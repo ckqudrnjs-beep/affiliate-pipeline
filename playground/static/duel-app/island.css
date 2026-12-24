@@ -1227,3 +1227,5 @@ body.driving #tb-jump::before { display: none; }
 body.fragaim #tb-frag, body.smokeaim #tb-smoke { background: rgba(62, 46, 14, .62); border-color: #ffd36b; box-shadow: 0 0 0 1px rgba(0, 0, 0, .3), inset 0 0 0 4px rgba(255, 211, 107, .16); }
 body.fragaim.smokeaim #tb-frag { background: rgba(7, 14, 18, .42); border-color: rgba(255, 255, 255, .78); box-shadow: 0 0 0 1px rgba(0, 0, 0, .22); }
 #tb-fragx { background: rgba(74, 22, 18, .68); border-color: rgba(255, 150, 130, .85); }
+/* 12/24 시험: 폰에서 막 주운 총 이름과 줍기 안내가 같은 자리에 겹침 → 안내가 떠 있는 동안은 총 이름을 숨김(안내에 총 이름이 있음) */
+body.mob #prompt:not(.hidden):not(.drv) ~ * #wname { opacity: 0 !important; transition: none; }
