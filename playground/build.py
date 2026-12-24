@@ -88,71 +88,89 @@ def load_questions(cfg: dict, upto: date | None = None) -> list[dict]:
 CSS = """
 .shsheet{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:2147483646}.shsheet>div{background:#fff;color:#111;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px;display:grid;gap:8px}.shsheet button{font:inherit;font-weight:700;padding:13px;border-radius:12px;border:0;background:#f1f1f4;color:#111;cursor:pointer}.shsheet button[data-k=k]{background:#fee500}
 .challenge{background:linear-gradient(90deg,#ff5a5f,#ff9f43);color:#fff;border-radius:14px;padding:12px 14px;margin:10px 0 14px;font-size:15px;line-height:1.5}.challenge b{font-size:17px}
-:root{--bg:#0c0620;--bg2:#160b33;--card:#1a1038;--card2:#22164a;--ink:#f4f0ff;--muted:#a99fc9;--line:#3a2b6e;--a:#ff3d7f;--b:#22d3ee;--y:#ffd23f;--g:#3ddc84;--soft:#2a1d58;--btn:#ffd23f;--btn-ink:#1a0f00;--px:"Press Start 2P",monospace;--hd:"Jua","Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+:root{--bg:#0d0f14;--bg2:#161a25;--card:#141824;--card2:#181d2a;--ink:#eef0f6;--muted:#8d93a7;--line:#232838;--a:#ff4d6d;--b:#5cc8ff;--y:#ffd23f;--g:#3ddc84;--soft:#1c2131;--btn:#ffd23f;--btn-ink:#1a1300;--px:"Press Start 2P",monospace;--sans:"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;--hd:var(--sans)}
 *{box-sizing:border-box}html{background:var(--bg)}
 main p b,main li b{font-weight:600}
-body{margin:0;word-break:keep-all;color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
-background:radial-gradient(1px 1px at 20% 30%,#fff8 50%,transparent 51%) 0 0/180px 180px,radial-gradient(1px 1px at 70% 80%,#fff6 50%,transparent 51%) 0 0/240px 240px,radial-gradient(1.5px 1.5px at 50% 50%,#ffd23f88 50%,transparent 51%) 0 0/320px 320px,radial-gradient(ellipse at 50% -10%,#3b1a7a 0%,transparent 60%),var(--bg);min-height:100vh}
+body{margin:0;word-break:keep-all;color:var(--ink);font:16px/1.65 var(--sans);background:var(--bg);min-height:100vh}
 [hidden]{display:none!important}
-a{color:var(--b)}.wrap{max-width:760px;margin:0 auto;padding:0 16px}
-header{position:sticky;top:0;z-index:40;background:#0c0620e6;backdrop-filter:blur(8px);border-bottom:2px solid var(--line);box-shadow:0 2px 0 #ff3d7f33}
-header .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:10px}
-.logo{font-family:var(--hd);font-size:28px;text-decoration:none;color:var(--b);letter-spacing:0;line-height:1;text-shadow:0 0 6px #22d3eeaa,0 0 18px #22d3ee55;white-space:nowrap}
-.logo span{font-family:var(--px);font-size:22px;color:var(--a);margin-right:3px;text-shadow:0 0 6px #ff3d7fcc,0 0 20px #ff3d7f88;animation:flick 6s infinite}
-@keyframes flick{0%,92%,96%,100%{opacity:1}94%{opacity:.35}95%{opacity:.9}}
-nav{display:flex;gap:6px}nav a{text-decoration:none;color:var(--ink);font-size:13px;font-weight:700;padding:6px 10px;border:2px solid var(--line);border-radius:8px;background:var(--bg2)}
-nav a:hover{border-color:var(--y);color:var(--y)}
-h1{font-family:var(--hd);font-weight:400;font-size:30px;line-height:1.25;margin:26px 0 8px;color:#fff;text-shadow:0 0 12px #ff3d7f66}
-h2{font-family:var(--hd);font-weight:400;font-size:22px;margin:36px 0 12px;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-h2 small{font-family:-apple-system,"Noto Sans KR",sans-serif;font-size:14px;font-weight:400}
+a{color:var(--b)}.wrap{max-width:760px;margin:0 auto;padding:0 16px}header .wrap,footer .wrap,main.wide{max-width:1240px;padding:0 24px}@media(max-width:600px){header .wrap,footer .wrap,main.wide{padding:0 16px}}
+header{position:sticky;top:0;z-index:40;background:#0d0f14e0;backdrop-filter:blur(12px);border-bottom:1px solid #1c2030}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:10px}
+.logo{font-family:var(--sans);font-weight:900;font-size:25px;text-decoration:none;color:#fff;letter-spacing:-.5px;line-height:1;white-space:nowrap}
+.logo span{font-size:28px;color:var(--a);margin-right:1px}
+nav{display:flex;gap:6px;align-items:center}nav a{text-decoration:none;color:#b3b9cb;font-size:14px;font-weight:600;padding:8px 12px;border:1px solid transparent;border-radius:10px;background:transparent}
+nav a:hover{color:#fff;background:#1a1e2b}
+h1{font-family:var(--hd);font-weight:800;font-size:30px;letter-spacing:-.5px;line-height:1.25;margin:26px 0 8px;color:#fff}
+h2{font-family:var(--hd);font-weight:800;font-size:22px;letter-spacing:-.4px;margin:36px 0 12px;color:#fff;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h2 small{font-family:var(--sans);font-size:14px;font-weight:400}
 .sec{display:flex;align-items:baseline;gap:10px;margin:38px 0 12px}.sec h2{margin:0}
-.tag{font-family:inherit;font-size:12px;font-weight:700;letter-spacing:0;color:var(--y);border:2px solid var(--y);padding:3px 10px;border-radius:999px;vertical-align:middle;text-shadow:0 0 6px #ffd23f88}
+.tag{font-family:inherit;font-size:12px;font-weight:700;letter-spacing:0;color:var(--muted);border:1px solid var(--line);padding:3px 10px;border-radius:999px;vertical-align:middle}
 .lead{color:var(--muted);margin:0 0 16px}.muted{color:var(--muted)}
-/* hero */
-.hero{position:relative;overflow:hidden;margin:20px 0 6px;padding:26px 20px 22px;border-radius:20px;border:3px solid var(--a);background:linear-gradient(180deg,#2a0f55 0%,#130a2e 70%);box-shadow:0 0 0 3px #0c0620,0 0 0 6px var(--b),0 0 34px #ff3d7f55,inset 0 0 40px #ff3d7f22;text-align:center}
-.hero:before{content:"";position:absolute;left:-20%;right:-20%;bottom:-40px;height:120px;background:linear-gradient(transparent 0 0),repeating-linear-gradient(90deg,#22d3ee55 0 2px,transparent 2px 40px),repeating-linear-gradient(0deg,#22d3ee55 0 2px,transparent 2px 20px);transform:perspective(200px) rotateX(55deg);transform-origin:bottom;opacity:.7}
-.hero>*{position:relative}.hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#0000 0 2px,#0000002a 2px 3px)}
-.coin{font-family:var(--hd);font-size:14px;color:var(--y);letter-spacing:.5px;animation:blink 1.1s steps(1) infinite;margin:0 0 12px}
-@keyframes blink{50%{opacity:0}}
-.hero h1{margin:0;font-size:56px;line-height:1;color:#fff;text-shadow:0 0 4px #fff,0 0 14px var(--a),0 0 30px var(--a),4px 4px 0 #22d3ee88}
-.hero h1 b{font-family:var(--px);font-weight:400;font-size:46px;color:var(--y);text-shadow:0 0 6px var(--y),0 0 22px #ff9900,4px 4px 0 #ff3d7f}
-.hero p{margin:14px auto 18px;max-width:440px;color:#dcd3ff;font-size:15px}
+/* hero (2026-12-24 BK A안 게임 스토어형) */
+.hero{position:relative;margin:24px 0 0;border-radius:20px;overflow:hidden;min-height:440px;display:grid;grid-template-columns:1fr 300px;background:#12151d}
+.hero .hbg{position:absolute;inset:0;background-size:cover;background-position:center 35%}
+.hero .hbg:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,12,16,.92) 0%,rgba(10,12,16,.55) 45%,rgba(10,12,16,0) 72%),linear-gradient(0deg,rgba(10,12,16,.7),transparent 40%)}
+.hc{position:relative;padding:44px 48px;display:flex;flex-direction:column;justify-content:flex-end;gap:14px}
+.hchips{display:flex;gap:8px;flex-wrap:wrap}.hchip{font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.14);backdrop-filter:blur(6px);color:#fff}.hchip.new{background:var(--a)}
+.hero h1{margin:0;font-size:64px;font-weight:900;letter-spacing:-2px;line-height:1.05;color:#fff}
+.hero p{margin:0;max-width:460px;color:#d3d7e4;font-size:17px;line-height:1.55}
+.hbtn{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.hside{position:relative;padding:20px 20px 20px 0;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.hmini{display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;background:rgba(14,16,22,.62);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.07);color:#fff;text-decoration:none}
+.hmini:hover{border-color:rgba(255,255,255,.25)}.hmini img{width:96px;height:54px;object-fit:cover;border-radius:9px;flex:none}.hmini b{display:block;font-size:15px;font-weight:700}.hmini small{display:block;color:#9aa0b4;font-size:12px;line-height:1.4;margin-top:2px}
+.hero>*,.codebox>*{min-width:0}@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr);min-height:0;border-radius:16px;margin-top:12px}.hero .hbg{background-position:60% 30%}.hero .hbg:after{background:linear-gradient(0deg,rgba(10,12,16,.96) 32%,rgba(10,12,16,.1) 78%)}
+.hc{padding:190px 18px 16px}.hero h1{font-size:44px}.hero p{font-size:15px}.hbtn .btn{flex:1;justify-content:center;padding:12px 12px;font-size:15px;white-space:nowrap}.hside{flex-direction:row;justify-content:flex-start;overflow-x:auto;padding:0 18px 18px;gap:8px;scrollbar-width:none}.hmini{flex:0 0 auto}.hmini img{width:64px;height:36px}.hmini small{display:none}}
+/* 오늘 띠: 출석·미션·코인 */
+.todaybar{display:grid;grid-template-columns:auto 1fr minmax(220px,320px);gap:20px;align-items:center;margin:16px 0 0;padding:14px 18px;border-radius:16px;background:var(--card);border:1px solid #1e2333}.todaybar:empty{display:none}
+.tb-ck{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:120px}.tb-ck small{color:var(--muted);font-size:12px}.tb-btn{padding:10px 18px;font-size:15px}.tb-ok{color:var(--g);font-weight:800}
+.tb-mis,.tb-coin{color:var(--ink);text-decoration:none;min-width:0}.tb-h{font-weight:700;font-size:15px}.tb-h b{color:var(--y)}.tb-bar{display:block;height:6px;border-radius:99px;background:#232838;margin:7px 0;overflow:hidden}.tb-bar i{display:block;height:100%;background:var(--y);border-radius:99px}
+.tb-l{display:block;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb-mi{margin-right:14px}.tb-l .cb{margin-right:5px;width:16px;height:16px;vertical-align:-3px}
+.tb-coin{border-left:1px solid #232838;padding-left:20px}.tb-coin b{font-size:18px;font-weight:800;color:var(--y);display:flex;align-items:center;gap:6px}.tb-coin small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+@media(max-width:760px){.todaybar{grid-template-columns:auto minmax(0,1fr);gap:12px 14px;padding:12px 14px}.tb-ck{min-width:0}.tb-coin{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid #232838;padding-top:10px;display:flex;align-items:center;gap:10px}.tb-coin small{margin:0}.tb-l{white-space:normal}.tb-mi{display:block;margin:2px 0}}
+/* 오늘의 도전 */
+.secx{display:flex;align-items:baseline;gap:12px;margin:44px 0 16px}.secx h2{margin:0}.secx span{color:#747b90;font-size:14px}.secx a{margin-left:auto;color:#9aa0b4;font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.daily{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.dc{display:flex;gap:14px;align-items:center;padding:12px;border-radius:16px;background:var(--card);border:1px solid #1e2333;color:var(--ink);text-decoration:none;min-width:0}.dc:hover{border-color:#353c52}
+.dc img{width:120px;height:68px;border-radius:10px;object-fit:cover;flex:none}.dc b{display:block;font-size:16px;font-weight:700}.dc .me{color:var(--muted);font-size:13px;margin-top:2px}.dc .top{margin-left:auto;text-align:right;flex:none}.dc .top em{font-style:normal;font-weight:900;font-size:19px;color:var(--y);display:block;line-height:1.2}.dc .top small{color:#6d7488;font-size:12px}.dc .top em.none{color:var(--muted);font-size:15px;font-weight:700}
+@media(max-width:760px){.daily{grid-template-columns:1fr;gap:10px}.dc img{width:88px;height:50px}.secx span{display:none}.secx{margin-top:34px}}
+.gtabs{display:flex;gap:8px;margin:0 0 18px;overflow-x:auto;scrollbar-width:none}.gtabs button{font:inherit;font-size:14px;font-weight:700;white-space:nowrap;padding:8px 16px;border-radius:999px;background:var(--bg2);color:#9aa0b4;border:1px solid var(--line);cursor:pointer}.gtabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
 .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.big,.btn{display:inline-block;font:inherit;font-family:var(--hd);font-size:18px;font-weight:400;text-decoration:none;border:0;border-radius:12px;padding:12px 20px 10px;background:var(--btn);color:var(--btn-ink);cursor:pointer;box-shadow:0 5px 0 #b8860b,0 0 18px #ffd23f55;transition:transform .08s,box-shadow .08s}
-.big:active,.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #b8860b}
-.btn.ghost{background:transparent;color:var(--b);border:2px solid var(--b);box-shadow:0 4px 0 #0e7490,0 0 14px #22d3ee44}
-.ticker{overflow:hidden;white-space:nowrap;border:2px solid var(--line);border-radius:999px;background:#0c062099;margin:18px -4px 0;padding:7px 0;font-size:13px;color:var(--y)}
-.ticker div{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}.ticker i{font-style:normal;color:var(--a);margin:0 14px}
-@keyframes tick{to{transform:translateX(-100%)}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}.ticker div{padding-left:0}}
-/* game cabinets */
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.grid a{--c:var(--b);position:relative;display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--card);border:3px solid var(--c);border-radius:16px 16px 10px 10px;padding:0;overflow:hidden;box-shadow:0 6px 0 #00000088,0 0 16px color-mix(in srgb,var(--c) 35%,transparent);transition:transform .12s,box-shadow .12s}
-.grid a:hover{transform:translateY(-4px);box-shadow:0 10px 0 #00000088,0 0 28px color-mix(in srgb,var(--c) 60%,transparent)}
-.ui-i{vertical-align:-.32em;flex:none}.ui-p{vertical-align:-.12em}.grid a .scr.pic{overflow:hidden}.grid a .scr.pic img{width:100%;height:100%;object-fit:cover;display:block}.grid a .scr{display:flex;align-items:center;justify-content:center;height:92px;margin:10px 10px 0;border-radius:10px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 45%,#0c0620),#0a0518 75%);border:2px solid color-mix(in srgb,var(--c) 35%,#0c0620);box-shadow:inset 0 0 18px #0009}
-.ic{font-size:44px;display:block;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 70%,transparent))}
-.grid a b{display:block;font-family:var(--hd);font-weight:400;font-size:19px;line-height:1.25;margin:10px 12px 2px;color:#fff}
-.grid a small{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin:0 12px;flex:1}
-.grid a .play{display:flex;justify-content:space-between;align-items:center;margin:12px 0 0;padding:8px 12px;background:var(--c);color:#0c0620;font-family:var(--hd);font-size:15px;line-height:1.2}
-.genre{font-family:var(--hd);font-weight:400;font-size:20px;margin:22px 0 10px;color:var(--y)}
-.grid a .rk{position:absolute;top:14px;right:14px;font-family:var(--hd);font-size:12px;line-height:1.2;background:var(--y);color:#1a0f00;padding:3px 9px;border-radius:999px;box-shadow:0 0 8px #ffd23f99}
+.big,.btn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-family:var(--hd);font-size:17px;font-weight:800;text-decoration:none;border:0;border-radius:14px;padding:13px 24px;background:var(--btn);color:var(--btn-ink);cursor:pointer;transition:transform .08s,filter .12s}.big:hover,.btn:hover{filter:brightness(1.06)}
+.big:active,.btn:active{transform:translateY(2px)}
+.btn.ghost{background:rgba(255,255,255,.12);color:#fff;backdrop-filter:blur(6px)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+/* game cards (2026-12-24 A안: 큰 게임 사진 + 아래 이름, 색 테두리 없음) */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px 16px}
+.grid a{position:relative;display:flex;flex-direction:column;text-decoration:none;color:var(--ink);min-width:0}
+.ui-i{vertical-align:-.32em;flex:none}.ui-p{vertical-align:-.12em}
+.grid a .scr{display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#232a3d,#12151d 75%);transition:transform .15s,box-shadow .15s}
+.grid a:hover .scr{transform:translateY(-3px);box-shadow:0 10px 24px #0008}
+.grid a .scr.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.ic{font-size:44px;display:block}
+.grid a b{display:block;font-family:var(--hd);font-weight:700;font-size:16px;line-height:1.3;margin:10px 0 2px;color:#fff}
+.grid a small{display:block;color:#80879b;font-size:13px;line-height:1.45}
+.grid a .play{display:none}
+.genre{font-family:var(--hd);font-weight:800;font-size:19px;margin:30px 0 14px;color:#fff}
+.grid a .rk{position:absolute;top:9px;left:9px;z-index:1;font-family:var(--sans);font-size:12px;font-weight:800;line-height:1.2;background:rgba(10,12,16,.78);color:var(--y);padding:4px 9px;border-radius:999px;backdrop-filter:blur(4px)}
+@media(max-width:600px){.grid{grid-template-columns:1fr 1fr;gap:16px 12px}.grid a b{font-size:15px}.grid a small{font-size:12px}}
 /* balance cards */
-.codebox form{display:flex;gap:8px;margin-top:6px}.codebox input{flex:1;min-width:0;font:inherit;font-size:18px;letter-spacing:2px;text-transform:uppercase;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink)}.codebox h2{margin:0 0 4px}
-.q,.card{background:linear-gradient(180deg,var(--card2),var(--card));border:2px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 6px 0 #00000066}
-.q .no{font-family:var(--hd);font-size:15px;color:var(--y);text-shadow:0 0 6px #ffd23f66}
+.codebox form{display:flex;gap:8px;margin-top:6px}.codebox input{flex:1;min-width:0;font:inherit;font-size:17px;letter-spacing:2px;text-transform:uppercase;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink)}.codebox h2{margin:0 0 4px;font-size:18px}.codebox .btn{padding:10px 20px}main.wide>.codebox{margin-top:32px;display:grid;grid-template-columns:auto 1fr minmax(260px,420px);align-items:center;gap:6px 20px;padding:16px 20px}main.wide>.codebox h2,main.wide>.codebox p{margin:0}main.wide>.codebox form{margin:0}main.wide>.codebox #ccm{grid-column:1/-1}main.wide>.codebox #ccm:empty{display:none}@media(max-width:760px){main.wide>.codebox{grid-template-columns:minmax(0,1fr)}}
+.q,.card{background:var(--card);border:1px solid #1e2333;border-radius:18px;padding:18px;margin:14px 0}
+.q .no{font-family:var(--hd);font-weight:800;font-size:15px;color:var(--y)}
 .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:stretch;margin:12px 0}
-.vs button{font:inherit;font-family:var(--hd);font-size:18px;font-weight:400;line-height:1.35;border:3px solid;border-radius:14px;padding:16px 10px;cursor:pointer;min-height:92px;position:relative;overflow:hidden;color:#fff;transition:transform .08s,box-shadow .12s}
-.vs button.a{border-color:var(--a);background:linear-gradient(180deg,#ff3d7f33,#ff3d7f12);box-shadow:0 5px 0 #8a1240,0 0 14px #ff3d7f33}
-.vs button.b{border-color:var(--b);background:linear-gradient(180deg,#22d3ee33,#22d3ee12);box-shadow:0 5px 0 #0e6474,0 0 14px #22d3ee33}
+.vs button{font:inherit;font-family:var(--hd);font-size:18px;font-weight:700;line-height:1.35;border:2px solid;border-radius:14px;padding:16px 10px;cursor:pointer;min-height:92px;position:relative;overflow:hidden;color:#fff;transition:transform .08s,box-shadow .12s}
+.vs button.a{border-color:#ff4d6d88;background:#ff4d6d14}
+.vs button.b{border-color:#5cc8ff88;background:#5cc8ff14}
 .vs button:hover{transform:translateY(-2px)}.vs button:active{transform:translateY(3px)}
-.vs button.a:hover,.vs button.a.mine{box-shadow:0 5px 0 #8a1240,0 0 26px #ff3d7f99;background:#ff3d7f44}
-.vs button.b:hover,.vs button.b.mine{box-shadow:0 5px 0 #0e6474,0 0 26px #22d3ee99;background:#22d3ee44}
+.vs button.a:hover,.vs button.a.mine{border-color:var(--a);background:#ff4d6d33}
+.vs button.b:hover,.vs button.b.mine{border-color:var(--b);background:#5cc8ff33}
 .vs button.mine:after{content:"내 선택";position:absolute;top:4px;left:50%;transform:translateX(-50%);font-family:var(--hd);font-size:12px;line-height:1.2;white-space:nowrap;color:var(--y)}
-.vs .x{align-self:center;font-family:var(--hd);font-size:20px;color:var(--y);text-shadow:0 0 8px #ffd23f,2px 2px 0 #ff3d7f}
-.bar{display:none;height:14px;border-radius:4px;background:var(--b);overflow:hidden;margin-top:6px;border:2px solid #000;box-shadow:0 0 12px #22d3ee55}.bar i{display:block;height:100%;background:var(--a);transition:width .6s cubic-bezier(.2,.9,.3,1.2)}
+.vs .x{align-self:center;font-family:var(--hd);font-weight:900;font-size:18px;color:var(--muted)}
+.bar{display:none;height:12px;border-radius:999px;background:var(--b);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--a);transition:width .6s cubic-bezier(.2,.9,.3,1.2)}
 .done .bar{display:block}.pct{display:none;justify-content:space-between;font-family:var(--hd);font-size:16px;margin-top:8px}.done .pct{display:flex}.pct .pa{color:var(--a)}.pct .pb{color:var(--b)}
 .note{color:var(--muted);font-size:14px;margin:10px 0 0}.re{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.re button,.share{font:inherit;font-size:14px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.re button,.share{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
 .re button:hover,.share:hover{border-color:var(--y)}
 .more{display:inline-block;margin:6px 0 0;font-weight:700;color:var(--b);text-decoration:none}
 /* ads & stats */
@@ -168,10 +186,10 @@ input.ans:focus{outline:none;box-shadow:0 0 0 3px #22d3ee55}
 .spot{display:grid;grid-template-columns:1fr;gap:10px;margin:10px 0}@media(min-width:700px){.spot{grid-template-columns:1fr 1fr}}
 .spot svg{border-radius:10px;border:2px solid #000}
 ul.list{padding-left:20px}ul.list li{margin:5px 0}ul.list li::marker{color:var(--a)}ol.list li::marker{font-family:var(--hd);font-size:15px;color:var(--y)}
-canvas{box-shadow:0 0 0 2px #000,0 0 18px #22d3ee44}
-footer{margin-top:56px;padding:24px 0 30px;border-top:2px solid var(--line);background:#07031399;color:var(--muted);font-size:13px}footer a{display:inline-block;margin:0 14px 6px 0;color:var(--ink)}@media (max-width:360px){header .wrap{height:auto;min-height:60px;padding-top:6px;padding-bottom:6px}nav{flex-wrap:wrap;row-gap:4px;justify-content:flex-end}}
-footer .gameover{font-family:var(--hd);font-size:14px;color:var(--a);letter-spacing:.5px;margin:0 0 12px}
-@media (max-width:420px){.logo{font-size:24px}.logo span{font-size:18px}nav a{padding:5px 7px;font-size:12px}.hero h1{font-size:46px}.hero h1 b{font-size:38px}.vs button{font-size:16px}.grid{grid-template-columns:1fr 1fr;gap:10px}.grid a .scr{height:76px}.ic{font-size:38px}.grid a b{font-size:17px}}
+canvas{box-shadow:0 0 0 1px #000}
+footer{margin-top:64px;padding:28px 0 34px;border-top:1px solid #1c2030;background:#0a0c10;color:var(--muted);font-size:13px}footer a{display:inline-block;margin:0 14px 6px 0;color:var(--ink)}@media (max-width:360px){header .wrap{height:auto;min-height:60px;padding-top:6px;padding-bottom:6px}nav{flex-wrap:wrap;row-gap:4px;justify-content:flex-end}}
+footer .gameover{font-family:var(--sans);font-weight:900;font-size:18px;color:#fff;margin:0 0 12px}footer .gameover span{color:var(--a)}
+@media (max-width:420px){.logo{font-size:24px}.logo span{font-size:18px}nav a{padding:5px 7px;font-size:12px}.vs button{font-size:16px}}
 """
 
 VOTE_JS = """
@@ -374,7 +392,7 @@ GUIDE_CSS = (".rk-i{display:none}@media (max-width:420px){.rk-i{display:inline}.
              ".gtip{border-left:4px solid var(--y);background:#ffd23f12;border-radius:8px;padding:10px 12px;margin:12px 0;line-height:1.7}"
              ".gtw{overflow-x:auto;margin:12px 0}.gt{border-collapse:collapse;width:100%;font-size:14px}.gt th,.gt td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}.gt th{background:var(--bg2);color:var(--y);white-space:nowrap}"
              ".gplay{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:16px 0}.glist{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:0;list-style:none}"
-             ".glist a{display:block;height:100%;text-decoration:none;color:var(--ink);background:var(--bg2);border:2px solid var(--line);border-radius:12px;padding:12px 14px}.glist a:hover{border-color:var(--y)}"
+             ".glist a{display:block;height:100%;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid #1e2333;border-radius:14px;padding:14px 16px}.glist a:hover{border-color:#353c52}"
              ".glist b{display:block;margin-bottom:4px}.glist small{color:var(--muted);line-height:1.5;display:block}.gcard{display:block;text-decoration:none;color:var(--ink);background:var(--bg2);border:2px solid var(--y);border-radius:12px;padding:12px 14px;margin:18px 0}.gcard b{color:var(--y)}")
 
 
@@ -472,10 +490,93 @@ def _card_pic(g: dict) -> str:
 
 
 def _grid(games: list[dict]) -> str:
-    colors = ["#ff3d7f", "#22d3ee", "#ffd23f", "#3ddc84", "#b06bff", "#ff8a3d"]
-    cards = "".join(f'<a href="/games/{g["slug"]}" style="--c:{colors[i % len(colors)]}">{"<span class=rk>RANK</span>" if g.get("ranked") else "<span class=rk style=background:#ffd23f;color:#000>BETA</span>" if g.get("beta") else ""}<span class="scr{" pic" if _card_img(g["slug"]) else ""}">{_card_pic(g)}</span><b>{esc(g["name"])}</b><small>{esc(g["short"])}</small><span class="play"><span>PLAY</span><span>▶</span></span></a>' for i, g in enumerate(games))
+    cards = "".join(f'<a href="/games/{g["slug"]}">{"<span class=rk>순위전</span>" if g.get("ranked") else "<span class=rk>체험판</span>" if g.get("beta") else ""}<span class="scr{" pic" if _card_img(g["slug"]) else ""}">{_card_pic(g)}</span><b>{esc(g["name"])}</b><small>{esc(g["short"])}</small><span class="play"><span>PLAY</span><span>▶</span></span></a>' for i, g in enumerate(games))
     return f'<div class="grid">{cards}</div>'
 
+
+
+def _hero_img(slug: str) -> str:
+    """첫 화면 큰 그림: 게임별 key 그림(img/<slug>-key.jpg)이 있으면 그것, 없으면 포스터·게임판 사진."""
+    rel = f"img/{slug}-key.jpg"
+    if (HERE / "static" / rel).is_file():
+        return f"/{rel}?v={static_ver(rel)}"
+    return _card_img(slug)
+
+
+def home_hero(cfg: dict, listed: list[dict]) -> str:
+    """홈 맨 위 대표 게임(2026-12-24 BK A안). config.json "featured": 첫 번째가 큰 그림, 나머지는 옆 목록.
+    글은 config 의 hero 문장 → 없으면 meta.json short. 목록에 없는 게임(내린·숨긴)은 건너뛴다."""
+    by = {g["slug"]: g for g in listed}
+    feat = [f for f in cfg.get("featured", []) if f.get("slug") in by and _hero_img(f["slug"])]
+    if not feat:
+        feat = [{"slug": g["slug"]} for g in listed if _hero_img(g["slug"])][:4]
+    if not feat:
+        return ""
+    f0, g0 = feat[0], by[feat[0]["slug"]]
+    chips = "".join(f'<span class="hchip{" new" if i == 0 and f0.get("new") else ""}">{esc(t)}</span>' for i, t in enumerate(f0.get("tags", [])))
+    side = "".join(f'<a class="hmini" href="/games/{f["slug"]}"><img src="{_card_img(f["slug"]) or _hero_img(f["slug"])}" alt="" width="1280" height="720" loading="lazy"><span><b>{esc(by[f["slug"]]["name"])}</b><small>{esc(f.get("text_short") or by[f["slug"]]["short"])}</small></span></a>'
+                   for f in feat[1:4])
+    share = (f'<a class="btn ghost" href="#" data-pre="1" data-u="/games/{g0["slug"]}" data-t="{esc("5락실 " + g0["name"])}" data-d="{esc(g0["short"] + " · 가입 없이 무료, 같이 해 볼래?")}">{UI_ICON["share"]} 친구에게 공유</a>')
+    return (f'<section class="hero"><div class="hbg" style="background-image:url({_hero_img(g0["slug"])})"></div>'
+            f'<div class="hc">{"<div class=hchips>" + chips + "</div>" if chips else ""}<h1>{esc(g0["name"])}</h1><p>{esc(f0.get("text") or g0["short"])}</p>'
+            f'<div class="hbtn"><a class="btn" href="/games/{g0["slug"]}">{UI_ICON["play"]} 바로 플레이</a>{share}</div></div>'
+            f'<div class="hside">{side}</div></section>')
+
+
+
+TODAY_JS = """(function(){var el=document.getElementById('todaybar');if(!el||!window.Bonus)return;
+function d(){var B=window.Bonus,st=B.state(),done=B.done(),m=B.mis(),ks=Object.keys(typeof MIS==='object'?MIS:{}),got=ks.filter(function(k){return m.got&&m.got[k]}).length,c=st.coins,own=st.own||{};
+var nx=null;try{(AVSHOP||[]).forEach(function(a){if(!own['a:'+a[1]]&&!a[3]&&(!nx||a[2]<nx[2]))nx=a})}catch(e){}
+var hint=nx?(c>=nx[2]?'지금 코인으로 '+nx[0]+' 아바타를 살 수 있어요':nx[2]-c+'개만 더 모으면 '+nx[0]+' 아바타'):'코인으로 스킨·이어하기를 살 수 있어요';
+el.innerHTML='<div class="tb-ck">'+(done?'<b class="tb-ok">출석 완료</b><small>연속 '+st.streak+'일</small>':'<button type="button" class="btn tb-btn">오늘 출석하기</button><small>코인 +1</small>')+'</div>'
++'<a class="tb-mis" href="/bonus"><span class="tb-h">오늘의 미션 <b>'+got+'/'+ks.length+'</b></span><span class="tb-bar"><i style="width:'+(ks.length?got/ks.length*100:0)+'%"></i></span><span class="tb-l">'+ks.map(function(k){return '<span class="tb-mi"><i class="cb'+(m.got&&m.got[k]?' on':'')+'"></i>'+MIS[k]+'</span>'}).join('')+'</span></a>'
++'<a class="tb-coin" href="/bonus"><b>'+COINI+' '+c+'</b><small>'+hint+'</small></a>';
+var b=el.querySelector('.tb-btn');if(b)b.onclick=function(){var g=B.checkin();B.toast(g>0?'출석 완료! 코인 +'+g:'코인이 가득 찼어요. 출석 일수는 올라가요!')}}
+d();addEventListener('bonus-save',function(){setTimeout(d,0)})})()"""
+
+
+def today_bar() -> str:
+    """홈 '오늘' 띠(2026-12-24, 코인 순환 계획 스레드 요청): 출석 + 오늘의 미션 진행(MIS 에서 읽음, 글자 고정 안 함) + 내 코인 + 다음 목표 한 줄."""
+    return '<div class="todaybar" id="todaybar"></div>'
+
+
+DAILY_JS = """(function(){var L=window.DAILY||[],el=document.getElementById('daily');if(!el||!L.length)return;
+var K=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),n=Math.floor(Date.parse(K)/864e5),pick=[];
+for(var i=0;i<Math.min(3,L.length);i++)pick.push(L[(n+i*Math.max(1,Math.floor(L.length/3)))%L.length]);
+var me='';try{me=(window.Profile&&Profile.nick&&Profile.nick())||localStorage.getItem('nr_nick')||''}catch(e){}
+el.innerHTML=pick.map(function(g,i){return '<a class="dc" href="/games/'+g.s+'"><img src="'+g.i+'" alt="" width="1280" height="720" loading="lazy"><span><b>'+g.n+'</b><span class="me" id="dm'+i+'">오늘 판 도전하기</span></span><span class="top"><em id="dt'+i+'">-</em><small>오늘 1위</small></span></a>'}).join('');
+pick.forEach(function(g,i){fetch('/api/score?game='+g.s+'&day='+K).then(function(r){return r.json()}).then(function(r){if(!Array.isArray(r))return;
+var t=document.getElementById('dt'+i),m=document.getElementById('dm'+i);if(!r.length){t.textContent='비어 있음';t.className='none';m.textContent='첫 1위가 되어 보세요';return}
+t.textContent=r[0].score.toLocaleString()+'점';var k=-1;r.forEach(function(x,j){if(k<0&&me&&x.nick===me)k=j});m.textContent=k>=0?'내 순위 '+(k+1)+'위':(r.length+'명 도전 중')}).catch(function(){})})})()"""
+
+
+def daily_box(listed: list[dict]) -> str:
+    """'오늘의 도전' 3칸(2026-12-24 A안). 순위 게임 중 날짜마다 3개를 돌아가며 보여 주고, 1위 점수는 /api/score 실제 기록만(없으면 '비어 있음')."""
+    ranked = [{"s": g["slug"], "n": g["name"], "i": _card_img(g["slug"])} for g in listed if g.get("ranked") and _card_img(g["slug"])]
+    if not ranked:
+        return ""
+    data = json.dumps(ranked, ensure_ascii=False).replace("</", "<\\/")
+    return ('<div class="secx"><h2>오늘의 도전</h2><span>매일 모두 같은 판 · 0시에 새로</span><a href="/rank">순위 전체 보기 ›</a></div>'
+            f'<div class="daily" id="daily"></div><script>window.DAILY={data};{DAILY_JS}</script>')
+
+
+TABS_JS = """(function(){var t=document.getElementById('gtabs');if(!t)return;t.onclick=function(e){var b=e.target.closest('button');if(!b)return;
+t.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});var k=b.dataset.k;
+document.querySelectorAll('#allg>a').forEach(function(a){a.hidden=!(k==='all'||a.dataset.g===k)})}})()"""
+
+
+def tab_grid(games: list[dict]) -> str:
+    """홈 '모든 게임': 장르 단추로 거르는 한 판 목록(2026-12-24 A안). 단추는 화면에서만 거르고 링크·글은 모두 HTML 에 있다."""
+    known = [k for k, _ in GENRES]
+    gk = lambda g: g.get("genre") if g.get("genre") in known else "etc"
+    tabs = [("all", "전체")] + [(k, l.split(" ", 1)[1]) for k, l in GENRES if any(gk(g) == k for g in games)]
+    if any(gk(g) == "etc" for g in games):
+        tabs.append(("etc", "기타"))
+    btn = "".join(f'<button type="button" data-k="{k}"{" class=on" if k == "all" else ""}>{esc(l)}</button>' for k, l in tabs)
+    grid = _grid(games).replace('<div class="grid">', '<div class="grid" id="allg">', 1)
+    for g in games:
+        grid = grid.replace(f'<a href="/games/{g["slug"]}"', f'<a href="/games/{g["slug"]}" data-g="{gk(g)}"', 1)
+    return f'<div class="gtabs" id="gtabs">{btn}</div>{grid}<script>{TABS_JS}</script>'
 
 # 서비스를 종료한 게임(BK 2026-12-13 "아예 오락실에서 삭제"): 게임·공략·그림 파일은 지웠다. 옛 주소 /games/<slug>(.html)·/guide/<slug> 가
 # 404 가 되지 않게 그 자리에 '서비스 종료' 공지 페이지만 만든다. noindex(= 광고 코드 없음, page() 규칙) → 사이트맵·RSS·IndexNow 에 안 들어간다.
@@ -1025,7 +1126,7 @@ BONUS_JS = bonus_data() + BONUS_CODE
 
 BONUS_CSS = """
 .leg{border-color:#ffd23f!important;background:linear-gradient(135deg,#2a1a5a,#123a5a)!important;box-shadow:0 0 12px #ffd23f55}.leg b i{font-style:normal;font-size:.75em;background:#ffd23f;color:#120a2a;border-radius:6px;padding:1px 5px}
-nav a.att{position:relative;color:var(--y);border-color:#ffd23f66;display:flex;align-items:center;gap:4px;background:#ffd23f14}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-5px;right:0;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
+nav a.att{position:relative;color:var(--y);border-color:var(--line);display:flex;align-items:center;gap:5px;background:var(--bg2)}nav a.att em{font-style:normal;color:var(--ink);font-weight:800}@media (max-width:620px){nav a.att em{font-size:0}nav a.att em::after{content:"상점";font-size:12px}}@media (max-width:420px){nav a.att{gap:2px;padding:5px 6px}}nav a.att b{font-weight:800}nav a.att.new::after{content:"";position:absolute;top:-5px;right:0;width:10px;height:10px;border-radius:50%;background:var(--a);box-shadow:0 0 8px var(--a)}
 .bonus-mini{margin:10px 0;padding:10px 12px;border:2px dashed #ffd23f66;border-radius:12px;background:#ffd23f0d;font-size:14px;line-height:1.6}.bonus-mini:empty{display:none}.bonus-mini small{color:var(--muted)}
 .bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:5px 12px;border-radius:9px;border:0;background:var(--y);color:#1a0f00;cursor:pointer;box-shadow:0 3px 0 #b8860b}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);vertical-align:-2px}
@@ -1466,7 +1567,7 @@ PROFILE_BODY = """<h1>👤 내 프로필</h1><p class="lead">가입 없이 별�
 <h2>알아 두세요</h2><ul class="list"><li>이메일·전화번호·이름 같은 개인정보는 받지 않아요. 서버에는 별명, 아바타, 코인·스킨·출석 기록과 복구 코드를 알아볼 수 없게 바꾼 값(해시)만 저장돼요.</li><li>복구 코드가 곧 열쇠예요. 잃어버리면 다시 찾을 방법이 없고, 남이 알면 내 기록을 불러갈 수 있어요.</li><li>틀린 코드를 하루 10번 넘게 넣으면 그날은 더 넣을 수 없어요.</li><li>별명은 한글·영문·숫자 2~10자. 욕설, 운영자 사칭 단어는 쓸 수 없어요.</li><li>1년 동안 한 번도 쓰지 않은 프로필은 자동으로 지워져요. 언제든 위 '서버의 내 프로필 삭제'로 직접 지울 수 있어요.</li></ul>"""
 
 PROFILE_CSS = """
-nav a.me{display:flex;align-items:center;gap:4px;max-width:150px;border-color:#ff3d7f88}nav a.me i{font-style:normal}nav a.me b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav a.me.new{color:#fff;background:#ff3d7f33;border-color:var(--a);box-shadow:0 0 10px #ff3d7f66}
+nav a.me{display:flex;align-items:center;gap:5px;max-width:150px;border-color:var(--line);background:var(--bg2);color:#fff}nav a.me i{font-style:normal}nav a.me b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}nav a.me.new{color:#fff;background:var(--a);border-color:var(--a)}
 @media (max-width:620px){nav a.me b{display:none}nav a.me.new b{display:inline}nav a.me.new b{font-size:0}nav a.me.new b::after{content:'프로필';font-size:12px}}@media (max-width:420px){nav .hs{display:none}nav{gap:4px}}nav a{white-space:nowrap}@media (min-width:421px) and (max-width:540px){.rk-i{display:inline}.rk-t{display:none}nav{gap:4px!important}nav a{padding:5px 7px!important;font-size:12px}nav a.att{gap:2px;padding:5px 6px!important}}@media (max-width:380px){nav a{padding:5px 5px!important;font-size:12px!important}.logo{font-size:21px!important}.logo span{font-size:16px!important}header .wrap{gap:6px}nav{gap:3px}}
 /* 머리띠 누름 영역(12/15): 보이는 알약은 그대로 두고 ::before 로 높이 44px, 알약 폭은 44px 이상. 좁은 폭은 '상점'·'프로필' 글자를 빼서 한 줄에(뜻은 aria-label·🪙·👤 로) */
 header .logo,nav a{position:relative}header .logo::before,nav a::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;margin-top:-22px}header .logo{display:inline-block;min-width:44px}nav a{min-width:44px;text-align:center;justify-content:center}
@@ -1591,7 +1692,7 @@ def no_ads(path: str) -> bool:
     return path in NO_ADS_PATHS or path.startswith("q/")
 
 
-def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None, og=None):
+def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None, og=None, wide=False):
     url = cfg["baseUrl"].rstrip("/") + "/" + path
     head = ""
     kkey = (os.environ.get("KAKAO_JS_KEY") or cfg.get("kakaoJsKey", "")).strip()
@@ -1621,12 +1722,12 @@ def page(cfg, *, path, title, desc, body, script="", noindex=False, jsonld=None,
         script += ADFIT_JS
     return f"""<!doctype html><html lang="ko"><head><meta charset="utf-8">{verify}<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}"><link rel="canonical" href="{esc(url)}">
-<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(url)}"><meta property="og:site_name" content="{esc(cfg['siteName'])}"><meta property="og:type" content="website"><meta property="og:image" content="{esc(cfg['baseUrl'].rstrip('/'))}/{esc(og or 'og.png')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ko_KR"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0c0620">
+<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:url" content="{esc(url)}"><meta property="og:site_name" content="{esc(cfg['siteName'])}"><meta property="og:type" content="website"><meta property="og:image" content="{esc(cfg['baseUrl'].rstrip('/'))}/{esc(og or 'og.png')}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:locale" content="ko_KR"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0d0f14">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="alternate" type="application/rss+xml" title="{esc(cfg['siteName'])}" href="/feed.xml">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Press+Start+2P&display=swap"><style>{CSS}{GUIDE_CSS}{BONUS_CSS}{PROFILE_CSS}{ADMIN_CSS if path == 'admin' else ''}{BOARD_CSS if path in ('board', 'admin') else ''}</style>{head}</head><body>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="/fonts/pretendard/pretendard.css"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&family=Press+Start+2P&display=swap"><style>{CSS}{GUIDE_CSS}{BONUS_CSS}{PROFILE_CSS}{ADMIN_CSS if path == 'admin' else ''}{BOARD_CSS if path in ('board', 'admin') else ''}</style>{head}</head><body>
 <header><div class="wrap"><a class="logo" href="/"><span>5</span>락실</a><nav><a href="/games">게임</a><a href="/guide">공략</a><a href="/archive" aria-label="밸런스게임"><span class="rk-i">{UI_ICON['scale']}</span><span class="rk-t">밸런스<span class="hs">게임</span></span></a><a href="/rank" aria-label="순위"><span class="rk-i">{UI_ICON['trophy']}</span><span class="rk-t">순위</span></a><a class="me" href="/profile" aria-label="내 프로필"><i>{UI_ICON['person']}</i><b>프로필 만들기</b></a><a class="att" href="/bonus" aria-label="출석체크·코인 상점, 보유 코인"><em>출석·상점</em>{UI_ICON['coin']}<b>0</b></a></nav></div></header>
-<main class="wrap">{body}</main>
-<footer><div class="wrap"><p class="gameover">GAME OVER? CONTINUE ▶</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
+<main class="wrap{" wide" if wide else ""}">{body}</main>
+<footer><div class="wrap"><p class="gameover"><span>5</span>락실</p><a href="/about">소개</a><a href="/board">게시판</a><a href="/contact">문의</a><a href="/terms">이용약관</a><a href="/privacy">개인정보처리방침</a>{yt_foot}<p>투표는 익명입니다. 이름·로그인 없이 참여하며, 개인을 알아볼 수 있는 정보는 저장하지 않습니다.</p></div></footer>
 <script>{SHARE_JS}{bonus_data(DOWN_NOW) + BONUS_CODE if DOWN_NOW else BONUS_JS}{PROFILE_JS}{script}</script><script>var VH={json.dumps(urlparse(cfg["baseUrl"]).hostname)};{VISIT_JS}{SRC_JS}{GAMEPLAY_JS}</script>{kakao}</body></html>"""
 
 
@@ -1672,8 +1773,8 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     rpt = [s for s in sums.values() if s["t"] >= REPORT_MIN]
     has_report = len(rpt) >= REPORT_NEED
 
-    def write(path, title, desc, body, script="", noindex=False, jsonld=None, og=None):
-        (out / f"{path or 'index'}.html").write_text(page(cfg, path=path, title=title, desc=desc, body=body, script=script, noindex=noindex, jsonld=jsonld, og=og), encoding="utf-8")
+    def write(path, title, desc, body, script="", noindex=False, jsonld=None, og=None, wide=False):
+        (out / f"{path or 'index'}.html").write_text(page(cfg, path=path, title=title, desc=desc, body=body, script=script, noindex=noindex, jsonld=jsonld, og=og, wide=wide), encoding="utf-8")
         if not noindex:
             pages.append(path)
 
@@ -1705,16 +1806,13 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     games_by = {g["slug"]: g for g in allgames}
     gguide = {x["game"]: x for x in guides if x.get("game")}
     write("", f"{cfg['siteName']} | 설치 없는 무료 웹게임·미니게임·밸런스게임", cfg["description"],
-          f"<div class=\"hero\"><p class=\"coin\">INSERT COIN ▶ PRESS START</p><h1><b>5</b>락실</h1><p>{esc(cfg['tagline'])}</p>"
-          f"<div class=\"cta\"><a class=\"btn\" href=\"#games\">{UI_ICON['play']} 게임 고르기</a><a class=\"btn ghost\" href=\"#vs\">{UI_ICON['scale']} 밸런스게임 투표</a><a class=\"btn ghost\" href=\"#\" data-pre=\"1\" data-u=\"/\" data-t=\"5락실 - 가입 없는 무료 오락실\" data-d=\"매일 새 판 미니게임·밸런스게임, 같이 해 볼래?\">{UI_ICON['share']} 친구에게 공유</a></div>"
-          f"<div class=\"ticker\" aria-hidden=\"true\"><div>" + "".join(f"{g.get('icon', '🎮')} {esc(g['name'])}<i>★</i>" for g in listed) + "매일 0시 새 판<i>★</i>가입 없이 바로 플레이</div></div></div>"
+          home_hero(cfg, listed) + today_bar() + daily_box(listed)
           + code_box() +
-          f"<div class=\"sec\" id=\"games\"><h2>🕹️ 오늘의 기계</h2><span class=\"tag\">SELECT GAME</span></div>{trial}{grid}"
+          f"<div class=\"secx\" id=\"games\"><h2>모든 게임</h2><span>{len(listed)}개 · 설치 없이 바로</span><a href=\"/games\">게임 목록 ›</a></div>{trial}{tab_grid(listed)}"
           "<!--AD-->"
-          + (f"<div class=\"sec\" id=\"guides\"><h2>📖 공략·가이드</h2><span class=\"tag\">GUIDE</span></div>{guide_cards(guides[:4], games_by)}<p><a href=\"/guide\">공략 전체 보기 →</a></p>" if guides else "") +
-          f"<div class=\"sec\" id=\"vs\"><h2>⚖️ 오늘의 밸런스게임 <small class=\"muted\">{d.month}월 {d.day}일</small></h2><span class=\"tag\">VS</span></div>{cards}{yt_box(cfg)}"
-          f"<p><a href=\"/archive\">지난 밸런스게임 전체 보기 →</a></p>", VOTE_JS,
-          jsonld=[{"@context": "https://schema.org", "@type": "WebSite", "name": cfg["siteName"], "alternateName": "오락실", "url": cfg["baseUrl"].rstrip("/") + "/"}])
+          + (f"<div class=\"secx\" id=\"guides\"><h2>공략·가이드</h2><span>규칙과 잘하는 요령</span><a href=\"/guide\">공략 전체 보기 ›</a></div>{guide_cards(guides[:4], games_by)}" if guides else "") +
+          f"<div class=\"secx\" id=\"vs\"><h2>오늘의 밸런스게임</h2><span>{d.month}월 {d.day}일 · 하나만 고르면 결과가 보여요</span><a href=\"/archive\">지난 질문 ›</a></div>{cards}{yt_box(cfg)}", VOTE_JS + "var COINI=" + json.dumps(UI_ICON["coin"]) + ";" + TODAY_JS,
+          jsonld=[{"@context": "https://schema.org", "@type": "WebSite", "name": cfg["siteName"], "alternateName": "오락실", "url": cfg["baseUrl"].rstrip("/") + "/"}], wide=True)
 
     for i, q in enumerate(qs):
         title = f"{q['a']} vs {q['b']} | 밸런스게임"
@@ -1741,7 +1839,7 @@ def build(out: Path, upto: date | None = None, stats: dict | None = None, cfg: d
     # 2026-12-15 검색 노출: 게임 목록 제목을 사람들이 치는 말('무료 웹게임', '브라우저 게임')로, 목록 아래에 장르별 고르는 법 글(GAMES_PICK_HTML)
     write("games", f"무료 웹게임 모음 - 설치 없이 바로 하는 브라우저 미니게임 | {cfg['siteName']}",
           "설치·가입 없이 브라우저에서 바로 하는 무료 웹게임 모음. 3D 총싸움(FPS), 액션 RPG, 우주 슈팅, 자동 공격 생존 게임부터 탑쌓기·틀린그림찾기·초성 퀴즈·숫자 퍼즐·반응속도 테스트까지 PC와 휴대폰에서 모두 됩니다.",
-          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. 🏆 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{games_pick(listed)}{_guide_list(games, gguide)}")
+          f"<h1>무료 웹게임 모음</h1><p class=\"lead\">설치도 가입도 없이 브라우저에서 바로. 🏆 표시가 있는 게임은 매일 모두 같은 판으로 도전 순위를 겨뤄요.</p>{trial}{grid}{games_pick(listed)}{_guide_list(games, gguide)}", wide=True)
 
     inject = {
         "WORDS": json.loads((HERE / "data" / "chosung_words.json").read_text(encoding="utf-8")),

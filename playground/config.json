@@ -14,5 +14,29 @@
   "googleSiteVerification": "",
   "naverSiteVerification": [
     "e14062476a3ba93099b3e61333c10a9da550c16e"
+  ],
+  "featured": [
+    {
+      "slug": "eightsome",
+      "new": true,
+      "tags": [
+        "새 게임",
+        "3D 배틀로얄",
+        "설치 없음"
+      ],
+      "text": "밀물이 차오르는 섬에서 8명이 겨루는 총싸움. 혼자 봇과, 또는 친구와 방 코드로."
+    },
+    {
+      "slug": "duel",
+      "text_short": "1대1·2대2 3D 총싸움"
+    },
+    {
+      "slug": "raid",
+      "text_short": "5개 직업 횡스크롤 액션 RPG"
+    },
+    {
+      "slug": "mongle",
+      "text_short": "몽글이 키우는 느긋한 게임"
+    }
   ]
 }
