@@ -33,6 +33,12 @@ await hit("k=iperf&dv=m&cl=mid&gm=i&q=a9&e=r&fa=45&fl=30");             // 없�
 await hit("k=iperf&dv=m&cl=mid&gm=i&q=a2&e=r&fa=47&fl=30");             // 구간이 아닌 숫자(평균)는 그 줄만 버림
 await hit("k=iperf&dv=m&cl=mid&gm=i&q=a2&e=r&fa=45&fl=30", "https://evil.example");
 await hit("k=iperf&dv=m&cl=mid&gm=i&q=a2&e=r&fa=45&fl=30", null, "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)");
+await hit("k=iperf&dv=m&cl=hi&gm=t&q=a2&e=r&fa=55&fl=45&fm=1");          // 가장 길게 굳은 한 장
+await hit("k=iperf&dv=m&cl=hi&gm=t&q=a2&e=r&fa=55&fl=45&fm=7");          // 없는 구간은 그 줄만 버림
+await hit("k=iev&dv=d&cl=norm&gm=i&q=a0&e=11&x=dead&b=now");             // 열한 판 넘게 하다 굳은 채 끝남
+await hit("k=iev&dv=d&cl=norm&gm=i&q=a0&e=2&x=rz&b=stall");
+await hit("k=iev&dv=d&cl=norm&gm=i&q=a0&e=2&x=rz&b=<script>");
+await hit("k=iev&dv=d&cl=norm&gm=i&q=a0&e=7&x=gl&b=1");
 out.rows = sq.prepare("SELECT dv, cl, gm, q, e, kind, b, n FROM isle_perf ORDER BY dv, cl, gm, q, e, kind, b").all();
 out.cols = sq.prepare("PRAGMA table_info(isle_perf)").all().map((c) => c.name);
 console.log(JSON.stringify(out));
@@ -60,6 +66,11 @@ class IslePerfCounter(unittest.TestCase):
         self.assertEqual(rows, {
             ("d", "norm", "t", "u0", "r", "avg", "55"): 1,
             ("d", "norm", "t", "u0", "r", "low", "55"): 1,
+            ("d", "norm", "i", "a0", "11", "dead", "now"): 1,
+            ("d", "norm", "i", "a0", "2", "rz", "stall"): 1,
+            ("m", "hi", "t", "a2", "r", "avg", "55"): 2,
+            ("m", "hi", "t", "a2", "r", "low", "45"): 2,
+            ("m", "hi", "t", "a2", "r", "hit", "1"): 1,
             ("m", "lo4", "i", "a4c", "r", "avg", "20"): 2,
             ("m", "lo4", "i", "a4c", "r", "low", "lt20"): 2,
             ("m", "mid", "d", "a2", "q", "avg", "45"): 1,
@@ -87,6 +98,12 @@ class IslePerfClient(unittest.TestCase):
         self.assertEqual(cls, set(srv.group(1).split("|")))
         bk = re.search(r"function pfBk\(f\) \{(.*?)\}", self.js)
         self.assertEqual(set(re.findall(r'"([a-z0-9]+)"', bk.group(1))), {"lt20", "20", "30", "45", "55"})
+
+    def test_freeze_values_match_server(self):
+        srv = re.search(r"\(rz-\(([a-z|]+)\)", self.fn).group(1).split("|")
+        used = set(re.findall(r'selfRestart\("([a-z]+)"', self.js)) - {"fresh"}
+        self.assertEqual(used, set(srv))
+        self.assertIn("navigator.webdriver", re.search(r"function pfEvent\(.*?\n  \}", self.js, re.S).group(0))
 
     def test_not_sent_from_tests_or_other_hosts(self):
         m = re.search(r"function pfSend\(end\) \{(.*?)\n  \}", self.js, re.S)

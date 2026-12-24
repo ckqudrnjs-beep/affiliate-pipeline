@@ -369,7 +369,7 @@ ${orig}
   // ───────── 스스로 다시 시작(12/24 BK '열 판쯤 하다 멈춰서 새로고침') ─────────
   // 멈춘 걸 알아채면(그래픽 끊김 4초·로딩에 갇힘·그림 장이 안 넘어감·같은 오류 되풀이) 새로고침 없이 이 창만 다시 열고 하던 모드로 새 판을 이어 감.
   // 혼자 하기는 몇 판마다 '다시 하기'에서 미리 한 번 비움(쌓인 그래픽 메모리·소리를 털어 냄). 다시 연 뒤엔 브라우저가 클릭을 한 번 받아야 마우스·전체 화면을 줌 → 그때까지 판은 멈춰 있음
-  const RZ = { wait: 0, lost: 0, skip: 0, n: 0, gl: 0, ld: 0, raf: 0, err: 0, fr: -1, need: false, done: false, every: +(QS.get("rz") || (QS.get("autostart") === "1" ? 0 : MOBILE ? 10 : 6)) };
+  const RZ = { wait: 0, lost: 0, skip: 0, n: 0, gl: 0, ld: 0, raf: 0, err: 0, fr: -1, stl: 0, tm: -1, need: false, done: false, every: +(QS.get("rz") || (QS.get("autostart") === "1" ? 0 : MOBILE ? 10 : 6)) };
   const RESUME = (() => { try { const j = JSON.parse(sessionStorage.getItem("isleResume") || "null"); sessionStorage.removeItem("isleResume"); return j && Date.now() - j.t < 120000 ? j : null; } catch (e) { return null; } })();
   function selfRestart(why, play) {
     if (RZ.done || (window.ISLE_NET && window.ISLE_NET.active)) return false;
@@ -382,19 +382,25 @@ ${orig}
       }
       sessionStorage.setItem("isleResume", JSON.stringify({ t: now, why, play: !!play && log.length < 3 }));
     } catch (e) { return false; }
-    RZ.done = true; console.warn("[Eightsome] self restart: " + why);
+    RZ.done = true; console.warn("[Eightsome] self restart: " + why); if (why !== "fresh") diagNote("스스로 다시 엶(" + why + ")");
+    if (why !== "fresh") pfEvent("rz", why);
     location.reload();
     return true;
   }
   function rescueTick() {   // 1초마다. 페이지가 굳은 동안은 세지 않으므로 느린 기기를 멈춘 걸로 오해하지 않음
-    if (document.hidden || RZ.done) { RZ.gl = RZ.ld = RZ.raf = 0; return; }
+    if (document.hidden || RZ.done) { RZ.gl = RZ.ld = RZ.raf = RZ.stl = 0; return; }
+    aliveMark(true);
     const solo = !(st && st._daily), lg = $("loading-go");
     RZ.gl = ctxLost ? RZ.gl + 1 : 0;
     RZ.ld = lg && !lg.classList.contains("hidden") && assetsReady && !(RZ.need && started) ? RZ.ld + 1 : 0;
     RZ.raf = started && RZ.fr === rafNo ? RZ.raf + 1 : 0; RZ.fr = rafNo;
+    // 12/24 공개 뒤: 까닭을 모르더라도 '안내 없이 판 시간이 안 가는' 상태면 멈춘 것으로 봄(그림 장은 넘어가는데 판만 선 경우까지). 마우스가 풀림·세로 화면처럼 안내를 띄우고 세운 건 빼고
+    const run = canPause() && !st.paused && RZ.wait < performance.now() && !(lg && !lg.classList.contains("hidden")) && !RZ.need && !(holdOn && !soloHold.blind);
+    RZ.stl = run && RZ.tm === st.time ? RZ.stl + 1 : 0; RZ.tm = st ? st.time : -1;
     if (RZ.gl >= 5) selfRestart("gl", solo);
     else if (RZ.ld >= (LEAN ? 150 : MOBILE ? 90 : 60)) selfRestart("load", solo);
     else if (RZ.raf >= 8 && document.hasFocus()) selfRestart("raf", solo);
+    else if (RZ.stl >= 8) selfRestart("stall", solo);
   }
   function tapToGo() {
     if ($("tap-go")) return;
@@ -408,7 +414,7 @@ ${orig}
     cv._isleCtxHook = 1;
     cv.addEventListener("webglcontextlost", e => {
       e.preventDefault();
-      ctxLost = true; RZ.wait = performance.now() + 45000; RZ.lost++;   // 돌아올 때 그림·재질을 다시 올리느라 몇 초 굳음 → 굳기 전에 안내를 띄움(전엔 말없이 멈춰 보였음)
+      ctxLost = true; RZ.wait = performance.now() + 45000; RZ.lost++; if (started) pfEvent("gl", "1");   // 돌아올 때 그림·재질을 다시 올리느라 몇 초 굳음 → 굳기 전에 안내를 띄움(전엔 말없이 멈춰 보였음)
       if (canPause()) pauseBox("그래픽을 다시 불러오고 있어요. 잠시만요");
       console.warn("[Eightsome] WebGL context lost — stepping down to high quality while keeping match alive");
       Q.ultra = false; Q.ultraSh = false; Q.ultraPref = false;
@@ -464,8 +470,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look19"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look19"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261225_look20"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261225_look20"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -1339,7 +1345,8 @@ vec3 getIBLRadiance(const in vec3 viewDir, const in vec3 normal, const in float 
     document.body.classList.remove("result");
     $("hud").classList.remove("hidden");
     if (MOBILE) $("touch").classList.remove("hidden");
-    started = true; inMatch = true; clearKeys(); grabFocus(); showCanvas(); RZ.n++;
+    if (pvHold) { try { window.__islePreview.close(); } catch (e) {} pvHold = false; const eq = $("equip"); if (eq) eq.classList.add("hidden"); }   // 꾸미기 창을 연 채 판이 시작되면 섬이 안 그려지던 것
+    started = true; inMatch = true; clearKeys(); grabFocus(); showCanvas(); RZ.n++; RZ.stl = 0; try { sessionStorage.setItem("isleNo", matchNo() + 1); } catch (e) {}
     if (!LEAN && warmHold) warmHold = Math.min(warmHold, performance.now() + 10000);   // 25초를 기다리고도 안 끝난 준비 때문에 첫 장면이 더 오래 서 있지 않게
     wSwapT = 0; coachStart();
     if (!MOBILE) {
@@ -6909,6 +6916,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     document.addEventListener("visibilitychange", () => { if (document.hidden) { clearKeys(); if (inMatch && !resultShown) pfSend("q"); } });
     addEventListener("keyup", e => { const code = kc(e.code); if (!code) return; keys[code] = false; if ((code === "Digit3" || code === "KeyG" || code === "Digit4") && fragAim && fragAim.key === code) fragAimEnd(true); });
     const cv = $("c");
+    addEventListener("mousedown", e => { if (!holdOn || MOBILE || !canPause() || document.pointerLockElement || QS.get("autostart") === "1" || (e.target.closest && e.target.closest("#sens-panel, #tap-go, button"))) return; e.preventDefault(); e.stopPropagation(); requestLock(); }, true);   // 멈춤 안내가 떠 있으면 작은 지도 위든 어디든 눌러서 이어 감
     cv.addEventListener("mousedown", e => {
       if (!inMatch) return;
       if (document.pointerLockElement !== cv && QS.get("autostart") !== "1") { requestLock(); return; }
@@ -9301,12 +9309,12 @@ vec3 sbForm(vec3 c, vec3 c0) {
   // ───────── 기기별 속도 기록(12/22 BK '보급형 폰은 어렵겠지') ─────────
   // 한 판에 한 번, 숫자 구간만 보낸다: 기기 종류·기기 급(메모리·코어 구간)·맵·끝난 화질 단계·평균과 느린 1% 프레임 구간. 이름·IP·기기 이름 등 사람을 알아볼 값은 없음.
   // 판 중간에 나간 경우(e=q)도 보낸다(느려서 그만둔 기기가 빠지지 않게). 자동 시험 브라우저·다른 주소에서는 보내지 않음. 게임 계산과 그림에는 영향 없음.
-  function pfReset() { if (PF.h) PF.h.fill(0); PF.n = 0; PF.sum = 0; PF.sent = false; PF.skip = true; }
+  function pfReset() { if (PF.h) PF.h.fill(0); PF.mx = 0; PF.n = 0; PF.sum = 0; PF.sent = false; PF.skip = true; }
   function pfTick(dt) {
     if (!inMatch || frozen || resultShown || document.hidden) { PF.skip = true; return; }
     if (PF.skip) { PF.skip = false; return; }   // 멈췄다 돌아온 첫 장은 길게 재지므로 버림
     if (!PF.h) PF.h = new Uint32Array(126);   // 4ms 칸, 마지막 칸 = 0.5초 이상
-    PF.n++; PF.sum += dt; PF.h[Math.min(125, Math.floor(dt * 250))]++;
+    if (goFrames >= 30) PF.mx = Math.max(PF.mx || 0, lagRaw || dt); PF.n++; PF.sum += dt; PF.h[Math.min(125, Math.floor(dt * 250))]++;
   }
   function pfBk(f) { return f < 20 ? "lt20" : f < 30 ? "20" : f < 45 ? "30" : f < 55 ? "45" : "55"; }
   function pfClass() {
@@ -9321,8 +9329,29 @@ vec3 sbForm(vec3 c, vec3 c0) {
   }
   function pfUrl(end) {
     const s = pfStat(); if (!s || !st) return null;
-    return "/api/skyfunnel?k=iperf&dv=" + (MOBILE ? "m" : "d") + "&cl=" + pfClass() + "&gm=" + (st.duel ? "d" : st.map === "town" ? "t" : "i") + "&q=" + (Q.ultra ? "u" : Q.mode === "auto" ? "a" : "m") + Q.lv + (Q.cap ? "c" : "") + "&e=" + (end === "q" ? "q" : "r") + "&fa=" + pfBk(s.fps) + "&fl=" + pfBk(s.low);
+    return "/api/skyfunnel?k=iperf" + pfWho(st.duel ? "d" : st.map === "town" ? "t" : "i") + "&e=" + (end === "q" ? "q" : "r") + "&fa=" + pfBk(s.fps) + "&fl=" + pfBk(s.low) + "&fm=" + pfHit(PF.mx);
   }
+  const pfWho = gm => "&dv=" + (MOBILE ? "m" : "d") + "&cl=" + pfClass() + "&gm=" + gm + "&q=" + (Q.ultra ? "u" : Q.mode === "auto" ? "a" : "m") + Q.lv + (Q.cap ? "c" : "");
+  function pfHit(s) { return s < 0.25 ? "0" : s < 1 ? "025" : s < 3 ? "1" : "3"; }   // 그 판에서 가장 길게 굳은 한 장(초)
+  // 12/24 공개 뒤 '열 판쯤 하다 멈춤'을 방문자 기기에서 확인: 멈춤이 났다는 사실과 몇 판째였는지만 구간 숫자로 셈(사람을 알아볼 값 없음).
+  // rz = 스스로 다시 연 까닭, gl = 그래픽 끊김, dead = 판을 하던 창이 인사(pagehide) 없이 끝남(굳어서 닫았거나 브라우저가 죽음)
+  const matchNo = () => { try { return +sessionStorage.getItem("isleNo") || 0; } catch (e) { return 0; } };
+  function pfEvent(kind, b, o) {
+    if (navigator.webdriver || location.hostname !== "5raksil.com" || (pfEvent.n = (pfEvent.n || 0) + 1) > 6) return;
+    const no = o ? o.no : matchNo(), gm = o ? o.gm : st ? (st.duel ? "d" : st.map === "town" ? "t" : "i") : "i";
+    try { fetch("/api/skyfunnel?k=iev" + pfWho(gm) + "&e=" + (no < 2 ? "1" : no < 6 ? "2" : no < 11 ? "6" : "11") + "&x=" + kind + "&b=" + b, { method: "POST", keepalive: true }).catch(() => {}); } catch (e) {}
+  }
+  let aliveT = 0;
+  function aliveMark(on) {   // 판을 하는 동안 5초마다 '살아 있음'을 적고, 창을 떠나거나 가리면 지움 → 다음에 켤 때 남아 있으면 굳은 채 끝난 것
+    try {
+      if (!on || !started || !inMatch) { if (aliveT) { aliveT = 0; localStorage.removeItem("isleAlive"); } return; }
+      if (Date.now() - aliveT < 5000) return;
+      aliveT = Date.now(); localStorage.setItem("isleAlive", JSON.stringify({ t: aliveT, no: matchNo(), gm: st && st.duel ? "d" : st && st.map === "town" ? "t" : "i" }));
+    } catch (e) {}
+  }
+  addEventListener("pagehide", () => aliveMark(false));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) aliveMark(false); });
+  setTimeout(() => { try { const o = JSON.parse(localStorage.getItem("isleAlive") || "null"); if (!o || Date.now() - o.t < 7000 || aliveT) return; localStorage.removeItem("isleAlive"); pfEvent("dead", Date.now() - o.t < 180000 ? "now" : "old", o); } catch (e) {} }, 8000);
   function pfSend(end) {
     if (PF.sent || PF.sum < (end === "q" ? 20 : 45) || navigator.webdriver || location.hostname !== "5raksil.com") return;
     const u = pfUrl(end); if (!u) return;
@@ -9338,6 +9367,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
   }
   function showResult() {
     rememberWeak();
+    diagNote();
     { const T = lagText(); let el = $("r-lag"); if (T && !el) { el = document.createElement("div"); el.id = "r-lag"; el.style.cssText = "font-size:11px;opacity:.6;margin-top:6px"; $("result").querySelector(".card").appendChild(el); } if (el) el.textContent = T; }
     pfSend("r");
     resultShown = true;
@@ -9405,7 +9435,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     if (win) AUD() && AUD().roundWin && AUD().roundWin();
   }
   // ───────── 경험치 정산(island-prog.js) ─────────
-  let xpLastHit = {}, xpAssists = 0, xpRevives = 0;
+  let xpLastHit = {}, xpAssists = 0, xpRevives = 0, lastEnd = null;   // lastEnd: 5락실 쪽(games/eightsome/game.js)이 읽는 마지막 판 결과
   function xpReady() { const f = player; return st.over || (!st.duel && (st.teamMode ? st.teamPlace[f.team] != null : !f.alive)); }
   function tryAward(force) {
     const PG = window.ISLE_PROG; if (!PG || !st || st._xpDone || !started) return null;
@@ -9414,6 +9444,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const win = !!(st.over && (TM ? st.winTeam === f.team : st.winner === ME));
     const place = TM ? (st.teamPlace[f.team] != null ? st.teamPlace[f.team] : st.over ? 1 : st.teamsLeft) : f.alive ? (st.over ? 1 : st.aliveCount) : f.placement;
     st._xpDone = true;
+    lastEnd = { id: Date.now(), mode: st.mode, duel: !!D, win, place: win ? 1 : D ? 2 : Math.max(2, place || nTeams), places: D ? 2 : nTeams };
     if (D) {
       const mySc = D.score[f.team] || 0, opSc = D.score[1 - f.team] || 0;
       st._xpRes = PG.award({ duel: true, mode: st.mode, duelWins: mySc, duelOpp: opSc, surv: st.time, place: win ? 1 : 2, places: 2, win, kills: f.kills | 0, assists: xpAssists, revives: 0, dmg: f.dmgDone || 0, dev: MOBILE ? "phone" : "pc" });
@@ -9498,6 +9529,13 @@ vec3 sbForm(vec3 c, vec3 c0) {
     const m = renderer.info, now3 = [m.programs ? m.programs.length : 0, m.memory.textures, m.memory.geometries];
     if (lagSt !== st) { lagSt = st; lagLog.length = 0; } else if (dt > 0.2 && lagLog.length < 40) lagLog.push({ t: Math.round(st.time), ms: Math.round(dt * 1000), p: now3[0] - lagInfo[0], x: now3[1] - lagInfo[1], g: now3[2] - lagInfo[2] });
     lagInfo = now3;
+  }
+  // 버그 신고에 붙일 마지막 판 기록(12/24): 이 기기에만 적어 두고, 게시판에서 본인이 '기기 정보 같이 보내기'를 켜 둔 채 올릴 때만 나감(playground/isleboard/board.js)
+  function diagNote(why) {
+    try {
+      const w = lagLog.slice().sort((a, b) => b.ms - a.ms).slice(0, 3), fps = PF.n > 0 && PF.sum > 0 ? Math.round(PF.n / PF.sum) : 0;
+      localStorage.setItem("isleDiag", JSON.stringify({ t: new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 19).replace("T", " "), x: [why || "끝까지", st ? (st.duel ? "결투" : st.map === "town" ? "소금장터" : "섬") : "", window.ISLE_NET && window.ISLE_NET.active ? "같이 하기" : "혼자", st ? Math.round(st.time) + "초" : "", matchNo() + "판째", MOBILE ? "터치" : "마우스", "화질 " + Q.mode + Q.lv, fps ? "평균 " + fps + "장" : "", lagLog.length ? `끊김 ${lagLog.length}번(${w.map(o => o.t + "초에 " + (o.ms / 1000).toFixed(1) + "초").join(", ")})` : "끊김 없음", RZ.lost ? "그래픽 끊김 " + RZ.lost : "", ((document.querySelector('script[src*="island.js?v="]') || {}).src || "").split("_").pop()].filter(Boolean).join(", ") }));
+    } catch (e) {}
   }
   const lagText = () => { try { if (!(parent && parent.nrTester)) return ""; } catch (e) { return ""; } const rz = (RZ.lost ? ` · 그래픽 끊김 ${RZ.lost}번` : "") + (RESUME && RESUME.why !== "fresh" ? ` · 스스로 다시 열림(${RESUME.why})` : ""); if (!lagLog.length) return "시험판 기록 · 끊김 없음" + rz; const w = lagLog.slice().sort((a, b) => b.ms - a.ms).slice(0, 3); return `시험판 기록 · 끊김 ${lagLog.length}번 · ` + w.map(o => `${o.t}초에 ${(o.ms / 1000).toFixed(1)}초(${o.p}/${o.x}/${o.g})`).join(", ") + rz; };
   const canPause = () => !!(started && inMatch && !resultShown && !frozen && player && player.alive && !(st && st.over) && !(window.ISLE_NET && window.ISLE_NET.active));
@@ -9671,7 +9709,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     if (vm && vmId !== "fist") { const id = vmId; vmId = null; setViewModel(id); }
   });
   window.__isle = {
-    prog() { const PG = window.ISLE_PROG; if (!PG) return null; const p = PG.get(); return { ...JSON.parse(JSON.stringify(p)), ...PG.lvInfo(p.xp), last: st && st._xpRes || null, cos: Object.fromEntries(Object.entries(cosOf[ME] || {}).map(([k, v]) => [k, v.id])) }; },
+    prog() { const PG = window.ISLE_PROG; if (!PG) return null; const p = PG.get(); return { ...JSON.parse(JSON.stringify(p)), ...PG.lvInfo(p.xp), last: st && st._xpRes || null, end: lastEnd, cos: Object.fromEntries(Object.entries(cosOf[ME] || {}).map(([k, v]) => [k, v.id])) }; },
     addXp(n) { return window.ISLE_PROG ? window.ISLE_PROG.addXp(n) : null; },
     equip(slot, id) { return window.ISLE_PROG ? window.ISLE_PROG.equip(slot, id) : false; },
     setCos(i, code) { cosOf[i] = window.ISLE_PROG.parseCos(code); const fv = fighterVis[i]; if (fv && fv.rig) { scene.remove(fv.rig.group); fv.tag && fv.tag.remove(); addFighterVis(st.fighters[i]); } return Object.keys(cosOf[i]); },
