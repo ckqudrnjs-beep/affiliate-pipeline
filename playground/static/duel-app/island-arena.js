@@ -281,17 +281,56 @@ window.ISLE_ARENA = (() => {
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
     }, 1, 1, false);
   }
-  // 가로로 눕힌 두루마리(체육 매트): 겉은 천, 끝은 감긴 결
-  function xroll(g, x0, x1, y, z, r, col) {
-    const n = 10; if (x1 < x0) { const t = x0; x0 = x1; x1 = t; }
+  // 가로로 눕힌 두루마리(체육 매트, 12/24 '밑이 각진 통'): 바닥에 눌린 둥근 몸(24각) + 둥근 모서리 + 끝의 감긴 겹(나선 두께) + 끝자락 턱 + 묶은 띠 둘
+  function xroll(g, x0, x1, y, z, r, col, lod) {
+    const n = lod ? 12 : 26; if (x1 < x0) { const t = x0; x0 = x1; x1 = t; }
+    const bev = lod ? 0 : 0.022, floor = y - r + 0.006, V = (a, k) => { const yy = y + Math.sin(a) * r * k, sag = Math.max(0, floor + (1 - k) * r - yy); return [Math.max(yy, floor + (1 - k) * r * 0.9), z + Math.cos(a) * (r * k + sag * 0.5)]; };
+    const nrm = a => [0, Math.sin(a), Math.cos(a)], shade = a => 0.62 + 0.38 * Math.max(0, Math.sin(a) * 0.5 + 0.5), Z4 = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const quad = (P, N, C) => { const v = g.v, f = cross(sub(P[1], P[0]), sub(P[2], P[0])), m = [0, 1, 2].map(k => N[0][k] + N[1][k] + N[2][k]); const od = f[0] * m[0] + f[1] * m[1] + f[2] * m[2] < 0 ? [3, 2, 1, 0] : [0, 1, 2, 3]; for (const k of od) { g.p.push(...P[k]); g.n.push(...N[k]); g.u.push(...Z4[k]); g.c.push(...C[k]); } g.i.push(v, v + 1, v + 2, v, v + 2, v + 3); g.v += 4; };
+    const spiral = lod ? [[0.12, 0.55, 0.5], [0.55, 1, 0.8]] : [[0.05, 0.2, 0.28], [0.2, 0.29, 0.8], [0.29, 0.33, 0.32], [0.33, 0.47, 0.85], [0.47, 0.51, 0.34], [0.51, 0.66, 0.88], [0.66, 0.70, 0.36], [0.70, 0.86, 0.9]];
     for (let k = 0; k < n; k++) {
-      const a = k / n * 6.2832, b = (k + 1) / n * 6.2832, ya = y + Math.sin(a) * r, za = z + Math.cos(a) * r, yb = y + Math.sin(b) * r, zb = z + Math.cos(b) * r, sh = 0.72 + 0.28 * Math.max(0, Math.sin((a + b) / 2));
-      face(g, [[x0, ya, za], [x1, ya, za], [x1, yb, zb], [x0, yb, zb]], 1, tint(col, sh), { unit: [1, 1] });
-      for (const [x, d] of [[x0, -1], [x1, 1]]) for (const [q0, q1, c] of [[0.55, 1, 0.8], [0.08, 0.55, 0.55]]) {
-        const P = [[x, y + Math.sin(a) * r * q0, z + Math.cos(a) * r * q0], [x, y + Math.sin(a) * r * q1, z + Math.cos(a) * r * q1], [x, y + Math.sin(b) * r * q1, z + Math.cos(b) * r * q1], [x, y + Math.sin(b) * r * q0, z + Math.cos(b) * r * q0]];
-        face(g, d < 0 ? P : P.reverse(), 1, tint(col, c), { unit: [1, 1] });
+      const a = k / n * 6.2832, b = (k + 1) / n * 6.2832, A = V(a, 1), D = V(b, 1), na = nrm(a), nb = nrm(b), ca = tint(col, shade(a)), cb = tint(col, shade(b));
+      quad([[x0 + bev, ...A], [x1 - bev, ...A], [x1 - bev, ...D], [x0 + bev, ...D]], [na, na, nb, nb], [ca, ca, cb, cb]);
+      for (const [xe, d] of [[x0, -1], [x1, 1]]) {
+        if (bev) { const Ai = V(a, 0.86), Di = V(b, 0.86), t = q => norm([d * 0.9, q[1] * 0.6, q[2] * 0.6]); quad([[xe - d * bev, ...A], [xe - d * bev, ...D], [xe, ...Di], [xe, ...Ai]], [t(na), t(nb), t(nb), t(na)], [ca, cb, tint(cb, 0.92), tint(ca, 0.92)]); }
+        for (const [q0, q1, c] of spiral) { const off = (q, t) => Math.max(0.03, q - (lod ? 0 : 0.17 * t / 6.2832)), P = [[xe, ...V(a, off(q0, a))], [xe, ...V(a, off(q1, a))], [xe, ...V(b, off(q1, b))], [xe, ...V(b, off(q0, b))]], N = [d, 0, 0], cc = c < 0.5 ? tint(col, c * 0.55) : tint([col[0] * 0.7 + 0.12, col[1] * 0.7 + 0.115, col[2] * 0.7 + 0.1], c * 0.8); quad(P, [N, N, N, N], [cc, cc, cc, cc]); }
       }
     }
+    // 끝자락(겉에 붙은 마지막 겹의 턱) + 띠 + 버클
+    if (!lod) { const a = 0.95, A = V(a, 1.0), n1 = nrm(a), t = [0, Math.cos(a), -Math.sin(a)], e = 0.013, P = [[x0 + bev, A[0] + n1[1] * e, A[1] + n1[2] * e], [x1 - bev, A[0] + n1[1] * e, A[1] + n1[2] * e]], w = 0.05; quad([P[0], P[1], [P[1][0], P[1][1] + t[1] * w, P[1][2] + t[2] * w], [P[0][0], P[0][1] + t[1] * w, P[0][2] + t[2] * w]], [n1, n1, n1, n1], [col, col, col, col].map(c => tint(c, 1.12))); quad([P[0], P[1], [P[1][0], A[0], A[1]], [P[0][0], A[0], A[1]]], [0, 1, 2, 3].map(() => [0, -t[1], -t[2]]), [0, 1, 2, 3].map(() => tint(col, 0.35))); }
+    for (const f of lod ? [0.3, 0.7] : [0.22, 0.78]) { const xb = x0 + (x1 - x0) * f, m = lod ? 8 : 20; for (let k = 0; k < m; k++) { const a = k / m * 6.2832, b = (k + 1) / m * 6.2832, A = V(a, 1), D = V(b, 1), na = nrm(a), nb = nrm(b), o = (q, w) => [q[0] + w[1] * 0.006, q[1] + w[2] * 0.006], c = tint(hex("#4a4438"), shade(a)); quad([[xb - 0.022, ...o(A, na)], [xb + 0.022, ...o(A, na)], [xb + 0.022, ...o(D, nb)], [xb - 0.022, ...o(D, nb)]], [na, na, nb, nb], [c, c, c, c]); } }
+  }
+  // 난간에 비스듬히 세운 접이 매트(두께 6cm, 가운데 접힌 골 · 가장자리 파이핑 · 손잡이 끈). 벽면 zw 에서 바깥(q)으로 0.3m 안
+  function leanMat(g, x, w, h, G, zw, q, col, th) {
+    const b = 0.21, t = 0.05, P = (lx, y, o) => { const k = y / h; return [x + lx, G + y + o * 0.16, zw + q * (0.012 + (b - t) * (1 - k) + t * 0.4 + o)]; }, DKC = tint(col, 0.55), PIP = [col[0] * 0.5 + 0.16, col[1] * 0.5 + 0.155, col[2] * 0.5 + 0.14];
+    const F4 = (Q, c, vc) => { const n = cross(sub(Q[1], Q[0]), sub(Q[2], Q[0])); face(g, (n[2] * q + n[1] * 0.4 < 0) ? Q.slice().reverse() : Q, 1, c, { unit: [1, 1], vc }); };
+    const vc = (p, c) => tint(c, 0.62 + 0.38 * Math.min(1, (p[1] - G) / (h * 0.7)));
+    for (const s of [-1, 1]) { F4([P(s * w, 0.012, th), P(s * 0.012, 0.012, th), P(s * 0.012, h - 0.012, th), P(s * w, h - 0.012, th)], col, vc);   // 두 짝 앞면
+      F4([P(s * 0.012, 0.012, th), P(0, 0.012, th * 0.55), P(0, h - 0.012, th * 0.55), P(s * 0.012, h - 0.012, th)], DKC);
+      const e = [P(s * w, 0, 0), P(s * w, 0, th), P(s * w, h, th), P(s * w, h, 0)]; face(g, e, 1, DKC, { unit: [1, 1] }); face(g, e.slice().reverse(), 1, DKC, { unit: [1, 1] });
+      F4([P(s * w, 0, th + 0.003), P(s * (w - 0.02), 0, th + 0.003), P(s * (w - 0.02), h, th + 0.003), P(s * w, h, th + 0.003)], PIP, vc);
+      F4([P(s * (w * 0.5 + 0.11), h * 0.56, th + 0.006), P(s * (w * 0.5 - 0.11), h * 0.56, th + 0.006), P(s * (w * 0.5 - 0.11), h * 0.56 + 0.028, th + 0.006), P(s * (w * 0.5 + 0.11), h * 0.56 + 0.028, th + 0.006)], tint(PIP, 0.7)); }
+    F4([P(-w, h - 0.02, th + 0.003), P(w, h - 0.02, th + 0.003), P(w, h, th + 0.003), P(-w, h, th + 0.003)], PIP); F4([P(-w, 0, th + 0.003), P(w, 0, th + 0.003), P(w, 0.02, th + 0.003), P(-w, 0.02, th + 0.003)], tint(PIP, 0.6));
+    { const e = [P(-w, h, th), P(w, h, th), P(w, h, 0), P(-w, h, 0)]; face(g, q > 0 ? e : e.reverse(), 1, tint(col, 1.1), { unit: [1, 1] }); }
+  }
+  // 공(축구공 = 흰 바탕 검은 조각 · 농구공 = 주황 바탕 검은 줄). 꼭짓점 색만
+  function ball(g, x, y, z, r, kind, lod) {
+    const nu = lod ? 10 : 20, nv = lod ? 7 : 14, PH = (1 + Math.sqrt(5)) / 2, IC = []; for (const a of [-1, 1]) for (const b of [-PH, PH]) IC.push(norm([0, a, b]), norm([a, b, 0]), norm([b, 0, a]));
+    const colr = d => { if (kind) { const w = 0.075, on = Math.abs(d[0]) < w || Math.abs(d[1]) < w || Math.abs(Math.abs(d[2] * 0.95 + d[0] * d[0] * 0.5) - 0.55) < w; return on ? hex("#2a1c14") : hex("#84583c"); } let m = 0; for (const c of IC) m = Math.max(m, c[0] * d[0] + c[1] * d[1] + c[2] * d[2]); return m > 0.945 ? hex("#26282a") : hex("#d4d2ca"); };
+    const v0 = g.v; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const t = j / nv * Math.PI, a = i / nu * 6.2832, d = [Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)], c = tint(colr(d), 0.6 + 0.4 * (d[1] * 0.5 + 0.5)); g.p.push(x + d[0] * r, y + d[1] * r, z + d[2] * r); g.n.push(...d); g.u.push(0, 0); g.c.push(...c); g.v++; }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = v0 + j * (nu + 1) + i, b = a + nu + 1; g.i.push(a, a + 1, b, a + 1, b + 1, b); }
+  }
+  // 스티로폼 텃밭 상자(가운데 x,z · 반폭 hx,hz): 위가 넓은 벽 네 장(두께가 보이는 테 + 모서리 깎임) + 안쪽 벽 + 흙(가운데 불룩) + 이 빠진 자국
+  function foamBox(g, gs, x, z, G, hx, hz, h, col, soil, lod) {
+    const t = 0.028, sl = 0.93, bv = lod ? 0 : 0.03, ringP = (sx, sz, y, b) => b ? [[-sx + b, -sz], [sx - b, -sz], [sx, -sz + b], [sx, sz - b], [sx - b, sz], [-sx + b, sz], [-sx, sz - b], [-sx, -sz + b]].map(([a, c]) => [x + a, y, z + c]) : [[-sx, -sz], [sx, -sz], [sx, sz], [-sx, sz]].map(([a, c]) => [x + a, y, z + c]);
+    const R = [ringP(hx * sl, hz * sl, G, bv), ringP(hx * 0.985, hz * 0.985, G + h - 0.055, bv), ringP(hx, hz, G + h - 0.05, bv), ringP(hx, hz, G + h, bv), ringP(hx - t, hz - t, G + h, bv), ringP(hx - t - 0.008, hz - t - 0.008, G + h - 0.045, bv)], K = [[0.50, 0.92], [0.55, 0.6], [0.95, 1], [1.06, 1.06], [0.78, 0.5]];
+    for (let s = 0; s < R.length - 1; s++) for (let i = 0, n = R[s].length; i < n; i++) { const j = (i + 1) % n, P = [R[s][j], R[s][i], R[s + 1][i], R[s + 1][j]], d = 0.94 + 0.1 * (((i * 37 + s * 17 + Math.round(z * 13)) % 7 + 7) % 7) / 7, c0 = tint(col, K[s][0] * d), c1 = tint(col, K[s][1] * d); g.tri4(P, norm(cross(sub(P[1], P[0]), sub(P[2], P[0]))), [[0, 0], [1, 0], [1, 1], [0, 1]], [c0, c0, c1, c1]); }
+    const a = hx - t - 0.006, b = hz - t - 0.006, yy = G + h - 0.04, m = lod ? 2 : 6; for (let i = 0; i < m; i++) { const z0 = -b + 2 * b * i / m, z1 = z0 + 2 * b / m, H = q => yy + 0.022 * Math.cos(q / b * 1.4) + 0.006 * Math.sin(q * 31); for (const s of [-1, 1]) { const Q = [[x, H(z0) + 0.01, z + z0], [x, H(z1) + 0.01, z + z1], [x + s * a, H(z1) - 0.012, z + z1], [x + s * a, H(z0) - 0.012, z + z0]]; face(gs, s > 0 ? Q : Q.reverse(), 0.6, soil, {}); } }
+  }
+  // 대파·고추: 가는 잎대(세 모, 위로 휘고 뾰족) — 한 포기
+  function leek(g, x, y, z, h, seed, lod) {
+    const n = lod ? 3 : 5; for (let k = 0; k < n; k++) { const a = seed * 2.1 + k * 2.399, l = h * (0.72 + 0.28 * Math.abs(Math.sin(seed + k * 1.7))), b = 0.05 + 0.10 * Math.abs(Math.sin(seed * 3 + k)), dx = Math.cos(a), dz = Math.sin(a), M = [x + dx * b * 0.35, y + l * 0.6, z + dz * b * 0.35], T = [x + dx * b, y + l, z + dz * b], w = 0.011, base = [x + dx * 0.008, y, z + dz * 0.008], cc = [hex("#aab58c"), hex("#4f7048"), hex("#5f7f4e")];
+      for (let s = 0; s < 3; s++) { const t0 = s * 2.094, t1 = t0 + 2.094, o = (c, t, r) => [c[0] + Math.cos(t) * r, c[1], c[2] + Math.sin(t) * r], nn = norm([Math.cos(t0 + 1.047), 0.2, Math.sin(t0 + 1.047)]); g.tri4([o(base, t1, w), o(base, t0, w), o(M, t0, w), o(M, t1, w)], nn, [[0, 0], [0, 0], [0, 0], [0, 0]], [cc[0], cc[0], cc[1], cc[1]]); g.tri4([o(M, t1, w), o(M, t0, w), o(T, t0, 0.002), o(T, t1, 0.002)], nn, [[0, 0], [0, 0], [0, 0], [0, 0]], [cc[1], cc[1], cc[2], cc[2]]); } }
   }
   function puddleTex() {
     const R = window.ISLE_SIM ? window.ISLE_SIM.rng(808) : () => 0.5;
@@ -484,6 +523,43 @@ window.ISLE_ARENA = (() => {
     });
     M.matte = H.lit(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0.04 }), 0.09 * liftMul, 0.14);
     return M;
+  }
+
+  // ───────── 12/24 옥상 살림(그림만): 바랜 우레탄 코트 칠 · 디딤 판석 · 사방치기 줄 · 난간 기둥과 벽 밑 이끼 · 물탱크 밑 책걸상 · 공 · 낙엽 ─────────
+  // 바닥은 1.5cm 아래로 납작, 난간 쪽은 0.33m 안. 물탱크 밑(충돌 원기둥 반지름 2 안)은 원래 못 들어가는 자리라 낮은 살림만. 가운데 대칭 두 벌
+  function roofLife(gb, A, G, mobile, W) {
+    const h = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); }, y0 = G + 0.004;
+    // 칠한 코트: 같은 바닥 무늬에 색만 곱함(칸마다 바랜 정도가 다름 → 고른 색판이 아님)
+    const paint = (x0, x1, z0, z1, c, seed) => { const st = mobile ? 2.4 : 1.25, nx = Math.max(1, Math.round(Math.abs(x1 - x0) / st)), nz = Math.max(1, Math.round(Math.abs(z1 - z0) / st)), k = (i, j) => { const f = 0.35 + 0.65 * Math.min(1, 1.25 * h(seed + i * 3.1, j * 1.7)); return [1 + (c[0] - 1) * f, 1 + (c[1] - 1) * f, 1 + (c[2] - 1) * f]; };
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const X = u => x0 + (x1 - x0) * u / nx, Z = u => z0 + (z1 - z0) * u / nz, P = [[X(i), y0, Z(j + 1)], [X(i + 1), y0, Z(j + 1)], [X(i + 1), y0, Z(j)], [X(i), y0, Z(j)]], C = [k(i, j + 1), k(i + 1, j + 1), k(i + 1, j), k(i, j)], rv = (x1 - x0) * (z1 - z0) < 0; const Q = rv ? P.slice().reverse() : P; gb("rooffloor").tri4(Q, [0, 1, 0], Q.map(p => [p[0] / 5.2, -p[2] / 5.2]), rv ? C.slice().reverse() : C); } };
+    const CLAY = [1.62, 0.98, 0.80], TEAL = [0.72, 0.98, 1.06], LN = hex("#c9cdbb"), CO = hex("#ffffff");
+    const ln = (x, z, hx, hz) => box(gb("matte"), x, G + 0.008, z, hx, 0.002, hz, 0, 2, LN, { skip: "-y" });
+    for (const s of [1, -1]) {
+      paint(-26.2 * s, -17.0 * s, -5 * s, 5 * s, CLAY, 3); paint(-28.4 * s, -26.2 * s, -7.2 * s, 7.2 * s, TEAL, 9); paint(-26.2 * s, -17.0 * s, 5 * s, 7.2 * s, TEAL, 15); paint(-26.2 * s, -17.0 * s, -7.2 * s, -5 * s, TEAL, 21);   // 시작 자리 피구장
+      { const cx = 6.6 * s, cz = -19.2 * s, hx = 4.0, hz = 2.6; paint(cx - hx * s, cx + hx * s, cz - hz * s, cz + hz * s, CLAY, 31); ln(cx, cz - hz, hx, 0.03); ln(cx, cz + hz, hx, 0.03); ln(cx - hx, cz, 0.03, hz); ln(cx + hx, cz, 0.03, hz); ln(cx, cz, 0.03, hz); for (const e of [-1, 1]) ln(cx + e * 1.9, cz, 0.03, hz); }   // 족구장
+      // 덧칠한 방수 자리(빛깔이 조금 다른 네모) + 바닥 배관(물탱크 → 계단실, 실외기 → 계단실: 받침 벽돌 위 7cm)
+      for (const [x0, x1, z0, z1, c, sd] of [[-23.4, -19.6, -19.6, -16.9, [1.3, 1.24, 1.12], 41], [-10.4, -7.2, -13.6, -9.2, [0.74, 0.8, 0.84], 47], [-13.2, -9.0, 14.4, 16.6, [1.28, 1.26, 1.16], 53], [-9.0, -6.6, 5.2, 9.4, [0.76, 0.84, 0.88], 59], [19.4, 24.2, -14.6, -12.6, [1.26, 1.2, 1.1], 61], [-4.6, -1.9, -9.6, -6.9, [1.22, 1.2, 1.14], 67]]) paint(x0 * s, x1 * s, z0 * s, z1 * s, c, sd);
+      { const PG = hex("#9aa3a4"), PY = hex("#6d7470"), run = (P, r, c) => { for (let i = 0; i < P.length - 1; i++) { const [a, b] = P[i], [d, e] = P[i + 1], L = Math.hypot(d - a, e - b), n = Math.max(1, Math.round(L / (mobile ? 2.8 : 1.6))); rod(gb("metal"), a * s, G + 0.075, b * s, d * s, G + 0.075, e * s, r, c); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; box(gb("concrete"), (a + (d - a) * t) * s, G + 0.02, (b + (e - b) * t) * s, 0.07, 0.02, 0.07, 0, 1.2, W, { skip: "-y" }); } } };
+        run([[-1.3, -12.9], [-1.3, -4.3]], 0.036, PG); if (!mobile) run([[-1.45, -12.9], [-1.45, -4.3]], 0.022, PY); run([[-11.8, 12.4], [-8.4, 12.4], [-8.4, 3.0], [-5.3, 3.0]], 0.032, PG); if (!mobile) run([[-11.8, 12.55], [-8.25, 12.55], [-8.25, 3.15], [-5.3, 3.15]], 0.018, PY); }
+      // 사방치기(숫자 없음): 분필 칸
+      { const x0 = -9.6 * s, z0 = 16.0 * s, ch = hex("#d6d4c4"), t = 0.018, sq = (cx, cz, a) => { for (const e of [-1, 1]) { box(gb("matte"), cx + e * a, G + 0.006, cz, t, 0.0015, a + t, 0, 1, ch, { skip: "-y+x-x+z-z" }); box(gb("matte"), cx, G + 0.006, cz + e * a, a, 0.0015, t, 0, 1, ch, { skip: "-y+x-x+z-z" }); } }; for (const [i, j] of [[0, 0], [0, 1], [-0.5, 2], [0.5, 2], [0, 3], [-0.5, 4], [0.5, 4]]) sq(x0 + i * 0.56 * s, z0 + j * 0.56 * s, 0.28); }
+      // 디딤 판석: 계단실 문 → 물탱크 · 컨테이너
+      const pts = [[5.6, 0.3], [6.35, -0.3], [7.0, -0.95], [7.35, -1.8], [7.4, -2.7], [7.3, -3.6], [7.0, -4.5], [6.6, -5.35], [6.0, -6.1], [5.3, -6.75], [4.6, -7.4], [3.9, -8.05], [3.2, -8.75], [2.6, -9.5], [2.2, -10.4]];
+      pts.forEach(([x, z], i) => { const a = (h(i, 3) - 0.5) * 0.3, k = 0.82 + 0.3 * h(i, 7); box(gb("concrete"), x * s, G + 0.009, z * s, 0.3, 0.009, 0.3, a, 1.6, [CO[0] * k, CO[1] * k, CO[2] * k * 0.96], { skip: "-y" }); });
+      // 난간 안쪽: 벽 밑 물때·이끼 띠
+      const nz = -(A.hd - 0.4) * s, nx = -(A.hw - 0.4) * s, MOSS = hex("#b0b2a2");
+      box(gb("concrete"), 0, G + 0.004, nz + 0.17 * s, A.hw - 0.5, 0.003, 0.16, 0, 2.4, MOSS, { skip: "-y" }); box(gb("concrete"), nx + 0.17 * s, G + 0.004, 0, 0.16, 0.003, A.hd - 0.5, 0, 2.4, MOSS, { skip: "-y" });
+      // 공 둘(난간 밑) + 칠 깡통
+      ball(gb("matte"), 11.9 * s, G + 0.115, nz + 0.16 * s, 0.11, 0, mobile); ball(gb("matte"), 12.25 * s, G + 0.125, nz + 0.17 * s, 0.12, 1, mobile);
+      for (const [x, c, hh] of [[-19.4, "#8a9094", 0.2], [-19.08, "#59636a", 0.2], [-19.72, "#8a9094", 0.14]]) { const sg = mobile ? 8 : 16, C = hex(c), X = x * s, Z = nz + 0.17 * s; cyl(gb("metal"), X, G, Z, 0.095, hh, sg, C, 1, { ao: true, aoK: 0.6 }); cyl(gb("metal"), X, G + hh - 0.012, Z, 0.101, 0.014, sg, tint(C, 1.2), 1); cyl(gb("matte"), X, G + 0.045, Z, 0.0965, hh - 0.09, sg, hex("#8f8a78"), 1, { openTop: true }); if (!mobile) for (let i = 0; i < 4; i++) box(gb("matte"), X + (h(i, x) - 0.5) * 0.12, G + hh - 0.05 - 0.04 * h(i, 2), Z + 0.096 * s, 0.012, 0.045, 0.003, 0, 1, hex("#5d8272")); }
+      // 물탱크 밑: 포갠 학교 걸상 둘 · 넘어진 걸상 · 책상 상판 묶음
+      { const tz = -14.5 * s, wd = hex("#a98455"), ir = hex("#5b6a63"), chair = (cx, cy, cz, r, tip) => { const c = Math.cos(r), n = Math.sin(r), P = (lx, ly, lz) => { if (tip) { const t = ly; ly = 0.2 - lz; lz = t - 0.35; } return [cx + lx * c + lz * n, cy + ly, cz - lx * n + lz * c]; }, bar = (a, b, q = 0.011) => rod(gb("metal"), ...P(...a), ...P(...b), q, ir), slab = (y, z, hx, hy, hz) => { const Q = [[-hx, y - hy, z + hz], [hx, y - hy, z + hz], [hx, y + hy, z + hz], [-hx, y + hy, z + hz], [-hx, y - hy, z - hz], [hx, y - hy, z - hz], [hx, y + hy, z - hz], [-hx, y + hy, z - hz]].map(v => P(...v)); for (const f of [[0, 1, 2, 3], [5, 4, 7, 6], [1, 5, 6, 2], [4, 0, 3, 7], [3, 2, 6, 7], [4, 5, 1, 0]]) face(gb("planks"), f.map(i => Q[i]), 0.8, wd, {}); };
+          for (const x of [-0.16, 0.16]) { bar([x, 0, 0.17], [x, 0.4, 0.15]); bar([x, 0, -0.2], [x, 0.42, -0.16]); bar([x, 0.42, -0.16], [x, 0.74, -0.2]); bar([x, 0.40, 0.15], [x, 0.42, -0.16]); bar([x, 0.13, 0.165], [x, 0.13, -0.19], 0.008); } slab(0.425, 0, 0.18, 0.009, 0.18); slab(0.67, -0.185, 0.175, 0.055, 0.008); };
+        chair(-0.35 * s, G, tz + 0.2 * s, 0.35, 0); if (!mobile) chair(-0.35 * s, G + 0.1, tz + 0.17 * s, 0.37, 0); chair(0.45 * s, G, tz - 0.35 * s, -0.8, 1);
+        for (let k = 0; k < (mobile ? 2 : 4); k++) box(gb("planks"), 0.5 * s, G + 0.03 + k * 0.03, tz + 0.72 * s, 0.32, 0.013, 0.22, 0.12 + 0.07 * (h(k, 5) - 0.5), 0.9, tint(wd, 0.85 + 0.1 * k)); }
+      // 바람에 몰린 낙엽: 구석과 화분 밑에 낱장(납작)
+      if (!mobile) for (let i = 0; i < 70; i++) { const g3 = i % 3, bx = g3 === 0 ? nx + (0.12 + h(i, 1) * 0.9 * h(i, 9)) * s : g3 === 1 ? (-20 + (h(i, 2) - 0.5) * 3) * s : (-27.6 + h(i, 4) * 3) * s, bz = g3 === 0 ? (-22 + h(i, 3) * 34) * s : g3 === 1 ? (-6.5 + (h(i, 5) > 0.5 ? 1 : -1) * (2.15 + 0.4 * h(i, 6))) * s : nz + (0.35 + 0.9 * h(i, 8) * h(i, 7)) * s, a = h(i, 11) * 6.28, l = 0.035 + 0.025 * h(i, 12), c = Math.cos(a), n = Math.sin(a), y = G + 0.012 + 0.006 * h(i, 13), Q = [[-l, 0], [0, l * 0.5], [l, 0], [0, -l * 0.5]].map(([u, v]) => [bx + u * c + v * n, y + (v ? 0.008 : 0), bz - u * n + v * c]); gb("matte").tri4(Q, [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], hex(["#7c6a34", "#8d5f2c", "#6c7438", "#5e4a2a"][i % 4])); }
+    }
   }
 
   // ───────── 메인 빌드 ─────────
@@ -751,14 +827,22 @@ window.ISLE_ARENA = (() => {
           }
           // 돌돌 만 체육 매트(난간 밑에 눕혀 둠)
           const MAT = [hex("#66777f"), hex("#7d6f62"), hex("#74806f")];
-          for (let k = 0; k < 3; k++) { const mx = [14.0, 16.05, 15.05][k] * s, my = G + (k === 2 ? 0.41 : 0.15); xroll(gb("matte"), mx, mx + 1.9 * s, my, nz + 0.17 * q, 0.15, MAT[k]); }
+          for (let k = 0; k < 3; k++) { const mx = [14.0, 16.05, 15.05][k] * s, my = G + (k === 2 ? 0.405 : 0.146); xroll(gb("matte"), mx, mx + 1.9 * s, my, nz + 0.17 * q, 0.15, MAT[k], mobile); }
+          for (const [mx, mw, c] of [[18.9, 0.62, "#5f6f7d"], [-3.4, 0.62, "#7a6a4e"]]) leanMat(gb("matte"), mx * s, mw, 0.96, G, nz, q, hex(c), 0.055);
           // 동·서 난간 밑 스티로폼 텃밭 상자(파·상추) + 세워 둔 빗자루·쓰레받기
           const nx = -(A.hw - 0.4) * s;
-          for (let k = 0; k < 4; k++) {
-            const z = (-15.5 + k * 1.02) * s; box(gb("matte"), nx + 0.17 * s, G + 0.15, z, 0.16, 0.15, 0.42, 0, 1, k % 2 ? hex("#dcdcd2") : hex("#c9cfca"), { skip: "-y", ao: G, aoK: 0.7 });
-            box(gb("asphalt"), nx + 0.17 * s, G + 0.301, z, 0.13, 0.004, 0.38, 0, 1, SOIL, { skip: "-y" });
-            shrubCards(gb("cards"), nx + 0.18 * s, G + 0.28, z, 0.15, 0.1, 0.24, 500 + k * 7 + (s > 0 ? 0 : 40), H.LU, mobile);
+          for (let k = 0; k < 6; k++) {   // 12/24 '흰 상자 화분': 테 있는 스티로폼 상자 넷 + 고무 대야 화분 둘. 상추 · 대파 · 지지대 세운 고추
+            const z = (-15.5 + k * 0.98) * s, x = nx + 0.172 * s, sd = 500 + k * 7 + (s > 0 ? 0 : 40), kind = [0, 1, 2, 0, 1, 2][k], top = G + 0.27;
+            if (k === 2 || k === 5) {
+              const c = hex(k === 2 ? "#6b3d32" : "#4c555a"), sg = mobile ? 9 : 16; cyl(gb("matte"), x, G, z, 0.125, 0.23, sg, c, 1, { rTop: 0.155, openTop: true, ao: true, aoK: 0.5 }); cyl(gb("matte"), x, G + 0.225, z, 0.166, 0.03, sg, tint(c, 1.2), 1, { rTop: 0.164 }); cyl(gb("asphalt"), x, G + 0.25, z, 0.142, 0.008, sg, SOIL, 0.6);
+            } else foamBox(gb("matte"), gb("asphalt"), x, z, G, 0.158, 0.41, 0.3, k % 2 ? hex("#b9b4a2") : hex("#adaf9f"), SOIL, mobile);
+            const big = k !== 2 && k !== 5, zs = big ? (mobile ? [-0.19, 0.19] : [-0.27, 0, 0.27]) : [0];
+            if (kind === 0) for (const [i, o] of zs.entries()) shrubCards(gb("cards"), x, top - 0.03, z + o, 0.125, 0.085, 0.13, sd + i, H.LU, mobile);
+            else if (kind === 1) { const m = mobile ? 5 : 11; for (let i = 0; i < m; i++) leek(gb("matte"), x + (i % 2 ? 0.045 : -0.045), top - 0.02, z - 0.32 + 0.64 * i / (m - 1), 0.34, sd + i, mobile); }
+            else { rod(gb("matte"), x, top - 0.05, z, x, G + 0.98, z, 0.008, hex("#9b8a5e")); shrubCards(gb("cards"), x, G + 0.34, z, 0.125, 0.19, 0.13, sd, H.LU, mobile); if (!mobile) for (let i = 0; i < 5; i++) { const a = i * 2.4, px = x + Math.cos(a) * 0.105, pz = z + Math.sin(a) * 0.105, py = G + 0.42 + 0.05 * (i % 3); rod(gb("matte"), px, py, pz, px + 0.008, py - 0.07, pz, 0.008, hex(i % 3 ? "#8f2f22" : "#4d6b34")); } }
           }
+          // 물조리개 + 감아 둔 호스(바닥 납작)
+          { const x = nx + 0.16 * s, z = -9.35 * s, c = hex("#4d6a5c"), sg = mobile ? 8 : 14; cyl(gb("matte"), x, G, z, 0.10, 0.21, sg, c, 1, { rTop: 0.09, openTop: true, ao: true, aoK: 0.6 }); cyl(gb("matte"), x, G + 0.205, z, 0.094, 0.012, sg, tint(c, 1.15), 1); rod(gb("matte"), x, G + 0.07, z + 0.09 * s, x, G + 0.27, z + 0.27 * s, 0.016, c); cyl(gb("matte"), x, G + 0.26, z + 0.28 * s, 0.018, 0.035, 8, tint(c, 0.8), 1, { rTop: 0.036 }); const hp = [[-0.09, 0.19], [-0.13, 0.28], [-0.05, 0.34], [0.05, 0.31], [0.08, 0.21]]; for (let i = 0; i < 4; i++) rod(gb("matte"), x, G + hp[i][1], z + hp[i][0] * s, x, G + hp[i + 1][1], z + hp[i + 1][0] * s, 0.011, tint(c, 0.85)); }
           rod(gb("matte"), nx + 0.3 * s, G + 0.1, 11.0 * s, nx + 0.06 * s, G + 1.32, 11.2 * s, 0.016, hex("#a98a5c")); box(gb("matte"), nx + 0.27 * s, G + 0.12, 11.0 * s, 0.05, 0.12, 0.17, 0, 1, hex("#b9a266"), { skip: "-y" });
           // 계단실 긴 벽: 세로 빗물받이 + 낮은 가스관 + 소화기함(빨간 바랜 칠)
           const wz = 4.28 * s; rod(gb("metal"), 4.2 * s, G + 0.12, wz + 0.09 * s, 4.2 * s, G + 3.3, wz + 0.09 * s, 0.055, hex("#b4b8b2")); rod(gb("metal"), -4.6 * s, G + 0.42, wz + 0.07 * s, 4.1 * s, G + 0.42, wz + 0.07 * s, 0.028, hex("#c2a24e"));
@@ -770,6 +854,7 @@ window.ISLE_ARENA = (() => {
         }
       }
 
+      roofLife(gb, A, G, mobile, W);
       // 아래 운동장(트랙·축구장·농구 코트) + 인근 학교 별관 & 동네 아파트 풍경
       const yardTex = cTex(1024, 1024, (g, w, h) => {
         g.fillStyle = "#6e7a68"; g.fillRect(0, 0, w, h);
@@ -991,7 +1076,7 @@ window.ISLE_ARENA = (() => {
         } else if (it.k === "clothesline") {
           // 아연도금 T형 기둥 + 콘크리트 밑받침 + 와이어 2줄 + 흔들리는 빨래
           for (const dx of [-it.span / 2, it.span / 2]) {
-            box(gb("concrete"), it.x + dx, G + 0.1, it.z, 0.2, 0.1, 0.2, 0, 1.5, hex("#d3dbe4"), { skip: "-y" }); box(gb("concrete"), it.x + dx, G + 0.215, it.z, 0.15, 0.015, 0.15, 0, 1.5, hex("#dfe6ee"), { skip: "-y" });
+            const ts = mobile ? 10 : 20, TR = hex("#1f2022"); cyl(gb("matte"), it.x + dx, G, it.z, 0.235, 0.05, ts, tint(TR, 0.7), 1, { rTop: 0.27, openTop: true }); cyl(gb("matte"), it.x + dx, G + 0.05, it.z, 0.27, 0.07, ts, TR, 1, { openTop: true }); cyl(gb("matte"), it.x + dx, G + 0.12, it.z, 0.27, 0.045, ts, tint(TR, 1.5), 1, { rTop: 0.2, openTop: true }); cyl(gb("concrete"), it.x + dx, G + 0.1, it.z, 0.205, 0.075, ts, hex("#d3dbe4"), 1.5, { rTop: 0.19 }); cyl(gb("metal"), it.x + dx, G + 0.17, it.z, 0.06, 0.035, 8, tint(GALV, 0.7), 1);   // 헌 타이어에 콘크리트를 부은 밑받침
             cyl(gb("metal"), it.x + dx, G + 0.22, it.z, 0.042, 1.88, 8, GALV, 2);
             rod(gb("metal"), it.x + dx, G + 2.04, it.z - 0.45, it.x + dx, G + 2.04, it.z + 0.45, 0.028, GALV);
           }
@@ -1000,25 +1085,41 @@ window.ISLE_ARENA = (() => {
           }
           if (opts.qual !== 0) {
             // 12/23(12차 채점 '빨래가 색종이 같다'): 단색 판 → 천 그림(올·줄무늬·접힌 그늘·단) + 윗변은 줄에 접혀 걸리고 아래로 갈수록 주름, 가운데 하나는 소매 있는 웃옷
-            const cCols = ["#e9e4d6", "#7f9fb8", "#cfa87c", "#a9bfa3", "#d3b0aa"];
-            const cW = [0.62, 0.94, 0.86, 0.78, 0.62], cH = [0.98, 0.84, 0.86, 0.9, 1.04];
+            // 12/24('종이 조각 같다'): 집게로 두 귀를 잡아 가운데가 처지는 윗변 · 집게에서 퍼지는 주름 · 줄 너머로 접혀 넘어간 뒷자락(수건·홑이불) · 제 모양대로 오린 웃옷과 체육복 바지
+            const cCols = ["#dcd7c8", "#33435a", "#c7b79a", "#b9c0b2", "#a9b3b8"], cKind = [0, 2, 1, 3, 0];
+            const cW = [0.62, 0.72, 0.86, 0.96, 0.62], cH = [0.98, 0.94, 0.8, 0.9, 1.04], TS = mobile ? 128 : 256;
             for (let k = 0; k < 5; k++) {
-              const shirt = k === 2, R = window.ISLE_SIM ? window.ISLE_SIM.rng(70 + k) : () => 0.5;
-              const tx = cTex(128, 128, (g, w, h) => {
-                g.clearRect(0, 0, w, h);
-                if (shirt) { g.beginPath(); g.moveTo(44, 0); g.quadraticCurveTo(64, 14, 84, 0); g.lineTo(100, 4); g.lineTo(127, 40); g.lineTo(108, 54); g.lineTo(98, 42); g.lineTo(99, 127); g.lineTo(29, 127); g.lineTo(30, 42); g.lineTo(20, 54); g.lineTo(1, 40); g.lineTo(28, 4); g.closePath(); g.clip(); }
+              const kd = cKind[k], shirt = kd === 1 || kd === 2, R = window.ISLE_SIM ? window.ISLE_SIM.rng(70 + k) : () => 0.5;
+              const tx = cTex(TS, TS, (g) => {
+                const w = 256, h = 256; g.scale(TS / 256, TS / 256); g.clearRect(0, 0, w, h);
+                if (kd === 1) { g.beginPath(); g.moveTo(92, 3); g.quadraticCurveTo(128, 30, 164, 3); g.lineTo(196, 14); g.quadraticCurveTo(232, 44, 252, 100); g.lineTo(214, 118); g.lineTo(196, 84); g.quadraticCurveTo(192, 160, 198, 252); g.quadraticCurveTo(128, 258, 58, 252); g.quadraticCurveTo(64, 160, 60, 84); g.lineTo(42, 118); g.lineTo(4, 100); g.quadraticCurveTo(24, 44, 60, 14); g.closePath(); g.clip(); }
+                if (kd === 2) { g.beginPath(); g.moveTo(42, 2); g.lineTo(214, 2); g.quadraticCurveTo(232, 120, 238, 252); g.lineTo(148, 254); g.quadraticCurveTo(146, 150, 128, 96); g.quadraticCurveTo(110, 150, 108, 254); g.lineTo(18, 252); g.quadraticCurveTo(24, 120, 42, 2); g.closePath(); g.clip(); }
                 g.fillStyle = cCols[k]; g.fillRect(0, 0, w, h);
-                if (k === 1) { g.fillStyle = "rgba(238,236,226,.85)"; for (let x = 6; x < w; x += 22) g.fillRect(x, 0, 7, h); }
-                if (k === 0 || k === 4) { g.fillStyle = k ? "rgba(120,60,56,.5)" : "rgba(58,92,120,.6)"; g.fillRect(0, h - 30, w, 5); g.fillRect(0, h - 21, w, 9); }
-                if (k === 3) { g.strokeStyle = "rgba(70,96,74,.45)"; g.lineWidth = 3; for (let x = 0; x <= w; x += 21) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.moveTo(0, x); g.lineTo(w, x); g.stroke(); } }
-                for (let i = 0; i < 9; i++) { const x = R() * w, q = 5 + R() * 12, gr = g.createLinearGradient(x - q, 0, x + q, 0), d = 0.1 + R() * 0.14; gr.addColorStop(0, "rgba(30,34,44,0)"); gr.addColorStop(0.45, `rgba(30,34,44,${d})`); gr.addColorStop(0.62, "rgba(255,252,240,.16)"); gr.addColorStop(1, "rgba(255,252,240,0)"); g.fillStyle = gr; g.fillRect(x - q, 0, q * 2, h); }
-                g.fillStyle = "rgba(30,30,34,.05)"; for (let y = 0; y < h; y += 2) g.fillRect(0, y, w, 1);
-                g.fillStyle = "rgba(26,28,34,.22)"; g.fillRect(0, 5, w, 2); g.fillRect(0, h - 5, w, 1);
+                if (kd === 0) { g.fillStyle = k ? "rgba(92,62,58,.55)" : "rgba(58,84,108,.6)"; g.fillRect(0, h - 58, w, 8); g.fillRect(0, h - 42, w, 18); g.fillStyle = k ? "rgba(238,234,224,.5)" : "rgba(150,164,172,.4)"; g.fillRect(0, h - 37, w, 4); for (let x = 0; x < w; x += 4) { g.fillStyle = x % 8 ? "rgba(240,236,224,.9)" : "rgba(120,112,98,.55)"; g.fillRect(x, h - 6, 3, 6); } }   // 수건: 짠 띠 · 술
+                if (kd === 1) { g.strokeStyle = "rgba(58,48,36,.55)"; g.lineWidth = 3; g.beginPath(); g.moveTo(128, 24); g.lineTo(128, 252); g.stroke(); g.lineWidth = 5; g.beginPath(); g.moveTo(90, 4); g.quadraticCurveTo(128, 38, 166, 4); g.stroke(); for (let y = 50; y < 240; y += 38) { g.fillStyle = "rgba(240,236,224,.9)"; g.beginPath(); g.arc(134, y, 3.4, 0, 7); g.fill(); } g.lineWidth = 2; g.strokeRect(150, 86, 34, 38); g.beginPath(); g.moveTo(60, 14); g.quadraticCurveTo(72, 50, 60, 86); g.moveTo(196, 14); g.quadraticCurveTo(184, 50, 196, 86); g.stroke(); }   // 웃옷: 앞단 · 깃 · 단추 · 주머니 · 어깨 솔기
+                if (kd === 2) { g.fillStyle = "rgba(20,26,36,.5)"; g.fillRect(0, 2, w, 15); g.strokeStyle = "rgba(226,226,218,.9)"; g.lineWidth = 6; for (const o of [0, 11]) { g.beginPath(); g.moveTo(49 + o, 17); g.quadraticCurveTo(33 + o, 130, 26 + o, 254); g.moveTo(207 - o, 17); g.quadraticCurveTo(223 - o, 130, 230 - o, 254); g.stroke(); } g.strokeStyle = "rgba(14,18,26,.5)"; g.lineWidth = 2; g.beginPath(); g.moveTo(128, 16); g.lineTo(128, 100); g.stroke(); g.fillStyle = "rgba(230,228,220,.8)"; g.fillRect(118, 16, 3, 22); g.fillRect(134, 16, 3, 18); }   // 체육복 바지: 허리단 · 옆줄 · 끈
+                if (kd === 3) { g.fillStyle = "rgba(92,112,98,.30)"; for (let x = 0; x <= w; x += 42) { g.fillRect(x, 0, 16, h); g.fillRect(0, x, w, 16); } g.strokeStyle = "rgba(140,72,62,.35)"; g.lineWidth = 2; for (let x = 29; x <= w; x += 42) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.moveTo(0, x); g.lineTo(w, x); g.stroke(); } }
+                for (let i = 0; i < 11; i++) { const x = R() * w, q = 7 + R() * 20, gr = g.createLinearGradient(x - q, 0, x + q, 0), d = 0.06 + R() * 0.12; gr.addColorStop(0, "rgba(30,34,44,0)"); gr.addColorStop(0.45, `rgba(30,34,44,${d})`); gr.addColorStop(0.62, "rgba(255,252,240,.12)"); gr.addColorStop(1, "rgba(255,252,240,0)"); g.fillStyle = gr; g.fillRect(x - q, 0, q * 2, h); }
+                for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(96,84,60,${0.03 + R() * 0.05})`; g.beginPath(); g.ellipse(R() * w, R() * h, 14 + R() * 40, 10 + R() * 26, R() * 3, 0, 7); g.fill(); }
+                g.fillStyle = "rgba(30,30,34,.06)"; for (let y = 0; y < h; y += 2) g.fillRect(0, y, w, 1); g.fillStyle = "rgba(255,255,255,.05)"; for (let x = 0; x < w; x += 2) g.fillRect(x, 0, 1, h);
+                g.fillStyle = "rgba(26,28,34,.22)"; if (!shirt) { g.fillRect(0, 9, w, 2); g.fillRect(5, 0, 2, h); g.fillRect(w - 7, 0, 2, h); }
               });
               const cm = H.lit(new THREE.MeshStandardMaterial({ map: tx, roughness: 0.94, metalness: 0, side: THREE.DoubleSide, alphaTest: shirt ? 0.5 : 0 }), 0.05, 0.05);
-              const geo = new THREE.PlaneGeometry(cW[k], cH[k], mobile ? 8 : 14, 5);
-              { const q = geo.attributes.position; for (let i = 0; i < q.count; i++) { const v = 0.5 - q.getY(i) / cH[k], u = q.getX(i); q.setZ(i, (Math.sin(u * 17 + k * 2) * 0.03 + Math.sin(u * 31 + k) * 0.012) * (0.12 + v)); q.setY(i, q.getY(i) - Math.cos(u / cW[k] * Math.PI) * 0.025 * (1 - v)); } geo.computeVertexNormals(); }
-              geo.translate(0, -cH[k] / 2 + 0.03, 0);
+              const back = shirt ? 0 : 0.34, nx = mobile ? 10 : 26, ny = mobile ? 5 : 12, nb = back ? (mobile ? 2 : 4) : 0, pin = kd === 1 ? 0.27 : kd === 2 ? 0.30 : 0.42, geo = new THREE.PlaneGeometry(1, 1, nx, ny + nb);
+              {
+                const q = geo.attributes.position, uvA = geo.attributes.uv, wd = cW[k], ht = cH[k];
+                for (let j = 0; j <= ny + nb; j++) for (let i = 0; i <= nx; i++) {
+                  const o = j * (nx + 1) + i, u = i / nx - 0.5, v = j < nb ? -back * (1 - j / nb) : (j - nb) / ny, a = Math.abs(v), dp = Math.min(Math.abs(u - pin), Math.abs(u + pin)), inn = Math.max(0, 1 - Math.pow(Math.abs(u) / pin, 2)), out = Math.max(0, (Math.abs(u) - pin) / (0.5 - pin + 1e-6));
+                  const sag = 0.045 * inn + (shirt ? 0.05 : 0.02) * out, fade = Math.exp(-a * 2.2);   // 윗변: 집게 사이 · 귀가 처짐
+                  const fold = (Math.sin(u * 21 + k * 2.1) * 0.55 + Math.sin(u * 37 + k * 1.3 + v * 1.5) * 0.28 + Math.sin(u * 11 - v * 2.4 + k) * 0.5) * (0.010 + 0.040 * a), drag = 0.022 * Math.sin(dp * 46 + a * 5) * Math.exp(-dp * 7) * Math.exp(-a * 3.2);
+                  const x = u * wd * (1 - 0.07 * a - 0.02 * Math.sin(a * 5 + k)), y = 0.02 - a * ht * (1 + 0.012 * Math.sin(u * 13 + k)) - sag * (fade * 0.9 + 0.1), side = v < 0 ? -1 : 1;
+                  q.setXYZ(o, x, y, side * (back ? 0.014 + 0.03 * Math.min(1, a * 3) : 0) * (j === nb ? 0 : 1) + (v < 0 ? fold * 0.6 : fold) + drag + (v > 0 ? 0.05 * Math.sin(Math.min(1, a) * 2.2) : 0));
+                  uvA.setXY(o, u + 0.5, v < 0 ? 1 - a * 0.98 : 1 - v);
+                }
+                geo.computeVertexNormals();
+              }
+              // 나무 집게 둘(줄에 고정)
+              for (const e of [-1, 1]) box(gb("matte"), it.x - 2.3 + k * 1.15 + e * pin * cW[k], G + 2.012, it.z + (k % 2 ? 0.34 : -0.34), 0.008, 0.034, 0.016, 0, 1, hex("#b08d58"));
               const mesh = new THREE.Mesh(geo, cm);
               mesh.position.set(it.x - 2.3 + k * 1.15, G + 2.01, it.z + (k % 2 ? 0.34 : -0.34));
               mesh.castShadow = !mobile; mesh.receiveShadow = true;
@@ -1047,14 +1148,14 @@ window.ISLE_ARENA = (() => {
       // 바닥 논슬립 모자이크 타일 (색상 + Sobel 줄눈 법선맵 + 타일/줄눈 거칠기맵)
       const flCol = cTex(512, 512, (g, w, h) => {
         const R = window.ISLE_SIM ? window.ISLE_SIM.rng(520) : () => 0.5;
-        g.fillStyle = "#b4c3cc"; g.fillRect(0, 0, w, h); // 줄눈
+        g.fillStyle = "#7f8b8c"; g.fillRect(0, 0, w, h); // 줄눈(12/24 재채점: 바닥이 하얗게 떠 조준점이 묻힘 → 타일 한 단계 어둡게)
         const n = 8, s = w / n;
         for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
           const v = (R() - 0.5) * 14;
           const accent = ((x + y) % 7 === 0) ? -14 : 0;
-          const r = Math.min(255, Math.max(0, 218 + v + accent));
-          const gr = Math.min(255, Math.max(0, 229 + v + accent * 0.5));
-          const b = Math.min(255, Math.max(0, 234 + v));
+          const r = Math.min(255, Math.max(0, 184 + v * 1.4 + accent));
+          const gr = Math.min(255, Math.max(0, 194 + v * 1.4 + accent * 0.5));
+          const b = Math.min(255, Math.max(0, 193 + v * 1.4));
           g.fillStyle = `rgb(${r | 0},${gr | 0},${b | 0})`;
           g.fillRect(x * s + 3, y * s + 3, s - 6, s - 6);
           g.fillStyle = "rgba(255,255,255,0.18)";
@@ -1580,7 +1681,7 @@ window.ISLE_ARENA = (() => {
 
     root.updateMatrixWorld(true);
     const look = kind === "bath"
-      ? Object.assign({}, V.light, { hemiI: Math.max(1.75, V.light.hemiI), sunI: Math.min(2.3, V.light.sunI), sky: "#e4f2f8", gnd: "#a8bec8", exp: 1.06 })
+      ? Object.assign({}, V.light, { hemiI: Math.max(1.5, V.light.hemiI), sunI: Math.min(2.3, V.light.sunI), sky: "#e4f2f8", gnd: "#a8bec8", exp: 1.0 })
       : V.light;
     return {
       root, sunDir, fog, update, pickupMesh: H.pickupMesh, sky, water: riseWater, terrain: null,
