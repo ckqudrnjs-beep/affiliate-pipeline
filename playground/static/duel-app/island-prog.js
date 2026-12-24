@@ -118,7 +118,7 @@
       localStorage.setItem(DUEL_HIST, JSON.stringify(h.slice(-50)));
     } catch (e) {}
   }
-  let P = null;
+  let P = null, Ppc = "";   // Ppc = P 를 읽을 때의 프로필 코드
   function sane(o) {   // 아무 값 → 깨끗한 P(모르는 것은 0)
     const p = fresh(); if (!o || typeof o !== "object") return p;
     p.xp = num(o.xp, 0, 5000000); p.streak = num(o.streak, 0, 9999); p.top3 = num(o.top3, 0, 9999); p.day = num(o.day, 0, 99991231); p.dayWin = num(o.dayWin, 0, 1); p.n = num(o.n, 0, 1e6); p.w = num(o.w, 0, 1e6); p.t = num(o.t, 0, 9e12); p.ft = o.ft ? 1 : 0;
@@ -140,7 +140,7 @@
     let p = null;
     // 한 기기를 여럿이 쓰다 다른 사람 복구 코드를 불러오면, 앞 사람의 게임 쪽 저장·사본은 섞지 않음(pc = 저장할 때 프로필 코드)
     //  표 없는 옛 사본은 게임 쪽 저장이 남의 것이면 그 사람 것으로 봄
-    const pc = myPc(); let main = rd(KEY);
+    const pc = myPc(); let main = rd(KEY); Ppc = pc;
     const foreign = !!(main && typeof main === "object" && main.pc && main.pc !== pc);
     const mine = o => !!o && typeof o === "object" && (o.pc ? o.pc === pc : !foreign);
     if (!mine(main)) main = null; if (main) p = sane(main);
@@ -164,7 +164,7 @@
     try { if (parent !== window) parent.dispatchEvent(new Event("bonus-save")); } catch (e) {}
     if (snap) { try { let b = rd(BAK); if (!Array.isArray(b)) b = []; b.push({ ...P, pc: myPc() }); localStorage.setItem(BAK, JSON.stringify(b.slice(-3))); } catch (e) {} }
   }
-  function get() { return P || load(); }
+  function get() { return P && (!Ppc || Ppc === myPc()) ? P : load(); }   // 다른 탭에서 프로필을 바꿨으면 앞사람 기록을 들고 있지 않고 다시 읽는다
   function equip(slot, id) { const p = get(), it = id && BY_ID[id]; if (id && (!it || it.slot !== slot || it.lv > levelOf(p.xp))) return false; p.eq[slot] = id || null; save(); fire(); return true; }
   // 같이 하기: 내 꾸미기를 'suit.helmet.gun.tag' 짧은 글로. 받은 글은 아는 id 만 남김(레벨은 남의 기기라 못 봄 · 겉모습뿐이라 괜찮음)
   function cosCode() { const e = get().eq; return SLOTS.map(([s]) => e[s] || "").join("."); }
@@ -216,25 +216,14 @@
     b.innerHTML = `${rankImg(I.lv)}<span class="lv">Lv ${I.lv}</span>${p.ft ? FT_MARK : ""}<span class="pb"><i style="width:${(I.k * 100).toFixed(1)}%"></i></span><span class="nx">${I.lv >= MAX_LV ? "최고 레벨" : `${I.cur}/${I.need}`}</span>${t ? `<span class="ti" style="color:${t.col}">${esc(t.name)}</span>` : ""}<span class="eqb">꾸미기</span>`;
   }
 
-  // ───────── 화면: 별명·기록 지키기(5락실 프로필 = 별명 + 복구 코드. 두 번째 프로필 체계는 만들지 않음) ─────────
-  const LSg = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  // ───────── 화면: 병사 등록·기록 지키기(화면은 island-id.js. 저장하는 곳은 5락실 프로필 = 별명 + 복구 코드) ─────────
   function keepBtn(after) {
     let k = $("prog-keep");
     if (!k) { k = document.createElement("button"); k.id = "prog-keep"; k.type = "button"; after.insertAdjacentElement("afterend", k); k.addEventListener("click", e => { e.stopPropagation(); openKeep(); }); }
-    const nick = LSg("nr_nick"), code = LSg("nr_pcode");
-    k.classList.toggle("ok", !!(nick && code));
-    k.textContent = nick && code ? `${nick.slice(0, 14)} · 기록이 서버에 저장돼요` : "별명·기록 지키기";
+    if (window.ISLE_ID) window.ISLE_ID.paintKeep(); else k.textContent = "병사 등록 · 기록 지키기";
   }
-  function openKeep() {
-    let ov = $("keep"); const nick = LSg("nr_nick"), code = LSg("nr_pcode");
-    if (!ov) { ov = document.createElement("div"); ov.id = "keep"; document.body.appendChild(ov); ov.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button"); if (e.target === ov || (b && b.dataset.x)) ov.classList.add("hidden"); if (b && b.dataset.go) { try { (window.top || window).location.href = "/profile"; } catch (er) { location.href = "/profile"; } } }); }
-    ov.classList.remove("hidden");
-    const I = lvInfo(get().xp);
-    ov.innerHTML = `<div class="kc"><b>별명·기록 지키기</b>${nick && code
-      ? `<p>별명 <b>${esc(nick)}</b> · 5락실 프로필에 연결돼 있어요. 레벨(Lv ${I.lv})·꾸미기는 판이 끝날 때마다 이 기기와 서버에 같이 저장돼요. 다른 기기에서는 프로필의 <b>복구 코드</b>로 불러오면 그대로 이어져요.</p>`
-      : `<p>지금 레벨(Lv ${I.lv})·꾸미기는 <b>이 기기에만</b> 저장돼 있어요. 5락실 프로필에서 별명을 정하고 <b>복구 코드</b>를 받으면 서버에 같이 저장돼서, 기기를 바꾸거나 브라우저를 지워도 이어서 할 수 있어요. 방에서 보이는 이름도 그 별명이 돼요.</p>`}
-      <div class="kr">${nick && code ? "" : '<button data-go="1" class="kgo">5락실 프로필 만들기</button>'}<button data-x="1" class="kx">닫기</button></div></div>`;
-  }
+  // 등록·복구 코드·불러오기 화면은 island-id.js(12/24). 그 파일을 못 받았으면 5락실 프로필 페이지로
+  function openKeep() { if (window.ISLE_ID) return window.ISLE_ID.open(); try { (window.top || window).location.href = "/profile"; } catch (er) { location.href = "/profile"; } }
 
   // ───────── 화면: 꾸미기(12/17 BK '캐릭터 모양으로 예쁘게': 진짜 병사 3D 미리보기 + 칸마다 실제 그림) ─────────
   // island.js 의 window.__islePreview 가 있으면 본 렌더러로 병사·총을 그림(판과 같은 무늬 셰이더). 없거나 준비 전이면 예전 2D 그림·색 점.
@@ -366,6 +355,7 @@
       setTimeout(next, 650);
     };
     setTimeout(next, 250);
+    if (window.ISLE_ID) window.ISLE_ID.afterResult();   // 기록이 어디에 저장됐는지 한 줄(등록 전이면 등록 단추)
     if (up) setTimeout(() => {
       upEl.classList.remove("hidden");
       const R = rankOf(res.lv1), pro = R.n > rankOf(res.lv0).n; upEl.classList.toggle("pro", pro);

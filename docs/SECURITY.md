@@ -79,3 +79,4 @@
 - 2026-11-15: BK 승인으로 A~F PR: health.yml(매일 10:30 KST 점검, 월요일 정상 보고), refresh-tokens.yml 삭제, d1-backup.yml(일 04:20 KST, 90일), lib/access.js(Access 증표 확인), _headers 두 사이트, dependabot.yml. G(점수 조작 완화)는 보류. 11/15 10:30 KST PR #169 머지.
 - 2026-11-18: 저장소가 Public 인 것 확인 → d1-backup 을 AES256 암호화(BACKUP_PASSPHRASE)한 파일만 올리게 변경. 공개 유지 이유: Actions 무료 무제한(비공개면 월 2,000분). 'Protect this branch'는 봇이 main 에 직접 올리는 작업이 막힐 수 있어 보류.
 - 2026-11-19: BK "사이트 API 수시 체크" 요청 → A2 api-check.yml + src/pipeline/api_check.py 추가 (A 의 결과 점검과 별개로 API 자체를 직접 호출). 추가 설정 없음: 기존 Secret 을 그대로 씀, 없는 키는 건너뜀.
+- 2026-12-25: **`VOTE_SALT` 는 절대 바꾸지 않는다.** 모든 복구 코드가 이 값과 함께 해시로 저장돼 있어서, 바꾸는 순간 전원의 기록이 열리지 않는다(새어 나갔을 때도 먼저 옮기는 방법부터 만든다). d1-backup 은 매일로 바꿈(암호화 파일 90일).
