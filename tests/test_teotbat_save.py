@@ -15,7 +15,7 @@ PG = ROOT / "playground"
 SERVER_JS = r"""
 const m = await import(process.argv[1]);
 const out = {};
-const full = o => JSON.stringify({ v: 1, plots: [{ s: 0 }], inv: {}, coins: 0, scene: "field", ...o });
+const full = o => JSON.stringify({ v: 1, plots: Array.from({ length: 12 }, () => ({ s: 0, g: 0, c: "" })), inv: {}, coins: 0, scene: "field", ...o });
 const s5 = full({ day: 5 }), s2 = full({ day: 2 });
 out.kept = m.clean({ coins: 1, tb: { v: 1, p: 5012, t: 10, s: s5 } }).tb;
 out.badStr = m.clean({ tb: { v: 1, p: 1, t: 1, s: 5 } }).tb === undefined;
@@ -34,6 +34,10 @@ out.mergeBroken = m.mergeTb({ v: 1, p: 3005, t: 1, s: full({ day: 3 }) }, { v: 1
 out.mergeEmpty = m.mergeTb({ v: 1, p: 3005, t: 1, s: full({ day: 3 }) }, { v: 1, p: 9499, t: 9, s: JSON.stringify({ day: 9 }) }).p;
 out.cleanBroken = m.cleanTb({ v: 1, p: 1, t: 1, s: "{broken" }) === undefined && m.cleanTb({ v: 1, p: 1, t: 1, s: "[1]" }) === undefined;
 out.pCapped = m.cleanTb({ v: 1, p: 9000000, t: 1, s: s2 }).p;
+// (시험관 3-3) 손으로 만든 사본: 밭 [1]·모르는 장면·모르는 장터 단계는 못 받는다, 사진 단계 장터 저장은 받는다
+out.handmade = [JSON.stringify({ day: 9, plots: [1], inv: {}, coins: 0, scene: "x" }), full({ day: 9, scene: "x" }), full({ day: 9, plots: [1] }), full({ day: 9, scene: "market", mk: { ph: "zz" } })].map(s => m.cleanTb({ v: 1, p: 9499, t: 9, s }) === undefined);
+out.mergeHandmade = m.mergeTb({ v: 1, p: 3005, t: 1, s: full({ day: 3 }) }, { v: 1, p: 9499, t: 9, s: JSON.stringify({ day: 9, plots: [1], inv: {}, coins: 0, scene: "x" }) }).p;
+out.photoOk = !!m.cleanTb({ v: 1, p: 8010, t: 1, s: full({ day: 8, scene: "market", mk: { ph: "photo", front: [] } }) });
 const rows = { h: { nick: "🐱 테스터", data: JSON.stringify({ coins: 1, tb: { v: 1, p: 5012, t: 10, s: s5 } }), rev: 3, updated: "2026-12-01" } };
 const DB = { prepare(sql) { return { bind(...a) { return {
   first: async () => { if (/FROM profiles WHERE h/.test(sql)) return rows.h; return null; },
@@ -79,6 +83,11 @@ out.tabs = [JSON.parse(store.tb_save_v1).day, T.stale(), JSON.parse(JSON.parse(s
 // (새) 깊은 검사: plots 칸 null, ev null, coins 글자, 모르는 장면, 장터인데 mk 없음 → 모두 깨진 저장
 const bad = [o => { o.plots = o.plots.map(() => null); }, o => { o.ev = null; }, o => { o.coins = "abc"; }, o => { o.scene = "zzz"; }, o => { o.scene = "market"; o.mk = null; }];
 out.deep = bad.map(f => { const o = T.fresh(); f(o); return T.valid(o); });
+// (시험관 3-1) 장 사진 3초 사이에 닫힘: 저장이 깨진 것으로 보이면 안 되고, 날·동전 그대로 가게부터
+for (const k of Object.keys(store)) delete store[k];
+const P8 = T.fresh(); P8.day = 8; P8.coins = 89; P8.scene = "market"; P8.mk = { ph: "photo", front: [], pt: 2 };
+out.photoValid = T.valid(P8);
+store.tb_save_v1 = JSON.stringify(P8); const rp = T.loadSave(); out.photoLoad = [rp.s.day, rp.s.coins, rp.s.mk.ph, rp.why];
 console.log(JSON.stringify(out));
 """
 
@@ -97,6 +106,9 @@ class T(unittest.TestCase):
         self.assertEqual(o["mergeEmpty"], 3005, "(시험관 2-4) 날짜만 있는 빈 사본이 진짜 저장을 이기면 안 됨")
         self.assertTrue(o["cleanBroken"])
         self.assertEqual(o["pCapped"], 3499, "p 는 s 의 날짜로 올릴 수 있는 만큼만")
+        self.assertEqual(o["handmade"], [True] * 4, "(시험관 3-3) 손으로 만든 사본은 받지 않음")
+        self.assertEqual(o["mergeHandmade"], 3005)
+        self.assertTrue(o["photoOk"], "(시험관 3-1) 사진 단계 장터 사본도 받아야 함")
         self.assertEqual(o["afterStale"], 5012, "옛 기기의 2일째 사본이 5일째 기록을 덮으면 안 됨")
         self.assertEqual(o["afterNone"], 5012, "사본 없는 저장이 와도 서버 사본은 남아야 함")
 
@@ -113,6 +125,29 @@ class T(unittest.TestCase):
         self.assertTrue(o["tabs"][1], "옛 탭은 저장을 멈춰야 함")
         self.assertEqual(o["tabs"][2], 5, "프로필 사본도 줄면 안 됨")
         self.assertEqual(o["deep"], [False] * 5)
+        self.assertTrue(o["photoValid"])
+        self.assertEqual(o["photoLoad"], [8, 89, "shop", ""], "(시험관 3-1) 사진 때 닫아도 8일째·동전 그대로 가게부터")
+
+    def test_every_market_phase_is_savable(self):
+        """(시험관 3-1) 게임이 쓰는 장터 단계(ph)가 전부 MK_PH 에 있고, 서버 사본 검사(profile.js)와 목록이 같다"""
+        import re
+        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        prof = (PG / "functions/api/profile.js").read_text(encoding="utf-8")
+        lst = re.search(r"const MK_PH=\[([^\]]*)\]", src).group(1)
+        allowed = re.findall(r"'(\w+)'", lst)
+        used = set(re.findall(r"\bph='(\w+)'", src)) | set(re.findall(r"\bph:'(\w+)'", src))
+        self.assertTrue(used and used <= set(allowed), (used, allowed))
+        self.assertNotIn("['prep','sell','after','shop']", src, "단계 목록을 따로 적지 말 것")
+        plst = re.search(r"const TB_MK_PH = \[([^\]]*)\]", prof).group(1)
+        self.assertEqual(re.findall(r'"(\w+)"', plst), allowed)
+        sc = re.findall(r"'(\w+)'", re.search(r"const SCENES=\[([^\]]*)\]", src).group(1))
+        self.assertEqual(re.findall(r'"(\w+)"', re.search(r"const TB_SCENES = \[([^\]]*)\]", prof).group(1)), sc)
+
+    def test_shop_ignores_carried_taps(self):
+        """(시험관 3-2) 장 끝 대사를 빠르게 넘기던 손가락이 가게 물건을 사지 않게"""
+        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        self.assertIn("modal={k:'shop',t0:clock}", src)
+        self.assertIn("(clock-modal.t0<.6||(ptr.s0??0)<modal.t0)", src)
 
     def test_day_cap_survives_clock_change(self):
         """(새) 기기 날짜를 하루 앞/뒤로 돌려도 하루 3일 제한이 다시 풀리지 않는다"""
@@ -181,6 +216,18 @@ Date.now = realNow; console.log(JSON.stringify(out));
             if "//" in line and "m.prevN=n" in line:
                 self.assertLess(line.index("m.prevN=n"), line.index("//"))
         self.assertIn("if(S.day===3){", src)
+
+    def test_round7_in_source(self):
+        """(비평 라운드 6) 누구 줄까 몫을 장 시작부터 맡아 둠, 8일 까치·순자 덤, 글자 겹침 막기, 된장국 그림"""
+        src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
+        self.assertIn("if(m.q.some(o=>o.pick)){const h=SELL.filter(t=>inv(t)>0&&t!=='naengi');m.resv=", src)
+        self.assertIn("m.magDone=S.day!==3&&S.day!==8;", src)
+        self.assertIn("c.sp==='sunja8'&&!S.ev.dum8", src)
+        self.assertIn("y-=12;", src)
+        self.assertIn("function gukbap(){// 냉이된장국 한 그릇: 둥근 뚝배기", src)
+        self.assertIn("botDum=!!(o&&o.dum)", src)
+        self.assertIn("if(c&&c.pick&&m&&m.resv===t){", src)
+        self.assertIn("&&c.who!=='boss'&&!c.pick&&", src)
 
 
 if __name__ == "__main__":

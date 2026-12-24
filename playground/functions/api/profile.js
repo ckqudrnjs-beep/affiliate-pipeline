@@ -47,6 +47,9 @@ export function mergeIsle(a, b) {
 }
 // 할머니 텃밭 저장 사본(2026-12-25, BK 12/24 '기록이 사라지면 다시는 안 찾아와'): {v, p 진행도(게임 안 날*1000+저장 횟수), t 마지막 저장 ms, s 게임 저장 JSON 문자열 6000자 이하}.
 // 게임이 nr_bonus.tb 에 넣으면 복구 코드로 다른 기기에서 이어 한다. 합칠 때는 진행도 큰 쪽(같으면 나중 것) — 옛 기기가 덮어써도 뒤로 가지 않음.
+// 게임(teotbat.js)의 SCENES·MK_PH 와 같아야 한다 — tests/test_teotbat_save.py 가 둘을 맞춰 본다
+const TB_SCENES = ["field", "dawn", "market", "night", "rest", "end", "title"];
+const TB_MK_PH = ["prep", "sell", "after", "photo", "shop"];
 export function cleanTb(x) {
   if (!x || typeof x !== "object" || Array.isArray(x) || typeof x.s !== "string" || !x.s || x.s.length > 6000) return undefined;
   // 깨진 사본이 좋은 사본을 이기지 않게(2026-12-25 시험관): s 가 JSON 객체이고 날짜(day 1~9)가 있어야 받고, p 는 s 의 날짜로 올릴 수 있는 만큼만
@@ -54,6 +57,10 @@ export function cleanTb(x) {
   if (!o || typeof o !== "object" || Array.isArray(o) || !Number.isInteger(o.day) || o.day < 1 || o.day > 9) return undefined;
   // 모양만 맞는 빈 사본('{"day":9}')이 진짜 저장을 이기지 않게: 게임이 꼭 쓰는 칸(밭·바구니·동전·장면)이 있어야 받는다
   if (!Array.isArray(o.plots) || !o.plots.length || !o.inv || typeof o.inv !== "object" || Array.isArray(o.inv) || !Number.isFinite(o.coins) || typeof o.scene !== "string") return undefined;
+  // 손으로 만든 사본(plots:[1], scene:'x')이 진짜 저장을 이기지 않게(2026-12-25 시험관 3차): 밭 12칸이 모두 칸 모양, 장면·장터 단계는 게임이 쓰는 이름만
+  if (o.plots.length !== 12 || !o.plots.every((q) => q && typeof q === "object" && !Array.isArray(q) && Number.isFinite(q.s) && typeof q.c === "string")) return undefined;
+  if (!TB_SCENES.includes(o.scene) || o.coins < 0) return undefined;
+  if (o.scene === "market" && !(o.mk && typeof o.mk === "object" && TB_MK_PH.includes(o.mk.ph))) return undefined;
   return { v: int(x.v, 1, 99), p: Math.min(int(x.p, 0, 1e7), o.day * 1000 + 1499), t: int(x.t, 0, Date.now() + 864e5), s: x.s };
 }
 export function mergeTb(a, b) {
