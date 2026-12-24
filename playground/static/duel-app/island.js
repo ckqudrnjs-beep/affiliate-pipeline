@@ -426,8 +426,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look15"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look15"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look16"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look16"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -9329,6 +9329,7 @@ vec3 sbForm(vec3 c, vec3 c0) {
     rig.group.position.set(player.x, player.y, player.z); rig.group.rotation.y = yaw + Math.PI;
     if (rig.actions && rig.actions.idle) rig.actions.idle.play();
     if (!dressSoldier(rig, 0, MATE_COL)) addBotGear(rig, 7);
+    farTone(rig.group, rig.weaponAnchor);   // 봇과 같은 재질 → 죽는 순간 새 셰이더 번역으로 멈추지 않게(12/24 BK '렉이 풀렸는데 죽었어')
     scene.add(rig.group);
     if (vm) vm.visible = false;
     return rig;
