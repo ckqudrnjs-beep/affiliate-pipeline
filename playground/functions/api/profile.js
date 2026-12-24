@@ -45,6 +45,17 @@ export function mergeIsle(a, b) {
   const hi = b.xp > a.xp || (b.xp === a.xp && b.t >= a.t) ? b : a, nw = b.t >= a.t ? b : a;
   return { ...hi, xp: Math.max(a.xp, b.xp), lv: Math.max(a.lv, b.lv), w: Math.max(a.w, b.w), m: Math.max(a.m, b.m), eq: { ...nw.eq }, t: Math.max(a.t, b.t), v: Math.max(a.v, b.v), ...(a.ft || b.ft ? { ft: 1 } : {}) };
 }
+// 할머니 텃밭 저장 사본(2026-12-25, BK 12/24 '기록이 사라지면 다시는 안 찾아와'): {v, p 진행도(게임 안 날*1000+저장 횟수), t 마지막 저장 ms, s 게임 저장 JSON 문자열 6000자 이하}.
+// 게임이 nr_bonus.tb 에 넣으면 복구 코드로 다른 기기에서 이어 한다. 합칠 때는 진행도 큰 쪽(같으면 나중 것) — 옛 기기가 덮어써도 뒤로 가지 않음.
+export function cleanTb(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x) || typeof x.s !== "string" || !x.s || x.s.length > 6000) return undefined;
+  return { v: int(x.v, 1, 99), p: int(x.p, 0, 1e7), t: int(x.t, 0, Date.now() + 864e5), s: x.s };
+}
+export function mergeTb(a, b) {
+  a = cleanTb(a); b = cleanTb(b);
+  if (!a) return b; if (!b) return a;
+  return b.p > a.p || (b.p === a.p && b.t >= a.t) ? b : a;
+}
 // 저장 데이터 정리: 알려진 칸만, 숫자 범위 제한, 4KB 이하
 export function clean(d) {
   d = d && typeof d === "object" ? d : {};
@@ -70,11 +81,13 @@ export function clean(d) {
       d: d.mis.d, p: flags(d.mis.p, /^[a-z0-9]{1,12}$/), v: d.mis.v ? 1 : 0, r: d.mis.r ? 1 : 0, got: flags(d.mis.got, /^(p|v|r|all)$/),
     } : undefined,
     isle: cleanIsle(d.isle),
+    tb: cleanTb(d.tb),
   };
   // 칭호는 산 것(t:) 또는 출석 조건 무료 칭호(개근상 30일)만
   const avs = Object.keys(out.own).filter((k) => k.startsWith("a:")).length;
   if (out.title && !out.own["t:" + out.title] && !(out.title === "regular" && out.days >= 30) && !(out.title === "collector" && avs >= 30)) out.title = undefined;
   if (out.nc && !out.own["n:" + out.nc]) out.nc = undefined; // 별명 색은 산 것만(순위에 보이니까)
+  if (out.tb && JSON.stringify(out).length > 16000) delete out.tb;   // 텃밭 사본 때문에 프로필 전체 저장이 거절되지 않게(텃밭 사본만 뺌)
   return JSON.stringify(out).length <= 16000 ? out : null;
 }
 // 별명 중복 막기(2026-11-29 BK '닉네임 중복 관리'): 아바타는 빼고 이름만, 영문 대소문자 구분 없이 비교.
@@ -151,7 +164,7 @@ export async function onRequestPost({ request, env }) {
   // put
   if (!profileNickOk(b.nick)) return json({ error: "nick" }, 400);
   const data = clean(b.data); if (!data) return json({ error: "bad" }, 400);
-  { const old = JSON.parse(row.data || "{}"); if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
+  { const old = JSON.parse(row.data || "{}"); if (old.isle || data.isle) data.isle = mergeIsle(old.isle, data.isle); if (old.tb || data.tb) data.tb = mergeTb(old.tb, data.tb); }   // 에잇섬 기록은 옛 기기가 덮어써도 줄지 않음(큰 쪽)
   if ((+b.rev || 0) < row.rev) return json({ error: "old", nick: row.nick, data: JSON.parse(row.data), rev: row.rev }, 409); // 다른 기기가 먼저 저장함 → 최신 걸 돌려줌
   // 바뀐 게 없으면 쓰지 않는다(D1 쓰기 절약, 2026-11-14)
   if (b.nick === row.nick && JSON.stringify(data) === row.data && row.updated === today) return json({ rev: row.rev });

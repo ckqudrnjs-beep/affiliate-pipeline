@@ -1,0 +1,93 @@
+"""할머니 텃밭 기록 지키기(2026-12-25, BK 12/24 '기록이 사라지면 다시는 안 찾아와').
+
+서버(functions/api/profile.js cleanTb·mergeTb·put)가 텃밭 저장 사본(nr_bonus.tb)을
+① 받아 두고 ② 옛 기기가 덮어써도 진행도가 뒤로 가지 않게 하며 ③ 사본 때문에 프로필 전체 저장이 거절되지 않는지 node 로 본다.
+게임 쪽(static/js/teotbat.js)의 저장 고르기(이 기기 → 하루 시작 백업 → 프로필 사본)도 함께 본다."""
+import json
+import shutil
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PG = ROOT / "playground"
+
+SERVER_JS = r"""
+const m = await import(process.argv[1]);
+const out = {};
+const s5 = JSON.stringify({ v: 1, day: 5 }), s2 = JSON.stringify({ v: 1, day: 2 });
+out.kept = m.clean({ coins: 1, tb: { v: 1, p: 5012, t: 10, s: s5 } }).tb;
+out.badStr = m.clean({ tb: { v: 1, p: 1, t: 1, s: 5 } }).tb === undefined;
+out.tooLong = m.clean({ tb: { v: 1, p: 1, t: 1, s: "x".repeat(6001) } }).tb === undefined;
+out.arr = m.clean({ tb: [1] }).tb === undefined;
+// 프로필이 거의 꽉 찼을 때: 사본만 빠지고 나머지는 저장된다
+const own = {}; for (let i = 0; i < 500; i++) own["d:game" + i + ":skinname" + i] = 1;
+const big = m.clean({ coins: 5, own, tb: { v: 1, p: 1, t: 1, s: "y".repeat(5990) } });
+out.bigOk = !!big && big.coins === 5 && big.tb === undefined;
+out.merge = m.mergeTb({ v: 1, p: 5012, t: 1, s: s5 }, { v: 1, p: 2003, t: 99, s: s2 }).p;
+out.mergeTie = m.mergeTb({ v: 1, p: 10, t: 1, s: "a" }, { v: 1, p: 10, t: 2, s: "b" }).s;
+const rows = { h: { nick: "🐱 테스터", data: JSON.stringify({ coins: 1, tb: { v: 1, p: 5012, t: 10, s: s5 } }), rev: 3, updated: "2026-12-01" } };
+const DB = { prepare(sql) { return { bind(...a) { return {
+  first: async () => { if (/FROM profiles WHERE h/.test(sql)) return rows.h; return null; },
+  run: async () => { if (/^UPDATE profiles SET nick = \?, data = \?/.test(sql)) { rows.h = { ...rows.h, nick: a[0], data: a[1], rev: a[2], updated: a[3] }; } return { meta: { changes: 1 } }; } }; } }; },
+  batch: async () => [] };
+const req = body => ({ request: { json: async () => body, headers: { get: () => "1.2.3.4" } }, env: { DB, VOTE_SALT: "s" } });
+await m.onRequestPost(req({ a: "put", code: "ABCDEFGHJKLM", nick: "🐱 테스터", data: { coins: 1, tb: { v: 1, p: 2003, t: 999, s: s2 } }, rev: 3 }));
+out.afterStale = JSON.parse(rows.h.data).tb.p;
+await m.onRequestPost(req({ a: "put", code: "ABCDEFGHJKLM", nick: "🐱 테스터", data: { coins: 2 }, rev: 4 }));
+out.afterNone = (JSON.parse(rows.h.data).tb || {}).p;
+console.log(JSON.stringify(out));
+"""
+
+CLIENT_JS = r"""
+const fs = require("fs");
+const store = {};
+global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+global.window = global; global.addEventListener = () => {}; global.document = { addEventListener() {} }; global.location = { hash: "" };
+global.matchMedia = () => ({ matches: false });
+window.TBArt = { P: {}, PEOPLE: {}, MAG: {}, CROP: {}, BUNDLE: {}, ICON: {}, TILE: {}, SND: {}, hash: () => 0 };
+eval(fs.readFileSync(process.argv[1], "utf8"));
+const T = window.TeotbatGame._test, out = {};
+const a = T.fresh(); a.day = 4; a.n = 10;
+const b = T.fresh(); b.day = 2; b.n = 50;
+out.freshValid = T.valid(T.fresh());
+// 1) 이 기기 저장만
+store.tb_save_v1 = JSON.stringify(a); out.main = T.loadSave().s.day;
+// 2) 저장이 깨짐 → 백업
+store.tb_save_v1 = "{깨짐"; store.tb_bak_v1 = JSON.stringify(b); const r2 = T.loadSave(); out.bak = [r2.s.day, r2.why];
+out.brokenKept = Object.keys(store).some(k => k.startsWith("tb_broken_"));
+// 3) 새 기기(이 기기 저장 없음) + 프로필 사본 → 프로필에서 되살림
+delete store.tb_save_v1; delete store.tb_bak_v1; store.nr_bonus = JSON.stringify({ coins: 3, tb: { v: 1, p: 4010, t: 1, s: JSON.stringify(a) } });
+const r3 = T.loadSave(); out.prof = [r3.s.day, r3.why];
+// 4) 이 기기가 더 앞서 있으면 이 기기 것
+const c = T.fresh(); c.day = 6; store.tb_save_v1 = JSON.stringify(c); out.localAhead = T.loadSave().s.day;
+console.log(JSON.stringify(out));
+"""
+
+
+@unittest.skipUnless(shutil.which("node"), "node 없음")
+class T(unittest.TestCase):
+    def test_server_keeps_and_never_rewinds(self):
+        r = subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", SERVER_JS, (PG / "functions/api/profile.js").as_uri()], capture_output=True, text=True, check=True)
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertEqual(o["kept"]["p"], 5012)
+        self.assertTrue(o["badStr"] and o["tooLong"] and o["arr"])
+        self.assertTrue(o["bigOk"], "사본 때문에 프로필 저장이 거절되면 안 됨")
+        self.assertEqual(o["merge"], 5012)
+        self.assertEqual(o["mergeTie"], "b")
+        self.assertEqual(o["afterStale"], 5012, "옛 기기의 2일째 사본이 5일째 기록을 덮으면 안 됨")
+        self.assertEqual(o["afterNone"], 5012, "사본 없는 저장이 와도 서버 사본은 남아야 함")
+
+    def test_client_picks_best_save(self):
+        r = subprocess.run(["node", "-e", CLIENT_JS, str(PG / "static/js/teotbat.js")], capture_output=True, text=True, check=True)
+        o = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertTrue(o["freshValid"])
+        self.assertEqual(o["main"], 4)
+        self.assertEqual(o["bak"], [2, "bak"])
+        self.assertTrue(o["brokenKept"], "깨진 원본도 지우지 않고 따로 남김")
+        self.assertEqual(o["prof"], [4, "profile"])
+        self.assertEqual(o["localAhead"], 6)
+
+
+if __name__ == "__main__":
+    unittest.main()
