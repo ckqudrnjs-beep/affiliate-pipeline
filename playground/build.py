@@ -1102,13 +1102,13 @@ const B={state:()=>Object.assign({},ld()),done:()=>ld().last===day(),coins:()=>l
   if(nk)AVSHOP.forEach(a=>{if(!s.own['a:'+a[1]]&&!(a[3]&&!s.ach[a[3]]))L.push(['아바타 '+a[0],a[2]])});if(nk)TITLES.forEach(t=>{if(t.p>0&&!t.by&&!s.own['t:'+t.id])L.push(['칭호 「'+t.name+'」',t.p])});
   TRAILS.forEach(t=>{if(!s.own['r:'+t.id])L.push(['꼬리 효과 '+t.icon+' '+t.name,t.p])});if(nk)NCOLORS.forEach(t=>{if(!s.own['n:'+t.id])L.push(['별명 색 '+t.name,t.p])});
   if(!L.length)return null;L.sort((a,b)=>a[1]-b[1]);const ok=L.filter(x=>x[1]<=s.coins);return ok.length?[ok[ok.length-1][0],ok[ok.length-1][1],1]:[L[0][0],L[0][1],0]},
- goalHtml(){const g=B.goal();return g?(g[2]?`🎯 지금 바로 살 수 있어요: <b>${g[0]}</b> (🪙 ${g[1]})`:`🎯 🪙 <b>${g[1]-s.coins}</b>개만 더 모으면 <b>${g[0]}</b>`):''},
+ goalHtml(){const g=B.goal();return g?(g[2]?`🎯 지금 바로 살 수 있어요: <b>${g[0]}</b> <span style="white-space:nowrap">(🪙 ${g[1]})</span>`:`🎯 🪙 <b>${g[1]-s.coins}</b>개만 더 모으면 <b>${g[0]}</b>`):''},
  // 기록 지키기(12/24, BK '기록을 최우선으로 보호해야 돼'): 프로필 없이 코인 5개 넘게 모았거나 산 꾸미기가 있으면, 게임 밖 화면에서 한 번 안내(닫으면 7일 뒤 한 번 더, 최대 2번)
- guard(){if(B._gd)return;const P=window.Profile;if(!P||!P.code)return;if(document.querySelector('.btoast')){clearTimeout(B._gt);B._gt=setTimeout(()=>B.guard(),3000);return}if(P.code()){B._gd=1;if(!s.ach.prof)B.ach('prof');return}
-  const no=Object.keys(s.own).length;if(s.coins<5&&!no){B._gd=1;return}/* 페이지를 처음 열 때만 본다: 이 화면에서 미션을 깨 5개를 넘는 순간 토스트와 겹치지 않게 */if(/^\/(games|profile|admin|en)(\/|$)/.test(location.pathname))return;
+ guard(){if(B._gd)return;const P=window.Profile;if(!P||!P.code)return;B._g0=B._g0||{c:s.coins,no:Object.keys(s.own).length};if(document.querySelector('.btoast')){clearTimeout(B._gt);B._gt=setTimeout(()=>B.guard(),3000);return}if(P.code()){B._gd=1;if(!s.ach.prof)B.ach('prof');return}
+  const g0=B._g0=B._g0||{c:s.coins,no:Object.keys(s.own).length},no=g0.no;if(g0.c<5&&!no){B._gd=1;return}/* 페이지를 처음 열 때만 본다: 이 화면에서 미션을 깨 5개를 넘는 순간 토스트와 겹치지 않게 */if(/^\/(games|profile|admin|en)(\/|$)/.test(location.pathname))return;
   const pp=s.pp||{};if((pp.n||0)>=2||(pp.d&&Date.parse(day())-Date.parse(pp.d)<7*864e5))return;B._gd=1;
   const d=document.createElement('div');d.className='bguard';d.setAttribute('role','dialog');
-  d.innerHTML=`<b>🛡️ 모은 코인 🪙 ${s.coins}개${no?'와 꾸미기 '+no+'개':''}가 지금 이 기기에만 있어요</b><span>별명을 만들고 복구 코드를 적어 두면, 브라우저 기록을 지우거나 폰을 바꿔도 이어져요. <span style="white-space:nowrap">처음 만들면 🪙 +3</span></span><span class="bg-b"><a href="/profile">별명 만들기</a><button type="button">나중에</button></span>`;
+  d.innerHTML=`<b>🛡️ ${no?'모은 코인과 꾸미기가':'모은 코인이'} 지금 이 기기에만 있어요</b><span>별명을 만들고 복구 코드를 적어 두면, 브라우저 기록을 지우거나 폰을 바꿔도 이어져요. <span style="white-space:nowrap">처음 만들면 🪙 +3</span></span><span class="bg-b"><a href="/profile">별명 만들기</a><button type="button">나중에</button></span>`;
   d.querySelector('button').onclick=()=>{ld();s.pp={n:(pp.n||0)+1,d:day()};sv();d.remove();document.body.classList.remove('has-bguard')};document.body.appendChild(d);document.body.classList.add('has-bguard')},
  buyLim(id){ld();const a=AVLIM.find(x=>x[1]===id);if(!a)return false;if(!s.own['a:'+id]&&a[3]!==B.month()){B.toast('이 한정 아바타는 '+a[3].slice(5).replace(/^0/,'')+'월에만 살 수 있어요');return false}const ok=B.buy('a:'+id,a[2],'한정 아바타 '+a[0]);if(ok)B.render();return ok},
  render(){ld();const done=s.last===day(),sk=B.skin();
@@ -1188,7 +1188,7 @@ nav a.att{position:relative;color:var(--y);border-color:var(--line);display:flex
 .bonus-mini .ck{margin-left:4px;font:inherit;font-weight:800;font-size:13px;padding:8px 14px;min-height:44px;border-radius:10px;border:0;background:var(--y);color:#1a0f00;cursor:pointer}
 .sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);vertical-align:-2px}
 .btoast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483647;background:#1c2131;color:#fff;border:1px solid #353c52;border-radius:12px;padding:10px 16px;font-weight:700;box-shadow:0 10px 30px #0009;max-width:90vw;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
-body.has-bguard .btoast{bottom:170px!important}
+body.has-bguard .btoast{translate:0 -150px}body.has-bguard{padding-bottom:170px}
 .bguard{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483000;width:min(440px,calc(100vw - 24px));box-sizing:border-box;background:#1c2131;color:#fff;border:1px solid #ffd23f88;border-radius:14px;padding:12px 14px;box-shadow:0 6px 24px #0008;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5;word-break:keep-all}.bguard span{color:#d8d2f0;font-size:13px}.bguard .bg-b{display:flex;gap:8px;justify-content:flex-end;margin-top:2px}.bguard a{background:var(--y);color:#1a0f00;font-weight:800;border-radius:9px;padding:7px 14px;text-decoration:none}.bguard button{font:inherit;background:none;border:1px solid #ffffff44;color:#ccc;border-radius:9px;padding:6px 12px;cursor:pointer}
 #bonuspage .stamps{list-style:none;padding:0;margin:14px 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 #bonuspage .stamps li{min-width:0;overflow:hidden;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:15px;line-height:1.2;white-space:nowrap}
