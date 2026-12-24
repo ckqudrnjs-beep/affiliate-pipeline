@@ -234,10 +234,18 @@ Date.now = realNow; console.log(JSON.stringify(out));
         src = (PG / "static/js/teotbat.js").read_text(encoding="utf-8")
         self.assertIn("function nextPair()", src)
         self.assertIn(" nextPair();\n", src)
-        self.assertIn("if(!(c.contest&&!(m.cdone||{})[c.contest]))c.pat-=dt;", src)
+        self.assertIn("if(!(c.contest&&!(m.cdone||{})[c.contest])&&!DLG.length&&!modal)c.pat-=dt;", src)
         self.assertIn("[pid]=1;nextPair();", src)
         self.assertIn("또 내 모자 위야?", src)
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_round9_polish_in_source():
+    src = (ROOT / "playground/static/js/teotbat.js").read_text(encoding="utf-8")
+    assert "&&!DLG.length&&!modal)c.pat-=dt;" in src  # 말풍선·창이 떠 있으면 기다림이 줄지 않는다
+    assert "'두 분 중 누구 줄까?'" in src
+    assert "'이건 맡아 둔 거예요~'" in src
+    assert "if(S.ev.shared){" in src and "경로당" in src
