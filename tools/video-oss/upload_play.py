@@ -71,6 +71,12 @@ def main() -> int:
     ep = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
     video, thumb = pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3])
     log = json.loads(LOG.read_text(encoding="utf-8")) if LOG.exists() else {}
+    if ep.get("stats_ids"):   # 읽기만: 영상별 지금 조회수(영상은 바꾸지 않는다)
+        from pipeline.youtube import VIDEOS_URL, api
+        tok = access_token(*(os.environ[k] for k in ("YT_CLIENT_ID", "YT_CLIENT_SECRET", "RAKSIL_YT_REFRESH_TOKEN")))
+        for v in api(tok, "GET", f"{VIDEOS_URL}?part=snippet,status,statistics&id={','.join(ep['stats_ids'])}").get("items", []):
+            summary(f"📊 {v['id']} {v['status']['privacyStatus']} {v['snippet']['publishedAt']} {v['statistics']} {v['snippet']['title']}")
+        return 0
     bad = title_issues(ep["title"])
     if bad:
         print("노출 규칙(BK 12/12) 위반: " + " / ".join(bad), file=sys.stderr)
