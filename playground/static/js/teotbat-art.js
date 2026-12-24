@@ -68,7 +68,11 @@ const CAST={
  v1:{skin:P.skin,hair:P.soil,hairL:P.soilL,style:'perm',top:P.red,pants:P.ink,smile:1},
  v2:{skin:P.skinD,hair:P.ink,style:'cap',hat:P.navy,hatD:P.ink,top:P.wood,pants:P.navy},
  v3:{skin:P.skin,hair:P.snowS,style:'bun',top:P.leaf,flower:P.coin,pants:P.purple,smile:1},
- v4:{skin:P.skin,hair:P.ink,style:'short',top:P.blue,scarf:P.white,pants:P.ink}
+ v4:{skin:P.skin,hair:P.ink,style:'short',top:P.blue,scarf:P.white,pants:P.ink},
+ v5:{skin:P.skinD,hair:P.ink,style:'band',top:P.blue,apron:P.white,pants:P.soilD,wide:1},
+ v6:{skin:P.skin,hair:P.soilD,style:'cap',hat:P.red,hatD:P.redD,top:P.straw,pants:P.navy,stache:1},
+ v7:{skin:P.skinD,hair:P.snowS,hairL:P.snow,style:'short',top:P.wood,pants:P.ink,stache:1},
+ v8:{skin:P.skin,hair:P.soilD,style:'bun',top:P.orange,flower:P.white,pants:P.navy,smile:1}
 };
 const PEOPLE={};
 function sprites(){for(const k in CAST){const o=CAST[k],m=PEOPLE[k]={};for(let d=0;d<3;d++)for(let f=0;f<3;f++)m[d+''+f]=person(o,d,f,'');m.crouch=person(o,0,0,'crouch');m.crouchB=person(o,1,0,'crouch');m.up=person(o,0,0,'up');m.sit=person(o,0,0,'sit')}}
