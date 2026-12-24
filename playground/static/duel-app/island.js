@@ -426,8 +426,8 @@ ${orig}
   function ensureMapScripts(mode, map, dmap) {
     const jobs = [];
     const isDuel = S.isDuelMode(mode);
-    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look11"));
-    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look11"));
+    if ((map === "town" || (isDuel && (dmap === "square" || dmap === "rnd"))) && !window.ISLE_TOWN) jobs.push(ensureScript("island-town.js?v=20261224_look12"));
+    if (isDuel && !window.ISLE_ARENA) jobs.push(ensureScript("island-arena.js?v=20261224_look12"));
     return jobs.length ? Promise.all(jobs) : Promise.resolve();
   }
   function ensureVehicles(need) {
@@ -8202,7 +8202,10 @@ vec3 sbForm(vec3 c, vec3 c0) {
       const inView = dist < 8 || botFrustum().intersectsSphere(_bs.set(_bsC.set(f.x, f.y + 1, f.z), 1.6));
       rig.group.visible = inView; rig.group.matrixWorldAutoUpdate = inView;   // 보이게 되는 장면에서 바로 행렬이 맞게(손 위치 계산 전)
       const farBot = dist > (isLowDev() ? 18 : LIGHT ? 25 : 35);
-      if (rig.vest) rig.vest.visible = f.alive && f.armor > 0 && !(farBot && isLowDev());
+      if (rig.vest) {   // 12/24: 방탄이 깨진 바로 다음 총알에 쓰러지면 조끼가 한 장 만에 없어지던 것 → 깨지고 0.6초 뒤에 벗겨짐(그 안에 쓰러지면 입은 채로)
+        if (f.armor > 0) fv.vestT = 0.6; else if (fv.vestT > 0) fv.vestT -= dt;
+        rig.vest.visible = fv.vestT > 0 && !(farBot && isLowDev());
+      }
       if (fv.marker && !f._mate) fv.marker.visible = false;   // 12/22 BK: 적 머리 위 색 조각도 없앰(우리 편만 표시)
       botLod(rig, farBot);   // 먼 병사: 가벼운 몸·그림자 없음(약한 기기 18m / 폰 25m 부터)
       if (!inView) { if (rig.mixer && Math.random() < 0.25) rig.mixer.update(dt * 4); }   // 화면 밖: 동작은 가끔만
